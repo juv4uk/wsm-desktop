@@ -1,11 +1,11 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ UTF-8 PChar literals are byte sequences, not Unicode Char values.
-  Check every encoded byte explicitly; a PChar index is a byte offset. }
+{ UTF-8 is tested through PAnsiChar: its indexing is explicitly byte-oriented
+  even when FPC is built with UNICODERTL and PChar aliases PWideChar. }
 {$mode fpc}{$CODEPAGE UTF8}{$H-}{$J-}
 program kernel_koi8u_runtime;
 
 const
-  Ukrainian: PChar = 'ЄІЇҐєіїґ';
+  Ukrainian: PAnsiChar = 'ЄІЇҐєіїґ';
 
 begin
   if Ord(Ukrainian[0]) <> $D0 then Halt(1);
