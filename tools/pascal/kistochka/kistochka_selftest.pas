@@ -37,6 +37,21 @@ const
     '  else Count := 3; end;' + #10 +
     'end.';
 
+  ProductionExpressionAstProgram: PChar =
+    'program ExprAstIntegration;' + #10 +
+    'type TPair = record Value: LongInt; end;' + #10 +
+    'var A, B, C, D: LongInt;' + #10 +
+    '    Arr: array[0..7] of LongInt;' + #10 +
+    '    P: ^TPair;' + #10 +
+    'function Id(X: LongInt): LongInt;' + #10 +
+    'begin Id := X; end;' + #10 +
+    'begin' + #10 +
+    '  A := A + B * C - D;' + #10 +
+    '  A := A - B - C;' + #10 +
+    '  A := Id(Arr[B + 1]) + LongWord($FF);' + #10 +
+    '  if A in [1, 3..5, 7] then A := P^.Value;' + #10 +
+    'end.';
+
   UnarySignsProgram: PChar =
     'program unary_signs;' + #10 +
     'var A, B: LongInt;' + #10 +
@@ -503,6 +518,57 @@ begin
   end;
 end;
 
+function AstFirstChild(NodeId: TAstNodeId): TAstNodeId;
+begin
+  Result := KISTOCHKA_AST_NO_NODE;
+  if (NodeId >= 0) and (NodeId < AstArena.Count) then
+    Result := AstArena.Nodes[NodeId].FirstChild;
+end;
+
+function AstNextSibling(NodeId: TAstNodeId): TAstNodeId;
+begin
+  Result := KISTOCHKA_AST_NO_NODE;
+  if (NodeId >= 0) and (NodeId < AstArena.Count) then
+    Result := AstArena.Nodes[NodeId].NextSibling;
+end;
+
+function AstKindIs(NodeId: TAstNodeId; Kind: TAstNodeKind): Boolean;
+begin
+  AstKindIs := (NodeId >= 0) and (NodeId < AstArena.Count) and
+    (AstArena.Nodes[NodeId].Kind = Kind);
+end;
+
+function AstOperatorIs(NodeId: TAstNodeId; Kind: TTokenKind): Boolean;
+begin
+  AstOperatorIs := (NodeId >= 0) and (NodeId < AstArena.Count) and
+    (AstArena.Nodes[NodeId].OperatorCode = Ord(Kind));
+end;
+
+function AstTextIs(NodeId: TAstNodeId; Expected: PChar): Boolean;
+var
+  I, ExpectedLength: LongInt;
+begin
+  AstTextIs := False;
+  if (NodeId < 0) or (NodeId >= AstArena.Count) or (Expected = nil) then
+    Exit;
+  ExpectedLength := 0;
+  while Expected[ExpectedLength] <> #0 do
+    Inc(ExpectedLength);
+  if AstArena.Nodes[NodeId].EndOffset -
+     AstArena.Nodes[NodeId].StartOffset <> ExpectedLength then
+    Exit;
+  for I := 0 to ExpectedLength - 1 do
+    if Fixture[AstArena.Nodes[NodeId].StartOffset + I] <> Expected[I] then
+      Exit;
+  AstTextIs := True;
+end;
+
+function AstIntegerIs(NodeId: TAstNodeId; Value: QWord): Boolean;
+begin
+  AstIntegerIs := AstKindIs(NodeId, akIntegerLiteral) and
+    (AstArena.Nodes[NodeId].Value = Value);
+end;
+
 procedure CheckValidSetMembership(Name, Text: PChar);
 var
   Error: TParseError;
@@ -638,6 +704,148 @@ begin
     WriteLn;
     Inc(Failures);
   end;
+end;
+
+procedure TestProductionExpressionAst;
+var
+  Error: TParseError;
+  I, AssignmentCount, IfId: LongInt;
+  Assignments: array[0..3] of TAstNodeId;
+  AssignmentId, LeftId, WrapperId, RootId: TAstNodeId;
+  PlusId, StarId, InnerMinusId, CallId, CalleeId, IndexId: TAstNodeId;
+  IndexBaseId, IndexExprId, CastId, CastTypeId, CastArgId: TAstNodeId;
+  FieldId, DerefId, FieldBaseId, ConditionId, InId, SetId: TAstNodeId;
+  SetOneId, SetRangeId, SetSevenId, RangeLowId, RangeHighId: TAstNodeId;
+begin
+  LoadFixture(ProductionExpressionAstProgram);
+  AstCheck('production expression fixture builds an AST',
+    ParseSourceWithAst(@Fixture[0], FixtureLength, AstArena, AstRoot, Error));
+  AstCheck('production expression AST validates ownership and spans',
+    AstValidate(AstArena));
+
+  AssignmentCount := 0;
+  IfId := KISTOCHKA_AST_NO_NODE;
+  for I := 0 to AstArena.Count - 1 do
+  begin
+    if AstArena.Nodes[I].Kind = akAssignment then
+    begin
+      LeftId := AstFirstChild(I);
+      if AstTextIs(LeftId, 'A') and (AssignmentCount < 4) then
+      begin
+        Assignments[AssignmentCount] := I;
+        Inc(AssignmentCount);
+      end;
+    end
+    else if AstArena.Nodes[I].Kind = akIfStatement then
+      IfId := I;
+  end;
+  AstCheck('production AST retains four assignments to A',
+    AssignmentCount = 4);
+
+  if AssignmentCount = 4 then
+  begin
+    { A + B * C - D: перевіряємо не наявність операторів, а точне вкладення. }
+    AssignmentId := Assignments[0];
+    LeftId := AstFirstChild(AssignmentId);
+    WrapperId := AstNextSibling(LeftId);
+    RootId := AstFirstChild(WrapperId);
+    PlusId := AstFirstChild(RootId);
+    StarId := AstNextSibling(PlusId);
+    AstCheck('production AST: subtraction is the outer precedence root',
+      AstKindIs(WrapperId, akExpression) and
+      AstOperatorIs(RootId, tkMinus));
+    AstCheck('production AST: addition is left child of subtraction',
+      AstKindIs(PlusId, akBinaryExpression) and
+      AstOperatorIs(PlusId, tkPlus));
+    AstCheck('production AST: multiplication binds inside addition',
+      AstKindIs(StarId, akBinaryExpression) and
+      AstOperatorIs(StarId, tkStar));
+    AstCheck('production AST: multiplication operands stay B then C',
+      AstTextIs(AstFirstChild(StarId), 'B') and
+      AstTextIs(AstNextSibling(AstFirstChild(StarId)), 'C'));
+    AstCheck('production AST: final subtraction operand is D',
+      AstTextIs(AstNextSibling(PlusId), 'D'));
+    AstCheck('production AST: addition left operand is A',
+      AstTextIs(AstFirstChild(PlusId), 'A'));
+
+    { A - B - C: ліва асоціативність, не (A - (B - C)). }
+    AssignmentId := Assignments[1];
+    WrapperId := AstNextSibling(AstFirstChild(AssignmentId));
+    RootId := AstFirstChild(WrapperId);
+    InnerMinusId := AstFirstChild(RootId);
+    AstCheck('production AST: chained subtraction groups from the left',
+      AstOperatorIs(RootId, tkMinus) and
+      AstKindIs(InnerMinusId, akBinaryExpression) and
+      AstOperatorIs(InnerMinusId, tkMinus));
+    AstCheck('production AST: left subtraction owns A and B',
+      AstTextIs(AstFirstChild(InnerMinusId), 'A') and
+      AstTextIs(AstNextSibling(AstFirstChild(InnerMinusId)), 'B'));
+    AstCheck('production AST: rightmost subtraction operand is C',
+      AstTextIs(AstNextSibling(InnerMinusId), 'C'));
+
+    { Id(Arr[B + 1]) + LongWord($FF): виклики, індекс і cast у правильних місцях. }
+    AssignmentId := Assignments[2];
+    WrapperId := AstNextSibling(AstFirstChild(AssignmentId));
+    RootId := AstFirstChild(WrapperId);
+    CallId := AstFirstChild(RootId);
+    CastId := AstNextSibling(CallId);
+    CalleeId := AstFirstChild(CallId);
+    IndexId := AstNextSibling(CalleeId);
+    IndexBaseId := AstFirstChild(IndexId);
+    IndexExprId := AstNextSibling(IndexBaseId);
+    AstCheck('production AST: call and cast are the two addition operands',
+      AstOperatorIs(RootId, tkPlus) and
+      AstKindIs(CallId, akCallExpression) and
+      AstKindIs(CastId, akCallExpression));
+    AstCheck('production AST: call owns callee Id and index argument',
+      AstTextIs(CalleeId, 'Id') and AstKindIs(IndexId, akIndexExpression));
+    AstCheck('production AST: index owns Arr and B + 1',
+      AstTextIs(IndexBaseId, 'Arr') and
+      AstOperatorIs(IndexExprId, tkPlus) and
+      AstTextIs(AstFirstChild(IndexExprId), 'B') and
+      AstIntegerIs(AstNextSibling(AstFirstChild(IndexExprId)), 1));
+    CastTypeId := AstFirstChild(CastId);
+    CastArgId := AstNextSibling(CastTypeId);
+    AstCheck('production AST: LongWord cast keeps its type and $FF value',
+      AstKindIs(CastTypeId, akNamedType) and
+      AstOperatorIs(CastTypeId, tkLongWord) and
+      AstIntegerIs(CastArgId, $FF));
+
+    { A := P^.Value: поле є батьком розіменування, а не втраченим суфіксом. }
+    AssignmentId := Assignments[3];
+    WrapperId := AstNextSibling(AstFirstChild(AssignmentId));
+    RootId := AstFirstChild(WrapperId);
+    DerefId := AstFirstChild(RootId);
+    FieldBaseId := AstFirstChild(DerefId);
+    FieldId := AstNextSibling(DerefId);
+    AstCheck('production AST: P^.Value is a field over dereference',
+      AstKindIs(RootId, akFieldExpression) and
+      AstKindIs(DerefId, akDereferenceExpression) and
+      AstTextIs(FieldBaseId, 'P') and AstTextIs(FieldId, 'Value'));
+  end;
+
+  { if A in [1, 3..5, 7]: перевіряємо, що множина живе саме в умові if. }
+  ConditionId := AstFirstChild(IfId);
+  InId := AstFirstChild(ConditionId);
+  SetId := AstNextSibling(AstFirstChild(InId));
+  SetOneId := AstFirstChild(SetId);
+  SetRangeId := AstNextSibling(SetOneId);
+  SetSevenId := AstNextSibling(SetRangeId);
+  RangeLowId := AstFirstChild(SetRangeId);
+  RangeHighId := AstNextSibling(RangeLowId);
+  AstCheck('production AST: if condition is membership',
+    AstKindIs(ConditionId, akExpression) and
+    AstOperatorIs(InId, tkIn));
+  AstCheck('production AST: membership set retains its exact container',
+    AstKindIs(SetId, akExpression) and AstOperatorIs(SetId, tkLBracket));
+  AstCheck('production AST: set elements remain ordered 1, 3..5, 7',
+    AstIntegerIs(SetOneId, 1) and
+    AstOperatorIs(SetRangeId, tkRange) and
+    AstIntegerIs(SetSevenId, 7));
+  AstCheck('production AST: set range retains both bounds 3 and 5',
+    AstIntegerIs(RangeLowId, 3) and AstIntegerIs(RangeHighId, 5));
+  AstCheck('production expression integration tree remains valid',
+    AstValidate(AstArena));
 end;
 
 procedure TestProgramAst;
@@ -1053,6 +1261,7 @@ begin
   TestLocation;
   TestInvalidSource;
   TestProgramAst;
+  TestProductionExpressionAst;
   TestPackedTypeAst;
   TestVariableInitializerAst;
   TestAssemblerAst;
