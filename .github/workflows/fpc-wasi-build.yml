@@ -97,7 +97,7 @@ jobs:
           # NoNativeBinaries still skips the unnecessary guest compiler (.wasm).
           make -C "$source_dir" compiler_cycle NoNativeBinaries=1 \
             FORCE_NATIVE_BINARIES=1 EXEEXT= OS_TARGET=wasip1 CPU_TARGET=wasm32 \
-            BINUTILSPREFIX= OPT="-O-" PP="$bootstrap_fpc"
+            BINUTILSPREFIX= OPT="-O-" CREATESMART=1 LINKSMART=1 PP="$bootstrap_fpc"
 
           cross="$(find "$source_dir/compiler" -maxdepth 1 -type f \
             -name 'ppcrosswasm32*' -print -quit)"
@@ -171,7 +171,7 @@ jobs:
             OS_TARGET=wasip1 CPU_TARGET=wasm32 \
             FPC="$PPCROSS" FPCDIR="$FPC_SOURCE_DIR" \
             FPCFPMAKE="$FPC_SOURCE_DIR/compiler/ppc" BINUTILSPREFIX= \
-            OPT="-O- -Fu$fpmkunit_units"
+            CREATESMART=1 LINKSMART=1 OPT="-O- -Fu$fpmkunit_units"
           variants_ppu="$(find "$rtl_objpas" -type f \
             -path '*/wasm32-wasip1/variants.ppu' -print -quit)"
           varutils_ppu="$(find "$rtl_objpas" -type f \
@@ -190,7 +190,7 @@ jobs:
           compile_fcl_base_unit() {
             local unit_source="$1"
             echo "::group::FCL base $unit_source"
-            "$PPCROSS" -Twasip1 -Pwasm32 -Mobjfpc -Sh -Ur -Xs -O2 -n \
+            "$PPCROSS" -Twasip1 -Pwasm32 -Mobjfpc -Sh -Ur -Xs -CX -O2 -n \
               -Fu"$rtl_units" -Fu"$rtl_objpas_units" \
               -Fi"$fcl_base_source" -FU"$fcl_base_units" \
               "$fcl_base_source/$unit_source"
@@ -202,7 +202,7 @@ jobs:
           compile_json_unit() {
             local unit_source="$1"
             echo "::group::FCL JSON $unit_source"
-            "$PPCROSS" -Twasip1 -Pwasm32 -Mobjfpc -Sh -Ur -Xs -O2 -n \
+            "$PPCROSS" -Twasip1 -Pwasm32 -Mobjfpc -Sh -Ur -Xs -CX -O2 -n \
               -Fu"$rtl_units" -Fu"$rtl_objpas_units" \
               -Fu"$fcl_base_units" -Fu"$json_units" \
               -Fi"$json_source" -FU"$json_units" \
@@ -242,7 +242,7 @@ jobs:
             echo "::group::native ppcrosswasm32 $program"
             unit_args=("-Fu$FPCUNITROOT/wasm32-wasip1" \
               "-Fu$FPC_RTL_OBJPAS_UNITDIR" "-Fu$FPC_FCL_BASE_UNITDIR" "-Fu$FPC_JSON_UNITDIR")
-            unit_args+=("-Twasip1" "-Pwasm32" "-Mobjfpc" "-Sh" "-O2" "-dWSM_WASI"
+            unit_args+=("-Twasip1" "-Pwasm32" "-Mobjfpc" "-Sh" "-CX" "-XX" "-O2" "-dWSM_WASI"
               "-FEbuild/wasi" "-FUbuild/wasi" "tools/pascal/$program.pas")
             # PPCROSS is a native ELF cross compiler built from the pinned
             # FPC source above; wsm_wasi_run is reserved for the resulting guest
