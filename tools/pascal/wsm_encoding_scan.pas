@@ -392,6 +392,7 @@ begin
  CheckLines(Relative,Data,HasRaw);
  if HasRaw then Inc(RawKoi);
 end;
+procedure ScanDir(const Dir,Relative:string); forward;
 procedure ScanDirEntries(const Dir,Relative,Pattern:string;
   HiddenOnly:Boolean);
 var R:TSearchRec; Code:LongInt; Full,Rel:string; IsHidden:Boolean;
