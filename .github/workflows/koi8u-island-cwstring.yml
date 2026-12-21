@@ -28,10 +28,6 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: koi8-u-cwstring-${{ github.ref }}
-  cancel-in-progress: false
-
 jobs:
   fpc-3-2-2:
     name: KOI8-U cwstring with FPC 3.2.2

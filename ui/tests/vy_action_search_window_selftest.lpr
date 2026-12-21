@@ -84,6 +84,8 @@ begin
 end;
 
 begin
+  DefaultSystemCodePage := 65001;
+  SetMultiByteConversionCodePage(65001);
   Checks := 0;
   Failures := 0;
   ActionRuns := 0;

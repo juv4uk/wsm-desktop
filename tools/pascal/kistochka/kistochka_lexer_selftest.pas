@@ -204,8 +204,8 @@ begin
   Check('{$R+} відхиляється',
     (Token.Kind = tkInvalid) and (L.Error = leCompilerDirective));
 
-  { п▓п╦п╪п╨пҐп╣пҐя√ п©п╣я─п╣п╡я√я─п╨п╦, я▐п╨я√ п©я√пЄп╪пҐп╬пІп╦пҐп╟ я│п©я─п╟п╡пЄя√ п╡п╦п╨п╬пҐя┐я■: я│я┌п╬я│, assert,
-    п╨п╬я─п╬я┌п╨п╣ пЇп╟п╪п╦п╨п╟пҐпҐя▐. }
+  { Вимкнені перевірки, які підмножина справді виконує: стос, assert,
+    коротке замикання. }
   LexerInit(L, '{$S-}{$C-}{$B-}A', 16);
   Token := LexerNext(L);
   Check('{$S-}{$C-}{$B-} гасяться, ім''я далі читається',
@@ -213,7 +213,7 @@ begin
     (Token.Offset = 15) and (Token.Length = 1));
 
   { Unsupported switches must not silently change language semantics:
-    {$T-} changes typed @ semantics; {$V-} changes var-parameter checks. }
+    $T- changes typed @ semantics; $V- changes var-parameter checks. }
   LexerInit(L, '{$T-}A', 7);
   Token := LexerNext(L);
   Check('{$T-} відхиляється (типізований @)',

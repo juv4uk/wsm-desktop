@@ -8,7 +8,7 @@ program wsm_pascal_ua_selftest;
 {$codepage utf8}
 
 uses
-  Classes, SysUtils, wsm_pascal_ua;
+  Classes, SysUtils, wsm_pascal_ua, cwstring;
 
 var
   Failures: LongInt;

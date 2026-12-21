@@ -5,7 +5,10 @@ program wsm_disk_list_selftest;
 {$mode objfpc}{$J-}{$CODEPAGE UTF8}
 
 uses
-  wsm_block, wsm_disk_list;
+  wsm_block, wsm_disk_list,
+  { Хост-програма: кириличні назви перевірок друкуються через WriteLn, а
+    без менеджера рядків FPC віддає '?' замість літер. }
+  cwstring;
 
 var
   Checks, Fails: LongInt;

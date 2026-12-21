@@ -5,7 +5,7 @@ program wsm_gen_uk_ide;
 {$mode objfpc}{$H+}{$codepage utf8}
 
 uses
-  SysUtils, Classes;
+  SysUtils, Classes, cwstring;
 
 const
   UpperAlphabet: UTF8String = 'АБВГҐДЕЄЖЗИІЇЙКЛМНОПРСТУФХЦЧШЩЬЮЯ';

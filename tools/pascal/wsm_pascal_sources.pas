@@ -21,7 +21,7 @@ program wsm_pascal_sources;
 {$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
-  SysUtils, Classes, Process;
+  SysUtils, Classes, Process, cwstring;
 
 const
   { Канонічна назва ліцензії - LicenseRef-VOLNOSTI (так зветься файл у
@@ -86,7 +86,7 @@ begin
   Result := Pos('{$mode ', Header) > 0;
 end;
 
-{ Source-local encoding must be declared in the file header, not in a
+{ UTF-8 source encoding must be declared in the file header, not in a
   string literal, fixture payload or prose later in the source. }
 function HasCodepageDirective(const Text: string): Boolean;
 var
@@ -94,8 +94,7 @@ var
 begin
   Header := LowerCaseAscii(HeadOf(Text, CodepageHeadLines));
   Result := (Pos('{$ifdef wsm_codepage_koi8u}{$CODEPAGE UTF8}{$endif}', Header) > 0) or
-            (Pos('{$codepage utf8}', Header) > 0) or
-            (Pos('{$codepage 21866}', Header) > 0);
+            (Pos('{$codepage utf8}', Header) > 0);
 end;
 
 { Ім'я з ключового слова program/unit/library, або порожній рядок. }
@@ -223,7 +222,7 @@ begin
     AddProblem(Result, Name + ': no explicit {$mode ...} directive');
 
   if not HasCodepageDirective(Text) then
-    AddProblem(Result, Name + ': no explicit source codepage directive in the header');
+    AddProblem(Result, Name + ': no active {$CODEPAGE UTF8} directive in the header');
 
   Declared := DeclaredName(Text);
   if Declared = '' then
@@ -344,11 +343,11 @@ begin
         '{$mode objfpc}{$H+}'#10'{$codepage UTF8}'#10'unit vy_ok;'#10) = 0,
         'UTF8 codepage declaration is accepted');
 
-  { 4c. The numeric KOI8-U codepage is the CP21866 identifier. }
+  { 4c. Legacy KOI8-U source declarations are no longer accepted. }
   Check(Count('vy_ok.pas',
         '{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }'#10 +
-        '{$mode objfpc}{$H+}'#10'{$codepage 21866}'#10'unit vy_ok;'#10) = 0,
-        'numeric KOI8-U codepage declaration is accepted');
+        '{$mode objfpc}{$H+}'#10'{$codepage 21866}'#10'unit vy_ok;'#10) = 1,
+        'numeric KOI8-U codepage declaration is rejected');
 
   { 5. Немає оголошення. }
   Check(Count('vy_ok.pas', GoodHead + 'begin end.'#10) = 0,

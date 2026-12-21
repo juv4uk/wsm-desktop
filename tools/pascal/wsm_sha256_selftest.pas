@@ -6,7 +6,7 @@
 program wsm_sha256_selftest;
 
 uses
-  SysUtils, Classes, wsm_sha256, bazar_sha256;
+  SysUtils, Classes, wsm_sha256, bazar_sha256, cwstring;
 
 var
   Total, Failed: LongInt;

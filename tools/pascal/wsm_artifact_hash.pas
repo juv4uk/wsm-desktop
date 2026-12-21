@@ -16,7 +16,7 @@ program wsm_artifact_hash;
 {$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
-  SysUtils, Classes, BaseUnix, fpjson, jsonparser, bazar_sha256;
+  SysUtils, Classes, BaseUnix, fpjson, jsonparser, bazar_sha256, cwstring;
 
 var
   Found: TStringList;

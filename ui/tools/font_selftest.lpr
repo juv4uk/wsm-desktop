@@ -9,7 +9,7 @@ program font_selftest;
 {$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
-  SysUtils, Classes, vy_fontgen;
+  SysUtils, Classes, vy_fontgen, cwstring;
 
 const
   UkLower: array[0..32] of LongInt = (
@@ -167,6 +167,8 @@ begin
 end;
 
 begin
+  DefaultSystemCodePage := 65001;
+  SetMultiByteConversionCodePage(65001);
   if ParamCount < 1 then
   begin
     WriteLn('використання: font_selftest <корінь репозиторію>');

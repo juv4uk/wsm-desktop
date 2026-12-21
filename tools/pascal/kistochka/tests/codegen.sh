@@ -1,6 +1,7 @@
 #!/bin/sh
-# Байти, а не локаль: джерела й документи - KOI8-U, і grep у UTF-8
-# локалі вважав би їх двійковими (docs/encoding/KOI8U-MIGRATION-MAP.md).
+# Сценарій порівнює результати побайтно: grep, sed, od і cmp працюють у C locale.
+# Самі програми запускаються в локалі, яку вимагає їхня явна {$CODEPAGE ...}
+# директива: для UTF-8 це C.UTF-8, для KOI8-U сумісних fixture - C.
 LC_ALL=C; export LC_ALL
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
 # Звірка генератора коду Кісточки з FPC: та сама програма, той самий код виходу.
@@ -40,24 +41,79 @@ for source in "$fixtures"/*.pas "$fixtures"/*.pas.txt "$fixtures"/modules/*.pas 
       grep -qiE '^[[:space:]]*program[[:space:]]' "$source" || continue ;;
   esac
   name=$(basename "$source" .txt); name=${name%.pas}
+  # Кожна FPC-фікстура має власні PPU/object-файли: спільний -FU каталог
+  # дозволяв попереднім програмам впливати на наступну еталонну збірку.
+  fpc_units=$work/$name.units
+  mkdir -p "$fpc_units"
   case $name in
     reject_*)
-      if "$fpc" "$@" -Fu"$work/modules" -FU"$work" -FE"$work" -o"$work/$name.fpc" "$source" >"$work/$name.fpc.log" 2>&1; then
-        echo "FAIL: FPC accepted malformed conditional fixture $name"; exit 1
+      if "$fpc" "$@" -Fu"$fpc_units" -Fu"$work/modules" -FU"$fpc_units" -FE"$work" -o"$work/$name.fpc" "$source" >"$work/$name.fpc.log" 2>&1; then
+        echo "FAIL: FPC accepted malformed syntax fixture $name"; exit 1
       fi
       if "$kistochka" "$source" >"$work/$name.parse.log" 2>&1; then
-        echo "FAIL: Кісточка прийняла некоректну умовну директиву $name"; exit 1
+        echo "FAIL: Кісточка прийняла некоректний синтаксичний fixture $name"; exit 1
       fi
-      echo "PASS: FPC і Кісточка відхилили некоректну умовну директиву $name"
+      echo "PASS: FPC і Кісточка відхилили некоректний синтаксичний fixture $name"
+      ;;
+    parse_*)
+      "$fpc" "$@" -Fu"$fpc_units" -Fu"$work/modules" -FU"$fpc_units" -FE"$work" -o"$work/$name.fpc" "$source" >"$work/$name.fpc.log" 2>&1 ||
+        { cat "$work/$name.fpc.log"; echo "FAIL: FPC відхилив синтаксичний fixture $name"; exit 1; }
+      "$kistochka" "$source" >"$work/$name.parse.log" 2>&1 ||
+        { cat "$work/$name.parse.log"; echo "FAIL: Кісточка відхилила синтаксичний fixture $name"; exit 1; }
+      "$kistochka" --ast "$source" >"$work/$name.ast.log" 2>&1 ||
+        { cat "$work/$name.ast.log"; echo "FAIL: Кісточка не побудувала AST для $name"; exit 1; }
+      grep -q 'akNamedType .*value=95' "$work/$name.ast.log" ||
+        { cat "$work/$name.ast.log"; echo "FAIL: AST не зберіг довжину bounded string у $name"; exit 1; }
+      "$work/$name.fpc" || { echo "FAIL: FPC fixture $name завершився помилкою"; exit 1; }
+      if "$kistochka" -o "$work/$name.k" "$source" >"$work/$name.codegen.log" 2>&1; then
+        echo "FAIL: backend згенерував ELF для frontend-only fixture $name"; exit 1
+      fi
+      [ ! -e "$work/$name.k" ] || { echo "FAIL: після codegen-відмови лишився файл $name"; exit 1; }
+      echo "PASS: FPC виконав, frontend розібрав, backend безпечно відмовив для $name"
+      ;;
+    refuse_codegen_*)
+      if "$fpc" "$@" -Fu"$fpc_units" -Fu"$work/modules" -FU"$fpc_units" -FE"$work" -o"$work/$name.fpc" "$source" >"$work/$name.fpc.log" 2>&1; then
+        echo "FAIL: FPC прийняв несумісні типи у $name"; exit 1
+      fi
+      "$kistochka" "$source" >"$work/$name.parse.log" 2>&1 ||
+        { cat "$work/$name.parse.log"; echo "FAIL: Кісточка відхилила синтаксис $name"; exit 1; }
+      if "$kistochka" -o "$work/$name.k" "$source" >"$work/$name.codegen.log" 2>&1; then
+        echo "FAIL: backend прийняв несумісні типи у $name"; exit 1
+      fi
+      [ ! -e "$work/$name.k" ] || { echo "FAIL: після відмови лишився файл $name"; exit 1; }
+      echo "PASS: FPC і backend відхилили непідтримуваний тип у $name"
       ;;
     refuse_*)
       "$kistochka" "$source" >"$work/$name.parse.log" 2>&1 ||
         { cat "$work/$name.parse.log"; echo "FAIL: frontend відхилив синтаксичний fixture $name"; exit 1; }
-      if "$kistochka" -o "$work/$name.k" "$source" >"$work/$name.log" 2>&1; then
+      if "$kistochka" --diag -o "$work/$name.k" "$source" >"$work/$name.log" 2>&1; then
         echo "FAIL: backend згенерував ELF для непідтриманого $name"; exit 1
       fi
       [ ! -e "$work/$name.k" ] || { echo "FAIL: після codegen-відмови лишився файл $name"; exit 1; }
-      echo "PASS: frontend прийняв $name; codegen відмовив без ELF"
+      case $name in
+        refuse_semantic_duplicate_casefold|refuse_semantic_unknown_name)
+          if "$fpc" "$@" -FU"$fpc_units" -FE"$work" -o"$work/$name.fpc" "$source" >"$work/$name.fpc.log" 2>&1; then
+            echo "FAIL: FPC прийняв семантично некоректний fixture $name"; exit 1
+          fi
+          case $name in
+            refuse_semantic_duplicate_casefold)
+              expected_line=7; expected_column=3
+              expected_error="ім'я вже оголошено" ;;
+            refuse_semantic_unknown_name)
+              expected_line=8; expected_column=12
+              expected_error="невідоме ім'я" ;;
+          esac
+          grep -Fq "($expected_line,$expected_column) Error: $expected_error" "$work/$name.log" || {
+            cat "$work/$name.log"
+            echo "FAIL: $name did not report the expected codegen error at $expected_line:$expected_column"
+            exit 1
+          }
+          echo "PASS: FPC and Kistochka refused $name with the exact codegen diagnostic"
+          ;;
+        *)
+          echo "PASS: frontend прийняв $name; codegen відмовив без ELF"
+          ;;
+      esac
       ;;
     *)
       t0=$(now_ms)
@@ -72,25 +128,100 @@ for source in "$fixtures"/*.pas "$fixtures"/*.pas.txt "$fixtures"/modules/*.pas 
         fpc_src=$work/$name.fpc.pas
         LC_ALL=C sed -e 's/{$codepage KOI8-U}//' -e 's/{$codepage KOI8U}//' -e 's/{$codepage 21866}//' "$source" > "$fpc_src"
       fi
-      "$fpc" "$@" -Fi"$fixtures" -Fu"$work/modules" -FU"$work" -FE"$work" -o"$work/$name.fpc" "$fpc_src" >"$work/$name.log" 2>&1 ||
+      # The explicit source code page controls compile-time ShortString conversion too.
+      # Under LC_ALL=C, FPC 3.2.2 bakes UTF-8 Unicode literals into ShortString as '?'.
+      runtime_locale=C
+      fpc_codepage_flag=
+      if LC_ALL=C grep -qiE '\{\$[[:space:]]*codepage[[:space:]]+UTF8\}' "$source"; then
+        runtime_locale=C.UTF-8
+        # {$CODEPAGE UTF8} identifies source bytes; -FcUTF8 also selects the
+        # default AnsiString/PChar encoding for the FPC 3.2.2 reference build.
+        fpc_codepage_flag=-FcUTF8
+      fi
+      LC_ALL=$runtime_locale "$fpc" "$@" ${fpc_codepage_flag:+$fpc_codepage_flag} -dWSM_FPC_RUNTIME -Fi"$fixtures" -Fu"$fpc_units" -Fu"$work/modules" -FU"$fpc_units" -FE"$work" -o"$work/$name.fpc" "$fpc_src" >"$work/$name.log" 2>&1 ||
         { cat "$work/$name.log"; exit 1; }
       fpc_ms=$(( $(now_ms) - t0 ))
       t0=$(now_ms)
       "$kistochka" -Fu"$fixtures/modules" -o "$work/$name.k" "$source" ||
         { echo "FAIL: Кісточка не зібрала $name"; exit 1; }
       k_ms=$(( $(now_ms) - t0 ))
+      # A source-level UTF-8 directive must govern runtime AnsiString conversion too.
+      # In LC_ALL=C, FPC 3.2.2 converts Unicode ShortString arguments to '?',
+      # while Kistochka correctly keeps the UTF-8 bytes. Keep shell byte tools in
+      # C locale, but run both executables in C.UTF-8 for explicitly UTF-8 sources.
       case $name in
         kernel_paramcount)
-          expected=0; "$work/$name.fpc" alpha beta >"$work/$name.fpc.out" 2>/dev/null || expected=$?
-          actual=0; "$work/$name.k" alpha beta >"$work/$name.k.out" 2>/dev/null || actual=$?
+          expected=0; LC_ALL=$runtime_locale "$work/$name.fpc" alpha beta >"$work/$name.fpc.out" 2>/dev/null || expected=$?
+          actual=0; LC_ALL=$runtime_locale "$work/$name.k" alpha beta >"$work/$name.k.out" 2>/dev/null || actual=$?
           ;;
         *)
-          expected=0; "$work/$name.fpc" >"$work/$name.fpc.out" 2>/dev/null || expected=$?
-          actual=0; "$work/$name.k" >"$work/$name.k.out" 2>/dev/null || actual=$?
+          expected=0; LC_ALL=$runtime_locale "$work/$name.fpc" >"$work/$name.fpc.out" 2>/dev/null || expected=$?
+          actual=0; LC_ALL=$runtime_locale "$work/$name.k" >"$work/$name.k.out" 2>/dev/null || actual=$?
           ;;
       esac
-      [ "$expected" = "$actual" ] ||
-        { echo "FAIL: $name - FPC повернув $expected, Кісточка $actual"; exit 1; }
+      [ "$expected" = "$actual" ] || {
+        echo "FAIL: $name - FPC повернув $expected, Кісточка $actual"
+        if [ "$name" = kernel_koi8u_literal ]; then
+          # З'ясувати, чи FPC втрачає вказівник на UTF-8 літерал через повторне
+          # використання теки .ppu, чи через правила PAnsiChar/кодову сторінку.
+          probe_dir=$work/pchar-oracle
+          mkdir -p "$probe_dir/units"
+          if LC_ALL=$runtime_locale "$fpc" "$@" ${fpc_codepage_flag:+$fpc_codepage_flag} \
+              -dWSM_FPC_RUNTIME -Fi"$fixtures" -Fu"$work/modules" \
+              -FU"$probe_dir/units" -FE"$probe_dir" \
+              -o"$probe_dir/isolated" "$source" >"$probe_dir/isolated.log" 2>&1; then
+            isolated=0
+            LC_ALL=$runtime_locale "$probe_dir/isolated" >"$probe_dir/isolated.out" 2>&1 || isolated=$?
+            echo "PCHAR_ORACLE isolated_fixture_exit=$isolated"
+          else
+            echo "PCHAR_ORACLE isolated_fixture_compile=FAIL"
+            cat "$probe_dir/isolated.log"
+          fi
+          cat >"$probe_dir/pchar-constants.pas" <<'PASCAL'
+{$mode fpc}{$CODEPAGE UTF8}{$H-}
+program pchar_constants;
+const
+  AsciiAnsi: PAnsiChar = 'A';
+  Utf8Ansi: PAnsiChar = 'Україна';
+  Utf8Char: PChar = 'Україна';
+  EscapedAnsi: PAnsiChar = #$D1#$96;
+var
+  RuntimeAnsi: PAnsiChar;
+function FirstByte(P: PAnsiChar): LongInt;
+begin
+  if P = nil then
+    Exit(-1);
+  FirstByte := Ord(P[0]);
+end;
+begin
+  RuntimeAnsi := 'Україна';
+  WriteLn('ascii=', FirstByte(AsciiAnsi),
+    ' pansi=', FirstByte(Utf8Ansi),
+    ' pchar=', FirstByte(Utf8Char),
+    ' escaped=', FirstByte(EscapedAnsi),
+    ' runtime=', FirstByte(RuntimeAnsi));
+end.
+PASCAL
+          if LC_ALL=$runtime_locale "$fpc" "$@" ${fpc_codepage_flag:+$fpc_codepage_flag} \
+              -dWSM_FPC_RUNTIME -FU"$probe_dir/units" -FE"$probe_dir" \
+              -opchar-constants "$probe_dir/pchar-constants.pas" \
+              >"$probe_dir/pchar-constants.log" 2>&1; then
+            probe_status=0
+            LC_ALL=$runtime_locale "$probe_dir/pchar-constants" \
+              >"$probe_dir/pchar-constants.out" 2>&1 || probe_status=$?
+            echo "PCHAR_ORACLE probe_exit=$probe_status"
+            cat "$probe_dir/pchar-constants.out"
+          else
+            echo "PCHAR_ORACLE probe_compile=FAIL"
+            cat "$probe_dir/pchar-constants.log"
+          fi
+        fi
+        echo "  FPC stdout, перші 64 байти:"
+        od -An -tx1 -N64 "$work/$name.fpc.out"
+        echo "  Кісточка stdout, перші 64 байти:"
+        od -An -tx1 -N64 "$work/$name.k.out"
+        exit 1
+      }
       # Той самий код виходу - ще не той самий результат: програма, що друкує,
       # має друкувати байт у байт так само, як FPC.
       if ! cmp -s "$work/$name.fpc.out" "$work/$name.k.out"; then

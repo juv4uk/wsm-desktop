@@ -100,6 +100,7 @@ end;
 procedure TestFpByte;
 var
   B: LongInt;
+  S: string;
 begin
   B := FpByteOfText('a');
   Check('ASCII a має байт', B = Ord('a'), IntToStr(B));

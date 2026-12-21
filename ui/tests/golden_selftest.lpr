@@ -23,7 +23,7 @@ var
   Exe, Ui, Tmp: string;
   Fails, Total: LongInt;
 
-procedure Check(const Name: string; Ok: Boolean);
+procedure Check(const Name: UnicodeString; Ok: Boolean);
 begin
   Inc(Total);
   if Ok then

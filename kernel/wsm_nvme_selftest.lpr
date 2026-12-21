@@ -1050,6 +1050,18 @@ begin
       4: Check('чужий CID у завершенні: neBadCompletion', (not Ok) and (Er = neBadCompletion));
       5: Check('чужий SQID у завершенні: neBadCompletion', (not Ok) and (Er = neBadCompletion));
     end;
+    { Діагностика чужого запису: поля мусять називати те, що надіслала модель,
+      інакше черговий червоний прогін у QEMU знову дасть лише err=14 status=0. }
+    if K in [4, 5] then
+    begin
+      Check('діагностика: чужий CID записано',
+        (K <> 4) or (D.BadCid <> D.BadWantedCid));
+      Check('діагностика: чужий SQID записано',
+        (K <> 5) or (D.BadSqid <> D.BadWantedSqid));
+      Check('діагностика: чеканий CID записано', D.BadWantedCid <> 0);
+      Check('діагностика: сирі DW2/DW3 записано',
+        (D.BadDw2 <> 0) or (D.BadDw3 <> 0));
+    end;
     Check('після збою контролер вимкнено, стан збою', ((M.Cc and 1) = 0) and D.Failed and (not D.Opened));
     Check('після збою читання відмовляє neNotOpen', (not WsmNvmeReadSector(D, 0, Buf, Er)) and (Er = neNotOpen));
     Check('після збою порушень моделі немає', M.Violations = 0);

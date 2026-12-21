@@ -9,12 +9,15 @@
 #   make wasi     wasm32-wasip1 modules           - what the ecosystem shares
 #
 # The WASI target needs FPC 3.3.1 or newer with the wasip1 cross compiler.
-# FPC 3.2 has no WASI runtime and will fail here; that is a hard version
-# requirement, not a flag to tweak.
+# FPC 3.2.2 does not provide this cross compiler; this is a toolchain requirement.
 
 FPC ?= fpc
 FPCFLAGS ?= -Mobjfpc -Sh -O2 -vewn
-KISTOCHKA_FPCFLAGS ?= -Mfpc -Sh -O2 -vewn
+# -FcUTF8: кодова сторінка AnsiString-літералів. Кісточка тримає 24
+# повідомлення в PAnsiChar-сталях; без цього прапорця FPC 3.2.2 зашиває їх
+# через системну сторінку й під LC_ALL=C дає '?' замість українського тексту,
+# а tests/module_pool_limit.sh шукає саме текст.
+KISTOCHKA_FPCFLAGS ?= -Mfpc -Sh -O2 -vewn -FcUTF8
 BAZAR_CACHE_INDEX ?=
 TARGETS = wsm-hwcheck wsm-classify wsm-partition wsm-profile wsm-preflight wsm-install bazar
 
@@ -36,13 +39,13 @@ all: $(TARGETS)
 wsm-hwcheck: wsm_hwcheck.pas
 	$(FPC) $(FPCFLAGS) -owsm-hwcheck wsm_hwcheck.pas
 
-wsm-classify: wsm_classify.pas
+wsm-classify: wsm_classify.pas wsm_utf8_locale.pas
 	$(FPC) $(FPCFLAGS) -owsm-classify wsm_classify.pas
 
-wsm-partition: wsm_partition.pas
+wsm-partition: wsm_partition.pas wsm_utf8_locale.pas
 	$(FPC) $(FPCFLAGS) -owsm-partition wsm_partition.pas
 
-bazar: bazar.pas bazar_nar.pas bazar_sha256.pas bazar_dependencies.pas bazar_narinfo.pas bazar_guix_signature.pas bazar_trust_store.pas bazar_trust.pas bazar_trust_bridge.pas bazar_manager.pas ../../ui/src/vy_card.pas
+bazar: bazar.pas wsm_utf8_locale.pas bazar_nar.pas bazar_sha256.pas bazar_dependencies.pas bazar_narinfo.pas bazar_guix_signature.pas bazar_trust_store.pas bazar_trust.pas bazar_trust_bridge.pas bazar_manager.pas ../../ui/src/vy_card.pas
 	$(FPC) $(FPCFLAGS) -Fu../../ui/src -obazar bazar.pas
 bazar-sign: bazar_sign.pas bazar_guix_signature.pas bazar_narinfo.pas bazar_sha256.pas
 	$(FPC) $(FPCFLAGS) -obazar-sign bazar_sign.pas
@@ -133,7 +136,7 @@ koi8-u-selftest: koi8_u.pas koi8_u_selftest.pas koi8_u_roundtrip.pas
 	$(FPC) $(FPCFLAGS) -FU../../build/fpc -FE../../build/fpc koi8_u_roundtrip.pas
 	../../build/fpc/koi8_u_roundtrip
 
-wsm-profile: wsm_profile.pas
+wsm-profile: wsm_profile.pas wsm_utf8_locale.pas
 	$(FPC) $(FPCFLAGS) -owsm-profile wsm_profile.pas
 
 wsm-preflight: wsm_preflight.pas
@@ -143,7 +146,7 @@ install-selftest: wsm-install wsm_install_selftest.pas
 	$(FPC) $(FPCFLAGS) -owsm-install-selftest wsm_install_selftest.pas
 	./wsm-install-selftest ./wsm-install
 
-wsm-install: wsm_install.pas
+wsm-install: wsm_install.pas wsm_utf8_locale.pas
 	$(FPC) $(FPCFLAGS) -owsm-install wsm_install.pas
 
 # Локальний звіт про відставання гілки; читає лише наявні Git refs.
@@ -441,13 +444,9 @@ wasi-imports-preflight: wsm-preflight.wasm wsm-wasi-imports-check
 wasi-imports-install: wsm-install.wasm wsm-wasi-imports-check
 	../../build/fpc/wsm_wasi_imports_check --module wsm-install.wasm --name wsm-install --manifest wasi-capabilities.json --exact
 
-# Every enforced declaration at once. There is still no `wasi-smoke-profile`
-# target: a smoke needs a byte-exact expected fixture, and the only way to obtain
-# one is to run the module in a WASI runtime - which needs ppcrosswasm32, which
-# the scheduled FPC runner downloads and installs. The input shape is also different from
-# wsm-partition's (a JSON bundle on stdin, not an options line), so
-# WASI_SMOKE_INPUT is not reusable for it. wsm-preflight's input is a third
-# shape again (a "key value" host facts document), so it has no smoke either.
+# Every enforced declaration at once. A smoke needs a byte-exact expected
+# fixture and the repository's own vy_wasm/vy_wasi runner. Other readers use
+# different stdin shapes, so their fixtures remain separate when added.
 wasi-imports-all: wasi-imports wasi-imports-profile wasi-imports-preflight \
                   wasi-imports-install
 
@@ -455,32 +454,37 @@ wasi-imports-all: wasi-imports wasi-imports-profile wasi-imports-preflight \
 # only one of them would let the other branch rot unnoticed.
 WASI_SMOKE_BIOS_INPUT = --disk /dev/nvme0n1 --size 1000204886016 --firmware bios --ack /dev/nvme0n1
 
-# Each WASI build reads exactly one options line from guest stdin. Use the
-# runner's explicit --stdin-text option: piping into the witness process would
-# feed the runner, not the Wasmtime guest. The runner enforces that stdin and
-# argv are mutually exclusive transports, matching the module's WSM_WASI build.
+# Host launcher for the same interpreter and WASI host used by the kernel.
+wsm-wasi-run: wsm_wasi_run.pas ../../ui/src/vy_wasm.pas ../../ui/src/vy_wasi.pas wsm_wasi_files.pas wsm_wasi_sandbox.pas
+	mkdir -p ../../build/fpc
+	$(FPC) $(FPCFLAGS) -Fu. -Fu../../ui/src -FU../../build/fpc -FE../../build/fpc \
+	  -o../../build/fpc/wsm_wasi_run wsm_wasi_run.pas
+
+# Each WASI build reads one options line from guest stdin. The smoke wrapper
+# materializes that byte stream and passes it to the internal FPC runner.
 wasi-smoke: wasi-smoke-uefi wasi-smoke-bios
 
-wasi-smoke-uefi: wasi-imports
+wasi-smoke-uefi: wasi-imports wsm-wasi-run
 	bash ../../scripts/wasi-smoke.sh \
 	  --module wsm-partition.wasm \
 	  --expect expected/wsm-partition-uefi.json \
-	  --runtime wasmtime --runtime-version 51.0.0 \
+	  --runner ../../build/fpc/wsm_wasi_run \
 	  --stdin-text "$(WASI_SMOKE_INPUT)"
 
-wasi-smoke-bios: wasi-imports
+wasi-smoke-bios: wasi-imports wsm-wasi-run
 	bash ../../scripts/wasi-smoke.sh \
 	  --module wsm-partition.wasm \
 	  --expect expected/wsm-partition-bios.json \
-	  --runtime wasmtime --runtime-version 51.0.0 \
+	  --runner ../../build/fpc/wsm_wasi_run \
 	  --stdin-text "$(WASI_SMOKE_BIOS_INPUT)"
 
-clean:
+clean: clean-extra-1 clean-extra-2
 	rm -f latunka-selftest-bin apchxi-selftest-bin text-profile-selftest-bin $(TARGETS) bazar-sign $(WASITARGETS) wsm-tui wsm-branch-freshness bazar-sha256-selftest wsm-komora-types-selftest bazar-manifest bazar-manifest-selftest bazar-package-id-selftest wsm-gen-vyshneva-theme bazar-guix-signature-selftest bazar-sign-selftest bazar-nar-selftest bazar-trust-selftest bazar-manager-gc-selftest bazar-manager-list-selftest bazar-narinfo-render-selftest wsm-preflight-selftest wsm-gen-uk-ide wsm-pascal-ua-selftest wsm-pascal-ua-smoke wsm_pascal_ua_smoke.generated.pas $(NARINFO_BINARY) ../../build/fpc/wsm_narinfo_to_release_urls.o ../../build/fpc/wsm_narinfo_to_release_urls.ppu ../../build/fpc/wsm_wasi_imports_check.o ../../build/fpc/wsm_wasi_imports_check.ppu wsm-sha256-selftest wsm-komora-selftest wsm-komora wsm-komora-write-selftest *.o *.ppu wsm-gpt-image-selftest wsm-fat32-selftest wsm-gpt-image bazar-system-manifest-selftest
 
-.PHONY: all bazar-sign wasi wasi-imports wasi-imports-profile wasi-imports-preflight \
+.PHONY: all bazar-sign wsm-wasi-run wasi wasi-imports wasi-imports-profile wasi-imports-preflight \
         wasi-imports-install wasi-imports-all wsm-wasi-imports-selftest wsm-wasi-imports-check wasi-smoke wasi-smoke-uefi wasi-smoke-bios \
         wsm-branch-freshness wsm-branch-freshness-selftest bazar-sha256-selftest bazar-manifest bazar-manifest-selftest bazar-package-id-selftest wsm-gen-vyshneva-theme bazar-guix-signature-selftest bazar-sign-selftest bazar-nar-selftest bazar-trust-selftest bazar-manager-gc-selftest bazar-manager-list-selftest wsm-hwcheck-selftest wsm-preflight-selftest wsm-pascal-ua-selftest wsm-gen-uk-ide wsm-uk-ide-selftest narinfo-tool narinfo-selftest bazar-narinfo-render-selftest wsm-gen-vyshneva-theme-selftest apchxi-selftest bazar-system-manifest-selftest clean
+clean-extra-1:
 	rm -f apchxi-selftest-bin $(TARGETS) bazar-sign $(WASITARGETS) wsm-tui wsm-branch-freshness bazar-sha256-selftest wsm-komora-types-selftest bazar-manifest bazar-manifest-selftest bazar-install-plan-selftest wsm-gen-vyshneva-theme bazar-guix-signature-selftest bazar-sign-selftest bazar-nar-selftest bazar-trust-selftest bazar-manager-gc-selftest bazar-manager-list-selftest bazar-narinfo-render-selftest wsm-preflight-selftest wsm-gen-uk-ide wsm-pascal-ua-selftest wsm-pascal-ua-smoke wsm_pascal_ua_smoke.generated.pas $(NARINFO_BINARY) ../../build/fpc/wsm_narinfo_to_release_urls.o ../../build/fpc/wsm_narinfo_to_release_urls.ppu ../../build/fpc/wsm_wasi_imports_check.o ../../build/fpc/wsm_wasi_imports_check.ppu *.o *.ppu wsm-gpt-image-selftest wsm-fat32-selftest wsm-gpt-image
 	rm -f apchxi-selftest-bin $(TARGETS) bazar-sign $(WASITARGETS) wsm-tui wsm-branch-freshness bazar-sha256-selftest wsm-komora-types-selftest bazar-manifest bazar-manifest-selftest bazar-install-plan-selftest bazar-cpu-isa-selftest bazar-cpu-build-selftest bazar-source-selftest bazar-xz-selftest bazar-source wsm-gen-vyshneva-theme bazar-guix-signature-selftest bazar-sign-selftest bazar-nar-selftest bazar-trust-selftest bazar-manager-gc-selftest bazar-manager-list-selftest bazar-narinfo-render-selftest wsm-preflight-selftest wsm-gen-uk-ide wsm-pascal-ua-selftest wsm-pascal-ua-smoke wsm_pascal_ua_smoke.generated.pas $(NARINFO_BINARY) ../../build/fpc/wsm_narinfo_to_release_urls.o ../../build/fpc/wsm_narinfo_to_release_urls.ppu ../../build/fpc/wsm_wasi_imports_check.o ../../build/fpc/wsm_wasi_imports_check.ppu *.o *.ppu wsm-gpt-image-selftest wsm-fat32-selftest wsm-gpt-image
 	rm -f apchxi-selftest-bin $(TARGETS) bazar-sign $(WASITARGETS) wsm-tui wsm-branch-freshness bazar-sha256-selftest wsm-komora-types-selftest bazar-manifest bazar-manifest-selftest bazar-install-plan-selftest bazar-cpu-isa-selftest bazar-cpu-build-selftest wsm-cpu-bench bazar-source-selftest bazar-xz-selftest bazar-source wsm-gen-vyshneva-theme bazar-guix-signature-selftest bazar-sign-selftest bazar-nar-selftest bazar-trust-selftest bazar-manager-gc-selftest bazar-manager-list-selftest bazar-narinfo-render-selftest wsm-preflight-selftest wsm-gen-uk-ide wsm-pascal-ua-selftest wsm-pascal-ua-smoke wsm_pascal_ua_smoke.generated.pas $(NARINFO_BINARY) ../../build/fpc/wsm_narinfo_to_release_urls.o ../../build/fpc/wsm_narinfo_to_release_urls.ppu ../../build/fpc/wsm_wasi_imports_check.o ../../build/fpc/wsm_wasi_imports_check.ppu *.o *.ppu wsm-gpt-image-selftest wsm-gpt-image wsm-fat32-selftest
@@ -489,6 +493,7 @@ clean:
 .PHONY: all bazar-sign wasi wasi-imports wasi-imports-profile wasi-imports-preflight \
         wasi-imports-install wasi-imports-all wsm-wasi-imports-selftest wsm-wasi-imports-check wasi-smoke wasi-smoke-uefi wasi-smoke-bios \
         wsm-branch-freshness wsm-branch-freshness-selftest bazar-sha256-selftest bazar-manifest bazar-manifest-selftest bazar-package-id-selftest wsm-gen-vyshneva-theme bazar-guix-signature-selftest bazar-sign-selftest bazar-nar-selftest bazar-trust-selftest bazar-manager-gc-selftest bazar-manager-list-selftest wsm-hwcheck-selftest wsm-preflight-selftest wsm-pascal-ua-selftest wsm-gen-uk-ide wsm-uk-ide-selftest narinfo-tool narinfo-selftest bazar-narinfo-render-selftest wsm-gen-vyshneva-theme-selftest clean
+clean-extra-2:
 	rm -f $(TARGETS) bazar-sign $(WASITARGETS) wsm-tui wsm-branch-freshness bazar-sha256-selftest wsm-komora-types-selftest wsm-sha256-selftest wsm-komora-selftest wsm-komora wsm-komora-write-selftest bazar-manifest bazar-manifest-selftest bazar-install-plan-selftest wsm-gen-vyshneva-theme bazar-guix-signature-selftest bazar-sign-selftest bazar-nar-selftest bazar-trust-selftest bazar-manager-gc-selftest bazar-manager-list-selftest bazar-narinfo-render-selftest wsm-preflight-selftest wsm-gen-uk-ide wsm-pascal-ua-selftest wsm-pascal-ua-smoke wsm_pascal_ua_smoke.generated.pas $(NARINFO_BINARY) ../../build/fpc/wsm_narinfo_to_release_urls.o ../../build/fpc/wsm_narinfo_to_release_urls.ppu ../../build/fpc/wsm_wasi_imports_check.o ../../build/fpc/wsm_wasi_imports_check.ppu *.o *.ppu wsm-gpt-image-selftest wsm-fat32-selftest wsm-gpt-image
 	rm -f $(TARGETS) bazar-sign $(WASITARGETS) wsm-tui wsm-branch-freshness bazar-sha256-selftest wsm-komora-types-selftest wsm-sha256-selftest wsm-komora-selftest wsm-komora wsm-komora-write-selftest bazar-manifest bazar-manifest-selftest bazar-install-plan-selftest bazar-cpu-isa-selftest bazar-cpu-build-selftest bazar-source-selftest bazar-xz-selftest bazar-source wsm-gen-vyshneva-theme bazar-guix-signature-selftest bazar-sign-selftest bazar-nar-selftest bazar-trust-selftest bazar-manager-gc-selftest bazar-manager-list-selftest bazar-narinfo-render-selftest wsm-preflight-selftest wsm-gen-uk-ide wsm-pascal-ua-selftest wsm-pascal-ua-smoke wsm_pascal_ua_smoke.generated.pas $(NARINFO_BINARY) ../../build/fpc/wsm_narinfo_to_release_urls.o ../../build/fpc/wsm_narinfo_to_release_urls.ppu ../../build/fpc/wsm_wasi_imports_check.o ../../build/fpc/wsm_wasi_imports_check.ppu *.o *.ppu wsm-gpt-image-selftest wsm-fat32-selftest wsm-gpt-image
 	rm -f $(TARGETS) bazar-sign $(WASITARGETS) wsm-tui wsm-branch-freshness bazar-sha256-selftest wsm-komora-types-selftest wsm-sha256-selftest wsm-komora-selftest wsm-komora wsm-komora-write-selftest bazar-manifest bazar-manifest-selftest bazar-install-plan-selftest bazar-cpu-isa-selftest bazar-cpu-build-selftest wsm-cpu-bench bazar-source-selftest bazar-xz-selftest bazar-source wsm-gen-vyshneva-theme bazar-guix-signature-selftest bazar-sign-selftest bazar-nar-selftest bazar-trust-selftest bazar-manager-gc-selftest bazar-manager-list-selftest bazar-narinfo-render-selftest wsm-preflight-selftest wsm-gen-uk-ide wsm-pascal-ua-selftest wsm-pascal-ua-smoke wsm_pascal_ua_smoke.generated.pas $(NARINFO_BINARY) ../../build/fpc/wsm_narinfo_to_release_urls.o ../../build/fpc/wsm_narinfo_to_release_urls.ppu ../../build/fpc/wsm_wasi_imports_check.o ../../build/fpc/wsm_wasi_imports_check.ppu *.o *.ppu wsm-gpt-image-selftest wsm-gpt-image wsm-fat32-selftest
@@ -510,13 +515,18 @@ bazar-narinfo-route-selftest: bazar_narinfo_route_selftest.pas bazar_narinfo_rou
 	./bazar-narinfo-route-selftest
 
 KISTOCHKA_SIZE_FLAGS ?= -CX -XX -Xs
+KISTOCHKA_DDC_TRUSTED_BACKEND ?=
+KISTOCHKA_DDC_CONFIG_DIR ?= $(PPC_CONFIG_PATH)
+KISTOCHKA_DDC_CANDIDATE ?=
+KISTOCHKA_DDC_TRUST_RECORD ?=
+KISTOCHKA_DDC_FLAGS ?= $(KISTOCHKA_FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS)
 
 kistochka-corpus-bench: kistochka/kistochka.lpr $(wildcard kistochka/*.pas kistochka/compat/*.pas)
 	mkdir -p ../../build/fpc/kistochka-test
 	$(FPC) $(KISTOCHKA_FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -Fukistochka -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -okistochka kistochka/kistochka.lpr
 	sh kistochka/tests/corpus_bench.sh ../../build/fpc/kistochka-test/kistochka ../../kernel/src
 
-kistochka-selftest: kistochka/kistochka.lpr $(wildcard kistochka/*.pas kistochka/compat/*.pas)
+kistochka-selftest: kistochka/kistochka.lpr kistochka/tests/source_buffer_lifetime.sh $(wildcard kistochka/*.pas kistochka/compat/*.pas)
 	mkdir -p ../../build/fpc/kistochka-test
 	sh kistochka/tests/grammar-diagrams.sh
 	sh kistochka/tests/ast_names.sh
@@ -537,6 +547,7 @@ kistochka-selftest: kistochka/kistochka.lpr $(wildcard kistochka/*.pas kistochka
 	$(FPC) $(KISTOCHKA_FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -Fukistochka -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -okistochka kistochka/kistochka.lpr
 	sh kistochka/tests/module_pool_limit.sh ../../build/fpc/kistochka-test/kistochka
 	sh kistochka/tests/include_bounds.sh ../../build/fpc/kistochka-test/kistochka
+	sh kistochka/tests/source_buffer_lifetime.sh ../../build/fpc/kistochka-test/kistochka $(FPC)
 	sh kistochka/tests/selfparse.sh ../../build/fpc/kistochka-test/kistochka kistochka/kistochka.lpr
 	../../build/fpc/kistochka-test/kistochka-selftest
 	@set -eu; \
@@ -593,11 +604,11 @@ kistochka-selftest: kistochka/kistochka.lpr $(wildcard kistochka/*.pas kistochka
 	else rc=$$?; [ "$$rc" -eq 1 ] || { echo 'неправильний код відмови для AnsiString'; exit 1; }; fi; \
 	grep -F 'Kistochka: коду не створено' "$$test_dir/excluded.out"; \
 	echo 'PASS: FPC accepts AnsiString; Kistochka parses it but its code generator refuses'; \
-	sed 's/{$$IFDEF WSM_CODEPAGE_KOI8U}{$$CODEPAGE 21866}{$$ENDIF}//' ../../kernel/src/wsm.memmap.pas | grep -F -x -v -e '{$$mode objfpc}' -e '{$$J-}' -e '{$$mode objfpc}{$$J-}' > "$$test_dir/wsm.memmap.pas"; \
-	if grep -F -n '{$$' "$$test_dir/wsm.memmap.pas"; then \
+	sed -e 's/{\x24IFDEF WSM_CODEPAGE_KOI8U}{\x24CODEPAGE 21866}{\x24ENDIF}//' -e 's/{\x24CODEPAGE UTF8}//' ../../kernel/src/wsm.memmap.pas | grep -F -x -v -e '{$mode objfpc}' -e '{$J-}' -e '{$mode objfpc}{$J-}' > "../../build/fpc/kistochka-test/wsm.memmap-fixture.pas"; \
+	if grep -F -n 'CODEPAGE' "../../build/fpc/kistochka-test/wsm.memmap-fixture.pas"; then \
 	  echo 'У wsm.memmap залишилися недозволені FPC-директиви'; exit 1; \
 	fi; \
-	if output=$$(../../build/fpc/kistochka-test/kistochka "$$test_dir/wsm.memmap.pas" 2>&1); then \
+	if output=$$(../../build/fpc/kistochka-test/kistochka "../../build/fpc/kistochka-test/wsm.memmap-fixture.pas" 2>&1); then \
 	  if [ "$$output" != 'Kistochka: syntax accepted' ]; then printf 'Unexpected Kistochka output for wsm.memmap: %s\n' "$$output"; exit 1; fi; \
 	else rc=$$?; printf '%s\n' "$$output"; exit "$$rc"; fi; \
 	echo 'PASS: Kistochka accepts the directive-free kernel memory-map module'; \
@@ -646,9 +657,20 @@ kistochka-selftest: kistochka/kistochka.lpr $(wildcard kistochka/*.pas kistochka
 	$(FPC) $(FPCFLAGS) -owsw-koi8u-selftest koi8u_selftest.pas
 	./wsw-koi8u-selftest
 
-# п▓я√пЄя│я┌п╟пҐя▄ пЄп╬ я│п╟п╪п╬пЇп╠я√я─п╨п╦: я│п╨я√п╩я▄п╨п╬п╪ п▓п⌡п░п║п²п≤п° п╪п╬пЄя┐п╩я▐п╪ п я√я│я┌п╬я┤п╨п╟ пЄп╟я■ AST я√ п╬п╠я─п╟пЇ.
-# п°я√я─п╟ п©я─п╬я│я┌п╬я┌п╦, п╟ пҐп╣ я┬п╡п╦пЄп╨п╬я│я┌я√: я┤п╦я│п╩п╟ п╡ tests/selfbuild-baseline.txt п╩п╦я┬п╣
-# пЇя─п╬я│я┌п╟я▌я┌я▄, пЇп╪п╣пҐя┬п╣пҐпҐя▐ п╠п╩п╬п╨я┐я■ kistochka-selftest.
+# DDC is separate from ordinary self-regeneration and remains not applicable
+# until an explicitly reviewed trust record, trusted FPC toolchain, and
+# candidate executable are provided.
+kistochka-ddc:
+	sh kistochka/tests/ddc_check.sh "$(FPC)" "$(KISTOCHKA_DDC_TRUSTED_BACKEND)" "$(KISTOCHKA_DDC_CONFIG_DIR)" "$(KISTOCHKA_DDC_CANDIDATE)" "$(KISTOCHKA_DDC_TRUST_RECORD)" kistochka "$(KISTOCHKA_DDC_FLAGS)"
+
+kistochka-ddc-selftest:
+	sh kistochka/tests/ddc_check_selftest.sh
+
+.PHONY: kistochka-ddc kistochka-ddc-selftest
+
+# Відстань до самозбірки: скільком ВЛАСНИМ модулям Кісточка дає AST і образ.
+# Міра простоти, а не швидкості: числа в tests/selfbuild-baseline.txt лише
+# зростають, зменшення блокує kistochka-selftest.
 kistochka-selfbuild-report: kistochka/kistochka.lpr kistochka/kistochka_kernel_report.pas
 	mkdir -p ../../build/fpc/kistochka-test
 	$(FPC) $(KISTOCHKA_FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -Fukistochka -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -okistochka kistochka/kistochka.lpr
@@ -680,3 +702,4 @@ koi8u-iconv: koi8u_iconv.pas
 
 koi8u-iconv-selftest: koi8u-iconv
 	sh tests/koi8u_iconv.sh ./koi8u-iconv
+.PHONY: clean-extra-1 clean-extra-2

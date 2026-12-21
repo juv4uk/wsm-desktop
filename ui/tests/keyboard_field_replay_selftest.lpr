@@ -322,12 +322,13 @@ begin
     CaretAfterBackspaceB, CaretB, FrameB);
 
   Check('UKR physical keys produce українська', RunA and (WordA = 'українська'));
-  { Джерело й буфер тепер у KOI8-U: одна літера - один байт, тому межа
-    каретки після літери а - 1, а не 2, як було в UTF-8. }
+  { Джерело й буфер тепер у UTF-8: літера а - два байти, тому межа
+    каретки після неї - 2. Після міграції 2026-12-21 дерево знову UTF-8,
+    і очікування 1 байт лишилося від KOI8-U-періоду. }
   Check('Left/Backspace removes whole ї and leaves the caret at byte boundary 0',
     RunA and (PairA = 'а') and (CaretAfterBackspaceA = 0));
-  Check('Right moves the caret over the remaining one-byte а to byte end 1',
-    RunA and (CaretA = 1));
+  Check('Right moves the caret over the remaining two-byte а to byte end 2',
+    RunA and (CaretA = 2));
   Check('Shift and UKR punctuation produce Ї apostrophe dot comma',
     RunA and (PunctuationA = 'Ї''.,'));
   Check('60-byte field rejects another two-byte character without mutation',

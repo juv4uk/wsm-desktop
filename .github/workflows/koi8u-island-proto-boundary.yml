@@ -29,10 +29,6 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: koi8u-island-proto-boundary-${{ github.ref }}
-  cancel-in-progress: false
-
 jobs:
   fpc-3-2-2:
     name: Protocol boundary with FPC 3.2.2

@@ -11,7 +11,7 @@ program wsm_summarize_report;
 {$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
-  SysUtils, Classes, fpjson, jsonparser;
+  SysUtils, Classes, fpjson, jsonparser, cwstring;
 
 function S(D: TJSONData; const Path: string): string;
 var

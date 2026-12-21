@@ -42,7 +42,7 @@ function Utf8Prefix(const Value: string; MaxBytes: LongInt): string;
 implementation
 
 uses
-  SysUtils,
+  vy_os,
   vy_events,
   vy_region,
   vy_text;
@@ -76,6 +76,9 @@ end;
   викликів не зсунувся б з місця, тому беремо хоча б одну літеру. }
 function NextUtf8Chunk(const Value: string; Start: LongInt;
   MaxBytes: LongInt; out Count: LongInt): string;
+var
+  Tail: string;
+  P: LongInt;
 begin
   Result := Utf8SafeTruncate(Copy(Value, Start, Length(Value) - Start + 1),
     MaxBytes);
@@ -106,7 +109,7 @@ begin
     Finish := Start;
     while (Finish <= Length(Details)) and (Details[Finish] <> ';') do
       Inc(Finish);
-    Fact := Trim(Copy(Details, Start, Finish - Start));
+    Fact := OsTrim(Copy(Details, Start, Finish - Start));
     if Fact <> '' then
     begin
       ChunkLength := 0;
@@ -145,9 +148,9 @@ var
 begin
   { Короткий стабільний ідентифікатор профілю має бути видимим першим;
     стан валідації не повинен витісняти його обрізанням підпису. }
-  Name := Trim(Evidence.ProfileSlug);
+  Name := OsTrim(Evidence.ProfileSlug);
   if Name = '' then
-    Name := Trim(Evidence.ProfileVendor + ' ' + Evidence.ProfileModel);
+    Name := OsTrim(Evidence.ProfileVendor + ' ' + Evidence.ProfileModel);
   if Name = '' then
     Name := 'не обрано';
   Result := 'Профіль: ' + Name + ' - ' +
@@ -247,7 +250,7 @@ begin
         AddMetadataValue(View, ListIndex, 'Відбиток плану',
           State.Evidence.PlanDigest);
         if State.Evidence.ConsentStepIndex > 0 then
-          ConsentIndexText := IntToStr(State.Evidence.ConsentStepIndex)
+          ConsentIndexText := OsIntToStr(State.Evidence.ConsentStepIndex)
         else
           ConsentIndexText := 'не передано';
         ConsentPurpose := 'Крок згоди ' + ConsentIndexText + ': ' +
@@ -358,7 +361,7 @@ begin
   Hash := (Hash xor Byte(Frame.Stride and $FF)) * LongWord(16777619);
   for I := 0 to High(Frame.Bits) do
     Hash := (Hash xor Frame.Bits[I]) * LongWord(16777619);
-  Result := IntToHex(Hash, 8);
+  Result := OsIntToHex(LongInt(Hash), 8);
 end;
 {$pop}
 
@@ -400,7 +403,7 @@ begin
   for I := 0 to View.Count - 1 do
     if View.Ctl[I].Kind = ckList then
       for J := 0 to View.Ctl[I].ItemCount - 1 do
-        Joined := Joined + Trim(View.Ctl[I].Items[J]);
+        Joined := Joined + OsTrim(View.Ctl[I].Items[J]);
   Result := Pos(Needle, Joined) > 0;
 end;
 

@@ -37,7 +37,9 @@ uses
   vy_events,
   vy_cmd,
   vy_core,
-  vy_screen;
+  vy_screen,
+  vy_galaxy,
+  vy_icons;
 
 var
   Surface: TWsmGopSurface;
@@ -266,6 +268,56 @@ begin
   { Виходити з ядра нікуди: стіл і є система. }
   Wm.QuitRequested := False;
 
+  { Ті самі дії налаштувань, що й у host оболонці: змінюємо живий стан ядра. }
+  if Wm.KeyApply then
+  begin
+    Wm.KeyApply := False;
+    if RepApply(Wm.KeyDelaySel, Wm.KeyRateSel) then
+    begin
+      WsmKernelInputRepeatRestart;
+      Say('WSM-K1 SETTINGS KEYBOARD=APPLIED'#10);
+    end;
+  end;
+
+  if Wm.MouseApply then
+  begin
+    Wm.MouseApply := False;
+    if MouseApply(Wm.MouseDblSel, Wm.MousePtrSel) then
+    begin
+      WsmKernelInputSetMouseScale(PtrNumTab[PtrSel], PtrDenTab[PtrSel]);
+      FillChar(Clicks, SizeOf(Clicks), 0);
+      Say('WSM-K1 SETTINGS MOUSE=APPLIED'#10);
+    end;
+  end;
+
+  if Wm.ClockApply then
+  begin
+    Wm.ClockApply := False;
+    if ClockApply(Wm.ClockSel) then
+    begin
+      Wm.ClockText := '';
+      Say('WSM-K1 SETTINGS CLOCK=APPLIED'#10);
+    end;
+  end;
+
+  if Wm.DeskApply then
+  begin
+    Wm.DeskApply := False;
+    if BgApply(Wm.DeskBgSel, Wm.DeskViewSel = 1) then
+    begin
+      IconStyleApply(Wm.DeskIconSel);
+      Wm.BgMode := BgMode;
+      Wm.BgNegative := BgNegative;
+      RgnAddRect(Damage, MakeRect(0, 0, Wm.ScreenW, Wm.ScreenH));
+      Say('WSM-K1 SETTINGS DESKTOP=APPLIED'#10);
+    end;
+  end;
+
+  if Wm.IconsDirty then
+  begin
+    Wm.IconsDirty := False;
+    WmIconsStore(Wm);
+  end;
 
   if Wm.ScreenApply then
   begin

@@ -12,6 +12,7 @@ uses
 
 const
   MaxBuffer = 1024 * 1024;
+  MaxQuestionMarkRun = 8;
 
 type
   TText = record
@@ -101,6 +102,64 @@ begin
   for I := 0 to Pos - 1 do
     if T.Data[I] = #10 then
       Inc(Result);
+end;
+
+{ Довга серія '?' не є синтаксисом: це ознака, що кирилицю замінили
+  заповнювачами під час хибного перетворення кодування. }
+function HasQuestionMarkPlaceholder(const T: TText;
+  var MarkLine: LongInt): Boolean;
+var
+  I, RunStart, RunLength: LongInt;
+begin
+  Result := False;
+  MarkLine := 0;
+  RunStart := 0;
+  RunLength := 0;
+  for I := 0 to T.Len - 1 do
+  begin
+    if T.Data[I] = '?' then
+    begin
+      if RunLength = 0 then
+        RunStart := I;
+      Inc(RunLength);
+      if RunLength >= MaxQuestionMarkRun then
+      begin
+        MarkLine := LineAt(T, RunStart);
+        Result := True;
+        Exit;
+      end;
+    end
+    else
+      RunLength := 0;
+  end;
+end;
+
+{ Перевіряємо і поріг, і номер рядка на синтетичному фрагменті.
+  Для тимчасових байтів використовуємо буфер Parser до завантаження файлу. }
+procedure TestQuestionMarkGuard;
+var
+  I, MarkLine: LongInt;
+begin
+  Parser.Len := 9;
+  Parser.Data[0] := 'x';
+  Parser.Data[1] := #10;
+  for I := 2 to 8 do
+    Parser.Data[I] := '?';
+  if HasQuestionMarkPlaceholder(Parser, MarkLine) then
+  begin
+    WriteLn('FAIL: захист відхилив серію коротшу за поріг');
+    Halt(1);
+  end;
+
+  Parser.Len := 10;
+  for I := 2 to 9 do
+    Parser.Data[I] := '?';
+  if (not HasQuestionMarkPlaceholder(Parser, MarkLine)) or (MarkLine <> 2) then
+  begin
+    WriteLn('FAIL: захист не знайшов пошкоджений рядок');
+    Halt(1);
+  end;
+  Parser.Len := 0;
 end;
 
 { Посилання "`ParseX` (`kistochka_parser.pas:NNNN`)" у документі. }
@@ -211,9 +270,16 @@ begin
 end;
 
 var
-  K, Real: LongInt;
+  K, Real, BadLine: LongInt;
 begin
   Load(ExistingPath('kistochka/GRAMMAR.md'), Grammar);
+  TestQuestionMarkGuard;
+  if HasQuestionMarkPlaceholder(Grammar, BadLine) then
+  begin
+    WriteLn('FAIL: GRAMMAR.md:', BadLine,
+      ' - серія з 8+ символів "?"; імовірне пошкодження кодування');
+    Halt(1);
+  end;
   Load(ExistingPath('kistochka/kistochka_parser.pas'), Parser);
   CollectRefs(Grammar);
   CollectDefs(Parser);

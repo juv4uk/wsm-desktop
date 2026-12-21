@@ -29,17 +29,21 @@ on:
       - "**/*.pas"
       - "**/*.lpr"
       - "**/*.pp"
-      - ".github/workflows/**"
-      - ".github/actions/**"
+      # Only this workflow and its two compiler/runner composites affect the full FPC build.
+      - ".github/workflows/fpc-build.yml"
+      - ".github/actions/fpc/action.yml"
+      - ".github/actions/fpc-only-runner/action.yml"
       - "scripts/install-fpc-package.sh"
       - "scripts/fpc-package.sha256"
       - "tests/test_fpc_package_installer.sh"
       - "tools/pascal/Makefile"
+      - "tools/pascal/kistochka/**"
       - "tools/pascal/kistochka/tests/**"
       - "scripts/wasi-smoke.sh"
       - "scripts/check-runner-runtime.sh"
       - "tests/test-wasi-smoke.sh"
       - "tests/test-wsm-hwcheck-json.sh"
+      - "tests/test-complexity-history.sh"
       - "scripts/build-fpc-iso.sh"
       - "kernel/**"
   pull_request:
@@ -47,8 +51,10 @@ on:
       - "**/*.pas"
       - "**/*.lpr"
       - "**/*.pp"
-      - ".github/workflows/**"
-      - ".github/actions/**"
+      # Only this workflow and its two compiler/runner composites affect the full FPC build.
+      - ".github/workflows/fpc-build.yml"
+      - ".github/actions/fpc/action.yml"
+      - ".github/actions/fpc-only-runner/action.yml"
       - "scripts/install-fpc-package.sh"
       - "scripts/fpc-package.sha256"
       - "tests/test_fpc_package_installer.sh"
@@ -65,10 +71,6 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: fpc-build-${{ github.ref }}
-  cancel-in-progress: false
-
 jobs:
   build:
     name: Compile Pascal programs with FPC 3.3.1
@@ -84,6 +86,9 @@ jobs:
         uses: ./.github/actions/fpc-only-runner
       - name: Enforce FPC/Bash-only hosted runner commands
         run: bash scripts/check-runner-runtime.sh
+
+      - name: Complexity history generator regression test
+        run: sh tests/test-complexity-history.sh
 
       - name: Install pinned Free Pascal toolchain
         uses: ./.github/actions/fpc
@@ -144,7 +149,6 @@ jobs:
 
       - name: Профіль текстового подання (типовий KOI8-U, #2506)
         run: make -C tools/pascal text-profile-selftest
-
 
       - name: Bazar system manifest self-test
         run: make -C tools/pascal bazar-manifest-selftest
@@ -252,7 +256,10 @@ jobs:
           # певним розширенням. Попередня версія шукала лише *.lpr, тоді як у
           # дереві п'ять *.pas — і крок друкував «No Pascal programs in the
           # tree yet», тобто зелений результат доводив рівно нічого.
-          mapfile -t sources < <(git ls-files '*.pas' '*.pp' '*.lpr' | grep -v '^third_party/' || true)
+          # Compatibility fixtures are compiled and executed by the dedicated Kistochka/FPC 3.2.2
+          # differential gate. They are not production programs for this FPC 3.3.1 sweep:
+          # the corpus intentionally captures version-specific compiler boundaries.
+          mapfile -t sources < <(git ls-files '*.pas' '*.pp' '*.lpr' | grep -v '^third_party/' | grep -v '^tools/pascal/kistochka/compat/codegen/' || true)
           programs=()
           skipped=()
           specialized=()

@@ -16,6 +16,8 @@ function WsmKernelInputPoll(out Event: TWsmInputEvent): LongInt; cdecl;
 procedure WsmKernelInputHideCursor;
 procedure WsmKernelInputDrawCursor;
 procedure WsmKernelInputSetViewport(Width, Height, OriginX, OriginY, Scale: LongInt);
+procedure WsmKernelInputSetMouseScale(Num, Den: LongInt);
+procedure WsmKernelInputRepeatRestart;
 
 implementation
 
@@ -26,7 +28,8 @@ uses
   wsm.serial,
   wsm.vmmouse,
   vy_frame,
-  vy_wm;
+  vy_wm,
+  vy_events;
 
 const
   InputFrameWidth = 480;
@@ -52,8 +55,75 @@ var
   GFrameWidth: LongInt = InputFrameWidth;
   GFrameHeight: LongInt = InputFrameHeight;
   GScale: LongInt = 1;
+  GMouseSpeedNum: LongInt = 1;
+  GMouseSpeedDen: LongInt = 1;
+  GRepeatKey: LongInt = 0;
+  GRepeatScan: LongInt = -1;
+  GRepeatExtended: Boolean = False;
+  GRepeatSince: Int64 = 0;
+  GRepeatSent: LongInt = 0;
   { Стрілка з vy_wm, намальована на білому й на чорному: що збіглося, те непрозоре. }
   GCursorOnWhite, GCursorOnBlack: TFrame;
+
+procedure UpdateKeyboardRepeat(NowMs: Int64);
+var
+  Key, Scan, Mods, Elapsed, Due: LongInt;
+  IsExtended: Boolean;
+begin
+  if not WsmInputHeldKey(Key, Scan, IsExtended, Mods) then
+  begin
+    GRepeatKey := 0;
+    GRepeatScan := -1;
+    GRepeatSent := 0;
+    Exit;
+  end;
+
+  if (Key <> GRepeatKey) or (Scan <> GRepeatScan) or
+     (IsExtended <> GRepeatExtended) then
+  begin
+    GRepeatKey := Key;
+    GRepeatScan := Scan;
+    GRepeatExtended := IsExtended;
+    GRepeatSince := NowMs;
+    GRepeatSent := 0;   { RepeatCount рахує додаткові події, не початкове натискання. }
+    Exit;
+  end;
+
+  if not KeyRepeats(Key) then
+    Exit;
+  if NowMs < GRepeatSince then
+  begin
+    GRepeatSince := NowMs;
+    GRepeatSent := 0;   { після стрибка годинника починаємо від нового нуля. }
+    Exit;
+  end;
+  if NowMs - GRepeatSince > High(LongInt) then
+    Elapsed := High(LongInt)
+  else
+    Elapsed := LongInt(NowMs - GRepeatSince);
+  Due := RepeatCount(Elapsed);
+  while GRepeatSent < Due do
+  begin
+    WsmInputFeedKey(Key, Mods);
+    Inc(GRepeatSent);
+  end;
+end;
+
+procedure WsmKernelInputRepeatRestart;
+begin
+  GRepeatKey := 0;
+  GRepeatScan := -1;
+  GRepeatSent := 0;
+end;
+
+procedure WsmKernelInputSetMouseScale(Num, Den: LongInt);
+begin
+  if WsmInputSetMouseScale(Num, Den) then
+  begin
+    GMouseSpeedNum := Num;
+    GMouseSpeedDen := Den;
+  end;
+end;
 
 function PixelAddress(X, Y: LongInt): PByte;
 var
@@ -197,6 +267,10 @@ begin
   GFrameOriginX := (LongInt(GSurface.Width) - GFrameWidth * GScale) div 2;
   GFrameOriginY := (LongInt(GSurface.Height) - GFrameHeight * GScale) div 2;
   WsmInputInit(GFrameWidth, GFrameHeight);
+  GMouseSpeedNum := 1;
+  GMouseSpeedDen := 1;
+  WsmKernelInputSetMouseScale(GMouseSpeedNum, GMouseSpeedDen);
+  WsmKernelInputRepeatRestart;
   GCursorVisible := False;
   CursorInit;
   if WsmVmMouseInit then
@@ -226,6 +300,7 @@ begin
         (LongInt(Int64(P.Y) * GSurface.Height div 65536) - GFrameOriginY) div GScale,
         P.Buttons);
 
+  UpdateKeyboardRepeat(Int64(WsmKernelIrqTicksRead));
   if not WsmInputPop(Event) then Exit;
   { The caller dispatches the event first, then paints the cursor above any windows. }
   Result := 1;
@@ -246,6 +321,8 @@ begin
   GFrameOriginY := OriginY;
   GScale := Scale;
   WsmInputInit(GFrameWidth, GFrameHeight);
+  WsmKernelInputSetMouseScale(GMouseSpeedNum, GMouseSpeedDen);
+  WsmKernelInputRepeatRestart;
 end;
 
 procedure WsmKernelInputHideCursor;

@@ -144,6 +144,36 @@ begin
   RemoveDir(Root);
 end;
 
+procedure TestStdinAbi;
+var
+  HostId: LongInt;
+  Args: array[0..3] of QWord;
+  Res: QWord;
+  Trap: TWasmTrap;
+  Raw: AnsiString;
+begin
+  H := Default(TWasiHost);
+  H.StdinBytes := 'A' + #0 + #255;
+  Inst := Default(TWasmInst);
+  SetLength(Inst.Mem, 64);
+  HostId := WasiResolve(@H, 'wasi_snapshot_preview1', 'fd_read');
+  Check('fd_read: stdin доступний без файлової теки', HostId > 0);
+  Check('fd_read: iovec записано',
+    WasmMemWrite(Inst, 0, Hx('20 00 00 00 03 00 00 00')));
+  Args[0] := 0; Args[1] := 0; Args[2] := 1; Args[3] := 16;
+  Trap := WasiCall(@H, @Inst, HostId, @Args[0], 4, Res);
+  Check('fd_read: збережено NUL та байт FF',
+    (Trap = wtNone) and (Res = 0) and
+    WasmMemRead(Inst, 32, 3, Raw) and (Raw = H.StdinBytes));
+  Check('fd_read: повернено три байти',
+    WasmMemRead(Inst, 16, 4, Raw) and (Raw = Hx('03 00 00 00')));
+  Trap := WasiCall(@H, @Inst, HostId, @Args[0], 4, Res);
+  Check('fd_read: EOF повертає нуль',
+    (Trap = wtNone) and (Res = 0) and (H.StdinPos = 3) and
+    WasmMemRead(Inst, 16, 4, Raw) and (Raw = Hx('00 00 00 00')));
+  WasiFilesCloseAll(H.Files);
+end;
+
 procedure TestFdFdstatAbi;
 var
   Root, FileName: string;
@@ -190,7 +220,10 @@ begin
   Args[0] := 0;
   Args[1] := 0;
   Trap := WasiCall(@H, @Inst, HostId, @Args[0], 2, Res);
-  Check('stdin без реалізації: EBADF', (Trap = wtNone) and (Res = 8));
+  Check('stdin fdstat: FD_READ без FD_WRITE',
+    (Trap = wtNone) and (Res = 0) and
+    WasmMemRead(Inst, 0, 24, Raw) and
+    (Raw = Hx('02 00 00 00 00 00 00 00 02 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00')));
 
   Check('хост видає теку', WasiHostGrantDir(H, Root));
   Fd := WasiFileOpen(H.Files, 'stat.txt');
@@ -311,6 +344,7 @@ begin
 
   TestFdSeekAbi;
   TestFdFdstatAbi;
+  TestStdinAbi;
 
   WriteLn('Перевірок: ', Checks, '; помилок: ', Failures);
   if Failures <> 0 then

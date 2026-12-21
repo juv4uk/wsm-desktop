@@ -12,12 +12,6 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  # Новий пуш у PR скасовує застарілий запуск: агенти пушать часто, а черга раннерів одна.
-  # На main нічого не скасовується.
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
-
 jobs:
   ui:
     name: ui core (FPC)
@@ -25,6 +19,8 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          submodules: recursive
 
       - name: Reject encoding or display corruption before UI build
         run: |
@@ -43,6 +39,7 @@ jobs:
 
       - name: Scan all canonical Git blobs for encoding corruption
         run: |
+          sh tests/test-migrate-koi8u-to-utf8.sh
           sh tests/test-encoding-tree-scan.sh
           sh scripts/check-encoding-tree.sh
 
@@ -219,6 +216,8 @@ jobs:
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
               -oui/build/hw-modules-selftest ui/tests/hw_modules_selftest.lpr
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+              -oui/build/hwsysfs-selftest ui/tests/vy_hw_sysfs_selftest.lpr
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
               -oui/build/out-selftest ui/tests/vy_out_selftest.lpr
           ui/build/out-selftest --selftest
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
@@ -245,6 +244,7 @@ jobs:
           ui/build/ppm-selftest --selftest
           ui/build/fm-selftest --selftest
           ui/build/hw-modules-selftest
+          ui/build/hwsysfs-selftest --selftest
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -Futools/pascal \
               -oui/build/app-selftest ui/tests/vy_app_selftest.lpr
           ui/build/app-selftest
@@ -298,7 +298,6 @@ jobs:
               ui/build/$name-selftest --selftest
             fi
           done
-
 
       - name: Clock self-test
         run: |

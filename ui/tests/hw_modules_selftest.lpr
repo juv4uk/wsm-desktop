@@ -48,6 +48,33 @@ begin
     Result := Modules[0] = Expected;
 end;
 
+{ Видаляє теку з усім вмістом: залишок від попереднього прогону робив
+  перевірку «без бази модулів» хибною. }
+procedure RmTree(const Dir: string);
+var
+  SR: TSearchRec;
+  Path: string;
+begin
+  if FindFirst(Dir + PathDelim + '*', faAnyFile, SR) = 0 then
+  begin
+    try
+      repeat
+        if (SR.Name <> '.') and (SR.Name <> '..') then
+        begin
+          Path := Dir + PathDelim + SR.Name;
+          if (SR.Attr and faDirectory) <> 0 then
+            RmTree(Path)
+          else
+            DeleteFile(Path);
+        end;
+      until FindNext(SR) <> 0;
+    finally
+      FindClose(SR);
+    end;
+  end;
+  RemoveDir(Dir);
+end;
+
 procedure WriteFileText(const Path, Text: string);
 var
   F: Text;
@@ -154,7 +181,12 @@ begin
   { Ціле дерево: база модулів, один пристрій PCI і ознака EFI.
     Без бази модулів функція мусить відмовити з причиною, а не
     повернути порожній текст. }
+  { Тека мусить бути чистою: Random без Randomize дає той самий номер
+    щоразу, тож залишок від попереднього прогону робив «без бази модулів»
+    хибним. }
   SchemeBase := GetTempDir(False) + 'hwscheme-' + IntToStr(Random(1000000));
+  if DirectoryExists(SchemeBase) then
+    RmTree(SchemeBase);
   SchemeOk := HwBuildScheme(SchemeBase, SchemeText, SchemeErr);
   Check('без бази модулів відмова', not SchemeOk);
   Check('відмова має причину', SchemeErr <> '');
@@ -196,6 +228,21 @@ begin
         HwFingerprint(FpA) <> HwFingerprint(FpC));
   Check('відбиток - 16 шістнадцяткових знаків',
         Length(HwFingerprint(FpA)) = 16);
+
+  DeleteFile(SchemeBase + '/lib/modules/6.18/modules.alias');
+  DeleteFile(SchemeBase + '/lib/modules/6.18/modules.builtin');
+  RemoveDir(SchemeBase + '/lib/modules/6.18');
+  RemoveDir(SchemeBase + '/lib/modules');
+  RemoveDir(SchemeBase + '/lib');
+  DeleteFile(SchemeBase + '/sys/bus/pci/devices/0000:00:1f.2/modalias');
+  RemoveDir(SchemeBase + '/sys/bus/pci/devices/0000:00:1f.2');
+  RemoveDir(SchemeBase + '/sys/bus/pci/devices');
+  RemoveDir(SchemeBase + '/sys/bus/pci');
+  RemoveDir(SchemeBase + '/sys/bus');
+  RemoveDir(SchemeBase + '/sys/firmware/efi');
+  RemoveDir(SchemeBase + '/sys/firmware');
+  RemoveDir(SchemeBase + '/sys');
+  RemoveDir(SchemeBase);
 
   WriteLn;
   WriteLn(Format('Перевірок: %d, провалів: %d', [Checks, Failures]));

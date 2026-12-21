@@ -3,20 +3,33 @@ name: FPC WASI build
 
 # Перший справжній WASI-модуль, зібраний Free Pascal.
 #
-# Досі це було неможливо не тому, що FPC не вміє WASI, а тому, що в Ubuntu
-# лежить fp-compiler 3.2.2 без крос-компілятора. Апстрім публікує готовий
-# знімок: fpc-3.3.1.wasm32-wasip1.built.on.x86_64-linux.tar.gz у
-# downloads.freepascal.org/fpc/snapshot/trunk/wasm32-wasi/ — і саме він дає
-# ppcrosswasm32.
+# Ubuntu має лише bootstrap FPC 3.2.2. Він компілює закріплені джерела FPC 3.3.1
+# у нативний Linux ppcrosswasm32; жоден WASM-бінарник компілятора не запускається.
 #
 # Гейт відповідає на питання, яке екосистема ставила тиждень: чи здатен FPC
 # зібрати модуль, який відповідає рівню witness. Відповідь буде або модулем із
 # порівнянням виводу, або точною відмовою компілятора.
 #
-# Тригер — розклад і ручний запуск: знімок важить 80 МБ, і тягнути його на
-# кожен pull_request означало б рівно те, від чого захищає бюджет FPC-workflow.
+# Тригери: розклад, ручний запуск і точковий push на main лише для змін WASI.
+# Крос-компілятор збирається з точного commit у tools/pascal/fpc-trunk.lock.
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/fpc-wasi-build.yml'
+      - 'ui/src/vy_wasm.pas'
+      - 'ui/src/vy_wasi.pas'
+      - 'ui/tests/vy_wasi_selftest.lpr'
+      - 'tools/pascal/wsm_wasi_run.pas'
+      - 'tools/pascal/wsm_wasi_files.pas'
+      - 'tools/pascal/wsm_wasi_sandbox.pas'
+      - 'tools/pascal/wasi-capabilities.json'
+      - 'scripts/wasi-smoke.sh'
+      - 'tests/test-wasi-smoke.sh'
+      - 'tests/test-wasi-workflow.sh'
+      - 'tools/pascal/Makefile'
+      - 'tools/pascal/fpc-trunk.lock'
   schedule:
     - cron: '30 4 * * 1'
   workflow_dispatch:
@@ -24,92 +37,170 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: fpc-wasi-build
-  cancel-in-progress: false
-
 jobs:
   build:
     name: Build a real wasm32-wasip1 module with FPC
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 90
     steps:
       - name: Checkout exact source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
 
       - name: Lock runner commands to FPC and shell
         uses: ./.github/actions/fpc-only-runner
-      - name: Install the pinned host compiler and a WASI runtime
+      - name: Install FPC tools and build the embedded WASI runner
         run: |
           set -euo pipefail
-          wasmtime_sha256=a18020674fac4107f329bc9ed720ea9c88e4b30a61e8a527787bcce051123d32
           scripts/apt-drop-microsoft.sh
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends fp-compiler fp-units-fcl jq binutils curl xz-utils
+          sudo apt-get install -y --no-install-recommends fp-compiler fp-units-fcl jq binutils curl xz-utils git make gcc file lld
           fpc -iV
           mkdir -p build/fpc
           fpc -Mobjfpc -Sh -O2 -vewn -FUbuild/fpc -FEbuild/fpc \
             -obuild/fpc/wsm_wasi_imports_check \
             tools/pascal/wsm_wasi_imports_check.pas
           build/fpc/wsm_wasi_imports_check --selftest
+          fpc -Mobjfpc -Sh -O2 -vewn -Fuui/src -Futools/pascal \
+            -FUbuild/fpc -FEbuild/fpc -obuild/fpc/vy_wasi_selftest \
+            ui/tests/vy_wasi_selftest.lpr
+          build/fpc/vy_wasi_selftest --selftest
+          fpc -Mobjfpc -Sh -O2 -vewn -Fuui/src -Futools/pascal \
+            -FUbuild/fpc -FEbuild/fpc -obuild/fpc/wsm_wasi_run \
+            tools/pascal/wsm_wasi_run.pas
+          build/fpc/wsm_wasi_run --help
           bash tests/test-wasi-smoke.sh
-          wasmtime_url=https://github.com/bytecodealliance/wasmtime/releases/download/v51.0.0/wasmtime-v51.0.0-x86_64-linux.tar.xz
-          timeout 180 curl -sSfL "$wasmtime_url" -o /tmp/wasmtime.tar.xz
-          printf '%s  %s\n' "$wasmtime_sha256" /tmp/wasmtime.tar.xz | sha256sum --check --status
-          tar -xJf /tmp/wasmtime.tar.xz -C /tmp
-          sudo install -m 0755 /tmp/wasmtime-*/wasmtime /usr/local/bin/wasmtime
-          wasmtime --version
-          # `wasmtime --version` друкує не лише номер: «wasmtime 51.0.0 (32656dc48
-          # 2026-11-20)». Порівняння всього рядка відхиляло правильну інсталяцію,
-          # і саме на цьому впав перший прогін за розписом.
-          reported="$(wasmtime --version)"
-          echo "$reported"
-          case "$reported" in
-            "wasmtime 51.0.0"*|"wasmtime-cli 51.0.0"*) ;;
-            *) echo "::error::очікувався Wasmtime 51.0.0, отримано: $reported"; exit 1 ;;
-          esac
+          bash tests/test-wasi-workflow.sh
 
-      - name: Fetch the FPC WASI cross compiler
+      - name: Build the native FPC WASI compiler and RTL from pinned source
         run: |
           set -euo pipefail
-          fpc_wasi_sha256=cc672814036883fe44942e0413b1c876b2bf09c062514fb85a7149b9b923182d
-          # Апстрімовий знімок: 3.3.1 з ppcrosswasm32. Це не «свіжа інсталяція
-          # на кожен пуш», а один завантажений інструментарій на прогін.
-          url="https://downloads.freepascal.org/fpc/snapshot/trunk/wasm32-wasip1/fpc-3.3.1.wasm32-wasip1.built.on.x86_64-linux.tar.gz"
-          timeout 600 curl -sSfL "$url" -o /tmp/fpc-wasi.tar.gz
-          printf '%s  %s\n' "$fpc_wasi_sha256" /tmp/fpc-wasi.tar.gz | sha256sum --check --status
-          ls -l /tmp/fpc-wasi.tar.gz
-          mkdir -p /tmp/fpc-wasi
-          tar -xzf /tmp/fpc-wasi.tar.gz -C /tmp/fpc-wasi
-          find /tmp/fpc-wasi -name 'ppcrosswasm32' -o -name 'ppcwasm32' | head -5
-          # Шукаємо не лише ppcrosswasm32: апстрім перейменовував
-          # компілятор (ppcwasm32, ppcrosswasm32-wasip1), і жорстка
-          # назва валила тижневий прогін тричі поспіль (#1358).
-          cross="$(find /tmp/fpc-wasi -type f \( -name 'ppcrosswasm32*' -o -name 'ppcwasm32*' \) | head -1)"
+          lock=tools/pascal/fpc-trunk.lock
+          source_version="$(sed -n 's/^version=//p' "$lock")"
+          source_repository="$(sed -n 's/^repository=//p' "$lock")"
+          source_commit="$(sed -n 's/^commit=//p' "$lock")"
+          test "$source_version" = "3.3.1"
+          [[ "$source_commit" =~ ^[0-9a-f]{40}$ ]]
+          test "$source_repository" = "https://gitlab.com/juv4uk/source.git"
+
+          bootstrap_fpc="$(command -v fpc)"
+          test "$("$bootstrap_fpc" -iV)" = "3.2.2"
+          source_dir="$RUNNER_TEMP/fpc-wasi-source"
+          mkdir -p "$source_dir"
+          git init -q "$source_dir"
+          git -C "$source_dir" fetch --quiet --depth 1 "$source_repository" "$source_commit"
+          git -C "$source_dir" checkout --quiet --detach FETCH_HEAD
+          test "$(git -C "$source_dir" rev-parse HEAD)" = "$source_commit"
+          sh scripts/check-fpc-encoding-policy.sh "$source_dir"
+
+          # Keep the cycle binaries native. FORCE_NATIVE_BINARIES prevents
+          # NoNativeBinaries from setting CROSSINSTALL=1, which would skip RTL.
+          # NoNativeBinaries still skips the unnecessary guest compiler (.wasm).
+          make -C "$source_dir" compiler_cycle NoNativeBinaries=1 \
+            FORCE_NATIVE_BINARIES=1 EXEEXT= OS_TARGET=wasip1 CPU_TARGET=wasm32 \
+            BINUTILSPREFIX= OPT="-O-" PP="$bootstrap_fpc"
+
+          cross="$(find "$source_dir/compiler" -maxdepth 1 -type f \
+            -name 'ppcrosswasm32*' -print -quit)"
           if [ -z "$cross" ]; then
-            echo "::group::Що насправді лежить у знімку"
-            tar -tzf /tmp/fpc-wasi.tar.gz | grep -E 'wasm|ppc' | head -50 || true
-            echo "::endgroup::"
-            echo "::error::крос-компілятор wasm32 не знайдено у знімку — див. список вище (#1358)"
+            echo "::error::FPC source build did not produce compiler/ppcrosswasm32"
+            find "$source_dir/compiler" -maxdepth 1 -type f -name 'ppc*' -print | head -40
             exit 1
           fi
           chmod +x "$cross"
-          echo "PPCROSS=$cross" >> "$GITHUB_ENV"
+          file "$cross"
+          file "$cross" | grep -q 'ELF' || {
+            echo "::error::cross compiler is not a native Linux executable"
+            exit 1
+          }
+          compiler_version="$("$cross" -iV)"
+          echo "Native cross compiler version: $compiler_version"
+          test "$compiler_version" = "$source_version"
 
-          # Крос-компілятор не знайде власний RTL без -Fu: у знімку одиниці
-          # лежать окремо від бінарника, а .fpc.cfg користувача тут немає.
-          # Без цього кроку компіляція впаде на «system.ppu not found», і виглядало
-          # б це як відмова мови, а не як пропущений шлях.
-          units="$(find /tmp/fpc-wasi -type d -path '*units/wasm32-wasip1/rtl' | head -1)"
-          if [ -z "$units" ]; then
-            echo "::error::у знімку немає units/wasm32-wasip1/rtl — RTL для цілі не знайдено"
+          units="$source_dir/rtl/units/wasm32-wasip1"
+          if [ ! -d "$units" ] || ! find "$units" -maxdepth 1 -type f -name '*.ppu' -print -quit | grep -q .; then
+            echo "::error::FPC build did not produce compiled units in rtl/units/wasm32-wasip1"
+            find "$source_dir/rtl/units" -maxdepth 2 -type d -print | head -80
             exit 1
           fi
           unitroot="$(dirname "$units")"
+          echo "PPCROSS=$cross" >> "$GITHUB_ENV"
+          echo "FPC_SOURCE_DIR=$source_dir" >> "$GITHUB_ENV"
           echo "FPCUNITROOT=$unitroot" >> "$GITHUB_ENV"
-          echo "одиниці цілі: $unitroot"
-          ls "$unitroot" | head -10
-          "$cross" -iV || true
+          echo "FPC_SOURCE_COMMIT=$source_commit" >> "$GITHUB_ENV"
+          echo "FPC_WASI_UNITS=$units"
+
+      - name: Build the minimal FCL units required by WSM JSON readers
+        run: |
+          set -euo pipefail
+          rtl_units="$FPCUNITROOT/wasm32-wasip1"
+          rtl_objpas="$FPC_SOURCE_DIR/packages/rtl-objpas"
+          fcl_base_source="$FPC_SOURCE_DIR/packages/fcl-base/src"
+          fcl_base_units="$FPC_SOURCE_DIR/packages/fcl-base/units/wasm32-wasip1"
+          json_source="$FPC_SOURCE_DIR/packages/fcl-json/src"
+          json_units="$FPC_SOURCE_DIR/packages/fcl-json/units/wasm32-wasip1"
+          test -d "$rtl_units"
+          test -f "$rtl_objpas/Makefile"
+          test -f "$fcl_base_source/contnrs.pp"
+          test -f "$json_source/fpjson.pp"
+
+          # variants/varutils are FPC's rtl-objpas package units. Use its
+          # package Makefile so FPC controls their ordering and target options.
+          make -C "$rtl_objpas" all \
+            OS_TARGET=wasip1 CPU_TARGET=wasm32 \
+            FPC="$PPCROSS" FPCDIR="$FPC_SOURCE_DIR" \
+            FPCFPMAKE="$FPC_SOURCE_DIR/compiler/ppc" BINUTILSPREFIX= OPT="-O-"
+          variants_ppu="$(find "$rtl_objpas" -type f \
+            -path '*/wasm32-wasip1/variants.ppu' -print -quit)"
+          varutils_ppu="$(find "$rtl_objpas" -type f \
+            -path '*/wasm32-wasip1/varutils.ppu' -print -quit)"
+          if [ -z "$variants_ppu" ] || [ -z "$varutils_ppu" ]; then
+            echo "::error::rtl-objpas did not produce variants.ppu and varutils.ppu for wasm32-wasip1"
+            find "$rtl_objpas" -type f -path '*/wasm32-wasip1/*.ppu' -print | head -80
+            exit 1
+          fi
+          rtl_objpas_units="$(dirname "$variants_ppu")"
+          test "$(dirname "$varutils_ppu")" = "$rtl_objpas_units"
+
+          # fpjson imports contnrs and variants. Build contnrs into a separate
+          # minimal unit directory; do not build unrelated FCL-base utilities.
+          mkdir -p "$fcl_base_units" "$json_units"
+          compile_fcl_base_unit() {
+            local unit_source="$1"
+            echo "::group::FCL base $unit_source"
+            "$PPCROSS" -Twasip1 -Pwasm32 -Mobjfpc -Sh -Ur -Xs -O2 -n \
+              -Fu"$rtl_units" -Fu"$rtl_objpas_units" \
+              -Fi"$fcl_base_source" -FU"$fcl_base_units" \
+              "$fcl_base_source/$unit_source"
+            echo "::endgroup::"
+          }
+          compile_fcl_base_unit contnrs.pp
+          test -s "$fcl_base_units/contnrs.ppu"
+
+          compile_json_unit() {
+            local unit_source="$1"
+            echo "::group::FCL JSON $unit_source"
+            "$PPCROSS" -Twasip1 -Pwasm32 -Mobjfpc -Sh -Ur -Xs -O2 -n \
+              -Fu"$rtl_units" -Fu"$rtl_objpas_units" \
+              -Fu"$fcl_base_units" -Fu"$json_units" \
+              -Fi"$json_source" -FU"$json_units" \
+              "$json_source/$unit_source"
+            echo "::endgroup::"
+          }
+          # WSM uses fpjson + jsonparser. Build only their dependency chain:
+          # fpjson, jsonscanner, jsonreader, then jsonparser.
+          compile_json_unit fpjson.pp
+          compile_json_unit jsonscanner.pp
+          compile_json_unit jsonreader.pp
+          compile_json_unit jsonparser.pp
+          for unit in fpjson jsonscanner jsonreader jsonparser; do
+            test -s "$json_units/$unit.ppu" || {
+              echo "::error::FCL JSON unit was not produced: $unit.ppu"
+              exit 1
+            }
+          done
+          echo "FPC_RTL_OBJPAS_UNITDIR=$rtl_objpas_units" >> "$GITHUB_ENV"
+          echo "FPC_FCL_BASE_UNITDIR=$fcl_base_units" >> "$GITHUB_ENV"
+          echo "FPC_JSON_UNITDIR=$json_units" >> "$GITHUB_ENV"
 
       - name: Build every module that is declared conformant
         run: |
@@ -125,13 +216,18 @@ jobs:
           # перетворити неперевірене твердження на червону позначку.
           printf '| модуль | результат |\n| :--- | :--- |\n' >> "$GITHUB_STEP_SUMMARY"
           for program in wsm_partition wsm_classify wsm_profile wsm_install; do
-            echo "::group::ppcrosswasm32 $program"
-            if "$PPCROSS" -Twasip1 -Pwasm32 -Mobjfpc -Sh -O2 -dWSM_WASI \
-                 -Fu"$FPCUNITROOT"/* -Fu"$FPCUNITROOT"/rtl \
-                 -FEbuild/wasi -FUbuild/wasi "tools/pascal/$program.pas"; then
+            echo "::group::native ppcrosswasm32 $program"
+            unit_args=("-Fu$FPCUNITROOT/wasm32-wasip1" \
+              "-Fu$FPC_RTL_OBJPAS_UNITDIR" "-Fu$FPC_FCL_BASE_UNITDIR" "-Fu$FPC_JSON_UNITDIR")
+            unit_args+=("-Twasip1" "-Pwasm32" "-Mobjfpc" "-Sh" "-O2" "-dWSM_WASI"
+              "-FEbuild/wasi" "-FUbuild/wasi" "tools/pascal/$program.pas")
+            # PPCROSS is a native ELF cross compiler built from the pinned
+            # FPC source above; wsm_wasi_run is reserved for the resulting guest
+            # WASM modules and must not be used to launch the compiler itself.
+            if "$PPCROSS" "${unit_args[@]}"; then
               test -s "build/wasi/$program.wasm" || { echo "::error::не створено build/wasi/$program.wasm"; failed=$((failed + 1)); }
             else
-              echo "::error::FPC відмовився збирати $program під wasm32-wasip1"
+              echo "::error::ppcrosswasm32 відмовився збирати $program під wasm32-wasip1"
               failed=$((failed + 1))
             fi
             echo "::endgroup::"
@@ -169,7 +265,7 @@ jobs:
           bash scripts/wasi-smoke.sh \
             --module build/wasi/wsm_partition.wasm \
             --expect tools/pascal/expected/wsm-partition-uefi.json \
-            --runtime wasmtime --runtime-version 51.0.0 \
+            --runner build/fpc/wsm_wasi_run \
             --stdin-text "$WASI_SMOKE_INPUT" \
             --output build/wasi/wsm_partition.witness.json
 
@@ -184,24 +280,18 @@ jobs:
           retention-days: 30
           if-no-files-found: warn
 
-      - name: Повідомити причину збою
+      - name: Підсумувати причину збою
         if: failure()
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
-          set -uo pipefail
-          BODY=$(mktemp)
           {
             echo "### FPC WASI build: збирання не завершилось"
             echo ""
-            echo "Commit: \`$GITHUB_SHA\`"
+            echo "Commit: $GITHUB_SHA"
             echo ""
-            echo "Найчастіші причини: знімок апстріму недоступний, ppcrosswasm32 не знайдено,"
-            echo "або компілятор відмовив на -Twasip1 -Pwasm32."
+            echo "Перегляньте перший невдалий крок вище. Цей звіт не виконує API-запитів"
+            echo "і не повинен маскувати початкову помилку правами GitHub token."
             echo ""
             echo '```'
             ls -la build/wasi 2>&1 || true
             echo '```'
-          } > "$BODY"
-          gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/comments" \
-            -F body=@"$BODY" >/dev/null && echo "причину записано коментарем"
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -15,7 +15,7 @@ program wsm_hwcheck;
 {$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
-  SysUtils, Classes, BaseUnix, DateUtils;
+  SysUtils, Classes, BaseUnix, DateUtils, cwstring;
 
 const
   PciDevices = '/sys/bus/pci/devices';

@@ -7,7 +7,7 @@ program wsm_pbm_check;
 {$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
-  SysUtils, Classes;
+  SysUtils, Classes, cwstring;
 
 const
   WantW = 50;

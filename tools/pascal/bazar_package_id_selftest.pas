@@ -13,7 +13,7 @@ program bazar_package_id_selftest;
 {$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
-  SysUtils, vy_package_id;
+  SysUtils, vy_package_id, cwstring, wsm_utf8_locale;
 
 var
   Passed: LongInt;

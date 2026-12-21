@@ -58,6 +58,7 @@ end;
 
 var
   Y, Mo, D, H, Mi, S: LongInt;
+  WideArg: UnicodeString;
 begin
   { Внутрішній текст - UTF-8 (літерали CP65001); локаль ранера дає CP_NONE. }
   DefaultSystemCodePage := CP_UTF8;

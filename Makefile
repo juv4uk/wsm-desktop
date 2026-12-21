@@ -47,6 +47,7 @@ check-koi8u-display:
 	sh scripts/check-koi8u-display.sh
 
 check-encoding-tree:
+	sh tests/test-migrate-koi8u-to-utf8.sh
 	sh tests/test-encoding-tree-scan.sh
 	sh scripts/check-encoding-tree.sh
 

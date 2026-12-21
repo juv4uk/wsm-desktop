@@ -4,7 +4,7 @@ program wsm_encoding_scan;
 uses SysUtils, Classes;
 type TByteMap=array[0..255] of LongInt; TCodePoints=array of LongInt;
 var KoiMap:TByteMap; Wrong:TCodePoints;
-    Scanned,Skipped,RawKoi,BadFiles,BadLines:LongInt;
+    Scanned,Skipped,Unscannable,RawKoi,BadFiles,BadLines:LongInt;
 function Cyrillic(C:LongInt):Boolean;
 begin Result:=(C>=$0400) and (C<=$052F); end;
 function NextUtf8(const S:RawByteString; var P:SizeInt; out C:LongInt):Boolean;
@@ -201,6 +201,42 @@ begin
 end;
 procedure Issue(const Kind,Path:string; LineNo:LongInt);
 begin WriteLn('ENCODING_SCAN_FAIL: ',Kind,' ',Path,':',LineNo); Inc(BadLines); end;
+function HasQuestionMarkPlaceholder(const S:RawByteString):Boolean;
+var I,RunLength:SizeInt;
+begin
+ Result:=False;
+ RunLength:=0;
+ for I:=1 to Length(S) do
+  if S[I]='?' then begin
+   Inc(RunLength);
+   if RunLength>=8 then begin Result:=True; Exit; end;
+  end
+  else RunLength:=0;
+end;
+function PseudoGraphicLike(C:LongInt):Boolean;
+begin
+ Result:=((C>=$2500) and (C<=$259F)) or (C=$00B7);
+end;
+function HasInterleavedPseudoGraphicMojibake(const S:RawByteString):Boolean;
+var P,NextP:SizeInt; C,PreviousC,CyrCount,PseudoCount,Alternations:LongInt;
+    HavePrevious:Boolean;
+begin
+ Result:=False;
+ P:=1; HavePrevious:=False; PreviousC:=0;
+ CyrCount:=0; PseudoCount:=0; Alternations:=0;
+ while P<=Length(S) do begin
+  NextP:=P;
+  if not NextUtf8(S,NextP,C) then Exit;
+  if Cyrillic(C) then Inc(CyrCount);
+  if PseudoGraphicLike(C) then Inc(PseudoCount);
+  if HavePrevious and
+     ((Cyrillic(PreviousC) and PseudoGraphicLike(C)) or
+      (PseudoGraphicLike(PreviousC) and Cyrillic(C))) then
+   Inc(Alternations);
+  PreviousC:=C; HavePrevious:=True; P:=NextP;
+ end;
+ Result:=(CyrCount>=8) and (PseudoCount>=6) and (Alternations>=10);
+end;
 procedure CheckUtf8Line(const Path:string; LineNo:LongInt; const S:RawByteString);
 var P:SizeInt; C,LatinCount,MappedCyr,OriginalCyr,RecoveredCyr:LongInt; Rep,WrongFound,Reported:Boolean; Recovered:RawByteString;
 begin
@@ -253,8 +289,8 @@ begin
   Issue('UTF8_FRAGMENT_IN_KOI8U_LINE',Path,LineNo); Inc(BadFiles);
  end;
 end;
-procedure CheckLines(const Path:string; const Data:RawByteString; out HasRaw:Boolean; RequireUtf8:Boolean);
-var StartAt,I:SizeInt; LineNo:LongInt; Line:RawByteString; AtEnd:Boolean;
+procedure CheckLines(const Path:string; const Data:RawByteString; out HasRaw:Boolean);
+var StartAt,I:SizeInt; LineNo,PreviousBadLines:LongInt; Line:RawByteString; AtEnd:Boolean;
 begin
  HasRaw:=False; StartAt:=1; I:=1; LineNo:=1;
  while I<=Length(Data)+1 do begin
@@ -263,13 +299,22 @@ begin
   else if Data[I]=#10 then Line:=Copy(Data,StartAt,I-StartAt)
   else begin Inc(I); Continue; end;
   if (Length(Line)>0) and (Line[Length(Line)]=#13) then Delete(Line,Length(Line),1);
+  if HasQuestionMarkPlaceholder(Line) then begin
+   Issue('QUESTION_MARK_PLACEHOLDER',Path,LineNo);
+   Inc(BadFiles);
+  end;
+  if HasInterleavedPseudoGraphicMojibake(Line) then begin
+   Issue('INTERLEAVED_PSEUDOGRAPHIC_MOJIBAKE',Path,LineNo);
+   Inc(BadFiles);
+  end;
   if ValidUtf8(Line) then CheckUtf8Line(Path,LineNo,Line)
   else begin
    HasRaw:=True;
-   if RequireUtf8 then begin
+   PreviousBadLines:=BadLines;
+   CheckRawLine(Path,LineNo,Line);
+   if BadLines=PreviousBadLines then begin
     Issue('UTF8_BOUNDARY_NON_UTF8',Path,LineNo); Inc(BadFiles);
    end
-   else CheckRawLine(Path,LineNo,Line);
   end;
   StartAt:=I+1; Inc(LineNo); Inc(I);
  end;
@@ -278,53 +323,140 @@ function BinaryExt(const Path:string):Boolean;
 var E:string;
 begin
  E:=LowerCase(ExtractFileExt(Path));
+ { Known physical formats, not text encodings:
+   .sens is SENS T5M/T5 transport bytes (see the SENS physical-format contract);
+   .binary is explicit binary payload, including archived FASL objects.
+   PBM P4 is recognized by its magic/header below; ASCII PBM stays text. }
  Result:=(E='.png') or (E='.jpg') or (E='.jpeg') or (E='.webp') or (E='.iso') or (E='.img') or
  (E='.qcow2') or (E='.nar') or (E='.xz') or (E='.gz') or (E='.zip') or (E='.7z') or
  (E='.pdf') or (E='.wasm') or (E='.elf') or (E='.o') or (E='.a') or (E='.so') or
  (E='.dll') or (E='.exe') or (E='.ttf') or (E='.otf') or (E='.woff') or (E='.woff2') or
- (E='.mp3') or (E='.mp4') or (E='.wav') or (E='.ico') or (E='.rom') or (E='.bin');
+ (E='.mp3') or (E='.mp4') or (E='.wav') or (E='.ico') or (E='.rom') or (E='.bin') or
+ (E='.sens') or (E='.binary');
 end;
-function ReadText(const Path:string; out Data:RawByteString):Boolean;
-var F:TFileStream; I:SizeInt;
+function HasKnownBinaryMagic(const Path:string):Boolean;
+var F:TFileStream; B:array[0..7] of Byte; Got:LongInt;
 begin
- Result:=False; Data:=''; F:=nil;
+ Result:=False;
+ F:=nil;
  try
   F:=TFileStream.Create(Path,fmOpenRead or fmShareDenyNone);
-  if F.Size>64*1024*1024 then Exit;
+  Got:=F.Read(B,SizeOf(B));
+  if (Got>=4) and (B[0]=$7F) and (B[1]=Ord('E')) and
+     (B[2]=Ord('L')) and (B[3]=Ord('F')) then Exit(True);
+  if (Got>=2) and (B[0]=Ord('M')) and (B[1]=Ord('Z')) then Exit(True);
+  if Got>=4 then
+   if ((B[0]=$CE) and (B[1]=$FA) and (B[2]=$ED) and (B[3]=$FE)) or
+      ((B[0]=$FE) and (B[1]=$ED) and (B[2]=$FA) and (B[3]=$CE)) or
+      ((B[0]=$CF) and (B[1]=$FA) and (B[2]=$ED) and (B[3]=$FE)) or
+      ((B[0]=$FE) and (B[1]=$ED) and (B[2]=$FA) and (B[3]=$CF)) or
+      ((B[0]=$CA) and (B[1]=$FE) and (B[2]=$BA) and (B[3]=$BE)) or
+      ((B[0]=$BE) and (B[1]=$BA) and (B[2]=$FE) and (B[3]=$CA)) then
+     Exit(True);
+  { Binary PBM (P4): the image raster follows the ASCII header. }
+  if (Got>=3) and (B[0]=Ord('P')) and (B[1]=Ord('4')) and
+     ((B[2]=10) or (B[2]=13) or (B[2]=32) or (B[2]=9)) then
+   Exit(True);
+ finally
+  F.Free;
+ end;
+end;
+function IsGitLfsPointer(const Data:RawByteString):Boolean;
+const
+ Header = 'version https://git-lfs.github.com/spec/v1';
+var
+ OidAt, SizeAt: SizeInt;
+begin
+ OidAt:=Pos(#10+'oid sha256:',Data);
+ SizeAt:=Pos(#10+'size ',Data);
+ Result:=(Copy(Data,1,Length(Header))=Header) and
+   (OidAt>0) and (SizeAt>OidAt);
+end;
+function ReadText(const Path:string; out Data:RawByteString;
+  out FailureKind:string):Boolean;
+var F:TFileStream; I:SizeInt;
+begin
+ Result:=False; Data:=''; FailureKind:=''; F:=nil;
+ try
+  F:=TFileStream.Create(Path,fmOpenRead or fmShareDenyNone);
+  if F.Size>64*1024*1024 then begin
+   FailureKind:='TEXT_FILE_TOO_LARGE';
+   Exit;
+  end;
   SetLength(Data,F.Size); if F.Size>0 then F.ReadBuffer(Data[1],F.Size);
-  for I:=1 to Length(Data) do if Data[I]=#0 then Exit;
+  for I:=1 to Length(Data) do
+   if Data[I]=#0 then begin
+    FailureKind:='NUL_BYTE_IN_TEXT_FILE';
+    Exit;
+   end;
   Result:=True;
  finally F.Free; end;
 end;
-function RequiresUtf8(const Path:string):Boolean;
-var LowerPath,Ext:string;
-begin
- LowerPath:=LowerCase(Path);
- Ext:=LowerCase(ExtractFileExt(Path));
- Result:=(Copy(LowerPath,1,8)='.github/') or
-  (Ext='.md') or (Ext='.json') or (Ext='.yml') or (Ext='.yaml');
-end;
-
 procedure ScanFile(const Full,Relative:string);
-var Data:RawByteString; HasRaw:Boolean;
+var Data:RawByteString; HasRaw:Boolean; FailureKind:string;
 begin
- if BinaryExt(Relative) then begin Inc(Skipped); Exit; end;
- if not ReadText(Full,Data) then begin Inc(Skipped); Exit; end;
+ if BinaryExt(Relative) then begin
+  { Even a binary-named path may be a Git LFS text pointer. It does not
+    contain the real content and must not be counted as a scanned binary. }
+  if ReadText(Full,Data,FailureKind) and IsGitLfsPointer(Data) then begin
+   Inc(Scanned);
+   Inc(Unscannable);
+   Issue('GIT_LFS_OBJECT_NOT_IN_GIT_BLOB',Relative,1);
+   Inc(BadFiles);
+   Exit;
+  end;
+  Inc(Skipped);
+  Exit;
+ end;
+ if HasKnownBinaryMagic(Full) then begin
+  Inc(Skipped);
+  Exit;
+ end;
  Inc(Scanned);
- CheckLines(Relative,Data,HasRaw,RequiresUtf8(Relative));
+ if not ReadText(Full,Data,FailureKind) then begin
+  Inc(Unscannable);
+  Issue(FailureKind,Relative,0);
+  Inc(BadFiles);
+  Exit;
+ end;
+ if IsGitLfsPointer(Data) then begin
+  Inc(Unscannable);
+  Issue('GIT_LFS_OBJECT_NOT_IN_GIT_BLOB',Relative,1);
+  Inc(BadFiles);
+  Exit;
+ end;
+ CheckLines(Relative,Data,HasRaw);
  if HasRaw then Inc(RawKoi);
 end;
-procedure ScanDir(const Dir,Relative:string);
-var R:TSearchRec; Code:LongInt; Full,Rel:string;
+procedure ScanDir(const Dir,Relative:string); forward;
+procedure ScanDirEntries(const Dir,Relative,Pattern:string;
+  HiddenOnly:Boolean);
+var R:TSearchRec; Code:LongInt; Full,Rel:string; IsHidden:Boolean;
 begin
- Code:=FindFirst(IncludeTrailingPathDelimiter(Dir)+'*',faAnyFile,R); if Code<>0 then Exit;
+ Code:=FindFirst(IncludeTrailingPathDelimiter(Dir)+Pattern,faAnyFile,R);
+ if Code<>0 then begin
+  { Error 2 means this pattern has no matches (common for .*). The directory
+    must still exist; other enumeration errors are fatal. }
+  if (Code in [2,18]) and DirectoryExists(Dir) then Exit;
+  raise Exception.Create('cannot enumerate directory '+Dir+
+   ' pattern '+Pattern+' (code '+IntToStr(Code)+')');
+ end;
  try repeat
   if (R.Name='.') or (R.Name='..') then Continue;
+  IsHidden:=R.Name[1]='.';
+  if IsHidden<>HiddenOnly then Continue;
   Full:=IncludeTrailingPathDelimiter(Dir)+R.Name;
   if Relative='' then Rel:=R.Name else Rel:=Relative+'/'+R.Name;
   if (R.Attr and faDirectory)<>0 then ScanDir(Full,Rel)
-  else if (R.Attr and faSymLink)=0 then ScanFile(Full,Rel);
+  else ScanFile(Full,Rel);
  until FindNext(R)<>0; finally FindClose(R); end;
+end;
+procedure ScanDir(const Dir,Relative:string);
+begin
+ { FPC FindFirst('*') does not enumerate dotfiles on every host. Scan
+   ordinary and hidden entries separately and filter to avoid duplicates. }
+ ScanDirEntries(Dir,Relative,'*',False);
+ ScanDirEntries(Dir,Relative,'.*',True);
 end;
 procedure LoadMap(const Path:string);
 var L:TStringList; I,P1,P2,PlusAt,B,C:LongInt; S,F:string;
@@ -376,7 +508,8 @@ begin
  try
   LoadMap(ParamStr(2)); LoadWrong(ParamStr(3)); ScanDir(ExpandFileName(ParamStr(1)),'');
   WriteLn('ENCODING_SCAN_SUMMARY files=',Scanned,' binary_skipped=',Skipped,
-   ' raw_non_utf8=',RawKoi,' findings=',BadFiles,' finding_lines=',BadLines);
+   ' unscannable=',Unscannable,' raw_non_utf8=',RawKoi,
+   ' findings=',BadFiles,' finding_lines=',BadLines);
   if BadFiles<>0 then Halt(1);
   WriteLn('ENCODING_SCAN_PASS: no known encoding corruption found');
  except on E:Exception do begin WriteLn(ErrOutput,'ENCODING_SCAN_ERROR: ',E.Message); Halt(2); end; end;

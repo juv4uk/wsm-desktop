@@ -10,6 +10,7 @@ program wsm_narinfo_to_release_urls;
 }
 
 uses
+  {$ifdef unix}cwstring,{$endif}
   Classes, SysUtils
 {$IFDEF UNIX}
   , BaseUnix

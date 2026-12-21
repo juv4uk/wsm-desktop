@@ -54,16 +54,21 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: bazar-${{ github.event.pull_request.number || github.ref }}-${{ github.sha }}
-  # Кожен прогін Bazar є окремим доказом; новий push не скасовує попередній.
-  cancel-in-progress: false
-
 jobs:
   bazar:
     name: Build and test Bazar with FPC 3.2.2
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    env:
+      # FPC 3.2.2 під LC_ALL=C зашиває кириличні літерали в PAnsiChar-сталі
+      # як '?': Кісточка тримає так 24 повідомлення, і module_pool_limit.sh
+      # шукає в її виводі текст «забагато модулів для пулу арен». Без
+      # UTF-8 локалі в збірці цей текст стає питаннями й тест падає не тому,
+      # що зламано код, а тому що зламано локаль.
+      # Скрипти, яким потрібні саме байти (grep у KOI8-U), виставляють
+      # LC_ALL=C у собі — це їхнє право й воно лишається чинним.
+      LANG: C.UTF-8
+      LC_ALL: C.UTF-8
     steps:
       - name: Checkout exact source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1

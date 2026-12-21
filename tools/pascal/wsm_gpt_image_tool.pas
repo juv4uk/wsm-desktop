@@ -9,7 +9,7 @@
 program wsm_gpt_image_tool;
 
 uses
-  SysUtils, wsm_gpt_image, wsm_fat32, wsm_esp_image;
+  SysUtils, wsm_gpt_image, wsm_fat32, wsm_esp_image, cwstring;
 
 procedure Usage;
 begin

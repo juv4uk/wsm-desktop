@@ -26,6 +26,12 @@ uses
 
 const
   WinMax = 16;
+{$IFDEF WSM_KERNEL}
+  { Kernel path has no Komora P4 settings transaction yet. Do not imply persistence. }
+  WmSettingsTitleText = 'Лише до перезапуску';
+{$ELSE}
+  WmSettingsTitleText = 'Налаштування системи';
+{$ENDIF}
   MenuBarH = 11;   { рядки 0..10: стрічка меню й нижня лінія }
   CherryHitW = 14; { вишня зліва в стрічці: до першого заголовка меню }
   ShadowPx = 2;
@@ -1360,7 +1366,7 @@ begin
     Exit;
   DlgInit(Wm.SetDlg);
   Wm.SetDlg.CancelCmd := 2;
-  DlgLabel(Wm.SetDlg, 8, 6, 'Налаштування системи');
+  DlgLabel(Wm.SetDlg, 8, 6, WmSettingsTitleText);
   L := DlgList(Wm.SetDlg, 8, 18, 150, 124);
   DlgListAdd(Wm.SetDlg, L, 'Екран');
   DlgListAdd(Wm.SetDlg, L, 'Клавіатура');

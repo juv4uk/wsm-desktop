@@ -50,6 +50,9 @@ begin
 end;
 
 procedure TestStrings;
+var
+  Utf8Arg: UTF8String;
+  WideArg: UnicodeString;
 begin
   Check('один рядок', ImplFormat('%s', ['x']) = 'x', ImplFormat('%s', ['x']));
   Check('два рядки', ImplFormat('%s-%s', ['a', 'b']) = 'a-b',

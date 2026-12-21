@@ -14,7 +14,7 @@ program wsm_install_selftest;
 {$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
-  SysUtils, Process;
+  SysUtils, Process, cwstring;
 
 var
   Fails, Checks: LongInt;

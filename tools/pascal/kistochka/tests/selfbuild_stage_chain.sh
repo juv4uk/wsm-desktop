@@ -1,6 +1,7 @@
 #!/bin/sh
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
 # Verify that the compiler it builds can rebuild the same compiler byte-for-byte.
+# Stage 0 versus Stage 1 is diagnostic: their ELF layouts may differ.
 set -eu
 
 compiler=${1:?usage: $0 COMPILER [SOURCE_DIR]}
@@ -34,6 +35,17 @@ if [ ! -s "$tmp_dir/stage1" ]; then
   exit 1
 fi
 chmod +x "$tmp_dir/stage1"
+
+stage0_bytes=$(wc -c < "$compiler" | tr -d '[:space:]')
+stage1_bytes=$(wc -c < "$tmp_dir/stage1" | tr -d '[:space:]')
+stage0_digest=$(sha256sum "$compiler" | sed 's/ .*//')
+stage1_digest=$(sha256sum "$tmp_dir/stage1" | sed 's/ .*//')
+if cmp -s "$compiler" "$tmp_dir/stage1"; then
+  stage0_stage1=IDENTICAL
+else
+  stage0_stage1=DIFFER
+fi
+echo "KISTOCHKA-STAGE0-STAGE1-$stage0_stage1 stage0_bytes=$stage0_bytes stage1_bytes=$stage1_bytes stage0_sha256=$stage0_digest stage1_sha256=$stage1_digest"
 
 # Stage 1 must run and rebuild the same source into Stage 2.
 (

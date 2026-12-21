@@ -9,10 +9,6 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: native-runner-guard-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
-
 jobs:
   guard:
     name: Runner runtime boundary (Bash)
@@ -44,8 +40,10 @@ jobs:
         uses: ./.github/actions/fpc-only-runner
       - name: Verify repository line endings are LF
         run: sh scripts/check-lf-line-endings.sh
-      - name: Test push-guard history boundary
+      - name: Test commit and push identity guards
         run: |
+          sh -n .githooks/pre-commit
+          sh -n .githooks/commit-msg
           sh -n .githooks/pre-push
           sh -n tests/test-pre-push-guard.sh
           sh tests/test-pre-push-guard.sh
@@ -58,10 +56,10 @@ jobs:
       - name: Test the pinned FPC encoding policy
         run: sh tests/test-fpc-encoding-policy.sh
 
-      - name: Keep the UTF-8 Pascal source ratchet shrinking
+      - name: Keep Pascal sources UTF-8 (KOI8-U count stays zero)
         run: sh scripts/check-koi8u-tree.sh
 
-      - name: Every Pascal source declares its own code page
+      - name: Every Pascal source is UTF-8 with an explicit code page
         run: sh scripts/check-codepage-declared.sh
 
       - name: Check every active runner and invoked helper

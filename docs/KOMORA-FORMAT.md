@@ -6,8 +6,12 @@
 [BAZAR-STORE-FS.md](BAZAR-STORE-FS.md). **Єдине джерело структур** це
 `tools/pascal/wsm_komora_types.pas`; цей документ пояснює його, самотест
 `wsm-komora-types-selftest` звіряє розміри, зміщення й байтовий вектор. Читач (P1)
-є: `tools/pascal/wsm_komora_read.pas`; записувач на диск (P2) ще ні. Усе, що не підтверджено
-запуском, `NOT_VERIFIED`.
+є: `tools/pascal/wsm_komora_read.pas`. Хостовий записувач першого покоління (P2)
+є: `tools/pascal/wsm_komora_write.pas`; він форматує новий том у переданий `TStream`,
+а `wsm_komora_image.pas` надає file-image обгортку. Його перевіряють
+`wsm-komora-write-selftest` і `tests/test-komora-populate.sh`.
+Це **не** оновлення наявного тому й **не** транзакційний запис ядра: P4 лишається
+нереалізованим і непідтвердженим. Усе, що не підтверджено запуском, `NOT_VERIFIED`.
 
 ## Загальне
 
