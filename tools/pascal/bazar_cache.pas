@@ -14,7 +14,7 @@ program bazar_cache;
 
 uses
   {$ifdef unix}cwstring,{$endif}
-  SysUtils, Classes, bazar_sha256, bazar_narinfo, bazar_narinfo_render;
+  SysUtils, Classes, bazar_sha256, bazar_narinfo, bazar_narinfo_render, wsm_utf8_locale;
 
 procedure Fail(const Message_: string);
 begin

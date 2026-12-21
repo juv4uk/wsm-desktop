@@ -7,7 +7,7 @@ program bazar_sha256_selftest;
 {$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
-  SysUtils, Classes, bazar_sha256, cwstring;
+  SysUtils, Classes, bazar_sha256, cwstring, wsm_utf8_locale;
 
 const
   { Порожній рядок. }

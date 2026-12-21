@@ -7,7 +7,7 @@ program bazar_nar_selftest;
 {$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
-  SysUtils, Classes, bazar_nar, fpwidestring, cpkoi8_u, cwstring;
+  SysUtils, Classes, bazar_nar, fpwidestring, cpkoi8_u, cwstring, wsm_utf8_locale;
 
 type
   TKoi8UString = type AnsiString(21866);
