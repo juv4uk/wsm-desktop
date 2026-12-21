@@ -1,20 +1,20 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  H1 (ADR 0033): карта ф╕зично╖ пам'ят╕ з BootInfo (bootloader 0.11.17). Чисте декодування байт╕в,
-  без RTL. Область це 24 байти: start (u64), end (u64, не включно), kind (u32: 0 в╕льна, 1 зайнята
-  завантажувачем, 2 ╕ 3 нев╕дома в╕д UEFI чи BIOS) ╕ 4 байти коду прошивки.
+  H1 (ADR 0033): п╨п╟я─я┌п╟ я└я√п╥п╦я┤п╫п╬я≈ п©п╟п╪'я▐я┌я√ п╥ BootInfo (bootloader 0.11.17). п╖п╦я│я┌п╣ п╢п╣п╨п╬п╢я┐п╡п╟п╫п╫я▐ п╠п╟п╧я┌я√п╡,
+  п╠п╣п╥ RTL. п·п╠п╩п╟я│я┌я▄ я├п╣ 24 п╠п╟п╧я┌п╦: start (u64), end (u64, п╫п╣ п╡п╨п╩я▌я┤п╫п╬), kind (u32: 0 п╡я√п╩я▄п╫п╟, 1 п╥п╟п╧п╫я▐я┌п╟
+  п╥п╟п╡п╟п╫я┌п╟п╤я┐п╡п╟я┤п╣п╪, 2 я√ 3 п╫п╣п╡я√п╢п╬п╪п╟ п╡я√п╢ UEFI я┤п╦ BIOS) я√ 4 п╠п╟п╧я┌п╦ п╨п╬п╢я┐ п©я─п╬я┬п╦п╡п╨п╦.
 }
 unit wsm.memmap;
 
-{$mode objfpc}{$J-}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
+{$mode objfpc}{$J-}{$CODEPAGE UTF8}
 
 interface
 
 const
   WSM_MEMMAP_REGION_BYTES = 24;
   WSM_MEMMAP_MAX_REGIONS = 4096;
-  WSM_MEMMAP_PTR_OFFSET = $08;   { у BootInfo: вказ╕вник на област╕ }
-  WSM_MEMMAP_LEN_OFFSET = $10;   { у BootInfo: ╖х к╕льк╕сть }
+  WSM_MEMMAP_PTR_OFFSET = $08;   { я┐ BootInfo: п╡п╨п╟п╥я√п╡п╫п╦п╨ п╫п╟ п╬п╠п╩п╟я│я┌я√ }
+  WSM_MEMMAP_LEN_OFFSET = $10;   { я┐ BootInfo: я≈я┘ п╨я√п╩я▄п╨я√я│я┌я▄ }
 
 type
   TWsmMemSummary = record
@@ -26,20 +26,20 @@ type
     HighestUsableEnd: QWord;
   end;
 
-{ False, якщо дан╕ неправдопод╕бн╕ (нема областей, забагато, к╕нець перед початком, переповнення
-  суми); Summary тод╕ не використовувати. }
+{ False, я▐п╨я┴п╬ п╢п╟п╫я√ п╫п╣п©я─п╟п╡п╢п╬п©п╬п╢я√п╠п╫я√ (п╫п╣п╪п╟ п╬п╠п╩п╟я│я┌п╣п╧, п╥п╟п╠п╟пЁп╟я┌п╬, п╨я√п╫п╣я├я▄ п©п╣я─п╣п╢ п©п╬я┤п╟я┌п╨п╬п╪, п©п╣я─п╣п©п╬п╡п╫п╣п╫п╫я▐
+  я│я┐п╪п╦); Summary я┌п╬п╢я√ п╫п╣ п╡п╦п╨п╬я─п╦я│я┌п╬п╡я┐п╡п╟я┌п╦. }
 function WsmMemMapDecode(Regions: PByte; Count: QWord; out Summary: TWsmMemSummary): Boolean;
 function WsmMemMapFromBootInfo(BootInfo: PByte; out Summary: TWsmMemSummary): Boolean;
 
-{ K6: вказ╕вник ╕ к╕льк╕сть областей з BootInfo. False, якщо ╖х нема або забагато. }
+{ K6: п╡п╨п╟п╥я√п╡п╫п╦п╨ я√ п╨я√п╩я▄п╨я√я│я┌я▄ п╬п╠п╩п╟я│я┌п╣п╧ п╥ BootInfo. False, я▐п╨я┴п╬ я≈я┘ п╫п╣п╪п╟ п╟п╠п╬ п╥п╟п╠п╟пЁп╟я┌п╬. }
 function WsmMemMapRegionsFromBootInfo(BootInfo: PByte; out Regions: PByte;
   out Count: QWord): Boolean;
 
-{ K6: що кажуть област╕ про [Start, Start+Length). OverlapsRam: ╓ перетин з областями
-  kind 0 (в╕льна) чи 1 (зайнята завантажувачем), тобто з оперативною памяттю.
-  Covered: кожен байт д╕апазону лежить в як╕йсь област╕ будь-якого роду. False, якщо
-  аргументи неправдопод╕бн╕ (нема областей, нульова довжина, переповнення); тод╕
-  OverlapsRam=True, Covered=False: за нев╕домого в╕дмовля╓мо. }
+{ K6: я┴п╬ п╨п╟п╤я┐я┌я▄ п╬п╠п╩п╟я│я┌я√ п©я─п╬ [Start, Start+Length). OverlapsRam: я■ п©п╣я─п╣я┌п╦п╫ п╥ п╬п╠п╩п╟я│я┌я▐п╪п╦
+  kind 0 (п╡я√п╩я▄п╫п╟) я┤п╦ 1 (п╥п╟п╧п╫я▐я┌п╟ п╥п╟п╡п╟п╫я┌п╟п╤я┐п╡п╟я┤п╣п╪), я┌п╬п╠я┌п╬ п╥ п╬п©п╣я─п╟я┌п╦п╡п╫п╬я▌ п©п╟п╪я▐я┌я┌я▌.
+  Covered: п╨п╬п╤п╣п╫ п╠п╟п╧я┌ п╢я√п╟п©п╟п╥п╬п╫я┐ п╩п╣п╤п╦я┌я▄ п╡ я▐п╨я√п╧я│я▄ п╬п╠п╩п╟я│я┌я√ п╠я┐п╢я▄-я▐п╨п╬пЁп╬ я─п╬п╢я┐. False, я▐п╨я┴п╬
+  п╟я─пЁя┐п╪п╣п╫я┌п╦ п╫п╣п©я─п╟п╡п╢п╬п©п╬п╢я√п╠п╫я√ (п╫п╣п╪п╟ п╬п╠п╩п╟я│я┌п╣п╧, п╫я┐п╩я▄п╬п╡п╟ п╢п╬п╡п╤п╦п╫п╟, п©п╣я─п╣п©п╬п╡п╫п╣п╫п╫я▐); я┌п╬п╢я√
+  OverlapsRam=True, Covered=False: п╥п╟ п╫п╣п╡я√п╢п╬п╪п╬пЁп╬ п╡я√п╢п╪п╬п╡п╩я▐я■п╪п╬. }
 function WsmMemMapRange(Regions: PByte; Count, Start, Length: QWord;
   out OverlapsRam, Covered: Boolean): Boolean;
 
@@ -154,14 +154,14 @@ begin
     Exit;
   if Start > High(QWord) - (Length - 1) then
     Exit;
-  Stop := Start + (Length - 1);   { останн╕й байт включно }
+  Stop := Start + (Length - 1);   { п╬я│я┌п╟п╫п╫я√п╧ п╠п╟п╧я┌ п╡п╨п╩я▌я┤п╫п╬ }
   OverlapsRam := False;
   I := 0;
   while I < Count do
   begin
     R := Regions + PtrUInt(I) * WSM_MEMMAP_REGION_BYTES;
     First := ReadU64(R);
-    Last := ReadU64(R + 8);          { не включно }
+    Last := ReadU64(R + 8);          { п╫п╣ п╡п╨п╩я▌я┤п╫п╬ }
     if Last < First then
     begin
       OverlapsRam := True;
@@ -171,8 +171,8 @@ begin
       OverlapsRam := True;
     Inc(I);
   end;
-  { Покриття: руха╓мо курсор через област╕, що його м╕стять; кожен прох╕д або зсува╓
-    курсор, або зупиня╓ цикл, тож проход╕в не б╕льше, н╕ж областей. }
+  { п÷п╬п╨я─п╦я┌я┌я▐: я─я┐я┘п╟я■п╪п╬ п╨я┐я─я│п╬я─ я┤п╣я─п╣п╥ п╬п╠п╩п╟я│я┌я√, я┴п╬ п╧п╬пЁп╬ п╪я√я│я┌я▐я┌я▄; п╨п╬п╤п╣п╫ п©я─п╬я┘я√п╢ п╟п╠п╬ п╥я│я┐п╡п╟я■
+    п╨я┐я─я│п╬я─, п╟п╠п╬ п╥я┐п©п╦п╫я▐я■ я├п╦п╨п╩, я┌п╬п╤ п©я─п╬я┘п╬п╢я√п╡ п╫п╣ п╠я√п╩я▄я┬п╣, п╫я√п╤ п╬п╠п╩п╟я│я┌п╣п╧. }
   Cursor := Start;
   Pass := 0;
   while (Cursor <= Stop) and (Pass <= Count) do

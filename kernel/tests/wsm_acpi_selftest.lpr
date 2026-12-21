@@ -1,10 +1,10 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 Vyshnia authors }
-{ Самотест wsm.acpi: розб╕р RSDP ╕ RSDT з╕ штучно╖ таблиц╕ в пам'ят╕.
-  Контрольн╕ суми рахуються так само, як у специф╕кац╕╖ ACPI. }
+{ п║п╟п╪п╬я┌п╣я│я┌ wsm.acpi: я─п╬п╥п╠я√я─ RSDP я√ RSDT п╥я√ я┬я┌я┐я┤п╫п╬я≈ я┌п╟п╠п╩п╦я├я√ п╡ п©п╟п╪'я▐я┌я√.
+  п п╬п╫я┌я─п╬п╩я▄п╫я√ я│я┐п╪п╦ я─п╟я┘я┐я▌я┌я▄я│я▐ я┌п╟п╨ я│п╟п╪п╬, я▐п╨ я┐ я│п©п╣я├п╦я└я√п╨п╟я├я√я≈ ACPI. }
 program wsm_acpi_selftest;
 
-{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, wsm.acpi;
@@ -28,7 +28,7 @@ begin
   end;
 end;
 
-{ Ф╕ктивне в╕дображення ф╕зично╖ адреси: усе лежить в одному буфер╕. }
+{ п╓я√п╨я┌п╦п╡п╫п╣ п╡я√п╢п╬п╠я─п╟п╤п╣п╫п╫я▐ я└я√п╥п╦я┤п╫п╬я≈ п╟п╢я─п╣я│п╦: я┐я│п╣ п╩п╣п╤п╦я┌я▄ п╡ п╬п╢п╫п╬п╪я┐ п╠я┐я└п╣я─я√. }
 function Map(Phys: QWord; Length: LongWord): PByte;
 begin
   if (Phys + Length > BufSize) then
@@ -58,7 +58,7 @@ begin
   Buf[At + 3] := Byte(V shr 24);
 end;
 
-{ Ставить байт контрольно╖ суми так, щоб сума вс╕х байт╕в д╕лилась на 256. }
+{ п║я┌п╟п╡п╦я┌я▄ п╠п╟п╧я┌ п╨п╬п╫я┌я─п╬п╩я▄п╫п╬я≈ я│я┐п╪п╦ я┌п╟п╨, я┴п╬п╠ я│я┐п╪п╟ п╡я│я√я┘ п╠п╟п╧я┌я√п╡ п╢я√п╩п╦п╩п╟я│я▄ п╫п╟ 256. }
 procedure FixChecksum(At, Len, CheckOffset: LongInt);
 var
   I, Sum: LongInt;
@@ -70,24 +70,24 @@ begin
   Buf[At + CheckOffset] := Byte((256 - (Sum mod 256)) mod 256);
 end;
 
-{ Буду╓ м╕н╕мальний, але вал╕дний RSDP + RSDT з одн╕╓ю таблицею FACP. }
+{ п▒я┐п╢я┐я■ п╪я√п╫я√п╪п╟п╩я▄п╫п╦п╧, п╟п╩п╣ п╡п╟п╩я√п╢п╫п╦п╧ RSDP + RSDT п╥ п╬п╢п╫я√я■я▌ я┌п╟п╠п╩п╦я├п╣я▌ FACP. }
 procedure BuildGood;
 begin
   FillChar(Buf, SizeOf(Buf), 0);
 
-  { RSDP, рев╕з╕я 0 (ACPI 1.0): лише 20 байт╕в. }
+  { RSDP, я─п╣п╡я√п╥я√я▐ 0 (ACPI 1.0): п╩п╦я┬п╣ 20 п╠п╟п╧я┌я√п╡. }
   PutStr(RsdpAt, 'RSD PTR ');
   PutByte(RsdpAt + 15, 0);
   PutU32(RsdpAt + 16, RsdtAt);
   FixChecksum(RsdpAt, 20, 8);
 
-  { RSDT: заголовок 36 байт╕в плюс один запис. }
+  { RSDT: п╥п╟пЁп╬п╩п╬п╡п╬п╨ 36 п╠п╟п╧я┌я√п╡ п©п╩я▌я│ п╬п╢п╦п╫ п╥п╟п©п╦я│. }
   PutStr(RsdtAt, 'RSDT');
   PutU32(RsdtAt + 4, 40);
   PutU32(RsdtAt + 36, FacpAt);
   FixChecksum(RsdtAt, 40, 9);
 
-  { FACP: м╕н╕мальний заголовок на 36 байт╕в. }
+  { FACP: п╪я√п╫я√п╪п╟п╩я▄п╫п╦п╧ п╥п╟пЁп╬п╩п╬п╡п╬п╨ п╫п╟ 36 п╠п╟п╧я┌я√п╡. }
   PutStr(FacpAt, 'FACP');
   PutU32(FacpAt + 4, 36);
   FixChecksum(FacpAt, 36, 9);
@@ -99,46 +99,46 @@ var
 begin
   Failures := 0;
 
-  { 1. Нульова адреса й в╕дсутн╓ в╕дображення - в╕дмова. }
-  Check(not WsmAcpiRead(0, @Map, S), 'адреса 0 -> False');
-  Check(not WsmAcpiRead(RsdpAt, nil, S), 'нема╓ Map -> False');
+  { 1. п²я┐п╩я▄п╬п╡п╟ п╟п╢я─п╣я│п╟ п╧ п╡я√п╢я│я┐я┌п╫я■ п╡я√п╢п╬п╠я─п╟п╤п╣п╫п╫я▐ - п╡я√п╢п╪п╬п╡п╟. }
+  Check(not WsmAcpiRead(0, @Map, S), 'п╟п╢я─п╣я│п╟ 0 -> False');
+  Check(not WsmAcpiRead(RsdpAt, nil, S), 'п╫п╣п╪п╟я■ Map -> False');
 
-  { 2. Правильна таблиця: одна таблиця прийнята. }
+  { 2. п÷я─п╟п╡п╦п╩я▄п╫п╟ я┌п╟п╠п╩п╦я├я▐: п╬п╢п╫п╟ я┌п╟п╠п╩п╦я├я▐ п©я─п╦п╧п╫я▐я┌п╟. }
   BuildGood;
   Ok := WsmAcpiRead(RsdpAt, @Map, S);
-  Check(Ok, 'правильний RSDP -> True');
-  Check(S.Revision = 0, 'рев╕з╕я 0');
-  Check(S.Tables = 1, 'одна таблиця прийнята');
-  Check(S.BadTables = 0, 'жодно╖ в╕дкинуто╖');
+  Check(Ok, 'п©я─п╟п╡п╦п╩я▄п╫п╦п╧ RSDP -> True');
+  Check(S.Revision = 0, 'я─п╣п╡я√п╥я√я▐ 0');
+  Check(S.Tables = 1, 'п╬п╢п╫п╟ я┌п╟п╠п╩п╦я├я▐ п©я─п╦п╧п╫я▐я┌п╟');
+  Check(S.BadTables = 0, 'п╤п╬п╢п╫п╬я≈ п╡я√п╢п╨п╦п╫я┐я┌п╬я≈');
 
-  { 3. З╕псована сигнатура RSDP. }
+  { 3. п≈я√п©я│п╬п╡п╟п╫п╟ я│п╦пЁп╫п╟я┌я┐я─п╟ RSDP. }
   BuildGood;
   PutByte(RsdpAt, Ord('X'));
   FixChecksum(RsdpAt, 20, 8);
-  Check(not WsmAcpiRead(RsdpAt, @Map, S), 'чужа сигнатура RSDP -> False');
+  Check(not WsmAcpiRead(RsdpAt, @Map, S), 'я┤я┐п╤п╟ я│п╦пЁп╫п╟я┌я┐я─п╟ RSDP -> False');
 
-  { 4. З╕псована контрольна сума RSDP. }
+  { 4. п≈я√п©я│п╬п╡п╟п╫п╟ п╨п╬п╫я┌я─п╬п╩я▄п╫п╟ я│я┐п╪п╟ RSDP. }
   BuildGood;
   PutByte(RsdpAt + 8, Byte(Buf[RsdpAt + 8] + 1));
-  Check(not WsmAcpiRead(RsdpAt, @Map, S), 'зламана сума RSDP -> False');
+  Check(not WsmAcpiRead(RsdpAt, @Map, S), 'п╥п╩п╟п╪п╟п╫п╟ я│я┐п╪п╟ RSDP -> False');
 
-  { 5. Таблиця з поганою сумою в╕дкида╓ться, але розб╕р трива╓. }
+  { 5. п╒п╟п╠п╩п╦я├я▐ п╥ п©п╬пЁп╟п╫п╬я▌ я│я┐п╪п╬я▌ п╡я√п╢п╨п╦п╢п╟я■я┌я▄я│я▐, п╟п╩п╣ я─п╬п╥п╠я√я─ я┌я─п╦п╡п╟я■. }
   BuildGood;
   PutByte(FacpAt + 9, Byte(Buf[FacpAt + 9] + 1));
   Ok := WsmAcpiRead(RsdpAt, @Map, S);
-  Check(Ok, 'RSDP ц╕лий -> True нав╕ть ╕з поганою таблицею');
-  Check(S.Tables = 0, 'погана таблиця не прийнята');
-  Check(S.BadTables = 1, 'погана таблиця зарахована як в╕дкинута');
+  Check(Ok, 'RSDP я├я√п╩п╦п╧ -> True п╫п╟п╡я√я┌я▄ я√п╥ п©п╬пЁп╟п╫п╬я▌ я┌п╟п╠п╩п╦я├п╣я▌');
+  Check(S.Tables = 0, 'п©п╬пЁп╟п╫п╟ я┌п╟п╠п╩п╦я├я▐ п╫п╣ п©я─п╦п╧п╫я▐я┌п╟');
+  Check(S.BadTables = 1, 'п©п╬пЁп╟п╫п╟ я┌п╟п╠п╩п╦я├я▐ п╥п╟я─п╟я┘п╬п╡п╟п╫п╟ я▐п╨ п╡я√п╢п╨п╦п╫я┐я┌п╟');
 
-  { 6. Таблиця з╕ закоротким заголовком в╕дкида╓ться. }
+  { 6. п╒п╟п╠п╩п╦я├я▐ п╥я√ п╥п╟п╨п╬я─п╬я┌п╨п╦п╪ п╥п╟пЁп╬п╩п╬п╡п╨п╬п╪ п╡я√п╢п╨п╦п╢п╟я■я┌я▄я│я▐. }
   BuildGood;
   PutU32(FacpAt + 4, 10);
   Ok := WsmAcpiRead(RsdpAt, @Map, S);
-  Check(Ok, 'RSDP ц╕лий -> True ╕з закороткою таблицею');
-  Check(S.Tables = 0, 'закоротка таблиця не прийнята');
+  Check(Ok, 'RSDP я├я√п╩п╦п╧ -> True я√п╥ п╥п╟п╨п╬я─п╬я┌п╨п╬я▌ я┌п╟п╠п╩п╦я├п╣я▌');
+  Check(S.Tables = 0, 'п╥п╟п╨п╬я─п╬я┌п╨п╟ я┌п╟п╠п╩п╦я├я▐ п╫п╣ п©я─п╦п╧п╫я▐я┌п╟');
 
-  WriteLn('wsm.acpi selftest: ', Failures, ' збо╖в');
+  WriteLn('wsm.acpi selftest: ', Failures, ' п╥п╠п╬я≈п╡');
   if Failures = 0 then
-    WriteLn('ус╕ перев╕рки пройдено');
+    WriteLn('я┐я│я√ п©п╣я─п╣п╡я√я─п╨п╦ п©я─п╬п╧п╢п╣п╫п╬');
   Halt(Failures);
 end.

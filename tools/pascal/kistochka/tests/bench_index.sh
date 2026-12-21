@@ -1,27 +1,27 @@
 #!/bin/sh
-# âÁÊÔÉ, Á ÎÅ ÌÏËÁÌØ: ÄÖÅÒÅÌÁ Ê ÄÏËÕÍÅÎÔÉ - KOI8-U, ¦ grep Õ UTF-8
-# ÌÏËÁÌ¦ ××ÁÖÁ× ÂÉ §È Ä×¦ÊËÏ×ÉÍÉ (docs/encoding/KOI8U-MIGRATION-MAP.md).
+# Ğ‘Ğ°Ğ¹Ñ‚Ğ¸, Ğ° Ğ½Ğµ Ğ»Ğ¾ĞºĞ°Ğ»ÑŒ: Ğ´Ğ¶ĞµÑ€ĞµĞ»Ğ° Ğ¹ Ğ´Ğ¾ĞºÑƒĞ¼ĞµĞ½Ñ‚Ğ¸ - KOI8-U, Ñ– grep Ñƒ UTF-8
+# Ğ»Ğ¾ĞºĞ°Ğ»Ñ– Ğ²Ğ²Ğ°Ğ¶Ğ°Ğ² Ğ±Ğ¸ Ñ—Ñ… Ğ´Ğ²Ñ–Ğ¹ĞºĞ¾Ğ²Ğ¸Ğ¼Ğ¸ (docs/encoding/KOI8U-MIGRATION-MAP.md).
 LC_ALL=C; export LC_ALL
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
 #
-# ğÅÒÅÂÕÄÏ×Õ¤ docs/benchmarks/index.json Ú ÕÓ¦È ÚÁĞÉÓ¦×. ¶ÎÄÅËÓ - ÃÅ ÔÅ, İÏ
-# ŞÉÔÁ¤ ÁÇÅÎÔ ĞÅÒÛÉÍ: ÓÅÒ¦§, ÏÓÔÁÎÎ¦Ê ÚÁĞÉÓ Õ ËÏÖÎ¦Ê ÓÅÒ¦§, ÓÔÁÔÕÓÉ.
+# ĞŸĞµÑ€ĞµĞ±ÑƒĞ´Ğ¾Ğ²ÑƒÑ” docs/benchmarks/index.json Ğ· ÑƒÑÑ–Ñ… Ğ·Ğ°Ğ¿Ğ¸ÑÑ–Ğ². Ğ†Ğ½Ğ´ĞµĞºÑ - Ñ†Ğµ Ñ‚Ğµ, Ñ‰Ğ¾
+# Ñ‡Ğ¸Ñ‚Ğ°Ñ” Ğ°Ğ³ĞµĞ½Ñ‚ Ğ¿ĞµÑ€ÑˆĞ¸Ğ¼: ÑĞµÑ€Ñ–Ñ—, Ğ¾ÑÑ‚Ğ°Ğ½Ğ½Ñ–Ğ¹ Ğ·Ğ°Ğ¿Ğ¸Ñ Ñƒ ĞºĞ¾Ğ¶Ğ½Ñ–Ğ¹ ÑĞµÑ€Ñ–Ñ—, ÑÑ‚Ğ°Ñ‚ÑƒÑĞ¸.
 #
-# ÷ÉËÏÒÉÓÔÁÎÎÑ: bench_index.sh [ëáôáìïç_úáğéó¶÷] [æáêì_¶îäåëóõ]
+# Ğ’Ğ¸ĞºĞ¾Ñ€Ğ¸ÑÑ‚Ğ°Ğ½Ğ½Ñ: bench_index.sh [ĞšĞĞ¢ĞĞ›ĞĞ“_Ğ—ĞĞŸĞ˜Ğ¡Ğ†Ğ’] [Ğ¤ĞĞ™Ğ›_Ğ†ĞĞ”Ğ•ĞšĞ¡Ğ£]
 set -eu
 
 dir=${1:-docs/benchmarks/records}
 out=${2:-docs/benchmarks/index.json}
 
-[ -d "$dir" ] || { echo "ğïíéìëá: ÎÅÍÁ¤ ËÁÔÁÌÏÇÕ $dir" >&2; exit 2; }
+[ -d "$dir" ] || { echo "ĞŸĞĞœĞ˜Ğ›ĞšĞ: Ğ½ĞµĞ¼Ğ°Ñ” ĞºĞ°Ñ‚Ğ°Ğ»Ğ¾Ğ³Ñƒ $dir" >&2; exit 2; }
 
 if ! command -v jq >/dev/null 2>&1; then
-  echo "ğïíéìëá: ÄÌÑ ÚÂÉÒÁÎÎÑ ¦ÎÄÅËÓÕ ĞÏÔÒ¦ÂÅÎ jq (ÎÁ GitHub runner ×¦Î ¤)" >&2
+  echo "ĞŸĞĞœĞ˜Ğ›ĞšĞ: Ğ´Ğ»Ñ Ğ·Ğ±Ğ¸Ñ€Ğ°Ğ½Ğ½Ñ Ñ–Ğ½Ğ´ĞµĞºÑÑƒ Ğ¿Ğ¾Ñ‚Ñ€Ñ–Ğ±ĞµĞ½ jq (Ğ½Ğ° GitHub runner Ğ²Ñ–Ğ½ Ñ”)" >&2
   exit 2
 fi
 
 set -- "$dir"/*.json
-[ -e "$1" ] || { echo "ğïíéìëá: Õ $dir ÎÅÍÁ¤ ÚÁĞÉÓ¦×" >&2; exit 2; }
+[ -e "$1" ] || { echo "ĞŸĞĞœĞ˜Ğ›ĞšĞ: Ñƒ $dir Ğ½ĞµĞ¼Ğ°Ñ” Ğ·Ğ°Ğ¿Ğ¸ÑÑ–Ğ²" >&2; exit 2; }
 
 stamp=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 
@@ -60,5 +60,5 @@ mv "$out.tmp" "$out"
 
 count=$(jq -r '.record_count' "$out")
 series=$(jq -r '.series | length' "$out")
-echo "¦ÎÄÅËÓ: $out - ÚÁĞÉÓ¦× $count, ÓÅÒ¦Ê $series"
+echo "Ñ–Ğ½Ğ´ĞµĞºÑ: $out - Ğ·Ğ°Ğ¿Ğ¸ÑÑ–Ğ² $count, ÑĞµÑ€Ñ–Ğ¹ $series"
 jq -r '.series[] | "  \(.series): \(.latest_id) [\(.latest_status)]"' "$out"

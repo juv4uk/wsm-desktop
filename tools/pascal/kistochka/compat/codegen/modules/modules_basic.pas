@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{$mode fpc}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}{$H-}
+{$mode fpc}{$CODEPAGE UTF8}{$H-}
 program modules_basic;
 
 uses kmod_counter, kmod_geometry;
@@ -18,6 +18,6 @@ begin
   Sum := Manhattan(A, B);              { |3-9| + |5+4| = 15 }
   Bump(10);
   Sum := Sum + Total;                  { Total: 5 + 5 + 23 = 33 }
-  Sum := Sum + Calls * 10 + Step;      { три виклики: 30 + 3 }
+  Sum := Sum + Calls * 10 + Step;      { я┌я─п╦ п╡п╦п╨п╩п╦п╨п╦: 30 + 3 }
   Halt(Sum);
 end.

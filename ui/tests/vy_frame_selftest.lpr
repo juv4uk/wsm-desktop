@@ -1,17 +1,18 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Самотест vy_frame: п╕ксел╕, меж╕ кадру, клонування.
+{ п║п╟п╪п╬я┌п╣я│я┌ vy_frame: п©я√п╨я│п╣п╩я√, п╪п╣п╤я√ п╨п╟п╢я─я┐, п╨п╩п╬п╫я┐п╡п╟п╫п╫я▐.
 
-  Модуль кадру не мав перев╕рок. Покрито читання й запис п╕кселя,
-  виходи за меж╕, в╕д'╓мн╕ координати, порожн╕й кадр ╕ те, що
-  клон не под╕ля╓ пам'ять з ориг╕налом.
+  п°п╬п╢я┐п╩я▄ п╨п╟п╢я─я┐ п╫п╣ п╪п╟п╡ п©п╣я─п╣п╡я√я─п╬п╨. п÷п╬п╨я─п╦я┌п╬ я┤п╦я┌п╟п╫п╫я▐ п╧ п╥п╟п©п╦я│ п©я√п╨я│п╣п╩я▐,
+  п╡п╦я┘п╬п╢п╦ п╥п╟ п╪п╣п╤я√, п╡я√п╢'я■п╪п╫я√ п╨п╬п╬я─п╢п╦п╫п╟я┌п╦, п©п╬я─п╬п╤п╫я√п╧ п╨п╟п╢я─ я√ я┌п╣, я┴п╬
+  п╨п╩п╬п╫ п╫п╣ п©п╬п╢я√п╩я▐я■ п©п╟п╪'я▐я┌я▄ п╥ п╬я─п╦пЁя√п╫п╟п╩п╬п╪.
 
-  Запуск: vy_frame_selftest --selftest }
+  п≈п╟п©я┐я│п╨: vy_frame_selftest --selftest }
 
 program vy_frame_selftest;
 
-{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
+  {$IFDEF UNIX}cwstring,{$ENDIF}
   SysUtils, vy_frame;
 
 var
@@ -35,69 +36,69 @@ var
   B: Boolean;
 
 begin
-  { Внутр╕шн╕й текст - KOI8-U (л╕терали CP21866); локаль ранера да╓ CP_NONE. }
-  DefaultSystemCodePage := 21866;
-  SetMultiByteConversionCodePage(21866);
+  { п▓п╫я┐я┌я─я√я┬п╫я√п╧ я┌п╣п╨я│я┌ - UTF-8 (п╩я√я┌п╣я─п╟п╩п╦ CP65001); п╩п╬п╨п╟п╩я▄ я─п╟п╫п╣я─п╟ п╢п╟я■ CP_NONE. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   if (ParamCount = 0) or (ParamStr(1) <> '--selftest') then
   begin
-    WriteLn('Використання: vy_frame_selftest --selftest');
+    WriteLn('п▓п╦п╨п╬я─п╦я│я┌п╟п╫п╫я▐: vy_frame_selftest --selftest');
     Halt(2);
   end;
 
-  WriteLn('== Розм╕ри ==');
+  WriteLn('== п═п╬п╥п╪я√я─п╦ ==');
 
   FrameInit(F, 80, 30);
-  Check('ширина збережена', FrameW(F) = 80, Format('%d', [FrameW(F)]));
-  Check('висота збережена', FrameH(F) = 30, Format('%d', [FrameH(F)]));
+  Check('я┬п╦я─п╦п╫п╟ п╥п╠п╣я─п╣п╤п╣п╫п╟', FrameW(F) = 80, Format('%d', [FrameW(F)]));
+  Check('п╡п╦я│п╬я┌п╟ п╥п╠п╣я─п╣п╤п╣п╫п╟', FrameH(F) = 30, Format('%d', [FrameH(F)]));
 
-  WriteLn('== П╕ксел╕ ==');
+  WriteLn('== п÷я√п╨я│п╣п╩я√ ==');
 
   FrameInit(F, 80, 30);
   FrameSet(F, 5, 7, True);
-  Check('запис ╕ читання зб╕гаються', FrameGet(F, 5, 7));
+  Check('п╥п╟п©п╦я│ я√ я┤п╦я┌п╟п╫п╫я▐ п╥п╠я√пЁп╟я▌я┌я▄я│я▐', FrameGet(F, 5, 7));
   FrameSet(F, 5, 7, False);
-  Check('запис чорного чита╓ться як чорне', not FrameGet(F, 5, 7));
+  Check('п╥п╟п©п╦я│ я┤п╬я─п╫п╬пЁп╬ я┤п╦я┌п╟я■я┌я▄я│я▐ я▐п╨ я┤п╬я─п╫п╣', not FrameGet(F, 5, 7));
 
-  WriteLn('== Меж╕ ==');
+  WriteLn('== п°п╣п╤я√ ==');
 
   FrameInit(F, 80, 30);
-  Check('X за межею в╕дхиля╓ться', not FrameGet(F, 80, 0));
-  Check('Y за межею в╕дхиля╓ться', not FrameGet(F, 0, 30));
-  Check('в╕д''╓мний X в╕дхиля╓ться', not FrameGet(F, -1, 0));
-  Check('в╕д''╓мний Y в╕дхиля╓ться', not FrameGet(F, 0, -1));
+  Check('X п╥п╟ п╪п╣п╤п╣я▌ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐', not FrameGet(F, 80, 0));
+  Check('Y п╥п╟ п╪п╣п╤п╣я▌ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐', not FrameGet(F, 0, 30));
+  Check('п╡я√п╢''я■п╪п╫п╦п╧ X п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐', not FrameGet(F, -1, 0));
+  Check('п╡я√п╢''я■п╪п╫п╦п╧ Y п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐', not FrameGet(F, 0, -1));
   FrameSet(F, 79, 29, True);
-  Check('останн╕й п╕ксель доступний', FrameGet(F, 79, 29));
+  Check('п╬я│я┌п╟п╫п╫я√п╧ п©я√п╨я│п╣п╩я▄ п╢п╬я│я┌я┐п©п╫п╦п╧', FrameGet(F, 79, 29));
 
   FrameSet(F, 80, 0, True);
   FrameSet(F, -1, 0, True);
   FrameSet(F, 0, 30, True);
-  Check('запис за межею не валить програму', True);
+  Check('п╥п╟п©п╦я│ п╥п╟ п╪п╣п╤п╣я▌ п╫п╣ п╡п╟п╩п╦я┌я▄ п©я─п╬пЁя─п╟п╪я┐', True);
 
-  WriteLn('== Порожн╕й кадр ==');
+  WriteLn('== п÷п╬я─п╬п╤п╫я√п╧ п╨п╟п╢я─ ==');
 
   FrameInit(F, 0, 0);
-  Check('нульовий кадр не валить програму', True);
-  Check('читання з нульового кадру в╕дхиля╓ться', not FrameGet(F, 0, 0));
+  Check('п╫я┐п╩я▄п╬п╡п╦п╧ п╨п╟п╢я─ п╫п╣ п╡п╟п╩п╦я┌я▄ п©я─п╬пЁя─п╟п╪я┐', True);
+  Check('я┤п╦я┌п╟п╫п╫я▐ п╥ п╫я┐п╩я▄п╬п╡п╬пЁп╬ п╨п╟п╢я─я┐ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐', not FrameGet(F, 0, 0));
 
-  WriteLn('== Клон ==');
+  WriteLn('== п п╩п╬п╫ ==');
 
   FrameInit(F, 20, 10);
   FrameSet(F, 3, 3, True);
   FrameClone(F, G);
-  Check('клон ма╓ ту саму ширину', FrameW(G) = 20);
-  Check('клон ма╓ ту саму висоту', FrameH(G) = 10);
-  Check('клон в╕дтворю╓ п╕ксель', FrameGet(G, 3, 3));
+  Check('п╨п╩п╬п╫ п╪п╟я■ я┌я┐ я│п╟п╪я┐ я┬п╦я─п╦п╫я┐', FrameW(G) = 20);
+  Check('п╨п╩п╬п╫ п╪п╟я■ я┌я┐ я│п╟п╪я┐ п╡п╦я│п╬я┌я┐', FrameH(G) = 10);
+  Check('п╨п╩п╬п╫ п╡я√п╢я┌п╡п╬я─я▌я■ п©я√п╨я│п╣п╩я▄', FrameGet(G, 3, 3));
 
   FrameSet(G, 3, 3, False);
-  Check('зм╕на клона не зачепила ориг╕нал', FrameGet(F, 3, 3),
-    'ориг╕нал зм╕нився разом з клоном');
+  Check('п╥п╪я√п╫п╟ п╨п╩п╬п╫п╟ п╫п╣ п╥п╟я┤п╣п©п╦п╩п╟ п╬я─п╦пЁя√п╫п╟п╩', FrameGet(F, 3, 3),
+    'п╬я─п╦пЁя√п╫п╟п╩ п╥п╪я√п╫п╦п╡я│я▐ я─п╟п╥п╬п╪ п╥ п╨п╩п╬п╫п╬п╪');
 
   WriteLn;
-  WriteLn(Format('Перев╕рок: %d, провал╕в: %d', [Checks, Failures]));
+  WriteLn(Format('п÷п╣я─п╣п╡я√я─п╬п╨: %d, п©я─п╬п╡п╟п╩я√п╡: %d', [Checks, Failures]));
   if Failures > 0 then
   begin
-    WriteLn('РЕЗУЛЬТАТ: FAIL');
+    WriteLn('п═п∙п≈пёп⌡п╛п╒п░п╒: FAIL');
     Halt(1);
   end;
-  WriteLn('РЕЗУЛЬТАТ: OK');
+  WriteLn('п═п∙п≈пёп⌡п╛п╒п░п╒: OK');
 end.

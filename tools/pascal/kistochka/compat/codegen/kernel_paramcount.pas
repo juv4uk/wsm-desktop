@@ -2,7 +2,7 @@
 { ParamCount = argc - 1. The codegen harness invokes both executables
   with "alpha beta", so ParamCount must be 2. A second call checks that
   the count is stable across repeated calls. }
-{$mode fpc}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}{$H-}
+{$mode fpc}{$CODEPAGE UTF8}{$H-}
 program kernel_paramcount;
 
 var

@@ -1,12 +1,12 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 WSM Desktop authors }
 {
-  ESP в образ╕ (#1653, зр╕з 2): знаходить у GPT-образ╕ ╓диний розд╕л ESP, формату╓ його
-  як FAT32, кладе файли й одразу чита╓ назад: SHA-256 кожного файла ма╓ зб╕гтися з
-  вих╕дним. Працю╓ лише з╕ звичайним файлом-образом, який щойно створив
-  wsm_gpt_image (шлях перев╕ря╓ться так само, як там: пристро╖ в╕дхиляються).
+  ESP п╡ п╬п╠я─п╟п╥я√ (#1653, п╥я─я√п╥ 2): п╥п╫п╟я┘п╬п╢п╦я┌я▄ я┐ GPT-п╬п╠я─п╟п╥я√ я■п╢п╦п╫п╦п╧ я─п╬п╥п╢я√п╩ ESP, я└п╬я─п╪п╟я┌я┐я■ п╧п╬пЁп╬
+  я▐п╨ FAT32, п╨п╩п╟п╢п╣ я└п╟п╧п╩п╦ п╧ п╬п╢я─п╟п╥я┐ я┤п╦я┌п╟я■ п╫п╟п╥п╟п╢: SHA-256 п╨п╬п╤п╫п╬пЁп╬ я└п╟п╧п╩п╟ п╪п╟я■ п╥п╠я√пЁя┌п╦я│я▐ п╥
+  п╡п╦я┘я√п╢п╫п╦п╪. п÷я─п╟я├я▌я■ п╩п╦я┬п╣ п╥я√ п╥п╡п╦я┤п╟п╧п╫п╦п╪ я└п╟п╧п╩п╬п╪-п╬п╠я─п╟п╥п╬п╪, я▐п╨п╦п╧ я┴п╬п╧п╫п╬ я│я┌п╡п╬я─п╦п╡
+  wsm_gpt_image (я┬п╩я▐я┘ п©п╣я─п╣п╡я√я─я▐я■я┌я▄я│я▐ я┌п╟п╨ я│п╟п╪п╬, я▐п╨ я┌п╟п╪: п©я─п╦я│я┌я─п╬я≈ п╡я√п╢я┘п╦п╩я▐я▌я┌я▄я│я▐).
 }
-{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 unit wsm_esp_image;
 
@@ -15,7 +15,7 @@ interface
 uses
   SysUtils, Classes, wsm_gpt_image, wsm_fat32;
 
-{ ╤дентиф╕катор тому FAT з seed: однаков╕ входи дають однаковий том. }
+{ п├п╢п╣п╫я┌п╦я└я√п╨п╟я┌п╬я─ я┌п╬п╪я┐ FAT п╥ seed: п╬п╢п╫п╟п╨п╬п╡я√ п╡я┘п╬п╢п╦ п╢п╟я▌я┌я▄ п╬п╢п╫п╟п╨п╬п╡п╦п╧ я┌п╬п╪. }
 function EspVolumeId(const Seed: string): LongWord;
 
 function EspPopulate(const ImagePath, Seed: string; const Sources: TFatSources;
@@ -64,7 +64,7 @@ begin
     Exit;
   if not GptVerifyImage(ImagePath, Summary, Err) then
   begin
-    Err := 'образ не пройшов перев╕рку GPT: ' + Err;
+    Err := 'п╬п╠я─п╟п╥ п╫п╣ п©я─п╬п╧я┬п╬п╡ п©п╣я─п╣п╡я√я─п╨я┐ GPT: ' + Err;
     Exit;
   end;
   EspIndex := -1;
@@ -73,14 +73,14 @@ begin
     begin
       if EspIndex >= 0 then
       begin
-        Err := 'у GPT б╕льше одного розд╕лу ESP';
+        Err := 'я┐ GPT п╠я√п╩я▄я┬п╣ п╬п╢п╫п╬пЁп╬ я─п╬п╥п╢я√п╩я┐ ESP';
         Exit;
       end;
       EspIndex := I;
     end;
   if EspIndex < 0 then
   begin
-    Err := 'у GPT нема╓ розд╕лу ESP';
+    Err := 'я┐ GPT п╫п╣п╪п╟я■ я─п╬п╥п╢я√п╩я┐ ESP';
     Exit;
   end;
   Base := Int64(Summary.Entries[EspIndex].FirstLba) * 512;
@@ -93,12 +93,12 @@ begin
         Exit;
       if not FatVerify(F, Base, Count, Listing, Vid, Err) then
       begin
-        Err := 'щойно записана FAT32 не пройшла перев╕рку: ' + Err;
+        Err := 'я┴п╬п╧п╫п╬ п╥п╟п©п╦я│п╟п╫п╟ FAT32 п╫п╣ п©я─п╬п╧я┬п╩п╟ п©п╣я─п╣п╡я√я─п╨я┐: ' + Err;
         Exit;
       end;
       if Vid <> EspVolumeId(Seed) then
       begin
-        Err := '╕дентиф╕катор тому п╕сля запису не зб╕га╓ться';
+        Err := 'я√п╢п╣п╫я┌п╦я└я√п╨п╟я┌п╬я─ я┌п╬п╪я┐ п©я√я│п╩я▐ п╥п╟п©п╦я│я┐ п╫п╣ п╥п╠я√пЁп╟я■я┌я▄я│я▐';
         Exit;
       end;
     finally
@@ -112,7 +112,7 @@ begin
     end;
   end;
 
-  { Кожен вих╕дний файл ма╓ бути в перел╕ку з тим самим SHA-256. }
+  { п п╬п╤п╣п╫ п╡п╦я┘я√п╢п╫п╦п╧ я└п╟п╧п╩ п╪п╟я■ п╠я┐я┌п╦ п╡ п©п╣я─п╣п╩я√п╨я┐ п╥ я┌п╦п╪ я│п╟п╪п╦п╪ SHA-256. }
   for I := 0 to High(Sources) do
   begin
     Hit := False;
@@ -124,14 +124,14 @@ begin
       end;
     if not Hit then
     begin
-      Err := 'файл ' + Sources[I].Path + ' у ESP не зб╕га╓ться з вих╕дним';
+      Err := 'я└п╟п╧п╩ ' + Sources[I].Path + ' я┐ ESP п╫п╣ п╥п╠я√пЁп╟я■я┌я▄я│я▐ п╥ п╡п╦я┘я√п╢п╫п╦п╪';
       Exit;
     end;
   end;
-  { Таблицю GPT запис у ESP не зачепив. }
+  { п╒п╟п╠п╩п╦я├я▌ GPT п╥п╟п©п╦я│ я┐ ESP п╫п╣ п╥п╟я┤п╣п©п╦п╡. }
   if not GptVerifyImage(ImagePath, Summary, Err) then
   begin
-    Err := 'GPT пошкоджено п╕сля запису ESP: ' + Err;
+    Err := 'GPT п©п╬я┬п╨п╬п╢п╤п╣п╫п╬ п©я√я│п╩я▐ п╥п╟п©п╦я│я┐ ESP: ' + Err;
     Exit;
   end;
   Err := '';

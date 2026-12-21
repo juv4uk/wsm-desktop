@@ -1,6 +1,6 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { Self-tests for the Bazar system generation manifest. }
-{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 program bazar_system_manifest_selftest;
 
 uses
@@ -85,7 +85,7 @@ begin
     IndexPath := ParamStr(1);
     if not ReadTextFile(IndexPath, IndexText) then
     begin
-      WriteLn(StdErr, 'не вдалося прочитати index.txt: ', IndexPath);
+      WriteLn(StdErr, 'п╫п╣ п╡п╢п╟п╩п╬я│я▐ п©я─п╬я┤п╦я┌п╟я┌п╦ index.txt: ', IndexPath);
       Halt(2);
     end;
   end;

@@ -1,15 +1,15 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 program wide_compare;
 
-{$mode fpc}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}{$H-}{$J-}
+{$mode fpc}{$CODEPAGE UTF8}{$H-}{$J-}
 
 var
   A, B: LongInt;
 begin
   A := 2000000000;
-  { Обидв╕ сторони обчислюються в 64 б╕тах, тому переповнення тут нема. }
+  { п·п╠п╦п╢п╡я√ я│я┌п╬я─п╬п╫п╦ п╬п╠я┤п╦я│п╩я▌я▌я┌я▄я│я▐ п╡ 64 п╠я√я┌п╟я┘, я┌п╬п╪я┐ п©п╣я─п╣п©п╬п╡п╫п╣п╫п╫я▐ я┌я┐я┌ п╫п╣п╪п╟. }
   if A + A < 0 then Halt(1);
-  { Присво╓ння лиша╓ молодш╕ 32 б╕ти. }
+  { п÷я─п╦я│п╡п╬я■п╫п╫я▐ п╩п╦я┬п╟я■ п╪п╬п╩п╬п╢я┬я√ 32 п╠я√я┌п╦. }
   B := A + A;
   if B > 0 then Halt(2);
   if B <> -294967296 then Halt(3);

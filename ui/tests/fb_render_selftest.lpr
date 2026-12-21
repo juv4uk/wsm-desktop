@@ -1,9 +1,10 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 program fb_render_selftest;
 
-{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
+  {$IFDEF UNIX}cwstring,{$ENDIF}
   SysUtils, vy_frame, vy_fb;
 
 procedure Fail(const Message: string);
@@ -395,9 +396,9 @@ begin
 end;
 
 begin
-  { Внутр╕шн╕й текст - KOI8-U (л╕терали CP21866); локаль ранера да╓ CP_NONE. }
-  DefaultSystemCodePage := 21866;
-  SetMultiByteConversionCodePage(21866);
+  { п▓п╫я┐я┌я─я√я┬п╫я√п╧ я┌п╣п╨я│я┌ - UTF-8 (п╩я√я┌п╣я─п╟п╩п╦ CP65001); п╩п╬п╨п╟п╩я▄ я─п╟п╫п╣я─п╟ п╢п╟я■ CP_NONE. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   CheckPackedFormat('RGB565', 16, 2, 11, 5, 5, 6, 0, 5, $1083, $EF7C);
   CheckPackedFormat('BGR24', 24, 3, 16, 8, 8, 8, 0, 8, $00101018, $00F2F0E6);
   CheckPackedFormat('BGRX32', 32, 4, 16, 8, 8, 8, 0, 8, $00101018, $00F2F0E6);

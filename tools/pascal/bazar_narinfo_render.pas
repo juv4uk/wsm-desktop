@@ -1,31 +1,31 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 Vyshnia authors }
 {
-  Генерац╕я канон╕чного тексту narinfo для локального Bazar publisher.
+  п⌠п╣п╫п╣я─п╟я├я√я▐ п╨п╟п╫п╬п╫я√я┤п╫п╬пЁп╬ я┌п╣п╨я│я┌я┐ narinfo п╢п╩я▐ п╩п╬п╨п╟п╩я▄п╫п╬пЁп╬ Bazar publisher.
 
-  П╕дпису тут нема╓: майбутн╕й signer вставля╓ Signature п╕сля п╕дписаного
-  преф╕кса StorePath/NarHash/NarSize/References. Transport metadata
-  (URL/Compression/FileHash/FileSize) розташован╕ п╕сля References, як у
-  реальних Guix narinfo, щоб ╖х можна було переписувати без зм╕ни п╕дпису.
+  п÷я√п╢п©п╦я│я┐ я┌я┐я┌ п╫п╣п╪п╟я■: п╪п╟п╧п╠я┐я┌п╫я√п╧ signer п╡я│я┌п╟п╡п╩я▐я■ Signature п©я√я│п╩я▐ п©я√п╢п©п╦я│п╟п╫п╬пЁп╬
+  п©я─п╣я└я√п╨я│п╟ StorePath/NarHash/NarSize/References. Transport metadata
+  (URL/Compression/FileHash/FileSize) я─п╬п╥я┌п╟я┬п╬п╡п╟п╫я√ п©я√я│п╩я▐ References, я▐п╨ я┐
+  я─п╣п╟п╩я▄п╫п╦я┘ Guix narinfo, я┴п╬п╠ я≈я┘ п╪п╬п╤п╫п╟ п╠я┐п╩п╬ п©п╣я─п╣п©п╦я│я┐п╡п╟я┌п╦ п╠п╣п╥ п╥п╪я√п╫п╦ п©я√п╢п©п╦я│я┐.
 
-  FileHash/FileSize описують байти файла за URL (можуть бути стисненими).
-  NarHash/NarSize описують розпакований NAR. Для Compression=none пари
-  зобов'язан╕ зб╕гатися.
+  FileHash/FileSize п╬п©п╦я│я┐я▌я┌я▄ п╠п╟п╧я┌п╦ я└п╟п╧п╩п╟ п╥п╟ URL (п╪п╬п╤я┐я┌я▄ п╠я┐я┌п╦ я│я┌п╦я│п╫п╣п╫п╦п╪п╦).
+  NarHash/NarSize п╬п©п╦я│я┐я▌я┌я▄ я─п╬п╥п©п╟п╨п╬п╡п╟п╫п╦п╧ NAR. п■п╩я▐ Compression=none п©п╟я─п╦
+  п╥п╬п╠п╬п╡'я▐п╥п╟п╫я√ п╥п╠я√пЁп╟я┌п╦я│я▐.
 }
 unit bazar_narinfo_render;
 
-{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
-{ Поверта╓ narinfo без Signature.
-  StorePath: /gnu/store/<32 Nix-base32 chars>-<name> або /bazar/<╕м'я-верс╕я-7hex>
-  Url:       в╕дносний шлях nar/...
-  Compression: none, gzip, bzip2, lzip, xz або zstd
-  FileSha256Hex/FileSize: SHA-256 та точний розм╕р transport-файла за URL.
-  NarSha256Hex/NarSize: SHA-256 та точний розм╕р розпакованого NAR.
-  References: basenames залежностей без /gnu/store/.
-  Хибний або неоднозначний вх╕д да╓ порожн╕й рядок. }
+{ п÷п╬п╡п╣я─я┌п╟я■ narinfo п╠п╣п╥ Signature.
+  StorePath: /gnu/store/<32 Nix-base32 chars>-<name> п╟п╠п╬ /bazar/<я√п╪'я▐-п╡п╣я─я│я√я▐-7hex>
+  Url:       п╡я√п╢п╫п╬я│п╫п╦п╧ я┬п╩я▐я┘ nar/...
+  Compression: none, gzip, bzip2, lzip, xz п╟п╠п╬ zstd
+  FileSha256Hex/FileSize: SHA-256 я┌п╟ я┌п╬я┤п╫п╦п╧ я─п╬п╥п╪я√я─ transport-я└п╟п╧п╩п╟ п╥п╟ URL.
+  NarSha256Hex/NarSize: SHA-256 я┌п╟ я┌п╬я┤п╫п╦п╧ я─п╬п╥п╪я√я─ я─п╬п╥п©п╟п╨п╬п╡п╟п╫п╬пЁп╬ NAR.
+  References: basenames п╥п╟п╩п╣п╤п╫п╬я│я┌п╣п╧ п╠п╣п╥ /gnu/store/.
+  п╔п╦п╠п╫п╦п╧ п╟п╠п╬ п╫п╣п╬п╢п╫п╬п╥п╫п╟я┤п╫п╦п╧ п╡я┘я√п╢ п╢п╟я■ п©п╬я─п╬п╤п╫я√п╧ я─я▐п╢п╬п╨. }
 function NarInfoRender(const StorePath, Url, Compression,
   FileSha256Hex, NarSha256Hex: string; FileSize, NarSize: QWord;
   const References: array of string): string;
@@ -72,7 +72,7 @@ var
   I: SizeInt;
 begin
   Result := False;
-  { Наше сховище: /bazar/<╕м'я-верс╕я-7hex>, без 32-символьного хеша Guix. }
+  { п²п╟я┬п╣ я│я┘п╬п╡п╦я┴п╣: /bazar/<я√п╪'я▐-п╡п╣я─я│я√я▐-7hex>, п╠п╣п╥ 32-я│п╦п╪п╡п╬п╩я▄п╫п╬пЁп╬ я┘п╣я┬п╟ Guix. }
   if Copy(Value, 1, Length(BazarPrefix)) = BazarPrefix then
   begin
     BaseName := Copy(Value, Length(BazarPrefix) + 1, MaxInt);

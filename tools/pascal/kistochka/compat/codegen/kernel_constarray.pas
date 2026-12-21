@@ -1,6 +1,6 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Стал╕ масиви: глобальний ╕ локальний, ц╕л╕, Char, PChar, д╕апазон. }
-{$mode fpc}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}{$H-}
+{ п║я┌п╟п╩я√ п╪п╟я│п╦п╡п╦: пЁп╩п╬п╠п╟п╩я▄п╫п╦п╧ я√ п╩п╬п╨п╟п╩я▄п╫п╦п╧, я├я√п╩я√, Char, PChar, п╢я√п╟п©п╟п╥п╬п╫. }
+{$mode fpc}{$CODEPAGE UTF8}{$H-}
 {$J-}
 program kernel_constarray;
 const

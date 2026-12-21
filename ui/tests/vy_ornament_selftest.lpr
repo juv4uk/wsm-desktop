@@ -1,25 +1,25 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  Самоперев╕рка орнаменту SENS (ui/src/vy_ornament.pas).
+  п║п╟п╪п╬п©п╣я─п╣п╡я√я─п╨п╟ п╬я─п╫п╟п╪п╣п╫я┌я┐ SENS (ui/src/vy_ornament.pas).
 
-  Орнамент це в╕дображення SENS-програми на площину: трити за основою 3
-  в трикутн╕й сп╕рал╕ в╕д центру назовн╕. Дан╕ лежать у генерованому
-  vy_ornament_data.inc, тож людина ╖х не чита╓.
+  п·я─п╫п╟п╪п╣п╫я┌ я├п╣ п╡я√п╢п╬п╠я─п╟п╤п╣п╫п╫я▐ SENS-п©я─п╬пЁя─п╟п╪п╦ п╫п╟ п©п╩п╬я┴п╦п╫я┐: я┌я─п╦я┌п╦ п╥п╟ п╬я│п╫п╬п╡п╬я▌ 3
+  п╡ я┌я─п╦п╨я┐я┌п╫я√п╧ я│п©я√я─п╟п╩я√ п╡я√п╢ я├п╣п╫я┌я─я┐ п╫п╟п╥п╬п╡п╫я√. п■п╟п╫я√ п╩п╣п╤п╟я┌я▄ я┐ пЁп╣п╫п╣я─п╬п╡п╟п╫п╬п╪я┐
+  vy_ornament_data.inc, я┌п╬п╤ п╩я▌п╢п╦п╫п╟ я≈я┘ п╫п╣ я┤п╦я┌п╟я■.
 
-  Перев╕ря╓мо не "чи гарна картинка", а ╕нвар╕анти в╕дображення:
+  п÷п╣я─п╣п╡я√я─я▐я■п╪п╬ п╫п╣ "я┤п╦ пЁп╟я─п╫п╟ п╨п╟я─я┌п╦п╫п╨п╟", п╟ я√п╫п╡п╟я─я√п╟п╫я┌п╦ п╡я√п╢п╬п╠я─п╟п╤п╣п╫п╫я▐:
 
-    - сторона парна й додатна (╕накше центр не ма╓ ц╕ло╖ точки);
-    - кожен трит у межах 0..2 - ╕ншого значення не ╕сну╓;
-    - точка поза стороною да╓ OrnWhite, а не см╕ття;
-    - в╕дображення детерм╕новане;
-    - площина повторю╓ться з пер╕одом 2 * Side (це видно з Reflect:
+    - я│я┌п╬я─п╬п╫п╟ п©п╟я─п╫п╟ п╧ п╢п╬п╢п╟я┌п╫п╟ (я√п╫п╟п╨я┬п╣ я├п╣п╫я┌я─ п╫п╣ п╪п╟я■ я├я√п╩п╬я≈ я┌п╬я┤п╨п╦);
+    - п╨п╬п╤п╣п╫ я┌я─п╦я┌ я┐ п╪п╣п╤п╟я┘ 0..2 - я√п╫я┬п╬пЁп╬ п╥п╫п╟я┤п╣п╫п╫я▐ п╫п╣ я√я│п╫я┐я■;
+    - я┌п╬я┤п╨п╟ п©п╬п╥п╟ я│я┌п╬я─п╬п╫п╬я▌ п╢п╟я■ OrnWhite, п╟ п╫п╣ я│п╪я√я┌я┌я▐;
+    - п╡я√п╢п╬п╠я─п╟п╤п╣п╫п╫я▐ п╢п╣я┌п╣я─п╪я√п╫п╬п╡п╟п╫п╣;
+    - п©п╩п╬я┴п╦п╫п╟ п©п╬п╡я┌п╬я─я▌я■я┌я▄я│я▐ п╥ п©п╣я─я√п╬п╢п╬п╪ 2 * Side (я├п╣ п╡п╦п╢п╫п╬ п╥ Reflect:
       M := V mod (2 * Period));
-    - Count не перевищу╓ Side * Side - ╕накше ╕ндекс вийшов би за дан╕.
+    - Count п╫п╣ п©п╣я─п╣п╡п╦я┴я┐я■ Side * Side - я√п╫п╟п╨я┬п╣ я√п╫п╢п╣п╨я│ п╡п╦п╧я┬п╬п╡ п╠п╦ п╥п╟ п╢п╟п╫я√.
 }
 
 program vy_ornament_selftest;
 
-{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   {$ifdef unix}cwstring,{$endif}
@@ -49,10 +49,10 @@ begin
   Side := OrnamentSide;
   Count := OrnamentTritCount;
   SectorCapacity := Int64(Side div 2) * (Int64(Side div 2) + 1) div 2;
-  Check('сторона додатна', Side > 0, IntToStr(Side));
-  Check('сторона парна', (Side mod 2) = 0, IntToStr(Side));
-  Check('трит╕в б╕льше нуля', Count > 0, IntToStr(Count));
-  Check('трит╕в ум╕щаються в трикутному сектор╕',
+  Check('я│я┌п╬я─п╬п╫п╟ п╢п╬п╢п╟я┌п╫п╟', Side > 0, IntToStr(Side));
+  Check('я│я┌п╬я─п╬п╫п╟ п©п╟я─п╫п╟', (Side mod 2) = 0, IntToStr(Side));
+  Check('я┌я─п╦я┌я√п╡ п╠я√п╩я▄я┬п╣ п╫я┐п╩я▐', Count > 0, IntToStr(Count));
+  Check('я┌я─п╦я┌я√п╡ я┐п╪я√я┴п╟я▌я┌я▄я│я▐ п╡ я┌я─п╦п╨я┐я┌п╫п╬п╪я┐ я│п╣п╨я┌п╬я─я√',
     Int64(Count) <= SectorCapacity,
     Format('%d > %d', [Count, SectorCapacity]));
 end;
@@ -62,11 +62,11 @@ var
   Side: LongInt;
 begin
   Side := OrnamentSide;
-  Check('л╕воруч поза межами - б╕лий', OrnamentTritAt(-1, 0) = OrnWhite);
-  Check('вгор╕ поза межами - б╕лий', OrnamentTritAt(0, -1) = OrnWhite);
-  Check('праворуч поза межами - б╕лий', OrnamentTritAt(Side, 0) = OrnWhite);
-  Check('внизу поза межами - б╕лий', OrnamentTritAt(0, Side) = OrnWhite);
-  Check('далеко поза межами - б╕лий', OrnamentTritAt(100000, 100000) = OrnWhite);
+  Check('п╩я√п╡п╬я─я┐я┤ п©п╬п╥п╟ п╪п╣п╤п╟п╪п╦ - п╠я√п╩п╦п╧', OrnamentTritAt(-1, 0) = OrnWhite);
+  Check('п╡пЁп╬я─я√ п©п╬п╥п╟ п╪п╣п╤п╟п╪п╦ - п╠я√п╩п╦п╧', OrnamentTritAt(0, -1) = OrnWhite);
+  Check('п©я─п╟п╡п╬я─я┐я┤ п©п╬п╥п╟ п╪п╣п╤п╟п╪п╦ - п╠я√п╩п╦п╧', OrnamentTritAt(Side, 0) = OrnWhite);
+  Check('п╡п╫п╦п╥я┐ п©п╬п╥п╟ п╪п╣п╤п╟п╪п╦ - п╠я√п╩п╦п╧', OrnamentTritAt(0, Side) = OrnWhite);
+  Check('п╢п╟п╩п╣п╨п╬ п©п╬п╥п╟ п╪п╣п╤п╟п╪п╦ - п╠я√п╩п╦п╧', OrnamentTritAt(100000, 100000) = OrnWhite);
 end;
 
 procedure TestTritRange;
@@ -82,7 +82,7 @@ begin
       if (T < OrnBlack) or (T > OrnWhite) then
         Inc(Bad);
     end;
-  Check('ус╕ трити в межах 0..2', Bad = 0, Format('%d поза межами', [Bad]));
+  Check('я┐я│я√ я┌я─п╦я┌п╦ п╡ п╪п╣п╤п╟я┘ 0..2', Bad = 0, Format('%d п©п╬п╥п╟ п╪п╣п╤п╟п╪п╦', [Bad]));
 end;
 
 procedure TestTrailingPaddingWhite;
@@ -97,7 +97,7 @@ begin
   for Y := 0 to Side - 1 do
     for X := 0 to Side - 1 do
     begin
-      { Незалежно визнача╓мо номер позиц╕╖ трикутного сектора для точки. }
+      { п²п╣п╥п╟п╩п╣п╤п╫п╬ п╡п╦п╥п╫п╟я┤п╟я■п╪п╬ п╫п╬п╪п╣я─ п©п╬п╥п╦я├я√я≈ я┌я─п╦п╨я┐я┌п╫п╬пЁп╬ я│п╣п╨я┌п╬я─п╟ п╢п╩я▐ я┌п╬я┤п╨п╦. }
       DX := Abs(2 * Int64(X) + 1 - Side);
       DY := Abs(2 * Int64(Y) + 1 - Side);
       if DX > DY then
@@ -121,9 +121,9 @@ begin
           Inc(Bad);
       end;
     end;
-  Check('у трикутному сектор╕ ╓ хв╕ст п╕сля останнього триту',
+  Check('я┐ я┌я─п╦п╨я┐я┌п╫п╬п╪я┐ я│п╣п╨я┌п╬я─я√ я■ я┘п╡я√я│я┌ п©я√я│п╩я▐ п╬я│я┌п╟п╫п╫я▄п╬пЁп╬ я┌я─п╦я┌я┐',
     Checked > 0, IntToStr(Checked));
-  Check('ус╕ позиц╕╖ хвоста б╕л╕', Bad = 0, IntToStr(Bad));
+  Check('я┐я│я√ п©п╬п╥п╦я├я√я≈ я┘п╡п╬я│я┌п╟ п╠я√п╩я√', Bad = 0, IntToStr(Bad));
 end;
 
 procedure TestDeterministic;
@@ -150,7 +150,7 @@ begin
         Inc(Bad);
       Inc(Index);
     end;
-  Check('повторний прох╕д да╓ т╕ сам╕ трити', Bad = 0, IntToStr(Bad));
+  Check('п©п╬п╡я┌п╬я─п╫п╦п╧ п©я─п╬я┘я√п╢ п╢п╟я■ я┌я√ я│п╟п╪я√ я┌я─п╦я┌п╦', Bad = 0, IntToStr(Bad));
 end;
 
 procedure TestWorldPeriod;
@@ -168,9 +168,9 @@ begin
       if OrnamentTritWorld(OX, OY) <> OrnamentTritWorld(OX, OY + 2 * Side) then
         Inc(BadY);
     end;
-  Check('горизонтальна площина повторю╓ться з пер╕одом 2 * Side',
+  Check('пЁп╬я─п╦п╥п╬п╫я┌п╟п╩я▄п╫п╟ п©п╩п╬я┴п╦п╫п╟ п©п╬п╡я┌п╬я─я▌я■я┌я▄я│я▐ п╥ п©п╣я─я√п╬п╢п╬п╪ 2 * Side',
     BadX = 0, IntToStr(BadX));
-  Check('вертикальна площина повторю╓ться з пер╕одом 2 * Side',
+  Check('п╡п╣я─я┌п╦п╨п╟п╩я▄п╫п╟ п©п╩п╬я┴п╦п╫п╟ п©п╬п╡я┌п╬я─я▌я■я┌я▄я│я▐ п╥ п©п╣я─я√п╬п╢п╬п╪ 2 * Side',
     BadY = 0, IntToStr(BadY));
 end;
 
@@ -187,14 +187,14 @@ begin
       if (T < OrnBlack) or (T > OrnWhite) then
         Inc(Bad);
     end;
-  Check('св╕тов╕ трити в межах 0..2', Bad = 0, Format('%d поза межами', [Bad]));
+  Check('я│п╡я√я┌п╬п╡я√ я┌я─п╦я┌п╦ п╡ п╪п╣п╤п╟я┘ 0..2', Bad = 0, Format('%d п©п╬п╥п╟ п╪п╣п╤п╟п╪п╦', [Bad]));
 end;
 
 begin
-  { Внутр╕шн╕й текст - KOI8-U (л╕терали CP21866); локаль ранера да╓ CP_NONE. }
-  DefaultSystemCodePage := 21866;
-  SetMultiByteConversionCodePage(21866);
-  WriteLn('vy_ornament: самоперев╕рка');
+  { п▓п╫я┐я┌я─я√я┬п╫я√п╧ я┌п╣п╨я│я┌ - UTF-8 (п╩я√я┌п╣я─п╟п╩п╦ CP65001); п╩п╬п╨п╟п╩я▄ я─п╟п╫п╣я─п╟ п╢п╟я■ CP_NONE. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
+  WriteLn('vy_ornament: я│п╟п╪п╬п©п╣я─п╣п╡я√я─п╨п╟');
   TestShape;
   TestOutside;
   TestTritRange;
@@ -203,10 +203,10 @@ begin
   TestWorldPeriod;
   TestWorldRange;
   WriteLn;
-  WriteLn(Format('Перев╕рок: %d, невдач: %d', [Checks, Failures]));
+  WriteLn(Format('п÷п╣я─п╣п╡я√я─п╬п╨: %d, п╫п╣п╡п╢п╟я┤: %d', [Checks, Failures]));
   if Failures > 0 then
   begin
-    WriteLn('╢ невдач╕');
+    WriteLn('п└ п╫п╣п╡п╢п╟я┤я√');
     Halt(1);
   end;
   WriteLn('WSM_ORNAMENT_SELFTEST_OK');

@@ -1,13 +1,13 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 WSM Desktop authors }
 {
-  Виб╕р ╕ виконання локально╖ зб╕рки FPC для Bazar.
+  п▓п╦п╠я√я─ я√ п╡п╦п╨п╬п╫п╟п╫п╫я▐ п╩п╬п╨п╟п╩я▄п╫п╬я≈ п╥п╠я√я─п╨п╦ FPC п╢п╩я▐ Bazar.
 
-  Назви -Cp/-Op/-Cf не вгадуються: вони перев╕ряються за фактичними
-  списками fpc -ic та fpc -if. Cache key включа╓ source SHA-256, верс╕ю
-  комп╕лятора та точний вибраний проф╕ль.
+  п²п╟п╥п╡п╦ -Cp/-Op/-Cf п╫п╣ п╡пЁп╟п╢я┐я▌я┌я▄я│я▐: п╡п╬п╫п╦ п©п╣я─п╣п╡я√я─я▐я▌я┌я▄я│я▐ п╥п╟ я└п╟п╨я┌п╦я┤п╫п╦п╪п╦
+  я│п©п╦я│п╨п╟п╪п╦ fpc -ic я┌п╟ fpc -if. Cache key п╡п╨п╩я▌я┤п╟я■ source SHA-256, п╡п╣я─я│я√я▌
+  п╨п╬п╪п©я√п╩я▐я┌п╬я─п╟ я┌п╟ я┌п╬я┤п╫п╦п╧ п╡п╦п╠я─п╟п╫п╦п╧ п©я─п╬я└я√п╩я▄.
 }
-{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 unit bazar_cpu_build;
 
@@ -31,11 +31,11 @@ function SelectFpcBuildProfile(const CpuOptions, FpuOptions: string;
 function FpcBuildCacheKey(const PackageStem, SourceHash, FpcVersion,
   TargetCPU, TargetOS: string; const Profile: TFpcBuildProfile): string;
 
-{ Запиту╓ саме вказаний FPC: -ic, -if та -iW. }
+{ п≈п╟п©п╦я┌я┐я■ я│п╟п╪п╣ п╡п╨п╟п╥п╟п╫п╦п╧ FPC: -ic, -if я┌п╟ -iW. }
 function ProbeFpc(const CompilerPath: string; out CpuOptions, FpuOptions,
   FpcVersion, TargetCPU, TargetOS, ErrorText: string): Boolean;
 
-{ Комп╕лю╓ один кореневий про╓кт у вид╕лен╕ теки output/units без shell. }
+{ п п╬п╪п©я√п╩я▌я■ п╬п╢п╦п╫ п╨п╬я─п╣п╫п╣п╡п╦п╧ п©я─п╬я■п╨я┌ я┐ п╡п╦п╢я√п╩п╣п╫я√ я┌п╣п╨п╦ output/units п╠п╣п╥ shell. }
 function CompileFpcProject(const CompilerPath, SourceDir, ProjectFile,
   OutputDir, UnitDir, OutputName: string; const Profile: TFpcBuildProfile;
   KeepAssembler: Boolean; out CompilerLog, ErrorText: string): Boolean;
@@ -110,7 +110,7 @@ begin
   Result := False;
   if (HardwareLevel < 1) or (HardwareLevel > 4) then
   begin
-    ErrorText := 'апаратний р╕вень ма╓ бути v1..v4';
+    ErrorText := 'п╟п©п╟я─п╟я┌п╫п╦п╧ я─я√п╡п╣п╫я▄ п╪п╟я■ п╠я┐я┌п╦ v1..v4';
     Exit;
   end;
 
@@ -138,8 +138,8 @@ begin
       end;
   else
     begin
-      ErrorText := 'цей FPC не нада╓ п╕дтверджену x86-64-v4 ц╕ль; ' +
-        'потр╕бна пара X86-64-V4 у fpc -ic та fpc -if';
+      ErrorText := 'я├п╣п╧ FPC п╫п╣ п╫п╟п╢п╟я■ п©я√п╢я┌п╡п╣я─п╢п╤п╣п╫я┐ x86-64-v4 я├я√п╩я▄; ' +
+        'п©п╬я┌я─я√п╠п╫п╟ п©п╟я─п╟ X86-64-V4 я┐ fpc -ic я┌п╟ fpc -if';
       Exit;
     end;
   end;
@@ -148,8 +148,8 @@ begin
     LegacyCpu, LegacyFpu, Profile) then
     Exit(True);
 
-  ErrorText := 'FPC не ма╓ п╕дтверджено╖ пари -Cp/-Op/-Cf для v' +
-    IntToStr(HardwareLevel) + '; перев╕рте fpc -ic та fpc -if';
+  ErrorText := 'FPC п╫п╣ п╪п╟я■ п©я√п╢я┌п╡п╣я─п╢п╤п╣п╫п╬я≈ п©п╟я─п╦ -Cp/-Op/-Cf п╢п╩я▐ v' +
+    IntToStr(HardwareLevel) + '; п©п╣я─п╣п╡я√я─я┌п╣ fpc -ic я┌п╟ fpc -if';
 end;
 
 function IsSafeStem(const S: string): Boolean;
@@ -166,7 +166,7 @@ end;
 
 function IsHexDigest(const S: string): Boolean;
 begin
-  { Обидва рег╕стри, р╕вно 64 символи - як було. }
+  { п·п╠п╦п╢п╡п╟ я─п╣пЁя√я│я┌я─п╦, я─я√п╡п╫п╬ 64 я│п╦п╪п╡п╬п╩п╦ - я▐п╨ п╠я┐п╩п╬. }
   Result := IsHexLen(S, HexDigestLen, True);
 end;
 
@@ -203,19 +203,19 @@ var
   Material: string;
 begin
   if not IsSafeStem(PackageStem) then
-    raise Exception.Create('недопустиме ╕м''я пакета для cache key');
+    raise Exception.Create('п╫п╣п╢п╬п©я┐я│я┌п╦п╪п╣ я√п╪''я▐ п©п╟п╨п╣я┌п╟ п╢п╩я▐ cache key');
   if not IsHexDigest(SourceHash) then
-    raise Exception.Create('source SHA-256 ма╓ м╕стити р╕вно 64 hex-л╕тери');
+    raise Exception.Create('source SHA-256 п╪п╟я■ п╪я√я│я┌п╦я┌п╦ я─я√п╡п╫п╬ 64 hex-п╩я√я┌п╣я─п╦');
   if not IsSafeVersion(FpcVersion) then
-    raise Exception.Create('недопустима верс╕я FPC для cache key');
+    raise Exception.Create('п╫п╣п╢п╬п©я┐я│я┌п╦п╪п╟ п╡п╣я─я│я√я▐ FPC п╢п╩я▐ cache key');
   if not IsSafeAtom(TargetCPU) or not IsSafeAtom(TargetOS) then
-    raise Exception.Create('недопустима ц╕льова платформа FPC для cache key');
+    raise Exception.Create('п╫п╣п╢п╬п©я┐я│я┌п╦п╪п╟ я├я√п╩я▄п╬п╡п╟ п©п╩п╟я┌я└п╬я─п╪п╟ FPC п╢п╩я▐ cache key');
   if (Profile.HardwareLevel < 1) or (Profile.HardwareLevel > 4) then
-    raise Exception.Create('недопустимий апаратний р╕вень у build profile');
+    raise Exception.Create('п╫п╣п╢п╬п©я┐я│я┌п╦п╪п╦п╧ п╟п©п╟я─п╟я┌п╫п╦п╧ я─я√п╡п╣п╫я▄ я┐ build profile');
   if not IsSafeAtom(Profile.CpuTarget) or
      not IsSafeAtom(Profile.OptimizationTarget) or
      not IsSafeAtom(Profile.FpuTarget) then
-    raise Exception.Create('недопустима ц╕ль комп╕лятора у build profile');
+    raise Exception.Create('п╫п╣п╢п╬п©я┐я│я┌п╦п╪п╟ я├я√п╩я▄ п╨п╬п╪п©я√п╩я▐я┌п╬я─п╟ я┐ build profile');
 
   Material := 'bazar-fpc-build-v1' + #10 +
     PackageStem + #10 +
@@ -257,11 +257,11 @@ begin
   if not Result then
   begin
     if LoopResult <> 0 then
-      ErrorText := 'TProcess.RunCommandLoop не зм╕г з╕брати вив╕д процесу'
+      ErrorText := 'TProcess.RunCommandLoop п╫п╣ п╥п╪я√пЁ п╥я√п╠я─п╟я┌п╦ п╡п╦п╡я√п╢ п©я─п╬я├п╣я│я┐'
     else if Trim(OutputText) <> '' then
       ErrorText := Trim(OutputText)
     else
-      ErrorText := 'процес завершився з кодом ' + IntToStr(ExitCode);
+      ErrorText := 'п©я─п╬я├п╣я│ п╥п╟п╡п╣я─я┬п╦п╡я│я▐ п╥ п╨п╬п╢п╬п╪ ' + IntToStr(ExitCode);
   end;
 end;
 
@@ -278,7 +278,7 @@ begin
   ExitCode := -1;
   if CompilerPath = '' then
   begin
-    ErrorText := 'не задано шлях до FPC';
+    ErrorText := 'п╫п╣ п╥п╟п╢п╟п╫п╬ я┬п╩я▐я┘ п╢п╬ FPC';
     Exit;
   end;
   P := TProcess.Create(nil);
@@ -322,51 +322,51 @@ begin
 
   if not RunFpc(CompilerPath, '', '-ic', [], OutputText, ExitCode, ErrorText) then
   begin
-    ErrorText := 'fpc -ic не виконався: ' + ErrorText;
+    ErrorText := 'fpc -ic п╫п╣ п╡п╦п╨п╬п╫п╟п╡я│я▐: ' + ErrorText;
     Exit;
   end;
   CpuOptions := OutputText;
 
   if not RunFpc(CompilerPath, '', '-if', [], OutputText, ExitCode, ErrorText) then
   begin
-    ErrorText := 'fpc -if не виконався: ' + ErrorText;
+    ErrorText := 'fpc -if п╫п╣ п╡п╦п╨п╬п╫п╟п╡я│я▐: ' + ErrorText;
     Exit;
   end;
   FpuOptions := OutputText;
 
   if not RunFpc(CompilerPath, '', '-iW', [], OutputText, ExitCode, ErrorText) then
   begin
-    ErrorText := 'fpc -iW не виконався: ' + ErrorText;
+    ErrorText := 'fpc -iW п╫п╣ п╡п╦п╨п╬п╫п╟п╡я│я▐: ' + ErrorText;
     Exit;
   end;
   FpcVersion := Trim(OutputText);
   if FpcVersion = '' then
   begin
-    ErrorText := 'fpc -iW повернув порожню верс╕ю';
+    ErrorText := 'fpc -iW п©п╬п╡п╣я─п╫я┐п╡ п©п╬я─п╬п╤п╫я▌ п╡п╣я─я│я√я▌';
     Exit;
   end;
 
   if not RunFpc(CompilerPath, '', '-iTP', [], OutputText, ExitCode, ErrorText) then
   begin
-    ErrorText := 'fpc -iTP не виконався: ' + ErrorText;
+    ErrorText := 'fpc -iTP п╫п╣ п╡п╦п╨п╬п╫п╟п╡я│я▐: ' + ErrorText;
     Exit;
   end;
   TargetCPU := LowerCase(Trim(OutputText));
   if not IsSafeAtom(TargetCPU) then
   begin
-    ErrorText := 'fpc -iTP повернув недопустимий target CPU';
+    ErrorText := 'fpc -iTP п©п╬п╡п╣я─п╫я┐п╡ п╫п╣п╢п╬п©я┐я│я┌п╦п╪п╦п╧ target CPU';
     Exit;
   end;
 
   if not RunFpc(CompilerPath, '', '-iTO', [], OutputText, ExitCode, ErrorText) then
   begin
-    ErrorText := 'fpc -iTO не виконався: ' + ErrorText;
+    ErrorText := 'fpc -iTO п╫п╣ п╡п╦п╨п╬п╫п╟п╡я│я▐: ' + ErrorText;
     Exit;
   end;
   TargetOS := LowerCase(Trim(OutputText));
   if not IsSafeAtom(TargetOS) then
   begin
-    ErrorText := 'fpc -iTO повернув недопустиму target OS';
+    ErrorText := 'fpc -iTO п©п╬п╡п╣я─п╫я┐п╡ п╫п╣п╢п╬п©я┐я│я┌п╦п╪я┐ target OS';
     Exit;
   end;
   Result := True;
@@ -400,36 +400,36 @@ begin
      (Profile.CpuTarget = '') or (Profile.OptimizationTarget = '') or
      (Profile.FpuTarget = '') then
   begin
-    ErrorText := 'неповний проф╕ль комп╕ляц╕╖';
+    ErrorText := 'п╫п╣п©п╬п╡п╫п╦п╧ п©я─п╬я└я√п╩я▄ п╨п╬п╪п©я√п╩я▐я├я√я≈';
     Exit;
   end;
   if not SafeBuildFileName(ProjectFile) then
   begin
-    ErrorText := 'про╓кт ма╓ бути файлом у корен╕ пакета, без шляху';
+    ErrorText := 'п©я─п╬я■п╨я┌ п╪п╟я■ п╠я┐я┌п╦ я└п╟п╧п╩п╬п╪ я┐ п╨п╬я─п╣п╫я√ п©п╟п╨п╣я┌п╟, п╠п╣п╥ я┬п╩я▐я┘я┐';
     Exit;
   end;
   if not SafeBuildFileName(OutputName) then
   begin
-    ErrorText := '╕м''я вих╕дно╖ програми ма╓ бути одним ╕м''ям файла';
+    ErrorText := 'я√п╪''я▐ п╡п╦я┘я√п╢п╫п╬я≈ п©я─п╬пЁя─п╟п╪п╦ п╪п╟я■ п╠я┐я┌п╦ п╬п╢п╫п╦п╪ я√п╪''я▐п╪ я└п╟п╧п╩п╟';
     Exit;
   end;
   FullSourceDir := ExpandFileName(SourceDir);
   SourcePath := IncludeTrailingPathDelimiter(FullSourceDir) + ProjectFile;
   if IsLink(FullSourceDir) or not DirectoryExists(FullSourceDir) then
   begin
-    ErrorText := 'каталог джерел не знайдено або це символьне посилання';
+    ErrorText := 'п╨п╟я┌п╟п╩п╬пЁ п╢п╤п╣я─п╣п╩ п╫п╣ п╥п╫п╟п╧п╢п╣п╫п╬ п╟п╠п╬ я├п╣ я│п╦п╪п╡п╬п╩я▄п╫п╣ п©п╬я│п╦п╩п╟п╫п╫я▐';
     Exit;
   end;
   if IsLink(SourcePath) or not IsRegularFile(SourcePath) then
   begin
-    ErrorText := 'файл про╓кту не знайдено або це не звичайний файл: ' + ProjectFile;
+    ErrorText := 'я└п╟п╧п╩ п©я─п╬я■п╨я┌я┐ п╫п╣ п╥п╫п╟п╧п╢п╣п╫п╬ п╟п╠п╬ я├п╣ п╫п╣ п╥п╡п╦я┤п╟п╧п╫п╦п╧ я└п╟п╧п╩: ' + ProjectFile;
     Exit;
   end;
   if not ((LowerCase(ExtractFileExt(ProjectFile)) = '.pas') or
           (LowerCase(ExtractFileExt(ProjectFile)) = '.pp') or
           (LowerCase(ExtractFileExt(ProjectFile)) = '.lpr')) then
   begin
-    ErrorText := 'про╓кт ма╓ бути .pas, .pp або .lpr';
+    ErrorText := 'п©я─п╬я■п╨я┌ п╪п╟я■ п╠я┐я┌п╦ .pas, .pp п╟п╠п╬ .lpr';
     Exit;
   end;
 
@@ -438,23 +438,23 @@ begin
   if (FullOutputDir = '') or (FullUnitDir = '') or
      (FullOutputDir = FullSourceDir) or (FullUnitDir = FullSourceDir) then
   begin
-    ErrorText := 'потр╕бн╕ окрем╕ теки для результату та unit-файл╕в';
+    ErrorText := 'п©п╬я┌я─я√п╠п╫я√ п╬п╨я─п╣п╪я√ я┌п╣п╨п╦ п╢п╩я▐ я─п╣п╥я┐п╩я▄я┌п╟я┌я┐ я┌п╟ unit-я└п╟п╧п╩я√п╡';
     Exit;
   end;
   if IsLink(FullOutputDir) or IsLink(FullUnitDir) then
   begin
-    ErrorText := 'теки результату не можуть бути символьними посиланнями';
+    ErrorText := 'я┌п╣п╨п╦ я─п╣п╥я┐п╩я▄я┌п╟я┌я┐ п╫п╣ п╪п╬п╤я┐я┌я▄ п╠я┐я┌п╦ я│п╦п╪п╡п╬п╩я▄п╫п╦п╪п╦ п©п╬я│п╦п╩п╟п╫п╫я▐п╪п╦';
     Exit;
   end;
   if not ForceDirectories(FullOutputDir) or not ForceDirectories(FullUnitDir) then
   begin
-    ErrorText := 'не вдалося створити теки для результату комп╕ляц╕╖';
+    ErrorText := 'п╫п╣ п╡п╢п╟п╩п╬я│я▐ я│я┌п╡п╬я─п╦я┌п╦ я┌п╣п╨п╦ п╢п╩я▐ я─п╣п╥я┐п╩я▄я┌п╟я┌я┐ п╨п╬п╪п©я√п╩я▐я├я√я≈';
     Exit;
   end;
   BuiltFile := IncludeTrailingPathDelimiter(FullOutputDir) + OutputName;
   if FileExists(BuiltFile) or DirectoryExists(BuiltFile) or IsLink(BuiltFile) then
   begin
-    ErrorText := 'вих╕дний файл уже ╕сну╓, не перезаписую: ' + BuiltFile;
+    ErrorText := 'п╡п╦я┘я√п╢п╫п╦п╧ я└п╟п╧п╩ я┐п╤п╣ я√я│п╫я┐я■, п╫п╣ п©п╣я─п╣п╥п╟п©п╦я│я┐я▌: ' + BuiltFile;
     Exit;
   end;
 
@@ -503,12 +503,12 @@ begin
   begin
     ErrorText := Trim(CompilerLog);
     if ErrorText = '' then
-      ErrorText := 'FPC завершився з кодом ' + IntToStr(ExitCode);
+      ErrorText := 'FPC п╥п╟п╡п╣я─я┬п╦п╡я│я▐ п╥ п╨п╬п╢п╬п╪ ' + IntToStr(ExitCode);
     Exit;
   end;
   if not IsRegularFile(BuiltFile) then
   begin
-    ErrorText := 'FPC пов╕домив про усп╕х, але не створив звичайний файл: ' + BuiltFile;
+    ErrorText := 'FPC п©п╬п╡я√п╢п╬п╪п╦п╡ п©я─п╬ я┐я│п©я√я┘, п╟п╩п╣ п╫п╣ я│я┌п╡п╬я─п╦п╡ п╥п╡п╦я┤п╟п╧п╫п╦п╧ я└п╟п╧п╩: ' + BuiltFile;
     Exit;
   end;
   Result := True;
@@ -522,7 +522,7 @@ begin
   FpcVersion := '';
   TargetCPU := '';
   TargetOS := '';
-  ErrorText := 'локальна комп╕ляц╕я недоступна у WASI-оточенн╕';
+  ErrorText := 'п╩п╬п╨п╟п╩я▄п╫п╟ п╨п╬п╪п©я√п╩я▐я├я√я▐ п╫п╣п╢п╬я│я┌я┐п©п╫п╟ я┐ WASI-п╬я┌п╬я┤п╣п╫п╫я√';
   Result := False;
 end;
 
@@ -531,7 +531,7 @@ function CompileFpcProject(const CompilerPath, SourceDir, ProjectFile,
   KeepAssembler: Boolean; out CompilerLog, ErrorText: string): Boolean;
 begin
   CompilerLog := '';
-  ErrorText := 'локальна комп╕ляц╕я недоступна у WASI-оточенн╕';
+  ErrorText := 'п╩п╬п╨п╟п╩я▄п╫п╟ п╨п╬п╪п©я√п╩я▐я├я√я▐ п╫п╣п╢п╬я│я┌я┐п©п╫п╟ я┐ WASI-п╬я┌п╬я┤п╣п╫п╫я√';
   Result := False;
 end;
 {$ENDIF}

@@ -6,7 +6,7 @@
 }
 unit vy_packages_host;
 
-{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -56,7 +56,7 @@ begin
   CpuText := GetEnvironmentVariable('BAZAR_CPU_LEVEL');
   if (CpuText <> '') and not CardHardwareLevelParse(CpuText, CpuLevel) then
   begin
-    ErrorText := 'BAZAR_CPU_LEVEL ма╓ бути v1, v2, v3 або v4';
+    ErrorText := 'BAZAR_CPU_LEVEL п╪п╟я■ п╠я┐я┌п╦ v1, v2, v3 п╟п╠п╬ v4';
     Exit(prsFailed);
   end;
   State := BazarManagerInstall(NarPath, Root, '', NarInfoPath, TrustedKeysDir,

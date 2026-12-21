@@ -1,11 +1,12 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Самотест походження д╕й: програми, ядро, драйвери та служби користуються одним ре╓стром. }
+{ п║п╟п╪п╬я┌п╣я│я┌ п©п╬я┘п╬п╢п╤п╣п╫п╫я▐ п╢я√п╧: п©я─п╬пЁя─п╟п╪п╦, я▐п╢я─п╬, п╢я─п╟п╧п╡п╣я─п╦ я┌п╟ я│п╩я┐п╤п╠п╦ п╨п╬я─п╦я│я┌я┐я▌я┌я▄я│я▐ п╬п╢п╫п╦п╪ я─п╣я■я│я┌я─п╬п╪. }
 program vy_actions_source_selftest;
 
-{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 
 uses
+  {$IFDEF UNIX}cwstring,{$ENDIF}
   vy_actions, vy_actions_search;
 
 type
@@ -61,166 +62,166 @@ begin
 end;
 
 begin
-  { Внутр╕шн╕й текст - KOI8-U (л╕терали CP21866); локаль ранера да╓ CP_NONE. }
-  DefaultSystemCodePage := 21866;
-  SetMultiByteConversionCodePage(21866);
+  { п▓п╫я┐я┌я─я√я┬п╫я√п╧ я┌п╣п╨я│я┌ - UTF-8 (п╩я√я┌п╣я─п╟п╩п╦ CP65001); п╩п╬п╨п╟п╩я▄ я─п╟п╫п╣я─п╟ п╢п╟я■ CP_NONE. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   Checks := 0;
   Failures := 0;
   ActionRegistryInit(Registry);
-  Check('╓диний ре╓стр почина╓ться порожн╕м', Registry.Count = 0);
+  Check('я■п╢п╦п╫п╦п╧ я─п╣я■я│я┌я─ п©п╬я┤п╦п╫п╟я■я┌я▄я│я▐ п©п╬я─п╬п╤п╫я√п╪', Registry.Count = 0);
 
-  Check('створю╓ться джерело ядра',
+  Check('я│я┌п╡п╬я─я▌я■я┌я▄я│я▐ п╢п╤п╣я─п╣п╩п╬ я▐п╢я─п╟',
     ActionSourceCreate(askKernel, 'input', KernelSource, Error));
-  Check('створю╓ться джерело драйвера',
+  Check('я│я┌п╡п╬я─я▌я■я┌я▄я│я▐ п╢п╤п╣я─п╣п╩п╬ п╢я─п╟п╧п╡п╣я─п╟',
     ActionSourceCreate(askDevice, 'gp107', DeviceSource, Error));
-  Check('створю╓ться джерело служби',
+  Check('я│я┌п╡п╬я─я▌я■я┌я▄я│я▐ п╢п╤п╣я─п╣п╩п╬ я│п╩я┐п╤п╠п╦',
     ActionSourceCreate(askService, 'network', ServiceSource, Error));
-  Check('створю╓ться джерело програми',
+  Check('я│я┌п╡п╬я─я▌я■я┌я▄я│я▐ п╢п╤п╣я─п╣п╩п╬ п©я─п╬пЁя─п╟п╪п╦',
     ActionSourceCreate(askApplication, 'editor', AppSource, Error));
-  Check('╕дентичн╕сть м╕стить ╕ тип, ╕ назву',
+  Check('я√п╢п╣п╫я┌п╦я┤п╫я√я│я┌я▄ п╪я√я│я┌п╦я┌я▄ я√ я┌п╦п©, я√ п╫п╟п╥п╡я┐',
     not ActionSourceEqual(DeviceSource, ServiceSource));
 
-  Check('невизначене джерело не можна створити',
+  Check('п╫п╣п╡п╦п╥п╫п╟я┤п╣п╫п╣ п╢п╤п╣я─п╣п╩п╬ п╫п╣ п╪п╬п╤п╫п╟ я│я┌п╡п╬я─п╦я┌п╦',
     not ActionSourceCreate(askUnowned, 'ghost', InvalidSource, Error));
-  Check('╕дентиф╕катор джерела з проб╕лом в╕дхиля╓ться',
+  Check('я√п╢п╣п╫я┌п╦я└я√п╨п╟я┌п╬я─ п╢п╤п╣я─п╣п╩п╟ п╥ п©я─п╬п╠я√п╩п╬п╪ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐',
     not ActionSourceCreate(askDevice, 'bad device', InvalidSource, Error));
-  Check('невизначене джерело не р╕вне самому соб╕',
+  Check('п╫п╣п╡п╦п╥п╫п╟я┤п╣п╫п╣ п╢п╤п╣я─п╣п╩п╬ п╫п╣ я─я√п╡п╫п╣ я│п╟п╪п╬п╪я┐ я│п╬п╠я√',
     not ActionSourceEqual(InvalidSource, InvalidSource));
-  Check('╕дентиф╕катор джерела понад 31 символ в╕дхиля╓ться',
+  Check('я√п╢п╣п╫я┌п╦я└я√п╨п╟я┌п╬я─ п╢п╤п╣я─п╣п╩п╟ п©п╬п╫п╟п╢ 31 я│п╦п╪п╡п╬п╩ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐',
     not ActionSourceCreate(askDevice,
       RepeatToken('a', ActionSourceIdentifierMax + 1), InvalidSource, Error));
-  Check('порожн╕й ╕дентиф╕катор джерела в╕дхиля╓ться',
+  Check('п©п╬я─п╬п╤п╫я√п╧ я√п╢п╣п╫я┌п╦я└я√п╨п╟я┌п╬я─ п╢п╤п╣я─п╣п╩п╟ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐',
     not ActionSourceCreate(askKernel, '', InvalidSource, Error));
 
-  Action := BuildAction('kernel.input.keyboard', 'Стан клав╕атури',
+  Action := BuildAction('kernel.input.keyboard', 'п║я┌п╟п╫ п╨п╩п╟п╡я√п╟я┌я┐я─п╦',
     'input', 10, 0, 0, False, [acDesk, acWindow]);
-  Check('ядро публ╕ку╓ д╕ю у сп╕льний ре╓стр',
+  Check('я▐п╢я─п╬ п©я┐п╠п╩я√п╨я┐я■ п╢я√я▌ я┐ я│п©я√п╩я▄п╫п╦п╧ я─п╣я■я│я┌я─',
     ActionRegistryRegisterFromSource(Registry, KernelSource, Action, Error));
 
-  Action := BuildAction('device.gp107.display.reset', 'Скинути дисплей',
+  Action := BuildAction('device.gp107.display.reset', 'п║п╨п╦п╫я┐я┌п╦ п╢п╦я│п©п╩п╣п╧',
     'display', 10, Ord('r'), ActionModCtrl or ActionModAlt, True,
     [acWindow, acIcon]);
-  Check('драйвер публ╕ку╓ першу д╕ю',
+  Check('п╢я─п╟п╧п╡п╣я─ п©я┐п╠п╩я√п╨я┐я■ п©п╣я─я┬я┐ п╢я√я▌',
     ActionRegistryRegisterFromSource(Registry, DeviceSource, Action, Error));
 
-  Action := BuildAction('device.gp107.display.mode', 'Зм╕нити режим',
+  Action := BuildAction('device.gp107.display.mode', 'п≈п╪я√п╫п╦я┌п╦ я─п╣п╤п╦п╪',
     'display', 20, 0, 0, False, [acWindow]);
-  Check('той самий драйвер публ╕ку╓ другу д╕ю',
+  Check('я┌п╬п╧ я│п╟п╪п╦п╧ п╢я─п╟п╧п╡п╣я─ п©я┐п╠п╩я√п╨я┐я■ п╢я─я┐пЁя┐ п╢я√я▌',
     ActionRegistryRegisterFromSource(Registry, DeviceSource, Action, Error));
 
-  Action := BuildAction('service.network.connect', 'П╕д''╓днати мережу',
+  Action := BuildAction('service.network.connect', 'п÷я√п╢''я■п╢п╫п╟я┌п╦ п╪п╣я─п╣п╤я┐',
     'network', 10, 0, 0, False, [acDesk, acWindow]);
-  Check('служба публ╕ку╓ д╕ю у сп╕льний ре╓стр',
+  Check('я│п╩я┐п╤п╠п╟ п©я┐п╠п╩я√п╨я┐я■ п╢я√я▌ я┐ я│п©я√п╩я▄п╫п╦п╧ я─п╣я■я│я┌я─',
     ActionRegistryRegisterFromSource(Registry, ServiceSource, Action, Error));
 
-  Action := BuildAction('app.editor.build', 'З╕брати',
+  Action := BuildAction('app.editor.build', 'п≈я√п╠я─п╟я┌п╦',
     'editor', 10, Ord('b'), ActionModCtrl, True, [acWindow, acSelection]);
-  Check('програма публ╕ку╓ д╕ю у той самий ре╓стр',
+  Check('п©я─п╬пЁя─п╟п╪п╟ п©я┐п╠п╩я√п╨я┐я■ п╢я√я▌ я┐ я┌п╬п╧ я│п╟п╪п╦п╧ я─п╣я■я│я┌я─',
     ActionRegistryRegisterFromSource(Registry, AppSource, Action, Error));
 
-  Check('ус╕ чотири типи джерел користуються одним ре╓стром',
+  Check('я┐я│я√ я┤п╬я┌п╦я─п╦ я┌п╦п©п╦ п╢п╤п╣я─п╣п╩ п╨п╬я─п╦я│я┌я┐я▌я┌я▄я│я▐ п╬п╢п╫п╦п╪ я─п╣я■я│я┌я─п╬п╪',
     Registry.Count = 5);
-  Check('пошук бачить д╕ю драйвера без окремого ре╓стру',
+  Check('п©п╬я┬я┐п╨ п╠п╟я┤п╦я┌я▄ п╢я√я▌ п╢я─п╟п╧п╡п╣я─п╟ п╠п╣п╥ п╬п╨я─п╣п╪п╬пЁп╬ я─п╣я■я│я┌я─я┐',
     ActionRegistryFindId(Registry, 'device.gp107.display.reset') = 1);
-  Check('клав╕ш╕ вс╕х джерел мають сп╕льну ун╕кальн╕сть',
+  Check('п╨п╩п╟п╡я√я┬я√ п╡я│я√я┘ п╢п╤п╣я─п╣п╩ п╪п╟я▌я┌я▄ я│п©я√п╩я▄п╫я┐ я┐п╫я√п╨п╟п╩я▄п╫я√я│я┌я▄',
     (ActionRegistryFindShortcut(Registry, Ord('r'),
       ActionModCtrl or ActionModAlt) = 1) and
     (ActionRegistryFindShortcut(Registry, Ord('b'), ActionModCtrl) = 4));
-  Check('контексти лишаються незалежними в╕д походження',
+  Check('п╨п╬п╫я┌п╣п╨я│я┌п╦ п╩п╦я┬п╟я▌я┌я▄я│я▐ п╫п╣п╥п╟п╩п╣п╤п╫п╦п╪п╦ п╡я√п╢ п©п╬я┘п╬п╢п╤п╣п╫п╫я▐',
     (ActionRegistryContextCount(Registry, acWindow) = 5) and
     (ActionRegistryContextCount(Registry, acIcon) = 1));
 
-  Check('походження д╕╖ ядра чита╓ться',
+  Check('п©п╬я┘п╬п╢п╤п╣п╫п╫я▐ п╢я√я≈ я▐п╢я─п╟ я┤п╦я┌п╟я■я┌я▄я│я▐',
     ActionRegistrySourceAt(Registry, 0, FoundSource) and
     ActionSourceEqual(FoundSource, KernelSource));
-  Check('походження д╕╖ драйвера чита╓ться',
+  Check('п©п╬я┘п╬п╢п╤п╣п╫п╫я▐ п╢я√я≈ п╢я─п╟п╧п╡п╣я─п╟ я┤п╦я┌п╟я■я┌я▄я│я▐',
     ActionRegistrySourceAt(Registry, 1, FoundSource) and
     ActionSourceEqual(FoundSource, DeviceSource));
-  Check('походження д╕╖ служби чита╓ться',
+  Check('п©п╬я┘п╬п╢п╤п╣п╫п╫я▐ п╢я√я≈ я│п╩я┐п╤п╠п╦ я┤п╦я┌п╟я■я┌я▄я│я▐',
     ActionRegistrySourceAt(Registry, 3, FoundSource) and
     ActionSourceEqual(FoundSource, ServiceSource));
-  Check('походження д╕╖ програми чита╓ться',
+  Check('п©п╬я┘п╬п╢п╤п╣п╫п╫я▐ п╢я√я≈ п©я─п╬пЁя─п╟п╪п╦ я┤п╦я┌п╟я■я┌я▄я│я▐',
     ActionRegistrySourceAt(Registry, 4, FoundSource) and
     ActionSourceEqual(FoundSource, AppSource));
-  Check('запит поза межами ре╓стру не поверта╓ джерело',
+  Check('п╥п╟п©п╦я┌ п©п╬п╥п╟ п╪п╣п╤п╟п╪п╦ я─п╣я■я│я┌я─я┐ п╫п╣ п©п╬п╡п╣я─я┌п╟я■ п╢п╤п╣я─п╣п╩п╬',
     not ActionRegistrySourceAt(Registry, Registry.Count, FoundSource));
 
   ConflictingAction := BuildAction('device.gp107.display.reset',
-    'Конфл╕ктний повтор', 'other', 10, 0, 0, False, [acWindow]);
-  Check('те саме джерело не може повторно зайняти власний ID',
+    'п п╬п╫я└п╩я√п╨я┌п╫п╦п╧ п©п╬п╡я┌п╬я─', 'other', 10, 0, 0, False, [acWindow]);
+  Check('я┌п╣ я│п╟п╪п╣ п╢п╤п╣я─п╣п╩п╬ п╫п╣ п╪п╬п╤п╣ п©п╬п╡я┌п╬я─п╫п╬ п╥п╟п╧п╫я▐я┌п╦ п╡п╩п╟я│п╫п╦п╧ ID',
     not ActionRegistryRegisterFromSource(Registry, DeviceSource,
       ConflictingAction, Error));
-  Check('повтор власного ID не зм╕ню╓ сп╕льний ре╓стр',
+  Check('п©п╬п╡я┌п╬я─ п╡п╩п╟я│п╫п╬пЁп╬ ID п╫п╣ п╥п╪я√п╫я▌я■ я│п©я√п╩я▄п╫п╦п╧ я─п╣я■я│я┌я─',
     Registry.Count = 5);
   ConflictingAction := BuildAction('device.gp107.display.other',
-    '╤нша д╕я з т╕╓ю самою клав╕шею', 'display', 30,
+    'п├п╫я┬п╟ п╢я√я▐ п╥ я┌я√я■я▌ я│п╟п╪п╬я▌ п╨п╩п╟п╡я√я┬п╣я▌', 'display', 30,
     Ord('r'), ActionModCtrl or ActionModAlt, True, [acWindow]);
-  Check('сп╕льний ре╓стр в╕дхиля╓ однакове скорочення з ╕ншого джерела',
+  Check('я│п©я√п╩я▄п╫п╦п╧ я─п╣я■я│я┌я─ п╡я√п╢я┘п╦п╩я▐я■ п╬п╢п╫п╟п╨п╬п╡п╣ я│п╨п╬я─п╬я┤п╣п╫п╫я▐ п╥ я√п╫я┬п╬пЁп╬ п╢п╤п╣я─п╣п╩п╟',
     not ActionRegistryRegisterFromSource(Registry, ServiceSource,
       ConflictingAction, Error) and (Registry.Count = 5));
 
-  Check('не-власник не може зм╕нити д╕ю драйвера',
+  Check('п╫п╣-п╡п╩п╟я│п╫п╦п╨ п╫п╣ п╪п╬п╤п╣ п╥п╪я√п╫п╦я┌п╦ п╢я√я▌ п╢я─п╟п╧п╡п╣я─п╟',
     not ActionRegistrySetStateFromSource(Registry, ServiceSource,
-      'device.gp107.display.reset', aaDisabled, 'чужа д╕я', False, Error));
-  Check('старий setter не обходить власн╕сть',
+      'device.gp107.display.reset', aaDisabled, 'я┤я┐п╤п╟ п╢я√я▐', False, Error));
+  Check('я│я┌п╟я─п╦п╧ setter п╫п╣ п╬п╠я┘п╬п╢п╦я┌я▄ п╡п╩п╟я│п╫я√я│я┌я▄',
     not ActionRegistrySetState(Registry, 'device.gp107.display.reset',
-      aaDisabled, 'обх╕д власника', False, Error));
-  Check('в╕дмова не зм╕нила доступн╕сть',
+      aaDisabled, 'п╬п╠я┘я√п╢ п╡п╩п╟я│п╫п╦п╨п╟', False, Error));
+  Check('п╡я√п╢п╪п╬п╡п╟ п╫п╣ п╥п╪я√п╫п╦п╩п╟ п╢п╬я│я┌я┐п©п╫я√я│я┌я▄',
     Registry.Items[1].Availability = aaEnabled);
 
-  Check('власник вимика╓ власну д╕ю з поясненням',
+  Check('п╡п╩п╟я│п╫п╦п╨ п╡п╦п╪п╦п╨п╟я■ п╡п╩п╟я│п╫я┐ п╢я√я▌ п╥ п©п╬я▐я│п╫п╣п╫п╫я▐п╪',
     ActionRegistrySetStateFromSource(Registry, DeviceSource,
       'device.gp107.display.reset', aaDisabled,
-      'дисплей не в╕дпов╕да╓', True, Error));
-  Check('вимкнена д╕я лиша╓ться видимою в контекст╕',
+      'п╢п╦я│п©п╩п╣п╧ п╫п╣ п╡я√п╢п©п╬п╡я√п╢п╟я■', True, Error));
+  Check('п╡п╦п╪п╨п╫п╣п╫п╟ п╢я√я▐ п╩п╦я┬п╟я■я┌я▄я│я▐ п╡п╦п╢п╦п╪п╬я▌ п╡ п╨п╬п╫я┌п╣п╨я│я┌я√',
     ActionRegistryContextCount(Registry, acIcon) = 1);
-  Check('вимкнена д╕я не може виконуватися',
+  Check('п╡п╦п╪п╨п╫п╣п╫п╟ п╢я√я▐ п╫п╣ п╪п╬п╤п╣ п╡п╦п╨п╬п╫я┐п╡п╟я┌п╦я│я▐',
     not ActionCanRunInContext(Registry.Items[1], acIcon));
   Search := ActionSearch(Registry, 'device.gp107.display.reset');
-  Check('сп╕льний пошук знаходить вимкнену д╕ю драйвера',
+  Check('я│п©я√п╩я▄п╫п╦п╧ п©п╬я┬я┐п╨ п╥п╫п╟я┘п╬п╢п╦я┌я▄ п╡п╦п╪п╨п╫п╣п╫я┐ п╢я√я▌ п╢я─п╟п╧п╡п╣я─п╟',
     (Search.Count = 1) and (Search.Hits[0].Index = 1) and
     (Registry.Items[Search.Hits[0].Index].Availability = aaDisabled));
-  Check('власник може знову вв╕мкнути власну д╕ю',
+  Check('п╡п╩п╟я│п╫п╦п╨ п╪п╬п╤п╣ п╥п╫п╬п╡я┐ п╡п╡я√п╪п╨п╫я┐я┌п╦ п╡п╩п╟я│п╫я┐ п╢я√я▌',
     ActionRegistrySetStateFromSource(Registry, DeviceSource,
       'device.gp107.display.reset', aaEnabled, '', False, Error));
-  Check('повторне вв╕мкнення в╕дновлю╓ виконуван╕сть',
+  Check('п©п╬п╡я┌п╬я─п╫п╣ п╡п╡я√п╪п╨п╫п╣п╫п╫я▐ п╡я√п╢п╫п╬п╡п╩я▌я■ п╡п╦п╨п╬п╫я┐п╡п╟п╫я√я│я┌я▄',
     ActionCanRunInContext(Registry.Items[1], acWindow));
 
-  LegacyAction := BuildAction('legacy.compat', 'Перех╕дна д╕я',
+  LegacyAction := BuildAction('legacy.compat', 'п÷п╣я─п╣я┘я√п╢п╫п╟ п╢я√я▐',
     'legacy', 10, 0, 0, False, [acWindow]);
   LegacyAction.Source := DeviceSource;
-  Check('перех╕дна ре╓страц╕я очищу╓ чужий Source з вх╕дного запису',
+  Check('п©п╣я─п╣я┘я√п╢п╫п╟ я─п╣я■я│я┌я─п╟я├я√я▐ п╬я┤п╦я┴я┐я■ я┤я┐п╤п╦п╧ Source п╥ п╡я┘я√п╢п╫п╬пЁп╬ п╥п╟п©п╦я│я┐',
     ActionRegistryRegister(Registry, LegacyAction, Error));
-  Check('перех╕дна д╕я явно лиша╓ться без власника',
+  Check('п©п╣я─п╣я┘я√п╢п╫п╟ п╢я√я▐ я▐п╡п╫п╬ п╩п╦я┬п╟я■я┌я▄я│я▐ п╠п╣п╥ п╡п╩п╟я│п╫п╦п╨п╟',
     not ActionRegistrySourceAt(Registry, Registry.Count - 1, FoundSource));
-  Check('старий setter збер╕га╓ сум╕сн╕сть для unowned-д╕й',
+  Check('я│я┌п╟я─п╦п╧ setter п╥п╠п╣я─я√пЁп╟я■ я│я┐п╪я√я│п╫я√я│я┌я▄ п╢п╩я▐ unowned-п╢я√п╧',
     ActionRegistrySetState(Registry, 'legacy.compat', aaDisabled,
-      'старий адаптер', False, Error));
+      'я│я┌п╟я─п╦п╧ п╟п╢п╟п©я┌п╣я─', False, Error));
 
-  Check('╕дентичний текстовий ID ╕ншого типу джерела дозволений',
+  Check('я√п╢п╣п╫я┌п╦я┤п╫п╦п╧ я┌п╣п╨я│я┌п╬п╡п╦п╧ ID я√п╫я┬п╬пЁп╬ я┌п╦п©я┐ п╢п╤п╣я─п╣п╩п╟ п╢п╬п╥п╡п╬п╩п╣п╫п╦п╧',
     ActionSourceCreate(askApplication, 'network', SameIdOtherKind, Error));
   ConflictingAction := BuildAction('service.network.connect',
-    'Команда програми з таким самим ID', 'network', 15, 0, 0, False,
+    'п п╬п╪п╟п╫п╢п╟ п©я─п╬пЁя─п╟п╪п╦ п╥ я┌п╟п╨п╦п╪ я│п╟п╪п╦п╪ ID', 'network', 15, 0, 0, False,
     [acWindow]);
-  Check('р╕зн╕ власники можуть мати однаковий текстовий ID',
+  Check('я─я√п╥п╫я√ п╡п╩п╟я│п╫п╦п╨п╦ п╪п╬п╤я┐я┌я▄ п╪п╟я┌п╦ п╬п╢п╫п╟п╨п╬п╡п╦п╧ я┌п╣п╨я│я┌п╬п╡п╦п╧ ID',
     ActionRegistryRegisterFromSource(Registry, SameIdOtherKind,
       ConflictingAction, Error) and (Registry.Count = 7));
-  Check('пошук за джерелом розр╕зня╓ однаков╕ ID',
+  Check('п©п╬я┬я┐п╨ п╥п╟ п╢п╤п╣я─п╣п╩п╬п╪ я─п╬п╥я─я√п╥п╫я▐я■ п╬п╢п╫п╟п╨п╬п╡я√ ID',
     (ActionRegistryFindIdFromSource(Registry, ServiceSource,
       'service.network.connect') >= 0) and
     (ActionRegistryFindIdFromSource(Registry, SameIdOtherKind,
       'service.network.connect') >= 0) and
     (ActionRegistryFindIdFromSource(Registry, KernelSource,
       'service.network.connect') = -1));
-  Check('власник зм╕ню╓ лише свою д╕ю з повторним ID',
+  Check('п╡п╩п╟я│п╫п╦п╨ п╥п╪я√п╫я▌я■ п╩п╦я┬п╣ я│п╡п╬я▌ п╢я√я▌ п╥ п©п╬п╡я┌п╬я─п╫п╦п╪ ID',
     ActionRegistrySetStateFromSource(Registry, SameIdOtherKind,
-      'service.network.connect', aaDisabled, 'програма зайнята',
+      'service.network.connect', aaDisabled, 'п©я─п╬пЁя─п╟п╪п╟ п╥п╟п╧п╫я▐я┌п╟',
       False, Error) and
     (Registry.Items[ActionRegistryFindIdFromSource(Registry,
       SameIdOtherKind, 'service.network.connect')].Availability = aaDisabled) and
     (Registry.Items[ActionRegistryFindIdFromSource(Registry,
       ServiceSource, 'service.network.connect')].Availability = aaEnabled));
-  Check('в╕д''╓днання ╕ншого власника прибира╓ лише його повторний ID',
+  Check('п╡я√п╢''я■п╢п╫п╟п╫п╫я▐ я√п╫я┬п╬пЁп╬ п╡п╩п╟я│п╫п╦п╨п╟ п©я─п╦п╠п╦я─п╟я■ п╩п╦я┬п╣ п╧п╬пЁп╬ п©п╬п╡я┌п╬я─п╫п╦п╧ ID',
     ActionRegistryRemoveSource(Registry, SameIdOtherKind, Removed, Error) and
     (Removed = 1) and
     (ActionRegistryFindIdFromSource(Registry, SameIdOtherKind,
@@ -228,45 +229,45 @@ begin
     (ActionRegistryFindIdFromSource(Registry, ServiceSource,
       'service.network.connect') >= 0));
 
-  Check('в╕д''╓днання драйвера атомарно вилуча╓ обидв╕ його д╕╖',
+  Check('п╡я√п╢''я■п╢п╫п╟п╫п╫я▐ п╢я─п╟п╧п╡п╣я─п╟ п╟я┌п╬п╪п╟я─п╫п╬ п╡п╦п╩я┐я┤п╟я■ п╬п╠п╦п╢п╡я√ п╧п╬пЁп╬ п╢я√я≈',
     ActionRegistryRemoveSource(Registry, DeviceSource, Removed, Error) and
     (Removed = 2));
-  Check('п╕сля в╕д''╓днання д╕╖ драйвера зникають',
+  Check('п©я√я│п╩я▐ п╡я√п╢''я■п╢п╫п╟п╫п╫я▐ п╢я√я≈ п╢я─п╟п╧п╡п╣я─п╟ п╥п╫п╦п╨п╟я▌я┌я▄',
     (ActionRegistryFindId(Registry, 'device.gp107.display.reset') = -1) and
     (ActionRegistryFindId(Registry, 'device.gp107.display.mode') = -1));
-  Check('д╕╖ ядра, служби, програми та unowned лишаються',
+  Check('п╢я√я≈ я▐п╢я─п╟, я│п╩я┐п╤п╠п╦, п©я─п╬пЁя─п╟п╪п╦ я┌п╟ unowned п╩п╦я┬п╟я▌я┌я▄я│я▐',
     (Registry.Count = 4) and
     (ActionRegistryFindId(Registry, 'kernel.input.keyboard') >= 0) and
     (ActionRegistryFindId(Registry, 'service.network.connect') >= 0) and
     (ActionRegistryFindId(Registry, 'app.editor.build') >= 0) and
     (ActionRegistryFindId(Registry, 'legacy.compat') >= 0));
-  Check('компактац╕я збер╕га╓ джерела решти д╕й',
+  Check('п╨п╬п╪п©п╟п╨я┌п╟я├я√я▐ п╥п╠п╣я─я√пЁп╟я■ п╢п╤п╣я─п╣п╩п╟ я─п╣я┬я┌п╦ п╢я√п╧',
     ActionRegistrySourceAt(Registry, 1, FoundSource) and
     ActionSourceEqual(FoundSource, ServiceSource));
-  Check('повторне в╕д''╓днання ╓ безпечним ╕ н╕чого не вилуча╓',
+  Check('п©п╬п╡я┌п╬я─п╫п╣ п╡я√п╢''я■п╢п╫п╟п╫п╫я▐ я■ п╠п╣п╥п©п╣я┤п╫п╦п╪ я√ п╫я√я┤п╬пЁп╬ п╫п╣ п╡п╦п╩я┐я┤п╟я■',
     ActionRegistryRemoveSource(Registry, DeviceSource, Removed, Error) and
     (Removed = 0));
-  Check('невизначене джерело не може вилучати д╕╖',
+  Check('п╫п╣п╡п╦п╥п╫п╟я┤п╣п╫п╣ п╢п╤п╣я─п╣п╩п╬ п╫п╣ п╪п╬п╤п╣ п╡п╦п╩я┐я┤п╟я┌п╦ п╢я√я≈',
     not ActionRegistryRemoveSource(Registry, InvalidSource, Removed, Error));
 
-  Action := BuildAction('device.gp107.display.reset', 'Скинути дисплей',
+  Action := BuildAction('device.gp107.display.reset', 'п║п╨п╦п╫я┐я┌п╦ п╢п╦я│п©п╩п╣п╧',
     'display', 10, 0, 0, False, [acWindow]);
-  Check('п╕сля в╕д''╓днання джерело може заре╓струватися знову',
+  Check('п©я√я│п╩я▐ п╡я√п╢''я■п╢п╫п╟п╫п╫я▐ п╢п╤п╣я─п╣п╩п╬ п╪п╬п╤п╣ п╥п╟я─п╣я■я│я┌я─я┐п╡п╟я┌п╦я│я▐ п╥п╫п╬п╡я┐',
     ActionRegistryRegisterFromSource(Registry, DeviceSource, Action, Error));
-  Check('повторна ре╓страц╕я в╕дновлю╓ власн╕сть',
+  Check('п©п╬п╡я┌п╬я─п╫п╟ я─п╣я■я│я┌я─п╟я├я√я▐ п╡я√п╢п╫п╬п╡п╩я▌я■ п╡п╩п╟я│п╫я√я│я┌я▄',
     ActionRegistrySourceAt(Registry,
       ActionRegistryFindId(Registry, 'device.gp107.display.reset'),
       FoundSource) and ActionSourceEqual(FoundSource, DeviceSource));
 
-  Check('неправильна д╕я в╕д джерела в╕дхиля╓ться атомарно',
+  Check('п╫п╣п©я─п╟п╡п╦п╩я▄п╫п╟ п╢я√я▐ п╡я√п╢ п╢п╤п╣я─п╣п╩п╟ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐ п╟я┌п╬п╪п╟я─п╫п╬',
     not ActionRegistryRegisterFromSource(Registry, DeviceSource,
-      BuildAction('Bad.ID', 'Погано', 'display', 30, 0, 0, False,
+      BuildAction('Bad.ID', 'п÷п╬пЁп╟п╫п╬', 'display', 30, 0, 0, False,
         [acWindow]), Error));
-  Check('неправильна д╕я не зб╕льшу╓ л╕чильник',
+  Check('п╫п╣п©я─п╟п╡п╦п╩я▄п╫п╟ п╢я√я▐ п╫п╣ п╥п╠я√п╩я▄я┬я┐я■ п╩я√я┤п╦п╩я▄п╫п╦п╨',
     Registry.Count = 5);
 
-  WriteLn('vy_actions_source selftest: ', Checks, ' перев╕рок, ',
-    Failures, ' помилок');
+  WriteLn('vy_actions_source selftest: ', Checks, ' п©п╣я─п╣п╡я√я─п╬п╨, ',
+    Failures, ' п©п╬п╪п╦п╩п╬п╨');
   if Failures = 0 then
     WriteLn('ACTION-SOURCE-SELFTEST-PASS');
   Halt(Failures);

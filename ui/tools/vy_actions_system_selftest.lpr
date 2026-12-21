@@ -1,11 +1,11 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 Vyshnia authors }
-{ Самотест vy_actions_system: ре╓стр д╕й ╕ системн╕ можливост╕.
-  ╤м'я програми мусить зб╕гатися з ╕менем файла - цього вимага╓
+{ п║п╟п╪п╬я┌п╣я│я┌ vy_actions_system: я─п╣я■я│я┌я─ п╢я√п╧ я√ я│п╦я│я┌п╣п╪п╫я√ п╪п╬п╤п╩п╦п╡п╬я│я┌я√.
+  п├п╪'я▐ п©я─п╬пЁя─п╟п╪п╦ п╪я┐я│п╦я┌я▄ п╥п╠я√пЁп╟я┌п╦я│я▐ п╥ я√п╪п╣п╫п╣п╪ я└п╟п╧п╩п╟ - я├я▄п╬пЁп╬ п╡п╦п╪п╟пЁп╟я■
   wsm_pascal_sources. }
 
 program vy_actions_system_selftest;
-{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 uses SysUtils, vy_actions, vy_actions_system;
 var
   R: TActionRegistry;
@@ -24,42 +24,42 @@ end;
 
 begin
   Fails := 0; Checks := 0;
-  WriteLn('== Системн╕ д╕╖ ==');
+  WriteLn('== п║п╦я│я┌п╣п╪п╫я√ п╢я√я≈ ==');
 
   ActionRegistryInit(R);
   Cap.CanShutdown := True; Cap.CanReboot := True;
   Ok := RegisterSystemActions(R, Cap, E);
-  Check('обидв╕ д╕╖ заре╓стровано', Ok and (E = ''));
+  Check('п╬п╠п╦п╢п╡я√ п╢я√я≈ п╥п╟я─п╣я■я│я┌я─п╬п╡п╟п╫п╬', Ok and (E = ''));
 
-  Check('Вимкнути знайдено',
+  Check('п▓п╦п╪п╨п╫я┐я┌п╦ п╥п╫п╟п╧п╢п╣п╫п╬',
     ActionRegistryFindId(R, SystemActionShutdown) >= 0);
-  Check('Перезавантажити знайдено',
+  Check('п÷п╣я─п╣п╥п╟п╡п╟п╫я┌п╟п╤п╦я┌п╦ п╥п╫п╟п╧п╢п╣п╫п╬',
     ActionRegistryFindId(R, SystemActionReboot) >= 0);
 
   ActionRegistryInit(R);
   Cap.CanShutdown := False; Cap.CanReboot := True;
   RegisterSystemActions(R, Cap, E);
   A := R.Items[ActionRegistryFindId(R, SystemActionShutdown)];
-  Check('у хост-режим╕ Вимкнути недоступна',
+  Check('я┐ я┘п╬я│я┌-я─п╣п╤п╦п╪я√ п▓п╦п╪п╨п╫я┐я┌п╦ п╫п╣п╢п╬я│я┌я┐п©п╫п╟',
     A.Availability = aaDisabled);
-  Check('╕ ма╓ причину', A.DisabledReason <> '');
+  Check('я√ п╪п╟я■ п©я─п╦я┤п╦п╫я┐', A.DisabledReason <> '');
 
-  { Хост-режим - це в╕дсутн╕сть обох можливостей: тод╕ причина в обох д╕й
-    та сама, щоб людина бачила одне пояснення, а не два р╕зн╕. }
+  { п╔п╬я│я┌-я─п╣п╤п╦п╪ - я├п╣ п╡я√п╢я│я┐я┌п╫я√я│я┌я▄ п╬п╠п╬я┘ п╪п╬п╤п╩п╦п╡п╬я│я┌п╣п╧: я┌п╬п╢я√ п©я─п╦я┤п╦п╫п╟ п╡ п╬п╠п╬я┘ п╢я√п╧
+    я┌п╟ я│п╟п╪п╟, я┴п╬п╠ п╩я▌п╢п╦п╫п╟ п╠п╟я┤п╦п╩п╟ п╬п╢п╫п╣ п©п╬я▐я│п╫п╣п╫п╫я▐, п╟ п╫п╣ п╢п╡п╟ я─я√п╥п╫я√. }
   ActionRegistryInit(R);
   Cap.CanShutdown := False; Cap.CanReboot := False;
   RegisterSystemActions(R, Cap, E);
   A := R.Items[ActionRegistryFindId(R, SystemActionShutdown)];
-  Check('без ядра Вимкнути ма╓ причину хост-режиму',
+  Check('п╠п╣п╥ я▐п╢я─п╟ п▓п╦п╪п╨п╫я┐я┌п╦ п╪п╟я■ п©я─п╦я┤п╦п╫я┐ я┘п╬я│я┌-я─п╣п╤п╦п╪я┐',
     (A.Availability = aaDisabled) and (A.DisabledReason = ReasonHostMode));
   A := R.Items[ActionRegistryFindId(R, SystemActionReboot)];
-  Check('без ядра Перезавантажити ма╓ ту саму причину',
+  Check('п╠п╣п╥ я▐п╢я─п╟ п÷п╣я─п╣п╥п╟п╡п╟п╫я┌п╟п╤п╦я┌п╦ п╪п╟я■ я┌я┐ я│п╟п╪я┐ п©я─п╦я┤п╦п╫я┐',
     (A.Availability = aaDisabled) and (A.DisabledReason = ReasonHostMode));
-  Check('причина зб╕га╓ться з SystemActionsReason',
+  Check('п©я─п╦я┤п╦п╫п╟ п╥п╠я√пЁп╟я■я┌я▄я│я▐ п╥ SystemActionsReason',
     SystemActionsReason(Cap) = ReasonHostMode);
 
   WriteLn;
-  WriteLn(Format('Перев╕рок: %d, провал╕в: %d', [Checks, Fails]));
-  if Fails > 0 then begin WriteLn('РЕЗУЛЬТАТ: FAIL'); Halt(1); end;
-  WriteLn('РЕЗУЛЬТАТ: OK');
+  WriteLn(Format('п÷п╣я─п╣п╡я√я─п╬п╨: %d, п©я─п╬п╡п╟п╩я√п╡: %d', [Checks, Fails]));
+  if Fails > 0 then begin WriteLn('п═п∙п≈пёп⌡п╛п╒п░п╒: FAIL'); Halt(1); end;
+  WriteLn('п═п∙п≈пёп⌡п╛п╒п░п╒: OK');
 end.

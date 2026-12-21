@@ -1,18 +1,25 @@
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
-name: KOI8-U protocol boundary
+# Острів, а не типове кодування дерева.
+#
+# vy_proto_koi8u - межа «сирі байти острова <-> UTF-8-дріт»: конвертація без
+# втрат, атомарна відмова на невалідному вході й на символах, яких немає в
+# KOI8-U. Раніше цей воркфлоу означав «протокол усього дерева в KOI8-U»;
+# тепер дерево - UTF-8, і воркфлоу стереже саме межу острова
+# (docs/encoding/RUNNER-ENCODING.md).
+name: "KOI8-U island: protocol boundary"
 
 on:
   push:
     branches: [main]
     paths:
-      - ".github/workflows/koi8u-proto-boundary.yml"
+      - ".github/workflows/koi8u-island-proto-boundary.yml"
       - ".github/actions/fpc/**"
       - "scripts/apt-drop-microsoft.sh"
       - "ui/src/vy_proto_koi8u.pas"
       - "ui/tests/vy_proto_koi8u_selftest.lpr"
   pull_request:
     paths:
-      - ".github/workflows/koi8u-proto-boundary.yml"
+      - ".github/workflows/koi8u-island-proto-boundary.yml"
       - ".github/actions/fpc/**"
       - "scripts/apt-drop-microsoft.sh"
       - "ui/src/vy_proto_koi8u.pas"
@@ -23,7 +30,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: koi8u-proto-boundary-${{ github.ref }}
+  group: koi8u-island-proto-boundary-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -41,7 +48,7 @@ jobs:
           set -euo pipefail
           scripts/apt-drop-microsoft.sh
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends fp-compiler-3.2.2 fp-units-fcl
+          sudo apt-get install -y --no-install-recommends --no-upgrade fp-compiler-3.2.2 fp-units-fcl
           test "$(fpc -iV)" = "3.2.2"
 
       - name: Compile and run protocol boundary self-test

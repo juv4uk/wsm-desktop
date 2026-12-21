@@ -2,7 +2,7 @@
 { Kistochka shared-subset fixture: for, repeat/until and comparisons. }
 program control_flow;
 
-{$mode fpc}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}{$H-}{$J-}
+{$mode fpc}{$CODEPAGE UTF8}{$H-}{$J-}
 
 var
   Index, Total: LongInt;

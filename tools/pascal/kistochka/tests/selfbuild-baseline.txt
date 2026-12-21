@@ -1,44 +1,44 @@
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
-# Межа сер╕╖ "самозб╕р": ск╕льком ВЛАСНИМ модулям К╕сточки вона да╓ AST
-# (parse) ╕ образ ELF64 (codegen). Числа лише зростають; зменшення блоку╓
-# kistochka-selftest. П╕дняти межу можна тим самим PR, що й додав модуль.
+# п°п╣п╤п╟ я│п╣я─я√я≈ "я│п╟п╪п╬п╥п╠я√я─": я│п╨я√п╩я▄п╨п╬п╪ п▓п⌡п░п║п²п≤п° п╪п╬п╢я┐п╩я▐п╪ п я√я│я┌п╬я┤п╨п╦ п╡п╬п╫п╟ п╢п╟я■ AST
+# (parse) я√ п╬п╠я─п╟п╥ ELF64 (codegen). п╖п╦я│п╩п╟ п╩п╦я┬п╣ п╥я─п╬я│я┌п╟я▌я┌я▄; п╥п╪п╣п╫я┬п╣п╫п╫я▐ п╠п╩п╬п╨я┐я■
+# kistochka-selftest. п÷я√п╢п╫я▐я┌п╦ п╪п╣п╤я┐ п╪п╬п╤п╫п╟ я┌п╦п╪ я│п╟п╪п╦п╪ PR, я┴п╬ п╧ п╢п╬п╢п╟п╡ п╪п╬п╢я┐п╩я▄.
 #
-# 2026-12-20 п╕сля rdtsc: codegen 10/16 -> 11/16.
-#   kistochka_ast_selftest.pas б╕льше не тягне SysUtils: зам╕р ╕де
-#   молодшими 32 б╕тами TSC (ф╕кстура kernel_asm_rdtsc), а ключ
-#   --bench прибрано - в╕н вимагав ParamCount ╕ ParamStr. Решта
-#   в╕дмов - це SysUtils/Classes (kernel_report, koi8u_literals,
-#   resolver_selftest, драйвер окремо).
-# 2026-12-20 п╕сля Write(PChar): codegen 10/16 - три самотести
-#   (symbols, lexer, expression) збираються, бо WriteLn б╕льше не
-#   в╕дмовля╓ на PChar-аргумент╕. Ф╕кстура kernel_writeln_pchar.
-#   Лишилися лише модул╕ з SysUtils/Classes: ast_selftest, kernel_report,
-#   koi8u_literals (TFileStream) ╕ resolver_selftest - це не прогалини
-#   кодогенерац╕╖, а в╕дсутн╕сть цих RTL-модул╕в у К╕сточки.
+# 2026-12-20 п©я√я│п╩я▐ rdtsc: codegen 10/16 -> 11/16.
+#   kistochka_ast_selftest.pas п╠я√п╩я▄я┬п╣ п╫п╣ я┌я▐пЁп╫п╣ SysUtils: п╥п╟п╪я√я─ я√п╢п╣
+#   п╪п╬п╩п╬п╢я┬п╦п╪п╦ 32 п╠я√я┌п╟п╪п╦ TSC (я└я√п╨я│я┌я┐я─п╟ kernel_asm_rdtsc), п╟ п╨п╩я▌я┤
+#   --bench п©я─п╦п╠я─п╟п╫п╬ - п╡я√п╫ п╡п╦п╪п╟пЁп╟п╡ ParamCount я√ ParamStr. п═п╣я┬я┌п╟
+#   п╡я√п╢п╪п╬п╡ - я├п╣ SysUtils/Classes (kernel_report, koi8u_literals,
+#   resolver_selftest, п╢я─п╟п╧п╡п╣я─ п╬п╨я─п╣п╪п╬).
+# 2026-12-20 п©я√я│п╩я▐ Write(PChar): codegen 10/16 - я┌я─п╦ я│п╟п╪п╬я┌п╣я│я┌п╦
+#   (symbols, lexer, expression) п╥п╠п╦я─п╟я▌я┌я▄я│я▐, п╠п╬ WriteLn п╠я√п╩я▄я┬п╣ п╫п╣
+#   п╡я√п╢п╪п╬п╡п╩я▐я■ п╫п╟ PChar-п╟я─пЁя┐п╪п╣п╫я┌я√. п╓я√п╨я│я┌я┐я─п╟ kernel_writeln_pchar.
+#   п⌡п╦я┬п╦п╩п╦я│я▐ п╩п╦я┬п╣ п╪п╬п╢я┐п╩я√ п╥ SysUtils/Classes: ast_selftest, kernel_report,
+#   koi8u_literals (TFileStream) я√ resolver_selftest - я├п╣ п╫п╣ п©я─п╬пЁп╟п╩п╦п╫п╦
+#   п╨п╬п╢п╬пЁп╣п╫п╣я─п╟я├я√я≈, п╟ п╡я√п╢я│я┐я┌п╫я√я│я┌я▄ я├п╦я┘ RTL-п╪п╬п╢я┐п╩я√п╡ я┐ п я√я│я┌п╬я┤п╨п╦.
 #
-# 2026-12-20: самозб╕рка драйвера п╕дтверджена (1/1); parse 16/16.
-#   kistochka_koi8u_literals.pas: явне читання TFileStream зам╕сть with
-#   та try..except; парсер збер╕га╓ fail-closed межу без розширення граматики.
-# 2026-12-19 п╕сля #2733: 16 файл╕в (15 .pas + kistochka.lpr).
-#   parse 15/16 - в╕дмова лише в kistochka_koi8u_literals.pas (рядок 68, `with`)
-#   codegen 7/16 - ус╕ юн╕ти замикання проходять; драйвер ╕ самотести н╕
-#   driver 0/1 - Write ╕ WriteLn у кодогенератор╕ ╓ (kernel_write_stdout),
-#     тож WriteNodeKind б╕льше не ст╕на. Ст╕на `for` над глобальною
-#     зм╕нною в п╕дпрограм╕ (kistochka.lpr(186,7), WriteAst) знята:
-#     ф╕кстура kernel_for_global_counter.
+# 2026-12-20: я│п╟п╪п╬п╥п╠я√я─п╨п╟ п╢я─п╟п╧п╡п╣я─п╟ п©я√п╢я┌п╡п╣я─п╢п╤п╣п╫п╟ (1/1); parse 16/16.
+#   kistochka_koi8u_literals.pas: я▐п╡п╫п╣ я┤п╦я┌п╟п╫п╫я▐ TFileStream п╥п╟п╪я√я│я┌я▄ with
+#   я┌п╟ try..except; п©п╟я─я│п╣я─ п╥п╠п╣я─я√пЁп╟я■ fail-closed п╪п╣п╤я┐ п╠п╣п╥ я─п╬п╥я┬п╦я─п╣п╫п╫я▐ пЁя─п╟п╪п╟я┌п╦п╨п╦.
+# 2026-12-19 п©я√я│п╩я▐ #2733: 16 я└п╟п╧п╩я√п╡ (15 .pas + kistochka.lpr).
+#   parse 15/16 - п╡я√п╢п╪п╬п╡п╟ п╩п╦я┬п╣ п╡ kistochka_koi8u_literals.pas (я─я▐п╢п╬п╨ 68, `with`)
+#   codegen 7/16 - я┐я│я√ я▌п╫я√я┌п╦ п╥п╟п╪п╦п╨п╟п╫п╫я▐ п©я─п╬я┘п╬п╢я▐я┌я▄; п╢я─п╟п╧п╡п╣я─ я√ я│п╟п╪п╬я┌п╣я│я┌п╦ п╫я√
+#   driver 0/1 - Write я√ WriteLn я┐ п╨п╬п╢п╬пЁп╣п╫п╣я─п╟я┌п╬я─я√ я■ (kernel_write_stdout),
+#     я┌п╬п╤ WriteNodeKind п╠я√п╩я▄я┬п╣ п╫п╣ я│я┌я√п╫п╟. п║я┌я√п╫п╟ `for` п╫п╟п╢ пЁп╩п╬п╠п╟п╩я▄п╫п╬я▌
+#     п╥п╪я√п╫п╫п╬я▌ п╡ п©я√п╢п©я─п╬пЁя─п╟п╪я√ (kistochka.lpr(186,7), WriteAst) п╥п╫я▐я┌п╟:
+#     я└я√п╨я│я┌я┐я─п╟ kernel_for_global_counter.
 #
-# 2026-12-19 п╕сля #2742: Copy(ShortString, Index, Count) ╓ - ф╕кстури
-#   kernel_shortstring_copy ╕ refuse_copy_in_expression. Ст╕на
-#   kistochka.lpr(227,12) `Exit(Copy(Path, 1, K))` знята. Наступна ст╕на:
+# 2026-12-19 п©я√я│п╩я▐ #2742: Copy(ShortString, Index, Count) я■ - я└я√п╨я│я┌я┐я─п╦
+#   kernel_shortstring_copy я√ refuse_copy_in_expression. п║я┌я√п╫п╟
+#   kistochka.lpr(227,12) `Exit(Copy(Path, 1, K))` п╥п╫я▐я┌п╟. п²п╟я│я┌я┐п©п╫п╟ я│я┌я√п╫п╟:
 #   ceUnknownName, kistochka.lpr(327,3): `GetMem(Buffer, MaxSourceBytes + 2)`
-#   - вбудован╕ керування пам'яттю (GetMem/FreeMem/ReallocMem).
+#   - п╡п╠я┐п╢п╬п╡п╟п╫я√ п╨п╣я─я┐п╡п╟п╫п╫я▐ п©п╟п╪'я▐я┌я┌я▌ (GetMem/FreeMem/ReallocMem).
 driver=1
 parse=16
 codegen=11
 #
-# Замикання uses в╕д kistochka.lpr (обчислено з самого файла): саме ц╕
-# модул╕ - ст╕на самозб╕рки, решта (самотести, зв╕ти) показу╓ться окремо.
-# driver - чи збира╓ К╕сточка власний драйвер (0/1); це головна м╕ра.
+# п≈п╟п╪п╦п╨п╟п╫п╫я▐ uses п╡я√п╢ kistochka.lpr (п╬п╠я┤п╦я│п╩п╣п╫п╬ п╥ я│п╟п╪п╬пЁп╬ я└п╟п╧п╩п╟): я│п╟п╪п╣ я├я√
+# п╪п╬п╢я┐п╩я√ - я│я┌я√п╫п╟ я│п╟п╪п╬п╥п╠я√я─п╨п╦, я─п╣я┬я┌п╟ (я│п╟п╪п╬я┌п╣я│я┌п╦, п╥п╡я√я┌п╦) п©п╬п╨п╟п╥я┐я■я┌я▄я│я▐ п╬п╨я─п╣п╪п╬.
+# driver - я┤п╦ п╥п╠п╦я─п╟я■ п я√я│я┌п╬я┤п╨п╟ п╡п╩п╟я│п╫п╦п╧ п╢я─п╟п╧п╡п╣я─ (0/1); я├п╣ пЁп╬п╩п╬п╡п╫п╟ п╪я√я─п╟.
 core=kistochka_ast.pas
 core=kistochka_lexer.pas
 core=kistochka_parser.pas

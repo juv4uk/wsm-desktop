@@ -1,10 +1,10 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 Vyshnia authors }
-{ Самотест предикат╕в bazar_guix_signature: ш╕стнадцятковий рядок ╕
-  безпечний п╕дпис. Сам перев╕рювач п╕дпису не запуска╓ться. }
+{ п║п╟п╪п╬я┌п╣я│я┌ п©я─п╣п╢п╦п╨п╟я┌я√п╡ bazar_guix_signature: я┬я√я│я┌п╫п╟п╢я├я▐я┌п╨п╬п╡п╦п╧ я─я▐п╢п╬п╨ я√
+  п╠п╣п╥п©п╣я┤п╫п╦п╧ п©я√п╢п©п╦я│. п║п╟п╪ п©п╣я─п╣п╡я√я─я▌п╡п╟я┤ п©я√п╢п©п╦я│я┐ п╫п╣ п╥п╟п©я┐я│п╨п╟я■я┌я▄я│я▐. }
 program bazar_guix_signature_selftest;
 
-{$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, bazar_guix_signature;
@@ -25,26 +25,26 @@ begin
   Failures := 0;
 
   { IsHexText }
-  Check(not IsHexText(''), 'порожн╕й рядок не ш╕стнадцятковий');
-  Check(IsHexText('abc'), 'нижн╕й рег╕стр - ш╕стнадцятковий');
-  Check(IsHexText('ABC'), 'верхн╕й рег╕стр - ш╕стнадцятковий');
-  Check(IsHexText('0123456789abcdefABCDEF'), 'ус╕ цифри разом');
-  Check(not IsHexText('xyz'), 'л╕тери поза a-f в╕дхиляються');
-  Check(not IsHexText('ab c'), 'проб╕л в╕дхиля╓ться');
-  Check(not IsHexText('ab;c'), 'крапка з комою в╕дхиля╓ться');
+  Check(not IsHexText(''), 'п©п╬я─п╬п╤п╫я√п╧ я─я▐п╢п╬п╨ п╫п╣ я┬я√я│я┌п╫п╟п╢я├я▐я┌п╨п╬п╡п╦п╧');
+  Check(IsHexText('abc'), 'п╫п╦п╤п╫я√п╧ я─п╣пЁя√я│я┌я─ - я┬я√я│я┌п╫п╟п╢я├я▐я┌п╨п╬п╡п╦п╧');
+  Check(IsHexText('ABC'), 'п╡п╣я─я┘п╫я√п╧ я─п╣пЁя√я│я┌я─ - я┬я√я│я┌п╫п╟п╢я├я▐я┌п╨п╬п╡п╦п╧');
+  Check(IsHexText('0123456789abcdefABCDEF'), 'я┐я│я√ я├п╦я└я─п╦ я─п╟п╥п╬п╪');
+  Check(not IsHexText('xyz'), 'п╩я√я┌п╣я─п╦ п©п╬п╥п╟ a-f п╡я√п╢я┘п╦п╩я▐я▌я┌я▄я│я▐');
+  Check(not IsHexText('ab c'), 'п©я─п╬п╠я√п╩ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐');
+  Check(not IsHexText('ab;c'), 'п╨я─п╟п©п╨п╟ п╥ п╨п╬п╪п╬я▌ п╡я√п╢я┘п╦п╩я▐я■я┌я▄я│я▐');
 
   { IsSafeSignatureLabel }
-  Check(not IsSafeSignatureLabel(''), 'порожн╕й п╕дпис небезпечний');
-  Check(IsSafeSignatureLabel('nix-sig'), 'звичайний п╕дпис безпечний');
-  Check(IsSafeSignatureLabel('key-1.example'), 'крапка й деф╕с безпечн╕');
-  Check(not IsSafeSignatureLabel('a;b'), 'крапка з комою небезпечна');
-  Check(not IsSafeSignatureLabel('a b'), 'проб╕л небезпечний');
-  Check(not IsSafeSignatureLabel('a' + #9), 'табуляц╕я небезпечна');
-  Check(not IsSafeSignatureLabel('a' + #127), 'DEL небезпечний');
-  Check(not IsSafeSignatureLabel('a' + #1), 'керуючий байт небезпечний');
+  Check(not IsSafeSignatureLabel(''), 'п©п╬я─п╬п╤п╫я√п╧ п©я√п╢п©п╦я│ п╫п╣п╠п╣п╥п©п╣я┤п╫п╦п╧');
+  Check(IsSafeSignatureLabel('nix-sig'), 'п╥п╡п╦я┤п╟п╧п╫п╦п╧ п©я√п╢п©п╦я│ п╠п╣п╥п©п╣я┤п╫п╦п╧');
+  Check(IsSafeSignatureLabel('key-1.example'), 'п╨я─п╟п©п╨п╟ п╧ п╢п╣я└я√я│ п╠п╣п╥п©п╣я┤п╫я√');
+  Check(not IsSafeSignatureLabel('a;b'), 'п╨я─п╟п©п╨п╟ п╥ п╨п╬п╪п╬я▌ п╫п╣п╠п╣п╥п©п╣я┤п╫п╟');
+  Check(not IsSafeSignatureLabel('a b'), 'п©я─п╬п╠я√п╩ п╫п╣п╠п╣п╥п©п╣я┤п╫п╦п╧');
+  Check(not IsSafeSignatureLabel('a' + #9), 'я┌п╟п╠я┐п╩я▐я├я√я▐ п╫п╣п╠п╣п╥п©п╣я┤п╫п╟');
+  Check(not IsSafeSignatureLabel('a' + #127), 'DEL п╫п╣п╠п╣п╥п©п╣я┤п╫п╦п╧');
+  Check(not IsSafeSignatureLabel('a' + #1), 'п╨п╣я─я┐я▌я┤п╦п╧ п╠п╟п╧я┌ п╫п╣п╠п╣п╥п©п╣я┤п╫п╦п╧');
 
-  WriteLn('bazar_guix_signature selftest: ', Failures, ' збо╖в');
+  WriteLn('bazar_guix_signature selftest: ', Failures, ' п╥п╠п╬я≈п╡');
   if Failures = 0 then
-    WriteLn('ус╕ перев╕рки пройдено');
+    WriteLn('я┐я│я√ п©п╣я─п╣п╡я√я─п╨п╦ п©я─п╬п╧п╢п╣п╫п╬');
   Halt(Failures);
 end.
