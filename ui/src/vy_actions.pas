@@ -229,15 +229,33 @@ begin
   Result := True;
 end;
 
+procedure AppendActionIdentifier(var Error: TActionError;
+  const Identifier: string);
+var
+  I: LongInt;
+begin
+  if (Length(Identifier) > ActionIdentifierMax) or
+     not ValidToken(Identifier) then
+    Exit;
+  for I := 1 to Length(Identifier) do
+  begin
+    if Length(Error) >= ActionErrorMax then
+      Exit;
+    SetLength(Error, Length(Error) + 1);
+    Error[Length(Error)] := Identifier[I];
+  end;
+end;
+
 function ActionSourceValid(const Source: TActionSource): Boolean;
 begin
+  if (Ord(Source.Kind) < Ord(askUnowned)) or
+     (Ord(Source.Kind) > Ord(askService)) then
+    Exit(False);
   case Source.Kind of
     askApplication, askKernel, askDevice, askService:
       Result := ValidToken(Source.Identifier);
     askUnowned:
       Result := False;
-  else
-    Result := False;
   end;
 end;
 
@@ -304,6 +322,12 @@ begin
     Error := 'дія має належати хоча б одному контексту';
     Exit(False);
   end;
+  if (Ord(Action.Availability) < Ord(aaEnabled)) or
+     (Ord(Action.Availability) > Ord(aaDisabled)) then
+  begin
+    Error := 'невідомий стан дії';
+    Exit(False);
+  end;
   case Action.Availability of
     aaEnabled:
       if Action.DisabledReason <> '' then
@@ -317,9 +341,6 @@ begin
         Error := 'вимкнена дія потребує пояснення';
         Exit(False);
       end;
-  else
-    Error := 'невідомий стан дії';
-    Exit(False);
   end;
   if Action.Shortcut.Present then
   begin
@@ -445,13 +466,15 @@ begin
     Exit(False);
   if FindActionBySource(Registry, Action.Source, Action.Identifier) >= 0 then
   begin
-    Error := 'повторний ідентифікатор дії у джерелі: ' + Action.Identifier;
+    Error := 'повторний ідентифікатор дії у джерелі: ';
+    Error := Error + Action.Identifier;
     Exit(False);
   end;
   if Action.Shortcut.Present and
      (ActionRegistryFindShortcut(Registry, Action.Shortcut.Key, Action.Shortcut.Modifiers) >= 0) then
   begin
-    Error := 'клавіша вже належить іншій дії: ' + Action.Identifier;
+    Error := 'клавіша вже належить іншій дії: ';
+    Error := Error + Action.Identifier;
     Exit(False);
   end;
   if Registry.Count >= ActionMax then
@@ -608,6 +631,12 @@ begin
     Error := 'індекс дії поза реєстром';
     Exit(False);
   end;
+  if (Ord(Availability) < Ord(aaEnabled)) or
+     (Ord(Availability) > Ord(aaDisabled)) then
+  begin
+    Error := 'невідомий стан дії';
+    Exit(False);
+  end;
   case Availability of
     aaEnabled:
       if DisabledReason <> '' then
@@ -621,9 +650,6 @@ begin
         Error := 'вимкнена дія потребує пояснення';
         Exit(False);
       end;
-  else
-    Error := 'невідомий стан дії';
-    Exit(False);
   end;
   Registry.Items[Index].Availability := Availability;
   Registry.Items[Index].DisabledReason := DisabledReason;
@@ -651,7 +677,8 @@ begin
         Break;
   if (I < 0) or (I >= Registry.Count) then
   begin
-    Error := 'невідома дія без власника: ' + Identifier;
+    Error := 'невідома дія без власника: ';
+    AppendActionIdentifier(Error, Identifier);
     Exit(False);
   end;
   if Registry.Items[I].Source.Kind <> askUnowned then
@@ -684,12 +711,14 @@ begin
   I := ActionRegistryFindIdFromSource(Registry, Source, Identifier);
   if I < 0 then
   begin
-    Error := 'невідома дія цього джерела: ' + Identifier;
+    Error := 'невідома дія цього джерела: ';
+    AppendActionIdentifier(Error, Identifier);
     Exit(False);
   end;
   if not ActionSourceEqual(Registry.Items[I].Source, Source) then
   begin
-    Error := 'джерело не володіє дією: ' + Identifier;
+    Error := 'джерело не володіє дією: ';
+    AppendActionIdentifier(Error, Identifier);
     Exit(False);
   end;
   Result := ActionRegistrySetStateAt(Registry, I, Availability,

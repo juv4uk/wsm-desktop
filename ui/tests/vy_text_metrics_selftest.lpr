@@ -50,6 +50,12 @@ begin
   end;
 end;
 
+function FormatDetailUtf8(const Fmt: UTF8String;
+  const Args: array of const): RawByteString;
+begin
+  Result := RawByteString(UTF8Encode(SysUtils.Format(UnicodeString(Fmt), Args)));
+end;
+
 { ------------------------------------------------------------------ }
 { Довідкові засоби                                        }
 { ------------------------------------------------------------------ }
@@ -292,10 +298,13 @@ begin
   { Адитивність: width(A+B) = width(A) + Gap + width(B). }
   T := 'Командер';
   Check('адитивність ширини',
-    TextWidth(T + ' ' + 'Налаштування') =
-      TextWidth(T) + GlyphGap + TextWidth(' ') + GlyphGap +
-      TextWidth('Налаштування'),
-    IntToStr(TextWidth(T + ' ' + 'Налаштування')));
+    TextWidthUtf8(RawByteString(T) + RawByteString(' ') +
+      RawByteString('Налаштування')) =
+      TextWidthUtf8(RawByteString(T)) + GlyphGap +
+      TextWidthUtf8(RawByteString(' ')) + GlyphGap +
+      TextWidthUtf8(RawByteString('Налаштування')),
+    IntToStr(TextWidthUtf8(RawByteString(T) + RawByteString(' ') +
+      RawByteString('Налаштування'))));
 
   { Довший рядок ширший: TextWidth монотонна за додаванням літери. }
   Pos := 1;
@@ -309,7 +318,7 @@ begin
     T := Copy(S, 1, Pos - 1);
     if TextWidth(T) <= W then
     begin
-      Check(Format('ширина росте на позиції %d', [Pos]), False,
+      Check(FormatDetailUtf8('ширина росте на позиції %d', [Pos]), False,
         Format('%d <= %d', [TextWidth(T), W]));
       Break;
     end;
@@ -321,7 +330,7 @@ begin
   Pos := 1;
   Prev := 0;
   I := 0;
-  { Length константи-літерала з {\$CODEPAGE UTF8} рахує символи, а Pos -
+  { Length константи-літерала з директивою CODEPAGE UTF8 рахує символи, а Pos -
     байти, тому беремо байтову довжину явно. }
   while Pos <= Length(AnsiString(S)) do
   begin
@@ -400,7 +409,7 @@ begin
       Break;
     end;
   Check('таблиця кодів строго зростає', Bad < 0,
-    Format('порушено на індексі %d', [Bad]));
+    FormatDetailUtf8('порушено на індексі %d', [Bad]));
 
   { Двійковий пошук у модулі мусить знайти кожну літеру таблиці:
     звіряємо з лінійним пошуком у цьому файлі. }
@@ -412,7 +421,7 @@ begin
       Break;
     end;
   Check('HasGlyph істинне для кожної літери таблиці', Bad < 0,
-    Format('не знайдено індекс %d', [Bad]));
+    FormatDetailUtf8('не знайдено індекс %d', [Bad]));
 
   Bad := -1;
   for I := 0 to GlyphCount - 1 do
@@ -422,7 +431,7 @@ begin
       Break;
     end;
   Check('GlyphW збігається з GlyphWidth для кожної літери', Bad < 0,
-    Format('розбіжність на індексі %d', [Bad]));
+    FormatDetailUtf8('розбіжність на індексі %d', [Bad]));
 
   Bad := -1;
   for I := 0 to GlyphCount - 1 do
@@ -432,7 +441,7 @@ begin
       Break;
     end;
   Check('ширина кожної літери додатна', Bad < 0,
-    Format('нульова ширина на індексі %d', [Bad]));
+    FormatDetailUtf8('нульова ширина на індексі %d', [Bad]));
 
   { Літери поза таблицею не мають глифа. }
   Check('U+0000 без глифа', not HasGlyph(0));
@@ -460,7 +469,7 @@ begin
       Break;
     end;
   Check('код між сусідніми літерами не знаходиться', Bad < 0,
-    Format('хибне спрацювання на індексі %d', [Bad]));
+    FormatDetailUtf8('хибне спрацювання на індексі %d', [Bad]));
 end;
 
 { Скільки пікселів у кадрі розійшлися з очікуваними. Очікуване береться
@@ -533,7 +542,8 @@ begin
   Check('DrawText(''A'') повертає X + GlyphW(''A'')', R = X0 + W, IntToStr(R));
   Check('DrawText(''A'') кладе рівно біти літери A',
     MaskMismatch(F, X0, Y0, Idx, True, False) = 0,
-    Format('%d пікселів розійшлися', [MaskMismatch(F, X0, Y0, Idx, True, False)]));
+    FormatDetailUtf8('%d пікселів розійшлися',
+      [MaskMismatch(F, X0, Y0, Idx, True, False)]));
   Check('DrawText(''A'') не малює поза коміркою літери',
     BlackOutside(F, X0, Y0, X0 + W, Y0 + FontCellH) = 0,
     IntToStr(BlackOutside(F, X0, Y0, X0 + W, Y0 + FontCellH)));
@@ -546,7 +556,7 @@ begin
     R = X0 + GlyphWidth[Idx], IntToStr(R));
   Check('DrawText(В) кладе рівно біти літери В',
     MaskMismatch(F, X0, Y0, Idx, True, False) = 0,
-    Format('%d пікселів розійшлися',
+    FormatDetailUtf8('%d пікселів розійшлися',
       [MaskMismatch(F, X0, Y0, Idx, True, False)]));
 
   { 3. Два символи: крок = ширина + проміжок. }
@@ -590,7 +600,7 @@ begin
     R = X0 + GlyphWidth[Idx], IntToStr(R));
   Check('DrawTextDim кладе рівно пікселі шахового порядку',
     MaskMismatch(G, X0, Y0, Idx, True, True) = 0,
-    Format('%d пікселів розійшлися',
+    FormatDetailUtf8('%d пікселів розійшлися',
       [MaskMismatch(G, X0, Y0, Idx, True, True)]));
   Check('DrawTextDim не малює поза коміркою літери',
     BlackOutside(G, X0, Y0, X0 + GlyphWidth[Idx], Y0 + FontCellH) = 0);
