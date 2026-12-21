@@ -5,7 +5,11 @@
 
   Базові імпорти wasi_snapshot_preview1: args_sizes_get, args_get,
   fd_read (fd 0 = stdin), fd_write (fd 1 = stdout, 2 = stderr),
-  fd_fdstat_get і proc_exit. Якщо хост явно видав
+  fd_fdstat_get і proc_exit. Ще шість викликів - environ_sizes_get,
+  environ_get, clock_time_get, fd_prestat_get, fd_prestat_dir_name і
+  fd_filestat_set_size - розв'язуються лише тому, що їх імпортує RTL під
+  зовнішнім wasm-ld; нічого не видають: середовище порожнє, час - стала 0,
+  preopen і обрізання розміру - ErrBadF. Якщо хост явно видав
   теку через WasiHostGrantDir, додаються path_open, fd_seek, fd_tell і fd_close -
   лише для файлів у цій теці. fd_fdstat_get описує stdin/stdout/stderr та відкриті
   файлові дескриптори, але не відкриває нових шляхів. Мережа, годинник
@@ -84,6 +88,12 @@ const
   IdFdSeek = 8;
   IdFdFdstatGet = 9;
   IdFdTell = 10;
+  IdEnvironSizes = 11;
+  IdEnvironGet = 12;
+  IdClockTimeGet = 13;
+  IdFdPrestatGet = 14;
+  IdFdPrestatDirName = 15;
+  IdFdFilestatSetSize = 16;
   ErrBadF = 8;
   ErrFault = 21;
   ErrNoSpc = 28;
@@ -132,6 +142,24 @@ begin
     Тому вимагаємо, щоб Root був справжньою текою. }
   else if Name = 'fd_fdstat_get' then
     Result := IdFdFdstatGet
+  { Ці шість викликів FPC-івський RTL імпортує, коли модуль зібрано
+    зовнішнім wasm-ld: внутрішній лінкер вирізав ці шматки разом з
+    імпортами, а wasm-ld тягне їх цілком. Розв'язуємо їх, але нічого не
+    видаємо: середовище порожнє, годинник - стала 0, preopen і обрізання
+    розміру - ErrBadF. Так модуль запускається, а межа пісочниці не
+    рухається. }
+  else if Name = 'environ_sizes_get' then
+    Result := IdEnvironSizes
+  else if Name = 'environ_get' then
+    Result := IdEnvironGet
+  else if Name = 'clock_time_get' then
+    Result := IdClockTimeGet
+  else if Name = 'fd_prestat_get' then
+    Result := IdFdPrestatGet
+  else if Name = 'fd_prestat_dir_name' then
+    Result := IdFdPrestatDirName
+  else if Name = 'fd_filestat_set_size' then
+    Result := IdFdFilestatSetSize
   else if (Ctx <> nil) and WasiFilesHasRoot(PHost(Ctx)^.Files) and (Name = 'fd_tell') then
     Result := IdFdTell
   else if (Ctx <> nil) and WasiFilesHasRoot(PHost(Ctx)^.Files) and (Name = 'path_open') then
@@ -324,6 +352,47 @@ begin
           Res := ErrFault
         else
           Res := 0;
+      end;
+    IdEnvironSizes:
+      begin
+        if NArgs <> 2 then Exit(wtHost);
+        if WasmMemWrite(I^, LongInt(A[0]), Le32(0)) and
+           WasmMemWrite(I^, LongInt(A[1]), Le32(0)) then
+          Res := 0
+        else
+          Res := ErrFault;
+      end;
+    IdEnvironGet:
+      begin
+        { Змінних середовища немає, тож писати в пам'ять гостя нічого. }
+        if NArgs <> 2 then Exit(wtHost);
+        Res := 0;
+      end;
+    IdClockTimeGet:
+      begin
+        { Годинник не видається: стала 0 замість часу хоста. }
+        if NArgs <> 3 then Exit(wtHost);
+        if WasmMemWrite(I^, LongInt(A[2]), Le64(0)) then
+          Res := 0
+        else
+          Res := ErrFault;
+      end;
+    IdFdPrestatGet:
+      begin
+        { preopen не видано: кожен fd понад 2 - не тека. }
+        if NArgs <> 2 then Exit(wtHost);
+        Res := ErrBadF;
+      end;
+    IdFdPrestatDirName:
+      begin
+        if NArgs <> 3 then Exit(wtHost);
+        Res := ErrBadF;
+      end;
+    IdFdFilestatSetSize:
+      begin
+        { Розмір не обрізаємо: файлів не видано, а потоки розміру не мають. }
+        if NArgs <> 2 then Exit(wtHost);
+        Res := ErrBadF;
       end;
     IdFdWrite:
       begin
