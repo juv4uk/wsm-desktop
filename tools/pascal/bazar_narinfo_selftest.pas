@@ -7,7 +7,7 @@ program bazar_narinfo_selftest;
 {$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
-  SysUtils, bazar_narinfo;
+  SysUtils, bazar_narinfo, cwstring, wsm_utf8_locale;
 
 const
   Nix32Alphabet = '0123456789abcdfghijklmnpqrsvwxyz';

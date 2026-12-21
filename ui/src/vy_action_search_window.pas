@@ -41,7 +41,7 @@ procedure ActionSearchModelInit(var M: TActionSearchModel);
 { Будує діалог вікна: підписи, поле, список і кнопки. }
 procedure ActionSearchBuildDialog(var D: TDialog);
 { Запит із поля вікна. ShortString, як і поле: байти лишаються байтами
-  UTF-8, тож порівняння з підписами не перекодовує рядок. }
+  KOI8-U, тож порівняння з підписами не перекодовує рядок. }
 function ActionSearchQueryOf(const D: TDialog): ShortString;
 { Перебудовує модель під запит. False: запит не змінився, рядки ті самі.
   Force = True потрібен при відкритті вікна: поле ще порожнє, а доступність
@@ -88,8 +88,8 @@ end;
 { Підпис сполучення для списку. Реєстр зберігає специфікацію малими літерами
   ("ctrl+shift+p"), а людина бачить її так, як у пунктах меню й у
   docs/UI-SHORTCUTS.md: "Ctrl+Shift+P". Регістр піднімаємо лише в підписі й
-  лише в ASCII, тож затверджене сполучення лишається тим самим. ShortString
-  зберігає байтове поле підпису, а сама комбінація є ASCII. }
+  лише в ASCII, тож затверджене сполучення лишається тим самим. ShortString з
+  тієї самої причини, що й запит: байти не перекодовуються при склеюванні. }
 function BindingLabel(Key, Mods: LongInt): ShortString;
 var
   S: string;
@@ -108,15 +108,15 @@ begin
 end;
 
 { Скільки ще дій не влізло в рядки. Узгодження з числом: 1 дія, 2-4 дії, 5+ дій.
-  ShortString: обмежене UTF-8-поле, довжина рахується в байтах. }
+  ShortString: підпис лишається байтами KOI8-U, як і решта рядків вікна. }
 function HiddenText(Hidden: LongInt): ShortString;
 begin
   if Hidden = 1 then
     Result := '... ще 1 дія - уточніть запит'
   else if (Hidden >= 2) and (Hidden <= 4) then
-    Result := '... ще ' + OsIntToStr(Hidden) + ' дії - уточніть запит'
+    Result := '... ще ' + IntToStr(Hidden) + ' дії - уточніть запит'
   else
-    Result := '... ще ' + OsIntToStr(Hidden) + ' дій - уточніть запит';
+    Result := '... ще ' + IntToStr(Hidden) + ' дій - уточніть запит';
 end;
 
 function ActionSearchFill(var M: TActionSearchModel; const Query: ShortString;
@@ -129,9 +129,10 @@ var
   ProgramName: ShortString;
   Command, I, Hidden: LongInt;
   EntryText: string;
-  { Hint має той самий обмежений байтовий тип, що й причина в дії. }
+  { Hint саме ShortString: у string підпис із джерела отримав би кодову
+    сторінку літерала, і склеювання перекодувало б кирилицю в "?". }
   Hint: ShortString;
-  ReasonSuffix: string;
+  Tail: string;
   Live, Enabled: Boolean;
 begin
   Result := False;
@@ -160,10 +161,11 @@ begin
     if M.Count >= ActionSearchRows then
       Continue;
 
-    { Рядок списку має 47 байтів (string[47] у vy_ctrl). Для вимкненої дії
-      пояснення має пріоритет: коли підпис і причина не вміщуються разом,
-      показуємо ціле пояснення замість відрізаного тексту. Назву програми
-      додаємо лише тоді, коли весь рядок уміщується. }
+    { Підпис рядка: "дія [клавіша]" і, для вимкненої, причина. Назва програми
+      стоїть спереду лише тоді, коли рядок влазить цілком: рядок списку - це
+      47 байтів (string[47] у vy_ctrl). Інакше причину зберігаємо, а назву
+      програми відкидаємо, бо людина має бачити, чому дія сіра, а не обрізане
+      посеред слова пояснення. }
     EntryText := Spec.Caption;
     if Spec.Shortcut.Present then
       EntryText := EntryText + ' [' + BindingLabel(Spec.Shortcut.Key,
@@ -172,18 +174,22 @@ begin
     begin
       Hint := Spec.DisabledReason;
       if (Hint = '') and (not Live) then
-      begin
-        Hint := 'відкрийте ' + ProgramName;
-        if Length(Hint) > ActionSearchRowMax then
-          Hint := 'відкрийте програму';
-      end;
+        Hint := 'відкрийте програму';
       if Hint = '' then
         Hint := 'недоступно';
-      ReasonSuffix := ' - ' + Hint;
-      if Length(EntryText) + Length(ReasonSuffix) <= ActionSearchRowMax then
-        EntryText := EntryText + ReasonSuffix
+      { Причина мусить дійти до людини ЦІЛОЮ. У UTF-8 рядок став удвічі
+        довшим за байтами, і просте дописування причини з подальшою
+        обрізкою з'їдало саме її ('Відкрити налаштування - відкрийте
+        програму' - 78 байтів на 47). Тому ріжемо підпис дії, а хвіст
+        лишаємо. }
+      Tail := ' - ' + Hint;
+      if Length(Tail) >= ActionSearchRowMax then
+        EntryText := Utf8SafeTruncate(Tail, ActionSearchRowMax)
+      else if Length(EntryText) + Length(Tail) > ActionSearchRowMax then
+        EntryText := Utf8SafeTruncate(EntryText,
+          ActionSearchRowMax - Length(Tail) - 3) + '...' + Tail
       else
-        EntryText := Utf8SafeTruncate(Hint, ActionSearchRowMax);
+        EntryText := EntryText + Tail;
     end;
     if Length(ProgramName) + 2 + Length(EntryText) <= ActionSearchRowMax then
       EntryText := ProgramName + ': ' + EntryText;

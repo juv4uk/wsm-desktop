@@ -4,7 +4,7 @@
 program bazar_manifest_selftest;
 
 uses
-  SysUtils, bazar_manifest;
+  SysUtils, bazar_manifest, cwstring, wsm_utf8_locale;
 
 const
   CacheIndex =

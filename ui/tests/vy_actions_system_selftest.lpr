@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 program vy_actions_system_selftest;
 {$mode objfpc}{$H+}{$CODEPAGE UTF8}
-uses SysUtils, vy_actions, vy_actions_system, vy_wm, vy_app, vy_cells,
+uses {$IFDEF UNIX}cwstring,{$ENDIF} SysUtils, vy_actions, vy_actions_system, vy_wm, vy_app, vy_cells,
   vy_actions_power_menu;
 var Fails, Checks: LongInt; R: TActionRegistry; E: TActionError;
     Cap: TPowerCapability;
@@ -18,9 +18,9 @@ begin
 end;
 
 begin
-  { Внутрішній текст - KOI8-U (літерали CP21866); локаль ранера дає CP_NONE. }
-  DefaultSystemCodePage := 21866;
-  SetMultiByteConversionCodePage(21866);
+  { Внутрішній текст - UTF-8 (літерали CP65001); локаль ранера дає CP_NONE. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   Fails := 0; Checks := 0;
   WriteLn('== Системні дії ==');
 

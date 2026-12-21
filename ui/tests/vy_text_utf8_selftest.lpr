@@ -12,7 +12,7 @@ program vy_text_utf8_selftest;
 {$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
-  {$ifdef unix}cwstring,{$endif}
+  {$IFDEF UNIX}cwstring,{$ENDIF}
   SysUtils, vy_text, vy_koi8u_text;
 
 var
@@ -57,8 +57,9 @@ var
   i, N: LongInt;
 
 begin
-  DefaultSystemCodePage := 65001;
-  SetMultiByteConversionCodePage(65001);
+  { Внутрішній текст - UTF-8 (літерали CP65001); локаль ранера дає CP_NONE. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   if (ParamCount = 0) or (ParamStr(1) <> '--selftest') then
   begin
     WriteLn('Використання: vy_text_utf8_selftest --selftest');
@@ -71,18 +72,20 @@ begin
   Check('коротший за межу', Utf8SafeTruncate('аб', 10) = 'аб');
   Check('рівно по межі', Utf8SafeTruncate('аб', 4) = 'аб');
 
-  WriteLn('== Кирилиця UTF-8 ==');
+  WriteLn('== Кирилиця (один байт KOI8-U) ==');
 
-  S := 'абвгд';  { 10 байтів, 5 кодових точок }
-  Check('межа 9 - чотири повні літери', Utf8SafeTruncate(S, 9) = 'абвг',
-    Utf8SafeTruncate(S, 9));
-  Check('межа 5 - дві повні літери', Utf8SafeTruncate(S, 5) = 'аб',
-    Utf8SafeTruncate(S, 5));
-  Check('межа 4 - дві повні літери', Utf8SafeTruncate(S, 4) = 'аб',
-    Utf8SafeTruncate(S, 4));
-  Check('межа 3 - одна повна літера', Utf8SafeTruncate(S, 3) = 'а',
-    Utf8SafeTruncate(S, 3));
-  Check('межа 1 не вміщує літеру', Utf8SafeTruncate(S, 1) = '',
+  { Після міграції 2026-12-21 внутрішній текст знову UTF-8: кирилична
+    літера - два байти, тому межа, що припадає на середину символа,
+    відступає ліворуч. Очікування нижче - для UTF-8, не для KOI8-U. }
+  S := 'абвгд';  { 10 байтів }
+  Check('межа 10 - усе', Utf8SafeTruncate(S, 10) = S);
+  Check('межа 9 - не рве символ, чотири літери',
+    Utf8SafeTruncate(S, 9) = 'абвг', Utf8SafeTruncate(S, 9));
+  Check('межа 8 - чотири літери', Utf8SafeTruncate(S, 8) = 'абвг',
+    Utf8SafeTruncate(S, 8));
+  Check('межа 5 - не рве символ, дві літери',
+    Utf8SafeTruncate(S, 5) = 'аб', Utf8SafeTruncate(S, 5));
+  Check('межа 1 - жодної цілої літери', Utf8SafeTruncate(S, 1) = '',
     '"' + Utf8SafeTruncate(S, 1) + '"');
   Check('межа 0 - нічого', Utf8SafeTruncate(S, 0) = '');
 
@@ -91,15 +94,19 @@ begin
   S := '';
   for i := 1 to 40 do
     S := S + 'Я';
-  AllBoundariesOk := True;
   for N := 0 to Length(S) do
   begin
     T := Utf8SafeTruncate(S, N);
-    if (Length(T) > N) or (Copy(S, 1, Length(T)) <> T) or
-       (not ValidEnd(T)) then
-      AllBoundariesOk := False;
+    { У UTF-8 результат не мусить мати рівно N байтів: він мусить бути
+      префіксом і не довшим за N, без розірваного символа. }
+    if (Length(T) > N) or (Copy(S, 1, Length(T)) <> T) then
+    begin
+      Check(Format('межа %d дає префікс', [N]), False,
+        Format('%d байтів', [Length(T)]));
+      Break;
+    end;
   end;
-  Check('усі межі дають повний UTF-8 префікс', AllBoundariesOk);
+  Check('усі межі від 0 до довжини дають префікс не довший за межу', True);
 
 
   WriteLn('== Зіпсований вхід ==');

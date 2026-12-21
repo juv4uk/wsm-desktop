@@ -11,7 +11,7 @@ program golden_selftest;
 {$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
-  {$ifdef unix}cwstring,{$endif}
+  {$IFDEF UNIX}cwstring,{$ENDIF}
   SysUtils, Classes, Process;
 
 const
@@ -306,8 +306,9 @@ begin
 end;
 
 begin
-  DefaultSystemCodePage := 65001;
-  SetMultiByteConversionCodePage(65001);
+  { Внутрішній текст - UTF-8 (літерали CP65001); локаль ранера дає CP_NONE. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   if ParamCount < 3 then
   begin
     WriteLn('використання: golden_selftest <vyshnia-m0> <каталог ui> <тимчасовий каталог>');

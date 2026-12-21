@@ -12,7 +12,7 @@ program wsm_validate_selection;
 {$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
-  SysUtils, Classes, fpjson, jsonparser;
+  SysUtils, Classes, fpjson, jsonparser, cwstring;
 
 var
   FailCode: string = '';

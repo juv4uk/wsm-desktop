@@ -11,8 +11,7 @@ uses
   SysUtils, Classes, wsm_gpt_image
 {$IFDEF UNIX}
   , BaseUnix
-{$ENDIF}
-  ;
+{$ENDIF}, cwstring;
 
 const
   MiB = Int64(1024) * 1024;

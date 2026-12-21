@@ -13,7 +13,7 @@ program wsm_validate_plan;
 
 
 uses
-  SysUtils, Classes, fpjson, jsonparser, wsm_canonical, bazar_sha256;
+  SysUtils, Classes, fpjson, jsonparser, wsm_canonical, bazar_sha256, cwstring;
 
 const
   BACKEND_ID = 'guix';

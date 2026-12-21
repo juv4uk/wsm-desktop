@@ -1,10 +1,8 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 program vy_install_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
-
-uses
-  {$ifdef unix}cwstring,{$endif}
+{$mode objfpc}{$H+}uses{$CODEPAGE UTF8}
+  {$IFDEF UNIX}cwstring,{$ENDIF}
   Classes,
   SysUtils,
   vy_install,
@@ -254,8 +252,9 @@ begin
 end;
 
 begin
-  DefaultSystemCodePage := 65001;
-  SetMultiByteConversionCodePage(65001);
+  { Внутрішній текст - UTF-8 (літерали CP65001); локаль ранера дає CP_NONE. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   { The expected fixture is UTF-8; do not transcode Ukrainian labels to the
     runner's ASCII/C locale when writing the model snapshot. }
   SetTextCodePage(Output, CP_UTF8);

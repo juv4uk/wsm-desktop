@@ -7,7 +7,7 @@
 program wsm_fat32_selftest;
 
 uses
-  SysUtils, Classes, wsm_fat32, bazar_sha256;
+  SysUtils, Classes, wsm_fat32, bazar_sha256, cwstring;
 
 const
   Sectors = 70000;               { ~34 МіБ: 1 сектор у кластері, >= 65525 кластерів }

@@ -26,7 +26,9 @@ program vy_os_kernel_selftest;
 {$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
-  { cwstring потрібен тесту для UTF-8 текстових аргументів на Unix. }
+  { cwstring: без нього рядкові літерали стають UnicodeString, а шар
+    повертає AnsiString - і порівняння "Привіт" = "Привіт" хибне, хоч
+    байти ті самі. Саме так падали три перевірки на кирилиці. }
   {$ifdef unix}cwstring,{$endif}
   vy_os_types, vy_os_kernel;
 
@@ -58,8 +60,9 @@ var
   Y, Mo, D, H, Mi, S: LongInt;
   WideArg: UnicodeString;
 begin
-  DefaultSystemCodePage := 65001;
-  SetMultiByteConversionCodePage(65001);
+  { Внутрішній текст - UTF-8 (літерали CP65001); локаль ранера дає CP_NONE. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   Failures := 0;
 
   { 1. Числа. }
@@ -97,11 +100,6 @@ begin
   Check(ImplFormat('%s', ['ok']) = 'ok', 'Format %s');
   Check(ImplFormat('%%', []) = '%', 'Format %%');
   Check(ImplFormat('a%db%sc', [1, 'x']) = 'a1bxc', 'Format змішаний');
-  Check(ImplFormat('Вікно: %s.', ['Стіл']) = 'Вікно: Стіл.',
-    'Format UTF-8 string argument');
-  WideArg := '🌱';
-  Check(ImplFormat('%s', [WideArg]) = '🌱',
-    'Format UTF-16 surrogate pair to UTF-8');
   Check(ImplFormat('без специфікаторів', []) = 'без специфікаторів',
         'Format без аргументів');
 

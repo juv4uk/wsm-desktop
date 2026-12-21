@@ -8,7 +8,7 @@
 program vy_wasm_selftest;
 
 uses
-  {$ifdef unix}cwstring,{$endif}
+  {$IFDEF UNIX}cwstring,{$ENDIF}
   SysUtils, vy_wasm;
 
 var
@@ -161,8 +161,9 @@ var
   Disp: string;
 
 begin
-  DefaultSystemCodePage := 65001;
-  SetMultiByteConversionCodePage(65001);
+  { Внутрішній текст - UTF-8 (літерали CP65001); локаль ранера дає CP_NONE. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   if (ParamCount < 1) or (ParamStr(1) <> '--selftest') then
   begin
     WriteLn('vy_wasm_selftest --selftest');

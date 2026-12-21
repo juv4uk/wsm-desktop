@@ -10,7 +10,7 @@ program vy_install_pkgs_selftest;
 {$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
-  {$ifdef unix}cwstring,{$endif}
+  {$IFDEF UNIX}cwstring,{$ENDIF}
   SysUtils, vy_ctrl, vy_install, vy_install_hw, vy_install_pkgs, vy_install_app, vy_install_dlg;
 
 var
@@ -234,8 +234,9 @@ begin
 end;
 
 begin
-  DefaultSystemCodePage := 65001;
-  SetMultiByteConversionCodePage(65001);
+  { Внутрішній текст - UTF-8 (літерали CP65001); локаль ранера дає CP_NONE. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   TestSizes;
   TestNormalize;
   TestSummary;

@@ -5,7 +5,7 @@ program latunka_selftest;
 {$codepage utf8}
 
 uses
-  latunka;
+  latunka, cwstring;
 
 procedure Fail(const Name, Detail: ShortString);
 begin

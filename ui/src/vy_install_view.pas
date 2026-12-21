@@ -31,9 +31,13 @@ function InstallerViewKey(var View: TDialog; Key, Mods: LongInt): Boolean;
 function InstallerViewClick(var View: TDialog; X, Y: LongInt): Boolean;
 function InstallerViewSelfTest(out Failures, FrameFingerprint: string): Boolean;
 
-{ Історичну назву збережено для сумісності. Повертає UTF-8-префікс довжиною
-  не більшою за MaxBytes і не розриває кодову точку. }
-function Koi8UPrefix(const Value: string; MaxBytes: LongInt): string;
+{ Обрізає рядок до MaxBytes байтів, не розриваючи UTF-8-літеру. Внутрішній
+  текст - UTF-8, тому байтова межа НЕ збігається з межею літери: «Вікно» -
+  це 10 байтів, і обрізок на 5 байтах лишив би половину «к». Раніше тут
+  стояла KOI8-U-арифметика (байт = літера) під назвою Koi8UPrefix.
+  Винесено в interface, бо це єдина частина візуальної частини
+  інсталятора, яку можна перевірити без кадру. }
+function Utf8Prefix(const Value: string; MaxBytes: LongInt): string;
 
 implementation
 
@@ -48,7 +52,7 @@ begin
   Result := InstallerViewCommandBase + Ord(Command);
 end;
 
-function Koi8UPrefix(const Value: string; MaxBytes: LongInt): string;
+function Utf8Prefix(const Value: string; MaxBytes: LongInt): string;
 begin
   if MaxBytes <= 0 then
     Exit('');
@@ -57,31 +61,32 @@ end;
 
 function ViewLabel(const Value: string): string;
 begin
-  if Length(Value) <= 60 then
+  { Бюджет у байтах подвоєно разом із переходом на UTF-8: 120 байтів - це
+    ті самі ~60 літер, що й 60 байтів у KOI8-U. Інакше підпис обрізався б
+    удвічі раніше й показував "... - с..." замість "... - січний". }
+  if Length(Value) <= 120 then
     Result := Value
   else
-    Result := Koi8UPrefix(Value, 57) + '...';
+    Result := Utf8Prefix(Value, 114) + '...';
 end;
 
-{ UTF-8-фрагмент обмежено байтами; за можливості споживає хоча б одну кодову точку. }
+{ Шматок рядка до MaxBytes байтів, що НЕ рве UTF-8-літеру. Раніше тут
+  стояла KOI8-U-арифметика (байт = літера), і в UTF-8 шматок на 44 байти
+  лишав у рядку половину літери. Порожній шматок неможливий - інакше цикл
+  викликів не зсунувся б з місця, тому беремо хоча б одну літеру. }
 function NextUtf8Chunk(const Value: string; Start: LongInt;
   MaxBytes: LongInt; out Count: LongInt): string;
 var
   Tail: string;
   P: LongInt;
 begin
-  Count := 0;
-  if (MaxBytes <= 0) or (Start < 1) or (Start > Length(Value)) then
-    Exit('');
-  Tail := Copy(Value, Start, Length(Value) - Start + 1);
-  Result := Koi8UPrefix(Tail, MaxBytes);
+  Result := Utf8SafeTruncate(Copy(Value, Start, Length(Value) - Start + 1),
+    MaxBytes);
   Count := Length(Result);
-  if (Count = 0) and (Tail <> '') then
+  if Count < 1 then
   begin
-    P := 1;
-    NextCodePoint(Tail, P);
-    Count := P - 1;
-    Result := Copy(Tail, 1, Count);
+    Count := 1;
+    Result := Copy(Value, Start, 1);
   end;
 end;
 
@@ -111,7 +116,7 @@ begin
       while (ChunkLength < Length(Fact)) and
             (View.Ctl[ListIndex].ItemCount < ListMax) do
       begin
-        Chunk := NextUtf8Chunk(Fact, ChunkLength + 1, 44, ChunkSize);
+        Chunk := NextUtf8Chunk(Fact, ChunkLength + 1, 88, ChunkSize);
         DlgListAdd(View, ListIndex, Chunk);
         Inc(ChunkLength, ChunkSize);
       end;
@@ -143,7 +148,7 @@ var
 begin
   { Короткий стабільний ідентифікатор профілю має бути видимим першим;
     стан валідації не повинен витісняти його обрізанням підпису. }
-  Name := OsTrim(Evidence.ProfileSlug);
+  Name := Trim(Evidence.ProfileSlug);
   if Name = '' then
     Name := OsTrim(Evidence.ProfileVendor + ' ' + Evidence.ProfileModel);
   if Name = '' then
@@ -157,7 +162,7 @@ procedure AddEvidenceGroup(var View: TDialog; ListIndex: LongInt;
 begin
   if View.Ctl[ListIndex].ItemCount >= ListMax then
     Exit;
-  DlgListAdd(View, ListIndex, Koi8UPrefix(Category, 47));
+  DlgListAdd(View, ListIndex, Utf8Prefix(Category, 95));
   AddDetailItems(View, ListIndex, Details, EmptyText);
 end;
 
@@ -166,7 +171,7 @@ procedure AddMetadataValue(var View: TDialog; ListIndex: LongInt;
 begin
   if View.Ctl[ListIndex].ItemCount >= ListMax then
     Exit;
-  DlgListAdd(View, ListIndex, Koi8UPrefix(Caption, 47));
+  DlgListAdd(View, ListIndex, Utf8Prefix(Caption, 95));
   AddDetailItems(View, ListIndex, Value, 'значення не передано');
 end;
 
@@ -322,8 +327,22 @@ begin
 end;
 
 const
-  { Еталон кадру інсталятора з UTF-8-текстом, обрізаним на межах кодових точок. }
-  InstallerGoldenFrameFingerprint = '3F038447';
+  { Еталон кадру інсталятора. Оновлено вдруге - тепер під UTF-8.
+
+  Історія: спершу кадр міряв ширину байтами UTF-8 і рвав текст на півслові;
+  потім дерево перекодували в KOI8-U, де байт = літера, і рядки вкладалися
+  цілком (DE67435C). Після переходу дерева назад на UTF-8 байтові бюджети
+  знову стали вдвічі тіснішими за літери: "Звіт ... - свіжий" різався до
+  "... - свіж", список доказів рвався посеред слова, а підпис режиму
+  обривався на півлітері.
+
+  Тому бюджети піднято до колишньої місткості в ЛІТЕРАХ (Text 63->127,
+  Items 47->95, підпис 60->120 байтів, шматок деталей 44->88) і обрізка
+  скрізь іде через Utf8SafeTruncate. Кадр звірено піксельно: підписи
+  "Звіт ... - свіжий", "Профіль ... - докази перевірено", рядки доказів
+  "Інвентаризація PCI: виявлено" / "топологія USB: перелічено" видно
+  цілком, півлітер немає. }
+  InstallerGoldenFrameFingerprint = '7B1A6680';
 
 {$push}
 {$Q-}

@@ -7,7 +7,7 @@ program bazar_narinfo_route_selftest;
 {$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
-  SysUtils, bazar_narinfo_route;
+  SysUtils, bazar_narinfo_route, cwstring, wsm_utf8_locale;
 
 const
   Root = '/srv/cache';

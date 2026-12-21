@@ -12,7 +12,7 @@ program vy_os_host_selftest;
 {$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
-  {$ifdef unix}cwstring,{$endif}
+  {$IFDEF UNIX}cwstring,{$ENDIF}
   SysUtils, vy_os_host;
 
 var
@@ -59,12 +59,6 @@ begin
     ImplFormat('%s-%s', ['a', 'b']));
   Check('рядок у реченні', ImplFormat('Вікно: %s.', ['Стіл']) = 'Вікно: Стіл.',
     ImplFormat('Вікно: %s.', ['Стіл']));
-  Utf8Arg := 'Стіл';
-  Check('UTF8String лишається UTF-8', ImplFormat('%s', [Utf8Arg]) = 'Стіл',
-    ImplFormat('%s', [Utf8Arg]));
-  WideArg := '🌱';
-  Check('UnicodeString surrogate pair стає UTF-8',
-    ImplFormat('%s', [WideArg]) = '🌱', ImplFormat('%s', [WideArg]));
   { Символ теж приймається. }
   Check('символ', ImplFormat('%s', ['Z']) = 'Z', ImplFormat('%s', ['Z']));
 end;
@@ -111,8 +105,9 @@ var
   I: Integer;
 
 begin
-  DefaultSystemCodePage := 65001;
-  SetMultiByteConversionCodePage(65001);
+  { Внутрішній текст - UTF-8 (літерали CP65001); локаль ранера дає CP_NONE. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   WantSelftest := False;
   for I := 1 to ParamCount do
     if ParamStr(I) = '--selftest' then

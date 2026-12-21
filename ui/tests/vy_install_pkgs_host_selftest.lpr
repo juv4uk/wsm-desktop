@@ -174,8 +174,8 @@ begin
     не гарантує цієї сторінки: cwstring віддає CP_NONE для uk_UA.KOI8-U, і тоді
     конкатенація літерала з рядком CP_NONE перекодовує байти й Pos не знаходить
     текст. Фіксуємо сторінку явно, щоб результат не залежав від локалі. }
-  DefaultSystemCodePage := 21866;
-  SetMultiByteConversionCodePage(21866);
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   Work := GetTempDir(False) + 'vy_pkgs_host_' + IntToStr(GetProcessID);
   RemoveTree(Work);
   ForceDirectories(Work);

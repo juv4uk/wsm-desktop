@@ -52,7 +52,7 @@
 program bazar;
 
 uses
-  SysUtils, Classes{$IFDEF UNIX}, BaseUnix{$ENDIF}, bazar_nar, bazar_sha256, bazar_cpu_build, bazar_cpu_isa, bazar_dependencies, bazar_narinfo, bazar_guix_signature, bazar_trust_store, bazar_manager, vy_card;
+  SysUtils, Classes{$IFDEF UNIX}, BaseUnix{$ENDIF}, bazar_nar, bazar_sha256, bazar_cpu_build, bazar_cpu_isa, bazar_dependencies, bazar_narinfo, bazar_guix_signature, bazar_trust_store, bazar_manager, vy_card, cwstring, wsm_utf8_locale;
 
 { ---------- встановлення ---------- }
 
@@ -2723,7 +2723,7 @@ begin
     Z := PackToString(A);
     Check('запакувати розпаковане дає ті самі байти', X = Z);
     Check('вміст файла збережено',
-          FileExists(A + PathDelim + 'b.txt') and (SizeOfFile(A + PathDelim + 'b.txt') = Length('привіт' + #10)));
+          FileExists(A + PathDelim + 'b.txt') and (SizeOfFile(A + PathDelim + 'b.txt') = Length(AnsiString('привіт' + #10))));
     Check('порожній файл і файл у підпапці на місці',
           FileExists(A + PathDelim + 'empty') and FileExists(A + PathDelim + 'sub' + PathDelim + 'z'));
 {$IFDEF UNIX}

@@ -786,6 +786,14 @@ var
   A, B: Char;
 begin
   WordIsAt := False;
+  { Порівняння довжин стоїть першим навмисно: KeywordKind кличе WordIsAt до
+    семи разів на один ідентифікатор, і майже всі ці виклики відсіюються саме
+    довжиною. Доти кожен такий виклик спершу платив за чотири перевірки
+    (Source = nil, WordLength <= 0, Spelling = nil, ExpectedLength <= 0).
+    Усі перевірки чисті й не мають побічних ефектів, а в кожному разі функція
+    повертає False, тож порядок на результат не впливає. }
+  if WordLength <> ExpectedLength then
+    Exit;
   if (L.Source = nil) or (WordLength <= 0) or (Spelling = nil) or
      (ExpectedLength <= 0) then
     Exit;
@@ -800,8 +808,6 @@ begin
   { Довжину літерала передає виклик: раніше вона рахувалася циклом до #0
     на кожен із 80 кандидатів KeywordKind, тобто на кожен ідентифікатор
     файла. Стала з місця виклику не може розійтися з літералом. }
-  if WordLength <> ExpectedLength then
-    Exit;
   A := L.Source[StartAt];
   B := Spelling[0];
   if (A >= 'A') and (A <= 'Z') then
@@ -810,7 +816,7 @@ begin
     B := Chr(Ord(B) + 32);
   if A <> B then
     Exit;
-  for I := 0 to WordLength - 1 do
+  for I := 1 to WordLength - 1 do
   begin
     A := L.Source[StartAt + I];
     B := Spelling[I];
@@ -920,8 +926,15 @@ begin
   end;
 end;
 
+{ MakeToken кличеться рівно раз на лексему, і FPC 3.2.2 не вбудовує його
+  сам: у згенерованому asm на кожну лексему припадав call, пролог, епілог і
+  повернення 32-байтового запису через прихований покажчик. Hint inline
+  знімає цей виклик. Поведінка та сама: ті самі шість полів у тому самому
+  порядку, жодна перевірка не змінилася. Міряно лексером на корпусі
+  kernel/src (29 файлів, 800 проходів у процесі): лексер -1,4 %, розбір
+  разом із лексером -0,8 %. CORPUS_BENCH це не розрізняє - там шум ширший. }
 function MakeToken(const L: TLexer; Kind: TTokenKind;
-  StartAt, StartLine, StartColumn: LongInt): TToken;
+  StartAt, StartLine, StartColumn: LongInt): TToken; inline;
 begin
   MakeToken.Kind := Kind;
   MakeToken.Offset := StartAt;

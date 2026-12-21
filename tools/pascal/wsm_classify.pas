@@ -28,7 +28,13 @@ program wsm_classify;
 {$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
-  SysUtils, Classes, fpjson, jsonparser;
+  SysUtils, Classes, fpjson, jsonparser
+{$IFDEF WSM_WASI}
+  , fpwidestring
+{$ELSE}
+  , cwstring
+{$ENDIF}
+  , wsm_utf8_locale;
 
 const
   LevelKnown = 'KNOWN';

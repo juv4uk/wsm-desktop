@@ -65,8 +65,9 @@ var
   MinWidth, MaxWidth: LongInt;
 
 begin
-  DefaultSystemCodePage := 65001;
-  SetMultiByteConversionCodePage(65001);
+  { Внутрішній текст - UTF-8 (літерали CP65001); локаль ранера дає CP_NONE. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   { 1. Масиви збігаються з константою. }
   Check('GlyphCode має рівно GlyphCount елементів',
     Length(GlyphCode) = GlyphCount);

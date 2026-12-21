@@ -12,7 +12,7 @@ program wsm_safe_path;
 {$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
-  SysUtils, Classes;
+  SysUtils, Classes, cwstring;
 
 { Повертає порожній рядок, якщо шлях безпечний, інакше - проблему. }
 function SafePathProblem(const Raw, Label_: string): string;

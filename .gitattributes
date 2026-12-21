@@ -7,10 +7,11 @@
 *.img binary
 *.qcow2 binary
 
-# Authored text stays UTF-8 in both Git blobs and working trees.
+# GitHub renders Markdown as UTF-8; WSM Ukrainian worktrees use KOI8-U.
 
 # Bazar text metadata uses canonical LF; NAR archives remain exact binary bytes.
 bazar/** text eol=lf
 bazar/nar/** -text
 
-# KOI8-U is an explicit legacy-data/byte-contract format, not a source or worktree encoding.
+# These source files are native KOI8-U in WSM worktrees; Git blobs stay UTF-8.
+# These technical documents contain characters outside the KOI8-U repertoire.

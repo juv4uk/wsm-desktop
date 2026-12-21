@@ -2,7 +2,7 @@
 { SPDX-FileCopyrightText: 2026 Vyshnia authors }
 program vy_actions_package_selftest;
 {$mode objfpc}{$H+}{$CODEPAGE UTF8}
-uses SysUtils, vy_actions, vy_actions_package;
+uses SysUtils, vy_actions, vy_actions_package, cwstring;
 var
   R: TActionRegistry;
   E: TActionError;

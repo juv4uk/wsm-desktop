@@ -7,7 +7,7 @@ program fontgen_selftest;
 {$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
-  {$ifdef unix}cwstring,{$endif}
+  {$IFDEF UNIX}cwstring,{$ENDIF}
   SysUtils, Classes, vy_fontgen;
 
 var
@@ -51,8 +51,9 @@ var
   Raised, Parsed: Boolean;
   ParseErr: string;
 begin
-  DefaultSystemCodePage := 65001;
-  SetMultiByteConversionCodePage(65001);
+  { Внутрішній текст - UTF-8 (літерали CP65001); локаль ранера дає CP_NONE. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   Failures := 0;
 
   { 1. Порожній текст - виняток: без літери-заміни шрифт недійсний. }

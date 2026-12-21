@@ -58,8 +58,11 @@ var
   P, W, X, Y, Q, R, S, I: LongInt;
   LongText: string;
 begin
-  DefaultSystemCodePage := 65001;
-  SetMultiByteConversionCodePage(65001);
+  { Внутрішній текст самотесту - KOI8-U (літерали CP21866). Локаль ранера дає
+    CP_NONE, і текст, зібраний у рантаймі, перекодовувався інакше за літерали.
+    Фіксуємо сторінку явно, щоб підписи меню збігалися побайтово. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   RegInit(Reg);
   RegisterStandard(Reg);
   BuildStartDesktop(Wm, F);

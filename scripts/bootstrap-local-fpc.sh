@@ -193,8 +193,8 @@ cat >&2 <<NEXT
   . $env_sh
   cd tools/pascal && fpc -Mobjfpc -Sh -o/tmp/wsm-hwcheck wsm_hwcheck.pas && /tmp/wsm-hwcheck
 
-Обгортка $bin/fpc додає -Fm21866, тому KOI8-U-джерела компілюються без
-окремих прапорців. Ціль збірки - лише x86_64-linux: у пакеті немає
+Обгортка $bin/fpc додає -Fm21866, тому джерела островів із {$CODEPAGE 21866}
+компілюються без окремих прапорців (решта дерева - UTF-8). Ціль збірки - лише x86_64-linux: у пакеті немає
 ppcrossx64 (embedded UEFI kernel) і ppcrosswasm32 (WASI), і немає
 qemu-system/OVMF, тому QEMU-приймальня лишається поза цим скриптом.
 Документація: docs/FPC-ONLY-BUILD.md, розділ "Локальна збірка без мережі".

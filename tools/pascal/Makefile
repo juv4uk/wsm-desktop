@@ -36,13 +36,13 @@ all: $(TARGETS)
 wsm-hwcheck: wsm_hwcheck.pas
 	$(FPC) $(FPCFLAGS) -owsm-hwcheck wsm_hwcheck.pas
 
-wsm-classify: wsm_classify.pas
+wsm-classify: wsm_classify.pas wsm_utf8_locale.pas
 	$(FPC) $(FPCFLAGS) -owsm-classify wsm_classify.pas
 
-wsm-partition: wsm_partition.pas
+wsm-partition: wsm_partition.pas wsm_utf8_locale.pas
 	$(FPC) $(FPCFLAGS) -owsm-partition wsm_partition.pas
 
-bazar: bazar.pas bazar_nar.pas bazar_sha256.pas bazar_dependencies.pas bazar_narinfo.pas bazar_guix_signature.pas bazar_trust_store.pas bazar_trust.pas bazar_trust_bridge.pas bazar_manager.pas ../../ui/src/vy_card.pas
+bazar: bazar.pas wsm_utf8_locale.pas bazar_nar.pas bazar_sha256.pas bazar_dependencies.pas bazar_narinfo.pas bazar_guix_signature.pas bazar_trust_store.pas bazar_trust.pas bazar_trust_bridge.pas bazar_manager.pas ../../ui/src/vy_card.pas
 	$(FPC) $(FPCFLAGS) -Fu../../ui/src -obazar bazar.pas
 bazar-sign: bazar_sign.pas bazar_guix_signature.pas bazar_narinfo.pas bazar_sha256.pas
 	$(FPC) $(FPCFLAGS) -obazar-sign bazar_sign.pas
@@ -133,7 +133,7 @@ koi8-u-selftest: koi8_u.pas koi8_u_selftest.pas koi8_u_roundtrip.pas
 	$(FPC) $(FPCFLAGS) -FU../../build/fpc -FE../../build/fpc koi8_u_roundtrip.pas
 	../../build/fpc/koi8_u_roundtrip
 
-wsm-profile: wsm_profile.pas
+wsm-profile: wsm_profile.pas wsm_utf8_locale.pas
 	$(FPC) $(FPCFLAGS) -owsm-profile wsm_profile.pas
 
 wsm-preflight: wsm_preflight.pas
@@ -143,7 +143,7 @@ install-selftest: wsm-install wsm_install_selftest.pas
 	$(FPC) $(FPCFLAGS) -owsm-install-selftest wsm_install_selftest.pas
 	./wsm-install-selftest ./wsm-install
 
-wsm-install: wsm_install.pas
+wsm-install: wsm_install.pas wsm_utf8_locale.pas
 	$(FPC) $(FPCFLAGS) -owsm-install wsm_install.pas
 
 # Локальний звіт про відставання гілки; читає лише наявні Git refs.
@@ -593,11 +593,11 @@ kistochka-selftest: kistochka/kistochka.lpr $(wildcard kistochka/*.pas kistochka
 	else rc=$$?; [ "$$rc" -eq 1 ] || { echo 'неправильний код відмови для AnsiString'; exit 1; }; fi; \
 	grep -F 'Kistochka: коду не створено' "$$test_dir/excluded.out"; \
 	echo 'PASS: FPC accepts AnsiString; Kistochka parses it but its code generator refuses'; \
-	sed 's/{$$CODEPAGE UTF8}//' ../../kernel/src/wsm.memmap.pas | grep -F -x -v -e '{$$mode objfpc}' -e '{$$J-}' -e '{$$mode objfpc}{$$J-}' > "$$test_dir/wsm.memmap.pas"; \
-	if grep -F -n '{$$' "$$test_dir/wsm.memmap.pas"; then \
+	sed -e 's/{\x24IFDEF WSM_CODEPAGE_KOI8U}{\x24CODEPAGE 21866}{\x24ENDIF}//' -e 's/{\x24CODEPAGE UTF8}//' ../../kernel/src/wsm.memmap.pas | grep -F -x -v -e '{$mode objfpc}' -e '{$J-}' -e '{$mode objfpc}{$J-}' > "../../build/fpc/kistochka-test/wsm.memmap-fixture.pas"; \
+	if grep -F -n 'CODEPAGE' "../../build/fpc/kistochka-test/wsm.memmap-fixture.pas"; then \
 	  echo 'У wsm.memmap залишилися недозволені FPC-директиви'; exit 1; \
 	fi; \
-	if output=$$(../../build/fpc/kistochka-test/kistochka "$$test_dir/wsm.memmap.pas" 2>&1); then \
+	if output=$$(../../build/fpc/kistochka-test/kistochka "../../build/fpc/kistochka-test/wsm.memmap-fixture.pas" 2>&1); then \
 	  if [ "$$output" != 'Kistochka: syntax accepted' ]; then printf 'Unexpected Kistochka output for wsm.memmap: %s\n' "$$output"; exit 1; fi; \
 	else rc=$$?; printf '%s\n' "$$output"; exit "$$rc"; fi; \
 	echo 'PASS: Kistochka accepts the directive-free kernel memory-map module'; \

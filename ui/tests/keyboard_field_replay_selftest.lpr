@@ -9,7 +9,7 @@ program keyboard_field_replay_selftest;
 {$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
-  {$ifdef unix}cwstring,{$endif}
+  {$IFDEF UNIX}cwstring,{$ENDIF}
   SysUtils, vy_region, vy_frame, vy_wm, vy_replay, vy_ctrl, vy_layout, vy_input, vy_events;
 
 const
@@ -307,8 +307,9 @@ var
   RunA, RunB: Boolean;
 
 begin
-  DefaultSystemCodePage := 65001;
-  SetMultiByteConversionCodePage(65001);
+  { Внутрішній текст - UTF-8 (літерали CP65001); локаль ранера дає CP_NONE. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   ModifierStateSelfTest;
   Check('Linux evdev QWERTY letter codes map to all 26 physical key IDs', LinuxPhysicalKeyMapMatches);
   Check('Linux left/right Shift and Alt codes map to the expected modifiers',
@@ -321,7 +322,9 @@ begin
     CaretAfterBackspaceB, CaretB, FrameB);
 
   Check('UKR physical keys produce українська', RunA and (WordA = 'українська'));
-  { Кириличний символ у UTF-8 займає два байти; каретка зберігає їхню межу. }
+  { Джерело й буфер тепер у UTF-8: літера а - два байти, тому межа
+    каретки після неї - 2. Після міграції 2026-12-21 дерево знову UTF-8,
+    і очікування 1 байт лишилося від KOI8-U-періоду. }
   Check('Left/Backspace removes whole ї and leaves the caret at byte boundary 0',
     RunA and (PairA = 'а') and (CaretAfterBackspaceA = 0));
   Check('Right moves the caret over the remaining two-byte а to byte end 2',

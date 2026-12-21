@@ -12,7 +12,7 @@ program wsm_build_plan;
 {$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
-  SysUtils, Classes, fpjson, jsonparser, wsm_canonical, bazar_sha256;
+  SysUtils, Classes, fpjson, jsonparser, wsm_canonical, bazar_sha256, cwstring;
 
 const
   CRITICAL_REQUIRED: array[0..2] of string = ('boot-path', 'primary-display', 'input');

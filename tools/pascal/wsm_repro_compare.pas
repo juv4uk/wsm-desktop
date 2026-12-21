@@ -15,7 +15,7 @@ program wsm_repro_compare;
 {$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
-  SysUtils, Classes, bazar_sha256;
+  SysUtils, Classes, bazar_sha256, cwstring;
 
 function HashFile(const Path: string): string;
 var

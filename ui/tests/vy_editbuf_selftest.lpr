@@ -1,12 +1,12 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Текстовий буфер редактора: UTF-8 межі курсора, виділення, скасування, пошук, файли. }
+{ Текстовий буфер редактора: KOI8-U, байтові позиції, виділення, скасування, пошук, файли. }
 program vy_editbuf_selftest;
 
 {$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
-  {$ifdef unix}cwstring,{$endif}
-  SysUtils, Classes, vy_editbuf, vy_editfile, vy_utf8;
+  {$IFDEF UNIX}cwstring,{$ENDIF}
+  SysUtils, Classes, vy_editbuf, vy_editfile;
 
 var
   Checks, Fails: LongInt;
@@ -133,8 +133,9 @@ var
   Found: Boolean;
 
 begin
-  DefaultSystemCodePage := 65001;
-  SetMultiByteConversionCodePage(65001);
+  { Внутрішній текст - UTF-8 (літерали CP65001); локаль ранера дає CP_NONE. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   Checks := 0;
   Fails := 0;
 
@@ -144,31 +145,29 @@ begin
   Roundtrip('a'#13#10'b'#10'c'#13'd'#13#10, 'мішані кінці й самотній CR');
   SetLength(S, 256);
   for I := 0 to 255 do S[I + 1] := Chr(I);
-  Roundtrip(S, 'усі 256 довільних байтів без змін');
-  Roundtrip(#$EF#$BB#$BF'program x;'#10, 'UTF-8 BOM зберігається як дані');
+  Roundtrip(S, 'усі 256 байтів KOI8-U без змін');
+  Roundtrip(#$EF#$BB#$BF'program x;'#10, 'байти EF BB BF не є UTF-8 BOM у KOI8-U');
 
-  { Окремі невалідні UTF-8 байти лишаються непрозорими й не губляться. }
+  { один байт KOI8-U - одна позиція, зокрема українські літери }
   Fresh(#$A7#$D6#$C1#$CB);
   EditEnd(B, False);
-  Check((B.Cursor.Col = 4) and (EditColumn(B, B.Cursor) = 4), 'позиція рахує байти');
+  Check((B.Cursor.Col = 4) and (EditColumn(B, B.Cursor) = 4), 'колонка рахує байти KOI8-U');
   EditBackspace(B);
   Check(EditGetText(B) = #$A7#$D6#$C1, 'Backspace стирає рівно один байт');
   At(0, 0);
   EditDelete(B);
   Check(EditGetText(B) = #$D6#$C1, 'Delete стирає рівно один байт');
   At(0, 1);
-  Check(B.Cursor.Col = 1, 'невалідний байт лишається окремою позицією');
+  Check(B.Cursor.Col = 1, 'позиція не вирівнюється за UTF-8 continuation bits');
   EditRight(B, False);
   Check(B.Cursor.Col = 2, 'крок праворуч на один байт');
   Fresh(#$A4#$A6#$A7#$AD#$B4#$B6#$B7#$BD);
   Check(EditGetText(B) = #$A4#$A6#$A7#$AD#$B4#$B6#$B7#$BD,
-    'вісім raw байтів збережено без перекодування');
+    'вісім контрольних українських байтів RFC 2319 збережено');
   Fresh(#$B4#$B6#$B7#$BD);
   Check(EditFind(B, #$B4#$B6#$B7#$BD, True, False) and
     (EditSelectedText(B) = #$B4#$B6#$B7#$BD),
-    'точний пошук зберігає raw-байти без перекодування');
-
-  TestUtf8Positions;
+    'пошук без регістру для Є/є, І/і, Ї/ї та Ґ/ґ');
 
   { рядки }
   Fresh(#$C1#$C2#10#$D7#$C7);
@@ -252,10 +251,10 @@ begin
   Check(B.Cursor.Line = 0, 'вгору за край: перший рядок');
 
   { слова й початок рядка }
-  Fresh('  if ЄІЇҐ_1 then');
+  Fresh('  if '#$A7#$D6#$C1#$CB'_1 then');
   EditEnd(B, False);
   EditWordLeft(B, False);
-  Check(EditColumn(B, B.Cursor) = 16, 'слово ліворуч');
+  Check(EditColumn(B, B.Cursor) = 12, 'слово ліворуч');
   EditWordLeft(B, False);
   Check(EditColumn(B, B.Cursor) = 5, 'кирилиця з підкресленням це одне слово');
   EditHome(B, False);
@@ -264,42 +263,22 @@ begin
   Check(B.Cursor.Col = 0, 'Home удруге: на початок');
   EditWordRight(B, False);
   Check(B.Cursor.Col = 2, 'слово праворуч');
-  Fresh('a🙂b');
-  At(0, 6);
+  Fresh('a'#$A1'b');
+  At(0, 3);
   EditWordLeft(B, False);
-  Check(B.Cursor.Col = 5, 'emoji є роздільником, а не літерою');
+  Check(B.Cursor.Col = 2, 'графічний байт KOI8-U не вважається літерою');
 
   { пошук }
-  Fresh('Вишня ЄІЇҐ'#10'вишня єіїґ'#10'END');
-  Check(EditFind(B, 'вишня', False, False) and (B.Anchor.Line = 0) and
-    (EditSelectedText(B) = 'Вишня'), 'пошук без регістру UTF-8');
-  Check(EditFind(B, 'вишня', False, False) and (B.Cursor.Line = 1), 'наступне');
-  Check(EditFind(B, 'вишня', False, False) and (B.Cursor.Line = 0), 'по колу');
-  Check(EditFind(B, 'вишня', False, True) and (B.Cursor.Line = 1), 'назад по колу');
-  Check(EditFind(B, 'вишня', True, False) and (B.Cursor.Line = 1), 'з регістром лише мала');
-  Fresh('ҐІЇЄ');
-  Check(EditFind(B, 'ҐІЇЄ', True, False) and (EditSelectedText(B) = 'ҐІЇЄ'),
-    'точний пошук повного UTF-8 рядка');
-  Fresh('ҐІЇЄ');
-  Found := EditFind(B, 'ґіїє', False, False);
-  Check(Found, 'case-fold знаходить ҐІЇЄ за ґіїє');
-  Check((not Found) or (EditSelectedText(B) = 'ҐІЇЄ'),
-    'case-fold виділяє повний UTF-8 збіг');
-  Fresh('Ґ');
-  Check(EditFind(B, 'ґ', False, False) and (EditSelectedText(B) = 'Ґ'),
-    'ґ зіставляється з Ґ');
-  Fresh('І');
-  Check(EditFind(B, 'і', False, False) and (EditSelectedText(B) = 'І'),
-    'і зіставляється з І');
-  Fresh('Ї');
-  Check(EditFind(B, 'ї', False, False) and (EditSelectedText(B) = 'Ї'),
-    'ї зіставляється з Ї');
-  Fresh('Є');
-  Check(EditFind(B, 'є', False, False) and (EditSelectedText(B) = 'Є'),
-    'є зіставляється з Є');
-  Fresh('END');
-  Check(EditFind(B, 'end', False, False) and (B.Cursor.Line = 0), 'латиниця');
-  Check(not EditFind(B, 'немає', False, False) and not EditFind(B, '', False, False),
+  Fresh(#$F7#$C9#$DB#$CE#$D1' '#$C3#$D7#$A6#$D4#$C5#10 +
+    #$D7#$C9#$DB#$CE#$D1' '#$DA#$D2#$A6#$A4#10'END');
+  Check(EditFind(B, #$D7#$C9#$DB#$CE#$D1, False, False) and (B.Anchor.Line = 0) and
+    (EditSelectedText(B) = #$F7#$C9#$DB#$CE#$D1), 'пошук без регістру KOI8-U');
+  Check(EditFind(B, #$D7#$C9#$DB#$CE#$D1, False, False) and (B.Cursor.Line = 1), 'наступне');
+  Check(EditFind(B, #$D7#$C9#$DB#$CE#$D1, False, False) and (B.Cursor.Line = 0), 'по колу');
+  Check(EditFind(B, #$D7#$C9#$DB#$CE#$D1, False, True) and (B.Cursor.Line = 1), 'назад по колу');
+  Check(EditFind(B, #$D7#$C9#$DB#$CE#$D1, True, False) and (B.Cursor.Line = 1), 'з регістром лише мала');
+  Check(EditFind(B, 'end', False, False) and (B.Cursor.Line = 2), 'латиниця');
+  Check(not EditFind(B, #$C7#$D2#$D5#$DB#$C1, False, False) and not EditFind(B, '', False, False),
     'нема або порожньо');
   Fresh('aa bb aa');
   Check(EditFind(B, 'aa', True, False) and (B.Anchor.Col = 0) and
@@ -337,12 +316,12 @@ begin
   EditInit(B);
   Check((EditLoadFile(Path, B) = '') and (EditLineCount(B) = 3), 'файл прочитано');
   EditDocEnd(B, False);
-  EditInsert(B, '{ ґїіє }');
+  EditInsert(B, '{ '#$CB#$A6#$CE#$C5#$C3#$D8' }');
   Check((EditSaveFile(Path, B) = '') and not EditModified(B), 'файл записано');
-  Check((EditLoadFile(Path, B) = '') and (EditGetText(B) = S + '{ ґїіє }'), 'прочитане назад');
+  Check((EditLoadFile(Path, B) = '') and (EditGetText(B) = S + '{ '#$CB#$A6#$CE#$C5#$C3#$D8' }'), 'прочитане назад');
   Check(not FileExists(Path + '.vy-tmp'), 'тимчасового файла не лишилось');
   Check((EditLoadFile(Path + '.немає', B) <> '') and
-    (EditGetText(B) = S + '{ ґїіє }'),
+    (EditGetText(B) = S + '{ '#$CB#$A6#$CE#$C5#$C3#$D8' }'),
     'відсутній файл: помилка, буфер цілий');
   Check(EditSaveFile(Path + '.немає' + PathDelim + 'x', B) <> '', 'запис у нікуди: помилка');
   DeleteFile(Path);

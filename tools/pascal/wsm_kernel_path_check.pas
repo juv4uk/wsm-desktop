@@ -5,7 +5,7 @@ program wsm_kernel_path_check;
 {$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
-  SysUtils, Classes;
+  SysUtils, Classes, cwstring;
 
 const
   DefaultSourceDir = 'ui/src';

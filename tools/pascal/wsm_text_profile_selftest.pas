@@ -9,7 +9,7 @@ program wsm_text_profile_selftest;
 {$mode objfpc}{$H-}{$J-}{$CODEPAGE UTF8}
 
 uses
-  wsm_text_profile;
+  wsm_text_profile, cwstring;
 
 var
   Failures: LongInt;

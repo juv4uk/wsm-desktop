@@ -14,7 +14,7 @@ program wsm_subset_report;
 {$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
-  SysUtils, Classes;
+  SysUtils, Classes, cwstring;
 
 const
   Names: array[0..4] of string =

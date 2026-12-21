@@ -8,7 +8,7 @@ program bazar_dependencies_selftest;
 
 uses
   SysUtils, Classes, bazar_dependencies, vy_card,
-  fpwidestring, cpkoi8_u;
+  fpwidestring, cpkoi8_u, cwstring, wsm_utf8_locale;
 
 type
   TKoi8UString = type AnsiString(21866);
