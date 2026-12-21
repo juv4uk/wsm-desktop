@@ -1,7 +1,9 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 program vy_install_selftest;
 
-{$mode objfpc}{$H+}uses{$CODEPAGE UTF8}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+
+uses
   {$IFDEF UNIX}cwstring,{$ENDIF}
   Classes,
   SysUtils,
@@ -38,6 +40,11 @@ begin
     Command := icJournal
   else
     Result := False;
+end;
+
+procedure AddUtf8Line(Target: TStrings; const Value: UTF8String);
+begin
+  Target.Add(RawByteString(Value));
 end;
 
 function EnabledCommandLabels(const State: TInstallerState): string;
@@ -177,7 +184,8 @@ begin
     end;
 
     InstallerInit(State, Evidence);
-    Trace.Add('Fixture: ' + Scenario + ' (лише пам''ять; не апаратний доказ)');
+    AddUtf8Line(Trace, UTF8String('Fixture: ') + UTF8String(Scenario) +
+      UTF8String(' (лише пам''ять; не апаратний доказ)'));
     for I := 0 to ActionCount - 1 do
     begin
       Action := Actions[I];
@@ -186,13 +194,16 @@ begin
       BeforeStep := State.Current;
       if not InstallerHandleCommand(State, Command) then
       begin
-        Trace.Add(InstallerCommandLabel(Command) + ': вимкнено');
+        AddUtf8Line(Trace, UTF8String(InstallerCommandLabel(Command)) +
+          UTF8String(': вимкнено'));
         Continue;
       end;
       case Command of
         icBack, icNext:
-          Trace.Add(InstallerCommandLabel(Command) + ': ' +
-            InstallerStepTitle(BeforeStep) + ' -> ' + InstallerStepTitle(State.Current));
+          AddUtf8Line(Trace,
+            UTF8String(InstallerCommandLabel(Command)) + UTF8String(': ') +
+            UTF8String(InstallerStepTitle(BeforeStep)) + UTF8String(' -> ') +
+            UTF8String(InstallerStepTitle(State.Current)));
         icCancel:
           Trace.Add('Скасувати: сеанс позначено скасованим');
         icPreview:
@@ -209,34 +220,39 @@ begin
       OutputLines.Add(IntToStr(I + 1) + '. ' + Trace[I]);
     OutputLines.Add('---');
     OutputLines.Add('ЗНІМОК СТАНУ МОДЕЛІ (не кадр системного UI)');
-    OutputLines.Add('Крок: ' + InstallerStepTitle(State.Current));
+    AddUtf8Line(OutputLines,
+      UTF8String('Крок: ') + UTF8String(InstallerStepTitle(State.Current)));
     if not State.Evidence.ReportPresent then
       ReportText := 'відсутній - не оцінено'
     else if State.Evidence.ReportFresh then
       ReportText := 'наявний, свіжий'
     else
       ReportText := 'застарілий - не оцінено';
-    OutputLines.Add('Звіт wsm_hwcheck: ' + ReportText);
-    OutputLines.Add('Профіль: ' + InstallerProfileStateText(State.Evidence.ProfileState));
+    AddUtf8Line(OutputLines,
+      UTF8String('Звіт wsm_hwcheck: ') + UTF8String(ReportText));
+    AddUtf8Line(OutputLines, UTF8String('Профіль: ') +
+      UTF8String(InstallerProfileStateText(State.Evidence.ProfileState)));
     OutputLines.Add('EvidenceRestricted: ' + LowerCase(BoolToStr(State.EvidenceRestricted, True)));
     OutputLines.Add('PreviewOnly: ' + LowerCase(BoolToStr(State.PreviewOnly, True)));
-    OutputLines.Add('Причина preview-only: ' + InstallerPreviewOnlyReason(State));
+    AddUtf8Line(OutputLines, UTF8String('Причина preview-only: ') +
+      UTF8String(InstallerPreviewOnlyReason(State)));
     ProofLines.Text := InstallerProofSummary(State.Evidence);
     for I := 0 to ProofLines.Count - 1 do
       OutputLines.Add(ProofLines[I]);
     OutputLines.Add('Target preview enabled: ' +
       LowerCase(BoolToStr(InstallerStepAvailable(State, isTargetPreview), True)));
-    OutputLines.Add('Причина target preview: ' +
-      InstallerStepDisabledReason(State, isTargetPreview));
+    AddUtf8Line(OutputLines, UTF8String('Причина target preview: ') +
+      UTF8String(InstallerStepDisabledReason(State, isTargetPreview)));
     OutputLines.Add('Partition preview enabled: ' +
       LowerCase(BoolToStr(InstallerStepAvailable(State, isPartitionPreview), True)));
-    OutputLines.Add('Причина partition preview: ' +
-      InstallerStepDisabledReason(State, isPartitionPreview));
+    AddUtf8Line(OutputLines, UTF8String('Причина partition preview: ') +
+      UTF8String(InstallerStepDisabledReason(State, isPartitionPreview)));
     OutputLines.Add('Consent preview enabled: ' +
       LowerCase(BoolToStr(InstallerStepAvailable(State, isConsentPreview), True)));
-    OutputLines.Add('Причина consent preview: ' +
-      InstallerStepDisabledReason(State, isConsentPreview));
-    OutputLines.Add('Доступні команди: ' + EnabledCommandLabels(State));
+    AddUtf8Line(OutputLines, UTF8String('Причина consent preview: ') +
+      UTF8String(InstallerStepDisabledReason(State, isConsentPreview)));
+    AddUtf8Line(OutputLines, UTF8String('Доступні команди: ') +
+      UTF8String(EnabledCommandLabels(State)));
     OutputLines.Add('PreviewRequested: ' + LowerCase(BoolToStr(State.PreviewRequested, True)));
     OutputLines.Add('JournalRequested: ' + LowerCase(BoolToStr(State.JournalRequested, True)));
     OutputLines.Add('Cancelled: ' + LowerCase(BoolToStr(State.Cancelled, True)));

@@ -70,6 +70,11 @@ begin
   Calls := 0;
   ActionRegistryInit(Registry);
   Check(Registry.Count = 0, 'реєстр починається порожнім');
+  Index := Ord(askService) + 1;
+  AppSource.Kind := TActionSourceKind(Index);
+  AppSource.Identifier := 'editor';
+  Check(not ActionSourceValid(AppSource),
+    'невідомий ordinal типу джерела відхиляється');
   Check(ActionRegistryFindId(Registry, 'editor.build') = -1,
     'пошук у порожньому реєстрі повертає -1');
 
@@ -102,6 +107,9 @@ begin
     Ord('r'), ActionModCtrl, True, [acWindow]);
   Check(not ActionRegistryRegister(Registry, ActionB, Error),
     'повторний ідентифікатор відхиляється навіть з іншою клавішею');
+  Check(UnicodeString(Error) =
+    'повторний ідентифікатор дії у джерелі: editor.build',
+    'помилка повторного ID зберігає ідентифікатор');
   Check(Registry.Count = 2, 'відмова через повторний ID атомарна');
 
   ActionB := BuildAction('editor.unknown-modifier', 'Невідомий модифікатор', 'editor', 35,
@@ -149,7 +157,7 @@ begin
   ActionB.Availability := TActionAvailability(Index);
   Check(not ActionRegistryRegister(Registry, ActionB, Error),
     'невідомий ordinal стану дії відхиляється');
-  Check(Error = 'невідомий стан дії',
+  Check(UnicodeString(Error) = 'невідомий стан дії',
     'відмова реєстрації пояснює невідомий ordinal');
   Check(Registry.Count = 4,
     'невідомий ordinal стану не змінює реєстр');
@@ -160,7 +168,8 @@ begin
   Index := ActionRegistryFindId(Registry, 'editor.build');
   Check((Index = 0) and
     (Registry.Items[Index].Availability = aaDisabled) and
-    (Registry.Items[Index].DisabledReason = 'компілятор недоступний') and
+    (UnicodeString(Registry.Items[Index].DisabledReason) =
+      'компілятор недоступний') and
     Registry.Items[Index].Checked,
     'оновлення стану не губить пояснення або checked');
   Check(not ActionRegistrySetState(Registry, 'editor.build', aaDisabled,
@@ -180,7 +189,7 @@ begin
   Check(not ActionRegistrySetState(Registry, 'editor.build',
     TActionAvailability(Index), '', True, Error),
     'невідомий ordinal нового стану відхиляється');
-  Check(Error = 'невідомий стан дії',
+  Check(UnicodeString(Error) = 'невідомий стан дії',
     'відмова зміни стану пояснює невідомий ordinal');
   Check((Registry.Items[0].Availability = aaEnabled) and
     (Registry.Items[0].DisabledReason = '') and

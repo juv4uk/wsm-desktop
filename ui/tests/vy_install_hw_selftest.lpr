@@ -33,6 +33,7 @@ end;
 
 function MakeEv(const Snapshot: THwSnapshot): TInstallerEvidence;
 begin
+  Result := Default(TInstallerEvidence);
   InstallerEvidenceClear(Result);
   { Backend evidence мусить належати тому самому звіту, схемі,
     профілю та абсолютному індексу диска, що й апаратний знімок. }
