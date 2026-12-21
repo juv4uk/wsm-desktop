@@ -496,6 +496,44 @@ var
             if (Bad = '') and not M.HasMem then
               Fail('доступ до пам''яті без пам''яті');
           end;
+        $2A, $2B, $38, $39:
+          begin
+            { f32/f64 load і store: такі самі memarg, але тіло вже
+              float-ове - виконувати його v0 не буде. }
+            RdU32;
+            RdU32;
+            if (Bad = '') and not M.HasMem then
+              Fail('доступ до пам''яті без пам''яті');
+            M.Bodies[Idx].Float := True;
+          end;
+        $43:
+          begin
+            { f32.const: чотири байти little-endian, не LEB128. }
+            RdByte;
+            RdByte;
+            RdByte;
+            RdByte;
+            M.Bodies[Idx].Float := True;
+          end;
+        $44:
+          begin
+            { f64.const: вісім байтів little-endian. }
+            RdByte;
+            RdByte;
+            RdByte;
+            RdByte;
+            RdByte;
+            RdByte;
+            RdByte;
+            RdByte;
+            M.Bodies[Idx].Float := True;
+          end;
+        $5B..$66, $8B..$A6, $A7..$C4:
+          begin
+            { Порівняння, арифметика й конверсії f32/f64: без імедіатів,
+              але тіло стає float-овим і виклик його дає wtFloat. }
+            M.Bodies[Idx].Float := True;
+          end;
         $3F, $40:
           begin
             if RdByte <> 0 then
@@ -505,7 +543,7 @@ var
           end;
         $41: RdS32;
         $42: RdS64;
-        $45..$5A, $67..$8A, $A7, $AC, $AD, $C0..$C4: ;
+        $45..$5A, $67..$8A: ;
       else
         Fail('непідтримувана операція 0x' + IntStr(Op));
       end;
