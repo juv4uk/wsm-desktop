@@ -53,6 +53,17 @@ begin
   Check('після ініціалізації вікон немає', Wm.Count = 0,
     Format('%d', [Wm.Count]));
 
+  WriteLn('== Вікно системних налаштувань ==');
+  WmInit(Wm, 480, 270);
+  Damage := nil;
+  WmSettingsOpen(Wm, Damage);
+  Check('вікно налаштувань відкривається', Wm.SetId <> 0);
+  Check('заголовок повідомлення відповідає режиму збірки',
+    Wm.SetDlg.Ctl[0].Text = WmSettingsTitleText, Wm.SetDlg.Ctl[0].Text);
+  Check('доступні всі сторінки налаштувань',
+    Wm.SetDlg.Ctl[1].ItemCount = 12,
+    Format('%d', [Wm.SetDlg.Ctl[1].ItemCount]));
+
   WriteLn('== Додавання ==');
 
   WmInit(Wm, 80, 30);
