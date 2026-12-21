@@ -123,6 +123,15 @@ type
     Model: string[40];
     LastError: TNvmeError;
     LastStatus: LongWord;        { SC/SCT останньої відмови контролера }
+    { Діагностика neBadCompletion: що саме лежало в записі завершення, коли
+      драйвер чекав свій CID. Друкує приймальня, коли відкриття впало цим
+      кодом. Без цих полів чужий запис у черзі неможливо назвати в лозі. }
+    BadDw2: LongWord;            { DW2 запису завершення }
+    BadDw3: LongWord;            { DW3 запису завершення }
+    BadCid: LongWord;            { CID із запису (біти 15:0 DW3) }
+    BadSqid: LongWord;           { SQID із запису (біти 31:16 DW2) }
+    BadWantedCid: LongWord;      { який CID чекав драйвер }
+    BadWantedSqid: LongWord;     { яку чергу чекав драйвер }
     SqTail: array[0..1] of LongWord;
     CqHead: array[0..1] of LongWord;
     Phase: array[0..1] of LongWord;
@@ -461,6 +470,14 @@ begin
   end;
   if ((Dw3 and $FFFF) <> Cid) or ((Dw2 shr 16) <> Q) then
   begin
+    { Запам'ятати чужий запис, щоб приймальня могла його назвати. Поведінка
+      не змінюється: це й далі відмова neBadCompletion. }
+    D.BadDw2 := Dw2;
+    D.BadDw3 := Dw3;
+    D.BadCid := Dw3 and $FFFF;
+    D.BadSqid := Dw2 shr 16;
+    D.BadWantedCid := Cid;
+    D.BadWantedSqid := Q;
     Error := neBadCompletion;
     Exit;
   end;

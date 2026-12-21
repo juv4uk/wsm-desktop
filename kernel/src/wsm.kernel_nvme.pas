@@ -71,6 +71,28 @@ begin
   SayHex(LongWord(V and $FFFFFFFF), 8);
 end;
 
+{ Друкує чужий запис завершення, якщо відмова саме neBadCompletion.
+  Без цього в лозі видно лише err=14 status=0 і неможливо назвати, чиє
+  завершення сіло в чергу: CID, SQID і сирі DW2/DW3 лишалися невидимими.
+  Нічого не змінює в рішенні драйвера — це тільки діагностика. }
+procedure SayBadCompletion(const D: TNvmeDisk; Err: TNvmeError);
+begin
+  if Err <> neBadCompletion then
+    Exit;
+  Say(' badcid=');
+  SayHex(D.BadCid, 4);
+  Say(' badsqid=');
+  SayHex(D.BadSqid, 4);
+  Say(' wantcid=');
+  SayHex(D.BadWantedCid, 4);
+  Say(' wantsqid=');
+  SayHex(D.BadWantedSqid, 4);
+  Say(' dw2=');
+  SayHex(D.BadDw2, 8);
+  Say(' dw3=');
+  SayHex(D.BadDw3, 8);
+end;
+
 procedure SayBdf(Bus, Dev, Func: Byte);
 begin
   SayHex(Bus, 2);
@@ -161,6 +183,7 @@ begin
     SayDec(Ord(Err));
     Say(' status=');
     SayDec(Disk.LastStatus);
+    SayBadCompletion(Disk, Err);
     Say(#10);
     Exit;
   end;
@@ -210,6 +233,7 @@ begin
     SayDec(Ord(Err));
     Say(' status=');
     SayDec(Disk.LastStatus);
+    SayBadCompletion(Disk, Err);
     Say(#10);
     Exit;
   end;
