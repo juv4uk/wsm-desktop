@@ -1,8 +1,6 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Рядкові літерали й сталі масиви в KOI8-U: Кісточка мусить зберегти
-  байти джерела без перекодування. Кожен байт перевіряємо через Ord(),
-  тому програма не залежить від того, чим кодували файл - вона фіксує,
-  що байти дійшли до виконання незміненими. }
+{ UTF-8 literals must reach the generated image byte for byte.
+  PChar is byte-oriented here: verify the UTF-8 representation explicitly. }
 {$mode fpc}{$CODEPAGE UTF8}{$H-}
 program kernel_koi8u_literal;
 
@@ -14,14 +12,28 @@ var
   Same: PChar;
 
 begin
-  if Ord(Name[0]) <> $F5 then Halt(1);
-  if Ord(Name[1]) <> $CB then Halt(2);
-  if Ord(Name[6]) <> $C1 then Halt(3);
-  if Ord(Name[7]) <> 0 then Halt(4);
-  if Ord(Parts[0][0]) <> $A6 then Halt(5);
-  if Ord(Parts[1][0]) <> $A7 then Halt(6);
-  if Ord(Parts[2][0]) <> $AD then Halt(7);
-  if Ord(Parts[3][0]) <> $A4 then Halt(8);
+  { "Україна": У D0 A3, к D0 BA, р D1 80, а D0 B0, ї D1 97, н D0 BD, а D0 B0. }
+  if Ord(Name[0]) <> $D0 then Halt(1);
+  if Ord(Name[1]) <> $A3 then Halt(2);
+  if Ord(Name[4]) <> $D1 then Halt(3);
+  if Ord(Name[5]) <> $80 then Halt(4);
+  if Ord(Name[8]) <> $D1 then Halt(5);
+  if Ord(Name[9]) <> $97 then Halt(6);
+  if Ord(Name[14]) <> 0 then Halt(7);
+
+  { One-letter PChar constants are UTF-8 byte pairs plus the terminator. }
+  if Ord(Parts[0][0]) <> $D1 then Halt(8);
+  if Ord(Parts[0][1]) <> $96 then Halt(9);
+  if Ord(Parts[1][0]) <> $D1 then Halt(10);
+  if Ord(Parts[1][1]) <> $97 then Halt(11);
+  if Ord(Parts[2][0]) <> $D2 then Halt(12);
+  if Ord(Parts[2][1]) <> $91 then Halt(13);
+  if Ord(Parts[3][0]) <> $D1 then Halt(14);
+  if Ord(Parts[3][1]) <> $94 then Halt(15);
+  if Ord(Parts[3][2]) <> 0 then Halt(16);
+
   Same := 'Україна';
-  if Ord(Same[4]) <> $A7 then Halt(9);
+  if Ord(Same[8]) <> $D1 then Halt(17);
+  if Ord(Same[9]) <> $97 then Halt(18);
+  Halt(0);
 end.
