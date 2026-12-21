@@ -32,14 +32,20 @@ type
   TControl = record
     Kind: LongInt;
     X, Y, W, H: LongInt;
-    Text: string[63];        { підпис; для поля це його значення }
+    { 127 байтів, а не 63: у UTF-8 кирилична літера займає два байти, і
+      колишній бюджет обрізав підпис удвічі раніше ("... - свіж" замість
+      "... - свіжий"). }
+    Text: string[127];       { підпис; для поля це його значення }
     Checked: Boolean;
     IsDefault: Boolean;      { кнопка за замовчуванням: Enter натискає її }
     Cmd: LongInt;            { кнопка: що повертає натискання }
     Caret: LongInt;          { поле: позиція курсора в байтах }
     Sel, Top: LongInt;       { список: вибраний рядок і перший видимий }
     ItemCount: LongInt;
-    Items: array[0..ListMax - 1] of string[47];
+    { 95 байтів, а не 47: у UTF-8 кирилична літера займає два байти, і
+      колишній байтовий бюджет уполовинив би видимий рядок (47 байтів = 23
+      літери замість 47). }
+    Items: array[0..ListMax - 1] of string[95];
   end;
 
   TDialog = record
@@ -101,7 +107,10 @@ begin
   D.Ctl[Result].Y := Y;
   D.Ctl[Result].W := W;
   D.Ctl[Result].H := H;
-  D.Ctl[Result].Text := Utf8SafeTruncate(Text, 63);
+  { 127 байтів - стільки ж, скільки в полі Text. Раніше тут стояло 63
+    (KOI8-U: 63 літери); у UTF-8 це ті самі ~63 літери, бо кирилиця
+    займає два байти. }
+  D.Ctl[Result].Text := Utf8SafeTruncate(Text, 127);
   D.Ctl[Result].Cmd := -1;
   Inc(D.Count);
   if (Kind <> ckLabel) and (D.Focus < 0) then

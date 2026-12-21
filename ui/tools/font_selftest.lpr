@@ -9,8 +9,7 @@ program font_selftest;
 {$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
-  {$ifdef unix}cwstring,{$endif}
-  SysUtils, Classes, vy_fontgen;
+  SysUtils, Classes, vy_fontgen, cwstring;
 
 const
   UkLower: array[0..32] of LongInt = (

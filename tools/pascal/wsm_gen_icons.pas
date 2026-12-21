@@ -18,7 +18,7 @@ program wsm_gen_icons;
 {$linklib m}
 
 uses
-  SysUtils, Classes;
+  SysUtils, Classes, cwstring;
 
 const
   N = 32;
@@ -1200,6 +1200,10 @@ var
   I: LongInt;
 
 begin
+  { Байти .inc мусять бути UTF-8 незалежно від локалі ранера: без цього
+    cwstring під LC_ALL=C транслітерує кирилицю в латинку і файл стає іншим. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   Check := False;
   SelfTest := False;
   IncPath := DefaultInc;

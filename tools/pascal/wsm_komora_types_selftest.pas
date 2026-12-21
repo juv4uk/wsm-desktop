@@ -8,7 +8,7 @@
 program wsm_komora_types_selftest;
 
 uses
-  SysUtils, Classes, wsm_sha256, wsm_komora_types, bazar_sha256;
+  SysUtils, Classes, wsm_sha256, wsm_komora_types, bazar_sha256, cwstring;
 
 var
   Total, Failed: LongInt;

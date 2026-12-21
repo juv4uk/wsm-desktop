@@ -10,7 +10,7 @@ program hw_modules_selftest;
 {$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
-  {$ifdef unix}cwstring,{$endif}
+  {$IFDEF UNIX}cwstring,{$ENDIF}
   SysUtils, vy_hw_modules;
 
 const
@@ -59,9 +59,9 @@ begin
 end;
 
 begin
-  Randomize;
-  DefaultSystemCodePage := 65001;
-  SetMultiByteConversionCodePage(65001);
+  { Внутрішній текст - UTF-8 (літерали CP65001); локаль ранера дає CP_NONE. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   SetLength(One, 1);
   One[0] := DiskModalias;
 
@@ -154,9 +154,7 @@ begin
   { Ціле дерево: база модулів, один пристрій PCI і ознака EFI.
     Без бази модулів функція мусить відмовити з причиною, а не
     повернути порожній текст. }
-  repeat
-    SchemeBase := GetTempDir(False) + 'hwscheme-' + IntToStr(Random(1000000));
-  until not DirectoryExists(SchemeBase) and not FileExists(SchemeBase);
+  SchemeBase := GetTempDir(False) + 'hwscheme-' + IntToStr(Random(1000000));
   SchemeOk := HwBuildScheme(SchemeBase, SchemeText, SchemeErr);
   Check('без бази модулів відмова', not SchemeOk);
   Check('відмова має причину', SchemeErr <> '');

@@ -1,18 +1,25 @@
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
-name: KOI8-U cwstring backend self-test
+# Острів, а не типове кодування дерева.
+#
+# Перевіряє конвертацію CP21866 <-> UTF-8 через менеджер рядків cwstring -
+# той самий, який підключає UI (ui/src/vyshnia_m0.lpr). Острови (клітинкова
+# сітка, слоти CP437 у драйвері fp, розкладка клавіатури) віддають і приймають
+# байти CP21866, тож цей шлях мусить лишатися робочим. Дерево - UTF-8, і
+# KOI8-U тут є лише як байти острова (docs/encoding/RUNNER-ENCODING.md).
+name: "KOI8-U island: cwstring conversion"
 
 on:
   push:
     branches:
       - main
     paths:
-      - ".github/workflows/koi8-u-cwstring.yml"
+      - ".github/workflows/koi8u-island-cwstring.yml"
       - ".github/actions/fpc/**"
       - "scripts/apt-drop-microsoft.sh"
       - "tools/pascal/koi8_u_cwstring_selftest.pas"
   pull_request:
     paths:
-      - ".github/workflows/koi8-u-cwstring.yml"
+      - ".github/workflows/koi8u-island-cwstring.yml"
       - ".github/actions/fpc/**"
       - "scripts/apt-drop-microsoft.sh"
       - "tools/pascal/koi8_u_cwstring_selftest.pas"
@@ -41,7 +48,7 @@ jobs:
           set -euo pipefail
           scripts/apt-drop-microsoft.sh
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends fp-compiler-3.2.2 fp-units-fcl
+          sudo apt-get install -y --no-install-recommends --no-upgrade fp-compiler-3.2.2 fp-units-fcl
           test "$(fpc -iV)" = "3.2.2"
 
       - name: Compile and run KOI8-U cwstring self-test

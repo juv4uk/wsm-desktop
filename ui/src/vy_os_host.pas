@@ -109,78 +109,16 @@ end;
   виводі. Дві реалізації мусять поводитись однаково, інакше шар не
   шар, а два різні шари зі спільним ім'ям. Тому алгоритм той самий, що
   в ядровій версії. }
-procedure AppendUtf8CodePoint(var Dest: string; CodePoint: LongInt);
+{ Дописати рівно один БАЙТ. Fmt - UTF-8, і конкатенація Result + Char
+  перекодовує байт $D0 у два байти C3 90, тобто псує кожну кириличну
+  літеру: 'Вікно: %s.' перетворювалось на сміття ще до підстановки. }
+procedure AppendByte(var S: string; B: Byte);
 var
-  Bytes: array[0..3] of AnsiChar;
-  Count, Start, I: LongInt;
+  N: LongInt;
 begin
-  if (CodePoint < 0) or (CodePoint > $10FFFF) or
-     ((CodePoint >= $D800) and (CodePoint <= $DFFF)) then
-    CodePoint := $FFFD;
-  if CodePoint <= $7F then
-  begin
-    Count := 1;
-    Bytes[0] := AnsiChar(CodePoint);
-  end
-  else if CodePoint <= $7FF then
-  begin
-    Count := 2;
-    Bytes[0] := AnsiChar($C0 or (CodePoint shr 6));
-    Bytes[1] := AnsiChar($80 or (CodePoint and $3F));
-  end
-  else if CodePoint <= $FFFF then
-  begin
-    Count := 3;
-    Bytes[0] := AnsiChar($E0 or (CodePoint shr 12));
-    Bytes[1] := AnsiChar($80 or ((CodePoint shr 6) and $3F));
-    Bytes[2] := AnsiChar($80 or (CodePoint and $3F));
-  end
-  else
-  begin
-    Count := 4;
-    Bytes[0] := AnsiChar($F0 or (CodePoint shr 18));
-    Bytes[1] := AnsiChar($80 or ((CodePoint shr 12) and $3F));
-    Bytes[2] := AnsiChar($80 or ((CodePoint shr 6) and $3F));
-    Bytes[3] := AnsiChar($80 or (CodePoint and $3F));
-  end;
-  Start := Length(Dest);
-  SetLength(Dest, Start + Count);
-  for I := 0 to Count - 1 do
-    Dest[Start + I + 1] := Bytes[I];
-end;
-
-{ Перетворює UTF-16 на UTF-8 без залежності від системної кодової сторінки. }
-function UnicodeStringToUtf8(const Value: UnicodeString): string;
-var
-  I, CodePoint, LowSurrogate: LongInt;
-begin
-  Result := '';
-  I := 1;
-  while I <= Length(Value) do
-  begin
-    CodePoint := Ord(Value[I]);
-    Inc(I);
-    if (CodePoint >= $D800) and (CodePoint <= $DBFF) then
-    begin
-      if I <= Length(Value) then
-      begin
-        LowSurrogate := Ord(Value[I]);
-        if (LowSurrogate >= $DC00) and (LowSurrogate <= $DFFF) then
-        begin
-          Inc(I);
-          CodePoint := $10000 + ((CodePoint - $D800) shl 10) +
-            (LowSurrogate - $DC00);
-        end
-        else
-          CodePoint := $FFFD;
-      end
-      else
-        CodePoint := $FFFD;
-    end
-    else if (CodePoint >= $DC00) and (CodePoint <= $DFFF) then
-      CodePoint := $FFFD;
-    AppendUtf8CodePoint(Result, CodePoint);
-  end;
+  N := Length(S);
+  SetLength(S, N + 1);
+  S[N + 1] := AnsiChar(B);
 end;
 
 function ImplFormat(const Fmt: string; const Args: array of const): string;
@@ -206,9 +144,13 @@ begin
         begin
           if Args[A].VType = vtAnsiString then
             Result := Result + AnsiString(Args[A].VAnsiString)
+          { Кириличний літерал у {$CODEPAGE UTF8} компілятор кладе в
+            open array як UnicodeString, а не AnsiString: без цих двох
+            гілок підстановка мовчки зникала ('Вікно: %s.' -> 'Вікно: .'). }
           else if Args[A].VType = vtUnicodeString then
-            Result := Result + UnicodeStringToUtf8(
-              UnicodeString(Args[A].VUnicodeString))
+            Result := Result + UTF8Encode(UnicodeString(Args[A].VUnicodeString))
+          else if Args[A].VType = vtWideString then
+            Result := Result + UTF8Encode(WideString(Args[A].VWideString))
           else if Args[A].VType = vtString then
             Result := Result + AnsiString(Args[A].VString^)
           else if Args[A].VType = vtPChar then
@@ -239,7 +181,7 @@ begin
         Result := Result + '%' + C;
     end
     else
-      Result := Result + C;
+      AppendByte(Result, Ord(C));
     Inc(I);
   end;
 end;

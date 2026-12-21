@@ -29,13 +29,14 @@ procedure LayoutToggle;                           { наступна розкл�
   '' якщо клавіша нічого не друкує (або тримають Ctrl чи Alt). }
 function KeyText(Layout, Key, Mods: LongInt): string;
 { Байт, яким цей один символ видно в сітці fp (кирилиця це слоти драйвера, ASCII лишається);
-  0, якщо символа там немає. }
+  0, якщо символа там немає. Саме байт, а не кодова точка: клітинка терміналу байтова,
+  а таблиця слотів vyshnia_drv описана байтами KOI8-U. }
 function FpByteOfText(const S: string): LongInt;
 
 implementation
 
 uses
-  vy_events, vy_utf8;
+  vy_events, vy_text;
 
 const
   UkLower: array[0..25] of string = ('ф', 'и', 'с', 'в', 'у', 'а', 'п', 'р', 'ш', 'о', 'л', 'д', 'ь',
@@ -122,34 +123,39 @@ end;
 
 function FpByteOfText(const S: string): LongInt;
 var
-  Idx, P, Cp: LongInt;
-  A: RawByteString;
-  Found: Boolean;
+  P, N, Idx: LongInt;
+  Cp: LongInt;
+  A: string;
 begin
   Result := 0;
-  if S = '' then
-    Exit;
+  { Текст тепер UTF-8: літера - це одна кодова точка на два-три байти. Беремо
+    рівно одну кодову точку з S і шукаємо її НОМЕР серед кодових точок
+    FpUpper + FpLower. Байтовий Length(S) = 1 і байтовий Pos(S, A) тут не
+    годяться: кирилична літера в UTF-8 - це 2 байти, тож перше завжди давало
+    0, а друге давало б байтовий зсув замість номера літери. }
+  if Length(S) = 0 then
+    Exit;                         { порожній рядок - не символ }
   P := 1;
-  Cp := NextUtf8CodePoint(RawByteString(S), P);
-  if (P <= Length(S)) or (Cp = $FFFD) then
-    Exit;                         { не одна коректна UTF-8 кодова точка }
+  Cp := NextCodePoint(S, P);
+  if P <= Length(S) then
+    Exit;                         { більше ніж один символ }
   if Cp < $80 then
-    Exit(Cp);
+    Exit(Cp);                     { ASCII: байт і кодова точка збігаються }
   { слоти: 0x80..0xAF, 0xE0..0xEF, 0xF4..0xF7 для великих, потім малих літер }
-  A := RawByteString(FpUpper + FpLower);
+  A := FpUpper + FpLower;
+  Idx := -1;
+  N := 0;
   P := 1;
-  Idx := 0;
-  Found := False;
   while P <= Length(A) do
   begin
-    if NextUtf8CodePoint(A, P) = Cp then
+    if NextCodePoint(A, P) = Cp then
     begin
-      Found := True;
+      Idx := N;
       Break;
     end;
-    Inc(Idx);
+    Inc(N);
   end;
-  if not Found then
+  if Idx < 0 then
     Exit;                         { літери немає в таблиці слотів }
   if Idx < 48 then
     Result := $80 + Idx

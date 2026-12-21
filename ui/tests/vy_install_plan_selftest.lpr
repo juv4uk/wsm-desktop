@@ -12,7 +12,7 @@ program vy_install_plan_selftest;
 {$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
-  {$ifdef unix}cwstring,{$endif}
+  {$IFDEF UNIX}cwstring,{$ENDIF}
   SysUtils, vy_install_hw, vy_install_plan;
 
 var
@@ -164,8 +164,10 @@ begin
     Fnv1a64Text('a'));
   Check('рядок abc', Fnv1a64Text('abc') = 'fnv1a64:e71fa2190541574b',
     Fnv1a64Text('abc'));
-  { Канонічний текст UTF-8: 'Вікно' займає 10 байтів. }
-  Check('кирилиця UTF-8', Fnv1a64Text('Вікно') = 'fnv1a64:74b6204e2075922f',
+  { Кирилиця хешується побайтово: 'Вікно' у UTF-8 - це 10 байтів
+    (d0 92 d1 96 d0 ba d0 bd d0 be). Старе значення 43bb9a3eeb46d916
+    рахувалося з KOI8-U (5 байтів) і після міграції дерева недійсне. }
+  Check('кирилиця', Fnv1a64Text('Вікно') = 'fnv1a64:74b6204e2075922f',
     Fnv1a64Text('Вікно'));
 
   { Формат сталий: префікс і рівно 16 hex-символів. }
@@ -179,8 +181,9 @@ begin
 end;
 
 begin
-  DefaultSystemCodePage := 65001;
-  SetMultiByteConversionCodePage(65001);
+  { Внутрішній текст - UTF-8 (літерали CP65001); локаль ранера дає CP_NONE. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   WantSelftest := False;
   for I := 1 to ParamCount do
     if ParamStr(I) = '--selftest' then

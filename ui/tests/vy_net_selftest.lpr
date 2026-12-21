@@ -14,7 +14,9 @@ uses
 var
   Checks, Failures: LongInt;
 
-{ Перевіряє точне UTF-8 представлення, а не лише візуальну рівність рядків. }
+{ Порівняння побайтово: обидва боки - KOI8-U. Параметр UTF8String тут
+  змушував компілятор перекодувати очікуваний літерал у UTF-8, і
+  підписи переставали збігатися. }
 function SameUtf8Bytes(const Actual: string; const Expected: string): Boolean;
 var
   I: LongInt;
@@ -126,8 +128,11 @@ begin
 end;
 
 begin
-  DefaultSystemCodePage := 65001;
-  SetMultiByteConversionCodePage(65001);
+  { Внутрішній текст самотесту - KOI8-U (літерали CP21866). Локаль ранера дає
+    CP_NONE, і рядки, зібрані в рантаймі, перекодовувались інакше за літерали.
+    Фіксуємо сторінку явно, щоб підписи збігалися побайтово. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   TestFibTrie;
   TestPresentation;
   if Failures = 0 then

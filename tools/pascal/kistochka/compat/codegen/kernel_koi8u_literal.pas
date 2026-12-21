@@ -1,12 +1,14 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ UTF-8-джерело з явними KOI8-U байтами даних. Кісточка має зберегти їх
-  без декодування та повторного кодування. }
+{ Рядкові літерали й сталі масиви в KOI8-U: Кісточка мусить зберегти
+  байти джерела без перекодування. Кожен байт перевіряємо через Ord(),
+  тому програма не залежить від того, чим кодували файл - вона фіксує,
+  що байти дійшли до виконання незміненими. }
 {$mode fpc}{$CODEPAGE UTF8}{$H-}
 program kernel_koi8u_literal;
 
 const
-  Name: PChar = #$F5#$CB#$D2#$C1#$A7#$CE#$C1;
-  Parts: array[0..3] of PChar = (#$A6, #$A7, #$AD, #$A4);
+  Name: PChar = 'Україна';
+  Parts: array[0..3] of PChar = ('і', 'ї', 'ґ', 'є');
 
 var
   Same: PChar;
@@ -20,6 +22,6 @@ begin
   if Ord(Parts[1][0]) <> $A7 then Halt(6);
   if Ord(Parts[2][0]) <> $AD then Halt(7);
   if Ord(Parts[3][0]) <> $A4 then Halt(8);
-  Same := #$F5#$CB#$D2#$C1#$A7#$CE#$C1;
+  Same := 'Україна';
   if Ord(Same[4]) <> $A7 then Halt(9);
 end.

@@ -131,7 +131,8 @@ begin
   Check('наявний файл не перезаписується', Err <> '', 'помилки не було');
 
   After := ReadAll(Path);
-  { Джерело й файл UTF-8: звіряємо точні байти без повторного перекодування. }
+  { Джерело тепер у KOI8-U, і файл теж KOI8-U: звіряємо ті самі байти, без
+    UTF8Encode і без мітки CP_UTF8 - інакше один бік перекодувався б. }
   Before := 'НЕ ЧІПАТИ';
   Check('вміст наявного файлу не змінено', BytesEqual(After, Before),
     '"' + After + '"');
@@ -169,8 +170,11 @@ begin
 end;
 
 begin
-  DefaultSystemCodePage := 65001;
-  SetMultiByteConversionCodePage(65001);
+  { Внутрішній текст самотесту - KOI8-U (літерали CP21866). Локаль ранера дає
+    CP_NONE, і тоді присвоєння літерала в RawByteString перекодовує байти, тож
+    звірка з вмістом файлу хибно падає. Фіксуємо сторінку явно. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   WriteLn('vy_out: самоперевірка');
   TestFreshWrite;
   TestRefusesOverwrite;

@@ -5,7 +5,7 @@ program vy_editor_build_selftest;
 {$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
-  {$ifdef unix}cwstring,{$endif}
+  {$IFDEF UNIX}cwstring,{$ENDIF}
   Classes, SysUtils, BaseUnix,
   vy_region, vy_wm, vy_events, vy_cells, vy_editor, vy_editor_host, vy_editfile, vy_editbuf;
 
@@ -66,8 +66,9 @@ begin
 end;
 
 begin
-  DefaultSystemCodePage := 65001;
-  SetMultiByteConversionCodePage(65001);
+  { Внутрішній текст - UTF-8 (літерали CP65001); локаль ранера дає CP_NONE. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   Checks := 0;
   Failed := 0;
   Root := IncludeTrailingPathDelimiter(GetTempDir(False)) +
@@ -132,8 +133,10 @@ begin
 
   { Справжній FPC: відкрив, змінив, зібрав і запустив. }
   EditorHostSetCompilerPath('');
-  { Ім'я файла ASCII, щоб не змішувати перевірку кодування вмісту з argv;
-    текст програми й очікуваний stdout тут UTF-8. }
+  { Ім'я файла - ASCII: FPC тлумачить шлях з argv як UTF-8 і перекодовує
+    його для файлової системи, тому KOI8-U-ім'я він відкрити не може
+    (перевірено: KOI8-U-ім'я дає Cannot open file, UTF-8 і ASCII - ok).
+    Український вміст програми лишається KOI8-U. }
   HelloPath := IncludeTrailingPathDelimiter(Root) + 'hello.pas';
   EditorOpenMemory(Wm, HelloPath,
     'program Hello;'#10'begin'#10'  WriteLn(''раз'');'#10'  WriteLn(6 * 7);'#10'  Halt(3);'#10'end.', Damage);

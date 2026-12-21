@@ -28,7 +28,7 @@ for file in $(git ls-files '*.pas' '*.lpr' '*.pp'); do
   active=$(sed -n '1,60p' "$file" | grep -vE '^[[:space:]]*//' || true)
 
   if ! iconv -f UTF-8 -t UTF-8 "$file" >/dev/null 2>&1; then
-    if printf '%s\n' "$active" | grep -Eiq '\{\$CODEPAGE[[:space:]]*UTF8\}'; then
+    if printf '%s\n' "$active" | grep -Eiq '\{\$CODEPAGE[[:space:]]*(UTF8|65001)\}'; then
       echo "UTF8_SOURCE_FAIL: $file declares UTF-8 but contains invalid bytes" >&2
     else
       echo "UTF8_SOURCE_FAIL: $file не читається як UTF-8 (лишився KOI8-U?)" >&2
@@ -37,13 +37,9 @@ for file in $(git ls-files '*.pas' '*.lpr' '*.pp'); do
     continue
   fi
 
-  if ! printf '%s\n' "$active" | grep -Eiq '\{\$CODEPAGE[[:space:]]*UTF8\}'; then
-    echo "UTF8_SOURCE_FAIL: $file lacks an active UTF-8 codepage directive" >&2
+  if ! printf '%s\n' "$active" | grep -Eiq '\{\$CODEPAGE[[:space:]]*(UTF8|65001)\}'; then
+    echo "UTF8_SOURCE_FAIL: $file has non-ASCII content without an active codepage directive" >&2
     bad=$((bad + 1))
-    continue
-  fi
-
-  if ! LC_ALL=C grep -q '[^ -~	]' "$file"; then
     continue
   fi
 

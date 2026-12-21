@@ -14,7 +14,7 @@ uses
   Classes, SysUtils
 {$IFDEF UNIX}
   , BaseUnix
-{$ENDIF};
+{$ENDIF}, cwstring;
 
 const
   NarInfoMaxBytes = 1024 * 1024;

@@ -89,8 +89,9 @@ var
   Input, Serialized, ErrorText: string;
   Before: TPrefs;
 begin
-  DefaultSystemCodePage := 65001;
-  SetMultiByteConversionCodePage(65001);
+  { Внутрішній текст - UTF-8 (літерали CP65001); локаль ранера дає CP_NONE. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   InitPrefs(Cfg);
 
   WriteLn('== Нижні межі ==');

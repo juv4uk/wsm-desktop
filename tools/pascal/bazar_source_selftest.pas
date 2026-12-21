@@ -9,7 +9,7 @@ program bazar_source_selftest;
 
 uses
   {$IFDEF UNIX}BaseUnix, {$ENDIF}SysUtils, Classes, bazar_manifest, bazar_manager, bazar_nar, bazar_sha256, bazar_narinfo,
-  bazar_narinfo_render, bazar_source, bazar_xz;
+  bazar_narinfo_render, bazar_source, bazar_xz, cwstring, wsm_utf8_locale;
 
 var
   Total, Failed: LongInt;

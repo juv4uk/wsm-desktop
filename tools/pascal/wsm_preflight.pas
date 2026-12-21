@@ -35,7 +35,7 @@ program wsm_preflight;
 {$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
-  SysUtils, Classes, BaseUnix;
+  SysUtils, Classes, BaseUnix, cwstring;
 
 type
   TCriterion = record

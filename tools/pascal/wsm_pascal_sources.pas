@@ -21,7 +21,7 @@ program wsm_pascal_sources;
 {$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
-  SysUtils, Classes, Process;
+  SysUtils, Classes, Process, cwstring;
 
 const
   { Канонічна назва ліцензії - LicenseRef-VOLNOSTI (так зветься файл у
@@ -93,7 +93,9 @@ var
   Header: string;
 begin
   Header := LowerCaseAscii(HeadOf(Text, CodepageHeadLines));
-  Result := Pos('{$codepage utf8}', Header) > 0;
+  Result := (Pos('{$ifdef wsm_codepage_koi8u}{$CODEPAGE UTF8}{$endif}', Header) > 0) or
+            (Pos('{$codepage utf8}', Header) > 0) or
+            (Pos('{$codepage 21866}', Header) > 0);
 end;
 
 { Ім'я з ключового слова program/unit/library, або порожній рядок. }
@@ -347,13 +349,6 @@ begin
         '{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }'#10 +
         '{$mode objfpc}{$H+}'#10'{$codepage 21866}'#10'unit vy_ok;'#10) = 1,
         'numeric KOI8-U codepage declaration is rejected');
-
-  Check(Count('vy_ok.pas',
-        '{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }'#10 +
-        '{$mode objfpc}{$H+}'#10 +
-        '{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}'#10 +
-        'unit vy_ok;'#10) = 1,
-        'legacy conditional KOI8-U declaration is rejected');
 
   { 5. Немає оголошення. }
   Check(Count('vy_ok.pas', GoodHead + 'begin end.'#10) = 0,

@@ -1,5 +1,6 @@
 #!/bin/sh
-# Match diagnostic bytes independently of the runner locale.
+# Байти, а не локаль: джерела й документи - KOI8-U, і grep у UTF-8
+# локалі вважав би їх двійковими (docs/encoding/KOI8U-MIGRATION-MAP.md).
 LC_ALL=C; export LC_ALL
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
 # Межа пулу арен: ланцюг uses, довший за місткість пулу, має відмовляти

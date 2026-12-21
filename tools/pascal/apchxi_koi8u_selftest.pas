@@ -4,7 +4,7 @@ program apchxi_koi8u_selftest;
 {$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
-  apchxi, apchxi_koi8u, fpwidestring, cpkoi8_u;
+  apchxi, apchxi_koi8u, fpwidestring, cpkoi8_u, cwstring;
 
 type
   TKoi8UString = type AnsiString(21866);

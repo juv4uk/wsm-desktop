@@ -200,7 +200,7 @@ const
   LegacyObjFpcMode: PChar =
     '{$mode objfpc} program ObjFpcMode; begin end.';
   GoodCodepage: PChar =
-    '{$codepage UTF8} program Utf8; { український коментар } begin end.';
+    '{$codepage UTF8} program Utf8; begin end.';
 
   BadCodepage: PChar =
     '{$codepage UTF16} program Bad; begin end.';

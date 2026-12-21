@@ -6,7 +6,7 @@
   символів, ніж тримає сітка, і GridPut відкидає хвіст без трикрапки. }
 program vy_fittext_cells_selftest;
 {$mode objfpc}{$H+}{$CODEPAGE UTF8}
-uses vy_text;
+uses {$IFDEF UNIX}cwstring,{$ENDIF} vy_text;
 
 var Fails, Checks: LongInt;
 
@@ -31,9 +31,9 @@ end;
 
 var S, R: string;
 begin
-  { Внутрішній текст - KOI8-U (літерали CP21866); локаль ранера дає CP_NONE. }
-  DefaultSystemCodePage := 21866;
-  SetMultiByteConversionCodePage(21866);
+  { Внутрішній текст - UTF-8 (літерали CP65001); локаль ранера дає CP_NONE. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   Fails := 0; Checks := 0;
   WriteLn('== FitTextCells ==');
 

@@ -137,8 +137,11 @@ var
   N: QWord;
   Line: string;
 begin
-  DefaultSystemCodePage := 65001;
-  SetMultiByteConversionCodePage(65001);
+  { Внутрішній текст самотесту - KOI8-U (літерали CP21866). Локаль ранера дає
+    CP_NONE, і текст, зібраний у рантаймі, перекодовувався інакше за літерали.
+    Фіксуємо сторінку явно, щоб підписи меню збігалися побайтово. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   { --- без хуків: нічого не вигадується --- }
   Check('без хуків дисків нема', (OsDiskCount = 0) and (not OsDiskInfo(0, Name, N)));
   FillChar(Data, SizeOf(Data), $AA);

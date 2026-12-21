@@ -159,13 +159,14 @@ procedure AppDispatch(var Wm: TWm; var Damage: TRegion);
 implementation
 
 uses
-  vy_frame, vy_events, vy_cmd, vy_star, vy_actions_system, vy_actions_power_menu;
+  vy_frame, vy_events, vy_cmd, vy_star, vy_actions_system, vy_actions_power_menu,
+  vy_utf8;
 
 type
   TProgram = record
     Declared: Boolean;
     Kind: LongInt;
-    Name: string[31];
+    Name: string;
     Cmd: array[0..AppActionMax - 1] of LongInt;
     Separated: array[0..AppActionMax - 1] of Boolean;
     PendingSeparator: Boolean;
@@ -487,13 +488,31 @@ begin
   Result := True;
 end;
 
+{ Скільки ЛІТЕР у рядку UTF-8 (байтів у ньому буває вдвічі більше). }
+function Utf8CharCount(const S: string): LongInt;
+var
+  P: LongInt;
+begin
+  Result := 0;
+  P := 1;
+  while P <= Length(S) do
+  begin
+    NextUtf8CodePoint(RawByteString(S), P);
+    Inc(Result);
+  end;
+end;
+
 function AppAdopt(const Name: string; AppId, Kind: LongInt): LongInt;
 begin
   LastError := '';
-  if (Name = '') or (Length(Name) > 31) or (AppId < 0) or
+  { Межа - 31 ЛІТЕРА, а не 31 байт: у UTF-8 кирилична літера займає два
+    байти, і байтова межа вполовинила б довжину назви («Панель
+    налаштувань» - 18 літер, 35 байтів, і раніше її відкидало). Поле Name
+    тому більше не ShortString[31]: інакше воно мовчки різало б назву. }
+  if (Name = '') or (Utf8CharCount(Name) > 31) or (AppId < 0) or
      (AppId >= AppFirstUser) or Valid(AppId) then
   begin
-    LastError := 'потрібна назва до 31 байта й вільний системний номер';
+    LastError := 'потрібна назва до 31 літери й вільний системний номер';
     Exit(-1);
   end;
   if not Init(AppId, Kind, Name) then

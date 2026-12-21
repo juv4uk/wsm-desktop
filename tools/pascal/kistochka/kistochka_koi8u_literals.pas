@@ -12,7 +12,7 @@
 
   Друк: по одному рядку на файл із ненульовим числом, потім підсумок
   `KOI8U_LITERALS files=N literals=M sequences=K`. Код виходу 0 завжди:
-  це вимір, а не гейт. Гейт - `scripts/check-koi8u-literals.sh`. }
+  це вимір, а не гейт. Ратчет знято після міграції 2026-12-21. }
 {$mode objfpc}{$H+}{$CODEPAGE UTF8}
 program kistochka_koi8u_literals;
 

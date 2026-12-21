@@ -16,7 +16,7 @@ program wsm_app_contract;
 {$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
-  SysUtils, Classes;
+  SysUtils, Classes, cwstring;
 
 function UsesFrame(const Path: string): Boolean;
 var
