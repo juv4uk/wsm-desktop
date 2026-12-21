@@ -149,7 +149,7 @@ jobs:
           test -f "$fpmkunit/Makefile"
           make -C "$fpmkunit" bootstrap FPC="$FPC_SOURCE_DIR/compiler/ppc"
           fpmkunit_ppu="$(find "$fpmkunit/units_bs" -type f -name fpmkunit.ppu -print -quit)"
-          if [ -z "$fpmkunit_ppu" ] || [ ! -s "$fpmkunit_ppu" ]; then
+          if [ -z "$fpmkunit_ppu" ] || ! test -s "$fpmkunit_ppu"; then
             echo "::error::native fpmkunit bootstrap did not produce fpmkunit.ppu"
             find "$fpmkunit/units_bs" -maxdepth 3 -type f -print | head -80
             exit 1
