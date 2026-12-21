@@ -4,7 +4,7 @@ program wsm_encoding_scan;
 uses SysUtils, Classes;
 type TByteMap=array[0..255] of LongInt; TCodePoints=array of LongInt;
 var KoiMap:TByteMap; Wrong:TCodePoints;
-    Scanned,Skipped,RawKoi,BadFiles,BadLines:LongInt;
+    Scanned,Skipped,Unscannable,RawKoi,BadFiles,BadLines:LongInt;
 function Cyrillic(C:LongInt):Boolean;
 begin Result:=(C>=$0400) and (C<=$052F); end;
 function NextUtf8(const S:RawByteString; var P:SizeInt; out C:LongInt):Boolean;
@@ -201,6 +201,18 @@ begin
 end;
 procedure Issue(const Kind,Path:string; LineNo:LongInt);
 begin WriteLn('ENCODING_SCAN_FAIL: ',Kind,' ',Path,':',LineNo); Inc(BadLines); end;
+function HasQuestionMarkPlaceholder(const S:RawByteString):Boolean;
+var I,RunLength:SizeInt;
+begin
+ Result:=False;
+ RunLength:=0;
+ for I:=1 to Length(S) do
+  if S[I]='?' then begin
+   Inc(RunLength);
+   if RunLength>=8 then begin Result:=True; Exit; end;
+  end
+  else RunLength:=0;
+end;
 procedure CheckUtf8Line(const Path:string; LineNo:LongInt; const S:RawByteString);
 var P:SizeInt; C,LatinCount,MappedCyr,OriginalCyr,RecoveredCyr:LongInt; Rep,WrongFound,Reported:Boolean; Recovered:RawByteString;
 begin
@@ -263,6 +275,10 @@ begin
   else if Data[I]=#10 then Line:=Copy(Data,StartAt,I-StartAt)
   else begin Inc(I); Continue; end;
   if (Length(Line)>0) and (Line[Length(Line)]=#13) then Delete(Line,Length(Line),1);
+  if HasQuestionMarkPlaceholder(Line) then begin
+   Issue('QUESTION_MARK_PLACEHOLDER',Path,LineNo);
+   Inc(BadFiles);
+  end;
   if ValidUtf8(Line) then CheckUtf8Line(Path,LineNo,Line)
   else begin
    HasRaw:=True;
@@ -285,24 +301,37 @@ begin
  (E='.dll') or (E='.exe') or (E='.ttf') or (E='.otf') or (E='.woff') or (E='.woff2') or
  (E='.mp3') or (E='.mp4') or (E='.wav') or (E='.ico') or (E='.rom') or (E='.bin');
 end;
-function ReadText(const Path:string; out Data:RawByteString):Boolean;
+function ReadText(const Path:string; out Data:RawByteString;
+  out FailureKind:string):Boolean;
 var F:TFileStream; I:SizeInt;
 begin
- Result:=False; Data:=''; F:=nil;
+ Result:=False; Data:=''; FailureKind:=''; F:=nil;
  try
   F:=TFileStream.Create(Path,fmOpenRead or fmShareDenyNone);
-  if F.Size>64*1024*1024 then Exit;
+  if F.Size>64*1024*1024 then begin
+   FailureKind:='TEXT_FILE_TOO_LARGE';
+   Exit;
+  end;
   SetLength(Data,F.Size); if F.Size>0 then F.ReadBuffer(Data[1],F.Size);
-  for I:=1 to Length(Data) do if Data[I]=#0 then Exit;
+  for I:=1 to Length(Data) do
+   if Data[I]=#0 then begin
+    FailureKind:='NUL_BYTE_IN_TEXT_FILE';
+    Exit;
+   end;
   Result:=True;
  finally F.Free; end;
 end;
 procedure ScanFile(const Full,Relative:string);
-var Data:RawByteString; HasRaw:Boolean;
+var Data:RawByteString; HasRaw:Boolean; FailureKind:string;
 begin
  if BinaryExt(Relative) then begin Inc(Skipped); Exit; end;
- if not ReadText(Full,Data) then begin Inc(Skipped); Exit; end;
  Inc(Scanned);
+ if not ReadText(Full,Data,FailureKind) then begin
+  Inc(Unscannable);
+  Issue(FailureKind,Relative,0);
+  Inc(BadFiles);
+  Exit;
+ end;
  CheckLines(Relative,Data,HasRaw);
  if HasRaw then Inc(RawKoi);
 end;
@@ -315,7 +344,7 @@ begin
   Full:=IncludeTrailingPathDelimiter(Dir)+R.Name;
   if Relative='' then Rel:=R.Name else Rel:=Relative+'/'+R.Name;
   if (R.Attr and faDirectory)<>0 then ScanDir(Full,Rel)
-  else if (R.Attr and faSymLink)=0 then ScanFile(Full,Rel);
+  else ScanFile(Full,Rel);
  until FindNext(R)<>0; finally FindClose(R); end;
 end;
 procedure LoadMap(const Path:string);
@@ -368,7 +397,8 @@ begin
  try
   LoadMap(ParamStr(2)); LoadWrong(ParamStr(3)); ScanDir(ExpandFileName(ParamStr(1)),'');
   WriteLn('ENCODING_SCAN_SUMMARY files=',Scanned,' binary_skipped=',Skipped,
-   ' raw_non_utf8=',RawKoi,' findings=',BadFiles,' finding_lines=',BadLines);
+   ' unscannable=',Unscannable,' raw_non_utf8=',RawKoi,
+   ' findings=',BadFiles,' finding_lines=',BadLines);
   if BadFiles<>0 then Halt(1);
   WriteLn('ENCODING_SCAN_PASS: no known encoding corruption found');
  except on E:Exception do begin WriteLn(ErrOutput,'ENCODING_SCAN_ERROR: ',E.Message); Halt(2); end; end;
