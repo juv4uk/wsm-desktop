@@ -27,41 +27,105 @@ if [ -s "$tmp/untracked-paths" ]; then
 fi
 
 mkdir "$tmp/tree"
-# Scan raw Git blobs so the result covers the exact staged index contents.
-tree=$(git write-tree) || { echo "ENCODING_SCAN_ERROR: cannot snapshot Git index" >&2; exit 2; }
-git ls-tree -r "$tree" > "$tmp/tree-list" || {
-  echo "ENCODING_SCAN_ERROR: cannot list Git tree" >&2
-  exit 2
-}
 tab=$(printf '\t')
-while IFS="$tab" read -r header relative; do
-  [ -n "$header" ] || continue
-  mode=${header%% *}
-  rest=${header#* }
-  object_type=${rest%% *}
-  object_sha=${rest#* }
-  if [ "$object_type" = commit ]; then
-    echo "ENCODING_SCAN_ERROR: submodule requires a separate encoding scan: $relative" >&2
-    exit 2
-  fi
-  [ "$object_type" = blob ] || {
-    echo "ENCODING_SCAN_ERROR: unsupported Git object type $object_type: $relative" >&2
+
+# Flatten each exact Git tree into one temporary scan tree. A gitlink is not
+# opaque: require its checkout to match the pinned object, then recurse.
+scan_git_tree() {
+  repository=$1
+  tree_sha=$2
+  prefix=$3
+  tree_list=$(mktemp "$tmp/tree-list.XXXXXX") || {
+    echo "ENCODING_SCAN_ERROR: cannot allocate Git tree list" >&2
     exit 2
   }
-  # A Git symlink blob is its target path, not the target file. Put it under
-  # a text suffix so even a link named *.png/*.bin is never binary-skipped.
-  if [ "$mode" = 120000 ]; then
-    destination="$tmp/tree/wsm-symlink-targets/$relative.target.txt"
-  else
-    destination="$tmp/tree/$relative"
-  fi
-  directory=${destination%/*}
-  mkdir -p "$directory"
-  git cat-file blob "$object_sha" > "$destination" || {
-    echo "ENCODING_SCAN_ERROR: cannot read Git blob for $relative" >&2
+  if ! git -C "$repository" ls-tree -r "$tree_sha" > "$tree_list"; then
+    echo "ENCODING_SCAN_ERROR: cannot list Git tree in $repository" >&2
     exit 2
-  }
-done < "$tmp/tree-list"
+  fi
+
+  while IFS="$tab" read -r header relative; do
+    [ -n "$header" ] || continue
+    mode=${header%% *}
+    rest=${header#* }
+    object_type=${rest%% *}
+    object_sha=${rest#* }
+    if [ -n "$prefix" ]; then
+      full_relative="$prefix/$relative"
+    else
+      full_relative=$relative
+    fi
+
+    if [ "$object_type" = commit ]; then
+      submodule_dir="$repository/$relative"
+      [ -d "$submodule_dir" ] || {
+        echo "ENCODING_SCAN_ERROR: submodule is not initialized: $full_relative" >&2
+        exit 2
+      }
+      submodule_root=$(git -C "$submodule_dir" rev-parse --show-toplevel 2>/dev/null) || {
+        echo "ENCODING_SCAN_ERROR: submodule checkout is not a Git repository: $full_relative" >&2
+        exit 2
+      }
+      expected_root=$(CDPATH= cd -- "$submodule_dir" && pwd -P)
+      [ "$submodule_root" = "$expected_root" ] || {
+        echo "ENCODING_SCAN_ERROR: submodule path resolves to the parent repository: $full_relative" >&2
+        exit 2
+      }
+      submodule_head=$(git -C "$submodule_dir" rev-parse HEAD) || {
+        echo "ENCODING_SCAN_ERROR: cannot read submodule HEAD: $full_relative" >&2
+        exit 2
+      }
+      [ "$submodule_head" = "$object_sha" ] || {
+        echo "ENCODING_SCAN_ERROR: submodule HEAD differs from pinned gitlink: $full_relative" >&2
+        exit 2
+      }
+      if ! git -C "$submodule_dir" diff --quiet -- ||
+         ! git -C "$submodule_dir" diff --cached --quiet --; then
+        echo "ENCODING_SCAN_ERROR: submodule worktree or index is dirty: $full_relative" >&2
+        exit 2
+      fi
+      submodule_untracked=$(mktemp "$tmp/untracked-submodule.XXXXXX") || {
+        echo "ENCODING_SCAN_ERROR: cannot allocate submodule untracked list" >&2
+        exit 2
+      }
+      git -C "$submodule_dir" ls-files --others --exclude-standard > "$submodule_untracked" || {
+        echo "ENCODING_SCAN_ERROR: cannot list untracked submodule files: $full_relative" >&2
+        exit 2
+      }
+      if [ -s "$submodule_untracked" ]; then
+        echo "ENCODING_SCAN_ERROR: untracked files inside submodule $full_relative:" >&2
+        sed -n '1,80p' "$submodule_untracked" >&2
+        exit 2
+      fi
+      scan_git_tree "$submodule_dir" "$object_sha" "$full_relative"
+      continue
+    fi
+
+    [ "$object_type" = blob ] || {
+      echo "ENCODING_SCAN_ERROR: unsupported Git object type $object_type: $full_relative" >&2
+      exit 2
+    }
+
+    # A Git symlink blob is its target path, not the target file. Put it under
+    # a text suffix so even a link named *.png/*.bin is never binary-skipped.
+    if [ "$mode" = 120000 ]; then
+      destination="$tmp/tree/wsm-symlink-targets/$full_relative.target.txt"
+    else
+      destination="$tmp/tree/$full_relative"
+    fi
+    directory=${destination%/*}
+    mkdir -p "$directory"
+    git -C "$repository" cat-file blob "$object_sha" > "$destination" || {
+      echo "ENCODING_SCAN_ERROR: cannot read Git blob for $full_relative" >&2
+      exit 2
+    }
+  done < "$tree_list"
+  rm -f "$tree_list"
+}
+
+# The root scan uses the staged index snapshot, including staged-only changes.
+tree=$(git write-tree) || { echo "ENCODING_SCAN_ERROR: cannot snapshot Git index" >&2; exit 2; }
+scan_git_tree "$root" "$tree" ""
 
 fpc_dir=$tmp
 scanner="$tmp/wsm-encoding-scan"
