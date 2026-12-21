@@ -40,9 +40,10 @@ jobs:
         uses: ./.github/actions/fpc-only-runner
       - name: Verify repository line endings are LF
         run: sh scripts/check-lf-line-endings.sh
-      - name: Test push-guard history boundary
+      - name: Test commit and push identity guards
         run: |
           sh -n .githooks/pre-commit
+          sh -n .githooks/commit-msg
           sh -n .githooks/pre-push
           sh -n tests/test-pre-push-guard.sh
           sh tests/test-pre-push-guard.sh
