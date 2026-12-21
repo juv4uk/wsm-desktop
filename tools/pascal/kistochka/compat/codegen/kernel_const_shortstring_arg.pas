@@ -26,6 +26,11 @@
 {$CODEPAGE UTF8}
 program kernel_const_shortstring_arg;
 
+{$IFDEF WSM_FPC_RUNTIME}
+uses
+  cwstring;
+{$ENDIF}
+
 var
   Bad: LongInt;
 
