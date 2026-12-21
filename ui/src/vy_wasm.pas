@@ -327,27 +327,20 @@ var
       Result := QWord(LongWord(RdS32))
     else if Op = $42 then
       Result := QWord(RdS64)
+    else if Op = $D0 then
+    begin
+      { ref.null <тип>: так FPC RTL для wasip1 ініціалізує глобал-референс,
+        якого v0 не виконує. Значення не має сенсу, доки його не читають. }
+      RdByte;
+      Result := 0;
+    end
     else
     begin
-      Fail('початкове значення: лише i32.const чи i64.const');
+      Fail('початкове значення: лише i32.const, i64.const чи ref.null');
       Exit;
     end;
     if RdByte <> $0B then
       Fail('початкове значення без end');
-  end;
-
-  { повертає код типу ($7F i32, $7E i64) або 0 при відмові }
-  function ValType: Byte;
-  var
-    B: Byte;
-  begin
-    B := RdByte;
-    Result := B;
-    if (Bad = '') and (B <> $7F) and (B <> $7E) then
-    begin
-      Fail('підтримуються лише i32 та i64 (код типу ' + IntStr(B) + ')');
-      Result := 0;
-    end;
   end;
 
   { Той самий розбір, але f32/f64 не відмова: закріплений FPC RTL для
@@ -737,7 +730,7 @@ begin
           begin
             if Bad <> '' then
               Break;
-            M.Globals[K].Ty := ValType;
+            M.Globals[K].Ty := ValTypeTolerant(IsFloat);
             M.Globals[K].Mut := RdByte = 1;
             M.Globals[K].Init := RdInitExpr;
           end;
@@ -1529,6 +1522,8 @@ begin
               $23:
                 if S >= WasmStackMax then
                   T := wtStack
+                else if I.M.Globals[K].Ty = 0 then
+                  T := wtFloat
                 else
                 begin
                   Stk[S] := I.Globals[K];
@@ -1537,6 +1532,8 @@ begin
               $24:
                 if S <= OpBase then
                   T := wtStack
+                else if I.M.Globals[K].Ty = 0 then
+                  T := wtFloat
                 else
                 begin
                   Dec(S);
@@ -1877,14 +1874,22 @@ begin
       $23:
         begin
           K := LongInt(U32);
-          Push(I.Globals[K]);
+          if I.M.Globals[K].Ty = 0 then
+            T := wtFloat
+          else
+            Push(I.Globals[K]);
         end;
       $24:
         begin
           K := LongInt(U32);
           A := Pop;
           if T = wtNone then
-            I.Globals[K] := A;
+          begin
+            if I.M.Globals[K].Ty = 0 then
+              T := wtFloat
+            else
+              I.Globals[K] := A;
+          end;
         end;
       $28, $29, $2C..$35:
         begin
