@@ -392,19 +392,30 @@ begin
  CheckLines(Relative,Data,HasRaw);
  if HasRaw then Inc(RawKoi);
 end;
-procedure ScanDir(const Dir,Relative:string);
-var R:TSearchRec; Code:LongInt; Full,Rel:string;
+procedure ScanDirEntries(const Dir,Relative,Pattern:string;
+  HiddenOnly:Boolean);
+var R:TSearchRec; Code:LongInt; Full,Rel:string; IsHidden:Boolean;
 begin
- Code:=FindFirst(IncludeTrailingPathDelimiter(Dir)+'*',faAnyFile,R);
+ Code:=FindFirst(IncludeTrailingPathDelimiter(Dir)+Pattern,faAnyFile,R);
  if Code<>0 then
-  raise Exception.Create('cannot enumerate directory '+Dir+' (code '+IntToStr(Code)+')');
+  raise Exception.Create('cannot enumerate directory '+Dir+
+   ' pattern '+Pattern+' (code '+IntToStr(Code)+')');
  try repeat
   if (R.Name='.') or (R.Name='..') then Continue;
+  IsHidden:=R.Name[1]='.';
+  if IsHidden<>HiddenOnly then Continue;
   Full:=IncludeTrailingPathDelimiter(Dir)+R.Name;
   if Relative='' then Rel:=R.Name else Rel:=Relative+'/'+R.Name;
   if (R.Attr and faDirectory)<>0 then ScanDir(Full,Rel)
   else ScanFile(Full,Rel);
  until FindNext(R)<>0; finally FindClose(R); end;
+end;
+procedure ScanDir(const Dir,Relative:string);
+begin
+ { FPC FindFirst('*') does not enumerate dotfiles on every host. Scan
+   ordinary and hidden entries separately and filter to avoid duplicates. }
+ ScanDirEntries(Dir,Relative,'*',False);
+ ScanDirEntries(Dir,Relative,'.*',True);
 end;
 procedure LoadMap(const Path:string);
 var L:TStringList; I,P1,P2,PlusAt,B,C:LongInt; S,F:string;
