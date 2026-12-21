@@ -327,27 +327,20 @@ var
       Result := QWord(LongWord(RdS32))
     else if Op = $42 then
       Result := QWord(RdS64)
+    else if Op = $D0 then
+    begin
+      { ref.null <тип>: так FPC RTL для wasip1 ініціалізує глобал-референс,
+        якого v0 не виконує. Значення не має сенсу, доки його не читають. }
+      RdByte;
+      Result := 0;
+    end
     else
     begin
-      Fail('початкове значення: лише i32.const чи i64.const');
+      Fail('початкове значення: лише i32.const, i64.const чи ref.null');
       Exit;
     end;
     if RdByte <> $0B then
       Fail('початкове значення без end');
-  end;
-
-  { повертає код типу ($7F i32, $7E i64) або 0 при відмові }
-  function ValType: Byte;
-  var
-    B: Byte;
-  begin
-    B := RdByte;
-    Result := B;
-    if (Bad = '') and (B <> $7F) and (B <> $7E) then
-    begin
-      Fail('підтримуються лише i32 та i64 (код типу ' + IntStr(B) + ')');
-      Result := 0;
-    end;
   end;
 
   { Той самий розбір, але f32/f64 не відмова: закріплений FPC RTL для
@@ -503,6 +496,48 @@ var
             if (Bad = '') and not M.HasMem then
               Fail('доступ до пам''яті без пам''яті');
           end;
+        $2A, $2B, $38, $39:
+          begin
+            { f32/f64 load і store: такі самі memarg, але тіло вже
+              float-ове - виконувати його v0 не буде. }
+            RdU32;
+            RdU32;
+            if (Bad = '') and not M.HasMem then
+              Fail('доступ до пам''яті без пам''яті');
+            M.Bodies[Idx].Float := True;
+          end;
+        $43:
+          begin
+            { f32.const: чотири байти little-endian, не LEB128. }
+            RdByte;
+            RdByte;
+            RdByte;
+            RdByte;
+            M.Bodies[Idx].Float := True;
+          end;
+        $44:
+          begin
+            { f64.const: вісім байтів little-endian. }
+            RdByte;
+            RdByte;
+            RdByte;
+            RdByte;
+            RdByte;
+            RdByte;
+            RdByte;
+            RdByte;
+            M.Bodies[Idx].Float := True;
+          end;
+        { f32/f64: порівняння ($5B..$66), арифметика ($8B..$A6) і
+          конверсії ($A8..$AB, $AE..$BF). Саме ці діапазони, а не весь
+          $A7..$C4: у ньому є цілочисельні конверсії, які рушій виконує -
+          i32.wrap_i64 ($A7), i64.extend_i32_s/u ($AC/$AD) і
+          i32/i64.extend8/16/32_s ($C0..$C4). Раніше вони теж позначали
+          тіло float-овим, і виклик давав wtFloat замість результату -
+          саме тому падали i32.wrap_i64 та i64.extend_i32_s. }
+        $5B..$66, $8B..$A6, $A8..$AB, $AE..$BF:
+          M.Bodies[Idx].Float := True;
+        $A7, $AC, $AD, $C0..$C4: ;
         $3F, $40:
           begin
             if RdByte <> 0 then
@@ -512,16 +547,36 @@ var
           end;
         $41: RdS32;
         $42: RdS64;
-        $45..$5A, $67..$8A, $A7, $AC, $AD, $C0..$C4: ;
+        $45..$5A, $67..$8A: ;
+        $FC:
+          begin
+            { bulk memory: RTL для wasip1 збирає memcpy/memset у memory.copy
+              і memory.fill. Формат: u32 під-код, далі іміденти за під-кодом.
+              trunc_sat (0..7) — float-перетворення, тож тіло позначаємо
+              float, як і на f32/f64.const: рушій його не виконує. }
+            K := LongInt(RdU32);
+            case K of
+              $08: begin RdU32; RdU32; end;   { memory.init data, mem }
+              $09: RdU32;                     { data.drop }
+              $0A: begin RdU32; RdU32; end;   { memory.copy dst, src }
+              $0B: RdU32;                     { memory.fill mem }
+            else
+              begin
+                Body.Float := True;
+                M.Bodies[Idx].Float := True;
+                Break;
+              end;
+            end;
+          end;
       else
         Fail('непідтримувана операція 0x' + IntStr(Op));
       end;
     end;
-    if (Bad = '') and (D <> 0) then
+    if (Bad = '') and (not Body.Float) and (D <> 0) then
       Fail('незакритий блок у тілі функції');
-    if (Bad = '') and (Body.Stop <= Body.Start) then
+    if (Bad = '') and (not Body.Float) and (Body.Stop <= Body.Start) then
       Fail('порожнє тіло функції');
-    if (Bad = '') and not FuncEnded then
+    if (Bad = '') and (not Body.Float) and (not FuncEnded) then
       Fail('тіло функції без end');
   end;
 
@@ -737,7 +792,7 @@ begin
           begin
             if Bad <> '' then
               Break;
-            M.Globals[K].Ty := ValType;
+            M.Globals[K].Ty := ValTypeTolerant(IsFloat);
             M.Globals[K].Mut := RdByte = 1;
             M.Globals[K].Init := RdInitExpr;
           end;
@@ -885,7 +940,7 @@ begin
     Exit(False);
   SetLength(Dest, Len);
   for K := 0 to Len - 1 do
-    Dest[K + 1] := Char(I.Mem[Addr + K]);
+    Dest[K + 1] := Char(I.Mem[Addr + K + 1]);
   Result := True;
 end;
 
@@ -896,7 +951,7 @@ begin
   if (Addr < 0) or (Int64(Addr) + Length(Src) > Length(I.Mem)) then
     Exit(False);
   for K := 1 to Length(Src) do
-    I.Mem[Addr + K - 1] := Byte(Src[K]);
+    I.Mem[Addr + K] := Byte(Src[K]);
   Result := True;
 end;
 
@@ -1290,15 +1345,15 @@ var
   begin
 {$IFDEF ENDIAN_LITTLE}
     case Size of
-      1: Exit(I.Mem[Ad]);
-      2: Exit(PWord(@I.Mem[Ad])^);
-      4: Exit(PLongWord(@I.Mem[Ad])^);
-      8: Exit(PQWord(@I.Mem[Ad])^);
+      1: Exit(I.Mem[Ad + 1]);
+      2: Exit(PWord(@I.Mem[Ad + 1])^);
+      4: Exit(PLongWord(@I.Mem[Ad + 1])^);
+      8: Exit(PQWord(@I.Mem[Ad + 1])^);
     end;
 {$ENDIF}
     Result := 0;
     for Kk := Size - 1 downto 0 do
-      Result := (Result shl 8) or I.Mem[Ad + Kk];
+      Result := (Result shl 8) or I.Mem[Ad + Kk + 1];
   end;
 
   procedure StoreN(Ad, Size: LongInt; V: QWord);
@@ -1307,15 +1362,15 @@ var
   begin
 {$IFDEF ENDIAN_LITTLE}
     case Size of
-      1: begin I.Mem[Ad] := Byte(V); Exit; end;
-      2: begin PWord(@I.Mem[Ad])^ := Word(V); Exit; end;
-      4: begin PLongWord(@I.Mem[Ad])^ := LongWord(V); Exit; end;
-      8: begin PQWord(@I.Mem[Ad])^ := V; Exit; end;
+      1: begin I.Mem[Ad + 1] := Byte(V); Exit; end;
+      2: begin PWord(@I.Mem[Ad + 1])^ := Word(V); Exit; end;
+      4: begin PLongWord(@I.Mem[Ad + 1])^ := LongWord(V); Exit; end;
+      8: begin PQWord(@I.Mem[Ad + 1])^ := V; Exit; end;
     end;
 {$ENDIF}
     for Kk := 0 to Size - 1 do
     begin
-      I.Mem[Ad + Kk] := Byte(V);
+      I.Mem[Ad + Kk + 1] := Byte(V);
       V := V shr 8;
     end;
   end;
@@ -1529,6 +1584,8 @@ begin
               $23:
                 if S >= WasmStackMax then
                   T := wtStack
+                else if I.M.Globals[K].Ty = 0 then
+                  T := wtFloat
                 else
                 begin
                   Stk[S] := I.Globals[K];
@@ -1537,6 +1594,8 @@ begin
               $24:
                 if S <= OpBase then
                   T := wtStack
+                else if I.M.Globals[K].Ty = 0 then
+                  T := wtFloat
                 else
                 begin
                   Dec(S);
@@ -1645,9 +1704,9 @@ begin
             begin
               Addr := LongInt((Stk[S - 1] and $FFFFFFFF) + Code[P - 1]);
               if Sz = 4 then
-                Stk[S - 1] := PLongWord(@I.Mem[Addr])^
+                Stk[S - 1] := PLongWord(@I.Mem[Addr + 1])^
               else
-                Stk[S - 1] := PQWord(@I.Mem[Addr])^;
+                Stk[S - 1] := PQWord(@I.Mem[Addr + 1])^;
             end;
           end;
         end;
@@ -1669,9 +1728,9 @@ begin
             begin
               Addr := LongInt((Stk[S - 2] and $FFFFFFFF) + Code[P - 1]);
               if Sz = 4 then
-                PLongWord(@I.Mem[Addr])^ := LongWord(Stk[S - 1])
+                PLongWord(@I.Mem[Addr + 1])^ := LongWord(Stk[S - 1])
               else
-                PQWord(@I.Mem[Addr])^ := Stk[S - 1];
+                PQWord(@I.Mem[Addr + 1])^ := Stk[S - 1];
               Dec(S, 2);
             end;
           end;
@@ -1877,14 +1936,22 @@ begin
       $23:
         begin
           K := LongInt(U32);
-          Push(I.Globals[K]);
+          if I.M.Globals[K].Ty = 0 then
+            T := wtFloat
+          else
+            Push(I.Globals[K]);
         end;
       $24:
         begin
           K := LongInt(U32);
           A := Pop;
           if T = wtNone then
-            I.Globals[K] := A;
+          begin
+            if I.M.Globals[K].Ty = 0 then
+              T := wtFloat
+            else
+              I.Globals[K] := A;
+          end;
         end;
       $28, $29, $2C..$35:
         begin
@@ -1926,6 +1993,51 @@ begin
             end
             else
               Push($FFFFFFFF);
+          end;
+        end;
+      $FC:
+        begin
+          { bulk memory: RTL для wasip1 будує memcpy/memset на memory.copy
+            і memory.fill. Порядок операндів на стеку — як у специфікації:
+            [dest, src, len] і [dest, value, len]. }
+          K := LongInt(U32);
+          case K of
+            $0A:
+              begin
+                { memory.copy dst, src: іміденти йдуть у потоці, тож Pc
+                  мусить переступити обидва, інакше наступний байт
+                  виконався б як опкод. }
+                Tgt := LongInt(U32);
+                Tgt := LongInt(U32);
+                N := LongInt(Pop);          { len }
+                Q := Pop;                   { src }
+                A := Pop;                   { dest }
+                if T = wtNone then
+                begin
+                  if (Int64(A) + N > Length(I.Mem)) or
+                     (Int64(Q) + N > Length(I.Mem)) then
+                    T := wtMemory
+                  else if N > 0 then
+                    Move(I.Mem[LongInt(Q) + 1], I.Mem[LongInt(A) + 1], N);
+                end;
+              end;
+            $0B:
+              begin
+                Tgt := LongInt(U32);        { mem }
+                N := LongInt(Pop);          { len }
+                B := Pop and $FF;           { значення байта }
+                A := Pop;                   { dest }
+                if T = wtNone then
+                begin
+                  if Int64(A) + N > Length(I.Mem) then
+                    T := wtMemory
+                  else if N > 0 then
+                    FillChar(I.Mem[LongInt(A) + 1], N, Byte(B));
+                end;
+              end;
+            $09: Tgt := LongInt(U32);       { data.drop: сегменти тримаємо }
+          else
+            T := wtUnreachable;
           end;
         end;
       $41:
@@ -2160,7 +2272,7 @@ begin
       if Int64(Seg.Off) + Seg.Len > Length(I.Mem) then
         Exit('сегмент даних виходить за пам''ять');
       for J := 0 to Seg.Len - 1 do
-        I.Mem[Seg.Off + J] := Byte(M.Data[Seg.Pos + J]);
+        I.Mem[Seg.Off + J + 1] := Byte(M.Data[Seg.Pos + J]);
     end;
   end;
   if M.StartFunc >= 0 then
