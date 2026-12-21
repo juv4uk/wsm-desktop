@@ -554,13 +554,44 @@ begin
   ExpectedLength := 0;
   while Expected[ExpectedLength] <> #0 do
     Inc(ExpectedLength);
-  if AstArena.Nodes[NodeId].EndOffset -
-     AstArena.Nodes[NodeId].StartOffset <> ExpectedLength then
+  if (AstArena.Nodes[NodeId].StartOffset < 0) or
+     (AstArena.Nodes[NodeId].EndOffset > FixtureLength) or
+     (AstArena.Nodes[NodeId].EndOffset -
+      AstArena.Nodes[NodeId].StartOffset <> ExpectedLength) then
     Exit;
   for I := 0 to ExpectedLength - 1 do
     if Fixture[AstArena.Nodes[NodeId].StartOffset + I] <> Expected[I] then
       Exit;
   AstTextIs := True;
+end;
+
+{ Grammar-only parsing leaves token nodes in the wrapper. The complete
+  expression subtree is the direct child spanning the wrapper's full source
+  range; find it by its source span instead of assuming it is the first child. }
+function AstExpressionRoot(WrapperId: TAstNodeId): TAstNodeId;
+var
+  ChildId: TAstNodeId;
+begin
+  Result := KISTOCHKA_AST_NO_NODE;
+  if not AstKindIs(WrapperId, akExpression) then
+    Exit;
+  ChildId := AstFirstChild(WrapperId);
+  while ChildId <> KISTOCHKA_AST_NO_NODE do
+  begin
+    if (AstArena.Nodes[ChildId].StartOffset =
+        AstArena.Nodes[WrapperId].StartOffset) and
+       (AstArena.Nodes[ChildId].EndOffset =
+        AstArena.Nodes[WrapperId].EndOffset) then
+    begin
+      if Result <> KISTOCHKA_AST_NO_NODE then
+      begin
+        Result := KISTOCHKA_AST_NO_NODE;
+        Exit;
+      end;
+      Result := ChildId;
+    end;
+    ChildId := AstNextSibling(ChildId);
+  end;
 end;
 
 function AstIntegerIs(NodeId: TAstNodeId; Value: QWord): Boolean;
@@ -748,7 +779,7 @@ begin
     AssignmentId := Assignments[0];
     LeftId := AstFirstChild(AssignmentId);
     WrapperId := AstNextSibling(LeftId);
-    RootId := AstFirstChild(WrapperId);
+    RootId := AstExpressionRoot(WrapperId);
     PlusId := AstFirstChild(RootId);
     StarId := AstNextSibling(PlusId);
     AstCheck('production AST: subtraction is the outer precedence root',
@@ -771,7 +802,7 @@ begin
     { A - B - C: ліва асоціативність, не (A - (B - C)). }
     AssignmentId := Assignments[1];
     WrapperId := AstNextSibling(AstFirstChild(AssignmentId));
-    RootId := AstFirstChild(WrapperId);
+    RootId := AstExpressionRoot(WrapperId);
     InnerMinusId := AstFirstChild(RootId);
     AstCheck('production AST: chained subtraction groups from the left',
       AstOperatorIs(RootId, tkMinus) and
@@ -786,7 +817,7 @@ begin
     { Id(Arr[B + 1]) + LongWord($FF): виклики, індекс і cast у правильних місцях. }
     AssignmentId := Assignments[2];
     WrapperId := AstNextSibling(AstFirstChild(AssignmentId));
-    RootId := AstFirstChild(WrapperId);
+    RootId := AstExpressionRoot(WrapperId);
     CallId := AstFirstChild(RootId);
     CastId := AstNextSibling(CallId);
     CalleeId := AstFirstChild(CallId);
@@ -814,7 +845,7 @@ begin
     { A := P^.Value: поле є батьком розіменування, а не втраченим суфіксом. }
     AssignmentId := Assignments[3];
     WrapperId := AstNextSibling(AstFirstChild(AssignmentId));
-    RootId := AstFirstChild(WrapperId);
+    RootId := AstExpressionRoot(WrapperId);
     DerefId := AstFirstChild(RootId);
     FieldBaseId := AstFirstChild(DerefId);
     FieldId := AstNextSibling(DerefId);
@@ -826,7 +857,7 @@ begin
 
   { if A in [1, 3..5, 7]: перевіряємо, що множина живе саме в умові if. }
   ConditionId := AstFirstChild(IfId);
-  InId := AstFirstChild(ConditionId);
+  InId := AstExpressionRoot(ConditionId);
   SetId := AstNextSibling(AstFirstChild(InId));
   SetOneId := AstFirstChild(SetId);
   SetRangeId := AstNextSibling(SetOneId);
