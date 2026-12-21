@@ -10,7 +10,7 @@ begin
 end;
 
 begin
-  WriteLn('прямий вивід: '#$D0#$A3#$D1#$96#$D1#$97);
-  Show('параметр ShortString: '#$D0#$A3#$D1#$96#$D1#$97);
+  WriteLn('direct output: '#$D0#$A3#$D1#$96#$D1#$97);
+  Show('ShortString argument: '#$D0#$A3#$D1#$96#$D1#$97);
   Halt(0);
 end.
