@@ -86,11 +86,34 @@ for source in "$fixtures"/*.pas "$fixtures"/*.pas.txt "$fixtures"/modules/*.pas 
     refuse_*)
       "$kistochka" "$source" >"$work/$name.parse.log" 2>&1 ||
         { cat "$work/$name.parse.log"; echo "FAIL: frontend відхилив синтаксичний fixture $name"; exit 1; }
-      if "$kistochka" -o "$work/$name.k" "$source" >"$work/$name.log" 2>&1; then
+      if "$kistochka" --diag -o "$work/$name.k" "$source" >"$work/$name.log" 2>&1; then
         echo "FAIL: backend згенерував ELF для непідтриманого $name"; exit 1
       fi
       [ ! -e "$work/$name.k" ] || { echo "FAIL: після codegen-відмови лишився файл $name"; exit 1; }
-      echo "PASS: frontend прийняв $name; codegen відмовив без ELF"
+      case $name in
+        refuse_semantic_duplicate_casefold|refuse_semantic_unknown_name)
+          if "$fpc" "$@" -FU"$fpc_units" -FE"$work" -o"$work/$name.fpc" "$source" >"$work/$name.fpc.log" 2>&1; then
+            echo "FAIL: FPC прийняв семантично некоректний fixture $name"; exit 1
+          fi
+          case $name in
+            refuse_semantic_duplicate_casefold)
+              expected_line=6; expected_column=3
+              expected_error="ім'я вже оголошено" ;;
+            refuse_semantic_unknown_name)
+              expected_line=7; expected_column=12
+              expected_error="невідоме ім'я" ;;
+          esac
+          grep -Fq "($expected_line,$expected_column) Error: $expected_error" "$work/$name.log" || {
+            cat "$work/$name.log"
+            echo "FAIL: $name did not report the expected codegen error at $expected_line:$expected_column"
+            exit 1
+          }
+          echo "PASS: FPC and Kistochka refused $name with the exact codegen diagnostic"
+          ;;
+        *)
+          echo "PASS: frontend прийняв $name; codegen відмовив без ELF"
+          ;;
+      esac
       ;;
     *)
       t0=$(now_ms)
