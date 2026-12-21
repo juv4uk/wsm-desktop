@@ -73,7 +73,13 @@ for source in "$fixtures"/*.pas "$fixtures"/*.pas.txt "$fixtures"/modules/*.pas 
         fpc_src=$work/$name.fpc.pas
         LC_ALL=C sed -e 's/{$codepage KOI8-U}//' -e 's/{$codepage KOI8U}//' -e 's/{$codepage 21866}//' "$source" > "$fpc_src"
       fi
-      "$fpc" "$@" -Fi"$fixtures" -Fu"$work/modules" -FU"$work" -FE"$work" -o"$work/$name.fpc" "$fpc_src" >"$work/$name.log" 2>&1 ||
+      # The explicit source code page controls compile-time ShortString conversion too.
+      # Under LC_ALL=C, FPC 3.2.2 bakes UTF-8 Unicode literals into ShortString as '?'.
+      runtime_locale=C
+      if LC_ALL=C grep -qiE '\{\$[[:space:]]*codepage[[:space:]]+UTF8\}' "$source"; then
+        runtime_locale=C.UTF-8
+      fi
+      LC_ALL=$runtime_locale "$fpc" "$@" -Fi"$fixtures" -Fu"$work/modules" -FU"$work" -FE"$work" -o"$work/$name.fpc" "$fpc_src" >"$work/$name.log" 2>&1 ||
         { cat "$work/$name.log"; exit 1; }
       fpc_ms=$(( $(now_ms) - t0 ))
       t0=$(now_ms)
@@ -84,10 +90,6 @@ for source in "$fixtures"/*.pas "$fixtures"/*.pas.txt "$fixtures"/modules/*.pas 
       # In LC_ALL=C, FPC 3.2.2 converts Unicode ShortString arguments to '?',
       # while Kistochka correctly keeps the UTF-8 bytes. Keep shell byte tools in
       # C locale, but run both executables in C.UTF-8 for explicitly UTF-8 sources.
-      runtime_locale=C
-      if LC_ALL=C grep -qiE '\{\$[[:space:]]*codepage[[:space:]]+UTF8\}' "$source"; then
-        runtime_locale=C.UTF-8
-      fi
       case $name in
         kernel_paramcount)
           expected=0; LC_ALL=$runtime_locale "$work/$name.fpc" alpha beta >"$work/$name.fpc.out" 2>/dev/null || expected=$?
