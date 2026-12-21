@@ -158,6 +158,9 @@ var
   ModuleCount: LongInt;
   ModuleNames: array[0..KISTOCHKA_MAX_MODULES - 1] of ShortString;
   ModulePaths: array[0..KISTOCHKA_MAX_MODULES - 1] of ShortString;
+  BufferStatsEnabled: Boolean;
+  BufferAllocationCount, BufferReleaseCount: LongInt;
+  BufferLiveBytes, BufferPeakBytes: QWord;
   Visiting: array[0..KISTOCHKA_MAX_MODULES - 1] of ShortString;
   VisitingCount: LongInt;
   SearchDirs: array[0..15] of ShortString;
@@ -462,13 +465,54 @@ function AllocateBuffer(Size: LongInt): PChar;
 begin
   if MapSyscall(Size) <> 0 then
     Halt(2);
+  if BufferStatsEnabled then
+  begin
+    Inc(BufferAllocationCount);
+    Inc(BufferLiveBytes, QWord(Size));
+    if BufferLiveBytes > BufferPeakBytes then
+      BufferPeakBytes := BufferLiveBytes;
+  end;
   AllocateBuffer := MappedBuffer;
 end;
 
 procedure ReleaseBuffer(Buffer: PChar; Size: LongInt);
 begin
+  if Buffer = nil then
+    Exit;
   if UnmapSyscall(Buffer, Size) <> 0 then
     Halt(2);
+  if BufferStatsEnabled then
+  begin
+    if BufferLiveBytes < QWord(Size) then
+      Halt(2);
+    Inc(BufferReleaseCount);
+    Dec(BufferLiveBytes, QWord(Size));
+  end;
+end;
+
+{ Module.Source належить запису модуля до повернення GenerateElfModules:
+  кодогенератор і діагностика читають його аж до цього моменту. }
+procedure ReleaseModuleSources(var ModuleList: TModuleList; Count: LongInt);
+var
+  I: LongInt;
+begin
+  for I := 0 to Count - 1 do
+    if ModuleList[I].Source <> nil then
+    begin
+      ReleaseBuffer(ModuleList[I].Source, MaxSourceBytes + 1);
+      ModuleList[I].Source := nil;
+      ModuleList[I].SourceLength := 0;
+    end;
+end;
+
+procedure WriteBufferStats;
+begin
+  if BufferStatsEnabled then
+    WriteLn('KISTOCHKA_BUFFER_STATS allocations=', BufferAllocationCount,
+      ' releases=', BufferReleaseCount,
+      ' live=', BufferAllocationCount - BufferReleaseCount,
+      ' live_bytes=', BufferLiveBytes,
+      ' peak_bytes=', BufferPeakBytes);
 end;
 
 { Читає файл у купу через сисколи; помилки завершують програму. }
@@ -493,16 +537,20 @@ begin
     if Got < 0 then
     begin
       CloseSyscall(Fd);
+      ReleaseBuffer(Buffer, MaxSourceBytes + 2);
       Write('kistochka: '#$D0#$BF#$D0#$BE#$D0#$BC#$D0#$B8#$D0#$BB#$D0#$BA#$D0#$B0' '#$D1#$87#$D0#$B8#$D1#$82#$D0#$B0#$D0#$BD#$D0#$BD#$D1#$8F' '#$D1#$84#$D0#$B0#$D0#$B9#$D0#$BB#$D0#$B0', '#$D0#$BA#$D0#$BE#$D0#$B4' = ');
       WriteLn(-Got);
+      WriteBufferStats;
       Halt(2);
     end;
     Inc(Total, Got);
   until (Got = 0) or (Total > MaxSourceBytes);
   CloseSyscall(Fd);
   if Total > MaxSourceBytes then
-begin
+  begin
+    ReleaseBuffer(Buffer, MaxSourceBytes + 2);
     WriteLn('kistochka: '#$D1#$84#$D0#$B0#$D0#$B9#$D0#$BB' '#$D0#$B1#$D1#$96#$D0#$BB#$D1#$8C#$D1#$88#$D0#$B8#$D0#$B9' '#$D0#$B7#$D0#$B0' '#$D0#$BC#$D0#$B5#$D0#$B6#$D1#$83' 1 MiB');
+    WriteBufferStats;
     Halt(2);
   end;
   Buffer[Total] := #0;
@@ -980,6 +1028,11 @@ end;
 begin
   ShowAst := False;
   DiagMode := False;
+  BufferStatsEnabled := False;
+  BufferAllocationCount := 0;
+  BufferReleaseCount := 0;
+  BufferLiveBytes := 0;
+  BufferPeakBytes := 0;
   OutputName := '';
   MainName := '';
   SearchCount := 0;
@@ -999,6 +1052,22 @@ begin
        (CommandLine[ArgumentOffset + 3] = 's') and
        (CommandLine[ArgumentOffset + 4] = 't') then
       ShowAst := True
+    else if (ArgumentLength = 14) and
+            (CommandLine[ArgumentOffset] = '-') and
+            (CommandLine[ArgumentOffset + 1] = '-') and
+            (CommandLine[ArgumentOffset + 2] = 'b') and
+            (CommandLine[ArgumentOffset + 3] = 'u') and
+            (CommandLine[ArgumentOffset + 4] = 'f') and
+            (CommandLine[ArgumentOffset + 5] = 'f') and
+            (CommandLine[ArgumentOffset + 6] = 'e') and
+            (CommandLine[ArgumentOffset + 7] = 'r') and
+            (CommandLine[ArgumentOffset + 8] = '-') and
+            (CommandLine[ArgumentOffset + 9] = 's') and
+            (CommandLine[ArgumentOffset + 10] = 't') and
+            (CommandLine[ArgumentOffset + 11] = 'a') and
+            (CommandLine[ArgumentOffset + 12] = 't') and
+            (CommandLine[ArgumentOffset + 13] = 's') then
+      BufferStatsEnabled := True
     else if (ArgumentLength = 6) and (CommandLine[ArgumentOffset] = '-') and
             (CommandLine[ArgumentOffset + 1] = '-') and
             (CommandLine[ArgumentOffset + 2] = 'd') and
@@ -1058,7 +1127,7 @@ begin
   end;
   if (Length(MainName) = 0) or (ShowAst and (Length(OutputName) <> 0)) then
   begin
-    WriteLn(#$D0#$92#$D0#$B8#$D0#$BA#$D0#$BE#$D1#$80#$D0#$B8#$D1#$81#$D1#$82#$D0#$B0#$D0#$BD#$D0#$BD#$D1#$8F': kistochka [--diag] [--ast | -o '#$D0#$92#$D0#$98#$D0#$A5#$D0#$86#$D0#$94' [-Tlinux|-Tuefi] [-Fu '#$D0#$A2#$D0#$95#$D0#$9A#$D0#$90']...] '#$D0#$A4#$D0#$90#$D0#$99#$D0#$9B'.pas');
+    WriteLn(#$D0#$92#$D0#$B8#$D0#$BA#$D0#$BE#$D1#$80#$D0#$B8#$D1#$81#$D1#$82#$D0#$B0#$D0#$BD#$D0#$BD#$D1#$8F': kistochka [--diag] [--buffer-stats] [--ast | -o '#$D0#$92#$D0#$98#$D0#$A5#$D0#$86#$D0#$94' [-Tlinux|-Tuefi] [-Fu '#$D0#$A2#$D0#$95#$D0#$9A#$D0#$90']...] '#$D0#$A4#$D0#$90#$D0#$99#$D0#$9B'.pas');
     Halt(2);
   end;
 
@@ -1075,6 +1144,8 @@ begin
     WriteLn('Kistochka: syntax accepted');
     if ShowAst then
       WriteAst(Modules[0].Arena^);
+    ReleaseModuleSources(Modules, 1);
+    WriteBufferStats;
     Halt(0);
   end;
 
@@ -1093,20 +1164,28 @@ begin
       else
         Write(MainName, '(1,1) Error: ');
       WriteLn(CodeErrorText(CodeError));
-      Halt(1);
-    end;
-    Write('Kistochka: '#$D0#$BA#$D0#$BE#$D0#$B4#$D1#$83' '#$D0#$BD#$D0#$B5' '#$D1#$81#$D1#$82#$D0#$B2#$D0#$BE#$D1#$80#$D0#$B5#$D0#$BD#$D0#$BE', '#$D0#$BF#$D1#$80#$D0#$B8#$D1#$87#$D0#$B8#$D0#$BD#$D0#$B0' ');
-    Write(Ord(CodeError));
-    Write(', '#$D0#$B1#$D0#$B0#$D0#$B9#$D1#$82' ');
-    Write(CodeOffset);
-    if (CodeModule >= 0) and (CodeModule < ModuleCount) then
+    end
+    else
     begin
-      Write(', '#$D0#$BC#$D0#$BE#$D0#$B4#$D1#$83#$D0#$BB#$D1#$8C' ');
-      Write(ModuleNames[CodeModule]);
+      Write('Kistochka: '#$D0#$BA#$D0#$BE#$D0#$B4#$D1#$83' '#$D0#$BD#$D0#$B5' '#$D1#$81#$D1#$82#$D0#$B2#$D0#$BE#$D1#$80#$D0#$B5#$D0#$BD#$D0#$BE', '#$D0#$BF#$D1#$80#$D0#$B8#$D1#$87#$D0#$B8#$D0#$BD#$D0#$B0' ');
+      Write(Ord(CodeError));
+      Write(', '#$D0#$B1#$D0#$B0#$D0#$B9#$D1#$82' ');
+      Write(CodeOffset);
+      if (CodeModule >= 0) and (CodeModule < ModuleCount) then
+      begin
+        Write(', '#$D0#$BC#$D0#$BE#$D0#$B4#$D1#$83#$D0#$BB#$D1#$8C' ');
+        Write(ModuleNames[CodeModule]);
+      end;
+      WriteLn;
     end;
-    WriteLn;
+    { Координати вже знято, тому тепер джерела можна звільнити. }
+    ReleaseModuleSources(Modules, ModuleCount);
+    WriteBufferStats;
     Halt(1);
   end;
+  { Жоден подальший крок драйвера не читає джерела модулів. }
+  ReleaseModuleSources(Modules, ModuleCount);
+  WriteBufferStats;
   { Запис - теж сисколом: Rewrite/BlockWrite/Close так само тягнуть
     файловий RTL. Права 0755 ставить сам open, тож окремий chmod не потрібен. }
   Fd := OpenSyscall(PathZ(OutputName), O_WRONLY or O_CREAT or O_TRUNC, 493);
