@@ -11,6 +11,8 @@ type
   NotifyCount,FenceCount,QueueCount,FlushCount,Writes:LongInt;
   LastRequest:LongWord; QSize:Word; DescPhys,AvailPhys,UsedPhys:QWord;
   Sector:TBlockBuffer;
+  CapacitySectors:QWord;
+  LastLba:QWord;
  end;
  PFake=^TFake;
  TDmaEntries=array[0..511] of QWord;
@@ -38,11 +40,13 @@ begin PutByte(P,O,Byte(V)); PutByte(P,O+1,Byte(V shr 8)); end;
 procedure Put32(P:PByte;O:LongWord;V:LongWord);
 begin Put16(P,O,Word(V)); Put16(P,O+2,Word(V shr 16)); end;
 
-function Negotiate(C:Pointer;out V1,RO,Flush:Boolean):Boolean;
+function Negotiate(C:Pointer;out V1,RO,Flush:Boolean;
+  out CapacitySectors:QWord):Boolean;
 var F:PFake;
-begin F:=PFake(C); Result:=False; if F=nil then Exit;
+begin F:=PFake(C); CapacitySectors:=0; Result:=False; if F=nil then Exit;
  if F^.NegotiationFails then Exit;
- V1:=F^.V1; RO:=F^.RO; Flush:=F^.Flush; Result:=True; end;
+ V1:=F^.V1; RO:=F^.RO; Flush:=F^.Flush;
+ CapacitySectors:=F^.CapacitySectors; Result:=True; end;
 function Configure(C:Pointer;Q:Word;D,A,U:QWord):Boolean;
 var F:PFake;
 begin F:=PFake(C); Result:=False; if F=nil then Exit;
@@ -57,6 +61,7 @@ begin
  F:=PFake(C); Result:=False; if F=nil then Exit;
  Inc(F^.NotifyCount); if F^.NotifyFails or (Q<>0) then Exit;
  Kind:=Get32(F^.Page,WSM_VIRTIO_HEADER); F^.LastRequest:=Kind;
+ F^.LastLba:=Get64(F^.Page,WSM_VIRTIO_HEADER+8);
  if not F^.Complete then Exit(True);
  case Kind of
   WSM_VIRTIO_IN: begin for I:=0 to WSM_BLOCK_SIZE-1 do
@@ -125,6 +130,7 @@ begin
  A:=(PtrUInt(@Storage[0])+$FFF) and not PtrUInt($FFF); Page:=PByte(A);
  FillChar(Fake,SizeOf(Fake),0); Fake.Page:=Page;
  Fake.V1:=True; Fake.Flush:=True; Fake.Complete:=True;
+ Fake.CapacitySectors:=16;
  FillChar(Platform,SizeOf(Platform),0);
  Platform.Context:=@Fake; Platform.QueueSize:=WSM_VIRTIO_QUEUE_SIZE;
  FillChar(Platform.DmaProof,SizeOf(Platform.DmaProof),0);
@@ -172,9 +178,17 @@ begin
  Check('request header identifies sector zero',
   (Get32(Page,WSM_VIRTIO_HEADER)=WSM_VIRTIO_IN) and
   (Get64(Page,WSM_VIRTIO_HEADER+8)=0));
- Check('avail ring publishes head zero and index one',
-  (Get16(Page,WSM_VIRTIO_AVAIL+4)=0) and (Get16(Page,WSM_VIRTIO_AVAIL+2)=1));
- Check('completed request counter increments',Device.CompletedRequests=1);
+ Check('nonzero LBA is sent in the request header',
+  WsmVirtioBlkReadSector(Device,3,Buf,E) and (E=vbeNone) and (Fake.LastLba=3));
+ Check('last valid LBA is accepted',
+  WsmVirtioBlkReadSector(Device,15,Buf,E) and (E=vbeNone) and (Fake.LastLba=15));
+ I:=Fake.NotifyCount;
+ Check('LBA at capacity is rejected before notification',
+  (not WsmVirtioBlkReadSector(Device,16,Buf,E)) and
+  (E=vbeOutOfRange) and (Fake.NotifyCount=I));
+ Check('avail ring publishes the three completed request heads',
+  (Get16(Page,WSM_VIRTIO_AVAIL+4)=0) and (Get16(Page,WSM_VIRTIO_AVAIL+2)=3));
+ Check('completed request counter tracks all requests',Device.CompletedRequests=3);
 end;
 
 procedure TestWriteFlushAndBlockBridge;
@@ -191,8 +205,8 @@ begin
   (Fake.LastRequest=WSM_VIRTIO_FLUSH) and (Fake.FlushCount=1) and
   (Get16(Page,14)=2) and (Get32(Page,24)=0));
  WsmVirtioBlkAsBlockDevice(Device,BlockDevice);
- Check('TBlockDevice exposes one sector',
-  (BlockDevice.BlockCount=1) and (BlockDevice.BlockSize=512));
+ Check('TBlockDevice exposes the reported capacity',
+  (BlockDevice.BlockCount=16) and (BlockDevice.BlockSize=512));
  for I:=0 to High(Payload) do Payload[I]:=Byte((I*29+11) and $FF);
  Check('WSMB write passes through VirtIO and FLUSH',
   WsmBlockWrite(BlockDevice,0,Payload,WSM_BLOCK_PAYLOAD_SIZE,BE) and (BE=beNone));
@@ -200,8 +214,11 @@ begin
   WsmBlockRead(BlockDevice,0,Back,N,BE) and
   (BE=beNone) and (N=WSM_BLOCK_PAYLOAD_SIZE));
  Check('WSMB read-back is byte-identical',EqualPayload(Payload,Back));
- Check('second sector is rejected before notify',
-  not WsmBlockRead(BlockDevice,1,Back,N,BE) and (BE=beOutOfRange));
+ Check('block adapter reads the second sector',
+  WsmBlockRead(BlockDevice,1,Back,N,BE) and
+  (BE=beNone) and (N=WSM_BLOCK_PAYLOAD_SIZE));
+ Check('block adapter rejects the first sector past capacity',
+  not WsmBlockRead(BlockDevice,16,Back,N,BE) and (BE=beOutOfRange));
 end;
 
 procedure TestInitFailures;
@@ -216,6 +233,9 @@ begin
  ResetFake; Fake.Flush:=False;
  Check('FLUSH feature is required for persistence',
   not WsmVirtioBlkInit(Device,Platform,E) and (E=vbeNoFlush));
+ ResetFake; Fake.CapacitySectors:=0;
+ Check('zero capacity is rejected',
+  not WsmVirtioBlkInit(Device,Platform,E) and (E=vbeBadCapacity));
  ResetFake; Fake.NegotiationFails:=True;
  Check('negotiation failure is propagated',
   not WsmVirtioBlkInit(Device,Platform,E) and (E=vbeNegotiation));
