@@ -10,37 +10,36 @@ program kistochka;
 uses
   kistochka_parser, kistochka_ast, kistochka_codegen;
 
-{ Повідомлення тримаємо явними AnsiString(UTF-8), а не літералами в Write.
-  Файл компілюється з {$H-}, тобто string тут — ShortString, і літерал із
-  {$CODEPAGE UTF8} перетворився б у нього через менеджер широких рядків.
-  Менеджера немає (cwstring не підключений свідомо: Кісточка компілює сама
-  себе й не має тягнути динамічне лінкування), тому кирилиця ставала '?'.
-  AnsiString(65001) тримає байти як є, і WriteLn пише їх без конверсії. }
+{ Повідомлення — NUL-терміновані PAnsiChar-літерали у UTF-8. Write/WriteLn
+  виводять їх як байти, без проміжного ShortString і менеджера широких рядків.
+  cwstring не додаємо: Кісточка компілює сама себе й не має тягнути динамічне
+  лінкування. AnsiString-сталі не використовуємо: цей тип не входить до
+  підмножини, яку драйвер уже здатен сам зібрати. }
 const
-  KMsgOpenFailed: AnsiString = 'kistochka: не вдалося відкрити файл, код = ';
-  KMsgReadFailed: AnsiString = 'kistochka: помилка читання файла, код = ';
-  KMsgFileTooBig: AnsiString = 'kistochka: файл більший за межу 1 MiB';
-  KMsgArenaPool: AnsiString = 'kistochka: арени не влізли в пул, збільш ArenaPoolBytes';
-  KMsgIncludeTooBig: AnsiString = 'kistochka: після включень текст більший за межу 1 MiB';
-  KMsgIncludeTooDeep: AnsiString = 'kistochka: включення вкладене глибше за межу 4';
-  KMsgIncludeNameLong: AnsiString = 'kistochka: ім''я включення довше за 255 байтів';
-  KMsgIncludeMissing: AnsiString = 'kistochka: не знайдено включення ';
-  KMsgRefusal: AnsiString = 'Kistochka: відмова, код помилки ';
-  KMsgLine: AnsiString = ', рядок ';
-  KMsgCol: AnsiString = ', стовпець ';
-  KMsgByte: AnsiString = ', байт ';
-  KMsgFile: AnsiString = ', файл ';
-  KMsgUsesTooDeep: AnsiString = 'kistochka: занадто глибокий ланцюг uses';
-  KMsgModuleNameLong: AnsiString = 'kistochka: задовге ім''я модуля у uses';
-  KMsgModuleMissing: AnsiString = 'kistochka: модуль не знайдено: ';
-  KMsgCycle: AnsiString = 'kistochka: цикл між модулями';
-  KMsgTooManyModules: AnsiString = 'kistochka: забагато модулів';
-  KMsgArenaFull: AnsiString = 'kistochka: забагато модулів для пулу арен';
-  KMsgUsage: AnsiString = 'Використання: kistochka [--diag] [--ast | -o ВИХІД [-Tlinux|-Tuefi] [-Fu ТЕКА]...] ФАЙЛ.pas';
-  KMsgNoOutput: AnsiString = 'Kistochka: коду не створено, причина ';
-  KMsgModule: AnsiString = ', модуль ';
-  KMsgCreateFailed: AnsiString = 'kistochka: не вдалося створити файл, код = ';
-  KMsgWriteFailed: AnsiString = 'kistochka: не вдалося записати файл, код = ';
+  KMsgOpenFailed: PAnsiChar = 'kistochka: не вдалося відкрити файл, код = ';
+  KMsgReadFailed: PAnsiChar = 'kistochka: помилка читання файла, код = ';
+  KMsgFileTooBig: PAnsiChar = 'kistochka: файл більший за межу 1 MiB';
+  KMsgArenaPool: PAnsiChar = 'kistochka: арени не влізли в пул, збільш ArenaPoolBytes';
+  KMsgIncludeTooBig: PAnsiChar = 'kistochka: після включень текст більший за межу 1 MiB';
+  KMsgIncludeTooDeep: PAnsiChar = 'kistochka: включення вкладене глибше за межу 4';
+  KMsgIncludeNameLong: PAnsiChar = 'kistochka: ім''я включення довше за 255 байтів';
+  KMsgIncludeMissing: PAnsiChar = 'kistochka: не знайдено включення ';
+  KMsgRefusal: PAnsiChar = 'Kistochka: відмова, код помилки ';
+  KMsgLine: PAnsiChar = ', рядок ';
+  KMsgCol: PAnsiChar = ', стовпець ';
+  KMsgByte: PAnsiChar = ', байт ';
+  KMsgFile: PAnsiChar = ', файл ';
+  KMsgUsesTooDeep: PAnsiChar = 'kistochka: занадто глибокий ланцюг uses';
+  KMsgModuleNameLong: PAnsiChar = 'kistochka: задовге ім''я модуля у uses';
+  KMsgModuleMissing: PAnsiChar = 'kistochka: модуль не знайдено: ';
+  KMsgCycle: PAnsiChar = 'kistochka: цикл між модулями';
+  KMsgTooManyModules: PAnsiChar = 'kistochka: забагато модулів';
+  KMsgArenaFull: PAnsiChar = 'kistochka: забагато модулів для пулу арен';
+  KMsgUsage: PAnsiChar = 'Використання: kistochka [--diag] [--ast | -o ВИХІД [-Tlinux|-Tuefi] [-Fu ТЕКА]...] ФАЙЛ.pas';
+  KMsgNoOutput: PAnsiChar = 'Kistochka: коду не створено, причина ';
+  KMsgModule: PAnsiChar = ', модуль ';
+  KMsgCreateFailed: PAnsiChar = 'kistochka: не вдалося створити файл, код = ';
+  KMsgWriteFailed: PAnsiChar = 'kistochka: не вдалося записати файл, код = ';
 
 { Права доступу без BaseUnix: прямий syscall chmod (90 на x86-64).
   Аргументи вже лежать у rdi (шлях) і rsi (режим), тож тіло - це лише
