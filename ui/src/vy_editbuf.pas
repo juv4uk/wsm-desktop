@@ -2,9 +2,9 @@
 {
   Текстовий буфер редактора (#1472, ADR 0014): без екрана й без SysUtils, щоб переїхати в ядро.
 
-  Текст це рядки байтів стандартного KOI8-U. Кожен байт є окремою позицією; буфер не
-  декодує й не перекодовує вміст. Кожен рядок пам'ятає свій кінець (LF чи CRLF), тож
-  незмінений текст зберігається байт у байт.
+  Текст зберігається без перекодування; UTF-8 курсор стоїть лише між кодовими точками.
+  Позиції й колонки залишаються байтовими зсувами, а не кількістю символів. Кожен рядок
+  пам'ятає свій кінець (LF чи CRLF), тож незмінений текст зберігається байт у байт.
 
   Будь-яка зміна це заміна проміжку (Splice); з неї самої складаються скасування й
   повторення. Набір підряд скасовується словами, а не по літері.
@@ -20,7 +20,7 @@ const
 
 type
   TEditPos = record
-    Line, Col: LongInt;   { з нуля; Col у байтах }
+    Line, Col: LongInt;   { з нуля; Col у байтах UTF-8, на межі кодової точки }
   end;
 
   TEditLine = record
@@ -42,7 +42,7 @@ type
     Lines: TEditLines;                { завжди щонайменше один рядок }
     Cursor, Anchor: TEditPos;         { виділення між ними }
     DefaultCrlf: Boolean;             { кінець для нових рядків }
-    WantCol: LongInt;                 { бажана байтова колонка для вгору й вниз; -1 нема }
+    WantCol: LongInt;                 { бажаний байтовий зсув для вгору й вниз; -1 нема }
     Ops: array of TEditOp;
     OpCount, RedoCount: LongInt;      { скасовані лежать одразу за OpCount }
     NextId, SavedId: LongInt;
@@ -56,11 +56,11 @@ function EditGetText(const B: TEditBuf): string;
 function EditLineCount(const B: TEditBuf): LongInt;
 function EditLineText(const B: TEditBuf; Line: LongInt): string;
 function EditPos(Line, Col: LongInt): TEditPos;
-{ Байтова колонка (один байт KOI8-U = одна позиція) і назад. }
+{ Байтовий зсув UTF-8 на межі кодової точки і назад. }
 function EditColumn(const B: TEditBuf; const P: TEditPos): LongInt;
 function EditPosAtColumn(const B: TEditBuf; Line, Column: LongInt): TEditPos;
 
-{ Extend = True тягне виділення, інакше знімає його. Позиція обмежується межами байтів. }
+{ Extend = True тягне виділення, інакше знімає його. Позиція зсувається на межу UTF-8. }
 procedure EditMoveTo(var B: TEditBuf; const P: TEditPos; Extend: Boolean);
 procedure EditLeft(var B: TEditBuf; Extend: Boolean);
 procedure EditRight(var B: TEditBuf; Extend: Boolean);
@@ -95,9 +95,11 @@ function EditFind(var B: TEditBuf; const Needle: string; MatchCase, Backward: Bo
 
 implementation
 
-{ ---- KOI8-U: одна позиція на байт ---- }
+uses
+  vy_utf8;
 
-{ Межа позиції завжди байтова; окремі байти не об'єднуються в послідовності. }
+{ ---- UTF-8 межі кодових точок ---- }
+
 function Snap(const S: string; Col: LongInt): LongInt;
 var
   Start, P: LongInt;
@@ -536,8 +538,7 @@ begin
   EditMoveTo(B, EditPos(B.Cursor.Line, Length(B.Lines[B.Cursor.Line].Text)), Extend);
 end;
 
-{ Літера KOI8-U, цифра або підкреслення; графічні знаки не є частиною слова. }
-function WordByte(C: Char): Boolean;
+function WordCodePoint(CodePoint: LongInt): Boolean;
 begin
   Result := ((CodePoint >= Ord('A')) and (CodePoint <= Ord('Z'))) or
     ((CodePoint >= Ord('a')) and (CodePoint <= Ord('z'))) or
@@ -722,8 +723,8 @@ end;
 
 { ---- пошук ---- }
 
-{ Зводить великі літери KOI8-U до малих без зміни довжини рядка. }
-function Fold(const S: string): string;
+{ Зводить підтримані UTF-8 великі літери до малих без зміни байтової довжини. }
+function Fold(const S: RawByteString): RawByteString;
 var
   Start, P, CodePoint: LongInt;
 begin

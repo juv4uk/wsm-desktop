@@ -28,7 +28,7 @@ program vy_text_metrics_selftest;
 {$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
-  {$IFDEF UNIX}cwstring,{$ENDIF}
+  {$ifdef unix}cwstring,{$endif}
   SysUtils, vy_frame, vy_fontdata, vy_text;
 
 const
@@ -212,7 +212,7 @@ begin
     TextWidth(' ') = GlyphW(Ord(' ')));
 end;
 
-{ Кирилиця - 2 байти на символ. }
+{ Кирилиця UTF-8 - 2 байти на символ. }
 procedure TestCyrillic;
 const
   B: LongInt = $412;      { В }
@@ -270,14 +270,13 @@ end;
 
 { Багатосимвольний рядок. }
 procedure TestLong;
-const
-  S = 'Командер Налаштування Диспетчер';
 var
   N, I, W, Sum, Pos, Cp, Prev: LongInt;
   Cps: array[0..63] of LongInt;
   S, T: string;
 begin
   Section('Багатосимвольний рядок');
+  S := 'Командер Налаштування Диспетчер';
 
   Check('розбір доходить до кінця', DecodeAll(S, Cps, N));
   Check('кількість кодових точок = 31', N = 31, IntToStr(N));
@@ -299,18 +298,18 @@ begin
     IntToStr(TextWidth(T + ' ' + 'Налаштування')));
 
   { Довший рядок ширший: TextWidth монотонна за додаванням літери. }
-  T := '';
+  Pos := 1;
   W := 0;
   while Pos <= Length(S) do
   begin
-    T := T + S[I];               { побайтово: тут це лише перевірка зростання }
-    if I = 0 then
-      Continue;
-    if (Ord(S[I]) and $C0) = $80 then
-      Continue;                  { середина символа - рядок T обірваний }
+    Prev := Pos;
+    Cp := NextCodePoint(S, Pos);
+    if Pos <= Prev then
+      Break;
+    T := Copy(S, 1, Pos - 1);
     if TextWidth(T) <= W then
     begin
-      Check(Format('ширина росте на кроці %d', [I]), False,
+      Check(Format('ширина росте на позиції %d', [Pos]), False,
         Format('%d <= %d', [TextWidth(T), W]));
       Break;
     end;
@@ -340,9 +339,7 @@ begin
     Format('%d vs %d', [I, N]));
 end;
 
-{ Межі розбору. У KOI8-U кожен байт - це літера, тому зіпсованого входу
-  в розумінні UTF-8 тут немає; перевіряємо те, що справді може статись:
-  позиція поза рядком і поступ уперед. }
+{ Межі розбору UTF-8: позиція поза рядком та поступ уперед на зіпсованих даних. }
 procedure TestBroken;
 var
   Pos, Cp, N, Prev, Steps: LongInt;
@@ -377,7 +374,12 @@ begin
       Break;
     end;
   end;
-  Check('усі 256 байтів розібрано за 256 кроків', N = 256, IntToStr(N));
+  Check('fixture містить усі 256 байтів', Length(S) = 256,
+    IntToStr(Length(S)));
+  Check('парсер просувається на кожному кроці', ProgressOk);
+  Check('усі 256 байтів спожито', Pos = 257, IntToStr(Pos));
+  Check('кількість кроків не перевищує кількість байтів', Steps <= 256,
+    IntToStr(Steps));
   Check('після останнього байта позиція за кінцем', Pos = 257, IntToStr(Pos));
 end;
 
@@ -519,7 +521,6 @@ const
 var
   F, G: TFrame;
   R, R2, Idx, W, I: LongInt;
-  GlyphText: string;
 begin
   Section('Малювання в кадр у пам''яті');
 
@@ -537,7 +538,7 @@ begin
     BlackOutside(F, X0, Y0, X0 + W, Y0 + FontCellH) = 0,
     IntToStr(BlackOutside(F, X0, Y0, X0 + W, Y0 + FontCellH)));
 
-  { 2. Кирилична літера: той самий шлях через KOI8-U-байт. }
+  { 2. Кирилична літера проходить через UTF-8 декодер. }
   FrameInit(F, 120, 14);
   Idx := GlyphIdx($412);
   R := DrawText(F, X0, Y0, 'В', True);
@@ -641,9 +642,8 @@ begin
 end;
 
 begin
-  { Внутрішній текст - UTF-8 (літерали CP65001); локаль ранера дає CP_NONE. }
-  DefaultSystemCodePage := CP_UTF8;
-  SetMultiByteConversionCodePage(CP_UTF8);
+  DefaultSystemCodePage := 65001;
+  SetMultiByteConversionCodePage(65001);
   if (ParamCount = 0) or (ParamStr(1) <> '--selftest') then
   begin
     WriteLn('Використання: vy_text_metrics_selftest --selftest');

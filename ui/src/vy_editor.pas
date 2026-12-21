@@ -157,50 +157,33 @@ begin
   Result := (C in ['a'..'z', 'A'..'Z', '0'..'9', '_']) or (Ord(C) >= $80);
 end;
 
-{ Зводить слово до нижнього регістру. Внутрішній текст - UTF-8, тому
-  регістр знімається на других байтах двобуквених послідовностей, а не
-  арифметикою над однобайтовою таблицею KOI8-U, як було до міграції.
-  Кирилиця в UTF-8 розкладена на три смуги, і зсув у кожної свій:
-    U+0410..U+041F (А..П)    D0 90..D0 9F -> D0 B0..D0 BF, другий байт +$20;
-    U+0420..U+042F (Р..Я)    D0 A0..D0 AF -> D1 80..D1 8F, D0->D1, -$20;
-    U+0400..U+040F (Ё Є І Ї) D0 80..D0 8F -> D1 90..D1 9F, D0->D1, +$10;
-    U+0490 (Ґ)               D2 90 -> D2 91, другий байт +1.
-  Без цього ключові слова, набрані великими, не розпізнавались. }
+{ Зводить UTF-8 слово до нижнього регістру за кодовими точками. }
 function LowerPascalToken(const S: string): string;
 var
   Start, Pos, Cp: LongInt;
 begin
   Result := S;
-  I := 1;
-  while I <= Length(Result) do
+  Pos := 1;
+  while Pos <= Length(Result) do
   begin
-    C := Ord(Result[I]);
-    if (C >= Ord('A')) and (C <= Ord('Z')) then
-      Result[I] := AnsiChar(C + 32)
-    else if (C = $D0) and (I < Length(Result)) then
+    Start := Pos;
+    Cp := NextCodePoint(Result, Pos);
+    if (Cp >= Ord('A')) and (Cp <= Ord('Z')) then
+      Result[Start] := AnsiChar(Cp + 32)
+    else if (Cp >= $0410) and (Cp <= $041F) then
+      Result[Start + 1] := AnsiChar(Ord(Result[Start + 1]) + $20)
+    else if (Cp >= $0420) and (Cp <= $042F) then
     begin
-      C := Ord(Result[I + 1]);
-      if (C >= $90) and (C <= $9F) then
-        Result[I + 1] := AnsiChar(C + $20)       { А..П -> а..п }
-      else if (C >= $A0) and (C <= $AF) then
-      begin
-        Result[I] := #$D1;                       { Р..Я -> р..я }
-        Result[I + 1] := AnsiChar(C - $20);
-      end
-      else if (C >= $80) and (C <= $8F) then
-      begin
-        Result[I] := #$D1;                       { Ё Є І Ї -> ё є і ї }
-        Result[I + 1] := AnsiChar(C + $10);
-      end;
-      Inc(I);
+      Result[Start] := AnsiChar(Ord(Result[Start]) + 1);
+      Result[Start + 1] := AnsiChar(Ord(Result[Start + 1]) - $20);
     end
-    else if (C = $D2) and (I < Length(Result)) then
+    else if (Cp >= $0400) and (Cp <= $040F) then
     begin
-      if Ord(Result[I + 1]) = $90 then
-        Result[I + 1] := #$91;                   { Ґ -> ґ }
-      Inc(I);
-    end;
-    Inc(I);
+      Result[Start] := AnsiChar(Ord(Result[Start]) + 1);
+      Result[Start + 1] := AnsiChar(Ord(Result[Start + 1]) + $10);
+    end
+    else if Cp = $0490 then
+      Result[Start + 1] := AnsiChar(Ord(Result[Start + 1]) + 1);
   end;
 end;
 function EditorTokenIsKeyword(const Token: string): Boolean;

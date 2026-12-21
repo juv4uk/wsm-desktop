@@ -114,9 +114,9 @@ begin
   if Hidden = 1 then
     Result := '... ще 1 дія - уточніть запит'
   else if (Hidden >= 2) and (Hidden <= 4) then
-    Result := '... ще ' + IntToStr(Hidden) + ' дії - уточніть запит'
+    Result := '... ще ' + OsIntToStr(Hidden) + ' дії - уточніть запит'
   else
-    Result := '... ще ' + IntToStr(Hidden) + ' дій - уточніть запит';
+    Result := '... ще ' + OsIntToStr(Hidden) + ' дій - уточніть запит';
 end;
 
 function ActionSearchFill(var M: TActionSearchModel; const Query: ShortString;

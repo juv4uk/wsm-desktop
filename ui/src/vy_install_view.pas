@@ -148,7 +148,7 @@ var
 begin
   { Короткий стабільний ідентифікатор профілю має бути видимим першим;
     стан валідації не повинен витісняти його обрізанням підпису. }
-  Name := Trim(Evidence.ProfileSlug);
+  Name := OsTrim(Evidence.ProfileSlug);
   if Name = '' then
     Name := OsTrim(Evidence.ProfileVendor + ' ' + Evidence.ProfileModel);
   if Name = '' then
