@@ -149,6 +149,16 @@ grep -Fq 'QUESTION_MARK_PLACEHOLDER bad-question-placeholder.txt:1' "$tmp/out" |
 git -C "$repo" rm --cached -q bad-question-placeholder.txt
 rm -f "$repo/bad-question-placeholder.txt"
 
+# Cyrillic interleaved with box/block glyphs is common mojibake after a bad code-page decode.
+printf '\320\277\342\225\247\320\277\342\226\222\320\277\302\267\320\277\342\226\223\320\277\342\225\247\320\277\342\226\222\320\277\302\267\320\277\342\226\223\320\277\342\225\247\320\277\342\226\222\320\277\302\267\320\277\342\226\223\n' > "$repo/bad-interleaved-mojibake.txt"
+git -C "$repo" add bad-interleaved-mojibake.txt
+if (cd "$repo" && sh scripts/check-encoding-tree.sh > "$tmp/out" 2>&1); then
+  echo "ENCODING_SCAN_TEST_FAIL: interleaved pseudo-graphic mojibake passed" >&2; exit 1
+fi
+grep -Fq 'INTERLEAVED_PSEUDOGRAPHIC_MOJIBAKE bad-interleaved-mojibake.txt:1' "$tmp/out" || { cat "$tmp/out" >&2; exit 1; }
+git -C "$repo" rm --cached -q bad-interleaved-mojibake.txt
+rm -f "$repo/bad-interleaved-mojibake.txt"
+
 # Git stores a symlink target as a blob; its bytes must be checked as text.
 ln -s "$(printf '\362\305\244\323\324\322')" "$repo/bad-symlink.png"
 git -C "$repo" add bad-symlink.png
