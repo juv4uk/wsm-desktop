@@ -213,7 +213,7 @@ begin
     (Token.Offset = 15) and (Token.Length = 1));
 
   { Unsupported switches must not silently change language semantics:
-    {$T-} changes typed @ semantics; {$V-} changes var-parameter checks. }
+    $T- changes typed @ semantics; $V- changes var-parameter checks. }
   LexerInit(L, '{$T-}A', 7);
   Token := LexerNext(L);
   Check('{$T-} відхиляється (типізований @)',
