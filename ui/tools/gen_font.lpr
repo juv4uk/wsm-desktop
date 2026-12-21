@@ -10,7 +10,7 @@ program gen_font;
 {$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
-  SysUtils, Classes, vy_fontgen;
+  SysUtils, Classes, vy_fontgen, cwstring;
 
 function ReadAll(const Path: string): string;
 var

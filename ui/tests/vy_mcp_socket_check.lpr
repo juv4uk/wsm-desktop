@@ -12,7 +12,7 @@ program vy_mcp_socket_check;
 {$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
-  SysUtils, BaseUnix, Sockets, fpjson, jsonparser;
+  SysUtils, BaseUnix, Sockets, fpjson, jsonparser, cwstring;
 
 function SendAll(FD: LongInt; const S: string): Boolean;
 var
