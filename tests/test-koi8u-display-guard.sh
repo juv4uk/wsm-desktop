@@ -110,7 +110,7 @@ git -C "$repo" add comment-only.pas
 if (cd "$repo" && sh scripts/check-koi8u-display.sh > "$tmp/out" 2>&1); then
   echo "KOI8U_DISPLAY_TEST_FAIL: commented directive was accepted" >&2; exit 1
 fi
-grep -q 'lacks an active UTF-8 codepage directive' "$tmp/out" || {
+grep -q 'without an active codepage directive' "$tmp/out" || {
   cat "$tmp/out" >&2; exit 1;
 }
 echo "KOI8U_DISPLAY_TEST_PASS: UTF-8 accepted, KOI8-U and all eight damaged glyphs rejected"
