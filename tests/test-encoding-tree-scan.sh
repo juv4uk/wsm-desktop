@@ -119,18 +119,18 @@ rm -f "$repo/bad-replacement.txt"
 # - .binary is an explicit binary payload.
 # - .pbm P4 stores a binary raster.
 # - an extensionless ELF executable is identified by its magic bytes.
-printf '\\000\\377\\002\\001' > "$repo/physical.sens"
-printf '\\000\\377\\002\\001' > "$repo/archive.binary"
-printf 'P4\\n2 2\\n\\000\\377' > "$repo/image.pbm"
-printf '\\177ELF\\002\\001\\001\\000' > "$repo/selftest-executable"
-printf '(define (hello) "UTF-8 source")\\n' > "$repo/source.lisp"
+printf '\000\377\002\001' > "$repo/physical.sens"
+printf '\000\377\002\001' > "$repo/archive.binary"
+printf 'P4\n2 2\n\000\377' > "$repo/image.pbm"
+printf '\177ELF\002\001\001\000' > "$repo/selftest-executable"
+printf '(define (hello) "UTF-8 source")\n' > "$repo/source.lisp"
 git -C "$repo" add physical.sens archive.binary image.pbm selftest-executable source.lisp
 (cd "$repo" && sh scripts/check-encoding-tree.sh)
 git -C "$repo" rm --cached -q physical.sens archive.binary image.pbm selftest-executable source.lisp
 rm -f "$repo/physical.sens" "$repo/archive.binary" "$repo/image.pbm" "$repo/selftest-executable" "$repo/source.lisp"
 
 # SENS .lisp is text: the same raw bytes must still fail under this extension.
-printf '\\362\\305\\244\\323\\324\\322\\n' > "$repo/bad-source.lisp"
+printf '\362\305\244\323\324\322\n' > "$repo/bad-source.lisp"
 git -C "$repo" add bad-source.lisp
 if (cd "$repo" && sh scripts/check-encoding-tree.sh > "$tmp/out" 2>&1); then
   echo "ENCODING_SCAN_TEST_FAIL: non-UTF-8 SENS Lisp source passed" >&2; exit 1
