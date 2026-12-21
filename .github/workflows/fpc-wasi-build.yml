@@ -13,10 +13,25 @@ name: FPC WASI build
 # зібрати модуль, який відповідає рівню witness. Відповідь буде або модулем із
 # порівнянням виводу, або точною відмовою компілятора.
 #
-# Тригер — розклад і ручний запуск: знімок важить 80 МБ, і тягнути його на
-# кожен pull_request означало б рівно те, від чого захищає бюджет FPC-workflow.
+# Тригери: розклад, ручний запуск і точковий push на main лише для змін WASI.
+# Знімок важить 80 МБ, тому він не завантажується на кожен PR чи звичайний push.
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/fpc-wasi-build.yml'
+      - 'ui/src/vy_wasm.pas'
+      - 'ui/src/vy_wasi.pas'
+      - 'ui/tests/vy_wasi_selftest.lpr'
+      - 'tools/pascal/wsm_wasi_run.pas'
+      - 'tools/pascal/wsm_wasi_files.pas'
+      - 'tools/pascal/wsm_wasi_sandbox.pas'
+      - 'tools/pascal/wasi-capabilities.json'
+      - 'scripts/wasi-smoke.sh'
+      - 'tests/test-wasi-smoke.sh'
+      - 'tests/test-wasi-workflow.sh'
+      - 'tools/pascal/Makefile'
   schedule:
     - cron: '30 4 * * 1'
   workflow_dispatch:
