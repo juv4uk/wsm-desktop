@@ -1648,9 +1648,6 @@ begin
 
     tkTry:
       ParseTryStatement(P);
-  else
-    { Захист, якщо перша перевірка перестане гарантувати цей набір токенів. }
-    SetFailure(P, peExpectedStatement);
   end;
 
   AstLeave(P, NodeId, PreviousParent);
