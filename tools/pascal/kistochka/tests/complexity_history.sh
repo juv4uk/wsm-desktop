@@ -105,7 +105,7 @@ while IFS=, read -r timestamp commit value; do
   fi
 done < "$TMP_CSV"
 x_labels=$(printf '%s' "$x_labels" | sed 's/, $//')
-series_values=$(printf '%s' "$series_values" | sed 's/,$//')
+series_values=$(printf '%s' "$series_values" | sed 's/, $//')
 y_max=$((maximum + 5))
 if [ "$y_max" -lt 10 ]; then y_max=10; fi
 
