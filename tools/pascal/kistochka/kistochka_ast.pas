@@ -210,6 +210,7 @@ function AstAppendChild(var Arena: TAstArena; ParentId,
   ChildId: TAstNodeId): Boolean;
 var
   Ancestor, Steps, LastId: TAstNodeId;
+  ParentNode, ChildNode, LastNode: PAstNode;
 begin
   AstAppendChild := False;
   if Arena.Error <> aeNone then
@@ -228,8 +229,18 @@ begin
     Exit;
   end;
 
-  if (Arena.Nodes[ChildId].Parent <> KISTOCHKA_AST_NO_NODE) or
-     (Arena.Nodes[ChildId].NextSibling <> KISTOCHKA_AST_NO_NODE) then
+  { FPC 3.2.2 рахує imul $0x30 і додає базу на кожне звертання
+    Arena.Nodes[X].Поле, а ці самі два-три вузли читаються нижче по кілька
+    разів: у згенерованому asm на один виклик припадало одинадцять таких
+    множень адреси. Покажчик тут нічого не міняє в поведінці - це та сама
+    адреса елемента масиву, лише порахована один раз, після того як
+    IsValidNodeId уже підтвердив обидва id. Ні порядок читань, ні набір
+    перевірок не змінилися. }
+  ParentNode := @Arena.Nodes[ParentId];
+  ChildNode := @Arena.Nodes[ChildId];
+
+  if (ChildNode^.Parent <> KISTOCHKA_AST_NO_NODE) or
+     (ChildNode^.NextSibling <> KISTOCHKA_AST_NO_NODE) then
   begin
     SetAstError(Arena, aeAlreadyAttached);
     Exit;
@@ -243,7 +254,7 @@ begin
     На розборі корпусу ChildId завжди свіжий (AstNewNode), тому обхід
     пропускається цілком: раніше на кожен вузол читалася арена 3 МБ
     навмання вгору ланцюжком, і це коштувало близько 0,2 мс на корпусі. }
-  if Arena.Nodes[ChildId].FirstChild <> KISTOCHKA_AST_NO_NODE then
+  if ChildNode^.FirstChild <> KISTOCHKA_AST_NO_NODE then
   begin
     Ancestor := ParentId;
     Steps := 0;
@@ -264,30 +275,38 @@ begin
     end;
   end;
 
-  if Arena.Nodes[ParentId].FirstChild = KISTOCHKA_AST_NO_NODE then
+  if ParentNode^.FirstChild = KISTOCHKA_AST_NO_NODE then
   begin
-    if Arena.Nodes[ParentId].LastChild <> KISTOCHKA_AST_NO_NODE then
+    if ParentNode^.LastChild <> KISTOCHKA_AST_NO_NODE then
     begin
       SetAstError(Arena, aeCorruptTree);
       Exit;
     end;
-    Arena.Nodes[ParentId].FirstChild := ChildId;
+    ParentNode^.FirstChild := ChildId;
   end
   else
   begin
-    LastId := Arena.Nodes[ParentId].LastChild;
-    if not IsValidNodeId(Arena, LastId) or
-       (Arena.Nodes[LastId].Parent <> ParentId) or
-       (Arena.Nodes[LastId].NextSibling <> KISTOCHKA_AST_NO_NODE) then
+    LastId := ParentNode^.LastChild;
+    { Перевірку id винесено окремим if, щоб адреса вузла рахувалася лише
+      після неї: раніше це робила коротка схема or. Той самий код помилки,
+      той самий порядок перевірок. }
+    if not IsValidNodeId(Arena, LastId) then
     begin
       SetAstError(Arena, aeCorruptTree);
       Exit;
     end;
-    Arena.Nodes[LastId].NextSibling := ChildId;
+    LastNode := @Arena.Nodes[LastId];
+    if (LastNode^.Parent <> ParentId) or
+       (LastNode^.NextSibling <> KISTOCHKA_AST_NO_NODE) then
+    begin
+      SetAstError(Arena, aeCorruptTree);
+      Exit;
+    end;
+    LastNode^.NextSibling := ChildId;
   end;
 
-  Arena.Nodes[ParentId].LastChild := ChildId;
-  Arena.Nodes[ChildId].Parent := ParentId;
+  ParentNode^.LastChild := ChildId;
+  ChildNode^.Parent := ParentId;
   AstAppendChild := True;
 end;
 
