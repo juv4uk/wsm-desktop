@@ -410,7 +410,7 @@ KOI8-U». Він більше не правдивий; варто виправи
 
 3. wsm_pascal_sources / numeric codepage. Коміт 0b6ea2b9 прибрав
    прийняття {$CODEPAGE 21866} із HasCodepageDirective, але FPC run #6095
-   (50747735531, job 156595819480, step 13) вивів
+   (50747735531, job 156595819480, step 43, Build every program) вивів
    «FAIL numeric KOI8-U codepage declaration is rejected». Перевірити
    SelfTest у tools/pascal/wsm_pascal_sources.pas: очікувана відмова
    мусить давати рівно одну проблему на fixture з 21866, а UTF-8 —
@@ -424,3 +424,12 @@ KOI8-U». Він більше не правдивий; варто виправи
   kernel/wsm_disk_list_selftest.lpr.
 - Це не доводить проходження K6: K5 та K6 — окремі самотести й окремі
   результати CI.
+
+
+- Оновлення 07:xx UTC: коміт 3fd8523d перевів редакторські fixtures
+  у ui/tests/vy_editbuf_selftest.lpr із KOI8-U байтових escape-послідовностей
+  на UTF-8 текст і відповідно уточнив байтові позиції курсора. Це узгоджує
+  тест із UTF-8 декодером vy_utf8; підтвердження чекає UI Core run #6990
+  (commit 3fd8523d).
+- K5 block framing run #450 (50748654902, job 156600232963) — PASS після
+  коміту 0e123732. Не трактувати цей результат як проходження K6.
