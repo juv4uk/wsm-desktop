@@ -85,7 +85,7 @@ begin
     GRepeatScan := Scan;
     GRepeatExtended := IsExtended;
     GRepeatSince := NowMs;
-    GRepeatSent := 1;
+    GRepeatSent := 0;   { RepeatCount рахує додаткові події, не початкове натискання. }
     Exit;
   end;
 
@@ -94,7 +94,7 @@ begin
   if NowMs < GRepeatSince then
   begin
     GRepeatSince := NowMs;
-    GRepeatSent := 1;
+    GRepeatSent := 0;   { після стрибка годинника починаємо від нового нуля. }
     Exit;
   end;
   if NowMs - GRepeatSince > High(LongInt) then
