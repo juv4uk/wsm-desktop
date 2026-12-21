@@ -76,10 +76,14 @@ for source in "$fixtures"/*.pas "$fixtures"/*.pas.txt "$fixtures"/modules/*.pas 
       # The explicit source code page controls compile-time ShortString conversion too.
       # Under LC_ALL=C, FPC 3.2.2 bakes UTF-8 Unicode literals into ShortString as '?'.
       runtime_locale=C
-      if LC_ALL=C grep -qiE '\{\$[[:space:]]*codepage[[:space:]]+UTF8\}' "$source"; then
+      fpc_codepage_flag=
+      if LC_ALL=C grep -qiE '\\{\\$[[:space:]]*codepage[[:space:]]+UTF8\\}' "$source"; then
         runtime_locale=C.UTF-8
+        # {$CODEPAGE UTF8} identifies source bytes; -FcUTF8 also selects the
+        # default AnsiString/PChar encoding for the FPC 3.2.2 reference build.
+        fpc_codepage_flag=-FcUTF8
       fi
-      LC_ALL=$runtime_locale "$fpc" "$@" -dWSM_FPC_RUNTIME -Fi"$fixtures" -Fu"$work/modules" -FU"$work" -FE"$work" -o"$work/$name.fpc" "$fpc_src" >"$work/$name.log" 2>&1 ||
+      LC_ALL=$runtime_locale "$fpc" "$@" ${fpc_codepage_flag:+$fpc_codepage_flag} -dWSM_FPC_RUNTIME -Fi"$fixtures" -Fu"$work/modules" -FU"$work" -FE"$work" -o"$work/$name.fpc" "$fpc_src" >"$work/$name.log" 2>&1 ||
         { cat "$work/$name.log"; exit 1; }
       fpc_ms=$(( $(now_ms) - t0 ))
       t0=$(now_ms)
