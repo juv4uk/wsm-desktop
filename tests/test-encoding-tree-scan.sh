@@ -150,14 +150,24 @@ git -C "$repo" rm --cached -q bad-question-placeholder.txt
 rm -f "$repo/bad-question-placeholder.txt"
 
 # Git stores a symlink target as a blob; its bytes must be checked as text.
-ln -s "$(printf '\362\305\244\323\324\322')" "$repo/bad-symlink"
-git -C "$repo" add bad-symlink
+ln -s "$(printf '\362\305\244\323\324\322')" "$repo/bad-symlink.png"
+git -C "$repo" add bad-symlink.png
 if (cd "$repo" && sh scripts/check-encoding-tree.sh > "$tmp/out" 2>&1); then
   echo "ENCODING_SCAN_TEST_FAIL: damaged symlink target was skipped" >&2; exit 1
 fi
-grep -Fq 'UTF8_BOUNDARY_NON_UTF8 bad-symlink:1' "$tmp/out" || { cat "$tmp/out" >&2; exit 1; }
-git -C "$repo" rm --cached -q bad-symlink
-rm -f "$repo/bad-symlink"
+grep -Fq 'UTF8_BOUNDARY_NON_UTF8 .git-symlink-targets/bad-symlink.png.target.txt:1' "$tmp/out" || { cat "$tmp/out" >&2; exit 1; }
+git -C "$repo" rm --cached -q bad-symlink.png
+rm -f "$repo/bad-symlink.png"
+
+# Git LFS pointers do not contain the underlying text blob; fail rather than scan the pointer.
+printf 'version https://git-lfs.github.com/spec/v1\noid sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\nsize 12\n' > "$repo/bad-lfs.txt"
+git -C "$repo" add bad-lfs.txt
+if (cd "$repo" && sh scripts/check-encoding-tree.sh > "$tmp/out" 2>&1); then
+  echo "ENCODING_SCAN_TEST_FAIL: text Git LFS pointer was treated as scanned content" >&2; exit 1
+fi
+grep -Fq 'GIT_LFS_OBJECT_NOT_IN_GIT_BLOB bad-lfs.txt:1' "$tmp/out" || { cat "$tmp/out" >&2; exit 1; }
+git -C "$repo" rm --cached -q bad-lfs.txt
+rm -f "$repo/bad-lfs.txt"
 
 # Refuse a stale snapshot with unstaged tracked changes.
 printf 'modified\n' >> "$repo/good.opaque"
@@ -180,4 +190,20 @@ printf 'untracked\n' > "$repo/new-source.opaque"
 if (cd "$repo" && sh scripts/check-encoding-tree.sh > "$tmp/out" 2>&1); then
   echo "ENCODING_SCAN_TEST_FAIL: untracked file was not rejected" >&2; exit 1
 fi
-echo "ENCODING_SCAN_TEST_PASS: UTF-8 boundaries, mixed lines, corruption signatures, dirty and untracked trees"
+# Opaque submodules are not blobs in this tree and must not be silently skipped.
+subrepo="$tmp/submodule"
+mkdir -p "$subrepo"
+git -C "$subrepo" init -q
+git -C "$subrepo" config user.name "WSM submodule test"
+git -C "$subrepo" config user.email "submodule-test@example.invalid"
+printf 'submodule text\n' > "$subrepo/source.txt"
+git -C "$subrepo" add source.txt
+git -C "$subrepo" commit -qm "fixture"
+git -c protocol.file.allow=always -C "$repo" submodule add -q "$subrepo" external-submodule
+git -C "$repo" add .gitmodules external-submodule
+if (cd "$repo" && sh scripts/check-encoding-tree.sh > "$tmp/out" 2>&1); then
+  echo "ENCODING_SCAN_TEST_FAIL: submodule tree was skipped" >&2; exit 1
+fi
+grep -Fq 'submodule requires a separate encoding scan: external-submodule' "$tmp/out" || { cat "$tmp/out" >&2; exit 1; }
+
+echo "ENCODING_SCAN_TEST_PASS: UTF-8 boundaries, mixed lines, placeholders, NUL, size, LFS, symlinks, submodules, dirty and untracked trees"
