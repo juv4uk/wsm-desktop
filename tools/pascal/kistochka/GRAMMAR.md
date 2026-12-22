@@ -19,7 +19,7 @@
 
 ## Програма
 
-`ParseProgram` (`kistochka_parser.pas:1732`)
+`ParseProgram` (`kistochka_parser.pas:1741`)
 
 ```
                            ┌─────────────┐
@@ -37,7 +37,7 @@
 
 ## Модуль
 
-`ParseUnit` (`kistochka_parser.pas:1747`)
+`ParseUnit` (`kistochka_parser.pas:1756`)
 
 ```
                                      ┌─────────────┐                                ┌─────────────┐              ┌───────┐
@@ -831,7 +831,7 @@ asm-оператор = "asm" інструкція { інструкція } "end"
 
 ## Оператор (обгортка)
 
-`ParseStatement` (`kistochka_parser.pas:1718`)
+`ParseStatement` (`kistochka_parser.pas:1727`)
 
 Ця процедура нічого не розбирає — лише рахує глибину вкладеності й викликає `ParseStatementBody` (`:1579`). Понад `MaxParserDepth` — `peNestingLimit`. Окремої діаграми не потребує: синтаксис той самий, що в розділі «Оператор».
 
