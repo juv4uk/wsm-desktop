@@ -30,7 +30,9 @@
 
 QEMU, host build, WSL і фізична H170 — різні середовища. Один результат не підміняє інший. Перший фізичний boot Вишні на Gigabyte H170 Gaming 3 власник підтвердив 20.12.2026: це доказ завантаження на цій машині, але не повного hardware acceptance. Будь-які подальші фізичні перевірки виконує тільки власник; автоматизовані тести пишуть лише у файли-образи та QEMU snapshot.
 
-## Початкова матриця
+## Початкова матриця (історичний baseline 208f5dda)
+
+Наведені нижче рядки описують стан коду на початковому зрізі `208f5dda2865fad1b713f597e76e53b767403800`, а не стан поточної гілки. Нові результати й реалізаційні зміни описані в розділах після матриці.
 
 | Можливість | Що є в поточному коді | Що доведено / чого бракує | Початковий стан |
 |---|---|---|---|
@@ -76,7 +78,7 @@ QEMU-функціональні докази з реального UI-шляху
 - [UEFI mode selection у v0.11.17](https://github.com/rust-osdev/bootloader/blob/v0.11.17/uefi/src/main.rs#L347-L375).
 - [Передавання kernel config у bootloader](https://github.com/rust-osdev/bootloader/blob/v0.11.17/uefi/src/main.rs#L72-L94).
 
-У pinned WSM bootloader config (зовнішній артефакт `juv4uk/wsm-os-lisp@f5b78005d448d91bb3f1e3688e49cd47bc49ea88:src/bootloader-config.bin`, 133 байти) обидва Option-поля мінімальної ширини й висоти мають значення `None`. Отже upstream-здатність вибирати режим існує **до handoff**, але WSM не задає мінімальні вимоги до нього. Після ExitBootServices активний kernel path не має UEFI GOP protocol для довільного `SetMode`. Статус: механізм bootloader відомий; конфігурація WSM для вибору потрібного фізичного режиму й перевірка всіх доступних GOP modes — **NOT_TESTED**; H170 mode change — **NOT_TESTED**.
+У початковому baseline обидва Option-поля мінімальної ширини й висоти мали значення `None`. Після цього baseline додано FPC host tool `kernel/tools/wsm_boot_config.lpr`: він створює WSM-варіант 133-байтового `BootConfig` з мінімумами 1920×1080 та має власний fail-closed self-test; образ ядра вбудовує цей згенерований блок і звіряє його після link. EFI loader `BOOTX64.EFI` лишається незмінним pinned artifact. Важлива межа: upstream bootloader трактує ці поля як **нижні межі** й обирає режим зі списку UEFI GOP; це не гарантія exact mode selection. Тому `wsm.desktop` перевіряє фактичний `BootInfo` і відмовляє, якщо framebuffer не рівно 1920×1080. `kernel/run-qemu.sh` запитує EDID VGA 1920×1080 і до запуску UI перевіряє серійний marker з геометрією; CI тепер вимагає цей доказ та QEMU frame verification з масштабом ×1..×4. **Статус цієї нової гілки:** конфігурація, kernel guard і acceptance gate реалізовані; виконання CI на цій гілці ще має дати QEMU-FUNCTIONAL доказ. H170 exact-mode acceptance лишається **NOT_TESTED** до перевірки власником. Після ExitBootServices активний kernel path і далі не має UEFI GOP protocol для довільного `SetMode`.
 
 ### Блокові пристрої у QEMU (K6)
 
@@ -89,7 +91,7 @@ QEMU-функціональні докази з реального UI-шляху
 
 ### Що лишається відкритим
 
-- Фізичний GOP mode selection: задати й перевірити WSM minimum requirements до kernel handoff; окремо зафіксувати реальні H170 modes і результат власника.
+- GOP Full HD: FPC-generated pre-boot мінімум 1920×1080 і exact BootInfo guard додані; чекаємо QEMU CI на новій гілці, а physical H170 exact-mode proof окремо виконує власник. Якщо UEFI вибере інший режим, ядро fail-closed зупиниться замість мовчазного fallback.
 - USB HID enumeration/keyboard/mouse та hot-plug: xHCI inventory не дорівнює функціональному USB.
 - Absolute VMMouse polling від'єднано від наявності PS/2 IRQ у циклі опитування, але наведений acceptance не є окремим доказом VMMouse absolute-motion end-to-end.
 - Реальний H170 keyboard/mouse, GPU/scanout, storage та інші периферійні шляхи лишаються **NOT_TESTED** до owner-run перевірки.
