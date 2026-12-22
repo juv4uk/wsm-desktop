@@ -2520,6 +2520,9 @@ begin
       SigRoutines[Sig].ByReference[Count] :=
         (Operation = Ord(tkVar)) or
         ((Operation = Ord(tkConst)) and (Descs[D].Kind in [dkArray, dkRecord]));
+      { Без цього власний const-запис не можна було передати далі через
+        процедурну змінну: його вважали записуваним посиланням. }
+      SigRoutines[Sig].ParamReadOnly[Count] := Operation = Ord(tkConst);
       SigRoutines[Sig].ParameterDesc[Count] := D;
       Inc(SigRoutines[Sig].ParameterCount);
       Part := Tree^.Nodes[Part].NextSibling;

@@ -319,24 +319,33 @@ KOI8-U залишається лише форматом сумісності д�
 
 Локальні `.githooks` працюють лише в локальному Git-клоні; вони не є частиною шляху GitHub-конектора.
 
-## Git authorship and attribution
+## Git identity: display name and GitHub account
 
-Кожен новий коміт, створений власником проєкту або агентом від його імені, має однакову Git-ідентичність **Author і Committer**: обліковий запис власника `juv4uk`.
+Авторство комітів і автентифікація GitHub - це два різні поля однієї особи. Не змішуй їх:
 
-Для обох полів використовуй адресу цього GitHub-акаунта:
+- **GitHub login:** `juv4uk` - обліковий запис власника репозиторію. Саме ним автентифікуються GitHub-операції, push і pull request.
+- **Git Author / Committer name:** `AHAPXICT` - обране власником публічне ім'я, яке відображається в Git-історії. Це та сама людина, що й власник облікового запису `juv4uk`, а не інший учасник, бот або агент.
+- **Git email:** `85576956+juv4uk@users.noreply.github.com` - адреса, яка пов'язує Git-метадані з обліковим записом GitHub `juv4uk`.
+
+Отже, нормальний новий коміт власника має вигляд `AHAPXICT <85576956+juv4uk@users.noreply.github.com>`, а GitHub показує обліковий запис `juv4uk`. Така комбінація очікувана; не позначай її як невідповідність і не перейменовуй `AHAPXICT` на `juv4uk`.
+
+Для нових комітів власника та агентів, які діють від його імені, використовуй однакові Author і Committer:
 
 ```sh
-git config user.name juv4uk
+git config user.name AHAPXICT
 git config user.email 85576956+juv4uk@users.noreply.github.com
 ```
 
-Не встановлюй інші значення через `GIT_AUTHOR_NAME`, `GIT_AUTHOR_EMAIL`, `GIT_COMMITTER_NAME` або `GIT_COMMITTER_EMAIL`. Для нових власницьких комітів Git Author і Git Committer мають бути `juv4uk <85576956+juv4uk@users.noreply.github.com>`.
+У неінтерактивних командах, які явно задають Git-ідентичність, використовуй `AHAPXICT` для `GIT_AUTHOR_NAME` і `GIT_COMMITTER_NAME`, а адресу власника - для відповідних email-полів. Не створюй нових власницьких комітів з Git-ім'ям `juv4uk`: це login, а не обране ім'я автора.
 
-Коміти й push публікуй через автентифікований GitHub-акаунт власника `juv4uk`, не через акаунт агента, бота чи іншу особу. Перед GitHub-операціями перевір автентифікований login; не вважай локальні Git-поля доказом того, ким автентифіковано сам push. Автоматизований workflow, який публікує коміти, повинен перевіряти обліковий запис токена й не мати fallback на `GITHUB_TOKEN`.
+Старі коміти, у яких той самий email власника поєднаний з історичним Git-ім'ям `juv4uk`, залишаються дійсними історичними записами. Не переписуй і не перейменовуй їх лише заради узгодження відображення. Перевірки дозволяють таку стару форму в уже створеній історії, але нові коміти перевіряються на канонічне ім'я `AHAPXICT`.
 
-Do not add `Co-authored-by` trailers, AI/agent co-author attributions, generated-by footers. AI tools are tools, not authors or co-authors of the owner's work. The tracked `.githooks/commit-msg` removes such text from new commit messages. `.githooks/pre-commit` and `.githooks/pre-push` validate the owner's Git identity. Before a push, pre-push rewrites only outgoing commit messages that contain promotional/co-author text, preserves file trees, authors, dates and parent order, then stops that first push so the user can repeat it with the clean commit IDs. Signed commits are not rewritten automatically.
+Push і GitHub-операції виконуй через автентифікований GitHub login власника `juv4uk`, а не через акаунт агента чи бота. Не вважай локальні Git-поля доказом того, ким автентифіковано сам push. Автоматизований workflow, який публікує коміти, повинен перевіряти обліковий запис токена й не мати fallback на `GITHUB_TOKEN`.
+
+Не додавай `Co-authored-by`, AI/agent co-author attributions або generated-by footers. Ім'я `AHAPXICT` належить до Git Author/Committer metadata, а не до повідомлення коміту; `.githooks/commit-msg` навмисно не дозволяє дублювати його в заголовку чи тілі повідомлення. AI tools are tools, not authors or co-authors of the owner's work. Tracked hooks validate the canonical new-commit identity and clean automated co-author/promotion text without changing file contents, authors, dates or merge-parent order.
 
 Preserve truthful author and committer metadata for genuine upstream/third-party commits and GitHub-generated merge records already present in the project's history. Do not relabel another person's original work as the owner's account. Those historical records document provenance; they do not make those people co-authors of the owner's new work.
+
 <!-- OWNER-DEFAULT-BRANCH-FIRST:BEGIN -->
 # ОБОВ'ЯЗКОВО: працювати безпосередньо в основній гілці
 
