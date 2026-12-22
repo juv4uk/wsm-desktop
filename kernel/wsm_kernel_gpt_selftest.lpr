@@ -107,7 +107,14 @@ begin
   PutLE32(Sectors[0], 454, 1);
   PutLE32(Sectors[0], 458, $FFFFFFFF);
 
-  Move('EFI PART'[1], Sectors[1][0], 8);
+  Sectors[1][0] := Ord('E');
+  Sectors[1][1] := Ord('F');
+  Sectors[1][2] := Ord('I');
+  Sectors[1][3] := Ord(' ');
+  Sectors[1][4] := Ord('P');
+  Sectors[1][5] := Ord('A');
+  Sectors[1][6] := Ord('R');
+  Sectors[1][7] := Ord('T');
   PutLE32(Sectors[1], 8, $00010000);
   PutLE32(Sectors[1], 12, 92);
   PutLE64(Sectors[1], 24, 1);
