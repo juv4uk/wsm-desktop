@@ -31,6 +31,7 @@ uses
   wsm.kernel_input,
   wsm.kernel_irq,
   wsm.serial,
+  wsm.watchdog,
   vy_clock,
   vy_frame,
   vy_region,
@@ -45,6 +46,9 @@ uses
 
 var
   Surface: TWsmGopSurface;
+  { Стан навмисного зависання для перевірки сторожового таймера. }
+  HangInjected: Boolean = False;
+  HangSpins: QWord = 0;
   OriginX, OriginY, Scale: LongInt;
   Wm: TWm;
   Frame: TFrame;
@@ -184,6 +188,11 @@ begin
   { Fatal-шлях має куди малювати екран аварії навіть тоді, коли стіл уже не
     може нічого намалювати. Прив'язуємо живу поверхню один раз. }
   WsmCrashScreenBind(Surface);
+  { Стіл готовий — від цієї миті сторожовий таймер має що охороняти. }
+  WsmKernelWatchdogArm(WsmWatchdogTimeoutTicks);
+  Say('WSM-WATCHDOG armed timeout=');
+  SayDec(WsmWatchdogTimeoutTicks);
+  Say(#10);
   ScreenCfgDefault(ScreenCfg);
   if ScreenFitScale(ScreenCfg.Canvas, LongInt(Surface.Width),
     LongInt(Surface.Height)) < 1 then
@@ -247,6 +256,19 @@ var
   I, Count, Id, X, Y, Menu, ScreenResult: LongInt;
   StarWasOpen, WhiskerOpened, WhiskerAction: Boolean;
 begin
+  { Навмисне зависання для приймання: Ctrl+Alt+Shift+W заморожує цикл ядра
+    з увімкненими перериваннями, тож таймер мусить перезапустити машину.
+    Комбінація не перетинається зі сценаріями приймання й не є дією стола. }
+  if (Event.Kind = WSM_EV_KEY) and (Event.Key = Ord('W')) and
+     ((Event.Mods and (WSM_MOD_CTRL or WSM_MOD_ALT or WSM_MOD_SHIFT)) =
+      (WSM_MOD_CTRL or WSM_MOD_ALT or WSM_MOD_SHIFT)) then
+  begin
+    Say('WSM-WATCHDOG hang injected'#10);
+    HangInjected := True;
+    while HangInjected do
+      Inc(HangSpins);
+  end;
+
   { TWsmInputEvent і TEvent мають однакові поля й однакові коди. }
   E.Kind := Event.Kind;
   E.X := Event.X;
@@ -427,6 +449,8 @@ var
   I, Left: LongInt;
   Ticks: Int64;
 begin
+  { Цикл ядра живий — оновлюємо позначку сторожового таймера. }
+  WsmKernelWatchdogKick;
   Damage := nil;
   Ticks := Int64(WsmKernelIrqTicksRead);
   if ScreenConfirmActive then
