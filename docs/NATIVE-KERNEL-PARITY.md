@@ -65,7 +65,7 @@ QEMU, host build, WSL і фізична H170 — різні середовища
 PR [#2824](https://github.com/juv4uk/wsm-desktop/pull/2824) злитий у `main` (merge commit `d9d5f55b1e92aed2c4795de2ef04485bf513fa6e`). Для source commit `5cb4294dc2331d395262820adee157d27eb8104c` повний FPC build і OVMF/QEMU ISO acceptance завершилися успішно в [workflow run 50647134938](https://github.com/juv4uk/wsm-desktop/actions/runs/50647134938).
 
 QEMU-функціональні докази з реального UI-шляху:
-- Стартове логічне полотно: `960x540 scale=1`.
+- Стартове логічне полотно: `960x540 scale=1` (у тому прогоні, кадр `1280x800`; на чинному Full HD маркери — `960x540 scale=2` і `480x270 scale=4`).
 - Через системне меню відкриваються «Налаштування → Екран»; вибирається `480x270 scale=2`.
 - Перша зміна проходить повний десятисекундний цикл і автоматично повертається до `960x540 scale=1`: `K2_SCREEN_CANVAS_ROLLBACK=PASS`.
 - Друга зміна підтверджується через кнопку «Лишити» і залишається активною після очікування: `K2_SCREEN_CANVAS_CONFIRM=PASS`.
