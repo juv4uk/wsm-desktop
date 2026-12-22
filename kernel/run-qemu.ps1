@@ -34,11 +34,15 @@ param(
     [switch]$Ps2,
     [switch]$FullScreen,
     [ValidatePattern('^\d+x\d+$')]
-    [string]$Resolution = '960x540',
+    [string]$Resolution = '1920x1080',
     [string]$Memory = '16G'
 )
 
 $ErrorActionPreference = 'Stop'
+
+if ($Resolution -ne '1920x1080') {
+    throw 'Власне ядро WSM приймає лише фізичний GOP 1920x1080.'
+}
 
 if (-not $Qemu) {
     $cmd = Get-Command qemu-system-x86_64 -ErrorAction SilentlyContinue
@@ -85,7 +89,7 @@ $firmware = @(
     '-drive', "if=pflash,unit=1,format=raw,file=$vars")
 
 if ($Plain) {
-    & $Qemu -name 'Vyshnia K0' -machine q35 -m 128 -vga std @firmware `
+    & $Qemu -name 'Vyshnia K0' -machine q35 -m 128 -vga none -device VGA,edid=on,xres=1920,yres=1080 @firmware `
         -drive "format=raw,file=$Image,snapshot=on" `
         -rtc base=localtime -serial stdio -no-reboot
     return
@@ -110,7 +114,7 @@ $machine = @(
     '-machine', 'q35', '-accel', 'whpx', '-accel', 'tcg',
     '-cpu', 'Skylake-Client-v3', '-smp', '4,cores=4,threads=1', '-m', $Memory,
     '-smbios', "type=1,$board", '-smbios', "type=2,$board",
-    '-vga', 'none', '-device', "VGA,xres=$width,yres=$height",
+    '-vga', 'none', '-device', "VGA,edid=on,xres=$width,yres=$height",
     '-device', 'qemu-xhci,id=xhci',
     '-drive', "if=none,id=boot,format=raw,file=$Image,snapshot=on",
     '-device', 'usb-storage,bus=xhci.0,drive=boot,bootindex=1',
