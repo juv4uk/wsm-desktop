@@ -90,7 +90,10 @@ rewrite_commit() {
     ) || fail "cannot recreate cleaned commit $old_commit"
 
     printf '%s %s\n' "$old_commit" "$new_commit" >> "$map_file"
-    rewrite_needed=1
+    if [ "$new_commit" != "$old_commit" ]; then
+        rewrite_needed=1
+    fi
+    return 0
 }
 
 rewrite_outgoing_history() {
