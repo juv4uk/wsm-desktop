@@ -605,15 +605,15 @@ kistochka-selftest: kistochka/kistochka.lpr kistochka/tests/source_buffer_lifeti
 	  "../../build/fpc/kistochka-test/$$name"; \
 	  echo "PASS: Kistochka accepted and FPC compiled/executed $$name"; \
 	done; \
-	excluded=kistochka/compat/excluded_ansistring.pas; \
+	excluded=kistochka/compat/excluded_single.pas; \
 	excluded_name=$$(basename "$$excluded" .pas); \
 	$(FPC) $(FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -o"../../build/fpc/kistochka-test/$$excluded_name" "$$excluded"; \
 	"../../build/fpc/kistochka-test/$$excluded_name"; \
 	if ../../build/fpc/kistochka-test/kistochka -o "$$test_dir/excluded.elf" "$$excluded" > "$$test_dir/excluded.out" 2>&1; then \
-	  echo 'Кісточка прийняла виключений AnsiString'; exit 1; \
-	else rc=$$?; [ "$$rc" -eq 1 ] || { echo 'неправильний код відмови для AnsiString'; exit 1; }; fi; \
+	  echo 'Кісточка прийняла виключений тип'; exit 1; \
+	else rc=$$?; [ "$$rc" -eq 1 ] || { echo 'неправильний код відмови для виключеного типу'; exit 1; }; fi; \
 	grep -F 'Kistochka: коду не створено' "$$test_dir/excluded.out"; \
-	echo 'PASS: FPC accepts AnsiString; Kistochka parses it but its code generator refuses'; \
+	echo 'PASS: FPC accepts the excluded type; Kistochka parses it but its code generator refuses'; \
 	sed -e 's/{\x24IFDEF WSM_CODEPAGE_KOI8U}{\x24CODEPAGE 21866}{\x24ENDIF}//' -e 's/{\x24CODEPAGE UTF8}//' ../../kernel/src/wsm.memmap.pas | grep -F -x -v -e '{$mode objfpc}' -e '{$J-}' -e '{$mode objfpc}{$J-}' > "../../build/fpc/kistochka-test/wsm.memmap-fixture.pas"; \
 	if grep -F -n 'CODEPAGE' "../../build/fpc/kistochka-test/wsm.memmap-fixture.pas"; then \
 	  echo 'У wsm.memmap залишилися недозволені FPC-директиви'; exit 1; \
