@@ -4,7 +4,7 @@
 > [ADR 0044](decisions/0044-komora-store-fs.md), структури й специфікація —
 > [KOMORA-FORMAT.md](KOMORA-FORMAT.md).
 > Хостовий читач P1 і записувач першого тому P2 реалізовані. PR [#3038](https://github.com/juv4uk/wsm-desktop/pull/3038)
-> відкриває read-only шлях K5 до VirtIO; stacked follow-up [#3042](https://github.com/juv4uk/wsm-desktop/pull/3042)
+> відкриває read-only шлях K5 до VirtIO; stacked follow-up [#3042](https://github.com/juv4uk/wsm-desktop/pull/3045)
 > додає перевірку primary GPT, межі Linux data partition і QEMU-образ із Коморою всередині `/bazar`.
 > Self-test доводить пакетний пошук і читання inline/Merkle-файла через kernel API на пам’яттєвому джерелі.
 > VFS, UI/Bazar integration, запис ядром, транзакційне перемикання поколінь і recovery ще не реалізовані.
