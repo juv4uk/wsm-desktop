@@ -12,7 +12,7 @@
 #
 # Сценарії:
 #   shutdown  Ctrl+Alt+Backspace: ядро видає ACPI S5, QEMU завершується сам.
-#   reboot    Ctrl+Alt+Del: ядро видає reset, із `-no-reboot` QEMU теж завершується.
+#   reboot    Ctrl+Alt+Delete: ядро видає reset, із `-no-reboot` QEMU теж завершується.
 #
 # Що це доводить: шлях «подія вводу → виконавець живлення → порт» працює в
 # емульованій машині. Чого не доводить: вимкнення на фізичній H170 і те, що
@@ -126,7 +126,7 @@ scenario() {
 }
 
 scenario shutdown ctrl-alt-backspace shutdown "Ctrl+Alt+Backspace reaches the ACPI S5 path"
-scenario reboot ctrl-alt-del reboot "Ctrl+Alt+Del reaches the reset path"
+scenario reboot ctrl-alt-delete reboot "Ctrl+Alt+Del reaches the reset path"
 
 if grep -aqF 'WSM-POWER capability shutdown=yes reboot=yes' "$OUT/shutdown.serial.txt"; then
   pass "capability: kernel advertises shutdown and reboot"
