@@ -166,6 +166,10 @@ end;
 
 procedure DiskViewReload;
 begin
+  { Повторне читання — це новий запит: разова примітка («сектор за межами»)
+    стосувалася попереднього, і тримати її далі означало б показувати відмову
+    там, де сектор уже прочитано. }
+  Notice := OsDiskOk;
   Load;
 end;
 
@@ -324,7 +328,16 @@ end;
 
 function DiskViewStatus: LongInt;
 begin
-  if Status <> OsDiskOk then Result := Status else Result := Notice;
+  { «Сектор за межами диска» — відповідь на щойно зроблений запит, і вона не
+    робить жодного читання. Тому вона старша за Status: інакше попередній збій
+    читання ховає її під «Диск не прочитався; байтів нема», і людина бачить
+    збій там, де вікно насправді відмовило (K6 NVMe, вікно «Диски»). }
+  if Notice = OsDiskRange then
+    Result := OsDiskRange
+  else if Status <> OsDiskOk then
+    Result := Status
+  else
+    Result := Notice;
 end;
 
 function StatusText(Code: LongInt): string;
