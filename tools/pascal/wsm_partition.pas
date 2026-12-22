@@ -51,6 +51,13 @@ type
     Role: string;
   end;
 
+  { Positive exact ratio. Denominator is always non-zero and the pair is
+    reduced by RationalMake. No floating point or rounded intermediate. }
+  TRational = record
+    Numerator: QWord;
+    Denominator: QWord;
+  end;
+
   TLayout = record
     Firmware: string;
     DiskPath: string;
@@ -124,10 +131,116 @@ begin
   end;
 end;
 
+function RationalGcd(A, B: QWord): QWord;
+var
+  T: QWord;
+begin
+  while B <> 0 do
+  begin
+    T := A mod B;
+    A := B;
+    B := T;
+  end;
+  Result := A;
+end;
+
+{ Construct a reduced non-negative rational. A zero denominator is invalid. }
+function RationalMake(ANumerator, ADenominator: QWord;
+  out Value: TRational): Boolean;
+var
+  G: QWord;
+begin
+  Value.Numerator := 0;
+  Value.Denominator := 0;
+  Result := False;
+  if ADenominator = 0 then
+    Exit;
+  if ANumerator = 0 then
+  begin
+    Value.Denominator := 1;
+    Exit(True);
+  end;
+  G := RationalGcd(ANumerator, ADenominator);
+  Value.Numerator := ANumerator div G;
+  Value.Denominator := ADenominator div G;
+  Result := True;
+end;
+
+{ Compare non-negative fractions without cross multiplication. Continued
+  fractions use only exact quotient/remainder steps, so even QWord-sized
+  disk values cannot overflow an intermediate product. }
+function RationalCompare(const A, B: TRational): LongInt;
+var
+  AN, AD, BN, BD: QWord;
+  AQ, BQ, AR, BR: QWord;
+  ReverseOrder: Boolean;
+begin
+  AN := A.Numerator;
+  AD := A.Denominator;
+  BN := B.Numerator;
+  BD := B.Denominator;
+  ReverseOrder := False;
+  while True do
+  begin
+    AQ := AN div AD;
+    BQ := BN div BD;
+    if AQ <> BQ then
+    begin
+      if AQ < BQ then
+        Result := -1
+      else
+        Result := 1;
+      if ReverseOrder then
+        Result := -Result;
+      Exit;
+    end;
+
+    AR := AN mod AD;
+    BR := BN mod BD;
+    if (AR = 0) or (BR = 0) then
+    begin
+      if AR = BR then
+        Result := 0
+      else if AR = 0 then
+        Result := -1
+      else
+        Result := 1;
+      if ReverseOrder then
+        Result := -Result;
+      Exit;
+    end;
+
+    AN := AD;
+    AD := AR;
+    BN := BD;
+    BD := BR;
+    ReverseOrder := not ReverseOrder;
+  end;
+end;
+
+{ The tolerance is a rational comparison, not a truncated integer percent.
+  There is no rounded percentage in the diagnostic output: only the named
+  tolerance and the original byte counts are shown. See ADR 0046 / #3006:
+  measurements stay exact; any future display approximation needs one
+  explicit output-boundary rounding mode. }
+function DriftExceedsTolerance(Delta, ExpectedSize: Int64): Boolean;
+var
+  Actual, Tolerance: TRational;
+begin
+  Result := False;
+  if (Delta < 0) or (ExpectedSize <= 0) then
+    Exit;
+  if not RationalMake(QWord(Delta), QWord(ExpectedSize), Actual) then
+    Exit;
+  if not RationalMake(QWord(SizeTolerancePercent), 100, Tolerance) then
+    Exit;
+  Result := RationalCompare(Actual, Tolerance) > 0;
+end;
+
 procedure ValidateTarget(const Disk: TDisk; const Acknowledgement, Firmware: string;
   ExpectedSize: Int64);
 var
-  Minimum, Drift, Delta: Int64;
+  Minimum, Delta: Int64;
 begin
   if not IsWholeBlockDevice(Disk.Path) then
     Refuse('disk.path',
@@ -155,12 +268,11 @@ begin
     Delta := Disk.SizeBytes - ExpectedSize;
     if Delta < 0 then
       Delta := -Delta;
-    Drift := (Delta * 100) div ExpectedSize;
-    if Drift > SizeTolerancePercent then
+    if DriftExceedsTolerance(Delta, ExpectedSize) then
       Refuse('disk.size-drift',
-        Format('%s reports %d bytes but %d was expected (%d%% drift); ' +
-               'the disk may have been replaced',
-               [Disk.Path, Disk.SizeBytes, ExpectedSize, Drift]));
+        Format('%s reports %d bytes but %d was expected; the difference exceeds ' +
+               'the exact %d%% tolerance, so the disk may have been replaced',
+               [Disk.Path, Disk.SizeBytes, ExpectedSize, SizeTolerancePercent]));
   end;
 end;
 
@@ -312,6 +424,8 @@ end;
 function RunSelfTest: LongInt;
 var
   Fails: LongInt;
+  A, B: TRational;
+  LargeDiskBytes, LargeToleranceFloor: QWord;
 
   procedure Check(const Cond: Boolean; const What: string);
   begin
@@ -335,6 +449,28 @@ begin
   Check(not IsWholeBlockDevice('/dev/'), 'порожнє ім''я відхиляється');
   Check(not IsWholeBlockDevice('/dev/sd'), 'sd без літери відхиляється');
   Check(not IsWholeBlockDevice('/dev/sdab'), 'sdab із двох літер відхиляється');
+
+  Check(RationalMake(1, 2, A) and RationalMake(2, 3, B) and
+        (RationalCompare(A, B) < 0),
+        'точне порівняння нерівних дробів');
+  Check(RationalMake(512, 4096, A) and RationalMake(1, 8, B) and
+        (RationalCompare(A, B) = 0),
+        'різні одиниці секторів дають той самий дріб');
+  Check(RationalMake(3, 2, A) and RationalMake(1, 1, B) and
+        (RationalCompare(A, B) > 0),
+        'остача непарного поділу не відкидається');
+  Check(RationalMake(1, 0, A) = False,
+        'нульовий знаменник відхиляється');
+
+  LargeDiskBytes := 1000204886016;
+  LargeToleranceFloor := LargeDiskBytes div 50;
+  Check(not DriftExceedsTolerance(Int64(LargeToleranceFloor),
+                                  Int64(LargeDiskBytes)),
+        '1 TB disk: drift just below 2 percent is accepted exactly');
+  Check(DriftExceedsTolerance(Int64(LargeToleranceFloor + 1),
+                              Int64(LargeDiskBytes)),
+        '1 TB disk: first byte above 2 percent is refused exactly');
+
   WriteLn('wsm_partition selftest: ', Fails, ' збоїв');
   if Fails = 0 then
     WriteLn('усі перевірки пройдено');
