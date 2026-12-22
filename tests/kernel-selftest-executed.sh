@@ -9,8 +9,9 @@
 # не біжать жодного разу. Так kernel/tests/wsm_heap_selftest.lpr (52 перевірки
 # купи) прожив без виконання, і жоден крок цього не показав.
 #
-# Сторож тримає одне правило: для кожного kernel/tests/*.lpr у якомусь
-# workflow має бути рядок, що запускає зібраний двійковий файл.
+# Сторож тримає одне правило: для кожного самотесту ядра — kernel/tests/*.lpr
+# і kernel/*_selftest.lpr — у якомусь workflow має бути рядок, що запускає
+# зібраний двійковий файл.
 #
 # Що він ловить: самотест, якого ніхто не кличе; крок під `if: false` або
 # `continue-on-error: true`; запуск, замаскований `|| true`; двійковий файл, що
@@ -96,7 +97,7 @@ collect_executed() {
 check_tree() {
   executed=$(collect_executed)
 
-  set -- "$ROOT/$TESTS"/*.lpr
+  set -- "$ROOT/$TESTS"/*.lpr "$ROOT"/kernel/*_selftest.lpr
   if [ ! -e "$1" ]; then
     echo "KERNEL_SELFTEST_EXECUTED_FAIL: у $TESTS немає жодного самотесту" >&2
     return 1
