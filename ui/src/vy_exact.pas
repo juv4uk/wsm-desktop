@@ -39,7 +39,7 @@ interface
 type
   TExactError = (eeNone, eeDivZero, eeOverflow, eeBadWidth, eeBadText);
 
-  { Напрям округлення відносно числової осі: до -∞, до +∞ або до найближчого. }
+  { erDown — до -∞; erUp — до +∞; erNearest — до найближчого, половини від нуля. }
   TExactRounding = (erDown, erUp, erNearest);
 
   TExact = record
