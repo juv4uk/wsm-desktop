@@ -12,8 +12,8 @@
   Уміє рівно те, що треба цьому ядру, і відмовляє на всьому іншому:
   ELF64 x86-64, релокації 64, PC32, PLT32, 32, 32S; без COMMON, слабких
   символів і груп. Розкладка: .text з 0xffffffff80000000, далі .rodata й
-  .bootloader-config, далі .data та .bss, кожен сегмент з межі 4 КіБ. Секції,
-  недосяжні з _start і .bootloader-config, відкидаються (як --gc-sections).
+  .data та .bss, кожен сегмент з межі 4 КіБ. Секції,
+  недосяжні з _start, відкидаються (як --gc-sections).
   Налагоджувальні секції не переносяться.
 
   Чому верхня половина адрес: завантажувач бере під GDT тотожне відображення
@@ -55,10 +55,9 @@ const
   { Вихідні секції в порядку linker.ld }
   OutText = 0;
   OutRodata = 1;
-  OutConfig = 2;
-  OutData = 3;
-  OutBss = 4;
-  OutNames: array[0..4] of string = ('.text', '.rodata', '.bootloader-config', '.data', '.bss');
+  OutData = 2;
+  OutBss = 3;
+  OutNames: array[0..3] of string = ('.text', '.rodata', '.data', '.bss');
 
 type
   TSection = record
@@ -163,10 +162,7 @@ begin
       Live := False;
       if Kind = ShtGroup then
         Fail('групи секцій не підтримано: ' + O.Path);
-      { налаштування завантажувача не виділювані: лишаються у файлі з адресою 0 }
-      if Name = '.bootloader-config' then
-        Output := OutConfig
-      else if (Flags and ShfAlloc) <> 0 then
+      if (Flags and ShfAlloc) <> 0 then
       begin
         if (Name = '.text') or (Pos('.text.', Name) = 1) then Output := OutText
         else if (Name = '.rodata') or (Pos('.rodata.', Name) = 1) then Output := OutRodata
@@ -305,10 +301,6 @@ begin
     Fail('немає _start');
   Packed_ := QWord(PtrUInt(Pointer(Globals.Objects[At])));
   Mark(Packed_ shr 32, Objects[Packed_ shr 32].Symbols[Packed_ and $FFFFFFFF].Section);
-  for O := 0 to High(Objects) do
-    for Sec := 0 to High(Objects[O].Sections) do
-      if Objects[O].Sections[Sec].Name = '.bootloader-config' then
-        Mark(O, Sec);
   while WorkCount > 0 do
   begin
     Dec(WorkCount);
@@ -336,7 +328,7 @@ begin
 end;
 
 var
-  OutAddr, OutSize: array[0..4] of QWord;
+  OutAddr, OutSize: array[0..3] of QWord;
 
 procedure Layout;
 var
@@ -344,25 +336,8 @@ var
   Here: QWord;
 begin
   Here := Base;
-  for K := 0 to 4 do
+  for K := 0 to 3 do
   begin
-    if K = OutConfig then
-    begin
-      { поза пам'яттю: адреси від нуля }
-      OutAddr[K] := 0;
-      OutSize[K] := 0;
-      for O := 0 to High(Objects) do
-        for S := 0 to High(Objects[O].Sections) do
-          with Objects[O].Sections[S] do
-            if Live and (Output = OutConfig) then
-            begin
-              if Rela >= 0 then
-                Fail('релокації в .bootloader-config не підтримано');
-              Address := OutSize[K];
-              Inc(OutSize[K], Size);
-            end;
-      Continue;
-    end;
     Here := AlignUp(Here, Page);
     OutAddr[K] := Here;
     for O := 0 to High(Objects) do
@@ -396,7 +371,7 @@ end;
 
 var
   Image: TBytes;          { вміст файла }
-  FileOff: array[0..4] of QWord;
+  FileOff: array[0..3] of QWord;
 
 procedure Put(At: QWord; V: QWord; Bytes: LongInt);
 var
@@ -484,7 +459,7 @@ end;
 procedure WriteElf(const Path: string);
 const
   Headers = 3;
-  SectionCount = 9;   { порожня, п'ять вихідних, symtab, strtab, shstrtab }
+  SectionCount = 8;   { порожня, чотири вихідні, symtab, strtab, shstrtab }
 var
   K, O, S, At: LongInt;
   Here, SymOff, StrOff, ShStrOff, ShOff, Entry_, SymCount: QWord;
@@ -533,11 +508,9 @@ var
 
 begin
   { Файлові зсуви: перший сегмент із 0x1000, далі так само, як адреси. }
-  for K := 0 to 4 do
-    if K <> OutConfig then
-      FileOff[K] := Page + (OutAddr[K] - Base);
-  FileOff[OutConfig] := FileOff[OutBss];
-  Here := FileOff[OutConfig] + OutSize[OutConfig];
+  for K := 0 to 3 do
+    FileOff[K] := Page + (OutAddr[K] - Base);
+  Here := FileOff[OutBss];
 
   SymCount := 1 + Globals.Count;
   Str := #0;
@@ -548,11 +521,11 @@ begin
   StrOff := SymOff + SymCount * 24;
   ShStr := #0;
   NameAt[0] := 0;
-  for K := 0 to 4 do
+  for K := 0 to 3 do
     NameAt[1 + K] := AddName(ShStr, OutNames[K]);
-  NameAt[6] := AddName(ShStr, '.symtab');
-  NameAt[7] := AddName(ShStr, '.strtab');
-  NameAt[8] := AddName(ShStr, '.shstrtab');
+  NameAt[5] := AddName(ShStr, '.symtab');
+  NameAt[6] := AddName(ShStr, '.strtab');
+  NameAt[7] := AddName(ShStr, '.shstrtab');
   ShStrOff := StrOff + Length(Str);
   ShOff := AlignUp(ShStrOff + Length(ShStr), 8);
   SetLength(Image, ShOff + SectionCount * 64);
@@ -625,12 +598,11 @@ begin
 
   SectionHeader(1, ShtProgbits, ShfAlloc or ShfExec, OutAddr[OutText], FileOff[OutText], OutSize[OutText], 0, 0, Page, 0);
   SectionHeader(2, ShtProgbits, ShfAlloc, OutAddr[OutRodata], FileOff[OutRodata], OutSize[OutRodata], 0, 0, Page, 0);
-  SectionHeader(3, ShtProgbits, 0, 0, FileOff[OutConfig], OutSize[OutConfig], 0, 0, 1, 0);
-  SectionHeader(4, ShtProgbits, ShfAlloc or ShfWrite, OutAddr[OutData], FileOff[OutData], OutSize[OutData], 0, 0, Page, 0);
-  SectionHeader(5, ShtNobits, ShfAlloc or ShfWrite, OutAddr[OutBss], FileOff[OutBss], OutSize[OutBss], 0, 0, Page, 0);
-  SectionHeader(6, ShtSymtab, 0, 0, SymOff, SymCount * 24, 7, 1, 8, 24);
-  SectionHeader(7, ShtStrtab, 0, 0, StrOff, Length(Str), 0, 0, 1, 0);
-  SectionHeader(8, ShtStrtab, 0, 0, ShStrOff, Length(ShStr), 0, 0, 1, 0);
+  SectionHeader(3, ShtProgbits, ShfAlloc or ShfWrite, OutAddr[OutData], FileOff[OutData], OutSize[OutData], 0, 0, Page, 0);
+  SectionHeader(4, ShtNobits, ShfAlloc or ShfWrite, OutAddr[OutBss], FileOff[OutBss], OutSize[OutBss], 0, 0, Page, 0);
+  SectionHeader(5, ShtSymtab, 0, 0, SymOff, SymCount * 24, 6, 1, 8, 24);
+  SectionHeader(6, ShtStrtab, 0, 0, StrOff, Length(Str), 0, 0, 1, 0);
+  SectionHeader(7, ShtStrtab, 0, 0, ShStrOff, Length(ShStr), 0, 0, 1, 0);
 
   F := TFileStream.Create(Path, fmCreate);
   try
@@ -730,12 +702,9 @@ var
   end;
 
 begin
-  if OutSize[OutConfig] > 0 then
-    Fail('.bootloader-config у застосунку UEFI');
   { спершу вміст у тимчасовому буфері: релокації дають перелік поправок }
-  for At := 0 to 4 do
+  for At := 0 to 3 do
     FileOff[At] := OutAddr[At] - Base;
-  FileOff[OutConfig] := 0;
   SetLength(Image, OutAddr[OutBss] - Base);
   FillChar(Image[0], Length(Image), 0);
   FillChar(Image[0], OutSize[OutText], $CC);
