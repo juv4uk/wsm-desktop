@@ -142,6 +142,10 @@ var
 begin
   Generation := 0;
   RingCount := 0;
+  { Невдала спроба відкрити інший пристрій не повинна лишати старий том активним. }
+  VolumeOpen := False;
+  FillChar(Volume, SizeOf(Volume), 0);
+  FillChar(Source, SizeOf(Source), 0);
   if not Device.Ready then
     Exit(KmErrArg);
   if (Device.CapacitySectors < 8) or ((Device.CapacitySectors mod 8) <> 0) then
