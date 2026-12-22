@@ -18,7 +18,7 @@
   - порожній рядок з обох боків;
   - дві змінні різної місткості (string[4] і string[255]);
   - байти 128..255: порядок мусить бути беззнаковий, як у FPC. }
-{$mode fpc}{$H-}
+{$mode fpc}{$CODEPAGE UTF8}{$H-}
 program kernel_shortstring_compare;
 
 const
