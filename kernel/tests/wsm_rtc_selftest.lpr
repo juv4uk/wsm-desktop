@@ -16,6 +16,7 @@ var
   FakeMode: TFakeReadMode;
   FakeHour, FakeMinute, FakeFormat: Byte;
   FakeHourReads: LongInt;
+  Hour, Min: LongInt;
 
 procedure Check(const Cond: Boolean; const What: string);
 begin
@@ -146,14 +147,11 @@ begin
   SetFake(frmUnstable, $10, $00, $02);
   CheckRead('unstable samples fail closed', False, 0, 0);
 
-  begin
-    var Hour, Min: LongInt;
-    Hour := 123;
-    Min := 456;
-    Check(not WsmRtcReadWithReader(nil, Hour, Min), 'nil reader is rejected');
-    Check(Hour = 0, 'nil reader clears hour');
-    Check(Min = 0, 'nil reader clears minute');
-  end;
+  Hour := 123;
+  Min := 456;
+  Check(not WsmRtcReadWithReader(nil, Hour, Min), 'nil reader is rejected');
+  Check(Hour = 0, 'nil reader clears hour');
+  Check(Min = 0, 'nil reader clears minute');
 
   WriteLn('WSM_RTC_SELFTEST checks=', Checks, ' failures=', Failures);
   if Failures <> 0 then
