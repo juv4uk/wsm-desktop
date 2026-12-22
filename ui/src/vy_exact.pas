@@ -39,7 +39,7 @@ interface
 type
   TExactError = (eeNone, eeDivZero, eeOverflow, eeBadWidth, eeBadText);
 
-  { erDown — до -∞; erUp — до +∞; erNearest — до найближчого, половини від нуля. }
+  { erDown: до меншого значення; erUp: до більшого; erNearest: до найближчого, половини від нуля. }
   TExactRounding = (erDown, erUp, erNearest);
 
   TExact = record
