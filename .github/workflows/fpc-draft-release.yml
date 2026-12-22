@@ -375,10 +375,31 @@ jobs:
           ISO_ASSET_NAME: ${{ steps.source.outputs.iso_asset_name }}
         run: |
           set -euo pipefail
-          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$RELEASE_TAG" >/dev/null 2>&1; then
-            echo "::error::Тег $RELEASE_TAG уже існує; повторно не прив’язуємо артефакти"
-            exit 1
+          # Create the lightweight tag separately before asking the Releases API to
+          # create a draft. Passing --target to gh release create makes GitHub create
+          # the tag as part of the release request; that is rejected when the target
+          # commit is behind main and the workflow files have since changed.
+          tag_json="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$RELEASE_TAG" 2>/dev/null || true)"
+          if [[ -z "$tag_json" ]]; then
+            gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" \
+              -f "ref=refs/tags/$RELEASE_TAG" \
+              -f "sha=$SOURCE_COMMIT" >/dev/null
+            tag_json="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$RELEASE_TAG")"
           fi
+
+          # Resolve both lightweight and annotated tags and reject any tag that does
+          # not point exactly to the already-verified source commit.
+          tag_type="$(jq -r '.object.type // empty' <<< "$tag_json")"
+          tag_sha="$(jq -r '.object.sha // empty' <<< "$tag_json")"
+          while [[ "$tag_type" == "tag" ]]; do
+            annotated_tag="$(gh api "repos/$GITHUB_REPOSITORY/git/tags/$tag_sha")"
+            tag_type="$(jq -r '.object.type // empty' <<< "$annotated_tag")"
+            tag_sha="$(jq -r '.object.sha // empty' <<< "$annotated_tag")"
+          done
+          [[ "$tag_type" == "commit" && "$tag_sha" == "$SOURCE_COMMIT" ]] || {
+            echo "::error::Тег $RELEASE_TAG не вказує точно на перевірений коміт $SOURCE_COMMIT"
+            exit 1
+          }
 
           gh release create "$RELEASE_TAG" \
             "$ASSETS_DIR/$ISO_ASSET_NAME" \
@@ -390,7 +411,6 @@ jobs:
             "$ASSETS_DIR/qemu.command" \
             "$ASSETS_DIR/qemu-frame.ppm" \
             --repo "$GITHUB_REPOSITORY" \
-            --target "$SOURCE_COMMIT" \
             --title "WSM FPC-native UEFI preview ($RELEASE_TAG)" \
             --notes-file "$NOTES_FILE" \
             --draft \
