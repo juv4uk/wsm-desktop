@@ -37,6 +37,12 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Lock runner commands to FPC and shell
+        uses: ./.github/actions/fpc-only-runner
+
+      - name: Enforce native hosted-runner boundary
+        run: bash scripts/check-runner-runtime.sh
+
       - name: Check shell syntax
         run: sh -n tests/test-parity-matrix.sh
 
