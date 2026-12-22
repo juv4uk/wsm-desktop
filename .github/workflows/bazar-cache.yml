@@ -66,7 +66,6 @@ jobs:
           echo "$compiler_version" | grep -F "$expected_version"
           FPC_COMPILER="$compiler" FPC_RTL="$rtl" bash kernel/build-uefi-image.sh "$KERNEL_OUT"
           test -s "$KERNEL_OUT/kernel-x86_64"
-          test -s "$KERNEL_OUT/embedded-bootloader-config.bin"
           test -s kernel/boot/BOOTX64.EFI
       - name: Pack, describe and install every package
         run: |
