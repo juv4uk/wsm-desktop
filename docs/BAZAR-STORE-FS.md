@@ -3,9 +3,11 @@
 > Статус: напрям погоджено власником (2026-12-17), формат v0 оформлено як
 > [ADR 0044](decisions/0044-komora-store-fs.md), структури й специфікація —
 > [KOMORA-FORMAT.md](KOMORA-FORMAT.md).
-> Хостовий читач P1 і записувач першого тому P2 реалізовані. У PR [#3038](https://github.com/juv4uk/wsm-desktop/pull/3038)
-> додано read-only місток K5 до VirtIO; QEMU відкрив тестовий том, перевірив покоління 3 і три кільця,
-> а образ залишився побайтно незмінним. Повний VFS, запис ядром і транзакційне перемикання поколінь ще не реалізовані.
+> Хостовий читач P1 і записувач першого тому P2 реалізовані. PR [#3038](https://github.com/juv4uk/wsm-desktop/pull/3038)
+> відкриває read-only шлях K5 до VirtIO; stacked follow-up [#3042](https://github.com/juv4uk/wsm-desktop/pull/3042)
+> додає перевірку primary GPT, межі Linux data partition і QEMU-образ із Коморою всередині `/bazar`.
+> Self-test доводить пакетний пошук і читання inline/Merkle-файла через kernel API на пам’яттєвому джерелі.
+> VFS, UI/Bazar integration, запис ядром, транзакційне перемикання поколінь і recovery ще не реалізовані.
 
 ## Питання власника
 
