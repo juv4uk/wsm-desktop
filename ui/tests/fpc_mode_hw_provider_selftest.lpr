@@ -1,9 +1,12 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { FPC-mode witness for the hardware-provider record/procedure design.
 
-  Compile with: fpc -Mfpc -Sh fpc_mode_hw_provider_selftest.lpr
-  There is intentionally no {$mode objfpc} directive in this source.
-}
+  Compile with: fpc -Mfpc -Sh fpc_mode_hw_provider_selftest.lpr }
+// There is intentionally no {$mode objfpc} directive in this source:
+// файл мусить збиратися саме в режимі FPC, і сторож джерел
+// (tools/pascal/wsm_pascal_sources.pas) шукає цей рядок як виняток.
+// Рядок навмисно в //, а не в блоковому коментарі: літеральні дужки
+// всередині { } вкладають коментар (див. tests/pascal-comment-nesting-known.txt).
 program fpc_mode_hw_provider_selftest;
 
 {$H+}
