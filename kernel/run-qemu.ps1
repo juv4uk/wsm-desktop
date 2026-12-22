@@ -106,7 +106,7 @@ if (Test-Path $state) {
 if ($Plain) {
     & $Qemu -name 'Vyshnia K0' -machine q35 -m 128 -vga none -device VGA,vgamem_mb=8,edid=on,xres=$($Resolution.Split('x')[0]),yres=$($Resolution.Split('x')[1]) @firmware `
         -drive "format=raw,file=$Image,snapshot=on" @stateDrive `
-        -rtc base=localtime -serial stdio -no-reboot
+        -rtc base=localtime -serial stdio
     return
 }
 
@@ -152,4 +152,4 @@ if ($FullScreen) {
     $view += '-full-screen'
     Write-Host 'Повний екран: Ctrl+Alt+F вихід, Ctrl+Alt+G відпустити мишу.'
 }
-& $Qemu -name 'Vyshnia H170' @firmware @machine @stateDrive @view -rtc base=localtime -serial stdio -no-reboot
+& $Qemu -name 'Vyshnia H170' @firmware @machine @stateDrive @view -rtc base=localtime -serial stdio
