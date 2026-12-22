@@ -404,6 +404,69 @@ if grep -Eq 'WSM-EXCEPTION rip=0x0{16}' "$SERIAL"; then
   exit 1
 fi
 
+# The fault must also be recorded as a single crash line and shown on screen.
+# Serial alone proves only that the kernel kept talking to the outside world;
+# the owner sees the machine, so the frame itself is part of the evidence.
+grep -Fq 'WSM-CRASH version=1 vector=0x00000002' "$SERIAL" || {
+  cat "$SERIAL" >&2; echo "crash record line is missing" >&2; exit 1; }
+# Painting two million pixels through the framebuffer takes time even in TCG,
+# and the marker appears only after the last band is drawn. Waiting for the
+# marker is not politeness: without the wait the grep races the paint.
+crash_screen_deadline=$((SECONDS + WSM_K1_INPUT_TIMEOUT))
+while (( SECONDS < crash_screen_deadline )); do
+  grep -Fq 'WSM-CRASH SCREEN status=' "$SERIAL" && break
+  sleep 0.1
+done
+grep -Fq 'WSM-CRASH SCREEN status=ok' "$SERIAL" || {
+  cat "$SERIAL" >&2; echo "crash screen was not painted on a bound GOP surface" >&2; exit 1; }
+
+CRASH_FRAME="$RUN/crash.ppm"
+printf 'screendump %s\n' "$CRASH_FRAME" | socat - "UNIX-CONNECT:$MONITOR" > "$RUN/screendump-crash.txt"
+[[ -s "$CRASH_FRAME" ]] || { cat "$RUN/screendump-crash.txt" >&2; echo "crash screendump missing" >&2; exit 1; }
+[[ "$(head -c 2 "$CRASH_FRAME")" == "P6" ]] || { echo "crash screendump is not binary PPM" >&2; exit 1; }
+if [[ -n "$EVIDENCE_DIR" ]]; then
+  mkdir -p "$EVIDENCE_DIR" || true
+  cp "$CRASH_FRAME" "$EVIDENCE_DIR/crash.ppm" || true
+fi
+
+# Pixel checks without a Python interpreter: the runner is locked to FPC and
+# shell. The header is three ASCII lines; find where it ends, then read the
+# few pixels the crash screen is made of. Colours are RGB in the screendump.
+# Header is three ASCII lines ("P6", dimensions, maximum). Count the bytes up
+# to the third newline. Pure bash and od: the runner allows only FPC and shell.
+read -r -a crash_bytes <<< "$(od -An -v -tu1 -w32 -N 32 "$CRASH_FRAME")"
+crash_header_len=0
+crash_newlines=0
+for crash_byte in "${crash_bytes[@]}"; do
+  crash_header_len=$(( crash_header_len + 1 ))
+  if (( crash_byte == 10 )); then
+    crash_newlines=$(( crash_newlines + 1 ))
+    if (( crash_newlines == 3 )); then break; fi
+  fi
+done
+if (( crash_newlines != 3 )); then
+  echo "crash screendump header is unreadable" >&2
+  exit 1
+fi
+crash_pixel() {
+  local x=$1 y=$2 offset
+  offset=$(( crash_header_len + (y * GOP_WIDTH + x) * 3 ))
+  od -An -v -tu1 -j "$offset" -N 3 "$CRASH_FRAME"
+}
+crash_expect() {
+  local got_r got_g got_b expected_r expected_g expected_b
+  read -r got_r got_g got_b <<< "$(crash_pixel "$1" "$2")"
+  read -r expected_r expected_g expected_b <<< "$3"
+  if [[ "$got_r $got_g $got_b" != "$expected_r $expected_g $expected_b" ]]; then
+    echo "crash screen pixel ($1,$2) is '$got_r $got_g $got_b', expected '$3'" >&2
+    exit 1
+  fi
+}
+crash_expect 2 2 "255 0 0"
+crash_expect 2 "$((GOP_HEIGHT - 2))" "0 0 64"
+crash_expect "$((GOP_WIDTH / 2))" "$((GOP_HEIGHT - GOP_HEIGHT / 8 - 2))" "64 0 0"
+echo "K1_CRASH_SCREEN=PASS vector=2 shown=screen recorded=serial"
+
 # All expected guest markers have arrived. Shut QEMU down through HMP and
 # record its real process exit status; a forced kill is never accepted as PASS.
 printf 'quit\n' | socat -t 2 - "UNIX-CONNECT:$MONITOR" > "$RUN/monitor-quit.txt" || true
@@ -433,6 +496,46 @@ else
   exit 1
 fi
 QEMU_PID=""
+
+# The machine must come back after a fatal fault: the same image boots to the
+# desktop again. This is a separate QEMU process on purpose - -no-reboot ends
+# the first process on a guest reset, and a fresh process does not depend on
+# how HMP treats system_reset.
+ACCEPTANCE_SERIAL="$SERIAL"
+RECOVERY_SERIAL="$RUN/serial-recovery.log"
+RECOVERY_MONITOR="$RUN/monitor-recovery.sock"
+RECOVERY_ARGS=()
+recovery_skip=0
+for recovery_arg in "${QEMU_ARGS[@]}"; do
+  if (( recovery_skip )); then recovery_skip=0; continue; fi
+  case "$recovery_arg" in
+    -serial|-monitor) recovery_skip=1; continue ;;
+  esac
+  RECOVERY_ARGS+=("$recovery_arg")
+done
+RECOVERY_ARGS+=(-serial "file:$RECOVERY_SERIAL" -monitor "unix:$RECOVERY_MONITOR,server,nowait")
+"$QEMU_SYSTEM_X86_64" "${RECOVERY_ARGS[@]}" >"$RUN/qemu-recovery.stdout" 2>"$RUN/qemu-recovery.stderr" &
+QEMU_PID=$!
+SERIAL="$RECOVERY_SERIAL"
+wait_marker "WSM-K0 FRAME status=ok" "$WSM_K0_QEMU_TIMEOUT" || exit 1
+printf 'quit\n' | socat -t 2 - "UNIX-CONNECT:$RECOVERY_MONITOR" > "$RUN/monitor-recovery-quit.txt" || true
+if wait "$QEMU_PID"; then
+  :
+else
+  EXIT_REASON="recovery-qemu-exited-nonzero"
+  QEMU_PID=""
+  exit 1
+fi
+QEMU_PID=""
+# Evidence keeps the acceptance log of the first boot: the recovery log only
+# has boot markers and would fail every later marker check. Both logs are kept.
+SERIAL="$ACCEPTANCE_SERIAL"
+if [[ -n "$EVIDENCE_DIR" && -s "$RECOVERY_SERIAL" ]]; then
+  mkdir -p "$EVIDENCE_DIR" || true
+  cp "$RECOVERY_SERIAL" "$EVIDENCE_DIR/serial-recovery.log" || true
+fi
+echo "K1_CRASH_RECOVERY=PASS boot_after_fault=desktop"
+
 ACCEPTANCE_RESULT=PASS
 EXIT_REASON=all-kernel-markers-passed-and-qemu-shut-down-via-monitor
 
@@ -451,4 +554,6 @@ echo "K2_WM_MENU=PASS"
 echo "K2_WM_WHISKER=PASS"
 echo "K2_WM_WHISKER_ACTION=PASS"
 echo "K1_EXCEPTION_NMI_DIAGNOSTIC=PASS"
+echo "K1_CRASH_SCREEN=PASS"
+echo "K1_CRASH_RECOVERY=PASS"
 cat "$SERIAL"
