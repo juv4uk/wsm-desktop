@@ -27,6 +27,7 @@ type
     KeyDelay, KeyRate: LongInt;
     MouseDouble, MouseSpeed: LongInt;
     ClockFmt: LongInt;
+    ClockZone: LongInt;                                  { номер у ClockZoneNames; 0 = Київ }
     DockShow, DockInfo, DockLayout: LongInt;            { док: видимість, місце годинника, розкладка }
     DeskBg, DeskNeg, Seed: LongInt;
     Access: TAccessProfile;                              { доступ агента (MCP) }
@@ -79,6 +80,7 @@ begin
   P.MouseDouble := DblSel;
   P.MouseSpeed := PtrSel;
   P.ClockFmt := vy_clock.ClockFmt;
+  P.ClockZone := vy_clock.ClockZone;
   P.DockShow := vy_dock.DockShow;
   P.DockInfo := vy_dock.DockInfo;
   P.DockLayout := Ord(vy_dock.DockLayoutShow);
@@ -111,6 +113,7 @@ begin
   RepApply(P.KeyDelay, P.KeyRate);
   MouseApply(P.MouseDouble, P.MouseSpeed);
   ClockApply(P.ClockFmt);
+  ClockZoneApply(P.ClockZone);
   DockApply(P.DockShow, P.DockInfo, P.DockLayout);
   BgApply(P.DeskBg, P.DeskNeg = 1);
   SeedApply(P.Seed);
@@ -142,6 +145,7 @@ begin
     'mouse.double=' + IntToStr(Cfg.MouseDouble) + LineEnding +
     'mouse.speed=' + IntToStr(Cfg.MouseSpeed) + LineEnding +
     'clock.format=' + IntToStr(Cfg.ClockFmt) + LineEnding +
+    'clock.zone=' + IntToStr(Cfg.ClockZone) + LineEnding +
     'dock.show=' + IntToStr(Cfg.DockShow) + LineEnding +
     'dock.info=' + IntToStr(Cfg.DockInfo) + LineEnding +
     'dock.layout=' + IntToStr(Cfg.DockLayout) + LineEnding +
@@ -237,6 +241,13 @@ begin
         if (Err <> 0) or (V < 0) or (V >= ClockFmtCount) then
           Exit('рядок ' + IntToStr(I + 1) + ': clock.format поза 0..' + IntToStr(ClockFmtCount - 1));
         Tmp.ClockFmt := V;
+      end
+      else if Key = 'clock.zone' then
+      begin
+        Val(Value, V, Err);
+        if (Err <> 0) or (V < 0) or (V >= ClockZoneCount) then
+          Exit('рядок ' + IntToStr(I + 1) + ': clock.zone поза 0..' + IntToStr(ClockZoneCount - 1));
+        Tmp.ClockZone := V;
       end
       else if Key = 'dock.show' then
       begin
