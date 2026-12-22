@@ -14,7 +14,7 @@ interface
 const
   WSM_XHCI_HID_KEYBOARD_REPORT_BYTES = 8;
   WSM_XHCI_HID_MOUSE_REPORT_BYTES = 3;
-  WSM_XHCI_HID_MAX_KEY_EVENTS = 28;
+  WSM_XHCI_HID_MAX_KEY_EVENTS = 20;
 
 type
   TWsmXhciHidError = (
@@ -38,6 +38,9 @@ type
     Modifiers: Byte;
     Keys: array[0..5] of Byte;
   end;
+
+{ Start with a clear state before accepting the first USB keyboard report. }
+procedure WsmXhciHidKeyboardReset(var State: TWsmXhciHidKeyboardState);
 
 { Decodes an eight-byte USB HID Boot Keyboard report into Set-1 key transitions.
   Invalid lengths and rollover reports leave State unchanged. Unknown usages are
@@ -178,6 +181,15 @@ begin
   end;
 end;
 
+procedure WsmXhciHidKeyboardReset(var State: TWsmXhciHidKeyboardState);
+var
+  I: LongInt;
+begin
+  State.Modifiers := 0;
+  for I := 0 to 5 do
+    State.Keys[I] := 0;
+end;
+
 function WsmXhciHidKeyboardReport(var State: TWsmXhciHidKeyboardState;
   Report: PByte; ReportBytes: PtrUInt; out Events: TWsmXhciHidKeyEvents;
   out EventCount: LongInt; out Error: TWsmXhciHidError): Boolean;
@@ -249,6 +261,14 @@ begin
   Result := True;
 end;
 
+function DecodeSignedByte(Value: Byte): SmallInt;
+begin
+  if Value < 128 then
+    Result := Value
+  else
+    Result := SmallInt(LongInt(Value) - 256);
+end;
+
 function WsmXhciHidMouseReport(Report: PByte; ReportBytes: PtrUInt;
   out Buttons: Byte; out DeltaX, DeltaY: SmallInt;
   out Error: TWsmXhciHidError): Boolean;
@@ -263,8 +283,8 @@ begin
     Exit;
 
   Buttons := Report[0] and $07;
-  DeltaX := ShortInt(Report[1]);
-  DeltaY := ShortInt(Report[2]);
+  DeltaX := DecodeSignedByte(Report[1]);
+  DeltaY := DecodeSignedByte(Report[2]);
   Error := wheNone;
   Result := True;
 end;
