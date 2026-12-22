@@ -32,11 +32,15 @@ uses
 
 procedure WsmKernelVirtioBlkProbe(BootInfo: Pointer); cdecl;
 procedure WsmKernelBlockInfoGet(out Info: TWsmKernelBlockInfo);
+{ K5: read-only відкриття тому «Комори» на тому самому VirtIO-пристрої. }
+procedure WsmKernelKomoraProbe;
 
 implementation
 
 uses
   wsm.serial,
+  wsm.kernel_komora,
+  wsm_komora_read,
   wsm_block,
   wsm_disk_list,
   wsm_dma,
@@ -301,6 +305,36 @@ end;
 procedure WsmKernelBlockInfoGet(out Info: TWsmKernelBlockInfo);
 begin
   Info := WsmBlockInfo;
+end;
+
+procedure WsmKernelKomoraProbe;
+var
+  Generation, Rings: QWord;
+  Error: Integer;
+begin
+  if not Dev.Ready then
+  begin
+    Say('WSM-K5 KOMORA status=skip reason=virtio-not-ready'#10);
+    Exit;
+  end;
+
+  Error := WsmKernelKomoraOpen(Dev, Generation, Rings);
+  if Error = KmOk then
+  begin
+    Say('WSM-K5 KOMORA status=mounted generation=');
+    SayDec(Generation);
+    Say(' rings=');
+    SayDec(Rings);
+    Say(#10);
+  end
+  else if Error = KmErrNoVolume then
+    Say('WSM-K5 KOMORA status=absent'#10)
+  else
+  begin
+    Say('WSM-K5 KOMORA status=fail code=');
+    SayDec(Error);
+    Say(#10);
+  end;
 end;
 
 end.
