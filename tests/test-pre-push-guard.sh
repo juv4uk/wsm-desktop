@@ -229,12 +229,51 @@ git -C "$repo" add code-label-message.txt
 owner_commit commit -qm 'message contains AHAPXICT'
 expect_push_rejected code-label-message 'contains a code-only identifier in its message'
 
-# A legacy outgoing commit with automated attribution must never reach the remote.
+# A real push automatically cleans every outgoing message, preserves file data,
+# author/committer metadata, and succeeds on the next push attempt.
 git -C "$repo" reset -q --hard "$good_head"
+git clone --bare -q "$repo" "$tmp/push-remote.git"
 printf '%s\n' trailer > "$repo/trailer.txt"
 git -C "$repo" add trailer.txt
-owner_commit commit -qm 'legacy message with automated attribution' \
+GIT_AUTHOR_NAME=juv4uk GIT_AUTHOR_EMAIL="$owner_email" \
+GIT_COMMITTER_NAME=juv4uk GIT_COMMITTER_EMAIL="$owner_email" \
+  git -C "$repo" -c core.hooksPath=/dev/null commit -qm 'legacy message with automated attribution' \
+  -m 'Keep this project explanation.' \
   -m 'Co-authored-by: Another Person <other@example.invalid>' \
   -m 'Generated with Junie' \
   -m 'https://junie.jetbrains.com/session/example'
-expect_push_rejected legacy-automated-attribution 'contains promotional or co-author attribution'
+dirty_head=$(git -C "$repo" rev-parse HEAD)
+dirty_tree=$(git -C "$repo" show -s --format=%T "$dirty_head")
+dirty_author=$(git -C "$repo" show -s --format='%an <%ae>' "$dirty_head")
+dirty_committer=$(git -C "$repo" show -s --format='%cn <%ce>' "$dirty_head")
+mkdir -p "$repo/.githooks" "$repo/scripts"
+cp -p "$hook" "$repo/.githooks/pre-push"
+cp "$root/scripts/clean-commit-message.sh" "$repo/scripts/clean-commit-message.sh"
+git -C "$repo" config core.hooksPath .githooks
+git -C "$repo" remote add origin "$tmp/push-remote.git"
+
+if git -C "$repo" push -q origin HEAD:refs/heads/feature >"$tmp/first-push.out" 2>&1; then
+  echo 'FAIL first push did not stop after cleaning outgoing commit messages' >&2
+  exit 1
+fi
+if ! grep -Fq 'removed advertising and co-author trailers' "$tmp/first-push.out"; then
+  echo 'FAIL first push did not run the cleanup hook as expected' >&2
+  cat "$tmp/first-push.out" >&2
+  exit 1
+fi
+clean_head=$(git -C "$repo" rev-parse HEAD)
+[ "$clean_head" != "$dirty_head" ]
+[ "$(git -C "$repo" show -s --format=%T "$clean_head")" = "$dirty_tree" ]
+[ "$(git -C "$repo" show -s --format='%an <%ae>' "$clean_head")" = "$dirty_author" ]
+[ "$(git -C "$repo" show -s --format='%cn <%ce>' "$clean_head")" = "$dirty_committer" ]
+git -C "$repo" show -s --format=%B "$clean_head" > "$tmp/clean-message"
+if grep -Eiq 'co-authored-by|generated with|junie\.jetbrains\.com' "$tmp/clean-message"; then
+  echo 'FAIL push guard left automated attribution in the rewritten commit' >&2
+  exit 1
+fi
+grep -Fq 'Keep this project explanation.' "$tmp/clean-message"
+
+git -C "$repo" push -q origin HEAD:refs/heads/feature
+remote_head=$(git --git-dir="$tmp/push-remote.git" rev-parse refs/heads/feature)
+[ "$remote_head" = "$clean_head" ]
+printf '%s\n' 'PASS pre-push removes promotional/co-author text and second real push succeeds'
