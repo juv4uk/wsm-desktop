@@ -15,11 +15,11 @@ uses
   wsm_block,
   wsm_komora_read,
   wsm_komora_types,
+  wsm.kernel_gpt,
   wsm_virtio_blk;
 
 type
-  TKomoraSectorRead = function(Context: Pointer; Lba: QWord;
-    var Buffer: TBlockBuffer): Boolean;
+  TKomoraSectorRead = TGptReadSector;
 
   TKomoraSectorSource = record
     ReadSector: TKomoraSectorRead;
@@ -35,9 +35,17 @@ function WsmKomoraReadBlockFromSectors(Context: Pointer; Block: QWord;
 function WsmKernelKomoraOpenSource(const SectorSource: TKomoraSectorSource;
   out Generation, RingCount: QWord): Integer;
 
+{ Знайти Linux data GPT partition і відкрити Комору в його межах. }
+function WsmKernelKomoraOpenGptPartition(const SectorSource: TKomoraSectorSource;
+  out FirstLba, PartitionSectors, Generation, RingCount: QWord;
+  out GptError: TGptError): Integer;
+
 { Відкрити том на VirtIO і перевірити чинний корінь та таблицю кілець. Тільки читання. }
 function WsmKernelKomoraOpen(var Device: TVirtioBlkDevice;
   out Generation, RingCount: QWord): Integer;
+function WsmKernelKomoraOpenGptDevice(var Device: TVirtioBlkDevice;
+  out FirstLba, PartitionSectors, Generation, RingCount: QWord;
+  out GptError: TGptError): Integer;
 
 { Доступ до вже перевіреного тому. Повертає коди Km*. }
 function WsmKernelKomoraPackage(const Key: TKmHash;
@@ -51,9 +59,16 @@ implementation
 
 type
   PKomoraSectorSource = ^TKomoraSectorSource;
+  TKomoraPartitionSource = record
+    Parent: TKomoraSectorSource;
+    FirstLba: QWord;
+    SectorCount: QWord;
+  end;
+  PKomoraPartitionSource = ^TKomoraPartitionSource;
 
 var
   Source: TKomoraSectorSource;
+  PartitionSource: TKomoraPartitionSource;
   Volume: TKmVolume;
   VolumeOpen: Boolean = False;
 
@@ -96,6 +111,23 @@ begin
   Result := True;
 end;
 
+function ReadPartitionSector(Context: Pointer; Lba: QWord;
+  var Buffer: TBlockBuffer): Boolean;
+var
+  P: PKomoraPartitionSource;
+  AbsoluteLba: QWord;
+begin
+  Result := False;
+  if Context = nil then
+    Exit;
+  P := PKomoraPartitionSource(Context);
+  if (Lba >= P^.SectorCount) or
+    (P^.FirstLba > High(QWord) - Lba) then
+    Exit;
+  AbsoluteLba := P^.FirstLba + Lba;
+  Result := P^.Parent.ReadSector(P^.Parent.Context, AbsoluteLba, Buffer);
+end;
+
 function ReadVirtioSector(Context: Pointer; Lba: QWord;
   var Buffer: TBlockBuffer): Boolean;
 var
@@ -118,7 +150,9 @@ begin
 
   if not Assigned(SectorSource.ReadSector) then
     Exit(KmErrArg);
-  if (SectorSource.SectorCount < 8) or ((SectorSource.SectorCount mod 8) <> 0) then
+  { Кілька останніх секторів розділу можуть не складати повний блок;
+    KmOpen бачить лише цілі блоки, хвіст лишається поза томом. }
+  if SectorSource.SectorCount < 8 then
     Exit(KmErrArg);
 
   Source := SectorSource;
@@ -135,27 +169,83 @@ begin
   VolumeOpen := True;
 end;
 
-function WsmKernelKomoraOpen(var Device: TVirtioBlkDevice;
-  out Generation, RingCount: QWord): Integer;
+function WsmKernelKomoraOpenGptPartition(const SectorSource: TKomoraSectorSource;
+  out FirstLba, PartitionSectors, Generation, RingCount: QWord;
+  out GptError: TGptError): Integer;
 var
-  DeviceSource: TKomoraSectorSource;
+  Part: TGptPartition;
+  PartSource: TKomoraSectorSource;
 begin
+  FirstLba := 0;
+  PartitionSectors := 0;
   Generation := 0;
   RingCount := 0;
-  { Невдала спроба відкрити інший пристрій не повинна лишати старий том активним. }
+  GptError := gpeArgument;
+  { Не лишаємо попередній том активним після невдалого пошуку/відкриття. }
   VolumeOpen := False;
   FillChar(Volume, SizeOf(Volume), 0);
   FillChar(Source, SizeOf(Source), 0);
-  if not Device.Ready then
-    Exit(KmErrArg);
-  if (Device.CapacitySectors < 8) or ((Device.CapacitySectors mod 8) <> 0) then
+  FillChar(PartitionSource, SizeOf(PartitionSource), 0);
+
+  if not Assigned(SectorSource.ReadSector) or (SectorSource.Context = nil) then
     Exit(KmErrArg);
 
+  GptError := WsmKernelGptFindLinuxDataPartition(SectorSource.ReadSector,
+    SectorSource.Context, SectorSource.SectorCount, Part);
+  if GptError <> gpeOk then
+    Exit(KmErrNotFound);
+  if Part.LastLba < Part.FirstLba then
+    Exit(KmErrArg);
+
+  FirstLba := Part.FirstLba;
+  PartitionSectors := Part.LastLba - Part.FirstLba + 1;
+  if PartitionSectors < 8 then
+    Exit(KmErrArg);
+
+  PartitionSource.Parent := SectorSource;
+  PartitionSource.FirstLba := FirstLba;
+  PartitionSource.SectorCount := PartitionSectors;
+  FillChar(PartSource, SizeOf(PartSource), 0);
+  PartSource.ReadSector := @ReadPartitionSector;
+  PartSource.Context := @PartitionSource;
+  PartSource.SectorCount := PartitionSectors;
+  Result := WsmKernelKomoraOpenSource(PartSource, Generation, RingCount);
+end;
+
+function WsmKernelKomoraOpenGptDevice(var Device: TVirtioBlkDevice;
+  out FirstLba, PartitionSectors, Generation, RingCount: QWord;
+  out GptError: TGptError): Integer;
+var
+  DeviceSource: TKomoraSectorSource;
+begin
+  FirstLba := 0;
+  PartitionSectors := 0;
+  Generation := 0;
+  RingCount := 0;
+  GptError := gpeArgument;
+  { Неготовий новий пристрій також скидає попередній відкритий том. }
+  VolumeOpen := False;
+  FillChar(Volume, SizeOf(Volume), 0);
+  FillChar(Source, SizeOf(Source), 0);
+  FillChar(PartitionSource, SizeOf(PartitionSource), 0);
+  if not Device.Ready then
+    Exit(KmErrArg);
   FillChar(DeviceSource, SizeOf(DeviceSource), 0);
   DeviceSource.ReadSector := @ReadVirtioSector;
   DeviceSource.Context := @Device;
   DeviceSource.SectorCount := Device.CapacitySectors;
-  Result := WsmKernelKomoraOpenSource(DeviceSource, Generation, RingCount);
+  Result := WsmKernelKomoraOpenGptPartition(DeviceSource, FirstLba,
+    PartitionSectors, Generation, RingCount, GptError);
+end;
+
+function WsmKernelKomoraOpen(var Device: TVirtioBlkDevice;
+  out Generation, RingCount: QWord): Integer;
+var
+  FirstLba, PartitionSectors: QWord;
+  GptError: TGptError;
+begin
+  Result := WsmKernelKomoraOpenGptDevice(Device, FirstLba,
+    PartitionSectors, Generation, RingCount, GptError);
 end;
 
 function WsmKernelKomoraPackage(const Key: TKmHash;
