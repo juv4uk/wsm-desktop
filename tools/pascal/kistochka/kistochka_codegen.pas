@@ -3858,6 +3858,266 @@ begin
     IsStringPartNode := False;
 end;
 
+function ByRefCallResultDesc(Node: TAstNodeId): LongInt; forward;
+
+{ ---------- конкатенація ShortString ---------- }
+
+{ Чи вузол позначає рядкове ЗНАЧЕННЯ в підмножині: рядковий або символьний
+  літерал, змінна чи параметр ShortString, виклик, що повертає ShortString
+  прихованим вказівником, або така сама конкатенація. Питаємо ДО виклику
+  Expression: у літерала Expression дає адресу в пулі без байта довжини, а
+  конкатенації потрібен саме блок ShortString. }
+function IsStringOperandNode(Node: TAstNodeId): Boolean;
+var
+  Inner: TAstNodeId;
+  Symbol: TSymbol;
+  D: LongInt;
+begin
+  IsStringOperandNode := False;
+  Inner := Node;
+  while (Inner >= 0) and (Tree^.Nodes[Inner].Kind = akExpression) do
+    Inner := Tree^.Nodes[Inner].LastChild;
+  if Inner < 0 then
+    Exit;
+  case Tree^.Nodes[Inner].Kind of
+    akStringLiteral, akCharacterLiteral:
+      IsStringOperandNode := True;
+    akBinaryExpression:
+      IsStringOperandNode :=
+        (Tree^.Nodes[Inner].OperatorCode = Ord(tkPlus)) and
+        IsStringOperandNode(Tree^.Nodes[Inner].FirstChild) and
+        IsStringOperandNode(Tree^.Nodes[Inner].LastChild);
+    akCallExpression:
+      begin
+        D := ByRefCallResultDesc(Inner);
+        IsStringOperandNode := (D >= 0) and Descs[D].ShortStr;
+      end;
+    akIdentifier:
+      begin
+        D := ByRefCallResultDesc(Inner);
+        if (D >= 0) and Descs[D].ShortStr then
+          IsStringOperandNode := True
+        else if FindSymbol(Inner, Symbol) and (not Symbol.IsConst) and
+                (Symbol.Desc >= 0) then
+          IsStringOperandNode := Descs[Symbol.Desc].ShortStr;
+      end;
+  end;
+end;
+
+{ Результат конкатенації: адреса блока ShortString[255] в арені. Клас -
+  ecP (значення в rax - адреса), а дескриптор - сама рядкова розкладка, щоб
+  Write/WriteLn і присвоєння бачили в ній ShortString, а не PChar. }
+function StringValueExpr(Node: TAstNodeId): TExpr;
+var
+  D: LongInt;
+begin
+  D := ShortStringDesc(Node, 255);
+  Result := ExprOfType(ttInt64);
+  Result.Cls := ecP;
+  Result.TypeId := ttNone;
+  Result.Desc := D;
+  Result.IsConst := False;
+end;
+
+{ rax := адреса блока ShortString для одного операнда конкатенації. }
+procedure EmitStringOperand(Node: TAstNodeId);
+var
+  Inner: TAstNodeId;
+  Symbol: TSymbol;
+  D: LongInt;
+  Writable: Boolean;
+  E: TExpr;
+  Offset, Start: LongInt;
+begin
+  Inner := Node;
+  while (Inner >= 0) and (Tree^.Nodes[Inner].Kind = akExpression) do
+    Inner := Tree^.Nodes[Inner].LastChild;
+  if Inner < 0 then
+  begin
+    Fail(ceUnsupported, Node);
+    Exit;
+  end;
+  case Tree^.Nodes[Inner].Kind of
+    akStringLiteral:
+      begin
+        Offset := PoolAddShortString(Inner, 255);
+        if Failure <> ceNone then
+          Exit;
+        LoadPoolAddress(Offset, Inner);
+      end;
+    akCharacterLiteral:
+      begin
+        Start := PoolBegin;
+        PoolByte(Tree^.Nodes[Inner].Value, Inner);
+        Offset := PoolShortStringAt(Start, 1, 255, Inner);
+        if Failure <> ceNone then
+          Exit;
+        LoadPoolAddress(Offset, Inner);
+      end;
+    akBinaryExpression:
+      begin
+        if IsStringConcatNode(Inner) then
+        begin
+          { Суто літеральна конкатенація: у пулі це звичайний рядок без
+            байта довжини, тож беремо для неї окремий блок ShortString. }
+          Offset := PoolAddShortString(Inner, 255);
+          if Failure <> ceNone then
+            Exit;
+          LoadPoolAddress(Offset, Inner);
+          Exit;
+        end;
+        E := Expression(Inner);
+        if Failure <> ceNone then
+          Exit;
+        if (E.Desc < 0) or not Descs[E.Desc].ShortStr then
+          Fail(ceTypeMismatch, Inner);
+      end;
+    akCallExpression:
+      begin
+        D := ByRefCallResultDesc(Inner);
+        if (D < 0) or not Descs[D].ShortStr then
+        begin
+          Fail(ceTypeMismatch, Inner);
+          Exit;
+        end;
+        E := Expression(Inner);
+      end;
+    else
+      begin
+        D := ByRefCallResultDesc(Inner);
+        if (D >= 0) and Descs[D].ShortStr then
+        begin
+          { Виклик без дужок: результат-ShortString приходить як akIdentifier. }
+          E := Expression(Inner);
+          Exit;
+        end;
+        if not FindSymbol(Inner, Symbol) or Symbol.IsConst or
+           (Symbol.Desc < 0) or not Descs[Symbol.Desc].ShortStr then
+        begin
+          Fail(ceTypeMismatch, Inner);
+          Exit;
+        end;
+        Designator(Inner, D, Writable);
+        if (Failure = ceNone) and not Descs[D].ShortStr then
+          Fail(ceTypeMismatch, Inner);
+      end;
+  end;
+end;
+
+{ Конкатенація двох рядкових значень у новий блок арени.
+  Семантика FPC для ShortString: довжина результату - сума довжин, обрізана
+  до 255, байти копіюються в тому ж порядку. Обрізання мовчазне, як у FPC:
+  перевірено на 200 + 100 знаків (FPC дає 255).
+  Обидва операнди кладуться в стек ДО взяття місця в арені: EmitTempAddress
+  пише в rax, і без збереження лівий операнд загубився б. }
+procedure EmitConcat(Node: TAstNodeId);
+var
+  Left, Right: TAstNodeId;
+  Offset, Clamp, Loop1, Loop1End, Loop1Full, Loop2, Loop2End, Loop2Full: LongInt;
+begin
+  LastStoreEnd := -1;
+  Left := Tree^.Nodes[Node].FirstChild;
+  Right := Tree^.Nodes[Node].LastChild;
+  EmitStringOperand(Left);
+  if Failure <> ceNone then
+    Exit;
+  Emit($50);                             { push rax: лівий }
+  EmitStringOperand(Right);
+  if Failure <> ceNone then
+    Exit;
+  Emit3($48, $89, $C1);                  { mov rcx, rax: правий }
+  Offset := AllocTemp(256);
+  if Offset < 0 then
+  begin
+    Fail(ceTooLarge, Node);
+    Exit;
+  end;
+  EmitTempAddress(Offset);               { rax: блок результату }
+  Emit3($48, $89, $C2);                  { mov rdx, rax: призначення }
+  Emit3($49, $89, $D5);                  { mov r13, rdx: початок блока }
+  Emit($5F);                             { pop rdi: лівий }
+  Emit3($48, $89, $CE);                  { mov rsi, rcx: правий }
+  Emit3($0F, $B6, $07);                  { movzx eax, byte [rdi]: довжина лівої }
+  Emit3($49, $89, $C0);                  { mov r8, rax }
+  Emit3($0F, $B6, $06);                  { movzx eax, byte [rsi]: довжина правої }
+  Emit3($49, $89, $C1);                  { mov r9, rax }
+  Emit3($4D, $89, $C2);                  { mov r10, r8 }
+  Emit3($4D, $01, $CA);                  { add r10, r9: сума довжин }
+  Emit3($49, $81, $FA);                  { cmp r10, 255 }
+  EmitNumber(255, 4);
+  Clamp := Jump($0F, $86);               { jbe: сума вже в межах }
+  Emit2($41, $BA);                       { mov r10d, 255 }
+  EmitNumber(255, 4);
+  Land(Clamp);
+  Emit3($44, $88, $12);                  { mov [rdx], r10b: довжина результату }
+  Emit3($48, $FF, $C7);                  { inc rdi: байти лівої }
+  Emit3($48, $FF, $C2);                  { inc rdx: байти результату }
+  Emit3($4D, $31, $DB);                  { xor r11, r11: скільки вже записано }
+  Loop1 := Size;
+  Emit3($4D, $39, $C3);                  { cmp r11, r8 }
+  Loop1End := Jump($0F, $83);            { jae: ліва скінчилась }
+  Emit3($4D, $39, $D3);                  { cmp r11, r10 }
+  Loop1Full := Jump($0F, $83);           { jae: місце в результаті скінчилось }
+  Emit2($8A, $07);                       { mov al, [rdi] }
+  Emit2($88, $02);                       { mov [rdx], al }
+  Emit3($48, $FF, $C7);                  { inc rdi }
+  Emit3($48, $FF, $C2);                  { inc rdx }
+  Emit3($49, $FF, $C3);                  { inc r11 }
+  JumpBack($E9, 0, Loop1);
+  Land(Loop1End);
+  Land(Loop1Full);
+  Emit3($48, $FF, $C6);                  { inc rsi: байти правої }
+  Emit3($4D, $31, $E4);                  { xor r12, r12 }
+  Loop2 := Size;
+  Emit3($4D, $39, $CC);                  { cmp r12, r9 }
+  Loop2End := Jump($0F, $83);            { jae: права скінчилась }
+  Emit3($4D, $39, $D3);                  { cmp r11, r10 }
+  Loop2Full := Jump($0F, $83);           { jae: місце скінчилось }
+  Emit2($8A, $06);                       { mov al, [rsi] }
+  Emit2($88, $02);                       { mov [rdx], al }
+  Emit3($48, $FF, $C6);                  { inc rsi }
+  Emit3($48, $FF, $C2);                  { inc rdx }
+  Emit3($49, $FF, $C3);                  { inc r11 }
+  Emit3($49, $FF, $C4);                  { inc r12 }
+  JumpBack($E9, 0, Loop2);
+  Land(Loop2End);
+  Land(Loop2Full);
+  Emit3($4C, $89, $E8);                  { mov rax, r13: адреса блока }
+end;
+
+{ rax: блок-джерело ShortString, rcx: місце призначення. Копіюємо з
+  обрізанням до місткості призначення - так FPC робить при присвоєнні
+  рядка вужчій змінній (перевірено: 255 знаків у string[10] дають 10). }
+procedure EmitShortStringCopyToDest(Capacity: LongInt);
+var
+  Ok, Loop, LoopEnd: LongInt;
+begin
+  LastStoreEnd := -1;
+  Emit3($48, $89, $C6);                  { mov rsi, rax: джерело }
+  Emit3($48, $89, $CF);                  { mov rdi, rcx: призначення }
+  Emit3($0F, $B6, $16);                  { movzx edx, byte [rsi] }
+  Emit3($48, $81, $FA);                  { cmp rdx, місткість }
+  EmitNumber(Capacity, 4);
+  Ok := Jump($0F, $86);                  { jbe: довжина вже в межах }
+  Emit($BA);                             { mov edx, місткість }
+  EmitNumber(Capacity, 4);
+  Land(Ok);
+  Emit2($88, $17);                       { mov [rdi], dl: довжина }
+  Emit3($48, $FF, $C6);                  { inc rsi }
+  Emit3($48, $FF, $C7);                  { inc rdi }
+  Emit3($4D, $31, $C0);                  { xor r8, r8 }
+  Loop := Size;
+  Emit3($49, $39, $D0);                  { cmp r8, rdx }
+  LoopEnd := Jump($0F, $83);             { jae }
+  Emit2($8A, $06);                       { mov al, [rsi] }
+  Emit2($88, $07);                       { mov [rdi], al }
+  Emit3($48, $FF, $C6);                  { inc rsi }
+  Emit3($48, $FF, $C7);                  { inc rdi }
+  Emit3($49, $FF, $C0);                  { inc r8 }
+  JumpBack($E9, 0, Loop);
+  Land(LoopEnd);
+end;
+
 function Binary(Node: TAstNodeId; Op: LongInt): TExpr;
 var
   Left, Right: TAstNodeId;
@@ -3881,6 +4141,18 @@ begin
     if Failure = ceNone then
       LoadPoolAddress(PoolOffset, Node);
     Result := ExprOfDesc(PointerTo(Ord(ttChar), Node));
+    Exit;
+  end;
+
+  { Конкатенація рядкових значень (змінна, параметр, літерал, результат
+    виклику): результат - новий блок ShortString[255] в арені. Перевіряємо
+    ДО Expression: літерал там дає адресу в пулі без байта довжини. }
+  if (Op = Ord(tkPlus)) and IsStringOperandNode(Left) and
+     IsStringOperandNode(Right) then
+  begin
+    EmitConcat(Node);
+    if Failure = ceNone then
+      Result := StringValueExpr(Node);
     Exit;
   end;
 
@@ -5117,6 +5389,9 @@ begin
         Exit;
       if (D >= 0) and Descs[D].ShortStr then
         EmitWriteShortString
+      else if (E.Desc >= 0) and Descs[E.Desc].ShortStr then
+        { Конкатенація: rax - адреса блока з довжиною в [0], як у змінної. }
+        EmitWriteShortString
       else if E.Cls = ecC then
         EmitWriteChar
       else if (E.Cls = ecP) and (E.Desc >= 0) and
@@ -5742,6 +6017,19 @@ begin
     end;
     if not IsDesignatorNode(ValueNode) then
     begin
+      { Рядкова конкатенація в ShortString-призначення. Адреса призначення
+        вже в rax, тож зберігаємо її, обчислюємо блок-джерело і копіюємо
+        байти з обрізанням до місткості призначення - так робить FPC. }
+      if Descs[D].ShortStr and IsStringOperandNode(ValueNode) then
+      begin
+        Emit($50);                       { push адреси призначення }
+        EmitStringOperand(ValueNode);
+        if Failure <> ceNone then
+          Exit;
+        Emit($59);                       { pop rcx: адреса призначення }
+        EmitShortStringCopyToDest(Descs[D].Hi);
+        Exit;
+      end;
       { Результат-запис із виклику: адреса призначення вже в rax.
         Кладемо її прихованим аргументом і не копіюємо нічого -
         підпрограма пише просто в призначення. Виклик без дужок
