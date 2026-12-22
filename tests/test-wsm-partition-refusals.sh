@@ -85,6 +85,36 @@ expect_refusal 'розмір диска змінився після огляду
   --disk /dev/sda --size "$good_size" --firmware uefi --ack /dev/sda \
   --expected-size 34359738368
 
+expect_acceptance() {
+  name=$1
+  shift
+  checks=$((checks + 1))
+  if out=$("$bin" "$@" 2>&1); then
+    case $out in
+      *'"executed":false'*) echo "  PASS  $name" ;;
+      *) fail "$name - очікувався план без виконання: $out" ;;
+    esac
+  else
+    status=$?
+    fail "$name - команда відмовила з кодом $status: $out"
+  fi
+}
+
+# 1 TB witness: 2% від 1000204886016 байтів не є цілим числом.
+# Перша ціла різниця нижче порога приймається, наступний байт уже відхиляється.
+one_tb=1000204886016
+two_percent_floor=$((one_tb / 50))
+below_limit=$((one_tb + two_percent_floor))
+above_limit=$((below_limit + 1))
+
+expect_acceptance '1 TB: дрейф на цілу частину 2% лишається допустимим' \
+  --disk /dev/sda --size "$below_limit" --firmware uefi --ack /dev/sda \
+  --expected-size "$one_tb"
+
+expect_refusal '1 TB: перший байт понад 2% відхиляється' 'disk.size-drift' \
+  --disk /dev/sda --size "$above_limit" --firmware uefi --ack /dev/sda \
+  --expected-size "$one_tb"
+
 expect_usage_refusal() {
   name=$1
   shift

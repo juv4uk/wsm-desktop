@@ -684,7 +684,27 @@ begin
       побічних ефектів і до Advance не змінюється, тож локаль дає той
       самий результат. }
     C := At(L, 0);
-    if IsSpace(C) then
+    { Відступ і пробіли між лексемами перестрибуємо одним проходом. На
+      пробілі й табуляції Advance робить рівно "+1 до зсуву, +1 до
+      стовпця" (ні #10, ні #13 у цій гілці немає), тож серія з n таких
+      байтів - це одне додавання замість n викликів Advance з його
+      перевірками Source, межі й трьох порівнянь на байт. Скільки саме
+      пробілів іде підряд, видно лише з джерела: у корпусі kernel/src
+      відступ на початку рядка - це 2-8 байтів на кожен рядок.
+      Порожній цикл лишає поведінку без змін: якщо C не пробіл і не
+      табуляція, ми сюди не заходимо, а #10 і #13 далі йдуть у Advance,
+      як і раніше. C <> #0 тут означає L.Source <> nil, бо At повертає #0
+      саме тоді, коли Source порожній. }
+    if (C = ' ') or (C = #9) then
+    begin
+      Fast := L.Offset;
+      while (Fast < L.SourceLength) and
+        ((L.Source[Fast] = ' ') or (L.Source[Fast] = #9)) do
+        Inc(Fast);
+      L.Column := L.Column + (Fast - L.Offset);
+      L.Offset := Fast;
+    end
+    else if IsSpace(C) then
       Advance(L)
     else if (C = '/') and (At(L, 1) = '/') then
     begin
@@ -1226,18 +1246,17 @@ begin
   end;
 
   SkipTrivia(L);
-  if L.Error <> leNone then
-  begin
-    LexerNext.Kind := tkInvalid;
-    LexerNext.Length := 0;
-    LexerNext.NumberValue := 0;
-    LexerNext.Offset := L.ErrorOffset;
-    LexerNext.Line := L.ErrorLine;
-    LexerNext.Column := L.ErrorColumn;
-    Exit;
-  end;
-
-  if (L.Offset >= L.SourceLength) and (L.IfDepth <> 0) then
+  { Перевірка IFDEF-без-ENDIF стоїть у тій самій умові, що й повернення
+    лексеми помилки, тож проміжний вихід між ними більше не потрібен.
+    Раніше тут були два блоки підряд: перший повертав лексему помилки після
+    SkipTrivia, другий - після SetLexError для незакритого IFDEF, і між ними
+    стояло рівно шість присвоєнь у LexerNext, які другий блок перезаписував
+    тими самими значеннями (SetLexError не чіпає нічого, коли L.Error вже
+    встановлено, а L.ErrorOffset/Line/Column при цьому не змінюються).
+    Поведінка та сама: SetLexError виконується за тих самих умов, а лексема
+    помилки повертається з тими самими полями, бо її бере один блок. }
+  if (L.Error = leNone) and (L.Offset >= L.SourceLength) and
+     (L.IfDepth <> 0) then
   begin
     SetLexError(L, leCompilerDirective);        { IFDEF без ENDIF }
     L.IfDepth := 0;
