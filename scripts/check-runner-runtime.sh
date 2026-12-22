@@ -155,7 +155,6 @@ for file in \
   scripts/check-lf-line-endings.sh \
   scripts/check-koi8u-tree.sh \
   kernel/build-uefi-image.sh \
-  kernel/fetch-bootloader.sh \
   kernel/run-qemu.sh \
   scripts/build-bazar-cache.sh \
   scripts/apt-drop-microsoft.sh \

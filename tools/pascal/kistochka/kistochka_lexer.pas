@@ -290,12 +290,12 @@ end;
 
 function IsSupportedDirective(const L: TLexer): Boolean;
 const
-  Allowed: array[0..16] of PChar =
+  Allowed: array[0..17] of PChar =
     ('{$mode fpc}', '{$mode objfpc}', '{$H+}', '{$H-}', '{$J+}', '{$J-}', '{$Z1}',
      '{$codepage UTF8}', '{$codepage KOI8-U}', '{$asmmode intel}',
      '{$I-}', '{$I+}', '{$Q-}', '{$R-}',
      '{$modeswitch advancedrecords}', '{$modeswitch out}',
-     '{$modeswitch result}');
+     '{$modeswitch result}', '{$pointermath on}');
 var
   I, J: LongInt;
 begin
@@ -316,29 +316,40 @@ begin
       Exit;
     end;
   end;
-  { Перемикач компіляції `{$X-}` - ВИМКНЕННЯ перевірки часу виконання
+  { Перемикач компіляції `⟨$X-⟩` - ВИМКНЕННЯ перевірки часу виконання
     FPC (діапазон, переповнення, коротке замикання, розмір). Кісточка
     генерує код прямо й таких перевірок не має, тож вимкнення на вихід
     не впливає: обіцянка "перевірок не буде" виконується сама собою.
-    Без цього `{$Q-}{$R-}` у kernel/wsm_block.pas валило лексер, і
+    Без цього `⟨$Q-⟩⟨$R-⟩` у kernel/wsm_block.pas валило лексер, і
     чотири модулі ядра не компілювалися через залежність.
 
-    `{$X+}` - навпаки, ВВІМКНЕННЯ перевірки. Його приймати не можна:
+    `⟨$X+⟩` - навпаки, ВВІМКНЕННЯ перевірки. Його приймати не можна:
     програма тоді сподівається на перевірку, якої ми не зробимо, і
     різниця буде тихою. Такі директиви лишаються забороненими, і
     вартовий у наборі перевірок це стереже.
 
-    Умовна компіляція ({$IFDEF}) і включення ({$I файл}) сюди не
+    Умовна компіляція (⟨$IFDEF⟩) і включення (⟨$I файл⟩) сюди не
     потрапляють: у них після літери йде не -. }
-  { Приймаємо `{$X-}` ЛИШЕ для перемикачів, чия обіцянка в підмножині
+  { Приймаємо `⟨$X-⟩` ЛИШЕ для перемикачів, чия обіцянка в підмножині
     виконується сама собою:
       Q - перевірка переповнення,   R - перевірка діапазону,
       S - перевірка стека,          C - твердження (assert),
       B - коротке замикання (Кісточка й так обчислює and/or коротко:
           звірено з FPC, код виходу збігається).
-    Решта - ВІДМОВА, а не тиха губка: {$T-} змінює тип `@` (Pointer
-    замість ^T), {$V-}/{$X-} міняють семантику перевірок, і прийняти їх
+    Решта - ВІДМОВА, а не тиха губка: ⟨$T-⟩ змінює тип `@` (Pointer
+    замість ^T), ⟨$V-⟩/⟨$X-⟩ міняють семантику перевірок, і прийняти їх
     означало б обіцяти поведінку, якої кодогенератор не робить. }
+  { `⟨$POINTERMATH ON⟩` приймаємо, `⟨$POINTERMATH OFF⟩` - ні.
+    ON дозволяє `P[i]` і арифметику над вказівниками. Індексацію Кісточка
+    вже вміє (P[i] читає й пише крізь вказівник), а форми, яких не вміє
+    (P + 1, P - P), відмовляє на кодогенерації - тобто обіцянка директиви
+    виконується рівно настільки, наскільки її виконує код.
+    OFF навпаки ЗАБОРОНЯЄ індексацію: прийняти його означало б знову
+    дозволити P[i] там, де FPC відмовить, - тиха розбіжність у той бік,
+    який проєкт тримає забороненим (як `⟨$X+⟩` нижче).
+    Саме ця директива тримала `kernel/src/wsm.kernel_komora.pas` поза
+    розбором: рядок 10 не проходив лексер, і шість модулів ядра, що
+    тягнуть «Комору», стояли в DEP_BLOCKED. }
   if (At(L, 0) = '{') and (At(L, 1) = '$') then
   begin
     J := 2;
@@ -742,7 +753,7 @@ begin
         begin
           { Байт тіла коментаря читаємо один раз, як і байт на вході
             SkipTrivia. Раніше тут стояло два At(L, 0) на кожен байт: перший
-            у перевірці '{', другий у перевірці '}' — тобто на кожен байт
+            у перевірці '⟨', другий у перевірці '⟩' — тобто на кожен байт
             коментаря припадала зайва перевірка меж і зайве завантаження
             того самого байта. At не має побічних ефектів і до Advance не
             змінюється, тож локаль дає той самий результат. }
@@ -776,7 +787,7 @@ begin
     end
     else if (C = '(') and (At(L, 1) = '*') then
     begin
-      { Pascal compiler directives also use the (*$...*) comment form. }
+      { Pascal compiler directives also use the ⟨*$...*⟩ comment form. }
       if At(L, 2) = '$' then
         SetLexError(L, leCompilerDirective)
       else
@@ -1021,7 +1032,7 @@ end;
 function ReadInteger(var L: TLexer): TToken;
 var
   StartAt, StartLine, StartColumn, Base, Digit, Probe: LongInt;
-  Value: QWord;
+  Value, Limit, Rest: QWord;
   C: Char;
   HasDigit, KeepReading: Boolean;
 begin
@@ -1055,6 +1066,17 @@ begin
   Value := 0;
   HasDigit := False;
   KeepReading := True;
+  { Поріг переповнення рахуємо один раз на літерал, а не на кожну цифру.
+    Умова Value > (Макс - Digit) div Base - це 64-бітне ділення, а Base
+    у циклі стала, тож ділення на кожну цифру літерала було однаковою
+    роботою з тим самим дільником. Замість нього - частка й остача від
+    Макс div Base: Макс = Limit * Base + Rest, 0 <= Rest < Base, тому
+    (Макс - Digit) div Base дорівнює Limit, коли Digit <= Rest, і Limit - 1
+    інакше. Отже Value > (Макс - Digit) div Base тотожне Value > Limit або
+    (Value = Limit і Digit > Rest). Порядок перевірок, код помилки й
+    значення Value у кожному разі ті самі. }
+  Limit := QWord($FFFFFFFFFFFFFFFF) div QWord(Base);
+  Rest := QWord($FFFFFFFFFFFFFFFF) - Limit * QWord(Base);
   while (L.Offset < L.SourceLength) and KeepReading and
     (L.Error = leNone) do
   begin
@@ -1082,7 +1104,7 @@ begin
     if KeepReading then
     begin
       HasDigit := True;
-      if Value > (QWord($FFFFFFFFFFFFFFFF) - QWord(Digit)) div QWord(Base) then
+      if (Value > Limit) or ((Value = Limit) and (QWord(Digit) > Rest)) then
         SetLexError(L, leIntegerOverflow)
       else
       begin

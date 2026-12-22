@@ -1,0 +1,30 @@
+# Цілі *-selftest у tools/pascal/Makefile, які не викликає жоден workflow.
+#
+# Формат: <ціль> — <причина>. Це борг, а не дозвіл: запис робить прогалину
+# видимою, але не доводить нічого. Закривається кроком у workflow (і тоді
+# рядок звідси прибирають) або рішенням власника, що ціль справді мертва.
+#
+# Сторож: tests/make-selftest-executed.sh
+#
+# KOI8-U-острів має власні воркфлоу (koi8u-island-cwstring, koi8u-island-map,
+# koi8u-island-proto-boundary) і кличе інші цілі; ці три лишилися поза ними.
+koi8-u-selftest — не викликається жодним workflow
+koi8u-selftest — не викликається жодним workflow
+koi8u-iconv-selftest — не викликається жодним workflow
+#
+# Три цілі — bazar-package-id-selftest, latynka-selftest і profile-slug-selftest
+# — звідси прибрано: вони отримали крок у fpc-build.yml, і тепер їхній стан
+# каже CI, а не припущення.
+#
+# pascal-subset-selftest лишається тут уже з доказаним станом, а не з
+# «невідомо». Перший прогін у fpc-build.yml (22.12) дав червоне на самому
+# main: ратчет підмножини розійшовся з деревом, доки його ніхто не кликав —
+# string 1721 > 1442, array of 103 > 78, try 53 > 46. Піднімати базу означає
+# послабити ратчет, а це рішення за процедурою ADR 0041, не мій одноосібний
+# крок. Ціль лишається в боргу, поки власник не скаже: підняти базу чи
+# звузити дерево.
+pascal-subset-selftest — ратчет червоний: string 1721 > 1442, array of 103 > 78, try 53 > 46
+
+# ui/Makefile: ціль лише збирає бінарник build/wasi-rights-selftest; сам запуск
+# іде через ціль wasi-selftest (ui/Makefile:109), яку кличе fpc-build.yml.
+wasi-rights-selftest — збирає бінарник; запуск іде через wasi-selftest

@@ -33,6 +33,16 @@ kernel/boot/
 /tools/pascal/wsm-*
 /tools/pascal/wsw-*
 /tools/pascal/koi8u-iconv
+# Вихід make-цілей (latunka-selftest, text-profile-selftest, apchxi-selftest):
+# збирається щоразу з джерел, у git не місце (#2486)
+/tools/pascal/*-selftest-bin
+# Скрипт лінкування й ресурси, які FPC лишає після себе: містять абсолютні
+# шляхи раннера, тому в git їм тим паче не місце (#2486)
+/tools/pascal/link*.res
+/tools/pascal/ppas.sh
+# Те саме, коли fpc запускають з кореня дерева
+/link*.res
+/ppas.sh
 
 # Скомпільовані артефакти - не в git
 tools/pascal/wsm-pascal-sources
