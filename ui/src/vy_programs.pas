@@ -20,6 +20,9 @@ procedure ProgramsRegister;
 begin
   LichylnykRegister;
   DeskRegister(DeskHostCapability);
+  { Живлення стає доступним лише тоді, коли є виконавець (хук vy_os). На хості
+    його немає, тож обидві дії лишаються вимкненими з причиною. }
+  DeskApplyCapability(DeskLiveCapability);
   DiskiRegister;
   ServicesRegister;
   NetworkRegister;

@@ -55,6 +55,13 @@ type
   { Читання одного сектора. Лише читання: запису в цьому шарі нема. Повертає OsDiskOk або код помилки. }
   TOsDiskReadHook = function(Index: LongInt; Lba: QWord; var Data: TOsSector): LongInt;
 
+  { Виконати системну дію: вимкнути (Reboot = False) або перезавантажити
+    (Reboot = True). True означає "команду видано", а не "машина вже
+    вимкнулась": фізичну дію доводить приймання в QEMU, а не цей хук.
+    Хост лишає nil - вимкнути чужий Linux з-під Вишні нічим, і вдавати
+    це не слід. }
+  TOsPowerHook = function(Reboot: Boolean): Boolean;
+
 type
   TOsSearchRec = record
     Name: string;
