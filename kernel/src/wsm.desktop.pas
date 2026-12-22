@@ -33,6 +33,7 @@ uses
   wsm.kernel_input,
   wsm.kernel_irq,
   wsm.serial,
+  wsm.time,
   wsm.kernel_komora,
   wsm.watchdog,
   wsm_komora_read,
@@ -158,6 +159,12 @@ begin
   Result := True;
 end;
 
+{ Вибраний у «Вишні» пояс передаємо годиннику ядра. }
+procedure ApplyZone;
+begin
+  WsmTimeSetZone(ClockZoneStdMin[ClockZone], ClockZoneEuDst[ClockZone]);
+end;
+
 procedure WsmDesktopSettingsLoad;
 var
   Buffer: array[0..4095] of Byte;
@@ -177,6 +184,7 @@ begin
     else
     begin
       PrefsApply(P);
+      ApplyZone;
       WsmKernelInputRepeatRestart;
       WsmKernelInputSetMouseScale(PtrNumTab[PtrSel], PtrDenTab[PtrSel]);
       Wm.BgMode := BgMode;
@@ -285,6 +293,7 @@ begin
   White.Green := 255;
   White.Blue := 255;
   WsmGopSurfaceFillRect(Surface, 0, 0, LongInt(Surface.Width), LongInt(Surface.Height), White);
+  ClockZoneSettable := True;
   FtSetClock(@KernelClockUs);   { до створення стола: "Працює" рахується від запуску }
   BuildBootDesktop(Wm, Frame, ClockNowString);
   Wm.DisplayScale := Scale;
@@ -403,8 +412,10 @@ begin
   if Wm.ClockApply then
   begin
     Wm.ClockApply := False;
-    if ClockApply(Wm.ClockSel) then
+    if ClockApply(Wm.ClockSel) and ClockZoneApply(Wm.ClockZoneSel) then
     begin
+      ApplyZone;
+      WmClockRefresh(Wm, Damage);
       Wm.ClockText := '';
       Say('WSM-K1 SETTINGS CLOCK=APPLIED'#10);
     end;

@@ -218,6 +218,7 @@ type
     AccessApply: Boolean;   { профіль змінено людиною: оболонка зберігає налаштування }
     AccessSel: LongInt;     { яке право було обране (для повторного відкриття) }
     ClockSel: LongInt;
+    ClockZoneSel: LongInt;
     NetId: LongInt;       { Id вікна "Мережа" або 0 }
     NetDlg: TDialog;
     MouseId: LongInt;     { Id вікна "Миша" або 0 }
@@ -356,6 +357,8 @@ procedure WmDashTake(var Wm: TWm; var Damage: TRegion);
 function FormatUptime(Sec: Int64): string;
 procedure WmFrameTake(var Wm: TWm; var Damage: TRegion);
 procedure WmClockOpen(var Wm: TWm; var Damage: TRegion);
+{ Переписує час і пояс у відкритому вікні після застосування. }
+procedure WmClockRefresh(var Wm: TWm; var Damage: TRegion);
 procedure WmClockTake(var Wm: TWm; var Damage: TRegion);
 { Сторінка "Доступ агентів" (issue 1251): що дозволено агентові. Рівень призначає лише
   людина тут; агентового шляху зміни немає (vy_access, AccessSet з asGui). }
@@ -2232,9 +2235,16 @@ begin
   end;
 end;
 
+const
+  { Номери елементів діалогу "Дата й час" (підписи теж рахуються). }
+  ClockCtlNow = 0;
+  ClockCtlZoneNow = 1;
+  ClockCtlFmt = 3;
+  ClockCtlZone = 5;
+
 procedure WmClockOpen(var Wm: TWm; var Damage: TRegion);
 var
-  L: LongInt;
+  L, Z, K, Y: LongInt;
 begin
   if RaiseIfOpen(Wm, Wm.ClockId, Damage) then
     Exit;
@@ -2248,9 +2258,31 @@ begin
   DlgListAdd(Wm.ClockDlg, L, '12 годин');
   DlgListAdd(Wm.ClockDlg, L, 'Не показувати');
   Wm.ClockDlg.Ctl[L].Sel := ClockFmt;
-  DlgButton(Wm.ClockDlg, 8, 80, 72, 'Застосувати', 1, True);
-  DlgButton(Wm.ClockDlg, 86, 80, 72, 'Закрити', 2, False);
-  OpenDlgWindow(Wm, 174, 102, @Wm.ClockDlg, 'Дата й час', Wm.ClockId, Damage);
+  Y := 80;
+  if ClockZoneSettable then
+  begin
+    DlgLabel(Wm.ClockDlg, 8, 80, 'Часовий пояс');
+    Z := DlgList(Wm.ClockDlg, 8, 90, 150, 104);
+    for K := 0 to ClockZoneCount - 1 do
+      DlgListAdd(Wm.ClockDlg, Z, ClockZoneNames[K]);
+    Wm.ClockDlg.Ctl[Z].Sel := ClockZone;
+    Y := 200;
+  end;
+  DlgButton(Wm.ClockDlg, 8, Y, 72, 'Застосувати', 1, True);
+  DlgButton(Wm.ClockDlg, 86, Y, 72, 'Закрити', 2, False);
+  OpenDlgWindow(Wm, 174, Y + 22, @Wm.ClockDlg, 'Дата й час', Wm.ClockId, Damage);
+end;
+
+procedure WmClockRefresh(var Wm: TWm; var Damage: TRegion);
+var
+  I: LongInt;
+begin
+  I := WinIndexById(Wm, Wm.ClockId);
+  if (Wm.ClockId = 0) or (I < 0) then
+    Exit;
+  Wm.ClockDlg.Ctl[ClockCtlNow].Text := 'Зараз: ' + ClockNowDateText + ' ' + ClockNowTimeLong;
+  Wm.ClockDlg.Ctl[ClockCtlZoneNow].Text := 'Пояс: ' + ClockNowZoneText;
+  RgnAddRect(Damage, WinExtent(Wm.Win[I]));
 end;
 
 procedure WmClockTake(var Wm: TWm; var Damage: TRegion);
@@ -2266,7 +2298,11 @@ begin
   case DlgTakeResult(Wm.ClockDlg) of
     1:
       begin
-        Wm.ClockSel := Wm.ClockDlg.Ctl[2].Sel;
+        Wm.ClockSel := Wm.ClockDlg.Ctl[ClockCtlFmt].Sel;
+        if ClockZoneSettable then
+          Wm.ClockZoneSel := Wm.ClockDlg.Ctl[ClockCtlZone].Sel
+        else
+          Wm.ClockZoneSel := ClockZone;
         Wm.ClockApply := True;
         RgnAddRect(Damage, WinExtent(Wm.Win[I]));
       end;
