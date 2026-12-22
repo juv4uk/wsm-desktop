@@ -247,7 +247,7 @@ git -C "$repo" reset -q --hard "$good_head"
 printf '%s\n' bad > "$repo/code-label-message.txt"
 git -C "$repo" add code-label-message.txt
 owner_commit commit -qm 'message contains AHAPXICT'
-expect_push_rejected code-label-message 'contains a code-only identifier in its message'
+expect_push_rejected code-label-message 'puts the owner Git display name in the message'
 
 # A real push automatically cleans every outgoing message, preserves file data,
 # author/committer metadata, and succeeds on the next push attempt.
