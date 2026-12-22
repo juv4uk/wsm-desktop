@@ -1047,6 +1047,12 @@ begin
 end;
 
 { Ширина зберігання значення: скаляр за типом, вказівник - вісім байтів. }
+{ Беззнаковий скаляр: старший біт - частина значення, а не знак. }
+function IsUnsignedScalar(T: TTypeId): Boolean;
+begin
+  IsUnsignedScalar := T in [ttByte, ttWord, ttLongWord, ttQWord];
+end;
+
 function StoreType(D: LongInt): TTypeId;
 begin
   if IsPointerDesc(D) or IsAnsiDesc(D) then
@@ -1812,15 +1818,30 @@ begin
     else if Op = Ord(tkXor) then Res := ConstExprOf(Cls, A xor B)
     else if Op = Ord(tkShl) then
     begin
-      if (B < 0) or (B > 62) or (A < 0) then
+      { Межа зсуву 63 для обох класів, але клас лишається свій: беззнакове
+        `QWord(1) shl 63` - це QWord 9223372036854775808 (так ядро будує
+        маски, WSM_PAGING_NO_EXEC), а нетипізоване `1 shl 63` FPC рахує в
+        Int64 і друкує як -9223372036854775808. Біти ті самі, різниця лише в
+        класі, тож і клас не підміняємо. }
+      if (B < 0) or (B > 63) or (A < 0) then
         Exit;
-      Res := ConstExprOf(Cls, A shl B);
+      if B = 63 then
+        Res := ConstExprOf(Cls, Int64(QWord(A) shl B))
+      else
+        Res := ConstExprOf(Cls, A shl B);
     end
     else if Op = Ord(tkShr) then
     begin
-      if (B < 0) or (B > 62) or (A < 0) then
+      { Беззнакове зсувається логічно: A < 0 тут означає «біт 63 стоїть»,
+        а не «число від'ємне». }
+      if (B < 0) or (B > 63) then
         Exit;
-      Res := ConstExprOf(Cls, A shr B);
+      if Unsigned then
+        Res := ConstExprOf(Cls, Int64(QWord(A) shr B))
+      else if (A < 0) or (B > 62) then
+        Exit
+      else
+        Res := ConstExprOf(Cls, A shr B);
     end
     else
     begin
@@ -5861,7 +5882,10 @@ end;
 
 { rax - ціле; друкуємо десятковим, як FPC для знакових типів. Буфер на 40
   байтів на стеку, цифри пишемо з кінця назад, потім один write. }
-procedure EmitWriteInteger;
+{ rax - ціле; друкуємо десятковим. Signed=False - беззнакове: тоді старший
+  біт це звичайна цифра, а не мінус. Саме так FPC друкує QWord:
+  18446744073709551615, а не -1. }
+procedure EmitWriteInteger(Signed: Boolean);
 var
   Positive, Digits, WriteStart: LongInt;
 begin
@@ -5869,11 +5893,14 @@ begin
   Emit4($4C, $8D, $4C, $24); Emit(40);       { lea r9, [rsp+40] - кінець буфера }
   Emit3($4D, $89, $C8);                      { mov r8, r9 }
   Emit3($45, $31, $DB);                      { xor r11d, r11d - знак не потрібен }
-  Emit3($48, $85, $C0);                      { test rax, rax }
-  Positive := Jump($0F, $89);                { jns - число додатне }
-  Emit3($48, $F7, $D8);                      { neg rax }
-  Emit2($41, $BB); EmitNumber(1, 4);         { mov r11d, 1 }
-  Land(Positive);
+  if Signed then
+  begin
+    Emit3($48, $85, $C0);                    { test rax, rax }
+    Positive := Jump($0F, $89);              { jns - число додатне }
+    Emit3($48, $F7, $D8);                    { neg rax }
+    Emit2($41, $BB); EmitNumber(1, 4);       { mov r11d, 1 }
+    Land(Positive);
+  end;
   Emit3($48, $C7, $C1); EmitNumber(10, 4);   { mov rcx, 10 }
   Digits := Size;
   Emit2($31, $D2);                           { xor edx, edx }
@@ -6050,7 +6077,7 @@ begin
         if ScalarOf(D) = ttChar then
           EmitWriteChar
         else
-          EmitWriteInteger;
+          EmitWriteInteger(not IsUnsignedScalar(ScalarOf(D)));
       end
       else
         Fail(ceUnsupported, Arg);
@@ -6078,7 +6105,7 @@ begin
       else if (E.Cls = ecS) or (E.Cls = ecU) then
       begin
         ExtendRaxTo(E.TypeId);
-        EmitWriteInteger;
+        EmitWriteInteger(E.Cls <> ecU);
       end
       else
         Fail(ceUnsupported, Arg);
