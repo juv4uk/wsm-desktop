@@ -145,8 +145,13 @@ name: Required public app attribution gate
 on:
   pull_request_target:
     branches: [main]
+  workflow_dispatch:
+    inputs:
+      pr_number:
+        required: true
+        type: string
 permissions:
-  pull-requests: read
+  issues: read
 jobs:
   audit:
     runs-on: ubuntu-24.04
@@ -154,7 +159,7 @@ jobs:
       - name: Read pull request metadata
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh api "repos/owner/repo/pulls/1"
+        run: gh api "repos/owner/repo/issues/1"
 YAML
 cat > "$metadata_only/.github/workflows/public-app-attribution-guard.yml" <<'YAML'
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
@@ -189,7 +194,7 @@ printf 'OK: accepts only the two read-only metadata workflow allowlist entries\n
 
 metadata_write="$TMP/metadata-write"
 cp -a "$metadata_only" "$metadata_write"
-sed -i 's/pull-requests: read/pull-requests: write/' "$metadata_write/.github/workflows/no-agent-app-attribution.yml"
+sed -i 's/issues: read/issues: write/' "$metadata_write/.github/workflows/no-agent-app-attribution.yml"
 expect_rejected "$metadata_write" "metadata-only workflow with write permissions"
 
 metadata_unlisted="$TMP/metadata-unlisted"
