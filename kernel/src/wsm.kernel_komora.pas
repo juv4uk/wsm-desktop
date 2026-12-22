@@ -223,6 +223,11 @@ begin
   Generation := 0;
   RingCount := 0;
   GptError := gpeArgument;
+  { Неготовий новий пристрій також скидає попередній відкритий том. }
+  VolumeOpen := False;
+  FillChar(Volume, SizeOf(Volume), 0);
+  FillChar(Source, SizeOf(Source), 0);
+  FillChar(PartitionSource, SizeOf(PartitionSource), 0);
   if not Device.Ready then
     Exit(KmErrArg);
   FillChar(DeviceSource, SizeOf(DeviceSource), 0);
