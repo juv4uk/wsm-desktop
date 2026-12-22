@@ -1172,11 +1172,19 @@ function ReadCharacter(var L: TLexer): TToken;
 var
   StartAt, StartLine, StartColumn: LongInt;
   Value: QWord;
+  QuotedLen: LongInt;
 begin
   StartAt := L.Offset;
   StartLine := L.Line;
   StartColumn := L.Column;
-  if (QuotedLength(L, L.Offset) <> 1) and (QuotedLength(L, L.Offset) >= 0) then
+  { QuotedLength - чиста функція від (L, Start): вона читає лише
+    L.Source і L.SourceLength, починаючи з Start. Обидва виклики стояли з
+    тими самими аргументами, тож другий був повторним скануванням усього
+    літерала: для рядка з n байтів це n зайвих порівнянь на кожен
+    рядковий літерал. Результат першого виклику зберігається в локаль і
+    використовується в обох перевірках; порядок перевірок і умови ті самі. }
+  QuotedLen := QuotedLength(L, L.Offset);
+  if (QuotedLen <> 1) and (QuotedLen >= 0) then
   begin
     ReadCharacter := ReadString(L);
     Exit;
