@@ -238,6 +238,41 @@ begin
   Result := 0;
 end;
 
+{ Порожній стан системи: пакет wsm.state з файлом boots=0 на томі 4 МіБ. }
+function CmdMakeState(const Path: string): Integer;
+var
+  S: TFileStream;
+  Pkgs: TKwPackages;
+  Name, Dir, Err: string;
+  F: TFileStream;
+  Zero: AnsiChar;
+begin
+  Name := 'wsm.state';
+  SetLength(Pkgs, 1);
+  Sha256Buf(@Name[1], Length(Name), Pkgs[0].Key);
+  Dir := Path + '.state';
+  ForceDirectories(Dir);
+  F := TFileStream.Create(Dir + '/boots', fmCreate);
+  Zero := '0';
+  F.WriteBuffer(Zero, 1);
+  F.Free;
+  Pkgs[0].Dir := Dir;
+  S := TFileStream.Create(Path, fmCreate);
+  try
+    S.Size := 1024 * KmBlockSize;
+    if not KomoraFormat(S, 0, 1024, 'state', Pkgs, Err) then
+    begin
+      WriteLn(StdErr, 'komora: ', Err);
+      Exit(1);
+    end;
+  finally
+    S.Free;
+    DeleteFile(Dir + '/boots');
+    RemoveDir(Dir);
+  end;
+  Result := 0;
+end;
+
 function CmdPopulateCache: Integer;
 var
   Ids, Names: TCacheIds;
@@ -277,6 +312,7 @@ begin
     Halt(2);
   end;
   if ParamStr(1) = 'make' then Halt(CmdMake(ParamStr(2)))
+  else if ParamStr(1) = 'make-state' then Halt(CmdMakeState(ParamStr(2)))
   else if ParamStr(1) = 'list' then Halt(CmdList(ParamStr(2)))
   else if ParamStr(1) = 'rings' then Halt(CmdRings(ParamStr(2)))
   else if ParamStr(1) = 'populate' then Halt(CmdPopulate)
