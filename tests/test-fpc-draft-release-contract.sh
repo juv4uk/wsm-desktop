@@ -107,4 +107,36 @@ done
 
 grep -Fq -- '--draft' "$RELEASE"
 grep -Fq -- '--prerelease' "$RELEASE"
-echo "DRAFT_RELEASE_CONTRACT_PASS: exact FPC + QEMU artifact contract"
+
+# Release creation needs a token that can write repository contents/releases.
+grep -Fq 'secrets.WSM_RELEASE_TOKEN || github.token' "$RELEASE" || {
+  echo "DRAFT_RELEASE_CONTRACT_FAIL: release creation must support a write-enabled fallback token" >&2
+  exit 1
+}
+grep -Fq 'RELEASE_TOKEN_SOURCE:' "$RELEASE" || {
+  echo "DRAFT_RELEASE_CONTRACT_FAIL: release-token source must be identified for actionable 403 diagnostics" >&2
+  exit 1
+}
+grep -Fq 'Read and write permissions' "$RELEASE" || {
+  echo "DRAFT_RELEASE_CONTRACT_FAIL: explain how to grant GITHUB_TOKEN release permission" >&2
+  exit 1
+}
+
+# Validate the ref returned by tag creation directly, without a second read.
+grep -Fq 'tag_json="$(gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs"' "$RELEASE" || {
+  echo "DRAFT_RELEASE_CONTRACT_FAIL: use the exact tag-creation response" >&2
+  exit 1
+}
+grep -Fq 'target type=$tag_type sha=$tag_sha' "$RELEASE" || {
+  echo "DRAFT_RELEASE_CONTRACT_FAIL: show the actual tag target on mismatch" >&2
+  exit 1
+}
+
+# A change in the release pipeline must rebuild the source ISO and QEMU evidence.
+draft_filter_count="$(grep -Fc '      - ".github/workflows/fpc-draft-release.yml"' "$BUILD")"
+[[ "$draft_filter_count" -eq 2 ]] || {
+  echo "DRAFT_RELEASE_CONTRACT_FAIL: release workflow must trigger FPC build on push and pull_request" >&2
+  exit 1
+}
+
+echo "DRAFT_RELEASE_CONTRACT_PASS: exact FPC + QEMU artifact contract and release-token path"

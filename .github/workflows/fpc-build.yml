@@ -31,6 +31,7 @@ on:
       - "**/*.pp"
       # Only this workflow and its two compiler/runner composites affect the full FPC build.
       - ".github/workflows/fpc-build.yml"
+      - ".github/workflows/fpc-draft-release.yml"
       - ".github/actions/fpc/action.yml"
       - ".github/actions/fpc-only-runner/action.yml"
       - "scripts/install-fpc-package.sh"
@@ -53,6 +54,7 @@ on:
       - "**/*.pp"
       # Only this workflow and its two compiler/runner composites affect the full FPC build.
       - ".github/workflows/fpc-build.yml"
+      - ".github/workflows/fpc-draft-release.yml"
       - ".github/actions/fpc/action.yml"
       - ".github/actions/fpc-only-runner/action.yml"
       - "scripts/install-fpc-package.sh"
@@ -550,6 +552,9 @@ jobs:
 
       - name: K6 VirtIO 1.0 над PCI для блочного пристрою, самотест
         run: build/fpc/wsm_virtio_blk_pci_selftest
+
+      - name: K6 сирі сектори → блоки Комори, самотест
+        run: build/fpc/wsm_komora_blk_io_selftest
 
       - name: Читання RSDP зі структури завантажувача, самотест
         run: build/fpc/wsm_bootinfo_selftest

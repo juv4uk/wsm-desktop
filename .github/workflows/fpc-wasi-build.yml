@@ -28,6 +28,9 @@ on:
       - 'scripts/wasi-smoke.sh'
       - 'tests/test-wasi-smoke.sh'
       - 'tests/test-wasi-workflow.sh'
+      - 'tests/check-wasi-float.sh'
+      - 'tests/test-wasi-float-check.sh'
+      - 'tests/fixtures/wasi-float/*.wat'
       - 'tools/pascal/Makefile'
       - 'tools/pascal/fpc-trunk.lock'
   schedule:
@@ -53,7 +56,7 @@ jobs:
           set -euo pipefail
           scripts/apt-drop-microsoft.sh
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends fp-compiler fp-units-fcl jq binutils curl xz-utils git make gcc file lld
+          sudo apt-get install -y --no-install-recommends fp-compiler fp-units-fcl jq binutils curl xz-utils git make gcc file lld wabt
           fpc -iV
           mkdir -p build/fpc
           fpc -Mobjfpc -Sh -O2 -vewn -FUbuild/fpc -FEbuild/fpc \
@@ -70,6 +73,7 @@ jobs:
           build/fpc/wsm_wasi_run --help
           bash tests/test-wasi-smoke.sh
           bash tests/test-wasi-workflow.sh
+          bash tests/test-wasi-float-check.sh
 
       - name: Build the native FPC WASI compiler and RTL from pinned source
         run: |
@@ -281,6 +285,20 @@ jobs:
             fi
           done
           [ "$failed" -eq 0 ] || exit 1
+
+      # The pinned FPC RTL still carries unused float routines. Keep this
+      # binary-level report visible but non-blocking until those sections are
+      # trimmed; the fixture test separately proves --strict rejects them.
+      - name: Report float types and opcodes in WASI modules
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo '## Float boundary (report-only until pinned RTL is trimmed)' >> "$GITHUB_STEP_SUMMARY"
+          for program in wsm_partition wsm_classify wsm_profile wsm_install; do
+            module="build/wasi/$program.wasm"
+            test -s "$module"
+            bash tests/check-wasi-float.sh --report "$module" | tee -a "$GITHUB_STEP_SUMMARY"
+          done
 
       - name: Check the modules against the shared profile
         run: |
