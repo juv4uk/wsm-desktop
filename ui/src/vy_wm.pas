@@ -1791,20 +1791,32 @@ var
   L, K, N: LongInt;
   Stor: LongInt;
   A, B, Gn: string;
+  Power: TOsPowerCapability;
+  H: LongInt;
 begin
   if RaiseIfOpen(Wm, Wm.SysId, Damage) then
     Exit;
   DlgInit(Wm.SysDlg);
   Wm.SysDlg.CancelCmd := 2;
+{$IFDEF WSM_KERNEL}
+  DlgLabel(Wm.SysDlg, 8, 6, 'Власна система «Вишня»');
+{$ELSE}
   DlgLabel(Wm.SysDlg, 8, 6, 'Система Guix (лише читання)');
+{$ENDIF}
   L := DlgList(Wm.SysDlg, 8, 16, 250, 4 + 10 * 10);
   A := '';
   B := '';
   if Err <> '' then
   begin
+{$IFDEF WSM_KERNEL}
+    { У власному ядрі Guix нема: це не збій, тож помилку не показуємо. }
+    DlgListAdd(Wm.SysDlg, L, 'Ядро: власне, на FPC');
+    SysAddStorage(Wm, L);
+{$ELSE}
     DlgListAdd(Wm.SysDlg, L, 'Стан системи недоступний');
     SysAddStorage(Wm, L);
     CutWords(Err, 38, A, B);
+{$ENDIF}
   end
   else
   begin
@@ -1841,7 +1853,18 @@ begin
   DlgLabel(Wm.SysDlg, 8, 136, B);
   DlgButton(Wm.SysDlg, 8, 150, 72, 'Оновити', 1, True);
   DlgButton(Wm.SysDlg, 86, 150, 72, 'Закрити', 2, False);
-  OpenDlgWindow(Wm, 272, 174, @Wm.SysDlg, 'Система', Wm.SysId, Damage);
+  { Живлення керується з самої системи; там, де ядро його не дає, кнопок нема. }
+  Power := OsPowerCapability;
+  H := 174;
+  if Power.CanShutdown or Power.CanReboot then
+  begin
+    H := 196;
+    if Power.CanShutdown then
+      DlgButton(Wm.SysDlg, 8, 172, 100, 'Вимкнути', 3, False);
+    if Power.CanReboot then
+      DlgButton(Wm.SysDlg, 114, 172, 140, 'Перезавантажити', 4, False);
+  end;
+  OpenDlgWindow(Wm, 272, H, @Wm.SysDlg, 'Система', Wm.SysId, Damage);
 end;
 
 procedure WmSystemOpen(var Wm: TWm; var Damage: TRegion);
@@ -1858,6 +1881,7 @@ end;
 procedure WmSystemTake(var Wm: TWm; var Damage: TRegion);
 var
   I: LongInt;
+  Msg: string;
 begin
   I := WinIndexById(Wm, Wm.SysId);
   if I < 0 then
@@ -1866,6 +1890,8 @@ begin
     Exit;
   end;
   case DlgTakeResult(Wm.SysDlg) of
+    3: OsPowerExecute(osPowerShutdown, Msg);
+    4: OsPowerExecute(osPowerReboot, Msg);
     1:
       begin
         RemoveWindow(Wm, I, Damage);          { перечитати файли }
