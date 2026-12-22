@@ -7,6 +7,8 @@ fail() {
     exit 1
 }
 
+OWNER_NAME=AHAPXICT
+LEGACY_OWNER_NAME=juv4uk
 OWNER_EMAIL=85576956+juv4uk@users.noreply.github.com
 remote_name=${1:-origin}
 repo_root=$(git rev-parse --show-toplevel) || fail "cannot locate repository root"
@@ -15,8 +17,8 @@ cleaner="$repo_root/scripts/clean-commit-message.sh"
 
 ident=$(git var GIT_COMMITTER_IDENT) || fail "cannot read GIT_COMMITTER_IDENT"
 case "$ident" in
-    "juv4uk <$OWNER_EMAIL>"*) ;;
-    *) fail "push must run under the owner's juv4uk GitHub account identity <$OWNER_EMAIL>" ;;
+    "$OWNER_NAME <$OWNER_EMAIL>"*) ;;
+    *) fail "new commits must use Git name $OWNER_NAME; authenticate the push as GitHub login juv4uk <$OWNER_EMAIL>" ;;
 esac
 
 tmp_dir=$(mktemp -d "${TMPDIR:-/tmp}/wsm-pre-push.XXXXXX") || fail "cannot create temporary directory"
@@ -165,7 +167,7 @@ check_commit_metadata() {
     original_file="$tmp_dir/check-original"
     git show -s --format=%B "$commit" > "$message_file" || fail "cannot read message for $commit"
     if grep -Fq 'AHAPXICT' "$message_file"; then
-        fail "commit $commit contains a code-only identifier in its message"
+        fail "commit $commit puts the owner Git display name in the message; keep it in Author/Committer metadata"
     fi
     cp "$message_file" "$original_file"
     sh "$cleaner" "$message_file" || fail "cannot inspect message for $commit"
@@ -179,20 +181,27 @@ check_commit_metadata() {
 $record
 EOF
 
-    if [ "$author_name" = "AHAPXICT" ] || [ "$committer_name" = "AHAPXICT" ]; then
-        fail "commit $commit uses a code-only identifier as Git identity"
+    case "$author_name" in
+        "$OWNER_NAME"|"$LEGACY_OWNER_NAME")
+            [ "$author_email" = "$OWNER_EMAIL" ] || fail "commit $commit has an invalid owner author email"
+            ;;
+    esac
+    if [ "$author_email" = "$OWNER_EMAIL" ]; then
+        case "$author_name" in
+            "$OWNER_NAME"|"$LEGACY_OWNER_NAME") ;;
+            *) fail "commit $commit has an unknown author name for the owner's account" ;;
+        esac
     fi
-    if [ "$author_name" = "juv4uk" ] && [ "$author_email" != "$OWNER_EMAIL" ]; then
-        fail "commit $commit has invalid juv4uk author email"
-    fi
-    if [ "$author_email" = "$OWNER_EMAIL" ] && [ "$author_name" != "juv4uk" ]; then
-        fail "commit $commit has an unknown author name for the owner's account"
-    fi
-    if [ "$committer_name" = "juv4uk" ] && [ "$committer_email" != "$OWNER_EMAIL" ]; then
-        fail "commit $commit has invalid juv4uk committer email"
-    fi
-    if [ "$committer_email" = "$OWNER_EMAIL" ] && [ "$committer_name" != "juv4uk" ]; then
-        fail "commit $commit has an unknown committer name for the owner's account"
+    case "$committer_name" in
+        "$OWNER_NAME"|"$LEGACY_OWNER_NAME")
+            [ "$committer_email" = "$OWNER_EMAIL" ] || fail "commit $commit has an invalid owner committer email"
+            ;;
+    esac
+    if [ "$committer_email" = "$OWNER_EMAIL" ]; then
+        case "$committer_name" in
+            "$OWNER_NAME"|"$LEGACY_OWNER_NAME") ;;
+            *) fail "commit $commit has an unknown committer name for the owner's account" ;;
+        esac
     fi
 }
 
