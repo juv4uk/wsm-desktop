@@ -11,8 +11,9 @@ uses wsm_mmio_map;
 
 type TTable=array[0..511] of QWord;
 var
-  Raw:array[0..4*512+511] of QWord;   { запас під вирівнювання по 4 КіБ }
+  Raw:array[0..8*512+511] of QWord;   { запас під вирівнювання по 4 КіБ }
   Pml4,Pdpt,Pd,Pt:PQWord;
+  Pdpt2,Pd2,Pt2:PQWord;               { окремий набір таблиць для другого вікна }
   W:TMmioWindow; W2:TMmioWindow; E:TMmioError; Checks,Failures:LongInt;
   RamLo,RamHi:QWord; V,V2,V0:QWord; I:LongInt;
 
@@ -32,6 +33,7 @@ begin
   FillChar(Raw,SizeOf(Raw),0);
   A:=(PtrUInt(@Raw[0])+4095) and not PtrUInt(4095);
   Pml4:=PQWord(A); Pdpt:=PQWord(A+4096); Pd:=PQWord(A+8192); Pt:=PQWord(A+12288);
+  Pdpt2:=PQWord(A+16384); Pd2:=PQWord(A+20480); Pt2:=PQWord(A+24576);
   RamLo:=0; RamHi:=QWord(1) shl 30;     { 0..1 ГіБ це ОЗП }
   { Імітуємо завантажувач: зайняті низькі слоти ядра й кілька високих. }
   Pml4[0]:=$1003; Pml4[256]:=$2003; Pml4[510]:=$3003; Pml4[509]:=$4003;
@@ -180,6 +182,24 @@ begin
     (Pdpt[0]=($8000 or 3)) and (Pd[0]=($9000 or 3)) and (Pt[0]=(QWord($800000000) or $1B)));
   Check('virt issued before the second init still resolves the same slot',
     WsmMmioWindowVirtual(W,QWord($800000000),V) and (V=V0));
+
+  { ---- контроль проти хибної відмови ---- }
+  { Ґард не має забороняти другому вікну жити поруч: зі СВОЇМИ чотирма
+    таблицями воно публікується в наступний вільний слот і має власну PT. }
+  Fresh;
+  Check('first window publishes into slot 508',
+    WsmMmioWindowMap(W,QWord($800000000),16,E) and (Pml4[508]=($7000 or 3)));
+  Check('a second window with its own tables still publishes',
+    WsmMmioWindowInit(W2,Pml4,Pdpt2,Pd2,Pt2,$A000,$B000,$C000,nil,@IsRam,E) and
+    WsmMmioWindowMap(W2,QWord($900000000),16,E) and (W2.Pml4Index=507) and
+    (Pml4[507]=($A000 or 3)) and (W2.Used=1));
+  Check('the two windows keep their own page tables',
+    (Pt2[0]=(QWord($900000000) or $1B)) and (Pt[0]=(QWord($800000000) or $1B)) and
+    (Pdpt2[0]=($B000 or 3)) and (Pdpt[0]=($8000 or 3)));
+  Check('both windows still resolve their own frames',
+    WsmMmioWindowVirtual(W,QWord($800000000),V) and
+    WsmMmioWindowVirtual(W2,QWord($900000000),V2) and (V<>V2) and
+    (W.Pml4Index<>W2.Pml4Index) and (V=W.VirtualBase) and (V2=W2.VirtualBase));
 
   FillChar(W,SizeOf(W),0);
   Check('uninitialised window is reported',(not WsmMmioWindowMap(W,QWord($800000000),16,E)) and (E=mmeNotInitialized));
