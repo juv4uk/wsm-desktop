@@ -72,6 +72,16 @@ function WsmFramesAlloc(var F: TWsmFrames): QWord;
   тоді не виділено нічого (часткового виділення немає). }
 function WsmFramesAllocRun(var F: TWsmFrames; Frames: QWord): QWord;
 
+{ Серія кадрів разом із парою адрес для іншої смуги (DMA, черги й кільця
+  контролера): фізична адреса, яку бачить пристрій, і вказівник, яким пише ядро.
+  VirtualDelta — зсув лінійного відображення: 0 для тотожного, база прямого
+  відображення інакше. MaxPhysical обмежує стелю фізичної адреси (0 — без межі),
+  тож контролер без AC64 дістає кадр нижче 4 GiB. False — відмова, і тоді не
+  виділено нічого. Чи VirtualDelta справді відображає цю пам'ять, перевіряє
+  викликач: модуль не припускає ні тотожного відображення, ні ввімкненого paging. }
+function WsmFramesAllocSpan(var F: TWsmFrames; Frames, MaxPhysical,
+  VirtualDelta: QWord; out Physical, VirtualAddress: QWord): Boolean;
+
 { Повернення кадрів у розподільник. False і жодних змін, якщо адреса не
   вирівняна, лежить поза проміжком, кількість нульова, кадр не входить у придатну
   область (дірка в карті, пам'ять завантажувача, кадр бітмапу) або кадр уже
@@ -154,26 +164,73 @@ begin
   Result := F.FrameCount;
 end;
 
-{ Початок серії з Frames вільних кадрів підряд, починаючи з Start.
-  High(QWord) — не знайдено. }
-function FindRun(const F: TWsmFrames; Start, Frames: QWord): QWord;
+{ Кінець придатного проміжку (не включно, як індекс кадру), у якому лежить
+  кадр Index: межа області карти. FrameCount — кадр поза придатною областю. }
+function RegionEndFor(const F: TWsmFrames; Index: QWord): QWord;
 var
-  Index, Run: QWord;
+  I: QWord;
+  R: PByte;
+  A, B, Addr: QWord;
+begin
+  Result := F.FrameCount;
+  if Index >= F.FrameCount then
+    Exit;
+  Addr := F.Base + Index * WSM_FRAME_BYTES;
+  I := 0;
+  while I < F.RegionCount do
+  begin
+    R := F.Regions + PtrUInt(I) * WSM_MEMMAP_REGION_BYTES;
+    if ReadU32(R + 16) = 0 then
+    begin
+      A := ReadU64(R);
+      if A < F.ReservedBelow then
+        A := F.ReservedBelow;
+      B := ReadU64(R + 8);
+      if B > F.MaxAddress then
+        B := F.MaxAddress;
+      A := AlignUp(A, WSM_FRAME_BYTES);
+      B := AlignDown(B, WSM_FRAME_BYTES);
+      if (B > A) and (Addr >= A) and (Addr < B) then
+        Exit((B - F.Base) div WSM_FRAME_BYTES);
+    end;
+    Inc(I);
+  end;
+end;
+
+{ Початок серії з Frames вільних кадрів підряд у межах [Start, Limit) і в межах
+  однієї придатної області карти: серія не переходить у сусідню область, бо тоді
+  її не можна було б звільнити одним викликом. High(QWord) — не знайдено. }
+function FindRun(const F: TWsmFrames; Start, Frames, Limit: QWord): QWord;
+var
+  Index, Run, RunEnd: QWord;
 begin
   Result := High(QWord);
+  if Limit > F.FrameCount then
+    Limit := F.FrameCount;
   Index := Start;
-  Run := 0;
-  while Index < F.FrameCount do
+  while Index < Limit do
   begin
-    if BitIsFree(F, Index) then
+    if not BitIsFree(F, Index) then
     begin
-      Inc(Run);
-      if Run = Frames then
-        Exit(Index + 1 - Frames);
-    end
-    else
-      Run := 0;
-    Inc(Index);
+      Inc(Index);
+      Continue;
+    end;
+    RunEnd := RegionEndFor(F, Index);
+    if RunEnd > Limit then
+      RunEnd := Limit;
+    Run := 0;
+    while Index < RunEnd do
+    begin
+      if BitIsFree(F, Index) then
+      begin
+        Inc(Run);
+        if Run = Frames then
+          Exit(Index + 1 - Frames);
+      end
+      else
+        Run := 0;
+      Inc(Index);
+    end;
   end;
 end;
 
@@ -464,9 +521,9 @@ begin
   Result := 0;
   if (not F.Initialized) or (Frames = 0) or (Frames > F.FreeFrames) then
     Exit;
-  Start := FindRun(F, F.Hint, Frames);
+  Start := FindRun(F, F.Hint, Frames, F.FrameCount);
   if Start = High(QWord) then
-    Start := FindRun(F, 0, Frames);
+    Start := FindRun(F, 0, Frames, F.FrameCount);
   if Start = High(QWord) then
     Exit;                            { серії немає — явна відмова, нічого не виділено }
   Index := Start;
@@ -478,6 +535,47 @@ begin
   Dec(F.FreeFrames, Frames);
   F.Hint := Start + Frames;
   Result := F.Base + Start * WSM_FRAME_BYTES;
+end;
+
+function WsmFramesAllocSpan(var F: TWsmFrames; Frames, MaxPhysical,
+  VirtualDelta: QWord; out Physical, VirtualAddress: QWord): Boolean;
+var
+  Index, Limit: QWord;
+begin
+  Physical := 0;
+  VirtualAddress := 0;
+  Result := False;
+  if (not F.Initialized) or (Frames = 0) or (Frames > F.FreeFrames) then
+    Exit;
+  Limit := F.FrameCount;
+  if MaxPhysical <> 0 then
+  begin
+    if MaxPhysical <= F.Base then
+      Exit;                          { стеля нижча за перший придатний кадр }
+    Index := (MaxPhysical - F.Base) div WSM_FRAME_BYTES;
+    if Index < Limit then
+      Limit := Index;
+  end;
+  if Limit < Frames then
+    Exit;                            { під стелею не вміщається навіть серія }
+
+  Index := FindRun(F, F.Hint, Frames, Limit);
+  if Index = High(QWord) then
+    Index := FindRun(F, 0, Frames, Limit);
+  if Index = High(QWord) then
+    Exit;
+
+  Limit := Index;
+  while Limit < Index + Frames do
+  begin
+    SetBit(F, Limit, True);
+    Inc(Limit);
+  end;
+  Dec(F.FreeFrames, Frames);
+  F.Hint := Index + Frames;
+  Physical := F.Base + Index * WSM_FRAME_BYTES;
+  VirtualAddress := Physical + VirtualDelta;
+  Result := True;
 end;
 
 function WsmFramesRelease(var F: TWsmFrames; Address, Frames: QWord): Boolean;
