@@ -243,10 +243,9 @@ printf 'sendkey a\n' | socat - "UNIX-CONNECT:$MONITOR" > "$RUN/monitor-key-initi
 wait_marker "WSM-K1 KEY" "$WSM_K1_INPUT_TIMEOUT" || exit 1
 
 # Стіл той самий, що в живій системі: значки й меню (vy_scene.BuildBootDesktop),
-# події йдуть у спільний обробник vy_core. Декодер стартує в (240,135):
-# полотно 480x270, на Full HD масштаб x4.
-PX=240
-PY=135
+# події йдуть у спільний обробник vy_core. Декодер стартує в (480,270).
+PX=480
+PY=270
 # Довести вказівник у точку кадру кроками, які вміщуються в пакет PS/2.
 goto() {
   local tx=$1 ty=$2 dx dy
@@ -281,7 +280,7 @@ wait_more() {
 }
 
 # Подвійний клік по значку Командера відкриває вікно.
-goto 433 36
+goto 913 36
 button 1; button 0; button 1; button 0
 wait_marker "WSM-WM OPENED id=" "$WSM_K1_INPUT_TIMEOUT" || exit 1
 read -r WID WX WY < <(sed -n 's/^WSM-WM OPENED id=\([0-9]*\) x=\([0-9]*\) y=\([0-9]*\).*/\1 \2 \3/p' "$SERIAL" | head -1)
@@ -345,9 +344,9 @@ wait_more "WSM-WM MENU closed" "$menu_closed_before"
 # Exercise the native logical-canvas setting through the real system UI.
 # Ctrl+Alt+Del opens system actions. Three forward Tabs select Settings from
 # the safe default Cancel button; Enter opens Settings -> Screen; Up chooses
-# 960x540; Enter applies it with a ten-second rollback.
-small_marker="WSM-K1 SCREEN canvas=960x540 scale=2"
-default_marker="WSM-K1 SCREEN canvas=480x270 scale=4"
+# 480x270; Enter applies it with a ten-second rollback.
+small_marker="WSM-K1 SCREEN canvas=480x270 scale=4"
+default_marker="WSM-K1 SCREEN canvas=960x540 scale=2"
 opened_before=$(seen "WSM-WM OPENED id=")
 small_before=$(seen "$small_marker")
 default_before=$(seen "$default_marker")
@@ -358,7 +357,7 @@ key tab
 key tab
 key ret
 key ret
-key down
+key up
 key ret
 wait_more "$small_marker" "$small_before"
 wait_more "$default_marker" "$default_before"
@@ -375,7 +374,7 @@ key tab
 key tab
 key ret
 key ret
-key down
+key up
 key ret
 wait_more "$small_marker" "$small_before"
 key tab

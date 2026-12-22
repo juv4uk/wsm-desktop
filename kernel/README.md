@@ -45,7 +45,7 @@ Upstream inputs зафіксовані на `f5b78005d448d91bb3f1e3688e49cd47bc4
 - `kernel/src/wsm.gop_surface.pas`: `wsm-os-lisp/src/wsm.gop_surface.pas`.
 - `kernel/src/wsm.desktop.pas`: місток між `ui/src/vy_wm` і GOP ([ONE-WM.md](ONE-WM.md)).
 - `kernel/fetch-bootloader.sh` отримує `artifacts/bootx64.efi` (blob SHA `6178ad2aec669fa0727552c37c5bd16d7fa81ef4`) та `src/bootloader-config.bin` (blob SHA `3eec812997bbd748b9fb8ae5dd9694985f32181b`) після перевірки Git blob ID.
-- `kernel/tools/wsm_boot_config.lpr` на native FPC 3.3.1 формує конфіг із незмінного 133-байтового upstream-шаблону: перевіряє, що мінімум GOP не задано: лишається поточний режим прошивки, тож стартують і QEMU 640×480, і монітор Full HD. Згенерований конфіг має pinned Git blob SHA `3eec812997bbd748b9fb8ae5dd9694985f32181b`; після link ядро звіряє `.bootloader-config` саме з цим результатом. `BOOTX64.EFI` не перебудовується й не патчиться.
+- `kernel/tools/wsm_boot_config.lpr` на native FPC 3.3.1 формує конфіг із незмінного 133-байтового upstream-шаблону: перевіряє, що мінімум GOP не задано: лишається поточний режим прошивки, тож стартують і QEMU 960×540, і монітор Full HD. Згенерований конфіг має pinned Git blob SHA `3eec812997bbd748b9fb8ae5dd9694985f32181b`; після link ядро звіряє `.bootloader-config` саме з цим результатом. `BOOTX64.EFI` не перебудовується й не патчиться.
 
 ABI описано в `docs/TARGET-BOOT-HANDOFF-ABI.md` і `docs/GOP-CONSOLE.md`; framebuffer layout виміряний для `bootloader_api 0.11.17`.
 

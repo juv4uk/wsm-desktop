@@ -52,13 +52,13 @@ uses vy_os;
 
 function ScreenDefaultCanvas: LongInt;
 begin
+  {$IFDEF VY_CANVAS_SMALL}
+  Result := 0;
+  {$ELSE}
   {$IFDEF VY_CANVAS_LARGE}
   Result := 2;
   {$ELSE}
-  {$IFDEF VY_CANVAS_STANDARD}
   Result := 1;
-  {$ELSE}
-  Result := 0;
   {$ENDIF}
   {$ENDIF}
 end;
