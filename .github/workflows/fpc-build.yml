@@ -179,6 +179,20 @@ jobs:
       - name: Kistochka DDC self-test
         run: make -C tools/pascal kistochka-ddc-selftest
 
+      # Ці три цілі лежали в боргу tests/make-selftest-unwired.txt з причиною
+      # «стан невідомий»: у середовищі автора не було libc6-dev, тож зібрати й
+      # прогнати їх локально не вдалося. Тепер стан каже CI, а не припущення
+      # (сторож: tests/make-selftest-executed.sh). Четверта, pascal-subset,
+      # виявилася червоною — її повернуто в борг із точними числами.
+      - name: Bazar package id self-test
+        run: make -C tools/pascal bazar-package-id-selftest
+
+      - name: Latynka self-test
+        run: make -C tools/pascal latynka-selftest
+
+      - name: Profile slug self-test
+        run: make -C tools/pascal profile-slug-selftest
+
       - name: Komora format types self-test (ADR 0044)
         run: make -C tools/pascal wsm-komora-types-selftest
 

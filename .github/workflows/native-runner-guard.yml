@@ -42,6 +42,14 @@ jobs:
         run: sh scripts/check-lf-line-endings.sh
       - name: Reject compiled binaries in the tracked tree
         run: bash tests/test-tracked-binaries.sh
+      - name: Test the check-scripts guard against fresh and stale cases
+        run: sh tests/check-scripts-referenced.sh --selftest
+      - name: Require every scripts/check-*.sh to be reachable from CI
+        run: sh tests/check-scripts-referenced.sh
+      - name: Test the nested-comment guard against fresh and stale cases
+        run: sh tests/test-pascal-comment-nesting.sh
+      - name: Reject nested block comments in Pascal sources
+        run: sh scripts/check-pascal-comment-nesting.sh
       - name: Test commit and push identity guards
         run: |
           sh -n .githooks/pre-commit
