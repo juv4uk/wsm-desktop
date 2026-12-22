@@ -1,7 +1,8 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 WSM Desktop authors }
-{ Самотест wsm_komora_commit: запис, заміна, багато поколінь і зникнення живлення
-  на кожному записі (зокрема з наполовину записаним блоком). Том у пам'яті. }
+{ Самотест wsm_komora_commit: запис, заміна, багато поколінь, зникнення живлення
+  на кожному записі (зокрема з наполовину записаним блоком) і відкат на старше
+  покоління, який переживає повторне відкриття тому. Том у пам'яті. }
 {$mode objfpc}{$H+}{$CODEPAGE UTF8}
 program wsm_komora_commit_selftest;
 
@@ -27,9 +28,11 @@ var
   Vol: TKmVolume;
   Work: TKmCommitWork;
   Failures: Integer = 0;
+  Checks: Integer = 0;
 
 procedure Check(Ok: Boolean; const What: string);
 begin
+  Inc(Checks);
   if not Ok then
   begin
     WriteLn('FAIL: ', What);
@@ -212,11 +215,107 @@ begin
   Check(Done and (Cut > 5), 'перебрано всі точки обриву');
 end;
 
+{ Відкат: старий вміст стає чинним і лишається таким після відкриття тому. }
+procedure Rollback;
+var
+  Count: QWord;
+begin
+  Format_;
+  Check(Put('settings', 'settings.conf', 'old') = KmOk, 'відкат: підготовка 1');
+  Check(Put('note', 'note.txt', 'memo') = KmOk, 'відкат: підготовка 2');
+  Check(Put('settings', 'settings.conf', 'new') = KmOk, 'відкат: підготовка 3');
+  Check((Open = KmOk) and (Vol.Slot.Generation = 4), 'відкат: покоління 4');
+  Check((KmRingCount(Vol, Count) = KmOk) and (Count = 4), 'відкат: чотири кільця');
+
+  { Кільце 2 описує покоління 3: settings=old і note=memo. }
+  Check(KmRollback(Vol, @DiskWrite, @DiskFlush, 2, Work) = KmOk, 'відкат до кільця 2');
+  Check(Open = KmOk, 'відкат: том відкривається');
+  Check(Vol.Slot.Generation = 5, 'відкат: нове покоління 5');
+  Check(Get('settings', 'settings.conf') = 'old', 'відкат: старий вміст');
+  Check(Get('note', 'note.txt') = 'memo', 'відкат: сусідній пакет цілий');
+  Check((KmRingCount(Vol, Count) = KmOk) and (Count = 5), 'відкат: кільце додано');
+
+  { Перезавантаження: том відкривається знову й бачить саме відкат. }
+  Check(Open = KmOk, 'відкат: відкриття після reboot');
+  Check(Get('settings', 'settings.conf') = 'old', 'відкат пережив reboot');
+
+  { Поворот назад (redo): кільце 3 — покоління 4, settings=new. }
+  Check(KmRollback(Vol, @DiskWrite, @DiskFlush, 3, Work) = KmOk, 'redo до кільця 3');
+  Check((Open = KmOk) and (Vol.Slot.Generation = 6), 'redo: покоління 6');
+  Check(Get('settings', 'settings.conf') = 'new', 'redo: новий вміст');
+
+  { Після відкату том живий: запис і читання далі. }
+  Check(Put('extra', 'extra.txt', 'z') = KmOk, 'запис після відкату');
+  Check((Open = KmOk) and (Get('extra', 'extra.txt') = 'z'), 'читання після відкату');
+  Check(Get('settings', 'settings.conf') = 'new', 'відкат не зіпсував індекс');
+
+  { Відмова на неіснуючому кільці. }
+  Check((Open = KmOk) and (KmRingCount(Vol, Count) = KmOk), 'відмова: том і кільця');
+  Check(KmRollback(Vol, @DiskWrite, @DiskFlush, Count, Work) = KmErrArg,
+    'відкат на неіснуюче кільце відмовляє');
+  Check((Open = KmOk) and (Get('settings', 'settings.conf') = 'new'),
+    'відмова у відкаті не зіпсувала том');
+
+  { Порожній том: відкат на єдине кільце дає нове покоління без вмісту. }
+  Format_;
+  Check(Open = KmOk, 'порожній відкат: відкриття');
+  Check(KmRollback(Vol, @DiskWrite, @DiskFlush, 0, Work) = KmOk, 'відкат порожнього тому');
+  Check((Open = KmOk) and (Vol.Slot.Generation = 2), 'порожній відкат: покоління 2');
+  Check(Get('settings', 'settings.conf') = '<none>', 'порожній відкат: вмісту нема');
+  Check(Put('settings', 'settings.conf', 'after') = KmOk, 'порожній відкат: запис далі');
+  Check((Open = KmOk) and (Get('settings', 'settings.conf') = 'after'),
+    'порожній відкат: читання далі');
+end;
+
+{ Обрив живлення на кожному записі відкату: старий або відкочений стан. }
+procedure RollbackCuts(Torn: Boolean);
+var
+  Cut, R: Integer;
+  Before: array of Byte;
+  Now_: string;
+  Done: Boolean;
+begin
+  Format_;
+  Check(Put('settings', 'settings.conf', 'old') = KmOk, 'відкат-обрив: підготовка 1');
+  Check(Put('note', 'note.txt', 'memo') = KmOk, 'відкат-обрив: підготовка 2');
+  Check(Put('settings', 'settings.conf', 'new') = KmOk, 'відкат-обрив: підготовка 3');
+  Before := Copy(Disk.Data);
+  Cut := 0;
+  Done := False;
+  repeat
+    Disk.Data := Copy(Before);
+    Disk.Writes := 0;
+    Disk.Dead := False;
+    Disk.CutAt := Cut;
+    Disk.Torn := Torn;
+    Check(Open = KmOk, 'відкат-обрив: відкриття перед відкатом');
+    R := KmRollback(Vol, @DiskWrite, @DiskFlush, 2, Work);
+    Done := R = KmOk;
+    Disk.Dead := False;
+    Disk.CutAt := -1;
+    Check(Open = KmOk, 'відкат-обрив: том відкривається');
+    Now_ := Get('settings', 'settings.conf');
+    Check((Now_ = 'old') or (Now_ = 'new'), 'відкат-обрив: старий або відкочений: ' + Now_);
+    Check(Get('note', 'note.txt') = 'memo', 'відкат-обрив: сусідній пакет цілий');
+    if Done then
+      Check(Now_ = 'old', 'відкат-обрив: успішний відкат видно');
+    { після обриву том приймає новий запис }
+    Check(Put('after', 'after.txt', 'a') = KmOk, 'відкат-обрив: запис після обриву');
+    Check((Open = KmOk) and (Get('after', 'after.txt') = 'a'),
+      'відкат-обрив: читання після обриву');
+    Inc(Cut);
+  until Done or (Cut > 100);
+  Check(Done and (Cut > 3), 'відкат-обрив: перебрано всі точки обриву');
+end;
+
 begin
   Basics;
   PowerCuts(False);
   PowerCuts(True);
+  Rollback;
+  RollbackCuts(False);
+  RollbackCuts(True);
   if Failures > 0 then
     Halt(1);
-  WriteLn('wsm-komora-commit-selftest: PASS');
+  WriteLn('wsm-komora-commit-selftest: PASS (', Checks, ' перевірок)');
 end.
