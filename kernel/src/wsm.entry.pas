@@ -32,6 +32,8 @@ uses
   wsm_block_info,
   vy_os_types,
   vy_os,
+  vy_actions_system,
+  vy_desk_app,
   wsm.acpi,
   wsm.kernel_power,
   wsm.input;
@@ -99,6 +101,8 @@ var
   ClockSeen: QWord;
   ClockY, ClockMo, ClockD, ClockH, ClockMi, ClockS: LongInt;
   MoveLogged: QWord;
+  DeskCap: TPowerCapability;
+  DeskReason: AnsiString;
 
   { Рух миші пишемо в порт не частіше ніж раз на 200 тактів (PIT 1000 Гц, тобто 0,2 с): вивід кожного
     пакета гальмує курсор. Остання позиція завжди доходить. }
@@ -169,6 +173,35 @@ begin
     WsmKernelPowerInit(PowerInfo);
   OsSetPowerHooks(WsmKernelPowerCapability, @WsmKernelPowerExecute);
   WsmKernelPowerReport;
+
+  { Стіл уже зареєстрований: WsmDesktopInit вище кличе ProgramsRegister, а той —
+    DeskRegister(DeskHostCapability). У ту мить хуків живлення ще не було, тож
+    можливість була нульова і обидві дії стали вимкненими з причиною
+    «Хост-режим». Тепер можливість відома. Без цього кроку «Вимкнути» й
+    «Перезавантажити» лишаються сірими назавжди, хоч ядро їх уміє: Крона
+    відхиляє вимкнену дію, і стіл до виконавця не доходить.
+    Маркер нижче — доказ для приймання, що можливість дійшла саме до стола. }
+  DeskCap := DeskHostCapability;
+  if DeskApplyCapability(DeskCap) then
+  begin
+    Say('WSM-POWER desk');
+    if DeskCap.CanShutdown then
+      Say(' shutdown=yes')
+    else
+      Say(' shutdown=no');
+    if DeskCap.CanReboot then
+      Say(' reboot=yes')
+    else
+      Say(' reboot=no');
+    Say(#10);
+  end
+  else
+  begin
+    Say('WSM-POWER desk=FAIL reason=');
+    DeskReason := DeskError;
+    Say(PAnsiChar(DeskReason));
+    Say(#10);
+  end;
 
   Status := WsmKernelInputInit(SavedBootInfo);
   if Status <> 0 then

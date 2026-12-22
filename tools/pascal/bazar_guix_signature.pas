@@ -23,7 +23,7 @@
     VerifyGuixNarInfoSignature(NarInfoBytes, '/etc/wsm/bazar/trusted-keys',
                                Signer, ErrorText)
 
-  Файл ключа - звичайний Guix public-key S-expression (*.pub).
+  Файл ключа - звичайний Guix public-key S-expression ⟨*.pub).
 }
 {$mode objfpc}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
 unit bazar_guix_signature;

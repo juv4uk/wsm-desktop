@@ -1133,9 +1133,14 @@ begin
       мовчки покласти туди PChar означало б читати довжину з чужих байтів. }
     AssignableDesc := (E.Cls = ecP) and (E.Desc = D)
   else if IsPointerDesc(D) then
-    { Pointer (Target = -1) сумісний з будь-яким вказівником в обидва боки. }
+    { FPC mode: будь-який вказівник сумісний з будь-яким іншим вказівником.
+      Це не послаблення: вказівник завжди вісім байтів, тож образ той самий,
+      а тип цілі задає ліва частина. Саме на цьому тримався
+      `PChar := @ByteArray[0]` у kistochka_koi8u_literals.pas: FPC приймав,
+      Кісточка відмовляла ceTypeMismatch. }
     AssignableDesc := (E.Cls = ecP) and ((E.Desc = -1) or (E.Desc = D) or
-      (Descs[D].Target = -1) or ((E.Desc >= 0) and (Descs[E.Desc].Target = -1)))
+      (Descs[D].Target = -1) or ((E.Desc >= 0) and
+       ((Descs[E.Desc].Kind = dkPointer) or (Descs[E.Desc].Target = -1))))
   else
     AssignableDesc := Assignable(ScalarOf(D), E);
 end;
@@ -1379,7 +1384,7 @@ end;
 
   Сканування йде по всьому тексту, але повз коментарі, рядкові літерали й
   початкову букву самої директиви: згадка H+ у коментарі режим не міняє.
-  Коментарі { } і (* *) розпізнаються так само, як у лексері (лише (* *)
+  Коментарі ⟨ ⟩ і ⟨* *⟩ розпізнаються так само, як у лексері (лише ⟨* *⟩
   вкладається), // - до кінця рядка. Знайдена директива - відмова: безпечніше
   відмовити, ніж тихо підмінити AnsiString на ShortString. }
 function SourceDeclaresLongStrings(Source: PChar; Length: LongInt): Boolean;
@@ -2852,7 +2857,7 @@ begin
 end;
 
 { Адреса в rax зсувається на елемент масиву; межі не перевіряються, як у FPC
-  без {$R+}. }
+  без ⟨$R+⟩. }
 procedure StepIndex(var D: LongInt; IndexNode: TAstNodeId);
 var
   E: TExpr;
@@ -3479,8 +3484,13 @@ begin
   Designator(Node, ArgDesc, Writable);
   { const-параметр можна передати далі в const: читати дозволено.
     У var - ні, інакше сталу передали б туди, де її змінять. }
+  { const-параметр-вказівник приймає будь-який вказівник, як FPC: адреса
+    передається тим самим словом, а розіменування йде за типом параметра.
+    `var` лишається точно типовим - там місце змінюють, і підміна типу
+    означала б запис не тієї ширини. }
   if (Failure = ceNone) and
-     ((ArgDesc <> D) or ((not Writable) and not AllowReadOnly)) then
+     ((ArgDesc <> D) or ((not Writable) and not AllowReadOnly)) and
+     not (AllowReadOnly and IsPointerDesc(ArgDesc) and IsPointerDesc(D)) then
     Fail(ceTypeMismatch, Node);
 end;
 
@@ -7855,7 +7865,7 @@ begin
         Continue;
       end;
     end;
-    { Типізована константа `C: T = v` зі скалярним T ({$J-}: лише читання). }
+    { Типізована константа `C: T = v` зі скалярним T (⟨$J-⟩: лише читання). }
     if (Name >= 0) and (Value <> Name) and
        (Tree^.Nodes[Name].NextSibling >= 0) and
        (Tree^.Nodes[Name].NextSibling <> Value) and

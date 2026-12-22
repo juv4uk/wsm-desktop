@@ -142,6 +142,15 @@ else
   grep -aF 'WSM-POWER capability' "$OUT/shutdown.serial.txt" | head -1
 fi
 
+# Стіл реєструється до появи хуків живлення, тому можливість треба застосувати
+# окремо. Маркер доводить, що вона дійшла саме до стола, а не лише до ядра.
+if grep -aqF 'WSM-POWER desk shutdown=yes reboot=yes' "$OUT/shutdown.serial.txt"; then
+  pass "desk: power actions received the live capability"
+else
+  fail "desk: power actions did not receive the live capability"
+  grep -aF 'WSM-POWER desk' "$OUT/shutdown.serial.txt" | head -1
+fi
+
 echo "POWER_QEMU_FAILURES=$failures"
 if [[ $failures -gt 0 ]]; then
   echo "POWER_QEMU=FAIL"

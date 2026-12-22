@@ -490,6 +490,16 @@ begin
   Event := GItems[GHead];
   GHead := (GHead + 1) mod WSM_INPUT_QUEUE_CAP;
   Dec(GCount);
+  { Поспіль кілька рухів миші: потрібне лише останнє положення, інакше стіл
+    малює кожен проміжний крок і вікно відстає від курсора. Натискання й
+    клавіші між ними не переставляються. }
+  while (Event.Kind = WSM_EV_MOUSE_MOVE) and (GCount > 0) and
+        (GItems[GHead].Kind = WSM_EV_MOUSE_MOVE) do
+  begin
+    Event := GItems[GHead];
+    GHead := (GHead + 1) mod WSM_INPUT_QUEUE_CAP;
+    Dec(GCount);
+  end;
   Result := True;
 end;
 
