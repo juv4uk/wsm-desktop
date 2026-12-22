@@ -7,7 +7,7 @@ program vy_action_search_window_selftest;
 uses
   cwstring, SysUtils, vy_region, vy_frame, vy_cells, vy_wm, vy_events,
   vy_cmd, vy_core, vy_scene, vy_app, vy_actions, vy_layout,
-  vy_action_search_window;
+  vy_action_search_window, vy_out;
 
 var
   Wm: TWm;
@@ -78,6 +78,26 @@ begin
   SendKey(kLeft, 0);
 end;
 
+{ Знімає реальний кадр відкритого вікна для окремого еталона CI. }
+procedure CaptureSearchWindow;
+var
+  Path, ErrorText: string;
+begin
+  WmPaintAll(Wm, Frame);
+  if DirectoryExists('ui/build') then
+    Path := 'ui/build/action-search-window.pbm'
+  else
+    Path := 'build/action-search-window.pbm';
+  ErrorText := '';
+  if FileExists(Path) and not DeleteFile(Path) then
+    ErrorText := 'не вдалося прибрати попередній тимчасовий кадр'
+  else
+    ErrorText := WritePbm(Frame, Path);
+  Check('кадр вікна пошуку записано', ErrorText = '');
+  if ErrorText <> '' then
+    WriteLn(ErrorText);
+end;
+
 function ListRow(Row: LongInt): string;
 begin
   Result := Wm.ActionSearchDlg.Ctl[ActionSearchListControl].Items[Row];
@@ -124,6 +144,7 @@ begin
     (Wm.ActionSearch.Count = 1) and (Pos('Проба: Знайти', ListRow(0)) = 1));
   Check('результат показує затверджене сполучення Ctrl+F',
     Pos('Ctrl+F', ListRow(0)) > 0);
+  CaptureSearchWindow;
 
   SendKey(kEnter, 0);
   Check('Enter закриває пошук', Wm.ActionSearchId = 0);
