@@ -537,6 +537,9 @@ jobs:
       - name: Розбір областей пам'яті, самотест
         run: build/fpc/wsm_memmap_selftest
 
+      - name: K2 фізичний розподільник 4-КіБ фреймів, самотест
+        run: build/fpc/wsm_frames_selftest
+
       - name: K6 відображення MMIO (PCI BAR), самотест
         run: build/fpc/wsm_mmio_map_selftest
 
