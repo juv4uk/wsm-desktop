@@ -108,6 +108,7 @@ foreach ($name in $disks.Keys) {
     }
 }
 
+# 8 MiB VGA BAR limits OVMF's fixed GOP table; xres/yres only prefer EDID.
 $width, $height = $Resolution -split 'x'
 $board = 'manufacturer=Gigabyte Technology Co. Ltd.,product=H170-Gaming 3'
 $machine = @(
