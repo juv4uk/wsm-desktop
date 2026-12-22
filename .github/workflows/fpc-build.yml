@@ -154,6 +154,9 @@ jobs:
       - name: Профіль текстового подання (типовий KOI8-U, #2506)
         run: make -C tools/pascal text-profile-selftest
 
+      - name: Latunka self-test (FPC 3.3.1)
+        run: make -C tools/pascal latunka-selftest
+
       - name: Bazar system manifest self-test
         run: make -C tools/pascal bazar-manifest-selftest
 
