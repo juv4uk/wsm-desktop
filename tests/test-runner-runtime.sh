@@ -326,8 +326,8 @@ expect_rejected "$cache_builder" "AWK in Bazar cache builder"
 
 bootloader_fetch="$TMP/bootloader-fetch"
 make_fixture "$bootloader_fetch"
-printf '%s\n' 'python3 -m http.server' > "$bootloader_fetch/kernel/fetch-bootloader.sh"
-expect_rejected "$bootloader_fetch" "Python in nested UEFI bootloader helper"
+printf '%s\n' 'python3 -m http.server' > "$bootloader_fetch/kernel/build-uefi-image.sh"
+expect_rejected "$bootloader_fetch" "Python in nested UEFI build helper"
 
 package_install="$TMP/package-install"
 make_fixture "$package_install"
