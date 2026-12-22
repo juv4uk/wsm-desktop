@@ -73,10 +73,13 @@ function WsmFramesAlloc(var F: TWsmFrames): QWord;
 function WsmFramesAllocRun(var F: TWsmFrames; Frames: QWord): QWord;
 
 { Повернення кадрів у розподільник. False і жодних змін, якщо адреса не
-  вирівняна, лежить поза проміжком, кількість нульова або кадр уже вільний
-  (подвійне звільнення не проходить мовчки). }
+  вирівняна, лежить поза проміжком, кількість нульова, кадр не входить у придатну
+  область (дірка в карті, пам'ять завантажувача, кадр бітмапу) або кадр уже
+  вільний (подвійне звільнення не проходить мовчки). }
 function WsmFramesRelease(var F: TWsmFrames; Address, Frames: QWord): Boolean;
 
+{ Чи можна цей кадр видати: придатний і вільний. Непридатний кадр ніколи не
+  «вільний», навіть якщо його біт колись скинули помилкою. }
 function WsmFramesIsFree(const F: TWsmFrames; Address: QWord): Boolean;
 
 function WsmFramesStats(const F: TWsmFrames): TWsmFrameStats;
