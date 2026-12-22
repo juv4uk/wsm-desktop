@@ -213,7 +213,19 @@ jobs:
           make -C tools/pascal koi8-u-selftest
 
       - name: KOI8-U iconv self-test against glibc
-        run: make -C tools/pascal koi8u-iconv-selftest
+        run: |
+          set -o pipefail
+          log=${RUNNER_TEMP:-/tmp}/koi8u-iconv.log
+          # Самотест друкує SKIP і виходить з 0, якщо немає зібраного двійника
+          # або glibc iconv. Для CI це тихий зелений: крок мусить відрізняти
+          # «перевірено» від «пропущено», інакше доказу немає.
+          make -C tools/pascal koi8u-iconv-selftest 2>&1 | tee "$log"
+          if grep -q 'SKIP' "$log"; then
+            echo "::error::iconv самотест пропущено, а не виконано"; exit 1
+          fi
+          if ! grep -q 'перевірок' "$log"; then
+            echo "::error::iconv самотест не надрукував вердикт"; exit 1
+          fi
 
       - name: Komora format types self-test (ADR 0044)
         run: make -C tools/pascal wsm-komora-types-selftest
