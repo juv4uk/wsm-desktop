@@ -26,6 +26,7 @@ type
     Screen: TScreenCfg;
     KeyDelay, KeyRate: LongInt;
     MouseDouble, MouseSpeed: LongInt;
+    MouseCaptured: LongInt;                              { 0 вільна, 1 захоплена }
     ClockFmt: LongInt;
     ClockZone: LongInt;                                  { номер у ClockZoneNames; 0 = Київ }
     DockShow, DockInfo, DockLayout: LongInt;            { док: видимість, місце годинника, розкладка }
@@ -79,6 +80,7 @@ begin
   P.KeyRate := RepRateSel;
   P.MouseDouble := DblSel;
   P.MouseSpeed := PtrSel;
+  P.MouseCaptured := PtrCaptured;
   P.ClockFmt := vy_clock.ClockFmt;
   P.ClockZone := vy_clock.ClockZone;
   P.DockShow := vy_dock.DockShow;
@@ -112,6 +114,7 @@ begin
   ScreenCfg := P.Screen;
   RepApply(P.KeyDelay, P.KeyRate);
   MouseApply(P.MouseDouble, P.MouseSpeed);
+  PtrCaptured := P.MouseCaptured;
   ClockApply(P.ClockFmt);
   ClockZoneApply(P.ClockZone);
   DockApply(P.DockShow, P.DockInfo, P.DockLayout);
@@ -144,6 +147,7 @@ begin
     'keyboard.rate=' + IntToStr(Cfg.KeyRate) + LineEnding +
     'mouse.double=' + IntToStr(Cfg.MouseDouble) + LineEnding +
     'mouse.speed=' + IntToStr(Cfg.MouseSpeed) + LineEnding +
+    'mouse.captured=' + IntToStr(Cfg.MouseCaptured) + LineEnding +
     'clock.format=' + IntToStr(Cfg.ClockFmt) + LineEnding +
     'clock.zone=' + IntToStr(Cfg.ClockZone) + LineEnding +
     'dock.show=' + IntToStr(Cfg.DockShow) + LineEnding +
@@ -234,6 +238,13 @@ begin
         if (Err <> 0) or (V < 0) or (V >= PtrCount) then
           Exit('рядок ' + IntToStr(I + 1) + ': mouse.speed поза 0..' + IntToStr(PtrCount - 1));
         Tmp.MouseSpeed := V;
+      end
+      else if Key = 'mouse.captured' then
+      begin
+        Val(Value, V, Err);
+        if (Err <> 0) or (V < 0) or (V > 1) then
+          Exit('рядок ' + IntToStr(I + 1) + ': mouse.captured поза 0..1');
+        Tmp.MouseCaptured := V;
       end
       else if Key = 'clock.format' then
       begin
