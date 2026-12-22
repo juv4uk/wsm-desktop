@@ -3358,6 +3358,11 @@ begin
     EmitTempAddress(Offset);
 end;
 
+{ Операнди AnsiString описані нижче, біля конкатенації; тут потрібні вже
+  для присвоєння символа в string. }
+function IsCharOperandNode(Node: TAstNodeId): Boolean; forward;
+procedure EmitAnsiFromChar(Node: TAstNodeId); forward;
+
 procedure ExpressionForDesc(Node: TAstNodeId; D: LongInt);
 var
   E, Folded: TExpr;
@@ -3390,6 +3395,14 @@ begin
       Offset := PoolAddAnsiString(Inner);
       if Failure = ceNone then
         LoadPoolAddress(Offset, Inner);
+      Exit;
+    end;
+    { Символ-значення в AnsiString: FPC робить рядок із одного знака.
+      Без цієї гілки `Result := Chr(Ord('0') + V)` у kernel/wsm_block_info.pas
+      відмовляв ceTypeMismatch на присвоєнні Char у string. }
+    if IsCharOperandNode(Node) then
+    begin
+      EmitAnsiFromChar(Node);
       Exit;
     end;
   end;
@@ -4175,6 +4188,12 @@ end;
 
 function ByRefCallResultDesc(Node: TAstNodeId): LongInt; forward;
 
+{ Операнди конкатенації AnsiString описані нижче, біля порівнянь. }
+function AnsiOperandDesc(Node: TAstNodeId): LongInt; forward;
+function IsAnsiOperand(Node: TAstNodeId): Boolean; forward;
+function EmitAnsiOperand(Node: TAstNodeId): Boolean; forward;
+
+
 { ---------- конкатенація ShortString ---------- }
 
 { Чи вузол позначає рядкове ЗНАЧЕННЯ в підмножині: рядковий або символьний
@@ -4182,6 +4201,58 @@ function ByRefCallResultDesc(Node: TAstNodeId): LongInt; forward;
   прихованим вказівником, або така сама конкатенація. Питаємо ДО виклику
   Expression: у літерала Expression дає адресу в пулі без байта довжини, а
   конкатенації потрібен саме блок ShortString. }
+{ Операнд-символ: у режимі H+ `Char + Char` - це AnsiString із двох знаків,
+  а не арифметика. Питаємо ДО Expression: значення символу в rax - байт, а
+  конкатенації потрібен блок із заголовком. }
+function IsCharOperandNode(Node: TAstNodeId): Boolean;
+var
+  Inner: TAstNodeId;
+  Symbol: TSymbol;
+  Callee, Routine: LongInt;
+  D: LongInt;
+begin
+  IsCharOperandNode := False;
+  Inner := Node;
+  while (Inner >= 0) and (Tree^.Nodes[Inner].Kind = akExpression) do
+    Inner := Tree^.Nodes[Inner].LastChild;
+  if Inner < 0 then
+    Exit;
+  case Tree^.Nodes[Inner].Kind of
+    akCharacterLiteral:
+      IsCharOperandNode := True;
+    akCallExpression, akIdentifier:
+      begin
+        { Вбудований Chr - це значення типу Char, а не оголошена routine. }
+        if (Tree^.Nodes[Inner].Kind = akCallExpression) and
+           (Tree^.Nodes[Inner].FirstChild >= 0) and
+           NameIs(Tree^.Nodes[Inner].FirstChild, 'chr') then
+        begin
+          IsCharOperandNode := True;
+          Exit;
+        end;
+        D := -1;
+        if Tree^.Nodes[Inner].Kind = akCallExpression then
+        begin
+          Callee := Tree^.Nodes[Inner].FirstChild;
+          if Callee >= 0 then
+          begin
+            Routine := CalledRoutine(Callee);
+            if Routine >= 0 then
+              D := Routines[Routine].ResultDesc;
+          end;
+        end
+        else
+        begin
+          if not FindSymbol(Inner, Symbol) or Symbol.IsConst then
+            Exit;
+          D := Symbol.Desc;
+        end;
+        IsCharOperandNode := (D >= 0) and (Descs[D].Kind = dkScalar) and
+          (ScalarOf(D) = ttChar);
+      end;
+  end;
+end;
+
 function IsStringOperandNode(Node: TAstNodeId): Boolean;
 var
   Inner: TAstNodeId;
@@ -4232,6 +4303,160 @@ begin
   Result.TypeId := ttNone;
   Result.Desc := D;
   Result.IsConst := False;
+end;
+
+{ rax := вказівник на дані AnsiString із одного знака. Присвоєння `S := C`
+  у FPC дає рядок із одного знака, а не число. }
+procedure EmitAnsiFromChar(Node: TAstNodeId);
+var
+  Offset: LongInt;
+begin
+  LastStoreEnd := -1;
+  Expression(Node);
+  if Failure <> ceNone then
+    Exit;
+  Emit($50);                             { push rax: знак }
+  Offset := AllocTemp(32);
+  if Offset < 0 then
+  begin
+    Fail(ceTooLarge, Node);
+    Exit;
+  end;
+  EmitTempAddress(Offset);               { rax: заголовок }
+  Emit3($48, $C7, $00);                  { mov qword [rax], 0 }
+  EmitNumber(0, 4);
+  Emit4($C6, $40, $02, $01);             { mov byte [rax+2], 1 }
+  Emit4($48, $C7, $40, $08);             { mov qword [rax+8], -1 }
+  EmitNumber($FFFFFFFF, 4);
+  Emit4($48, $C7, $40, $10);             { mov qword [rax+16], 1 }
+  EmitNumber(1, 4);
+  Emit($5F);                             { pop rdi: знак }
+  Emit4($40, $88, $78, $18);             { mov [rax+24], dil }
+  Emit4($C6, $40, $19, $00);             { mov byte [rax+25], 0 }
+  Emit3($48, $83, $C0);                  { add rax, 24: назовні - дані }
+  Emit(24);
+end;
+
+{ Операнд конкатенації AnsiString: rax - вказівник на дані, r8 - довжина
+  (qword із заголовка, [rax-8]). Символ-значення кладемо в однослітовий
+  тимчасовий байт: далі його копіює той самий цикл, що й рядок. }
+procedure EmitAnsiConcatOperand(Node: TAstNodeId);
+var
+  Offset: LongInt;
+begin
+  if IsCharOperandNode(Node) and (AnsiOperandDesc(Node) = -1) then
+  begin
+    Expression(Node);
+    if Failure <> ceNone then
+      Exit;
+    Offset := AllocTemp(8);
+    if Offset < 0 then
+    begin
+      Fail(ceTooLarge, Node);
+      Exit;
+    end;
+    Emit($50);                           { push rax: знак }
+    EmitTempAddress(Offset);             { rax: байт під нього }
+    Emit($5F);                           { pop rdi }
+    Emit3($40, $88, $38);                { mov [rax], dil }
+    Emit2($41, $B8);                     { mov r8d, 1: довжина }
+    EmitNumber(1, 4);
+    Exit;
+  end;
+  if not EmitAnsiOperand(Node) then
+  begin
+    Fail(ceTypeMismatch, Node);
+    Exit;
+  end;
+  Emit4($4C, $8B, $40, $F8);             { mov r8, [rax-8]: довжина }
+end;
+
+{ Конкатенація AnsiString у режимі H+: FPC дає новий рядок, а не змінює
+  лівий. Блок беремо з тимчасової арени підпрограми з тим самим заголовком,
+  що в літерала з пулу: кодова сторінка, розмір елемента, лічильник посилань
+  -1 (статичний блок, його не звільняють) і 64-бітна довжина.
+
+  Межа: дані результату вкладаються у 232 байти (заголовок 24 + термінатор).
+  Довше - обрізаємо до 232, як ShortString обрізається до 255; у ядрі рядки
+  коротші за це на порядок. Стеля не тиха: вона в README і у фікстурі. }
+procedure EmitAnsiConcat(Node: TAstNodeId);
+const
+  AnsiConcatHeader = 24;
+  AnsiConcatBlock = 256;
+  AnsiConcatDataMax = AnsiConcatBlock - AnsiConcatHeader - 1;
+var
+  Left, Right, Offset, Clamp, Loop1, Loop1End, Loop2, Loop2End: LongInt;
+begin
+  LastStoreEnd := -1;
+  Left := Tree^.Nodes[Node].FirstChild;
+  Right := Tree^.Nodes[Node].LastChild;
+  EmitAnsiConcatOperand(Left);
+  if Failure <> ceNone then
+    Exit;
+  Emit($50);                             { push rax: лівий }
+  Emit2($41, $50);                       { push r8: довжина лівої }
+  EmitAnsiConcatOperand(Right);
+  if Failure <> ceNone then
+    Exit;
+  Emit3($48, $89, $C6);                  { mov rsi, rax: правий }
+  Emit3($4D, $89, $C1);                  { mov r9, r8: довжина правої }
+  Emit2($41, $58);                       { pop r8: довжина лівої }
+  Emit($5F);                             { pop rdi: лівий }
+  Emit3($4D, $89, $C2);                  { mov r10, r8 }
+  Emit3($4D, $01, $CA);                  { add r10, r9: сума довжин }
+  Emit3($49, $81, $FA);                  { cmp r10, DataMax }
+  EmitNumber(AnsiConcatDataMax, 4);
+  Clamp := Jump($0F, $86);               { jbe: влізло }
+  Emit2($41, $BA);                       { mov r10d, DataMax }
+  EmitNumber(AnsiConcatDataMax, 4);
+  Land(Clamp);
+  Offset := AllocTemp(AnsiConcatBlock);
+  if Offset < 0 then
+  begin
+    Fail(ceTooLarge, Node);
+    Exit;
+  end;
+  EmitTempAddress(Offset);               { rax: заголовок блока }
+  Emit3($48, $C7, $00);                  { mov qword [rax], 0 }
+  EmitNumber(0, 4);
+  Emit4($C6, $40, $02, $01);             { mov byte [rax+2], 1: розмір елемента }
+  Emit4($48, $C7, $40, $08);             { mov qword [rax+8], -1: посилань -1 }
+  EmitNumber($FFFFFFFF, 4);
+  Emit4($4C, $89, $50, $10);             { mov [rax+16], r10: довжина }
+  Emit3($49, $89, $C5);                  { mov r13, rax: початок блока }
+  Emit4($48, $8D, $50, $18);             { lea rdx, [rax+24]: дані }
+  Emit3($4D, $31, $DB);                  { xor r11, r11: скільки записано }
+  Loop1 := Size;
+  Emit3($4D, $39, $C3);                  { cmp r11, r8 }
+  Loop1End := Jump($0F, $83);            { jae: ліва скінчилась }
+  Emit3($4D, $39, $D3);                  { cmp r11, r10 }
+  Land(Jump($0F, $83));                  { jae: місце скінчилось }
+  Emit2($8A, $07);                       { mov al, [rdi] }
+  Emit2($88, $02);                       { mov [rdx], al }
+  Emit3($48, $FF, $C7);                  { inc rdi }
+  Emit3($48, $FF, $C2);                  { inc rdx }
+  Emit3($49, $FF, $C3);                  { inc r11 }
+  JumpBack($E9, 0, Loop1);
+  Land(Loop1End);
+  Emit3($4D, $31, $E4);                  { xor r12, r12 }
+  Loop2 := Size;
+  Emit3($4D, $39, $CC);                  { cmp r12, r9 }
+  Loop2End := Jump($0F, $83);            { jae: права скінчилась }
+  Emit3($4C, $89, $D8);                  { mov rax, r11 }
+  Emit3($4C, $01, $E0);                  { add rax, r12 }
+  Emit3($4C, $39, $D0);                  { cmp rax, r10 }
+  Land(Jump($0F, $83));                  { jae: місце скінчилось }
+  Emit2($8A, $06);                       { mov al, [rsi] }
+  Emit2($88, $02);                       { mov [rdx], al }
+  Emit3($48, $FF, $C6);                  { inc rsi }
+  Emit3($48, $FF, $C2);                  { inc rdx }
+  Emit3($49, $FF, $C4);                  { inc r12 }
+  JumpBack($E9, 0, Loop2);
+  Land(Loop2End);
+  Emit3($C6, $02, $00);                  { mov byte [rdx], 0: термінатор }
+  Emit3($4C, $89, $E8);                  { mov rax, r13 }
+  Emit3($48, $83, $C0);                  { add rax, 24: назовні - дані }
+  Emit(24);
 end;
 
 { rax := адреса блока ShortString для одного операнда конкатенації. }
@@ -4527,6 +4752,15 @@ begin
   if (Tree^.Nodes[Node].Kind = akStringLiteral) or
      (Tree^.Nodes[Node].Kind = akCharacterLiteral) then
     Exit(-2);
+  { Конкатенація в режимі H+ - теж значення AnsiString: інакше `S + T = U`
+    і три доданки не потрапляли б у рядковий шлях. }
+  if ModuleLongStrings and (Tree^.Nodes[Node].Kind = akBinaryExpression) and
+     (Tree^.Nodes[Node].OperatorCode = Ord(tkPlus)) and
+     ((AnsiOperandDesc(Tree^.Nodes[Node].FirstChild) <> -1) or
+      IsCharOperandNode(Tree^.Nodes[Node].FirstChild)) and
+     ((AnsiOperandDesc(Tree^.Nodes[Node].LastChild) <> -1) or
+      IsCharOperandNode(Tree^.Nodes[Node].LastChild)) then
+    Exit(AnsiStringDesc(Node));
   if Tree^.Nodes[Node].Kind = akCallExpression then
     Callee := Tree^.Nodes[Node].FirstChild
   else if Tree^.Nodes[Node].Kind = akIdentifier then
@@ -4777,6 +5011,20 @@ begin
     if Failure = ceNone then
       LoadPoolAddress(PoolOffset, Node);
     Result := ExprOfDesc(PointerTo(Ord(ttChar), Node));
+    Exit;
+  end;
+
+  { Конкатенація AnsiString у режимі довгих рядків (H+): `Char + Char`,
+    `S + ':'`, `S + T`. Без неї `Hex2 := HexNibble(..) + HexNibble(..)` у
+    `kernel/wsm_block_info.pas` відмовляв ceTypeMismatch на присвоєнні
+    ShortString у AnsiString, а `DecByte` і `Bdf` - на трьох доданках. }
+  if (Op = Ord(tkPlus)) and ModuleLongStrings and
+     (IsAnsiOperand(Left) or IsCharOperandNode(Left)) and
+     (IsAnsiOperand(Right) or IsCharOperandNode(Right)) then
+  begin
+    EmitAnsiConcat(Node);
+    if Failure = ceNone then
+      Result := ExprOfDesc(AnsiStringDesc(Node));
     Exit;
   end;
 
@@ -5339,8 +5587,24 @@ begin
     end
     else
     begin
-      Fail(ceUnsupported, Node);
-      Exit;
+      { Результат виклику або конкатенації: Expression уже лишає в rax
+        вказівник на дані, тож довжина - у заголовку, як у змінної. }
+      E := Expression(Inner);
+      if Failure <> ceNone then
+        Exit;
+      if (E.Cls = ecP) and (E.Desc >= 0) and IsAnsiDesc(E.Desc) then
+      begin
+        AnsiStr := True;
+        Emit3($48, $85, $C0);              { test rax, rax }
+        NilJump := Jump($0F, $84);         { je NilJump: nil - порожній }
+        Emit4($48, $8B, $40, $F8);         { mov rax, [rax-8] }
+        Land(NilJump);
+      end
+      else if (E.Cls <> ecP) or (E.Desc < 0) or not Descs[E.Desc].ShortStr then
+      begin
+        Fail(ceUnsupported, Node);
+        Exit;
+      end;
     end;
     { AnsiString уже має довжину в rax - байт [0] читає лише ShortString. }
     if (Failure = ceNone) and not AnsiStr then
