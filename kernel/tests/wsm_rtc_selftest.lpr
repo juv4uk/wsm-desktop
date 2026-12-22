@@ -30,7 +30,7 @@ begin
   end;
 end;
 
-procedure SetFakeRtc(HourValue, MinValue, FormatValue, Mode: Byte;
+procedure SetFakeRtc(HourValue, MinValue, FormatValue: Byte;
   ReadMode: LongInt);
 begin
   FillChar(FakeRegisters, SizeOf(FakeRegisters), 0);
@@ -82,7 +82,7 @@ var
   Hour, Min: LongInt;
   Ok: Boolean;
 begin
-  SetFakeRtc(HourValue, MinValue, FormatValue, 0, ReadMode);
+  SetFakeRtc(HourValue, MinValue, FormatValue, ReadMode);
   Hour := 123;
   Min := 456;
   Ok := WsmRtcReadUsing(@FakeRtcRead, Hour, Min);
@@ -109,7 +109,7 @@ begin
   Check(WsmRtcFromBcd($10) = 10, 'BCD 0x10');
   Check(WsmRtcFromBcd($23) = 23, 'BCD 0x23');
   Check(WsmRtcFromBcd($59) = 59, 'BCD 0x59');
-  Check(WsmRtcFromBcd($99) = -1, 'invalid BCD low and high digits');
+  Check(WsmRtcFromBcd($99) = 99, 'BCD digits 9 and 9 decode as 99');
   Check(WsmRtcFromBcd($A0) = -1, 'invalid BCD high digit');
   Check(WsmRtcFromBcd($0A) = -1, 'invalid BCD low digit');
 
@@ -117,9 +117,11 @@ begin
   CheckRtcRead($00, $00, $02, FAKE_STABLE, True, 0, 0, '24h midnight');
   CheckRtcRead($23, $59, $02, FAKE_STABLE, True, 23, 59, '24h upper boundary');
   CheckRtcRead($24, $00, $02, FAKE_STABLE, False, 0, 0, '24h hour 24 refused');
+  CheckRtcRead($99, $00, $02, FAKE_STABLE, False, 0, 0, 'BCD hour 99 out of range');
   CheckRtcRead($1A, $00, $02, FAKE_STABLE, False, 0, 0, 'invalid BCD hour refused');
   CheckRtcRead($12, $5A, $02, FAKE_STABLE, False, 0, 0, 'invalid BCD minute refused');
   CheckRtcRead($12, $60, $02, FAKE_STABLE, False, 0, 0, 'minute 60 refused');
+  CheckRtcRead($12, $99, $02, FAKE_STABLE, False, 0, 0, 'BCD minute 99 out of range');
   CheckRtcRead($A3, $00, $02, FAKE_STABLE, False, 0, 0, 'PM bit refused in 24h mode');
 
   { BCD, 12-hour mode: noon and midnight must not be confused. }
