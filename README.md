@@ -58,7 +58,7 @@ powershell -File kernel\run-qemu.ps1
 - [FPC WASI build](.github/workflows/fpc-wasi-build.yml) - прямий FPC cross-compiler та byte-exact witness.
 
 Наскрізна active-збірка без Guix: [FPC-only build](docs/FPC-ONLY-BUILD.md).
-Перехід джерел на UTF-8 — експеримент, ціна кодувань і відкат: [UTF8-MIGRATION](docs/UTF8-MIGRATION.md).
+Джерела в UTF-8 — чинна політика, KOI8-U лише островами ([ADR 0047](docs/decisions/0047-encoding-utf8-with-islands.md)); ціна кодувань і звіт про міграцію: [UTF8-MIGRATION](docs/UTF8-MIGRATION.md).
 Журнал продуктивності Кісточки та методика вимірювань: [KISTOCHKA-BENCHMARKS](docs/performance/KISTOCHKA-BENCHMARKS.md).
 ## Складність Кісточки
 
