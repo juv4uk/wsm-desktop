@@ -31,6 +31,7 @@ type
     AppId: LongInt;
     WindowId: LongInt;
     Attached: Boolean;
+    ImageRequested: Boolean; { одноразовий запит запису образу }
   end;
 
 procedure InstallerShellInit(var Session: TInstallerShellSession;
@@ -66,6 +67,7 @@ procedure InstallerShellDetach(var Wm: TWm;
 { Одноразово передати read-only запити власнику backend-а. }
 function InstallerShellTakePreviewRequest(var Session: TInstallerShellSession): Boolean;
 function InstallerShellTakeJournalRequest(var Session: TInstallerShellSession): Boolean;
+function InstallerShellTakeImageRequest(var Session: TInstallerShellSession): Boolean;
 
 function InstallerShellSelfTest(out Failures: string): Boolean;
 
@@ -99,6 +101,7 @@ begin
   Session.DiskPage := 0;
   Session.HasHwSnapshot := False;
   Session.Attached := False;
+  Session.ImageRequested := False;
 end;
 
 procedure InstallerShellSetHardware(var Session: TInstallerShellSession;
@@ -257,6 +260,12 @@ begin
     Exit;
   end;
 
+  if Cmd = InstCmdImage then
+  begin
+    Session.ImageRequested := Session.State.Evidence.ImageAvailable;
+    Exit(Session.ImageRequested);
+  end;
+
   for Command := Low(TInstallerCommand) to High(TInstallerCommand) do
     if Cmd = CommandCode(Command) then
     begin
@@ -348,6 +357,12 @@ procedure ShellExpect(Condition: Boolean; var Failures: string;
 begin
   if not Condition then
     ShellFailure(Failures, Message);
+end;
+
+function InstallerShellTakeImageRequest(var Session: TInstallerShellSession): Boolean;
+begin
+  Result := Session.ImageRequested;
+  Session.ImageRequested := False;
 end;
 
 function InstallerShellSelfTest(out Failures: string): Boolean;
