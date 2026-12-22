@@ -114,6 +114,8 @@ var
   SectorIndex, EntryOffset, EntryBytesHere, I: LongWord;
   Found: LongWord;
   First, Last: QWord;
+  CandidateFirst, CandidateLast: QWord;
+  CandidateGuidZero: Boolean;
   IsLinuxData: Boolean;
 begin
   FillChar(Partition, SizeOf(Partition), 0);
@@ -200,14 +202,16 @@ begin
           IsLinuxData := False;
       if IsLinuxData then
       begin
-        First := GetLE64(Sector, EntryOffset + 32);
-        Last := GetLE64(Sector, EntryOffset + 40);
-        if IsZeroBytes(Sector, EntryOffset + 16, 16) or
-          (First < FirstUsable) or (Last > LastUsable) or (Last < First) then
-          Exit(gpeBounds);
+        { Нічого не вирішуємо до збігу CRC таблиці: інакше неавтентичні байти
+          диска керують розгалуженням. Запам'ятовуємо кандидата, перевіряємо
+          його після звірки хешу. }
+        if Found = 0 then
+        begin
+          CandidateFirst := GetLE64(Sector, EntryOffset + 32);
+          CandidateLast := GetLE64(Sector, EntryOffset + 40);
+          CandidateGuidZero := IsZeroBytes(Sector, EntryOffset + 16, 16);
+        end;
         Inc(Found);
-        Partition.FirstLba := First;
-        Partition.LastLba := Last;
       end;
       Inc(EntryOffset, GptEntryBytes);
     end;
@@ -221,6 +225,13 @@ begin
     Exit(gpeNotFound);
   if Found > 1 then
     Exit(gpeMultiple);
+  First := CandidateFirst;
+  Last := CandidateLast;
+  if CandidateGuidZero or (First < FirstUsable) or (Last > LastUsable) or
+    (Last < First) then
+    Exit(gpeBounds);
+  Partition.FirstLba := First;
+  Partition.LastLba := Last;
   Result := gpeOk;
 end;
 
