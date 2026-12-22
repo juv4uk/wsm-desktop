@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
+# id|name|color|metric|unit|source|method
+bazar|Bazar|#3685D6|pascal-files|власні Pascal-модулі|tools/pascal|Файли bazar*.pas без *_selftest.pas; це індикатор модульної структури, не бал складності.
+fpc|FPC 3.3.1|#D97706|external|не вимірюється|external|Зовнішній бінарний пакет; вихідне дерево FPC не є частиною цього репозиторію.
+hodynnyk|Годинник|#0F9D8A|config-entries|активні декларації картки|ui/packages/hodynnyk/package.card|Кількість активних рядків key=value; коментарі й порожні рядки не рахуються.
+kernel|Ядро|#8064C2|pascal-files|Pascal-модулі ядра|kernel|Pascal-файли в kernel/ без *_selftest.pas; індикатор модульної структури.
+vyshneva-theme|Вишнева тема|#C45D9B|config-entries|активні налаштування теми|ui/packages/vyshneva-theme/theme.conf|Кількість активних рядків key=value у theme.conf.
+vyshnia|Вишня|#C94B5B|pascal-files|Pascal-модулі інтерфейсу|ui/src|Pascal-файли в ui/src/ без *_selftest.pas; індикатор модульної структури.

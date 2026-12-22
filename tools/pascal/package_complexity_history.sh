@@ -1,0 +1,205 @@
+#!/bin/sh
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
+# Rebuild independent package-structure histories and per-package charts.
+# Uses Git, POSIX shell and standard text tools only; no Python or AWK.
+
+set -eu
+
+ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)
+cd "$ROOT"
+
+REGISTRY=docs/complexity/packages.tsv
+CSV_DIR=docs/complexity/package-history
+CHART_DIR=docs/complexity/packages
+HEAD_SHA=$(git rev-parse HEAD)
+TAB=$(printf '\t')
+
+mkdir -p "$CSV_DIR" "$CHART_DIR"
+TMP_DIR=$(mktemp -d /tmp/wsm-package-complexity.XXXXXX)
+trap 'rm -rf "$TMP_DIR"' 0 HUP INT TERM
+
+metric_value() {
+  commit=$1
+  package_id=$2
+  metric=$3
+  source=$4
+
+  case "$metric" in
+    pascal-files)
+      case "$package_id" in
+        bazar)
+          files=$(git ls-tree -r --name-only "$commit" -- tools/pascal |
+            grep -E '^tools/pascal/bazar[^/]*\.pas$' |
+            grep -Ev '_selftest\.pas$' || :)
+          ;;
+        kernel)
+          files=$(git ls-tree -r --name-only "$commit" -- kernel |
+            grep -E '^kernel/.*\.pas$' |
+            grep -Ev '_selftest\.pas$' || :)
+          ;;
+        vyshnia)
+          files=$(git ls-tree -r --name-only "$commit" -- ui/src |
+            grep -E '^ui/src/.*\.pas$' |
+            grep -Ev '_selftest\.pas$' || :)
+          ;;
+        *)
+          printf '%s\n' "Невідомий набір Pascal-файлів: $package_id" >&2
+          return 1
+          ;;
+      esac
+      if [ -z "$files" ]; then
+        printf '0'
+      else
+        printf '%s\n' "$files" | wc -l | tr -d '[:space:]'
+      fi
+      ;;
+    config-entries)
+      git show "$commit:$source" 2>/dev/null |
+        sed -nE '/^[A-Za-z][A-Za-z0-9_.-]*=/p' |
+        wc -l | tr -d '[:space:]'
+      ;;
+    *)
+      printf '%s\n' "Невідома метрика: $metric" >&2
+      return 1
+      ;;
+  esac
+}
+
+while IFS='|' read -r package_id name color metric unit source method; do
+  case "$package_id" in
+    ''|'#'*) continue ;;
+  esac
+
+  page="$CHART_DIR/$package_id.md"
+  csv="$CSV_DIR/$package_id.csv"
+
+  if [ "$metric" = external ]; then
+    cat > "$page" <<EOF_EXTERNAL
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
+# $name
+
+**Колір пакета:** `$color`
+
+**Статус:** не вимірюється.
+
+$method Число версії, розмір архіву чи хеш не є показниками складності.
+
+\`\`\`mermaid
+flowchart LR
+  A["Немає власного дерева вихідного коду для вимірювання"]
+  style A fill:#FFF7ED,stroke:$color,color:#7C2D12
+\`\`\`
+EOF_EXTERNAL
+    continue
+  fi
+
+  history=$(git log --date-order --reverse --format='%ct%x09%cI%x09%H' -- "$source")
+  rows="$TMP_DIR/$package_id.rows"
+  : > "$rows"
+  previous_value=
+
+  while IFS="$TAB" read -r epoch stamp commit; do
+    [ -n "$commit" ] || continue
+    value=$(metric_value "$commit" "$package_id" "$metric" "$source")
+    if [ "$value" != "$previous_value" ]; then
+      printf '%s\t%s\t%s\t%s\n' "$epoch" "$stamp" "$commit" "$value" >> "$rows"
+    fi
+    previous_value=$value
+  done <<EOF_HISTORY
+$history
+EOF_HISTORY
+
+  if ! grep -F "$HEAD_SHA" "$rows" >/dev/null 2>&1; then
+    head_record=$(git show -s --format='%ct%x09%cI%x09%H' "$HEAD_SHA")
+    IFS="$TAB" read -r head_epoch head_stamp head_hash <<EOF_HEAD
+$head_record
+EOF_HEAD
+    head_value=$(metric_value "$HEAD_SHA" "$package_id" "$metric" "$source")
+    printf '%s\t%s\t%s\t%s\n' "$head_epoch" "$head_stamp" "$head_hash" "$head_value" >> "$rows"
+  fi
+
+  ordered_rows=$(LC_ALL=C sort -s -t "$TAB" -k1,1n "$rows")
+  {
+    printf '%s\n' '# SPDX-License-Identifier: LicenseRef-VOLNOSTI'
+    printf '%s\n' 'commit_time,commit,metric_value'
+    while IFS="$TAB" read -r epoch stamp commit value; do
+      [ -n "$commit" ] || continue
+      printf '%s,%s,%s\n' "$stamp" "$commit" "$value"
+    done <<EOF_ROWS
+$ordered_rows
+EOF_ROWS
+  } > "$csv"
+
+  x_labels=
+  values=
+  maximum=0
+  while IFS=, read -r stamp commit value; do
+    case "$stamp" in
+      ''|'#'*|commit_time) continue ;;
+    esac
+    label=$(printf '%s' "$stamp" | sed -E \
+      -e 's/^([0-9]{4})-([0-9]{2})-([0-9]{2})T([0-9]{2}:[0-9]{2}):[0-9]{2}Z$/\3.\2 \4 UTC/' \
+      -e 's/^([0-9]{4})-([0-9]{2})-([0-9]{2})T([0-9]{2}:[0-9]{2}):[0-9]{2}([+-][0-9]{2}:[0-9]{2})$/\3.\2 \4 \5/')
+    x_labels="$x_labels\"$label\", "
+    values="$values$value, "
+    if [ "$value" -gt "$maximum" ]; then
+      maximum=$value
+    fi
+  done < "$csv"
+  x_labels=$(printf '%s' "$x_labels" | sed 's/, $//')
+  values=$(printf '%s' "$values" | sed 's/, $//')
+  y_max=$((maximum + 5))
+  [ "$y_max" -ge 5 ] || y_max=5
+
+  cat > "$page" <<EOF_CHART
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
+# $name
+
+**Колір пакета:** `$color`
+
+**Показник:** $unit.
+
+**Методика:** $method Значення — це структурний індикатор, а не загальна оцінка якості чи функціональності.
+
+\`\`\`mermaid
+---
+config:
+  theme: base
+  themeVariables:
+    xyChart:
+      plotColorPalette: "$color"
+---
+xychart-beta
+    title "$name"
+    x-axis [$x_labels]
+    y-axis "$unit" 0 --> $y_max
+    line [$values]
+\`\`\`
+
+Точні дата, час, UTC-зсув, повний SHA коміту та значення — у [CSV](../package-history/$package_id.csv).
+\`\`\`
+EOF_CHART
+done < "$REGISTRY"
+
+{
+  printf '%s\n' '<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->'
+  printf '%s\n' '# Графіки складності пакетів Bazar'
+  printf '\n%s\n' 'Кожен пакет має постійний колір і окремий показник. Одиниці різні: значення не можна додавати, порівнювати між пакетами або трактувати як рейтинг.'
+  printf '\n| Пакет | Колір | Показник | Останнє значення | Графік |\n'
+  printf '| --- | --- | --- | ---: | --- |\n'
+  while IFS='|' read -r package_id name color metric unit source method; do
+    case "$package_id" in
+      ''|'#'*) continue ;;
+    esac
+    if [ "$metric" = external ]; then
+      current='не вимірюється'
+    else
+      current=$(sed -n '$s/.*,//p' "$CSV_DIR/$package_id.csv")
+    fi
+    printf '| %s | `%s` | %s | %s | [відкрити](packages/%s.md) |\n' \
+      "$name" "$color" "$unit" "$current" "$package_id"
+  done < "$REGISTRY"
+} > "$TMP_DIR/packages.md"
+
+mv "$TMP_DIR/packages.md" docs/complexity/packages.md
+printf '%s\n' 'Оновлено пакетні CSV та графіки в docs/complexity/.'
