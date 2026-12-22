@@ -47,6 +47,8 @@ make fpc-system \
 
 `build-fpc-system.sh` явно передає один native FPC усім Pascal build targets і окремо один `x86_64-embedded` FPC kernel compiler. Скрипт не викликає Guix, Python або інший language compiler. `kernel/build-uefi-image.sh` додатково використовує стандартні інструменти компонування та побудови FAT/UEFI image: `ld`, `nm`, `objcopy`, `sgdisk`, `mkfs.vfat`, `mcopy`, `dd`.
 
+Для GOP Full HD `kernel/build-uefi-image.sh` компілює ще одну невелику Pascal-утиліту `kernel/tools/wsm_boot_config.lpr` тим самим native FPC 3.3.1. Вона читає pinned 133-байтовий `BootConfig` шаблон і записує лише два Option-поля мінімальної ширини/висоти (1920×1080); вихід має pinned Git blob SHA, а байти `.bootloader-config` у ELF звіряються з ним після компонування. Сам `BOOTX64.EFI` лишається незмінним prebuilt artifact, який завантажується й перевіряється за Git blob SHA; його Rust source не компілюється в WSM build path і не трансформується. Оскільки upstream loader трактує ці параметри як нижню межу, а не як точний режим, ядро окремо відмовляє, якщо отриманий `BootInfo` не має рівно 1920×1080; QEMU acceptance перевіряє той самий факт.
+
 Це **assembly path**, а не ще повністю реалізоване zero-to-bootstrap self-hosting. Для першого запуску потрібні два FPC inputs:
 
 1. native FPC 3.3.1 для tools/UI;
