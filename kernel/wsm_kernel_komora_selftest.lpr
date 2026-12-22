@@ -7,6 +7,7 @@
 program wsm_kernel_komora_selftest;
 
 uses
+  SysUtils,
   wsm_block,
   wsm.kernel_komora;
 
