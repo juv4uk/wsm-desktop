@@ -20,8 +20,13 @@ const
   clk12 = 1;
   clkOff = 2;
 
+type
+  TClockZoneHook = function: LongInt;
+
 var
   ClockFmt: LongInt = 0;
+  { Зсув від UTC у хвилинах там, де ОС його не дає: ядро ставить свій. }
+  ClockZoneHook: TClockZoneHook = nil;
 
 function ClockApply(Fmt: LongInt): Boolean;
 { "14:05", "2:05 PM" або '' для clkOff. }
@@ -177,6 +182,8 @@ begin
     Y := 0; Mo := 0; D := 0; H := 0; M := 0; S := 0;
   end;
   OffsetMinEast := 0;
+  if Assigned(ClockZoneHook) then
+    OffsetMinEast := ClockZoneHook();
 end;
 
 function ClockNowText: string;
