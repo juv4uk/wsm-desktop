@@ -660,7 +660,7 @@ kistochka-selftest: kistochka/kistochka.lpr kistochka/tests/source_buffer_lifeti
 	../../build/fpc/kistochka-test/kistochka-kernel-report ../../kernel/src ../../kernel ../../ui/src
 	sh kistochka/tests/selfbuild_report.sh ../../build/fpc/kistochka-test/kistochka-kernel-report ../../build/fpc/kistochka-test/kistochka kistochka
 	sh kistochka/tests/report_repeat.sh ../../build/fpc/kistochka-test/kistochka-kernel-report kistochka/tests/repeat_report
-	sh kistochka/tests/selfbuild_stage_chain.sh ../../build/fpc/kistochka-test/kistochka kistochka
+	sh kistochka/tests/selfbuild_stage_chain.sh ../../build/fpc/kistochka-test/kistochka kistochka $(FPC) $(FPCFLAGS)
 	$(FPC) $(FPCFLAGS) -owsw-koi8u-selftest koi8u_selftest.pas
 	./wsw-koi8u-selftest
 
