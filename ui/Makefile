@@ -234,25 +234,23 @@ build/plan-selftest: tests/vy_install_plan_selftest.lpr src/vy_install_plan.pas
 	mkdir -p build
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/plan-selftest tests/vy_install_plan_selftest.lpr
 
-# Храповик шару K3 (#1326): кількість модулів, що тягнуть SysUtils, може
+# Храповик шару K3 (#1326): кількість модулів ядра, що тягнуть SysUtils, може
 # лише зменшуватись. Без нього наступний PR тихо поверне залежність, і
 # міграція ніколи не завершиться - саме так цей репозиторій уже втрачав
 # роботу.
-# Рахуємо лише справжній uses, а не згадку в коментарі. Раніше тут
-# стояв голий grep -l 'SysUtils', і він зараховував навіть коментар
-# "без SysUtils" у vy_os_kernel.pas - тобто міряв не те, що треба.
-OS_SYSTEM_PAT = ^[[:space:]]*(uses[[:space:]]+)?[A-Za-z0-9_,{}[:space:]]*SysUtils[[:space:]]*[,;]
-OS_SYSTEM_UNITS_MAX = 25
-
+#
+# Рахує окремо ядро й межу шару: модулі *_host.pas - це і є місце, де SysUtils
+# дозволений (vy_os_host, vy_install_host, vy_mcp_host), тож вони не з'їдають
+# бюджет ядра. Доти тут стояло одне число на все, і 20.12 з ним стало 26 при
+# межі 25 - гейт мовчки почервонів, бо `make check` не входить у CI.
+# Скільки саме дозволено - у scripts/check-os-boundary.sh, там же причина.
 check-os-layer:
-	@n=$$(grep -lE '$(OS_SYSTEM_PAT)' src/vy_*.pas 2>/dev/null | wc -l); \
-	if [ "$$n" -gt "$(OS_SYSTEM_UNITS_MAX)" ]; then \
-	  echo "OS-LAYER-FAIL: $$n модулів тягнуть SysUtils, межа $(OS_SYSTEM_UNITS_MAX)"; \
-	  grep -lE '$(OS_SYSTEM_PAT)' src/vy_*.pas | sed 's/^/  /'; \
-	  echo "Замініть на vy_os (див. ../docs/K3-DEPENDENCIES.md)."; \
-	  exit 1; \
-	fi; \
-	echo "OS-LAYER-OK: $$n модулів тягнуть SysUtils (межа $(OS_SYSTEM_UNITS_MAX))"
+	@sh ../scripts/check-os-boundary.sh src
+
+# Сторож має падати тоді, коли треба: шість випадків, серед них перевищення
+# межі, модулі межі й порожня тека.
+check-os-layer-guard:
+	@sh ../tests/test-os-boundary.sh
 
 build/install-pkgs-selftest: tests/vy_install_pkgs_selftest.lpr src/vy_install_pkgs.pas src/vy_install_app.pas src/vy_install_dlg.pas
 	mkdir -p build
