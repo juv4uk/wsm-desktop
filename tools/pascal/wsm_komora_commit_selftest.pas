@@ -10,8 +10,9 @@ uses
   Classes, wsm_sha256, wsm_komora_types, wsm_komora_read, wsm_komora_write,
   wsm_komora_commit;
 
-const
-  Blocks = 1024;
+var
+  { Розмір тому: типово 1024 блоки, для глибокого дерева — більше. }
+  DiskBlocks: Integer = 1024;
 
 type
   TDisk = record
@@ -20,6 +21,7 @@ type
     CutAt: Integer;      { на якому записі «зникає живлення»; -1 = ніколи }
     Torn: Boolean;       { перервати посеред блока }
     Dead: Boolean;
+    FailAt: Integer;     { на якому записі пристрій відмовив один раз; -1 = ніколи }
   end;
   PDisk = ^TDisk;
 
@@ -42,7 +44,7 @@ end;
 
 function DiskRead(Ctx: Pointer; Block: QWord; Buf: Pointer): Boolean;
 begin
-  if Block >= Blocks then
+  if Block >= QWord(DiskBlocks) then
     Exit(False);
   Move(PDisk(Ctx)^.Data[Block * KmBlockSize], Buf^, KmBlockSize);
   Result := True;
@@ -53,8 +55,14 @@ var
   D: PDisk;
 begin
   D := PDisk(Ctx);
-  if D^.Dead or (Block >= Blocks) then
+  if D^.Dead or (Block >= QWord(DiskBlocks)) then
     Exit(False);
+  { Поодинокий збій: пристрій відмовляє один раз і далі працює. }
+  if D^.Writes = D^.FailAt then
+  begin
+    Inc(D^.Writes);
+    Exit(False);
+  end;
   if D^.Writes = D^.CutAt then
   begin
     D^.Dead := True;
@@ -79,7 +87,7 @@ end;
 
 function Open: Integer;
 begin
-  Result := KmOpen(Vol, @DiskRead, @Disk, Blocks);
+  Result := KmOpen(Vol, @DiskRead, @Disk, DiskBlocks);
 end;
 
 function Put(const Pkg, Name, Content: string): Integer;
@@ -121,6 +129,24 @@ begin
   Result := KmOpenFile(Vol, E.Child, E.Mode, Ext) = KmOk;
 end;
 
+{ Код помилки читання всього файла: KmOk або точна причина. }
+function ReadCode(const Pkg, Name: string): Integer;
+var
+  Ext: TKmExtent;
+  Buf: string;
+  Got: QWord;
+begin
+  Result := KmErrCorrupt;
+  if not FileExtent(Pkg, Name, Ext) then
+    Exit;
+  SetLength(Buf, Ext.Size);
+  if Ext.Size = 0 then
+    Exit(KmOk);
+  Result := KmExtentRead(Vol, Ext, 0, Ext.Size, @Buf[1], Got);
+  if (Result = KmOk) and (Got <> Ext.Size) then
+    Result := KmErrCorrupt;
+end;
+
 { Вміст файла пакета в уже відкритому томі; '<none>' якщо його нема. }
 function Get(const Pkg, Name: string): string;
 var
@@ -150,16 +176,17 @@ var
 begin
   None := nil;
   S := TMemoryStream.Create;
-  S.Size := Blocks * KmBlockSize;
+  S.Size := DiskBlocks * KmBlockSize;
   FillChar(S.Memory^, S.Size, 0);
-  Check(KomoraFormat(S, 0, Blocks, 'commit', None, Err), 'формат: ' + Err);
-  SetLength(Disk.Data, Blocks * KmBlockSize);
+  Check(KomoraFormat(S, 0, DiskBlocks, 'commit', None, Err), 'формат: ' + Err);
+  SetLength(Disk.Data, DiskBlocks * KmBlockSize);
   Move(S.Memory^, Disk.Data[0], Length(Disk.Data));
   S.Free;
   Disk.Writes := 0;
   Disk.CutAt := -1;
   Disk.Torn := False;
   Disk.Dead := False;
+  Disk.FailAt := -1;
 end;
 
 procedure Basics;
@@ -336,7 +363,7 @@ end;
 { Великий файл: межа вбудованого, один блок даних, кілька блоків, дерево. }
 procedure Large;
 const
-  Sizes: array[0..6] of Integer = (3840, 3841, 4096, 4097, 8192, 524288, 524289);
+  Sizes: array[0..7] of Integer = (3840, 3841, 4096, 4097, 8192, 520192, 524288, 524289);
 var
   I: Integer;
   Src, Back: string;
@@ -375,7 +402,8 @@ begin
   Disk.Data[Ext.DataBlock * KmBlockSize + 100] :=
     Disk.Data[Ext.DataBlock * KmBlockSize + 100] xor $FF;
   Check(Open = KmOk, 'побиття: том відкривається після псування');
-  Check(Get('big', 'big.bin') = '<broken>', 'побиття блока даних дає помилку хешу');
+  Check(Get('big', 'big.bin') = '<broken>', 'побиття блока даних не дає іншого вмісту');
+  Check(ReadCode('big', 'big.bin') = KmErrHash, 'побиття блока даних дає KmErrHash');
 
   { Побиття байта в блоці дерева теж ловиться. }
   Format_;
@@ -387,7 +415,8 @@ begin
   Disk.Data[Ext.TreeBlock * KmBlockSize + 5] :=
     Disk.Data[Ext.TreeBlock * KmBlockSize + 5] xor $FF;
   Check(Open = KmOk, 'побиття дерева: том відкривається після псування');
-  Check(Get('big', 'big.bin') = '<broken>', 'побиття блока дерева дає помилку хешу');
+  Check(Get('big', 'big.bin') = '<broken>', 'побиття блока дерева не дає іншого вмісту');
+  Check(ReadCode('big', 'big.bin') = KmErrHash, 'побиття блока дерева дає KmErrHash');
 
   { Місця не стає: відмова, том цілий. }
   Format_;
@@ -438,6 +467,84 @@ begin
   Check(Done and (Cut > 5), 'великий обрив: перебрано всі точки обриву');
 end;
 
+{ Пристрій відмовляє рівно один раз і далі працює: KmPutFile мусить або
+  повернути KmOk із новим вмістом, або помилку, але ніколи не опублікувати
+  покоління, яке читач не прочитає. }
+procedure SingleFailures;
+var
+  Cut: Integer;
+  Before: array of Byte;
+  Old_, New_, Now_: string;
+  R: Integer;
+  Done: Boolean;
+begin
+  Format_;
+  Check(Put('note', 'note.txt', 'memo') = KmOk, 'один збій: підготовка');
+  Old_ := Content(3 * KmBlockSize, 11);
+  Check(Put('big', 'big.bin', Old_) = KmOk, 'один збій: старий файл');
+  New_ := Content(3 * KmBlockSize, 12);
+  Before := Copy(Disk.Data);
+  Cut := 0;
+  Done := False;
+  repeat
+    Disk.Data := Copy(Before);
+    Disk.Writes := 0;
+    Disk.Dead := False;
+    Disk.CutAt := -1;
+    Disk.FailAt := Cut;
+    Check(Open = KmOk, 'один збій: відкриття перед записом');
+    R := Put('big', 'big.bin', New_);
+    Done := R = KmOk;
+    Disk.FailAt := -1;
+    Check(Open = KmOk, 'один збій: том відкривається');
+    Now_ := Get('big', 'big.bin');
+    Check((Now_ = Old_) or (Now_ = New_), 'один збій: старий або новий, не інше');
+    if Done then
+      Check(Now_ = New_, 'один збій: успішний запис видно');
+    Check(ReadCode('big', 'big.bin') = KmOk, 'один збій: файл читається цілком');
+    Check(Get('note', 'note.txt') = 'memo', 'один збій: сусідній пакет цілий');
+    Inc(Cut);
+  until Done or (Cut > 40);
+  Check(Done and (Cut > 5), 'один збій: перебрано всі записи');
+end;
+
+{ Глибоке дерево: три рівні, тобто Push піднімається вище одного кроку. }
+procedure DeepTree;
+const
+  BigBlocks = 20000;
+  DataBlocks = 16385;
+var
+  Src: string;
+  Ext: TKmExtent;
+  Chunk: string;
+  Got: QWord;
+  At: QWord;
+  I: Integer;
+begin
+  DiskBlocks := BigBlocks;
+  Format_;
+  Src := Content(DataBlocks * KmBlockSize + 1, 13);
+  Check(Put('deep', 'deep.bin', Src) = KmOk, 'глибоке дерево: запис');
+  Check(Open = KmOk, 'глибоке дерево: відкриття');
+  Check(FileExtent('deep', 'deep.bin', Ext), 'глибоке дерево: заголовок');
+  Check(Ext.TreeLevels = 3, 'глибоке дерево: три рівні');
+  SetLength(Chunk, KmBlockSize);
+  for I := 0 to 2 do
+  begin
+    At := QWord(I) * (DataBlocks div 2) * KmBlockSize;
+    Got := 0;
+    Check((KmExtentRead(Vol, Ext, At, KmBlockSize, @Chunk[1], Got) = KmOk) and
+      (Got = KmBlockSize), 'глибоке дерево: читання блока');
+    Check(Chunk = Copy(Src, Integer(At) + 1, KmBlockSize),
+      'глибоке дерево: вміст блока збігається');
+  end;
+  Got := 0;
+  Check((KmExtentRead(Vol, Ext, Ext.Size - 1, 1, @Chunk[1], Got) = KmOk) and (Got = 1),
+    'глибоке дерево: останній байт читається');
+  Check(Chunk[1] = Src[Length(Src)], 'глибоке дерево: останній байт збігається');
+  DiskBlocks := 1024;
+end;
+
 begin
   Basics;
   PowerCuts(False);
@@ -448,6 +555,8 @@ begin
   Large;
   LargeCuts(False);
   LargeCuts(True);
+  SingleFailures;
+  DeepTree;
   if Failures > 0 then
     Halt(1);
   WriteLn('wsm-komora-commit-selftest: PASS (', Checks, ' перевірок)');
