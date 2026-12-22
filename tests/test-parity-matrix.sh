@@ -14,46 +14,46 @@ trap 'rm -rf "$TMP"' 0 HUP INT TERM
 
 [ -s "$DOC" ] || { echo "PARITY_MATRIX_FAIL: $DOC відсутній" >&2; exit 1; }
 
+trim() { sed 's/^[[:space:]]*//; s/[[:space:]]*$//'; }
+
 # 1. Documented state vocabulary.
-awk '/^## Як читати стани/{f=1;next} f&&/^## /{exit} f' "$DOC" |
-  awk -F'|' '/^\|/ {gsub(/^[ \t]+|[ \t]+$/,"",$2); print $2}' |
-  grep -vE '^(Стан|---)$' |
-  tr ',' '\n' |
-  sed 's/^[ \t]*//; s/[ \t]*$//' |
-  grep -E '^[A-Z]' > "$TMP/vocabulary"
+sed -n '/^## Як читати стани/,/^## /p' "$DOC" |
+  grep '^|' | cut -d'|' -f2 | trim | grep -vE '^(Стан|---)$' |
+  tr ',' '\n' | trim | grep -E '^[A-Z]' > "$TMP/vocabulary"
 [ -s "$TMP/vocabulary" ] || { echo "PARITY_MATRIX_FAIL: таблиця станів не читається" >&2; exit 1; }
 
-# 2. Matrix rows: the capability table uses four columns.
-awk '/^## Початкова матриця/{f=1;next} f&&/^## /{exit} f' "$DOC" |
+# 2. Matrix rows.
+sed -n '/^## Початкова матриця/,/^## /p' "$DOC" |
   grep -E '^\|' | grep -vE '^\|[ -]+\|' > "$TMP/rows"
 [ -s "$TMP/rows" ] || { echo "PARITY_MATRIX_FAIL: матриця не знайдена" >&2; exit 1; }
 
 fail=0
 while IFS= read -r row; do
-  state=$(printf '%s' "$row" | awk -F'|' '{print $5}')
-  code=$(printf '%s' "$row" | awk -F'|' '{print $3}')
-  proof=$(printf '%s' "$row" | awk -F'|' '{print $4}')
-  capability=$(printf '%s' "$row" | awk -F'|' '{print $2}' | sed 's/^[ \t]*//; s/[ \t]*$//')
+  capability=$(printf '%s' "$row" | cut -d'|' -f2 | trim)
   case "$capability" in
     'Можливість'|'---'|'') continue ;;
   esac
+  code=$(printf '%s' "$row" | cut -d'|' -f3)
+  proof=$(printf '%s' "$row" | cut -d'|' -f4)
+  state=$(printf '%s' "$row" | cut -d'|' -f5)
 
-  # 2a. State tokens must belong to the vocabulary.
-  printf '%s\n' "$state" |
-    grep -oE '(QEMU|H170)-[A-Z]+|[A-Z][A-Z_]{2,}' |
-    while IFS= read -r token; do
-      case "$token" in
-        QEMU-*|H170-*) ;;
-        *FUNCTIONAL|*BOOTED|*OBSERVED|*IMPLEMENTED|*TESTED|*UNKNOWN|*DESIGNED|*COMPILED|*EVIDENCE) ;;
-        *) continue ;;
-      esac
-      if ! grep -qxF "$token" "$TMP/vocabulary"; then
-        printf '%s\n' "PARITY_MATRIX_FAIL: «$capability» вживає стан $token, якого немає в таблиці станів" >&2
-        exit 1
-      fi
-    done || exit 1
+  # 2a. Every state token must be documented.
+  printf '%s\n' "$state" | tr -c -- '-A-Za-z0-9_\n' '\n' |
+    grep -E '^(QEMU|H170)-|^[A-Z][A-Z_]{2,}$' > "$TMP/tokens" || :
+  while IFS= read -r token; do
+    [ -n "$token" ] || continue
+    case "$token" in
+      QEMU-*|H170-*) ;;
+      *FUNCTIONAL|*BOOTED|*OBSERVED|*IMPLEMENTED|*TESTED|*UNKNOWN|*DESIGNED|*COMPILED|*EVIDENCE) ;;
+      *) continue ;;
+    esac
+    if ! grep -qxF "$token" "$TMP/vocabulary"; then
+      echo "PARITY_MATRIX_FAIL: «$capability» вживає стан $token, якого немає в таблиці станів" >&2
+      fail=1
+    fi
+  done < "$TMP/tokens"
 
-  # 2b. A functional claim must name proof in the same row.
+  # 2b. A functional claim must name its proof in the same row.
   case "$state" in
     *FUNCTIONAL*)
       haystack="$proof"
@@ -62,16 +62,19 @@ while IFS= read -r row; do
       esac
       case "$haystack" in
         *'#'[0-9]*|*'#'ref*|*PASS*|*marker*|*маркер*|*acceptance*|*WSM-*) ;;
-        *) printf '%s\n' "PARITY_MATRIX_FAIL: «$capability» заявляє $state без доказу (немає посилання, PASS, маркера або acceptance)" >&2; fail=1 ;;
+        *)
+          echo "PARITY_MATRIX_FAIL: «$capability» заявляє $state без доказу (немає посилання, PASS, маркера або acceptance)" >&2
+          fail=1
+          ;;
       esac
       ;;
   esac
 
-  # 2c. Named modules must exist.
-  printf '%s\n' "$code" | tr ',' '\n' | tr -d '`' | tr -s ' ' '\n' | while IFS= read -r ref; do
-    ref=$(printf '%s' "$ref" | sed 's/^[[:space:]]*//; s/[[:space:]]*$//; s/\.$//')
-    # Only lowercase paths and Pascal module names are treated as references;
-    # prose such as "enumeration/SetMode." is not.
+  # 2c. Every named module must exist.
+  printf '%s\n' "$code" | tr ',' '\n' | tr -d '`' | tr -s ' ' '\n' > "$TMP/refs"
+  while IFS= read -r ref; do
+    ref=$(printf '%s' "$ref" | trim | sed 's/\.$//')
+    [ -n "$ref" ] || continue
     case "$ref" in
       *[!a-z0-9_./-]*) continue ;;
     esac
@@ -88,10 +91,11 @@ while IFS= read -r row; do
         break
       fi
     done
-    [ -n "$found" ] && continue
-    printf '%s\n' "PARITY_MATRIX_FAIL: «$capability» посилається на $ref, якого немає в дереві" >&2
-    exit 1
-  done || exit 1
+    [ -n "$found" ] || {
+      echo "PARITY_MATRIX_FAIL: «$capability» посилається на $ref, якого немає в дереві" >&2
+      fail=1
+    }
+  done < "$TMP/refs"
 done < "$TMP/rows"
 
 [ "$fail" -eq 0 ] || exit 1
