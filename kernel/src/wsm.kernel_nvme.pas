@@ -192,13 +192,39 @@ begin
     Exit;
   if not WsmNvmeOpen(Ctrl, SavedPage, SavedPhys, PollBudget, Disk, Err) then
   begin
-    Say('WSM-K6 NVME DISKREAD open=FAIL err=');
-    SayDec(Ord(Err));
-    Say(' status=');
-    SayDec(Disk.LastStatus);
-    SayBadCompletion(Disk, Err);
-    Say(#10);
-    Exit;
+    { Запізніле завершення попередньої сесії сідає вже в нову чергу з новою
+      фазою: QEMU 8.2 не скасовує вже відправлені запити при скиданні
+      контролера. Відкриття тоді падає neBadCompletion, хоч пристрій справний,
+      і вікно показує «байтів нема» замість даних. Невдала спроба сама прибрала
+      чужий запис із голови черги, тож одна повторна спроба відкриває сесію на
+      чистій черзі. Якщо не вдалася й вона — це вже справжня відмова, і її
+      видно в лозі без прикрас. }
+    if Err = neBadCompletion then
+    begin
+      Say('WSM-K6 NVME REOPEN stale=1');
+      Say(#10);
+      WsmNvmeClose(Disk);
+      if not WsmNvmeOpen(Ctrl, SavedPage, SavedPhys, PollBudget, Disk, Err) then
+      begin
+        Say('WSM-K6 NVME DISKREAD open=FAIL err=');
+        SayDec(Ord(Err));
+        Say(' status=');
+        SayDec(Disk.LastStatus);
+        SayBadCompletion(Disk, Err);
+        Say(#10);
+        Exit;
+      end;
+    end
+    else
+    begin
+      Say('WSM-K6 NVME DISKREAD open=FAIL err=');
+      SayDec(Ord(Err));
+      Say(' status=');
+      SayDec(Disk.LastStatus);
+      SayBadCompletion(Disk, Err);
+      Say(#10);
+      Exit;
+    end;
   end;
   if Disk.StaleCq > 0 then
   begin
