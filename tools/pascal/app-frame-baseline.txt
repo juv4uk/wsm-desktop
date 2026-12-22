@@ -22,3 +22,4 @@ vy_system_symbols
 vy_text
 vy_theme
 vy_wm
+vy_x11
