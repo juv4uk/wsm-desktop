@@ -127,6 +127,7 @@ begin
               IconSeed: WmSeedOpen(Wm, Damage);
               IconDashboard: RunAction(Wm, cmDashboard, Damage);
               IconInstaller: InstallerAppOpen(Wm, Damage);
+              IconCherry: WmAboutOpen(Wm, Damage);
             end;
         end;
       end;
