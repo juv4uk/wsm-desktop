@@ -13,7 +13,7 @@
 }
 program wsm_loader;
 
-{$mode objfpc}{$H-}{$POINTERMATH ON}{$Q-}{$R-}{$asmMode intel}
+{$mode objfpc}{$H-}{$POINTERMATH ON}{$Q-}{$R-}{$asmMode intel}{$CODEPAGE UTF8}
 
 const
   PhysOffset = QWord($FFFF800000000000);

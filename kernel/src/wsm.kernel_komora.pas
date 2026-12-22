@@ -40,6 +40,17 @@ type
 function WsmKomoraReadBlockFromSectors(Context: Pointer; Block: QWord;
   Buf: Pointer): Boolean;
 
+type
+  TKomoraPartition = (
+    kpNoTable,      { GPT нема: том може займати весь диск }
+    kpFound,        { є розділ даних: «Комора» лише в ньому }
+    kpNone);        { GPT є, а придатного розділу нема: диск не чіпаємо }
+
+{ Шукає в GPT перший розділ Linux data, у якому встановлена система тримає
+  «Комору». Count кратний 8 секторам. }
+function WsmKomoraPartitionFromGpt(const SectorSource: TKomoraSectorSource;
+  out First, Count: QWord): TKomoraPartition;
+
 { Відкрити том через довільне джерело секторів. Джерело копіюється у стан модуля. }
 function WsmKernelKomoraOpenSource(const SectorSource: TKomoraSectorSource;
   out Generation, RingCount: QWord): Integer;
@@ -76,6 +87,8 @@ type
 
 var
   Source: TKomoraSectorSource;
+  { Перший сектор тому на диску virtio; 0, коли том займає весь диск. }
+  PartitionBase: QWord = 0;
   Volume: TKmVolume;
   VolumeOpen: Boolean = False;
   StateFound: Boolean = False;
@@ -156,13 +169,83 @@ begin
   Result := Assigned(S^.Flush) and S^.Flush(S^.Context);
 end;
 
+function WsmKomoraPartitionFromGpt(const SectorSource: TKomoraSectorSource;
+  out First, Count: QWord): TKomoraPartition;
+const
+  { 0FC63DAF-8483-4772-8E79-3D69D8477DE4 у порядку байтів на диску. }
+  LinuxData: array[0..15] of Byte = ($AF, $3D, $C6, $0F, $83, $84, $72, $47,
+    $8E, $79, $3D, $69, $D8, $47, $7D, $E4);
+  Signature: array[0..7] of Byte = ($45, $46, $49, $20, $50, $41, $52, $54);
+var
+  Sector: TBlockBuffer;
+  TableLba, Lba, Start, Stop, Total: QWord;
+  Entries, I, J, At: LongWord;
+  Same: Boolean;
+
+  function U32(Offset: LongWord): LongWord;
+  begin
+    Result := LongWord(Sector[Offset]) or (LongWord(Sector[Offset + 1]) shl 8) or
+      (LongWord(Sector[Offset + 2]) shl 16) or (LongWord(Sector[Offset + 3]) shl 24);
+  end;
+
+  function U64(Offset: LongWord): QWord;
+  begin
+    Result := QWord(U32(Offset)) or (QWord(U32(Offset + 4)) shl 32);
+  end;
+
+begin
+  First := 0;
+  Count := 0;
+  Result := kpNoTable;
+  Total := SectorSource.SectorCount;
+  if (not Assigned(SectorSource.ReadSector)) or (Total < 68) then
+    Exit;
+  if not SectorSource.ReadSector(SectorSource.Context, 1, Sector) then
+    Exit;
+  for I := 0 to 7 do
+    if Sector[I] <> Signature[I] then
+      Exit;
+  Result := kpNone;
+  TableLba := U64(72);
+  Entries := U32(80);
+  { Лише звичайна таблиця: 128-байтові записи, не більше 128, у межах диска. }
+  if (U32(84) <> 128) or (Entries = 0) or (Entries > 128) or (TableLba < 2) or
+     (TableLba >= Total - 32) then
+    Exit;
+  for I := 0 to Entries - 1 do
+  begin
+    At := (I mod 4) * 128;
+    if At = 0 then
+    begin
+      Lba := TableLba + I div 4;
+      if not SectorSource.ReadSector(SectorSource.Context, Lba, Sector) then
+        Exit;
+    end;
+    Same := True;
+    for J := 0 to 15 do
+      if Sector[At + J] <> LinuxData[J] then
+        Same := False;
+    if not Same then
+      Continue;
+    Start := U64(At + 32);
+    Stop := U64(At + 40);                        { останній сектор включно }
+    if (Start < 34) or (Stop < Start) or (Stop >= Total) then
+      Exit;
+    First := Start;
+    Count := ((Stop - Start + 1) div 8) * 8;
+    if Count = 0 then
+      Exit;
+    Exit(kpFound);
+  end;
+end;
+
 function WriteVirtioSector(Context: Pointer; Lba: QWord;
   const Buffer: TBlockBuffer): Boolean;
 var
   Error: TVirtioBlkError;
 begin
   Result := (Context <> nil) and
-    WsmVirtioBlkWriteSector(PVirtioBlkDevice(Context)^, Lba, Buffer, Error);
+    WsmVirtioBlkWriteSector(PVirtioBlkDevice(Context)^, PartitionBase + Lba, Buffer, Error);
 end;
 
 function FlushVirtio(Context: Pointer): Boolean;
@@ -181,7 +264,7 @@ begin
   Result := False;
   if Context = nil then
     Exit;
-  Result := WsmVirtioBlkReadSector(PVirtioBlkDevice(Context)^, Lba, Buffer, Error);
+  Result := WsmVirtioBlkReadSector(PVirtioBlkDevice(Context)^, PartitionBase + Lba, Buffer, Error);
 end;
 
 function WsmKernelKomoraOpenSource(const SectorSource: TKomoraSectorSource;
@@ -216,6 +299,7 @@ function WsmKernelKomoraOpen(var Device: TVirtioBlkDevice;
   out Generation, RingCount: QWord): Integer;
 var
   DeviceSource: TKomoraSectorSource;
+  First, Count: QWord;
 begin
   Generation := 0;
   RingCount := 0;
@@ -235,6 +319,17 @@ begin
   DeviceSource.Flush := @FlushVirtio;
   DeviceSource.Context := @Device;
   DeviceSource.SectorCount := Device.CapacitySectors;
+  { Встановлена система тримає том у розділі GPT; диск стану з QEMU — без таблиці. }
+  PartitionBase := 0;
+  case WsmKomoraPartitionFromGpt(DeviceSource, First, Count) of
+    kpFound:
+      begin
+        DeviceSource.SectorCount := Count;
+        PartitionBase := First;
+      end;
+    kpNone:
+      Exit(KmErrNoVolume);
+  end;
   Result := WsmKernelKomoraOpenSource(DeviceSource, Generation, RingCount);
 end;
 
