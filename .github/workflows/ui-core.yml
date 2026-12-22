@@ -141,7 +141,7 @@ jobs:
         working-directory: ui/src
         run: |
           mkdir -p ../build
-          fpc -Mobjfpc -Sh -O2 -vewn -FU../build -Fu../../tools/pascal -o../build/vyshnia-m0 vyshnia_m0.lpr
+          fpc -Mobjfpc -Sh -O2 -vewn -FU../build -Fu../../tools/pascal -Fu../../tools/pascal/kistochka -o../build/vyshnia-m0 vyshnia_m0.lpr
 
       - name: Magic lens model
         # Модель лінз: яка лінза до якого об'єкта і що вона показує.
@@ -279,6 +279,10 @@ jobs:
           # Ці тести додані в Makefile, але workflow перелічує самотести
           # явно й check-ui-m0 не викликає — без цього вони не
           # запускались у CI взагалі.
+          # Листочок + Кісточка: єдиний самотест, якому потрібен парсер.
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -Futools/pascal/kistochka \
+            -oui/build/vy-editor-syntax-selftest ui/tests/vy_editor_syntax_selftest.lpr
+          ui/build/vy-editor-syntax-selftest
           for t in vy_seed vy_replay vy_scene vy_events vy_wm vy_wm_geom \
                    vy_wm_title vy_ctrl vy_frame vy_input vy_core \
                    vy_shepherd vy_out vy_proc vy_realfs vy_fm_memfs \
@@ -338,6 +342,12 @@ jobs:
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -Futools/pascal \
               -oui/build/wasi-selftest ui/tests/vy_wasi_selftest.lpr
           ui/build/wasi-selftest --selftest
+
+      - name: WASI rights from the package card self-test
+        run: |
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -Futools/pascal \
+              -oui/build/wasi-rights-selftest ui/tests/vy_wasi_rights_selftest.lpr
+          ui/build/wasi-rights-selftest --selftest
 
       - name: Package card rules self-test
         run: |
@@ -409,7 +419,7 @@ jobs:
           failed=0
           for t in ui/tests/vy_*_selftest.lpr; do
             name=$(basename "$t" .lpr)
-            if ! fpc -Mobjfpc -Sh -O2 -FUui/build/all -Fuui/src -Futools/pascal -o"ui/build/all/$name" "$t" >"ui/build/all/$name.log" 2>&1; then
+            if ! fpc -Mobjfpc -Sh -O2 -FUui/build/all -Fuui/src -Futools/pascal -Futools/pascal/kistochka -o"ui/build/all/$name" "$t" >"ui/build/all/$name.log" 2>&1; then
               echo "::error::$name не збирається"; grep -E "Error|Fatal" "ui/build/all/$name.log" | head -5
               failed=$((failed + 1)); continue
             fi

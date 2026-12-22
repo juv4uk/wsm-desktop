@@ -252,6 +252,27 @@ begin
   Check(not Info.ShutdownValid, 'MMIO PM1a fails closed');
 end;
 
+procedure TestIntegerS5;
+var
+  Info: TWsmAcpiPowerInfo;
+begin
+  BuildGood;
+  { ACPI описує _S5 як Package, але частина прошивок (таблиці QEMU серед них)
+    подає його одним числом. Обидві форми несуть той самий SLP_TYP. }
+  PutByte(DsdtAt + 41, $0A);
+  PutByte(DsdtAt + 42, 5);
+  PutByte(DsdtAt + 43, 0);
+  PutByte(DsdtAt + 44, 0);
+  PutByte(DsdtAt + 45, 0);
+  PutByte(DsdtAt + 46, 0);
+  PutByte(DsdtAt + 47, 0);
+  FixChecksum(DsdtAt, 48, 9);
+  Check(ReadPowerInfo(Info), 'integer _S5 keeps the ACPI root readable');
+  Check(Info.ShutdownValid, 'integer _S5 enables shutdown');
+  Check((Info.SleepTypeA = 5) and (Info.SleepTypeB = 0),
+    'integer _S5 decodes SLP_TYP');
+end;
+
 procedure TestShutdown;
 var
   Info: TWsmAcpiPowerInfo;
@@ -340,6 +361,7 @@ end;
 begin
   Failures := 0;
   TestAcpiDiscovery;
+  TestIntegerS5;
   TestShutdown;
   TestReboot;
   TestX86Binding;

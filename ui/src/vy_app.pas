@@ -936,7 +936,7 @@ procedure AppBuildMenu(var Wm: TWm; P: LongInt);
 var
   Titles: array[0..MenuTitles - 1] of string[31];
   Action: TActionSpec;
-  N, I, M, App, Cmd, ShutdownIndex, RebootIndex: LongInt;
+  N, I, M, S, App, Cmd, ShutdownIndex, RebootIndex: LongInt;
   Hint: string;
   Capability: TPowerCapability;
   PowerError: TActionError;
@@ -996,16 +996,24 @@ begin
       LastError := 'системне меню: ' + PowerError;
   end;
 
-  if Wm.Apps[App].MenuCount[0] > 0 then
-    WmAppAddItem(Wm, App, 0, '-', '', MiSeparator);
-  WmAppAddItem(Wm, App, 0, 'Закрити вікно', 'Alt+F4', cmClose);
-  WmAppSetMenuName(Wm, App, N, 'Вікно');
-  WmAppAddItem(Wm, App, N, 'Розгорнути', 'Super+Up', cmZoom);
-  WmAppAddItem(Wm, App, N, 'Наступне вікно', 'Alt+Tab', cmNextWindow);
-  WmAppAddItem(Wm, App, N, '-', '', MiSeparator);
-  WmAppAddItem(Wm, App, N, 'Увага...', 'Ctrl+Alt+Del', cmAttention);
-  WmAppAddItem(Wm, App, N, 'Стіл на місце', '', cmHomeView);
-  WmAppAddItem(Wm, App, N, 'Знайти дію...', 'Ctrl+Shift+P', cmActionSearch);
+  { Стандартні пункти стрічки беруться з однієї таблиці vy_cmd (#1699):
+    підпис, підказка й команда - з того самого запису, що дає клавіші реєстру
+    та проєкцію в модель дій. Другої копії цих рядків тут немає. }
+  for I := 0 to StandardRibbonCount(StdRibbonFile) - 1 do
+  begin
+    S := StandardRibbonItem(StdRibbonFile, I);
+    if StandardAt(S).SeparatorBefore and (Wm.Apps[App].MenuCount[0] > 0) then
+      WmAppAddItem(Wm, App, 0, '-', '', MiSeparator);
+    WmAppAddItem(Wm, App, 0, StandardCaption(S), StandardHintText(S), StandardActionCode(S));
+  end;
+  WmAppSetMenuName(Wm, App, N, StdRibbonWindow);
+  for I := 0 to StandardRibbonCount(StdRibbonWindow) - 1 do
+  begin
+    S := StandardRibbonItem(StdRibbonWindow, I);
+    if StandardAt(S).SeparatorBefore then
+      WmAppAddItem(Wm, App, N, '-', '', MiSeparator);
+    WmAppAddItem(Wm, App, N, StandardCaption(S), StandardHintText(S), StandardActionCode(S));
+  end;
   Programs[P].Changed := False;
 end;
 
