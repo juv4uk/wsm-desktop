@@ -14,6 +14,7 @@ test -f "$float_checker" && test -f "$float_test"
 test -f "$float_fixtures/float.wat"
 test -f "$float_fixtures/memory-copy-fill.wat"
 test -f "$float_fixtures/integer-immediate.wat"
+test -f "$float_fixtures/simd-float.wat"
 
 forbidden="$(printf 'Was%s' 'mtime')"
 if grep -qi "$forbidden" "$workflow" "$smoke" "$pascal_makefile" "$manifest"; then
