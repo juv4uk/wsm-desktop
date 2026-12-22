@@ -22,7 +22,7 @@ check_committer_identity
 repo_root=$(git rev-parse --show-toplevel) || fail "cannot locate repository root"
 cleaner="$repo_root/scripts/clean-commit-message.sh"
 [ -f "$cleaner" ] || fail "commit-message cleaner is missing"
-tmp_dir=$(mktemp -d "\${TMPDIR:-/tmp}/wsm-pre-push.XXXXXX") || fail "cannot create temporary directory"
+tmp_dir=$(mktemp -d "${TMPDIR:-/tmp}/wsm-pre-push.XXXXXX") || fail "cannot create temporary directory"
 trap 'rm -rf "$tmp_dir"' EXIT HUP INT TERM
 
 check_commit_metadata() {
