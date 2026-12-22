@@ -11,20 +11,28 @@
 # казав нічого. Це той самий клас, що kernel/tests/wsm_heap_selftest.lpr у
 # #3119, лише в ui/.
 #
-# Сторож тримає одне правило: на кожен ui/tests/*.lpr і ui/tools/*_selftest.lpr
-# має посилатись якийсь запускач - workflow, ui/Makefile, кореневий Makefile,
-# scripts/*.sh або tests/*.sh.
+# Сторож тримає одне правило: ім'я кожного ui/tests/*.lpr і
+# ui/tools/*_selftest.lpr має буквально зустрічатись у якомусь запускачі -
+# workflow, ui/Makefile, кореневий Makefile, scripts/*.sh або tests/*.sh.
+#
+# Жодних евристик. Перша версія вгадувала ще й цикл
+# `for t in ...; ... ui/tests/${t}_selftest.lpr`, і незалежна перевірка показала
+# діру: друга умова тієї евристики («десь є ${ і _selftest.lpr») виконується в
+# цьому дереві завжди, тож будь-який самотест, чиє ім'я збіглося зі змінною
+# якогось циклу (attempt, source, program, tool, unit, name...), проходив
+# зеленим, не будучи ні зібраним, ні запущеним. Тому цикл у ui-core.yml більше
+# не є підставою: чотири тести іконок названі явно в ui/Makefile.
 #
 # Що він ловить: самотест, якого ніхто не кличе; новий самотест, доданий без
-# кроку; файл, згаданий лише в коментарі іншого самотесту (це все одно посилання,
-# і його досить, щоб хтось помітив файл при рев'ю).
+# запускача; ім'я, що є хвостом імені іншого файла (`source_selftest` проти
+# `vy_actions_source_selftest`) - збіг вимагає межі зліва.
 #
-# Чого він не доводить: що запуск справді відбувся й завершився успіхом. Це
-# доводять самі кроки в CI. Сторож - дешева перешкода забуттю, не заміна
-# виконанню.
+# Чого він не доводить: що запуск справді відбувся й завершився успіхом - це
+# доводять самі кроки в CI; і що згадка є саме запуском, а не коментарем -
+# тобто сторож піднімає ціну забуття, а не робить його неможливим.
 #
 # --selftest доводить, що сторож відмовляє, а не світиться зеленим: будує
-# тимчасові дерева з шістьох випадків і вимагає відповіді на кожен.
+# тимчасові дерева з сімох випадків і вимагає відповіді на кожен.
 set -eu
 
 SELF=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)/$(basename -- "$0")
@@ -62,16 +70,6 @@ collect_runners() {
     done
 }
 
-# Чи є цикл на кшталт
-#   for t in vy_sysicons vy_devicons; do ... ui/tests/${t}_selftest.lpr; done
-# Тоді ім'я файла в тексті не зустрічається, а запуск усе одно є.
-loop_reference() {
-    short=$1
-    grep -E 'for[[:space:]]+[A-Za-z0-9_]+[[:space:]]+in[[:space:]]' "$RUNNERS" |
-        grep -E "(^|[[:space:];])${short}([[:space:];]|$)" >/dev/null 2>&1 || return 1
-    grep -F '_selftest.lpr' "$RUNNERS" | grep -F '${' >/dev/null 2>&1
-}
-
 check_tree() {
     tests_list=$1
     RUNNERS=$(mktemp)
@@ -83,11 +81,10 @@ check_tree() {
         [ -n "$file" ] || continue
         count=$((count + 1))
         stem=$(basename -- "$file" .lpr)
-        short=${stem%_selftest}
-        if grep -F "$stem" "$RUNNERS" >/dev/null 2>&1; then
-            continue
-        fi
-        if loop_reference "$short"; then
+        # Межа зліва обов'язкова: інакше `source_selftest` проходить тому, що
+        # в дереві є `vy_actions_source_selftest` - ім'я одного файла є хвостом
+        # імені іншого, а запускають зовсім не його.
+        if grep -E "(^|[^A-Za-z0-9_])${stem}\.lpr" "$RUNNERS" >/dev/null 2>&1; then
             continue
         fi
         printf '%s\n' "UI-SELFTEST-REFERENCED-MISSING: ${file#"$ROOT"/}" >&2
@@ -146,12 +143,13 @@ selftest() {
     printf '%s\n' 'selftest: build/called' '	$(FPC) -obuild/called tests/called_selftest.lpr' > "$tree/ui/Makefile"
     expect 0 "самотест із Makefile пропущено" "$tree"
 
-    # 3. Запуск через цикл `${t}_selftest.lpr`: імені файла в тексті немає.
+    # 3. Сам цикл `${t}_selftest.lpr` більше не є підставою: імені файла в тексті
+    # немає, а вгадувати цикл - це та сама діра, яку знайшла незалежна перевірка.
     tree="$base/loop"
     new_tree "$tree"
     printf '%s\n' 'program looped_selftest; begin end.' > "$tree/ui/tests/looped_selftest.lpr"
     printf '%s\n' 'for t in looped; do' '  fpc -o$t ui/tests/${t}_selftest.lpr' '  ./$t' 'done' > "$tree/$WORKFLOWS/ci.yml"
-    expect 0 "самотест у циклі пропущено" "$tree"
+    expect 1 "самотест, якого кличе лише цикл, відхилено" "$tree"
 
     # 4. ui/tools/*_selftest.lpr теж під правилом.
     tree="$base/tools"
@@ -169,6 +167,13 @@ selftest() {
     tree="$base/empty"
     new_tree "$tree"
     expect 0 "порожнє дерево проходить" "$tree"
+
+    # 7. Те саме ім'я, назване у workflow явно: це вже запускач.
+    tree="$base/in-workflow"
+    new_tree "$tree"
+    printf '%s\n' 'program explicit_selftest; begin end.' > "$tree/ui/tests/explicit_selftest.lpr"
+    printf '%s\n' '      - run: fpc -oexplicit ui/tests/explicit_selftest.lpr && ./explicit' > "$tree/$WORKFLOWS/ci.yml"
+    expect 0 "самотест, названий у workflow, пропущено" "$tree"
 
     printf '\n'
     printf '%s\n' "Випадків: $cases, провалів: $failures"
