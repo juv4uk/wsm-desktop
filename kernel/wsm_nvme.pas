@@ -388,6 +388,11 @@ var
   I, Dw3: LongWord;
   Found: Boolean;
 begin
+  { Обидва виклики стаються до першої команди в черзі, коли Phase = 1. Із
+    Phase = 0 порожні слоти теж збіглися б із фазою, і драйвер «прибрав» би
+    чотири неіснуючі записи — тому перевіряємо, а не припускаємо. }
+  if D.Phase[Q] <> 1 then
+    Exit;
   Cq := CqPtr(D, Q);
   Found := False;
   for I := 0 to WSM_NVME_QDEPTH - 1 do
