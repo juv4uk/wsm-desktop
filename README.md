@@ -73,6 +73,8 @@ xychart-beta
 ```
 
 Методика, межі вимірювання та історія: [docs/complexity/README.md](docs/complexity/README.md). Точні timestamps і SHA: [history.csv](docs/complexity/history.csv).
+
+Графіки складності всіх пакетів Bazar з постійними кольорами: [панель пакетів](docs/complexity/packages.md).
 Статичний аудит цієї лінії: [аудит 2026-12-16](docs/audit/2026-12-16-static-audit.md).
 Локальний entrypoint - `make fpc-system`; він збирає Pascal tools, host UI та
 UEFI kernel image з явно переданих native й embedded FPC.

@@ -1,0 +1,51 @@
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
+name: Package complexity charts
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/package-complexity.yml"
+      - "tools/pascal/package_complexity_history.sh"
+      - "docs/complexity/packages.tsv"
+      - "docs/complexity/package-history/**"
+      - "docs/complexity/packages/**"
+      - "bazar/index.txt"
+      - "tests/test-package-complexity-history.sh"
+  pull_request:
+    paths:
+      - ".github/workflows/package-complexity.yml"
+      - "tools/pascal/package_complexity_history.sh"
+      - "docs/complexity/packages.tsv"
+      - "docs/complexity/package-history/**"
+      - "docs/complexity/packages/**"
+      - "bazar/index.txt"
+      - "tests/test-package-complexity-history.sh"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Verify package graphs and history
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Checkout exact source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+
+      - name: Lock runner commands to FPC and shell
+        uses: ./.github/actions/fpc-only-runner
+      - name: Enforce native hosted-runner boundary
+        run: bash scripts/check-runner-runtime.sh
+
+      - name: Check shell syntax
+        run: |
+          sh -n tools/pascal/package_complexity_history.sh
+          sh -n tests/test-package-complexity-history.sh
+
+      - name: Test package graph generation
+        run: sh tests/test-package-complexity-history.sh
