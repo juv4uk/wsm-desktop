@@ -40,6 +40,9 @@ kernel/boot/
 # шляхи раннера, тому в git їм тим паче не місце (#2486)
 /tools/pascal/link*.res
 /tools/pascal/ppas.sh
+# Те саме, коли fpc запускають з кореня дерева
+/link*.res
+/ppas.sh
 
 # Скомпільовані артефакти - не в git
 tools/pascal/wsm-pascal-sources
