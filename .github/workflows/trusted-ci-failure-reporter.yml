@@ -149,7 +149,7 @@ jobs:
             .jobs[] as $job
             | $job.steps[]?
             | select(.conclusion == "failure")
-            | "- Job #($job.id), step #(.number): (.name | gsub("[^A-Za-z0-9 _./:-]"; "?"))"
+            | "- Job #\($job.id), step #\(.number): \(.name | gsub("[^A-Za-z0-9 _./:-]"; "?"))"
           ' <<< "$JOBS_JSON")"
           [[ -n "$FAILED_STEPS" ]] || FAILED_STEPS="- GitHub returned no individual failed steps."
 
