@@ -543,6 +543,9 @@ jobs:
       - name: K2 фізичний розподільник 4-КіБ фреймів, самотест
         run: build/fpc/wsm_frames_selftest
 
+      - name: K2 суміжні серії фізичних кадрів під стелею адреси, самотест
+        run: build/fpc/wsm_frames_span_selftest
+
       - name: K6 відображення MMIO (PCI BAR), самотест
         run: build/fpc/wsm_mmio_map_selftest
 
@@ -557,6 +560,9 @@ jobs:
 
       - name: K6 xHCI capability inventory self-test (read-only)
         run: build/fpc/wsm_xhci_selftest
+
+      - name: K6 декодер звітів USB HID Boot Protocol (клавіатура й миша), самотест
+        run: build/fpc/wsm_usb_hid_selftest
 
       - name: K6 AHCI/SATA, лише читання, самотест на моделі контролера
         run: build/fpc/wsm_ahci_selftest
