@@ -155,7 +155,7 @@ cp "$OUT/komora.disk" "$OUT/komora.disk.before"
 run komora "$OUT/komora.disk" ""
 need komora 'WSM-K6 VIRTIO-BLK INIT=PASS' 'VirtIO initialized for the Komora image'
 need komora 'WSM-K6 VIRTIO-BLK FRAME=NONE' 'Komora is not mistaken for a WSMB sector frame'
-need komora 'WSM-K5 KOMORA status=mounted generation=3 rings=3' 'kernel opened Komora and verified its latest generation and all rings'
+need komora 'WSM-K5 KOMORA status=opened generation=3 rings=3' 'kernel opened Komora and verified its latest generation and all rings'
 never komora 'WSM-K6 VIRTIO-BLK WRITE=' 'kernel did not write to the Komora image'
 cmp -s "$OUT/komora.disk" "$OUT/komora.disk.before" \
   && pass "komora: whole filesystem image stayed byte-identical" \
