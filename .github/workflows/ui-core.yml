@@ -445,6 +445,15 @@ jobs:
           path: ui/build/editor-window.pbm
           if-no-files-found: warn
 
+      - name: Upload action-search window capture
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: action-search-window-candidate
+          path: ui/build/action-search-window.pbm
+          if-no-files-found: error
+
+
       - name: System info parser self-test
         run: |
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
