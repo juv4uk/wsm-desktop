@@ -19,10 +19,26 @@ check_committer_identity() {
 
 check_committer_identity
 
+repo_root=$(git rev-parse --show-toplevel) || fail "cannot locate repository root"
+cleaner="$repo_root/scripts/clean-commit-message.sh"
+[ -f "$cleaner" ] || fail "commit-message cleaner is missing"
+tmp_dir=$(mktemp -d "\${TMPDIR:-/tmp}/wsm-pre-push.XXXXXX") || fail "cannot create temporary directory"
+trap 'rm -rf "$tmp_dir"' EXIT HUP INT TERM
+
 check_commit_metadata() {
     commit=$1
-    if git show -s --format=%B "$commit" | grep -Fq 'AHAPXICT'; then
+    message_file="$tmp_dir/message"
+    original_file="$tmp_dir/original"
+    git show -s --format=%B "$commit" > "$message_file" || fail "cannot read message for commit $commit"
+
+    if grep -Fq 'AHAPXICT' "$message_file"; then
         fail "commit $commit contains a code-only identifier in its message"
+    fi
+
+    cp "$message_file" "$original_file"
+    sh "$cleaner" "$message_file" || fail "cannot inspect message for commit $commit"
+    if ! cmp -s "$original_file" "$message_file"; then
+        fail "commit $commit contains promotional or co-author attribution; recreate it through commit-msg before pushing"
     fi
 
     record=$(git show -s --format='%an%x09%ae%x09%cn%x09%ce' "$commit")
