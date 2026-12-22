@@ -321,7 +321,7 @@ begin
   Error := WsmKernelKomoraOpen(Dev, Generation, Rings);
   if Error = KmOk then
   begin
-    Say('WSM-K5 KOMORA status=mounted generation=');
+    Say('WSM-K5 KOMORA status=opened generation=');
     SayDec(Generation);
     Say(' rings=');
     SayDec(Rings);
