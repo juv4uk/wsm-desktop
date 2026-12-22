@@ -57,7 +57,9 @@ function WsmKernelKomoraReadFile(const Entry: TKmDirEntry;
   Offset, Count: QWord; Buffer: Pointer; out Got: QWord): Integer;
 
 { Лічильник запусків у пакеті wsm.state (файл boots): доказ, що система пам'ятає.
-  Нема пакета - KmErrNotFound і жодного запису. }
+  Нема пакета - KmErrNotFound і жодного запису. Некоректний вміст (порожній файл,
+  сторонній байт, ведучий нуль, довжина понад 20 цифр, переповнення, High(QWord)) -
+  KmErrCorrupt і теж жодного запису: некоректний том не перезаписується іншим числом. }
 function WsmKernelKomoraCountBoot(out Boots: QWord): Integer;
 
 implementation
@@ -74,6 +76,8 @@ var
 const
   StatePackage: AnsiString = 'wsm.state';
   BootsName: AnsiString = 'boots';
+  { High(QWord) = 18446744073709551615, тобто рівно 20 десяткових цифр. }
+  BootsMaxDigits = 20;
 
 function WsmKomoraReadBlockFromSectors(Context: Pointer; Block: QWord;
   Buf: Pointer): Boolean;
@@ -255,13 +259,45 @@ begin
   Result := KmExtentRead(Volume, Extent, Offset, Count, Buffer, Got);
 end;
 
+{ Розбір лічильника: канонічний десятковий запис, без знака, без ведучих нулів.
+  Модуль зібраний без перевірки переповнення (директива Q-), тож переповнення
+  перевіряється явно до множення: інакше High(QWord) + 1 тихо став би нулем і
+  том перезаписався б ним. }
+function ParseBoots(Text: PByte; Len: QWord; out Boots: QWord): Integer;
+var
+  I: Integer;
+  Digit: QWord;
+begin
+  Boots := 0;
+  { Порожній файл не тотожний лічильнику 0: інакше втрачений вміст виглядав би
+    як перший запуск і перезаписувався одиницею. }
+  if Len = 0 then
+    Exit(KmErrCorrupt);
+  if Len > BootsMaxDigits then
+    Exit(KmErrCorrupt);
+  if (Len > 1) and (Text[0] = Ord('0')) then
+    Exit(KmErrCorrupt);
+  for I := 0 to Integer(Len) - 1 do
+  begin
+    if (Text[I] < Ord('0')) or (Text[I] > Ord('9')) then
+      Exit(KmErrCorrupt);
+    Digit := QWord(Text[I] - Ord('0'));
+    if Boots > (High(QWord) - Digit) div 10 then
+      Exit(KmErrCorrupt);
+    Boots := Boots * 10 + Digit;
+  end;
+  Result := KmOk;
+end;
+
 function WsmKernelKomoraCountBoot(out Boots: QWord): Integer;
 var
   Key: TKmHash;
   Root: TKmBlockPtr;
   Entry: TKmDirEntry;
-  Text: array[0..19] of Byte;
-  Got, Generation, Rings: QWord;
+  { 21 байт: 20 цифр найбільшого QWord плюс один, щоб відрізнити задовге
+    значення від найбільшого припустимого. }
+  Text: array[0..BootsMaxDigits] of Byte;
+  Got, Stored, Value: QWord;
   I, N: Integer;
 begin
   Boots := 0;
@@ -277,18 +313,21 @@ begin
   Result := WsmKernelKomoraReadFile(Entry, 0, SizeOf(Text), @Text[0], Got);
   if Result <> KmOk then
     Exit;
-  for I := 0 to Integer(Got) - 1 do
-    if (Text[I] >= Ord('0')) and (Text[I] <= Ord('9')) then
-      Boots := Boots * 10 + (Text[I] - Ord('0'));
-  Inc(Boots);
+  Result := ParseBoots(@Text[0], Got, Stored);
+  if Result <> KmOk then
+    Exit;
+  { Інкрементувати High(QWord) нема куди: відмова, а не нуль. }
+  if Stored = High(QWord) then
+    Exit(KmErrCorrupt);
+  Boots := Stored + 1;
 
   N := SizeOf(Text);
-  Got := Boots;
+  Value := Boots;
   repeat
     Dec(N);
-    Text[N] := Ord('0') + Got mod 10;
-    Got := Got div 10;
-  until (Got = 0) or (N = 0);
+    Text[N] := Ord('0') + Value mod 10;
+    Value := Value div 10;
+  until (Value = 0) or (N = 0);
   Result := KmPutFile(Volume, @WriteBlockToSectors, @FlushSectors, Key,
     @BootsName[1], Length(BootsName), @Text[N], SizeOf(Text) - N, CommitWork);
   { Хоч би чим скінчився запис, далі читаємо те, що справді на диску. }
