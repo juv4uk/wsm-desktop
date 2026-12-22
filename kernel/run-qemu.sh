@@ -34,6 +34,9 @@ QEMU_TERMINATION=not-started
 ACCEPTANCE_RESULT=INCOMPLETE
 EXIT_REASON=acceptance-did-not-finish
 QEMU_COMMAND=""
+GOP_WIDTH=not-observed
+GOP_HEIGHT=not-observed
+GOP_FULL_HD=NOT_OBSERVED
 EVIDENCE_DIR=${WSM_QEMU_EVIDENCE_DIR:-}
 OVMF_VERSION=unknown
 if command -v dpkg-query >/dev/null 2>&1; then
@@ -62,6 +65,9 @@ capture_evidence() {
     printf "qemu_exit_status=%s\n" "$QEMU_EXIT_STATUS"
     printf "qemu_termination=%s\n" "$QEMU_TERMINATION"
     printf "acceptance_result=%s\n" "$ACCEPTANCE_RESULT"
+    printf "gop_width=%s\n" "$GOP_WIDTH"
+    printf "gop_height=%s\n" "$GOP_HEIGHT"
+    printf "gop_full_hd=%s\n" "$GOP_FULL_HD"
     printf "exit_reason=%s\n" "$EXIT_REASON"
   } > "$EVIDENCE_DIR/acceptance.txt"
   printf '%s\n' "$QEMU_COMMAND" > "$EVIDENCE_DIR/qemu.command"
@@ -118,7 +124,7 @@ QEMU_ARGS=(
   -machine q35,vmport=off
   -device qemu-xhci,id=xhci
   -accel tcg,thread=single
-  -m 128M -vga std
+  -m 128M -vga none -device VGA,edid=on,xres=1920,yres=1080
   -rtc "base=$RTC_BASE"
   -drive "if=pflash,unit=0,format=raw,readonly=on,file=$OVMF_CODE"
   -drive "if=pflash,unit=1,format=raw,file=$VARS"
@@ -162,6 +168,32 @@ if [[ "${WSM_QEMU_BOOT_FROM_CDROM:-0}" == "1" ]]; then
   # Prove OVMF selected the optical UEFI entry before accepting the kernel markers.
   wait_marker "UEFI QEMU DVD-ROM" "$WSM_K0_QEMU_TIMEOUT" || exit 1
 fi
+wait_marker "WSM-K0 GOP width=" "$WSM_K0_QEMU_TIMEOUT" || exit 1
+gop_line=$(grep -m1 -F "WSM-K0 GOP width=" "$SERIAL" || true)
+if [[ -z "$gop_line" ]]; then
+  cat "$SERIAL" >&2
+  echo "missing GOP geometry from UEFI BootInfo" >&2
+  exit 1
+fi
+gop_width=${gop_line#*width=}
+gop_width=${gop_width%% *}
+gop_height=${gop_line#*height=}
+if [[ ! "$gop_width" =~ ^[0-9]+$ || ! "$gop_height" =~ ^[0-9]+$ ]]; then
+  cat "$SERIAL" >&2
+  echo "invalid GOP geometry marker: $gop_line" >&2
+  exit 1
+fi
+GOP_WIDTH=$gop_width
+GOP_HEIGHT=$gop_height
+if (( gop_width != 1920 || gop_height != 1080 )); then
+  GOP_FULL_HD=FAIL
+  cat "$SERIAL" >&2
+  echo "UEFI GOP must be exactly Full HD 1920x1080; received ${gop_width}x${gop_height}" >&2
+  exit 1
+fi
+wait_marker "WSM-K0 GOP full_hd=pass" "$WSM_K0_QEMU_TIMEOUT" || exit 1
+GOP_FULL_HD=PASS
+echo "K0_GOP_FULL_HD=PASS width=$gop_width height=$gop_height"
 wait_marker "WSM-K0 FRAME status=ok" "$WSM_K0_QEMU_TIMEOUT" || exit 1
 monitor_deadline=$((SECONDS + 10))
 while [[ ! -S "$MONITOR" ]] && (( SECONDS < monitor_deadline )); do sleep 0.1; done

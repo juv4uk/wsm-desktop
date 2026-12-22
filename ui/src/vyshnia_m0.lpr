@@ -4416,6 +4416,8 @@ begin
   if UseDesktop then
   begin
     Err := RunDesktop(FbDev, JournalFile, AppPath);
+    if Err = '' then
+      Halt(0);          { вихід командою "вийти" або хрестиком вікна }
     WriteLn(Err);
     Halt(1);
   end;

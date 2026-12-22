@@ -156,6 +156,17 @@ begin
   Result := 1;
   if WsmBootInfoReadFramebuffer(BootInfo, FB, Diagnostic) <> WSM_BOOTINFO_STATUS_OK then
     Exit;
+  Say('WSM-K0 GOP width=');
+  SayDec(FB.Width);
+  Say(' height=');
+  SayDec(FB.Height);
+  Say(#10);
+  if (FB.Width <> 1920) or (FB.Height <> 1080) then
+  begin
+    Result := 4;
+    Exit;
+  end;
+  Say('WSM-K0 GOP full_hd=pass'#10);
   Result := 2;
   if WsmGopSurfaceInit(Surface, FB.Buffer, FB.ByteLength, FB.Width, FB.Height,
     FB.Stride, FB.BytesPerPixel, FB.PixelFormat) <> WSM_GOP_STATUS_OK then
