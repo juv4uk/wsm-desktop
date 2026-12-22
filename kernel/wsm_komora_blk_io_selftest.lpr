@@ -236,6 +236,8 @@ begin
   Calls := Disk.ReadCalls + Disk.WriteCalls;
   Check('block past partition is rejected before I/O',
     not WsmKomoraIoReadBlock(@Device, Device.BlockCount, @Block[0]));
+  Check('write past partition is rejected before I/O',
+    not WsmKomoraIoWriteBlock(@Device, Device.BlockCount, @Block[0]));
   Check('overflowing block index is rejected before I/O',
     not WsmKomoraIoWriteBlock(@Device, High(QWord), @Block[0]));
   Check('out-of-range requests made no callbacks',
@@ -291,9 +293,11 @@ begin
     (EmptyRaw.Context = nil) and (EmptyRaw.SectorCount = 0) and
     (not Assigned(EmptyRaw.ReadSector)));
 
+  Check('valid test partition initializes',
+    WsmKomoraBlockDeviceInit(Device, Raw, KomoraBaseLba, KomoraSectors));
   TestBoundsAndGeometry;
   ResetDisk;
-  Check('valid test partition initializes',
+  Check('valid test partition reinitializes after negative geometry tests',
     WsmKomoraBlockDeviceInit(Device, Raw, KomoraBaseLba, KomoraSectors));
   TestMappingAndRead;
   TestAtomicReadFailure;
