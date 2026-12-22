@@ -4,8 +4,6 @@
   Походження механізму: juv4uk/wsm-os-lisp@f5b78005d448d91bb3f1e3688e49cd47bc49ea88, src/entry.s.
 
   _start отримує BootInfo в RDI, переходить на власний стек 1 МіБ і викликає KMain.
-  Тут же кладеться в секцію .bootloader-config налаштування завантажувача; його байти
-  генерує build-uefi-image.sh із закріпленого файлу.
 }
 unit wsm.entry;
 
@@ -40,7 +38,6 @@ uses
 
 const
   StackBytes = 1024 * 1024;
-  BootConfigBytes = 133;
 
 var
   Stack: array[0..StackBytes - 1] of Byte;
@@ -48,9 +45,6 @@ var
   PowerInfo: TWsmAcpiPowerInfo;
   PowerMessage: AnsiString;
   PowerDone: Boolean;
-  BootConfig: array[0..BootConfigBytes - 1] of Byte = (
-    {$I bootloader_config.inc}
-  ); public name 'wsm_bootloader_config'; section '.bootloader-config';
 
 procedure Stop;
 begin
