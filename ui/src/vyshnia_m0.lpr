@@ -25,6 +25,7 @@ program vyshnia_m0;
 { Модулі поза текою програми. Редактор передає цей шлях компілятору для всіх
   модулів, тож Вишню можна зібрати з її ж редактора клавішею F9. }
 {$UNITPATH ../../tools/pascal}
+{$UNITPATH ../../tools/pascal/kistochka}
 
 uses
   {$IFDEF WINDOWS}Windows,{$ENDIF}
