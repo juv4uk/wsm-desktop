@@ -159,6 +159,18 @@ function OsDiskInfo(Index: LongInt; out Name: string; out Sectors: QWord): Boole
 function OsDiskRead(Index: LongInt; Lba: QWord; var Data: TOsSector): LongInt;
 function OsDiskCount: LongInt;
 
+{ --- група 2в: живлення --- }
+
+{ Хто насправді виконує «Вимкнути» і «Перезавантажити». Без хука обидві дії
+  лишаються недоступними: модель vy_actions_system показує причину, а не
+  вдає, що дія є. }
+procedure OsSetPowerHook(H: TOsPowerHook);
+function OsPowerAvailable: Boolean;
+
+{ osNotSupported - виконавця немає (хост-режим); osFailed - виконавець
+  відмовив; osOk - команду видано. }
+function OsPowerRequest(Reboot: Boolean): TOsResult;
+
 function OsTicks: Int64;
 function OsTicksResult: TOsResult;
 
@@ -505,6 +517,30 @@ begin
   Result := DiskReadHook(Index, Lba, Data);
   if Result <> OsDiskOk then
     FillChar(Data, SizeOf(Data), 0);
+end;
+
+var
+  PowerHook: TOsPowerHook = nil;
+
+procedure OsSetPowerHook(H: TOsPowerHook);
+begin
+  PowerHook := H;
+end;
+
+function OsPowerAvailable: Boolean;
+begin
+  Result := Assigned(PowerHook);
+end;
+
+{ Хук не вигадує відповідь за виконавця: відмова лишається відмовою. }
+function OsPowerRequest(Reboot: Boolean): TOsResult;
+begin
+  if not Assigned(PowerHook) then
+    Exit(osNotSupported);
+  if PowerHook(Reboot) then
+    Result := osOk
+  else
+    Result := osFailed;
 end;
 
 function OsTicks: Int64;

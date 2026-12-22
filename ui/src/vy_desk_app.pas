@@ -7,9 +7,11 @@
   (власного ядра немає) дії лишаються в меню, але вимкнені з причиною -
   ховати їх не можна, інакше людина не знатиме, що вони існують.
 
-  Виконавця в ядрі ще немає: натиснута доступна дія лише фіксує намір
-  (DeskLastRequest) і показує його у вікні. Саме вимкнення й перезавантаження
-  через порт 0x64 та ACPI - окрема робота, не цей модуль.
+  Виконавець - не тут і не в моделі дій, а в шарі vy_os: OsPowerRequest кличе
+  того, хто справді вміє вимкнути машину (ядро - через ACPI S5 і порт 0x64).
+  Натиснута доступна дія фіксує намір (DeskLastRequest) і одразу виконується;
+  код спроби лишається в DeskLastPower, щоб відмова була видна, а не
+  прихована. Хоста серед виконавців немає: без хука дії недоступні.
 }
 unit vy_desk_app;
 
@@ -18,7 +20,7 @@ unit vy_desk_app;
 interface
 
 uses
-  vy_actions, vy_actions_system;
+  vy_actions, vy_actions_system, vy_os_types;
 
 const
   DeskName = 'Стіл';
@@ -26,6 +28,10 @@ const
 
 { Хост-режим: власного ядра немає, тож ні вимкнути, ні перезавантажити не можна. }
 function DeskHostCapability: TPowerCapability;
+
+{ Можливість, яку справді є кому виконати: береться з наявності хука
+  живлення, а не з бажаного стану. }
+function DeskLiveCapability: TPowerCapability;
 
 { Заводить застосунок столу й реєструє в ньому обидві системні дії.
   Повторний виклик нічого не робить і повертає той самий номер.
@@ -43,12 +49,16 @@ function DeskActionIndex(const Id: string): LongInt;
 function DeskAction(const Id: string; out Action: TActionSpec): Boolean;
 { Номер останньої доступної дії, яку людина натиснула; -1 якщо жодної. }
 function DeskLastRequest: LongInt;
+
+{ Код останньої спроби виконати дію: osOk - команду видано, osFailed -
+  виконавець відмовив, osNotSupported - виконавця немає. }
+function DeskLastPower: TOsResult;
 function DeskError: string;
 
 implementation
 
 uses
-  vy_cells, vy_app, vy_layout;
+  vy_cells, vy_app, vy_layout, vy_os;
 
 const
   DeskCols = 60;
@@ -60,6 +70,7 @@ var
   Me: LongInt = -1;
   Err: string[ActionErrorMax] = '';
   LastRequest: LongInt = -1;
+  LastPower: TOsResult = osNotSupported;
   PowerSource: TActionSource;
   PowerSourceReady: Boolean = False;
   KeyboardSource: TActionSource;
@@ -68,6 +79,17 @@ function DeskHostCapability: TPowerCapability;
 begin
   Result.CanShutdown := False;
   Result.CanReboot := False;
+end;
+
+function DeskLiveCapability: TPowerCapability;
+begin
+  Result.CanShutdown := OsPowerAvailable;
+  Result.CanReboot := OsPowerAvailable;
+end;
+
+function DeskLastPower: TOsResult;
+begin
+  Result := LastPower;
 end;
 
 function DeskError: string;
@@ -147,16 +169,41 @@ begin
     GridText(G, 2, 9, 'Намір: ' + Action.Caption, AttrDim);
 end;
 
-{ Обробники лише фіксують намір: виконавця в ядрі ще немає, і вдавати,
-  що дія вже виконується, не можна. }
+{ Обробник не вдає виконання: він кличе виконавця і зберігає те, що той
+  відповів. Вимкнена дія не виконується навіть тоді, коли її якось викликали. }
+function RequestPower(Reboot: Boolean): Boolean;
+var
+  Id: string;
+  LocalIndex: LongInt;
+  Action: TActionSpec;
+begin
+  Result := False;
+  if Reboot then
+    Id := SystemActionReboot
+  else
+    Id := SystemActionShutdown;
+  LocalIndex := DeskFind(Id);
+  if LocalIndex < 0 then
+    Exit;
+  if not AppActionAt(Me, LocalIndex, Action) or
+     (Action.Availability <> aaEnabled) then
+  begin
+    LastPower := osNotSupported;
+    Exit;
+  end;
+  LastRequest := LocalIndex;
+  LastPower := OsPowerRequest(Reboot);
+  Result := True;
+end;
+
 procedure RequestShutdown;
 begin
-  LastRequest := DeskFind(SystemActionShutdown);
+  RequestPower(False);
 end;
 
 procedure RequestReboot;
 begin
-  LastRequest := DeskFind(SystemActionReboot);
+  RequestPower(True);
 end;
 
 function DeskApplyCapability(const Capability: TPowerCapability): Boolean;
@@ -164,6 +211,7 @@ var
   Action: TActionAvailability;
   RegErr: TActionReason;
   Error: TActionError;
+  Effective: TPowerCapability;
 begin
   Result := False;
   if Me < 0 then
@@ -176,11 +224,17 @@ begin
     Err := 'джерело kernel.power не під''єднано';
     Exit;
   end;
-  if Capability.CanShutdown then
+  { Fail-closed: доступною дія стає лише тоді, коли є кому її виконати.
+    Можливість без виконавця - це обіцянка, а не стан. }
+  if not OsPowerAvailable then
+    Effective := DeskHostCapability
+  else
+    Effective := Capability;
+  if Effective.CanShutdown then
     RegErr := ''
   else
-    RegErr := SystemActionsReason(Capability);
-  if Capability.CanShutdown then
+    RegErr := SystemActionsReason(Effective);
+  if Effective.CanShutdown then
     Action := aaEnabled
   else
     Action := aaDisabled;
@@ -190,14 +244,14 @@ begin
     Err := 'не вдалося оновити стан вимкнення: ' + Error;
     Exit;
   end;
-  if Capability.CanReboot then
+  if Effective.CanReboot then
     Action := aaEnabled
   else
     Action := aaDisabled;
-  if Capability.CanReboot then
+  if Effective.CanReboot then
     RegErr := ''
   else
-    RegErr := SystemActionsReason(Capability);
+    RegErr := SystemActionsReason(Effective);
   if not AppKronaSetActionState(PowerSource, SystemActionReboot,
     Action, RegErr, False, Error) then
   begin
