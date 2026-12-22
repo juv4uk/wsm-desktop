@@ -17,15 +17,15 @@ check_identity() {
         *)
             case "$variable" in
                 GIT_AUTHOR_IDENT)
-                    fail "author must be AHAPXICT <$OWNER_EMAIL>"
+                    fail "author must be juv4uk <$OWNER_EMAIL>"
                     ;;
                 GIT_COMMITTER_IDENT)
-                    fail "committer must be AHAPXICT <$OWNER_EMAIL>"
+                    fail "committer must be juv4uk <$OWNER_EMAIL>"
                     ;;
             esac
             ;;
     esac
 }
 
-check_identity GIT_AUTHOR_IDENT AHAPXICT
-check_identity GIT_COMMITTER_IDENT AHAPXICT
+check_identity GIT_AUTHOR_IDENT juv4uk
+check_identity GIT_COMMITTER_IDENT juv4uk
