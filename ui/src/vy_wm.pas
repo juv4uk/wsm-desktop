@@ -86,6 +86,7 @@ type
     KeyboardMode: string[31];
     Keyboard: string[7];
     Uptime: string[31];
+    Cherry: string[79];   { вишенька з гілки; порожньо, доки її не зірвано }
   end;
 
   { Рядок вікна "Знайти дію": дія з моделі плюс готовий підпис для списку. }
@@ -181,6 +182,7 @@ type
     SvcSocket: string;      { сокет Shepherd (ADR 0026) }
     SysId: LongInt;         { Id вікна "Система" або 0 }
     AboutId: LongInt;       { Id вікна "Про систему" або 0 }
+    AboutPicked: LongInt;   { скільки разів вікно покликали вже відкритим }
     DedicationId: LongInt; { Id вікна-присвяти Шоколадці або 0 }
     DedicationDlg: TDialog;
     WishId: LongInt;       { Id вікна "Кіт каже" або 0 }
@@ -617,6 +619,7 @@ begin
   {$ENDIF}
   Wm.SysId := 0;
   Wm.AboutId := 0;
+  Wm.AboutPicked := 0;
   Wm.DedicationId := 0;
   Wm.WishId := 0;
   Wm.WishNext := 0;
@@ -1020,6 +1023,7 @@ begin
   DrawTextUtf8(F, Win.X + 80, Base + 50, Win.AboutInfo.KeyboardMode, True);
   DrawTextUtf8(F, Win.X + 80, Base + 64, 'Розкладка ' + Win.AboutInfo.Keyboard, True);
   DrawTextUtf8(F, Win.X + 80, Base + 78, 'Працює ' + Win.AboutInfo.Uptime, True);
+  DrawTextUtf8(F, Win.X + 6, Base + 94, Win.AboutInfo.Cherry, True);
 end;
 
 procedure DrawContent(var F: TFrame; const Win: TWindow; Base: LongInt);
@@ -2068,7 +2072,19 @@ begin
 end;
 
 procedure WmAboutInfo(const Wm: TWm; out Info: TAboutInfo);
+const
+  { Пасхалка: покличте вікно ще раз, поки воно відкрите. }
+  Cherries: array[0..4] of string = (
+    'Садок вишневий коло хати,',
+    'Хрущі над вишнями гудуть,',
+    'Просте росте довше за складне.',
+    'У кожній кісточці спить садок.',
+    'Дякуємо, що ти тут, друже.');
 begin
+  if Wm.AboutPicked > 0 then
+    Info.Cherry := Cherries[(Wm.AboutPicked - 1) mod 5]
+  else
+    Info.Cherry := '';
   Info.Version := AboutVersion;
   Info.Canvas := OsIntToStr(Wm.ScreenW) + 'x' + OsIntToStr(Wm.ScreenH);
   if Wm.DisplayScale > 0 then
@@ -2083,10 +2099,20 @@ end;
 
 procedure WmAboutOpen(var Wm: TWm; var Damage: TRegion);
 var
-  W, H: LongInt;
+  W, H, I: LongInt;
 begin
   if RaiseIfOpen(Wm, Wm.AboutId, Damage) then
+  begin
+    Inc(Wm.AboutPicked);
+    I := WinIndexById(Wm, Wm.AboutId);
+    if I >= 0 then
+    begin
+      WmAboutInfo(Wm, Wm.Win[I].AboutInfo);
+      RgnAddRect(Damage, WinExtent(Wm.Win[I]));
+    end;
     Exit;
+  end;
+  Wm.AboutPicked := 0;
   W := AboutW;
   H := AboutH;
   if W > Wm.ScreenW - 2 then
