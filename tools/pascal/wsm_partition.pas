@@ -51,8 +51,8 @@ type
     Role: string;
   end;
 
-  { Positive exact ratio. Denominator is always non-zero and the pair is
-    reduced by RationalMake. No floating point or rounded intermediate. }
+  { Невід'ємний точний дріб. Знаменник ненульовий, пара скорочується
+    у RationalMake. Без рухомої коми й проміжного округлення. }
   TRational = record
     Numerator: QWord;
     Denominator: QWord;
@@ -166,9 +166,9 @@ begin
   Result := True;
 end;
 
-{ Compare non-negative fractions without cross multiplication. Continued
-  fractions use only exact quotient/remainder steps, so even QWord-sized
-  disk values cannot overflow an intermediate product. }
+{ Порівнює невід'ємні дроби без перехресного множення. Ланцюгові дроби
+  використовують лише точні частку й остачу, тому навіть розмір диска
+  на всю ширину QWord не переповнює проміжний добуток. }
 function RationalCompare(const A, B: TRational): LongInt;
 var
   AN, AD, BN, BD: QWord;
@@ -218,11 +218,11 @@ begin
   end;
 end;
 
-{ The tolerance is a rational comparison, not a truncated integer percent.
-  There is no rounded percentage in the diagnostic output: only the named
-  tolerance and the original byte counts are shown. See ADR 0046 / #3006:
-  measurements stay exact; any future display approximation needs one
-  explicit output-boundary rounding mode. }
+{ Допуск порівнюється як дріб, а не як обрізаний цілий відсоток.
+  Діагностика не друкує округлений відсоток: лише сам допуск і початкові
+  значення в байтах. За ADR 0046 / #3006 виміри лишаються точними; будь-яке
+  майбутнє наближення для показу потребуватиме одного явного режиму
+  округлення на межі виводу. }
 function DriftExceedsTolerance(Delta, ExpectedSize: Int64): Boolean;
 var
   Actual, Tolerance: TRational;
@@ -466,10 +466,10 @@ begin
   LargeToleranceFloor := LargeDiskBytes div 50;
   Check(not DriftExceedsTolerance(Int64(LargeToleranceFloor),
                                   Int64(LargeDiskBytes)),
-        '1 TB disk: drift just below 2 percent is accepted exactly');
+        'контрольний диск: дрейф нижче 2% приймається точно');
   Check(DriftExceedsTolerance(Int64(LargeToleranceFloor + 1),
                               Int64(LargeDiskBytes)),
-        '1 TB disk: first byte above 2 percent is refused exactly');
+        'контрольний диск: перший байт понад 2% відхиляється точно');
 
   WriteLn('wsm_partition selftest: ', Fails, ' збоїв');
   if Fails = 0 then
