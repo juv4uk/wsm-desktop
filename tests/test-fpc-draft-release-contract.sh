@@ -122,6 +122,16 @@ grep -Fq 'Read and write permissions' "$RELEASE" || {
   exit 1
 }
 
+# Validate the ref returned by tag creation directly, without a second read.
+grep -Fq 'tag_json="$(gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs"' "$RELEASE" || {
+  echo "DRAFT_RELEASE_CONTRACT_FAIL: use the exact tag-creation response" >&2
+  exit 1
+}
+grep -Fq 'target type=$tag_type sha=$tag_sha' "$RELEASE" || {
+  echo "DRAFT_RELEASE_CONTRACT_FAIL: show the actual tag target on mismatch" >&2
+  exit 1
+}
+
 # A change in the release pipeline must rebuild the source ISO and QEMU evidence.
 draft_filter_count="$(grep -Fc '      - ".github/workflows/fpc-draft-release.yml"' "$BUILD")"
 [[ "$draft_filter_count" -eq 2 ]] || {
