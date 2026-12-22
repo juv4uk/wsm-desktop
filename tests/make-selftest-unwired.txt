@@ -17,8 +17,8 @@
 # koi8u-selftest лишається в боргу, але причина тепер правдива: не кличеться
 # сама ціль, а тест біжить. Той самий koi8u_selftest.pas збирається й
 # запускається всередині kistochka-selftest (tools/pascal/Makefile:668,
-# двійник wsw-koi8u-selftest), а kistochka-selftest у CI викликають
-# (fpc-build.yml:555). Кроку не додано, щоб не гнати ті самі 822 перевірки
+# двійник wsw-koi8u-selftest), а крок «Kistochka … self-test» у fpc-build.yml
+# його викликає. Кроку не додано, щоб не гнати ті самі 822 перевірки
 # двічі; прибрати саму ціль — рішення власника tools/pascal/Makefile.
 koi8u-selftest — не кличеться ціль; сам koi8u_selftest.pas біжить у kistochka-selftest
 #
