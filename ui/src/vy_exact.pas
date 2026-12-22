@@ -39,7 +39,7 @@ interface
 type
   TExactError = (eeNone, eeDivZero, eeOverflow, eeBadWidth, eeBadText);
 
-  { Режим округлення десяткового виводу: вниз, вгору або до найближчого. }
+  { Напрям округлення відносно числової осі: до -∞, до +∞ або до найближчого. }
   TExactRounding = (erDown, erUp, erNearest);
 
   TExact = record
@@ -600,20 +600,22 @@ var
 begin
   IntPart := A.Num div A.Den;
   Rem := A.Num mod A.Den;
-  Frac := '';
+  SetLength(Frac, ADigits);
   for K := 1 to ADigits do
   begin
     Rem := Rem * 10;
     Digit := Rem div A.Den;
     Rem := Rem mod A.Den;
-    Frac := Frac + Char(Ord('0') + Digit);
+    Frac[K] := Char(Ord('0') + Digit);
   end;
   Bump := False;
   if Rem <> 0 then
     case AMode of
-      erUp: Bump := True;
+      { Напрямок задається для самого числа, а не для його модуля. }
+      erDown: Bump := A.Negative;
+      erUp: Bump := not A.Negative;
+      { Рівно половина округлюється від нуля. }
       erNearest: Bump := (Rem * 2) >= A.Den;
-      erDown: Bump := False;
     end;
   if Bump then
   begin
