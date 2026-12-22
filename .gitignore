@@ -1,6 +1,7 @@
 /result
 .idea/
 /build/
+/bazar/local-tools/
 /dist/
 /output/
 *.iso
