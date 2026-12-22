@@ -213,7 +213,7 @@ begin
     ExactToDecimal(A, 2, erDown) = '-0.01');
   Check('-0.001 -> 0.00 (up)',
     ExactToDecimal(A, 2, erUp) = '0.00');
-  Check('-0.001 -> 0.00 (nearest, без від’ємного нуля)',
+  Check('-0.001 -> 0.00 (nearest, без мінусового нуля)',
     ExactToDecimal(A, 2, erNearest) = '0.00');
   A := ExactMake(True, 999, 1000, 12, E);
   Check('-0.999 -> -1.00 (down із переносом)',
