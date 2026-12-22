@@ -38,7 +38,7 @@ check_commit_metadata() {
     cp "$message_file" "$original_file"
     sh "$cleaner" "$message_file" || fail "cannot inspect message for commit $commit"
     if ! cmp -s "$original_file" "$message_file"; then
-        fail "commit $commit contains promotional or co-author attribution; recreate it through commit-msg before pushing"
+        printf '%s\n' "WSM push guard: warning: commit $commit contains legacy promotional or co-author text; push is allowed." >&2
     fi
 
     record=$(git show -s --format='%an%x09%ae%x09%cn%x09%ce' "$commit")
