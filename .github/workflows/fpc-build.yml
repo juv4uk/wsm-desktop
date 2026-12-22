@@ -564,6 +564,9 @@ jobs:
       - name: K6 декодер звітів USB HID Boot Protocol (клавіатура й миша), самотест
         run: build/fpc/wsm_usb_hid_selftest
 
+      - name: K6 звіти USB HID у черзі K1 — клавіші, «Вишня», розкладка й миша, самотест
+        run: build/fpc/wsm_usb_hid_input_selftest
+
       - name: K6 AHCI/SATA, лише читання, самотест на моделі контролера
         run: build/fpc/wsm_ahci_selftest
 
