@@ -8820,7 +8820,6 @@ begin
   Current := -1;
   ResultSlot := 0;
   ProgramName := -1;
-  Body := -1;
   Main := -1;
   ErrorModule := 0;
   Text := nil;
