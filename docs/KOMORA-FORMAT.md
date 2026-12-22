@@ -14,10 +14,11 @@
 нереалізованим і непідтвердженим. K5 має read-only шлях через VirtIO у
 `kernel/src/wsm.kernel_komora.pas`: первинний GPT перевіряється за protective MBR,
 CRC заголовка й CRC таблиці; єдиний розділ Linux filesystem data стає межею секторного
-читання Комори. Додано QEMU acceptance-сценарій із GPT-образом 64 МіБ та очікуваними
-first_lba=34816, sectors=96223, generation=1, rings=1; результат exact-head CI ще очікується.
-Kernel API self-test перевіряє шлях сектор → блок → пакет за SHA-256 → шлях → inline/Merkle-файл.
-Це ще не VFS mount у `/bazar`, не читання через UI/Bazar і не запис ядром.
+читання Комори. QEMU acceptance для GPT-образу 64 МіБ пройшов: first_lba=34816,
+sectors=96223, generation=1, rings=1; ядро дійшло до INPUT=READY, а весь образ залишився
+byte-identical. Kernel API self-test окремо перевіряє шлях сектор → блок → пакет за SHA-256
+→ шлях → inline/Merkle-файл на пам’яттєвому джерелі. Це ще не VFS mount у `/bazar`, не
+читання через UI/Bazar і не запис ядром.
 
 ## Загальне
 
@@ -247,10 +248,10 @@ Kind 7, Birth 7, Hash байти 33..64}, `VolumeId` байти A0..AF. SHA-256 
 - Нема стиснення, шифрування, дзеркала, змінного вмісту, часових міток файлів.
 - Транзакційного оновлення ядром ще нема (P4). Записувач P2 лише форматує том з нуля у файл-образі.
   Тестовий збирач образу в пам'яті (`wsm_komora_build`) не є інсталятором.
-- QEMU acceptance-сценарій для read-only відкриття Комори з GPT-розділу через VirtIO доданий:
-  він перевіряє GPT primary CRC, first_lba=34816, sectors=96223, generation=1, rings=1,
-  INPUT=READY та незмінність усього образу. Exact-head CI для цього сценарію ще очікується.
-  Читання пакета й inline/Merkle-файлів перевіряє окремий kernel API self-test на секторному
-  джерелі в пам’яті; це не наскрізний UI/Bazar шлях і не QEMU file-read witness.
+- QEMU acceptance read-only відкриття Комори з GPT-розділу через VirtIO пройшов:
+  primary GPT CRC, first_lba=34816, sectors=96223, generation=1, rings=1,
+  INPUT=READY і весь образ byte-identical. Читання пакета й inline/Merkle-файлів перевіряє
+  окремий kernel API self-test на секторному джерелі в пам’яті; це не наскрізний UI/Bazar
+  шлях і не QEMU file-read witness.
 - Симуляції втрати живлення на рівні записувача ще нема (є лише читання образів із "обірваним" комітом).
 - Shell-читач розуміє лише мітку L0 і дерево хешів з 1 рівнем.
