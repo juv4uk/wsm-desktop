@@ -61,7 +61,7 @@ WSM-K6 NVME DISKREAD open=FAIL err=N status=N badcid=... badsqid=... wantcid=...
 WSM-K6 NVME READ=PASS | READ=FAIL err=N status=N
 WSM-K6 NVME FRAME=PASS len=N text=... | FRAME=NONE err=N
 WSM-K6 NVME CLOSE=PASS
-WSM-K6 NVME REOPEN ok=1 stalecq=N staledw3=0x...           (лише коли прибрано чужий запис)
+WSM-K6 NVME REOPEN ok=1 stalecq=N staledw3=HEX            (лише коли прибрано чужий запис)
 WSM-K6 NVME status=done read=N | absent | skip reason=... | fail stage=... err=N
 WSM-K6 WINDOW line=NVMe ...
 ```

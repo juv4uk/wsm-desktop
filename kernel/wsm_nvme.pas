@@ -381,7 +381,7 @@ end;
   Пам'ять черги наша, тож приводимо її до початкового стану — рівно те, що
   зробив би контролер, який поважає скидання. Перевірку CID/SQID це не
   послаблює: чуже завершення під час опитування далі дає neBadCompletion, а
-  справжня відмова пристрою — neCommandTimeout. }}
+  справжня відмова пристрою — neCommandTimeout. }
 procedure ClearStaleCq(var D: TNvmeDisk; Q: LongWord);
 var
   Cq, E: PByte;
