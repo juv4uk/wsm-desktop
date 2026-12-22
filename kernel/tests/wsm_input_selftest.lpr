@@ -122,6 +122,22 @@ begin
   Check('absolute position clamps', WsmInputPop(E) and (E.X = 99) and (E.Y = 0));
   Check('absolute left up', WsmInputPop(E) and (E.Kind = WSM_EV_MOUSE_UP));
 
+  WriteLn('== Coalescing ==');
+  WsmInputInit(100, 80);
+  WsmInputFeedAbsolute(1, 1, 0);
+  WsmInputFeedAbsolute(2, 2, 0);
+  WsmInputFeedAbsolute(3, 3, 0);
+  WsmInputFeedAbsolute(3, 3, 1);
+  WsmInputFeedAbsolute(4, 4, 1);
+  WsmInputFeedAbsolute(5, 5, 1);
+  Check('queued moves collapse to the latest', WsmInputPop(E) and
+    (E.Kind = WSM_EV_MOUSE_MOVE) and (E.X = 3));
+  Check('button press keeps its place', WsmInputPop(E) and
+    (E.Kind = WSM_EV_MOUSE_DOWN) and (E.X = 3));
+  Check('moves after the press collapse too', WsmInputPop(E) and
+    (E.Kind = WSM_EV_MOUSE_MOVE) and (E.X = 5));
+  Check('nothing left', not WsmInputPop(E));
+
   WriteLn('== Synchronisation and clipping ==');
   WsmInputInit(10, 10);
   WsmInputFeedRaw($100 or $00);  { invalid first byte }
