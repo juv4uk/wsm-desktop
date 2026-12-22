@@ -193,6 +193,28 @@ jobs:
       - name: Profile slug self-test
         run: make -C tools/pascal profile-slug-selftest
 
+      # Три KOI8-U-цілі лежали в боргу tests/make-selftest-unwired.txt з причиною
+      # «острів має власні воркфлоу». Перевірено локально пінованим FPC 3.3.1:
+      # koi8_u_selftest — 256 розбіжностей 0 плюс коло KOI8-U -> UTF-8 -> KOI8-U,
+      # koi8u-iconv — 5 перевірок проти незалежної реалізації glibc iconv.
+      # Обидві проходять; тепер це доказ, а не текст. Третя, koi8u-selftest,
+      # кроку не отримує: той самий koi8u_selftest.pas уже збирається й біжить
+      # усередині kistochka-selftest (tools/pascal/Makefile:668), тож дублювати
+      # прогін немає сенсу — замість цього виправлено причину в реєстрі боргу.
+      # (сторож: tests/make-selftest-executed.sh)
+      #
+      # mkdir тут не для краси: ціль koi8-u-selftest пише в ../../build/fpc, але
+      # сама цю теку не створює (інші цілі, як narinfo-tool, створюють). Крок
+      # стоїть вище за «compile all programs», який теж робить mkdir, тож без
+      # цього рядка він падав би на «Path ../../build/fpc/ does not exist».
+      - name: KOI8-U table self-test and round trip
+        run: |
+          mkdir -p build/fpc
+          make -C tools/pascal koi8-u-selftest
+
+      - name: KOI8-U iconv self-test against glibc
+        run: make -C tools/pascal koi8u-iconv-selftest
+
       - name: Komora format types self-test (ADR 0044)
         run: make -C tools/pascal wsm-komora-types-selftest
 
