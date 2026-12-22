@@ -136,6 +136,29 @@ fpc -Mobjfpc -Sh -Fu"$work/krona/share/fpc/krona" -FU"$work/krona-units" -FE"$wo
 # "Листочок" працює всередині "Вишні"; тут його власні модулі.
 sources lystochok vy_editor vy_editor_host vy_editbuf vy_editfile vy_wirth vy_fpc_diag
 
+# Майстерня значків і шрифту: три програми разом із їхніми джерелами даних.
+mkdir -p "$work/maisternia-units" "$work/maisternia/bin" "$work/maisternia/share/maisternia"
+for src in tools/pascal/wsm_gen_icons.pas ui/tools/gen_font.lpr ui/tools/icon_workbench.pas; do
+  name=$(basename "${src%.*}")
+  fpc -Mobjfpc -Sh -O2 -Fuui/tools -Fuui/src -Futools/pascal -FU"$work/maisternia-units" \
+    -FE"$work/maisternia/bin" -o"$name" "$src" >"$work/maisternia.log" 2>&1 || { cat "$work/maisternia.log" >&2; exit 1; }
+done
+rm -f "$work"/maisternia/bin/*.o "$work"/maisternia/bin/*.ppu
+cp ui/fonts/vyshneva.txt ui/tools/icon-editor-template.html "$work/maisternia/share/maisternia/"
+pack maisternia-0.1.0 "$work/maisternia"
+
+# Pascal-програми з wsm-lazarus: джерелами, бо вікнам потрібен Lazarus (LCL).
+if [ -n "${WSM_LAZARUS_DIR:-}" ]; then
+  for part in src gui ide tui packages; do
+    test -d "$WSM_LAZARUS_DIR/$part"
+    dir="$work/lazarus-$part/share/fpc/wsm-lazarus"
+    mkdir -p "$dir"
+    cp -R "$WSM_LAZARUS_DIR/$part" "$dir/"
+    cp "$WSM_LAZARUS_DIR/LICENSE" "$dir/"
+    pack "wsm-lazarus-$part-0.1.0" "$work/lazarus-$part"
+  done
+fi
+
 if [ -n "$fpc_xz" ]; then
   xz -dc "$fpc_xz" > "$work/fpc.nar"
   add fpc-3.3.1 "$work/fpc.nar"

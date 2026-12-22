@@ -37,6 +37,13 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Take the pinned wsm-lazarus sources
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: juv4uk/wsm-lazarus
+          ref: bdfba404f75c553f12d7e2bff9eab20b6943f635
+          path: wsm-lazarus
+          persist-credentials: false
       - name: Lock runner commands to FPC and shell
         uses: ./.github/actions/fpc-only-runner
       - name: Install our Free Pascal 3.3.1 package
@@ -73,7 +80,8 @@ jobs:
           set -euo pipefail
           sudo apt-get install -y -qq --no-install-recommends libgcrypt20
           test -x scripts/build-bazar-cache.sh || { echo 'build-bazar-cache.sh must be executable in Git (mode 100755)' >&2; exit 1; }
-          scripts/build-bazar-cache.sh "$RUNNER_TEMP/cache" "$RUNNER_TEMP/fpc-dist/fpc-3.3.1.nar.xz" "$RUNNER_TEMP/kernel-out"
+          WSM_LAZARUS_DIR="$GITHUB_WORKSPACE/wsm-lazarus" \
+            scripts/build-bazar-cache.sh "$RUNNER_TEMP/cache" "$RUNNER_TEMP/fpc-dist/fpc-3.3.1.nar.xz" "$RUNNER_TEMP/kernel-out"
       - name: Compile and self-test the system manifest
         run: |
           set -euo pipefail
