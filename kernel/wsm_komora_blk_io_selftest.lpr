@@ -5,6 +5,7 @@ program wsm_komora_blk_io_selftest;
 
 uses
   wsm_block,
+  wsm_virtio_blk,
   wsm_komora_blk_io;
 
 const
