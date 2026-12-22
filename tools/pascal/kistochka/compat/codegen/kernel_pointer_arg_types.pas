@@ -5,8 +5,8 @@
   сисколами, бо SysUtils і Classes у підмножині немає. Буфер - масив байтів
   або символів, а лексер чекає `PChar`:
 
-      LexerInit(L, @SourceBuffer[0], Total);   { SourceBuffer: array of Byte }
-      Fd := OpenSyscall(PathZ(Path), ...);     { PChar := @PathBuffer[0] }
+      LexerInit(L, @SourceBuffer[0], Total);   ⟨ SourceBuffer: array of Byte ⟩
+      Fd := OpenSyscall(PathZ(Path), ...);     ⟨ PChar := @PathBuffer[0] ⟩
 
   FPC це приймав (вказівник - це вісім байтів, тип цілі задає ліва частина),
   а Кісточка відмовляла `ceTypeMismatch`: `AssignableDesc` вимагав рівно той
