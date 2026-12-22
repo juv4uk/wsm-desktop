@@ -120,6 +120,8 @@ fi
 # Для відтворюваного прогону базу можна закріпити: WSM_K0_RTC_BASE=...
 RTC_BASE="${WSM_K0_RTC_BASE:-$(date -u +%Y-%m-%dT%H:%M:%S)}"
 printf 'qemu: rtc base=%s\n' "$RTC_BASE"
+# QEMU's 8-MiB VGA BAR limits OVMF's static GOP table. xres/yres alone only
+# select the preferred EDID mode; they do not remove 2560x1600 from GOP.
 QEMU_ARGS=(
   -machine q35,vmport=off
   -device qemu-xhci,id=xhci
