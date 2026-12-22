@@ -93,6 +93,19 @@ begin
   SayHex(D.BadDw3, 8);
 end;
 
+{ Прибрані на межі сесії записи завершень: назвати їх треба в лозі, бо саме
+  вони раніше валили приймання без сліду (err=14 status=0). Мовчить, коли
+  черга починалася з чистого аркуша — тоді говорити нічого. }
+procedure SayStaleCq(const D: TNvmeDisk);
+begin
+  if D.StaleCq = 0 then
+    Exit;
+  Say(' stalecq=');
+  SayDec(D.StaleCq);
+  Say(' staledw3=');
+  SayHex(D.StaleDw3, 8);
+end;
+
 procedure SayBdf(Bus, Dev, Func: Byte);
 begin
   SayHex(Bus, 2);
@@ -187,11 +200,24 @@ begin
     Say(#10);
     Exit;
   end;
+  if Disk.StaleCq > 0 then
+  begin
+    { Черга починалася не з чистого аркуша: назвімо це в лозі, щоб наступний
+      розбір не починався з err=14 без сліду. }
+    Say('WSM-K6 NVME REOPEN ok=1');
+    SayStaleCq(Disk);
+    Say(#10);
+  end;
   Result := WsmNvmeReadSector(Disk, Lba, Buffer, Err);
   if not Result then
   begin
     Say('WSM-K6 NVME DISKREAD read=FAIL err=');
     SayDec(Ord(Err));
+    Say(' status=');
+    SayDec(Disk.LastStatus);
+    { Той самий розбір чужого запису, що й при відкритті: без нього
+      черговий err=14 у лозі знову не назве ні CID, ні SQID. }
+    SayBadCompletion(Disk, Err);
     Say(#10);
   end;
   WsmNvmeClose(Disk);
@@ -243,6 +269,7 @@ begin
   SayDec(Disk.Sectors);
   Say(' model=');
   SayModel(Disk.Model);
+  SayStaleCq(Disk);
   Say(#10);
   FillChar(Raw, SizeOf(Raw), 0);
   if not WsmNvmeReadSector(Disk, 0, Raw, Err) then

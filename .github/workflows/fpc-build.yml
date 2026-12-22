@@ -351,6 +351,9 @@ jobs:
       - name: Kernel heap self-test
         run: build/fpc/wsm_kheap_selftest
 
+      - name: K2 тотожні таблиці сторінок ядра, самотест
+        run: build/fpc/wsm_paging_selftest
+
       - name: Fetch checksum-pinned FPC x86_64-embedded
         env:
           FPC_ARCHIVE_URL: https://github.com/juv4uk/wsm-desktop/releases/download/fpc-embedded-3.3.1-22746-gd180d7182c/fpc-3.3.1-22746-gd180d7182c.x86_64-embedded.built.on.x86_64-linux.tar.gz
@@ -540,6 +543,9 @@ jobs:
       - name: K2 фізичний розподільник 4-КіБ фреймів, самотест
         run: build/fpc/wsm_frames_selftest
 
+      - name: K2 суміжні серії фізичних кадрів під стелею адреси, самотест
+        run: build/fpc/wsm_frames_span_selftest
+
       - name: K6 відображення MMIO (PCI BAR), самотест
         run: build/fpc/wsm_mmio_map_selftest
 
@@ -554,6 +560,9 @@ jobs:
 
       - name: K6 xHCI capability inventory self-test (read-only)
         run: build/fpc/wsm_xhci_selftest
+
+      - name: K6 декодер звітів USB HID Boot Protocol (клавіатура й миша), самотест
+        run: build/fpc/wsm_usb_hid_selftest
 
       - name: K6 AHCI/SATA, лише читання, самотест на моделі контролера
         run: build/fpc/wsm_ahci_selftest
@@ -814,7 +823,7 @@ jobs:
             -o Dir::Etc::sourcelist="sources.list.d/ubuntu.sources" \
             -o Dir::Etc::sourceparts="-"
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends ovmf qemu-system-x86
+          sudo apt-get install -y --no-install-recommends ovmf qemu-system-x86 socat
           qemu-system-x86_64 --version | head -n 1
 
       - name: Boot the kernel with temporary VirtIO disks and check the markers
@@ -852,5 +861,57 @@ jobs:
             ${{ runner.temp }}/k6-evidence/
             ${{ runner.temp }}/k6-ahci-evidence/
             ${{ runner.temp }}/k6-nvme-evidence/
+          retention-days: 14
+          if-no-files-found: warn
+
+  power-acceptance:
+    name: Power actions in QEMU (shutdown and reboot)
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout the exact workflow source revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+
+      - name: Lock runner commands to FPC and shell
+        uses: ./.github/actions/fpc-only-runner
+
+      - name: Download the kernel image built by this workflow run
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: wsm-fpc-uefi-preview-${{ github.run_id }}
+          path: ${{ runner.temp }}/power-kernel
+
+      - name: Install OVMF, QEMU and socat
+        run: |
+          set -euo pipefail
+          scripts/apt-drop-microsoft.sh
+          sudo apt-get update \
+            -o Dir::Etc::sourcelist="sources.list.d/ubuntu.sources" \
+            -o Dir::Etc::sourceparts="-"
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ovmf qemu-system-x86 socat
+          qemu-system-x86_64 --version | head -n 1
+
+      - name: Press the kernel power keys and check the markers
+        run: |
+          set -euo pipefail
+          image="$RUNNER_TEMP/power-kernel/wsm-k0-uefi.img"
+          test -s "$image"
+          sha256sum "$image"
+          bash kernel/qemu-power.sh "$image" "$RUNNER_TEMP/power-evidence" \
+            | tee "$RUNNER_TEMP/power-summary.txt"
+
+      - name: Upload power QEMU evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: wsm-power-qemu-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/power-evidence/
+            ${{ runner.temp }}/power-summary.txt
           retention-days: 14
           if-no-files-found: warn

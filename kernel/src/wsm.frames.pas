@@ -56,6 +56,24 @@ function WsmFramesInit(var Frames: TWsmFrames; Regions: PByte; Count: QWord;
 function WsmFramesAlloc(var Frames: TWsmFrames;
   out PhysicalAddress: QWord): Boolean;
 
+{ Allocates Count physically contiguous frames, each lying entirely below
+  MaxPhysical (0 means no ceiling). All or nothing: on failure no frame is taken
+  and PhysicalAddress stays zero. Device rings and page tables link linearly, so
+  a gap in the middle would make the result unusable. }
+function WsmFramesAllocSpan(var Frames: TWsmFrames; Count, MaxPhysical: QWord;
+  out PhysicalAddress: QWord): Boolean;
+
+{ Releases a span returned by WsmFramesAllocSpan. All or nothing: every frame in
+  the range must be allocated by this allocator, otherwise nothing changes. }
+function WsmFramesFreeSpan(var Frames: TWsmFrames;
+  PhysicalAddress, Count: QWord): Boolean;
+
+{ Free frames lying entirely below MaxPhysical (0 means no ceiling). Callers size
+  a span request with this instead of guessing. Cost is linear in the number of
+  frames below the ceiling. }
+function WsmFramesAvailableBelow(const Frames: TWsmFrames;
+  MaxPhysical: QWord): QWord;
+
 { Releases only an aligned frame previously returned by WsmFramesAlloc.
   Reserved, foreign, unaligned and already-free frames are rejected. }
 function WsmFramesFree(var Frames: TWsmFrames;
@@ -391,6 +409,133 @@ begin
       PhysicalAddress := I * WSM_FRAME_BYTES;
       Exit(True);
     end;
+    Inc(I);
+  end;
+end;
+
+{ Exclusive upper bound of frame indices that lie entirely below MaxPhysical. }
+function SpanFrameLimit(const Frames: TWsmFrames; MaxPhysical: QWord): QWord;
+begin
+  Result := Frames.FrameCount;
+  if MaxPhysical <> 0 then
+  begin
+    Result := MaxPhysical div WSM_FRAME_BYTES;
+    if Result > Frames.FrameCount then
+      Result := Frames.FrameCount;
+  end;
+end;
+
+function FindSpan(const Frames: TWsmFrames; StopIndex, Count: QWord;
+  out FirstIndex: QWord): Boolean;
+var
+  I, Run: QWord;
+begin
+  Result := False;
+  FirstIndex := 0;
+  if (StopIndex <= 1) or (Count = 0) then
+    Exit;
+  I := 1;                       { frame zero is always reserved }
+  Run := 0;
+  while I < StopIndex do
+  begin
+    if GetFrameState(Frames.Bitmap, I) = FRAME_STATE_FREE then
+    begin
+      Inc(Run);
+      if Run = Count then
+      begin
+        FirstIndex := I + 1 - Count;
+        Exit(True);
+      end;
+    end
+    else
+      Run := 0;
+    Inc(I);
+  end;
+end;
+
+function WsmFramesAllocSpan(var Frames: TWsmFrames; Count, MaxPhysical: QWord;
+  out PhysicalAddress: QWord): Boolean;
+var
+  Limit, FirstIndex, I: QWord;
+begin
+  PhysicalAddress := 0;
+  Result := False;
+  if (not Frames.Ready) or (Frames.Bitmap = nil) then
+    Exit;
+  if (Count = 0) or (Count > Frames.FreeCount) then
+    Exit;
+  Limit := SpanFrameLimit(Frames, MaxPhysical);
+  if not FindSpan(Frames, Limit, Count, FirstIndex) then
+    Exit;
+
+  I := FirstIndex;
+  while I < FirstIndex + Count do
+  begin
+    SetFrameState(Frames.Bitmap, I, FRAME_STATE_ALLOCATED);
+    Inc(I);
+  end;
+  Dec(Frames.FreeCount, Count);
+  if FirstIndex + Count >= Frames.FrameCount then
+    Frames.SearchHint := 1
+  else
+    Frames.SearchHint := FirstIndex + Count;
+  PhysicalAddress := FirstIndex * WSM_FRAME_BYTES;
+  Result := True;
+end;
+
+function WsmFramesFreeSpan(var Frames: TWsmFrames;
+  PhysicalAddress, Count: QWord): Boolean;
+var
+  FirstIndex, I: QWord;
+begin
+  Result := False;
+  if (not Frames.Ready) or (Frames.Bitmap = nil) or (Count = 0) then
+    Exit;
+  if (PhysicalAddress mod WSM_FRAME_BYTES) <> 0 then
+    Exit;
+
+  FirstIndex := PhysicalAddress div WSM_FRAME_BYTES;
+  if (FirstIndex = 0) or (FirstIndex >= Frames.FrameCount) then
+    Exit;
+  if Count > Frames.FrameCount - FirstIndex then
+    Exit;
+
+  { Every frame is checked before the first change: a partially foreign range
+    releases nothing. }
+  I := FirstIndex;
+  while I < FirstIndex + Count do
+  begin
+    if GetFrameState(Frames.Bitmap, I) <> FRAME_STATE_ALLOCATED then
+      Exit;
+    Inc(I);
+  end;
+
+  I := FirstIndex;
+  while I < FirstIndex + Count do
+  begin
+    SetFrameState(Frames.Bitmap, I, FRAME_STATE_FREE);
+    Inc(I);
+  end;
+  Inc(Frames.FreeCount, Count);
+  if FirstIndex < Frames.SearchHint then
+    Frames.SearchHint := FirstIndex;
+  Result := True;
+end;
+
+function WsmFramesAvailableBelow(const Frames: TWsmFrames;
+  MaxPhysical: QWord): QWord;
+var
+  Limit, I: QWord;
+begin
+  Result := 0;
+  if (not Frames.Ready) or (Frames.Bitmap = nil) then
+    Exit;
+  Limit := SpanFrameLimit(Frames, MaxPhysical);
+  I := 1;
+  while I < Limit do
+  begin
+    if GetFrameState(Frames.Bitmap, I) = FRAME_STATE_FREE then
+      Inc(Result);
     Inc(I);
   end;
 end;
