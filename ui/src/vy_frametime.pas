@@ -18,6 +18,12 @@ const
 
 { Монотонний час у мікросекундах; нуль у довільний момент. }
 function FtNowUs: Int64;
+
+type
+  TFtClockUs = function: Int64;
+
+{ Де системного годинника нема (ядро), його дає той, хто має таймер. }
+procedure FtSetClock(Clock: TFtClockUs);
 procedure FtReset;
 procedure FtRecord(Us: Int64);
 function FtCount: LongInt;       { скільки кадрів у вікні (до FtRing) }
@@ -51,6 +57,12 @@ var
   RingPos: LongInt = 0;        { куди писати далі }
   Total: Int64 = 0;
   LastUs: Int64 = 0;
+  HostClock: TFtClockUs = nil;
+
+procedure FtSetClock(Clock: TFtClockUs);
+begin
+  HostClock := Clock;
+end;
 
 function FtNowUs: Int64;
 {$IFDEF UNIX}
@@ -81,10 +93,12 @@ begin
 end;
   {$ELSE}
 begin
-  { Ні UNIX, ні Windows - це ядро (-Tembedded). Годинника тут ще немає:
-    він прийде з K1 (#1324), PIT. Повертаємо 0, а не вигадуємо число,
-    і не тягнемо Windows API, якого в ядрі немає. }
-  Result := 0;
+  { Ні UNIX, ні Windows - це ядро (-Tembedded): годинник дає FtSetClock.
+    Без нього повертаємо 0, а не вигадуємо число, і не тягнемо Windows API. }
+  if Assigned(HostClock) then
+    Result := HostClock()
+  else
+    Result := 0;
 end;
   {$ENDIF}
 {$ENDIF}
