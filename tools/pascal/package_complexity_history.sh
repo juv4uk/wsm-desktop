@@ -81,6 +81,13 @@ metric_value() {
         printf '%s\n' "$files" | wc -l | tr -d '[:space:]'
       fi
       ;;
+    pascal-lines)
+      # $source навмисно без лапок: це перелік файлів і тек через пробіл.
+      git ls-tree -r --name-only "$commit" -- $source |
+        grep -E '\.(pas|lpr|inc)$' | grep -Ev '_selftest\.(pas|lpr)$' |
+        while IFS= read -r file; do git show "$commit:$file"; done |
+        sed -E '/^[[:space:]]*$/d' | wc -l | tr -d '[:space:]'
+      ;;
     config-entries)
       git show "$commit:$source" 2>/dev/null |
         sed -nE '/^[A-Za-z][A-Za-z0-9_.-]*=/p' |
@@ -136,7 +143,7 @@ EOF_BASELINE
     previous_value=$(metric_value "$BASELINE" "$package_id" "$metric" "$source")
     printf '%s\t%s\t%s\t%s\n' "$base_epoch" "$base_stamp" "$base_hash" "$previous_value" >> "$rows"
   fi
-  history=$(git log --date-order --reverse --format='%ct%x09%cI%x09%H' $history_range -- "$source")
+  history=$(git log --date-order --reverse --format='%ct%x09%cI%x09%H' $history_range -- $source)
 
   while IFS="$TAB" read -r epoch stamp commit; do
     [ -n "$commit" ] || continue
@@ -231,7 +238,7 @@ done < "$REGISTRY"
       "$name" "$color" "$unit" "$current" "$package_id"
   done < "$REGISTRY"
   printf "\n## Як читати\n"
-  printf '\n%s\n' 'Це перші структурні індикатори, а не повна міра когнітивної складності. Для коду рахується кількість власних Pascal-файлів у межах відповідного пакета; для декларативних пакетів — кількість активних рядків `key=value`. Самі одиниці не можна порівнювати між собою.'
+  printf '\n%s\n' 'Це перші структурні індикатори, а не повна міра когнітивної складності. Для коду рахується кількість власних Pascal-файлів у межах відповідного пакета; для декларативних пакетів — кількість активних рядків `key=value`; для окремих програм і фреймворків — рядки Pascal без порожніх. Самі одиниці не можна порівнювати між собою.'
   printf '\n%s\n' 'Кожен пакет із `bazar/index.txt` мусить мати рядок у реєстрі `packages.tsv`; генератор завершується помилкою, якщо для нового пакета ще не визначено колір і показник.'
   printf '\n%s\n' 'Поточні базові точки зафіксовано на коміті `6361890f621ee612251a3e55bedd3219bebe4a55` (22.12.2026). Генератор зберігає в історії лише зміни значення; коміти без зміни метрики не додають штучних точок. Він не переписує історичні дані вручну.'
   printf '\n%s\n' '**Важливо:** менше модулів чи декларацій не обов’язково означає меншу складність. Графік не є підставою видаляти можливості, код або пакети. Для FPC власний код не вимірюється: це зовнішній бінарний інструментарій.'

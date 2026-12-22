@@ -21,6 +21,7 @@ hodynnyk|Годинник|#0F9D8A|config-entries|активні декларац
 kernel|Ядро|#8064C2|pascal-files|Pascal-модулі ядра|kernel|Pascal-файли ядра без самотестів.
 vyshneva-theme|Вишнева тема|#C45D9B|config-entries|активні налаштування теми|ui/packages/vyshneva-theme/theme.conf|Активні рядки key=value.
 vyshnia|Вишня|#C94B5B|pascal-files|Pascal-модулі інтерфейсу|ui/src|Pascal-файли інтерфейсу.
+tool|Інструмент|#2E8B57|pascal-lines|рядки Pascal|tools/pascal/tool.pas tools/pascal/tool_unit.pas|Рядки без порожніх.
 EOF_REGISTRY
 
 cat > "$REPO/bazar/index.txt" <<'EOF_INDEX'
@@ -35,6 +36,8 @@ EOF_INDEX
 printf '%s\n' 'unit bazar;' > "$REPO/tools/pascal/bazar.pas"
 printf '%s\n' 'unit bazar_manager;' > "$REPO/tools/pascal/bazar_manager.pas"
 printf '%s\n' 'unit bazar_selftest;' > "$REPO/tools/pascal/bazar_selftest.pas"
+printf 'program tool;\n\nbegin\nend.\n' > "$REPO/tools/pascal/tool.pas"
+printf '%s\n' 'unit tool_unit;' > "$REPO/tools/pascal/tool_unit.pas"
 printf '%s\n' 'unit wsm_entry;' > "$REPO/kernel/src/wsm.entry.pas"
 printf '%s\n' 'unit vy_core;' > "$REPO/ui/src/vy_core.pas"
 cat > "$REPO/ui/packages/hodynnyk/package.card" <<'EOF_CARD'
@@ -69,6 +72,8 @@ grep -F ",$first_sha,1" "$REPO/docs/complexity/package-history/vyshneva-theme.cs
 grep -F 'plotColorPalette: "#3685D6"' "$REPO/docs/complexity/packages/bazar.md" >/dev/null
 grep -F 'Немає власного дерева вихідного коду' "$REPO/docs/complexity/packages/fpc.md" >/dev/null
 test ! -e "$REPO/docs/complexity/package-history/fpc.csv"
+# Три непорожні рядки програми й один рядок її модуля.
+grep -F ",$first_sha,4" "$REPO/docs/complexity/package-history/tool.csv" >/dev/null
 
 printf '%s\n' 'unit bazar_trust;' > "$REPO/tools/pascal/bazar_trust.pas"
 printf '%s\n' 'window.1.resize=yes' >> "$REPO/ui/packages/hodynnyk/package.card"
