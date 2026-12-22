@@ -14,6 +14,7 @@ powershell -File kernel\run-qemu.ps1
 
 Перевіряється в OVMF/QEMU на кожну зміну. Перший фізичний UEFI boot власник підтвердив 20.12.2026 на Gigabyte H170 Gaming 3: Вишня показала базову GOP-поверхню. Це рівень `H170-OBSERVED`, а не повна функціональна приймальня обладнання. Окремі фізичні сценарії введення, USB, мережі, дисків, живлення та Full HD GOP не слід вважати перевіреними без окремого підтвердження власника. QEMU-режим Full HD стане доказом лише після зеленого exact-head acceptance з маркером `K0_GOP_FULL_HD=PASS`. Поточний реєстр доказів: [функціональний паритет Guix → Вишня](../docs/NATIVE-KERNEL-PARITY.md).
 
+- є: час ядра (`wsm.time`): дата з CMOS один раз на старті, далі власний таймер; усередині UTC, показ за Києвом; годинник плати вважається місцевим (як у Windows);
 - є: GOP, власна купа, таймер 1000 Гц, PS/2 і абсолютна миша (`vmmouse`), звіт CPU/пам'яті/ACPI/PCI;
 - є: стіл зі значками й меню, вікна, клавіатурні скорочення (той самий `vy_core`, що на хості);
 - є лише в QEMU: VirtIO-диск (сектор 0: читання, а на scratch-диску запис), див. [K6](K6-VIRTIO-BLK.md); рядок про нього є на сторінці "Система";
@@ -29,7 +30,7 @@ powershell -File kernel\run-qemu.ps1
 - `wsm.desktop`: місток між `vy_wm` і екраном; кадр 960x540 збільшується в ціле число разів.
 - `wsm.kernel_irq`, `wsm.input`, `wsm.kernel_input`, `wsm.vmmouse`: переривання й введення.
 - `wsm.cpu`, `wsm.memmap`, `wsm.pci`, `wsm.acpi`, `wsm.hwreport`: що за залізо ([ADR 0033](../docs/decisions/0033-hardware-oriented-system.md)).
-- `wsm.frames`, `wsm.paging`: розподільник фізичних кадрів 4 KiB за картою UEFI і тотожні таблиці сторінок 2 MiB у арені викликача. Обидва перевірені самотестом на хості (`wsm_frames_selftest`, `wsm_paging_selftest`); режим пейджингу в ядрі ще не ввімкнено, CR3 ніхто не пише.
+- `wsm.paging`: тотожні таблиці сторінок ядра 2 MiB у арені викликача, з парою «фізична адреса арени + вказівник» і лінійним зсувом. Перевірений самотестом на хості (`wsm_paging_selftest`); режим пейджингу в ядрі ще не ввімкнено, CR3 ніхто не пише. Арену беруть кадрами з `wsm.frames` (`WsmPagingArenaFromFrames`).
 - `wsm_block`, `wsm_dma*`, `wsm_pci_*`, `wsm_virtio_*`, `wsm_mmio_map`, `wsm_block_info`, `wsm.kernel_virtio`: блоки, PCI, DMA і VirtIO-диск ([K6](K6-VIRTIO-BLK.md)); `wsm_ahci`, `wsm.kernel_ahci`, `wsm.kernel_hw`: SATA ([K6-AHCI](K6-AHCI.md)); `wsm_nvme`, `wsm.kernel_nvme`: NVMe ([K6-NVME](K6-NVME.md)).
 
 Відмова на старті друкує в COM1 `WSM-K0 FRAME status=fail code=N`: `1` нема придатного framebuffer, `2` GOP-поверхня не пройшла перевірку, `3` екран менший за логічне полотно, `4` UEFI передав режим, відмінний від точного 1920x1080.

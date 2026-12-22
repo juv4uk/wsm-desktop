@@ -23,7 +23,7 @@ unit vy_mcp_host;
 interface
 
 uses
-  vy_access;
+  fpjson, vy_access;
 
 const
   McpProtocolCurrent = '2026-07-28';
@@ -47,13 +47,25 @@ var
 { Завантажує профіль: лише ENOENT означає профіль власника; усі помилки fail-closed. }
 function McpLoadAccessProfile(const Path: string; out Profile: TAccessProfile; out Err: string): Boolean;
 
+type
+  PAccessProfile = ^TAccessProfile;
+  { Інструменти живого столу (vy_agent_host). Виклик повертає nil для чужого імені. }
+  TMcpLiveList = procedure(Tools: TJSONArray);
+  TMcpLiveCall = function(const Name: string; Args: TJSONObject): TJSONObject;
+
+var
+  McpLiveList: TMcpLiveList;
+  McpLiveCall: TMcpLiveCall;
+  { Чинний профіль у пам'яті столу; nil - читати з файла. }
+  McpLiveProfile: PAccessProfile;
+
 { Обробляє одне JSON-RPC повідомлення. Порожній рядок означає notification. }
 function McpHandle(const Message: string; var Session: TMcpSession): string;
 
 implementation
 
 uses
-  SysUtils, BaseUnix, Classes, fpjson, jsonparser, vy_audit;
+  SysUtils, BaseUnix, Classes, jsonparser, vy_audit;
 
 function JsonBoundsOk(const S: string): Boolean;
 var
@@ -414,6 +426,12 @@ function LoadAgentAccess(out Profile: TAccessProfile; out Err: string): Boolean;
 var
   Path: string;
 begin
+  if McpLiveProfile <> nil then
+  begin
+    Profile := McpLiveProfile^;
+    Err := '';
+    Exit(True);
+  end;
   Path := McpSettingsPath;
   if Path = '' then
     Path := GetEnvironmentVariable('VY_SETTINGS');
@@ -462,6 +480,8 @@ begin
   end;
   Tools := TJSONArray.Create;
   Tools.Add(ServiceStatusToolDefinition);
+  if Assigned(McpLiveList) then
+    McpLiveList(Tools);
   Result.Add('tools', Tools);
 end;
 
@@ -539,7 +559,8 @@ begin
   IsLegacy := False;
   ErrorText := '';
   Meta := FindMeta(Params);
-  if Meta <> nil then
+  { Старі клієнти кладуть у _meta своє (progressToken): без protocolVersion це legacy. }
+  if (Meta <> nil) and not (Session.LegacyInitialized and (MetaVersion(Meta) = '')) then
   begin
     if not ValidateModernMeta(Meta, Result, ErrorText) then
       Exit;
@@ -569,6 +590,7 @@ var
   ToolRight: TAgentRight;
   ToolWrite: Boolean;
   AgentAccess: TAccessProfile;
+  LiveResult: TJSONObject;
 
   function Refuse(const RefuseCode, MessageText: string): string;
   begin
@@ -584,6 +606,28 @@ begin
   if AgentAccess.Stopped then
     Exit(Refuse('agent_stopped',
       'Людина зупинила агента. Пустити може лише вона у вікні "Доступ агентів".'));
+
+  if (ToolName <> 'services.status') and Assigned(McpLiveCall) and
+     ToolRequirement(ToolName, ToolRight, ToolWrite) then
+  begin
+    ArgumentsData := Params.Find('arguments');
+    if (ArgumentsData <> nil) and (ArgumentsData.JSONType <> jtObject) then
+    begin
+      Code := 'invalid_arguments';
+      Exit(ErrorReply(Id, -32602, 'arguments must be an object'));
+    end;
+    case AccessDecide(AgentAccess, ToolRight, ToolWrite) of
+      adDeny: Exit(Refuse('access_denied', ToolName + ' заборонено профілем власника.'));
+      adAsk: Exit(Refuse('confirmation_required',
+        ToolName + ' потребує підтвердження людини; канал підтвердження ще не підключений.'));
+    end;
+    LiveResult := McpLiveCall(ToolName, TJSONObject(ArgumentsData));
+    if LiveResult <> nil then
+    begin
+      if LiveResult.Get('isError', False) then Code := 'refused' else Code := 'ok';
+      Exit(ResultReply(Id, LiveResult, Modern));
+    end;
+  end;
 
   if ToolName <> 'services.status' then
   begin
@@ -628,8 +672,9 @@ var
   ArgumentsData: TJSONData;
   Code, Path, Err: string;
   I: LongInt;
+  R: TAgentRight;
+  Writes: Boolean;
 begin
-  Result := RunTool(Id, ToolName, Params, Modern, Code);
 
   Entry.Profile := 'owner-agent';
   Entry.Tool := ToolName;
@@ -646,13 +691,23 @@ begin
   ArgumentsData := Params.Find('arguments');
   if (ArgumentsData <> nil) and (ArgumentsData.JSONType = jtObject) then
     Entry.ArgumentsJson := ArgumentsData.AsJSON;
-  Entry.ResultJson := '{"code":"' + Code + '"}';
 
   Path := McpAuditPath;
   if Path = '' then
     Path := GetEnvironmentVariable('VY_AUDIT');
   if Path = '' then
     Path := '/var/lib/vyshnia/agent-audit.jsonl';
+  { Зміна стану записується двічі: намір до дії, наслідок після. }
+  if ToolRequirement(ToolName, R, Writes) and Writes then
+  begin
+    Entry.ResultJson := '{"code":"intent"}';
+    Err := AuditAppend(Path, Entry);
+    if Err <> '' then
+      Exit(ResultReply(Id, ToolErrorResult('audit_unavailable',
+        'Намір не записано в журнал, тому дії немає: ' + Err), Modern));
+  end;
+  Result := RunTool(Id, ToolName, Params, Modern, Code);
+  Entry.ResultJson := '{"code":"' + Code + '"}';
   Err := AuditAppend(Path, Entry);
   if Err <> '' then
     Result := ResultReply(Id, ToolErrorResult('audit_unavailable',
