@@ -1,9 +1,13 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 Vyshnia authors }
-{ Самотест мосту «звіт USB HID → черга K1»: клавіші, «Вишня» й розкладка на
-  самому модифікаторі, миша як зсув від позиції K1, межі кадру, кнопки й
-  переповнення тієї самої черги. Без пристроїв, без QEMU: лише байти звітів
-  у пам'яті й публічні виклики K1. }
+{ Самотест мосту «звіт USB HID → черга K1».
+
+  Головне, що тут доводиться: USB-клавіатура дає черзі те саме, що й PS/2 -
+  одну подію на натискання, без події на відпускання (у `TWsmInputEvent`
+  немає біта «натиснуто/відпущено», а `WsmInputHeldKey` пише лише PS/2-шлях),
+  і ту саму «Вишню» та перемикання розкладки на самому модифікаторі.
+
+  Без пристроїв, без QEMU: лише байти звітів у пам'яті й публічні виклики K1. }
 program wsm_usb_hid_input_selftest;
 
 {$mode objfpc}{$H+}{$CODEPAGE UTF8}
@@ -51,7 +55,7 @@ begin
   Result.Y := Y;
 end;
 
-{ Скільки подій зараз у черзі K1. }
+{ Скільки подій зараз у черзі K1; черга спорожніє. }
 function QueueLen: LongInt;
 var
   Event: TWsmInputEvent;
@@ -61,20 +65,21 @@ begin
     Inc(Result);
 end;
 
-{ Чи наступна подія черги - клавіша з таким кодом і такими модифікаторами. }
-function NextKey(out Key, Mods: LongInt): Boolean;
+{ Наступна подія черги, якщо це клавіша з таким кодом. }
+function NextIsKey(Key: LongInt): Boolean;
 var
   Event: TWsmInputEvent;
 begin
-  Result := WsmInputPop(Event);
-  Key := -1;
-  Mods := -1;
-  if Result then
-  begin
-    Result := Event.Kind = WSM_EV_KEY;
-    Key := Event.Key;
-    Mods := Event.Mods;
-  end;
+  Result := WsmInputPop(Event) and (Event.Kind = WSM_EV_KEY) and (Event.Key = Key);
+end;
+
+{ Наступна подія черги - клавіша з таким кодом і такими модифікаторами. }
+function NextIsKeyWith(Key, Mods: LongInt): Boolean;
+var
+  Event: TWsmInputEvent;
+begin
+  Result := WsmInputPop(Event) and (Event.Kind = WSM_EV_KEY) and
+    (Event.Key = Key) and (Event.Mods = Mods);
 end;
 
 function NextEvent(out Event: TWsmInputEvent): Boolean;
@@ -99,107 +104,142 @@ begin
   Result := WsmHidInputMouse(Report, WSM_HID_MOUSE_REPORT_SIZE);
 end;
 
+{ --- Клавіші: одна подія на натискання, жодної на відпускання --- }
+
 procedure CheckKeyboard;
 var
-  Key, Mods: LongInt;
-  Event: TWsmInputEvent;
   Count: LongInt;
 begin
   Fresh;
 
-  { Натискання літери доходить до черги з кодом K1, а не з кодом HID. }
+  { Натискання доходить до черги з кодом K1, а не з кодом HID. }
   Count := Feed(Kbd(0, [$04]));
-  Check((Count = 1) and (WsmHidInputFed = 1), 'a fresh key press gives one event and one feed');
-  Check(NextKey(Key, Mods) and (Key = Ord('a')) and (Mods = 0),
-    'the letter reaches the K1 queue as an ASCII key with no modifiers');
+  Check((Count = 1) and (WsmHidInputFed = 1), 'a fresh key press is one change and one fed event');
+  Check(NextIsKeyWith(Ord('a'), 0), 'the letter reaches the queue as an ASCII key with no modifiers');
   Check(QueueLen = 0, 'the press leaves nothing else in the queue');
 
-  { Зміна самих модифікаторів не є подією клавіші. }
-  Check(Feed(Kbd($02, [$04])) = 0, 'holding the same key with Shift gives no key event');
-  Check(QueueLen = 0, 'a modifier change alone leaves the queue empty');
-
-  { Відпускання несе модифікатори того звіту, у якому воно сталося. }
+  { Відпускання не є подією черги: інакше текст надрукувався б двічі. }
   Count := Feed(Kbd(0, []));
-  Check((Count = 1) and NextKey(Key, Mods) and (Key = Ord('a')) and (Mods = 0),
-    'the release is a key event with the modifiers of its own report');
+  Check(Count = 1, 'the decoder reports the release as one change');
+  Check(WsmHidInputFed = 1, 'the release is not handed to the queue');
+  Check(QueueLen = 0, 'the queue stays empty after the release');
 
-  { Дві клавіші в одному звіті дають дві події в порядку слотів. }
+  { Зміна самих модифікаторів теж не подія клавіші. }
   Fresh;
-  Check(Feed(Kbd(0, [$04, $05])) = 2, 'two new keys in one report give two events');
-  Check(NextKey(Key, Mods) and (Key = Ord('a')), 'the first slot comes first');
-  Check(NextKey(Key, Mods) and (Key = Ord('b')), 'the second slot comes second');
+  Check(Feed(Kbd(0, [$04])) = 1, 'the key is pressed');
+  QueueLen;
+  Check(Feed(Kbd($02, [$04])) = 0, 'holding the same key with Shift is no change');
+  Check(QueueLen = 0, 'a modifier change alone leaves the queue empty');
+  Check(Feed(Kbd(0, [$04])) = 0, 'dropping Shift with the key held is no change');
+  Check(QueueLen = 0, 'and it still leaves the queue empty');
 
-  { Відпускання перед натисканням: швидке повторне натискання не губиться,
-    а клавіша, яку тримають далі, не дає ані натискання, ані відпускання. }
+  { Модифікатори беруться зі звіту натискання. }
+  Fresh;
+  Check(Feed(Kbd($02, [$04])) = 1, 'Shift with a letter is one press');
+  Check(NextIsKeyWith(Ord('a'), WSM_MOD_SHIFT), 'the letter carries Shift');
+  Check(WsmHidInputFed = 1, 'and only one event reached the queue');
+
+  { Дві клавіші в одному звіті - дві події в порядку слотів. }
+  Fresh;
+  Check(Feed(Kbd(0, [$04, $05])) = 2, 'two new keys in one report are two changes');
+  Check(WsmHidInputFed = 2, 'both presses reach the queue');
+  Check(NextIsKey(Ord('a')), 'the first slot comes first');
+  Check(NextIsKey(Ord('b')), 'the second slot comes second');
+  Check(QueueLen = 0, 'nothing else is queued');
+
+  { Відпускання й натискання в одному звіті: до черги йде лише натискання. }
+  Fresh;
+  Check(Feed(Kbd(0, [$04, $05])) = 2, 'two keys are held');
+  QueueLen;
   Count := Feed(Kbd(0, [$05, $06]));
-  Check(Count = 2, 'one release and one new press in one report give two events');
-  Check(NextKey(Key, Mods) and (Key = Ord('a')), 'the released key comes first');
-  Check(NextKey(Key, Mods) and (Key = Ord('c')), 'then the newly pressed key');
-  Check(QueueLen = 0, 'the key that is still held gives nothing');
+  Check(Count = 2, 'one release and one new press are two changes');
+  Check(WsmHidInputFed = 3, 'only the new press is added to the two earlier ones');
+  Check(NextIsKey(Ord('c')), 'the newly pressed key is the only queued event');
+  Check(QueueLen = 0, 'the released key gives no queue event and the held key nothing');
 
-  { Службові коди й повторене використання - відмова, а не «відпустили все». }
+  { Службові коди, повторене використання й короткий звіт - відмова. }
   Fresh;
-  Check(Feed(Kbd(0, [$04])) = 1, 'the key is pressed before the damaged report');
+  Check(Feed(Kbd(0, [$04])) = 1, 'the key is pressed before the damaged reports');
   QueueLen;
   Check(Feed(Kbd(0, [$01])) = 0, 'ErrorRollOver is refused');
   Check(Feed(Kbd(0, [$04, $04])) = 0, 'a repeated usage in one report is refused');
+  Check(WsmHidInputKeyboard(Kbd(0, [$04]), 7) = 0, 'a short keyboard report is refused');
+  Check(WsmHidInputFed = 1, 'a refused report hands nothing to the queue');
   Check(QueueLen = 0, 'a refused report pushes no phantom release');
   Check(Feed(Kbd(0, [])) = 1, 'the still held key is released by the next honest report');
+  Check(QueueLen = 0, 'and that release still gives no queue event');
 
-  { Невідповідна довжина теж відмова. }
+  { Повторення того самого звіту нічого не додає. }
   Fresh;
-  Check(Feed(Kbd(0, [$04])) = 1, 'the key is pressed before the short report');
-  QueueLen;
-  Check(WsmHidInputKeyboard(Kbd(0, []), 7) = 0, 'a short keyboard report is refused');
-  Check(QueueLen = 0, 'a short report pushes nothing');
+  Check(Feed(Kbd(0, [$04])) = 1, 'the key is pressed once');
+  Check(Feed(Kbd(0, [$04])) = 0, 'the same report again is no change');
+  Check(WsmHidInputFed = 1, 'the queue still got exactly one event');
 end;
 
+{ --- «Вишня» й розкладка на самому модифікаторі --- }
+
 procedure CheckModifierTaps;
-var
-  Key, Mods: LongInt;
-  Count: LongInt;
 begin
-  { «Вишня»: натиснули й відпустили саму Super. Звіт HID мовчить про це,
-    бо коду клавіші немає; міст мусить дати ту саму подію, що й PS/2. }
+  { Натиснули й відпустили саму Super. Звіт HID мовчить про це, бо коду
+    клавіші немає; міст мусить дати ту саму подію, що й PS/2. }
   Fresh;
-  Check(Feed(Kbd($08, [])) = 0, 'pressing Super alone gives no key event');
-  Count := Feed(Kbd(0, []));
-  Check((Count = 0) and (WsmHidInputFed = 1),
-    'releasing an unused Super adds exactly one event of its own');
-  Check(NextKey(Key, Mods) and (Key = WSM_KEY_SUPER) and (Mods = 0),
-    'the Super tap reaches the queue as WSM_KEY_SUPER');
+  Check(Feed(Kbd($08, [])) = 0, 'pressing Super alone is no key change');
+  Check(Feed(Kbd(0, [])) = 0, 'releasing it is no key change either');
+  Check(WsmHidInputFed = 1, 'an unused Super adds exactly one event of its own');
+  Check(NextIsKey(WSM_KEY_SUPER), 'the Super tap reaches the queue as WSM_KEY_SUPER');
+  Check(QueueLen = 0, 'and nothing else');
 
   { Super разом із клавішею - це не «Вишня». }
   Fresh;
   Check(Feed(Kbd($08, [$04])) = 1, 'Super with a letter gives only the letter');
-  Check(NextKey(Key, Mods) and (Key = Ord('a')) and ((Mods and WSM_MOD_SUPER) <> 0),
-    'the letter carries the Super modifier');
-  Count := Feed(Kbd(0, []));
-  Check(Count = 1, 'releasing both gives only the letter release');
-  Check(NextKey(Key, Mods) and (Key = Ord('a')), 'the release is the letter');
+  Check(NextIsKeyWith(Ord('a'), WSM_MOD_SUPER), 'the letter carries the Super modifier');
+  Check(Feed(Kbd(0, [])) = 1, 'releasing both is one key change');
+  Check(WsmHidInputFed = 1, 'the release adds nothing to the queue');
   Check(QueueLen = 0, 'a used Super adds no tap');
+
+  { Клавішу тримали, потім натиснули й відпустили Super: «Вишні» немає,
+    бо Super таки щось натискав. Відпускання клавіші не робить Super
+    використаним - ознаку ставить лише натискання. }
+  Fresh;
+  Check(Feed(Kbd(0, [$04])) = 1, 'the letter is held');
+  Check(Feed(Kbd($08, [$04])) = 0, 'pressing Super while the letter is held is no change');
+  Check(Feed(Kbd($08, [])) = 1, 'releasing the letter is one change');
+  Check(Feed(Kbd(0, [])) = 0, 'releasing Super is no key change');
+  Check(WsmHidInputFed = 2, 'the queue got the letter and the Super tap');
+  Check(NextIsKey(Ord('a')), 'first comes the letter press');
+  Check(NextIsKey(WSM_KEY_SUPER), 'then the Super tap, because Super pressed no key');
+  Check(QueueLen = 0, 'the letter release is not queued');
 
   { Alt+Shift без інших клавіш - перемикання розкладки. }
   Fresh;
-  Check(Feed(Kbd($06, [])) = 0, 'Alt and Shift alone give no key event');
-  Check(Feed(Kbd(0, [])) = 0, 'releasing them gives no decoder event');
-  Check(WsmHidInputFed = 1, 'releasing an unused Alt+Shift adds exactly one event');
-  Check(NextKey(Key, Mods) and (Key = WSM_KEY_LAYOUT),
-    'the Alt+Shift tap reaches the queue as WSM_KEY_LAYOUT');
+  Check(Feed(Kbd($06, [])) = 0, 'Alt and Shift alone are no key change');
+  Check(Feed(Kbd(0, [])) = 0, 'releasing them is no key change');
+  Check(WsmHidInputFed = 1, 'an unused Alt+Shift adds exactly one event');
+  Check(NextIsKey(WSM_KEY_LAYOUT), 'the Alt+Shift tap reaches the queue as WSM_KEY_LAYOUT');
 
-  { Alt+Shift разом із клавішею - це не перемикання розкладки. }
+  { Alt+Shift разом із клавішею - не перемикання розкладки. }
   Fresh;
   Check(Feed(Kbd($06, [$04])) = 1, 'Alt+Shift with a letter gives only the letter');
-  QueueLen;
-  Check(Feed(Kbd(0, [])) = 1, 'releasing everything gives only the letter release');
-  Check(NextKey(Key, Mods) and (Key = Ord('a')), 'the only event is the letter release');
+  Check(NextIsKey(Ord('a')), 'the letter is queued');
+  Check(Feed(Kbd(0, [])) = 1, 'releasing everything is one key change');
+  Check(WsmHidInputFed = 1, 'the release adds nothing');
   Check(QueueLen = 0, 'a used Alt+Shift adds no layout switch');
+
+  { Клавіша без коду в K1 (CapsLock $39) теж робить модифікатор використаним:
+    інакше Super+CapsLock давав би зайву «Вишню». }
+  Fresh;
+  Check(Feed(Kbd($08, [$39])) = 0, 'Super with CapsLock is no key change in K1 terms');
+  Check(Feed(Kbd(0, [$39])) = 0, 'releasing Super with CapsLock held is no key change');
+  Check(Feed(Kbd(0, [])) = 0, 'releasing CapsLock is no key change');
+  Check(WsmHidInputFed = 0, 'CapsLock counts as a pressed key, so no Super tap appears');
+  Check(QueueLen = 0, 'and the queue stays empty');
 end;
+
+{ --- Миша: зсув від позиції K1, межі кадру, кнопки --- }
 
 procedure CheckMouse;
 var
   Event: TWsmInputEvent;
-  Count: LongInt;
 begin
   Fresh;
   Check((WsmInputMouseX = FrameWidth div 2) and (WsmInputMouseY = FrameHeight div 2),
@@ -213,8 +253,7 @@ begin
     (Event.X = FrameWidth div 2 + 5) and (Event.Y = FrameHeight div 2 - 3),
     'the queue gets an absolute move event with the new position');
 
-  { Межі кадру тримає K1, а не міст: за край курсор не виходить.
-    Додатний Y у звіті - рух угору, тому він зменшує екранну координату. }
+  { Межі кадру тримає K1, а не міст. Додатний Y у звіті - рух угору. }
   Check(FeedMouse(Mouse(0, 120, -120)), 'a shift past the edge is accepted');
   Check((WsmInputMouseX = FrameWidth - 1) and (WsmInputMouseY = FrameHeight - 1),
     'the cursor stops at the right and bottom edges');
@@ -225,53 +264,66 @@ begin
   { Кнопки: ліва й середня - натискання, права - меню, як у PS/2-шляху. }
   Fresh;
   Check(FeedMouse(Mouse($01, 0, 0)), 'the left button report is accepted');
-  Check(NextEvent(Event) and (Event.Kind = WSM_EV_MOUSE_DOWN),
-    'the left button gives a down event');
+  Check(NextEvent(Event) and (Event.Kind = WSM_EV_MOUSE_DOWN), 'the left button gives a down event');
   Check(FeedMouse(Mouse($01, 0, 0)), 'holding the left button is accepted');
   Check(QueueLen = 0, 'holding a button gives no new event');
 
   Check(FeedMouse(Mouse($02, 0, 0)), 'switching to the right button is accepted');
-  Check(NextEvent(Event) and (Event.Kind = WSM_EV_MOUSE_UP),
-    'releasing the left button comes first');
-  Check(NextEvent(Event) and (Event.Kind = WSM_EV_MOUSE_MENU),
-    'the right button opens the menu');
+  Check(NextEvent(Event) and (Event.Kind = WSM_EV_MOUSE_UP), 'releasing the left button comes first');
+  Check(NextEvent(Event) and (Event.Kind = WSM_EV_MOUSE_MENU), 'the right button opens the menu');
   Check(QueueLen = 0, 'the button switch gives exactly two events');
 
   Check(FeedMouse(Mouse($04, 0, 0)), 'switching to the middle button is accepted');
-  Check(NextEvent(Event) and (Event.Kind = WSM_EV_MOUSE_UP),
-    'releasing the right button comes first');
-  Check(NextEvent(Event) and (Event.Kind = WSM_EV_MOUSE_DOWN),
-    'the middle button gives a down event');
+  Check(NextEvent(Event) and (Event.Kind = WSM_EV_MOUSE_UP), 'releasing the right button comes first');
+  Check(NextEvent(Event) and (Event.Kind = WSM_EV_MOUSE_DOWN), 'the middle button gives a down event');
 
   { Невідповідна довжина - відмова: ні руху, ні кнопок. }
   Fresh;
-  Count := 0;
   Check(not WsmHidInputMouse(Mouse(0, 4, 4), 2), 'a short mouse report is refused');
   Check((WsmInputMouseX = FrameWidth div 2) and (WsmInputMouseY = FrameHeight div 2),
     'a refused report does not move the cursor');
   Check(QueueLen = 0, 'a refused report pushes nothing');
-  Check(Count = 0, 'the refused report produced no events');
 
   { Старші біти маски Boot-миша не є кнопками. }
   Check(FeedMouse(Mouse($F8, 0, 0)), 'a report with undefined button bits is accepted');
   Check(QueueLen = 0, 'undefined button bits give no event');
+
+  { Скидання відпускає затиснуту кнопку: інакше після від'єднання пристрою
+    перший чесний звіт дав би відпускання без натискання. }
+  Fresh;
+  Check(FeedMouse(Mouse($01, 0, 0)), 'the left button is pressed');
+  QueueLen;
+  WsmHidInputReset;
+  Check(NextEvent(Event) and (Event.Kind = WSM_EV_MOUSE_UP),
+    'the reset releases the held button');
+  Check(QueueLen = 0, 'and the queue is otherwise empty');
+  WsmHidInputReset;
+  Check(QueueLen = 0, 'a second reset releases nothing');
 end;
+
+{ --- Спільна черга: переповнення рахує K1, а не міст --- }
 
 procedure CheckSharedQueue;
 var
   Index: LongInt;
 begin
-  { Міст не має власної черги: переповнення рахує K1, а не він. }
   Fresh;
-  for Index := 1 to 200 do
+  for Index := 1 to 300 do
   begin
     Feed(Kbd(0, [$04]));
     Feed(Kbd(0, []));
   end;
+  Check(WsmHidInputFed = 300, 'each of 300 keystrokes hands over exactly one event');
   Check(WsmInputDropped > 0, 'overflowing the shared queue is counted by K1');
-  Check(WsmInputDropped + QueueLen = 400,
-    'every event either reached the queue or was counted as dropped');
-  Check(WsmHidInputFed = 400, 'the bridge reports everything it handed over');
+  Check(WsmInputDropped + QueueLen = 300,
+    'every fed event either reached the queue or was counted as dropped');
+
+  { Миша додає події в ту саму чергу, але їх творить K1, тож лічильник мосту
+    їх не бачить і не має бачити. }
+  Fresh;
+  FeedMouse(Mouse(0, 3, 0));
+  Check(WsmHidInputFed = 0, 'mouse events are not counted as keyboard feeds');
+  Check(QueueLen = 1, 'but the move is in the same queue');
 end;
 
 begin
