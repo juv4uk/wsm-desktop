@@ -1,6 +1,5 @@
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
 # WSM-RUNNER: trusted-readonly-metadata-workflow
-# WSM-RUNNER: trusted-readonly-metadata-workflow
 name: Public object attribution audit
 
 on:
@@ -49,17 +48,17 @@ jobs:
             esac
 
             issue_endpoint="repos/$GH_REPOSITORY/issues/$ISSUE_NUMBER"
-            is_pr="$(gh api "$issue_endpoint" --jq 'if has("pull_request") then "true" else "false" end')"
+            is_pr="$(gh api "$issue_endpoint" --jq 'if has("pull_request") then "true" else "false" end')" || exit 1
             findings="$(
               {
-                gh api "$issue_endpoint" --jq 'if .performed_via_github_app then "issue/PR #\(.number): \(.performed_via_github_app.slug)" else empty end'
-                gh api --paginate "repos/$GH_REPOSITORY/issues/$ISSUE_NUMBER/comments?per_page=100" --jq '.[] | select(.performed_via_github_app != null) | "issue comment #\(.id): \(.performed_via_github_app.slug)"'
+                gh api "$issue_endpoint" --jq 'if .performed_via_github_app then "issue/PR #\(.number): \(.performed_via_github_app.slug)" else empty end' || exit 1
+                gh api --paginate "repos/$GH_REPOSITORY/issues/$ISSUE_NUMBER/comments?per_page=100" --jq '.[] | select(.performed_via_github_app != null) | "issue comment #\(.id): \(.performed_via_github_app.slug)"' || exit 1
                 if [ "$is_pr" = "true" ]; then
-                  gh api --paginate "repos/$GH_REPOSITORY/pulls/$ISSUE_NUMBER/reviews?per_page=100" --jq '.[] | select(.performed_via_github_app != null) | "review #\(.id): \(.performed_via_github_app.slug)"'
-                  gh api --paginate "repos/$GH_REPOSITORY/pulls/$ISSUE_NUMBER/comments?per_page=100" --jq '.[] | select(.performed_via_github_app != null) | "review comment #\(.id): \(.performed_via_github_app.slug)"'
+                  gh api --paginate "repos/$GH_REPOSITORY/pulls/$ISSUE_NUMBER/reviews?per_page=100" --jq '.[] | select(.performed_via_github_app != null) | "review #\(.id): \(.performed_via_github_app.slug)"' || exit 1
+                  gh api --paginate "repos/$GH_REPOSITORY/pulls/$ISSUE_NUMBER/comments?per_page=100" --jq '.[] | select(.performed_via_github_app != null) | "review comment #\(.id): \(.performed_via_github_app.slug)"' || exit 1
                 fi
               }
-            )"
+            )" || exit 1
 
             if [ -n "$findings" ]; then
               printf '%s\n' "$findings"
@@ -108,7 +107,7 @@ jobs:
 
           app_slug="$(gh api "$endpoint" --jq '.performed_via_github_app.slug // empty')"
           if [ -n "$app_slug" ]; then
-            echo "::error title=Public app attribution blocked::A public object carries GitHub App attribution. Do not continue publishing through this route."
+            echo "::error title=Public app attribution blocked::Object '$endpoint' carries GitHub App attribution from '$app_slug'. Do not publish through this route."
             exit 1
           fi
 
