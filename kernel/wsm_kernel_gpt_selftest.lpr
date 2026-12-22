@@ -192,6 +192,17 @@ begin
   RefreshCrcs;
   CheckPartition(gpeBounds, 'rejects partition outside usable GPT bounds');
 
+  { Межі розділу не сміють впливати на вердикт до збігу CRC таблиці: той самий
+    зіпсований FirstLba без перерахованого хешу мусить дати table-crc, а не bounds. }
+  MakeValidGpt;
+  PutLE64(Sectors[2], 32, 0);
+  CheckPartition(gpeTableCrc, 'stale table CRC wins over partition bounds');
+
+  MakeValidGpt;
+  PutLE64(Sectors[2], 32, 0);
+  RefreshCrcs;
+  CheckPartition(gpeBounds, 'rejects zero first LBA after valid CRC');
+
   WriteLn('WSM_KERNEL_GPT_SELFTEST checks=', Checks,
     ' failures=', Failures);
   if Failures <> 0 then
