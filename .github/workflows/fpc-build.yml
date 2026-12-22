@@ -176,7 +176,7 @@ jobs:
 
       - name: Komora writer self-test and populate test (ADR 0044, P2)
         run: |
-          make -C tools/pascal wsm-komora-write-selftest wsm-komora wsm-gpt-image
+          make -C tools/pascal wsm-komora-write-selftest wsm-komora-commit-selftest wsm-komora wsm-gpt-image
           sh tests/test-komora-populate.sh
 
       - name: Komora from the bazar/ cache into the /bazar partition (ADR 0044, P2)
