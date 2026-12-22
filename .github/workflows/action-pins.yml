@@ -1,0 +1,64 @@
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
+# SPDX-FileCopyrightText: 2026 Vyshnia authors
+#
+# Два гейти, які до цього не проходили ніде.
+#
+# 1. `make check-github-action-pins` (`tests/test-github-action-pins.sh`) —
+#    єдина ціль із `make check`, яку не кликав жоден воркфлоу. Тримає ланцюг
+#    постачання: кожна дія в дереві стоїть на незмінному коміті, а не на теґу.
+# 2. `make check-gates-wired` (`tests/test-make-check-gates-wired.sh`) —
+#    сторож проти повторення: ціль `make check`, рецепт якої не згадує жоден
+#    воркфлоу, червона. Свідомі винятки — `tests/make-check-gates-unwired.txt`.
+#
+# Обидва гейти дешеві: лише grep/sed, без FPC і без мережі, тож воркфлоу не
+# тягне пакет компілятора — йому вистачає замка команд раннера.
+name: Action pins and gate wiring
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "Makefile"
+      - "tests/test-github-action-pins.sh"
+      - "tests/test-make-check-gates-wired.sh"
+      - "tests/make-check-gates-unwired.txt"
+      - ".github/workflows/**"
+      - ".github/actions/**"
+  pull_request:
+    paths:
+      - "Makefile"
+      - "tests/test-github-action-pins.sh"
+      - "tests/test-make-check-gates-wired.sh"
+      - "tests/make-check-gates-unwired.txt"
+      - ".github/workflows/**"
+      - ".github/actions/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  guard:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+
+      - name: Lock runner commands to FPC and shell
+        uses: ./.github/actions/fpc-only-runner
+
+      - name: Enforce native hosted-runner boundary
+        run: bash scripts/check-runner-runtime.sh
+
+      - name: Check shell syntax
+        run: |
+          bash -n tests/test-github-action-pins.sh
+          bash -n tests/test-make-check-gates-wired.sh
+
+      - name: Verify every action is pinned to a commit
+        run: bash tests/test-github-action-pins.sh
+
+      - name: Verify every make check gate runs in CI
+        run: bash tests/test-make-check-gates-wired.sh
