@@ -12,6 +12,10 @@
 
   Порядок: дані, flush, слот у L0 і L1, flush, слот у L2 і L3, flush.
 
+  KmRollback публікує нове покоління, корінь індексу якого — корінь старшого
+  кільця. Це відкат, який переживає перезавантаження: KmSelectRing міняє вибір
+  лише в пам'яті, а новий слот читач побачить і після reboot.
+
   Межі: файл до 3840 байтів, до 42 пакетів (один листок індексу), пам'ятаються
   останні 32 покоління. Місце не звільняється (збирач сміття це P5).
 }
@@ -45,6 +49,13 @@ function KmPutFile(var V: TKmVolume; WriteBlock: TKmWriteBlockFn; Flush: TKmFlus
   const Key: TKmHash; Name: PByte; NameLen: Integer; Data: Pointer; Len: LongWord;
   var Work: TKmCommitWork): Integer;
 
+{ Відкат на покоління кільця TargetRing: публікує нове покоління з тим самим
+  коренем індексу, тож старий вміст стає чинним і після перезавантаження.
+  TargetRing = RingCount - 1 дає ту саму вміст під новим поколінням (redo).
+  V має бути відкритий KmOpen. Після KmOk том V треба відкрити знову. }
+function KmRollback(var V: TKmVolume; WriteBlock: TKmWriteBlockFn; Flush: TKmFlushFn;
+  TargetRing: QWord; var Work: TKmCommitWork): Integer;
+
 implementation
 
 function CollectPackage(Ctx: Pointer; const Key: TKmHash; const P: TKmBlockPtr): Boolean;
@@ -63,6 +74,100 @@ begin
   Result := True;
 end;
 
+{ ---------- спільні кроки публікації ---------- }
+
+{ Записати Work.Block у наступний вільний блок. }
+function AppendBlock(WriteBlock: TKmWriteBlockFn; Ctx: Pointer;
+  var NextFree, Limit: QWord; var Work: TKmCommitWork; out Where: QWord): Integer;
+begin
+  if NextFree >= Limit then
+    Exit(KmErrLimit);
+  Where := NextFree;
+  if not WriteBlock(Ctx, Where, @Work.Block) then
+    Exit(KmErrIo);
+  Inc(NextFree);
+  Result := KmOk;
+end;
+
+{ Початок мітки L: 0 і 1 на початку тому, 2 і 3 у кінці. }
+function LabelStart(TotalBlocks: QWord; L: Integer): QWord;
+begin
+  case L of
+    0: Result := 0;
+    1: Result := KmLabelBlocks;
+    2: Result := TotalBlocks - 2 * KmLabelBlocks;
+  else
+    Result := TotalBlocks - KmLabelBlocks;
+  end;
+end;
+
+{ Дописати таблицю кілець: спершу блок записів, потім блок заголовка.
+  Flush тут не робиться — його робить той, хто публікує слоти. }
+function PublishRings(WriteBlock: TKmWriteBlockFn; Ctx: Pointer;
+  var NextFree, Limit: QWord; Gen: QWord; R: Integer; var Work: TKmCommitWork;
+  out RingsPtr: TKmBlockPtr): Integer;
+var
+  TableHead: TKmTableHeader;
+begin
+  FillChar(Work.Block, KmBlockSize, 0);
+  Move(Work.Rings[0], Work.Block[0], R * KmRingRecordSize);
+  FillChar(RingsPtr, SizeOf(RingsPtr), 0);
+  RingsPtr.Length := QWord(R) * KmRingRecordSize;
+  RingsPtr.Kind := KmKindRings;
+  RingsPtr.Flags := KmPtrMerkle;
+  RingsPtr.Birth := Gen;
+  Sha256Buf(@Work.Block[0], KmBlockSize, RingsPtr.Hash);
+  FillChar(TableHead, SizeOf(TableHead), 0);
+  Result := AppendBlock(WriteBlock, Ctx, NextFree, Limit, Work, TableHead.DataBlock);
+  if Result <> KmOk then
+    Exit;
+  Move(KmTableMagic[0], TableHead.Magic[0], 8);
+  TableHead.RecordSize := KmRingRecordSize;
+  TableHead.RecordCount := QWord(R);
+  KmRingFingerprint(TableHead.TypeFingerprint);
+  TableHead.DataBlocks := 1;
+  FillChar(Work.Block, KmBlockSize, 0);
+  Move(TableHead, Work.Block[0], SizeOf(TableHead));
+  Result := AppendBlock(WriteBlock, Ctx, NextFree, Limit, Work, RingsPtr.Offset);
+end;
+
+{ Опублікувати покоління: flush даних, слот у L0 і L1, flush, слот у L2 і L3,
+  flush. Порядок живе тут один раз, а не в двох копіях. }
+function PublishSlots(var V: TKmVolume; WriteBlock: TKmWriteBlockFn; Flush: TKmFlushFn;
+  Gen, NextFree: QWord; const IndexPtr, RingsPtr: TKmBlockPtr;
+  var Work: TKmCommitWork): Integer;
+var
+  Slot: TKmSlot;
+  SlotBlock, Base: QWord;
+  At, Label_: Integer;
+begin
+  if not Flush(V.Ctx) then
+    Exit(KmErrIo);
+  Slot := V.Slot;
+  Slot.Generation := Gen;
+  Slot.NextFree := NextFree;
+  Slot.IndexRoot := IndexPtr;
+  Slot.RingsRoot := RingsPtr;
+  Sha256Buf(@Slot, 480, Slot.Hash);
+  SlotBlock := (Gen mod KmSlotsPerLabel) div KmSlotsPerBlock;
+  At := Integer(Gen mod KmSlotsPerBlock) * KmSlotSize;
+  for Label_ := 0 to 3 do
+  begin
+    Base := LabelStart(V.Slot.TotalBlocks, Label_) + SlotBlock;
+    if not V.ReadBlock(V.Ctx, Base, @Work.Block) then
+      Exit(KmErrIo);
+    Move(Slot, Work.Block[At], KmSlotSize);
+    if not WriteBlock(V.Ctx, Base, @Work.Block) then
+      Exit(KmErrIo);
+    if (Label_ = 1) or (Label_ = 3) then
+      if not Flush(V.Ctx) then
+        Exit(KmErrIo);
+  end;
+  Result := KmOk;
+end;
+
+{ ---------- запис файла ---------- }
+
 function KmPutFile(var V: TKmVolume; WriteBlock: TKmWriteBlockFn; Flush: TKmFlushFn;
   const Key: TKmHash; Name: PByte; NameLen: Integer; Data: Pointer; Len: LongWord;
   var Work: TKmCommitWork): Integer;
@@ -73,35 +178,8 @@ var
   Entry: TKmDirEntry;
   IndexHead: TKmIndexHeader;
   IndexEntry: TKmIndexEntry;
-  TableHead: TKmTableHeader;
   FilePtr, DirPtr, IndexPtr, RingsPtr: TKmBlockPtr;
-  Slot: TKmSlot;
   At, N, J, R: Integer;
-  Label_: Integer;
-  SlotBlock: QWord;
-
-  { Записати Work.Block у наступний вільний блок. }
-  function Append(out Where: QWord): Integer;
-  begin
-    if NextFree >= Limit then
-      Exit(KmErrLimit);
-    Where := NextFree;
-    if not WriteBlock(V.Ctx, Where, @Work.Block) then
-      Exit(KmErrIo);
-    Inc(NextFree);
-    Result := KmOk;
-  end;
-
-  function LabelStart(L: Integer): QWord;
-  begin
-    case L of
-      0: Result := 0;
-      1: Result := KmLabelBlocks;
-      2: Result := V.Slot.TotalBlocks - 2 * KmLabelBlocks;
-    else
-      Result := V.Slot.TotalBlocks - KmLabelBlocks;
-    end;
-  end;
 
 begin
   if (not Assigned(WriteBlock)) or (not Assigned(Flush)) or (Name = nil) or
@@ -167,7 +245,7 @@ begin
   FilePtr.Flags := KmPtrInline;
   FilePtr.Birth := Gen;
   Sha256Buf(@Work.Block[KmFileHeaderSize], Len, FilePtr.Hash);
-  Result := Append(FilePtr.Offset);
+  Result := AppendBlock(WriteBlock, V.Ctx, NextFree, Limit, Work, FilePtr.Offset);
   if Result <> KmOk then
     Exit;
 
@@ -188,7 +266,7 @@ begin
   DirPtr.Kind := KmKindDir;
   DirPtr.Birth := Gen;
   Sha256Buf(@Work.Block[0], DirPtr.Length, DirPtr.Hash);
-  Result := Append(DirPtr.Offset);
+  Result := AppendBlock(WriteBlock, V.Ctx, NextFree, Limit, Work, DirPtr.Offset);
   if Result <> KmOk then
     Exit;
 
@@ -226,7 +304,7 @@ begin
   IndexPtr.Kind := KmKindIndex;
   IndexPtr.Birth := Gen;
   Sha256Buf(@Work.Block[0], IndexPtr.Length, IndexPtr.Hash);
-  Result := Append(IndexPtr.Offset);
+  Result := AppendBlock(WriteBlock, V.Ctx, NextFree, Limit, Work, IndexPtr.Offset);
   if Result <> KmOk then
     Exit;
 
@@ -235,53 +313,65 @@ begin
   Work.Rings[R].Generation := Gen;
   Work.Rings[R].IndexRoot := IndexPtr;
   Inc(R);
-  FillChar(Work.Block, KmBlockSize, 0);
-  Move(Work.Rings[0], Work.Block[0], R * KmRingRecordSize);
-  FillChar(RingsPtr, SizeOf(RingsPtr), 0);
-  RingsPtr.Length := R * KmRingRecordSize;
-  RingsPtr.Kind := KmKindRings;
-  RingsPtr.Flags := KmPtrMerkle;
-  RingsPtr.Birth := Gen;
-  Sha256Buf(@Work.Block[0], KmBlockSize, RingsPtr.Hash);
-  FillChar(TableHead, SizeOf(TableHead), 0);
-  Result := Append(TableHead.DataBlock);
+  Result := PublishRings(WriteBlock, V.Ctx, NextFree, Limit, Gen, R, Work, RingsPtr);
   if Result <> KmOk then
     Exit;
-  Move(KmTableMagic[0], TableHead.Magic[0], 8);
-  TableHead.RecordSize := KmRingRecordSize;
-  TableHead.RecordCount := R;
-  KmRingFingerprint(TableHead.TypeFingerprint);
-  TableHead.DataBlocks := 1;
-  FillChar(Work.Block, KmBlockSize, 0);
-  Move(TableHead, Work.Block[0], SizeOf(TableHead));
-  Result := Append(RingsPtr.Offset);
+  Result := PublishSlots(V, WriteBlock, Flush, Gen, NextFree, IndexPtr, RingsPtr, Work);
+end;
+
+{ ---------- відкат ---------- }
+
+const
+  KmRollbackRingName = 'rollback';
+
+function KmRollback(var V: TKmVolume; WriteBlock: TKmWriteBlockFn; Flush: TKmFlushFn;
+  TargetRing: QWord; var Work: TKmCommitWork): Integer;
+var
+  Gen, NextFree, Limit, RingCount, First, I, R: QWord;
+  Target, Rec: TKmRingRecord;
+  RingsPtr: TKmBlockPtr;
+begin
+  if (not Assigned(WriteBlock)) or (not Assigned(Flush)) then
+    Exit(KmErrArg);
+  if V.Slot.Generation = High(QWord) then
+    Exit(KmErrLimit);
+  Result := KmRingCount(V, RingCount);
   if Result <> KmOk then
     Exit;
+  if TargetRing >= RingCount then
+    Exit(KmErrArg);
+  Result := KmRingGet(V, TargetRing, Target);
+  if Result <> KmOk then
+    Exit;
+  Gen := V.Slot.Generation + 1;
+  NextFree := V.Slot.NextFree;
+  Limit := V.Slot.TotalBlocks - KmTailReservedBlocks;
 
-  if not Flush(V.Ctx) then
-    Exit(KmErrIo);
-
-  Slot := V.Slot;
-  Slot.Generation := Gen;
-  Slot.NextFree := NextFree;
-  Slot.IndexRoot := IndexPtr;
-  Slot.RingsRoot := RingsPtr;
-  Sha256Buf(@Slot, 480, Slot.Hash);
-
-  SlotBlock := (Gen mod KmSlotsPerLabel) div KmSlotsPerBlock;
-  At := Integer(Gen mod KmSlotsPerBlock) * KmSlotSize;
-  for Label_ := 0 to 3 do
+  { Кільця: ті самі останні KmCommitMaxRings - 1 і нове з коренем цілі. }
+  First := 0;
+  if RingCount >= KmCommitMaxRings then
+    First := RingCount - (KmCommitMaxRings - 1);
+  R := 0;
+  I := First;
+  while I < RingCount do
   begin
-    if not V.ReadBlock(V.Ctx, LabelStart(Label_) + SlotBlock, @Work.Block) then
-      Exit(KmErrIo);
-    Move(Slot, Work.Block[At], KmSlotSize);
-    if not WriteBlock(V.Ctx, LabelStart(Label_) + SlotBlock, @Work.Block) then
-      Exit(KmErrIo);
-    if (Label_ = 1) or (Label_ = 3) then
-      if not Flush(V.Ctx) then
-        Exit(KmErrIo);
+    Result := KmRingGet(V, I, Work.Rings[R]);
+    if Result <> KmOk then
+      Exit;
+    Inc(R);
+    Inc(I);
   end;
-  Result := KmOk;
+  FillChar(Rec, SizeOf(Rec), 0);
+  Rec.Generation := Gen;
+  Rec.IndexRoot := Target.IndexRoot;
+  Move(KmRollbackRingName[0], Rec.Name[0], Length(KmRollbackRingName));
+  Work.Rings[R] := Rec;
+  Inc(R);
+
+  Result := PublishRings(WriteBlock, V.Ctx, NextFree, Limit, Gen, Integer(R), Work, RingsPtr);
+  if Result <> KmOk then
+    Exit;
+  Result := PublishSlots(V, WriteBlock, Flush, Gen, NextFree, Target.IndexRoot, RingsPtr, Work);
 end;
 
 end.
