@@ -1317,7 +1317,7 @@ procedure ParseTerm(var P: TParser);
 begin
   ParseFactor(P);
   while not P.Failed and
-    ((P.Current.Kind = tkStar) or
+    ((P.Current.Kind = tkStar) or (P.Current.Kind = tkSlash) or
      (P.Current.Kind = tkDiv) or (P.Current.Kind = tkMod) or
      (P.Current.Kind = tkAnd) or (P.Current.Kind = tkShl) or
      (P.Current.Kind = tkShr)) do
