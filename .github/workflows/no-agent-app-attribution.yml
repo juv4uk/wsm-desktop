@@ -36,7 +36,7 @@ jobs:
           set -eu
 
           # Keep the same required check available for owner's direct pushes.
-          # A push event creates no PR/issue object to attribute.
+          # A push event creates no public PR object to attribute.
           if [ "$GH_EVENT_NAME" = "push" ]; then
             echo "Direct commit event: no public PR object was created."
             exit 0
@@ -58,9 +58,18 @@ jobs:
               ;;
           esac
 
-          app_slug="$(gh api "repos/$GH_REPOSITORY/issues/$PR_NUMBER" --jq '.performed_via_github_app.slug // empty')"
+          issue_endpoint="repos/$GH_REPOSITORY/issues/$PR_NUMBER"
+          app_slug="$(gh api "$issue_endpoint" --jq '.performed_via_github_app.slug // empty')"
           if [ -n "$app_slug" ]; then
-            echo "::error title=Public app attribution blocked::This pull request was created through a GitHub App. The attribution is GitHub metadata and cannot be stripped from the existing PR."
+            if [ "$GH_EVENT_NAME" = "workflow_dispatch" ]; then
+              issue_state="$(gh api "$issue_endpoint" --jq '.state')"
+              if [ "$issue_state" = "closed" ]; then
+                echo "::warning title=Historical GitHub App attribution::PR #$PR_NUMBER was created through a GitHub App and is already closed. GitHub keeps this attribution as immutable history; no merge is pending."
+                exit 0
+              fi
+            fi
+
+            echo "::error title=Public app attribution blocked::This open pull request was created through a GitHub App. The attribution is GitHub metadata and cannot be stripped from the existing PR."
             exit 1
           fi
 
