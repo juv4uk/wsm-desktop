@@ -1495,6 +1495,8 @@ begin
   WmAboutOpen(Wm, Dmg);
   Check('про систему: повторне відкриття відновлює те саме згорнуте вікно',
     (Wm.Count = 1) and (Wm.AboutId = Wm.Win[0].Id) and not Wm.Win[0].Minimized);
+  Check('про систему: повторний поклик зриває вишеньку',
+    (Wm.AboutPicked > 0) and (Wm.Win[0].AboutInfo.Cherry <> ''));
   SetLength(Dmg, 0);
   WmAboutTick(Wm, Dmg);
   Check('про систему: відновлене вікно знову анімується',

@@ -248,7 +248,7 @@ type
     Routine: LongInt;
   end;
 
-  TKind = (dkScalar, dkEnum, dkArray, dkRecord, dkPointer, dkSet);
+  TKind = (dkScalar, dkEnum, dkArray, dkRecord, dkPointer, dkSet, dkAnsiStr);
 
   { Опис типу. Скалярні типи мають індекс Ord(TTypeId). }
   TDesc = record
@@ -296,6 +296,10 @@ var
     звернення - lea reg, [rip + пул] з виправленням у кінці. }
   PoolData: array[0..MaxPoolBytes - 1] of Byte;
   PoolLength: LongInt;
+  { Зсув сталої порожнього AnsiString у пулі; -1 - ще не створена. Порожній
+    рядок у FPC - це nil, а читати з nil довжину не можна, тож підставляємо
+    цю саму сталу. }
+  EmptyAnsiOffset: LongInt = -1;
   { Ініціалізатори глобальних змінних: шматки коду, що викликаються на старті. }
   InitThunk: array[0..MaxInitThunks - 1] of LongInt;
   InitCount: LongInt;
@@ -310,8 +314,8 @@ var
   AsmRoutine: Boolean;
   Text: PChar;
   TextLength: LongInt;
-  { Модуль увімкнув довгі рядки (директива H+): тоді `string` - це AnsiString, а його
-    Кісточка не має. Рахується раз на модуль, коли виставляється Text. }
+  { Модуль увімкнув довгі рядки (директива H+): тоді `string` - це AnsiString.
+    Рахується раз на модуль, коли виставляється Text. }
   ModuleLongStrings: Boolean;
   Tree: PAstArena;
   { Модуль, який зараз збирається: його власні імена видно першими. }
@@ -915,6 +919,14 @@ begin
   IsSetDesc := (D >= 0) and (Descs[D].Kind = dkSet);
 end;
 
+{ AnsiString у підмножині: вказівник на дані, довжина в заголовку перед ними.
+  Окремий вид типу, а не dkPointer: інакше `PChar := AnsiString` і `^S`
+  проходили б як звичайні вказівники, а розкладка в них інша. }
+function IsAnsiDesc(D: LongInt): Boolean;
+begin
+  IsAnsiDesc := (D >= 0) and (Descs[D].Kind = dkAnsiStr);
+end;
+
 { Опис множини: маска на 32 елементи. Один опис на базовий тип, щоб
   `S := T` і `S = T` бачили той самий тип, а не два однакові. }
 function SetDesc(Target: LongInt; Node: TAstNodeId): LongInt;
@@ -971,6 +983,23 @@ begin
   Descs[ShortStringDesc].ShortStr := True;
 end;
 
+{ Опис AnsiString: вісім байтів - вказівник на дані, довжина лежить у
+  заголовку перед ними (розкладка FPC для x86-64). Один опис на компіляцію,
+  щоб `S := T` бачило той самий тип, а не два однакові. }
+function AnsiStringDesc(Node: TAstNodeId): LongInt;
+var
+  I: LongInt;
+begin
+  for I := DescCount - 1 downto Ord(High(TTypeId)) + 1 do
+    if Descs[I].Kind = dkAnsiStr then
+      Exit(I);
+  AnsiStringDesc := NewDesc(dkAnsiStr, Node);
+  if AnsiStringDesc < 0 then
+    Exit;
+  Descs[AnsiStringDesc].Size := 8;
+  Descs[AnsiStringDesc].Align := 8;
+end;
+
 { Межі скалярного типу: High(T) і Low(T) для типу, а не масиву. }
 function TypeLimit(D: LongInt; Upper: Boolean): Int64;
 var
@@ -1002,7 +1031,7 @@ end;
 
 function ExprOfDesc(D: LongInt): TExpr;
 begin
-  if IsPointerDesc(D) then
+  if IsPointerDesc(D) or IsAnsiDesc(D) then
   begin
     Result := ExprOfType(ttInt64);
     Result.Cls := ecP;
@@ -1020,7 +1049,7 @@ end;
 { Ширина зберігання значення: скаляр за типом, вказівник - вісім байтів. }
 function StoreType(D: LongInt): TTypeId;
 begin
-  if IsPointerDesc(D) then
+  if IsPointerDesc(D) or IsAnsiDesc(D) then
     StoreType := ttInt64
   else
     StoreType := ScalarOf(D);
@@ -1093,6 +1122,10 @@ begin
     AssignableDesc := E.Desc = D
   else if IsEnumerationDesc(E.Desc) then
     AssignableDesc := False
+  else if IsAnsiDesc(D) then
+    { AnsiString приймає рівно AnsiString: інший тип - інша розкладка, і
+      мовчки покласти туди PChar означало б читати довжину з чужих байтів. }
+    AssignableDesc := (E.Cls = ecP) and (E.Desc = D)
   else if IsPointerDesc(D) then
     { Pointer (Target = -1) сумісний з будь-яким вказівником в обидва боки. }
     AssignableDesc := (E.Cls = ecP) and ((E.Desc = -1) or (E.Desc = D) or
@@ -2183,13 +2216,15 @@ begin
     Exit(ShortStringDesc(Node, 255));
   { `string` - це ShortString[255] у режимі коротких рядків. У режимі H+
     те саме ім'я означає AnsiString, тож там лишається відмова. }
+  if WordIs(Offset, Length, 'ansistring') then
+    Exit(AnsiStringDesc(Node));
+  { `string` - ShortString[255] у режимі коротких рядків і AnsiString у H+.
+    Довгі рядки тепер мають власний опис, тож відмова на директиві більше не
+    потрібна; сама підмножина AnsiString описана біля PoolAddAnsiString. }
   if WordIs(Offset, Length, 'string') then
   begin
     if ModuleLongStrings then
-    begin
-      Fail(ceUnsupported, Node);
-      Exit(-1);
-    end;
+      Exit(AnsiStringDesc(Node));
     Exit(ShortStringDesc(Node, 255));
   end;
   Index := FindUserType(Offset, Length);
@@ -2805,13 +2840,21 @@ var
   Lo: Int64;
 begin
   PointerIndex := IsPointerDesc(D) and (Descs[D].Target >= 0);
-  if (D < 0) or ((Descs[D].Kind <> dkArray) and not PointerIndex) then
+  if (D < 0) or ((Descs[D].Kind <> dkArray) and not PointerIndex and
+    not IsAnsiDesc(D)) then
   begin
     Fail(ceTypeMismatch, IndexNode);
     D := -1;
     Exit;
   end;
-  if PointerIndex then
+  if IsAnsiDesc(D) then
+  begin
+    { S[i] в AnsiString: дані за вказівником, індексація з одиниці, як у FPC. }
+    Emit3($48, $8B, $00);                { mov rax, [rax] - вказівник на дані }
+    Elem := Ord(ttChar);
+    Lo := 1;
+  end
+  else if PointerIndex then
   begin
     { P[i]: значення вказівника - початок "масиву" з нижньою межею 0. }
     Emit3($48, $8B, $00);                { mov rax, [rax] }
@@ -2908,7 +2951,11 @@ begin
         Child := NextOf(Base);
         while (Child >= 0) and (Failure = ceNone) do
         begin
-          if IsPointerDesc(D) then
+          if IsAnsiDesc(D) then
+            { Байти AnsiString лежать у сталій пулу: писати в них не можна,
+              інакше `S[1] := 'x'` змінив би саму сталу. }
+            Writable := False
+          else if IsPointerDesc(D) then
             Writable := True;            { P[i] пише у вказану пам'ять }
           StepIndex(D, Child);
           Child := NextOf(Child);
@@ -2947,7 +2994,7 @@ begin
   if Failure <> ceNone then
     Exit;
   if (D < 0) or not ((Descs[D].Kind in [dkScalar, dkEnum, dkSet]) or
-    IsPointerDesc(D)) then
+    IsPointerDesc(D) or IsAnsiDesc(D)) then
   begin
     Fail(ceTypeMismatch, Node);
     Exit;
@@ -3099,6 +3146,72 @@ begin
   PoolAddShortString := PoolShortStringAt(Start, Len, Capacity, Node);
 end;
 
+{ Стала AnsiString: розкладка FPC для x86-64 - заголовок 24 байти перед
+  даними: [-24..-23] кодова сторінка, [-22..-21] розмір елемента,
+  [-16..-9] лічильник посилань (Int64), [-8..-1] довжина (Int64), далі байти
+  й нуль. Літерал у FPC лежить саме так, тож Кісточка кладе в пул ту саму
+  сталу, а не власну подобу.
+
+  Підмножина незмінна: лічильник посилань -1 (як у сталої FPC), пам'ять не
+  звільняється й не перевиділяється. Тому дозволено присвоєння літерала,
+  читання, Length, WriteLn і порівняння; SetLength, конкатенація й запис
+  байта лишаються відмовою - інакше треба було б володіти блоком. }
+function PoolAddAnsiString(Node: TAstNodeId): LongInt;
+var
+  Header, Start, Len, I: LongInt;
+begin
+  PoolAddAnsiString := -1;
+  Header := PoolBegin;
+  for I := 1 to 24 do
+    PoolByte(0, Node);                   { заголовок: довжину допишемо }
+  Start := PoolAddLiteral(Node);         { байти літерала плюс нуль }
+  if Failure <> ceNone then
+    Exit;
+  Len := PoolLength - Start - 1;
+  { Розмір елемента - один байт. Кодову сторінку лишаємо 0: підмножина
+    рядки не перекодовує, а FPC кладе туди значення, залежне від -Fc і
+    директиви CODAGE джерела, тож обіцяти «те саме» не можна. }
+  PoolData[Header + 2] := 1;
+  for I := 0 to 7 do
+    PoolData[Header + 8 + I] := $FF;     { лічильник посилань = -1 }
+  { Довжина - 64-бітне поле, але Len у нас 32-бітний, тож старші чотири
+    байти нулі: зсув на 32 і більше для LongInt не визначений і повторив би
+    молодші байти. }
+  for I := 0 to 3 do
+    PoolData[Header + 16 + I] := Byte((Len shr (8 * I)) and $FF);
+  for I := 4 to 7 do
+    PoolData[Header + 16 + I] := 0;
+  { Назовні - зсув даних, а не заголовка: саме цю адресу тримає змінна
+    AnsiString, як у FPC. }
+  PoolAddAnsiString := Header + 24;
+end;
+
+{ Стала порожнього AnsiString: той самий заголовок із довжиною 0. Нею
+  підміняється nil, коли рядок порівнюють: у FPC порожній і nil - одне й те
+  саме. }
+function AnsiEmptyOffset(Node: TAstNodeId): LongInt;
+var
+  I, Start: LongInt;
+begin
+  AnsiEmptyOffset := -1;
+  if EmptyAnsiOffset < 0 then
+  begin
+    Start := PoolBegin;
+    for I := 1 to 24 do
+      PoolByte(0, Node);
+    PoolByte(0, Node);                   { порожні дані й нуль }
+    if Failure <> ceNone then
+      Exit;
+    { Заголовок дописуємо лише після того, як байти лігли в пул: інакше
+      запис у PoolData[Start + 16] пішов би за межу масиву. }
+    PoolData[Start + 2] := 1;
+    for I := 0 to 7 do
+      PoolData[Start + 8 + I] := $FF;
+    EmptyAnsiOffset := Start;
+  end;
+  AnsiEmptyOffset := EmptyAnsiOffset + 24;
+end;
+
 { rax := адреса рядка з пулу. }
 procedure LoadPoolAddress(Offset: LongInt; Node: TAstNodeId);
 begin
@@ -3199,6 +3312,7 @@ procedure ExpressionForDesc(Node: TAstNodeId; D: LongInt);
 var
   E, Folded: TExpr;
   Offset: LongInt;
+  Inner: TAstNodeId;
 begin
   { Символьна стала там, де чекають PAnsiChar: #10 - рядок з одного знака. }
   if IsPointerDesc(D) and (Descs[D].Target = Ord(ttChar)) and
@@ -3210,6 +3324,24 @@ begin
     if Failure = ceNone then
       LoadPoolAddress(Offset, Node);
     Exit;
+  end;
+  { Рядковий літерал у AnsiString: FPC кладе його сталою з заголовком, тож
+    кладемо ту саму сталу. Без цієї гілки `S := 'abc'` пройшло б як
+    присвоєння вказівника (AnsiString - вісім байтів), і Length читала б
+    довжину з байтів літерала. }
+  if IsAnsiDesc(D) then
+  begin
+    Inner := Node;
+    while (Inner >= 0) and (Tree^.Nodes[Inner].Kind = akExpression) do
+      Inner := Tree^.Nodes[Inner].LastChild;
+    if (Inner >= 0) and ((Tree^.Nodes[Inner].Kind = akStringLiteral) or
+      (Tree^.Nodes[Inner].Kind = akCharacterLiteral)) then
+    begin
+      Offset := PoolAddAnsiString(Inner);
+      if Failure = ceNone then
+        LoadPoolAddress(Offset, Inner);
+      Exit;
+    end;
   end;
   E := Expression(Node);
   if Failure <> ceNone then
@@ -3274,6 +3406,40 @@ begin
     if (Routine >= 0) and Routines[Routine].ResultByRef then
     begin
       if not Descs[Routines[Routine].ResultDesc].ShortStr then
+      begin
+        Fail(ceTypeMismatch, Node);
+        Exit;
+      end;
+      Expression(Node);                  { rax - адреса тимчасового блока }
+      Exit;
+    end;
+  end;
+  { Результат-запис іншого виклику як `const TRecord`: беремо тимчасовий
+    блок, у який виклик уже поклав запис, і передаємо його адресу. Це та
+    сама форма, що для `const ShortString`, лише тип інший: у
+    `kernel/src/wsm.crash_screen.pas` кольори народжуються викликом
+    `ColorOf(...)` і одразу йдуть аргументом у `WsmGopSurfaceFillRect`.
+    Доти Кісточка відмовляла `ceTypeMismatch`, і через це не
+    кодогенерувалися чотири модулі ядра. }
+  if AllowReadOnly and (D >= 0) and (Descs[D].Kind = dkRecord) and
+     (Tree^.Nodes[Node].Kind in [akCallExpression, akIdentifier]) then
+  begin
+    Callee := Node;
+    if Tree^.Nodes[Node].Kind = akCallExpression then
+    begin
+      Callee := Tree^.Nodes[Node].FirstChild;
+      if Callee < 0 then
+      begin
+        Fail(ceTypeMismatch, Node);
+        Exit;
+      end;
+    end;
+    Routine := CalledRoutine(Callee);
+    if (Routine >= 0) and Routines[Routine].ResultByRef then
+    begin
+      { Запис передається лише тим самим типом: інший запис - це інша
+        розкладка, і мовчки копіювати його не можна. }
+      if Routines[Routine].ResultDesc <> D then
       begin
         Fail(ceTypeMismatch, Node);
         Exit;
@@ -4283,6 +4449,170 @@ begin
   EmitStringOperand := (D >= 0) and Descs[D].ShortStr;
 end;
 
+{ AnsiString-операнд порівняння: літерал або змінна/параметр AnsiString.
+  Вираз із результатом-рядком і PChar лишаються поза цим шляхом: для них
+  немає ні сталої з заголовком, ні довжини. }
+{ Опис AnsiString-операнда без емісії коду: -2 - рядковий літерал, >= 0 -
+  дескриптор місця або результату функції, -1 - не AnsiString.
+
+  Результат функції тут обов'язковий: без нього `Pick = S` не потрапляв у
+  байтове порівняння й доходив до `cmp` над двома адресами - тихо "різні" для
+  однакових рядків. Це знайшов незалежний розгляд коду, і саме цей випадок
+  тепер покритий фікстурою kernel_ansistring_compare_forms. }
+function AnsiOperandDesc(Node: TAstNodeId): LongInt;
+var
+  Symbol: TSymbol;
+  Callee, Routine: LongInt;
+begin
+  AnsiOperandDesc := -1;
+  while (Node >= 0) and (Tree^.Nodes[Node].Kind = akExpression) do
+    Node := Tree^.Nodes[Node].LastChild;
+  if Node < 0 then
+    Exit;
+  if (Tree^.Nodes[Node].Kind = akStringLiteral) or
+     (Tree^.Nodes[Node].Kind = akCharacterLiteral) then
+    Exit(-2);
+  if Tree^.Nodes[Node].Kind = akCallExpression then
+    Callee := Tree^.Nodes[Node].FirstChild
+  else if Tree^.Nodes[Node].Kind = akIdentifier then
+    Callee := Node
+  else
+    Exit;
+  FillChar(Symbol, SizeOf(Symbol), 0);
+  if (Tree^.Nodes[Node].Kind = akIdentifier) and FindSymbol(Node, Symbol) then
+  begin
+    if (not Symbol.IsConst) and (Symbol.Desc >= 0) and IsAnsiDesc(Symbol.Desc) then
+      AnsiOperandDesc := Symbol.Desc;
+    Exit;
+  end;
+  { Ім'я функції без дужок або виклик: беремо опис результату. }
+  Routine := CalledRoutine(Callee);
+  if (Routine >= 0) and (not Routines[Routine].ResultByRef) and
+     IsAnsiDesc(Routines[Routine].ResultDesc) then
+    AnsiOperandDesc := Routines[Routine].ResultDesc;
+end;
+
+function IsAnsiOperand(Node: TAstNodeId): Boolean;
+begin
+  IsAnsiOperand := AnsiOperandDesc(Node) <> -1;
+end;
+
+{ Вказівник на дані AnsiString-операнда в rax. nil замінюємо сталою
+  порожнього рядка: у FPC порожній і nil - те саме, а читати [nil-8] не
+  можна. False - операнд не AnsiString (нічого не емітовано). }
+function EmitAnsiOperand(Node: TAstNodeId): Boolean;
+var
+  Inner: TAstNodeId;
+  Offset: LongInt;
+  E: TExpr;
+  NotNil: LongInt;
+begin
+  EmitAnsiOperand := False;
+  Inner := Node;
+  while (Inner >= 0) and (Tree^.Nodes[Inner].Kind = akExpression) do
+    Inner := Tree^.Nodes[Inner].LastChild;
+  if Inner < 0 then
+    Exit;
+  if (Tree^.Nodes[Inner].Kind = akStringLiteral) or
+     (Tree^.Nodes[Inner].Kind = akCharacterLiteral) then
+  begin
+    Offset := PoolAddAnsiString(Inner);
+    if Failure <> ceNone then
+      Exit;
+    LoadPoolAddress(Offset, Inner);
+    EmitAnsiOperand := Failure = ceNone;
+    Exit;
+  end;
+  { Місце або результат функції: Expression уже лишає в rax значення -
+    адресу даних AnsiString. }
+  E := Expression(Inner);
+  if Failure <> ceNone then
+    Exit;
+  if (E.Cls <> ecP) or (E.Desc < 0) or not IsAnsiDesc(E.Desc) then
+    Exit;
+  Emit3($48, $85, $C0);                  { test rax, rax }
+  NotNil := Jump($0F, $85);              { jne NotNil }
+  Offset := AnsiEmptyOffset(Inner);
+  if Failure = ceNone then
+    LoadPoolAddress(Offset, Inner);
+  Land(NotNil);
+  EmitAnsiOperand := Failure = ceNone;
+end;
+
+{ Порівняння двох AnsiString-операндів: та сама семантика, що в FPC - спершу
+  спільний префікс побайтово (беззнаково), потім довжина. Довжини лежать у
+  заголовку ([rax-8]), байти - за вказівником, тож зсуви на одиницю менші,
+  ніж у ShortString, а довжини - 64-бітні. }
+function AnsiStringCompare(Node: TAstNodeId; Op: LongInt): TExpr;
+var
+  Left, Right: TAstNodeId;
+  Loop, LoopDone, Differ, SkipNeg, JePos, JaPos: LongInt;
+begin
+  Result := ExprOfType(ttBoolean);
+  Result.IsConst := False;
+  Left := Tree^.Nodes[Node].FirstChild;
+  Right := Tree^.Nodes[Node].LastChild;
+
+  if not EmitAnsiOperand(Left) then
+  begin
+    Fail(ceTypeMismatch, Left);
+    Exit;
+  end;
+  Emit($50);                             { push rax - ліве }
+  if not EmitAnsiOperand(Right) then
+  begin
+    Fail(ceTypeMismatch, Right);
+    Exit;
+  end;
+  Emit3($48, $89, $C6);                  { mov rsi, rax - праве }
+  Emit($58);                             { pop rax - ліве }
+
+  Emit4($48, $8B, $48, $F8);             { mov rcx, [rax-8] - довжина ліворуч }
+  Emit4($48, $8B, $56, $F8);             { mov rdx, [rsi-8] - праворуч }
+  Emit3($49, $89, $C8);                  { mov r8, rcx }
+  Emit3($48, $39, $D1);                  { cmp rcx, rdx }
+  Emit4($4C, $0F, $4F, $C2);             { cmovg r8, rdx - r8 = min }
+  Emit3($45, $31, $C9);                  { xor r9d, r9d - індекс }
+  Emit3($45, $31, $DB);                  { xor r11d, r11d - результат }
+
+  Loop := Size;
+  Emit3($4D, $39, $C1);                  { cmp r9, r8 }
+  LoopDone := Jump($0F, $83);            { jae LoopDone }
+  Emit4($46, $0F, $B6, $14);             { movzx r10d, byte [rax+r9] }
+  Emit($08);
+  Emit4($42, $0F, $B6, $3C);             { movzx edi, byte [rsi+r9] }
+  Emit($0E);
+  Emit3($41, $39, $FA);                  { cmp r10d, edi }
+  Differ := Jump($0F, $85);              { jne Differ }
+  Emit3($49, $FF, $C1);                  { inc r9 }
+  JumpBack($E9, 0, Loop);
+
+  Land(Differ);
+  Emit4($41, $BB, $01, $00);             { mov r11d, 1 }
+  Emit2($00, $00);
+  JePos := Jump($0F, $83);               { jae SkipNeg - ліве більше }
+  Emit4($41, $BB, $FF, $FF);             { mov r11d, -1 }
+  Emit2($FF, $FF);
+  Land(JePos);
+  SkipNeg := Jump($E9, 0);               { jmp Finish }
+
+  Land(LoopDone);
+  Emit3($48, $39, $D1);                  { cmp rcx, rdx }
+  JePos := Jump($0F, $84);               { je Finish - рівні }
+  Emit4($41, $BB, $01, $00);             { mov r11d, 1 }
+  Emit2($00, $00);
+  JaPos := Jump($0F, $87);               { ja Finish - ліве довше }
+  Emit4($41, $BB, $FF, $FF);             { mov r11d, -1 }
+  Emit2($FF, $FF);
+  Land(JePos);
+  Land(JaPos);
+  Land(SkipNeg);
+
+  Emit4($41, $83, $FB, $00);             { cmp r11d, 0 }
+  Emit3($0F, ComparisonCode(Op, False), $C0);
+  Emit3($0F, $B6, $C0);                  { movzx eax, al }
+end;
+
 { Порівняння двох рядкових операндів: -1, 0 або 1 у r11d, далі один setcc.
 
   Порядок як у FPC: спершу спільний префікс побайтово (беззнаково), і лише
@@ -4380,6 +4710,8 @@ begin
 
   { Порівняння рядків - окремий шлях: інакше `S = T` дійшло б до порівняння
     вказівників, а `S = 'abcd'` - до ceTypeMismatch. }
+  if IsComparison(Op) and IsAnsiOperand(Left) and IsAnsiOperand(Right) then
+    Exit(AnsiStringCompare(Node, Op));
   if IsComparison(Op) and IsStringOperand(Left) and IsStringOperand(Right) then
     Exit(StringCompare(Node, Op));
 
@@ -4434,6 +4766,16 @@ begin
     Exit;
   Emit3($48, $89, $C1);                  { mov rcx, rax }
   Emit($58);                             { pop rax }
+
+  { Запобіжник: AnsiString, що не пішов власним шляхом порівняння, - це
+    відмова, а не `cmp` над двома адресами. Тут же відсікається арифметика
+    над AnsiString (`S + 1`), яку FPC не приймає: інакше результат дістав би
+    той самий опис, і змінна вказувала б у середину сталої. }
+  if IsAnsiDesc(L.Desc) or IsAnsiDesc(R.Desc) then
+  begin
+    Fail(ceTypeMismatch, Node);
+    Exit;
+  end;
 
   if IsSetOperand(L.Desc, Left) or IsSetOperand(R.Desc, Right) then
   begin
@@ -4804,8 +5146,8 @@ var
   Argument, Inner: TAstNodeId;
   E: TExpr;
   Symbol: TSymbol;
-  D, D2, Index, Disp: LongInt;
-  Writable: Boolean;
+  D, D2, Index, Disp, NilJump: LongInt;
+  Writable, AnsiStr: Boolean;
 begin
   Result := ConstExprOf(ecS, 0);
   Result.IsConst := False;
@@ -4906,16 +5248,28 @@ begin
       Inner := Tree^.Nodes[Inner].LastChild;
     D := -1;
     FillChar(Symbol, SizeOf(Symbol), 0);
+    AnsiStr := False;
     if (Inner >= 0) and (Tree^.Nodes[Inner].Kind = akIdentifier) and
        FindSymbol(Inner, Symbol) then
     begin
       D := Symbol.Desc;
-      if (D < 0) or not Descs[D].ShortStr then
+      AnsiStr := (D >= 0) and IsAnsiDesc(D);
+      if (D < 0) or (not Descs[D].ShortStr and not AnsiStr) then
       begin
         Fail(ceUnsupported, Node);
         Exit;
       end;
       Designator(Inner, D2, Writable);
+      { AnsiString: спершу вказівник на дані, потім довжина з заголовка.
+        nil у FPC - це порожній рядок, тож довжина 0. }
+      if AnsiStr and (Failure = ceNone) then
+      begin
+        EmitLoadAtRax(ttInt64);              { mov rax, [rax] }
+        Emit3($48, $85, $C0);                { test rax, rax }
+        NilJump := Jump($0F, $84);           { je NilJump }
+        Emit4($48, $8B, $40, $F8);           { mov rax, [rax-8] }
+        Land(NilJump);
+      end;
     end
     else if (Inner >= 0) and (Tree^.Nodes[Inner].Kind = akIndexExpression) then
     begin
@@ -4933,7 +5287,8 @@ begin
       Fail(ceUnsupported, Node);
       Exit;
     end;
-    if Failure = ceNone then
+    { AnsiString уже має довжину в rax - байт [0] читає лише ShortString. }
+    if (Failure = ceNone) and not AnsiStr then
       Emit3($0F, $B6, $00);              { movzx eax, byte [rax] }
     Result := ExprOfType(ttLongInt);
     Result.IsConst := False;
@@ -5254,7 +5609,7 @@ begin
             Symbol.Level);
           Result := ExprOfDesc(Symbol.Desc);
         end
-        else if IsPointerDesc(Symbol.Desc) then
+        else if IsPointerDesc(Symbol.Desc) or IsAnsiDesc(Symbol.Desc) then
         begin
           EmitLoad(ttInt64, Symbol.Place, Symbol.Displacement, Symbol.Level);
           Result := ExprOfDesc(Symbol.Desc);
@@ -5553,6 +5908,22 @@ begin
   Emit2($0F, $05);                           { syscall }
 end;
 
+{ rax - вказівник на дані AnsiString; довжина лежить у заголовку перед ними
+  ([rax-8]). nil - порожній рядок: FPC тоді не пише нічого. }
+procedure EmitWriteAnsiString;
+var
+  Skip: LongInt;
+begin
+  Emit3($48, $85, $C0);                      { test rax, rax }
+  Skip := Jump($0F, $84);                    { je Skip - nil }
+  Emit4($48, $8B, $50, $F8);                 { mov rdx, [rax-8] }
+  Emit3($48, $89, $C6);                      { mov rsi, rax }
+  Emit($BF); EmitNumber(1, 4);               { mov edi, 1 }
+  Emit($B8); EmitNumber(1, 4);               { mov eax, 1 - write }
+  Emit2($0F, $05);                           { syscall }
+  Land(Skip);
+end;
+
 { rax - адреса PChar: рядок закінчується нулем, як у FPC. Довжину беремо
   з самого рядка, бо Write(PChar) у FPC пише байти до першого #0. }
 procedure EmitWritePChar;
@@ -5662,6 +6033,11 @@ begin
         Exit;
       if Descs[D].ShortStr then
         EmitWriteShortString
+      else if IsAnsiDesc(D) then
+      begin
+        EmitLoadAtRax(ttInt64);                { rax: вказівник на дані }
+        EmitWriteAnsiString;
+      end
       else if IsPointerDesc(D) and (Descs[D].Target = Ord(ttChar)) then
       begin
         { PChar: адреса рядка в rax, довжина - до першого нуля. }
@@ -5694,6 +6070,8 @@ begin
         EmitWriteShortString
       else if E.Cls = ecC then
         EmitWriteChar
+      else if (E.Cls = ecP) and (E.Desc >= 0) and IsAnsiDesc(E.Desc) then
+        EmitWriteAnsiString
       else if (E.Cls = ecP) and (E.Desc >= 0) and
               (Descs[E.Desc].Target = Ord(ttChar)) then
         EmitWritePChar
@@ -6183,6 +6561,10 @@ begin
                 Fail(ceUnsupported, Node)
               else
               begin
+                { Байти AnsiString лежать у сталій пулу, тож `S[i] := x`
+                  лишається відмовою: інакше писали б у саму сталу. }
+                if IsAnsiDesc(D) then
+                  Writable := False;
                 StepIndex(D, Cursor);
                 Cursor := NextOf(Cursor);
               end;
@@ -6256,7 +6638,8 @@ begin
     Fail(ceTypeMismatch, Node);
     Exit;
   end;
-  if (Descs[D].Kind in [dkScalar, dkEnum, dkPointer, dkSet]) then
+  if (Descs[D].Kind in [dkScalar, dkEnum, dkPointer, dkSet]) or
+     IsAnsiDesc(D) then
   begin
     Emit($50);                           { push rax: адреса }
     ExpressionForDesc(Last, D);
@@ -8630,6 +9013,7 @@ begin
   UserTypeCount := 0;
   AsmRoutine := False;
   PoolLength := 0;
+  EmptyAnsiOffset := -1;   { стала порожнього рядка належить пулу }
   LastStoreEnd := -1;
   PoolFixCount := 0;
   InitCount := 0;
