@@ -270,6 +270,9 @@ type
   TField = record
     NameOffset: PtrInt;
     NameLength, Offset, Desc: LongInt;
+    { Поле-властивість: `property Name: T read F;` читає поле F, але
+      записувати в нього через ім'я властивості не можна. }
+    ReadOnly: Boolean;
   end;
 
   TUserType = record
@@ -2353,8 +2356,8 @@ end;
 
 function RecordDesc(Node: TAstNodeId): LongInt;
 var
-  Declaration, TypeNode, Name: TAstNodeId;
-  FieldDesc, D, Offset, MaxAlign, I, First: LongInt;
+  Declaration, TypeNode, Name, Backing: TAstNodeId;
+  FieldDesc, D, Offset, MaxAlign, I, First, BackingDesc: LongInt;
   NameOffset, NameLength: LongInt;
 begin
   RecordDesc := -1;
@@ -2367,6 +2370,73 @@ begin
   Declaration := Tree^.Nodes[Node].FirstChild;
   while (Declaration >= 0) and (Failure = ceNone) do
   begin
+    { `property Name: Type read Field;` - read-only аліас поля того самого
+      запису. Власного місця в розкладці властивість не займає: Offset не
+      просувається, Size і Align не змінюються, тому ABI запису той самий,
+      що у FPC. Читання `X.Name` дає той самий зсув, що `X.Field`, а запис
+      через неї відхиляється (ReadOnly у TField). }
+    if Tree^.Nodes[Declaration].Kind = akPropertyDeclaration then
+    begin
+      Name := Tree^.Nodes[Declaration].FirstChild;
+      Backing := Tree^.Nodes[Declaration].LastChild;
+      if (Name < 0) or (Backing < 0) or (Name = Backing) then
+      begin
+        Fail(ceUnsupported, Declaration);
+        Exit;
+      end;
+      TypeNode := Tree^.Nodes[Name].NextSibling;
+      if (TypeNode < 0) or (TypeNode = Backing) then
+      begin
+        Fail(ceUnsupported, Declaration);
+        Exit;
+      end;
+      FieldDesc := ResolveType(TypeNode);
+      if Failure <> ceNone then
+        Exit;
+      NameSpan(Backing, NameOffset, NameLength);
+      BackingDesc := -1;
+      I := First;
+      while (I < FieldCount) and (BackingDesc < 0) do
+      begin
+        if SameName(Fields[I].NameOffset, Fields[I].NameLength, NameOffset,
+          NameLength) then
+          BackingDesc := I;
+        Inc(I);
+      end;
+      if BackingDesc < 0 then
+      begin
+        Fail(ceUnknownName, Backing);
+        Exit;
+      end;
+      { Тип властивості мусить бути рівно типом основи: інакше читання
+        повертало б інший тип, ніж оголошено. }
+      if Fields[BackingDesc].Desc <> FieldDesc then
+      begin
+        Fail(ceTypeMismatch, TypeNode);
+        Exit;
+      end;
+      if FieldCount >= MaxFields then
+      begin
+        Fail(ceTooLarge, Declaration);
+        Exit;
+      end;
+      NameSpan(Name, NameOffset, NameLength);
+      for I := First to FieldCount - 1 do
+        if SameName(Fields[I].NameOffset, Fields[I].NameLength, NameOffset,
+          NameLength) then
+        begin
+          Fail(ceDuplicateName, Name);
+          Exit;
+        end;
+      Fields[FieldCount].NameOffset := PtrInt(Text) + NameOffset;
+      Fields[FieldCount].NameLength := NameLength;
+      Fields[FieldCount].Offset := Fields[BackingDesc].Offset;
+      Fields[FieldCount].Desc := FieldDesc;
+      Fields[FieldCount].ReadOnly := True;
+      Inc(FieldCount);
+      Declaration := Tree^.Nodes[Declaration].NextSibling;
+      Continue;
+    end;
     if Tree^.Nodes[Declaration].Kind <> akVariableDeclaration then
     begin
       Fail(ceUnsupported, Declaration);
@@ -2403,6 +2473,7 @@ begin
       Fields[FieldCount].NameLength := NameLength;
       Fields[FieldCount].Offset := Offset;
       Fields[FieldCount].Desc := FieldDesc;
+      Fields[FieldCount].ReadOnly := False;
       Inc(FieldCount);
       Offset := Offset + Descs[FieldDesc].Size;
       if Descs[FieldDesc].Align > MaxAlign then
@@ -2675,7 +2746,8 @@ begin
 end;
 
 { Адреса в rax зсувається на поле запису. }
-procedure StepField(var D: LongInt; FieldNode: TAstNodeId);
+procedure StepField(var D: LongInt; FieldNode: TAstNodeId;
+  var Writable: Boolean);
 var
   I, Offset, Length: LongInt;
 begin
@@ -2689,6 +2761,10 @@ begin
   for I := Descs[D].FirstField to Descs[D].FirstField + Descs[D].FieldCount - 1 do
     if SameName(Fields[I].NameOffset, Fields[I].NameLength, Offset, Length) then
     begin
+      { Властивість читає поле, але не дає його змінити: запис через неї
+        відхиляє той, хто бачить Writable = False. }
+      if Fields[I].ReadOnly then
+        Writable := False;
       if Fields[I].Offset > 0 then
       begin
         Emit2($48, $05);                 { add rax, imm32 }
@@ -2804,7 +2880,7 @@ begin
       begin
         Designator(Tree^.Nodes[Node].FirstChild, D, Writable);
         if Failure = ceNone then
-          StepField(D, Tree^.Nodes[Node].LastChild);
+          StepField(D, Tree^.Nodes[Node].LastChild, Writable);
       end;
 
     akIndexExpression:
@@ -4130,6 +4206,31 @@ begin
     Fail(ceUnsupported, Node);
 end;
 
+{ Чи це адреса `const`-параметра-АГРЕГАТА (масиву або запису): тільки там
+  `@X` у FPC дає справжнє місце, а не адресу копії. Основа десигнатора -
+  перший ідентифікатор у ланцюжку `Payload`, `Payload[I]`, `Payload.Field`;
+  `@PHw(X)^.Поле` сюди не входить (там основа - виклик приведення). }
+function ConstAggregateAddress(Node: TAstNodeId): Boolean;
+var
+  Inner: TAstNodeId;
+  Symbol: TSymbol;
+begin
+  ConstAggregateAddress := False;
+  Inner := Node;
+  while (Inner >= 0) and
+        (Tree^.Nodes[Inner].Kind in [akExpression, akIndexExpression,
+          akFieldExpression, akDereferenceExpression]) do
+    Inner := Tree^.Nodes[Inner].FirstChild;
+  if (Inner < 0) or (Tree^.Nodes[Inner].Kind <> akIdentifier) then
+    Exit;
+  if not FindSymbol(Inner, Symbol) or not Symbol.ReadOnly then
+    Exit;
+  if (Symbol.Desc < 0) or
+     not (Descs[Symbol.Desc].Kind in [dkArray, dkRecord]) then
+    Exit;
+  ConstAggregateAddress := True;
+end;
+
 function Unary(Node: TAstNodeId; Op: LongInt): TExpr;
 var
   E: TExpr;
@@ -4168,7 +4269,18 @@ begin
     Designator(Tree^.Nodes[Node].FirstChild, D, Writable);
     if Failure <> ceNone then
       Exit;
-    if (D < 0) or not Writable then
+    { Взята адреса не вимагає права запису лише там, де адреса справжня:
+      FPC передає `const`-параметр-АГРЕГАТ (масив, запис) покажчиком, тож
+      `@Payload[0]` для `const Payload: TBlockPayload` - це адреса самого
+      елемента. Саме так рахує контрольну суму `kernel/wsm_block.pas:262`;
+      доти тут була відмова `ceTypeMismatch`, і через неї не
+      кодогенерувався весь `wsm_block.pas` та тринадцять модулів, що його
+      тягнуть.
+
+      `const`-СКАЛЯР лишається відмовою: FPC передає його значенням, тож
+      `@V` дає адресу копії, а не місця викликача - мовчки різний образ
+      гірший за відмову (це стереже `refuse_write_const_param_elem`). }
+    if (D < 0) or (not Writable and not ConstAggregateAddress(Tree^.Nodes[Node].FirstChild)) then
     begin
       Fail(ceTypeMismatch, Node);
       Exit;
@@ -5621,7 +5733,7 @@ begin
             Fail(ceUnsupported, Node)
           else
           begin
-            StepField(D, Cursor);
+            StepField(D, Cursor, Writable);
             Cursor := NextOf(Cursor);
           end;
         end;
