@@ -1234,6 +1234,17 @@ begin
   WmAccessTake(Wm, Dmg);
   Check('доступ: "Закрити" закриває вікно', Wm.AccessId = 0);
   Wm.AccessApply := False;
+  WmAccessOpen(Wm, Dmg);
+  Wm.AccessDlg.Result := 3;
+  WmAccessTake(Wm, Dmg);
+  Check('доступ: "Зупинити" зупиняє агента й просить зберегти',
+        AgentProfile.Stopped and Wm.AccessApply and (Wm.AccessId <> 0));
+  Wm.AccessDlg.Result := 3;
+  WmAccessTake(Wm, Dmg);
+  Check('доступ: "Пустити" знімає зупинку', not AgentProfile.Stopped);
+  Wm.AccessDlg.Result := 2;
+  WmAccessTake(Wm, Dmg);
+  Wm.AccessApply := False;
   AccessFull(AgentProfile);
 end;
 

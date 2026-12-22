@@ -12,6 +12,7 @@ on:
     paths:
       - "ui/src/vy_mcp_host.pas"
       - "ui/src/vy_access.pas"
+      - "ui/src/vy_audit.pas"
       - "ui/tests/vy_mcp_server_host.lpr"
       - "ui/tests/vy_mcp_selftest.lpr"
       - "ui/tests/vy_mcp_socket_check.lpr"
@@ -21,6 +22,7 @@ on:
     paths:
       - "ui/src/vy_mcp_host.pas"
       - "ui/src/vy_access.pas"
+      - "ui/src/vy_audit.pas"
       - "ui/tests/vy_mcp_server_host.lpr"
       - "ui/tests/vy_mcp_selftest.lpr"
       - "ui/tests/vy_mcp_socket_check.lpr"
