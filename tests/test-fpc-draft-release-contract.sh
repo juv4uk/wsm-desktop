@@ -141,7 +141,7 @@ draft_filter_count="$(grep -Fc '      - ".github/workflows/fpc-draft-release.yml
 
 # The released ISO must keep the build-time identity, not the source commit time,
 # and that exact timestamped filename must be uploaded as a release asset.
-grep -Fq "'.artifacts[]? | select(.name == \\$name) | .created_at'" "$RELEASE" || {
+grep -Fq 'select(.name == $name) | .created_at' "$RELEASE" || {
   echo "DRAFT_RELEASE_CONTRACT_FAIL: ISO filename timestamp must come from the ISO artifact created_at" >&2
   exit 1
 }
@@ -149,7 +149,7 @@ grep -Fq 'iso_stamp="${built_utc:0:10}T${built_utc:11:2}-${built_utc:14:2}-${bui
   echo "DRAFT_RELEASE_CONTRACT_FAIL: ISO timestamp must be the build artifact UTC time" >&2
   exit 1
 }
-grep -Fq 'printf \'iso_asset_name=wsm-fpc-uefi-preview-%s.iso\\n\' "$iso_stamp"' "$RELEASE" || {
+grep -Fq 'iso_asset_name=wsm-fpc-uefi-preview-%s.iso' "$RELEASE" || {
   echo "DRAFT_RELEASE_CONTRACT_FAIL: timestamped ISO asset name is missing" >&2
   exit 1
 }
