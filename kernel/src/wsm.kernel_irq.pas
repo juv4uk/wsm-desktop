@@ -541,18 +541,24 @@ asm
   pop rdx
   pop rax
   { Сторожовий таймер перевіряємо тут, у самому пульсі: якщо цикл ядра
-    замовк, іншого місця, яке це помітить, немає. Незаброєний таймер
-    коштує два читання й один перехід. }
+    замовк, іншого місця, яке це помітить, немає. rax і rdx зберігаємо
+    навколо перевірки: перервана програма про обробник нічого не знає, і
+    зіпсований rax коштує їй #PF на першому ж вказівнику. }
+  push rax
+  push rdx
   mov rax, qword ptr [rip + WsmWatchdogDeadlineTick]
   test rax, rax
   jz @irq0_done
   mov rdx, qword ptr [rip + WsmIrqTicks]
   cmp rdx, rax
   jb @irq0_done
+  { Прострочено: назад дороги немає, тож регістри вже не рятуємо. }
   and rsp, -16
   sub rsp, 8
   jmp WsmWatchdogExpirePath
 @irq0_done:
+  pop rdx
+  pop rax
   iretq
 end;
 
