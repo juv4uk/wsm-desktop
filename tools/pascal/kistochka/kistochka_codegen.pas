@@ -695,6 +695,9 @@ begin
   NameIs := WordIs(Offset, Length, Spelling);
 end;
 
+{ Вбудоване ім'я діє, лише коли своєї підпрограми з таким іменем нема. }
+function BuiltinIs(Node: TAstNodeId; Spelling: PChar): Boolean; forward;
+
 function TypeByName(Offset, Length: LongInt): TTypeId;
 begin
   Result := ttNone;
@@ -3240,6 +3243,13 @@ begin
     CalledRoutine := FindRoutine(Offset, Length);
 end;
 
+{ Як у FPC, оголошена в програмі чи модулі підпрограма затінює однойменну
+  вбудовану. Інакше виклик мовчки підмінявся б. }
+function BuiltinIs(Node: TAstNodeId; Spelling: PChar): Boolean;
+begin
+  BuiltinIs := NameIs(Node, Spelling) and (CalledRoutine(Node) < 0);
+end;
+
 procedure DivideByZeroTrap;
 var
   SkipTrap: LongInt;
@@ -4284,7 +4294,7 @@ end;
 function IsCopyCall(Node: TAstNodeId): Boolean;
 begin
   IsCopyCall := (Node >= 0) and (Tree^.Nodes[Node].Kind = akCallExpression) and
-    NameIs(Tree^.Nodes[Node].FirstChild, 'copy');
+    BuiltinIs(Tree^.Nodes[Node].FirstChild, 'copy');
 end;
 
 { Copy(S, Index, Count) пише ПРЯМО в місце призначення: на вході rax -
@@ -4465,7 +4475,7 @@ begin
       else
       begin
         { Функція без аргументів викликається самим іменем. }
-        if NameIs(Node, 'paramcount') then
+        if BuiltinIs(Node, 'paramcount') then
         begin
           if Target <> ctLinux then
             Fail(ceUnsupported, Node)
@@ -4491,7 +4501,7 @@ begin
     akCallExpression:
       begin
         Callee := Tree^.Nodes[Node].FirstChild;
-        if NameIs(Callee, 'copy') then
+        if BuiltinIs(Callee, 'copy') then
         begin
           { Copy підтримана лише там, де відоме призначення: `X := Copy(...)`
             і `Exit(Copy(...))`. Окремий буфер під результат зробив би два
@@ -4500,8 +4510,8 @@ begin
           Exit;
         end
         else if NameIs(Callee, 'ord') or NameIs(Callee, 'chr') or
-           NameIs(Callee, 'low') or NameIs(Callee, 'high') or
-           NameIs(Callee, 'length') or NameIs(Callee, 'assigned') then
+           BuiltinIs(Callee, 'low') or BuiltinIs(Callee, 'high') or
+           BuiltinIs(Callee, 'length') or BuiltinIs(Callee, 'assigned') then
           Result := Intrinsic(Node, Callee)
         else if IsCastTarget(TypeByName(Tree^.Nodes[Callee].StartOffset,
           NodeLength(Callee))) then
@@ -4903,7 +4913,7 @@ begin
     end;
     EmitExit;
   end
-  else if NameIs(Callee, 'fillchar') then
+  else if BuiltinIs(Callee, 'fillchar') then
   begin
     { FillChar(X, Count, Value): X - за посиланням, решта - значення.
       rep stosb: rdi - адреса, rcx - лічильник, al - значення. }
@@ -5187,7 +5197,7 @@ begin
   if (Node < 0) or (Tree^.Nodes[Node].Kind <> akCallExpression) then
     Exit;
   Callee := Tree^.Nodes[Node].FirstChild;
-  if (Callee < 0) or not NameIs(Callee, 'default') then
+  if (Callee < 0) or not BuiltinIs(Callee, 'default') then
     Exit;
   EmitDefaultRecordToAddress := True;
   TypeNode := Tree^.Nodes[Callee].NextSibling;
