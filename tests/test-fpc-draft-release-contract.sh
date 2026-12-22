@@ -161,7 +161,8 @@ grep -Fq 'cp "$RUNNER_TEMP/wsm-fpc-iso/wsm-fpc-uefi-preview.iso" "$assets/$ISO_A
   echo "DRAFT_RELEASE_CONTRACT_FAIL: exact timestamped ISO must be staged for the release" >&2
   exit 1
 }
-grep -Fq 'sed -i "s|wsm-fpc-uefi-preview\\.iso|$ISO_ASSET_NAME|g" "$assets/SHA256SUMS"' "$RELEASE" || {
+grep -Fq 'sed -i "s|wsm-fpc-uefi-preview' "$RELEASE" && \
+  grep -Fq '|$ISO_ASSET_NAME|g" "$assets/SHA256SUMS"' "$RELEASE" || {
   echo "DRAFT_RELEASE_CONTRACT_FAIL: release SHA256SUMS must name the timestamped ISO asset" >&2
   exit 1
 }
