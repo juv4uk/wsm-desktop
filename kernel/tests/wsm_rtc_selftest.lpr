@@ -1,7 +1,6 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 Vyshnia authors }
-{ Самотест wsm.rtc: перетворення двійково-десяткового байта CMOS у число.
-  Чиста арифметика, без портів. }
+{ Самотест wsm.rtc: формати CMOS, межі часу та контрольовані відмови читання. }
 program wsm_rtc_selftest;
 
 {$mode objfpc}{$H+}{$CODEPAGE UTF8}
@@ -9,11 +8,18 @@ program wsm_rtc_selftest;
 uses
   SysUtils, wsm.rtc;
 
+type
+  TFakeReadMode = (frmStable, frmUipBusy, frmUnstable);
+
 var
-  Failures: LongInt;
+  Failures, Checks: LongInt;
+  FakeMode: TFakeReadMode;
+  FakeHour, FakeMinute, FakeFormat: Byte;
+  FakeHourReads: LongInt;
 
 procedure Check(const Cond: Boolean; const What: string);
 begin
+  Inc(Checks);
   if not Cond then
   begin
     Inc(Failures);
@@ -21,18 +27,135 @@ begin
   end;
 end;
 
+function FakeCmosRead(Reg: Byte): Byte;
 begin
+  Result := 0;
+  case Reg of
+    $0A:
+      if FakeMode = frmUipBusy then
+        Result := $80;
+    $04:
+      if FakeMode = frmUnstable then
+      begin
+        Inc(FakeHourReads);
+        if (FakeHourReads mod 2) = 1 then
+          Result := $10
+        else
+          Result := $11;
+      end
+      else
+        Result := FakeHour;
+    $02:
+      Result := FakeMinute;
+    $0B:
+      Result := FakeFormat;
+  end;
+end;
+
+procedure SetFake(Mode: TFakeReadMode; AHour, AMinute, AFormat: Byte);
+begin
+  FakeMode := Mode;
+  FakeHour := AHour;
+  FakeMinute := AMinute;
+  FakeFormat := AFormat;
+  FakeHourReads := 0;
+end;
+
+procedure CheckRead(const Name: string; Expected: Boolean;
+  ExpectedHour, ExpectedMinute: LongInt);
+var
+  Hour, Min: LongInt;
+  Actual: Boolean;
+begin
+  Hour := 123;
+  Min := 456;
+  Actual := WsmRtcReadWithReader(@FakeCmosRead, Hour, Min);
+  Check(Actual = Expected, Name + ': result');
+  Check(Hour = ExpectedHour, Name + ': hour');
+  Check(Min = ExpectedMinute, Name + ': minute');
+end;
+
+begin
+  Checks := 0;
   Failures := 0;
 
   Check(WsmRtcFromBcd($00) = 0, 'BCD 0x00 -> 0');
   Check(WsmRtcFromBcd($09) = 9, 'BCD 0x09 -> 9');
   Check(WsmRtcFromBcd($10) = 10, 'BCD 0x10 -> 10');
-  Check(WsmRtcFromBcd($23) = 23, 'BCD 0x23 -> 23 (година)');
-  Check(WsmRtcFromBcd($59) = 59, 'BCD 0x59 -> 59 (хвилина)');
-  Check(WsmRtcFromBcd($99) = 99, 'BCD 0x99 -> 99');
+  Check(WsmRtcFromBcd($23) = 23, 'BCD 0x23 -> 23');
+  Check(WsmRtcFromBcd($59) = 59, 'BCD 0x59 -> 59');
+  Check(WsmRtcFromBcd($99) = 99, 'BCD 0x99 has valid decimal nibbles');
+  Check(WsmRtcFromBcd($A0) = -1, 'BCD rejects a non-decimal high nibble');
+  Check(WsmRtcFromBcd($0A) = -1, 'BCD rejects a non-decimal low nibble');
+  Check(WsmRtcFromBcd($FA) = -1, 'BCD rejects two non-decimal nibbles');
 
-  WriteLn('wsm.rtc selftest: ', Failures, ' збоїв');
-  if Failures = 0 then
-    WriteLn('усі перевірки пройдено');
-  Halt(Failures);
+  SetFake(frmStable, $00, $00, $02);
+  CheckRead('BCD 24-hour midnight', True, 0, 0);
+  SetFake(frmStable, $23, $59, $02);
+  CheckRead('BCD 24-hour upper boundary', True, 23, 59);
+  SetFake(frmStable, $24, $00, $02);
+  CheckRead('BCD 24-hour rejects hour 24', False, 0, 0);
+  SetFake(frmStable, $2A, $00, $02);
+  CheckRead('BCD 24-hour rejects invalid digit', False, 0, 0);
+  SetFake(frmStable, $12, $60, $02);
+  CheckRead('BCD rejects minute 60', False, 0, 0);
+  SetFake(frmStable, $12, $5A, $02);
+  CheckRead('BCD rejects invalid minute digit', False, 0, 0);
+
+  SetFake(frmStable, 23, 59, $06);
+  CheckRead('binary 24-hour upper boundary', True, 23, 59);
+  SetFake(frmStable, 24, 0, $06);
+  CheckRead('binary 24-hour rejects hour 24', False, 0, 0);
+  SetFake(frmStable, $81, 0, $06);
+  CheckRead('24-hour rejects the PM flag', False, 0, 0);
+
+  SetFake(frmStable, $12, $34, $00);
+  CheckRead('BCD 12-hour 12 AM becomes 00', True, 0, 34);
+  SetFake(frmStable, $92, $34, $00);
+  CheckRead('BCD 12-hour 12 PM stays 12', True, 12, 34);
+  SetFake(frmStable, $81, $05, $00);
+  CheckRead('BCD 12-hour 1 PM becomes 13', True, 13, 5);
+  SetFake(frmStable, $01, $05, $00);
+  CheckRead('BCD 12-hour 1 AM stays 1', True, 1, 5);
+  SetFake(frmStable, $00, $00, $00);
+  CheckRead('BCD 12-hour rejects hour 0', False, 0, 0);
+  SetFake(frmStable, $13, $00, $00);
+  CheckRead('BCD 12-hour rejects hour 13', False, 0, 0);
+  SetFake(frmStable, $0A, $00, $00);
+  CheckRead('BCD 12-hour rejects invalid digit', False, 0, 0);
+
+  SetFake(frmStable, 12, 34, $04);
+  CheckRead('binary 12-hour 12 AM becomes 00', True, 0, 34);
+  SetFake(frmStable, $8C, 34, $04);
+  CheckRead('binary 12-hour 12 PM stays 12', True, 12, 34);
+  SetFake(frmStable, $8B, 59, $04);
+  CheckRead('binary 12-hour 11 PM becomes 23', True, 23, 59);
+  SetFake(frmStable, 1, 5, $04);
+  CheckRead('binary 12-hour 1 AM stays 1', True, 1, 5);
+  SetFake(frmStable, $81, 5, $04);
+  CheckRead('binary 12-hour 1 PM becomes 13', True, 13, 5);
+  SetFake(frmStable, 0, 0, $04);
+  CheckRead('binary 12-hour rejects hour 0', False, 0, 0);
+  SetFake(frmStable, 13, 0, $04);
+  CheckRead('binary 12-hour rejects hour 13', False, 0, 0);
+  SetFake(frmStable, 12, 60, $04);
+  CheckRead('binary 12-hour rejects minute 60', False, 0, 0);
+
+  SetFake(frmUipBusy, $12, $34, $02);
+  CheckRead('UIP timeout fails closed', False, 0, 0);
+  SetFake(frmUnstable, $10, $00, $02);
+  CheckRead('unstable samples fail closed', False, 0, 0);
+
+  begin
+    var Hour, Min: LongInt;
+    Hour := 123;
+    Min := 456;
+    Check(not WsmRtcReadWithReader(nil, Hour, Min), 'nil reader is rejected');
+    Check(Hour = 0, 'nil reader clears hour');
+    Check(Min = 0, 'nil reader clears minute');
+  end;
+
+  WriteLn('WSM_RTC_SELFTEST checks=', Checks, ' failures=', Failures);
+  if Failures <> 0 then
+    Halt(1);
 end.
