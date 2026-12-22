@@ -13,7 +13,11 @@ function WsmRtcFromBcd(B: Byte): LongInt;
 {$ifndef WSM_KERNEL}
 type
   { Тестова точка входу доступна лише host self-test, не freestanding kernel API. }
-  TWsmRtcReadRegister = function(Reg: Byte): Byte;
+  { `cdecl` явно: це System V, тобто ті самі регістри, у яких `CmosRead`
+    читає `dil`. Без явної конвенції адресу асемблерної routine не можна
+    покласти в процедурну змінну (FPC вимагає однакову конвенцію), а
+    Кісточка таку адресу без `cdecl` відхиляє навмисно. }
+  TWsmRtcReadRegister = function(Reg: Byte): Byte; cdecl;
 
 { Той самий bounded read path із переданим джерелом регістрів; лише для host self-test. }
 function WsmRtcReadWithReader(ReadRegister: TWsmRtcReadRegister;
@@ -28,14 +32,14 @@ implementation
 {$ifdef WSM_KERNEL}
 type
   { Приватний тип: у freestanding kernel він не входить до unit interface. }
-  TWsmRtcReadRegister = function(Reg: Byte): Byte;
+  TWsmRtcReadRegister = function(Reg: Byte): Byte; cdecl;
 {$endif}
 
 const
   WSM_RTC_UIP_POLL_LIMIT = 100000;
   WSM_RTC_SAMPLE_LIMIT = 1000;
 
-function CmosRead(Reg: Byte): Byte; assembler; nostackframe;
+function CmosRead(Reg: Byte): Byte; cdecl; assembler; nostackframe;
 asm
   mov al, dil
   out 70h, al
