@@ -39,10 +39,9 @@ function FramePng(const F: TFrame): RawByteString;
 
 implementation
 
-{$IFDEF LINUX}
 uses
-  BaseUnix, Sockets, fpjson, vy_access, vy_mcp_host, vy_fb, vy_os;
-{$ENDIF}
+  vy_fb   { кольори кадру для PNG: потрібні й там, де агента нема }
+  {$IFDEF LINUX}, BaseUnix, Sockets, fpjson, vy_access, vy_mcp_host, vy_os{$ENDIF};
 
 function Be32(V: LongWord): RawByteString;
 begin
