@@ -45,6 +45,12 @@ begin
   WriteLn('<', S, '>', Length(S));
 end;
 
+{ Порівняння параметра з літералом усередині підпрограми: той самий шлях. }
+function Same(const A, B: AnsiString): Boolean;
+begin
+  Same := A = B;
+end;
+
 function Pick(Flag: Boolean): AnsiString;
 begin
   if Flag then
@@ -80,6 +86,14 @@ begin
   if 'abc' <= 'abc' then WriteLn('le1');
   if 'b' >= 'a' then WriteLn('ge1');
   if 'Z' < 'a' then WriteLn('lt2');
+  { Порівняння з результатом функції та параметром - не `cmp` над адресами:
+    незалежний розгляд коду знайшов тут тихе "різні" для однакових рядків. }
+  if Pick(True) = 'yes' then WriteLn('call1');
+  if Pick(True) = Pick(True) then WriteLn('call2');
+  if Pick(True) <> Pick(False) then WriteLn('call3');
+  if Pick(True) <> 'hello' then WriteLn('call4');
+  if Same(Greeting, 'hello') then WriteLn('call5');
+  if Same(Pick(False), 'no') then WriteLn('call6');
   { Результат функції - теж AnsiString. }
   Long := 'long';
   Show(Long);
