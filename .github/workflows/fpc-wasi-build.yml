@@ -289,6 +289,9 @@ jobs:
       # The pinned FPC RTL still carries unused float routines. Keep this
       # binary-level report visible but non-blocking until those sections are
       # trimmed; the fixture test separately proves --strict rejects them.
+      - name: WASI float reachability self-test
+        run: bash tests/test-wasi-float-reachability.sh
+
       - name: Report float types and opcodes in WASI modules
         shell: bash
         run: |
@@ -298,6 +301,12 @@ jobs:
             module="build/wasi/$program.wasm"
             test -s "$module"
             bash tests/check-wasi-float.sh --report "$module" | tee -a "$GITHUB_STEP_SUMMARY"
+            # Скільки float-тіл справді досяжні від _start та експортів: без
+            # цього числа не видно, чи float на шляху виконання, чи лише в
+            # мертвих гілках RTL.
+            fpc -Mobjfpc -Sh -O2 -vewn -FUbuild/fpc-float -obuild/fpc/wsm_wasi_float_check \
+              tools/pascal/wsm_wasi_float_check.pas
+            build/fpc/wsm_wasi_float_check --module "$module" | tee -a "$GITHUB_STEP_SUMMARY"
           done
 
       - name: Check the modules against the shared profile
