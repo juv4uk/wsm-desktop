@@ -22,7 +22,30 @@ git -C "$install_repo" init -q
 (cd "$install_repo" && sh "$installer")
 [ "$(git -C "$install_repo" config --local --get core.hooksPath)" = ".githooks" ]
 (cd "$install_repo" && sh "$installer" >/dev/null)
-printf '%s\n' 'PASS hook installer enables .githooks and is repeatable'
+git -C "$install_repo" config user.name juv4uk
+git -C "$install_repo" config user.email 85576956+juv4uk@users.noreply.github.com
+printf '%s\n' payload > "$install_repo/payload.txt"
+git -C "$install_repo" add payload.txt
+cat > "$tmp/installed-message" <<'EOF'
+fix: verify installed hooks
+
+Keep this sentence.
+Co-authored-by: Agent <agent@example.invalid>
+Generated with Cursor
+Powered by Gemini
+EOF
+git -C "$install_repo" -c core.editor=true commit -F "$tmp/installed-message" >/dev/null
+git -C "$install_repo" show -s --format=%B HEAD > "$tmp/installed-result"
+if grep -Eiq 'co-authored-by|generated with|powered by|cursor|gemini' "$tmp/installed-result"; then
+  echo 'FAIL installed commit-msg hook left automated attribution' >&2
+  exit 1
+fi
+grep -Fq 'Keep this sentence.' "$tmp/installed-result"
+git init --bare -q "$tmp/hooks-remote.git"
+git -C "$install_repo" remote add origin "$tmp/hooks-remote.git"
+git -C "$install_repo" push -q origin HEAD:refs/heads/main
+[ -n "$(git --git-dir="$tmp/hooks-remote.git" rev-parse refs/heads/main)" ]
+printf '%s\n' 'PASS installed hooks clean a real commit and permit a clean push'
 
 repo="$tmp/repo"
 # The code-only identifier is rejected in the commit message before commit creation.
