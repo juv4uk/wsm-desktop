@@ -527,12 +527,12 @@ KISTOCHKA_DDC_CANDIDATE ?=
 KISTOCHKA_DDC_TRUST_RECORD ?=
 KISTOCHKA_DDC_FLAGS ?= $(KISTOCHKA_FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS)
 
-kistochka-corpus-bench: kistochka/kistochka.lpr $(wildcard kistochka/*.pas kistochka/compat/*.pas)
+kistochka-corpus-bench: kistochka/kistochka.lpr $(wildcard kistochka/*.pas kistochka/*.inc kistochka/compat/*.pas)
 	mkdir -p ../../build/fpc/kistochka-test
 	$(FPC) $(KISTOCHKA_FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -Fukistochka -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -okistochka kistochka/kistochka.lpr
 	sh kistochka/tests/corpus_bench.sh ../../build/fpc/kistochka-test/kistochka ../../kernel/src
 
-kistochka-selftest: kistochka/kistochka.lpr kistochka/tests/source_buffer_lifetime.sh $(wildcard kistochka/*.pas kistochka/compat/*.pas)
+kistochka-selftest: kistochka/kistochka.lpr kistochka/tests/source_buffer_lifetime.sh $(wildcard kistochka/*.pas kistochka/*.inc kistochka/compat/*.pas)
 	mkdir -p ../../build/fpc/kistochka-test
 	sh kistochka/tests/grammar-diagrams.sh
 	sh kistochka/tests/ast_names.sh
