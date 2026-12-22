@@ -10,13 +10,27 @@
 # там, де він потрібен за призначенням.
 #
 # Тому рахуються окремо:
-#   * ядро - модулі, які мають жити без SysUtils; для них є межа;
+#   * ядро - модулі, які мають жити без SysUtils; для них є межа, і вона
+#     рухається лише вниз;
 #   * межа - модулі *_host.pas: вони й є точка, де SysUtils дозволений
 #     (docs/K3-DEPENDENCIES.md, vy_install_host). Їхня кількість не обмежена,
-#     але їхній список друкується, щоб приховати залежність перейменуванням
-#     у *_host.pas було видно в лозі.
+#     але їхній список друкується завжди, щоб приховати залежність ядра
+#     перейменуванням у *_host.pas було видно в лозі.
 #
-# Коди виходу: 0 - у межах, 1 - ядро перевищило межу, 2 - немає джерел.
+# Межі доказу, названі чесно. Гейт - лексичний, а не семантичний:
+#   * рахується рядок, який має форму списку uses і в якому SysUtils стоїть
+#     цілим іменем до коми, крапки з комою, слова `in` або кінця рядка. Форма
+#     `uses` з переносом перед `;`, малі літери, `SysUtils in 'x.pas'` і
+#     `System.SysUtils` ловляться; `uses`, зібраний через {$I}-включення, - ні;
+#   * рахується пряма залежність модуля. Ядро, яке тягне *_host.pas, а той -
+#     SysUtils, гейт не бачить: це межа смуги, а не недогляд;
+#   * коментар, написаний ASCII-прозою і згаданий у формі `SysUtils,`, може
+#     дати хибне спрацювання. Це прийнято навмисно: видимий червоний краще за
+#     тихий зелений. Коментарі з кирилицею перед іменем не рахуються, бо форма
+#     списку uses - ASCII.
+#
+# Коди виходу: 0 - у межах, 1 - ядро перевищило межу, 2 - немає джерел,
+# 3 - борг зменшився, а межу не знизили.
 set -eu
 LC_ALL=C; export LC_ALL
 
@@ -25,42 +39,69 @@ src=${1:-$root/ui/src}
 
 # Скільком модулям ядра дозволено тягнути SysUtils. Далі - лише зменшення:
 # хто додає залежність у ядрі, той або прибирає стільки ж, або доводить
-# окремо, чому межа має зрости.
+# окремо, чому межа має зрости. Хто прибирає залежність, той знижує число в
+# тому самому PR - інакше звільнене місце знову займуть тихо.
 CORE_MAX=21
 
-# Справжній uses, а не згадка в коментарі: рядок починається з uses (або з
-# переліку імен після нього) і SysUtils стоїть як окреме ім'я до коми чи
-# крапки з комою.
-pattern='^[[:space:]]*(uses[[:space:]]+)?[A-Za-z0-9_,{}[:space:]]*SysUtils[[:space:]]*[,;]'
+# Форма списку uses: префікс - лише ASCII-імена, коми, крапки, дужки й пробіли.
+# Саме ця умова відсіює згадки в коментарях, написаних прозою з кирилицею.
+# SysUtils має стояти цілим іменем: перед ним не може бути літери, цифри чи
+# підкреслення (інакше `unit vy_talks_about_sysutils` рахувався б як
+# залежність), а після - кома, крапка з комою, `in` або кінець рядка.
+# `-i` потрібен, бо Паскаль не розрізняє регістру в іменах юнітів.
+pattern='^[[:space:]]*(uses[[:space:]]+)?[A-Za-z0-9_.,{}[:space:]]*[^A-Za-z0-9_]SysUtils[[:space:]]*([,;]|in[[:space:]]|$)'
 
 [ -d "$src" ] || { echo "OS-LAYER-FAIL: немає теки $src" >&2; exit 2; }
 
-all=$(grep -lE "$pattern" "$src"/vy_*.pas 2>/dev/null || true)
-if [ -z "$all" ]; then
-  echo "OS-LAYER-FAIL: у $src не знайдено жодного vy_*.pas - це зламаний пошук, а не чисте дерево" >&2
-  exit 2
+set -- "$src"/vy_*.pas
+[ -e "$1" ] || { echo "OS-LAYER-FAIL: у $src немає жодного vy_*.pas - це зламаний пошук, а не чисте дерево" >&2; exit 2; }
+sources=$#
+
+users=$(grep -liE "$pattern" "$src"/vy_*.pas 2>/dev/null || true)
+
+# Друк шляху без теки джерел: без sed, щоб шлях із # або [ не ставав regex-ом.
+short() {
+  for file in $1; do
+    printf '  %s\n' "${file#"$src"/}"
+  done
+}
+
+host=
+core=
+for file in $users; do
+  case $file in
+    *_host.pas) host="$host $file" ;;
+    *) core="$core $file" ;;
+  esac
+done
+
+core_n=0
+for file in $core; do core_n=$((core_n + 1)); done
+host_n=0
+for file in $host; do host_n=$((host_n + 1)); done
+
+# Список межі друкується в обох гілках: коли гейт червоний, саме він показує,
+# що вже відсунуто за межу шару.
+if [ "$host_n" -gt 0 ]; then
+  echo "OS-LAYER-HOST: межа шару, не рахується ($host_n):"
+  short "$host"
+else
+  echo "OS-LAYER-HOST: межа шару, не рахується (0)"
 fi
-sources=$(ls "$src"/vy_*.pas 2>/dev/null | wc -l | tr -d ' ')
-[ "$sources" -gt 0 ] || { echo "OS-LAYER-FAIL: у $src немає vy_*.pas" >&2; exit 2; }
-
-host=$(printf '%s\n' "$all" | grep -E '_host\.pas$' || true)
-core=$(printf '%s\n' "$all" | grep -vE '_host\.pas$' || true)
-
-core_n=$(printf '%s' "$core" | grep -c '\.pas$' || true)
-host_n=$(printf '%s' "$host" | grep -c '\.pas$' || true)
-[ -n "$core_n" ] || core_n=0
-[ -n "$host_n" ] || host_n=0
 
 if [ "$core_n" -gt "$CORE_MAX" ]; then
   echo "OS-LAYER-FAIL: $core_n модулів ядра тягнуть SysUtils, межа $CORE_MAX" >&2
-  printf '%s\n' "$core" | sed -e "s#^$src/##" -e 's/^/  /' >&2
+  short "$core" >&2
   echo "Замініть на vy_os (див. docs/K3-DEPENDENCIES.md)." >&2
   echo "Модулі *_host.pas - це сама межа шару, їхня кількість не обмежена." >&2
   exit 1
 fi
 
-echo "OS-LAYER-OK: ядро $core_n модулів тягнуть SysUtils (межа $CORE_MAX) з $sources vy_*.pas"
-if [ "$host_n" -gt 0 ]; then
-  echo "OS-LAYER-HOST: межа шару, не рахується ($host_n):"
-  printf '%s\n' "$host" | sed -e "s#^$src/##" -e 's/^/  /'
+if [ "$core_n" -lt "$CORE_MAX" ]; then
+  echo "OS-LAYER-FAIL: борг ядра зменшився до $core_n, а межа стоїть $CORE_MAX" >&2
+  echo "Знизьте CORE_MAX у scripts/check-os-boundary.sh до $core_n у цьому ж PR," >&2
+  echo "інакше звільнене місце знову займуть тихо." >&2
+  exit 3
 fi
+
+echo "OS-LAYER-OK: ядро $core_n модулів тягнуть SysUtils (межа $CORE_MAX) з $sources vy_*.pas"

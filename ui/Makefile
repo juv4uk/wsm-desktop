@@ -244,13 +244,17 @@ build/plan-selftest: tests/vy_install_plan_selftest.lpr src/vy_install_plan.pas
 # бюджет ядра. Доти тут стояло одне число на все, і 20.12 з ним стало 26 при
 # межі 25 - гейт мовчки почервонів, бо `make check` не входить у CI.
 # Скільки саме дозволено - у scripts/check-os-boundary.sh, там же причина.
+# Шлях береться від самого Makefile, а не від поточної теки: інакше
+# `make -f ui/Makefile check-os-layer` з кореня шукав би scripts поза
+# репозиторієм.
 check-os-layer:
-	@sh ../scripts/check-os-boundary.sh src
+	@sh $(dir $(lastword $(MAKEFILE_LIST)))../scripts/check-os-boundary.sh \
+	  $(dir $(lastword $(MAKEFILE_LIST)))src
 
 # Сторож має падати тоді, коли треба: шість випадків, серед них перевищення
 # межі, модулі межі й порожня тека.
 check-os-layer-guard:
-	@sh ../tests/test-os-boundary.sh
+	@sh $(dir $(lastword $(MAKEFILE_LIST)))../tests/test-os-boundary.sh
 
 build/install-pkgs-selftest: tests/vy_install_pkgs_selftest.lpr src/vy_install_pkgs.pas src/vy_install_app.pas src/vy_install_dlg.pas
 	mkdir -p build
