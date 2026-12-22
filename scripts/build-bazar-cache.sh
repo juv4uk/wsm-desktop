@@ -61,7 +61,7 @@ pack() { # ІМ'Я-ВЕРСІЯ ТЕКА
 
 mkdir -p "$work/bazar/bin" "$work/vyshnia/bin" "$work/units"
 cp "$bazar" "$work/bazar/bin/bazar"
-fpc -Mobjfpc -Sh -O2 -FU"$work/units" -Fuui/src -Fuui/tools -Futools/pascal \
+fpc -Mobjfpc -Sh -O2 -FU"$work/units" -Fuui/src -Fuui/tools -Futools/pascal -Futools/pascal/kistochka \
   -o"$work/vyshnia/bin/vyshnia" ui/src/vyshnia_m0.lpr >"$work/vy.log" 2>&1 || { cat "$work/vy.log" >&2; exit 1; }
 "$work/vyshnia/bin/vyshnia" --selftest >"$work/selftest.log" 2>&1 || { tail -30 "$work/selftest.log" >&2; exit 1; }
 rm -f "$work/vyshnia/bin/"*.o
@@ -134,7 +134,7 @@ mkdir -p "$work/krona-units"
 fpc -Mobjfpc -Sh -Fu"$work/krona/share/fpc/krona" -FU"$work/krona-units" -FE"$work/krona-units" \
   "$work/krona/share/fpc/krona/vy_krona.pas" >"$work/krona.log" 2>&1 || { cat "$work/krona.log" >&2; exit 1; }
 # "Листочок" працює всередині "Вишні"; тут його власні модулі.
-sources lystochok vy_editor vy_editor_host vy_editbuf vy_editfile vy_wirth vy_fpc_diag
+sources lystochok vy_editor vy_editor_syntax vy_editor_host vy_editbuf vy_editfile vy_wirth vy_fpc_diag
 
 # Майстерня значків і шрифту: три програми разом із їхніми джерелами даних.
 mkdir -p "$work/maisternia-units" "$work/maisternia/bin" "$work/maisternia/share/maisternia"

@@ -7,8 +7,8 @@ fail() {
     exit 1
 }
 
-OWNER_NAME=AHAPXICT
-LEGACY_OWNER_NAME=juv4uk
+OWNER_NAME=juv4uk
+LEGACY_OWNER_NAME=AHAPXICT
 OWNER_EMAIL=85576956+juv4uk@users.noreply.github.com
 remote_name=${1:-origin}
 repo_root=$(git rev-parse --show-toplevel) || fail "cannot locate repository root"

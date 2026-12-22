@@ -326,6 +326,19 @@ begin
     Say(' rings=');
     SayDec(Rings);
     Say(#10);
+    Error := WsmKernelKomoraCountBoot(Generation);
+    if Error = KmOk then
+    begin
+      Say('WSM-K5 KOMORA boots=');
+      SayDec(Generation);
+      Say(#10);
+    end
+    else if Error <> KmErrNotFound then
+    begin
+      Say('WSM-K5 KOMORA write=fail code=');
+      SayDec(Error);
+      Say(#10);
+    end;
   end
   else if Error = KmErrNoVolume then
     Say('WSM-K5 KOMORA status=absent'#10)

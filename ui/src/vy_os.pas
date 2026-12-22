@@ -144,6 +144,25 @@ const
 procedure OsSetStorageHook(H: TOsStorageHook);
 function OsStorageLine(Index: LongInt; out Line: string): Boolean;
 
+{ Живлення: "Вимкнути" і "Перезавантажити". Можливість і виконавець
+  приходять із ядра: у хост-режимі хука немає, і обидві дії лишаються
+  видимими, але недоступними з причиною. }
+type
+  TOsPowerAction = (osPowerShutdown, osPowerReboot);
+
+  TOsPowerCapability = record
+    CanShutdown: Boolean;
+    CanReboot: Boolean;
+  end;
+
+  TOsPowerExecuteHook = function(Action: TOsPowerAction;
+    out Message: string): Boolean;
+
+procedure OsSetPowerHooks(const Capability: TOsPowerCapability;
+  Execute: TOsPowerExecuteHook);
+function OsPowerCapability: TOsPowerCapability;
+function OsPowerExecute(Action: TOsPowerAction; out Message: string): Boolean;
+
 { Диски для вікна "Диски". Лише читання. Без хуків (хост, фізична машина в режимі огляду) дисків нема,
   а OsDiskRead повертає OsDiskOff, а не вигадує дані. }
 const
@@ -452,6 +471,34 @@ begin
     StorageHook(Index, Line);
   if not Result then
     Line := '';
+end;
+
+var
+  PowerCapability: TOsPowerCapability;
+  PowerExecuteHook: TOsPowerExecuteHook = nil;
+
+procedure OsSetPowerHooks(const Capability: TOsPowerCapability;
+  Execute: TOsPowerExecuteHook);
+begin
+  PowerCapability := Capability;
+  PowerExecuteHook := Execute;
+end;
+
+function OsPowerCapability: TOsPowerCapability;
+begin
+  Result := PowerCapability;
+end;
+
+function OsPowerExecute(Action: TOsPowerAction; out Message: string): Boolean;
+begin
+  Message := '';
+  if not Assigned(PowerExecuteHook) then
+  begin
+    Message := 'Ядро не завантажене';
+    Result := False;
+    Exit;
+  end;
+  Result := PowerExecuteHook(Action, Message);
 end;
 
 var

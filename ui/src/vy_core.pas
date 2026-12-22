@@ -18,6 +18,9 @@ uses
 { Виконує одну подію. Зібрані області для перемалювання додає в Damage. }
 procedure CoreHandle(var Wm: TWm; const Reg: TCmdRegistry; const E: TEvent; var Damage: TRegion);
 
+{ Виконати команду системи так само, як з меню чи клавіші. }
+procedure RunAction(var Wm: TWm; Action: LongInt; var Damage: TRegion);
+
 implementation
 
 procedure RunAction(var Wm: TWm; Action: LongInt; var Damage: TRegion);

@@ -270,6 +270,9 @@ type
   TField = record
     NameOffset: PtrInt;
     NameLength, Offset, Desc: LongInt;
+    { Поле-властивість: `property Name: T read F;` читає поле F, але
+      записувати в нього через ім'я властивості не можна. }
+    ReadOnly: Boolean;
   end;
 
   TUserType = record
@@ -2353,8 +2356,8 @@ end;
 
 function RecordDesc(Node: TAstNodeId): LongInt;
 var
-  Declaration, TypeNode, Name: TAstNodeId;
-  FieldDesc, D, Offset, MaxAlign, I, First: LongInt;
+  Declaration, TypeNode, Name, Backing: TAstNodeId;
+  FieldDesc, D, Offset, MaxAlign, I, First, BackingDesc: LongInt;
   NameOffset, NameLength: LongInt;
 begin
   RecordDesc := -1;
@@ -2367,6 +2370,73 @@ begin
   Declaration := Tree^.Nodes[Node].FirstChild;
   while (Declaration >= 0) and (Failure = ceNone) do
   begin
+    { `property Name: Type read Field;` - read-only аліас поля того самого
+      запису. Власного місця в розкладці властивість не займає: Offset не
+      просувається, Size і Align не змінюються, тому ABI запису той самий,
+      що у FPC. Читання `X.Name` дає той самий зсув, що `X.Field`, а запис
+      через неї відхиляється (ReadOnly у TField). }
+    if Tree^.Nodes[Declaration].Kind = akPropertyDeclaration then
+    begin
+      Name := Tree^.Nodes[Declaration].FirstChild;
+      Backing := Tree^.Nodes[Declaration].LastChild;
+      if (Name < 0) or (Backing < 0) or (Name = Backing) then
+      begin
+        Fail(ceUnsupported, Declaration);
+        Exit;
+      end;
+      TypeNode := Tree^.Nodes[Name].NextSibling;
+      if (TypeNode < 0) or (TypeNode = Backing) then
+      begin
+        Fail(ceUnsupported, Declaration);
+        Exit;
+      end;
+      FieldDesc := ResolveType(TypeNode);
+      if Failure <> ceNone then
+        Exit;
+      NameSpan(Backing, NameOffset, NameLength);
+      BackingDesc := -1;
+      I := First;
+      while (I < FieldCount) and (BackingDesc < 0) do
+      begin
+        if SameName(Fields[I].NameOffset, Fields[I].NameLength, NameOffset,
+          NameLength) then
+          BackingDesc := I;
+        Inc(I);
+      end;
+      if BackingDesc < 0 then
+      begin
+        Fail(ceUnknownName, Backing);
+        Exit;
+      end;
+      { Тип властивості мусить бути рівно типом основи: інакше читання
+        повертало б інший тип, ніж оголошено. }
+      if Fields[BackingDesc].Desc <> FieldDesc then
+      begin
+        Fail(ceTypeMismatch, TypeNode);
+        Exit;
+      end;
+      if FieldCount >= MaxFields then
+      begin
+        Fail(ceTooLarge, Declaration);
+        Exit;
+      end;
+      NameSpan(Name, NameOffset, NameLength);
+      for I := First to FieldCount - 1 do
+        if SameName(Fields[I].NameOffset, Fields[I].NameLength, NameOffset,
+          NameLength) then
+        begin
+          Fail(ceDuplicateName, Name);
+          Exit;
+        end;
+      Fields[FieldCount].NameOffset := PtrInt(Text) + NameOffset;
+      Fields[FieldCount].NameLength := NameLength;
+      Fields[FieldCount].Offset := Fields[BackingDesc].Offset;
+      Fields[FieldCount].Desc := FieldDesc;
+      Fields[FieldCount].ReadOnly := True;
+      Inc(FieldCount);
+      Declaration := Tree^.Nodes[Declaration].NextSibling;
+      Continue;
+    end;
     if Tree^.Nodes[Declaration].Kind <> akVariableDeclaration then
     begin
       Fail(ceUnsupported, Declaration);
@@ -2403,6 +2473,7 @@ begin
       Fields[FieldCount].NameLength := NameLength;
       Fields[FieldCount].Offset := Offset;
       Fields[FieldCount].Desc := FieldDesc;
+      Fields[FieldCount].ReadOnly := False;
       Inc(FieldCount);
       Offset := Offset + Descs[FieldDesc].Size;
       if Descs[FieldDesc].Align > MaxAlign then
@@ -2675,7 +2746,8 @@ begin
 end;
 
 { Адреса в rax зсувається на поле запису. }
-procedure StepField(var D: LongInt; FieldNode: TAstNodeId);
+procedure StepField(var D: LongInt; FieldNode: TAstNodeId;
+  var Writable: Boolean);
 var
   I, Offset, Length: LongInt;
 begin
@@ -2689,6 +2761,10 @@ begin
   for I := Descs[D].FirstField to Descs[D].FirstField + Descs[D].FieldCount - 1 do
     if SameName(Fields[I].NameOffset, Fields[I].NameLength, Offset, Length) then
     begin
+      { Властивість читає поле, але не дає його змінити: запис через неї
+        відхиляє той, хто бачить Writable = False. }
+      if Fields[I].ReadOnly then
+        Writable := False;
       if Fields[I].Offset > 0 then
       begin
         Emit2($48, $05);                 { add rax, imm32 }
@@ -2804,7 +2880,7 @@ begin
       begin
         Designator(Tree^.Nodes[Node].FirstChild, D, Writable);
         if Failure = ceNone then
-          StepField(D, Tree^.Nodes[Node].LastChild);
+          StepField(D, Tree^.Nodes[Node].LastChild, Writable);
       end;
 
     akIndexExpression:
@@ -3920,7 +3996,7 @@ begin
 end;
 
 { rax := адреса блока ShortString для одного операнда конкатенації. }
-procedure EmitStringOperand(Node: TAstNodeId);
+procedure EmitStringOperandAddress(Node: TAstNodeId);
 var
   Inner: TAstNodeId;
   Symbol: TSymbol;
@@ -4018,11 +4094,11 @@ begin
   LastStoreEnd := -1;
   Left := Tree^.Nodes[Node].FirstChild;
   Right := Tree^.Nodes[Node].LastChild;
-  EmitStringOperand(Left);
+  EmitStringOperandAddress(Left);
   if Failure <> ceNone then
     Exit;
   Emit($50);                             { push rax: лівий }
-  EmitStringOperand(Right);
+  EmitStringOperandAddress(Right);
   if Failure <> ceNone then
     Exit;
   Emit3($48, $89, $C1);                  { mov rcx, rax: правий }
@@ -4118,6 +4194,156 @@ begin
   Land(LoopEnd);
 end;
 
+{ Порівняння рядків: `S = T`, `S <> 'abcd'`, `'ab' < 'ac'`.
+
+  До цього місця Кісточка відмовляла ceTypeMismatch: літерал - це адреса з
+  пулу (PChar), змінна - адреса блока ShortString, тож `=` порівнював би
+  вказівники, а не байти. Тому порівняння рядків має власний шлях: обидва
+  операнди зводяться до адреси ShortString-блока (довжина в [0]) і
+  порівнюються побайтово з довжиною, як у FPC.
+
+  Охоплено рівно те, що вже є місцем у підмножині: рядковий літерал
+  (зокрема `'ab' + 'cd'`), змінна, параметр і глобальна ShortString.
+  Вираз, результатом якого є рядок (виклик, `Copy`), лишається відмовою:
+  для нього потрібен буфер, а не адреса місця. }
+function IsStringOperand(Node: TAstNodeId): Boolean;
+var
+  Symbol: TSymbol;
+begin
+  IsStringOperand := False;
+  while (Node >= 0) and (Tree^.Nodes[Node].Kind = akExpression) do
+    Node := Tree^.Nodes[Node].LastChild;
+  if Node < 0 then
+    Exit;
+  if (Tree^.Nodes[Node].Kind = akStringLiteral) or
+     (Tree^.Nodes[Node].Kind = akCharacterLiteral) or
+     ((Tree^.Nodes[Node].Kind = akBinaryExpression) and
+      IsStringConcatNode(Node)) then
+    IsStringOperand := True
+  else if Tree^.Nodes[Node].Kind = akIdentifier then
+  begin
+    FillChar(Symbol, SizeOf(Symbol), 0);
+    IsStringOperand := FindSymbol(Node, Symbol) and (not Symbol.IsConst) and
+      (Symbol.Desc >= 0) and Descs[Symbol.Desc].ShortStr;
+  end;
+end;
+
+{ Адреса ShortString-блока операнда в rax. False - операнд не рядковий
+  (тоді нічого не емітовано, і виклик відмовляє). }
+function EmitStringOperand(Node: TAstNodeId): Boolean;
+var
+  Inner: TAstNodeId;
+  Offset, D: LongInt;
+  Writable: Boolean;
+begin
+  D := -1;
+  EmitStringOperand := False;
+  Inner := Node;
+  while (Inner >= 0) and (Tree^.Nodes[Inner].Kind = akExpression) do
+    Inner := Tree^.Nodes[Inner].LastChild;
+  if Inner < 0 then
+    Exit;
+  if (Tree^.Nodes[Inner].Kind = akStringLiteral) or
+     (Tree^.Nodes[Inner].Kind = akCharacterLiteral) or
+     ((Tree^.Nodes[Inner].Kind = akBinaryExpression) and
+      IsStringConcatNode(Inner)) then
+  begin
+    { Літерал у порівнянні - це стала ShortString[255]: довжину беремо з
+      [0], тож місткість не впливає на результат, лише на розмір сталої. }
+    Offset := PoolAddShortString(Inner, 255);
+    if Failure <> ceNone then
+      Exit;
+    LoadPoolAddress(Offset, Inner);
+    EmitStringOperand := Failure = ceNone;
+    Exit;
+  end;
+  if not IsDesignatorNode(Inner) then
+    Exit;
+  Designator(Inner, D, Writable);
+  if Failure <> ceNone then
+    Exit;
+  EmitStringOperand := (D >= 0) and Descs[D].ShortStr;
+end;
+
+{ Порівняння двох рядкових операндів: -1, 0 або 1 у r11d, далі один setcc.
+
+  Порядок як у FPC: спершу спільний префікс побайтово (беззнаково), і лише
+  якщо він збігся - за довжиною. Тому 'ab' < 'abc' і 'ab' = 'ab', хоч
+  блоки в пам'яті різні. Регістри: rax/rsi - адреси, ecx/edx - довжини,
+  r8 - min, r9 - індекс, r10 - байт лівого, edi - байт правого,
+  r11d - результат. }
+function StringCompare(Node: TAstNodeId; Op: LongInt): TExpr;
+var
+  Left, Right: TAstNodeId;
+  Loop, LoopDone, Differ, SkipNeg, JePos, JaPos: LongInt;
+begin
+  Result := ExprOfType(ttBoolean);
+  Result.IsConst := False;
+  Left := Tree^.Nodes[Node].FirstChild;
+  Right := Tree^.Nodes[Node].LastChild;
+
+  if not EmitStringOperand(Left) then
+  begin
+    Fail(ceTypeMismatch, Left);
+    Exit;
+  end;
+  Emit($50);                             { push rax - адреса лівого }
+  if not EmitStringOperand(Right) then
+  begin
+    Fail(ceTypeMismatch, Right);
+    Exit;
+  end;
+  Emit3($48, $89, $C6);                  { mov rsi, rax - праве }
+  Emit($58);                             { pop rax - ліве }
+
+  Emit3($0F, $B6, $08);                  { movzx ecx, byte [rax] }
+  Emit3($0F, $B6, $16);                  { movzx edx, byte [rsi] }
+  Emit3($41, $89, $C8);                  { mov r8d, ecx }
+  Emit2($39, $D1);                       { cmp ecx, edx }
+  Emit4($44, $0F, $4F, $C2);             { cmovg r8d, edx - r8 = min }
+  Emit3($45, $31, $C9);                  { xor r9d, r9d - індекс }
+  Emit3($45, $31, $DB);                  { xor r11d, r11d - результат }
+
+  Loop := Size;
+  Emit3($4D, $39, $C1);                  { cmp r9, r8 }
+  LoopDone := Jump($0F, $83);            { jae LoopDone }
+  Emit4($46, $0F, $B6, $54);             { movzx r10d, byte [rax+r9+1] }
+  Emit2($08, $01);
+  Emit4($42, $0F, $B6, $7C);             { movzx edi, byte [rsi+r9+1] }
+  Emit2($0E, $01);
+  Emit3($41, $39, $FA);                  { cmp r10d, edi }
+  Differ := Jump($0F, $85);              { jne Differ }
+  Emit3($49, $FF, $C1);                  { inc r9 }
+  JumpBack($E9, 0, Loop);
+
+  { Байти різні: прапорці cmp r10d, edi ще дійсні, jne їх не змінює. }
+  Land(Differ);
+  Emit4($41, $BB, $01, $00);             { mov r11d, 1 }
+  Emit2($00, $00);
+  JePos := Jump($0F, $83);               { jae SkipNeg - ліве більше }
+  Emit4($41, $BB, $FF, $FF);             { mov r11d, -1 }
+  Emit2($FF, $FF);
+  Land(JePos);
+  SkipNeg := Jump($E9, 0);               { jmp Finish }
+
+  { Спільний префікс збігся - вирішує довжина. }
+  Land(LoopDone);
+  Emit2($39, $D1);                       { cmp ecx, edx }
+  JePos := Jump($0F, $84);               { je Finish - рівні }
+  Emit4($41, $BB, $01, $00);             { mov r11d, 1 }
+  Emit2($00, $00);
+  JaPos := Jump($0F, $87);               { ja Finish - ліве довше }
+  Emit4($41, $BB, $FF, $FF);             { mov r11d, -1 }
+  Emit2($FF, $FF);
+  Land(JePos);
+  Land(JaPos);
+  Land(SkipNeg);
+
+  Emit4($41, $83, $FB, $00);             { cmp r11d, 0 }
+  Emit3($0F, ComparisonCode(Op, False), $C0);
+  Emit3($0F, $B6, $C0);                  { movzx eax, al }
+end;
+
 function Binary(Node: TAstNodeId; Op: LongInt): TExpr;
 var
   Left, Right: TAstNodeId;
@@ -4133,6 +4359,11 @@ begin
   Result.IsConst := False;
   Left := Tree^.Nodes[Node].FirstChild;
   Right := Tree^.Nodes[Node].LastChild;
+
+  { Порівняння рядків - окремий шлях: інакше `S = T` дійшло б до порівняння
+    вказівників, а `S = 'abcd'` - до ceTypeMismatch. }
+  if IsComparison(Op) and IsStringOperand(Left) and IsStringOperand(Right) then
+    Exit(StringCompare(Node, Op));
 
   { Конкатенація літералів - це рядок, а не арифметика: адреса з пулу. }
   if (Op = Ord(tkPlus)) and IsStringConcatNode(Node) then
@@ -4402,6 +4633,31 @@ begin
     Fail(ceUnsupported, Node);
 end;
 
+{ Чи це адреса `const`-параметра-АГРЕГАТА (масиву або запису): тільки там
+  `@X` у FPC дає справжнє місце, а не адресу копії. Основа десигнатора -
+  перший ідентифікатор у ланцюжку `Payload`, `Payload[I]`, `Payload.Field`;
+  `@PHw(X)^.Поле` сюди не входить (там основа - виклик приведення). }
+function ConstAggregateAddress(Node: TAstNodeId): Boolean;
+var
+  Inner: TAstNodeId;
+  Symbol: TSymbol;
+begin
+  ConstAggregateAddress := False;
+  Inner := Node;
+  while (Inner >= 0) and
+        (Tree^.Nodes[Inner].Kind in [akExpression, akIndexExpression,
+          akFieldExpression, akDereferenceExpression]) do
+    Inner := Tree^.Nodes[Inner].FirstChild;
+  if (Inner < 0) or (Tree^.Nodes[Inner].Kind <> akIdentifier) then
+    Exit;
+  if not FindSymbol(Inner, Symbol) or not Symbol.ReadOnly then
+    Exit;
+  if (Symbol.Desc < 0) or
+     not (Descs[Symbol.Desc].Kind in [dkArray, dkRecord]) then
+    Exit;
+  ConstAggregateAddress := True;
+end;
+
 function Unary(Node: TAstNodeId; Op: LongInt): TExpr;
 var
   E: TExpr;
@@ -4440,7 +4696,18 @@ begin
     Designator(Tree^.Nodes[Node].FirstChild, D, Writable);
     if Failure <> ceNone then
       Exit;
-    if (D < 0) or not Writable then
+    { Взята адреса не вимагає права запису лише там, де адреса справжня:
+      FPC передає `const`-параметр-АГРЕГАТ (масив, запис) покажчиком, тож
+      `@Payload[0]` для `const Payload: TBlockPayload` - це адреса самого
+      елемента. Саме так рахує контрольну суму `kernel/wsm_block.pas:262`;
+      доти тут була відмова `ceTypeMismatch`, і через неї не
+      кодогенерувався весь `wsm_block.pas` та тринадцять модулів, що його
+      тягнуть.
+
+      `const`-СКАЛЯР лишається відмовою: FPC передає його значенням, тож
+      `@V` дає адресу копії, а не місця викликача - мовчки різний образ
+      гірший за відмову (це стереже `refuse_write_const_param_elem`). }
+    if (D < 0) or (not Writable and not ConstAggregateAddress(Tree^.Nodes[Node].FirstChild)) then
     begin
       Fail(ceTypeMismatch, Node);
       Exit;
@@ -5896,7 +6163,7 @@ begin
             Fail(ceUnsupported, Node)
           else
           begin
-            StepField(D, Cursor);
+            StepField(D, Cursor, Writable);
             Cursor := NextOf(Cursor);
           end;
         end;
@@ -6023,7 +6290,7 @@ begin
       if Descs[D].ShortStr and IsStringOperandNode(ValueNode) then
       begin
         Emit($50);                       { push адреси призначення }
-        EmitStringOperand(ValueNode);
+        EmitStringOperandAddress(ValueNode);
         if Failure <> ceNone then
           Exit;
         Emit($59);                       { pop rcx: адреса призначення }
