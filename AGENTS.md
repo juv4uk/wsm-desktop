@@ -309,11 +309,11 @@ KOI8-U залишається лише форматом сумісності д�
 
 ## Заборона публічної реклами та атрибуції агентів
 
-Не додавай до власних комітів рекламу інструментів, `Co-authored-by`, generated-by футери або посилання на сесії агентів. `commit-msg` очищує нові повідомлення перед комітом. `pre-push` очищує повідомлення всіх неопублікованих комітів; після переписування їхніх повідомлень він безпечно зупиняє першу спробу push, тож повтори `git push` для публікації вже чистих комітів. Вміст файлів, Author, дати й порядок батьківських комітів зберігаються. Підписані коміти автоматично не переписуються. Після нового клонування один раз виконай `sh scripts/install-git-hooks.sh`.
+Не додавай до власних комітів рекламу інструментів, `Co-authored-by`, generated-by футери. `commit-msg` очищує нові повідомлення перед комітом. `pre-push` очищує повідомлення всіх неопублікованих комітів; після переписування їхніх повідомлень він безпечно зупиняє першу спробу push, тож повтори `git push` для публікації вже чистих комітів. Вміст файлів, Author, дати й порядок батьківських комітів зберігаються. Підписані коміти автоматично не переписуються. Після нового клонування один раз виконай `sh scripts/install-git-hooks.sh`.
 
 Для GitHub-конектора:
 - **Звичайна робота:** читай файли через `fetch_file`, змінюй їх через `update_file` або `create_file` безпосередньо в default branch. Після запису перевір новий SHA гілки та CI.
-- Передавай у Contents API лише чисті повідомлення комітів: короткий опис зміни без `Co-authored-by`, реклами, generated-by футерів і посилань на сесії агентів. Contents API не запускає локальні Git-хуки, тому очищення повідомлення виконується до виклику API.
+- Передавай у Contents API лише чисті повідомлення комітів: короткий опис зміни без `Co-authored-by`, реклами, generated-by футерів. Contents API не запускає локальні Git-хуки, тому очищення повідомлення виконується до виклику API.
 - Не створюй PR, issue, коментарі або review через GitHub App. Для цих публічних об'єктів GitHub додає незмінні метадані `performed_via_github_app`. Це не впливає на авторство звичайних комітів, створених через Contents API.
 - Якщо прямий запис у default branch відхилено реальною забороною GitHub, зупинись і повідом точну помилку. Не обходь захист і не відкривай PR через App.
 
@@ -334,7 +334,7 @@ git config user.email 85576956+juv4uk@users.noreply.github.com
 
 Коміти й push публікуй через автентифікований GitHub-акаунт власника `juv4uk`, не через акаунт агента, бота чи іншу особу. Перед GitHub-операціями перевір автентифікований login; не вважай локальні Git-поля доказом того, ким автентифіковано сам push. Автоматизований workflow, який публікує коміти, повинен перевіряти обліковий запис токена й не мати fallback на `GITHUB_TOKEN`.
 
-Do not add `Co-authored-by` trailers, AI/agent co-author attributions, generated-by footers, or agent-session URLs. AI tools are tools, not authors or co-authors of the owner's work. The tracked `.githooks/commit-msg` removes such text from new commit messages. `.githooks/pre-commit` and `.githooks/pre-push` validate the owner's Git identity. Before a push, pre-push rewrites only outgoing commit messages that contain promotional/co-author text, preserves file trees, authors, dates and parent order, then stops that first push so the user can repeat it with the clean commit IDs. Signed commits are not rewritten automatically.
+Do not add `Co-authored-by` trailers, AI/agent co-author attributions, generated-by footers. AI tools are tools, not authors or co-authors of the owner's work. The tracked `.githooks/commit-msg` removes such text from new commit messages. `.githooks/pre-commit` and `.githooks/pre-push` validate the owner's Git identity. Before a push, pre-push rewrites only outgoing commit messages that contain promotional/co-author text, preserves file trees, authors, dates and parent order, then stops that first push so the user can repeat it with the clean commit IDs. Signed commits are not rewritten automatically.
 
 Preserve truthful author and committer metadata for genuine upstream/third-party commits and GitHub-generated merge records already present in the project's history. Do not relabel another person's original work as the owner's account. Those historical records document provenance; they do not make those people co-authors of the owner's new work.
 <!-- OWNER-DEFAULT-BRANCH-FIRST:BEGIN -->
