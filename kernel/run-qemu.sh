@@ -345,8 +345,8 @@ wait_more "WSM-WM MENU closed" "$menu_closed_before"
 # Ctrl+Alt+Del opens system actions. Three forward Tabs select Settings from
 # the safe default Cancel button; Enter opens Settings -> Screen; Up chooses
 # 480x270; Enter applies it with a ten-second rollback.
-small_marker="WSM-K1 SCREEN canvas=480x270 scale=2"
-default_marker="WSM-K1 SCREEN canvas=960x540 scale=1"
+small_marker="WSM-K1 SCREEN canvas=480x270 scale=4"
+default_marker="WSM-K1 SCREEN canvas=960x540 scale=2"
 opened_before=$(seen "WSM-WM OPENED id=")
 small_before=$(seen "$small_marker")
 default_before=$(seen "$default_marker")
