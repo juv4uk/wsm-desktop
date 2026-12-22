@@ -86,6 +86,17 @@ begin
      not Aligned(PdptPhys) or not Aligned(PdPhys) or not Aligned(PtPhys) or
      (PdptPhys=PdPhys) or (PdptPhys=PtPhys) or (PdPhys=PtPhys) then
   begin Error:=mmeBadTable; Exit; end;
+  { Ті самі три сторінки, але тепер як вказівники: фізичні адреси вище вже
+    перевірені на розбіжність, а вказівники - ні. Publish заповнює кожну з них
+    через FillChar, тож Pdpt=Pd=Pt давав успіх із вікном, де PDPT[0] містить
+    кадр BAR із PTE-прапорцями замість запису таблиці, а Pdpt=Pml4 затирав
+    живу кореневу таблицю (512 записів) і все одно повертав успіх. Фізичної
+    адреси самої Pml4 модуль не отримує, тож відрізнити її від таблиці інакше
+    ніж за вказівником не може. Розбіжність вказівників нічого не звужує для
+    правильного викликача: усі чотири сторінки і так мусять бути різні. }
+  if (Pml4=Pdpt) or (Pml4=Pd) or (Pml4=Pt) or (Pdpt=Pd) or (Pdpt=Pt) or
+     (Pd=Pt) then
+  begin Error:=mmeBadTable; Exit; end;
   W.Pml4:=Pml4; W.Pdpt:=Pdpt; W.Pd:=Pd; W.Pt:=Pt;
   W.PdptPhys:=PdptPhys; W.PdPhys:=PdPhys; W.PtPhys:=PtPhys;
   W.CheckContext:=CheckContext; W.IsRam:=IsRam;
