@@ -556,6 +556,9 @@ jobs:
       - name: K6 VirtIO 1.0 над PCI для блочного пристрою, самотест
         run: build/fpc/wsm_virtio_blk_pci_selftest
 
+      - name: K6 сирі сектори → блоки Комори, самотест
+        run: build/fpc/wsm_komora_blk_io_selftest
+
       - name: Читання RSDP зі структури завантажувача, самотест
         run: build/fpc/wsm_bootinfo_selftest
 
@@ -588,6 +591,9 @@ jobs:
 
       - name: Місток «стіл Вішні → поверхня GOP», самотест (K3)
         run: build/fpc/wsm_scene_bridge_selftest
+
+      - name: Full HD GOP framebuffer verifier self-test (scales 1..4)
+        run: build/fpc/wsm_kernel_frame_ppm_verify --selftest
 
       - name: Самоперевірка засобу свіжості гілки
         run: build/fpc/wsm_branch_freshness --selftest
@@ -746,8 +752,9 @@ jobs:
           grep -Fxq "qemu_termination=monitor-quit" "$evidence/acceptance.txt"
           grep -Fxq "acceptance_result=PASS" "$evidence/acceptance.txt"
           grep -Fxq "frame_golden=PASS" "$evidence/acceptance.txt"
+          grep -Fxq "gop_full_hd=PASS" "$evidence/acceptance.txt"
           grep -Fq "UEFI QEMU DVD-ROM" "$evidence/serial.log"
-          for marker in             "WSM-K0 FRAME status=ok"             "WSM-K1 EXCEPTIONS=READY"             "WSM-K1 TIMER=PASS"             "WSM-K1 INPUT=READY"             "WSM-K1 LOOP=READY"             "WSM-WM MOVED"             "WSM-WM MENU sel=1"             "WSM-WM WHISKER OPEN"             "WSM-WM WHISKER ACTION=PASS"             "WSM-EXCEPTION vector=0x00000002 error=0x00000000"; do
+          for marker in             "WSM-K0 GOP width=1920 height=1080"             "WSM-K0 GOP full_hd=pass"             "WSM-K0 FRAME status=ok"             "WSM-K1 EXCEPTIONS=READY"             "WSM-K1 TIMER=PASS"             "WSM-K1 INPUT=READY"             "WSM-K1 LOOP=READY"             "WSM-WM MOVED"             "WSM-WM MENU sel=1"             "WSM-WM WHISKER OPEN"             "WSM-WM WHISKER ACTION=PASS"             "WSM-EXCEPTION vector=0x00000002 error=0x00000000"; do
             grep -Fq "$marker" "$evidence/serial.log" || {
               echo "::error::QEMU evidence missing: $marker"
               exit 1
