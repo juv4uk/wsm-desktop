@@ -66,7 +66,7 @@ while IFS= read -r line || [[ -n "$line" ]]; do
     # local declaration. Raw immediate bytes on the left are never searched.
     if [[ "$line" =~ \|[[:space:]]*(.*)$ ]]; then
       decoded="${BASH_REMATCH[1]}"
-      if [[ "$decoded" =~ (^|[^[:alnum:]])(f32|f64)([^[:alnum:]]|$) ]]; then
+      if [[ "$decoded" =~ (^|[^[:alnum:]_])(f32|f64)(x[0-9]+)?([^[:alnum:]_]|$) ]]; then
         findings=$((findings + 1))
         body_findings=$((body_findings + 1))
         affected_bodies["$current_function"]=1
@@ -77,7 +77,7 @@ while IFS= read -r line || [[ -n "$line" ]]; do
     # WABT's decoded section details expose function signatures and globals.
     # Data payload bytes are not printed by -x -d, avoiding string false hits.
     if [[ "$line" =~ ^[[:space:]]*-[[:space:]]*(type|global)\[[0-9]+\].* ]] &&
-       [[ "$line" =~ (^|[^[:alnum:]])(f32|f64)([^[:alnum:]]|$) ]]; then
+       [[ "$line" =~ (^|[^[:alnum:]_])(f32|f64)(x[0-9]+)?([^[:alnum:]_]|$) ]]; then
       findings=$((findings + 1))
       module_findings=$((module_findings + 1))
       printf 'FLOAT module %s\n' "$line"
