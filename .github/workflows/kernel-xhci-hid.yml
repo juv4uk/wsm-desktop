@@ -1,0 +1,42 @@
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
+name: K6 xHCI HID decoder
+on:
+  pull_request:
+    paths:
+      - "kernel/wsm_xhci_hid.pas"
+      - "kernel/wsm_xhci_hid_selftest.lpr"
+      - ".github/workflows/kernel-xhci-hid.yml"
+      - ".github/actions/fpc/**"
+  push:
+    branches: [main]
+    paths:
+      - "kernel/wsm_xhci_hid.pas"
+      - "kernel/wsm_xhci_hid_selftest.lpr"
+      - ".github/workflows/kernel-xhci-hid.yml"
+      - ".github/actions/fpc/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  hid-decoder:
+    name: USB HID Boot decoder self-test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout exact source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Install pinned Free Pascal toolchain
+        uses: ./.github/actions/fpc
+
+      - name: Compile and run the HID decoder self-test
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(fpc -iV)" = "3.3.1"
+          mkdir -p build/fpc
+          fpc -Mobjfpc -Sh -O2 -vewn -FUbuild/fpc -FEbuild/fpc \
+            -Fukernel kernel/wsm_xhci_hid_selftest.lpr
+          build/fpc/wsm_xhci_hid_selftest
