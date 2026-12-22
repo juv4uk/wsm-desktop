@@ -33,6 +33,18 @@ var
   FailLba: LongInt;
   ReadCalls: LongInt;
 
+{ Диск у пам'яті для пошуку розділу: сектор 1 - заголовок GPT, сектор 2 - записи. }
+var
+  GptDisk: array[0..2] of TBlockBuffer;
+
+function ReadGptSector(Context: Pointer; Lba: QWord; var Buffer: TBlockBuffer): Boolean;
+begin
+  FillChar(Buffer, SizeOf(Buffer), 0);
+  if Lba <= 2 then
+    Buffer := GptDisk[Lba];
+  Result := True;
+end;
+
 procedure Check(const Name: string; Passed: Boolean);
 begin
   Inc(Checks);
@@ -152,6 +164,40 @@ end;
 
 { Лічильник запусків: кожен некоректний вміст мусить дати відмову без запису,
   а коректний — рівно одне збільшення, яке переживає повторне читання. }
+procedure CheckPartitionLookup;
+const
+  Head: AnsiString = 'EFI PART';
+  LinuxData: array[0..15] of Byte = ($AF, $3D, $C6, $0F, $83, $84, $72, $47,
+    $8E, $79, $3D, $69, $D8, $47, $7D, $E4);
+var
+  Disk: TKomoraSectorSource;
+  First, Count: QWord;
+  I: LongInt;
+begin
+  FillChar(GptDisk, SizeOf(GptDisk), 0);
+  FillChar(Disk, SizeOf(Disk), 0);
+  Disk.ReadSector := @ReadGptSector;
+  Disk.SectorCount := 4096;
+  Check('disk without GPT is a whole volume',
+    WsmKomoraPartitionFromGpt(Disk, First, Count) = kpNoTable);
+  for I := 1 to 8 do
+    GptDisk[1][I - 1] := Ord(Head[I]);
+  GptDisk[1][72] := 2;      { таблиця з сектора 2 }
+  GptDisk[1][80] := 4;      { чотири записи }
+  GptDisk[1][84] := 128;
+  Check('GPT without a data partition is left alone',
+    WsmKomoraPartitionFromGpt(Disk, First, Count) = kpNone);
+  Move(LinuxData, GptDisk[2][128], 16);
+  GptDisk[2][128 + 32] := 100;                { перший сектор }
+  GptDisk[2][128 + 40] := 119;                { останній }
+  Check('data partition is found and cut to whole blocks',
+    (WsmKomoraPartitionFromGpt(Disk, First, Count) = kpFound) and
+    (First = 100) and (Count = 16));
+  GptDisk[2][128 + 41] := $FF;                { кінець за диском }
+  Check('partition past the end of the disk is refused',
+    WsmKomoraPartitionFromGpt(Disk, First, Count) = kpNone);
+end;
+
 procedure CheckBootsCounter;
 var
   Boots: QWord;
@@ -366,6 +412,7 @@ begin
 
   CheckKomoraFileRead;
   CheckBootsCounter;
+  CheckPartitionLookup;
 
   WriteLn('WSM_KERNEL_KOMORA_SELFTEST checks=', Checks,
     ' failures=', Failures);

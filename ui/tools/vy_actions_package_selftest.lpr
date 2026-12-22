@@ -13,6 +13,7 @@ var
   CardCount, SmallCount: LongInt;
   Card: TCard;
   CE: string;
+  CardText: string;
   Good: string;
 
 procedure Check(const N: string; C: Boolean);
@@ -31,6 +32,31 @@ begin
   S.Contexts := [acWindow];
 end;
 
+
+
+{ Читає текст файлу цілком; False, якщо файлу немає (тест тоді пропускає приклад). }
+function ReadText(const Name: string; out Text2: string): Boolean;
+var
+  F: Text;
+  Line: string;
+begin
+  Text2 := '';
+  Result := False;
+  if not FileExists(Name) then
+    Exit;
+  Assign(F, Name);
+  Reset(F);
+  try
+    while not Eof(F) do
+    begin
+      ReadLn(F, Line);
+      Text2 := Text2 + Line + #10;
+    end;
+  finally
+    Close(F);
+  end;
+  Result := True;
+end;
 
 function Num(V: LongInt): string;
 begin
@@ -135,10 +161,15 @@ begin
   Check('повторна реєстрація тієї самої картки - відмова',
     not CardMenuActionsRegister(R, Card, E) and (E <> ''));
 
-  Check('чуже скорочення відхиляється',
-    CardOf('menu.1.title=Ф' + #10 + 'menu.1.item.1=A|Ctrl+Q|a' + #10, Card, CE) and
+  Check('вільне скорочення пакета приймається',
+    CardOf('menu.1.title=Ф' + #10 + 'menu.1.item.1=A|Ctrl+1|a' + #10, Card, CE) and
+    CardMenuActionSpecs(Card, CardSpecs, CardCount, E) and (CardCount = 1) and
+    CardSpecs[0].Shortcut.Present and (CardSpecs[0].Shortcut.Modifiers = modCtrl));
+  Check('те саме скорочення двічі в картці відхиляється',
+    CardOf('menu.1.title=Ф' + #10 + 'menu.1.item.1=A|Ctrl+1|a' + #10 +
+           'menu.1.item.2=B|Ctrl+1|b' + #10, Card, CE) and
     not CardMenuActionSpecs(Card, CardSpecs, CardCount, E) and
-    (Pos('переліку', E) > 0));
+    (Pos('зайняте', E) > 0));
   Check('скорочення стандартної команди відхиляється',
     CardOf('menu.1.title=Ф' + #10 + 'menu.1.item.1=A|Alt+F4|a' + #10, Card, CE) and
     not CardMenuActionSpecs(Card, CardSpecs, CardCount, E) and
@@ -164,6 +195,31 @@ begin
     (CardCount = 0));
   Check('і реєстрація такої картки - відмова з причиною',
     not CardMenuActionsRegister(R, Card, E) and (Pos('жодної', E) > 0));
+
+
+  { Приклад із дерева: картка "Годинника" мусить проходити ці правила без правок.
+    Читаємо справжній файл, якщо запуск іде з кореня репозиторію. }
+  WriteLn('== Приклад із дерева ==');
+  if ReadText('ui/packages/hodynnyk/package.card', CardText) then
+  begin
+    Check('картка Годинника розбирається', CardParse(CardText, Card, CE));
+    Check('її меню стає трьома діями',
+      CardMenuActionSpecs(Card, CardSpecs, CardCount, E) and (CardCount = 3));
+    Check('розділювач у ній дією не став',
+      (CardSpecs[0].Identifier = 'show.digital') and
+      (CardSpecs[1].Identifier = 'show.analog') and
+      (CardSpecs[2].Identifier = 'window.close'));
+    Check('Ctrl+1 і Ctrl+2 прийняті, хоч їх немає в переліку вбудованих програм',
+      CardSpecs[0].Shortcut.Present and CardSpecs[1].Shortcut.Present and
+      (CardSpecs[0].Shortcut.Key = Ord('1')) and (CardSpecs[1].Shortcut.Key = Ord('2')));
+    ActionRegistryInit(R);
+    Check('її дії реєструються під префіксом пакета',
+      CardMenuActionsRegister(R, Card, E) and
+      (ActionRegistryFindId(R, 'pkg.hodynnyk.show.digital') >= 0) and
+      (ActionRegistryFindId(R, 'pkg.hodynnyk.window.close') >= 0));
+  end
+  else
+    WriteLn('  SKIP  картки Годинника немає в цій теці');
 
 
   WriteLn;
