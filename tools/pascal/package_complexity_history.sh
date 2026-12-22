@@ -16,6 +16,11 @@ HEAD_SHA=$(git rev-parse HEAD)
 BASELINE=6361890f621ee612251a3e55bedd3219bebe4a55
 TAB=$(printf '\t')
 
+# Git builds differ: some print the strict-ISO suffix as +00:00, newer ones as Z.
+normalise_stamp() {
+  printf '%s' "$1" | sed 's/Z$/+00:00/'
+}
+
 validate_registry() {
   while IFS=' ' read -r full_id narinfo; do
     [ -n "$full_id" ] || continue
@@ -127,6 +132,7 @@ EOF_EXTERNAL
     IFS="$TAB" read -r base_epoch base_stamp base_hash <<EOF_BASELINE
 $baseline_record
 EOF_BASELINE
+    base_stamp=$(normalise_stamp "$base_stamp")
     previous_value=$(metric_value "$BASELINE" "$package_id" "$metric" "$source")
     printf '%s\t%s\t%s\t%s\n' "$base_epoch" "$base_stamp" "$base_hash" "$previous_value" >> "$rows"
   fi
@@ -134,6 +140,7 @@ EOF_BASELINE
 
   while IFS="$TAB" read -r epoch stamp commit; do
     [ -n "$commit" ] || continue
+    stamp=$(normalise_stamp "$stamp")
     value=$(metric_value "$commit" "$package_id" "$metric" "$source")
     if [ "$value" != "$previous_value" ]; then
       printf '%s\t%s\t%s\t%s\n' "$epoch" "$stamp" "$commit" "$value" >> "$rows"
