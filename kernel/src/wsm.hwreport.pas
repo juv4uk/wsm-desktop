@@ -9,6 +9,9 @@ unit wsm.hwreport;
 
 interface
 
+uses
+  wsm.acpi;
+
 procedure WsmKernelHwReport(BootInfo: Pointer); cdecl;
 
 { Дані FADT про живлення, які звіт уже прочитав. Окремо не читаємо ACPI
@@ -20,7 +23,6 @@ implementation
 uses
   wsm.serial,
   wsm.bootinfo,
-  wsm.acpi,
   wsm.cpu,
   wsm.memmap,
   wsm.pci;
