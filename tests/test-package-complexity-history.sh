@@ -10,7 +10,7 @@ REPO=$TMP/repo
 
 mkdir -p "$REPO/tools/pascal" "$REPO/kernel/src" "$REPO/ui/src" \
   "$REPO/ui/packages/hodynnyk" "$REPO/ui/packages/vyshneva-theme" \
-  "$REPO/docs/complexity"
+  "$REPO/docs/complexity" "$REPO/bazar"
 cp "$ROOT/tools/pascal/package_complexity_history.sh" "$REPO/tools/pascal/"
 
 cat > "$REPO/docs/complexity/packages.tsv" <<'EOF_REGISTRY'
