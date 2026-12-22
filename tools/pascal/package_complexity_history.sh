@@ -1,37 +1,28 @@
 #!/bin/sh
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
-# Rebuild independent package-structure histories and per-package charts.
-# Uses Git, POSIX shell and standard text tools only; no Python or AWK.
+# Складність наших програм, як її міряв би Вірт: рядки коду без коментарів і
+# розмір готового пакета. Одна таблиця; графік лише там, де є що показати.
+# Git, POSIX shell, стандартні текстові утиліти й наш лічильник на FPC.
 
 set -eu
+export LC_ALL=C
 
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)
 cd "$ROOT"
 
 REGISTRY=docs/complexity/packages.tsv
-CSV_DIR=docs/complexity/package-history
-CHART_DIR=docs/complexity/packages
-HEAD_SHA=$(git rev-parse HEAD)
-# Charts start at the documented baseline; earlier commits predate the metric.
-BASELINE=6361890f621ee612251a3e55bedd3219bebe4a55
-TAB=$(printf '\t')
-
-# Git builds differ: some print the strict-ISO suffix as +00:00, newer ones as Z.
-normalise_stamp() {
-  printf '%s' "$1" | sed 's/Z$/+00:00/'
-}
+PAGE=docs/complexity/packages.md
+CSV=docs/complexity/package-lines.csv
+# Стільки останніх днів із комітами бачить графік.
+DAYS=30
 
 validate_registry() {
   while IFS=' ' read -r full_id narinfo; do
     [ -n "$full_id" ] || continue
     found=
-    while IFS='|' read -r package_id name color metric unit source method; do
-      case "$package_id" in
-        ''|'#'*) continue ;;
-      esac
-      case "$full_id" in
-        "$package_id"-[0-9]*) found=yes ;;
-      esac
+    while IFS='|' read -r package_id name color paths; do
+      case "$package_id" in ''|'#'*) continue ;; esac
+      case "$full_id" in "$package_id"-[0-9]*) found=yes ;; esac
     done < "$REGISTRY"
     if [ "$found" != yes ]; then
       printf '%s\n' "Немає кольору й графіка для пакета $full_id: додайте його до $REGISTRY." >&2
@@ -42,163 +33,85 @@ validate_registry() {
 
 validate_registry
 
-mkdir -p "$CSV_DIR" "$CHART_DIR"
 TMP_DIR=$(mktemp -d /tmp/wsm-package-complexity.XXXXXX)
 trap 'rm -rf "$TMP_DIR"' 0 HUP INT TERM
 
-metric_value() {
-  commit=$1
-  package_id=$2
-  metric=$3
-  source=$4
+${FPC:-fpc} -Mobjfpc -O2 -FU"$TMP_DIR" -FE"$TMP_DIR" -o"wsm_code_lines" \
+  tools/pascal/wsm_code_lines.pas >"$TMP_DIR/fpc.log" 2>&1 || { cat "$TMP_DIR/fpc.log" >&2; exit 1; }
 
-  case "$metric" in
-    pascal-files)
-      case "$package_id" in
-        bazar)
-          files=$(git ls-tree -r --name-only "$commit" -- tools/pascal |
-            grep -E '^tools/pascal/bazar[^/]*\.pas$' |
-            grep -Ev '_selftest\.pas$' || :)
-          ;;
-        kernel)
-          files=$(git ls-tree -r --name-only "$commit" -- kernel |
-            grep -E '^kernel/.*\.pas$' |
-            grep -Ev '_selftest\.pas$' || :)
-          ;;
-        vyshnia)
-          files=$(git ls-tree -r --name-only "$commit" -- ui/src |
-            grep -E '^ui/src/.*\.pas$' |
-            grep -Ev '_selftest\.pas$' || :)
-          ;;
-        *)
-          printf '%s\n' "Невідомий набір Pascal-файлів: $package_id" >&2
-          return 1
-          ;;
-      esac
-      if [ -z "$files" ]; then
-        printf '0'
-      else
-        printf '%s\n' "$files" | wc -l | tr -d '[:space:]'
-      fi
-      ;;
-    pascal-lines)
-      # $source навмисно без лапок: це перелік файлів і тек через пробіл.
-      git ls-tree -r --name-only "$commit" -- $source |
-        grep -E '\.(pas|lpr|inc)$' | grep -Ev '_selftest\.(pas|lpr)$' |
-        while IFS= read -r file; do git show "$commit:$file"; done |
-        sed -E '/^[[:space:]]*$/d' | wc -l | tr -d '[:space:]'
-      ;;
-    config-entries)
-      git show "$commit:$source" 2>/dev/null |
-        sed -nE '/^[A-Za-z][A-Za-z0-9_.-]*=/p' |
-        wc -l | tr -d '[:space:]'
-      ;;
-    *)
-      printf '%s\n' "Невідома метрика: $metric" >&2
-      return 1
-      ;;
-  esac
+# Файли Pascal за переліком шляхів (тека, файл або шаблон), без самотестів.
+pascal_files() { # КОРІНЬ ШЛЯХ...
+  base=$1
+  shift
+  for pattern in "$@"; do
+    for path in "$base"/$pattern; do
+      [ -e "$path" ] || continue
+      find "$path" -type f \( -name '*.pas' -o -name '*.lpr' -o -name '*.inc' \) ! -name '*_selftest.*'
+    done
+  done
 }
 
-while IFS='|' read -r package_id name color metric unit source method; do
-  case "$package_id" in
-    ''|'#'*) continue ;;
-  esac
+# Останній коміт кожного дня за Києвом, від давнього до свіжого.
+TZ=Europe/Kyiv git log --date=format-local:'%Y-%m-%d' --format='%cd %H' HEAD |
+  sort -s -r -u -k1,1 | head -n "$DAYS" | sort -k1,1 > "$TMP_DIR/days"
 
-  page="$CHART_DIR/$package_id.md"
-  csv="$CSV_DIR/$package_id.csv"
+: > "$TMP_DIR/history"
+while read -r day commit; do
+  snapshot=$TMP_DIR/snapshot
+  rm -rf "$snapshot"
+  mkdir "$snapshot"
+  git ls-tree --name-only "$commit" -- tools ui kernel > "$TMP_DIR/tops"
+  git archive "$commit" $(cat "$TMP_DIR/tops") | tar -x -C "$snapshot"
+  while IFS='|' read -r package_id name color paths; do
+    case "$package_id" in ''|'#'*) continue ;; esac
+    [ "$paths" != - ] || continue
+    set -f
+    files=$(set -- $paths; set +f; pascal_files "$snapshot" "$@")
+    set +f
+    [ -n "$files" ] || continue
+    lines=$("$TMP_DIR/wsm_code_lines" $files)
+    modules=$(printf '%s\n' "$files" | grep -c '\.pas$' || :)
+    printf '%s,%s,%s,%s\n' "$day" "$package_id" "$lines" "$modules" >> "$TMP_DIR/history"
+  done < "$REGISTRY"
+done < "$TMP_DIR/days"
+last_day=$(tail -n 1 "$TMP_DIR/days" | cut -d' ' -f1)
 
-  if [ "$metric" = external ]; then
-    cat > "$page" <<EOF_EXTERNAL
-<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
-# $name
+{
+  printf '%s\n' '# SPDX-License-Identifier: LicenseRef-VOLNOSTI' 'day_kyiv,package,code_lines,modules'
+  cat "$TMP_DIR/history"
+} > "$CSV"
 
-**Колір пакета:** \`$color\`
-
-**Статус:** не вимірюється.
-
-$method Версія, розмір архіву або SHA-256 не вимірюють складність компілятора, тому числову лінію не вигадуємо.
-
-\`\`\`mermaid
-flowchart LR
-  A["Немає власного дерева вихідного коду для вимірювання"]
-  style A fill:#FFF7ED,stroke:$color,color:#7C2D12
-\`\`\`
-EOF_EXTERNAL
-    continue
-  fi
-
-  rows="$TMP_DIR/$package_id.rows"
-  : > "$rows"
-  previous_value=
-  history_range=
-  if git cat-file -e "$BASELINE^{commit}" 2>/dev/null &&
-     git merge-base --is-ancestor "$BASELINE" "$HEAD_SHA" 2>/dev/null; then
-    history_range="$BASELINE..HEAD"
-    baseline_record=$(git show -s --format='%ct%x09%cI%x09%H' "$BASELINE")
-    IFS="$TAB" read -r base_epoch base_stamp base_hash <<EOF_BASELINE
-$baseline_record
-EOF_BASELINE
-    base_stamp=$(normalise_stamp "$base_stamp")
-    previous_value=$(metric_value "$BASELINE" "$package_id" "$metric" "$source")
-    printf '%s\t%s\t%s\t%s\n' "$base_epoch" "$base_stamp" "$base_hash" "$previous_value" >> "$rows"
-  fi
-  history=$(git log --date-order --reverse --format='%ct%x09%cI%x09%H' $history_range -- $source)
-
-  while IFS="$TAB" read -r epoch stamp commit; do
-    [ -n "$commit" ] || continue
-    stamp=$(normalise_stamp "$stamp")
-    value=$(metric_value "$commit" "$package_id" "$metric" "$source")
-    if [ "$value" != "$previous_value" ]; then
-      printf '%s\t%s\t%s\t%s\n' "$epoch" "$stamp" "$commit" "$value" >> "$rows"
-    fi
-    previous_value=$value
-  done <<EOF_HISTORY
-$history
-EOF_HISTORY
-
-  ordered_rows=$(LC_ALL=C sort -s -t "$TAB" -k1,1n "$rows")
-  {
-    printf '%s\n' '# SPDX-License-Identifier: LicenseRef-VOLNOSTI'
-    printf '%s\n' 'commit_time,commit,metric_value'
-    while IFS="$TAB" read -r epoch stamp commit value; do
-      [ -n "$commit" ] || continue
-      printf '%s,%s,%s\n' "$stamp" "$commit" "$value"
-    done <<EOF_ROWS
-$ordered_rows
-EOF_ROWS
-  } > "$csv"
-
-  x_labels=
-  values=
-  maximum=0
-  while IFS=, read -r stamp commit value; do
-    case "$stamp" in
-      ''|'#'*|commit_time) continue ;;
+# Розмір опублікованого пакета бере з кешу: це те, що людина справді ставить.
+package_size() {
+  while IFS=' ' read -r full_id narinfo; do
+    case "$full_id" in
+      "$1"-[0-9]*)
+        bytes=$(sed -n 's/^NarSize: //p' "bazar/$narinfo" 2>/dev/null || :)
+        [ -z "$bytes" ] || printf '%s' "$(((bytes + 1023) / 1024))"
+        return 0
+        ;;
     esac
-    label=$(printf '%s' "$stamp" | sed -E \
-      -e 's/^([0-9]{4})-([0-9]{2})-([0-9]{2})T([0-9]{2}:[0-9]{2}):[0-9]{2}Z$/\3.\2 \4 UTC/' \
-      -e 's/^([0-9]{4})-([0-9]{2})-([0-9]{2})T([0-9]{2}:[0-9]{2}):[0-9]{2}([+-][0-9]{2}:[0-9]{2})$/\3.\2 \4 \5/')
-    x_labels="$x_labels\"$label\", "
-    values="$values$value, "
-    if [ "$value" -gt "$maximum" ]; then
-      maximum=$value
-    fi
-  done < "$csv"
-  x_labels=$(printf '%s' "$x_labels" | sed 's/, $//')
-  values=$(printf '%s' "$values" | sed 's/, $//')
-  y_max=$((maximum + 5))
-  [ "$y_max" -ge 5 ] || y_max=5
+  done < bazar/index.txt
+}
 
-  cat > "$page" <<EOF_CHART
-<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
-# $name
+: > "$TMP_DIR/rows"
+: > "$TMP_DIR/charts"
+while IFS='|' read -r package_id name color paths; do
+  case "$package_id" in ''|'#'*) continue ;; esac
+  now=$(grep "^$last_day,$package_id," "$TMP_DIR/history" || :)
+  lines=$(printf '%s' "$now" | cut -d, -f3)
+  modules=$(printf '%s' "$now" | cut -d, -f4)
+  size=$(package_size "$package_id")
+  printf '%s|| %s | %s | %s | %s |\n' "${lines:-0}" "$name" "${lines:-—}" "${modules:-—}" "${size:-—}" >> "$TMP_DIR/rows"
 
-**Колір пакета:** \`$color\`
+  grep ",$package_id," "$TMP_DIR/history" > "$TMP_DIR/one" || continue
+  [ "$(cut -d, -f3 "$TMP_DIR/one" | sort -u | wc -l)" -ge 3 ] || continue
+  x_labels=$(cut -d, -f1 "$TMP_DIR/one" | sed -E 's/^[0-9]+-([0-9]+)-([0-9]+)$/"\2.\1"/' | paste -s -d, -)
+  values=$(cut -d, -f3 "$TMP_DIR/one" | paste -s -d, -)
+  maximum=$(cut -d, -f3 "$TMP_DIR/one" | sort -n | tail -n 1)
+  cat >> "$TMP_DIR/charts" <<EOF_CHART
 
-**Показник:** $unit.
-
-**Методика:** $method
+### $name
 
 \`\`\`mermaid
 ---
@@ -209,40 +122,30 @@ config:
       plotColorPalette: "$color"
 ---
 xychart-beta
-    title "$name"
+    title "$name, рядків коду"
     x-axis [$x_labels]
-    y-axis "$unit" 0 --> $y_max
+    y-axis "рядки" 0 --> $((maximum + maximum / 10 + 1))
     line [$values]
 \`\`\`
-
-Точні дата, час, UTC-зсув, повний SHA коміту та значення — у [CSV](../package-history/$package_id.csv).
 EOF_CHART
 done < "$REGISTRY"
 
 {
-  printf '%s\n' '<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->'
-  printf '%s\n' '# Графіки складності пакетів Bazar'
-  printf '\n%s\n' 'Кожен пакет має постійний колір і окремий показник. Одиниці різні: значення не можна додавати, порівнювати між пакетами або трактувати як рейтинг.'
-  printf '\n| Пакет | Колір | Показник | Останнє значення | Графік |\n'
-  printf '| --- | --- | --- | ---: | --- |\n'
-  while IFS='|' read -r package_id name color metric unit source method; do
-    case "$package_id" in
-      ''|'#'*) continue ;;
-    esac
-    if [ "$metric" = external ]; then
-      current='не вимірюється'
-    else
-      current=$(metric_value "$HEAD_SHA" "$package_id" "$metric" "$source")
-    fi
-    printf '| %s | `%s` | %s | %s | [відкрити](packages/%s.md) |\n' \
-      "$name" "$color" "$unit" "$current" "$package_id"
-  done < "$REGISTRY"
-  printf "\n## Як читати\n"
-  printf '\n%s\n' 'Це перші структурні індикатори, а не повна міра когнітивної складності. Для коду рахується кількість власних Pascal-файлів у межах відповідного пакета; для декларативних пакетів — кількість активних рядків `key=value`; для окремих програм і фреймворків — рядки Pascal без порожніх. Самі одиниці не можна порівнювати між собою.'
-  printf '\n%s\n' 'Кожен пакет із `bazar/index.txt` мусить мати рядок у реєстрі `packages.tsv`; генератор завершується помилкою, якщо для нового пакета ще не визначено колір і показник.'
-  printf '\n%s\n' 'Поточні базові точки зафіксовано на коміті `6361890f621ee612251a3e55bedd3219bebe4a55` (22.12.2026). Генератор зберігає в історії лише зміни значення; коміти без зміни метрики не додають штучних точок. Він не переписує історичні дані вручну.'
-  printf '\n%s\n' '**Важливо:** менше модулів чи декларацій не обов’язково означає меншу складність. Графік не є підставою видаляти можливості, код або пакети. Для FPC власний код не вимірюється: це зовнішній бінарний інструментарій.'
+  printf '%s\n' '<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->' '# Складність наших програм' ''
+  printf '%s\n' "Стан на $last_day (за Києвом). Менша програма за тих самих можливостей краща." ''
+  printf '%s\n' '| Програма | Рядків коду | Модулів | Пакет у Bazar, КіБ |' '| --- | ---: | ---: | ---: |'
+  sort -t '|' -k1,1nr -k3 "$TMP_DIR/rows" | cut -d '|' -f2-
+  printf '\n%s\n' '- **Рядки коду**: Pascal без порожніх рядків, коментарів і самотестів. Пояснення не додає складності.'
+  printf '%s\n' '- **Пакет у Bazar**: розмір розпакованого пакета з `bazar/`; «—» означає, що він ще не опублікований. Пакети джерел і бінарні пакети прямо не порівнюються.'
+  printf '%s\n' '- **Модулі** лише довідка: поділ модуля не ускладнює програму.'
+  printf '%s\n' '- Спільний модуль рахується в кожній програмі, яка його несе, тому суми стовпців не мають сенсу.'
+  printf '%s\n' '- Граматика Кісточки: [окремий графік](../../README.md#складність-кісточки).'
+  if [ -s "$TMP_DIR/charts" ]; then
+    printf '\n%s\n' '## Як росли'
+    printf '\n%s\n' 'Лише програми, у яких за показаний час було щонайменше три різні значення.'
+    cat "$TMP_DIR/charts"
+  fi
 } > "$TMP_DIR/packages.md"
 
-mv "$TMP_DIR/packages.md" docs/complexity/packages.md
-printf '%s\n' 'Оновлено пакетні CSV та графіки в docs/complexity/.'
+mv "$TMP_DIR/packages.md" "$PAGE"
+printf '%s\n' "Оновлено $PAGE і $CSV."

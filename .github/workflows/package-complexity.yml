@@ -11,8 +11,7 @@ on:
       - "docs/complexity/README.md"
       - "docs/complexity/packages.md"
       - "docs/complexity/packages.tsv"
-      - "docs/complexity/package-history/**"
-      - "docs/complexity/packages/**"
+      - "docs/complexity/package-lines.csv"
       - "bazar/index.txt"
       - "tests/test-package-complexity-history.sh"
       # Зміни самих програм теж додають точки.
@@ -27,8 +26,7 @@ on:
       - "docs/complexity/README.md"
       - "docs/complexity/packages.md"
       - "docs/complexity/packages.tsv"
-      - "docs/complexity/package-history/**"
-      - "docs/complexity/packages/**"
+      - "docs/complexity/package-lines.csv"
       - "bazar/index.txt"
       - "tests/test-package-complexity-history.sh"
   workflow_dispatch:
@@ -40,7 +38,7 @@ jobs:
   verify:
     name: Verify package graphs and history
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 15
     steps:
       - name: Checkout exact source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -51,6 +49,9 @@ jobs:
         uses: ./.github/actions/fpc-only-runner
       - name: Enforce native hosted-runner boundary
         run: bash scripts/check-runner-runtime.sh
+
+      - name: Install our Free Pascal 3.3.1 package
+        uses: ./.github/actions/fpc
 
       - name: Check shell syntax
         run: |
@@ -65,13 +66,8 @@ jobs:
           set -eu
           sh tools/pascal/package_complexity_history.sh
           test -s docs/complexity/packages.md
-          for package in bazar hodynnyk kernel vyshneva-theme vyshnia; do
-            test -s "docs/complexity/packages/$package.md"
-            test -s "docs/complexity/package-history/$package.csv"
-          done
-          test -s docs/complexity/packages/fpc.md
           mkdir -p "$RUNNER_TEMP/package-complexity"
-          cp -R docs/complexity/packages.md docs/complexity/packages docs/complexity/package-history "$RUNNER_TEMP/package-complexity/"
+          cp docs/complexity/packages.md docs/complexity/package-lines.csv "$RUNNER_TEMP/package-complexity/"
 
       - name: Upload generated package histories
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
@@ -86,9 +82,7 @@ jobs:
     needs: verify
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    concurrency:
-      group: package-complexity-record
+    timeout-minutes: 15
     permissions:
       contents: read
     steps:
@@ -116,13 +110,16 @@ jobs:
       - name: Lock runner commands to FPC and shell
         if: steps.owner-token.outputs.ready == 'true'
         uses: ./.github/actions/fpc-only-runner
+      - name: Install our Free Pascal 3.3.1 package
+        if: steps.owner-token.outputs.ready == 'true'
+        uses: ./.github/actions/fpc
       - name: Regenerate, commit and push
         if: steps.owner-token.outputs.ready == 'true'
         run: |
           set -eu
           for attempt in 1 2 3; do
             sh tools/pascal/package_complexity_history.sh
-            git add -A docs/complexity/packages.md docs/complexity/packages docs/complexity/package-history
+            git add docs/complexity/packages.md docs/complexity/package-lines.csv
             if git diff --cached --quiet; then
               echo "графіки вже свіжі"
               exit 0
