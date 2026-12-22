@@ -60,6 +60,13 @@ function WsmKernelKomoraReadFile(const Entry: TKmDirEntry;
   Нема пакета - KmErrNotFound і жодного запису. }
 function WsmKernelKomoraCountBoot(out Boots: QWord): Integer;
 
+{ Налаштування: пакет wsm.settings, файл settings.conf. Писати можна лише після
+  того, як CountBoot знайшов wsm.state, тобто на власному томі системи. }
+function WsmKernelKomoraStateWritable: Boolean;
+function WsmKernelKomoraSettingsRead(Buffer: Pointer; Max: LongWord;
+  out Len: LongWord): Integer;
+function WsmKernelKomoraSettingsWrite(Data: Pointer; Len: LongWord): Integer;
+
 implementation
 
 type
@@ -69,11 +76,14 @@ var
   Source: TKomoraSectorSource;
   Volume: TKmVolume;
   VolumeOpen: Boolean = False;
+  StateFound: Boolean = False;
   CommitWork: TKmCommitWork;
 
 const
   StatePackage: AnsiString = 'wsm.state';
   BootsName: AnsiString = 'boots';
+  SettingsPackage: AnsiString = 'wsm.settings';
+  SettingsName: AnsiString = 'settings.conf';
 
 function WsmKomoraReadBlockFromSectors(Context: Pointer; Block: QWord;
   Buf: Pointer): Boolean;
@@ -215,6 +225,7 @@ begin
     Exit(KmErrArg);
 
   FillChar(DeviceSource, SizeOf(DeviceSource), 0);
+  StateFound := False;
   DeviceSource.ReadSector := @ReadVirtioSector;
   DeviceSource.WriteSector := @WriteVirtioSector;
   DeviceSource.Flush := @FlushVirtio;
@@ -255,6 +266,22 @@ begin
   Result := KmExtentRead(Volume, Extent, Offset, Count, Buffer, Got);
 end;
 
+function PutAndReopen(const Key: TKmHash; const Name: AnsiString;
+  Data: Pointer; Len: LongWord): Integer;
+var
+  Reopened: Integer;
+begin
+  Result := KmPutFile(Volume, @WriteBlockToSectors, @FlushSectors, Key,
+    @Name[1], Length(Name), Data, Len, CommitWork);
+  { Хоч би чим скінчився запис, далі читаємо те, що справді на диску. }
+  VolumeOpen := False;
+  Reopened := KmOpen(Volume, @WsmKomoraReadBlockFromSectors, @Source,
+    Source.SectorCount div 8);
+  VolumeOpen := Reopened = KmOk;
+  if Result = KmOk then
+    Result := Reopened;
+end;
+
 function WsmKernelKomoraCountBoot(out Boots: QWord): Integer;
 var
   Key: TKmHash;
@@ -289,14 +316,46 @@ begin
     Text[N] := Ord('0') + Got mod 10;
     Got := Got div 10;
   until (Got = 0) or (N = 0);
-  Result := KmPutFile(Volume, @WriteBlockToSectors, @FlushSectors, Key,
-    @BootsName[1], Length(BootsName), @Text[N], SizeOf(Text) - N, CommitWork);
-  { Хоч би чим скінчився запис, далі читаємо те, що справді на диску. }
-  VolumeOpen := False;
-  I := KmOpen(Volume, @WsmKomoraReadBlockFromSectors, @Source, Source.SectorCount div 8);
-  VolumeOpen := I = KmOk;
+  StateFound := True;
+  Result := PutAndReopen(Key, BootsName, @Text[N], SizeOf(Text) - N);
+end;
+
+function WsmKernelKomoraStateWritable: Boolean;
+begin
+  Result := VolumeOpen and StateFound;
+end;
+
+function WsmKernelKomoraSettingsRead(Buffer: Pointer; Max: LongWord;
+  out Len: LongWord): Integer;
+var
+  Key: TKmHash;
+  Root: TKmBlockPtr;
+  Entry: TKmDirEntry;
+  Got: QWord;
+begin
+  Len := 0;
+  if not VolumeOpen then
+    Exit(KmErrNoVolume);
+  Sha256Buf(@SettingsPackage[1], Length(SettingsPackage), Key);
+  Result := WsmKernelKomoraPackage(Key, Root);
+  if Result <> KmOk then
+    Exit;
+  Result := WsmKernelKomoraResolve(Root, @SettingsName[1], Length(SettingsName), Entry);
+  if Result <> KmOk then
+    Exit;
+  Result := WsmKernelKomoraReadFile(Entry, 0, Max, Buffer, Got);
   if Result = KmOk then
-    Result := I;
+    Len := Got;
+end;
+
+function WsmKernelKomoraSettingsWrite(Data: Pointer; Len: LongWord): Integer;
+var
+  Key: TKmHash;
+begin
+  if not WsmKernelKomoraStateWritable then
+    Exit(KmErrNoVolume);
+  Sha256Buf(@SettingsPackage[1], Length(SettingsPackage), Key);
+  Result := PutAndReopen(Key, SettingsName, Data, Len);
 end;
 
 end.
