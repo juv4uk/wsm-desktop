@@ -8,14 +8,18 @@ on:
       - "kernel/src/wsm.acpi.pas"
       - "kernel/src/wsm.power.pas"
       - "kernel/src/wsm.power_x86_64.pas"
+      - "kernel/src/wsm.kernel_power.pas"
       - "kernel/tests/wsm_power_selftest.lpr"
+      - "kernel/tests/wsm_kernel_power_selftest.lpr"
       - ".github/workflows/kernel-power.yml"
   pull_request:
     paths:
       - "kernel/src/wsm.acpi.pas"
       - "kernel/src/wsm.power.pas"
       - "kernel/src/wsm.power_x86_64.pas"
+      - "kernel/src/wsm.kernel_power.pas"
       - "kernel/tests/wsm_power_selftest.lpr"
+      - "kernel/tests/wsm_kernel_power_selftest.lpr"
       - ".github/workflows/kernel-power.yml"
 
 permissions:
@@ -46,6 +50,14 @@ jobs:
             -obuild/kernel/wsm-power-selftest \
             kernel/tests/wsm_power_selftest.lpr
           build/kernel/wsm-power-selftest
+      - name: Compile and run the kernel power bridge witnesses
+        run: |
+          set -euo pipefail
+          fpc -Mobjfpc -Sh -O2 -vewn \
+            -FUbuild/kernel -FEbuild/kernel -Fukernel/src \
+            -obuild/kernel/wsm-kernel-power-selftest \
+            kernel/tests/wsm_kernel_power_selftest.lpr
+          build/kernel/wsm-kernel-power-selftest
       - name: Verify privileged x86 port instructions
         run: |
           set -euo pipefail
