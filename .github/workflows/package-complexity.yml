@@ -1,0 +1,82 @@
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
+name: Package complexity charts
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/package-complexity.yml"
+      - "README.md"
+      - "tools/pascal/package_complexity_history.sh"
+      - "docs/complexity/README.md"
+      - "docs/complexity/packages.md"
+      - "docs/complexity/packages.tsv"
+      - "docs/complexity/package-history/**"
+      - "docs/complexity/packages/**"
+      - "bazar/index.txt"
+      - "tests/test-package-complexity-history.sh"
+  pull_request:
+    paths:
+      - ".github/workflows/package-complexity.yml"
+      - "README.md"
+      - "tools/pascal/package_complexity_history.sh"
+      - "docs/complexity/README.md"
+      - "docs/complexity/packages.md"
+      - "docs/complexity/packages.tsv"
+      - "docs/complexity/package-history/**"
+      - "docs/complexity/packages/**"
+      - "bazar/index.txt"
+      - "tests/test-package-complexity-history.sh"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Verify package graphs and history
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Checkout exact source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+
+      - name: Lock runner commands to FPC and shell
+        uses: ./.github/actions/fpc-only-runner
+      - name: Enforce native hosted-runner boundary
+        run: bash scripts/check-runner-runtime.sh
+
+      - name: Check shell syntax
+        run: |
+          sh -n tools/pascal/package_complexity_history.sh
+          sh -n tests/test-package-complexity-history.sh
+
+      - name: Test package graph generation
+        run: sh tests/test-package-complexity-history.sh
+
+      - name: Generate full package history
+        run: |
+          set -eu
+          sh tools/pascal/package_complexity_history.sh
+          # Include new generated files in the diff without staging their contents.
+          git add -N docs/complexity/packages.md docs/complexity/packages docs/complexity/package-history
+          git diff --check
+          git diff --exit-code -- docs/complexity/packages.md docs/complexity/packages docs/complexity/package-history
+          test -s docs/complexity/packages.md
+          for package in bazar hodynnyk kernel vyshneva-theme vyshnia; do
+            test -s "docs/complexity/packages/$package.md"
+            test -s "docs/complexity/package-history/$package.csv"
+          done
+          test -s docs/complexity/packages/fpc.md
+          mkdir -p "$RUNNER_TEMP/package-complexity"
+          cp -R docs/complexity/packages.md docs/complexity/packages docs/complexity/package-history "$RUNNER_TEMP/package-complexity/"
+
+      - name: Upload generated package histories
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: package-complexity-history
+          path: ${{ runner.temp }}/package-complexity
+          if-no-files-found: error
+          retention-days: 7

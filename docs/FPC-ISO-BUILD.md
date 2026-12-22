@@ -11,10 +11,17 @@
 Спершу зібрати ядро або активні шари FPC:
 
 ```sh
-bash kernel/build-uefi-image.sh kernel/out
+FPC_HOST_COMPILER=/path/to/fpc-3.3.1/bin/fpc \
+FPC_COMPILER=/path/to/ppcrossx64 \
+FPC_RTL=/path/to/x86_64-embedded/rtl \
+  bash kernel/build-uefi-image.sh kernel/out
 # або
-make fpc-system
+make fpc-system FPC=/path/to/fpc-3.3.1/bin/fpc \
+  FPC_COMPILER=/path/to/ppcrossx64 \
+  FPC_RTL=/path/to/x86_64-embedded/rtl
 ```
+
+`kernel/build-uefi-image.sh` компілює `kernel/tools/wsm_boot_config.lpr` native FPC 3.3.1. Утиліта формує 133-байтовий BootConfig з незмінного pinned шаблону й задає UEFI мінімум 1920×1080. Ядро після handoff приймає тільки точні 1920×1080; інший режим завершує старт із відмовою. Pinned `BOOTX64.EFI` не перебудовується й не патчиться. QEMU acceptance має підтвердити фактичні розміри через BootInfo — самі аргументи EDID не є доказом.
 
 Далі спакувати:
 

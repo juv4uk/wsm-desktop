@@ -47,7 +47,8 @@ run() {
   local log="$OUT/$name.serial.txt" vars="$OUT/$name.vars.fd" pid
   cp "$OVMF_VARS" "$vars"
   : > "$log"
-  local args=(-machine q35 -accel tcg -cpu qemu64 -m 1024 -display none -vga std
+  # Keep OVMF's static GOP mode table at Full HD via an 8-MiB VGA framebuffer.
+  local args=(-machine q35 -accel tcg -cpu qemu64 -m 1024 -display none -vga none -device VGA,vga_mem_mb=8,edid=on,xres=1920,yres=1080
     -drive "if=pflash,unit=0,format=raw,readonly=on,file=$OVMF_CODE"
     -drive "if=pflash,unit=1,format=raw,file=$vars"
     -drive "format=raw,file=$IMAGE,snapshot=on"
@@ -71,6 +72,12 @@ run() {
   kill "$pid" 2>/dev/null || true
   wait "$pid" 2>/dev/null || true
   tr -d '\000' < "$log" > "$log.clean" && mv "$log.clean" "$log"
+  if grep -aqF 'WSM-K0 GOP width=1920 height=1080' "$log" &&
+     grep -aqF 'WSM-K0 GOP full_hd=pass' "$log"; then
+    pass "$name: exact Full HD GOP handoff"
+  else
+    fail "$name: exact Full HD GOP handoff is missing"
+  fi
 }
 
 has() { grep -aqE -- "$2" "$OUT/$1.serial.txt"; }

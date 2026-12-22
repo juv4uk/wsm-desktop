@@ -25,6 +25,10 @@ jobs:
         run: bash tests/test-apt-sources.sh
       - name: Kernel must have a single time source
         run: bash tests/test-kernel-clock-source.sh
+      - name: Ecosystem pins must agree with the machine form
+        run: bash tests/test-ecosystem-pins.sh
+      - name: Exact value range boundary stays measured
+        run: bash tests/test-exact-range-boundary.sh
       - name: Standard desktop profile must be unchanged
         shell: bash
         run: |

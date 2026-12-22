@@ -57,6 +57,39 @@ var
 
 { Межа зі змінної середовища: порожньо - лишити усталену, '-' - вимкнути
   перевірку (серія самозбору міряє рух, а не абсолютну межу). }
+{ Джерело модуля з розгорнутими `{$I файл.inc}` з тієї самої теки: драйвер
+  Кісточки включає їх так само, а без цього звіт бачив би неповний модуль. }
+function ReadSource(const Path: string): AnsiString;
+var
+  Lines, Included: TStringList;
+  I: LongInt;
+  Line, IncPath: string;
+begin
+  Result := '';
+  Lines := TStringList.Create;
+  Included := TStringList.Create;
+  try
+    Lines.LoadFromFile(Path);
+    for I := 0 to Lines.Count - 1 do
+    begin
+      Line := Trim(Lines[I]);
+      if (Copy(Line, 1, 4) = '{$I ') and (Copy(Line, Length(Line) - 4, 5) = '.inc}') then
+      begin
+        IncPath := ExtractFilePath(Path) + Copy(Line, 5, Length(Line) - 5);
+        if FileExists(IncPath) then
+        begin
+          Included.LoadFromFile(IncPath);
+          Lines[I] := Included.Text;
+        end;
+      end;
+    end;
+    Result := AnsiString(Lines.Text);
+  finally
+    Included.Free;
+    Lines.Free;
+  end;
+end;
+
 function FloorFromEnv(const Name: string; Default: LongInt): LongInt;
 var
   Raw: string;
@@ -194,7 +227,6 @@ var
   procedure LoadDeps(const Dir: string; const Text: AnsiString; Depth: LongInt);
   var
     Names: TStringList;
-    DepText: TStringList;
     DepPath: string;
     DepSource: AnsiString;
     DepError: TParseError;
@@ -230,13 +262,7 @@ var
           Continue;
         end;
         if Count >= KISTOCHKA_MAX_MODULES - 2 then Exit;
-        DepText := TStringList.Create;
-        try
-          DepText.LoadFromFile(DepPath);
-          DepSource := AnsiString(DepText.Text);
-        finally
-          DepText.Free;
-        end;
+        DepSource := ReadSource(DepPath);
         LoadDeps(Dir, DepSource, Depth + 1);
         if Count >= KISTOCHKA_MAX_MODULES - 2 then Exit;
         DepSources[Count] := DepSource;
@@ -340,7 +366,6 @@ end;
 
 procedure OneFile(const Dir, Path: string);
 var
-  F: TStringList;
   SourceText: AnsiString;
   Root: TAstNodeId;
   ParseError: TParseError;
@@ -349,56 +374,50 @@ var
   Name, ErrorSource: string;
 begin
   Name := ExtractFileName(Path);
-  F := TStringList.Create;
-  try
-    F.LoadFromFile(Path);
-    SourceText := F.Text;
-    if not ParseSourceWithAst(PChar(SourceText), Length(SourceText), ReportArena,
-      Root, ParseError) then
+  SourceText := ReadSource(Path);
+  if not ParseSourceWithAst(PChar(SourceText), Length(SourceText), ReportArena,
+    Root, ParseError) then
+  begin
+    Inc(ParseBad);
+    if Ord(ParseError.Code) <= High(ParseByCode) then
+      Inc(ParseByCode[Ord(ParseError.Code)]);
+    WriteLn(Format('  parse NOT_YET %-24s код %d, рядок %d',
+      [Name, Ord(ParseError.Code), ParseError.Line]));
+    Exit;
+  end;
+  Inc(ParseOk);
+  DepFailedName := '';
+  DepFailedLine := 0;
+  MissingList.Clear;
+  if ProbeCodegen(Dir, Path, PChar(SourceText), Length(SourceText), ReportArena, Root,
+    (ReportArena.Nodes[Root].Kind = akProgram),
+    CodeError, ErrorOffset, ErrorModule, ErrorSource, ErrorLine) then
+  begin
+    Inc(CodegenOk);
+    WriteLn(Format('  codegen PASS    %-24s', [Name]));
+  end
+  else
+  begin
+    Inc(CodegenBad);
+    Inc(CodegenByCode[CodeError]);
+    if (CodeError = ceUnknownName) and (DepFailedName <> '') then
     begin
-      Inc(ParseBad);
-      if Ord(ParseError.Code) <= High(ParseByCode) then
-        Inc(ParseByCode[Ord(ParseError.Code)]);
-      WriteLn(Format('  parse NOT_YET %-24s код %d, рядок %d',
-        [Name, Ord(ParseError.Code), ParseError.Line]));
-      Exit;
-    end;
-    Inc(ParseOk);
-    DepFailedName := '';
-    DepFailedLine := 0;
-    MissingList.Clear;
-    if ProbeCodegen(Dir, Path, PChar(SourceText), Length(SourceText), ReportArena, Root,
-      (ReportArena.Nodes[Root].Kind = akProgram),
-      CodeError, ErrorOffset, ErrorModule, ErrorSource, ErrorLine) then
-    begin
-      Inc(CodegenOk);
-      WriteLn(Format('  codegen PASS    %-24s', [Name]));
+      Inc(DepBlockedModules);
+      WriteLn(Format('  codegen DEP_BLOCKED %-20s залежність %s не розібрано, рядок %d',
+        [Name, DepFailedName, DepFailedLine]));
     end
+    else if ErrorSource <> '' then
+      WriteLn(Format('  codegen NOT_YET %-24s %s, %s: рядок %d, байт %d (модуль %d)%s',
+        [Name, CodeErrorName(CodeError), ExtractFileName(ErrorSource),
+         ErrorLine, ErrorOffset, ErrorModule, MissingSuffix]))
     else
-    begin
-      Inc(CodegenBad);
-      Inc(CodegenByCode[CodeError]);
-      if (CodeError = ceUnknownName) and (DepFailedName <> '') then
-      begin
-        Inc(DepBlockedModules);
-        WriteLn(Format('  codegen DEP_BLOCKED %-20s залежність %s не розібрано, рядок %d',
-          [Name, DepFailedName, DepFailedLine]));
-      end
-      else if ErrorSource <> '' then
-        WriteLn(Format('  codegen NOT_YET %-24s %s, %s: рядок %d, байт %d (модуль %d)%s',
-          [Name, CodeErrorName(CodeError), ExtractFileName(ErrorSource),
-           ErrorLine, ErrorOffset, ErrorModule, MissingSuffix]))
-      else
-        { Зсув належить модулю-залежності, а не файлу під тестом. Друкувати
-          його як "байт" без позначки означало б посилати читача шукати
-          місце в чужому файлі: саме так байт 8435 лягав за кінець
-          wsm.kheap.pas. }
-        WriteLn(Format('  codegen NOT_YET %-24s %s, байт %d у залежності %d%s',
-          [Name, CodeErrorName(CodeError), ErrorOffset, ErrorModule,
-           MissingSuffix]));
-    end;
-  finally
-    F.Free;
+      { Зсув належить модулю-залежності, а не файлу під тестом. Друкувати
+        його як "байт" без позначки означало б посилати читача шукати
+        місце в чужому файлі: саме так байт 8435 лягав за кінець
+        wsm.kheap.pas. }
+      WriteLn(Format('  codegen NOT_YET %-24s %s, байт %d у залежності %d%s',
+        [Name, CodeErrorName(CodeError), ErrorOffset, ErrorModule,
+         MissingSuffix]));
   end;
 end;
 
