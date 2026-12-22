@@ -8,18 +8,18 @@ FPC-ядро, що завантажується з UEFI й одразу пока
 powershell -File kernel\run-qemu.ps1
 ```
 
-Типово QEMU наближено до машини власника: 960x540, SATA й NVMe з порожніми дисками, миша без захоплення. `-FullScreen` на весь екран, `-Usb` для USB-вводу (ядро його ще не чує), `-Plain` для малої простої машини, `-Update` для свіжого образу з CI. Що QEMU повторити не вміє, описано на початку скрипта.
+Типово QEMU використовує точний GOP 1920x1080 (Full HD), SATA й NVMe з порожніми дисками та мишу без захоплення. Іншу фізичну роздільну здатність ядро не приймає. `-FullScreen` на весь екран, `-Usb` для USB-вводу (ядро його ще не чує), `-Plain` для малої простої машини, `-Update` для свіжого образу з CI. Що QEMU повторити не вміє, описано на початку скрипта.
 
 ## Стан
 
-Перевіряється в OVMF/QEMU на кожну зміну; на фізичному залізі не запускалось.
+Перевіряється в OVMF/QEMU на кожну зміну. Перший фізичний UEFI boot власник підтвердив 20.12.2026 на Gigabyte H170 Gaming 3: Вишня показала базову GOP-поверхню (`H170-OBSERVED`). Це не є доказом фізичного режиму 1920x1080 або повної роботи пристроїв. QEMU-приймальня тепер вимагає рівно 1920x1080 і відмовляє на іншій геометрії; фізичний Full HD acceptance ще має виконати власник.
 
-- є: GOP, власна купа, таймер 1000 Гц, PS/2 і абсолютна миша (`vmmouse`), звіт CPU/пам'яті/ACPI/PCI;
+- є в QEMU: GOP framebuffer рівно 1920x1080, власна купа, таймер 1000 Гц, PS/2 і абсолютна миша (`vmmouse`), звіт CPU/пам'яті/ACPI/PCI; фізичне функціональне приймання введення ще не проведене;
 - є: стіл зі значками й меню, вікна, клавіатурні скорочення (той самий `vy_core`, що на хості);
 - є лише в QEMU: VirtIO-диск (сектор 0: читання, а на scratch-диску запис), див. [K6](K6-VIRTIO-BLK.md); рядок про нього є на сторінці "Система";
 - є лише в QEMU: SATA (AHCI), лише читання: на віртуальній машині `IDENTIFY` і сектор 0, на фізичній лише огляд регістрів, див. [K6-AHCI](K6-AHCI.md); рядок про нього теж на сторінці "Система";
 - є лише в QEMU: NVMe, лише читання: на віртуальній машині `Identify` і сектор 0, на фізичній лише огляд регістрів, див. [K6-NVME](K6-NVME.md); рядок про нього теж на сторінці "Система";
-- нема: USB, читання фізичних дисків (NVMe і AHCI лише огляд), мережі, звуку, тому вікна показують "немає" замість даних; налаштування не переживають перезапуск.
+- не реалізовано або не доведено наскрізно: USB HID, нативна мережа, звук, монтування файлової системи й постійне сховище; налаштування не переживають перезапуск.
 
 ## Будова
 
@@ -31,7 +31,7 @@ powershell -File kernel\run-qemu.ps1
 - `wsm.cpu`, `wsm.memmap`, `wsm.pci`, `wsm.acpi`, `wsm.hwreport`: що за залізо ([ADR 0033](../docs/decisions/0033-hardware-oriented-system.md)).
 - `wsm_block`, `wsm_dma*`, `wsm_pci_*`, `wsm_virtio_*`, `wsm_mmio_map`, `wsm_block_info`, `wsm.kernel_virtio`: блоки, PCI, DMA і VirtIO-диск ([K6](K6-VIRTIO-BLK.md)); `wsm_ahci`, `wsm.kernel_ahci`, `wsm.kernel_hw`: SATA ([K6-AHCI](K6-AHCI.md)); `wsm_nvme`, `wsm.kernel_nvme`: NVMe ([K6-NVME](K6-NVME.md)).
 
-Відмова на старті друкує в COM1 `WSM-K0 FRAME status=fail code=N`: `1` нема придатного framebuffer, `2` GOP-поверхня не пройшла перевірку, `3` екран менший за 960x540.
+Відмова на старті друкує в COM1 `WSM-K0 FRAME status=fail code=N`: `1` нема придатного framebuffer, `2` GOP-поверхня не пройшла перевірку, `3` екран менший за логічне полотно, `4` UEFI не передав рівно 1920x1080.
 
 ## Походження
 
@@ -43,6 +43,7 @@ Upstream inputs зафіксовані на `f5b78005d448d91bb3f1e3688e49cd47bc4
 - `kernel/src/wsm.gop_surface.pas`: `wsm-os-lisp/src/wsm.gop_surface.pas`.
 - `kernel/src/wsm.desktop.pas`: місток між `ui/src/vy_wm` і GOP ([ONE-WM.md](ONE-WM.md)).
 - `kernel/fetch-bootloader.sh` отримує `artifacts/bootx64.efi` (blob SHA `6178ad2aec669fa0727552c37c5bd16d7fa81ef4`) та `src/bootloader-config.bin` (blob SHA `3eec812997bbd748b9fb8ae5dd9694985f32181b`) після перевірки Git blob ID.
+- `kernel/tools/wsm_boot_config.lpr` (native FPC 3.3.1) створює WSM BootConfig із незмінного 133-байтового шаблону: тільки minimum framebuffer width/height стають 1920/1080. Результат має pinned Git blob SHA `3fd90484f01ed0840f248392cc6028a2c06f811b`; ядро вбудовує саме його й побайтно звіряє `.bootloader-config` після link. Pinned `BOOTX64.EFI` не перебудовується й не патчиться; upstream minimum-поля є нижньою межею, тому ядро окремо перевіряє фактичний `BootInfo` і зупиняється, якщо розмір не рівно 1920x1080.
 - Після link `.bootloader-config` витягується з готового ELF, перевіряється розмір `133` байти й виконується побайтове порівняння з pinned config; завантаження файлу саме по собі не вважається доказом.
 
 ABI описано в `docs/TARGET-BOOT-HANDOFF-ABI.md` і `docs/GOP-CONSOLE.md`; framebuffer layout виміряний для `bootloader_api 0.11.17`.
