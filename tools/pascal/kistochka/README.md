@@ -539,8 +539,16 @@ legacy-входів: воно не декодує байти й не дозво�
    окремі відмови, не тиха підміна: `S[i] := 'x'` (`refuse_ansistring_index_write`),
    конкатенація `S + T` (`refuse_ansistring_concat`) і `SetLength`
    (`refuse_ansistring_setlength`) вимагають блока, яким володієш, а не сталої в пулі.
-   Це знімає відмову на `{$H+}`-модулях `kistochka_koi8u_literals.pas` і
-   `kistochka_kernel_report.pas`: наступна їхня стіна - `uses SysUtils, Classes`.
+   Це знімало відмову на `{$H+}`-модулях `kistochka_koi8u_literals.pas` і
+   `kistochka_kernel_report.pas`, де наступною стіною був `uses SysUtils, Classes`.
+   `kistochka_koi8u_literals.pas` більше цієї стіни не має: файл читається
+   open/read/close, каталог - `getdents64`, аргументи - `/proc/self/cmdline`,
+   вивід - без `Format`, тож модуль збирається Кісточкою (межа `codegen=15/16`
+   у `tests/selfbuild-baseline.txt`). Дорогою кодогенератор навчився того, що
+   FPC mode дозволяє завжди: вказівник будь-якого типу сумісний з будь-яким
+   іншим вказівником (фікстура `kernel_pointer_arg_types`). `var`-параметр
+   лишається точно типовим. Стіною лишився `kistochka_kernel_report.pas`
+   (`cwstring`).
    Це знімає `SayModel(const S: string)` у `kernel/src/wsm.kernel_ahci.pas` і
    `kernel/src/wsm.kernel_nvme.pas`.
 
