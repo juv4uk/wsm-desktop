@@ -8461,8 +8461,13 @@ begin
 
   if AsmRoutine then
   begin
-    { assembler; nostackframe: без пролога й епілога, `ret` пише автор. }
+    { assembler; nostackframe: без пролога й епілога. `ret` дописує генератор,
+      як FPC: у ядрі є routines без явного `ret` (wsm.rtc.pas: CmosRead
+      закінчується на `in al, 71h`), і без цього рядка керування провалювалось
+      у наступну routine - образ збирався, а програма падала. Явний `ret` у
+      тілі лишається дозволеним: тоді дописаний стоїть недосяжним. }
     Statement(Body);
+    Emit($C3);                           { ret }
     AsmRoutine := False;
     Current := -1;
     LocalCount := 0;
