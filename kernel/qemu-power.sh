@@ -14,6 +14,10 @@
 #   shutdown  Ctrl+Alt+Backspace: ядро видає ACPI S5, QEMU завершується сам.
 #   reboot    Ctrl+Alt+Delete: ядро видає reset, із `-no-reboot` QEMU теж завершується.
 #
+# Маркер «requested» ядро друкує до запису в порт: S5 і reset гасять машину
+# одразу, тому рядок після команди може не встигнути в серіал. Доказом
+# виконання є те, що машина пішла сама.
+#
 # Що це доводить: шлях «подія вводу → виконавець живлення → порт» працює в
 # емульованій машині. Чого не доводить: вимкнення на фізичній H170 і те, що
 # пункт меню стола «Вийти» вже намальовано — це окремі кроки.
@@ -85,7 +89,7 @@ scenario() {
   printf 'sendkey %s\n' "$keys" | socat - "UNIX-CONNECT:$sock" > "$OUT/$name.monitor-key.txt" || true
 
   waited=0
-  until grep -aqF "WSM-POWER action=$action result=ok" "$log" 2>/dev/null; do
+  until grep -aqF "WSM-POWER action=$action requested" "$log" 2>/dev/null; do
     kill -0 "$pid" 2>/dev/null || break
     sleep 1
     waited=$((waited + 1))
@@ -108,10 +112,10 @@ scenario() {
   wait "$pid" 2>/dev/null || true
   tr -d '\000' < "$log" > "$log.clean" && mv "$log.clean" "$log"
 
-  if grep -aqF "WSM-POWER action=$action result=ok" "$log"; then
+  if grep -aqF "WSM-POWER action=$action requested" "$log"; then
     pass "$name: $why"
   else
-    fail "$name: $why (marker WSM-POWER action=$action result=ok is missing)"
+    fail "$name: $why (marker WSM-POWER action=$action requested is missing)"
   fi
   if [[ $exited -eq 1 ]]; then
     pass "$name: machine left by itself after $action"
@@ -132,6 +136,7 @@ if grep -aqF 'WSM-POWER capability shutdown=yes reboot=yes' "$OUT/shutdown.seria
   pass "capability: kernel advertises shutdown and reboot"
 else
   fail "capability: kernel does not advertise both actions"
+  grep -aF 'WSM-POWER capability' "$OUT/shutdown.serial.txt" | head -1
 fi
 
 echo "POWER_QEMU_FAILURES=$failures"

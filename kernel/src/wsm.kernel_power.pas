@@ -85,6 +85,12 @@ begin
     Exit;
   end;
 
+  { Маркер «requested» друкуємо до запису в порт: S5 і reset гасять машину
+    одразу, і рядок після команди може не встигнути в серіал. }
+  Say('WSM-POWER action=');
+  Say(ActionName(Action));
+  Say(' requested'#10);
+
   Error := '';
   case Action of
     osPowerShutdown:
@@ -138,7 +144,11 @@ begin
   if not Capability.CanShutdown then
   begin
     if Bound then
-      Say(' shutdown_reason=no-s5'#10)
+    begin
+      Say(' shutdown_reason=no-s5 step=');
+      SayDec(Info.FailStep);
+      Say(#10);
+    end
     else
       Say(' shutdown_reason=no-ports'#10);
   end
