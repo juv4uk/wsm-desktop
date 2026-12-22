@@ -14,6 +14,21 @@
   відповідальність викликача, бо тут карти пам'яті нема.
 
   Модуль змінює лише один раніше порожній запис PML4 і лише при першому відображенні.
+
+  Дві межі, закриті навмисно:
+
+  1. Той самий PDPT не публікується вдруге. Publish відмовляє з mmeAlreadyPublished,
+     якщо в PML4 (272..510) уже стоїть запис із кадром PdptPhys: інакше два вікна
+     ділили б одну PT зі своїми лічильниками Used, і PTE одного затирав би PTE іншого.
+  2. IsRam питають про цілі сторінки [First, Last], а не про байти запиту, бо
+     відображається завжди ціла сторінка.
+
+  Межа доказу пункту 1, названа чесно: ґард ловить лише ТОЙ САМИЙ PDPT. Вікно зі
+  своїм PDPT, але чужими PD/PT, він не ловить і не може: модуль не має відображення
+  фізична адреса -> вказівник і не тримає стану про опубліковані вікна, а Init
+  перевіряє розбіжність таблиць лише всередині одного вікна. Це лишається на
+  викликачеві. У ядрі його немає: EnsureWindow кличе Init рівно один раз під
+  WindowFailed/WindowReady, тож другого вікна з чужими PD/PT не виникає.
 }
 {$mode objfpc}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
 unit wsm_mmio_map;
@@ -32,7 +47,8 @@ const
 type
   PQWord=^QWord;
   TMmioError=(mmeNone,mmeBadTable,mmeNoFreeSlot,mmeNotInitialized,
-    mmeBadRange,mmeOverflow,mmeIsRam,mmeWindowFull,mmeMissingCheck,mmeNotMapped);
+    mmeBadRange,mmeOverflow,mmeIsRam,mmeWindowFull,mmeMissingCheck,mmeNotMapped,
+    mmeAlreadyPublished);
 
   TMmioIsRam=function(Context:Pointer; Physical,Length:QWord):Boolean; cdecl;
 
@@ -115,6 +131,19 @@ var I,Found:LongInt;
 begin
   Result:=False; Error:=mmeNone;
   if W.Ready then Exit(True);
+  { Init пише в W, а не в PML4, тож викликач може ініціалізувати вікно вдруге на
+    тих самих таблицях (наприклад, після помилки вище за течією). Тоді пошук
+    вільного слота знаходив сусідній слот, публікував у нього той самий PDPT,
+    а FillChar нижче обнуляв Pdpt/Pd/Pt - і вже видані WsmMmioWindowVirtual
+    адреси починали вказувати на інші сторінки, хоча обидва вікна вважали себе
+    справними. Публікація того самого PDPT удруге не потрібна нікому: Unmap
+    немає, тож PDPT, який уже стоїть у PML4, належить живому вікну. Ґард ловить
+    саме тотожність PDPT; вікно зі своїм PDPT і чужими PD/PT лишається на
+    викликачеві - див. межу доказу в шапці модуля. } 
+  for I:=WSM_MMIO_PML4_FIRST to WSM_MMIO_PML4_LAST do
+    if ((W.Pml4[I] and 1)<>0) and
+       ((W.Pml4[I] and WSM_MMIO_FRAME_MASK)=W.PdptPhys) then
+    begin Error:=mmeAlreadyPublished; Exit; end;
   Found:=-1;
   for I:=WSM_MMIO_PML4_LAST downto WSM_MMIO_PML4_FIRST do
     if (W.Pml4[I] and 1)=0 then begin Found:=I; Break; end;
@@ -152,9 +181,16 @@ begin
   if Physical>High(QWord)-(Length-1) then begin Error:=mmeOverflow; Exit; end;
   EndPhys:=Physical+(Length-1);
   if EndPhys>=(QWord(1) shl 52) then begin Error:=mmeBadRange; Exit; end;
-  if W.IsRam(W.CheckContext,Physical,Length) then begin Error:=mmeIsRam; Exit; end;
   First:=Physical and WSM_MMIO_FRAME_MASK;
   Last:=EndPhys and WSM_MMIO_FRAME_MASK;
+  { IsRam питаємо про цілі сторінки, а не про байти запиту: відображається
+    завжди ціла сторінка, тож байтовий запит усередині сторінки, що частково
+    лежить в ОЗП, проходив перевірку, і ОЗП ставала доступною з атрибутами
+    пристрою (RW, PWT+PCD). Межа 2^52 вище вже пропущена, тож Last+4095 не
+    переповнює QWord. Для завантажувача, який будує області посторінково,
+    відповідь та сама; суворіше стає лише там, де сторінка справді змішана. }
+  if W.IsRam(W.CheckContext,First,(Last-First)+WSM_MMIO_PAGE) then
+  begin Error:=mmeIsRam; Exit; end;
   { Кількість сторінок рахуємо в QWord і порівнюємо з межею вікна ДО звуження
     до LongWord. Межа 2^52 вище вже пропущена, тож Pages сягає 2^40, а
     LongWord тримає лише 2^32: діапазон у 2^44 байтів (2^32 сторінок) звужувався
