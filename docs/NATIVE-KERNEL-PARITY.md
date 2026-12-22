@@ -94,6 +94,14 @@ QEMU-функціональні докази з реального UI-шляху
 - Absolute VMMouse polling від'єднано від наявності PS/2 IRQ у циклі опитування, але наведений acceptance не є окремим доказом VMMouse absolute-motion end-to-end.
 - Реальний H170 keyboard/mouse, GPU/scanout, storage та інші периферійні шляхи лишаються **NOT_TESTED** до owner-run перевірки.
 - Native filesystem mount/read/write, persistent Bazar generation switch, install/reboot/rollback і recovery лишаються окремим обсягом #2833.
+
+### Налаштування системи та постійний стан
+
+У хостовій збірці `ui/src/vy_settings.pas` визначає `TPrefs`, перевіряє формат `settings.conf` версії 1 і виконує файлові операції; `ui/src/vy_run.pas` читає його під час старту й записує підтверджені зміни. Це **HOST-IMPLEMENTED**.
+
+У власному ядрі `kernel/src/wsm.desktop.pas` починає з `ScreenCfgDefault` і має обробники для частини змін клавіатури, миші, годинника, робочого столу та логічного полотна. Вони змінюють живий стан, але `wsm.entry.pas` не завантажує `TPrefs` і не зберігає його. Отже нативний статус — **RUNTIME-PARTIAL; PERSISTENCE=NOT_IMPLEMENTED**.
+
+Хостовий шлях `/var/lib/vyshnia/settings.conf` не є API власного ядра. `/bazar` у проєкті задумано як незмінне пакетне сховище, а не місце для довільного змінного стану. Спільна типізована модель і межі майбутнього нативного сховища запропоновані в [ADR 0047](decisions/0047-native-settings-state.md); реалізація залежить від доведеного постійного storage path у #2833.
 ## Що саме працювало раніше й чому цього недостатньо тепер
 
 | Guix/Linux надавав | Що WSM має надати нативно |
@@ -114,7 +122,7 @@ QEMU-функціональні докази з реального UI-шляху
 - Native kernel/hardware: ADR 0032, ADR 0033, #5, #8, #510.
 - UI: ADR 0011, ADR 0014, ADR 0018, ADR 0023, ADR 0034, ADR 0035, #948, #1698–#1705.
 - System services: ADR 0019, ADR 0026, ADR 0038, #1817.
-- Storage/install: ADR 0029, ADR 0032, ADR 0033, ADR 0036, ADR 0044, #1328, #1651–#1655.
+- Storage/install/settings: ADR 0029, ADR 0032, ADR 0033, ADR 0036, ADR 0044, ADR 0047, #1328, #1651–#1655, #2833.
 - External programs: ADR 0016, ADR 0037, #1327, #1658–#1662.
 
 ## Порядок відновлення
