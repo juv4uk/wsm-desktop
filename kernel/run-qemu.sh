@@ -523,6 +523,10 @@ wait_marker "WSM-K0 FRAME status=ok" "$WSM_K0_QEMU_TIMEOUT" || exit 1
 # Ctrl+Alt+Shift+W freezes the loop with interrupts still enabled; the timer
 # interrupt then sees the stale deadline and pulses the reset line itself.
 wait_marker "WSM-WATCHDOG armed timeout=" "$WSM_K1_INPUT_TIMEOUT" || exit 1
+# Клавіша має сенс лише тоді, коли ядро вже ввімкнуло PS/2 і ввійшло в цикл:
+# раніше надісланий байт просто нема кому прочитати.
+wait_marker "WSM-K1 INPUT=READY" "$WSM_K1_INPUT_TIMEOUT" || exit 1
+wait_marker "WSM-K1 LOOP=READY" "$WSM_K1_INPUT_TIMEOUT" || exit 1
 printf 'sendkey ctrl-alt-shift-w\n' | socat - "UNIX-CONNECT:$RECOVERY_MONITOR" > "$RUN/monitor-watchdog.txt"
 wait_marker "WSM-WATCHDOG hang injected" "$WSM_K1_INPUT_TIMEOUT" || exit 1
 wait_marker "WSM-WATCHDOG expired ticks=" "$WSM_K1_INPUT_TIMEOUT" || exit 1
