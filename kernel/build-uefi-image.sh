@@ -9,20 +9,45 @@ ROOT=$(cd "$(dirname "$0")/.." && pwd)
 OUT="${1:-$ROOT/kernel/out}"
 COMPILER="${FPC_COMPILER:-}"
 RTL_DIR="${FPC_RTL:-}"
+HOST_COMPILER="${FPC_HOST_COMPILER:-${FPC_KOI8U_REAL:-${FPC:-}}}"
+if [[ -z "$HOST_COMPILER" ]]; then HOST_COMPILER=$(command -v fpc || true); fi
 fail() { echo "K0-BUILD-FAIL: $1" >&2; exit 1; }
 
 [[ -x "$COMPILER" ]] || fail "FPC_COMPILER is missing or not executable"
 [[ -d "$RTL_DIR" ]] || fail "FPC_RTL does not point to embedded RTL"
-mkdir -p "$OUT/units" "$OUT/bin"
+[[ -x "$HOST_COMPILER" ]] || fail "FPC_HOST_COMPILER must point to pinned native FPC 3.3.1"
+HOST_VERSION=$("$HOST_COMPILER" -iV)
+[[ "$HOST_VERSION" == "3.3.1" ]] || fail "native config generator requires FPC 3.3.1, got $HOST_VERSION"
+mkdir -p "$OUT/units" "$OUT/bin" "$OUT/host-units" "$OUT/host-bin"
 cd "$ROOT"
 
 bash "$ROOT/kernel/fetch-bootloader.sh"
 rm -f "$OUT/units/"*.o "$OUT/units/"*.ppu "$OUT/bin/"* \
-  "$OUT/kernel-x86_64" "$OUT/wsm-k0-uefi.img"
+  "$OUT/host-units/"*.o "$OUT/host-units/"*.ppu "$OUT/host-bin/"* \
+  "$OUT/kernel-x86_64" "$OUT/wsm-k0-uefi.img" "$OUT/bootloader-config.bin"
 
-# Байти налаштування завантажувача вбудовуються в wsm.entry як типізована константа.
+# The immutable EFI loader reads BootConfig from the FPC kernel ELF. Generate
+# the 133-byte WSM config with pinned native FPC; do not rebuild or patch EFI.
+"$HOST_COMPILER" -Mobjfpc -Sh -O2 \
+  -FU"$OUT/host-units" -FE"$OUT/host-bin" \
+  "$ROOT/kernel/tools/wsm_boot_config.lpr" > "$OUT/host-bin/wsm_boot_config.compile.txt" 2>&1 || {
+    cat "$OUT/host-bin/wsm_boot_config.compile.txt" >&2
+    fail "FPC boot config generator compilation failed"
+  }
+"$OUT/host-bin/wsm_boot_config" --selftest
+"$OUT/host-bin/wsm_boot_config" "$ROOT/kernel/boot/bootloader-config.bin" \
+  "$OUT/bootloader-config.bin" > "$OUT/host-bin/wsm_boot_config.generate.txt" 2>&1 || {
+    cat "$OUT/host-bin/wsm_boot_config.generate.txt" >&2
+    fail "FPC boot config generation failed"
+  }
+cat "$OUT/host-bin/wsm_boot_config.generate.txt"
+CONFIG_BLOB_SHA=$(git hash-object "$OUT/bootloader-config.bin")
+[[ "$CONFIG_BLOB_SHA" == "3fd90484f01ed0840f248392cc6028a2c06f811b" ]] || \
+  fail "generated Full HD boot config blob mismatch: $CONFIG_BLOB_SHA"
+
+# Embed the generated config, not the immutable upstream template.
 mkdir -p "$OUT/gen"
-od -An -v -tx1 "$ROOT/kernel/boot/bootloader-config.bin" \
+od -An -v -tx1 "$OUT/bootloader-config.bin" \
   | tr -s ' \n' ' ' | sed 's/^ //; s/ $//; s/ /, $/g; s/^/$/' > "$OUT/gen/bootloader_config.inc"
 
 # Корінь збірки: program wsm_kernel (ADR 0033, H5). Він тягне модулі ядра й "Вишню" з ui/src.
@@ -30,7 +55,7 @@ od -An -v -tx1 "$ROOT/kernel/boot/bootloader-config.bin" \
 # прибирає з vy_wm усе, що про мережу й служби. Без цієї дефініції
 # збиралася б хостова гілка, і перевірка шляху до ядра нічого не варта.
 "$COMPILER" -Tembedded -Px86_64 -n -Sh -dWSM_KERNEL -Fu"$RTL_DIR" \
-  -Fu"$ROOT/kernel/src" -Fu"$ROOT/kernel" -Fu"$ROOT/ui/src" -Fi"$ROOT/ui/src" -Fi"$OUT/gen" \
+  -Fu"$ROOT/kernel/src" -Fu"$ROOT/kernel" -Fu"$ROOT/tools/pascal" -Fu"$ROOT/ui/src" -Fi"$ROOT/ui/src" -Fi"$OUT/gen" \
   -FU"$OUT/units" -FE"$OUT/bin" -Cn -O2 -al \
   "$ROOT/kernel/src/wsm_kernel.lpr" > "$OUT/fpc-compile.txt" 2>&1 || {
     cat "$OUT/fpc-compile.txt" >&2
