@@ -37,15 +37,15 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-      - name: Take the pinned wsm-lazarus sources
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          repository: juv4uk/wsm-lazarus
-          ref: bdfba404f75c553f12d7e2bff9eab20b6943f635
-          path: wsm-lazarus
-          persist-credentials: false
       - name: Lock runner commands to FPC and shell
         uses: ./.github/actions/fpc-only-runner
+      - name: Take the pinned wsm-lazarus sources
+        run: |
+          set -euo pipefail
+          git init -q "$GITHUB_WORKSPACE/wsm-lazarus"
+          cd "$GITHUB_WORKSPACE/wsm-lazarus"
+          git fetch -q --depth=1 https://github.com/juv4uk/wsm-lazarus.git bdfba404f75c553f12d7e2bff9eab20b6943f635
+          git checkout -q FETCH_HEAD
       - name: Install our Free Pascal 3.3.1 package
         uses: ./.github/actions/fpc
       - name: Build the pinned K0 UEFI kernel for Bazar
