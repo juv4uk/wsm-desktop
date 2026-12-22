@@ -60,7 +60,10 @@ jobs:
         run: |
           set -eu
           sh tools/pascal/package_complexity_history.sh
+          # Include new generated files in the diff without staging their contents.
+          git add -N docs/complexity/packages.md docs/complexity/packages docs/complexity/package-history
           git diff --check
+          git diff --exit-code -- docs/complexity/packages.md docs/complexity/packages docs/complexity/package-history
           test -s docs/complexity/packages.md
           for package in bazar hodynnyk kernel vyshneva-theme vyshnia; do
             test -s "docs/complexity/packages/$package.md"

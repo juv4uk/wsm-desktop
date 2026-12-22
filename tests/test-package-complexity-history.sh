@@ -81,14 +81,41 @@ grep -F ",$first_sha,2" "$REPO/docs/complexity/package-history/bazar.csv" >/dev/
 grep -F ",$second_sha,3" "$REPO/docs/complexity/package-history/bazar.csv" >/dev/null
 grep -F ",$second_sha,4" "$REPO/docs/complexity/package-history/hodynnyk.csv" >/dev/null
 grep -F ",$second_sha,2" "$REPO/docs/complexity/package-history/vyshneva-theme.csv" >/dev/null
-grep -F ",$second_sha,1" "$REPO/docs/complexity/package-history/kernel.csv" >/dev/null
+if grep -F "$second_sha" "$REPO/docs/complexity/package-history/kernel.csv" >/dev/null || \
+   grep -F "$second_sha" "$REPO/docs/complexity/package-history/vyshnia.csv" >/dev/null; then
+  echo "PACKAGE_COMPLEXITY_TEST_FAIL: unchanged package received a point" >&2
+  exit 1
+fi
 grep -F 'line [2, 3]' "$REPO/docs/complexity/packages/bazar.md" >/dev/null
 grep -F 'line [3, 4]' "$REPO/docs/complexity/packages/hodynnyk.md" >/dev/null
 grep -F 'line [1, 2]' "$REPO/docs/complexity/packages/vyshneva-theme.md" >/dev/null
+# A source edit that leaves the package file count unchanged must add no point.
+printf '%s\\n' '{ comment-only source edit; file count is unchanged }' >> "$REPO/tools/pascal/bazar.pas"
+commit_at '2026-12-22T02:30:00Z' 'edit package source without changing its metric'
+third_sha=$(git -C "$REPO" rev-parse HEAD)
+sh "$REPO/tools/pascal/package_complexity_history.sh"
+for package in bazar hodynnyk kernel vyshneva-theme vyshnia; do
+  if grep -F "$third_sha" "$REPO/docs/complexity/package-history/$package.csv" >/dev/null; then
+    echo "PACKAGE_COMPLEXITY_TEST_FAIL: unchanged metric added a point to $package" >&2
+    exit 1
+  fi
+done
+test "$(grep -c '^[0-9]' "$REPO/docs/complexity/package-history/bazar.csv")" -eq 2
+grep -F '## Як читати' "$REPO/docs/complexity/packages.md" >/dev/null
+grep -F 'коміти без зміни метрики не додають штучних точок' "$REPO/docs/complexity/packages.md" >/dev/null
 
 cp -R "$REPO/docs/complexity" "$TMP/first-output"
 sh "$REPO/tools/pascal/package_complexity_history.sh" >/dev/null
 diff -r "$TMP/first-output" "$REPO/docs/complexity" >/dev/null
+
+# Generated output is tracked before the CI-style freshness comparison.
+sh "$REPO/tools/pascal/package_complexity_history.sh" >/dev/null
+git -C "$REPO" add -N docs/complexity/packages.md docs/complexity/packages docs/complexity/package-history
+git -C "$REPO" diff --check
+if ! git -C "$REPO" diff --exit-code -- docs/complexity/packages.md docs/complexity/packages docs/complexity/package-history >/dev/null; then
+  echo "PACKAGE_COMPLEXITY_TEST_FAIL: committed graphs differ from regenerated output" >&2
+  exit 1
+fi
 
 printf '%s\n' 'unknown-1.0-1234567 77777777777777777777777777777777.narinfo' \
   >> "$REPO/bazar/index.txt"
@@ -99,4 +126,4 @@ if sh "$REPO/tools/pascal/package_complexity_history.sh" >"$TMP/stdout" 2>"$TMP/
 fi
 grep -F 'Немає кольору й графіка для пакета unknown-1.0-1234567' "$TMP/stderr" >/dev/null
 
-echo "PACKAGE_COMPLEXITY_TEST_PASS: per-package metrics, stable colors, HEAD history, deterministic output and missing-package guard"
+echo "PACKAGE_COMPLEXITY_TEST_PASS: per-package metrics, stable colors, metric-change history, deterministic output and missing-package guard"
