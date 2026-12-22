@@ -11,7 +11,6 @@ cd "$ROOT"
 REGISTRY=docs/complexity/packages.tsv
 CSV_DIR=docs/complexity/package-history
 CHART_DIR=docs/complexity/packages
-HEAD_SHA=$(git rev-parse HEAD)
 TAB=$(printf '\t')
 
 validate_registry() {
@@ -130,15 +129,6 @@ EOF_EXTERNAL
 $history
 EOF_HISTORY
 
-  if ! grep -F "$HEAD_SHA" "$rows" >/dev/null 2>&1; then
-    head_record=$(git show -s --format='%ct%x09%cI%x09%H' "$HEAD_SHA")
-    IFS="$TAB" read -r head_epoch head_stamp head_hash <<EOF_HEAD
-$head_record
-EOF_HEAD
-    head_value=$(metric_value "$HEAD_SHA" "$package_id" "$metric" "$source")
-    printf '%s\t%s\t%s\t%s\n' "$head_epoch" "$head_stamp" "$head_hash" "$head_value" >> "$rows"
-  fi
-
   ordered_rows=$(LC_ALL=C sort -s -t "$TAB" -k1,1n "$rows")
   {
     printf '%s\n' '# SPDX-License-Identifier: LicenseRef-VOLNOSTI'
@@ -218,6 +208,11 @@ done < "$REGISTRY"
     fi
     printf '| %s | `%s` | %s | %s | [відкрити](packages/%s.md) |\n' \
       "$name" "$color" "$unit" "$current" "$package_id"
+  printf "\n## Як читати\n"
+  printf "\n%s\n" "Це перші структурні індикатори, а не повна міра когнітивної складності. Для коду рахується кількість власних Pascal-файлів у межах відповідного пакета; для декларативних пакетів — кількість активних рядків `key=value`. Самі одиниці не можна порівнювати між собою."
+  printf "\n%s\n" "Кожен пакет із `bazar/index.txt` мусить мати рядок у реєстрі `packages.tsv`; генератор завершується помилкою, якщо для нового пакета ще не визначено колір і показник."
+  printf "\n%s\n" "Поточні базові точки зафіксовано на коміті `6361890f621ee612251a3e55bedd3219bebe4a55` (22.12.2026). Генератор зберігає в історії лише зміни значення; коміти без зміни метрики не додають штучних точок. Він не переписує історичні дані вручну."
+  printf "\n%s\n" "**Важливо:** менше модулів чи декларацій не обов’язково означає меншу складність. Графік не є підставою видаляти можливості, код або пакети. Для FPC власний код не вимірюється: це зовнішній бінарний інструментарій."
   done < "$REGISTRY"
 } > "$TMP_DIR/packages.md"
 
