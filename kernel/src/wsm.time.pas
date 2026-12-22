@@ -27,6 +27,11 @@ procedure WsmUnixToCivil(T: Int64; out C: TWsmCivil);
 { Зсув Києва від UTC у хвилинах для миті в UTC. }
 function WsmKyivOffsetMin(Utc: Int64): LongInt;
 
+{ Пояс для ПОКАЗУ: стандартний зсув і чи діє європейський літній час. Типово Київ.
+  Годинник плати читається, як і раніше, за київським часом. }
+procedure WsmTimeSetZone(StdMin: LongInt; EuSummer: Boolean);
+function WsmZoneOffsetMin(Utc: Int64): LongInt;
+
 { Такти PIT (дільник 1193) -> мілісекунди. Такт трохи коротший за мілісекунду. }
 function WsmTicksToMs(Ticks: QWord): QWord;
 
@@ -43,6 +48,8 @@ var
   BaseUtc: Int64 = 0;
   BaseMs: QWord = 0;
   Known: Boolean = False;
+  ZoneStdMin: LongInt = 120;
+  ZoneEuSummer: Boolean = True;
 
 { Дні від 1970-01-01. Рік рахується з березня, тож 29 лютого - останній його день. }
 function DaysFromCivil(Y, M, D: LongInt): Int64;
@@ -114,6 +121,20 @@ begin
     Result := 120;
 end;
 
+procedure WsmTimeSetZone(StdMin: LongInt; EuSummer: Boolean);
+begin
+  ZoneStdMin := StdMin;
+  ZoneEuSummer := EuSummer;
+end;
+
+function WsmZoneOffsetMin(Utc: Int64): LongInt;
+begin
+  Result := ZoneStdMin;
+  { Європа переходить тієї самої миті, що й Київ. }
+  if ZoneEuSummer and (WsmKyivOffsetMin(Utc) = 180) then
+    Inc(Result, 60);
+end;
+
 function WsmTicksToMs(Ticks: QWord): QWord;
 begin
   Result := Ticks * 1193000 div 1193182;
@@ -159,7 +180,7 @@ begin
     Exit;
   end;
   Utc := WsmTimeUtc(Ticks);
-  OffsetMin := WsmKyivOffsetMin(Utc);
+  OffsetMin := WsmZoneOffsetMin(Utc);
   WsmUnixToCivil(Utc + OffsetMin * 60, C);
 end;
 

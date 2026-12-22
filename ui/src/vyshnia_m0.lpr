@@ -1214,8 +1214,8 @@ begin
   SetLength(Dmg, 0);
   WmClockOpen(Wm, Dmg);
   Check('годинник: сторінка відкривається, у списку поточний формат',
-        (Wm.ClockId <> 0) and (Wm.ClockDlg.Ctl[2].Sel = ClockFmt));
-  Wm.ClockDlg.Ctl[2].Sel := 2;
+        (Wm.ClockId <> 0) and (Wm.ClockDlg.Ctl[3].Sel = ClockFmt));
+  Wm.ClockDlg.Ctl[3].Sel := 2;
   Wm.ClockDlg.Result := 1;
   WmClockTake(Wm, Dmg);
   Check('годинник: "Застосувати" віддає вибір, вікно лишається', Wm.ClockApply and (Wm.ClockSel = 2) and (Wm.ClockId <> 0));
