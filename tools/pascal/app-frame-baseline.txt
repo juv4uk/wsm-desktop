@@ -1,3 +1,4 @@
+vy_agent_host
 vy_app
 vy_blit
 vy_cells

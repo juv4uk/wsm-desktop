@@ -24,6 +24,8 @@ uses
   wsm.kernel_input,
   wsm.kernel_irq,
   wsm.rtc,
+  wsm.time,
+  vy_clock,
   wsm.kernel_virtio,
   wsm.kernel_ahci,
   wsm.kernel_nvme,
@@ -55,20 +57,36 @@ begin
   end;
 end;
 
-{ Міст ~шар -> RTC~. vy_clock питає час через OsClockNow; у ядрі
-  джерело - CMOS. Годинник дає лише години й хвилини, решти немає -
-  тому нулі в Y/Mo/D/S чесні: ядро справді їх не знає. }
+{ Годинник плати в місцевому часі: так його пише Windows, поруч з якою стоїть
+  машина власника. Налаштуванням стане, коли з'явиться постійне сховище. }
+const
+  RtcIsLocal = True;
+
+{ Один раз на старті: далі час рахує таймер ядра (wsm.time). }
+procedure KernelTimeStart;
+var
+  C: TWsmCivil;
+begin
+  if WsmRtcRead(C.Year, C.Month, C.Day, C.Hour, C.Min, C.Sec) then
+    WsmTimeStart(C, RtcIsLocal, WsmKernelIrqTicksRead);
+end;
+
+{ Міст ~шар -> час ядра~: vy_clock питає через OsClockNow. }
 function KernelClock(out Y, Mo, D, H, Mi, S: LongInt): Boolean;
 var
-  Hour, Min: LongInt;
+  C: TWsmCivil;
+  Offset: LongInt;
 begin
-  Y := 0; Mo := 0; D := 0; H := 0; Mi := 0; S := 0;
-  Result := WsmRtcRead(Hour, Min);
-  if Result then
-  begin
-    H := Hour;
-    Mi := Min;
-  end;
+  Result := WsmTimeLocal(WsmKernelIrqTicksRead, C, Offset);
+  Y := C.Year; Mo := C.Month; D := C.Day; H := C.Hour; Mi := C.Min; S := C.Sec;
+end;
+
+function KernelZoneOffset: LongInt;
+var
+  C: TWsmCivil;
+begin
+  if not WsmTimeLocal(WsmKernelIrqTicksRead, C, Result) then
+    Result := 0;
 end;
 
 procedure KMain; cdecl;
@@ -103,7 +121,9 @@ begin
   WsmRuntimeInit;
   { Без цього vy_clock у ядрі показував би нулі: шар має джерело часу,
     лише якщо його підставили. }
+  KernelTimeStart;
   OsSetClockHook(@KernelClock);
+  ClockZoneHook := @KernelZoneOffset;
   { Вікно ~Система~ бере рядок про диск звідси: ядро каже лише те, що довела проба K6. }
   OsSetStorageHook(@WsmStorageLine);
   { Вікно ~Диски~ читає сектори лише через реєстр, який наповнюють проби K6 у віртуальній машині. }
@@ -118,6 +138,14 @@ begin
     SayDec(QWord(ClockH));
     Say(' mm=');
     SayDec(QWord(ClockMi));
+    Say(' date=');
+    SayDec(QWord(ClockY));
+    Say('-');
+    SayDec(QWord(ClockMo));
+    Say('-');
+    SayDec(QWord(ClockD));
+    Say(' zone_min=');
+    SayDec(QWord(KernelZoneOffset));
   end
   else
     Say(' hh=-1 mm=-1');
