@@ -25,6 +25,7 @@ procedure WsmDesktopTick;
 implementation
 
 uses
+  wsm.bochs_vbe,
   wsm.bootinfo,
   wsm.gop_surface,
   wsm.kernel_input,
@@ -164,6 +165,15 @@ begin
   Say(' height=');
   SayDec(FB.Height);
   Say(#10);
+  { QEMU: прошивка не вміє менше за 640x480, тож режим 480x270 ставимо самі. }
+  if (FB.Width = 640) and (FB.Height = 480) and (FB.BytesPerPixel = 4) and
+     WsmBochsVbeSetMode(CanvasWidths[0], CanvasHeights[0]) then
+  begin
+    FB.Width := CanvasWidths[0];
+    FB.Height := CanvasHeights[0];
+    FB.Stride := CanvasWidths[0];
+    Say('WSM-K0 VBE mode=480x270'#10);
+  end;
   if (FB.Width < CanvasWidths[0]) or (FB.Height < CanvasHeights[0]) then
   begin
     Result := 4;
