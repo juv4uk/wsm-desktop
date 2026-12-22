@@ -17,6 +17,9 @@ procedure WsmKernelInputHideCursor;
 procedure WsmKernelInputDrawCursor;
 procedure WsmKernelInputSetViewport(Width, Height, OriginX, OriginY, Scale: LongInt);
 procedure WsmKernelInputSetMouseScale(Num, Den: LongInt);
+{ Режим миші у віртуальній машині; на залізі без вибору нічого не робить. }
+procedure WsmKernelInputSetCaptured(Captured: Boolean);
+function WsmKernelInputModeSettable: Boolean;
 procedure WsmKernelInputRepeatRestart;
 
 implementation
@@ -123,6 +126,19 @@ begin
     GMouseSpeedNum := Num;
     GMouseSpeedDen := Den;
   end;
+end;
+
+procedure WsmKernelInputSetCaptured(Captured: Boolean);
+begin
+  { Кнопку, натиснуту в абсолютному режимі, відпускаємо: інакше вона залипне. }
+  if Captured then
+    WsmInputFeedAbsolute(WsmInputMouseX, WsmInputMouseY, 0);
+  WsmVmMouseSetAbsolute(not Captured);
+end;
+
+function WsmKernelInputModeSettable: Boolean;
+begin
+  Result := WsmVmMousePresent;
 end;
 
 function PixelAddress(X, Y: LongInt): PByte;

@@ -224,7 +224,7 @@ type
     MouseId: LongInt;     { Id вікна "Миша" або 0 }
     MouseDlg: TDialog;
     MouseApply: Boolean;  { "Застосувати" на сторінці миші }
-    MouseDblSel, MousePtrSel: LongInt;
+    MouseDblSel, MousePtrSel, MouseModeSel: LongInt;
     KeyApply: Boolean;    { людина натиснула "Застосувати" на сторінці клавіатури }
     KeyDelaySel, KeyRateSel: LongInt;
     ConfId: LongInt;      { Id вікна "Лишити цей вигляд?" або 0 }
@@ -2466,7 +2466,7 @@ end;
 
 procedure WmMouseOpen(var Wm: TWm; var Damage: TRegion);
 var
-  D, P, K: LongInt;
+  D, P, K, M, Y: LongInt;
 const
   DblNames: array[0..DblCount - 1] of string = ('Швидке (0,3 с)', 'Звичайне (0,5 с)', 'Повільне (0,7 с)', 'Дуже повільне (0,9 с)');
   PtrNames: array[0..PtrCount - 1] of string = ('Повільний', 'Звичайний', 'Швидкий', 'Дуже швидкий');
@@ -2485,9 +2485,19 @@ begin
   for K := 0 to PtrCount - 1 do
     DlgListAdd(Wm.MouseDlg, P, PtrNames[K]);
   Wm.MouseDlg.Ctl[P].Sel := PtrSel;
-  DlgButton(Wm.MouseDlg, 8, 126, 72, 'Застосувати', 1, True);
-  DlgButton(Wm.MouseDlg, 86, 126, 72, 'Закрити', 2, False);
-  OpenDlgWindow(Wm, 174, 148, @Wm.MouseDlg, 'Миша', Wm.MouseId, Damage);
+  Y := 126;
+  if PtrModeSettable then
+  begin
+    DlgLabel(Wm.MouseDlg, 8, 126, 'Режим; вихід: Ctrl+Alt+G');
+    M := DlgList(Wm.MouseDlg, 8, 136, 150, 24);
+    DlgListAdd(Wm.MouseDlg, M, 'Вільна, без захоплення');
+    DlgListAdd(Wm.MouseDlg, M, 'Захоплена, зі швидкістю');
+    Wm.MouseDlg.Ctl[M].Sel := PtrCaptured;
+    Y := 168;
+  end;
+  DlgButton(Wm.MouseDlg, 8, Y, 72, 'Застосувати', 1, True);
+  DlgButton(Wm.MouseDlg, 86, Y, 72, 'Закрити', 2, False);
+  OpenDlgWindow(Wm, 174, Y + 22, @Wm.MouseDlg, 'Миша', Wm.MouseId, Damage);
 end;
 
 procedure WmMouseTake(var Wm: TWm; var Damage: TRegion);
@@ -2505,6 +2515,10 @@ begin
       begin
         Wm.MouseDblSel := Wm.MouseDlg.Ctl[1].Sel;
         Wm.MousePtrSel := Wm.MouseDlg.Ctl[3].Sel;
+        if PtrModeSettable then
+          Wm.MouseModeSel := Wm.MouseDlg.Ctl[5].Sel
+        else
+          Wm.MouseModeSel := PtrCaptured;
         Wm.MouseApply := True;
         RgnAddRect(Damage, WinExtent(Wm.Win[I]));
       end;
