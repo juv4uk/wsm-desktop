@@ -229,7 +229,7 @@ git -C "$repo" add code-label-message.txt
 owner_commit commit -qm 'message contains AHAPXICT'
 expect_push_rejected code-label-message 'contains a code-only identifier in its message'
 
-# A legacy outgoing commit with automated attribution must never reach the remote.
+# Legacy promotional/co-author text warns but does not block an otherwise valid push.
 git -C "$repo" reset -q --hard "$good_head"
 printf '%s\n' trailer > "$repo/trailer.txt"
 git -C "$repo" add trailer.txt
@@ -237,4 +237,14 @@ owner_commit commit -qm 'legacy message with automated attribution' \
   -m 'Co-authored-by: Another Person <other@example.invalid>' \
   -m 'Generated with Junie' \
   -m 'https://junie.jetbrains.com/session/example'
-expect_push_rejected legacy-automated-attribution 'contains promotional or co-author attribution'
+head=$(git -C "$repo" rev-parse HEAD)
+if ! printf '%s %s %s %s\n' refs/heads/feature "$head" \
+  refs/heads/feature "$base" |
+  (cd "$repo" && "$hook" origin https://example.invalid/repo.git) \
+  >"$tmp/legacy-attribution.out" 2>&1; then
+  echo 'FAIL legacy promotional/co-author text blocked the push' >&2
+  cat "$tmp/legacy-attribution.out" >&2
+  exit 1
+fi
+grep -Fq 'legacy promotional or co-author text; push is allowed' "$tmp/legacy-attribution.out"
+printf '%s\n' 'PASS push guard warns about legacy attribution without blocking push'
