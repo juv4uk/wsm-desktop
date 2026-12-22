@@ -74,6 +74,33 @@ selftest: build/install-text-selftest \
 	build/hwreport-selftest \
 	build/fontdata-selftest \
 	build/settings-selftest \
+	build/actions-source-selftest \
+	build/text-encoding-render-selftest \
+	build/sysicons-selftest \
+	build/devicons-selftest \
+	build/system-icons-selftest \
+	build/action-dispatch-selftest \
+	build/actions-search-selftest \
+	build/app-search-selftest \
+	build/boot-report-selftest \
+	build/drag-selftest \
+	build/drop-selftest \
+	build/easter-selftest \
+	build/editor-actions-selftest \
+	build/editor-close-selftest \
+	build/editor-diag-goto-selftest \
+	build/fittext-cells-selftest \
+	build/icons-mask-selftest \
+	build/icons-rhombic-selftest \
+	build/icons-sanity-selftest \
+	build/journal-selftest \
+	build/place-selftest \
+	build/space-selftest \
+	build/system-symbols-selftest \
+	build/text-draw-selftest \
+	build/transfer-selftest \
+	build/trash-selftest \
+	build/wirth-selftest \
 	build/action-search-window-selftest \
 	build/hwprofile-selftest \
 	build/hwsysfs-selftest \
@@ -131,6 +158,33 @@ selftest: build/install-text-selftest \
 	build/install-steps-selftest --selftest
 	build/fontdata-selftest
 	build/settings-selftest
+	build/actions-source-selftest
+	build/text-encoding-render-selftest --selftest
+	build/sysicons-selftest
+	build/devicons-selftest
+	build/system-icons-selftest
+	build/action-dispatch-selftest
+	build/actions-search-selftest
+	build/app-search-selftest
+	build/boot-report-selftest
+	build/drag-selftest
+	build/drop-selftest
+	build/easter-selftest
+	build/editor-actions-selftest
+	build/editor-close-selftest
+	build/editor-diag-goto-selftest
+	build/fittext-cells-selftest
+	build/icons-mask-selftest
+	build/icons-rhombic-selftest
+	build/icons-sanity-selftest
+	build/journal-selftest
+	build/place-selftest
+	build/space-selftest
+	build/system-symbols-selftest
+	build/text-draw-selftest --selftest
+	build/transfer-selftest
+	build/trash-selftest
+	build/wirth-selftest
 	build/action-search-window-selftest --selftest
 
 build/hwreport-selftest: tests/vy_hw_report_selftest.lpr src/vy_hw_report.pas ../tests/fixtures/hardware/denys-gx3211-observed.json
@@ -203,6 +257,121 @@ build/install-steps-selftest: tests/wsm_install_steps_selftest.lpr
 build/fontdata-selftest: tests/vy_fontdata_selftest.lpr
 	mkdir -p build
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/fontdata-selftest tests/vy_fontdata_selftest.lpr
+
+build/sysicons-selftest: tests/vy_sysicons_selftest.lpr $(SRC)
+	mkdir -p build
+	$(FPC) $(FPCFLAGS) -Fu./src -Fu../tools/pascal -obuild/sysicons-selftest tests/vy_sysicons_selftest.lpr
+
+build/devicons-selftest: tests/vy_devicons_selftest.lpr $(SRC)
+	mkdir -p build
+	$(FPC) $(FPCFLAGS) -Fu./src -Fu../tools/pascal -obuild/devicons-selftest tests/vy_devicons_selftest.lpr
+
+build/system-icons-selftest: tests/vy_system_icons_selftest.lpr $(SRC)
+	mkdir -p build
+	$(FPC) $(FPCFLAGS) -Fu./src -Fu../tools/pascal -obuild/system-icons-selftest tests/vy_system_icons_selftest.lpr
+
+# Ще 22 самотести лежали в дереві без жодного запускача: ні в цьому
+# Makefile, ні в workflow. Компілятор їх не бачив, тож «зелений CI» про них
+# не казав нічого. Кожен перевірено локально перед тим, як додати сюди.
+build/action-dispatch-selftest: tests/vy_action_dispatch_selftest.lpr $(SRC)
+	mkdir -p build
+	$(FPC) $(FPCFLAGS) -Fu./src -Fu../tools/pascal -obuild/action-dispatch-selftest tests/vy_action_dispatch_selftest.lpr
+
+build/actions-search-selftest: tests/vy_actions_search_selftest.lpr $(SRC)
+	mkdir -p build
+	$(FPC) $(FPCFLAGS) -Fu./src -Fu../tools/pascal -obuild/actions-search-selftest tests/vy_actions_search_selftest.lpr
+
+build/app-search-selftest: tests/vy_app_search_selftest.lpr $(SRC)
+	mkdir -p build
+	$(FPC) $(FPCFLAGS) -Fu./src -Fu../tools/pascal -obuild/app-search-selftest tests/vy_app_search_selftest.lpr
+
+build/boot-report-selftest: tests/vy_boot_report_selftest.lpr $(SRC)
+	mkdir -p build
+	$(FPC) $(FPCFLAGS) -Fu./src -Fu../tools/pascal -obuild/boot-report-selftest tests/vy_boot_report_selftest.lpr
+
+build/drag-selftest: tests/vy_drag_selftest.lpr $(SRC)
+	mkdir -p build
+	$(FPC) $(FPCFLAGS) -Fu./src -Fu../tools/pascal -obuild/drag-selftest tests/vy_drag_selftest.lpr
+
+build/drop-selftest: tests/vy_drop_selftest.lpr $(SRC)
+	mkdir -p build
+	$(FPC) $(FPCFLAGS) -Fu./src -Fu../tools/pascal -obuild/drop-selftest tests/vy_drop_selftest.lpr
+
+build/easter-selftest: tests/vy_easter_selftest.lpr $(SRC)
+	mkdir -p build
+	$(FPC) $(FPCFLAGS) -Fu./src -Fu../tools/pascal -obuild/easter-selftest tests/vy_easter_selftest.lpr
+
+build/editor-actions-selftest: tests/vy_editor_actions_selftest.lpr $(SRC)
+	mkdir -p build
+	$(FPC) $(FPCFLAGS) -Fu./src -Fu../tools/pascal -obuild/editor-actions-selftest tests/vy_editor_actions_selftest.lpr
+
+build/editor-close-selftest: tests/vy_editor_close_selftest.lpr $(SRC)
+	mkdir -p build
+	$(FPC) $(FPCFLAGS) -Fu./src -Fu../tools/pascal -obuild/editor-close-selftest tests/vy_editor_close_selftest.lpr
+
+build/editor-diag-goto-selftest: tests/vy_editor_diag_goto_selftest.lpr $(SRC)
+	mkdir -p build
+	$(FPC) $(FPCFLAGS) -Fu./src -Fu../tools/pascal -obuild/editor-diag-goto-selftest tests/vy_editor_diag_goto_selftest.lpr
+
+build/fittext-cells-selftest: tests/vy_fittext_cells_selftest.lpr $(SRC)
+	mkdir -p build
+	$(FPC) $(FPCFLAGS) -Fu./src -Fu../tools/pascal -obuild/fittext-cells-selftest tests/vy_fittext_cells_selftest.lpr
+
+build/icons-mask-selftest: tests/vy_icons_mask_selftest.lpr $(SRC)
+	mkdir -p build
+	$(FPC) $(FPCFLAGS) -Fu./src -Fu../tools/pascal -obuild/icons-mask-selftest tests/vy_icons_mask_selftest.lpr
+
+build/icons-rhombic-selftest: tests/vy_icons_rhombic_selftest.lpr $(SRC)
+	mkdir -p build
+	$(FPC) $(FPCFLAGS) -Fu./src -Fu../tools/pascal -obuild/icons-rhombic-selftest tests/vy_icons_rhombic_selftest.lpr
+
+build/icons-sanity-selftest: tests/vy_icons_sanity_selftest.lpr $(SRC)
+	mkdir -p build
+	$(FPC) $(FPCFLAGS) -Fu./src -Fu../tools/pascal -obuild/icons-sanity-selftest tests/vy_icons_sanity_selftest.lpr
+
+build/journal-selftest: tests/vy_journal_selftest.lpr $(SRC)
+	mkdir -p build
+	$(FPC) $(FPCFLAGS) -Fu./src -Fu../tools/pascal -obuild/journal-selftest tests/vy_journal_selftest.lpr
+
+build/place-selftest: tests/vy_place_selftest.lpr $(SRC)
+	mkdir -p build
+	$(FPC) $(FPCFLAGS) -Fu./src -Fu../tools/pascal -obuild/place-selftest tests/vy_place_selftest.lpr
+
+build/space-selftest: tests/vy_space_selftest.lpr $(SRC)
+	mkdir -p build
+	$(FPC) $(FPCFLAGS) -Fu./src -Fu../tools/pascal -obuild/space-selftest tests/vy_space_selftest.lpr
+
+build/system-symbols-selftest: tests/vy_system_symbols_selftest.lpr $(SRC)
+	mkdir -p build
+	$(FPC) $(FPCFLAGS) -Fu./src -Fu../tools/pascal -obuild/system-symbols-selftest tests/vy_system_symbols_selftest.lpr
+
+build/text-draw-selftest: tests/vy_text_draw_selftest.lpr $(SRC)
+	mkdir -p build
+	$(FPC) $(FPCFLAGS) -Fu./src -Fu../tools/pascal -obuild/text-draw-selftest tests/vy_text_draw_selftest.lpr
+
+build/transfer-selftest: tests/vy_transfer_selftest.lpr $(SRC)
+	mkdir -p build
+	$(FPC) $(FPCFLAGS) -Fu./src -Fu../tools/pascal -obuild/transfer-selftest tests/vy_transfer_selftest.lpr
+
+build/trash-selftest: tests/vy_trash_selftest.lpr $(SRC)
+	mkdir -p build
+	$(FPC) $(FPCFLAGS) -Fu./src -Fu../tools/pascal -obuild/trash-selftest tests/vy_trash_selftest.lpr
+
+build/wirth-selftest: tests/vy_wirth_selftest.lpr $(SRC)
+	mkdir -p build
+	$(FPC) $(FPCFLAGS) -Fu./src -Fu../tools/pascal -obuild/wirth-selftest tests/vy_wirth_selftest.lpr
+
+# Два самотести, які довго лежали в дереві й не запускались ніде: їх не було
+# ні в цьому списку, ні в жодному workflow. Компілятор їх не кликав, тому
+# «зелений CI» про них не казав нічого. 55 перевірок походження дій і 537
+# перевірок рендерингу KOI8-U тепер біжать разом із рештою.
+build/actions-source-selftest: tests/vy_actions_source_selftest.lpr src/vy_actions.pas
+	mkdir -p build
+	$(FPC) $(FPCFLAGS) -Fu./src -obuild/actions-source-selftest tests/vy_actions_source_selftest.lpr
+
+build/text-encoding-render-selftest: tests/vy_text_encoding_render_selftest.lpr src/vy_text.pas src/vy_frame.pas src/vy_fontdata.pas
+	mkdir -p build
+	$(FPC) $(FPCFLAGS) -Fu./src -obuild/text-encoding-render-selftest tests/vy_text_encoding_render_selftest.lpr
 
 build/settings-selftest: tests/vy_settings_selftest.lpr src/vy_settings.pas
 	mkdir -p build
