@@ -424,20 +424,33 @@ fi
 # Pixel checks without a Python interpreter: the runner is locked to FPC and
 # shell. The header is three ASCII lines; find where it ends, then read the
 # few pixels the crash screen is made of. Colours are RGB in the screendump.
-crash_header_len=$(od -An -v -tu1 -N 32 "$CRASH_FRAME" | tr -s ' ' '\n' | sed '/^$/d' |
-  awk '$1 == 10 { n++; if (n == 3) { print NR; exit } }')
-[[ "$crash_header_len" =~ ^[0-9]+$ ]] || { echo "crash screendump header is unreadable" >&2; exit 1; }
+# Header is three ASCII lines ("P6", dimensions, maximum). Count the bytes up
+# to the third newline. Pure bash and od: the runner allows only FPC and shell.
+read -r -a crash_bytes <<< "$(od -An -v -tu1 -w32 -N 32 "$CRASH_FRAME")"
+crash_header_len=0
+crash_newlines=0
+for crash_byte in "${crash_bytes[@]}"; do
+  crash_header_len=$(( crash_header_len + 1 ))
+  if (( crash_byte == 10 )); then
+    crash_newlines=$(( crash_newlines + 1 ))
+    if (( crash_newlines == 3 )); then break; fi
+  fi
+done
+if (( crash_newlines != 3 )); then
+  echo "crash screendump header is unreadable" >&2
+  exit 1
+fi
 crash_pixel() {
   local x=$1 y=$2 offset
   offset=$(( crash_header_len + (y * GOP_WIDTH + x) * 3 ))
-  od -An -v -tu1 -j "$offset" -N 3 "$CRASH_FRAME" | tr -s ' ' | sed 's/^ //; s/ $//'
+  od -An -v -tu1 -j "$offset" -N 3 "$CRASH_FRAME"
 }
 crash_expect() {
-  local got expected
-  got=$(crash_pixel "$1" "$2")
-  expected=$3
-  if [[ "$got" != "$expected" ]]; then
-    echo "crash screen pixel ($1,$2) is '$got', expected '$expected'" >&2
+  local got_r got_g got_b expected_r expected_g expected_b
+  read -r got_r got_g got_b <<< "$(crash_pixel "$1" "$2")"
+  read -r expected_r expected_g expected_b <<< "$3"
+  if [[ "$got_r $got_g $got_b" != "$expected_r $expected_g $expected_b" ]]; then
+    echo "crash screen pixel ($1,$2) is '$got_r $got_g $got_b', expected '$3'" >&2
     exit 1
   fi
 }
