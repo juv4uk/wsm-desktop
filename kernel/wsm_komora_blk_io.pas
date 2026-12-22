@@ -7,7 +7,7 @@
   на першій помилці; його виклик має отримувати тільки нові COW-блоки. Межі
   транзакції та порядок FLUSH належать записувачу Комори.
 }
-{$mode objfpc}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
+{$mode objfpc}{$H+}{$Q-}{$R-}{$POINTERMATH ON}{$CODEPAGE UTF8}
 unit wsm_komora_blk_io;
 
 interface
