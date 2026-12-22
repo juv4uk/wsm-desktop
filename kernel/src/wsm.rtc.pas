@@ -7,21 +7,29 @@ unit wsm.rtc;
 
 interface
 
-type
-  { Явний вхід для читача: production передає CMOS, самотест — безпечну підміну. }
-  TWsmRtcReadRegister = function(Reg: Byte): Byte;
-
 { Перетворює BCD-байт; -1 означає, що один із ніблів не є десятковою цифрою. }
 function WsmRtcFromBcd(B: Byte): LongInt;
 
-{ Той самий bounded read path із переданим джерелом регістрів; використовується тестом. }
+{$ifndef WSM_KERNEL}
+type
+  { Тестова точка входу доступна лише host self-test, не freestanding kernel API. }
+  TWsmRtcReadRegister = function(Reg: Byte): Byte;
+
+{ Той самий bounded read path із переданим джерелом регістрів; лише для host self-test. }
 function WsmRtcReadWithReader(ReadRegister: TWsmRtcReadRegister;
   out Hour, Min: LongInt): Boolean;
+{$endif}
 
 { Читає CMOS RTC. False означає некоректний формат, тайм-аут або нестабільні дані. }
 function WsmRtcRead(out Hour, Min: LongInt): Boolean;
 
 implementation
+
+{$ifdef WSM_KERNEL}
+type
+  { Приватний тип: у freestanding kernel він не входить до unit interface. }
+  TWsmRtcReadRegister = function(Reg: Byte): Byte;
+{$endif}
 
 const
   WSM_RTC_UIP_POLL_LIMIT = 100000;
@@ -80,6 +88,15 @@ begin
 
     H2 := ReadRegister($04);
     M2 := ReadRegister($02);
+
+    { UIP могло початися під час читання H2/M2. Не приймаємо такий зразок:
+      дочікуємося завершення оновлення й беремо обидва значення знову. }
+    if (ReadRegister($0A) and $80) <> 0 then
+    begin
+      if not WaitForUpdateEnd(ReadRegister) then
+        Exit;
+      Continue;
+    end;
 
     if (H1 = H2) and (M1 = M2) then
     begin
