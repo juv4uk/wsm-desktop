@@ -59,6 +59,9 @@ jobs:
       - name: Keep Pascal sources UTF-8 (KOI8-U count stays zero)
         run: sh scripts/check-koi8u-tree.sh
 
+      - name: Prove the KOI8-U ratchet fails above baseline
+        run: sh tests/test-koi8u-tree-ratchet.sh
+
       - name: Every Pascal source is UTF-8 with an explicit code page
         run: sh scripts/check-codepage-declared.sh
 
