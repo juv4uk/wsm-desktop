@@ -77,6 +77,7 @@ selftest: build/install-text-selftest \
 	build/koi8u-keys-selftest \
 	build/input-selftest \
 	build/fb-selftest \
+	build/x11-selftest \
 	build/icons-selftest \
 	build/fm-selftest \
 	build/plan-selftest
@@ -117,6 +118,7 @@ selftest: build/install-text-selftest \
 	build/input-selftest --selftest
 	build/koi8u-keys-selftest
 	build/fb-selftest --selftest
+	build/x11-selftest
 	build/plan-selftest --selftest
 	build/install-steps-selftest --selftest
 	build/fontdata-selftest
@@ -129,6 +131,10 @@ build/hwreport-selftest: tests/vy_hw_report_selftest.lpr src/vy_hw_report.pas ..
 build/fb-selftest: tests/vy_fb_selftest.lpr src/vy_fb.pas
 	mkdir -p build
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/fb-selftest tests/vy_fb_selftest.lpr
+
+build/x11-selftest: tests/vy_x11_selftest.lpr src/vy_x11.pas src/vy_input.pas src/vy_fb.pas
+	mkdir -p build
+	$(FPC) $(FPCFLAGS) -Fu./src -obuild/x11-selftest tests/vy_x11_selftest.lpr
 
 build/koi8u-keys-selftest: tests/vy_koi8u_keys_selftest.lpr src/vy_koi8u_keys.pas
 	mkdir -p build

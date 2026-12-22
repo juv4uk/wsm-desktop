@@ -14,6 +14,6 @@ repo_root=$(git rev-parse --show-toplevel) || fail "cannot locate repository roo
 sh "$repo_root/scripts/clean-commit-message.sh" "$message_file" || fail "cannot clean commit message"
 
 if grep -Fq 'AHAPXICT' "$message_file"; then
-    fail "code-only identifier is not permitted in commit messages"
+    fail "the owner Git display name belongs in Author/Committer metadata, not in commit messages"
 fi
 
