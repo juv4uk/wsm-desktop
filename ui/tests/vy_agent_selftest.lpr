@@ -125,6 +125,21 @@ begin
   Wm.AccessId := 0;
   Wm.Count := 0;
 
+  Check(Pos('app=-1 id=files', Call('actions.list', '{}')) > 0, 'системні дії видно');
+  Check(Pos('"isError" : true', Call('actions.run', '{"app":-1,"id":"nope"}')) > 0, 'невідома дія');
+
+  Call('files.write', '{"path":"' + Dir + '/проба.txt","text":"ґєії"}');
+  Check(Pos('ґєії', Call('files.read', '{"path":"' + Dir + '/проба.txt"}')) > 0, 'файл туди й назад');
+  Check(Pos('проба.txt', Call('files.list', '{"path":"' + Dir + '"}')) > 0, 'тека видно');
+  AgentProtect(Dir + '/проба.txt');
+  Check(Pos('лише людина', Call('files.write', '{"path":"' + Dir + '/./проба.txt","text":"x"}')) > 0,
+    'права агент не переписує');
+  Check(Pos('лише людина', Call('files.delete', '{"path":"' + Dir + '/проба.txt"}')) > 0,
+    'і не видаляє');
+  AgentProtect('');
+  Call('files.delete', '{"path":"' + Dir + '/проба.txt"}');
+  Check(Pos('"isError" : true', Call('files.read', '{"path":"' + Dir + '/проба.txt"}')) > 0, 'видалено');
+
   AccessStop(AgentProfile, True, asGui);
   Check(Pos('agent_stopped', Call('screen.read', '{}')) > 0, 'вимикач діє одразу');
   AccessStop(AgentProfile, False, asGui);
