@@ -351,6 +351,12 @@ jobs:
       - name: Kernel heap self-test
         run: build/fpc/wsm_kheap_selftest
 
+      # Самотест купи bring-up: 52 перевірки злиття, повторного використання й
+      # відмови на зіпсованих метаданих. До цього кроку файл лише збирався,
+      # тому перевірки не бігли жодного разу (сторож: tests/kernel-selftest-executed.sh).
+      - name: K1 freestanding heap self-test
+        run: build/fpc/wsm_heap_selftest
+
       - name: K2 тотожні таблиці сторінок ядра, самотест
         run: build/fpc/wsm_paging_selftest
 

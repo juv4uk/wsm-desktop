@@ -1,0 +1,53 @@
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
+# SPDX-FileCopyrightText: 2026 Vyshnia authors
+#
+# Самотести ядра досі мали доказ лише в компіляції: крок «Build every program»
+# збирає кожен *.lpr у дереві, тож самотест, якого ніхто не запускає, виглядає
+# зеленим. kernel/tests/wsm_heap_selftest.lpr так і жив — 52 перевірки купи, які
+# не бігли жодного разу.
+#
+# Цей воркфлоу перевіряє саме виконання: для кожного kernel/tests/*.lpr має
+# бути рядок, що запускає зібраний двійковий файл. Крок самоперевірки доводить,
+# що сторож відмовляє на самотесті без запуску, а не світиться зеленим.
+name: Kernel selftest execution guard
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/**"
+      - "kernel/tests/**"
+      - "tests/kernel-selftest-executed.sh"
+  pull_request:
+    paths:
+      - ".github/workflows/**"
+      - "kernel/tests/**"
+      - "tests/kernel-selftest-executed.sh"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  guard:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+
+      - name: Lock runner commands to FPC and shell
+        uses: ./.github/actions/fpc-only-runner
+
+      - name: Enforce native hosted-runner boundary
+        run: bash scripts/check-runner-runtime.sh
+
+      - name: Check shell syntax
+        run: sh -n tests/kernel-selftest-executed.sh
+
+      - name: Prove the guard rejects a selftest nobody runs
+        run: sh tests/kernel-selftest-executed.sh --selftest
+
+      - name: Verify every kernel selftest is executed by a workflow
+        run: sh tests/kernel-selftest-executed.sh
