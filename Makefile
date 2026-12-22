@@ -17,7 +17,7 @@ fpc-system:
 	FPC="$(FPC)" FPC_COMPILER="$(FPC_COMPILER)" FPC_RTL="$(FPC_RTL)" \
 		bash scripts/build-fpc-system.sh "$(FPC_SYSTEM_OUT)"
 
-check:check-kernel-clock check-apt-sources check-branch-freshness check-narinfo check-fpc-package check-wasi-workflow check-github-action-pins check-gates-wired check-wasi-smoke check-wasi-imports check-ui-m0 check-ui-font check-ui-net check-os-layer check-kernel-path check-koi8u-names check-encoding-identifiers check-fpc-encoding-policy check-encoding-maps check-koi8u-display check-encoding-tree
+check:check-kernel-clock check-apt-sources check-branch-freshness check-narinfo check-fpc-package check-wasi-workflow check-github-action-pins check-gates-wired check-wasi-smoke check-wasi-imports check-ui-m0 check-ui-font check-ui-net check-os-layer check-kernel-path check-koi8u-names check-encoding-identifiers check-fpc-encoding-policy check-encoding-maps check-koi8u-display check-encoding-tree check-koi8u-tree check-lf-line-endings check-comment-nesting check-python-budget check-codepage-declared check-os-boundary check-channel-auth check-ecosystem-pins
 
 check-kernel-clock:
 	$(MAKE) --no-print-directory kernel-clock-source-policy
@@ -30,6 +30,36 @@ check-kernel-clock:
 # Єдина таблиця, яку ми тримаємо, - KOI8-U (RFC 2319, CP21866).
 check-koi8u-names:
 	sh scripts/check-koi8u-names.sh
+
+# Сім сторожів, які бігли лише в CI: локальний `make check` був зелений, коли
+# в дереві вже була вада. Кожен із них біжить без аргументів і без мережі, тож
+# місце їм тут, а не тільки в раннері (пара: tests/test-ci-gates-in-make-check.sh).
+check-koi8u-tree:
+	sh scripts/check-koi8u-tree.sh
+
+check-lf-line-endings:
+	sh scripts/check-lf-line-endings.sh
+
+check-comment-nesting:
+	sh scripts/check-pascal-comment-nesting.sh
+	sh tests/test-pascal-comment-nesting.sh
+
+check-python-budget:
+	sh scripts/check-python-budget.sh
+
+check-codepage-declared:
+	sh scripts/check-codepage-declared.sh
+
+check-os-boundary:
+	sh scripts/check-os-boundary.sh
+	sh tests/test-os-boundary.sh
+
+check-channel-auth:
+	sh scripts/check-channel-auth.sh
+
+check-ecosystem-pins:
+	sh scripts/check-ecosystem-pins.sh --offline
+	sh tests/test-ecosystem-pins.sh
 
 check-encoding-identifiers:
 	sh scripts/check-encoding-identifiers.sh
