@@ -227,7 +227,7 @@ begin
   Result := '';
   while Value <> 0 do
   begin
-    Result := Chr(Ord('0') + (Value mod 10)) + Result;
+    Result := Chr(Ord('0') + LongInt(Value mod 10)) + Result;
     Value := Value div 10;
   end;
 end;
@@ -246,7 +246,7 @@ begin
   end;
   while Carry <> 0 do
   begin
-    Result := Chr(Ord('0') + (Carry mod 10)) + Result;
+    Result := Chr(Ord('0') + LongInt(Carry mod 10)) + Result;
     Carry := Carry div 10;
   end;
   if Result = '' then
@@ -270,12 +270,12 @@ begin
       Sum := Sum - 10;
       Inc(Carry);
     end;
-    Result[I] := Chr(Ord('0') + Sum);
+    Result[I] := Chr(Ord('0') + LongInt(Sum));
     Dec(I);
   end;
   while Carry <> 0 do
   begin
-    Result := Chr(Ord('0') + (Carry mod 10)) + Result;
+    Result := Chr(Ord('0') + LongInt(Carry mod 10)) + Result;
     Carry := Carry div 10;
   end;
 end;
