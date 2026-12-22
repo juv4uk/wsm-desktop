@@ -27,6 +27,7 @@ grep -Fq 'FLOAT module' "$tmp/float-report"
 grep -Fq 'FLOAT body[' "$tmp/float-report"
 grep -Fq 'f64.load' "$tmp/float-report"
 grep -Fq 'f32.const' "$tmp/float-report"
+grep -Fq 'i32.trunc_sat_f32_s' "$tmp/float-report"
 
 bash "$checker" --report "$tmp/simd-float.wasm" >"$tmp/simd-report"
 grep -Fq 'FLOAT body[' "$tmp/simd-report"
