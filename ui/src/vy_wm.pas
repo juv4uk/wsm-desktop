@@ -1587,23 +1587,19 @@ begin
 end;
 
 { Щиток: зведений стан системи на одній сторінці. Лише читає вже наявні дані; нічого не міняє. }
-{$IFDEF WSM_KERNEL}
-{ У ядрі немає ні мережі, ні служб: WmDashOpen там нічого не показує.
-  Заглушка чесніша за процедуру, яка тягне vy_net і vy_shepherd
-  у збірку ядра. }
-procedure WmDashOpen(var Wm: TWm; var Damage: TRegion);
-begin
-end;
-{$ELSE}
 procedure WmDashOpen(var Wm: TWm; var Damage: TRegion);
 var
   L: LongInt;
+  {$IFNDEF WSM_KERNEL}
   Info: TNetInfo;
   S: string;
+  {$ENDIF}
 begin
   if RaiseIfOpen(Wm, Wm.DashId, Damage) then
     Exit;
+  {$IFNDEF WSM_KERNEL}
   NetRead(Info);
+  {$ENDIF}
   DlgInit(Wm.DashDlg);
   Wm.DashDlg.CancelCmd := 2;
   DlgLabel(Wm.DashDlg, 8, 6, 'Стан системи');
@@ -1615,6 +1611,10 @@ begin
     DlgListAdd(Wm.DashDlg, L, 'Час: ' + string(Wm.ClockText));
   DlgListAdd(Wm.DashDlg, L, 'Екран: ' + OsIntToStr(Wm.ScreenW) + 'x' + OsIntToStr(Wm.ScreenH));
   DlgListAdd(Wm.DashDlg, L, 'Вікон відкрито: ' + OsIntToStr(Wm.Count));
+  {$IFDEF WSM_KERNEL}
+  { Купу й час кадру ядро ще не міряє, тож нулів не показуємо. }
+  DlgListAdd(Wm.DashDlg, L, 'Мережа: у ядрі ще немає');
+  {$ELSE}
   DlgListAdd(Wm.DashDlg, L, 'Пам''ять: ' + OsIntToStr(GetFPCHeapStatus.CurrHeapUsed div 1024) + ' кБ');
   DlgListAdd(Wm.DashDlg, L, 'Кадр: ' + FtMs(FtAvg) + ', гірший ' + FtMs(FtMax));
   if Info.Count = 0 then
@@ -1631,12 +1631,12 @@ begin
       S := S + ' +' + OsIntToStr(Info.AddrCount - 1);
   end;
   DlgListAdd(Wm.DashDlg, L, S);
+  {$ENDIF}
   DlgListAdd(Wm.DashDlg, L, 'Зерно: ' + OsIntToStr(SeedValue));
   DlgButton(Wm.DashDlg, 8, 112, 72, 'Оновити', 1, True);
   DlgButton(Wm.DashDlg, 86, 112, 72, 'Закрити', 2, False);
   OpenDlgWindow(Wm, 272, 142, @Wm.DashDlg, 'Щиток', Wm.DashId, Damage);
 end;
-{$ENDIF}
 
 { Рядок s не довший за Max символів, обрізаний по пробілу; решта в Rest. }
 procedure CutWords(const S: string; Max: LongInt; out Head, Rest: string);
