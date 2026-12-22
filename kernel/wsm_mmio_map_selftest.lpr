@@ -59,6 +59,16 @@ begin
     (not WsmMmioWindowInit(W,Pml4,Pdpt,Pd,Pt,$7000,$7000,$9000,nil,@IsRam,E)) and (E=mmeBadTable));
   Check('init with physical address over 52 bits is refused',
     (not WsmMmioWindowInit(W,Pml4,Pdpt,Pd,Pt,QWord(1) shl 60,$8000,$9000,nil,@IsRam,E)) and (E=mmeBadTable));
+  { Фізичні адреси таблиць уже перевіряються на розбіжність, а вказівники - ні.
+    Pdpt=Pd=Pt давало успіх із вікном, де PDPT[0] містить кадр BAR із
+    PTE-прапорцями замість запису таблиці; Pdpt=Pml4 затирав живу кореневу
+    таблицю і теж повертав успіх. }
+  Check('init with aliased table pointers is refused',
+    (not WsmMmioWindowInit(W,Pml4,Pdpt,Pdpt,Pdpt,$7000,$8000,$9000,nil,@IsRam,E)) and (E=mmeBadTable));
+  Check('init with a table pointer equal to the live PML4 is refused',
+    (not WsmMmioWindowInit(W,Pml4,Pml4,Pd,Pt,$7000,$8000,$9000,nil,@IsRam,E)) and (E=mmeBadTable));
+  Check('init with a table pointer aliasing Pd is refused',
+    (not WsmMmioWindowInit(W,Pml4,Pdpt,Pd,Pd,$7000,$8000,$9000,nil,@IsRam,E)) and (E=mmeBadTable));
 
   { ---- відображення ---- }
   Fresh;
