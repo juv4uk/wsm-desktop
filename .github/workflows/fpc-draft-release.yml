@@ -366,7 +366,10 @@ jobs:
 
       - name: Створити лише чернетку prerelease
         env:
-          GH_TOKEN: ${{ github.token }}
+          # GITHUB_TOKEN needs repository-level Actions "Read and write" permission.
+          # WSM_RELEASE_TOKEN is the fallback when that repository setting is read-only.
+          GH_TOKEN: ${{ secrets.WSM_RELEASE_TOKEN || github.token }}
+          RELEASE_TOKEN_SOURCE: ${{ secrets.WSM_RELEASE_TOKEN != '' && 'secret' || 'github-token' }}
           RELEASE_TAG: ${{ steps.source.outputs.release_tag }}
           SOURCE_COMMIT: ${{ steps.source.outputs.source_commit }}
           ASSETS_DIR: ${{ steps.assets.outputs.assets_dir }}
@@ -401,7 +404,7 @@ jobs:
             exit 1
           }
 
-          gh release create "$RELEASE_TAG" \
+          if ! gh release create "$RELEASE_TAG" \
             "$ASSETS_DIR/$ISO_ASSET_NAME" \
             "$ASSETS_DIR/manifest.txt" \
             "$ASSETS_DIR/SHA256SUMS" \
@@ -414,7 +417,14 @@ jobs:
             --title "WSM FPC-native UEFI preview ($RELEASE_TAG)" \
             --notes-file "$NOTES_FILE" \
             --draft \
-            --prerelease
+            --prerelease; then
+            if [[ "$RELEASE_TOKEN_SOURCE" == "github-token" ]]; then
+              echo "::error::GitHub відхилив створення Release через GITHUB_TOKEN (403). У Settings → Actions → General увімкни Read and write permissions або додай Actions secret WSM_RELEASE_TOKEN із Contents: read/write."
+            else
+              echo "::error::WSM_RELEASE_TOKEN не має Contents: read/write для створення Release і завантаження артефактів."
+            fi
+            exit 1
+          fi
 
           release_json="$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json url,isDraft,isPrerelease)"
           jq -e '.isDraft == true and .isPrerelease == true' <<< "$release_json" >/dev/null
