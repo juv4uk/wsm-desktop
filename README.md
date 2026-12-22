@@ -58,8 +58,9 @@ powershell -File kernel\run-qemu.ps1
 - [FPC WASI build](.github/workflows/fpc-wasi-build.yml) - прямий FPC cross-compiler та byte-exact witness.
 
 Наскрізна active-збірка без Guix: [FPC-only build](docs/FPC-ONLY-BUILD.md).
-Перехід джерел на UTF-8 — експеримент, ціна кодувань і відкат: [UTF8-MIGRATION](docs/UTF8-MIGRATION.md).
+Джерела в UTF-8 — чинна політика, KOI8-U лише островами ([ADR 0047](docs/decisions/0047-encoding-utf8-with-islands.md)); ціна кодувань і звіт про міграцію: [UTF8-MIGRATION](docs/UTF8-MIGRATION.md).
 Журнал продуктивності Кісточки та методика вимірювань: [KISTOCHKA-BENCHMARKS](docs/performance/KISTOCHKA-BENCHMARKS.md).
+Графіки складності всіх пакетів Bazar з постійними кольорами: [панель пакетів](docs/complexity/packages.md).
 ## Складність Кісточки
 
 **33 граматичні продукції парсера станом на 21.12.2026.** Це вузький синтаксичний показник, а не загальна оцінка складності компілятора: він не вимірює бекенд, зв'язність модулів, глобальний стан, дублювання чи повторну обробку виразів. Зростання може означати підтримку нової конструкції, а зменшення — як усунення дубля, так і втрату можливостей; кожну зміну слід читати разом із причиною та тестами.
@@ -73,8 +74,6 @@ xychart-beta
 ```
 
 Методика, межі вимірювання та історія: [docs/complexity/README.md](docs/complexity/README.md). Точні timestamps і SHA: [history.csv](docs/complexity/history.csv).
-
-Графіки складності всіх пакетів Bazar з постійними кольорами: [панель пакетів](docs/complexity/packages.md).
 Статичний аудит цієї лінії: [аудит 2026-12-16](docs/audit/2026-12-16-static-audit.md).
 Локальний entrypoint - `make fpc-system`; він збирає Pascal tools, host UI та
 UEFI kernel image з явно переданих native й embedded FPC.

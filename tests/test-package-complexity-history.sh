@@ -90,7 +90,7 @@ grep -F 'line [2, 3]' "$REPO/docs/complexity/packages/bazar.md" >/dev/null
 grep -F 'line [3, 4]' "$REPO/docs/complexity/packages/hodynnyk.md" >/dev/null
 grep -F 'line [1, 2]' "$REPO/docs/complexity/packages/vyshneva-theme.md" >/dev/null
 # A source edit that leaves the package file count unchanged must add no point.
-printf '%s\\n' '{ comment-only source edit; file count is unchanged }' >> "$REPO/tools/pascal/bazar.pas"
+printf '%s\n' '{ comment-only source edit; file count is unchanged }' >> "$REPO/tools/pascal/bazar.pas"
 commit_at '2026-12-22T02:30:00Z' 'edit package source without changing its metric'
 third_sha=$(git -C "$REPO" rev-parse HEAD)
 sh "$REPO/tools/pascal/package_complexity_history.sh"
@@ -103,6 +103,19 @@ done
 test "$(grep -c '^[0-9]' "$REPO/docs/complexity/package-history/bazar.csv")" -eq 2
 grep -F '## Як читати' "$REPO/docs/complexity/packages.md" >/dev/null
 grep -F 'коміти без зміни метрики не додають штучних точок' "$REPO/docs/complexity/packages.md" >/dev/null
+# A commit outside package sources must not create a false history point.
+mkdir -p "$REPO/docs/other"
+printf '%s\n' 'independent documentation update' > "$REPO/docs/other/unrelated.md"
+commit_at '2026-12-22T02:45:00Z' 'unrelated documentation update'
+foreign_sha=$(git -C "$REPO" rev-parse HEAD)
+sh "$REPO/tools/pascal/package_complexity_history.sh"
+for package in bazar hodynnyk kernel vyshneva-theme vyshnia; do
+  if grep -F "$foreign_sha" "$REPO/docs/complexity/package-history/$package.csv" >/dev/null; then
+    echo "PACKAGE_COMPLEXITY_TEST_FAIL: unrelated commit added a point to $package" >&2
+    exit 1
+  fi
+done
+
 
 cp -R "$REPO/docs/complexity" "$TMP/first-output"
 sh "$REPO/tools/pascal/package_complexity_history.sh" >/dev/null
