@@ -13,8 +13,8 @@ type TTable=array[0..511] of QWord;
 var
   Raw:array[0..4*512+511] of QWord;   { запас під вирівнювання по 4 КіБ }
   Pml4,Pdpt,Pd,Pt:PQWord;
-  W:TMmioWindow; E:TMmioError; Checks,Failures:LongInt;
-  RamLo,RamHi:QWord; V,V2:QWord; I:LongInt;
+  W:TMmioWindow; W2:TMmioWindow; E:TMmioError; Checks,Failures:LongInt;
+  RamLo,RamHi:QWord; V,V2,V0:QWord; I:LongInt;
 
 procedure Check(const N:string; Ok:Boolean);
 begin Inc(Checks); if Ok then WriteLn('PASS ',N)
@@ -137,6 +137,49 @@ begin
   Check('range whose page count wraps to one is refused whole',
     (not WsmMmioWindowMap(W,QWord($800000000),(QWord(1) shl 44)+1,E)) and
     (E=mmeWindowFull) and (W.Used=0) and (not W.Ready));
+
+  { ---- IsRam питається про сторінку, а не про байти ---- }
+  { Відображається ціла сторінка, тож і перевіряти треба цілу. Раніше IsRam
+    отримував байтовий діапазон запиту, і коли ОЗП закінчувалася всередині
+    сторінки, запит у байти поза ОЗП проходив, а сторінка відображалася як
+    MMIO (RW, PWT+PCD) - тобто частина ОЗП ставала доступною з атрибутами
+    пристрою. }
+  Fresh;
+  RamHi:=RamHi+100;   { ОЗП закінчується посеред сторінки }
+  Check('bytes outside RAM in a partly-RAM page are refused',
+    (not WsmMmioWindowMap(W,RamHi+100,16,E)) and (E=mmeIsRam));
+  Check('refusal for the partly-RAM page published nothing',
+    (Pml4[508]=0) and (not W.Ready) and (W.Used=0));
+  Check('the next whole page past the partly-RAM page is mapped',
+    WsmMmioWindowMap(W,(RamHi and WSM_MMIO_FRAME_MASK)+WSM_MMIO_PAGE,16,E) and (W.Used=1));
+
+  { ---- повторний Init після успішного відображення ---- }
+  { Init пише в W, а не в PML4, тож вікно можна ініціалізувати вдруге на тих
+    самих таблицях. Publish тоді брав сусідній вільний слот, публікував у нього
+    той самий PDPT, а FillChar обнуляв Pdpt/Pd/Pt: раніше видані
+    WsmMmioWindowVirtual адреси починали вказувати на інші сторінки, хоч обидва
+    вікна вважали себе справними. }
+  Fresh;
+  Check('first window publishes its PDPT into slot 508',
+    WsmMmioWindowMap(W,QWord($800000000),16,E) and (Pml4[508]=($7000 or 3)));
+  Check('virt is issued before the second init',WsmMmioWindowVirtual(W,QWord($800000000),V0));
+  Check('re-init on the same tables is accepted by Init itself',
+    WsmMmioWindowInit(W2,Pml4,Pdpt,Pd,Pt,$7000,$8000,$9000,nil,@IsRam,E));
+  Check('second window is refused at publish: PDPT already published',
+    (not WsmMmioWindowMap(W2,QWord($800000000),16,E)) and (E=mmeAlreadyPublished));
+  Check('refused second window published nothing',
+    (Pml4[507]=0) and (not W2.Ready) and (W2.Used=0));
+  { Справжня шкода від другої публікації — не сам зайвий слот, а те, що обидва
+    вікна пишуть у ту саму PT зі своїми лічильниками Used: W2.Map іншого кадру
+    записав би свій PTE у Pt[0] і тихо перенаправив уже видану адресу W на чуже
+    залізо. Тому перевіряємо саме відмову від другого кадру. }
+  Check('second window cannot map another frame through the same PDPT',
+    (not WsmMmioWindowMap(W2,QWord($900000000),16,E)) and (E=mmeAlreadyPublished) and
+    (Pt[0]=(QWord($800000000) or $1B)) and (Pt[1]=0) and (W.Used=1));
+  Check('refused second window did not wipe the live tables',
+    (Pdpt[0]=($8000 or 3)) and (Pd[0]=($9000 or 3)) and (Pt[0]=(QWord($800000000) or $1B)));
+  Check('virt issued before the second init still resolves the same slot',
+    WsmMmioWindowVirtual(W,QWord($800000000),V) and (V=V0));
 
   FillChar(W,SizeOf(W),0);
   Check('uninitialised window is reported',(not WsmMmioWindowMap(W,QWord($800000000),16,E)) and (E=mmeNotInitialized));
