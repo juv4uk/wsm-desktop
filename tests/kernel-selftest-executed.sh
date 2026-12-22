@@ -97,16 +97,12 @@ collect_executed() {
 check_tree() {
   executed=$(collect_executed)
 
-  set -- "$ROOT/$TESTS"/*.lpr "$ROOT"/kernel/*_selftest.lpr
-  if [ ! -e "$1" ]; then
-    echo "KERNEL_SELFTEST_EXECUTED_FAIL: у $TESTS немає жодного самотесту" >&2
-    return 1
-  fi
-
   failures=0
   total=0
   seen=''
-  for source in "$@"; do
+  # Незібраний glob лишається літералом, тому беремо лише наявні файли.
+  for source in "$ROOT/$TESTS"/*.lpr "$ROOT"/kernel/*_selftest.lpr; do
+    [ -f "$source" ] || continue
     total=$((total + 1))
     relative=${source#"$ROOT"/}
     # `program` шукаємо лише на початку рядка: коментарі починаються з {, (* або //.
@@ -135,6 +131,10 @@ check_tree() {
     failures=$((failures + 1))
   done
 
+  if [ "$total" -eq 0 ]; then
+    echo "KERNEL_SELFTEST_EXECUTED_FAIL: у $TESTS і kernel/ немає жодного самотесту" >&2
+    return 1
+  fi
   if [ "$failures" -ne 0 ]; then
     echo "KERNEL_SELFTEST_EXECUTED_FAIL: $failures з $total самотестів не виконуються" >&2
     return 1
