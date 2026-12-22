@@ -31,7 +31,11 @@ type
 function WsmKomoraReadBlockFromSectors(Context: Pointer; Block: QWord;
   Buf: Pointer): Boolean;
 
-{ Відкрити том і перевірити чинний корінь та таблицю кілець. Тільки читання. }
+{ Відкрити том через довільне джерело секторів. Джерело копіюється у стан модуля. }
+function WsmKernelKomoraOpenSource(const SectorSource: TKomoraSectorSource;
+  out Generation, RingCount: QWord): Integer;
+
+{ Відкрити том на VirtIO і перевірити чинний корінь та таблицю кілець. Тільки читання. }
 function WsmKernelKomoraOpen(var Device: TVirtioBlkDevice;
   out Generation, RingCount: QWord): Integer;
 
@@ -103,7 +107,7 @@ begin
   Result := WsmVirtioBlkReadSector(PVirtioBlkDevice(Context)^, Lba, Buffer, Error);
 end;
 
-function WsmKernelKomoraOpen(var Device: TVirtioBlkDevice;
+function WsmKernelKomoraOpenSource(const SectorSource: TKomoraSectorSource;
   out Generation, RingCount: QWord): Integer;
 begin
   Generation := 0;
@@ -112,17 +116,14 @@ begin
   FillChar(Volume, SizeOf(Volume), 0);
   FillChar(Source, SizeOf(Source), 0);
 
-  if not Device.Ready then
+  if not Assigned(SectorSource.ReadSector) then
     Exit(KmErrArg);
-  if (Device.CapacitySectors < 8) or ((Device.CapacitySectors mod 8) <> 0) then
+  if (SectorSource.SectorCount < 8) or ((SectorSource.SectorCount mod 8) <> 0) then
     Exit(KmErrArg);
 
-  Source.ReadSector := @ReadVirtioSector;
-  Source.Context := @Device;
-  Source.SectorCount := Device.CapacitySectors;
-
+  Source := SectorSource;
   Result := KmOpen(Volume, @WsmKomoraReadBlockFromSectors, @Source,
-    Device.CapacitySectors div 8);
+    SectorSource.SectorCount div 8);
   if Result <> KmOk then
     Exit;
 
@@ -132,6 +133,25 @@ begin
 
   Generation := Volume.Slot.Generation;
   VolumeOpen := True;
+end;
+
+function WsmKernelKomoraOpen(var Device: TVirtioBlkDevice;
+  out Generation, RingCount: QWord): Integer;
+var
+  DeviceSource: TKomoraSectorSource;
+begin
+  Generation := 0;
+  RingCount := 0;
+  if not Device.Ready then
+    Exit(KmErrArg);
+  if (Device.CapacitySectors < 8) or ((Device.CapacitySectors mod 8) <> 0) then
+    Exit(KmErrArg);
+
+  FillChar(DeviceSource, SizeOf(DeviceSource), 0);
+  DeviceSource.ReadSector := @ReadVirtioSector;
+  DeviceSource.Context := @Device;
+  DeviceSource.SectorCount := Device.CapacitySectors;
+  Result := WsmKernelKomoraOpenSource(DeviceSource, Generation, RingCount);
 end;
 
 function WsmKernelKomoraPackage(const Key: TKmHash;
