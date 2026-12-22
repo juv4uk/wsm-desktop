@@ -8350,6 +8350,21 @@ begin
     Body := Tree^.Nodes[Part].FirstChild;
     while (Body >= 0) and (Body <> TypeNode) and (Failure = ceNone) do
     begin
+      { `cdecl; assembler`: аргументи приходять у регістрах System V, а прологу,
+        який копіює їх у рамку, немає - тож слот у рамці нікому не потрібен.
+        Рахувати його не можна: межа `FrameSlots > Ord(IsFunction)` у
+        асемблерній гілці відмовляла б на першому ж параметрі, і
+        `function CmosRead(Reg: Byte): Byte; cdecl; assembler; nostackframe`
+        (адресу такої routine бере `kernel/src/wsm.rtc.pas`) була б
+        недосяжна. Імені параметра в такому тілі немає - там регістри, тож
+        локальної змінної теж не заводимо: невідоме ім'я краще за мовчазне
+        читання [rbp+0]. }
+      if Routines[Current].IsCdecl and HasAsmBody(Node) then
+      begin
+        Inc(Count);
+        Body := Tree^.Nodes[Body].NextSibling;
+        Continue;
+      end;
       if Routines[Current].IsCdecl then
       begin
         Inc(FrameSlots);
