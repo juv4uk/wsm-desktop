@@ -11,7 +11,7 @@
   The previous shell script remains a CI byte-for-byte reference for this
   stage. GPT/FAT writing and the linker/bootloader are intentionally unchanged.
 }
-program wsm_build_uefi_image;
+program build_uefi_image;
 
 {$mode objfpc}{$H+}{$IFDEF WSM_CODEPAGE_KOI8U}{$CODEPAGE 21866}{$ENDIF}
 
