@@ -11,7 +11,7 @@
 #   powershell -File ui\run-qemu.ps1 -Image D:\vm\vyshnia.qcow2
 #   powershell -File ui\run-qemu.ps1 -Software        # без whpx (програмна емуляція)
 #   powershell -File ui\run-qemu.ps1 -Persist         # зберігати зміни в самому образі
-#   powershell -File ui\run-qemu.ps1 -Size 1280x800  # інший розмір екрана гостя (за замовчуванням 960x540)
+#   powershell -File ui\run-qemu.ps1 -Size 1280x800  # інший розмір екрана гостя (за замовчуванням 640x480)
 #
 # QEMU беруть з PATH або з C:\Program Files\qemu. Образ збирається Guix
 # (див. ui/README.md) або береться з чернетки релізу. Вікно закривається хрестиком.
@@ -26,7 +26,7 @@ param(
     [switch]$Persist,
     [switch]$FullScreen,
     [switch]$Update,
-    [string]$Size = '960x540'
+    [string]$Size = '640x480'
 )
 
 $ErrorActionPreference = 'Stop'

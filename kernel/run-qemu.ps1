@@ -16,7 +16,8 @@
 # не використовуються.
 #
 # Типова машина повторює: i5-6400 (Skylake, 4 ядра) з прискоренням WHPX, 16 ГіБ (-Memory),
-# 960x540 (-Resolution 1920x1080, як монітор), назву плати, SATA AHCI з двома дисками й NVMe
+# 640x480 з полотном 480x270 точка в точку (менше прошивка QEMU не вміє;
+# -Resolution 1920x1080, як монітор), назву плати, SATA AHCI з двома дисками й NVMe
 # (порожні, у kernel\out\h170), завантаження з USB-флешки, xHCI, звук Intel HDA.
 # QEMU не вміє: чипсет H170 (тут q35), GTX 1050 Ti (тут проста VGA), мережеву Killer E2200
 # (тут e1000e). Ввід типово йде через PS/2, бо драйвера USB в ядрі ще нема. З -Usb
@@ -34,15 +35,11 @@ param(
     [switch]$Ps2,
     [switch]$FullScreen,
     [ValidatePattern('^\d+x\d+$')]
-    [string]$Resolution = '1920x1080',
+    [string]$Resolution = '640x480',
     [string]$Memory = '16G'
 )
 
 $ErrorActionPreference = 'Stop'
-
-if ($Resolution -ne '1920x1080') {
-    throw 'Власне ядро WSM приймає лише фізичний GOP 1920x1080.'
-}
 
 if (-not $Qemu) {
     $cmd = Get-Command qemu-system-x86_64 -ErrorAction SilentlyContinue
@@ -69,7 +66,7 @@ if (-not $Image) {
             if ($LASTEXITCODE -ne 0 -or -not $run) { Write-Error 'Не вдалося знайти збірку: перевірте gh auth status.' }
             $temp = Join-Path $env:TEMP "wsm-kernel-$run"
             if (Test-Path $temp) { Remove-Item $temp -Recurse -Force }
-            gh run download $run --name "kernel-k0-$run" --dir $temp
+            gh run download $run --name "wsm-fpc-uefi-preview-$run" --dir $temp
             if ($LASTEXITCODE -ne 0) { Write-Error "Артефакт збірки $run не завантажився (зберігається 14 днів)." }
         } finally { Pop-Location }
         New-Item -ItemType Directory -Force (Split-Path $default) | Out-Null
@@ -89,7 +86,7 @@ $firmware = @(
     '-drive', "if=pflash,unit=1,format=raw,file=$vars")
 
 if ($Plain) {
-    & $Qemu -name 'Vyshnia K0' -machine q35 -m 128 -vga none -device VGA,vgamem_mb=8,edid=on,xres=1920,yres=1080 @firmware `
+    & $Qemu -name 'Vyshnia K0' -machine q35 -m 128 -vga none -device VGA,vgamem_mb=8,edid=on,xres=$($Resolution.Split('x')[0]),yres=$($Resolution.Split('x')[1]) @firmware `
         -drive "format=raw,file=$Image,snapshot=on" `
         -rtc base=localtime -serial stdio -no-reboot
     return

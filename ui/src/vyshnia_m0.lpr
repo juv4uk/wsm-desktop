@@ -3343,22 +3343,22 @@ begin
   ScreenCfg.ScaleSel := 1;
   Check('екран: примусовий x1 лишається x1', ScreenEffectiveScale(ScreenCfg, 1920, 1080) = 1);
   ScreenCfgDefault(ScreenCfg);
-  Check('екран: типове полотно збірки 960x540 (стандарт)', (ScreenCfg.Canvas = 1) and (ScreenCfg.ScaleSel = ScaleAuto));
+  Check('екран: типове полотно збірки 480x270', (ScreenCfg.Canvas = 0) and (ScreenCfg.ScaleSel = ScaleAuto));
   SetLength(Dmg, 0);
   WmScreenOpen(Wm, Dmg);
   Check('екран: вікно відкрито, поточний вибір у списках',
-        (Wm.Count = N0 + 1) and (Wm.Win[Wm.Count - 1].Title = 'Екран') and (Wm.ScrDlg.Ctl[1].Sel = 1) and
+        (Wm.Count = N0 + 1) and (Wm.Win[Wm.Count - 1].Title = 'Екран') and (Wm.ScrDlg.Ctl[1].Sel = 0) and
         (Wm.ScrDlg.Ctl[3].Sel = 0));
   WmScreenOpen(Wm, Dmg);
   Check('екран: повторне відкриття не дублює вікно', Wm.Count = N0 + 1);
   Press(kEsc, 0);
   Check('екран: Esc закриває без змін', (Wm.Count = N0) and not Wm.ScreenApply);
   WmScreenOpen(Wm, Dmg);
-  Wm.ScrDlg.Ctl[1].Sel := 0;
+  Wm.ScrDlg.Ctl[1].Sel := 1;
   Wm.ScrDlg.Ctl[3].Sel := 2;
   Press(kEnter, 0);
   Check('екран: "Застосувати" віддає обране оболонці й закриває вікно',
-        (Wm.Count = N0) and Wm.ScreenApply and (Wm.ScreenCanvas = 0) and (Wm.ScreenScale = 2));
+        (Wm.Count = N0) and Wm.ScreenApply and (Wm.ScreenCanvas = 1) and (Wm.ScreenScale = 2));
   Wm.ScreenApply := False;
   WmResize(Wm, 480, 270);
   Check('екран: після зменшення полотна жодне вікно не вилізає за нього',

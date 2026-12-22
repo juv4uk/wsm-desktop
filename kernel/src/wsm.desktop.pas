@@ -163,12 +163,13 @@ begin
   Say(' height=');
   SayDec(FB.Height);
   Say(#10);
-  if (FB.Width <> 1920) or (FB.Height <> 1080) then
+  if (FB.Width < CanvasWidths[0]) or (FB.Height < CanvasHeights[0]) then
   begin
     Result := 4;
     Exit;
   end;
-  Say('WSM-K0 GOP full_hd=pass'#10);
+  if (FB.Width = 1920) and (FB.Height = 1080) then
+    Say('WSM-K0 GOP full_hd=pass'#10);
   Result := 2;
   if WsmGopSurfaceInit(Surface, FB.Buffer, FB.ByteLength, FB.Width, FB.Height,
     FB.Stride, FB.BytesPerPixel, FB.PixelFormat) <> WSM_GOP_STATUS_OK then
