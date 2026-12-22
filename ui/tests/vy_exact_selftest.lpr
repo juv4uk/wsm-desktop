@@ -135,14 +135,15 @@ begin
   { друк }
   A := ExactMake(False, 1, 3, 12, E);
   Check('людська форма 1/3', ExactToText(A) = '1/3');
-  Check('машинна форма 1/3 = #q2:1/11', ExactToMachine(A) = '#q2:1/11');
+  Check('машинна форма 1/3 = #q2:1/11', ExactToWire(A) = '#q2:1/11');
   A := ExactMake(True, 1, 2, 12, E);
   Check('людська форма -1/2', ExactToText(A) = '-1/2');
-  Check('машинна форма -1/2 = #q2:-1/10', ExactToMachine(A) = '#q2:-1/10');
+  Check('машинна форма -1/2 = #q2:-1/10', ExactToWire(A) = '#q2:-1/10');
   A := ExactFromInt(-5, 12, E);
   Check('ціле -5 друкується без знаменника', ExactToText(A) = '-5');
   A := ExactFromInt(2, 12, E);
-  Check('ціле 2 у двійковій формі = #q2:10', ExactToMachine(A) = '#q2:10');
+  Check('ціле 2 у D12 несе ширину: #d12:000000000010',
+    ExactToWire(A) = '#d12:000000000010');
 
   { розбір і round-trip }
   A := ExactParse('1/3', 12, E);
@@ -154,6 +155,32 @@ begin
   Check('нечисленний текст - eeBadText', E = eeBadText);
   A := ExactParse('1/0', 12, E);
   Check('1/0 - eeDivZero', E = eeDivZero);
+
+
+  { Канонічна машинна форма за законом SENS: ті самі приклади, що в
+    docs/canonical-serialization.md. }
+  A := ExactFromInt(42, 12, E);
+  Check('42 -> #d12:000000101010', ExactToWire(A) = '#d12:000000101010');
+  A := ExactMake(False, 1, 2, 12, E);
+  Check('1/2 -> #q2:1/10', ExactToWire(A) = '#q2:1/10');
+  A := ExactMake(True, 5, 4, 12, E);
+  Check('-5/4 -> #q2:-101/100', ExactToWire(A) = '#q2:-101/100');
+  A := ExactZero(12, E);
+  Check('нуль -> 0', ExactToWire(A) = '0');
+  A := ExactMake(False, 1, 3, 12, E);
+  B := ExactFromWire(ExactToWire(A), 12, E);
+  Check('wire round-trip 1/3', (E = eeNone) and (B.Num = 1) and (B.Den = 3)
+    and (not B.Negative));
+  A := ExactFromInt(42, 12, E);
+  B := ExactFromWire(ExactToWire(A), 12, E);
+  Check('wire round-trip 42 відновлює ширину', (E = eeNone) and (B.Num = 42)
+    and (B.Width = 12));
+  B := ExactFromWire('#d12:1', 12, E);
+  Check('#d12 з не тією кількістю бітів - eeBadText', E = eeBadText);
+  B := ExactFromWire('сміття', 12, E);
+  Check('не-wire текст - eeBadText', E = eeBadText);
+  B := ExactFromWire('0', 12, E);
+  Check('wire 0 -> нуль', (E = eeNone) and (B.Num = 0) and (B.Den = 1));
 
   { 128-бітні проміжні результати: суми й порівняння з великими
     знаменниками, які без них відмовляли б на добутку двох 40-бітних модулів. }

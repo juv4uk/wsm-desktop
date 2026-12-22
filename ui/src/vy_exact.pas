@@ -71,7 +71,12 @@ function ExactCompare(const A, B: TExact; out E: TExactError): LongInt;
 function ExactIsInteger(const A: TExact): Boolean;
 function ExactGcd(A, B: QWord): QWord;
 function ExactToText(const A: TExact): string;
-function ExactToMachine(const A: TExact): string;
+{ Канонічна машинна форма за законом SENS (docs/canonical-serialization.md):
+  нуль - "0"; ціле невід'ємне - "#d<width>:<рівно width бітів>"; решта -
+  "#q2:<знак?><біти чисельника>/<біти знаменника>". }
+function ExactToWire(const A: TExact): string;
+function ExactFromWire(const S: string; ADefaultWidth: Word;
+  out E: TExactError): TExact;
 function ExactParse(const S: string; AWidth: Word; out E: TExactError): TExact;
 function ExactErrorText(E: TExactError): string;
 
@@ -562,14 +567,135 @@ begin
     Result := Result + '/' + UIntToText(A.Den);
 end;
 
-function ExactToMachine(const A: TExact): string;
+{ Розбір десяткового цілого оголошено наперед: ExactFromWire стоїть вище. }
+function ParseUInt(const S: string; out V: QWord): Boolean; forward;
+
+{ Двійкове подання рівно AWidth бітів, з початковими нулями. }
+function UIntToBinPadded(V: QWord; AWidth: Word): string;
 begin
+  Result := UIntToBin(V);
+  while Length(Result) < AWidth do
+    Result := '0' + Result;
+end;
+
+function ExactToWire(const A: TExact): string;
+begin
+  if A.Num = 0 then
+    Exit('0');
+  if (A.Den = 1) and (not A.Negative) then
+  begin
+    { ціле з точною числовою identity домену несе ширину, а не величину }
+    Result := '#d' + UIntToText(A.Width) + ':' + UIntToBinPadded(A.Num, A.Width);
+    Exit;
+  end;
   Result := '#q2:';
-  if A.Negative and (A.Num <> 0) then
+  if A.Negative then
     Result := Result + '-';
-  Result := Result + UIntToBin(A.Num);
-  if A.Den <> 1 then
-    Result := Result + '/' + UIntToBin(A.Den);
+  Result := Result + UIntToBin(A.Num) + '/' + UIntToBin(A.Den);
+end;
+
+{ Двійкові цифри без знаку і без початкових нулів вимог немає: приймаємо
+  будь-яку кількість, але відмовляємо на порожньому рядку й чужому символі. }
+function ParseBits(const S: string; out V: QWord): Boolean;
+var
+  K: LongInt;
+begin
+  V := 0;
+  Result := False;
+  if S = '' then
+    Exit;
+  for K := 1 to Length(S) do
+  begin
+    if (S[K] <> '0') and (S[K] <> '1') then
+      Exit;
+    if V > High(QWord) shr 1 then
+      Exit;
+    V := (V shl 1) or QWord(Ord(S[K]) - Ord('0'));
+  end;
+  Result := True;
+end;
+
+function ExactFromWire(const S: string; ADefaultWidth: Word;
+  out E: TExactError): TExact;
+var
+  Body, NumPart, DenPart, WidthPart: string;
+  Colon, Slash, K: LongInt;
+  Neg: Boolean;
+  Num, Den, W: QWord;
+  Width: Word;
+begin
+  E := eeNone;
+  Result := ExactZero(ADefaultWidth, E);
+  if E <> eeNone then
+    Exit;
+  if S = '0' then
+    Exit;
+  if Copy(S, 1, 3) = '#q2' then
+  begin
+    if (Length(S) < 4) or (S[4] <> ':') then
+    begin
+      E := eeBadText;
+      Exit;
+    end;
+    Body := Copy(S, 5, Length(S) - 4);
+    Neg := False;
+    if (Body <> '') and (Body[1] = '-') then
+    begin
+      Neg := True;
+      Body := Copy(Body, 2, Length(Body) - 1);
+    end;
+    Slash := Pos('/', Body);
+    if Slash = 0 then
+    begin
+      E := eeBadText;
+      Exit;
+    end;
+    NumPart := Copy(Body, 1, Slash - 1);
+    DenPart := Copy(Body, Slash + 1, Length(Body) - Slash);
+    if (not ParseBits(NumPart, Num)) or (not ParseBits(DenPart, Den)) then
+    begin
+      E := eeBadText;
+      Exit;
+    end;
+    Result := MakeChecked(Neg, Num, Den, ADefaultWidth, E);
+    Exit;
+  end;
+  if Copy(S, 1, 2) = '#d' then
+  begin
+    Colon := Pos(':', S);
+    if Colon <= 3 then
+    begin
+      E := eeBadText;
+      Exit;
+    end;
+    WidthPart := Copy(S, 3, Colon - 3);
+    if not ParseUInt(WidthPart, W) then
+    begin
+      E := eeBadText;
+      Exit;
+    end;
+    if (W = 0) or (W > 4096) then
+    begin
+      E := eeBadWidth;
+      Exit;
+    end;
+    Width := Word(W);
+    Body := Copy(S, Colon + 1, Length(S) - Colon);
+    if not ParseBits(Body, Num) then
+    begin
+      E := eeBadText;
+      Exit;
+    end;
+    { читач відновлює ту саму ширину, а не виводить домен із величини }
+    if Length(Body) <> Width then
+    begin
+      E := eeBadText;
+      Exit;
+    end;
+    Result := MakeChecked(False, Num, 1, Width, E);
+    Exit;
+  end;
+  E := eeBadText;
 end;
 
 function ParseUInt(const S: string; out V: QWord): Boolean;
