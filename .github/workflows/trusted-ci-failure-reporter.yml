@@ -156,8 +156,8 @@ jobs:
           {
             echo "## $EXPECTED_NAME failed"
             echo
-            echo "- Event: `$RUN_EVENT`"
-            echo "- Commit: `$RUN_SHA`"
+            echo "- Event: \`$RUN_EVENT\`"
+            echo "- Commit: \`$RUN_SHA\`"
             echo "- Workflow run: $SERVER_URL/$REPOSITORY/actions/runs/$RUN_ID"
             echo
             echo "### Failed steps"
