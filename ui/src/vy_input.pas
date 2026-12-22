@@ -57,6 +57,11 @@ function LinuxModifierReleaseKey(ModsBefore, ModsAfter, Code: LongInt;
 
 { Повертає кількість відкритих пристроїв. }
 function OpenInput(var I: TInput; AWidth, AHeight: LongInt): LongInt;
+{ Одне вже відкрите джерело подій замість /dev/input: так вікно X11 віддає клавіші
+  й мишу тим самим шляхом. Fd неблокуючий; координати абсолютні, в межах AWidth x AHeight. }
+procedure OpenInputFrom(var I: TInput; Fd, AWidth, AHeight: LongInt);
+{ Пише одну подію Linux (тип, код, значення) у канал такого джерела. }
+procedure InputWrite(Fd, Typ, Code, Value: LongInt);
 { Читає все, що накопичилось. Повертає кількість подій у Ev. }
 function PollInput(var I: TInput; var Ev: array of TInEvent): LongInt;
 procedure CloseInput(var I: TInput);
@@ -267,10 +272,9 @@ begin
   if I.HeldDevice = Device then begin I.HeldKey := 0; I.HeldDevice := -1; end;
 end;
 
-function OpenInput(var I: TInput; AWidth, AHeight: LongInt): LongInt;
+procedure InputReset(var I: TInput; AWidth, AHeight: LongInt);
 var
-  K, Fd: LongInt;
-  Info: TAbsInfo;
+  K: LongInt;
 begin
   I.N := 0;
   I.W := AWidth; I.H := AHeight;
@@ -290,6 +294,38 @@ begin
   begin
     I.Fds[K] := -1;
     I.DiscardUntilSync[K] := False;
+  end;
+end;
+
+procedure OpenInputFrom(var I: TInput; Fd, AWidth, AHeight: LongInt);
+begin
+  InputReset(I, AWidth, AHeight);
+  I.Fds[0] := Fd;
+  I.IsAbs[0] := True;
+  I.AbsMaxX[0] := AWidth - 1;
+  I.AbsMaxY[0] := AHeight - 1;
+  I.N := 1;
+end;
+
+procedure InputWrite(Fd, Typ, Code, Value: LongInt);
+var
+  E: TRawEvent;
+begin
+  FillChar(E, SizeOf(E), 0);
+  E.Typ := Typ;
+  E.Code := Code;
+  E.Value := Value;
+  fpWrite(Fd, E, SizeOf(E));
+end;
+
+function OpenInput(var I: TInput; AWidth, AHeight: LongInt): LongInt;
+var
+  K, Fd: LongInt;
+  Info: TAbsInfo;
+begin
+  InputReset(I, AWidth, AHeight);
+  for K := 0 to 31 do
+  begin
     Fd := fpOpen('/dev/input/event' + IntToStr(K), O_RDONLY or O_NONBLOCK);
     if Fd < 0 then
       Continue;
@@ -523,6 +559,15 @@ begin
   I.HeldKey := 0;
   I.HeldDevice := -1;
   Result := 0;
+end;
+
+procedure OpenInputFrom(var I: TInput; Fd, AWidth, AHeight: LongInt);
+begin
+  OpenInput(I, AWidth, AHeight);
+end;
+
+procedure InputWrite(Fd, Typ, Code, Value: LongInt);
+begin
 end;
 
 function PollInput(var I: TInput; var Ev: array of TInEvent): LongInt;
