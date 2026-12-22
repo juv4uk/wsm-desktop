@@ -2017,7 +2017,25 @@ begin
           if X.Cls = ecB then
             E := ConstExprOf(ecB, X.Value xor 1)
           else if X.Cls = ecS then
-            E := ConstExprOf(ecS, not X.Value)
+          begin
+            { `not` лишається в типі сталої, як у FPC: `const C: Byte = 5`
+              дає `not C` = 250, а не -6. Без цього згорнуте -6 не проходило
+              перевірку меж при присвоєнні в Byte - ceNumberRange на
+              коректній програмі. }
+            Mask := not X.Value;
+            if (X.TypeId <> ttNone) and (TypeBits(X.TypeId) < 64) then
+            begin
+              Mask := Mask and ((Int64(1) shl TypeBits(X.TypeId)) - 1);
+              if X.TypeId = ttShortInt then
+                Mask := Int64(ShortInt(Mask))
+              else if X.TypeId = ttSmallInt then
+                Mask := Int64(SmallInt(Mask));
+            end;
+            E := ConstExprOf(ecS, Mask);
+            E.Bits := X.Bits;
+            E.Narrow := X.Narrow;
+            E.TypeId := X.TypeId;
+          end
           else
             Exit;
           TryConst := True;
@@ -4730,8 +4748,23 @@ begin
   begin
     if E.Cls = ecB then
       Emit4($48, $83, $F0, $01)          { xor rax, 1 }
-    else if ClassIsInt(E.Cls) and not E.Narrow then
-      Emit3($48, $F7, $D0)               { not rax }
+    else if ClassIsInt(E.Cls) then
+    begin
+      Emit3($48, $F7, $D0);              { not rax }
+      { `not` лишається в типі операнда, як у FPC: `not Byte(5)` - це 250, а не
+        -6, `not Word(0)` - 65535. Тому після інверсії звужуємо результат до
+        ширини операнда; для знакових вузьких типів ще й розширюємо зі знаком,
+        бо `not ShortInt(0)` - це -1, а не 255. Раніше вузький операнд давав
+        ceUnsupported, і через це не кодогенерувався `wsm.frames.pas` (маска
+        бітів стану кадру). }
+      if E.Bits < 32 then
+      begin
+        Emit2($48, $25);                 { and rax, imm32 - маска ширини }
+        EmitNumber((QWord(1) shl E.Bits) - 1, 4);
+      end;
+      if E.TypeId <> ttNone then
+        ExtendRaxTo(E.TypeId);
+    end
     else
       Fail(ceUnsupported, Node);
   end
