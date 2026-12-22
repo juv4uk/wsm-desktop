@@ -31,6 +31,7 @@ on:
       - "**/*.pp"
       # Only this workflow and its two compiler/runner composites affect the full FPC build.
       - ".github/workflows/fpc-build.yml"
+      - ".github/workflows/fpc-draft-release.yml"
       - ".github/actions/fpc/action.yml"
       - ".github/actions/fpc-only-runner/action.yml"
       - "scripts/install-fpc-package.sh"
@@ -53,6 +54,7 @@ on:
       - "**/*.pp"
       # Only this workflow and its two compiler/runner composites affect the full FPC build.
       - ".github/workflows/fpc-build.yml"
+      - ".github/workflows/fpc-draft-release.yml"
       - ".github/actions/fpc/action.yml"
       - ".github/actions/fpc-only-runner/action.yml"
       - "scripts/install-fpc-package.sh"
