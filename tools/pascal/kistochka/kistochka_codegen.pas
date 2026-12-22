@@ -3414,6 +3414,40 @@ begin
       Exit;
     end;
   end;
+  { Результат-запис іншого виклику як `const TRecord`: беремо тимчасовий
+    блок, у який виклик уже поклав запис, і передаємо його адресу. Це та
+    сама форма, що для `const ShortString`, лише тип інший: у
+    `kernel/src/wsm.crash_screen.pas` кольори народжуються викликом
+    `ColorOf(...)` і одразу йдуть аргументом у `WsmGopSurfaceFillRect`.
+    Доти Кісточка відмовляла `ceTypeMismatch`, і через це не
+    кодогенерувалися чотири модулі ядра. }
+  if AllowReadOnly and (D >= 0) and (Descs[D].Kind = dkRecord) and
+     (Tree^.Nodes[Node].Kind in [akCallExpression, akIdentifier]) then
+  begin
+    Callee := Node;
+    if Tree^.Nodes[Node].Kind = akCallExpression then
+    begin
+      Callee := Tree^.Nodes[Node].FirstChild;
+      if Callee < 0 then
+      begin
+        Fail(ceTypeMismatch, Node);
+        Exit;
+      end;
+    end;
+    Routine := CalledRoutine(Callee);
+    if (Routine >= 0) and Routines[Routine].ResultByRef then
+    begin
+      { Запис передається лише тим самим типом: інший запис - це інша
+        розкладка, і мовчки копіювати його не можна. }
+      if Routines[Routine].ResultDesc <> D then
+      begin
+        Fail(ceTypeMismatch, Node);
+        Exit;
+      end;
+      Expression(Node);                  { rax - адреса тимчасового блока }
+      Exit;
+    end;
+  end;
   if ((Tree^.Nodes[Node].Kind = akIdentifier) and
       (Text[Tree^.Nodes[Node].StartOffset] = '(')) or
      not IsDesignatorNode(Node) then
