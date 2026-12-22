@@ -7,9 +7,10 @@
   (власного ядра немає) дії лишаються в меню, але вимкнені з причиною -
   ховати їх не можна, інакше людина не знатиме, що вони існують.
 
-  Виконавця в ядрі ще немає: натиснута доступна дія лише фіксує намір
-  (DeskLastRequest) і показує його у вікні. Саме вимкнення й перезавантаження
-  через порт 0x64 та ACPI - окрема робота, не цей модуль.
+  Виконавець живлення належить шару vy_os: доступна дія фіксує намір
+  (DeskLastRequest), делегує команду OsPowerExecute і показує збережену
+  відповідь у вікні. Саме вимкнення й перезавантаження через порт 0x64 та
+  ACPI - відповідальність ядрового hook, не цього модуля.
 }
 unit vy_desk_app;
 
@@ -24,7 +25,7 @@ const
   DeskName = 'Стіл';
   DeskMenu = 'Система';
 
-{ Хост-режим: власного ядра немає, тож ні вимкнути, ні перезавантажити не можна. }
+{ Capability надходить із уже встановленого OS boundary; без hook це нулі. }
 function DeskHostCapability: TPowerCapability;
 
 { Заводить застосунок столу й реєструє в ньому обидві системні дії.
@@ -43,12 +44,14 @@ function DeskActionIndex(const Id: string): LongInt;
 function DeskAction(const Id: string; out Action: TActionSpec): Boolean;
 { Номер останньої доступної дії, яку людина натиснула; -1 якщо жодної. }
 function DeskLastRequest: LongInt;
+{ Повідомлення останньої спроби живлення, включно з відмовою виконавця. }
+function DeskLastPowerMessage: string;
 function DeskError: string;
 
 implementation
 
 uses
-  vy_cells, vy_app, vy_layout;
+  vy_cells, vy_app, vy_layout, vy_os;
 
 const
   DeskCols = 60;
@@ -60,14 +63,18 @@ var
   Me: LongInt = -1;
   Err: string[ActionErrorMax] = '';
   LastRequest: LongInt = -1;
+  LastPowerMessage: string[ActionErrorMax] = '';
   PowerSource: TActionSource;
   PowerSourceReady: Boolean = False;
   KeyboardSource: TActionSource;
 
 function DeskHostCapability: TPowerCapability;
+var
+  OsCapability: TOsPowerCapability;
 begin
-  Result.CanShutdown := False;
-  Result.CanReboot := False;
+  OsCapability := OsPowerCapability;
+  Result.CanShutdown := OsCapability.CanShutdown;
+  Result.CanReboot := OsCapability.CanReboot;
 end;
 
 function DeskError: string;
@@ -83,6 +90,11 @@ end;
 function DeskLastRequest: LongInt;
 begin
   Result := LastRequest;
+end;
+
+function DeskLastPowerMessage: string;
+begin
+  Result := LastPowerMessage;
 end;
 
 function DeskFind(const Id: string): LongInt;
@@ -141,7 +153,9 @@ begin
   GridText(G, 2, 2, 'Розкладка клавіатури: ' + LayoutName(LayoutCur), AttrDim);
   DrawAction(G, 3, SystemActionShutdown);
   DrawAction(G, 6, SystemActionReboot);
-  if (LastRequest < 0) or not AppActionAt(Me, LastRequest, Action) then
+  if LastPowerMessage <> '' then
+    GridText(G, 2, 9, 'Живлення: ' + LastPowerMessage, AttrDim)
+  else if (LastRequest < 0) or not AppActionAt(Me, LastRequest, Action) then
     GridText(G, 2, 9, 'Намір: -', AttrDim)
   else
     GridText(G, 2, 9, 'Намір: ' + Action.Caption, AttrDim);
@@ -211,6 +225,8 @@ function ExecuteDeskPower(OwnerContext, ActionIndex: LongInt): Boolean;
 var
   Action: TActionSpec;
   LocalIndex: LongInt;
+  PowerAction: TOsPowerAction;
+  Message: string;
 begin
   Result := False;
   if (OwnerContext <> Me) or not AppKronaReadAction(ActionIndex, Action) or
@@ -219,8 +235,17 @@ begin
   LocalIndex := AppActionFind(Me, Action.Identifier);
   if LocalIndex < 0 then
     Exit;
+  if Action.Availability <> aaEnabled then
+    Exit;
+  if Action.Identifier = SystemActionShutdown then
+    PowerAction := osPowerShutdown
+  else if Action.Identifier = SystemActionReboot then
+    PowerAction := osPowerReboot
+  else
+    Exit;
   LastRequest := LocalIndex;
-  Result := True;
+  Result := OsPowerExecute(PowerAction, Message);
+  LastPowerMessage := Message;
 end;
 
 function ExecuteKeyboardAction(OwnerContext, ActionIndex: LongInt): Boolean;

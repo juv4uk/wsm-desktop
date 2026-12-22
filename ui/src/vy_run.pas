@@ -32,7 +32,7 @@ const
   AppRows = 24;
 
 const
-  XWindowWidth = 960;
+  XWindowWidth = 960;    { точка в точку, як екран QEMU }
   XWindowHeight = 540;
 
 function RunDesktop(const Dev, Journal, AppPath: string): string;

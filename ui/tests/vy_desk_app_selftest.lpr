@@ -11,7 +11,7 @@ program vy_desk_app_selftest;
 
 uses
   cwstring, SysUtils, vy_actions, vy_actions_system, vy_app, vy_wm, vy_region,
-  vy_desk_app;
+  vy_desk_app, vy_os;
 
 var
   Wm: TWm;
@@ -19,6 +19,10 @@ var
   App, Fails, Checks: LongInt;
   Spec: TActionSpec;
   Has: Boolean;
+  FakePowerCalls: LongInt;
+  FakePowerAction: TOsPowerAction;
+  FakePowerResult: Boolean;
+  FakePowerMessage: string;
 
 procedure Check(const Name: string; Cond: Boolean);
 begin
@@ -60,12 +64,30 @@ begin
   Result.CanReboot := Reboot;
 end;
 
+function OsCapability(Shutdown, Reboot: Boolean): TOsPowerCapability;
+begin
+  Result.CanShutdown := Shutdown;
+  Result.CanReboot := Reboot;
+end;
+
+function FakePowerExecute(Action: TOsPowerAction; out Message: string): Boolean;
+begin
+  Inc(FakePowerCalls);
+  FakePowerAction := Action;
+  Message := FakePowerMessage;
+  Result := FakePowerResult;
+end;
+
 begin
   { Внутрішній текст - UTF-8 (літерали CP65001); локаль ранера дає CP_NONE. }
   DefaultSystemCodePage := CP_UTF8;
   SetMultiByteConversionCodePage(CP_UTF8);
   Fails := 0;
   Checks := 0;
+  FakePowerCalls := 0;
+  FakePowerResult := True;
+  FakePowerMessage := '';
+  OsSetPowerHooks(OsCapability(False, False), nil);
   RgnClear(Dmg);
   WriteLn('== Стіл: системні дії ==');
 
@@ -98,6 +120,8 @@ begin
   Check('"Вимкнути" є в меню', MenuCmd('Вимкнути') = MiDisabled);
   Check('"Перезавантажити" є в меню', MenuCmd('Перезавантажити') = MiDisabled);
 
+  FakePowerMessage := 'команду видано';
+  OsSetPowerHooks(OsCapability(True, True), @FakePowerExecute);
   Check('можливість живлення застосовано',
     DeskApplyCapability(PowerCapability(True, True)));
   DeskAction(SystemActionShutdown, Spec);
@@ -116,7 +140,23 @@ begin
   AppDispatch(Wm, Dmg);
   Check('натиснута дія фіксує намір',
     DeskLastRequest = DeskActionIndex(SystemActionShutdown));
+  Check('виконано саме вимкнення',
+    (FakePowerCalls = 1) and (FakePowerAction = osPowerShutdown));
+  Check('повідомлення успіху збережене',
+    DeskLastPowerMessage = FakePowerMessage);
 
+  FakePowerResult := False;
+  FakePowerMessage := 'відмовлено тестовим виконавцем';
+  WmPostAppCmd(Wm, App, CmdAppBase + DeskActionIndex(SystemActionReboot));
+  AppDispatch(Wm, Dmg);
+  Check('відмова виконавця повертається', FakePowerCalls = 2);
+  Check('виконано саме перезавантаження', FakePowerAction = osPowerReboot);
+  Check('відмова не губить натиснуту дію',
+    DeskLastRequest = DeskActionIndex(SystemActionReboot));
+  Check('повідомлення відмови збережене',
+    DeskLastPowerMessage = FakePowerMessage);
+
+  OsSetPowerHooks(OsCapability(False, False), nil);
   Check('повернення в хост-режим',
     DeskApplyCapability(DeskHostCapability));
   DeskAction(SystemActionShutdown, Spec);

@@ -42,8 +42,8 @@ rm -f "$OUT/units/"*.o "$OUT/units/"*.ppu "$OUT/bin/"* \
   }
 cat "$OUT/host-bin/wsm_boot_config.generate.txt"
 CONFIG_BLOB_SHA=$(git hash-object "$OUT/bootloader-config.bin")
-[[ "$CONFIG_BLOB_SHA" == "3fd90484f01ed0840f248392cc6028a2c06f811b" ]] || \
-  fail "generated Full HD boot config blob mismatch: $CONFIG_BLOB_SHA"
+[[ "$CONFIG_BLOB_SHA" == "3eec812997bbd748b9fb8ae5dd9694985f32181b" ]] || \
+  fail "generated boot config blob mismatch: $CONFIG_BLOB_SHA"
 
 # Embed the generated config, not the immutable upstream template.
 mkdir -p "$OUT/gen"
@@ -97,7 +97,7 @@ CONFIG_SIZE=$(wc -c < "$CONFIG_FROM_ELF")
 [[ "$CONFIG_SIZE" -eq 133 ]] || fail "linked bootloader config has unexpected size: $CONFIG_SIZE (expected 133)"
 cmp -s "$OUT/bootloader-config.bin" "$CONFIG_FROM_ELF" \
   || fail "linked .bootloader-config differs from the FPC-generated WSM config"
-echo "K0_BOOTLOADER_CONFIG=PASS bytes=$CONFIG_SIZE width=1920 height=1080 git_blob_sha1=$CONFIG_BLOB_SHA"
+echo "K0_BOOTLOADER_CONFIG=PASS bytes=$CONFIG_SIZE minimum=none git_blob_sha1=$CONFIG_BLOB_SHA"
 "$ELF" undefined "$OUT/kernel-x86_64" > "$OUT/kernel-undefined-symbols.txt" 2>&1 || {
   cat "$OUT/kernel-undefined-symbols.txt" >&2
   fail "final K0 kernel contains unresolved runtime/RTL symbols"
