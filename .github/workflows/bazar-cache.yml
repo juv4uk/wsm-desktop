@@ -39,13 +39,6 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - name: Lock runner commands to FPC and shell
         uses: ./.github/actions/fpc-only-runner
-      - name: Take the pinned wsm-lazarus sources
-        run: |
-          set -euo pipefail
-          git init -q "$GITHUB_WORKSPACE/wsm-lazarus"
-          cd "$GITHUB_WORKSPACE/wsm-lazarus"
-          git fetch -q --depth=1 https://github.com/juv4uk/wsm-lazarus.git bdfba404f75c553f12d7e2bff9eab20b6943f635
-          git checkout -q FETCH_HEAD
       - name: Install our Free Pascal 3.3.1 package
         uses: ./.github/actions/fpc
       - name: Build the pinned K0 UEFI kernel for Bazar
@@ -80,8 +73,7 @@ jobs:
           set -euo pipefail
           sudo apt-get install -y -qq --no-install-recommends libgcrypt20
           test -x scripts/build-bazar-cache.sh || { echo 'build-bazar-cache.sh must be executable in Git (mode 100755)' >&2; exit 1; }
-          WSM_LAZARUS_DIR="$GITHUB_WORKSPACE/wsm-lazarus" \
-            scripts/build-bazar-cache.sh "$RUNNER_TEMP/cache" "$RUNNER_TEMP/fpc-dist/fpc-3.3.1.nar.xz" "$RUNNER_TEMP/kernel-out"
+          scripts/build-bazar-cache.sh "$RUNNER_TEMP/cache" "$RUNNER_TEMP/fpc-dist/fpc-3.3.1.nar.xz" "$RUNNER_TEMP/kernel-out"
       - name: Compile and self-test the system manifest
         run: |
           set -euo pipefail

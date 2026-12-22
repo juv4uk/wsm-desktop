@@ -147,18 +147,6 @@ rm -f "$work"/maisternia/bin/*.o "$work"/maisternia/bin/*.ppu
 cp ui/fonts/vyshneva.txt ui/tools/icon-editor-template.html "$work/maisternia/share/maisternia/"
 pack maisternia-0.1.0 "$work/maisternia"
 
-# Pascal-програми з wsm-lazarus: джерелами, бо вікнам потрібен Lazarus (LCL).
-if [ -n "${WSM_LAZARUS_DIR:-}" ]; then
-  for part in src gui ide tui packages; do
-    test -d "$WSM_LAZARUS_DIR/$part"
-    dir="$work/lazarus-$part/share/fpc/wsm-lazarus"
-    mkdir -p "$dir"
-    cp -R "$WSM_LAZARUS_DIR/$part" "$dir/"
-    cp "$WSM_LAZARUS_DIR/LICENSE" "$dir/"
-    pack "wsm-lazarus-$part-0.1.0" "$work/lazarus-$part"
-  done
-fi
-
 if [ -n "$fpc_xz" ]; then
   xz -dc "$fpc_xz" > "$work/fpc.nar"
   add fpc-3.3.1 "$work/fpc.nar"
