@@ -76,6 +76,9 @@ selftest: build/install-text-selftest \
 	build/settings-selftest \
 	build/actions-source-selftest \
 	build/text-encoding-render-selftest \
+	build/sysicons-selftest \
+	build/devicons-selftest \
+	build/system-icons-selftest \
 	build/action-dispatch-selftest \
 	build/actions-search-selftest \
 	build/app-search-selftest \
@@ -157,6 +160,9 @@ selftest: build/install-text-selftest \
 	build/settings-selftest
 	build/actions-source-selftest
 	build/text-encoding-render-selftest --selftest
+	build/sysicons-selftest
+	build/devicons-selftest
+	build/system-icons-selftest
 	build/action-dispatch-selftest
 	build/actions-search-selftest
 	build/app-search-selftest
@@ -251,6 +257,18 @@ build/install-steps-selftest: tests/wsm_install_steps_selftest.lpr
 build/fontdata-selftest: tests/vy_fontdata_selftest.lpr
 	mkdir -p build
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/fontdata-selftest tests/vy_fontdata_selftest.lpr
+
+build/sysicons-selftest: tests/vy_sysicons_selftest.lpr $(SRC)
+	mkdir -p build
+	$(FPC) $(FPCFLAGS) -Fu./src -Fu../tools/pascal -obuild/sysicons-selftest tests/vy_sysicons_selftest.lpr
+
+build/devicons-selftest: tests/vy_devicons_selftest.lpr $(SRC)
+	mkdir -p build
+	$(FPC) $(FPCFLAGS) -Fu./src -Fu../tools/pascal -obuild/devicons-selftest tests/vy_devicons_selftest.lpr
+
+build/system-icons-selftest: tests/vy_system_icons_selftest.lpr $(SRC)
+	mkdir -p build
+	$(FPC) $(FPCFLAGS) -Fu./src -Fu../tools/pascal -obuild/system-icons-selftest tests/vy_system_icons_selftest.lpr
 
 # Ще 22 самотести лежали в дереві без жодного запускача: ні в цьому
 # Makefile, ні в workflow. Компілятор їх не бачив, тож «зелений CI» про них
