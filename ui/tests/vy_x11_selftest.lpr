@@ -4,9 +4,10 @@ program vy_x11_selftest;
 { Перевірка вікна X11. Без дисплея лише пропуск; з дисплеєм кадр показується й
   читається назад із сервера, а події з каналу проходять через vy_input. }
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
+  {$IFDEF UNIX}cwstring,{$ENDIF}
   BaseUnix, vy_frame, vy_fb, vy_input, vy_events, vy_x11;
 
 var
@@ -99,6 +100,7 @@ var
   Row: array of Byte;
   Err, Display: string;
   I, N: LongInt;
+  Clicked, Typed: Boolean;
 
 begin
   Check(X11IsDisplay(':0') and X11IsDisplay(':12.0'), 'дисплей впізнано');
@@ -130,6 +132,8 @@ begin
       Check((Err = '') and (Row[200 * 4 + 2] = PaperR) and (Row[200 * 4] = PaperB),
         'папір там, де білі');
 
+      { Справжня миша над вікном теж пише в канал: спершу вичитуємо. }
+      repeat until PollInput(Inp, Ev) = 0;
       InputWrite(X.PipeW, 3, 0, 10);
       InputWrite(X.PipeW, 3, 1, 20);
       InputWrite(X.PipeW, 1, $110, 1);
@@ -138,9 +142,15 @@ begin
       InputWrite(X.PipeW, 1, 30, 0);
       InputWrite(X.PipeW, 0, 0, 0);
       N := PollInput(Inp, Ev);
-      Check((N >= 2) and (Ev[N - 2].Kind = 1) and (Ev[N - 2].X = 10) and (Ev[N - 2].Y = 20),
-        'натискання миші дійшло з координатами');
-      Check((N >= 1) and (Ev[N - 1].Kind = 3) and (Ev[N - 1].Key = Ord('a')), 'клавіша дійшла');
+      Clicked := False;
+      Typed := False;
+      for I := 0 to N - 1 do
+      begin
+        if (Ev[I].Kind = 1) and (Ev[I].X = 10) and (Ev[I].Y = 20) then Clicked := True;
+        if (Ev[I].Kind = 3) and (Ev[I].Key = Ord('a')) then Typed := True;
+      end;
+      Check(Clicked, 'натискання миші дійшло з координатами');
+      Check(Typed, 'клавіша дійшла');
       CloseInput(Inp);
       X11Close(X);
     end;
