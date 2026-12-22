@@ -20,11 +20,46 @@
       «модифікатор уже щось натискав» і додає подію на відпусканні, інакше
       USB-клавіатура поводилася б інакше за PS/2 при однакових діях.
 
+  Два правила, які легко зробити неправильно, і які тут узяті з K1:
+
+  1. Черга K1 отримує подію клавіші лише на натискання. Розрив у PS/2-шляху
+     не породжує події: він лише скидає `WsmInputHeldKey`, а `TWsmInputEvent`
+     узагалі не має біта «натиснуто/відпущено». Декодер HID віддає і
+     відпускання, і натискання в одному списку, тож міст віддає K1 лише
+     натискання - інакше одне фізичне натискання дало б дві події й текст
+     надрукувався б двічі.
+
+  2. Ознаку «модифікатор уже щось натискав» ставить натискання будь-якого
+     нового коду, навіть такого, що не має коду клавіші в `wsm.input`
+     (CapsLock, NumLock, PrintScreen). У PS/2-шляху ознака ставиться до
+     перекладу скан-коду, тобто теж для будь-якого натискання. Інакше
+     Super+CapsLock давав би зайву «Вишню», а Alt+Shift+CapsLock - зайве
+     перемикання розкладки.
+
   Модуль не торкається MMIO, DMA, черг xHCI і переривань: лише байти звітів
   і публічні виклики K1. Тому він збирається й перевіряється на хості. }
 unit wsm.usb_hid_input;
 
 {$mode objfpc}{$H-}{$J-}{$CODEPAGE UTF8}
+
+{ Що треба знати тому, хто під'єднає xHCI. Це межі, а не вада юніта.
+
+  * Автоповтору тут немає. PS/2-контролер повторює байт натискання, а звіт
+    HID - це знімок стану, тож утримувана клавіша дає рівно одну подію.
+    Повтор - справа столу, а не розбору звітів.
+  * Натискання, коротше за інтервал опитування, у звіті не видно взагалі:
+    знімок його не містить. Для Super це означає, що дуже короткий дотик не
+    дасть «Вишні» - так само, як не дав би жодного байта на PS/2-шляху.
+  * `WsmInputSetMouseScale` не впливає на USB-мишу: швидкість задає
+    пристрій, а міст додає зсув звіту до позиції K1 без масштабування.
+  * `WsmInputHeldKey` і `CurrentMods` пише лише PS/2-шлях. Поки USB-клавіатура
+    не має власної точки публікації в K1, ці функції про неї не знають.
+  * `Mods` у події «Вишні» й розкладки може відрізнятися від PS/2. PS/2 бачить
+    кожен байт окремо, тому на першому розриві Alt+Shift ще тримає Alt і подія
+    несе `WSM_MOD_ALT`; звіт HID - знімок, у якому обидва модифікатори вже
+    відпущені, тож подія несе 0. Покладатися на `Mods` цієї події не можна -
+    так само, як і на `Mods` у PS/2-шляху, де воно залежить від порядку
+    розривів. }
 
 interface
 
@@ -32,12 +67,16 @@ uses
   wsm.input,
   wsm.usb_hid;
 
-{ Скидає стан між звітами й лічильник відданих подій. Чергу K1 скидає
-  `WsmInputInit`, а не цей виклик: черга не належить USB-шляху. }
+{ Скидає стан між звітами й лічильник відданих подій клавіатури. Затиснуту
+  кнопку миші відпускає: інакше після від'єднання пристрою перший чесний
+  звіт дав би відпускання без натискання. Чергу не чистить - це справа
+  `WsmInputInit`. }
 procedure WsmHidInputReset;
 
-{ Розбирає один звіт Boot-клавіатури й віддає його події в чергу K1.
-  Повертає кількість подій, які дав декодер (без «Вишні» й розкладки).
+{ Розбирає один звіт Boot-клавіатури й віддає в чергу K1 натискання з нього.
+  Повертає кількість подій, які дав декодер (натискання й відпускання разом,
+  без «Вишні» й розкладки): це відповідь на питання «скільки змін у звіті»,
+  а не «скільки дійшло до черги».
   Невідповідна довжина, службовий код або повторене використання в тому
   самому звіті - відмова: нуль подій, стан і черга не змінені. }
 function WsmHidInputKeyboard(const Report: TWsmHidKeyboardReport;
@@ -49,8 +88,10 @@ function WsmHidInputKeyboard(const Report: TWsmHidKeyboardReport;
 function WsmHidInputMouse(const Report: TWsmHidMouseReport;
   ReportLen: LongInt): Boolean;
 
-{ Скільки подій міст віддав у чергу від початку або від `WsmHidInputReset`,
-  разом із «Вишнею» й розкладкою. }
+{ Скільки подій клавіатури міст віддав K1 від початку або від
+  `WsmHidInputReset`, разом із «Вишнею» й розкладкою. Події миші не
+  рахуються: їх творить K1, а не міст. Кожна віддана подія або потрапила в
+  чергу, або потрапила в `WsmInputDropped`. }
 function WsmHidInputFed: LongInt;
 
 implementation
@@ -70,6 +111,72 @@ begin
   GSuperUsed := False;
   GChordUsed := False;
   GFed := 0;
+  { Кнопки USB-миші живуть у K1 як абсолютний стан. Порожня маска при тій
+    самій позиції не рухає курсор і не дає події, якщо кнопки й не було. }
+  WsmInputFeedAbsolute(WsmInputMouseX, WsmInputMouseY, 0);
+end;
+
+function SameKeys(const Left, Right: array of Byte): Boolean;
+var
+  Slot: LongInt;
+begin
+  Result := False;
+  if High(Left) <> High(Right) then
+    Exit;
+  for Slot := 0 to High(Left) do
+    if Left[Slot] <> Right[Slot] then
+      Exit;
+  Result := True;
+end;
+
+{ Чи був цей код затиснутий у попередньому стані. }
+function WasHeld(const Previous: TWsmHidKeyboardState; Usage: Byte): Boolean;
+var
+  Slot: LongInt;
+begin
+  Result := False;
+  for Slot := 0 to WSM_HID_BOOT_KEYS - 1 do
+    if Previous.Keys[Slot] = Usage then
+      Result := True;
+end;
+
+{ Скільки в звіті кодів, яких не було в попередньому стані. Рахуємо всі, а не
+  лише ті, що мають код клавіші в K1: ознаку «модифікатор використано»
+  ставить будь-яке натискання. }
+function NewUsages(const Previous: TWsmHidKeyboardState;
+  const Report: TWsmHidKeyboardReport): LongInt;
+var
+  Slot: LongInt;
+begin
+  Result := 0;
+  for Slot := 0 to WSM_HID_BOOT_KEYS - 1 do
+  begin
+    if Report.Keys[Slot] = WSM_HID_USAGE_NONE then
+      Continue;
+    if WasHeld(Previous, Report.Keys[Slot]) then
+      Continue;
+    Inc(Result);
+  end;
+end;
+
+{ Скільки з натиснутих кодів дадуть подію: декодер мовчить про коди, яких
+  немає в словнику `wsm.input` (CapsLock, NumLock тощо). }
+function NewPressEvents(const Previous: TWsmHidKeyboardState;
+  const Report: TWsmHidKeyboardReport): LongInt;
+var
+  Slot: LongInt;
+begin
+  Result := 0;
+  for Slot := 0 to WSM_HID_BOOT_KEYS - 1 do
+  begin
+    if Report.Keys[Slot] = WSM_HID_USAGE_NONE then
+      Continue;
+    if WsmHidKeyFromUsage(Report.Keys[Slot]) = 0 then
+      Continue;
+    if WasHeld(Previous, Report.Keys[Slot]) then
+      Continue;
+    Inc(Result);
+  end;
 end;
 
 { Порядок як у PS/2-шляху K1: спершу натискання модифікатора скидає ознаку
@@ -117,27 +224,45 @@ end;
 function WsmHidInputKeyboard(const Report: TWsmHidKeyboardReport;
   ReportLen: LongInt): LongInt;
 var
-  Before, After, Index: LongInt;
+  Previous: TWsmHidKeyboardState;
+  Before, After, Presses, Index, First: LongInt;
 begin
+  Previous := GKeyboard;
   Before := WsmHidMods(GKeyboard.Modifiers);
   Result := WsmHidKeyboardDecode(GKeyboard, Report, ReportLen, GEvents);
   After := WsmHidMods(GKeyboard.Modifiers);
 
+  { Звіт прийнято, якщо стан тепер дорівнює звітові. Відкинутий звіт стану
+    не змінює, тож натискань у ньому немає: перевіряти довіру вдруге не
+    потрібно. }
+  if not SameKeys(GKeyboard.Keys, Report.Keys) then
+    Presses := 0
+  else
+    Presses := NewPressEvents(Previous, Report);
+
   ModifierPressed(Before, After);
 
-  for Index := 0 to Result - 1 do
+  if Presses > 0 then
   begin
-    WsmInputFeedKey(GEvents[Index].Key, GEvents[Index].Mods);
-    if GEvents[Index].Key <> 0 then
+    { Декодер ставить відпускання перед натисканнями, тож натискання - це
+      останні події списку. }
+    First := Result - Presses;
+    if First < 0 then
+      First := 0;
+    for Index := First to Result - 1 do
     begin
-      GSuperUsed := True;
-      GChordUsed := True;
+      WsmInputFeedKey(GEvents[Index].Key, GEvents[Index].Mods);
+      Inc(GFed);
     end;
-    Inc(GFed);
   end;
 
-  { Відкинутий звіт не змінює стан, тож Before = After і дії модифікатора
-    немає: перевіряти довіру до звіту вдруге не потрібно. }
+  { Ознаку ставить будь-яке натискання, навіть без коду клавіші в K1. }
+  if NewUsages(Previous, Report) > 0 then
+  begin
+    GSuperUsed := True;
+    GChordUsed := True;
+  end;
+
   ModifierReleased(Before, After);
 end;
 
