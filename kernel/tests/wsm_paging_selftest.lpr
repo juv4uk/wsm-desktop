@@ -73,7 +73,7 @@ var
   Pml4, Pdpt, Pd: PQWord;
   I: LongInt;
   Taken: QWord;
-  Available: QWord;
+  Available, Below, HugeBase: QWord;
 
 begin
   Failures := 0;
@@ -300,6 +300,65 @@ begin
   Check(not WsmPagingMapIdentity1GiB(P, 2048 * GiB),
     '2048 GiB потребують п''яти таблиць -> False');
   Check(not P.Initialized, 'після вичерпання структура недійсна');
+
+  { 17б. Той самий 2 MiB-діапазон на іншу фізичну адресу — перекриття, не повтор. }
+  Check(WsmPagingInit(P, Arena, ArenaBytes, ArenaPhysical, WSM_PAGING_WRITABLE),
+    'арена для перевірки 2 MiB-перекриття');
+  Check(WsmPagingMapIdentity2MiB(P, 4 * MiB), '4 MiB тотожно');
+  Pd := PQWord(PtrUInt(PQWord(PtrUInt(PQWord(Arena)[0] and
+    WSM_PAGING_ADDRESS_MASK))[0] and WSM_PAGING_ADDRESS_MASK));
+  Saved := Pd[0];
+  Pd[0] := (Saved and not WSM_PAGING_LARGE_MASK) or (2 * MiB);
+  Check(not WsmPagingMapIdentity2MiB(P, 4 * MiB),
+    'той самий 2 MiB-діапазон на іншу фізичну адресу -> False');
+  Check(not P.Initialized, 'після 2 MiB-перекриття структура недійсна');
+  Pd[0] := Saved;
+
+  { 18. Вікно 1 GiB-сторінок із довільною віртуальною базою: так ядро, скомпоноване
+       на 0xffffffff80000000, опише свій образ і вікно фізичної пам'яті. }
+  HugeBase := QWord($FFFFFFFF80000000);  { та сама вища половина, що в linker.ld }
+  Check(WsmPagingInit(P, Arena, ArenaBytes, ArenaPhysical, WSM_PAGING_WRITABLE),
+    'арена для вікна');
+  Check(not WsmPagingMapWindow1GiB(P, HugeBase, 4 * GiB, 8 * GiB),
+    'вікно виходить за верхню межу адрес -> False');
+  Check(P.Initialized, 'відмова за межу не зіпсувала структуру');
+  Check(not WsmPagingMapWindow1GiB(P, HugeBase + 1, 4 * GiB, 2 * GiB),
+    'віртуальна база не кратна 1 GiB -> False');
+  Check(not WsmPagingMapWindow1GiB(P, 0, 3 * GiB + 1, 4 * GiB),
+    'фізична база не кратна 1 GiB -> False');
+  Check(not WsmPagingMapWindow1GiB(P, 0, 0, 4 * GiB + 1),
+    'межа не кратна 1 GiB -> False');
+  Check(P.Initialized, 'непридатні аргументи не зіпсували структуру');
+
+  Check(WsmPagingMapWindow1GiB(P, HugeBase, 4 * GiB, 2 * GiB),
+    'вікно образу: вища половина -> фізичні 4 GiB');
+  Check(WsmPagingTranslate(P, HugeBase, Phys, PageBytes), 'початок вікна перекладається');
+  Check(Phys = 4 * GiB, 'початок вікна веде на фізичні 4 GiB');
+  Check(PageBytes = GiB, 'сторінка вікна 1 GiB');
+  Check(WsmPagingTranslate(P, HugeBase + GiB + 7, Phys, PageBytes),
+    'другий гігабайт вікна перекладається');
+  Check(Phys = 5 * GiB + 7, 'другий гігабайт веде на фізичні 5 GiB');
+  Check(WsmPagingTranslate(P, HugeBase + 2 * GiB - 1, Phys, PageBytes), 'кінець вікна');
+  Check(Phys = 6 * GiB - 1, 'кінець вікна тотожний фізичному');
+  Check(not WsmPagingTranslate(P, HugeBase + 2 * GiB, Phys, PageBytes), 'за вікном не відображено');
+  Check(not WsmPagingTranslate(P, HugeBase - 1, Phys, PageBytes), 'перед вікном не відображено');
+  Check(WsmPagingStats(P).MappedBytes = 2 * GiB, 'у вікні образу рівно 2 GiB');
+
+  { Вікно фізичної пам'яті за зсувом завантажувача — окремий PML4-запис. }
+  Check(WsmPagingMapWindow1GiB(P, QWord($FFFF800000000000), 0, 8 * GiB),
+    'вікно фізичної пам''яті за зсувом');
+  Check(WsmPagingTranslate(P, QWord($FFFF800000000000) + GiB, Phys, PageBytes),
+    'адреса у вікні фізичної пам''яті');
+  Check(Phys = GiB, 'вікно фізичної пам''яті веде на ту саму фізичну адресу');
+  Check(WsmPagingStats(P).Tables = 3, 'PML4 + дві PDPT = 3 таблиці');
+
+  { Повторне відображення того самого — не помилка, іншої фізичної адреси — помилка. }
+  Check(WsmPagingMapWindow1GiB(P, HugeBase, 4 * GiB, 2 * GiB),
+    'повторне те саме відображення приймається');
+  Check(WsmPagingStats(P).MappedBytes = 10 * GiB, 'повтор не додав байтів');
+  Check(not WsmPagingMapWindow1GiB(P, HugeBase, 32 * GiB, GiB),
+    'той самий гігабайт на іншу фізичну адресу -> False');
+  Check(not P.Initialized, 'після перекриття структура недійсна');
 
   if Failures = 0 then
   begin
