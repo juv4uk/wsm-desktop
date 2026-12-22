@@ -26,21 +26,25 @@ cat > "$tmp/automated-message" <<'EOF'
 fix: ordinary owner change
 
 Keep this useful explanation.
-Co-authored-by: Junie <junie@jetbrains.com>
+Co-Authored-By: Junie <junie@jetbrains.com>
 Generated with Junie
 Powered by JetBrains AI
 https://junie.jetbrains.com/session/example
+juv4uk commented — with [ChatGPT Codex Connector](https://github.com/apps/chatgpt-codex-connector)
+The Codex parser remains a project component.
 EOF
 sh "$commit_msg" "$tmp/automated-message"
-if grep -Eiq '^[[:space:]]*co-authored-by:|^[[:space:]]*(generated with|powered by)|^[[:space:]]*https?://' "$tmp/automated-message"; then
+if grep -Eiq '^[[:space:]]*co-authored-by[[:space:]]*:|^[[:space:]]*(generated with|powered by)|chatgpt[[:space:]-]+codex[[:space:]-]+connector|github\.com/apps/chatgpt-codex-connector|^[[:space:]]*https?://' "$tmp/automated-message"; then
   echo 'FAIL commit-msg left an automated trailer or promotional link' >&2
   exit 1
 fi
 grep -Fq 'Keep this useful explanation.' "$tmp/automated-message"
-printf '%s\n' 'PASS commit-msg removes co-author and promotional lines; normal text remains'
+grep -Fq 'The Codex parser remains a project component.' "$tmp/automated-message"
+printf '%s\n' 'PASS commit-msg removes co-author and connector promotion; normal text remains'
 
 owner_email=85576956+juv4uk@users.noreply.github.com
-mkdir -p "$repo"
+mkdir -p "$repo/scripts"
+cp "$root/scripts/clean-commit-message.sh" "$repo/scripts/clean-commit-message.sh"
 git -C "$repo" init -q
 git -C "$repo" config user.name juv4uk
 git -C "$repo" config user.email "$owner_email"
@@ -184,16 +188,12 @@ git -C "$repo" add code-label-message.txt
 owner_commit commit -qm 'message contains AHAPXICT'
 expect_push_rejected code-label-message 'contains a code-only identifier in its message'
 
-# A legacy outgoing commit may contain automated trailers; pre-push must not block it.
+# A legacy outgoing commit with automated attribution must never reach the remote.
 git -C "$repo" reset -q --hard "$good_head"
 printf '%s\n' trailer > "$repo/trailer.txt"
 git -C "$repo" add trailer.txt
-owner_commit commit -qm 'legacy message with automated trailers' \
+owner_commit commit -qm 'legacy message with automated attribution' \
   -m 'Co-authored-by: Another Person <other@example.invalid>' \
   -m 'Generated with Junie' \
   -m 'https://junie.jetbrains.com/session/example'
-trailer_head=$(git -C "$repo" rev-parse HEAD)
-printf '%s %s %s %s\n' refs/heads/feature "$trailer_head" \
-  refs/heads/feature "$base" |
-  (cd "$repo" && "$hook" origin https://example.invalid/repo.git)
-printf '%s\n' 'PASS push guard allows automated co-author and promo lines'
+expect_push_rejected legacy-automated-attribution 'contains promotional or co-author attribution'
