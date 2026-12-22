@@ -314,7 +314,7 @@ KOI8-U залишається лише форматом сумісності д�
 Для GitHub-конектора:
 - Дозволено читати репозиторій і змінювати файли через Contents API.
 - Заборонено створювати або редагувати PR, issue, коментарі та review через GitHub App: GitHub додає до таких об'єктів `performed_via_github_app`. Це службова метаатрибуція, не текст; її не прибирає жоден скрипт і не скасовує авторство `juv4uk`.
-- `.github/workflows/no-agent-app-attribution.yml` блокує злиття PR із такою міткою, якщо його check обов'язковий. `.github/workflows/public-app-attribution-guard.yml` виявляє нову мітку після публікації та має ручний аудит усієї гілки обговорення за номером issue/PR.
+- `.github/workflows/no-agent-app-attribution.yml` виявляє таку мітку на PR. Поточний branch protection для `main` має `enforcement_level=non_admins`: це не блокує адміністратора-власника від обходу перевірки. Не називай цей gate абсолютною забороною. `.github/workflows/public-app-attribution-guard.yml` виявляє нову мітку після публікації та має ручний аудит усієї гілки обговорення за номером issue/PR.
 - Щоб перевірити стару issue/PR: GitHub Actions → `Public object attribution audit` → `Run workflow` → введи номер issue/PR. Аудит перевіряє сам об'єкт, усі коментарі, відгуки й inline-коментарі.
 - Єдина превентивна заборона для GitHub App — прибрати `wsm-desktop` з його installation. Поки доступ не прибрано, не використовуй App для публікації; не приховуй і не переписуй уже створену атрибуцію.
 
