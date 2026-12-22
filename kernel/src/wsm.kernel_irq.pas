@@ -177,9 +177,10 @@ begin
   Say(' deadline=');
   SayDec(WsmWatchdogDeadlineTick);
   Say(#10);
-  if WsmWatchdogResetMachine then
-    Say('WSM-WATCHDOG reset status=requested'#10)
-  else
+  { Маркер друкуємо ДО пульсу: reset спрацьовує одразу, і рядок після нього
+    вже нікуди не потрапляє. }
+  Say('WSM-WATCHDOG reset status=requested'#10);
+  if not WsmWatchdogResetMachine then
     Say('WSM-WATCHDOG reset status=unavailable'#10);
   while True do
   begin
