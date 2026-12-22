@@ -543,6 +543,9 @@ jobs:
       - name: K2 фізичний розподільник 4-КіБ фреймів, самотест
         run: build/fpc/wsm_frames_selftest
 
+      - name: K2 суміжні серії фізичних кадрів під стелею адреси, самотест
+        run: build/fpc/wsm_frames_span_selftest
+
       - name: K6 відображення MMIO (PCI BAR), самотест
         run: build/fpc/wsm_mmio_map_selftest
 
