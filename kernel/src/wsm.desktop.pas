@@ -11,7 +11,7 @@ unit wsm.desktop;
 interface
 
 uses
-  vy_os, wsm.input;
+  wsm.input;
 
 procedure WsmDesktopInputReady;
 
@@ -21,10 +21,6 @@ procedure WsmDesktopEvent(const Event: TWsmInputEvent);
 { Оновлює годинник у доку, коли змінилась хвилина. }
 procedure WsmDesktopTick;
 
-{ Запит стола на дію живлення. Стіл не має портів: він лише каже, що саме
-  людина обрала, а виконує ядро. True означає, що запит забрано і його
-  треба виконати після того, як кадр уже намальовано. }
-function WsmDesktopTakePowerRequest(out Action: TOsPowerAction): Boolean;
 
 implementation
 
@@ -57,15 +53,6 @@ var
   ScreenConfirmActive: Boolean;
   ScreenConfirmDeadline: Int64;
   ScreenConfirmLeft: LongInt;
-  PowerRequest: TOsPowerAction;
-  PowerPending: Boolean;
-
-function WsmDesktopTakePowerRequest(out Action: TOsPowerAction): Boolean;
-begin
-  Action := PowerRequest;
-  Result := PowerPending;
-  PowerPending := False;
-end;
 
 { Переносить прямокутник кадру на екран, зливаючи сусідні пікселі одного кольору.
   Кадр уже намальований у фізичній роздільності (Scale пікселів на логічний),
@@ -292,14 +279,10 @@ begin
   WhiskerAction := StarWasOpen and (E.Kind = evMouseUp) and
     (not Wm.StarOpen) and (Wm.FmId <> 0);
 
-  { Виходити з ядра нікуди: стіл і є система. Тому пункт «Вийти» стає
-    запитом на вимкнення — його виконує ядро, коли кадр уже на екрані. }
-  if Wm.QuitRequested then
-  begin
-    Wm.QuitRequested := False;
-    PowerRequest := osPowerShutdown;
-    PowerPending := True;
-  end;
+  { Виходити з ядра нікуди: стіл і є система. Перетворення «Вийти» на
+    вимкнення належить смузі стола (#3072), а не мосту ядра: інакше
+    приймання ISO, яке ходить меню «Файл», гасить машину посеред сценарію. }
+  Wm.QuitRequested := False;
 
   { Ті самі дії налаштувань, що й у host оболонці: змінюємо живий стан ядра. }
   if Wm.KeyApply then
