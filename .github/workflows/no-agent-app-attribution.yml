@@ -1,6 +1,5 @@
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
 # WSM-RUNNER: trusted-readonly-metadata-workflow
-# WSM-RUNNER: trusted-readonly-metadata-workflow
 name: Required public app attribution gate
 
 on:
@@ -9,11 +8,17 @@ on:
     types: [opened, reopened, synchronize, edited, ready_for_review]
   push:
     branches: [main]
+  workflow_dispatch:
+    inputs:
+      pr_number:
+        description: Pull request number to inspect
+        required: true
+        type: string
 
-# This workflow intentionally does not check out the PR branch or execute its code.
-# pull_request_target runs this trusted definition from the base branch.
+# The attribution is stored on the PR's issue record, not the pulls API object.
+# This workflow only reads trusted GitHub metadata and never checks out PR code.
 permissions:
-  pull-requests: read
+  issues: read
 
 jobs:
   no-agent-app-attribution:
@@ -26,31 +31,37 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPOSITORY: ${{ github.repository }}
           GH_EVENT_NAME: ${{ github.event_name }}
-          PR_NUMBER: ${{ github.event.pull_request.number || '' }}
+          PR_NUMBER: ${{ github.event.pull_request.number || github.event.inputs.pr_number || '' }}
         run: |
           set -eu
 
           # Keep the same required check available for owner's direct pushes.
-          # A push event creates no PR/issue/comment object to attribute.
+          # A push event creates no PR/issue object to attribute.
           if [ "$GH_EVENT_NAME" = "push" ]; then
             echo "Direct commit event: no public PR object was created."
             exit 0
           fi
 
-          [ "$GH_EVENT_NAME" = "pull_request_target" ] || {
-            echo "::error::Unexpected event type: $GH_EVENT_NAME"
-            exit 1
-          }
+          case "$GH_EVENT_NAME" in
+            pull_request_target|workflow_dispatch)
+              ;;
+            *)
+              echo "::error::Unexpected event type: $GH_EVENT_NAME"
+              exit 1
+              ;;
+          esac
 
-          [ -n "$PR_NUMBER" ] || {
-            echo "::error::Missing pull request number."
-            exit 1
-          }
+          case "$PR_NUMBER" in
+            ''|*[!0-9]*)
+              echo "::error::Missing or invalid pull request number."
+              exit 1
+              ;;
+          esac
 
-          app_slug="$(gh api "repos/$GH_REPOSITORY/pulls/$PR_NUMBER" --jq '.performed_via_github_app.slug // empty')"
+          app_slug="$(gh api "repos/$GH_REPOSITORY/issues/$PR_NUMBER" --jq '.performed_via_github_app.slug // empty')"
           if [ -n "$app_slug" ]; then
-            echo "::error title=Public app attribution blocked::This pull request carries GitHub App attribution and must not be merged."
+            echo "::error title=Public app attribution blocked::This pull request was created through a GitHub App. The attribution is GitHub metadata and cannot be stripped from the existing PR."
             exit 1
           fi
 
-          echo "No GitHub App attribution detected on this pull request."
+          echo "No GitHub App attribution detected on the pull request issue record."
