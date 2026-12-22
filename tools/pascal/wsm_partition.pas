@@ -58,6 +58,8 @@ type
     Denominator: QWord;
   end;
 
+  TRationalRoundMode = (rrmDown, rrmUp, rrmNearest);
+
   TLayout = record
     Firmware: string;
     DiskPath: string;
@@ -218,11 +220,133 @@ begin
   end;
 end;
 
+function QWordToDecimal(Value: QWord): string;
+begin
+  if Value = 0 then
+    Exit('0');
+  Result := '';
+  while Value <> 0 do
+  begin
+    Result := Chr(Ord('0') + (Value mod 10)) + Result;
+    Value := Value div 10;
+  end;
+end;
+
+function DecimalMultiplySmall(const Value: string; Factor: Word): string;
+var
+  I, Carry, DigitValue: LongInt;
+begin
+  Result := '';
+  Carry := 0;
+  for I := Length(Value) downto 1 do
+  begin
+    DigitValue := (Ord(Value[I]) - Ord('0')) * Factor + Carry;
+    Result := Chr(Ord('0') + (DigitValue mod 10)) + Result;
+    Carry := DigitValue div 10;
+  end;
+  while Carry <> 0 do
+  begin
+    Result := Chr(Ord('0') + (Carry mod 10)) + Result;
+    Carry := Carry div 10;
+  end;
+  if Result = '' then
+    Result := '0';
+end;
+
+function DecimalAddSmall(const Value: string; Addend: QWord): string;
+var
+  I: LongInt;
+  Carry, Sum: QWord;
+begin
+  Result := Value;
+  I := Length(Result);
+  Carry := Addend;
+  while (I > 0) and (Carry <> 0) do
+  begin
+    Sum := QWord(Ord(Result[I]) - Ord('0')) + (Carry mod 10);
+    Carry := Carry div 10;
+    if Sum >= 10 then
+    begin
+      Sum := Sum - 10;
+      Inc(Carry);
+    end;
+    Result[I] := Chr(Ord('0') + Sum);
+    Dec(I);
+  end;
+  while Carry <> 0 do
+  begin
+    Result := Chr(Ord('0') + (Carry mod 10)) + Result;
+    Carry := Carry div 10;
+  end;
+end;
+
+{ Округлення невід'ємного дробу лише перед показом.
+  rrmNearest: половина округлюється вгору; rrmUp не занижує дрейф.
+  Проміжні добутки не утворюються: масштаб додається повторенням, а остача
+  завжди менша за знаменник. }
+function RationalRoundText(const Value: TRational; Scale: Word;
+  Mode: TRationalRoundMode): string;
+var
+  Whole, Fraction, Remainder, Partial, Sum, Half: QWord;
+  I: Word;
+  RoundUp: Boolean;
+begin
+  if (Value.Denominator = 0) or (Scale = 0) then
+    Exit('');
+  Whole := Value.Numerator div Value.Denominator;
+  Fraction := Value.Numerator mod Value.Denominator;
+  Result := DecimalMultiplySmall(QWordToDecimal(Whole), Scale);
+
+  Remainder := 0;
+  Partial := 0;
+  for I := 1 to Scale do
+  begin
+    { Обидва доданки менші за Denominator <= High(Int64), тому сума
+      вміщується в QWord навіть без 128-бітного проміжного типу. }
+    Sum := Remainder + Fraction;
+    if Sum >= Value.Denominator then
+    begin
+      Sum := Sum - Value.Denominator;
+      Inc(Partial);
+    end;
+    Remainder := Sum;
+  end;
+  Result := DecimalAddSmall(Result, Partial);
+
+  case Mode of
+    rrmDown:
+      RoundUp := False;
+    rrmUp:
+      RoundUp := Remainder <> 0;
+    rrmNearest:
+      begin
+        Half := Value.Denominator div 2;
+        if (Value.Denominator mod 2) <> 0 then
+          Inc(Half);
+        RoundUp := Remainder >= Half;
+      end;
+  else
+    RoundUp := False;
+  end;
+  if RoundUp then
+    Result := DecimalAddSmall(Result, 1);
+end;
+
+{ Друк відсотка є єдиним місцем округлення. Режим rrmUp обрано, щоб
+  діагностика ніколи не показувала менший дрейф, ніж виміряно. }
+function DriftPercentText(Delta, ExpectedSize: Int64): string;
+var
+  Value: TRational;
+begin
+  Result := 'невідомо';
+  if not RationalMake(QWord(Delta), QWord(ExpectedSize), Value) then
+    Exit;
+  Result := RationalRoundText(Value, 100, rrmUp) + '%';
+end;
+
 { Допуск порівнюється як дріб, а не як обрізаний цілий відсоток.
-  Діагностика не друкує округлений відсоток: лише сам допуск і початкові
-  значення в байтах. За ADR 0046 / #3006 виміри лишаються точними; будь-яке
-  майбутнє наближення для показу потребуватиме одного явного режиму
-  округлення на межі виводу. }
+  За ADR 0046 / #3006 саме порівняння залишається точним; округлення
+  дозволене лише у DriftPercentText на межі діагностичного виводу. }
 function DriftExceedsTolerance(Delta, ExpectedSize: Int64): Boolean;
 var
   Actual, Tolerance: TRational;
@@ -270,9 +394,10 @@ begin
       Delta := -Delta;
     if DriftExceedsTolerance(Delta, ExpectedSize) then
       Refuse('disk.size-drift',
-        Format('%s reports %d bytes but %d was expected; the difference exceeds ' +
-               'the exact %d%% tolerance, so the disk may have been replaced',
-               [Disk.Path, Disk.SizeBytes, ExpectedSize, SizeTolerancePercent]));
+        Format('%s: фактичний розмір %d байтів, очікуваний %d (%s дрейфу, ' +
+               'округлено вгору); перевищено точний допуск %d%%, можливо, диск замінили',
+               [Disk.Path, Disk.SizeBytes, ExpectedSize,
+                DriftPercentText(Delta, ExpectedSize), SizeTolerancePercent]));
   end;
 end;
 
@@ -461,6 +586,19 @@ begin
         'остача непарного поділу не відкидається');
   Check(RationalMake(1, 0, A) = False,
         'нульовий знаменник відхиляється');
+
+  Check(RationalMake(1, 3, A) and
+        (RationalRoundText(A, 100, rrmDown) = '33'),
+        'режим округлення вниз');
+  Check(RationalMake(1, 3, A) and
+        (RationalRoundText(A, 100, rrmUp) = '34'),
+        'режим округлення вгору');
+  Check(RationalMake(3, 8, A) and
+        (RationalRoundText(A, 100, rrmNearest) = '38'),
+        'найближче значення, половина вгору');
+  Check(RationalMake(201, 10000, A) and
+        (RationalRoundText(A, 100, rrmUp) = '3'),
+        'дрейф округлюється лише на межі виводу');
 
   LargeDiskBytes := 1000204886016;
   LargeToleranceFloor := LargeDiskBytes div 50;
