@@ -149,15 +149,15 @@ jobs:
             .jobs[] as $job
             | $job.steps[]?
             | select(.conclusion == "failure")
-            | "- Job #($job.id), step #(.number): (.name | gsub("[^A-Za-z0-9 _./:-]"; "?"))"
+            | "- Job #\($job.id), step #\(.number): \(.name | gsub("[^A-Za-z0-9 _./:-]"; "?"))"
           ' <<< "$JOBS_JSON")"
           [[ -n "$FAILED_STEPS" ]] || FAILED_STEPS="- GitHub returned no individual failed steps."
 
           {
             echo "## $EXPECTED_NAME failed"
             echo
-            echo "- Event: `$RUN_EVENT`"
-            echo "- Commit: `$RUN_SHA`"
+            echo "- Event: \`$RUN_EVENT\`"
+            echo "- Commit: \`$RUN_SHA\`"
             echo "- Workflow run: $SERVER_URL/$REPOSITORY/actions/runs/$RUN_ID"
             echo
             echo "### Failed steps"
