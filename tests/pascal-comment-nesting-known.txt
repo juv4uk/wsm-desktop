@@ -22,3 +22,4 @@ tools/pascal/kistochka/compat/codegen/kernel_pointermath_directive.pas  # фік
 tools/pascal/kistochka/compat/codegen/kernel_range_overflow_directives.pas  # фікстура лексера Кісточки
 tools/pascal/kistochka/compat/codegen/kernel_string_type.pas  # фікстура лексера Кісточки
 tools/pascal/kistochka/compat/codegen/kernel_switch_directives.pas  # фікстура лексера Кісточки
+tools/pascal/kistochka/compat/codegen/kernel_pointer_arg_types.pas  # фікстура лексера Кісточки
