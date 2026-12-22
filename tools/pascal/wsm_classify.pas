@@ -141,7 +141,7 @@ var
   Tests: TJSONArray;
   I: Integer;
   Item: TJSONObject;
-  Result2: string;
+  StatusText: string;
 begin
   Result := False;
   if Device.IndexOfName('functional_tests') < 0 then
@@ -154,10 +154,9 @@ begin
     if not (Tests.Items[I] is TJSONObject) then
       Continue;
     Item := TJSONObject(Tests.Items[I]);
-    Result2 := Str(Item, 'result');
-    if Result2 = '' then
-      Result2 := Str(Item, 'status');
-    if Result2 = 'failed' then
+    { status is the schema enum; result is explanatory prose, not a status. }
+    StatusText := Str(Item, 'status');
+    if StatusText = 'failed' then
       Exit(True);
   end;
 end;
@@ -231,10 +230,13 @@ begin
     Inc(UnknownCount);
 end;
 
-{ Самотест розбору списку категорій. Нічого не читає й не пише. }
+{ Самотест категорій і структурованого стану functional_tests. }
 function RunSelfTest: LongInt;
 var
   Fails: LongInt;
+  Device: TJSONObject;
+  Tests: TJSONArray;
+  TestItem: TJSONObject;
 
   procedure Check(const Cond: Boolean; const What: string);
   begin
@@ -254,6 +256,29 @@ begin
   Check(not CategoryInList('ab', 'a|b'), 'підрядок не вважається категорією');
   Check(not CategoryInList('a', ''), 'порожній список нічого не містить');
   Check(CategoryInList('одна', 'одна|дві'), 'кириличні категорії працюють');
+
+  Device := TJSONObject.Create;
+  Tests := TJSONArray.Create;
+  TestItem := TJSONObject.Create;
+  TestItem.Add('status', 'failed');
+  TestItem.Add('result', 'driver did not initialize');
+  Tests.Add(TestItem);
+  Device.Add('functional_tests', Tests);
+  Check(HasFailedFunction(Device),
+    'status=failed is detected when result contains explanatory text');
+  Device.Free;
+
+  Device := TJSONObject.Create;
+  Tests := TJSONArray.Create;
+  TestItem := TJSONObject.Create;
+  TestItem.Add('status', 'passed');
+  TestItem.Add('result', 'the word failed appears only in this explanation');
+  Tests.Add(TestItem);
+  Device.Add('functional_tests', Tests);
+  Check(not HasFailedFunction(Device),
+    'explanatory result text is not mistaken for the status');
+  Device.Free;
+
   WriteLn('wsm_classify selftest: ', Fails, ' збоїв');
   if Fails = 0 then
     WriteLn('усі перевірки пройдено');

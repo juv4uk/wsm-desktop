@@ -23,7 +23,8 @@ function WsmKernelIrqRawDroppedRead: QWord; cdecl;
 implementation
 
 uses
-  wsm.serial;
+  wsm.serial,
+  wsm.crashlog;
 
 type
   TWsmIdtGate = packed record
@@ -120,9 +121,14 @@ var
   WsmFaultRip: QWord = 0;
   WsmFaultRsp: QWord = 0;
   WsmFaultCr2: QWord = 0;
+  WsmFatalCrashRecord: TWsmCrashRecord;
 
 procedure WsmExceptionReport(Vector: LongWord; ErrorCode: QWord); cdecl;
 begin
+  { Записуємо фіксований знімок до serial-виводу: fatal path не повертається. }
+  WsmCrashRecordCapture(WsmFatalCrashRecord, Vector, ErrorCode,
+    WsmFaultRip, WsmFaultRsp, WsmFaultCr2, WsmIrqTicks);
+
   Say('WSM-EXCEPTION vector=0x');
   SayHex(Vector, 8);
   Say(' error=0x');
@@ -141,6 +147,26 @@ begin
   Say('WSM-EXCEPTION cr2=0x');
   SayHex64(WsmFaultCr2, 16);
   Say(#10);
+
+  { Єдиний рядок-знімок для журналу; попередні WSM-EXCEPTION маркери не змінюємо. }
+  Say('WSM-CRASH version=1 vector=0x');
+  SayHex(WsmFatalCrashRecord.Vector, 8);
+  Say(' error=0x');
+  SayHex64(WsmFatalCrashRecord.ErrorCode, 16);
+  Say(' rip=0x');
+  SayHex64(WsmFatalCrashRecord.Rip, 16);
+  Say(' rsp=0x');
+  SayHex64(WsmFatalCrashRecord.Rsp, 16);
+  Say(' cr2=0x');
+  SayHex64(WsmFatalCrashRecord.Cr2, 16);
+  Say(' ticks=');
+  SayDec(WsmFatalCrashRecord.Ticks);
+  Say(' crc32=0x');
+  SayHex(WsmFatalCrashRecord.Checksum, 8);
+  if WsmCrashRecordValid(WsmFatalCrashRecord) then
+    Say(' valid=yes'#10)
+  else
+    Say(' valid=no'#10);
 end;
 
 procedure WsmExceptionFatal; assembler; nostackframe; public name 'wsm_exception_fatal';
