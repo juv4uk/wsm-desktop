@@ -59,7 +59,7 @@ end;
 
 function WsmKernelPowerInit(const Acpi: TWsmAcpiPowerInfo): Boolean;
 begin
-  Info := Info;
+  Info := Acpi;
   Bound := WsmPowerX86Bind(Io);
   Result := Bound;
 end;
