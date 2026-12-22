@@ -279,6 +279,10 @@ jobs:
           # Ці тести додані в Makefile, але workflow перелічує самотести
           # явно й check-ui-m0 не викликає — без цього вони не
           # запускались у CI взагалі.
+          # Листочок + Кісточка: єдиний самотест, якому потрібен парсер.
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -Futools/pascal/kistochka \
+            -oui/build/vy-editor-syntax-selftest ui/tests/vy_editor_syntax_selftest.lpr
+          ui/build/vy-editor-syntax-selftest
           for t in vy_seed vy_replay vy_scene vy_events vy_wm vy_wm_geom \
                    vy_wm_title vy_ctrl vy_frame vy_input vy_core \
                    vy_shepherd vy_out vy_proc vy_realfs vy_fm_memfs \
