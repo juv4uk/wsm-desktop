@@ -4,7 +4,7 @@
 # K6: приймальня VirtIO-blk у QEMU. Завантажує справжній образ ядра (OVMF + TCG) із
 # тимчасовими дисками й перевіряє маркери серіалу та вміст диска на хості.
 #
-#   bash kernel/qemu-virtio-blk.sh <wsm-k0-uefi.img> <каталог-артефактів> <шлях-до-wsm_k6_disk>
+#   bash kernel/qemu-virtio-blk.sh <wsm-k0-uefi.img> <каталог-артефактів> <wsm_k6_disk> <wsm_komora_tool>
 #
 # Змінні: OVMF_CODE, OVMF_VARS (типово Debian/Ubuntu `ovmf`), QEMU (типово qemu-system-x86_64).
 #
@@ -19,9 +19,10 @@
 # Це доводить поведінку емульованого пристрою QEMU, а не фізичного заліза.
 set -euo pipefail
 
-IMAGE="${1:?usage: qemu-virtio-blk.sh IMAGE OUTDIR DISKTOOL}"
-OUT="${2:?usage: qemu-virtio-blk.sh IMAGE OUTDIR DISKTOOL}"
-DISKTOOL="${3:?usage: qemu-virtio-blk.sh IMAGE OUTDIR DISKTOOL}"
+IMAGE="${1:?usage: qemu-virtio-blk.sh IMAGE OUTDIR DISKTOOL KOMORATOOL}"
+OUT="${2:?usage: qemu-virtio-blk.sh IMAGE OUTDIR DISKTOOL KOMORATOOL}"
+DISKTOOL="${3:?usage: qemu-virtio-blk.sh IMAGE OUTDIR DISKTOOL KOMORATOOL}"
+KOMORA_TOOL="${4:?usage: qemu-virtio-blk.sh IMAGE OUTDIR DISKTOOL KOMORATOOL}"
 QEMU="${QEMU:-qemu-system-x86_64}"
 OVMF_CODE="${OVMF_CODE:-/usr/share/OVMF/OVMF_CODE_4M.fd}"
 OVMF_VARS="${OVMF_VARS:-/usr/share/OVMF/OVMF_VARS_4M.fd}"
@@ -29,6 +30,7 @@ LIMIT="${K6_TIMEOUT:-120}"
 
 [[ -s "$IMAGE" ]] || { echo "K6-QEMU-FAIL: no kernel image: $IMAGE" >&2; exit 1; }
 [[ -x "$DISKTOOL" ]] || { echo "K6-QEMU-FAIL: no disk tool: $DISKTOOL" >&2; exit 1; }
+[[ -x "$KOMORA_TOOL" ]] || { echo "K5-QEMU-FAIL: no Komora tool: $KOMORA_TOOL" >&2; exit 1; }
 [[ -r "$OVMF_CODE" && -r "$OVMF_VARS" ]] || { echo "K6-QEMU-FAIL: OVMF not found" >&2; exit 1; }
 mkdir -p "$OUT"
 failures=0
@@ -56,8 +58,8 @@ run() {
   "$QEMU" "${args[@]}" > "$OUT/$name.qemu.stdout" 2> "$OUT/$name.qemu.stderr" &
   pid=$!
   local waited=0
-  # Остання подія проби: або status=, або одна з кінцевих відмов, або сам запис/пропуск запису.
-  until grep -aqE 'WSM-K6 VIRTIO-BLK (status=|INIT=FAIL|READ=FAIL|FRAME=NONE|WRITE=)' "$log" 2>/dev/null; do
+  # Ядро друкує K5-маркер після VirtIO probe навіть тоді, коли пристрій відсутній.
+  until grep -aqE 'WSM-K5 KOMORA status=' "$log" 2>/dev/null; do
     kill -0 "$pid" 2>/dev/null || break
     sleep 1; waited=$((waited + 1))
     [[ $waited -lt $LIMIT ]] || break
@@ -145,6 +147,19 @@ need absent 'WSM-K6 VIRTIO-BLK status=absent' 'no virtio-blk: reported absent'
 need_koi8u absent 'WSM-K6 WINDOW line=Диск: VirtIO немає$' 'window line says there is no virtio disk'
 never absent 'WSM-K6 VIRTIO-BLK (found|mmio|INIT)' 'no device activity without a device'
 need absent 'WSM-K1 INPUT=READY' 'kernel continued without a device'
+
+
+# ---- Komora: the kernel must mount the real image read-only ----
+"$KOMORA_TOOL" make "$OUT/komora.disk" > "$OUT/komora.make.txt"
+cp "$OUT/komora.disk" "$OUT/komora.disk.before"
+run komora "$OUT/komora.disk" ""
+need komora 'WSM-K6 VIRTIO-BLK INIT=PASS' 'VirtIO initialized for the Komora image'
+need komora 'WSM-K6 VIRTIO-BLK FRAME=NONE' 'Komora is not mistaken for a WSMB sector frame'
+need komora 'WSM-K5 KOMORA status=mounted generation=3 rings=3' 'kernel opened Komora and verified its latest generation and all rings'
+never komora 'WSM-K6 VIRTIO-BLK WRITE=' 'kernel did not write to the Komora image'
+cmp -s "$OUT/komora.disk" "$OUT/komora.disk.before" \
+  && pass "komora: whole filesystem image stayed byte-identical" \
+  || fail "komora: read-only kernel probe changed the image"
 
 echo "K6_QEMU_FAILURES=$failures"
 if [[ $failures -eq 0 ]]; then
