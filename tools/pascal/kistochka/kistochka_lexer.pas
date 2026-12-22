@@ -1032,7 +1032,7 @@ end;
 function ReadInteger(var L: TLexer): TToken;
 var
   StartAt, StartLine, StartColumn, Base, Digit, Probe: LongInt;
-  Value: QWord;
+  Value, Limit, Rest: QWord;
   C: Char;
   HasDigit, KeepReading: Boolean;
 begin
@@ -1066,6 +1066,17 @@ begin
   Value := 0;
   HasDigit := False;
   KeepReading := True;
+  { Поріг переповнення рахуємо один раз на літерал, а не на кожну цифру.
+    Умова Value > (Макс - Digit) div Base - це 64-бітне ділення, а Base
+    у циклі стала, тож ділення на кожну цифру літерала було однаковою
+    роботою з тим самим дільником. Замість нього - частка й остача від
+    Макс div Base: Макс = Limit * Base + Rest, 0 <= Rest < Base, тому
+    (Макс - Digit) div Base дорівнює Limit, коли Digit <= Rest, і Limit - 1
+    інакше. Отже Value > (Макс - Digit) div Base тотожне Value > Limit або
+    (Value = Limit і Digit > Rest). Порядок перевірок, код помилки й
+    значення Value у кожному разі ті самі. }
+  Limit := QWord($FFFFFFFFFFFFFFFF) div QWord(Base);
+  Rest := QWord($FFFFFFFFFFFFFFFF) - Limit * QWord(Base);
   while (L.Offset < L.SourceLength) and KeepReading and
     (L.Error = leNone) do
   begin
@@ -1093,7 +1104,7 @@ begin
     if KeepReading then
     begin
       HasDigit := True;
-      if Value > (QWord($FFFFFFFFFFFFFFFF) - QWord(Digit)) div QWord(Base) then
+      if (Value > Limit) or ((Value = Limit) and (QWord(Digit) > Rest)) then
         SetLexError(L, leIntegerOverflow)
       else
       begin
