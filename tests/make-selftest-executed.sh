@@ -238,7 +238,36 @@ selftest() {
   } >>"$wf"
   expect_accept 'усі цілі викликані' "$tree" || return 1
 
-  echo "MAKE_SELFTEST_GUARD_SELFTEST=PASS: 13 випадків"
+  # 14. Порядок ключів у кроці вільний: `run:` вище за `if: false` — той самий
+  #     вимкнений крок. Перша версія сторожа цього не бачила.
+  fixture_tree "$tree"
+  printf '      - run: make -C tools/pascal orphan-selftest\n        if: false\n' >>"$wf"
+  expect_reject 'if: false після run:' "$tree" || return 1
+  expect_names "$tree" 'orphan-selftest' || return 1
+
+  # 15. Рядок `- ` у літеральному блоці вимкненого кроку не робить його живим.
+  fixture_tree "$tree"
+  printf '      - if: false\n        env:\n          NOTE: |\n            - приклад\n        run: make -C tools/pascal orphan-selftest\n' >>"$wf"
+  expect_reject 'дефіс списку в env: вимкненого кроку' "$tree" || return 1
+  expect_names "$tree" 'orphan-selftest' || return 1
+
+  # 16. Job під if: false не виконує жодного свого кроку.
+  fixture_tree "$tree"
+  printf 'name: masked\njobs:\n  build:\n    if: false\n    steps:\n      - run: make -C tools/pascal orphan-selftest\n' \
+    >"$tree/.github/workflows/masked-job.yml"
+  expect_reject 'job під if: false' "$tree" || return 1
+  expect_names "$tree" 'orphan-selftest' || return 1
+
+  # 17. Те саме без маски — живий крок із літералом у env: зараховується.
+  #     Інакше виправлення просто перестало б бачити справжні кроки: борг на
+  #     цю ціль стає закритим, і сторож мусить це назвати.
+  fixture_tree "$tree"
+  debt_for_noise "$tree"
+  printf '      - env:\n          NOTE: |\n            - приклад\n        run: make -C tools/pascal orphan-selftest\n' >>"$wf"
+  expect_reject 'живий крок із літералом у env:' "$tree" || return 1
+  expect_names "$tree" 'orphan-selftest' || return 1
+
+  echo "MAKE_SELFTEST_GUARD_SELFTEST=PASS: 17 випадків"
 }
 
 case ${1:-} in
