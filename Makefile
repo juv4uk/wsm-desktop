@@ -204,7 +204,7 @@ check-ui-m0:
 	mkdir -p ui/build/action-kernel
 	$(FPC) -B -Mobjfpc -Sh -O2 -vewn -dWSM_KERNEL -FUui/build/action-kernel -Fuui/src -oui/build/action-kernel/vy-actions-selftest ui/tests/vy_actions_selftest.lpr
 	ui/build/action-kernel/vy-actions-selftest --selftest
-	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -Futools/pascal -oui/build/vyshnia-m0 ui/src/vyshnia_m0.lpr
+	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -Futools/pascal -Futools/pascal/kistochka -oui/build/vyshnia-m0 ui/src/vyshnia_m0.lpr
 	ui/build/vyshnia-m0 --selftest
 	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -oui/build/golden-selftest ui/tests/golden_selftest.lpr
 	ui/build/golden-selftest ui/build/vyshnia-m0 ui ui/build/golden-tmp
