@@ -44,6 +44,8 @@ begin
   Check(RecordData.Ticks = 987654321, 'timer ticks are preserved');
   Check(RecordData.Checksum = WsmCrashRecordChecksum(RecordData),
     'CRC32 is stored');
+  Check(RecordData.Checksum = $14826EC4,
+    'CRC32 matches an independent known-answer vector');
   Check(WsmCrashRecordValid(RecordData), 'fresh record is valid');
 
   Corrupt := RecordData;
