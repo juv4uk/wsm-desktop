@@ -215,6 +215,9 @@ var
   N, Start: array[0..KmMaxTreeLevels - 1] of QWord;
   Filled: array[0..KmMaxTreeLevels - 1] of QWord;
   Pushed: array[0..KmMaxTreeLevels - 1] of QWord;
+  { Невдалий запис блока дерева: Push виходить лише з себе, тож без цього
+    прапорця KmPutFile опублікував би покоління з нульовим коренем. }
+  Failed: Boolean;
   Levels, K: LongWord;
   DataBlocks, TotalTree, DataBlock, TreeBlock, HeaderBlock, I, Take: QWord;
   H, Root: TKmHash;
@@ -242,7 +245,13 @@ var
     At := TreeBlock + Start[Level] + Filled[Level];
     Inc(Filled[Level]);
     if not WriteBlock(V.Ctx, At, @Work.Block) then
+    begin
+      { Буфер скидаємо завжди: інакше наступний Push писав би за межами
+        Work.Tree[Level], а Count = 129 дав би 4128 байтів у 4096-байтовий блок. }
+      Failed := True;
+      Work.TreeCount[Level] := 0;
       Exit;
+    end;
     Work.TreeCount[Level] := 0;
     Sha256Buf(@Work.Block[0], Count * KmHashSize, BlockHash);
     if Level = Levels - 1 then
@@ -292,6 +301,7 @@ begin
     end;
   end;
   FillChar(Root, SizeOf(Root), 0);
+  Failed := False;
 
   Left := Len;
   for I := 0 to DataBlocks - 1 do
@@ -308,8 +318,16 @@ begin
     if Levels = 0 then
       Root := H
     else
+    begin
       Push(0, H);
+      if Failed then
+        Exit(KmErrIo);
+    end;
   end;
+  { Останній блок кожного рівня пишеться з Push; перевіряємо його результат
+    до заголовка, щоб корінь не лишився нульовим. }
+  if Failed then
+    Exit(KmErrIo);
 
   { Заголовок файла: ті самі поля, що пише wsm_komora_write для KmPtrMerkle. }
   FillChar(FileHead, SizeOf(FileHead), 0);
