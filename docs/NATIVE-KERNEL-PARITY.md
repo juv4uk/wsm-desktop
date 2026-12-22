@@ -4,7 +4,9 @@
 
 - **Початковий зріз коду:** main на 208f5dda2865fad1b713f597e76e53b767403800
 - **Нові функціональні докази:** QEMU run [50647134938](https://github.com/juv4uk/wsm-desktop/actions/runs/50647134938), source commit `5cb4294dc2331d395262820adee157d27eb8104c`, PR [#2824](https://github.com/juv4uk/wsm-desktop/pull/2824) злитий merge commit `d9d5f55b1e92aed2c4795de2ef04485bf513fa6e`.
-- **Дата перевірки:** 2026-12-20
+- **Дата початкового зрізу:** 2026-12-20
+- **Актуалізований main:** `c99d6604a197e815010b24e700df1facb768b88a` (2026-12-22)
+- **Оновлення блочного I/O:** PR [#2999](https://github.com/juv4uk/wsm-desktop/pull/2999), merge `445efb4cb72f60ee5050e772b6081f1e3ef19e58`; capacity-aware VirtIO LBA та перевірка читання LBA 1 у QEMU.
 - **Координація:** [#2828](https://github.com/juv4uk/wsm-desktop/issues/2828), [#2829](https://github.com/juv4uk/wsm-desktop/issues/2829)
 - **Статус:** початковий перевірений реєстр; це не заява про повний паритет і не сертифікація H170.
 
@@ -36,16 +38,16 @@ QEMU, host build, WSL і фізична H170 — різні середовища
 |---|---|---|---|
 | UEFI handoff і GOP framebuffer | wsm.bootinfo, wsm.gop_surface, wsm.desktop, wsm.entry | Є QEMU boot/framebuffer evidence та підтверджений власником перший фізичний boot на H170. Це доводить, що Вишня показує базову поверхню на цій машині, але не повний режимний API чи роботу всіх периферійних пристроїв. | QEMU-BOOTED + H170-OBSERVED |
 | Фізичний режим дисплея | Ядро приймає вже вибрані буфер, ширину, висоту, stride та pixel format через BootInfo. У kernel path немає GOP mode enumeration/SetMode. | Після ExitBootServices активний kernel path не має UEFI GOP protocol для вибору режиму. Режим має бути обраний на UEFI/bootloader етапі; це окремо від логічного полотна Вишні. | NOT_IMPLEMENTED у kernel; фізична зміна роздільної здатності не працює |
-| Логічне полотно та масштаб | wsm.desktop.pas використовує ShowcaseWidth/ShowcaseHeight; wsm.kernel_input.pas окремо задає InputFrameWidth/InputFrameHeight = 960x540. | У поточному main WsmDesktopEvent не обробляє Wm.ScreenApply; рендерер і введення залишаються жорстко прив'язаними до 960×540. Вікно налаштувань не може завершити наскрізне перемикання полотна в ядрі. | NOT_IMPLEMENTED у current main |
+| Логічне полотно та масштаб | wsm.desktop.pas, WsmDesktopEvent, wsm.kernel_input.pas. | **Історичний baseline `208f5dda`:** Wm.ScreenApply ще не оброблявся в ядрі. Це виправлено PR #2824: поточний WsmDesktopEvent застосовує параметри, перебудовує робочий стіл і запускає підтвердження з автоматичним відкатом. QEMU rollback/confirm та golden-frame acceptance пройшли; фізичний GOP mode окремий. | BASELINE NOT_IMPLEMENTED → CURRENT QEMU-FUNCTIONAL; H170 NOT_TESTED |
 | PS/2 keyboard/mouse | wsm.kernel_irq, wsm.input, wsm.kernel_input | QEMU має попередні функціональні маркери IRQ клавіатури/миші й реальні події key/move/button у віконній системі. Фізичну клавіатуру/мишу на H170 слід перевірити окремо. | QEMU-FUNCTIONAL на попередньому acceptance; H170 input NOT_TESTED |
-| Абсолютний VMMouse | wsm.vmmouse і WsmInputFeedAbsolute | Код читання є, але WsmKernelInputPoll опитує VMMouse лише коли Budget > 0 (тобто коли в цій ітерації вже були сирі PS/2 події). Абсолютний рух без PS/2 трафіку може не дійти до UI. | FAILED_WITH_EVIDENCE (кодова умова) |
+| Абсолютний VMMouse | wsm.vmmouse, wsm.kernel_input, WsmInputFeedAbsolute. | **Історичний baseline:** опитування було пов'язане з Budget PS/2. У поточному main WsmKernelInputPoll незалежно спорожнює чергу WsmVmMouseRead після циклу сирих PS/2 подій; кодову умову виправлено в PR #2824. Окремий end-to-end доказ абсолютного руху лишається потрібним. | BASELINE FAILED_WITH_EVIDENCE → CURRENT CODE FIXED; END-TO-END NOT_TESTED |
 | USB/xHCI/HID | wsm.kernel_xhci | Зчитується PCI BAR і capability inventory. У самому модулі прямо задекларовано, що USB enumeration, controller reset, Run/Stop, doorbells та DMA не реалізовані. USB keyboard/mouse HID path відсутній. | QEMU inventory only; NOT_IMPLEMENTED functional USB |
 | CPU, пам'ять, ACPI, PCI | wsm.hwreport, wsm.cpu, wsm.memmap, wsm.acpi, wsm.pci | Ядро виводить CPU/memory/ACPI/PCI facts у serial; попередні QEMU boot logs показали ці розділи. Фізичний boot підтверджено, але окремі контролери й можливості не вважаються функціональними лише за PCI inventory. | QEMU inventory + H170 boot observed |
 | RTC і таймер | wsm.rtc, wsm.kernel_irq, wsm.entry | CMOS RTC читається на старті; PIT IRQ0 працює близько 1000 Гц; QEMU timer self-test має PASS. Повноцінна синхронізація часу з мережею не реалізована. | QEMU-FUNCTIONAL for boot clock/timer |
 | Мережа | У UI є host adapter vy_network_host; ADR 0019 описував попередній Linux network driver + Guix dhcpcd path. | У kernel/src немає native NIC/network stack path. Host read-only status не є мережевою функцією ядра; DHCP, DNS, маршрути й socket API нативного ядра не доведені. | NOT_IMPLEMENTED native |
 | Системні служби | У host build є vy_services_host / Shepherd status adapter; ADR 0026 описує читання Shepherd. | Shepherd є частиною старої Guix/Linux лінії. У native kernel немає Shepherd і поки немає власного service manager/lifecycle для служб. | HOST_ONLY; native NOT_IMPLEMENTED |
 | Shutdown/reboot | wsm.power і wsm.power_x86_64 містять низькорівневі операції та IO adapter. | kernel.entry не під'єднує ці API до системного меню; issue #1817 залишається відкритим. Unit/API наявність не доводить повний QEMU shutdown/reboot. | COMPILED/UNIT only; QEMU-FUNCTIONAL NOT_TESTED |
-| Storage controllers | wsm.kernel_virtio, wsm.kernel_ahci, wsm.kernel_nvme, wsm.kernel_disks | Є окремі драйверні/probe модулі. VirtIO має read path і запис/readback лише для явно позначеного scratch image. AHCI/NVMe відділяють physical inventory від hypervisor active read path. Звичайний ISO acceptance run з CD-ROM не довів наявність persistent writable disk; це треба тестувати окремим disposable QEMU image. | Частково COMPILED; storage acceptance NOT_TESTED |
+| Storage controllers | wsm.kernel_virtio, wsm.kernel_ahci, wsm.kernel_nvme, kernel/wsm_virtio_blk, wsm.kernel_disks | Є окремі драйверні/probe модулі. Після PR #2999 VirtIO має capacity-aware 64-бітний LBA read/write та відмову для LBA поза місткістю; QEMU acceptance читає LBA 1, робить scratch write/flush/readback і перевіряє тимчасовий образ. AHCI/NVMe відділяють physical inventory від hypervisor active read path, запису для них не доведено. Звичайний ISO acceptance run з CD-ROM не довів наявність persistent writable disk; це треба тестувати окремим disposable QEMU image. | VirtIO QEMU-FUNCTIONAL (bounded LBA, scratch image); AHCI/NVMe QEMU READ-ONLY; H170 NOT_TESTED |
 | Файлова система та /bazar | `wsm.kernel_komora` з'єднує read-only VirtIO sector reader з перевіреним Komora P1 reader; Bazar має хостові P1/P2 інструменти. | OVMF/QEMU: відкрите тестове Komora image, перевірено generation=3 і rings=3, ядро дійшло до INPUT=READY, образ лишився byte-identical. Це ще не VFS mount у `/bazar`, не читання пакета через UI/Bazar і не запис. Persistent generation switch, recovery та installer lifecycle не доведені. | QEMU-FUNCTIONAL: read-only volume open; end-to-end NOT_IMPLEMENTED; #1328/#2833 |
 | Вікна й системний UI | wsm.desktop підключає спільні vy_wm, vy_core, vy_scene; wsm.entry має event loop. | Попередній QEMU acceptance перевірив фокус, переміщення/закриття вікон, shortcut, menu і whisker action. Це не повний тест усіх системних програм, діалогів і всіх дій. | Частковий QEMU-FUNCTIONAL; app parity NOT_TESTED |
 | Програми й WASM/WASI | ui/src/vy_wasi.pas, vy_wasm.pas мають host runtime/підмножину WASI; #1327 веде kernel K4. | FPC wasip1 build і host tests не доводять instantiate/event-loop/Toolbox програми у власному kernel runtime. У kernel/src повний user-app WASM lifecycle не під'єднаний. | HOST_ONLY; kernel NOT_IMPLEMENTED |
@@ -91,9 +93,34 @@ QEMU-функціональні докази з реального UI-шляху
 
 - Фізичний GOP mode selection: задати й перевірити WSM minimum requirements до kernel handoff; окремо зафіксувати реальні H170 modes і результат власника.
 - USB HID enumeration/keyboard/mouse та hot-plug: xHCI inventory не дорівнює функціональному USB.
-- Absolute VMMouse polling від'єднано від наявності PS/2 IRQ у циклі опитування, але наведений acceptance не є окремим доказом VMMouse absolute-motion end-to-end.
+- Absolute VMMouse polling уже від'єднано від наявності PS/2 IRQ у коді (#2824); окремий QEMU end-to-end proof absolute-motion і фізична H170 перевірка ще потрібні.
 - Реальний H170 keyboard/mouse, GPU/scanout, storage та інші периферійні шляхи лишаються **NOT_TESTED** до owner-run перевірки.
 - Native filesystem mount/read/write, persistent Bazar generation switch, install/reboot/rollback і recovery лишаються окремим обсягом #2833.
+
+## Актуалізація main після початкового зрізу (2026-12-22)
+
+Цей розділ має пріоритет над відповідними історичними рядками початкової матриці вище.
+
+### Екран і введення
+
+PR [#2824](https://github.com/juv4uk/wsm-desktop/pull/2824) виправив попередню відсутність обробки `Wm.ScreenApply` у ядрі та залежність опитування абсолютного VMMouse від PS/2 budget. Поточний код `kernel/src/wsm.desktop.pas` обробляє `ScreenApply`, відкриває підтвердження та відновлює попередню конфігурацію за відмови/тайм-ауту; `kernel/src/wsm.kernel_input.pas` опитує `WsmVmMouseRead` незалежним циклом. QEMU rollback/confirm/golden та базовий PS/2/UI сценарій мають PASS. Це не є окремим end-to-end доказом абсолютного VMMouse і не є H170 input acceptance.
+
+### Фізичний GOP mode
+
+У поточному `main` pre-boot minimum width/height досі `None`: kernel отримує вже вибраний режим через BootInfo і не викликає GOP після handoff. PR [#2844](https://github.com/juv4uk/wsm-desktop/pull/2844) **закрито без злиття**, і його заміна [#3042](https://github.com/juv4uk/wsm-desktop/pull/3042) також **закрита без злиття**, тому жодна з цих змін не входить до `main`. Батьківська задача [#2830](https://github.com/juv4uk/wsm-desktop/issues/2830) лишається відкритою. Отже вибору фізичного режиму в `main` немає, і його не можна подавати як чернетку, що ось-ось увійде.
+
+Задумана фізична ціль — **точно 1920×1080 (Full HD)**; 2560×1600 не є прийнятною заміною. Ця ціль у `main` **не реалізована й не перевірена**: фізичний GOP mode selection лишається **NOT_VERIFIED** до окремого owner-run H170 acceptance. Відсутність відкритого PR тут не означає прогресу.
+
+### Host-бекенд X11 не є native kernel дисплеєм
+
+PR [#3052](https://github.com/juv4uk/wsm-desktop/pull/3052) додав режим `vyshnia-m0 --x11`: `ui/src/vy_x11.pas` говорить протоколом X11 напряму через unix-сокет без libX11, введення йде через `vy_input`, а шлях `/dev/fb0` і код ядра не змінювалися. Перевірено у WSLg (Kali). Для матриці паритету це **host/WSL бекенд подання**, а не native kernel display чи input: він доводить, що спільні `vy_*` модулі дають живий робочий стіл на хості, але не закриває [#2830](https://github.com/juv4uk/wsm-desktop/issues/2830) (UEFI GOP → робочий стіл у власному ядрі) і не є H170 evidence. Клік людини у вікні X11 на момент запису не перевірявся.
+
+### Блокові пристрої після PR #2999
+
+PR [#2999](https://github.com/juv4uk/wsm-desktop/pull/2999) злитий 2026-12-21 (merge `445efb4cb72f60ee5050e772b6081f1e3ef19e58`). VirtIO-blk тепер читає місткість із PCI device config, використовує 64-бітний LBA для читання/запису та відхиляє LBA за межами місткості до публікації запиту в чергу. У QEMU перевіряються місткість тимчасового образу, читання LBA 1, запис/flush/readback scratch-даних і негативний випадок `LBA = CapacitySectors`. Exact-head CI PR #2999 завершив усі сім workflow успішно (FPC build з `make fpc-system`, K6 VirtIO/AHCI/NVMe disposable-image acceptance та пов'язані UI/FPC/Bazar/locale/runner guards).
+
+Це підсилює **QEMU-FUNCTIONAL блочний рівень VirtIO**, але не додає mount/read/write файлової системи, persistent `/bazar`, атомарного generation switch, install→reboot witness або recovery. AHCI та NVMe в цьому acceptance лишаються read-only; жоден із цих доказів не є H170 storage acceptance.
+
 ## Що саме працювало раніше й чому цього недостатньо тепер
 
 | Guix/Linux надавав | Що WSM має надати нативно |

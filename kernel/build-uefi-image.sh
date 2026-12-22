@@ -86,9 +86,9 @@ objcopy --dump-section .bootloader-config="$CONFIG_FROM_ELF" \
   }
 CONFIG_SIZE=$(wc -c < "$CONFIG_FROM_ELF")
 [[ "$CONFIG_SIZE" -eq 133 ]] || fail "linked bootloader config has unexpected size: $CONFIG_SIZE (expected 133)"
-cmp -s "$ROOT/kernel/boot/bootloader-config.bin" "$CONFIG_FROM_ELF" \
-  || fail "linked .bootloader-config differs from the pinned bootloader config"
-echo "K0_BOOTLOADER_CONFIG=PASS bytes=$CONFIG_SIZE"
+cmp -s "$OUT/bootloader-config.bin" "$CONFIG_FROM_ELF" \
+  || fail "linked .bootloader-config differs from the FPC-generated WSM config"
+echo "K0_BOOTLOADER_CONFIG=PASS bytes=$CONFIG_SIZE width=1920 height=1080 git_blob_sha1=$CONFIG_BLOB_SHA"
 nm -u "$OUT/kernel-x86_64" > "$OUT/kernel-undefined-symbols.txt" 2>&1 || true
 [[ ! -s "$OUT/kernel-undefined-symbols.txt" ]] || {
   cat "$OUT/kernel-undefined-symbols.txt" >&2
