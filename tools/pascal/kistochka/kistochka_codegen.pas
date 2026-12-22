@@ -299,6 +299,9 @@ var
   AsmRoutine: Boolean;
   Text: PChar;
   TextLength: LongInt;
+  { Модуль увімкнув довгі рядки (директива H+): тоді `string` - це AnsiString, а його
+    Кісточка не має. Рахується раз на модуль, коли виставляється Text. }
+  ModuleLongStrings: Boolean;
   Tree: PAstArena;
   { Модуль, який зараз збирається: його власні імена видно першими. }
   CompilingModule: LongInt;
@@ -1305,6 +1308,88 @@ begin
       Exit;
     end;
 end;
+
+{ Чи вмикає текст модуля довгі рядки директивою H+. Тоді `string` - це
+  AnsiString, а AnsiString поза підмножиною Кісточки. Без H+ (типово для
+  FPC mode) те саме ім'я - ShortString[255], як у FPC.
+
+  Сканування йде по всьому тексту, але повз коментарі, рядкові літерали й
+  початкову букву самої директиви: згадка H+ у коментарі режим не міняє.
+  Коментарі { } і (* *) розпізнаються так само, як у лексері (лише (* *)
+  вкладається), // - до кінця рядка. Знайдена директива - відмова: безпечніше
+  відмовити, ніж тихо підмінити AnsiString на ShortString. }
+function SourceDeclaresLongStrings(Source: PChar; Length: LongInt): Boolean;
+var
+  I, Depth: LongInt;
+  Ch: Char;
+begin
+  SourceDeclaresLongStrings := False;
+  if (Source = nil) or (Length < 5) then
+    Exit;
+  I := 0;
+  while I < Length do
+  begin
+    Ch := Source[I];
+    if Ch = '''' then
+    begin
+      Inc(I);
+      while I < Length do
+        if Source[I] = '''' then
+        begin
+          if (I + 1 < Length) and (Source[I + 1] = '''') then
+            Inc(I, 2)                    { подвоєна лапка всередині літерала }
+          else
+          begin
+            Inc(I);
+            Break;
+          end;
+        end
+        else
+          Inc(I);
+    end
+    else if (Ch = '/') and (I + 1 < Length) and (Source[I + 1] = '/') then
+    begin
+      while (I < Length) and (Source[I] <> #10) do
+        Inc(I);
+    end
+    else if (Ch = '(') and (I + 1 < Length) and (Source[I + 1] = '*') then
+    begin
+      Inc(I, 2);
+      Depth := 1;
+      while (I < Length) and (Depth > 0) do
+        if (Source[I] = '(') and (I + 1 < Length) and (Source[I + 1] = '*') then
+        begin
+          Inc(I, 2);
+          Inc(Depth);
+        end
+        else if (Source[I] = '*') and (I + 1 < Length) and (Source[I + 1] = ')') then
+        begin
+          Inc(I, 2);
+          Dec(Depth);
+        end
+        else
+          Inc(I);
+    end
+    else if Ch = '{' then
+    begin
+      if (I + 4 < Length) and (Source[I + 1] = '$') and
+         ((Source[I + 2] = 'H') or (Source[I + 2] = 'h')) and
+         (Source[I + 3] = '+') and (Source[I + 4] = '}') then
+      begin
+        SourceDeclaresLongStrings := True;
+        Exit;
+      end;
+      Inc(I);
+      while (I < Length) and (Source[I] <> '}') do
+        Inc(I);
+      if I < Length then
+        Inc(I);
+    end
+    else
+      Inc(I);
+  end;
+end;
+
 function FindSymbol(Node: TAstNodeId; out Symbol: TSymbol): Boolean;
 var
   Index, Offset, Length: LongInt;
@@ -2053,6 +2138,17 @@ begin
   if WordIs(Offset, Length, 'pchar') then Exit(PointerTo(Ord(ttChar), Node));
   if WordIs(Offset, Length, 'shortstring') then
     Exit(ShortStringDesc(Node, 255));
+  { `string` - це ShortString[255] у режимі коротких рядків. У режимі H+
+    те саме ім'я означає AnsiString, тож там лишається відмова. }
+  if WordIs(Offset, Length, 'string') then
+  begin
+    if ModuleLongStrings then
+    begin
+      Fail(ceUnsupported, Node);
+      Exit(-1);
+    end;
+    Exit(ShortStringDesc(Node, 255));
+  end;
   Index := FindUserType(Offset, Length);
   if Index < 0 then
   begin
@@ -2074,7 +2170,8 @@ begin
      WordIs(Offset, Length, 'pdword') or WordIs(Offset, Length, 'pqword') or
      WordIs(Offset, Length, 'plongint') or WordIs(Offset, Length, 'pint64') or
      WordIs(Offset, Length, 'pansichar') or WordIs(Offset, Length, 'pchar') or
-     WordIs(Offset, Length, 'shortstring') then
+     WordIs(Offset, Length, 'shortstring') or
+     (WordIs(Offset, Length, 'string') and not ModuleLongStrings) then
     Exit;
   if FindUserType(Offset, Length) >= 0 then
     Exit;
@@ -7633,6 +7730,7 @@ begin
   ModulesVisible := Index + 1;
   Text := Modules[Index].Source;
   TextLength := Modules[Index].SourceLength;
+  ModuleLongStrings := SourceDeclaresLongStrings(Text, TextLength);
   Tree := Modules[Index].Arena;
   Root := Modules[Index].Root;
   ProgramName := -1;
