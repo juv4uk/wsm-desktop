@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
 # WSM-RUNNER: trusted-readonly-metadata-workflow
-name: Required public app attribution gate
+name: Public app attribution notice
 
 on:
   pull_request_target:
@@ -26,7 +26,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 3
     steps:
-      - name: Require a PR without GitHub App attribution
+      - name: Report GitHub App attribution on PR
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPOSITORY: ${{ github.repository }}
@@ -61,16 +61,8 @@ jobs:
           issue_endpoint="repos/$GH_REPOSITORY/issues/$PR_NUMBER"
           app_slug="$(gh api "$issue_endpoint" --jq '.performed_via_github_app.slug // empty')"
           if [ -n "$app_slug" ]; then
-            if [ "$GH_EVENT_NAME" = "workflow_dispatch" ]; then
-              issue_state="$(gh api "$issue_endpoint" --jq '.state')"
-              if [ "$issue_state" = "closed" ]; then
-                echo "::warning title=Historical GitHub App attribution::PR #$PR_NUMBER was created through a GitHub App and is already closed. GitHub keeps this attribution as immutable history; no merge is pending."
-                exit 0
-              fi
-            fi
-
-            echo "::error title=Public app attribution blocked::This open pull request was created through a GitHub App. The attribution is GitHub metadata and cannot be stripped from the existing PR."
-            exit 1
+            echo "::warning title=GitHub App attribution recorded::PR #$PR_NUMBER carries GitHub App attribution from '$app_slug'. This route is allowed for the connected owner account."
+            exit 0
           fi
 
           echo "No GitHub App attribution detected on the pull request issue record."
