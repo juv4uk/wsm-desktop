@@ -42,6 +42,10 @@ jobs:
         run: sh scripts/check-lf-line-endings.sh
       - name: Reject compiled binaries in the tracked tree
         run: bash tests/test-tracked-binaries.sh
+      - name: Test the CI/make-check parity guard against fresh and stale cases
+        run: sh tests/test-ci-gates-in-make-check.sh --selftest
+      - name: Require every scripts/check-*.sh to be reachable from make check
+        run: sh tests/test-ci-gates-in-make-check.sh
       - name: Test the check-scripts guard against fresh and stale cases
         run: sh tests/check-scripts-referenced.sh --selftest
       - name: Require every scripts/check-*.sh to be reachable from CI
