@@ -297,6 +297,11 @@ jobs:
         run: |
           set -euo pipefail
           echo '## Float boundary (report-only until pinned RTL is trimmed)' >> "$GITHUB_STEP_SUMMARY"
+          # Каталоги для юнітів і виконуваного файлу створюються тут, а не
+          # покладаються на попередні кроки: без них fpc падає на
+          # «Can't create object file», і збій виглядає як відмова
+          # компілятора, а не як відсутній каталог (#3055).
+          mkdir -p build/fpc build/fpc-float
           for program in wsm_partition wsm_classify wsm_profile wsm_install; do
             module="build/wasi/$program.wasm"
             test -s "$module"
