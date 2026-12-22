@@ -931,7 +931,7 @@ begin
       Continue;
     end;
 
-    { Brace comments include {$...} compiler directives. }
+    { Brace comments include ⟨$...⟩ compiler directives. }
     if B = Ord('{') then
     begin
       if not ScanBraceComment(Source, I, NextAt, ErrorOffset, ErrorMessage) then
@@ -945,7 +945,7 @@ begin
       Continue;
     end;
 
-    { Parenthesized comments include (*$...*) compiler directives. }
+    { Parenthesized comments include ⟨*$...*⟩ compiler directives. }
     if (B = Ord('(')) and (I < Length(Source)) and
        (Source[I + 1] = '*') then
     begin

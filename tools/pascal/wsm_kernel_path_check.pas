@@ -40,7 +40,7 @@ const
   IfNDefMarker = '{$IFNDEF WSM_KERNEL}';
   IfDefMarker = '{$IFDEF WSM_KERNEL}';
   { Ядро збирається з -Tembedded, тобто НЕ UNIX. Тому все під
-    {$IFDEF UNIX} у збірку ядра не входить, і звати BaseUnix у
+    ⟨$IFDEF UNIX⟩ у збірку ядра не входить, і звати BaseUnix у
     vy_shepherd перешкодою - неправда. Обробляємо так само, як
     IFDEF WSM_KERNEL. }
   IfDefUnixMarker = '{$IFDEF UNIX}';
@@ -139,10 +139,10 @@ begin
     UpperLine := UpperCase(LineText);
 
     { Зберігаємо історичний контракт checker-а: умовний блок
-      {$IFDEF WSM_KERNEL} ... {$ENDIF} не входить до цього звіту.
+      ⟨$IFDEF WSM_KERNEL⟩ ... ⟨$ENDIF⟩ не входить до цього звіту.
       Самі маркери IFNDEF знімаються окремо, як і в попередньому helper. }
     { Маркер і ENDIF на одному рядку - це вбудований блок на кшталт
-      "{$IFDEF UNIX}, BaseUnix{$ENDIF};". Такий рядок пропускаємо
+      "⟨$IFDEF UNIX⟩, BaseUnix⟨$ENDIF⟩;". Такий рядок пропускаємо
       цілком, але глибину НЕ змінюємо, інакше ENDIF уже не прийде й
       решта файла зникне зі звіту. }
     HasOpen := (Pos(IfDefMarker, UpperLine) > 0) or

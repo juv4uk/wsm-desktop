@@ -45,7 +45,7 @@ begin
   R := FitTextCells(S, 20);
   Check('довший обрізано до 20 символів', Cells(R) = 20);
   Check('обрізано з трикрапкою', Copy(R, Length(R) - 2, 3) = '...');
-  { Copy рахує байти, а Length літерала з {\$CODEPAGE UTF8} - символи. }
+  { Copy рахує байти, а Length літерала з ⟨\$CODEPAGE UTF8⟩ - символи. }
   Check('початок цілий',
     Copy(R, 1, Length(AnsiString('Збережено'))) = 'Збережено');
 
