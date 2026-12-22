@@ -1,0 +1,13 @@
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
+{ SetLength над AnsiString: FPC виділяє новий блок, Кісточка відмовляє
+  (`ceUnknownName` - SetLength не входить у підмножині). Межа свідома:
+  без виділення пам'яті керований рядок не стає змінним. }
+{$mode objfpc}{$H+}
+program refuse_ansistring_setlength;
+var
+  S: AnsiString;
+begin
+  S := 'abc';
+  SetLength(S, 8);
+  WriteLn(Length(S));
+end.
