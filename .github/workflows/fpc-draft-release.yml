@@ -378,20 +378,15 @@ jobs:
           ISO_ASSET_NAME: ${{ steps.source.outputs.iso_asset_name }}
         run: |
           set -euo pipefail
-          # Create the lightweight tag separately before asking the Releases API to
-          # create a draft. Passing --target to gh release create makes GitHub create
-          # the tag as part of the release request; that is rejected when the target
-          # commit is behind main and the workflow files have since changed.
-          tag_json="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$RELEASE_TAG" 2>/dev/null || true)"
-          if [[ -z "$tag_json" ]]; then
-            gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" \
+          # Reuse an existing tag, or create it at the exact verified source commit.
+          # Keep the create response: a second read can race with ref visibility.
+          if ! tag_json="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$RELEASE_TAG" 2>/dev/null)"; then
+            tag_json="$(gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" \
               -f "ref=refs/tags/$RELEASE_TAG" \
-              -f "sha=$SOURCE_COMMIT" >/dev/null
-            tag_json="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$RELEASE_TAG")"
+              -f "sha=$SOURCE_COMMIT")"
           fi
 
-          # Resolve both lightweight and annotated tags and reject any tag that does
-          # not point exactly to the already-verified source commit.
+          # Resolve lightweight and annotated tags to their final commit.
           tag_type="$(jq -r '.object.type // empty' <<< "$tag_json")"
           tag_sha="$(jq -r '.object.sha // empty' <<< "$tag_json")"
           while [[ "$tag_type" == "tag" ]]; do
@@ -400,7 +395,7 @@ jobs:
             tag_sha="$(jq -r '.object.sha // empty' <<< "$annotated_tag")"
           done
           [[ "$tag_type" == "commit" && "$tag_sha" == "$SOURCE_COMMIT" ]] || {
-            echo "::error::Тег $RELEASE_TAG не вказує точно на перевірений коміт $SOURCE_COMMIT"
+            echo "::error::Тег $RELEASE_TAG має target type=$tag_type sha=$tag_sha, очікувався commit $SOURCE_COMMIT"
             exit 1
           }
 
