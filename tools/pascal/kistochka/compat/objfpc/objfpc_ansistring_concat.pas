@@ -22,7 +22,7 @@
 
   Порівнюється весь stdout побайтово й код виходу: FPC і Кісточка мусять дати
   те саме. }
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 program objfpc_ansistring_concat;
 
 function HexNibble(V: LongInt): Char;
