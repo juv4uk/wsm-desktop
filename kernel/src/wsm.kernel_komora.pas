@@ -60,6 +60,7 @@ var
   FirstSector, Lba: QWord;
   I: LongWord;
   Sector: TBlockBuffer;
+  StagedBlock: array[0..4095] of Byte;
 begin
   Result := False;
   if (Context = nil) or (Buf = nil) then
@@ -82,9 +83,12 @@ begin
   begin
     if not S^.ReadSector(S^.Context, Lba, Sector) then
       Exit;
-    Move(Sector[0], PByte(Buf)[PtrUInt(I) * WSM_BLOCK_SIZE], WSM_BLOCK_SIZE);
+    Move(Sector[0], StagedBlock[PtrUInt(I) * WSM_BLOCK_SIZE], WSM_BLOCK_SIZE);
     Inc(Lba);
   end;
+
+  { Не публікуємо частковий блок, якщо будь-яке секторне читання відмовило. }
+  Move(StagedBlock[0], PByte(Buf)[0], SizeOf(StagedBlock));
   Result := True;
 end;
 
