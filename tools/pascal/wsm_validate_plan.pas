@@ -47,7 +47,7 @@ begin
   Result := C.AsString;
 end;
 
-{ [A-Za-z0-9_-]{16,80} }
+{ [A-Za-z0-9_-]⟨16,80⟩ }
 function MatchesReportId(const V: string): Boolean;
 var
   i: LongInt;
@@ -58,7 +58,7 @@ begin
   Result := True;
 end;
 
-{ [0-9a-f]{64} }
+{ [0-9a-f]⟨64⟩ }
 function MatchesSha256(const V: string): Boolean;
 var
   i: LongInt;

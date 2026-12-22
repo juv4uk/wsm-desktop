@@ -28,7 +28,7 @@ begin
   end;
 end;
 
-function FakeCmosRead(Reg: Byte): Byte;
+function FakeCmosRead(Reg: Byte): Byte; cdecl;
 begin
   Result := 0;
   case Reg of

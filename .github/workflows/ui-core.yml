@@ -80,6 +80,22 @@ jobs:
               ui/tools/vy_actions_menu_selftest.lpr
           ui/build/actions-menu/vy-actions-menu-selftest
 
+      - name: System-wide action audit self-test
+        run: |
+          mkdir -p ui/build/actions-audit
+          fpc -B -Mobjfpc -Sh -O2 -vewn -FUui/build/actions-audit -Fuui/src \
+              -oui/build/actions-audit/vy-actions-audit-selftest \
+              ui/tools/vy_actions_audit_selftest.lpr
+          ui/build/actions-audit/vy-actions-audit-selftest
+
+      - name: Every ui self-test must have a runner
+        run: |
+          sh tests/ui-selftest-referenced.sh
+          sh tests/ui-selftest-referenced.sh --selftest
+
+      - name: Self-tests that no runner called before
+        run: make -C ui selftest
+
       - name: Verify generated desk icons
         run: |
           mkdir -p ui/build
@@ -444,6 +460,15 @@ jobs:
           name: editor-window-1bit-pbm
           path: ui/build/editor-window.pbm
           if-no-files-found: warn
+
+      - name: Upload action-search window capture
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: action-search-window-candidate
+          path: ui/build/action-search-window.pbm
+          if-no-files-found: error
+
 
       - name: System info parser self-test
         run: |

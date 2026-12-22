@@ -9,7 +9,7 @@ FPC_SYSTEM_OUT ?= build/fpc-system
 
 
 
-.PHONY: fpc-system check-driver-profiles check check-ci-policy check-channels check-guix-eval check-compatibility-eval describe-compatibility-lock build-compatibility-system check-docs check-doc-ownership check-regression-register  check-hardware-schema check-validation-protocols check-hardware-providers check-minimal-system check-uefi-preboot-policy check-system vm-system vm-system-serial describe-lock check-locked-system check-profiles check-hygiene  check-makefile check-observation check-profiles-matrix check-state check-syntax check-tui check-licences check-temp-paths check-test-registration check-readme-stage check-ci-parity check-no-sleep-readiness check-ci-failure-visibility check-tests check-gp107-reference check-release-docs check-branch-freshness check-narinfo check-bazar-workflow check-package-version check-lean-closure check-fpc-package check-fpc-classify check-fpc-partition check-fpc-profile check-fpc-preflight check-fpc-cli check-fpc-manifest check-wasi-target check-wasi-capabilities check-wasi-smoke check-wasi-smoke-fixture check-wasi-workflow check-github-action-pins check-wasi-imports check-fpc-wasi-workflow check-fpc-pe-exports check-ui-m0 check-ui-font check-ui-net check-os-layer check-kernel-path check-no-legacy-python-runtime check-koi8u-names check-encoding-identifiers check-fpc-encoding-policy icons check-apt-sources check-kernel-clock check-encoding-maps check-koi8u-display check-encoding-tree
+.PHONY: fpc-system check-driver-profiles check check-tests-reachable check-ci-policy check-channels check-guix-eval check-compatibility-eval describe-compatibility-lock build-compatibility-system check-docs check-doc-ownership check-regression-register  check-hardware-schema check-validation-protocols check-hardware-providers check-minimal-system check-uefi-preboot-policy check-system vm-system vm-system-serial describe-lock check-locked-system check-profiles check-hygiene  check-makefile check-observation check-profiles-matrix check-state check-syntax check-tui check-licences check-temp-paths check-test-registration check-readme-stage check-ci-parity check-no-sleep-readiness check-ci-failure-visibility check-tests check-gp107-reference check-release-docs check-branch-freshness check-narinfo check-bazar-workflow check-package-version check-lean-closure check-fpc-package check-fpc-classify check-fpc-partition check-fpc-profile check-fpc-preflight check-fpc-cli check-fpc-manifest check-wasi-target check-wasi-capabilities check-wasi-smoke check-wasi-smoke-fixture check-wasi-workflow check-github-action-pins check-wasi-imports check-fpc-wasi-workflow check-fpc-pe-exports check-ui-m0 check-ui-font check-ui-net check-os-layer check-kernel-path check-no-legacy-python-runtime check-koi8u-names check-encoding-identifiers check-fpc-encoding-policy icons check-apt-sources check-kernel-clock check-encoding-maps check-koi8u-display check-encoding-tree
 
 # Active-system assembly without Guix: native Pascal tools, host UI and the
 # freestanding UEFI kernel. See docs/FPC-ONLY-BUILD.md for the two FPC inputs.
@@ -17,7 +17,17 @@ fpc-system:
 	FPC="$(FPC)" FPC_COMPILER="$(FPC_COMPILER)" FPC_RTL="$(FPC_RTL)" \
 		bash scripts/build-fpc-system.sh "$(FPC_SYSTEM_OUT)"
 
-check:check-kernel-clock check-apt-sources check-branch-freshness check-narinfo check-fpc-package check-wasi-workflow check-github-action-pins check-wasi-smoke check-wasi-imports check-ui-m0 check-ui-font check-ui-net check-os-layer check-kernel-path check-koi8u-names check-encoding-identifiers check-fpc-encoding-policy check-encoding-maps check-koi8u-display check-encoding-tree
+check:check-kernel-clock check-apt-sources check-branch-freshness check-narinfo check-fpc-package check-wasi-workflow check-github-action-pins check-gates-wired check-wasi-smoke check-wasi-imports check-ui-m0 check-ui-font check-ui-net check-os-layer check-kernel-path check-koi8u-names check-encoding-identifiers check-fpc-encoding-policy check-encoding-maps check-koi8u-display check-encoding-tree check-koi8u-tree check-lf-line-endings check-comment-nesting check-python-budget check-codepage-declared check-os-boundary check-channel-auth check-ecosystem-pins check-tests-reachable
+
+# Досяжність тестів: `tests/` не покривав жоден сторож. Три сусіди тримають
+# свої ділянки (make-selftest-executed — цілі *-selftest, ui-selftest-referenced
+# — ui/tests/*.lpr, check-scripts-referenced — scripts/check-*.sh), а новий
+# tests/test-*.sh, якого ніхто не кличе, компілювався й мовчав. Сторож вимагає,
+# щоб кожен tests/*.sh був досяжний із рядка `run:` якогось workflow; борг — у
+# tests/tests-unwired.txt, і реєстр може лише коротшати.
+check-tests-reachable:
+	sh tests/tests-reachable-from-ci.sh
+	sh tests/tests-reachable-from-ci.sh --selftest
 
 check-kernel-clock:
 	$(MAKE) --no-print-directory kernel-clock-source-policy
@@ -30,6 +40,36 @@ check-kernel-clock:
 # Єдина таблиця, яку ми тримаємо, - KOI8-U (RFC 2319, CP21866).
 check-koi8u-names:
 	sh scripts/check-koi8u-names.sh
+
+# Сім сторожів, які бігли лише в CI: локальний `make check` був зелений, коли
+# в дереві вже була вада. Кожен із них біжить без аргументів і без мережі, тож
+# місце їм тут, а не тільки в раннері (пара: tests/test-ci-gates-in-make-check.sh).
+check-koi8u-tree:
+	sh scripts/check-koi8u-tree.sh
+
+check-lf-line-endings:
+	sh scripts/check-lf-line-endings.sh
+
+check-comment-nesting:
+	sh scripts/check-pascal-comment-nesting.sh
+	sh tests/test-pascal-comment-nesting.sh
+
+check-python-budget:
+	sh scripts/check-python-budget.sh
+
+check-codepage-declared:
+	sh scripts/check-codepage-declared.sh
+
+check-os-boundary:
+	sh scripts/check-os-boundary.sh
+	sh tests/test-os-boundary.sh
+
+check-channel-auth:
+	sh scripts/check-channel-auth.sh
+
+check-ecosystem-pins:
+	sh scripts/check-ecosystem-pins.sh --offline
+	sh tests/test-ecosystem-pins.sh
 
 check-encoding-identifiers:
 	sh scripts/check-encoding-identifiers.sh
@@ -119,6 +159,10 @@ check-wasi-workflow:
 
 check-github-action-pins:
 	bash tests/test-github-action-pins.sh
+
+
+check-gates-wired:
+	bash tests/test-make-check-gates-wired.sh
 
 
 check-wasi-smoke:

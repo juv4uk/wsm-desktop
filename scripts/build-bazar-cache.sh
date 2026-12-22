@@ -155,12 +155,10 @@ fi
 if [ -n "$kernel_out" ]; then
   kernel_out=$(cd "$kernel_out" && pwd)
   test -s "$kernel_out/kernel-x86_64"
-  test -s "$kernel_out/embedded-bootloader-config.bin"
   test -s "$repo/kernel/boot/BOOTX64.EFI"
   mkdir -p "$work/wsm-kernel/EFI/BOOT"
   cp "$repo/kernel/boot/BOOTX64.EFI" "$work/wsm-kernel/EFI/BOOT/BOOTX64.EFI"
   cp "$kernel_out/kernel-x86_64" "$work/wsm-kernel/kernel-x86_64"
-  cp "$kernel_out/embedded-bootloader-config.bin" "$work/wsm-kernel/bootloader-config.bin"
   pack kernel-0.1.0 "$work/wsm-kernel"
 fi
 

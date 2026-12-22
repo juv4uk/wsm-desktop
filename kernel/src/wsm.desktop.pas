@@ -47,7 +47,8 @@ uses
   vy_core,
   vy_screen,
   vy_galaxy,
-  vy_icons;
+  vy_icons,
+  vy_frametime;
 
 var
   Surface: TWsmGopSurface;
@@ -101,40 +102,20 @@ begin
   Say(#10);
 end;
 
-{ Переносить прямокутник кадру на екран, зливаючи сусідні пікселі одного кольору.
-  Кадр уже намальований у фізичній роздільності (Scale пікселів на логічний),
-  тож переносимо кожен піксель, а не кожен логічний: інакше зникають дрібний
-  візерунок тла й тонкі штрихи. }
+{ Переносить прямокутник кадру на екран. Кадр уже намальований у фізичній
+  роздільності (Scale пікселів на логічний), тож переносимо кожен піксель, а не
+  кожен логічний: інакше зникають дрібний візерунок тла й тонкі штрихи. }
 procedure Blit(const R: TRect);
 var
-  X, Y, RunStart, Right: LongInt;
-  Black: Boolean;
-  Color: TWsmGopColor;
+  Y: LongInt;
   A: TRect;
 begin
   A := RectIntersect(R, MakeRect(0, 0, FrameW(Frame), FrameH(Frame)));
   if RectIsEmpty(A) then
     Exit;
-  Right := A.R * Scale;
   for Y := A.T * Scale to A.B * Scale - 1 do
-  begin
-    X := A.L * Scale;
-    while X < Right do
-    begin
-      RunStart := X;
-      Black := FrameGetPhys(Frame, X, Y);
-      repeat
-        Inc(X);
-      until (X >= Right) or (FrameGetPhys(Frame, X, Y) <> Black);
-      if Black then
-        Color.Red := 0
-      else
-        Color.Red := 255;
-      Color.Green := Color.Red;
-      Color.Blue := Color.Red;
-      WsmGopSurfaceFillSpan(Surface, OriginX + RunStart, OriginX + X, OriginY + Y, Color);
-    end;
-  end;
+    WsmGopSurfaceBlitMono(Surface, @Frame.Bits[Y * Frame.Stride],
+      A.L * Scale, A.R * Scale, OriginX, OriginY + Y);
 end;
 
 
@@ -230,6 +211,12 @@ begin
   Result := ClockNowText;
 end;
 
+{ Такт таймера - мілісекунда. }
+function KernelClockUs: Int64;
+begin
+  Result := Int64(WsmKernelIrqTicksRead) * 1000;
+end;
+
 function WsmDesktopInit(BootInfo: Pointer): LongInt;
 var
   FB: TWsmFramebufferInfo;
@@ -298,6 +285,7 @@ begin
   White.Green := 255;
   White.Blue := 255;
   WsmGopSurfaceFillRect(Surface, 0, 0, LongInt(Surface.Width), LongInt(Surface.Height), White);
+  FtSetClock(@KernelClockUs);   { до створення стола: "Працює" рахується від запуску }
   BuildBootDesktop(Wm, Frame, ClockNowString);
   Wm.DisplayScale := Scale;
   WmResize(Wm, CanvasWidths[ScreenCfg.Canvas],

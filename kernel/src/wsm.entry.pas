@@ -4,8 +4,6 @@
   Походження механізму: juv4uk/wsm-os-lisp@f5b78005d448d91bb3f1e3688e49cd47bc49ea88, src/entry.s.
 
   _start отримує BootInfo в RDI, переходить на власний стек 1 МіБ і викликає KMain.
-  Тут же кладеться в секцію .bootloader-config налаштування завантажувача; його байти
-  генерує build-uefi-image.sh із закріпленого файлу.
 }
 unit wsm.entry;
 
@@ -34,13 +32,14 @@ uses
   wsm_block_info,
   vy_os_types,
   vy_os,
+  vy_actions_system,
+  vy_desk_app,
   wsm.acpi,
   wsm.kernel_power,
   wsm.input;
 
 const
   StackBytes = 1024 * 1024;
-  BootConfigBytes = 133;
 
 var
   Stack: array[0..StackBytes - 1] of Byte;
@@ -48,9 +47,6 @@ var
   PowerInfo: TWsmAcpiPowerInfo;
   PowerMessage: AnsiString;
   PowerDone: Boolean;
-  BootConfig: array[0..BootConfigBytes - 1] of Byte = (
-    {$I bootloader_config.inc}
-  ); public name 'wsm_bootloader_config'; section '.bootloader-config';
 
 procedure Stop;
 begin
@@ -105,6 +101,8 @@ var
   ClockSeen: QWord;
   ClockY, ClockMo, ClockD, ClockH, ClockMi, ClockS: LongInt;
   MoveLogged: QWord;
+  DeskCap: TPowerCapability;
+  DeskReason: AnsiString;
 
   { Рух миші пишемо в порт не частіше ніж раз на 200 тактів (PIT 1000 Гц, тобто 0,2 с): вивід кожного
     пакета гальмує курсор. Остання позиція завжди доходить. }
@@ -175,6 +173,35 @@ begin
     WsmKernelPowerInit(PowerInfo);
   OsSetPowerHooks(WsmKernelPowerCapability, @WsmKernelPowerExecute);
   WsmKernelPowerReport;
+
+  { Стіл уже зареєстрований: WsmDesktopInit вище кличе ProgramsRegister, а той —
+    DeskRegister(DeskHostCapability). У ту мить хуків живлення ще не було, тож
+    можливість була нульова і обидві дії стали вимкненими з причиною
+    «Хост-режим». Тепер можливість відома. Без цього кроку «Вимкнути» й
+    «Перезавантажити» лишаються сірими назавжди, хоч ядро їх уміє: Крона
+    відхиляє вимкнену дію, і стіл до виконавця не доходить.
+    Маркер нижче — доказ для приймання, що можливість дійшла саме до стола. }
+  DeskCap := DeskHostCapability;
+  if DeskApplyCapability(DeskCap) then
+  begin
+    Say('WSM-POWER desk');
+    if DeskCap.CanShutdown then
+      Say(' shutdown=yes')
+    else
+      Say(' shutdown=no');
+    if DeskCap.CanReboot then
+      Say(' reboot=yes')
+    else
+      Say(' reboot=no');
+    Say(#10);
+  end
+  else
+  begin
+    Say('WSM-POWER desk=FAIL reason=');
+    DeskReason := DeskError;
+    Say(PAnsiChar(DeskReason));
+    Say(#10);
+  end;
 
   Status := WsmKernelInputInit(SavedBootInfo);
   if Status <> 0 then

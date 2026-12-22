@@ -38,6 +38,37 @@ failures=0
 fail() { echo "FAIL $*"; failures=$((failures + 1)); }
 pass() { echo "PASS $*"; }
 
+# Пауза після кінцевого маркера: скільки чекати, поки ядро дійде до циклу подій.
+DRAIN="${K6_DRAIN:-30}"
+
+# Маркер проби — це середина сцени, а не її кінець: звіт вікна ~Диски~ і решта рядків
+# друкуються ПІСЛЯ нього. Фіксована пауза в 3 с обрізала їх під навантаженням TCG, і
+# перевірки падали не там, де вада. Кінцевий маркер у ядра вже є: WSM-K1 LOOP=READY —
+# його друкує останнім кожна сцена. Тому чекаємо його, а таймаут називаємо таймаутом,
+# а не купою хибних провалів.
+wait_for() {
+  local name="$1" pid="$2" log="$3" marker="$4" waited=0
+  until grep -aqE "$marker" "$log" 2>/dev/null; do
+    kill -0 "$pid" 2>/dev/null || break
+    sleep 1; waited=$((waited + 1))
+    [[ $waited -lt $LIMIT ]] || break
+  done
+  if ! grep -aqE "$marker" "$log" 2>/dev/null; then
+    fail "$name: kernel did not print '$marker' in ${LIMIT}s; the log is incomplete, so the checks below prove nothing"
+  fi
+  waited=0
+  until grep -aqF 'WSM-K1 LOOP=READY' "$log" 2>/dev/null; do
+    kill -0 "$pid" 2>/dev/null || break
+    sleep 1; waited=$((waited + 1))
+    if [[ $waited -ge $DRAIN ]]; then
+      echo "NOTE $name: no WSM-K1 LOOP=READY in ${DRAIN}s; keeping the short pause" >&2
+      break
+    fi
+  done
+  # Останні байти серіала: QEMU дописує файл не тієї ж миті, що ядро друкує рядок.
+  sleep 2
+}
+
 # run <сценарій> <файл-диска|-> <cpu> <machine> <boot: ahci|nvme>
 run() {
   local name="$1" disk="$2" cpu="$3" machine="$4" boot="$5"
@@ -62,14 +93,7 @@ run() {
   printf '%q ' "$QEMU" "${args[@]}" > "$OUT/$name.qemu.command"
   "$QEMU" "${args[@]}" > "$OUT/$name.qemu.stdout" 2> "$OUT/$name.qemu.stderr" &
   pid=$!
-  local waited=0
-  until grep -aqE 'WSM-K6 AHCI status=(done|absent|skip|fail)' "$log" 2>/dev/null; do
-    kill -0 "$pid" 2>/dev/null || break
-    sleep 1; waited=$((waited + 1))
-    [[ $waited -lt $LIMIT ]] || break
-  done
-  # Дати ядру дописати рядок і піднятися до циклу подій.
-  sleep 3
+  wait_for "$name" "$pid" "$log" 'WSM-K6 AHCI status=(done|absent|skip|fail)'
   kill "$pid" 2>/dev/null || true
   wait "$pid" 2>/dev/null || true
   tr -d '\000' < "$log" > "$log.clean" && mv "$log.clean" "$log"

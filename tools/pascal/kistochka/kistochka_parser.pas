@@ -1611,15 +1611,24 @@ begin
 
   { Break і Continue у FPC - не зарезервовані слова, а стандартні
     підпрограми, тож лексер лишає їх ідентифікаторами. Розпізнаємо їх тут, у
-    позиції оператора: інакше вони розбиралися б як виклик невідомого імені. }
-  if AsmTokenIsWord(P, P.Current, 'break') or
-     AsmTokenIsWord(P, P.Current, 'continue') then
+    позиції оператора: інакше вони розбиралися б як виклик невідомого імені.
+    AsmTokenIsWord рахує довжину літерала циклом до #0 на кожен виклик, а
+    першою ж перевіркою відсіює лексему іншої довжини. Тому дешевий тест
+    довжини стоїть до виклику, а кожне слово перевіряється рівно один раз:
+    раніше 'break' сканувався двічі, а на кожен оператор припадало
+    щонайменше два сканування літералів ('break' і 'continue') навіть тоді,
+    коли лексема не могла збігтися за довжиною. Порядок і поведінка ті самі:
+    if A or B then (if A then ... else ...) тотожне if A then ...; if B then .... }
+  if (P.Current.Length = 5) and AsmTokenIsWord(P, P.Current, 'break') then
   begin
-    if AsmTokenIsWord(P, P.Current, 'break') then
-      NodeKind := akBreakStatement
-    else
-      NodeKind := akContinueStatement;
-    AstEnter(P, NodeKind, NodeId, PreviousParent);
+    AstEnter(P, akBreakStatement, NodeId, PreviousParent);
+    Advance(P);
+    AstLeave(P, NodeId, PreviousParent);
+    Exit;
+  end;
+  if (P.Current.Length = 8) and AsmTokenIsWord(P, P.Current, 'continue') then
+  begin
+    AstEnter(P, akContinueStatement, NodeId, PreviousParent);
     Advance(P);
     AstLeave(P, NodeId, PreviousParent);
     Exit;
