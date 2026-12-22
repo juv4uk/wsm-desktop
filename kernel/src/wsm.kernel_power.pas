@@ -130,9 +130,20 @@ begin
   else
     Say(' shutdown=no');
   if Capability.CanReboot then
-    Say(' reboot=yes'#10)
+    Say(' reboot=yes')
   else
-    Say(' reboot=no'#10);
+    Say(' reboot=no');
+  { Причина відмови — щоб журнал завантаження сам казав, чого бракує:
+    зв'язаних портів чи перевіреного _S5 у таблицях. }
+  if not Capability.CanShutdown then
+  begin
+    if Bound then
+      Say(' shutdown_reason=no-s5'#10)
+    else
+      Say(' shutdown_reason=no-ports'#10);
+  end
+  else
+    Say(#10);
 end;
 
 end.

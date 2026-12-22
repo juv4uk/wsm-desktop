@@ -254,6 +254,24 @@ begin
             Found := True;
             Offset := NameOffset + 4;
             if Offset >= DataLength then Exit;
+            { ACPI описує _S5 як Package із двох чисел, але частина
+              прошивок (зокрема таблиці QEMU) подає його одним числом.
+              Обидві форми несуть той самий SLP_TYP, тому приймаємо обидві. }
+            if P[Offset] = $0A then
+            begin
+              if Offset + 1 >= DataLength then Exit;
+              TypeA := P[Offset + 1];
+              TypeB := 0;
+              I := Offset + 2;
+              Continue;
+            end;
+            if P[Offset] = $00 then
+            begin
+              TypeA := 0;
+              TypeB := 0;
+              I := Offset + 1;
+              Continue;
+            end;
             if P[Offset] <> $12 then Exit;
             Inc(Offset);
             if not DecodePackageEnd(P, DataLength, Offset, PackageEnd) then Exit;
