@@ -15,6 +15,12 @@
   викликача не лінійне, Translate не використовуйте: будувати таблиці це не
   заважає, а обхід — ні.
 
+  Два рівні сторінок: 2 MiB (запис PD) і 1 GiB (запис PDPT). Змішувати їх в
+  одному гігабайті не можна — запис PDPT або вказує на PD, або сам є сторінкою
+  1 GiB. Обидва рівні відмовляють на такому перетині замість того, щоб
+  трактувати чужий запис як свій: інакше 2 MiB-відображення писало б у пам'ять
+  за адресою сторінки 1 GiB.
+
   Відмова завжди явна: замала або невирівняна арена, нульова фізична адреса,
   нульова чи невирівняна межа, вичерпана арена — усе це False, і після False
   структура недійсна, а Translate теж відмовляє.
@@ -85,9 +91,21 @@ function WsmPagingInit(var P: TWsmPaging; Arena: PByte; ArenaBytes: PtrUInt;
 
 { Тотожне відображення [0, Limit) сторінками 2 MiB. Limit мусить бути кратний
   2 MiB: останню неповну сторінку модуль не відображає мовчки. Повторний виклик
-  з тим самим або меншим Limit нічого не дублює. False — арена вичерпалась або
-  Limit непридатний; після False P недійсний. }
+  з тим самим або меншим Limit нічого не дублює.
+
+  Непридатний Limit — False, і P лишається недоторканим. Вичерпана арена або
+  перетин із уже відображеним гігабайтом — False, і після цього P недійсний:
+  половину таблиць використовувати не можна. }
 function WsmPagingMapIdentity2MiB(var P: TWsmPaging; Limit: QWord): Boolean;
+
+{ Тотожне відображення [0, Limit) сторінками 1 GiB. Limit мусить бути кратний
+  1 GiB. Так закривають увесь фізичний простір, до якого ядро може торкнутися,
+  двома таблицями: 512 GiB на одну PDPT.
+
+  Непридатний Limit — False, і P лишається недоторканим. Уже наявні 2 MiB-
+  сторінки в цьому гігабайті або вичерпана арена — False, і після цього P
+  недійсний. }
+function WsmPagingMapIdentity1GiB(var P: TWsmPaging; Limit: QWord): Boolean;
 
 { Пройти таблиці: що фізично стоїть за Virt і якою сторінкою. False — запис
   відсутній, тобто адреса не відображена. }
@@ -216,6 +234,14 @@ begin
 
     Pdpt := PtrAt(P, Entry and WSM_PAGING_ADDRESS_MASK);
     Entry := Pdpt[I3];
+    if (Entry and WSM_PAGING_PRESENT) <> 0 then
+      if (Entry and WSM_PAGING_LARGE) <> 0 then
+      begin
+        { Тут уже сторінка 1 GiB: розщепити її цей модуль не вміє, а трактувати
+          запис як вказівник на PD означало б писати в чужу пам'ять. }
+        P.Initialized := False;
+        Exit;
+      end;
     if (Entry and WSM_PAGING_PRESENT) = 0 then
     begin
       if not TakeTable(P, Offset) then
@@ -237,6 +263,63 @@ begin
     end;
 
     Inc(Addr, WSM_PAGING_LARGE_BYTES);
+  end;
+  Result := True;
+end;
+
+function WsmPagingMapIdentity1GiB(var P: TWsmPaging; Limit: QWord): Boolean;
+var
+  Addr, Entry, Link: QWord;
+  I4, I3: LongInt;
+  Pml4, Pdpt: PQWord;
+  Offset: PtrUInt;
+begin
+  Result := False;
+  if not P.Initialized then
+    Exit;
+  if (Limit = 0) or ((Limit and (WSM_PAGING_HUGE_BYTES - 1)) <> 0) then
+    Exit;                            { неповний гігабайт не відображається }
+
+  Addr := 0;
+  while Addr < Limit do
+  begin
+    I4 := LongInt((Addr shr 39) and (WSM_PAGING_ENTRIES - 1));
+    I3 := LongInt((Addr shr 30) and (WSM_PAGING_ENTRIES - 1));
+
+    Pml4 := P.Root;
+    Entry := Pml4[I4];
+    if (Entry and WSM_PAGING_PRESENT) = 0 then
+    begin
+      if not TakeTable(P, Offset) then
+      begin
+        P.Initialized := False;
+        Exit;
+      end;
+      Link := P.ArenaPhysical + QWord(Offset);
+      Entry := Link or P.Flags or WSM_PAGING_PRESENT;
+      Pml4[I4] := Entry;
+    end;
+
+    Pdpt := PtrAt(P, Entry and WSM_PAGING_ADDRESS_MASK);
+    Entry := Pdpt[I3];
+    if (Entry and WSM_PAGING_PRESENT) <> 0 then
+    begin
+      if (Entry and WSM_PAGING_LARGE) = 0 then
+      begin
+        { Тут уже стоїть PD зі сторінками 2 MiB: перекрити його гігабайтом
+          означало б викинути чинне відображення. }
+        P.Initialized := False;
+        Exit;
+      end;
+    end
+    else
+    begin
+      Pdpt[I3] := (Addr and WSM_PAGING_HUGE_MASK) or P.Flags or
+        WSM_PAGING_PRESENT or WSM_PAGING_LARGE;
+      Inc(P.MappedBytes, WSM_PAGING_HUGE_BYTES);
+    end;
+
+    Inc(Addr, WSM_PAGING_HUGE_BYTES);
   end;
   Result := True;
 end;
