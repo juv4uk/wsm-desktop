@@ -39,7 +39,7 @@ var
   Error: TWsmXhciHidError;
   Ok: Boolean;
 begin
-  FillChar(State, SizeOf(State), 0);
+  WsmXhciHidKeyboardReset(State);
   ZeroReport(Report);
 
   Ok := WsmXhciHidKeyboardReport(State, @Report[0], SizeOf(Report),
@@ -89,12 +89,13 @@ begin
   Ok := WsmXhciHidKeyboardReport(State, @Report[0], SizeOf(Report),
     Events, Count, Error);
   Check(Ok and (Count = 3) and
-    Events[0].Pressed and Events[0].Extended and
-    (Events[0].ScanCode = $1D) and
+    (not Events[0].Pressed) and (not Events[0].Extended) and
+    (Events[0].ScanCode = $1E) and
     Events[1].Pressed and Events[1].Extended and
-    (Events[1].ScanCode = $4D) and
-    (not Events[2].Pressed) and (Events[2].ScanCode = $1E),
-    'правий Ctrl та стрілка мають E0-префікс, старе A відпускається');
+    (Events[1].ScanCode = $1D) and
+    Events[2].Pressed and Events[2].Extended and
+    (Events[2].ScanCode = $4D),
+    'старе A відпускається перед правим Ctrl і стрілкою');
 
   { Rollover must not destroy the last known held-key state. }
   Report[2] := 1;
@@ -148,6 +149,46 @@ begin
   Check((not Ok) and (Error = wheBadArgument), 'nil keyboard report відхиляється');
 end;
 
+procedure TestDuplicatesAndEventLimit;
+var
+  State: TWsmXhciHidKeyboardState;
+  Report: array[0..7] of Byte;
+  Events: TWsmXhciHidKeyEvents;
+  Count, I: LongInt;
+  Error: TWsmXhciHidError;
+  Ok: Boolean;
+begin
+  WsmXhciHidKeyboardReset(State);
+  ZeroReport(Report);
+  Report[2] := $04;
+  Report[3] := $04;
+  Ok := WsmXhciHidKeyboardReport(State, @Report[0], SizeOf(Report),
+    Events, Count, Error);
+  Check(Ok and (Count = 1), 'повторений одного usage у звіті не створює подвійний make');
+
+  ZeroReport(Report);
+  Ok := WsmXhciHidKeyboardReport(State, @Report[0], SizeOf(Report),
+    Events, Count, Error);
+  Check(Ok and (Count = 1) and (not Events[0].Pressed),
+    'повторений usage звільняється рівно один раз');
+
+  WsmXhciHidKeyboardReset(State);
+  Report[0] := $FF;
+  for I := 0 to 5 do
+    Report[2 + I] := $04 + I;
+  Ok := WsmXhciHidKeyboardReport(State, @Report[0], SizeOf(Report),
+    Events, Count, Error);
+  Check(Ok and (Count = 14), 'повний набір модифікаторів і шести клавіш приймається');
+
+  Report[0] := 0;
+  for I := 0 to 5 do
+    Report[2 + I] := $0A + I;
+  Ok := WsmXhciHidKeyboardReport(State, @Report[0], SizeOf(Report),
+    Events, Count, Error);
+  Check(Ok and (Count = WSM_XHCI_HID_MAX_KEY_EVENTS),
+    'усі 20 make/break transitions вміщуються без втрати');
+end;
+
 procedure TestMouse;
 var
   Report: array[0..2] of Byte;
@@ -182,6 +223,7 @@ begin
   Checks := 0;
   Failures := 0;
   TestKeyboard;
+  TestDuplicatesAndEventLimit;
   TestMouse;
   WriteLn('checks=', Checks, ' failures=', Failures);
   if Failures <> 0 then
