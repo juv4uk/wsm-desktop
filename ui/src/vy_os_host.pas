@@ -144,7 +144,7 @@ begin
         begin
           if Args[A].VType = vtAnsiString then
             Result := Result + AnsiString(Args[A].VAnsiString)
-          { Кириличний літерал у {$CODEPAGE UTF8} компілятор кладе в
+          { Кириличний літерал у ⟨$CODEPAGE UTF8⟩ компілятор кладе в
             open array як UnicodeString, а не AnsiString: без цих двох
             гілок підстановка мовчки зникала ('Вікно: %s.' -> 'Вікно: .'). }
           else if Args[A].VType = vtUnicodeString then

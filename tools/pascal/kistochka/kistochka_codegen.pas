@@ -1379,7 +1379,7 @@ end;
 
   Сканування йде по всьому тексту, але повз коментарі, рядкові літерали й
   початкову букву самої директиви: згадка H+ у коментарі режим не міняє.
-  Коментарі { } і (* *) розпізнаються так само, як у лексері (лише (* *)
+  Коментарі ⟨ ⟩ і ⟨* *⟩ розпізнаються так само, як у лексері (лише ⟨* *⟩
   вкладається), // - до кінця рядка. Знайдена директива - відмова: безпечніше
   відмовити, ніж тихо підмінити AnsiString на ShortString. }
 function SourceDeclaresLongStrings(Source: PChar; Length: LongInt): Boolean;
@@ -2852,7 +2852,7 @@ begin
 end;
 
 { Адреса в rax зсувається на елемент масиву; межі не перевіряються, як у FPC
-  без {$R+}. }
+  без ⟨$R+⟩. }
 procedure StepIndex(var D: LongInt; IndexNode: TAstNodeId);
 var
   E: TExpr;
@@ -7855,7 +7855,7 @@ begin
         Continue;
       end;
     end;
-    { Типізована константа `C: T = v` зі скалярним T ({$J-}: лише читання). }
+    { Типізована константа `C: T = v` зі скалярним T (⟨$J-⟩: лише читання). }
     if (Name >= 0) and (Value <> Name) and
        (Tree^.Nodes[Name].NextSibling >= 0) and
        (Tree^.Nodes[Name].NextSibling <> Value) and

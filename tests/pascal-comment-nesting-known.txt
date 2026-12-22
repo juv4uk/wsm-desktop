@@ -1,0 +1,24 @@
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
+#
+# Храповик для scripts/check-pascal-comment-nesting.sh.
+#
+# Тут лише файли, де вкладеність блокового коментаря - предмет перевірки, а не
+# вада. Усе інше дерево чисте, і сторож валить будь-який новий випадок.
+#
+# Формат: шлях, далі # і причина. Застарілий запис (файл виправили або
+# видалили) валить сторож так само, як новий випадок.
+#
+# Кісточка, фікстури лексера: вкладеність тут навмисна - лексер мусить бачити
+# другий рівень коментаря, а не ковтати файл. Змінювати їх означає змінити те,
+# що перевіряє лексер, тому вони лишаються як є, із цим записом.
+tools/pascal/kistochka/compat/codegen/kernel_bounded_shortstring.pas  # фікстура лексера Кісточки
+tools/pascal/kistochka/compat/codegen/kernel_const_pchar.pas  # фікстура лексера Кісточки
+tools/pascal/kistochka/compat/codegen/kernel_constarray_shortstring.pas  # фікстура лексера Кісточки
+tools/pascal/kistochka/compat/codegen/kernel_ifdef_lexical_skip.pas  # фікстура лексера Кісточки
+tools/pascal/kistochka/compat/codegen/kernel_ifdef_uses.pas  # фікстура лексера Кісточки
+tools/pascal/kistochka/compat/codegen/kernel_include_quiet.pas  # фікстура лексера Кісточки
+tools/pascal/kistochka/compat/codegen/kernel_io_directives.pas  # фікстура лексера Кісточки
+tools/pascal/kistochka/compat/codegen/kernel_pointermath_directive.pas  # фікстура лексера Кісточки
+tools/pascal/kistochka/compat/codegen/kernel_range_overflow_directives.pas  # фікстура лексера Кісточки
+tools/pascal/kistochka/compat/codegen/kernel_string_type.pas  # фікстура лексера Кісточки
+tools/pascal/kistochka/compat/codegen/kernel_switch_directives.pas  # фікстура лексера Кісточки
