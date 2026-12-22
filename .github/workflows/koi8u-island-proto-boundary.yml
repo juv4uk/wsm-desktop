@@ -1,0 +1,83 @@
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
+# Острів, а не типове кодування дерева.
+#
+# vy_proto_koi8u - межа «сирі байти острова <-> UTF-8-дріт»: конвертація без
+# втрат, атомарна відмова на невалідному вході й на символах, яких немає в
+# KOI8-U. Раніше цей воркфлоу означав «протокол усього дерева в KOI8-U»;
+# тепер дерево - UTF-8, і воркфлоу стереже саме межу острова
+# (docs/encoding/RUNNER-ENCODING.md).
+name: "KOI8-U island: protocol boundary"
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/koi8u-island-proto-boundary.yml"
+      - ".github/actions/fpc/**"
+      - "scripts/apt-drop-microsoft.sh"
+      - "ui/src/vy_proto_koi8u.pas"
+      - "ui/tests/vy_proto_koi8u_selftest.lpr"
+  pull_request:
+    paths:
+      - ".github/workflows/koi8u-island-proto-boundary.yml"
+      - ".github/actions/fpc/**"
+      - "scripts/apt-drop-microsoft.sh"
+      - "ui/src/vy_proto_koi8u.pas"
+      - "ui/tests/vy_proto_koi8u_selftest.lpr"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  fpc-3-2-2:
+    name: Protocol boundary with FPC 3.2.2
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Lock runner commands to FPC and shell
+        uses: ./.github/actions/fpc-only-runner
+      - name: Install FPC 3.2.2
+        run: |
+          set -euo pipefail
+          scripts/apt-drop-microsoft.sh
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends --no-upgrade fp-compiler-3.2.2 fp-units-fcl
+          test "$(fpc -iV)" = "3.2.2"
+
+      - name: Compile and run protocol boundary self-test
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/koi8u-proto-3.2.2"
+          mkdir -p "$out"
+          fpc -O2 -Mobjfpc -Sh -vewn -Fuui/src -FU"$out" -FE"$out" \
+            -o"$out/vy_proto_koi8u_selftest" \
+            ui/tests/vy_proto_koi8u_selftest.lpr
+          "$out/vy_proto_koi8u_selftest"
+
+  fpc-3-3-1:
+    name: Protocol boundary with pinned FPC 3.3.1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Lock runner commands to FPC and shell
+        uses: ./.github/actions/fpc-only-runner
+      - name: Install checksum-pinned FPC 3.3.1
+        uses: ./.github/actions/fpc
+
+      - name: Verify toolchain
+        run: test "$(fpc -iV)" = "3.3.1"
+
+      - name: Compile and run protocol boundary self-test
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/koi8u-proto-3.3.1"
+          mkdir -p "$out"
+          fpc -O2 -Mobjfpc -Sh -vewn -Fuui/src -FU"$out" -FE"$out" \
+            -o"$out/vy_proto_koi8u_selftest" \
+            ui/tests/vy_proto_koi8u_selftest.lpr
+          "$out/vy_proto_koi8u_selftest"
