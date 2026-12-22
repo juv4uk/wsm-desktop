@@ -251,12 +251,12 @@ begin
         WSM_EV_KEY:
           begin
             Say('WSM-K1 KEY'#10);
-            { Шлях ядра до живлення (#1817): Ctrl+Alt+Del перезавантажує,
-              Ctrl+Alt+Backspace вимикає. Стіл має власний пункт «Вийти»;
-              ці клавіші лишають дію досяжною, коли меню ще не намальовано,
-              і саме їх натискає приймання в QEMU. }
-            if (Event.Mods and (WSM_MOD_CTRL or WSM_MOD_ALT)) =
-               (WSM_MOD_CTRL or WSM_MOD_ALT) then
+            { Шлях ядра до живлення (#1817): Ctrl+Alt+Shift+Del перезавантажує,
+              Ctrl+Alt+Shift+Backspace вимикає. Shift обов'язковий навмисно:
+              приймання ISO надсилає звичайний Ctrl+Alt+Del у своєму сценарії
+              столу, і ядро не має гасити машину під чужою перевіркою. }
+            if (Event.Mods and (WSM_MOD_CTRL or WSM_MOD_ALT or WSM_MOD_SHIFT)) =
+               (WSM_MOD_CTRL or WSM_MOD_ALT or WSM_MOD_SHIFT) then
             begin
               if Event.Key = WSM_KEY_DEL then
                 PowerDone := WsmKernelPowerExecute(osPowerReboot, PowerMessage)

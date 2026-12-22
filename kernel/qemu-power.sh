@@ -11,8 +11,11 @@
 # POWER_BOOT_TIMEOUT (типово 180 с), POWER_EXIT_TIMEOUT (типово 30 с).
 #
 # Сценарії:
-#   shutdown  Ctrl+Alt+Backspace: ядро видає ACPI S5, QEMU завершується сам.
-#   reboot    Ctrl+Alt+Delete: ядро видає reset, із `-no-reboot` QEMU теж завершується.
+#   shutdown  Ctrl+Alt+Shift+Backspace: ядро видає ACPI S5, QEMU завершується сам.
+#   reboot    Ctrl+Alt+Shift+Delete: ядро видає reset, із `-no-reboot` QEMU теж завершується.
+#
+# Shift у комбінації обов'язковий: приймання ISO (kernel/run-qemu.sh) надсилає
+# звичайний Ctrl+Alt+Del у власному сценарії столу, і живлення не має на нього реагувати.
 #
 # Маркер «requested» ядро друкує до запису в порт: S5 і reset гасять машину
 # одразу, тому рядок після команди може не встигнути в серіал. Доказом
@@ -129,8 +132,8 @@ scenario() {
   fi
 }
 
-scenario shutdown ctrl-alt-backspace shutdown "Ctrl+Alt+Backspace reaches the ACPI S5 path"
-scenario reboot ctrl-alt-delete reboot "Ctrl+Alt+Del reaches the reset path"
+scenario shutdown ctrl-alt-shift-backspace shutdown "Ctrl+Alt+Shift+Backspace reaches the ACPI S5 path"
+scenario reboot ctrl-alt-shift-delete reboot "Ctrl+Alt+Shift+Del reaches the reset path"
 
 if grep -aqF 'WSM-POWER capability shutdown=yes reboot=yes' "$OUT/shutdown.serial.txt"; then
   pass "capability: kernel advertises shutdown and reboot"
