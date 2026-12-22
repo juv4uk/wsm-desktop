@@ -306,7 +306,13 @@ legacy-входів: воно не декодує байти й не дозво�
    відмовляє замість генерувати неперевірений код. Відкриті масиви `array of T`
    у параметрі вже кодогенеруються: вказівник на елемент плюс прихована довжина, `List[I]` і
    `High(List)` (`kernel_open_array`). `string[N]` підтримує лише bounded ShortString-підмножину;
-   керовані `string`/`AnsiString`/`UnicodeString` і далі лише розбираються. Також розбираються
+   керовані `string`/`AnsiString`/`UnicodeString` і далі лише розбираються. Сталі-рядки
+   `const M: ShortString = '...'`, `const B: string[4] = '...'` і `const M = '...'` без типу
+   кодогенеруються (`kernel_shortstring_const`): це звичайна глобальна змінна `ShortString`
+   лише для читання, тож `Length`, `M[i]`, `WriteLn` і передача в `const ShortString`
+   працюють без окремих гілок. Стала з одного знака (`const L = 'A'`) лишається `Char` -
+   так FPC приймає її в `Ord` і в присвоєнні `Char`. Керовані рядки-змінні, `Format`,
+   `TStringList` і пошук у теці й далі не підтримані. Також розбираються
    `initialization`/`finalization`, `external name`, `T = type Byte`, типізовані константи,
    `(Base+Off)^`, `@PHw(X)^.Поле`, директиви `{$IFDEF CPUX86_64}`/`{$IFDEF UNIX}` та
    `{$I-}`/`{$I+}`, але їхня синтаксична підтримка не означає codegen-підтримки. В асемблері
