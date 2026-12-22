@@ -17,7 +17,11 @@ command -v "$fpc_bin" >/dev/null 2>&1 || {
 }
 
 "$fpc_bin" -Mobjfpc -Sh -O2 -vewn -FU"$work" -o"$work/float-check" \
-  "$root/tools/pascal/wsm_wasi_float_check.pas" >/dev/null
+  "$root/tools/pascal/wsm_wasi_float_check.pas" >"$work/fpc.log" || {
+  cat "$work/fpc.log" >&2
+  echo "WASI_FLOAT_CHECK_TEST_FAIL: інструмент не компілюється" >&2
+  exit 1
+}
 
 # Магія + версія, тип ()->(), одна функція, експорт "f", тіло з f64.abs (0x99).
 printf '\000asm\001\000\000\000' > "$work/reachable.wasm"
