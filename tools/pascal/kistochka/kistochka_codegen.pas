@@ -2839,26 +2839,22 @@ begin
   PoolByte(0, Node);
 end;
 
-{ Стала ShortString для рядкового літерала: рівно та сама розкладка, що в
-  змінної призначеного типу: Capacity + 1 байтів, [0] довжина, далі байти.
-  Літерал спершу лягає в пул як звичайний рядок (байти плюс нуль), далі
-  копіюється в сталу: так розбір літерала ('ab'#10'cd', подвоєні лапки)
-  лишається в одному місці - у PoolAddLiteral. Повертає зсув сталої в пулі
-  або -1, якщо пул переповнився чи місткість поза межами ShortString. }
-function PoolAddShortString(Node: TAstNodeId; Capacity: LongInt): LongInt;
+{ Розкладка ShortString для літерала, який уже лежить у пулі від Start і
+  має довжину Len: Capacity + 1 байтів, [0] довжина, далі байти.
+  Винесено з PoolAddShortString, бо сталій-рядку треба спершу знати
+  довжину (один знак - це вже Char, а не рядок), а розбирати літерал
+  удруге в пул нема за чим. }
+function PoolShortStringAt(Start, Len, Capacity: LongInt;
+  Node: TAstNodeId): LongInt;
 var
-  Start, Off, Len, I: LongInt;
+  Off, I: LongInt;
 begin
-  PoolAddShortString := -1;
-  Start := PoolAddLiteral(Node);
-  if Failure <> ceNone then
-    Exit;
+  PoolShortStringAt := -1;
   if (Capacity < 1) or (Capacity > 255) then
   begin
     Fail(ceUnsupported, Node);
     Exit;
   end;
-  Len := PoolLength - Start - 1;
   if Len > Capacity then
     Len := Capacity;
   Off := PoolBegin;
@@ -2867,7 +2863,25 @@ begin
     PoolByte(PoolData[Start + I], Node); { [1..Len] байти літерала }
   for I := Len to Capacity - 1 do
     PoolByte(0, Node);                   { решта блока ShortString }
-  PoolAddShortString := Off;
+  PoolShortStringAt := Off;
+end;
+
+{ Стала ShortString для рядкового літерала: рівно та сама розкладка, що в
+  змінної призначеного типу: Capacity + 1 байтів, [0] довжина, далі байти.
+  Літерал спершу лягає в пул як звичайний рядок (байти плюс нуль), далі
+  копіюється в сталу: так розбір літерала ('ab'#10'cd', подвоєні лапки)
+  лишається в одному місці - у PoolAddLiteral. Повертає зсув сталої в пулі
+  або -1, якщо пул переповнився чи місткість поза межами ShortString. }
+function PoolAddShortString(Node: TAstNodeId; Capacity: LongInt): LongInt;
+var
+  Start, Len: LongInt;
+begin
+  PoolAddShortString := -1;
+  Start := PoolAddLiteral(Node);
+  if Failure <> ceNone then
+    Exit;
+  Len := PoolLength - Start - 1;
+  PoolAddShortString := PoolShortStringAt(Start, Len, Capacity, Node);
 end;
 
 { rax := адреса рядка з пулу. }
@@ -7503,6 +7517,107 @@ begin
   Inc(InitCount);
 end;
 
+{ Чи вузол - рядковий літерал (крізь обгортки akExpression). }
+function IsStringLiteralNode(Node: TAstNodeId): Boolean;
+begin
+  while (Node >= 0) and (Tree^.Nodes[Node].Kind = akExpression) do
+    Node := Tree^.Nodes[Node].LastChild;
+  IsStringLiteralNode := (Node >= 0) and
+    (Tree^.Nodes[Node].Kind = akStringLiteral);
+end;
+
+{ Скільки байтів дає рядковий літерал після розбору ('ab'#10, подвоєні
+  лапки). Пул повертаємо на місце: міряємо тим самим PoolAddLiteral, але
+  не лишаємо в образі копію, яку однаково перепише DeclareConstShortString. }
+function LiteralLength(Node: TAstNodeId): LongInt;
+var
+  Start: LongInt;
+begin
+  Start := PoolLength;
+  PoolAddLiteral(Node);
+  LiteralLength := PoolLength - Start - 1;
+  if Failure = ceNone then
+    PoolLength := Start;
+end;
+
+{ Типізована й нетипізована стала-рядок: `const M: ShortString = 'abc'`,
+  `const B: string[4] = 'ab'` і `const M = 'abc'` (режим без керованих рядків).
+
+  ShortString - це dkArray 0..255 of Char, тож без окремої гілки стала
+  потрапляла до сталої-масиву й чекала 256 елементів замість одного
+  256-байтового блока: ceTypeMismatch на всьому файлі.
+
+  Механізм той самий, що у сталої-вказівника: слот у статичній області
+  плюс init-запис, який копіює блок із пулу (rep movsb). Стала - звичайна
+  глобальна змінна ShortString із ReadOnly := True, тож Length, M[i],
+  WriteLn і передача в `const ShortString` працюють без окремих гілок. }
+procedure DeclareConstShortString(Name: TAstNodeId; D: LongInt;
+  Value: TAstNodeId);
+var
+  Symbol: TSymbol;
+  Skip, Start, Slots, LitStart, LitLen, Offset: LongInt;
+begin
+  if (D < 0) or not Descs[D].ShortStr then
+  begin
+    Fail(ceUnsupported, Name);
+    Exit;
+  end;
+  if InitCount >= MaxInitThunks then
+  begin
+    Fail(ceTooLarge, Name);
+    Exit;
+  end;
+  LitStart := PoolAddLiteral(Value);
+  if Failure <> ceNone then
+    Exit;
+  LitLen := PoolLength - LitStart - 1;
+  { Літерал довший за місткість FPC обрізає мовчки (`const B: string[4] =
+    'abcdef'` дає 'abcd'), тож обрізаємо й ми - тією самою гілкою, що й
+    PoolAddShortString для параметра `const ShortString`. }
+  if LitLen > Descs[D].Hi then
+    LitLen := Descs[D].Hi;
+  if TakenInModule(Name) and (Current < 0) then
+  begin
+    Fail(ceDuplicateName, Name);
+    Exit;
+  end;
+  Slots := (Descs[D].Size + 7) div 8;
+  Inc(GlobalSlots, Slots);
+  if GlobalSlots * 8 > GlobalLimit then
+  begin
+    Fail(ceTooLarge, Name);
+    Exit;
+  end;
+  Symbol := BlankSymbol;
+  Symbol.TypeId := ttNone;
+  Symbol.Desc := D;
+  Symbol.Place := plGlobal;
+  Symbol.Displacement := -8 * GlobalSlots;
+  Symbol.ReadOnly := True;
+  if Current >= 0 then
+    AddLocal(Name, Symbol)
+  else
+    AddGlobal(Name, Symbol);
+  Offset := PoolShortStringAt(LitStart, LitLen, LongInt(Descs[D].Hi), Value);
+  if (Offset < 0) or (Failure <> ceNone) then
+    Exit;
+  Skip := Jump($E9, 0);
+  Start := Size;
+  EmitAddress(plGlobal, Symbol.Displacement, 0);
+  Emit3($48, $89, $C7);                  { mov rdi, rax: адреса сталої }
+  LoadPoolAddress(Offset, Value);        { rax: блок сталої з пулу }
+  if Failure <> ceNone then
+    Exit;
+  Emit3($48, $89, $C6);                  { mov rsi, rax }
+  Emit($B9);                             { mov ecx, розмір сталої }
+  EmitNumber(Descs[D].Size, 4);
+  Emit2($F3, $A4);                       { rep movsb }
+  Emit($C3);                             { ret }
+  Land(Skip);
+  InitThunk[InitCount] := Start;
+  Inc(InitCount);
+end;
+
 { const-секція: лише сталі без типу, значення яких обчислюється при збиранні. }
 procedure DeclareConstants(Section: TAstNodeId);
 var
@@ -7523,6 +7638,15 @@ begin
        IsTypeNodeKind(Tree^.Nodes[Tree^.Nodes[Name].NextSibling].Kind) then
     begin
       D := ResolveType(Tree^.Nodes[Name].NextSibling);
+      { Типізована стала-рядок `const M: ShortString = '...'`: ShortString -
+        це теж dkArray (0..255 of Char), але стала в нього одна, а не 256. }
+      if (D >= 0) and Descs[D].ShortStr and
+         (Tree^.Nodes[Tree^.Nodes[Name].NextSibling].NextSibling = Value) then
+      begin
+        DeclareConstShortString(Name, D, Value);
+        Declaration := Tree^.Nodes[Declaration].NextSibling;
+        Continue;
+      end;
       if (D >= 0) and (Descs[D].Kind = dkArray) then
       begin
         DeclareConstArray(Name, Tree^.Nodes[Name].NextSibling, D);
@@ -7576,6 +7700,17 @@ begin
     begin
       Fail(ceUnsupported, Declaration);
       Exit;
+    end;
+    { Нетипізована стала-рядок `const M = '...'`: у режимі без керованих
+      рядків FPC дає їй тип ShortString. Літерал з одного знака сюди не
+      потрапляє - його FPC приймає там, де чекають Char (`const L = 'A'`,
+      `Ord(L)`), і Кісточка вже робить так само через TryConst. }
+    if IsStringLiteralNode(Value) and (LiteralLength(Value) <> 1) then
+    begin
+      if Failure = ceNone then
+        DeclareConstShortString(Name, ShortStringDesc(Value, 255), Value);
+      Declaration := Tree^.Nodes[Declaration].NextSibling;
+      Continue;
     end;
     if not TryConst(Value, E) then
     begin
