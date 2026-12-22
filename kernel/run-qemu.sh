@@ -501,6 +501,7 @@ QEMU_PID=""
 # desktop again. This is a separate QEMU process on purpose - -no-reboot ends
 # the first process on a guest reset, and a fresh process does not depend on
 # how HMP treats system_reset.
+ACCEPTANCE_SERIAL="$SERIAL"
 RECOVERY_SERIAL="$RUN/serial-recovery.log"
 RECOVERY_MONITOR="$RUN/monitor-recovery.sock"
 RECOVERY_ARGS=()
@@ -526,6 +527,13 @@ else
   exit 1
 fi
 QEMU_PID=""
+# Evidence keeps the acceptance log of the first boot: the recovery log only
+# has boot markers and would fail every later marker check. Both logs are kept.
+SERIAL="$ACCEPTANCE_SERIAL"
+if [[ -n "$EVIDENCE_DIR" && -s "$RECOVERY_SERIAL" ]]; then
+  mkdir -p "$EVIDENCE_DIR" || true
+  cp "$RECOVERY_SERIAL" "$EVIDENCE_DIR/serial-recovery.log" || true
+fi
 echo "K1_CRASH_RECOVERY=PASS boot_after_fault=desktop"
 
 ACCEPTANCE_RESULT=PASS
