@@ -35,6 +35,13 @@ procedure InstallerAppEvidenceCurrent(const Hw: THwSnapshot; var Ev: TInstallerE
 { Host володіє provider-ом і має тримати його живим; nil означає, що інвентаризації немає. }
 procedure InstallerAppSetHardwareProvider(Provider: THwProvider);
 
+type
+  { Host пише образ системи в новий файл і повертає підсумок для людини. }
+  TInstallerImageWriter = function: string;
+
+{ nil: запис образу недоступний, кнопки у вікні нема. }
+procedure InstallerAppSetImageWriter(Writer: TInstallerImageWriter);
+
 { Відкриває вікно інсталятора (або виносить наперед, якщо воно вже є). }
 procedure InstallerAppOpen(var Wm: TWm; var Damage: TRegion);
 { Команда меню програми, узята з WmTakeAppCmd; False, якщо вона не для інсталятора. }
@@ -54,6 +61,14 @@ var
   EvKey: string = '';
   AppHwProvider: THwProvider = nil;
   AppPkgSource: TPkgSource = nil;
+  AppImageWriter: TInstallerImageWriter = nil;
+  ImageStatus: string = '';
+
+procedure InstallerAppSetImageWriter(Writer: TInstallerImageWriter);
+begin
+  AppImageWriter := Writer;
+  ImageStatus := '';
+end;
 
 procedure InstallerAppSetHardwareProvider(Provider: THwProvider);
 begin
@@ -105,6 +120,8 @@ procedure InstallerAppEvidenceCurrent(const Hw: THwSnapshot; var Ev: TInstallerE
 begin
   InstallerAppEvidenceFromHw(Hw, Ev);
   InstallerAppEvidenceFromPackages(AppPkgSource, Ev);
+  Ev.ImageAvailable := Assigned(AppImageWriter);
+  Ev.ImageStatus := ImageStatus;
 end;
 
 procedure InstallerAppEvidenceFromPackages(Source: TPkgSource; var Ev: TInstallerEvidence);
@@ -359,6 +376,11 @@ begin
     Hw.SelectedDiskIndex := Idx;
     PushEvidenceFor(Wm, Damage, Hw);
     InstallerShellUpdateHardware(Wm, Sess, Hw, Damage);
+  end;
+  if InstallerShellTakeImageRequest(Sess) and Assigned(AppImageWriter) then
+  begin
+    ImageStatus := AppImageWriter();
+    PushEvidence(Wm, Damage, True);
   end;
   PushEvidence(Wm, Damage, False);
   InstallerSyncActions(Wm, Damage);
