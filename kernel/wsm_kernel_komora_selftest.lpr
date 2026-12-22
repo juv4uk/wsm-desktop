@@ -10,6 +10,7 @@ uses
   SysUtils,
   wsm_block,
   wsm.kernel_komora,
+  wsm_komora_read,
   wsm_komora_build,
   wsm_komora_fixture,
   wsm_komora_types;
