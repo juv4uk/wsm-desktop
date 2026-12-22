@@ -4206,6 +4206,31 @@ begin
     Fail(ceUnsupported, Node);
 end;
 
+{ Чи це адреса `const`-параметра-АГРЕГАТА (масиву або запису): тільки там
+  `@X` у FPC дає справжнє місце, а не адресу копії. Основа десигнатора -
+  перший ідентифікатор у ланцюжку `Payload`, `Payload[I]`, `Payload.Field`;
+  `@PHw(X)^.Поле` сюди не входить (там основа - виклик приведення). }
+function ConstAggregateAddress(Node: TAstNodeId): Boolean;
+var
+  Inner: TAstNodeId;
+  Symbol: TSymbol;
+begin
+  ConstAggregateAddress := False;
+  Inner := Node;
+  while (Inner >= 0) and
+        (Tree^.Nodes[Inner].Kind in [akExpression, akIndexExpression,
+          akFieldExpression, akDereferenceExpression]) do
+    Inner := Tree^.Nodes[Inner].FirstChild;
+  if (Inner < 0) or (Tree^.Nodes[Inner].Kind <> akIdentifier) then
+    Exit;
+  if not FindSymbol(Inner, Symbol) or not Symbol.ReadOnly then
+    Exit;
+  if (Symbol.Desc < 0) or
+     not (Descs[Symbol.Desc].Kind in [dkArray, dkRecord]) then
+    Exit;
+  ConstAggregateAddress := True;
+end;
+
 function Unary(Node: TAstNodeId; Op: LongInt): TExpr;
 var
   E: TExpr;
@@ -4244,7 +4269,18 @@ begin
     Designator(Tree^.Nodes[Node].FirstChild, D, Writable);
     if Failure <> ceNone then
       Exit;
-    if (D < 0) or not Writable then
+    { Взята адреса не вимагає права запису лише там, де адреса справжня:
+      FPC передає `const`-параметр-АГРЕГАТ (масив, запис) покажчиком, тож
+      `@Payload[0]` для `const Payload: TBlockPayload` - це адреса самого
+      елемента. Саме так рахує контрольну суму `kernel/wsm_block.pas:262`;
+      доти тут була відмова `ceTypeMismatch`, і через неї не
+      кодогенерувався весь `wsm_block.pas` та тринадцять модулів, що його
+      тягнуть.
+
+      `const`-СКАЛЯР лишається відмовою: FPC передає його значенням, тож
+      `@V` дає адресу копії, а не місця викликача - мовчки різний образ
+      гірший за відмову (це стереже `refuse_write_const_param_elem`). }
+    if (D < 0) or (not Writable and not ConstAggregateAddress(Tree^.Nodes[Node].FirstChild)) then
     begin
       Fail(ceTypeMismatch, Node);
       Exit;
