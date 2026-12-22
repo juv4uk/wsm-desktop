@@ -1,0 +1,128 @@
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
+# Острови, а не типове кодування дерева.
+#
+# Один воркфлоу на три острови й дві версії FPC. Раніше це були три окремі
+# файли (koi8u-island-cwstring.yml, -map.yml, -proto-boundary.yml), які
+# розійшлися: `shell: bash` був оголошений лише в одному з них, а пін
+# fp-compiler-3.2.2 і перевірка `fpc -iV` дублювалися шість разів. Тепер це
+# матриця: острови відрізняються лише джерелом, бінарником і прапорцями.
+#
+# Що стережуть острови (docs/encoding/RUNNER-ENCODING.md):
+#   cwstring       - конвертація CP21866 <-> UTF-8 через менеджер рядків, який
+#                    підключає UI;
+#   map            - карта CP21866 (cpkoi8_u + fpwidestring) у закріпленому FPC,
+#                    її вантажить обгортка fpc-koi8u (-Fm21866);
+#   proto-boundary - межа «сирі байти острова <-> UTF-8-дріт» у vy_proto_koi8u.
+#
+# Назви джобів навмисно збережені дослівно: за ними закріплені обов'язкові
+# перевірки гілки, і перейменування зробило б їх вічно очікуваними.
+name: "KOI8-U islands"
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/koi8u-islands.yml"
+      - ".github/actions/fpc/**"
+      - "scripts/apt-drop-microsoft.sh"
+      - "tools/pascal/koi8_u_cwstring_selftest.pas"
+      - "tools/pascal/koi8_u_rtl_selftest.pas"
+      - "ui/src/vy_proto_koi8u.pas"
+      - "ui/tests/vy_proto_koi8u_selftest.lpr"
+  pull_request:
+    paths:
+      - ".github/workflows/koi8u-islands.yml"
+      - ".github/actions/fpc/**"
+      - "scripts/apt-drop-microsoft.sh"
+      - "tools/pascal/koi8_u_cwstring_selftest.pas"
+      - "tools/pascal/koi8_u_rtl_selftest.pas"
+      - "ui/src/vy_proto_koi8u.pas"
+      - "ui/tests/vy_proto_koi8u_selftest.lpr"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  island:
+    name: ${{ matrix.job_name }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      # Один червоний острів не має ховати стан двох інших.
+      fail-fast: false
+      matrix:
+        include:
+          - job_name: "KOI8-U cwstring with FPC 3.2.2"
+            fpc: "3.2.2"
+            label: cwstring
+            source: tools/pascal/koi8_u_cwstring_selftest.pas
+            binary: koi8_u_cwstring_selftest
+            flags: ""
+          - job_name: "KOI8-U cwstring with pinned FPC 3.3.1"
+            fpc: "3.3.1"
+            label: cwstring
+            source: tools/pascal/koi8_u_cwstring_selftest.pas
+            binary: koi8_u_cwstring_selftest
+            flags: ""
+          - job_name: "KOI8-U RTL with FPC 3.2.2"
+            fpc: "3.2.2"
+            label: rtl
+            source: tools/pascal/koi8_u_rtl_selftest.pas
+            binary: koi8_u_rtl_selftest
+            flags: ""
+          - job_name: "KOI8-U RTL with pinned FPC 3.3.1"
+            fpc: "3.3.1"
+            label: rtl
+            source: tools/pascal/koi8_u_rtl_selftest.pas
+            binary: koi8_u_rtl_selftest
+            flags: ""
+          - job_name: "Protocol boundary with FPC 3.2.2"
+            fpc: "3.2.2"
+            label: proto-boundary
+            source: ui/tests/vy_proto_koi8u_selftest.lpr
+            binary: vy_proto_koi8u_selftest
+            flags: "-vewn -Fuui/src"
+          - job_name: "Protocol boundary with pinned FPC 3.3.1"
+            fpc: "3.3.1"
+            label: proto-boundary
+            source: ui/tests/vy_proto_koi8u_selftest.lpr
+            binary: vy_proto_koi8u_selftest
+            flags: "-vewn -Fuui/src"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Lock runner commands to FPC and shell
+        uses: ./.github/actions/fpc-only-runner
+
+      - name: Install FPC 3.2.2
+        if: matrix.fpc == '3.2.2'
+        shell: bash
+        run: |
+          set -euo pipefail
+          scripts/apt-drop-microsoft.sh
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends --no-upgrade fp-compiler-3.2.2 fp-units-fcl
+          test "$(fpc -iV)" = "3.2.2"
+
+      - name: Install checksum-pinned FPC 3.3.1
+        if: matrix.fpc == '3.3.1'
+        uses: ./.github/actions/fpc
+
+      - name: Verify toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(fpc -iV)" = "${{ matrix.fpc }}"
+
+      - name: Compile and run island self-test
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/koi8u-${{ matrix.label }}-${{ matrix.fpc }}"
+          mkdir -p "$out"
+          fpc -O2 -Mobjfpc -Sh ${{ matrix.flags }} -FU"$out" -FE"$out" \
+            -o"$out/${{ matrix.binary }}" \
+            "${{ matrix.source }}"
+          "$out/${{ matrix.binary }}"

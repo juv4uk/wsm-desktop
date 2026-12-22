@@ -45,7 +45,8 @@ run() {
   local log="$OUT/$name.serial.txt" vars="$OUT/$name.vars.fd" pid
   cp "$OVMF_VARS" "$vars"
   : > "$log"
-  local args=(-machine q35 -accel tcg -cpu "$cpu" -m 1024 -display none -vga none -device VGA,edid=on,xres=1920,yres=1080
+  # Keep OVMF's static GOP mode table at Full HD via an 8-MiB VGA framebuffer.
+  local args=(-machine q35 -accel tcg -cpu "$cpu" -m 1024 -display none -vga none -device VGA,vga_mem_mb=8,edid=on,xres=1920,yres=1080
     -drive "if=pflash,unit=0,format=raw,readonly=on,file=$OVMF_CODE"
     -drive "if=pflash,unit=1,format=raw,file=$vars"
     -drive "format=raw,file=$IMAGE,snapshot=on"
