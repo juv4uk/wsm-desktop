@@ -1,0 +1,222 @@
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
+{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
+{ Самотест wsm_komora_commit: запис, заміна, багато поколінь і зникнення живлення
+  на кожному записі (зокрема з наполовину записаним блоком). Том у пам'яті. }
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+program wsm_komora_commit_selftest;
+
+uses
+  Classes, wsm_sha256, wsm_komora_types, wsm_komora_read, wsm_komora_write,
+  wsm_komora_commit;
+
+const
+  Blocks = 1024;
+
+type
+  TDisk = record
+    Data: array of Byte;
+    Writes: Integer;
+    CutAt: Integer;      { на якому записі «зникає живлення»; -1 = ніколи }
+    Torn: Boolean;       { перервати посеред блока }
+    Dead: Boolean;
+  end;
+  PDisk = ^TDisk;
+
+var
+  Disk: TDisk;
+  Vol: TKmVolume;
+  Work: TKmCommitWork;
+  Failures: Integer = 0;
+
+procedure Check(Ok: Boolean; const What: string);
+begin
+  if not Ok then
+  begin
+    WriteLn('FAIL: ', What);
+    Inc(Failures);
+  end;
+end;
+
+function DiskRead(Ctx: Pointer; Block: QWord; Buf: Pointer): Boolean;
+begin
+  if Block >= Blocks then
+    Exit(False);
+  Move(PDisk(Ctx)^.Data[Block * KmBlockSize], Buf^, KmBlockSize);
+  Result := True;
+end;
+
+function DiskWrite(Ctx: Pointer; Block: QWord; Buf: Pointer): Boolean;
+var
+  D: PDisk;
+begin
+  D := PDisk(Ctx);
+  if D^.Dead or (Block >= Blocks) then
+    Exit(False);
+  if D^.Writes = D^.CutAt then
+  begin
+    D^.Dead := True;
+    if D^.Torn then
+      Move(Buf^, D^.Data[Block * KmBlockSize], 1800);
+    Exit(False);
+  end;
+  Inc(D^.Writes);
+  Move(Buf^, D^.Data[Block * KmBlockSize], KmBlockSize);
+  Result := True;
+end;
+
+function DiskFlush(Ctx: Pointer): Boolean;
+begin
+  Result := not PDisk(Ctx)^.Dead;
+end;
+
+function Key(const Text: string): TKmHash;
+begin
+  Sha256Buf(@Text[1], Length(Text), Result);
+end;
+
+function Open: Integer;
+begin
+  Result := KmOpen(Vol, @DiskRead, @Disk, Blocks);
+end;
+
+function Put(const Pkg, Name, Content: string): Integer;
+var
+  P: Pointer;
+begin
+  Result := Open;
+  if Result <> KmOk then
+    Exit;
+  P := nil;
+  if Content <> '' then
+    P := @Content[1];
+  Result := KmPutFile(Vol, @DiskWrite, @DiskFlush, Key(Pkg), @Name[1], Length(Name),
+    P, Length(Content), Work);
+end;
+
+{ Вміст файла пакета в уже відкритому томі; '<none>' якщо його нема. }
+function Get(const Pkg, Name: string): string;
+var
+  Root: TKmBlockPtr;
+  E: TKmDirEntry;
+  X: TKmExtent;
+  Got: QWord;
+begin
+  Result := '<none>';
+  if KmIndexLookup(Vol, Key(Pkg), Root) <> KmOk then
+    Exit;
+  if KmResolve(Vol, Root, @Name[1], Length(Name), E) <> KmOk then
+    Exit;
+  if KmOpenFile(Vol, E.Child, E.Mode, X) <> KmOk then
+    Exit;
+  SetLength(Result, X.Size);
+  if X.Size > 0 then
+    if (KmExtentRead(Vol, X, 0, X.Size, @Result[1], Got) <> KmOk) or (Got <> X.Size) then
+      Result := '<broken>';
+end;
+
+procedure Format_;
+var
+  S: TMemoryStream;
+  Err: string;
+  None: TKwPackages;
+begin
+  None := nil;
+  S := TMemoryStream.Create;
+  S.Size := Blocks * KmBlockSize;
+  FillChar(S.Memory^, S.Size, 0);
+  Check(KomoraFormat(S, 0, Blocks, 'commit', None, Err), 'формат: ' + Err);
+  SetLength(Disk.Data, Blocks * KmBlockSize);
+  Move(S.Memory^, Disk.Data[0], Length(Disk.Data));
+  S.Free;
+  Disk.Writes := 0;
+  Disk.CutAt := -1;
+  Disk.Torn := False;
+  Disk.Dead := False;
+end;
+
+procedure Basics;
+var
+  I: Integer;
+  Count: QWord;
+  S: string;
+begin
+  Format_;
+  Check(Put('settings', 'settings.conf', 'canvas=960x540') = KmOk, 'перший запис');
+  Check((Open = KmOk) and (Vol.Slot.Generation = 2), 'покоління 2');
+  Check(Get('settings', 'settings.conf') = 'canvas=960x540', 'читання після запису');
+  Check(Put('note', 'note.txt', '') = KmOk, 'порожній файл');
+  Check(Put('settings', 'settings.conf', 'canvas=1920x1080') = KmOk, 'заміна');
+  Check(Open = KmOk, 'відкриття');
+  Check(Get('settings', 'settings.conf') = 'canvas=1920x1080', 'нове значення');
+  Check(Get('note', 'note.txt') = '', 'інший пакет на місці');
+  { старе покоління лишається доступним: це відкат }
+  Check(KmSelectRing(Vol, 1) = KmOk, 'вибір старого кільця');
+  Check(Get('settings', 'settings.conf') = 'canvas=960x540', 'відкат бачить старе');
+
+  { понад 32 покоління й понад 128 слотів }
+  for I := 1 to 140 do
+  begin
+    Str(I, S);
+    if Put('settings', 'settings.conf', S) <> KmOk then
+    begin
+      Check(False, 'запис ' + S);
+      Break;
+    end;
+  end;
+  Check(Open = KmOk, 'відкриття після 140');
+  Check(Get('settings', 'settings.conf') = '140', 'останнє значення');
+  Check((KmRingCount(Vol, Count) = KmOk) and (Count = 32), 'лишаються 32 кільця');
+
+  { місце скінчилось: відмова, а том цілий }
+  repeat
+  until Put('settings', 'settings.conf', 'x') <> KmOk;
+  Check(Open = KmOk, 'повний том відкривається');
+  Check(Get('settings', 'settings.conf') = 'x', 'повний том читається');
+  Check(Put('settings', 'settings.conf', 'y') = KmErrLimit, 'повний том відмовляє');
+end;
+
+procedure PowerCuts(Torn: Boolean);
+var
+  Cut, R: Integer;
+  Before: array of Byte;
+  Now: string;
+  Done: Boolean;
+begin
+  Format_;
+  Check(Put('settings', 'settings.conf', 'old') = KmOk, 'підготовка');
+  Check(Put('note', 'note.txt', 'memo') = KmOk, 'підготовка 2');
+  Before := Copy(Disk.Data);
+  Cut := 0;
+  Done := False;
+  repeat
+    Disk.Data := Copy(Before);
+    Disk.Writes := 0;
+    Disk.Dead := False;
+    Disk.CutAt := Cut;
+    Disk.Torn := Torn;
+    R := Put('settings', 'settings.conf', 'new');
+    Done := R = KmOk;
+    Disk.Dead := False;
+    Disk.CutAt := -1;
+    Check(Open = KmOk, 'том відкривається після обриву');
+    Now := Get('settings', 'settings.conf');
+    Check((Now = 'old') or (Now = 'new'), 'старе або нове, не інше: ' + Now);
+    Check(Get('note', 'note.txt') = 'memo', 'сусідній пакет цілий');
+    if Done then
+      Check(Now = 'new', 'успішний запис видно');
+    { після обриву можна писати далі }
+    Check(Put('settings', 'settings.conf', 'more') = KmOk, 'запис після обриву');
+    Check((Open = KmOk) and (Get('settings', 'settings.conf') = 'more'), 'читання після обриву');
+    Inc(Cut);
+  until Done or (Cut > 100);
+  Check(Done and (Cut > 5), 'перебрано всі точки обриву');
+end;
+
+begin
+  Basics;
+  PowerCuts(False);
+  PowerCuts(True);
+  if Failures > 0 then
+    Halt(1);
+  WriteLn('wsm-komora-commit-selftest: PASS');
+end.

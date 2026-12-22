@@ -46,7 +46,7 @@ run() {
   cp "$OVMF_VARS" "$vars"
   : > "$log"
   # Keep OVMF's static GOP mode table at Full HD via an 8-MiB VGA framebuffer.
-  local args=(-machine q35 -accel tcg -cpu qemu64 -m 1024 -display none -vga none -device VGA,vga_mem_mb=8,edid=on,xres=1920,yres=1080
+  local args=(-machine q35 -accel tcg -cpu qemu64 -m 1024 -display none -vga none -device VGA,vgamem_mb=8,edid=on,xres=1920,yres=1080
     -drive "if=pflash,unit=0,format=raw,readonly=on,file=$OVMF_CODE"
     -drive "if=pflash,unit=1,format=raw,file=$vars"
     -drive "format=raw,file=$IMAGE,snapshot=on"
@@ -169,6 +169,16 @@ never komora 'WSM-K6 VIRTIO-BLK WRITE=' 'kernel did not write to the Komora imag
 cmp -s "$OUT/komora.disk" "$OUT/komora.disk.before" \
   && pass "komora: whole filesystem image stayed byte-identical" \
   || fail "komora: read-only kernel probe changed the image"
+
+# ---- state: ядро пише нове покоління, і воно переживає перезапуск ----
+"$KOMORA_TOOL" make-state "$OUT/state.disk"
+run state "$OUT/state.disk" ""
+need state 'WSM-K5 KOMORA boots=1' 'first boot committed a new generation'
+cp "$OUT/state.serial.txt" "$OUT/state-first.serial.txt"
+run state "$OUT/state.disk" ""
+need state 'WSM-K5 KOMORA status=opened generation=2 ' 'second boot opened the generation the first one wrote'
+need state 'WSM-K5 KOMORA boots=2' 'the counter survived the reboot'
+never state 'WSM-EXCEPTION' 'no CPU exception while writing Komora'
 
 echo "K6_QEMU_FAILURES=$failures"
 if [[ $failures -eq 0 ]]; then

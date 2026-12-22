@@ -21,10 +21,12 @@ procedure WsmDesktopEvent(const Event: TWsmInputEvent);
 { Оновлює годинник у доку, коли змінилась хвилина. }
 procedure WsmDesktopTick;
 
+
 implementation
 
 uses
   wsm.bootinfo,
+  wsm.crash_screen,
   wsm.gop_surface,
   wsm.kernel_input,
   wsm.kernel_irq,
@@ -53,10 +55,13 @@ var
   ScreenConfirmDeadline: Int64;
   ScreenConfirmLeft: LongInt;
 
-{ Переносить прямокутник кадру на екран, зливаючи сусідні пікселі одного кольору. }
+{ Переносить прямокутник кадру на екран, зливаючи сусідні пікселі одного кольору.
+  Кадр уже намальований у фізичній роздільності (Scale пікселів на логічний),
+  тож переносимо кожен піксель, а не кожен логічний: інакше зникають дрібний
+  візерунок тла й тонкі штрихи. }
 procedure Blit(const R: TRect);
 var
-  X, Y, Row, RunStart: LongInt;
+  X, Y, RunStart, Right: LongInt;
   Black: Boolean;
   Color: TWsmGopColor;
   A: TRect;
@@ -64,25 +69,24 @@ begin
   A := RectIntersect(R, MakeRect(0, 0, FrameW(Frame), FrameH(Frame)));
   if RectIsEmpty(A) then
     Exit;
-  for Y := A.T to A.B - 1 do
+  Right := A.R * Scale;
+  for Y := A.T * Scale to A.B * Scale - 1 do
   begin
-    X := A.L;
-    while X < A.R do
+    X := A.L * Scale;
+    while X < Right do
     begin
       RunStart := X;
-      Black := FrameGet(Frame, X, Y);
+      Black := FrameGetPhys(Frame, X, Y);
       repeat
         Inc(X);
-      until (X >= A.R) or (FrameGet(Frame, X, Y) <> Black);
+      until (X >= Right) or (FrameGetPhys(Frame, X, Y) <> Black);
       if Black then
         Color.Red := 0
       else
         Color.Red := 255;
       Color.Green := Color.Red;
       Color.Blue := Color.Red;
-      for Row := 0 to Scale - 1 do
-        WsmGopSurfaceFillSpan(Surface, OriginX + RunStart * Scale, OriginX + X * Scale,
-          OriginY + Y * Scale + Row, Color);
+      WsmGopSurfaceFillSpan(Surface, OriginX + RunStart, OriginX + X, OriginY + Y, Color);
     end;
   end;
 end;
@@ -142,7 +146,7 @@ begin
     це - з CMOS напряму, і vy_clock - через OsClockNow. Вони можуть
     розійтися, і тоді маркер у серіалі показує одне, а на екрані інше.
 
-    Тепер джерело одне: vy_clock -> OsClockNow -> хук -> CMOS. }
+    Тепер джерело одне: vy_clock -> OsClockNow -> хук -> wsm.time. }
   Result := ClockNowText;
 end;
 
@@ -161,12 +165,13 @@ begin
   Say(' height=');
   SayDec(FB.Height);
   Say(#10);
-  if (FB.Width <> 1920) or (FB.Height <> 1080) then
+  if (FB.Width < CanvasWidths[0]) or (FB.Height < CanvasHeights[0]) then
   begin
     Result := 4;
     Exit;
   end;
-  Say('WSM-K0 GOP full_hd=pass'#10);
+  if (FB.Width = 1920) and (FB.Height = 1080) then
+    Say('WSM-K0 GOP full_hd=pass'#10);
   Result := 2;
   if WsmGopSurfaceInit(Surface, FB.Buffer, FB.ByteLength, FB.Width, FB.Height,
     FB.Stride, FB.BytesPerPixel, FB.PixelFormat) <> WSM_GOP_STATUS_OK then
@@ -176,6 +181,9 @@ begin
      (Surface.Height < QWord(CanvasHeights[0])) then
     Exit;
   WsmGopSurfaceSetClipWhole(Surface);
+  { Fatal-шлях має куди малювати екран аварії навіть тоді, коли стіл уже не
+    може нічого намалювати. Прив'язуємо живу поверхню один раз. }
+  WsmCrashScreenBind(Surface);
   ScreenCfgDefault(ScreenCfg);
   if ScreenFitScale(ScreenCfg.Canvas, LongInt(Surface.Width),
     LongInt(Surface.Height)) < 1 then
@@ -276,7 +284,9 @@ begin
   WhiskerAction := StarWasOpen and (E.Kind = evMouseUp) and
     (not Wm.StarOpen) and (Wm.FmId <> 0);
 
-  { Виходити з ядра нікуди: стіл і є система. }
+  { Виходити з ядра нікуди: стіл і є система. Перетворення «Вийти» на
+    вимкнення належить смузі стола (#3072), а не мосту ядра: інакше
+    приймання ISO, яке ходить меню «Файл», гасить машину посеред сценарію. }
   Wm.QuitRequested := False;
 
   { Ті самі дії налаштувань, що й у host оболонці: змінюємо живий стан ядра. }

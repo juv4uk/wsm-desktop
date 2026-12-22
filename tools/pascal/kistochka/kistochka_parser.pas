@@ -268,14 +268,78 @@ begin
   end;
 end;
 
+procedure ParseRecordFields(var P: TParser); forward;
+
+{ Маркер секції видимості advancedrecords. Приймаються рівно `private` і
+  `public`: це не ключові слова мови Кісточки (їх немає в таблиці лексера), а
+  звичайні ідентифікатори, тому порівнюємо написання.
+
+  Чому тільки два: у записі FPC `private` означає «приватне в межах модуля»,
+  тож ззовні запису поле й далі видно, і окремої моделі видимості не треба -
+  саме на цьому тримається `kernel/wsm_dma.pas`, який пише `Proof.F*` ззовні.
+  `strict private` FPC приймає, але ховає поле від усього модуля; Кісточка
+  такої видимості не має, тож приймати його означало б дозволити доступ, який
+  FPC забороняє, - це відмова. `protected`, `published` і `strict protected`
+  FPC у записах не приймає зовсім (перевірено 3.3.1) - теж відмова. }
+function IsRecordSectionMarker(const P: TParser): Boolean;
+begin
+  IsRecordSectionMarker :=
+    AsmTokenIsWord(P, P.Current, 'private') or
+    AsmTokenIsWord(P, P.Current, 'public');
+end;
+
+{ `property Name: Type read Field;` - read-only властивість над полем того
+  самого запису. Це єдина форма, яку вживає ядро (`kernel/wsm_dma.pas:37-40`).
+  Getter-функція, `write`, `index`, `default` і `stored` лишаються відмовою:
+  вони вимагають методів у записі, яких у підмножині немає. }
+procedure ParseRecordProperty(var P: TParser);
+var
+  NodeId, PreviousParent: TAstNodeId;
+begin
+  AstEnter(P, akPropertyDeclaration, NodeId, PreviousParent);
+  Expect(P, tkProperty);
+  ExpectIdentifier(P);
+  Expect(P, tkColon);
+  ParseTypeSpec(P);
+  if not AsmTokenIsWord(P, P.Current, 'read') then
+    SetFailure(P, peForbiddenConstruct)
+  else
+  begin
+    Advance(P);
+    ExpectIdentifier(P);
+    Expect(P, tkSemicolon);
+  end;
+  AstLeave(P, NodeId, PreviousParent);
+end;
+
 procedure ParseRecordFields(var P: TParser);
 var
   FieldCount: LongInt;
   NodeId, PreviousParent: TAstNodeId;
 begin
   FieldCount := 0;
-  while not P.Failed and (P.Current.Kind = tkIdentifier) do
+  while not P.Failed do
   begin
+    if IsRecordSectionMarker(P) then
+    begin
+      Advance(P);
+      Continue;
+    end;
+    if AsmTokenIsWord(P, P.Current, 'strict') or
+       AsmTokenIsWord(P, P.Current, 'protected') or
+       AsmTokenIsWord(P, P.Current, 'published') then
+    begin
+      SetFailure(P, peForbiddenConstruct);
+      Break;
+    end;
+    if P.Current.Kind = tkProperty then
+    begin
+      ParseRecordProperty(P);
+      FieldCount := FieldCount + 1;
+      Continue;
+    end;
+    if P.Current.Kind <> tkIdentifier then
+      Break;
     AstEnter(P, akVariableDeclaration, NodeId, PreviousParent);
     ParseIdentifierList(P);
     Expect(P, tkColon);

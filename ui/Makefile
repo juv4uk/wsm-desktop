@@ -26,13 +26,13 @@ BAZAR_SRC = ../tools/pascal/bazar_manager.pas \
 
 SRC = $(wildcard src/*.pas src/*.inc) src/vyshnia_m0.lpr $(BAZAR_SRC)
 
-.PHONY: all run selftest wasi-selftest clean check-kernel-path
+.PHONY: all run selftest wasi-selftest wasi-rights-selftest clean check-kernel-path
 
 all: $(EXE)
 
 $(EXE): $(SRC)
 	mkdir -p build
-	$(FPC) $(FPCFLAGS) -FUbuild -Fusrc -Fu../tools/pascal -o$(EXE) src/vyshnia_m0.lpr
+	$(FPC) $(FPCFLAGS) -FUbuild -Fusrc -Fu../tools/pascal -Fu../tools/pascal/kistochka -o$(EXE) src/vyshnia_m0.lpr
 
 run: $(EXE)
 	$(EXE)
@@ -41,6 +41,7 @@ selftest: build/install-text-selftest \
 	build/view-selftest \
 	build/oshost-selftest \
 	build/wasi-selftest \
+	build/wasi-rights-selftest \
 	build/blit-selftest \
 	build/ppm-selftest \
 	build/install-evidence-selftest \
@@ -56,6 +57,8 @@ selftest: build/install-text-selftest \
 	build/desk-input-selftest \
 	build/krona-selftest \
 	build/app-system-shortcut-selftest \
+	build/cmd-model-selftest \
+	build/scene-std-selftest \
 	build/diski-selftest \
 	build/os-lines-selftest \
 	$(EXE) \
@@ -78,6 +81,7 @@ selftest: build/install-text-selftest \
 	build/input-selftest \
 	build/fb-selftest \
 	build/x11-selftest \
+	build/agent-selftest \
 	build/icons-selftest \
 	build/fm-selftest \
 	build/plan-selftest
@@ -94,12 +98,15 @@ selftest: build/install-text-selftest \
 	build/desk-input-selftest
 	build/krona-selftest
 	build/app-system-shortcut-selftest
+	build/cmd-model-selftest
+	build/scene-std-selftest
 	build/services-selftest
 	build/diski-selftest --check expected/diski-window.pbm
 	build/packages-selftest --selftest
 	build/view-selftest --selftest
 	build/oshost-selftest --selftest
 	build/wasi-selftest --selftest
+	build/wasi-rights-selftest --selftest
 	build/os-lines-selftest --selftest
 	build/blit-selftest --selftest
 	build/ppm-selftest --selftest
@@ -119,6 +126,7 @@ selftest: build/install-text-selftest \
 	build/koi8u-keys-selftest
 	build/fb-selftest --selftest
 	build/x11-selftest
+	build/agent-selftest
 	build/plan-selftest --selftest
 	build/install-steps-selftest --selftest
 	build/fontdata-selftest
@@ -135,6 +143,10 @@ build/fb-selftest: tests/vy_fb_selftest.lpr src/vy_fb.pas
 build/x11-selftest: tests/vy_x11_selftest.lpr src/vy_x11.pas src/vy_input.pas src/vy_fb.pas
 	mkdir -p build
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/x11-selftest tests/vy_x11_selftest.lpr
+
+build/agent-selftest: tests/vy_agent_selftest.lpr src/vy_agent_host.pas src/vy_mcp_host.pas
+	mkdir -p build
+	$(FPC) $(FPCFLAGS) -Fu./src -obuild/agent-selftest tests/vy_agent_selftest.lpr
 
 build/koi8u-keys-selftest: tests/vy_koi8u_keys_selftest.lpr src/vy_koi8u_keys.pas
 	mkdir -p build
@@ -261,6 +273,13 @@ build/wasi-selftest: tests/vy_wasi_selftest.lpr src/vy_wasi.pas src/vy_wasm.pas 
 wasi-selftest: build/wasi-selftest
 	build/wasi-selftest --selftest
 
+build/wasi-rights-selftest: tests/vy_wasi_rights_selftest.lpr src/vy_wasi.pas src/vy_card.pas src/vy_wasm.pas ../tools/pascal/wsm_wasi_sandbox.pas ../tools/pascal/wsm_wasi_files.pas
+	mkdir -p build
+	$(FPC) $(FPCFLAGS) -Fu./src -Fu../tools/pascal -FUbuild -obuild/wasi-rights-selftest tests/vy_wasi_rights_selftest.lpr
+
+wasi-rights-selftest: build/wasi-rights-selftest
+	build/wasi-rights-selftest --selftest
+
 build/os-lines-selftest: tests/vy_os_lines_selftest.lpr src/vy_os.pas src/vy_os_types.pas src/vy_os_host.pas
 	mkdir -p build
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/os-lines-selftest tests/vy_os_lines_selftest.lpr
@@ -344,6 +363,14 @@ build/krona-selftest: tests/vy_krona_selftest.lpr src/vy_krona.pas src/vy_action
 build/app-system-shortcut-selftest: tests/vy_app_system_shortcut_selftest.lpr $(wildcard src/*.pas src/*.inc)
 	mkdir -p build
 	$(FPC) $(FPCFLAGS) -Fu./src -FUbuild -obuild/app-system-shortcut-selftest tests/vy_app_system_shortcut_selftest.lpr
+
+build/cmd-model-selftest: tests/vy_cmd_model_selftest.lpr $(wildcard src/*.pas src/*.inc)
+	mkdir -p build
+	$(FPC) $(FPCFLAGS) -Fu./src -FUbuild -obuild/cmd-model-selftest tests/vy_cmd_model_selftest.lpr
+
+build/scene-std-selftest: tests/vy_scene_std_selftest.lpr $(wildcard src/*.pas src/*.inc)
+	mkdir -p build
+	$(FPC) $(FPCFLAGS) -Fu./src -FUbuild -obuild/scene-std-selftest tests/vy_scene_std_selftest.lpr
 
 build/view-selftest: tests/vy_install_view_selftest.lpr src/vy_install_view.pas
 	mkdir -p build
