@@ -20,6 +20,17 @@ const
   clk12 = 1;
   clkOff = 2;
 
+  { Пояси: стандартний зсув від UTC у хвилинах і чи діє європейський літній час
+    (усі такі переходять одночасно, о 01:00 UTC). Решта поясів без літнього часу. }
+  ClockZoneCount = 10;
+  ClockZoneNames: array[0..ClockZoneCount - 1] of string = (
+    'Київ', 'Варшава, Берлін', 'Лондон', 'UTC', 'UTC+4', 'UTC+5:30',
+    'UTC+8', 'UTC+9', 'UTC-5', 'UTC-8');
+  ClockZoneStdMin: array[0..ClockZoneCount - 1] of LongInt = (
+    120, 60, 0, 0, 240, 330, 480, 540, -300, -480);
+  ClockZoneEuDst: array[0..ClockZoneCount - 1] of Boolean = (
+    True, True, True, False, False, False, False, False, False, False);
+
 type
   TClockZoneHook = function: LongInt;
 
@@ -27,6 +38,11 @@ var
   ClockFmt: LongInt = 0;
   { Зсув від UTC у хвилинах там, де ОС його не дає: ядро ставить свій. }
   ClockZoneHook: TClockZoneHook = nil;
+  ClockZone: LongInt = 0;
+  { True там, де пояс вибирає сама «Вишня» (власне ядро). На Linux пояс дає система. }
+  ClockZoneSettable: Boolean = False;
+
+function ClockZoneApply(Zone: LongInt): Boolean;
 
 function ClockApply(Fmt: LongInt): Boolean;
 { "14:05", "2:05 PM" або '' для clkOff. }
@@ -79,6 +95,13 @@ begin
   Result := (Fmt >= 0) and (Fmt < ClockFmtCount);
   if Result then
     ClockFmt := Fmt;
+end;
+
+function ClockZoneApply(Zone: LongInt): Boolean;
+begin
+  Result := (Zone >= 0) and (Zone < ClockZoneCount);
+  if Result then
+    ClockZone := Zone;
 end;
 
 function ClockFormat(Hour, Min, Fmt: LongInt): string;

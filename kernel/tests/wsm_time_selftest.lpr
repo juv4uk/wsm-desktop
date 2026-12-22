@@ -55,6 +55,13 @@ begin
   Check(WsmKyivOffsetMin(T - 1) = 180, 'за секунду до осіннього переходу');
   Check(WsmKyivOffsetMin(T) = 120, 'осінній перехід');
 
+  { T - мить осіннього переходу: до неї літо, від неї зима. }
+  WsmTimeSetZone(0, True);
+  Check((WsmZoneOffsetMin(T - 1) = 60) and (WsmZoneOffsetMin(T) = 0), 'Лондон із літнім часом');
+  WsmTimeSetZone(330, False);
+  Check((WsmZoneOffsetMin(T - 1) = 330) and (WsmZoneOffsetMin(T) = 330), 'пояс без літнього часу');
+  WsmTimeSetZone(120, True);
+
   Check(WsmTicksToMs(1193182) = 1193000, 'такт PIT коротший за мілісекунду');
 
   { Годинник плати в місцевому зимовому часі. }

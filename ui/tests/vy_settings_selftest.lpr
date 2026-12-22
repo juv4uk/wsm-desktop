@@ -197,6 +197,7 @@ begin
     'mouse.double=3' + LineEnding +
     'mouse.speed=3' + LineEnding +
     'clock.format=2' + LineEnding +
+    'clock.zone=9' + LineEnding +
     'dock.show=1' + LineEnding +
     'dock.info=1' + LineEnding +
     'dock.layout=1' + LineEnding +
@@ -246,6 +247,7 @@ begin
   CheckRejected('подвійний клік вище межі', 'mouse.double=4', Cfg);
   CheckRejected('швидкість вказівника вище межі', 'mouse.speed=4', Cfg);
   CheckRejected('формат годинника вище межі', 'clock.format=3', Cfg);
+  CheckRejected('часовий пояс вище межі', 'clock.zone=10', Cfg);
   CheckRejected('видимість дока вище межі', 'dock.show=2', Cfg);
   CheckRejected('інформація дока вище межі', 'dock.info=2', Cfg);
   CheckRejected('розкладка дока нижче межі', 'dock.layout=-1', Cfg);
