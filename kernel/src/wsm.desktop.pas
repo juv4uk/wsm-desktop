@@ -259,7 +259,10 @@ begin
   { Навмисне зависання для приймання: Ctrl+Alt+Shift+W заморожує цикл ядра
     з увімкненими перериваннями, тож таймер мусить перезапустити машину.
     Комбінація не перетинається зі сценаріями приймання й не є дією стола. }
-  if (Event.Kind = WSM_EV_KEY) and (Event.Key = Ord('W')) and
+  { Розкладка PS/2 віддає літеру в нижньому регістрі навіть із Shift,
+    тому приймаємо обидва варіанти. }
+  if (Event.Kind = WSM_EV_KEY) and
+     ((Event.Key = Ord('w')) or (Event.Key = Ord('W'))) and
      ((Event.Mods and (WSM_MOD_CTRL or WSM_MOD_ALT or WSM_MOD_SHIFT)) =
       (WSM_MOD_CTRL or WSM_MOD_ALT or WSM_MOD_SHIFT)) then
   begin
