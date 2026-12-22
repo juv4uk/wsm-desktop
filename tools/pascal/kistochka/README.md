@@ -485,7 +485,20 @@ legacy-входів: воно не декодує байти й не дозво�
    не має, тож там лишається контрольована відмова (`refuse_string_type`); директиву шукає
    скан тексту повз коментарі й рядкові літерали, тому згадка H+ у коментарі режим не міняє.
    Це знімає `SayModel(const S: string)` у `kernel/src/wsm.kernel_ahci.pas` і
-   `kernel/src/wsm.kernel_nvme.pas`; обидва модулі ще стоять на записах із `property`.
+   `kernel/src/wsm.kernel_nvme.pas`.
+
+   **Записи: секції й властивості.** `private` і `public` у записі приймаються як
+   маркери (видимість не звужується: у FPC `private` в записі діє в межах модуля), а
+   `property Ім'я: Тип read Поле;` стає read-only аліасом поля того самого запису:
+   `SizeOf` не змінюється, читання `X.Ім'я` дає той самий зсув, що `X.Поле`, а запис
+   через властивість відхиляється (`refuse_record_property_write`). Це знімає
+   `kernel/wsm_dma.pas` (`TDmaPageProof` із `private F... public property ... read F`),
+   на який спираються `wsm.kernel_ahci`, `wsm.kernel_virtio`, `wsm.kernel_nvme` і
+   `wsm.kernel_hw`: модуль тепер і розбирається, і кодогенерується. Відмови:
+   `protected`, `published`, `strict protected` (FPC їх у записах не приймає),
+   `strict private` (FPC ховає поле від модуля, чого Кісточка не моделює), getter-функція
+   і `write`/`index`/`default` (вимагають методів у записі). Фікстура
+   `kernel_record_property` звіряє stdout із FPC, включно з `SizeOf`.
 
    **Переліки:** члени мають порядкові значення від нуля, але кожне
    оголошення зберігає власну ідентичність типу. Без `{$Z1}` ширина -
