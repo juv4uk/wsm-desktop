@@ -191,6 +191,9 @@ icons:
 	ui/build/wsm-gen-icons
 
 check-ui-m0:
+	@$(if $(filter Linux,$(shell uname -s)),true,$(error check-ui-m0 requires Linux/WSL and a POSIX shell; run it from Linux or WSL))
+	@command -v fpc >/dev/null 2>&1 || { printf '%s\n' 'check-ui-m0 requires FPC 3.3.1 on PATH (use the pinned package)' >&2; exit 2; }
+	@fpc_version=$$(fpc -iV); test "$$fpc_version" = 3.3.1 || { printf 'check-ui-m0 requires FPC 3.3.1; found %s\n' "$$fpc_version" >&2; exit 2; }
 	mkdir -p ui/build
 	$(FPC) -Mobjfpc -Sh -O2 -vewn -FUui/build -Fitools/pascal -oui/build/wsm-gen-icons tools/pascal/wsm_gen_icons.pas
 	ui/build/wsm-gen-icons --selftest
@@ -201,7 +204,7 @@ check-ui-m0:
 	mkdir -p ui/build/action-kernel
 	$(FPC) -B -Mobjfpc -Sh -O2 -vewn -dWSM_KERNEL -FUui/build/action-kernel -Fuui/src -oui/build/action-kernel/vy-actions-selftest ui/tests/vy_actions_selftest.lpr
 	ui/build/action-kernel/vy-actions-selftest --selftest
-	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -oui/build/vyshnia-m0 ui/src/vyshnia_m0.lpr
+	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -Futools/pascal -oui/build/vyshnia-m0 ui/src/vyshnia_m0.lpr
 	ui/build/vyshnia-m0 --selftest
 	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -oui/build/golden-selftest ui/tests/golden_selftest.lpr
 	ui/build/golden-selftest ui/build/vyshnia-m0 ui ui/build/golden-tmp
