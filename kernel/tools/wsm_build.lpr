@@ -28,7 +28,7 @@ end;
 { Запускає програму; її вивід показує лише тоді, коли вона впала або Show. }
 procedure Run(const What, Exe: string; const Args: array of string; Show: Boolean = False);
 var
-  Text_: AnsiString;
+  Text_, Errors: AnsiString;
   Status, I: Integer;
   P: TProcess;
 begin
@@ -38,11 +38,11 @@ begin
     for I := 0 to High(Args) do
       P.Parameters.Add(Args[I]);
     P.CurrentDirectory := Root;
-    if P.RunCommandLoop(Text_, Text_, Status) <> 0 then
+    if P.RunCommandLoop(Text_, Errors, Status) <> 0 then
       Fail(What + ': не запускається ' + Exe);
     if (Status <> 0) or (P.ExitStatus <> 0) then
     begin
-      WriteLn(StdErr, Text_);
+      WriteLn(StdErr, Text_, Errors);
       Fail(What);
     end;
     if Show then
@@ -181,6 +181,13 @@ begin
     Root + '/kernel/loader/wsm_loader.lpr']);
   Run('компонування завантажувача', Link_,
     ['--efi', Root + '/kernel/boot/BOOTX64.EFI', LinkResponse(OutDir + '/efi', '')]);
+
+  { Порожній диск стану для запуску: на ньому Вишня пам'ятає налаштування. }
+  Run('wsm_komora_tool', Host, ['-Mobjfpc', '-Sh', '-O2', '-Fu' + Root + '/tools/pascal', '-Fu' + Root + '/ui/src', '-Fi' + Root + '/ui/src',
+    '-FU' + OutDir + '/host-units', '-FE' + OutDir + '/host-bin',
+    Root + '/tools/pascal/wsm_komora_tool.pas']);
+  Run('складання диска стану', OutDir + '/host-bin/wsm_komora_tool',
+    ['make-state', OutDir + '/wsm-state-template.disk', '16']);
 
   Run('складання образу', OutDir + '/host-bin/wsm_boot_image',
     [Image, OutDir + '/esp.fat', Root + '/kernel/boot/BOOTX64.EFI', OutDir + '/kernel-x86_64'], True);
