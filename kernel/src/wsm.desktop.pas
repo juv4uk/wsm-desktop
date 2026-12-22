@@ -187,6 +187,7 @@ begin
       ApplyZone;
       WsmKernelInputRepeatRestart;
       WsmKernelInputSetMouseScale(PtrNumTab[PtrSel], PtrDenTab[PtrSel]);
+      WsmKernelInputSetCaptured(PtrCaptured = 1);
       Wm.BgMode := BgMode;
       Wm.BgNegative := BgNegative;
       Wm.ClockText := '';
@@ -204,6 +205,7 @@ procedure WsmDesktopInputReady;
 begin
   WsmKernelInputSetViewport(FrameW(Frame), FrameH(Frame),
     OriginX, OriginY, Scale);
+  PtrModeSettable := WsmKernelInputModeSettable;
   { The pointer is drawn after the first input event. Keeping this handoff free
     of a cursor overlay preserves the deterministic K0 boot framebuffer. }
   SayScreenLayout;
@@ -404,6 +406,8 @@ begin
     if MouseApply(Wm.MouseDblSel, Wm.MousePtrSel) then
     begin
       WsmKernelInputSetMouseScale(PtrNumTab[PtrSel], PtrDenTab[PtrSel]);
+      PtrCaptured := Wm.MouseModeSel;
+      WsmKernelInputSetCaptured(PtrCaptured = 1);
       FillChar(Clicks, SizeOf(Clicks), 0);
       Say('WSM-K1 SETTINGS MOUSE=APPLIED'#10);
     end;
