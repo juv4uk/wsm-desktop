@@ -273,6 +273,15 @@ begin
   DiskViewMoveSector(5);
   Check('збій: причина в рядку 3', DiskViewLine(3) = 'Диск не прочитався; байтів нема');
   Check('збій: рядків байтів нема', DiskViewLine(DiskViewFirstByteRow) = '');
+  { Відмова діапазону не робить жодного читання, тож вона й мусить бути тим,
+    що бачить людина: інакше попередній збій читання ховає її під «байтів
+    нема» — саме так вікно відповідало на сектор за межею у K6 NVMe. }
+  Check('передумова: збій читання видно', DiskViewStatus = OsDiskFail);
+  DiskViewGoto(Sectors1);
+  Check('відмова діапазону старша за попередній збій читання',
+    (DiskViewStatus = OsDiskRange) and
+    (DiskViewLine(3) = 'Сектор за межами диска'));
+
   FailLba := QWord(-1);
   DiskViewReload;
   Check('"Прочитати знову" знімає помилку', (DiskViewStatus = OsDiskOk) and
