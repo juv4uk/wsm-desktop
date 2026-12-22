@@ -32,7 +32,7 @@ all: $(EXE)
 
 $(EXE): $(SRC)
 	mkdir -p build
-	$(FPC) $(FPCFLAGS) -FUbuild -Fusrc -Fu../tools/pascal -o$(EXE) src/vyshnia_m0.lpr
+	$(FPC) $(FPCFLAGS) -FUbuild -Fusrc -Fu../tools/pascal -Fu../tools/pascal/kistochka -o$(EXE) src/vyshnia_m0.lpr
 
 run: $(EXE)
 	$(EXE)
