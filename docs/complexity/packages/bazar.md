@@ -1,0 +1,25 @@
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
+# Bazar
+
+**Колір пакета:** `#3685D6`
+
+**Показник:** кількість власних Pascal-модулів.
+
+**Методика:** рахуються файли `tools/pascal/bazar*.pas`, крім `*_selftest.pas`. Це індикатор модульної структури Bazar, а не загальний бал складності чи функціональності.
+
+```mermaid
+---
+config:
+  theme: base
+  themeVariables:
+    xyChart:
+      plotColorPalette: "#3685D6"
+---
+xychart-beta
+    title "Bazar"
+    x-axis ["22.12 03:37 UTC"]
+    y-axis "Pascal-модулі" 0 --> 30
+    line [24]
+```
+
+Точний знімок: [CSV-історія](../package-history/bazar.csv).
