@@ -864,8 +864,6 @@ procedure TestExpressionDiagnosticParity;
 begin
   CheckExpressionDiagnosticParity('missing expression preserves syntax-only diagnostic',
     BadExpression);
-  CheckExpressionDiagnosticParity('unsupported real division preserves diagnostic',
-    BadRealDivision);
 end;
 
 procedure TestProductionExpressionAst;
@@ -1420,8 +1418,9 @@ begin
   TestAccepted('#N character code is a character literal', GoodCharCode);
   TestRejected('#N above 255 is rejected', BadCharCode, peLexical);
   TestRejected('malformed expression is rejected', BadExpression, peUnexpectedToken);
-  TestRejected('real division is outside integer-only subset', BadRealDivision,
-    peUnexpectedToken);
+  { `/` розбирається як оператор терма; цілочисельний кодогенератор
+    відмовляє його окремо (compat/codegen/refuse_real_division.pas.txt). }
+  TestAccepted('real division parses, codegen refuses it', BadRealDivision);
   TestRejected('unsupported token in statement position is rejected',
     BadStatementKind, peExpectedStatement);
   TestLocation;
