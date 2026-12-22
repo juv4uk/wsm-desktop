@@ -14,6 +14,22 @@ type
   TMetaSectors = array[0..33] of TBlockBuffer;
   PMetaSectors = ^TMetaSectors;
 
+const
+  LinuxDataGuid: array[0..15] of Byte = (
+    $AF, $3D, $C6, $0F, $83, $84, $72, $47,
+    $8E, $79, $3D, $69, $D8, $47, $7D, $E4
+  );
+  { EFI system partition: C12A7328-F81F-11D2-BA4B-00A0C93EC93B у байтах диска. }
+  EspGuid: array[0..15] of Byte = (
+    $28, $73, $2A, $C1, $1F, $F8, $D2, $11,
+    $BA, $4B, $00, $A0, $C9, $3E, $C9, $3B
+  );
+  { Довільний, але не нульовий тип GUID: ні ESP, ні Linux data. }
+  ForeignGuid: array[0..15] of Byte = (
+    $11, $22, $33, $44, $55, $66, $77, $88,
+    $99, $AA, $BB, $CC, $DD, $EE, $FF, $01
+  );
+
 var
   Sectors: TMetaSectors;
   Checks, Failures: LongInt;
@@ -91,12 +107,8 @@ begin
   PutLE32(Sectors[1], 16, HeaderCrc);
 end;
 
-procedure MakeValidGpt;
-const
-  LinuxData: array[0..15] of Byte = (
-    $AF, $3D, $C6, $0F, $83, $84, $72, $47,
-    $8E, $79, $3D, $69, $D8, $47, $7D, $E4
-  );
+procedure MakeValidGpt(FirstUsable: QWord = 34; LastUsable: QWord = 8158;
+  DeviceSectors: QWord = 8192);
 var
   I: LongWord;
 begin
@@ -118,9 +130,9 @@ begin
   PutLE32(Sectors[1], 8, $00010000);
   PutLE32(Sectors[1], 12, 92);
   PutLE64(Sectors[1], 24, 1);
-  PutLE64(Sectors[1], 32, 8191);
-  PutLE64(Sectors[1], 40, 34);
-  PutLE64(Sectors[1], 48, 8158);
+  PutLE64(Sectors[1], 32, DeviceSectors - 1);
+  PutLE64(Sectors[1], 40, FirstUsable);
+  PutLE64(Sectors[1], 48, LastUsable);
   for I := 0 to 15 do
     Sectors[1][56 + I] := Byte(I + 1);
   PutLE64(Sectors[1], 72, 2);
@@ -128,7 +140,7 @@ begin
   PutLE32(Sectors[1], 84, 128);
 
   for I := 0 to 15 do
-    Sectors[2][I] := LinuxData[I];
+    Sectors[2][I] := LinuxDataGuid[I];
   for I := 0 to 15 do
     Sectors[2][16 + I] := Byte($20 + I);
   PutLE64(Sectors[2], 32, 2048);
@@ -155,6 +167,36 @@ begin
   Check(Name, E = Expected);
   if Expected = gpeOk then
     Check('partition LBA is exact', (P.FirstLba = 2048) and (P.LastLba = 4095));
+end;
+
+{ Записати запис EntryIndex (0..127) у таблицю, що починається з LBA 2. }
+procedure PutEntryAt(EntryIndex: LongWord; const Guid: array of Byte;
+  First, Last: QWord);
+var
+  Lba, Offset, I: LongWord;
+begin
+  Lba := 2 + (EntryIndex * 128) div 512;
+  Offset := (EntryIndex * 128) mod 512;
+  for I := 0 to 15 do
+    Sectors[Lba][Offset + I] := Guid[I];
+  for I := 0 to 15 do
+    Sectors[Lba][Offset + 16 + I] := Byte($40 + I + EntryIndex);
+  PutLE64(Sectors[Lba], Offset + 32, First);
+  PutLE64(Sectors[Lba], Offset + 40, Last);
+end;
+
+procedure CheckPartitionRange(Expected: TGptError; ExpFirst, ExpLast: QWord;
+  const Name: string; DeviceSectors: QWord = 8192);
+var
+  P: TGptPartition;
+  E: TGptError;
+begin
+  E := WsmKernelGptFindLinuxDataPartition(@FakeReadSector, @Sectors,
+    DeviceSectors, P);
+  Check(Name, E = Expected);
+  if Expected = gpeOk then
+    Check(Name + ': LBA is exact',
+      (P.FirstLba = ExpFirst) and (P.LastLba = ExpLast));
 end;
 
 begin
@@ -202,6 +244,46 @@ begin
   PutLE64(Sectors[2], 32, 0);
   RefreshCrcs;
   CheckPartition(gpeBounds, 'rejects zero first LBA after valid CRC');
+
+  { ESP і Linux data співіснують у межах FirstUsable/LastUsable: це законний
+    розклад, і читач мусить його прийняти. }
+  MakeValidGpt(34, 12286, 12288);
+  PutEntryAt(1, EspGuid, 2048, 4095);
+  PutLE64(Sectors[2], 32, 8192);
+  PutLE64(Sectors[2], 40, 10239);
+  RefreshCrcs;
+  CheckPartitionRange(gpeOk, 8192, 10239,
+    'accepts Linux data beside a non-overlapping ESP', 12288);
+
+  { Той самий розклад, але Linux data переписано на діапазон ESP і обидва CRC
+    перераховано: перевірки лише за FirstUsable/LastUsable таке пропускали. }
+  MakeValidGpt;
+  PutEntryAt(1, EspGuid, 2048, 4095);
+  RefreshCrcs;
+  CheckPartitionRange(gpeBounds, 0, 0,
+    'rejects Linux data overlapping the ESP range');
+
+  { Перекриття не сміє впливати на вердикт до збігу CRC таблиці. }
+  MakeValidGpt;
+  PutEntryAt(1, EspGuid, 2048, 4095);
+  CheckPartitionRange(gpeTableCrc, 0, 0,
+    'stale table CRC wins over overlap rejection');
+
+  { Сусідні, але не перекривні діапазони лишаються прийнятними. }
+  MakeValidGpt;
+  PutEntryAt(1, EspGuid, 2048, 4095);
+  PutLE64(Sectors[2], 32, 4096);
+  PutLE64(Sectors[2], 40, 8158);
+  RefreshCrcs;
+  CheckPartitionRange(gpeOk, 4096, 8158,
+    'accepts adjacent ESP and Linux data ranges');
+
+  { Перекриття з записом будь-якого іншого типу, не лише ESP. }
+  MakeValidGpt;
+  PutEntryAt(1, ForeignGuid, 3000, 6000);
+  RefreshCrcs;
+  CheckPartitionRange(gpeBounds, 0, 0,
+    'rejects overlap with a partition of another type');
 
   WriteLn('WSM_KERNEL_GPT_SELFTEST checks=', Checks,
     ' failures=', Failures);
