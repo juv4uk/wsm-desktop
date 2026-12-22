@@ -84,6 +84,12 @@ for source in "$fixtures"/*.pas "$fixtures"/*.pas.txt "$fixtures"/modules/*.pas 
       echo "PASS: FPC і backend відхилили непідтримуваний тип у $name"
       ;;
     refuse_*)
+      case $name in
+        refuse_public_name_default_abi)
+          "$fpc" "$@" -FU"$work" -FE"$work" -o"$work/$name.fpc" "$source" >"$work/$name.fpc.log" 2>&1 ||
+            { cat "$work/$name.fpc.log"; echo "FAIL: FPC відхилив підтриманий public name fixture $name"; exit 1; }
+          ;;
+      esac
       "$kistochka" "$source" >"$work/$name.parse.log" 2>&1 ||
         { cat "$work/$name.parse.log"; echo "FAIL: frontend відхилив синтаксичний fixture $name"; exit 1; }
       if "$kistochka" --diag -o "$work/$name.k" "$source" >"$work/$name.log" 2>&1; then
@@ -132,18 +138,37 @@ for source in "$fixtures"/*.pas "$fixtures"/*.pas.txt "$fixtures"/modules/*.pas 
       # Under LC_ALL=C, FPC 3.2.2 bakes UTF-8 Unicode literals into ShortString as '?'.
       runtime_locale=C
       fpc_codepage_flag=
+      fpc_symbol_flags=
       if LC_ALL=C grep -qiE '\{\$[[:space:]]*codepage[[:space:]]+UTF8\}' "$source"; then
         runtime_locale=C.UTF-8
         # {$CODEPAGE UTF8} identifies source bytes; -FcUTF8 also selects the
         # default AnsiString/PChar encoding for the FPC 3.2.2 reference build.
         fpc_codepage_flag=-FcUTF8
       fi
-      LC_ALL=$runtime_locale "$fpc" "$@" ${fpc_codepage_flag:+$fpc_codepage_flag} -dWSM_FPC_RUNTIME -Fi"$fixtures" -Fu"$fpc_units" -Fu"$work/modules" -FU"$fpc_units" -FE"$work" -o"$work/$name.fpc" "$fpc_src" >"$work/$name.log" 2>&1 ||
+      case $name in
+        kernel_public_name)
+          # Keep module-exported aliases in the linked reference ELF for readelf.
+          fpc_symbol_flags=-Xs- ;;
+      esac
+      LC_ALL=$runtime_locale "$fpc" "$@" ${fpc_codepage_flag:+$fpc_codepage_flag} ${fpc_symbol_flags:+$fpc_symbol_flags} -dWSM_FPC_RUNTIME -Fi"$fixtures" -Fu"$fpc_units" -Fu"$work/modules" -FU"$fpc_units" -FE"$work" -o"$work/$name.fpc" "$fpc_src" >"$work/$name.log" 2>&1 ||
         { cat "$work/$name.log"; exit 1; }
       fpc_ms=$(( $(now_ms) - t0 ))
       t0=$(now_ms)
       "$kistochka" -Fu"$fixtures/modules" -o "$work/$name.k" "$source" ||
         { echo "FAIL: Кісточка не зібрала $name"; exit 1; }
+      case $name in
+        kernel_public_name)
+          for executable in "$work/$name.fpc" "$work/$name.k"; do
+            readelf -sW "$executable" > "$work/$name.symbols" ||
+              { echo "FAIL: не вдалося прочитати ELF symbols для $name"; exit 1; }
+            for symbol in kistochka_public_alias kistochka_asm_alias; do
+              grep -Eq "GLOBAL[[:space:]]+DEFAULT[[:space:]]+[0-9]+[[:space:]]+$symbol\$" \
+                "$work/$name.symbols" ||
+                { cat "$work/$name.symbols"; echo "FAIL: відсутній глобальний alias $symbol у $executable"; exit 1; }
+            done
+          done
+          ;;
+      esac
       k_ms=$(( $(now_ms) - t0 ))
       # A source-level UTF-8 directive must govern runtime AnsiString conversion too.
       # In LC_ALL=C, FPC 3.2.2 converts Unicode ShortString arguments to '?',
