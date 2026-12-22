@@ -808,7 +808,7 @@ jobs:
             -o Dir::Etc::sourcelist="sources.list.d/ubuntu.sources" \
             -o Dir::Etc::sourceparts="-"
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends ovmf qemu-system-x86
+          sudo apt-get install -y --no-install-recommends ovmf qemu-system-x86 socat
           qemu-system-x86_64 --version | head -n 1
 
       - name: Boot the kernel with temporary VirtIO disks and check the markers
@@ -837,6 +837,13 @@ jobs:
           bash kernel/qemu-nvme.sh "$image" "$RUNNER_TEMP/k6-nvme-evidence" \
             "$RUNNER_TEMP/fpc-binaries/wsm_k6_disk" | tee "$RUNNER_TEMP/k6-nvme-summary.txt"
 
+      - name: Boot the kernel and check the power actions (shutdown and reboot)
+        run: |
+          set -euo pipefail
+          image="$RUNNER_TEMP/k6-kernel/wsm-k0-uefi.img"
+          bash kernel/qemu-power.sh "$image" "$RUNNER_TEMP/k6-power-evidence" \
+            | tee "$RUNNER_TEMP/k6-power-summary.txt"
+
       - name: Upload K6 QEMU evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
@@ -846,5 +853,6 @@ jobs:
             ${{ runner.temp }}/k6-evidence/
             ${{ runner.temp }}/k6-ahci-evidence/
             ${{ runner.temp }}/k6-nvme-evidence/
+            ${{ runner.temp }}/k6-power-evidence/
           retention-days: 14
           if-no-files-found: warn

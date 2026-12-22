@@ -32,6 +32,8 @@ uses
   wsm_block_info,
   vy_os_types,
   vy_os,
+  wsm.acpi,
+  wsm.kernel_power,
   wsm.input;
 
 const
@@ -41,6 +43,10 @@ const
 var
   Stack: array[0..StackBytes - 1] of Byte;
   SavedBootInfo: Pointer;
+  PowerInfo: TWsmAcpiPowerInfo;
+  PowerAction: TOsPowerAction;
+  PowerMessage: AnsiString;
+  PowerDone: Boolean;
   BootConfig: array[0..BootConfigBytes - 1] of Byte = (
     {$I bootloader_config.inc}
   ); public name 'wsm_bootloader_config'; section '.bootloader-config';
@@ -135,6 +141,14 @@ begin
   WsmKernelHwReport(SavedBootInfo);
   Say('WSM-K0 FRAME status=ok'#10);
 
+  { Живлення (#1817): беремо вже прочитані дані FADT, зв'язуємо порти й
+    віддаємо столові можливість і виконавця. Відмова не зупиняє ядро:
+    без живлення стіл просто показує дії недоступними. }
+  if WsmKernelAcpiPower(PowerInfo) then
+    WsmKernelPowerInit(PowerInfo);
+  OsSetPowerHooks(WsmKernelPowerCapability, @WsmKernelPowerExecute);
+  WsmKernelPowerReport;
+
   Status := WsmKernelInputInit(SavedBootInfo);
   if Status <> 0 then
   begin
@@ -206,9 +220,27 @@ begin
       WsmDesktopEvent(Event);
       if Event.Kind <> WSM_EV_MOUSE_MOVE then
         FlushMove;
+      { Запит стола на живлення виконуємо після події, коли кадр уже
+        намальовано: людина бачить реакцію, а не зникаючий екран. }
+      if WsmDesktopTakePowerRequest(PowerAction) then
+        PowerDone := WsmKernelPowerExecute(PowerAction, PowerMessage);
       case Event.Kind of
         WSM_EV_KEY:
-          Say('WSM-K1 KEY'#10);
+          begin
+            Say('WSM-K1 KEY'#10);
+            { Шлях ядра до живлення (#1817): Ctrl+Alt+Del перезавантажує,
+              Ctrl+Alt+Backspace вимикає. Стіл має власний пункт «Вийти»;
+              ці клавіші лишають дію досяжною, коли меню ще не намальовано,
+              і саме їх натискає приймання в QEMU. }
+            if (Event.Mods and (WSM_MOD_CTRL or WSM_MOD_ALT)) =
+               (WSM_MOD_CTRL or WSM_MOD_ALT) then
+            begin
+              if Event.Key = WSM_KEY_DEL then
+                PowerDone := WsmKernelPowerExecute(osPowerReboot, PowerMessage)
+              else if Event.Key = WSM_KEY_BACKSPACE then
+                PowerDone := WsmKernelPowerExecute(osPowerShutdown, PowerMessage);
+            end;
+          end;
         WSM_EV_MOUSE_MOVE:
           begin
             MovePending := True;
