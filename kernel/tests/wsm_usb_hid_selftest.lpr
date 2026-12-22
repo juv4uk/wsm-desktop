@@ -225,8 +225,8 @@ begin
   Count := WsmHidMouseDecode(State, Mouse(0, 5, -3), WSM_HID_MOUSE_REPORT_SIZE, Events);
   Check(Count = 1, 'a move gives one event');
   Check((Count = 1) and (Events[0].Kind = WSM_EV_MOUSE_MOVE), 'the event is a move');
-  Check((Count = 1) and (Events[0].X = 5) and (Events[0].Y = 3),
-    'the move carries the delta with the screen Y axis pointing down');
+  Check((Count = 1) and (Events[0].X = 5) and (Events[0].Y = -3),
+    'the move carries the delta unchanged: HID Y already points down the screen');
 
   Check(FeedMouseReport(State, Mouse(0, 0, 0)) = 0, 'no motion and no buttons give no events');
 

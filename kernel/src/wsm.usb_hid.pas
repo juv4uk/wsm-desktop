@@ -274,8 +274,8 @@ begin
   begin
     Events[Result].Kind := WSM_EV_MOUSE_MOVE;
     Events[Result].X := LongInt(Report.X);
-    { Екранна вісь Y росте вниз, а звіт миші — вгору. }
-    Events[Result].Y := -LongInt(Report.Y);
+    { У HID додатний Y це рух до себе, тобто вниз по екрану (HID 1.11, 5.9). }
+    Events[Result].Y := LongInt(Report.Y);
     Events[Result].Key := 0;
     Events[Result].Mods := 0;
     Inc(Result);

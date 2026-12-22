@@ -22,6 +22,11 @@ procedure WsmKernelInputSetCaptured(Captured: Boolean);
 function WsmKernelInputModeSettable: Boolean;
 procedure WsmKernelInputRepeatRestart;
 
+var
+  { Опитування USB-вводу (ставить драйвер xHCI). Звіти воно кладе в ту саму
+    чергу K1, тому для решти ядра джерело клавіші не відрізняється. }
+  WsmKernelInputUsbPoll: TProcedure = nil;
+
 implementation
 
 uses
@@ -315,6 +320,9 @@ begin
         (LongInt(Int64(P.X) * GSurface.Width div 65536) - GFrameOriginX) div GScale,
         (LongInt(Int64(P.Y) * GSurface.Height div 65536) - GFrameOriginY) div GScale,
         P.Buttons);
+
+  if Assigned(WsmKernelInputUsbPoll) then
+    WsmKernelInputUsbPoll;
 
   UpdateKeyboardRepeat(Int64(WsmKernelIrqTicksRead));
   if not WsmInputPop(Event) then Exit;
