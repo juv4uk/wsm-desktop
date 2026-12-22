@@ -17,9 +17,9 @@ config:
 ---
 xychart-beta
     title "Годинник"
-    x-axis ["22.12 03:37 UTC"]
-    y-axis "Декларації" 0 --> 28
+    x-axis ["22.12 03:37 +00:00"]
+    y-axis "кількість активних декларацій у `package.card`" 0 --> 27
     line [22]
 ```
 
-Точний знімок: [CSV-історія](../package-history/hodynnyk.csv).
+Точні дата, час, UTC-зсув, повний SHA коміту та значення — у [CSV](../package-history/hodynnyk.csv).

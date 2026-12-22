@@ -11,6 +11,9 @@ cd "$ROOT"
 REGISTRY=docs/complexity/packages.tsv
 CSV_DIR=docs/complexity/package-history
 CHART_DIR=docs/complexity/packages
+HEAD_SHA=$(git rev-parse HEAD)
+# Charts start at the documented baseline; earlier commits predate the metric.
+BASELINE=6361890f621ee612251a3e55bedd3219bebe4a55
 TAB=$(printf '\t')
 
 validate_registry() {
@@ -98,11 +101,11 @@ while IFS='|' read -r package_id name color metric unit source method; do
 <!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 # $name
 
-**Колір пакета:** $color
+**Колір пакета:** \`$color\`
 
 **Статус:** не вимірюється.
 
-$method Число версії, розмір архіву чи хеш не є показниками складності.
+$method Версія, розмір архіву або SHA-256 не вимірюють складність компілятора, тому числову лінію не вигадуємо.
 
 \`\`\`mermaid
 flowchart LR
@@ -113,10 +116,21 @@ EOF_EXTERNAL
     continue
   fi
 
-  history=$(git log --date-order --reverse --format='%ct%x09%cI%x09%H' -- "$source")
   rows="$TMP_DIR/$package_id.rows"
   : > "$rows"
   previous_value=
+  history_range=
+  if git cat-file -e "$BASELINE^{commit}" 2>/dev/null &&
+     git merge-base --is-ancestor "$BASELINE" "$HEAD_SHA" 2>/dev/null; then
+    history_range="$BASELINE..HEAD"
+    baseline_record=$(git show -s --format='%ct%x09%cI%x09%H' "$BASELINE")
+    IFS="$TAB" read -r base_epoch base_stamp base_hash <<EOF_BASELINE
+$baseline_record
+EOF_BASELINE
+    previous_value=$(metric_value "$BASELINE" "$package_id" "$metric" "$source")
+    printf '%s\t%s\t%s\t%s\n' "$base_epoch" "$base_stamp" "$base_hash" "$previous_value" >> "$rows"
+  fi
+  history=$(git log --date-order --reverse --format='%ct%x09%cI%x09%H' $history_range -- "$source")
 
   while IFS="$TAB" read -r epoch stamp commit; do
     [ -n "$commit" ] || continue
@@ -166,11 +180,11 @@ EOF_ROWS
 <!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 # $name
 
-**Колір пакета:** $color
+**Колір пакета:** \`$color\`
 
 **Показник:** $unit.
 
-**Методика:** $method Значення — це структурний індикатор, а не загальна оцінка якості чи функціональності.
+**Методика:** $method
 
 \`\`\`mermaid
 ---
@@ -204,16 +218,16 @@ done < "$REGISTRY"
     if [ "$metric" = external ]; then
       current='не вимірюється'
     else
-      current=$(sed -n '$s/.*,//p' "$CSV_DIR/$package_id.csv")
+      current=$(metric_value "$HEAD_SHA" "$package_id" "$metric" "$source")
     fi
     printf '| %s | `%s` | %s | %s | [відкрити](packages/%s.md) |\n' \
       "$name" "$color" "$unit" "$current" "$package_id"
-  printf "\n## Як читати\n"
-  printf "\n%s\n" "Це перші структурні індикатори, а не повна міра когнітивної складності. Для коду рахується кількість власних Pascal-файлів у межах відповідного пакета; для декларативних пакетів — кількість активних рядків `key=value`. Самі одиниці не можна порівнювати між собою."
-  printf "\n%s\n" "Кожен пакет із `bazar/index.txt` мусить мати рядок у реєстрі `packages.tsv`; генератор завершується помилкою, якщо для нового пакета ще не визначено колір і показник."
-  printf "\n%s\n" "Поточні базові точки зафіксовано на коміті `6361890f621ee612251a3e55bedd3219bebe4a55` (22.12.2026). Генератор зберігає в історії лише зміни значення; коміти без зміни метрики не додають штучних точок. Він не переписує історичні дані вручну."
-  printf "\n%s\n" "**Важливо:** менше модулів чи декларацій не обов’язково означає меншу складність. Графік не є підставою видаляти можливості, код або пакети. Для FPC власний код не вимірюється: це зовнішній бінарний інструментарій."
   done < "$REGISTRY"
+  printf "\n## Як читати\n"
+  printf '\n%s\n' 'Це перші структурні індикатори, а не повна міра когнітивної складності. Для коду рахується кількість власних Pascal-файлів у межах відповідного пакета; для декларативних пакетів — кількість активних рядків `key=value`. Самі одиниці не можна порівнювати між собою.'
+  printf '\n%s\n' 'Кожен пакет із `bazar/index.txt` мусить мати рядок у реєстрі `packages.tsv`; генератор завершується помилкою, якщо для нового пакета ще не визначено колір і показник.'
+  printf '\n%s\n' 'Поточні базові точки зафіксовано на коміті `6361890f621ee612251a3e55bedd3219bebe4a55` (22.12.2026). Генератор зберігає в історії лише зміни значення; коміти без зміни метрики не додають штучних точок. Він не переписує історичні дані вручну.'
+  printf '\n%s\n' '**Важливо:** менше модулів чи декларацій не обов’язково означає меншу складність. Графік не є підставою видаляти можливості, код або пакети. Для FPC власний код не вимірюється: це зовнішній бінарний інструментарій.'
 } > "$TMP_DIR/packages.md"
 
 mv "$TMP_DIR/packages.md" docs/complexity/packages.md

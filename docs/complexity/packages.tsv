@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
 # id|name|color|metric|unit|source|method
-bazar|Bazar|#3685D6|pascal-files|власні Pascal-модулі|tools/pascal|Файли bazar*.pas без *_selftest.pas; це індикатор модульної структури, не бал складності.
-fpc|FPC 3.3.1|#D97706|external|не вимірюється|external|Зовнішній бінарний пакет; вихідне дерево FPC не є частиною цього репозиторію.
-hodynnyk|Годинник|#0F9D8A|config-entries|активні декларації картки|ui/packages/hodynnyk/package.card|Кількість активних рядків key=value; коментарі й порожні рядки не рахуються.
-kernel|Ядро|#8064C2|pascal-files|Pascal-модулі ядра|kernel|Pascal-файли в kernel/ без *_selftest.pas; індикатор модульної структури.
-vyshneva-theme|Вишнева тема|#C45D9B|config-entries|активні налаштування теми|ui/packages/vyshneva-theme/theme.conf|Кількість активних рядків key=value у theme.conf.
-vyshnia|Вишня|#C94B5B|pascal-files|Pascal-модулі інтерфейсу|ui/src|Pascal-файли в ui/src/ без *_selftest.pas; індикатор модульної структури.
+bazar|Bazar|#3685D6|pascal-files|кількість власних Pascal-модулів|tools/pascal|рахуються файли `tools/pascal/bazar*.pas`, крім `*_selftest.pas`. Це індикатор модульної структури Bazar, а не загальний бал складності чи функціональності.
+fpc|FPC 3.3.1|#D97706|external|не вимірюється|external|FPC постачається як зовнішній бінарний пакет; його вихідне дерево не є частиною цього репозиторію.
+hodynnyk|Годинник|#0F9D8A|config-entries|кількість активних декларацій у `package.card`|ui/packages/hodynnyk/package.card|рахуються активні рядки `key=value`; коментарі й порожні рядки не враховуються. Це вимірює поверхню опису пакета, а не складність ще не написаної програми.
+kernel|Ядро|#8064C2|pascal-files|кількість Pascal-модулів ядра|kernel|рахуються `.pas` у `kernel/`, крім `*_selftest.pas`. Це індикатор модульної структури, а не міра надійності, апаратної підтримки чи когнітивної складності.
+vyshneva-theme|Вишнева тема|#C45D9B|config-entries|кількість активних налаштувань у `theme.conf`|ui/packages/vyshneva-theme/theme.conf|рахуються активні рядки `key=value`; коментарі й порожні рядки не враховуються. Це вимірює декларативну поверхню теми, а не її візуальну якість.
+vyshnia|Вишня|#C94B5B|pascal-files|кількість Pascal-модулів інтерфейсу|ui/src|рахуються `.pas` у `ui/src/`, крім `*_selftest.pas`. Це індикатор модульної структури, а не загальна оцінка складності чи можливостей Вишні.
