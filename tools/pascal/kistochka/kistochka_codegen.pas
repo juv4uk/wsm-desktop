@@ -1213,9 +1213,17 @@ begin
 end;
 
 { Змінна обвідної підпрограми: ім'я лексично видиме, але лежить у чужій
-  рамці. Беремо лише те, що справді лежить у рамці (звичайна змінна чи
-  параметр за значенням): посилання й сталі лишаються поза підмножиною,
-  щоб не згенерувати тихо хибний код. }
+  рамці. Два різновиди місця тут прийнятні:
+
+  - plFrame - звичайна змінна чи параметр за значенням: у рамці батька
+    лежить саме значення, тож із статичної ланки воно стає plStatic;
+  - plReference - параметр var/out (і const-агрегат): у рамці батька
+    лежить вказівник на місце викликача. Його читає й пише вже наявний
+    MemoryInstruction (гілка plReference + Level > 0), тож місце
+    лишається plReference, а Level показує, скільки ланок пройти.
+
+  Решта місць (глобальне, константа) до цієї гілки не доходить: глобальне
+  знаходить FindGlobal, а константа відмовляє вище, у Designator. }
 function FindOuterSymbol(Node: TAstNodeId; Offset, Length: LongInt;
   out Symbol: TSymbol): Boolean;
 var
@@ -1229,17 +1237,26 @@ begin
       begin
         { Найближче лексичне ім'я затінює дальші області навіть тоді,
           коли його різновид поки не підтриманий. Не перескакуємо через
-          var/out чи посилальний const-параметр до однойменної змінної
-          старшої області: це дало б тихо неправильне прив'язування. }
-        if StaticFrames[I].Locals[K].Place <> plFrame then
+          непідтримане місце до однойменної змінної старшої області: це
+          дало б тихо неправильне прив'язування. }
+        if StaticFrames[I].Locals[K].Place = plFrame then
+        begin
+          Symbol := StaticFrames[I].Locals[K];
+          Symbol.Place := plStatic;
+          Symbol.Level := NestingLevel - I;
+          Exit(True);
+        end
+        else if StaticFrames[I].Locals[K].Place = plReference then
+        begin
+          Symbol := StaticFrames[I].Locals[K];
+          Symbol.Level := NestingLevel - I;
+          Exit(True);
+        end
+        else
         begin
           Fail(ceUnsupported, Node);
           Exit(False);
         end;
-        Symbol := StaticFrames[I].Locals[K];
-        Symbol.Place := plStatic;
-        Symbol.Level := NestingLevel - I;
-        Exit(True);
       end;
 end;
 
@@ -1659,7 +1676,14 @@ begin
   case Place of
     plGlobal: Emit3($49, $8D, $87);      { lea rax, [r15+d32] }
     plFrame: Emit3($48, $8D, $85);       { lea rax, [rbp+d32] }
-    plReference: Emit3($48, $8B, $85);   { mov rax, [rbp+d32] }
+    plReference:
+      { Вказівник на місце викликача лежить або в своїй рамці, або -
+        для параметра обвідної підпрограми - у рамці, до якої вже
+        дійшли статичною ланкою. }
+      if Level > 0 then
+        Emit3($49, $8B, $82)             { mov rax, [r10+d32] }
+      else
+        Emit3($48, $8B, $85);            { mov rax, [rbp+d32] }
     plStatic: Emit3($49, $8D, $82);      { lea rax, [r10+d32] }
   end;
   EmitNumber(LongWord(Displacement), 4);
