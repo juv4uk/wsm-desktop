@@ -9,13 +9,13 @@ uses
   SysUtils, wsm.rtc;
 
 type
-  TFakeReadMode = (frmStable, frmUipBusy, frmUnstable);
+  TFakeReadMode = (frmStable, frmUipBusy, frmUnstable, frmUipAfterSecondRead);
 
 var
   Failures, Checks: LongInt;
   FakeMode: TFakeReadMode;
   FakeHour, FakeMinute, FakeFormat: Byte;
-  FakeHourReads: LongInt;
+  FakeHourReads, FakeUipReads: LongInt;
   Hour, Min: LongInt;
 
 procedure Check(const Cond: Boolean; const What: string);
@@ -33,19 +33,37 @@ begin
   Result := 0;
   case Reg of
     $0A:
-      if FakeMode = frmUipBusy then
-        Result := $80;
+      case FakeMode of
+        frmUipBusy:
+          Result := $80;
+        frmUipAfterSecondRead:
+          begin
+            Inc(FakeUipReads);
+            if FakeUipReads = 3 then
+              Result := $80;
+          end;
+      end;
     $04:
-      if FakeMode = frmUnstable then
-      begin
-        Inc(FakeHourReads);
-        if (FakeHourReads mod 2) = 1 then
-          Result := $10
-        else
-          Result := $11;
-      end
+      case FakeMode of
+        frmUnstable:
+          begin
+            Inc(FakeHourReads);
+            if (FakeHourReads mod 2) = 1 then
+              Result := $10
+            else
+              Result := $11;
+          end;
+        frmUipAfterSecondRead:
+          begin
+            Inc(FakeHourReads);
+            if FakeHourReads <= 2 then
+              Result := $10
+            else
+              Result := $11;
+          end;
       else
         Result := FakeHour;
+      end;
     $02:
       Result := FakeMinute;
     $0B:
@@ -60,6 +78,7 @@ begin
   FakeMinute := AMinute;
   FakeFormat := AFormat;
   FakeHourReads := 0;
+  FakeUipReads := 0;
 end;
 
 procedure CheckRead(const Name: string; Expected: Boolean;
@@ -146,6 +165,9 @@ begin
   CheckRead('UIP timeout fails closed', False, 0, 0);
   SetFake(frmUnstable, $10, $00, $02);
   CheckRead('unstable samples fail closed', False, 0, 0);
+  SetFake(frmUipAfterSecondRead, $10, $00, $02);
+  CheckRead('UIP starting during second sample forces a fresh pair',
+    True, 11, 0);
 
   Hour := 123;
   Min := 456;
