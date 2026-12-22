@@ -25,6 +25,7 @@ implementation
 
 uses
   wsm.bootinfo,
+  wsm.crash_screen,
   wsm.gop_surface,
   wsm.kernel_input,
   wsm.kernel_irq,
@@ -178,6 +179,9 @@ begin
      (Surface.Height < QWord(CanvasHeights[0])) then
     Exit;
   WsmGopSurfaceSetClipWhole(Surface);
+  { Fatal-шлях має куди малювати екран аварії навіть тоді, коли стіл уже не
+    може нічого намалювати. Прив'язуємо живу поверхню один раз. }
+  WsmCrashScreenBind(Surface);
   ScreenCfgDefault(ScreenCfg);
   if ScreenFitScale(ScreenCfg.Canvas, LongInt(Surface.Width),
     LongInt(Surface.Height)) < 1 then
