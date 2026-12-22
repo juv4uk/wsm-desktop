@@ -33,54 +33,17 @@ ROOT=${WSM_SELFTEST_ROOT:-$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)}
 WORKFLOWS=.github/workflows
 TESTS=kernel/tests
 
-# Імена, які справді запускаються. Рядок запуску починається з шляху до
-# двійкового файла (build/...), а не з компілятора; дефіс і підкреслення
-# зводимо до одного вигляду, бо kernel-power.yml кличе
-# `build/kernel/wsm-power-selftest`, а fpc-build.yml — `build/fpc/wsm_power_selftest`.
+# Імена, які справді запускаються. Рядок запуску вказує на двійковий файл
+# (build/...), а не на компілятор; дефіс і підкреслення зводимо до одного
+# вигляду, бо kernel-power.yml кличе `build/kernel/wsm-power-selftest`, а
+# fpc-build.yml — `build/fpc/wsm_power_selftest`. Розбір workflow — у
+# lib/workflow-run-lines.sh: коментар, `path:` артефакту, `if: false`,
+# `continue-on-error` і `|| true` запуском не вважаються.
+. "$(dirname "$0")/lib/workflow-run-lines.sh"
+
 collect_executed() {
-  for workflow in "$ROOT/$WORKFLOWS"/*.yml "$ROOT/$WORKFLOWS"/*.yaml; do
-    [ -f "$workflow" ] || continue
-    in_path=0
-    path_indent=0
-    masked=0
-    while IFS= read -r line || [ -n "$line" ]; do
-      indent=${line%%[! ]*}
-      body=${line#"$indent"}
-
-      # Блок `path:` перелічує файли для артефакту — це не запуск.
-      if [ "$in_path" -eq 1 ]; then
-        if [ "${#indent}" -gt "$path_indent" ]; then
-          continue
-        fi
-        in_path=0
-      fi
-      case $body in
-        path:*)
-          in_path=1
-          path_indent=${#indent}
-          continue
-          ;;
-      esac
-
-      # Новий елемент списку — новий крок: маска попереднього кроку не діє.
-      case $body in
-        '- '*) masked=0; body=${body#- } ;;
-        '-') masked=0; body=''; continue ;;
-      esac
-      case $body in
-        'if:'*false*|'if: false'*) masked=1; continue ;;
-        'continue-on-error:'*true*) masked=1; continue ;;
-        'run:'*) body=${body#run:} ;;
-      esac
-
-      # Замаскована відмова: крок зеленіє, навіть коли самотест упав.
-      case $body in
-        *'|| true'*|*'|| :'*) masked=1; continue ;;
-      esac
-      [ "$masked" -eq 0 ] || continue
-
-      # Перший токен, що вказує на двійковий файл. Префікси на кшталт `env X=1`
-      # чи `timeout 60` не заважають: шукаємо будь-який токен із build/.
+  wsm_run_lines "$ROOT" |
+    while IFS= read -r body; do
       for word in $body; do
         case $word in
           build/*|./build/*)
@@ -90,8 +53,8 @@ collect_executed() {
             ;;
         esac
       done
-    done <"$workflow"
-  done | sort -u
+    done |
+    sort -u
 }
 
 check_tree() {

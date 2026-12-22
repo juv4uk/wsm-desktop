@@ -20,3 +20,7 @@ bazar-package-id-selftest — не викликається жодним workflo
 latynka-selftest — не викликається жодним workflow; стан невідомий
 pascal-subset-selftest — не викликається жодним workflow; стан невідомий
 profile-slug-selftest — не викликається жодним workflow; стан невідомий
+
+# ui/Makefile: ціль лише збирає бінарник build/wasi-rights-selftest; сам запуск
+# іде через ціль wasi-selftest (ui/Makefile:109), яку кличе fpc-build.yml.
+wasi-rights-selftest — збирає бінарник; запуск іде через wasi-selftest

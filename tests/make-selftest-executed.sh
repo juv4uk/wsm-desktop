@@ -15,46 +15,68 @@
 # а не дозвіл: запис у ньому не робить ціль виконаною, він лише робить борг
 # видимим. Застарілі записи (цілі вже немає або її вже кличуть) теж провал.
 #
+# Викликано — це рядок `run:`, у якому справді є `make` і ціль. Згадка імені в
+# коментарі, у тригері `paths:`, у `name:` кроку або в замаскованому кроці
+# (`if: false`, `continue-on-error`, `|| true`) викликом не вважається: інакше
+# сторож обманювався б власним описом. Розбір workflow — lib/workflow-run-lines.sh.
+#
+# Чого сторож не вміє: ціль, оголошену через змінну (`$(NAME):`), він не
+# побачить. Таку ціль треба писати явно.
+#
 # --selftest доводить, що сторож відмовляє: будує тимчасові дерева й вимагає
-# відмови на забутій цілі та на застарілому записі, а проходження — на
-# викликаній і на записаній у борг.
+# відмови на забутій цілі, на згадці в коментарі, у `paths:`, у `name:`, під
+# `if: false`, під `continue-on-error`, із `|| true`, на другій цілі складено-
+# го правила та на застарілому боргу в обидва боки.
 set -eu
 
 SELF=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)/$(basename -- "$0")
 ROOT=${WSM_SELFTEST_ROOT:-$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)}
-WORKFLOWS=.github/workflows
-MAKEFILE=tools/pascal/Makefile
 BASELINE=tests/make-selftest-unwired.txt
+MAKEFILES="tools/pascal/Makefile ui/Makefile"
 
+. "$(dirname "$0")/lib/workflow-run-lines.sh"
+
+# Цілі *-selftest з усіх Makefile-ів. Правило може оголошувати кілька цілей
+# одразу (`a-selftest b-selftest:`), тому розбираємо ліву частину до двокрапки.
 targets() {
-  sed -n 's/^\([a-z0-9_.-]*-selftest\):.*/\1/p' "$ROOT/$MAKEFILE" | sort -u
+  for makefile in $MAKEFILES; do
+    [ -f "$ROOT/$makefile" ] || continue
+    sed -n 's/^\([^[:space:]#][^:=]*\):.*/\1/p' "$ROOT/$makefile" |
+      tr ' ' '\n' |
+      grep -E '^[A-Za-z0-9_.-]+-selftest$' || true
+  done | sort -u
 }
 
+# Викликані цілі: лише справжні команди `make` в рядках `run:`.
 executed_targets() {
-  for workflow in "$ROOT/$WORKFLOWS"/*.yml "$ROOT/$WORKFLOWS"/*.yaml; do
-    [ -f "$workflow" ] || continue
-    cat "$workflow"
-  done | grep -oE '[a-z0-9_.-]+-selftest' | sort -u
+  wsm_run_lines "$ROOT" |
+    while IFS= read -r body; do
+      case " $body " in
+        *[[:space:]]make[[:space:]]*) ;;
+        *) continue ;;
+      esac
+      for word in $body; do
+        case $word in
+          *-selftest) printf '%s\n' "$word" ;;
+        esac
+      done
+    done |
+    sort -u
 }
 
 baseline_targets() {
   [ -f "$ROOT/$BASELINE" ] || return 0
   sed -e 's/[[:space:]]*#.*$//' -e 's/[[:space:]]*$//' "$ROOT/$BASELINE" |
     grep -E '^[a-z0-9_.-]+-selftest([[:space:]]|$)' |
-    sed -n 's/^\([a-z0-9_.-]*-selftest\).*/\1/p' | sort -u
+    sed -n 's/^\([a-z0-9_.-]*-selftest\).*/\1/p' | sort -u || true
 }
 
 check_tree() {
-  [ -f "$ROOT/$MAKEFILE" ] || {
-    echo "MAKE_SELFTEST_EXECUTED_FAIL: немає $MAKEFILE" >&2
-    return 1
-  }
-
   all=$(targets)
-  [ -n "$all" ] || {
-    echo "MAKE_SELFTEST_EXECUTED_FAIL: у $MAKEFILE немає жодної цілі *-selftest" >&2
+  if [ -z "$all" ]; then
+    echo "MAKE_SELFTEST_EXECUTED_FAIL: у $MAKEFILES немає жодної цілі *-selftest" >&2
     return 1
-  }
+  fi
   run=$(executed_targets)
   debt=$(baseline_targets)
 
@@ -68,14 +90,14 @@ check_tree() {
     if printf '%s\n' "$debt" | grep -qx "$target"; then
       continue
     fi
-    echo "MAKE_SELFTEST_EXECUTED_FAIL: $target ніде не викликається — додайте крок у workflow або рядок у $BASELINE з причиною." >&2
+    echo "MAKE_SELFTEST_EXECUTED_FAIL: $target ніде не викликається — додайте крок make ... $target у workflow або рядок у $BASELINE з причиною." >&2
     failures=$((failures + 1))
   done
 
   # Борг має бути справжнім: ціль існує й досі не викликається.
   for target in $debt; do
     if ! printf '%s\n' "$all" | grep -qx "$target"; then
-      echo "MAKE_SELFTEST_EXECUTED_FAIL: $BASELINE згадує $target, якої вже немає в $MAKEFILE — приберіть рядок." >&2
+      echo "MAKE_SELFTEST_EXECUTED_FAIL: $BASELINE згадує $target, якої вже немає в $MAKEFILES — приберіть рядок." >&2
       failures=$((failures + 1))
       continue
     fi
@@ -89,7 +111,7 @@ check_tree() {
     echo "MAKE_SELFTEST_EXECUTED_FAIL: $failures зауваг на $total цілей" >&2
     return 1
   fi
-  echo "MAKE_SELFTEST_EXECUTED_PASS: $total цілей *-selftest, у боргу $(printf '%s' "$debt" | grep -c . || true)"
+  echo "MAKE_SELFTEST_EXECUTED_PASS: $total цілей *-selftest, у боргу $(printf '%s\n' "$debt" | grep -c . || true)"
 }
 
 # --- самоперевірка -----------------------------------------------------------
@@ -97,10 +119,20 @@ check_tree() {
 fixture_tree() {
   rm -rf "$1"
   mkdir -p "$1/.github/workflows" "$1/tools/pascal" "$1/tests"
-  printf 'wired-selftest:\n\t@true\n\norphan-selftest:\n\t@true\n\n' >"$1/tools/pascal/Makefile"
+  {
+    printf 'wired-selftest:\n\t@true\n\n'
+    printf 'orphan-selftest:\n\t@true\n\n'
+    printf 'first-selftest second-selftest:\n\t@true\n\n'
+  } >"$1/tools/pascal/Makefile"
   printf 'name: fixture\njobs:\n  build:\n    steps:\n      - run: make -C tools/pascal wired-selftest\n' \
     >"$1/.github/workflows/fixture.yml"
   printf '# борг\n' >"$1/tests/make-selftest-unwired.txt"
+}
+
+# Додає борг на цілі, які інакше валили б дерево, щоб перевіряти саме відмову.
+debt_for_noise() {
+  printf 'orphan-selftest — шум\nfirst-selftest — шум\nsecond-selftest — шум\n' \
+    >>"$1/tests/make-selftest-unwired.txt"
 }
 
 expect_reject() {
@@ -120,44 +152,93 @@ expect_accept() {
   return 0
 }
 
+expect_names() {
+  grep -q "$2" "$1/log" || {
+    echo "MAKE_SELFTEST_GUARD_SELFTEST_FAIL: відмова не називає $2" >&2
+    cat "$1/log" >&2
+    return 1
+  }
+}
+
 selftest() {
   tmp=$(mktemp -d /tmp/wsm-make-selftest.XXXXXX)
   trap 'rm -rf "$tmp"' 0 HUP INT TERM
   tree="$tmp/tree"
+  wf="$tree/.github/workflows/fixture.yml"
 
   # 1. Ціль, якої ніхто не кличе і якої немає в боргу.
   fixture_tree "$tree"
   expect_reject 'забута ціль' "$tree" || return 1
-  grep -q 'orphan-selftest' "$tree/log" || {
-    echo "MAKE_SELFTEST_GUARD_SELFTEST_FAIL: відмова не називає забуту ціль" >&2
-    return 1
-  }
+  expect_names "$tree" 'orphan-selftest' || return 1
 
   # 2. Та сама ціль, записана в борг з причиною.
-  printf 'orphan-selftest — не викликається; причина вказана\n' >>"$tree/tests/make-selftest-unwired.txt"
-  expect_accept 'ціль у боргу' "$tree" || return 1
+  debt_for_noise "$tree"
+  expect_accept 'цілі в боргу' "$tree" || return 1
 
-  # 3. Застарілий борг: ціль уже викликають.
-  printf 'wired-selftest — борг, якого вже немає\n' >>"$tree/tests/make-selftest-unwired.txt"
-  expect_reject 'застарілий запис боргу' "$tree" || return 1
+  # 3. Згадка в коментарі workflow — не виклик (саме ця дірка була в першій версії).
+  fixture_tree "$tree"
+  printf '      # крок із make -C tools/pascal orphan-selftest колись буде\n' >>"$wf"
+  expect_reject 'згадка в коментарі' "$tree" || return 1
+  expect_names "$tree" 'orphan-selftest' || return 1
 
-  # 4. Застарілий борг: цілі вже немає в Makefile.
+  # 4. Згадка в тригері paths: — не виклик.
+  fixture_tree "$tree"
+  printf '  push:\n    paths:\n      - "tools/pascal/orphan-selftest"\n' >>"$wf"
+  expect_reject 'згадка в paths:' "$tree" || return 1
+
+  # 5. Згадка в name: кроку — не виклик.
+  fixture_tree "$tree"
+  printf '      - name: orphan-selftest колись\n        run: echo hi\n' >>"$wf"
+  expect_reject 'згадка в name:' "$tree" || return 1
+
+  # 6. Крок під if: false.
+  fixture_tree "$tree"
+  printf '      - if: false\n        run: make -C tools/pascal orphan-selftest\n' >>"$wf"
+  expect_reject 'if: false' "$tree" || return 1
+
+  # 7. Крок під continue-on-error: true.
+  fixture_tree "$tree"
+  printf '      - continue-on-error: true\n        run: make -C tools/pascal orphan-selftest\n' >>"$wf"
+  expect_reject 'continue-on-error' "$tree" || return 1
+
+  # 8. Замаскована відмова.
+  fixture_tree "$tree"
+  printf '      - run: make -C tools/pascal orphan-selftest || true\n' >>"$wf"
+  expect_reject '|| true' "$tree" || return 1
+
+  # 9. Справжній виклик — приймається, і борг із цією ціллю стає застарілим.
+  fixture_tree "$tree"
+  debt_for_noise "$tree"
+  printf '      - run: make -C tools/pascal orphan-selftest\n' >>"$wf"
+  expect_reject 'борг, який уже закрито' "$tree" || return 1
+  expect_names "$tree" 'orphan-selftest' || return 1
+
+  # 10. Складене правило: друга ціль не стає викликаною разом із першою.
+  fixture_tree "$tree"
+  printf 'orphan-selftest — шум\n' >>"$tree/tests/make-selftest-unwired.txt"
+  printf '      - run: make -C tools/pascal first-selftest\n' >>"$wf"
+  expect_reject 'друга ціль складеного правила' "$tree" || return 1
+  expect_names "$tree" 'second-selftest' || return 1
+
+  # 11. Борг на ціль, якої вже немає в Makefile.
   fixture_tree "$tree"
   printf 'gone-selftest — цілі не існує\n' >>"$tree/tests/make-selftest-unwired.txt"
   expect_reject 'борг на неіснуючу ціль' "$tree" || return 1
 
-  # 5. Порожній Makefile без цілей *-selftest.
+  # 12. Makefile без цілей *-selftest.
   fixture_tree "$tree"
   printf 'all:\n\t@true\n' >"$tree/tools/pascal/Makefile"
   expect_reject 'Makefile без цілей' "$tree" || return 1
 
-  # 6. Усе викликане — борг порожній.
+  # 13. Усе викликане — борг порожній.
   fixture_tree "$tree"
-  printf 'name: fixture\njobs:\n  build:\n    steps:\n      - run: make -C tools/pascal wired-selftest\n      - run: make -C tools/pascal orphan-selftest\n' \
-    >"$tree/.github/workflows/fixture.yml"
+  {
+    printf '      - run: make -C tools/pascal wired-selftest\n'
+    printf '      - run: make -C tools/pascal orphan-selftest first-selftest second-selftest\n'
+  } >>"$wf"
   expect_accept 'усі цілі викликані' "$tree" || return 1
 
-  echo "MAKE_SELFTEST_GUARD_SELFTEST=PASS: 6 випадків"
+  echo "MAKE_SELFTEST_GUARD_SELFTEST=PASS: 13 випадків"
 }
 
 case ${1:-} in
