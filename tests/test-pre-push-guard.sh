@@ -46,10 +46,13 @@ Generated with Junie
 Powered by JetBrains AI
 https://junie.jetbrains.com/session/example
 juv4uk commented — with [ChatGPT Codex Connector](https://github.com/apps/chatgpt-codex-connector)
+Generated with Gemini
+Powered by Cursor
+Documentation: [Cursor session](https://cursor.com/session/example)
 The Codex parser remains a project component.
 EOF
 sh "$commit_msg" "$tmp/automated-message"
-if grep -Eiq '^[[:space:]]*co-authored-by[[:space:]]*:|^[[:space:]]*(generated with|powered by)|chatgpt[[:space:]-]+codex[[:space:]-]+connector|github\.com/apps/chatgpt-codex-connector|^[[:space:]]*https?://' "$tmp/automated-message"; then
+if grep -Eiq '^[[:space:]]*co-authored-by[[:space:]]*:|^[[:space:]]*(generated with|powered by)|chatgpt[[:space:]-]+codex[[:space:]-]+connector|github\.com/apps/chatgpt-codex-connector|gemini|cursor\.com|^[[:space:]]*https?://' "$tmp/automated-message"; then
   echo 'FAIL commit-msg left an automated trailer or promotional link' >&2
   exit 1
 fi
