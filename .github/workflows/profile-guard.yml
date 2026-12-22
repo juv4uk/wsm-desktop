@@ -29,6 +29,12 @@ jobs:
         run: bash tests/test-ecosystem-pins.sh
       - name: Exact value range boundary stays measured
         run: bash tests/test-exact-range-boundary.sh
+      - name: Every test and check must be reachable from CI
+        run: sh tests/checks-reachable-from-ci.sh
+      - name: The reachability guard must fail when it should
+        run: sh tests/checks-reachable-from-ci.sh --selftest
+      - name: GitHub Actions pins must match the reviewed commits
+        run: bash tests/test-github-action-pins.sh
       - name: UI core must not take SysUtils past its budget
         run: make check-os-layer
       - name: The SysUtils budget guard must fail when it should
