@@ -197,6 +197,29 @@ begin
   Check('1/8 -> 0.12 (down)', ExactToDecimal(A, 2, erDown) = '0.12');
   Check('1/8 -> 0.13 (up)', ExactToDecimal(A, 2, erUp) = '0.13');
   Check('1/8 -> 0.13 (nearest, рівно половина вгору)', ExactToDecimal(A, 2, erNearest) = '0.13');
+  A := ExactMake(True, 1, 8, 12, E);
+  Check('-1/8 -> -0.13 (down, до мінус нескінченності)',
+    ExactToDecimal(A, 2, erDown) = '-0.13');
+  Check('-1/8 -> -0.12 (up, до плюс нескінченності)',
+    ExactToDecimal(A, 2, erUp) = '-0.12');
+  Check('-1/8 -> -0.13 (nearest, половина від нуля)',
+    ExactToDecimal(A, 2, erNearest) = '-0.13');
+  Check('-1/8 -> -1 (down, нуль дробових цифр)',
+    ExactToDecimal(A, 0, erDown) = '-1');
+  Check('-1/8 -> 0 (up, нуль дробових цифр)',
+    ExactToDecimal(A, 0, erUp) = '0');
+  A := ExactMake(True, 1, 1000, 12, E);
+  Check('-0.001 -> -0.01 (down)',
+    ExactToDecimal(A, 2, erDown) = '-0.01');
+  Check('-0.001 -> 0.00 (up)',
+    ExactToDecimal(A, 2, erUp) = '0.00');
+  Check('-0.001 -> 0.00 (nearest, без від’ємного нуля)',
+    ExactToDecimal(A, 2, erNearest) = '0.00');
+  A := ExactMake(True, 999, 1000, 12, E);
+  Check('-0.999 -> -1.00 (down із переносом)',
+    ExactToDecimal(A, 2, erDown) = '-1.00');
+  Check('-0.999 -> -0.99 (up)',
+    ExactToDecimal(A, 2, erUp) = '-0.99');
   A := ExactMake(False, 999, 1000, 12, E);
   Check('999/1000 -> 1.00 (перенос через усі цифри)', ExactToDecimal(A, 2, erNearest) = '1.00');
   A := ExactZero(12, E);
