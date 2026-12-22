@@ -1,6 +1,15 @@
 program RefuseStringType;
+
+{ У режимі довгих рядків ім'я `string` - це AnsiString, а AnsiString поза
+  підмножиною Кісточки: відмова лишається. Без цієї директиви (типово для
+  FPC mode) той самий `string` - це ShortString[255], і його Кісточка
+  підтримує: див. kernel_string_type.pas. }
+
+{$H+}
+
 var
   S: string;
+
 begin
   Halt(0);
 end.

@@ -12,11 +12,15 @@ kistochka=${1:?вкажіть шлях до виконуваного файла 
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT HUP INT TERM
 
+# Непідтриманий тип тут - AnsiString, а не string: у режимі коротких рядків
+# `string` - це ShortString, і його кодогенератор приймає (kernel_string_type).
+# AnsiString лишається відмовою в будь-якому режимі, тож ім'я модуля в
+# діагностиці перевіряється так само.
 for name in wsm wsm.memmap; do
   cat > "$work/$name.pas" <<'PASCAL'
 program ModuleName;
 var
-  S: string;
+  S: AnsiString;
 begin
 end.
 PASCAL
