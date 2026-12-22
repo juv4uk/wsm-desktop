@@ -23,7 +23,6 @@ tmp_dir=$(mktemp -d "${TMPDIR:-/tmp}/wsm-pre-push.XXXXXX") || fail "cannot creat
 trap 'rm -rf "$tmp_dir"' EXIT HUP INT TERM
 refs_file="$tmp_dir/refs"
 cat > "$refs_file" || fail "cannot read refs being pushed"
-rewrite_needed=0
 
 is_zero_sha() {
     case "$1" in
@@ -90,9 +89,6 @@ rewrite_commit() {
     ) || fail "cannot recreate cleaned commit $old_commit"
 
     printf '%s %s\n' "$old_commit" "$new_commit" >> "$map_file"
-    if [ "$new_commit" != "$old_commit" ]; then
-        rewrite_needed=1
-    fi
     return 0
 }
 
@@ -116,7 +112,9 @@ rewrite_outgoing_history() {
 
     map_file="$tmp_dir/rewrite-map"
     revisions_file="$tmp_dir/revisions"
+    change_file="$tmp_dir/changed-messages"
     : > "$map_file"
+    : > "$change_file"
     set -- "$local_sha"
     [ "$remote_is_zero" -eq 1 ] || set -- "$@" "^$remote_sha"
 
@@ -134,12 +132,16 @@ rewrite_outgoing_history() {
         git show -s --format=%B "$commit" > "$message_file" || fail "cannot read message for $commit"
         cp "$message_file" "$original_file"
         sh "$cleaner" "$message_file" || fail "cannot clean message for $commit"
+        if ! cmp -s "$message_file" "$original_file"; then
+            printf '%s\n' "$commit" >> "$change_file"
+        fi
         rewrite_commit "$commit" "$message_file" "$original_file"
     done < "$revisions_file"
 
-    if [ "$rewrite_needed" -eq 1 ]; then
+    if [ -s "$change_file" ]; then
         new_tip=$(lookup_rewritten "$local_sha")
         git update-ref "$local_ref" "$new_tip" "$local_sha" || fail "branch moved while cleaning; inspect it before pushing again"
+        : > "$tmp_dir/push-needs-retry"
         printf '%s\n' "WSM push guard: removed advertising and co-author trailers from outgoing commit messages."
         printf '%s\n' "File contents, authorship, dates and merge-parent order were preserved; commit IDs changed."
         printf '%s\n' "The push was stopped safely. Run git push again to publish the cleaned commits."
@@ -195,7 +197,7 @@ do
     rewrite_outgoing_history "$local_ref" "$local_sha" "$remote_ref" "$remote_sha"
 done < "$refs_file"
 
-if [ "$rewrite_needed" -eq 1 ]; then
+if [ -f "$tmp_dir/push-needs-retry" ]; then
     exit 1
 fi
 
