@@ -17,9 +17,9 @@ config:
 ---
 xychart-beta
     title "Вишня"
-    x-axis ["22.12 03:37 UTC"]
-    y-axis "Pascal-модулі" 0 --> 125
-    line [112]
+    x-axis ["22.12 03:37 +00:00", "21.12 21:29 -08:00"]
+    y-axis "кількість Pascal-модулів інтерфейсу" 0 --> 118
+    line [112, 113]
 ```
 
-Точний знімок: [CSV-історія](../package-history/vyshnia.csv).
+Точні дата, час, UTC-зсув, повний SHA коміту та значення — у [CSV](../package-history/vyshnia.csv).

@@ -17,9 +17,9 @@ config:
 ---
 xychart-beta
     title "Bazar"
-    x-axis ["22.12 03:37 UTC"]
-    y-axis "Pascal-модулі" 0 --> 30
+    x-axis ["22.12 03:37 +00:00"]
+    y-axis "кількість власних Pascal-модулів" 0 --> 29
     line [24]
 ```
 
-Точний знімок: [CSV-історія](../package-history/bazar.csv).
+Точні дата, час, UTC-зсув, повний SHA коміту та значення — у [CSV](../package-history/bazar.csv).

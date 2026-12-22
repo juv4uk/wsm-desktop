@@ -17,9 +17,9 @@ config:
 ---
 xychart-beta
     title "Вишнева тема"
-    x-axis ["22.12 03:37 UTC"]
-    y-axis "Налаштування" 0 --> 5
+    x-axis ["22.12 03:37 +00:00"]
+    y-axis "кількість активних налаштувань у `theme.conf`" 0 --> 6
     line [1]
 ```
 
-Точний знімок: [CSV-історія](../package-history/vyshneva-theme.csv).
+Точні дата, час, UTC-зсув, повний SHA коміту та значення — у [CSV](../package-history/vyshneva-theme.csv).
