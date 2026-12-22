@@ -1,0 +1,16 @@
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
+{ Конкатенація AnsiString: `S + T`. FPC це приймає й будує новий рядок у
+  купі; Кісточка навмисно відмовляє (`ceTypeMismatch`), бо її AnsiString -
+  незмінна стала в пулі, а результат конкатенації мусив би володіти своїм
+  блоком (виділення, лічильник посилань, звільнення). Підтримане - у
+  kernel_ansistring_literal. }
+{$mode objfpc}{$H+}
+program refuse_ansistring_concat;
+var
+  S, T: AnsiString;
+begin
+  S := 'ab';
+  T := 'cd';
+  S := S + T;
+  WriteLn(S);
+end.
