@@ -267,6 +267,11 @@ begin
   DeleteFile(Out_);
   Rc := Code(['--scene', 'boot', '--pbm', Out_]);
   Check('стартовий стіл ядра збігається з еталоном', (Rc = 0) and (ReadAll(Out_) = Exp('kernel-boot.pbm')));
+  { Той самий стіл на Full HD: кадр x2, з ним і порівнюється екран у QEMU. }
+  Out_ := TmpFile('boot2x.pbm');
+  DeleteFile(Out_);
+  Rc := Code(['--scene', 'boot', '--scale', '2', '--pbm', Out_]);
+  Check('стартовий стіл ядра x2 збігається з еталоном', (Rc = 0) and (ReadAll(Out_) = Exp('kernel-boot-2x.pbm')));
   Out_ := TmpFile('specimen.pbm');
   DeleteFile(Out_);
   Rc := Code(['--scene', 'specimen', '--pbm', Out_]);
