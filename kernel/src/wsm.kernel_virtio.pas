@@ -40,6 +40,7 @@ implementation
 uses
   wsm.serial,
   wsm.kernel_komora,
+  wsm.kernel_gpt,
   wsm_komora_read,
   wsm_block,
   wsm_disk_list,
@@ -309,8 +310,9 @@ end;
 
 procedure WsmKernelKomoraProbe;
 var
-  Generation, Rings: QWord;
+  FirstLba, PartitionSectors, Generation, Rings: QWord;
   Error: Integer;
+  GptError: TGptError;
 begin
   if not Dev.Ready then
   begin
@@ -318,21 +320,26 @@ begin
     Exit;
   end;
 
-  Error := WsmKernelKomoraOpen(Dev, Generation, Rings);
+  Error := WsmKernelKomoraOpenGptDevice(Dev, FirstLba,
+    PartitionSectors, Generation, Rings, GptError);
   if Error = KmOk then
   begin
-    Say('WSM-K5 KOMORA status=opened generation=');
+    Say('WSM-K5 KOMORA status=opened first_lba=');
+    SayDec(FirstLba);
+    Say(' sectors=');
+    SayDec(PartitionSectors);
+    Say(' generation=');
     SayDec(Generation);
     Say(' rings=');
     SayDec(Rings);
     Say(#10);
   end
-  else if Error = KmErrNoVolume then
-    Say('WSM-K5 KOMORA status=absent'#10)
   else
   begin
     Say('WSM-K5 KOMORA status=fail code=');
     SayDec(Error);
+    Say(' gpt=');
+    Say(WsmKernelGptErrorName(GptError));
     Say(#10);
   end;
 end;
