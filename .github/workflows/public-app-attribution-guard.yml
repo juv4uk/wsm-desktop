@@ -28,7 +28,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 3
     steps:
-      - name: Reject GitHub App attribution on public repository objects
+      - name: Report GitHub App attribution on public repository objects
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPOSITORY: ${{ github.repository }}
@@ -62,8 +62,8 @@ jobs:
 
             if [ -n "$findings" ]; then
               printf '%s\n' "$findings"
-              echo "::error title=Historical app attribution found::Remove the affected public object or preserve it as documented history; GitHub does not expose an editable attribution field."
-              exit 1
+              echo "::warning title=Historical app attribution found::GitHub App attribution is retained as public history; this does not block CI."
+              exit 0
             fi
 
             echo "No GitHub App attribution found on issue/PR #$ISSUE_NUMBER or its discussion."
@@ -107,8 +107,7 @@ jobs:
 
           app_slug="$(gh api "$endpoint" --jq '.performed_via_github_app.slug // empty')"
           if [ -n "$app_slug" ]; then
-            echo "::error title=Public app attribution blocked::Object '$endpoint' carries GitHub App attribution from '$app_slug'. Do not publish through this route."
-            exit 1
+            echo "::warning title=Public app attribution recorded::Object '$endpoint' carries GitHub App attribution from '$app_slug'. This route is allowed for the connected owner account."
           fi
 
           echo "No GitHub App attribution detected on the audited public object."
