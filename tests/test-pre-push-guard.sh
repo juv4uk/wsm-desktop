@@ -7,8 +7,23 @@ root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 hook="$root/.githooks/pre-push"
 commit_msg="$root/.githooks/commit-msg"
 pre_commit="$root/.githooks/pre-commit"
+installer="$root/scripts/install-git-hooks.sh"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT HUP INT TERM
+
+# A fresh clone needs one explicit, repeatable hook-installation step.
+install_repo="$tmp/install-repo"
+mkdir -p "$install_repo/.githooks" "$install_repo/scripts"
+cp -p "$pre_commit" "$install_repo/.githooks/pre-commit"
+cp -p "$commit_msg" "$install_repo/.githooks/commit-msg"
+cp -p "$hook" "$install_repo/.githooks/pre-push"
+cp "$root/scripts/clean-commit-message.sh" "$install_repo/scripts/clean-commit-message.sh"
+git -C "$install_repo" init -q
+(cd "$install_repo" && sh "$installer")
+[ "$(git -C "$install_repo" config --local --get core.hooksPath)" = ".githooks" ]
+(cd "$install_repo" && sh "$installer" >/dev/null)
+printf '%s\\n' 'PASS hook installer enables .githooks and is repeatable'
+
 repo="$tmp/repo"
 # The code-only identifier is rejected in the commit message before commit creation.
 printf '%s\n' 'fix: ordinary owner change' > "$tmp/valid-message"
