@@ -88,6 +88,14 @@ jobs:
               ui/tools/vy_actions_audit_selftest.lpr
           ui/build/actions-audit/vy-actions-audit-selftest
 
+      - name: Every ui self-test must have a runner
+        run: |
+          sh tests/ui-selftest-referenced.sh
+          sh tests/ui-selftest-referenced.sh --selftest
+
+      - name: Self-tests that no runner called before
+        run: make -C ui selftest
+
       - name: Verify generated desk icons
         run: |
           mkdir -p ui/build
