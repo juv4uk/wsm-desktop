@@ -1226,18 +1226,17 @@ begin
   end;
 
   SkipTrivia(L);
-  if L.Error <> leNone then
-  begin
-    LexerNext.Kind := tkInvalid;
-    LexerNext.Length := 0;
-    LexerNext.NumberValue := 0;
-    LexerNext.Offset := L.ErrorOffset;
-    LexerNext.Line := L.ErrorLine;
-    LexerNext.Column := L.ErrorColumn;
-    Exit;
-  end;
-
-  if (L.Offset >= L.SourceLength) and (L.IfDepth <> 0) then
+  { Перевірка IFDEF-без-ENDIF стоїть у тій самій умові, що й повернення
+    лексеми помилки, тож проміжний вихід між ними більше не потрібен.
+    Раніше тут були два блоки підряд: перший повертав лексему помилки після
+    SkipTrivia, другий - після SetLexError для незакритого IFDEF, і між ними
+    стояло рівно шість присвоєнь у LexerNext, які другий блок перезаписував
+    тими самими значеннями (SetLexError не чіпає нічого, коли L.Error вже
+    встановлено, а L.ErrorOffset/Line/Column при цьому не змінюються).
+    Поведінка та сама: SetLexError виконується за тих самих умов, а лексема
+    помилки повертається з тими самими полями, бо її бере один блок. }
+  if (L.Error = leNone) and (L.Offset >= L.SourceLength) and
+     (L.IfDepth <> 0) then
   begin
     SetLexError(L, leCompilerDirective);        { IFDEF без ENDIF }
     L.IfDepth := 0;
