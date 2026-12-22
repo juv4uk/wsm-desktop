@@ -5,9 +5,9 @@ program vy_action_search_window_selftest;
 {$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
-  cwstring, SysUtils, vy_region, vy_frame, vy_cells, vy_wm, vy_events,
+  cwstring, Classes, SysUtils, vy_region, vy_frame, vy_cells, vy_wm, vy_events,
   vy_cmd, vy_core, vy_scene, vy_app, vy_actions, vy_layout,
-  vy_action_search_window;
+  vy_action_search_window, vy_out, bazar_sha256;
 
 var
   Wm: TWm;
@@ -78,6 +78,100 @@ begin
   SendKey(kLeft, 0);
 end;
 
+function FileSha256(const Path: string): string;
+var
+  S: TFileStream;
+begin
+  Result := '';
+  if not FileExists(Path) then
+    Exit;
+  S := TFileStream.Create(Path, fmOpenRead or fmShareDenyNone);
+  try
+    Result := Sha256Stream(S);
+  finally
+    S.Free;
+  end;
+end;
+
+function ReadGoldenSha256(const Path: string): string;
+var
+  F: TextFile;
+  Line: string;
+  SpaceAt: LongInt;
+begin
+  Result := '';
+  if not FileExists(Path) then
+    Exit;
+  AssignFile(F, Path);
+  Reset(F);
+  try
+    if not Eof(F) then
+      ReadLn(F, Line);
+  finally
+    CloseFile(F);
+  end;
+  SpaceAt := Pos(' ', Line);
+  if SpaceAt > 0 then
+    Result := Copy(Line, 1, SpaceAt - 1)
+  else
+    Result := Trim(Line);
+end;
+
+{ Знімає лише прямокутник справжнього вікна, а не все полотно стола. }
+procedure CaptureSearchWindow;
+var
+  Path, GoldenPath, ErrorText, ActualHash, GoldenHash: string;
+  WindowIndex, I, X, Y: LongInt;
+  SearchFrame: TFrame;
+begin
+  WmPaintAll(Wm, Frame);
+  WindowIndex := -1;
+  for I := 0 to Wm.Count - 1 do
+    if Wm.Win[I].Id = Wm.ActionSearchId then
+    begin
+      WindowIndex := I;
+      Break;
+    end;
+  Check('вікно пошуку присутнє для знімка', WindowIndex >= 0);
+  if WindowIndex < 0 then
+    Exit;
+
+  FrameInit(SearchFrame, Wm.Win[WindowIndex].W, Wm.Win[WindowIndex].H);
+  for Y := 0 to SearchFrame.Height - 1 do
+    for X := 0 to SearchFrame.Width - 1 do
+      FrameSetPhys(SearchFrame, X, Y,
+        FrameGetPhys(Frame, Wm.Win[WindowIndex].X + X,
+          Wm.Win[WindowIndex].Y + Y));
+
+  if DirectoryExists('ui/build') then
+  begin
+    Path := 'ui/build/action-search-window.pbm';
+    GoldenPath := 'ui/expected/action-search-window.pbm.sha256';
+  end
+  else
+  begin
+    Path := 'build/action-search-window.pbm';
+    GoldenPath := 'expected/action-search-window.pbm.sha256';
+  end;
+
+  ErrorText := '';
+  if FileExists(Path) and not DeleteFile(Path) then
+    ErrorText := 'не вдалося прибрати попередній тимчасовий кадр'
+  else
+    ErrorText := WritePbm(SearchFrame, Path);
+  Check('кадр вікна пошуку записано', ErrorText = '');
+  if ErrorText <> '' then
+  begin
+    WriteLn(ErrorText);
+    Exit;
+  end;
+
+  ActualHash := FileSha256(Path);
+  GoldenHash := ReadGoldenSha256(GoldenPath);
+  Check('кадр вікна пошуку збігається з еталоном', 
+    (GoldenHash <> '') and (ActualHash = GoldenHash));
+end;
+
 function ListRow(Row: LongInt): string;
 begin
   Result := Wm.ActionSearchDlg.Ctl[ActionSearchListControl].Items[Row];
@@ -124,6 +218,7 @@ begin
     (Wm.ActionSearch.Count = 1) and (Pos('Проба: Знайти', ListRow(0)) = 1));
   Check('результат показує затверджене сполучення Ctrl+F',
     Pos('Ctrl+F', ListRow(0)) > 0);
+  CaptureSearchWindow;
 
   SendKey(kEnter, 0);
   Check('Enter закриває пошук', Wm.ActionSearchId = 0);
