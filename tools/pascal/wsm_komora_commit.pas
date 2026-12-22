@@ -6,9 +6,11 @@
   Без SysUtils і без купи, над зворотними викликами «прочитати, записати блок,
   flush», тож той самий код працює на хості й у ядрі.
 
-  Уміє одне: покласти (або замінити) пакет з одним вбудованим файлом, тобто
-  саме те, що потрібно налаштуванням і малим документам. Старі блоки не
-  змінюються: все нове лягає після NextFree, а чинним стає лише з новим слотом.
+  Уміє одне: покласти (або замінити) пакет з одним файлом. Файл до 3840 байтів
+  лягає вбудованим у свій блок; більший пише блоки даних і дерево хешів за
+  форматом KmPtrMerkle, тим самим розкладом, що його перевіряє читач.
+  Старі блоки не змінюються: все нове лягає після NextFree, а чинним стає лише
+  з новим слотом.
 
   Порядок: дані, flush, слот у L0 і L1, flush, слот у L2 і L3, flush.
 
@@ -29,17 +31,24 @@ uses
 
 const
   KmCommitMaxRings = KmBlockSize div KmRingRecordSize;   { 32 }
+  { Стеля об'єкта формату: об'єкт v0 не більший за 4 ГіБ - 1
+    (docs/KOMORA-FORMAT.md, «Довжина об'єкта»). }
+  KmCommitMaxObjectBytes = QWord(High(LongWord));
 
 type
   TKmWriteBlockFn = function(Ctx: Pointer; Block: QWord; Buf: Pointer): Boolean;
   TKmFlushFn = function(Ctx: Pointer): Boolean;
 
-  { Робочі буфери. Тримати поза стеком: у ядрі він малий. }
+  { Робочі буфери. Тримати поза стеком: у ядрі він малий.
+    Tree і TreeCount — по одному блоку на рівень дерева хешів: рівень
+    заповнюється потоково, тож пам'ять не залежить від розміру файла. }
   TKmCommitWork = record
     Block: TKmBlock;
     Keys: array[0..KmIndexCapacity - 1] of TKmHash;
     Ptrs: array[0..KmIndexCapacity - 1] of TKmBlockPtr;
     Rings: array[0..KmCommitMaxRings - 1] of TKmRingRecord;
+    Tree: array[0..KmMaxTreeLevels - 1] of TKmBlock;
+    TreeCount: array[0..KmMaxTreeLevels - 1] of Integer;
     Count: Integer;
     TooMany: Boolean;
   end;
@@ -166,6 +175,167 @@ begin
   Result := KmOk;
 end;
 
+{ Геометрія дерева хешів: та сама арифметика, що в читачі (TreeGeometry). }
+function TreeGeometry(DataBlocks: QWord; var N: array of QWord; out L: LongWord): Boolean;
+var
+  Cur: QWord;
+begin
+  L := 0;
+  Result := True;
+  if DataBlocks <= 1 then
+    Exit;
+  Cur := DataBlocks;
+  while True do
+  begin
+    if L >= KmMaxTreeLevels then
+      Exit(False);
+    N[L] := Cur;
+    Inc(L);
+    if Cur <= KmHashFanout then
+      Break;
+    Cur := (Cur + (KmHashFanout - 1)) div KmHashFanout;
+  end;
+end;
+
+{ Блоків на рівні L для N хешів. }
+function LevelBlocks(Hashes: QWord): QWord;
+begin
+  Result := (Hashes + (KmHashFanout - 1)) div KmHashFanout;
+end;
+
+{ ---------- запис великого файла ---------- }
+
+{ Файл довший за KmMaxInlineBytes: блоки даних, дерево хешів, заголовок.
+  Блоки вже вийшли за NextFree, тож пишемо за точними адресами, а не через
+  AppendBlock; публікація слота лишається за KmPutFile. }
+function WriteMerkleFile(var V: TKmVolume; WriteBlock: TKmWriteBlockFn;
+  var NextFree, Limit: QWord; Gen: QWord; Data: Pointer; Len: QWord;
+  var Work: TKmCommitWork; out FilePtr: TKmBlockPtr): Integer;
+var
+  N, Start: array[0..KmMaxTreeLevels - 1] of QWord;
+  Filled: array[0..KmMaxTreeLevels - 1] of QWord;
+  Pushed: array[0..KmMaxTreeLevels - 1] of QWord;
+  Levels, K: LongWord;
+  DataBlocks, TotalTree, DataBlock, TreeBlock, HeaderBlock, I, Take: QWord;
+  H, Root: TKmHash;
+  FileHead: TKmFileHeader;
+  Left: QWord;
+
+  { Покласти хеш на рівень: заповнити блок, а коли він повний або це останній
+    хеш рівня — записати його й підняти його хеш на рівень вище. }
+  procedure Push(Level: Integer; const Hash: TKmHash);
+  var
+    Count: Integer;
+    BlockHash: TKmHash;
+    At: QWord;
+  begin
+    Count := Work.TreeCount[Level];
+    Move(Hash, Work.Tree[Level][Count * KmHashSize], KmHashSize);
+    Inc(Count);
+    Work.TreeCount[Level] := Count;
+    Inc(Pushed[Level]);
+    { Блок пишеться, коли буфер повний або коли це останній хеш рівня. }
+    if (Count < KmHashFanout) and (Pushed[Level] < N[Level]) then
+      Exit;
+    FillChar(Work.Block, KmBlockSize, 0);
+    Move(Work.Tree[Level][0], Work.Block[0], Count * KmHashSize);
+    At := TreeBlock + Start[Level] + Filled[Level];
+    Inc(Filled[Level]);
+    if not WriteBlock(V.Ctx, At, @Work.Block) then
+      Exit;
+    Work.TreeCount[Level] := 0;
+    Sha256Buf(@Work.Block[0], Count * KmHashSize, BlockHash);
+    if Level = Levels - 1 then
+      Root := BlockHash
+    else
+      Push(Level + 1, BlockHash);
+  end;
+
+begin
+  Result := KmErrArg;
+  if (Len = 0) or (Data = nil) then
+    Exit;
+  if Len > KmCommitMaxObjectBytes then
+    Exit(KmErrLimit);
+  DataBlocks := (Len + KmBlockSize - 1) div KmBlockSize;
+  if not TreeGeometry(DataBlocks, N, Levels) then
+    Exit(KmErrLimit);
+  if Levels = 0 then
+    N[0] := DataBlocks;
+  TotalTree := 0;
+  if Levels > 0 then
+    for K := 0 to Levels - 1 do
+      TotalTree := TotalTree + LevelBlocks(N[K]);
+
+  { Місце: дані, дерево, заголовок. Рахуємо без переповнення. }
+  if NextFree >= Limit then
+    Exit(KmErrLimit);
+  if DataBlocks + TotalTree + 1 > Limit - NextFree then
+    Exit(KmErrLimit);
+  DataBlock := NextFree;
+  Inc(NextFree, DataBlocks);
+  TreeBlock := NextFree;
+  Inc(NextFree, TotalTree);
+  HeaderBlock := NextFree;
+  Inc(NextFree);
+
+  if Levels > 0 then
+  begin
+    Start[0] := 0;
+    for K := 1 to Levels - 1 do
+      Start[K] := Start[K - 1] + LevelBlocks(N[K - 1]);
+    for K := 0 to Levels - 1 do
+    begin
+      Work.TreeCount[K] := 0;
+      Filled[K] := 0;
+      Pushed[K] := 0;
+    end;
+  end;
+  FillChar(Root, SizeOf(Root), 0);
+
+  Left := Len;
+  for I := 0 to DataBlocks - 1 do
+  begin
+    FillChar(Work.Block, KmBlockSize, 0);
+    Take := KmBlockSize;
+    if Left < Take then
+      Take := Left;
+    Move(PByte(Data)[I * KmBlockSize], Work.Block[0], Take);
+    Left := Left - Take;
+    if not WriteBlock(V.Ctx, DataBlock + I, @Work.Block) then
+      Exit(KmErrIo);
+    Sha256Buf(@Work.Block[0], KmBlockSize, H);
+    if Levels = 0 then
+      Root := H
+    else
+      Push(0, H);
+  end;
+
+  { Заголовок файла: ті самі поля, що пише wsm_komora_write для KmPtrMerkle. }
+  FillChar(FileHead, SizeOf(FileHead), 0);
+  Move(KmFileMagic[0], FileHead.Magic[0], 8);
+  FileHead.Size := Len;
+  FileHead.Flags := KmPtrMerkle;
+  FileHead.DataBlock := DataBlock;
+  FileHead.DataBlocks := DataBlocks;
+  FileHead.TreeLevels := Levels;
+  if Levels > 0 then
+    FileHead.TreeBlock := TreeBlock;
+  FillChar(Work.Block, KmBlockSize, 0);
+  Move(FileHead, Work.Block[0], KmFileHeaderSize);
+  if not WriteBlock(V.Ctx, HeaderBlock, @Work.Block) then
+    Exit(KmErrIo);
+
+  FillChar(FilePtr, SizeOf(FilePtr), 0);
+  FilePtr.Length := Len;
+  FilePtr.Kind := KmKindFile;
+  FilePtr.Flags := KmPtrMerkle;
+  FilePtr.Birth := Gen;
+  FilePtr.Offset := HeaderBlock;
+  FilePtr.Hash := Root;
+  Result := KmOk;
+end;
+
 { ---------- запис файла ---------- }
 
 function KmPutFile(var V: TKmVolume; WriteBlock: TKmWriteBlockFn; Flush: TKmFlushFn;
@@ -185,8 +355,6 @@ begin
   if (not Assigned(WriteBlock)) or (not Assigned(Flush)) or (Name = nil) or
      (NameLen < 1) or (NameLen > KmMaxNameLen) or ((Data = nil) and (Len > 0)) then
     Exit(KmErrArg);
-  if Len > KmMaxInlineBytes then
-    Exit(KmErrLimit);
   for J := 0 to NameLen - 1 do
     if (Name[J] = 0) or (Name[J] = Ord('/')) then
       Exit(KmErrArg);
@@ -230,24 +398,33 @@ begin
     Inc(I);
   end;
 
-  { Файл. }
-  FillChar(FileHead, SizeOf(FileHead), 0);
-  Move(KmFileMagic[0], FileHead.Magic[0], 8);
-  FileHead.Size := Len;
-  FileHead.Flags := KmPtrInline;
-  FillChar(Work.Block, KmBlockSize, 0);
-  Move(FileHead, Work.Block[0], KmFileHeaderSize);
-  if Len > 0 then
-    Move(Data^, Work.Block[KmFileHeaderSize], Len);
-  FillChar(FilePtr, SizeOf(FilePtr), 0);
-  FilePtr.Length := Len;
-  FilePtr.Kind := KmKindFile;
-  FilePtr.Flags := KmPtrInline;
-  FilePtr.Birth := Gen;
-  Sha256Buf(@Work.Block[KmFileHeaderSize], Len, FilePtr.Hash);
-  Result := AppendBlock(WriteBlock, V.Ctx, NextFree, Limit, Work, FilePtr.Offset);
-  if Result <> KmOk then
-    Exit;
+  { Файл: вбудований у свій блок або блоки даних і дерево хешів. }
+  if Len > KmMaxInlineBytes then
+  begin
+    Result := WriteMerkleFile(V, WriteBlock, NextFree, Limit, Gen, Data, Len, Work, FilePtr);
+    if Result <> KmOk then
+      Exit;
+  end
+  else
+  begin
+    FillChar(FileHead, SizeOf(FileHead), 0);
+    Move(KmFileMagic[0], FileHead.Magic[0], 8);
+    FileHead.Size := Len;
+    FileHead.Flags := KmPtrInline;
+    FillChar(Work.Block, KmBlockSize, 0);
+    Move(FileHead, Work.Block[0], KmFileHeaderSize);
+    if Len > 0 then
+      Move(Data^, Work.Block[KmFileHeaderSize], Len);
+    FillChar(FilePtr, SizeOf(FilePtr), 0);
+    FilePtr.Length := Len;
+    FilePtr.Kind := KmKindFile;
+    FilePtr.Flags := KmPtrInline;
+    FilePtr.Birth := Gen;
+    Sha256Buf(@Work.Block[KmFileHeaderSize], Len, FilePtr.Hash);
+    Result := AppendBlock(WriteBlock, V.Ctx, NextFree, Limit, Work, FilePtr.Offset);
+    if Result <> KmOk then
+      Exit;
+  end;
 
   { Тека з одного запису. }
   FillChar(DirHead, SizeOf(DirHead), 0);
