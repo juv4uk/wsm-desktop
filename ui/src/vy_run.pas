@@ -17,11 +17,14 @@ interface
 { AppPath: програма з поверхнею (fp), що відкривається вікном; порожньо: без неї. }
 function RunDesktop(const Dev, Journal, AppPath: string): string;
 
+var
+  DesktopAgent: Boolean;   { --agent: стіл слухає локальний MCP (vy_agent_host) }
+
 implementation
 
 uses
   SysUtils, vy_region, vy_frame, vy_fb, vy_input, vy_wm, vy_scene, vy_events, vy_cmd, vy_core, vy_app, vy_editor, vy_packages, vy_fm,
-  vy_cells, vy_proto, vy_proc, vy_screen, vy_settings, vy_clock, vy_galaxy, vy_seed, vy_icons, vy_frametime, vy_install_app, vy_easter, vy_theme, vy_realfs, vy_x11;
+  vy_cells, vy_proto, vy_proc, vy_screen, vy_settings, vy_clock, vy_galaxy, vy_seed, vy_icons, vy_frametime, vy_install_app, vy_easter, vy_theme, vy_realfs, vy_x11, vy_agent_host;
 
 const
   AppFp = 4;           { номер програми в TWm.Apps }
@@ -385,6 +388,14 @@ begin
   Inp.PX := (Inp.MinX + Inp.MaxX) div 2;
   Inp.PY := (Inp.MinY + Inp.MaxY) div 2;
   WriteLn('пристроїв введення: ', Devs, '; масштаб ', Scale, 'x');
+  if DesktopAgent then
+  begin
+    AppErr := AgentListen;
+    if AppErr <> '' then
+      WriteLn('агент не підключений: ', AppErr)
+    else
+      WriteLn('агент може під''єднатися: ', AgentSocketPath);
+  end;
   SetLength(Damage, 0);
   ToFrame(Inp.PX, Inp.PY);
   Present;
@@ -422,6 +433,19 @@ begin
           LpDown := False
         else if MouseKind <> 0 then
           LpDown := False;
+      end;
+    end;
+    if DesktopAgent then
+    begin
+      AgentPoll(Wm, F);                 { кадр уже намальований попереднім обертом }
+      if AgentPop(Wm, Ev1) then
+      begin
+        if Ev1.Kind <> vy_events.evKey then
+        begin
+          FX := Ev1.X;
+          FY := Ev1.Y;
+        end;
+        QueuePush(Q, Ev1);
       end;
     end;
     if LpDown and (Int64(GetTickCount64) - LpAt >= 600) then
@@ -696,6 +720,7 @@ begin
   end;
   if JrOpen then
     CloseFile(Jr);
+  AgentClose;
   CloseInput(Inp);
   CloseScreen;
 end;

@@ -27,7 +27,12 @@ type
     tkLParen, tkRParen, tkLBracket, tkRBracket, tkCaret, tkAt,
     { Спробуй-нарешті стоять у кінці переліку, щоб порядкові значення
       наявних лексем не зсувалися. }
-    tkTry, tkFinally
+    tkTry, tkFinally,
+    { `property` у записі advancedrecords: оголошення read-only властивості.
+      Раніше слово було tkForbidden; тепер це власна лексема, а заборона
+      переїхала на ті форми, які справді не підтримані (getter-функція,
+      `write`, `index`, `default`) - їх відхиляє парсер. }
+    tkProperty
   );
 
   TLexError = (
@@ -923,7 +928,7 @@ begin
       else if WordIsAt(L, StartAt, WordLength, 6, 'ptrint') then KeywordKind := tkInt64
       else if WordIsAt(L, StartAt, WordLength, 7, 'pointer') then KeywordKind := tkPointer
       else if WordIsAt(L, StartAt, WordLength, 7, 'ptruint') then KeywordKind := tkPtrUInt
-      else if WordIsAt(L, StartAt, WordLength, 8, 'property') then KeywordKind := tkForbidden;
+      else if WordIsAt(L, StartAt, WordLength, 8, 'property') then KeywordKind := tkProperty;
     'q': if WordIsAt(L, StartAt, WordLength, 5, 'qword') then KeywordKind := tkQWord;
     'r': if WordIsAt(L, StartAt, WordLength, 6, 'repeat') then KeywordKind := tkRepeat
       else if WordIsAt(L, StartAt, WordLength, 6, 'record') then KeywordKind := tkRecord
