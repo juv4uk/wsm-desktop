@@ -20,6 +20,8 @@ var
   Source: TKomoraSectorSource;
   Block: array[0..4095] of Byte;
   Checks, Failures: LongInt;
+  FailLba: LongInt;
+  ReadCalls: LongInt;
 
 procedure Check(const Name: string; Passed: Boolean);
 begin
@@ -36,8 +38,11 @@ end;
 function FakeReadSector(Context: Pointer; Lba: QWord;
   var Buffer: TBlockBuffer): Boolean;
 begin
+  Inc(ReadCalls);
   Result := False;
   if (Context = nil) or (Lba >= 16) then
+    Exit;
+  if (FailLba >= 0) and (Lba = QWord(FailLba)) then
     Exit;
   Buffer := PSectors(Context)^[Lba];
   Result := True;
@@ -61,6 +66,8 @@ var
 begin
   Checks := 0;
   Failures := 0;
+  FailLba := -1;
+  ReadCalls := 0;
   FillChar(Sectors, SizeOf(Sectors), 0);
   for I := 0 to High(Sectors) do
     FillChar(Sectors[I], SizeOf(TBlockBuffer), I + 1);
@@ -80,6 +87,21 @@ begin
   for I := 0 to 7 do
     Check('second block sector ' + IntToStr(I) + ' copied intact',
       SectorHasByte(Block, I * WSM_BLOCK_SIZE, WSM_BLOCK_SIZE, Byte(I + 9)));
+
+  { Failure at each LBA must not publish any part of the 4-KiB block. }
+  for I := 0 to 7 do
+  begin
+    FillChar(Block, SizeOf(Block), $AA);
+    FailLba := I;
+    ReadCalls := 0;
+    Check('rejects failed sector ' + IntToStr(I),
+      not WsmKomoraReadBlockFromSectors(@Source, 0, @Block[0]));
+    Check('failed sector ' + IntToStr(I) + ' leaves caller buffer unchanged',
+      SectorHasByte(Block, 0, SizeOf(Block), $AA));
+    Check('stops after failed sector ' + IntToStr(I),
+      ReadCalls = I + 1);
+  end;
+  FailLba := -1;
 
   Check('rejects a block outside device capacity',
     not WsmKomoraReadBlockFromSectors(@Source, 2, @Block[0]));
