@@ -98,6 +98,10 @@ wsm-komora-write-selftest: wsm_komora_write_selftest.pas wsm_komora_read.pas wsm
 	$(FPC) $(FPCFLAGS) -owsm-komora-write-selftest wsm_komora_write_selftest.pas
 	./wsm-komora-write-selftest
 
+wsm-komora-commit-selftest: wsm_komora_commit_selftest.pas wsm_komora_commit.pas wsm_komora_read.pas wsm_komora_write.pas wsm_komora_walk.pas wsm_komora_types.pas wsm_sha256.pas
+	$(FPC) $(FPCFLAGS) -owsm-komora-commit-selftest wsm_komora_commit_selftest.pas
+	./wsm-komora-commit-selftest
+
 wsm-fat32-selftest: wsm_fat32_selftest.pas wsm_fat32.pas bazar_sha256.pas
 	$(FPC) $(FPCFLAGS) -owsm-fat32-selftest wsm_fat32_selftest.pas
 	./wsm-fat32-selftest
@@ -485,7 +489,7 @@ wasi-smoke-bios: wasi-imports wsm-wasi-run
 	  --stdin-text "$(WASI_SMOKE_BIOS_INPUT)"
 
 clean: clean-extra-1 clean-extra-2
-	rm -f latunka-selftest-bin apchxi-selftest-bin text-profile-selftest-bin $(TARGETS) bazar-sign $(WASITARGETS) wsm-tui wsm-branch-freshness bazar-sha256-selftest wsm-komora-types-selftest bazar-manifest bazar-manifest-selftest bazar-package-id-selftest wsm-gen-vyshneva-theme bazar-guix-signature-selftest bazar-sign-selftest bazar-nar-selftest bazar-trust-selftest bazar-manager-gc-selftest bazar-manager-list-selftest bazar-narinfo-render-selftest wsm-preflight-selftest wsm-gen-uk-ide wsm-pascal-ua-selftest wsm-pascal-ua-smoke wsm_pascal_ua_smoke.generated.pas $(NARINFO_BINARY) ../../build/fpc/wsm_narinfo_to_release_urls.o ../../build/fpc/wsm_narinfo_to_release_urls.ppu ../../build/fpc/wsm_wasi_imports_check.o ../../build/fpc/wsm_wasi_imports_check.ppu wsm-sha256-selftest wsm-komora-selftest wsm-komora wsm-komora-write-selftest *.o *.ppu wsm-gpt-image-selftest wsm-fat32-selftest wsm-gpt-image bazar-system-manifest-selftest
+	rm -f latunka-selftest-bin apchxi-selftest-bin text-profile-selftest-bin $(TARGETS) bazar-sign $(WASITARGETS) wsm-tui wsm-branch-freshness bazar-sha256-selftest wsm-komora-types-selftest bazar-manifest bazar-manifest-selftest bazar-package-id-selftest wsm-gen-vyshneva-theme bazar-guix-signature-selftest bazar-sign-selftest bazar-nar-selftest bazar-trust-selftest bazar-manager-gc-selftest bazar-manager-list-selftest bazar-narinfo-render-selftest wsm-preflight-selftest wsm-gen-uk-ide wsm-pascal-ua-selftest wsm-pascal-ua-smoke wsm_pascal_ua_smoke.generated.pas $(NARINFO_BINARY) ../../build/fpc/wsm_narinfo_to_release_urls.o ../../build/fpc/wsm_narinfo_to_release_urls.ppu ../../build/fpc/wsm_wasi_imports_check.o ../../build/fpc/wsm_wasi_imports_check.ppu wsm-sha256-selftest wsm-komora-selftest wsm-komora wsm-komora-write-selftest wsm-komora-commit-selftest *.o *.ppu wsm-gpt-image-selftest wsm-fat32-selftest wsm-gpt-image bazar-system-manifest-selftest
 
 .PHONY: all bazar-sign wsm-wasi-run wasi wasi-imports wasi-imports-profile wasi-imports-preflight \
         wasi-imports-install wasi-imports-all wsm-wasi-imports-selftest wsm-wasi-imports-check wasi-smoke wasi-smoke-uefi wasi-smoke-bios \

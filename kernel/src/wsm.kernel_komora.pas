@@ -1,10 +1,11 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  K5: read-only місток від 512-байтових секторів до блоків «Комори» 4096 байтів.
+  K5: місток від 512-байтових секторів до блоків «Комори» 4096 байтів.
 
   wsm_komora_read лишається єдиним читачем формату. Цей модуль лише з'єднує його
   з VirtIO-blk, зберігає перевірений корінь і відкриває пакет/файл через API читача.
-  Запису тут навмисно немає. Дані з диска віддаються лише після перевірки SHA-256.
+  Пише лише wsm_komora_commit (нове покоління, старі блоки не змінюються) і лише
+  на том, що має пакет wsm.state. Дані з диска віддаються після перевірки SHA-256.
 }
 {$mode objfpc}{$H+}{$Q-}{$R-}{$POINTERMATH ON}{$CODEPAGE UTF8}
 unit wsm.kernel_komora;
@@ -13,6 +14,8 @@ interface
 
 uses
   wsm_block,
+  wsm_sha256,
+  wsm_komora_commit,
   wsm_komora_read,
   wsm_komora_types,
   wsm_virtio_blk;
@@ -21,8 +24,14 @@ type
   TKomoraSectorRead = function(Context: Pointer; Lba: QWord;
     var Buffer: TBlockBuffer): Boolean;
 
+  TKomoraSectorWrite = function(Context: Pointer; Lba: QWord;
+    const Buffer: TBlockBuffer): Boolean;
+  TKomoraSectorFlush = function(Context: Pointer): Boolean;
+
   TKomoraSectorSource = record
     ReadSector: TKomoraSectorRead;
+    WriteSector: TKomoraSectorWrite;  { nil = лише читання }
+    Flush: TKomoraSectorFlush;
     Context: Pointer;
     SectorCount: QWord;
   end;
@@ -47,6 +56,19 @@ function WsmKernelKomoraResolve(const Root: TKmBlockPtr;
 function WsmKernelKomoraReadFile(const Entry: TKmDirEntry;
   Offset, Count: QWord; Buffer: Pointer; out Got: QWord): Integer;
 
+{ Лічильник запусків у пакеті wsm.state (файл boots): доказ, що система пам'ятає.
+  Нема пакета - KmErrNotFound і жодного запису. Некоректний вміст (порожній файл,
+  сторонній байт, ведучий нуль, довжина понад 20 цифр, переповнення, High(QWord)) -
+  KmErrCorrupt і теж жодного запису: некоректний том не перезаписується іншим числом. }
+function WsmKernelKomoraCountBoot(out Boots: QWord): Integer;
+
+{ Налаштування: пакет wsm.settings, файл settings.conf. Писати можна лише після
+  того, як CountBoot знайшов wsm.state, тобто на власному томі системи. }
+function WsmKernelKomoraStateWritable: Boolean;
+function WsmKernelKomoraSettingsRead(Buffer: Pointer; Max: LongWord;
+  out Len: LongWord): Integer;
+function WsmKernelKomoraSettingsWrite(Data: Pointer; Len: LongWord): Integer;
+
 implementation
 
 type
@@ -56,6 +78,16 @@ var
   Source: TKomoraSectorSource;
   Volume: TKmVolume;
   VolumeOpen: Boolean = False;
+  StateFound: Boolean = False;
+  CommitWork: TKmCommitWork;
+
+const
+  StatePackage: AnsiString = 'wsm.state';
+  BootsName: AnsiString = 'boots';
+  SettingsPackage: AnsiString = 'wsm.settings';
+  SettingsName: AnsiString = 'settings.conf';
+  { High(QWord) = 18446744073709551615, тобто рівно 20 десяткових цифр. }
+  BootsMaxDigits = 20;
 
 function WsmKomoraReadBlockFromSectors(Context: Pointer; Block: QWord;
   Buf: Pointer): Boolean;
@@ -94,6 +126,51 @@ begin
   { Не публікуємо частковий блок, якщо будь-яке секторне читання відмовило. }
   Move(StagedBlock[0], PByte(Buf)[0], SizeOf(StagedBlock));
   Result := True;
+end;
+
+function WriteBlockToSectors(Context: Pointer; Block: QWord;
+  Buf: Pointer): Boolean;
+var
+  S: PKomoraSectorSource;
+  I: LongWord;
+  Sector: TBlockBuffer;
+begin
+  Result := False;
+  S := PKomoraSectorSource(Context);
+  if (not Assigned(S^.WriteSector)) or (Block >= S^.SectorCount div 8) then
+    Exit;
+  for I := 0 to 7 do
+  begin
+    Move(PByte(Buf)[PtrUInt(I) * WSM_BLOCK_SIZE], Sector[0], WSM_BLOCK_SIZE);
+    if not S^.WriteSector(S^.Context, Block * 8 + I, Sector) then
+      Exit;
+  end;
+  Result := True;
+end;
+
+function FlushSectors(Context: Pointer): Boolean;
+var
+  S: PKomoraSectorSource;
+begin
+  S := PKomoraSectorSource(Context);
+  Result := Assigned(S^.Flush) and S^.Flush(S^.Context);
+end;
+
+function WriteVirtioSector(Context: Pointer; Lba: QWord;
+  const Buffer: TBlockBuffer): Boolean;
+var
+  Error: TVirtioBlkError;
+begin
+  Result := (Context <> nil) and
+    WsmVirtioBlkWriteSector(PVirtioBlkDevice(Context)^, Lba, Buffer, Error);
+end;
+
+function FlushVirtio(Context: Pointer): Boolean;
+var
+  Error: TVirtioBlkError;
+begin
+  Result := (Context <> nil) and
+    WsmVirtioBlkFlush(PVirtioBlkDevice(Context)^, Error);
 end;
 
 function ReadVirtioSector(Context: Pointer; Lba: QWord;
@@ -152,7 +229,10 @@ begin
     Exit(KmErrArg);
 
   FillChar(DeviceSource, SizeOf(DeviceSource), 0);
+  StateFound := False;
   DeviceSource.ReadSector := @ReadVirtioSector;
+  DeviceSource.WriteSector := @WriteVirtioSector;
+  DeviceSource.Flush := @FlushVirtio;
   DeviceSource.Context := @Device;
   DeviceSource.SectorCount := Device.CapacitySectors;
   Result := WsmKernelKomoraOpenSource(DeviceSource, Generation, RingCount);
@@ -188,6 +268,133 @@ begin
   if Result <> KmOk then
     Exit;
   Result := KmExtentRead(Volume, Extent, Offset, Count, Buffer, Got);
+end;
+
+function PutAndReopen(const Key: TKmHash; const Name: AnsiString;
+  Data: Pointer; Len: LongWord): Integer;
+var
+  Reopened: Integer;
+begin
+  Result := KmPutFile(Volume, @WriteBlockToSectors, @FlushSectors, Key,
+    @Name[1], Length(Name), Data, Len, CommitWork);
+  { Хоч би чим скінчився запис, далі читаємо те, що справді на диску. }
+  VolumeOpen := False;
+  Reopened := KmOpen(Volume, @WsmKomoraReadBlockFromSectors, @Source,
+    Source.SectorCount div 8);
+  VolumeOpen := Reopened = KmOk;
+  if Result = KmOk then
+    Result := Reopened;
+end;
+
+{ Розбір лічильника: канонічний десятковий запис, без знака, без ведучих нулів.
+  Модуль зібраний без перевірки переповнення (директива Q-), тож переповнення
+  перевіряється явно до множення: інакше High(QWord) + 1 тихо став би нулем і
+  том перезаписався б ним. }
+function ParseBoots(Text: PByte; Len: QWord; out Boots: QWord): Integer;
+var
+  I: Integer;
+  Digit: QWord;
+begin
+  Boots := 0;
+  { Порожній файл не тотожний лічильнику 0: інакше втрачений вміст виглядав би
+    як перший запуск і перезаписувався одиницею. }
+  if Len = 0 then
+    Exit(KmErrCorrupt);
+  if Len > BootsMaxDigits then
+    Exit(KmErrCorrupt);
+  if (Len > 1) and (Text[0] = Ord('0')) then
+    Exit(KmErrCorrupt);
+  for I := 0 to Integer(Len) - 1 do
+  begin
+    if (Text[I] < Ord('0')) or (Text[I] > Ord('9')) then
+      Exit(KmErrCorrupt);
+    Digit := QWord(Text[I] - Ord('0'));
+    if Boots > (High(QWord) - Digit) div 10 then
+      Exit(KmErrCorrupt);
+    Boots := Boots * 10 + Digit;
+  end;
+  Result := KmOk;
+end;
+
+function WsmKernelKomoraCountBoot(out Boots: QWord): Integer;
+var
+  Key: TKmHash;
+  Root: TKmBlockPtr;
+  Entry: TKmDirEntry;
+  { 21 байт: 20 цифр найбільшого QWord плюс один, щоб відрізнити задовге
+    значення від найбільшого припустимого. }
+  Text: array[0..BootsMaxDigits] of Byte;
+  Got, Stored, Value: QWord;
+  N: Integer;
+begin
+  Boots := 0;
+  if not VolumeOpen then
+    Exit(KmErrNoVolume);
+  Sha256Buf(@StatePackage[1], Length(StatePackage), Key);
+  Result := WsmKernelKomoraPackage(Key, Root);
+  if Result <> KmOk then
+    Exit;
+  Result := WsmKernelKomoraResolve(Root, @BootsName[1], Length(BootsName), Entry);
+  if Result <> KmOk then
+    Exit;
+  Result := WsmKernelKomoraReadFile(Entry, 0, SizeOf(Text), @Text[0], Got);
+  if Result <> KmOk then
+    Exit;
+  Result := ParseBoots(@Text[0], Got, Stored);
+  if Result <> KmOk then
+    Exit;
+  { Інкрементувати High(QWord) нема куди: відмова, а не нуль. }
+  if Stored = High(QWord) then
+    Exit(KmErrCorrupt);
+  Boots := Stored + 1;
+
+  N := SizeOf(Text);
+  Value := Boots;
+  repeat
+    Dec(N);
+    Text[N] := Ord('0') + Value mod 10;
+    Value := Value div 10;
+  until (Value = 0) or (N = 0);
+  StateFound := True;
+  Result := PutAndReopen(Key, BootsName, @Text[N], SizeOf(Text) - N);
+end;
+
+function WsmKernelKomoraStateWritable: Boolean;
+begin
+  Result := VolumeOpen and StateFound;
+end;
+
+function WsmKernelKomoraSettingsRead(Buffer: Pointer; Max: LongWord;
+  out Len: LongWord): Integer;
+var
+  Key: TKmHash;
+  Root: TKmBlockPtr;
+  Entry: TKmDirEntry;
+  Got: QWord;
+begin
+  Len := 0;
+  if not VolumeOpen then
+    Exit(KmErrNoVolume);
+  Sha256Buf(@SettingsPackage[1], Length(SettingsPackage), Key);
+  Result := WsmKernelKomoraPackage(Key, Root);
+  if Result <> KmOk then
+    Exit;
+  Result := WsmKernelKomoraResolve(Root, @SettingsName[1], Length(SettingsName), Entry);
+  if Result <> KmOk then
+    Exit;
+  Result := WsmKernelKomoraReadFile(Entry, 0, Max, Buffer, Got);
+  if Result = KmOk then
+    Len := Got;
+end;
+
+function WsmKernelKomoraSettingsWrite(Data: Pointer; Len: LongWord): Integer;
+var
+  Key: TKmHash;
+begin
+  if not WsmKernelKomoraStateWritable then
+    Exit(KmErrNoVolume);
+  Sha256Buf(@SettingsPackage[1], Length(SettingsPackage), Key);
+  Result := PutAndReopen(Key, SettingsName, Data, Len);
 end;
 
 end.
