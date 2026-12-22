@@ -61,7 +61,7 @@ jobs:
           issue_endpoint="repos/$GH_REPOSITORY/issues/$PR_NUMBER"
           app_slug="$(gh api "$issue_endpoint" --jq '.performed_via_github_app.slug // empty')"
           if [ -n "$app_slug" ]; then
-            echo "::warning title=GitHub App attribution recorded::PR #$PR_NUMBER carries GitHub App attribution from '$app_slug'. This route is allowed for the connected owner account."
+            echo "::warning title=GitHub App attribution recorded::PR #$PR_NUMBER carries GitHub App attribution from '$app_slug'. This attribution is recorded as a warning and does not block CI."
             exit 0
           fi
 
