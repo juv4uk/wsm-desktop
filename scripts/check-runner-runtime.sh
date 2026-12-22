@@ -128,7 +128,7 @@ for file in .github/workflows/*.yml .github/workflows/*.yaml; do
          grep -Eq '^permissions:[[:space:]]*$' "$file" &&
          grep -Eq '^[[:space:]]+[a-z-]+:[[:space:]]+read[[:space:]]*$' "$file" &&
          grep -Fq 'gh api ' "$file" &&
-         grep -Eq '^  (pull_request_target|issues|issue_comment|pull_request_review|pull_request_review_comment):' "$file" &&
+         grep -Eq '^  (pull_request_target|issues|issue_comment|pull_request_review|pull_request_review_comment|workflow_dispatch):' "$file" &&
          ! grep -Eq '^  pull_request:[[:space:]]*$|^[[:space:]]+[a-z-]+:[[:space:]]+write[[:space:]]*$|^[[:space:]]*permissions:[[:space:]]*(write-all|read-all)[[:space:]]*$|^[[:space:]]*-[[:space:]]*uses:|actions/checkout@|(^|[[:space:]])(curl|wget|git)[[:space:]]' "$file"; then
         metadata_only_workflow=1
       fi
