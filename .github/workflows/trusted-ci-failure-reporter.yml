@@ -26,6 +26,45 @@ jobs:
     permissions:
       actions: read
     steps:
+      - name: Set FPC-only command path
+        shell: bash
+        run: |
+          set -euo pipefail
+          deny_dir="$RUNNER_TEMP/wsm-fpc-only-bin"
+          mkdir -p "$deny_dir"
+          cat > "$deny_dir/deny-python" <<'SH'
+          #!/bin/sh
+          printf 'WSM FPC-only runner policy: blocked command: %s\\n' "${0##*/}" >&2
+          exit 126
+          SH
+          chmod 0755 "$deny_dir/deny-python"
+          py=py''thon
+          pypy=py''py
+          pip=p''ip
+          for name in "$py" "${py}2" "${py}3" "${py}2-config" "${py}3-config" "$pypy" "${pypy}2" "${pypy}3" "$pip" "${pip}2" "${pip}3"; do
+            ln -sf deny-python "$deny_dir/$name"
+          done
+          for suffix in 8 9 10 11 12 13 14; do
+            ln -sf deny-python "$deny_dir/${py}3.$suffix"
+            ln -sf deny-python "$deny_dir/${pip}3.$suffix"
+          done
+          for suffix in 9 10 11; do
+            ln -sf deny-python "$deny_dir/${pypy}3.$suffix"
+          done
+          export PATH="$deny_dir:$PATH"
+          for name in "$py" "${py}3" "${py}3.14" "${pypy}3.11" "$pip" "${pip}3.14"; do
+            command -v "$name" >/dev/null
+            set +e
+            "$name" --version >/dev/null 2>&1
+            status=$?
+            set -e
+            test "$status" -eq 126 || {
+              printf 'FPC-ONLY-RUNNER-FAIL command=%s status=%s\\n' "$name" "$status" >&2
+              exit 1
+            }
+          done
+          printf '%s\\n' "$deny_dir" >> "$GITHUB_PATH"
+          echo 'FPC-ONLY-RUNNER-PASS aliases locked'
       - name: Add failure details to the Actions summary
         env:
           GH_TOKEN: ${{ github.token }}
