@@ -43,6 +43,9 @@ function WsmKernelKomoraOpenGptPartition(const SectorSource: TKomoraSectorSource
 { Відкрити том на VirtIO і перевірити чинний корінь та таблицю кілець. Тільки читання. }
 function WsmKernelKomoraOpen(var Device: TVirtioBlkDevice;
   out Generation, RingCount: QWord): Integer;
+function WsmKernelKomoraOpenGptDevice(var Device: TVirtioBlkDevice;
+  out FirstLba, PartitionSectors, Generation, RingCount: QWord;
+  out GptError: TGptError): Integer;
 
 { Доступ до вже перевіреного тому. Повертає коди Km*. }
 function WsmKernelKomoraPackage(const Key: TKmHash;
@@ -209,15 +212,17 @@ begin
   Result := WsmKernelKomoraOpenSource(PartSource, Generation, RingCount);
 end;
 
-function WsmKernelKomoraOpen(var Device: TVirtioBlkDevice;
-  out Generation, RingCount: QWord): Integer;
+function WsmKernelKomoraOpenGptDevice(var Device: TVirtioBlkDevice;
+  out FirstLba, PartitionSectors, Generation, RingCount: QWord;
+  out GptError: TGptError): Integer;
 var
   DeviceSource: TKomoraSectorSource;
-  FirstLba, PartitionSectors: QWord;
-  GptError: TGptError;
 begin
+  FirstLba := 0;
+  PartitionSectors := 0;
   Generation := 0;
   RingCount := 0;
+  GptError := gpeArgument;
   if not Device.Ready then
     Exit(KmErrArg);
   FillChar(DeviceSource, SizeOf(DeviceSource), 0);
@@ -225,6 +230,16 @@ begin
   DeviceSource.Context := @Device;
   DeviceSource.SectorCount := Device.CapacitySectors;
   Result := WsmKernelKomoraOpenGptPartition(DeviceSource, FirstLba,
+    PartitionSectors, Generation, RingCount, GptError);
+end;
+
+function WsmKernelKomoraOpen(var Device: TVirtioBlkDevice;
+  out Generation, RingCount: QWord): Integer;
+var
+  FirstLba, PartitionSectors: QWord;
+  GptError: TGptError;
+begin
+  Result := WsmKernelKomoraOpenGptDevice(Device, FirstLba,
     PartitionSectors, Generation, RingCount, GptError);
 end;
 
