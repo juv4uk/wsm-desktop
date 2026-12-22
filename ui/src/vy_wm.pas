@@ -2240,7 +2240,10 @@ begin
     Exit;
   DlgInit(Wm.AccessDlg);
   Wm.AccessDlg.CancelCmd := 2;
-  DlgLabel(Wm.AccessDlg, 8, 6, 'Що дозволено агентові');
+  if AgentProfile.Stopped then
+    DlgLabel(Wm.AccessDlg, 8, 6, 'Агента зупинено')
+  else
+    DlgLabel(Wm.AccessDlg, 8, 6, 'Що дозволено агентові');
   L := DlgList(Wm.AccessDlg, 8, 18, 140, 84);
   for R := Low(TAgentRight) to High(TAgentRight) do
     DlgListAdd(Wm.AccessDlg, L, AccessRightUa[R] + ': ' + AccessLevelUa[AgentProfile.Level[R]]);
@@ -2253,6 +2256,10 @@ begin
   Wm.AccessDlg.Ctl[M].Sel := Ord(AgentProfile.Level[TAgentRight(Wm.AccessSel)]);
   DlgButton(Wm.AccessDlg, 8, 108, 72, 'Призначити', 1, True);
   DlgButton(Wm.AccessDlg, 86, 108, 72, 'Закрити', 2, False);
+  if AgentProfile.Stopped then
+    DlgButton(Wm.AccessDlg, 164, 108, 60, 'Пустити', 3, False)
+  else
+    DlgButton(Wm.AccessDlg, 164, 108, 60, 'Зупинити', 3, False);
   OpenDlgWindow(Wm, 232, 130, @Wm.AccessDlg, 'Доступ агентів', Wm.AccessId, Damage);
 end;
 
@@ -2287,6 +2294,15 @@ begin
       begin
         RemoveWindow(Wm, I, Damage);
         Wm.AccessId := 0;
+      end;
+    3:
+      begin
+        { вимикач агента: одним жестом, рівні прав лишаються }
+        AccessStop(AgentProfile, not AgentProfile.Stopped, asGui);
+        Wm.AccessApply := True;
+        RemoveWindow(Wm, I, Damage);
+        Wm.AccessId := 0;
+        WmAccessOpen(Wm, Damage);
       end;
   end;
 end;
