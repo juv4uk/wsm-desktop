@@ -1,8 +1,8 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 WSM Desktop authors }
 { Самотест wsm_komora_commit: запис, заміна, багато поколінь, зникнення живлення
-  на кожному записі (зокрема з наполовину записаним блоком) і відкат на старше
-  покоління, який переживає повторне відкриття тому. Том у пам'яті. }
+  на кожному записі (зокрема з наполовину записаним блоком), відкат на старше
+  покоління і великі файли з деревом хешів. Том у пам'яті. }
 {$mode objfpc}{$H+}{$CODEPAGE UTF8}
 program wsm_komora_commit_selftest;
 
@@ -94,6 +94,31 @@ begin
     P := @Content[1];
   Result := KmPutFile(Vol, @DiskWrite, @DiskFlush, Key(Pkg), @Name[1], Length(Name),
     P, Length(Content), Work);
+end;
+
+{ Вміст заданого розміру з передбачуваним візерунком: будь-яка підміна байта
+  видна в порівнянні. }
+function Content(Size, Seed: Integer): string;
+var
+  I: Integer;
+begin
+  SetLength(Result, Size);
+  for I := 1 to Size do
+    Result[I] := AnsiChar(Ord('a') + ((I * 7 + Seed * 13) mod 26));
+end;
+
+{ Розкладка файла в уже відкритому томі: блоки даних і дерево. }
+function FileExtent(const Pkg, Name: string; out Ext: TKmExtent): Boolean;
+var
+  Root: TKmBlockPtr;
+  E: TKmDirEntry;
+begin
+  Result := False;
+  if KmIndexLookup(Vol, Key(Pkg), Root) <> KmOk then
+    Exit;
+  if KmResolve(Vol, Root, @Name[1], Length(Name), E) <> KmOk then
+    Exit;
+  Result := KmOpenFile(Vol, E.Child, E.Mode, Ext) = KmOk;
 end;
 
 { Вміст файла пакета в уже відкритому томі; '<none>' якщо його нема. }
@@ -308,6 +333,111 @@ begin
   Check(Done and (Cut > 3), 'відкат-обрив: перебрано всі точки обриву');
 end;
 
+{ Великий файл: межа вбудованого, один блок даних, кілька блоків, дерево. }
+procedure Large;
+const
+  Sizes: array[0..6] of Integer = (3840, 3841, 4096, 4097, 8192, 524288, 524289);
+var
+  I: Integer;
+  Src, Back: string;
+  Name_: string;
+  Ext: TKmExtent;
+begin
+  for I := 0 to High(Sizes) do
+  begin
+    Str(Sizes[I], Name_);
+    Format_;
+    Src := Content(Sizes[I], I);
+    Check(Put('big', 'big.bin', Src) = KmOk, 'великий файл: запис ' + Name_);
+    Check(Open = KmOk, 'великий файл: відкриття ' + Name_);
+    Back := Get('big', 'big.bin');
+    Check(Back = Src, 'великий файл: вміст після повторного відкриття ' + Name_);
+    Check(Length(Back) = Sizes[I], 'великий файл: довжина ' + Name_);
+  end;
+
+  { Заміна великого файла великим і малим, і навпаки. }
+  Format_;
+  Src := Content(9000, 1);
+  Check(Put('big', 'big.bin', Src) = KmOk, 'великий: перший запис');
+  Src := Content(5000, 2);
+  Check(Put('big', 'big.bin', Src) = KmOk, 'великий: заміна великим');
+  Check((Open = KmOk) and (Get('big', 'big.bin') = Src), 'великий: заміна читається');
+  Src := Content(10, 3);
+  Check(Put('big', 'big.bin', Src) = KmOk, 'великий: заміна малим');
+  Check((Open = KmOk) and (Get('big', 'big.bin') = Src), 'великий: малий після великого');
+
+  { Побиття байта в блоці даних мусить ловитися ланцюгом хешів. }
+  Format_;
+  Src := Content(3 * KmBlockSize, 4);
+  Check(Put('big', 'big.bin', Src) = KmOk, 'побиття: запис');
+  Check(Open = KmOk, 'побиття: том відкривається');
+  Check(FileExtent('big', 'big.bin', Ext), 'побиття: заголовок файла читається');
+  Disk.Data[Ext.DataBlock * KmBlockSize + 100] :=
+    Disk.Data[Ext.DataBlock * KmBlockSize + 100] xor $FF;
+  Check(Open = KmOk, 'побиття: том відкривається після псування');
+  Check(Get('big', 'big.bin') = '<broken>', 'побиття блока даних дає помилку хешу');
+
+  { Побиття байта в блоці дерева теж ловиться. }
+  Format_;
+  Src := Content(3 * KmBlockSize, 5);
+  Check(Put('big', 'big.bin', Src) = KmOk, 'побиття дерева: запис');
+  Check(Open = KmOk, 'побиття дерева: том відкривається');
+  Check(FileExtent('big', 'big.bin', Ext), 'побиття дерева: заголовок читається');
+  Check(Ext.TreeBlock <> 0, 'побиття дерева: дерево на місці');
+  Disk.Data[Ext.TreeBlock * KmBlockSize + 5] :=
+    Disk.Data[Ext.TreeBlock * KmBlockSize + 5] xor $FF;
+  Check(Open = KmOk, 'побиття дерева: том відкривається після псування');
+  Check(Get('big', 'big.bin') = '<broken>', 'побиття блока дерева дає помилку хешу');
+
+  { Місця не стає: відмова, том цілий. }
+  Format_;
+  Src := Content(1000 * KmBlockSize, 6);
+  Check(Put('big', 'big.bin', Src) = KmErrLimit, 'великий файл без місця відмовляє');
+  Check((Open = KmOk) and (Get('big', 'big.bin') = '<none>'),
+    'відмова великого файла не зіпсувала том');
+end;
+
+{ Обрив живлення на кожному записі великого файла: старий або новий вміст. }
+procedure LargeCuts(Torn: Boolean);
+var
+  Cut, R: Integer;
+  Before: array of Byte;
+  Old_, New_, Now_: string;
+  Done: Boolean;
+begin
+  Format_;
+  Check(Put('note', 'note.txt', 'memo') = KmOk, 'великий обрив: підготовка');
+  Old_ := Content(5 * KmBlockSize, 7);
+  Check(Put('big', 'big.bin', Old_) = KmOk, 'великий обрив: старий файл');
+  New_ := Content(4 * KmBlockSize, 8);
+  Before := Copy(Disk.Data);
+  Cut := 0;
+  Done := False;
+  repeat
+    Disk.Data := Copy(Before);
+    Disk.Writes := 0;
+    Disk.Dead := False;
+    Disk.CutAt := Cut;
+    Disk.Torn := Torn;
+    Check(Open = KmOk, 'великий обрив: відкриття перед записом');
+    R := Put('big', 'big.bin', New_);
+    Done := R = KmOk;
+    Disk.Dead := False;
+    Disk.CutAt := -1;
+    Check(Open = KmOk, 'великий обрив: том відкривається');
+    Now_ := Get('big', 'big.bin');
+    Check((Now_ = Old_) or (Now_ = New_), 'великий обрив: старий або новий, не інше');
+    Check(Get('note', 'note.txt') = 'memo', 'великий обрив: сусідній пакет цілий');
+    if Done then
+      Check(Now_ = New_, 'великий обрив: успішний запис видно');
+    Check(Put('after', 'after.txt', 'a') = KmOk, 'великий обрив: запис після обриву');
+    Check((Open = KmOk) and (Get('after', 'after.txt') = 'a'),
+      'великий обрив: читання після обриву');
+    Inc(Cut);
+  until Done or (Cut > 100);
+  Check(Done and (Cut > 5), 'великий обрив: перебрано всі точки обриву');
+end;
+
 begin
   Basics;
   PowerCuts(False);
@@ -315,6 +445,9 @@ begin
   Rollback;
   RollbackCuts(False);
   RollbackCuts(True);
+  Large;
+  LargeCuts(False);
+  LargeCuts(True);
   if Failures > 0 then
     Halt(1);
   WriteLn('wsm-komora-commit-selftest: PASS (', Checks, ' перевірок)');
