@@ -14,6 +14,27 @@ CHART_DIR=docs/complexity/packages
 HEAD_SHA=$(git rev-parse HEAD)
 TAB=$(printf '\t')
 
+validate_registry() {
+  while IFS=' ' read -r full_id narinfo; do
+    [ -n "$full_id" ] || continue
+    found=
+    while IFS='|' read -r package_id name color metric unit source method; do
+      case "$package_id" in
+        ''|'#'*) continue ;;
+      esac
+      case "$full_id" in
+        "$package_id"-[0-9]*) found=yes ;;
+      esac
+    done < "$REGISTRY"
+    if [ "$found" != yes ]; then
+      printf '%s\n' "Немає кольору й графіка для пакета $full_id: додайте його до $REGISTRY." >&2
+      return 1
+    fi
+  done < bazar/index.txt
+}
+
+validate_registry
+
 mkdir -p "$CSV_DIR" "$CHART_DIR"
 TMP_DIR=$(mktemp -d /tmp/wsm-package-complexity.XXXXXX)
 trap 'rm -rf "$TMP_DIR"' 0 HUP INT TERM
