@@ -16,7 +16,7 @@
 | :--- | :--- | :--- |
 | UI та оболонка | `ui/src/vy_*`, `ui/tests/` | Перший фізичний boot 20.12.2026 підтверджено власником. QEMU довів перемикання логічного полотна 960×540 ↔ 480×270, автоматичний відкат і явне підтвердження (PR #2824, K2 PASS); це не доводить фізичного GOP modesetting або H170 input acceptance. |
 | Інсталятор | `ui/src/vy_install*.pas`, `tools/pascal/wsm_install*.pas` | Єдине user-facing керування - GUI "Вишні"; нині preview-only, production lifecycle та APPLY відсутні. |
-| Ядро й образ | `kernel/`, `kernel/build-uefi-image.sh`, [матриця паритету](NATIVE-KERNEL-PARITY.md) | FPC UEFI image та QEMU logical-canvas acceptance PASS (#2824); фізичний GOP mode selection ще потребує pre-boot config і H170 owner proof. USB HID, physical input, мережа, живлення та повна storage/filesystem вертикаль не сертифіковані. |
+| Ядро й образ | `kernel/`, `kernel/build-uefi-image.sh`, [матриця паритету](NATIVE-KERNEL-PARITY.md) | Додано FPC-generated pre-boot GOP minimum 1920×1080, строгий kernel BootInfo guard і QEMU acceptance для точного Full HD; результат фізичного H170 mode acceptance ще pending. QEMU frame verifier перевіряє масштаб полотна ×1..×4. USB HID, physical input, мережа, живлення та повна storage/filesystem вертикаль не сертифіковані. |
 | Пакети | `tools/pascal/bazar*.pas`, `/bazar`, `wsm/packages/` | Bazar/NAR self-tests не доводять повний system install, persistent generations або physical storage. |
 | CI та збірка | `.github/workflows/fpc-*.yml`, `bazar.yml` | Активна лінія FPC + Bazar; Guix channel/substitutes не є required build path. |
 | WASM/WASI | `tools/pascal/vy_wasm*`, `docs/WASI*.md` | CI збирає declared FPC `wasip1` modules; byte-exact witness є для конкретного fixture, не для повного user app runtime. |
