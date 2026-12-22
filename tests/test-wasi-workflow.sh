@@ -50,6 +50,24 @@ grep -Fq 'wabt' "$workflow"
 grep -Fq 'bash tests/test-wasi-float-check.sh' "$workflow"
 grep -Fq 'Report float types and opcodes in WASI modules' "$workflow"
 grep -Fq 'bash tests/check-wasi-float.sh --report "$module"' "$workflow"
+
+# FPC не створює каталог для -FU сам: якщо його немає, компілятор падає з
+# «Can't create object file ... (error code: 2)» і крок червоніє назавжди, а не
+# флакає. Саме так main почервонів 22.12 у кроці звіту float, коли -FU з'явився
+# без mkdir. Тримаємо правило: кожен каталог юнітів у workflow має свій mkdir -p.
+unit_dirs="$(grep -o -- '-FU[A-Za-z0-9_./"$@{}-]*' "$workflow" | sed 's/^-FU//; s/"//g' | sort -u)"
+test -n "$unit_dirs"
+created_dirs="$(grep -F 'mkdir -p' "$workflow" \
+  | tr -s ' \t' '\n\n' \
+  | sed 's/^"//; s/"$//' \
+  | grep -vx -- 'mkdir\|-p' || true)"
+while IFS= read -r unit_dir; do
+  [ -n "$unit_dir" ] || continue
+  if ! printf '%s\n' "$created_dirs" | grep -Fxq -- "$unit_dir"; then
+    echo "unit directory '$unit_dir' is used by -FU but never created with mkdir -p" >&2
+    exit 1
+  fi
+done <<< "$unit_dirs"
 grep -Fq 'make -C "$rtl_objpas" all' "$workflow"
 grep -Fq 'fpmkunit="$FPC_SOURCE_DIR/packages/fpmkunit"' "$workflow"
 grep -Fq 'make -C "$fpmkunit" bootstrap FPC="$FPC_SOURCE_DIR/compiler/ppc"' "$workflow"

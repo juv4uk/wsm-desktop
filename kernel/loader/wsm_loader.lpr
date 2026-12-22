@@ -5,7 +5,7 @@
 
   Читає kernel-x86_64 з кореня того ж тому, кладе його сегменти у верхню
   половину адрес, відображає всю фізичну пам'ять (не менше 4 ГіБ) зі зсувом,
-  обирає екран 1920x1080 (якщо його немає, лишає поточний), складає BootInfo
+  лишає поточний режим екрана прошивки, складає BootInfo
   у тих зсувах, які читає wsm.bootinfo / wsm.memmap, і передає керування ядру
   з вказівником на BootInfo в RDI.
 
@@ -24,8 +24,6 @@ const
   Writable = 2;
   Large = $80;
   AddressMask = QWord($000FFFFFFFFFF000);
-  WantWidth = 1920;
-  WantHeight = 1080;
   MapBytes = 64 * 1024;
   MaxRegions = 256;
 
@@ -371,26 +369,11 @@ var
   Gop: ^TGop;
   Iface: Pointer;
   Mode: PModeInfo;
-  Size: PtrUInt;
-  N: LongWord;
 begin
   Iface := nil;
   if Boot^.LocateProtocol(GuidGop, nil, Iface) <> 0 then
     Halt_('WSM-LOADER FAIL: no GOP');
   Gop := Iface;
-  N := 0;
-  while N < Gop^.Mode^.MaxMode do
-  begin
-    Mode := nil;
-    Size := 0;
-    if (Gop^.QueryMode(Gop, N, Size, Mode) = 0) and (Mode^.Width = WantWidth) and
-       (Mode^.Height = WantHeight) and (Mode^.PixelFormat <= 1) then
-    begin
-      Gop^.SetMode(Gop, N);
-      Break;
-    end;
-    Inc(N);
-  end;
   Mode := Gop^.Mode^.Info;
   if Mode^.PixelFormat > 1 then
     Halt_('WSM-LOADER FAIL: pixel format');

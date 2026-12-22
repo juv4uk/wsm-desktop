@@ -9,6 +9,7 @@ program wsm_kernel_komora_selftest;
 uses
   SysUtils,
   wsm_block,
+  wsm_sha256,
   wsm.kernel_komora,
   wsm_komora_read,
   wsm_komora_build,
@@ -20,6 +21,11 @@ type
   PSectors = ^TSectors;
 
 var
+  { Образ тома для перевірки лічильника запусків: читання й запис ідуть через
+    ту саму межу, що в ядрі, але в пам'ять, тож видно і вміст, і сам факт запису. }
+  BootsImage: array of Byte;
+  BootsWrites: LongInt;
+  BootsFlushes: LongInt;
   Sectors: TSectors;
   Source: TKomoraSectorSource;
   Block: array[0..4095] of Byte;
@@ -70,6 +76,142 @@ begin
     Exit;
   Move(Builder.Image[PtrUInt(Offset)], Buffer[0], SizeOf(Buffer));
   Result := True;
+end;
+
+function BootsReadSector(Context: Pointer; Lba: QWord;
+  var Buffer: TBlockBuffer): Boolean;
+var
+  Offset: QWord;
+begin
+  Result := False;
+  Offset := Lba * WSM_BLOCK_SIZE;
+  if (Offset + WSM_BLOCK_SIZE) > QWord(Length(BootsImage)) then
+    Exit;
+  Move(BootsImage[PtrUInt(Offset)], Buffer[0], SizeOf(Buffer));
+  Result := True;
+end;
+
+function BootsWriteSector(Context: Pointer; Lba: QWord;
+  const Buffer: TBlockBuffer): Boolean;
+var
+  Offset: QWord;
+begin
+  Inc(BootsWrites);
+  Result := False;
+  Offset := Lba * WSM_BLOCK_SIZE;
+  if (Offset + WSM_BLOCK_SIZE) > QWord(Length(BootsImage)) then
+    Exit;
+  Move(Buffer[0], BootsImage[PtrUInt(Offset)], SizeOf(Buffer));
+  Result := True;
+end;
+
+function BootsFlushSectors(Context: Pointer): Boolean;
+begin
+  Inc(BootsFlushes);
+  Result := True;
+end;
+
+{ Том із єдиним пакетом wsm.state і файлом boots заданого вмісту. }
+function BuildBootsVolume(const Content: RawByteString): TKomoraBuilder;
+var
+  Name: AnsiString;
+  Key: TKmHash;
+  Root: TKbNode;
+begin
+  Name := 'wsm.state';
+  Sha256Buf(@Name[1], Length(Name), Key);
+  Result := TKomoraBuilder.Create(256);
+  Root := TKbNode.Create(KmKindDir, '');
+  Root.AddFile('boots', Content, False);
+  Result.AddPackage(Key, Root);
+  Result.Commit('gen1');
+end;
+
+procedure LoadBootsVolume(const Content: RawByteString);
+var
+  Builder: TKomoraBuilder;
+  Generation, Rings: QWord;
+begin
+  Builder := BuildBootsVolume(Content);
+  try
+    SetLength(BootsImage, Length(Builder.Image));
+    Move(Builder.Image[0], BootsImage[0], Length(Builder.Image));
+    BootsWrites := 0;
+    BootsFlushes := 0;
+    Source.ReadSector := @BootsReadSector;
+    Source.WriteSector := @BootsWriteSector;
+    Source.Flush := @BootsFlushSectors;
+    Source.Context := nil;
+    Source.SectorCount := Builder.Total * 8;
+    Check('boots volume opens through the kernel sector API',
+      WsmKernelKomoraOpenSource(Source, Generation, Rings) = KmOk);
+  finally
+    Builder.Free;
+  end;
+end;
+
+{ Лічильник запусків: кожен некоректний вміст мусить дати відмову без запису,
+  а коректний — рівно одне збільшення, яке переживає повторне читання. }
+procedure CheckBootsCounter;
+var
+  Boots: QWord;
+
+  procedure ExpectRefused(const What: string; const Content: RawByteString);
+  begin
+    LoadBootsVolume(Content);
+    Boots := 0;
+    Check('boots refuses ' + What + ' as corrupt',
+      WsmKernelKomoraCountBoot(Boots) = KmErrCorrupt);
+    Check('boots refused ' + What + ' reports no counter', Boots = 0);
+    Check('boots refused ' + What + ' writes nothing and flushes nothing',
+      (BootsWrites = 0) and (BootsFlushes = 0));
+  end;
+
+  procedure ExpectAccepted(const What: string; const Content: RawByteString;
+    Expected: QWord);
+  begin
+    LoadBootsVolume(Content);
+    Boots := 0;
+    Check('boots accepts ' + What,
+      (WsmKernelKomoraCountBoot(Boots) = KmOk) and (Boots = Expected));
+    Check('boots accepted ' + What + ' writes a new generation',
+      BootsWrites > 0);
+  end;
+
+begin
+  ExpectRefused('an empty file', '');
+  ExpectRefused('a letter', 'garbage');
+  ExpectRefused('an inner junk byte', '1x2');
+  ExpectRefused('a trailing newline', '5'#10);
+  ExpectRefused('a leading zero', '007');
+  ExpectRefused('a minus sign', '-1');
+  ExpectRefused('a plus sign', '+1');
+  ExpectRefused('a trailing space', '1 ');
+  ExpectRefused('21 digits', '100000000000000000000');
+  ExpectRefused('a value above High(QWord)', '99999999999999999999');
+  ExpectRefused('High(QWord) itself', '18446744073709551615');
+
+  ExpectAccepted('zero', '0', 1);
+  ExpectAccepted('nine', '9', 10);
+  ExpectAccepted('ten', '10', 11);
+  ExpectAccepted('ninety-nine', '99', 100);
+  ExpectAccepted('a hundred', '100', 101);
+  ExpectAccepted('High(QWord) minus one', '18446744073709551614', High(QWord));
+
+  { Том зараз містить High(QWord): інкрементувати нема куди, а мовчазний нуль
+    тут був би втратою доказу, що система пам'ятає запуски. }
+  Boots := 0;
+  Check('boots refuses to increment a stored High(QWord)',
+    WsmKernelKomoraCountBoot(Boots) = KmErrCorrupt);
+  Check('boots reports no counter after refusing High(QWord)', Boots = 0);
+
+  LoadBootsVolume('41');
+  Boots := 0;
+  Check('boots increments the stored value',
+    (WsmKernelKomoraCountBoot(Boots) = KmOk) and (Boots = 42));
+  Boots := 0;
+  Check('boots reads back what the previous boot wrote',
+    (WsmKernelKomoraCountBoot(Boots) = KmOk) and (Boots = 43));
 end;
 
 function BufferEqualsText(const Data: array of Byte;
@@ -223,6 +365,7 @@ begin
     not WsmKomoraReadBlockFromSectors(@Source, 1, @Block[0]));
 
   CheckKomoraFileRead;
+  CheckBootsCounter;
 
   WriteLn('WSM_KERNEL_KOMORA_SELFTEST checks=', Checks,
     ' failures=', Failures);
