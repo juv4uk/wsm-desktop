@@ -4,8 +4,10 @@
 # Stage 0 versus Stage 1 is diagnostic: their ELF layouts may differ.
 set -eu
 
-compiler=${1:?usage: $0 COMPILER [SOURCE_DIR]}
+compiler=${1:?usage: $0 COMPILER [SOURCE_DIR [FPC [FPCFLAGS...]]]}
 source_dir=${2:-kistochka}
+fpc=${3:-}
+if [ $# -ge 3 ]; then shift 3; else set --; fi
 
 case "$compiler" in
   /*) ;;
@@ -67,3 +69,12 @@ fi
 bytes=$(wc -c < "$tmp_dir/stage1" | tr -d '[:space:]')
 digest=$(sha256sum "$tmp_dir/stage1" | sed 's/ .*//')
 echo "KISTOCHKA-STAGE-CHAIN-PASS bytes=$bytes sha256=$digest"
+
+# Тотожність Stage 1 і Stage 2 доводить лише відтворюваність: компілятор із
+# помилкою відтворює себе так само добре. Тому самозібрана Кісточка мусить
+# ще й пройти ті самі порівняння з FPC, що й зібрана FPC.
+if [ -n "$fpc" ]; then
+  sh "$source_dir/tests/codegen.sh" "$tmp_dir/stage1" "$fpc" "$source_dir/compat/codegen" "$@" -Mfpc
+  sh "$source_dir/tests/codegen.sh" "$tmp_dir/stage1" "$fpc" "$source_dir/compat/objfpc" "$@"
+  echo 'KISTOCHKA-STAGE1-BEHAVIOUR-PASS'
+fi
