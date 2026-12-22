@@ -255,91 +255,91 @@ build/fontdata-selftest: tests/vy_fontdata_selftest.lpr
 # Ще 22 самотести лежали в дереві без жодного запускача: ні в цьому
 # Makefile, ні в workflow. Компілятор їх не бачив, тож «зелений CI» про них
 # не казав нічого. Кожен перевірено локально перед тим, як додати сюди.
-build/action-dispatch-selftest: tests/vy_action_dispatch_selftest.lpr
+build/action-dispatch-selftest: tests/vy_action_dispatch_selftest.lpr $(SRC)
 	mkdir -p build
 	$(FPC) $(FPCFLAGS) -Fu./src -Fu../tools/pascal -obuild/action-dispatch-selftest tests/vy_action_dispatch_selftest.lpr
 
-build/actions-search-selftest: tests/vy_actions_search_selftest.lpr
+build/actions-search-selftest: tests/vy_actions_search_selftest.lpr $(SRC)
 	mkdir -p build
 	$(FPC) $(FPCFLAGS) -Fu./src -Fu../tools/pascal -obuild/actions-search-selftest tests/vy_actions_search_selftest.lpr
 
-build/app-search-selftest: tests/vy_app_search_selftest.lpr
+build/app-search-selftest: tests/vy_app_search_selftest.lpr $(SRC)
 	mkdir -p build
 	$(FPC) $(FPCFLAGS) -Fu./src -Fu../tools/pascal -obuild/app-search-selftest tests/vy_app_search_selftest.lpr
 
-build/boot-report-selftest: tests/vy_boot_report_selftest.lpr
+build/boot-report-selftest: tests/vy_boot_report_selftest.lpr $(SRC)
 	mkdir -p build
 	$(FPC) $(FPCFLAGS) -Fu./src -Fu../tools/pascal -obuild/boot-report-selftest tests/vy_boot_report_selftest.lpr
 
-build/drag-selftest: tests/vy_drag_selftest.lpr
+build/drag-selftest: tests/vy_drag_selftest.lpr $(SRC)
 	mkdir -p build
 	$(FPC) $(FPCFLAGS) -Fu./src -Fu../tools/pascal -obuild/drag-selftest tests/vy_drag_selftest.lpr
 
-build/drop-selftest: tests/vy_drop_selftest.lpr
+build/drop-selftest: tests/vy_drop_selftest.lpr $(SRC)
 	mkdir -p build
 	$(FPC) $(FPCFLAGS) -Fu./src -Fu../tools/pascal -obuild/drop-selftest tests/vy_drop_selftest.lpr
 
-build/easter-selftest: tests/vy_easter_selftest.lpr
+build/easter-selftest: tests/vy_easter_selftest.lpr $(SRC)
 	mkdir -p build
 	$(FPC) $(FPCFLAGS) -Fu./src -Fu../tools/pascal -obuild/easter-selftest tests/vy_easter_selftest.lpr
 
-build/editor-actions-selftest: tests/vy_editor_actions_selftest.lpr
+build/editor-actions-selftest: tests/vy_editor_actions_selftest.lpr $(SRC)
 	mkdir -p build
 	$(FPC) $(FPCFLAGS) -Fu./src -Fu../tools/pascal -obuild/editor-actions-selftest tests/vy_editor_actions_selftest.lpr
 
-build/editor-close-selftest: tests/vy_editor_close_selftest.lpr
+build/editor-close-selftest: tests/vy_editor_close_selftest.lpr $(SRC)
 	mkdir -p build
 	$(FPC) $(FPCFLAGS) -Fu./src -Fu../tools/pascal -obuild/editor-close-selftest tests/vy_editor_close_selftest.lpr
 
-build/editor-diag-goto-selftest: tests/vy_editor_diag_goto_selftest.lpr
+build/editor-diag-goto-selftest: tests/vy_editor_diag_goto_selftest.lpr $(SRC)
 	mkdir -p build
 	$(FPC) $(FPCFLAGS) -Fu./src -Fu../tools/pascal -obuild/editor-diag-goto-selftest tests/vy_editor_diag_goto_selftest.lpr
 
-build/fittext-cells-selftest: tests/vy_fittext_cells_selftest.lpr
+build/fittext-cells-selftest: tests/vy_fittext_cells_selftest.lpr $(SRC)
 	mkdir -p build
 	$(FPC) $(FPCFLAGS) -Fu./src -Fu../tools/pascal -obuild/fittext-cells-selftest tests/vy_fittext_cells_selftest.lpr
 
-build/icons-mask-selftest: tests/vy_icons_mask_selftest.lpr
+build/icons-mask-selftest: tests/vy_icons_mask_selftest.lpr $(SRC)
 	mkdir -p build
 	$(FPC) $(FPCFLAGS) -Fu./src -Fu../tools/pascal -obuild/icons-mask-selftest tests/vy_icons_mask_selftest.lpr
 
-build/icons-rhombic-selftest: tests/vy_icons_rhombic_selftest.lpr
+build/icons-rhombic-selftest: tests/vy_icons_rhombic_selftest.lpr $(SRC)
 	mkdir -p build
 	$(FPC) $(FPCFLAGS) -Fu./src -Fu../tools/pascal -obuild/icons-rhombic-selftest tests/vy_icons_rhombic_selftest.lpr
 
-build/icons-sanity-selftest: tests/vy_icons_sanity_selftest.lpr
+build/icons-sanity-selftest: tests/vy_icons_sanity_selftest.lpr $(SRC)
 	mkdir -p build
 	$(FPC) $(FPCFLAGS) -Fu./src -Fu../tools/pascal -obuild/icons-sanity-selftest tests/vy_icons_sanity_selftest.lpr
 
-build/journal-selftest: tests/vy_journal_selftest.lpr
+build/journal-selftest: tests/vy_journal_selftest.lpr $(SRC)
 	mkdir -p build
 	$(FPC) $(FPCFLAGS) -Fu./src -Fu../tools/pascal -obuild/journal-selftest tests/vy_journal_selftest.lpr
 
-build/place-selftest: tests/vy_place_selftest.lpr
+build/place-selftest: tests/vy_place_selftest.lpr $(SRC)
 	mkdir -p build
 	$(FPC) $(FPCFLAGS) -Fu./src -Fu../tools/pascal -obuild/place-selftest tests/vy_place_selftest.lpr
 
-build/space-selftest: tests/vy_space_selftest.lpr
+build/space-selftest: tests/vy_space_selftest.lpr $(SRC)
 	mkdir -p build
 	$(FPC) $(FPCFLAGS) -Fu./src -Fu../tools/pascal -obuild/space-selftest tests/vy_space_selftest.lpr
 
-build/system-symbols-selftest: tests/vy_system_symbols_selftest.lpr
+build/system-symbols-selftest: tests/vy_system_symbols_selftest.lpr $(SRC)
 	mkdir -p build
 	$(FPC) $(FPCFLAGS) -Fu./src -Fu../tools/pascal -obuild/system-symbols-selftest tests/vy_system_symbols_selftest.lpr
 
-build/text-draw-selftest: tests/vy_text_draw_selftest.lpr
+build/text-draw-selftest: tests/vy_text_draw_selftest.lpr $(SRC)
 	mkdir -p build
 	$(FPC) $(FPCFLAGS) -Fu./src -Fu../tools/pascal -obuild/text-draw-selftest tests/vy_text_draw_selftest.lpr
 
-build/transfer-selftest: tests/vy_transfer_selftest.lpr
+build/transfer-selftest: tests/vy_transfer_selftest.lpr $(SRC)
 	mkdir -p build
 	$(FPC) $(FPCFLAGS) -Fu./src -Fu../tools/pascal -obuild/transfer-selftest tests/vy_transfer_selftest.lpr
 
-build/trash-selftest: tests/vy_trash_selftest.lpr
+build/trash-selftest: tests/vy_trash_selftest.lpr $(SRC)
 	mkdir -p build
 	$(FPC) $(FPCFLAGS) -Fu./src -Fu../tools/pascal -obuild/trash-selftest tests/vy_trash_selftest.lpr
 
-build/wirth-selftest: tests/vy_wirth_selftest.lpr
+build/wirth-selftest: tests/vy_wirth_selftest.lpr $(SRC)
 	mkdir -p build
 	$(FPC) $(FPCFLAGS) -Fu./src -Fu../tools/pascal -obuild/wirth-selftest tests/vy_wirth_selftest.lpr
 
