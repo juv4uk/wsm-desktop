@@ -46,7 +46,6 @@ var
   Stack: array[0..StackBytes - 1] of Byte;
   SavedBootInfo: Pointer;
   PowerInfo: TWsmAcpiPowerInfo;
-  PowerAction: TOsPowerAction;
   PowerMessage: AnsiString;
   PowerDone: Boolean;
   BootConfig: array[0..BootConfigBytes - 1] of Byte = (
@@ -248,10 +247,6 @@ begin
       WsmDesktopEvent(Event);
       if Event.Kind <> WSM_EV_MOUSE_MOVE then
         FlushMove;
-      { Запит стола на живлення виконуємо після події, коли кадр уже
-        намальовано: людина бачить реакцію, а не зникаючий екран. }
-      if WsmDesktopTakePowerRequest(PowerAction) then
-        PowerDone := WsmKernelPowerExecute(PowerAction, PowerMessage);
       case Event.Kind of
         WSM_EV_KEY:
           begin
