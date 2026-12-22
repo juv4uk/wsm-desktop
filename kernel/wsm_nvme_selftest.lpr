@@ -44,6 +44,7 @@ type
     IHead, ICqTail, ICqPhase, ICqHeadSeen: LongWord;
     { поведінка пристрою }
     EnableStuck, DisableStuck, FatalOnEnable, NoComplete, WrongCid, WrongSqid: Boolean;
+    PlantStale: Boolean;         { садити запізніле завершення попередньої сесії }
     FailOp: LongInt;             { код адмін-команди, що поверне помилку; -1 жодна }
     FailIo: Boolean;
     Dstrd: LongWord;
@@ -169,6 +170,26 @@ begin
   begin
     Mo.ICqTail := Tail; Mo.ICqPhase := Phase;
   end;
+end;
+
+{ Запізніле завершення попередньої сесії.
+
+  QEMU 8.2 у nvme_ctrl_reset() звільняє SQ/CQ, не скасовуючи вже відправлені
+  запити: nvme_post_cqes() бере sq_id з живої черги, а фазу — з поточної, тож
+  завершення сідає в слот 0 нової черги з новою фазою і чужим CID. Саме це
+  давало `DISKREAD read=FAIL err=14` на першому читанні вікна «Диски». }
+procedure PlantStaleCqe(var Mo: TModel; Q: LongWord);
+var
+  E: PByte;
+begin
+  if Q = 0 then
+    E := PtrOf(Mo, Mo.Acq)
+  else
+    E := PtrOf(Mo, Mo.IoCq);
+  Wr32(E, 0);
+  Wr32(E + 4, 0);
+  Wr32(E + 8, 0);                      { SQHD 0, SQID 0 }
+  Wr32(E + 12, $BEEF or (1 shl 16));   { чужий CID, фаза 1 }
 end;
 
 procedure CopyIdentify(var Mo: TModel; Phys: QWord; Src: PByte);
@@ -311,6 +332,8 @@ begin
           else
           begin
             Mo.IoSq := Prp1; Mo.IoSqOn := True; Mo.IHead := 0;
+            if Mo.PlantStale then
+              PlantStaleCqe(Mo, 1);
           end;
         end;
       $00:
@@ -476,6 +499,8 @@ begin
       Violate(Mo, 'переривання не замасковано');
     ResetQueues(Mo);
     Mo.Cc := V;
+    if Mo.PlantStale then
+      PlantStaleCqe(Mo, 0);
     if Mo.FatalOnEnable then
       Mo.Csts := 2
     else if not Mo.EnableStuck then
@@ -853,6 +878,30 @@ begin
   end;
   Check('K6 NVMe reopen after six close cycles: correct data and controller disabled',
     AllSame and ((M.Cc and 1) = 0) and ((M.Csts and 1) = 0) and (M.Violations = 0));
+  Acc;
+
+  { Межа сесії: у черзі завершень уже лежить запис попередньої сесії (або
+    попереднього власника контролера). Черга наша, команди в ній ще немає, тож
+    драйвер мусить почати з чистого аркуша — інакше чужий запис убиває сесію
+    neBadCompletion (err=14), як у QEMU 8.2. Перевірка CID/SQID при цьому не
+    послаблюється: чуже завершення під час опитування далі валить пробу. }
+  NewModel($200000, 64);
+  M.PlantStale := True;
+  Ok := TryOpen($200000, 1000);
+  Check('запізніле завершення попередньої сесії: відкриття проходить', Ok and (Er = neNone));
+  Check('запізніле завершення: прибрано обидві черги', Ok and (D.StaleCq = 2));
+  Check('запізніле завершення: DW3 прибраного запису названо', Ok and (D.StaleDw3 <> 0));
+  Ok := WsmNvmeReadSector(D, 0, Buf, Er);
+  Check('запізніле завершення: читання після нього проходить',
+    Ok and SameBytes(M.Disk, Buf) and (M.Violations = 0));
+  WsmNvmeClose(D);
+  Acc;
+
+  { Чиста арена: прибирати нічого, лічильник мусить лишитися нулем. }
+  NewModel($200000, 64);
+  Ok := TryOpen($200000, 1000);
+  Check('чиста арена: жодного прибраного запису', Ok and (D.StaleCq = 0));
+  WsmNvmeClose(D);
   Acc;
 
   { The DMA queue arena must remain intact until the controller is disabled. }
