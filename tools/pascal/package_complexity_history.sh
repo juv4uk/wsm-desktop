@@ -78,7 +78,7 @@ while IFS='|' read -r package_id name color metric unit source method; do
 <!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 # $name
 
-**Колір пакета:** `$color`
+**Колір пакета:** $color
 
 **Статус:** не вимірюється.
 
@@ -155,7 +155,7 @@ EOF_ROWS
 <!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 # $name
 
-**Колір пакета:** `$color`
+**Колір пакета:** $color
 
 **Показник:** $unit.
 
@@ -177,7 +177,6 @@ xychart-beta
 \`\`\`
 
 Точні дата, час, UTC-зсув, повний SHA коміту та значення — у [CSV](../package-history/$package_id.csv).
-\`\`\`
 EOF_CHART
 done < "$REGISTRY"
 
