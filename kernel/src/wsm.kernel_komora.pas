@@ -1,0 +1,165 @@
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
+{
+  K5: read-only місток від 512-байтових секторів до блоків «Комори» 4096 байтів.
+
+  wsm_komora_read лишається єдиним читачем формату. Цей модуль лише з'єднує його
+  з VirtIO-blk, зберігає перевірений корінь і відкриває пакет/файл через API читача.
+  Запису тут навмисно немає. Дані з диска віддаються лише після перевірки SHA-256.
+}
+{$mode objfpc}{$H+}{$Q-}{$R-}{$POINTERMATH ON}{$CODEPAGE UTF8}
+unit wsm.kernel_komora;
+
+interface
+
+uses
+  wsm_block,
+  wsm_komora_read,
+  wsm_komora_types,
+  wsm_virtio_blk;
+
+type
+  TKomoraSectorRead = function(Context: Pointer; Lba: QWord;
+    var Buffer: TBlockBuffer): Boolean;
+
+  TKomoraSectorSource = record
+    ReadSector: TKomoraSectorRead;
+    Context: Pointer;
+    SectorCount: QWord;
+  end;
+
+{ Читає один сирий блок «Комори» (8 послідовних секторів по 512 байтів). }
+function WsmKomoraReadBlockFromSectors(Context: Pointer; Block: QWord;
+  Buf: Pointer): Boolean;
+
+{ Відкрити том і перевірити чинний корінь та таблицю кілець. Тільки читання. }
+function WsmKernelKomoraOpen(var Device: TVirtioBlkDevice;
+  out Generation, RingCount: QWord): Integer;
+
+{ Доступ до вже перевіреного тому. Повертає коди Km*. }
+function WsmKernelKomoraPackage(const Key: TKmHash;
+  out Root: TKmBlockPtr): Integer;
+function WsmKernelKomoraResolve(const Root: TKmBlockPtr;
+  Path: PByte; PathLen: Integer; out Entry: TKmDirEntry): Integer;
+function WsmKernelKomoraReadFile(const Entry: TKmDirEntry;
+  Offset, Count: QWord; Buffer: Pointer; out Got: QWord): Integer;
+
+implementation
+
+type
+  PKomoraSectorSource = ^TKomoraSectorSource;
+
+var
+  Source: TKomoraSectorSource;
+  Volume: TKmVolume;
+  VolumeOpen: Boolean = False;
+
+function WsmKomoraReadBlockFromSectors(Context: Pointer; Block: QWord;
+  Buf: Pointer): Boolean;
+var
+  S: PKomoraSectorSource;
+  FirstSector, Lba: QWord;
+  I: LongWord;
+  Sector: TBlockBuffer;
+begin
+  Result := False;
+  if (Context = nil) or (Buf = nil) then
+    Exit;
+  S := PKomoraSectorSource(Context);
+  if not Assigned(S^.ReadSector) then
+    Exit;
+  if S^.SectorCount < 8 then
+    Exit;
+  if Block > High(QWord) div 8 then
+    Exit;
+  FirstSector := Block * 8;
+  if FirstSector > S^.SectorCount then
+    Exit;
+  if (S^.SectorCount - FirstSector) < 8 then
+    Exit;
+
+  Lba := FirstSector;
+  for I := 0 to 7 do
+  begin
+    if not S^.ReadSector(S^.Context, Lba, Sector) then
+      Exit;
+    Move(Sector[0], PByte(Buf)[PtrUInt(I) * WSM_BLOCK_SIZE], WSM_BLOCK_SIZE);
+    Inc(Lba);
+  end;
+  Result := True;
+end;
+
+function ReadVirtioSector(Context: Pointer; Lba: QWord;
+  var Buffer: TBlockBuffer): Boolean;
+var
+  Error: TVirtioBlkError;
+begin
+  Result := False;
+  if Context = nil then
+    Exit;
+  Result := WsmVirtioBlkReadSector(PVirtioBlkDevice(Context)^, Lba, Buffer, Error);
+end;
+
+function WsmKernelKomoraOpen(var Device: TVirtioBlkDevice;
+  out Generation, RingCount: QWord): Integer;
+begin
+  Generation := 0;
+  RingCount := 0;
+  VolumeOpen := False;
+  FillChar(Volume, SizeOf(Volume), 0);
+  FillChar(Source, SizeOf(Source), 0);
+
+  if not Device.Ready then
+    Exit(KmErrArg);
+  if (Device.CapacitySectors < 8) or ((Device.CapacitySectors mod 8) <> 0) then
+    Exit(KmErrArg);
+
+  Source.ReadSector := @ReadVirtioSector;
+  Source.Context := @Device;
+  Source.SectorCount := Device.CapacitySectors;
+
+  Result := KmOpen(Volume, @WsmKomoraReadBlockFromSectors, @Source,
+    Device.CapacitySectors div 8);
+  if Result <> KmOk then
+    Exit;
+
+  Result := KmRingCount(Volume, RingCount);
+  if Result <> KmOk then
+    Exit;
+
+  Generation := Volume.Slot.Generation;
+  VolumeOpen := True;
+end;
+
+function WsmKernelKomoraPackage(const Key: TKmHash;
+  out Root: TKmBlockPtr): Integer;
+begin
+  if not VolumeOpen then
+    Exit(KmErrNoVolume);
+  Result := KmIndexLookup(Volume, Key, Root);
+end;
+
+function WsmKernelKomoraResolve(const Root: TKmBlockPtr;
+  Path: PByte; PathLen: Integer; out Entry: TKmDirEntry): Integer;
+begin
+  if not VolumeOpen then
+    Exit(KmErrNoVolume);
+  Result := KmResolve(Volume, Root, Path, PathLen, Entry);
+end;
+
+function WsmKernelKomoraReadFile(const Entry: TKmDirEntry;
+  Offset, Count: QWord; Buffer: Pointer; out Got: QWord): Integer;
+var
+  Extent: TKmExtent;
+begin
+  Got := 0;
+  if not VolumeOpen then
+    Exit(KmErrNoVolume);
+  if Entry.Kind <> KmKindFile then
+    Exit(KmErrType);
+  Result := KmOpenFile(Volume, Entry.Child, Entry.Mode, Extent);
+  if Result <> KmOk then
+    Exit;
+  Result := KmExtentRead(Volume, Extent, Offset, Count, Buffer, Got);
+end;
+
+end.
