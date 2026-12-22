@@ -6,7 +6,7 @@
   тож Кісточка відмовляє замість того, щоб тихо писати в поле основи.
   Форма з `write`/`index`/`default` і getter-функція теж поза підмножиною:
   вони вимагають методів у записі, яких Кісточка не знає. }
-{$mode objfpc}{$H-}{$modeswitch advancedrecords}
+{$mode objfpc}{$H-}{$modeswitch advancedrecords}{$CODEPAGE UTF8}
 program refuse_record_property_write;
 
 type
