@@ -220,6 +220,7 @@ begin
     akTryFinallyStatement: Write('akTryFinallyStatement');
     akBreakStatement: Write('akBreakStatement');
     akContinueStatement: Write('akContinueStatement');
+    akPropertyDeclaration: Write('akPropertyDeclaration');
   end;
 end;
 

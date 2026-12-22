@@ -85,7 +85,10 @@ type
     { try ... finally ... end: тіло й блок "нарешті" - по два нащадки-блоки. }
     akTryFinallyStatement,
     akBreakStatement,
-    akContinueStatement
+    akContinueStatement,
+    { `property Name: Type read Field;` у записі. Нащадки: ім'я властивості
+      (akIdentifier), тип, ім'я поля-основи (akIdentifier). }
+    akPropertyDeclaration
   );
 
   TAstError = (
