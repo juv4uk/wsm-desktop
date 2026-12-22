@@ -573,6 +573,9 @@ jobs:
       - name: Двійково-десятковий байт CMOS, самотест
         run: build/fpc/wsm_rtc_selftest
 
+      - name: Час ядра (календар, київський пояс, такти), самотест
+        run: build/fpc/wsm_time_selftest
+
       - name: Цілочисельний масштаб поверхні GOP, самотест
         run: build/fpc/wsm_gop_scale_selftest
 
