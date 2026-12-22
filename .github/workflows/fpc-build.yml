@@ -275,8 +275,8 @@ jobs:
                 continue
                 ;;
             esac
-            # Корінь ядра збирається лише вбудованим FPC: kernel/build-uefi-image.sh нижче.
-            if [ "$source" = "kernel/src/wsm_kernel.lpr" ]; then
+            # Корінь ядра й UEFI-завантажувач збираються лише вбудованим FPC: kernel/build-uefi-image.sh нижче.
+            if [ "$source" = "kernel/src/wsm_kernel.lpr" ] || [ "$source" = "kernel/loader/wsm_loader.lpr" ]; then
               skipped+=("$source")
               continue
             fi
@@ -285,7 +285,7 @@ jobs:
             fi
           done
           if [ "${#skipped[@]}" -gt 0 ]; then
-            echo " пропущено (корінь ядра): ${skipped[*]}" >> "$GITHUB_STEP_SUMMARY"
+            echo " пропущено (лише вбудований FPC): ${skipped[*]}" >> "$GITHUB_STEP_SUMMARY"
           fi
           if [ "${#specialized[@]}" -gt 0 ]; then
             echo " передано спеціалізованому K5 assemble/link/test gate: ${specialized[*]}" >> "$GITHUB_STEP_SUMMARY"
