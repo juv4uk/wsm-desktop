@@ -185,6 +185,9 @@ const
   BadIntelAsmMode: PChar =
     '{$asmmode att} program BadAsmMode; begin end.';
 
+  BadPointerMathOff: PChar =
+    '{$pointermath off} program BadPointerMath; begin end.';
+
   BadIntelAsmOpcode: PChar =
     '{$asmmode intel} program BadAsmOpcode;' + #10 +
     'begin asm vaddps ymm0, ymm1, ymm2 end; end.';
@@ -1409,6 +1412,7 @@ begin
   TestAccepted('kernel-style unit with initialization and typed const', GoodKernelUnit);
   TestRejected('unsupported source codepage is rejected', BadCodepage, peLexical);
   TestRejected('unsupported assembler mode is rejected', BadIntelAsmMode, peLexical);
+  TestRejected('pointer arithmetic switch-off is rejected', BadPointerMathOff, peLexical);
   TestRejected('routine modifier without semicolon is rejected', BadRoutineModifier, peUnexpectedToken);
   TestRejected('unterminated string is rejected', BadUnterminatedString, peLexical);
   TestRejected('brace compiler directive is rejected', BadDirective, peLexical);
