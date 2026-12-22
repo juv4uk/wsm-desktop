@@ -3934,6 +3934,156 @@ begin
     IsStringPartNode := False;
 end;
 
+{ Порівняння рядків: `S = T`, `S <> 'abcd'`, `'ab' < 'ac'`.
+
+  До цього місця Кісточка відмовляла ceTypeMismatch: літерал - це адреса з
+  пулу (PChar), змінна - адреса блока ShortString, тож `=` порівнював би
+  вказівники, а не байти. Тому порівняння рядків має власний шлях: обидва
+  операнди зводяться до адреси ShortString-блока (довжина в [0]) і
+  порівнюються побайтово з довжиною, як у FPC.
+
+  Охоплено рівно те, що вже є місцем у підмножині: рядковий літерал
+  (зокрема `'ab' + 'cd'`), змінна, параметр і глобальна ShortString.
+  Вираз, результатом якого є рядок (виклик, `Copy`), лишається відмовою:
+  для нього потрібен буфер, а не адреса місця. }
+function IsStringOperand(Node: TAstNodeId): Boolean;
+var
+  Symbol: TSymbol;
+begin
+  IsStringOperand := False;
+  while (Node >= 0) and (Tree^.Nodes[Node].Kind = akExpression) do
+    Node := Tree^.Nodes[Node].LastChild;
+  if Node < 0 then
+    Exit;
+  if (Tree^.Nodes[Node].Kind = akStringLiteral) or
+     (Tree^.Nodes[Node].Kind = akCharacterLiteral) or
+     ((Tree^.Nodes[Node].Kind = akBinaryExpression) and
+      IsStringConcatNode(Node)) then
+    IsStringOperand := True
+  else if Tree^.Nodes[Node].Kind = akIdentifier then
+  begin
+    FillChar(Symbol, SizeOf(Symbol), 0);
+    IsStringOperand := FindSymbol(Node, Symbol) and (not Symbol.IsConst) and
+      (Symbol.Desc >= 0) and Descs[Symbol.Desc].ShortStr;
+  end;
+end;
+
+{ Адреса ShortString-блока операнда в rax. False - операнд не рядковий
+  (тоді нічого не емітовано, і виклик відмовляє). }
+function EmitStringOperand(Node: TAstNodeId): Boolean;
+var
+  Inner: TAstNodeId;
+  Offset, D: LongInt;
+  Writable: Boolean;
+begin
+  D := -1;
+  EmitStringOperand := False;
+  Inner := Node;
+  while (Inner >= 0) and (Tree^.Nodes[Inner].Kind = akExpression) do
+    Inner := Tree^.Nodes[Inner].LastChild;
+  if Inner < 0 then
+    Exit;
+  if (Tree^.Nodes[Inner].Kind = akStringLiteral) or
+     (Tree^.Nodes[Inner].Kind = akCharacterLiteral) or
+     ((Tree^.Nodes[Inner].Kind = akBinaryExpression) and
+      IsStringConcatNode(Inner)) then
+  begin
+    { Літерал у порівнянні - це стала ShortString[255]: довжину беремо з
+      [0], тож місткість не впливає на результат, лише на розмір сталої. }
+    Offset := PoolAddShortString(Inner, 255);
+    if Failure <> ceNone then
+      Exit;
+    LoadPoolAddress(Offset, Inner);
+    EmitStringOperand := Failure = ceNone;
+    Exit;
+  end;
+  if not IsDesignatorNode(Inner) then
+    Exit;
+  Designator(Inner, D, Writable);
+  if Failure <> ceNone then
+    Exit;
+  EmitStringOperand := (D >= 0) and Descs[D].ShortStr;
+end;
+
+{ Порівняння двох рядкових операндів: -1, 0 або 1 у r11d, далі один setcc.
+
+  Порядок як у FPC: спершу спільний префікс побайтово (беззнаково), і лише
+  якщо він збігся - за довжиною. Тому 'ab' < 'abc' і 'ab' = 'ab', хоч
+  блоки в пам'яті різні. Регістри: rax/rsi - адреси, ecx/edx - довжини,
+  r8 - min, r9 - індекс, r10 - байт лівого, edi - байт правого,
+  r11d - результат. }
+function StringCompare(Node: TAstNodeId; Op: LongInt): TExpr;
+var
+  Left, Right: TAstNodeId;
+  Loop, LoopDone, Differ, SkipNeg, JePos, JaPos: LongInt;
+begin
+  Result := ExprOfType(ttBoolean);
+  Result.IsConst := False;
+  Left := Tree^.Nodes[Node].FirstChild;
+  Right := Tree^.Nodes[Node].LastChild;
+
+  if not EmitStringOperand(Left) then
+  begin
+    Fail(ceTypeMismatch, Left);
+    Exit;
+  end;
+  Emit($50);                             { push rax - адреса лівого }
+  if not EmitStringOperand(Right) then
+  begin
+    Fail(ceTypeMismatch, Right);
+    Exit;
+  end;
+  Emit3($48, $89, $C6);                  { mov rsi, rax - праве }
+  Emit($58);                             { pop rax - ліве }
+
+  Emit3($0F, $B6, $08);                  { movzx ecx, byte [rax] }
+  Emit3($0F, $B6, $16);                  { movzx edx, byte [rsi] }
+  Emit3($41, $89, $C8);                  { mov r8d, ecx }
+  Emit2($39, $D1);                       { cmp ecx, edx }
+  Emit4($44, $0F, $4F, $C2);             { cmovg r8d, edx - r8 = min }
+  Emit3($45, $31, $C9);                  { xor r9d, r9d - індекс }
+  Emit3($45, $31, $DB);                  { xor r11d, r11d - результат }
+
+  Loop := Size;
+  Emit3($4D, $39, $C1);                  { cmp r9, r8 }
+  LoopDone := Jump($0F, $83);            { jae LoopDone }
+  Emit4($46, $0F, $B6, $54);             { movzx r10d, byte [rax+r9+1] }
+  Emit2($08, $01);
+  Emit4($42, $0F, $B6, $7C);             { movzx edi, byte [rsi+r9+1] }
+  Emit2($0E, $01);
+  Emit3($41, $39, $FA);                  { cmp r10d, edi }
+  Differ := Jump($0F, $85);              { jne Differ }
+  Emit3($49, $FF, $C1);                  { inc r9 }
+  JumpBack($E9, 0, Loop);
+
+  { Байти різні: прапорці cmp r10d, edi ще дійсні, jne їх не змінює. }
+  Land(Differ);
+  Emit4($41, $BB, $01, $00);             { mov r11d, 1 }
+  Emit2($00, $00);
+  JePos := Jump($0F, $83);               { jae SkipNeg - ліве більше }
+  Emit4($41, $BB, $FF, $FF);             { mov r11d, -1 }
+  Emit2($FF, $FF);
+  Land(JePos);
+  SkipNeg := Jump($E9, 0);               { jmp Finish }
+
+  { Спільний префікс збігся - вирішує довжина. }
+  Land(LoopDone);
+  Emit2($39, $D1);                       { cmp ecx, edx }
+  JePos := Jump($0F, $84);               { je Finish - рівні }
+  Emit4($41, $BB, $01, $00);             { mov r11d, 1 }
+  Emit2($00, $00);
+  JaPos := Jump($0F, $87);               { ja Finish - ліве довше }
+  Emit4($41, $BB, $FF, $FF);             { mov r11d, -1 }
+  Emit2($FF, $FF);
+  Land(JePos);
+  Land(JaPos);
+  Land(SkipNeg);
+
+  Emit4($41, $83, $FB, $00);             { cmp r11d, 0 }
+  Emit3($0F, ComparisonCode(Op, False), $C0);
+  Emit3($0F, $B6, $C0);                  { movzx eax, al }
+end;
+
 function Binary(Node: TAstNodeId; Op: LongInt): TExpr;
 var
   Left, Right: TAstNodeId;
@@ -3949,6 +4099,11 @@ begin
   Result.IsConst := False;
   Left := Tree^.Nodes[Node].FirstChild;
   Right := Tree^.Nodes[Node].LastChild;
+
+  { Порівняння рядків - окремий шлях: інакше `S = T` дійшло б до порівняння
+    вказівників, а `S = 'abcd'` - до ceTypeMismatch. }
+  if IsComparison(Op) and IsStringOperand(Left) and IsStringOperand(Right) then
+    Exit(StringCompare(Node, Op));
 
   { Конкатенація літералів - це рядок, а не арифметика: адреса з пулу. }
   if (Op = Ord(tkPlus)) and IsStringConcatNode(Node) then

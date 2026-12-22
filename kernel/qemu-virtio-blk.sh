@@ -170,6 +170,16 @@ cmp -s "$OUT/komora.disk" "$OUT/komora.disk.before" \
   && pass "komora: whole filesystem image stayed byte-identical" \
   || fail "komora: read-only kernel probe changed the image"
 
+# ---- state: ядро пише нове покоління, і воно переживає перезапуск ----
+"$KOMORA_TOOL" make-state "$OUT/state.disk"
+run state "$OUT/state.disk" ""
+need state 'WSM-K5 KOMORA boots=1' 'first boot committed a new generation'
+cp "$OUT/state.serial.txt" "$OUT/state-first.serial.txt"
+run state "$OUT/state.disk" ""
+need state 'WSM-K5 KOMORA status=opened generation=2 ' 'second boot opened the generation the first one wrote'
+need state 'WSM-K5 KOMORA boots=2' 'the counter survived the reboot'
+never state 'WSM-EXCEPTION' 'no CPU exception while writing Komora'
+
 echo "K6_QEMU_FAILURES=$failures"
 if [[ $failures -eq 0 ]]; then
   echo "K6_QEMU_VIRTIO_BLK=PASS"

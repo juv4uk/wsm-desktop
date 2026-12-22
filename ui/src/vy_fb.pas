@@ -36,8 +36,8 @@ const
   FbCaptureLimitWidth = 1024;
   FbCaptureLimitHeight = 768;
   FbCaptureLimitSourceBytes = QWord(64) * 1024 * 1024;
-  InkR = $10; InkG = $10; InkB = $18;
-  PaperR = $F2; PaperG = $F0; PaperB = $E6;
+  InkR = $00; InkG = $00; InkB = $00;
+  PaperR = $FF; PaperG = $FF; PaperB = $FF;
   MarginR = $28; MarginG = $30; MarginB = $40;
 
 { Перевіряє формат і безпечний розмір буфера для заданого fbdev-режиму. }

@@ -14,7 +14,8 @@ unit vy_scene;
 interface
 
 uses
-  vy_frame, vy_region, vy_wm, vy_text, vy_events, vy_cells, vy_ctrl, vy_fm, vy_realfs, vy_app, vy_programs;
+  vy_frame, vy_region, vy_wm, vy_text, vy_events, vy_cells, vy_ctrl, vy_fm, vy_realfs, vy_app, vy_programs,
+  vy_cmd;
 
 const
   SceneWidth = 120;
@@ -141,6 +142,30 @@ begin
   WmPaintAll(Wm, F);
 end;
 
+{ Пункт меню з єдиної таблиці vy_cmd (#1700). Підпис, підказка клавіші й код дії
+  беруться з того самого запису, що дає клавіші реєстру та стрічку вікна, тож другої
+  копії цих рядків у сцені немає. OpensWindow додає трикрапку, якщо її ще немає: пункт
+  відкриває вікно - це властивість місця, а не назви. Невідомий Id не зникає мовчки:
+  у меню лишається сам ідентифікатор, і це ловить самотест. }
+procedure AddStandard(var Wm: TWm; App, Menu: LongInt; const Id: string; OpensWindow: Boolean);
+var
+  S: LongInt;
+  Caption, Hint: string;
+begin
+  S := StandardIndex(Id);
+  if S < 0 then
+  begin
+    WmAppAddItem(Wm, App, Menu, Id, '', MiDisabled);
+    Exit;
+  end;
+  Caption := StandardCaption(S);
+  if OpensWindow and ((Length(Caption) < 3) or
+    (Copy(Caption, Length(Caption) - 2, 3) <> '...')) then
+    Caption := Caption + '...';
+  Hint := StandardHintText(S);
+  WmAppAddItem(Wm, App, Menu, Caption, Hint, StandardActionCode(S));
+end;
+
 { Меню програми з трьох списків: Файл, Правка (вимкнені пункти), Вікно. Правка потрібна
   лише програмам, що працюють із текстом; без неї заголовок лишається порожнім. }
 procedure BuildAppMenu(var Wm: TWm; App: LongInt; const Name: string; HasClose, HasEdit: Boolean);
@@ -150,13 +175,14 @@ var
   PowerError: TActionError;
 begin
   WmAppSetName(Wm, App, Name);
-  WmAppSetMenuName(Wm, App, 0, 'Файл');
-  WmAppSetMenuName(Wm, App, 2, 'Вікно');
+  WmAppSetMenuName(Wm, App, 0, StdRibbonFile);
+  WmAppSetMenuName(Wm, App, 2, StdRibbonWindow);
   if HasClose then
-    WmAppAddItem(Wm, App, 0, 'Закрити вікно', 'Alt+F4', cmClose);
-  if HasClose then
+  begin
+    AddStandard(Wm, App, 0, 'close', False);
     WmAppAddItem(Wm, App, 0, '-', '', MiSeparator);
-  WmAppAddItem(Wm, App, 0, 'Вийти', '', cmQuit);
+  end;
+  AddStandard(Wm, App, 0, 'quit', False);
   { Та сама системна група є на стартовому столі й у демо-вікнах. }
   Capability.CanShutdown := False;
   Capability.CanReboot := False;
@@ -169,22 +195,22 @@ begin
     WmAppAddItem(Wm, App, 1, 'Копіювати', 'Ctrl+C', MiDisabled);
     WmAppAddItem(Wm, App, 1, 'Вставити', 'Ctrl+V', MiDisabled);
   end;
-  WmAppAddItem(Wm, App, 2, 'Розгорнути', 'Super+Up', cmZoom);
-  WmAppAddItem(Wm, App, 2, 'Наступне вікно', 'Alt+Tab', cmNextWindow);
+  AddStandard(Wm, App, 2, 'zoom', False);
+  AddStandard(Wm, App, 2, 'next-window', False);
   WmAppAddItem(Wm, App, 2, '-', '', MiSeparator);
-  WmAppAddItem(Wm, App, 2, 'Увага...', 'Ctrl+Alt+Del', cmAttention);
-  WmAppAddItem(Wm, App, 2, 'Диспетчер завдань...', 'Ctrl+Shift+Esc', cmTaskMgr);
-  WmAppAddItem(Wm, App, 2, 'Командер...', 'Super+E', cmFiles);
-  WmAppAddItem(Wm, App, 2, 'Щиток...', '', cmDashboard);
-  WmAppAddItem(Wm, App, 2, 'Налаштування...', '', cmSettings);
-  WmAppAddItem(Wm, App, 2, 'Стіл на місце', '', cmHomeView);
-  WmAppAddItem(Wm, App, 2, 'Знайти дію...', 'Ctrl+Shift+P', cmActionSearch);
+  AddStandard(Wm, App, 2, 'attention', True);
+  AddStandard(Wm, App, 2, 'task-manager', True);
+  AddStandard(Wm, App, 2, 'files', True);
+  AddStandard(Wm, App, 2, 'dashboard', True);
+  AddStandard(Wm, App, 2, 'settings', True);
+  AddStandard(Wm, App, 2, 'home-view', False);
+  AddStandard(Wm, App, 2, 'action-search', True);
   ProgramsRegister;
   ServicesHostBind;
   NetworkHostBind;
   for P := 0 to AppCount - 1 do
     WmAppAddItem(Wm, App, 2, AppTitle(AppFirstUser + P) + '...', '', CmdLaunch + P);
-  WmAppAddItem(Wm, App, 2, 'Док', 'Super', cmDock);   { лишається останнім }
+  AddStandard(Wm, App, 2, 'dock', False);   { лишається останнім }
 end;
 
 procedure BuildShowcase(var Wm: TWm; var F: TFrame);

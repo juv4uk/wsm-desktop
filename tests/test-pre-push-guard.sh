@@ -1,7 +1,8 @@
 #!/bin/sh
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
-# Регресія: AHAPXICT є Git display name власника; juv4uk є GitHub login.
+# Регресія: juv4uk є іменем власника в Git; AHAPXICT лишається лише в старій історії.
 set -eu
+unset GIT_AUTHOR_NAME GIT_AUTHOR_EMAIL GIT_COMMITTER_NAME GIT_COMMITTER_EMAIL
 
 root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 hook="$root/.githooks/pre-push"
@@ -22,7 +23,7 @@ git -C "$install_repo" init -q
 (cd "$install_repo" && sh "$installer")
 [ "$(git -C "$install_repo" config --local --get core.hooksPath)" = ".githooks" ]
 (cd "$install_repo" && sh "$installer" >/dev/null)
-git -C "$install_repo" config user.name AHAPXICT
+git -C "$install_repo" config user.name juv4uk
 git -C "$install_repo" config user.email 85576956+juv4uk@users.noreply.github.com
 printf '%s\n' payload > "$install_repo/payload.txt"
 git -C "$install_repo" add payload.txt
@@ -93,7 +94,7 @@ owner_email=85576956+juv4uk@users.noreply.github.com
 mkdir -p "$repo/scripts"
 cp "$root/scripts/clean-commit-message.sh" "$repo/scripts/clean-commit-message.sh"
 git -C "$repo" init -q
-git -C "$repo" config user.name AHAPXICT
+git -C "$repo" config user.name juv4uk
 git -C "$repo" config user.email "$owner_email"
 git -C "$repo" config init.defaultBranch main
 git -C "$repo" branch -M main
@@ -101,54 +102,54 @@ git -C "$repo" branch -M main
 # The pre-commit guard accepts only the owner's account for both fields.
 (
   cd "$repo"
-  GIT_AUTHOR_NAME=AHAPXICT GIT_AUTHOR_EMAIL="$owner_email" \
-  GIT_COMMITTER_NAME=AHAPXICT GIT_COMMITTER_EMAIL="$owner_email" \
+  GIT_AUTHOR_NAME=juv4uk GIT_AUTHOR_EMAIL="$owner_email" \
+  GIT_COMMITTER_NAME=juv4uk GIT_COMMITTER_EMAIL="$owner_email" \
     sh "$pre_commit"
 )
 if (
   cd "$repo"
   GIT_AUTHOR_NAME=wrong-author GIT_AUTHOR_EMAIL="$owner_email" \
-  GIT_COMMITTER_NAME=AHAPXICT GIT_COMMITTER_EMAIL="$owner_email" \
+  GIT_COMMITTER_NAME=juv4uk GIT_COMMITTER_EMAIL="$owner_email" \
     sh "$pre_commit"
 ) >"$tmp/pre-commit-author.out" 2>&1; then
   echo 'FAIL pre-commit accepted a non-owner Git display name' >&2
   exit 1
 fi
-grep -Fq 'author must be AHAPXICT' "$tmp/pre-commit-author.out"
+grep -Fq 'author must be juv4uk' "$tmp/pre-commit-author.out"
 
 if (
   cd "$repo"
-  GIT_AUTHOR_NAME=AHAPXICT GIT_AUTHOR_EMAIL=wrong@example.invalid \
-  GIT_COMMITTER_NAME=AHAPXICT GIT_COMMITTER_EMAIL="$owner_email" \
+  GIT_AUTHOR_NAME=juv4uk GIT_AUTHOR_EMAIL=wrong@example.invalid \
+  GIT_COMMITTER_NAME=juv4uk GIT_COMMITTER_EMAIL="$owner_email" \
     sh "$pre_commit"
 ) >"$tmp/pre-commit-author-email.out" 2>&1; then
   echo 'FAIL pre-commit accepted a non-owner email' >&2
   exit 1
 fi
-grep -Fq 'author must be AHAPXICT' "$tmp/pre-commit-author-email.out"
+grep -Fq 'author must be juv4uk' "$tmp/pre-commit-author-email.out"
 
 if (
   cd "$repo"
-  GIT_AUTHOR_NAME=AHAPXICT GIT_AUTHOR_EMAIL="$owner_email" \
+  GIT_AUTHOR_NAME=juv4uk GIT_AUTHOR_EMAIL="$owner_email" \
   GIT_COMMITTER_NAME=wrong-committer GIT_COMMITTER_EMAIL="$owner_email" \
     sh "$pre_commit"
 ) >"$tmp/pre-commit-committer.out" 2>&1; then
   echo 'FAIL pre-commit accepted a non-owner committer name' >&2
   exit 1
 fi
-grep -Fq 'committer must be AHAPXICT' "$tmp/pre-commit-committer.out"
-printf '%s\n' 'PASS pre-commit requires AHAPXICT as both author and committer'
+grep -Fq 'committer must be juv4uk' "$tmp/pre-commit-committer.out"
+printf '%s\n' 'PASS pre-commit requires juv4uk as both author and committer'
 
-# The GitHub login is not the canonical Git display name for new commits.
+# The old pseudonym is no longer accepted for new commits.
 if (
   cd "$repo"
-  GIT_COMMITTER_NAME=juv4uk "$hook" origin https://example.invalid/repo.git </dev/null
+  GIT_COMMITTER_NAME=AHAPXICT "$hook" origin https://example.invalid/repo.git </dev/null
 ) >"$tmp/login-as-git-name.out" 2>&1; then
-  echo 'FAIL push guard accepted juv4uk as the new Git committer name' >&2
+  echo 'FAIL push guard accepted the old name as the new Git committer name' >&2
   exit 1
 fi
-grep -Fq 'new commits must use Git name AHAPXICT' "$tmp/login-as-git-name.out"
-printf '%s\n' 'PASS push guard distinguishes GitHub login from Git display name'
+grep -Fq 'new commits must use Git name juv4uk' "$tmp/login-as-git-name.out"
+printf '%s\n' 'PASS push guard rejects the old Git name for new commits'
 
 owner_commit() {
   git -C "$repo" "$@"
@@ -175,11 +176,11 @@ git -C "$repo" merge --no-ff -qm 'merge main into feature' main
 # A legacy owner commit keeps its original display name and remains valid.
 printf '%s\n' legacy > "$repo/legacy-owner.txt"
 git -C "$repo" add legacy-owner.txt
-GIT_AUTHOR_NAME=juv4uk GIT_AUTHOR_EMAIL="$owner_email" \
-GIT_COMMITTER_NAME=juv4uk GIT_COMMITTER_EMAIL="$owner_email" \
+GIT_AUTHOR_NAME=AHAPXICT GIT_AUTHOR_EMAIL="$owner_email" \
+GIT_COMMITTER_NAME=AHAPXICT GIT_COMMITTER_EMAIL="$owner_email" \
   git -C "$repo" -c core.hooksPath=/dev/null commit -qm 'legacy owner display name'
 legacy_owner_commit=$(git -C "$repo" rev-parse HEAD)
-[ "$(git -C "$repo" show -s --format='%an <%ae>' "$legacy_owner_commit")" = "juv4uk <$owner_email>" ]
+[ "$(git -C "$repo" show -s --format='%an <%ae>' "$legacy_owner_commit")" = "AHAPXICT <$owner_email>" ]
 printf '%s\n' 'PASS legacy owner metadata is preserved'
 
 printf '%s\n' valid > "$repo/feature.txt"
@@ -212,7 +213,7 @@ expect_push_rejected() {
 git -C "$repo" reset -q --hard "$good_head"
 printf '%s\n' bad > "$repo/bad-author-email.txt"
 git -C "$repo" add bad-author-email.txt
-GIT_AUTHOR_NAME=AHAPXICT GIT_AUTHOR_EMAIL=wrong@example.invalid \
+GIT_AUTHOR_NAME=juv4uk GIT_AUTHOR_EMAIL=wrong@example.invalid \
   git -C "$repo" commit -qm 'new invalid author email'
 expect_push_rejected bad-author-email 'invalid owner author email'
 
@@ -228,8 +229,8 @@ expect_push_rejected bad-author-name "unknown author name for the owner's accoun
 git -C "$repo" reset -q --hard "$good_head"
 printf '%s\n' bad > "$repo/bad-committer-email.txt"
 git -C "$repo" add bad-committer-email.txt
-GIT_AUTHOR_NAME=AHAPXICT GIT_AUTHOR_EMAIL="$owner_email" \
-GIT_COMMITTER_NAME=AHAPXICT GIT_COMMITTER_EMAIL=wrong@example.invalid \
+GIT_AUTHOR_NAME=juv4uk GIT_AUTHOR_EMAIL="$owner_email" \
+GIT_COMMITTER_NAME=juv4uk GIT_COMMITTER_EMAIL=wrong@example.invalid \
   git -C "$repo" commit -qm 'new invalid committer email'
 expect_push_rejected bad-committer-email 'invalid owner committer email'
 
@@ -237,7 +238,7 @@ expect_push_rejected bad-committer-email 'invalid owner committer email'
 git -C "$repo" reset -q --hard "$good_head"
 printf '%s\n' bad > "$repo/bad-committer-name.txt"
 git -C "$repo" add bad-committer-name.txt
-GIT_AUTHOR_NAME=AHAPXICT GIT_AUTHOR_EMAIL="$owner_email" \
+GIT_AUTHOR_NAME=juv4uk GIT_AUTHOR_EMAIL="$owner_email" \
   git -C "$repo" -c user.name=wrong-committer -c user.email="$owner_email" \
     commit -qm 'new invalid committer name'
 expect_push_rejected bad-committer-name "unknown committer name for the owner's account"
@@ -255,8 +256,8 @@ git -C "$repo" reset -q --hard "$good_head"
 git clone --bare -q "$repo" "$tmp/push-remote.git"
 printf '%s\n' trailer > "$repo/trailer.txt"
 git -C "$repo" add trailer.txt
-GIT_AUTHOR_NAME=AHAPXICT GIT_AUTHOR_EMAIL="$owner_email" \
-GIT_COMMITTER_NAME=AHAPXICT GIT_COMMITTER_EMAIL="$owner_email" \
+GIT_AUTHOR_NAME=juv4uk GIT_AUTHOR_EMAIL="$owner_email" \
+GIT_COMMITTER_NAME=juv4uk GIT_COMMITTER_EMAIL="$owner_email" \
   git -C "$repo" -c core.hooksPath=/dev/null commit -qm 'legacy message with automated attribution' \
   -m 'Keep this project explanation.' \
   -m 'Co-authored-by: Another Person <other@example.invalid>' \
