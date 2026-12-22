@@ -233,9 +233,9 @@ jobs:
             echo "bazar/ не змінився"
             exit 0
           fi
-          git -c user.name=juv4uk -c user.email=85576956+juv4uk@users.noreply.github.com \
+          git -c user.name=AHAPXICT -c user.email=85576956+juv4uk@users.noreply.github.com \
             commit -qm "cache: покоління $generation з $GITHUB_SHA"
-          expected_identity="juv4uk <85576956+juv4uk@users.noreply.github.com>"
+          expected_identity="AHAPXICT <85576956+juv4uk@users.noreply.github.com>"
           actual_author="$(git show -s --format='%an <%ae>' HEAD)"
           actual_committer="$(git show -s --format='%cn <%ce>' HEAD)"
           test "$actual_author" = "$expected_identity"

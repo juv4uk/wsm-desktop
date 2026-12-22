@@ -11,6 +11,7 @@
     vyshnia-m0 --selftest-quick        ті самі, але коротша "мавпа" (швидка перевірка на хості)
     vyshnia-m0 --fb [ПРИСТРІЙ]         показати у фреймбуфері Linux (типово /dev/fb0)
     vyshnia-m0 --desktop [ПРИСТРІЙ]    інтерактивно: вікна й миша на фреймбуфері Linux
+    vyshnia-m0 --x11                   той самий живий стіл у вікні X11 (WSL, Linux)
     vyshnia-m0 --journal ФАЙЛ          з --desktop: дописувати події (миша, клавіатура) у журнал
     vyshnia-m0 --replay ФАЙЛ           виконати записаний журнал і показати підсумковий кадр
     vyshnia-m0 --showcase              з --replay: на кадрі показу 480x270 із текстом (як у --desktop)
@@ -4257,7 +4258,7 @@ end;
 
 procedure Usage;
 begin
-  WriteLn('Використання: vyshnia-m0 [--scene desktop|rect|empty] [--pbm ФАЙЛ] [--ascii] [--invert] [--selftest|--selftest-quick] [--fb [ПРИСТРІЙ]] [--hold N] [--replay ФАЙЛ] [--desktop [ПРИСТРІЙ]] [--journal ФАЙЛ] [--app ПРОГРАМА] [--scale N] [--showcase] [--hw-scheme [КОРІНЬ]]');
+  WriteLn('Використання: vyshnia-m0 [--scene desktop|rect|empty] [--pbm ФАЙЛ] [--ascii] [--invert] [--selftest|--selftest-quick] [--fb [ПРИСТРІЙ]] [--hold N] [--replay ФАЙЛ] [--desktop [ПРИСТРІЙ]] [--x11] [--journal ФАЙЛ] [--app ПРОГРАМА] [--scale N] [--showcase] [--hw-scheme [КОРІНЬ]]');
 end;
 
 var
@@ -4329,6 +4330,12 @@ begin
         Inc(I);
         FbDev := ParamStr(I);
       end;
+    end
+    else if Arg = '--x11' then
+    begin
+      UseDesktop := True;
+      FbDev := GetEnvironmentVariable('DISPLAY');
+      if (FbDev = '') or (FbDev[1] <> ':') then FbDev := ':0';
     end
     else if Arg = '--replay' then
     begin
@@ -4409,6 +4416,8 @@ begin
   if UseDesktop then
   begin
     Err := RunDesktop(FbDev, JournalFile, AppPath);
+    if Err = '' then
+      Halt(0);          { вихід командою "вийти" або хрестиком вікна }
     WriteLn(Err);
     Halt(1);
   end;
