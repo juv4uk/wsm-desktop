@@ -871,6 +871,12 @@ begin
   IsPointerDesc := (D >= 0) and (Descs[D].Kind = dkPointer);
 end;
 
+{ Чи опис - ShortString: масив із прапорцем ShortStr, [0] - довжина. }
+function IsShortStringDesc(D: LongInt): Boolean;
+begin
+  IsShortStringDesc := (D >= 0) and (Descs[D].Kind = dkArray) and Descs[D].ShortStr;
+end;
+
 function IsEnumerationDesc(D: LongInt): Boolean;
 begin
   IsEnumerationDesc := (D >= 0) and (Descs[D].Kind = dkEnum);
@@ -2731,6 +2737,17 @@ begin
   Result.IsConst := False;
   if Failure <> ceNone then
     Exit;
+  { ShortString у виразі - це адреса блока, як у FPC: [0] довжина, [1..] байти.
+    Досі LoadValue відмовляв ceTypeMismatch на будь-якому dkArray, тож
+    `S = 'abc'` падало ще до порівняння - на самому читанні S. }
+  if IsShortStringDesc(D) then
+  begin
+    Result := ExprOfDesc(D);
+    Result.Cls := ecP;
+    Result.Desc := D;
+    Result.TypeId := ttNone;
+    Exit;
+  end;
   if (D < 0) or not ((Descs[D].Kind in [dkScalar, dkEnum, dkSet]) or
     IsPointerDesc(D)) then
   begin
@@ -3630,6 +3647,115 @@ begin
     IsStringPartNode := False;
 end;
 
+{ Чи вузол - рядковий літерал. У виразі він уже став адресою байтів із
+  нулем у кінці, тож довжину такого операнда дає лише сканування. }
+function IsStringLiteralExpr(Node: TAstNodeId): Boolean;
+begin
+  while (Node >= 0) and (Tree^.Nodes[Node].Kind = akExpression) do
+    Node := Tree^.Nodes[Node].LastChild;
+  IsStringLiteralExpr := (Node >= 0) and
+    (Tree^.Nodes[Node].Kind = akStringLiteral);
+end;
+
+{ Порівняння рядків за вмістом, як fpc_shortstr_compare: спершу байти до
+  коротшої довжини (беззнаково), при рівних байтах - самі довжини.
+
+  Навіщо окремий шлях: ShortString - це dkArray, а рядковий літерал у виразі -
+  вказівник на байти з нулем. Досі порівняння вимагало збігу дескрипторів,
+  тож `S = 'abc'` і `Raw = ''` падали ceTypeMismatch. Саме такі рядки стоять
+  у власних джерелах Кісточки (kistochka_kernel_report.pas: `if Raw = '' then
+  Exit;`), тобто це стіна самозбору, а не екзотика.
+
+  Вхід: rax - адреса лівого операнда, rcx - правого. ShortString читаємо як
+  довжину з [0] і байти з [1]; літерал - як байти до нуля.
+  Вихід: 0/1 у rax, як у решти порівнянь. }
+procedure EmitShortStringCompare(Node: TAstNodeId; Op: LongInt;
+  LeftShort, RightShort: Boolean);
+var
+  Scan, ScanDone, Bytes, Differ, DoneBytes, Equal, Ready, LenReady: LongInt;
+begin
+  if LeftShort then
+  begin
+    Emit4($44, $0F, $B6, $00);           { movzx r8d, byte [rax] - довжина }
+    Emit3($48, $FF, $C0);                { inc rax - байти починаються з [1] }
+  end
+  else
+  begin
+    Emit3($45, $31, $C0);                { xor r8d, r8d }
+    Scan := Size;
+    Emit4($42, $80, $3C, $00); Emit(0);  { cmp byte [rax+r8], 0 }
+    ScanDone := Jump($0F, $84);          { je - кінець літерала }
+    Emit3($41, $FF, $C0);                { inc r8d }
+    JumpBack($E9, 0, Scan);
+    Land(ScanDone);
+  end;
+
+  if RightShort then
+  begin
+    Emit4($44, $0F, $B6, $09);           { movzx r9d, byte [rcx] }
+    Emit3($48, $FF, $C1);                { inc rcx }
+  end
+  else
+  begin
+    Emit3($45, $31, $C9);                { xor r9d, r9d }
+    Scan := Size;
+    Emit4($42, $80, $3C, $09); Emit(0);  { cmp byte [rcx+r9], 0 }
+    ScanDone := Jump($0F, $84);
+    Emit3($41, $FF, $C1);                { inc r9d }
+    JumpBack($E9, 0, Scan);
+    Land(ScanDone);
+  end;
+
+  { n = min(довжин): далі йде посимвольне порівняння. }
+  Emit3($45, $89, $C2);                  { mov r10d, r8d }
+  Emit3($45, $39, $CA);                  { cmp r10d, r9d }
+  Emit4($45, $0F, $4F, $D1);             { cmovg r10d, r9d }
+  Emit3($45, $31, $DB);                  { xor r11d, r11d - індекс }
+
+  Bytes := Size;
+  Emit3($45, $39, $D3);                  { cmp r11d, r10d }
+  DoneBytes := Jump($0F, $83);           { jae - байти скінчилися }
+  Emit4($42, $0F, $B6, $14); Emit($18);  { movzx edx, byte [rax+r11] }
+  Emit4($42, $0F, $B6, $34); Emit($19);  { movzx esi, byte [rcx+r11] }
+  Emit2($39, $F2);                       { cmp edx, esi }
+  Differ := Jump($0F, $85);              { jne - різниця знайдена }
+  Emit3($41, $FF, $C3);                  { inc r11d }
+  JumpBack($E9, 0, Bytes);
+
+  { Різні байти: -1, якщо лівий менший, інакше +1 (беззнаково, як у FPC). }
+  Land(Differ);
+  Emit2($31, $C0);                       { xor eax, eax }
+  Emit2($39, $F2);                       { cmp edx, esi - прапорці після xor }
+  Emit3($0F, $92, $C0);                  { setb al }
+  Emit2($01, $C0);                       { add eax, eax }
+  Emit4($B9, $01, $00, $00); Emit(0);    { mov ecx, 1 }
+  Emit2($29, $C1);                       { sub ecx, eax: 1 або -1 }
+  Emit2($89, $C8);                       { mov eax, ecx }
+  Ready := Jump($E9, 0);                 { jmp - знак уже відомий }
+
+  { Байти збіглися: вирішує довжина. }
+  Land(DoneBytes);
+  Emit3($45, $39, $C8);                  { cmp r8d, r9d }
+  Equal := Jump($0F, $84);               { je - рядки рівні }
+  Emit2($31, $C0);                       { xor eax, eax }
+  Emit3($45, $39, $C8);                  { cmp r8d, r9d - прапорці після xor }
+  Emit3($0F, $92, $C0);                  { setb al }
+  Emit2($01, $C0);                       { add eax, eax }
+  Emit4($B9, $01, $00, $00); Emit(0);    { mov ecx, 1 }
+  Emit2($29, $C1);
+  Emit2($89, $C8);
+  LenReady := Jump($E9, 0);              { jmp - знак уже відомий }
+  Land(Equal);
+  Emit2($31, $C0);                       { xor eax, eax - рядки рівні }
+  Land(Ready);
+  Land(LenReady);
+
+  { Знак у eax; оператор - це вже порівняння з нулем. }
+  Emit3($83, $F8, 0);                    { cmp eax, 0 }
+  Emit3($0F, ComparisonCode(Op, False), $C0);  { setCC al }
+  Emit3($0F, $B6, $C0);                  { movzx eax, al }
+end;
+
 function Binary(Node: TAstNodeId; Op: LongInt): TExpr;
 var
   Left, Right: TAstNodeId;
@@ -3805,6 +3931,22 @@ begin
     Emit3($48, $39, $C8);
     Emit3($0F, Code, $C0);
     Emit3($0F, $B6, $C0);
+    Result := ExprOfType(ttBoolean);
+    Exit;
+  end;
+
+  { Порівняння рядків за вмістом. Доти вимагався збіг дескрипторів, тож
+    `S = 'abc'` (ShortString проти літерала) і `Raw = ''` відмовляли
+    ceTypeMismatch, хоч FPC їх приймає: рядок - це вміст, а не адреса. }
+  if IsComparison(Op) and
+     ((IsShortStringDesc(L.Desc) and
+       (IsShortStringDesc(R.Desc) or IsStringLiteralExpr(Right))) or
+      (IsShortStringDesc(R.Desc) and IsStringLiteralExpr(Left))) then
+  begin
+    EmitShortStringCompare(Node, Op, IsShortStringDesc(L.Desc),
+      IsShortStringDesc(R.Desc));
+    if Failure <> ceNone then
+      Exit;
     Result := ExprOfType(ttBoolean);
     Exit;
   end;
@@ -4405,6 +4547,7 @@ var
   Callee: TAstNodeId;
   Folded: TExpr;
   Writable: Boolean;
+  ShortDesc: LongInt;
 begin
   Result := ConstExprOf(ecS, 0);
   if (Failure <> ceNone) or (Node < 0) then
@@ -4448,6 +4591,21 @@ begin
       begin
         if Symbol.IsConst then
           Fail(ceUnsupported, Node)
+        else if IsShortStringDesc(Symbol.Desc) then
+        begin
+          { ShortString у виразі - це адреса блока, як у FPC: довжина в [0],
+            байти з [1]. Значення тут не читається: рядок не вміщується в
+            регістр, а порівняння й передача в const-параметр беруть адресу.
+            Без цієї гілки `if S = 'abc'` відмовляло ще на читанні S. }
+          Designator(Node, ShortDesc, Writable);
+          if Failure = ceNone then
+          begin
+            Result := ExprOfDesc(Symbol.Desc);
+            Result.Cls := ecP;
+            Result.Desc := Symbol.Desc;
+            Result.TypeId := ttNone;
+          end;
+        end
         else if Symbol.TypeId <> ttNone then
         begin
           EmitLoad(StoreType(Symbol.Desc), Symbol.Place, Symbol.Displacement,
