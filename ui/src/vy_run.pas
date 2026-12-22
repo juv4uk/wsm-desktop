@@ -21,12 +21,16 @@ implementation
 
 uses
   SysUtils, vy_region, vy_frame, vy_fb, vy_input, vy_wm, vy_scene, vy_events, vy_cmd, vy_core, vy_app, vy_editor, vy_packages, vy_fm,
-  vy_cells, vy_proto, vy_proc, vy_screen, vy_settings, vy_clock, vy_galaxy, vy_seed, vy_icons, vy_frametime, vy_install_app, vy_easter, vy_theme, vy_realfs;
+  vy_cells, vy_proto, vy_proc, vy_screen, vy_settings, vy_clock, vy_galaxy, vy_seed, vy_icons, vy_frametime, vy_install_app, vy_easter, vy_theme, vy_realfs, vy_x11;
 
 const
   AppFp = 4;           { номер програми в TWm.Apps }
   AppCols = 66;
   AppRows = 24;
+
+const
+  XWindowWidth = 960;
+  XWindowHeight = 540;
 
 function RunDesktop(const Dev, Journal, AppPath: string): string;
 var
@@ -41,6 +45,8 @@ var
   Wm: TWm;
   PackageFs: TRealFs;
   Inp: TInput;
+  X11: TX11;
+  UseX11: Boolean;          { Dev це дисплей (":0"): вікно замість фреймбуфера }
   Ev: array[0..63] of TInEvent;
   Damage: TRegion;
   Scale, OffX, OffY, N, K, FX, FY, Devs, UiScale, CmdId: LongInt;
@@ -220,7 +226,18 @@ var
   begin
     FrameClone(F, Tmp);
     DrawCursor(Tmp, FX, FY);
-    FbShow(D, Tmp);
+    if UseX11 then
+      X11Show(X11, Tmp)
+    else
+      FbShow(D, Tmp);
+  end;
+
+  procedure CloseScreen;
+  begin
+    if UseX11 then
+      X11Close(X11)
+    else
+      FbClose(D);
   end;
 
   procedure JrWrite(const E: TEvent);
@@ -268,7 +285,15 @@ begin
   {$IFDEF UNIX}
   FilesReal := True;
   {$ENDIF}
-  Result := FbOpen(Dev, D);
+  UseX11 := X11IsDisplay(Dev);
+  if UseX11 then
+  begin
+    FillChar(D, SizeOf(D), 0);
+    Result := X11Open(Dev, XWindowWidth, XWindowHeight, X11, Inp);
+    D.Info := X11.Info;
+  end
+  else
+    Result := FbOpen(Dev, D);
   if Result <> '' then
     Exit;
   BuildStartDesktop(Wm, F);   { чистий стіл: значки й меню, без демонстраційних вікон }
@@ -305,7 +330,7 @@ begin
     ScreenCfg.Canvas := 0;      { екран замалий для обраного полотна: найменше з наявних }
   if not Relayout then
   begin
-    FbClose(D);
+    CloseScreen;
     Exit('екран менший за кадр');
   end;
   RegInit(Reg);
@@ -351,7 +376,10 @@ begin
     if not JrOpen then
       WriteLn('журнал не відкрито: ', Journal);
   end;
-  Devs := OpenInput(Inp, D.Info.Width, D.Info.Height);
+  if UseX11 then
+    Devs := Inp.N
+  else
+    Devs := OpenInput(Inp, D.Info.Width, D.Info.Height);
   Inp.MinX := OffX; Inp.MaxX := OffX + F.Width * Scale - 1;
   Inp.MinY := OffY; Inp.MaxY := OffY + F.Height * Scale - 1;
   Inp.PX := (Inp.MinX + Inp.MaxX) div 2;
@@ -363,8 +391,14 @@ begin
   LpDown := False; LpX := 0; LpY := 0; LpAt := 0;
   while True do
   begin
+    if UseX11 then
+    begin
+      X11Pump(X11);
+      if X11.CloseRequested then
+        Break;
+    end;
     N := PollInput(Inp, Ev);
-    Dirty := False;
+    Dirty := UseX11 and not X11.ShownValid;   { сервер просить перемалювати }
     for K := 0 to N - 1 do
     begin
       ToFrame(Ev[K].X, Ev[K].Y);
@@ -663,7 +697,7 @@ begin
   if JrOpen then
     CloseFile(Jr);
   CloseInput(Inp);
-  FbClose(D);
+  CloseScreen;
 end;
 
 end.
