@@ -256,7 +256,11 @@ if git -C "$repo" push -q origin HEAD:refs/heads/feature >"$tmp/first-push.out" 
   echo 'FAIL first push did not stop after cleaning outgoing commit messages' >&2
   exit 1
 fi
-grep -Fq 'removed advertising and co-author trailers' "$tmp/first-push.out"
+if ! grep -Fq 'removed advertising and co-author trailers' "$tmp/first-push.out"; then
+  echo 'FAIL first push did not run the cleanup hook as expected' >&2
+  cat "$tmp/first-push.out" >&2
+  exit 1
+fi
 clean_head=$(git -C "$repo" rev-parse HEAD)
 [ "$clean_head" != "$dirty_head" ]
 [ "$(git -C "$repo" show -s --format=%T "$clean_head")" = "$dirty_tree" ]
