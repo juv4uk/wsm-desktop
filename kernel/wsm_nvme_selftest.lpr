@@ -183,9 +183,17 @@ var
   E: PByte;
 begin
   if Q = 0 then
-    E := PtrOf(Mo, Mo.Acq)
+  begin
+    if not InArena(Mo, Mo.Acq, 4096) then
+      Exit;
+    E := PtrOf(Mo, Mo.Acq);
+  end
   else
+  begin
+    if not InArena(Mo, Mo.IoCq, 4096) then
+      Exit;
     E := PtrOf(Mo, Mo.IoCq);
+  end;
   Wr32(E, 0);
   Wr32(E + 4, 0);
   Wr32(E + 8, 0);                      { SQHD 0, SQID 0 }
