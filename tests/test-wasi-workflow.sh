@@ -68,4 +68,23 @@ grep -Fq 'FPC_FCL_BASE_UNITDIR' "$workflow"
 grep -Fq 'FPC_JSON_UNITDIR' "$workflow"
 grep -Fq -- '-Fu$FPCUNITROOT/wasm32-wasip1' "$workflow"
 grep -Fq '"-k--gc-sections"' "$workflow"
+# Кожен каталог, куди fpc кладе юніти (-FU) або виконуваний файл (-FE), має
+# бути створений раніше в тому самому файлі. Інакше крок падає на «Can't
+# create object file: <dir>/<unit>.o (error code: 2)», і збій виглядає як
+# відмова компілятора, а не як відсутній каталог. Саме так #3055 лишив
+# `main` червоним на `build/fpc-float`: крок оголошений report-only, а падав
+# не звіт, а mkdir, якого не було. Каталоги, зібрані зі змінних, не
+# перевіряються: їхній шлях відомий лише під час виконання.
+missing_dirs=""
+for dir in $(grep -oE -- '-(FU|FE)[A-Za-z0-9_./-]+' "$workflow" \
+  | sed -E 's/^-(FU|FE)//' | sort -u); do
+  if ! grep -F -- 'mkdir -p ' "$workflow" | grep -Fqw -- "$dir"; then
+    missing_dirs="$missing_dirs $dir"
+  fi
+done
+if [ -n "$missing_dirs" ]; then
+  echo "workflow writes units or binaries into directories it never creates:$missing_dirs" >&2
+  exit 1
+fi
+grep -Fq 'mkdir -p build/fpc build/fpc-float' "$workflow"
 printf '%s\n' 'WASI_NATIVE_CROSS_COMPILER_WORKFLOW_GUARD_PASS'
