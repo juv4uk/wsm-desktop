@@ -147,7 +147,9 @@ begin
 
   if not Assigned(SectorSource.ReadSector) then
     Exit(KmErrArg);
-  if (SectorSource.SectorCount < 8) or ((SectorSource.SectorCount mod 8) <> 0) then
+  { Кілька останніх секторів розділу можуть не складати повний блок;
+    KmOpen бачить лише цілі блоки, хвіст лишається поза томом. }
+  if SectorSource.SectorCount < 8 then
     Exit(KmErrArg);
 
   Source := SectorSource;
@@ -194,7 +196,7 @@ begin
 
   FirstLba := Part.FirstLba;
   PartitionSectors := Part.LastLba - Part.FirstLba + 1;
-  if (PartitionSectors < 8) or ((PartitionSectors mod 8) <> 0) then
+  if PartitionSectors < 8 then
     Exit(KmErrArg);
 
   PartitionSource.Parent := SectorSource;
