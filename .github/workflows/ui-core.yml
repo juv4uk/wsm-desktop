@@ -471,6 +471,12 @@ jobs:
               -oui/build/vy-fontgen-selftest ui/tests/fontgen_selftest.lpr
           ui/build/vy-fontgen-selftest
 
+      - name: Desktop menu comes from the single standard table (#1700)
+        run: |
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+              -oui/build/scene-std-selftest ui/tests/vy_scene_std_selftest.lpr
+          ui/build/scene-std-selftest
+
       - name: Summarize ui failure
         if: failure()
         run: |

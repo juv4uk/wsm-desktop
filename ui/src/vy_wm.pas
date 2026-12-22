@@ -2604,8 +2604,14 @@ procedure WmResize(var Wm: TWm; AWidth, AHeight: LongInt);
 var
   I: LongInt;
 begin
-  Wm.ScreenW := AWidth;
-  Wm.ScreenH := AHeight;
+  { Інше полотно: значки стають заново, інакше лишаються за краєм. }
+  if (Wm.ScreenW <> AWidth) or (Wm.ScreenH <> AHeight) then
+  begin
+    Wm.ScreenW := AWidth;
+    Wm.ScreenH := AHeight;
+    WmIconsHome(Wm);
+    WmIconsRestore(Wm);
+  end;
   for I := 0 to Wm.Count - 1 do
     if Wm.Win[I].Maxed then
     begin

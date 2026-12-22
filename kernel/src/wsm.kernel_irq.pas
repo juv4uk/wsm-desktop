@@ -24,7 +24,8 @@ implementation
 
 uses
   wsm.serial,
-  wsm.crashlog;
+  wsm.crashlog,
+  wsm.crash_screen;
 
 type
   TWsmIdtGate = packed record
@@ -167,6 +168,14 @@ begin
     Say(' valid=yes'#10)
   else
     Say(' valid=no'#10);
+
+  { Показати аварію на екрані, а не лише в serial: до цього кадр стола
+    застигав, і з екрана годі було сказати, що машина впала. Малюємо після
+    запису, щоб знімок екрана й serial-запис описували одну подію. }
+  if WsmCrashScreenPaint(Vector) = WsmCrashScreenPainted then
+    Say('WSM-CRASH SCREEN status=ok'#10)
+  else
+    Say('WSM-CRASH SCREEN status=unavailable'#10);
 end;
 
 procedure WsmExceptionFatal; assembler; nostackframe; public name 'wsm_exception_fatal';
