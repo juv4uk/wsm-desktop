@@ -2,23 +2,29 @@
 { SPDX-FileCopyrightText: 2026 Vyshnia authors }
 { Самотест wsm.paging: тотожні таблиці сторінок ядра x86_64 у пам'яті програми.
   Нічого не вмикає, CR3 не пише, пристроїв не торкається. Перевіряє, що збудовані
-  записи справді ведуть на ту саму фізичну адресу, що арена вичерпується явною
-  відмовою, і що зіпсований запис Translate не приймає. }
+  записи містять саме фізичні адреси арени (зокрема коли вказівник і фізична
+  адреса різні), що арена вичерпується явною відмовою, що зіпсований запис
+  Translate не приймає, і що арену можна взяти кадрами з wsm.frames. }
 program wsm_paging_selftest;
 
 {$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
-  SysUtils, wsm.paging;
+  SysUtils, wsm.paging, wsm.frames;
 
 const
   RawBytes = 64 * 1024;
   MiB = QWord(1024) * 1024;
   GiB = QWord(1024) * 1024 * 1024;
+  RegionBytes = 24;
+  { Зсув лінійного відображення для перевірки «вказівник ≠ фізична адреса». }
+  Delta = QWord(2) * MiB;
 
 var
   Failures: LongInt;
   Raw: array[0..RawBytes - 1] of Byte;
+  Bits: array[0..4095] of Byte;
+  Map: array[0..RegionBytes * 3 - 1] of Byte;
 
 procedure Check(const Cond: Boolean; const What: string);
 begin
@@ -34,45 +40,77 @@ begin
   Result := (V + (A - 1)) and not (A - 1);
 end;
 
+procedure PutU32(Buf: PByte; Offset: PtrUInt; V: LongWord);
+begin
+  Move(V, (Buf + Offset)^, 4);
+end;
+
+procedure PutU64(Buf: PByte; Offset: PtrUInt; V: QWord);
+begin
+  Move(V, (Buf + Offset)^, 8);
+end;
+
+procedure SetRegion(Buf: PByte; Index: Integer; First, Last: QWord; Kind: LongWord);
+var
+  R: PByte;
+begin
+  R := Buf + PtrUInt(Index) * RegionBytes;
+  PutU64(R, 0, First);
+  PutU64(R, 8, Last);
+  PutU32(R, 16, Kind);
+end;
+
 var
   P: TWsmPaging;
   S: TWsmPagingStats;
+  F: TWsmFrames;
+  FrameError: TWsmFramesError;
   Arena: PByte;
-  ArenaBytes: PtrUInt;
-  Phys, PageBytes, Back: QWord;
-  R, B: Boolean;
+  ArenaBytes, ArenaPhysical, Phys, PageBytes, Saved: QWord;
+  R, B, Ok: Boolean;
   Pml4, Pdpt, Pd: PQWord;
-  Saved: QWord;
+  I: LongInt;
+  Taken: QWord;
+  Available: QWord;
 
 begin
   Failures := 0;
   Arena := PByte(AlignUp(PtrUInt(@Raw[0]), 4096));
-  ArenaBytes := RawBytes - PtrUInt(Arena - PByte(@Raw[0]));
+  ArenaBytes := RawBytes - QWord(PtrUInt(Arena) - PtrUInt(@Raw[0]));
+  ArenaPhysical := QWord(PtrUInt(Arena));      { тотожне відображення }
 
   { 1. Непридатна арена — явна відмова. }
-  Check(not WsmPagingInit(P, nil, ArenaBytes, WSM_PAGING_WRITABLE), 'nil арена -> False');
-  Check(not WsmPagingInit(P, Arena + 1, ArenaBytes - 1, WSM_PAGING_WRITABLE),
-    'невирівняна арена -> False');
+  Check(not WsmPagingInit(P, nil, ArenaBytes, ArenaPhysical,
+    WSM_PAGING_WRITABLE), 'nil арена -> False');
+  Check(not WsmPagingInit(P, Arena + 1, ArenaBytes - 1, ArenaPhysical + 1,
+    WSM_PAGING_WRITABLE), 'невирівняна арена -> False');
+  Check(not WsmPagingInit(P, Arena, ArenaBytes, 0,
+    WSM_PAGING_WRITABLE), 'нульова фізична адреса -> False');
+  Check(not WsmPagingInit(P, Arena, ArenaBytes, ArenaPhysical + 1,
+    WSM_PAGING_WRITABLE), 'невирівняна фізична адреса -> False');
   Check(not WsmPagingInit(P, Arena, WSM_PAGING_MIN_ARENA_BYTES - 1,
-    WSM_PAGING_WRITABLE), 'замала арена -> False');
+    ArenaPhysical, WSM_PAGING_WRITABLE), 'замала арена -> False');
   Check(not P.Initialized, 'після відмови структура недійсна');
   Check(not WsmPagingTranslate(P, 0, Phys, PageBytes), 'недійсна структура не перекладає');
 
-  { 2. Порожні таблиці: корінь у арені, одна таблиця. }
-  R := WsmPagingInit(P, Arena, ArenaBytes, WSM_PAGING_WRITABLE);
+  { 2. Тотожна арена: корінь — та сама фізична адреса. }
+  R := WsmPagingInit(P, Arena, ArenaBytes, ArenaPhysical, WSM_PAGING_WRITABLE);
   Check(R, 'арена приймається');
   S := WsmPagingStats(P);
   Check(S.Tables = 1, 'спочатку лише PML4');
-  Check(S.Root = QWord(PtrUInt(Arena)), 'корінь = початок арени');
-  Check(WsmPagingRootPhysical(P) = QWord(PtrUInt(Arena)), 'фізична адреса кореня');
+  Check(S.Delta = 0, 'тотожне відображення: зсув 0');
+  Check(WsmPagingRootPhysical(P) = ArenaPhysical, 'фізична адреса кореня = арена');
   Check(not WsmPagingTranslate(P, 0, Phys, PageBytes), 'порожні таблиці нічого не перекладають');
 
-  { 3. Нульова межа — відмова, а не порожнє відображення. }
+  { 3. Межа відображення мусить бути кратна сторінці 2 MiB. }
   Check(not WsmPagingMapIdentity2MiB(P, 0), 'межа 0 -> False');
+  Check(not WsmPagingMapIdentity2MiB(P, 8 * MiB + 1),
+    'межа не кратна 2 MiB -> False, а не мовчазне відображення останньої сторінки');
+  Check(WsmPagingStats(P).Tables = 1, 'відмова межі не витратила таблиць');
+  Check(WsmPagingMapIdentity2MiB(P, 8 * MiB + 1) = False, 'повторна відмова межі');
 
   { 4. Тотожне відображення 8 MiB. }
-  R := WsmPagingMapIdentity2MiB(P, 8 * MiB);
-  Check(R, '8 MiB відображаються');
+  Check(WsmPagingMapIdentity2MiB(P, 8 * MiB), '8 MiB відображаються');
   S := WsmPagingStats(P);
   Check(S.Tables = 3, 'PML4 + PDPT + PD = 3 таблиці');
   Check(S.MappedBytes = 8 * MiB, 'відображено 8 MiB');
@@ -115,13 +153,12 @@ begin
   Check(Pml4[0] and WSM_PAGING_PRESENT <> 0, 'PML4[0] присутній');
   Check((Pml4[0] and WSM_PAGING_WRITABLE) <> 0, 'PML4[0] дозволяє запис');
   Pdpt := PQWord(PtrUInt(Pml4[0] and WSM_PAGING_ADDRESS_MASK));
-  Check(QWord(PtrUInt(Pdpt)) = QWord(PtrUInt(Arena)) + 4096, 'PDPT одразу за PML4');
+  Check(QWord(PtrUInt(Pdpt)) = ArenaPhysical + 4096, 'PDPT одразу за PML4');
   Pd := PQWord(PtrUInt(Pdpt[0] and WSM_PAGING_ADDRESS_MASK));
-  Check(QWord(PtrUInt(Pd)) = QWord(PtrUInt(Arena)) + 8192, 'PD одразу за PDPT');
+  Check(QWord(PtrUInt(Pd)) = ArenaPhysical + 8192, 'PD одразу за PDPT');
   Check(Pd[0] and WSM_PAGING_LARGE <> 0, 'запис PD позначений як сторінка 2 MiB');
   Check((Pd[0] and WSM_PAGING_LARGE_MASK) = 0, 'перша сторінка починається з 0');
   Check((Pd[1] and WSM_PAGING_LARGE_MASK) = 2 * MiB, 'друга сторінка починається з 2 MiB');
-  Check((Pd[0] and WSM_PAGING_ADDRESS_MASK) = 0, 'адреса першої сторінки = 0');
 
   { 9. Зіпсований запис Translate не приймає (мутація). }
   Saved := Pd[0];
@@ -130,8 +167,26 @@ begin
   Pd[0] := Saved;
   Check(WsmPagingTranslate(P, 0, Phys, PageBytes), 'після відновлення запису перекладається');
 
-  { 10. Арена вичерпується явною відмовою, а не мовчазним обрізанням. }
-  Check(WsmPagingInit(P, Arena, WSM_PAGING_MIN_ARENA_BYTES,
+  { 10. Вказівник і фізична адреса різні: записи містять фізичні адреси, а обхід
+       користується зсувом. Це та сама арена, лише «зсунута» на Delta. }
+  Check(WsmPagingInit(P, Arena, ArenaBytes, ArenaPhysical - Delta,
+    WSM_PAGING_WRITABLE), 'арена зі зсувом приймається');
+  S := WsmPagingStats(P);
+  Check(S.Delta = Delta, 'зсув обчислено з пари адрес');
+  Check(S.Root = ArenaPhysical - Delta, 'корінь — фізична адреса, не вказівник');
+  Check(WsmPagingRootPhysical(P) = ArenaPhysical - Delta, 'RootPhysical — фізична');
+  Check(WsmPagingMapIdentity2MiB(P, 4 * MiB), '4 MiB відображаються зі зсувом');
+  Pml4 := PQWord(Arena);
+  Check((Pml4[0] and WSM_PAGING_ADDRESS_MASK) = ArenaPhysical - Delta + 4096,
+    'PML4[0] містить фізичну адресу PDPT, а не вказівник');
+  Pdpt := PQWord(PtrUInt(Pml4[0] and WSM_PAGING_ADDRESS_MASK) + Delta);
+  Check((Pdpt[0] and WSM_PAGING_ADDRESS_MASK) = ArenaPhysical - Delta + 8192,
+    'PDPT[0] містить фізичну адресу PD');
+  Check(WsmPagingTranslate(P, 3 * MiB, Phys, PageBytes), 'переклад зі зсувом');
+  Check(Phys = 3 * MiB, 'переклад зі зсувом тотожний');
+
+  { 11. Арена вичерпується явною відмовою, а не мовчазним обрізанням. }
+  Check(WsmPagingInit(P, Arena, WSM_PAGING_MIN_ARENA_BYTES, ArenaPhysical,
     WSM_PAGING_WRITABLE), 'мінімальна арена приймається (рівно три таблиці)');
   Check(P.Initialized, 'мінімальна арена дійсна');
   Check(not WsmPagingMapIdentity2MiB(P, GiB + 2 * MiB),
@@ -139,22 +194,69 @@ begin
   Check(not P.Initialized, 'після вичерпання структура недійсна');
   Check(not WsmPagingTranslate(P, 0, Phys, PageBytes), 'після вичерпання не перекладає');
 
-  { 11. Повторна ініціалізація тієї самої арени чиста: старі записи не течуть. }
-  Check(WsmPagingInit(P, Arena, ArenaBytes, WSM_PAGING_WRITABLE), 'повторна ініціалізація');
+  { 12. Повторна ініціалізація тієї самої арени чиста: старі записи не течуть. }
+  Check(WsmPagingInit(P, Arena, ArenaBytes, ArenaPhysical, WSM_PAGING_WRITABLE),
+    'повторна ініціалізація');
   Check(WsmPagingStats(P).Tables = 1, 'після повторної ініціалізації лише PML4');
   Check(not WsmPagingTranslate(P, 0, Phys, PageBytes), 'старі записи не лишились');
   Check(WsmPagingMapIdentity2MiB(P, 2 * MiB), 'відображення після повторної ініціалізації');
   Check(WsmPagingTranslate(P, MiB, Phys, PageBytes), 'переклад після повторної ініціалізації');
   Check(Phys = MiB, 'переклад тотожний');
 
-  { 12. Без біта запису — лише читання. }
-  Check(WsmPagingInit(P, Arena, ArenaBytes, 0), 'арена без права запису');
+  { 13. Без біта запису — лише читання. }
+  Check(WsmPagingInit(P, Arena, ArenaBytes, ArenaPhysical, 0), 'арена без права запису');
   Check(WsmPagingMapIdentity2MiB(P, 2 * MiB), 'відображення лише для читання');
   Pml4 := PQWord(Arena);
   B := (Pml4[0] and WSM_PAGING_WRITABLE) = 0;
   Check(B, 'записи без WSM_PAGING_WRITABLE лишаються лише для читання');
   Check(WsmPagingTranslate(P, 0, Phys, PageBytes), 'читання перекладається');
   Check(Phys = 0, 'читання тотожне');
+
+  { 14. Арена з розподільника кадрів wsm.frames. }
+  { Карта: пам'ять завантажувача з бітмапом, дві придатні області з розривом. }
+  Check((QWord(PtrUInt(@Bits[0])) >= QWord($400000)) and
+    (QWord(PtrUInt(@Bits[0])) + SizeOf(Bits) <= QWord($1000000)),
+    'бітмап лежить у пам''яті завантажувача');
+  SetRegion(@Map[0], 0, QWord($400000), QWord($1000000), 1);
+  SetRegion(@Map[0], 1, QWord($1000000), QWord($2000000), 0);
+  SetRegion(@Map[0], 2, QWord($3000000), QWord($4000000), 0);
+  Ok := WsmFramesInit(F, @Map[0], 3, @Bits[0], SizeOf(Bits),
+    QWord(PtrUInt(@Bits[0])), FrameError);
+  Check(Ok, 'розподільник кадрів приймає карту');
+  Check(FrameError = wfeNone, 'розподільник кадрів без помилки');
+  Available := WsmFramesAvailable(F);
+  Check(Available = 8192, 'придатних кадрів 8192');
+
+  Check(not WsmPagingArenaFromFrames(F, 0, 0, Arena, ArenaPhysical, ArenaBytes),
+    'нульова арена -> False');
+  Check(WsmFramesAvailable(F) = Available, 'відмова не з''їла кадрів');
+  Check(WsmPagingArenaFromFrames(F, 3, 0, Arena, ArenaPhysical, ArenaBytes),
+    'арена з трьох кадрів');
+  Check(ArenaPhysical = QWord($1000000), 'арена починається з першого вільного кадру');
+  Check(ArenaBytes = 3 * 4096, 'арена — три таблиці');
+  Check(QWord(PtrUInt(Arena)) = ArenaPhysical, 'зсув 0: вказівник = фізична');
+  Check(WsmFramesAvailable(F) = Available - 3, 'три кадри справді взяті');
+  Check(WsmFramesFree(F, ArenaPhysical), 'перший кадр арени повертається');
+  Check(WsmFramesFree(F, ArenaPhysical + 4096), 'другий кадр арени повертається');
+  Check(WsmFramesFree(F, ArenaPhysical + 2 * 4096), 'третій кадр арени повертається');
+  Check(WsmFramesAvailable(F) = Available, 'усі кадри повернуто');
+
+  { Розрив у карті: арена не може бути несуміжною, тож відмова й повернення. }
+  Taken := 0;
+  I := 0;
+  while I < 4095 do
+  begin
+    Phys := 0;
+    Check(WsmFramesAlloc(F, Phys), 'кадр видано під час підготовки розриву');
+    Inc(Taken);
+    Inc(I);
+  end;
+  Check(Taken = 4095, 'перша область майже вичерпана');
+  Available := WsmFramesAvailable(F);
+  Check(not WsmPagingArenaFromFrames(F, 3, 0, Arena, ArenaPhysical, ArenaBytes),
+    'несуміжні кадри -> False');
+  Check(WsmFramesAvailable(F) = Available, 'узяті кадри повернуто після відмови');
+  Check(Arena = nil, 'після відмови вказівник арени не виданий');
 
   if Failures = 0 then
   begin
