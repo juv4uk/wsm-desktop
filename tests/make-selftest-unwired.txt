@@ -12,14 +12,9 @@ koi8-u-selftest — не викликається жодним workflow
 koi8u-selftest — не викликається жодним workflow
 koi8u-iconv-selftest — не викликається жодним workflow
 #
-# Ці чотири — живі інструменти (Bazar, транслітерація, підмножина Pascal,
-# профіль), але їхній стан невідомий: у моєму середовищі немає libc6-dev,
-# тому зібрати й прогнати їх локально не вдалося. Потрібна перевірка власника
-# перед тим, як ставити крок у CI.
-bazar-package-id-selftest — не викликається жодним workflow; стан невідомий
-latynka-selftest — не викликається жодним workflow; стан невідомий
-pascal-subset-selftest — не викликається жодним workflow; стан невідомий
-profile-slug-selftest — не викликається жодним workflow; стан невідомий
+# Чотири цілі — bazar-package-id-selftest, latynka-selftest,
+# pascal-subset-selftest і profile-slug-selftest — звідси прибрано: вони
+# отримали крок у fpc-build.yml, і тепер їхній стан каже CI, а не припущення.
 
 # ui/Makefile: ціль лише збирає бінарник build/wasi-rights-selftest; сам запуск
 # іде через ціль wasi-selftest (ui/Makefile:109), яку кличе fpc-build.yml.
