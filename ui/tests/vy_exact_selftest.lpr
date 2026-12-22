@@ -182,6 +182,36 @@ begin
   B := ExactFromWire('0', 12, E);
   Check('wire 0 -> нуль', (E = eeNone) and (B.Num = 0) and (B.Den = 1));
 
+  { Десятковий вивід: округлення рівно одне, на останній цифрі. }
+  A := ExactMake(False, 1, 3, 12, E);
+  Check('1/3 -> 0.333 (nearest)', ExactToDecimal(A, 3, erNearest) = '0.333');
+  A := ExactMake(False, 2, 3, 12, E);
+  Check('2/3 -> 0.667 (nearest)', ExactToDecimal(A, 3, erNearest) = '0.667');
+  A := ExactMake(False, 1, 2, 12, E);
+  Check('1/2 -> 0.5', ExactToDecimal(A, 1, erNearest) = '0.5');
+  A := ExactFromInt(42, 12, E);
+  Check('42 -> 42.00', ExactToDecimal(A, 2, erNearest) = '42.00');
+  A := ExactMake(True, 1, 2, 12, E);
+  Check('-1/2 -> -0.50', ExactToDecimal(A, 2, erNearest) = '-0.50');
+  A := ExactMake(False, 1, 8, 12, E);
+  Check('1/8 -> 0.12 (down)', ExactToDecimal(A, 2, erDown) = '0.12');
+  Check('1/8 -> 0.13 (up)', ExactToDecimal(A, 2, erUp) = '0.13');
+  Check('1/8 -> 0.13 (nearest, рівно половина вгору)', ExactToDecimal(A, 2, erNearest) = '0.13');
+  A := ExactMake(False, 999, 1000, 12, E);
+  Check('999/1000 -> 1.00 (перенос через усі цифри)', ExactToDecimal(A, 2, erNearest) = '1.00');
+  A := ExactZero(12, E);
+  Check('нуль -> 0.00', ExactToDecimal(A, 2, erNearest) = '0.00');
+  A := ExactMake(False, 1, 3, 12, E);
+  Check('1/3 без дробової частини -> 0', ExactToDecimal(A, 0, erNearest) = '0');
+  A := ExactMake(False, 2, 3, 12, E);
+  Check('2/3 без дробової частини -> 1', ExactToDecimal(A, 0, erNearest) = '1');
+  A := ExactMake(False, 1, 4, 12, E);
+  Check('1/4 -> 0.25000 (точний, без округлення)', ExactToDecimal(A, 5, erNearest) = '0.25000');
+  A := ExactMake(True, 1, 3, 12, E);
+  Check('-1/3 без дробової частини -> 0 без знаку', ExactToDecimal(A, 0, erNearest) = '0');
+  A := ExactMake(True, 1, 8, 12, E);
+  Check('-1/8 -> -0.13 (знак при нульовій цілій частині)', ExactToDecimal(A, 2, erNearest) = '-0.13');
+
   { 128-бітні проміжні результати: суми й порівняння з великими
     знаменниками, які без них відмовляли б на добутку двох 40-бітних модулів. }
   A := ExactMake(False, 1, QWord(1) shl 40, 48, E);
