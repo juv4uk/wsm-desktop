@@ -1,14 +1,25 @@
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
 # SPDX-FileCopyrightText: 2026 Vyshnia authors
 #
-# Самотести ядра досі мали доказ лише в компіляції: крок «Build every program»
-# збирає кожен *.lpr у дереві, тож самотест, якого ніхто не запускає, виглядає
-# зеленим. kernel/tests/wsm_heap_selftest.lpr так і жив — 52 перевірки купи, які
-# не бігли жодного разу.
+# Два сторожи одного правила: самотест доводить щось лише тоді, коли його
+# виконують.
 #
-# Цей воркфлоу перевіряє саме виконання: для кожного kernel/tests/*.lpr має
-# бути рядок, що запускає зібраний двійковий файл. Крок самоперевірки доводить,
-# що сторож відмовляє на самотесті без запуску, а не світиться зеленим.
+# 1. Ядро. «Build every program» збирає кожен *.lpr у дереві, тож самотест,
+#    якого ніхто не запускає, виглядає зеленим. kernel/tests/wsm_heap_selftest.lpr
+#    так і жив — 52 перевірки купи, які не бігли жодного разу. Сторож вимагає
+#    для кожного kernel/tests/*.lpr і kernel/*_selftest.lpr рядок, що запускає
+#    зібраний двійковий файл.
+#
+# 2. Цілі Makefile. У tools/pascal/Makefile дев'ять цілей *-selftest не кликав
+#    жоден workflow. Сторож вимагає для кожної цілі крок make у workflow або
+#    рядок боргу в tests/make-selftest-unwired.txt, і валить застарілі записи.
+#
+# Обидва вважають викликом лише справжній рядок `run:`. Коментар, `path:`
+# артефакту, `name:` кроку, `if: false`, `continue-on-error: true` і `|| true`
+# не рахуються — інакше сторож обманювався б власним описом.
+#
+# Кроки самоперевірки доводять, що сторожи відмовляють: 9 випадків для ядра,
+# 13 для цілей Makefile.
 name: Selftest execution guards
 
 on:
@@ -22,6 +33,7 @@ on:
       - "tests/kernel-selftest-executed.sh"
       - "tests/make-selftest-executed.sh"
       - "tests/make-selftest-unwired.txt"
+      - "tests/lib/workflow-run-lines.sh"
   pull_request:
     paths:
       - ".github/workflows/**"
@@ -31,6 +43,7 @@ on:
       - "tests/kernel-selftest-executed.sh"
       - "tests/make-selftest-executed.sh"
       - "tests/make-selftest-unwired.txt"
+      - "tests/lib/workflow-run-lines.sh"
   workflow_dispatch:
 
 permissions:
@@ -53,6 +66,7 @@ jobs:
 
       - name: Check shell syntax
         run: |
+          sh -n tests/lib/workflow-run-lines.sh
           sh -n tests/kernel-selftest-executed.sh
           sh -n tests/make-selftest-executed.sh
 
