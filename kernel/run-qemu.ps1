@@ -17,7 +17,8 @@
 #
 # Типова машина повторює: i5-6400 (Skylake, 4 ядра) з прискоренням WHPX, 4 ГіБ (-Memory; 16G на 16-гігабайтній Windows не вміщається),
 # 960x540, точка в точку (-Resolution 1920x1080, як монітор), назву плати, SATA AHCI з двома дисками й NVMe
-# (порожні, у kernel\out\h170), завантаження з USB-флешки, xHCI, звук Intel HDA.
+# (порожні, у kernel\out\h170), диск стану virtio (out\wsm-state.disk: на ньому Вишня
+# пам'ятає налаштування між запусками; щоб забути все, зітріть цей файл), завантаження з USB-флешки, xHCI, звук Intel HDA.
 # QEMU не вміє: чипсет H170 (тут q35), GTX 1050 Ti (тут проста VGA), мережеву Killer E2200
 # (тут e1000e). Ввід типово йде через PS/2, бо драйвера USB в ядрі ще нема. З -Usb
 # клавіатура мовчить; мишу QEMU все одно подає через PS/2. Чи емулює PS/2 ваш BIOS,
@@ -70,6 +71,8 @@ if (-not $Image) {
         } finally { Pop-Location }
         New-Item -ItemType Directory -Force (Split-Path $default) | Out-Null
         Copy-Item (Join-Path $temp 'wsm-k0-uefi.img') $default -Force
+        $fresh = Join-Path $temp 'wsm-state-template.disk'
+        if (Test-Path $fresh) { Copy-Item $fresh (Split-Path $default) -Force }
         Remove-Item $temp -Recurse -Force
     }
 }
@@ -84,9 +87,25 @@ $firmware = @(
     '-drive', "if=pflash,unit=0,format=raw,readonly=on,file=$code",
     '-drive', "if=pflash,unit=1,format=raw,file=$vars")
 
+# Диск стану свій для кожного користувача: образ оновлюється, а він лишається.
+$state = Join-Path $PSScriptRoot 'out\wsm-state.disk'
+$template = Join-Path (Split-Path $Image) 'wsm-state-template.disk'
+if (-not (Test-Path $state) -and (Test-Path $template)) {
+    New-Item -ItemType Directory -Force (Split-Path $state) | Out-Null
+    Copy-Item $template $state
+}
+$stateDrive = @()
+if (Test-Path $state) {
+    $stateDrive = @('-drive', "if=none,id=state,format=raw,file=$state",
+        '-device', 'virtio-blk-pci,drive=state,disable-legacy=on')
+    Write-Host "Диск стану: $state"
+} else {
+    Write-Host 'Диска стану нема: цього разу налаштування не збережуться (-Update).'
+}
+
 if ($Plain) {
     & $Qemu -name 'Vyshnia K0' -machine q35 -m 128 -vga none -device VGA,vgamem_mb=8,edid=on,xres=$($Resolution.Split('x')[0]),yres=$($Resolution.Split('x')[1]) @firmware `
-        -drive "format=raw,file=$Image,snapshot=on" `
+        -drive "format=raw,file=$Image,snapshot=on" @stateDrive `
         -rtc base=localtime -serial stdio -no-reboot
     return
 }
@@ -133,4 +152,4 @@ if ($FullScreen) {
     $view += '-full-screen'
     Write-Host 'Повний екран: Ctrl+Alt+F вихід, Ctrl+Alt+G відпустити мишу.'
 }
-& $Qemu -name 'Vyshnia H170' @firmware @machine @view -rtc base=localtime -serial stdio -no-reboot
+& $Qemu -name 'Vyshnia H170' @firmware @machine @stateDrive @view -rtc base=localtime -serial stdio -no-reboot
