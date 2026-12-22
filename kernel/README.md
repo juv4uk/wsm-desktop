@@ -14,7 +14,7 @@ powershell -File kernel\run-qemu.ps1
 
 Перевіряється в OVMF/QEMU на кожну зміну. Перший фізичний UEFI boot власник підтвердив 20.12.2026 на Gigabyte H170 Gaming 3: Вишня показала базову GOP-поверхню (`H170-OBSERVED`). Це не є доказом фізичного режиму 1920x1080 або повної роботи пристроїв. QEMU-приймальня тепер вимагає рівно 1920x1080 і відмовляє на іншій геометрії; фізичний Full HD acceptance ще має виконати власник.
 
-- є в QEMU: GOP framebuffer рівно 1920x1080, власна купа, таймер 1000 Гц, PS/2 і абсолютна миша (`vmmouse`), звіт CPU/пам'яті/ACPI/PCI; фізичне функціональне приймання введення ще не проведене;
+- для QEMU налаштовано GOP EDID 1920x1080, а kernel/CI guard вимагає саме таку геометрію; до проходження нового workflow це ще gate, а не завершений QEMU-FUNCTIONAL доказ; решта базового K0/K1 acceptance перевіряє купу, таймер, PS/2 і звіт CPU/пам'яті/ACPI/PCI;
 - є: стіл зі значками й меню, вікна, клавіатурні скорочення (той самий `vy_core`, що на хості);
 - є лише в QEMU: VirtIO-диск (сектор 0: читання, а на scratch-диску запис), див. [K6](K6-VIRTIO-BLK.md); рядок про нього є на сторінці "Система";
 - є лише в QEMU: SATA (AHCI), лише читання: на віртуальній машині `IDENTIFY` і сектор 0, на фізичній лише огляд регістрів, див. [K6-AHCI](K6-AHCI.md); рядок про нього теж на сторінці "Система";
@@ -53,6 +53,7 @@ ABI описано в `docs/TARGET-BOOT-HANDOFF-ABI.md` і `docs/GOP-CONSOLE.md`
 `kernel/toolchain.lock` закріплює FPC `x86_64-embedded` за SHA-256 архіву й ревізією. Образ збирає CI:
 
 ```sh
+FPC_HOST_COMPILER=/path/to/fpc-3.3.1/bin/fpc \
 FPC_COMPILER=/path/to/ppcrossx64 FPC_RTL=/path/to/x86_64-embedded/rtl \
   bash kernel/build-uefi-image.sh
 bash kernel/run-qemu.sh kernel/out/wsm-k0-uefi.img kernel/out/k0-frame.ppm
