@@ -117,7 +117,11 @@ var
   CandidateFirst, CandidateLast: QWord;
   CandidateGuidZero: Boolean;
   IsLinuxData: Boolean;
+  Ranges: array[0..GptEntryLimit - 1] of TGptPartition;
+  RangeCount, CandidateRange: LongWord;
 begin
+  RangeCount := 0;
+  CandidateRange := GptEntryLimit;
   FillChar(Partition, SizeOf(Partition), 0);
   if (not Assigned(ReadSector)) or (Context = nil) or (SectorCount < 68) then
     Exit(gpeArgument);
@@ -196,6 +200,17 @@ begin
     EntryOffset := 0;
     while (EntryOffset + GptEntryBytes <= EntryBytesHere) do
     begin
+      { Запам'ятовуємо діапазон кожного зайнятого запису - будь-якого типу, аби
+        лише GUID типу не був нульовий, - щоб після звірки CRC відхилити
+        вибраний розділ, який перекриває чужий запис (наприклад ESP). Самих меж
+        FirstUsable/LastUsable для цього замало: ESP лежить усередині них. }
+      if (RangeCount < GptEntryLimit) and
+        (not IsZeroBytes(Sector, EntryOffset, 16)) then
+      begin
+        Ranges[RangeCount].FirstLba := GetLE64(Sector, EntryOffset + 32);
+        Ranges[RangeCount].LastLba := GetLE64(Sector, EntryOffset + 40);
+        Inc(RangeCount);
+      end;
       IsLinuxData := True;
       for I := 0 to 15 do
         if Sector[EntryOffset + I] <> LinuxDataGuid[I] then
@@ -210,6 +225,7 @@ begin
           CandidateFirst := GetLE64(Sector, EntryOffset + 32);
           CandidateLast := GetLE64(Sector, EntryOffset + 40);
           CandidateGuidZero := IsZeroBytes(Sector, EntryOffset + 16, 16);
+          CandidateRange := RangeCount - 1;
         end;
         Inc(Found);
       end;
@@ -230,6 +246,14 @@ begin
   if CandidateGuidZero or (First < FirstUsable) or (Last > LastUsable) or
     (Last < First) then
     Exit(gpeBounds);
+  { Перекриття з іншим записом - така сама помилка меж, як і вихід за
+    FirstUsable/LastUsable: вибраний розділ мусить бути вільним. Перевіряємо
+    лише після збігу CRC таблиці, інакше неавтентичні байти керували б вердиктом. }
+  if RangeCount > 0 then
+    for I := 0 to RangeCount - 1 do
+      if (I <> CandidateRange) and (First <= Ranges[I].LastLba) and
+        (Last >= Ranges[I].FirstLba) then
+        Exit(gpeBounds);
   Partition.FirstLba := First;
   Partition.LastLba := Last;
   Result := gpeOk;
