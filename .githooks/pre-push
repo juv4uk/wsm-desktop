@@ -99,8 +99,19 @@ rewrite_outgoing_history() {
     remote_sha=$4
 
     case "$local_ref" in
-        refs/heads/*) ;;
-        *) return 0 ;;
+        refs/heads/*)
+            target_ref=$local_ref
+            ;;
+        HEAD)
+            target_ref=$(git symbolic-ref -q HEAD) || fail "cannot clean a push from detached HEAD; check out a branch first"
+            case "$target_ref" in
+                refs/heads/*) ;;
+                *) fail "HEAD does not point to a local branch" ;;
+            esac
+            ;;
+        *)
+            return 0
+            ;;
     esac
 
     remote_is_zero=0
@@ -140,7 +151,7 @@ rewrite_outgoing_history() {
 
     if [ -s "$change_file" ]; then
         new_tip=$(lookup_rewritten "$local_sha")
-        git update-ref "$local_ref" "$new_tip" "$local_sha" || fail "branch moved while cleaning; inspect it before pushing again"
+        git update-ref "$target_ref" "$new_tip" "$local_sha" || fail "branch moved while cleaning; inspect it before pushing again"
         : > "$tmp_dir/push-needs-retry"
         printf '%s\n' "WSM push guard: removed advertising and co-author trailers from outgoing commit messages."
         printf '%s\n' "File contents, authorship, dates and merge-parent order were preserved; commit IDs changed."
