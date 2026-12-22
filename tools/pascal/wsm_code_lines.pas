@@ -4,7 +4,7 @@
   Вжиток: wsm_code_lines ФАЙЛ...  Друкує одне число, суму по всіх файлах. }
 program wsm_code_lines;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 type
   TState = (sCode, sBrace, sParen);
