@@ -279,6 +279,28 @@ begin
   end;
 end;
 
+{ Секція видимості в записі. FPC з {$modeswitch advancedrecords} дозволяє
+  в записі лише private, public і strict перед ними (protected і published
+  він відкидає сам), і на макет ці маркери не впливають: поля лишаються в
+  тій самій послідовності й з тими самими зсувами. Лексер лишає ці слова
+  ідентифікаторами, тож у ParseRecordFields вони виглядали як ім'я поля, і
+  розбір падав на двокрапці - саме на цьому стояв kernel/wsm_dma.pas.
+  Пропускаємо їх як маркер, а не як поле: FieldCount вони не збільшують і
+  вузла AST не отримують. }
+function IsRecordVisibilityWord(const P: TParser): Boolean;
+begin
+  { Довжина стоїть першою: AsmTokenIsWord сканує літерал до #0, щоб дізнатися
+    довжину, а виклик іде на кожне поле кожного запису. Всі три маркери - 6
+    або 7 байтів, тож решта довжин відсіюється одним порівнянням цілих. }
+  IsRecordVisibilityWord := False;
+  case P.Current.Length of
+    6: IsRecordVisibilityWord :=
+         AsmTokenIsWord(P, P.Current, 'public') or
+         AsmTokenIsWord(P, P.Current, 'strict');
+    7: IsRecordVisibilityWord := AsmTokenIsWord(P, P.Current, 'private');
+  end;
+end;
+
 procedure ParseRecordFields(var P: TParser);
 var
   FieldCount: LongInt;
@@ -287,6 +309,11 @@ begin
   FieldCount := 0;
   while not P.Failed and (P.Current.Kind = tkIdentifier) do
   begin
+    if IsRecordVisibilityWord(P) then
+    begin
+      Advance(P);
+      Continue;
+    end;
     AstEnter(P, akVariableDeclaration, NodeId, PreviousParent);
     ParseIdentifierList(P);
     Expect(P, tkColon);
