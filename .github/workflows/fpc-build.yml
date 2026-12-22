@@ -340,6 +340,9 @@ jobs:
       - name: Kernel Komora sector bridge self-test (K5)
         run: build/fpc/wsm_kernel_komora_selftest
 
+      - name: Kernel primary GPT reader self-test (K5)
+        run: build/fpc/wsm_kernel_gpt_selftest
+
       - name: Installer plan provenance self-test
         run: build/fpc/wsm_validate_plan --selftest
 
@@ -807,12 +810,14 @@ jobs:
           set -euo pipefail
           chmod +x "$RUNNER_TEMP/fpc-binaries/wsm_k6_disk"
           chmod +x "$RUNNER_TEMP/fpc-binaries/wsm_komora_tool"
+          chmod +x "$RUNNER_TEMP/fpc-binaries/wsm_gpt_image_tool"
           image="$RUNNER_TEMP/k6-kernel/wsm-k0-uefi.img"
           test -s "$image"
           sha256sum "$image"
           bash kernel/qemu-virtio-blk.sh "$image" "$RUNNER_TEMP/k6-evidence" \
             "$RUNNER_TEMP/fpc-binaries/wsm_k6_disk" \
-            "$RUNNER_TEMP/fpc-binaries/wsm_komora_tool" | tee "$RUNNER_TEMP/k6-summary.txt"
+            "$RUNNER_TEMP/fpc-binaries/wsm_komora_tool" \
+            "$RUNNER_TEMP/fpc-binaries/wsm_gpt_image_tool" | tee "$RUNNER_TEMP/k6-summary.txt"
 
       - name: Boot the kernel with temporary SATA disks (AHCI, read-only) and check the markers
         run: |
