@@ -201,6 +201,11 @@ type
     { Register ABI: assembler/cdecl use System V registers and return values in rax. }
     IsAsm: Boolean;
     IsCdecl: Boolean;
+    HasPublicName: Boolean;
+    PublicNameOffset, PublicNameLength: LongInt;
+    PublicNameSource: PChar;
+    PublicNameSourceLength: LongInt;
+    PublicNameStringOffset: LongWord;
     { Оголошена forward, тіла ще нема: Position = -1, виклики чекають на виправлення. }
     IsForward: Boolean;
     { Заголовок зареєстрував прохід заголовків; тіло ще не згенероване.
@@ -447,6 +452,14 @@ begin
 end;
 
 { Те саме для 64-бітової адреси: mov r15, imm64 несе повну адресу .bss. }
+procedure Patch16(Position: LongInt; Value: Word);
+begin
+  if Failure <> ceNone then
+    Exit;
+  Buffer^[Position] := Byte(Value and $FF);
+  Buffer^[Position + 1] := Byte((Value shr 8) and $FF);
+end;
+
 procedure Patch64(Position: LongInt; Value: QWord);
 var
   I: LongInt;
@@ -3529,6 +3542,46 @@ begin
   IsSetLiteralNode := (Node >= 0) and (Tree^.Nodes[Node].Kind = akSetLiteral);
 end;
 
+function IsSetValueNode(Node: TAstNodeId): Boolean;
+begin
+  IsSetValueNode := False;
+  if IsSetLiteralNode(Node) then
+  begin
+    IsSetValueNode := True;
+    Exit;
+  end;
+  while (Node >= 0) and (Tree^.Nodes[Node].Kind = akExpression) do
+    Node := Tree^.Nodes[Node].LastChild;
+  if (Node >= 0) and (Tree^.Nodes[Node].Kind = akBinaryExpression) and
+     ((Tree^.Nodes[Node].OperatorCode = Ord(tkPlus)) or
+      (Tree^.Nodes[Node].OperatorCode = Ord(tkMinus)) or
+      (Tree^.Nodes[Node].OperatorCode = Ord(tkStar))) then
+    IsSetValueNode :=
+      IsSetValueNode(Tree^.Nodes[Node].FirstChild) and
+      IsSetValueNode(Tree^.Nodes[Node].LastChild);
+end;
+
+function IsSetOperand(Desc: LongInt; Node: TAstNodeId): Boolean;
+begin
+  IsSetOperand := IsSetDesc(Desc) or IsSetValueNode(Node);
+end;
+
+function AreSetOperandsCompatible(LeftDesc: LongInt; LeftNode: TAstNodeId;
+  RightDesc: LongInt; RightNode: TAstNodeId): Boolean;
+var
+  LeftIsSet, RightIsSet: Boolean;
+begin
+  AreSetOperandsCompatible := False;
+  LeftIsSet := IsSetOperand(LeftDesc, LeftNode);
+  RightIsSet := IsSetOperand(RightDesc, RightNode);
+  if LeftIsSet <> RightIsSet then
+    Exit;
+  if IsSetDesc(LeftDesc) and IsSetDesc(RightDesc) and
+     (LeftDesc <> RightDesc) then
+    Exit;
+  AreSetOperandsCompatible := True;
+end;
+
 { `'ab' + #10 + 'cd'` - конкатенація рядкових і символьних літералів.
   Пул рядків уже розбирає весь проміжок джерела (лапки, #NN, знаки + між
   частинами), тож такому вузлу треба лише не дати піти в цілу арифметику. }
@@ -3619,18 +3672,17 @@ begin
   Emit3($48, $89, $C1);                  { mov rcx, rax }
   Emit($58);                             { pop rax }
 
-  if IsSetDesc(L.Desc) or IsSetDesc(R.Desc) or
-     IsSetLiteralNode(Left) or IsSetLiteralNode(Right) then
+  if IsSetOperand(L.Desc, Left) or IsSetOperand(R.Desc, Right) then
   begin
+    if not AreSetOperandsCompatible(L.Desc, Left, R.Desc, Right) then
+    begin
+      Fail(ceTypeMismatch, Node);
+      Exit;
+    end;
     { + - * над множинами у FPC - це побітові or / and / and not над маскою.
       Операнди вже в rax і rcx. }
     if (Op = Ord(tkPlus)) or (Op = Ord(tkMinus)) or (Op = Ord(tkStar)) then
     begin
-      if IsSetDesc(L.Desc) and IsSetDesc(R.Desc) and (L.Desc <> R.Desc) then
-      begin
-        Fail(ceTypeMismatch, Node);
-        Exit;
-      end;
       if Op = Ord(tkPlus) then
         Emit3($48, $09, $C8)             { or rax, rcx }
       else if Op = Ord(tkStar) then
@@ -3651,11 +3703,6 @@ begin
     if not IsComparison(Op) then
     begin
       Fail(ceUnsupported, Node);
-      Exit;
-    end;
-    if IsSetDesc(L.Desc) and IsSetDesc(R.Desc) and (L.Desc <> R.Desc) then
-    begin
-      Fail(ceTypeMismatch, Node);
       Exit;
     end;
   end;
@@ -7577,6 +7624,22 @@ end;
   адресу поставить прохід тіл. Викликається двічі - проходом заголовків
   (щоб виклик підпрограми, оголошеної нижче, мав куди виправитись) і
   проходом тіл. }
+function SamePublicName(const Existing: TRoutine; Source: PChar;
+  Offset, Length: LongInt): Boolean;
+var
+  I: LongInt;
+begin
+  SamePublicName := False;
+  if (Existing.PublicNameSource = nil) or
+     (Existing.PublicNameLength <> Length) then
+    Exit;
+  for I := 0 to Length - 1 do
+    if Existing.PublicNameSource[Existing.PublicNameOffset + I] <>
+       Source[Offset + I] then
+      Exit;
+  SamePublicName := True;
+end;
+
 function DeclareRoutineHeader(Node: TAstNodeId; var FrameSlots: LongInt): LongInt;
 var
   Name, Child, Part, TypeNode: TAstNodeId;
@@ -7642,6 +7705,12 @@ begin
     else
       Routines[Current].ParentRoutine := -1;
     Routines[Current].StaticLinkSlot := 0;
+    Routines[Current].HasPublicName := False;
+    Routines[Current].PublicNameOffset := -1;
+    Routines[Current].PublicNameLength := 0;
+    Routines[Current].PublicNameSource := nil;
+    Routines[Current].PublicNameSourceLength := 0;
+    Routines[Current].PublicNameStringOffset := 0;
   end;
   NameAddress(Name, Routines[Current].Offset, Routines[Current].Length);
   Routines[Current].Module := CompilingModule;
@@ -7661,9 +7730,47 @@ begin
   Routines[Current].IsCdecl := IsCdecl;
   { cdecl і підтриманий asm-body використовують регістри System V. }
   Routines[Current].IsAsm := HasAsmBody(Node) or IsCdecl;
-  if (Tree^.Nodes[Node].Value and
-      (KISTOCHKA_ROUTINE_STDCALL or KISTOCHKA_ROUTINE_EXPORT)) <> 0 then
+  if (Tree^.Nodes[Node].Value and KISTOCHKA_ROUTINE_STDCALL) <> 0 then
     Fail(ceUnsupported, Node);
+  if ((Tree^.Nodes[Node].Value and KISTOCHKA_ROUTINE_EXPORT) <> 0) and
+     ((Tree^.Nodes[Node].Value and KISTOCHKA_ROUTINE_PUBLIC_NAME) = 0) then
+    Fail(ceUnsupported, Node);
+  if (Tree^.Nodes[Node].Value and KISTOCHKA_ROUTINE_PUBLIC_NAME) <> 0 then
+  begin
+    if (Target <> ctLinux) or not (IsCdecl or HasAsmBody(Node)) or
+       (Tree^.Nodes[Node].ExportNameOffset < 0) or
+       (Tree^.Nodes[Node].ExportNameLength < 2) then
+      Fail(ceUnsupported, Node)
+    else if Routines[Current].HasPublicName then
+    begin
+      if not SamePublicName(Routines[Current], Text,
+        Tree^.Nodes[Node].ExportNameOffset,
+        Tree^.Nodes[Node].ExportNameLength) then
+        Fail(ceDuplicateName, Node);
+    end
+    else
+    begin
+      for I := 0 to RoutineCount - 1 do
+        if (I <> Current) and Routines[I].HasPublicName and
+           SamePublicName(Routines[I], Text,
+             Tree^.Nodes[Node].ExportNameOffset,
+             Tree^.Nodes[Node].ExportNameLength) then
+        begin
+          Fail(ceDuplicateName, Node);
+          Break;
+        end;
+      if Failure = ceNone then
+      begin
+        Routines[Current].HasPublicName := True;
+        Routines[Current].PublicNameOffset :=
+          Tree^.Nodes[Node].ExportNameOffset;
+        Routines[Current].PublicNameLength :=
+          Tree^.Nodes[Node].ExportNameLength;
+        Routines[Current].PublicNameSource := Text;
+        Routines[Current].PublicNameSourceLength := TextLength;
+      end;
+    end;
+  end;
 
   { Спершу порахувати параметри: від їх кількості залежать зміщення. }
   Child := Tree^.Nodes[Name].NextSibling;
@@ -8117,6 +8224,141 @@ begin
   Size := Total;
 end;
 
+procedure WriteElfSectionHeader(NameOffset, SectionType: LongWord;
+  Flags, Address, Offset, SectionSize: QWord; Link, Info: LongWord;
+  Alignment, EntrySize: QWord);
+begin
+  EmitNumber(NameOffset, 4);
+  EmitNumber(SectionType, 4);
+  EmitNumber(Flags, 8);
+  EmitNumber(Address, 8);
+  EmitNumber(Offset, 8);
+  EmitNumber(SectionSize, 8);
+  EmitNumber(Link, 4);
+  EmitNumber(Info, 4);
+  EmitNumber(Alignment, 8);
+  EmitNumber(EntrySize, 8);
+end;
+
+procedure WriteElfSymbolSections(Total: LongInt);
+var
+  I, J, ExportCount, StrtabOffset, StrtabSize: LongInt;
+  SymtabOffset, SymtabSize, ShstrtabOffset, ShstrtabSize: LongInt;
+  SectionHeaderOffset, NameStart, NameEnd: LongInt;
+  TextName, StrtabName, SymtabName, ShstrtabName: LongWord;
+  NameSource: PChar;
+begin
+  ExportCount := 0;
+  for I := 0 to RoutineCount - 1 do
+    if Routines[I].HasPublicName then
+      Inc(ExportCount);
+  if ExportCount = 0 then
+    Exit;
+
+  StrtabOffset := Size;
+  Emit(0);
+  for I := 0 to RoutineCount - 1 do
+    if Routines[I].HasPublicName then
+    begin
+      Routines[I].PublicNameStringOffset := LongWord(Size - StrtabOffset);
+      NameStart := Size;
+      NameSource := Routines[I].PublicNameSource;
+      NameEnd := Routines[I].PublicNameOffset +
+        Routines[I].PublicNameLength;
+      J := Routines[I].PublicNameOffset;
+      if (NameSource = nil) or (J < 0) or
+         (Routines[I].PublicNameLength < 2) or
+         (NameEnd > Routines[I].PublicNameSourceLength) or
+         (NameSource[J] <> #39) or
+         (NameSource[NameEnd - 1] <> #39) then
+      begin
+        Fail(ceUnsupported, -1);
+        Exit;
+      end;
+      Inc(J);
+      while (J < NameEnd - 1) and (Failure = ceNone) do
+      begin
+        if NameSource[J] = #39 then
+        begin
+          if (J + 1 >= NameEnd - 1) or (NameSource[J + 1] <> #39) then
+          begin
+            Fail(ceUnsupported, -1);
+            Exit;
+          end;
+          Emit(39);
+          Inc(J, 2);
+        end
+        else
+        begin
+          Emit(Byte(Ord(NameSource[J])));
+          Inc(J);
+        end;
+      end;
+      if Size = NameStart then
+      begin
+        Fail(ceUnsupported, -1);
+        Exit;
+      end;
+      Emit(0);
+    end;
+  StrtabSize := Size - StrtabOffset;
+
+  while (Size mod 8) <> 0 do
+    Emit(0);
+  SymtabOffset := Size;
+  for I := 1 to 24 do
+    Emit(0);
+  for I := 0 to RoutineCount - 1 do
+    if Routines[I].HasPublicName then
+    begin
+      if Routines[I].Position < 0 then
+      begin
+        Fail(ceUnknownName, -1);
+        Exit;
+      end;
+      EmitNumber(Routines[I].PublicNameStringOffset, 4);
+      Emit($12);
+      Emit(0);
+      EmitNumber(1, 2);
+      EmitNumber(LoadAddress + QWord(Routines[I].Position), 8);
+      EmitNumber(0, 8);
+    end;
+  SymtabSize := Size - SymtabOffset;
+
+  ShstrtabOffset := Size;
+  Emit(0);
+  TextName := LongWord(Size - ShstrtabOffset);
+  Emit(Ord('.')); Emit(Ord('t')); Emit(Ord('e')); Emit(Ord('x')); Emit(Ord('t')); Emit(0);
+  StrtabName := LongWord(Size - ShstrtabOffset);
+  Emit(Ord('.')); Emit(Ord('s')); Emit(Ord('t')); Emit(Ord('r')); Emit(Ord('t'));
+  Emit(Ord('a')); Emit(Ord('b')); Emit(0);
+  SymtabName := LongWord(Size - ShstrtabOffset);
+  Emit(Ord('.')); Emit(Ord('s')); Emit(Ord('y')); Emit(Ord('m')); Emit(Ord('t'));
+  Emit(Ord('a')); Emit(Ord('b')); Emit(0);
+  ShstrtabName := LongWord(Size - ShstrtabOffset);
+  Emit(Ord('.')); Emit(Ord('s')); Emit(Ord('h')); Emit(Ord('s')); Emit(Ord('t'));
+  Emit(Ord('r')); Emit(Ord('t')); Emit(Ord('a')); Emit(Ord('b')); Emit(0);
+  ShstrtabSize := Size - ShstrtabOffset;
+
+  while (Size mod 8) <> 0 do
+    Emit(0);
+  SectionHeaderOffset := Size;
+  WriteElfSectionHeader(0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+  WriteElfSectionHeader(TextName, 1, 6, LoadAddress + LinuxHeaderSize,
+    LinuxHeaderSize, Total - LinuxHeaderSize, 0, 0, 16, 0);
+  WriteElfSectionHeader(StrtabName, 3, 0, 0, StrtabOffset, StrtabSize,
+    0, 0, 1, 0);
+  WriteElfSectionHeader(SymtabName, 2, 0, 0, SymtabOffset, SymtabSize,
+    2, 1, 8, 24);
+  WriteElfSectionHeader(ShstrtabName, 3, 0, 0, ShstrtabOffset, ShstrtabSize,
+    0, 0, 1, 0);
+
+  Patch64(40, QWord(SectionHeaderOffset));
+  Patch16(58, 64);
+  Patch16(60, 5);
+  Patch16(62, 4);
+end;
+
 procedure WriteHeader;
 var
   Total, Bss, BssStart: LongInt;
@@ -8171,6 +8413,8 @@ begin
   { Адреса кінця .bss у mov r15, imm64 - тепер, коли розмір образу відомий. }
   if GlobalBaseFix >= 0 then
     Patch64(GlobalBaseFix, QWord(LoadAddress + BssStart + QWord(Bss)));
+  if Failure = ceNone then
+    WriteElfSymbolSections(Total);
 end;
 
 function NextUsedUnit(Source: PChar; SourceLength: LongInt;
