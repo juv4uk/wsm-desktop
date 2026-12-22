@@ -9,7 +9,7 @@
 # Цей воркфлоу перевіряє саме виконання: для кожного kernel/tests/*.lpr має
 # бути рядок, що запускає зібраний двійковий файл. Крок самоперевірки доводить,
 # що сторож відмовляє на самотесті без запуску, а не світиться зеленим.
-name: Kernel selftest execution guard
+name: Selftest execution guards
 
 on:
   push:
@@ -17,12 +17,20 @@ on:
     paths:
       - ".github/workflows/**"
       - "kernel/tests/**"
+      - "kernel/*_selftest.lpr"
+      - "tools/pascal/Makefile"
       - "tests/kernel-selftest-executed.sh"
+      - "tests/make-selftest-executed.sh"
+      - "tests/make-selftest-unwired.txt"
   pull_request:
     paths:
       - ".github/workflows/**"
       - "kernel/tests/**"
+      - "kernel/*_selftest.lpr"
+      - "tools/pascal/Makefile"
       - "tests/kernel-selftest-executed.sh"
+      - "tests/make-selftest-executed.sh"
+      - "tests/make-selftest-unwired.txt"
   workflow_dispatch:
 
 permissions:
@@ -44,10 +52,18 @@ jobs:
         run: bash scripts/check-runner-runtime.sh
 
       - name: Check shell syntax
-        run: sh -n tests/kernel-selftest-executed.sh
+        run: |
+          sh -n tests/kernel-selftest-executed.sh
+          sh -n tests/make-selftest-executed.sh
 
       - name: Prove the guard rejects masked and forgotten runs
         run: sh tests/kernel-selftest-executed.sh --selftest
 
       - name: Verify every kernel selftest is executed by a workflow
         run: sh tests/kernel-selftest-executed.sh
+
+      - name: Prove the make-target guard rejects a forgotten target
+        run: sh tests/make-selftest-executed.sh --selftest
+
+      - name: Verify every make selftest target is wired or recorded as debt
+        run: sh tests/make-selftest-executed.sh
