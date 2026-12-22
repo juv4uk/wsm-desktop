@@ -391,6 +391,7 @@ begin
   if DesktopAgent then
   begin
     AppErr := AgentListen;
+    AgentProtect(SetPath);
     if AppErr <> '' then
       WriteLn('агент не підключений: ', AppErr)
     else
@@ -447,6 +448,8 @@ begin
         end;
         QueuePush(Q, Ev1);
       end;
+      if AgentApply(Wm, Damage) then
+        Dirty := True;
     end;
     if LpDown and (Int64(GetTickCount64) - LpAt >= 600) then
     begin
