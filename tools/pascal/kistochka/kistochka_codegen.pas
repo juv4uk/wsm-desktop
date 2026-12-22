@@ -3439,9 +3439,15 @@ begin
     Node := Tree^.Nodes[Node].LastChild;
   { Літерал як аргумент `const ShortString`: FPC передає сталу з повною
     довжиною літерала, навіть якщо формальний тип має меншу межу. Створюємо
-    повну ShortString-розкладку; у `var` та `out` літерал не приймається. }
+    повну ShortString-розкладку; у `var` та `out` літерал не приймається.
+
+    Односимвольний літерал лексер віддає як akCharacterLiteral ('x'), бо в
+    позиції значення він зазвичай стає Char. Для параметра ShortString FPC
+    бачить у ньому рядок довжини 1 - і `Length('x')` дорівнює 1, а не 120.
+    Тому обидва види літерала йдуть тим самим шляхом: PoolAddLiteral читає
+    текст літерала (лапки, #NN, подвоєні лапки) однаково для обох. }
   if AllowReadOnly and Descs[D].ShortStr and
-     (Tree^.Nodes[Node].Kind = akStringLiteral) then
+     (Tree^.Nodes[Node].Kind in [akStringLiteral, akCharacterLiteral]) then
   begin
     Offset := PoolAddShortString(Node, 255);
     if Failure = ceNone then
