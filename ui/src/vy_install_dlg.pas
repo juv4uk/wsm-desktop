@@ -24,6 +24,7 @@ const
   InstCmdJournal    = CmdAppBase + 28;
   InstCmdDiskPrev   = CmdAppBase + 32;
   InstCmdDiskNext   = CmdAppBase + 33;
+  InstCmdImage      = CmdAppBase + 34; { записати образ системи у файл }
   InstPageRows      = 14;
 
 function InstallerBuildStep(var Dlg: TDialog; Step: TInstallerStep;
@@ -413,6 +414,14 @@ begin
       else
         Lbl(Dlg, 4, 188, ShortText('Далі вимкнено: ' + BlockReason, 110));
     end;
+  end;
+
+  { Образ у новий файл не чіпає дисків, тому звіт про обладнання йому не потрібен. }
+  if (Step = isHardware) and Ev.ImageAvailable then
+  begin
+    DlgButton(Dlg, 222, 214, 150, 'Образ у файл', InstCmdImage, False);
+    if Ev.ImageStatus <> '' then
+      Lbl(Dlg, 4, 194, Ev.ImageStatus);
   end;
 
   { Попередній перегляд і журнал - окремі read-only команди. }

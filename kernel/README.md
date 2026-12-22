@@ -45,8 +45,7 @@ Upstream inputs зафіксовані на `f5b78005d448d91bb3f1e3688e49cd47bc4
 - `kernel/src/wsm.gop_surface.pas`: `wsm-os-lisp/src/wsm.gop_surface.pas`.
 - `kernel/src/wsm.desktop.pas`: місток між `ui/src/vy_wm` і GOP ([ONE-WM.md](ONE-WM.md)).
 - `kernel/loader/wsm_loader.lpr`: власний UEFI-завантажувач на Pascal; його збирають FPC і `wsm_link --efi` в `kernel/boot/BOOTX64.EFI`. Чужий `bootloader-x86_64-uefi` більше не використовується.
-- `kernel/fetch-bootloader.sh` отримує лише `src/bootloader-config.bin` (blob SHA `3eec812997bbd748b9fb8ae5dd9694985f32181b`) після перевірки Git blob ID.
-- `kernel/tools/wsm_boot_config.lpr` на native FPC 3.3.1 формує конфіг із незмінного 133-байтового upstream-шаблону: перевіряє, що мінімум GOP не задано: лишається поточний режим прошивки, тож стартують і QEMU 960×540, і монітор Full HD. Згенерований конфіг має pinned Git blob SHA `3eec812997bbd748b9fb8ae5dd9694985f32181b`; після link ядро звіряє `.bootloader-config` саме з цим результатом. Наш завантажувач цю секцію не читає: він лишає поточний режим екрана прошивки.
+- `kernel/tools/wsm_build.lpr` збирає весь образ однією програмою (FPC, `wsm_link`, `wsm_elf`, `wsm_boot_image`); `kernel/build-uefi-image.sh` лише компілює й запускає її. Мережа для збірки не потрібна.
 
 ABI описано в `docs/TARGET-BOOT-HANDOFF-ABI.md` і `docs/GOP-CONSOLE.md`; зсуви BootInfo виміряні для `bootloader_api 0.11.17`, і наш завантажувач пише саме їх.
 
