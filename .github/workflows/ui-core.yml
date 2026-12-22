@@ -343,6 +343,12 @@ jobs:
               -oui/build/wasi-selftest ui/tests/vy_wasi_selftest.lpr
           ui/build/wasi-selftest --selftest
 
+      - name: WASI rights from the package card self-test
+        run: |
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -Futools/pascal \
+              -oui/build/wasi-rights-selftest ui/tests/vy_wasi_rights_selftest.lpr
+          ui/build/wasi-rights-selftest --selftest
+
       - name: Package card rules self-test
         run: |
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
