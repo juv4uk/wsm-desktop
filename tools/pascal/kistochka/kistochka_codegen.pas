@@ -2494,17 +2494,13 @@ begin
       ResolveType := EnumerationDesc(Node);
     akSetType:
       begin
-        { Множина - бітова маска на 32 елементи, тобто LongWord.
-          Базовий тип мусить бути однослівним: перелік до 32 значень
-          або Byte. Ширший відхиляємо: маска його не вмістить, а
-          мовчки обрізати біти гірше за відмову. }
+        { Цей backend має лише одну 32-бітову маску. Тому приймаємо
+          перелічені типи до 32 значень, а скалярні базові типи (Byte,
+          Char тощо) відхиляємо: їхній діапазон не вміщується в маску. }
         Target := ResolveType(Tree^.Nodes[Node].FirstChild);
         if Target < 0 then
           ResolveType := -1
         else if (Descs[Target].Kind = dkEnum) and (Descs[Target].Hi < 32) then
-          ResolveType := SetDesc(Target, Node)
-        else if (Descs[Target].Kind = dkScalar) and
-                (Descs[Target].Size = 1) then
           ResolveType := SetDesc(Target, Node)
         else
           Fail(ceUnsupported, Node);

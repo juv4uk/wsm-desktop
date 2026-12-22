@@ -89,6 +89,17 @@ for source in "$fixtures"/*.pas "$fixtures"/*.pas.txt "$fixtures"/modules/*.pas 
           "$fpc" "$@" -FU"$work" -FE"$work" -o"$work/$name.fpc" "$source" >"$work/$name.fpc.log" 2>&1 ||
             { cat "$work/$name.fpc.log"; echo "FAIL: FPC відхилив підтриманий public name fixture $name"; exit 1; }
           ;;
+        refuse_set_byte_layout)
+          "$fpc" "$@" -Fu"$fpc_units" -Fu"$work/modules" -FU"$fpc_units" -FE"$work" -o"$work/$name.fpc" "$source" >"$work/$name.fpc.log" 2>&1 ||
+            { cat "$work/$name.fpc.log"; echo "FAIL: FPC відхилив set of Byte/Char у $name"; exit 1; }
+          if "$work/$name.fpc" >"$work/$name.fpc.out" 2>&1; then
+            fpc_exit=0
+          else
+            fpc_exit=$?
+          fi
+          [ "$fpc_exit" -eq 37 ] ||
+            { cat "$work/$name.fpc.out"; echo "FAIL: FPC fixture $name завершився з кодом $fpc_exit замість 37"; exit 1; }
+          ;;
       esac
       "$kistochka" "$source" >"$work/$name.parse.log" 2>&1 ||
         { cat "$work/$name.parse.log"; echo "FAIL: frontend відхилив синтаксичний fixture $name"; exit 1; }
