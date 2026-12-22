@@ -56,6 +56,7 @@ selftest: build/install-text-selftest \
 	build/desk-input-selftest \
 	build/krona-selftest \
 	build/app-system-shortcut-selftest \
+	build/cmd-model-selftest \
 	build/diski-selftest \
 	build/os-lines-selftest \
 	$(EXE) \
@@ -95,6 +96,7 @@ selftest: build/install-text-selftest \
 	build/desk-input-selftest
 	build/krona-selftest
 	build/app-system-shortcut-selftest
+	build/cmd-model-selftest
 	build/services-selftest
 	build/diski-selftest --check expected/diski-window.pbm
 	build/packages-selftest --selftest
@@ -350,6 +352,10 @@ build/krona-selftest: tests/vy_krona_selftest.lpr src/vy_krona.pas src/vy_action
 build/app-system-shortcut-selftest: tests/vy_app_system_shortcut_selftest.lpr $(wildcard src/*.pas src/*.inc)
 	mkdir -p build
 	$(FPC) $(FPCFLAGS) -Fu./src -FUbuild -obuild/app-system-shortcut-selftest tests/vy_app_system_shortcut_selftest.lpr
+
+build/cmd-model-selftest: tests/vy_cmd_model_selftest.lpr $(wildcard src/*.pas src/*.inc)
+	mkdir -p build
+	$(FPC) $(FPCFLAGS) -Fu./src -FUbuild -obuild/cmd-model-selftest tests/vy_cmd_model_selftest.lpr
 
 build/view-selftest: tests/vy_install_view_selftest.lpr src/vy_install_view.pas
 	mkdir -p build
