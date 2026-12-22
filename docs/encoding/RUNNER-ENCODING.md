@@ -29,7 +29,7 @@
 | `scripts/koi8u-convert.sh`, `tools/encoding/koi8u-convert.sh` | масове перекодування UTF-8 → KOI8-U | спадок | видалено: напрямок тепер заборонений |
 | `scripts/probe-koi8u-embedded-rtl.sh` + `kernel/tests/koi8u_embedded_*_probe.lpr` | шукали KOI8-U-юніти в embedded-RTL ядра | спадок | видалено: ядро UTF-8, жодного острова в ядрі немає |
 | `tools/pascal/koi8_u_rtl_selftest.pas`, `koi8_u_cwstring_selftest.pas` | конвертація CP21866 ↔ UTF-8 у RTL і в `cwstring` | **острів** (карта й менеджер рядків, якими користуються острови) | лишається |
-| `tools/pascal/tests/koi8u_source_runtime.pas` | дублював карту CP21866 у runtime | спадок | видалено: те саме покриває `koi8u-island-map.yml` |
+| `tools/pascal/tests/koi8u_source_runtime.pas` | дублював карту CP21866 у runtime | спадок | видалено: те саме покриває острів `map` у `koi8u-islands.yml` |
 
 ## 2. Правило
 
@@ -52,5 +52,5 @@ KOI8-U на раннері дозволений **тільки** там, де б
 | `scripts/check-codepage-declared.sh` | кожна одиниця Pascal явно називає сторінку кодування |
 | `tests/test-koi8u-runner-log-boundary.sh` | локаль раннера UTF-8; лог-потік не перекодовується, острови не псуються |
 | `tests/test-koi8u-display-guard.sh` | вісім підмінених гліфів і KOI8-U-байти відхиляються, UTF-8 приймається |
-| `.github/workflows/koi8u-island-*.yml` | острови: карта CP21866, `cwstring`, межа протоколу |
+| `.github/workflows/koi8u-islands.yml` | острови: карта CP21866, `cwstring`, межа протоколу — одна матриця «острів × версія FPC» |
 | `.github/workflows/utf8-runner-locale.yml` | у образі є UTF-8-локаль, і `grep` бачить український текст |
