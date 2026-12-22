@@ -16,10 +16,13 @@ uses
   cwstring;   { хост-програма звіту: кириличні підписи потребують менеджера рядків }
 
 const
-  { Нижня межа на main: 24/25 unit розбираються, 2/25 проходять backend.
-    Зменшення будь-якого числа блокує повний kistochka-selftest. }
+  { Нижня межа на main: 38/39 unit розбираються, 20/39 проходять backend.
+    Зменшення будь-якого числа блокує повний kistochka-selftest.
+    Codegen піднято з 2 до 20 після того, як вкладена підпрограма дістала
+    var/out-параметр обвідної: wsm.gop_surface.pas і wsm.crash_screen.pas
+    перестали відмовляти, і за ними відкрилися ще шість модулів ядра. }
   MinimumParsed = 24;
-  MinimumCodegen = 2;
+  MinimumCodegen = 20;
   ProbeProgramText = 'program KistochkaKernelCoverage; begin end.';
   { Скільки додаткових каталогів пошуку unit-ів приймаємо. }
   MaxExtraDirs = 8;
