@@ -134,6 +134,10 @@ begin
   Check(not WsmFramesRelease(F, RamBase + 4 * MiB, 1), 'кадр із дірки не звільняється');
   Check(not WsmFramesIsFree(F, RamBase + 4 * MiB), 'кадр із дірки не вважається вільним');
   Check(not WsmFramesIsFree(F, RamBase), 'кадр завантажувача не вважається вільним');
+  Check(not WsmFramesRelease(F, RamBase + 4 * MiB - WSM_FRAME_BYTES, 2),
+    'серія, що перетинає дірку, не звільняється');
+  Check(not WsmFramesRelease(F, RamBase + MiB, UsableFrames),
+    'серія за межу придатного проміжку не звільняється');
 
   { 7. Серія в одному проміжку. }
   Run := WsmFramesAllocRun(F, 3);
@@ -222,6 +226,11 @@ begin
   end;
   Check(Count > 0, 'кадри з проміжку видаються');
   Check(not InHole, 'жоден кадр не перекриває бітмап');
+  { Серія, що перетинає кадри бітмапу, не звільняється: межа проходить по бітмапу. }
+  Next := (QWord(PtrUInt(@Bits[0])) and not QWord(4095)) - WSM_FRAME_BYTES;
+  Check(Next >= S.Base, 'кадр перед бітмапом лежить у проміжку');
+  Check(not WsmFramesRelease(F, Next, 2),
+    'серія через кадри бітмапу не звільняється');
 
   if Failures = 0 then
   begin

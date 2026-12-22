@@ -177,44 +177,84 @@ begin
   end;
 end;
 
-{ Чи має кадр право бути виданим: лежить у придатній області (з урахуванням межі
-  знизу й стелі) і не перекриває бітмап. Дірка в карті, пам'ять завантажувача й
-  невідомі області UEFI сюди не проходять. }
-function FrameUsable(const F: TWsmFrames; Index: QWord): Boolean;
+{ Межі придатного проміжку навколо кадру Index: [First, Last). Якщо кадр не
+  придатний, First = Last = Index. Проміжок обрізається діркою в карті, межами
+  ReservedBelow і MaxAddress та кадрами бітмапу, тож кадр посеред серії не може
+  виявитися поза придатною пам'яттю. }
+procedure UsableRun(const F: TWsmFrames; Index: QWord;
+  out First, Last: QWord);
 var
   I: QWord;
   R: PByte;
-  First, Last, A, B, Addr, BitmapStart, BitmapEnd: QWord;
+  A, B, Addr, BitmapStart, BitmapEnd, BitFirst, BitLast: QWord;
+  Found: Boolean;
 begin
-  Result := False;
+  First := Index;
+  Last := Index;
   if Index >= F.FrameCount then
     Exit;
   Addr := F.Base + Index * WSM_FRAME_BYTES;
-  BitmapStart := QWord(PtrUInt(F.Bitmap));
-  BitmapEnd := BitmapStart + QWord(F.BitmapBytes);
-  if (BitmapEnd > Addr) and (BitmapStart < Addr + WSM_FRAME_BYTES) then
-    Exit;
+
+  Found := False;
+  A := 0;
+  B := 0;
   I := 0;
   while I < F.RegionCount do
   begin
     R := F.Regions + PtrUInt(I) * WSM_MEMMAP_REGION_BYTES;
-    First := ReadU64(R);
-    Last := ReadU64(R + 8);
     if ReadU32(R + 16) = 0 then
     begin
-      A := First;
+      A := ReadU64(R);
       if A < F.ReservedBelow then
         A := F.ReservedBelow;
-      B := Last;
+      B := ReadU64(R + 8);
       if B > F.MaxAddress then
         B := F.MaxAddress;
       A := AlignUp(A, WSM_FRAME_BYTES);
       B := AlignDown(B, WSM_FRAME_BYTES);
-      if (B > A) and (Addr >= A) and (Addr + WSM_FRAME_BYTES <= B) then
-        Exit(True);
+      if (B > A) and (Addr >= A) and (Addr < B) then
+      begin
+        Found := True;
+        Break;
+      end;
     end;
     Inc(I);
   end;
+  if not Found then
+    Exit;                            { дірка, пам'ять завантажувача, чужа область }
+
+  First := (A - F.Base) div WSM_FRAME_BYTES;
+  Last := (B - F.Base) div WSM_FRAME_BYTES;
+
+  { Бітмап усередині проміжку ділить придатну пам'ять на дві частини. }
+  BitmapStart := AlignDown(QWord(PtrUInt(F.Bitmap)), WSM_FRAME_BYTES);
+  BitmapEnd := AlignUp(QWord(PtrUInt(F.Bitmap)) + QWord(F.BitmapBytes),
+    WSM_FRAME_BYTES);
+  if (BitmapEnd > F.Base) and (BitmapStart < F.Base + F.FrameCount * WSM_FRAME_BYTES) then
+  begin
+    BitFirst := (BitmapStart - F.Base) div WSM_FRAME_BYTES;
+    BitLast := (BitmapEnd - F.Base) div WSM_FRAME_BYTES;
+    if (BitLast > First) and (BitFirst < Last) then
+    begin
+      if Index < BitFirst then
+        Last := BitFirst
+      else if Index >= BitLast then
+        First := BitLast
+      else
+      begin
+        First := Index;              { сам кадр під бітмапом }
+        Last := Index;
+      end;
+    end;
+  end;
+end;
+
+function FrameUsable(const F: TWsmFrames; Index: QWord): Boolean;
+var
+  First, Last: QWord;
+begin
+  UsableRun(F, Index, First, Last);
+  Result := Last > Index;
 end;
 
 function WsmFramesBitmapBytes(SpanBytes: QWord): PtrUInt;
@@ -442,7 +482,7 @@ end;
 
 function WsmFramesRelease(var F: TWsmFrames; Address, Frames: QWord): Boolean;
 var
-  Index, Offset, Last: QWord;
+  Index, Offset, Last, RunFirst, RunLast: QWord;
   Busy: Boolean;
 begin
   Result := False;
@@ -458,10 +498,11 @@ begin
     Exit;
   if Frames > F.FrameCount - Index then
     Exit;
-  if not FrameUsable(F, Index) then
+  UsableRun(F, Index, RunFirst, RunLast);
+  if RunLast <= Index then
     Exit;                            { дірка, бітмап або чужа пам'ять — відмова }
-  if not FrameUsable(F, Index + Frames - 1) then
-    Exit;
+  if Index + Frames > RunLast then
+    Exit;                            { серія перетнула б межу придатного проміжку }
 
   { Спершу перевірка, потім зміна: часткового звільнення немає. }
   Last := Index + Frames;
