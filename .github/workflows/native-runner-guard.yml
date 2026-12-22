@@ -40,6 +40,8 @@ jobs:
         uses: ./.github/actions/fpc-only-runner
       - name: Verify repository line endings are LF
         run: sh scripts/check-lf-line-endings.sh
+      - name: Reject compiled binaries in the tracked tree
+        run: bash tests/test-tracked-binaries.sh
       - name: Test commit and push identity guards
         run: |
           sh -n .githooks/pre-commit
