@@ -9,6 +9,12 @@
       відхиляється;
     * ту саму команду двічі зареєструвати не можна.
   Відмова це текст помилки, а не падіння.
+
+  Одна таблиця (#1699). Назва, клавіша, підпис і місце в стрічці стандартної
+  команди лежать в одному записі `Std`. Другої такої таблиці в UI немає:
+  стрічка вікна (vy_app) бере пункти звідси, реєстр бере звідси клавіші, а
+  проєкція в модель дій (vy_actions_desk) - підписи й скорочення. Додати
+  стандартну команду означає дописати один рядок тут.
 }
 unit vy_cmd;
 
@@ -22,6 +28,10 @@ uses
 const
   CmdMax = 32;
 
+  { Два сталі меню стрічки вікна, у яких живуть стандартні команди. }
+  StdRibbonFile = 'Файл';
+  StdRibbonWindow = 'Вікно';
+
 type
   TCommand = record
     Id: string;
@@ -34,14 +44,39 @@ type
     Cmd: array[0..CmdMax - 1] of TCommand;
   end;
 
+  { Один стандартний запис: усе про команду в одному місці.
+    Індекс запису збігається з cmXxx із vy_events, тож `Action` завжди
+    дорівнює індексові; поле лишається явним, щоб таблицю читали без
+    посилань на порядок. }
+  TStandardCommand = record
+    Id: string;              { 'close', 'zoom', ... }
+    Spec: string;            { клавіша для реєстру: 'alt+f4'; '' - клавіші немає }
+    Caption: string;         { підпис у стрічці, моделі дій і пошуку }
+    Action: LongInt;         { cmXxx }
+    RibbonMenu: string;      { 'Файл'/'Вікно'; '' - пункту в стрічці немає }
+    Order: LongInt;          { порядок пункту в меню стрічки }
+    SeparatorBefore: Boolean; { пункт відкриває власну групу }
+  end;
+
 { Стандартний набір: 'close' alt+f4, 'zoom' super+up, 'next-window' alt+tab, 'menu' f10,
   'dock' super ("вишня"); 'quit' клавіші не має (меню "Файл", вікно "Увага"). }
 { Затверджена таблиця сполучень програм (власник, 2026-12-14): програма не має власних,
   вона лише ставить у підказку пункту меню одне з цих. }
 function AppSpecApproved(Key, Mods: LongInt): Boolean;
+function StandardCount: LongInt;
+function StandardAt(Index: LongInt): TStandardCommand;
 function StandardIndex(const Id: string): LongInt;   { -1, якщо не стандартна }
 function StandardSpec(Index: LongInt): string;
 function StandardId(Index: LongInt): string;
+function StandardCaption(Index: LongInt): string;
+{ Підказка клавіші для стрічки: 'alt+f4' -> 'Alt+F4', '' якщо клавіші немає. }
+function StandardHintText(Index: LongInt): string;
+function StandardActionCode(Index: LongInt): LongInt;
+
+{ Скільки стандартних пунктів у меню стрічки та який стандартний запис
+  стоїть на місці K. Пункти йдуть за Order, як їх показує стрічка. }
+function StandardRibbonCount(const Menu: string): LongInt;
+function StandardRibbonItem(const Menu: string; K: LongInt): LongInt;
 
 procedure RegInit(var R: TCmdRegistry);
 { '' якщо прийнято, інакше причина відмови. }
@@ -53,8 +88,37 @@ function RegFind(const R: TCmdRegistry; Key, Mods: LongInt): LongInt;
 implementation
 
 const
-  StdIds: array[0..cmCount - 1] of string = ('close', 'zoom', 'next-window', 'menu', 'dock', 'quit', 'attention', 'task-manager', 'files', 'screen', 'settings', 'home-view', 'dashboard', 'action-search');
-  StdSpecs: array[0..cmCount - 1] of string = ('alt+f4', 'super+up', 'alt+tab', 'f10', 'super', '', 'ctrl+alt+del', 'ctrl+shift+esc', 'super+e', '', '', '', '', 'ctrl+shift+p');
+  { Єдине джерело стандартного набору. Порядок збігається з cmXxx (vy_events). }
+  Std: array[0..cmCount - 1] of TStandardCommand = (
+    (Id: 'close'; Spec: 'alt+f4'; Caption: 'Закрити вікно'; Action: cmClose;
+     RibbonMenu: 'Файл'; Order: 100; SeparatorBefore: True),
+    (Id: 'zoom'; Spec: 'super+up'; Caption: 'Розгорнути'; Action: cmZoom;
+     RibbonMenu: 'Вікно'; Order: 10; SeparatorBefore: False),
+    (Id: 'next-window'; Spec: 'alt+tab'; Caption: 'Наступне вікно'; Action: cmNextWindow;
+     RibbonMenu: 'Вікно'; Order: 20; SeparatorBefore: False),
+    (Id: 'menu'; Spec: 'f10'; Caption: 'Меню'; Action: cmMenu;
+     RibbonMenu: ''; Order: 0; SeparatorBefore: False),
+    (Id: 'dock'; Spec: 'super'; Caption: 'Док'; Action: cmDock;
+     RibbonMenu: ''; Order: 0; SeparatorBefore: False),
+    (Id: 'quit'; Spec: ''; Caption: 'Вийти'; Action: cmQuit;
+     RibbonMenu: ''; Order: 0; SeparatorBefore: False),
+    (Id: 'attention'; Spec: 'ctrl+alt+del'; Caption: 'Увага...'; Action: cmAttention;
+     RibbonMenu: 'Вікно'; Order: 30; SeparatorBefore: True),
+    (Id: 'task-manager'; Spec: 'ctrl+shift+esc'; Caption: 'Диспетчер завдань';
+     Action: cmTaskMgr; RibbonMenu: ''; Order: 0; SeparatorBefore: False),
+    (Id: 'files'; Spec: 'super+e'; Caption: 'Командер'; Action: cmFiles;
+     RibbonMenu: ''; Order: 0; SeparatorBefore: False),
+    (Id: 'screen'; Spec: ''; Caption: 'Екран'; Action: cmScreen;
+     RibbonMenu: ''; Order: 0; SeparatorBefore: False),
+    (Id: 'settings'; Spec: ''; Caption: 'Налаштування'; Action: cmSettings;
+     RibbonMenu: ''; Order: 0; SeparatorBefore: False),
+    (Id: 'home-view'; Spec: ''; Caption: 'Стіл на місце'; Action: cmHomeView;
+     RibbonMenu: 'Вікно'; Order: 40; SeparatorBefore: False),
+    (Id: 'dashboard'; Spec: ''; Caption: 'Щиток'; Action: cmDashboard;
+     RibbonMenu: ''; Order: 0; SeparatorBefore: False),
+    (Id: 'action-search'; Spec: 'ctrl+shift+p'; Caption: 'Знайти дію...';
+     Action: cmActionSearch; RibbonMenu: 'Вікно'; Order: 50; SeparatorBefore: False)
+  );
 
 const
   AppSpecCount = 16;
@@ -71,24 +135,119 @@ begin
   Result := False;
 end;
 
+function StandardCount: LongInt;
+begin
+  Result := cmCount;
+end;
+
+function StandardAt(Index: LongInt): TStandardCommand;
+begin
+  if (Index < 0) or (Index >= cmCount) then
+  begin
+    Result := Default(TStandardCommand);
+    Result.Action := -1;
+    Exit;
+  end;
+  Result := Std[Index];
+end;
+
 function StandardIndex(const Id: string): LongInt;
 var
   I: LongInt;
 begin
   for I := 0 to cmCount - 1 do
-    if StdIds[I] = Id then
+    if Std[I].Id = Id then
       Exit(I);
   Result := -1;
 end;
 
 function StandardSpec(Index: LongInt): string;
 begin
-  Result := StdSpecs[Index];
+  if (Index < 0) or (Index >= cmCount) then
+    Exit('');
+  Result := Std[Index].Spec;
 end;
 
 function StandardId(Index: LongInt): string;
 begin
-  Result := StdIds[Index];
+  if (Index < 0) or (Index >= cmCount) then
+    Exit('');
+  Result := Std[Index].Id;
+end;
+
+function StandardCaption(Index: LongInt): string;
+begin
+  if (Index < 0) or (Index >= cmCount) then
+    Exit('');
+  Result := Std[Index].Caption;
+end;
+
+{ 'alt+f4' -> 'Alt+F4'. Регістр піднімаємо самі: стрічка показує підказку як є,
+  і саме цей текст читає WmAppKeyCommand, коли зіставляє клавішу з пунктом меню. }
+function StandardHintText(Index: LongInt): string;
+var
+  I: LongInt;
+  Upper: Boolean;
+begin
+  Result := '';
+  if (Index < 0) or (Index >= cmCount) then
+    Exit;
+  Upper := True;
+  for I := 1 to Length(Std[Index].Spec) do
+  begin
+    if Upper then
+      Result := Result + UpCase(Std[Index].Spec[I])
+    else
+      Result := Result + Std[Index].Spec[I];
+    Upper := Std[Index].Spec[I] = '+';
+  end;
+end;
+
+function StandardActionCode(Index: LongInt): LongInt;
+begin
+  if (Index < 0) or (Index >= cmCount) then
+    Exit(-1);
+  Result := Std[Index].Action;
+end;
+
+function StandardRibbonCount(const Menu: string): LongInt;
+var
+  I: LongInt;
+begin
+  Result := 0;
+  for I := 0 to cmCount - 1 do
+    if Std[I].RibbonMenu = Menu then
+      Inc(Result);
+end;
+
+{ K-й пункт меню стрічки. Порядок - за Order, за рівних - за місцем у таблиці,
+  тож дві вставки в стрічку завжди дають той самий вигляд. }
+function StandardRibbonItem(const Menu: string; K: LongInt): LongInt;
+var
+  I, J, N, Tmp: LongInt;
+  Idx: array[0..cmCount - 1] of LongInt;
+begin
+  Result := -1;
+  N := 0;
+  for I := 0 to cmCount - 1 do
+    if Std[I].RibbonMenu = Menu then
+    begin
+      Idx[N] := I;
+      Inc(N);
+    end;
+  for I := 1 to N - 1 do
+    for J := I downto 1 do
+      if Std[Idx[J]].Order < Std[Idx[J - 1]].Order then
+      begin
+        Tmp := Idx[J];
+        Idx[J] := Idx[J - 1];
+        Idx[J - 1] := Tmp;
+      end
+      else
+        Break;
+  if (K < 0) or (K >= N) then
+    Exit(-1);
+  Result := Idx[K];
 end;
 
 procedure RegInit(var R: TCmdRegistry);
@@ -108,34 +267,35 @@ end;
 
 function RegisterCommand(var R: TCmdRegistry; const Id, Spec: string): string;
 var
-  Key, Mods, Std, I, SK, SM: LongInt;
+  Key, Mods, StdIdx, I, SK, SM: LongInt;
 begin
   if Id = '' then
     Exit('порожня назва команди');
-  Std := StandardIndex(Id);
-  if (Std >= 0) and (StdSpecs[Std] = '') then
+  StdIdx := StandardIndex(Id);
+  if (StdIdx >= 0) and (StandardSpec(StdIdx) = '') then
     Exit('команда ' + Id + ' не має клавіші (її виконують із меню або вікна "Увага")');
   if not ParseBinding(Spec, Key, Mods) then
     Exit('некоректна клавіша: ' + Spec);
   for I := 0 to R.Count - 1 do
     if R.Cmd[I].Id = Id then
       Exit('команда вже зареєстрована: ' + Id);
-  if Std >= 0 then
+  if StdIdx >= 0 then
   begin
-    ParseBinding(StdSpecs[Std], SK, SM);
+    ParseBinding(StandardSpec(StdIdx), SK, SM);
     if (Key <> SK) or (Mods <> SM) then
       Exit('нестандартна клавіша ' + BindingText(Key, Mods) + ' для стандартної команди ' +
-           Id + ' (потрібна ' + StdSpecs[Std] + ')');
+           Id + ' (потрібна ' + StandardSpec(StdIdx) + ')');
   end
   else
     { клавіші стандартних команд зарезервовані }
     for I := 0 to cmCount - 1 do
     begin
-      if StdSpecs[I] = '' then
+      if StandardSpec(I) = '' then
         Continue;
-      ParseBinding(StdSpecs[I], SK, SM);
+      ParseBinding(StandardSpec(I), SK, SM);
       if (Key = SK) and (Mods = SM) then
-        Exit('клавіша ' + StdSpecs[I] + ' зарезервована за стандартною командою ' + StdIds[I]);
+        Exit('клавіша ' + StandardSpec(I) + ' зарезервована за стандартною командою ' +
+             StandardId(I));
     end;
   I := RegFind(R, Key, Mods);
   if I >= 0 then
@@ -145,7 +305,7 @@ begin
   R.Cmd[R.Count].Id := Id;
   R.Cmd[R.Count].Key := Key;
   R.Cmd[R.Count].Mods := Mods;
-  R.Cmd[R.Count].Action := Std;   { -1 для нестандартних }
+  R.Cmd[R.Count].Action := StdIdx;   { -1 для нестандартних }
   Inc(R.Count);
   Result := '';
 end;
@@ -155,8 +315,8 @@ var
   I: LongInt;
 begin
   for I := 0 to cmCount - 1 do
-    if StdSpecs[I] <> '' then          { "вийти" не має клавіші }
-      RegisterCommand(R, StdIds[I], StdSpecs[I]);
+    if StandardSpec(I) <> '' then          { "вийти" не має клавіші }
+      RegisterCommand(R, StandardId(I), StandardSpec(I));
 end;
 
 end.
