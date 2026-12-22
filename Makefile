@@ -17,7 +17,16 @@ fpc-system:
 	FPC="$(FPC)" FPC_COMPILER="$(FPC_COMPILER)" FPC_RTL="$(FPC_RTL)" \
 		bash scripts/build-fpc-system.sh "$(FPC_SYSTEM_OUT)"
 
-check:check-kernel-clock check-apt-sources check-branch-freshness check-narinfo check-fpc-package check-wasi-workflow check-github-action-pins check-wasi-smoke check-wasi-imports check-ui-m0 check-ui-font check-ui-net check-os-layer check-kernel-path check-koi8u-names check-encoding-identifiers check-fpc-encoding-policy check-encoding-maps check-koi8u-display check-encoding-tree
+check:check-kernel-clock check-apt-sources check-branch-freshness check-narinfo check-fpc-package check-wasi-workflow check-github-action-pins check-wasi-smoke check-wasi-imports check-ui-m0 check-ui-font check-ui-net check-os-layer check-kernel-path check-koi8u-names check-encoding-identifiers check-fpc-encoding-policy check-encoding-maps check-koi8u-display check-encoding-tree check-test-registration
+
+# Реєстрація перевірок: обіцянка CONTRIBUTING.md, якої до 22.12 не було.
+# Ціль була оголошена в .PHONY без рецепта, тож `make check-test-registration`
+# відповідав «Nothing to be done» і виходив з нулем. Сторож вимагає, щоб кожен
+# tests/*.sh і scripts/check-*.sh був досяжний із рядка `run:` якогось workflow;
+# борг — у tests/checks-reachable-from-ci-unwired.txt, і він може лише коротшати.
+check-test-registration:
+	sh tests/checks-reachable-from-ci.sh
+	sh tests/checks-reachable-from-ci.sh --selftest
 
 check-kernel-clock:
 	$(MAKE) --no-print-directory kernel-clock-source-policy
