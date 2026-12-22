@@ -11,10 +11,18 @@
 Спершу зібрати ядро або активні шари FPC:
 
 ```sh
-bash kernel/build-uefi-image.sh kernel/out
+FPC_HOST_COMPILER=/path/to/fpc-3.3.1/bin/fpc \
+FPC_COMPILER=/path/to/ppcrossx64 \
+FPC_RTL=/path/to/x86_64-embedded/rtl \
+  bash kernel/build-uefi-image.sh kernel/out
 # або
-make fpc-system
+FPC=/path/to/fpc-3.3.1/bin/fpc \
+FPC_COMPILER=/path/to/ppcrossx64 \
+FPC_RTL=/path/to/x86_64-embedded/rtl \
+  make fpc-system
 ```
+
+`kernel/build-uefi-image.sh` формує 133-байтовий GOP BootConfig окремою Pascal-утилітою на native FPC 3.3.1. Параметри задають мінімум 1920×1080; ядро після handoff перевіряє точну геометрію й відмовляє, якщо UEFI передав інший режим. Pinned `BOOTX64.EFI` залишається незмінним зовнішнім артефактом.
 
 Далі спакувати:
 
