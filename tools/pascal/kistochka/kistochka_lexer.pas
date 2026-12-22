@@ -709,7 +709,11 @@ begin
       L.Column := L.Column + (Fast - L.Offset);
       L.Offset := Fast;
     end
-    else if IsSpace(C) then
+    { Сюди доходить лише C, що не пробіл і не табуляція: обидва вже взяв
+      попередній прохід вище. Тому IsSpace(C) тут тотожне (C = #10) or
+      (C = #13) - два порівняння замість чотирьох. Порядок гілок і
+      поведінка ті самі: #10 і #13, як і раніше, ідуть у Advance. }
+    else if (C = #10) or (C = #13) then
       Advance(L)
     else if (C = '/') and (At(L, 1) = '/') then
     begin

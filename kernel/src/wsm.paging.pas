@@ -98,6 +98,17 @@ function WsmPagingInit(var P: TWsmPaging; Arena: PByte; ArenaBytes: PtrUInt;
   половину таблиць використовувати не можна. }
 function WsmPagingMapIdentity2MiB(var P: TWsmPaging; Limit: QWord): Boolean;
 
+{ Вікно [VirtBase, VirtBase + Limit) → [PhysBase, PhysBase + Limit) сторінками
+  1 GiB. Обидві бази й межа мусять бути кратні 1 GiB. Потрібне ядру, яке живе у
+  вищій половині: образ скомпонований на 0xffffffff80000000, а фізична пам'ять
+  доступна через вікно завантажувача, тож тотожного відображення тут замало.
+
+  Непридатні аргументи — False, і P лишається недоторканим. Перетин із уже
+  відображеним гігабайтом або вичерпана арена — False, і після цього P
+  недійсний. }
+function WsmPagingMapWindow1GiB(var P: TWsmPaging; VirtBase, PhysBase,
+  Limit: QWord): Boolean;
+
 { Тотожне відображення [0, Limit) сторінками 1 GiB. Limit мусить бути кратний
   1 GiB. Так закривають увесь фізичний простір, до якого ядро може торкнутися,
   двома таблицями: 512 GiB на одну PDPT.
@@ -260,6 +271,13 @@ begin
       Pd[I2] := (Addr and WSM_PAGING_LARGE_MASK) or P.Flags or
         WSM_PAGING_PRESENT or WSM_PAGING_LARGE;
       Inc(P.MappedBytes, WSM_PAGING_LARGE_BYTES);
+    end
+    else if (Pd[I2] and WSM_PAGING_LARGE_MASK) <> (Addr and WSM_PAGING_LARGE_MASK) then
+    begin
+      { Той самий 2 MiB-діапазон уже веде на іншу фізичну адресу: мовчки лишити
+        старий запис означало б відобразити не те, що просили. }
+      P.Initialized := False;
+      Exit;
     end;
 
     Inc(Addr, WSM_PAGING_LARGE_BYTES);
@@ -267,7 +285,8 @@ begin
   Result := True;
 end;
 
-function WsmPagingMapIdentity1GiB(var P: TWsmPaging; Limit: QWord): Boolean;
+function WsmPagingMapWindow1GiB(var P: TWsmPaging; VirtBase, PhysBase,
+  Limit: QWord): Boolean;
 var
   Addr, Entry, Link: QWord;
   I4, I3: LongInt;
@@ -279,12 +298,22 @@ begin
     Exit;
   if (Limit = 0) or ((Limit and (WSM_PAGING_HUGE_BYTES - 1)) <> 0) then
     Exit;                            { неповний гігабайт не відображається }
+  if ((VirtBase and (WSM_PAGING_HUGE_BYTES - 1)) <> 0) or
+    ((PhysBase and (WSM_PAGING_HUGE_BYTES - 1)) <> 0) then
+    Exit;                            { бази мусять бути кратні гігабайту }
+  { Вікно переповнює адресний простір, якщо останній його байт не влізає:
+    VirtBase + Limit - 1 > High(QWord). Вікно, що закінчується рівно на вершині
+    простору (як образ ядра на 0xffffffff80000000 з 2 GiB), — припустиме. }
+  if VirtBase > High(QWord) - (Limit - 1) then
+    Exit;
+  if PhysBase > High(QWord) - (Limit - 1) then
+    Exit;
 
   Addr := 0;
   while Addr < Limit do
   begin
-    I4 := LongInt((Addr shr 39) and (WSM_PAGING_ENTRIES - 1));
-    I3 := LongInt((Addr shr 30) and (WSM_PAGING_ENTRIES - 1));
+    I4 := LongInt(((VirtBase + Addr) shr 39) and (WSM_PAGING_ENTRIES - 1));
+    I3 := LongInt(((VirtBase + Addr) shr 30) and (WSM_PAGING_ENTRIES - 1));
 
     Pml4 := P.Root;
     Entry := Pml4[I4];
@@ -311,10 +340,18 @@ begin
         P.Initialized := False;
         Exit;
       end;
+      if (Entry and WSM_PAGING_HUGE_MASK) <>
+        ((PhysBase + Addr) and WSM_PAGING_HUGE_MASK) then
+      begin
+        { Той самий гігабайт уже веде на іншу фізичну адресу — це перекриття, а
+          не повторне відображення. }
+        P.Initialized := False;
+        Exit;
+      end;
     end
     else
     begin
-      Pdpt[I3] := (Addr and WSM_PAGING_HUGE_MASK) or P.Flags or
+      Pdpt[I3] := ((PhysBase + Addr) and WSM_PAGING_HUGE_MASK) or P.Flags or
         WSM_PAGING_PRESENT or WSM_PAGING_LARGE;
       Inc(P.MappedBytes, WSM_PAGING_HUGE_BYTES);
     end;
@@ -322,6 +359,11 @@ begin
     Inc(Addr, WSM_PAGING_HUGE_BYTES);
   end;
   Result := True;
+end;
+
+function WsmPagingMapIdentity1GiB(var P: TWsmPaging; Limit: QWord): Boolean;
+begin
+  Result := WsmPagingMapWindow1GiB(P, 0, 0, Limit);
 end;
 
 function WsmPagingTranslate(const P: TWsmPaging; Virt: QWord;
