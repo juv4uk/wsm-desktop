@@ -518,15 +518,34 @@ RECOVERY_ARGS+=(-serial "file:$RECOVERY_SERIAL" -monitor "unix:$RECOVERY_MONITOR
 QEMU_PID=$!
 SERIAL="$RECOVERY_SERIAL"
 wait_marker "WSM-K0 FRAME status=ok" "$WSM_K0_QEMU_TIMEOUT" || exit 1
-printf 'quit\n' | socat -t 2 - "UNIX-CONNECT:$RECOVERY_MONITOR" > "$RUN/monitor-recovery-quit.txt" || true
-if wait "$QEMU_PID"; then
-  :
-else
-  EXIT_REASON="recovery-qemu-exited-nonzero"
-  QEMU_PID=""
+
+# The watchdog must turn a frozen kernel loop into a restart, not into silence.
+# Ctrl+Alt+Shift+W freezes the loop with interrupts still enabled; the timer
+# interrupt then sees the stale deadline and pulses the reset line itself.
+wait_marker "WSM-WATCHDOG armed timeout=" "$WSM_K1_INPUT_TIMEOUT" || exit 1
+printf 'sendkey ctrl-alt-shift-w\n' | socat - "UNIX-CONNECT:$RECOVERY_MONITOR" > "$RUN/monitor-watchdog.txt"
+wait_marker "WSM-WATCHDOG hang injected" "$WSM_K1_INPUT_TIMEOUT" || exit 1
+wait_marker "WSM-WATCHDOG expired ticks=" "$WSM_K1_INPUT_TIMEOUT" || exit 1
+grep -Fq 'WSM-WATCHDOG reset status=requested' "$RECOVERY_SERIAL" || {
+  cat "$RECOVERY_SERIAL" >&2
+  echo "watchdog expired but did not ask for a restart" >&2
+  exit 1
+}
+# A guest reset ends the process under -no-reboot. That exit is the proof that
+# the machine was restarted by the kernel itself, not by the harness.
+watchdog_deadline=$((SECONDS + 20))
+while (( SECONDS < watchdog_deadline )); do
+  if ! kill -0 "$QEMU_PID" 2>/dev/null; then break; fi
+  sleep 0.1
+done
+if kill -0 "$QEMU_PID" 2>/dev/null; then
+  cat "$RECOVERY_SERIAL" >&2
+  echo "watchdog reset did not restart the machine" >&2
   exit 1
 fi
+wait "$QEMU_PID" || true
 QEMU_PID=""
+echo "K1_WATCHDOG_RESET=PASS hang=injected restart=guest-reset"
 # Evidence keeps the acceptance log of the first boot: the recovery log only
 # has boot markers and would fail every later marker check. Both logs are kept.
 SERIAL="$ACCEPTANCE_SERIAL"
@@ -535,6 +554,7 @@ if [[ -n "$EVIDENCE_DIR" && -s "$RECOVERY_SERIAL" ]]; then
   cp "$RECOVERY_SERIAL" "$EVIDENCE_DIR/serial-recovery.log" || true
 fi
 echo "K1_CRASH_RECOVERY=PASS boot_after_fault=desktop"
+echo "K1_WATCHDOG_RESET=PASS"
 
 ACCEPTANCE_RESULT=PASS
 EXIT_REASON=all-kernel-markers-passed-and-qemu-shut-down-via-monitor
