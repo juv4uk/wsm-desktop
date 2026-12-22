@@ -5,7 +5,7 @@
   Length, WriteLn, читання байта й порівняння. Розкладку сталої (заголовок
   із довжиною) звіряє FPC: програма мусить дати той самий stdout і код
   виходу під обома компіляторами. }
-{$mode objfpc}{$H-}
+{$mode objfpc}{$H-}{$CODEPAGE UTF8}
 program objfpc_ansistring_literal;
 var
   TextValue: AnsiString;
