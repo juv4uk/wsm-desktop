@@ -30,7 +30,7 @@ od -An -v -tx1 "$ROOT/kernel/boot/bootloader-config.bin" \
 # прибирає з vy_wm усе, що про мережу й служби. Без цієї дефініції
 # збиралася б хостова гілка, і перевірка шляху до ядра нічого не варта.
 "$COMPILER" -Tembedded -Px86_64 -n -Sh -dWSM_KERNEL -Fu"$RTL_DIR" \
-  -Fu"$ROOT/kernel/src" -Fu"$ROOT/kernel" -Fu"$ROOT/ui/src" -Fi"$ROOT/ui/src" -Fi"$OUT/gen" \
+  -Fu"$ROOT/kernel/src" -Fu"$ROOT/kernel" -Fu"$ROOT/tools/pascal" -Fu"$ROOT/ui/src" -Fi"$ROOT/ui/src" -Fi"$OUT/gen" \
   -FU"$OUT/units" -FE"$OUT/bin" -Cn -O2 -al \
   "$ROOT/kernel/src/wsm_kernel.lpr" > "$OUT/fpc-compile.txt" 2>&1 || {
     cat "$OUT/fpc-compile.txt" >&2
