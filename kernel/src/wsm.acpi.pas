@@ -28,6 +28,9 @@ type
     ResetValid: Boolean;
     ResetPort: Word;
     ResetValue: Byte;
+    { Крок, на якому розбір FADT спинився. 0 — успіх; значення мають сенс
+      лише для журналу завантаження, щоб відмова живлення не була німою. }
+    FailStep: Byte;
   end;
 
   TWsmAcpiSummary = record
@@ -327,7 +330,7 @@ var
   TypeA, TypeB: Byte;
 begin
   Power := Default(TWsmAcpiPowerInfo);
-  if TableLength < 90 then Exit;
+  if TableLength < 90 then begin Power.FailStep := 1; Exit; end;
 
   if TableLength >= 129 then
     if ReadU64(T + 120) <> 0 then
@@ -337,41 +340,73 @@ begin
         Power.ResetValid := True;
       end;
 
-  if T[89] <> 2 then Exit;
+  if T[89] <> 2 then begin Power.FailStep := 2; Exit; end;
   Pm1a := ReadU32(T + 64);
   Pm1b := ReadU32(T + 68);
   if (TableLength >= 184) and (ReadU64(T + 176) <> 0) then
   begin
-    if not GasPort16(T + 172, Power.Pm1aControlPort) then Exit;
+    if not GasPort16(T + 172, Power.Pm1aControlPort) then
+    begin
+      Power.FailStep := 3;
+      Exit;
+    end;
     Pm1a := Power.Pm1aControlPort;
   end
   else
   begin
-    if (Pm1a = 0) or (Pm1a > $FFFE) then Exit;
+    if (Pm1a = 0) or (Pm1a > $FFFE) then
+    begin
+      Power.FailStep := 3;
+      Exit;
+    end;
     Power.Pm1aControlPort := Word(Pm1a);
   end;
 
   if (TableLength >= 196) and (ReadU64(T + 188) <> 0) then
   begin
-    if not GasPort16(T + 184, Power.Pm1bControlPort) then Exit;
+    if not GasPort16(T + 184, Power.Pm1bControlPort) then
+    begin
+      Power.FailStep := 4;
+      Exit;
+    end;
     Pm1b := Power.Pm1bControlPort;
   end
   else if Pm1b <> 0 then
   begin
-    if Pm1b > $FFFE then Exit;
+    if Pm1b > $FFFE then
+    begin
+      Power.FailStep := 4;
+      Exit;
+    end;
     Power.Pm1bControlPort := Word(Pm1b);
   end;
   if (Power.Pm1bControlPort <> 0) and
-     (Power.Pm1bControlPort = Power.Pm1aControlPort) then Exit;
+     (Power.Pm1bControlPort = Power.Pm1aControlPort) then
+  begin
+    Power.FailStep := 5;
+    Exit;
+  end;
 
   DsdtAddress := ReadU32(T + 40);
   if TableLength >= 148 then
     if ReadU64(T + 140) <> 0 then
       DsdtAddress := ReadU64(T + 140);
   if (DsdtAddress = 0) or
-     not OpenTable(DsdtAddress, Map, Dsdt, DsdtLength) then Exit;
-  if not Signature(Dsdt, 'D', 'S', 'D', 'T') then Exit;
-  if not ReadStaticS5(Dsdt + 36, DsdtLength - 36, TypeA, TypeB) then Exit;
+     not OpenTable(DsdtAddress, Map, Dsdt, DsdtLength) then
+  begin
+    Power.FailStep := 6;
+    Exit;
+  end;
+  if not Signature(Dsdt, 'D', 'S', 'D', 'T') then
+  begin
+    Power.FailStep := 7;
+    Exit;
+  end;
+  if not ReadStaticS5(Dsdt + 36, DsdtLength - 36, TypeA, TypeB) then
+  begin
+    Power.FailStep := 8;
+    Exit;
+  end;
 
   Power.Pm1ControlLength := T[89];
   Power.SleepTypeA := TypeA;
