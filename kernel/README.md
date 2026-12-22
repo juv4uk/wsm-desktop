@@ -5,7 +5,7 @@ FPC-ядро, що завантажується з UEFI й одразу пока
 ## Запуск у QEMU (Windows)
 
 ```powershell
-powershell -File kernel\\run-qemu.ps1
+powershell -File kernel\run-qemu.ps1
 ```
 
 Типово QEMU наближено до машини власника: 960x540, SATA й NVMe з порожніми дисками, миша без захоплення. `-FullScreen` на весь екран, `-Usb` для USB-вводу (ядро його ще не чує), `-Plain` для малої простої машини, `-Update` для свіжого образу з CI. Що QEMU повторити не вміє, описано на початку скрипта.
@@ -52,7 +52,7 @@ ABI описано в `docs/TARGET-BOOT-HANDOFF-ABI.md` і `docs/GOP-CONSOLE.md`
 `kernel/toolchain.lock` закріплює FPC `x86_64-embedded` за SHA-256 архіву й ревізією. Образ збирає CI:
 
 ```sh
-FPC_COMPILER=/path/to/ppcrossx64 FPC_RTL=/path/to/x86_64-embedded/rtl \\
+FPC_COMPILER=/path/to/ppcrossx64 FPC_RTL=/path/to/x86_64-embedded/rtl \
   bash kernel/build-uefi-image.sh
 bash kernel/run-qemu.sh kernel/out/wsm-k0-uefi.img kernel/out/k0-frame.ppm
 ```
