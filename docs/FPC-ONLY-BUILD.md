@@ -75,6 +75,55 @@ cd tools/pascal && fpc -Mobjfpc -Sh -o/tmp/wsm-hwcheck wsm_hwcheck.pas
 через `scripts/prepare-fpc-koi8u-codepage.sh` і пише `<work-dir>/env.sh` разом з
 обгорткою `<work-dir>/bin/fpc`, яка додає `-Fm21866`.
 
+### PATH і кеш локальних програм у WSL
+
+Щоб відкрити закріплені компілятори та Bazar у поточній оболонці, збережіть
+машинні шляхи в ігнорованому файлі `bazar/local-tools/toolchain-paths.sh`:
+
+```sh
+export FPC_PREFIX=/absolute/path/to/native-fpc
+export PPC_CONFIG_PATH=/absolute/path/to/fpc-cfg
+export PPC_EXEC_PATH=/absolute/path/to/fpc/lib/fpc/3.3.1
+export WSM_EMBEDDED_TOOLCHAIN=/absolute/path/to/embedded/toolchain
+export WSM_WASI_ROOT=/absolute/path/to/wasi/toolchain
+```
+
+Потім виконайте `. scripts/activate-local-tools.sh`. Скрипт додає native,
+embedded і WASI компілятори та Bazar до `PATH`, встановлює `BAZAR_ROOT` у
+`bazar/local-tools/bazar`, а `WSM_PROGRAM_CACHE` задає рекомендоване місце для
+локальних результатів у `bazar/local-tools/build`. Компілятор не використовує
+цю змінну автоматично: для ручної збірки передавайте відповідні `-FE`/`-FU`.
+Обидва каталоги ігноруються Git, тож локальні пакети й артефакти не потрапляють
+до комітів. Native FPC можна встановити в цей локальний Bazar-store командою
+`scripts/bootstrap-local-fpc.sh --work-dir bazar/local-tools/native`; параметр
+`--dist bazar/local-tools/native/dist` залишає перевірені завантаження в тому ж
+репозиторному кеші.
+
+### PATH у Windows
+
+У Windows нативні `fpc.exe`, `make.exe`, `qemu-img.exe` та
+`qemu-system-x86_64.exe` лишаються звичайними Windows-командами. Щоб так само
+викликати з PowerShell Linux-only Bazar, cross-компілятори й інструменти збірки
+через WSL, у PowerShell виконайте:
+
+```powershell
+. .\scripts\activate-local-tools.ps1
+```
+
+Він перевіряє WSL toolchain, створює `.cmd`-переходи в
+`bazar\local-tools\windows\bin` і додає цей каталог та знайдені каталоги
+Windows FPC/Make/QEMU до User `PATH` без дублікатів. Каталог із переходами
+ігнорується Git разом із рештою `bazar\local-tools`. Наприклад, у PowerShell
+після активації доступні `bazar`, `ppcrossx64`, `ppcrosswasm32`, `jq` і
+`wsm-classify`. Назви, що можуть збігатися з Windows-програмами, мають префікс
+`wsl-`: наприклад, `wsl-fpc`, `wsl-make`, `wsl-gcc`, `wsl-ld`, `wsl-curl`,
+`wsl-qemu-img` і `wsl-qemu-system-x86_64`; це не затінює нативні Windows-команди.
+Переходи запускають WSL-інструменти з поточної теки й перетворюють абсолютні
+Windows-шляхи у звичайних аргументах та FPC `-F*` прапорцях. Щоб змінити саме
+поточну консоль, виконуйте команду dot-source в ній; для нових процесів,
+запущених зі старого IDE або термінала, може знадобитися перезапустити цей
+батьківський застосунок, щоб він успадкував оновлений User `PATH`.
+
 Передумови: `sha256sum`, `xz`, `gcc` (тягне за собою `libc6-dev` і `binutils`),
 `iconv`, `curl` - і нічого з Guix. Кожна відмова має власний код виходу:
 2 - помилка вжитку, 3 - немає інструмента, 4 - немає пакета або маніфесту,

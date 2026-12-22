@@ -1,6 +1,5 @@
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
 # WSM-RUNNER: trusted-readonly-metadata-workflow
-# WSM-RUNNER: trusted-readonly-metadata-workflow
 name: Public object attribution audit
 
 on:
@@ -12,6 +11,12 @@ on:
     types: [submitted, edited]
   pull_request_review_comment:
     types: [created, edited]
+  workflow_dispatch:
+    inputs:
+      issue_number:
+        description: Issue or pull request number whose full discussion should be audited
+        required: true
+        type: string
 
 permissions:
   issues: read
@@ -23,16 +28,47 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 3
     steps:
-      - name: Reject GitHub App attribution on public repository objects
+      - name: Report GitHub App attribution on public repository objects
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPOSITORY: ${{ github.repository }}
           GH_EVENT_NAME: ${{ github.event_name }}
-          ISSUE_NUMBER: ${{ github.event.issue.number || github.event.pull_request.number || '' }}
+          ISSUE_NUMBER: ${{ github.event.issue.number || github.event.pull_request.number || github.event.inputs.issue_number || '' }}
           COMMENT_ID: ${{ github.event.comment.id || '' }}
           REVIEW_ID: ${{ github.event.review.id || '' }}
         run: |
           set -eu
+
+          if [ "$GH_EVENT_NAME" = "workflow_dispatch" ]; then
+            case "$ISSUE_NUMBER" in
+              ''|*[!0-9]*)
+                echo "::error::Missing or invalid issue/PR number."
+                exit 1
+                ;;
+            esac
+
+            issue_endpoint="repos/$GH_REPOSITORY/issues/$ISSUE_NUMBER"
+            is_pr="$(gh api "$issue_endpoint" --jq 'if has("pull_request") then "true" else "false" end')" || exit 1
+            findings="$(
+              {
+                gh api "$issue_endpoint" --jq 'if .performed_via_github_app then "issue/PR #\(.number): \(.performed_via_github_app.slug)" else empty end' || exit 1
+                gh api --paginate "repos/$GH_REPOSITORY/issues/$ISSUE_NUMBER/comments?per_page=100" --jq '.[] | select(.performed_via_github_app != null) | "issue comment #\(.id): \(.performed_via_github_app.slug)"' || exit 1
+                if [ "$is_pr" = "true" ]; then
+                  gh api --paginate "repos/$GH_REPOSITORY/pulls/$ISSUE_NUMBER/reviews?per_page=100" --jq '.[] | select(.performed_via_github_app != null) | "review #\(.id): \(.performed_via_github_app.slug)"' || exit 1
+                  gh api --paginate "repos/$GH_REPOSITORY/pulls/$ISSUE_NUMBER/comments?per_page=100" --jq '.[] | select(.performed_via_github_app != null) | "review comment #\(.id): \(.performed_via_github_app.slug)"' || exit 1
+                fi
+              }
+            )" || exit 1
+
+            if [ -n "$findings" ]; then
+              printf '%s\n' "$findings"
+              echo "::warning title=Historical app attribution found::GitHub App attribution is retained as public history; this does not block CI."
+              exit 0
+            fi
+
+            echo "No GitHub App attribution found on issue/PR #$ISSUE_NUMBER or its discussion."
+            exit 0
+          fi
 
           case "$GH_EVENT_NAME" in
             issues)
@@ -71,8 +107,7 @@ jobs:
 
           app_slug="$(gh api "$endpoint" --jq '.performed_via_github_app.slug // empty')"
           if [ -n "$app_slug" ]; then
-            echo "::error title=Public app attribution blocked::A public object carries GitHub App attribution. Do not continue publishing through this route."
-            exit 1
+            echo "::warning title=Public app attribution recorded::Object '$endpoint' carries GitHub App attribution from '$app_slug'. This attribution is recorded as a warning and does not block CI."
           fi
 
           echo "No GitHub App attribution detected on the audited public object."

@@ -7,38 +7,172 @@ fail() {
     exit 1
 }
 
+OWNER_NAME=AHAPXICT
+LEGACY_OWNER_NAME=juv4uk
 OWNER_EMAIL=85576956+juv4uk@users.noreply.github.com
-
-check_committer_identity() {
-    ident=$(git var GIT_COMMITTER_IDENT) || fail "cannot read GIT_COMMITTER_IDENT"
-    case "$ident" in
-        "juv4uk <$OWNER_EMAIL>"*) ;;
-        *) fail "push must run under the owner's juv4uk GitHub account identity <$OWNER_EMAIL>" ;;
-    esac
-}
-
-check_committer_identity
-
+remote_name=${1:-origin}
 repo_root=$(git rev-parse --show-toplevel) || fail "cannot locate repository root"
 cleaner="$repo_root/scripts/clean-commit-message.sh"
 [ -f "$cleaner" ] || fail "commit-message cleaner is missing"
+
+ident=$(git var GIT_COMMITTER_IDENT) || fail "cannot read GIT_COMMITTER_IDENT"
+case "$ident" in
+    "$OWNER_NAME <$OWNER_EMAIL>"*) ;;
+    *) fail "new commits must use Git name $OWNER_NAME; authenticate the push as GitHub login juv4uk <$OWNER_EMAIL>" ;;
+esac
+
 tmp_dir=$(mktemp -d "${TMPDIR:-/tmp}/wsm-pre-push.XXXXXX") || fail "cannot create temporary directory"
 trap 'rm -rf "$tmp_dir"' EXIT HUP INT TERM
+refs_file="$tmp_dir/refs"
+cat > "$refs_file" || fail "cannot read refs being pushed"
+
+is_zero_sha() {
+    case "$1" in
+        ''|*[!0-9a-fA-F]*) return 0 ;;
+        *[!0]*) return 1 ;;
+        *) return 0 ;;
+    esac
+}
+
+lookup_rewritten() {
+    wanted=$1
+    result=$wanted
+    while IFS=' ' read -r old_sha new_sha
+    do
+        if [ "$old_sha" = "$wanted" ]; then
+            result=$new_sha
+            break
+        fi
+    done < "$map_file"
+    printf '%s\n' "$result"
+}
+
+rewrite_commit() {
+    old_commit=$1
+    message_file=$2
+    original_file=$3
+    tree=$(git show -s --format=%T "$old_commit") || fail "cannot read tree for $old_commit"
+    parents=$(git show -s --format=%P "$old_commit") || fail "cannot read parents for $old_commit"
+
+    set --
+    parents_changed=0
+    for parent in $parents
+    do
+        mapped_parent=$(lookup_rewritten "$parent")
+        [ "$mapped_parent" = "$parent" ] || parents_changed=1
+        set -- "$@" -p "$mapped_parent"
+    done
+
+    if [ "$parents_changed" -eq 0 ] && cmp -s "$message_file" "$original_file"; then
+        printf '%s %s\n' "$old_commit" "$old_commit" >> "$map_file"
+        return
+    fi
+
+    [ -s "$message_file" ] || fail "cleaning $old_commit removed its entire message; restore a meaningful project message manually"
+    if git cat-file -p "$old_commit" | grep -q '^gpgsig '; then
+        fail "cannot clean signed commit $old_commit automatically; its signature must be recreated by its signer"
+    fi
+
+    author_name=$(git show -s --format=%an "$old_commit")
+    author_email=$(git show -s --format=%ae "$old_commit")
+    author_date=$(git show -s --format=%aI "$old_commit")
+    committer_name=$(git show -s --format=%cn "$old_commit")
+    committer_email=$(git show -s --format=%ce "$old_commit")
+    committer_date=$(git show -s --format=%cI "$old_commit")
+
+    new_commit=$(
+        GIT_AUTHOR_NAME="$author_name" \
+        GIT_AUTHOR_EMAIL="$author_email" \
+        GIT_AUTHOR_DATE="$author_date" \
+        GIT_COMMITTER_NAME="$committer_name" \
+        GIT_COMMITTER_EMAIL="$committer_email" \
+        GIT_COMMITTER_DATE="$committer_date" \
+            git -c i18n.commitEncoding=UTF-8 commit-tree "$tree" "$@" < "$message_file"
+    ) || fail "cannot recreate cleaned commit $old_commit"
+
+    printf '%s %s\n' "$old_commit" "$new_commit" >> "$map_file"
+    return 0
+}
+
+rewrite_outgoing_history() {
+    local_ref=$1
+    local_sha=$2
+    remote_ref=$3
+    remote_sha=$4
+
+    case "$local_ref" in
+        refs/heads/*)
+            target_ref=$local_ref
+            ;;
+        HEAD)
+            target_ref=$(git symbolic-ref -q HEAD) || fail "cannot clean a push from detached HEAD; check out a branch first"
+            case "$target_ref" in
+                refs/heads/*) ;;
+                *) fail "HEAD does not point to a local branch" ;;
+            esac
+            ;;
+        *)
+            return 0
+            ;;
+    esac
+
+    remote_is_zero=0
+    if is_zero_sha "$remote_sha"; then
+        remote_is_zero=1
+    elif ! git merge-base --is-ancestor "$remote_sha" "$local_sha" 2>/dev/null; then
+        fail "non-fast-forward update detected for $remote_ref; fetch and integrate the remote branch first"
+    fi
+
+    map_file="$tmp_dir/rewrite-map"
+    revisions_file="$tmp_dir/revisions"
+    change_file="$tmp_dir/changed-messages"
+    : > "$map_file"
+    : > "$change_file"
+    set -- "$local_sha"
+    [ "$remote_is_zero" -eq 1 ] || set -- "$@" "^$remote_sha"
+
+    published_ref="refs/remotes/$remote_name/main"
+    if git show-ref --verify --quiet "$published_ref"; then
+        set -- "$@" "^$published_ref"
+    fi
+    git rev-list --reverse --topo-order "$@" > "$revisions_file" || fail "cannot list outgoing commits"
+
+    while IFS= read -r commit
+    do
+        [ -n "$commit" ] || continue
+        message_file="$tmp_dir/message"
+        original_file="$tmp_dir/original"
+        git show -s --format=%B "$commit" > "$message_file" || fail "cannot read message for $commit"
+        cp "$message_file" "$original_file"
+        sh "$cleaner" "$message_file" || fail "cannot clean message for $commit"
+        if ! cmp -s "$message_file" "$original_file"; then
+            printf '%s\n' "$commit" >> "$change_file"
+        fi
+        rewrite_commit "$commit" "$message_file" "$original_file"
+    done < "$revisions_file"
+
+    if [ -s "$change_file" ]; then
+        new_tip=$(lookup_rewritten "$local_sha")
+        git update-ref "$target_ref" "$new_tip" "$local_sha" || fail "branch moved while cleaning; inspect it before pushing again"
+        : > "$tmp_dir/push-needs-retry"
+        printf '%s\n' "WSM push guard: removed advertising and co-author trailers from outgoing commit messages."
+        printf '%s\n' "File contents, authorship, dates and merge-parent order were preserved; commit IDs changed."
+        printf '%s\n' "The push was stopped safely. Run git push again to publish the cleaned commits."
+    fi
+}
 
 check_commit_metadata() {
     commit=$1
-    message_file="$tmp_dir/message"
-    original_file="$tmp_dir/original"
-    git show -s --format=%B "$commit" > "$message_file" || fail "cannot read message for commit $commit"
-
+    message_file="$tmp_dir/check-message"
+    original_file="$tmp_dir/check-original"
+    git show -s --format=%B "$commit" > "$message_file" || fail "cannot read message for $commit"
     if grep -Fq 'AHAPXICT' "$message_file"; then
-        fail "commit $commit contains a code-only identifier in its message"
+        fail "commit $commit puts the owner Git display name in the message; keep it in Author/Committer metadata"
     fi
-
     cp "$message_file" "$original_file"
-    sh "$cleaner" "$message_file" || fail "cannot inspect message for commit $commit"
+    sh "$cleaner" "$message_file" || fail "cannot inspect message for $commit"
     if ! cmp -s "$original_file" "$message_file"; then
-        fail "commit $commit contains promotional or co-author attribution; recreate it through commit-msg before pushing"
+        fail "commit $commit still contains promotional or co-author text"
     fi
 
     record=$(git show -s --format='%an%x09%ae%x09%cn%x09%ce' "$commit")
@@ -47,59 +181,70 @@ check_commit_metadata() {
 $record
 EOF
 
-    # The project code label must never be used as Git author or committer metadata.
-    if [ "$author_name" = "AHAPXICT" ] || [ "$committer_name" = "AHAPXICT" ]; then
-        fail "commit $commit uses a code-only identifier as Git identity"
+    case "$author_name" in
+        "$OWNER_NAME"|"$LEGACY_OWNER_NAME")
+            [ "$author_email" = "$OWNER_EMAIL" ] || fail "commit $commit has an invalid owner author email"
+            ;;
+    esac
+    if [ "$author_email" = "$OWNER_EMAIL" ]; then
+        case "$author_name" in
+            "$OWNER_NAME"|"$LEGACY_OWNER_NAME") ;;
+            *) fail "commit $commit has an unknown author name for the owner's account" ;;
+        esac
     fi
-
-    # Validate owner-linked identities without rewriting genuine third-party provenance.
-    if [ "$author_name" = "juv4uk" ] && [ "$author_email" != "$OWNER_EMAIL" ]; then
-        fail "commit $commit has invalid juv4uk author email"
-    fi
-    if [ "$author_email" = "$OWNER_EMAIL" ] && [ "$author_name" != "juv4uk" ]; then
-        fail "commit $commit has an unknown author name for the owner's account"
-    fi
-
-    if [ "$committer_name" = "juv4uk" ] && [ "$committer_email" != "$OWNER_EMAIL" ]; then
-        fail "commit $commit has invalid juv4uk committer email"
-    fi
-    if [ "$committer_email" = "$OWNER_EMAIL" ] && [ "$committer_name" != "juv4uk" ]; then
-        fail "commit $commit has an unknown committer name for the owner's account"
+    case "$committer_name" in
+        "$OWNER_NAME"|"$LEGACY_OWNER_NAME")
+            [ "$committer_email" = "$OWNER_EMAIL" ] || fail "commit $commit has an invalid owner committer email"
+            ;;
+    esac
+    if [ "$committer_email" = "$OWNER_EMAIL" ]; then
+        case "$committer_name" in
+            "$OWNER_NAME"|"$LEGACY_OWNER_NAME") ;;
+            *) fail "commit $commit has an unknown committer name for the owner's account" ;;
+        esac
     fi
 }
 
-while read -r local_ref local_sha remote_ref remote_sha
+while IFS=' ' read -r local_ref local_sha remote_ref remote_sha
 do
     [ -n "${local_sha:-}" ] || continue
     case "$local_sha" in
         *[!0-9a-fA-F]*|'') continue ;;
     esac
-    if [ "$local_sha" = "$(printf '%0*s' "${#local_sha}" '' | tr ' ' 0)" ]; then
+    if is_zero_sha "$local_sha"; then
+        continue
+    fi
+    rewrite_outgoing_history "$local_ref" "$local_sha" "$remote_ref" "$remote_sha"
+done < "$refs_file"
+
+if [ -f "$tmp_dir/push-needs-retry" ]; then
+    exit 1
+fi
+
+while IFS=' ' read -r local_ref local_sha remote_ref remote_sha
+do
+    [ -n "${local_sha:-}" ] || continue
+    case "$local_sha" in
+        *[!0-9a-fA-F]*|'') continue ;;
+    esac
+    if is_zero_sha "$local_sha"; then
         continue
     fi
 
-    if [ -n "${remote_sha:-}" ] && [ "$remote_sha" != "$(printf '%0*s' "${#remote_sha}" '' | tr ' ' 0)" ]; then
-        if ! git merge-base --is-ancestor "$remote_sha" "$local_sha" 2>/dev/null; then
-            fail "non-fast-forward update detected for $remote_ref; use a fresh clone or the separately audited history-rewrite procedure"
-        fi
-        range="$remote_sha..$local_sha"
+    current_sha=$(git rev-parse "$local_ref") || fail "cannot resolve current branch $local_ref"
+    if ! is_zero_sha "$remote_sha"; then
+        range="$remote_sha..$current_sha"
     else
-        range=$local_sha
+        range=$current_sha
     fi
-
-    # Do not revalidate commits already published on the remote base branch.
-    # The push range can include a newly merged main history that is not yet
-    # reachable from the PR branch's remote tip; those commits are not new PR
-    # commits. Every commit introduced by this push is still checked below.
-    published_ref="refs/remotes/${1:-origin}/main"
+    published_ref="refs/remotes/$remote_name/main"
     if git show-ref --verify --quiet "$published_ref"; then
         commits=$(git rev-list "$range" --not "$published_ref")
     else
         commits=$(git rev-list "$range")
     fi
-
     for commit in $commits
     do
         check_commit_metadata "$commit"
     done
-done
+done < "$refs_file"

@@ -366,7 +366,10 @@ jobs:
 
       - name: Створити лише чернетку prerelease
         env:
-          GH_TOKEN: ${{ github.token }}
+          # GITHUB_TOKEN needs repository-level Actions "Read and write" permission.
+          # WSM_RELEASE_TOKEN is the fallback when that repository setting is read-only.
+          GH_TOKEN: ${{ secrets.WSM_RELEASE_TOKEN || github.token }}
+          RELEASE_TOKEN_SOURCE: ${{ secrets.WSM_RELEASE_TOKEN != '' && 'secret' || 'github-token' }}
           RELEASE_TAG: ${{ steps.source.outputs.release_tag }}
           SOURCE_COMMIT: ${{ steps.source.outputs.source_commit }}
           ASSETS_DIR: ${{ steps.assets.outputs.assets_dir }}
@@ -375,20 +378,15 @@ jobs:
           ISO_ASSET_NAME: ${{ steps.source.outputs.iso_asset_name }}
         run: |
           set -euo pipefail
-          # Create the lightweight tag separately before asking the Releases API to
-          # create a draft. Passing --target to gh release create makes GitHub create
-          # the tag as part of the release request; that is rejected when the target
-          # commit is behind main and the workflow files have since changed.
-          tag_json="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$RELEASE_TAG" 2>/dev/null || true)"
-          if [[ -z "$tag_json" ]]; then
-            gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" \
+          # Reuse an existing tag, or create it at the exact verified source commit.
+          # Keep the create response: a second read can race with ref visibility.
+          if ! tag_json="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$RELEASE_TAG" 2>/dev/null)"; then
+            tag_json="$(gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" \
               -f "ref=refs/tags/$RELEASE_TAG" \
-              -f "sha=$SOURCE_COMMIT" >/dev/null
-            tag_json="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$RELEASE_TAG")"
+              -f "sha=$SOURCE_COMMIT")"
           fi
 
-          # Resolve both lightweight and annotated tags and reject any tag that does
-          # not point exactly to the already-verified source commit.
+          # Resolve lightweight and annotated tags to their final commit.
           tag_type="$(jq -r '.object.type // empty' <<< "$tag_json")"
           tag_sha="$(jq -r '.object.sha // empty' <<< "$tag_json")"
           while [[ "$tag_type" == "tag" ]]; do
@@ -397,11 +395,11 @@ jobs:
             tag_sha="$(jq -r '.object.sha // empty' <<< "$annotated_tag")"
           done
           [[ "$tag_type" == "commit" && "$tag_sha" == "$SOURCE_COMMIT" ]] || {
-            echo "::error::Тег $RELEASE_TAG не вказує точно на перевірений коміт $SOURCE_COMMIT"
+            echo "::error::Тег $RELEASE_TAG має target type=$tag_type sha=$tag_sha, очікувався commit $SOURCE_COMMIT"
             exit 1
           }
 
-          gh release create "$RELEASE_TAG" \
+          if ! gh release create "$RELEASE_TAG" \
             "$ASSETS_DIR/$ISO_ASSET_NAME" \
             "$ASSETS_DIR/manifest.txt" \
             "$ASSETS_DIR/SHA256SUMS" \
@@ -414,7 +412,14 @@ jobs:
             --title "WSM FPC-native UEFI preview ($RELEASE_TAG)" \
             --notes-file "$NOTES_FILE" \
             --draft \
-            --prerelease
+            --prerelease; then
+            if [[ "$RELEASE_TOKEN_SOURCE" == "github-token" ]]; then
+              echo "::error::GitHub відхилив створення Release через GITHUB_TOKEN (403). У Settings → Actions → General увімкни Read and write permissions або додай Actions secret WSM_RELEASE_TOKEN із Contents: read/write."
+            else
+              echo "::error::WSM_RELEASE_TOKEN не має Contents: read/write для створення Release і завантаження артефактів."
+            fi
+            exit 1
+          fi
 
           release_json="$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json url,isDraft,isPrerelease)"
           jq -e '.isDraft == true and .isPrerelease == true' <<< "$release_json" >/dev/null
