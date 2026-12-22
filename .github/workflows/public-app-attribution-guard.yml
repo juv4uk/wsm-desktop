@@ -12,6 +12,12 @@ on:
     types: [submitted, edited]
   pull_request_review_comment:
     types: [created, edited]
+  workflow_dispatch:
+    inputs:
+      issue_number:
+        description: Issue or pull request number whose full discussion should be audited
+        required: true
+        type: string
 
 permissions:
   issues: read
@@ -28,11 +34,42 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPOSITORY: ${{ github.repository }}
           GH_EVENT_NAME: ${{ github.event_name }}
-          ISSUE_NUMBER: ${{ github.event.issue.number || github.event.pull_request.number || '' }}
+          ISSUE_NUMBER: ${{ github.event.issue.number || github.event.pull_request.number || github.event.inputs.issue_number || '' }}
           COMMENT_ID: ${{ github.event.comment.id || '' }}
           REVIEW_ID: ${{ github.event.review.id || '' }}
         run: |
           set -eu
+
+          if [ "$GH_EVENT_NAME" = "workflow_dispatch" ]; then
+            case "$ISSUE_NUMBER" in
+              ''|*[!0-9]*)
+                echo "::error::Missing or invalid issue/PR number."
+                exit 1
+                ;;
+            esac
+
+            issue_endpoint="repos/$GH_REPOSITORY/issues/$ISSUE_NUMBER"
+            is_pr="$(gh api "$issue_endpoint" --jq 'if has("pull_request") then "true" else "false" end')"
+            findings="$(
+              {
+                gh api "$issue_endpoint" --jq 'if .performed_via_github_app then "issue/PR #\(.number): \(.performed_via_github_app.slug)" else empty end'
+                gh api --paginate "repos/$GH_REPOSITORY/issues/$ISSUE_NUMBER/comments?per_page=100" --jq '.[] | select(.performed_via_github_app != null) | "issue comment #\(.id): \(.performed_via_github_app.slug)"'
+                if [ "$is_pr" = "true" ]; then
+                  gh api --paginate "repos/$GH_REPOSITORY/pulls/$ISSUE_NUMBER/reviews?per_page=100" --jq '.[] | select(.performed_via_github_app != null) | "review #\(.id): \(.performed_via_github_app.slug)"'
+                  gh api --paginate "repos/$GH_REPOSITORY/pulls/$ISSUE_NUMBER/comments?per_page=100" --jq '.[] | select(.performed_via_github_app != null) | "review comment #\(.id): \(.performed_via_github_app.slug)"'
+                fi
+              }
+            )"
+
+            if [ -n "$findings" ]; then
+              printf '%s\\n' "$findings"
+              echo "::error title=Historical app attribution found::Remove the affected public object or preserve it as documented history; GitHub does not expose an editable attribution field."
+              exit 1
+            fi
+
+            echo "No GitHub App attribution found on issue/PR #$ISSUE_NUMBER or its discussion."
+            exit 0
+          fi
 
           case "$GH_EVENT_NAME" in
             issues)
