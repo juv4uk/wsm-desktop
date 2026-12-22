@@ -27,7 +27,12 @@ type
     tkLParen, tkRParen, tkLBracket, tkRBracket, tkCaret, tkAt,
     { Спробуй-нарешті стоять у кінці переліку, щоб порядкові значення
       наявних лексем не зсувалися. }
-    tkTry, tkFinally
+    tkTry, tkFinally,
+    { `property` у записі advancedrecords: оголошення read-only властивості.
+      Раніше слово було tkForbidden; тепер це власна лексема, а заборона
+      переїхала на ті форми, які справді не підтримані (getter-функція,
+      `write`, `index`, `default`) - їх відхиляє парсер. }
+    tkProperty
   );
 
   TLexError = (
@@ -684,7 +689,27 @@ begin
       побічних ефектів і до Advance не змінюється, тож локаль дає той
       самий результат. }
     C := At(L, 0);
-    if IsSpace(C) then
+    { Відступ і пробіли між лексемами перестрибуємо одним проходом. На
+      пробілі й табуляції Advance робить рівно "+1 до зсуву, +1 до
+      стовпця" (ні #10, ні #13 у цій гілці немає), тож серія з n таких
+      байтів - це одне додавання замість n викликів Advance з його
+      перевірками Source, межі й трьох порівнянь на байт. Скільки саме
+      пробілів іде підряд, видно лише з джерела: у корпусі kernel/src
+      відступ на початку рядка - це 2-8 байтів на кожен рядок.
+      Порожній цикл лишає поведінку без змін: якщо C не пробіл і не
+      табуляція, ми сюди не заходимо, а #10 і #13 далі йдуть у Advance,
+      як і раніше. C <> #0 тут означає L.Source <> nil, бо At повертає #0
+      саме тоді, коли Source порожній. }
+    if (C = ' ') or (C = #9) then
+    begin
+      Fast := L.Offset;
+      while (Fast < L.SourceLength) and
+        ((L.Source[Fast] = ' ') or (L.Source[Fast] = #9)) do
+        Inc(Fast);
+      L.Column := L.Column + (Fast - L.Offset);
+      L.Offset := Fast;
+    end
+    else if IsSpace(C) then
       Advance(L)
     else if (C = '/') and (At(L, 1) = '/') then
     begin
@@ -903,7 +928,7 @@ begin
       else if WordIsAt(L, StartAt, WordLength, 6, 'ptrint') then KeywordKind := tkInt64
       else if WordIsAt(L, StartAt, WordLength, 7, 'pointer') then KeywordKind := tkPointer
       else if WordIsAt(L, StartAt, WordLength, 7, 'ptruint') then KeywordKind := tkPtrUInt
-      else if WordIsAt(L, StartAt, WordLength, 8, 'property') then KeywordKind := tkForbidden;
+      else if WordIsAt(L, StartAt, WordLength, 8, 'property') then KeywordKind := tkProperty;
     'q': if WordIsAt(L, StartAt, WordLength, 5, 'qword') then KeywordKind := tkQWord;
     'r': if WordIsAt(L, StartAt, WordLength, 6, 'repeat') then KeywordKind := tkRepeat
       else if WordIsAt(L, StartAt, WordLength, 6, 'record') then KeywordKind := tkRecord
