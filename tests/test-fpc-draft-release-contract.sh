@@ -139,4 +139,40 @@ draft_filter_count="$(grep -Fc '      - ".github/workflows/fpc-draft-release.yml
   exit 1
 }
 
+# The released ISO must keep the build-time identity, not the source commit time,
+# and that exact timestamped filename must be uploaded as a release asset.
+grep -Fq 'select(.name == $name) | .created_at' "$RELEASE" || {
+  echo "DRAFT_RELEASE_CONTRACT_FAIL: ISO filename timestamp must come from the ISO artifact created_at" >&2
+  exit 1
+}
+grep -Fq 'iso_stamp="${built_utc:0:10}T${built_utc:11:2}-${built_utc:14:2}-${built_utc:17:2}Z"' "$RELEASE" || {
+  echo "DRAFT_RELEASE_CONTRACT_FAIL: ISO timestamp must be the build artifact UTC time" >&2
+  exit 1
+}
+grep -Fq 'iso_asset_name=wsm-fpc-uefi-preview-%s.iso' "$RELEASE" || {
+  echo "DRAFT_RELEASE_CONTRACT_FAIL: timestamped ISO asset name is missing" >&2
+  exit 1
+}
+if grep -Fq 'iso_stamp="${commit_utc:' "$RELEASE"; then
+  echo "DRAFT_RELEASE_CONTRACT_FAIL: source commit time must not name the built ISO" >&2
+  exit 1
+fi
+grep -Fq 'cp "$RUNNER_TEMP/wsm-fpc-iso/wsm-fpc-uefi-preview.iso" "$assets/$ISO_ASSET_NAME"' "$RELEASE" || {
+  echo "DRAFT_RELEASE_CONTRACT_FAIL: exact timestamped ISO must be staged for the release" >&2
+  exit 1
+}
+grep -Fq 'sed -i "s|wsm-fpc-uefi-preview' "$RELEASE" && \
+  grep -Fq '|$ISO_ASSET_NAME|g" "$assets/SHA256SUMS"' "$RELEASE" || {
+  echo "DRAFT_RELEASE_CONTRACT_FAIL: release SHA256SUMS must name the timestamped ISO asset" >&2
+  exit 1
+}
+grep -Fq '"$ASSETS_DIR/$ISO_ASSET_NAME"' "$RELEASE" || {
+  echo "DRAFT_RELEASE_CONTRACT_FAIL: gh release create must upload the timestamped ISO asset" >&2
+  exit 1
+}
+grep -Fq 'опублікований файл — \`$ISO_ASSET_NAME\`' "$RELEASE" || {
+  echo "DRAFT_RELEASE_CONTRACT_FAIL: release notes must identify the exact ISO asset name" >&2
+  exit 1
+}
+
 echo "DRAFT_RELEASE_CONTRACT_PASS: exact FPC + QEMU artifact contract and release-token path"
