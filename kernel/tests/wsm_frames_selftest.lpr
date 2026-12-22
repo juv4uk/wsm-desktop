@@ -72,6 +72,7 @@ var
   R: Boolean;
   Need: PtrUInt;
   I, Count, First, Second, Run, Next: QWord;
+  Phys, Virt: QWord;
   InHole: Boolean;
   Freed: Boolean;
 
@@ -231,6 +232,44 @@ begin
   Check(Next >= S.Base, 'кадр перед бітмапом лежить у проміжку');
   Check(not WsmFramesRelease(F, Next, 2),
     'серія через кадри бітмапу не звільняється');
+
+  { 15. Пара адрес для іншої смуги: фізична, вказівник, стеля нижче 4 GiB. }
+  SetRegion(@Map[0], 0, QWord($100000000), QWord($100400000), 0);  { 4 MiB під стелею }
+  SetRegion(@Map[0], 1, QWord($100400000), QWord($100800000), 0);  { 4 MiB над стелею }
+  R := WsmFramesInit(F, @Map[0], 2, @Bits[0], SizeOf(Bits), 0, High(QWord));
+  Check(R, 'карта з низькою й високою пам''яттю приймається');
+
+  Check(WsmFramesAllocSpan(F, 2, QWord($100400000), 0, Phys, Virt),
+    'серія під стелею');
+  Check(Phys = QWord($100000000), 'серія починається з пам''яті під стелею');
+  Check(Virt = Phys, 'тотожне відображення: вказівник = фізична');
+  Check(WsmFramesRelease(F, Phys, 2), 'серія звільняється');
+
+  Check(WsmFramesAllocSpan(F, 2, QWord($100400000), QWord($1000000), Phys, Virt),
+    'серія зі зсувом прямого відображення');
+  Check(Virt = Phys + QWord($1000000), 'вказівник = фізична + зсув');
+  Check(WsmFramesRelease(F, Phys, 2), 'серія зі зсувом звільняється');
+
+  Check(not WsmFramesAllocSpan(F, 1, QWord($1000), 0, Phys, Virt),
+    'стеля нижче бази -> False');
+  Check(Phys = 0, 'після відмови фізична адреса 0');
+  Check(Virt = 0, 'після відмови вказівник 0');
+  Check(not WsmFramesAllocSpan(F, 1025, QWord($100400000), 0, Phys, Virt),
+    'серія більша за те, що є під стелею -> False');
+  Check(not WsmFramesAllocSpan(F, 0, 0, 0, Phys, Virt), 'нульова серія -> False');
+
+  { Серія не переходить у сусідню область: її не можна було б звільнити одним
+    викликом, тож межа області діє як межа серії. }
+  Check(not WsmFramesAllocSpan(F, 1025, 0, 0, Phys, Virt),
+    'серія через межу області -> False, хоч адреси й суміжні');
+  Check(WsmFramesAllocSpan(F, 1024, 0, 0, Phys, Virt),
+    'серія рівно в межах однієї області');
+  Check(Phys = QWord($100000000), 'серія починається з першої області');
+  Check(WsmFramesRelease(F, Phys, 1024), 'ціла серія звільняється одним викликом');
+  Check(WsmFramesAllocSpan(F, 1, QWord($100401000), 0, Phys, Virt),
+    'кадр під стелею в другій області видається');
+  Check(Phys < QWord($100401000), 'виданий кадр лежить під стелею');
+  Check(WsmFramesRelease(F, Phys, 1), 'кадр другої області звільняється');
 
   if Failures = 0 then
   begin
