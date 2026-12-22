@@ -717,7 +717,7 @@ jobs:
             sha256sum "$firmware"
           done
           if bash kernel/run-qemu.sh "$iso" "$frame"; then
-            if "$verifier" "$frame" ui/expected/kernel-boot.pbm; then
+            if "$verifier" "$frame" ui/expected/kernel-boot-2x.pbm; then
               printf 'frame_golden=PASS\n' >> "$WSM_QEMU_EVIDENCE_DIR/acceptance.txt"
             else
               printf 'frame_golden=FAIL\n' >> "$WSM_QEMU_EVIDENCE_DIR/acceptance.txt"
