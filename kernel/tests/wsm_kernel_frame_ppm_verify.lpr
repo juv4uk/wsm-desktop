@@ -116,8 +116,9 @@ begin
       raise Exception.Create('golden is not binary P4 PBM');
     Width := StrToInt(W);
     Height := StrToInt(H);
-    if (Width <> 960) or (Height <> 540) then
-      raise Exception.Create('golden dimensions must remain 960x540');
+    { Логічний кадр 960x540 або фізичний Full HD (кадр ядра x2). }
+    if not (((Width = 960) and (Height = 540)) or ((Width = 1920) and (Height = 1080))) then
+      raise Exception.Create('golden dimensions must be 960x540 or 1920x1080');
     PayloadSize := QWord((Width + 7) div 8) * QWord(Height);
     if QWord(Stream.Size - Stream.Position) <> PayloadSize then
       raise Exception.Create('PBM payload length does not match dimensions');
@@ -219,7 +220,7 @@ begin
   ReadPbm(PbmPath, GoldenW, GoldenH, Pbm);
   VerifyBuffers(Ppm, Pbm, ScreenW, ScreenH, GoldenW, GoldenH, Scale,
     ComparedBlack, ComparedWhite, OutsideWhite);
-  WriteLn('K0_GOLDEN_COMPARE=PASS source=ui/expected/kernel-boot.pbm',
+  WriteLn('K0_GOLDEN_COMPARE=PASS source=', PbmPath,
     ' golden=', GoldenW, 'x', GoldenH,
     ' screen=', ScreenW, 'x', ScreenH, ' scale=', Scale,
     ' black=', ComparedBlack, ' white=', ComparedWhite,

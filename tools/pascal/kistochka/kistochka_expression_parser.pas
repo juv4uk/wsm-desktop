@@ -152,7 +152,9 @@ end;
 
 function IsTermOperator(Kind: TTokenKind): Boolean;
 begin
-  IsTermOperator := (Kind = tkStar) or (Kind = tkDiv) or
+  { tkSlash - ділення `/`. Розбір його приймає (FPC-синтаксис), а
+    цілочисельний кодогенератор відмовляє ceUnsupported. }
+  IsTermOperator := (Kind = tkStar) or (Kind = tkSlash) or (Kind = tkDiv) or
     (Kind = tkMod) or (Kind = tkAnd) or
     (Kind = tkShl) or (Kind = tkShr);
 end;

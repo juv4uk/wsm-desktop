@@ -64,6 +64,14 @@ const
   { Скільки рівнів вкладеності підпрограм Кісточка розрізняє. Глибше -
     відмова, а не тихо хибна ланка. }
   KISTOCHKA_MAX_STATIC_DEPTH = 8;
+  { Арена тимчасових результатів: її розмір рахується під час генерації
+    тіла, тож розмір рамки дописується в пролозі після тіла. Стеля тут -
+    кількість місць виклику в ОДНІЙ підпрограмі, а не глибина рекурсії. }
+  KISTOCHKA_MAX_TEMPS = 256;
+  { Стеля арени в рамці: 256 ShortString-місць. Більше - відмова. }
+  KISTOCHKA_MAX_TEMP_ARENA = 65536;
+  { Арена головної програми лежить у .bss, тож її розмір сталий. }
+  KISTOCHKA_MAIN_TEMP_ARENA = 4096;
 
 type
   TCodeError = (
@@ -299,6 +307,9 @@ var
   AsmRoutine: Boolean;
   Text: PChar;
   TextLength: LongInt;
+  { Модуль увімкнув довгі рядки (директива H+): тоді `string` - це AnsiString, а його
+    Кісточка не має. Рахується раз на модуль, коли виставляється Text. }
+  ModuleLongStrings: Boolean;
   Tree: PAstArena;
   { Модуль, який зараз збирається: його власні імена видно першими. }
   CompilingModule: LongInt;
@@ -351,6 +362,20 @@ var
   ResultSlot: LongInt;
   { Викликач уже поклав адресу призначення для результату-запису }
   ResultDestPending: Boolean;
+  { Тимчасові буфери для викликів із результатом-агрегатом у позиції
+    значення. Арена - у рамці підпрограми (адреса від rbp) або в .bss для
+    головної програми (адреса від r15); розкладається вона під час
+    генерації коду, тож у циклі нічого не накопичується. }
+  TempArenaDisp: LongInt;
+  TempArenaInFrame: Boolean;
+  TempUsed: LongInt;
+  { Адреси тимчасових буферів у рамці: зсув рахується лише після тіла,
+    коли відомий розмір арени, тож поля disp32 дописуються тоді ж. }
+  TempFixPosition: array[0..KISTOCHKA_MAX_TEMPS - 1] of LongInt;
+  TempFixOffset: array[0..KISTOCHKA_MAX_TEMPS - 1] of LongInt;
+  TempFixCount: LongInt;
+  { Поле розміру рамки в пролозі поточної підпрограми. }
+  FrameFixPosition: LongInt;
   ProgramName: TAstNodeId;
   Loops: array[0..MaxLoops - 1] of TLoopVariable;
   LoopCount: LongInt;
@@ -1305,6 +1330,88 @@ begin
       Exit;
     end;
 end;
+
+{ Чи вмикає текст модуля довгі рядки директивою H+. Тоді `string` - це
+  AnsiString, а AnsiString поза підмножиною Кісточки. Без H+ (типово для
+  FPC mode) те саме ім'я - ShortString[255], як у FPC.
+
+  Сканування йде по всьому тексту, але повз коментарі, рядкові літерали й
+  початкову букву самої директиви: згадка H+ у коментарі режим не міняє.
+  Коментарі { } і (* *) розпізнаються так само, як у лексері (лише (* *)
+  вкладається), // - до кінця рядка. Знайдена директива - відмова: безпечніше
+  відмовити, ніж тихо підмінити AnsiString на ShortString. }
+function SourceDeclaresLongStrings(Source: PChar; Length: LongInt): Boolean;
+var
+  I, Depth: LongInt;
+  Ch: Char;
+begin
+  SourceDeclaresLongStrings := False;
+  if (Source = nil) or (Length < 5) then
+    Exit;
+  I := 0;
+  while I < Length do
+  begin
+    Ch := Source[I];
+    if Ch = '''' then
+    begin
+      Inc(I);
+      while I < Length do
+        if Source[I] = '''' then
+        begin
+          if (I + 1 < Length) and (Source[I + 1] = '''') then
+            Inc(I, 2)                    { подвоєна лапка всередині літерала }
+          else
+          begin
+            Inc(I);
+            Break;
+          end;
+        end
+        else
+          Inc(I);
+    end
+    else if (Ch = '/') and (I + 1 < Length) and (Source[I + 1] = '/') then
+    begin
+      while (I < Length) and (Source[I] <> #10) do
+        Inc(I);
+    end
+    else if (Ch = '(') and (I + 1 < Length) and (Source[I + 1] = '*') then
+    begin
+      Inc(I, 2);
+      Depth := 1;
+      while (I < Length) and (Depth > 0) do
+        if (Source[I] = '(') and (I + 1 < Length) and (Source[I + 1] = '*') then
+        begin
+          Inc(I, 2);
+          Inc(Depth);
+        end
+        else if (Source[I] = '*') and (I + 1 < Length) and (Source[I + 1] = ')') then
+        begin
+          Inc(I, 2);
+          Dec(Depth);
+        end
+        else
+          Inc(I);
+    end
+    else if Ch = '{' then
+    begin
+      if (I + 4 < Length) and (Source[I + 1] = '$') and
+         ((Source[I + 2] = 'H') or (Source[I + 2] = 'h')) and
+         (Source[I + 3] = '+') and (Source[I + 4] = '}') then
+      begin
+        SourceDeclaresLongStrings := True;
+        Exit;
+      end;
+      Inc(I);
+      while (I < Length) and (Source[I] <> '}') do
+        Inc(I);
+      if I < Length then
+        Inc(I);
+    end
+    else
+      Inc(I);
+  end;
+end;
+
 function FindSymbol(Node: TAstNodeId; out Symbol: TSymbol): Boolean;
 var
   Index, Offset, Length: LongInt;
@@ -2053,6 +2160,17 @@ begin
   if WordIs(Offset, Length, 'pchar') then Exit(PointerTo(Ord(ttChar), Node));
   if WordIs(Offset, Length, 'shortstring') then
     Exit(ShortStringDesc(Node, 255));
+  { `string` - це ShortString[255] у режимі коротких рядків. У режимі H+
+    те саме ім'я означає AnsiString, тож там лишається відмова. }
+  if WordIs(Offset, Length, 'string') then
+  begin
+    if ModuleLongStrings then
+    begin
+      Fail(ceUnsupported, Node);
+      Exit(-1);
+    end;
+    Exit(ShortStringDesc(Node, 255));
+  end;
   Index := FindUserType(Offset, Length);
   if Index < 0 then
   begin
@@ -2074,7 +2192,8 @@ begin
      WordIs(Offset, Length, 'pdword') or WordIs(Offset, Length, 'pqword') or
      WordIs(Offset, Length, 'plongint') or WordIs(Offset, Length, 'pint64') or
      WordIs(Offset, Length, 'pansichar') or WordIs(Offset, Length, 'pchar') or
-     WordIs(Offset, Length, 'shortstring') then
+     WordIs(Offset, Length, 'shortstring') or
+     (WordIs(Offset, Length, 'string') and not ModuleLongStrings) then
     Exit;
   if FindUserType(Offset, Length) >= 0 then
     Exit;
@@ -2913,6 +3032,75 @@ begin
     Patch(PoolFixPosition[I], Start + PoolFixOffset[I] - (PoolFixPosition[I] + 4));
 end;
 
+procedure Invoke(Routine: LongInt; Argument, Node: TAstNodeId); forward;
+
+{ Місце в арені під результат виклику. Повертає зсув або -1, якщо місця
+  вже немає: тоді це відмова, а не тихо хибний образ. }
+function AllocTemp(Bytes: LongInt): LongInt;
+begin
+  AllocTemp := -1;
+  if Bytes < 1 then
+    Bytes := 1;
+  Bytes := (Bytes + 7) and not 7;
+  if TempUsed + Bytes > KISTOCHKA_MAX_TEMP_ARENA then
+    Exit;
+  AllocTemp := TempUsed;
+  Inc(TempUsed, Bytes);
+end;
+
+{ rax := адреса тимчасового буфера з арени. У рамці зсув залежить від
+  розміру арени, який стане відомим аж після тіла, тож поле дописується
+  в кінці підпрограми. }
+procedure EmitTempAddress(Offset: LongInt);
+begin
+  if TempArenaInFrame then
+  begin
+    if TempFixCount >= KISTOCHKA_MAX_TEMPS then
+    begin
+      Fail(ceTooLarge, -1);
+      Exit;
+    end;
+    Emit3($48, $8D, $85);                { lea rax, [rbp+d32] }
+    TempFixPosition[TempFixCount] := Size;
+    TempFixOffset[TempFixCount] := Offset;
+    Inc(TempFixCount);
+    EmitNumber(0, 4);
+  end
+  else
+  begin
+    Emit3($49, $8D, $87);                { lea rax, [r15+d32] }
+    EmitNumber(LongWord(TempArenaDisp + Offset), 4);
+  end;
+end;
+
+{ Виклик у позиції значення, коли результат повертається прихованим
+  вказівником. Раніше сюди йшов голий Invoke: адреси призначення ніхто не
+  клав, тож підпрограма писала результат за адресою, якої їй не дали, - і
+  образ падав уже після "syntax accepted". Тепер місце під результат беремо
+  в арені й кладемо його адресу прихованим аргументом; після повернення rax
+  указує на цей буфер.
+
+  Буфер живе в рамці (або в .bss головної програми), а не на стеку: стек між
+  уже покладеними аргументами й наступними зсунув би викликану підпрограму з
+  її [rbp+16+8i], і аргументи поїхали б. }
+procedure MaterializeResult(Routine: LongInt; Argument, Node: TAstNodeId);
+var
+  Offset: LongInt;
+begin
+  Offset := AllocTemp(Descs[Routines[Routine].ResultDesc].Size);
+  if Offset < 0 then
+  begin
+    Fail(ceTooLarge, Node);
+    Exit;
+  end;
+  EmitTempAddress(Offset);
+  Emit($50);                             { push адреси результату }
+  ResultDestPending := True;
+  Invoke(Routine, Argument, Node);
+  if Failure = ceNone then
+    EmitTempAddress(Offset);
+end;
+
 procedure ExpressionForDesc(Node: TAstNodeId; D: LongInt);
 var
   E, Folded: TExpr;
@@ -2946,13 +3134,15 @@ begin
   ExpressionForDesc(Node, Ord(T));
 end;
 
+function CalledRoutine(Name: TAstNodeId): LongInt; forward;
+
 { Аргумент за посиланням: для var - місце (змінна, елемент, поле) того ж
   типу, без дужок; для const додатково приймається рядковий літерал, якщо
   параметр - ShortString. }
 procedure ReferenceArgument(Node: TAstNodeId; D: LongInt;
   AllowReadOnly: Boolean);
 var
-  ArgDesc: LongInt;
+  ArgDesc, Callee, Routine: LongInt;
   Writable: Boolean;
   Offset: LongInt;
 begin
@@ -2968,6 +3158,35 @@ begin
     if Failure = ceNone then
       LoadPoolAddress(Offset, Node);
     Exit;
+  end;
+  { Результат-ShortString іншого виклику як `const ShortString`: блок уже
+    лежить у тимчасовому буфері, тож передаємо його адресу. Це та сама
+    форма, що `P(Echo(EmptyOr(True)))` у власному коді: рядок народжується
+    викликом, а не змінною й не літералом. }
+  if AllowReadOnly and Descs[D].ShortStr and
+     (Tree^.Nodes[Node].Kind in [akCallExpression, akIdentifier]) then
+  begin
+    Callee := Node;
+    if Tree^.Nodes[Node].Kind = akCallExpression then
+    begin
+      Callee := Tree^.Nodes[Node].FirstChild;
+      if Callee < 0 then
+      begin
+        Fail(ceTypeMismatch, Node);
+        Exit;
+      end;
+    end;
+    Routine := CalledRoutine(Callee);
+    if (Routine >= 0) and Routines[Routine].ResultByRef then
+    begin
+      if not Descs[Routines[Routine].ResultDesc].ShortStr then
+      begin
+        Fail(ceTypeMismatch, Node);
+        Exit;
+      end;
+      Expression(Node);                  { rax - адреса тимчасового блока }
+      Exit;
+    end;
   end;
   if ((Tree^.Nodes[Node].Kind = akIdentifier) and
       (Text[Tree^.Nodes[Node].StartOffset] = '(')) or
@@ -3911,6 +4130,31 @@ begin
     Fail(ceUnsupported, Node);
 end;
 
+{ Чи це адреса `const`-параметра-АГРЕГАТА (масиву або запису): тільки там
+  `@X` у FPC дає справжнє місце, а не адресу копії. Основа десигнатора -
+  перший ідентифікатор у ланцюжку `Payload`, `Payload[I]`, `Payload.Field`;
+  `@PHw(X)^.Поле` сюди не входить (там основа - виклик приведення). }
+function ConstAggregateAddress(Node: TAstNodeId): Boolean;
+var
+  Inner: TAstNodeId;
+  Symbol: TSymbol;
+begin
+  ConstAggregateAddress := False;
+  Inner := Node;
+  while (Inner >= 0) and
+        (Tree^.Nodes[Inner].Kind in [akExpression, akIndexExpression,
+          akFieldExpression, akDereferenceExpression]) do
+    Inner := Tree^.Nodes[Inner].FirstChild;
+  if (Inner < 0) or (Tree^.Nodes[Inner].Kind <> akIdentifier) then
+    Exit;
+  if not FindSymbol(Inner, Symbol) or not Symbol.ReadOnly then
+    Exit;
+  if (Symbol.Desc < 0) or
+     not (Descs[Symbol.Desc].Kind in [dkArray, dkRecord]) then
+    Exit;
+  ConstAggregateAddress := True;
+end;
+
 function Unary(Node: TAstNodeId; Op: LongInt): TExpr;
 var
   E: TExpr;
@@ -3949,7 +4193,18 @@ begin
     Designator(Tree^.Nodes[Node].FirstChild, D, Writable);
     if Failure <> ceNone then
       Exit;
-    if (D < 0) or not Writable then
+    { Взята адреса не вимагає права запису лише там, де адреса справжня:
+      FPC передає `const`-параметр-АГРЕГАТ (масив, запис) покажчиком, тож
+      `@Payload[0]` для `const Payload: TBlockPayload` - це адреса самого
+      елемента. Саме так рахує контрольну суму `kernel/wsm_block.pas:262`;
+      доти тут була відмова `ceTypeMismatch`, і через неї не
+      кодогенерувався весь `wsm_block.pas` та тринадцять модулів, що його
+      тягнуть.
+
+      `const`-СКАЛЯР лишається відмовою: FPC передає його значенням, тож
+      `@V` дає адресу копії, а не місця викликача - мовчки різний образ
+      гірший за відмову (це стереже `refuse_write_const_param_elem`). }
+    if (D < 0) or (not Writable and not ConstAggregateAddress(Tree^.Nodes[Node].FirstChild)) then
     begin
       Fail(ceTypeMismatch, Node);
       Exit;
@@ -4490,6 +4745,11 @@ begin
           Fail(ceUnknownName, Node)
         else if not Routines[Routine].IsFunction then
           Fail(ceTypeMismatch, Node)
+        else if Routines[Routine].ResultByRef then
+        begin
+          MaterializeResult(Routine, -1, Node);
+          Result := ExprOfDesc(Routines[Routine].ResultDesc);
+        end
         else
         begin
           Invoke(Routine, -1, Node);
@@ -4526,6 +4786,11 @@ begin
             Fail(ceUnknownName, Node)
           else if not Routines[Routine].IsFunction then
             Fail(ceTypeMismatch, Node)
+          else if Routines[Routine].ResultByRef then
+          begin
+            MaterializeResult(Routine, Tree^.Nodes[Callee].NextSibling, Node);
+            Result := ExprOfDesc(Routines[Routine].ResultDesc);
+          end
           else
           begin
             Invoke(Routine, Tree^.Nodes[Callee].NextSibling, Node);
@@ -4800,6 +5065,32 @@ begin
   EmitWriteSyscall(1);
 end;
 
+{ Дескриптор результату, якщо Node - прямий виклик підпрограми, чий
+  результат повертається прихованим вказівником; інакше -1. Потрібен там,
+  де вираз читають не за типом, а за місцем: Write і WriteLn беруть
+  ShortString адресою блока, а не значенням. }
+function ByRefCallResultDesc(Node: TAstNodeId): LongInt;
+var
+  Callee, Routine: LongInt;
+begin
+  ByRefCallResultDesc := -1;
+  if Node < 0 then
+    Exit;
+  if Tree^.Nodes[Node].Kind = akCallExpression then
+  begin
+    Callee := Tree^.Nodes[Node].FirstChild;
+    if Callee < 0 then
+      Exit;
+  end
+  else if Tree^.Nodes[Node].Kind = akIdentifier then
+    Callee := Node
+  else
+    Exit;
+  Routine := CalledRoutine(Callee);
+  if (Routine >= 0) and Routines[Routine].ResultByRef then
+    ByRefCallResultDesc := Routines[Routine].ResultDesc;
+end;
+
 { Write(a, b, ...) і WriteLn(a, b, ...). Кожен аргумент друкується окремо,
   як у FPC: рядок - своїми байтами, ShortString - довжиною з [0], ціле -
   десятковим, Char - одним байтом. WriteLn дописує #10. }
@@ -4854,10 +5145,15 @@ begin
     end
     else
     begin
+      { Виклик із результатом-ShortString: rax - адреса блока з довжиною в
+        [0], як у змінної, тож друкуємо його тим самим шляхом. }
+      D := ByRefCallResultDesc(Inner);
       E := Expression(Inner);
       if Failure <> ceNone then
         Exit;
-      if E.Cls = ecC then
+      if (D >= 0) and Descs[D].ShortStr then
+        EmitWriteShortString
+      else if E.Cls = ecC then
         EmitWriteChar
       else if (E.Cls = ecP) and (E.Desc >= 0) and
               (Descs[E.Desc].Target = Ord(ttChar)) then
@@ -7026,6 +7322,7 @@ procedure CompileRoutine(Node: TAstNodeId);
 var
   Name, Child, Part, TypeNode, Body: TAstNodeId;
   I, Count, FrameSlots, Operation, SavedCurrent, SavedLocalCount: LongInt;
+  ArenaBytes, FrameBytes: LongInt;
   SavedNesting, SavedResultSlot: LongInt;
   Symbol: TSymbol;
   D: LongInt;
@@ -7213,7 +7510,15 @@ begin
   Emit($55);                             { push rbp }
   Emit3($48, $89, $E5);                  { mov rbp, rsp }
   Emit3($48, $81, $EC);                  { sub rsp, imm32 }
+  FrameFixPosition := Size;
   EmitNumber(16 * ((8 * FrameSlots + 15) div 16), 4);
+  { Арена тимчасових результатів лежить у самій рамці, над локальними
+    змінними: тоді адреса не залежить від rsp, який зсувають аргументи.
+    Її розмір відомий лише після тіла, тож поле розміру й адреси буферів
+    дописуються там же. }
+  TempArenaInFrame := True;
+  TempUsed := 0;
+  TempFixCount := 0;
   if Routines[Current].IsCdecl then
   begin
     for I := 0 to Routines[Current].ParameterCount - 1 do
@@ -7234,6 +7539,18 @@ begin
   end;
   Statement(Body);
   EmitReturn;
+  if (Failure = ceNone) and TempArenaInFrame then
+  begin
+    ArenaBytes := (TempUsed + 15) and not 15;
+    FrameBytes := 16 * ((8 * FrameSlots + 15) div 16);
+    if FrameBytes + ArenaBytes > MaxFrame then
+      Fail(ceTooLarge, Node);
+    Patch(FrameFixPosition, FrameBytes + ArenaBytes);
+    for I := 0 to TempFixCount - 1 do
+      Patch(TempFixPosition[I],
+        -(FrameBytes + ArenaBytes) + TempFixOffset[I]);
+  end;
+  TempArenaInFrame := False;
   Current := -1;
   LocalCount := 0;
 end;
@@ -7636,6 +7953,7 @@ begin
   ModulesVisible := Index + 1;
   Text := Modules[Index].Source;
   TextLength := Modules[Index].SourceLength;
+  ModuleLongStrings := SourceDeclaresLongStrings(Text, TextLength);
   Tree := Modules[Index].Arena;
   Root := Modules[Index].Root;
   ProgramName := -1;
@@ -7739,7 +8057,13 @@ begin
   begin
     Inc(GlobalSlots);
     ArgvSlot := -8 * GlobalSlots;
+    { Арена тимчасових результатів головної програми: рамки в неї немає,
+      тож вона живе в .bss поруч із глобальними змінними. }
+    Inc(GlobalSlots, KISTOCHKA_MAIN_TEMP_ARENA div 8);
+    TempArenaDisp := -8 * GlobalSlots;
   end;
+  TempArenaInFrame := False;
+  TempUsed := 0;
   GlobalBaseFix := -1;
   RoutineCount := 0;
   SigCount := 0;
@@ -7819,6 +8143,10 @@ begin
     end;
     for M := 0 to InitCount - 1 do
       JumpBack($E8, 0, InitThunk[M]);    { call ініціалізатора }
+    { Головна програма не має рамки, тож її арена - у .bss. }
+    TempArenaInFrame := False;
+    TempUsed := 0;
+    TempFixCount := 0;
     Statement(Main);
     Emit2($31, $C0);
     EmitExit;
