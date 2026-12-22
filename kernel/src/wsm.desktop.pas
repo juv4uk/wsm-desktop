@@ -46,7 +46,8 @@ uses
   vy_core,
   vy_screen,
   vy_galaxy,
-  vy_icons;
+  vy_icons,
+  vy_frametime;
 
 var
   Surface: TWsmGopSurface;
@@ -226,6 +227,12 @@ begin
   Result := ClockNowText;
 end;
 
+{ Такт таймера - мілісекунда. }
+function KernelClockUs: Int64;
+begin
+  Result := Int64(WsmKernelIrqTicksRead) * 1000;
+end;
+
 function WsmDesktopInit(BootInfo: Pointer): LongInt;
 var
   FB: TWsmFramebufferInfo;
@@ -289,6 +296,7 @@ begin
   White.Green := 255;
   White.Blue := 255;
   WsmGopSurfaceFillRect(Surface, 0, 0, LongInt(Surface.Width), LongInt(Surface.Height), White);
+  FtSetClock(@KernelClockUs);   { до створення стола: "Працює" рахується від запуску }
   BuildBootDesktop(Wm, Frame, ClockNowString);
   Wm.DisplayScale := Scale;
   WmResize(Wm, CanvasWidths[ScreenCfg.Canvas],
