@@ -50,6 +50,10 @@ jobs:
         run: sh tests/check-scripts-referenced.sh --selftest
       - name: Require every scripts/check-*.sh to be reachable from CI
         run: sh tests/check-scripts-referenced.sh
+      - name: Test the tests/ reachability guard against fresh and stale cases
+        run: sh tests/tests-reachable-from-ci.sh --selftest
+      - name: Require every tests/*.sh to be reachable from CI
+        run: sh tests/tests-reachable-from-ci.sh
       - name: Test the nested-comment guard against fresh and stale cases
         run: sh tests/test-pascal-comment-nesting.sh
       - name: Reject nested block comments in Pascal sources
