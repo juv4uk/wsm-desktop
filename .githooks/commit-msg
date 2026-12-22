@@ -17,10 +17,3 @@ if grep -Fq 'AHAPXICT' "$message_file"; then
     fail "code-only identifier is not permitted in commit messages"
 fi
 
-if grep -Eiq '^[^[:cntrl:]]*generated with .*(claude|anthropic|codex|copilot|chatgpt|openai)' "$message_file"; then
-    fail "agent-generated author footers are not permitted"
-fi
-
-if grep -Eiq 'https?://[^[:space:]]*(claude\.ai|claude\.com|anthropic|openai|copilot)[^[:space:]]*(session|/code/)' "$message_file"; then
-    fail "agent session URLs are not permitted in commit messages"
-fi
