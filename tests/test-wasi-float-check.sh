@@ -20,7 +20,7 @@ command -v wasm-objdump >/dev/null 2>&1 || {
 wat2wasm "$fixtures/float.wat" -o "$tmp/float.wasm"
 wat2wasm "$fixtures/memory-copy-fill.wat" -o "$tmp/memory-copy-fill.wasm"
 wat2wasm "$fixtures/integer-immediate.wat" -o "$tmp/integer-immediate.wasm"
-wat2wasm --enable-simd "$fixtures/simd-float.wat" -o "$tmp/simd-float.wasm"
+wat2wasm "$fixtures/simd-float.wat" -o "$tmp/simd-float.wasm"
 
 bash "$checker" --report "$tmp/float.wasm" >"$tmp/float-report"
 grep -Fq 'FLOAT module' "$tmp/float-report"
