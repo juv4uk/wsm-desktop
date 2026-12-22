@@ -46,7 +46,7 @@ jobs:
       - name: Check shell syntax
         run: sh -n tests/kernel-selftest-executed.sh
 
-      - name: Prove the guard rejects a selftest nobody runs
+      - name: Prove the guard rejects masked and forgotten runs
         run: sh tests/kernel-selftest-executed.sh --selftest
 
       - name: Verify every kernel selftest is executed by a workflow
