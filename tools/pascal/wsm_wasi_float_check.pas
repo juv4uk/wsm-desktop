@@ -49,7 +49,7 @@ type
     ImportType: array of LongInt;
     FuncType: array of LongInt;
     Bodies: array of TBodyInfo;
-    Exports: array of TExportInfo;
+    ExportList: array of TExportInfo;
     StartFunc: LongInt;
     HasStart: Boolean;
   end;
@@ -303,7 +303,7 @@ begin
       7:
         begin
           Cnt := LongInt(ReadU32(P));
-          SetLength(M.Exports, 0);
+          SetLength(M.ExportList, 0);
           for I := 0 to Cnt - 1 do
           begin
             NameLen := LongInt(ReadU32(P));
@@ -318,10 +318,10 @@ begin
             J := LongInt(ReadU32(P));
             if Kind = 0 then
             begin
-              Cnt := Length(M.Exports);
-              SetLength(M.Exports, Cnt + 1);
-              M.Exports[Cnt].Name := Name;
-              M.Exports[Cnt].Index := J;
+              Cnt := Length(M.ExportList);
+              SetLength(M.ExportList, Cnt + 1);
+              M.ExportList[Cnt].Name := Name;
+              M.ExportList[Cnt].Index := J;
             end;
           end;
         end;
@@ -371,10 +371,10 @@ begin
     Stack[Top] := M.StartFunc;
     Inc(Top);
   end;
-  for I := 0 to High(M.Exports) do
+  for I := 0 to High(M.ExportList) do
   begin
     SetLength(Stack, Top + 1);
-    Stack[Top] := M.Exports[I].Index;
+    Stack[Top] := M.ExportList[I].Index;
     Inc(Top);
   end;
   while Top > 0 do
