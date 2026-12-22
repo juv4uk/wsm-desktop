@@ -62,7 +62,7 @@ jobs:
             )"
 
             if [ -n "$findings" ]; then
-              printf '%s\\n' "$findings"
+              printf '%s\n' "$findings"
               echo "::error title=Historical app attribution found::Remove the affected public object or preserve it as documented history; GitHub does not expose an editable attribution field."
               exit 1
             fi
