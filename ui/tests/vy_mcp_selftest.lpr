@@ -127,6 +127,78 @@ begin
   end;
 end;
 
+function WriteText(const Path, Text: string): Boolean;
+var
+  FD: LongInt;
+begin
+  fpUnlink(PChar(Path));
+  FD := fpOpen(PChar(Path), O_WRONLY or O_CREAT or O_EXCL, &600);
+  Result := (FD >= 0) and (fpWrite(FD, @Text[1], Length(Text)) = Length(Text));
+  if FD >= 0 then
+    fpClose(FD);
+end;
+
+function ReadText(const Path: string): string;
+var
+  FD, N: LongInt;
+  Buf: array[0..4095] of Char;
+  Part: string;
+begin
+  Result := '';
+  FD := fpOpen(PChar(Path), O_RDONLY);
+  if FD < 0 then
+    Exit;
+  repeat
+    N := fpRead(FD, Buf, SizeOf(Buf));
+    if N > 0 then
+    begin
+      SetString(Part, PChar(@Buf[0]), N);
+      Result := Result + Part;
+    end;
+  until N <= 0;
+  fpClose(FD);
+end;
+
+procedure TestStopAndAudit;
+const
+  Call =
+    '{"jsonrpc":"2.0","id":30,"method":"tools/call","params":{' +
+    '"name":"services.status","arguments":{},"_meta":{' +
+    '"io.modelcontextprotocol/protocolVersion":"2026-07-28",' +
+    '"io.modelcontextprotocol/clientCapabilities":{}}}}';
+var
+  Session: TMcpSession;
+  Base, Settings, Journal, OldSettings, OldJournal, Reply: string;
+begin
+  OldSettings := McpSettingsPath;
+  OldJournal := McpAuditPath;
+  Base := IncludeTrailingPathDelimiter(GetTempDir(False)) +
+    'wsm-mcp-stop-' + IntToStr(fpGetPid);
+  Settings := Base + '.conf';
+  Journal := Base + '.jsonl';
+  fpUnlink(PChar(Journal));
+  McpSessionInit(Session);
+
+  Check('налаштування з вимикачем записані',
+    WriteText(Settings, 'access.agent.stop=on' + #10));
+  McpSettingsPath := Settings;
+  McpAuditPath := Journal;
+  Reply := McpHandle(Call, Session);
+  Check('зупинений агент отримує agent_stopped', Pos('"agent_stopped"', Reply) > 0);
+  Check('відмова зупиненому теж у журналі',
+    (Pos('services.status', ReadText(Journal)) > 0) and
+    (Pos('agent_stopped', ReadText(Journal)) > 0));
+
+  McpAuditPath := Base + '-no-such-dir/journal.jsonl';
+  Reply := McpHandle(Call, Session);
+  Check('без журналу інструмент не відповідає', Pos('"audit_unavailable"', Reply) > 0);
+
+  fpUnlink(PChar(Settings));
+  fpUnlink(PChar(Journal));
+  McpSettingsPath := OldSettings;
+  McpAuditPath := OldJournal;
+end;
+
 procedure Run;
 var
   Session, Other: TMcpSession;
@@ -144,7 +216,11 @@ begin
     ExpectedServiceCode := 'unavailable';
   McpSessionInit(Session);
   McpSessionInit(Other);
+  { Журнал самотесту - тимчасовий, не системний. }
+  McpAuditPath := IncludeTrailingPathDelimiter(GetTempDir(False)) +
+    'wsm-mcp-selftest-' + IntToStr(fpGetPid) + '.jsonl';
   TestAccessProfileFileHandling;
+  TestStopAndAudit;
 
   Request :=
     '{"jsonrpc":"2.0","id":1,"method":"server/discover","params":{"_meta":{' +
@@ -390,6 +466,7 @@ end;
 
 begin
   Run;
+  fpUnlink(PChar(McpAuditPath));
   WriteLn('Перевірок: ', Checks, '; помилок: ', Failures);
   if Failures = 0 then
   begin

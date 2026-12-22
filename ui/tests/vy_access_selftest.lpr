@@ -115,6 +115,17 @@ begin
   Check('профіль після збереження й читання той самий', Same);
   Check('зберігається по рядку на право', Length(S) > 0);
 
+  AccessFull(P);
+  Check('агент не може сам себе пустити', not AccessStop(P, True, asAgent) and not P.Stopped);
+  AccessStop(P, True, asGui);
+  Check('зупинений агент не має жодного права',
+        AccessDecide(P, arScreen, False) = adDeny);
+  AccessFull(Q);
+  Check('вимикач переживає збереження',
+        AccessParse(AccessSerialize(P), Q, E) and Q.Stopped and (Q.Level[arScreen] = alFull), E);
+  Check('незрозумілий стан вимикача відхиляється',
+        not AccessParse('access.agent.stop=maybe' + #10, Q, E));
+
   AccessFull(Q);
   Check('чужі ключі налаштувань пропускаються',
         AccessParse('desk.background=1' + #10 + 'access.agent.net=none' + #10 + 'clock.format=0' + #10, Q, E) and
