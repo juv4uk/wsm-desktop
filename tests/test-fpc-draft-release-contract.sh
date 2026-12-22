@@ -107,4 +107,14 @@ done
 
 grep -Fq -- '--draft' "$RELEASE"
 grep -Fq -- '--prerelease' "$RELEASE"
+# Чернетка створюється рівно один раз на тег, а відмова API лишає причину в
+# лозі: інакше повторний прогін падає голим "HTTP 403" без діагностики.
+grep -Fq 'if gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then' "$RELEASE" || {
+  echo "DRAFT_RELEASE_CONTRACT_FAIL: release step is not idempotent per tag" >&2
+  exit 1
+}
+grep -Fq 'Потрібен contents: write для github.token' "$RELEASE" || {
+  echo "DRAFT_RELEASE_CONTRACT_FAIL: release step hides the API refusal" >&2
+  exit 1
+}
 echo "DRAFT_RELEASE_CONTRACT_PASS: exact FPC + QEMU artifact contract"

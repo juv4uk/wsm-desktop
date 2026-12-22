@@ -401,7 +401,19 @@ jobs:
             exit 1
           }
 
-          gh release create "$RELEASE_TAG" \
+          # Ідемпотентність: якщо чернетка для цього тега вже є, повторний
+          # create дає помилку від API (403/422) і валить прогін без причини.
+          if gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Чернетка для тега $RELEASE_TAG уже існує; повторно не створюємо."
+            release_json="$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json url,isDraft,isPrerelease)"
+            jq -e '.isDraft == true and .isPrerelease == true' <<< "$release_json" >/dev/null
+            exit 0
+          fi
+
+          # Створення чернетки - єдине місце, якому потрібен contents: write.
+          # Якщо API відмовляє, друкуємо саме його текст: інакше в лозі
+          # лишається голий "HTTP 403: Resource not accessible by integration".
+          if ! create_out="$(gh release create "$RELEASE_TAG" \
             "$ASSETS_DIR/$ISO_ASSET_NAME" \
             "$ASSETS_DIR/manifest.txt" \
             "$ASSETS_DIR/SHA256SUMS" \
@@ -414,7 +426,12 @@ jobs:
             --title "WSM FPC-native UEFI preview ($RELEASE_TAG)" \
             --notes-file "$NOTES_FILE" \
             --draft \
-            --prerelease
+            --prerelease 2>&1)"; then
+            printf '%s\n' "$create_out" >&2
+            echo "::error::Не вдалося створити чернетку релізу для $RELEASE_TAG. Потрібен contents: write для github.token; якщо тег указує на коміт, у якому .github/workflows новіший за main, GitHub відмовляє такій спробі - тоді тег треба ставити на актуальний main."
+            exit 1
+          fi
+          printf '%s\n' "$create_out"
 
           release_json="$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json url,isDraft,isPrerelease)"
           jq -e '.isDraft == true and .isPrerelease == true' <<< "$release_json" >/dev/null
