@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-VOLNOSTI
+﻿# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 #
 # Запуск "Вишні" в QEMU на Windows.
 #

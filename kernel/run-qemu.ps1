@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-VOLNOSTI
+﻿# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 #
 # Запуск власного ядра WSM (kernel/) у QEMU на Windows.
 #
@@ -15,7 +15,7 @@
 # в консолі. Вікно закривається хрестиком. Образ не змінюється (-snapshot), фізичні диски
 # не використовуються.
 #
-# Типова машина повторює: i5-6400 (Skylake, 4 ядра) з прискоренням WHPX, 16 ГіБ (-Memory),
+# Типова машина повторює: i5-6400 (Skylake, 4 ядра) з прискоренням WHPX, 4 ГіБ (-Memory; 16G на 16-гігабайтній Windows не вміщається),
 # вікно 480x270 точка в точку (прошивці дається 640x480, а 480x270 ядро
 # вмикає саме; -Resolution 1920x1080, як монітор), назву плати, SATA AHCI з двома дисками й NVMe
 # (порожні, у kernel\out\h170), завантаження з USB-флешки, xHCI, звук Intel HDA.
@@ -36,7 +36,7 @@ param(
     [switch]$FullScreen,
     [ValidatePattern('^\d+x\d+$')]
     [string]$Resolution = '640x480',
-    [string]$Memory = '16G'
+    [string]$Memory = '4G'
 )
 
 $ErrorActionPreference = 'Stop'
