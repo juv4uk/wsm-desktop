@@ -126,7 +126,7 @@ QEMU_ARGS=(
   -machine q35,vmport=off
   -device qemu-xhci,id=xhci
   -accel tcg,thread=single
-  -m 128M -vga none -device VGA,vga_mem_mb=8,edid=on,xres=1920,yres=1080
+  -m 128M -vga none -device VGA,vgamem_mb=8,edid=on,xres=1920,yres=1080
   -rtc "base=$RTC_BASE"
   -drive "if=pflash,unit=0,format=raw,readonly=on,file=$OVMF_CODE"
   -drive "if=pflash,unit=1,format=raw,file=$VARS"
