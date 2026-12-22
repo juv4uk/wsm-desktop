@@ -207,6 +207,7 @@ begin
     WSM-EXCEPTION, а не мовчазним перезапуском. Відмова проби не зупиняє ядро. }
   WsmKernelVirtioBlkProbe(SavedBootInfo);
   WsmKernelKomoraProbe;
+  WsmDesktopSettingsLoad;
   { K6: SATA. На фізичній машині лише огляд регістрів, у віртуальній ще й читання секторів. }
   WsmKernelAhciProbe(SavedBootInfo);
   { K6: NVMe. На фізичній машині лише огляд регістрів, у віртуальній ще й читання сектора. }
