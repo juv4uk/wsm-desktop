@@ -20,6 +20,8 @@ function WsmDesktopInit(BootInfo: Pointer): LongInt;
 procedure WsmDesktopEvent(const Event: TWsmInputEvent);
 { Оновлює годинник у доку, коли змінилась хвилина. }
 procedure WsmDesktopTick;
+{ Читає налаштування з «Комори» й застосовує; викликати після проби диска. }
+procedure WsmDesktopSettingsLoad;
 
 
 implementation
@@ -31,6 +33,9 @@ uses
   wsm.kernel_input,
   wsm.kernel_irq,
   wsm.serial,
+  wsm.kernel_komora,
+  wsm_komora_read,
+  vy_settings,
   vy_clock,
   vy_frame,
   vy_region,
@@ -54,6 +59,43 @@ var
   ScreenConfirmActive: Boolean;
   ScreenConfirmDeadline: Int64;
   ScreenConfirmLeft: LongInt;
+  SavedSettings: AnsiString;
+
+{ Поточні налаштування текстом: той самий формат, що й у host-оболонці. }
+function SettingsNow: AnsiString;
+var
+  P: TPrefs;
+begin
+  FillChar(P, SizeOf(P), 0);
+  PrefsCollect(P);
+  Result := SettingsSerialize(P);
+end;
+
+procedure SaveSettingsIfChanged;
+var
+  Text: AnsiString;
+  Error: Integer;
+begin
+  { Непідтверджений екран не зберігається: інакше чорний екран переживе перезапуск. }
+  if ScreenConfirmActive or (not WsmKernelKomoraStateWritable) then
+    Exit;
+  Text := SettingsNow;
+  if Text = SavedSettings then
+    Exit;
+  Error := WsmKernelKomoraSettingsWrite(@Text[1], Length(Text));
+  if Error = KmOk then
+  begin
+    SavedSettings := Text;
+    Say('WSM-K5 SETTINGS saved bytes=');
+    SayDec(Length(Text));
+  end
+  else
+  begin
+    Say('WSM-K5 SETTINGS save=fail code=');
+    SayDec(Error);
+  end;
+  Say(#10);
+end;
 
 { Переносить прямокутник кадру на екран, зливаючи сусідні пікселі одного кольору.
   Кадр уже намальований у фізичній роздільності (Scale пікселів на логічний),
@@ -129,6 +171,40 @@ begin
   WsmKernelInputDrawCursor;
   SayScreenLayout;
   Result := True;
+end;
+
+procedure WsmDesktopSettingsLoad;
+var
+  Buffer: array[0..4095] of Byte;
+  Len: LongWord;
+  Text, Error: AnsiString;
+  P: TPrefs;
+begin
+  if WsmKernelKomoraSettingsRead(@Buffer[0], SizeOf(Buffer), Len) = KmOk then
+  begin
+    SetString(Text, PAnsiChar(@Buffer[0]), Len);
+    SetCodePage(RawByteString(Text), CP_UTF8, False);
+    FillChar(P, SizeOf(P), 0);
+    PrefsCollect(P);
+    Error := SettingsParse(Text, P);
+    if Error <> '' then
+      Say('WSM-K5 SETTINGS load=fail'#10)
+    else
+    begin
+      PrefsApply(P);
+      WsmKernelInputRepeatRestart;
+      WsmKernelInputSetMouseScale(PtrNumTab[PtrSel], PtrDenTab[PtrSel]);
+      Wm.BgMode := BgMode;
+      Wm.BgNegative := BgNegative;
+      Wm.ClockText := '';
+      WmIconsRestore(Wm);
+      RelayoutDesktop;
+      Say('WSM-K5 SETTINGS loaded bytes=');
+      SayDec(Len);
+      Say(#10);
+    end;
+  end;
+  SavedSettings := SettingsNow;
 end;
 
 procedure WsmDesktopInputReady;
@@ -386,6 +462,10 @@ begin
     for I := 0 to High(Damage) do
       Blit(Damage[I]);
   end;
+
+  { Зберігаємо після завершеної дії, а не на кожному русі миші. }
+  if (E.Kind = evMouseUp) or (E.Kind = evKey) then
+    SaveSettingsIfChanged;
 
   { OPEN - right-click відкрив вуса; ACTION - вибрана дія встановила Wm.FmId,
     тобто саме діалог підтвердження Командера, і він уже намальований на GOP. }
