@@ -44,7 +44,7 @@ echo "WASM_FLOAT_REPORT module=$(basename "$module") mode=$mode"
 
 while IFS= read -r line || [[ -n "$line" ]]; do
   case "$line" in
-    Code\[*)
+    Code\[*|Code\ Disassembly:*)
       in_code=1
       current_function=none
       ;;
@@ -54,7 +54,9 @@ while IFS= read -r line || [[ -n "$line" ]]; do
       ;;
   esac
 
-  if (( in_code )) && [[ "$line" =~ ^[[:space:]]*-[[:space:]]*func\[([0-9]+)\] ]]; then
+  # WABT prints function headers in both section-detail form
+  # ("- func[12] size=...") and disassembly form ("000123 func[12] <name>:").
+  if (( in_code )) && [[ "$line" =~ func\[([0-9]+)\] ]]; then
     current_function="${BASH_REMATCH[1]}"
     continue
   fi
