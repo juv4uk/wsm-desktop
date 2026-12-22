@@ -39,6 +39,9 @@ interface
 type
   TExactError = (eeNone, eeDivZero, eeOverflow, eeBadWidth, eeBadText);
 
+  { erDown: до меншого значення; erUp: до більшого; erNearest: до найближчого, половини від нуля. }
+  TExactRounding = (erDown, erUp, erNearest);
+
   TExact = record
     Negative: Boolean;
     Width: Word;      { ширина домену в бітах: 12, 24 або 48 }
@@ -71,6 +74,11 @@ function ExactCompare(const A, B: TExact; out E: TExactError): LongInt;
 function ExactIsInteger(const A: TExact): Boolean;
 function ExactGcd(A, B: QWord): QWord;
 function ExactToText(const A: TExact): string;
+{ Десятковий вивід - окрема функція поверх канонічної форми, з власним
+  явним правилом округлення (ADR 0046). Канонічний друк не округлює ніколи,
+  тому це не заміна ExactToText/ExactToWire, а додаток для людини. }
+function ExactToDecimal(const A: TExact; ADigits: Word;
+  AMode: TExactRounding): string;
 { Канонічна машинна форма за законом SENS (docs/canonical-serialization.md):
   нуль - "0"; ціле невід'ємне - "#d<width>:<рівно width бітів>"; решта -
   "#q2:<знак?><біти чисельника>/<біти знаменника>". }
@@ -576,6 +584,83 @@ begin
   Result := UIntToBin(V);
   while Length(Result) < AWidth do
     Result := '0' + Result;
+end;
+
+{ Десятковий вивід: ціла частина діленням, далі по одній цифрі з остачі.
+  Остача завжди менша за знаменник (<= 2^48), тож множення на 10 не
+  переповнює QWord і 128-бітна арифметика тут не потрібна. Округлення
+  робиться рівно один раз - на останній цифрі. }
+function ExactToDecimal(const A: TExact; ADigits: Word;
+  AMode: TExactRounding): string;
+var
+  IntPart, Rem, Digit: QWord;
+  K: LongInt;
+  Frac: string;
+  Bump, NonZero: Boolean;
+begin
+  IntPart := A.Num div A.Den;
+  Rem := A.Num mod A.Den;
+  SetLength(Frac, ADigits);
+  for K := 1 to ADigits do
+  begin
+    Rem := Rem * 10;
+    Digit := Rem div A.Den;
+    Rem := Rem mod A.Den;
+    Frac[K] := Char(Ord('0') + Digit);
+  end;
+  Bump := False;
+  if Rem <> 0 then
+    case AMode of
+      { Напрямок задається для самого числа, а не для його модуля. }
+      erDown: Bump := A.Negative;
+      erUp: Bump := not A.Negative;
+      { Рівно половина округлюється від нуля. }
+      erNearest: Bump := (Rem * 2) >= A.Den;
+    end;
+  if Bump then
+  begin
+    if ADigits = 0 then
+      Inc(IntPart)
+    else
+    begin
+      K := ADigits;
+      while K >= 1 do
+      begin
+        if Frac[K] = '9' then
+        begin
+          Frac[K] := '0';
+          if K = 1 then
+          begin
+            Inc(IntPart);
+            K := 0;
+          end
+        end
+        else
+        begin
+          Frac[K] := Char(Ord(Frac[K]) + 1);
+          K := 0;
+        end;
+        if K > 1 then
+          Dec(K);
+      end;
+    end;
+  end;
+  { Знак потрібен щоразу, коли значення не нуль: -1/2 з двома цифрами - це
+    "-0.50", а не "0.50". Нуль без знаку навіть після округлення вниз. }
+  NonZero := IntPart <> 0;
+  if not NonZero then
+    for K := 1 to Length(Frac) do
+      if Frac[K] <> '0' then
+      begin
+        NonZero := True;
+        Break;
+      end;
+  Result := '';
+  if A.Negative and NonZero then
+    Result := '-';
+  Result := Result + UIntToText(IntPart);
+  if ADigits > 0 then
+    Result := Result + '.' + Frac;
 end;
 
 function ExactToWire(const A: TExact): string;

@@ -38,6 +38,9 @@ const
   EditorCmdBuildK = CmdAppBase + 20;     { "Кісточка -> Зібрати" }
   EditorCmdDiagram = CmdAppBase + 22;    { "Вигляд -> Діаграма Вірта" }
   EditorCmdRunK = CmdAppBase + 21;       { "Кісточка -> Зібрати й запустити" }
+  EditorCmdSyntax = CmdAppBase + 23;     { "Кісточка -> Перевірити синтаксис" }
+  { Більший файл під час набору не перевіряємо: розбір іде після кожної зміни. }
+  EditorLiveCheckMax = 256 * 1024;
   EditorDiagMax = 64;
   EditorDiagPaneRows = 8;
   EditorDiagVisible = 5;
@@ -46,8 +49,15 @@ type
   PEditBuf = ^TEditBuf;
   TEditorIOKind = (eioNone, eioOpen, eioSave);
   TEditorIOHandler = procedure(var Wm: TWm; var Damage: TRegion);
+  { False: у Source є місце, якого перевірка не бере. Line і Column з одиниці,
+    Column у байтах. }
+  TEditorSyntaxCheck = function(const Source: string; out Line, Column: LongInt;
+    out Message: string): Boolean;
 
 procedure EditorSetIOHandler(Handler: TEditorIOHandler);
+procedure EditorSetSyntaxCheck(Check: TEditorSyntaxCheck);
+{ Що перевірка каже про поточний буфер; False, якщо зауважень нема. }
+function EditorSyntaxProblem(out Line, Column: LongInt; out Message: string): Boolean;
 procedure EditorPump(var Wm: TWm; var Damage: TRegion);
 function EditorTakeIORequest(out Kind: TEditorIOKind; out Path: string): Boolean;
 function EditorBuffer: PEditBuf;
@@ -131,11 +141,15 @@ type
       типізована під TFpcDiagnostic і діаграму туди не покладеш. }
     DiagramGrid: TCellGrid;
     DiagramShown: Boolean;
+    { Останній перевірений текст і відповідь на нього; LiveLine = 0 без зауважень. }
+    LiveSource, LiveMessage: string;
+    LiveLine, LiveColumn: LongInt;
   end;
 
 var
   Session: TEditorSession;
   IOHandler: TEditorIOHandler = nil;
+  SyntaxCheck: TEditorSyntaxCheck = nil;
 
 function Num(N: LongInt): string;
 begin
@@ -272,6 +286,7 @@ begin
   AppCommand(E, 'editor.run', 'Файл', 'Запустити', 'ctrl+f9', EditorCmdRun);
   AppCommand(E, 'editor.stop', 'Файл', 'Зупинити', '', EditorCmdCancelBuild);
   AppCommand(E, 'editor.diagram', 'Вигляд', 'Діаграма Вірта', '', EditorCmdDiagram);
+  AppCommand(E, 'editor.syntax', 'Кісточка', 'Перевірити синтаксис', '', EditorCmdSyntax);
   AppCommand(E, 'editor.kistochka-build', 'Кісточка', 'Зібрати Кісточкою', 'shift+f9', EditorCmdBuildK);
   AppCommand(E, 'editor.kistochka-run', 'Кісточка', 'Запустити Кісточкою', 'ctrl+shift+f9', EditorCmdRunK);
   AppCommand(E, 'editor.undo', 'Правка', 'Скасувати', 'ctrl+z', EditorCmdUndo);
@@ -630,6 +645,93 @@ begin
   AppEnable(AppEditor, 'editor.run', not Busy, 'збирання вже йде');
 end;
 
+{ Лише Pascal: для інших файлів перевірка нічого доброго не скаже. }
+function SyntaxApplies: Boolean;
+var
+  P: LongInt;
+  Ext: string;
+begin
+  if Session.Path = '' then
+    Exit(True);
+  P := Length(Session.Path);
+  while (P > 0) and (Session.Path[P] <> '.') do
+    Dec(P);
+  Ext := LowerCase(Copy(Session.Path, P, Length(Session.Path)));
+  Result := (Ext = '.pas') or (Ext = '.lpr') or (Ext = '.pp');
+end;
+
+procedure LiveCheck;
+var
+  Source: string;
+  Line, Column: LongInt;
+  Message: string;
+begin
+  Source := '';
+  if (SyntaxCheck <> nil) and SyntaxApplies then
+    Source := EditGetText(Session.Buffer);
+  if (Source = '') or (Length(Source) > EditorLiveCheckMax) then
+  begin
+    Session.LiveSource := '';
+    Session.LiveLine := 0;
+    Exit;
+  end;
+  if Source = Session.LiveSource then
+    Exit;
+  Session.LiveSource := Source;
+  if SyntaxCheck(Source, Line, Column, Message) then
+    Session.LiveLine := 0
+  else
+  begin
+    Session.LiveLine := Line;
+    Session.LiveColumn := Column;
+    Session.LiveMessage := Message;
+  end;
+end;
+
+procedure EditorSetSyntaxCheck(Check: TEditorSyntaxCheck);
+begin
+  SyntaxCheck := Check;
+  Session.LiveSource := '';
+  Session.LiveLine := 0;
+end;
+
+function EditorSyntaxProblem(out Line, Column: LongInt; out Message: string): Boolean;
+begin
+  LiveCheck;
+  Line := Session.LiveLine;
+  Column := 0;
+  Message := '';
+  Result := Line > 0;
+  if Result then
+  begin
+    Column := Session.LiveColumn;
+    Message := Session.LiveMessage;
+  end;
+end;
+
+{ Явна команда: курсор переходить туди, де Кісточка спіткнулася. }
+procedure EditorGotoSyntaxProblem(var Wm: TWm; var Damage: TRegion);
+var
+  Line, Column: LongInt;
+  Message: string;
+begin
+  if SyntaxCheck = nil then
+    Session.Status := 'Кісточка не під''єднана'
+  else if not SyntaxApplies then
+    Session.Status := 'Кісточка перевіряє лише Pascal'
+  else if Length(EditGetText(Session.Buffer)) > EditorLiveCheckMax then
+    Session.Status := 'Кісточка: файл завеликий'
+  else if EditorSyntaxProblem(Line, Column, Message) then
+  begin
+    Session.Status := 'Кісточка: ' + Message;
+    EditMoveTo(Session.Buffer, EditPos(Line - 1, Column - 1), False);
+    EditorEnsureVisible;
+  end
+  else
+    Session.Status := 'Кісточка: синтаксис прийнято';
+  EditorRefresh(Wm, Damage);
+end;
+
 procedure EditorRefresh(var Wm: TWm; var Damage: TRegion);
 var
   I, Row, LineNo, Col, CurCol, CurRow, Idx, InBlock: LongInt;
@@ -642,6 +744,7 @@ var
 begin
   EnsureGrid(Wm);
   EditorEnsureVisible;
+  LiveCheck;
   GridClear(Session.Grid);
   Header := 'Pascal';
   if Session.Path <> '' then
@@ -660,7 +763,10 @@ begin
     LineNo := Session.TopLine + Row - 1;
     if LineNo >= EditLineCount(Session.Buffer) then
       Break;
-    GridText(Session.Grid, 0, Row, Num(LineNo + 1), AttrDim);
+    if LineNo + 1 = Session.LiveLine then
+      GridText(Session.Grid, 0, Row, Num(LineNo + 1), AttrInverse)
+    else
+      GridText(Session.Grid, 0, Row, Num(LineNo + 1), AttrDim);
     S := EditLineText(Session.Buffer, LineNo);
     DrawLexLine(Session.Grid, Row, LineNo, S, InBlock);
   end;
@@ -670,6 +776,10 @@ begin
   if Session.ShowOutput then
     GridText(Session.Grid, 0, PaneTop + 1,
       FitTextCells('Вивід програми, рядків: ' + Num(Session.OutputTotal),
+        Session.Grid.Cols), AttrBold)
+  else if (Session.DiagnosticCount = 0) and (Session.LiveLine > 0) then
+    GridText(Session.Grid, 0, PaneTop + 1,
+      FitTextCells('Кісточка, рядок ' + Num(Session.LiveLine) + ': ' + Session.LiveMessage,
         Session.Grid.Cols), AttrBold)
   else
     GridText(Session.Grid, 0, PaneTop + 1,
@@ -1160,6 +1270,8 @@ begin
       end;
     EditorCmdOpen:
       Session.Status := 'Відкрийте Pascal-файл у Командері';
+    EditorCmdSyntax:
+      EditorGotoSyntaxProblem(Wm, Damage);
     EditorCmdDiagram:
       EditorShowDiagram(Wm, Damage);
     EditorCmdSave: EditorRequestSave;

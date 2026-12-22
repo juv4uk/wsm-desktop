@@ -21,6 +21,7 @@ procedure WsmDesktopEvent(const Event: TWsmInputEvent);
 { Оновлює годинник у доку, коли змінилась хвилина. }
 procedure WsmDesktopTick;
 
+
 implementation
 
 uses
@@ -279,7 +280,9 @@ begin
   WhiskerAction := StarWasOpen and (E.Kind = evMouseUp) and
     (not Wm.StarOpen) and (Wm.FmId <> 0);
 
-  { Виходити з ядра нікуди: стіл і є система. }
+  { Виходити з ядра нікуди: стіл і є система. Перетворення «Вийти» на
+    вимкнення належить смузі стола (#3072), а не мосту ядра: інакше
+    приймання ISO, яке ходить меню «Файл», гасить машину посеред сценарію. }
   Wm.QuitRequested := False;
 
   { Ті самі дії налаштувань, що й у host оболонці: змінюємо живий стан ядра. }
