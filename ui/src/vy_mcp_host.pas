@@ -39,6 +39,11 @@ type
 
 procedure McpSessionInit(var Session: TMcpSession);
 
+var
+  { Порожньо - беремо VY_SETTINGS / VY_AUDIT, далі штатні шляхи. }
+  McpSettingsPath: string;
+  McpAuditPath: string;
+
 { Завантажує профіль: лише ENOENT означає профіль власника; усі помилки fail-closed. }
 function McpLoadAccessProfile(const Path: string; out Profile: TAccessProfile; out Err: string): Boolean;
 
@@ -48,7 +53,7 @@ function McpHandle(const Message: string; var Session: TMcpSession): string;
 implementation
 
 uses
-  SysUtils, BaseUnix, Classes, fpjson, jsonparser;
+  SysUtils, BaseUnix, Classes, fpjson, jsonparser, vy_audit;
 
 function JsonBoundsOk(const S: string): Boolean;
 var
@@ -409,7 +414,9 @@ function LoadAgentAccess(out Profile: TAccessProfile; out Err: string): Boolean;
 var
   Path: string;
 begin
-  Path := GetEnvironmentVariable('VY_SETTINGS');
+  Path := McpSettingsPath;
+  if Path = '' then
+    Path := GetEnvironmentVariable('VY_SETTINGS');
   if Path = '' then
     Path := '/var/lib/vyshnia/settings.conf';
   Result := McpLoadAccessProfile(Path, Profile, Err);
@@ -553,6 +560,105 @@ begin
   ErrorText := 'request requires params._meta or a legacy initialize handshake';
 end;
 
+{ Виконує один виклик. Code - те, що піде в журнал. }
+function RunTool(const Id: TJSONData; const ToolName: string; Params: TJSONObject;
+  Modern: Boolean; out Code: string): string;
+var
+  ArgumentsData: TJSONData;
+  AccessError: string;
+  ToolRight: TAgentRight;
+  ToolWrite: Boolean;
+  AgentAccess: TAccessProfile;
+
+  function Refuse(const RefuseCode, MessageText: string): string;
+  begin
+    Code := RefuseCode;
+    Result := ResultReply(Id, ToolErrorResult(RefuseCode, MessageText), Modern);
+  end;
+
+begin
+  { Вимикач і профіль перевіряються першими, ще до розбору виклику. }
+  if not LoadAgentAccess(AgentAccess, AccessError) then
+    Exit(Refuse('access_profile_unavailable',
+      'Профіль доступу не прочитано; інструмент закрито: ' + AccessError));
+  if AgentAccess.Stopped then
+    Exit(Refuse('agent_stopped',
+      'Людина зупинила агента. Пустити може лише вона у вікні "Доступ агентів".'));
+
+  if ToolName <> 'services.status' then
+  begin
+    Code := 'unknown_tool';
+    Exit(ErrorReply(Id, -32602, 'Unknown tool: ' + ToolName));
+  end;
+
+  ArgumentsData := Params.Find('arguments');
+  if ArgumentsData <> nil then
+  begin
+    Code := 'invalid_arguments';
+    if ArgumentsData.JSONType <> jtObject then
+      Exit(ErrorReply(Id, -32602, 'services.status arguments must be an object'));
+    if TJSONObject(ArgumentsData).Count <> 0 then
+      Exit(ErrorReply(Id, -32602, 'services.status does not accept arguments'));
+  end;
+
+  if not ToolRequirement(ToolName, ToolRight, ToolWrite) or ToolWrite then
+    Exit(Refuse('not_registered',
+      'Інструмент не зареєстрований у моделі прав.'));
+  case AccessDecide(AgentAccess, ToolRight, False) of
+    adDeny:
+      Exit(Refuse('access_denied',
+        'Доступ до services.status заборонено профілем власника.'));
+    adAsk:
+      Exit(Refuse('confirmation_required',
+        'services.status потребує підтвердження людини; канал підтвердження ще не підключений.'));
+  end;
+  { До появи нативного реєстру служб не звертаємося до Shepherd,
+    systemd чи зовнішнього менеджера служб. }
+  Result := Refuse('unavailable',
+    'Стан служб недоступний: нативний реєстр служб ще не реалізований.');
+end;
+
+{ Кожен виклик іде в журнал (#1255). Без запису відповіді немає: агент не
+  діє так, щоб людина не бачила. Інструмент, що змінює стан, мусить
+  записати намір ще до дії. }
+function AuditedToolCall(const Id: TJSONData; const ToolName: string;
+  Params: TJSONObject; Modern: Boolean): string;
+var
+  Entry: TAuditEntry;
+  ArgumentsData: TJSONData;
+  Code, Path, Err: string;
+  I: LongInt;
+begin
+  Result := RunTool(Id, ToolName, Params, Modern, Code);
+
+  Entry.Profile := 'owner-agent';
+  Entry.Tool := ToolName;
+  { Чуже ім'я інструмента не має права зірвати запис. }
+  if Length(Entry.Tool) > 128 then
+    Entry.Tool := 'invalid-name';
+  for I := 1 to Length(Entry.Tool) do
+    if not (Entry.Tool[I] in ['a'..'z', 'A'..'Z', '0'..'9', '.', '_', '-', ':']) then
+    begin
+      Entry.Tool := 'invalid-name';
+      Break;
+    end;
+  Entry.ArgumentsJson := '{}';
+  ArgumentsData := Params.Find('arguments');
+  if (ArgumentsData <> nil) and (ArgumentsData.JSONType = jtObject) then
+    Entry.ArgumentsJson := ArgumentsData.AsJSON;
+  Entry.ResultJson := '{"code":"' + Code + '"}';
+
+  Path := McpAuditPath;
+  if Path = '' then
+    Path := GetEnvironmentVariable('VY_AUDIT');
+  if Path = '' then
+    Path := '/var/lib/vyshnia/agent-audit.jsonl';
+  Err := AuditAppend(Path, Entry);
+  if Err <> '' then
+    Result := ResultReply(Id, ToolErrorResult('audit_unavailable',
+      'Виклик не записано в журнал, тому відповіді немає: ' + Err), Modern);
+end;
+
 procedure McpSessionInit(var Session: TMcpSession);
 begin
   Session.LegacyInitialized := False;
@@ -566,13 +672,8 @@ var
   Id, MethodData, ParamsData, VersionData: TJSONData;
   LegacyClientInfoData, LegacyCapsData: TJSONData;
   LegacyClientInfo: TJSONObject;
-  MethodName, Version, AuthError, ToolName, AccessError: string;
-  IsLegacy, HasId, ToolWrite: Boolean;
-  ArgumentsData: TJSONData;
-  Arguments: TJSONObject;
-  ToolRight: TAgentRight;
-  Decision: TDecision;
-  AgentAccess: TAccessProfile;
+  MethodName, Version, AuthError, ToolName: string;
+  IsLegacy, HasId: Boolean;
 begin
   Result := '';
   if not JsonBoundsOk(Message) then
@@ -690,43 +791,7 @@ begin
       ToolName := NodeString(Params, 'name');
       if ToolName = '' then
         Exit(ErrorReply(Id, -32602, 'tools/call requires a non-empty string tool name'));
-      if ToolName <> 'services.status' then
-        Exit(ErrorReply(Id, -32602, 'Unknown tool: ' + ToolName));
-
-      ArgumentsData := Params.Find('arguments');
-      Arguments := nil;
-      if ArgumentsData <> nil then
-      begin
-        if ArgumentsData.JSONType <> jtObject then
-          Exit(ErrorReply(Id, -32602, 'services.status arguments must be an object'));
-        Arguments := TJSONObject(ArgumentsData);
-        if Arguments.Count <> 0 then
-          Exit(ErrorReply(Id, -32602, 'services.status does not accept arguments'));
-      end;
-
-      if not ToolRequirement(ToolName, ToolRight, ToolWrite) or ToolWrite then
-        Exit(ResultReply(Id, ToolErrorResult('not_registered',
-          'Інструмент не зареєстрований у моделі прав.'), Version = McpProtocolCurrent));
-      if not LoadAgentAccess(AgentAccess, AccessError) then
-        Exit(ResultReply(Id, ToolErrorResult('access_profile_unavailable',
-          'Профіль доступу не прочитано; інструмент закрито: ' + AccessError),
-          Version = McpProtocolCurrent));
-      Decision := AccessDecide(AgentAccess, ToolRight, False);
-      case Decision of
-        adDeny:
-          Exit(ResultReply(Id, ToolErrorResult('access_denied',
-            'Доступ до services.status заборонено профілем власника.'),
-            Version = McpProtocolCurrent));
-        adAsk:
-          Exit(ResultReply(Id, ToolErrorResult('confirmation_required',
-            'services.status потребує підтвердження людини; канал підтвердження ще не підключений.'),
-            Version = McpProtocolCurrent));
-      end;
-      { До появи нативного реєстру служб не звертаємося до Shepherd,
-        systemd чи зовнішнього менеджера служб. }
-      Exit(ResultReply(Id, ToolErrorResult('unavailable',
-        'Стан служб недоступний: нативний реєстр служб ще не реалізовано.'),
-        Version = McpProtocolCurrent));
+      Exit(AuditedToolCall(Id, ToolName, Params, Version = McpProtocolCurrent));
     end;
 
     Exit(ErrorReply(Id, -32601, 'Method not found: ' + MethodName));

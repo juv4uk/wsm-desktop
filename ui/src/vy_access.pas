@@ -28,6 +28,7 @@ type
 
   TAccessProfile = record
     Level: array[TAgentRight] of TAccessLevel;
+    Stopped: Boolean;   { вимикач агента (#1304): не право, а запобіжник }
   end;
 
 const
@@ -45,6 +46,9 @@ function AccessDecide(const P: TAccessProfile; R: TAgentRight; Write: Boolean): 
 
 { Змінити рівень права. Лише з інтерфейсу; від агента завжди False й профіль не міняється. }
 function AccessSet(var P: TAccessProfile; R: TAgentRight; L: TAccessLevel; Source: TAccessSource): Boolean;
+
+{ Зупинити або пустити агента. Рівні прав не чіпає. Лише з інтерфейсу. }
+function AccessStop(var P: TAccessProfile; Stop: Boolean; Source: TAccessSource): Boolean;
 
 { Інструмент MCP -> яке право потрібне й чи це запис. False, якщо інструмента нема (відхиляємо). }
 function ToolRequirement(const Tool: string; out R: TAgentRight; out Write: Boolean): Boolean;
@@ -66,6 +70,7 @@ const
     ('screen', 'input', 'windows', 'files', 'packages', 'settings', 'services', 'net');
   LevelNames: array[TAccessLevel] of string = ('none', 'read', 'ask', 'full');
   Prefix = 'access.agent.';
+  StopKey = 'stop';
 
 type
   TToolRow = record
@@ -116,6 +121,7 @@ var
 begin
   for R := Low(TAgentRight) to High(TAgentRight) do
     P.Level[R] := alFull;
+  P.Stopped := False;
 end;
 
 procedure AccessNone(out P: TAccessProfile);
@@ -124,10 +130,13 @@ var
 begin
   for R := Low(TAgentRight) to High(TAgentRight) do
     P.Level[R] := alNone;
+  P.Stopped := False;
 end;
 
 function AccessDecide(const P: TAccessProfile; R: TAgentRight; Write: Boolean): TDecision;
 begin
+  if P.Stopped then
+    Exit(adDeny);
   case P.Level[R] of
     alNone: Result := adDeny;
     alRead: if Write then Result := adDeny else Result := adAllow;
@@ -141,6 +150,13 @@ begin
   Result := Source = asGui;
   if Result then
     P.Level[R] := L;
+end;
+
+function AccessStop(var P: TAccessProfile; Stop: Boolean; Source: TAccessSource): Boolean;
+begin
+  Result := Source = asGui;
+  if Result then
+    P.Stopped := Stop;
 end;
 
 function ToolRequirement(const Tool: string; out R: TAgentRight; out Write: Boolean): Boolean;
@@ -166,6 +182,10 @@ begin
   Result := '';
   for R := Low(TAgentRight) to High(TAgentRight) do
     Result := Result + Prefix + RightNames[R] + '=' + LevelNames[P.Level[R]] + #10;
+  if P.Stopped then
+    Result := Result + Prefix + StopKey + '=on' + #10
+  else
+    Result := Result + Prefix + StopKey + '=off' + #10;
 end;
 
 function FindRight(const Name: string; out R: TAgentRight): Boolean;
@@ -204,7 +224,9 @@ var
   L: TAccessLevel;
   Tmp: TAccessProfile;
   Seen: array[TAgentRight] of Boolean;
+  SeenStop: Boolean;
 begin
+  SeenStop := False;
   Result := False;
   Err := '';
   Tmp := P;
@@ -233,6 +255,17 @@ begin
     end;
     Key := Copy(Line, Length(Prefix) + 1, EqPos - Length(Prefix) - 1);
     Val := Copy(Line, EqPos + 1, Length(Line));
+    if Key = StopKey then
+    begin
+      if SeenStop or ((Val <> 'on') and (Val <> 'off')) then
+      begin
+        Err := 'вимикач агента: очікувалось одне on або off';
+        Exit;
+      end;
+      SeenStop := True;
+      Tmp.Stopped := Val = 'on';
+      Continue;
+    end;
     if not FindRight(Key, R) then
     begin
       Err := 'невідоме право "' + Key + '"';
