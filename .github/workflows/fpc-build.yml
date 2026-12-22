@@ -169,6 +169,16 @@ jobs:
       - name: Bazar install plan self-test
         run: make -C tools/pascal bazar-install-plan-selftest bazar-hex-selftest
 
+      # Дві цілі існували, але жоден workflow їх не кликав: apchxi-selftest —
+      # сотні перевірок української розкладки, kistochka-ddc-selftest — п'ять
+      # випадків перевірки DDC. Обидві проходять; тепер це доказ, а не текст
+      # (сторож: tests/make-selftest-executed.sh).
+      - name: APCHXI keyboard bridge self-test
+        run: make -C tools/pascal apchxi-selftest
+
+      - name: Kistochka DDC self-test
+        run: make -C tools/pascal kistochka-ddc-selftest
+
       - name: Komora format types self-test (ADR 0044)
         run: make -C tools/pascal wsm-komora-types-selftest
 
