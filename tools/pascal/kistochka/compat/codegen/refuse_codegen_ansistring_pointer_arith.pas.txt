@@ -1,0 +1,15 @@
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
+{ Арифметика над AnsiString: `S := S + 1`. Обидва компілятори відмовляють:
+  FPC - "Incompatible types", Кісточка - `ceTypeMismatch`. Це не формальність: значення AnsiString - адреса
+  даних, тож `+ 1` дав би вказівник у середину сталої, а `Length` прочитала б
+  вісім байтів тіла рядка як довжину. Саме цю діру закрив запобіжник у Binary:
+  AnsiString поза власним шляхом - відмова, а не тихе перетворення. }
+{$mode objfpc}{$H+}
+program refuse_ansistring_pointer_arith;
+var
+  S: AnsiString;
+begin
+  S := 'abc';
+  S := S + 1;
+  WriteLn(Length(S));
+end.
