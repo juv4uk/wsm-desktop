@@ -6,7 +6,10 @@ on:
     branches: [main]
     paths:
       - ".github/workflows/package-complexity.yml"
+      - "README.md"
       - "tools/pascal/package_complexity_history.sh"
+      - "docs/complexity/README.md"
+      - "docs/complexity/packages.md"
       - "docs/complexity/packages.tsv"
       - "docs/complexity/package-history/**"
       - "docs/complexity/packages/**"
@@ -15,7 +18,10 @@ on:
   pull_request:
     paths:
       - ".github/workflows/package-complexity.yml"
+      - "README.md"
       - "tools/pascal/package_complexity_history.sh"
+      - "docs/complexity/README.md"
+      - "docs/complexity/packages.md"
       - "docs/complexity/packages.tsv"
       - "docs/complexity/package-history/**"
       - "docs/complexity/packages/**"
@@ -49,3 +55,25 @@ jobs:
 
       - name: Test package graph generation
         run: sh tests/test-package-complexity-history.sh
+
+      - name: Generate full package history
+        run: |
+          set -eu
+          sh tools/pascal/package_complexity_history.sh
+          git diff --check
+          test -s docs/complexity/packages.md
+          for package in bazar hodynnyk kernel vyshneva-theme vyshnia; do
+            test -s "docs/complexity/packages/$package.md"
+            test -s "docs/complexity/package-history/$package.csv"
+          done
+          test -s docs/complexity/packages/fpc.md
+          mkdir -p "$RUNNER_TEMP/package-complexity"
+          cp -R docs/complexity/packages.md docs/complexity/packages docs/complexity/package-history "$RUNNER_TEMP/package-complexity/"
+
+      - name: Upload generated package histories
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: package-complexity-history
+          path: \${{ runner.temp }}/package-complexity
+          if-no-files-found: error
+          retention-days: 7
