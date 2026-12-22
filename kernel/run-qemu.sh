@@ -409,6 +409,14 @@ fi
 # the owner sees the machine, so the frame itself is part of the evidence.
 grep -Fq 'WSM-CRASH version=1 vector=0x00000002' "$SERIAL" || {
   cat "$SERIAL" >&2; echo "crash record line is missing" >&2; exit 1; }
+# Painting two million pixels through the framebuffer takes time even in TCG,
+# and the marker appears only after the last band is drawn. Waiting for the
+# marker is not politeness: without the wait the grep races the paint.
+crash_screen_deadline=$((SECONDS + WSM_K1_INPUT_TIMEOUT))
+while (( SECONDS < crash_screen_deadline )); do
+  grep -Fq 'WSM-CRASH SCREEN status=' "$SERIAL" && break
+  sleep 0.1
+done
 grep -Fq 'WSM-CRASH SCREEN status=ok' "$SERIAL" || {
   cat "$SERIAL" >&2; echo "crash screen was not painted on a bound GOP surface" >&2; exit 1; }
 
