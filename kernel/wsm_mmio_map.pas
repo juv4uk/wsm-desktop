@@ -132,7 +132,7 @@ end;
 
 function WsmMmioWindowMap(var W:TMmioWindow; Physical,Length:QWord;
   out Error:TMmioError):Boolean;
-var First,Last,Frame,EndPhys:QWord; Need,I:LongWord; Slot:LongWord;
+var First,Last,Frame,EndPhys,Pages:QWord; Need,I:LongWord; Slot:LongWord;
   Missing:LongWord;
 begin
   Result:=False; Error:=mmeNone;
@@ -144,8 +144,14 @@ begin
   if W.IsRam(W.CheckContext,Physical,Length) then begin Error:=mmeIsRam; Exit; end;
   First:=Physical and WSM_MMIO_FRAME_MASK;
   Last:=EndPhys and WSM_MMIO_FRAME_MASK;
-  Need:=LongWord(((Last-First) shr 12)+1);
-  if Need>WSM_MMIO_SLOTS then begin Error:=mmeWindowFull; Exit; end;
+  { Кількість сторінок рахуємо в QWord і порівнюємо з межею вікна ДО звуження
+    до LongWord. Межа 2^52 вище вже пропущена, тож Pages сягає 2^40, а
+    LongWord тримає лише 2^32: діапазон у 2^44 байтів (2^32 сторінок) звужувався
+    до 0 і функція повертала успіх, не відобразивши нічого, а 2^44+1 - до 1 і
+    відображав лише першу сторінку. Це та сама перевірка, лише до звуження. }
+  Pages:=((Last-First) shr 12)+1;
+  if Pages>WSM_MMIO_SLOTS then begin Error:=mmeWindowFull; Exit; end;
+  Need:=LongWord(Pages);
   { Спершу рахуємо, скільки нових слотів потрібно: частково відображати не будемо. }
   Missing:=0; Frame:=First;
   for I:=1 to Need do
@@ -176,6 +182,11 @@ var Slot:LongWord;
 begin
   Virt:=0; Result:=False;
   if not W.Ready then Exit;
+  { Адреса >= 2^52 фізичною адресою MMIO бути не може: WsmMmioWindowMap вище
+    такої не відображає. Без цієї відмови маска нижче відкидала б старші біти,
+    і 2^52 + відображена_сторінка знаходила б чужий слот - Resolve у
+    wsm_virtio_x86_64 віддав би вказівник на чужу сторінку замість відмови. }
+  if Physical>=(QWord(1) shl 52) then Exit;
   if not FindFrame(W,Physical and WSM_MMIO_FRAME_MASK,Slot) then Exit;
   Virt:=W.VirtualBase+(QWord(Slot) shl 12)+(Physical and (WSM_MMIO_PAGE-1));
   Result:=True;

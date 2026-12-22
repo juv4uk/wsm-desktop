@@ -98,6 +98,11 @@ begin
   Check('window full: one more page is refused without partial mapping',
     (not WsmMmioWindowMap(W,QWord($900000000),8,E)) and (E=mmeWindowFull) and (W.Used=WSM_MMIO_SLOTS));
   Check('full window still resolves existing pages',WsmMmioWindowVirtual(W,QWord($800000000)+QWord(WSM_MMIO_SLOTS-1)*4096,V));
+  { Адреса >= 2^52 не є фізичною адресою MMIO: маска нижче відкидає старші біти,
+    і 2^52 + відображена сторінка інакше знайшла б чужий слот замість відмови.
+    Resolve у wsm_virtio_x86_64 передає сюди адресу для читання й запису. }
+  Check('virtual address above 52 bits is refused although its low bits are mapped',
+    not WsmMmioWindowVirtual(W,QWord($800000000) or (QWord(1) shl 52),V));
 
   Fresh;
   { Усі слоти 272..510 зайняті: вікну нема де жити. }
@@ -110,6 +115,18 @@ begin
   Check('first half maps',WsmMmioWindowMap(W,QWord($800000000),QWord(WSM_MMIO_SLOTS-1)*4096,E));
   Check('request needing 2 new slots with 1 free is refused whole',
     (not WsmMmioWindowMap(W,QWord($A00000000),8192,E)) and (W.Used=WSM_MMIO_SLOTS-1) and (Pt[WSM_MMIO_SLOTS-1]=0));
+
+  { Кількість сторінок рахується в QWord, тож діапазон, у якого вона не влазить
+    у LongWord, мусить бути відхилений цілком. 2^44 байтів - це 2^32 сторінок:
+    звуження до LongWord дало б 0 (успіх без жодного відображення), а 2^44+1 -
+    1 (успіх з однією сторінкою замість 2^32+1). }
+  Fresh;
+  Check('range whose page count wraps to zero is refused whole',
+    (not WsmMmioWindowMap(W,QWord($800000000),QWord(1) shl 44,E)) and
+    (E=mmeWindowFull) and (W.Used=0) and (not W.Ready));
+  Check('range whose page count wraps to one is refused whole',
+    (not WsmMmioWindowMap(W,QWord($800000000),(QWord(1) shl 44)+1,E)) and
+    (E=mmeWindowFull) and (W.Used=0) and (not W.Ready));
 
   FillChar(W,SizeOf(W),0);
   Check('uninitialised window is reported',(not WsmMmioWindowMap(W,QWord($800000000),16,E)) and (E=mmeNotInitialized));
