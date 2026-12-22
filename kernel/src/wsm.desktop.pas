@@ -67,10 +67,13 @@ begin
   PowerPending := False;
 end;
 
-{ Переносить прямокутник кадру на екран, зливаючи сусідні пікселі одного кольору. }
+{ Переносить прямокутник кадру на екран, зливаючи сусідні пікселі одного кольору.
+  Кадр уже намальований у фізичній роздільності (Scale пікселів на логічний),
+  тож переносимо кожен піксель, а не кожен логічний: інакше зникають дрібний
+  візерунок тла й тонкі штрихи. }
 procedure Blit(const R: TRect);
 var
-  X, Y, Row, RunStart: LongInt;
+  X, Y, RunStart, Right: LongInt;
   Black: Boolean;
   Color: TWsmGopColor;
   A: TRect;
@@ -78,25 +81,24 @@ begin
   A := RectIntersect(R, MakeRect(0, 0, FrameW(Frame), FrameH(Frame)));
   if RectIsEmpty(A) then
     Exit;
-  for Y := A.T to A.B - 1 do
+  Right := A.R * Scale;
+  for Y := A.T * Scale to A.B * Scale - 1 do
   begin
-    X := A.L;
-    while X < A.R do
+    X := A.L * Scale;
+    while X < Right do
     begin
       RunStart := X;
-      Black := FrameGet(Frame, X, Y);
+      Black := FrameGetPhys(Frame, X, Y);
       repeat
         Inc(X);
-      until (X >= A.R) or (FrameGet(Frame, X, Y) <> Black);
+      until (X >= Right) or (FrameGetPhys(Frame, X, Y) <> Black);
       if Black then
         Color.Red := 0
       else
         Color.Red := 255;
       Color.Green := Color.Red;
       Color.Blue := Color.Red;
-      for Row := 0 to Scale - 1 do
-        WsmGopSurfaceFillSpan(Surface, OriginX + RunStart * Scale, OriginX + X * Scale,
-          OriginY + Y * Scale + Row, Color);
+      WsmGopSurfaceFillSpan(Surface, OriginX + RunStart, OriginX + X, OriginY + Y, Color);
     end;
   end;
 end;
