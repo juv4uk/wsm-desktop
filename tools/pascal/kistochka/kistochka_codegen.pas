@@ -140,13 +140,17 @@ const
   MaxSigs = 64;
   MaxAggregate = 4194304;
   { Межа статичного масиву - окремо від MaxAggregate. Глобальні змінні в
-    Linux лежать у .bss образу, а не в рамці, тож 4 МБ тут не про стек:
-    стеля .bss - це те, що влазить у власне зображення на диску (нульові
-    сторінки ядро не зберігає). 64 МБ із запасом покривають пул арен
-    драйвера (16 x 3 145 728 = 50 331 648 байтів). }
-  MaxStaticAggregate = 67108864;
+    Linux лежать у .bss образу, а не в рамці, тож 4 МБ тут не про стек.
+    У файлі .bss не займає нічого (p_filesz = 0, нулі дає ядро), тому
+    стеля - не розмір зображення, а лише те, що програма справді може
+    дістати в пам'яті. 256 МБ покривають і пул арен драйвера
+    (16 x 3 145 728 = 50 331 648 байтів), і пул арен звіту
+    (32 x 3 670 028 = 117 440 896 байтів): саме через 64 МБ
+    kistochka_kernel_report.pas не генерувався. Фікстура -
+    kernel_static_aggregate_above_64m. }
+  MaxStaticAggregate = 268435456;
   { Межа всіх глобальних змінних програми разом - те саме .bss. }
-  MaxGlobals = 67108864;
+  MaxGlobals = 268435456;
   MaxFrame = 4194304;
   MaxPoolBytes = 65536;
   MaxPoolFixups = 1024;
@@ -5733,11 +5737,28 @@ begin
   Result := ExprOfDesc(D);
 end;
 
+{ Приведення до власного типу-переліку: `TCode(I)`. FPC приймає його
+  всюди, де чекають порядкове значення, зокрема як індекс масиву
+  (`Counts[TCode(I)] := 0` - саме так рахує kistochka_kernel_report.pas).
+  TypeByName знає лише вбудовані скаляри, тож ім'я переліку там давало
+  ttNone, і весь вираз падав у ceUnknownName.
+
+  Для кодогенерації це приведення до того скалярного типу, яким FPC
+  зберігає перелік (у режимі fpc без компактного переліку - LongWord, див.
+  EnumDesc), тож звуження й розширення ті самі, що для явного приведення
+  до цього скаляра, а не власна, нічим не перевірена семантика.
+
+  Окремої підпрограми під пошук переліку немає навмисно:
+  `kistochka_codegen.pas` уже впритул до `KISTOCHKA_MAX_ROUTINES`, і нова
+  підпрограма в ньому - це ceTooLarge на самозборі драйвера, а не привід
+  піднімати межу (див. DeclareConstPointer). Тому перевірка імені стоїть
+  у тих двох місцях, де вона справді потрібна. }
 function CastExpression(Node: TAstNodeId; Callee: TAstNodeId): TExpr;
 var
   Argument: TAstNodeId;
   E: TExpr;
   T: TTypeId;
+  TypeIndex: LongInt;
 begin
   Result := ConstExprOf(ecS, 0);
   Result.IsConst := False;
@@ -5748,6 +5769,13 @@ begin
     Exit;
   end;
   T := TypeByName(Tree^.Nodes[Callee].StartOffset, NodeLength(Callee));
+  if T = ttNone then
+  begin
+    TypeIndex := FindUserType(Tree^.Nodes[Callee].StartOffset,
+      NodeLength(Callee));
+    if (TypeIndex >= 0) and (Descs[UserTypes[TypeIndex].Desc].Kind = dkEnum) then
+      T := Descs[UserTypes[TypeIndex].Desc].Scalar;
+  end;
   E := Expression(Argument);
   if Failure <> ceNone then
     Exit;
@@ -6002,7 +6030,12 @@ begin
            BuiltinIs(Callee, 'length') or BuiltinIs(Callee, 'assigned') then
           Result := Intrinsic(Node, Callee)
         else if IsCastTarget(TypeByName(Tree^.Nodes[Callee].StartOffset,
-          NodeLength(Callee))) then
+          NodeLength(Callee))) or
+          { Власний перелік: ім'я є в UserTypes і його вид - dkEnum. }
+          ((FindUserType(Tree^.Nodes[Callee].StartOffset,
+             NodeLength(Callee)) >= 0) and
+           (Descs[UserTypes[FindUserType(Tree^.Nodes[Callee].StartOffset,
+              NodeLength(Callee))].Desc].Kind = dkEnum)) then
           Result := CastExpression(Node, Callee)
         else if CastPointerDesc(Callee) >= 0 then
           Result := PointerCast(Node, Callee, CastPointerDesc(Callee))

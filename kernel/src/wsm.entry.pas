@@ -26,6 +26,7 @@ uses
   vy_clock,
   wsm.kernel_virtio,
   wsm.kernel_ahci,
+  wsm.kernel_komora,
   wsm.kernel_nvme,
   wsm.kernel_xhci,
   wsm.kernel_disks,
@@ -234,9 +235,12 @@ begin
     WSM-EXCEPTION, а не мовчазним перезапуском. Відмова проби не зупиняє ядро. }
   WsmKernelVirtioBlkProbe(SavedBootInfo);
   WsmKernelKomoraProbe;
-  WsmDesktopSettingsLoad;
   { K6: SATA. На фізичній машині лише огляд регістрів, у віртуальній ще й читання секторів. }
   WsmKernelAhciProbe(SavedBootInfo);
+  { Нема власного тому на VirtIO: шукаємо його на SATA-диску (лише віртуальна машина). }
+  if not WsmKernelKomoraStateWritable then
+    WsmKernelAhciKomoraProbe;
+  WsmDesktopSettingsLoad;
   { K6: NVMe. На фізичній машині лише огляд регістрів, у віртуальній ще й читання сектора. }
   WsmKernelNvmeProbe(SavedBootInfo);
   WsmKernelXhciProbe(SavedBootInfo);

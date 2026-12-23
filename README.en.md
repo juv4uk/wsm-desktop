@@ -43,7 +43,7 @@ The owner confirmed Vyshnia's first physical boot on **20 December 2026** on a G
 
 Known issue from that first physical run: **display-resolution switching does not work yet**. See the [first physical boot report](docs/hardware/PHYSICAL-BOOT-2026-12-20.md) for the evidence boundary and outstanding checks.
 
-Verified separately in QEMU (OVMF): UEFI boot, own heap, timer and interrupts, CPU/memory/ACPI/PCI report, one window system shared with the host (desktop icons, menus, windows, keyboard shortcuts), PS/2 keyboard and mouse, and absolute mouse in virtual machines.
+Verified separately in QEMU (OVMF): UEFI boot, own heap, timer and interrupts, CPU/memory/ACPI/PCI report, one window system shared with the host (desktop icons, menus, windows, keyboard shortcuts), PS/2 keyboard and mouse, and absolute mouse in virtual machines. Also in QEMU: SATA (AHCI) reads and writes, but the kernel writes only to its own Komora settings volume, which survives a reboot; NVMe is read-only; settings (including time zone and mouse mode), shutdown and reboot are reachable from Vyshnia itself.
 
 Still unverified or incomplete on physical hardware: active disk reads (AHCI/NVMe remain register-inspection only), USB, networking, sound, GPU acceleration, full keyboard/mouse behavior and repeatable cold boots. The installer remains a read-only preview; installing the system on a computer is not yet supported.
 
