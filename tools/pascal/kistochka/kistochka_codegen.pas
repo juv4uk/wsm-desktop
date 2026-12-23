@@ -5585,7 +5585,20 @@ begin
       Designator(Inner, D2, Writable);
       if Failure <> ceNone then
         Exit;
-      if (D2 < 0) or not Descs[D2].ShortStr then
+      { Елемент масиву AnsiString (`Length(A[K])`): Designator лишає в rax
+        адресу місця, де лежить вказівник на дані, тож довжина - у заголовку
+        за ним, як у змінної. Без цієї гілки такий Length відмовляв
+        ceUnsupported, хоч той самий Length над змінною працював. }
+      if (D2 >= 0) and IsAnsiDesc(D2) then
+      begin
+        AnsiStr := True;
+        EmitLoadAtRax(ttInt64);              { mov rax, [rax] }
+        Emit3($48, $85, $C0);                { test rax, rax }
+        NilJump := Jump($0F, $84);           { je NilJump }
+        Emit4($48, $8B, $40, $F8);           { mov rax, [rax-8] }
+        Land(NilJump);
+      end
+      else if (D2 < 0) or not Descs[D2].ShortStr then
       begin
         Fail(ceUnsupported, Node);
         Exit;
