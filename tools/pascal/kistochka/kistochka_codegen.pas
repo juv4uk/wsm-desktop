@@ -7870,7 +7870,7 @@ var
   Item: TAstNodeId;
   ElemDesc, Count, I, Skip, Start, Slots, Offset, StrNode: LongInt;
   StoreType: TTypeId;
-  StrElements, Ok: Boolean;
+  StrElements, AnsiElements, Ok: Boolean;
 begin
   ElemDesc := Descs[D].Elem;
   Count := Descs[D].Hi - Descs[D].Lo + 1;
@@ -7881,8 +7881,16 @@ begin
     256-байтову розкладку, що змінна, тож елемент копіюється з пулу цілим
     блоком. }
   StrElements := Descs[ElemDesc].ShortStr;
-  if ((StoreType = ttNone) and not StrElements) or (Count < 1) or
-     (InitCount >= MaxInitThunks) then
+  { Елемент AnsiString (режим H+): теж без скалярного типу, але розкладка -
+    вісім байтів-вказівник, тож у сховище кладеться адреса блоку з пулу.
+    Без цієї гілки `const Masks: array[0..1] of string = ('*.pas', '*.lpr')`
+    (маски пошуку в kistochka_kernel_report) давала ceUnsupported на всьому
+    файлі. }
+  AnsiElements := (ElemDesc >= 0) and (Descs[ElemDesc].Kind = dkAnsiStr);
+  if AnsiElements then
+    StoreType := ttInt64;
+  if ((StoreType = ttNone) and not StrElements and not AnsiElements) or
+     (Count < 1) or (InitCount >= MaxInitThunks) then
   begin
     Fail(ceUnsupported, Name);
     Exit;
@@ -7893,7 +7901,7 @@ begin
   while Item >= 0 do
   begin
     Inc(I);
-    if StrElements then
+    if StrElements or AnsiElements then
       Ok := IsShortStringLiteralElement(Item)
     else
       Ok := IsConstArrayElement(Item, ElemDesc);
@@ -7940,7 +7948,22 @@ begin
   while (Item >= 0) and (Failure = ceNone) do
   begin
     { Попередній прохід уже довів сталість кожного елемента. }
-    if StrElements then
+    if AnsiElements then
+    begin
+      { Елемент - вказівник на блок у пулі: заголовок і байти лежать там,
+        у сховищі самої сталої лише адреса, як у змінної AnsiString. }
+      StrNode := Item;
+      while (StrNode >= 0) and (Tree^.Nodes[StrNode].Kind = akExpression) do
+        StrNode := Tree^.Nodes[StrNode].LastChild;
+      Offset := PoolAddAnsiString(StrNode);
+      if Failure = ceNone then
+      begin
+        LoadPoolAddress(Offset, StrNode);
+        EmitStore(ttInt64, plGlobal,
+          Symbol.Displacement + I * Descs[ElemDesc].Size, 0);
+      end;
+    end
+    else if StrElements then
     begin
       { Копія цілого 256-байтового блока з пулу: довжина в [0], байти далі,
         решта - нулі. Той самий образ, що дає FPC для сталої-масиву рядків. }
@@ -7977,12 +8000,19 @@ end;
 
   Механізм той самий, що у сталого масиву: слот у статичній області
   плюс init-запис, який кладе туди адресу рядка з пулу. Рядок живе
-  в пулі, стала лише тримає на нього вказівник. }
+  в пулі, стала лише тримає на нього вказівник.
+
+  Сюди ж іде типізована стала AnsiString `const C: string = '...'` у режимі
+  H+: розкладка змінної - ті самі вісім байтів-вказівник, а заголовок із
+  довжиною лежить у пулі перед даними. Окремої підпрограми не заводимо:
+  `kistochka_codegen.pas` уже впритул до `KISTOCHKA_MAX_ROUTINES` (256), і
+  нова підпрограма в ньому - це ceTooLarge на самозборі драйвера, а не
+  привід піднімати межу. }
 procedure DeclareConstPointer(Name: TAstNodeId; D: LongInt;
   Value: TAstNodeId);
 var
   Symbol: TSymbol;
-  Skip, Start, Slots: LongInt;
+  Skip, Start, Slots, Offset, StrNode: LongInt;
 begin
   if InitCount >= MaxInitThunks then
   begin
@@ -8013,9 +8043,33 @@ begin
     AddGlobal(Name, Symbol);
   Skip := Jump($E9, 0);
   Start := Size;
-  ExpressionForDesc(Value, D);
-  if Failure = ceNone then
-    EmitStore(ttInt64, plGlobal, Symbol.Displacement, 0);
+  if IsAnsiDesc(D) then
+  begin
+    { Стала AnsiString: у пул лягає блок із заголовком, у слот - адреса
+      даних. Літерал мусить бути літералом: байти стали вже при збиранні. }
+    StrNode := Value;
+    while (StrNode >= 0) and (Tree^.Nodes[StrNode].Kind = akExpression) do
+      StrNode := Tree^.Nodes[StrNode].LastChild;
+    if (StrNode < 0) or
+       not (Tree^.Nodes[StrNode].Kind in [akStringLiteral, akCharacterLiteral]) then
+      Fail(ceTypeMismatch, Value)
+    else
+    begin
+      Offset := PoolAddAnsiString(StrNode);
+      if (Offset >= 0) and (Failure = ceNone) then
+      begin
+        LoadPoolAddress(Offset, StrNode);  { rax: адреса даних у пулі }
+        if Failure = ceNone then
+          EmitStore(ttInt64, plGlobal, Symbol.Displacement, 0);
+      end;
+    end;
+  end
+  else
+  begin
+    ExpressionForDesc(Value, D);
+    if Failure = ceNone then
+      EmitStore(ttInt64, plGlobal, Symbol.Displacement, 0);
+  end;
   Emit($C3);                             { ret }
   Land(Skip);
   InitThunk[InitCount] := Start;
@@ -8165,9 +8219,14 @@ begin
        (Tree^.Nodes[Name].NextSibling <> Value) and
        (Tree^.Nodes[Tree^.Nodes[Name].NextSibling].NextSibling = Value) then
     begin
-      { Типізована стала-вказівник на рядок: `const D: PChar = 'abc'`. }
+      { Типізована стала-вказівник на рядок: `const D: PChar = 'abc'`,
+        а також типізована стала AnsiString `const C: string = '...'` у
+        режимі H+: у неї та сама розкладка - вісім байтів-вказівник. }
       D := ResolveType(Tree^.Nodes[Name].NextSibling);
-      if (D >= 0) and IsPointerDesc(D) and (Descs[D].Target = Ord(ttChar)) then
+      if (D >= 0) and
+         ((IsPointerDesc(D) and (Descs[D].Target = Ord(ttChar))) or
+          IsAnsiDesc(D)) and
+         (Tree^.Nodes[Tree^.Nodes[Name].NextSibling].NextSibling = Value) then
       begin
         DeclareConstPointer(Name, D, Value);
         Declaration := Tree^.Nodes[Declaration].NextSibling;
