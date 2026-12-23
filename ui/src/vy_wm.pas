@@ -26,12 +26,6 @@ uses
 
 const
   WinMax = 16;
-{$IFDEF WSM_KERNEL}
-  { Kernel path has no Komora P4 settings transaction yet. Do not imply persistence. }
-  WmSettingsTitleText = 'Лише до перезапуску';
-{$ELSE}
-  WmSettingsTitleText = 'Налаштування системи';
-{$ENDIF}
   MenuBarH = 11;   { рядки 0..10: стрічка меню й нижня лінія }
   CherryHitW = 14; { вишня зліва в стрічці: до першого заголовка меню }
   ShadowPx = 2;
@@ -69,6 +63,15 @@ const
   MinWinW = 64;
   MinWinH = 32;
   DockEdgePx = 2;     { смуга внизу екрана, наведення на яку розкриває док }
+
+var
+  { Заголовок вікна налаштувань. Ядро без диска стану не зберігає нічого, тож
+    починає з чесного напису й міняє його, коли диск знайдено. }
+{$IFDEF WSM_KERNEL}
+  WmSettingsTitleText: string = 'Лише до перезапуску';
+{$ELSE}
+  WmSettingsTitleText: string = 'Налаштування системи';
+{$ENDIF}
 
 type
   TMenuItem = record

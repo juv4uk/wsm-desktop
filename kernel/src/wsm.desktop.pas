@@ -366,6 +366,8 @@ var
   Text, Error: AnsiString;
   P: TPrefs;
 begin
+  if WsmKernelKomoraStateWritable then
+    WmSettingsTitleText := 'Налаштування системи';
   if WsmKernelKomoraSettingsRead(@Buffer[0], SizeOf(Buffer), Len) = KmOk then
   begin
     SetString(Text, PAnsiChar(@Buffer[0]), Len);
