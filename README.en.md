@@ -57,6 +57,6 @@ Pre-alpha; the first owner-confirmed physical boot took place on 20 December 202
 
 **Authorship.** The authored work in this repository is solely the work of AHAPXICT. The author does not permit belittling this contribution to science and technology, or attributing the work to a machine or to another person.
 
-All work created for WSM Desktop in this repository - code, configuration, tests and documentation - is released under the **VOLNOSTI** licence. See [LICENSE](LICENSE) and [docs/LICENSING.md](docs/LICENSING.md).
+All work created for WSM Desktop in this repository - code, configuration, tests and documentation - is released under **VOLNOSTI**. See [LICENSE](LICENSE) and [docs/LICENSING.md](docs/LICENSING.md).
 
 Third-party components - GNU Guix, Calamares, Nonguix, Linux, drivers, firmware - keep their own licences. This licence does not change them and does not relicense them.
