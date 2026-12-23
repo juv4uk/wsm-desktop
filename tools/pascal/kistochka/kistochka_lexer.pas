@@ -916,88 +916,147 @@ begin
     First := Chr(Ord(First) + 32);
   { Розгалуження за першою літерою: ланцюжок із 80 WordIsAt викликався на
     кожен ідентифікатор цілком, і сама лише відмова за першою літерою
-    коштувала близько 210 мкс на файл корпусу. Усередині однієї літери
-    порядок перевірок збережено, тож результат той самий. }
+    коштувала близько 210 мкс на файл корпусу. Друге розгалуження - за
+    довжиною слова: раніше в межах однієї літери перебиралися ВСІ її слова,
+    і кожен кандидат іншої довжини відсіювався вже всередині WordIsAt, тобто
+    ціною виклику й чотирьох перевірок. Тепер довжина вибирає гілку одним
+    переходом таблиці, і до порівняння літер доходять лише кандидати тієї
+    самої довжини. Набір слів, їхні типи й порядок усередині однакової
+    довжини ті самі: 80 кандидатів звірено побітово з попередньою версією. }
   case First of
-    'a': if WordIsAt(L, StartAt, WordLength, 5, 'array') then KeywordKind := tkArray
-      else if WordIsAt(L, StartAt, WordLength, 3, 'asm') then KeywordKind := tkAsm
-      else if WordIsAt(L, StartAt, WordLength, 3, 'and') then KeywordKind := tkAnd
-      else if WordIsAt(L, StartAt, WordLength, 10, 'ansistring') then KeywordKind := tkStringType;
-    'b': if WordIsAt(L, StartAt, WordLength, 5, 'begin') then KeywordKind := tkBegin
-      else if WordIsAt(L, StartAt, WordLength, 4, 'byte') then KeywordKind := tkByte
-      else if WordIsAt(L, StartAt, WordLength, 7, 'boolean') then KeywordKind := tkBoolean;
-    'c': if WordIsAt(L, StartAt, WordLength, 5, 'const') then KeywordKind := tkConst
-      else if WordIsAt(L, StartAt, WordLength, 4, 'case') then KeywordKind := tkCase
-      else if WordIsAt(L, StartAt, WordLength, 4, 'char') then KeywordKind := tkChar
-      else if WordIsAt(L, StartAt, WordLength, 5, 'class') then KeywordKind := tkForbidden
-      else if WordIsAt(L, StartAt, WordLength, 11, 'constructor') then KeywordKind := tkForbidden;
-    'd': if WordIsAt(L, StartAt, WordLength, 2, 'do') then KeywordKind := tkDo
-      else if WordIsAt(L, StartAt, WordLength, 6, 'downto') then KeywordKind := tkDownto
-      else if WordIsAt(L, StartAt, WordLength, 3, 'div') then KeywordKind := tkDiv
-      else if WordIsAt(L, StartAt, WordLength, 7, 'dynamic') then KeywordKind := tkForbidden
-      else if WordIsAt(L, StartAt, WordLength, 10, 'destructor') then KeywordKind := tkForbidden
-      else if WordIsAt(L, StartAt, WordLength, 7, 'dispose') then KeywordKind := tkForbidden;
-    'e': if WordIsAt(L, StartAt, WordLength, 3, 'end') then KeywordKind := tkEnd
-      else if WordIsAt(L, StartAt, WordLength, 4, 'else') then KeywordKind := tkElse
-      else if WordIsAt(L, StartAt, WordLength, 6, 'except') then KeywordKind := tkForbidden;
-    'f': if WordIsAt(L, StartAt, WordLength, 8, 'function') then KeywordKind := tkFunction
-      else if WordIsAt(L, StartAt, WordLength, 3, 'for') then KeywordKind := tkFor
-      else if WordIsAt(L, StartAt, WordLength, 7, 'finally') then KeywordKind := tkFinally
-      else if WordIsAt(L, StartAt, WordLength, 5, 'false') then KeywordKind := tkFalse;
+    'a':
+      case WordLength of
+        3: if WordIsAt(L, StartAt, WordLength, 3, 'asm') then KeywordKind := tkAsm
+          else if WordIsAt(L, StartAt, WordLength, 3, 'and') then KeywordKind := tkAnd;
+        5: if WordIsAt(L, StartAt, WordLength, 5, 'array') then KeywordKind := tkArray;
+        10: if WordIsAt(L, StartAt, WordLength, 10, 'ansistring') then KeywordKind := tkStringType;
+      end;
+    'b':
+      case WordLength of
+        4: if WordIsAt(L, StartAt, WordLength, 4, 'byte') then KeywordKind := tkByte;
+        5: if WordIsAt(L, StartAt, WordLength, 5, 'begin') then KeywordKind := tkBegin;
+        7: if WordIsAt(L, StartAt, WordLength, 7, 'boolean') then KeywordKind := tkBoolean;
+      end;
+    'c':
+      case WordLength of
+        4: if WordIsAt(L, StartAt, WordLength, 4, 'case') then KeywordKind := tkCase
+          else if WordIsAt(L, StartAt, WordLength, 4, 'char') then KeywordKind := tkChar;
+        5: if WordIsAt(L, StartAt, WordLength, 5, 'const') then KeywordKind := tkConst
+          else if WordIsAt(L, StartAt, WordLength, 5, 'class') then KeywordKind := tkForbidden;
+        11: if WordIsAt(L, StartAt, WordLength, 11, 'constructor') then KeywordKind := tkForbidden;
+      end;
+    'd':
+      case WordLength of
+        2: if WordIsAt(L, StartAt, WordLength, 2, 'do') then KeywordKind := tkDo;
+        3: if WordIsAt(L, StartAt, WordLength, 3, 'div') then KeywordKind := tkDiv;
+        6: if WordIsAt(L, StartAt, WordLength, 6, 'downto') then KeywordKind := tkDownto;
+        7: if WordIsAt(L, StartAt, WordLength, 7, 'dynamic') then KeywordKind := tkForbidden
+          else if WordIsAt(L, StartAt, WordLength, 7, 'dispose') then KeywordKind := tkForbidden;
+        10: if WordIsAt(L, StartAt, WordLength, 10, 'destructor') then KeywordKind := tkForbidden;
+      end;
+    'e':
+      case WordLength of
+        3: if WordIsAt(L, StartAt, WordLength, 3, 'end') then KeywordKind := tkEnd;
+        4: if WordIsAt(L, StartAt, WordLength, 4, 'else') then KeywordKind := tkElse;
+        6: if WordIsAt(L, StartAt, WordLength, 6, 'except') then KeywordKind := tkForbidden;
+      end;
+    'f':
+      case WordLength of
+        3: if WordIsAt(L, StartAt, WordLength, 3, 'for') then KeywordKind := tkFor;
+        5: if WordIsAt(L, StartAt, WordLength, 5, 'false') then KeywordKind := tkFalse;
+        7: if WordIsAt(L, StartAt, WordLength, 7, 'finally') then KeywordKind := tkFinally;
+        8: if WordIsAt(L, StartAt, WordLength, 8, 'function') then KeywordKind := tkFunction;
+      end;
     'g': if WordIsAt(L, StartAt, WordLength, 7, 'generic') then KeywordKind := tkForbidden;
-    'h': if WordIsAt(L, StartAt, WordLength, 6, 'helper') then KeywordKind := tkForbidden
-      else if WordIsAt(L, StartAt, WordLength, 7, 'helpers') then KeywordKind := tkForbidden;
-    'i': if WordIsAt(L, StartAt, WordLength, 9, 'interface') then KeywordKind := tkInterface
-      else if WordIsAt(L, StartAt, WordLength, 14, 'implementation') then KeywordKind := tkImplementation
-      else if WordIsAt(L, StartAt, WordLength, 2, 'if') then KeywordKind := tkIf
-      else if WordIsAt(L, StartAt, WordLength, 2, 'in') then KeywordKind := tkIn
-      else if WordIsAt(L, StartAt, WordLength, 5, 'int64') then KeywordKind := tkInt64;
-    'l': if WordIsAt(L, StartAt, WordLength, 8, 'longword') then KeywordKind := tkLongWord
-      else if WordIsAt(L, StartAt, WordLength, 7, 'longint') then KeywordKind := tkLongInt;
+    'h':
+      case WordLength of
+        6: if WordIsAt(L, StartAt, WordLength, 6, 'helper') then KeywordKind := tkForbidden;
+        7: if WordIsAt(L, StartAt, WordLength, 7, 'helpers') then KeywordKind := tkForbidden;
+      end;
+    'i':
+      case WordLength of
+        2: if WordIsAt(L, StartAt, WordLength, 2, 'if') then KeywordKind := tkIf
+          else if WordIsAt(L, StartAt, WordLength, 2, 'in') then KeywordKind := tkIn;
+        5: if WordIsAt(L, StartAt, WordLength, 5, 'int64') then KeywordKind := tkInt64;
+        9: if WordIsAt(L, StartAt, WordLength, 9, 'interface') then KeywordKind := tkInterface;
+        14: if WordIsAt(L, StartAt, WordLength, 14, 'implementation') then KeywordKind := tkImplementation;
+      end;
+    'l':
+      case WordLength of
+        7: if WordIsAt(L, StartAt, WordLength, 7, 'longint') then KeywordKind := tkLongInt;
+        8: if WordIsAt(L, StartAt, WordLength, 8, 'longword') then KeywordKind := tkLongWord;
+      end;
     'm': if WordIsAt(L, StartAt, WordLength, 3, 'mod') then KeywordKind := tkMod;
-    'n': if WordIsAt(L, StartAt, WordLength, 3, 'not') then KeywordKind := tkNot
-      else if WordIsAt(L, StartAt, WordLength, 3, 'nil') then KeywordKind := tkNil
-      else if WordIsAt(L, StartAt, WordLength, 3, 'new') then KeywordKind := tkForbidden;
-    'o': if WordIsAt(L, StartAt, WordLength, 3, 'out') then KeywordKind := tkOut
-      else if WordIsAt(L, StartAt, WordLength, 2, 'of') then KeywordKind := tkOf
-      else if WordIsAt(L, StartAt, WordLength, 2, 'or') then KeywordKind := tkOr
-      else if WordIsAt(L, StartAt, WordLength, 6, 'object') then KeywordKind := tkForbidden
-      else if WordIsAt(L, StartAt, WordLength, 8, 'overload') then KeywordKind := tkForbidden
-      else if WordIsAt(L, StartAt, WordLength, 8, 'override') then KeywordKind := tkForbidden
-      else if WordIsAt(L, StartAt, WordLength, 8, 'operator') then KeywordKind := tkForbidden;
-    'p': if WordIsAt(L, StartAt, WordLength, 7, 'program') then KeywordKind := tkProgram
-      else if WordIsAt(L, StartAt, WordLength, 9, 'procedure') then KeywordKind := tkProcedure
-      else if WordIsAt(L, StartAt, WordLength, 6, 'packed') then KeywordKind := tkPacked
-      else if WordIsAt(L, StartAt, WordLength, 6, 'ptrint') then KeywordKind := tkInt64
-      else if WordIsAt(L, StartAt, WordLength, 7, 'pointer') then KeywordKind := tkPointer
-      else if WordIsAt(L, StartAt, WordLength, 7, 'ptruint') then KeywordKind := tkPtrUInt
-      else if WordIsAt(L, StartAt, WordLength, 8, 'property') then KeywordKind := tkProperty;
+    'n':
+      case WordLength of
+        3: if WordIsAt(L, StartAt, WordLength, 3, 'not') then KeywordKind := tkNot
+          else if WordIsAt(L, StartAt, WordLength, 3, 'nil') then KeywordKind := tkNil
+          else if WordIsAt(L, StartAt, WordLength, 3, 'new') then KeywordKind := tkForbidden;
+      end;
+    'o':
+      case WordLength of
+        2: if WordIsAt(L, StartAt, WordLength, 2, 'of') then KeywordKind := tkOf
+          else if WordIsAt(L, StartAt, WordLength, 2, 'or') then KeywordKind := tkOr;
+        3: if WordIsAt(L, StartAt, WordLength, 3, 'out') then KeywordKind := tkOut;
+        6: if WordIsAt(L, StartAt, WordLength, 6, 'object') then KeywordKind := tkForbidden;
+        8: if WordIsAt(L, StartAt, WordLength, 8, 'overload') then KeywordKind := tkForbidden
+          else if WordIsAt(L, StartAt, WordLength, 8, 'override') then KeywordKind := tkForbidden
+          else if WordIsAt(L, StartAt, WordLength, 8, 'operator') then KeywordKind := tkForbidden;
+      end;
+    'p':
+      case WordLength of
+        6: if WordIsAt(L, StartAt, WordLength, 6, 'packed') then KeywordKind := tkPacked
+          else if WordIsAt(L, StartAt, WordLength, 6, 'ptrint') then KeywordKind := tkInt64;
+        7: if WordIsAt(L, StartAt, WordLength, 7, 'program') then KeywordKind := tkProgram
+          else if WordIsAt(L, StartAt, WordLength, 7, 'pointer') then KeywordKind := tkPointer
+          else if WordIsAt(L, StartAt, WordLength, 7, 'ptruint') then KeywordKind := tkPtrUInt;
+        8: if WordIsAt(L, StartAt, WordLength, 8, 'property') then KeywordKind := tkProperty;
+        9: if WordIsAt(L, StartAt, WordLength, 9, 'procedure') then KeywordKind := tkProcedure;
+      end;
     'q': if WordIsAt(L, StartAt, WordLength, 5, 'qword') then KeywordKind := tkQWord;
-    'r': if WordIsAt(L, StartAt, WordLength, 6, 'repeat') then KeywordKind := tkRepeat
-      else if WordIsAt(L, StartAt, WordLength, 6, 'record') then KeywordKind := tkRecord
-      else if WordIsAt(L, StartAt, WordLength, 5, 'raise') then KeywordKind := tkForbidden;
-    's': if WordIsAt(L, StartAt, WordLength, 3, 'set') then KeywordKind := tkSet
-      else if WordIsAt(L, StartAt, WordLength, 3, 'shl') then KeywordKind := tkShl
-      else if WordIsAt(L, StartAt, WordLength, 3, 'shr') then KeywordKind := tkShr
-      else if WordIsAt(L, StartAt, WordLength, 7, 'sizeint') then KeywordKind := tkInt64
-      else if WordIsAt(L, StartAt, WordLength, 8, 'sizeuint') then KeywordKind := tkPtrUInt
-      else if WordIsAt(L, StartAt, WordLength, 6, 'string') then KeywordKind := tkStringType
-      else if WordIsAt(L, StartAt, WordLength, 10, 'specialize') then KeywordKind := tkForbidden;
-    't': if WordIsAt(L, StartAt, WordLength, 4, 'type') then KeywordKind := tkType
-      else if WordIsAt(L, StartAt, WordLength, 4, 'then') then KeywordKind := tkThen
-      else if WordIsAt(L, StartAt, WordLength, 2, 'to') then KeywordKind := tkTo
-      else if WordIsAt(L, StartAt, WordLength, 3, 'try') then KeywordKind := tkTry
-      else if WordIsAt(L, StartAt, WordLength, 4, 'true') then KeywordKind := tkTrue;
-    'u': if WordIsAt(L, StartAt, WordLength, 4, 'unit') then KeywordKind := tkUnit
-      else if WordIsAt(L, StartAt, WordLength, 4, 'uses') then KeywordKind := tkUses
-      else if WordIsAt(L, StartAt, WordLength, 5, 'until') then KeywordKind := tkUntil
-      else if WordIsAt(L, StartAt, WordLength, 13, 'unicodestring') then KeywordKind := tkStringType;
-    'v': if WordIsAt(L, StartAt, WordLength, 3, 'var') then KeywordKind := tkVar
-      else if WordIsAt(L, StartAt, WordLength, 7, 'virtual') then KeywordKind := tkForbidden
-      else if WordIsAt(L, StartAt, WordLength, 7, 'variant') then KeywordKind := tkForbidden;
-    'w': if WordIsAt(L, StartAt, WordLength, 5, 'while') then KeywordKind := tkWhile
-      else if WordIsAt(L, StartAt, WordLength, 4, 'word') then KeywordKind := tkWord
-      else if WordIsAt(L, StartAt, WordLength, 10, 'widestring') then KeywordKind := tkForbidden;
+    'r':
+      case WordLength of
+        5: if WordIsAt(L, StartAt, WordLength, 5, 'raise') then KeywordKind := tkForbidden;
+        6: if WordIsAt(L, StartAt, WordLength, 6, 'repeat') then KeywordKind := tkRepeat
+          else if WordIsAt(L, StartAt, WordLength, 6, 'record') then KeywordKind := tkRecord;
+      end;
+    's':
+      case WordLength of
+        3: if WordIsAt(L, StartAt, WordLength, 3, 'set') then KeywordKind := tkSet
+          else if WordIsAt(L, StartAt, WordLength, 3, 'shl') then KeywordKind := tkShl
+          else if WordIsAt(L, StartAt, WordLength, 3, 'shr') then KeywordKind := tkShr;
+        6: if WordIsAt(L, StartAt, WordLength, 6, 'string') then KeywordKind := tkStringType;
+        7: if WordIsAt(L, StartAt, WordLength, 7, 'sizeint') then KeywordKind := tkInt64;
+        8: if WordIsAt(L, StartAt, WordLength, 8, 'sizeuint') then KeywordKind := tkPtrUInt;
+        10: if WordIsAt(L, StartAt, WordLength, 10, 'specialize') then KeywordKind := tkForbidden;
+      end;
+    't':
+      case WordLength of
+        2: if WordIsAt(L, StartAt, WordLength, 2, 'to') then KeywordKind := tkTo;
+        3: if WordIsAt(L, StartAt, WordLength, 3, 'try') then KeywordKind := tkTry;
+        4: if WordIsAt(L, StartAt, WordLength, 4, 'type') then KeywordKind := tkType
+          else if WordIsAt(L, StartAt, WordLength, 4, 'then') then KeywordKind := tkThen
+          else if WordIsAt(L, StartAt, WordLength, 4, 'true') then KeywordKind := tkTrue;
+      end;
+    'u':
+      case WordLength of
+        4: if WordIsAt(L, StartAt, WordLength, 4, 'unit') then KeywordKind := tkUnit
+          else if WordIsAt(L, StartAt, WordLength, 4, 'uses') then KeywordKind := tkUses;
+        5: if WordIsAt(L, StartAt, WordLength, 5, 'until') then KeywordKind := tkUntil;
+        13: if WordIsAt(L, StartAt, WordLength, 13, 'unicodestring') then KeywordKind := tkStringType;
+      end;
+    'v':
+      case WordLength of
+        3: if WordIsAt(L, StartAt, WordLength, 3, 'var') then KeywordKind := tkVar;
+        7: if WordIsAt(L, StartAt, WordLength, 7, 'virtual') then KeywordKind := tkForbidden
+          else if WordIsAt(L, StartAt, WordLength, 7, 'variant') then KeywordKind := tkForbidden;
+      end;
+    'w':
+      case WordLength of
+        4: if WordIsAt(L, StartAt, WordLength, 4, 'word') then KeywordKind := tkWord;
+        5: if WordIsAt(L, StartAt, WordLength, 5, 'while') then KeywordKind := tkWhile;
+        10: if WordIsAt(L, StartAt, WordLength, 10, 'widestring') then KeywordKind := tkForbidden;
+      end;
     'x': if WordIsAt(L, StartAt, WordLength, 3, 'xor') then KeywordKind := tkXor;
   end;
 end;
