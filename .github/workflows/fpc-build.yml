@@ -908,12 +908,13 @@ jobs:
             "$RUNNER_TEMP/fpc-binaries/wsm_k6_disk" \
             "$RUNNER_TEMP/fpc-binaries/wsm_komora_tool" | tee "$RUNNER_TEMP/k6-summary.txt"
 
-      - name: Boot the kernel with temporary SATA disks (AHCI, read-only) and check the markers
+      - name: Boot the kernel with temporary SATA disks (AHCI) and check the markers
         run: |
           set -euo pipefail
           image="$RUNNER_TEMP/k6-kernel/wsm-k0-uefi.img"
           bash kernel/qemu-ahci.sh "$image" "$RUNNER_TEMP/k6-ahci-evidence" \
-            "$RUNNER_TEMP/fpc-binaries/wsm_k6_disk" | tee "$RUNNER_TEMP/k6-ahci-summary.txt"
+            "$RUNNER_TEMP/fpc-binaries/wsm_k6_disk" \
+            "$RUNNER_TEMP/fpc-binaries/wsm_komora_tool" | tee "$RUNNER_TEMP/k6-ahci-summary.txt"
 
       - name: Boot the kernel with a temporary NVMe disk (read-only) and check the markers
         run: |

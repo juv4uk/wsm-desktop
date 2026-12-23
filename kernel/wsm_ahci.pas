@@ -1,6 +1,6 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  K6: AHCI (SATA) лише для читання, freestanding FPC-зріз.
+  K6: AHCI (SATA), freestanding FPC-зріз.
 
   Навіщо: на машині власника (Gigabyte H170) SATA-диски сидять за контролером PCH із
   класом PCI 01:06:01. Модуль відповідає за клас і за можливості, які контролер сам
@@ -16,9 +16,11 @@
        тому ядро викликає її лише у віртуальній машині; на фізичному залізі це справа
        власника з чеклістом.
 
-  Лише читання за побудовою: у модулі немає жодної команди запису. Команди рівно дві:
-  IDENTIFY DEVICE ($EC) і READ DMA EXT ($25). Скидання HBA, COMRESET і спроби відновити
-  зависле обладнання не робляться: збій зупиняє двигун порту й повертає код помилки.
+  Запис лише з явного дозволу: порт після відкриття читає, а пише тільки після
+  WsmAhciAllowWrite (ядро дає його лише у віртуальній машині для власного тому Комори).
+  Команд рівно чотири: IDENTIFY DEVICE ($EC), READ DMA EXT ($25), WRITE DMA EXT ($35)
+  і FLUSH CACHE EXT ($EA). Скидання HBA, COMRESET і спроби відновити зависле
+  обладнання не робляться: збій зупиняє двигун порту й повертає код помилки.
 
   Не доведено цим модулем: поведінка справжнього PCH, 4Kn-диски (відхиляються),
   диски без LBA48 (відхиляються), порт-мультиплікатори, NCQ, переривання (опитування).
@@ -73,7 +75,8 @@ type
     aeNoLba48,           { пристрій без LBA48 }
     aeSectorSize,        { логічний сектор не 512 байтів }
     aeEmptyDevice,       { ємність 0 }
-    aeOutOfRange         { LBA за межами ємності }
+    aeOutOfRange,        { LBA за межами ємності }
+    aeReadOnly           { запис без дозволу WsmAhciAllowWrite }
   );
 
   TAhciMmioRead = function(Context: Pointer; Physical: QWord; Width: Byte;
@@ -122,6 +125,7 @@ type
     Budget: LongWord;           { скільки разів опитувати регістр до таймауту }
     Opened: Boolean;
     Failed: Boolean;
+    Writable: Boolean;          { лише після WsmAhciAllowWrite }
     Sectors: QWord;
     Model: string[40];
     LastError: TAhciError;
@@ -143,10 +147,20 @@ function WsmAhciPortOpen(var H: TAhciHba; Port: LongWord; Mem: PByte; MemPhys: Q
 function WsmAhciReadSector(var D: TAhciDisk; Lba: QWord; var Buffer: TBlockBuffer;
   out Error: TAhciError): Boolean;
 
+{ Дозволити запис на вже відкритому порту. Без цього запис відмовляє з aeReadOnly. }
+procedure WsmAhciAllowWrite(var D: TAhciDisk);
+
+{ Записати один сектор (512 байтів) за LBA48. }
+function WsmAhciWriteSector(var D: TAhciDisk; Lba: QWord; const Buffer: TBlockBuffer;
+  out Error: TAhciError): Boolean;
+
+{ Виштовхнути кеш диска на носій. Лише з дозволом на запис. }
+function WsmAhciFlush(var D: TAhciDisk; out Error: TAhciError): Boolean;
+
 { Зупинити двигун порту й лишити його тихим. Безпечно викликати двічі. }
 procedure WsmAhciPortClose(var D: TAhciDisk);
 
-{ Блоковий пристрій лише для читання: WriteBlock і Flush порожні. }
+{ Блоковий пристрій. WriteBlock і Flush порожні, доки запис не дозволено. }
 procedure WsmAhciAsBlockDevice(var D: TAhciDisk; out Dev: TBlockDevice);
 
 implementation
@@ -176,6 +190,8 @@ const
 
   ATA_IDENTIFY = $EC;
   ATA_READ_DMA_EXT = $25;
+  ATA_WRITE_DMA_EXT = $35;
+  ATA_FLUSH_EXT = $EA;
 
 function Rd(const H: TAhciHba; Off: LongWord; out V: LongWord): Boolean;
 begin
@@ -451,14 +467,14 @@ begin
   Result := Word(P[Off]) or (Word(P[Off + 1]) shl 8);
 end;
 
-{ Виконує одну команду в слоті 0 з одним PRDT на DataOff (512 байтів). }
+{ Виконує одну команду в слоті 0: один PRDT на DataOff (512 байтів), FLUSH без даних. }
 function RunCommand(var D: TAhciDisk; Cmd: Byte; Lba: QWord; Count: Word;
   DataOff: LongWord; out Error: TAhciError): Boolean;
 var
   H: PAhciHba;
   Ct, Fis: PByte;
   CtPhys, DataPhys: QWord;
-  V, Tfd, Isr, N: LongWord;
+  V, Tfd, Isr, N, Flags, Bytes: LongWord;
 begin
   Result := False;
   Error := aeNone;
@@ -482,8 +498,16 @@ begin
   end;
   CtPhys := D.MemPhys + O_CT;
   DataPhys := D.MemPhys + DataOff;
-  { Заголовок команди, слот 0: CFL = 5 слів, читання (W = 0), один запис PRDT. }
-  Put32(D.Mem, O_CLB + 0, 5 or (1 shl 16));
+  { Заголовок команди, слот 0: CFL = 5 слів, біт W для запису, число записів PRDT. }
+  Flags := 5;
+  Bytes := 512;
+  if Cmd = ATA_WRITE_DMA_EXT then
+    Flags := Flags or (1 shl 6);
+  if Cmd = ATA_FLUSH_EXT then
+    Bytes := 0
+  else
+    Flags := Flags or (1 shl 16);
+  Put32(D.Mem, O_CLB + 0, Flags);
   Put32(D.Mem, O_CLB + 4, 0);
   Put32(D.Mem, O_CLB + 8, LongWord(CtPhys and $FFFFFFFF));
   Put32(D.Mem, O_CLB + 12, LongWord(CtPhys shr 32));
@@ -497,7 +521,7 @@ begin
   Fis[4] := Byte(Lba and $FF);
   Fis[5] := Byte((Lba shr 8) and $FF);
   Fis[6] := Byte((Lba shr 16) and $FF);
-  if Cmd = ATA_READ_DMA_EXT then
+  if (Cmd = ATA_READ_DMA_EXT) or (Cmd = ATA_WRITE_DMA_EXT) then
     Fis[7] := $40;                        { режим LBA }
   Fis[8] := Byte((Lba shr 24) and $FF);
   Fis[9] := Byte((Lba shr 32) and $FF);
@@ -508,7 +532,9 @@ begin
   Put32(Ct, 128 + 4, LongWord(DataPhys shr 32));
   Put32(Ct, 128 + 8, 0);
   Put32(Ct, 128 + 12, 511);               { DBC = байтів - 1, без переривання }
-  FillChar((D.Mem + DataOff)^, 512, 0);
+  { Буфер запису вже заповнив той, хто викликав; решта команд чекає дані від диска. }
+  if (Cmd = ATA_READ_DMA_EXT) or (Cmd = ATA_IDENTIFY) then
+    FillChar((D.Mem + DataOff)^, 512, 0);
   Fence(H^);
   if (not WrP(H^, D.Port, P_IS, $FFFFFFFF)) or (not WrP(H^, D.Port, P_SERR, $FFFFFFFF)) or
     (not WrP(H^, D.Port, P_CI, 1)) then
@@ -574,9 +600,9 @@ begin
     Error := aeSataError;
     Exit;
   end;
-  { Пристрій мав передати рівно сектор. }
+  { Пристрій мав передати рівно сектор, а FLUSH нічого. }
   if (LongWord(D.Mem[O_CLB + 4]) or (LongWord(D.Mem[O_CLB + 5]) shl 8) or
-    (LongWord(D.Mem[O_CLB + 6]) shl 16) or (LongWord(D.Mem[O_CLB + 7]) shl 24)) <> 512 then
+    (LongWord(D.Mem[O_CLB + 6]) shl 16) or (LongWord(D.Mem[O_CLB + 7]) shl 24)) <> Bytes then
   begin
     Poison(D, aeShortTransfer);
     Error := aeShortTransfer;
@@ -792,6 +818,59 @@ begin
   Result := True;
 end;
 
+procedure WsmAhciAllowWrite(var D: TAhciDisk);
+begin
+  D.Writable := D.Opened and not D.Failed;
+end;
+
+{ Спільні умови запису й FLUSH: відкритий здоровий порт і дозвіл. }
+function MayWrite(const D: TAhciDisk; out Error: TAhciError): Boolean;
+begin
+  Error := aeNone;
+  if (D.Hba = nil) or (not D.Opened) or D.Failed then
+    Error := aeNotOpen
+  else if not D.Writable then
+    Error := aeReadOnly;
+  Result := Error = aeNone;
+end;
+
+function WsmAhciWriteSector(var D: TAhciDisk; Lba: QWord; const Buffer: TBlockBuffer;
+  out Error: TAhciError): Boolean;
+begin
+  Result := False;
+  if not MayWrite(D, Error) then
+    Exit;
+  if Lba >= D.Sectors then
+  begin
+    Error := aeOutOfRange;
+    Exit;
+  end;
+  Move(Buffer[0], (D.Mem + O_DATA)^, WSM_BLOCK_SIZE);
+  Result := RunCommand(D, ATA_WRITE_DMA_EXT, Lba, 1, O_DATA, Error);
+end;
+
+function WsmAhciFlush(var D: TAhciDisk; out Error: TAhciError): Boolean;
+begin
+  Result := False;
+  if not MayWrite(D, Error) then
+    Exit;
+  Result := RunCommand(D, ATA_FLUSH_EXT, 0, 0, O_DATA, Error);
+end;
+
+function BlockWrite(Context: Pointer; Index: QWord; const Buffer: TBlockBuffer): Boolean;
+var
+  E: TAhciError;
+begin
+  Result := WsmAhciWriteSector(PAhciDisk(Context)^, Index, Buffer, E);
+end;
+
+function BlockFlush(Context: Pointer): Boolean;
+var
+  E: TAhciError;
+begin
+  Result := WsmAhciFlush(PAhciDisk(Context)^, E);
+end;
+
 function BlockRead(Context: Pointer; Index: QWord; var Buffer: TBlockBuffer): Boolean;
 var
   E: TAhciError;
@@ -806,8 +885,11 @@ begin
   Dev.BlockSize := WSM_BLOCK_SIZE;
   Dev.Context := @D;
   Dev.ReadBlock := @BlockRead;
-  Dev.WriteBlock := nil;
-  Dev.Flush := nil;
+  if D.Writable then
+  begin
+    Dev.WriteBlock := @BlockWrite;
+    Dev.Flush := @BlockFlush;
+  end;
 end;
 
 end.
