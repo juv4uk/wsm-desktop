@@ -336,10 +336,6 @@
 **Висновок цього зіставлення:** технічна перевага в аналізі не замінює людської компетенції та підзвітності. Система може допомагати побачити ризик, але не повинна самостійно створювати собі право вирішувати, чиї права можна відсунути.
 
 
-- [UNESCO — Recommendation on the Ethics of Artificial Intelligence](https://www.unesco.org/en/legal-affairs/recommendation-ethics-artificial-intelligence), 23.11.2021: остаточне людське визначення для незворотних рішень і рішень про життя та смерть; людська відповідальність і можливість оскарження.
-- [Рада Європи — Framework Convention on Artificial Intelligence (CETS № 225)](https://rm.coe.int/1680afae3c), 2024: гідність, автономія, нагляд, засоби захисту та процедурні гарантії.
-- [OECD — AI Principles](https://www.oecd.org/en/topics/ai-principles.html), оновлено 2024: людські права й автономія, нагляд, підзвітність, простежуваність і можливість безпечно зупинити систему.
-
 ## Джерела
 
 - [Science Fiction Encyclopedia — Laws of Robotics](https://sf-encyclopedia.com/entry/laws_of_robotics), оновлено 05.08.2021: походження та місце нульового закону в художньому циклі Азімова.
