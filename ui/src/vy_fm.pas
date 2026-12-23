@@ -734,24 +734,38 @@ begin
 end;
 
 { Прибирає з байтів те, що зіпсувало б екран: табуляція стає чотирма
-  проміжками, керівні символи - "*". Байти старші за 127 це літери KOI8-U,
-  вони лишаються собою: внутрішній текст Вишні - KOI8-U, а не UTF-8.
+  проміжками, керівні символи - "*". Байти старші за 127 лишаються собою.
+  Рядок заповнюється байтами на місці: приклеювання по одному символу просить
+  перетворення кодувань, а в ядрі його нема, і кожна літера ставала б "?".
   Нуль (двійковий вміст) відстежує OpenView. }
 function CleanKoi8U(const S: string): string;
 var
-  I: LongInt;
+  I, N, K: LongInt;
   C: Byte;
 begin
-  Result := '';
+  N := Length(S);
+  for I := 1 to Length(S) do
+    if S[I] = #9 then
+      Inc(N, 3);
+  SetLength(Result, N);
+  K := 0;
   for I := 1 to Length(S) do
   begin
     C := Ord(S[I]);
     if C = 9 then
-      Result := Result + '    '
-    else if (C < 32) or (C = 127) then
-      Result := Result + '*'
+      for N := 1 to 4 do
+      begin
+        Inc(K);
+        Result[K] := ' ';
+      end
     else
-      Result := Result + Chr(C);
+    begin
+      Inc(K);
+      if (C < 32) or (C = 127) then
+        Result[K] := '*'
+      else
+        Result[K] := S[I];
+    end;
   end;
 end;
 
