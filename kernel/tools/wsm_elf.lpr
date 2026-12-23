@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 {
   Те, що збірці ядра потрібно від od, nm та objcopy, своїми засобами (ELF64 LE):
 

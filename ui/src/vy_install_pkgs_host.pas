@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 {
   Host-читач пакетів покоління для вікна інсталятора (#1654, #1651).
 

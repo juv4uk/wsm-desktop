@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 Vyshnia authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 { Самотест ромбічних іконок: малюнок і маска силуету. }
 program vy_icons_rhombic_selftest;
 

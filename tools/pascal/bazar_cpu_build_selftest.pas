@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 {
   Самотест bazar_cpu_build: вибір профілю -Cp/-Op/-Cf, ключ кешу, обмежена
   компіляція.

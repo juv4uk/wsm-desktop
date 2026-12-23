@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 Vyshnia authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 { Самотест wsm.paging: тотожні таблиці сторінок ядра x86_64 у пам'яті програми.
   Нічого не вмикає, CR3 не пише, пристроїв не торкається. Перевіряє, що збудовані
   записи містять саме фізичні адреси арени (зокрема коли вказівник і фізична

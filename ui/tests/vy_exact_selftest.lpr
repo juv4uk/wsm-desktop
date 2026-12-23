@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 {
   Самотест точного значення (vy_exact, ADR 0046). Перевіряє інваріанти
   MakeNumber, розширення щабля драбини, названі відмови й обидві канонічні

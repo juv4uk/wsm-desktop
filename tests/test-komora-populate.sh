@@ -1,6 +1,6 @@
 #!/bin/sh
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
-# SPDX-FileCopyrightText: 2026 WSM Desktop authors
+# SPDX-FileCopyrightText: 2026 AHAPXICT
 #
 # ADR 0044, P2: wsm-komora populate записує "Комору" у розділ /bazar GPT-образу з реальних тек.
 # Незалежна перевірка: розташування розділу з sfdisk (не з нашого коду), вміст читає shell-читач

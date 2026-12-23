@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 Vyshnia authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 {
   bazar-source: перевірка й розгортання пакетів з теки-джерела (носій або checkout гілки
   bazar-cache). Інструмент збірки й приймання, не інтерфейс користувача: людина встановлює з вікна.

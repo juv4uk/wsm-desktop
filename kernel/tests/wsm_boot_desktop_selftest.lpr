@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 Vyshnia authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 { Самотест wsm.boot_desktop: коди повернення при малюванні столу з BootInfo.
   Кадровий буфер - масив у пам'яті, відеокарти не торкаємось. }
 program wsm_boot_desktop_selftest;

@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 Vyshnia authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 { Самотест NarInfoRender: NAR і transport hashes/sizes, canonical fields,
   bounded input та захист від CR/LF injection. }
 program bazar_narinfo_render_selftest;

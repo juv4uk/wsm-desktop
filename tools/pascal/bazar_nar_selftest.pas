@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 Vyshnia authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 { Самотест bazar_nar: кодування рядка в NAR - 8 байтів довжини молодшим
   байтом уперед, самі байти, добивання нулями до межі 8. }
 program bazar_nar_selftest;

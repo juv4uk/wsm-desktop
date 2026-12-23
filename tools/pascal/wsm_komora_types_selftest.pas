@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 { Самотест формату "Комора" (P0): розміри й зміщення кожної структури, магії, порядок
   байтів і байтовий вектор слота, обчислений окремо (не цим кодом). Кожен байт слота
   зіпсовано по черзі: чинний слот має змінити хеш. }

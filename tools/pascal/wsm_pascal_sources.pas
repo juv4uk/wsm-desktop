@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 Vyshnia authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 { Тримає Pascal-джерела у контракті, на який розраховує збирання.
 
   Free Pascal скомпілює файл без ліцензійної шапки, без директиви режиму й без

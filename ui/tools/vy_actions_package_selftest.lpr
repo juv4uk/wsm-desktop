@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 Vyshnia authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 program vy_actions_package_selftest;
 {$mode objfpc}{$H+}{$CODEPAGE UTF8}
 uses SysUtils, vy_actions, vy_actions_package, vy_card, vy_cmd, vy_events, cwstring;

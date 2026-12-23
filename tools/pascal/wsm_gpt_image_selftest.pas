@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 { Самотест запису й перевірки GPT у файл-образі (#1653): вектори CRC32 і GUID,
   відтворюваність, відмови для пристроїв і некоректних записів, кожне окреме
   пошкодження структури має бути виявлене. }

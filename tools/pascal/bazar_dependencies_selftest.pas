@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 Vyshnia authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 { Самотест bazar_dependencies.ReadWhole: відсутній файл, звичайний,
   порожній, завеликий і KOI8-U package.card. Працює лише в тимчасовому каталозі. }
 program bazar_dependencies_selftest;

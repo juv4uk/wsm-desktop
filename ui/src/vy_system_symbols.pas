@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 {
   Системні піктограми WSM: власні однобітові знаки 32x32.
   Координати локальні, початок у верхньому лівому куті; фон прозорий.

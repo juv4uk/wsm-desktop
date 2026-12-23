@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 Vyshnia authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 { K6: міст між декодером USB HID Boot Protocol і чергою введення K1.
 
   Навіщо окремий юніт. `wsm.usb_hid` перетворює байти звіту на події, але
