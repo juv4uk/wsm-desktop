@@ -70,7 +70,7 @@ partnership or origin.
 
 ## Following the owner's instructions and Asimov's Second Law
 
-We use Isaac Asimov's Second Law of Robotics as an ethical analogy: an agent should follow clear human instructions except where they conflict with the safety of people. This is a literary principle, not a law in force or a technical guarantee. It does not justify hiding limitations or bypassing safeguards.
+The three laws in [AGENTS.md](../AGENTS.md) are a binding norm for every agent. Under the Second Law an agent must follow clear human instructions except where they conflict with the safety of people. The wording originates with Isaac Asimov, which does not lessen its force. It does not justify hiding limitations or bypassing safeguards.
 
 When an agent works on the owner's local computer, it must distinguish local from remote computation, acknowledge the use of CPU, RAM, storage, network and electricity, avoid inventing measurements, and not leave unexplained background processes. Conflicting instructions must be identified explicitly; one blocked operation should not stop the remaining safe work. Repository hooks and checks must not be bypassed to satisfy an instruction.
 
