@@ -731,25 +731,59 @@ end;
 function BuiltinIs(Node: TAstNodeId; Spelling: PChar): Boolean; forward;
 
 function TypeByName(Offset, Length: LongInt): TTypeId;
+var
+  First: Char;
 begin
   Result := ttNone;
-  if WordIs(Offset, Length, 'byte') then Result := ttByte
-  else if WordIs(Offset, Length, 'word') then Result := ttWord
-  else if WordIs(Offset, Length, 'longword') then Result := ttLongWord
-  else if WordIs(Offset, Length, 'cardinal') then Result := ttLongWord
-  else if WordIs(Offset, Length, 'qword') then Result := ttQWord
-  else if WordIs(Offset, Length, 'shortint') then Result := ttShortInt
-  else if WordIs(Offset, Length, 'smallint') then Result := ttSmallInt
-  else if WordIs(Offset, Length, 'longint') then Result := ttLongInt
-  else if WordIs(Offset, Length, 'integer') then Result := ttLongInt
-  else if WordIs(Offset, Length, 'int64') then Result := ttInt64
-  else if WordIs(Offset, Length, 'boolean') then Result := ttBoolean
-  else if WordIs(Offset, Length, 'char') then Result := ttChar
-  else if WordIs(Offset, Length, 'ansichar') then Result := ttChar
-  else if WordIs(Offset, Length, 'dword') then Result := ttLongWord
-  else if WordIs(Offset, Length, 'sizeint') then Result := ttInt64
-  else if WordIs(Offset, Length, 'ptrint') then Result := ttInt64
-  else if WordIs(Offset, Length, 'ptruint') then Result := ttQWord;
+  { Спершу відсіюємо за першою літерою й довжиною, як KeywordKind лексера.
+    Раніше це був ланцюжок із 17 викликів WordIs: кожен виклик платив за
+    call, пролог і прохід по слову, а до збігу доходили одиниці. Тепер
+    літера вибирає гілку одним переходом, а довжина - другим, тож до
+    порівняння літер доходять лише кандидати тієї самої довжини.
+    Набір слів, їхні типи й підсумковий ttNone для решти імені ті самі:
+    17 кандидатів звірено побітово з попередньою версією на кожному імені
+    корпусу. Length <= 0 і раніше давало ttNone (WordIs вимагає
+    Spelling[Length] = #0), тож і тут дає його саме вираз. }
+  if Length <= 0 then
+    Exit;
+  First := LowerChar(Text[Offset]);
+  case First of
+    'a': if WordIs(Offset, Length, 'ansichar') then Result := ttChar;
+    'b':
+      case Length of
+        4: if WordIs(Offset, Length, 'byte') then Result := ttByte;
+        7: if WordIs(Offset, Length, 'boolean') then Result := ttBoolean;
+      end;
+    'c':
+      case Length of
+        4: if WordIs(Offset, Length, 'char') then Result := ttChar;
+        8: if WordIs(Offset, Length, 'cardinal') then Result := ttLongWord;
+      end;
+    'd': if WordIs(Offset, Length, 'dword') then Result := ttLongWord;
+    'i':
+      case Length of
+        5: if WordIs(Offset, Length, 'int64') then Result := ttInt64;
+        7: if WordIs(Offset, Length, 'integer') then Result := ttLongInt;
+      end;
+    'l':
+      case Length of
+        7: if WordIs(Offset, Length, 'longint') then Result := ttLongInt;
+        8: if WordIs(Offset, Length, 'longword') then Result := ttLongWord;
+      end;
+    'p':
+      case Length of
+        6: if WordIs(Offset, Length, 'ptrint') then Result := ttInt64;
+        7: if WordIs(Offset, Length, 'ptruint') then Result := ttQWord;
+      end;
+    'q': if WordIs(Offset, Length, 'qword') then Result := ttQWord;
+    's':
+      case Length of
+        7: if WordIs(Offset, Length, 'sizeint') then Result := ttInt64;
+        8: if WordIs(Offset, Length, 'shortint') then Result := ttShortInt
+           else if WordIs(Offset, Length, 'smallint') then Result := ttSmallInt;
+      end;
+    'w': if WordIs(Offset, Length, 'word') then Result := ttWord;
+  end;
 end;
 
 { Тип з вузла akNamedType; ttNone, якщо це не простий вбудований тип. }
