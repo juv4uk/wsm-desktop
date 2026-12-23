@@ -716,6 +716,33 @@ var
   A, B: Char;
 begin
   AsmTokenIsWord := False;
+  { Швидка відмова за першою літерою - той самий прийом, що й у
+    WordIsAt лексера. Ланцюжки IsAsmNoOperandInstruction та
+    IsAsmBinaryInstruction перебирають до 48 кандидатів на кожен токен
+    асемблера, і кожен кандидат спершу сканував свій літерал до #0, щоб
+    дізнатися довжину (2 939 200 викликів на 400 розборів
+    kernel/src/wsm.kernel_irq.pas, 14 % часу розбору за gprof). Перша
+    літера збігається у ~1/26 кандидатів, тож для решти скан літерала не
+    потрібен зовсім: одне завантаження байта джерела й одне порівняння.
+    Тіло нижче не змінене: перша літера в циклі перевіряється ще раз, і
+    на тих кандидатах, що дожили, це те саме порівняння, що й раніше.
+    Token.Length > 0 - щоб читати байт джерела лише тоді, коли він
+    справді належить лексемі: порожня лексема йде старим шляхом і
+    повертає те саме, що й доти. }
+  if Token.Length > 0 then
+  begin
+    if (Token.Offset < 0) or
+       (Token.Offset + Token.Length > P.Lexer.SourceLength) then
+      Exit;
+    A := P.Lexer.Source[Token.Offset];
+    B := Expected[0];
+    if (A >= 'A') and (A <= 'Z') then
+      A := Chr(Ord(A) + 32);
+    if (B >= 'A') and (B <= 'Z') then
+      B := Chr(Ord(B) + 32);
+    if A <> B then
+      Exit;
+  end;
   ExpectedLength := 0;
   while Expected[ExpectedLength] <> #0 do
     Inc(ExpectedLength);
