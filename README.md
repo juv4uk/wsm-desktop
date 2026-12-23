@@ -162,10 +162,10 @@ APPLY ще немає; фізичні диски не змінюються. Ме
 
 Наш підтверджений оригінальний авторський внесок - під **ВОЛЬНОСТЯМИ** ([LICENSE](LICENSE)). Чужий код, upstream, форки, vendor, submodule, залежності, тексти, дані, моделі, ваги та медіа лишаються під своїми ліцензіями, attribution і NOTICE. Кореневий LICENSE не перелицензовує автоматично все дерево.
 
-Переваги ВОЛЬНОСТІ за задумом: вільне користування, вивчення, зміна та творення нового; взаємність волі; рівність автора й користувача; недопущення влади над наступником; прагнення до більшої свободи й меншої залежності; короткий людський текст. Це цінності, не окремі юридичні гарантії.
+Переваги ВОЛЬНОСТЕЙ за задумом: вільне користування, вивчення, зміна та творення нового; взаємність волі; рівність автора й користувача; недопущення влади над наступником; прагнення до більшої свободи й меншої залежності; короткий людський текст. Усе сказано в самому LICENSE.
 
-Не називай ВОЛЬНОСТІ MIT/GPL/Apache, copyleft, public domain, OSI-approved або стандартним SPDX ID. Не домислюй patent grant, warranties, liability, termination, sublicensing, source disclosure, share-alike чи галузеві заборони. Не застосовуй нератифіковані VEPL/HFL-чернетки. Не змінюй LICENSE/VOLNOST.md без прямого рішення власника.
+Не називай ВОЛЬНОСТІ MIT/GPL/Apache, copyleft, public domain, OSI-approved або стандартним SPDX ID. Не домислюй patent grant, warranties, liability, termination, sublicensing, source disclosure, share-alike чи галузеві заборони. Не застосовуй нератифіковані VEPL/HFL-чернетки. Не змінюй LICENSE без прямого рішення власника.
 
 Див. docs/LICENSING.md, REUSE.toml та LICENSES/: LicenseRef-VOLNOSTI застосовувати лише до власних файлів, сторонні package/driver/firmware/SDK та upstream матеріали зберігають свої умови.
 
-Повний алгоритм, переваги та межі: [політика ВОЛЬНОСТІ та авторства](https://github.com/juv4uk/ecosystem/blob/master/docs/policy/VOLNOST-AND-AUTHORSHIP.md).
+Повний алгоритм, переваги та межі: [політика ВОЛЬНОСТЕЙ та авторства](https://github.com/juv4uk/pravda/blob/master/docs/LICENSING-POLICY.md).
