@@ -326,6 +326,10 @@ var
   CompilingModule: LongInt;
   Buffer: ^TImage;
   Size: LongInt;
+  { Дескриптор, у який пише поточний Write/WriteLn: 1 - StdOut, 2 - StdErr.
+    Обидва - Text-змінні RTL, яких у підмножині немає, тож ім'я файлу
+    розпізнається в місці виклику, а не як звичайний вираз. }
+  WriteFd: LongInt = 1;
   { Зсув у буфері, де стоїть 8-байтова адреса кінця .bss (mov r15, imm64).
     Адреса відома лише після заголовка, тож поле дописується в кінці.
     -1 - полів немає (ціль UEFI або глобальних змінних не було). }
@@ -6205,11 +6209,11 @@ end;
 
 { ---------- вбудовані Write і WriteLn ---------- }
 
-{ Записати Length байтів за адресою в rsi у stdout: write(1, rsi, Length). }
+{ Записати Length байтів за адресою в rsi у WriteFd: write(fd, rsi, Length). }
 procedure EmitWriteSyscall(Length: LongInt);
 begin
   Emit($BA); EmitNumber(QWord(Length), 4);   { mov edx, Length }
-  Emit($BF); EmitNumber(1, 4);               { mov edi, 1 }
+  Emit($BF); EmitNumber(QWord(WriteFd), 4);  { mov edi, WriteFd }
   Emit($B8); EmitNumber(1, 4);               { mov eax, 1 - write }
   Emit2($0F, $05);                           { syscall }
 end;
@@ -6268,7 +6272,7 @@ begin
   Emit3($4C, $89, $CE);                      { mov rsi, r9 - початок цифр }
   Emit3($4C, $89, $C2);                      { mov rdx, r8 - кінець буфера }
   Emit3($48, $29, $F2);                      { sub rdx, rsi - довжина }
-  Emit($BF); EmitNumber(1, 4);               { mov edi, 1 }
+  Emit($BF); EmitNumber(QWord(WriteFd), 4);               { mov edi, WriteFd }
   Emit($B8); EmitNumber(1, 4);               { mov eax, 1 }
   Emit2($0F, $05);                           { syscall }
   Emit4($48, $83, $C4, 40);                  { add rsp, 40 }
@@ -6280,7 +6284,7 @@ begin
   Emit3($0F, $B6, $10);                      { movzx edx, byte [rax] }
   Emit3($48, $FF, $C0);                      { inc rax - байти йдуть за [0] }
   Emit3($48, $89, $C6);                      { mov rsi, rax }
-  Emit($BF); EmitNumber(1, 4);               { mov edi, 1 }
+  Emit($BF); EmitNumber(QWord(WriteFd), 4);               { mov edi, WriteFd }
   Emit($B8); EmitNumber(1, 4);               { mov eax, 1 }
   Emit2($0F, $05);                           { syscall }
 end;
@@ -6295,7 +6299,7 @@ begin
   Skip := Jump($0F, $84);                    { je Skip - nil }
   Emit4($48, $8B, $50, $F8);                 { mov rdx, [rax-8] }
   Emit3($48, $89, $C6);                      { mov rsi, rax }
-  Emit($BF); EmitNumber(1, 4);               { mov edi, 1 }
+  Emit($BF); EmitNumber(QWord(WriteFd), 4);               { mov edi, WriteFd }
   Emit($B8); EmitNumber(1, 4);               { mov eax, 1 - write }
   Emit2($0F, $05);                           { syscall }
   Land(Skip);
@@ -6315,7 +6319,7 @@ begin
   Emit3($48, $FF, $C2);                      { inc rdx }
   JumpBack($E9, 0, Again);                   { jmp - наступний байт }
   Land(Done);
-  Emit($BF); EmitNumber(1, 4);               { mov edi, 1 }
+  Emit($BF); EmitNumber(QWord(WriteFd), 4);               { mov edi, WriteFd }
   Emit($B8); EmitNumber(1, 4);               { mov eax, 1 - write }
   Emit2($0F, $05);                           { syscall }
 end;
@@ -6327,7 +6331,7 @@ begin
   Emit3($88, $04, $24);                      { mov [rsp], al }
   Emit3($48, $89, $E6);                      { mov rsi, rsp }
   Emit($BA); EmitNumber(1, 4);               { mov edx, 1 }
-  Emit($BF); EmitNumber(1, 4);               { mov edi, 1 }
+  Emit($BF); EmitNumber(QWord(WriteFd), 4);               { mov edi, WriteFd }
   Emit($B8); EmitNumber(1, 4);               { mov eax, 1 }
   Emit2($0F, $05);                           { syscall }
   Emit4($48, $83, $C4, 8);                   { add rsp, 8 }
@@ -6390,7 +6394,27 @@ begin
     Fail(ceUnsupported, Node);
     Exit;
   end;
+  WriteFd := 1;
   Arg := Argument;
+  { Перший аргумент може бути файлом виводу: WriteLn(StdErr, X). StdErr і
+    StdOut - це Text-змінні RTL, а Text у підмножині немає, тож як звичайний
+    вираз ім'я дійшло б до Designator і дало б ceUnknownName. Приймаємо саме
+    ці два імені тут, як імена файлів, і пишемо в їхні дескриптори. }
+  if Arg >= 0 then
+  begin
+    Inner := Arg;
+    while (Inner >= 0) and (Tree^.Nodes[Inner].Kind = akExpression) do
+      Inner := Tree^.Nodes[Inner].LastChild;
+    if (Inner >= 0) and (Tree^.Nodes[Inner].Kind = akIdentifier) then
+    begin
+      if NameIs(Inner, 'stderr') or NameIs(Inner, 'stdout') then
+      begin
+        if NameIs(Inner, 'stderr') then
+          WriteFd := 2;
+        Arg := Tree^.Nodes[Arg].NextSibling;
+      end;
+    end;
+  end;
   while (Arg >= 0) and (Failure = ceNone) do
   begin
     Inner := Arg;
