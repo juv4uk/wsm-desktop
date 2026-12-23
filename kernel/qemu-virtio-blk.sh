@@ -200,7 +200,8 @@ run state "$OUT/state.disk" ""
 need state 'WSM-K5 KOMORA boots=1' 'first boot committed a new generation'
 cp "$OUT/state.serial.txt" "$OUT/state-first.serial.txt"
 run state "$OUT/state.disk" ""
-need state 'WSM-K5 KOMORA status=opened generation=2 ' 'second boot opened the generation the first one wrote'
+need state 'WSM-K5 KOMORA status=opened generation=3 ' 'second boot opened the generations the first one wrote (boots and home)'
+need state 'WSM-K5 FILES count=1' 'the home file is still there'
 need state 'WSM-K5 KOMORA boots=2' 'the counter survived the reboot'
 never state 'WSM-EXCEPTION' 'no CPU exception while writing Komora'
 
