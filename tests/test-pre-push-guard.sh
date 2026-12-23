@@ -54,11 +54,11 @@ printf '%s\n' 'fix: ordinary owner change' > "$tmp/valid-message"
 sh "$commit_msg" "$tmp/valid-message"
 printf '%s\n' 'fix: AHAPXICT' > "$tmp/invalid-message"
 if sh "$commit_msg" "$tmp/invalid-message" >"$tmp/commit-msg.out" 2>&1; then
-  echo 'FAIL commit-msg accepted the Git display name in the message' >&2
+  echo 'FAIL commit-msg accepted the author name in the message' >&2
   exit 1
 fi
-grep -Fq 'owner Git display name belongs in Author/Committer metadata' "$tmp/commit-msg.out"
-printf '%s\n' 'PASS commit-msg keeps the Git display name in metadata, not messages'
+grep -Fq 'the author name AHAPXICT belongs in README' "$tmp/commit-msg.out"
+printf '%s\n' 'PASS commit-msg keeps the author name out of messages'
 
 # Automated co-author and promotional lines are removed before a new commit is stored.
 cat > "$tmp/automated-message" <<'EOF'
@@ -248,7 +248,7 @@ git -C "$repo" reset -q --hard "$good_head"
 printf '%s\n' bad > "$repo/code-label-message.txt"
 git -C "$repo" add code-label-message.txt
 owner_commit commit -qm 'message contains AHAPXICT'
-expect_push_rejected code-label-message 'puts the owner Git display name in the message'
+expect_push_rejected code-label-message 'puts the author name AHAPXICT in the message'
 
 # A real push automatically cleans every outgoing message, preserves file data,
 # author/committer metadata, and succeeds on the next push attempt.
