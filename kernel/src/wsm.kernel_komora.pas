@@ -273,8 +273,6 @@ begin
   Generation := 0;
   RingCount := 0;
   VolumeOpen := False;
-  { Дозвіл на запис належить тому, а не попередньо відкритому. }
-  StateFound := False;
   FillChar(Volume, SizeOf(Volume), 0);
   FillChar(Source, SizeOf(Source), 0);
 
@@ -315,6 +313,7 @@ begin
     Exit(KmErrArg);
 
   FillChar(DeviceSource, SizeOf(DeviceSource), 0);
+  StateFound := False;
   DeviceSource.ReadSector := @ReadVirtioSector;
   DeviceSource.WriteSector := @WriteVirtioSector;
   DeviceSource.Flush := @FlushVirtio;
