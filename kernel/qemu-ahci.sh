@@ -4,7 +4,7 @@
 # K6: приймальня AHCI (SATA) у QEMU. Завантажує справжній образ ядра (OVMF + TCG)
 # з тимчасовими дисками й перевіряє маркери серіалу та те, що файли дисків не змінились.
 #
-#   bash kernel/qemu-ahci.sh <wsm-k0-uefi.img> <каталог-артефактів> <шлях-до-wsm_k6_disk>
+#   bash kernel/qemu-ahci.sh <wsm-k0-uefi.img> <каталог-артефактів> <шлях-до-wsm_k6_disk> <шлях-до-wsm_komora_tool>
 #
 # Змінні: OVMF_CODE, OVMF_VARS (типово Debian/Ubuntu `ovmf`), QEMU (типово qemu-system-x86_64).
 #
@@ -16,6 +16,8 @@
 #              регістрів: жодного IDENTIFY, жодного читання, жодних записів у регістри портів.
 #              Це шлях, яким ядро піде на справжньому H170.
 #   foreign    диск без кадру WSMB: читання проходить, кадру немає, файл не змінився.
+#   store      диск стану «Комори» на SATA, VirtIO немає: два запуски поспіль, лічильник
+#              запусків росте 1 -> 2 (WRITE DMA EXT і FLUSH CACHE EXT), диск змінився.
 #   absent     машина без AHCI (q35,sata=off, образ ядра на NVMe): status=absent, стіл піднявся.
 #
 # Це доводить поведінку емульованого контролера QEMU, а не фізичного заліза.
@@ -31,6 +33,8 @@ LIMIT="${K6_TIMEOUT:-120}"
 
 [[ -s "$IMAGE" ]] || { echo "K6-AHCI-QEMU-FAIL: no kernel image: $IMAGE" >&2; exit 1; }
 [[ -x "$DISKTOOL" ]] || { echo "K6-AHCI-QEMU-FAIL: no disk tool: $DISKTOOL" >&2; exit 1; }
+KOMORATOOL="${4:?usage: qemu-ahci.sh IMAGE OUTDIR DISKTOOL KOMORATOOL}"
+[[ -x "$KOMORATOOL" ]] || { echo "K6-AHCI-QEMU-FAIL: no komora tool: $KOMORATOOL" >&2; exit 1; }
 [[ -r "$OVMF_CODE" && -r "$OVMF_VARS" ]] || { echo "K6-AHCI-QEMU-FAIL: OVMF not found" >&2; exit 1; }
 mkdir -p "$OUT"
 failures=0
@@ -183,6 +187,26 @@ need foreign 'WSM-K6 AHCI port=2 FRAME=NONE' 'no WSMB frame reported'
 need foreign 'WSM-K6 AHCI status=done disks=2 read=2' 'disks read, no frame needed'
 cmp -s "$OUT/foreign.disk" "$OUT/foreign.disk.before" \
   && pass "foreign: disk file is byte-identical" || fail "foreign: disk file changed"
+
+# ---- store (налаштування й лічильник на SATA-диску) ----
+"$KOMORATOOL" make-state "$OUT/store.disk" 16
+cp "$OUT/store.disk" "$OUT/store.disk.before"
+run store1 "$OUT/store.disk" qemu64 q35 ahci
+need store1 'WSM-K5 KOMORA sata port=2 generation=[0-9]+ rings=[0-9]+' 'the store volume is found on the SATA disk'
+need store1 'WSM-K5 KOMORA boots=1' 'first boot is counted'
+never store1 'KOMORA write=fail' 'the commit succeeded'
+never store1 'WSM-EXCEPTION' 'no CPU exception'
+cmp -s "$OUT/store.disk" "$OUT/store.disk.before" \
+  && fail "store1: disk file did not change" || pass "store1: the disk was written"
+run store2 "$OUT/store.disk" qemu64 q35 ahci
+need store2 'WSM-K5 KOMORA boots=2' 'the count survived a reboot'
+never store2 'KOMORA write=fail' 'the second commit succeeded'
+# Фізична машина той самий диск не відкриває й не змінює.
+cp "$OUT/store.disk" "$OUT/store.disk.before"
+run store-physical "$OUT/store.disk" qemu64,-hypervisor q35 ahci
+never store-physical 'WSM-K5 KOMORA (sata|boots)' 'no store is opened on a physical machine'
+cmp -s "$OUT/store.disk" "$OUT/store.disk.before" \
+  && pass "store-physical: disk file is byte-identical" || fail "store-physical: disk file changed"
 
 # ---- absent ----
 run absent - qemu64 q35,sata=off nvme
