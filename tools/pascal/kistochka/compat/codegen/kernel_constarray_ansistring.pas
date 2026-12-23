@@ -3,9 +3,9 @@
   `const M: array[0..N] of string = (...)` у режимі H+.
 
   Друга половина стіни самозбірки, яку kernel_constarray_shortstring закрила
-  для `{$H-}`: `kistochka_kernel_report.pas` тримає маски пошуку в
+  для `$H-`: `kistochka_kernel_report.pas` тримає маски пошуку в
   `ScanMasks: array[0..1] of string = ('*.pas', '*.lpr')`, а він компілюється
-  з `{$H+}`, тож `string` там - AnsiString. Доти Кісточка відмовляла
+  з `$H+`, тож `string` там - AnsiString. Доти Кісточка відмовляла
   (`ceUnsupported`) на рядку оголошення: у AnsiString немає скалярного типу,
   а стара перевірка сталої-масиву вимагала рівно його, і окремої гілки для
   типізованої сталої-рядка теж не було - `const C: string = 'abc'` падало так
