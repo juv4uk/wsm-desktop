@@ -12,7 +12,7 @@
   харнес звіряє FPC і Кісточку на тій самій машині. }
 program kernel_asm_segment;
 
-{$mode fpc}{$H-}{$J-}{$asmmode intel}
+{$mode fpc}{$H-}{$J-}{$asmmode intel}{$CODEPAGE UTF8}
 
 var
   CodeSel, DataSel, StackSel, FsSel, GsSel, EsSel: Word;
