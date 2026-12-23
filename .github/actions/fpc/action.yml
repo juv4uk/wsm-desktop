@@ -20,7 +20,7 @@ runs:
         mkdir -p "$dist"
         url=https://github.com/juv4uk/wsm-desktop/releases/download/fpc-3.3.1-9f09d0a
         for file in bazar fpc-3.3.1.nar.xz; do
-          curl --fail --location --silent --show-error --retry 3 -o "$dist/$file" "$url/$file"
+          curl --fail --location --silent --show-error --retry 3 --retry-all-errors -o "$dist/$file" "$url/$file"
         done
         # Хеші закріплені в репозиторії: підмінений реліз не пройде.
         cp scripts/fpc-package.sha256 "$dist/SHA256SUMS"
