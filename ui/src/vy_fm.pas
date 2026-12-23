@@ -42,8 +42,9 @@ type
   public
     { Лише читання: Командер не пропонує й не виконує жодних дій над такою системою. }
     function ReadOnly: Boolean; virtual;
-    { Єдина дозволена зміна в системі лише для читання: Remove назавжди, без Кошика. }
-    function PermanentDelete: Boolean; virtual;
+    { Єдині зміни, дозволені системі лише для читання: видалення в Кошик,
+      повернення з нього та його спорожнення. }
+    function CanTrash: Boolean; virtual;
     { Останній List віддав не всі записи (їх більше за EntryMax). }
     function Truncated: Boolean; virtual;
     { Перші Max байтів звичайного файла для перегляду. Повертає '' або опис помилки; ніколи не
@@ -66,8 +67,9 @@ type
   { Читач вмісту з-поза пам'яті (ядро: файли «Комори»). '' або опис помилки. }
   TMemFsRead = function(const P: string; Max: LongInt; out Text: string): string;
 
-  { Видалення файла з-поза пам'яті; False, якщо не вдалося. }
+  { Видалення та перейменування файла поза пам'яттю; False, якщо не вдалося. }
   TMemFsRemove = function(const P: string): Boolean;
+  TMemFsMove = function(const Src, Dst: string): Boolean;
 
   { Файлова система в пам'яті для перевірок. З Locked і OnRead — показ файлів, що
     лежать деінде: список тут, вміст віддає читач. }
@@ -81,8 +83,9 @@ type
   public
     Locked: Boolean;          { лише читання: Командер не пропонує дій }
     OnRead: TMemFsRead;       { nil = демонстраційний вміст }
-    OnRemove: TMemFsRemove;   { з Locked: дозволяє видаляти файли назавжди }
-    function PermanentDelete: Boolean; override;
+    OnRemove: TMemFsRemove;   { з Locked: разом з OnMove вмикають Кошик }
+    OnMove: TMemFsMove;
+    function CanTrash: Boolean; override;
     constructor Create;
     function ReadOnly: Boolean; override;
     procedure AddFile(const P: string; ASize: Int64);
@@ -326,14 +329,14 @@ begin
     SetLength(Text, Max);
 end;
 
-function TFs.PermanentDelete: Boolean;
+function TFs.CanTrash: Boolean;
 begin
   Result := False;
 end;
 
-function TMemFs.PermanentDelete: Boolean;
+function TMemFs.CanTrash: Boolean;
 begin
-  Result := Locked and Assigned(OnRemove);
+  Result := Locked and Assigned(OnRemove) and Assigned(OnMove);
 end;
 
 function TMemFs.ReadOnly: Boolean;
@@ -483,6 +486,8 @@ begin
     Exit;
   if FDir[I] and ((Dst = Src) or (System.Copy(Dst, 1, Length(Src) + 1) = Src + '/')) then
     Exit;
+  if CanTrash and (FDir[I] or not OnMove(Src, Dst)) then
+    Exit;
   for N := 1 to High(FPath) do
     if (FPath[N] = Src) or (System.Copy(FPath[N], 1, Length(Src) + 1) = Src + '/') then
       FPath[N] := Dst + System.Copy(FPath[N], Length(Src) + 1, Length(FPath[N]));
@@ -497,7 +502,7 @@ begin
   I := Find(P);
   if I <= 0 then
     Exit;
-  if PermanentDelete and (FDir[I] or not OnRemove(P)) then
+  if CanTrash and (FDir[I] or not OnRemove(P)) then
     Exit;
   if FDir[I] then
     for N := 1 to High(FPath) do
@@ -933,7 +938,7 @@ var
 begin
   Result := False;
   Pend.Kind := opNone;
-  if Fs.ReadOnly and not Fs.PermanentDelete then
+  if Fs.ReadOnly and not Fs.CanTrash then
     Exit;
   CollectSources(Self, Active);
   if Pend.N = 0 then
@@ -951,7 +956,7 @@ var
 begin
   Result := False;
   Pend.Kind := opNone;
-  if Fs.ReadOnly then
+  if Fs.ReadOnly and not Fs.CanTrash then
     Exit;
   if (not TrashScan(Fs, Trash, L)) or (L.N = 0) then
     Exit;
@@ -1130,20 +1135,8 @@ var
   D: string;
 begin
   LastDone := 0;
-  if (Pend.Kind = opDelete) and Fs.PermanentDelete then
-  begin
-    LastSkipped := 0;
-    for I := 0 to Pend.N - 1 do
-      if Fs.Remove(Pend.Src[I]) then
-        Inc(LastDone)
-      else
-        Inc(LastSkipped);
-    Cancel;
-    Reload(0);
-    Reload(1);
-    Exit;
-  end;
-  if Fs.ReadOnly then
+  if Fs.ReadOnly and
+     not (Fs.CanTrash and (Pend.Kind in [opDelete, opEmptyTrash])) then
   begin
     Cancel;      { друга лінія захисту: дії над системою лише для читання не виконуються }
     Exit;

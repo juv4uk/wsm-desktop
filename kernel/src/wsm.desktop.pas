@@ -215,6 +215,19 @@ begin
     Result[I] := AnsiChar(E.Name[I - 1]);
 end;
 
+{ Імена в «Коморі» пласкі, тож Кошик — це префікс імені, а не тека. }
+const
+  TrashDir: AnsiString = '/Кошик';
+  TrashPrefix: AnsiString = '.кошик.';
+
+function StoredName(const P: string): AnsiString;
+begin
+  if System.Copy(P, 1, Length(TrashDir) + 1) = TrashDir + '/' then
+    Result := TrashPrefix + System.Copy(P, Length(TrashDir) + 2, Length(P))
+  else
+    Result := System.Copy(P, 2, Length(P));        { без початкової '/' }
+end;
+
 { '/ім'я' -> запис у Found; False, якщо такого файла нема. }
 function Find(const P: string; out Index: Integer): Boolean;
 var
@@ -224,7 +237,7 @@ begin
   if (Length(P) < 2) or (P[1] <> '/') or (not Scan) then
     Exit(False);
   for I := 0 to Found.Count - 1 do
-    if EntryName(Found.Items[I]) = System.Copy(P, 2, Length(P) - 1) then
+    if EntryName(Found.Items[I]) = StoredName(P) then
     begin
       Index := I;
       Exit(True);
@@ -303,7 +316,7 @@ begin
   else
   begin
     Text := EditGetText(B^);
-    Name := System.Copy(Path, 2, Length(Path));        { без початкової '/' }
+    Name := StoredName(Path);
     Status := WsmKernelKomoraHomeWrite(Name, PAnsiChar(Text), Length(Text));
     if (Status <> KmOk) or (not Scan) then
       Err := 'файл не записано'
@@ -342,12 +355,41 @@ function HomeRemove(const P: string): Boolean;
 var
   Name: AnsiString;
 begin
-  Name := System.Copy(P, 2, Length(P));          { без початкової '/' }
+  Name := StoredName(P);
   Result := (WsmKernelKomoraHomeRemove(Name) = KmOk) and Scan;
   if Result then
     Say('WSM-K5 FILE remove=ok'#10)
   else
     Say('WSM-K5 FILE remove=fail'#10);
+end;
+
+{ Перейменування: спершу новий запис, потім прибрати старий. Збій посередині
+  лишає дві копії, а не жодної. }
+var
+  MoveBuf: array[0..EditorFileMax - 1] of Byte;
+
+function HomeMove(const Src, Dst: string): Boolean;
+var
+  I: Integer;
+  Got: QWord;
+  Len: LongWord;
+begin
+  Result := False;
+  if Find(Src, I) and (Found.Items[I].Kind = KmKindFile) and
+     (Found.Items[I].Child.Length <= EditorFileMax) then
+  begin
+    Len := Found.Items[I].Child.Length;
+    Got := 0;
+    Result := ((Len = 0) or
+        ((WsmKernelKomoraReadFile(Found.Items[I], 0, Len, @MoveBuf[0], Got) = KmOk) and
+         (Got = Len))) and
+      (WsmKernelKomoraHomeWrite(StoredName(Dst), @MoveBuf[0], Len) = KmOk) and
+      (WsmKernelKomoraHomeRemove(StoredName(Src)) = KmOk) and Scan;
+  end;
+  if Result then
+    Say('WSM-K5 FILE move=ok'#10)
+  else
+    Say('WSM-K5 FILE move=fail'#10);
 end;
 
 procedure WsmDesktopFilesAttach;
@@ -360,6 +402,7 @@ var
   Fs: TMemFs;
   I: Integer;
   Size: Int64;
+  Name: AnsiString;
 begin
   if not WsmKernelKomoraStateWritable then
     Exit;                        { власного тому нема: лишаються демо-файли }
@@ -371,12 +414,20 @@ begin
   Fs.Locked := True;
   Fs.OnRead := @ReadHomeFile;
   Fs.OnRemove := @HomeRemove;
+  Fs.OnMove := @HomeMove;
   for I := 0 to Found.Count - 1 do
   begin
     Size := 0;
     if Found.Items[I].Kind = KmKindFile then
       Size := Found.Items[I].Child.Length;   { довжина вказівника файла — його розмір }
-    Fs.AddFile('/' + EntryName(Found.Items[I]), Size);
+    Name := EntryName(Found.Items[I]);
+    if System.Copy(Name, 1, Length(TrashPrefix)) = TrashPrefix then
+    begin
+      Fs.AddDir(TrashDir);
+      Fs.AddFile(TrashDir + '/' + System.Copy(Name, Length(TrashPrefix) + 1, Length(Name)), Size);
+    end
+    else
+      Fs.AddFile('/' + Name, Size);
   end;
   FilesSource := Fs;
   HomeFs := Fs;

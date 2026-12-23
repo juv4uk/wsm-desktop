@@ -2911,14 +2911,7 @@ begin
   case Fm.Pend.Kind of
     opCopy: begin Verb := 'Копіювати'; Where := 'У каталог: ' + FmShort(BaseName(Fm.Panel[Fm.Other].Path)); end;
     opMove: begin Verb := 'Перемістити'; Where := 'У каталог: ' + FmShort(BaseName(Fm.Panel[Fm.Other].Path)); end;
-    opDelete:
-      begin
-        Verb := 'Видалити';
-        if Fm.Fs.PermanentDelete then
-          Where := 'Назавжди, без Кошика'
-        else
-          Where := 'Вони підуть у Кошик';
-      end;
+    opDelete: begin Verb := 'Видалити'; Where := 'Вони підуть у Кошик'; end;
     opEmptyTrash: begin Verb := 'Спорожнити Кошик'; Where := 'Назавжди, скасувати не можна'; end;
   else
     Exit;
@@ -2932,8 +2925,6 @@ begin
   DlgLabel(Wm.FmDlg, 8, 18, Where);
   if Fm.Pend.Conflicts > 0 then
     DlgLabel(Wm.FmDlg, 8, 30, 'Уже існують, пропущу: ' + FmNum(Fm.Pend.Conflicts))
-  else if (Fm.Pend.Kind = opDelete) and Fm.Fs.PermanentDelete then
-    DlgLabel(Wm.FmDlg, 8, 30, 'Скасувати не можна')
   else if Fm.Pend.Kind = opDelete then
     DlgLabel(Wm.FmDlg, 8, 30, 'Дію можна скасувати')
   else if Fm.Pend.Kind = opEmptyTrash then

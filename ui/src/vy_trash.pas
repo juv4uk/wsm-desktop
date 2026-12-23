@@ -278,7 +278,7 @@ begin
   Result := 0;
   FreedBytes := 0;
   Failed := 0;
-  if Fs.ReadOnly then
+  if Fs.ReadOnly and not Fs.CanTrash then
     Exit;
   if not TrashScan(Fs, TrashDir, L) then
     Exit;
