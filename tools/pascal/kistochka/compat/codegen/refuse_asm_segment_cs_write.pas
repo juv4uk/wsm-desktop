@@ -4,7 +4,7 @@
   кодогенерація Кісточки теж мусить відмовити, а не вигадати код. }
 program refuse_asm_segment_cs_write;
 
-{$mode fpc}{$H-}{$J-}{$asmmode intel}
+{$mode fpc}{$H-}{$J-}{$asmmode intel}{$CODEPAGE UTF8}
 
 var
   Value: Word;
