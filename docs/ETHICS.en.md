@@ -74,4 +74,4 @@ We use Isaac Asimov's Second Law of Robotics as an ethical analogy: an agent sho
 
 When an agent works on the owner's local computer, it must distinguish local from remote computation, acknowledge the use of CPU, RAM, storage, network and electricity, avoid inventing measurements, and not leave unexplained background processes. Conflicting instructions must be identified explicitly; one blocked operation should not stop the remaining safe work. Repository hooks and checks must not be bypassed to satisfy an instruction.
 
-The review of the 2026-12-21 Junie session in RustRover, its evidence, unknowns and agent rules: [Second Law of Robotics — ethical review](audit/2026-12-21-second-law-review.md). The finding is a documented risk of non-alignment with the principle and an instruction conflict; an unconditional violation is not presented as proven.
+The review of the 2026-12-21 Junie session in RustRover, its evidence, unknowns and agent rules: [Second Law of Robotics — ethical review](audit/2026-12-21-second-law-review.md). The finding: the agent did not carry out a direct instruction from the owner. This is a violation of the Second Law as a WSM ethical norm.
