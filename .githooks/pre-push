@@ -155,7 +155,7 @@ rewrite_outgoing_history() {
         new_tip=$(lookup_rewritten "$local_sha")
         git update-ref "$target_ref" "$new_tip" "$local_sha" || fail "branch moved while cleaning; inspect it before pushing again"
         : > "$tmp_dir/push-needs-retry"
-        printf '%s\n' "WSM push guard: removed advertising and co-author trailers from outgoing commit messages."
+        printf '%s\n' "WSM push guard: removed advertising and machine co-author trailers from outgoing commit messages."
         printf '%s\n' "File contents, authorship, dates and merge-parent order were preserved; commit IDs changed."
         printf '%s\n' "The push was stopped safely. Run git push again to publish the cleaned commits."
     fi
