@@ -221,18 +221,18 @@ expect_push_rejected() {
 
 # Known machine identities cannot author or commit new outgoing changes.
 git -C "$repo" reset -q --hard "$good_head"
-printf '%s\\n' machine > "$repo/machine-author.txt"
+printf '%s\n' machine > "$repo/machine-author.txt"
 git -C "$repo" add machine-author.txt
-GIT_AUTHOR_NAME='github-actions[bot]' GIT_AUTHOR_EMAIL='41898282+github-actions[bot]@users.noreply.github.com' \\
-GIT_COMMITTER_NAME=juv4uk GIT_COMMITTER_EMAIL="$owner_email" \\
+GIT_AUTHOR_NAME='github-actions[bot]' GIT_AUTHOR_EMAIL='41898282+github-actions[bot]@users.noreply.github.com' \
+GIT_COMMITTER_NAME=juv4uk GIT_COMMITTER_EMAIL="$owner_email" \
   git -C "$repo" commit -qm 'machine author must be rejected'
 expect_push_rejected machine-author 'machine author identity'
 
 git -C "$repo" reset -q --hard "$good_head"
-printf '%s\\n' machine > "$repo/machine-committer.txt"
+printf '%s\n' machine > "$repo/machine-committer.txt"
 git -C "$repo" add machine-committer.txt
-GIT_AUTHOR_NAME=juv4uk GIT_AUTHOR_EMAIL="$owner_email" \\
-GIT_COMMITTER_NAME=sens-remint-bot GIT_COMMITTER_EMAIL=sens-remint-bot@users.noreply.github.com \\
+GIT_AUTHOR_NAME=juv4uk GIT_AUTHOR_EMAIL="$owner_email" \
+GIT_COMMITTER_NAME=sens-remint-bot GIT_COMMITTER_EMAIL=sens-remint-bot@users.noreply.github.com \
   git -C "$repo" commit -qm 'machine committer must be rejected'
 expect_push_rejected machine-committer 'machine committer identity'
 
