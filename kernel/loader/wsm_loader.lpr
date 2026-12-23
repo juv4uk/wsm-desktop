@@ -268,6 +268,30 @@ begin
   end;
 end;
 
+{ Сторінка за адресою 0 не відображається: запис чи читання через nil стає #PF з
+  екраном аварії, а не мовчазним псуванням пам'яті. Тотожне вікно дістає власні копії
+  таблиць першого гігабайта; вікно PhysOffset лишається цілим і бачить усю пам'ять. }
+procedure GuardNullPage;
+var
+  Shared, Pdpt, Pd, Pt: PQWord;
+  I: PtrUInt;
+begin
+  Shared := PQWord(PtrUInt(Root4[0] and AddressMask));
+  Pdpt := PQWord(PtrUInt(Pages(1)));
+  for I := 0 to 511 do
+    Pdpt[I] := Shared[I];
+  Shared := PQWord(PtrUInt(Shared[0] and AddressMask));
+  Pd := PQWord(PtrUInt(Pages(1)));
+  for I := 0 to 511 do
+    Pd[I] := Shared[I];
+  Pt := PQWord(PtrUInt(Pages(1)));                   { Pt[0] лишається нулем }
+  for I := 1 to 511 do
+    Pt[I] := QWord(I) * PageBytes or Present or Writable;
+  Pd[0] := QWord(PtrUInt(Pt)) or Present or Writable;
+  Pdpt[0] := QWord(PtrUInt(Pd)) or Present or Writable;
+  Root4[0] := QWord(PtrUInt(Pdpt)) or Present or Writable;
+end;
+
 procedure ReadAt(F: PFile; Position: QWord; Buffer: Pointer; Size: PtrUInt);
 var
   Got: PtrUInt;
@@ -507,6 +531,7 @@ begin
   if FrameEnd > Limit then
     Limit := FrameEnd;
   MapPhysical(Limit);
+  GuardNullPage;
 
   Rsdp := 0;
   I := 0;
