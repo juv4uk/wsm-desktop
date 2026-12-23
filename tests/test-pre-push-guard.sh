@@ -34,13 +34,14 @@ Keep this sentence.
 Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
 Co-authored-by: github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com>
 Co-authored-by: sens-remint-bot <sens-remint-bot@users.noreply.github.com>
+Co-authored-by: opencode-sens <opencode@local>
 Co-authored-by: Ada Example <ada@example.org>
 Generated with Cursor
 Powered by Gemini
 EOF
 git -C "$install_repo" -c core.editor=true commit -F "$tmp/installed-message" >/dev/null
 git -C "$install_repo" show -s --format=%B HEAD > "$tmp/installed-result"
-if grep -Eiq '^[[:space:]]*co-authored-by[[:space:]]*:[[:space:]]*(Claude([[:space:]].*)?[[:space:]]*<[^>]*@anthropic\.com>|Junie[[:space:]]*<[^>]*@jetbrains\.com>|github-actions\[bot\]|sens-remint-bot)|generated with|powered by|cursor|gemini' "$tmp/installed-result"; then
+if grep -Eiq '^[[:space:]]*co-authored-by[[:space:]]*:[[:space:]]*(Claude([[:space:]].*)?[[:space:]]*<[^>]*@anthropic\.com>|Junie[[:space:]]*<[^>]*@jetbrains\.com>|github-actions\[bot\]|sens-remint-bot|opencode-sens)|generated with|powered by|cursor|gemini' "$tmp/installed-result"; then
   echo 'FAIL installed commit-msg hook left automated attribution' >&2
   exit 1
 fi
@@ -288,6 +289,7 @@ GIT_COMMITTER_NAME=juv4uk GIT_COMMITTER_EMAIL="$owner_email" \
   -m 'Keep this project explanation.' \
   -m 'Co-authored-by: github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com>' \
   -m 'Co-authored-by: sens-remint-bot <sens-remint-bot@users.noreply.github.com>' \
+  -m 'Co-authored-by: opencode-sens <opencode@local>' \
   -m 'Co-authored-by: Ada Example <ada@example.org>' \
   -m 'Generated with Junie' \
   -m 'https://junie.jetbrains.com/session/example'
