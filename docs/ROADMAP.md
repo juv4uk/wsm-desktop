@@ -12,13 +12,15 @@
 - [x] Меню, значки й клавіатурні скорочення (QEMU): [#1484](https://github.com/juv4uk/wsm-desktop/issues/1484)
 - [ ] K2: фізична пам'ять і сторінки: [#1325](https://github.com/juv4uk/wsm-desktop/issues/1325)
 - [ ] K4: WASM і WASI в ядрі: [#1327](https://github.com/juv4uk/wsm-desktop/issues/1327)
-- [ ] K5: диски, власна файлова система й Bazar store: [#1328](https://github.com/juv4uk/wsm-desktop/issues/1328); вибір ФС для `/bazar`: [дослідження й пропозиція](BAZAR-STORE-FS.md)
-- [ ] K6: драйвери virtio, далі залізо власника (USB, диски, мережа): [#1329](https://github.com/juv4uk/wsm-desktop/issues/1329)
+- [ ] K5: диски, власна файлова система й Bazar store (у QEMU вже є «Комора» на VirtIO й SATA, налаштування переживають перезапуск; монтування `/bazar` і запис на фізичний диск ще нема): [#1328](https://github.com/juv4uk/wsm-desktop/issues/1328); вибір ФС для `/bazar`: [дослідження й пропозиція](BAZAR-STORE-FS.md)
+- [ ] K6: драйвери virtio, далі залізо власника (USB, диски, мережа); у QEMU є VirtIO-blk, SATA (читання й запис у власний том), NVMe (читання): [#1329](https://github.com/juv4uk/wsm-desktop/issues/1329)
 - [x] Перший запуск Вишні на фізичній машині підтверджено власником 20.12.2026; повне апаратне приймання ще не пройдено.
 - [ ] Виправити й перевірити зміну роздільної здатності на фізичному обладнанні (дефект першого запуску).
 
 ## Система
 
+- [x] Налаштування, вимкнення й перезавантаження з вікон «Вишні» (QEMU)
+- [x] Складність усіх наших програм у [таблиці](complexity/packages.md)
 - [ ] Редактор Pascal вікном: [#1473](https://github.com/juv4uk/wsm-desktop/issues/1473), [#1474](https://github.com/juv4uk/wsm-desktop/issues/1474)
 - [ ] Вікно "Пакети": [#1520](https://github.com/juv4uk/wsm-desktop/issues/1520)
 - [ ] Шрифти, значки й вигляд, які міняються в системі: [#1445](https://github.com/juv4uk/wsm-desktop/issues/1445)-[#1451](https://github.com/juv4uk/wsm-desktop/issues/1451)

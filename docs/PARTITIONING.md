@@ -4,8 +4,7 @@
 
 - **Статус:** FPC layout/preview; жодних фізичних записів.
 - **Код:** [`tools/pascal/wsm_partition.pas`](../tools/pascal/wsm_partition.pas).
-- **Перевірка:** `make -C tools/pascal wsm-partition-selftest` та
-  [`tests/test_fpc_partition.py`](../tests/test_fpc_partition.py).
+- **Перевірка:** `make -C tools/pascal wsm-partition-selftest`.
 
 ## Головне правило
 

@@ -2,6 +2,8 @@
 
 <!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
+> **АРХІВ / LEGACY - стан 2026-12-23.** Документ описує попередню лінію на GNU Guix System/Linux. Вона не є активною системою, збіркою чи пакетним менеджером; команди звідси не виконувати. Чинне: [README](../README.md), [ROADMAP](../docs/ROADMAP.md).
+
 Цей каталог є коренем Scheme namespace `(wsm ...)` для власних Guix-модулів.
 
 - Пакети: `wsm/packages/`.
