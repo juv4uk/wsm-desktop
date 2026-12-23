@@ -508,6 +508,94 @@ begin
   Check(Done and (Cut > 5), 'один збій: перебрано всі записи');
 end;
 
+function Remove(const Pkg, Name: string): Integer;
+begin
+  Result := Open;
+  if Result <> KmOk then
+    Exit;
+  Result := KmRemoveFile(Vol, @DiskWrite, @DiskFlush, Key(Pkg), @Name[1], Length(Name), Work);
+end;
+
+{ Кілька файлів у пакеті: сусіди переживають запис і вилучення, тека росте за
+  один блок (понад 15 записів), обрив живлення лишає старий або новий стан. }
+procedure ManyFiles;
+var
+  I, Cut: Integer;
+  Name_: string;
+  Before: array of Byte;
+  Done, AllKept: Boolean;
+
+  function Kept(Skip: Integer): Boolean;
+  var
+    K: Integer;
+    N_: string;
+  begin
+    Result := Open = KmOk;
+    for K := 1 to 40 do
+      if K <> Skip then
+      begin
+        Str(K, N_);
+        Result := Result and (Get('home', 'f' + N_) = 'data ' + N_);
+      end;
+  end;
+
+begin
+  DiskBlocks := 8192;
+  Format_;
+  AllKept := True;
+  for I := 1 to 40 do
+  begin
+    Str(I, Name_);
+    AllKept := AllKept and (Put('home', 'f' + Name_, 'data ' + Name_) = KmOk);
+  end;
+  Check(AllKept and Kept(0), 'багато файлів: 40 записано й читаються');
+  Check(Put('home', 'f7', 'other') = KmOk, 'багато файлів: заміна');
+  Check((Open = KmOk) and (Get('home', 'f7') = 'other') and Kept(7),
+    'багато файлів: заміна не чіпає сусідів');
+  Check(Remove('home', 'f7') = KmOk, 'багато файлів: вилучення');
+  Check((Open = KmOk) and (Get('home', 'f7') = '<none>') and Kept(7),
+    'багато файлів: вилучено лише названий');
+  Check(Remove('home', 'f7') = KmErrNotFound, 'багато файлів: вдруге нема чого вилучати');
+  Check(Remove('nothing', 'f1') = KmErrNotFound, 'багато файлів: нема пакета');
+
+  Before := Copy(Disk.Data);
+  Cut := 0;
+  repeat
+    Disk.Data := Copy(Before);
+    Disk.Writes := 0;
+    Disk.Dead := False;
+    Disk.CutAt := Cut;
+    Done := Remove('home', 'f3') = KmOk;
+    Disk.CutAt := -1;
+    Disk.Dead := False;
+    Check((Open = KmOk) and ((Get('home', 'f3') = 'data 3') or (Get('home', 'f3') = '<none>')),
+      'обрив вилучення: старий або новий стан');
+    Check(Get('home', 'f40') = 'data 40', 'обрив вилучення: сусід цілий');
+    Inc(Cut);
+  until Done or (Cut > 40);
+  Check(Done, 'обрив вилучення: перебрано всі записи');
+
+  AllKept := True;
+  for I := 41 to 65 do
+  begin
+    Str(I, Name_);
+    AllKept := AllKept and (Put('home', 'f' + Name_, 'x') = KmOk);
+  end;
+  Check(AllKept, 'багато файлів: 63 записи вміщаються (38 + 25)');
+  Check(Put('home', 'zzz', 'x') = KmErrLimit, 'багато файлів: 64-й відхилено');
+  Check(Put('home', 'f1', 'y') = KmOk, 'багато файлів: заміна в повній теці');
+  for I := 1 to 65 do
+    if I <> 7 then
+    begin
+      Str(I, Name_);
+      Remove('home', 'f' + Name_);
+    end;
+  Check((Open = KmOk) and (Get('home', 'f1') = '<none>'), 'багато файлів: порожня тека');
+  Check(Put('home', 'a', 'z') = KmOk, 'багато файлів: запис у порожню теку');
+  Check((Open = KmOk) and (Get('home', 'a') = 'z'), 'багато файлів: читання після порожньої');
+  DiskBlocks := 1024;
+end;
+
 { Глибоке дерево: три рівні, тобто Push піднімається вище одного кроку. }
 procedure DeepTree;
 const
@@ -557,6 +645,7 @@ begin
   LargeCuts(True);
   SingleFailures;
   DeepTree;
+  ManyFiles;
   if Failures > 0 then
     Halt(1);
   WriteLn('wsm-komora-commit-selftest: PASS (', Checks, ' перевірок)');
