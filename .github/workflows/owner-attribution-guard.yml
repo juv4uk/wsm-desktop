@@ -67,8 +67,8 @@ jobs:
               failed=1
             fi
 
-            if printf '%s\n' "$body" | grep -Eiq '^[[:space:]]*Generated-by:'; then
-              echo "::error title=Generated-by trailer::Commit $commit contains a prohibited Generated-by trailer."
+            if printf '%s\n' "$body" | grep -Eiq '^[[:space:]]*Generated-by:|^[[:space:]]*(Claude|Codex|ChatGPT|OpenAI|Anthropic|Agent|AI)[-[:alnum:]_]*-Session:'; then
+              echo "::error title=Machine metadata trailer::Commit $commit contains generated-by or private AI-session metadata."
               failed=1
             fi
           done
