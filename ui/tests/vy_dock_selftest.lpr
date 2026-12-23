@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 { Самотест DockApply: які значення налаштувань доку приймаються.
 
   DockApply - єдина функція модуля, і саме вона вирішує, чи зміниться

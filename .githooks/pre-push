@@ -155,7 +155,7 @@ rewrite_outgoing_history() {
         new_tip=$(lookup_rewritten "$local_sha")
         git update-ref "$target_ref" "$new_tip" "$local_sha" || fail "branch moved while cleaning; inspect it before pushing again"
         : > "$tmp_dir/push-needs-retry"
-        printf '%s\n' "WSM push guard: removed advertising and co-author trailers from outgoing commit messages."
+        printf '%s\n' "WSM push guard: removed advertising and machine co-author trailers from outgoing commit messages."
         printf '%s\n' "File contents, authorship, dates and merge-parent order were preserved; commit IDs changed."
         printf '%s\n' "The push was stopped safely. Run git push again to publish the cleaned commits."
     fi
@@ -167,7 +167,7 @@ check_commit_metadata() {
     original_file="$tmp_dir/check-original"
     git show -s --format=%B "$commit" > "$message_file" || fail "cannot read message for $commit"
     if grep -Fq 'AHAPXICT' "$message_file"; then
-        fail "commit $commit puts the owner Git display name in the message; keep it in Author/Committer metadata"
+        fail "commit $commit puts the author name AHAPXICT in the message; keep it in README, copyright lines and documents"
     fi
     cp "$message_file" "$original_file"
     sh "$cleaner" "$message_file" || fail "cannot inspect message for $commit"
@@ -180,6 +180,33 @@ check_commit_metadata() {
     IFS="$tab" read -r author_name author_email committer_name committer_email <<EOF
 $record
 EOF
+
+    reject_machine_identity() {
+        role=$1
+        name=$2
+        email=$3
+        identity="$name <$email>"
+        case "$identity" in
+            "Claude "*"<noreply@anthropic.com>"|\
+            "Junie <junie@jetbrains.com>"|\
+            "Copilot <223556219+Copilot@users.noreply.github.com>"|\
+            "opencode <opencode@opencode.ai>"|\
+            "opencode-sens <opencode@local>"|\
+            "github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com>"|\
+            "github-actions[bot] <github-actions[bot]@users.noreply.github.com>"|\
+            "sens-mint-bot <sens-mint-bot@users.noreply.github.com>"|\
+            "sens-contest-bot <sens-contest-bot@users.noreply.github.com>"|\
+            "sens-remint-bot <sens-remint-bot@users.noreply.github.com>"|\
+            "agent <agent@localhost>"|\
+            "wsm-target-contract agent <agents@wsm-target-contract.invalid>"|\
+            "SENS CI Proof <ci@proof.invalid>")
+                fail "commit $commit has a machine $role identity ($identity)"
+                ;;
+        esac
+    }
+
+    reject_machine_identity author "$author_name" "$author_email"
+    reject_machine_identity committer "$committer_name" "$committer_email"
 
     case "$author_name" in
         "$OWNER_NAME"|"$LEGACY_OWNER_NAME")

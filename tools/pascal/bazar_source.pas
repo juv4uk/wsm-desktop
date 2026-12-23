@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 Vyshnia authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 {
   Джерело пакетів установки: тека на носії (index.txt, <nix32>.narinfo, nar/<id>.nar).
   Це перший крок #1651; кеш у гілці bazar-cache і стиснення xz лишаються наступними кроками.

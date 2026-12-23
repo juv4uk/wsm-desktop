@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 VOLNOSTI authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 { Самотест InstallerEvidenceAllowsDownstream: чи можна рухатись далі.
 
   Це брама перед усім, що йде після вибору диска. Кожна з п'яти умов

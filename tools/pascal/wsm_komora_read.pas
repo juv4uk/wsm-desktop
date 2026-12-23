@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 {
   wsm_komora_read: читач "Комори" v0 (ADR 0044, docs/KOMORA-FORMAT.md), P1.
 

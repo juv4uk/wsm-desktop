@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 { Самотест пакетів покоління у вікні інсталятора (#1654): звіт провайдера, нормалізація,
   текст, докази й справжній діалог кроку "Згода".
 

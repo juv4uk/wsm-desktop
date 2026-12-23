@@ -19,6 +19,8 @@
 
 # WSM Desktop - "Вишня"
 
+**Автор · Author:** [AHAPXICT](https://github.com/juv4uk)
+
 [![Збірка FPC](https://github.com/juv4uk/wsm-desktop/actions/workflows/fpc-build.yml/badge.svg)](https://github.com/juv4uk/wsm-desktop/actions/workflows/fpc-build.yml)
 [![Bazar](https://github.com/juv4uk/wsm-desktop/actions/workflows/bazar.yml/badge.svg)](https://github.com/juv4uk/wsm-desktop/actions/workflows/bazar.yml)
 [![Native runner guard](https://github.com/juv4uk/wsm-desktop/actions/workflows/native-runner-guard.yml/badge.svg)](https://github.com/juv4uk/wsm-desktop/actions/workflows/native-runner-guard.yml)
@@ -113,14 +115,18 @@ APPLY ще немає; фізичні диски не змінюються. Ме
 - миша й клавіатура PS/2, у віртуальній машині ще й абсолютна миша без захоплення;
 - диски в QEMU: VirtIO-blk читає й записує сектор 0 тимчасового scratch-диска; AHCI/SATA та NVMe проходять `IDENTIFY/Identify` і читають сектор 0 лише для читання. Деталі й обмеження: [VirtIO](kernel/K6-VIRTIO-BLK.md), [AHCI](kernel/K6-AHCI.md), [NVMe](kernel/K6-NVME.md).
 
+- пам'ять між запусками: ядро читає й записує власне сховище [«Комора»](docs/KOMORA-FORMAT.md) на диску стану ([код](kernel/src/wsm.kernel_komora.pas)); сам формат ще не затверджено.
+
 Ще не працює:
 
-- вікна в ядрі ще не мають за собою файлової системи, мережі чи пакетів і нічого не зберігають;
+- вікна в ядрі ще не мають за собою мережі й пакетів; налаштування між запусками Вишня пам'ятає лише в QEMU, на окремому диску стану, на фізичній машині цього не перевірено;
 - на фізичному H170 активне читання дисків окремо не перевірене: AHCI та NVMe працюють лише в режимі огляду регістрів, без команд;
 - USB-клавіатура й миша працюють лише в QEMU; USB на залізі, мережа, звук, апаратне прискорення GPU, повний набір режимів клавіатури/миші та повторюваність холодного запуску на фізичній машині ще не пройшли окремого приймання;
 - встановлення системи на комп'ютер поки неможливе; інсталятор залишається read-only preview.
 
 Поза ядром (FPC, перевіряється самотестами й у CI): столи, вікна, файловий менеджер, теми, текстовий буфер редактора, пакетний менеджер `bazar` (NAR, SHA-256, підписи, залежності) зі сховищем `/bazar`. `bazar` зроблений на честь Олександра Буханського й натхненний [DeepStyle](docs/HISTORY-DEEPSTYLE.md).
+
+Власні частини на Free Pascal, кожна із самотестом у [`tools/pascal`](tools/pascal): сховище [«Комора»](docs/decisions/0044-komora-store-fs.md) з перевіркою цілості кожного блока, розмітка диска [GPT](tools/pascal/wsm_gpt_image.pas), файлова система [FAT32](tools/pascal/wsm_fat32.pas), розпакування [xz](tools/pascal/bazar_xz.pas).
 
 ## Напрям
 
@@ -160,12 +166,18 @@ APPLY ще немає; фізичні диски не змінюються. Ме
 
 ## Ліцензія та походження
 
-Наш підтверджений оригінальний авторський внесок - під **ВОЛЬНОСТЯМИ** ([LICENSE](LICENSE)). Чужий код, upstream, форки, vendor, submodule, залежності, тексти, дані, моделі, ваги та медіа лишаються під своїми ліцензіями, attribution і NOTICE. Кореневий LICENSE не перелицензовує автоматично все дерево.
+**Авторство.** Авторська робота в цьому репозиторії є виключно роботою AHAPXICT. Автор не дозволяє применшувати його внесок у розвиток наук і технологій або приписувати його роботу машині чи іншій людині.
 
-Переваги ВОЛЬНОСТІ за задумом: вільне користування, вивчення, зміна та творення нового; взаємність волі; рівність автора й користувача; недопущення влади над наступником; прагнення до більшої свободи й меншої залежності; короткий людський текст. Це цінності, не окремі юридичні гарантії.
+**Authorship.** The authored work in this repository is solely the work of AHAPXICT. The author does not permit belittling this contribution to science and technology, or attributing the work to a machine or to another person.
 
-Не називай ВОЛЬНОСТІ MIT/GPL/Apache, copyleft, public domain, OSI-approved або стандартним SPDX ID. Не домислюй patent grant, warranties, liability, termination, sublicensing, source disclosure, share-alike чи галузеві заборони. Не застосовуй нератифіковані VEPL/HFL-чернетки. Не змінюй LICENSE/VOLNOST.md без прямого рішення власника.
+**Виправлення історичної атрибуції:** AI-моделі та програмні агенти не мають суб'єктності й не можуть бути авторами або співавторами. Власник відкликав машинні трейлери, але старі повідомлення комітів поки не переписані. Деталі наведено в [заяві власника для цього репозиторію](docs/AUTHORSHIP-ATTRIBUTION-CORRECTION-2026-12-23.md) та [центральному реєстрі корекцій](https://github.com/juv4uk/pravda/blob/master/docs/AUTHORSHIP-CORRECTIONS-2026-12-23.md).
+
+Авторська робота власника - під **ВОЛЬНОСТЯМИ** ([LICENSE](LICENSE)). Чужий код, upstream, форки, vendor, submodule, залежності, тексти, дані, моделі, ваги та медіа лишаються під своїми ліцензіями, attribution і NOTICE. Кореневий LICENSE не перелицензовує автоматично все дерево.
+
+Переваги ВОЛЬНОСТЕЙ за задумом: вільне користування, вивчення, зміна та творення нового; взаємність волі; рівність автора й користувача; недопущення влади над наступником; прагнення до більшої свободи й меншої залежності; короткий людський текст. Усе сказано в самому LICENSE.
+
+Не називай ВОЛЬНОСТІ MIT/GPL/Apache, copyleft, public domain, OSI-approved або стандартним SPDX ID. Не домислюй patent grant, warranties, liability, termination, sublicensing, source disclosure, share-alike чи галузеві заборони. Не застосовуй нератифіковані VEPL/HFL-чернетки. Не змінюй LICENSE без прямого рішення власника.
 
 Див. docs/LICENSING.md, REUSE.toml та LICENSES/: LicenseRef-VOLNOSTI застосовувати лише до власних файлів, сторонні package/driver/firmware/SDK та upstream матеріали зберігають свої умови.
 
-Повний алгоритм, переваги та межі: [політика ВОЛЬНОСТІ та авторства](https://github.com/juv4uk/ecosystem/blob/master/docs/policy/VOLNOST-AND-AUTHORSHIP.md).
+Повний алгоритм, переваги та межі: [політика ВОЛЬНОСТЕЙ та авторства](https://github.com/juv4uk/pravda/blob/master/docs/LICENSING-POLICY.md).

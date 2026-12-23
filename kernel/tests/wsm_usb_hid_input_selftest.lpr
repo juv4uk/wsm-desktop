@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 Vyshnia authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 { Самотест мосту «звіт USB HID → черга K1».
 
   Головне, що тут доводиться: USB-клавіатура дає черзі те саме, що й PS/2 -

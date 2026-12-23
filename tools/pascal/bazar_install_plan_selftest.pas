@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 Vyshnia authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 { План установки (#1652): детермінізм, відмови, згода, порядок фаз. Нічого не відкриває й не пише. }
 program bazar_install_plan_selftest;
 

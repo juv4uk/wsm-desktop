@@ -18,7 +18,7 @@ const
 
 type
   TAsmOperandKind = (aoNone, aoRegister, aoImmediate, aoVariable,
-    aoMemReg, aoMemVar, aoMemRoutine);
+    aoMemReg, aoMemVar, aoMemRoutine, aoSegment);
 
   TAsmOperand = record
     Kind: TAsmOperandKind;
@@ -288,6 +288,33 @@ var
         Op.Kind := aoRegister
       else
       begin
+        { Сегментні регістри: у 64-бітному режимі їх шість, і читаються вони
+          лише через mov r16, sreg. kernel/src/wsm.kernel_irq.pas має
+          `mov ax, cs`, тож без цього розпізнавання кодогенерація відмовляла
+          ceUnknownName на слові cs - не на змінній і не на інструкції.
+          Окремої підпрограми немає навмисно: kistochka_codegen.pas стоїть
+          упритул до KISTOCHKA_MAX_ROUTINES, і зайва функція валить
+          самозбір власного модуля кодогенерації (ceTooLarge). }
+        Index := -1;
+        if WordIs(TokOffset(T), T.Length, 'es') then
+          Index := 0
+        else if WordIs(TokOffset(T), T.Length, 'cs') then
+          Index := 1
+        else if WordIs(TokOffset(T), T.Length, 'ss') then
+          Index := 2
+        else if WordIs(TokOffset(T), T.Length, 'ds') then
+          Index := 3
+        else if WordIs(TokOffset(T), T.Length, 'fs') then
+          Index := 4
+        else if WordIs(TokOffset(T), T.Length, 'gs') then
+          Index := 5;
+        if Index >= 0 then
+        begin
+          Op.Kind := aoSegment;
+          Op.Reg := Index;
+          Op.Bits := 16;
+          Exit;
+        end;
         { Змінна: локальна чи глобальна, цілого розміру регістра. }
         Slot := FindLocal(TokOffset(T), T.Length);
         if Slot >= 0 then
@@ -837,6 +864,31 @@ var
     if IsMemory(A) or IsMemory(B) then
     begin
       DoMoveMemory;
+      Exit;
+    end;
+    { mov sreg, r16: 8E /r. У cs писати не можна - це не інструкція. }
+    if A.Kind = aoSegment then
+    begin
+      if (B.Kind <> aoRegister) or (B.Bits <> 16) or (A.Reg = 1) then
+      begin
+        Fail(ceUnsupported, Node);
+        Exit;
+      end;
+      Emit($8E);
+      Emit($C0 or ((A.Reg and 7) shl 3) or (B.Reg and 7));
+      Exit;
+    end;
+    { mov r16, sreg: 66 8C /r - так читають cs у wsm.kernel_irq.pas. }
+    if B.Kind = aoSegment then
+    begin
+      if (A.Kind <> aoRegister) or (A.Bits <> 16) or IsProtected(A) then
+      begin
+        Fail(ceUnsupported, Node);
+        Exit;
+      end;
+      Emit($66);
+      Emit($8C);
+      Emit($C0 or ((B.Reg and 7) shl 3) or (A.Reg and 7));
       Exit;
     end;
     if A.Kind = aoRegister then

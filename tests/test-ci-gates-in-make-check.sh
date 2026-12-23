@@ -1,6 +1,6 @@
 #!/bin/sh
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
-# SPDX-FileCopyrightText: 2026 Vyshnia authors
+# SPDX-FileCopyrightText: 2026 AHAPXICT
 #
 # Гейт, який є в CI, але не в `make check`, — це гейт, якого локально немає.
 #

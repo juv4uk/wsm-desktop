@@ -1,6 +1,6 @@
 unit wsm_utf8_locale;
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 
 { Джерело проєкту - UTF-8, і внутрішній текст теж UTF-8. Але FPC перетворює
   рядкові літерали на AnsiString через системну кодову сторінку, а вона

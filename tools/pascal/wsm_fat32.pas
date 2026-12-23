@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 {
   FAT32 для ESP (#1653, зріз 2): форматування області потоку й запис дерева файлів,
   та незалежне читання назад із перевіркою структури.

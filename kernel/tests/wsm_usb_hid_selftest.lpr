@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 Vyshnia authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 { Самотест декодера USB HID Boot Protocol: словник клавіш, переходи
   натискання/відпускання, відмови на зіпсованих звітах і рух миші.
   Без пристроїв, без QEMU: лише байти звітів у пам'яті. }

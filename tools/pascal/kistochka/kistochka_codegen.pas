@@ -3439,9 +3439,15 @@ begin
     Node := Tree^.Nodes[Node].LastChild;
   { Літерал як аргумент `const ShortString`: FPC передає сталу з повною
     довжиною літерала, навіть якщо формальний тип має меншу межу. Створюємо
-    повну ShortString-розкладку; у `var` та `out` літерал не приймається. }
+    повну ShortString-розкладку; у `var` та `out` літерал не приймається.
+
+    Односимвольний літерал лексер віддає як akCharacterLiteral ('x'), бо в
+    позиції значення він зазвичай стає Char. Для параметра ShortString FPC
+    бачить у ньому рядок довжини 1 - і `Length('x')` дорівнює 1, а не 120.
+    Тому обидва види літерала йдуть тим самим шляхом: PoolAddLiteral читає
+    текст літерала (лапки, #NN, подвоєні лапки) однаково для обох. }
   if AllowReadOnly and Descs[D].ShortStr and
-     (Tree^.Nodes[Node].Kind = akStringLiteral) then
+     (Tree^.Nodes[Node].Kind in [akStringLiteral, akCharacterLiteral]) then
   begin
     Offset := PoolAddShortString(Node, 255);
     if Failure = ceNone then
@@ -5579,7 +5585,20 @@ begin
       Designator(Inner, D2, Writable);
       if Failure <> ceNone then
         Exit;
-      if (D2 < 0) or not Descs[D2].ShortStr then
+      { Елемент масиву AnsiString (`Length(A[K])`): Designator лишає в rax
+        адресу місця, де лежить вказівник на дані, тож довжина - у заголовку
+        за ним, як у змінної. Без цієї гілки такий Length відмовляв
+        ceUnsupported, хоч той самий Length над змінною працював. }
+      if (D2 >= 0) and IsAnsiDesc(D2) then
+      begin
+        AnsiStr := True;
+        EmitLoadAtRax(ttInt64);              { mov rax, [rax] }
+        Emit3($48, $85, $C0);                { test rax, rax }
+        NilJump := Jump($0F, $84);           { je NilJump }
+        Emit4($48, $8B, $40, $F8);           { mov rax, [rax-8] }
+        Land(NilJump);
+      end
+      else if (D2 < 0) or not Descs[D2].ShortStr then
       begin
         Fail(ceUnsupported, Node);
         Exit;
@@ -5714,11 +5733,28 @@ begin
   Result := ExprOfDesc(D);
 end;
 
+{ Приведення до власного типу-переліку: `TCode(I)`. FPC приймає його
+  всюди, де чекають порядкове значення, зокрема як індекс масиву
+  (`Counts[TCode(I)] := 0` - саме так рахує kistochka_kernel_report.pas).
+  TypeByName знає лише вбудовані скаляри, тож ім'я переліку там давало
+  ttNone, і весь вираз падав у ceUnknownName.
+
+  Для кодогенерації це приведення до того скалярного типу, яким FPC
+  зберігає перелік (у режимі fpc без компактного переліку - LongWord, див.
+  EnumDesc), тож звуження й розширення ті самі, що для явного приведення
+  до цього скаляра, а не власна, нічим не перевірена семантика.
+
+  Окремої підпрограми під пошук переліку немає навмисно:
+  `kistochka_codegen.pas` уже впритул до `KISTOCHKA_MAX_ROUTINES`, і нова
+  підпрограма в ньому - це ceTooLarge на самозборі драйвера, а не привід
+  піднімати межу (див. DeclareConstPointer). Тому перевірка імені стоїть
+  у тих двох місцях, де вона справді потрібна. }
 function CastExpression(Node: TAstNodeId; Callee: TAstNodeId): TExpr;
 var
   Argument: TAstNodeId;
   E: TExpr;
   T: TTypeId;
+  TypeIndex: LongInt;
 begin
   Result := ConstExprOf(ecS, 0);
   Result.IsConst := False;
@@ -5729,6 +5765,13 @@ begin
     Exit;
   end;
   T := TypeByName(Tree^.Nodes[Callee].StartOffset, NodeLength(Callee));
+  if T = ttNone then
+  begin
+    TypeIndex := FindUserType(Tree^.Nodes[Callee].StartOffset,
+      NodeLength(Callee));
+    if (TypeIndex >= 0) and (Descs[UserTypes[TypeIndex].Desc].Kind = dkEnum) then
+      T := Descs[UserTypes[TypeIndex].Desc].Scalar;
+  end;
   E := Expression(Argument);
   if Failure <> ceNone then
     Exit;
@@ -5983,7 +6026,12 @@ begin
            BuiltinIs(Callee, 'length') or BuiltinIs(Callee, 'assigned') then
           Result := Intrinsic(Node, Callee)
         else if IsCastTarget(TypeByName(Tree^.Nodes[Callee].StartOffset,
-          NodeLength(Callee))) then
+          NodeLength(Callee))) or
+          { Власний перелік: ім'я є в UserTypes і його вид - dkEnum. }
+          ((FindUserType(Tree^.Nodes[Callee].StartOffset,
+             NodeLength(Callee)) >= 0) and
+           (Descs[UserTypes[FindUserType(Tree^.Nodes[Callee].StartOffset,
+              NodeLength(Callee))].Desc].Kind = dkEnum)) then
           Result := CastExpression(Node, Callee)
         else if CastPointerDesc(Callee) >= 0 then
           Result := PointerCast(Node, Callee, CastPointerDesc(Callee))
@@ -7864,7 +7912,7 @@ var
   Item: TAstNodeId;
   ElemDesc, Count, I, Skip, Start, Slots, Offset, StrNode: LongInt;
   StoreType: TTypeId;
-  StrElements, Ok: Boolean;
+  StrElements, AnsiElements, Ok: Boolean;
 begin
   ElemDesc := Descs[D].Elem;
   Count := Descs[D].Hi - Descs[D].Lo + 1;
@@ -7875,8 +7923,16 @@ begin
     256-байтову розкладку, що змінна, тож елемент копіюється з пулу цілим
     блоком. }
   StrElements := Descs[ElemDesc].ShortStr;
-  if ((StoreType = ttNone) and not StrElements) or (Count < 1) or
-     (InitCount >= MaxInitThunks) then
+  { Елемент AnsiString (режим H+): теж без скалярного типу, але розкладка -
+    вісім байтів-вказівник, тож у сховище кладеться адреса блоку з пулу.
+    Без цієї гілки `const Masks: array[0..1] of string = ('*.pas', '*.lpr')`
+    (маски пошуку в kistochka_kernel_report) давала ceUnsupported на всьому
+    файлі. }
+  AnsiElements := (ElemDesc >= 0) and (Descs[ElemDesc].Kind = dkAnsiStr);
+  if AnsiElements then
+    StoreType := ttInt64;
+  if ((StoreType = ttNone) and not StrElements and not AnsiElements) or
+     (Count < 1) or (InitCount >= MaxInitThunks) then
   begin
     Fail(ceUnsupported, Name);
     Exit;
@@ -7887,7 +7943,7 @@ begin
   while Item >= 0 do
   begin
     Inc(I);
-    if StrElements then
+    if StrElements or AnsiElements then
       Ok := IsShortStringLiteralElement(Item)
     else
       Ok := IsConstArrayElement(Item, ElemDesc);
@@ -7934,7 +7990,22 @@ begin
   while (Item >= 0) and (Failure = ceNone) do
   begin
     { Попередній прохід уже довів сталість кожного елемента. }
-    if StrElements then
+    if AnsiElements then
+    begin
+      { Елемент - вказівник на блок у пулі: заголовок і байти лежать там,
+        у сховищі самої сталої лише адреса, як у змінної AnsiString. }
+      StrNode := Item;
+      while (StrNode >= 0) and (Tree^.Nodes[StrNode].Kind = akExpression) do
+        StrNode := Tree^.Nodes[StrNode].LastChild;
+      Offset := PoolAddAnsiString(StrNode);
+      if Failure = ceNone then
+      begin
+        LoadPoolAddress(Offset, StrNode);
+        EmitStore(ttInt64, plGlobal,
+          Symbol.Displacement + I * Descs[ElemDesc].Size, 0);
+      end;
+    end
+    else if StrElements then
     begin
       { Копія цілого 256-байтового блока з пулу: довжина в [0], байти далі,
         решта - нулі. Той самий образ, що дає FPC для сталої-масиву рядків. }
@@ -7971,12 +8042,19 @@ end;
 
   Механізм той самий, що у сталого масиву: слот у статичній області
   плюс init-запис, який кладе туди адресу рядка з пулу. Рядок живе
-  в пулі, стала лише тримає на нього вказівник. }
+  в пулі, стала лише тримає на нього вказівник.
+
+  Сюди ж іде типізована стала AnsiString `const C: string = '...'` у режимі
+  H+: розкладка змінної - ті самі вісім байтів-вказівник, а заголовок із
+  довжиною лежить у пулі перед даними. Окремої підпрограми не заводимо:
+  `kistochka_codegen.pas` уже впритул до `KISTOCHKA_MAX_ROUTINES` (256), і
+  нова підпрограма в ньому - це ceTooLarge на самозборі драйвера, а не
+  привід піднімати межу. }
 procedure DeclareConstPointer(Name: TAstNodeId; D: LongInt;
   Value: TAstNodeId);
 var
   Symbol: TSymbol;
-  Skip, Start, Slots: LongInt;
+  Skip, Start, Slots, Offset, StrNode: LongInt;
 begin
   if InitCount >= MaxInitThunks then
   begin
@@ -8007,9 +8085,33 @@ begin
     AddGlobal(Name, Symbol);
   Skip := Jump($E9, 0);
   Start := Size;
-  ExpressionForDesc(Value, D);
-  if Failure = ceNone then
-    EmitStore(ttInt64, plGlobal, Symbol.Displacement, 0);
+  if IsAnsiDesc(D) then
+  begin
+    { Стала AnsiString: у пул лягає блок із заголовком, у слот - адреса
+      даних. Літерал мусить бути літералом: байти стали вже при збиранні. }
+    StrNode := Value;
+    while (StrNode >= 0) and (Tree^.Nodes[StrNode].Kind = akExpression) do
+      StrNode := Tree^.Nodes[StrNode].LastChild;
+    if (StrNode < 0) or
+       not (Tree^.Nodes[StrNode].Kind in [akStringLiteral, akCharacterLiteral]) then
+      Fail(ceTypeMismatch, Value)
+    else
+    begin
+      Offset := PoolAddAnsiString(StrNode);
+      if (Offset >= 0) and (Failure = ceNone) then
+      begin
+        LoadPoolAddress(Offset, StrNode);  { rax: адреса даних у пулі }
+        if Failure = ceNone then
+          EmitStore(ttInt64, plGlobal, Symbol.Displacement, 0);
+      end;
+    end;
+  end
+  else
+  begin
+    ExpressionForDesc(Value, D);
+    if Failure = ceNone then
+      EmitStore(ttInt64, plGlobal, Symbol.Displacement, 0);
+  end;
   Emit($C3);                             { ret }
   Land(Skip);
   InitThunk[InitCount] := Start;
@@ -8159,9 +8261,14 @@ begin
        (Tree^.Nodes[Name].NextSibling <> Value) and
        (Tree^.Nodes[Tree^.Nodes[Name].NextSibling].NextSibling = Value) then
     begin
-      { Типізована стала-вказівник на рядок: `const D: PChar = 'abc'`. }
+      { Типізована стала-вказівник на рядок: `const D: PChar = 'abc'`,
+        а також типізована стала AnsiString `const C: string = '...'` у
+        режимі H+: у неї та сама розкладка - вісім байтів-вказівник. }
       D := ResolveType(Tree^.Nodes[Name].NextSibling);
-      if (D >= 0) and IsPointerDesc(D) and (Descs[D].Target = Ord(ttChar)) then
+      if (D >= 0) and
+         ((IsPointerDesc(D) and (Descs[D].Target = Ord(ttChar))) or
+          IsAnsiDesc(D)) and
+         (Tree^.Nodes[Tree^.Nodes[Name].NextSibling].NextSibling = Value) then
       begin
         DeclareConstPointer(Name, D, Value);
         Declaration := Tree^.Nodes[Declaration].NextSibling;

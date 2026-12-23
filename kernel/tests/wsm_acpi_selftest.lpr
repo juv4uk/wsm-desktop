@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 Vyshnia authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 { Самотест wsm.acpi: розбір RSDP і RSDT зі штучної таблиці в пам'яті.
   Контрольні суми рахуються так само, як у специфікації ACPI. }
 program wsm_acpi_selftest;

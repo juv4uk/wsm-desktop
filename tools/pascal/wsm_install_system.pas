@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 {
   Встановлення системи на диск-образ (#1653): GPT, на ESP наш завантажувач і
   ядро, у другому розділі «Комора» зі станом системи. Ядро з такого диска
