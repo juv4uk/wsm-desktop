@@ -512,6 +512,9 @@ jobs:
       - name: Compile and link freestanding K0 UEFI image
         run: bash kernel/build-uefi-image.sh
 
+      - name: Пакет образу для /bazar
+        run: bash kernel/package-bazar.sh kernel/out kernel/out/bazar
+
       - name: Package the compiled K0 as a UEFI El Torito ISO
         env:
           SOURCE_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
