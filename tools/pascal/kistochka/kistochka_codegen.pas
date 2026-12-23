@@ -4891,6 +4891,20 @@ begin
     Callee := Tree^.Nodes[Node].FirstChild
   else
     Exit;
+  { Copy(...) у режимі H+ - теж значення AnsiString: без цього
+    `Copy(S, 1, 3) = 'abc'` не потрапляв у байтове порівняння й доходив до
+    запобіжника в Binary - ceTypeMismatch, хоч FPC приймає. }
+  if BuiltinIs(Callee, 'copy') then
+  begin
+    Child := Tree^.Nodes[Callee].NextSibling;
+    if Child >= 0 then
+    begin
+      D := AnsiOperandDesc(Child);
+      if (D = -2) or IsAnsiDesc(D) then
+        Exit(AnsiStringDesc(Node));
+    end;
+    Exit;
+  end;
   { Ім'я функції без дужок або виклик: беремо опис результату. }
   Routine := CalledRoutine(Callee);
   if (Routine >= 0) and (not Routines[Routine].ResultByRef) then
@@ -4909,11 +4923,18 @@ end;
   порожнього рядка: у FPC порожній і nil - те саме, а читати [nil-8] не
   можна. False - операнд не AnsiString (нічого не емітовано). }
 function EmitAnsiOperand(Node: TAstNodeId): Boolean;
+const
+  { Блок результату Copy: той самий, що в конкатенації - заголовок 24
+    байти, дані й термінатор. Довше за 231 байт обрізаємо. }
+  AnsiCopyBlock = 256;
+  AnsiCopyDataMax = AnsiCopyBlock - 25;
 var
   Inner: TAstNodeId;
   Offset: LongInt;
   E: TExpr;
   NotNil: LongInt;
+  Callee, Source, IndexNode, CountNode: TAstNodeId;
+  D, ClampIndex, ClampCount, ClampMax, Beyond, NoneCount, Done: LongInt;
 begin
   EmitAnsiOperand := False;
   Inner := Node;
@@ -4928,6 +4949,125 @@ begin
     if Failure <> ceNone then
       Exit;
     LoadPoolAddress(Offset, Inner);
+    EmitAnsiOperand := Failure = ceNone;
+    Exit;
+  end;
+  { Copy(S, Index, Count) у режимі H+: FPC дає НОВИЙ рядок, а не вікно в
+    старий, тож копіюємо байти в блок із тим самим заголовком, що в
+    конканації: кодова сторінка, розмір елемента, лічильник посилань -1
+    (статичний блок) і 64-бітна довжина. Результат - вказівник на дані в
+    rax, як у літерала з пулу, тож присвоєння AnsiString лишається одним
+    записом восьми байтів.
+
+    Окремий блок на кожен Copy тут безпечний, на відміну від ShortString:
+    результат не пишеться в місце призначення, а береться з арени, тож два
+    Copy в одному виразі не залежать один від одного.
+
+    Семантика - як у FPC: Index < 1 зводиться до 1, Count <= 0 або
+    Index > Length(S) дають порожній рядок, Count обрізається до
+    Length(S) - Index + 1, а без Count копіюється все до кінця рядка. }
+  if (Tree^.Nodes[Inner].Kind = akCallExpression) and
+     (Tree^.Nodes[Inner].FirstChild >= 0) and
+     BuiltinIs(Tree^.Nodes[Inner].FirstChild, 'copy') then
+  begin
+    EmitAnsiOperand := False;
+    Callee := Tree^.Nodes[Inner].FirstChild;
+    Source := Tree^.Nodes[Callee].NextSibling;
+    IndexNode := -1;
+    CountNode := -1;
+    if Source >= 0 then
+      IndexNode := Tree^.Nodes[Source].NextSibling;
+    if IndexNode >= 0 then
+      CountNode := Tree^.Nodes[IndexNode].NextSibling;
+    if (IndexNode < 0) or
+       ((CountNode >= 0) and (Tree^.Nodes[CountNode].NextSibling >= 0)) then
+    begin
+      Fail(ceTypeMismatch, Inner);
+      Exit;
+    end;
+    { Джерело мусить бути AnsiString: інакше це ShortString, і його Copy
+      лишається на шляху призначення. }
+    D := AnsiOperandDesc(Source);
+    if (D <> -2) and not IsAnsiDesc(D) then
+      Exit;
+    if not EmitAnsiOperand(Source) then
+      Exit;
+    Emit($50);                             { push rax: джерело }
+    E := Expression(IndexNode);
+    if Failure <> ceNone then
+      Exit;
+    if not ClassIsInt(E.Cls) then
+    begin
+      Fail(ceTypeMismatch, IndexNode);
+      Exit;
+    end;
+    Emit($50);                             { push rax: Index }
+    if CountNode >= 0 then
+    begin
+      E := Expression(CountNode);
+      if Failure <> ceNone then
+        Exit;
+      if not ClassIsInt(E.Cls) then
+      begin
+        Fail(ceTypeMismatch, CountNode);
+        Exit;
+      end;
+      Emit3($48, $89, $C2);                { mov rdx, rax: Count }
+    end;
+    Emit($59);                             { pop rcx: Index }
+    Emit($5E);                             { pop rsi: джерело }
+    Emit4($4C, $8B, $46, $F8);             { mov r8, [rsi-8]: Length(S) }
+    Emit4($48, $83, $F9, $01);             { cmp rcx, 1 }
+    ClampIndex := Jump($0F, $8D);          { jge: Index уже >= 1 }
+    Emit($B9); EmitNumber(1, 4);           { mov ecx, 1 }
+    Land(ClampIndex);
+    Emit3($4D, $89, $C1);                  { mov r9, r8 }
+    Emit3($49, $29, $C9);                  { sub r9, rcx }
+    Emit3($49, $FF, $C1);                  { inc r9: Length - Index + 1 }
+    Beyond := Jump($0F, $8E);              { jle: за кінцем рядка }
+    if CountNode >= 0 then
+    begin
+      Emit3($4C, $39, $CA);                { cmp rdx, r9 }
+      ClampCount := Jump($0F, $8E);        { jle: Count менший за лишок }
+      Emit3($4C, $89, $CA);                { mov rdx, r9 }
+      Land(ClampCount);
+    end
+    else
+      Emit3($4C, $89, $CA);                { mov rdx, r9: все до кінця }
+    Emit3($48, $81, $FA);                  { cmp rdx, межа блока }
+    EmitNumber(AnsiCopyDataMax, 4);
+    ClampMax := Jump($0F, $8E);            { jle: уже вміщується }
+    Emit($BA);                             { mov edx, межа блока }
+    EmitNumber(AnsiCopyDataMax, 4);
+    Land(ClampMax);
+    Emit3($48, $85, $D2);                  { test rdx, rdx }
+    NoneCount := Jump($0F, $8E);           { jle: Count <= 0 }
+    Offset := AllocTemp(AnsiCopyBlock);
+    if Offset < 0 then
+    begin
+      Fail(ceTooLarge, Inner);
+      Exit;
+    end;
+    EmitTempAddress(Offset);               { rax: заголовок блока }
+    Emit3($48, $C7, $00);                  { mov qword [rax], 0 }
+    EmitNumber(0, 4);
+    Emit4($C6, $40, $02, $01);             { mov byte [rax+2], 1: розмір елемента }
+    Emit4($48, $C7, $40, $08);             { mov qword [rax+8], -1: посилань -1 }
+    EmitNumber($FFFFFFFF, 4);
+    Emit4($48, $89, $50, $10);             { mov [rax+16], rdx: довжина }
+    Emit4($48, $8D, $78, $18);             { lea rdi, [rax+24]: дані }
+    Emit4($48, $8D, $74, $0E);             { lea rsi, [rsi+rcx] }
+    Emit($FF);                             { disp8 -1: байт Index, з одиниці }
+    Emit3($48, $89, $D1);                  { mov rcx, rdx }
+    Emit2($F3, $A4);                       { rep movsb }
+    Emit4($48, $8D, $40, $18);             { lea rax, [rax+24]: дані результату }
+    Done := Jump($E9, 0);
+    Land(Beyond);
+    Land(NoneCount);
+    Offset := AnsiEmptyOffset(Inner);
+    if Failure = ceNone then
+      LoadPoolAddress(Offset, Inner);
+    Land(Done);
     EmitAnsiOperand := Failure = ceNone;
     Exit;
   end;
@@ -6128,11 +6268,27 @@ begin
         Callee := Tree^.Nodes[Node].FirstChild;
         if BuiltinIs(Callee, 'copy') then
         begin
-          { Copy підтримана лише там, де відоме призначення: `X := Copy(...)`
-            і `Exit(Copy(...))`. Окремий буфер під результат зробив би два
-            Copy в одному виразі тихо залежними один від одного. }
-          Fail(ceUnsupported, Node);
-          Exit;
+          { Copy для AnsiString обчислюється в будь-якому виразі: блок
+            результату береться з тимчасової арени, а не з місця
+            призначення. ShortString лишається на шляху призначення: там
+            Copy пише прямо в нього, і окремий буфер зробив би два Copy в
+            одному виразі тихо залежними один від одного. }
+          if AnsiOperandDesc(Node) >= 0 then
+          begin
+            if EmitAnsiOperand(Node) then
+              Result := ExprOfDesc(AnsiStringDesc(Node))
+            else
+            begin
+              if Failure = ceNone then
+                Fail(ceTypeMismatch, Node);
+              Exit;
+            end;
+          end
+          else
+          begin
+            Fail(ceUnsupported, Node);
+            Exit;
+          end;
         end
         else if NameIs(Callee, 'ord') or NameIs(Callee, 'chr') or
            BuiltinIs(Callee, 'low') or BuiltinIs(Callee, 'high') or
