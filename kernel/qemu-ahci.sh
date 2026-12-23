@@ -194,12 +194,14 @@ cp "$OUT/store.disk" "$OUT/store.disk.before"
 run store1 "$OUT/store.disk" qemu64 q35 ahci
 need store1 'WSM-K5 KOMORA sata port=2 generation=[0-9]+ rings=[0-9]+' 'the store volume is found on the SATA disk'
 need store1 'WSM-K5 KOMORA boots=1' 'first boot is counted'
+need store1 'WSM-K5 FILES count=1' 'the first boot creates the home package'
 never store1 'KOMORA write=fail' 'the commit succeeded'
 never store1 'WSM-EXCEPTION' 'no CPU exception'
 cmp -s "$OUT/store.disk" "$OUT/store.disk.before" \
   && fail "store1: disk file did not change" || pass "store1: the disk was written"
 run store2 "$OUT/store.disk" qemu64 q35 ahci
 need store2 'WSM-K5 KOMORA boots=2' 'the count survived a reboot'
+need store2 'WSM-K5 FILES count=1' 'the home file survived a reboot'
 never store2 'KOMORA write=fail' 'the second commit succeeded'
 # Фізична машина той самий диск не відкриває й не змінює.
 cp "$OUT/store.disk" "$OUT/store.disk.before"

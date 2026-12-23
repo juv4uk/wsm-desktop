@@ -61,7 +61,11 @@ type
     function FreeBytes: Int64; virtual;
   end;
 
-  { Файлова система в пам'яті для перевірок. }
+  { Читач вмісту з-поза пам'яті (ядро: файли «Комори»). '' або опис помилки. }
+  TMemFsRead = function(const P: string; Max: LongInt; out Text: string): string;
+
+  { Файлова система в пам'яті для перевірок. З Locked і OnRead — показ файлів, що
+    лежать деінде: список тут, вміст віддає читач. }
   TMemFs = class(TFs)
   private
     FPath: array of string;
@@ -70,7 +74,10 @@ type
     function Find(const P: string): LongInt;
     procedure Put(const P: string; ADir: Boolean; ASize: Int64);
   public
+    Locked: Boolean;          { лише читання: Командер не пропонує дій }
+    OnRead: TMemFsRead;       { nil = демонстраційний вміст }
     constructor Create;
+    function ReadOnly: Boolean; override;
     procedure AddFile(const P: string; ASize: Int64);
     procedure AddDir(const P: string);
     function ReadHead(const P: string; Max: LongInt; out Text: string): string; override;
@@ -303,9 +310,16 @@ begin
   Result := '';
   if (Find(P) < 0) or IsDir(P) then
     Exit('немає такого файла');
+  if Assigned(OnRead) then
+    Exit(OnRead(P, Max, Text));
   Text := 'Демонстраційний файл ' + P + #10 + 'Вміст у пам''яті не зберігається.' + #10 + 'Їжак, ґанок, єнот, щука, юшка, яблуко.' + #10;
   if Length(Text) > Max then
     SetLength(Text, Max);
+end;
+
+function TMemFs.ReadOnly: Boolean;
+begin
+  Result := Locked;
 end;
 
 constructor TMemFs.Create;

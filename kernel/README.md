@@ -33,6 +33,7 @@ powershell -File kernel\run-qemu.ps1
 - `wsm.kernel_irq`, `wsm.input`, `wsm.kernel_input`, `wsm.vmmouse`: переривання й введення.
 - `wsm.cpu`, `wsm.memmap`, `wsm.pci`, `wsm.acpi`, `wsm.hwreport`: що за залізо ([ADR 0033](../docs/decisions/0033-hardware-oriented-system.md)).
 - Нульова сторінка: завантажувач не відображає адреси 0–4 КіБ у тотожному вікні (вікно фізичної пам'яті лишається цілим), тож звертання через `nil` дає #PF з екраном аварії. Ядро друкує `WSM-K2 NULL=guarded`, приймальня VirtIO-blk це перевіряє. Заборони виконання й запису для окремих сегментів тотожного вікна ще немає.
+- Файли користувача: на власному томі системи Командер показує пакет `wsm.home` (плоска тека, лише читання, до 63 файлів). Перший запуск кладе туди `прочитай.txt`; приймальня AHCI перевіряє, що файл переживає перезапуск. Створювати й редагувати файли з робочого столу ще не можна.
 - `wsm.paging`: тотожні таблиці сторінок ядра 2 MiB у арені викликача, з парою «фізична адреса арени + вказівник» і лінійним зсувом. Перевірений самотестом на хості (`wsm_paging_selftest`); режим пейджингу в ядрі ще не ввімкнено, CR3 ніхто не пише. Арену беруть кадрами з `wsm.frames` (`WsmPagingArenaFromFrames`).
 - `wsm_block`, `wsm_dma*`, `wsm_pci_*`, `wsm_virtio_*`, `wsm_mmio_map`, `wsm_block_info`, `wsm.kernel_virtio`: блоки, PCI, DMA і VirtIO-диск ([K6](K6-VIRTIO-BLK.md)); `wsm_ahci`, `wsm.kernel_ahci`, `wsm.kernel_hw`: SATA ([K6-AHCI](K6-AHCI.md)); `wsm_nvme`, `wsm.kernel_nvme`: NVMe ([K6-NVME](K6-NVME.md)).
 
