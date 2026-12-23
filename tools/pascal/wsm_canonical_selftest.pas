@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 { Самотест CanonicalJson: сталий запис JSON.
 
   Канонічний JSON - це те, що хешують і з чим звіряють квитанції. Якщо

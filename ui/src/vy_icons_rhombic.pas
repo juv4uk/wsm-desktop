@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 Vyshnia authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 { Ромбічні іконки 32x32: малюнок і маска силуету, як IconData у Lisa.
   '#' чорний, '.' білий, ' ' прозорий. Ще не підключено до vy_icons_data.inc:
   формат потребує другого шару й перезбирання генератора. }

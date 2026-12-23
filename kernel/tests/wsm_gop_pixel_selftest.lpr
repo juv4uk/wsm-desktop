@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 Vyshnia authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 { Самотест wsm.gop_surface: запис пікселя у власний буфер.
   Малює в масив у пам'яті, відеокарти не торкається. }
 program wsm_gop_pixel_selftest;

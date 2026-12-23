@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 {
   Самотест записувача "Комори" (P2, ADR 0044). Усе у тимчасовій теці й у пам'яті/файлі
   в ній; пристроїв не торкається. Перевіряє: том з реальних тек читається читачем

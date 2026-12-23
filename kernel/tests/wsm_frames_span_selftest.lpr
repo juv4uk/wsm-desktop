@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 Vyshnia authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 { Самотест суміжних серій фізичних кадрів (wsm.frames): те, що потрібно DMA-кільцям
   і таблицям сторінок, які зв'язуються лінійно. Карта й бітмап будуються в пам'яті
   програми, дисків і мережі не торкаємось. }

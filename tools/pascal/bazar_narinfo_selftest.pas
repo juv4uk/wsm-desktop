@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 Vyshnia authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 { Самотест bazar_narinfo: перекодування SHA-256 у Nix base32.
   Два опубліковані вектори - порожній рядок і "abc" - плюс інваріанти. }
 program bazar_narinfo_selftest;

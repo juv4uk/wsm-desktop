@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 Vyshnia authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 { Самотест wsm.gop_surface: перевірка геометрії й формату при ініціалізації.
   Працює з масивом у пам'яті, відеокарти не торкається. }
 program wsm_gop_init_selftest;
