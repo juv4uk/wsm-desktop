@@ -192,8 +192,11 @@ EOF
             "Copilot <223556219+Copilot@users.noreply.github.com>"|\
             "opencode <opencode@opencode.ai>"|\
             "opencode-sens <opencode@local>"|\
-            "github-actions[bot] <*github-actions[bot]@users.noreply.github.com>"|\
-            "sens-*-bot <sens-*-bot@users.noreply.github.com>"|\
+            "github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com>"|\
+            "github-actions[bot] <github-actions[bot]@users.noreply.github.com>"|\
+            "sens-mint-bot <sens-mint-bot@users.noreply.github.com>"|\
+            "sens-contest-bot <sens-contest-bot@users.noreply.github.com>"|\
+            "sens-remint-bot <sens-remint-bot@users.noreply.github.com>"|\
             "agent <agent@localhost>"|\
             "wsm-target-contract agent <agents@wsm-target-contract.invalid>"|\
             "SENS CI Proof <ci@proof.invalid>")
