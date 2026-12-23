@@ -42,6 +42,8 @@ type
   public
     { Лише читання: Командер не пропонує й не виконує жодних дій над такою системою. }
     function ReadOnly: Boolean; virtual;
+    { Єдина дозволена зміна в системі лише для читання: Remove назавжди, без Кошика. }
+    function PermanentDelete: Boolean; virtual;
     { Останній List віддав не всі записи (їх більше за EntryMax). }
     function Truncated: Boolean; virtual;
     { Перші Max байтів звичайного файла для перегляду. Повертає '' або опис помилки; ніколи не
@@ -64,6 +66,9 @@ type
   { Читач вмісту з-поза пам'яті (ядро: файли «Комори»). '' або опис помилки. }
   TMemFsRead = function(const P: string; Max: LongInt; out Text: string): string;
 
+  { Видалення файла з-поза пам'яті; False, якщо не вдалося. }
+  TMemFsRemove = function(const P: string): Boolean;
+
   { Файлова система в пам'яті для перевірок. З Locked і OnRead — показ файлів, що
     лежать деінде: список тут, вміст віддає читач. }
   TMemFs = class(TFs)
@@ -76,6 +81,8 @@ type
   public
     Locked: Boolean;          { лише читання: Командер не пропонує дій }
     OnRead: TMemFsRead;       { nil = демонстраційний вміст }
+    OnRemove: TMemFsRemove;   { з Locked: дозволяє видаляти файли назавжди }
+    function PermanentDelete: Boolean; override;
     constructor Create;
     function ReadOnly: Boolean; override;
     procedure AddFile(const P: string; ASize: Int64);
@@ -319,6 +326,16 @@ begin
     SetLength(Text, Max);
 end;
 
+function TFs.PermanentDelete: Boolean;
+begin
+  Result := False;
+end;
+
+function TMemFs.PermanentDelete: Boolean;
+begin
+  Result := Locked and Assigned(OnRemove);
+end;
+
 function TMemFs.ReadOnly: Boolean;
 begin
   Result := Locked;
@@ -479,6 +496,8 @@ begin
   Result := False;
   I := Find(P);
   if I <= 0 then
+    Exit;
+  if PermanentDelete and (FDir[I] or not OnRemove(P)) then
     Exit;
   if FDir[I] then
     for N := 1 to High(FPath) do
@@ -914,7 +933,7 @@ var
 begin
   Result := False;
   Pend.Kind := opNone;
-  if Fs.ReadOnly then
+  if Fs.ReadOnly and not Fs.PermanentDelete then
     Exit;
   CollectSources(Self, Active);
   if Pend.N = 0 then
@@ -1111,6 +1130,19 @@ var
   D: string;
 begin
   LastDone := 0;
+  if (Pend.Kind = opDelete) and Fs.PermanentDelete then
+  begin
+    LastSkipped := 0;
+    for I := 0 to Pend.N - 1 do
+      if Fs.Remove(Pend.Src[I]) then
+        Inc(LastDone)
+      else
+        Inc(LastSkipped);
+    Cancel;
+    Reload(0);
+    Reload(1);
+    Exit;
+  end;
   if Fs.ReadOnly then
   begin
     Cancel;      { друга лінія захисту: дії над системою лише для читання не виконуються }
@@ -1439,7 +1471,11 @@ begin
     DrawOnePanel: підсумок стосується командера цілком, не однієї панелі. }
   Status := FmStatusLine(C);
   if Status <> '' then
+  begin
+    { Підсумок замінює лічильники панелей, а не друкується поверх них. }
+    FillRect(F, X + 1, Y + H - 11, X + W - 1, Y + H - 1, PatWhite);
     DrawTextUtf8(F, X + 3, Y + H - 10, Status, True);
+  end;
 end;
 
 end.

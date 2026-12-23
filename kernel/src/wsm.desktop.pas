@@ -258,6 +258,20 @@ const
 var
   HomeFs: TMemFs = nil;
 
+{ Відкриті вікна Командера тримають свій список: перечитуємо після запису. }
+procedure ReloadCommanders(var W: TWm; var Damage: TRegion);
+var
+  I: LongInt;
+begin
+  for I := 0 to W.Count - 1 do
+    if (W.Win[I].Fm <> nil) and (W.Win[I].Fm.Fs = TFs(HomeFs)) then
+    begin
+      W.Win[I].Fm.Reload(0);
+      W.Win[I].Fm.Reload(1);
+      RgnAddRect(Damage, WinExtent(W.Win[I]));
+    end;
+end;
+
 procedure HomeEditorIO(var W: TWm; var Damage: TRegion);
 var
   Kind: TEditorIOKind;
@@ -297,6 +311,7 @@ begin
     begin
       EditMarkSaved(B^);
       HomeFs.SetFile(Path, Length(Text));
+      ReloadCommanders(W, Damage);
     end;
     Say('WSM-K5 EDIT save=');
   end;
@@ -323,6 +338,18 @@ begin
   end;
 end;
 
+function HomeRemove(const P: string): Boolean;
+var
+  Name: AnsiString;
+begin
+  Name := System.Copy(P, 2, Length(P));          { без початкової '/' }
+  Result := (WsmKernelKomoraHomeRemove(Name) = KmOk) and Scan;
+  if Result then
+    Say('WSM-K5 FILE remove=ok'#10)
+  else
+    Say('WSM-K5 FILE remove=fail'#10);
+end;
+
 procedure WsmDesktopFilesAttach;
 const
   WelcomeName: AnsiString = 'прочитай.txt';
@@ -343,6 +370,7 @@ begin
   Fs := TMemFs.Create;
   Fs.Locked := True;
   Fs.OnRead := @ReadHomeFile;
+  Fs.OnRemove := @HomeRemove;
   for I := 0 to Found.Count - 1 do
   begin
     Size := 0;
