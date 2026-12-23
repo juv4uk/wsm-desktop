@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 Vyshnia authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 { Самотест wsm.gop_surface: заповнення відрізка рядка.
   Малює в масив у пам'яті, відеокарти не торкається. }
 program wsm_gop_span_selftest;
@@ -56,6 +56,51 @@ begin
   Result := (Y * W + X) * Bpp;
 end;
 
+{ Швидке перенесення 1-бітного рядка мусить дати те саме, що піксель за пікселем:
+  для всіх меж відрізка, зсувів і відсікання. }
+procedure CheckMono;
+const
+  MW = 40;
+var
+  Big: array[0..MW * 4 - 1] of Byte;
+  Bits: array[0..3] of Byte = ($A5, $3C, $F0, $81);
+  S: TWsmGopSurface;
+  X1, X2, DstX, X, Bad: LongInt;
+  Want: Byte;
+  Inside: Boolean;
+begin
+  Bad := 0;
+  for DstX := 0 to 3 do
+    for X1 := 0 to 17 do
+      for X2 := X1 to 32 do
+      begin
+        S := Surface;
+        S.Base := @Big[0];
+        S.ByteLength := SizeOf(Big);
+        S.Width := MW;
+        S.Height := 1;
+        S.Stride := MW;
+        S.ClipLeft := 2;
+        S.ClipRight := 33;
+        S.ClipBottom := 1;
+        FillChar(Big, SizeOf(Big), $7E);
+        WsmGopSurfaceBlitMono(S, @Bits[0], X1, X2, DstX, 0);
+        for X := 0 to MW - 1 do
+        begin
+          Inside := (X - DstX >= X1) and (X - DstX < X2) and (X >= 2) and (X < 33);
+          if not Inside then
+            Want := $7E
+          else if (Bits[(X - DstX) shr 3] and ($80 shr ((X - DstX) and 7))) <> 0 then
+            Want := 0
+          else
+            Want := 255;
+          if (Big[X * 4] <> Want) or (Big[X * 4 + 2] <> Want) then
+            Inc(Bad);
+        end;
+      end;
+  Check(Bad = 0, 'перенесення 1-бітного рядка збігається з поточковим');
+end;
+
 var
   S: TWsmGopSurface;
   N: QWord;
@@ -108,6 +153,8 @@ begin
   S := Surface;
   S.Ready := 0;
   Check(WsmGopSurfaceFillSpan(S, 0, W, 0, Red) = 0, 'неготовга поверхня -> 0');
+
+  CheckMono;
 
   WriteLn('wsm.gop_surface span selftest: ', Failures, ' збоїв');
   if Failures = 0 then

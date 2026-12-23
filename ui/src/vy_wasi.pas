@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 {
   vy_wasi: хост WASI Preview 1 для рушія vy_wasm (ADR 0016, ADR 0032, етап K4).
 
@@ -26,7 +26,7 @@ unit vy_wasi;
 interface
 
 uses
-  vy_wasm, wsm_wasi_sandbox, wsm_wasi_files;
+  vy_card, vy_wasm, wsm_wasi_sandbox, wsm_wasi_files;
 
 const
   WasiOutCap = 1048576;          { ліміт збору виводу на потік: 1 МіБ }
@@ -42,7 +42,27 @@ type
     { Файли чужої програми: лише в межах теки, виданої карткою.
       Порожній Root = preopen не видано, і тоді файлів немає взагалі. }
     Files: TWasiFiles;
+    { Картка пакета, яка вирішує, що програмі дозволено. Без картки
+      дозволено лише те, що не виходить за межі процесу. }
+    Card: TCard;
+    HasCard: Boolean;
+    Refusal: string;
   end;
+
+{ Видає програмі рівно те, що дозволила картка пакета (#2834).
+
+  files=own-folder - тека пакета стає preopen;
+  files=ask        - без згоди людини теки немає: хост не вміє питати, тож
+                     відмовляє й каже чому;
+  files=none або картки немає - файлів немає взагалі.
+
+  True означає, що теку видано. Refusal заповнюється завжди, коли ні. }
+function WasiHostApplyCard(var H: TWasiHost; const Card: TCard;
+  const PackageDir: string): Boolean;
+
+{ Чи дозволяє картка право R. Без картки - ні: мовчазна згода тут була б
+  дірою, а не зручністю. }
+function WasiHostAllows(const H: TWasiHost; R: TCardRight): Boolean;
 
 { Видає чужій програмі теку (preopen). False - якщо це не тека:
   мовчки видати корінь, якого немає, означало б відкрити шлях до
@@ -66,6 +86,38 @@ implementation
 
 uses
   SysUtils;
+
+function WasiHostAllows(const H: TWasiHost; R: TCardRight): Boolean;
+begin
+  Result := H.HasCard and (H.Card.Rights[R] <> 'none') and
+    (H.Card.Rights[R] <> '');
+end;
+
+function WasiHostApplyCard(var H: TWasiHost; const Card: TCard;
+  const PackageDir: string): Boolean;
+var
+  Right: string;
+begin
+  Result := False;
+  H.Card := Card;
+  H.HasCard := True;
+  H.Refusal := '';
+
+  Right := Card.Rights[crFiles];
+  if Right = 'own-folder' then
+  begin
+    if WasiHostGrantDir(H, PackageDir) then
+      Exit(True);
+    H.Refusal := 'files=missing-dir тека пакета недоступна';
+    Exit;
+  end;
+  if Right = 'ask' then
+  begin
+    H.Refusal := 'files=ask потрібна згода людини, хост її не дає';
+    Exit;
+  end;
+  H.Refusal := 'files=none картка не дозволяє files';
+end;
 
 function WasiHostGrantDir(var H: TWasiHost; const Dir: string): Boolean;
 begin
@@ -94,6 +146,7 @@ const
   IdFdPrestatGet = 14;
   IdFdPrestatDirName = 15;
   IdFdFilestatSetSize = 16;
+  ErrAcces = 2;
   ErrBadF = 8;
   ErrFault = 21;
   ErrNoSpc = 28;
@@ -370,9 +423,15 @@ begin
       end;
     IdClockTimeGet:
       begin
-        { Годинник не видається: стала 0 замість часу хоста. }
+        { Годинник видається лише тоді, коли картка пакета написала clock=read
+          (#2834). Без права - ErrAcces, а не нуль: нуль виглядав як справжній
+          час і приховував, що права немає. Справжнього джерела часу в хості ще
+          немає, тому з правом лишається стала 0 - і це окрема робота, а не
+          мовчазна підміна. }
         if NArgs <> 3 then Exit(wtHost);
-        if WasmMemWrite(I^, LongInt(A[2]), Le64(0)) then
+        if not WasiHostAllows(H^, crClock) then
+          Res := ErrAcces
+        else if WasmMemWrite(I^, LongInt(A[2]), Le64(0)) then
           Res := 0
         else
           Res := ErrFault;

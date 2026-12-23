@@ -5,7 +5,7 @@
 # українського тексту в діагностиці.
 LC_ALL=C.UTF-8; export LC_ALL
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
-# SPDX-FileCopyrightText: 2026 WSM Desktop authors
+# SPDX-FileCopyrightText: 2026 AHAPXICT
 #
 # bazar build і bazar install --variants --source: локальна збірка пакета під
 # апаратний клас (#1399). Перевіряє справжній бінарник bazar і справжній fpc

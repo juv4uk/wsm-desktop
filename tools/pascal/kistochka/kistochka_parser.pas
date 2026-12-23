@@ -268,14 +268,78 @@ begin
   end;
 end;
 
+procedure ParseRecordFields(var P: TParser); forward;
+
+{ Маркер секції видимості advancedrecords. Приймаються рівно `private` і
+  `public`: це не ключові слова мови Кісточки (їх немає в таблиці лексера), а
+  звичайні ідентифікатори, тому порівнюємо написання.
+
+  Чому тільки два: у записі FPC `private` означає «приватне в межах модуля»,
+  тож ззовні запису поле й далі видно, і окремої моделі видимості не треба -
+  саме на цьому тримається `kernel/wsm_dma.pas`, який пише `Proof.F*` ззовні.
+  `strict private` FPC приймає, але ховає поле від усього модуля; Кісточка
+  такої видимості не має, тож приймати його означало б дозволити доступ, який
+  FPC забороняє, - це відмова. `protected`, `published` і `strict protected`
+  FPC у записах не приймає зовсім (перевірено 3.3.1) - теж відмова. }
+function IsRecordSectionMarker(const P: TParser): Boolean;
+begin
+  IsRecordSectionMarker :=
+    AsmTokenIsWord(P, P.Current, 'private') or
+    AsmTokenIsWord(P, P.Current, 'public');
+end;
+
+{ `property Name: Type read Field;` - read-only властивість над полем того
+  самого запису. Це єдина форма, яку вживає ядро (`kernel/wsm_dma.pas:37-40`).
+  Getter-функція, `write`, `index`, `default` і `stored` лишаються відмовою:
+  вони вимагають методів у записі, яких у підмножині немає. }
+procedure ParseRecordProperty(var P: TParser);
+var
+  NodeId, PreviousParent: TAstNodeId;
+begin
+  AstEnter(P, akPropertyDeclaration, NodeId, PreviousParent);
+  Expect(P, tkProperty);
+  ExpectIdentifier(P);
+  Expect(P, tkColon);
+  ParseTypeSpec(P);
+  if not AsmTokenIsWord(P, P.Current, 'read') then
+    SetFailure(P, peForbiddenConstruct)
+  else
+  begin
+    Advance(P);
+    ExpectIdentifier(P);
+    Expect(P, tkSemicolon);
+  end;
+  AstLeave(P, NodeId, PreviousParent);
+end;
+
 procedure ParseRecordFields(var P: TParser);
 var
   FieldCount: LongInt;
   NodeId, PreviousParent: TAstNodeId;
 begin
   FieldCount := 0;
-  while not P.Failed and (P.Current.Kind = tkIdentifier) do
+  while not P.Failed do
   begin
+    if IsRecordSectionMarker(P) then
+    begin
+      Advance(P);
+      Continue;
+    end;
+    if AsmTokenIsWord(P, P.Current, 'strict') or
+       AsmTokenIsWord(P, P.Current, 'protected') or
+       AsmTokenIsWord(P, P.Current, 'published') then
+    begin
+      SetFailure(P, peForbiddenConstruct);
+      Break;
+    end;
+    if P.Current.Kind = tkProperty then
+    begin
+      ParseRecordProperty(P);
+      FieldCount := FieldCount + 1;
+      Continue;
+    end;
+    if P.Current.Kind <> tkIdentifier then
+      Break;
     AstEnter(P, akVariableDeclaration, NodeId, PreviousParent);
     ParseIdentifierList(P);
     Expect(P, tkColon);
@@ -652,6 +716,33 @@ var
   A, B: Char;
 begin
   AsmTokenIsWord := False;
+  { Швидка відмова за першою літерою - той самий прийом, що й у
+    WordIsAt лексера. Ланцюжки IsAsmNoOperandInstruction та
+    IsAsmBinaryInstruction перебирають до 48 кандидатів на кожен токен
+    асемблера, і кожен кандидат спершу сканував свій літерал до #0, щоб
+    дізнатися довжину (2 939 200 викликів на 400 розборів
+    kernel/src/wsm.kernel_irq.pas, 14 % часу розбору за gprof). Перша
+    літера збігається у ~1/26 кандидатів, тож для решти скан літерала не
+    потрібен зовсім: одне завантаження байта джерела й одне порівняння.
+    Тіло нижче не змінене: перша літера в циклі перевіряється ще раз, і
+    на тих кандидатах, що дожили, це те саме порівняння, що й раніше.
+    Token.Length > 0 - щоб читати байт джерела лише тоді, коли він
+    справді належить лексемі: порожня лексема йде старим шляхом і
+    повертає те саме, що й доти. }
+  if Token.Length > 0 then
+  begin
+    if (Token.Offset < 0) or
+       (Token.Offset + Token.Length > P.Lexer.SourceLength) then
+      Exit;
+    A := P.Lexer.Source[Token.Offset];
+    B := Expected[0];
+    if (A >= 'A') and (A <= 'Z') then
+      A := Chr(Ord(A) + 32);
+    if (B >= 'A') and (B <= 'Z') then
+      B := Chr(Ord(B) + 32);
+    if A <> B then
+      Exit;
+  end;
   ExpectedLength := 0;
   while Expected[ExpectedLength] <> #0 do
     Inc(ExpectedLength);
@@ -1547,15 +1638,24 @@ begin
 
   { Break і Continue у FPC - не зарезервовані слова, а стандартні
     підпрограми, тож лексер лишає їх ідентифікаторами. Розпізнаємо їх тут, у
-    позиції оператора: інакше вони розбиралися б як виклик невідомого імені. }
-  if AsmTokenIsWord(P, P.Current, 'break') or
-     AsmTokenIsWord(P, P.Current, 'continue') then
+    позиції оператора: інакше вони розбиралися б як виклик невідомого імені.
+    AsmTokenIsWord рахує довжину літерала циклом до #0 на кожен виклик, а
+    першою ж перевіркою відсіює лексему іншої довжини. Тому дешевий тест
+    довжини стоїть до виклику, а кожне слово перевіряється рівно один раз:
+    раніше 'break' сканувався двічі, а на кожен оператор припадало
+    щонайменше два сканування літералів ('break' і 'continue') навіть тоді,
+    коли лексема не могла збігтися за довжиною. Порядок і поведінка ті самі:
+    if A or B then (if A then ... else ...) тотожне if A then ...; if B then .... }
+  if (P.Current.Length = 5) and AsmTokenIsWord(P, P.Current, 'break') then
   begin
-    if AsmTokenIsWord(P, P.Current, 'break') then
-      NodeKind := akBreakStatement
-    else
-      NodeKind := akContinueStatement;
-    AstEnter(P, NodeKind, NodeId, PreviousParent);
+    AstEnter(P, akBreakStatement, NodeId, PreviousParent);
+    Advance(P);
+    AstLeave(P, NodeId, PreviousParent);
+    Exit;
+  end;
+  if (P.Current.Length = 8) and AsmTokenIsWord(P, P.Current, 'continue') then
+  begin
+    AstEnter(P, akContinueStatement, NodeId, PreviousParent);
     Advance(P);
     AstLeave(P, NodeId, PreviousParent);
     Exit;

@@ -220,6 +220,7 @@ begin
     akTryFinallyStatement: Write('akTryFinallyStatement');
     akBreakStatement: Write('akBreakStatement');
     akContinueStatement: Write('akContinueStatement');
+    akPropertyDeclaration: Write('akPropertyDeclaration');
   end;
 end;
 
@@ -760,7 +761,7 @@ begin
     може: якщо вона десь збігається, ми це побачимо й підемо повільним
     шляхом.
     На корпусі kernel/src це 28 файлів із 29; єдиний, що йде повільним
-    шляхом, - wsm.entry.pas із справжнім {$I bootloader_config.inc}. }
+    шляхом, - wsm.entry.pas із справжнім ⟨$I bootloader_config.inc⟩. }
   IncludeFree := True;
   K := 0;
   while K < SourceLength - 1 do

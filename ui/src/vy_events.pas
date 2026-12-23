@@ -129,6 +129,11 @@ var
   DblMs: LongInt = 500;
   DblSel: LongInt = 1;
   PtrSel: LongInt = 1;
+  { Режим миші у віртуальній машині: 0 вільна (точно за мишею хоста), 1 захоплена
+    (відносні рухи, тоді діє швидкість). PtrModeSettable ставить власне ядро, коли
+    є з чого вибирати. }
+  PtrCaptured: LongInt = 0;
+  PtrModeSettable: Boolean = False;
 function MouseApply(DblSelNew, PtrSelNew: LongInt): Boolean;
 
 type

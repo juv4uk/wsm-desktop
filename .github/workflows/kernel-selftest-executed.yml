@@ -1,0 +1,83 @@
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
+# SPDX-FileCopyrightText: 2026 AHAPXICT
+#
+# Два сторожи одного правила: самотест доводить щось лише тоді, коли його
+# виконують.
+#
+# 1. Ядро. «Build every program» збирає кожен *.lpr у дереві, тож самотест,
+#    якого ніхто не запускає, виглядає зеленим. kernel/tests/wsm_heap_selftest.lpr
+#    так і жив — 52 перевірки купи, які не бігли жодного разу. Сторож вимагає
+#    для кожного kernel/tests/*.lpr і kernel/*_selftest.lpr рядок, що запускає
+#    зібраний двійковий файл.
+#
+# 2. Цілі Makefile. У tools/pascal/Makefile дев'ять цілей *-selftest не кликав
+#    жоден workflow. Сторож вимагає для кожної цілі крок make у workflow або
+#    рядок боргу в tests/make-selftest-unwired.txt, і валить застарілі записи.
+#
+# Обидва вважають викликом лише справжній рядок `run:`. Коментар, `path:`
+# артефакту, `name:` кроку, `if: false`, `continue-on-error: true` і `|| true`
+# не рахуються — інакше сторож обманювався б власним описом.
+#
+# Кроки самоперевірки доводять, що сторожи відмовляють: 9 випадків для ядра,
+# 13 для цілей Makefile.
+name: Selftest execution guards
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/**"
+      - "kernel/tests/**"
+      - "kernel/*_selftest.lpr"
+      - "tools/pascal/Makefile"
+      - "tests/kernel-selftest-executed.sh"
+      - "tests/make-selftest-executed.sh"
+      - "tests/make-selftest-unwired.txt"
+      - "tests/lib/workflow-run-lines.sh"
+  pull_request:
+    paths:
+      - ".github/workflows/**"
+      - "kernel/tests/**"
+      - "kernel/*_selftest.lpr"
+      - "tools/pascal/Makefile"
+      - "tests/kernel-selftest-executed.sh"
+      - "tests/make-selftest-executed.sh"
+      - "tests/make-selftest-unwired.txt"
+      - "tests/lib/workflow-run-lines.sh"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  guard:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+
+      - name: Lock runner commands to FPC and shell
+        uses: ./.github/actions/fpc-only-runner
+
+      - name: Enforce native hosted-runner boundary
+        run: bash scripts/check-runner-runtime.sh
+
+      - name: Check shell syntax
+        run: |
+          sh -n tests/lib/workflow-run-lines.sh
+          sh -n tests/kernel-selftest-executed.sh
+          sh -n tests/make-selftest-executed.sh
+
+      - name: Prove the guard rejects masked and forgotten runs
+        run: sh tests/kernel-selftest-executed.sh --selftest
+
+      - name: Verify every kernel selftest is executed by a workflow
+        run: sh tests/kernel-selftest-executed.sh
+
+      - name: Prove the make-target guard rejects a forgotten target
+        run: sh tests/make-selftest-executed.sh --selftest
+
+      - name: Verify every make selftest target is wired or recorded as debt
+        run: sh tests/make-selftest-executed.sh

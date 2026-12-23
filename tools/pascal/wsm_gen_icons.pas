@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 Vyshnia authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 { Малює іконки 32x32 столу "Вишні" (ADR 0024) і пише ui/src/vy_icons_data.inc.
   Канонічний генератор FPC: byte-exact побудова семи затверджених іконок,
   --check, frozen golden та PNG preview. Без LCL.

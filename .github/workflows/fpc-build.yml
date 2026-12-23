@@ -154,6 +154,9 @@ jobs:
       - name: Профіль текстового подання (типовий KOI8-U, #2506)
         run: make -C tools/pascal text-profile-selftest
 
+      - name: Latunka self-test (FPC 3.3.1)
+        run: make -C tools/pascal latunka-selftest
+
       - name: Bazar system manifest self-test
         run: make -C tools/pascal bazar-manifest-selftest
 
@@ -166,6 +169,64 @@ jobs:
       - name: Bazar install plan self-test
         run: make -C tools/pascal bazar-install-plan-selftest bazar-hex-selftest
 
+      # Дві цілі існували, але жоден workflow їх не кликав: apchxi-selftest —
+      # сотні перевірок української розкладки, kistochka-ddc-selftest — п'ять
+      # випадків перевірки DDC. Обидві проходять; тепер це доказ, а не текст
+      # (сторож: tests/make-selftest-executed.sh).
+      - name: APCHXI keyboard bridge self-test
+        run: make -C tools/pascal apchxi-selftest
+
+      - name: Kistochka DDC self-test
+        run: make -C tools/pascal kistochka-ddc-selftest
+
+      # Ці три цілі лежали в боргу tests/make-selftest-unwired.txt з причиною
+      # «стан невідомий»: у середовищі автора не було libc6-dev, тож зібрати й
+      # прогнати їх локально не вдалося. Тепер стан каже CI, а не припущення
+      # (сторож: tests/make-selftest-executed.sh). Четверта, pascal-subset,
+      # виявилася червоною — її повернуто в борг із точними числами.
+      - name: Bazar package id self-test
+        run: make -C tools/pascal bazar-package-id-selftest
+
+      - name: Latynka self-test
+        run: make -C tools/pascal latynka-selftest
+
+      - name: Profile slug self-test
+        run: make -C tools/pascal profile-slug-selftest
+
+      # Три KOI8-U-цілі лежали в боргу tests/make-selftest-unwired.txt з причиною
+      # «острів має власні воркфлоу». Перевірено локально пінованим FPC 3.3.1:
+      # koi8_u_selftest — 256 розбіжностей 0 плюс коло KOI8-U -> UTF-8 -> KOI8-U,
+      # koi8u-iconv — 5 перевірок проти незалежної реалізації glibc iconv.
+      # Обидві проходять; тепер це доказ, а не текст. Третя, koi8u-selftest,
+      # кроку не отримує: той самий koi8u_selftest.pas уже збирається й біжить
+      # усередині kistochka-selftest (tools/pascal/Makefile:668), тож дублювати
+      # прогін немає сенсу — замість цього виправлено причину в реєстрі боргу.
+      # (сторож: tests/make-selftest-executed.sh)
+      #
+      # mkdir тут не для краси: ціль koi8-u-selftest пише в ../../build/fpc, але
+      # сама цю теку не створює (інші цілі, як narinfo-tool, створюють). Крок
+      # стоїть вище за «compile all programs», який теж робить mkdir, тож без
+      # цього рядка він падав би на «Path ../../build/fpc/ does not exist».
+      - name: KOI8-U table self-test and round trip
+        run: |
+          mkdir -p build/fpc
+          make -C tools/pascal koi8-u-selftest
+
+      - name: KOI8-U iconv self-test against glibc
+        run: |
+          set -o pipefail
+          log=${RUNNER_TEMP:-/tmp}/koi8u-iconv.log
+          # Самотест друкує SKIP і виходить з 0, якщо немає зібраного двійника
+          # або glibc iconv. Для CI це тихий зелений: крок мусить відрізняти
+          # «перевірено» від «пропущено», інакше доказу немає.
+          make -C tools/pascal koi8u-iconv-selftest 2>&1 | tee "$log"
+          if grep -q 'SKIP' "$log"; then
+            echo "::error::iconv самотест пропущено, а не виконано"; exit 1
+          fi
+          if ! grep -q 'перевірок' "$log"; then
+            echo "::error::iconv самотест не надрукував вердикт"; exit 1
+          fi
+
       - name: Komora format types self-test (ADR 0044)
         run: make -C tools/pascal wsm-komora-types-selftest
 
@@ -176,7 +237,7 @@ jobs:
 
       - name: Komora writer self-test and populate test (ADR 0044, P2)
         run: |
-          make -C tools/pascal wsm-komora-write-selftest wsm-komora wsm-gpt-image
+          make -C tools/pascal wsm-komora-write-selftest wsm-komora-commit-selftest wsm-komora wsm-gpt-image
           sh tests/test-komora-populate.sh
 
       - name: Komora from the bazar/ cache into the /bazar partition (ADR 0044, P2)
@@ -275,8 +336,8 @@ jobs:
                 continue
                 ;;
             esac
-            # Корінь ядра збирається лише вбудованим FPC: kernel/build-uefi-image.sh нижче.
-            if [ "$source" = "kernel/src/wsm_kernel.lpr" ]; then
+            # Корінь ядра й UEFI-завантажувач збираються лише вбудованим FPC: kernel/build-uefi-image.sh нижче.
+            if [ "$source" = "kernel/src/wsm_kernel.lpr" ] || [ "$source" = "kernel/loader/wsm_loader.lpr" ]; then
               skipped+=("$source")
               continue
             fi
@@ -285,7 +346,7 @@ jobs:
             fi
           done
           if [ "${#skipped[@]}" -gt 0 ]; then
-            echo " пропущено (корінь ядра): ${skipped[*]}" >> "$GITHUB_STEP_SUMMARY"
+            echo " пропущено (лише вбудований FPC): ${skipped[*]}" >> "$GITHUB_STEP_SUMMARY"
           fi
           if [ "${#specialized[@]}" -gt 0 ]; then
             echo " передано спеціалізованому K5 assemble/link/test gate: ${specialized[*]}" >> "$GITHUB_STEP_SUMMARY"
@@ -350,6 +411,15 @@ jobs:
 
       - name: Kernel heap self-test
         run: build/fpc/wsm_kheap_selftest
+
+      # Самотест купи bring-up: 52 перевірки злиття, повторного використання й
+      # відмови на зіпсованих метаданих. До цього кроку файл лише збирався,
+      # тому перевірки не бігли жодного разу (сторож: tests/kernel-selftest-executed.sh).
+      - name: K1 freestanding heap self-test
+        run: build/fpc/wsm_heap_selftest
+
+      - name: K2 тотожні таблиці сторінок ядра, самотест
+        run: build/fpc/wsm_paging_selftest
 
       - name: Fetch checksum-pinned FPC x86_64-embedded
         env:
@@ -537,6 +607,12 @@ jobs:
       - name: Розбір областей пам'яті, самотест
         run: build/fpc/wsm_memmap_selftest
 
+      - name: K2 фізичний розподільник 4-КіБ фреймів, самотест
+        run: build/fpc/wsm_frames_selftest
+
+      - name: K2 суміжні серії фізичних кадрів під стелею адреси, самотест
+        run: build/fpc/wsm_frames_span_selftest
+
       - name: K6 відображення MMIO (PCI BAR), самотест
         run: build/fpc/wsm_mmio_map_selftest
 
@@ -551,6 +627,12 @@ jobs:
 
       - name: K6 xHCI capability inventory self-test (read-only)
         run: build/fpc/wsm_xhci_selftest
+
+      - name: K6 декодер звітів USB HID Boot Protocol (клавіатура й миша), самотест
+        run: build/fpc/wsm_usb_hid_selftest
+
+      - name: K6 звіти USB HID у черзі K1 — клавіші, «Вишня», розкладка й миша, самотест
+        run: build/fpc/wsm_usb_hid_input_selftest
 
       - name: K6 AHCI/SATA, лише читання, самотест на моделі контролера
         run: build/fpc/wsm_ahci_selftest
@@ -569,6 +651,9 @@ jobs:
 
       - name: Двійково-десятковий байт CMOS, самотест
         run: build/fpc/wsm_rtc_selftest
+
+      - name: Час ядра (календар, київський пояс, такти), самотест
+        run: build/fpc/wsm_time_selftest
 
       - name: Цілочисельний масштаб поверхні GOP, самотест
         run: build/fpc/wsm_gop_scale_selftest
@@ -808,7 +893,7 @@ jobs:
             -o Dir::Etc::sourcelist="sources.list.d/ubuntu.sources" \
             -o Dir::Etc::sourceparts="-"
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends ovmf qemu-system-x86
+          sudo apt-get install -y --no-install-recommends ovmf qemu-system-x86 socat
           qemu-system-x86_64 --version | head -n 1
 
       - name: Boot the kernel with temporary VirtIO disks and check the markers
@@ -846,5 +931,57 @@ jobs:
             ${{ runner.temp }}/k6-evidence/
             ${{ runner.temp }}/k6-ahci-evidence/
             ${{ runner.temp }}/k6-nvme-evidence/
+          retention-days: 14
+          if-no-files-found: warn
+
+  power-acceptance:
+    name: Power actions in QEMU (shutdown and reboot)
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout the exact workflow source revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+
+      - name: Lock runner commands to FPC and shell
+        uses: ./.github/actions/fpc-only-runner
+
+      - name: Download the kernel image built by this workflow run
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: wsm-fpc-uefi-preview-${{ github.run_id }}
+          path: ${{ runner.temp }}/power-kernel
+
+      - name: Install OVMF, QEMU and socat
+        run: |
+          set -euo pipefail
+          scripts/apt-drop-microsoft.sh
+          sudo apt-get update \
+            -o Dir::Etc::sourcelist="sources.list.d/ubuntu.sources" \
+            -o Dir::Etc::sourceparts="-"
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ovmf qemu-system-x86 socat
+          qemu-system-x86_64 --version | head -n 1
+
+      - name: Press the kernel power keys and check the markers
+        run: |
+          set -euo pipefail
+          image="$RUNNER_TEMP/power-kernel/wsm-k0-uefi.img"
+          test -s "$image"
+          sha256sum "$image"
+          bash kernel/qemu-power.sh "$image" "$RUNNER_TEMP/power-evidence" \
+            | tee "$RUNNER_TEMP/power-summary.txt"
+
+      - name: Upload power QEMU evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: wsm-power-qemu-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/power-evidence/
+            ${{ runner.temp }}/power-summary.txt
           retention-days: 14
           if-no-files-found: warn

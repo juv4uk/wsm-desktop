@@ -20,15 +20,24 @@ function WsmDesktopInit(BootInfo: Pointer): LongInt;
 procedure WsmDesktopEvent(const Event: TWsmInputEvent);
 { Оновлює годинник у доку, коли змінилась хвилина. }
 procedure WsmDesktopTick;
+{ Читає налаштування з «Комори» й застосовує; викликати після проби диска. }
+procedure WsmDesktopSettingsLoad;
+
 
 implementation
 
 uses
   wsm.bootinfo,
+  wsm.crash_screen,
   wsm.gop_surface,
   wsm.kernel_input,
   wsm.kernel_irq,
   wsm.serial,
+  wsm.time,
+  wsm.kernel_komora,
+  wsm.watchdog,
+  wsm_komora_read,
+  vy_settings,
   vy_clock,
   vy_frame,
   vy_region,
@@ -39,10 +48,14 @@ uses
   vy_core,
   vy_screen,
   vy_galaxy,
-  vy_icons;
+  vy_icons,
+  vy_frametime;
 
 var
   Surface: TWsmGopSurface;
+  { Стан навмисного зависання для перевірки сторожового таймера. }
+  HangInjected: Boolean = False;
+  HangSpins: QWord = 0;
   OriginX, OriginY, Scale: LongInt;
   Wm: TWm;
   Frame: TFrame;
@@ -52,41 +65,58 @@ var
   ScreenConfirmActive: Boolean;
   ScreenConfirmDeadline: Int64;
   ScreenConfirmLeft: LongInt;
+  SavedSettings: AnsiString;
 
-{ Переносить прямокутник кадру на екран, зливаючи сусідні пікселі одного кольору.
-  Кадр уже намальований у фізичній роздільності (Scale пікселів на логічний),
-  тож переносимо кожен піксель, а не кожен логічний: інакше зникають дрібний
-  візерунок тла й тонкі штрихи. }
+{ Поточні налаштування текстом: той самий формат, що й у host-оболонці. }
+function SettingsNow: AnsiString;
+var
+  P: TPrefs;
+begin
+  FillChar(P, SizeOf(P), 0);
+  PrefsCollect(P);
+  Result := SettingsSerialize(P);
+end;
+
+procedure SaveSettingsIfChanged;
+var
+  Text: AnsiString;
+  Error: Integer;
+begin
+  { Непідтверджений екран не зберігається: інакше чорний екран переживе перезапуск. }
+  if ScreenConfirmActive or (not WsmKernelKomoraStateWritable) then
+    Exit;
+  Text := SettingsNow;
+  if Text = SavedSettings then
+    Exit;
+  Error := WsmKernelKomoraSettingsWrite(@Text[1], Length(Text));
+  if Error = KmOk then
+  begin
+    SavedSettings := Text;
+    Say('WSM-K5 SETTINGS saved bytes=');
+    SayDec(Length(Text));
+  end
+  else
+  begin
+    Say('WSM-K5 SETTINGS save=fail code=');
+    SayDec(Error);
+  end;
+  Say(#10);
+end;
+
+{ Переносить прямокутник кадру на екран. Кадр уже намальований у фізичній
+  роздільності (Scale пікселів на логічний), тож переносимо кожен піксель, а не
+  кожен логічний: інакше зникають дрібний візерунок тла й тонкі штрихи. }
 procedure Blit(const R: TRect);
 var
-  X, Y, RunStart, Right: LongInt;
-  Black: Boolean;
-  Color: TWsmGopColor;
+  Y: LongInt;
   A: TRect;
 begin
   A := RectIntersect(R, MakeRect(0, 0, FrameW(Frame), FrameH(Frame)));
   if RectIsEmpty(A) then
     Exit;
-  Right := A.R * Scale;
   for Y := A.T * Scale to A.B * Scale - 1 do
-  begin
-    X := A.L * Scale;
-    while X < Right do
-    begin
-      RunStart := X;
-      Black := FrameGetPhys(Frame, X, Y);
-      repeat
-        Inc(X);
-      until (X >= Right) or (FrameGetPhys(Frame, X, Y) <> Black);
-      if Black then
-        Color.Red := 0
-      else
-        Color.Red := 255;
-      Color.Green := Color.Red;
-      Color.Blue := Color.Red;
-      WsmGopSurfaceFillSpan(Surface, OriginX + RunStart, OriginX + X, OriginY + Y, Color);
-    end;
-  end;
+    WsmGopSurfaceBlitMono(Surface, @Frame.Bits[Y * Frame.Stride],
+      A.L * Scale, A.R * Scale, OriginX, OriginY + Y);
 end;
 
 
@@ -129,10 +159,53 @@ begin
   Result := True;
 end;
 
+{ Вибраний у «Вишні» пояс передаємо годиннику ядра. }
+procedure ApplyZone;
+begin
+  WsmTimeSetZone(ClockZoneStdMin[ClockZone], ClockZoneEuDst[ClockZone]);
+end;
+
+procedure WsmDesktopSettingsLoad;
+var
+  Buffer: array[0..4095] of Byte;
+  Len: LongWord;
+  Text, Error: AnsiString;
+  P: TPrefs;
+begin
+  if WsmKernelKomoraSettingsRead(@Buffer[0], SizeOf(Buffer), Len) = KmOk then
+  begin
+    SetString(Text, PAnsiChar(@Buffer[0]), Len);
+    SetCodePage(RawByteString(Text), CP_UTF8, False);
+    FillChar(P, SizeOf(P), 0);
+    PrefsCollect(P);
+    Error := SettingsParse(Text, P);
+    if Error <> '' then
+      Say('WSM-K5 SETTINGS load=fail'#10)
+    else
+    begin
+      PrefsApply(P);
+      ApplyZone;
+      WsmKernelInputRepeatRestart;
+      WsmKernelInputSetMouseScale(PtrNumTab[PtrSel], PtrDenTab[PtrSel]);
+      WsmKernelInputSetCaptured(PtrCaptured = 1);
+      Wm.BgMode := BgMode;
+      Wm.BgNegative := BgNegative;
+      Wm.ClockText := '';
+      WmIconsRestore(Wm);
+      RelayoutDesktop;
+      Say('WSM-K5 SETTINGS loaded bytes=');
+      SayDec(Len);
+      Say(#10);
+    end;
+  end;
+  SavedSettings := SettingsNow;
+end;
+
 procedure WsmDesktopInputReady;
 begin
   WsmKernelInputSetViewport(FrameW(Frame), FrameH(Frame),
     OriginX, OriginY, Scale);
+  PtrModeSettable := WsmKernelInputModeSettable;
   { The pointer is drawn after the first input event. Keeping this handoff free
     of a cursor overlay preserves the deterministic K0 boot framebuffer. }
   SayScreenLayout;
@@ -144,8 +217,14 @@ begin
     це - з CMOS напряму, і vy_clock - через OsClockNow. Вони можуть
     розійтися, і тоді маркер у серіалі показує одне, а на екрані інше.
 
-    Тепер джерело одне: vy_clock -> OsClockNow -> хук -> CMOS. }
+    Тепер джерело одне: vy_clock -> OsClockNow -> хук -> wsm.time. }
   Result := ClockNowText;
+end;
+
+{ Такт таймера - мілісекунда. }
+function KernelClockUs: Int64;
+begin
+  Result := Int64(WsmKernelIrqTicksRead) * 1000;
 end;
 
 function WsmDesktopInit(BootInfo: Pointer): LongInt;
@@ -163,12 +242,13 @@ begin
   Say(' height=');
   SayDec(FB.Height);
   Say(#10);
-  if (FB.Width <> 1920) or (FB.Height <> 1080) then
+  if (FB.Width < CanvasWidths[0]) or (FB.Height < CanvasHeights[0]) then
   begin
     Result := 4;
     Exit;
   end;
-  Say('WSM-K0 GOP full_hd=pass'#10);
+  if (FB.Width = 1920) and (FB.Height = 1080) then
+    Say('WSM-K0 GOP full_hd=pass'#10);
   Result := 2;
   if WsmGopSurfaceInit(Surface, FB.Buffer, FB.ByteLength, FB.Width, FB.Height,
     FB.Stride, FB.BytesPerPixel, FB.PixelFormat) <> WSM_GOP_STATUS_OK then
@@ -178,6 +258,14 @@ begin
      (Surface.Height < QWord(CanvasHeights[0])) then
     Exit;
   WsmGopSurfaceSetClipWhole(Surface);
+  { Fatal-шлях має куди малювати екран аварії навіть тоді, коли стіл уже не
+    може нічого намалювати. Прив'язуємо живу поверхню один раз. }
+  WsmCrashScreenBind(Surface);
+  { Стіл готовий — від цієї миті сторожовий таймер має що охороняти. }
+  WsmKernelWatchdogArm(WsmWatchdogTimeoutTicks);
+  Say('WSM-WATCHDOG armed timeout=');
+  SayDec(WsmWatchdogTimeoutTicks);
+  Say(#10);
   ScreenCfgDefault(ScreenCfg);
   if ScreenFitScale(ScreenCfg.Canvas, LongInt(Surface.Width),
     LongInt(Surface.Height)) < 1 then
@@ -207,6 +295,8 @@ begin
   White.Green := 255;
   White.Blue := 255;
   WsmGopSurfaceFillRect(Surface, 0, 0, LongInt(Surface.Width), LongInt(Surface.Height), White);
+  ClockZoneSettable := True;
+  FtSetClock(@KernelClockUs);   { до створення стола: "Працює" рахується від запуску }
   BuildBootDesktop(Wm, Frame, ClockNowString);
   Wm.DisplayScale := Scale;
   WmResize(Wm, CanvasWidths[ScreenCfg.Canvas],
@@ -241,6 +331,22 @@ var
   I, Count, Id, X, Y, Menu, ScreenResult: LongInt;
   StarWasOpen, WhiskerOpened, WhiskerAction: Boolean;
 begin
+  { Навмисне зависання для приймання: Ctrl+Alt+Shift+W заморожує цикл ядра
+    з увімкненими перериваннями, тож таймер мусить перезапустити машину.
+    Комбінація не перетинається зі сценаріями приймання й не є дією стола. }
+  { Розкладка PS/2 віддає літеру в нижньому регістрі навіть із Shift,
+    тому приймаємо обидва варіанти. }
+  if (Event.Kind = WSM_EV_KEY) and
+     ((Event.Key = Ord('w')) or (Event.Key = Ord('W'))) and
+     ((Event.Mods and (WSM_MOD_CTRL or WSM_MOD_ALT or WSM_MOD_SHIFT)) =
+      (WSM_MOD_CTRL or WSM_MOD_ALT or WSM_MOD_SHIFT)) then
+  begin
+    Say('WSM-WATCHDOG hang injected'#10);
+    HangInjected := True;
+    while HangInjected do
+      Inc(HangSpins);
+  end;
+
   { TWsmInputEvent і TEvent мають однакові поля й однакові коди. }
   E.Kind := Event.Kind;
   E.X := Event.X;
@@ -278,7 +384,9 @@ begin
   WhiskerAction := StarWasOpen and (E.Kind = evMouseUp) and
     (not Wm.StarOpen) and (Wm.FmId <> 0);
 
-  { Виходити з ядра нікуди: стіл і є система. }
+  { Виходити з ядра нікуди: стіл і є система. Перетворення «Вийти» на
+    вимкнення належить смузі стола (#3072), а не мосту ядра: інакше
+    приймання ISO, яке ходить меню «Файл», гасить машину посеред сценарію. }
   Wm.QuitRequested := False;
 
   { Ті самі дії налаштувань, що й у host оболонці: змінюємо живий стан ядра. }
@@ -298,6 +406,8 @@ begin
     if MouseApply(Wm.MouseDblSel, Wm.MousePtrSel) then
     begin
       WsmKernelInputSetMouseScale(PtrNumTab[PtrSel], PtrDenTab[PtrSel]);
+      PtrCaptured := Wm.MouseModeSel;
+      WsmKernelInputSetCaptured(PtrCaptured = 1);
       FillChar(Clicks, SizeOf(Clicks), 0);
       Say('WSM-K1 SETTINGS MOUSE=APPLIED'#10);
     end;
@@ -306,8 +416,10 @@ begin
   if Wm.ClockApply then
   begin
     Wm.ClockApply := False;
-    if ClockApply(Wm.ClockSel) then
+    if ClockApply(Wm.ClockSel) and ClockZoneApply(Wm.ClockZoneSel) then
     begin
+      ApplyZone;
+      WmClockRefresh(Wm, Damage);
       Wm.ClockText := '';
       Say('WSM-K1 SETTINGS CLOCK=APPLIED'#10);
     end;
@@ -379,6 +491,10 @@ begin
       Blit(Damage[I]);
   end;
 
+  { Зберігаємо після завершеної дії, а не на кожному русі миші. }
+  if (E.Kind = evMouseUp) or (E.Kind = evKey) then
+    SaveSettingsIfChanged;
+
   { OPEN - right-click відкрив вуса; ACTION - вибрана дія встановила Wm.FmId,
     тобто саме діалог підтвердження Командера, і він уже намальований на GOP. }
   if WhiskerOpened then
@@ -419,6 +535,8 @@ var
   I, Left: LongInt;
   Ticks: Int64;
 begin
+  { Цикл ядра живий — оновлюємо позначку сторожового таймера. }
+  WsmKernelWatchdogKick;
   Damage := nil;
   Ticks := Int64(WsmKernelIrqTicksRead);
   if ScreenConfirmActive then

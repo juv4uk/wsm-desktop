@@ -5,7 +5,7 @@
 # українського тексту в діагностиці.
 LC_ALL=C.UTF-8; export LC_ALL
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
-# SPDX-FileCopyrightText: 2026 WSM Desktop authors
+# SPDX-FileCopyrightText: 2026 AHAPXICT
 #
 # ADR 0044, P1: образ "Комори", зібраний wsm-komora make, мусить читатися ТРЬОМА шляхами,
 # і всі три мусять дати один текст: еталон збирача, читач на Pascal (wsm-komora list) і

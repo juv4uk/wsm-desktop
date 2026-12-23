@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 {
   Перевірка Guix narinfo Signature проти ЯВНО переданого каталогу довіри.
 
@@ -23,7 +23,7 @@
     VerifyGuixNarInfoSignature(NarInfoBytes, '/etc/wsm/bazar/trusted-keys',
                                Signer, ErrorText)
 
-  Файл ключа - звичайний Guix public-key S-expression (*.pub).
+  Файл ключа - звичайний Guix public-key S-expression ⟨*.pub).
 }
 {$mode objfpc}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
 unit bazar_guix_signature;

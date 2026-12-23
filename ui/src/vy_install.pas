@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 { Модель інсталятора як модуля системи Вишня (ADR 0017).
 
   Цей unit приймає лише нормалізовані результати wsm_install. Він не читає
@@ -79,6 +79,8 @@ type
     PackagesAvailable: Boolean; { джерело пакетів дало перевірений звіт; лише для показу }
     PackagesSummary: string;  { рядки через #10: покоління й пакети }
     PackagesRefusal: string[200]; { чому списку пакетів нема }
+    ImageAvailable: Boolean;   { host уміє записати образ системи у файл }
+    ImageStatus: string[200];  { підсумок останнього запису; порожньо, якщо не було }
     ConsentStepIndex: LongInt;
     ConsentStepPurpose: string;
     ConsentStepDigest: string;
@@ -205,6 +207,8 @@ end;
 
 procedure InstallerEvidenceClear(var Evidence: TInstallerEvidence);
 begin
+  Evidence.ImageAvailable := False;
+  Evidence.ImageStatus := '';
   Evidence.ReportPresent := False;
   Evidence.ReportFresh := False;
   Evidence.ProfileSelected := False;

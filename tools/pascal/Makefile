@@ -98,6 +98,10 @@ wsm-komora-write-selftest: wsm_komora_write_selftest.pas wsm_komora_read.pas wsm
 	$(FPC) $(FPCFLAGS) -owsm-komora-write-selftest wsm_komora_write_selftest.pas
 	./wsm-komora-write-selftest
 
+wsm-komora-commit-selftest: wsm_komora_commit_selftest.pas wsm_komora_commit.pas wsm_komora_read.pas wsm_komora_write.pas wsm_komora_walk.pas wsm_komora_types.pas wsm_sha256.pas
+	$(FPC) $(FPCFLAGS) -owsm-komora-commit-selftest wsm_komora_commit_selftest.pas
+	./wsm-komora-commit-selftest
+
 wsm-fat32-selftest: wsm_fat32_selftest.pas wsm_fat32.pas bazar_sha256.pas
 	$(FPC) $(FPCFLAGS) -owsm-fat32-selftest wsm_fat32_selftest.pas
 	./wsm-fat32-selftest
@@ -485,7 +489,7 @@ wasi-smoke-bios: wasi-imports wsm-wasi-run
 	  --stdin-text "$(WASI_SMOKE_BIOS_INPUT)"
 
 clean: clean-extra-1 clean-extra-2
-	rm -f latunka-selftest-bin apchxi-selftest-bin text-profile-selftest-bin $(TARGETS) bazar-sign $(WASITARGETS) wsm-tui wsm-branch-freshness bazar-sha256-selftest wsm-komora-types-selftest bazar-manifest bazar-manifest-selftest bazar-package-id-selftest wsm-gen-vyshneva-theme bazar-guix-signature-selftest bazar-sign-selftest bazar-nar-selftest bazar-trust-selftest bazar-manager-gc-selftest bazar-manager-list-selftest bazar-narinfo-render-selftest wsm-preflight-selftest wsm-gen-uk-ide wsm-pascal-ua-selftest wsm-pascal-ua-smoke wsm_pascal_ua_smoke.generated.pas $(NARINFO_BINARY) ../../build/fpc/wsm_narinfo_to_release_urls.o ../../build/fpc/wsm_narinfo_to_release_urls.ppu ../../build/fpc/wsm_wasi_imports_check.o ../../build/fpc/wsm_wasi_imports_check.ppu wsm-sha256-selftest wsm-komora-selftest wsm-komora wsm-komora-write-selftest *.o *.ppu wsm-gpt-image-selftest wsm-fat32-selftest wsm-gpt-image bazar-system-manifest-selftest
+	rm -f latunka-selftest-bin apchxi-selftest-bin text-profile-selftest-bin $(TARGETS) bazar-sign $(WASITARGETS) wsm-tui wsm-branch-freshness bazar-sha256-selftest wsm-komora-types-selftest bazar-manifest bazar-manifest-selftest bazar-package-id-selftest wsm-gen-vyshneva-theme bazar-guix-signature-selftest bazar-sign-selftest bazar-nar-selftest bazar-trust-selftest bazar-manager-gc-selftest bazar-manager-list-selftest bazar-narinfo-render-selftest wsm-preflight-selftest wsm-gen-uk-ide wsm-pascal-ua-selftest wsm-pascal-ua-smoke wsm_pascal_ua_smoke.generated.pas $(NARINFO_BINARY) ../../build/fpc/wsm_narinfo_to_release_urls.o ../../build/fpc/wsm_narinfo_to_release_urls.ppu ../../build/fpc/wsm_wasi_imports_check.o ../../build/fpc/wsm_wasi_imports_check.ppu wsm-sha256-selftest wsm-komora-selftest wsm-komora wsm-komora-write-selftest wsm-komora-commit-selftest *.o *.ppu wsm-gpt-image-selftest wsm-fat32-selftest wsm-gpt-image bazar-system-manifest-selftest
 
 .PHONY: all bazar-sign wsm-wasi-run wasi wasi-imports wasi-imports-profile wasi-imports-preflight \
         wasi-imports-install wasi-imports-all wsm-wasi-imports-selftest wsm-wasi-imports-check wasi-smoke wasi-smoke-uefi wasi-smoke-bios \
@@ -601,15 +605,15 @@ kistochka-selftest: kistochka/kistochka.lpr kistochka/tests/source_buffer_lifeti
 	  "../../build/fpc/kistochka-test/$$name"; \
 	  echo "PASS: Kistochka accepted and FPC compiled/executed $$name"; \
 	done; \
-	excluded=kistochka/compat/excluded_ansistring.pas; \
+	excluded=kistochka/compat/excluded_single.pas; \
 	excluded_name=$$(basename "$$excluded" .pas); \
 	$(FPC) $(FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -o"../../build/fpc/kistochka-test/$$excluded_name" "$$excluded"; \
 	"../../build/fpc/kistochka-test/$$excluded_name"; \
 	if ../../build/fpc/kistochka-test/kistochka -o "$$test_dir/excluded.elf" "$$excluded" > "$$test_dir/excluded.out" 2>&1; then \
-	  echo 'Кісточка прийняла виключений AnsiString'; exit 1; \
-	else rc=$$?; [ "$$rc" -eq 1 ] || { echo 'неправильний код відмови для AnsiString'; exit 1; }; fi; \
+	  echo 'Кісточка прийняла виключений тип'; exit 1; \
+	else rc=$$?; [ "$$rc" -eq 1 ] || { echo 'неправильний код відмови для виключеного типу'; exit 1; }; fi; \
 	grep -F 'Kistochka: коду не створено' "$$test_dir/excluded.out"; \
-	echo 'PASS: FPC accepts AnsiString; Kistochka parses it but its code generator refuses'; \
+	echo 'PASS: FPC accepts the excluded type; Kistochka parses it but its code generator refuses'; \
 	sed -e 's/{\x24IFDEF WSM_CODEPAGE_KOI8U}{\x24CODEPAGE 21866}{\x24ENDIF}//' -e 's/{\x24CODEPAGE UTF8}//' ../../kernel/src/wsm.memmap.pas | grep -F -x -v -e '{$mode objfpc}' -e '{$J-}' -e '{$mode objfpc}{$J-}' > "../../build/fpc/kistochka-test/wsm.memmap-fixture.pas"; \
 	if grep -F -n 'CODEPAGE' "../../build/fpc/kistochka-test/wsm.memmap-fixture.pas"; then \
 	  echo 'У wsm.memmap залишилися недозволені FPC-директиви'; exit 1; \

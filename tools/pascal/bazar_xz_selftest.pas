@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 Vyshnia authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 { Розпаковка xz (#1651): еталони від справжнього xz, суми CRC, негативні випадки.
   Аргумент FILE.xz ВИКОНАЄ додатково розпаковку цього файла й надрукує SHA-256 (для ручної звірки
   з `xz -dc FILE | sha256sum`). Нічого не пише, крім пам'яті. }

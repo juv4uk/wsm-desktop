@@ -5,7 +5,7 @@
 # українського тексту в діагностиці.
 LC_ALL=C.UTF-8; export LC_ALL
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
-# SPDX-FileCopyrightText: 2026 VOLNOSTI authors
+# SPDX-FileCopyrightText: 2026 AHAPXICT
 #
 # bazar-cache: один запис кешу замінників.
 #

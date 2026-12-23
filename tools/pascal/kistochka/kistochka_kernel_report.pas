@@ -12,23 +12,34 @@ program kistochka_kernel_report;
 {$mode objfpc}{$H+}{$J-}{$CODEPAGE UTF8}
 
 uses
-  SysUtils, Classes, kistochka_ast, kistochka_parser, kistochka_codegen,
+  SysUtils, kistochka_ast, kistochka_parser, kistochka_codegen,
   cwstring;   { хост-програма звіту: кириличні підписи потребують менеджера рядків }
 
 const
-  { Нижня межа на main: 24/25 unit розбираються, 2/25 проходять backend.
-    Зменшення будь-якого числа блокує повний kistochka-selftest. }
+  { Нижня межа на main: 38/39 unit розбираються, 20/39 проходять backend.
+    Зменшення будь-якого числа блокує повний kistochka-selftest.
+    Codegen піднято з 2 до 20 після того, як вкладена підпрограма дістала
+    var/out-параметр обвідної: wsm.gop_surface.pas і wsm.crash_screen.pas
+    перестали відмовляти, і за ними відкрилися ще шість модулів ядра. }
   MinimumParsed = 24;
-  MinimumCodegen = 2;
+  MinimumCodegen = 20;
   ProbeProgramText = 'program KistochkaKernelCoverage; begin end.';
   { Скільки додаткових каталогів пошуку unit-ів приймаємо. }
   MaxExtraDirs = 8;
   { Що сканувати: юніти й програми/драйвери. }
   ScanMasks: array[0..1] of string = ('*.pas', '*.lpr');
+  { Скільки імен приймає власний список звіту: файли каталогу, імена з uses,
+    імена, яких немає в дереві. Більше за корпус ядра з запасом. }
+  MaxReportItems = 4096;
 
 type
   TParseErrorCounts = array[0..7] of LongInt;
   TCodeErrorCounts = array[TCodeError] of LongInt;
+  { Власний список рядків замість TStringList: звіт мусить лишатися в тій
+    підмножині, яку Кісточка збирає сама, а Classes у ній немає (#2204).
+    Порядок і пошук - ті самі, що давав TStringList: сортування без
+    урахування регістру, IndexOf - точний збіг. }
+  TReportList = array[0..MaxReportItems - 1] of AnsiString;
 
 var
   { Каталоги, де шукати unit-и поза каталогом під тестом. }
@@ -45,11 +56,13 @@ var
   DepBlockedModules: LongInt;
   DepFailedName: string;
   DepFailedLine: LongInt;
-  { Імена з uses, яких немає в дереві (SysUtils, Classes, BaseUnix...).
+  { Імена з uses, яких немає в дереві (SysUtils, BaseUnix...).
     Збираються на один файл під тестом і друкуються в рядку NOT_YET, щоб
     причина називалася словом, а не лише байтом у чужому файлі. }
-  MissingList: TStringList;
-  Files: TStringList;
+  MissingItems: TReportList;
+  MissingCount: LongInt;
+  FileItems: TReportList;
+  FileCount: LongInt;
   MaskIndex: LongInt;
   { Межі на цей прогін. Корпус ядра і власні модулі Кісточки мають різні
     межі, тож виклик задає їх змінними середовища, а не перезбиранням. }
@@ -57,36 +70,115 @@ var
 
 { Межа зі змінної середовища: порожньо - лишити усталену, '-' - вимкнути
   перевірку (серія самозбору міряє рух, а не абсолютну межу). }
-{ Джерело модуля з розгорнутими `{$I файл.inc}` з тієї самої теки: драйвер
-  Кісточки включає їх так само, а без цього звіт бачив би неповний модуль. }
-function ReadSource(const Path: string): AnsiString;
+{ Той самий байтовий список, що давав TStringList, але без Classes. }
+procedure ListAdd(var Items: TReportList; var Count: LongInt; const Value: AnsiString);
+begin
+  if Count >= MaxReportItems then Exit;
+  Items[Count] := Value;
+  Inc(Count);
+end;
+
+function ListIndexOf(const Items: TReportList; Count: LongInt;
+  const Value: AnsiString): LongInt;
 var
-  Lines, Included: TStringList;
   I: LongInt;
-  Line, IncPath: string;
+begin
+  ListIndexOf := -1;
+  for I := 0 to Count - 1 do
+    if Items[I] = Value then
+    begin
+      ListIndexOf := I;
+      Exit;
+    end;
+end;
+
+{ TStringList.Sort порівнює через AnsiCompareText - повторюємо саме його,
+  інакше порядок файлів у звіті поїхав би. }
+function CompareNames(const A, B: AnsiString): LongInt;
+begin
+  CompareNames := AnsiCompareText(A, B);
+end;
+
+procedure ListSort(var Items: TReportList; Count: LongInt);
+var
+  I, J: LongInt;
+  Tmp: AnsiString;
+begin
+  for I := 1 to Count - 1 do
+  begin
+    Tmp := Items[I];
+    J := I - 1;
+    while (J >= 0) and (CompareNames(Items[J], Tmp) > 0) do
+    begin
+      Items[J + 1] := Items[J];
+      Dec(J);
+    end;
+    Items[J + 1] := Tmp;
+  end;
+end;
+
+{ Весь файл одним AnsiString. SysUtils.FileExists лишається, читання - ні. }
+function ReadWholeFile(const Path: string): AnsiString;
+const
+  ChunkBytes = 65536;
+var
+  F: file;
+  Buf: array[0..ChunkBytes - 1] of Byte;
+  Got, Total: LongInt;
 begin
   Result := '';
-  Lines := TStringList.Create;
-  Included := TStringList.Create;
-  try
-    Lines.LoadFromFile(Path);
-    for I := 0 to Lines.Count - 1 do
+  Total := 0;
+  AssignFile(F, Path);
+  {$I-} Reset(F, 1); {$I+}
+  if IOResult <> 0 then Exit;
+  SetLength(Result, ChunkBytes);
+  repeat
+    BlockRead(F, Buf, ChunkBytes, Got);
+    if Got > 0 then
     begin
-      Line := Trim(Lines[I]);
-      if (Copy(Line, 1, 4) = '{$I ') and (Copy(Line, Length(Line) - 4, 5) = '.inc}') then
+      if Total + Got > Length(Result) then
+        SetLength(Result, (Total + Got) * 2);
+      Move(Buf[0], PChar(Result)[Total], Got);
+      Inc(Total, Got);
+    end;
+  until Got = 0;
+  CloseFile(F);
+  SetLength(Result, Total);
+end;
+
+{ Джерело модуля з розгорнутими `⟨$I файл.inc⟩` з тієї самої теки: драйвер
+  Кісточки включає їх так само, а без цього звіт бачив би неповний модуль.
+  Рядки збираються вручну: кожен рядок джерела плюс #10, як давав Lines.Text. }
+function ReadSource(const Path: string): AnsiString;
+var
+  Text, Line, Included: AnsiString;
+  StartPos, EndPos, TextLen: LongInt;
+  IncPath: string;
+begin
+  Result := '';
+  Text := ReadWholeFile(Path);
+  TextLen := Length(Text);
+  StartPos := 1;
+  while StartPos <= TextLen do
+  begin
+    EndPos := StartPos;
+    while (EndPos <= TextLen) and (Text[EndPos] <> #10) do Inc(EndPos);
+    Line := Copy(Text, StartPos, EndPos - StartPos);
+    StartPos := EndPos + 1;
+    if (Copy(Trim(Line), 1, 4) = '{$I ') and
+       (Copy(Trim(Line), Length(Trim(Line)) - 4, 5) = '.inc}') then
+    begin
+      IncPath := ExtractFilePath(Path) + Copy(Trim(Line), 5, Length(Trim(Line)) - 5);
+      if FileExists(IncPath) then
       begin
-        IncPath := ExtractFilePath(Path) + Copy(Line, 5, Length(Line) - 5);
-        if FileExists(IncPath) then
-        begin
-          Included.LoadFromFile(IncPath);
-          Lines[I] := Included.Text;
-        end;
+        Included := ReadWholeFile(IncPath);
+        if (Included <> '') and (Included[Length(Included)] <> #10) then
+          Included := Included + #10;
+        Result := Result + Included + #10;
+        Continue;
       end;
     end;
-    Result := AnsiString(Lines.Text);
-  finally
-    Included.Free;
-    Lines.Free;
+    Result := Result + Line + #10;
   end;
 end;
 
@@ -136,13 +228,14 @@ var
   спосіб ловив `uses` усередині `InUses := False` і додавав "модуль" InUses -
   доки звіт читав лише перший рівень, це коштувало кількох хибних "не
   знайдено", а з рекурсією дало б сміття на кожному модулі замикання. }
-procedure UsedNames(Source: PChar; SourceLength: LongInt; Names: TStringList);
+procedure UsedNames(Source: PChar; SourceLength: LongInt;
+  var Names: TReportList; var NameCount: LongInt);
 var
   Cursor, NameOffset, NameLength, K: LongInt;
   Qualified: Boolean;
   Name: AnsiString;
 begin
-  Names.Clear;
+  NameCount := 0;
   Cursor := 0;
   while NextUsedUnit(Source, SourceLength, Cursor, NameOffset, NameLength,
     Qualified) do
@@ -151,7 +244,7 @@ begin
     for K := 1 to NameLength do
       Name := Name + Source[NameOffset + K - 1];
     if Name <> '' then
-      Names.Add(Name);
+      ListAdd(Names, NameCount, Name);
   end;
 end;
 
@@ -226,7 +319,8 @@ var
     сам модуль. }
   procedure LoadDeps(const Dir: string; const Text: AnsiString; Depth: LongInt);
   var
-    Names: TStringList;
+    Names: TReportList;
+    NameCount: LongInt;
     DepPath: string;
     DepSource: AnsiString;
     DepError: TParseError;
@@ -236,12 +330,11 @@ var
   begin
     { Цикл uses (a вживає b, b вживає a) не має крутитися до кінця пам'яті. }
     if Depth > KISTOCHKA_MAX_MODULES then Exit;
-    Names := TStringList.Create;
-    try
-      UsedNames(PChar(Text), Length(Text), Names);
-      for I := 0 to Names.Count - 1 do
+    begin
+      UsedNames(PChar(Text), Length(Text), Names, NameCount);
+      for I := 0 to NameCount - 1 do
       begin
-        Name := AnsiString(Names[I]);
+        Name := Names[I];
         Known := False;
         for J := 0 to LoadedCount - 1 do
           if Loaded[J] = Name then Known := True;
@@ -257,8 +350,8 @@ var
             справжня межа. Запам'ятовуємо ім'я, щоб рядок NOT_YET назвав
             причину. }
           Inc(DepMissing);
-          if MissingList.IndexOf(Names[I]) < 0 then
-            MissingList.Add(Names[I]);
+          if ListIndexOf(MissingItems, MissingCount, Names[I]) < 0 then
+            ListAdd(MissingItems, MissingCount, Names[I]);
           Continue;
         end;
         if Count >= KISTOCHKA_MAX_MODULES - 2 then Exit;
@@ -287,8 +380,6 @@ var
         ModuleLengths[Count] := Modules[Count].SourceLength;
         Inc(Count);
       end;
-    finally
-      Names.Free;
     end;
   end;
 
@@ -354,12 +445,12 @@ var
   I: LongInt;
 begin
   Result := '';
-  if (MissingList = nil) or (MissingList.Count = 0) then Exit;
+  if MissingCount = 0 then Exit;
   Result := ' (немає в дереві: ';
-  for I := 0 to MissingList.Count - 1 do
+  for I := 0 to MissingCount - 1 do
   begin
     if I > 0 then Result := Result + ', ';
-    Result := Result + MissingList[I];
+    Result := Result + MissingItems[I];
   end;
   Result := Result + ')';
 end;
@@ -388,7 +479,7 @@ begin
   Inc(ParseOk);
   DepFailedName := '';
   DepFailedLine := 0;
-  MissingList.Clear;
+  MissingCount := 0;
   if ProbeCodegen(Dir, Path, PChar(SourceText), Length(SourceText), ReportArena, Root,
     (ReportArena.Nodes[Root].Kind = akProgram),
     CodeError, ErrorOffset, ErrorModule, ErrorSource, ErrorLine) then
@@ -458,9 +549,9 @@ begin
   for I := Ord(Low(TCodeError)) to Ord(High(TCodeError)) do
     CodegenByCode[TCodeError(I)] := 0;
 
-  MissingList := TStringList.Create;
-  Files := TStringList.Create;
-  try
+  MissingCount := 0;
+  FileCount := 0;
+  begin
     { Не лише *.pas: драйвер Кісточки - kistochka.lpr, і саме він
       справжня ціль самозбірки. Без .lpr звіт показував зелене замикання
       юнітів, хоч драйвер не збирався. }
@@ -470,17 +561,16 @@ begin
       try
         repeat
           if (SR.Attr and faDirectory) = 0 then
-            Files.Add(IncludeTrailingPathDelimiter(Directory) + SR.Name);
+            ListAdd(FileItems, FileCount,
+              IncludeTrailingPathDelimiter(Directory) + SR.Name);
         until FindNext(SR) <> 0;
       finally
         FindClose(SR);
       end;
-    Files.Sort;
+    ListSort(FileItems, FileCount);
     WriteLn('== Покриття Кісточки: ', Directory, ' ==');
-    for I := 0 to Files.Count - 1 do
-      OneFile(Directory, Files[I]);
-  finally
-    Files.Free;
+    for I := 0 to FileCount - 1 do
+      OneFile(Directory, FileItems[I]);
   end;
 
   WriteLn;

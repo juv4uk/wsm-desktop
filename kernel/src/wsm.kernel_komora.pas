@@ -1,10 +1,11 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  K5: read-only місток від 512-байтових секторів до блоків «Комори» 4096 байтів.
+  K5: місток від 512-байтових секторів до блоків «Комори» 4096 байтів.
 
   wsm_komora_read лишається єдиним читачем формату. Цей модуль лише з'єднує його
   з VirtIO-blk, зберігає перевірений корінь і відкриває пакет/файл через API читача.
-  Запису тут навмисно немає. Дані з диска віддаються лише після перевірки SHA-256.
+  Пише лише wsm_komora_commit (нове покоління, старі блоки не змінюються) і лише
+  на том, що має пакет wsm.state. Дані з диска віддаються після перевірки SHA-256.
 }
 {$mode objfpc}{$H+}{$Q-}{$R-}{$POINTERMATH ON}{$CODEPAGE UTF8}
 unit wsm.kernel_komora;
@@ -13,6 +14,8 @@ interface
 
 uses
   wsm_block,
+  wsm_sha256,
+  wsm_komora_commit,
   wsm_komora_read,
   wsm_komora_types,
   wsm_virtio_blk;
@@ -21,8 +24,14 @@ type
   TKomoraSectorRead = function(Context: Pointer; Lba: QWord;
     var Buffer: TBlockBuffer): Boolean;
 
+  TKomoraSectorWrite = function(Context: Pointer; Lba: QWord;
+    const Buffer: TBlockBuffer): Boolean;
+  TKomoraSectorFlush = function(Context: Pointer): Boolean;
+
   TKomoraSectorSource = record
     ReadSector: TKomoraSectorRead;
+    WriteSector: TKomoraSectorWrite;  { nil = лише читання }
+    Flush: TKomoraSectorFlush;
     Context: Pointer;
     SectorCount: QWord;
   end;
@@ -31,7 +40,22 @@ type
 function WsmKomoraReadBlockFromSectors(Context: Pointer; Block: QWord;
   Buf: Pointer): Boolean;
 
-{ Відкрити том і перевірити чинний корінь та таблицю кілець. Тільки читання. }
+type
+  TKomoraPartition = (
+    kpNoTable,      { GPT нема: том може займати весь диск }
+    kpFound,        { є розділ даних: «Комора» лише в ньому }
+    kpNone);        { GPT є, а придатного розділу нема: диск не чіпаємо }
+
+{ Шукає в GPT перший розділ Linux data, у якому встановлена система тримає
+  «Комору». Count кратний 8 секторам. }
+function WsmKomoraPartitionFromGpt(const SectorSource: TKomoraSectorSource;
+  out First, Count: QWord): TKomoraPartition;
+
+{ Відкрити том через довільне джерело секторів. Джерело копіюється у стан модуля. }
+function WsmKernelKomoraOpenSource(const SectorSource: TKomoraSectorSource;
+  out Generation, RingCount: QWord): Integer;
+
+{ Відкрити том на VirtIO і перевірити чинний корінь та таблицю кілець. Тільки читання. }
 function WsmKernelKomoraOpen(var Device: TVirtioBlkDevice;
   out Generation, RingCount: QWord): Integer;
 
@@ -43,6 +67,19 @@ function WsmKernelKomoraResolve(const Root: TKmBlockPtr;
 function WsmKernelKomoraReadFile(const Entry: TKmDirEntry;
   Offset, Count: QWord; Buffer: Pointer; out Got: QWord): Integer;
 
+{ Лічильник запусків у пакеті wsm.state (файл boots): доказ, що система пам'ятає.
+  Нема пакета - KmErrNotFound і жодного запису. Некоректний вміст (порожній файл,
+  сторонній байт, ведучий нуль, довжина понад 20 цифр, переповнення, High(QWord)) -
+  KmErrCorrupt і теж жодного запису: некоректний том не перезаписується іншим числом. }
+function WsmKernelKomoraCountBoot(out Boots: QWord): Integer;
+
+{ Налаштування: пакет wsm.settings, файл settings.conf. Писати можна лише після
+  того, як CountBoot знайшов wsm.state, тобто на власному томі системи. }
+function WsmKernelKomoraStateWritable: Boolean;
+function WsmKernelKomoraSettingsRead(Buffer: Pointer; Max: LongWord;
+  out Len: LongWord): Integer;
+function WsmKernelKomoraSettingsWrite(Data: Pointer; Len: LongWord): Integer;
+
 implementation
 
 type
@@ -50,8 +87,20 @@ type
 
 var
   Source: TKomoraSectorSource;
+  { Перший сектор тому на диску virtio; 0, коли том займає весь диск. }
+  PartitionBase: QWord = 0;
   Volume: TKmVolume;
   VolumeOpen: Boolean = False;
+  StateFound: Boolean = False;
+  CommitWork: TKmCommitWork;
+
+const
+  StatePackage: AnsiString = 'wsm.state';
+  BootsName: AnsiString = 'boots';
+  SettingsPackage: AnsiString = 'wsm.settings';
+  SettingsName: AnsiString = 'settings.conf';
+  { High(QWord) = 18446744073709551615, тобто рівно 20 десяткових цифр. }
+  BootsMaxDigits = 20;
 
 function WsmKomoraReadBlockFromSectors(Context: Pointer; Block: QWord;
   Buf: Pointer): Boolean;
@@ -92,6 +141,121 @@ begin
   Result := True;
 end;
 
+function WriteBlockToSectors(Context: Pointer; Block: QWord;
+  Buf: Pointer): Boolean;
+var
+  S: PKomoraSectorSource;
+  I: LongWord;
+  Sector: TBlockBuffer;
+begin
+  Result := False;
+  S := PKomoraSectorSource(Context);
+  if (not Assigned(S^.WriteSector)) or (Block >= S^.SectorCount div 8) then
+    Exit;
+  for I := 0 to 7 do
+  begin
+    Move(PByte(Buf)[PtrUInt(I) * WSM_BLOCK_SIZE], Sector[0], WSM_BLOCK_SIZE);
+    if not S^.WriteSector(S^.Context, Block * 8 + I, Sector) then
+      Exit;
+  end;
+  Result := True;
+end;
+
+function FlushSectors(Context: Pointer): Boolean;
+var
+  S: PKomoraSectorSource;
+begin
+  S := PKomoraSectorSource(Context);
+  Result := Assigned(S^.Flush) and S^.Flush(S^.Context);
+end;
+
+function WsmKomoraPartitionFromGpt(const SectorSource: TKomoraSectorSource;
+  out First, Count: QWord): TKomoraPartition;
+const
+  { 0FC63DAF-8483-4772-8E79-3D69D8477DE4 у порядку байтів на диску. }
+  LinuxData: array[0..15] of Byte = ($AF, $3D, $C6, $0F, $83, $84, $72, $47,
+    $8E, $79, $3D, $69, $D8, $47, $7D, $E4);
+  Signature: array[0..7] of Byte = ($45, $46, $49, $20, $50, $41, $52, $54);
+var
+  Sector: TBlockBuffer;
+  TableLba, Lba, Start, Stop, Total: QWord;
+  Entries, I, J, At: LongWord;
+  Same: Boolean;
+
+  function U32(Offset: LongWord): LongWord;
+  begin
+    Result := LongWord(Sector[Offset]) or (LongWord(Sector[Offset + 1]) shl 8) or
+      (LongWord(Sector[Offset + 2]) shl 16) or (LongWord(Sector[Offset + 3]) shl 24);
+  end;
+
+  function U64(Offset: LongWord): QWord;
+  begin
+    Result := QWord(U32(Offset)) or (QWord(U32(Offset + 4)) shl 32);
+  end;
+
+begin
+  First := 0;
+  Count := 0;
+  Result := kpNoTable;
+  Total := SectorSource.SectorCount;
+  if (not Assigned(SectorSource.ReadSector)) or (Total < 68) then
+    Exit;
+  if not SectorSource.ReadSector(SectorSource.Context, 1, Sector) then
+    Exit;
+  for I := 0 to 7 do
+    if Sector[I] <> Signature[I] then
+      Exit;
+  Result := kpNone;
+  TableLba := U64(72);
+  Entries := U32(80);
+  { Лише звичайна таблиця: 128-байтові записи, не більше 128, у межах диска. }
+  if (U32(84) <> 128) or (Entries = 0) or (Entries > 128) or (TableLba < 2) or
+     (TableLba >= Total - 32) then
+    Exit;
+  for I := 0 to Entries - 1 do
+  begin
+    At := (I mod 4) * 128;
+    if At = 0 then
+    begin
+      Lba := TableLba + I div 4;
+      if not SectorSource.ReadSector(SectorSource.Context, Lba, Sector) then
+        Exit;
+    end;
+    Same := True;
+    for J := 0 to 15 do
+      if Sector[At + J] <> LinuxData[J] then
+        Same := False;
+    if not Same then
+      Continue;
+    Start := U64(At + 32);
+    Stop := U64(At + 40);                        { останній сектор включно }
+    if (Start < 34) or (Stop < Start) or (Stop >= Total) then
+      Exit;
+    First := Start;
+    Count := ((Stop - Start + 1) div 8) * 8;
+    if Count = 0 then
+      Exit;
+    Exit(kpFound);
+  end;
+end;
+
+function WriteVirtioSector(Context: Pointer; Lba: QWord;
+  const Buffer: TBlockBuffer): Boolean;
+var
+  Error: TVirtioBlkError;
+begin
+  Result := (Context <> nil) and
+    WsmVirtioBlkWriteSector(PVirtioBlkDevice(Context)^, PartitionBase + Lba, Buffer, Error);
+end;
+
+function FlushVirtio(Context: Pointer): Boolean;
+var
+  Error: TVirtioBlkError;
+begin
+  Result := (Context <> nil) and
+    WsmVirtioBlkFlush(PVirtioBlkDevice(Context)^, Error);
+end;
+
 function ReadVirtioSector(Context: Pointer; Lba: QWord;
   var Buffer: TBlockBuffer): Boolean;
 var
@@ -100,10 +264,10 @@ begin
   Result := False;
   if Context = nil then
     Exit;
-  Result := WsmVirtioBlkReadSector(PVirtioBlkDevice(Context)^, Lba, Buffer, Error);
+  Result := WsmVirtioBlkReadSector(PVirtioBlkDevice(Context)^, PartitionBase + Lba, Buffer, Error);
 end;
 
-function WsmKernelKomoraOpen(var Device: TVirtioBlkDevice;
+function WsmKernelKomoraOpenSource(const SectorSource: TKomoraSectorSource;
   out Generation, RingCount: QWord): Integer;
 begin
   Generation := 0;
@@ -112,17 +276,14 @@ begin
   FillChar(Volume, SizeOf(Volume), 0);
   FillChar(Source, SizeOf(Source), 0);
 
-  if not Device.Ready then
+  if not Assigned(SectorSource.ReadSector) then
     Exit(KmErrArg);
-  if (Device.CapacitySectors < 8) or ((Device.CapacitySectors mod 8) <> 0) then
+  if (SectorSource.SectorCount < 8) or ((SectorSource.SectorCount mod 8) <> 0) then
     Exit(KmErrArg);
 
-  Source.ReadSector := @ReadVirtioSector;
-  Source.Context := @Device;
-  Source.SectorCount := Device.CapacitySectors;
-
+  Source := SectorSource;
   Result := KmOpen(Volume, @WsmKomoraReadBlockFromSectors, @Source,
-    Device.CapacitySectors div 8);
+    SectorSource.SectorCount div 8);
   if Result <> KmOk then
     Exit;
 
@@ -132,6 +293,44 @@ begin
 
   Generation := Volume.Slot.Generation;
   VolumeOpen := True;
+end;
+
+function WsmKernelKomoraOpen(var Device: TVirtioBlkDevice;
+  out Generation, RingCount: QWord): Integer;
+var
+  DeviceSource: TKomoraSectorSource;
+  First, Count: QWord;
+begin
+  Generation := 0;
+  RingCount := 0;
+  { Невдала спроба відкрити інший пристрій не повинна лишати старий том активним. }
+  VolumeOpen := False;
+  FillChar(Volume, SizeOf(Volume), 0);
+  FillChar(Source, SizeOf(Source), 0);
+  if not Device.Ready then
+    Exit(KmErrArg);
+  if (Device.CapacitySectors < 8) or ((Device.CapacitySectors mod 8) <> 0) then
+    Exit(KmErrArg);
+
+  FillChar(DeviceSource, SizeOf(DeviceSource), 0);
+  StateFound := False;
+  DeviceSource.ReadSector := @ReadVirtioSector;
+  DeviceSource.WriteSector := @WriteVirtioSector;
+  DeviceSource.Flush := @FlushVirtio;
+  DeviceSource.Context := @Device;
+  DeviceSource.SectorCount := Device.CapacitySectors;
+  { Встановлена система тримає том у розділі GPT; диск стану з QEMU — без таблиці. }
+  PartitionBase := 0;
+  case WsmKomoraPartitionFromGpt(DeviceSource, First, Count) of
+    kpFound:
+      begin
+        DeviceSource.SectorCount := Count;
+        PartitionBase := First;
+      end;
+    kpNone:
+      Exit(KmErrNoVolume);
+  end;
+  Result := WsmKernelKomoraOpenSource(DeviceSource, Generation, RingCount);
 end;
 
 function WsmKernelKomoraPackage(const Key: TKmHash;
@@ -164,6 +363,133 @@ begin
   if Result <> KmOk then
     Exit;
   Result := KmExtentRead(Volume, Extent, Offset, Count, Buffer, Got);
+end;
+
+function PutAndReopen(const Key: TKmHash; const Name: AnsiString;
+  Data: Pointer; Len: LongWord): Integer;
+var
+  Reopened: Integer;
+begin
+  Result := KmPutFile(Volume, @WriteBlockToSectors, @FlushSectors, Key,
+    @Name[1], Length(Name), Data, Len, CommitWork);
+  { Хоч би чим скінчився запис, далі читаємо те, що справді на диску. }
+  VolumeOpen := False;
+  Reopened := KmOpen(Volume, @WsmKomoraReadBlockFromSectors, @Source,
+    Source.SectorCount div 8);
+  VolumeOpen := Reopened = KmOk;
+  if Result = KmOk then
+    Result := Reopened;
+end;
+
+{ Розбір лічильника: канонічний десятковий запис, без знака, без ведучих нулів.
+  Модуль зібраний без перевірки переповнення (директива Q-), тож переповнення
+  перевіряється явно до множення: інакше High(QWord) + 1 тихо став би нулем і
+  том перезаписався б ним. }
+function ParseBoots(Text: PByte; Len: QWord; out Boots: QWord): Integer;
+var
+  I: Integer;
+  Digit: QWord;
+begin
+  Boots := 0;
+  { Порожній файл не тотожний лічильнику 0: інакше втрачений вміст виглядав би
+    як перший запуск і перезаписувався одиницею. }
+  if Len = 0 then
+    Exit(KmErrCorrupt);
+  if Len > BootsMaxDigits then
+    Exit(KmErrCorrupt);
+  if (Len > 1) and (Text[0] = Ord('0')) then
+    Exit(KmErrCorrupt);
+  for I := 0 to Integer(Len) - 1 do
+  begin
+    if (Text[I] < Ord('0')) or (Text[I] > Ord('9')) then
+      Exit(KmErrCorrupt);
+    Digit := QWord(Text[I] - Ord('0'));
+    if Boots > (High(QWord) - Digit) div 10 then
+      Exit(KmErrCorrupt);
+    Boots := Boots * 10 + Digit;
+  end;
+  Result := KmOk;
+end;
+
+function WsmKernelKomoraCountBoot(out Boots: QWord): Integer;
+var
+  Key: TKmHash;
+  Root: TKmBlockPtr;
+  Entry: TKmDirEntry;
+  { 21 байт: 20 цифр найбільшого QWord плюс один, щоб відрізнити задовге
+    значення від найбільшого припустимого. }
+  Text: array[0..BootsMaxDigits] of Byte;
+  Got, Stored, Value: QWord;
+  N: Integer;
+begin
+  Boots := 0;
+  if not VolumeOpen then
+    Exit(KmErrNoVolume);
+  Sha256Buf(@StatePackage[1], Length(StatePackage), Key);
+  Result := WsmKernelKomoraPackage(Key, Root);
+  if Result <> KmOk then
+    Exit;
+  Result := WsmKernelKomoraResolve(Root, @BootsName[1], Length(BootsName), Entry);
+  if Result <> KmOk then
+    Exit;
+  Result := WsmKernelKomoraReadFile(Entry, 0, SizeOf(Text), @Text[0], Got);
+  if Result <> KmOk then
+    Exit;
+  Result := ParseBoots(@Text[0], Got, Stored);
+  if Result <> KmOk then
+    Exit;
+  { Інкрементувати High(QWord) нема куди: відмова, а не нуль. }
+  if Stored = High(QWord) then
+    Exit(KmErrCorrupt);
+  Boots := Stored + 1;
+
+  N := SizeOf(Text);
+  Value := Boots;
+  repeat
+    Dec(N);
+    Text[N] := Ord('0') + Value mod 10;
+    Value := Value div 10;
+  until (Value = 0) or (N = 0);
+  StateFound := True;
+  Result := PutAndReopen(Key, BootsName, @Text[N], SizeOf(Text) - N);
+end;
+
+function WsmKernelKomoraStateWritable: Boolean;
+begin
+  Result := VolumeOpen and StateFound;
+end;
+
+function WsmKernelKomoraSettingsRead(Buffer: Pointer; Max: LongWord;
+  out Len: LongWord): Integer;
+var
+  Key: TKmHash;
+  Root: TKmBlockPtr;
+  Entry: TKmDirEntry;
+  Got: QWord;
+begin
+  Len := 0;
+  if not VolumeOpen then
+    Exit(KmErrNoVolume);
+  Sha256Buf(@SettingsPackage[1], Length(SettingsPackage), Key);
+  Result := WsmKernelKomoraPackage(Key, Root);
+  if Result <> KmOk then
+    Exit;
+  Result := WsmKernelKomoraResolve(Root, @SettingsName[1], Length(SettingsName), Entry);
+  if Result <> KmOk then
+    Exit;
+  Result := WsmKernelKomoraReadFile(Entry, 0, Max, Buffer, Got);
+  if Result = KmOk then
+    Len := Got;
+end;
+
+function WsmKernelKomoraSettingsWrite(Data: Pointer; Len: LongWord): Integer;
+var
+  Key: TKmHash;
+begin
+  if not WsmKernelKomoraStateWritable then
+    Exit(KmErrNoVolume);
+  Sha256Buf(@SettingsPackage[1], Length(SettingsPackage), Key);
+  Result := PutAndReopen(Key, SettingsName, Data, Len);
 end;
 
 end.

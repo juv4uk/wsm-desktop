@@ -1,0 +1,129 @@
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
+name: Authorship integrity
+
+on:
+  pull_request_target:
+    types: [opened, reopened, synchronize]
+  push:
+
+permissions:
+  contents: read
+
+jobs:
+  authorship-integrity:
+    name: reject machine authorship attribution
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      # pull_request_target runs with this repository's own token. Check out only
+      # trusted code here (the base branch or the pushed commit), because the lock
+      # below is a local action. Proposed commits arrive later as Git data only.
+      - name: Check out trusted code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Lock runner commands to FPC and shell
+        uses: ./.github/actions/fpc-only-runner
+
+      - name: Fetch proposed commits as data, without a checkout
+        if: github.event_name == 'pull_request_target'
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --quiet origin "+refs/pull/${PR_NUMBER}/head:refs/remotes/pull/head"
+          git cat-file -e "${PR_HEAD_SHA}^{commit}"
+
+      - name: Validate commit authorship metadata and trailers
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha || '' }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha || '' }}
+          PR_HEAD_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name || '' }}
+          PUSH_BEFORE: ${{ github.event.before || '' }}
+          PUSH_AFTER: ${{ github.event.after || '' }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if [[ "$EVENT_NAME" == "pull_request_target" ]]; then
+            range="$PR_BASE_SHA..$PR_HEAD_SHA"
+          elif [[ "$PUSH_AFTER" =~ ^0+$ ]]; then
+            echo "Branch deletion event; no commit range to inspect."
+            exit 0
+          elif [[ "$PUSH_BEFORE" =~ ^0+$ ]] || ! git cat-file -e "$PUSH_BEFORE^{commit}" 2>/dev/null; then
+            # New branch, or a rewritten one whose old tip is no longer available.
+            if base="$(git merge-base "origin/$DEFAULT_BRANCH" "$PUSH_AFTER")"; then
+              range="$base..$PUSH_AFTER"
+            else
+              range="$PUSH_AFTER"
+            fi
+          else
+            range="$PUSH_BEFORE..$PUSH_AFTER"
+          fi
+
+          commit_list="$(git rev-list "$range")"
+          commits=()
+          if [[ -n "$commit_list" ]]; then
+            mapfile -t commits <<< "$commit_list"
+          fi
+          if (("${#commits[@]}" == 0)); then
+            echo "No new commits to inspect."
+            exit 0
+          fi
+
+          failed=0
+
+          is_machine_identity() {
+            local identity
+            identity="$(printf '%s' "$1" | tr '[:upper:]' '[:lower:]')"
+            printf '%s\n' "$identity" | grep -Eiq '(anthropic\.com|claude([ -]sonnet|[ -]opus)?([[:space:]<]|$)|junie|jetbrains\.com|copilot|codex|chatgpt|openai\.com|github-actions\[bot\]|dependabot\[bot\]|renovate\[bot\]|agents@[^[:space:]]*\.invalid|wsm[ -]?agent|sens[ -]?agent|gp107-nvidia-re[ -]?agent|wsm-os-lisp[ -]?agent|cursor|gemini|devin|aider|cline|windsurf|codeium|open[ -]?code|roo[ -]?code|sourcegraph|cody|tabnine|amazon[ -]?q|continue[ .-]?dev|swe[ -]?agent|deepseek|qwen|mistral|grok)'
+          }
+
+          for sha in "${commits[@]}"; do
+            author_name="$(git show -s --format=%an "$sha")"
+            author_email="$(git show -s --format=%ae "$sha")"
+            committer_name="$(git show -s --format=%cn "$sha")"
+            committer_email="$(git show -s --format=%ce "$sha")"
+
+            metadata_repository="$GITHUB_REPOSITORY"
+            if [[ "$EVENT_NAME" == "pull_request_target" && -n "$PR_HEAD_REPOSITORY" ]]; then
+              metadata_repository="$PR_HEAD_REPOSITORY"
+            fi
+            author_login="$(gh api "repos/$metadata_repository/commits/$sha" --jq '.author.login // empty')"
+            committer_login="$(gh api "repos/$metadata_repository/commits/$sha" --jq '.committer.login // empty')"
+
+            author_identity="$author_name <$author_email> [$author_login]"
+            committer_identity="$committer_name <$committer_email> [$committer_login]"
+
+            if is_machine_identity "$author_identity"; then
+              echo "::error::Commit $sha has a machine identity in Author: $author_identity"
+              failed=1
+            fi
+            if is_machine_identity "$committer_identity"; then
+              echo "::error::Commit $sha has a machine identity in Committer: $committer_identity"
+              failed=1
+            fi
+
+            message="$(git show -s --format=%B "$sha")"
+            while IFS= read -r trailer; do
+              [[ "$trailer" =~ ^[Cc]o-[Aa]uthored-[Bb]y: ]] || continue
+              if is_machine_identity "$trailer"; then
+                echo "::error::Commit $sha attributes a machine as co-author: $trailer"
+                failed=1
+              fi
+            done <<< "$message"
+          done
+
+          if ((failed != 0)); then
+            echo "::error::Machines and software tools cannot be authors or co-authors. Genuine human author records are not rejected merely for being different from the owner."
+            exit 1
+          fi
+
+          echo "No machine authorship attribution found in the inspected commits."

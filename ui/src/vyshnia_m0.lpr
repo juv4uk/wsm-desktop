@@ -12,6 +12,8 @@
     vyshnia-m0 --fb [ПРИСТРІЙ]         показати у фреймбуфері Linux (типово /dev/fb0)
     vyshnia-m0 --desktop [ПРИСТРІЙ]    інтерактивно: вікна й миша на фреймбуфері Linux
     vyshnia-m0 --x11                   той самий живий стіл у вікні X11 (WSL, Linux)
+    vyshnia-m0 --x11 --agent           стіл, яким може керувати агент (локальний MCP)
+    vyshnia-m0 --mcp                   міст MCP-клієнта до такого столу (stdio)
     vyshnia-m0 --journal ФАЙЛ          з --desktop: дописувати події (миша, клавіатура) у журнал
     vyshnia-m0 --replay ФАЙЛ           виконати записаний журнал і показати підсумковий кадр
     vyshnia-m0 --showcase              з --replay: на кадрі показу 480x270 із текстом (як у --desktop)
@@ -25,12 +27,13 @@ program vyshnia_m0;
 { Модулі поза текою програми. Редактор передає цей шлях компілятору для всіх
   модулів, тож Вишню можна зібрати з її ж редактора клавішею F9. }
 {$UNITPATH ../../tools/pascal}
+{$UNITPATH ../../tools/pascal/kistochka}
 
 uses
   {$IFDEF WINDOWS}Windows,{$ENDIF}
   {$IFDEF UNIX}BaseUnix, cwstring,{$ENDIF}
-  SysUtils, Classes, vy_os_types, vy_os, vy_region, vy_frame, vy_out, vy_scene, vy_fb, vy_wm, vy_replay, vy_run,
-  vy_events, vy_access, vy_cmd, vy_input, vy_text, vy_cells, vy_proto, vy_proc, vy_ctrl, vy_core, vy_fm, vy_layout, vy_screen, vy_settings, vy_net, vy_clock, vy_galaxy, vy_star, vy_ornament, vy_seed, vy_frametime, vy_icons, vy_shepherd, vy_realfs, vy_sysinfo, vy_install_app, vy_install_host, vy_install_pkgs_host, vy_editor_host, vy_packages_host, vy_install_hw, vy_hw_sysfs, vy_hw_report, vy_hw_modules, vy_hw_profile, vy_install_dlg, vy_install, vy_install_plan, vy_dock;
+  SysUtils, Classes, vy_os_types, vy_os, vy_region, vy_frame, vy_out, vy_scene, vy_fb, vy_wm, vy_replay, vy_agent_host, vy_run,
+  vy_events, vy_access, vy_cmd, vy_input, vy_text, vy_cells, vy_proto, vy_proc, vy_ctrl, vy_core, vy_fm, vy_layout, vy_screen, vy_settings, vy_net, vy_clock, vy_galaxy, vy_star, vy_ornament, vy_seed, vy_frametime, vy_icons, vy_shepherd, vy_realfs, vy_sysinfo, vy_install_app, vy_install_host, vy_install_pkgs_host, vy_install_image_host, vy_editor_host, vy_editor_syntax, vy_packages_host, vy_install_hw, vy_hw_sysfs, vy_hw_report, vy_hw_modules, vy_hw_profile, vy_install_dlg, vy_install, vy_install_plan, vy_dock;
 
 var
   Failures: LongInt = 0;
@@ -1211,8 +1214,8 @@ begin
   SetLength(Dmg, 0);
   WmClockOpen(Wm, Dmg);
   Check('годинник: сторінка відкривається, у списку поточний формат',
-        (Wm.ClockId <> 0) and (Wm.ClockDlg.Ctl[2].Sel = ClockFmt));
-  Wm.ClockDlg.Ctl[2].Sel := 2;
+        (Wm.ClockId <> 0) and (Wm.ClockDlg.Ctl[3].Sel = ClockFmt));
+  Wm.ClockDlg.Ctl[3].Sel := 2;
   Wm.ClockDlg.Result := 1;
   WmClockTake(Wm, Dmg);
   Check('годинник: "Застосувати" віддає вибір, вікно лишається', Wm.ClockApply and (Wm.ClockSel = 2) and (Wm.ClockId <> 0));
@@ -1492,6 +1495,8 @@ begin
   WmAboutOpen(Wm, Dmg);
   Check('про систему: повторне відкриття відновлює те саме згорнуте вікно',
     (Wm.Count = 1) and (Wm.AboutId = Wm.Win[0].Id) and not Wm.Win[0].Minimized);
+  Check('про систему: повторний поклик зриває вишеньку',
+    (Wm.AboutPicked > 0) and (Wm.Win[0].AboutInfo.Cherry <> ''));
   SetLength(Dmg, 0);
   WmAboutTick(Wm, Dmg);
   Check('про систему: відновлене вікно знову анімується',
@@ -4258,7 +4263,7 @@ end;
 
 procedure Usage;
 begin
-  WriteLn('Використання: vyshnia-m0 [--scene desktop|rect|empty] [--pbm ФАЙЛ] [--ascii] [--invert] [--selftest|--selftest-quick] [--fb [ПРИСТРІЙ]] [--hold N] [--replay ФАЙЛ] [--desktop [ПРИСТРІЙ]] [--x11] [--journal ФАЙЛ] [--app ПРОГРАМА] [--scale N] [--showcase] [--hw-scheme [КОРІНЬ]]');
+  WriteLn('Використання: vyshnia-m0 [--scene desktop|rect|empty] [--pbm ФАЙЛ] [--ascii] [--invert] [--selftest|--selftest-quick] [--fb [ПРИСТРІЙ]] [--hold N] [--replay ФАЙЛ] [--desktop [ПРИСТРІЙ]] [--x11] [--agent] [--mcp] [--journal ФАЙЛ] [--app ПРОГРАМА] [--scale N] [--showcase] [--hw-scheme [КОРІНЬ]]');
 end;
 
 var
@@ -4331,6 +4336,9 @@ begin
         FbDev := ParamStr(I);
       end;
     end
+    else if Arg = '--agent' then DesktopAgent := True
+    else if Arg = '--mcp' then
+      Halt(AgentBridge)
     else if Arg = '--x11' then
     begin
       UseDesktop := True;
@@ -4408,8 +4416,10 @@ begin
   if not DoSelfTest then
   begin
     InstallerHostBindHardware;
+    InstallerHostBindImage;
     InstallerHostBindPackages(GetEnvironmentVariable('WSM_BAZAR_SOURCE'));
     EditorHostBind;
+    EditorSyntaxInstall;
     PackagesHostBind;
   end;
 

@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 Vyshnia authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 {
   Перевірка локального narinfo проти NAR-архіву.
   Перевіряються NarHash (SHA-256 у Nix/Guix base32) та NarSize.

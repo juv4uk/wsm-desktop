@@ -38,6 +38,37 @@ failures=0
 fail() { echo "FAIL $*"; failures=$((failures + 1)); }
 pass() { echo "PASS $*"; }
 
+# Пауза після кінцевого маркера: скільки чекати, поки ядро дійде до циклу подій.
+DRAIN="${K6_DRAIN:-30}"
+
+# Маркер проби — це середина сцени, а не її кінець: звіт вікна ~Диски~ і решта рядків
+# друкуються ПІСЛЯ нього. Фіксована пауза в 3 с обрізала їх під навантаженням TCG, і
+# перевірки падали не там, де вада. Кінцевий маркер у ядра вже є: WSM-K1 LOOP=READY —
+# його друкує останнім кожна сцена. Тому чекаємо його, а таймаут називаємо таймаутом,
+# а не купою хибних провалів.
+wait_for() {
+  local name="$1" pid="$2" log="$3" marker="$4" waited=0
+  until grep -aqE "$marker" "$log" 2>/dev/null; do
+    kill -0 "$pid" 2>/dev/null || break
+    sleep 1; waited=$((waited + 1))
+    [[ $waited -lt $LIMIT ]] || break
+  done
+  if ! grep -aqE "$marker" "$log" 2>/dev/null; then
+    fail "$name: kernel did not print '$marker' in ${LIMIT}s; the log is incomplete, so the checks below prove nothing"
+  fi
+  waited=0
+  until grep -aqF 'WSM-K1 LOOP=READY' "$log" 2>/dev/null; do
+    kill -0 "$pid" 2>/dev/null || break
+    sleep 1; waited=$((waited + 1))
+    if [[ $waited -ge $DRAIN ]]; then
+      echo "NOTE $name: no WSM-K1 LOOP=READY in ${DRAIN}s; keeping the short pause" >&2
+      break
+    fi
+  done
+  # Останні байти серіала: QEMU дописує файл не тієї ж миті, що ядро друкує рядок.
+  sleep 2
+}
+
 # run <сценарій> <файл-диска|-> <додаткові параметри пристрою>
 # Завершує QEMU, щойно ядро надрукувало останній маркер проби (або вичерпано LIMIT).
 run() {
@@ -58,15 +89,7 @@ run() {
   printf '%q ' "$QEMU" "${args[@]}" > "$OUT/$name.qemu.command"
   "$QEMU" "${args[@]}" > "$OUT/$name.qemu.stdout" 2> "$OUT/$name.qemu.stderr" &
   pid=$!
-  local waited=0
-  # Ядро друкує K5-маркер після VirtIO probe навіть тоді, коли пристрій відсутній.
-  until grep -aqE 'WSM-K5 KOMORA status=' "$log" 2>/dev/null; do
-    kill -0 "$pid" 2>/dev/null || break
-    sleep 1; waited=$((waited + 1))
-    [[ $waited -lt $LIMIT ]] || break
-  done
-  # Дати ядру дописати рядок і піднятися до циклу подій.
-  sleep 3
+  wait_for "$name" "$pid" "$log" 'WSM-K5 KOMORA status='
   kill "$pid" 2>/dev/null || true
   wait "$pid" 2>/dev/null || true
   tr -d '\000' < "$log" > "$log.clean" && mv "$log.clean" "$log"
@@ -169,6 +192,79 @@ never komora 'WSM-K6 VIRTIO-BLK WRITE=' 'kernel did not write to the Komora imag
 cmp -s "$OUT/komora.disk" "$OUT/komora.disk.before" \
   && pass "komora: whole filesystem image stayed byte-identical" \
   || fail "komora: read-only kernel probe changed the image"
+
+# ---- state: ядро пише нове покоління, і воно переживає перезапуск ----
+"$KOMORA_TOOL" make-state "$OUT/state.disk"
+run state "$OUT/state.disk" ""
+need state 'WSM-K5 KOMORA boots=1' 'first boot committed a new generation'
+cp "$OUT/state.serial.txt" "$OUT/state-first.serial.txt"
+run state "$OUT/state.disk" ""
+need state 'WSM-K5 KOMORA status=opened generation=2 ' 'second boot opened the generation the first one wrote'
+need state 'WSM-K5 KOMORA boots=2' 'the counter survived the reboot'
+never state 'WSM-EXCEPTION' 'no CPU exception while writing Komora'
+
+# ---- settings: перетягнутий значок лишається на місці після перезапуску ----
+# Один запуск із монітором: вказівник стартує в (480,270) полотна 960x540.
+drive_boot() {
+  local name="$1" disk="$2" script="$3"
+  local log="$OUT/$name.serial.txt" vars="$OUT/$name.vars.fd" sock="$OUT/$name.mon" pid waited=0
+  cp "$OVMF_VARS" "$vars"; : > "$log"; rm -f "$sock"
+  "$QEMU" -machine q35,vmport=off -accel tcg -cpu qemu64 -m 1024 -display none -vga none \
+    -device VGA,vgamem_mb=8,edid=on,xres=1920,yres=1080 \
+    -drive "if=pflash,unit=0,format=raw,readonly=on,file=$OVMF_CODE" \
+    -drive "if=pflash,unit=1,format=raw,file=$vars" \
+    -drive "format=raw,file=$IMAGE,snapshot=on" \
+    -drive "if=none,id=k6disk,format=raw,file=$disk" \
+    -device "virtio-blk-pci,drive=k6disk,disable-legacy=on" \
+    -monitor "unix:$sock,server,nowait" -serial "file:$log" -no-reboot \
+    > "$OUT/$name.qemu.stdout" 2> "$OUT/$name.qemu.stderr" &
+  pid=$!
+  until grep -aqF 'WSM-K1 LOOP=READY' "$log" 2>/dev/null; do
+    kill -0 "$pid" 2>/dev/null || break
+    sleep 1; waited=$((waited + 1)); [[ $waited -lt $LIMIT ]] || break
+  done
+  sleep 2
+  "$script" "$sock"
+  sleep 5
+  kill "$pid" 2>/dev/null || true
+  wait "$pid" 2>/dev/null || true
+  tr -d '\000' < "$log" > "$log.clean" && mv "$log.clean" "$log"
+}
+hmp() { printf '%s\n' "$2" | socat - "UNIX-CONNECT:$1" > /dev/null; sleep 1; }
+# Рух миші з очікуванням, доки ядро повідомить нову точку: швидкі пакети PS/2 губляться.
+goto() {
+  local sock="$1" log="$2" px="$3" py="$4" tx="$5" ty="$6" dx dy waited
+  while (( px != tx || py != ty )); do
+    dx=$((tx - px)); dy=$((ty - py))
+    (( dx > 100 )) && dx=100; (( dx < -100 )) && dx=-100
+    (( dy > 100 )) && dy=100; (( dy < -100 )) && dy=-100
+    hmp "$sock" "mouse_move $dx $dy 0"
+    px=$((px + dx)); py=$((py + dy))
+    waited=0
+    until grep -aqF "WSM-K1 MOUSE x=$px y=$py" "$log" || [[ $waited -ge 20 ]]; do
+      sleep 1; waited=$((waited + 1))
+    done
+  done
+}
+# Значок Командера (913,36) -> (613,336).
+drag_icon() {
+  goto "$1" "$OUT/settings-first.serial.txt" 480 270 913 36
+  hmp "$1" 'mouse_button 1'
+  goto "$1" "$OUT/settings-first.serial.txt" 913 36 613 336
+  hmp "$1" 'mouse_button 0'
+}
+open_moved_icon() {
+  goto "$1" "$OUT/settings-second.serial.txt" 480 270 613 336
+  printf 'mouse_button 1\nmouse_button 0\nmouse_button 1\nmouse_button 0\n' | socat - "UNIX-CONNECT:$1" > /dev/null
+}
+"$KOMORA_TOOL" make-state "$OUT/settings.disk"
+drive_boot settings-first "$OUT/settings.disk" drag_icon
+need settings-first 'WSM-K5 SETTINGS saved bytes=' 'moving an icon was written to Komora'
+never settings-first 'WSM-K5 SETTINGS save=fail' 'no write failure'
+drive_boot settings-second "$OUT/settings.disk" open_moved_icon
+need settings-second 'WSM-K5 SETTINGS loaded bytes=' 'settings were read back after the reboot'
+need settings-second 'WSM-WM OPENED id=' 'the icon opens at its new place'
+never settings-second 'WSM-EXCEPTION' 'no CPU exception'
 
 echo "K6_QEMU_FAILURES=$failures"
 if [[ $failures -eq 0 ]]; then

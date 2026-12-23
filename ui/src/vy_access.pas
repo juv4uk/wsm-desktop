@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 {
   vy_access: що дозволено агентові на системі (MCP, issue 1251).
 
@@ -81,8 +81,11 @@ type
 
 const
   { Каталог інструментів v0. Нових інструментів без запису тут не буває. }
-  Tools: array[0..21] of TToolRow = (
+  Tools: array[0..24] of TToolRow = (
     (Name: 'screen.read';        Right: arScreen;   Write: False),
+    (Name: 'screen.text';        Right: arScreen;   Write: False),
+    (Name: 'actions.list';       Right: arWindows;  Write: False),
+    (Name: 'actions.run';        Right: arInput;    Write: True),
     (Name: 'input.key';          Right: arInput;    Write: True),
     (Name: 'input.pointer';      Right: arInput;    Write: True),
     (Name: 'windows.list';       Right: arWindows;  Write: False),

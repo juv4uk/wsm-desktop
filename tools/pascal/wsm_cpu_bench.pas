@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 {
   H3 hardware acceptance harness.
   - Probes the exact FPC executable instead of guessing its -Cp/-Op/-Cf options.

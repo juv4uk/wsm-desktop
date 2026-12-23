@@ -27,7 +27,12 @@ type
     tkLParen, tkRParen, tkLBracket, tkRBracket, tkCaret, tkAt,
     { Спробуй-нарешті стоять у кінці переліку, щоб порядкові значення
       наявних лексем не зсувалися. }
-    tkTry, tkFinally
+    tkTry, tkFinally,
+    { `property` у записі advancedrecords: оголошення read-only властивості.
+      Раніше слово було tkForbidden; тепер це власна лексема, а заборона
+      переїхала на ті форми, які справді не підтримані (getter-функція,
+      `write`, `index`, `default`) - їх відхиляє парсер. }
+    tkProperty
   );
 
   TLexError = (
@@ -191,16 +196,44 @@ end;
   тож на байт лишається завантаження байта, зсув і тест.
   Набір байтів той самий: 127 байтів із підкресленням, звірено побітово
   на всіх 256 значеннях. }
-function IsIdentifierStart(C: Char): Boolean inline;
+{ Клас байта в імені: 0 - не частина імені, 1 - частина (цифра),
+  2 - початок і частина. Таблиця замінює дві множини `in [...]` на 256
+  бітів кожна: FPC 3.2.2 згортає таку перевірку в `btl %ecx, множина(%rip)`
+  - інструкцію з памʼяттєвим операндом і зсувом у регістрі, тобто кілька
+  мікрооперацій на кожен байт. Цикл у ReadIdentifier виконує її на кожен
+  байт ідентифікатора, а IsIdentifierStart - на кожну лексему. Читання
+  байта з таблиці за тим самим індексом дає ту саму відповідь однією
+  інструкцією. Набір байтів той самий: 127 початкових (літери, `_`,
+  $A3 $A4 $A6 $A7 $AD $B3 $B4 $B6 $B7 $BD, $C0..$FF) і ті самі плюс
+  цифри - для частини. }
+const
+  IdentifierByteClass: array[0..255] of Byte = (
+      0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,
+      0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,
+      0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,
+      1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   0,   0,   0,   0,   0,   0,
+      0,   2,   2,   2,   2,   2,   2,   2,   2,   2,   2,   2,   2,   2,   2,   2,
+      2,   2,   2,   2,   2,   2,   2,   2,   2,   2,   2,   0,   0,   0,   0,   2,
+      0,   2,   2,   2,   2,   2,   2,   2,   2,   2,   2,   2,   2,   2,   2,   2,
+      2,   2,   2,   2,   2,   2,   2,   2,   2,   2,   2,   0,   0,   0,   0,   0,
+      0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,
+      0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,
+      0,   0,   0,   2,   2,   0,   2,   2,   0,   0,   0,   0,   0,   2,   0,   0,
+      0,   0,   0,   2,   2,   0,   2,   2,   0,   0,   0,   0,   0,   2,   0,   0,
+      2,   2,   2,   2,   2,   2,   2,   2,   2,   2,   2,   2,   2,   2,   2,   2,
+      2,   2,   2,   2,   2,   2,   2,   2,   2,   2,   2,   2,   2,   2,   2,   2,
+      2,   2,   2,   2,   2,   2,   2,   2,   2,   2,   2,   2,   2,   2,   2,   2,
+      2,   2,   2,   2,   2,   2,   2,   2,   2,   2,   2,   2,   2,   2,   2,   2
+  );
+
+function IsIdentifierStart(C: Char): Boolean; inline;
 begin
-  IsIdentifierStart := C in ['a'..'z', 'A'..'Z', '_',
-    #$A3, #$A4, #$A6, #$A7, #$AD, #$B3, #$B4, #$B6, #$B7, #$BD, #$C0..#$FF];
+  IsIdentifierStart := IdentifierByteClass[Ord(C)] = 2;
 end;
 
-function IsIdentifierPart(C: Char): Boolean inline;
+function IsIdentifierPart(C: Char): Boolean; inline;
 begin
-  IsIdentifierPart := C in ['a'..'z', 'A'..'Z', '_', '0'..'9',
-    #$A3, #$A4, #$A6, #$A7, #$AD, #$B3, #$B4, #$B6, #$B7, #$BD, #$C0..#$FF];
+  IsIdentifierPart := IdentifierByteClass[Ord(C)] <> 0;
 end;
 
 { Скінченний список директив, які не змінюють граматику підмножини.
@@ -285,12 +318,12 @@ end;
 
 function IsSupportedDirective(const L: TLexer): Boolean;
 const
-  Allowed: array[0..16] of PChar =
+  Allowed: array[0..17] of PChar =
     ('{$mode fpc}', '{$mode objfpc}', '{$H+}', '{$H-}', '{$J+}', '{$J-}', '{$Z1}',
      '{$codepage UTF8}', '{$codepage KOI8-U}', '{$asmmode intel}',
      '{$I-}', '{$I+}', '{$Q-}', '{$R-}',
      '{$modeswitch advancedrecords}', '{$modeswitch out}',
-     '{$modeswitch result}');
+     '{$modeswitch result}', '{$pointermath on}');
 var
   I, J: LongInt;
 begin
@@ -311,29 +344,40 @@ begin
       Exit;
     end;
   end;
-  { Перемикач компіляції `{$X-}` - ВИМКНЕННЯ перевірки часу виконання
+  { Перемикач компіляції `⟨$X-⟩` - ВИМКНЕННЯ перевірки часу виконання
     FPC (діапазон, переповнення, коротке замикання, розмір). Кісточка
     генерує код прямо й таких перевірок не має, тож вимкнення на вихід
     не впливає: обіцянка "перевірок не буде" виконується сама собою.
-    Без цього `{$Q-}{$R-}` у kernel/wsm_block.pas валило лексер, і
+    Без цього `⟨$Q-⟩⟨$R-⟩` у kernel/wsm_block.pas валило лексер, і
     чотири модулі ядра не компілювалися через залежність.
 
-    `{$X+}` - навпаки, ВВІМКНЕННЯ перевірки. Його приймати не можна:
+    `⟨$X+⟩` - навпаки, ВВІМКНЕННЯ перевірки. Його приймати не можна:
     програма тоді сподівається на перевірку, якої ми не зробимо, і
     різниця буде тихою. Такі директиви лишаються забороненими, і
     вартовий у наборі перевірок це стереже.
 
-    Умовна компіляція ({$IFDEF}) і включення ({$I файл}) сюди не
+    Умовна компіляція (⟨$IFDEF⟩) і включення (⟨$I файл⟩) сюди не
     потрапляють: у них після літери йде не -. }
-  { Приймаємо `{$X-}` ЛИШЕ для перемикачів, чия обіцянка в підмножині
+  { Приймаємо `⟨$X-⟩` ЛИШЕ для перемикачів, чия обіцянка в підмножині
     виконується сама собою:
       Q - перевірка переповнення,   R - перевірка діапазону,
       S - перевірка стека,          C - твердження (assert),
       B - коротке замикання (Кісточка й так обчислює and/or коротко:
           звірено з FPC, код виходу збігається).
-    Решта - ВІДМОВА, а не тиха губка: {$T-} змінює тип `@` (Pointer
-    замість ^T), {$V-}/{$X-} міняють семантику перевірок, і прийняти їх
+    Решта - ВІДМОВА, а не тиха губка: ⟨$T-⟩ змінює тип `@` (Pointer
+    замість ^T), ⟨$V-⟩/⟨$X-⟩ міняють семантику перевірок, і прийняти їх
     означало б обіцяти поведінку, якої кодогенератор не робить. }
+  { `⟨$POINTERMATH ON⟩` приймаємо, `⟨$POINTERMATH OFF⟩` - ні.
+    ON дозволяє `P[i]` і арифметику над вказівниками. Індексацію Кісточка
+    вже вміє (P[i] читає й пише крізь вказівник), а форми, яких не вміє
+    (P + 1, P - P), відмовляє на кодогенерації - тобто обіцянка директиви
+    виконується рівно настільки, наскільки її виконує код.
+    OFF навпаки ЗАБОРОНЯЄ індексацію: прийняти його означало б знову
+    дозволити P[i] там, де FPC відмовить, - тиха розбіжність у той бік,
+    який проєкт тримає забороненим (як `⟨$X+⟩` нижче).
+    Саме ця директива тримала `kernel/src/wsm.kernel_komora.pas` поза
+    розбором: рядок 10 не проходив лексер, і шість модулів ядра, що
+    тягнуть «Комору», стояли в DEP_BLOCKED. }
   if (At(L, 0) = '{') and (At(L, 1) = '$') then
   begin
     J := 2;
@@ -704,7 +748,11 @@ begin
       L.Column := L.Column + (Fast - L.Offset);
       L.Offset := Fast;
     end
-    else if IsSpace(C) then
+    { Сюди доходить лише C, що не пробіл і не табуляція: обидва вже взяв
+      попередній прохід вище. Тому IsSpace(C) тут тотожне (C = #10) or
+      (C = #13) - два порівняння замість чотирьох. Порядок гілок і
+      поведінка ті самі: #10 і #13, як і раніше, ідуть у Advance. }
+    else if (C = #10) or (C = #13) then
       Advance(L)
     else if (C = '/') and (At(L, 1) = '/') then
     begin
@@ -733,7 +781,7 @@ begin
         begin
           { Байт тіла коментаря читаємо один раз, як і байт на вході
             SkipTrivia. Раніше тут стояло два At(L, 0) на кожен байт: перший
-            у перевірці '{', другий у перевірці '}' — тобто на кожен байт
+            у перевірці '⟨', другий у перевірці '⟩' — тобто на кожен байт
             коментаря припадала зайва перевірка меж і зайве завантаження
             того самого байта. At не має побічних ефектів і до Advance не
             змінюється, тож локаль дає той самий результат. }
@@ -767,7 +815,7 @@ begin
     end
     else if (C = '(') and (At(L, 1) = '*') then
     begin
-      { Pascal compiler directives also use the (*$...*) comment form. }
+      { Pascal compiler directives also use the ⟨*$...*⟩ comment form. }
       if At(L, 2) = '$' then
         SetLexError(L, leCompilerDirective)
       else
@@ -868,88 +916,147 @@ begin
     First := Chr(Ord(First) + 32);
   { Розгалуження за першою літерою: ланцюжок із 80 WordIsAt викликався на
     кожен ідентифікатор цілком, і сама лише відмова за першою літерою
-    коштувала близько 210 мкс на файл корпусу. Усередині однієї літери
-    порядок перевірок збережено, тож результат той самий. }
+    коштувала близько 210 мкс на файл корпусу. Друге розгалуження - за
+    довжиною слова: раніше в межах однієї літери перебиралися ВСІ її слова,
+    і кожен кандидат іншої довжини відсіювався вже всередині WordIsAt, тобто
+    ціною виклику й чотирьох перевірок. Тепер довжина вибирає гілку одним
+    переходом таблиці, і до порівняння літер доходять лише кандидати тієї
+    самої довжини. Набір слів, їхні типи й порядок усередині однакової
+    довжини ті самі: 80 кандидатів звірено побітово з попередньою версією. }
   case First of
-    'a': if WordIsAt(L, StartAt, WordLength, 5, 'array') then KeywordKind := tkArray
-      else if WordIsAt(L, StartAt, WordLength, 3, 'asm') then KeywordKind := tkAsm
-      else if WordIsAt(L, StartAt, WordLength, 3, 'and') then KeywordKind := tkAnd
-      else if WordIsAt(L, StartAt, WordLength, 10, 'ansistring') then KeywordKind := tkStringType;
-    'b': if WordIsAt(L, StartAt, WordLength, 5, 'begin') then KeywordKind := tkBegin
-      else if WordIsAt(L, StartAt, WordLength, 4, 'byte') then KeywordKind := tkByte
-      else if WordIsAt(L, StartAt, WordLength, 7, 'boolean') then KeywordKind := tkBoolean;
-    'c': if WordIsAt(L, StartAt, WordLength, 5, 'const') then KeywordKind := tkConst
-      else if WordIsAt(L, StartAt, WordLength, 4, 'case') then KeywordKind := tkCase
-      else if WordIsAt(L, StartAt, WordLength, 4, 'char') then KeywordKind := tkChar
-      else if WordIsAt(L, StartAt, WordLength, 5, 'class') then KeywordKind := tkForbidden
-      else if WordIsAt(L, StartAt, WordLength, 11, 'constructor') then KeywordKind := tkForbidden;
-    'd': if WordIsAt(L, StartAt, WordLength, 2, 'do') then KeywordKind := tkDo
-      else if WordIsAt(L, StartAt, WordLength, 6, 'downto') then KeywordKind := tkDownto
-      else if WordIsAt(L, StartAt, WordLength, 3, 'div') then KeywordKind := tkDiv
-      else if WordIsAt(L, StartAt, WordLength, 7, 'dynamic') then KeywordKind := tkForbidden
-      else if WordIsAt(L, StartAt, WordLength, 10, 'destructor') then KeywordKind := tkForbidden
-      else if WordIsAt(L, StartAt, WordLength, 7, 'dispose') then KeywordKind := tkForbidden;
-    'e': if WordIsAt(L, StartAt, WordLength, 3, 'end') then KeywordKind := tkEnd
-      else if WordIsAt(L, StartAt, WordLength, 4, 'else') then KeywordKind := tkElse
-      else if WordIsAt(L, StartAt, WordLength, 6, 'except') then KeywordKind := tkForbidden;
-    'f': if WordIsAt(L, StartAt, WordLength, 8, 'function') then KeywordKind := tkFunction
-      else if WordIsAt(L, StartAt, WordLength, 3, 'for') then KeywordKind := tkFor
-      else if WordIsAt(L, StartAt, WordLength, 7, 'finally') then KeywordKind := tkFinally
-      else if WordIsAt(L, StartAt, WordLength, 5, 'false') then KeywordKind := tkFalse;
+    'a':
+      case WordLength of
+        3: if WordIsAt(L, StartAt, WordLength, 3, 'asm') then KeywordKind := tkAsm
+          else if WordIsAt(L, StartAt, WordLength, 3, 'and') then KeywordKind := tkAnd;
+        5: if WordIsAt(L, StartAt, WordLength, 5, 'array') then KeywordKind := tkArray;
+        10: if WordIsAt(L, StartAt, WordLength, 10, 'ansistring') then KeywordKind := tkStringType;
+      end;
+    'b':
+      case WordLength of
+        4: if WordIsAt(L, StartAt, WordLength, 4, 'byte') then KeywordKind := tkByte;
+        5: if WordIsAt(L, StartAt, WordLength, 5, 'begin') then KeywordKind := tkBegin;
+        7: if WordIsAt(L, StartAt, WordLength, 7, 'boolean') then KeywordKind := tkBoolean;
+      end;
+    'c':
+      case WordLength of
+        4: if WordIsAt(L, StartAt, WordLength, 4, 'case') then KeywordKind := tkCase
+          else if WordIsAt(L, StartAt, WordLength, 4, 'char') then KeywordKind := tkChar;
+        5: if WordIsAt(L, StartAt, WordLength, 5, 'const') then KeywordKind := tkConst
+          else if WordIsAt(L, StartAt, WordLength, 5, 'class') then KeywordKind := tkForbidden;
+        11: if WordIsAt(L, StartAt, WordLength, 11, 'constructor') then KeywordKind := tkForbidden;
+      end;
+    'd':
+      case WordLength of
+        2: if WordIsAt(L, StartAt, WordLength, 2, 'do') then KeywordKind := tkDo;
+        3: if WordIsAt(L, StartAt, WordLength, 3, 'div') then KeywordKind := tkDiv;
+        6: if WordIsAt(L, StartAt, WordLength, 6, 'downto') then KeywordKind := tkDownto;
+        7: if WordIsAt(L, StartAt, WordLength, 7, 'dynamic') then KeywordKind := tkForbidden
+          else if WordIsAt(L, StartAt, WordLength, 7, 'dispose') then KeywordKind := tkForbidden;
+        10: if WordIsAt(L, StartAt, WordLength, 10, 'destructor') then KeywordKind := tkForbidden;
+      end;
+    'e':
+      case WordLength of
+        3: if WordIsAt(L, StartAt, WordLength, 3, 'end') then KeywordKind := tkEnd;
+        4: if WordIsAt(L, StartAt, WordLength, 4, 'else') then KeywordKind := tkElse;
+        6: if WordIsAt(L, StartAt, WordLength, 6, 'except') then KeywordKind := tkForbidden;
+      end;
+    'f':
+      case WordLength of
+        3: if WordIsAt(L, StartAt, WordLength, 3, 'for') then KeywordKind := tkFor;
+        5: if WordIsAt(L, StartAt, WordLength, 5, 'false') then KeywordKind := tkFalse;
+        7: if WordIsAt(L, StartAt, WordLength, 7, 'finally') then KeywordKind := tkFinally;
+        8: if WordIsAt(L, StartAt, WordLength, 8, 'function') then KeywordKind := tkFunction;
+      end;
     'g': if WordIsAt(L, StartAt, WordLength, 7, 'generic') then KeywordKind := tkForbidden;
-    'h': if WordIsAt(L, StartAt, WordLength, 6, 'helper') then KeywordKind := tkForbidden
-      else if WordIsAt(L, StartAt, WordLength, 7, 'helpers') then KeywordKind := tkForbidden;
-    'i': if WordIsAt(L, StartAt, WordLength, 9, 'interface') then KeywordKind := tkInterface
-      else if WordIsAt(L, StartAt, WordLength, 14, 'implementation') then KeywordKind := tkImplementation
-      else if WordIsAt(L, StartAt, WordLength, 2, 'if') then KeywordKind := tkIf
-      else if WordIsAt(L, StartAt, WordLength, 2, 'in') then KeywordKind := tkIn
-      else if WordIsAt(L, StartAt, WordLength, 5, 'int64') then KeywordKind := tkInt64;
-    'l': if WordIsAt(L, StartAt, WordLength, 8, 'longword') then KeywordKind := tkLongWord
-      else if WordIsAt(L, StartAt, WordLength, 7, 'longint') then KeywordKind := tkLongInt;
+    'h':
+      case WordLength of
+        6: if WordIsAt(L, StartAt, WordLength, 6, 'helper') then KeywordKind := tkForbidden;
+        7: if WordIsAt(L, StartAt, WordLength, 7, 'helpers') then KeywordKind := tkForbidden;
+      end;
+    'i':
+      case WordLength of
+        2: if WordIsAt(L, StartAt, WordLength, 2, 'if') then KeywordKind := tkIf
+          else if WordIsAt(L, StartAt, WordLength, 2, 'in') then KeywordKind := tkIn;
+        5: if WordIsAt(L, StartAt, WordLength, 5, 'int64') then KeywordKind := tkInt64;
+        9: if WordIsAt(L, StartAt, WordLength, 9, 'interface') then KeywordKind := tkInterface;
+        14: if WordIsAt(L, StartAt, WordLength, 14, 'implementation') then KeywordKind := tkImplementation;
+      end;
+    'l':
+      case WordLength of
+        7: if WordIsAt(L, StartAt, WordLength, 7, 'longint') then KeywordKind := tkLongInt;
+        8: if WordIsAt(L, StartAt, WordLength, 8, 'longword') then KeywordKind := tkLongWord;
+      end;
     'm': if WordIsAt(L, StartAt, WordLength, 3, 'mod') then KeywordKind := tkMod;
-    'n': if WordIsAt(L, StartAt, WordLength, 3, 'not') then KeywordKind := tkNot
-      else if WordIsAt(L, StartAt, WordLength, 3, 'nil') then KeywordKind := tkNil
-      else if WordIsAt(L, StartAt, WordLength, 3, 'new') then KeywordKind := tkForbidden;
-    'o': if WordIsAt(L, StartAt, WordLength, 3, 'out') then KeywordKind := tkOut
-      else if WordIsAt(L, StartAt, WordLength, 2, 'of') then KeywordKind := tkOf
-      else if WordIsAt(L, StartAt, WordLength, 2, 'or') then KeywordKind := tkOr
-      else if WordIsAt(L, StartAt, WordLength, 6, 'object') then KeywordKind := tkForbidden
-      else if WordIsAt(L, StartAt, WordLength, 8, 'overload') then KeywordKind := tkForbidden
-      else if WordIsAt(L, StartAt, WordLength, 8, 'override') then KeywordKind := tkForbidden
-      else if WordIsAt(L, StartAt, WordLength, 8, 'operator') then KeywordKind := tkForbidden;
-    'p': if WordIsAt(L, StartAt, WordLength, 7, 'program') then KeywordKind := tkProgram
-      else if WordIsAt(L, StartAt, WordLength, 9, 'procedure') then KeywordKind := tkProcedure
-      else if WordIsAt(L, StartAt, WordLength, 6, 'packed') then KeywordKind := tkPacked
-      else if WordIsAt(L, StartAt, WordLength, 6, 'ptrint') then KeywordKind := tkInt64
-      else if WordIsAt(L, StartAt, WordLength, 7, 'pointer') then KeywordKind := tkPointer
-      else if WordIsAt(L, StartAt, WordLength, 7, 'ptruint') then KeywordKind := tkPtrUInt
-      else if WordIsAt(L, StartAt, WordLength, 8, 'property') then KeywordKind := tkForbidden;
+    'n':
+      case WordLength of
+        3: if WordIsAt(L, StartAt, WordLength, 3, 'not') then KeywordKind := tkNot
+          else if WordIsAt(L, StartAt, WordLength, 3, 'nil') then KeywordKind := tkNil
+          else if WordIsAt(L, StartAt, WordLength, 3, 'new') then KeywordKind := tkForbidden;
+      end;
+    'o':
+      case WordLength of
+        2: if WordIsAt(L, StartAt, WordLength, 2, 'of') then KeywordKind := tkOf
+          else if WordIsAt(L, StartAt, WordLength, 2, 'or') then KeywordKind := tkOr;
+        3: if WordIsAt(L, StartAt, WordLength, 3, 'out') then KeywordKind := tkOut;
+        6: if WordIsAt(L, StartAt, WordLength, 6, 'object') then KeywordKind := tkForbidden;
+        8: if WordIsAt(L, StartAt, WordLength, 8, 'overload') then KeywordKind := tkForbidden
+          else if WordIsAt(L, StartAt, WordLength, 8, 'override') then KeywordKind := tkForbidden
+          else if WordIsAt(L, StartAt, WordLength, 8, 'operator') then KeywordKind := tkForbidden;
+      end;
+    'p':
+      case WordLength of
+        6: if WordIsAt(L, StartAt, WordLength, 6, 'packed') then KeywordKind := tkPacked
+          else if WordIsAt(L, StartAt, WordLength, 6, 'ptrint') then KeywordKind := tkInt64;
+        7: if WordIsAt(L, StartAt, WordLength, 7, 'program') then KeywordKind := tkProgram
+          else if WordIsAt(L, StartAt, WordLength, 7, 'pointer') then KeywordKind := tkPointer
+          else if WordIsAt(L, StartAt, WordLength, 7, 'ptruint') then KeywordKind := tkPtrUInt;
+        8: if WordIsAt(L, StartAt, WordLength, 8, 'property') then KeywordKind := tkProperty;
+        9: if WordIsAt(L, StartAt, WordLength, 9, 'procedure') then KeywordKind := tkProcedure;
+      end;
     'q': if WordIsAt(L, StartAt, WordLength, 5, 'qword') then KeywordKind := tkQWord;
-    'r': if WordIsAt(L, StartAt, WordLength, 6, 'repeat') then KeywordKind := tkRepeat
-      else if WordIsAt(L, StartAt, WordLength, 6, 'record') then KeywordKind := tkRecord
-      else if WordIsAt(L, StartAt, WordLength, 5, 'raise') then KeywordKind := tkForbidden;
-    's': if WordIsAt(L, StartAt, WordLength, 3, 'set') then KeywordKind := tkSet
-      else if WordIsAt(L, StartAt, WordLength, 3, 'shl') then KeywordKind := tkShl
-      else if WordIsAt(L, StartAt, WordLength, 3, 'shr') then KeywordKind := tkShr
-      else if WordIsAt(L, StartAt, WordLength, 7, 'sizeint') then KeywordKind := tkInt64
-      else if WordIsAt(L, StartAt, WordLength, 8, 'sizeuint') then KeywordKind := tkPtrUInt
-      else if WordIsAt(L, StartAt, WordLength, 6, 'string') then KeywordKind := tkStringType
-      else if WordIsAt(L, StartAt, WordLength, 10, 'specialize') then KeywordKind := tkForbidden;
-    't': if WordIsAt(L, StartAt, WordLength, 4, 'type') then KeywordKind := tkType
-      else if WordIsAt(L, StartAt, WordLength, 4, 'then') then KeywordKind := tkThen
-      else if WordIsAt(L, StartAt, WordLength, 2, 'to') then KeywordKind := tkTo
-      else if WordIsAt(L, StartAt, WordLength, 3, 'try') then KeywordKind := tkTry
-      else if WordIsAt(L, StartAt, WordLength, 4, 'true') then KeywordKind := tkTrue;
-    'u': if WordIsAt(L, StartAt, WordLength, 4, 'unit') then KeywordKind := tkUnit
-      else if WordIsAt(L, StartAt, WordLength, 4, 'uses') then KeywordKind := tkUses
-      else if WordIsAt(L, StartAt, WordLength, 5, 'until') then KeywordKind := tkUntil
-      else if WordIsAt(L, StartAt, WordLength, 13, 'unicodestring') then KeywordKind := tkStringType;
-    'v': if WordIsAt(L, StartAt, WordLength, 3, 'var') then KeywordKind := tkVar
-      else if WordIsAt(L, StartAt, WordLength, 7, 'virtual') then KeywordKind := tkForbidden
-      else if WordIsAt(L, StartAt, WordLength, 7, 'variant') then KeywordKind := tkForbidden;
-    'w': if WordIsAt(L, StartAt, WordLength, 5, 'while') then KeywordKind := tkWhile
-      else if WordIsAt(L, StartAt, WordLength, 4, 'word') then KeywordKind := tkWord
-      else if WordIsAt(L, StartAt, WordLength, 10, 'widestring') then KeywordKind := tkForbidden;
+    'r':
+      case WordLength of
+        5: if WordIsAt(L, StartAt, WordLength, 5, 'raise') then KeywordKind := tkForbidden;
+        6: if WordIsAt(L, StartAt, WordLength, 6, 'repeat') then KeywordKind := tkRepeat
+          else if WordIsAt(L, StartAt, WordLength, 6, 'record') then KeywordKind := tkRecord;
+      end;
+    's':
+      case WordLength of
+        3: if WordIsAt(L, StartAt, WordLength, 3, 'set') then KeywordKind := tkSet
+          else if WordIsAt(L, StartAt, WordLength, 3, 'shl') then KeywordKind := tkShl
+          else if WordIsAt(L, StartAt, WordLength, 3, 'shr') then KeywordKind := tkShr;
+        6: if WordIsAt(L, StartAt, WordLength, 6, 'string') then KeywordKind := tkStringType;
+        7: if WordIsAt(L, StartAt, WordLength, 7, 'sizeint') then KeywordKind := tkInt64;
+        8: if WordIsAt(L, StartAt, WordLength, 8, 'sizeuint') then KeywordKind := tkPtrUInt;
+        10: if WordIsAt(L, StartAt, WordLength, 10, 'specialize') then KeywordKind := tkForbidden;
+      end;
+    't':
+      case WordLength of
+        2: if WordIsAt(L, StartAt, WordLength, 2, 'to') then KeywordKind := tkTo;
+        3: if WordIsAt(L, StartAt, WordLength, 3, 'try') then KeywordKind := tkTry;
+        4: if WordIsAt(L, StartAt, WordLength, 4, 'type') then KeywordKind := tkType
+          else if WordIsAt(L, StartAt, WordLength, 4, 'then') then KeywordKind := tkThen
+          else if WordIsAt(L, StartAt, WordLength, 4, 'true') then KeywordKind := tkTrue;
+      end;
+    'u':
+      case WordLength of
+        4: if WordIsAt(L, StartAt, WordLength, 4, 'unit') then KeywordKind := tkUnit
+          else if WordIsAt(L, StartAt, WordLength, 4, 'uses') then KeywordKind := tkUses;
+        5: if WordIsAt(L, StartAt, WordLength, 5, 'until') then KeywordKind := tkUntil;
+        13: if WordIsAt(L, StartAt, WordLength, 13, 'unicodestring') then KeywordKind := tkStringType;
+      end;
+    'v':
+      case WordLength of
+        3: if WordIsAt(L, StartAt, WordLength, 3, 'var') then KeywordKind := tkVar;
+        7: if WordIsAt(L, StartAt, WordLength, 7, 'virtual') then KeywordKind := tkForbidden
+          else if WordIsAt(L, StartAt, WordLength, 7, 'variant') then KeywordKind := tkForbidden;
+      end;
+    'w':
+      case WordLength of
+        4: if WordIsAt(L, StartAt, WordLength, 4, 'word') then KeywordKind := tkWord;
+        5: if WordIsAt(L, StartAt, WordLength, 5, 'while') then KeywordKind := tkWhile;
+        10: if WordIsAt(L, StartAt, WordLength, 10, 'widestring') then KeywordKind := tkForbidden;
+      end;
     'x': if WordIsAt(L, StartAt, WordLength, 3, 'xor') then KeywordKind := tkXor;
   end;
 end;
@@ -1012,7 +1119,7 @@ end;
 function ReadInteger(var L: TLexer): TToken;
 var
   StartAt, StartLine, StartColumn, Base, Digit, Probe: LongInt;
-  Value: QWord;
+  Value, Limit, Rest: QWord;
   C: Char;
   HasDigit, KeepReading: Boolean;
 begin
@@ -1046,6 +1153,17 @@ begin
   Value := 0;
   HasDigit := False;
   KeepReading := True;
+  { Поріг переповнення рахуємо один раз на літерал, а не на кожну цифру.
+    Умова Value > (Макс - Digit) div Base - це 64-бітне ділення, а Base
+    у циклі стала, тож ділення на кожну цифру літерала було однаковою
+    роботою з тим самим дільником. Замість нього - частка й остача від
+    Макс div Base: Макс = Limit * Base + Rest, 0 <= Rest < Base, тому
+    (Макс - Digit) div Base дорівнює Limit, коли Digit <= Rest, і Limit - 1
+    інакше. Отже Value > (Макс - Digit) div Base тотожне Value > Limit або
+    (Value = Limit і Digit > Rest). Порядок перевірок, код помилки й
+    значення Value у кожному разі ті самі. }
+  Limit := QWord($FFFFFFFFFFFFFFFF) div QWord(Base);
+  Rest := QWord($FFFFFFFFFFFFFFFF) - Limit * QWord(Base);
   while (L.Offset < L.SourceLength) and KeepReading and
     (L.Error = leNone) do
   begin
@@ -1073,7 +1191,7 @@ begin
     if KeepReading then
     begin
       HasDigit := True;
-      if Value > (QWord($FFFFFFFFFFFFFFFF) - QWord(Digit)) div QWord(Base) then
+      if (Value > Limit) or ((Value = Limit) and (QWord(Digit) > Rest)) then
         SetLexError(L, leIntegerOverflow)
       else
       begin
@@ -1167,11 +1285,19 @@ function ReadCharacter(var L: TLexer): TToken;
 var
   StartAt, StartLine, StartColumn: LongInt;
   Value: QWord;
+  QuotedLen: LongInt;
 begin
   StartAt := L.Offset;
   StartLine := L.Line;
   StartColumn := L.Column;
-  if (QuotedLength(L, L.Offset) <> 1) and (QuotedLength(L, L.Offset) >= 0) then
+  { QuotedLength - чиста функція від (L, Start): вона читає лише
+    L.Source і L.SourceLength, починаючи з Start. Обидва виклики стояли з
+    тими самими аргументами, тож другий був повторним скануванням усього
+    літерала: для рядка з n байтів це n зайвих порівнянь на кожен
+    рядковий літерал. Результат першого виклику зберігається в локаль і
+    використовується в обох перевірках; порядок перевірок і умови ті самі. }
+  QuotedLen := QuotedLength(L, L.Offset);
+  if (QuotedLen <> 1) and (QuotedLen >= 0) then
   begin
     ReadCharacter := ReadString(L);
     Exit;

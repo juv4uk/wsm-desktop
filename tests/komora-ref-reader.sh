@@ -5,7 +5,7 @@
 # українського тексту в діагностиці.
 LC_ALL=C.UTF-8; export LC_ALL
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
-# SPDX-FileCopyrightText: 2026 WSM Desktop authors
+# SPDX-FileCopyrightText: 2026 AHAPXICT
 #
 # Навмисно примітивний ДРУГИЙ читач образу "Комори" (ADR 0044, P1): лише od, tail, head,
 # sha256sum і арифметика оболонки. Не залежить від коду Pascal, тому ловить розбіжність

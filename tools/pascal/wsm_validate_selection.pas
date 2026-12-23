@@ -57,7 +57,7 @@ begin
   Result := True;
 end;
 
-{ ^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$ }
+{ ^[a-z0-9]([a-z0-9-]⟨0,61⟩[a-z0-9])?$ }
 function IsHostname(const V: string): Boolean;
 var
   i: LongInt;
@@ -80,7 +80,7 @@ begin
   Result := True;
 end;
 
-{ ^[a-z_][a-z0-9_-]{0,31}$ }
+{ ^[a-z_][a-z0-9_-]⟨0,31⟩$ }
 function IsAccount(const V: string): Boolean;
 var
   i: LongInt;
@@ -92,7 +92,7 @@ begin
   Result := True;
 end;
 
-{ ^[A-Za-z0-9._-]{1,16}$ }
+{ ^[A-Za-z0-9._-]⟨1,16⟩$ }
 function IsLabel(const V: string): Boolean;
 var
   i: LongInt;
@@ -103,7 +103,7 @@ begin
   Result := True;
 end;
 
-{ ^[a-z]{2,3}_[A-Z]{2}\.[A-Za-z0-9-]+$ }
+{ ^[a-z]⟨2,3⟩_[A-Z]⟨2⟩\.[A-Za-z0-9-]+$ }
 function IsLocale(const V: string): Boolean;
 var
   P, i, LangLen, RegionAt: LongInt;

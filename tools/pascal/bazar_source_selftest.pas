@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 Vyshnia authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 { Джерело пакетів установки (#1651): реальні NAR, narinfo, index.txt і манифест у тимчасовій теці.
   Перевіряє, що підмінений байт, відсутній пакет, чужий хеш і подібне зупиняють усе до запису, а
   збій посеред розгортання відкочується до порожнього сховища. Нічого поза TMP не чіпає. }

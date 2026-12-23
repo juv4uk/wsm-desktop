@@ -86,6 +86,7 @@ type
     KeyboardMode: string[31];
     Keyboard: string[7];
     Uptime: string[31];
+    Cherry: string[79];   { вишенька з гілки; порожньо, доки її не зірвано }
   end;
 
   { Рядок вікна "Знайти дію": дія з моделі плюс готовий підпис для списку. }
@@ -181,6 +182,7 @@ type
     SvcSocket: string;      { сокет Shepherd (ADR 0026) }
     SysId: LongInt;         { Id вікна "Система" або 0 }
     AboutId: LongInt;       { Id вікна "Про систему" або 0 }
+    AboutPicked: LongInt;   { скільки разів вікно покликали вже відкритим }
     DedicationId: LongInt; { Id вікна-присвяти Шоколадці або 0 }
     DedicationDlg: TDialog;
     WishId: LongInt;       { Id вікна "Кіт каже" або 0 }
@@ -216,12 +218,13 @@ type
     AccessApply: Boolean;   { профіль змінено людиною: оболонка зберігає налаштування }
     AccessSel: LongInt;     { яке право було обране (для повторного відкриття) }
     ClockSel: LongInt;
+    ClockZoneSel: LongInt;
     NetId: LongInt;       { Id вікна "Мережа" або 0 }
     NetDlg: TDialog;
     MouseId: LongInt;     { Id вікна "Миша" або 0 }
     MouseDlg: TDialog;
     MouseApply: Boolean;  { "Застосувати" на сторінці миші }
-    MouseDblSel, MousePtrSel: LongInt;
+    MouseDblSel, MousePtrSel, MouseModeSel: LongInt;
     KeyApply: Boolean;    { людина натиснула "Застосувати" на сторінці клавіатури }
     KeyDelaySel, KeyRateSel: LongInt;
     ConfId: LongInt;      { Id вікна "Лишити цей вигляд?" або 0 }
@@ -354,6 +357,8 @@ procedure WmDashTake(var Wm: TWm; var Damage: TRegion);
 function FormatUptime(Sec: Int64): string;
 procedure WmFrameTake(var Wm: TWm; var Damage: TRegion);
 procedure WmClockOpen(var Wm: TWm; var Damage: TRegion);
+{ Переписує час і пояс у відкритому вікні після застосування. }
+procedure WmClockRefresh(var Wm: TWm; var Damage: TRegion);
 procedure WmClockTake(var Wm: TWm; var Damage: TRegion);
 { Сторінка "Доступ агентів" (issue 1251): що дозволено агентові. Рівень призначає лише
   людина тут; агентового шляху зміни немає (vy_access, AccessSet з asGui). }
@@ -617,6 +622,7 @@ begin
   {$ENDIF}
   Wm.SysId := 0;
   Wm.AboutId := 0;
+  Wm.AboutPicked := 0;
   Wm.DedicationId := 0;
   Wm.WishId := 0;
   Wm.WishNext := 0;
@@ -1020,6 +1026,7 @@ begin
   DrawTextUtf8(F, Win.X + 80, Base + 50, Win.AboutInfo.KeyboardMode, True);
   DrawTextUtf8(F, Win.X + 80, Base + 64, 'Розкладка ' + Win.AboutInfo.Keyboard, True);
   DrawTextUtf8(F, Win.X + 80, Base + 78, 'Працює ' + Win.AboutInfo.Uptime, True);
+  DrawTextUtf8(F, Win.X + 6, Base + 94, Win.AboutInfo.Cherry, True);
 end;
 
 procedure DrawContent(var F: TFrame; const Win: TWindow; Base: LongInt);
@@ -1583,23 +1590,19 @@ begin
 end;
 
 { Щиток: зведений стан системи на одній сторінці. Лише читає вже наявні дані; нічого не міняє. }
-{$IFDEF WSM_KERNEL}
-{ У ядрі немає ні мережі, ні служб: WmDashOpen там нічого не показує.
-  Заглушка чесніша за процедуру, яка тягне vy_net і vy_shepherd
-  у збірку ядра. }
-procedure WmDashOpen(var Wm: TWm; var Damage: TRegion);
-begin
-end;
-{$ELSE}
 procedure WmDashOpen(var Wm: TWm; var Damage: TRegion);
 var
   L: LongInt;
+  {$IFNDEF WSM_KERNEL}
   Info: TNetInfo;
   S: string;
+  {$ENDIF}
 begin
   if RaiseIfOpen(Wm, Wm.DashId, Damage) then
     Exit;
+  {$IFNDEF WSM_KERNEL}
   NetRead(Info);
+  {$ENDIF}
   DlgInit(Wm.DashDlg);
   Wm.DashDlg.CancelCmd := 2;
   DlgLabel(Wm.DashDlg, 8, 6, 'Стан системи');
@@ -1611,6 +1614,10 @@ begin
     DlgListAdd(Wm.DashDlg, L, 'Час: ' + string(Wm.ClockText));
   DlgListAdd(Wm.DashDlg, L, 'Екран: ' + OsIntToStr(Wm.ScreenW) + 'x' + OsIntToStr(Wm.ScreenH));
   DlgListAdd(Wm.DashDlg, L, 'Вікон відкрито: ' + OsIntToStr(Wm.Count));
+  {$IFDEF WSM_KERNEL}
+  { Купу й час кадру ядро ще не міряє, тож нулів не показуємо. }
+  DlgListAdd(Wm.DashDlg, L, 'Мережа: у ядрі ще немає');
+  {$ELSE}
   DlgListAdd(Wm.DashDlg, L, 'Пам''ять: ' + OsIntToStr(GetFPCHeapStatus.CurrHeapUsed div 1024) + ' кБ');
   DlgListAdd(Wm.DashDlg, L, 'Кадр: ' + FtMs(FtAvg) + ', гірший ' + FtMs(FtMax));
   if Info.Count = 0 then
@@ -1627,12 +1634,12 @@ begin
       S := S + ' +' + OsIntToStr(Info.AddrCount - 1);
   end;
   DlgListAdd(Wm.DashDlg, L, S);
+  {$ENDIF}
   DlgListAdd(Wm.DashDlg, L, 'Зерно: ' + OsIntToStr(SeedValue));
   DlgButton(Wm.DashDlg, 8, 112, 72, 'Оновити', 1, True);
   DlgButton(Wm.DashDlg, 86, 112, 72, 'Закрити', 2, False);
   OpenDlgWindow(Wm, 272, 142, @Wm.DashDlg, 'Щиток', Wm.DashId, Damage);
 end;
-{$ENDIF}
 
 { Рядок s не довший за Max символів, обрізаний по пробілу; решта в Rest. }
 procedure CutWords(const S: string; Max: LongInt; out Head, Rest: string);
@@ -1787,20 +1794,32 @@ var
   L, K, N: LongInt;
   Stor: LongInt;
   A, B, Gn: string;
+  Power: TOsPowerCapability;
+  H: LongInt;
 begin
   if RaiseIfOpen(Wm, Wm.SysId, Damage) then
     Exit;
   DlgInit(Wm.SysDlg);
   Wm.SysDlg.CancelCmd := 2;
+{$IFDEF WSM_KERNEL}
+  DlgLabel(Wm.SysDlg, 8, 6, 'Власна система «Вишня»');
+{$ELSE}
   DlgLabel(Wm.SysDlg, 8, 6, 'Система Guix (лише читання)');
+{$ENDIF}
   L := DlgList(Wm.SysDlg, 8, 16, 250, 4 + 10 * 10);
   A := '';
   B := '';
   if Err <> '' then
   begin
+{$IFDEF WSM_KERNEL}
+    { У власному ядрі Guix нема: це не збій, тож помилку не показуємо. }
+    DlgListAdd(Wm.SysDlg, L, 'Ядро: власне, на FPC');
+    SysAddStorage(Wm, L);
+{$ELSE}
     DlgListAdd(Wm.SysDlg, L, 'Стан системи недоступний');
     SysAddStorage(Wm, L);
     CutWords(Err, 38, A, B);
+{$ENDIF}
   end
   else
   begin
@@ -1837,7 +1856,18 @@ begin
   DlgLabel(Wm.SysDlg, 8, 136, B);
   DlgButton(Wm.SysDlg, 8, 150, 72, 'Оновити', 1, True);
   DlgButton(Wm.SysDlg, 86, 150, 72, 'Закрити', 2, False);
-  OpenDlgWindow(Wm, 272, 174, @Wm.SysDlg, 'Система', Wm.SysId, Damage);
+  { Живлення керується з самої системи; там, де ядро його не дає, кнопок нема. }
+  Power := OsPowerCapability;
+  H := 174;
+  if Power.CanShutdown or Power.CanReboot then
+  begin
+    H := 196;
+    if Power.CanShutdown then
+      DlgButton(Wm.SysDlg, 8, 172, 100, 'Вимкнути', 3, False);
+    if Power.CanReboot then
+      DlgButton(Wm.SysDlg, 114, 172, 140, 'Перезавантажити', 4, False);
+  end;
+  OpenDlgWindow(Wm, 272, H, @Wm.SysDlg, 'Система', Wm.SysId, Damage);
 end;
 
 procedure WmSystemOpen(var Wm: TWm; var Damage: TRegion);
@@ -1854,6 +1884,7 @@ end;
 procedure WmSystemTake(var Wm: TWm; var Damage: TRegion);
 var
   I: LongInt;
+  Msg: string;
 begin
   I := WinIndexById(Wm, Wm.SysId);
   if I < 0 then
@@ -1862,6 +1893,8 @@ begin
     Exit;
   end;
   case DlgTakeResult(Wm.SysDlg) of
+    3: OsPowerExecute(osPowerShutdown, Msg);
+    4: OsPowerExecute(osPowerReboot, Msg);
     1:
       begin
         RemoveWindow(Wm, I, Damage);          { перечитати файли }
@@ -2068,7 +2101,19 @@ begin
 end;
 
 procedure WmAboutInfo(const Wm: TWm; out Info: TAboutInfo);
+const
+  { Пасхалка: покличте вікно ще раз, поки воно відкрите. }
+  Cherries: array[0..4] of string = (
+    'Садок вишневий коло хати,',
+    'Хрущі над вишнями гудуть,',
+    'Просте росте довше за складне.',
+    'У кожній кісточці спить садок.',
+    'Дякуємо, що ти тут, друже.');
 begin
+  if Wm.AboutPicked > 0 then
+    Info.Cherry := Cherries[(Wm.AboutPicked - 1) mod 5]
+  else
+    Info.Cherry := '';
   Info.Version := AboutVersion;
   Info.Canvas := OsIntToStr(Wm.ScreenW) + 'x' + OsIntToStr(Wm.ScreenH);
   if Wm.DisplayScale > 0 then
@@ -2083,10 +2128,20 @@ end;
 
 procedure WmAboutOpen(var Wm: TWm; var Damage: TRegion);
 var
-  W, H: LongInt;
+  W, H, I: LongInt;
 begin
   if RaiseIfOpen(Wm, Wm.AboutId, Damage) then
+  begin
+    Inc(Wm.AboutPicked);
+    I := WinIndexById(Wm, Wm.AboutId);
+    if I >= 0 then
+    begin
+      WmAboutInfo(Wm, Wm.Win[I].AboutInfo);
+      RgnAddRect(Damage, WinExtent(Wm.Win[I]));
+    end;
     Exit;
+  end;
+  Wm.AboutPicked := 0;
   W := AboutW;
   H := AboutH;
   if W > Wm.ScreenW - 2 then
@@ -2180,9 +2235,16 @@ begin
   end;
 end;
 
+const
+  { Номери елементів діалогу "Дата й час" (підписи теж рахуються). }
+  ClockCtlNow = 0;
+  ClockCtlZoneNow = 1;
+  ClockCtlFmt = 3;
+  ClockCtlZone = 5;
+
 procedure WmClockOpen(var Wm: TWm; var Damage: TRegion);
 var
-  L: LongInt;
+  L, Z, K, Y: LongInt;
 begin
   if RaiseIfOpen(Wm, Wm.ClockId, Damage) then
     Exit;
@@ -2196,9 +2258,31 @@ begin
   DlgListAdd(Wm.ClockDlg, L, '12 годин');
   DlgListAdd(Wm.ClockDlg, L, 'Не показувати');
   Wm.ClockDlg.Ctl[L].Sel := ClockFmt;
-  DlgButton(Wm.ClockDlg, 8, 80, 72, 'Застосувати', 1, True);
-  DlgButton(Wm.ClockDlg, 86, 80, 72, 'Закрити', 2, False);
-  OpenDlgWindow(Wm, 174, 102, @Wm.ClockDlg, 'Дата й час', Wm.ClockId, Damage);
+  Y := 80;
+  if ClockZoneSettable then
+  begin
+    DlgLabel(Wm.ClockDlg, 8, 80, 'Часовий пояс');
+    Z := DlgList(Wm.ClockDlg, 8, 90, 150, 104);
+    for K := 0 to ClockZoneCount - 1 do
+      DlgListAdd(Wm.ClockDlg, Z, ClockZoneNames[K]);
+    Wm.ClockDlg.Ctl[Z].Sel := ClockZone;
+    Y := 200;
+  end;
+  DlgButton(Wm.ClockDlg, 8, Y, 72, 'Застосувати', 1, True);
+  DlgButton(Wm.ClockDlg, 86, Y, 72, 'Закрити', 2, False);
+  OpenDlgWindow(Wm, 174, Y + 22, @Wm.ClockDlg, 'Дата й час', Wm.ClockId, Damage);
+end;
+
+procedure WmClockRefresh(var Wm: TWm; var Damage: TRegion);
+var
+  I: LongInt;
+begin
+  I := WinIndexById(Wm, Wm.ClockId);
+  if (Wm.ClockId = 0) or (I < 0) then
+    Exit;
+  Wm.ClockDlg.Ctl[ClockCtlNow].Text := 'Зараз: ' + ClockNowDateText + ' ' + ClockNowTimeLong;
+  Wm.ClockDlg.Ctl[ClockCtlZoneNow].Text := 'Пояс: ' + ClockNowZoneText;
+  RgnAddRect(Damage, WinExtent(Wm.Win[I]));
 end;
 
 procedure WmClockTake(var Wm: TWm; var Damage: TRegion);
@@ -2214,7 +2298,11 @@ begin
   case DlgTakeResult(Wm.ClockDlg) of
     1:
       begin
-        Wm.ClockSel := Wm.ClockDlg.Ctl[2].Sel;
+        Wm.ClockSel := Wm.ClockDlg.Ctl[ClockCtlFmt].Sel;
+        if ClockZoneSettable then
+          Wm.ClockZoneSel := Wm.ClockDlg.Ctl[ClockCtlZone].Sel
+        else
+          Wm.ClockZoneSel := ClockZone;
         Wm.ClockApply := True;
         RgnAddRect(Damage, WinExtent(Wm.Win[I]));
       end;
@@ -2378,7 +2466,7 @@ end;
 
 procedure WmMouseOpen(var Wm: TWm; var Damage: TRegion);
 var
-  D, P, K: LongInt;
+  D, P, K, M, Y: LongInt;
 const
   DblNames: array[0..DblCount - 1] of string = ('Швидке (0,3 с)', 'Звичайне (0,5 с)', 'Повільне (0,7 с)', 'Дуже повільне (0,9 с)');
   PtrNames: array[0..PtrCount - 1] of string = ('Повільний', 'Звичайний', 'Швидкий', 'Дуже швидкий');
@@ -2397,9 +2485,19 @@ begin
   for K := 0 to PtrCount - 1 do
     DlgListAdd(Wm.MouseDlg, P, PtrNames[K]);
   Wm.MouseDlg.Ctl[P].Sel := PtrSel;
-  DlgButton(Wm.MouseDlg, 8, 126, 72, 'Застосувати', 1, True);
-  DlgButton(Wm.MouseDlg, 86, 126, 72, 'Закрити', 2, False);
-  OpenDlgWindow(Wm, 174, 148, @Wm.MouseDlg, 'Миша', Wm.MouseId, Damage);
+  Y := 126;
+  if PtrModeSettable then
+  begin
+    DlgLabel(Wm.MouseDlg, 8, 126, 'Режим; вихід: Ctrl+Alt+G');
+    M := DlgList(Wm.MouseDlg, 8, 136, 150, 24);
+    DlgListAdd(Wm.MouseDlg, M, 'Вільна, без захоплення');
+    DlgListAdd(Wm.MouseDlg, M, 'Захоплена, зі швидкістю');
+    Wm.MouseDlg.Ctl[M].Sel := PtrCaptured;
+    Y := 168;
+  end;
+  DlgButton(Wm.MouseDlg, 8, Y, 72, 'Застосувати', 1, True);
+  DlgButton(Wm.MouseDlg, 86, Y, 72, 'Закрити', 2, False);
+  OpenDlgWindow(Wm, 174, Y + 22, @Wm.MouseDlg, 'Миша', Wm.MouseId, Damage);
 end;
 
 procedure WmMouseTake(var Wm: TWm; var Damage: TRegion);
@@ -2417,6 +2515,10 @@ begin
       begin
         Wm.MouseDblSel := Wm.MouseDlg.Ctl[1].Sel;
         Wm.MousePtrSel := Wm.MouseDlg.Ctl[3].Sel;
+        if PtrModeSettable then
+          Wm.MouseModeSel := Wm.MouseDlg.Ctl[5].Sel
+        else
+          Wm.MouseModeSel := PtrCaptured;
         Wm.MouseApply := True;
         RgnAddRect(Damage, WinExtent(Wm.Win[I]));
       end;
@@ -2604,8 +2706,14 @@ procedure WmResize(var Wm: TWm; AWidth, AHeight: LongInt);
 var
   I: LongInt;
 begin
-  Wm.ScreenW := AWidth;
-  Wm.ScreenH := AHeight;
+  { Інше полотно: значки стають заново, інакше лишаються за краєм. }
+  if (Wm.ScreenW <> AWidth) or (Wm.ScreenH <> AHeight) then
+  begin
+    Wm.ScreenW := AWidth;
+    Wm.ScreenH := AHeight;
+    WmIconsHome(Wm);
+    WmIconsRestore(Wm);
+  end;
   for I := 0 to Wm.Count - 1 do
     if Wm.Win[I].Maxed then
     begin
