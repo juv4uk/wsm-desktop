@@ -783,7 +783,10 @@ begin
   EditorEnsureVisible;
   LiveCheck;
   GridClear(Session.Grid);
-  Header := 'Pascal';
+  if SyntaxApplies then
+    Header := 'Pascal'
+  else
+    Header := 'Текст';
   if Session.Path <> '' then
     Header := Header + ' - ' + PathBase(Session.Path);
   GridText(Session.Grid, 0, 0, FitTextCells(Header, Session.Grid.Cols), AttrBold);
