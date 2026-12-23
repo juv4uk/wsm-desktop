@@ -64,14 +64,15 @@ begin
   until Done;
 end;
 
-{ QEMU приймає лише одного клієнта QMP, тож з'єднання одне на весь сеанс і
-  відновлюється, коли машину перезапустили. }
+{ QEMU приймає лише одного клієнта QMP, тож з'єднання живе тільки один виклик:
+  інакше сервер однієї сесії агента замкнув би решту. Очікування обмежене. }
 procedure QmpOpen;
 begin
   if Qmp <> nil then
     Exit;
   try
     Qmp := TInetSocket.Create('127.0.0.1', Port);
+    Qmp.IOTimeout := 10000;
     QmpReadLine;                                  { привітання }
     QmpCall('{"execute":"qmp_capabilities"}');
   except
@@ -299,13 +300,15 @@ begin
       Params.Add('arguments', Args);
     end;
     try
-      Content := CallTool(Params.Get('name', ''), Args);
+      try
+        Content := CallTool(Params.Get('name', ''), Args);
+      finally
+        FreeAndNil(Qmp);
+      end;
       Reply(Id, 'result', TJSONObject.Create(['content', Content]));
     except
       on E: Exception do
       begin
-        { Після збою зв'язок відкриється заново. }
-        FreeAndNil(Qmp);
         Content := TJSONArray.Create;
         Content.Add(TextItem(E.Message));
         Reply(Id, 'result', TJSONObject.Create(['content', Content, 'isError', True]));
