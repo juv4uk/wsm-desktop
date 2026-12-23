@@ -122,9 +122,16 @@ if (Test-Path $state) {
     Write-Host 'Диска стану нема: цього разу налаштування не збережуться (-Update).'
 }
 
+# Керівний канал для MCP-сервера vyshnia_mcp (екран, мишка, клавіші), лише з цієї машини.
+# Друга запущена машина лишається без нього, щоб не впасти на зайнятому порту.
+$control = @()
+if (-not (Get-NetTCPConnection -LocalPort 4445 -State Listen -ErrorAction SilentlyContinue)) {
+    $control = @('-qmp', 'tcp:127.0.0.1:4445,server=on,wait=off')
+}
+
 if ($Plain) {
     & $Qemu -name 'Vyshnia K0' -machine q35 -m 128 -vga none -device VGA,vgamem_mb=8,edid=on,xres=$($Resolution.Split('x')[0]),yres=$($Resolution.Split('x')[1]) @firmware `
-        -drive "format=raw,file=$Image,snapshot=on" @stateDrive `
+        -drive "format=raw,file=$Image,snapshot=on" @stateDrive @control `
         -rtc base=localtime -serial stdio
     return
 }
@@ -171,4 +178,4 @@ if ($FullScreen) {
     $view += '-full-screen'
     Write-Host 'Повний екран: Ctrl+Alt+F вихід, Ctrl+Alt+G відпустити мишу.'
 }
-& $Qemu -name 'Vyshnia H170' @firmware @machine @stateDrive @view -rtc base=localtime -serial stdio
+& $Qemu -name 'Vyshnia H170' @firmware @machine @stateDrive @control @view -rtc base=localtime -serial stdio
