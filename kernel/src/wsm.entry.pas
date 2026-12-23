@@ -86,7 +86,7 @@ procedure ReportNullPage;
 var
   Offset, Diagnostic: QWord;
 begin
-  if WsmBootInfoReadPhysicalMemoryOffset(SavedBootInfo, Offset, Diagnostic) <> bisOk then
+  if WsmBootInfoReadPhysicalMemoryOffset(SavedBootInfo, Offset, Diagnostic) <> WSM_BOOTINFO_STATUS_OK then
     Say('WSM-K2 NULL=unknown'#10)
   else if NullPageMapped(Offset) then
     Say('WSM-K2 NULL=mapped'#10)
