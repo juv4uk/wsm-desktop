@@ -49,7 +49,7 @@ jobs:
           git cat-file -e "${base}^{commit}"
           git cat-file -e "${head}^{commit}"
 
-          machine_identity='(^|[^[:alnum:]])(claude|codex|chatgpt|copilot|gemini|cursor|vyakarana|wsm[-[:space:]]agent|agent)([^[:alnum:]]|$)|noreply@anthropic\.com|noreply@openai\.com'
+          machine_identity='(^|[^[:alnum:]])(claude|codex|chatgpt|copilot|gemini|cursor|vyakarana|aider|devin|codeium|windsurf|replit|tabnine|cody|github[-[:space:]]actions|dependabot|renovate|bot|wsm[-[:space:]]agent|agent)([^[:alnum:]]|$)|noreply@anthropic\.com|noreply@openai\.com'
           failed=0
           mapfile -t commits < <(git rev-list "$base..$head")
 
