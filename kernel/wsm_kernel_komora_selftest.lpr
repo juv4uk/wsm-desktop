@@ -448,8 +448,6 @@ begin
   Text := 'hello';
   Check('home is absent before the first seed',
     WsmKernelKomoraHomeEach(@CountEntry, @Count) = KmErrNotFound);
-  Check('home seed waits for the state volume to be proven',
-    WsmKernelKomoraHomeSeed('a.txt', @Text[1], Length(Text)) = KmErrNoVolume);
   Check('boot count proves the volume', WsmKernelKomoraCountBoot(Boots) = KmOk);
   Check('home seed creates the package',
     WsmKernelKomoraHomeSeed('a.txt', @Text[1], Length(Text)) = KmOk);

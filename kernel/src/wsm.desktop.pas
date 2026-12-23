@@ -37,10 +37,10 @@ uses
   wsm.serial,
   wsm.time,
   wsm.kernel_komora,
-  wsm.kernel_files,
   vy_fm,
   wsm.watchdog,
   wsm_komora_read,
+  wsm_komora_types,
   vy_settings,
   vy_clock,
   vy_frame,
@@ -169,6 +169,85 @@ begin
   WsmTimeSetZone(ClockZoneStdMin[ClockZone], ClockZoneEuDst[ClockZone]);
 end;
 
+{ Файли користувача: пакет wsm.home, плоска тека, лише читання. }
+type
+  TDirList = record
+    Count: Integer;
+    Items: array[0..63] of TKmDirEntry;
+  end;
+  PDirList = ^TDirList;
+
+var
+  { Поза стеком: 16 КіБ записів теки. }
+  Found: TDirList;
+
+function Collect(Context: Pointer; const E: TKmDirEntry): Boolean;
+begin
+  with PDirList(Context)^ do
+  begin
+    if Count > High(Items) then
+      Exit(False);
+    Items[Count] := E;
+    Inc(Count);
+  end;
+  Result := True;
+end;
+
+function Scan: Boolean;
+var
+  Rc: Integer;
+begin
+  Found.Count := 0;
+  Rc := WsmKernelKomoraHomeEach(@Collect, @Found);
+  { Пакета ще нема — порожня тека, а не помилка. }
+  Result := (Rc = KmOk) or (Rc = KmErrNotFound);
+end;
+
+function EntryName(const E: TKmDirEntry): string;
+var
+  I: Integer;
+begin
+  SetLength(Result, E.NameLen);
+  for I := 1 to E.NameLen do
+    Result[I] := AnsiChar(E.Name[I - 1]);
+end;
+
+{ '/ім'я' -> запис у Found; False, якщо такого файла нема. }
+function Find(const P: string; out Index: Integer): Boolean;
+var
+  I: Integer;
+begin
+  Index := -1;
+  if (Length(P) < 2) or (P[1] <> '/') or (not Scan) then
+    Exit(False);
+  for I := 0 to Found.Count - 1 do
+    if EntryName(Found.Items[I]) = System.Copy(P, 2, Length(P) - 1) then
+    begin
+      Index := I;
+      Exit(True);
+    end;
+  Result := False;
+end;
+
+function ReadHomeFile(const P: string; Max: LongInt; out Text: string): string;
+var
+  I: Integer;
+  Got: QWord;
+begin
+  Text := '';
+  if (Max <= 0) or (not Find(P, I)) then
+    Exit('файла нема');
+  SetLength(Text, Max);
+  Got := 0;
+  if WsmKernelKomoraReadFile(Found.Items[I], 0, Max, @Text[1], Got) <> KmOk then
+  begin
+    Text := '';
+    Exit('файл не читається');
+  end;
+  SetLength(Text, Got);
+  Result := '';
+end;
+
 procedure WsmDesktopFilesAttach;
 const
   WelcomeName: AnsiString = 'прочитай.txt';
@@ -176,22 +255,29 @@ const
     'Це файл на диску Вишні.'#10 +
     'Він лежить у «Коморі» й переживає перезапуск.'#10;
 var
-  Fs: TKomoraFs;
-  Entries: TEntryArray;
+  Fs: TMemFs;
+  I: Integer;
+  Size: Int64;
 begin
   if not WsmKernelKomoraStateWritable then
     Exit;                        { власного тому нема: лишаються демо-файли }
   if WsmKernelKomoraHomeSeed(WelcomeName, @Welcome[1], Length(Welcome)) <> KmOk then
     Exit;
-  Fs := TKomoraFs.Create;
-  if not Fs.List('/', Entries) then
-  begin
-    Fs.Free;
+  if not Scan then
     Exit;
+  Fs := TMemFs.Create;
+  Fs.Locked := True;
+  Fs.OnRead := @ReadHomeFile;
+  for I := 0 to Found.Count - 1 do
+  begin
+    Size := 0;
+    if Found.Items[I].Kind = KmKindFile then
+      Size := Found.Items[I].Child.Length;   { довжина вказівника файла — його розмір }
+    Fs.AddFile('/' + EntryName(Found.Items[I]), Size);
   end;
   FilesSource := Fs;
   Say('WSM-K5 FILES count=');
-  SayDec(Length(Entries));
+  SayDec(Found.Count);
   Say(#10);
 end;
 
