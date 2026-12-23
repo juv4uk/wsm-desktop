@@ -1122,6 +1122,8 @@ var
   Value, Limit, Rest: QWord;
   C: Char;
   HasDigit, KeepReading: Boolean;
+  Src: PChar;
+  Off, Len: LongInt;
 begin
   StartAt := L.Offset;
   StartLine := L.Line;
@@ -1143,9 +1145,29 @@ begin
   else
   begin
     { Free Pascal also accepts hexadecimal literals with an H suffix, e.g. 70h. }
+    { Цифри шістнадцяткового префікса читаємо з джерела напряму, як
+      ReadIdentifier читає тіло ідентифікатора. At на кожен байт перевіряв
+      ще й Source = nil, зсув < 0 та межу - для Probe >= 0 зсув < 0
+      неможливий, а Source = nil сталий для всього літерала, тож цю
+      перевірку винесено за цикл. Покажчик, зсув і довжину беремо в
+      локальні: у тілі циклу немає викликів, які могли б змінити L, і
+      повторне читання L.Source/L.Offset/L.SourceLength з пам'яті на кожен
+      байт нічого не давало. Межі перевіряє умова циклу, а IsHexDigit(#0)
+      хибний - рівно як At повертав #0 за кінцем джерела й на nil.
+      Порівняння з 'h' лишилося на At: воно читає вже інший байт, і саме
+      тому Probe лишається зсувом від L.Offset. }
+    Src := L.Source;
     Probe := 0;
-    while IsHexDigit(At(L, Probe)) do
-      Inc(Probe);
+    if Src <> nil then
+    begin
+      Off := L.Offset;
+      Len := L.SourceLength;
+      while (Off < Len) and IsHexDigit(Src[Off]) do
+      begin
+        Inc(Off);
+        Inc(Probe);
+      end;
+    end;
     if (At(L, Probe) = 'h') or (At(L, Probe) = 'H') then
       Base := 16;
   end;
