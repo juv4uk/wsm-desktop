@@ -49,12 +49,17 @@ type
   PEditBuf = ^TEditBuf;
   TEditorIOKind = (eioNone, eioOpen, eioSave);
   TEditorIOHandler = procedure(var Wm: TWm; var Damage: TRegion);
+  { Шлях для нового, ще не названого файла; '' - зберегти нікуди. }
+  TEditorNewPath = function: string;
   { False: у Source є місце, якого перевірка не бере. Line і Column з одиниці,
     Column у байтах. }
   TEditorSyntaxCheck = function(const Source: string; out Line, Column: LongInt;
     out Message: string): Boolean;
 
+{ Оголошує команди редактора наперед, щоб його клавіші не забрала інша програма. }
+procedure EditorRegister;
 procedure EditorSetIOHandler(Handler: TEditorIOHandler);
+procedure EditorSetNewPath(Namer: TEditorNewPath);
 procedure EditorSetSyntaxCheck(Check: TEditorSyntaxCheck);
 { Що перевірка каже про поточний буфер; False, якщо зауважень нема. }
 function EditorSyntaxProblem(out Line, Column: LongInt; out Message: string): Boolean;
@@ -149,6 +154,7 @@ type
 var
   Session: TEditorSession;
   IOHandler: TEditorIOHandler = nil;
+  NewPath: TEditorNewPath = nil;
   SyntaxCheck: TEditorSyntaxCheck = nil;
 
 function Num(N: LongInt): string;
@@ -256,7 +262,7 @@ begin
     Dec(P);
   Ext := LowerAscii(Copy(Path, P, Length(Path)));
   Result := (Ext = '.pas') or (Ext = '.pp') or (Ext = '.lpr') or
-            (Ext = '.inc') or (Ext = '.p');
+            (Ext = '.inc') or (Ext = '.p') or (Ext = '.txt') or (Ext = '.md');
 end;
 
 function WindowIndex(const Wm: TWm): LongInt;
@@ -436,6 +442,37 @@ begin
   Result := Before;
 end;
 
+{ Колонка на екрані: буфер рахує байти, а клітинка це знак. }
+function ScreenColumn(const P: TEditPos): LongInt;
+var
+  S: string;
+  I: LongInt;
+begin
+  S := EditLineText(Session.Buffer, P.Line);
+  Result := 0;
+  for I := 1 to EditColumn(Session.Buffer, P) do
+    if (Ord(S[I]) and $C0) <> $80 then
+      Inc(Result);
+end;
+
+{ Місце під клітинкою Column: EditPosAtColumn приймає байти. }
+function PosAtScreenColumn(Line, Column: LongInt): TEditPos;
+var
+  S: string;
+  I: LongInt;
+begin
+  S := EditLineText(Session.Buffer, Line);
+  I := 0;
+  while (I < Length(S)) and (Column > 0) do
+  begin
+    Inc(I);
+    while (I < Length(S)) and ((Ord(S[I + 1]) and $C0) = $80) do
+      Inc(I);
+    Dec(Column);
+  end;
+  Result := EditPosAtColumn(Session.Buffer, Line, I);
+end;
+
 procedure EditorEnsureVisible;
 var
   Rows, Col: LongInt;
@@ -446,7 +483,7 @@ begin
     Session.TopLine := Session.Buffer.Cursor.Line
   else if Session.Buffer.Cursor.Line >= Session.TopLine + Rows then
     Session.TopLine := Session.Buffer.Cursor.Line - Rows + 1;
-  Col := EditColumn(Session.Buffer, Session.Buffer.Cursor);
+  Col := ScreenColumn(Session.Buffer.Cursor);
   if Col < Session.LeftColumn then
     Session.LeftColumn := Col
   else if Col >= Session.LeftColumn + Session.Grid.Cols - EditorGutter then
@@ -834,7 +871,7 @@ begin
   if (CursorLine >= Session.TopLine) and (CursorLine < Session.TopLine + SourceRows) then
   begin
     CurRow := CursorLine - Session.TopLine + 1;
-    CurCol := EditColumn(Session.Buffer, Session.Buffer.Cursor) - Session.LeftColumn + EditorGutter;
+    CurCol := ScreenColumn(Session.Buffer.Cursor) - Session.LeftColumn + EditorGutter;
     if (CurCol >= EditorGutter) and (CurCol < Session.Grid.Cols) then
     begin
       Idx := CurRow * GridColsMax + CurCol;
@@ -854,6 +891,16 @@ end;
 procedure EditorSetIOHandler(Handler: TEditorIOHandler);
 begin
   IOHandler := Handler;
+end;
+
+procedure EditorSetNewPath(Namer: TEditorNewPath);
+begin
+  NewPath := Namer;
+end;
+
+procedure EditorRegister;
+begin
+  DeclareEditor;
 end;
 
 procedure EditorPump(var Wm: TWm; var Damage: TRegion);
@@ -1142,6 +1189,8 @@ end;
 
 procedure EditorRequestSave;
 begin
+  if (Session.Path = '') and Assigned(NewPath) then
+    Session.Path := NewPath();
   if Session.Path = '' then
   begin
     Session.Status := 'Файл ще не має шляху: відкрийте його з Командера';
@@ -1422,7 +1471,7 @@ begin
   if (Line < 0) or (Line >= EditLineCount(Session.Buffer)) then
     Exit;
   TextCol := Session.LeftColumn + Col - EditorGutter;
-  P := EditPosAtColumn(Session.Buffer, Line, TextCol);
+  P := PosAtScreenColumn(Line, TextCol);
   Result := True;
 end;
 

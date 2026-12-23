@@ -90,7 +90,7 @@ begin
   begin
     if DiskFm = nil then
       DiskFm := TCommander.Create(FilesSource);
-    Title := 'Вишня Командер (файли на диску, лише читання)';
+    Title := 'Вишня Командер (файли на диску)';
     Result := DiskFm;
   end
   else if FilesReal then

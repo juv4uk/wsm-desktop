@@ -140,7 +140,7 @@ begin
   DeleteFile(Path);
 
   Check(EditorSupportsPath('src/unit.pas') and EditorSupportsPath('main.lpr') and
-        not EditorSupportsPath('notes.txt'), 'фільтр типів файлів');
+        EditorSupportsPath('notes.txt') and not EditorSupportsPath('notes.bin'), 'фільтр типів файлів');
   WriteLn('перевірок: ', Checks, ', помилок: ', Failed);
   if Failed > 0 then
     Halt(1);

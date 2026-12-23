@@ -86,6 +86,9 @@ function WsmKernelKomoraHomeEach(Visit: TKmDirVisit; Context: Pointer): Integer;
   системи; наявний пакет не чіпається. }
 function WsmKernelKomoraHomeSeed(const Name: AnsiString; Data: Pointer;
   Len: LongWord): Integer;
+{ Записати файл у наявний пакет wsm.home; інші файли пакета лишаються. }
+function WsmKernelKomoraHomeWrite(const Name: AnsiString; Data: Pointer;
+  Len: LongWord): Integer;
 
 implementation
 
@@ -528,6 +531,19 @@ begin
     Exit(KmErrNoVolume);
   Result := HomeRoot(Key, Root);
   if Result = KmErrNotFound then
+    Result := PutAndReopen(Key, Name, Data, Len);
+end;
+
+function WsmKernelKomoraHomeWrite(const Name: AnsiString; Data: Pointer;
+  Len: LongWord): Integer;
+var
+  Key: TKmHash;
+  Root: TKmBlockPtr;
+begin
+  if not WsmKernelKomoraStateWritable then
+    Exit(KmErrNoVolume);
+  Result := HomeRoot(Key, Root);
+  if Result = KmOk then
     Result := PutAndReopen(Key, Name, Data, Len);
 end;
 

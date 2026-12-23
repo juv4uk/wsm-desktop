@@ -80,6 +80,8 @@ type
     function ReadOnly: Boolean; override;
     procedure AddFile(const P: string; ASize: Int64);
     procedure AddDir(const P: string);
+    { Додає файл або оновлює розмір наявного. }
+    procedure SetFile(const P: string; ASize: Int64);
     function ReadHead(const P: string; Max: LongInt; out Text: string): string; override;
     function List(const Dir: string; out E: TEntryArray): Boolean; override;
     function Exists(const P: string): Boolean; override;
@@ -360,6 +362,17 @@ procedure TMemFs.AddFile(const P: string; ASize: Int64);
 begin
   if Find(P) < 0 then
     Put(P, False, ASize);
+end;
+
+procedure TMemFs.SetFile(const P: string; ASize: Int64);
+var
+  I: LongInt;
+begin
+  I := Find(P);
+  if I < 0 then
+    AddFile(P, ASize)
+  else
+    FSize[I] := ASize;
 end;
 
 procedure TMemFs.AddDir(const P: string);
