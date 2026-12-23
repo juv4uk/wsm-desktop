@@ -191,8 +191,6 @@ jobs:
           printf 'run_conclusion=%s\n' "$conclusion" >> "$GITHUB_OUTPUT"
           printf 'iso_artifact_name=%s\n' "$iso_artifact" >> "$GITHUB_OUTPUT"
           printf 'qemu_artifact_name=%s\n' "$qemu_artifact" >> "$GITHUB_OUTPUT"
-          printf 'release_tag=wsm-fpc-uefi-preview-%s\n' "$short_commit" >> "$GITHUB_OUTPUT"
-
           # Час джерельного коміту (UTC) - окремо від часу збірки: у нотатках він
           # подається як є, з двокрапками, і не підміняє момент збірки ISO.
           commit_json="$(gh api "repos/$GITHUB_REPOSITORY/commits/$source_commit")"
@@ -201,6 +199,14 @@ jobs:
             echo "::error::Не вдалося отримати UTC-час джерельного коміту: $commit_utc"
             exit 1
           }
+
+          # Сторінка релізів упорядковує чернетки за назвою тега, тому в тезі спершу
+          # час коміту (стабільний для повторного запуску), а вже потім SHA. Префікс
+          # "wsm-uefi-" стоїть вище за старі теги "wsm-fpc-uefi-preview-<sha>".
+          commit_stamp="${commit_utc:0:10}-${commit_utc:11:2}${commit_utc:14:2}"
+          printf 'release_tag=wsm-uefi-%s-%s\n' "$commit_stamp" "$short_commit" >> "$GITHUB_OUTPUT"
+          printf 'release_title=WSM UEFI preview %s %s:%s UTC (%s)\n' "${commit_utc:0:10}" \
+            "${commit_utc:11:2}" "${commit_utc:14:2}" "$short_commit" >> "$GITHUB_OUTPUT"
 
           # Ім'я ISO несе час, коли ISO справді зібрано й завантажено артефактом
           # (artifacts[].created_at), а не час коміту: інакше на файлі стоїть
@@ -371,6 +377,7 @@ jobs:
           GH_TOKEN: ${{ secrets.WSM_RELEASE_TOKEN || github.token }}
           RELEASE_TOKEN_SOURCE: ${{ secrets.WSM_RELEASE_TOKEN != '' && 'secret' || 'github-token' }}
           RELEASE_TAG: ${{ steps.source.outputs.release_tag }}
+          RELEASE_TITLE: ${{ steps.source.outputs.release_title }}
           SOURCE_COMMIT: ${{ steps.source.outputs.source_commit }}
           ASSETS_DIR: ${{ steps.assets.outputs.assets_dir }}
           NOTES_FILE: ${{ steps.assets.outputs.notes_file }}
@@ -409,7 +416,7 @@ jobs:
             "$ASSETS_DIR/qemu.command" \
             "$ASSETS_DIR/qemu-frame.ppm" \
             --repo "$GITHUB_REPOSITORY" \
-            --title "WSM FPC-native UEFI preview ($RELEASE_TAG)" \
+            --title "$RELEASE_TITLE" \
             --notes-file "$NOTES_FILE" \
             --draft \
             --prerelease; then

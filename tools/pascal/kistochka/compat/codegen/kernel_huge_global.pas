@@ -4,7 +4,8 @@
   відмовляла ceTooLarge ще на оголошенні типу, бо MaxAggregate = 4 МБ
   застосовувався до всіх агрегатів без огляду на те, де вони лежать.
   Глобальні змінні тепер живуть у .bss образу (сторінки віддає ядро
-  нулями), тому межа статичного масиву - MaxStaticAggregate = 64 МБ,
+  нулями), тому межа статичного масиву - MaxStaticAggregate (спершу
+  64 МБ, тепер 256 МБ - див. kernel_static_aggregate_above_64m),
   а рамка стека лишається на MaxFrame. FPC кладе це в .bss так само. }
 {$mode fpc}{$CODEPAGE UTF8}{$H-}
 program kernel_huge_global;

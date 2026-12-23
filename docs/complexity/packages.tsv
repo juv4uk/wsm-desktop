@@ -1,8 +1,21 @@
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
-# id|name|color|metric|unit|source|method
-bazar|Bazar|#3685D6|pascal-files|кількість власних Pascal-модулів|tools/pascal|рахуються файли `tools/pascal/bazar*.pas`, крім `*_selftest.pas`. Це індикатор модульної структури Bazar, а не загальний бал складності чи функціональності.
-fpc|FPC 3.3.1|#D97706|external|не вимірюється|external|FPC постачається як зовнішній бінарний пакет; його вихідне дерево не є частиною цього репозиторію.
-hodynnyk|Годинник|#0F9D8A|config-entries|кількість активних декларацій у `package.card`|ui/packages/hodynnyk/package.card|рахуються активні рядки `key=value`; коментарі й порожні рядки не враховуються. Це вимірює поверхню опису пакета, а не складність ще не написаної програми.
-kernel|Ядро|#8064C2|pascal-files|кількість Pascal-модулів ядра|kernel|рахуються `.pas` у `kernel/`, крім `*_selftest.pas`. Це індикатор модульної структури, а не міра надійності, апаратної підтримки чи когнітивної складності.
-vyshneva-theme|Вишнева тема|#C45D9B|config-entries|кількість активних налаштувань у `theme.conf`|ui/packages/vyshneva-theme/theme.conf|рахуються активні рядки `key=value`; коментарі й порожні рядки не враховуються. Це вимірює декларативну поверхню теми, а не її візуальну якість.
-vyshnia|Вишня|#C94B5B|pascal-files|кількість Pascal-модулів інтерфейсу|ui/src|рахуються `.pas` у `ui/src/`, крім `*_selftest.pas`. Це індикатор модульної структури, а не загальна оцінка складності чи можливостей Вишні.
+# id|name|color|paths ("-": власного коду тут нема)
+bazar|Bazar|#3685D6|tools/pascal/bazar*.pas
+fpc|FPC 3.3.1|#D97706|-
+hodynnyk|Годинник|#0F9D8A|-
+kernel|Ядро|#8064C2|kernel/src
+vyshneva-theme|Вишнева тема|#C45D9B|-
+vyshnia|Вишня|#C94B5B|ui/src
+kistochka|Кісточка|#2E8B57|tools/pascal/kistochka/*.pas tools/pascal/kistochka/*.lpr
+krona|Крона|#B8860B|ui/src/vy_krona.pas ui/src/vy_actions.pas ui/src/vy_action_dispatch.pas
+lystochok|Листочок|#6B8E23|ui/src/vy_editor.pas ui/src/vy_editor_syntax.pas ui/src/vy_editor_host.pas ui/src/vy_editbuf.pas ui/src/vy_editfile.pas ui/src/vy_wirth.pas ui/src/vy_fpc_diag.pas
+komora|Комора|#8B4513|tools/pascal/wsm_komora_tool.pas tools/pascal/wsm_komora_read.pas tools/pascal/wsm_komora_build.pas tools/pascal/wsm_komora_walk.pas tools/pascal/wsm_komora_fixture.pas tools/pascal/wsm_komora_write.pas tools/pascal/wsm_komora_image.pas tools/pascal/wsm_komora_types.pas tools/pascal/wsm_komora_cache.pas tools/pascal/wsm_gpt_image_tool.pas tools/pascal/wsm_gpt_image.pas tools/pascal/wsm_fat32.pas tools/pascal/wsm_esp_image.pas tools/pascal/wsm_sha256.pas
+maisternia|Майстерня|#C71585|tools/pascal/wsm_gen_icons.pas ui/tools/gen_font.lpr ui/tools/icon_workbench.pas
+bazar-source|Джерела Bazar|#4682B4|tools/pascal/bazar_source_tool.pas tools/pascal/bazar_source.pas tools/pascal/bazar_xz.pas tools/pascal/bazar_manifest.pas tools/pascal/bazar_manager.pas tools/pascal/bazar_nar.pas tools/pascal/bazar_sha256.pas tools/pascal/bazar_dependencies.pas tools/pascal/bazar_narinfo.pas tools/pascal/bazar_guix_signature.pas tools/pascal/bazar_trust_store.pas tools/pascal/bazar_trust.pas tools/pascal/bazar_trust_bridge.pas ui/src/vy_card.pas
+wsm-hwcheck|wsm-hwcheck|#708090|tools/pascal/wsm_hwcheck.pas
+wsm-preflight|wsm-preflight|#556B2F|tools/pascal/wsm_preflight.pas
+wsm-profile|wsm-profile|#6A5ACD|tools/pascal/wsm_profile.pas tools/pascal/wsm_utf8_locale.pas
+wsm-classify|wsm-classify|#A0522D|tools/pascal/wsm_classify.pas tools/pascal/wsm_utf8_locale.pas
+wsm-partition|wsm-partition|#20B2AA|tools/pascal/wsm_partition.pas tools/pascal/wsm_utf8_locale.pas
+wsm-install|wsm-install|#B22222|tools/pascal/wsm_install.pas tools/pascal/wsm_utf8_locale.pas
+wsm-wasi-run|wsm-wasi-run|#4B0082|tools/pascal/wsm_wasi_run.pas tools/pascal/wsm_wasi_files.pas tools/pascal/wsm_wasi_sandbox.pas ui/src/vy_wasm.pas ui/src/vy_wasi.pas
