@@ -19,7 +19,7 @@
 
 # WSM Desktop - "Вишня"
 
-**Автор · Author:** [AHAPXICT](https://github.com/juv4uk)
+**Автор · Author:** [Анархіст](https://github.com/juv4uk)
 
 [![Збірка FPC](https://github.com/juv4uk/wsm-desktop/actions/workflows/fpc-build.yml/badge.svg)](https://github.com/juv4uk/wsm-desktop/actions/workflows/fpc-build.yml)
 [![Bazar](https://github.com/juv4uk/wsm-desktop/actions/workflows/bazar.yml/badge.svg)](https://github.com/juv4uk/wsm-desktop/actions/workflows/bazar.yml)
@@ -166,9 +166,9 @@ APPLY ще немає; фізичні диски не змінюються. Ме
 
 ## Ліцензія та походження
 
-**Авторство.** Авторська робота в цьому репозиторії є виключно роботою AHAPXICT. Автор не дозволяє применшувати його внесок у розвиток наук і технологій або приписувати його роботу машині чи іншій людині.
+**Авторство.** Авторська робота в цьому репозиторії є виключно роботою Анархіст. Автор не дозволяє применшувати його внесок у розвиток наук і технологій або приписувати його роботу машині чи іншій людині.
 
-**Authorship.** The authored work in this repository is solely the work of AHAPXICT. The author does not permit belittling this contribution to science and technology, or attributing the work to a machine or to another person.
+**Authorship.** The authored work in this repository is solely the work of Анархіст. The author does not permit belittling this contribution to science and technology, or attributing the work to a machine or to another person.
 
 Авторська робота власника - під **ВОЛЬНОСТЯМИ** ([LICENSE](LICENSE)). Чужий код, upstream, форки, vendor, submodule, залежності, тексти, дані, моделі, ваги та медіа лишаються під своїми ліцензіями, attribution і NOTICE. Кореневий LICENSE не перелицензовує автоматично все дерево.
 
