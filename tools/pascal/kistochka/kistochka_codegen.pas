@@ -5733,11 +5733,28 @@ begin
   Result := ExprOfDesc(D);
 end;
 
+{ Приведення до власного типу-переліку: `TCode(I)`. FPC приймає його
+  всюди, де чекають порядкове значення, зокрема як індекс масиву
+  (`Counts[TCode(I)] := 0` - саме так рахує kistochka_kernel_report.pas).
+  TypeByName знає лише вбудовані скаляри, тож ім'я переліку там давало
+  ttNone, і весь вираз падав у ceUnknownName.
+
+  Для кодогенерації це приведення до того скалярного типу, яким FPC
+  зберігає перелік (у режимі fpc без компактного переліку - LongWord, див.
+  EnumDesc), тож звуження й розширення ті самі, що для явного приведення
+  до цього скаляра, а не власна, нічим не перевірена семантика.
+
+  Окремої підпрограми під пошук переліку немає навмисно:
+  `kistochka_codegen.pas` уже впритул до `KISTOCHKA_MAX_ROUTINES`, і нова
+  підпрограма в ньому - це ceTooLarge на самозборі драйвера, а не привід
+  піднімати межу (див. DeclareConstPointer). Тому перевірка імені стоїть
+  у тих двох місцях, де вона справді потрібна. }
 function CastExpression(Node: TAstNodeId; Callee: TAstNodeId): TExpr;
 var
   Argument: TAstNodeId;
   E: TExpr;
   T: TTypeId;
+  TypeIndex: LongInt;
 begin
   Result := ConstExprOf(ecS, 0);
   Result.IsConst := False;
@@ -5748,6 +5765,13 @@ begin
     Exit;
   end;
   T := TypeByName(Tree^.Nodes[Callee].StartOffset, NodeLength(Callee));
+  if T = ttNone then
+  begin
+    TypeIndex := FindUserType(Tree^.Nodes[Callee].StartOffset,
+      NodeLength(Callee));
+    if (TypeIndex >= 0) and (Descs[UserTypes[TypeIndex].Desc].Kind = dkEnum) then
+      T := Descs[UserTypes[TypeIndex].Desc].Scalar;
+  end;
   E := Expression(Argument);
   if Failure <> ceNone then
     Exit;
@@ -6002,7 +6026,12 @@ begin
            BuiltinIs(Callee, 'length') or BuiltinIs(Callee, 'assigned') then
           Result := Intrinsic(Node, Callee)
         else if IsCastTarget(TypeByName(Tree^.Nodes[Callee].StartOffset,
-          NodeLength(Callee))) then
+          NodeLength(Callee))) or
+          { Власний перелік: ім'я є в UserTypes і його вид - dkEnum. }
+          ((FindUserType(Tree^.Nodes[Callee].StartOffset,
+             NodeLength(Callee)) >= 0) and
+           (Descs[UserTypes[FindUserType(Tree^.Nodes[Callee].StartOffset,
+              NodeLength(Callee))].Desc].Kind = dkEnum)) then
           Result := CastExpression(Node, Callee)
         else if CastPointerDesc(Callee) >= 0 then
           Result := PointerCast(Node, Callee, CastPointerDesc(Callee))
