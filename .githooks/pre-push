@@ -167,7 +167,7 @@ check_commit_metadata() {
     original_file="$tmp_dir/check-original"
     git show -s --format=%B "$commit" > "$message_file" || fail "cannot read message for $commit"
     if grep -Fq 'AHAPXICT' "$message_file"; then
-        fail "commit $commit puts the owner Git display name in the message; keep it in Author/Committer metadata"
+        fail "commit $commit puts the author name AHAPXICT in the message; keep it in README, copyright lines and documents"
     fi
     cp "$message_file" "$original_file"
     sh "$cleaner" "$message_file" || fail "cannot inspect message for $commit"
