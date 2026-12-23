@@ -181,6 +181,30 @@ check_commit_metadata() {
 $record
 EOF
 
+    reject_machine_identity() {
+        role=$1
+        name=$2
+        email=$3
+        identity="$name <$email>"
+        case "$identity" in
+            "Claude "*"<noreply@anthropic.com>"|\
+            "Junie <junie@jetbrains.com>"|\
+            "Copilot <223556219+Copilot@users.noreply.github.com>"|\
+            "opencode <opencode@opencode.ai>"|\
+            "opencode-sens <opencode@local>"|\
+            "github-actions[bot] <*github-actions[bot]@users.noreply.github.com>"|\
+            "sens-*-bot <sens-*-bot@users.noreply.github.com>"|\
+            "agent <agent@localhost>"|\
+            "wsm-target-contract agent <agents@wsm-target-contract.invalid>"|\
+            "SENS CI Proof <ci@proof.invalid>")
+                fail "commit $commit has a machine $role identity ($identity)"
+                ;;
+        esac
+    }
+
+    reject_machine_identity author "$author_name" "$author_email"
+    reject_machine_identity committer "$committer_name" "$committer_email"
+
     case "$author_name" in
         "$OWNER_NAME"|"$LEGACY_OWNER_NAME")
             [ "$author_email" = "$OWNER_EMAIL" ] || fail "commit $commit has an invalid owner author email"
