@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 { Службовий вхід до wsm_gpt_image для збірки й CI (не інтерфейс для людини, #1653):
     wsm-gpt-image make ФАЙЛ РОЗМІР_МіБ ESP_МіБ SEED [ШЛЯХ_В_ESP=ФАЙЛ ...]
     wsm-gpt-image verify ФАЙЛ

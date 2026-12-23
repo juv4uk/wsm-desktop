@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 { Самотест Utf8Prefix із vy_install_view: обрізання тексту діалогу.
 
   Внутрішній текст - KOI8-U: один байт це одна літера, тому обрізання

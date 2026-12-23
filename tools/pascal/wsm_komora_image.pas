@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 {
   "Комора" у GPT-образі (#1653, ADR 0044, P2): знаходить єдиний розділ "Linux filesystem
   data" (так званий /bazar), форматує його в "Комору" з вихідних тек і читає назад.

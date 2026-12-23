@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 { SPDX-FileCopyrightText: 2026 AHAPXICT }
 { Самотест vy_hw_report: розбір звіту hwcheck і відмови на хибному вході.
   Парсер тестується на хибному вході й санітизованій C-SKY fixture.

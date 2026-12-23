@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 {
   wsm_komora_tool: інженерний інструмент для CI й тестів "Комори" (ADR 0044, P1).
   Не є програмою користувача (кожна програма системи це вікно, ADR 0015); пише лише

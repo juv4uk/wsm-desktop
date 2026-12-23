@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 {
   Один і той самий hot-loop контракт у двох збірках:
     baseline: чотири 128-bit SSE2 psubd на ітерацію;

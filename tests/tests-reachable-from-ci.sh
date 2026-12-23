@@ -1,6 +1,6 @@
 #!/bin/sh
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
-# SPDX-FileCopyrightText: 2026 Vyshnia authors
+# SPDX-FileCopyrightText: 2026 AHAPXICT
 #
 # Тест, якого ніхто не кличе, не доводить нічого — і `tests/` цього не виняток.
 #
