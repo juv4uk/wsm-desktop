@@ -79,7 +79,9 @@ begin
   Me := AppDefine('Лічильник', 26, 5, @Draw);
   if Me < 0 then
     Exit(Me);
-  AppAction(Me, 'count.reset', 'Файл', 'Почати спочатку', 'ctrl+n', @Reset);
+  { Ctrl+N може вже належати іншій програмі (реєстр клавіш спільний): тоді пункт без клавіші. }
+  if not AppAction(Me, 'count.reset', 'Файл', 'Почати спочатку', 'ctrl+n', @Reset) then
+    AppAction(Me, 'count.reset', 'Файл', 'Почати спочатку', '', @Reset);
   AppAction(Me, 'count.add', 'Правка', 'Додати один', '', @Add);
   AppAction(Me, 'count.sub', 'Правка', 'Відняти один', '', @Sub);
   AppOnKey(Me, @Keys);

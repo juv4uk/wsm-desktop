@@ -53,7 +53,10 @@ uses
   vy_screen,
   vy_galaxy,
   vy_icons,
-  vy_frametime;
+  vy_frametime,
+  vy_editbuf,
+  vy_editor,
+  vy_app;
 
 var
   Surface: TWsmGopSurface;
@@ -248,6 +251,78 @@ begin
   Result := '';
 end;
 
+{ Редактор у ядрі: читає й пише файли пакета wsm.home. }
+const
+  EditorFileMax = 64 * 1024;       { більший файл не відкриваємо, щоб не обрізати }
+
+var
+  HomeFs: TMemFs = nil;
+
+procedure HomeEditorIO(var W: TWm; var Damage: TRegion);
+var
+  Kind: TEditorIOKind;
+  Path, Err: string;
+  Text, Name: AnsiString;
+  B: PEditBuf;
+  I, Status: Integer;
+begin
+  if not EditorTakeIORequest(Kind, Path) then
+    Exit;
+  B := EditorBuffer;
+  if B = nil then
+    Exit;
+  Err := '';
+  if Kind = eioOpen then
+  begin
+    if Find(Path, I) and (Found.Items[I].Kind = KmKindFile) and
+       (Found.Items[I].Child.Length > EditorFileMax) then
+      Err := 'файл завеликий для редактора'
+    else
+      Err := ReadHomeFile(Path, EditorFileMax, Text);
+    if Err = '' then
+    begin
+      EditSetText(B^, Text);
+      EditMarkSaved(B^);
+    end;
+    Say('WSM-K5 EDIT open=');
+  end
+  else
+  begin
+    Text := EditGetText(B^);
+    Name := System.Copy(Path, 2, Length(Path));        { без початкової '/' }
+    Status := WsmKernelKomoraHomeWrite(Name, PAnsiChar(Text), Length(Text));
+    if (Status <> KmOk) or (not Scan) then
+      Err := 'файл не записано'
+    else
+    begin
+      EditMarkSaved(B^);
+      HomeFs.SetFile(Path, Length(Text));
+    end;
+    Say('WSM-K5 EDIT save=');
+  end;
+  if Err = '' then
+    Say('ok'#10)
+  else
+    Say('fail'#10);
+  EditorCompleteIO(W, Kind, Path, Err, Damage);
+end;
+
+{ Перша вільна назва для нового файла. }
+function HomeNewPath: string;
+var
+  N, I: Integer;
+  Num: string[11];
+begin
+  Result := '/записка.txt';
+  N := 1;
+  while Find(Result, I) do
+  begin
+    Inc(N);
+    Str(N, Num);
+    Result := '/записка-' + Num + '.txt';
+  end;
+end;
+
 procedure WsmDesktopFilesAttach;
 const
   WelcomeName: AnsiString = 'прочитай.txt';
@@ -276,6 +351,9 @@ begin
     Fs.AddFile('/' + EntryName(Found.Items[I]), Size);
   end;
   FilesSource := Fs;
+  HomeFs := Fs;
+  EditorSetIOHandler(@HomeEditorIO);
+  EditorSetNewPath(@HomeNewPath);
   Say('WSM-K5 FILES count=');
   SayDec(Found.Count);
   Say(#10);
@@ -407,6 +485,7 @@ begin
   ScreenConfirmActive := False;
   ScreenConfirmDeadline := 0;
   ScreenConfirmLeft := 0;
+  EditorRegister;          { першим: Ctrl+N належить редактору, а не прикладу-лічильнику }
   White.Red := 255;
   White.Green := 255;
   White.Blue := 255;
@@ -442,6 +521,7 @@ end;
 
 procedure WsmDesktopEvent(const Event: TWsmInputEvent);
 var
+  EditApp, EditCmd: LongInt;
   E: TEvent;
   Damage: TRegion;
   I, Count, Id, X, Y, Menu, ScreenResult: LongInt;
@@ -598,6 +678,17 @@ begin
       Damage := nil;
     end;
   end;
+
+  { Меню й клавіші редактора стають командами в черзі; тут їх ніхто інший не забирає. }
+  while (Wm.AppCmdN > 0) and (Wm.AppCmdApp[0] = AppEditor) do
+  begin
+    if not WmTakeAppCmd(Wm, EditApp, EditCmd) then
+      Break;
+    if not AppDispatchCommand(Wm, EditApp, EditCmd, Damage) and
+       AppCommandDispatch(EditApp, EditCmd) then
+      EditorCommand(Wm, EditCmd, Damage);
+  end;
+  EditorPump(Wm, Damage);     { відкрити чи зберегти, якщо редактор просить }
 
   if Length(Damage) > 0 then
   begin

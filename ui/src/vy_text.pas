@@ -148,7 +148,14 @@ begin
   for I := 0 to 127 do
     if LongInt(Koi8UHigh[I]) = Cp then
       Exit(Byte(I + $80));
-  Result := Ord('?');
+  { Друкарські знаки, яких нема в KOI8-U: найближчий простий замість "?". }
+  case Cp of
+    $AB, $BB, $201C, $201D, $201E: Result := Ord('"');
+    $2018, $2019, $02BC: Result := Ord('''');
+    $2013, $2014: Result := Ord('-');
+  else
+    Result := Ord('?');
+  end;
 end;
 
 function Koi8uChar(Cp: LongInt): string;
