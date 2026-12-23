@@ -22,6 +22,8 @@ procedure WsmDesktopEvent(const Event: TWsmInputEvent);
 procedure WsmDesktopTick;
 { Читає налаштування з «Комори» й застосовує; викликати після проби диска. }
 procedure WsmDesktopSettingsLoad;
+{ Під'єднує Командер до файлів на томі системи (пакет wsm.home). }
+procedure WsmDesktopFilesAttach;
 
 
 implementation
@@ -35,6 +37,8 @@ uses
   wsm.serial,
   wsm.time,
   wsm.kernel_komora,
+  wsm.kernel_files,
+  vy_fm,
   wsm.watchdog,
   wsm_komora_read,
   vy_settings,
@@ -163,6 +167,32 @@ end;
 procedure ApplyZone;
 begin
   WsmTimeSetZone(ClockZoneStdMin[ClockZone], ClockZoneEuDst[ClockZone]);
+end;
+
+procedure WsmDesktopFilesAttach;
+const
+  WelcomeName: AnsiString = 'прочитай.txt';
+  Welcome: AnsiString =
+    'Це файл на диску Вишні.'#10 +
+    'Він лежить у «Коморі» й переживає перезапуск.'#10;
+var
+  Fs: TKomoraFs;
+  Entries: TEntryArray;
+begin
+  if not WsmKernelKomoraStateWritable then
+    Exit;                        { власного тому нема: лишаються демо-файли }
+  if WsmKernelKomoraHomeSeed(WelcomeName, @Welcome[1], Length(Welcome)) <> KmOk then
+    Exit;
+  Fs := TKomoraFs.Create;
+  if not Fs.List('/', Entries) then
+  begin
+    Fs.Free;
+    Exit;
+  end;
+  FilesSource := Fs;
+  Say('WSM-K5 FILES count=');
+  SayDec(Length(Entries));
+  Say(#10);
 end;
 
 procedure WsmDesktopSettingsLoad;

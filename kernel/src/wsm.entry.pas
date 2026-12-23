@@ -277,6 +277,7 @@ begin
   if not WsmKernelKomoraStateWritable then
     WsmKernelAhciKomoraProbe;
   WsmDesktopSettingsLoad;
+  WsmDesktopFilesAttach;
   { K6: NVMe. На фізичній машині лише огляд регістрів, у віртуальній ще й читання сектора. }
   WsmKernelNvmeProbe(SavedBootInfo);
   WsmKernelXhciProbe(SavedBootInfo);
