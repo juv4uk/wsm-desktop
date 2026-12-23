@@ -631,6 +631,9 @@ jobs:
       - name: K6 xHCI capability inventory self-test (read-only)
         run: build/fpc/wsm_xhci_selftest
 
+      - name: K6 xHCI HID, самотест на імітації контролера (кільця, порти, дескриптори)
+        run: build/fpc/wsm_xhci_hid_selftest
+
       - name: K6 декодер звітів USB HID Boot Protocol (клавіатура й миша), самотест
         run: build/fpc/wsm_usb_hid_selftest
 
@@ -987,5 +990,24 @@ jobs:
           path: |
             ${{ runner.temp }}/power-evidence/
             ${{ runner.temp }}/power-summary.txt
+          retention-days: 14
+          if-no-files-found: warn
+
+      - name: Type and move over USB (xHCI) and check the markers
+        run: |
+          set -euo pipefail
+          image="$RUNNER_TEMP/power-kernel/wsm-k0-uefi.img"
+          test -s "$image"
+          bash kernel/qemu-usb.sh "$image" "$RUNNER_TEMP/usb-evidence" \
+            | tee "$RUNNER_TEMP/usb-summary.txt"
+
+      - name: Upload USB QEMU evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: wsm-usb-qemu-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/usb-evidence/*.serial.txt
+            ${{ runner.temp }}/usb-summary.txt
           retention-days: 14
           if-no-files-found: warn

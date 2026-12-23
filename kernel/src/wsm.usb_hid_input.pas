@@ -272,10 +272,10 @@ begin
   Result := False;
   if ReportLen <> WSM_HID_MOUSE_REPORT_SIZE then
     Exit;
-  { Екранна вісь Y росте вниз, а звіт миші - вгору. Межі кадру й різницю
+  { У HID додатний Y це вниз по екрану (HID 1.11, 5.9). Межі кадру й різницю
     кнопок рахує K1: друга копія цього правила розійшлася б із першою. }
   WsmInputFeedAbsolute(WsmInputMouseX + LongInt(Report.X),
-    WsmInputMouseY - LongInt(Report.Y), Report.Buttons and $07);
+    WsmInputMouseY + LongInt(Report.Y), Report.Buttons and $07);
   Result := True;
 end;
 

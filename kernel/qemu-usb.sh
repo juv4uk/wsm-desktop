@@ -1,0 +1,168 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
+#
+# K6 (#1329): приймальня USB-клавіатури й миші через xHCI у QEMU. Завантажує справжній
+# образ ядра (OVMF + TCG) і подає ввід монітором QEMU.
+#
+#   bash kernel/qemu-usb.sh <wsm-k0-uefi.img> <каталог-артефактів>
+#
+# Змінні: OVMF_CODE, OVMF_VARS (типово Debian/Ubuntu `ovmf`), QEMU (типово qemu-system-x86_64).
+#
+# Сценарії:
+#   active    xHCI з usb-kbd, usb-mouse і usb-storage, vmport=off (щоб миша була лише
+#             відносна). Обидва HID налаштовані, накопичувач пропущено; клавіші, рух
+#             униз-праворуч і кнопка доходять до стола; 200 натискань обертають кільця.
+#   physical  `-cpu qemu64,-hypervisor`: ядро вважає машину фізичною й контролер не чіпає.
+#   empty     xHCI без пристроїв: контролер піднявся, PS/2-клавіатура працює як раніше.
+#
+# Це доводить поведінку емульованого контролера QEMU, а не фізичного заліза.
+set -euo pipefail
+
+IMAGE="${1:?usage: qemu-usb.sh IMAGE OUTDIR}"
+OUT="${2:?usage: qemu-usb.sh IMAGE OUTDIR}"
+QEMU="${QEMU:-qemu-system-x86_64}"
+OVMF_CODE="${OVMF_CODE:-/usr/share/OVMF/OVMF_CODE_4M.fd}"
+OVMF_VARS="${OVMF_VARS:-/usr/share/OVMF/OVMF_VARS_4M.fd}"
+BOOT_LIMIT="${USB_BOOT_TIMEOUT:-180}"
+KEYS="${USB_KEYS:-200}"
+
+[[ -s "$IMAGE" ]] || { echo "USB-QEMU-FAIL: no kernel image: $IMAGE" >&2; exit 1; }
+[[ -r "$OVMF_CODE" && -r "$OVMF_VARS" ]] || { echo "USB-QEMU-FAIL: OVMF not found" >&2; exit 1; }
+command -v socat >/dev/null 2>&1 || { echo "USB-QEMU-FAIL: socat is required" >&2; exit 1; }
+
+mkdir -p "$OUT"
+failures=0
+fail() { echo "FAIL $*"; failures=$((failures + 1)); }
+pass() { echo "PASS $*"; }
+
+pid=""
+log=""
+sock=""
+cleanup() { [[ -z "$pid" ]] || kill "$pid" 2>/dev/null || true; }
+trap cleanup EXIT
+
+# start <назва> <cpu> <машина> [параметри QEMU...]
+start() {
+  local name="$1" cpu="$2" machine="$3" waited=0
+  shift 3
+  log="$OUT/$name.serial.txt"
+  sock="$OUT/$name.monitor.sock"
+  cp "$OVMF_VARS" "$OUT/$name.vars.fd"
+  : > "$log"
+  rm -f "$sock"
+  "$QEMU" -machine "$machine" -accel tcg -cpu "$cpu" -m 1024 -display none -vga none \
+    -device "VGA,vgamem_mb=8,edid=on,xres=1920,yres=1080" \
+    -drive "if=pflash,unit=0,format=raw,readonly=on,file=$OVMF_CODE" \
+    -drive "if=pflash,unit=1,format=raw,file=$OUT/$name.vars.fd" \
+    -drive "format=raw,file=$IMAGE,snapshot=on" \
+    -serial "file:$log" -monitor "unix:$sock,server,nowait" -no-reboot "$@" \
+    > "$OUT/$name.qemu.stdout" 2> "$OUT/$name.qemu.stderr" &
+  pid=$!
+  until grep -aqF 'WSM-K1 LOOP=READY' "$log" 2>/dev/null; do
+    kill -0 "$pid" 2>/dev/null || break
+    sleep 1
+    waited=$((waited + 1))
+    [[ $waited -lt $BOOT_LIMIT ]] || break
+  done
+  if ! grep -aqF 'WSM-K1 LOOP=READY' "$log" 2>/dev/null; then
+    fail "$name: kernel did not reach the event loop"
+    return 1
+  fi
+  sleep 1
+}
+
+stop() {
+  kill "$pid" 2>/dev/null || true
+  wait "$pid" 2>/dev/null || true
+  pid=""
+}
+
+mon() { printf '%s\n' "$1" | socat - "UNIX-CONNECT:$sock" > /dev/null 2>&1 || true; }
+
+# wait_log <рядок> [секунд]
+wait_log() {
+  local waited=0 limit="${2:-20}"
+  until grep -aqF "$1" "$log" 2>/dev/null; do
+    sleep 1
+    waited=$((waited + 1))
+    [[ $waited -lt $limit ]] || return 1
+  done
+}
+
+# expect <рядок> <що доводимо>
+expect() {
+  if wait_log "$1"; then pass "$2"; else fail "$2 (no '$1')"; fi
+}
+
+refuse() {
+  if grep -aqF "$1" "$log"; then fail "$2 (found '$1')"; else pass "$2"; fi
+}
+
+truncate -s 1M "$OUT/usb-storage.img"
+
+echo "== active"
+if start active qemu64 q35,vmport=off \
+    -device qemu-xhci,id=xhci \
+    -drive "if=none,id=stick,format=raw,file=$OUT/usb-storage.img,snapshot=on" \
+    -device usb-kbd,bus=xhci.0 -device usb-storage,bus=xhci.0,drive=stick \
+    -device usb-mouse,bus=xhci.0; then
+  expect 'kind=keyboard' "active: the USB keyboard is configured"
+  expect 'kind=mouse' "active: the USB mouse is configured"
+  expect 'WSM-K6 XHCI ACTIVE=PASS devices=2 skipped=1 portfail=0' \
+    "active: two HID devices, the storage stick is skipped"
+
+  mon 'sendkey a'
+  expect 'WSM-K6 USB REPORT kind=keyboard' "active: a key arrives over USB"
+  expect 'WSM-K1 KEY' "active: the key reaches the desktop"
+
+  # Курсор стартує в центрі кадру стола (тут 960x540); додатні зсуви це праворуч і вниз.
+  mon 'mouse_move 30 40'
+  expect 'WSM-K6 USB REPORT kind=mouse' "active: motion arrives over USB"
+  expect 'WSM-K1 MOUSE x=510 y=310' "active: the cursor moves right and down by the report"
+  mon 'mouse_button 1'
+  expect 'WSM-K1 BUTTON_DOWN' "active: the button press arrives"
+  mon 'mouse_button 0'
+  expect 'WSM-K1 BUTTON_UP' "active: the button release arrives"
+
+  before=$(grep -ac 'WSM-K1 KEY' "$log" || true)
+  for ((i = 0; i < KEYS; i++)); do
+    mon 'sendkey a 20'
+    sleep 0.12
+  done
+  sleep 5
+  got=$(( $(grep -ac 'WSM-K1 KEY' "$log" || true) - before ))
+  if [[ $got -eq $KEYS ]]; then
+    pass "active: $KEYS key presses cross the ring wrap without loss"
+  else
+    fail "active: $got of $KEYS key presses arrived"
+  fi
+  refuse 'WSM-K6 USB TRANSFER=FAIL' "active: no transfer errors"
+  refuse 'WSM-EXCEPTION' "active: no kernel exception"
+fi
+stop
+
+echo "== physical"
+if start physical 'qemu64,-hypervisor' q35 \
+    -device qemu-xhci,id=xhci -device usb-kbd,bus=xhci.0; then
+  expect 'WSM-K6 XHCI ACTIVE=SKIP reason=physical' "physical: the controller is left alone"
+  refuse 'WSM-K6 USB DEVICE' "physical: nothing is enumerated"
+  refuse 'WSM-EXCEPTION' "physical: no kernel exception"
+fi
+stop
+
+echo "== empty"
+if start empty qemu64 q35 -device qemu-xhci,id=xhci; then
+  expect 'WSM-K6 XHCI ACTIVE=PASS devices=0 skipped=0 portfail=0' "empty: the controller runs"
+  mon 'sendkey a'
+  expect 'WSM-K1 KEY' "empty: the PS/2 keyboard still works"
+  refuse 'WSM-K6 USB REPORT' "empty: no USB reports"
+  refuse 'WSM-EXCEPTION' "empty: no kernel exception"
+fi
+stop
+
+echo "USB_QEMU_FAILURES=$failures"
+if [[ $failures -gt 0 ]]; then
+  echo "USB_QEMU=FAIL"
+  exit 1
+fi
+echo "USB_QEMU=PASS"

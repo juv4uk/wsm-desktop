@@ -247,17 +247,17 @@ begin
 
   { Звіт миші дає зсув; позицію рахує K1, тож черга бачить готові координати. }
   Check(FeedMouse(Mouse(0, 5, 3)), 'a mouse report with a shift is accepted');
-  Check((WsmInputMouseX = FrameWidth div 2 + 5) and (WsmInputMouseY = FrameHeight div 2 - 3),
-    'the shift moves the cursor right and up');
+  Check((WsmInputMouseX = FrameWidth div 2 + 5) and (WsmInputMouseY = FrameHeight div 2 + 3),
+    'the shift moves the cursor right and down');
   Check(NextEvent(Event) and (Event.Kind = WSM_EV_MOUSE_MOVE) and
-    (Event.X = FrameWidth div 2 + 5) and (Event.Y = FrameHeight div 2 - 3),
+    (Event.X = FrameWidth div 2 + 5) and (Event.Y = FrameHeight div 2 + 3),
     'the queue gets an absolute move event with the new position');
 
-  { Межі кадру тримає K1, а не міст. Додатний Y у звіті - рух угору. }
-  Check(FeedMouse(Mouse(0, 120, -120)), 'a shift past the edge is accepted');
+  { Межі кадру тримає K1, а не міст. Додатний Y у звіті - рух униз. }
+  Check(FeedMouse(Mouse(0, 120, 120)), 'a shift past the edge is accepted');
   Check((WsmInputMouseX = FrameWidth - 1) and (WsmInputMouseY = FrameHeight - 1),
     'the cursor stops at the right and bottom edges');
-  Check(FeedMouse(Mouse(0, -120, 120)), 'a shift past the opposite edge is accepted');
+  Check(FeedMouse(Mouse(0, -120, -120)), 'a shift past the opposite edge is accepted');
   Check((WsmInputMouseX = 0) and (WsmInputMouseY = 0),
     'the cursor stops at the left and top edges');
 

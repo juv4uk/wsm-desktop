@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
   K6: xHCI controller inventory. Тільки PCI config read і CAP MMIO read.
-  USB enumeration, controller reset, Run/Stop, doorbells і DMA тут відсутні.
+  Запуск контролера й USB-ввід роблять окремо wsm.kernel_xhci_hid (#1329).
 }
 {$mode objfpc}{$J-}{$CODEPAGE UTF8}
 unit wsm.kernel_xhci;
@@ -17,7 +17,8 @@ uses
   wsm.pci,
   wsm_pci_mech1,
   wsm_xhci,
-  wsm.kernel_hw;
+  wsm.kernel_hw,
+  wsm.kernel_xhci_hid;
 
 const
   MaxDevices = 64;
@@ -170,6 +171,7 @@ begin
   Say('WSM-K6 XHCI status=done inventoried=1 found=');
   SayDec(Found);
   Say(#10);
+  WsmKernelXhciHidStart(D.Bus, D.Dev, D.Func, Controller);
 end;
 
 end.
