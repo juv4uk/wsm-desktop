@@ -49,12 +49,22 @@ const
   KISTOCHKA_MAX_VARIABLES = 512;
   { Межа підпрограм одного юніта. Саме одного: у таблиці лежать
     підпрограми всіх модулів (на них посилаються виклики), але
-    рахуються вони окремо по модулю. }
-  KISTOCHKA_MAX_ROUTINES = 256;
-  { Скільки підпрограм уміщає таблиця на весь прогін. Найбільший юніт
-    компілятора впирається в 256, а модулів у збірці до 32 - 1024 дає
-    запас і лишається явною межею, а не "скільки влізе". }
-  KISTOCHKA_MAX_TOTAL_ROUTINES = 1024;
+    рахуються вони окремо по модулю.
+    Було 256. Самозбір драйвера впирається саме в це число: у
+    kistochka_codegen.pas рівно 256 підпрограм (заміряно лічильником
+    RoutineCount на свіжому main, 24.12.2026), тож будь-яка нова
+    підпрограма в ньому - це ceTooLarge на самозбірі, а FPC такий самий
+    юніт збирає. 512 дає запас на наступний ріст кодогенератора.
+    Межа лишається явною: перевищення дає ceTooLarge, а не тихе обрізання. }
+  KISTOCHKA_MAX_ROUTINES = 512;
+  { Скільки підпрограм уміщає таблиця на весь прогін. Самозбір драйвера
+    має 414 підпрограм у шести модулях (замір тим самим лічильником),
+    а модулів у збірці до 32 - 2048 лишає запас під нову межу юніта й
+    лишається явною межею, а не "скільки влізе". }
+  KISTOCHKA_MAX_TOTAL_ROUTINES = 2048;
+  { Слот тимчасового опису виклику через змінну: на один за останнім
+    можливим індексом справжньої підпрограми (див. Routines). }
+  KISTOCHKA_ROUTINE_SENTINEL = KISTOCHKA_MAX_TOTAL_ROUTINES;
   KISTOCHKA_MAX_LOCALS = 256;
   KISTOCHKA_MAX_PARAMETERS = 16;
   { Скільки аргументів System V передає в регістрах: rdi, rsi, rdx, rcx, r8, r9.
@@ -347,8 +357,13 @@ var
   GlobalCount: LongInt;
   GlobalSlots: LongInt;
   ArgvSlot: LongInt;
-  { Останній елемент - тимчасовий опис для виклику через змінну. }
-  Routines: array[0..KISTOCHKA_MAX_TOTAL_ROUTINES - 1] of TRoutine;
+  { Останній елемент - тимчасовий опис для виклику через змінну. Він
+    лежить ПОЗА індексами справжніх підпрограм (0..RoutineCount-1).
+    Раніше це був індекс KISTOCHKA_MAX_ROUTINES (256): щойно сумарна
+    кількість підпрограм перевищувала 256, виклик через змінну затирав
+    запис справжньої підпрограми №256, і наступний виклик неї давав
+    ceUnknownName (фікстура kernel_routines_above_256). }
+  Routines: array[0..KISTOCHKA_MAX_TOTAL_ROUTINES] of TRoutine;
   SigRoutines: array[0..MaxSigs - 1] of TRoutine;
   SigCount: LongInt;
   { Виклик через змінну: Invoke бере адресу з цього символу замість call rel32. }
@@ -3793,10 +3808,10 @@ begin
     if not FindSymbol(Name, Symbol) or Symbol.IsConst or
        not IsPointerDesc(Symbol.Desc) or (Descs[Symbol.Desc].Sig < 0) then
       Exit;
-    Routines[KISTOCHKA_MAX_ROUTINES] := SigRoutines[Descs[Symbol.Desc].Sig];
+    Routines[KISTOCHKA_ROUTINE_SENTINEL] := SigRoutines[Descs[Symbol.Desc].Sig];
     ViaSymbol := Symbol;
     ViaActive := True;
-    IndirectRoutine := KISTOCHKA_MAX_ROUTINES;
+    IndirectRoutine := KISTOCHKA_ROUTINE_SENTINEL;
     Exit;
   end;
   if Tree^.Nodes[Name].Kind <> akFieldExpression then
@@ -3818,10 +3833,10 @@ begin
     Fail(ceTypeMismatch, Name);
     Exit;
   end;
-  Routines[KISTOCHKA_MAX_ROUTINES] := SigRoutines[Descs[D].Sig];
+  Routines[KISTOCHKA_ROUTINE_SENTINEL] := SigRoutines[Descs[D].Sig];
   Emit($50);                               { push computed callback address }
   ViaValueActive := True;
-  IndirectRoutine := KISTOCHKA_MAX_ROUTINES;
+  IndirectRoutine := KISTOCHKA_ROUTINE_SENTINEL;
 end;
 
 { Підпрограма за іменем; локальна чи глобальна змінна її затуляє. }
@@ -5998,10 +6013,12 @@ end;
   до цього скаляра, а не власна, нічим не перевірена семантика.
 
   Окремої підпрограми під пошук переліку немає навмисно:
-  `kistochka_codegen.pas` уже впритул до `KISTOCHKA_MAX_ROUTINES`, і нова
-  підпрограма в ньому - це ceTooLarge на самозборі драйвера, а не привід
-  піднімати межу (див. DeclareConstPointer). Тому перевірка імені стоїть
-  у тих двох місцях, де вона справді потрібна. }
+  `kistochka_codegen.pas` мав рівно 256 підпрограм при старій межі
+  `KISTOCHKA_MAX_ROUTINES`, і нова підпрограма в ньому - це ceTooLarge
+  на самозборі драйвера. Межу піднято до 512 окремо
+  (фікстура kernel_routines_above_256), але нових підпрограм тут
+  усе одно не заводимо: перевірка імені стоїть у тих двох місцях,
+  де вона справді потрібна. }
 function CastExpression(Node: TAstNodeId; Callee: TAstNodeId): TExpr;
 var
   Argument: TAstNodeId;
@@ -8336,9 +8353,9 @@ end;
   Сюди ж іде типізована стала AnsiString `const C: string = '...'` у режимі
   H+: розкладка змінної - ті самі вісім байтів-вказівник, а заголовок із
   довжиною лежить у пулі перед даними. Окремої підпрограми не заводимо:
-  `kistochka_codegen.pas` уже впритул до `KISTOCHKA_MAX_ROUTINES` (256), і
-  нова підпрограма в ньому - це ceTooLarge на самозборі драйвера, а не
-  привід піднімати межу. }
+  `kistochka_codegen.pas` мав рівно 256 підпрограм при старій межі
+  `KISTOCHKA_MAX_ROUTINES` (тепер 512), і нова підпрограма в ньому - це
+  ceTooLarge на самозборі драйвера. }
 procedure DeclareConstPointer(Name: TAstNodeId; D: LongInt;
   Value: TAstNodeId);
 var
@@ -8708,7 +8725,7 @@ begin
     { Межа перевіряється лише тут, де справді виділяють новий слот:
       повторний захід у наявну заготівку (прохід тіл після проходу
       заголовків) нового запису не робить, і відхиляти його означало б
-      втратити юніт із рівно 256 підпрограмами. }
+      втратити юніт із рівно KISTOCHKA_MAX_ROUTINES підпрограмами. }
     if RoutineCount - ModuleRoutineStart >= KISTOCHKA_MAX_ROUTINES then
     begin
       Fail(ceTooLarge, Node);
