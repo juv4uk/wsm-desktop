@@ -4390,9 +4390,12 @@ end;
   тимчасовий байт: далі його копіює той самий цикл, що й рядок. }
 procedure EmitAnsiConcatOperand(Node: TAstNodeId);
 var
-  Offset: LongInt;
+  Offset, D: LongInt;
 begin
-  if IsCharOperandNode(Node) and (AnsiOperandDesc(Node) = -1) then
+  { AnsiOperandDesc віддає опис будь-якого місця, тож "не AnsiString" -
+    це не "-1", а "не -2 і не IsAnsiDesc". }
+  D := AnsiOperandDesc(Node);
+  if IsCharOperandNode(Node) and (D <> -2) and not IsAnsiDesc(D) then
   begin
     Expression(Node);
     if Failure <> ceNone then
@@ -4777,20 +4780,33 @@ begin
   EmitStringOperand := (D >= 0) and Descs[D].ShortStr;
 end;
 
-{ AnsiString-операнд порівняння: літерал або змінна/параметр AnsiString.
-  Вираз із результатом-рядком і PChar лишаються поза цим шляхом: для них
-  немає ні сталої з заголовком, ні довжини. }
-{ Опис AnsiString-операнда без емісії коду: -2 - рядковий літерал, >= 0 -
-  дескриптор місця або результату функції, -1 - не AnsiString.
+{ Опис операнда без емісії коду: -2 - рядковий літерал, >= 0 - дескриптор
+  місця або результату функції, -1 - ні те, ні те.
 
-  Результат функції тут обов'язковий: без нього `Pick = S` не потрапляв у
-  байтове порівняння й доходив до `cmp` над двома адресами - тихо "різні" для
-  однакових рядків. Це знайшов незалежний розгляд коду, і саме цей випадок
-  тепер покритий фікстурою kernel_ansistring_compare_forms. }
+  Тип тут будь-який, не лише AnsiString: `Items[I]` - масив рядків, а
+  `Numbers[I]` - масив цілих, і обидва мусять дійти сюди, щоб той, хто
+  вибирає шлях, звірив опис із IsAnsiDesc. Хто забуде - відправить цілий
+  елемент масиву в байтове порівняння (так і сталося на першій спробі:
+  `Numbers[0] = Numbers[1]` відмовив).
+
+  Місце розбирається рекурсією по вузлах, а не через Designator: той одразу
+  пише адресу в rax, а тут рішення ще не ухвалене й кодоблок мусить
+  лишитися незмінним.
+
+  Елемент масиву, поле запису й розіменований вказівник тут обов'язкові:
+  без них `Items[I] = Value` у kistochka_kernel_report.pas не потрапляло в
+  байтове порівняння й доходило до запобіжника в Binary - ceTypeMismatch,
+  хоч FPC приймає.
+
+  Результат функції тут обов'язковий теж: без нього `Pick = S` не потрапляв
+  у байтове порівняння й доходив до `cmp` над двома адресами - тихо "різні"
+  для однакових рядків. Це знайшов незалежний розгляд коду, і саме цей
+  випадок тепер покритий фікстурою kernel_ansistring_compare_forms. }
 function AnsiOperandDesc(Node: TAstNodeId): LongInt;
 var
   Symbol: TSymbol;
-  Callee, Routine: LongInt;
+  Callee, Routine, D, I, Offset, Length: LongInt;
+  Child: TAstNodeId;
 begin
   AnsiOperandDesc := -1;
   while (Node >= 0) and (Tree^.Nodes[Node].Kind = akExpression) do
@@ -4803,35 +4819,90 @@ begin
   { Конкатенація в режимі H+ - теж значення AnsiString: інакше `S + T = U`
     і три доданки не потрапляли б у рядковий шлях. }
   if ModuleLongStrings and (Tree^.Nodes[Node].Kind = akBinaryExpression) and
-     (Tree^.Nodes[Node].OperatorCode = Ord(tkPlus)) and
-     ((AnsiOperandDesc(Tree^.Nodes[Node].FirstChild) <> -1) or
-      IsCharOperandNode(Tree^.Nodes[Node].FirstChild)) and
-     ((AnsiOperandDesc(Tree^.Nodes[Node].LastChild) <> -1) or
-      IsCharOperandNode(Tree^.Nodes[Node].LastChild)) then
-    Exit(AnsiStringDesc(Node));
-  if Tree^.Nodes[Node].Kind = akCallExpression then
-    Callee := Tree^.Nodes[Node].FirstChild
-  else if Tree^.Nodes[Node].Kind = akIdentifier then
-    Callee := Node
-  else
-    Exit;
-  FillChar(Symbol, SizeOf(Symbol), 0);
-  if (Tree^.Nodes[Node].Kind = akIdentifier) and FindSymbol(Node, Symbol) then
+     (Tree^.Nodes[Node].OperatorCode = Ord(tkPlus)) then
   begin
-    if (not Symbol.IsConst) and (Symbol.Desc >= 0) and IsAnsiDesc(Symbol.Desc) then
-      AnsiOperandDesc := Symbol.Desc;
+    D := AnsiOperandDesc(Tree^.Nodes[Node].FirstChild);
+    if (D <> -2) and not IsAnsiDesc(D) and
+       not IsCharOperandNode(Tree^.Nodes[Node].FirstChild) then
+      Exit;
+    D := AnsiOperandDesc(Tree^.Nodes[Node].LastChild);
+    if (D = -2) or IsAnsiDesc(D) or
+       IsCharOperandNode(Tree^.Nodes[Node].LastChild) then
+      Exit(AnsiStringDesc(Node));
     Exit;
   end;
+  case Tree^.Nodes[Node].Kind of
+    akIndexExpression:
+      begin
+        { Та сама хода, що в StepIndex: S[i] дає Char, P[i] - ціль
+          вказівника, A[i] - елемент масиву. }
+        D := AnsiOperandDesc(Tree^.Nodes[Node].FirstChild);
+        Child := NextOf(Tree^.Nodes[Node].FirstChild);
+        while (D >= 0) and (Child >= 0) do
+        begin
+          if IsAnsiDesc(D) then
+            D := Ord(ttChar)
+          else if IsPointerDesc(D) and (Descs[D].Target >= 0) then
+            D := Descs[D].Target
+          else if Descs[D].Kind = dkArray then
+            D := Descs[D].Elem
+          else
+            D := -1;
+          Child := NextOf(Child);
+        end;
+        Exit(D);
+      end;
+    akFieldExpression:
+      begin
+        if QualifiedGlobal(Node, Symbol) then
+          Exit(Symbol.Desc);
+        D := AnsiOperandDesc(Tree^.Nodes[Node].FirstChild);
+        if (D >= 0) and (Descs[D].Kind = dkRecord) then
+        begin
+          NameSpan(Tree^.Nodes[Node].LastChild, Offset, Length);
+          for I := Descs[D].FirstField to
+            Descs[D].FirstField + Descs[D].FieldCount - 1 do
+            if SameName(Fields[I].NameOffset, Fields[I].NameLength,
+              Offset, Length) then
+              Exit(Fields[I].Desc);
+        end;
+        Exit;
+      end;
+    akDereferenceExpression:
+      begin
+        D := AnsiOperandDesc(Tree^.Nodes[Node].FirstChild);
+        if (D >= 0) and IsPointerDesc(D) then
+          Exit(Descs[D].Target);
+        Exit;
+      end;
+  end;
+  FillChar(Symbol, SizeOf(Symbol), 0);
+  if Tree^.Nodes[Node].Kind = akIdentifier then
+  begin
+    if FindSymbol(Node, Symbol) then
+    begin
+      if not Symbol.IsConst then
+        AnsiOperandDesc := Symbol.Desc;
+      Exit;
+    end;
+    Callee := Node;
+  end
+  else if Tree^.Nodes[Node].Kind = akCallExpression then
+    Callee := Tree^.Nodes[Node].FirstChild
+  else
+    Exit;
   { Ім'я функції без дужок або виклик: беремо опис результату. }
   Routine := CalledRoutine(Callee);
-  if (Routine >= 0) and (not Routines[Routine].ResultByRef) and
-     IsAnsiDesc(Routines[Routine].ResultDesc) then
+  if (Routine >= 0) and (not Routines[Routine].ResultByRef) then
     AnsiOperandDesc := Routines[Routine].ResultDesc;
 end;
 
 function IsAnsiOperand(Node: TAstNodeId): Boolean;
+var
+  D: LongInt;
 begin
-  IsAnsiOperand := AnsiOperandDesc(Node) <> -1;
+  D := AnsiOperandDesc(Node);
+  IsAnsiOperand := (D = -2) or IsAnsiDesc(D);
 end;
 
 { Вказівник на дані AnsiString-операнда в rax. nil замінюємо сталою
