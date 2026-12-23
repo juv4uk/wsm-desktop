@@ -32,6 +32,8 @@ fix: verify installed hooks
 
 Keep this sentence.
 Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>
+Co-authored-by: github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com>
+Co-authored-by: sens-remint-bot <sens-remint-bot@users.noreply.github.com>
 Co-authored-by: Ada Example <ada@example.org>
 Generated with Cursor
 Powered by Gemini
