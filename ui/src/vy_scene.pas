@@ -27,6 +27,9 @@ var
   { Командер показує справжні файли (лише читання), коли це живий робочий стіл на Linux.
     Хостові перевірки й сцени лишаються на демонстраційних файлах. Ставить vy_run. }
   FilesReal: Boolean = False;
+  { Файли з диска для команди "files", коли є власне джерело (ядро: том «Комори»).
+    Ставить той, хто його створив; тоді FilesReal і демо не вживаються. }
+  FilesSource: TFs = nil;
   { Масштаб кадрів сцен: 1 для еталонів, більше для перегляду у справжніх пікселях. }
   SceneScale: LongInt = 1;
 
@@ -79,11 +82,18 @@ begin
 end;
 
 var
-  RealFm: TCommander;
+  RealFm, DiskFm: TCommander;
 
 function FilesCommander(out Title: string): TCommander;
 begin
-  if FilesReal then
+  if FilesSource <> nil then
+  begin
+    if DiskFm = nil then
+      DiskFm := TCommander.Create(FilesSource);
+    Title := 'Вишня Командер (файли на диску, лише читання)';
+    Result := DiskFm;
+  end
+  else if FilesReal then
   begin
     if RealFm = nil then
       RealFm := TCommander.Create(TRealFs.Create('/'));

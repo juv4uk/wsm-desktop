@@ -26,6 +26,7 @@ uses
   vy_clock,
   wsm.kernel_virtio,
   wsm.kernel_ahci,
+  wsm.kernel_komora,
   wsm.kernel_nvme,
   wsm.kernel_xhci,
   wsm.kernel_disks,
@@ -36,7 +37,8 @@ uses
   vy_desk_app,
   wsm.acpi,
   wsm.kernel_power,
-  wsm.input;
+  wsm.input,
+  wsm.bootinfo;
 
 const
   StackBytes = 1024 * 1024;
@@ -56,6 +58,40 @@ begin
     hlt
     jmp @again
   end;
+end;
+
+{ Чи відображена сторінка за адресою 0: обхід чинних таблиць із CR3 через вікно
+  фізичної пам'яті. False лише тоді, коли запис справді відсутній. }
+function NullPageMapped(Offset: QWord): Boolean;
+var
+  Entry: QWord;
+  Level: Integer;
+begin
+  asm
+    mov rax, cr3
+    mov Entry, rax
+  end;
+  for Level := 4 downto 1 do
+  begin
+    Entry := PQWord(PtrUInt(Offset + (Entry and QWord($000FFFFFFFFFF000))))^;
+    if (Entry and 1) = 0 then
+      Exit(False);
+    if (Level < 4) and (Level > 1) and ((Entry and $80) <> 0) then
+      Break;                                     { велика сторінка покриває нуль }
+  end;
+  Result := True;
+end;
+
+procedure ReportNullPage;
+var
+  Offset, Diagnostic: QWord;
+begin
+  if WsmBootInfoReadPhysicalMemoryOffset(SavedBootInfo, Offset, Diagnostic) <> WSM_BOOTINFO_STATUS_OK then
+    Say('WSM-K2 NULL=unknown'#10)
+  else if NullPageMapped(Offset) then
+    Say('WSM-K2 NULL=mapped'#10)
+  else
+    Say('WSM-K2 NULL=guarded'#10);
 end;
 
 { Годинник плати в місцевому часі: так його пише Windows, поруч з якою стоїть
@@ -229,14 +265,19 @@ begin
   end;
   WsmKernelIrqEnablePs2;
   Say('WSM-K1 INPUT=READY'#10);
+  ReportNullPage;
 
   { K6: VirtIO-диск. Після встановлення обробників винятків, щоб збій був видно маркером
     WSM-EXCEPTION, а не мовчазним перезапуском. Відмова проби не зупиняє ядро. }
   WsmKernelVirtioBlkProbe(SavedBootInfo);
   WsmKernelKomoraProbe;
-  WsmDesktopSettingsLoad;
   { K6: SATA. На фізичній машині лише огляд регістрів, у віртуальній ще й читання секторів. }
   WsmKernelAhciProbe(SavedBootInfo);
+  { Нема власного тому на VirtIO: шукаємо його на SATA-диску (лише віртуальна машина). }
+  if not WsmKernelKomoraStateWritable then
+    WsmKernelAhciKomoraProbe;
+  WsmDesktopSettingsLoad;
+  WsmDesktopFilesAttach;
   { K6: NVMe. На фізичній машині лише огляд регістрів, у віртуальній ще й читання сектора. }
   WsmKernelNvmeProbe(SavedBootInfo);
   WsmKernelXhciProbe(SavedBootInfo);

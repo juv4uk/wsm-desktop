@@ -714,3 +714,7 @@ koi8u-iconv: koi8u_iconv.pas
 koi8u-iconv-selftest: koi8u-iconv
 	sh tests/koi8u_iconv.sh ./koi8u-iconv
 .PHONY: clean-extra-1 clean-extra-2
+
+# MCP-сервер для Вишні в QEMU (екран, мишка, клавіші через QMP). Збирається й під Windows.
+vyshnia-mcp: vyshnia_mcp.lpr
+	$(FPC) $(FPCFLAGS) -ovyshnia_mcp vyshnia_mcp.lpr

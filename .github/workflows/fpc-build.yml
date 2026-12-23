@@ -512,6 +512,9 @@ jobs:
       - name: Compile and link freestanding K0 UEFI image
         run: bash kernel/build-uefi-image.sh
 
+      - name: Пакет образу для /bazar
+        run: bash kernel/package-bazar.sh kernel/out kernel/out/bazar
+
       - name: Package the compiled K0 as a UEFI El Torito ISO
         env:
           SOURCE_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
@@ -911,12 +914,13 @@ jobs:
             "$RUNNER_TEMP/fpc-binaries/wsm_k6_disk" \
             "$RUNNER_TEMP/fpc-binaries/wsm_komora_tool" | tee "$RUNNER_TEMP/k6-summary.txt"
 
-      - name: Boot the kernel with temporary SATA disks (AHCI, read-only) and check the markers
+      - name: Boot the kernel with temporary SATA disks (AHCI) and check the markers
         run: |
           set -euo pipefail
           image="$RUNNER_TEMP/k6-kernel/wsm-k0-uefi.img"
           bash kernel/qemu-ahci.sh "$image" "$RUNNER_TEMP/k6-ahci-evidence" \
-            "$RUNNER_TEMP/fpc-binaries/wsm_k6_disk" | tee "$RUNNER_TEMP/k6-ahci-summary.txt"
+            "$RUNNER_TEMP/fpc-binaries/wsm_k6_disk" \
+            "$RUNNER_TEMP/fpc-binaries/wsm_komora_tool" | tee "$RUNNER_TEMP/k6-ahci-summary.txt"
 
       - name: Boot the kernel with a temporary NVMe disk (read-only) and check the markers
         run: |

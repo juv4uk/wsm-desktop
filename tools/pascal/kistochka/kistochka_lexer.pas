@@ -1122,6 +1122,8 @@ var
   Value, Limit, Rest: QWord;
   C: Char;
   HasDigit, KeepReading: Boolean;
+  Src: PChar;
+  Off, Len: LongInt;
 begin
   StartAt := L.Offset;
   StartLine := L.Line;
@@ -1143,9 +1145,29 @@ begin
   else
   begin
     { Free Pascal also accepts hexadecimal literals with an H suffix, e.g. 70h. }
+    { Цифри шістнадцяткового префікса читаємо з джерела напряму, як
+      ReadIdentifier читає тіло ідентифікатора. At на кожен байт перевіряв
+      ще й Source = nil, зсув < 0 та межу - для Probe >= 0 зсув < 0
+      неможливий, а Source = nil сталий для всього літерала, тож цю
+      перевірку винесено за цикл. Покажчик, зсув і довжину беремо в
+      локальні: у тілі циклу немає викликів, які могли б змінити L, і
+      повторне читання L.Source/L.Offset/L.SourceLength з пам'яті на кожен
+      байт нічого не давало. Межі перевіряє умова циклу, а IsHexDigit(#0)
+      хибний - рівно як At повертав #0 за кінцем джерела й на nil.
+      Порівняння з 'h' лишилося на At: воно читає вже інший байт, і саме
+      тому Probe лишається зсувом від L.Offset. }
+    Src := L.Source;
     Probe := 0;
-    while IsHexDigit(At(L, Probe)) do
-      Inc(Probe);
+    if Src <> nil then
+    begin
+      Off := L.Offset;
+      Len := L.SourceLength;
+      while (Off < Len) and IsHexDigit(Src[Off]) do
+      begin
+        Inc(Off);
+        Inc(Probe);
+      end;
+    end;
     if (At(L, Probe) = 'h') or (At(L, Probe) = 'H') then
       Base := 16;
   end;
@@ -1455,7 +1477,17 @@ begin
     Exit;
   end;
 
-  Advance(L);
+  { Далі - лише символи-лексеми. Усі вони, як і другий байт двобайтових
+    операторів нижче, не є ні #10, ні #13: кінці рядків уже проковтнув
+    SkipTrivia, а в самому case їх немає. Отже Advance на кожному з них
+    робить рівно "+1 до зсуву, +1 до стовпця", а перевірку Source на nil і
+    перевірку межі додає лише він. Межа тут уже перевірена вище
+    (L.Offset >= L.SourceLength повертає tkEof), тож пряме додавання дає
+    той самий стан лексера за меншу роботу. Гілка else (байт поза
+    підмножиною) теж бачить той самий L.Offset: вона бере зсув для
+    повідомлення не звідси, а зі StartAt. }
+  L.Offset := L.Offset + 1;
+  L.Column := L.Column + 1;
   case C of
     '+': LexerNext := MakeToken(L, tkPlus, StartAt, StartLine, StartColumn);
     '-': LexerNext := MakeToken(L, tkMinus, StartAt, StartLine, StartColumn);
@@ -1474,7 +1506,8 @@ begin
       begin
         if At(L, 0) = '=' then
         begin
-          Advance(L);
+          L.Offset := L.Offset + 1;
+          L.Column := L.Column + 1;
           LexerNext := MakeToken(L, tkAssign, StartAt, StartLine, StartColumn);
         end
         else
@@ -1484,7 +1517,8 @@ begin
       begin
         if At(L, 0) = '.' then
         begin
-          Advance(L);
+          L.Offset := L.Offset + 1;
+          L.Column := L.Column + 1;
           LexerNext := MakeToken(L, tkRange, StartAt, StartLine, StartColumn);
         end
         else
@@ -1494,12 +1528,14 @@ begin
       begin
         if At(L, 0) = '=' then
         begin
-          Advance(L);
+          L.Offset := L.Offset + 1;
+          L.Column := L.Column + 1;
           LexerNext := MakeToken(L, tkLessEqual, StartAt, StartLine, StartColumn);
         end
         else if At(L, 0) = '>' then
         begin
-          Advance(L);
+          L.Offset := L.Offset + 1;
+          L.Column := L.Column + 1;
           LexerNext := MakeToken(L, tkNotEqual, StartAt, StartLine, StartColumn);
         end
         else
@@ -1509,7 +1545,8 @@ begin
       begin
         if At(L, 0) = '=' then
         begin
-          Advance(L);
+          L.Offset := L.Offset + 1;
+          L.Column := L.Column + 1;
           LexerNext := MakeToken(L, tkGreaterEqual, StartAt, StartLine, StartColumn);
         end
         else

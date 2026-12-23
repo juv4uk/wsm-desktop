@@ -6,7 +6,8 @@
   Без SysUtils і без купи, над зворотними викликами «прочитати, записати блок,
   flush», тож той самий код працює на хості й у ядрі.
 
-  Уміє одне: покласти (або замінити) пакет з одним файлом. Файл до 3840 байтів
+  Уміє покласти (або замінити) файл у пакеті й вилучити його; решта файлів пакета
+  переходять у нове покоління без копіювання. Файл до 3840 байтів
   лягає вбудованим у свій блок; більший пише блоки даних і дерево хешів за
   форматом KmPtrMerkle, тим самим розкладом, що його перевіряє читач.
   Старі блоки не змінюються: все нове лягає після NextFree, а чинним стає лише
@@ -18,8 +19,9 @@
   кільця. Це відкат, який переживає перезавантаження: KmSelectRing міняє вибір
   лише в пам'яті, а новий слот читач побачить і після reboot.
 
-  Межі: файл до 3840 байтів, до 42 пакетів (один листок індексу), пам'ятаються
-  останні 32 покоління. Місце не звільняється (збирач сміття це P5).
+  Межі: до 63 файлів у пакеті (плоска тека, без підтек), до 42 пакетів (один
+  листок індексу), пам'ятаються останні 32 покоління. Місце не звільняється
+  (збирач сміття це P5), тож вилучення теж займає нові блоки.
 }
 {$mode objfpc}{$H+}{$Q-}{$R-}{$POINTERMATH ON}{$CODEPAGE UTF8}
 unit wsm_komora_commit;
@@ -31,6 +33,8 @@ uses
 
 const
   KmCommitMaxRings = KmBlockSize div KmRingRecordSize;   { 32 }
+  { Чотири блоки теки: заголовок і 63 записи. }
+  KmCommitMaxEntries = 63;
   { Стеля об'єкта формату: об'єкт v0 не більший за 4 ГіБ - 1
     (docs/KOMORA-FORMAT.md, «Довжина об'єкта»). }
   KmCommitMaxObjectBytes = QWord(High(LongWord));
@@ -51,11 +55,20 @@ type
     TreeCount: array[0..KmMaxTreeLevels - 1] of Integer;
     Count: Integer;
     TooMany: Boolean;
+    Entries: array[0..KmCommitMaxEntries - 1] of TKmDirEntry;
+    EntryCount: Integer;
+    TooManyEntries: Boolean;
   end;
 
 { V має бути відкритий KmOpen. Після KmOk том V треба відкрити знову. }
 function KmPutFile(var V: TKmVolume; WriteBlock: TKmWriteBlockFn; Flush: TKmFlushFn;
   const Key: TKmHash; Name: PByte; NameLen: Integer; Data: Pointer; Len: LongWord;
+  var Work: TKmCommitWork): Integer;
+
+{ Вилучає файл із пакета новим поколінням. KmErrNotFound, якщо пакета чи файла
+  нема. Старе покоління лишається доступним відкатом. }
+function KmRemoveFile(var V: TKmVolume; WriteBlock: TKmWriteBlockFn; Flush: TKmFlushFn;
+  const Key: TKmHash; Name: PByte; NameLen: Integer;
   var Work: TKmCommitWork): Integer;
 
 { Відкат на покоління кільця TargetRing: публікує нове покоління з тим самим
@@ -356,14 +369,108 @@ end;
 
 { ---------- запис файла ---------- }
 
-function KmPutFile(var V: TKmVolume; WriteBlock: TKmWriteBlockFn; Flush: TKmFlushFn;
+function CollectEntry(Ctx: Pointer; const E: TKmDirEntry): Boolean;
+type
+  PWork = ^TKmCommitWork;
+begin
+  with PWork(Ctx)^ do
+  begin
+    if EntryCount >= KmCommitMaxEntries then
+    begin
+      TooManyEntries := True;
+      Exit(False);
+    end;
+    Entries[EntryCount] := E;
+    Inc(EntryCount);
+  end;
+  Result := True;
+end;
+
+{ -1, 0 чи 1: порядок імен у теці, той самий, що перевіряє читач. }
+function EntryOrder(const E: TKmDirEntry; Name: PByte; NameLen: Integer): Integer;
+var
+  I, M: Integer;
+begin
+  M := E.NameLen;
+  if NameLen < M then
+    M := NameLen;
+  for I := 0 to M - 1 do
+    if E.Name[I] <> Name[I] then
+    begin
+      if E.Name[I] < Name[I] then
+        Exit(-1);
+      Exit(1);
+    end;
+  if E.NameLen < NameLen then
+    Result := -1
+  else if E.NameLen > NameLen then
+    Result := 1
+  else
+    Result := 0;
+end;
+
+{ Тека з Work.Entries: заголовок і записи по 256 байтів у суміжних блоках. }
+function WriteDir(var V: TKmVolume; WriteBlock: TKmWriteBlockFn; var NextFree: QWord;
+  Limit, Gen: QWord; var Work: TKmCommitWork; out DirPtr: TKmBlockPtr): Integer;
+const
+  PerBlock = KmBlockSize div KmDirEntrySize;
+var
+  DirHead: TKmDirHeader;
+  Hash: TSha256Ctx;
+  Slot, InBlock, Total: Integer;
+  Offset, Left, Take: QWord;
+begin
+  FillChar(DirPtr, SizeOf(DirPtr), 0);
+  DirPtr.Length := KmDirHeaderSize + QWord(Work.EntryCount) * KmDirEntrySize;
+  DirPtr.Kind := KmKindDir;
+  DirPtr.Birth := Gen;
+  Total := Work.EntryCount + 1;
+  Left := DirPtr.Length;
+  Sha256Init(Hash);
+  Slot := 0;
+  while Slot < Total do
+  begin
+    FillChar(Work.Block, KmBlockSize, 0);
+    for InBlock := 0 to PerBlock - 1 do
+    begin
+      if Slot >= Total then
+        Break;
+      if Slot = 0 then
+      begin
+        FillChar(DirHead, SizeOf(DirHead), 0);
+        Move(KmDirMagic[0], DirHead.Magic[0], 8);
+        DirHead.Count := Work.EntryCount;
+        Move(DirHead, Work.Block[0], KmDirHeaderSize);
+      end
+      else
+        Move(Work.Entries[Slot - 1], Work.Block[InBlock * KmDirEntrySize], KmDirEntrySize);
+      Inc(Slot);
+    end;
+    Take := Left;
+    if Take > KmBlockSize then
+      Take := KmBlockSize;
+    Sha256Update(Hash, @Work.Block[0], Take);
+    Left := Left - Take;
+    Result := AppendBlock(WriteBlock, V.Ctx, NextFree, Limit, Work, Offset);
+    if Result <> KmOk then
+      Exit;
+    if Slot <= PerBlock then
+      DirPtr.Offset := Offset;
+  end;
+  Sha256Final(Hash, DirPtr.Hash);
+  Result := KmOk;
+end;
+
+{ Спільне для запису й вилучення: нове покоління пакета Key. }
+function CommitFile(var V: TKmVolume; WriteBlock: TKmWriteBlockFn; Flush: TKmFlushFn;
   const Key: TKmHash; Name: PByte; NameLen: Integer; Data: Pointer; Len: LongWord;
-  var Work: TKmCommitWork): Integer;
+  Remove: Boolean; var Work: TKmCommitWork): Integer;
 var
   Gen, NextFree, Limit, RingCount, First, I: QWord;
   FileHead: TKmFileHeader;
-  DirHead: TKmDirHeader;
   Entry: TKmDirEntry;
+  Pos_: Integer;
+  Exists_: Boolean;
   IndexHead: TKmIndexHeader;
   IndexEntry: TKmIndexEntry;
   FilePtr, DirPtr, IndexPtr, RingsPtr: TKmBlockPtr;
@@ -416,6 +523,37 @@ begin
     Inc(I);
   end;
 
+  { Чинні файли пакета: без них новий корінь мовчки загубив би сусідів. }
+  Work.EntryCount := 0;
+  Work.TooManyEntries := False;
+  At := 0;
+  while (At < Work.Count) and (CompareByte(Work.Keys[At][0], Key[0], KmHashSize) <> 0) do
+    Inc(At);
+  if At < Work.Count then
+  begin
+    Result := KmDirEach(V, Work.Ptrs[At], @CollectEntry, @Work);
+    if Work.TooManyEntries then
+      Exit(KmErrLimit);
+    if Result <> KmOk then
+      Exit;
+  end;
+  Pos_ := 0;
+  while (Pos_ < Work.EntryCount) and (EntryOrder(Work.Entries[Pos_], Name, NameLen) < 0) do
+    Inc(Pos_);
+  Exists_ := (Pos_ < Work.EntryCount) and (EntryOrder(Work.Entries[Pos_], Name, NameLen) = 0);
+  if Remove then
+  begin
+    if not Exists_ then
+      Exit(KmErrNotFound);
+    for J := Pos_ to Work.EntryCount - 2 do
+      Work.Entries[J] := Work.Entries[J + 1];
+    Dec(Work.EntryCount);
+  end
+  else if not Exists_ and (Work.EntryCount >= KmCommitMaxEntries) then
+    Exit(KmErrLimit);
+
+  if not Remove then
+  begin
   { Файл: вбудований у свій блок або блоки даних і дерево хешів. }
   if Len > KmMaxInlineBytes then
   begin
@@ -444,24 +582,21 @@ begin
       Exit;
   end;
 
-  { Тека з одного запису. }
-  FillChar(DirHead, SizeOf(DirHead), 0);
-  Move(KmDirMagic[0], DirHead.Magic[0], 8);
-  DirHead.Count := 1;
+  if not Exists_ then
+  begin
+    for J := Work.EntryCount - 1 downto Pos_ do
+      Work.Entries[J + 1] := Work.Entries[J];
+    Inc(Work.EntryCount);
+  end;
   FillChar(Entry, SizeOf(Entry), 0);
   Entry.Child := FilePtr;
   Entry.Kind := KmKindFile;
   Entry.NameLen := NameLen;
   Move(Name^, Entry.Name[0], NameLen);
-  FillChar(Work.Block, KmBlockSize, 0);
-  Move(DirHead, Work.Block[0], KmDirHeaderSize);
-  Move(Entry, Work.Block[KmDirHeaderSize], KmDirEntrySize);
-  FillChar(DirPtr, SizeOf(DirPtr), 0);
-  DirPtr.Length := KmDirHeaderSize + KmDirEntrySize;
-  DirPtr.Kind := KmKindDir;
-  DirPtr.Birth := Gen;
-  Sha256Buf(@Work.Block[0], DirPtr.Length, DirPtr.Hash);
-  Result := AppendBlock(WriteBlock, V.Ctx, NextFree, Limit, Work, DirPtr.Offset);
+  Work.Entries[Pos_] := Entry;
+  end;
+
+  Result := WriteDir(V, WriteBlock, NextFree, Limit, Gen, Work, DirPtr);
   if Result <> KmOk then
     Exit;
 
@@ -512,6 +647,20 @@ begin
   if Result <> KmOk then
     Exit;
   Result := PublishSlots(V, WriteBlock, Flush, Gen, NextFree, IndexPtr, RingsPtr, Work);
+end;
+
+function KmPutFile(var V: TKmVolume; WriteBlock: TKmWriteBlockFn; Flush: TKmFlushFn;
+  const Key: TKmHash; Name: PByte; NameLen: Integer; Data: Pointer; Len: LongWord;
+  var Work: TKmCommitWork): Integer;
+begin
+  Result := CommitFile(V, WriteBlock, Flush, Key, Name, NameLen, Data, Len, False, Work);
+end;
+
+function KmRemoveFile(var V: TKmVolume; WriteBlock: TKmWriteBlockFn; Flush: TKmFlushFn;
+  const Key: TKmHash; Name: PByte; NameLen: Integer;
+  var Work: TKmCommitWork): Integer;
+begin
+  Result := CommitFile(V, WriteBlock, Flush, Key, Name, NameLen, nil, 0, True, Work);
 end;
 
 { ---------- відкат ---------- }

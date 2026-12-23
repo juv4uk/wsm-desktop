@@ -124,6 +124,12 @@ PR [#2999](https://github.com/juv4uk/wsm-desktop/pull/2999) злитий 2026-12
 
 Це підсилює **QEMU-FUNCTIONAL блочний рівень VirtIO**, але не додає mount/read/write файлової системи, persistent `/bazar`, атомарного generation switch, install→reboot witness або recovery. AHCI та NVMe в цьому acceptance лишаються read-only; жоден із цих доказів не є H170 storage acceptance.
 
+## Актуалізація 2026-12-23: диски й пам'ять між запусками
+
+Цей розділ має пріоритет над рядками «Storage controllers» і «Файлова система та /bazar» вище.
+
+PR [#3177](https://github.com/juv4uk/wsm-desktop/pull/3177): драйвер AHCI дістав `WRITE DMA EXT` і `FLUSH CACHE EXT` (лише з явним дозволом), а ядро у віртуальній машині тримає лічильник запусків і налаштування в томі «Комори» з `wsm.state` на SATA-диску, коли такого тому на VirtIO нема. Самотест `WSM_AHCI_SELFTEST checks=108 failures=0`; `kernel/qemu-ahci.sh`: `boots=1`, після перезапуску `boots=2`, а на «фізичній» машині (без біта гіпервізора) диск побайтово той самий. NVMe лишається лише для читання. Монтування `/bazar`, установка, recovery й запис на фізичний диск: **NOT_IMPLEMENTED / NOT_TESTED**.
+
 ## Що саме працювало раніше й чому цього недостатньо тепер
 
 | Guix/Linux надавав | Що WSM має надати нативно |

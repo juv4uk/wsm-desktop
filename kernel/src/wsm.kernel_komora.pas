@@ -80,6 +80,13 @@ function WsmKernelKomoraSettingsRead(Buffer: Pointer; Max: LongWord;
   out Len: LongWord): Integer;
 function WsmKernelKomoraSettingsWrite(Data: Pointer; Len: LongWord): Integer;
 
+{ Файли користувача: пакет wsm.home. Обхід викликає Visit для кожного запису. }
+function WsmKernelKomoraHomeEach(Visit: TKmDirVisit; Context: Pointer): Integer;
+{ Створити wsm.home з одним файлом, якщо пакета ще нема. Лише на власному томі
+  системи; наявний пакет не чіпається. }
+function WsmKernelKomoraHomeSeed(const Name: AnsiString; Data: Pointer;
+  Len: LongWord): Integer;
+
 implementation
 
 type
@@ -98,6 +105,7 @@ const
   StatePackage: AnsiString = 'wsm.state';
   BootsName: AnsiString = 'boots';
   SettingsPackage: AnsiString = 'wsm.settings';
+  HomePackage: AnsiString = 'wsm.home';
   SettingsName: AnsiString = 'settings.conf';
   { High(QWord) = 18446744073709551615, тобто рівно 20 десяткових цифр. }
   BootsMaxDigits = 20;
@@ -490,6 +498,37 @@ begin
     Exit(KmErrNoVolume);
   Sha256Buf(@SettingsPackage[1], Length(SettingsPackage), Key);
   Result := PutAndReopen(Key, SettingsName, Data, Len);
+end;
+
+function HomeRoot(out Key: TKmHash; out Root: TKmBlockPtr): Integer;
+begin
+  Sha256Buf(@HomePackage[1], Length(HomePackage), Key);
+  if not VolumeOpen then
+    Exit(KmErrNoVolume);
+  Result := WsmKernelKomoraPackage(Key, Root);
+end;
+
+function WsmKernelKomoraHomeEach(Visit: TKmDirVisit; Context: Pointer): Integer;
+var
+  Key: TKmHash;
+  Root: TKmBlockPtr;
+begin
+  Result := HomeRoot(Key, Root);
+  if Result = KmOk then
+    Result := KmDirEach(Volume, Root, Visit, Context);
+end;
+
+function WsmKernelKomoraHomeSeed(const Name: AnsiString; Data: Pointer;
+  Len: LongWord): Integer;
+var
+  Key: TKmHash;
+  Root: TKmBlockPtr;
+begin
+  if not WsmKernelKomoraStateWritable then
+    Exit(KmErrNoVolume);
+  Result := HomeRoot(Key, Root);
+  if Result = KmErrNotFound then
+    Result := PutAndReopen(Key, Name, Data, Len);
 end;
 
 end.

@@ -49,12 +49,22 @@ const
   KISTOCHKA_MAX_VARIABLES = 512;
   { Межа підпрограм одного юніта. Саме одного: у таблиці лежать
     підпрограми всіх модулів (на них посилаються виклики), але
-    рахуються вони окремо по модулю. }
-  KISTOCHKA_MAX_ROUTINES = 256;
-  { Скільки підпрограм уміщає таблиця на весь прогін. Найбільший юніт
-    компілятора впирається в 256, а модулів у збірці до 32 - 1024 дає
-    запас і лишається явною межею, а не "скільки влізе". }
-  KISTOCHKA_MAX_TOTAL_ROUTINES = 1024;
+    рахуються вони окремо по модулю.
+    Було 256. Самозбір драйвера впирається саме в це число: у
+    kistochka_codegen.pas рівно 256 підпрограм (заміряно лічильником
+    RoutineCount на свіжому main, 24.12.2026), тож будь-яка нова
+    підпрограма в ньому - це ceTooLarge на самозбірі, а FPC такий самий
+    юніт збирає. 512 дає запас на наступний ріст кодогенератора.
+    Межа лишається явною: перевищення дає ceTooLarge, а не тихе обрізання. }
+  KISTOCHKA_MAX_ROUTINES = 512;
+  { Скільки підпрограм уміщає таблиця на весь прогін. Самозбір драйвера
+    має 414 підпрограм у шести модулях (замір тим самим лічильником),
+    а модулів у збірці до 32 - 2048 лишає запас під нову межу юніта й
+    лишається явною межею, а не "скільки влізе". }
+  KISTOCHKA_MAX_TOTAL_ROUTINES = 2048;
+  { Слот тимчасового опису виклику через змінну: на один за останнім
+    можливим індексом справжньої підпрограми (див. Routines). }
+  KISTOCHKA_ROUTINE_SENTINEL = KISTOCHKA_MAX_TOTAL_ROUTINES;
   KISTOCHKA_MAX_LOCALS = 256;
   KISTOCHKA_MAX_PARAMETERS = 16;
   { Скільки аргументів System V передає в регістрах: rdi, rsi, rdx, rcx, r8, r9.
@@ -140,13 +150,17 @@ const
   MaxSigs = 64;
   MaxAggregate = 4194304;
   { Межа статичного масиву - окремо від MaxAggregate. Глобальні змінні в
-    Linux лежать у .bss образу, а не в рамці, тож 4 МБ тут не про стек:
-    стеля .bss - це те, що влазить у власне зображення на диску (нульові
-    сторінки ядро не зберігає). 64 МБ із запасом покривають пул арен
-    драйвера (16 x 3 145 728 = 50 331 648 байтів). }
-  MaxStaticAggregate = 67108864;
+    Linux лежать у .bss образу, а не в рамці, тож 4 МБ тут не про стек.
+    У файлі .bss не займає нічого (p_filesz = 0, нулі дає ядро), тому
+    стеля - не розмір зображення, а лише те, що програма справді може
+    дістати в пам'яті. 256 МБ покривають і пул арен драйвера
+    (16 x 3 145 728 = 50 331 648 байтів), і пул арен звіту
+    (32 x 3 670 028 = 117 440 896 байтів): саме через 64 МБ
+    kistochka_kernel_report.pas не генерувався. Фікстура -
+    kernel_static_aggregate_above_64m. }
+  MaxStaticAggregate = 268435456;
   { Межа всіх глобальних змінних програми разом - те саме .bss. }
-  MaxGlobals = 67108864;
+  MaxGlobals = 268435456;
   MaxFrame = 4194304;
   MaxPoolBytes = 65536;
   MaxPoolFixups = 1024;
@@ -322,6 +336,10 @@ var
   CompilingModule: LongInt;
   Buffer: ^TImage;
   Size: LongInt;
+  { Дескриптор, у який пише поточний Write/WriteLn: 1 - StdOut, 2 - StdErr.
+    Обидва - Text-змінні RTL, яких у підмножині немає, тож ім'я файлу
+    розпізнається в місці виклику, а не як звичайний вираз. }
+  WriteFd: LongInt = 1;
   { Зсув у буфері, де стоїть 8-байтова адреса кінця .bss (mov r15, imm64).
     Адреса відома лише після заголовка, тож поле дописується в кінці.
     -1 - полів немає (ціль UEFI або глобальних змінних не було). }
@@ -339,8 +357,13 @@ var
   GlobalCount: LongInt;
   GlobalSlots: LongInt;
   ArgvSlot: LongInt;
-  { Останній елемент - тимчасовий опис для виклику через змінну. }
-  Routines: array[0..KISTOCHKA_MAX_TOTAL_ROUTINES - 1] of TRoutine;
+  { Останній елемент - тимчасовий опис для виклику через змінну. Він
+    лежить ПОЗА індексами справжніх підпрограм (0..RoutineCount-1).
+    Раніше це був індекс KISTOCHKA_MAX_ROUTINES (256): щойно сумарна
+    кількість підпрограм перевищувала 256, виклик через змінну затирав
+    запис справжньої підпрограми №256, і наступний виклик неї давав
+    ceUnknownName (фікстура kernel_routines_above_256). }
+  Routines: array[0..KISTOCHKA_MAX_TOTAL_ROUTINES] of TRoutine;
   SigRoutines: array[0..MaxSigs - 1] of TRoutine;
   SigCount: LongInt;
   { Виклик через змінну: Invoke бере адресу з цього символу замість call rel32. }
@@ -731,25 +754,59 @@ end;
 function BuiltinIs(Node: TAstNodeId; Spelling: PChar): Boolean; forward;
 
 function TypeByName(Offset, Length: LongInt): TTypeId;
+var
+  First: Char;
 begin
   Result := ttNone;
-  if WordIs(Offset, Length, 'byte') then Result := ttByte
-  else if WordIs(Offset, Length, 'word') then Result := ttWord
-  else if WordIs(Offset, Length, 'longword') then Result := ttLongWord
-  else if WordIs(Offset, Length, 'cardinal') then Result := ttLongWord
-  else if WordIs(Offset, Length, 'qword') then Result := ttQWord
-  else if WordIs(Offset, Length, 'shortint') then Result := ttShortInt
-  else if WordIs(Offset, Length, 'smallint') then Result := ttSmallInt
-  else if WordIs(Offset, Length, 'longint') then Result := ttLongInt
-  else if WordIs(Offset, Length, 'integer') then Result := ttLongInt
-  else if WordIs(Offset, Length, 'int64') then Result := ttInt64
-  else if WordIs(Offset, Length, 'boolean') then Result := ttBoolean
-  else if WordIs(Offset, Length, 'char') then Result := ttChar
-  else if WordIs(Offset, Length, 'ansichar') then Result := ttChar
-  else if WordIs(Offset, Length, 'dword') then Result := ttLongWord
-  else if WordIs(Offset, Length, 'sizeint') then Result := ttInt64
-  else if WordIs(Offset, Length, 'ptrint') then Result := ttInt64
-  else if WordIs(Offset, Length, 'ptruint') then Result := ttQWord;
+  { Спершу відсіюємо за першою літерою й довжиною, як KeywordKind лексера.
+    Раніше це був ланцюжок із 17 викликів WordIs: кожен виклик платив за
+    call, пролог і прохід по слову, а до збігу доходили одиниці. Тепер
+    літера вибирає гілку одним переходом, а довжина - другим, тож до
+    порівняння літер доходять лише кандидати тієї самої довжини.
+    Набір слів, їхні типи й підсумковий ttNone для решти імені ті самі:
+    17 кандидатів звірено побітово з попередньою версією на кожному імені
+    корпусу. Length <= 0 і раніше давало ttNone (WordIs вимагає
+    Spelling[Length] = #0), тож і тут дає його саме вираз. }
+  if Length <= 0 then
+    Exit;
+  First := LowerChar(Text[Offset]);
+  case First of
+    'a': if WordIs(Offset, Length, 'ansichar') then Result := ttChar;
+    'b':
+      case Length of
+        4: if WordIs(Offset, Length, 'byte') then Result := ttByte;
+        7: if WordIs(Offset, Length, 'boolean') then Result := ttBoolean;
+      end;
+    'c':
+      case Length of
+        4: if WordIs(Offset, Length, 'char') then Result := ttChar;
+        8: if WordIs(Offset, Length, 'cardinal') then Result := ttLongWord;
+      end;
+    'd': if WordIs(Offset, Length, 'dword') then Result := ttLongWord;
+    'i':
+      case Length of
+        5: if WordIs(Offset, Length, 'int64') then Result := ttInt64;
+        7: if WordIs(Offset, Length, 'integer') then Result := ttLongInt;
+      end;
+    'l':
+      case Length of
+        7: if WordIs(Offset, Length, 'longint') then Result := ttLongInt;
+        8: if WordIs(Offset, Length, 'longword') then Result := ttLongWord;
+      end;
+    'p':
+      case Length of
+        6: if WordIs(Offset, Length, 'ptrint') then Result := ttInt64;
+        7: if WordIs(Offset, Length, 'ptruint') then Result := ttQWord;
+      end;
+    'q': if WordIs(Offset, Length, 'qword') then Result := ttQWord;
+    's':
+      case Length of
+        7: if WordIs(Offset, Length, 'sizeint') then Result := ttInt64;
+        8: if WordIs(Offset, Length, 'shortint') then Result := ttShortInt
+           else if WordIs(Offset, Length, 'smallint') then Result := ttSmallInt;
+      end;
+    'w': if WordIs(Offset, Length, 'word') then Result := ttWord;
+  end;
 end;
 
 { Тип з вузла akNamedType; ttNone, якщо це не простий вбудований тип. }
@@ -3751,10 +3808,10 @@ begin
     if not FindSymbol(Name, Symbol) or Symbol.IsConst or
        not IsPointerDesc(Symbol.Desc) or (Descs[Symbol.Desc].Sig < 0) then
       Exit;
-    Routines[KISTOCHKA_MAX_ROUTINES] := SigRoutines[Descs[Symbol.Desc].Sig];
+    Routines[KISTOCHKA_ROUTINE_SENTINEL] := SigRoutines[Descs[Symbol.Desc].Sig];
     ViaSymbol := Symbol;
     ViaActive := True;
-    IndirectRoutine := KISTOCHKA_MAX_ROUTINES;
+    IndirectRoutine := KISTOCHKA_ROUTINE_SENTINEL;
     Exit;
   end;
   if Tree^.Nodes[Name].Kind <> akFieldExpression then
@@ -3776,10 +3833,10 @@ begin
     Fail(ceTypeMismatch, Name);
     Exit;
   end;
-  Routines[KISTOCHKA_MAX_ROUTINES] := SigRoutines[Descs[D].Sig];
+  Routines[KISTOCHKA_ROUTINE_SENTINEL] := SigRoutines[Descs[D].Sig];
   Emit($50);                               { push computed callback address }
   ViaValueActive := True;
-  IndirectRoutine := KISTOCHKA_MAX_ROUTINES;
+  IndirectRoutine := KISTOCHKA_ROUTINE_SENTINEL;
 end;
 
 { Підпрограма за іменем; локальна чи глобальна змінна її затуляє. }
@@ -4348,9 +4405,12 @@ end;
   тимчасовий байт: далі його копіює той самий цикл, що й рядок. }
 procedure EmitAnsiConcatOperand(Node: TAstNodeId);
 var
-  Offset: LongInt;
+  Offset, D: LongInt;
 begin
-  if IsCharOperandNode(Node) and (AnsiOperandDesc(Node) = -1) then
+  { AnsiOperandDesc віддає опис будь-якого місця, тож "не AnsiString" -
+    це не "-1", а "не -2 і не IsAnsiDesc". }
+  D := AnsiOperandDesc(Node);
+  if IsCharOperandNode(Node) and (D <> -2) and not IsAnsiDesc(D) then
   begin
     Expression(Node);
     if Failure <> ceNone then
@@ -4735,20 +4795,33 @@ begin
   EmitStringOperand := (D >= 0) and Descs[D].ShortStr;
 end;
 
-{ AnsiString-операнд порівняння: літерал або змінна/параметр AnsiString.
-  Вираз із результатом-рядком і PChar лишаються поза цим шляхом: для них
-  немає ні сталої з заголовком, ні довжини. }
-{ Опис AnsiString-операнда без емісії коду: -2 - рядковий літерал, >= 0 -
-  дескриптор місця або результату функції, -1 - не AnsiString.
+{ Опис операнда без емісії коду: -2 - рядковий літерал, >= 0 - дескриптор
+  місця або результату функції, -1 - ні те, ні те.
 
-  Результат функції тут обов'язковий: без нього `Pick = S` не потрапляв у
-  байтове порівняння й доходив до `cmp` над двома адресами - тихо "різні" для
-  однакових рядків. Це знайшов незалежний розгляд коду, і саме цей випадок
-  тепер покритий фікстурою kernel_ansistring_compare_forms. }
+  Тип тут будь-який, не лише AnsiString: `Items[I]` - масив рядків, а
+  `Numbers[I]` - масив цілих, і обидва мусять дійти сюди, щоб той, хто
+  вибирає шлях, звірив опис із IsAnsiDesc. Хто забуде - відправить цілий
+  елемент масиву в байтове порівняння (так і сталося на першій спробі:
+  `Numbers[0] = Numbers[1]` відмовив).
+
+  Місце розбирається рекурсією по вузлах, а не через Designator: той одразу
+  пише адресу в rax, а тут рішення ще не ухвалене й кодоблок мусить
+  лишитися незмінним.
+
+  Елемент масиву, поле запису й розіменований вказівник тут обов'язкові:
+  без них `Items[I] = Value` у kistochka_kernel_report.pas не потрапляло в
+  байтове порівняння й доходило до запобіжника в Binary - ceTypeMismatch,
+  хоч FPC приймає.
+
+  Результат функції тут обов'язковий теж: без нього `Pick = S` не потрапляв
+  у байтове порівняння й доходив до `cmp` над двома адресами - тихо "різні"
+  для однакових рядків. Це знайшов незалежний розгляд коду, і саме цей
+  випадок тепер покритий фікстурою kernel_ansistring_compare_forms. }
 function AnsiOperandDesc(Node: TAstNodeId): LongInt;
 var
   Symbol: TSymbol;
-  Callee, Routine: LongInt;
+  Callee, Routine, D, I, Offset, Length: LongInt;
+  Child: TAstNodeId;
 begin
   AnsiOperandDesc := -1;
   while (Node >= 0) and (Tree^.Nodes[Node].Kind = akExpression) do
@@ -4761,46 +4834,122 @@ begin
   { Конкатенація в режимі H+ - теж значення AnsiString: інакше `S + T = U`
     і три доданки не потрапляли б у рядковий шлях. }
   if ModuleLongStrings and (Tree^.Nodes[Node].Kind = akBinaryExpression) and
-     (Tree^.Nodes[Node].OperatorCode = Ord(tkPlus)) and
-     ((AnsiOperandDesc(Tree^.Nodes[Node].FirstChild) <> -1) or
-      IsCharOperandNode(Tree^.Nodes[Node].FirstChild)) and
-     ((AnsiOperandDesc(Tree^.Nodes[Node].LastChild) <> -1) or
-      IsCharOperandNode(Tree^.Nodes[Node].LastChild)) then
-    Exit(AnsiStringDesc(Node));
-  if Tree^.Nodes[Node].Kind = akCallExpression then
+     (Tree^.Nodes[Node].OperatorCode = Ord(tkPlus)) then
+  begin
+    D := AnsiOperandDesc(Tree^.Nodes[Node].FirstChild);
+    if (D <> -2) and not IsAnsiDesc(D) and
+       not IsCharOperandNode(Tree^.Nodes[Node].FirstChild) then
+      Exit;
+    D := AnsiOperandDesc(Tree^.Nodes[Node].LastChild);
+    if (D = -2) or IsAnsiDesc(D) or
+       IsCharOperandNode(Tree^.Nodes[Node].LastChild) then
+      Exit(AnsiStringDesc(Node));
+    Exit;
+  end;
+  case Tree^.Nodes[Node].Kind of
+    akIndexExpression:
+      begin
+        { Та сама хода, що в StepIndex: S[i] дає Char, P[i] - ціль
+          вказівника, A[i] - елемент масиву. }
+        D := AnsiOperandDesc(Tree^.Nodes[Node].FirstChild);
+        Child := NextOf(Tree^.Nodes[Node].FirstChild);
+        while (D >= 0) and (Child >= 0) do
+        begin
+          if IsAnsiDesc(D) then
+            D := Ord(ttChar)
+          else if IsPointerDesc(D) and (Descs[D].Target >= 0) then
+            D := Descs[D].Target
+          else if Descs[D].Kind = dkArray then
+            D := Descs[D].Elem
+          else
+            D := -1;
+          Child := NextOf(Child);
+        end;
+        Exit(D);
+      end;
+    akFieldExpression:
+      begin
+        if QualifiedGlobal(Node, Symbol) then
+          Exit(Symbol.Desc);
+        D := AnsiOperandDesc(Tree^.Nodes[Node].FirstChild);
+        if (D >= 0) and (Descs[D].Kind = dkRecord) then
+        begin
+          NameSpan(Tree^.Nodes[Node].LastChild, Offset, Length);
+          for I := Descs[D].FirstField to
+            Descs[D].FirstField + Descs[D].FieldCount - 1 do
+            if SameName(Fields[I].NameOffset, Fields[I].NameLength,
+              Offset, Length) then
+              Exit(Fields[I].Desc);
+        end;
+        Exit;
+      end;
+    akDereferenceExpression:
+      begin
+        D := AnsiOperandDesc(Tree^.Nodes[Node].FirstChild);
+        if (D >= 0) and IsPointerDesc(D) then
+          Exit(Descs[D].Target);
+        Exit;
+      end;
+  end;
+  FillChar(Symbol, SizeOf(Symbol), 0);
+  if Tree^.Nodes[Node].Kind = akIdentifier then
+  begin
+    if FindSymbol(Node, Symbol) then
+    begin
+      if not Symbol.IsConst then
+        AnsiOperandDesc := Symbol.Desc;
+      Exit;
+    end;
+    Callee := Node;
+  end
+  else if Tree^.Nodes[Node].Kind = akCallExpression then
     Callee := Tree^.Nodes[Node].FirstChild
-  else if Tree^.Nodes[Node].Kind = akIdentifier then
-    Callee := Node
   else
     Exit;
-  FillChar(Symbol, SizeOf(Symbol), 0);
-  if (Tree^.Nodes[Node].Kind = akIdentifier) and FindSymbol(Node, Symbol) then
+  { Copy(...) у режимі H+ - теж значення AnsiString: без цього
+    `Copy(S, 1, 3) = 'abc'` не потрапляв у байтове порівняння й доходив до
+    запобіжника в Binary - ceTypeMismatch, хоч FPC приймає. }
+  if BuiltinIs(Callee, 'copy') then
   begin
-    if (not Symbol.IsConst) and (Symbol.Desc >= 0) and IsAnsiDesc(Symbol.Desc) then
-      AnsiOperandDesc := Symbol.Desc;
+    Child := Tree^.Nodes[Callee].NextSibling;
+    if Child >= 0 then
+    begin
+      D := AnsiOperandDesc(Child);
+      if (D = -2) or IsAnsiDesc(D) then
+        Exit(AnsiStringDesc(Node));
+    end;
     Exit;
   end;
   { Ім'я функції без дужок або виклик: беремо опис результату. }
   Routine := CalledRoutine(Callee);
-  if (Routine >= 0) and (not Routines[Routine].ResultByRef) and
-     IsAnsiDesc(Routines[Routine].ResultDesc) then
+  if (Routine >= 0) and (not Routines[Routine].ResultByRef) then
     AnsiOperandDesc := Routines[Routine].ResultDesc;
 end;
 
 function IsAnsiOperand(Node: TAstNodeId): Boolean;
+var
+  D: LongInt;
 begin
-  IsAnsiOperand := AnsiOperandDesc(Node) <> -1;
+  D := AnsiOperandDesc(Node);
+  IsAnsiOperand := (D = -2) or IsAnsiDesc(D);
 end;
 
 { Вказівник на дані AnsiString-операнда в rax. nil замінюємо сталою
   порожнього рядка: у FPC порожній і nil - те саме, а читати [nil-8] не
   можна. False - операнд не AnsiString (нічого не емітовано). }
 function EmitAnsiOperand(Node: TAstNodeId): Boolean;
+const
+  { Блок результату Copy: той самий, що в конкатенації - заголовок 24
+    байти, дані й термінатор. Довше за 231 байт обрізаємо. }
+  AnsiCopyBlock = 256;
+  AnsiCopyDataMax = AnsiCopyBlock - 25;
 var
   Inner: TAstNodeId;
   Offset: LongInt;
   E: TExpr;
   NotNil: LongInt;
+  Callee, Source, IndexNode, CountNode: TAstNodeId;
+  D, ClampIndex, ClampCount, ClampMax, Beyond, NoneCount, Done: LongInt;
 begin
   EmitAnsiOperand := False;
   Inner := Node;
@@ -4815,6 +4964,125 @@ begin
     if Failure <> ceNone then
       Exit;
     LoadPoolAddress(Offset, Inner);
+    EmitAnsiOperand := Failure = ceNone;
+    Exit;
+  end;
+  { Copy(S, Index, Count) у режимі H+: FPC дає НОВИЙ рядок, а не вікно в
+    старий, тож копіюємо байти в блок із тим самим заголовком, що в
+    конканації: кодова сторінка, розмір елемента, лічильник посилань -1
+    (статичний блок) і 64-бітна довжина. Результат - вказівник на дані в
+    rax, як у літерала з пулу, тож присвоєння AnsiString лишається одним
+    записом восьми байтів.
+
+    Окремий блок на кожен Copy тут безпечний, на відміну від ShortString:
+    результат не пишеться в місце призначення, а береться з арени, тож два
+    Copy в одному виразі не залежать один від одного.
+
+    Семантика - як у FPC: Index < 1 зводиться до 1, Count <= 0 або
+    Index > Length(S) дають порожній рядок, Count обрізається до
+    Length(S) - Index + 1, а без Count копіюється все до кінця рядка. }
+  if (Tree^.Nodes[Inner].Kind = akCallExpression) and
+     (Tree^.Nodes[Inner].FirstChild >= 0) and
+     BuiltinIs(Tree^.Nodes[Inner].FirstChild, 'copy') then
+  begin
+    EmitAnsiOperand := False;
+    Callee := Tree^.Nodes[Inner].FirstChild;
+    Source := Tree^.Nodes[Callee].NextSibling;
+    IndexNode := -1;
+    CountNode := -1;
+    if Source >= 0 then
+      IndexNode := Tree^.Nodes[Source].NextSibling;
+    if IndexNode >= 0 then
+      CountNode := Tree^.Nodes[IndexNode].NextSibling;
+    if (IndexNode < 0) or
+       ((CountNode >= 0) and (Tree^.Nodes[CountNode].NextSibling >= 0)) then
+    begin
+      Fail(ceTypeMismatch, Inner);
+      Exit;
+    end;
+    { Джерело мусить бути AnsiString: інакше це ShortString, і його Copy
+      лишається на шляху призначення. }
+    D := AnsiOperandDesc(Source);
+    if (D <> -2) and not IsAnsiDesc(D) then
+      Exit;
+    if not EmitAnsiOperand(Source) then
+      Exit;
+    Emit($50);                             { push rax: джерело }
+    E := Expression(IndexNode);
+    if Failure <> ceNone then
+      Exit;
+    if not ClassIsInt(E.Cls) then
+    begin
+      Fail(ceTypeMismatch, IndexNode);
+      Exit;
+    end;
+    Emit($50);                             { push rax: Index }
+    if CountNode >= 0 then
+    begin
+      E := Expression(CountNode);
+      if Failure <> ceNone then
+        Exit;
+      if not ClassIsInt(E.Cls) then
+      begin
+        Fail(ceTypeMismatch, CountNode);
+        Exit;
+      end;
+      Emit3($48, $89, $C2);                { mov rdx, rax: Count }
+    end;
+    Emit($59);                             { pop rcx: Index }
+    Emit($5E);                             { pop rsi: джерело }
+    Emit4($4C, $8B, $46, $F8);             { mov r8, [rsi-8]: Length(S) }
+    Emit4($48, $83, $F9, $01);             { cmp rcx, 1 }
+    ClampIndex := Jump($0F, $8D);          { jge: Index уже >= 1 }
+    Emit($B9); EmitNumber(1, 4);           { mov ecx, 1 }
+    Land(ClampIndex);
+    Emit3($4D, $89, $C1);                  { mov r9, r8 }
+    Emit3($49, $29, $C9);                  { sub r9, rcx }
+    Emit3($49, $FF, $C1);                  { inc r9: Length - Index + 1 }
+    Beyond := Jump($0F, $8E);              { jle: за кінцем рядка }
+    if CountNode >= 0 then
+    begin
+      Emit3($4C, $39, $CA);                { cmp rdx, r9 }
+      ClampCount := Jump($0F, $8E);        { jle: Count менший за лишок }
+      Emit3($4C, $89, $CA);                { mov rdx, r9 }
+      Land(ClampCount);
+    end
+    else
+      Emit3($4C, $89, $CA);                { mov rdx, r9: все до кінця }
+    Emit3($48, $81, $FA);                  { cmp rdx, межа блока }
+    EmitNumber(AnsiCopyDataMax, 4);
+    ClampMax := Jump($0F, $8E);            { jle: уже вміщується }
+    Emit($BA);                             { mov edx, межа блока }
+    EmitNumber(AnsiCopyDataMax, 4);
+    Land(ClampMax);
+    Emit3($48, $85, $D2);                  { test rdx, rdx }
+    NoneCount := Jump($0F, $8E);           { jle: Count <= 0 }
+    Offset := AllocTemp(AnsiCopyBlock);
+    if Offset < 0 then
+    begin
+      Fail(ceTooLarge, Inner);
+      Exit;
+    end;
+    EmitTempAddress(Offset);               { rax: заголовок блока }
+    Emit3($48, $C7, $00);                  { mov qword [rax], 0 }
+    EmitNumber(0, 4);
+    Emit4($C6, $40, $02, $01);             { mov byte [rax+2], 1: розмір елемента }
+    Emit4($48, $C7, $40, $08);             { mov qword [rax+8], -1: посилань -1 }
+    EmitNumber($FFFFFFFF, 4);
+    Emit4($48, $89, $50, $10);             { mov [rax+16], rdx: довжина }
+    Emit4($48, $8D, $78, $18);             { lea rdi, [rax+24]: дані }
+    Emit4($48, $8D, $74, $0E);             { lea rsi, [rsi+rcx] }
+    Emit($FF);                             { disp8 -1: байт Index, з одиниці }
+    Emit3($48, $89, $D1);                  { mov rcx, rdx }
+    Emit2($F3, $A4);                       { rep movsb }
+    Emit4($48, $8D, $40, $18);             { lea rax, [rax+24]: дані результату }
+    Done := Jump($E9, 0);
+    Land(Beyond);
+    Land(NoneCount);
+    Offset := AnsiEmptyOffset(Inner);
+    if Failure = ceNone then
+      LoadPoolAddress(Offset, Inner);
+    Land(Done);
     EmitAnsiOperand := Failure = ceNone;
     Exit;
   end;
@@ -5745,10 +6013,12 @@ end;
   до цього скаляра, а не власна, нічим не перевірена семантика.
 
   Окремої підпрограми під пошук переліку немає навмисно:
-  `kistochka_codegen.pas` уже впритул до `KISTOCHKA_MAX_ROUTINES`, і нова
-  підпрограма в ньому - це ceTooLarge на самозборі драйвера, а не привід
-  піднімати межу (див. DeclareConstPointer). Тому перевірка імені стоїть
-  у тих двох місцях, де вона справді потрібна. }
+  `kistochka_codegen.pas` мав рівно 256 підпрограм при старій межі
+  `KISTOCHKA_MAX_ROUTINES`, і нова підпрограма в ньому - це ceTooLarge
+  на самозборі драйвера. Межу піднято до 512 окремо
+  (фікстура kernel_routines_above_256), але нових підпрограм тут
+  усе одно не заводимо: перевірка імені стоїть у тих двох місцях,
+  де вона справді потрібна. }
 function CastExpression(Node: TAstNodeId; Callee: TAstNodeId): TExpr;
 var
   Argument: TAstNodeId;
@@ -6015,11 +6285,27 @@ begin
         Callee := Tree^.Nodes[Node].FirstChild;
         if BuiltinIs(Callee, 'copy') then
         begin
-          { Copy підтримана лише там, де відоме призначення: `X := Copy(...)`
-            і `Exit(Copy(...))`. Окремий буфер під результат зробив би два
-            Copy в одному виразі тихо залежними один від одного. }
-          Fail(ceUnsupported, Node);
-          Exit;
+          { Copy для AnsiString обчислюється в будь-якому виразі: блок
+            результату береться з тимчасової арени, а не з місця
+            призначення. ShortString лишається на шляху призначення: там
+            Copy пише прямо в нього, і окремий буфер зробив би два Copy в
+            одному виразі тихо залежними один від одного. }
+          if AnsiOperandDesc(Node) >= 0 then
+          begin
+            if EmitAnsiOperand(Node) then
+              Result := ExprOfDesc(AnsiStringDesc(Node))
+            else
+            begin
+              if Failure = ceNone then
+                Fail(ceTypeMismatch, Node);
+              Exit;
+            end;
+          end
+          else
+          begin
+            Fail(ceUnsupported, Node);
+            Exit;
+          end;
         end
         else if NameIs(Callee, 'ord') or NameIs(Callee, 'chr') or
            BuiltinIs(Callee, 'low') or BuiltinIs(Callee, 'high') or
@@ -6201,11 +6487,11 @@ end;
 
 { ---------- вбудовані Write і WriteLn ---------- }
 
-{ Записати Length байтів за адресою в rsi у stdout: write(1, rsi, Length). }
+{ Записати Length байтів за адресою в rsi у WriteFd: write(fd, rsi, Length). }
 procedure EmitWriteSyscall(Length: LongInt);
 begin
   Emit($BA); EmitNumber(QWord(Length), 4);   { mov edx, Length }
-  Emit($BF); EmitNumber(1, 4);               { mov edi, 1 }
+  Emit($BF); EmitNumber(QWord(WriteFd), 4);  { mov edi, WriteFd }
   Emit($B8); EmitNumber(1, 4);               { mov eax, 1 - write }
   Emit2($0F, $05);                           { syscall }
 end;
@@ -6264,7 +6550,7 @@ begin
   Emit3($4C, $89, $CE);                      { mov rsi, r9 - початок цифр }
   Emit3($4C, $89, $C2);                      { mov rdx, r8 - кінець буфера }
   Emit3($48, $29, $F2);                      { sub rdx, rsi - довжина }
-  Emit($BF); EmitNumber(1, 4);               { mov edi, 1 }
+  Emit($BF); EmitNumber(QWord(WriteFd), 4);               { mov edi, WriteFd }
   Emit($B8); EmitNumber(1, 4);               { mov eax, 1 }
   Emit2($0F, $05);                           { syscall }
   Emit4($48, $83, $C4, 40);                  { add rsp, 40 }
@@ -6276,7 +6562,7 @@ begin
   Emit3($0F, $B6, $10);                      { movzx edx, byte [rax] }
   Emit3($48, $FF, $C0);                      { inc rax - байти йдуть за [0] }
   Emit3($48, $89, $C6);                      { mov rsi, rax }
-  Emit($BF); EmitNumber(1, 4);               { mov edi, 1 }
+  Emit($BF); EmitNumber(QWord(WriteFd), 4);               { mov edi, WriteFd }
   Emit($B8); EmitNumber(1, 4);               { mov eax, 1 }
   Emit2($0F, $05);                           { syscall }
 end;
@@ -6291,7 +6577,7 @@ begin
   Skip := Jump($0F, $84);                    { je Skip - nil }
   Emit4($48, $8B, $50, $F8);                 { mov rdx, [rax-8] }
   Emit3($48, $89, $C6);                      { mov rsi, rax }
-  Emit($BF); EmitNumber(1, 4);               { mov edi, 1 }
+  Emit($BF); EmitNumber(QWord(WriteFd), 4);               { mov edi, WriteFd }
   Emit($B8); EmitNumber(1, 4);               { mov eax, 1 - write }
   Emit2($0F, $05);                           { syscall }
   Land(Skip);
@@ -6311,7 +6597,7 @@ begin
   Emit3($48, $FF, $C2);                      { inc rdx }
   JumpBack($E9, 0, Again);                   { jmp - наступний байт }
   Land(Done);
-  Emit($BF); EmitNumber(1, 4);               { mov edi, 1 }
+  Emit($BF); EmitNumber(QWord(WriteFd), 4);               { mov edi, WriteFd }
   Emit($B8); EmitNumber(1, 4);               { mov eax, 1 - write }
   Emit2($0F, $05);                           { syscall }
 end;
@@ -6323,7 +6609,7 @@ begin
   Emit3($88, $04, $24);                      { mov [rsp], al }
   Emit3($48, $89, $E6);                      { mov rsi, rsp }
   Emit($BA); EmitNumber(1, 4);               { mov edx, 1 }
-  Emit($BF); EmitNumber(1, 4);               { mov edi, 1 }
+  Emit($BF); EmitNumber(QWord(WriteFd), 4);               { mov edi, WriteFd }
   Emit($B8); EmitNumber(1, 4);               { mov eax, 1 }
   Emit2($0F, $05);                           { syscall }
   Emit4($48, $83, $C4, 8);                   { add rsp, 8 }
@@ -6386,7 +6672,27 @@ begin
     Fail(ceUnsupported, Node);
     Exit;
   end;
+  WriteFd := 1;
   Arg := Argument;
+  { Перший аргумент може бути файлом виводу: WriteLn(StdErr, X). StdErr і
+    StdOut - це Text-змінні RTL, а Text у підмножині немає, тож як звичайний
+    вираз ім'я дійшло б до Designator і дало б ceUnknownName. Приймаємо саме
+    ці два імені тут, як імена файлів, і пишемо в їхні дескриптори. }
+  if Arg >= 0 then
+  begin
+    Inner := Arg;
+    while (Inner >= 0) and (Tree^.Nodes[Inner].Kind = akExpression) do
+      Inner := Tree^.Nodes[Inner].LastChild;
+    if (Inner >= 0) and (Tree^.Nodes[Inner].Kind = akIdentifier) then
+    begin
+      if NameIs(Inner, 'stderr') or NameIs(Inner, 'stdout') then
+      begin
+        if NameIs(Inner, 'stderr') then
+          WriteFd := 2;
+        Arg := Tree^.Nodes[Arg].NextSibling;
+      end;
+    end;
+  end;
   while (Arg >= 0) and (Failure = ceNone) do
   begin
     Inner := Arg;
@@ -8047,9 +8353,9 @@ end;
   Сюди ж іде типізована стала AnsiString `const C: string = '...'` у режимі
   H+: розкладка змінної - ті самі вісім байтів-вказівник, а заголовок із
   довжиною лежить у пулі перед даними. Окремої підпрограми не заводимо:
-  `kistochka_codegen.pas` уже впритул до `KISTOCHKA_MAX_ROUTINES` (256), і
-  нова підпрограма в ньому - це ceTooLarge на самозборі драйвера, а не
-  привід піднімати межу. }
+  `kistochka_codegen.pas` мав рівно 256 підпрограм при старій межі
+  `KISTOCHKA_MAX_ROUTINES` (тепер 512), і нова підпрограма в ньому - це
+  ceTooLarge на самозборі драйвера. }
 procedure DeclareConstPointer(Name: TAstNodeId; D: LongInt;
   Value: TAstNodeId);
 var
@@ -8419,7 +8725,7 @@ begin
     { Межа перевіряється лише тут, де справді виділяють новий слот:
       повторний захід у наявну заготівку (прохід тіл після проходу
       заголовків) нового запису не робить, і відхиляти його означало б
-      втратити юніт із рівно 256 підпрограмами. }
+      втратити юніт із рівно KISTOCHKA_MAX_ROUTINES підпрограмами. }
     if RoutineCount - ModuleRoutineStart >= KISTOCHKA_MAX_ROUTINES then
     begin
       Fail(ceTooLarge, Node);

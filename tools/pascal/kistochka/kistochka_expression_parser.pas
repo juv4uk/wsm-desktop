@@ -65,7 +65,7 @@ type
     Depth: LongInt;
   end;
 
-function TokenEnd(const Token: TToken): LongInt;
+function TokenEnd(const Token: TToken): LongInt; inline;
 begin
   TokenEnd := Token.Offset + Token.Length;
 end;
@@ -110,11 +110,25 @@ begin
 end;
 
 procedure Advance(var P: TExpressionParser);
+var
+  Tmp: TToken;
 begin
   if P.Failed then
     Exit;
 
-  P.Current := LexerNext(P.Lexer);
+  { Присвоєння запису цілком FPC 3.2.2 згортає в rep movsq на 32 байти, і
+    початкові такти rep коштують дорожче за самі переноси: те саме вже
+    зроблено в kistochka_parser.pas (Advance). Поля TToken - прості LongInt
+    і QWord без керованих типів, тож поштучне присвоєння дає ті самі байти
+    в P.Current без rep. Поведінка та сама: ті самі шість полів у тому
+    самому порядку. }
+  Tmp := LexerNext(P.Lexer);
+  P.Current.Kind := Tmp.Kind;
+  P.Current.Offset := Tmp.Offset;
+  P.Current.Length := Tmp.Length;
+  P.Current.Line := Tmp.Line;
+  P.Current.Column := Tmp.Column;
+  P.Current.NumberValue := Tmp.NumberValue;
   if P.Current.Kind = tkInvalid then
     SetFailure(P, epeLexical)
   else if P.Current.Kind = tkForbidden then
@@ -150,7 +164,7 @@ begin
     SetAstFailure(P);
 end;
 
-function IsTermOperator(Kind: TTokenKind): Boolean;
+function IsTermOperator(Kind: TTokenKind): Boolean; inline;
 begin
   { tkSlash - ділення `/`. Розбір його приймає (FPC-синтаксис), а
     цілочисельний кодогенератор відмовляє ceUnsupported. }
@@ -159,13 +173,13 @@ begin
     (Kind = tkShl) or (Kind = tkShr);
 end;
 
-function IsSimpleOperator(Kind: TTokenKind): Boolean;
+function IsSimpleOperator(Kind: TTokenKind): Boolean; inline;
 begin
   IsSimpleOperator := (Kind = tkPlus) or (Kind = tkMinus) or
     (Kind = tkOr) or (Kind = tkXor);
 end;
 
-function IsRelationalOperator(Kind: TTokenKind): Boolean;
+function IsRelationalOperator(Kind: TTokenKind): Boolean; inline;
 begin
   IsRelationalOperator := (Kind = tkEqual) or (Kind = tkNotEqual) or
     (Kind = tkLess) or (Kind = tkLessEqual) or

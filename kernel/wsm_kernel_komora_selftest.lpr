@@ -432,6 +432,35 @@ end;
 
 { Налаштування стола: те, чим #3108 зробив «переживають перезавантаження».
   Досі цей шлях не мав жодної перевірки. }
+function CountEntry(Context: Pointer; const E: TKmDirEntry): Boolean;
+begin
+  Inc(PLongInt(Context)^);
+  Result := True;
+end;
+
+procedure CheckHome;
+var
+  Text: AnsiString;
+  Count: LongInt;
+  Boots: QWord;
+begin
+  LoadStateVolume('1', 'canvas=960x540');
+  Text := 'hello';
+  Check('home is absent before the first seed',
+    WsmKernelKomoraHomeEach(@CountEntry, @Count) = KmErrNotFound);
+  Check('boot count proves the volume', WsmKernelKomoraCountBoot(Boots) = KmOk);
+  Check('home seed creates the package',
+    WsmKernelKomoraHomeSeed('a.txt', @Text[1], Length(Text)) = KmOk);
+  Count := 0;
+  Check('home lists the seeded file',
+    (WsmKernelKomoraHomeEach(@CountEntry, @Count) = KmOk) and (Count = 1));
+  Check('a second seed leaves the package alone',
+    WsmKernelKomoraHomeSeed('b.txt', @Text[1], Length(Text)) = KmOk);
+  Count := 0;
+  Check('home still has one file',
+    (WsmKernelKomoraHomeEach(@CountEntry, @Count) = KmOk) and (Count = 1));
+end;
+
 procedure CheckSettings;
 var
   Buffer: array[0..8191] of Byte;
@@ -649,6 +678,7 @@ begin
   CheckBootsCounter;
   CheckPartitionLookup;
   CheckSettings;
+  CheckHome;
   CheckWriteFailures(False);
   CheckWriteFailures(True);
 

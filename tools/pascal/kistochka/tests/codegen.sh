@@ -190,6 +190,12 @@ for source in "$fixtures"/*.pas "$fixtures"/*.pas.txt "$fixtures"/modules/*.pas 
           expected=0; LC_ALL=$runtime_locale "$work/$name.fpc" alpha beta >"$work/$name.fpc.out" 2>/dev/null || expected=$?
           actual=0; LC_ALL=$runtime_locale "$work/$name.k" alpha beta >"$work/$name.k.out" 2>/dev/null || actual=$?
           ;;
+        kernel_stderr_writeln)
+          # WriteLn(StdErr, ...) пише в дескриптор 2: stderr тримаємо окремо й
+          # звіряємо, а не відкидаємо в /dev/null, як решта фікстур.
+          expected=0; LC_ALL=$runtime_locale "$work/$name.fpc" >"$work/$name.fpc.out" 2>"$work/$name.fpc.err" || expected=$?
+          actual=0; LC_ALL=$runtime_locale "$work/$name.k" >"$work/$name.k.out" 2>"$work/$name.k.err" || actual=$?
+          ;;
         *)
           expected=0; LC_ALL=$runtime_locale "$work/$name.fpc" >"$work/$name.fpc.out" 2>/dev/null || expected=$?
           actual=0; LC_ALL=$runtime_locale "$work/$name.k" >"$work/$name.k.out" 2>/dev/null || actual=$?
@@ -266,6 +272,18 @@ PASCAL
         echo "  Кісточка: $(od -c "$work/$name.k.out" | head -5)"
         exit 1
       fi
+      case $name in
+        kernel_stderr_writeln)
+          if ! cmp -s "$work/$name.fpc.err" "$work/$name.k.err"; then
+            echo "FAIL: $name - вивід у stderr різниться"
+            echo "  FPC:      $(od -c "$work/$name.fpc.err" | head -5)"
+            echo "  Кісточка: $(od -c "$work/$name.k.err" | head -5)"
+            exit 1
+          fi
+          [ -s "$work/$name.k.err" ] || { echo "FAIL: $name - stderr порожній, дескриптор не перевірено"; exit 1; }
+          [ -s "$work/$name.k.out" ] || { echo "FAIL: $name - stdout порожній, StdOut не перевірено"; exit 1; }
+          ;;
+      esac
       fpc_bytes=$(wc -c <"$work/$name.fpc")
       k_bytes=$(wc -c <"$work/$name.k")
       case $name in

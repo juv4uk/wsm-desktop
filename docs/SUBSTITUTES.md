@@ -2,6 +2,8 @@
 
 <!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
+> **АРХІВ / LEGACY - стан 2026-12-23.** Документ описує попередню лінію на GNU Guix System/Linux. Вона не є активною системою, збіркою чи пакетним менеджером; команди звідси не виконувати. Чинне: [README](../README.md), [ROADMAP](ROADMAP.md).
+
 - Workflow: `.github/workflows/substitutes.yml`
 - Маніфест пакетів: `drivers/profiles/h170-free-packages.scm`
 - Lock Guix: `channels.lock.scm` (лише офіційний канал Guix)

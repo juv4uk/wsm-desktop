@@ -128,6 +128,7 @@ never_koi8u() {
 "$DISKTOOL" make "$OUT/scratch.disk"
 run scratch "$OUT/scratch.disk" ""
 need scratch 'WSM-K1 EXCEPTIONS=READY' 'kernel reached exception handlers before the probe'
+need scratch 'WSM-K2 NULL=guarded' 'page zero is not mapped: a nil access faults'
 need_koi8u scratch 'WSM-K6 WINDOW line=Диск 00:03.0: читання, запис$' 'the line the System window shows names the disk and what was proven'
 need scratch 'WSM-K6 VIRTIO-BLK found pci=00:0[0-9a-f]\.0' 'virtio-blk found by PCI discovery'
 need scratch 'WSM-K6 VIRTIO-BLK mmio pml4=[0-9]+ common=0x[0-9a-f]{16} notify=0x[0-9a-f]{16} mult=[0-9]+' 'BAR regions mapped and reported'
@@ -199,7 +200,8 @@ run state "$OUT/state.disk" ""
 need state 'WSM-K5 KOMORA boots=1' 'first boot committed a new generation'
 cp "$OUT/state.serial.txt" "$OUT/state-first.serial.txt"
 run state "$OUT/state.disk" ""
-need state 'WSM-K5 KOMORA status=opened generation=2 ' 'second boot opened the generation the first one wrote'
+need state 'WSM-K5 KOMORA status=opened generation=3 ' 'second boot opened the generations the first one wrote (boots and home)'
+need state 'WSM-K5 FILES count=1' 'the home file is still there'
 need state 'WSM-K5 KOMORA boots=2' 'the counter survived the reboot'
 never state 'WSM-EXCEPTION' 'no CPU exception while writing Komora'
 
