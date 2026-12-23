@@ -2,6 +2,8 @@
 
 <!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
+> **АРХІВ / LEGACY - стан 2026-12-23.** Документ описує попередню лінію на GNU Guix System/Linux. Вона не є активною системою, збіркою чи пакетним менеджером; команди звідси не виконувати. Чинне: [README](../../README.md), [ROADMAP](../ROADMAP.md).
+
 - Статус: дослідження завершено на рівні upstream/source audit; runtime/build validation не виконано.
 - Issue: [#530](https://github.com/juv4uk/wsm-desktop/issues/530).
 - Дата перевірки: 2026-11-27.
