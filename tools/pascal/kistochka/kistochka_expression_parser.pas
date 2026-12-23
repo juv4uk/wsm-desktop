@@ -65,7 +65,7 @@ type
     Depth: LongInt;
   end;
 
-function TokenEnd(const Token: TToken): LongInt;
+function TokenEnd(const Token: TToken): LongInt; inline;
 begin
   TokenEnd := Token.Offset + Token.Length;
 end;
@@ -150,7 +150,7 @@ begin
     SetAstFailure(P);
 end;
 
-function IsTermOperator(Kind: TTokenKind): Boolean;
+function IsTermOperator(Kind: TTokenKind): Boolean; inline;
 begin
   { tkSlash - ділення `/`. Розбір його приймає (FPC-синтаксис), а
     цілочисельний кодогенератор відмовляє ceUnsupported. }
@@ -159,13 +159,13 @@ begin
     (Kind = tkShl) or (Kind = tkShr);
 end;
 
-function IsSimpleOperator(Kind: TTokenKind): Boolean;
+function IsSimpleOperator(Kind: TTokenKind): Boolean; inline;
 begin
   IsSimpleOperator := (Kind = tkPlus) or (Kind = tkMinus) or
     (Kind = tkOr) or (Kind = tkXor);
 end;
 
-function IsRelationalOperator(Kind: TTokenKind): Boolean;
+function IsRelationalOperator(Kind: TTokenKind): Boolean; inline;
 begin
   IsRelationalOperator := (Kind = tkEqual) or (Kind = tkNotEqual) or
     (Kind = tkLess) or (Kind = tkLessEqual) or
