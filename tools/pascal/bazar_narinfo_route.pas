@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 {
   Куди віддавати запит кеша замінників. Це чиста частина майбутнього
   сервера narinfo: сокетів не торкається, тому її можна перевірити.

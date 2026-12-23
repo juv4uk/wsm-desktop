@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 { wsm_komora_walk: обхід тому "Комори" через читач для тестів і хостового інструмента: перелік пакетів і вмісту у текстовому вигляді, що збігається з еталоном збирача (KbListing). }
 {$mode objfpc}{$H+}{$CODEPAGE UTF8}
 unit wsm_komora_walk;

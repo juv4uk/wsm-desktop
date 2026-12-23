@@ -1,6 +1,6 @@
 #!/bin/sh
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
-# SPDX-FileCopyrightText: 2026 WSM Desktop authors
+# SPDX-FileCopyrightText: 2026 AHAPXICT
 #
 # ADR 0044, P2: програми лежать у /bazar. `wsm-komora populate-cache` бере пакети з кешу bazar/
 # (index.txt, narinfo, nar/*.nar.xz), перевіряє їх, розгортає й записує в розділ /bazar GPT-образу.

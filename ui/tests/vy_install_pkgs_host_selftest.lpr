@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 { Самотест host-читача пакетів (#1654): справжня тека з system.manifest, index.txt, narinfo і NAR
   проходить огляд і потрапляє в докази вікна; пошкоджена тека стає відмовою з причиною.
 

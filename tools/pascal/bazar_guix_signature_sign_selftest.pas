@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 VOLNOSTI authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 { Інтеграційний самотест FPC keygen/sign Guix narinfo через libgcrypt. }
 program bazar_guix_signature_sign_selftest;
 

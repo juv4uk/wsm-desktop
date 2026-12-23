@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 { Самотест wsm_komora_commit: запис, заміна, багато поколінь, зникнення живлення
   на кожному записі (зокрема з наполовину записаним блоком), відкат на старше
   покоління і великі файли з деревом хешів. Том у пам'яті. }
