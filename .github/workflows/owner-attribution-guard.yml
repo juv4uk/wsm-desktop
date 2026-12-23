@@ -1,0 +1,81 @@
+name: Owner attribution guard
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  attribution:
+    name: Reject machine authorship and co-authorship
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+
+      - name: Check new commit metadata
+        shell: bash
+        env:
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+          PUSH_HEAD: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+
+          if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
+            base="$PR_BASE"
+            head="$PR_HEAD"
+          else
+            base="$PUSH_BEFORE"
+            head="$PUSH_HEAD"
+          fi
+
+          if [[ -z "$base" || "$base" =~ ^0+$ ]]; then
+            base="$(git rev-parse "${head}^" 2>/dev/null || true)"
+          fi
+
+          if [[ -z "$base" ]]; then
+            echo "No earlier commit exists; nothing to inspect."
+            exit 0
+          fi
+
+          git cat-file -e "${base}^{commit}"
+          git cat-file -e "${head}^{commit}"
+
+          machine_identity='(^|[^[:alnum:]])(claude|codex|chatgpt|copilot|gemini|cursor|vyakarana|wsm[-[:space:]]agent|agent)([^[:alnum:]]|$)|noreply@anthropic\\.com|noreply@openai\\.com'
+          failed=0
+          mapfile -t commits < <(git rev-list "$base..$head")
+
+          for commit in "${commits[@]}"; do
+            identities="$(git show -s --format='%an <%ae>%n%cn <%ce>' "$commit")"
+            body="$(git show -s --format='%B' "$commit")"
+
+            if printf '%s\\n' "$identities" | grep -Eiq "$machine_identity"; then
+              echo "::error title=Machine commit identity::Commit $commit names an AI tool or agent as author/committer."
+              failed=1
+            fi
+
+            if printf '%s\\n' "$body" | grep -Eiq "^[[:space:]]*Co-authored-by:.*($machine_identity)"; then
+              echo "::error title=Machine co-author::Commit $commit attributes authorship to an AI tool or agent."
+              failed=1
+            fi
+
+            if printf '%s\\n' "$body" | grep -Eiq '^[[:space:]]*Generated-by:'; then
+              echo "::error title=Generated-by trailer::Commit $commit contains a prohibited Generated-by trailer."
+              failed=1
+            fi
+          done
+
+          if [[ "$failed" -ne 0 ]]; then
+            echo "Use the owner's GitHub account for project commits. AI tools are instruments, not authors or co-authors."
+            exit 1
+          fi
+
+          echo "New commits contain no detected machine authorship or co-authorship."
