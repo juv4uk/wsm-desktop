@@ -49,7 +49,7 @@ jobs:
           git cat-file -e "${base}^{commit}"
           git cat-file -e "${head}^{commit}"
 
-          machine_identity='(^|[^[:alnum:]])(claude|codex|chatgpt|copilot|gemini|cursor|vyakarana|wsm[-[:space:]]agent|agent)([^[:alnum:]]|$)|noreply@anthropic\\.com|noreply@openai\\.com'
+          machine_identity='(^|[^[:alnum:]])(claude|codex|chatgpt|copilot|gemini|cursor|vyakarana|wsm[-[:space:]]agent|agent)([^[:alnum:]]|$)|noreply@anthropic\.com|noreply@openai\.com'
           failed=0
           mapfile -t commits < <(git rev-list "$base..$head")
 
@@ -57,17 +57,17 @@ jobs:
             identities="$(git show -s --format='%an <%ae>%n%cn <%ce>' "$commit")"
             body="$(git show -s --format='%B' "$commit")"
 
-            if printf '%s\\n' "$identities" | grep -Eiq "$machine_identity"; then
+            if printf '%s\n' "$identities" | grep -Eiq "$machine_identity"; then
               echo "::error title=Machine commit identity::Commit $commit names an AI tool or agent as author/committer."
               failed=1
             fi
 
-            if printf '%s\\n' "$body" | grep -Eiq "^[[:space:]]*Co-authored-by:.*($machine_identity)"; then
+            if printf '%s\n' "$body" | grep -Eiq "^[[:space:]]*Co-authored-by:.*($machine_identity)"; then
               echo "::error title=Machine co-author::Commit $commit attributes authorship to an AI tool or agent."
               failed=1
             fi
 
-            if printf '%s\\n' "$body" | grep -Eiq '^[[:space:]]*Generated-by:'; then
+            if printf '%s\n' "$body" | grep -Eiq '^[[:space:]]*Generated-by:'; then
               echo "::error title=Generated-by trailer::Commit $commit contains a prohibited Generated-by trailer."
               failed=1
             fi
