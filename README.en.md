@@ -1,5 +1,7 @@
 # WSM Desktop - "Vyshnia"
 
+**Author:** [AHAPXICT](https://github.com/juv4uk)
+
 > English translation. The canonical document is [README.md](README.md);
 > in any disagreement the Ukrainian text wins.
 
@@ -52,6 +54,8 @@ Decisions: [ADR 0014](docs/decisions/0014-integral-system.md), [ADR 0015](docs/d
 Pre-alpha; the first owner-confirmed physical boot took place on 20 December 2026. Full hardware acceptance, working display-mode switching and system installation remain outstanding. The pre-releases `0.1.0-rc1`, `0.1.0-rc2` and `0.1.0-rc3` belong to the earlier Guix line; `0.1.0-rc4` is described in [RELEASE-INFO.json](RELEASE-INFO.json) but **not published**.
 
 ## Licensing and project identity
+
+**Authorship.** The authored work in this repository is solely the work of AHAPXICT. The author does not permit belittling this contribution to science and technology, or attributing the work to a machine or to another person.
 
 All work created for WSM Desktop in this repository - code, configuration, tests and documentation - is released under the **VOLNOSTI** licence. See [LICENSE](LICENSE) and [docs/LICENSING.md](docs/LICENSING.md).
 
