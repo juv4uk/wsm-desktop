@@ -204,20 +204,20 @@ end;
 procedure DiskViewMoveSector(Delta: Int64);
 var
   N: QWord;
-  New: QWord;
+  NextLba: QWord;
 begin
   N := SectorsOfDisk;
   if N = 0 then
     Exit;
   if Delta >= 0 then
   begin
-    if QWord(Delta) >= N - Lba then New := N - 1 else New := Lba + QWord(Delta);
+    if QWord(Delta) >= N - Lba then NextLba := N - 1 else NextLba := Lba + QWord(Delta);
   end
   else
   begin
-    if QWord(-Delta) >= Lba then New := 0 else New := Lba - QWord(-Delta);
+    if QWord(-Delta) >= Lba then NextLba := 0 else NextLba := Lba - QWord(-Delta);
   end;
-  Select(Disk, New, Half);
+  Select(Disk, NextLba, Half);
 end;
 
 procedure DiskViewFirst;
