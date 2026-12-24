@@ -15,6 +15,9 @@ program wsm_loader;
 
 {$mode objfpc}{$H-}{$POINTERMATH ON}{$Q-}{$R-}{$asmMode intel}{$CODEPAGE UTF8}
 
+uses
+  wsm.edid;
+
 const
   PhysOffset = QWord($FFFF800000000000);
   PageBytes = 4096;
@@ -179,6 +182,8 @@ const
   GuidLoadedImage: TGuid_ = (A: $5B1B31A1; B: $9562; C: $11D2; D: ($8E, $3F, $00, $A0, $C9, $69, $72, $3B));
   GuidSimpleFs: TGuid_ = (A: $964E5B22; B: $6459; C: $11D2; D: ($8E, $39, $00, $A0, $C9, $69, $72, $3B));
   GuidGop: TGuid_ = (A: $9042A9DE; B: $23DC; C: $4A38; D: ($96, $FB, $7A, $DE, $D0, $80, $51, $6A));
+  { EDID активного монітора (UEFI 12.9). }
+  GuidEdidActive: TGuid_ = (A: $BD8C1056; B: $9F36; C: $44EC; D: ($92, $A8, $A6, $33, $7F, $81, $79, $86));
   GuidAcpi20: TGuid_ = (A: $8868E871; B: $E4F1; C: $11D3; D: ($BC, $22, $00, $80, $C7, $3C, $88, $81));
   { Таблиці SMBIOS: 64-бітна точка входу і стара 32-бітна. }
   GuidSmbios3: TGuid_ = (A: $F2FD1544; B: $9794; C: $4A2C; D: ($99, $2E, $E5, $BB, $CF, $20, $E3, $94));
@@ -404,6 +409,51 @@ begin
   Result := Header.Entry;
 end;
 
+{ Перемикає GOP у рідну роздільність монітора, якщо прошивка стоїть на іншій.
+  Без EDID або без такого режиму в переліку лишаємо все як є; невдале
+  перемикання не зупиняє завантаження. }
+procedure PreferNative(Gop: Pointer);
+type
+  PGop = ^TGop;
+  PEdid = ^TEdid;
+  TEdid = record
+    Size: LongWord;
+    Data: PByte;
+  end;
+var
+  G: PGop;
+  Iface: Pointer;
+  Edid: PEdid;
+  Info: PModeInfo;
+  InfoSize: PtrUInt;
+  W, H, Number: LongWord;
+begin
+  G := PGop(Gop);
+  Iface := nil;
+  if (Boot^.LocateProtocol(GuidEdidActive, nil, Iface) <> 0) or (Iface = nil) then
+    Exit;
+  Edid := PEdid(Iface);
+  if not EdidNative(Edid^.Data, Edid^.Size, W, H) then
+    Exit;
+  if (G^.Mode^.Info^.Width = W) and (G^.Mode^.Info^.Height = H) then
+    Exit;
+  Number := 0;
+  while Number < G^.Mode^.MaxMode do
+  begin
+    Info := nil;
+    if (G^.QueryMode(Gop, Number, InfoSize, Info) = 0) and (Info <> nil) and
+      (Info^.Width = W) and (Info^.Height = H) and (Info^.PixelFormat <= 1) then
+    begin
+      if G^.SetMode(Gop, Number) = 0 then
+        Say('WSM-LOADER screen: native mode')
+      else
+        Say('WSM-LOADER screen: native mode refused');
+      Exit;
+    end;
+    Inc(Number);
+  end;
+end;
+
 { Заповнює поля екрана в BootInfo. }
 procedure SetScreen(Info: PByte; out FrameEnd: QWord);
 var
@@ -415,6 +465,7 @@ begin
   if Boot^.LocateProtocol(GuidGop, nil, Iface) <> 0 then
     Halt_('WSM-LOADER FAIL: no GOP');
   Gop := Iface;
+  PreferNative(Iface);
   Mode := Gop^.Mode^.Info;
   if Mode^.PixelFormat > 1 then
     Halt_('WSM-LOADER FAIL: pixel format');

@@ -195,7 +195,7 @@ begin
   Run('у ядрі лишилися невизначені символи', Elf, ['undefined', OutDir + '/kernel-x86_64']);
 
   Run('завантажувач не компілюється', Cross, ['-Tembedded', '-Px86_64', '-n', '-Sh', UsbDefine,
-    '-Fu' + Rtl, '-FU' + OutDir + '/efi', '-FE' + OutDir + '/efi', '-Cn', '-O2',
+    '-Fu' + Rtl, '-Fu' + Root + '/kernel/src', '-FU' + OutDir + '/efi', '-FE' + OutDir + '/efi', '-Cn', '-O2',
     Root + '/kernel/loader/wsm_loader.lpr']);
   Run('компонування завантажувача', Link_,
     ['--efi', Root + '/kernel/boot/BOOTX64.EFI', LinkResponse(OutDir + '/efi', '')]);
