@@ -20,6 +20,10 @@ uses
   wsm_xhci;
 
 { Піднімає оглянутий контролер. PciBus/Dev/Func це його адреса на шині. }
+var
+  { Пробна збірка: людина натиснула U при завантаженні. Ставить wsm.entry. }
+  WsmUsbDriveChosen: Boolean;
+
 procedure WsmKernelXhciHidStart(PciBus, PciDev, PciFunc: Byte;
   const Controller: TXhciController);
 
@@ -122,16 +126,24 @@ var
 
 { Пауза за каналом 2 таймера 8254: переривання на старті ще вимкнені, тож
   тактів PIT каналу 0 нема. Лічильник Guard не дає зависнути без таймера. }
+procedure PortDelay(Microseconds: LongWord);
+var
+  I: LongWord;
+  V: Byte;
+begin
+  { Читання порту на залізі триває близько мікросекунди. }
+  for I := 1 to Microseconds do
+    Ports.ReadPort8(nil, $61, V);
+end;
+
 procedure Stall(Context: Pointer; Microseconds: LongWord); cdecl;
 var
-  Count, Guard, Limit, I: LongWord;
+  Count, Guard, Limit: LongWord;
   Gate, V: Byte;
 begin
   if TimerDead then
   begin
-    { Читання порту на залізі триває близько мікросекунди. }
-    for I := 1 to Microseconds do
-      Ports.ReadPort8(nil, $61, V);
+    PortDelay(Microseconds);
     Exit;
   end;
   Count := (Microseconds * 1193) div 1000;
@@ -148,15 +160,23 @@ begin
   Guard := 0;
   Limit := Microseconds * 50 + 2000;
   V := 0;
-  repeat
-    if not Ports.ReadPort8(nil, $61, V) then
-      Break;
-    Inc(Guard);
-  until ((V and $20) <> 0) or (Guard >= Limit);
-  { Таймер 8254 на платі можуть вимкнути. Один раз чекаємо даремно, далі не питаємо його. }
-  if (V and $20) = 0 then
-    TimerDead := True;
+  { Таймер 8254 на платі можуть вимкнути. Тоді OUT2 або ніколи не підніметься,
+    або піднятий одразу, і паузи мовчки зникли б. Обидва випадки це ~мертвий~. }
+  if Ports.ReadPort8(nil, $61, V) and ((V and $20) <> 0) then
+    TimerDead := True
+  else
+  begin
+    repeat
+      if not Ports.ReadPort8(nil, $61, V) then
+        Break;
+      Inc(Guard);
+    until ((V and $20) <> 0) or (Guard >= Limit);
+    if (V and $20) = 0 then
+      TimerDead := True;
+  end;
   Ports.WritePort8(nil, $61, Gate);
+  if TimerDead then
+    PortDelay(Microseconds);
 end;
 
 procedure SayLegacy(Legacy: TXhciLegacy);
@@ -182,13 +202,16 @@ var
   I: LongInt;
 begin
   WsmCpuDetect(Cpu);
-{$IFNDEF WSM_USB_PHYSICAL}
-  if (Cpu.Features and WSM_CPU_HYPERVISOR) = 0 then
+  if ((Cpu.Features and WSM_CPU_HYPERVISOR) = 0)
+{$IFDEF WSM_USB_PHYSICAL}
+     and (not WsmUsbDriveChosen)
+{$ENDIF}
+  then
   begin
+    WsmUsbInfo.Outcome := uoInspectOnly;
     Say('WSM-K6 XHCI ACTIVE=SKIP reason=physical'#10);
     Exit;
   end;
-{$ENDIF}
   if not ProvePages(Pages, Error) then
   begin
     WsmUsbInfo.Outcome := uoDmaFail;
@@ -226,6 +249,18 @@ begin
     WsmUsbInfo.Outcome := uoStartFail;
     WsmUsbInfo.Error := Ord(Hid.LastError);
     WsmUsbInfo.Code := Hid.LastCompletion;
+    case Hid.LastError of
+      xhNotReady: WsmUsbInfo.Reason := urNotReady;
+      xhHaltTimeout: WsmUsbInfo.Reason := urHaltTimeout;
+      xhResetTimeout: WsmUsbInfo.Reason := urResetTimeout;
+      xhRunTimeout: WsmUsbInfo.Reason := urRunTimeout;
+      xhCommandTimeout: WsmUsbInfo.Reason := urDeaf;
+      xhMmio: WsmUsbInfo.Reason := urRegisters;
+      xhScratchpad: WsmUsbInfo.Reason := urScratchpad;
+      xhHandoff: WsmUsbInfo.Reason := urHandoff;
+    else
+      WsmUsbInfo.Reason := urOther;
+    end;
     Say('WSM-K6 XHCI ACTIVE=FAIL stage=start err=');
     SayDec(Ord(Hid.LastError));
     Say(' code=');

@@ -29,6 +29,7 @@ uses
   wsm.kernel_komora,
   wsm.kernel_nvme,
   wsm.kernel_xhci,
+  wsm.kernel_xhci_hid,
   wsm.kernel_disks,
   wsm_block_info,
   vy_os_types,
@@ -284,6 +285,13 @@ begin
   WsmDesktopFilesAttach;
   { K6: NVMe. На фізичній машині лише огляд регістрів, у віртуальній ще й читання сектора. }
   WsmKernelNvmeProbe(SavedBootInfo);
+{$IFDEF WSM_USB_PHYSICAL}
+  WsmUsbDriveChosen := WsmBootInfoUsbDriveChosen(SavedBootInfo);
+  if WsmUsbDriveChosen then
+    Say('WSM-K6 USB CHOICE=drive'#10)
+  else
+    Say('WSM-K6 USB CHOICE=inspect'#10);
+{$ENDIF}
   WsmKernelXhciProbe(SavedBootInfo);
   { Те, що побачить вікно ~Система~: той самий хук, який вона викличе. Приймальня звіряє. }
   for StorageIdx := 0 to OsStorageLines - 1 do

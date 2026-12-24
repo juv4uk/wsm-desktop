@@ -15,6 +15,12 @@
 #   physical  `-cpu qemu64,-hypervisor`: ядро вважає машину фізичною й контролер не чіпає.
 #   empty     xHCI без пристроїв: контролер піднявся, PS/2-клавіатура працює як раніше.
 #
+# USB_TRIAL_IMAGE=<образ, зібраний з WSM_USB_PHYSICAL=1> додає ще два, обидва на
+# «фізичній» машині:
+#   trial-inspect  нічого не натискати: лише огляд;
+#   trial-drive    натиснути U в завантажувачі (USB-клавіатурою, ще через прошивку):
+#                  ядро забирає контролер і клавіатура працює.
+#
 # Це доводить поведінку емульованого контролера QEMU, а не фізичного заліза.
 set -euo pipefail
 
@@ -58,7 +64,12 @@ start() {
     -serial "file:$log" -monitor "unix:$sock,server,nowait" -no-reboot "$@" \
     > "$OUT/$name.qemu.stdout" 2> "$OUT/$name.qemu.stderr" &
   pid=$!
+  local pressed=0
   until grep -aqF 'WSM-K1 LOOP=READY' "$log" 2>/dev/null; do
+    if [[ -n "${PRESS:-}" && $pressed -eq 0 ]] && grep -aqF 'USB TRIAL: press U' "$log" 2>/dev/null; then
+      mon "sendkey $PRESS"
+      pressed=1
+    fi
     kill -0 "$pid" 2>/dev/null || break
     sleep 1
     waited=$((waited + 1))
@@ -159,6 +170,33 @@ if start empty qemu64 q35 -device qemu-xhci,id=xhci; then
   refuse 'WSM-EXCEPTION' "empty: no kernel exception"
 fi
 stop
+
+if [[ -n "${USB_TRIAL_IMAGE:-}" ]]; then
+  IMAGE="$USB_TRIAL_IMAGE"
+
+  echo "== trial-inspect"
+  if start trial-inspect 'qemu64,-hypervisor' q35 \
+      -device qemu-xhci,id=xhci -device usb-kbd,bus=xhci.0; then
+    expect 'WSM-K6 USB CHOICE=inspect' "trial: no key means inspect only"
+    expect 'WSM-K6 XHCI ACTIVE=SKIP reason=physical' "trial: the controller is left alone"
+    expect 'WSM-K6 WINDOW line=USB: лише огляд' "trial: the screen says so"
+    refuse 'WSM-K6 USB DEVICE' "trial: nothing is enumerated"
+    refuse 'WSM-EXCEPTION' "trial: no kernel exception"
+  fi
+  stop
+
+  echo "== trial-drive"
+  if PRESS=u start trial-drive 'qemu64,-hypervisor' q35 \
+      -device qemu-xhci,id=xhci -device usb-kbd,bus=xhci.0; then
+    expect 'WSM-K6 USB CHOICE=drive' "trial: U in the loader reaches the kernel"
+    expect 'WSM-K6 XHCI ACTIVE=PASS devices=1' "trial: the kernel takes the controller"
+    expect 'WSM-K6 WINDOW line=USB: клав. 1, миші 0, збоїв 0' "trial: the screen says so"
+    mon 'sendkey a'
+    expect 'WSM-K6 USB REPORT kind=keyboard' "trial: a key arrives over USB"
+    refuse 'WSM-EXCEPTION' "trial: no kernel exception"
+  fi
+  stop
+fi
 
 echo "USB_QEMU_FAILURES=$failures"
 if [[ $failures -gt 0 ]]; then

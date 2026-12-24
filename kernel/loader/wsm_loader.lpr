@@ -42,6 +42,19 @@ type
     D: array[0..7] of Byte;
   end;
 
+  TInputKey = record
+    Scan: Word;
+    Unicode_: WideChar;
+  end;
+  TInputReset = function(This: Pointer; Extended: Byte): TStatus; ms_abi_default;
+  TReadKey = function(This: Pointer; var Key: TInputKey): TStatus; ms_abi_default;
+  PTextInput = ^TTextInput;
+  TTextInput = record
+    Reset: TInputReset;
+    ReadKeyStroke: TReadKey;
+  end;
+  TStall = function(Microseconds: PtrUInt): TStatus; ms_abi_default;
+
   TOutputString = function(This: Pointer; Text: PWideChar): TStatus; ms_abi_default;
   PTextOutput = ^TTextOutput;
   TTextOutput = record
@@ -72,7 +85,8 @@ type
     Reserved, RegisterNotify, LocateHandle, LocateDevicePath, InstallTable: Pointer;
     LoadImage, StartImage, Exit_, UnloadImage: Pointer;
     ExitBootServices: TExitBootServices;
-    MonotonicCount, Stall: Pointer;
+    MonotonicCount: Pointer;
+    Stall: TStall;
     SetWatchdogTimer: TSetWatchdog;
     Connect, Disconnect, OpenProtocol, CloseProtocol, ProtocolInformation,
     ProtocolsPerHandle, LocateHandleBuffer: Pointer;
@@ -482,6 +496,38 @@ begin
   end;
 end;
 
+{$IFDEF WSM_USB_PHYSICAL}
+{ Пробна збірка: керувати USB ~Вишня~ буде лише після натискання U. Питаємо тут,
+  бо клавіатурою ще керує прошивка. Мовчання, інша клавіша чи відсутня консоль
+  означають ~лише огляд~. Текст латиницею: шрифт прошивки кирилиці не має. }
+function AskUsbDrive: Boolean;
+var
+  Input_: PTextInput;
+  Key: TInputKey;
+  I: LongInt;
+begin
+  Result := False;
+  Input_ := PTextInput(System_^.ConIn);
+  if Input_ = nil then
+    Exit;
+  Input_^.Reset(Input_, 0);                      { старі натискання не рахуються }
+  Say('USB TRIAL: press U to let Vyshnia drive USB. Waiting 10 seconds.');
+  for I := 1 to 100 do
+  begin
+    if Input_^.ReadKeyStroke(Input_, Key) = 0 then
+    begin
+      Result := (Key.Unicode_ = WideChar(Ord('u'))) or (Key.Unicode_ = WideChar(Ord('U')));
+      Break;
+    end;
+    Boot^.Stall(100000);
+  end;
+  if Result then
+    Say('USB TRIAL: Vyshnia will drive USB')
+  else
+    Say('USB TRIAL: inspect only');
+end;
+{$ENDIF}
+
 { Нова таблиця сторінок, свій GDT і стрибок у ядро. Після зміни CR3 код і стек
   доступні через тотожне вікно. }
 procedure Enter(Cr3Value, GdtPointer, BootInfo, Entry: QWord); ms_abi_default; assembler; nostackframe;
@@ -556,6 +602,10 @@ begin
   PQWord(Gdt + 66)^ := PhysOffset + GdtPhys;
 
   Say('WSM-LOADER KERNEL');
+{$IFDEF WSM_USB_PHYSICAL}
+  if AskUsbDrive then
+    Info[$80] := $55;                             { читає wsm.bootinfo }
+{$ENDIF}
   { Ключ мапи міг застаріти: тоді беремо її ще раз. Після першої спроби
     консоллю користуватися вже не можна. }
   for Attempt := 1 to 3 do

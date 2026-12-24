@@ -76,12 +76,16 @@ type
 
 type
   { Чим скінчився запуск USB (xHCI). Заповнює wsm.kernel_xhci_hid. }
-  TWsmUsbOutcome = (uoNotRun, uoDmaFail, uoMapFail, uoPciFail, uoStartFail, uoRunning);
+  TWsmUsbOutcome = (uoNotRun, uoInspectOnly, uoDmaFail, uoMapFail, uoPciFail, uoStartFail, uoRunning);
+  { Чому драйвер відступив; urOther показує числа кроку й коду. }
+  TWsmUsbReason = (urOther, urNotReady, urHaltTimeout, urResetTimeout, urRunTimeout,
+    urDeaf, urRegisters, urScratchpad, urHandoff);
 
   TWsmUsbInfo = record
     Outcome: TWsmUsbOutcome;
     Keyboards, Mice, PortFailures: LongInt;
     Error, Code: LongInt;      { крок відмови драйвера й код завершення xHCI }
+    Reason: TWsmUsbReason;
   end;
 
 var
@@ -266,10 +270,23 @@ function WsmUsbInfoLine(const Info: TWsmUsbInfo): string;
 begin
   case Info.Outcome of
     uoNotRun: Result := 'USB: xHCI не піднято';
+    uoInspectOnly: Result := 'USB: лише огляд';
     uoDmaFail: Result := 'USB: збій на кроці DMA';
     uoMapFail: Result := 'USB: збій на кроці MMIO';
     uoPciFail: Result := 'USB: збій на кроці PCI';
-    uoStartFail: Result := 'USB: відмова, код ' + UsbNum(Info.Error) + '/' + UsbNum(Info.Code);
+    uoStartFail:
+      case Info.Reason of
+        urNotReady: Result := 'USB: контролер не готовий';
+        urHaltTimeout: Result := 'USB: не зупинився вчасно';
+        urResetTimeout: Result := 'USB: не скинувся вчасно';
+        urRunTimeout: Result := 'USB: не запустився вчасно';
+        urDeaf: Result := 'USB: немає відповіді';
+        urRegisters: Result := 'USB: регістри недоступні';
+        urScratchpad: Result := 'USB: забагато scratchpad';
+        urHandoff: Result := 'USB: збій передавання BIOS';
+      else
+        Result := 'USB: відмова, код ' + UsbNum(Info.Error) + '/' + UsbNum(Info.Code);
+      end;
   else
     Result := 'USB: клав. ' + UsbNum(Info.Keyboards) + ', миші ' + UsbNum(Info.Mice) +
       ', збоїв ' + UsbNum(Info.PortFailures);

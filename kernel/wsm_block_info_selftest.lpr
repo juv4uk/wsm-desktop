@@ -38,6 +38,7 @@ procedure CheckUsbLines;
 var
   Info: TWsmUsbInfo;
   Outcome: TWsmUsbOutcome;
+  Reason: TWsmUsbReason;
   Line: string;
 begin
   FillChar(Info, SizeOf(Info), 0);
@@ -47,14 +48,23 @@ begin
   Info.Error := 14;
   Info.Code := 255;
   for Outcome := Low(TWsmUsbOutcome) to High(TWsmUsbOutcome) do
-  begin
-    Info.Outcome := Outcome;
-    Line := WsmUsbInfoLine(Info);
-    if (Length(Line) > 44) or (Copy(Line, 1, 4) <> 'USB:') then
+    for Reason := Low(TWsmUsbReason) to High(TWsmUsbReason) do
     begin
-      WriteLn('FAIL рядок USB задовгий чи без префікса: ', Line, ' (', Length(Line), ')');
-      Halt(1);
+      Info.Outcome := Outcome;
+      Info.Reason := Reason;
+      Line := WsmUsbInfoLine(Info);
+      if (Length(Line) > 44) or (Copy(Line, 1, 4) <> 'USB:') then
+      begin
+        WriteLn('FAIL рядок USB задовгий чи без префікса: ', Line, ' (', Length(Line), ')');
+        Halt(1);
+      end;
     end;
+  Info.Outcome := uoStartFail;
+  Info.Reason := urDeaf;
+  if WsmUsbInfoLine(Info) <> 'USB: немає відповіді' then
+  begin
+    WriteLn('FAIL глухий контролер має пояснюватися словами: ', WsmUsbInfoLine(Info));
+    Halt(1);
   end;
   Info.Outcome := uoRunning;
   Info.Keyboards := 1;

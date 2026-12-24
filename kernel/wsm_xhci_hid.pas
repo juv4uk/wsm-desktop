@@ -85,7 +85,8 @@ type
     xhTransferTimeout,
     xhTransferFailed,
     xhPortReset,
-    xhBadDescriptor
+    xhBadDescriptor,
+    xhHandoff        { список BIOS не прочитано: контролер не чіпаємо }
   );
 
   TXhciRing = record
@@ -122,6 +123,7 @@ type
     LastCompletion: Byte;    { код завершення xHCI останньої відмови }
     Running: Boolean;
     Legacy: TXhciLegacy;
+    Touched: Boolean;        { драйвер уже писав у контролер }
   end;
 
   TXhciReport = record
@@ -403,8 +405,11 @@ begin
   Result := (Trb.Control shr 10) and $3F;
 end;
 
-{ Чекає подію потрібного типу; інші (зміни портів) пропускає. }
-function WaitEvent(var H: TXhciHid; Kind: LongWord; out Trb: TTrb): Boolean;
+{ Чекає відповідь саме на свій запит: для команди за адресою її TRB, для
+  передачі за слотом і EP0. Інші події (зміни портів, запізнілі відповіді після
+  таймауту) пропускає, щоб чужу не зарахувати собі. }
+function WaitEvent(var H: TXhciHid; Kind: LongWord; CommandTrb: QWord; Slot: LongWord;
+  out Trb: TTrb): Boolean;
 var
   I: LongWord;
 begin
@@ -413,7 +418,14 @@ begin
     if NextEvent(H, Trb) then
     begin
       if TrbType(Trb) = Kind then
-        Exit(True);
+        if Kind = TrbCommandEvent then
+        begin
+          if (Trb.Lo = LongWord(CommandTrb and $FFFFFFFF)) and
+             (Trb.Hi = LongWord(CommandTrb shr 32)) then
+            Exit(True);
+        end
+        else if ((Trb.Control shr 24) = Slot) and (((Trb.Control shr 16) and $1F) = 1) then
+          Exit(True);
     end
     else
       Pause(H);
@@ -426,13 +438,15 @@ function Command(var H: TXhciHid; Kind: LongWord; Pointer_: QWord; Slot: LongWor
   out SlotOut: LongWord): Boolean;
 var
   Trb: TTrb;
+  At_: QWord;
 begin
   SlotOut := 0;
+  At_ := H.Command.Page.Phys + QWord(H.Command.Index) * 16;
   RingPut(H, H.Command, LongWord(Pointer_ and $FFFFFFFF), LongWord(Pointer_ shr 32), 0,
     (Kind shl 10) or (Slot shl 24));
   if not Doorbell(H, 0, 0) then
     Exit(Fail(H, xhMmio));
-  if not WaitEvent(H, TrbCommandEvent, Trb) then
+  if not WaitEvent(H, TrbCommandEvent, At_, 0, Trb) then
     Exit(Fail(H, xhCommandTimeout));
   H.LastCompletion := Byte(Trb.Status shr 24);
   if H.LastCompletion <> CcSuccess then
@@ -475,7 +489,7 @@ begin
   RingPut(H, H.Ep0, 0, 0, 0, Status);
   if not Doorbell(H, Slot, 1) then
     Exit(Fail(H, xhMmio));
-  if not WaitEvent(H, TrbTransferEvent, Trb) then
+  if not WaitEvent(H, TrbTransferEvent, 0, Slot, Trb) then
     Exit(Fail(H, xhTransferTimeout));
   H.LastCompletion := Byte(Trb.Status shr 24);
   if (H.LastCompletion <> CcSuccess) and (H.LastCompletion <> CcShortPacket) then
@@ -743,6 +757,8 @@ begin
     if not Command(H, TrbEnableSlot, 0, 0, Slot) then
     begin
       Inc(H.PortFailures);
+      if H.LastError = xhCommandTimeout then
+        Break;               { контролер оглух: решту портів не мучимо }
       Continue;
     end;
     if (Slot = 0) or (Slot > XhciMaxSlots) then
@@ -761,6 +777,8 @@ begin
         Inc(H.PortFailures)
       else
         Inc(H.Skipped);
+      if H.LastError = xhCommandTimeout then
+        Break;
       { Слот звільняється, бо його сторінки дістануться наступному порту. }
       Command(H, TrbDisableSlot, 0, Slot, Dummy);
       PQWord(H.Pages[PgDcbaa].Virt + Slot * 8)^ := 0;
@@ -770,21 +788,23 @@ end;
 
 { Забирає контролер від BIOS (xHCI 4.22.1). Старту не зупиняє: чим скінчилося,
   видно в H.Legacy. Після цього емуляція клавіатури прошивкою більше не працює. }
-procedure TakeFromBios(var H: TXhciHid);
+function TakeFromBios(var H: TXhciHid): Boolean;
 var
   Offset: QWord;
   V, Next, N, I: LongWord;
   Found: Boolean;
 begin
   H.Legacy := xlNone;
+  Result := True;            { нема чого забирати }
   Offset := QWord(H.Cap.HccParams1 shr 16) * 4;
   if Offset = 0 then
     Exit;
   Found := False;
   for N := 1 to ExtCapLimit do
   begin
+    { Не прочиталося це не ~нема~: BIOS може досі володіти контролером. }
     if (not Rd(H, Offset, V)) or (V = LongWord($FFFFFFFF)) then
-      Exit;
+      Exit(False);
     if (V and $FF) = ExtCapLegacy then
     begin
       Found := True;
@@ -796,7 +816,7 @@ begin
     Inc(Offset, QWord(Next) * 4);
   end;
   if not Found then
-    Exit;
+    Exit(N < ExtCapLimit);   { ланцюжок без кінця теж не відповідь }
 
   if (V and LegacyBiosOwned) = 0 then
   begin
@@ -809,8 +829,8 @@ begin
     Wr(H, Offset, V or LegacyOsOwned);
     I := 0;
     repeat
-      if not Rd(H, Offset, V) then
-        Exit;
+      if (not Rd(H, Offset, V)) or (V = LongWord($FFFFFFFF)) then
+        Exit(False);
       if (V and LegacyBiosOwned) = 0 then
         Break;
       Pause(H);
@@ -828,7 +848,7 @@ begin
     Wr(H, Offset + 4, (V and LegacySmiKeep) or LegacySmiClear);
 end;
 
-function WsmXhciHidStart(var H: TXhciHid; const Env: TXhciHidEnv;
+function StartController(var H: TXhciHid; const Env: TXhciHidEnv;
   const Controller: TXhciController; const Pages: TXhciPages): Boolean;
 var
   I, V, Slots, Scratch, PortV: LongWord;
@@ -850,7 +870,9 @@ begin
       Exit(Fail(H, xhBadArgument));
   end;
 
-  TakeFromBios(H);
+  if not TakeFromBios(H) then
+    Exit(Fail(H, xhHandoff));   { нічого не скинуто: клавіатура BIOS лишається }
+  H.Touched := True;
 
   { Готовність, зупинка, скидання (xHCI 4.2). }
   if not WaitOp(H, OpUsbSts, StsNotReady, 0) then
@@ -917,6 +939,9 @@ begin
   DelayMs(H, 200);
 
   ScanPorts(H);
+  { Контролер перестав відповідати на команди, і нічого не налаштовано. }
+  if (H.DeviceCount = 0) and (H.LastError = xhCommandTimeout) then
+    Exit(Fail(H, xhCommandTimeout));
 
   { Звіти просимо лише тепер: під час налаштування наступного пристрою чекання
     керівних передач не має з'їсти чужу клавішу. }
@@ -924,6 +949,18 @@ begin
     for I := 0 to H.DeviceCount - 1 do
       QueueReport(H, H.Devices[I]);
   Result := True;
+end;
+
+function WsmXhciHidStart(var H: TXhciHid; const Env: TXhciHidEnv;
+  const Controller: TXhciController; const Pages: TXhciPages): Boolean;
+begin
+  Result := StartController(H, Env, Controller, Pages);
+  { Відступ: хто не піднявся, того зупиняємо, щоб контролер не працював без нагляду. }
+  if (not Result) and H.Touched then
+  begin
+    WrOp(H, OpUsbCmd, 0);
+    H.Running := False;
+  end;
 end;
 
 function WsmXhciHidPoll(var H: TXhciHid; out Report: TXhciReport): Boolean;
