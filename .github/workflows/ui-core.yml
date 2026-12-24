@@ -72,6 +72,13 @@ jobs:
               -oui/build/package-actions/vy-actions-package-selftest \
               ui/tools/vy_actions_package_selftest.lpr
           ui/build/package-actions/vy-actions-package-selftest
+      - name: Package program example receives the chosen menu item (#1702)
+        run: |
+          mkdir -p ui/build/package-program
+          fpc -B -Mobjfpc -Sh -O2 -vewn -FUui/build/package-program -Fuui/src \
+              -oui/build/package-program/vy-package-program-example \
+              ui/tools/vy_package_program_example.lpr
+          ui/build/package-program/vy-package-program-example
       - name: Action menu self-test
         run: |
           mkdir -p ui/build/actions-menu
