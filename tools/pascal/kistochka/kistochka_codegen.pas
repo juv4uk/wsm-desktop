@@ -2567,6 +2567,7 @@ function RecordDesc(Node: TAstNodeId): LongInt;
 var
   Declaration, TypeNode, Name, Backing: TAstNodeId;
   FieldDesc, D, Offset, MaxAlign, I, First, BackingDesc: LongInt;
+  Pack, FieldAlign: LongInt;
   NameOffset, NameLength: LongInt;
 begin
   RecordDesc := -1;
@@ -2576,6 +2577,11 @@ begin
   First := FieldCount;
   Offset := 0;
   MaxAlign := 1;
+  { Стеля вирівнювання з AST: 0 - природне ($PACKRECORDS 8/DEFAULT),
+    1/2/4 - з директиви $PACKRECORDS або `packed record`. Поле стає на
+    AlignUp(Offset, min(поле, стеля)), а сам запис має вирівнювання
+    min(найбільше поле, стеля) і хвіст до нього ж. }
+  Pack := LongInt(Tree^.Nodes[Node].Value);
   Declaration := Tree^.Nodes[Node].FirstChild;
   while (Declaration >= 0) and (Failure = ceNone) do
   begin
@@ -2677,7 +2683,10 @@ begin
           Fail(ceDuplicateName, Name);
           Exit;
         end;
-      Offset := AlignUp(Offset, Descs[FieldDesc].Align);
+      FieldAlign := Descs[FieldDesc].Align;
+      if (Pack > 0) and (FieldAlign > Pack) then
+        FieldAlign := Pack;
+      Offset := AlignUp(Offset, FieldAlign);
       Fields[FieldCount].NameOffset := PtrInt(Text) + NameOffset;
       Fields[FieldCount].NameLength := NameLength;
       Fields[FieldCount].Offset := Offset;
@@ -2696,6 +2705,8 @@ begin
     Fail(ceUnsupported, Node);
     Exit;
   end;
+  if (Pack > 0) and (MaxAlign > Pack) then
+    MaxAlign := Pack;
   Descs[D].FirstField := First;
   Descs[D].FieldCount := FieldCount - First;
   Descs[D].Align := MaxAlign;
@@ -3980,8 +3991,15 @@ begin
     Base := Tree^.Nodes[Base].FirstChild;
   while (Base >= 0) and (Tree^.Nodes[Base].Kind = akExpression) do
     Base := Tree^.Nodes[Base].LastChild;
-  if (Base < 0) or (Tree^.Nodes[Base].Kind <> akIdentifier) or
-     not FindSymbol(Base, Symbol) then
+  { Основа поля - або змінна (R.F), або елемент масиву (A[i].F). Адресу й
+    тип поля в обох випадках дає Expression(Name); тут лише відсіюємо
+    основи, для яких Expression не має шляху. }
+  if (Base >= 0) and (Tree^.Nodes[Base].Kind = akIdentifier) then
+  begin
+    if not FindSymbol(Base, Symbol) then
+      Exit;
+  end
+  else if (Base < 0) or (Tree^.Nodes[Base].Kind <> akIndexExpression) then
     Exit;
   E := Expression(Name);
   if Failure <> ceNone then
@@ -6912,6 +6930,47 @@ begin
   Emit4($48, $83, $C4, 8);                   { add rsp, 8 }
 end;
 
+{ rax - Boolean (0 або 1, як у FPC); FPC друкує TRUE або FALSE. Обидві
+  сталі кладемо в пул рядків і вибираємо перевіркою молодшого байта. }
+procedure EmitWriteBoolean(Node: TAstNodeId);
+var
+  TrueOffset, FalseOffset, IsFalse, Done: LongInt;
+begin
+  TrueOffset := PoolBegin;
+  PoolByte(Ord('T'), Node);
+  PoolByte(Ord('R'), Node);
+  PoolByte(Ord('U'), Node);
+  PoolByte(Ord('E'), Node);
+  PoolByte(0, Node);
+  FalseOffset := PoolBegin;
+  PoolByte(Ord('F'), Node);
+  PoolByte(Ord('A'), Node);
+  PoolByte(Ord('L'), Node);
+  PoolByte(Ord('S'), Node);
+  PoolByte(Ord('E'), Node);
+  PoolByte(0, Node);
+  if Failure <> ceNone then
+    Exit;
+  Emit2($84, $C0);                         { test al, al }
+  IsFalse := Jump($0F, $84);               { jz - FALSE }
+  LoadPoolAddress(TrueOffset, Node);
+  if Failure <> ceNone then
+    Exit;
+  Emit3($48, $89, $C6);                    { mov rsi, rax }
+  Emit($BA); EmitNumber(4, 4);             { mov edx, 4 }
+  Done := Jump($E9, 0);                    { jmp - кінець }
+  Land(IsFalse);
+  LoadPoolAddress(FalseOffset, Node);
+  if Failure <> ceNone then
+    Exit;
+  Emit3($48, $89, $C6);                    { mov rsi, rax }
+  Emit($BA); EmitNumber(5, 4);             { mov edx, 5 }
+  Land(Done);
+  Emit($BF); EmitNumber(QWord(WriteFd), 4);  { mov edi, WriteFd }
+  Emit($B8); EmitNumber(1, 4);             { mov eax, 1 - write }
+  Emit2($0F, $05);                         { syscall }
+end;
+
 procedure EmitWriteNewLine(Node: TAstNodeId);
 var
   Offset: LongInt;
@@ -7023,7 +7082,9 @@ begin
       else if Descs[D].Kind in [dkScalar, dkEnum] then
       begin
         EmitLoadAtRax(StoreType(D));
-        if ScalarOf(D) = ttChar then
+        if ScalarOf(D) = ttBoolean then
+          EmitWriteBoolean(Arg)
+        else if ScalarOf(D) = ttChar then
           EmitWriteChar
         else
           EmitWriteInteger(not IsUnsignedScalar(ScalarOf(D)));
@@ -7044,6 +7105,8 @@ begin
       else if (E.Desc >= 0) and Descs[E.Desc].ShortStr then
         { Конкатенація: rax - адреса блока з довжиною в [0], як у змінної. }
         EmitWriteShortString
+      else if E.Cls = ecB then
+        EmitWriteBoolean(Arg)
       else if E.Cls = ecC then
         EmitWriteChar
       else if (E.Cls = ecP) and (E.Desc >= 0) and IsAnsiDesc(E.Desc) then

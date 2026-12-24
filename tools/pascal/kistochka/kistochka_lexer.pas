@@ -71,6 +71,7 @@ type
     IfActive: array[0..15] of Boolean;  { чи взято гілку на цьому рівні }
     IfElseSeen: array[0..15] of Boolean; { чи вже був ELSE на цьому рівні }
     EnumSizeOne: Boolean;       { режим компактного зберігання переліків }
+    PackRecords: LongInt;       { $PACKRECORDS: 0 = природне, 1/2/4 = стеля }
   end;
 
 procedure LexerInit(var L: TLexer; Source: PChar; SourceLength: LongInt);
@@ -93,6 +94,7 @@ begin
   L.AsmModeIntel := False;
   L.AsmModeAtt := False;
   L.EnumSizeOne := False;
+  L.PackRecords := 0;
   L.IfDepth := 0;
   { IfActive та IfElseSeen тут не обнуляються: читаються вони лише за
     індексом IfDepth - 1, коли IfDepth > 0, а кожен рівень пишеться
@@ -323,13 +325,14 @@ function IsSupportedDirective(const L: TLexer): Boolean;
 const
   { PACKRECORDS 8 і DEFAULT збігаються з природним вирівнюванням, яким
     Кісточка й так розкладає записи; інші значення відхиляються. }
-  Allowed: array[0..20] of PChar =
+  Allowed: array[0..23] of PChar =
     ('{$mode fpc}', '{$mode objfpc}', '{$H+}', '{$H-}', '{$J+}', '{$J-}', '{$Z1}',
      '{$codepage UTF8}', '{$codepage KOI8-U}', '{$asmmode intel}', '{$asmmode att}',
      '{$I-}', '{$I+}', '{$Q-}', '{$R-}',
      '{$modeswitch advancedrecords}', '{$modeswitch out}',
      '{$modeswitch result}', '{$pointermath on}',
-     '{$PACKRECORDS 8}', '{$PACKRECORDS DEFAULT}');
+     '{$PACKRECORDS 8}', '{$PACKRECORDS DEFAULT}',
+     '{$PACKRECORDS 1}', '{$PACKRECORDS 2}', '{$PACKRECORDS 4}');
 var
   I, J: LongInt;
 begin
@@ -791,6 +794,18 @@ begin
       begin
         if DirectiveIs(L, '{$Z1}') then
           L.EnumSizeOne := True;
+        { Стеля вирівнювання полів запису. 8 і DEFAULT - природне
+          вирівнювання, яким Кісточка й так розкладає записи (PackRecords
+          = 0); 1/2/4 обмежують вирівнювання поля цією стелею. }
+        if DirectiveIs(L, '{$PACKRECORDS 1}') then
+          L.PackRecords := 1
+        else if DirectiveIs(L, '{$PACKRECORDS 2}') then
+          L.PackRecords := 2
+        else if DirectiveIs(L, '{$PACKRECORDS 4}') then
+          L.PackRecords := 4
+        else if DirectiveIs(L, '{$PACKRECORDS 8}') or
+          DirectiveIs(L, '{$PACKRECORDS DEFAULT}') then
+          L.PackRecords := 0;
         if IsIntelAsmModeDirective(L) then
         begin
           L.AsmModeIntel := True;

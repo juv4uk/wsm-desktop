@@ -388,6 +388,14 @@ begin
   if (NodeKind = akEnumerationType) and (P.Ast <> nil) and
      (NodeId <> KISTOCHKA_AST_NO_NODE) then
     P.Ast^.Nodes[NodeId].Value := Ord(P.Lexer.EnumSizeOne);
+  { Стеля вирівнювання запису: 0 - природне (як $PACKRECORDS 8/DEFAULT),
+    1/2/4 - з активної директиви. `packed record` - це завжди 1. }
+  if (NodeKind = akRecordType) and (P.Ast <> nil) and
+     (NodeId <> KISTOCHKA_AST_NO_NODE) then
+    P.Ast^.Nodes[NodeId].Value := P.Lexer.PackRecords;
+  if IsPacked and (P.Ast <> nil) and
+     (NodeId <> KISTOCHKA_AST_NO_NODE) then
+    P.Ast^.Nodes[NodeId].Value := 1;
   if IsPacked and (P.Ast <> nil) and
      (NodeId <> KISTOCHKA_AST_NO_NODE) then
   begin
