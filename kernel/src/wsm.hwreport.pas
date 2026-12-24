@@ -169,24 +169,26 @@ procedure ReportSmbios(BootInfo: Pointer);
 const
   Below = QWord(1) shl 32;
 var
-  Entry, Address: QWord;
-  Length: LongWord;
+  Entry, Address, Stop: QWord;
+  Size: LongWord;
 begin
   if (PhysicalOffset = 0) or not WsmBootInfoReadSmbios(BootInfo, Entry) or
     (Entry >= Below - 32) or
-    not WsmSmbiosEntry(MapPhysical(Entry, 32), 32, Address, Length) then
+    not WsmSmbiosEntry(MapPhysical(Entry, 32), 32, Address, Size) then
   begin
     Say('WSM-HW smbios status=unavailable'#10);
     Exit;
   end;
-  if Length > WsmSmbiosTableMax then
-    Length := WsmSmbiosTableMax;
-  if (Address >= Below) or (Address + Length > Below) then
+  if Size > WsmSmbiosTableMax then
+    Size := WsmSmbiosTableMax;
+  Stop := Size;
+  Stop := Stop + Address;
+  if (Address >= Below) or (Stop > Below) then
   begin
     Say('WSM-HW smbios status=out-of-window'#10);
     Exit;
   end;
-  WsmSmbiosParse(MapPhysical(Address, Length), Length, WsmHwInfo.Smbios);
+  WsmSmbiosParse(MapPhysical(Address, Size), Size, WsmHwInfo.Smbios);
   Say('WSM-HW smbios slots=');
   SayDec(WsmHwInfo.Smbios.Slots);
   Say(' modules=');

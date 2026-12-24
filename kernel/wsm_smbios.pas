@@ -145,7 +145,7 @@ begin
   end;
 end;
 
-function Lower(const S: ShortString): ShortString;
+function Lower(const S: TWsmSmbiosText): TWsmSmbiosText;
 var
   I: LongInt;
 begin
@@ -158,7 +158,7 @@ end;
 { Заглушки, які виробники лишають замість справжньої назви. }
 function Placeholder(const S: TWsmSmbiosText): Boolean;
 var
-  L: ShortString;
+  L: TWsmSmbiosText;
 begin
   L := Lower(S);
   Result := (L = 'to be filled by o.e.m.') or (L = 'default string') or
@@ -214,7 +214,11 @@ begin
       Result := Result + ' ';
     Space := False;
     if Length(Result) < High(Result) then
-      Result := Result + Chr(Ch);
+    begin
+      { Кісточка не клеїть рядок із Chr(): спершу місце, тоді сам символ. }
+      Result := Result + ' ';
+      Result[Length(Result)] := Chr(Ch);
+    end;
   end;
   if Placeholder(Result) then
     Result := '';

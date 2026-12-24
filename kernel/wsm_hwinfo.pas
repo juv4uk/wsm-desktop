@@ -250,19 +250,17 @@ end;
 
 function WsmHwMemoryMaker(const Maker: string): string;
 begin
-  case Maker of
-    '80CE': Result := 'Samsung';
-    '80AD': Result := 'SK hynix';
-    '802C': Result := 'Micron';
-    '859B': Result := 'Crucial';
-    '0198': Result := 'Kingston';
-    '029E': Result := 'Corsair';
-    '04CB': Result := 'A-DATA';
-    '04CD': Result := 'G.Skill';
-    '04EF': Result := 'TeamGroup';
-  else
-    Result := Maker;
-  end;
+  { Низкою умов: ~case~ по рядку Кісточка ще не компілює. }
+  Result := Maker;
+  if Maker = '80CE' then Result := 'Samsung';
+  if Maker = '80AD' then Result := 'SK hynix';
+  if Maker = '802C' then Result := 'Micron';
+  if Maker = '859B' then Result := 'Crucial';
+  if Maker = '0198' then Result := 'Kingston';
+  if Maker = '029E' then Result := 'Corsair';
+  if Maker = '04CB' then Result := 'A-DATA';
+  if Maker = '04CD' then Result := 'G.Skill';
+  if Maker = '04EF' then Result := 'TeamGroup';
 end;
 
 { Дві непорожні частини через пробіл. }
@@ -308,7 +306,7 @@ end;
 
 function WsmHwInfoLine(const Info: TWsmHwInfo; Index: LongInt; out Line: string): Boolean;
 var
-  Name, Maker: string;
+  Name, Maker, Day: string;
   N, I: LongInt;
 
   { Чи наступний рядок переліку той, якого просять. }
@@ -367,8 +365,9 @@ begin
   if (Name <> '') and Take then
   begin
     Line := 'BIOS: ' + Name;
-    if Info.Smbios.BiosDate <> '' then
-      Line := Line + ', ' + BiosDay(Info.Smbios.BiosDate);
+    Day := BiosDay(Info.Smbios.BiosDate);
+    if Day <> '' then
+      Line := Line + ', ' + Day;
     Exit;
   end;
   if Take then
