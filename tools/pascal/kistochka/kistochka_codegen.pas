@@ -132,7 +132,7 @@ function GenerateElf(Source: PChar; SourceLength: LongInt;
 implementation
 
 uses
-  kistochka_lexer;
+  kistochka_lexer, kistochka_att;
 
 const
   { Заголовок ELF плюс два описи сегментів: 64 + 2 x 56 = 176. Два
@@ -9186,9 +9186,11 @@ begin
     if Routines[Current].ParameterCount > 6 then
       Fail(ceUnsupported, Node);
     for I := 0 to Routines[Current].ParameterCount - 1 do
-      if Routines[Current].ByReference[I] or
-         not (Descs[Routines[Current].ParameterDesc[I]].Kind in
-              [dkScalar, dkEnum, dkPointer]) then
+      { var/out під cdecl - це вказівник у тому самому регістрі System V. }
+      if not (Routines[Current].ByReference[I] and Routines[Current].IsCdecl) and
+         (Routines[Current].ByReference[I] or
+          not (Descs[Routines[Current].ParameterDesc[I]].Kind in
+               [dkScalar, dkEnum, dkPointer])) then
         Fail(ceUnsupported, Node);
     if FrameSlots > Ord(Routines[Current].IsFunction) then
       Fail(ceUnsupported, Node);

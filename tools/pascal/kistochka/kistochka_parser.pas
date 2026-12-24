@@ -994,7 +994,7 @@ begin
     Inc(InstructionCount);
   end;
 
-  if not P.Failed and (InstructionCount = 0) then
+  if not P.Failed and (InstructionCount = 0) and not P.Lexer.AsmModeAtt then
     SetFailure(P, peExpectedStatement);
   Expect(P, tkEnd);
   { Список зіпсованих регістрів `end ['EAX', ...]` потрібен лише розподільнику
@@ -1086,7 +1086,7 @@ begin
        AsmTokenIsWord(P, P.Current, 'nostackframe') then
     begin
       { Порядок модифікаторів вільний: assembler; nostackframe; public name '..'; }
-      if not P.Lexer.AsmModeIntel then
+      if not (P.Lexer.AsmModeIntel or P.Lexer.AsmModeAtt) then
         SetFailure(P, peForbiddenConstruct)
       else
       begin
