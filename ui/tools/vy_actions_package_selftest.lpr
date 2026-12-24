@@ -11,6 +11,7 @@ var
   CardSpecs: array[0..CardActionMax - 1] of TActionSpec;
   SmallSpecs: array[0..1] of TActionSpec;
   CardCount, SmallCount: LongInt;
+  SelId: string;
   Card: TCard;
   CE: string;
   CardText: string;
@@ -217,6 +218,28 @@ begin
       CardMenuActionsRegister(R, Card, E) and
       (ActionRegistryFindId(R, 'pkg.hodynnyk.show.digital') >= 0) and
       (ActionRegistryFindId(R, 'pkg.hodynnyk.window.close') >= 0));
+  end
+  else
+    WriteLn('  SKIP  картки Годинника немає в цій теці');
+
+  { --- вибраний пункт доходить до програми лише ідентифікатором (#1702) --- }
+  WriteLn('== Вибір пункту меню ==');
+  if ReadText('ui/packages/hodynnyk/package.card', CardText) and
+    CardParse(CardText, Card, CE) then
+  begin
+    ActionRegistryInit(R);
+    Check('дії картки зареєстровано', CardMenuActionsRegister(R, Card, E));
+    Check('вибір доходить до програми',
+      PackageSelectedActionId(R, Card.Id, 'pkg.hodynnyk.show.digital', SelId, E) and
+      (SelId = 'show.digital') and (E = ''));
+    Check('чужий пакет не віддається',
+      not PackageSelectedActionId(R, Card.Id, 'pkg.other.show.digital', SelId, E) and
+      (SelId = '') and (Pos('не належить', E) > 0));
+    Check('неоголошена дія не віддається',
+      not PackageSelectedActionId(R, Card.Id, 'pkg.hodynnyk.nope', SelId, E) and
+      (Pos('реєстр', E) > 0));
+    Check('порожній вибір відхиляється',
+      not PackageSelectedActionId(R, Card.Id, '', SelId, E) and (E <> ''));
   end
   else
     WriteLn('  SKIP  картки Годинника немає в цій теці');
