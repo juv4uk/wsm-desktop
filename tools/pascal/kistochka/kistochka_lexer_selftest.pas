@@ -353,6 +353,10 @@ end;
 procedure TestDefines;
 const
   IfdefSource: PChar = '{$IFDEF WSM_KERNEL}A{$ELSE}B{$ENDIF}';
+  DefineDirectiveSource: PChar =
+    '{$DEFINE FROM_SOURCE}{$IFDEF FROM_SOURCE}A{$ELSE}B{$ENDIF}';
+  InactiveDefineSource: PChar =
+    '{$IFDEF NOPE}{$DEFINE INSIDE}{$ENDIF}{$IFDEF INSIDE}A{$ELSE}B{$ENDIF}';
 var
   L: TLexer;
   Token: TToken;
@@ -388,6 +392,22 @@ begin
   Token := LexerNext(L);
   Check('інший -d не вмикає WSM_KERNEL',
     (Token.Kind = tkIdentifier) and (Token.Offset = 27));
+  LexerResetDefines;
+
+  { Директива DEFINE у джерелі додає символ так само, як -dNAME. }
+  LexerInit(L, DefineDirectiveSource, 58);
+  Token := LexerNext(L);
+  Check('директива DEFINE у джерелі вмикає IFDEF',
+    (Token.Kind = tkIdentifier) and (Token.Offset = 41) and
+    (Token.Length = 1) and (L.Error = leNone));
+
+  { DEFINE у неактивній гілці IFDEF не виконується. }
+  LexerResetDefines;
+  LexerInit(L, InactiveDefineSource, 69);
+  Token := LexerNext(L);
+  Check('DEFINE у неактивній гілці не діє',
+    (Token.Kind = tkIdentifier) and (Token.Offset = 60) and
+    (Token.Length = 1) and (L.Error = leNone));
   LexerResetDefines;
 end;
 

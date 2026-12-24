@@ -156,6 +156,7 @@ jobs:
             "Compile Ukrainian Pascal projection with pinned FPC 3.3.1" \
             "Compile and link freestanding K0 UEFI image" \
             "Package the compiled K0 as a UEFI El Torito ISO" \
+            "Образи для флешки (звичайний і пробний USB)" \
             "Upload ISO package for independent QEMU acceptance"; do
             require_step "$build_job" "$step"
           done
@@ -222,6 +223,8 @@ jobs:
           printf 'iso_built_utc=%s\n' "$built_utc" >> "$GITHUB_OUTPUT"
           printf 'source_commit_utc=%s\n' "$commit_utc" >> "$GITHUB_OUTPUT"
           printf 'iso_asset_name=wsm-fpc-uefi-preview-%s.iso\n' "$iso_stamp" >> "$GITHUB_OUTPUT"
+          printf 'stick_asset_name=wsm-uefi-stick-%s.img\n' "$iso_stamp" >> "$GITHUB_OUTPUT"
+          printf 'trial_asset_name=wsm-uefi-stick-usb-trial-%s.img\n' "$iso_stamp" >> "$GITHUB_OUTPUT"
           echo "Пройшли FPC build і незалежний OVMF/QEMU acceptance для $source_commit"
 
       - name: Завантажити ISO artifact з точного CI-прогону
@@ -266,6 +269,20 @@ jobs:
           done
 
           (cd "$iso_dir" && sha256sum --check SHA256SUMS)
+          for file in "$iso_dir/wsm-uefi-stick.img" "$iso_dir/wsm-uefi-stick-usb-trial.img" \
+                      "$iso_dir/STICK-SHA256SUMS"; do
+            test -s "$file" || {
+              echo "::error::Відсутній образ для флешки: $file"
+              exit 1
+            }
+          done
+          (cd "$iso_dir" && sha256sum --check STICK-SHA256SUMS)
+          # Звичайний образ для флешки мусить бути тим самим, що всередині перевіреного ISO.
+          stick_sha="$(sha256sum "$iso_dir/wsm-uefi-stick.img" | sed -n 's/ .*//p')"
+          [[ "$stick_sha" == "$(sed -n 's/^uefi_disk_image_sha256=//p' "$manifest")" ]] || {
+            echo "::error::образ для флешки не збігається з образом усередині ISO"
+            exit 1
+          }
           manifest_commit="$(sed -n 's/^source_commit=//p' "$manifest")"
           manifest_sha="$(sed -n 's/^iso_sha256=//p' "$manifest")"
           manifest_size="$(sed -n 's/^iso_size_bytes=//p' "$manifest")"
@@ -328,6 +345,8 @@ jobs:
           ISO_BYTES: ${{ steps.artifact.outputs.iso_size_bytes }}
           ISO_STAMP: ${{ steps.source.outputs.iso_stamp }}
           ISO_ASSET_NAME: ${{ steps.source.outputs.iso_asset_name }}
+          STICK_ASSET_NAME: ${{ steps.source.outputs.stick_asset_name }}
+          TRIAL_ASSET_NAME: ${{ steps.source.outputs.trial_asset_name }}
           ISO_BUILT_UTC: ${{ steps.source.outputs.iso_built_utc }}
           SOURCE_COMMIT_UTC: ${{ steps.source.outputs.source_commit_utc }}
         run: |
@@ -344,6 +363,9 @@ jobs:
           cp "$RUNNER_TEMP/wsm-qemu-iso-evidence/serial.log" "$assets/qemu-serial.log"
           cp "$RUNNER_TEMP/wsm-qemu-iso-evidence/qemu.command" "$assets/qemu.command"
           cp "$RUNNER_TEMP/wsm-qemu-iso-evidence/frame.ppm" "$assets/qemu-frame.ppm"
+          cp "$RUNNER_TEMP/wsm-fpc-iso/wsm-uefi-stick.img" "$assets/$STICK_ASSET_NAME"
+          cp "$RUNNER_TEMP/wsm-fpc-iso/wsm-uefi-stick-usb-trial.img" "$assets/$TRIAL_ASSET_NAME"
+          (cd "$assets" && sha256sum "$STICK_ASSET_NAME" "$TRIAL_ASSET_NAME" >> SHA256SUMS)
 
           notes="$assets/RELEASE-NOTES.md"
           cat > "$notes" <<EOF
@@ -352,7 +374,7 @@ jobs:
           Це **попередній завантажувальний образ**, а не стабільний або завершений випуск WSM.
 
           - Архітектура: x86_64 UEFI.
-          - Носій: ISO9660 з UEFI El Torito EFI boot image.
+          - Носії: образи \`.img\` для флешки та ISO9660 з UEFI El Torito для оптичного диска чи віртуальної машини.
           - Джерельний коміт: $SOURCE_COMMIT.
           - Вихідний Free Pascal build: [#$SOURCE_RUN_ID]($SOURCE_RUN_URL).
           - Загальний висновок workflow: $RUN_CONCLUSION. Окремі FPC build та OVMF/QEMU acceptance jobs перевірені як успішні.
@@ -361,6 +383,20 @@ jobs:
           - Час збірки ISO (UTC): $ISO_BUILT_UTC; опублікований файл — \`$ISO_ASSET_NAME\`.
           - Час джерельного коміту (UTC): $SOURCE_COMMIT_UTC.
           - QEMU: OVMF, read-only CD-ROM, TCG; серійні маркери ядра та framebuffer golden comparison пройшли.
+
+          ## Записати на флешку
+
+          ISO на флешку напряму не пишіть: у нього нема таблиці розділів. Для флешки беріть один із двох образів:
+
+          - \`$STICK_ASSET_NAME\`: звичайний. На фізичному комп'ютері контролер USB лише оглядається; чи працюватимуть USB-клавіатура й миша через прошивку, не перевірено.
+          - \`$TRIAL_ASSET_NAME\`: пробний USB. Після старту 10 секунд чекає клавішу U; з нею Вишня сама керує USB, без неї поводиться як звичайний. Подробиці: kernel/README.md, «Пробна збірка USB».
+
+          1. **Усе на флешці буде стерто.** Двічі перевірте, що вибрано саме її.
+          2. Запишіть образ: у Rufus «ВИБРАТИ», файл \`.img\`, режим DD.
+          3. Вимкніть Secure Boot (образ не підписаний).
+          4. Увімкніть комп'ютер і в меню завантаження виберіть флешку в режимі UEFI.
+
+          За кодом ядра, на фізичному комп'ютері диски SATA й NVMe лише оглядаються, на них нічого не пишеться. На залізі це не перевірено.
 
           У вкладеннях є ISO, manifest, SHA256SUMS, El Torito inspection report, acceptance summary, QEMU serial log, точна команда QEMU та framebuffer.
 
@@ -383,6 +419,8 @@ jobs:
           NOTES_FILE: ${{ steps.assets.outputs.notes_file }}
           ISO_SHA: ${{ steps.artifact.outputs.iso_sha256 }}
           ISO_ASSET_NAME: ${{ steps.source.outputs.iso_asset_name }}
+          STICK_ASSET_NAME: ${{ steps.source.outputs.stick_asset_name }}
+          TRIAL_ASSET_NAME: ${{ steps.source.outputs.trial_asset_name }}
         run: |
           set -euo pipefail
           # Reuse an existing tag, or create it at the exact verified source commit.
@@ -408,6 +446,8 @@ jobs:
 
           if ! gh release create "$RELEASE_TAG" \
             "$ASSETS_DIR/$ISO_ASSET_NAME" \
+            "$ASSETS_DIR/$STICK_ASSET_NAME" \
+            "$ASSETS_DIR/$TRIAL_ASSET_NAME" \
             "$ASSETS_DIR/manifest.txt" \
             "$ASSETS_DIR/SHA256SUMS" \
             "$ASSETS_DIR/eltorito-report.txt" \

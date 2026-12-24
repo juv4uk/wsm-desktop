@@ -1,11 +1,19 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 AHAPXICT }
-{ Гіпервізор «Вишні», етап 1: увійти у VMX root і запустити порожнього гостя.
+{ Гіпервізор «Вишні»: увійти у VMX root, запустити пробного гостя й записати, що
+  він робив.
 
-  Гість живе в тому самому адресному просторі, що й ядро (EPT ще нема). Він
-  двічі виконує CPUID і зупиняється на HLT; кожна з цих дій є виходом у ядро.
-  Другий CPUID повертає те, що ядро віддало на перший: так доведено, що регістри
-  проходять в обидва боки й що VMRESUME працює.
+  Гість живе в тому самому адресному просторі, що й ядро, але пам'ять бачить
+  через EPT (wsm.ept): тотожно перші 4 ГіБ. Виходи в ядро дають CPUID, RDMSR,
+  порти, HLT і запис у сторожову сторінку; кожен потрапляє в журнал
+  (wsm.vmx_journal). Ядро спостерігає й пропускає дію як є. Для запису в
+  сторожову сторінку це означає: дозволити запис, виконати рівно одну
+  інструкцію (пастка трасування TF, #DB у ядро) і знову
+  заборонити. MTF не взято: вкладений KVM його не дає. Винятком є власний лист CPUID, яким гість
+  і гіпервізор переконуються, що регістри проходять в обидва боки.
+
+  Зберігаються всі регістри загального призначення гостя. Гість доводить це сам:
+  кладе в кожен свою позначку й двічі виходить, а ядро між виходами звіряє.
 
   Дійсно виконується лише під гіпервізором (QEMU з вкладеною віртуалізацією). На
   фізичній машині ядро тільки повідомляє, чи є VT-x: вхід у VMX там ще не
@@ -14,8 +22,10 @@
   Маркери в serial:
     WSM-VMX support=none|yes reason=physical|hypervisor
     WSM-VMX FAIL step=... [err=N]
-    WSM-VMX EXIT reason=N
-    WSM-VMX GUEST=ok exits=3 }
+    WSM-VMX LOG n=N reason=назва rip=0x.. [подробиці]
+    WSM-VMX REGS=ok
+    WSM-VMX WATCH=ok
+    WSM-VMX GUEST=ok exits=10 }
 unit wsm.vmx;
 {$mode objfpc}{$J-}{$CODEPAGE UTF8}
 {$asmmode intel}
@@ -29,7 +39,9 @@ implementation
 uses
   wsm.cpu,
   wsm.bootinfo,
-  wsm.serial;
+  wsm.serial,
+  wsm.ept,
+  wsm.vmx_journal;
 
 const
   PageBytes = 4096;
@@ -45,6 +57,8 @@ const
   MsrVmxCr4Fixed0 = $488;
   MsrVmxCr4Fixed1 = $489;
   MsrVmxTruePin = $48D;       { TRUE_PIN, PROC, EXIT, ENTRY ідуть поспіль }
+  MsrVmxProc2 = $48B;
+  MsrVmxEptCap = $48C;
   MsrFsBase = LongWord($C0000100);
   MsrGsBase = LongWord($C0000101);
 
@@ -52,11 +66,16 @@ const
   SelData = $10;
   SelTss = $18;
 
-  ExitCpuid = 10;
-  ExitHlt = 12;
+  MsrEfer = LongWord($C0000080);
 
   HvLeaf = $40000000;
   HvSignature = $68737956;    { 'Vysh' }
+
+  FlagTrace = $100;                  { RFLAGS.TF: виняток #DB після однієї інструкції }
+  DebugException = 1;
+  PatternBase = LongWord($5A000000);   { позначка регістра: база + його номер }
+  WatchFirst = LongWord($00001234);
+  WatchSecond = LongWord($00005678);
 
 type
   TDescriptorPtr = packed record
@@ -71,8 +90,16 @@ var
   Tss: array[0..103] of Byte;
   GuestStack: array[0..4095] of Byte;
 
-  GuestRax, GuestRbx, GuestRcx, GuestRdx: QWord;
+  { Регістри гостя за номерами процесора: rax, rcx, rdx, rbx, (rsp), rbp, rsi,
+    rdi, r8..r15. Місце rsp порожнє: він у VMCS. }
+  GuestRegs: array[0..15] of QWord;
+  Resuming: Byte;
+  WatchedAddress: QWord;          { віртуальна адреса сторожової сторінки }
+  WatchRaw: array[0..2 * PageBytes - 1] of Byte;
+  EptRaw: array[0..(WsmEptPages + 1) * PageBytes - 1] of Byte;
+  Ept: TWsmEpt;
   PhysOffset: QWord;
+  Journal: TWsmVmJournal;
 
 function ReadMsr(Index: LongWord): QWord; assembler; nostackframe;
 asm
@@ -193,8 +220,17 @@ begin
     Inc(WritesFailed);
 end;
 
-{ Вхід у гостя. 0: гість вийшов у ядро; 1: VMLAUNCH/VMRESUME не відбувся. }
-function RunGuest(Resume: QWord): QWord; assembler; nostackframe;
+{ VMX вимагає скинути закешовані переклади після зміни таблиць EPT. }
+procedure InvEptSingle(var Descriptor); assembler; nostackframe;
+asm
+  mov rsi, rdi
+  mov rdi, 1                                // один контекст
+  db $66, $0F, $38, $80, $3E                // invept rdi, [rsi]
+end;
+
+{ Вхід у гостя. 0: гість вийшов у ядро; 1: VMLAUNCH/VMRESUME не відбувся.
+  Перед входом усі регістри беруться з GuestRegs, після виходу всі туди ж. }
+function RunGuest: QWord; assembler; nostackframe;
 asm
   push rbx
   push rbp
@@ -202,17 +238,28 @@ asm
   push r13
   push r14
   push r15
-  mov r12, rdi
-  mov rax, $6C14            // HOST_RSP
+  db $B8; dd $6C14          // mov eax, HOST_RSP
   db $0F, $79, $C4          // vmwrite rax, rsp
-  mov rax, $6C16            // HOST_RIP
   lea rdx, [rip + @exited]
+  db $B8; dd $6C16          // mov eax, HOST_RIP
   db $0F, $79, $C2          // vmwrite rax, rdx
-  mov rbx, qword ptr [rip + GuestRbx]
-  mov rcx, qword ptr [rip + GuestRcx]
-  mov rdx, qword ptr [rip + GuestRdx]
-  mov rax, qword ptr [rip + GuestRax]
-  test r12, r12             // mov прапорців не чіпає, тож test перед входом
+  lea rax, [rip + GuestRegs]
+  mov rcx, qword ptr [rax + 8]
+  mov rdx, qword ptr [rax + 16]
+  mov rbx, qword ptr [rax + 24]
+  mov rbp, qword ptr [rax + 40]
+  mov rsi, qword ptr [rax + 48]
+  mov rdi, qword ptr [rax + 56]
+  mov r8, qword ptr [rax + 64]
+  mov r9, qword ptr [rax + 72]
+  mov r10, qword ptr [rax + 80]
+  mov r11, qword ptr [rax + 88]
+  mov r12, qword ptr [rax + 96]
+  mov r13, qword ptr [rax + 104]
+  mov r14, qword ptr [rax + 112]
+  mov r15, qword ptr [rax + 120]
+  cmp byte ptr [rip + Resuming], 0          // прапорці ставимо, поки rax ще вказівник
+  mov rax, qword ptr [rax]                  // mov прапорців не чіпає
   jnz @resume
   vmlaunch
   jmp @failed
@@ -222,10 +269,24 @@ asm
   mov rax, 1
   jmp @out
 @exited:
-  mov qword ptr [rip + GuestRax], rax
-  mov qword ptr [rip + GuestRbx], rbx
-  mov qword ptr [rip + GuestRcx], rcx
-  mov qword ptr [rip + GuestRdx], rdx
+  push rax
+  lea rax, [rip + GuestRegs]
+  mov qword ptr [rax + 8], rcx
+  mov qword ptr [rax + 16], rdx
+  mov qword ptr [rax + 24], rbx
+  mov qword ptr [rax + 40], rbp
+  mov qword ptr [rax + 48], rsi
+  mov qword ptr [rax + 56], rdi
+  mov qword ptr [rax + 64], r8
+  mov qword ptr [rax + 72], r9
+  mov qword ptr [rax + 80], r10
+  mov qword ptr [rax + 88], r11
+  mov qword ptr [rax + 96], r12
+  mov qword ptr [rax + 104], r13
+  mov qword ptr [rax + 112], r14
+  mov qword ptr [rax + 120], r15
+  pop rcx
+  mov qword ptr [rax], rcx
   xor rax, rax
 @out:
   pop r15
@@ -243,6 +304,32 @@ asm
   cpuid
   mov eax, ebx
   cpuid
+  mov ecx, $C0000080
+  rdmsr
+  out $80, al
+  in al, $80
+  // два записи в сторожову сторінку
+  mov rax, qword ptr [rip + WatchedAddress]
+  mov dword ptr [rax], WatchFirst
+  mov dword ptr [rax + 4], WatchSecond
+  // позначка в кожному регістрі, потім два виходи без зміни регістрів
+  mov rax, $5A000000
+  mov rcx, $5A000001
+  mov rdx, $5A000002
+  mov rbx, $5A000003
+  mov rbp, $5A000005
+  mov rsi, $5A000006
+  mov rdi, $5A000007
+  mov r8, $5A000008
+  mov r9, $5A000009
+  mov r10, $5A00000A
+  mov r11, $5A00000B
+  mov r12, $5A00000C
+  mov r13, $5A00000D
+  mov r14, $5A00000E
+  mov r15, $5A00000F
+  out $80, al
+  out $80, al
   hlt
 @stay:
   jmp @stay
@@ -268,6 +355,66 @@ begin
         (Virt and ((QWord(1) shl Shift) - 1)));
   end;
   Result := (Entry and QWord($000FFFFFFFFFF000)) or (Virt and $FFF);
+end;
+
+{ Порт і ширина з кваліфікації виходу: пропускаємо доступ гостя як є. }
+function PortIn(Port: Word; Size: Byte; Old: QWord): QWord;
+var
+  V: LongWord;
+begin
+  case Size of
+    1:
+      begin
+        asm
+          mov dx, Port
+          in al, dx
+          movzx eax, al
+          mov V, eax
+        end;
+        Result := (Old and not QWord($FF)) or V;
+      end;
+    2:
+      begin
+        asm
+          mov dx, Port
+          in ax, dx
+          movzx eax, ax
+          mov V, eax
+        end;
+        Result := (Old and not QWord($FFFF)) or V;
+      end;
+  else
+    asm
+      mov dx, Port
+      in eax, dx
+      mov V, eax
+    end;
+    Result := V;                { 32-бітний запис обнуляє старшу половину }
+  end;
+end;
+
+procedure PortOut(Port: Word; Size: Byte; Value: LongWord);
+begin
+  case Size of
+    1:
+      asm
+        mov eax, Value
+        mov dx, Port
+        out dx, al
+      end;
+    2:
+      asm
+        mov eax, Value
+        mov dx, Port
+        out dx, ax
+      end;
+  else
+    asm
+      mov eax, Value
+      mov dx, Port
+      out dx, eax
+    end;
+  end;
 end;
 
 function Page(Index: LongInt): PByte;
@@ -321,7 +468,7 @@ end;
 
 function SetupVmcs: Boolean;
 var
-  Pin, Proc, ExitCtl, EntryCtl: LongWord;
+  Pin, Proc, Proc2, ExitCtl, EntryCtl: LongWord;
   Base: LongWord;
   Gdtr, Idtr: TDescriptorPtr;
   I: LongInt;
@@ -333,7 +480,10 @@ begin
   else
     Base := MsrVmxPin;
   if not (Controls(Base, 0, Pin) and
-          Controls(Base + 1, 1 shl 7, Proc) and        { вихід на HLT }
+          { вихід на HLT і на кожен порт; без карти MSR кожен RDMSR/WRMSR теж виходить;
+            старший біт вмикає вторинні керування (EPT) }
+          Controls(Base + 1, (1 shl 7) or (1 shl 24) or LongWord($80000000), Proc) and
+          Controls(MsrVmxProc2, 1 shl 1, Proc2) and
           Controls(Base + 2, 1 shl 9, ExitCtl) and     { господар 64-бітний }
           Controls(Base + 3, 1 shl 9, EntryCtl)) then  { гість 64-бітний }
     Exit(False);
@@ -345,6 +495,8 @@ begin
 
   VmWrite($4000, Pin);
   VmWrite($4002, Proc);
+  VmWrite($401E, Proc2);
+  VmWrite($201A, WsmEptPointer(Ept));
   VmWrite($400C, ExitCtl);
   VmWrite($4012, EntryCtl);
   VmWrite($4004, 0);                        { exception bitmap }
@@ -429,66 +581,276 @@ begin
   Result := WritesFailed = 0;
 end;
 
+{ Журнал друкується після гостя: спостереження не чекає на послідовний порт. }
+procedure PrintJournal;
+var
+  E: TWsmVmExit;
+  Seq, I: LongWord;
+  Io: TWsmIoAccess;
+begin
+  I := 0;
+  while WsmJournalGet(Journal, I, E, Seq) do
+  begin
+    Say('WSM-VMX LOG n=');
+    SayDec(Seq);
+    Say(' reason=');
+    Say(WsmExitName(E.Reason));
+    Say(' rip=0x');
+    SayHex64(E.Rip, 16);
+    case E.Reason and $FFFF of
+      WsmExitCpuid:
+        begin
+          Say(' leaf=0x');
+          SayHex(LongWord(E.Rax), 8);
+        end;
+      WsmExitRdmsr, WsmExitWrmsr:
+        begin
+          Say(' msr=0x');
+          SayHex(LongWord(E.Rcx), 8);
+        end;
+      WsmExitIo:
+        begin
+          Io := WsmIoDecode(E.Qualification);
+          if Io.IsIn then
+            Say(' in')
+          else
+            Say(' out');
+          Say(' port=0x');
+          SayHex(Io.Port, 4);
+          Say(' size=');
+          SayDec(Io.Size);
+        end;
+      WsmExitEptViolation:
+        begin
+          if (E.Qualification and WsmEptWrite) <> 0 then
+            Say(' write')
+          else if (E.Qualification and WsmEptExecute) <> 0 then
+            Say(' exec')
+          else
+            Say(' read');
+          Say(' gpa=0x');
+          SayHex64(E.GuestPhys, 16);
+        end;
+    end;
+    Say(#10);
+    Inc(I);
+  end;
+end;
+
+procedure FlushEpt;
+var
+  Descriptor: array[0..1] of QWord;
+begin
+  Descriptor[0] := WsmEptPointer(Ept);
+  Descriptor[1] := 0;
+  InvEptSingle(Descriptor);
+end;
+
+{ Пропускає один запис у сторожову сторінку: дозвіл, одна інструкція, заборона. }
+procedure StepOverWrite(Allow: Boolean);
+begin
+  WsmEptAllowWrite(Ept, Allow);
+  FlushEpt;
+  if Allow then
+  begin
+    VmWrite($6820, VmRead($6820) or FlagTrace);
+    VmWrite($4004, 1 shl DebugException);
+  end
+  else
+  begin
+    VmWrite($6820, VmRead($6820) and not QWord(FlagTrace));
+    VmWrite($4004, 0);
+  end;
+end;
+
+{ Чи всі регістри несуть позначки, які поклав гість. }
+function PatternsIntact: Boolean;
+var
+  I: LongInt;
+begin
+  for I := 0 to 15 do
+    if (I <> 4) and (GuestRegs[I] <> PatternBase + LongWord(I)) then
+      Exit(False);
+  Result := True;
+end;
+
+{ Обробляє один вихід. False: гостя далі не пускаємо. }
+function HandleExit(const E: TWsmVmExit): Boolean;
+var
+  Regs: TWsmCpuidRegs;
+  Io: TWsmIoAccess;
+  Value: QWord;
+begin
+  Result := False;
+  case E.Reason and $FFFF of
+    WsmExitEptViolation:
+      begin
+        { Очікуємо лише запис у сторожову сторінку; інструкція ще не виконана,
+          тож RIP не зсуваємо. }
+        if ((E.Qualification and WsmEptWrite) = 0) or
+           ((E.GuestPhys and not QWord($FFF)) <> Ept.Watched) then
+        begin
+          Fail('ept');
+          Exit;
+        end;
+        StepOverWrite(True);
+        Exit(True);
+      end;
+    WsmExitCpuid:
+      begin
+        if LongWord(GuestRegs[0]) = HvLeaf then
+        begin
+          GuestRegs[0] := HvLeaf;
+          GuestRegs[3] := HvSignature;
+        end
+        else if LongWord(GuestRegs[0]) <> HvSignature then
+        begin
+          WsmCpuid(LongWord(GuestRegs[0]), LongWord(GuestRegs[1]), Regs);
+          GuestRegs[0] := Regs.Eax;
+          GuestRegs[3] := Regs.Ebx;
+          GuestRegs[1] := Regs.Ecx;
+          GuestRegs[2] := Regs.Edx;
+        end;
+      end;
+    WsmExitRdmsr:
+      begin
+        { Лише те, що точно існує: чужий MSR спричинив би #GP уже в ядрі. }
+        if LongWord(GuestRegs[1]) <> MsrEfer then
+        begin
+          Fail('msr');
+          Exit;
+        end;
+        Value := ReadMsr(MsrEfer);
+        GuestRegs[0] := LongWord(Value);
+        GuestRegs[2] := Value shr 32;
+      end;
+    WsmExitIo:
+      begin
+        Io := WsmIoDecode(E.Qualification);
+        if Io.IsString or (Io.Port <> $80) then
+        begin
+          Fail('port');
+          Exit;
+        end;
+        if Io.IsIn then
+          GuestRegs[0] := PortIn(Io.Port, Io.Size, GuestRegs[0])
+        else
+          PortOut(Io.Port, Io.Size, LongWord(GuestRegs[0]));
+      end;
+  else
+    Fail('unexpected-exit');
+    Exit;
+  end;
+  VmWrite($681E, VmRead($681E) + VmRead($440C));   { далі, за виконаною інструкцією }
+  Result := True;
+end;
+
 procedure RunLoop;
 var
-  Exits: LongInt;
-  Reason, Resume: QWord;
+  E: TWsmVmExit;
+  I, Steps, PatternExits: LongInt;
+  Watched: PLongWord;
 begin
-  GuestRax := 0;
-  GuestRbx := 0;
-  GuestRcx := 0;
-  GuestRdx := 0;
-  Exits := 0;
-  Resume := 0;
-  while True do
+  for I := 0 to 15 do
+    GuestRegs[I] := 0;
+  WsmJournalReset(Journal);
+  Resuming := 0;
+  Steps := 0;
+  PatternExits := 0;
+  Watched := PLongWord(PtrUInt(WatchedAddress));
+  { Межа боронить від гостя, що крутиться на виходах. }
+  while Steps < 1000 do
   begin
-    if RunGuest(Resume) <> 0 then
+    Inc(Steps);
+    if RunGuest <> 0 then
     begin
       Say('WSM-VMX FAIL step=entry err=');
       SayDec(VmRead($4400));
       Say(#10);
-      Exit;
+      Break;
     end;
-    Resume := 1;
-    Reason := VmRead($4402);
-    Say('WSM-VMX EXIT reason=');
-    SayDec(Reason and $FFFF);
-    Say(#10);
+    Resuming := 1;
+    E.Reason := VmRead($4402);
+    E.Rip := VmRead($681E);
+    E.Qualification := VmRead($6400);
+    E.GuestPhys := 0;
+    if (E.Reason and $FFFF) = WsmExitEptViolation then
+      E.GuestPhys := VmRead($2400);
+    E.Rax := GuestRegs[0];
+    E.Rcx := GuestRegs[1];
+    E.Rdx := GuestRegs[2];
+    { Пастка після кроку це наша власна кухня, а не дія гостя: у журнал не йде. }
+    if ((E.Reason and $FFFF) = WsmExitException) and ((VmRead($4404) and $FF) = DebugException) then
+    begin
+      StepOverWrite(False);
+      Continue;
+    end;
+    WsmJournalAdd(Journal, E);
     { Старший біт: стан гостя відхилено ще на вході. }
-    if (Reason and $80000000) <> 0 then
+    if (E.Reason and $80000000) <> 0 then
     begin
       Fail('guest-state');
+      Break;
+    end;
+    if ((E.Reason and $FFFF) = WsmExitIo) and (LongWord(GuestRegs[3]) = PatternBase + 3) then
+    begin
+      if not PatternsIntact then
+      begin
+        Fail('registers');
+        Break;
+      end;
+      Inc(PatternExits);
+    end;
+    if (E.Reason and $FFFF) = WsmExitHlt then
+    begin
+      PrintJournal;
+      { Два виходи з позначками: другий доводить, що їх і відновили, і зберегли. }
+      if PatternExits = 2 then
+        Say('WSM-VMX REGS=ok'#10)
+      else
+        Fail('registers');
+      { Обидва записи дійшли, а право запису знову забране. }
+      if (Watched[0] = WatchFirst) and (Watched[1] = WatchSecond) and
+         ((WsmEptEntry(Ept, Ept.Watched) and WsmEptWrite) = 0) then
+        Say('WSM-VMX WATCH=ok'#10)
+      else
+        Fail('watch');
+      if (Journal.Total = 10) and (LongWord(Journal.Items[1].Rax) = HvSignature) then
+        Say('WSM-VMX GUEST=ok exits=10'#10)
+      else
+        Fail('journal');
       Exit;
     end;
-    Inc(Exits);
-    case Reason and $FFFF of
-      ExitCpuid:
-        begin
-          if (Exits = 1) and (LongWord(GuestRax) = HvLeaf) then
-          begin
-            GuestRax := HvLeaf;
-            GuestRbx := HvSignature;
-          end
-          else if (Exits <> 2) or (LongWord(GuestRax) <> HvSignature) then
-          begin
-            Fail('cpuid-registers');
-            Exit;
-          end;
-          VmWrite($681E, VmRead($681E) + VmRead($440C));
-        end;
-      ExitHlt:
-        begin
-          if Exits = 3 then
-            Say('WSM-VMX GUEST=ok exits=3'#10)
-          else
-            Fail('early-hlt');
-          Exit;
-        end;
-    else
-      Fail('unexpected-exit');
-      Exit;
-    end;
+    if not HandleExit(E) then
+      Break;
   end;
+  PrintJournal;
+end;
+
+{ Таблиці EPT і сторожова сторінка: фізичні адреси з чинних таблиць ядра. }
+function SetupEpt: Boolean;
+var
+  Base: PByte;
+  I: LongInt;
+  Cap: QWord;
+begin
+  { чотири рівні, WB, сторінки 2 МіБ, INVEPT одного контексту }
+  Cap := ReadMsr(MsrVmxEptCap);
+  if (Cap and ((1 shl 6) or (1 shl 14) or (1 shl 16) or (1 shl 20) or (1 shl 25))) <>
+     ((1 shl 6) or (1 shl 14) or (1 shl 16) or (1 shl 20) or (1 shl 25)) then
+    Exit(False);
+  Base := PByte((PtrUInt(@EptRaw[0]) + PageBytes - 1) and not PtrUInt(PageBytes - 1));
+  for I := 0 to WsmEptPages - 1 do
+  begin
+    Ept.Table[I] := PWsmEptTable(Base + I * PageBytes);
+    Ept.Phys[I] := VirtToPhys(QWord(PtrUInt(Ept.Table[I])));
+    if Ept.Phys[I] = 0 then
+      Exit(False);
+  end;
+  WsmEptBuild(Ept);
+  WatchedAddress := QWord((PtrUInt(@WatchRaw[0]) + PageBytes - 1) and not PtrUInt(PageBytes - 1));
+  PQWord(PtrUInt(WatchedAddress))^ := 0;
+  Result := WsmEptWatch(Ept, VirtToPhys(WatchedAddress));
 end;
 
 procedure RunFirstGuest;
@@ -535,6 +897,8 @@ begin
     Say('WSM-VMX VMXON=ok'#10);
     if not (VmClear(VmcsPhys) and VmPtrLoad(VmcsPhys)) then
       Fail('vmcs')
+    else if not SetupEpt then
+      Fail('ept-setup')
     else if not SetupVmcs then
       Fail('vmwrite')
     else
