@@ -3936,13 +3936,20 @@ begin
   end;
   if Tree^.Nodes[Name].Kind <> akFieldExpression then
     Exit;
+  { Основа поля - будь-який десигнатор, не лише ім'я: ядро кличе процедурне
+    поле через вказівник (`C^.EnterCritical(...)` у wsm_pci_mech1,
+    `D.Platform.Fence(...)` у wsm_virtio_blk). Раніше основа мусила бути
+    akIdentifier, і такі виклики падали ceUnknownName. }
   Base := Tree^.Nodes[Name].FirstChild;
-  while (Base >= 0) and (Tree^.Nodes[Base].Kind = akFieldExpression) do
-    Base := Tree^.Nodes[Base].FirstChild;
-  while (Base >= 0) and (Tree^.Nodes[Base].Kind = akExpression) do
-    Base := Tree^.Nodes[Base].LastChild;
-  if (Base < 0) or (Tree^.Nodes[Base].Kind <> akIdentifier) or
-     not FindSymbol(Base, Symbol) then
+  while (Base >= 0) and
+        (Tree^.Nodes[Base].Kind in [akFieldExpression, akExpression]) do
+  begin
+    if Tree^.Nodes[Base].Kind = akFieldExpression then
+      Base := Tree^.Nodes[Base].FirstChild
+    else
+      Base := Tree^.Nodes[Base].LastChild;
+  end;
+  if (Base < 0) or not IsDesignatorNode(Base) then
     Exit;
   E := Expression(Name);
   if Failure <> ceNone then
