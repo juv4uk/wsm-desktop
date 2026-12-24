@@ -126,33 +126,33 @@ end;
 
 function IncludeTrailingPathDelimiter(const Path: string): string;
 begin
-  Result := Path;
-  if Length(Result) = 0 then
-    Result := '/'
-  else if Result[Length(Result)] <> '/' then
-    Result := Result + '/';
+  IncludeTrailingPathDelimiter := Path;
+  if Length(IncludeTrailingPathDelimiter) = 0 then
+    IncludeTrailingPathDelimiter := '/'
+  else if IncludeTrailingPathDelimiter[Length(IncludeTrailingPathDelimiter)] <> '/' then
+    IncludeTrailingPathDelimiter := IncludeTrailingPathDelimiter + '/';
 end;
 
 function ExcludeTrailingPathDelimiter(const Path: string): string;
 begin
-  Result := Path;
-  while Length(Result) > 1 do
+  ExcludeTrailingPathDelimiter := Path;
+  while Length(ExcludeTrailingPathDelimiter) > 1 do
   begin
-    if Result[Length(Result)] <> '/' then Break;
-    SetLength(Result, Length(Result) - 1);
+    if ExcludeTrailingPathDelimiter[Length(ExcludeTrailingPathDelimiter)] <> '/' then Break;
+    SetLength(ExcludeTrailingPathDelimiter, Length(ExcludeTrailingPathDelimiter) - 1);
   end;
 end;
 
 function ExtractFilePath(const Path: string): string;
 var I: LongInt;
 begin
-  Result := '';
+  ExtractFilePath := '';
   I := Length(Path);
   while I > 0 do
   begin
     if Path[I] = '/' then
     begin
-      Result := Copy(Path, 1, I);
+      ExtractFilePath := Copy(Path, 1, I);
       Exit;
     end;
     Dec(I);
@@ -162,13 +162,13 @@ end;
 function ExtractFileName(const Path: string): string;
 var I: LongInt;
 begin
-  Result := Path;
+  ExtractFileName := Path;
   I := Length(Path);
   while I > 0 do
   begin
     if Path[I] = '/' then
     begin
-      Result := Copy(Path, I + 1, Length(Path) - I);
+      ExtractFileName := Copy(Path, I + 1, Length(Path) - I);
       Exit;
     end;
     Dec(I);
@@ -192,14 +192,14 @@ begin
        (Value[Last] <> #10) and (Value[Last] <> #13) then Break;
     Dec(Last);
   end;
-  Result := Copy(Value, First, Last - First + 1);
+  TrimText := Copy(Value, First, Last - First + 1);
 end;
 
 function ReadEnvironmentValue(const Name: string): string;
 var Fd, Total, Got, StartPos, EndPos, I, NameLength: LongInt;
   Match: Boolean;
 begin
-  Result := '';
+  ReadEnvironmentValue := '';
   Fd := OpenSyscall(PChar('/proc/self/environ'), O_RDONLY, 0);
   if Fd < 0 then Exit;
   Total := 0;
@@ -233,7 +233,7 @@ begin
       if Match and (EnvBuffer[StartPos + NameLength] = '=') then
       begin
         for I := StartPos + NameLength + 1 to EndPos - 1 do
-          Result := Result + EnvBuffer[I];
+          ReadEnvironmentValue := ReadEnvironmentValue + EnvBuffer[I];
         Exit;
       end;
     end;
@@ -336,17 +336,17 @@ function ScanFiles(const Directory: string): Boolean;
 var Fd, Got, Offset, RecordLength, NamePos: LongInt;
   EntryName, FullPath: string;
 begin
-  Result := False;
+  ScanFiles := False;
   FileCount := 0;
   Fd := OpenSyscall(PChar(IncludeTrailingPathDelimiter(Directory)),
     O_RDONLY or O_DIRECTORY, 0);
   if Fd < 0 then Exit;
-  Result := True;
+  ScanFiles := True;
   repeat
     Got := GetDentsSyscall(Fd, @DirBuffer[0], DirBufferBytes);
     if Got < 0 then
     begin
-      Result := False;
+      ScanFiles := False;
       Break;
     end;
     if Got = 0 then Break;
@@ -355,7 +355,7 @@ begin
     begin
       if Offset + DirEntryNameOffset >= Got then
       begin
-        Result := False;
+        ScanFiles := False;
         Break;
       end;
       RecordLength := LongInt(DirBuffer[Offset + DirEntryReclenOffset]) +
@@ -363,7 +363,7 @@ begin
       if (RecordLength < DirEntryNameOffset + 1) or
          (Offset + RecordLength > Got) then
       begin
-        Result := False;
+        ScanFiles := False;
         Break;
       end;
       EntryName := '';
@@ -381,7 +381,7 @@ begin
       end;
       Inc(Offset, RecordLength);
     end;
-    if not Result then Break;
+    if not ScanFiles then Break;
   until Got = 0;
   CloseSyscall(Fd);
 end;
@@ -395,24 +395,24 @@ var
   Buf: array[0..ChunkBytes - 1] of Byte;
   Got, Total: LongInt;
 begin
-  Result := '';
+  ReadWholeFile := '';
   Total := 0;
-  AssignFile(F, Path);
+  Assign(F, Path);
   {$I-} Reset(F, 1); {$I+}
-  if IOResult <> 0 then Exit;
-  SetLength(Result, ChunkBytes);
+  if IOReadWholeFile <> 0 then Exit;
+  SetLength(ReadWholeFile, ChunkBytes);
   repeat
     BlockRead(F, Buf, ChunkBytes, Got);
     if Got > 0 then
     begin
-      if Total + Got > Length(Result) then
-        SetLength(Result, (Total + Got) * 2);
-      Move(Buf[0], PChar(Result)[Total], Got);
+      if Total + Got > Length(ReadWholeFile) then
+        SetLength(ReadWholeFile, (Total + Got) * 2);
+      Move(Buf[0], PChar(ReadWholeFile)[Total], Got);
       Inc(Total, Got);
     end;
   until Got = 0;
-  CloseFile(F);
-  SetLength(Result, Total);
+  Close(F);
+  SetLength(ReadWholeFile, Total);
 end;
 
 { Джерело модуля з розгорнутими `⟨$I файл.inc⟩` з тієї самої теки: драйвер
@@ -424,7 +424,7 @@ var
   StartPos, EndPos, TextLen: LongInt;
   IncPath: string;
 begin
-  Result := '';
+  ReadSource := '';
   Text := ReadWholeFile(Path);
   TextLen := Length(Text);
   StartPos := 1;
@@ -444,11 +444,11 @@ begin
         Included := ReadWholeFile(IncPath);
         if (Included <> '') and (Included[Length(Included)] <> #10) then
           Included := Included + #10;
-        Result := Result + Included + #10;
+        ReadSource := ReadSource + Included + #10;
         Continue;
       end;
     end;
-    Result := Result + Line + #10;
+    ReadSource := ReadSource + Line + #10;
   end;
 end;
 
@@ -457,27 +457,27 @@ var
   Raw: string;
   Value, Code: LongInt;
 begin
-  Result := Default;
+  FloorFromEnv := Default;
   Raw := TrimText(ReadEnvironmentValue(Name));
   if Raw = '' then Exit;
   if Raw = '-' then Exit(-1);
   Val(Raw, Value, Code);
   if (Code = 0) and (Value >= 0) then
-    Result := Value;
+    FloorFromEnv := Value;
 end;
 
 function CodeErrorName(Code: TCodeError): ShortString;
 begin
   case Code of
-    ceNotProgram: Result := 'ceNotProgram';
-    ceUnsupported: Result := 'ceUnsupported';
-    ceUnknownName: Result := 'ceUnknownName';
-    ceDuplicateName: Result := 'ceDuplicateName';
-    ceTypeMismatch: Result := 'ceTypeMismatch';
-    ceNumberRange: Result := 'ceNumberRange';
-    ceTooLarge: Result := 'ceTooLarge';
+    ceNotProgram: CodeErrorName := 'ceNotProgram';
+    ceUnsupported: CodeErrorName := 'ceUnsupported';
+    ceUnknownName: CodeErrorName := 'ceUnknownName';
+    ceDuplicateName: CodeErrorName := 'ceDuplicateName';
+    ceTypeMismatch: CodeErrorName := 'ceTypeMismatch';
+    ceNumberRange: CodeErrorName := 'ceNumberRange';
+    ceTooLarge: CodeErrorName := 'ceTooLarge';
   else
-    Result := 'ceNone';
+    CodeErrorName := 'ceNone';
   end;
 end;
 
@@ -527,7 +527,7 @@ var
   I: LongInt;
   Candidate: string;
 begin
-  Result := '';
+  DepFileFor := '';
   Candidate := IncludeTrailingPathDelimiter(Dir) + Name + '.pas';
   if PathExists(Candidate) then
     Exit(Candidate);
@@ -543,18 +543,18 @@ function SourceLineAt(Source: PChar; SourceLength, Offset: LongInt): LongInt;
 var
   I, Limit: LongInt;
 begin
-  Result := 0;
+  SourceLineAt := 0;
   if (Source = nil) or (Offset < 0) then
     Exit;
   Limit := Offset;
   if Limit > SourceLength then
     Limit := SourceLength;
-  Result := 1;
+  SourceLineAt := 1;
   I := 0;
   while I < Limit do
   begin
     if Source[I] = #10 then
-      Inc(Result);
+      Inc(SourceLineAt);
     Inc(I);
   end;
 end;
@@ -654,7 +654,7 @@ var
   end;
 
 begin
-  Result := False;
+  ProbeCodegen := False;
   Error := ceNone;
   ErrorOffset := 0;
   ErrorModule := -1;
@@ -699,7 +699,7 @@ begin
     Inc(Count);
   end;
 
-  Result := GenerateElfModules(Modules, Count, Image, ImageLength, Error,
+  ProbeCodegen := GenerateElfModules(Modules, Count, Image, ImageLength, Error,
     ErrorOffset, ErrorModule);
   if (ErrorModule >= 0) and (ErrorModule < Count) then
   begin
@@ -714,15 +714,15 @@ function MissingSuffix: string;
 var
   I: LongInt;
 begin
-  Result := '';
+  MissingSuffix := '';
   if MissingCount = 0 then Exit;
-  Result := ' (немає в дереві: ';
+  MissingSuffix := ' (немає в дереві: ';
   for I := 0 to MissingCount - 1 do
   begin
-    if I > 0 then Result := Result + ', ';
-    Result := Result + MissingItems[I];
+    if I > 0 then MissingSuffix := MissingSuffix + ', ';
+    MissingSuffix := MissingSuffix + MissingItems[I];
   end;
-  Result := Result + ')';
+  MissingSuffix := MissingSuffix + ')';
 end;
 
 
