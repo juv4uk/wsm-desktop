@@ -25,6 +25,11 @@ var
   Arena: TAstArena;
   RootId, ParentA, ParentB, BinaryId, LeftId, RightId: TAstNodeId;
   MiddleId, LeafId, NodeId: TAstNodeId;
+  FarId: TAstNodeId;
+  FuzzSeed: LongWord;
+  FuzzDisagreements: LongInt;
+  FuzzAccepted: LongInt;
+  FuzzRejected: LongInt;
   I: LongInt;
   Checks: LongInt = 0;
   Failures: LongInt = 0;
@@ -172,6 +177,12 @@ begin
   Arena.Nodes[NodeId].Parent := RootId;
   Check('parent link without child membership is rejected',
     not AstValidate(Arena));
+  { Предок далі по масиву з Parent поза ареною: обхід мусить відмовити,
+    а не читати за межами. }
+  Arena.Nodes[RootId].Parent := NodeId;
+  Arena.Nodes[NodeId].Parent := KISTOCHKA_AST_MAX_NODES * 1000;
+  Check('out-of-range ancestor link is rejected',
+    not AstValidate(Arena));
 
   AstInit(Arena, 4);
   RootId := AstNewNode(Arena, akProgram, 0, 4, 0, 0);
@@ -191,6 +202,434 @@ begin
   Arena.Nodes[NodeId].LastChild := RootId;
   Check('parent cycle is rejected when child lists agree',
     not AstValidate(Arena));
+end;
+
+{ --- Зіпсована арена: усі поля-посилання вузла --- }
+
+{ Ці перевірки збираються з -Cr (ціль kistochka-ast-selftest у Makefile):
+  перевірка діапазону перетворює читання Arena.Nodes[id] з id поза
+  0..Count-1 на виняток, тобто на падіння процесу. Без -Cr те саме
+  читання тихо віддає сміття, і перевірка «відхилено» проходить навіть
+  тоді, коли насправді нічого не перевірено. Привід: у #3238 обхід
+  ланцюжка предків читав Parent без перевірки id; ваду виправив коміт
+  5d081e98, але жоден тест її не ловив, бо всі поля лишалися в межах
+  фіксованого масиву. }
+
+procedure BuildChain3;
+begin
+  AstInit(Arena, 12);
+  RootId := AstNewNode(Arena, akProgram, 0, 12, 0, 0);
+  MiddleId := AstNewNode(Arena, akBlock, 1, 11, 0, 0);
+  LeafId := AstNewNode(Arena, akBlock, 2, 10, 0, 0);
+  AstAppendChild(Arena, RootId, MiddleId);
+  AstAppendChild(Arena, MiddleId, LeafId);
+end;
+
+procedure BuildSiblings3;
+begin
+  AstInit(Arena, 12);
+  RootId := AstNewNode(Arena, akProgram, 0, 12, 0, 0);
+  MiddleId := AstNewNode(Arena, akBlock, 1, 6, 0, 0);
+  LeafId := AstNewNode(Arena, akBlock, 7, 11, 0, 0);
+  AstAppendChild(Arena, RootId, MiddleId);
+  AstAppendChild(Arena, RootId, LeafId);
+end;
+
+procedure TestCorruptParentLinks;
+begin
+  FarId := KISTOCHKA_AST_MAX_NODES * 1000;
+
+  BuildChain3;
+  Check('ланцюжок з трьох вузлів проходить перевірку', AstValidate(Arena));
+
+  BuildChain3;
+  Arena.Nodes[LeafId].Parent := Arena.Count;
+  Check('батько одразу за останнім вузлом відхиляється',
+    not AstValidate(Arena));
+
+  BuildChain3;
+  Arena.Nodes[LeafId].Parent := KISTOCHKA_AST_MAX_NODES;
+  Check('батько на межі місткості арени відхиляється', not AstValidate(Arena));
+
+  BuildChain3;
+  Arena.Nodes[LeafId].Parent := FarId;
+  Check('батько далеко за межею арени відхиляється', not AstValidate(Arena));
+
+  BuildChain3;
+  Arena.Nodes[LeafId].Parent := -2;
+  Check('від''ємний батько, не KISTOCHKA_AST_NO_NODE, відхиляється',
+    not AstValidate(Arena));
+
+  { Другий ланцюжок предків веде за межу арени: саме цю форму мав #3238,
+    коли Parent читався без перевірки id. }
+  BuildChain3;
+  Arena.Nodes[RootId].Parent := MiddleId;
+  Arena.Nodes[MiddleId].Parent := FarId;
+  Check('ланцюжок предків за межею арени відхиляється', not AstValidate(Arena));
+
+  { Перше ж посилання за межею. }
+  BuildChain3;
+  Arena.Nodes[LeafId].Parent := FarId;
+  Arena.Nodes[MiddleId].Parent := FarId;
+  Check('два вузли з батьком за межею арени відхиляються',
+    not AstValidate(Arena));
+
+  { Вузол сам собі батько. }
+  BuildChain3;
+  Arena.Nodes[LeafId].Parent := LeafId;
+  Check('вузол сам собі батько відхиляється', not AstValidate(Arena));
+
+  { Цикл батьків з трьох вузлів. }
+  BuildChain3;
+  Arena.Nodes[RootId].Parent := LeafId;
+  Check('цикл батьків з трьох вузлів відхиляється', not AstValidate(Arena));
+
+  { Цикл батьків з двох вузлів. }
+  BuildSiblings3;
+  Arena.Nodes[MiddleId].Parent := LeafId;
+  Arena.Nodes[LeafId].Parent := MiddleId;
+  Check('цикл батьків з двох вузлів відхиляється', not AstValidate(Arena));
+end;
+
+procedure TestCorruptChildLinks;
+begin
+  FarId := KISTOCHKA_AST_MAX_NODES * 1000;
+
+  BuildSiblings3;
+  Check('дерево з двома сусідами проходить перевірку', AstValidate(Arena));
+
+  { FirstChild і LastChild разом за межею: перевірка «або-або» проходить,
+    тож обхід дітей справді читає id. }
+  BuildChain3;
+  Arena.Nodes[RootId].FirstChild := Arena.Count;
+  Arena.Nodes[RootId].LastChild := Arena.Count;
+  Check('перша дитина одразу за останнім вузлом відхиляється',
+    not AstValidate(Arena));
+
+  BuildChain3;
+  Arena.Nodes[RootId].FirstChild := FarId;
+  Arena.Nodes[RootId].LastChild := FarId;
+  Check('перша дитина далеко за межею арени відхиляється',
+    not AstValidate(Arena));
+
+  BuildChain3;
+  Arena.Nodes[RootId].FirstChild := -2;
+  Arena.Nodes[RootId].LastChild := -2;
+  Check('від''ємна перша дитина відхиляється', not AstValidate(Arena));
+
+  { LastChild за межею при живому ланцюжку дітей. }
+  BuildChain3;
+  Arena.Nodes[RootId].LastChild := FarId;
+  Check('остання дитина за межею арени відхиляється', not AstValidate(Arena));
+
+  BuildChain3;
+  Arena.Nodes[RootId].LastChild := KISTOCHKA_AST_NO_NODE;
+  Check('перша дитина без останньої відхиляється', not AstValidate(Arena));
+
+  BuildChain3;
+  Arena.Nodes[RootId].FirstChild := KISTOCHKA_AST_NO_NODE;
+  Check('остання дитина без першої відхиляється', not AstValidate(Arena));
+
+  { Вузол сам собі дитина. }
+  BuildChain3;
+  Arena.Nodes[RootId].FirstChild := RootId;
+  Arena.Nodes[RootId].LastChild := RootId;
+  Check('вузол сам собі дитина відхиляється', not AstValidate(Arena));
+
+  { Дитина, у якої Parent = KISTOCHKA_AST_NO_NODE. }
+  BuildChain3;
+  Arena.Nodes[MiddleId].FirstChild := RootId;
+  Arena.Nodes[MiddleId].LastChild := RootId;
+  Check('дитина без батька відхиляється', not AstValidate(Arena));
+end;
+
+procedure TestCorruptSiblingLinks;
+begin
+  FarId := KISTOCHKA_AST_MAX_NODES * 1000;
+
+  BuildSiblings3;
+  Arena.Nodes[LeafId].NextSibling := Arena.Count;
+  Check('сусід одразу за останнім вузлом відхиляється', not AstValidate(Arena));
+
+  BuildSiblings3;
+  Arena.Nodes[LeafId].NextSibling := FarId;
+  Check('сусід далеко за межею арени відхиляється', not AstValidate(Arena));
+
+  BuildSiblings3;
+  Arena.Nodes[LeafId].NextSibling := -2;
+  Check('від''ємний сусід відхиляється', not AstValidate(Arena));
+
+  { Сусід сам собі: ланцюжок дітей не замикається. }
+  BuildSiblings3;
+  Arena.Nodes[LeafId].NextSibling := LeafId;
+  Check('сусід сам собі відхиляється', not AstValidate(Arena));
+
+  { Цикл сусідів з двох вузлів. }
+  BuildSiblings3;
+  Arena.Nodes[LeafId].NextSibling := MiddleId;
+  Check('цикл сусідів з двох вузлів відхиляється', not AstValidate(Arena));
+
+  { Один вузол у ланцюжках дітей двох батьків. }
+  BuildChain3;
+  Arena.Nodes[MiddleId].NextSibling := LeafId;
+  Arena.Nodes[RootId].LastChild := LeafId;
+  Check('вузол у двох ланцюжках дітей відхиляється', not AstValidate(Arena));
+end;
+
+procedure TestCorruptArenaHeader;
+begin
+  BuildChain3;
+  Arena.Count := KISTOCHKA_AST_MAX_NODES + 1;
+  Check('Count більший за місткість арени відхиляється', not AstValidate(Arena));
+
+  BuildChain3;
+  Arena.Count := -1;
+  Check('від''ємний Count відхиляється', not AstValidate(Arena));
+
+  BuildChain3;
+  Arena.Error := aeCorruptTree;
+  Check('арена з помилкою не проходить перевірку', not AstValidate(Arena));
+
+  BuildChain3;
+  Arena.SourceLength := -1;
+  Check('від''ємна довжина джерела відхиляється', not AstValidate(Arena));
+
+  BuildChain3;
+  Arena.Nodes[LeafId].EndOffset := Arena.SourceLength + 1;
+  Check('span за кінцем джерела відхиляється', not AstValidate(Arena));
+end;
+
+{ --- Диференційний фуз зіпсованої арени --- }
+
+{ Випадкова арена будується через сам API, тоді кілька полів-посилань
+  псуються навмання, і AstValidate звіряється з наївним еталоном
+  RefValidate. Еталон навмисно простий і повільний: повний обхід ланцюжка
+  предків і ланцюжка дітей з лічильником кроків, без спільного стану з
+  AstValidate. Розбіжність означає або ваду в перевірці, або ваду в
+  еталоні. Падіння процесу під -Cr означає читання за межами арени.
+  Генератор детермінований (LCG на 16 бітах), тож FPC-збірка й збірка
+  Кісточкою дають той самий вивід. }
+
+function NextRand: LongInt;
+begin
+  FuzzSeed := (FuzzSeed * 25173 + 13849) mod 65536;
+  NextRand := FuzzSeed;
+end;
+
+{ Наївний еталон контракту AstValidate. Масиви тут на 16 вузлів, бо фуз
+  будує не більше шести вузлів і не псує Count вище за 12. }
+function RefValidate(const A: TAstArena): Boolean;
+var
+  I, C, Anc, Steps, NonRoot, Seen, Last: LongInt;
+  ChildSeen: array[0..15] of Boolean;
+begin
+  RefValidate := False;
+  if (A.Error <> aeNone) or (A.Count < 0) or (A.Count > 16) or
+     (A.SourceLength < 0) then
+    Exit;
+
+  for I := 0 to A.Count - 1 do
+    ChildSeen[I] := False;
+
+  NonRoot := 0;
+  Seen := 0;
+
+  for I := 0 to A.Count - 1 do
+  begin
+    if (A.Nodes[I].StartOffset < 0) or
+       (A.Nodes[I].EndOffset < A.Nodes[I].StartOffset) or
+       (A.Nodes[I].EndOffset > A.SourceLength) then
+      Exit;
+
+    if A.Nodes[I].ExportNameOffset = -1 then
+    begin
+      if A.Nodes[I].ExportNameLength <> 0 then
+        Exit;
+    end
+    else if (A.Nodes[I].Kind <> akRoutineDeclaration) or
+            (A.Nodes[I].ExportNameOffset < 0) or
+            (A.Nodes[I].ExportNameLength < 2) or
+            (A.Nodes[I].ExportNameOffset > A.SourceLength -
+              A.Nodes[I].ExportNameLength) then
+      Exit;
+
+    if (A.Nodes[I].Parent <> KISTOCHKA_AST_NO_NODE) and
+       ((A.Nodes[I].Parent < 0) or (A.Nodes[I].Parent >= A.Count)) then
+      Exit;
+
+    if (A.Nodes[I].FirstChild = KISTOCHKA_AST_NO_NODE) <>
+       (A.Nodes[I].LastChild = KISTOCHKA_AST_NO_NODE) then
+      Exit;
+
+    if A.Nodes[I].Parent = KISTOCHKA_AST_NO_NODE then
+    begin
+      if A.Nodes[I].NextSibling <> KISTOCHKA_AST_NO_NODE then
+        Exit;
+    end
+    else
+      NonRoot := NonRoot + 1;
+  end;
+
+  { Кожен ланцюжок предків мусить скінчитися на NO_NODE, а не зациклитися. }
+  for I := 0 to A.Count - 1 do
+  begin
+    Anc := I;
+    Steps := 0;
+    while Anc <> KISTOCHKA_AST_NO_NODE do
+    begin
+      if (Anc < 0) or (Anc >= A.Count) then
+        Exit;
+      if Steps > A.Count then
+        Exit;
+      Anc := A.Nodes[Anc].Parent;
+      Steps := Steps + 1;
+    end;
+  end;
+
+  { Ланцюжки дітей: кожен вузол рівно в одному ланцюжку, останній
+    збігається з LastChild. }
+  for I := 0 to A.Count - 1 do
+  begin
+    C := A.Nodes[I].FirstChild;
+    Last := KISTOCHKA_AST_NO_NODE;
+    Steps := 0;
+    while C <> KISTOCHKA_AST_NO_NODE do
+    begin
+      if (C < 0) or (C >= A.Count) then
+        Exit;
+      if A.Nodes[C].Parent <> I then
+        Exit;
+      if ChildSeen[C] then
+        Exit;
+      ChildSeen[C] := True;
+      Seen := Seen + 1;
+      Last := C;
+      C := A.Nodes[C].NextSibling;
+      Steps := Steps + 1;
+      if Steps > A.Count then
+        Exit;
+    end;
+    if Last <> A.Nodes[I].LastChild then
+      Exit;
+  end;
+
+  if Seen <> NonRoot then
+    Exit;
+
+  RefValidate := True;
+end;
+
+{ Випадкове дерево через сам API. Вузли створюються підряд, тоді id
+  перемішуються, і кожен наступний приєднується до випадкового вже
+  приєднаного. Через перемішування батько може стояти й далі по масиву —
+  саме та форма, у якій обхід предків у #3238 читав за межами арени:
+  коли батько має менший id, його ланцюжок дітей перевіряється раніше й
+  відмова трапляється до небезпечного читання. }
+procedure BuildRandomArena;
+var
+  N, K, P, Pick, Tmp: LongInt;
+  Order: array[0..7] of LongInt;
+begin
+  AstInit(Arena, 64);
+  N := 2 + NextRand mod 5;
+  for K := 0 to N - 1 do
+  begin
+    Order[K] := K;
+    NodeId := AstNewNode(Arena, akBlock, 0, 1 + NextRand mod 8, 0, 0);
+  end;
+  for K := 1 to N - 1 do
+  begin
+    Pick := NextRand mod (K + 1);
+    Tmp := Order[K];
+    Order[K] := Order[Pick];
+    Order[Pick] := Tmp;
+  end;
+  for K := 1 to N - 1 do
+  begin
+    P := NextRand mod K;
+    AstAppendChild(Arena, Order[P], Order[K]);
+  end;
+end;
+
+function FuzzValue(N: LongInt): LongInt;
+var
+  Pick: LongInt;
+begin
+  Pick := NextRand mod 9;
+  case Pick of
+    0: FuzzValue := KISTOCHKA_AST_NO_NODE;
+    1: FuzzValue := -2;
+    2: FuzzValue := N;
+    3: FuzzValue := N + 1;
+    4: FuzzValue := N + 500;
+    5: FuzzValue := NextRand mod N;
+    6: FuzzValue := KISTOCHKA_AST_MAX_NODES;
+    7: FuzzValue := KISTOCHKA_AST_MAX_NODES * 1000;
+  else
+    FuzzValue := -3;
+  end;
+end;
+
+procedure MutateArena;
+var
+  M, Mutations, N, I, Field, Value: LongInt;
+begin
+  N := Arena.Count;
+  Mutations := 1 + NextRand mod 3;
+  for M := 1 to Mutations do
+  begin
+    I := NextRand mod N;
+    Field := NextRand mod 7;
+    Value := FuzzValue(N);
+    case Field of
+      0: Arena.Nodes[I].Parent := Value;
+      1: Arena.Nodes[I].FirstChild := Value;
+      2: Arena.Nodes[I].LastChild := Value;
+      3: Arena.Nodes[I].NextSibling := Value;
+      4: Arena.Nodes[I].StartOffset := Value;
+      5: Arena.Nodes[I].EndOffset := Value;
+    else
+      { Count лишається в межах еталонних масивів. }
+      if (Value >= 0) and (Value <= 12) then
+        Arena.Count := Value;
+    end;
+  end;
+end;
+
+procedure TestCorruptArenaFuzz;
+const
+  Iterations = 20000;
+var
+  Iter: LongInt;
+  Got, Expect: Boolean;
+begin
+  FuzzSeed := 20261224;
+  FuzzDisagreements := 0;
+  FuzzAccepted := 0;
+  FuzzRejected := 0;
+
+  for Iter := 1 to Iterations do
+  begin
+    BuildRandomArena;
+    MutateArena;
+    Got := AstValidate(Arena);
+    Expect := RefValidate(Arena);
+    if Got then
+      FuzzAccepted := FuzzAccepted + 1
+    else
+      FuzzRejected := FuzzRejected + 1;
+    if Got <> Expect then
+      FuzzDisagreements := FuzzDisagreements + 1;
+  end;
+
+  Check('фуз зіпсованої арени: AstValidate збігається з еталоном',
+    FuzzDisagreements = 0);
+  Check('фуз зіпсованої арени: обидві відповіді справді бувають',
+    (FuzzAccepted > 0) and (FuzzRejected > 0));
+  WriteLn('AST_CORRUPT_FUZZ iterations=', Iterations,
+    ' accepted=', FuzzAccepted,
+    ' rejected=', FuzzRejected,
+    ' disagreements=', FuzzDisagreements);
 end;
 
 procedure TestInvalidSpan;
@@ -263,6 +702,11 @@ begin
   TestSingleParent;
   TestCycles;
   TestCorruptTree;
+  TestCorruptParentLinks;
+  TestCorruptChildLinks;
+  TestCorruptSiblingLinks;
+  TestCorruptArenaHeader;
+  TestCorruptArenaFuzz;
   TestInvalidSpan;
   TestCapacity;
   TestBadInitialization;

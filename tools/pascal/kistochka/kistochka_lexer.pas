@@ -71,10 +71,12 @@ type
     IfActive: array[0..15] of Boolean;  { чи взято гілку на цьому рівні }
     IfElseSeen: array[0..15] of Boolean; { чи вже був ELSE на цьому рівні }
     EnumSizeOne: Boolean;       { режим компактного зберігання переліків }
+    PackRecords: LongInt;       { $PACKRECORDS: 0 = природне, 1/2/4 = стеля }
   end;
 
 procedure LexerInit(var L: TLexer; Source: PChar; SourceLength: LongInt);
 function LexerNext(var L: TLexer): TToken;
+procedure LexerNextTo(var L: TLexer; var T: TToken);
 
 implementation
 
@@ -92,6 +94,7 @@ begin
   L.AsmModeIntel := False;
   L.AsmModeAtt := False;
   L.EnumSizeOne := False;
+  L.PackRecords := 0;
   L.IfDepth := 0;
   { IfActive та IfElseSeen тут не обнуляються: читаються вони лише за
     індексом IfDepth - 1, коли IfDepth > 0, а кожен рівень пишеться
@@ -322,13 +325,14 @@ function IsSupportedDirective(const L: TLexer): Boolean;
 const
   { PACKRECORDS 8 і DEFAULT збігаються з природним вирівнюванням, яким
     Кісточка й так розкладає записи; інші значення відхиляються. }
-  Allowed: array[0..20] of PChar =
+  Allowed: array[0..23] of PChar =
     ('{$mode fpc}', '{$mode objfpc}', '{$H+}', '{$H-}', '{$J+}', '{$J-}', '{$Z1}',
      '{$codepage UTF8}', '{$codepage KOI8-U}', '{$asmmode intel}', '{$asmmode att}',
      '{$I-}', '{$I+}', '{$Q-}', '{$R-}',
      '{$modeswitch advancedrecords}', '{$modeswitch out}',
      '{$modeswitch result}', '{$pointermath on}',
-     '{$PACKRECORDS 8}', '{$PACKRECORDS DEFAULT}');
+     '{$PACKRECORDS 8}', '{$PACKRECORDS DEFAULT}',
+     '{$PACKRECORDS 1}', '{$PACKRECORDS 2}', '{$PACKRECORDS 4}');
 var
   I, J: LongInt;
 begin
@@ -725,7 +729,18 @@ var
   Len: LongInt;
 begin
   KeepSkipping := True;
-  while (L.Error = leNone) and (L.Offset < L.SourceLength) and
+  { Покажчик джерела й довжину читаємо з запису TLexer один раз, до циклу.
+    Обидва поля в цьому циклі не змінюються: L.Source і L.SourceLength
+    пишуться лише в LexerInit, а Advance, SetLexError, HandleConditional,
+    ConsumeDirective і SkipInactiveBranch чіпають тільки Offset/Line/Column,
+    Error і стан умовної компіляції. Доти ці два читання припадали на кожну
+    ітерацію, тобто на кожен токен двічі: цикл робить щонайменше дві
+    ітерації - перша знімає пробіл, друга виходить із KeepSkipping := False.
+    Умова циклу читає ту саму довжину з локальної Len, а не з запису.
+    Поведінка та сама: Src і Len - ті самі значення, лише взяті раніше. }
+  Src := L.Source;
+  Len := L.SourceLength;
+  while (L.Error = leNone) and (L.Offset < Len) and
     KeepSkipping do
   begin
     { Байт під курсором читаємо один раз на ітерацію. Раніше тут стояло
@@ -740,8 +755,6 @@ begin
       доходить. Тож At(L, 0) у цій точці - це та сама перевірка, що вже
       пройдена, лише з трьома setcc і двома or на кожен токен; пряме
       читання байта за тим самим індексом дає те саме значення. }
-    Src := L.Source;
-    Len := L.SourceLength;
     C := Src[L.Offset];
     { Відступ і пробіли між лексемами перестрибуємо одним проходом. На
       пробілі й табуляції Advance робить рівно "+1 до зсуву, +1 до
@@ -790,6 +803,18 @@ begin
       begin
         if DirectiveIs(L, '{$Z1}') then
           L.EnumSizeOne := True;
+        { Стеля вирівнювання полів запису. 8 і DEFAULT - природне
+          вирівнювання, яким Кісточка й так розкладає записи (PackRecords
+          = 0); 1/2/4 обмежують вирівнювання поля цією стелею. }
+        if DirectiveIs(L, '{$PACKRECORDS 1}') then
+          L.PackRecords := 1
+        else if DirectiveIs(L, '{$PACKRECORDS 2}') then
+          L.PackRecords := 2
+        else if DirectiveIs(L, '{$PACKRECORDS 4}') then
+          L.PackRecords := 4
+        else if DirectiveIs(L, '{$PACKRECORDS 8}') or
+          DirectiveIs(L, '{$PACKRECORDS DEFAULT}') then
+          L.PackRecords := 0;
         if IsIntelAsmModeDirective(L) then
         begin
           L.AsmModeIntel := True;
@@ -1139,15 +1164,15 @@ end;
   порядку, жодна перевірка не змінилася. Міряно лексером на корпусі
   kernel/src (29 файлів, 800 проходів у процесі): лексер -1,4 %, розбір
   разом із лексером -0,8 %. CORPUS_BENCH це не розрізняє - там шум ширший. }
-function MakeToken(const L: TLexer; Kind: TTokenKind;
-  StartAt, StartLine, StartColumn: LongInt): TToken; inline;
+procedure MakeToken(const L: TLexer; Kind: TTokenKind;
+  StartAt, StartLine, StartColumn: LongInt; var T: TToken); inline;
 begin
-  MakeToken.Kind := Kind;
-  MakeToken.Offset := StartAt;
-  MakeToken.Length := L.Offset - StartAt;
-  MakeToken.Line := StartLine;
-  MakeToken.Column := StartColumn;
-  MakeToken.NumberValue := 0;
+  T.Kind := Kind;
+  T.Offset := StartAt;
+  T.Length := L.Offset - StartAt;
+  T.Line := StartLine;
+  T.Column := StartColumn;
+  T.NumberValue := 0;
 end;
 
 { Тіло AT&T-блока лексеми Pascal не описують (%rax, $0x200, .Lмітка): його
@@ -1190,7 +1215,7 @@ begin
   end;
 end;
 
-function ReadIdentifier(var L: TLexer): TToken;
+procedure ReadIdentifier(var L: TLexer; var T: TToken);
 var
   StartAt, StartLine, StartColumn, Off, Len: LongInt;
   Src: PChar;
@@ -1221,18 +1246,18 @@ begin
     L.Column := L.Column + (Off - L.Offset);
     L.Offset := Off;
   end;
-  ReadIdentifier := MakeToken(L, KeywordKind(L, StartAt, L.Offset - StartAt),
-    StartAt, StartLine, StartColumn);
-  if (ReadIdentifier.Kind = tkAsm) and not L.AsmModeIntel then
+  MakeToken(L, KeywordKind(L, StartAt, L.Offset - StartAt),
+    StartAt, StartLine, StartColumn, T);
+  if (T.Kind = tkAsm) and not L.AsmModeIntel then
   begin
     if L.AsmModeAtt then
       SkipAttBody(L)
     else
-      ReadIdentifier.Kind := tkForbidden;
+      T.Kind := tkForbidden;
   end;
 end;
 
-function ReadInteger(var L: TLexer): TToken;
+procedure ReadInteger(var L: TLexer; var T: TToken);
 var
   StartAt, StartLine, StartColumn, Base, Digit, Probe: LongInt;
   Value, Limit, Rest: QWord;
@@ -1353,10 +1378,10 @@ begin
     L.ErrorColumn := StartColumn;
   end;
 
-  ReadInteger := MakeToken(L, tkInteger, StartAt, StartLine, StartColumn);
-  ReadInteger.NumberValue := Value;
+  MakeToken(L, tkInteger, StartAt, StartLine, StartColumn, T);
+  T.NumberValue := Value;
   if L.Error <> leNone then
-    ReadInteger.Kind := tkInvalid;
+    T.Kind := tkInvalid;
 end;
 
 { Скільки символів у літералі, що починається з лапки у позиції Start (подвоєна
@@ -1395,7 +1420,7 @@ end;
 
 { Рядковий літерал: не один символ. Значення не розбирається: токен лише
   позначає діапазон тексту, а кодогенератор поки що його відхиляє. }
-function ReadString(var L: TLexer): TToken;
+procedure ReadString(var L: TLexer; var T: TToken);
 var
   StartAt, StartLine, StartColumn: LongInt;
   Done: Boolean;
@@ -1416,10 +1441,10 @@ begin
     else
       Done := True;
   Advance(L);
-  ReadString := MakeToken(L, tkString, StartAt, StartLine, StartColumn);
+  MakeToken(L, tkString, StartAt, StartLine, StartColumn, T);
 end;
 
-function ReadCharacter(var L: TLexer): TToken;
+procedure ReadCharacter(var L: TLexer; var T: TToken);
 var
   StartAt, StartLine, StartColumn: LongInt;
   Value: QWord;
@@ -1437,7 +1462,7 @@ begin
   QuotedLen := QuotedLength(L, L.Offset);
   if (QuotedLen <> 1) and (QuotedLen >= 0) then
   begin
-    ReadCharacter := ReadString(L);
+    ReadString(L, T);
     Exit;
   end;
   Advance(L);
@@ -1445,7 +1470,7 @@ begin
   if L.Offset >= L.SourceLength then
   begin
     SetLexError(L, leUnterminatedCharacter);
-    ReadCharacter := MakeToken(L, tkInvalid, StartAt, StartLine, StartColumn);
+    MakeToken(L, tkInvalid, StartAt, StartLine, StartColumn, T);
     Exit;
   end;
 
@@ -1460,7 +1485,7 @@ begin
     else
     begin
       SetLexError(L, leBadCharacterLiteral);
-      ReadCharacter := MakeToken(L, tkInvalid, StartAt, StartLine, StartColumn);
+      MakeToken(L, tkInvalid, StartAt, StartLine, StartColumn, T);
       Exit;
     end;
   end
@@ -1469,7 +1494,7 @@ begin
     if (At(L, 0) = #10) or (At(L, 0) = #13) then
     begin
       SetLexError(L, leBadCharacterLiteral);
-      ReadCharacter := MakeToken(L, tkInvalid, StartAt, StartLine, StartColumn);
+      MakeToken(L, tkInvalid, StartAt, StartLine, StartColumn, T);
       Exit;
     end;
     Value := Ord(At(L, 0));
@@ -1479,15 +1504,23 @@ begin
   if At(L, 0) <> '''' then
   begin
     SetLexError(L, leBadCharacterLiteral);
-    ReadCharacter := MakeToken(L, tkInvalid, StartAt, StartLine, StartColumn);
+    MakeToken(L, tkInvalid, StartAt, StartLine, StartColumn, T);
     Exit;
   end;
   Advance(L);
-  ReadCharacter := MakeToken(L, tkCharacter, StartAt, StartLine, StartColumn);
-  ReadCharacter.NumberValue := Value;
+  MakeToken(L, tkCharacter, StartAt, StartLine, StartColumn, T);
+  T.NumberValue := Value;
 end;
 
-function LexerNext(var L: TLexer): TToken;
+{ Пише лексему просто в T: LexerNextTo бере запис за var-параметром.
+  Раніше LexerNext повертав TToken за значенням через прихований покажчик,
+  і кожен виклик із Parser.Advance/ExpressionParser.Advance платив стековий
+  тимчасовий буфер на 32 байти плюс шість копій по полях у P.Current.
+  Тепер Advance передає адресу P.Current напряму. Ті самі шість полів у
+  тому самому порядку, жодної перевірки не змінено. Виміряно на корпусі
+  kernel/src у процесі: розбір -3,3 % (7 із 7 чергувань), CORPUS_BENCH це
+  не розрізняє. }
+procedure LexerNextTo(var L: TLexer; var T: TToken);
 var
   C: Char;
   StartAt, StartLine, StartColumn: LongInt;
@@ -1500,12 +1533,12 @@ begin
 
   if L.Error <> leNone then
   begin
-    LexerNext.Kind := tkInvalid;
-    LexerNext.Length := 0;
-    LexerNext.NumberValue := 0;
-    LexerNext.Offset := L.ErrorOffset;
-    LexerNext.Line := L.ErrorLine;
-    LexerNext.Column := L.ErrorColumn;
+    T.Kind := tkInvalid;
+    T.Length := 0;
+    T.NumberValue := 0;
+    T.Offset := L.ErrorOffset;
+    T.Line := L.ErrorLine;
+    T.Column := L.ErrorColumn;
     Exit;
   end;
 
@@ -1527,22 +1560,22 @@ begin
   end;
   if L.Error <> leNone then
   begin
-    LexerNext.Kind := tkInvalid;
-    LexerNext.Length := 0;
-    LexerNext.NumberValue := 0;
-    LexerNext.Offset := L.ErrorOffset;
-    LexerNext.Line := L.ErrorLine;
-    LexerNext.Column := L.ErrorColumn;
+    T.Kind := tkInvalid;
+    T.Length := 0;
+    T.NumberValue := 0;
+    T.Offset := L.ErrorOffset;
+    T.Line := L.ErrorLine;
+    T.Column := L.ErrorColumn;
     Exit;
   end;
   if L.Offset >= L.SourceLength then
   begin
-    LexerNext.Kind := tkEof;
-    LexerNext.Length := 0;
-    LexerNext.NumberValue := 0;
-    LexerNext.Offset := L.Offset;
-    LexerNext.Line := L.Line;
-    LexerNext.Column := L.Column;
+    T.Kind := tkEof;
+    T.Length := 0;
+    T.NumberValue := 0;
+    T.Offset := L.Offset;
+    T.Line := L.Line;
+    T.Column := L.Column;
     Exit;
   end;
 
@@ -1553,17 +1586,17 @@ begin
 
   if IsIdentifierStart(C) then
   begin
-    LexerNext := ReadIdentifier(L);
+    ReadIdentifier(L, T);
     Exit;
   end;
   if IsDigit(C) or (C = '$') or (C = '&') then
   begin
-    LexerNext := ReadInteger(L);
+    ReadInteger(L, T);
     Exit;
   end;
   if C = '''' then
   begin
-    LexerNext := ReadCharacter(L);
+    ReadCharacter(L, T);
     Exit;
   end;
   if C = '#' then
@@ -1573,22 +1606,22 @@ begin
     if not (IsDigit(At(L, 0)) or (At(L, 0) = '$')) then
     begin
       SetLexError(L, leBadCharacterLiteral);
-      LexerNext := MakeToken(L, tkInvalid, StartAt, StartLine, StartColumn);
+      MakeToken(L, tkInvalid, StartAt, StartLine, StartColumn, T);
       Exit;
     end;
-    LexerNext := ReadInteger(L);
-    if (LexerNext.Kind = tkInteger) and (LexerNext.NumberValue <= 255) then
+    ReadInteger(L, T);
+    if (T.Kind = tkInteger) and (T.NumberValue <= 255) then
     begin
-      LexerNext.Kind := tkCharacter;
-      LexerNext.Offset := StartAt;
-      LexerNext.Length := L.Offset - StartAt;
-      LexerNext.Line := StartLine;
-      LexerNext.Column := StartColumn;
+      T.Kind := tkCharacter;
+      T.Offset := StartAt;
+      T.Length := L.Offset - StartAt;
+      T.Line := StartLine;
+      T.Column := StartColumn;
     end
     else
     begin
       SetLexError(L, leBadCharacterLiteral);
-      LexerNext := MakeToken(L, tkInvalid, StartAt, StartLine, StartColumn);
+      MakeToken(L, tkInvalid, StartAt, StartLine, StartColumn, T);
     end;
     Exit;
   end;
@@ -1605,29 +1638,29 @@ begin
   L.Offset := L.Offset + 1;
   L.Column := L.Column + 1;
   case C of
-    '+': LexerNext := MakeToken(L, tkPlus, StartAt, StartLine, StartColumn);
-    '-': LexerNext := MakeToken(L, tkMinus, StartAt, StartLine, StartColumn);
-    '*': LexerNext := MakeToken(L, tkStar, StartAt, StartLine, StartColumn);
-    '/': LexerNext := MakeToken(L, tkSlash, StartAt, StartLine, StartColumn);
-    '=': LexerNext := MakeToken(L, tkEqual, StartAt, StartLine, StartColumn);
-    '(': LexerNext := MakeToken(L, tkLParen, StartAt, StartLine, StartColumn);
-    ')': LexerNext := MakeToken(L, tkRParen, StartAt, StartLine, StartColumn);
-    '[': LexerNext := MakeToken(L, tkLBracket, StartAt, StartLine, StartColumn);
-    ']': LexerNext := MakeToken(L, tkRBracket, StartAt, StartLine, StartColumn);
-    '^': LexerNext := MakeToken(L, tkCaret, StartAt, StartLine, StartColumn);
-    '@': LexerNext := MakeToken(L, tkAt, StartAt, StartLine, StartColumn);
-    ',': LexerNext := MakeToken(L, tkComma, StartAt, StartLine, StartColumn);
-    ';': LexerNext := MakeToken(L, tkSemicolon, StartAt, StartLine, StartColumn);
+    '+': MakeToken(L, tkPlus, StartAt, StartLine, StartColumn, T);
+    '-': MakeToken(L, tkMinus, StartAt, StartLine, StartColumn, T);
+    '*': MakeToken(L, tkStar, StartAt, StartLine, StartColumn, T);
+    '/': MakeToken(L, tkSlash, StartAt, StartLine, StartColumn, T);
+    '=': MakeToken(L, tkEqual, StartAt, StartLine, StartColumn, T);
+    '(': MakeToken(L, tkLParen, StartAt, StartLine, StartColumn, T);
+    ')': MakeToken(L, tkRParen, StartAt, StartLine, StartColumn, T);
+    '[': MakeToken(L, tkLBracket, StartAt, StartLine, StartColumn, T);
+    ']': MakeToken(L, tkRBracket, StartAt, StartLine, StartColumn, T);
+    '^': MakeToken(L, tkCaret, StartAt, StartLine, StartColumn, T);
+    '@': MakeToken(L, tkAt, StartAt, StartLine, StartColumn, T);
+    ',': MakeToken(L, tkComma, StartAt, StartLine, StartColumn, T);
+    ';': MakeToken(L, tkSemicolon, StartAt, StartLine, StartColumn, T);
     ':':
       begin
         if At(L, 0) = '=' then
         begin
           L.Offset := L.Offset + 1;
           L.Column := L.Column + 1;
-          LexerNext := MakeToken(L, tkAssign, StartAt, StartLine, StartColumn);
+          MakeToken(L, tkAssign, StartAt, StartLine, StartColumn, T);
         end
         else
-          LexerNext := MakeToken(L, tkColon, StartAt, StartLine, StartColumn);
+          MakeToken(L, tkColon, StartAt, StartLine, StartColumn, T);
       end;
     '.':
       begin
@@ -1635,10 +1668,10 @@ begin
         begin
           L.Offset := L.Offset + 1;
           L.Column := L.Column + 1;
-          LexerNext := MakeToken(L, tkRange, StartAt, StartLine, StartColumn);
+          MakeToken(L, tkRange, StartAt, StartLine, StartColumn, T);
         end
         else
-          LexerNext := MakeToken(L, tkDot, StartAt, StartLine, StartColumn);
+          MakeToken(L, tkDot, StartAt, StartLine, StartColumn, T);
       end;
     '<':
       begin
@@ -1646,16 +1679,16 @@ begin
         begin
           L.Offset := L.Offset + 1;
           L.Column := L.Column + 1;
-          LexerNext := MakeToken(L, tkLessEqual, StartAt, StartLine, StartColumn);
+          MakeToken(L, tkLessEqual, StartAt, StartLine, StartColumn, T);
         end
         else if At(L, 0) = '>' then
         begin
           L.Offset := L.Offset + 1;
           L.Column := L.Column + 1;
-          LexerNext := MakeToken(L, tkNotEqual, StartAt, StartLine, StartColumn);
+          MakeToken(L, tkNotEqual, StartAt, StartLine, StartColumn, T);
         end
         else
-          LexerNext := MakeToken(L, tkLess, StartAt, StartLine, StartColumn);
+          MakeToken(L, tkLess, StartAt, StartLine, StartColumn, T);
       end;
     '>':
       begin
@@ -1663,10 +1696,10 @@ begin
         begin
           L.Offset := L.Offset + 1;
           L.Column := L.Column + 1;
-          LexerNext := MakeToken(L, tkGreaterEqual, StartAt, StartLine, StartColumn);
+          MakeToken(L, tkGreaterEqual, StartAt, StartLine, StartColumn, T);
         end
         else
-          LexerNext := MakeToken(L, tkGreater, StartAt, StartLine, StartColumn);
+          MakeToken(L, tkGreater, StartAt, StartLine, StartColumn, T);
       end;
   else
     begin
@@ -1675,9 +1708,17 @@ begin
       L.ErrorOffset := StartAt;
       L.ErrorLine := StartLine;
       L.ErrorColumn := StartColumn;
-      LexerNext := MakeToken(L, tkInvalid, StartAt, StartLine, StartColumn);
+      MakeToken(L, tkInvalid, StartAt, StartLine, StartColumn, T);
     end;
   end;
+end;
+
+{ Сумісна обгортка для тих, кому потрібен TToken за значенням (codegen,
+  селфтести): прихований покажчик результату передається в LexerNextTo
+  без копії. }
+function LexerNext(var L: TLexer): TToken;
+begin
+  LexerNextTo(L, LexerNext);
 end;
 
 end.

@@ -68,6 +68,20 @@ function CardMenuActionSpecs(const Card: TCard; out Specs: array of TActionSpec;
 function CardMenuActionsRegister(var Registry: TActionRegistry;
   const Card: TCard; out Error: TActionError): Boolean;
 
+{ Ідентифікатор вибраного пункту, який дістає програма з пакета (#1702).
+
+  Система віддає програмі лише ідентифікатор вибраної дії - без підпису,
+  скорочення й стану, тобто без TActionSpec. Відмови з поясненням:
+    - порожній вибір - нема чого віддавати;
+    - вибрана дія не з цього пакета (інший префікс pkg.<id>.) - чужий пункт
+      програмі не належить;
+    - вибраної дії немає в реєстрі - система не може віддати те, чого не
+      оголошено.
+  ActionId - хвіст після pkg.<id>., тобто власна команда програми. }
+function PackageSelectedActionId(const Registry: TActionRegistry;
+  const PackageId: TPackageId; const Selected: string;
+  out ActionId: string; out Error: TActionError): Boolean;
+
 implementation
 
 function PackageActionPrefix(const PackageId: TPackageId): TPackagePrefix;
@@ -266,6 +280,38 @@ begin
   for I := 0 to Count - 1 do
     Slice[I] := Specs[I];
   Result := RegisterPackageActions(Registry, Card.Id, Slice, Error);
+end;
+
+function PackageSelectedActionId(const Registry: TActionRegistry;
+  const PackageId: TPackageId; const Selected: string;
+  out ActionId: string; out Error: TActionError): Boolean;
+var
+  Prefix: TPackagePrefix;
+  I: LongInt;
+begin
+  Result := False;
+  ActionId := '';
+  Error := '';
+  Prefix := PackageActionPrefix(PackageId);
+  if Selected = '' then
+  begin
+    Error := 'вибраної дії немає: порожній ідентифікатор';
+    Exit;
+  end;
+  if (Length(Selected) <= Length(Prefix)) or
+    (Copy(Selected, 1, Length(Prefix)) <> Prefix) then
+  begin
+    Error := 'дія не належить пакетові ' + PackageId + ': ' + Selected;
+    Exit;
+  end;
+  if ActionRegistryFindId(Registry, Selected) < 0 then
+  begin
+    Error := 'вибраної дії немає в реєстрі: ' + Selected;
+    Exit;
+  end;
+  I := Length(Prefix) + 1;
+  ActionId := Copy(Selected, I, Length(Selected) - I + 1);
+  Result := True;
 end;
 
 end.

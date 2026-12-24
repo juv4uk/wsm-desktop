@@ -1,4 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
+{$mode fpc}{$H+}{$J-}{$asmmode intel}{$CODEPAGE UTF8}
 { Звіт покриття джерел ядра Кісточкою.
 
   Рахує окремо синтаксичний розбір і генерацію ELF64 для кожного unit.
@@ -9,7 +10,7 @@
   Використання: kistochka-kernel-report КАТАЛОГ }
 program kistochka_kernel_report;
 
-{$mode objfpc}{$H+}{$J-}{$asmmode intel}{$CODEPAGE UTF8}
+
 
 { Без SysUtils і cwstring (#2204): звіт - власне джерело Кісточки, тож він
   мусить лишатися в тій підмножині, яку Кісточка збирає сама. Файли
@@ -146,11 +147,11 @@ function Owned(const S: AnsiString): AnsiString;
 var
   SP, DP: PChar;
 begin
-  Result := '';
-  SetLength(Result, Length(S));
+  Owned := '';
+  SetLength(Owned, Length(S));
   if Length(S) = 0 then Exit;
   SP := PChar(S);
-  DP := PChar(Result);
+  DP := PChar(Owned);
   Move(SP[0], DP[0], Length(S));
 end;
 
@@ -455,25 +456,25 @@ var
   Got, Total: LongInt;
   Data: PChar;
 begin
-  Result := '';
+  ReadWholeFile := '';
   Total := 0;
-  AssignFile(F, Path);
+  Assign(F, Path);
   {$I-} Reset(F, 1); {$I+}
   if IOResult <> 0 then Exit;
-  SetLength(Result, 4096);
+  SetLength(ReadWholeFile, 4096);
   repeat
     BlockRead(F, Buf, ChunkBytes, Got);
     if Got > 0 then
     begin
-      if Total + Got > Length(Result) then
-        SetLength(Result, (Total + Got) * 2);
-      Data := PChar(Result);
+      if Total + Got > Length(ReadWholeFile) then
+        SetLength(ReadWholeFile, (Total + Got) * 2);
+      Data := PChar(ReadWholeFile);
       Move(Buf[0], Data[Total], Got);
       Inc(Total, Got);
     end;
   until Got = 0;
-  CloseFile(F);
-  SetLength(Result, Total);
+  Close(F);
+  SetLength(ReadWholeFile, Total);
 end;
 
 { Джерело модуля з розгорнутими `⟨$I файл.inc⟩` з тієї самої теки: драйвер
@@ -490,7 +491,7 @@ var
   IncPath: string;
   DP, SP: PChar;
 begin
-  Result := '';
+  ReadSource := '';
   Text := ReadWholeFile(Path);
   TextLen := Length(Text);
 
@@ -526,9 +527,9 @@ begin
     StartPos := EndPos + 1;
   end;
 
-  SetLength(Result, Total);
+  SetLength(ReadSource, Total);
   if Total = 0 then Exit;
-  DP := PChar(Result);
+  DP := PChar(ReadSource);
   OutPos := 0;
   StartPos := 1;
   while StartPos <= TextLen do
@@ -582,26 +583,30 @@ var
   Raw: string;
   Value: LongInt;
 begin
-  Result := Default;
+  FloorFromEnv := Default;
   Raw := TrimText(EnvText(Name));
   if Raw = '' then Exit;
-  if Raw = '-' then Exit(-1);
+  if Raw = '-' then
+  begin
+    FloorFromEnv := -1;
+    Exit;
+  end;
   if ParseIntText(Raw, Value) and (Value >= 0) then
-    Result := Value;
+    FloorFromEnv := Value;
 end;
 
 function CodeErrorName(Code: TCodeError): ShortString;
 begin
   case Code of
-    ceNotProgram: Result := 'ceNotProgram';
-    ceUnsupported: Result := 'ceUnsupported';
-    ceUnknownName: Result := 'ceUnknownName';
-    ceDuplicateName: Result := 'ceDuplicateName';
-    ceTypeMismatch: Result := 'ceTypeMismatch';
-    ceNumberRange: Result := 'ceNumberRange';
-    ceTooLarge: Result := 'ceTooLarge';
+    ceNotProgram: CodeErrorName := 'ceNotProgram';
+    ceUnsupported: CodeErrorName := 'ceUnsupported';
+    ceUnknownName: CodeErrorName := 'ceUnknownName';
+    ceDuplicateName: CodeErrorName := 'ceDuplicateName';
+    ceTypeMismatch: CodeErrorName := 'ceTypeMismatch';
+    ceNumberRange: CodeErrorName := 'ceNumberRange';
+    ceTooLarge: CodeErrorName := 'ceTooLarge';
   else
-    Result := 'ceNone';
+    CodeErrorName := 'ceNone';
   end;
 end;
 
@@ -655,15 +660,21 @@ var
   I: LongInt;
   Candidate: string;
 begin
-  Result := '';
+  DepFileFor := '';
   Candidate := IncludeSlash(Dir) + Name + '.pas';
   if FileExistsText(Candidate) then
-    Exit(Owned(Candidate));
+    begin
+      DepFileFor := Owned(Candidate);
+      Exit;
+    end;
   for I := 0 to ExtraCount - 1 do
   begin
     Candidate := IncludeSlash(ExtraDirs[I]) + Name + '.pas';
     if FileExistsText(Candidate) then
-      Exit(Owned(Candidate));
+      begin
+      DepFileFor := Owned(Candidate);
+      Exit;
+    end;
   end;
 end;
 
@@ -671,18 +682,18 @@ function SourceLineAt(Source: PChar; SourceLength, Offset: LongInt): LongInt;
 var
   I, Limit: LongInt;
 begin
-  Result := 0;
+  SourceLineAt := 0;
   if (Source = nil) or (Offset < 0) then
     Exit;
   Limit := Offset;
   if Limit > SourceLength then
     Limit := SourceLength;
-  Result := 1;
+  SourceLineAt := 1;
   I := 0;
   while I < Limit do
   begin
     if Source[I] = #10 then
-      Inc(Result);
+      Inc(SourceLineAt);
     Inc(I);
   end;
 end;
@@ -690,8 +701,8 @@ end;
 function ProbeCodegen(const Dir, SourcePath: string; Source: PChar;
   SourceLength: LongInt;
   var Arena: TAstArena; Root: TAstNodeId; IsProgram: Boolean;
-  out Error: TCodeError; out ErrorOffset, ErrorModule: LongInt;
-  out ErrorSource: string; out ErrorLine: LongInt): Boolean;
+  var Error: TCodeError; var ErrorOffset, ErrorModule: LongInt;
+  var ErrorSource: string; var ErrorLine: LongInt): Boolean;
 var
   Modules: TModuleList;
   ProgramRoot: TAstNodeId;
@@ -783,7 +794,7 @@ var
   end;
 
 begin
-  Result := False;
+  ProbeCodegen := False;
   Error := ceNone;
   ErrorOffset := 0;
   ErrorModule := -1;
@@ -828,7 +839,7 @@ begin
     Inc(Count);
   end;
 
-  Result := GenerateElfModules(Modules, Count, Image, ImageLength, Error,
+  ProbeCodegen := GenerateElfModules(Modules, Count, Image, ImageLength, Error,
     ErrorOffset, ErrorModule);
   if (ErrorModule >= 0) and (ErrorModule < Count) then
   begin
@@ -843,15 +854,15 @@ function MissingSuffix: string;
 var
   I: LongInt;
 begin
-  Result := '';
+  MissingSuffix := '';
   if MissingCount = 0 then Exit;
-  Result := ' ('#$D0#$BD#$D0#$B5#$D0#$BC#$D0#$B0#$D1#$94' '#$D0#$B2' '#$D0#$B4#$D0#$B5#$D1#$80#$D0#$B5#$D0#$B2#$D1#$96': ';
+  MissingSuffix := ' ('#$D0#$BD#$D0#$B5#$D0#$BC#$D0#$B0#$D1#$94' '#$D0#$B2' '#$D0#$B4#$D0#$B5#$D1#$80#$D0#$B5#$D0#$B2#$D1#$96': ';
   for I := 0 to MissingCount - 1 do
   begin
-    if I > 0 then Result := Result + ', ';
-    Result := Result + MissingItems[I];
+    if I > 0 then MissingSuffix := MissingSuffix + ', ';
+    MissingSuffix := MissingSuffix + MissingItems[I];
   end;
-  Result := Owned(Result + ')');
+  MissingSuffix := Owned(MissingSuffix + ')');
 end;
 
 procedure OneFile(const Dir, Path: string);
