@@ -32,25 +32,19 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          repository: juv4uk/sens
-          ref: c24c82311cd51f74ecde0a5877e3f29c39cfcae8
-          path: eco/sens
-          sparse-checkout: mccarthy-core/tests/wasm
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          repository: juv4uk/wsm-lazarus
-          ref: a90385b0f08e62e515b3abc4833af30c61df1685
-          path: eco/wsm-lazarus
-          sparse-checkout: scripts
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          repository: juv4uk/wsm-target-contract
-          ref: d9a4e7c7848f6cc7fa3a0774b1f79f0814f67b3c
-          path: eco/contract
       - name: Lock runner commands to FPC and shell
         uses: ./.github/actions/fpc-only-runner
+      - name: Fetch sibling repositories at exact commits
+        run: |
+          set -euo pipefail
+          get() {
+            git init -q "$3"
+            git -C "$3" fetch -q --depth 1 "https://github.com/$1.git" "$2"
+            git -C "$3" checkout -q FETCH_HEAD
+          }
+          get juv4uk/sens c24c82311cd51f74ecde0a5877e3f29c39cfcae8 eco/sens
+          get juv4uk/wsm-lazarus a90385b0f08e62e515b3abc4833af30c61df1685 eco/wsm-lazarus
+          get juv4uk/wsm-target-contract d9a4e7c7848f6cc7fa3a0774b1f79f0814f67b3c eco/contract
       - name: Build runner and checker, fetch wasmtime
         run: |
           set -euo pipefail
