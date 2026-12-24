@@ -82,10 +82,10 @@ end;
 
 procedure TestFormat;
 begin
-  Check('%d', OsFormat('%d', [42]) = '42', OsFormat('%d', [42]));
-  Check('%d negative''ємний', OsFormat('%d', [-7]) = '-7', OsFormat('%d', [-7]));
+  Check('%d', OsFormat('%d', [OsIntToStr(42)]) = '42', OsFormat('%d', [OsIntToStr(42)]));
+  Check('%d negative''ємний', OsFormat('%d', [OsIntToStr(-7)]) = '-7', OsFormat('%d', [OsIntToStr(-7)]));
   Check('%s', OsFormat('%s', ['ab']) = 'ab', OsFormat('%s', ['ab']));
-  Check('two arguments', OsFormat('%s=%d', ['x', 5]) = 'x=5', OsFormat('%s=%d', ['x', 5]));
+  Check('two arguments', OsFormat('%s=%d', ['x', OsIntToStr(5)]) = 'x=5', OsFormat('%s=%d', ['x', OsIntToStr(5)]));
   Check('%% gives percent', OsFormat('100%%', []) = '100%', OsFormat('100%%', []));
   { Кирилиця в порівнянні ламається через кодову сторінку, тому тут
     беремо латиницю: перевіряємо ПОВЕДІНКУ Format, а не кодування. }
