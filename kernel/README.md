@@ -53,7 +53,8 @@ Upstream inputs зафіксовані на `f5b78005d448d91bb3f1e3688e49cd47bc4
 - `kernel/src/wsm.desktop.pas`: місток між `ui/src/vy_wm` і GOP ([ONE-WM.md](ONE-WM.md)).
 - `kernel/loader/wsm_loader.lpr`: власний UEFI-завантажувач на Pascal; його збирають FPC і `wsm_link --efi` в `kernel/boot/BOOTX64.EFI`. Чужий `bootloader-x86_64-uefi` більше не використовується.
 - `kernel/tools/wsm_build.lpr` збирає весь образ однією програмою (FPC, `wsm_link`, `wsm_elf`, `wsm_boot_image`); `kernel/build-uefi-image.sh` лише компілює й запускає її. Мережа для збірки не потрібна.
-- `kernel/src/wsm.vmx.pas`: гіпервізор, етап 1 (VMXON і порожній гість). Гість запускається лише під гіпервізором (QEMU/KVM із вкладеною віртуалізацією); на фізичній машині ядро тільки повідомляє про VT-x. Перевірка: `kernel/qemu-vmx.sh`.
+- `kernel/src/wsm.vmx.pas`: гіпервізор, етап 1 (VMXON і порожній гість). Модуль не входить у типову збірку: вмикається `WSM_HYPERVISOR=1`. Гість запускається лише під гіпервізором (QEMU/KVM із вкладеною віртуалізацією); на фізичній машині ядро тільки повідомляє про VT-x. Перевірка: `kernel/qemu-vmx.sh`.
+  Відомий розрив самозбірки: Кісточка (24.12.2026) Pascal-частину `wsm.vmx` розбирає, а асемблерні тіла ні (перша відмова на `rdmsr`; нема й інструкцій VMX та `db`). Генерацію коду цього модуля не перевірено. Тому модуль збирає лише FPC.
 
 ABI описано в `docs/TARGET-BOOT-HANDOFF-ABI.md` і `docs/GOP-CONSOLE.md`; зсуви BootInfo виміряні для `bootloader_api 0.11.17`, і наш завантажувач пише саме їх.
 

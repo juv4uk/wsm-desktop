@@ -459,6 +459,19 @@ jobs:
           sha256sum -c build/fpc-system/SHA256SUMS
           echo "FPC_SOURCE_COMMIT=$FPC_SOURCE_COMMIT" >> "$GITHUB_STEP_SUMMARY"
 
+      - name: Гіпервізор поза типовою збіркою; з ним запускає порожнього гостя
+        run: |
+          set -euo pipefail
+          # Типовий образ не містить модуля VMX.
+          if grep -aq 'WSM-VMX' build/fpc-system/kernel/wsm-k0-uefi.img; then
+            echo "::error::гіпервізор потрапив у типову збірку"; exit 1
+          fi
+          WSM_HYPERVISOR=1 bash kernel/build-uefi-image.sh "$RUNNER_TEMP/vmx-image"
+          sudo apt-get install -y --no-install-recommends ovmf qemu-system-x86 ||
+            { scripts/apt-drop-microsoft.sh; sudo apt-get update; sudo apt-get install -y --no-install-recommends ovmf qemu-system-x86; }
+          if [ -e /dev/kvm ]; then sudo chmod 666 /dev/kvm; fi
+          bash kernel/qemu-vmx.sh "$RUNNER_TEMP/vmx-image/wsm-k0-uefi.img" "$RUNNER_TEMP/vmx-evidence"
+
       - name: Compile the shared UI dependency boundary for x86_64-embedded
         run: |
           set -euo pipefail
@@ -1000,14 +1013,6 @@ jobs:
             ${{ runner.temp }}/power-summary.txt
           retention-days: 14
           if-no-files-found: warn
-
-      - name: Гіпервізор, порожній гість VMX (без VT-x і з ним, якщо є KVM)
-        run: |
-          set -euo pipefail
-          image="$RUNNER_TEMP/power-kernel/wsm-k0-uefi.img"
-          test -s "$image"
-          if [ -e /dev/kvm ]; then sudo chmod 666 /dev/kvm; fi
-          bash kernel/qemu-vmx.sh "$image" "$RUNNER_TEMP/vmx-evidence"
 
       - name: Type and move over USB (xHCI) and check the markers
         run: |

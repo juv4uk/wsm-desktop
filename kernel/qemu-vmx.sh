@@ -3,7 +3,10 @@
 #
 # Гіпервізор «Вишні», етап 1: ядро входить у VMX і запускає порожнього гостя.
 #
-#   bash kernel/qemu-vmx.sh <wsm-k0-uefi.img> <каталог-артефактів>
+#   WSM_HYPERVISOR=1 bash kernel/build-uefi-image.sh <тека>
+#   bash kernel/qemu-vmx.sh <тека>/wsm-k0-uefi.img <каталог-артефактів>
+#
+# Образ мусить бути з гіпервізором: у типовій збірці модуля VMX нема.
 #
 # Сценарії:
 #   none   TCG без VT-x: ядро каже support=none й завантажується далі.
