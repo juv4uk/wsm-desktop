@@ -4403,6 +4403,16 @@ begin
   case Tree^.Nodes[Inner].Kind of
     akCharacterLiteral:
       IsCharOperandNode := True;
+    akIndexExpression:
+      begin
+        { `Arr[I]` над масивом Char, `PChar[I]` і `AnsiString[I]` - теж
+          значення Char. Без цієї гілки `S := S + Buf[I]` відмовляв
+          ceTypeMismatch: операндом конкатенації він не ставав, а шлях
+          AnsiString його не брав. }
+        D := AnsiOperandDesc(Inner);
+        IsCharOperandNode := (D >= 0) and (D <> -2) and
+          (Descs[D].Kind = dkScalar) and (ScalarOf(D) = ttChar);
+      end;
     akCallExpression, akIdentifier:
       begin
         { Вбудований Chr - це значення типу Char, а не оголошена routine. }
@@ -6187,8 +6197,11 @@ end;
 { Приведення вказівника: з іншого вказівника чи з цілого (адреса). }
 function PointerCast(Node, Callee: TAstNodeId; D: LongInt): TExpr;
 var
-  Argument: TAstNodeId;
+  Argument, ValueNode: TAstNodeId;
   E: TExpr;
+  Symbol: TSymbol;
+  Writable: Boolean;
+  Desc: LongInt;
 begin
   Result := ConstExprOf(ecS, 0);
   Result.IsConst := False;
@@ -6196,6 +6209,26 @@ begin
   if (Argument < 0) or (Tree^.Nodes[Argument].NextSibling >= 0) then
   begin
     Fail(ceTypeMismatch, Node);
+    Exit;
+  end;
+  { Приведення масиву до вказівника: PByte(Buf), PChar(Arr). Скалярного
+    значення в масиву немає, тож Expression відмовляє, а FPC це приведення
+    приймає: PByte(Buf)[I] - те саме, що PByte(@Buf[0])[I], у rax лягає
+    адреса змінної. Адресу дає Designator. Запис сюди не входить: у FPC
+    PByte(Rec) перечитує байти запису як значення вказівника (перевірено -
+    падає з runtime error 216), а не дає адресу. }
+  ValueNode := Argument;
+  while (ValueNode >= 0) and (Tree^.Nodes[ValueNode].Kind = akExpression) do
+    ValueNode := Tree^.Nodes[ValueNode].LastChild;
+  if (ValueNode >= 0) and (Tree^.Nodes[ValueNode].Kind = akIdentifier) and
+     FindSymbol(ValueNode, Symbol) and (not Symbol.IsConst) and
+     (Symbol.TypeId = ttNone) and (Symbol.Desc >= 0) and
+     (Descs[Symbol.Desc].Kind = dkArray) then
+  begin
+    Designator(ValueNode, Desc, Writable);
+    if Failure <> ceNone then
+      Exit;
+    Result := ExprOfDesc(D);
     Exit;
   end;
   E := Expression(Argument);
@@ -7936,15 +7969,32 @@ begin
       Fail(ceUnsupported, Node);
       Exit;
     end;
-    E := Expression(ValueNode);
-    if Failure <> ceNone then
-      Exit;
-    if not (E.Cls in [ecS, ecU, ecP]) then
+    { Масив у приведенні: PByte(Buf)[I] := v. Скалярного значення в нього
+      немає, тож Expression відмовляє; адресу дає Designator - у rax лягає
+      адреса змінної, як і від @Buf[0]. Запис не входить: у FPC PByte(Rec)
+      перечитує байти запису як значення вказівника. }
+    if (Tree^.Nodes[ValueNode].Kind = akIdentifier) and
+       FindSymbol(ValueNode, Symbol) and (not Symbol.IsConst) and
+       (Symbol.TypeId = ttNone) and (Symbol.Desc >= 0) and
+       (Descs[Symbol.Desc].Kind = dkArray) then
     begin
-      Fail(ceTypeMismatch, ValueNode);
-      Exit;
+      Designator(ValueNode, D2, Writable2);
+      if Failure <> ceNone then
+        Exit;
+      AddressReady := True;
+    end
+    else
+    begin
+      E := Expression(ValueNode);
+      if Failure <> ceNone then
+        Exit;
+      if not (E.Cls in [ecS, ecU, ecP]) then
+      begin
+        Fail(ceTypeMismatch, ValueNode);
+        Exit;
+      end;
+      AddressReady := True;
     end;
-    AddressReady := True;
   end;
   if AddressReady then
   begin
@@ -9394,13 +9444,21 @@ begin
       Exit;
     end;
     { Нетипізована стала-рядок `const M = '...'`: у режимі без керованих
-      рядків FPC дає їй тип ShortString. Літерал з одного знака сюди не
-      потрапляє - його FPC приймає там, де чекають Char (`const L = 'A'`,
-      `Ord(L)`), і Кісточка вже робить так само через TryConst. }
+      рядків FPC дає їй тип ShortString, а в режимі H+ - AnsiString. Тому
+      в H+ вона йде шляхом сталої-вказівника на блок із пулу: інакше
+      `S := M` у AnsiString відмовляв ceTypeMismatch, хоч FPC приймає.
+      Літерал з одного знака сюди не потрапляє - його FPC приймає там, де
+      чекають Char (`const L = 'A'`, `Ord(L)`), і Кісточка вже робить так
+      само через TryConst. }
     if IsStringLiteralNode(Value) and (LiteralLength(Value) <> 1) then
     begin
       if Failure = ceNone then
-        DeclareConstShortString(Name, ShortStringDesc(Value, 255), Value);
+      begin
+        if ModuleLongStrings then
+          DeclareConstPointer(Name, AnsiStringDesc(Value), Value)
+        else
+          DeclareConstShortString(Name, ShortStringDesc(Value, 255), Value);
+      end;
       Declaration := Tree^.Nodes[Declaration].NextSibling;
       Continue;
     end;
