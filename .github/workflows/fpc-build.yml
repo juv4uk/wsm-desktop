@@ -421,6 +421,12 @@ jobs:
       - name: K2 тотожні таблиці сторінок ядра, самотест
         run: build/fpc/wsm_paging_selftest
 
+      - name: Гіпервізор, журнал виходів гостя
+        run: build/fpc/wsm_vmx_journal_selftest
+
+      - name: Гіпервізор, таблиці EPT
+        run: build/fpc/wsm_ept_selftest
+
       - name: HECI, запит версії Intel ME проти підставного ME
         run: build/fpc/wsm_heci_selftest
 
