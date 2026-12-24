@@ -104,6 +104,209 @@ begin
     SetLength(Dest, 0);
 end;
 
+{ Решта операцій з текстом. Порожній вказівник тут означає падіння ядра на першому
+  ж Format чи порівнянні рядків, тож заповнюємо всі. Регістр і порівняння -
+  побайтові (латиниця), цього досить для службових ключів і форматів. }
+function AsciiUpperAnsi(const S: AnsiString): AnsiString;
+var
+  I: SizeInt;
+begin
+  Result := S;
+  for I := 1 to Length(Result) do
+    if Result[I] in ['a'..'z'] then
+      Result[I] := AnsiChar(Ord(Result[I]) - 32);
+end;
+
+function AsciiLowerAnsi(const S: AnsiString): AnsiString;
+var
+  I: SizeInt;
+begin
+  Result := S;
+  for I := 1 to Length(Result) do
+    if Result[I] in ['A'..'Z'] then
+      Result[I] := AnsiChar(Ord(Result[I]) + 32);
+end;
+
+function AsciiUpperUnicode(const S: UnicodeString): UnicodeString;
+var
+  I: SizeInt;
+begin
+  Result := S;
+  for I := 1 to Length(Result) do
+    if (Result[I] >= 'a') and (Result[I] <= 'z') then
+      Result[I] := UnicodeChar(Ord(Result[I]) - 32);
+end;
+
+function AsciiLowerUnicode(const S: UnicodeString): UnicodeString;
+var
+  I: SizeInt;
+begin
+  Result := S;
+  for I := 1 to Length(Result) do
+    if (Result[I] >= 'A') and (Result[I] <= 'Z') then
+      Result[I] := UnicodeChar(Ord(Result[I]) + 32);
+end;
+
+function WideUpper(const S: WideString): WideString;
+begin
+  Result := AsciiUpperUnicode(S);
+end;
+
+function WideLower(const S: WideString): WideString;
+begin
+  Result := AsciiLowerUnicode(S);
+end;
+
+{ Порівняння перших Max байтів двох рядків з нулем у кінці. }
+function CompareChars(A, B: PAnsiChar; Max: PtrUInt; IgnoreCase: Boolean): PtrInt;
+var
+  X, Y: Byte;
+begin
+  Result := 0;
+  while Max > 0 do
+  begin
+    X := Ord(A^);
+    Y := Ord(B^);
+    if IgnoreCase then
+    begin
+      if (X >= 97) and (X <= 122) then Dec(X, 32);
+      if (Y >= 97) and (Y <= 122) then Dec(Y, 32);
+    end;
+    if (X <> Y) or (X = 0) then
+      Exit(PtrInt(X) - PtrInt(Y));
+    Inc(A);
+    Inc(B);
+    Dec(Max);
+  end;
+end;
+
+function StrCompBytes(S1, S2: PAnsiChar): PtrInt;
+begin
+  Result := CompareChars(S1, S2, High(PtrUInt), False);
+end;
+
+function StrICompBytes(S1, S2: PAnsiChar): PtrInt;
+begin
+  Result := CompareChars(S1, S2, High(PtrUInt), True);
+end;
+
+function StrLCompBytes(S1, S2: PAnsiChar; MaxLen: PtrUInt): PtrInt;
+begin
+  Result := CompareChars(S1, S2, MaxLen, False);
+end;
+
+function StrLICompBytes(S1, S2: PAnsiChar; MaxLen: PtrUInt): PtrInt;
+begin
+  Result := CompareChars(S1, S2, MaxLen, True);
+end;
+
+{ Рядки з довжиною можуть містити нулі, тому порівнюються за довжиною. }
+function CompareLen(const A, B: AnsiString; IgnoreCase: Boolean): PtrInt;
+var
+  I, N: SizeInt;
+  X, Y: AnsiString;
+begin
+  X := A;
+  Y := B;
+  if IgnoreCase then
+  begin
+    X := AsciiUpperAnsi(A);
+    Y := AsciiUpperAnsi(B);
+  end;
+  N := Length(X);
+  if Length(Y) < N then
+    N := Length(Y);
+  for I := 1 to N do
+    if X[I] <> Y[I] then
+      Exit(Ord(X[I]) - Ord(Y[I]));
+  Result := Length(X) - Length(Y);
+end;
+
+function CompareStrBytes(const S1, S2: AnsiString): PtrInt;
+begin
+  Result := CompareLen(S1, S2, False);
+end;
+
+function CompareTextBytes(const S1, S2: AnsiString): PtrInt;
+begin
+  Result := CompareLen(S1, S2, True);
+end;
+
+function StrLowerBytes(Str: PAnsiChar): PAnsiChar;
+var
+  P: PAnsiChar;
+begin
+  P := Str;
+  while P^ <> #0 do
+  begin
+    if P^ in ['A'..'Z'] then
+      P^ := AnsiChar(Ord(P^) + 32);
+    Inc(P);
+  end;
+  Result := Str;
+end;
+
+function StrUpperBytes(Str: PAnsiChar): PAnsiChar;
+var
+  P: PAnsiChar;
+begin
+  P := Str;
+  while P^ <> #0 do
+  begin
+    if P^ in ['a'..'z'] then
+      P^ := AnsiChar(Ord(P^) - 32);
+    Inc(P);
+  end;
+  Result := Str;
+end;
+
+{ Довжина одного символу UTF-8; -1 для обірваного чи хибного. }
+function Utf8PointLength(const Str: PAnsiChar; MaxLookAead: PtrInt): PtrInt;
+var
+  B: Byte;
+  I, N: PtrInt;
+begin
+  if MaxLookAead <= 0 then
+    Exit(-1);
+  B := Ord(Str^);
+  if B = 0 then
+    Exit(0);
+  if B < $80 then
+    Exit(1);
+  if (B and $E0) = $C0 then N := 2
+  else if (B and $F0) = $E0 then N := 3
+  else if (B and $F8) = $F0 then N := 4
+  else Exit(-1);
+  if N > MaxLookAead then
+    Exit(-1);
+  for I := 1 to N - 1 do
+    if (Ord(Str[I]) and $C0) <> $80 then
+      Exit(-1);
+  Result := N;
+end;
+
+function Utf8CharCount(const Str: PAnsiChar): PtrInt;
+var
+  P: PAnsiChar;
+  N: PtrInt;
+begin
+  Result := 0;
+  P := Str;
+  while P^ <> #0 do
+  begin
+    N := Utf8PointLength(P, 4);
+    if N < 1 then
+      N := 1;
+    Inc(P, N);
+    Inc(Result);
+  end;
+end;
+
+function Utf8CodePage(const StdCp: TStandardCodePageEnum): TSystemCodePage;
+begin
+  Result := CP_UTF8;
+end;
+
 var
   Manager: TThreadManager;
   Strings: TUnicodeStringManager;
@@ -132,5 +335,24 @@ initialization
   GetUnicodeStringManager(Strings);
   Strings.Unicode2AnsiMoveProc := @KernelUnicodeToAnsi;
   Strings.Ansi2UnicodeMoveProc := @KernelAnsiToUnicode;
+  Strings.Wide2AnsiMoveProc := @KernelUnicodeToAnsi;
+  Strings.Ansi2WideMoveProc := @KernelAnsiToUnicode;
+  Strings.UpperAnsiStringProc := @AsciiUpperAnsi;
+  Strings.LowerAnsiStringProc := @AsciiLowerAnsi;
+  Strings.UpperUnicodeStringProc := @AsciiUpperUnicode;
+  Strings.LowerUnicodeStringProc := @AsciiLowerUnicode;
+  Strings.UpperWideStringProc := @WideUpper;
+  Strings.LowerWideStringProc := @WideLower;
+  Strings.CompareStrAnsiStringProc := @CompareStrBytes;
+  Strings.CompareTextAnsiStringProc := @CompareTextBytes;
+  Strings.StrCompAnsiStringProc := @StrCompBytes;
+  Strings.StrICompAnsiStringProc := @StrICompBytes;
+  Strings.StrLCompAnsiStringProc := @StrLCompBytes;
+  Strings.StrLICompAnsiStringProc := @StrLICompBytes;
+  Strings.StrLowerAnsiStringProc := @StrLowerBytes;
+  Strings.StrUpperAnsiStringProc := @StrUpperBytes;
+  Strings.CharLengthPCharProc := @Utf8CharCount;
+  Strings.CodePointLengthProc := @Utf8PointLength;
+  Strings.GetStandardCodePageProc := @Utf8CodePage;
   SetUnicodeStringManager(Strings);
 end.
