@@ -419,15 +419,37 @@ end;
 function FloorFromEnv(const Name: string; Default: LongInt): LongInt;
 var
   Raw: string;
-  Value, Code: LongInt;
+  Value, Code, I, Digit: LongInt;
 begin
   Result := Default;
   Raw := TrimText(ReadEnvValue(Name));
   if Raw = '' then Exit;
   if Raw = '-' then Exit(-1);
-  Val(Raw, Value, Code);
-  if (Code = 0) and (Value >= 0) then
-    Result := Value;
+
+  { Val у цьому звіті не потрібен: приймаємо лише десяткові цифри та
+    захищаємо множення на 10 від переповнення LongInt. }
+  I := 1;
+  if Raw[1] = '+' then Inc(I);
+  if I > Length(Raw) then Exit;
+  Value := 0;
+  Code := 0;
+  while I <= Length(Raw) do
+  begin
+    if (Raw[I] < '0') or (Raw[I] > '9') then
+    begin
+      Code := 1;
+      Break;
+    end;
+    Digit := Ord(Raw[I]) - Ord('0');
+    if Value > (2147483647 - Digit) div 10 then
+    begin
+      Code := 1;
+      Break;
+    end;
+    Value := Value * 10 + Digit;
+    Inc(I);
+  end;
+  if Code = 0 then Result := Value;
 end;
 
 function CodeErrorName(Code: TCodeError): ShortString;
