@@ -7,7 +7,7 @@
   раніше такі виклики падали ceUnknownName. Код виходу 20 - 21*2. }
 program kernel_proctype_field_deref;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 type
   TNotify = function(Context: Pointer; Value: LongInt): LongInt; cdecl;
