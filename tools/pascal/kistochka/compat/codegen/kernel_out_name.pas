@@ -1,7 +1,7 @@
 program kernel_out_name;
-{ out - модифікатор параметра й водночас звичайне ім'я. }
-var
-  Out: LongInt;
+{ out - модифікатор параметра й водночас звичайне ім'я, як у vy_region.
+  Глобальну Out оголошено після Give: інакше FPC сам перестає бачити
+  модифікатор. }
 
 procedure Give(out V: LongInt);
 begin
@@ -12,6 +12,9 @@ procedure Twice(var Out: LongInt);
 begin
   Out := Out * 2;
 end;
+
+var
+  Out: LongInt;
 
 begin
   Give(Out);
