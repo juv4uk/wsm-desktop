@@ -42,7 +42,10 @@ const
   KmCommitMaxEntries = 63;
   { Стеля об'єкта формату: об'єкт v0 не більший за 4 ГіБ - 1
     (docs/KOMORA-FORMAT.md, «Довжина об'єкта»). }
-  KmCommitMaxObjectBytes = QWord(High(LongWord));
+  { 4 ГіБ - 1, те саме, що QWord(High(LongWord)): Кісточка відмовляла
+    High(LongWord) у сталій (ceTypeMismatch), а сталий літерал дає те саме
+    значення 4294967295. }
+  KmCommitMaxObjectBytes = QWord($FFFFFFFF);
 
 type
   TKmWriteBlockFn = function(Ctx: Pointer; Block: QWord; Buf: Pointer): Boolean;
@@ -64,6 +67,10 @@ type
     EntryCount: Integer;
     TooManyEntries: Boolean;
   end;
+
+  { Покажчик на робочий стан запису. Був локальним типом усередині
+    CollectEntry; Кісточка локальних типів не приймає, а зміст той самий. }
+  TKmCommitWorkPtr = ^TKmCommitWork;
 
 { V має бути відкритий KmOpen. Після KmOk том V треба відкрити знову. }
 function KmPutFile(var V: TKmVolume; WriteBlock: TKmWriteBlockFn; Flush: TKmFlushFn;
@@ -381,14 +388,12 @@ end;
 { ---------- запис файла ---------- }
 
 function CollectEntry(Ctx: Pointer; const E: TKmDirEntry): Boolean;
-type
-  PWork = ^TKmCommitWork;
 var
-  Work: PWork;
+  Work: TKmCommitWorkPtr;
 begin
   { Без `with`: Кісточка його не розбирає, а переписати тут простіше, ніж
     розширювати мову (#2760). Семантика та сама. }
-  Work := PWork(Ctx);
+  Work := TKmCommitWorkPtr(Ctx);
   if Work^.EntryCount >= KmCommitMaxEntries then
   begin
     Work^.TooManyEntries := True;

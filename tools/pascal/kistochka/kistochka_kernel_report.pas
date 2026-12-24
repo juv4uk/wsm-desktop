@@ -19,7 +19,7 @@ program kistochka_kernel_report;
   Кириличні підписи - UTF-8 байтами літералів: WriteLn пише їх напряму, без
   менеджера рядків cwstring. }
 uses
-  kistochka_ast, kistochka_parser, kistochka_codegen;
+  kistochka_ast, kistochka_lexer, kistochka_parser, kistochka_codegen;
 
 const
   { Нижня межа на main: 38/39 unit розбираються, 20/39 проходять backend.
@@ -977,6 +977,12 @@ begin
   end;
 
   Directory := ExcludeSlash(ParamStr(1));
+  { Корпус ядра збирають із -dWSM_KERNEL (див. kernel/Makefile і крок
+    «Зібрати всю систему одним make fpc-system»). Без цього символу
+    Кісточка бере гілку vy_os_host, і звіт показував стіну
+    «немає в дереві: SysUtils» там, де ядро насправді йде в vy_os_kernel.
+    Міряємо ту конфігурацію, яку справді збирають. }
+  LexerAddDefine('WSM_KERNEL');
   ParseOk := 0;
   ParseBad := 0;
   CodegenOk := 0;
