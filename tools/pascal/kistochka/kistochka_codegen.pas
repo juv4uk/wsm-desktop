@@ -6912,6 +6912,47 @@ begin
   Emit4($48, $83, $C4, 8);                   { add rsp, 8 }
 end;
 
+{ rax - Boolean (0 або 1, як у FPC); FPC друкує TRUE або FALSE. Обидві
+  сталі кладемо в пул рядків і вибираємо перевіркою молодшого байта. }
+procedure EmitWriteBoolean(Node: TAstNodeId);
+var
+  TrueOffset, FalseOffset, IsFalse, Done: LongInt;
+begin
+  TrueOffset := PoolBegin;
+  PoolByte(Ord('T'), Node);
+  PoolByte(Ord('R'), Node);
+  PoolByte(Ord('U'), Node);
+  PoolByte(Ord('E'), Node);
+  PoolByte(0, Node);
+  FalseOffset := PoolBegin;
+  PoolByte(Ord('F'), Node);
+  PoolByte(Ord('A'), Node);
+  PoolByte(Ord('L'), Node);
+  PoolByte(Ord('S'), Node);
+  PoolByte(Ord('E'), Node);
+  PoolByte(0, Node);
+  if Failure <> ceNone then
+    Exit;
+  Emit2($84, $C0);                         { test al, al }
+  IsFalse := Jump($0F, $84);               { jz - FALSE }
+  LoadPoolAddress(TrueOffset, Node);
+  if Failure <> ceNone then
+    Exit;
+  Emit3($48, $89, $C6);                    { mov rsi, rax }
+  Emit($BA); EmitNumber(4, 4);             { mov edx, 4 }
+  Done := Jump($E9, 0);                    { jmp - кінець }
+  Land(IsFalse);
+  LoadPoolAddress(FalseOffset, Node);
+  if Failure <> ceNone then
+    Exit;
+  Emit3($48, $89, $C6);                    { mov rsi, rax }
+  Emit($BA); EmitNumber(5, 4);             { mov edx, 5 }
+  Land(Done);
+  Emit($BF); EmitNumber(QWord(WriteFd), 4);  { mov edi, WriteFd }
+  Emit($B8); EmitNumber(1, 4);             { mov eax, 1 - write }
+  Emit2($0F, $05);                         { syscall }
+end;
+
 procedure EmitWriteNewLine(Node: TAstNodeId);
 var
   Offset: LongInt;
@@ -7023,7 +7064,9 @@ begin
       else if Descs[D].Kind in [dkScalar, dkEnum] then
       begin
         EmitLoadAtRax(StoreType(D));
-        if ScalarOf(D) = ttChar then
+        if ScalarOf(D) = ttBoolean then
+          EmitWriteBoolean(Arg)
+        else if ScalarOf(D) = ttChar then
           EmitWriteChar
         else
           EmitWriteInteger(not IsUnsignedScalar(ScalarOf(D)));
@@ -7044,6 +7087,8 @@ begin
       else if (E.Desc >= 0) and Descs[E.Desc].ShortStr then
         { Конкатенація: rax - адреса блока з довжиною в [0], як у змінної. }
         EmitWriteShortString
+      else if E.Cls = ecB then
+        EmitWriteBoolean(Arg)
       else if E.Cls = ecC then
         EmitWriteChar
       else if (E.Cls = ecP) and (E.Desc >= 0) and IsAnsiDesc(E.Desc) then
