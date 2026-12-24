@@ -172,6 +172,18 @@ const
   MaxPoolFixups = 1024;
   MaxInitThunks = 256;
   MaxCallFixups = 8192;
+  { Нетипізований файл `file`: усе тіло файла лежить у самій змінній -
+    дескриптор (fd+1, 0 - закритий), розмір запису й буфер шляху. У FPC
+    це FileRec у купі, а купи в підмножині немає. }
+  FileFdOffset = 0;
+  FileRecSizeOffset = 8;
+  FilePathOffset = 16;
+  FilePathCapacity = 255;
+  FileSize = FilePathOffset + FilePathCapacity + 1;
+  { Розмір запису нетипізованого файла за замовчуванням, як у FPC. }
+  FileDefaultRecSize = 128;
+  { Код помилки, коли файл не відкрито (як у FPC для BlockRead). }
+  FileNotOpenError = 103;
 
 type
   TTypeId = (ttNone, ttByte, ttWord, ttLongWord, ttQWord, ttShortInt,
@@ -268,7 +280,8 @@ type
     Routine: LongInt;
   end;
 
-  TKind = (dkScalar, dkEnum, dkArray, dkRecord, dkPointer, dkSet, dkAnsiStr);
+  TKind = (dkScalar, dkEnum, dkArray, dkRecord, dkPointer, dkSet, dkAnsiStr,
+    dkFile);
 
   { Опис типу. Скалярні типи мають індекс Ord(TTypeId). }
   TDesc = record
@@ -363,6 +376,9 @@ var
   GlobalCount: LongInt;
   GlobalSlots: LongInt;
   ArgvSlot: LongInt;
+  { Останній результат файлових операцій (IOResult): один слот у .bss,
+    як ArgvSlot. Читання IOResult скидає його в нуль. }
+  IoResultSlot: LongInt;
   { Останній елемент - тимчасовий опис для виклику через змінну. Він
     лежить ПОЗА індексами справжніх підпрограм (0..RoutineCount-1).
     Раніше це був індекс KISTOCHKA_MAX_ROUTINES (256): щойно сумарна
@@ -1066,6 +1082,23 @@ begin
     Exit;
   Descs[AnsiStringDesc].Size := 8;
   Descs[AnsiStringDesc].Align := 8;
+end;
+
+{ Опис нетипізованого файла `file`: дескриптор, розмір запису й буфер шляху
+  лежать у самій змінній (купі тут немає). Один опис на компіляцію, як в
+  AnsiString, щоб `var F: file` у двох місцях було тим самим типом. }
+function FileDesc(Node: TAstNodeId): LongInt;
+var
+  I: LongInt;
+begin
+  for I := DescCount - 1 downto Ord(High(TTypeId)) + 1 do
+    if Descs[I].Kind = dkFile then
+      Exit(I);
+  FileDesc := NewDesc(dkFile, Node);
+  if FileDesc < 0 then
+    Exit;
+  Descs[FileDesc].Size := FileSize;
+  Descs[FileDesc].Align := 8;
 end;
 
 { Межі скалярного типу: High(T) і Low(T) для типу, а не масиву. }
@@ -2345,6 +2378,10 @@ begin
       Exit(AnsiStringDesc(Node));
     Exit(ShortStringDesc(Node, 255));
   end;
+  { Нетипізований файл `file`. `file of T` поки не підтримується: опис
+    отримує саме ім'я `file`, а `of T` лишається за його межами. }
+  if WordIs(Offset, Length, 'file') then
+    Exit(FileDesc(Node));
   Index := FindUserType(Offset, Length);
   if Index < 0 then
   begin
@@ -2367,6 +2404,7 @@ begin
      WordIs(Offset, Length, 'plongint') or WordIs(Offset, Length, 'pint64') or
      WordIs(Offset, Length, 'pansichar') or WordIs(Offset, Length, 'pchar') or
      WordIs(Offset, Length, 'shortstring') or
+     WordIs(Offset, Length, 'file') or
      (WordIs(Offset, Length, 'string') and not ModuleLongStrings) then
     Exit;
   if FindUserType(Offset, Length) >= 0 then
@@ -6275,6 +6313,21 @@ begin
           end;
           Exit;
         end;
+        if BuiltinIs(Node, 'ioresult') then
+        begin
+          if Target <> ctLinux then
+            Fail(ceUnsupported, Node)
+          else
+          begin
+            Emit3($49, $8B, $87);          { mov rax, [r15+IoResultSlot] }
+            EmitNumber(LongWord(IoResultSlot), 4);
+            Emit3($49, $C7, $87);          { mov qword [r15+IoResultSlot], 0 }
+            EmitNumber(LongWord(IoResultSlot), 4);
+            EmitNumber(0, 4);
+            Result := ExprOfType(ttLongInt);
+          end;
+          Exit;
+        end;
         Routine := CalledRoutine(Node);
         if Routine < 0 then
           Fail(ceUnknownName, Node)
@@ -6915,6 +6968,375 @@ begin
   LastStoreEnd := -1;
 end;
 
+{ ---------- нетипізований файл: Assign, Reset, BlockRead, Close ---------- }
+
+{ Зняти обгортку akExpression: справжній вираз - остання дитина. }
+function UnwrapArg(Node: TAstNodeId): TAstNodeId;
+begin
+  UnwrapArg := Node;
+  while (UnwrapArg >= 0) and
+        (Tree^.Nodes[UnwrapArg].Kind = akExpression) do
+    UnwrapArg := Tree^.Nodes[UnwrapArg].LastChild;
+end;
+
+{ Адреса файлової змінної в rax; D - її опис. Не `file` - ceTypeMismatch. }
+procedure FileVarAddress(Arg: TAstNodeId; out D: LongInt);
+var
+  Inner: TAstNodeId;
+  Writable: Boolean;
+begin
+  D := -1;
+  Inner := UnwrapArg(Arg);
+  if (Inner < 0) or not IsDesignatorNode(Inner) then
+  begin
+    Fail(ceTypeMismatch, Arg);
+    Exit;
+  end;
+  Designator(Inner, D, Writable);
+  if Failure <> ceNone then
+    Exit;
+  if (D < 0) or (Descs[D].Kind <> dkFile) or not Writable then
+  begin
+    Fail(ceTypeMismatch, Arg);
+    D := -1;
+  end;
+end;
+
+{ Шлях для Assign: rax - байти, rdx - довжина. Розуміє AnsiString, рядковий
+  літерал і ShortString-змінну; решта - ceTypeMismatch. }
+function EmitFilePathOperand(Arg: TAstNodeId): Boolean;
+var
+  Inner: TAstNodeId;
+  D: LongInt;
+begin
+  EmitFilePathOperand := False;
+  Inner := UnwrapArg(Arg);
+  if Inner < 0 then
+  begin
+    Fail(ceUnsupported, Arg);
+    Exit;
+  end;
+  D := AnsiOperandDesc(Inner);
+  if ((D >= 0) and IsAnsiDesc(D)) or ((D = -2) and ModuleLongStrings) then
+  begin
+    if not EmitAnsiOperand(Inner) then
+    begin
+      if Failure = ceNone then
+        Fail(ceTypeMismatch, Inner);
+      Exit;
+    end;
+    Emit4($48, $8B, $50, $F8);           { mov rdx, [rax-8]: довжина }
+    EmitFilePathOperand := True;
+    Exit;
+  end;
+  if (D = -2) or ((D >= 0) and Descs[D].ShortStr) then
+  begin
+    EmitStringOperandAddress(Inner);
+    if Failure <> ceNone then
+      Exit;
+    Emit3($0F, $B6, $10);                { movzx edx, byte [rax] }
+    Emit3($48, $FF, $C0);                { inc rax: байти після довжини }
+    EmitFilePathOperand := True;
+    Exit;
+  end;
+  Fail(ceTypeMismatch, Inner);
+end;
+
+{ Assign(F, Name) / AssignFile(F, Name): запам'ятати шлях у змінній файла.
+  Як у FPC: файл при цьому закритий, розмір запису - 128. }
+procedure FileAssign(Node, Callee, Argument: TAstNodeId);
+var
+  FArg, PArg: TAstNodeId;
+  D, Clamp: LongInt;
+begin
+  if Target <> ctLinux then
+  begin
+    Fail(ceUnsupported, Node);
+    Exit;
+  end;
+  FArg := Argument;
+  PArg := -1;
+  if FArg >= 0 then
+    PArg := Tree^.Nodes[FArg].NextSibling;
+  if (FArg < 0) or (PArg < 0) or (Tree^.Nodes[PArg].NextSibling >= 0) then
+  begin
+    Fail(ceUnsupported, Node);
+    Exit;
+  end;
+  FileVarAddress(FArg, D);
+  if Failure <> ceNone then
+    Exit;
+  Emit($50);                             { push rax: &F }
+  if not EmitFilePathOperand(PArg) then
+    Exit;
+  Emit($5F);                             { pop rdi: &F }
+  Emit3($48, $C7, $07);                  { mov qword [rdi], 0: закритий }
+  EmitNumber(0, 4);
+  { Assign скидає розмір запису на 128 (як FPC): після нього Reset(F)
+    без розміру читає записи по 128 байтів. }
+  Emit4($48, $C7, $47, FileRecSizeOffset);   { mov qword [rdi+8], 128 }
+  EmitNumber(FileDefaultRecSize, 4);
+  Emit4($48, $8D, $7F, FilePathOffset);  { lea rdi, [rdi+16]: буфер шляху }
+  Emit3($48, $81, $FA);                  { cmp rdx, 255 }
+  EmitNumber(FilePathCapacity, 4);
+  Clamp := Jump($0F, $86);               { jbe: довжина в межах буфера }
+  Emit($BA);                             { mov edx, 255 }
+  EmitNumber(FilePathCapacity, 4);
+  Land(Clamp);
+  Emit3($48, $85, $C0);                  { test rax, rax }
+  Clamp := Jump($0F, $84);               { je: шляху немає (nil) }
+  Emit3($48, $89, $C6);                  { mov rsi, rax }
+  Emit3($48, $89, $D1);                  { mov rcx, rdx }
+  Emit2($F3, $A4);                       { rep movsb }
+  Land(Clamp);
+  Emit3($C6, $07, 0);                    { mov byte [rdi], 0: кінець шляху }
+end;
+
+{ Reset(F [, RecSize]): open(2) на читання. IOResult - 0 або код помилки
+  (додатний errno), як у FPC. }
+procedure FileReset(Node, Callee, Argument: TAstNodeId);
+var
+  FArg, RArg: TAstNodeId;
+  D, Positive, Failed, Done: LongInt;
+begin
+  if Target <> ctLinux then
+  begin
+    Fail(ceUnsupported, Node);
+    Exit;
+  end;
+  FArg := Argument;
+  RArg := -1;
+  if FArg >= 0 then
+    RArg := Tree^.Nodes[FArg].NextSibling;
+  if (FArg < 0) or
+     ((RArg >= 0) and (Tree^.Nodes[RArg].NextSibling >= 0)) then
+  begin
+    Fail(ceUnsupported, Node);
+    Exit;
+  end;
+  FileVarAddress(FArg, D);
+  if Failure <> ceNone then
+    Exit;
+  Emit($50);                             { push rax: &F }
+  if RArg >= 0 then
+  begin
+    ExpressionFor(RArg, ttLongInt);
+    if Failure <> ceNone then
+      Exit;
+    Emit($5F);                           { pop rdi: &F }
+    Emit3($48, $85, $C0);                { test rax, rax }
+    Positive := Jump($0F, $8F);          { jg: розмір уже додатний }
+    Emit($B8);                           { mov eax, 1 }
+    EmitNumber(1, 4);
+    Land(Positive);
+  end
+  else
+  begin
+    { Без розміру запису FPC бере збережений; якщо його ще не задавали
+      (нуль), то 128. Assign скидає розмір на 128, тому після нього
+      Reset(F) читає записи по 128 байтів. }
+    Emit($5F);                           { pop rdi: &F }
+    Emit4($48, $8B, $47, FileRecSizeOffset);   { mov rax, [rdi+8] }
+    Emit3($48, $85, $C0);                { test rax, rax }
+    Positive := Jump($0F, $8F);          { jg: розмір уже заданий }
+    Emit($B8);                           { mov eax, 128 }
+    EmitNumber(FileDefaultRecSize, 4);
+    Land(Positive);
+  end;
+  Emit4($48, $89, $47, FileRecSizeOffset);   { mov [rdi+8], rax }
+  Emit($57);                             { push rdi: &F на час open }
+  Emit4($48, $8D, $7F, FilePathOffset);  { lea rdi, [rdi+16]: шлях }
+  Emit2($31, $F6);                       { xor esi, esi: O_RDONLY }
+  Emit2($31, $D2);                       { xor edx, edx }
+  Emit($B8);                             { mov eax, 2 - open }
+  EmitNumber(2, 4);
+  Emit2($0F, $05);                       { syscall }
+  Emit($5F);                             { pop rdi: &F }
+  Emit3($48, $85, $C0);                  { test rax, rax }
+  Failed := Jump($0F, $88);              { js: відкрити не вдалося }
+  Emit4($48, $8D, $48, $01);             { lea rcx, [rax+1]: fd+1 }
+  Emit3($48, $89, $0F);                  { mov [rdi], rcx }
+  Emit3($49, $C7, $87);                  { mov qword [r15+slot], 0 }
+  EmitNumber(LongWord(IoResultSlot), 4);
+  EmitNumber(0, 4);
+  Done := Jump($E9, 0);
+  Land(Failed);
+  Emit3($48, $F7, $D8);                  { neg rax: код помилки додатний }
+  Emit3($49, $89, $87);                  { mov [r15+slot], rax }
+  EmitNumber(LongWord(IoResultSlot), 4);
+  Emit3($48, $C7, $07);                  { mov qword [rdi], 0 }
+  EmitNumber(0, 4);
+  Land(Done);
+end;
+
+{ BlockRead(F, Buf, Count [, Got]): read(2) на Count записів. Got - скільки
+  повних записів прочитано (байтів div розмір запису), як у FPC. }
+procedure FileBlockRead(Node, Callee, Argument: TAstNodeId);
+var
+  FArg, BArg, CArg, GArg, Inner: TAstNodeId;
+  D, NotOpen, Failed, Store, NoGot, GotSkip, Done: LongInt;
+  Writable: Boolean;
+begin
+  if Target <> ctLinux then
+  begin
+    Fail(ceUnsupported, Node);
+    Exit;
+  end;
+  FArg := Argument;
+  BArg := -1;
+  CArg := -1;
+  GArg := -1;
+  if FArg >= 0 then
+    BArg := Tree^.Nodes[FArg].NextSibling;
+  if BArg >= 0 then
+    CArg := Tree^.Nodes[BArg].NextSibling;
+  if CArg >= 0 then
+    GArg := Tree^.Nodes[CArg].NextSibling;
+  if (FArg < 0) or (BArg < 0) or (CArg < 0) or
+     ((GArg >= 0) and (Tree^.Nodes[GArg].NextSibling >= 0)) then
+  begin
+    Fail(ceUnsupported, Node);
+    Exit;
+  end;
+  FileVarAddress(FArg, D);
+  if Failure <> ceNone then
+    Exit;
+  Emit($50);                             { push &F }
+  Inner := UnwrapArg(BArg);
+  if (Inner < 0) or not IsDesignatorNode(Inner) then
+  begin
+    Fail(ceTypeMismatch, BArg);
+    Exit;
+  end;
+  Designator(Inner, D, Writable);
+  if Failure <> ceNone then
+    Exit;
+  if (D < 0) or (Descs[D].Kind <> dkArray) then
+  begin
+    Fail(ceTypeMismatch, BArg);
+    Exit;
+  end;
+  Emit($50);                             { push адреса буфера }
+  ExpressionFor(CArg, ttLongInt);
+  if Failure <> ceNone then
+    Exit;
+  Emit($50);                             { push кількість записів }
+  if GArg >= 0 then
+  begin
+    Inner := UnwrapArg(GArg);
+    if (Inner < 0) or not IsDesignatorNode(Inner) then
+    begin
+      Fail(ceTypeMismatch, GArg);
+      Exit;
+    end;
+    Designator(Inner, D, Writable);
+    if Failure <> ceNone then
+      Exit;
+    if (D < 0) or not (Descs[D].Kind in [dkScalar, dkEnum]) or
+       not Writable then
+    begin
+      Fail(ceTypeMismatch, GArg);
+      Exit;
+    end;
+    Emit($50);                           { push адреса Got }
+  end
+  else
+  begin
+    Emit($6A);                           { push 0: Got немає }
+    Emit(0);
+  end;
+  Emit2($41, $59);                       { pop r9: адреса Got або 0 }
+  Emit($59);                             { pop rcx: кількість }
+  Emit($5E);                             { pop rsi: буфер }
+  Emit($5F);                             { pop rdi: &F }
+  Emit3($48, $8B, $07);                  { mov rax, [rdi]: fd+1 }
+  Emit3($48, $85, $C0);                  { test rax, rax }
+  NotOpen := Jump($0F, $84);             { je: файл не відкрито }
+  Emit3($48, $FF, $C8);                  { dec rax: fd }
+  Emit4($4C, $8B, $47, FileRecSizeOffset);   { mov r8, [rdi+8]: розмір запису }
+  Emit3($48, $89, $C7);                  { mov rdi, rax: fd }
+  Emit3($48, $89, $CA);                  { mov rdx, rcx: кількість }
+  Emit4($49, $0F, $AF, $D0);             { imul rdx, r8: байтів }
+  Emit2($31, $C0);                       { xor eax, eax - read }
+  Emit2($0F, $05);                       { syscall }
+  Emit3($48, $85, $C0);                  { test rax, rax }
+  Failed := Jump($0F, $88);              { js: помилка читання }
+  Emit2($31, $C9);                       { xor ecx, ecx: IOResult = 0 }
+  Store := Jump($E9, 0);
+  Land(Failed);
+  Emit3($48, $89, $C1);                  { mov rcx, rax }
+  Emit3($48, $F7, $D9);                  { neg rcx: код помилки додатний }
+  Emit2($31, $C0);                       { xor eax, eax: прочитано 0 }
+  Land(Store);
+  Emit3($49, $89, $8F);                  { mov [r15+slot], rcx }
+  EmitNumber(LongWord(IoResultSlot), 4);
+  Emit3($4D, $85, $C9);                  { test r9, r9 }
+  NoGot := Jump($0F, $84);               { je: Got немає }
+  Emit2($31, $D2);                       { xor edx, edx }
+  Emit3($49, $F7, $F0);                  { div r8: повні записи }
+  Emit3($49, $89, $01);                  { mov [r9], rax }
+  Land(NoGot);
+  Done := Jump($E9, 0);
+  Land(NotOpen);
+  Emit3($49, $C7, $87);                  { mov qword [r15+slot], 103 }
+  EmitNumber(LongWord(IoResultSlot), 4);
+  EmitNumber(FileNotOpenError, 4);
+  Emit3($4D, $85, $C9);                  { test r9, r9 }
+  GotSkip := Jump($0F, $84);
+  Emit3($49, $C7, $01);                  { mov qword [r9], 0 }
+  EmitNumber(0, 4);
+  Land(GotSkip);
+  Land(Done);
+end;
+
+{ Close(F) / CloseFile(F): close(2), якщо файл відкритий; IOResult = 0. }
+procedure FileClose(Node, Callee, Argument: TAstNodeId);
+var
+  FArg: TAstNodeId;
+  D, Skip, Ok, Done: LongInt;
+begin
+  if Target <> ctLinux then
+  begin
+    Fail(ceUnsupported, Node);
+    Exit;
+  end;
+  FArg := Argument;
+  if (FArg < 0) or (Tree^.Nodes[FArg].NextSibling >= 0) then
+  begin
+    Fail(ceUnsupported, Node);
+    Exit;
+  end;
+  FileVarAddress(FArg, D);
+  if Failure <> ceNone then
+    Exit;
+  Emit($50);                             { push &F }
+  Emit3($48, $8B, $00);                  { mov rax, [rax]: fd+1 }
+  Emit3($48, $85, $C0);                  { test rax, rax }
+  Skip := Jump($0F, $84);                { je: уже закритий }
+  Emit3($48, $FF, $C8);                  { dec rax: fd }
+  Emit3($48, $89, $C7);                  { mov rdi, rax }
+  Emit($B8);                             { mov eax, 3 - close }
+  EmitNumber(3, 4);
+  Emit2($0F, $05);                       { syscall }
+  Emit($5F);                             { pop rdi: &F }
+  Emit3($48, $C7, $07);                  { mov qword [rdi], 0 }
+  EmitNumber(0, 4);
+  Emit3($48, $89, $C1);                  { mov rcx, rax }
+  Emit3($48, $85, $C0);                  { test rax, rax }
+  Ok := Jump($0F, $89);                  { jns: без помилки }
+  Emit3($48, $F7, $D9);                  { neg rcx: код помилки додатний }
+  Land(Ok);
+  Emit3($49, $89, $8F);                  { mov [r15+slot], rcx }
+  EmitNumber(LongWord(IoResultSlot), 4);
+  Done := Jump($E9, 0);
+  Land(Skip);
+  Emit($5F);                             { pop rdi: &F }
+  Emit3($49, $C7, $87);                  { mov qword [r15+slot], 0 }
+  EmitNumber(LongWord(IoResultSlot), 4);
+  EmitNumber(0, 4);
+  Land(Done);
+end;
+
 procedure Call(Node: TAstNodeId);
 var
   Callee, Argument, Arg1, Arg2, Arg3, ArgInner, ValueNode: TAstNodeId;
@@ -7184,6 +7606,16 @@ begin
       EmitExit;
     end;
   end
+  else if (NameIs(Callee, 'assign') or NameIs(Callee, 'assignfile')) and
+          (CalledRoutine(Callee) < 0) then
+    FileAssign(Node, Callee, Argument)
+  else if NameIs(Callee, 'reset') and (CalledRoutine(Callee) < 0) then
+    FileReset(Node, Callee, Argument)
+  else if NameIs(Callee, 'blockread') and (CalledRoutine(Callee) < 0) then
+    FileBlockRead(Node, Callee, Argument)
+  else if (NameIs(Callee, 'close') or NameIs(Callee, 'closefile')) and
+          (CalledRoutine(Callee) < 0) then
+    FileClose(Node, Callee, Argument)
   else if NameIs(Callee, 'inc') then
     IncDec(Node, Callee, Argument, False)
   else if NameIs(Callee, 'dec') then
@@ -9921,10 +10353,13 @@ begin
   ArgvSlot := 0;
   HeapUsedSlot := 0;
   HeapArenaDisp := 0;
+  IoResultSlot := 0;
   if Target = ctLinux then
   begin
     Inc(GlobalSlots);
     ArgvSlot := -8 * GlobalSlots;
+    Inc(GlobalSlots);
+    IoResultSlot := -8 * GlobalSlots;
     { Арена тимчасових результатів головної програми: рамки в неї немає,
       тож вона живе в .bss поруч із глобальними змінними. }
     Inc(GlobalSlots, KISTOCHKA_MAIN_TEMP_ARENA div 8);
