@@ -3061,11 +3061,17 @@ begin
 end;
 
 { Лишає в rax адресу місця; D - його тип, Writable - чи можна писати. }
+{ Потрібні Designator-у для індексу від приведення `PChar(X)[I]`;
+  самі означення - нижче, біля CastExpression. }
+function CastPointerDesc(Callee: TAstNodeId): LongInt; forward;
+function PointerCast(Node, Callee: TAstNodeId; D: LongInt): TExpr; forward;
+
 procedure Designator(Node: TAstNodeId; out D: LongInt; out Writable: Boolean);
 var
   Symbol: TSymbol;
-  Base, Child: TAstNodeId;
+  Base, Child, Callee: TAstNodeId;
   E: TExpr;
+  PushedBase: Boolean;
 begin
   D := -1;
   Writable := False;
@@ -3103,7 +3109,32 @@ begin
     akIndexExpression:
       begin
         Base := Tree^.Nodes[Node].FirstChild;
-        Designator(Base, D, Writable);
+        PushedBase := False;
+        if (Base >= 0) and (Tree^.Nodes[Base].Kind = akCallExpression) then
+        begin
+          { Індекс від приведення-вказівника: `PChar(S)[I]`, `PByte(P)[I]`,
+            `Pointer(X)[I]`. Приведення дає значення вказівника в rax, а
+            StepIndex читає вказівник із слоту (як для змінної P[i]), тож
+            кладемо значення на стек і передаємо його адресу. }
+          Callee := Tree^.Nodes[Base].FirstChild;
+          D := -1;
+          if Callee >= 0 then
+            D := CastPointerDesc(Callee);
+          if D < 0 then
+          begin
+            Fail(ceUnsupported, Node);
+            Exit;
+          end;
+          E := PointerCast(Base, Callee, D);
+          if Failure <> ceNone then
+            Exit;
+          Emit($50);                     { push rax: значення вказівника }
+          Emit3($48, $89, $E0);          { mov rax, rsp: адреса слота }
+          PushedBase := True;
+          Writable := True;
+        end
+        else
+          Designator(Base, D, Writable);
         Child := NextOf(Base);
         while (Child >= 0) and (Failure = ceNone) do
         begin
@@ -3116,6 +3147,8 @@ begin
           StepIndex(D, Child);
           Child := NextOf(Child);
         end;
+        if PushedBase then
+          Emit($59);                     { pop rcx: прибрати вказівник }
       end;
 
     akDereferenceExpression:
@@ -7814,7 +7847,7 @@ var
   Lex: TLexer;
   Tok, Inner: TToken;
   E: TExpr;
-  D, D2, Depth, Count, I, Routine, CastDesc: LongInt;
+  D, D2, Depth, Count, I, Routine, CastDesc, TempSlot: LongInt;
   Writable, Writable2, Done, AddressReady, Paren: Boolean;
   PoolOff, StrLen: LongInt;
 begin
@@ -7915,6 +7948,23 @@ begin
         Done := True;
       tkLBracket:
         begin
+          if AddressReady then
+          begin
+            { `PChar(S)[I] := v`: приведення дало значення вказівника в rax,
+              а StepIndex читає вказівник із слоту. Кладемо його в тимчасове
+              місце арени й передаємо адресу слота. }
+            TempSlot := AllocTemp(8);
+            if TempSlot < 0 then
+            begin
+              Fail(ceTooLarge, Node);
+              Exit;
+            end;
+            Emit($50);                   { push rax: значення вказівника }
+            EmitTempAddress(TempSlot);   { rax: адреса слота }
+            Emit($59);                   { pop rcx }
+            Emit3($48, $89, $08);        { mov [rax], rcx }
+            AddressReady := False;
+          end;
           Depth := 1;
           Count := 1;
           repeat
