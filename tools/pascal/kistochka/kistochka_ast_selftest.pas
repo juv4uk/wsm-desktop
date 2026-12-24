@@ -50,10 +50,13 @@ end;
 { Лічильник у 32 біти переповнюється кожні кілька секунд, тож різницю беремо
   за модулем: з перевіркою меж (-Cr) вона інакше падала помилкою 201. }
 function TicksSince(Started: LongWord): LongWord;
+var
+  Delta: Int64;
 begin
-{$PUSH}{$R-}{$Q-}
-  Result := LongWord(Ticks - Started);
-{$POP}
+  Delta := Int64(Ticks) - Int64(Started);
+  if Delta < 0 then
+    Delta := Delta + $100000000;
+  Result := LongWord(Delta);
 end;
 
 function BenchmarkArena: LongInt;
