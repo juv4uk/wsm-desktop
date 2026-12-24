@@ -4128,20 +4128,24 @@ begin
   end;
   if Tree^.Nodes[Name].Kind <> akFieldExpression then
     Exit;
+  { Основа поля - будь-який десигнатор, не лише ім'я: ядро кличе процедурне
+    поле через вказівник (`C^.EnterCritical(...)` у wsm_pci_mech1,
+    `D.Platform.Fence(...)` у wsm_virtio_blk). Раніше основа мусила бути
+    akIdentifier, і такі виклики падали ceUnknownName. }
   Base := Tree^.Nodes[Name].FirstChild;
-  while (Base >= 0) and (Tree^.Nodes[Base].Kind = akFieldExpression) do
-    Base := Tree^.Nodes[Base].FirstChild;
-  while (Base >= 0) and (Tree^.Nodes[Base].Kind = akExpression) do
-    Base := Tree^.Nodes[Base].LastChild;
-  { Основа поля - або змінна (R.F), або елемент масиву (A[i].F). Адресу й
-    тип поля в обох випадках дає Expression(Name); тут лише відсіюємо
-    основи, для яких Expression не має шляху. }
-  if (Base >= 0) and (Tree^.Nodes[Base].Kind = akIdentifier) then
+  while (Base >= 0) and
+        (Tree^.Nodes[Base].Kind in [akFieldExpression, akExpression]) do
   begin
-    if not FindSymbol(Base, Symbol) then
-      Exit;
-  end
-  else if (Base < 0) or (Tree^.Nodes[Base].Kind <> akIndexExpression) then
+    if Tree^.Nodes[Base].Kind = akFieldExpression then
+      Base := Tree^.Nodes[Base].FirstChild
+    else
+      Base := Tree^.Nodes[Base].LastChild;
+  end;
+  { Основа поля - будь-який десигнатор: змінна (R.F), елемент масиву
+    (A[i].F) чи вказівник (P^.F). Адресу й тип поля в усіх випадках дає
+    Expression(Name); тут лише відсіюємо основи, для яких Expression не
+    має шляху. }
+  if (Base < 0) or not IsDesignatorNode(Base) then
     Exit;
   E := Expression(Name);
   if Failure <> ceNone then
