@@ -1334,6 +1334,12 @@ begin
     H.Storage.Ready := False;
     Exit;
   end;
+  { 2 це phase error: за Bulk-Only потрібне скидання накопичувача, а його тут нема. }
+  if Status > 1 then
+  begin
+    H.Storage.Ready := False;
+    Exit;
+  end;
   { Лишок у статусі не нуль: прийшов не весь сектор. }
   if (Status <> 0) or (PLongWord(H.Storage.Buffer.Virt + CswAt + 8)^ <> 0) then
     Exit;

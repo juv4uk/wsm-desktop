@@ -72,7 +72,7 @@ var
   Reply: array[0..511] of Byte;
   ReplyCount: LongWord;
   Attention: LongInt;       { скільки разів TEST UNIT READY відмовить }
-  NoMedium, StallData, KeyDuringRead: Boolean;
+  NoMedium, StallData, KeyDuringRead, PhaseError: Boolean;
   SectorBytes: LongWord;
   ReadCommands, BulkDoorbells: LongInt;
 
@@ -487,6 +487,8 @@ begin
         ReplyCount := 512;
         for I := 0 to 511 do
           Reply[I] := Pattern(Lba, I);
+        if PhaseError then
+          CswStatus := 2;
       end;
   else
     Bad('команда накопичувачу, якої не може бути (запис?)');
@@ -767,6 +769,7 @@ begin
   Attention := 1;
   NoMedium := False;
   StallData := False;
+  PhaseError := False;
   KeyDuringRead := False;
   SectorBytes := 512;
   ReadCommands := 0;
@@ -970,6 +973,17 @@ begin
     (not WsmXhciStorageRead(H, 1, @Sector[0])) and (BulkDoorbells = Before));
   Check('клавіатура після збою накопичувача жива', KeyReport($08));
   Check('імітація не бачила порушень', BadThings = 0);
+
+  Reset_;
+  Env.ReadStorage := True;
+  Check('до phase error сектор читається', WsmXhciHidStart(H, Env, Cap, Pages) and SectorOk(3));
+  PhaseError := True;
+  Check('phase error не дає даних', not WsmXhciStorageRead(H, 1, @Sector[0]));
+  PhaseError := False;
+  Before := BulkDoorbells;
+  Check('після phase error накопичувач не чіпаємо', (not H.Storage.Ready) and
+    (not WsmXhciStorageRead(H, 1, @Sector[0])) and (BulkDoorbells = Before));
+  Check('клавіатура після phase error жива', KeyReport($0A));
 
   Reset_;
   Env.ReadStorage := True;
