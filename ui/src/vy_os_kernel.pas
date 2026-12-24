@@ -210,40 +210,6 @@ begin
     Dest[Start + I + 1] := Bytes[I];
 end;
 
-{ Перетворює UTF-16 на UTF-8 без залежності від системної кодової сторінки. }
-function UnicodeStringToUtf8(const Value: UnicodeString): string;
-var
-  I, CodePoint, LowSurrogate: LongInt;
-begin
-  Result := '';
-  I := 1;
-  while I <= Length(Value) do
-  begin
-    CodePoint := Ord(Value[I]);
-    Inc(I);
-    if (CodePoint >= $D800) and (CodePoint <= $DBFF) then
-    begin
-      if I <= Length(Value) then
-      begin
-        LowSurrogate := Ord(Value[I]);
-        if (LowSurrogate >= $DC00) and (LowSurrogate <= $DFFF) then
-        begin
-          Inc(I);
-          CodePoint := $10000 + ((CodePoint - $D800) shl 10) +
-            (LowSurrogate - $DC00);
-        end
-        else
-          CodePoint := $FFFD;
-      end
-      else
-        CodePoint := $FFFD;
-    end
-    else if (CodePoint >= $DC00) and (CodePoint <= $DFFF) then
-      CodePoint := $FFFD;
-    AppendUtf8CodePoint(Result, CodePoint);
-  end;
-end;
-
 function ImplFormat(const Fmt: string; const Args: array of string): string;
 var
   I, A: LongInt;
