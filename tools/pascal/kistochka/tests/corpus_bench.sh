@@ -7,8 +7,8 @@ LC_ALL=C.UTF-8; export LC_ALL
 
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
 
-# The Makefile invokes this script through POSIX sh. Re-exec once under Bash
-# when available so EPOCHREALTIME can time each child without spawning date.
+# Makefile запускає сценарій через POSIX sh. Якщо доступний Bash, один раз
+# перезапустимося в ньому, щоб брати EPOCHREALTIME без запуску date.
 if [ -z "${BASH_VERSION:-}" ] && command -v bash >/dev/null 2>&1; then
   exec bash "$0" "$@"
 fi
@@ -49,10 +49,10 @@ if [ -z "$corpus" ] || [ ! -d "$corpus" ]; then
   exit 0
 fi
 
-# Bash EPOCHREALTIME avoids two fork/exec calls per sample. Its six
-# fractional digits provide microsecond resolution; the integer representation
-# remains nanoseconds so sorting, medians, and existing consumers stay exact.
-# KISTOCHKA_BENCH_FORCE_DATE=1 is a test seam for exercising both fallbacks.
+# Вбудований EPOCHREALTIME прибирає два fork/exec на кожен зразок. Шість
+# десяткових цифр дають мікросекундну роздільність; число лишається в наносекундах,
+# тому сортування, медіани й наявні споживачі не потребують змін.
+# KISTOCHKA_BENCH_FORCE_DATE=1 — перемикач самотесту для обох запасних шляхів.
 
 BENCH_CLOCK_SOURCE=unknown
 BENCH_CLOCK_RESOLUTION=unknown
@@ -82,8 +82,8 @@ now_ns() {
     esac
   fi
 
-  # GNU date on CI normally provides nanoseconds. Keep the millisecond and
-  # second fallbacks explicit, and report their real resolution in the result.
+  # На CI GNU date зазвичай повертає наносекунди. Запасні мілісекундний і
+  # секундний шляхи явні; їхню фактичну роздільність записуємо в результат.
   stamp=$(date +%s%N 2>/dev/null || true)
   case "$stamp" in
     ''|*N*|*[!0-9]*)
@@ -187,16 +187,36 @@ measure() {
   ok=0
   failed=0
   i=0
+  measure_clock_source=unknown
+  measure_clock_resolution=unknown
   while [ "$i" -lt "$runs" ]; do
     if [ -n "$measure_artifact" ]; then
       rm -f "$measure_artifact"
     fi
     now_ns || return 1
     start=$BENCH_NOW_NS
+    start_clock_source=$BENCH_CLOCK_SOURCE
+    start_clock_resolution=$BENCH_CLOCK_RESOLUTION
     status=0
     "$@" >"$work/$prefix.out" 2>&1 || status=$?
     now_ns || return 1
     end=$BENCH_NOW_NS
+    if [ "$start_clock_source" = "$BENCH_CLOCK_SOURCE" ] &&
+       [ "$start_clock_resolution" = "$BENCH_CLOCK_RESOLUTION" ]; then
+      sample_clock_source=$BENCH_CLOCK_SOURCE
+      sample_clock_resolution=$BENCH_CLOCK_RESOLUTION
+    else
+      sample_clock_source=mixed
+      sample_clock_resolution=varies
+    fi
+    if [ "$measure_clock_source" = unknown ]; then
+      measure_clock_source=$sample_clock_source
+      measure_clock_resolution=$sample_clock_resolution
+    elif [ "$measure_clock_source" != "$sample_clock_source" ] ||
+         [ "$measure_clock_resolution" != "$sample_clock_resolution" ]; then
+      measure_clock_source=mixed
+      measure_clock_resolution=varies
+    fi
     if [ "$status" -eq 0 ] && { [ -z "$measure_artifact" ] || is_valid_elf "$measure_artifact"; }; then
       ok=$((ok + 1))
     else
@@ -220,7 +240,7 @@ measure() {
   med=$(median "$work/$prefix.sorted")
   min=$(sed -n '1p' "$work/$prefix.sorted")
   max=$(sed -n "${runs}p" "$work/$prefix.sorted")
-  printf '%s %s %s %s %s %s %s\n' "$med" "$min" "$max" "$ok" "$failed" "$BENCH_CLOCK_SOURCE" "$BENCH_CLOCK_RESOLUTION"
+  printf '%s %s %s %s %s %s %s\n' "$med" "$min" "$max" "$ok" "$failed" "$measure_clock_source" "$measure_clock_resolution"
 }
 
 for source in "$corpus"/*.pas; do
@@ -237,8 +257,14 @@ for source in "$corpus"/*.pas; do
   parse_failed=$5
   parse_clock_source=$6
   parse_clock_resolution=$7
-  clock_source=$parse_clock_source
-  clock_resolution=$parse_clock_resolution
+  if [ "$clock_source" = unknown ]; then
+    clock_source=$parse_clock_source
+    clock_resolution=$parse_clock_resolution
+  elif [ "$clock_source" != "$parse_clock_source" ] ||
+       [ "$clock_resolution" != "$parse_clock_resolution" ]; then
+    clock_source=mixed
+    clock_resolution=varies
+  fi
   if [ "$parse_ok" -gt 0 ]; then
     accepted=$((accepted + 1))
   fi

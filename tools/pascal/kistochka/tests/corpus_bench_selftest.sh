@@ -72,7 +72,7 @@ exit 0
 STUB
 chmod +x "$work/kistochka"
 
-# Bash builtin path: date must not be executed for either endpoint of a sample.
+# Вбудований годинник Bash: date не має запускатися на початку й кінці зразка.
 cat > "$work/builtin/date" <<'STUB'
 #!/bin/sh
 printf '%s\n' "$*" >> "$DATE_CALLS"
@@ -134,7 +134,7 @@ KISTOCHKA_BENCH_FORCE_DATE=1 FAKE_DATE_STATE="$work/fallback.state" PATH="$work/
   sh "$bench" "$work/kistochka" "$work/corpus" 1 > "$work/fallback.out"
 grep -F 'total_median_ns=1000000000' "$work/fallback.out" >/dev/null
 
-# If nanoseconds are unavailable, the millisecond format is used and labelled.
+# Якщо наносекунди недоступні, використовуємо мілісекундний формат і позначаємо його.
 cat > "$work/millis/date" <<'STUB'
 #!/bin/sh
 case "${1:-}" in
