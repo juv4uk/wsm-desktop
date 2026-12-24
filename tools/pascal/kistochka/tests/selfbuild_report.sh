@@ -59,7 +59,13 @@ KISTOCHKA_COVERAGE_MIN_PARSE=- KISTOCHKA_COVERAGE_MIN_CODEGEN=- \
     exit 1
   }
 
-for module in kistochka.lpr kistochka_selftest.pas kistochka_resolver_selftest.pas kistochka_koi8u_literals.pas kistochka_kernel_report.pas; do
+for module in \
+  kistochka.lpr \
+  kistochka_selftest.pas \
+  kistochka_resolver_selftest.pas \
+  kistochka_koi8u_literals.pas \
+  kistochka_kernel_report.pas
+do
   if ! grep -Fq "codegen PASS    $module" "$log"; then
     echo "FAIL: звіт не зібрав $module з його транзитивними залежностями"
     cat "$log"
