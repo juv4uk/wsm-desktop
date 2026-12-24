@@ -110,25 +110,14 @@ begin
 end;
 
 procedure Advance(var P: TExpressionParser);
-var
-  Tmp: TToken;
 begin
   if P.Failed then
     Exit;
 
-  { Присвоєння запису цілком FPC 3.2.2 згортає в rep movsq на 32 байти, і
-    початкові такти rep коштують дорожче за самі переноси: те саме вже
-    зроблено в kistochka_parser.pas (Advance). Поля TToken - прості LongInt
-    і QWord без керованих типів, тож поштучне присвоєння дає ті самі байти
-    в P.Current без rep. Поведінка та сама: ті самі шість полів у тому
-    самому порядку. }
-  Tmp := LexerNext(P.Lexer);
-  P.Current.Kind := Tmp.Kind;
-  P.Current.Offset := Tmp.Offset;
-  P.Current.Length := Tmp.Length;
-  P.Current.Line := Tmp.Line;
-  P.Current.Column := Tmp.Column;
-  P.Current.NumberValue := Tmp.NumberValue;
+  { Те саме, що й у kistochka_parser.pas (Advance): лексер пише лексему
+    просто в P.Current через LexerNextTo, без стекового тимчасового
+    буфера й копії 32 байт. Ті самі шість полів у тому самому порядку. }
+  LexerNextTo(P.Lexer, P.Current);
   if P.Current.Kind = tkInvalid then
     SetFailure(P, epeLexical)
   else if P.Current.Kind = tkForbidden then
