@@ -13,9 +13,11 @@ program vy_wm_selftest;
 
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF}
-  SysUtils, vy_region, vy_wm;
+  SysUtils, vy_region, vy_wm, vy_fm;
 
 var
+  DragFs: TMemFs;
+  DragFm: TCommander;
   Failures: Integer = 0;
   Checks: Integer = 0;
 
@@ -49,6 +51,27 @@ begin
 
   WriteLn('== Порожній менеджер ==');
 
+  { Перетягування файла на другу панель Командера відкриває підтвердження. }
+  WmInit(Wm, 480, 270);
+  DragFs := TMemFs.Create;
+  DragFs.AddDir('/a');
+  DragFs.AddDir('/b');
+  DragFs.AddFile('/a/x.txt', 1);
+  DragFm := TCommander.Create(DragFs);
+  DragFm.GoTo_(0, '/a');
+  DragFm.GoTo_(1, '/b');
+  DragFm.Panel[0].Rows := 5;
+  Check('вікно Командера', WmAddCommander(Wm, 10, 20, 400, 200, DragFm, 'Файли', 0));
+  RgnClear(Damage);
+  { Вміст з x=11, y=30; другий рядок (x.txt після "..") з y=30+11+36. }
+  FmPointerDown(Wm, 20, 80, False, Damage);
+  Check('натиск вибирає рядок', (DragFm.Active = 0) and (DragFm.Panel[0].Cursor = 1));
+  FmPointerMove(Wm, 300, 150, Damage);
+  Check('законна ціль підсвічена', DragFm.HintPanel = 1);
+  FmPointerUp(Wm, 300, 150, Damage);
+  Check('відпускання питає підтвердження', (Wm.FmId <> 0) and (DragFm.Pend.Dst[0] = '/b/x.txt'));
+  Check('без підтвердження файл на місці', DragFs.Exists('/a/x.txt'));
+  Check('підсвітка знята', DragFm.HintPanel = -1);
   WmInit(Wm, 80, 30);
   Check('після ініціалізації вікон немає', Wm.Count = 0,
     Format('%d', [Wm.Count]));

@@ -249,6 +249,8 @@ type
     FmId: LongInt;        { Id діалогу Командера (підтвердження або нова тека) або 0 }
     FmDlg: TDialog;
     FmTarget: TCommander; { чий це діалог }
+    FmDragId: LongInt;    { вікно Командера, з якого тягнуть; 0 - не тягнуть }
+    FmDragPanel, FmDragIdx, FmDragX, FmDragY: LongInt;
     FmMode: LongInt;      { 1 підтвердження дії, 2 назва нової теки }
     QuitRequested: Boolean;   { стандартна команда "вийти": цикл показу завершується чисто }
     MenuName: array[0..MenuTitles - 1] of string[31];   { порожні: малюються риски }
@@ -433,6 +435,11 @@ procedure WmIconsStore(var Wm: TWm);
 function WmIconRect(const Wm: TWm; I: LongInt): TRect;
 { Яка іконка під точкою (X, Y); -1, якщо там нічого або зверху вікно, стрічка чи док. }
 function WmIconAt(const Wm: TWm; X, Y: LongInt): LongInt;
+{ Миша у Командері: клік вибирає, подвійний клік відчиняє теку, перетягування
+  на теку чи другу панель просить перемістити (з підтвердженням). }
+procedure FmPointerDown(var Wm: TWm; X, Y: LongInt; Double: Boolean; var Damage: TRegion);
+procedure FmPointerMove(var Wm: TWm; X, Y: LongInt; var Damage: TRegion);
+procedure FmPointerUp(var Wm: TWm; X, Y: LongInt; var Damage: TRegion);
 { Картки встановлених пакетів із /bazar; лише читання. }
 procedure WmDeskPackagesLoad(var Wm: TWm; Fs: TFs; const Root: string);
 function WmDeskPackageRect(const Wm: TWm; I: LongInt): TRect;
@@ -2958,6 +2965,91 @@ begin
   Wm.FmDlg.Focus := Cancel;      { безпечне значення за замовчуванням }
   if not FmOpenDialog(Wm, Fm, 1, 168, 64, 'Підтвердження', Damage) then
     Fm.Cancel;
+end;
+
+{ Куди в Командері вікна I влучив вказівник. }
+function FmHit(const Wm: TWm; I, X, Y: LongInt; out P, Idx: LongInt): Boolean;
+var
+  Base: LongInt;
+begin
+  if Wm.Win[I].Maxed then
+    Base := Wm.Win[I].Y
+  else
+    Base := Wm.Win[I].Y + TitleH;
+  Result := Wm.Win[I].Fm.Hit(Wm.Win[I].W - 2, Wm.Win[I].Y + Wm.Win[I].H - Base - 1,
+    X - Wm.Win[I].X - 1, Y - Base, P, Idx);
+end;
+
+procedure FmPointerDown(var Wm: TWm; X, Y: LongInt; Double: Boolean; var Damage: TRegion);
+var
+  I, P, Idx: LongInt;
+  Fm: TCommander;
+begin
+  Wm.FmDragId := 0;
+  if (Wm.FmId <> 0) or Wm.Dragging or Wm.Resizing then
+    Exit;
+  I := WmTopAt(Wm, X, Y);
+  if (I < 0) or (Wm.Win[I].Kind <> 8) or (Wm.Win[I].Fm = nil) or
+     not FmHit(Wm, I, X, Y, P, Idx) then
+    Exit;
+  Fm := Wm.Win[I].Fm;
+  Fm.Active := P;
+  if Idx >= 0 then
+  begin
+    Fm.Panel[P].Cursor := Idx;
+    if Double then
+      Fm.Enter(P)
+    else
+    begin
+      Wm.FmDragId := Wm.Win[I].Id;
+      Wm.FmDragPanel := P;
+      Wm.FmDragIdx := Idx;
+      Wm.FmDragX := X;
+      Wm.FmDragY := Y;
+    end;
+  end;
+  RgnAddRect(Damage, WinExtent(Wm.Win[I]));
+end;
+
+procedure FmPointerMove(var Wm: TWm; X, Y: LongInt; var Damage: TRegion);
+var
+  I, P, Idx: LongInt;
+  Fm: TCommander;
+begin
+  if Wm.FmDragId = 0 then
+    Exit;
+  I := WinIndexById(Wm, Wm.FmDragId);
+  if (I < 0) or ((Abs(X - Wm.FmDragX) < 4) and (Abs(Y - Wm.FmDragY) < 4)) then
+    Exit;
+  Fm := Wm.Win[I].Fm;
+  if not (FmHit(Wm, I, X, Y, P, Idx) and
+          Fm.CanDrop(Wm.FmDragPanel, Wm.FmDragIdx, P, Idx)) then
+    P := -1;
+  if (P = Fm.HintPanel) and (Idx = Fm.HintIdx) then
+    Exit;
+  Fm.HintPanel := P;
+  Fm.HintIdx := Idx;
+  RgnAddRect(Damage, WinExtent(Wm.Win[I]));
+end;
+
+procedure FmPointerUp(var Wm: TWm; X, Y: LongInt; var Damage: TRegion);
+var
+  I, P, Idx: LongInt;
+  Fm: TCommander;
+begin
+  if Wm.FmDragId = 0 then
+    Exit;
+  I := WinIndexById(Wm, Wm.FmDragId);
+  Wm.FmDragId := 0;
+  if I < 0 then
+    Exit;
+  Fm := Wm.Win[I].Fm;
+  Fm.HintPanel := -1;
+  RgnAddRect(Damage, WinExtent(Wm.Win[I]));
+  if ((Abs(X - Wm.FmDragX) >= 4) or (Abs(Y - Wm.FmDragY) >= 4)) and
+     FmHit(Wm, I, X, Y, P, Idx) and
+     Fm.RequestDrop(Wm.FmDragPanel, Wm.FmDragIdx, P, Idx) then
+    FmConfirmDialog(Wm, Fm, Damage);
 end;
 
 procedure WmCommanderCmd(var Wm: TWm; Cmd: LongInt; var Damage: TRegion);
