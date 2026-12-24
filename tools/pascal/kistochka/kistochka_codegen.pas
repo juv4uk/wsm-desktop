@@ -3848,20 +3848,59 @@ end;
 function IndirectRoutine(Name: TAstNodeId): LongInt;
 var
   Symbol: TSymbol;
-  Base: TAstNodeId;
+  Base, Field: TAstNodeId;
   E: TExpr;
   D: LongInt;
+  Writable: Boolean;
 begin
   IndirectRoutine := -1;
   if Tree^.Nodes[Name].Kind = akIdentifier then
   begin
-    if not FindSymbol(Name, Symbol) or Symbol.IsConst or
-       not IsPointerDesc(Symbol.Desc) or (Descs[Symbol.Desc].Sig < 0) then
+    if FindSymbol(Name, Symbol) and not Symbol.IsConst and
+       IsPointerDesc(Symbol.Desc) and (Descs[Symbol.Desc].Sig >= 0) then
+    begin
+      Routines[KISTOCHKA_ROUTINE_SENTINEL] := SigRoutines[Descs[Symbol.Desc].Sig];
+      ViaSymbol := Symbol;
+      ViaActive := True;
+      IndirectRoutine := KISTOCHKA_ROUTINE_SENTINEL;
       Exit;
-    Routines[KISTOCHKA_ROUTINE_SENTINEL] := SigRoutines[Descs[Symbol.Desc].Sig];
-    ViaSymbol := Symbol;
-    ViaActive := True;
-    IndirectRoutine := KISTOCHKA_ROUTINE_SENTINEL;
+    end;
+    { D.Platform.Fence(...): у позиції оператора парсер дає імена підряд
+      (D, Platform, Fence), а не akFieldExpression. Адресу й тип поля дає
+      той самий StepField, що й у Designator. }
+    if (Tree^.Nodes[Name].NextSibling >= 0) and
+       (Tree^.Nodes[Tree^.Nodes[Name].NextSibling].Kind = akIdentifier) then
+    begin
+      if not FindSymbol(Name, Symbol) or Symbol.IsConst then
+        Exit;
+      D := Symbol.Desc;
+      if (D < 0) or (Descs[D].Kind <> dkRecord) then
+        Exit;
+      EmitAddress(Symbol.Place, Symbol.Displacement, Symbol.Level);
+      Writable := not (Symbol.ReadOnly or
+        IsLoopVariable(Symbol.Place, Symbol.Displacement));
+      Field := Tree^.Nodes[Name].NextSibling;
+      while (Field >= 0) and (Tree^.Nodes[Field].Kind = akIdentifier) do
+      begin
+        StepField(D, Field, Writable);
+        if Failure <> ceNone then
+          Exit;
+        Field := Tree^.Nodes[Field].NextSibling;
+      end;
+      if not IsPointerDesc(D) or (Descs[D].Sig < 0) then
+      begin
+        Fail(ceTypeMismatch, Name);
+        Exit;
+      end;
+      LoadValue(D, Name);
+      if Failure <> ceNone then
+        Exit;
+      Routines[KISTOCHKA_ROUTINE_SENTINEL] := SigRoutines[Descs[D].Sig];
+      Emit($50);                         { push computed callback address }
+      ViaValueActive := True;
+      IndirectRoutine := KISTOCHKA_ROUTINE_SENTINEL;
+      Exit;
+    end;
     Exit;
   end;
   if Tree^.Nodes[Name].Kind <> akFieldExpression then
@@ -7437,6 +7476,8 @@ var
   ArgWritable: Boolean;
   After: TTokenKind;
   BackwardJump, DoneJump: LongInt;
+  LastPart: TAstNodeId;
+  ChainSym: TSymbol;
 begin
   Callee := Tree^.Nodes[Node].FirstChild;
   if Callee < 0 then
@@ -7444,15 +7485,29 @@ begin
     Fail(ceUnsupported, Node);
     Exit;
   end;
+  { P.Fence(...) і D.Platform.Fence(...): у позиції оператора парсер дає
+    імена підряд (P, Fence), а не akFieldExpression. Останнє ім'я ланцюжка -
+    те, після якого стоїть `(`; аргументи починаються за ним. Ланцюжок
+    приймаємо лише тоді, коли основа - змінна-запис: інакше `P.A` (поле
+    після виклику) лишилося б відмовою, як і було. }
+  LastPart := Callee;
+  if (Tree^.Nodes[Callee].Kind = akIdentifier) and
+     (Tree^.Nodes[Callee].NextSibling >= 0) and
+     (Tree^.Nodes[Tree^.Nodes[Callee].NextSibling].Kind = akIdentifier) and
+     FindSymbol(Callee, ChainSym) and not ChainSym.IsConst and
+     (ChainSym.Desc >= 0) and (Descs[ChainSym.Desc].Kind = dkRecord) then
+    while (Tree^.Nodes[LastPart].NextSibling >= 0) and
+          (Tree^.Nodes[Tree^.Nodes[LastPart].NextSibling].Kind = akIdentifier) do
+      LastPart := Tree^.Nodes[LastPart].NextSibling;
   { Селектори на кшталт P.X дерево не зберігає - не приймаємо їх мовчки. }
-  After := TokenAfter(Callee);
+  After := TokenAfter(LastPart);
   if (After <> tkLParen) and (After <> tkSemicolon) and (After <> tkEnd) and
      (After <> tkElse) and (After <> tkUntil) then
   begin
     Fail(ceUnsupported, Node);
     Exit;
   end;
-  Argument := Tree^.Nodes[Callee].NextSibling;
+  Argument := Tree^.Nodes[LastPart].NextSibling;
 
   if NameIs(Callee, 'halt') or NameIs(Callee, 'runerror') then
   begin

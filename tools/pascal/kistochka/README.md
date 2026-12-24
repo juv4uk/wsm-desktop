@@ -552,6 +552,15 @@ legacy-входів: воно не декодує байти й не дозво�
    самим `const`-записом уже приймалася - розходження всередині одного правила. Фікстура
    `kernel_proctype_const_record` (форма `TPCIPortRead32` із `kernel/wsm_virtio_pci.pas`);
    знімає відмову codegen на рядку 33 цього модуля.
+   **Виклик процедурної змінної з поля запису в позиції оператора:** `P.Fence(9);` і
+   `D.Platform.Fence(D.Platform.Context);` - саме так викликає `kernel/wsm_virtio_blk.pas:138`.
+   У виразі парсер дає `akFieldExpression`, а в позиції оператора - імена підряд
+   (`D`, `Platform`, `Fence`), і `Call` бачив після `D` крапку й відмовляв. Тепер ланцюжок
+   проходить той самий `StepField`, що й у `Designator`; приймається лише основа-запис, тож
+   `P.A` (поле після виклику) лишається відмовою (`refuse_call_selector`). Фікстура
+   `kernel_proctype_field_call_stmt`. У корпусі ядра `ceUnsupported` 10 -> 8: `wsm.kernel_komora.pas`
+   і `wsm.kernel_virtio.pas` пройшли далі й упираються вже не в генератор, а в одиниці поза
+   пошуком звіту (`wsm_sha256`, `wsm_komora_*`).
    `Default(TRecord)` занулює лише record того самого точного типу (`kernel_default_record`), а різні
    типи відхиляються (`refuse_codegen_default_record_mismatch`). Далі: поля `Pointer` у записах і
    `^TBlock` уперед, `{$I}` з генерованим файлом, ініціалізатор у модулі (`initialization`).
