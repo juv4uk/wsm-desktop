@@ -350,6 +350,47 @@ begin
   Check('байт 0xA6 не подвоєно', Src[5] = Char(Byte($A6)));
 end;
 
+procedure TestDefines;
+const
+  IfdefSource: PChar = '{$IFDEF WSM_KERNEL}A{$ELSE}B{$ENDIF}';
+var
+  L: TLexer;
+  Token: TToken;
+begin
+  { Без -d символ не визначений: IFDEF бере ELSE-гілку, як у FPC. }
+  LexerResetDefines;
+  LexerInit(L, IfdefSource, 36);
+  Token := LexerNext(L);
+  Check('без -d IFDEF бере ELSE-гілку',
+    (Token.Kind = tkIdentifier) and (Token.Offset = 27) and
+    (Token.Length = 1) and (L.Error = leNone));
+
+  { -dWSM_KERNEL робить символ визначеним: IFDEF бере гілку THEN. }
+  LexerAddDefine('WSM_KERNEL');
+  LexerInit(L, IfdefSource, 36);
+  Token := LexerNext(L);
+  Check('-dWSM_KERNEL відкриває THEN-гілку IFDEF',
+    (Token.Kind = tkIdentifier) and (Token.Offset = 19) and
+    (Token.Length = 1) and (L.Error = leNone));
+
+  { Регістр імені символу не має значення, як у FPC. }
+  LexerResetDefines;
+  LexerAddDefine('wsm_kernel');
+  LexerInit(L, IfdefSource, 36);
+  Token := LexerNext(L);
+  Check('ім''я символу порівнюється без урахування регістру',
+    (Token.Kind = tkIdentifier) and (Token.Offset = 19));
+
+  { Невідомий символ не визначений навіть після іншого -d. }
+  LexerResetDefines;
+  LexerAddDefine('SOMETHING_ELSE');
+  LexerInit(L, IfdefSource, 36);
+  Token := LexerNext(L);
+  Check('інший -d не вмикає WSM_KERNEL',
+    (Token.Kind = tkIdentifier) and (Token.Offset = 27));
+  LexerResetDefines;
+end;
+
 begin
   TestOperators;
   TestNumbersAndCharacter;
@@ -359,6 +400,7 @@ begin
   TestDirectives;
   TestKoi8UIdentifiers;
   TestKoi8uLiteralBytes;
+  TestDefines;
 
   if Failures <> 0 then
   begin

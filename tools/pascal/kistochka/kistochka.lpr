@@ -8,7 +8,7 @@ program kistochka;
 {$mode fpc}{$H-}{$J-}{$asmmode intel}{$CODEPAGE UTF8}
 
 uses
-  kistochka_parser, kistochka_ast, kistochka_codegen;
+  kistochka_lexer, kistochka_parser, kistochka_ast, kistochka_codegen;
 
 { Діагностику задаємо UTF-8 байтами через #$HH у самих літералах.
   Це лишається звичайним рядковим літералом у підмножині ShortString:
@@ -135,6 +135,7 @@ var
   ShowAst: Boolean;
   DiagMode: Boolean;          { --diag: повідомлення у форматі FPC "файл(рядок,стовпець) Error: текст" }
   OutputName: ShortString;
+  DefineBuffer: ShortString;
   MainName: ShortString;
   Image: TImage;
   ImageLength, CodeOffset, CodeModule: LongInt;
@@ -1117,6 +1118,16 @@ begin
             (CommandLine[ArgumentOffset + 5] = 'u') and
             (CommandLine[ArgumentOffset + 6] = 'x') then
       SetCodeTarget(ctLinux)
+    else if (ArgumentLength > 2) and
+            (CommandLine[ArgumentOffset] = '-') and
+            (CommandLine[ArgumentOffset + 1] = 'd') then
+    begin
+      { Компіляційний символ, як -dNAME у FPC: ним збірка ядра передає
+        -dWSM_KERNEL, і лексер мусить узяти ту саму гілку IFDEF. }
+      DefineBuffer := '';
+      CopyArgument(I, 2, DefineBuffer);
+      LexerAddDefine(DefineBuffer);
+    end
     else if (ArgumentLength = 2) and (CommandLine[ArgumentOffset] = '-') and
             (CommandLine[ArgumentOffset + 1] = 'o') and
             (I < CommandArgCount - 1) then
