@@ -3,9 +3,10 @@
 { Гіпервізор «Вишні», етап 1: увійти у VMX root і запустити порожнього гостя.
 
   Гість живе в тому самому адресному просторі, що й ядро (EPT ще нема). Він
-  двічі виконує CPUID і зупиняється на HLT; кожна з цих дій є виходом у ядро.
-  Другий CPUID повертає те, що ядро віддало на перший: так доведено, що регістри
-  проходять в обидва боки й що VMRESUME працює.
+  виконує CPUID, RDMSR, OUT, IN і HLT; кожна з цих дій є виходом у ядро й
+  записом у журналі (wsm.vmx_journal). Ядро спостерігає й пропускає дію як є:
+  читає той самий MSR, той самий порт. Винятком є власний лист CPUID, яким гість
+  і гіпервізор переконуються, що регістри проходять в обидва боки.
 
   Дійсно виконується лише під гіпервізором (QEMU з вкладеною віртуалізацією). На
   фізичній машині ядро тільки повідомляє, чи є VT-x: вхід у VMX там ще не
@@ -14,8 +15,8 @@
   Маркери в serial:
     WSM-VMX support=none|yes reason=physical|hypervisor
     WSM-VMX FAIL step=... [err=N]
-    WSM-VMX EXIT reason=N
-    WSM-VMX GUEST=ok exits=3 }
+    WSM-VMX LOG n=N reason=назва rip=0x.. [подробиці]
+    WSM-VMX GUEST=ok exits=6 }
 unit wsm.vmx;
 {$mode objfpc}{$J-}{$CODEPAGE UTF8}
 {$asmmode intel}
@@ -29,7 +30,8 @@ implementation
 uses
   wsm.cpu,
   wsm.bootinfo,
-  wsm.serial;
+  wsm.serial,
+  wsm.vmx_journal;
 
 const
   PageBytes = 4096;
@@ -52,8 +54,7 @@ const
   SelData = $10;
   SelTss = $18;
 
-  ExitCpuid = 10;
-  ExitHlt = 12;
+  MsrEfer = LongWord($C0000080);
 
   HvLeaf = $40000000;
   HvSignature = $68737956;    { 'Vysh' }
@@ -73,6 +74,7 @@ var
 
   GuestRax, GuestRbx, GuestRcx, GuestRdx: QWord;
   PhysOffset: QWord;
+  Journal: TWsmVmJournal;
 
 function ReadMsr(Index: LongWord): QWord; assembler; nostackframe;
 asm
@@ -243,6 +245,10 @@ asm
   cpuid
   mov eax, ebx
   cpuid
+  mov ecx, $C0000080
+  rdmsr
+  out $80, al
+  in al, $80
   hlt
 @stay:
   jmp @stay
@@ -268,6 +274,66 @@ begin
         (Virt and ((QWord(1) shl Shift) - 1)));
   end;
   Result := (Entry and QWord($000FFFFFFFFFF000)) or (Virt and $FFF);
+end;
+
+{ Порт і ширина з кваліфікації виходу: пропускаємо доступ гостя як є. }
+function PortIn(Port: Word; Size: Byte; Old: QWord): QWord;
+var
+  V: LongWord;
+begin
+  case Size of
+    1:
+      begin
+        asm
+          mov dx, Port
+          in al, dx
+          movzx eax, al
+          mov V, eax
+        end;
+        Result := (Old and not QWord($FF)) or V;
+      end;
+    2:
+      begin
+        asm
+          mov dx, Port
+          in ax, dx
+          movzx eax, ax
+          mov V, eax
+        end;
+        Result := (Old and not QWord($FFFF)) or V;
+      end;
+  else
+    asm
+      mov dx, Port
+      in eax, dx
+      mov V, eax
+    end;
+    Result := V;                { 32-бітний запис обнуляє старшу половину }
+  end;
+end;
+
+procedure PortOut(Port: Word; Size: Byte; Value: LongWord);
+begin
+  case Size of
+    1:
+      asm
+        mov eax, Value
+        mov dx, Port
+        out dx, al
+      end;
+    2:
+      asm
+        mov eax, Value
+        mov dx, Port
+        out dx, ax
+      end;
+  else
+    asm
+      mov eax, Value
+      mov dx, Port
+      out dx, eax
+    end;
+  end;
 end;
 
 function Page(Index: LongInt): PByte;
@@ -333,7 +399,8 @@ begin
   else
     Base := MsrVmxPin;
   if not (Controls(Base, 0, Pin) and
-          Controls(Base + 1, 1 shl 7, Proc) and        { вихід на HLT }
+          { вихід на HLT і на кожен порт; без карти MSR кожен RDMSR/WRMSR теж виходить }
+          Controls(Base + 1, (1 shl 7) or (1 shl 24), Proc) and
           Controls(Base + 2, 1 shl 9, ExitCtl) and     { господар 64-бітний }
           Controls(Base + 3, 1 shl 9, EntryCtl)) then  { гість 64-бітний }
     Exit(False);
@@ -429,66 +496,158 @@ begin
   Result := WritesFailed = 0;
 end;
 
+{ Журнал друкується після гостя: спостереження не чекає на послідовний порт. }
+procedure PrintJournal;
+var
+  E: TWsmVmExit;
+  Seq, I: LongWord;
+  Io: TWsmIoAccess;
+begin
+  I := 0;
+  while WsmJournalGet(Journal, I, E, Seq) do
+  begin
+    Say('WSM-VMX LOG n=');
+    SayDec(Seq);
+    Say(' reason=');
+    Say(WsmExitName(E.Reason));
+    Say(' rip=0x');
+    SayHex64(E.Rip, 16);
+    case E.Reason and $FFFF of
+      WsmExitCpuid:
+        begin
+          Say(' leaf=0x');
+          SayHex(LongWord(E.Rax), 8);
+        end;
+      WsmExitRdmsr, WsmExitWrmsr:
+        begin
+          Say(' msr=0x');
+          SayHex(LongWord(E.Rcx), 8);
+        end;
+      WsmExitIo:
+        begin
+          Io := WsmIoDecode(E.Qualification);
+          if Io.IsIn then
+            Say(' in')
+          else
+            Say(' out');
+          Say(' port=0x');
+          SayHex(Io.Port, 4);
+          Say(' size=');
+          SayDec(Io.Size);
+        end;
+    end;
+    Say(#10);
+    Inc(I);
+  end;
+end;
+
+{ Обробляє один вихід. False: гостя далі не пускаємо. }
+function HandleExit(const E: TWsmVmExit): Boolean;
+var
+  Regs: TWsmCpuidRegs;
+  Io: TWsmIoAccess;
+  Value: QWord;
+begin
+  Result := False;
+  case E.Reason and $FFFF of
+    WsmExitCpuid:
+      begin
+        if LongWord(GuestRax) = HvLeaf then
+        begin
+          GuestRax := HvLeaf;
+          GuestRbx := HvSignature;
+        end
+        else if LongWord(GuestRax) <> HvSignature then
+        begin
+          WsmCpuid(LongWord(GuestRax), LongWord(GuestRcx), Regs);
+          GuestRax := Regs.Eax;
+          GuestRbx := Regs.Ebx;
+          GuestRcx := Regs.Ecx;
+          GuestRdx := Regs.Edx;
+        end;
+      end;
+    WsmExitRdmsr:
+      begin
+        { Лише те, що точно існує: чужий MSR спричинив би #GP уже в ядрі. }
+        if LongWord(GuestRcx) <> MsrEfer then
+        begin
+          Fail('msr');
+          Exit;
+        end;
+        Value := ReadMsr(MsrEfer);
+        GuestRax := LongWord(Value);
+        GuestRdx := Value shr 32;
+      end;
+    WsmExitIo:
+      begin
+        Io := WsmIoDecode(E.Qualification);
+        if Io.IsString or (Io.Port <> $80) then
+        begin
+          Fail('port');
+          Exit;
+        end;
+        if Io.IsIn then
+          GuestRax := PortIn(Io.Port, Io.Size, GuestRax)
+        else
+          PortOut(Io.Port, Io.Size, LongWord(GuestRax));
+      end;
+  else
+    Fail('unexpected-exit');
+    Exit;
+  end;
+  VmWrite($681E, VmRead($681E) + VmRead($440C));   { далі, за виконаною інструкцією }
+  Result := True;
+end;
+
 procedure RunLoop;
 var
-  Exits: LongInt;
-  Reason, Resume: QWord;
+  E: TWsmVmExit;
+  Resume: QWord;
 begin
   GuestRax := 0;
   GuestRbx := 0;
   GuestRcx := 0;
   GuestRdx := 0;
-  Exits := 0;
+  WsmJournalReset(Journal);
   Resume := 0;
-  while True do
+  { Межа боронить від гостя, що крутиться на виходах. }
+  while Journal.Total < 1000 do
   begin
     if RunGuest(Resume) <> 0 then
     begin
       Say('WSM-VMX FAIL step=entry err=');
       SayDec(VmRead($4400));
       Say(#10);
-      Exit;
+      Break;
     end;
     Resume := 1;
-    Reason := VmRead($4402);
-    Say('WSM-VMX EXIT reason=');
-    SayDec(Reason and $FFFF);
-    Say(#10);
+    E.Reason := VmRead($4402);
+    E.Rip := VmRead($681E);
+    E.Qualification := VmRead($6400);
+    E.Rax := GuestRax;
+    E.Rcx := GuestRcx;
+    E.Rdx := GuestRdx;
+    WsmJournalAdd(Journal, E);
     { Старший біт: стан гостя відхилено ще на вході. }
-    if (Reason and $80000000) <> 0 then
+    if (E.Reason and $80000000) <> 0 then
     begin
       Fail('guest-state');
+      Break;
+    end;
+    if (E.Reason and $FFFF) = WsmExitHlt then
+    begin
+      PrintJournal;
+      { Другий CPUID мусив отримати те, що ядро віддало на перший. }
+      if (Journal.Total = 6) and (LongWord(Journal.Items[1].Rax) = HvSignature) then
+        Say('WSM-VMX GUEST=ok exits=6'#10)
+      else
+        Fail('journal');
       Exit;
     end;
-    Inc(Exits);
-    case Reason and $FFFF of
-      ExitCpuid:
-        begin
-          if (Exits = 1) and (LongWord(GuestRax) = HvLeaf) then
-          begin
-            GuestRax := HvLeaf;
-            GuestRbx := HvSignature;
-          end
-          else if (Exits <> 2) or (LongWord(GuestRax) <> HvSignature) then
-          begin
-            Fail('cpuid-registers');
-            Exit;
-          end;
-          VmWrite($681E, VmRead($681E) + VmRead($440C));
-        end;
-      ExitHlt:
-        begin
-          if Exits = 3 then
-            Say('WSM-VMX GUEST=ok exits=3'#10)
-          else
-            Fail('early-hlt');
-          Exit;
-        end;
-    else
-      Fail('unexpected-exit');
-      Exit;
-    end;
+    if not HandleExit(E) then
+      Break;
   end;
+  PrintJournal;
 end;
 
 procedure RunFirstGuest;
