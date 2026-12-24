@@ -182,7 +182,7 @@ end;
 type
   TDirList = record
     Count: Integer;
-    Items: array[0..255] of TKmDirEntry;
+    Items: array[0..63] of TKmDirEntry;
   end;
   PDirList = ^TDirList;
 
@@ -256,7 +256,8 @@ var
   Got: QWord;
 begin
   Text := '';
-  if (Max <= 0) or (not Find(P, I)) then
+  { запис налаштувань міг ущільнити том, тож адреси беремо свіжі }
+  if (Max <= 0) or (not Scan) or (not Find(P, I)) then
     Exit('файла нема');
   SetLength(Text, Max);
   Got := 0;
@@ -424,7 +425,7 @@ end;
   лишає дві копії, а не жодної. Тека переносить усі записи зі своїм початком. }
 function HomeMove(const Src, Dst: string): Boolean;
 var
-  Old: array[0..255] of AnsiString;
+  Old: array[0..63] of AnsiString;
   From, Dest: AnsiString;
   I, N: Integer;
   Ok: Boolean;
@@ -489,6 +490,9 @@ begin
   Fs.OnMove := @HomeMove;
   Fs.OnCopy := @HomeCopy;
   Fs.OnMkDir := @HomeMkDir;
+  Say('WSM-K5 KOMORA compactions=');
+  SayDec(WsmKernelKomoraCompactions);
+  Say(#10);
   for I := 0 to Found.Count - 1 do
   begin
     Size := 0;
