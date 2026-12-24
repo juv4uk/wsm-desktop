@@ -369,6 +369,21 @@ begin
   Result := True;
 end;
 
+const
+  XecpDwords = $2000;                 { список розширених можливостей: Base + $8000 }
+  ExtOff = XecpDwords * 4;
+
+var
+  LegSup, LegCtl: LongWord;
+  LegReleaseAfter: LongInt;            { через скільки читань BIOS віддає; -1 ніколи }
+  LegOsAsked: Boolean;
+  StallUs: QWord;
+
+procedure ModelStall(Context: Pointer; Microseconds: LongWord); cdecl;
+begin
+  Inc(StallUs, Microseconds);
+end;
+
 function MmioRead(Context: Pointer; Physical: QWord; Width: Byte;
   out Value: LongWord): Boolean; cdecl;
 var
@@ -377,7 +392,21 @@ begin
   Off := Physical - Base;
   Value := 0;
   Result := Width = 4;
-  if Off = CapLen + $00 then
+  if Off = ExtOff then
+    Value := $0402                      { інша можливість, наступна через 4 слова }
+  else if Off = ExtOff + $10 then
+  begin
+    if LegOsAsked and (LegReleaseAfter > 0) then
+    begin
+      Dec(LegReleaseAfter);
+      if LegReleaseAfter = 0 then
+        LegSup := LegSup and not LongWord($00010000);
+    end;
+    Value := LegSup;
+  end
+  else if Off = ExtOff + $14 then
+    Value := LegCtl
+  else if Off = CapLen + $00 then
     Value := UsbCmd
   else if Off = CapLen + $04 then
   begin
@@ -406,7 +435,14 @@ var
 begin
   Off := Physical - Base;
   Result := Width = 4;
-  if Off = CapLen + $00 then
+  if Off = ExtOff + $10 then
+  begin
+    LegSup := Value;
+    LegOsAsked := (Value and $01000000) <> 0;
+  end
+  else if Off = ExtOff + $14 then
+    LegCtl := Value
+  else if Off = CapLen + $00 then
   begin
     if (Value and 2) <> 0 then
     begin
@@ -507,6 +543,11 @@ begin
   Evaluated := 0;
   NotReady := False;
   Deaf := False;
+  LegSup := $00010001;                 { id 1, володіє BIOS }
+  LegCtl := $0000E011;
+  LegReleaseAfter := 3;
+  LegOsAsked := False;
+  StallUs := 0;
   FillChar(Cap, SizeOf(Cap), 0);
   Cap.Base := Base;
   Cap.MapBytes := $4000;
@@ -585,6 +626,37 @@ begin
   Check('імітація не бачила порушень', BadThings = 0);
 
   Reset_;
+  Check('без розширених можливостей', WsmXhciHidStart(H, Env, Cap, Pages) and
+    (H.Legacy = xlNone) and (LegSup = $00010001));
+
+  { Справжнє залізо: контролером володіє BIOS. }
+  Reset_;
+  Cap.HccParams1 := LongWord(XecpDwords) shl 16;
+  Check('BIOS віддає на прохання', WsmXhciHidStart(H, Env, Cap, Pages) and
+    (H.Legacy = xlReleased) and ((LegSup and $01010000) = $01000000) and (H.DeviceCount = 2));
+  Check('SMI вимкнено, події скинуто', LegCtl = (($0000E011 and $000E1FEE) or LongWord($E0000000)));
+
+  Reset_;
+  Cap.HccParams1 := LongWord(XecpDwords) shl 16;
+  LegReleaseAfter := -1;
+  Env.Stall := @ModelStall;
+  Check('BIOS не відпускає: забрано силоміць, старт триває',
+    WsmXhciHidStart(H, Env, Cap, Pages) and (H.Legacy = xlForced) and
+    ((LegSup and $01010000) = $01000000) and (H.DeviceCount = 2));
+  Check('чекали на BIOS і на порти паузами', StallUs >= 1000 * 100 + 200000);
+
+  Reset_;
+  Cap.HccParams1 := LongWord(XecpDwords) shl 16;
+  LegSup := $00000001;
+  Check('BIOS не володів', WsmXhciHidStart(H, Env, Cap, Pages) and (H.Legacy = xlFree) and
+    ((LegSup and $01000000) <> 0));
+  Check('межі MMIO з розширеними можливостями', WsmXhciHidMapBytes(Cap) = ExtOff + 4096);
+
+  Reset_;
+  Cap.HcsParams2 := (LongWord(1) shl 21) or (LongWord(8) shl 27);
+  Check('40 scratchpad, як у справжніх контролерів', WsmXhciHidStart(H, Env, Cap, Pages));
+
+  Reset_;
   NotReady := True;
   Check('CNR не гасне', (not WsmXhciHidStart(H, Env, Cap, Pages)) and
     (H.LastError = xhNotReady) and not H.Running);
@@ -596,7 +668,7 @@ begin
     (H.LastError = xhCommandTimeout));
 
   Reset_;
-  Cap.HcsParams2 := LongWord(31) shl 27;
+  Cap.HcsParams2 := LongWord(5) shl 21;            { 160, більше за запас }
   Check('забагато scratchpad', (not WsmXhciHidStart(H, Env, Cap, Pages)) and
     (H.LastError = xhScratchpad));
 

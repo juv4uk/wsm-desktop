@@ -74,6 +74,25 @@ type
     ReadOk: Boolean;           { сектор 0 прочитано }
   end;
 
+type
+  { Чим скінчився запуск USB (xHCI). Заповнює wsm.kernel_xhci_hid. }
+  TWsmUsbOutcome = (uoNotRun, uoDmaFail, uoMapFail, uoPciFail, uoStartFail, uoRunning);
+
+  TWsmUsbInfo = record
+    Outcome: TWsmUsbOutcome;
+    Keyboards, Mice, PortFailures: LongInt;
+    Error, Code: LongInt;      { крок відмови драйвера й код завершення xHCI }
+  end;
+
+var
+  WsmUsbInfo: TWsmUsbInfo;
+
+{ Рядок про USB для пробної збірки: людина на справжньому комп'ютері не має
+  журналу порту, тож екран це єдиний свідок. }
+function WsmUsbInfoLine(const Info: TWsmUsbInfo): string;
+{ Рядки про диски, а четвертим (номер 3) рядок про USB. }
+function WsmTrialStorageLine(Index: LongInt; out Line: string): Boolean;
+
 var
   WsmNvmeInfo: TWsmNvmeInfo;
 
@@ -231,6 +250,38 @@ begin
   else
     Result := False;
   end;
+end;
+
+function UsbNum(V: LongInt): string;
+begin
+  if V < 0 then
+    V := 0;
+  if V >= 10 then
+    Result := UsbNum(V div 10) + Chr(Ord('0') + V mod 10)
+  else
+    Result := Chr(Ord('0') + V);
+end;
+
+function WsmUsbInfoLine(const Info: TWsmUsbInfo): string;
+begin
+  case Info.Outcome of
+    uoNotRun: Result := 'USB: xHCI не піднято';
+    uoDmaFail: Result := 'USB: збій на кроці DMA';
+    uoMapFail: Result := 'USB: збій на кроці MMIO';
+    uoPciFail: Result := 'USB: збій на кроці PCI';
+    uoStartFail: Result := 'USB: відмова, код ' + UsbNum(Info.Error) + '/' + UsbNum(Info.Code);
+  else
+    Result := 'USB: клав. ' + UsbNum(Info.Keyboards) + ', миші ' + UsbNum(Info.Mice) +
+      ', збоїв ' + UsbNum(Info.PortFailures);
+  end;
+end;
+
+function WsmTrialStorageLine(Index: LongInt; out Line: string): Boolean;
+begin
+  if Index <> 3 then
+    Exit(WsmStorageLine(Index, Line));
+  Line := WsmUsbInfoLine(WsmUsbInfo);
+  Result := True;
 end;
 
 end.

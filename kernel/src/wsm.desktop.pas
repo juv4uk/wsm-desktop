@@ -19,6 +19,9 @@ procedure WsmDesktopInputReady;
 function WsmDesktopInit(BootInfo: Pointer): LongInt;
 procedure WsmDesktopEvent(const Event: TWsmInputEvent);
 { Оновлює годинник у доку, коли змінилась хвилина. }
+{ Відкриває вікно ~Система~ без участі людини: пробна збірка USB показує в ньому
+  результат, навіть коли клавіатура й миша не запрацювали. }
+procedure WsmDesktopShowSystem;
 procedure WsmDesktopTick;
 { Читає налаштування з «Комори» й застосовує; викликати після проби диска. }
 procedure WsmDesktopSettingsLoad;
@@ -943,6 +946,22 @@ begin
       SayWindow('FOCUSED', Wm.Win[Wm.Count - 1].Id, Wm.Win[Wm.Count - 1].X, Wm.Win[Wm.Count - 1].Y)
     else if (Wm.Win[Wm.Count - 1].X <> X) or (Wm.Win[Wm.Count - 1].Y <> Y) then
       SayWindow('MOVED', Id, Wm.Win[Wm.Count - 1].X, Wm.Win[Wm.Count - 1].Y);
+  end;
+end;
+
+procedure WsmDesktopShowSystem;
+var
+  Damage: TRegion;
+  I: LongInt;
+begin
+  Damage := nil;
+  WmSystemOpen(Wm, Damage);
+  if Length(Damage) > 0 then
+  begin
+    WsmKernelInputHideCursor;
+    WmPaint(Wm, Frame, Damage);
+    for I := 0 to High(Damage) do
+      Blit(Damage[I]);
   end;
 end;
 
