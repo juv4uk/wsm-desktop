@@ -121,7 +121,7 @@ end;
 
 var
   Version_: AnsiString;
-  Elf, Link_, Entry, Image, UsbDefine: string;
+  Elf, Link_, Entry, Image, UsbDefine, HvDefine: string;
 begin
   if (ParamCount < 1) or (ParamCount > 2) then
     Fail('використання: wsm_build КОРІНЬ_РЕПО [ТЕКА_ВИХОДУ]');
@@ -173,7 +173,15 @@ begin
     UsbDefine := '-dWSM_USB_PHYSICAL';
     WriteLn('ПРОБНА ЗБІРКА: драйвер USB керуватиме справжнім контролером');
   end;
-  Run('ядро не компілюється', Cross, ['-Tembedded', '-Px86_64', '-n', '-Sh', '-dWSM_KERNEL', UsbDefine,
+  { Гіпервізор є опційним режимом: «Вишня» мусить збиратися й працювати без нього,
+    тож модуль потрапляє в ядро лише на явне прохання. }
+  HvDefine := '-dWSM_KERNEL';
+  if Env('WSM_HYPERVISOR', '') = '1' then
+  begin
+    HvDefine := '-dWSM_HYPERVISOR';
+    WriteLn('ЗБІРКА З ГІПЕРВІЗОРОМ');
+  end;
+  Run('ядро не компілюється', Cross, ['-Tembedded', '-Px86_64', '-n', '-Sh', '-dWSM_KERNEL', UsbDefine, HvDefine,
     '-Fu' + Rtl, '-Fu' + Root + '/kernel/src', '-Fu' + Root + '/kernel',
     '-Fu' + Root + '/tools/pascal', '-Fu' + Root + '/ui/src', '-Fi' + Root + '/ui/src',
     '-FU' + OutDir + '/units', '-FE' + OutDir + '/bin', '-Cn', '-O2', '-al',
