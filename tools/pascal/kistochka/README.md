@@ -265,7 +265,7 @@ fixture-ом; невідомий codepage - негативним.
 
 Цей корпус доводить сумісність **лише для перевірених прикладів** на закріпленій у workflow версії FPC. Повна сумісність з усім ObjFPC, інші версії FPC, числова семантика всіх граничних випадків і виконання довільних програм - **NOT_VERIFIED**. Нові конструкції додаються лише разом із позитивним і негативним fixture-ами та перевіркою проти FPC.
 
-Звіт `kistochka-kernel-report` окремо рахує розбір і backend-кодогенерацію кожного `kernel/src/*.pas`. Для перевірки backend кожен unit подається до `GenerateElfModules` разом із мінімальною програмою-споживачем; невідомі залежності та непідтримані конструкції лишаються відмовами, а не зараховуються як успіх. Локальна differential-перевірка на FPC 3.3.1 (21.12.2026): **parse 28/30, codegen 13/30**. Вбудовані нижні межі повного self-test — 24 parsed і 2 згенеровані модулі; вони блокують падіння нижче цих значень, а не кожне зменшення від поточного результату. Точний список PASS/NOT_YET і причини DEP_BLOCKED друкує `kistochka-kernel-report` наприкінці самотесту. Якщо `ceUnknownName` у головному модулі спричинений залежністю, яку Кісточка не розібрала, звіт пише `codegen DEP_BLOCKED` із назвою цієї залежності та рядком; якщо ім'я взагалі відсутнє в дереві (наприклад, `SysUtils`), рядок `codegen NOT_YET` отримує suffix `(немає в дереві: ...)`. Підсумковий рядок `deps:` показує, скільки залежностей не розібрано, скільки не знайдено, скільком модулям це дало `ceUnknownName`. Такі відмови не є стінами кодогенерації: спершу треба розібрати саму залежність. Пошукові теки звіту мусять збігатися зі збіркою ядра (`kernel/tools/wsm_build.lpr`): `kernel/src`, `kernel`, `ui/src` і `tools/pascal` — без останньої `wsm_sha256`, `wsm_komora_commit`, `wsm_komora_read` і `wsm_komora_types` виглядали як «немає в дереві», і `wsm.kernel_ahci`, `wsm.kernel_komora`, `wsm.kernel_virtio` отримували `ceUnknownName` замість `DEP_BLOCKED` на `wsm_komora_types.pas`. Ці межі перевіряються наприкінці `make -C tools/pascal kistochka-selftest`.
+Звіт `kistochka-kernel-report` окремо рахує розбір і backend-кодогенерацію кожного `kernel/src/*.pas`. Для перевірки backend кожен unit подається до `GenerateElfModules` разом із мінімальною програмою-споживачем; невідомі залежності та непідтримані конструкції лишаються відмовами, а не зараховуються як успіх. Локальна differential-перевірка на FPC 3.3.1 (21.12.2026): **parse 28/30, codegen 13/30**. Вбудовані нижні межі повного self-test — 24 parsed і 2 згенеровані модулі; вони блокують падіння нижче цих значень, а не кожне зменшення від поточного результату. Точний список PASS/NOT_YET і причини DEP_BLOCKED друкує `kistochka-kernel-report` наприкінці самотесту. Якщо `ceUnknownName` у головному модулі спричинений залежністю, яку Кісточка не розібрала, звіт пише `codegen DEP_BLOCKED` із назвою цієї залежності та рядком; якщо ім'я взагалі відсутнє в дереві (наприклад, `SysUtils`), рядок `codegen NOT_YET` отримує suffix `(немає в дереві: ...)`. Підсумковий рядок `deps:` показує, скільки залежностей не розібрано, скільки не знайдено, скільком модулям це дало `ceUnknownName`. Такі відмови не є стінами кодогенерації: спершу треба розібрати саму залежність. Пошукові теки звіту мусять збігатися зі збіркою ядра (`kernel/tools/wsm_build.lpr`): `kernel/src`, `kernel`, `ui/src` і `tools/pascal` — без останньої `wsm_sha256`, `wsm_komora_commit`, `wsm_komora_read` і `wsm_komora_types` виглядали як «немає в дереві», і `wsm.kernel_ahci`, `wsm.kernel_komora`, `wsm.kernel_virtio` отримували `ceUnknownName` замість `DEP_BLOCKED` на `wsm_komora_types.pas`. Ці межі перевіряються наприкінці `make -C tools/pascal kistochka-selftest`. Звіт оголошує `WSM_KERNEL` (`LexerAddDefine`), бо саме з `-dWSM_KERNEL` збирають ядро: без цього символу Кісточка бере гілку `vy_os_host` і показує стіну «немає в дереві: `SysUtils`» там, де ядро насправді йде в `vy_os_kernel`.
 
 **Відстань до самозбірки.** Окрема ціль `make -C tools/pascal kistochka-selfbuild-report` ганяє той самий звіт на власних модулях Кісточки й показує, скільком із них вона дає AST (`parse`) і образ (`codegen`). Друкує дві групи: модулі замикання `uses` від `kistochka.lpr` (це і є стіна самозбірки) і решту - самотести та звіти, які стіною не є. Ратчет лежить у `tests/selfbuild-baseline.txt`, числа можуть лише зростати. Це міра простоти компілятора, а не швидкості: див. [журнал вимірювань](../../../docs/performance/KISTOCHKA-BENCHMARKS.md). Це вимір поточного покриття, а не твердження про готовність повного ядра.
 
@@ -664,6 +664,28 @@ legacy-входів: воно не декодує байти й не дозво�
    (`cwstring`).
    Це знімає `SayModel(const S: string)` у `kernel/src/wsm.kernel_ahci.pas` і
    `kernel/src/wsm.kernel_nvme.pas`.
+
+   **Присвоєння між `ShortString` і `AnsiString` у режимі `H+` (24.12.2026, #2204).**
+   FPC перетворює їх неявно в обидва боки, Кісточка відмовляла
+   `ceTypeMismatch`: `AnsiString` приймав рівно `AnsiString`, а
+   `ShortString`-приймач - лише `ShortString` того самого дескриптора
+   (`kernel_shortstring_ansistring_assign`). Тепер:
+   - `AnsiString := ShortString` (змінна, поле запису, параметр, результат
+     виклику) - `EmitAnsiFromShortString` бере блок `ShortString` (байт `[0]`
+     довжина, байти з `[1]`) і кладе його в блок арени з тим самим
+     заголовком, що в конкатенації: розмір елемента 1, посилань -1,
+     64-бітна довжина, термінатор;
+   - `ShortString := AnsiString` - `EmitAnsiToShortStringDest` копіює
+     `min(довжина, місткість)` байтів і пише довжину в `[0]`, тобто з
+     обрізанням до місткості призначення, як FPC (11 знаків у `string[10]`
+     дають 10).
+
+   Це знімало дві стіни поспіль: `Name := Info.Brand` (`string :=
+   string[48]`) у `kernel/wsm_hwinfo.pas` і `WsmHwInfo.Brand :=
+   WsmHwBrandText(Regs)` (`string[48] := string`) у
+   `kernel/src/wsm.hwreport.pas`. Далі та сама пара файлів упирається в
+   `SetLength` над полем-`ShortString` (`wsm.hwreport.pas:83`) і `Length`
+   над полем-`ShortString` - це окремі відмови, не тиха підміна.
 
    **Записи: секції й властивості.** `private` і `public` у записі приймаються як
    маркери (видимість не звужується: у FPC `private` в записі діє в межах модуля), а
