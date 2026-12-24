@@ -182,12 +182,12 @@ end;
 type
   TDirList = record
     Count: Integer;
-    Items: array[0..63] of TKmDirEntry;
+    Items: array[0..255] of TKmDirEntry;
   end;
   PDirList = ^TDirList;
 
 var
-  { Поза стеком: 16 КіБ записів теки. }
+  { Поза стеком: записи всієї домівки. }
   Found: TDirList;
 
 function Collect(Context: Pointer; const E: TKmDirEntry): Boolean;
@@ -221,17 +221,16 @@ begin
     Result[I] := AnsiChar(E.Name[I - 1]);
 end;
 
-{ Імена в «Коморі» пласкі, тож Кошик — це префікс імені, а не тека. }
-const
-  TrashDir: AnsiString = '/Кошик';
-  TrashPrefix: AnsiString = '.кошик.';
-
+{ Імена в «Коморі» пласкі, тож теки це частина імені: '/а/б' зберігається як
+  'а\б', а сама тека - записом 'а\' без вмісту. }
 function StoredName(const P: string): AnsiString;
+var
+  I: Integer;
 begin
-  if System.Copy(P, 1, Length(TrashDir) + 1) = TrashDir + '/' then
-    Result := TrashPrefix + System.Copy(P, Length(TrashDir) + 2, Length(P))
-  else
-    Result := System.Copy(P, 2, Length(P));        { без початкової '/' }
+  Result := System.Copy(P, 2, Length(P));        { без початкової '/' }
+  for I := 1 to Length(Result) do
+    if Result[I] = '/' then
+      Result[I] := '\';
 end;
 
 { '/ім'я' -> запис у Found; False, якщо такого файла нема. }
@@ -357,45 +356,114 @@ begin
   end;
 end;
 
-function HomeRemove(const P: string): Boolean;
-var
-  Name: AnsiString;
-begin
-  Name := StoredName(P);
-  Result := (WsmKernelKomoraHomeRemove(Name) = KmOk) and Scan;
-  if Result then
-    Say('WSM-K5 FILE remove=ok'#10)
-  else
-    Say('WSM-K5 FILE remove=fail'#10);
-end;
-
-{ Перейменування: спершу новий запис, потім прибрати старий. Збій посередині
-  лишає дві копії, а не жодної. }
 var
   MoveBuf: array[0..EditorFileMax - 1] of Byte;
+  EmptyByte: Byte = 0;
 
-function HomeMove(const Src, Dst: string): Boolean;
+function Done(Verb: PAnsiChar; Ok: Boolean): Boolean;
+begin
+  Result := Ok and Scan;
+  Say('WSM-K5 FILE ');
+  Say(Verb);
+  if Result then
+    Say('=ok'#10)
+  else
+    Say('=fail'#10);
+end;
+
+{ Прочитати запис з іменем Name й записати його копію під іменем NewName. }
+function CopyEntry(const Name, NewName: AnsiString): Boolean;
 var
   I: Integer;
   Got: QWord;
   Len: LongWord;
 begin
   Result := False;
-  if Find(Src, I) and (Found.Items[I].Kind = KmKindFile) and
-     (Found.Items[I].Child.Length <= EditorFileMax) then
-  begin
-    Len := Found.Items[I].Child.Length;
-    Got := 0;
-    Result := ((Len = 0) or
-        ((WsmKernelKomoraReadFile(Found.Items[I], 0, Len, @MoveBuf[0], Got) = KmOk) and
-         (Got = Len))) and
-      (WsmKernelKomoraHomeWrite(StoredName(Dst), @MoveBuf[0], Len) = KmOk) and
-      (WsmKernelKomoraHomeRemove(StoredName(Src)) = KmOk) and Scan;
-  end;
-  if Result then
-    Say('WSM-K5 FILE move=ok'#10)
-  else
-    Say('WSM-K5 FILE move=fail'#10);
+  if not Scan then
+    Exit;
+  for I := 0 to Found.Count - 1 do
+    if EntryName(Found.Items[I]) = Name then
+    begin
+      if (Found.Items[I].Kind <> KmKindFile) or
+         (Found.Items[I].Child.Length > EditorFileMax) then
+        Exit;
+      Len := Found.Items[I].Child.Length;
+      Got := 0;
+      if (Len > 0) and
+         ((WsmKernelKomoraReadFile(Found.Items[I], 0, Len, @MoveBuf[0], Got) <> KmOk) or
+          (Got <> Len)) then
+        Exit;
+      Exit(WsmKernelKomoraHomeWrite(NewName, @MoveBuf[0], Len) = KmOk);
+    end;
+end;
+
+function HomeMkDir(const P: string): Boolean;
+begin
+  Result := Done('mkdir',
+    WsmKernelKomoraHomeWrite(StoredName(P) + '\', @EmptyByte, 0) = KmOk);
+end;
+
+{ Видаляється файл або порожня тека (порожність перевіряє Командер). }
+function HomeRemove(const P: string): Boolean;
+var
+  Index: Integer;
+  Name: AnsiString;
+begin
+  Name := StoredName(P);
+  if not Find(P, Index) then
+    Name := Name + '\';
+  Result := Done('remove', WsmKernelKomoraHomeRemove(Name) = KmOk);
+end;
+
+function HomeCopy(const Src, Dst: string): Boolean;
+begin
+  Result := Done('copy', CopyEntry(StoredName(Src), StoredName(Dst)));
+end;
+
+{ Перейменування: спершу новий запис, потім прибрати старий. Збій посередині
+  лишає дві копії, а не жодної. Тека переносить усі записи зі своїм початком. }
+function HomeMove(const Src, Dst: string): Boolean;
+var
+  Old: array[0..255] of AnsiString;
+  From, Dest: AnsiString;
+  I, N: Integer;
+  Ok: Boolean;
+begin
+  From := StoredName(Src);
+  Dest := StoredName(Dst);
+  Ok := Scan;
+  N := 0;
+  if Ok then
+    for I := 0 to Found.Count - 1 do
+      if (EntryName(Found.Items[I]) = From) or
+         (System.Copy(EntryName(Found.Items[I]), 1, Length(From) + 1) = From + '\') then
+      begin
+        Old[N] := EntryName(Found.Items[I]);
+        Inc(N);
+      end;
+  Ok := Ok and (N > 0);
+  for I := 0 to N - 1 do
+    Ok := Ok and CopyEntry(Old[I], Dest + System.Copy(Old[I], Length(From) + 1, Length(Old[I])));
+  for I := 0 to N - 1 do
+    Ok := Ok and (WsmKernelKomoraHomeRemove(Old[I]) = KmOk);
+  Result := Done('move', Ok);
+end;
+
+{ Запис зі сховища - у дерево Командера разом з усіма теками на шляху. }
+procedure AddStored(Fs: TMemFs; const Name: AnsiString; Size: Int64);
+var
+  I: Integer;
+  Path: AnsiString;
+begin
+  Path := '/' + Name;
+  for I := 2 to Length(Path) do
+    if Path[I] = '\' then
+    begin
+      Path[I] := '/';
+      Fs.AddDir(System.Copy(Path, 1, I - 1));
+    end;
+  if Path[Length(Path)] <> '/' then
+    Fs.AddFile(Path, Size);
 end;
 
 procedure WsmDesktopFilesAttach;
@@ -408,7 +476,6 @@ var
   Fs: TMemFs;
   I: Integer;
   Size: Int64;
-  Name: AnsiString;
 begin
   if not WsmKernelKomoraStateWritable then
     Exit;                        { власного тому нема: лишаються демо-файли }
@@ -417,23 +484,17 @@ begin
   if not Scan then
     Exit;
   Fs := TMemFs.Create;
-  Fs.Locked := True;
   Fs.OnRead := @ReadHomeFile;
   Fs.OnRemove := @HomeRemove;
   Fs.OnMove := @HomeMove;
+  Fs.OnCopy := @HomeCopy;
+  Fs.OnMkDir := @HomeMkDir;
   for I := 0 to Found.Count - 1 do
   begin
     Size := 0;
     if Found.Items[I].Kind = KmKindFile then
       Size := Found.Items[I].Child.Length;   { довжина вказівника файла — його розмір }
-    Name := EntryName(Found.Items[I]);
-    if System.Copy(Name, 1, Length(TrashPrefix)) = TrashPrefix then
-    begin
-      Fs.AddDir(TrashDir);
-      Fs.AddFile(TrashDir + '/' + System.Copy(Name, Length(TrashPrefix) + 1, Length(Name)), Size);
-    end
-    else
-      Fs.AddFile('/' + Name, Size);
+    AddStored(Fs, EntryName(Found.Items[I]), Size);
   end;
   FilesSource := Fs;
   HomeFs := Fs;

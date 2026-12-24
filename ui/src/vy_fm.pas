@@ -42,9 +42,6 @@ type
   public
     { Лише читання: Командер не пропонує й не виконує жодних дій над такою системою. }
     function ReadOnly: Boolean; virtual;
-    { Єдині зміни, дозволені системі лише для читання: видалення в Кошик,
-      повернення з нього та його спорожнення. }
-    function CanTrash: Boolean; virtual;
     { Останній List віддав не всі записи (їх більше за EntryMax). }
     function Truncated: Boolean; virtual;
     { Перші Max байтів звичайного файла для перегляду. Повертає '' або опис помилки; ніколи не
@@ -67,9 +64,10 @@ type
   { Читач вмісту з-поза пам'яті (ядро: файли «Комори»). '' або опис помилки. }
   TMemFsRead = function(const P: string; Max: LongInt; out Text: string): string;
 
-  { Видалення та перейменування файла поза пам'яттю; False, якщо не вдалося. }
-  TMemFsRemove = function(const P: string): Boolean;
-  TMemFsMove = function(const Src, Dst: string): Boolean;
+  { Запис змін поза пам'яттю; False, якщо не вдалося - тоді й у пам'яті нічого
+    не міняється. Move отримує і теку з усім вмістом, Copy - лише файл. }
+  TMemFsPath = function(const P: string): Boolean;
+  TMemFsPair = function(const Src, Dst: string): Boolean;
 
   { Файлова система в пам'яті для перевірок. З Locked і OnRead — показ файлів, що
     лежать деінде: список тут, вміст віддає читач. }
@@ -83,9 +81,10 @@ type
   public
     Locked: Boolean;          { лише читання: Командер не пропонує дій }
     OnRead: TMemFsRead;       { nil = демонстраційний вміст }
-    OnRemove: TMemFsRemove;   { з Locked: разом з OnMove вмикають Кошик }
-    OnMove: TMemFsMove;
-    function CanTrash: Boolean; override;
+    OnRemove: TMemFsPath;     { nil = зміни лишаються тільки в пам'яті }
+    OnMove: TMemFsPair;
+    OnCopy: TMemFsPair;
+    OnMkDir: TMemFsPath;
     constructor Create;
     function ReadOnly: Boolean; override;
     procedure AddFile(const P: string; ASize: Int64);
@@ -329,16 +328,6 @@ begin
     SetLength(Text, Max);
 end;
 
-function TFs.CanTrash: Boolean;
-begin
-  Result := False;
-end;
-
-function TMemFs.CanTrash: Boolean;
-begin
-  Result := Locked and Assigned(OnRemove) and Assigned(OnMove);
-end;
-
 function TMemFs.ReadOnly: Boolean;
 begin
   Result := Locked;
@@ -443,6 +432,8 @@ function TMemFs.MakeDir(const P: string): Boolean;
 begin
   if Exists(P) or (not IsDir(ParentPath(P))) then
     Exit(False);
+  if Assigned(OnMkDir) and not OnMkDir(P) then
+    Exit(False);
   Put(P, True, 0);
   Result := True;
 end;
@@ -472,7 +463,19 @@ begin
   end;
   for N := 0 to High(Old) do
     if (Old[N] = Src) or (System.Copy(Old[N], 1, Length(Src) + 1) = Src + '/') then
+    begin
+      { Записуємо по одному: теки перед вмістом, бо вони додані раніше. }
+      if OldDir[N] then
+      begin
+        if Assigned(OnMkDir) and
+           not OnMkDir(Dst + System.Copy(Old[N], Length(Src) + 1, Length(Old[N]))) then
+          Exit;
+      end
+      else if Assigned(OnCopy) and
+         not OnCopy(Old[N], Dst + System.Copy(Old[N], Length(Src) + 1, Length(Old[N]))) then
+        Exit;
       Put(Dst + System.Copy(Old[N], Length(Src) + 1, Length(Old[N])), OldDir[N], OldSize[N]);
+    end;
   Result := True;
 end;
 
@@ -486,7 +489,7 @@ begin
     Exit;
   if FDir[I] and ((Dst = Src) or (System.Copy(Dst, 1, Length(Src) + 1) = Src + '/')) then
     Exit;
-  if CanTrash and (FDir[I] or not OnMove(Src, Dst)) then
+  if Assigned(OnMove) and not OnMove(Src, Dst) then
     Exit;
   for N := 1 to High(FPath) do
     if (FPath[N] = Src) or (System.Copy(FPath[N], 1, Length(Src) + 1) = Src + '/') then
@@ -502,12 +505,12 @@ begin
   I := Find(P);
   if I <= 0 then
     Exit;
-  if CanTrash and (FDir[I] or not OnRemove(P)) then
-    Exit;
   if FDir[I] then
     for N := 1 to High(FPath) do
       if ParentPath(FPath[N]) = P then
         Exit;                  { непорожній каталог не видаляється }
+  if Assigned(OnRemove) and not OnRemove(P) then
+    Exit;
   for N := I to High(FPath) - 1 do
   begin
     FPath[N] := FPath[N + 1];
@@ -910,10 +913,7 @@ var
 begin
   Result := False;
   C.Pend.Kind := opNone;
-  { Система з самим лише Кошиком тек не має, але перенесення між коренем і
-    Кошиком дозволяє: так файл повертають і після перезапуску. }
-  if C.Fs.ReadOnly and not (C.Fs.CanTrash and (AKind = opMove) and
-     ((C.Panel[0].Path = C.Trash) or (C.Panel[1].Path = C.Trash))) then
+  if C.Fs.ReadOnly then
     Exit;
   CollectSources(C, C.Active);
   if (C.Pend.N = 0) or (C.Panel[C.Active].Path = C.Panel[C.Other].Path) then
@@ -941,7 +941,7 @@ var
 begin
   Result := False;
   Pend.Kind := opNone;
-  if Fs.ReadOnly and not Fs.CanTrash then
+  if Fs.ReadOnly then
     Exit;
   CollectSources(Self, Active);
   if Pend.N = 0 then
@@ -959,7 +959,7 @@ var
 begin
   Result := False;
   Pend.Kind := opNone;
-  if Fs.ReadOnly and not Fs.CanTrash then
+  if Fs.ReadOnly then
     Exit;
   if (not TrashScan(Fs, Trash, L)) or (L.N = 0) then
     Exit;
@@ -1138,8 +1138,7 @@ var
   D: string;
 begin
   LastDone := 0;
-  if Fs.ReadOnly and
-     not (Fs.CanTrash and (Pend.Kind in [opDelete, opEmptyTrash, opMove])) then
+  if Fs.ReadOnly then
   begin
     Cancel;      { друга лінія захисту: дії над системою лише для читання не виконуються }
     Exit;
@@ -1163,22 +1162,7 @@ begin
   if (Pend.Kind = opDelete) and (not Fs.Exists(Trash)) then
     Fs.MakeDir(Trash);
   BatchStart := TrashSeq + 1;
-  if (Pend.Kind = opMove) and Fs.CanTrash then
-  begin
-    { Простий перейменувальний шлях: пакетного перенесення ця система не має. }
-    for I := 0 to Pend.N - 1 do
-      if (not Fs.Exists(Pend.Dst[I])) and Fs.Move(Pend.Src[I], Pend.Dst[I]) then
-      begin
-        Inc(LastDone);
-        B.Item[B.N].Kind := opMove;
-        B.Item[B.N].A := Pend.Src[I];
-        B.Item[B.N].B := Pend.Dst[I];
-        Inc(B.N);
-      end
-      else
-        Inc(LastSkipped);
-  end
-  else if (Pend.Kind = opCopy) or (Pend.Kind = opMove) then
+  if (Pend.Kind = opCopy) or (Pend.Kind = opMove) then
     ConfirmTransfer(Self, B);
   for I := 0 to Pend.N - 1 do
   begin
