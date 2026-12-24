@@ -180,7 +180,7 @@ function WsmBootInfoContractReadRegions(BootInfo: Pointer; AvailableBytes: PtrUI
 var
   Base: TBytePtr;
   Header: TWsmBootInfoContractHeader;
-  Address, RequiredBytes, BufferEnd, PtrMax: QWord;
+  Address, RequiredBytes, PtrMax: QWord;
 begin
   ClearRegions(Regions);
   Result := WsmBootInfoContractReadHeader(BootInfo, AvailableBytes, Header);
@@ -240,15 +240,12 @@ begin
   end;
 
   PtrMax := QWord(High(PtrUInt));
-  if (Address > PtrMax) or
-     (QWord(Regions.BufferBytes) > PtrMax - Address) then
+  if Address > PtrMax then
   begin
     ClearRegions(Regions);
     Exit(WSM_BOOTINFO_CONTRACT_REGION_ADDRESS_OVERFLOW);
   end;
-
-  BufferEnd := Address + QWord(Regions.BufferBytes);
-  if BufferEnd <= Address then
+  if QWord(Regions.BufferBytes) > PtrMax - Address then
   begin
     ClearRegions(Regions);
     Exit(WSM_BOOTINFO_CONTRACT_REGION_ADDRESS_OVERFLOW);
