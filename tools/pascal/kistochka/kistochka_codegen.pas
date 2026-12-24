@@ -4008,9 +4008,11 @@ end;
 
 procedure Invoke(Routine: LongInt; Argument, Node: TAstNodeId);
 var
-  Count, I, OpenCount, D: LongInt;
+  Count, I, Index, OpenCount, D: LongInt;
   ArgNode: TAstNodeId;
   OpenLength: array[0..KISTOCHKA_MAX_PARAMETERS - 1] of Int64;
+  OpenLengthDisp: array[0..KISTOCHKA_MAX_PARAMETERS - 1] of LongInt;
+  Symbol: TSymbol;
   Writable: Boolean;
   UseVia, UseViaValue, Hidden: Boolean;
   Via: TSymbol;
@@ -4039,13 +4041,49 @@ begin
       ArgNode := Argument;
       while (ArgNode >= 0) and (Tree^.Nodes[ArgNode].Kind = akExpression) do
         ArgNode := Tree^.Nodes[ArgNode].LastChild;
-      Designator(ArgNode, D, Writable);
-      if (Failure = ceNone) and (Descs[D].Kind <> dkArray) then
-        Fail(ceTypeMismatch, Argument);
-      if Failure <> ceNone then
-        Exit;
-      OpenLength[OpenCount] := Descs[D].Hi - Descs[D].Lo + 1;
-      Inc(OpenCount);
+      { Той самий відкритий масив передано далі (`Inner(A)` з параметра
+        `A: array of T`): Designator повернув би адресу слота, а не
+        вказівник, і Descs[D].Kind був би dkPointer, а не dkArray. У слоті
+        параметра лежить вказівник на перший елемент, а довжина - у
+        прихованому слоті тієї самої рамки, тож беремо обидва звідти.
+        Параметр зовнішньої підпрограми (Level > 0) лишається відмовою:
+        прихований слот його рамки треба шукати за статичною ланкою. }
+      FillChar(Symbol, SizeOf(Symbol), 0);
+      D := -1;
+      if (ArgNode >= 0) and (Tree^.Nodes[ArgNode].Kind = akIdentifier) and
+         FindSymbol(ArgNode, Symbol) then
+        D := Symbol.Desc;
+      if (D >= 0) and IsOpenArrayDesc[D] then
+      begin
+        Index := -1;
+        if (Current >= 0) and (Symbol.Level = 0) and
+           (Symbol.Place = plFrame) then
+          Index := Routines[Current].ParameterCount - 1 -
+            ((Symbol.Displacement - 16) div 8);
+        if (Index < 0) or (Index >= Routines[Current].NamedCount) or
+           (Routines[Current].HiddenOf[Index] < 0) then
+        begin
+          Fail(ceUnsupported, Argument);
+          Exit;
+        end;
+        EmitLoad(ttInt64, plFrame, Symbol.Displacement, 0);
+        OpenLength[OpenCount] := 0;
+        OpenLengthDisp[OpenCount] := 16 + 8 *
+          (Routines[Current].ParameterCount - 1 -
+           Routines[Current].HiddenOf[Index]);
+        Inc(OpenCount);
+      end
+      else
+      begin
+        Designator(ArgNode, D, Writable);
+        if (Failure = ceNone) and (Descs[D].Kind <> dkArray) then
+          Fail(ceTypeMismatch, Argument);
+        if Failure <> ceNone then
+          Exit;
+        OpenLength[OpenCount] := Descs[D].Hi - Descs[D].Lo + 1;
+        OpenLengthDisp[OpenCount] := -1;
+        Inc(OpenCount);
+      end;
     end
     else if Routines[Routine].ByReference[Count] then
       ReferenceArgument(Argument, Routines[Routine].ParameterDesc[Count],
@@ -4060,7 +4098,12 @@ begin
     Fail(ceTypeMismatch, Node);
   for I := 0 to OpenCount - 1 do
   begin
-    LoadImmediate(0, OpenLength[I]);
+    { Довжина відкритого масиву, переданого далі, лежить у прихованому
+      слоті рамки (OpenLengthDisp >= 0); для статичного масиву - стала. }
+    if OpenLengthDisp[I] >= 0 then
+      EmitLoad(ttInt64, plFrame, OpenLengthDisp[I], 0)
+    else
+      LoadImmediate(0, OpenLength[I]);
     Emit($50);                           { push rax: прихована довжина }
   end;
   if Routines[Routine].IsAsm then
@@ -6454,6 +6497,24 @@ begin
     begin
       D := Symbol.Desc;
       AnsiStr := (D >= 0) and IsAnsiDesc(D);
+      { Відкритий масив-параметр (`Length(A)` для `A: array of T`): довжина
+        лежить у прихованому слоті рамки, як для `High(A)`. }
+      if (D >= 0) and IsOpenArrayDesc[D] and (Current >= 0) and
+         (Symbol.Level = 0) then
+      begin
+        Index := Routines[Current].ParameterCount - 1 -
+          ((Symbol.Displacement - 16) div 8);
+        if (Index >= 0) and (Index < Routines[Current].NamedCount) and
+           (Routines[Current].HiddenOf[Index] >= 0) then
+        begin
+          Disp := 16 + 8 * (Routines[Current].ParameterCount - 1 -
+            Routines[Current].HiddenOf[Index]);
+          EmitLoad(ttInt64, plFrame, Disp, 0);
+          Result := ExprOfType(ttLongInt);
+          Result.IsConst := False;
+          Exit;
+        end;
+      end;
       { Динамічний масив: довжина в заголовку за вказівником, nil - 0. }
       if (D >= 0) and IsDynArrayDesc[D] then
       begin
