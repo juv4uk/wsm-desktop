@@ -8746,6 +8746,23 @@ begin
         if Failure <> ceNone then
           Exit;
       end
+      else if Descs[Routines[Current].ResultDesc].ShortStr then
+      begin
+        { Exit(S) і Exit('літерал') для результату-ShortString: блок
+          копіюється в буфер викликача (прихований вказівник у
+          [rbp+16+8*ParameterCount]), як це робить присвоєння ShortString -
+          з обрізанням до місткості типу результату. Доти цей шлях ішов у
+          ExpressionForDesc, який на ShortString-значенні відмовляв
+          ceTypeMismatch (стіна ui/src/vy_disk_view.pas:89 `Exit('0')`). }
+        EmitAddress(plReference, 16 + 8 * Routines[Current].ParameterCount, 0);
+        Emit($50);                     { push rax: буфер результату }
+        EmitStringOperandAddress(ValueNode);
+        if Failure = ceNone then
+        begin
+          Emit($59);                   { pop rcx: адреса призначення }
+          EmitShortStringCopyToDest(Descs[Routines[Current].ResultDesc].Hi);
+        end;
+      end
       else
       begin
         ExpressionForDesc(Argument, Routines[Current].ResultDesc);
@@ -9890,8 +9907,13 @@ begin
       Fail(ceUnsupported, Declaration);
       Exit;
     end;
-    if (InitNode >= 0) and ((Descs[D].Kind = dkArray) or
-       (Descs[D].Kind = dkRecord)) then
+    { Записи, сталі масиви й динамічні масиви ініціалізатором не заповнюються.
+      Обмежений рядок (`string[N]`, ShortString) - заповнюється: його блок
+      рівно 256 байтів, а присвоєння ShortString уже вміє копіювати літерал,
+      тож стартовий thunk робить те саме, що FPC робить із .data. Стіна:
+      ui/src/vy_disk_view.pas:75 `Input: string[DiskViewInputMax] = ''`. }
+    if (InitNode >= 0) and ((Descs[D].Kind = dkRecord) or
+       ((Descs[D].Kind = dkArray) and not Descs[D].ShortStr)) then
     begin
       Fail(ceUnsupported, Declaration);
       Exit;
@@ -9936,9 +9958,28 @@ begin
           end;
           Skip := Jump($E9, 0);
           Start := Size;
-          ExpressionForDesc(InitNode, D);
-          if Failure = ceNone then
-            StoreTo(Symbol);
+          if Descs[D].ShortStr then
+          begin
+            { Обмежений рядок (`Input: string[16] = ''`): адреса глобальної в
+              rax, далі те саме, що робить присвоєння ShortString у
+              AssignGeneral - блок-джерело з пулу й копія з обрізанням до
+              місткості типу. ExpressionForDesc тут відмовляв ceTypeMismatch:
+              він знає AnsiString-літерал, а не ShortString. }
+            EmitAddress(Symbol.Place, Symbol.Displacement, Symbol.Level);
+            Emit($50);                     { push rax: адреса призначення }
+            EmitStringOperandAddress(InitNode);
+            if Failure = ceNone then
+            begin
+              Emit($59);                   { pop rcx: адреса призначення }
+              EmitShortStringCopyToDest(Descs[D].Hi);
+            end;
+          end
+          else
+          begin
+            ExpressionForDesc(InitNode, D);
+            if Failure = ceNone then
+              StoreTo(Symbol);
+          end;
           Emit($C3);                     { ret }
           Land(Skip);
           InitThunk[InitCount] := Start;
