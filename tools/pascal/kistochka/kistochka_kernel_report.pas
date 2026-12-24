@@ -198,6 +198,7 @@ end;
 function ReadEnvironmentValue(const Name: string): string;
 var Fd, Total, Got, StartPos, EndPos, I, NameLength, ValueLength: LongInt;
   Match: Boolean;
+  ValuePtr: PChar;
 begin
   ReadEnvironmentValue := '';
   Fd := OpenSyscall(PChar('/proc/self/environ'), O_RDONLY, 0);
@@ -235,8 +236,10 @@ begin
         ValueLength := EndPos - StartPos - NameLength - 1;
         SetLength(ReadEnvironmentValue, ValueLength);
         if ValueLength > 0 then
-          Move(EnvBuffer[StartPos + NameLength + 1],
-            PChar(ReadEnvironmentValue)[0], ValueLength);
+        begin
+          ValuePtr := PChar(ReadEnvironmentValue);
+          Move(EnvBuffer[StartPos + NameLength + 1], ValuePtr^, ValueLength);
+        end;
         Exit;
       end;
     end;
