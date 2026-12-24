@@ -34,7 +34,9 @@ uses
   wsm.input,
   wsm.power,
   wsm.power_x86_64,
+  wsm_block,
   wsm_block_info,
+  wsm_disk_list,
   wsm.kernel_hw,
   wsm.kernel_input,
   wsm.serial,
@@ -55,6 +57,20 @@ var
   SaidKeyboard: Boolean = False;
   SaidMouse: Boolean = False;
   SaidErrors: LongInt = 0;
+  Sector0: TBlockBuffer;
+
+{ Читання для реєстру дисків: вікно ~Диски~ й усе, що читає через нього. }
+function UsbRead(Context: PtrUInt; Lba: QWord; var Buffer: TBlockBuffer): Boolean;
+begin
+  Result := WsmXhciStorageRead(Hid, Lba, @Buffer[0]);
+end;
+
+{ Диск з'являється в реєстрі лише після того, як перший сектор справді прочитано. }
+procedure AddStick;
+begin
+  if Hid.Storage.Ready and (Hid.Storage.SectorBytes = 512) and UsbRead(0, 0, Sector0) then
+    WsmDiskAdd('USB порт ' + WsmHwDecName(Hid.Storage.Port), Hid.Storage.Sectors, @UsbRead, 0);
+end;
 
 procedure SayKind(Kind: Byte);
 begin
@@ -321,6 +337,8 @@ begin
     SayDec(Hid.LastCompletion);
   end;
   Say(#10);
+
+  AddStick;
 
   if Hid.DeviceCount > 0 then
   begin
