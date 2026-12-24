@@ -498,7 +498,7 @@ begin
   begin
     Name := '';
     for K := 1 to NameLength do
-      Name := Name + Source[NameOffset + K - 1];
+      Name := Name + Chr(PByte(Source)[NameOffset + K - 1]);
     if Name <> '' then
       ListAdd(Names, NameCount, Name);
   end;
