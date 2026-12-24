@@ -1339,6 +1339,52 @@ var
       Result := LongInt(Ad);
   end;
 
+  { Найкоротший доведений leaf-виклик із виміряного ModCalls: один параметр,
+    local.get 0; i32.const (однобайтовий SLEB); i32.add; end.
+    Усе інше йде через повний Exec без зміни поведінки. }
+  function TryExecLeafI32Add(LeafFn: LongInt): Boolean;
+  var
+    LeafBody: TWasmBody;
+    LeafTy: TWasmFuncType;
+    StackBase: LongInt;
+    Immediate: Byte;
+    Addend, Sum: QWord;
+  begin
+    Result := False;
+    if (LeafFn < NImp) or (LeafFn >= NImp + Length(I.M.Funcs)) then
+      Exit;
+    LeafBody := I.M.Bodies[LeafFn - NImp];
+    LeafTy := I.M.Types[I.M.Funcs[LeafFn - NImp]];
+    if (LeafTy.NP <> 1) or (LeafTy.P[0] <> $7F) or
+      (LeafTy.NR <> 1) or (LeafTy.RT <> $7F) or LeafTy.Float or
+      LeafBody.Float or (LeafBody.NLocals <> 0) or
+      (LeafBody.Stop - LeafBody.Start <> 6) then
+      Exit;
+    if (I.Fuel <= 4) or (I.Depth >= WasmDepthMax) or
+      (I.LP >= WasmLabelMax) or (I.SP < LeafTy.NP) then
+      Exit;
+    StackBase := I.SP - LeafTy.NP;
+    if StackBase + LeafTy.NP + LeafBody.NLocals + 2 >= WasmStackMax then
+      Exit;
+    if (Code[LeafBody.Start] <> $20) or (Code[LeafBody.Start + 1] <> 0) or
+      (Code[LeafBody.Start + 2] <> $41) or
+      (Code[LeafBody.Start + 4] <> $6A) or
+      (Code[LeafBody.Start + 5] <> $0B) then
+      Exit;
+    Immediate := Code[LeafBody.Start + 3];
+    if Immediate >= $80 then
+      Exit;
+    if (Immediate and $40) <> 0 then
+      Addend := QWord(LongInt(Immediate) - $80)
+    else
+      Addend := Immediate;
+    Sum := (I.Stack[StackBase] and $FFFFFFFF) + Addend;
+    I.Stack[StackBase] := Sum and $FFFFFFFF;
+    I.SP := StackBase + 1;
+    I.Fuel := I.Fuel - 4;
+    Result := True;
+  end;
+
   function LoadN(Ad, Size: LongInt): QWord;
   var
     Kk: LongInt;
