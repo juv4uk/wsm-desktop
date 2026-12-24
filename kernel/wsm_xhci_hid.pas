@@ -3,14 +3,14 @@
   K6 (#1329): функціональний xHCI для HID-клавіатури й миші у Boot Protocol.
 
   Що є: зупинка й скидання контролера, кільця команд і подій, скидання портів,
+  USB-хаби (живлення й скидання їхніх портів, маршрут і транслятор у контексті слота),
   слот і адреса пристрою, дескриптори, SET_CONFIGURATION, SET_PROTOCOL,
   interrupt IN ендпоінт і приймання звітів опитуванням. Перед скиданням
   контролер забирається від BIOS (USB Legacy Support, xHCI 4.22.1 і 7.1).
 
   Чого нема (межі, а не вади):
     * переривань xHCI: кільце подій опитується з головного циклу;
-    * зовнішніх USB-хабів: пристрої лише на кореневих портах;
-    * гарячого підключення: порти оглядаються один раз на старті;
+    * гарячого підключення: порти, і хабів теж, оглядаються один раз на старті;
     * складених пристроїв: береться перший boot-інтерфейс пристрою;
     * відновлення після stall: ендпоінт із помилкою більше не опитується.
 
@@ -28,12 +28,17 @@ uses
 
 const
   XhciMaxHid = 4;            { скільки HID-пристроїв обслуговуємо }
-  XhciMaxSlots = 8;          { CONFIG.MaxSlotsEn }
+  XhciMaxHubs = 4;           { скільки USB-хабів оглядаємо }
+  XhciMaxHubPorts = 15;      { стільки вміщає один рівень маршруту }
+  XhciMaxDepth = 5;          { стільки хабів поспіль дозволяє маршрут (USB 3.x 8.9) }
+  XhciMaxSlots = 16;         { CONFIG.MaxSlotsEn }
   XhciMaxScratch = 128;      { сторінок scratchpad, не більше: справжні контролери просять десятки }
   XhciPagesPerHid = 4;       { контекст пристрою, кільце EP0, кільце INT, буфер }
   XhciFixedPages = 6;        { DCBAA, команди, події, ERST, масив scratchpad, вхідний контекст }
   XhciStoragePages = 5;      { контекст, EP0, bulk OUT, bulk IN, буфер }
-  XhciHidPages = XhciFixedPages + XhciMaxScratch + XhciPagesPerHid * XhciMaxHid +
+  { Набір із XhciPagesPerHid сторінок дістає кожен налаштований пристрій і кожен хаб. }
+  XhciDeviceSets = XhciMaxHid + XhciMaxHubs;
+  XhciHidPages = XhciFixedPages + XhciMaxScratch + XhciPagesPerHid * XhciDeviceSets +
     XhciStoragePages;
   XhciRingTrbs = 256;        { сторінка: 256 TRB, останній у кільці виробника це Link }
   XhciReportMax = 8;
@@ -98,11 +103,32 @@ type
     Cycle: LongWord;
   end;
 
+  { Де пристрій: кореневий порт і дорога крізь хаби (xHCI 8.9). Транслятор (TtSlot, TtPort) це
+    швидкий хаб, за яким стоїть повільний пристрій (USB 2.0 11.14). }
+  TXhciPath = record
+    RootPort: Byte;
+    Speed: Byte;
+    Depth: Byte;             { 0: прямо в кореневому порту }
+    Route: LongWord;         { по 4 біти на кожен хаб дорогою }
+    TtSlot, TtPort: Byte;
+    Hub: Byte;               { індекс хаба, у порт якого ввімкнено (коли Depth > 0) }
+    HubPort: Byte;
+  end;
+
+  TXhciHub = record
+    Slot: Byte;
+    Ports: Byte;
+    Path: TXhciPath;
+    Ring: TXhciRing;         { кільце EP0: потрібне, доки налаштовуються пристрої за хабом }
+    Buffer: TXhciPage;
+  end;
+
   TXhciHidDevice = record
     Kind: Byte;              { XhciKindKeyboard / XhciKindMouse }
     Slot: Byte;
     Port: Byte;
     Speed: Byte;
+    Route: LongWord;         { 0: прямо в кореневому порту }
     Dci: Byte;               { номер interrupt IN у контексті пристрою }
     RequestBytes: Word;
     Ring: TXhciRing;         { кільце interrupt IN }
@@ -112,7 +138,8 @@ type
 
   { USB-накопичувач (Bulk-Only, SCSI). Лише читання. }
   TXhciStorage = record
-    Port: Byte;              { 0: на портах накопичувача нема }
+    Port: Byte;              { кореневий порт; 0: накопичувача нема }
+    Path: TXhciPath;
     Slot: Byte;
     DciIn, DciOut: Byte;
     Ready: Boolean;          { місткість і нульовий сектор прочитано }
@@ -138,6 +165,9 @@ type
     DeviceCount: LongInt;
     Devices: array[0..XhciMaxHid - 1] of TXhciHidDevice;
     Storage: TXhciStorage;
+    HubCount: LongInt;
+    Hubs: array[0..XhciMaxHubs - 1] of TXhciHub;
+    SetsUsed: LongInt;       { зайняті набори сторінок пристроїв і хабів }
     { Звіти клавіатури й миші, що прийшли, поки чекали на накопичувач. На пристрій у польоті
       лише один запит, тож більше їх не буде. }
     Deferred: array[0..XhciMaxHid - 1] of TXhciTrb;
@@ -242,6 +272,25 @@ const
   SpeedFull = 1;
   SpeedLow = 2;
   SpeedHigh = 3;
+  SpeedSuper = 4;
+
+  DeviceClassHub = 9;
+  { Запити класу хаба (USB 2.0 11.24, USB 3.x 10.16). }
+  HubReqGetStatus = 0;
+  HubReqClearFeature = 1;
+  HubReqSetFeature = 3;
+  HubReqGetDescriptor = 6;
+  HubReqSetDepth = 12;
+  HubPortResetFeature = 4;
+  HubPortPowerFeature = 8;
+  HubCPortConnection = 16;
+  HubCPortReset = 20;
+  HubStatusConnected = $0001;
+  HubStatusEnabled = $0002;
+  HubStatusLowSpeed = $0200;
+  HubStatusHighSpeed = $0400;
+  HubChangeReset = $0010;
+  HubResetPolls = 50;          { по 10 мс }
 
   { Індекси сторінок. }
   PgDcbaa = 0;
@@ -510,7 +559,13 @@ var
   Trb: TTrb;
   Trt, Status: LongWord;
   DirIn: Boolean;
+  Ring: ^TXhciRing;
+  I: LongInt;
 begin
+  Ring := @H.Ep0;
+  for I := 0 to H.HubCount - 1 do
+    if H.Hubs[I].Slot = Slot then
+      Ring := @H.Hubs[I].Ring;
   DirIn := (RequestType and $80) <> 0;
   if Length_ = 0 then
     Trt := 0
@@ -518,7 +573,7 @@ begin
     Trt := 3
   else
     Trt := 2;
-  RingPut(H, H.Ep0,
+  RingPut(H, Ring^,
     LongWord(RequestType) or (LongWord(Request) shl 8) or (LongWord(Value) shl 16),
     LongWord(Index) or (LongWord(Length_) shl 16),
     8, (LongWord(TrbSetup) shl 10) or TrbImmediate or (Trt shl 16));
@@ -527,14 +582,14 @@ begin
     Status := (LongWord(TrbData) shl 10);
     if DirIn then
       Status := Status or TrbDirIn;
-    RingPut(H, H.Ep0, LongWord(Buffer.Phys and $FFFFFFFF), LongWord(Buffer.Phys shr 32),
+    RingPut(H, Ring^, LongWord(Buffer.Phys and $FFFFFFFF), LongWord(Buffer.Phys shr 32),
       Length_, Status);
   end;
   { Стадія статусу йде назустріч даним; без даних вона вхідна. }
   Status := (LongWord(TrbStatus) shl 10) or TrbInterrupt;
   if (Length_ = 0) or (not DirIn) then
     Status := Status or TrbDirIn;
-  RingPut(H, H.Ep0, 0, 0, 0, Status);
+  RingPut(H, Ring^, 0, 0, 0, Status);
   if not Doorbell(H, Slot, 1) then
     Exit(Fail(H, xhMmio));
   if not WaitEvent(H, TrbTransferEvent, 0, Slot, 1, Trb) then
@@ -712,9 +767,9 @@ begin
 end;
 
 { Дає увімкненому пристрою адресу й читає його конфігурацію в Buffer. }
-function DescribeDevice(var H: TXhciHid; Slot, Port: LongWord; Speed: Byte;
+function DescribeDevice(var H: TXhciHid; Slot: LongWord; const Path: TXhciPath;
   const Output, Ep0Page, Input, Buffer: TXhciPage; out Total: LongWord;
-  out Config: Byte): Boolean;
+  out Config, DevClass: Byte): Boolean;
 var
   SlotCtx: PDWords;
   Mps, Dummy: LongWord;
@@ -722,11 +777,12 @@ begin
   Result := False;
   Total := 0;
   Config := 0;
+  DevClass := 0;
   ZeroPage(Output);
   ZeroPage(Buffer);
   RingInit(H.Ep0, Ep0Page);
 
-  case Speed of
+  case Path.Speed of
     SpeedLow, SpeedFull: Mps := 8;
     SpeedHigh: Mps := 64;
   else
@@ -738,8 +794,9 @@ begin
   ZeroPage(Input);
   Context(H, Input, 0)^[1] := $3;                  { слот і EP0 }
   SlotCtx := Context(H, Input, 1);
-  SlotCtx^[0] := (LongWord(Speed) shl 20) or (1 shl 27);
-  SlotCtx^[1] := Port shl 16;
+  SlotCtx^[0] := Path.Route or (LongWord(Path.Speed) shl 20) or (1 shl 27);
+  SlotCtx^[1] := LongWord(Path.RootPort) shl 16;
+  SlotCtx^[2] := LongWord(Path.TtSlot) or (LongWord(Path.TtPort) shl 8);
   FillEndpoint(Context(H, Input, 2), 4, Mps, 0, 8, 0, H.Ep0);
   if not Command(H, TrbAddressDevice, Input.Phys, Slot, Dummy) then
     Exit;
@@ -748,7 +805,8 @@ begin
   { Перші 8 байт дескриптора пристрою кажуть справжній розмір пакета EP0. }
   if not ControlTransfer(H, Slot, Buffer, $80, 6, $0100, 0, 8) then
     Exit;
-  if (Speed = SpeedFull) and (Buffer.Virt[7] <> Mps) and
+  DevClass := Buffer.Virt[4];
+  if (Path.Speed = SpeedFull) and (Buffer.Virt[7] <> Mps) and
      ((Buffer.Virt[7] = 16) or (Buffer.Virt[7] = 32) or (Buffer.Virt[7] = 64)) then
   begin
     Mps := Buffer.Virt[7];
@@ -774,39 +832,169 @@ begin
   Result := True;
 end;
 
-{ Увесь шлях від увімкненого порту до готового ендпоінта. IsHid = False без
-  помилки означає «пристрій є, але він не boot-клавіатура й не миша». }
-function ConfigureDevice(var H: TXhciHid; Slot, Port: LongWord; Speed: Byte;
-  out IsHid: Boolean): Boolean;
+function HubPortStatus(var H: TXhciHid; Index, Port: LongWord; out Status, Change: Word): Boolean;
+var
+  P: PByte;
+begin
+  Status := 0;
+  Change := 0;
+  P := H.Hubs[Index].Buffer.Virt;
+  PLongWord(P)^ := 0;
+  if not ControlTransfer(H, H.Hubs[Index].Slot, H.Hubs[Index].Buffer, $A3, HubReqGetStatus, 0,
+     Word(Port), 4) then
+    Exit(False);
+  Status := Word(P[0]) or (Word(P[1]) shl 8);
+  Change := Word(P[2]) or (Word(P[3]) shl 8);
+  Result := True;
+end;
+
+function HubPortFeature(var H: TXhciHid; Index, Port: LongWord; Request: Byte;
+  Feature: Word): Boolean;
+begin
+  Result := ControlTransfer(H, H.Hubs[Index].Slot, H.Hubs[Index].Buffer, $23, Request, Feature,
+    Word(Port), 0);
+end;
+
+{ Скидання порту хаба: після нього пристрій чекає адресу, а швидкість відома. }
+function HubResetPort(var H: TXhciHid; Index, Port: LongWord; out Speed: Byte): Boolean;
+var
+  Status, Change: Word;
+  I: LongInt;
+begin
+  Speed := 0;
+  if not HubPortFeature(H, Index, Port, HubReqSetFeature, HubPortResetFeature) then
+    Exit(False);
+  I := 0;
+  repeat
+    DelayMs(H, 10);
+    if not HubPortStatus(H, Index, Port, Status, Change) then
+      Exit(False);
+    Inc(I);
+  until ((Change and HubChangeReset) <> 0) or (I >= HubResetPolls);
+  if (Change and HubChangeReset) = 0 then
+    Exit(Fail(H, xhPortReset));
+  HubPortFeature(H, Index, Port, HubReqClearFeature, HubCPortReset);
+  HubPortFeature(H, Index, Port, HubReqClearFeature, HubCPortConnection);
+  if (Status and HubStatusEnabled) = 0 then
+    Exit(Fail(H, xhPortReset));
+  if H.Hubs[Index].Path.Speed >= SpeedSuper then
+    Speed := SpeedSuper              { хаб USB 3 несе лише SuperSpeed }
+  else if (Status and HubStatusLowSpeed) <> 0 then
+    Speed := SpeedLow
+  else if (Status and HubStatusHighSpeed) <> 0 then
+    Speed := SpeedHigh
+  else
+    Speed := SpeedFull;
+  DelayMs(H, 10);
+  Result := True;
+end;
+
+{ Налаштовує хаб: конфігурація, його дескриптор і біти хаба в контексті слота. Порти вмикає
+  й обходить ScanHub. }
+function ConfigureHub(var H: TXhciHid; Slot: LongWord; const Path: TXhciPath; Config: Byte;
+  const Output, Input, Buffer: TXhciPage; out PowerMs: LongWord): Boolean;
+var
+  Hub: ^TXhciHub;
+  Ctl, SlotCtx: PDWords;
+  Dummy, Ports, Kind, Len, Think: LongWord;
+begin
+  Result := False;
+  PowerMs := 0;
+  if not ControlTransfer(H, Slot, Buffer, $00, 9, Config, 0, 0) then
+    Exit;
+  Kind := $29;
+  Len := 9;
+  if Path.Speed >= SpeedSuper then
+  begin
+    Kind := $2A;
+    Len := 12;
+  end;
+  ZeroPage(Buffer);
+  if not ControlTransfer(H, Slot, Buffer, $A0, HubReqGetDescriptor, Word(Kind shl 8), 0,
+     Word(Len)) then
+    Exit;
+  Ports := Buffer.Virt[2];
+  if (Buffer.Virt[1] <> Kind) or (Ports = 0) then
+    Exit(Fail(H, xhBadDescriptor));
+  if Ports > XhciMaxHubPorts then
+    Ports := XhciMaxHubPorts;
+  Think := (LongWord(Buffer.Virt[3]) shr 5) and 3;
+  PowerMs := LongWord(Buffer.Virt[5]) * 2 + 100;   { bPwrOn2PwrGood і брязкіт контактів }
+  if (Path.Speed >= SpeedSuper) and
+     (not ControlTransfer(H, Slot, Buffer, $20, HubReqSetDepth, Path.Depth, 0, 0)) then
+    Exit;
+
+  ZeroPage(Input);
+  Ctl := Context(H, Input, 0);
+  Ctl^[1] := 1;                                    { лише контекст слота }
+  SlotCtx := Context(H, Input, 1);
+  Move(Context(H, Output, 0)^, SlotCtx^, 16);
+  SlotCtx^[0] := SlotCtx^[0] or (LongWord(1) shl 26);
+  SlotCtx^[1] := (SlotCtx^[1] and $00FFFFFF) or (Ports shl 24);
+  if Path.Speed = SpeedHigh then
+    SlotCtx^[2] := SlotCtx^[2] or (Think shl 16);
+  if not Command(H, TrbConfigureEndpoint, Input.Phys, Slot, Dummy) then
+    Exit;
+
+  Hub := @H.Hubs[H.HubCount];
+  Hub^.Slot := Byte(Slot);
+  Hub^.Ports := Byte(Ports);
+  Hub^.Path := Path;
+  Hub^.Ring := H.Ep0;
+  Hub^.Buffer := Buffer;
+  Inc(H.HubCount);
+  Result := True;
+end;
+
+{ Увесь шлях від увімкненого порту до готового пристрою. Обидва прапорці False без помилки
+  означають «пристрій є, але він не boot-клавіатура, не миша й не хаб». }
+function ConfigureDevice(var H: TXhciHid; Slot: LongWord; const Path: TXhciPath;
+  out IsHid, IsHub: Boolean; out PowerMs: LongWord): Boolean;
 var
   D: ^TXhciHidDevice;
   Base: LongWord;
-  Output, Input, Buffer: TXhciPage;
+  Output, Input, Buffer, IntRing: TXhciPage;
   Ctl, SlotCtx: PDWords;
   Total, Dummy: LongWord;
-  Kind, Iface, Address, BInterval, Config: Byte;
+  Kind, Iface, Address, BInterval, Config, DevClass: Byte;
   MaxPacket: Word;
 begin
   Result := False;
   IsHid := False;
-  D := @H.Devices[H.DeviceCount];
-  Base := PgDevices + LongWord(H.DeviceCount) * XhciPagesPerHid;
+  IsHub := False;
+  PowerMs := 0;
+  Base := PgDevices + LongWord(H.SetsUsed) * XhciPagesPerHid;
   Output := H.Pages[Base];
   Input := H.Pages[PgInput];
+  IntRing := H.Pages[Base + 2];
   Buffer := H.Pages[Base + 3];
-  RingInit(D^.Ring, H.Pages[Base + 2]);
-  if not DescribeDevice(H, Slot, Port, Speed, Output, H.Pages[Base + 1], Input,
-    Buffer, Total, Config) then
+  if not DescribeDevice(H, Slot, Path, Output, H.Pages[Base + 1], Input, Buffer, Total,
+    Config, DevClass) then
     Exit;
+
+  if DevClass = DeviceClassHub then
+  begin
+    if H.HubCount >= XhciMaxHubs then
+      Exit(True);
+    if not ConfigureHub(H, Slot, Path, Config, Output, Input, Buffer, PowerMs) then
+      Exit;
+    IsHub := True;
+    Exit(True);
+  end;
 
   if not FindBootInterface(Buffer.Virt, Total, Kind, Iface, Address, MaxPacket, BInterval) then
   begin
     { Накопичувач налаштовуємо окремо, після HID: у нього свої сторінки. }
     if (H.Storage.Port = 0) and
        FindStorageInterface(Buffer.Virt, Total, Address, Config, MaxPacket, MaxPacket) then
-      H.Storage.Port := Byte(Port);
+    begin
+      H.Storage.Port := Path.RootPort;
+      H.Storage.Path := Path;
+    end;
     Exit(True);
   end;
+  if H.DeviceCount >= XhciMaxHid then
+    Exit(True);
 
   if not ControlTransfer(H, Slot, Buffer, $00, 9, Config, 0, 0) then
     Exit;
@@ -814,10 +1002,13 @@ begin
   if not ControlTransfer(H, Slot, Buffer, $21, $0B, 0, Iface, 0) then
     Exit;
 
+  D := @H.Devices[H.DeviceCount];
+  RingInit(D^.Ring, IntRing);
   D^.Kind := Kind;
   D^.Slot := Byte(Slot);
-  D^.Port := Byte(Port);
-  D^.Speed := Speed;
+  D^.Port := Path.RootPort;
+  D^.Route := Path.Route;
+  D^.Speed := Path.Speed;
   D^.Dci := Byte((Address and $0F) * 2 + 1);
   D^.RequestBytes := MaxPacket;
   if D^.RequestBytes > 64 then
@@ -832,7 +1023,7 @@ begin
   Move(Context(H, Output, 0)^, SlotCtx^, 16);
   SlotCtx^[0] := (SlotCtx^[0] and $07FFFFFF) or (LongWord(D^.Dci) shl 27);
   FillEndpoint(Context(H, Input, LongWord(D^.Dci) + 1), 7, MaxPacket,
-    EndpointInterval(Speed, BInterval), MaxPacket, MaxPacket, D^.Ring);
+    EndpointInterval(Path.Speed, BInterval), MaxPacket, MaxPacket, D^.Ring);
   if not Command(H, TrbConfigureEndpoint, Input.Phys, Slot, Dummy) then
     Exit;
 
@@ -847,15 +1038,110 @@ begin
   Doorbell(H, D.Slot, D.Dci);
 end;
 
+function ScanHub(var H: TXhciHid; Index: LongWord): Boolean; forward;
+
+{ Пристрій у порту, вже скинутому: слот, адреса, налаштування; хаб обходимо далі.
+  False: контролер оглух, решту портів не мучимо. }
+function AttachDevice(var H: TXhciHid; const Path: TXhciPath): Boolean;
+var
+  Slot, Dummy, PowerMs: LongWord;
+  IsHid, IsHub: Boolean;
+begin
+  Result := True;
+  if H.SetsUsed >= XhciDeviceSets then
+    Exit;
+  if not Command(H, TrbEnableSlot, 0, 0, Slot) then
+  begin
+    Inc(H.PortFailures);
+    Exit(H.LastError <> xhCommandTimeout);
+  end;
+  if (Slot = 0) or (Slot > XhciMaxSlots) then
+  begin
+    Inc(H.PortFailures);
+    Exit;
+  end;
+  if ConfigureDevice(H, Slot, Path, IsHid, IsHub, PowerMs) and (IsHid or IsHub) then
+  begin
+    Inc(H.SetsUsed);
+    if IsHid then
+    begin
+      H.Devices[H.DeviceCount].Alive := True;
+      Inc(H.DeviceCount);
+      Exit;
+    end;
+    { Живлення всім портам хаба одразу, потім одна пауза. }
+    for Dummy := 1 to H.Hubs[H.HubCount - 1].Ports do
+      HubPortFeature(H, H.HubCount - 1, Dummy, HubReqSetFeature, HubPortPowerFeature);
+    DelayMs(H, PowerMs);
+    Exit(ScanHub(H, H.HubCount - 1));
+  end;
+  if H.LastError <> xhNone then
+    Inc(H.PortFailures)
+  else
+    Inc(H.Skipped);
+  if H.LastError = xhCommandTimeout then
+    Exit(False);
+  { Слот звільняється, бо його сторінки дістануться наступному порту. }
+  Command(H, TrbDisableSlot, 0, Slot, Dummy);
+  PQWord(H.Pages[PgDcbaa].Virt + Slot * 8)^ := 0;
+end;
+
+function ScanHub(var H: TXhciHid; Index: LongWord): Boolean;
+var
+  Port: LongWord;
+  Status, Change: Word;
+  Parent, Child: TXhciPath;
+  Speed: Byte;
+begin
+  Result := True;
+  Parent := H.Hubs[Index].Path;
+  if Parent.Depth >= XhciMaxDepth then
+    Exit;
+  for Port := 1 to H.Hubs[Index].Ports do
+  begin
+    { Відмова попереднього порту не має рахуватися цьому. }
+    H.LastError := xhNone;
+    if not HubPortStatus(H, Index, Port, Status, Change) then
+    begin
+      Inc(H.PortFailures);
+      Exit(H.LastError <> xhCommandTimeout);   { хаб не відповідає }
+    end;
+    if (Status and HubStatusConnected) = 0 then
+      Continue;
+    if not HubResetPort(H, Index, Port, Speed) then
+    begin
+      Inc(H.PortFailures);
+      Continue;
+    end;
+    Child := Parent;
+    Child.Speed := Speed;
+    Child.Depth := Parent.Depth + 1;
+    Child.Route := Parent.Route or (Port shl (4 * Parent.Depth));
+    Child.Hub := Byte(Index);
+    Child.HubPort := Byte(Port);
+    if (Speed <> SpeedLow) and (Speed <> SpeedFull) then
+    begin
+      Child.TtSlot := 0;
+      Child.TtPort := 0;
+    end
+    else if Parent.Speed = SpeedHigh then
+    begin
+      Child.TtSlot := H.Hubs[Index].Slot;
+      Child.TtPort := Byte(Port);
+    end;                   { інакше транслятор той самий, що в повного хаба над пристроєм }
+    if not AttachDevice(H, Child) then
+      Exit(False);
+  end;
+end;
+
 procedure ScanPorts(var H: TXhciHid);
 var
-  Port, V, Slot, Dummy: LongWord;
-  Speed: Byte;
-  IsHid: Boolean;
+  Port, V: LongWord;
+  Path: TXhciPath;
 begin
   for Port := 1 to H.Cap.MaxPorts do
   begin
-    if H.DeviceCount >= XhciMaxHid then
+    if H.SetsUsed >= XhciDeviceSets then
       Break;
     if not RdOp(H, OpPorts + (Port - 1) * 16, V) then
       Break;
@@ -863,40 +1149,15 @@ begin
       Continue;
     { Відмова попереднього порту не має рахуватися цьому. }
     H.LastError := xhNone;
-    if not ResetPort(H, Port, Speed) then
+    FillChar(Path, SizeOf(Path), 0);
+    Path.RootPort := Byte(Port);
+    if not ResetPort(H, Port, Path.Speed) then
     begin
       Inc(H.PortFailures);
       Continue;
     end;
-    if not Command(H, TrbEnableSlot, 0, 0, Slot) then
-    begin
-      Inc(H.PortFailures);
-      if H.LastError = xhCommandTimeout then
-        Break;               { контролер оглух: решту портів не мучимо }
-      Continue;
-    end;
-    if (Slot = 0) or (Slot > XhciMaxSlots) then
-    begin
-      Inc(H.PortFailures);
-      Continue;
-    end;
-    if ConfigureDevice(H, Slot, Port, Speed, IsHid) and IsHid then
-    begin
-      H.Devices[H.DeviceCount].Alive := True;
-      Inc(H.DeviceCount);
-    end
-    else
-    begin
-      if IsHid or (H.LastError <> xhNone) then
-        Inc(H.PortFailures)
-      else
-        Inc(H.Skipped);
-      if H.LastError = xhCommandTimeout then
-        Break;
-      { Слот звільняється, бо його сторінки дістануться наступному порту. }
-      Command(H, TrbDisableSlot, 0, Slot, Dummy);
-      PQWord(H.Pages[PgDcbaa].Virt + Slot * 8)^ := 0;
-    end;
+    if not AttachDevice(H, Path) then
+      Break;
   end;
 end;
 
@@ -969,7 +1230,9 @@ end;
   Невдача не зачіпає клавіатуру й мишу. }
 function StartStorage(var H: TXhciHid): Boolean;
 var
-  Base, Port, Slot, Total, Dummy, Last: LongWord;
+  Base, Slot, Total, Dummy, Last: LongWord;
+  Path: TXhciPath;
+  DevClass: Byte;
   Output, Input: TXhciPage;
   Ctl, SlotCtx: PDWords;
   Speed, Config, AddrIn, AddrOut, Status, Top: Byte;
@@ -978,23 +1241,29 @@ var
   P: PByte;
 begin
   Result := False;
-  Port := H.Storage.Port;
-  Base := PgDevices + XhciMaxHid * XhciPagesPerHid;
+  Path := H.Storage.Path;
+  Base := PgDevices + XhciDeviceSets * XhciPagesPerHid;
   Output := H.Pages[Base];
   Input := H.Pages[PgInput];
   H.Storage.Buffer := H.Pages[Base + 4];
   RingInit(H.Storage.RingOut, H.Pages[Base + 2]);
   RingInit(H.Storage.RingIn, H.Pages[Base + 3]);
 
-  if not ResetPort(H, Port, Speed) then
+  if Path.Depth = 0 then
+  begin
+    if not ResetPort(H, Path.RootPort, Speed) then
+      Exit;
+  end
+  else if not HubResetPort(H, Path.Hub, Path.HubPort, Speed) then
     Exit;
+  Path.Speed := Speed;
   if not Command(H, TrbEnableSlot, 0, 0, Slot) then
     Exit;
   if (Slot = 0) or (Slot > XhciMaxSlots) then
     Exit;
   H.Storage.Slot := Byte(Slot);
-  if not DescribeDevice(H, Slot, Port, Speed, Output, H.Pages[Base + 1], Input,
-    H.Storage.Buffer, Total, Config) then
+  if not DescribeDevice(H, Slot, Path, Output, H.Pages[Base + 1], Input,
+    H.Storage.Buffer, Total, Config, DevClass) then
     Exit;
   if not FindStorageInterface(H.Storage.Buffer.Virt, Total, AddrIn, AddrOut,
     PacketIn, PacketOut) then
