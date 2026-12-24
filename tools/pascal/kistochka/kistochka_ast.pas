@@ -408,6 +408,10 @@ begin
       begin
         ParentState[Ancestor] := 1;
         Ancestor := Arena.Nodes[Ancestor].Parent;
+        { Предок може стояти далі по масиву, і його Parent ще не перевірено. }
+        if (Ancestor <> KISTOCHKA_AST_NO_NODE) and
+           not IsValidNodeId(Arena, Ancestor) then
+          Exit;
       end;
 
       if (Ancestor <> KISTOCHKA_AST_NO_NODE) and
