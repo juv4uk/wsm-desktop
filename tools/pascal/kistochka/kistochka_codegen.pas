@@ -3991,8 +3991,15 @@ begin
     Base := Tree^.Nodes[Base].FirstChild;
   while (Base >= 0) and (Tree^.Nodes[Base].Kind = akExpression) do
     Base := Tree^.Nodes[Base].LastChild;
-  if (Base < 0) or (Tree^.Nodes[Base].Kind <> akIdentifier) or
-     not FindSymbol(Base, Symbol) then
+  { Основа поля - або змінна (R.F), або елемент масиву (A[i].F). Адресу й
+    тип поля в обох випадках дає Expression(Name); тут лише відсіюємо
+    основи, для яких Expression не має шляху. }
+  if (Base >= 0) and (Tree^.Nodes[Base].Kind = akIdentifier) then
+  begin
+    if not FindSymbol(Base, Symbol) then
+      Exit;
+  end
+  else if (Base < 0) or (Tree^.Nodes[Base].Kind <> akIndexExpression) then
     Exit;
   E := Expression(Name);
   if Failure <> ceNone then
