@@ -6,7 +6,7 @@
 
       F: file;
       AssignFile(F, Path);
-      {$I-} Reset(F, 1); {$I+}
+      Reset(F, 1);          (у прикладі - між директивами I- та I+)
       if IOResult <> 0 then Exit;
       BlockRead(F, Buf, ChunkBytes, Got);
       CloseFile(F);
@@ -33,7 +33,7 @@
   читає /proc/self/cmdline замість ParamStr).
 
   IOResult читається в змінну до будь-якого WriteLn: у FPC запис у
-  stdout після {$I+} сам перевіряє стан вводу-виводу й падає з
+  stdout після I+ сам перевіряє стан вводу-виводу й падає з
   runtime error 2, якщо його не прочитати й не скинути раніше.
 
   Межі: лише нетипізований `file` (не `file of T`), лише читання
