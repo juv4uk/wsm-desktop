@@ -6351,6 +6351,13 @@ begin
     if (Inner >= 0) and (Tree^.Nodes[Inner].Kind = akIdentifier) and
        FindSymbol(Inner, Symbol) then
       D := Symbol.Desc;
+    { Поле запису, елемент чи розіменований вказівник (`High(R.Items)`,
+      `Low(Grid[I])`): опис беремо без емісії коду, тією самою ходою, що й
+      для порівняння рядків. Доти межі знали лише голе ім'я й тип, тож
+      High над полем відмовляв, хоч High над змінною того самого типу
+      працював. }
+    if (D < 0) and (Inner >= 0) and IsDesignatorNode(Inner) then
+      D := AnsiOperandDesc(Inner);
     { High(List) для відкритого масиву: довжина лежить у прихованому слоті
       рамки, тож беремо її звідти, а не з дескриптора типу. }
     if (D >= 0) and IsOpenArrayDesc[D] and (Current >= 0) then
@@ -6362,12 +6369,14 @@ begin
       begin
         Disp := 16 + 8 * (Routines[Current].ParameterCount - 1 -
           Routines[Current].HiddenOf[Index]);
-        EmitLoad(ttInt64, plFrame, Disp, 0);
         if NameIs(Callee, 'high') then
         begin
+          EmitLoad(ttInt64, plFrame, Disp, 0);
           LoadImmediate(2, 1);
           Emit3($48, $29, $D0);          { sub rax, rdx: High = Length - 1 }
-        end;
+        end
+        else
+          Emit2($31, $C0);               { xor eax, eax: Low = 0, як у FPC }
         Result := ExprOfType(ttLongInt);
         Result.IsConst := False;
         Exit;
@@ -6383,22 +6392,26 @@ begin
       Result.IsConst := False;
       Exit;
     end;
-    { High(R) для динамічного масиву: довжина в заголовку [ptr-8], nil - 0. }
+    { High(R) для динамічного масиву: довжина в заголовку [ptr-8], nil - 0.
+      Low(R) у FPC - завжди 0, а не довжина: раніше обидві межі брали одне
+      й те саме число, тож Low(A) для непорожнього масиву повертав Length. }
     if (D >= 0) and IsDynArrayDesc[D] then
     begin
-      Designator(Inner, D2, Writable);
-      if Failure <> ceNone then
-        Exit;
-      EmitLoadAtRax(ttInt64);            { mov rax, [rax]: вказівник на дані }
-      Emit3($48, $85, $C0);              { test rax, rax }
-      NilJump := Jump($0F, $84);         { je: nil - довжина 0 }
-      Emit4($48, $8B, $40, $F8);         { mov rax, [rax-8] }
-      Land(NilJump);
       if NameIs(Callee, 'high') then
       begin
+        Designator(Inner, D2, Writable);
+        if Failure <> ceNone then
+          Exit;
+        EmitLoadAtRax(ttInt64);          { mov rax, [rax]: вказівник на дані }
+        Emit3($48, $85, $C0);            { test rax, rax }
+        NilJump := Jump($0F, $84);       { je: nil - довжина 0 }
+        Emit4($48, $8B, $40, $F8);       { mov rax, [rax-8] }
+        Land(NilJump);
         LoadImmediate(2, 1);
         Emit3($48, $29, $D0);            { sub rax, rdx: High = Length - 1 }
-      end;
+      end
+      else
+        Emit2($31, $C0);                 { xor eax, eax: Low = 0 }
       Result := ExprOfType(ttLongInt);
       Result.IsConst := False;
       Exit;
