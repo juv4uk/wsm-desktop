@@ -26,6 +26,9 @@ const
   KISTOCHKA_ROUTINE_EXPORT = 8;       { public/export name '...': символ для лінкера }
   KISTOCHKA_ROUTINE_PUBLIC_NAME = 64; { public name '...': явне ELF-ім'я }
   KISTOCHKA_ROUTINE_ALIAS = 128;      { [public, alias: '...']: друге ім'я символа }
+  { Value вузла akCompoundStatement у модулі: яка це секція. }
+  KISTOCHKA_SECTION_INITIALIZATION = 1;
+  KISTOCHKA_SECTION_FINALIZATION = 2;
   { Value вузла akParameter: параметр без типу (var X, const X, out X). }
   KISTOCHKA_PARAM_UNTYPED = 1;
   { Value вузла akVariableDeclaration: змінна з export/public name. }
