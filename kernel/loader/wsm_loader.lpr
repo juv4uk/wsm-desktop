@@ -180,6 +180,9 @@ const
   GuidSimpleFs: TGuid_ = (A: $964E5B22; B: $6459; C: $11D2; D: ($8E, $39, $00, $A0, $C9, $69, $72, $3B));
   GuidGop: TGuid_ = (A: $9042A9DE; B: $23DC; C: $4A38; D: ($96, $FB, $7A, $DE, $D0, $80, $51, $6A));
   GuidAcpi20: TGuid_ = (A: $8868E871; B: $E4F1; C: $11D3; D: ($BC, $22, $00, $80, $C7, $3C, $88, $81));
+  { Таблиці SMBIOS: 64-бітна точка входу і стара 32-бітна. }
+  GuidSmbios3: TGuid_ = (A: $F2FD1544; B: $9794; C: $4A2C; D: ($99, $2E, $E5, $BB, $CF, $20, $E3, $94));
+  GuidSmbios: TGuid_ = (A: $EB9D2D31; B: $2D88; C: $11D3; D: ($9A, $16, $00, $90, $27, $3F, $C1, $4D));
 
 var
   System_: PSystemTable;
@@ -553,7 +556,7 @@ end;
 
 function EfiMain(Image: Pointer; Table: PSystemTable): TStatus; ms_abi_default; public name '_start';
 var
-  InfoPhys, ListPhys, GdtPhys, Entry, Limit, FrameEnd, Rsdp: QWord;
+  InfoPhys, ListPhys, GdtPhys, Entry, Limit, FrameEnd, Rsdp, Smbios, Smbios3: QWord;
   Info, Gdt: PByte;
   Size, Key, DescriptorSize, I: PtrUInt;
   Version: LongWord;
@@ -580,12 +583,20 @@ begin
   GuardNullPage;
 
   Rsdp := 0;
+  Smbios := 0;
+  Smbios3 := 0;
   I := 0;
   while I < Table^.TableEntries do
   begin
     if (Table^.Config[I].Guid.A = GuidAcpi20.A) and (Table^.Config[I].Guid.B = GuidAcpi20.B) and
        (Table^.Config[I].Guid.C = GuidAcpi20.C) then
       Rsdp := QWord(PtrUInt(Table^.Config[I].Table));
+    if (Table^.Config[I].Guid.A = GuidSmbios3.A) and (Table^.Config[I].Guid.B = GuidSmbios3.B) and
+       (Table^.Config[I].Guid.C = GuidSmbios3.C) then
+      Smbios3 := QWord(PtrUInt(Table^.Config[I].Table));
+    if (Table^.Config[I].Guid.A = GuidSmbios.A) and (Table^.Config[I].Guid.B = GuidSmbios.B) and
+       (Table^.Config[I].Guid.C = GuidSmbios.C) then
+      Smbios := QWord(PtrUInt(Table^.Config[I].Table));
     Inc(I);
   end;
 
@@ -593,6 +604,10 @@ begin
   PQWord(Info + $60)^ := PhysOffset;
   Info[$70] := Ord(Rsdp = 0);                        { 0 є, 1 нема }
   PQWord(Info + $78)^ := Rsdp;
+  if Smbios3 <> 0 then
+    Smbios := Smbios3;
+  Info[$88] := Ord(Smbios = 0);                      { 0 є, 1 нема }
+  PQWord(Info + $90)^ := Smbios;
 
   { null, код ядра, дані; за ними вказівник для LGDT }
   Gdt := PByte(PtrUInt(GdtPhys));

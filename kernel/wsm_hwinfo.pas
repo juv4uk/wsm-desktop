@@ -14,6 +14,9 @@ unit wsm_hwinfo;
 
 interface
 
+uses
+  wsm_smbios;
+
 const
   WsmHwPciMax = 64;
   WsmHwBrandMax = 48;
@@ -34,6 +37,7 @@ type
     Threads: LongWord;               { логічні процесори з ACPI; 0 невідомо }
     MemKiB: QWord;                   { придатна пам'ять; 0 невідомо }
     ScreenWidth, ScreenHeight: LongWord;
+    Smbios: TWsmSmbios;              { плата, BIOS і модулі; порожньо, якщо нема }
     PciStored: LongInt;              { скільки записів у Pci }
     PciTotal: LongInt;               { скільки знайдено на шині }
     Pci: array[0..WsmHwPciMax - 1] of TWsmHwPci;
@@ -56,6 +60,10 @@ function WsmHwPciVendor(Vendor: Word): string;
 { Що ~Вишня~ вміє з пристроєм; порожньо для службових пристроїв (мости). }
 function WsmHwPciSupport(const Dev: TWsmHwPci): string;
 
+{ Виробник модуля пам'яті: SMBIOS часто дає лише код JEDEC (~859B~). Відомі коди стають
+  назвою, решта лишається як є. }
+function WsmHwMemoryMaker(const Maker: string): string;
+
 { Рядок номер Index (з нуля). False за кінцем переліку. }
 function WsmHwInfoLine(const Info: TWsmHwInfo; Index: LongInt; out Line: string): Boolean;
 
@@ -63,9 +71,6 @@ function WsmHwInfoLine(const Info: TWsmHwInfo; Index: LongInt; out Line: string)
 function WsmHwLine(Index: LongInt; out Line: string): Boolean;
 
 implementation
-
-const
-  HeadLines = 5;
 
 function Dec_(V: QWord): string;
 begin
@@ -243,52 +248,178 @@ begin
     Result := Result + ', ' + Support;
 end;
 
+function WsmHwMemoryMaker(const Maker: string): string;
+begin
+  { Низкою умов: ~case~ по рядку Кісточка ще не компілює. }
+  Result := Maker;
+  if Maker = '80CE' then Result := 'Samsung';
+  if Maker = '80AD' then Result := 'SK hynix';
+  if Maker = '802C' then Result := 'Micron';
+  if Maker = '859B' then Result := 'Crucial';
+  if Maker = '0198' then Result := 'Kingston';
+  if Maker = '029E' then Result := 'Corsair';
+  if Maker = '04CB' then Result := 'A-DATA';
+  if Maker = '04CD' then Result := 'G.Skill';
+  if Maker = '04EF' then Result := 'TeamGroup';
+end;
+
+{ Дві непорожні частини через пробіл. }
+function Joined(const A, B: string): string;
+begin
+  if A = '' then
+    Result := B
+  else if B = '' then
+    Result := A
+  else
+    Result := A + ' ' + B;
+end;
+
+{ Дату BIOS SMBIOS пише як ~місяць/день/рік~. }
+function BiosDay(const S: string): string;
+begin
+  if (Length(S) = 10) and (S[3] = '/') and (S[6] = '/') then
+    Result := Copy(S, 4, 2) + '.' + Copy(S, 1, 2) + '.' + Copy(S, 7, 4)
+  else
+    Result := S;
+end;
+
+function ModuleLine(const M: TWsmSmbiosModule): string;
+var
+  Kind: string;
+begin
+  Result := M.Slot;
+  if Result = '' then
+    Result := 'модуль';
+  Result := Result + ':';
+  if M.SizeMiB = 0 then
+    Result := Result + ' розмір невідомий'
+  else if M.SizeMiB mod 1024 = 0 then
+    Result := Result + ' ' + Dec_(M.SizeMiB shr 10) + ' ГіБ'
+  else
+    Result := Result + ' ' + Dec_(M.SizeMiB) + ' МіБ';
+  Kind := WsmSmbiosMemoryKind(M.Kind);
+  if Kind <> '' then
+    Result := Result + ' ' + Kind;
+  if M.SpeedMT > 0 then
+    Result := Result + ' ' + Dec_(M.SpeedMT) + ' МТ/с';
+end;
+
 function WsmHwInfoLine(const Info: TWsmHwInfo; Index: LongInt; out Line: string): Boolean;
 var
-  Name: string;
+  Name, Maker, Day: string;
+  N, I: LongInt;
+
+  { Чи наступний рядок переліку той, якого просять. }
+  function Take: Boolean;
+  begin
+    Result := N = Index;
+    Inc(N);
+  end;
+
 begin
   Line := '';
   Result := False;
-  if (not Info.Known) or (Index < 0) or (Index >= HeadLines + Info.PciStored) then
+  if (not Info.Known) or (Index < 0) then
     Exit;
   Result := True;
-  case Index of
-    0:
-      begin
-        Name := Info.Brand;
-        if Name = '' then
-          Name := Info.Vendor;
-        Line := 'Процесор: ' + Name;
-      end;
-    1:
-      begin
-        if Info.Level = 0 then
-          Line := 'нижче x86-64-v1'
-        else
-          Line := 'x86-64-v' + Dec_(Info.Level);
-        if Info.Threads > 0 then
-          Line := Line + ', потоків ' + Dec_(Info.Threads);
-        Line := Line + ', родина ' + Dec_(Info.Family) + ', модель ' + Dec_(Info.Model);
-      end;
-    2:
-      if Info.MemKiB = 0 then
-        Line := 'Пам''ять: невідомо'
-      else
-        Line := 'Пам''ять: ' + Dec_(Info.MemKiB shr 10) + ' МіБ придатної';
-    3:
-      if Info.ScreenWidth = 0 then
-        Line := 'Екран: невідомо'
-      else
-        Line := 'Екран: ' + Dec_(Info.ScreenWidth) + 'x' + Dec_(Info.ScreenHeight);
-    4:
-      begin
-        Line := 'Пристроїв PCI: ' + Dec_(Info.PciTotal);
-        if Info.PciTotal > Info.PciStored then
-          Line := Line + ', показано ' + Dec_(Info.PciStored);
-      end;
-  else
-    Line := PciLine(Info.Pci[Index - HeadLines]);
+  N := 0;
+  if Take then
+  begin
+    Name := Info.Brand;
+    if Name = '' then
+      Name := Info.Vendor;
+    Line := 'Процесор: ' + Name;
+    Exit;
   end;
+  if Take then
+  begin
+    if Info.Level = 0 then
+      Line := 'нижче x86-64-v1'
+    else
+      Line := 'x86-64-v' + Dec_(Info.Level);
+    if Info.Threads > 0 then
+      Line := Line + ', потоків ' + Dec_(Info.Threads);
+    Line := Line + ', родина ' + Dec_(Info.Family) + ', модель ' + Dec_(Info.Model);
+    Exit;
+  end;
+  { Плата; а як прошивка назвала лише весь комп'ютер, то його. }
+  Name := Joined(Info.Smbios.BoardMaker, Info.Smbios.BoardProduct);
+  if Name <> '' then
+  begin
+    if Take then
+    begin
+      Line := 'Плата: ' + Name;
+      Exit;
+    end;
+  end
+  else
+  begin
+    Name := Joined(Info.Smbios.SystemMaker, Info.Smbios.SystemProduct);
+    if (Name <> '') and Take then
+    begin
+      Line := 'Комп''ютер: ' + Name;
+      Exit;
+    end;
+  end;
+  Name := Joined(Info.Smbios.BiosVendor, Info.Smbios.BiosVersion);
+  if (Name <> '') and Take then
+  begin
+    Line := 'BIOS: ' + Name;
+    Day := BiosDay(Info.Smbios.BiosDate);
+    if Day <> '' then
+      Line := Line + ', ' + Day;
+    Exit;
+  end;
+  if Take then
+  begin
+    if Info.MemKiB = 0 then
+      Line := 'Пам''ять: невідомо'
+    else
+      Line := 'Пам''ять: ' + Dec_(Info.MemKiB shr 10) + ' МіБ придатної';
+    Exit;
+  end;
+  if Info.Smbios.Slots > 0 then
+  begin
+    if Take then
+    begin
+      Line := 'Модулів пам''яті: ' + Dec_(Info.Smbios.ModuleCount) + ', гнізд ' + Dec_(Info.Smbios.Slots);
+      Exit;
+    end;
+    for I := 0 to Info.Smbios.ModuleCount - 1 do
+    begin
+      if Take then
+      begin
+        Line := ModuleLine(Info.Smbios.Modules[I]);
+        Exit;
+      end;
+      Maker := WsmHwMemoryMaker(Info.Smbios.Modules[I].Maker);
+      Name := Joined(Maker, Info.Smbios.Modules[I].Part);
+      if (Name <> '') and Take then
+      begin
+        Line := '  ' + Name;
+        Exit;
+      end;
+    end;
+  end;
+  if Take then
+  begin
+    if Info.ScreenWidth = 0 then
+      Line := 'Екран: невідомо'
+    else
+      Line := 'Екран: ' + Dec_(Info.ScreenWidth) + 'x' + Dec_(Info.ScreenHeight);
+    Exit;
+  end;
+  if Take then
+  begin
+    Line := 'Пристроїв PCI: ' + Dec_(Info.PciTotal);
+    if Info.PciTotal > Info.PciStored then
+      Line := Line + ', показано ' + Dec_(Info.PciStored);
+    Exit;
+  end;
+  I := Index - N;
+  Result := I < Info.PciStored;
+  if Result then
+    Line := PciLine(Info.Pci[I]);
 end;
 
 function WsmHwLine(Index: LongInt; out Line: string): Boolean;
