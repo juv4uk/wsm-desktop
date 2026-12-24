@@ -5,12 +5,13 @@
 # українського тексту в діагностиці.
 LC_ALL=C.UTF-8; export LC_ALL
 
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
+
 # The Makefile invokes this script through POSIX sh. Re-exec once under Bash
 # when available so EPOCHREALTIME can time each child without spawning date.
 if [ -z "${BASH_VERSION:-}" ] && command -v bash >/dev/null 2>&1; then
   exec bash "$0" "$@"
 fi
-# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 # Корпусний вимір Кісточки. Не є перевіркою коректності: відмови
 # друкуються окремо, а exit status залишається успішним для CI-звіту.
 #
@@ -52,8 +53,10 @@ fi
 # fractional digits provide microsecond resolution; the integer representation
 # remains nanoseconds so sorting, medians, and existing consumers stay exact.
 # KISTOCHKA_BENCH_FORCE_DATE=1 is a test seam for exercising both fallbacks.
+
 BENCH_CLOCK_SOURCE=unknown
 BENCH_CLOCK_RESOLUTION=unknown
+BENCH_NOW_NS=
 now_ns() {
   if [ "${KISTOCHKA_BENCH_FORCE_DATE:-0}" != 1 ] &&
      [ -n "${BASH_VERSION:-}" ]; then
@@ -69,7 +72,7 @@ now_ns() {
               [0-9][0-9][0-9][0-9][0-9][0-9])
                 BENCH_CLOCK_SOURCE=bash-epochrealtime
                 BENCH_CLOCK_RESOLUTION=us
-                printf '%s%s000\n' "$seconds" "$micros"
+                BENCH_NOW_NS=${seconds}${micros}000
                 return 0
                 ;;
             esac
@@ -96,21 +99,21 @@ now_ns() {
             *)
               BENCH_CLOCK_SOURCE=epoch-seconds
               BENCH_CLOCK_RESOLUTION=s
-              printf '%s000000000\n' "$stamp"
+              BENCH_NOW_NS=${stamp}000000000
               ;;
           esac
           ;;
         *)
           BENCH_CLOCK_SOURCE=gnu-date-ms
           BENCH_CLOCK_RESOLUTION=ms
-          printf '%s000000\n' "$stamp"
+          BENCH_NOW_NS=${stamp}000000
           ;;
       esac
       ;;
     *)
       BENCH_CLOCK_SOURCE=gnu-date-ns
       BENCH_CLOCK_RESOLUTION=ns
-      printf '%s\n' "$stamp"
+      BENCH_NOW_NS=$stamp
       ;;
   esac
 }
@@ -139,6 +142,8 @@ files=0
 accepted=0
 stable=0
 total_median_ns=0
+clock_source=unknown
+clock_resolution=unknown
 full_accepted=0
 full_stable=0
 full_total_median_ns=0
@@ -186,10 +191,12 @@ measure() {
     if [ -n "$measure_artifact" ]; then
       rm -f "$measure_artifact"
     fi
-    start=$(now_ns)
+    now_ns || return 1
+    start=$BENCH_NOW_NS
     status=0
     "$@" >"$work/$prefix.out" 2>&1 || status=$?
-    end=$(now_ns)
+    now_ns || return 1
+    end=$BENCH_NOW_NS
     if [ "$status" -eq 0 ] && { [ -z "$measure_artifact" ] || is_valid_elf "$measure_artifact"; }; then
       ok=$((ok + 1))
     else
@@ -213,7 +220,7 @@ measure() {
   med=$(median "$work/$prefix.sorted")
   min=$(sed -n '1p' "$work/$prefix.sorted")
   max=$(sed -n "${runs}p" "$work/$prefix.sorted")
-  printf '%s %s %s %s %s\n' "$med" "$min" "$max" "$ok" "$failed"
+  printf '%s %s %s %s %s %s %s\n' "$med" "$min" "$max" "$ok" "$failed" "$BENCH_CLOCK_SOURCE" "$BENCH_CLOCK_RESOLUTION"
 }
 
 for source in "$corpus"/*.pas; do
@@ -221,12 +228,17 @@ for source in "$corpus"/*.pas; do
   files=$((files + 1))
   name=$(basename "$source")
 
-  set -- $(measure parse "$kistochka" "$source")
+  parse_result=$(measure parse "$kistochka" "$source") || exit 2
+  set -- $parse_result
   parse_med=$1
   parse_min=$2
   parse_max=$3
   parse_ok=$4
   parse_failed=$5
+  parse_clock_source=$6
+  parse_clock_resolution=$7
+  clock_source=$parse_clock_source
+  clock_resolution=$parse_clock_resolution
   if [ "$parse_ok" -gt 0 ]; then
     accepted=$((accepted + 1))
   fi
@@ -261,16 +273,24 @@ for source in "$corpus"/*.pas; do
 
   measure_artifact="$work/image"
   if [ -n "$full_extra" ]; then
-    set -- $(measure full "$kistochka" -o "$work/image" "$full_extra" "$corpus" "$full_target")
+    full_result=$(measure full "$kistochka" -o "$work/image" "$full_extra" "$corpus" "$full_target") || exit 2
   else
-    set -- $(measure full "$kistochka" -o "$work/image" "$full_target")
+    full_result=$(measure full "$kistochka" -o "$work/image" "$full_target") || exit 2
   fi
+  set -- $full_result
   measure_artifact=
   full_med=$1
   full_min=$2
   full_max=$3
   full_ok=$4
   full_failed=$5
+  full_clock_source=$6
+  full_clock_resolution=$7
+  if [ "$full_clock_source" != "$clock_source" ] ||
+     [ "$full_clock_resolution" != "$clock_resolution" ]; then
+    clock_source=mixed
+    clock_resolution=varies
+  fi
   if [ "$full_ok" -gt 0 ]; then
     full_accepted=$((full_accepted + 1))
   fi
@@ -310,5 +330,5 @@ if [ -s "$work/full.failure" ]; then
   cat "$work/full.failure"
 fi
 
-echo "CORPUS_BENCH files=$files accepted=$accepted stable=$stable total_median_ns=$total_median_ns full_accepted=$full_accepted full_stable=$full_stable full_total_median_ns=$full_total_median_ns full_units=$full_units time_unit=ns runs=$runs clock_source=$BENCH_CLOCK_SOURCE clock_resolution=$BENCH_CLOCK_RESOLUTION"
+echo "CORPUS_BENCH files=$files accepted=$accepted stable=$stable total_median_ns=$total_median_ns full_accepted=$full_accepted full_stable=$full_stable full_total_median_ns=$full_total_median_ns full_units=$full_units time_unit=ns runs=$runs clock_source=$clock_source clock_resolution=$clock_resolution"
 echo "::notice title=Кісточка: час на корпусі::розбір $accepted/$files прийнято, $stable/$files стабільно; повний прогін $full_accepted/$files, $full_stable/$files стабільно; сума файлових медіан $(format_ms "$total_median_ns") мс / $(format_ms "$full_total_median_ns") мс; повторів на файл $runs"
