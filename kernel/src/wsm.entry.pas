@@ -38,6 +38,7 @@ uses
   vy_desk_app,
   wsm.acpi,
   wsm.kernel_power,
+  wsm.kernel_heci,
   {$IFDEF WSM_HYPERVISOR}
   wsm.vmx,
   {$ENDIF}
@@ -275,6 +276,9 @@ begin
   Say('WSM-K1 INPUT=READY'#10);
   ReportNullPage;
 
+  { Intel ME: стан і версія прошивки для вікна ~Система~. }
+  WsmKernelHeciProbe(SavedBootInfo);
+  OsSetFirmwareHook(@WsmHeciLine);
 {$IFDEF WSM_HYPERVISOR}
   { Гіпервізор, етап 1: після обробників винятків, щоб збій був видно. Окремий
     режим: у типовій збірці його нема зовсім. }
