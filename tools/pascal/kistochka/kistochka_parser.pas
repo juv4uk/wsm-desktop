@@ -1662,7 +1662,7 @@ begin
   end;
 
   case P.Current.Kind of
-    tkIdentifier: NodeKind := akAssignment;
+    tkIdentifier, tkLParen: NodeKind := akAssignment;
     tkIf: NodeKind := akIfStatement;
     tkWhile: NodeKind := akWhileStatement;
     tkFor: NodeKind := akForStatement;
@@ -1677,6 +1677,14 @@ begin
   AstEnter(P, NodeKind, NodeId, PreviousParent);
 
   case P.Current.Kind of
+    tkLParen:
+      begin
+        { (P + O)^ := V: ліва частина - вираз цілком. Що це справді
+          розіменування, перевіряє генератор. }
+        ParseExpression(P);
+        Expect(P, tkAssign);
+        ParseExpression(P);
+      end;
     tkIdentifier:
       begin
         ParseDesignator(P);

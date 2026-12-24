@@ -1,0 +1,5 @@
+program refuse_packrecords_one;
+{ Щільне пакування ще не розкладається - краще відмова, ніж інший розмір. }
+{$PACKRECORDS 1}
+begin
+end.
