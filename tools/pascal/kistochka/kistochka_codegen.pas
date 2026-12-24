@@ -2336,6 +2336,7 @@ end;
 function NamedTypeDesc(Node: TAstNodeId): LongInt;
 var
   Offset, Length, Index: LongInt;
+  Bound: TExpr;
 begin
   Offset := Tree^.Nodes[Node].StartOffset;
   Length := NodeLength(Node);
@@ -2343,6 +2344,20 @@ begin
     Dec(Length);
   if TypeByName(Offset, Length) <> ttNone then
     Exit(Ord(TypeByName(Offset, Length)));
+  { `string[<стала>]`: у Value вузла лише літерал, тож довжину беремо з
+    дочірнього виразу. Межа та сама, що для літерала: 1..255. }
+  if (Tree^.Nodes[Node].Value = 0) and
+     (Tree^.Nodes[Node].FirstChild >= 0) and (Length > 7) and
+     WordIs(Offset, 7, 'string[') then
+  begin
+    if (not TryConst(Tree^.Nodes[Node].FirstChild, Bound)) or
+       (Bound.Cls <> ecS) or (Bound.Value < 1) or (Bound.Value > 255) then
+    begin
+      Fail(ceUnsupported, Node);
+      Exit(-1);
+    end;
+    Exit(ShortStringDesc(Node, LongInt(Bound.Value)));
+  end;
   if Tree^.Nodes[Node].Value > 0 then
   begin
     if Tree^.Nodes[Node].Value > 255 then
