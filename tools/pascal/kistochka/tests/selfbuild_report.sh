@@ -59,33 +59,15 @@ KISTOCHKA_COVERAGE_MIN_PARSE=- KISTOCHKA_COVERAGE_MIN_CODEGEN=- \
     exit 1
   }
 
-for module in kistochka.lpr kistochka_selftest.pas kistochka_resolver_selftest.pas; do
+for module in kistochka.lpr kistochka_selftest.pas kistochka_resolver_selftest.pas kistochka_koi8u_literals.pas kistochka_kernel_report.pas; do
   if ! grep -Fq "codegen PASS    $module" "$log"; then
     echo "FAIL: звіт не зібрав $module з його транзитивними залежностями"
     cat "$log"
     exit 1
   fi
 done
-# kistochka_koi8u_literals.pas більше не тягне SysUtils/Classes: файли й
-# каталоги читаються сисколами, тож модуль мусить збиратися. kernel_report
-# лишається стіною: з нього прибрано Classes, але SysUtils і cwstring ще є.
-if ! grep -Fq 'codegen PASS    kistochka_koi8u_literals.pas' "$log"; then
-  echo "FAIL: звіт не зібрав kistochka_koi8u_literals.pas"
-  cat "$log"
-  exit 1
-fi
-if ! grep -Fq 'codegen NOT_YET kistochka_kernel_report.pas ceUnknownName' "$log" ||
-   ! grep -Fq 'немає в дереві: SysUtils, cwstring' "$log"; then
-  echo "FAIL: звіт не назвав відсутні SysUtils/cwstring у kistochka_kernel_report"
-  cat "$log"
-  exit 1
-fi
-# Classes звіт більше не тягне: TStringList замінено власним списком.
-if grep -F 'codegen NOT_YET kistochka_kernel_report.pas' "$log" | grep -Fq 'Classes'; then
-  echo "FAIL: kistochka_kernel_report знову залежить від Classes"
-  cat "$log"
-  exit 1
-fi
+# Обидві допоміжні програми теж мають лишатися в підмножині FPC mode:
+# обхід каталогів, читання файлів і вивід не повинні повертати SysUtils/Classes.
 
 line=$(grep '^KISTOCHKA_KERNEL_COVERAGE ' "$log" | tail -1)
 if [ -z "$line" ]; then
