@@ -126,17 +126,6 @@ implementation
 const
   RingFpText = 'komora.ring/1;gen:u64;ts:u64;index:ptr64;name:b32;rsv:b16;size=128';
 
-type
-  { Кадр обходу індексу в KmIndexEach. Раніше був локальним `type` усередині
-    підпрограми: FPC це приймає, а Кісточка локальний type у підпрограмі не
-    кодогенерує (ceUnsupported). Тип на рівні модуля дає той самий кадр. }
-  TKmIndexFrame = record
-    P: TKmBlockPtr;
-    Next: Integer;
-    MinKey: TKmHash;
-    HaveMin: Boolean;
-  end;
-
 function KmErrorName(Code: Integer): PChar;
 begin
   case Code of
