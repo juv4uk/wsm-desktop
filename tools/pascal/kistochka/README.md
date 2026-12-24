@@ -91,6 +91,8 @@ CI, а рядок треба прибрати.
 | `Length`/`High`/`Low` над полем запису-динамічним масивом (`Length(S.Items)`) і над елементом масиву; `Low` динамічного масиву й відкритого масиву-параметра — 0, не довжина. Дзеркало `ui/src/vy_os.pas:289`, фікстура `kernel_dynarray_field_bounds` | #2204 |
 | `Length` поля запису-рядка: `Length(R.Name)` для `ShortString`, `Length(R.Tag)` для AnsiString, `Length(P^.Name)` через розіменований вказівник. Дзеркало `kernel/wsm_ahci.pas:679` `Length(D.Model)`, фікстура `kernel_length_string_field` | #2204 |
 | відкритий масив, що сам прийшов параметром (`ImplFormat(Fmt, Args)`), передається далі відкритим масивом: вказівник із рамки й та сама прихована довжина з її слота. Дзеркало `ui/src/vy_os.pas:407`, фікстура `kernel_open_array_param_pass` | #2204 |
+| ініціалізатор глобальної змінної обмеженого рядка: `S: string[N] = '...'` заповнюється стартовим thunk тим самим присвоєнням ShortString (обрізання до місткості типу). Дзеркало `ui/src/vy_disk_view.pas:75`, фікстура `kernel_shortstring_global_init` | #2204 |
+| `Exit` із результатом-ShortString: `Exit('літерал')` і `Exit(змінна)` копіюють блок у буфер викликача з обрізанням до місткості результату. Дзеркало `ui/src/vy_disk_view.pas:89` `Exit('0')`, фікстура `kernel_exit_shortstring` | #2204 |
 | системна змінна `ExitCode` (LongInt) на Linux: читання, запис і код виходу процесу при нормальному завершенні та `Exit` у головній програмі; у UEFI-цілі ім'я відмовляє | #2204 |
 | системна змінна `ErrorAddr` (Pointer) на Linux: читання, запис, на старті `nil`; у UEFI-цілі ім'я відмовляє | #2204 |
 | `external name 'FPC_INITIALIZEUNITS'` без тіла: порожня процедура (ret), як хук ініціалізації без секцій initialization; інші `external name` відмовляють | #2204 |
@@ -742,6 +744,38 @@ legacy-входів: воно не декодує байти й не дозво�
    `vy_os.pas:407` і відкрило `wsm.kernel_power` (codegen 29/47 -> 30/47).
    Динамічний масив як аргумент відкритого масиву ще відмовляє: він має
    довжину в заголовку, а не в рамці.
+
+   **Обмежений рядок: ініціалізатор і `Exit` (25.12.2026, #2204).** Стіна
+   `ui/src/vy_disk_view.pas:75` - `Input: string[DiskViewInputMax] = ''`:
+   перевірка забороняла ініціалізатор для всього з `Kind = dkArray`, а
+   ShortString - це `dkArray` зі `ShortStr`. Тепер блок заповнює стартовий
+   thunk тим самим присвоєнням ShortString, що й `S := '...'` (блок-джерело
+   з пулу, копія з обрізанням), фікстура `kernel_shortstring_global_init`.
+   Наступна стіна того ж файлу - `vy_disk_view.pas:89` `Exit('0')` у
+   `function U64: TDiskNum` (`string[31]`): результат-ShortString
+   повертається прихованим вказівником, а гілка `Exit(x)` ішла в
+   `ExpressionForDesc`, який на ShortString-значенні відмовляв
+   `ceTypeMismatch`. Тепер `Exit(літерал)` і `Exit(змінна)` беруть блок
+   через `EmitStringOperandAddress` і копіюють у буфер викликача
+   `EmitShortStringCopyToDest`, фікстура `kernel_exit_shortstring`. Обидві
+   зміни не рухають ратчет самі: `kernel_disks` далі впирається в
+   `vy_disk_view.pas:94` (`Chr(...) + S`, конкатенація символу з ShortString).
+
+   **Стан таблиці `Routines` між компіляціями (25.12.2026, #2204).** Звіт
+   корпусу ядра показував для `wsm.kernel_input.pas` відмову `ceUnsupported`
+   у `wsm.kernel_irq.pas:27`, хоч окремо `wsm.kernel_irq.pas` проходив.
+   Причина не в `kernel_irq`: `ResultByRef` ставила лише гілка функції, а
+   таблиця `Routines` між модулями й між викликами `GenerateElfModules` не
+   чиститься. Процедура без результату, якій діставався слот по функції з
+   результатом-записом з іншого модуля, успадковувала `ResultByRef = True` і
+   відмовляла на перевірці `cdecl`. Тепер поле скидається там, де
+   народжується слот. Самотест `kistochka_codegen_reuse_selftest.pas`
+   компілює в одному процесі дві програми - функцію з результатом-записом і
+   процедуру `cdecl` - і падає, якщо скидання прибрати; сам файл Кісточка
+   збирає сама, тож межа самозбірки в `tests/selfbuild-baseline.txt` 17 -> 18
+   на обох числах. Числа корпусу ядра не змінилися (parse 45/47,
+   codegen 30/47): стіна `wsm.kernel_input.pas` тепер справжня -
+   `vy_fontparse.pas:145`.
 
    **Записи: секції й властивості.** `private` і `public` у записі приймаються як
    маркери (видимість не звужується: у FPC `private` в записі діє в межах модуля), а
