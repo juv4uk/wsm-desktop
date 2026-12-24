@@ -4756,6 +4756,27 @@ begin
   end;
 end;
 
+{ Рядкове ЗНАЧЕННЯ для конкатенації в режимі коротких рядків: рядковий
+  операнд, символ-значення або їхня конкатенація через `+`. У H- режимі FPC
+  приймає `C + 'b'`, `C + C` і `C` у ShortString, а IsStringOperandNode
+  символ не бачить. Літерали-символи сюди не потрапляють: їх уже покриває
+  IsStringOperandNode. }
+function IsStringOrCharValue(Node: TAstNodeId): Boolean;
+var
+  Inner: TAstNodeId;
+begin
+  if IsStringOperandNode(Node) or IsCharOperandNode(Node) then
+    Exit(True);
+  Inner := Node;
+  while (Inner >= 0) and (Tree^.Nodes[Inner].Kind = akExpression) do
+    Inner := Tree^.Nodes[Inner].LastChild;
+  IsStringOrCharValue := (Inner >= 0) and
+    (Tree^.Nodes[Inner].Kind = akBinaryExpression) and
+    (Tree^.Nodes[Inner].OperatorCode = Ord(tkPlus)) and
+    IsStringOrCharValue(Tree^.Nodes[Inner].FirstChild) and
+    IsStringOrCharValue(Tree^.Nodes[Inner].LastChild);
+end;
+
 { Результат конкатенації: адреса блока ShortString[255] в арені. Клас -
   ecP (значення в rax - адреса), а дескриптор - сама рядкова розкладка, щоб
   Write/WriteLn і присвоєння бачили в ній ShortString, а не PChar. }
@@ -5002,6 +5023,31 @@ begin
   if Inner < 0 then
   begin
     Fail(ceUnsupported, Node);
+    Exit;
+  end;
+  { Символ-значення як операнд конкатенації ShortString: FPC робить із
+    нього рядок з одного знака. Char-змінна, поле запису, елемент масиву
+    Char, виклик, що повертає Char, і Chr(...) не мають блока ShortString
+    у памʼяті, тож кладемо значення в тимчасовий блок арени: [0] = 1,
+    [1] = байт. Літерал-символ сюди не доходить - його бере пул. }
+  if (Tree^.Nodes[Inner].Kind <> akCharacterLiteral) and
+     IsCharOperandNode(Inner) then
+  begin
+    E := Expression(Inner);
+    if Failure <> ceNone then
+      Exit;
+    Emit($50);                           { push rax: знак }
+    Offset := AllocTemp(4);
+    if Offset < 0 then
+    begin
+      Fail(ceTooLarge, Inner);
+      Exit;
+    end;
+    EmitTempAddress(Offset);             { rax: блок ShortString }
+    Emit($5F);                           { pop rdi: знак }
+    Emit3($C6, $00, $01);                { mov byte [rax], 1: довжина }
+    Emit4($40, $88, $78, $01);           { mov [rax+1], dil: знак }
+    Emit4($C6, $40, $02, $00);           { mov byte [rax+2], 0 }
     Exit;
   end;
   case Tree^.Nodes[Inner].Kind of
@@ -5796,10 +5842,12 @@ begin
   end;
 
   { Конкатенація рядкових значень (змінна, параметр, літерал, результат
-    виклику): результат - новий блок ShortString[255] в арені. Перевіряємо
-    ДО Expression: літерал там дає адресу в пулі без байта довжини. }
-  if (Op = Ord(tkPlus)) and IsStringOperandNode(Left) and
-     IsStringOperandNode(Right) then
+    виклику, а також символ-значення): результат - новий блок ShortString[255]
+    в арені. Перевіряємо ДО Expression: літерал там дає адресу в пулі без
+    байта довжини. Символ бере участь у H- режимі: `HexDigitChar(..) + ':'`
+    у `wsm.kernel_hw.pas` давав ceTypeMismatch, хоч FPC друкує рядок. }
+  if (Op = Ord(tkPlus)) and IsStringOrCharValue(Left) and
+     IsStringOrCharValue(Right) then
   begin
     EmitConcat(Node);
     if Failure = ceNone then
@@ -9117,12 +9165,27 @@ begin
       EmitAnsiToShortStringDest(Descs[D].Hi);
       Exit;
     end;
+    { Символ у ShortString-призначення (`S := C`): FPC робить рядок із
+      одного знака. Шлях дизаріїв нижче порівнює дескриптори й відмовляв
+      би ceTypeMismatch, бо в Char інший дескриптор. }
+    if Descs[D].ShortStr and IsCharOperandNode(ValueNode) and
+       not IsStringOperandNode(ValueNode) then
+    begin
+      Emit($50);                         { push адреси призначення }
+      EmitStringOperandAddress(ValueNode);
+      if Failure <> ceNone then
+        Exit;
+      Emit($59);                         { pop rcx: адреса призначення }
+      EmitShortStringCopyToDest(Descs[D].Hi);
+      Exit;
+    end;
     if not IsDesignatorNode(ValueNode) then
     begin
-      { Рядкова конкатенація в ShortString-призначення. Адреса призначення
-        вже в rax, тож зберігаємо її, обчислюємо блок-джерело і копіюємо
-        байти з обрізанням до місткості призначення - так робить FPC. }
-      if Descs[D].ShortStr and IsStringOperandNode(ValueNode) then
+      { Рядкова конкатенація або символ у ShortString-призначення. Адреса
+        призначення вже в rax, тож зберігаємо її, обчислюємо блок-джерело і
+        копіюємо байти з обрізанням до місткості призначення - так робить FPC.
+        Символ-значення (C, C + C, C + 'b') FPC теж приймає в H- режимі. }
+      if Descs[D].ShortStr and IsStringOrCharValue(ValueNode) then
       begin
         Emit($50);                       { push адреси призначення }
         EmitStringOperandAddress(ValueNode);
