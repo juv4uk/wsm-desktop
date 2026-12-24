@@ -1,8 +1,0 @@
-{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{$mode fpc}{$H-}
-program refuse_char_arith;
-var C: Char;
-begin
-  C := 'a';
-  C := C + 1;
-end.

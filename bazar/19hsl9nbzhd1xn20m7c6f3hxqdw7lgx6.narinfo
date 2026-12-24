@@ -1,8 +1,0 @@
-StorePath: /bazar/kernel-0.1.0-dfdfb70
-NarHash: sha256:19hsl9nbzhd1xn20m7c6f3hxqdw7lgx6hg7c2mdvwn7pdw7vgpyz
-NarSize: 4438480
-References: 
-URL: nar/kernel-0.1.0-dfdfb70.nar.xz
-Compression: xz
-FileHash: sha256:0m632ymai80zjg1h61qqqwpirn209xn1fvhwfm232raapw6hfm75
-FileSize: 839636

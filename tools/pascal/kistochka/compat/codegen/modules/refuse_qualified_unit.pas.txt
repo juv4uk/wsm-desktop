@@ -1,9 +1,0 @@
-{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{$mode fpc}{$H-}
-{ Складене ім'я модуля саме собою не є відмовою: відмова тут тому, що
-  файла kmod_counter.extra.pas немає. Дзеркальна позитивна фікстура -
-  kmod_dotted_use. }
-program refuse_qualified_unit;
-uses kmod_counter.extra;
-begin
-end.

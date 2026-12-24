@@ -1,8 +1,0 @@
-StorePath: /bazar/kernel-0.1.0-0fdbdff
-NarHash: sha256:048dwlb0pfbxfbjj8hllnl5mg4wp4fkgx49nj1012a3l6gxxznqg
-NarSize: 2927000
-References: 
-URL: nar/kernel-0.1.0-0fdbdff.nar.xz
-Compression: xz
-FileHash: sha256:1lyql669h5m3bgk1vfcf5n2f2gl1h9kgpbjs1bz8fs5387r5nip2
-FileSize: 552252

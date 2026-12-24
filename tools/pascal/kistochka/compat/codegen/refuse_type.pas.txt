@@ -1,9 +1,0 @@
-{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-program refuse_type;
-
-{$mode fpc}{$H-}{$J-}
-
-var A: LongInt;
-begin
-  A := 1 < 2
-end.

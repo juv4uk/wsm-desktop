@@ -1,5 +1,0 @@
-{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{$mode fpc}{$H-}
-program reject_ifdef_unterminated;
-{$IFDEF UNIX}
-begin end.

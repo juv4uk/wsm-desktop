@@ -1,8 +1,0 @@
-program refuse_paren_store;
-{ (X) := V без ^ - не мова: FPC відхиляє. }
-var
-  X: LongInt;
-begin
-  (X) := 1;
-  Halt(X);
-end.

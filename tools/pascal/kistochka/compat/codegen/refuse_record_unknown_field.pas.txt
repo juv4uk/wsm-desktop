@@ -1,8 +1,0 @@
-{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{$mode fpc}{$H-}
-program refuse_record_unknown_field;
-type TP = record X: LongInt; end;
-var P: TP;
-begin
-  P.Y := 1;
-end.

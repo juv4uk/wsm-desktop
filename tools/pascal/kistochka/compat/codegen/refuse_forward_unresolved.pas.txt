@@ -1,7 +1,0 @@
-{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{$mode fpc}{$H-}
-program refuse_forward_unresolved;
-procedure Missing; forward;
-begin
-  Missing;
-end.

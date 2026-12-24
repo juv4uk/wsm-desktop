@@ -1,8 +1,0 @@
-StorePath: /bazar/bazar-0.1.0-6d753a4
-NarHash: sha256:17sx4m68xd4r6kd03202skchjgsfd7sdhy2y6pir5cjdix03lxbd
-NarSize: 2636112
-References: 
-URL: nar/bazar-0.1.0-6d753a4.nar.xz
-Compression: xz
-FileHash: sha256:1vw1vbd6bsvl681q7bram0ymp70rxhb2mnzij3pjaf12yrspczcs
-FileSize: 604580

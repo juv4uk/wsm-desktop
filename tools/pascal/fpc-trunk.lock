@@ -1,6 +1,0 @@
-# SPDX-License-Identifier: LicenseRef-VOLNOSTI
-# FPC source pin consumed by the native FPC + Bazar package builder.
-format=1
-version=3.3.1
-repository=https://gitlab.com/juv4uk/source.git
-commit=4720c138a5d86132488bbcde0c652d6dbab4155e

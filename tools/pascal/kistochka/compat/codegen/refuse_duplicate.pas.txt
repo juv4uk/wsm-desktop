@@ -1,8 +1,0 @@
-{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-program refuse_duplicate;
-
-{$mode fpc}{$H-}{$J-}
-
-var A, a: LongInt;
-begin
-end.

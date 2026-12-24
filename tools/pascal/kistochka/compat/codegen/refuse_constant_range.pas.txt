@@ -1,7 +1,0 @@
-{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{$mode fpc}{$H-}
-program refuse_constant_range;
-var B: Byte;
-begin
-  B := 256;
-end.

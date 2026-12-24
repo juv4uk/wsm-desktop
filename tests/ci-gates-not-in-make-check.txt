@@ -1,8 +1,0 @@
-# SPDX-License-Identifier: LicenseRef-VOLNOSTI
-#
-# Сторожі, яких `make check` не бачить, із причиною. Список — борг, а не
-# дозвіл: застарілий запис валить tests/test-ci-gates-in-make-check.sh.
-scripts/check-domain-tables.sh — потребує теки з d1.lisp…d11.lisp; у репозиторії її немає
-scripts/check-fpc-encoding-policy.sh — потребує дерева джерел FPC (аргумент-тека), локально його немає
-scripts/check-integration-boundary.sh — потребує BASE/HEAD SHA і історії git, якої в робочій копії може не бути
-scripts/check-runner-runtime.sh — читає метадані раннера GitHub Actions, поза ним сенсу не має

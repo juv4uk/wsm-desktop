@@ -1,8 +1,0 @@
-{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{$mode fpc}{$H-}
-program refuse_deref_non_pointer;
-var I: LongInt;
-begin
-  I := 1;
-  I^ := 2;
-end.

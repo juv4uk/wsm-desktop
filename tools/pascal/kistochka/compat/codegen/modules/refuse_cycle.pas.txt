@@ -1,7 +1,0 @@
-{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{$mode fpc}{$H-}
-program refuse_cycle;
-uses kmod_cycle_a;
-begin
-  Ping;
-end.

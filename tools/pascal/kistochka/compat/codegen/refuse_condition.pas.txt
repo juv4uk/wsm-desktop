@@ -1,9 +1,0 @@
-{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-program refuse_condition;
-
-{$mode fpc}{$H-}{$J-}
-
-var A: LongInt;
-begin
-  if A then Halt(1)
-end.

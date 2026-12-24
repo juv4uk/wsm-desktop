@@ -1,5 +1,0 @@
-# SPDX-License-Identifier: LicenseRef-VOLNOSTI
-#
-# Сторожі, яких не кличе жоден workflow, із причиною. Список — борг, а не
-# дозвіл: застарілий запис валить tests/check-scripts-referenced.sh.
-scripts/check-domain-tables.sh — потребує теки з d1.lisp…d11.lisp; доменні таблиці приходять ззовні, у репозиторії їх немає

@@ -1,8 +1,0 @@
-{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{$mode fpc}{$H-}
-program refuse_bool_to_int;
-var I: LongInt; B: Boolean;
-begin
-  B := True;
-  I := B;
-end.

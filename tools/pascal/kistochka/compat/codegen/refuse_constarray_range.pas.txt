@@ -1,9 +1,0 @@
-{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{$mode fpc}{$H-}
-{$J-}
-program refuse_constarray_range;
-const
-  Bytes: array[0..0] of Byte = (256);
-begin
-  Halt(Bytes[0]);
-end.
