@@ -197,6 +197,7 @@ begin
   Err := Boot('01 06 01 60 01 7F 01 7F 03 03 02 00 00 ' +
     '07 07 01 03 72 75 6E 00 01 ' +
     '0A 10 02 07 00 20 00 41 01 6A 0B 06 00 20 00 10 00 0B', 8);
+  Check('direct leaf add: точний паливний модуль створено', Err = '');
   T := Run1('run', 41, R);
   Check('direct leaf add: точне паливо, лишається 1', (T = wtNone) and (R = 42) and (Inst.Fuel = 1));
 
@@ -204,6 +205,7 @@ begin
   Err := Boot('01 06 01 60 01 7F 01 7F 03 03 02 00 00 ' +
     '07 07 01 03 72 75 6E 00 01 ' +
     '0A 10 02 07 00 20 00 41 01 6A 0B 06 00 20 00 10 00 0B', 6);
+  Check('direct leaf add: обмежений паливний модуль створено', Err = '');
   T := Run1('run', 41, R);
   Check('direct leaf add: мале паливо зберігає wtFuel', (T = wtFuel) and (Inst.Fuel = 0));
 
