@@ -1158,7 +1158,19 @@ begin
       if AsmTokenIsWord(P, P.Current, 'name') then
       begin
         Advance(P);
-        Expect(P, tkString);
+        if P.Current.Kind <> tkString then
+          SetFailure(P, peUnexpectedToken)
+        else
+        begin
+          { Той самий span, що й у public name: кодогенератор звіряє
+            символ, бо зовнішніх символів власний образ не лінкує. }
+          if (P.Ast <> nil) and (NodeId <> KISTOCHKA_AST_NO_NODE) then
+          begin
+            P.Ast^.Nodes[NodeId].ExportNameOffset := P.Current.Offset;
+            P.Ast^.Nodes[NodeId].ExportNameLength := P.Current.Length;
+          end;
+          Advance(P);
+        end;
       end;
       Expect(P, tkSemicolon);
       Continue;
