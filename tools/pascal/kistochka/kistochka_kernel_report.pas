@@ -399,7 +399,7 @@ begin
   Total := 0;
   Assign(F, Path);
   {$I-} Reset(F, 1); {$I+}
-  if IOReadWholeFile <> 0 then Exit;
+  if IOResult <> 0 then Exit;
   SetLength(ReadWholeFile, ChunkBytes);
   repeat
     BlockRead(F, Buf, ChunkBytes, Got);
