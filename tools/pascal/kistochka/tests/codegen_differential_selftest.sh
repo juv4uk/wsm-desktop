@@ -11,14 +11,16 @@ LC_ALL=C.UTF-8; export LC_ALL
 # Кісточки, тож перевіряється сам рушій, а не можливості мови.
 #
 # Випадки:
-#   1. same          — однаковий stdout і код виходу: звірка проходить (код 0);
+#   1. same          — однаковий stdout, код виходу й створений файл: код 0;
 #   2. stdout        — інший stdout за того самого коду: FAIL і названа причина;
 #   3. exit          — той самий stdout, інший код виходу: FAIL із обома кодами;
 #   4. stderr        — інший stderr фікстури kernel_stderr_writeln: FAIL;
 #   5. stderr-quiet  — інший stderr звичайної фікстури: не вадить. Це межа
 #                      рушія, а не збіг: stderr звіряється лише для
 #                      kernel_stderr_writeln, де він частина контракту;
-#   6. empty         — тека без фікстур: FAIL, а не «нуль перевірок, усе гаразд».
+#   6. files         — той самий перелік файлів, інший вміст створеного: FAIL;
+#   7. files-set     — Кісточка створила зайвий файл: FAIL;
+#   8. empty         — тека без фікстур: FAIL, а не «нуль перевірок, усе гаразд».
 #
 # Наприкінці звіряється очікувана кількість випадків: якщо якийсь зник із
 # коду, це провал, а не «менше перевірок, усе гаразд».
@@ -52,6 +54,7 @@ cat > "$out" <<'PROGRAM'
 #!/bin/sh
 printf 'same stdout\n'
 printf 'same stderr\n' >&2
+printf 'same file bytes\n' > result.bin
 exit 7
 PROGRAM
 chmod +x "$out"
@@ -73,6 +76,8 @@ done
 [ -n "$out" ] || exit 64
 stdout='same stdout'
 stderr='same stderr'
+file_bytes='same file bytes'
+extra_file=''
 code=7
 case "${CODEGEN_TEST_MODE:-same}" in
   same) ;;
@@ -80,12 +85,16 @@ case "${CODEGEN_TEST_MODE:-same}" in
   exit) code=9 ;;
   stderr) stderr='different stderr' ;;
   stderr-quiet) stderr='different stderr' ;;
+  files) file_bytes='different file bytes' ;;
+  files-set) extra_file='extra.txt' ;;
   *) exit 65 ;;
 esac
 {
   printf '#!/bin/sh\n'
   printf "printf '%%s\\\\n' '%s'\n" "$stdout"
   printf "printf '%%s\\\\n' '%s' >&2\n" "$stderr"
+  printf "printf '%%s\\\\n' '%s' > result.bin\n" "$file_bytes"
+  [ -z "$extra_file" ] || printf "printf 'extra\\\\n' > %s\n" "$extra_file"
   printf 'exit %s\n' "$code"
 } > "$out"
 chmod +x "$out"
@@ -130,10 +139,12 @@ run_case stdout "$work/fixtures" stdout 1 'вивід у stdout різнитьс
 run_case exit "$work/fixtures" exit 1 'FPC повернув 7, Кісточка 9'
 run_case stderr "$work/fixtures-stderr" stderr 1 'вивід у stderr різниться'
 run_case stderr-quiet "$work/fixtures" stderr-quiet 0 'PASS: probe'
+run_case files "$work/fixtures" files 1 'вміст створеного файла ./result.bin різниться'
+run_case files-set "$work/fixtures" files-set 1 'набір створених файлів різниться'
 run_case empty "$work/fixtures-empty" same 1 'FAIL: немає прикладів'
 
-[ "$cases" -eq 6 ] || {
-  echo "FAIL: очікували 6 випадків, виконано $cases" >&2
+[ "$cases" -eq 8 ] || {
+  echo "FAIL: очікували 8 випадків, виконано $cases" >&2
   failed=$((failed + 1))
 }
 
@@ -141,4 +152,4 @@ run_case empty "$work/fixtures-empty" same 1 'FAIL: немає прикладі�
   echo "FAIL: рушій диференційної звірки не спіймав $failed розбіжностей" >&2
   exit 1
 }
-echo "PASS: рушій диференційної звірки ловить розбіжності stdout, коду виходу й stderr ($cases випадків)"
+echo "PASS: рушій диференційної звірки ловить розбіжності stdout, коду виходу, stderr і створених файлів ($cases випадків)"
