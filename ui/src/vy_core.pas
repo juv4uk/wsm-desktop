@@ -36,6 +36,7 @@ begin
     cmMenu: WmMenuToggle(Wm, Damage);
     cmDock: WmDockToggle(Wm, Damage);
     cmQuit: Wm.QuitRequested := True;
+    cmPowerOff, cmPowerReboot: WmPowerAsk(Wm, Action, Damage);
     cmAttention: WmAttentionOpen(Wm, Damage);
     cmActionSearch: WmActionSearchOpen(Wm, Damage);
     cmTaskMgr: WmTaskOpen(Wm, Damage);
@@ -243,6 +244,7 @@ begin
   WmSeedTake(Wm, Damage);
   WmFrameTake(Wm, Damage);
   WmDashTake(Wm, Damage);
+  WmPowerTake(Wm, Damage);
   WmServicesTake(Wm, Damage);
   WmSystemTake(Wm, Damage);
   WmDedicationTake(Wm, Damage);
