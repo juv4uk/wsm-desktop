@@ -663,6 +663,7 @@ kistochka-selftest: kistochka/kistochka.lpr kistochka/tests/source_buffer_lifeti
 	$(FPC) $(FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -Fukistochka -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -okistochka-kernel-report kistochka/kistochka_kernel_report.pas
 	../../build/fpc/kistochka-test/kistochka-kernel-report ../../kernel/src ../../kernel ../../ui/src
 	sh kistochka/tests/selfbuild_report.sh ../../build/fpc/kistochka-test/kistochka-kernel-report ../../build/fpc/kistochka-test/kistochka kistochka
+	sh kistochka/tests/selfbuild_report_selfhost.sh ../../build/fpc/kistochka-test/kistochka-kernel-report ../../build/fpc/kistochka-test/kistochka kistochka
 	sh kistochka/tests/report_repeat.sh ../../build/fpc/kistochka-test/kistochka-kernel-report kistochka/tests/repeat_report
 	sh kistochka/tests/selfbuild_stage_chain.sh ../../build/fpc/kistochka-test/kistochka kistochka $(FPC) $(FPCFLAGS)
 	$(FPC) $(FPCFLAGS) -owsw-koi8u-selftest koi8u_selftest.pas
@@ -687,6 +688,7 @@ kistochka-selfbuild-report: kistochka/kistochka.lpr kistochka/kistochka_kernel_r
 	$(FPC) $(KISTOCHKA_FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -Fukistochka -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -okistochka kistochka/kistochka.lpr
 	$(FPC) $(FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -Fukistochka -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -okistochka-kernel-report kistochka/kistochka_kernel_report.pas
 	sh kistochka/tests/selfbuild_report.sh ../../build/fpc/kistochka-test/kistochka-kernel-report ../../build/fpc/kistochka-test/kistochka kistochka
+	sh kistochka/tests/selfbuild_report_selfhost.sh ../../build/fpc/kistochka-test/kistochka-kernel-report ../../build/fpc/kistochka-test/kistochka kistochka
 
 fpc-diagnostics-selftest: wsm_fpc_diagnostics.pas wsm_fpc_diagnostics_selftest.pas
 	$(FPC) $(FPCFLAGS) -owsw-fpc-diagnostics-selftest wsm_fpc_diagnostics_selftest.pas
