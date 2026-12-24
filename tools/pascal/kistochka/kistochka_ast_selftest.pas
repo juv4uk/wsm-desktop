@@ -47,6 +47,15 @@ begin
 end;
 
 
+{ Лічильник у 32 біти переповнюється кожні кілька секунд, тож різницю беремо
+  за модулем: з перевіркою меж (-Cr) вона інакше падала помилкою 201. }
+function TicksSince(Started: LongWord): LongWord;
+begin
+{$PUSH}{$R-}{$Q-}
+  Result := LongWord(Ticks - Started);
+{$POP}
+end;
+
 function BenchmarkArena: LongInt;
 const
   ArenaNodes = 4096;
@@ -60,7 +69,7 @@ begin
   Started := Ticks;
   for I := 1 to InitIterations do
     AstInit(Arena, 0);
-  InitElapsed := Ticks - Started;
+  InitElapsed := TicksSince(Started);
 
   AstInit(Arena, 0);
   for I := 1 to ArenaNodes do
@@ -73,7 +82,7 @@ begin
   for I := 1 to ValidateIterations do
     if not AstValidate(Arena) then
       Exit;
-  ValidateElapsed := Ticks - Started;
+  ValidateElapsed := TicksSince(Started);
 
   WriteLn('AST_ARENA_BENCH init_iterations=', InitIterations,
     ' init_total_tsc=', InitElapsed,
