@@ -4,14 +4,14 @@
 
   Що є: зупинка й скидання контролера, кільця команд і подій, скидання портів,
   USB-хаби (живлення й скидання їхніх портів, маршрут і транслятор у контексті слота),
-  слот і адреса пристрою, дескриптори, SET_CONFIGURATION, SET_PROTOCOL,
+  слот і адреса пристрою, дескриптори, SET_CONFIGURATION, SET_PROTOCOL і SET_IDLE,
   interrupt IN ендпоінт і приймання звітів опитуванням. Перед скиданням
   контролер забирається від BIOS (USB Legacy Support, xHCI 4.22.1 і 7.1).
 
   Чого нема (межі, а не вади):
     * переривань xHCI: кільце подій опитується з головного циклу;
     * гарячого підключення: порти, і хабів теж, оглядаються один раз на старті;
-    * складених пристроїв: береться перший boot-інтерфейс пристрою;
+    * власного стану на кожну клавіатуру: дві, натиснуті водночас, ділять один стан у ядрі;
     * відновлення після stall: ендпоінт із помилкою більше не опитується.
 
   Модуль не знає ні про PCI, ні про таблиці сторінок: MMIO і DMA-сторінки дає
@@ -27,7 +27,8 @@ uses
   wsm_xhci;
 
 const
-  XhciMaxHid = 4;            { скільки HID-пристроїв обслуговуємо }
+  XhciMaxHid = 6;            { скільки boot-інтерфейсів обслуговуємо; приймач ~клавіатура й
+                               миша~ це два }
   XhciMaxHubs = 4;           { скільки USB-хабів оглядаємо }
   XhciMaxHubPorts = 15;      { стільки вміщає один рівень маршруту }
   XhciMaxDepth = 5;          { стільки хабів поспіль дозволяє маршрут (USB 3.x 8.9) }
@@ -303,6 +304,12 @@ const
   PgDevices = XhciFixedPages + XhciMaxScratch;
 
 type
+  TBootIface = record
+    Kind, Iface, Address, BInterval: Byte;
+    MaxPacket: Word;
+  end;
+  TBootList = array[0..XhciMaxHid - 1] of TBootIface;
+
   PDWords = ^TDWords;
   TDWords = array[0..1023] of LongWord;
 
@@ -683,19 +690,22 @@ begin
   Result := True;
 end;
 
-{ Шукає в дескрипторі конфігурації перший boot-інтерфейс з interrupt IN. }
-function FindBootInterface(P: PByte; Total: LongWord; out Kind, Iface: Byte;
-  out Address: Byte; out MaxPacket: Word; out BInterval: Byte): Boolean;
+{ Усі boot-інтерфейси з interrupt IN: у приймача клавіатури з мишею їх два. Повертає, скільки
+  знайдено, не більше XhciMaxHid. }
+function FindBootInterfaces(P: PByte; Total: LongWord; out List: TBootList): LongInt;
 var
   Off, Len, DescType: LongWord;
-  Current: Byte;
+  Current, Iface, Address: Byte;
+  MaxPacket: Word;
+  I: LongInt;
+  Taken: Boolean;
 begin
-  Result := False;
-  Kind := 0;
+  Result := 0;
+  FillChar(List, SizeOf(List), 0);
   Current := 0;
   Iface := 0;
   Off := 0;
-  while Off + 2 <= Total do
+  while (Off + 2 <= Total) and (Result < XhciMaxHid) do
   begin
     Len := P[Off];
     DescType := P[Off + 1];
@@ -714,11 +724,23 @@ begin
     else if (DescType = 5) and (Len >= 7) and (Current <> 0) and
       ((P[Off + 2] and $80) <> 0) and ((P[Off + 3] and 3) = 3) then
     begin
-      Kind := Current;
       Address := P[Off + 2];
       MaxPacket := (Word(P[Off + 4]) or (Word(P[Off + 5]) shl 8)) and $7FF;
-      BInterval := P[Off + 6];
-      Exit(MaxPacket > 0);
+      { Двом інтерфейсам один ендпоінт не належить: зіпсований дескриптор. }
+      Taken := False;
+      for I := 0 to Result - 1 do
+        if (List[I].Address and $0F) = (Address and $0F) then
+          Taken := True;
+      if (MaxPacket > 0) and ((Address and $0F) <> 0) and (not Taken) then
+      begin
+        List[Result].Kind := Current;
+        List[Result].Iface := Iface;
+        List[Result].Address := Address;
+        List[Result].MaxPacket := MaxPacket;
+        List[Result].BInterval := P[Off + 6];
+        Inc(Result);
+        Current := 0;
+      end;
     end;
     Inc(Off, Len);
   end;
@@ -946,27 +968,29 @@ begin
   Result := True;
 end;
 
-{ Увесь шлях від увімкненого порту до готового пристрою. Обидва прапорці False без помилки
-  означають «пристрій є, але він не boot-клавіатура, не миша й не хаб». }
+{ Увесь шлях від увімкненого порту до готового пристрою. HidCount це скільки boot-інтерфейсів
+  налаштовано (у Devices, починаючи з DeviceCount). Нуль і не хаб без помилки означає «пристрій
+  є, але він не boot-клавіатура, не миша й не хаб». }
 function ConfigureDevice(var H: TXhciHid; Slot: LongWord; const Path: TXhciPath;
-  out IsHid, IsHub: Boolean; out PowerMs: LongWord): Boolean;
+  out HidCount: LongInt; out IsHub: Boolean; out PowerMs: LongWord): Boolean;
 var
   D: ^TXhciHidDevice;
   Base: LongWord;
-  Output, Input, Buffer, IntRing: TXhciPage;
+  Output, Input, Buffer: TXhciPage;
   Ctl, SlotCtx: PDWords;
-  Total, Dummy: LongWord;
-  Kind, Iface, Address, BInterval, Config, DevClass: Byte;
-  MaxPacket: Word;
+  Total, Dummy, Flags, Top, Dci: LongWord;
+  Config, DevClass, AddrIn, AddrOut: Byte;
+  PacketIn, PacketOut: Word;
+  List: TBootList;
+  Found, I: LongInt;
 begin
   Result := False;
-  IsHid := False;
+  HidCount := 0;
   IsHub := False;
   PowerMs := 0;
   Base := PgDevices + LongWord(H.SetsUsed) * XhciPagesPerHid;
   Output := H.Pages[Base];
   Input := H.Pages[PgInput];
-  IntRing := H.Pages[Base + 2];
   Buffer := H.Pages[Base + 3];
   if not DescribeDevice(H, Slot, Path, Output, H.Pages[Base + 1], Input, Buffer, Total,
     Config, DevClass) then
@@ -982,52 +1006,78 @@ begin
     Exit(True);
   end;
 
-  if not FindBootInterface(Buffer.Virt, Total, Kind, Iface, Address, MaxPacket, BInterval) then
+  Found := FindBootInterfaces(Buffer.Virt, Total, List);
+  if Found = 0 then
   begin
     { Накопичувач налаштовуємо окремо, після HID: у нього свої сторінки. }
     if (H.Storage.Port = 0) and
-       FindStorageInterface(Buffer.Virt, Total, Address, Config, MaxPacket, MaxPacket) then
+       FindStorageInterface(Buffer.Virt, Total, AddrIn, AddrOut, PacketIn, PacketOut) then
     begin
       H.Storage.Port := Path.RootPort;
       H.Storage.Path := Path;
     end;
     Exit(True);
   end;
-  if H.DeviceCount >= XhciMaxHid then
+  { Кожен інтерфейс займає місце пристрою й набір сторінок. }
+  if Found > XhciMaxHid - H.DeviceCount then
+    Found := XhciMaxHid - H.DeviceCount;
+  if Found > XhciDeviceSets - H.SetsUsed then
+    Found := XhciDeviceSets - H.SetsUsed;
+  if Found <= 0 then
     Exit(True);
 
   if not ControlTransfer(H, Slot, Buffer, $00, 9, Config, 0, 0) then
     Exit;
   { SET_PROTOCOL: boot (0). Без цього пристрій шле власний формат звіту. }
-  if not ControlTransfer(H, Slot, Buffer, $21, $0B, 0, Iface, 0) then
-    Exit;
-
-  D := @H.Devices[H.DeviceCount];
-  RingInit(D^.Ring, IntRing);
-  D^.Kind := Kind;
-  D^.Slot := Byte(Slot);
-  D^.Port := Path.RootPort;
-  D^.Route := Path.Route;
-  D^.Speed := Path.Speed;
-  D^.Dci := Byte((Address and $0F) * 2 + 1);
-  D^.RequestBytes := MaxPacket;
-  if D^.RequestBytes > 64 then
-    D^.RequestBytes := 64;
-  D^.Buffer := Buffer;
+  for I := 0 to Found - 1 do
+    if not ControlTransfer(H, Slot, Buffer, $21, $0B, 0, List[I].Iface, 0) then
+      Exit;
 
   ZeroPage(Input);
+  Flags := 1;
+  Top := 0;
+  for I := 0 to Found - 1 do
+  begin
+    D := @H.Devices[H.DeviceCount + I];
+    Base := PgDevices + LongWord(H.SetsUsed + I) * XhciPagesPerHid;
+    RingInit(D^.Ring, H.Pages[Base + 2]);
+    D^.Kind := List[I].Kind;
+    D^.Slot := Byte(Slot);
+    D^.Port := Path.RootPort;
+    D^.Route := Path.Route;
+    D^.Speed := Path.Speed;
+    Dci := (List[I].Address and $0F) * 2 + 1;
+    D^.Dci := Byte(Dci);
+    D^.RequestBytes := List[I].MaxPacket;
+    if D^.RequestBytes > 64 then
+      D^.RequestBytes := 64;
+    D^.Buffer := H.Pages[Base + 3];
+    Flags := Flags or (LongWord(1) shl Dci);
+    if Dci > Top then
+      Top := Dci;
+    FillEndpoint(Context(H, Input, Dci + 1), 7, List[I].MaxPacket,
+      EndpointInterval(Path.Speed, List[I].BInterval), List[I].MaxPacket, List[I].MaxPacket,
+      D^.Ring);
+  end;
   Ctl := Context(H, Input, 0);
-  Ctl^[1] := 1 or (LongWord(1) shl D^.Dci);
+  Ctl^[1] := Flags;
   SlotCtx := Context(H, Input, 1);
   { Слот копіюється з вихідного контексту; змінюється лише число записів. }
   Move(Context(H, Output, 0)^, SlotCtx^, 16);
-  SlotCtx^[0] := (SlotCtx^[0] and $07FFFFFF) or (LongWord(D^.Dci) shl 27);
-  FillEndpoint(Context(H, Input, LongWord(D^.Dci) + 1), 7, MaxPacket,
-    EndpointInterval(Path.Speed, BInterval), MaxPacket, MaxPacket, D^.Ring);
+  SlotCtx^[0] := (SlotCtx^[0] and $07FFFFFF) or (Top shl 27);
   if not Command(H, TrbConfigureEndpoint, Input.Phys, Slot, Dummy) then
     Exit;
 
-  IsHid := True;
+  { SET_IDLE 0: клавіатура шле звіт лише на зміну. Інакше та, що мовчить, повторює порожній звіт
+    і «відпускає» клавіші іншої. Запит необов'язковий: відмову не рахуємо, і він останній, бо
+    після STALL ендпоінт 0 цього пристрою вже не працює. }
+  for I := 0 to Found - 1 do
+    if List[I].Kind = XhciKindKeyboard then
+      if not ControlTransfer(H, Slot, Buffer, $21, $0A, 0, List[I].Iface, 0) then
+        Break;
+  H.LastError := xhNone;
+
+  HidCount := Found;
   Result := True;
 end;
 
@@ -1045,7 +1095,8 @@ function ScanHub(var H: TXhciHid; Index: LongWord): Boolean; forward;
 function AttachDevice(var H: TXhciHid; const Path: TXhciPath): Boolean;
 var
   Slot, Dummy, PowerMs: LongWord;
-  IsHid, IsHub: Boolean;
+  IsHub: Boolean;
+  HidCount, I: LongInt;
 begin
   Result := True;
   if H.SetsUsed >= XhciDeviceSets then
@@ -1060,15 +1111,17 @@ begin
     Inc(H.PortFailures);
     Exit;
   end;
-  if ConfigureDevice(H, Slot, Path, IsHid, IsHub, PowerMs) and (IsHid or IsHub) then
+  if ConfigureDevice(H, Slot, Path, HidCount, IsHub, PowerMs) and ((HidCount > 0) or IsHub) then
   begin
-    Inc(H.SetsUsed);
-    if IsHid then
+    if HidCount > 0 then
     begin
-      H.Devices[H.DeviceCount].Alive := True;
-      Inc(H.DeviceCount);
+      for I := 0 to HidCount - 1 do
+        H.Devices[H.DeviceCount + I].Alive := True;
+      Inc(H.DeviceCount, HidCount);
+      Inc(H.SetsUsed, HidCount);
       Exit;
     end;
+    Inc(H.SetsUsed);
     { Живлення всім портам хаба одразу, потім одна пауза. }
     for Dummy := 1 to H.Hubs[H.HubCount - 1].Ports do
       HubPortFeature(H, H.HubCount - 1, Dummy, HubReqSetFeature, HubPortPowerFeature);
