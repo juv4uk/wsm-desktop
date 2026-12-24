@@ -7855,7 +7855,13 @@ begin
   Emit($59);                             { pop rcx: адреса слота }
   Emit3($48, $85, $C0);                  { test rax, rax }
   SkipNeg := Jump($0F, $89);             { jns: довжина >= 0 }
-  Emit2($31, $C0);                       { xor eax, eax }
+  { Від'ємна довжина динамічного масиву - Runtime error 201 (ERangeError),
+    як у FPC: SetLength(A, -1) там не затискається до нуля, а завершує
+    програму кодом 201. Для рядків (AnsiString/ShortString) FPC, навпаки,
+    дає порожній рядок - ці гілки лишаються зі своїм затиском. }
+  Emit($B8);                             { mov eax, 201 }
+  EmitNumber(201, 4);
+  EmitExit;
   Land(SkipNeg);
   Emit3($48, $89, $C6);                  { mov rsi, rax: нова довжина }
   Emit3($48, $89, $CF);                  { mov rdi, rcx: адреса слота }
