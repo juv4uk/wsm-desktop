@@ -639,6 +639,9 @@ jobs:
       - name: K6 текст про диск для вікна «Система», самотест
         run: build/fpc/wsm_block_info_selftest
 
+      - name: Залізо для вікна «Залізо», самотест
+        run: build/fpc/wsm_hwinfo_selftest
+
       - name: K6 реєстр дисків для вікна «Диски», самотест
         run: build/fpc/wsm_disk_list_selftest
 
