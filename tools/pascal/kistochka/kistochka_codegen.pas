@@ -6486,15 +6486,29 @@ begin
         Land(NilJump);
       end;
     end
-    else if (Inner >= 0) and (Tree^.Nodes[Inner].Kind = akIndexExpression) then
+    else if (Inner >= 0) and (Tree^.Nodes[Inner].Kind in
+      [akIndexExpression, akFieldExpression]) then
     begin
       Designator(Inner, D2, Writable);
       if Failure <> ceNone then
         Exit;
-      { Елемент масиву AnsiString (`Length(A[K])`): Designator лишає в rax
-        адресу місця, де лежить вказівник на дані, тож довжина - у заголовку
-        за ним, як у змінної. Без цієї гілки такий Length відмовляв
-        ceUnsupported, хоч той самий Length над змінною працював. }
+      { Елемент масиву (`Length(A[K])`) або поле запису (`Length(R.Items)`):
+        Designator лишає в rax адресу місця, де лежить значення, тож довжина -
+        у заголовку за вказівником динамічного масиву чи AnsiString, як у
+        змінної. Без цієї гілки Length над полем-масивом відмовляв
+        ceUnsupported (стіна ui/src/vy_os.pas:289, `Length(S.Items)`), хоч той
+        самий Length над змінною працював. }
+      if (D2 >= 0) and IsDynArrayDesc[D2] then
+      begin
+        EmitLoadAtRax(ttInt64);              { mov rax, [rax]: вказівник на дані }
+        Emit3($48, $85, $C0);                { test rax, rax }
+        NilJump := Jump($0F, $84);           { je: nil - порожній }
+        Emit4($48, $8B, $40, $F8);           { mov rax, [rax-8] }
+        Land(NilJump);
+        Result := ExprOfType(ttLongInt);
+        Result.IsConst := False;
+        Exit;
+      end;
       if (D2 >= 0) and IsAnsiDesc(D2) then
       begin
         AnsiStr := True;
