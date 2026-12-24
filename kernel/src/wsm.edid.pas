@@ -1,9 +1,12 @@
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 { Рідна роздільність монітора з EDID: перший детальний опис таймінгу базового
   блоку. Чиста функція: ні прошивки, ні пам'яті ядра. Використовує її лише
   завантажувач. }
 unit wsm.edid;
 
 {$mode objfpc}
+{$CODEPAGE UTF8}
 
 interface
 
