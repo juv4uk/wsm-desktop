@@ -75,12 +75,6 @@ on:
 permissions:
   contents: read
 
-# Новий пуш у PR скасовує запуски попереднього: черга runner не росте.
-# Пуші в main не скасовуються, бо кожен коміт лишає свій доказ.
-concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.sha }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
-
 jobs:
   build:
     name: Compile Pascal programs with FPC 3.3.1
