@@ -562,8 +562,8 @@ end;
 function ProbeCodegen(const Dir, SourcePath: string; Source: PChar;
   SourceLength: LongInt;
   var Arena: TAstArena; Root: TAstNodeId; IsProgram: Boolean;
-  out Error: TCodeError; out ErrorOffset, ErrorModule: LongInt;
-  out ErrorSource: string; out ErrorLine: LongInt): Boolean;
+  var Error: TCodeError; var ErrorOffset, ErrorModule: LongInt;
+  var ErrorSource: string; var ErrorLine: LongInt): Boolean;
 var
   Modules: TModuleList;
   ProgramRoot: TAstNodeId;
