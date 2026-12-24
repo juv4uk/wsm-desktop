@@ -38,6 +38,7 @@ uses
   vy_desk_app,
   wsm.acpi,
   wsm.kernel_power,
+  wsm.vmx,
   wsm.input,
   wsm.bootinfo;
 
@@ -271,6 +272,9 @@ begin
   WsmKernelIrqEnablePs2;
   Say('WSM-K1 INPUT=READY'#10);
   ReportNullPage;
+
+  { Гіпервізор, етап 1: після обробників винятків, щоб збій був видно. }
+  WsmKernelVmxProbe(SavedBootInfo);
 
   { K6: VirtIO-диск. Після встановлення обробників винятків, щоб збій був видно маркером
     WSM-EXCEPTION, а не мовчазним перезапуском. Відмова проби не зупиняє ядро. }

@@ -1001,6 +1001,14 @@ jobs:
           retention-days: 14
           if-no-files-found: warn
 
+      - name: Гіпервізор, порожній гість VMX (без VT-x і з ним, якщо є KVM)
+        run: |
+          set -euo pipefail
+          image="$RUNNER_TEMP/power-kernel/wsm-k0-uefi.img"
+          test -s "$image"
+          if [ -e /dev/kvm ]; then sudo chmod 666 /dev/kvm; fi
+          bash kernel/qemu-vmx.sh "$image" "$RUNNER_TEMP/vmx-evidence"
+
       - name: Type and move over USB (xHCI) and check the markers
         run: |
           set -euo pipefail
