@@ -89,6 +89,8 @@ function WsmKernelKomoraHomeSeed(const Name: AnsiString; Data: Pointer;
 { Записати файл у наявний пакет wsm.home; інші файли пакета лишаються. }
 function WsmKernelKomoraHomeWrite(const Name: AnsiString; Data: Pointer;
   Len: LongWord): Integer;
+{ Видалити один файл пакета wsm.home. }
+function WsmKernelKomoraHomeRemove(const Name: AnsiString): Integer;
 
 implementation
 
@@ -545,6 +547,28 @@ begin
   Result := HomeRoot(Key, Root);
   if Result = KmOk then
     Result := PutAndReopen(Key, Name, Data, Len);
+end;
+
+function WsmKernelKomoraHomeRemove(const Name: AnsiString): Integer;
+var
+  Key: TKmHash;
+  Root: TKmBlockPtr;
+  Reopened: Integer;
+begin
+  if (not WsmKernelKomoraStateWritable) or (Name = '') then
+    Exit(KmErrNoVolume);
+  Result := HomeRoot(Key, Root);
+  if Result <> KmOk then
+    Exit;
+  Result := KmRemoveFile(Volume, @WriteBlockToSectors, @FlushSectors, Key,
+    @Name[1], Length(Name), CommitWork);
+  { Як і після запису: далі читаємо те, що справді на диску. }
+  VolumeOpen := False;
+  Reopened := KmOpen(Volume, @WsmKomoraReadBlockFromSectors, @Source,
+    Source.SectorCount div 8);
+  VolumeOpen := Reopened = KmOk;
+  if Result = KmOk then
+    Result := Reopened;
 end;
 
 end.
