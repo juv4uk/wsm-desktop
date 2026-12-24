@@ -694,7 +694,7 @@ jobs:
 
       - name: Читання RSDP зі структури завантажувача, самотест
         run: build/fpc/wsm_bootinfo_selftest
- 
+
       - name: Версіонований BootInfo v1, заголовок і межі карти пам'яті
         run: build/fpc/wsm_bootinfo_contract_selftest
 
