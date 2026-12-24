@@ -26,6 +26,10 @@ var
   RootId, ParentA, ParentB, BinaryId, LeftId, RightId: TAstNodeId;
   MiddleId, LeafId, NodeId: TAstNodeId;
   FarId: TAstNodeId;
+  FuzzSeed: LongWord;
+  FuzzDisagreements: LongInt;
+  FuzzAccepted: LongInt;
+  FuzzRejected: LongInt;
   I: LongInt;
   Checks: LongInt = 0;
   Failures: LongInt = 0;
@@ -395,6 +399,239 @@ begin
   Check('span за кінцем джерела відхиляється', not AstValidate(Arena));
 end;
 
+{ --- Диференційний фуз зіпсованої арени --- }
+
+{ Випадкова арена будується через сам API, тоді кілька полів-посилань
+  псуються навмання, і AstValidate звіряється з наївним еталоном
+  RefValidate. Еталон навмисно простий і повільний: повний обхід ланцюжка
+  предків і ланцюжка дітей з лічильником кроків, без спільного стану з
+  AstValidate. Розбіжність означає або ваду в перевірці, або ваду в
+  еталоні. Падіння процесу під -Cr означає читання за межами арени.
+  Генератор детермінований (LCG на 16 бітах), тож FPC-збірка й збірка
+  Кісточкою дають той самий вивід. }
+
+function NextRand: LongInt;
+begin
+  FuzzSeed := (FuzzSeed * 25173 + 13849) mod 65536;
+  NextRand := FuzzSeed;
+end;
+
+{ Наївний еталон контракту AstValidate. Масиви тут на 16 вузлів, бо фуз
+  будує не більше шести вузлів і не псує Count вище за 12. }
+function RefValidate(const A: TAstArena): Boolean;
+var
+  I, C, Anc, Steps, NonRoot, Seen, Last: LongInt;
+  ChildSeen: array[0..15] of Boolean;
+begin
+  RefValidate := False;
+  if (A.Error <> aeNone) or (A.Count < 0) or (A.Count > 16) or
+     (A.SourceLength < 0) then
+    Exit;
+
+  for I := 0 to A.Count - 1 do
+    ChildSeen[I] := False;
+
+  NonRoot := 0;
+  Seen := 0;
+
+  for I := 0 to A.Count - 1 do
+  begin
+    if (A.Nodes[I].StartOffset < 0) or
+       (A.Nodes[I].EndOffset < A.Nodes[I].StartOffset) or
+       (A.Nodes[I].EndOffset > A.SourceLength) then
+      Exit;
+
+    if A.Nodes[I].ExportNameOffset = -1 then
+    begin
+      if A.Nodes[I].ExportNameLength <> 0 then
+        Exit;
+    end
+    else if (A.Nodes[I].Kind <> akRoutineDeclaration) or
+            (A.Nodes[I].ExportNameOffset < 0) or
+            (A.Nodes[I].ExportNameLength < 2) or
+            (A.Nodes[I].ExportNameOffset > A.SourceLength -
+              A.Nodes[I].ExportNameLength) then
+      Exit;
+
+    if (A.Nodes[I].Parent <> KISTOCHKA_AST_NO_NODE) and
+       ((A.Nodes[I].Parent < 0) or (A.Nodes[I].Parent >= A.Count)) then
+      Exit;
+
+    if (A.Nodes[I].FirstChild = KISTOCHKA_AST_NO_NODE) <>
+       (A.Nodes[I].LastChild = KISTOCHKA_AST_NO_NODE) then
+      Exit;
+
+    if A.Nodes[I].Parent = KISTOCHKA_AST_NO_NODE then
+    begin
+      if A.Nodes[I].NextSibling <> KISTOCHKA_AST_NO_NODE then
+        Exit;
+    end
+    else
+      NonRoot := NonRoot + 1;
+  end;
+
+  { Кожен ланцюжок предків мусить скінчитися на NO_NODE, а не зациклитися. }
+  for I := 0 to A.Count - 1 do
+  begin
+    Anc := I;
+    Steps := 0;
+    while Anc <> KISTOCHKA_AST_NO_NODE do
+    begin
+      if (Anc < 0) or (Anc >= A.Count) then
+        Exit;
+      if Steps > A.Count then
+        Exit;
+      Anc := A.Nodes[Anc].Parent;
+      Steps := Steps + 1;
+    end;
+  end;
+
+  { Ланцюжки дітей: кожен вузол рівно в одному ланцюжку, останній
+    збігається з LastChild. }
+  for I := 0 to A.Count - 1 do
+  begin
+    C := A.Nodes[I].FirstChild;
+    Last := KISTOCHKA_AST_NO_NODE;
+    Steps := 0;
+    while C <> KISTOCHKA_AST_NO_NODE do
+    begin
+      if (C < 0) or (C >= A.Count) then
+        Exit;
+      if A.Nodes[C].Parent <> I then
+        Exit;
+      if ChildSeen[C] then
+        Exit;
+      ChildSeen[C] := True;
+      Seen := Seen + 1;
+      Last := C;
+      C := A.Nodes[C].NextSibling;
+      Steps := Steps + 1;
+      if Steps > A.Count then
+        Exit;
+    end;
+    if Last <> A.Nodes[I].LastChild then
+      Exit;
+  end;
+
+  if Seen <> NonRoot then
+    Exit;
+
+  RefValidate := True;
+end;
+
+{ Випадкове дерево через сам API. Вузли створюються підряд, тоді id
+  перемішуються, і кожен наступний приєднується до випадкового вже
+  приєднаного. Через перемішування батько може стояти й далі по масиву —
+  саме та форма, у якій обхід предків у #3238 читав за межами арени:
+  коли батько має менший id, його ланцюжок дітей перевіряється раніше й
+  відмова трапляється до небезпечного читання. }
+procedure BuildRandomArena;
+var
+  N, K, P, Pick, Tmp: LongInt;
+  Order: array[0..7] of LongInt;
+begin
+  AstInit(Arena, 64);
+  N := 2 + NextRand mod 5;
+  for K := 0 to N - 1 do
+  begin
+    Order[K] := K;
+    NodeId := AstNewNode(Arena, akBlock, 0, 1 + NextRand mod 8, 0, 0);
+  end;
+  for K := 1 to N - 1 do
+  begin
+    Pick := NextRand mod (K + 1);
+    Tmp := Order[K];
+    Order[K] := Order[Pick];
+    Order[Pick] := Tmp;
+  end;
+  for K := 1 to N - 1 do
+  begin
+    P := NextRand mod K;
+    AstAppendChild(Arena, Order[P], Order[K]);
+  end;
+end;
+
+function FuzzValue(N: LongInt): LongInt;
+var
+  Pick: LongInt;
+begin
+  Pick := NextRand mod 9;
+  case Pick of
+    0: FuzzValue := KISTOCHKA_AST_NO_NODE;
+    1: FuzzValue := -2;
+    2: FuzzValue := N;
+    3: FuzzValue := N + 1;
+    4: FuzzValue := N + 500;
+    5: FuzzValue := NextRand mod N;
+    6: FuzzValue := KISTOCHKA_AST_MAX_NODES;
+    7: FuzzValue := KISTOCHKA_AST_MAX_NODES * 1000;
+  else
+    FuzzValue := -3;
+  end;
+end;
+
+procedure MutateArena;
+var
+  M, Mutations, N, I, Field, Value: LongInt;
+begin
+  N := Arena.Count;
+  Mutations := 1 + NextRand mod 3;
+  for M := 1 to Mutations do
+  begin
+    I := NextRand mod N;
+    Field := NextRand mod 7;
+    Value := FuzzValue(N);
+    case Field of
+      0: Arena.Nodes[I].Parent := Value;
+      1: Arena.Nodes[I].FirstChild := Value;
+      2: Arena.Nodes[I].LastChild := Value;
+      3: Arena.Nodes[I].NextSibling := Value;
+      4: Arena.Nodes[I].StartOffset := Value;
+      5: Arena.Nodes[I].EndOffset := Value;
+    else
+      { Count лишається в межах еталонних масивів. }
+      if (Value >= 0) and (Value <= 12) then
+        Arena.Count := Value;
+    end;
+  end;
+end;
+
+procedure TestCorruptArenaFuzz;
+const
+  Iterations = 20000;
+var
+  Iter: LongInt;
+  Got, Expect: Boolean;
+begin
+  FuzzSeed := 20261224;
+  FuzzDisagreements := 0;
+  FuzzAccepted := 0;
+  FuzzRejected := 0;
+
+  for Iter := 1 to Iterations do
+  begin
+    BuildRandomArena;
+    MutateArena;
+    Got := AstValidate(Arena);
+    Expect := RefValidate(Arena);
+    if Got then
+      FuzzAccepted := FuzzAccepted + 1
+    else
+      FuzzRejected := FuzzRejected + 1;
+    if Got <> Expect then
+      FuzzDisagreements := FuzzDisagreements + 1;
+  end;
+
+  Check('фуз зіпсованої арени: AstValidate збігається з еталоном',
+    FuzzDisagreements = 0);
+  Check('фуз зіпсованої арени: обидві відповіді справді бувають',
+    (FuzzAccepted > 0) and (FuzzRejected > 0));
+  WriteLn('AST_CORRUPT_FUZZ iterations=', Iterations,
+    ' accepted=', FuzzAccepted,
+    ' rejected=', FuzzRejected,
+    ' disagreements=', FuzzDisagreements);
+end;
+
 procedure TestInvalidSpan;
 begin
   AstInit(Arena, 10);
@@ -469,6 +706,7 @@ begin
   TestCorruptChildLinks;
   TestCorruptSiblingLinks;
   TestCorruptArenaHeader;
+  TestCorruptArenaFuzz;
   TestInvalidSpan;
   TestCapacity;
   TestBadInitialization;
