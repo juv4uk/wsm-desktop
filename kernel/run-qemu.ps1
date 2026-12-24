@@ -178,4 +178,9 @@ if ($FullScreen) {
     $view += '-full-screen'
     Write-Host 'Повний екран: Ctrl+Alt+F вихід, Ctrl+Alt+G відпустити мишу.'
 }
-& $Qemu -name 'Vyshnia H170' @firmware @machine @stateDrive @control @view -rtc base=localtime -serial stdio
+# Перезавантаження з прискоренням WHPX вішає гостя всередині QEMU. Тому QEMU на нього
+# завершується (-no-reboot), а запускач стартує машину знову, якщо ядро про це просило.
+do {
+    & $Qemu -name 'Vyshnia H170' @firmware @machine @stateDrive @control @view -rtc base=localtime -no-reboot -serial stdio |
+        Tee-Object -Variable serial
+} while ($serial -match 'WSM-POWER action=reboot requested')
