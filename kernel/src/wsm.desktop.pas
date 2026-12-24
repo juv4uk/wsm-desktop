@@ -194,14 +194,16 @@ var
   Found: TDirList;
 
 function Collect(Context: Pointer; const E: TKmDirEntry): Boolean;
+var
+  List: PDirList;
 begin
-  with PDirList(Context)^ do
-  begin
-    if Count > High(Items) then
-      Exit(False);
-    Items[Count] := E;
-    Inc(Count);
-  end;
+  { Без `with`: Кісточка його не розбирає, а переписати тут простіше, ніж
+    розширювати мову (#2760). Семантика та сама. }
+  List := PDirList(Context);
+  if List^.Count > High(List^.Items) then
+    Exit(False);
+  List^.Items[List^.Count] := E;
+  Inc(List^.Count);
   Result := True;
 end;
 
