@@ -654,6 +654,7 @@ kistochka-selftest: kistochka/kistochka.lpr kistochka/tests/source_buffer_lifeti
 	test "$$accepted" -ge 6
 
 	sh kistochka/tests/corpus_bench_selftest.sh
+	sh kistochka/tests/codegen_differential_selftest.sh
 	sh kistochka/tests/koi8u_literals.sh ../../build/fpc/kistochka-test/kistochka
 	sh kistochka/tests/codegen.sh ../../build/fpc/kistochka-test/kistochka $(FPC) kistochka/compat/codegen $(FPCFLAGS) -Mfpc
 	sh kistochka/tests/codegen.sh ../../build/fpc/kistochka-test/kistochka $(FPC) kistochka/compat/objfpc $(FPCFLAGS)
