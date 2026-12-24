@@ -60,6 +60,7 @@ selftest: build/install-text-selftest \
 	build/cmd-model-selftest \
 	build/scene-std-selftest \
 	build/diski-selftest \
+	build/faily-selftest \
 	build/os-lines-selftest \
 	$(EXE) \
 	build/install-selftest \
@@ -125,6 +126,7 @@ selftest: build/install-text-selftest \
 	build/scene-std-selftest
 	build/services-selftest
 	build/diski-selftest --check expected/diski-window.pbm
+	build/faily-selftest --check expected/faily-window.pbm
 	build/packages-selftest --selftest
 	build/view-selftest --selftest
 	build/oshost-selftest --selftest
@@ -443,7 +445,10 @@ build/os-lines-selftest: tests/vy_os_lines_selftest.lpr src/vy_os.pas src/vy_os_
 	mkdir -p build
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/os-lines-selftest tests/vy_os_lines_selftest.lpr
 
-build/diski-selftest: tests/vy_diski_selftest.lpr src/vy_diski.pas src/vy_disk_view.pas src/vy_os.pas src/vy_os_types.pas
+build/faily-selftest: tests/vy_faily_selftest.lpr src/vy_diski.pas src/vy_disk_view.pas src/vy_faily_view.pas src/vy_fat.pas src/vy_os.pas src/vy_os_types.pas ../tools/pascal/wsm_fat32.pas
+	$(FPC) $(FPCFLAGS) -Fu./src -Fu../tools/pascal -FUbuild -obuild/faily-selftest tests/vy_faily_selftest.lpr
+
+build/diski-selftest: tests/vy_diski_selftest.lpr src/vy_diski.pas src/vy_disk_view.pas src/vy_faily_view.pas src/vy_fat.pas src/vy_os.pas src/vy_os_types.pas
 	$(FPC) $(FPCFLAGS) -Fu./src -Fu../tools/pascal -FUbuild -obuild/diski-selftest tests/vy_diski_selftest.lpr
 
 # Чи можна зібрати стіл Вішні в ядрі. FPC-перевірка не блокує збірку:
