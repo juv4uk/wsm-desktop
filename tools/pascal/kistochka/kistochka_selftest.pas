@@ -183,7 +183,7 @@ const
     'asm' + #10 + '  ret' + #10 + 'end;' + #10 + 'begin end.';
 
   BadIntelAsmMode: PChar =
-    '{$asmmode att} program BadAsmMode; begin end.';
+    '{$asmmode motorola} program BadAsmMode; begin end.';
 
   BadPointerMathOff: PChar =
     '{$pointermath off} program BadPointerMath; begin end.';

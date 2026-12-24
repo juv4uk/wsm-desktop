@@ -19,9 +19,14 @@
   кільця. Це відкат, який переживає перезавантаження: KmSelectRing міняє вибір
   лише в пам'яті, а новий слот читач побачить і після reboot.
 
+  KmCompact звільняє місце копіюванням (P5): переписує живе чинного покоління
+  туди, де ним нічого не зайнято, і лише тоді публікує новий слот. Жоден блок
+  чинного покоління не перезаписується, тож обрив живлення лишає старий стан.
+  Історія відкатів після ущільнення починається заново.
+
   Межі: до 63 файлів у пакеті (плоска тека, без підтек), до 42 пакетів (один
-  листок індексу), пам'ятаються останні 32 покоління. Місце не звільняється
-  (збирач сміття це P5), тож вилучення теж займає нові блоки.
+  листок індексу), пам'ятаються останні 32 покоління. Вилучення теж займає нові
+  блоки; місце повертає лише KmCompact.
 }
 {$mode objfpc}{$H+}{$Q-}{$R-}{$POINTERMATH ON}{$CODEPAGE UTF8}
 unit wsm_komora_commit;
@@ -77,6 +82,12 @@ function KmRemoveFile(var V: TKmVolume; WriteBlock: TKmWriteBlockFn; Flush: TKmF
   V має бути відкритий KmOpen. Після KmOk том V треба відкрити знову. }
 function KmRollback(var V: TKmVolume; WriteBlock: TKmWriteBlockFn; Flush: TKmFlushFn;
   TargetRing: QWord; var Work: TKmCommitWork): Integer;
+
+{ Ущільнення. Після KmOk том V треба відкрити знову. AtStart = False означає,
+  що копію покладено в кінець (початок був зайнятий) і ще один виклик перенесе
+  її на початок. KmErrLimit: вільного шматка під копію нема, нічого не змінено. }
+function KmCompact(var V: TKmVolume; WriteBlock: TKmWriteBlockFn; Flush: TKmFlushFn;
+  var Work: TKmCommitWork; out AtStart: Boolean): Integer;
 
 implementation
 
@@ -461,6 +472,34 @@ begin
   Result := KmOk;
 end;
 
+{ Листок індексу з Work.Keys і Work.Ptrs. }
+function WriteIndex(var V: TKmVolume; WriteBlock: TKmWriteBlockFn; var NextFree: QWord;
+  Limit, Gen: QWord; var Work: TKmCommitWork; out IndexPtr: TKmBlockPtr): Integer;
+var
+  IndexHead: TKmIndexHeader;
+  IndexEntry: TKmIndexEntry;
+  J, N: Integer;
+begin
+  N := Work.Count;
+  FillChar(IndexHead, SizeOf(IndexHead), 0);
+  Move(KmIndexMagic[0], IndexHead.Magic[0], 8);
+  IndexHead.Count := N;
+  FillChar(Work.Block, KmBlockSize, 0);
+  Move(IndexHead, Work.Block[0], KmIndexHeaderSize);
+  for J := 0 to N - 1 do
+  begin
+    IndexEntry.Key := Work.Keys[J];
+    IndexEntry.Ptr := Work.Ptrs[J];
+    Move(IndexEntry, Work.Block[KmIndexHeaderSize + J * KmIndexEntrySize], KmIndexEntrySize);
+  end;
+  FillChar(IndexPtr, SizeOf(IndexPtr), 0);
+  IndexPtr.Length := KmIndexHeaderSize + N * KmIndexEntrySize;
+  IndexPtr.Kind := KmKindIndex;
+  IndexPtr.Birth := Gen;
+  Sha256Buf(@Work.Block[0], IndexPtr.Length, IndexPtr.Hash);
+  Result := AppendBlock(WriteBlock, V.Ctx, NextFree, Limit, Work, IndexPtr.Offset);
+end;
+
 { Спільне для запису й вилучення: нове покоління пакета Key. }
 function CommitFile(var V: TKmVolume; WriteBlock: TKmWriteBlockFn; Flush: TKmFlushFn;
   const Key: TKmHash; Name: PByte; NameLen: Integer; Data: Pointer; Len: LongWord;
@@ -471,10 +510,8 @@ var
   Entry: TKmDirEntry;
   Pos_: Integer;
   Exists_: Boolean;
-  IndexHead: TKmIndexHeader;
-  IndexEntry: TKmIndexEntry;
   FilePtr, DirPtr, IndexPtr, RingsPtr: TKmBlockPtr;
-  At, N, J, R: Integer;
+  At, J, R: Integer;
 
 begin
   if (not Assigned(WriteBlock)) or (not Assigned(Flush)) or (Name = nil) or
@@ -617,24 +654,7 @@ begin
     Inc(Work.Count);
   end;
   Work.Ptrs[At] := DirPtr;
-  N := Work.Count;
-  FillChar(IndexHead, SizeOf(IndexHead), 0);
-  Move(KmIndexMagic[0], IndexHead.Magic[0], 8);
-  IndexHead.Count := N;
-  FillChar(Work.Block, KmBlockSize, 0);
-  Move(IndexHead, Work.Block[0], KmIndexHeaderSize);
-  for J := 0 to N - 1 do
-  begin
-    IndexEntry.Key := Work.Keys[J];
-    IndexEntry.Ptr := Work.Ptrs[J];
-    Move(IndexEntry, Work.Block[KmIndexHeaderSize + J * KmIndexEntrySize], KmIndexEntrySize);
-  end;
-  FillChar(IndexPtr, SizeOf(IndexPtr), 0);
-  IndexPtr.Length := KmIndexHeaderSize + N * KmIndexEntrySize;
-  IndexPtr.Kind := KmKindIndex;
-  IndexPtr.Birth := Gen;
-  Sha256Buf(@Work.Block[0], IndexPtr.Length, IndexPtr.Hash);
-  Result := AppendBlock(WriteBlock, V.Ctx, NextFree, Limit, Work, IndexPtr.Offset);
+  Result := WriteIndex(V, WriteBlock, NextFree, Limit, Gen, Work, IndexPtr);
   if Result <> KmOk then
     Exit;
 
@@ -716,6 +736,242 @@ begin
   if Result <> KmOk then
     Exit;
   Result := PublishSlots(V, WriteBlock, Flush, Gen, NextFree, Target.IndexRoot, RingsPtr, Work);
+end;
+
+{ ---------- ущільнення (P5) ---------- }
+
+type
+  PKmHead = ^TKmTableHeader;
+  TKmLive = record
+    Need: QWord;      { скільки блоків займе копія }
+    Lowest: QWord;    { найнижчий зайнятий блок чинного покоління }
+  end;
+
+procedure Occupy(var Live: TKmLive; Block, Blocks: QWord; Copied: Boolean);
+begin
+  if Blocks = 0 then
+    Exit;
+  if Block < Live.Lowest then
+    Live.Lowest := Block;
+  if Copied then
+    Live.Need := Live.Need + Blocks;
+end;
+
+function BytesBlocks(Len: QWord): QWord;
+begin
+  Result := (Len + KmBlockSize - 1) div KmBlockSize;
+end;
+
+{ Скільки блоків дерева хешів має файл із DataBlocks блоками даних. }
+function TreeBlocks(DataBlocks: QWord; out Total: QWord): Boolean;
+var
+  N: array[0..KmMaxTreeLevels - 1] of QWord;
+  L, K: LongWord;
+begin
+  Total := 0;
+  Result := TreeGeometry(DataBlocks, N, L);
+  if Result and (L > 0) then
+    for K := 0 to L - 1 do
+      Total := Total + LevelBlocks(N[K]);
+end;
+
+{ Прочитати заголовок файла в Work.Block. }
+function ReadHead(var V: TKmVolume; const P: TKmBlockPtr; var Work: TKmCommitWork;
+  out Head: TKmFileHeader): Integer;
+begin
+  if not V.ReadBlock(V.Ctx, P.Offset, @Work.Block) then
+    Exit(KmErrIo);
+  Move(Work.Block[0], Head, SizeOf(Head));
+  if CompareByte(Head.Magic[0], KmFileMagic[0], 8) <> 0 then
+    Exit(KmErrCorrupt);
+  Result := KmOk;
+end;
+
+{ Переписати DataBlocks блоків поспіль через Work.Tree[0]. }
+function CopyBlocks(var V: TKmVolume; WriteBlock: TKmWriteBlockFn; From, Blocks: QWord;
+  var NextFree, Limit: QWord; var Work: TKmCommitWork; out Where: QWord): Integer;
+var
+  I: QWord;
+begin
+  Where := 0;
+  if Blocks = 0 then
+    Exit(KmOk);
+  if (NextFree > Limit) or (Blocks > Limit - NextFree) then
+    Exit(KmErrLimit);
+  Where := NextFree;
+  for I := 0 to Blocks - 1 do
+  begin
+    if not V.ReadBlock(V.Ctx, From + I, @Work.Tree[0]) then
+      Exit(KmErrIo);
+    if not WriteBlock(V.Ctx, NextFree, @Work.Tree[0]) then
+      Exit(KmErrIo);
+    Inc(NextFree);
+  end;
+  Result := KmOk;
+end;
+
+{ Копія одного файла; хеші не міняються, бо вміст той самий. }
+function CopyObject(var V: TKmVolume; WriteBlock: TKmWriteBlockFn; var P: TKmBlockPtr;
+  var NextFree, Limit: QWord; var Work: TKmCommitWork): Integer;
+var
+  Head: TKmFileHeader;
+  Tree, DataAt, TreeAt, HeadAt: QWord;
+begin
+  if P.Flags <> KmPtrMerkle then
+  begin
+    Result := CopyBlocks(V, WriteBlock, P.Offset, 1, NextFree, Limit, Work, HeadAt);
+    P.Offset := HeadAt;
+    Exit;
+  end;
+  Result := ReadHead(V, P, Work, Head);
+  if Result <> KmOk then
+    Exit;
+  if not TreeBlocks(Head.DataBlocks, Tree) then
+    Exit(KmErrCorrupt);
+  Result := CopyBlocks(V, WriteBlock, Head.DataBlock, Head.DataBlocks, NextFree, Limit,
+    Work, DataAt);
+  if Result <> KmOk then
+    Exit;
+  Result := CopyBlocks(V, WriteBlock, Head.TreeBlock, Tree, NextFree, Limit, Work, TreeAt);
+  if Result <> KmOk then
+    Exit;
+  Head.DataBlock := DataAt;
+  Head.TreeBlock := TreeAt;
+  { решта блока заголовка переходить як є }
+  if not V.ReadBlock(V.Ctx, P.Offset, @Work.Block) then
+    Exit(KmErrIo);
+  Move(Head, Work.Block[0], SizeOf(Head));
+  Result := AppendBlock(WriteBlock, V.Ctx, NextFree, Limit, Work, HeadAt);
+  P.Offset := HeadAt;
+end;
+
+{ Заповнити Work.Entries пакетом At. }
+function LoadPackage(var V: TKmVolume; At: Integer; var Work: TKmCommitWork): Integer;
+begin
+  if Work.Ptrs[At].Kind <> KmKindDir then
+    Exit(KmErrType);
+  Work.EntryCount := 0;
+  Work.TooManyEntries := False;
+  Result := KmDirEach(V, Work.Ptrs[At], @CollectEntry, @Work);
+  if Work.TooManyEntries then
+    Result := KmErrLimit;
+end;
+
+function MeasureLive(var V: TKmVolume; var Work: TKmCommitWork; out Live: TKmLive): Integer;
+var
+  At, J: Integer;
+  P: TKmBlockPtr;
+  Head: TKmFileHeader;
+  Tree: QWord;
+begin
+  Live.Need := 0;
+  Live.Lowest := High(QWord);
+  { індекс і таблиця кілець копіюються заново: по одному й двох блоках }
+  Occupy(Live, V.Slot.IndexRoot.Offset, BytesBlocks(V.Slot.IndexRoot.Length), False);
+  Occupy(Live, V.Slot.RingsRoot.Offset, 1, False);
+  if not V.ReadBlock(V.Ctx, V.Slot.RingsRoot.Offset, @Work.Block) then
+    Exit(KmErrIo);
+  Occupy(Live, PKmHead(@Work.Block)^.DataBlock,
+    PKmHead(@Work.Block)^.DataBlocks, False);
+  Live.Need := 3;
+  for At := 0 to Work.Count - 1 do
+  begin
+    Result := LoadPackage(V, At, Work);
+    if Result <> KmOk then
+      Exit;
+    Occupy(Live, Work.Ptrs[At].Offset, BytesBlocks(Work.Ptrs[At].Length), True);
+    for J := 0 to Work.EntryCount - 1 do
+    begin
+      if Work.Entries[J].Kind <> KmKindFile then
+        Exit(KmErrType);
+      P := Work.Entries[J].Child;
+      Occupy(Live, P.Offset, 1, True);
+      if P.Flags = KmPtrMerkle then
+      begin
+        Result := ReadHead(V, P, Work, Head);
+        if Result <> KmOk then
+          Exit;
+        if not TreeBlocks(Head.DataBlocks, Tree) then
+          Exit(KmErrCorrupt);
+        Occupy(Live, Head.DataBlock, Head.DataBlocks, True);
+        Occupy(Live, Head.TreeBlock, Tree, True);
+      end;
+    end;
+  end;
+  Result := KmOk;
+end;
+
+function KmCompact(var V: TKmVolume; WriteBlock: TKmWriteBlockFn; Flush: TKmFlushFn;
+  var Work: TKmCommitWork; out AtStart: Boolean): Integer;
+var
+  Live: TKmLive;
+  Gen, NextFree, Limit: QWord;
+  At, J: Integer;
+  DirPtr, IndexPtr, RingsPtr: TKmBlockPtr;
+begin
+  AtStart := False;
+  if (not Assigned(WriteBlock)) or (not Assigned(Flush)) then
+    Exit(KmErrArg);
+  if V.Slot.Generation = High(QWord) then
+    Exit(KmErrLimit);
+  V.Index := V.Slot.IndexRoot;
+  V.IndexGeneration := V.Slot.Generation;
+  if V.Index.Kind = KmKindNone then
+    Exit(KmErrNotFound);
+  Work.Count := 0;
+  Work.TooMany := False;
+  Result := KmIndexEach(V, @CollectPackage, @Work);
+  if Work.TooMany then
+    Exit(KmErrLimit);
+  if Result <> KmOk then
+    Exit;
+  Result := MeasureLive(V, Work, Live);
+  if Result <> KmOk then
+    Exit;
+
+  { На початок, якщо там нема нічого чинного; інакше в кінець. Limit не дає
+    дійти до жодного чинного блока. }
+  if (Live.Lowest >= KmFirstDataBlock) and (Live.Need <= Live.Lowest - KmFirstDataBlock) then
+  begin
+    AtStart := True;
+    NextFree := KmFirstDataBlock;
+    Limit := Live.Lowest;
+  end
+  else
+  begin
+    NextFree := V.Slot.NextFree;
+    Limit := V.Slot.TotalBlocks - KmTailReservedBlocks;
+    if Live.Need > Limit - NextFree then
+      Exit(KmErrLimit);
+  end;
+
+  Gen := V.Slot.Generation + 1;
+  for At := 0 to Work.Count - 1 do
+  begin
+    Result := LoadPackage(V, At, Work);
+    if Result <> KmOk then
+      Exit;
+    for J := 0 to Work.EntryCount - 1 do
+    begin
+      Result := CopyObject(V, WriteBlock, Work.Entries[J].Child, NextFree, Limit, Work);
+      if Result <> KmOk then
+        Exit;
+    end;
+    Result := WriteDir(V, WriteBlock, NextFree, Limit, Gen, Work, DirPtr);
+    if Result <> KmOk then
+      Exit;
+    Work.Ptrs[At] := DirPtr;
+  end;
+  Result := WriteIndex(V, WriteBlock, NextFree, Limit, Gen, Work, IndexPtr);
+  if Result <> KmOk then
+    Exit;
+  FillChar(Work.Rings[0], KmRingRecordSize, 0);
+  Work.Rings[0].Generation := Gen;
+  Work.Rings[0].IndexRoot := IndexPtr;
+  Result := PublishRings(WriteBlock, V.Ctx, NextFree, Limit, Gen, 1, Work, RingsPtr);
+  if Result <> KmOk then
+    Exit;
+  Result := PublishSlots(V, WriteBlock, Flush, Gen, NextFree, IndexPtr, RingsPtr, Work);
 end;
 
 end.

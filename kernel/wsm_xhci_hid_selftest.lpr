@@ -60,6 +60,8 @@ var
   DisabledSlots, Evaluated, Fences: LongInt;
   BadThings: LongInt;       { порушення протоколу, помічені імітацією }
   NotReady, Deaf: Boolean;
+  Stale: Boolean;          { перед кожною відповіддю чужа, з помилкою }
+  StorageWrites, StorageReads: LongInt;
   Checks, Failures: LongInt;
 
 procedure Check(const Name: string; Ok: Boolean);
@@ -229,6 +231,8 @@ begin
     else
       Bad('невідома команда');
     end;
+    if Stale then     { запізніла відповідь на іншу команду }
+      PostEvent(LongWord(At_) - 16, 0, LongWord(5) shl 24, (LongWord(33) shl 10) or (Slot shl 24));
     PostEvent(LongWord(At_), 0, Code shl 24, (LongWord(33) shl 10) or (Slot shl 24));
   end;
 end;
@@ -317,6 +321,13 @@ begin
     if ((Trb[3] and $10000) <> 0) = ((Len > 0) and ((RequestType and $80) <> 0)) then
       Bad('напрямок статусу');
 
+    { Порт 3 це накопичувач: йому дозволено лише читання дескрипторів. }
+    if Slots[Slot].Port = 3 then
+      if (RequestType = $80) and (Request = 6) then
+        Inc(StorageReads)
+      else
+        Inc(StorageWrites);
+
     if (RequestType = $80) and (Request = 6) then
       Descriptor(Slots[Slot].Port, Value shr 8, Len, DataPhys)
     else if (RequestType = 0) and (Request = 9) then
@@ -325,6 +336,8 @@ begin
       Slots[Slot].Protocol := Value
     else
       Bad('неочікуваний запит');
+    if Stale then     { чужий слот }
+      PostEvent(LongWord(At_), 0, LongWord(6) shl 24, (LongWord(32) shl 10) or ((Slot + 1) shl 24) or (1 shl 16));
     PostEvent(LongWord(At_), 0, LongWord(1) shl 24,
       (LongWord(32) shl 10) or (Slot shl 24) or (1 shl 16));
   end;
@@ -369,6 +382,22 @@ begin
   Result := True;
 end;
 
+const
+  XecpDwords = $2000;                 { список розширених можливостей: Base + $8000 }
+  ExtOff = XecpDwords * 4;
+
+var
+  LegSup, LegCtl: LongWord;
+  LegReleaseAfter: LongInt;            { через скільки читань BIOS віддає; -1 ніколи }
+  LegOsAsked: Boolean;
+  LegBroken: Boolean;                  { список читається як FFFFFFFF }
+  StallUs: QWord;
+
+procedure ModelStall(Context: Pointer; Microseconds: LongWord); cdecl;
+begin
+  Inc(StallUs, Microseconds);
+end;
+
 function MmioRead(Context: Pointer; Physical: QWord; Width: Byte;
   out Value: LongWord): Boolean; cdecl;
 var
@@ -377,7 +406,23 @@ begin
   Off := Physical - Base;
   Value := 0;
   Result := Width = 4;
-  if Off = CapLen + $00 then
+  if LegBroken and (Off = ExtOff) then
+    Value := LongWord($FFFFFFFF)
+  else if Off = ExtOff then
+    Value := $0402                      { інша можливість, наступна через 4 слова }
+  else if Off = ExtOff + $10 then
+  begin
+    if LegOsAsked and (LegReleaseAfter > 0) then
+    begin
+      Dec(LegReleaseAfter);
+      if LegReleaseAfter = 0 then
+        LegSup := LegSup and not LongWord($00010000);
+    end;
+    Value := LegSup;
+  end
+  else if Off = ExtOff + $14 then
+    Value := LegCtl
+  else if Off = CapLen + $00 then
     Value := UsbCmd
   else if Off = CapLen + $04 then
   begin
@@ -406,7 +451,14 @@ var
 begin
   Off := Physical - Base;
   Result := Width = 4;
-  if Off = CapLen + $00 then
+  if Off = ExtOff + $10 then
+  begin
+    LegSup := Value;
+    LegOsAsked := (Value and $01000000) <> 0;
+  end
+  else if Off = ExtOff + $14 then
+    LegCtl := Value
+  else if Off = CapLen + $00 then
   begin
     if (Value and 2) <> 0 then
     begin
@@ -507,6 +559,15 @@ begin
   Evaluated := 0;
   NotReady := False;
   Deaf := False;
+  Stale := False;
+  LegBroken := False;
+  StorageWrites := 0;
+  StorageReads := 0;
+  LegSup := $00010001;                 { id 1, володіє BIOS }
+  LegCtl := $0000E011;
+  LegReleaseAfter := 3;
+  LegOsAsked := False;
+  StallUs := 0;
   FillChar(Cap, SizeOf(Cap), 0);
   Cap.Base := Base;
   Cap.MapBytes := $4000;
@@ -556,6 +617,7 @@ begin
     (Slots[H.Devices[1].Slot].Configured = 1) and (Slots[H.Devices[1].Slot].Protocol = 0));
   Check('слот накопичувача звільнено й зайнято мишею',
     (DisabledSlots = 1) and (H.Devices[1].Slot = 2));
+  Check('накопичувачу лише читання дескрипторів', (StorageReads > 0) and (StorageWrites = 0));
   Check('обидва interrupt у польоті',
     Slots[H.Devices[0].Slot].Pending and Slots[H.Devices[1].Slot].Pending);
   Check('порожнє кільце це False', not WsmXhciHidPoll(H, R));
@@ -585,18 +647,63 @@ begin
   Check('імітація не бачила порушень', BadThings = 0);
 
   Reset_;
+  Check('без розширених можливостей', WsmXhciHidStart(H, Env, Cap, Pages) and
+    (H.Legacy = xlNone) and (LegSup = $00010001));
+
+  { Справжнє залізо: контролером володіє BIOS. }
+  Reset_;
+  Cap.HccParams1 := LongWord(XecpDwords) shl 16;
+  Check('BIOS віддає на прохання', WsmXhciHidStart(H, Env, Cap, Pages) and
+    (H.Legacy = xlReleased) and ((LegSup and $01010000) = $01000000) and (H.DeviceCount = 2));
+  Check('SMI вимкнено, події скинуто', LegCtl = (($0000E011 and $000E1FEE) or LongWord($E0000000)));
+
+  Reset_;
+  Cap.HccParams1 := LongWord(XecpDwords) shl 16;
+  LegReleaseAfter := -1;
+  Env.Stall := @ModelStall;
+  Check('BIOS не відпускає: забрано силоміць, старт триває',
+    WsmXhciHidStart(H, Env, Cap, Pages) and (H.Legacy = xlForced) and
+    ((LegSup and $01010000) = $01000000) and (H.DeviceCount = 2));
+  Check('чекали на BIOS і на порти паузами', StallUs >= 1000 * 100 + 200000);
+
+  Reset_;
+  Cap.HccParams1 := LongWord(XecpDwords) shl 16;
+  LegSup := $00000001;
+  Check('BIOS не володів', WsmXhciHidStart(H, Env, Cap, Pages) and (H.Legacy = xlFree) and
+    ((LegSup and $01000000) <> 0));
+  Check('межі MMIO з розширеними можливостями', WsmXhciHidMapBytes(Cap) = ExtOff + 4096);
+
+  Reset_;
+  Cap.HccParams1 := LongWord(XecpDwords) shl 16;
+  LegBroken := True;
+  UsbCmd := 1;                         { контролером ще керує BIOS }
+  Check('список BIOS не читається: контролер не чіпаємо',
+    (not WsmXhciHidStart(H, Env, Cap, Pages)) and (H.LastError = xhHandoff) and
+    (not H.Touched) and (UsbCmd = 1) and (LegSup = $00010001));
+
+  Reset_;
+  Stale := True;
+  Check('чужі й запізнілі події не зараховуються',
+    WsmXhciHidStart(H, Env, Cap, Pages) and (H.DeviceCount = 2) and (H.PortFailures = 0));
+
+  Reset_;
+  Cap.HcsParams2 := (LongWord(1) shl 21) or (LongWord(8) shl 27);
+  Check('40 scratchpad, як у справжніх контролерів', WsmXhciHidStart(H, Env, Cap, Pages));
+
+  Reset_;
   NotReady := True;
   Check('CNR не гасне', (not WsmXhciHidStart(H, Env, Cap, Pages)) and
     (H.LastError = xhNotReady) and not H.Running);
 
   Reset_;
   Deaf := True;
-  Check('мовчазний контролер: порти відмовляють, старт не висне',
-    WsmXhciHidStart(H, Env, Cap, Pages) and (H.DeviceCount = 0) and (H.PortFailures = 3) and
+  Check('мовчазний контролер: відступ після першої команди',
+    (not WsmXhciHidStart(H, Env, Cap, Pages)) and (H.DeviceCount = 0) and (H.PortFailures = 1) and
     (H.LastError = xhCommandTimeout));
+  Check('після відступу контролер зупинено', (not H.Running) and ((UsbCmd and 1) = 0));
 
   Reset_;
-  Cap.HcsParams2 := LongWord(31) shl 27;
+  Cap.HcsParams2 := LongWord(5) shl 21;            { 160, більше за запас }
   Check('забагато scratchpad', (not WsmXhciHidStart(H, Env, Cap, Pages)) and
     (H.LastError = xhScratchpad));
 

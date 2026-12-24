@@ -633,6 +633,120 @@ begin
   DiskBlocks := 1024;
 end;
 
+{ Ущільнення до кінця: одним або двома проходами. }
+function Compact: Integer;
+var
+  AtStart: Boolean;
+  Pass: Integer;
+begin
+  for Pass := 1 to 2 do
+  begin
+    Result := Open;
+    if Result <> KmOk then
+      Exit;
+    Result := KmCompact(Vol, @DiskWrite, @DiskFlush, Work, AtStart);
+    if (Result <> KmOk) or AtStart then
+      Exit;
+  end;
+end;
+
+{ Том із кількома пакетами: малий, порожній і великий файл та багато сміття. }
+procedure FillForCompact;
+var
+  I: Integer;
+  S: string;
+begin
+  Format_;
+  Put('a', 'big.bin', Content(20000, 1));
+  Put('a', 'small.txt', 'tiny');
+  Put('b', 'empty.txt', '');
+  for I := 1 to 40 do
+  begin
+    Str(I, S);
+    Put('b', 'count.txt', S);
+  end;
+end;
+
+function Intact: Boolean;
+begin
+  Result := (Open = KmOk) and (Get('a', 'big.bin') = Content(20000, 1)) and
+    (Get('a', 'small.txt') = 'tiny') and (Get('b', 'empty.txt') = '') and
+    (Get('b', 'count.txt') = '40');
+end;
+
+procedure Compaction;
+var
+  Before, After: QWord;
+  Round, I: Integer;
+  S: string;
+begin
+  FillForCompact;
+  Check(Intact, 'ущільнення: вихідний стан');
+  Before := Vol.Slot.NextFree;
+  Check(Compact = KmOk, 'ущільнення вдалося');
+  Check(Intact, 'ущільнення: усе читається');
+  After := Vol.Slot.NextFree;
+  Check(After < Before, 'ущільнення звільнило місце');
+
+  { багато кругів на малому томі: без ущільнення він давно б заповнився }
+  for Round := 1 to 60 do
+  begin
+    for I := 1 to 20 do
+    begin
+      Str(Round * 100 + I, S);
+      if Put('b', 'count.txt', S) <> KmOk then
+      begin
+        Check(False, 'ущільнення: запис у крузі ' + S);
+        Exit;
+      end;
+    end;
+    if Compact <> KmOk then
+    begin
+      Check(False, 'ущільнення: круг');
+      Exit;
+    end;
+  end;
+  Check((Open = KmOk) and (Get('b', 'count.txt') = '6020') and
+    (Get('a', 'big.bin') = Content(20000, 1)), 'ущільнення: 1200 записів на 4 МіБ');
+end;
+
+{ Живлення зникає на кожному записі ущільнення по черзі, двічі: коли копія
+  йде в кінець і коли на початок. }
+procedure CompactionCuts(Torn: Boolean);
+var
+  BadCut: string;
+  Phase, Cut, R: Integer;
+  Before: array of Byte;
+  AtStart, Done: Boolean;
+begin
+  FillForCompact;
+  for Phase := 1 to 2 do
+  begin
+    Before := Copy(Disk.Data);
+    Cut := 0;
+    repeat
+      Disk.Data := Copy(Before);
+      Disk.Writes := 0;
+      Disk.CutAt := Cut;
+      Disk.Torn := Torn;
+      Disk.Dead := False;
+      Check(Open = KmOk, 'обрив ущільнення: відкриття');
+      R := KmCompact(Vol, @DiskWrite, @DiskFlush, Work, AtStart);
+      Done := R = KmOk;
+      Disk.CutAt := -1;
+      Disk.Dead := False;
+      if not Intact then
+      begin
+        Str(Cut, BadCut);
+        Check(False, 'обрив ущільнення губить дані, запис ' + BadCut);
+        Exit;
+      end;
+      Inc(Cut);
+    until Done or (Cut > 2000);
+    Check(Done, 'обрив ущільнення: прохід завершується');
+  end;
+end;
+
 begin
   Basics;
   PowerCuts(False);
@@ -646,6 +760,9 @@ begin
   SingleFailures;
   DeepTree;
   ManyFiles;
+  Compaction;
+  CompactionCuts(False);
+  CompactionCuts(True);
   if Failures > 0 then
     Halt(1);
   WriteLn('wsm-komora-commit-selftest: PASS (', Checks, ' перевірок)');

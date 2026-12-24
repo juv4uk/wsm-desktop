@@ -33,7 +33,54 @@ var
   N: TWsmNvmeInfo;
   L: string;
   S: TWsmBlockProbeState;
+{ Рядки про USB пробної збірки: кожен мусить уміститися у вікно. }
+procedure CheckUsbLines;
+var
+  Info: TWsmUsbInfo;
+  Outcome: TWsmUsbOutcome;
+  Reason: TWsmUsbReason;
+  Line: string;
 begin
+  FillChar(Info, SizeOf(Info), 0);
+  Info.Keyboards := 4;
+  Info.Mice := 4;
+  Info.PortFailures := 26;
+  Info.Error := 14;
+  Info.Code := 255;
+  for Outcome := Low(TWsmUsbOutcome) to High(TWsmUsbOutcome) do
+    for Reason := Low(TWsmUsbReason) to High(TWsmUsbReason) do
+    begin
+      Info.Outcome := Outcome;
+      Info.Reason := Reason;
+      Line := WsmUsbInfoLine(Info);
+      if (Length(Line) > 44) or (Copy(Line, 1, 4) <> 'USB:') then
+      begin
+        WriteLn('FAIL рядок USB задовгий чи без префікса: ', Line, ' (', Length(Line), ')');
+        Halt(1);
+      end;
+    end;
+  Info.Outcome := uoStartFail;
+  Info.Reason := urDeaf;
+  if WsmUsbInfoLine(Info) <> 'USB: немає відповіді' then
+  begin
+    WriteLn('FAIL глухий контролер має пояснюватися словами: ', WsmUsbInfoLine(Info));
+    Halt(1);
+  end;
+  Info.Outcome := uoRunning;
+  Info.Keyboards := 1;
+  Info.Mice := 2;
+  Info.PortFailures := 0;
+  WsmUsbInfo := Info;
+  if (not WsmTrialStorageLine(3, Line)) or (Line <> 'USB: клав. 1, миші 2, збоїв 0') then
+  begin
+    WriteLn('FAIL четвертий рядок має бути про USB: ', Line);
+    Halt(1);
+  end;
+  WriteLn('PASS рядки USB пробної збірки');
+end;
+
+begin
+  CheckUsbLines;
   { CI may use LC_ALL=C; compare source literals in their declared UTF-8 code page. }
   DefaultSystemCodePage := CP_UTF8;
   SetMultiByteConversionCodePage(CP_UTF8);
