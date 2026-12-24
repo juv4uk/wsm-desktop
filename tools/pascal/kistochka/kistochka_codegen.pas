@@ -7837,6 +7837,7 @@ procedure SetLengthDynArray(Node, Arg1, Arg2, ArgDesc: LongInt);
 var
   E: TExpr;
   SkipNeg, SkipOld, SkipOldDone, SkipMin, OverflowJump, DoneJump: LongInt;
+  EmptyJump, ExitJump: LongInt;
   ElemSize: LongInt;
 begin
   ElemSize := Descs[Descs[ArgDesc].Target].Size;
@@ -7858,6 +7859,11 @@ begin
   Land(SkipNeg);
   Emit3($48, $89, $C6);                  { mov rsi, rax: нова довжина }
   Emit3($48, $89, $CF);                  { mov rdi, rcx: адреса слота }
+  { Порожній масив: FPC після SetLength(A, 0) звільняє блок і лишає в
+    слоті nil, тож `A = nil` істинне. Арена блок не звільняє, але вказівник
+    мусить стати nil: інакше перевірка на nil розходиться з FPC. }
+  Emit3($48, $85, $F6);                  { test rsi, rsi }
+  EmptyJump := Jump($0F, $84);           { jz: довжина 0 - у слот nil }
   Emit3($48, $8B, $07);                  { mov rax, [rdi]: старий вказівник }
   Emit3($49, $89, $C2);                  { mov r10, rax }
   Emit3($48, $85, $C0);                  { test rax, rax }
@@ -7923,6 +7929,11 @@ begin
   EmitNumber(1, 4);
   EmitExit;
   Land(DoneJump);
+  ExitJump := Jump($E9, 0);
+  Land(EmptyJump);
+  Emit3($48, $C7, $07);                  { mov qword [rdi], 0: nil }
+  EmitNumber(0, 4);
+  Land(ExitJump);
   LastStoreEnd := -1;
 end;
 
