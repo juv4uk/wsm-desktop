@@ -2433,6 +2433,7 @@ end;
 { ---------- вирази ---------- }
 
 function Expression(Node: TAstNodeId): TExpr; forward;
+function CompareByteExpr(Node, Callee: TAstNodeId): TExpr; forward;
 
 { ---------- складені типи ---------- }
 
@@ -6971,6 +6972,8 @@ begin
            BuiltinIs(Callee, 'low') or BuiltinIs(Callee, 'high') or
            BuiltinIs(Callee, 'length') or BuiltinIs(Callee, 'assigned') then
           Result := Intrinsic(Node, Callee)
+        else if BuiltinIs(Callee, 'comparebyte') then
+          Result := CompareByteExpr(Node, Callee)
         else if IsCastTarget(TypeByName(Tree^.Nodes[Callee].StartOffset,
           NodeLength(Callee))) or
           { Власний перелік: ім'я є в UserTypes і його вид - dkEnum. }
@@ -7143,6 +7146,78 @@ begin
     Exit;
   UntypedPointerDeref := IsPointerDesc(Symbol.Desc) and
     (Descs[Symbol.Desc].Target < 0);
+end;
+
+{ CompareByte(Buf1, Buf2, Len): лексикографічне порівняння Len байтів, як у
+  FPC (System.CompareByte). Перші два аргументи - за посиланням (const), тож
+  беремо їхні адреси; третій - довжина. Повертає Byte(a[i]) - Byte(b[i]) на
+  першому розбіжному байті, 0 - коли всі Len байтів рівні.
+  Стіна: wsm_komora_read.pas:731 (перевірка впорядкованості ключів індексу). }
+function CompareByteExpr(Node, Callee: TAstNodeId): TExpr;
+var
+  A1, A2, A3, Inner: TAstNodeId;
+  D: LongInt;
+  Writable: Boolean;
+  Loop, Diff, Done, SkipDiff: LongInt;
+begin
+  Result := ExprOfType(ttInt64);
+  Result.IsConst := False;
+  A1 := Tree^.Nodes[Callee].NextSibling;
+  A2 := -1;
+  A3 := -1;
+  if A1 >= 0 then
+    A2 := Tree^.Nodes[A1].NextSibling;
+  if A2 >= 0 then
+    A3 := Tree^.Nodes[A2].NextSibling;
+  if (A1 < 0) or (A2 < 0) or (A3 < 0) or (Tree^.Nodes[A3].NextSibling >= 0) then
+  begin
+    Fail(ceTypeMismatch, Node);
+    Exit;
+  end;
+  ExpressionFor(A3, ttLongInt);          { довжина }
+  if Failure <> ceNone then
+    Exit;
+  Emit($50);                             { push rax: Len }
+  Inner := A1;
+  while (Inner >= 0) and (Tree^.Nodes[Inner].Kind = akExpression) do
+    Inner := Tree^.Nodes[Inner].LastChild;
+  if UntypedPointerDeref(Inner) then
+    Expression(Tree^.Nodes[Inner].FirstChild)
+  else
+    Designator(Inner, D, Writable);
+  if Failure <> ceNone then
+    Exit;
+  Emit($50);                             { push rax: адреса першого }
+  Inner := A2;
+  while (Inner >= 0) and (Tree^.Nodes[Inner].Kind = akExpression) do
+    Inner := Tree^.Nodes[Inner].LastChild;
+  if UntypedPointerDeref(Inner) then
+    Expression(Tree^.Nodes[Inner].FirstChild)
+  else
+    Designator(Inner, D, Writable);
+  if Failure <> ceNone then
+    Exit;
+  Emit3($48, $89, $C6);                  { mov rsi, rax: другий буфер }
+  Emit($59);                             { pop rcx: перший буфер }
+  Emit3($48, $89, $CF);                  { mov rdi, rcx: перший }
+  Emit($59);                             { pop rcx: довжина }
+  Emit2($31, $C0);                       { xor eax, eax: рівні }
+  Emit3($48, $85, $C9);                  { test rcx, rcx }
+  Done := Jump($0F, $84);                { jz done }
+  Loop := Size;
+  Emit3($0F, $B6, $17);                  { movzx edx, byte [rdi] }
+  Emit4($44, $0F, $B6, $06);             { movzx r8d, byte [rsi] }
+  Emit3($44, $29, $C2);                  { sub edx, r8d }
+  Diff := Jump($0F, $85);                { jnz diff }
+  Emit3($48, $FF, $C7);                  { inc rdi }
+  Emit3($48, $FF, $C6);                  { inc rsi }
+  Emit3($48, $FF, $C9);                  { dec rcx }
+  JumpBack($0F, $85, Loop);              { jnz loop }
+  SkipDiff := Jump($E9, 0);              { jmp done: усі байти рівні }
+  Land(Diff);
+  Emit2($89, $D0);                       { mov eax, edx: різниця байтів }
+  Land(SkipDiff);
+  Land(Done);
 end;
 
 { ---------- вбудовані Write і WriteLn ---------- }
