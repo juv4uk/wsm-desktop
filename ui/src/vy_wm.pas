@@ -2931,14 +2931,18 @@ var
   Verb, Where: string;
 begin
   case Fm.Pend.Kind of
-    opCopy: begin Verb := 'Копіювати'; Where := 'У каталог: ' + FmShort(BaseName(Fm.Panel[Fm.Other].Path)); end;
-    opMove:
+    { Тека призначення береться з самої дії: при перетягуванні вона не
+      обов'язково тека другої панелі. У кореня нема імені - показуємо шлях. }
+    opCopy, opMove:
       begin
-        Verb := 'Перемістити';
-        { у кореня нема імені - показуємо сам шлях }
-        Where := 'У каталог: ' + FmShort(BaseName(Fm.Panel[Fm.Other].Path));
-        if Fm.Panel[Fm.Other].Path = '/' then
-          Where := 'У каталог: /';
+        if Fm.Pend.Kind = opCopy then
+          Verb := 'Копіювати'
+        else
+          Verb := 'Перемістити';
+        Where := ParentPath(Fm.Pend.Dst[0]);
+        if Where <> '/' then
+          Where := FmShort(BaseName(Where));
+        Where := 'У каталог: ' + Where;
       end;
     opDelete: begin Verb := 'Видалити'; Where := 'Вони підуть у Кошик'; end;
     opEmptyTrash: begin Verb := 'Спорожнити Кошик'; Where := 'Назавжди, скасувати не можна'; end;
