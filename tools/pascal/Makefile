@@ -536,6 +536,14 @@ kistochka-corpus-bench: kistochka/kistochka.lpr $(wildcard kistochka/*.pas kisto
 	$(FPC) $(KISTOCHKA_FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -Fukistochka -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -okistochka kistochka/kistochka.lpr
 	sh kistochka/tests/corpus_bench.sh ../../build/fpc/kistochka-test/kistochka ../../kernel/src
 
+# Ратчет покриття корпусу ядра: звіт тепер перевірка, а не лише вимір.
+kistochka-kernel-ratchet: kistochka/kistochka.lpr kistochka/kistochka_kernel_report.pas $(wildcard kistochka/*.pas kistochka/*.inc kistochka/compat/*.pas)
+	mkdir -p ../../build/fpc/kistochka-test
+	$(FPC) $(FPCFLAGS) -Mfpc $(KISTOCHKA_SIZE_FLAGS) -Fukistochka -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -okistochka-kernel-report kistochka/kistochka_kernel_report.pas
+	../../build/fpc/kistochka-test/kistochka-kernel-report ../../kernel/src ../../kernel ../../ui/src ../../tools/pascal > ../../build/fpc/kistochka-test/kernel-report.txt
+	sh kistochka/tests/kernel_coverage_ratchet.sh kistochka/tests/kernel-coverage-baseline.txt ../../build/fpc/kistochka-test/kernel-report.txt
+	sh kistochka/tests/kernel_coverage_ratchet_selftest.sh
+
 kistochka-selftest: kistochka/kistochka.lpr kistochka/tests/source_buffer_lifetime.sh $(wildcard kistochka/*.pas kistochka/*.inc kistochka/compat/*.pas)
 	mkdir -p ../../build/fpc/kistochka-test
 	sh kistochka/tests/grammar-diagrams.sh
@@ -662,7 +670,9 @@ kistochka-selftest: kistochka/kistochka.lpr kistochka/tests/source_buffer_lifeti
 	sh kistochka/tests/asm_forms.sh ../../build/fpc/kistochka-test/kistochka kistochka/compat/uefi
 	sh kistochka/tests/uefi.sh ../../build/fpc/kistochka-test/kistochka kistochka/compat/uefi
 	$(FPC) $(FPCFLAGS) -Mfpc $(KISTOCHKA_SIZE_FLAGS) -Fukistochka -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -okistochka-kernel-report kistochka/kistochka_kernel_report.pas
-	../../build/fpc/kistochka-test/kistochka-kernel-report ../../kernel/src ../../kernel ../../ui/src ../../tools/pascal
+	../../build/fpc/kistochka-test/kistochka-kernel-report ../../kernel/src ../../kernel ../../ui/src ../../tools/pascal | tee ../../build/fpc/kistochka-test/kernel-report.txt
+	sh kistochka/tests/kernel_coverage_ratchet.sh kistochka/tests/kernel-coverage-baseline.txt ../../build/fpc/kistochka-test/kernel-report.txt
+	sh kistochka/tests/kernel_coverage_ratchet_selftest.sh
 	sh kistochka/tests/selfbuild_report.sh ../../build/fpc/kistochka-test/kistochka-kernel-report ../../build/fpc/kistochka-test/kistochka kistochka
 	sh kistochka/tests/selfbuild_report_selfhost.sh ../../build/fpc/kistochka-test/kistochka-kernel-report ../../build/fpc/kistochka-test/kistochka kistochka
 	sh kistochka/tests/report_repeat.sh ../../build/fpc/kistochka-test/kistochka-kernel-report kistochka/tests/repeat_report
@@ -679,7 +689,7 @@ kistochka-ddc:
 kistochka-ddc-selftest:
 	sh kistochka/tests/ddc_check_selftest.sh
 
-.PHONY: kistochka-ddc kistochka-ddc-selftest
+.PHONY: kistochka-ddc kistochka-ddc-selftest kistochka-kernel-ratchet
 
 # Відстань до самозбірки: скільком ВЛАСНИМ модулям Кісточка дає AST і образ.
 # Міра простоти, а не швидкості: числа в tests/selfbuild-baseline.txt лише

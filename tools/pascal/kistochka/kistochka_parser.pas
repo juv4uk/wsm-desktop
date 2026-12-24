@@ -1836,13 +1836,20 @@ begin
   Expect(P, tkImplementation);
   ParseUses(P);
   ParseDeclarations(P, True);
-  { initialization / finalization: послідовності операторів; кодогенератор поки
-    відмовляє для модулів із такими секціями. }
+  { initialization / finalization: послідовності операторів; Value вузла
+    каже, яка саме секція (KISTOCHKA_SECTION_*), щоб кодогенератор розрізнив. }
   while not P.Failed and
     (AsmTokenIsWord(P, P.Current, 'initialization') or
      AsmTokenIsWord(P, P.Current, 'finalization')) do
   begin
     AstEnter(P, akCompoundStatement, SectionId, SectionParent);
+    if (P.Ast <> nil) and (SectionId <> KISTOCHKA_AST_NO_NODE) then
+    begin
+      if AsmTokenIsWord(P, P.Current, 'initialization') then
+        P.Ast^.Nodes[SectionId].Value := KISTOCHKA_SECTION_INITIALIZATION
+      else
+        P.Ast^.Nodes[SectionId].Value := KISTOCHKA_SECTION_FINALIZATION;
+    end;
     Advance(P);
     while not P.Failed and (P.Current.Kind <> tkEnd) and
       not AsmTokenIsWord(P, P.Current, 'finalization') do
