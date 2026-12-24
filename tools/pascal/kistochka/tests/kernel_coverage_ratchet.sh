@@ -36,32 +36,82 @@ trap 'rm -rf "$work"' EXIT
 
 # --- база -------------------------------------------------------------
 # Рядки: "parse N/M", "codegen N/M", "codegen PASS <модуль>"; решта - коментарі.
-if ! awk -v out="$work" '
-  /^[[:space:]]*$/ { next }
-  /^[[:space:]]*#/ { next }
-  $1 == "parse" && $2 ~ /^[0-9]+\/[0-9]+$/ { print $2 > (out "/base_parse"); next }
-  $1 == "codegen" && $2 ~ /^[0-9]+\/[0-9]+$/ { print $2 > (out "/base_codegen"); next }
-  $1 == "codegen" && $2 == "PASS" && $3 != "" { print $3 > (out "/base_pass"); next }
-  { print "НЕРОЗБІРЯНИЙ РЯДОК БАЗИ: " $0 > "/dev/stderr"; exit 2 }
-' "$baseline"; then
+# Розбір - самим sh (set -- + case): межа інтеграції забороняє додавати
+# виконання сторонніх текстових мов у скриптах-рушіях.
+: >"$work/base_parse"
+: >"$work/base_codegen"
+: >"$work/base_pass"
+bad=0
+set -f
+while IFS= read -r line || [ -n "$line" ]; do
+  trimmed=$(printf '%s' "$line" | sed 's/^[[:space:]]*//; s/[[:space:]]*$//')
+  case $trimmed in
+    ''|'#'*) continue ;;
+  esac
+  set -- $trimmed
+  case "${1:-}" in
+    parse)
+      if printf '%s' "${2:-}" | grep -Eq '^[0-9]+/[0-9]+$'; then
+        printf '%s\n' "$2" >"$work/base_parse"
+      else
+        bad=1
+      fi
+      ;;
+    codegen)
+      if printf '%s' "${2:-}" | grep -Eq '^[0-9]+/[0-9]+$'; then
+        printf '%s\n' "$2" >"$work/base_codegen"
+      elif [ "${2:-}" = PASS ] && [ -n "${3:-}" ]; then
+        printf '%s\n' "$3" >>"$work/base_pass"
+      else
+        bad=1
+      fi
+      ;;
+    *)
+      bad=1
+      ;;
+  esac
+  if [ "$bad" -ne 0 ]; then
+    printf 'НЕРОЗБІРЯНИЙ РЯДОК БАЗИ: %s\n' "$line" >&2
+    break
+  fi
+done <"$baseline"
+set +f
+if [ "$bad" -ne 0 ]; then
   fail "база не розібрана: $baseline"
 fi
 
 # --- звіт -------------------------------------------------------------
 # Рядок модуля: "  codegen PASS    ім'я" або "  codegen NOT_YET ім'я причина".
-if ! awk -v out="$work" '
-  /^[[:space:]]*codegen PASS[[:space:]]/ { print $3 > (out "/rep_pass"); next }
-  /^[[:space:]]*codegen (NOT_YET|DEP_BLOCKED)[[:space:]]/ {
-    line = $0
-    sub(/^[[:space:]]+/, "", line)
-    print line > (out "/rep_other")
-    next
-  }
-  /^parse:/ && $2 ~ /^[0-9]+\/[0-9]+$/ { print $2 > (out "/rep_parse"); next }
-  /^codegen:/ && $2 ~ /^[0-9]+\/[0-9]+$/ { print $2 > (out "/rep_codegen"); next }
-' "$report"; then
-  fail "звіт не розібрано: $report"
-fi
+: >"$work/rep_pass"
+: >"$work/rep_other"
+: >"$work/rep_parse"
+: >"$work/rep_codegen"
+set -f
+while IFS= read -r line || [ -n "$line" ]; do
+  trimmed=$(printf '%s' "$line" | sed 's/^[[:space:]]*//')
+  case $trimmed in
+    'codegen PASS '*|'codegen PASS	'*)
+      set -- $trimmed
+      [ -n "${3:-}" ] && printf '%s\n' "$3" >>"$work/rep_pass"
+      ;;
+    'codegen NOT_YET '*|'codegen NOT_YET	'*|'codegen DEP_BLOCKED '*|'codegen DEP_BLOCKED	'*)
+      printf '%s\n' "$trimmed" >>"$work/rep_other"
+      ;;
+    parse:*)
+      set -- $trimmed
+      if printf '%s' "${2:-}" | grep -Eq '^[0-9]+/[0-9]+$'; then
+        printf '%s\n' "$2" >"$work/rep_parse"
+      fi
+      ;;
+    codegen:*)
+      set -- $trimmed
+      if printf '%s' "${2:-}" | grep -Eq '^[0-9]+/[0-9]+$'; then
+        printf '%s\n' "$2" >"$work/rep_codegen"
+      fi
+      ;;
+  esac
+done <"$report"
+set +f
 
 [ -s "$work/base_parse" ] || fail "у базі немає рядка parse N/M"
 [ -s "$work/base_codegen" ] || fail "у базі немає рядка codegen N/M"
