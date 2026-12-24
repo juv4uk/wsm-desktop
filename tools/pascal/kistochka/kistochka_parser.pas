@@ -136,23 +136,15 @@ begin
 end;
 
 procedure Advance(var P: TParser);
-var
-  Tmp: TToken;
 begin
   if P.Failed then
     Exit;
-  { Присвоєння запису цілком FPC згортає в rep movsq на 32 байти, і
-    початкові такти rep коштують дорожче за самі чотири переноси: це
-    найгарячіше місце розбору (40,8 % семплів за gprof). Поля TToken —
-    прості LongInt і QWord без керованих типів, тож поштучне присвоєння
-    дає ті самі байти в P.Current без rep. }
-  Tmp := LexerNext(P.Lexer);
-  P.Current.Kind := Tmp.Kind;
-  P.Current.Offset := Tmp.Offset;
-  P.Current.Length := Tmp.Length;
-  P.Current.Line := Tmp.Line;
-  P.Current.Column := Tmp.Column;
-  P.Current.NumberValue := Tmp.NumberValue;
+  { Лексер пише лексему просто в P.Current: LexerNextTo бере TToken за
+    var-параметром. Раніше LexerNext повертав запис за значенням у
+    стековий тимчасовий буфер, а сюди йшли шість копій по полях (або
+    rep movsq, якщо присвоїти запис цілком). Ті самі шість полів у тому
+    самому порядку, жодної перевірки не змінено. }
+  LexerNextTo(P.Lexer, P.Current);
   if P.Current.Kind = tkInvalid then
     SetFailure(P, peLexical)
   else if P.Current.Kind = tkForbidden then
