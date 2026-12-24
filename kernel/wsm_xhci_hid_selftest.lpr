@@ -2,7 +2,8 @@
 {
   Самотест xHCI HID на імітації контролера: регістри, порти, кільця команд,
   передач і подій, дескриптори трьох пристроїв (клавіатура HS, накопичувач,
-  миша FS з EP0 на 64 байти). Імітація перевіряє те, що на залізі перевіряв би
+  миша FS з EP0 на 64 байти) і дерево хабів: швидкий хаб із транслятором, повний хаб за ним,
+  хаб USB 3. Імітація перевіряє те, що на залізі перевіряв би
   контролер: біти циклу, Link TRB, напрямки стадій, стан портів.
 
   Це не доказ роботи на залізі чи в QEMU: доказ у QEMU це kernel/qemu-usb.sh.
@@ -35,6 +36,10 @@ type
   TSlot = record
     Used: Boolean;
     Port: Byte;
+    Dev: LongInt;           { 2 клавіатура, 3 накопичувач, 4 миша, 10 і 11 хаби }
+    Route, Tt: LongWord;
+    HubBit: Boolean;
+    HubPorts, Think: LongWord;
     Ep0: TEpState;
     Int_: TEpState;
     IntDci: Byte;
@@ -56,7 +61,11 @@ var
   UsbCmd, Config, Crcr, CrcrHi, DcbaapLo, DcbaapHi: LongWord;
   ErstSz, ErstBaLo: LongWord;
   Ports: array[1..PortCount] of LongWord;
-  Slots: array[1..8] of TSlot;
+  Slots: array[1..16] of TSlot;
+  HubMode: LongInt;        { 0 нема хабів, 1 дерево USB 2, 2 хаб USB 3 }
+  Powered, PortOn, PortReset: array[10..11, 1..4] of Boolean;
+  Settled: array[2..11] of Boolean;   { порт хаба перед пристроєм скинуто }
+  HubDepth, NoResetPort, HubResets: LongInt;
   CmdState: TEpState;
   EvIndex, EvCycle: LongWord;
   DisabledSlots, Evaluated, Fences: LongInt;
@@ -156,6 +165,46 @@ begin
   Result := PDW(Virt(Phys + QWord(Index) * 32));
 end;
 
+function DeviceAt(Port, Route: LongWord): LongInt;
+begin
+  if HubMode = 0 then
+    Exit(Port);
+  Result := 0;
+  if Port <> 1 then
+    Exit;
+  case Route of
+    0: Result := 10;
+    $1: Result := 11;
+    $2: if HubMode = 1 then Result := 4 else Result := 3;
+    $3: Result := 3;
+    $31: Result := 2;
+  end;
+end;
+
+{ Що ввімкнено в порт хаба. Bits: біти швидкості в стані порту USB 2. }
+function Child(Hub: LongInt; Port: LongWord; out Bits: LongWord): LongInt;
+begin
+  Result := 0;
+  Bits := 0;
+  if HubMode = 2 then
+  begin
+    if (Hub = 10) and (Port = 2) then
+      Result := 3;
+    Exit;
+  end;
+  if Hub = 10 then
+    case Port of
+      1: Result := 11;                          { повний хаб }
+      2: begin Result := 4; Bits := $200; end;   { повільна миша }
+      3: begin Result := 3; Bits := $400; end;   { швидкий накопичувач }
+    end
+  else if Port = 3 then
+  begin
+    Result := 2;
+    Bits := $200;
+  end;
+end;
+
 procedure DoCommands;
 var
   At_, Input, Output: QWord;
@@ -172,13 +221,13 @@ begin
     Code := 1;
     Input := Trb[0] or (QWord(Trb[1]) shl 32);
     Output := 0;
-    if (Slot >= 1) and (Slot <= 8) then
+    if (Slot >= 1) and (Slot <= 16) then
       Output := PQWord(Virt(DcbaapLo + Slot * 8))^;
     case Kind of
       9:
         begin
           Slot := 0;
-          for I := 1 to 8 do
+          for I := 1 to 16 do
             if not Slots[I].Used then
             begin
               Slot := I;
@@ -203,6 +252,17 @@ begin
           if Ctx(Input, 0)^[1] <> 3 then
             Bad('Address Device: прапорці не A0|A1');
           Slots[Slot].Port := (Ctx(Input, 1)^[1] shr 16) and $FF;
+          Slots[Slot].Route := Ctx(Input, 1)^[0] and $FFFFF;
+          Slots[Slot].Tt := Ctx(Input, 1)^[2] and $FFFF;
+          Slots[Slot].Dev := DeviceAt(Slots[Slot].Port, Slots[Slot].Route);
+          if Slots[Slot].Dev = 0 then
+            Bad('адреса пристрою, якого нема');
+          if (Slots[Slot].Route <> 0) and (Slots[Slot].Dev <> 0) then
+          begin
+            if not Settled[Slots[Slot].Dev] then
+              Bad('адреса без скидання порту хаба');
+            Settled[Slots[Slot].Dev] := False;
+          end;
           P := Ctx(Input, 2);
           if ((P^[1] shr 3) and 7) <> 4 then
             Bad('EP0 не керівний');
@@ -220,7 +280,15 @@ begin
       12:
         begin
           Flags := Ctx(Input, 0)^[1];
-          if Slots[Slot].Port = 3 then
+          if Slots[Slot].Dev >= 10 then
+          begin
+            if Flags <> 1 then
+              Bad('хаб: лише контекст слота');
+            Slots[Slot].HubBit := (Ctx(Input, 1)^[0] and (LongWord(1) shl 26)) <> 0;
+            Slots[Slot].HubPorts := Ctx(Input, 1)^[1] shr 24;
+            Slots[Slot].Think := (Ctx(Input, 1)^[2] shr 16) and 3;
+          end
+          else if Slots[Slot].Dev = 3 then
           begin
             for I := 2 to 31 do
               if (Flags and (LongWord(1) shl I)) <> 0 then
@@ -262,7 +330,8 @@ begin
               Slots[Slot].Int_.Dequeue := (P^[2] and $FFFFFFF0) or (QWord(P^[3]) shl 32);
             end;
           if ((Ctx(Input, 1)^[0] shr 27) <> Slots[Slot].IntDci) or
-             ((Ctx(Input, 1)^[1] shr 16) <> Slots[Slot].Port) then
+             ((Ctx(Input, 1)^[1] shr 16) <> Slots[Slot].Port) or
+             ((Ctx(Input, 1)^[0] and $FFFFF) <> Slots[Slot].Route) then
             Bad('контекст слота не скопійовано');
           end;
         end;
@@ -290,7 +359,7 @@ begin
     Virt(Phys)[I] := Data[I];
 end;
 
-procedure Descriptor(Port: Byte; Kind, Len: LongWord; Phys: QWord);
+procedure Descriptor(Dev: LongInt; Kind, Len: LongWord; Phys: QWord);
 const
   Keyboard: array[0..33] of Byte = (
     9, 2, 34, 0, 1, 1, 0, $A0, 50,
@@ -307,6 +376,10 @@ const
     9, 4, 0, 0, 1, 3, 1, 2, 0,
     9, $21, $11, 1, 0, 1, $22, 52, 0,
     7, 5, $81, 3, 4, 0, 10);
+  Hub: array[0..24] of Byte = (
+    9, 2, 25, 0, 1, 1, 0, $E0, 50,
+    9, 4, 0, 0, 1, 9, 0, 0, 0,
+    7, 5, $81, 3, 1, 0, 12);
 var
   Device: array[0..17] of Byte;
 begin
@@ -316,10 +389,16 @@ begin
     Device[0] := 18;
     Device[1] := 1;
     Device[7] := 64;
+    if Dev >= 10 then
+    begin
+      Device[4] := 9;
+      Device[6] := 1;
+    end;
     PutBytes(Phys, Device, Len);
   end
   else if Kind = 2 then
-    case Port of
+    case Dev of
+      10, 11: PutBytes(Phys, Hub, Len);
       2: PutBytes(Phys, Keyboard, Len);
       3: PutBytes(Phys, Storage, Len);
       4: PutBytes(Phys, Mouse, Len);
@@ -328,6 +407,82 @@ begin
     end
   else
     Bad('невідомий дескриптор');
+end;
+
+{ Запити класу хаба. False: не наш запит. }
+function HubRequest(Dev: LongInt; RequestType, Request, Value, Index, Len: LongWord;
+  Phys: QWord): Boolean;
+const
+  Hub2: array[0..8] of Byte = (9, $29, 4, $40, 0, 50, 100, 0, $FF);
+  Hub3: array[0..11] of Byte = (12, $2A, 4, 0, 0, 50, 0, 0, 0, 0, 0, 0);
+var
+  Reply4: array[0..3] of Byte;
+  Status, Change, Bits: LongWord;
+  Kid: LongInt;
+begin
+  Result := True;
+  if (RequestType = $A0) and (Request = 6) then
+  begin
+    if (Value = $2900) and (HubMode = 1) then
+      PutBytes(Phys, Hub2, Len)
+    else if (Value = $2A00) and (HubMode = 2) then
+      PutBytes(Phys, Hub3, Len)
+    else
+      Bad('дескриптор хаба не того виду');
+    Exit;
+  end;
+  if (RequestType = $20) and (Request = 12) then
+  begin
+    HubDepth := Value;
+    Exit;
+  end;
+  if (RequestType <> $23) and (RequestType <> $A3) then
+    Exit(False);
+  if (Index < 1) or (Index > 4) then
+  begin
+    Bad('порту хаба нема');
+    Exit;
+  end;
+  Kid := Child(Dev, Index, Bits);
+  if (RequestType = $23) and (Request = 3) and (Value = 8) then
+    Powered[Dev, Index] := True
+  else if (RequestType = $23) and (Request = 3) and (Value = 4) then
+  begin
+    Inc(HubResets);
+    if Powered[Dev, Index] and (Kid <> 0) and (LongInt(Index) <> NoResetPort) then
+    begin
+      PortOn[Dev, Index] := True;
+      PortReset[Dev, Index] := True;
+      Settled[Kid] := True;
+    end;
+  end
+  else if (RequestType = $23) and (Request = 1) then
+  begin
+    if Value = 20 then
+      PortReset[Dev, Index] := False;
+  end
+  else if (RequestType = $A3) and (Request = 0) and (Len = 4) then
+  begin
+    Status := 0;
+    Change := 0;
+    if Powered[Dev, Index] then
+    begin
+      Status := $100;
+      if Kid <> 0 then
+        Status := Status or 1 or Bits;
+      if PortOn[Dev, Index] then
+        Status := Status or 2;
+      if PortReset[Dev, Index] then
+        Change := $10;
+    end;
+    Reply4[0] := Byte(Status);
+    Reply4[1] := Byte(Status shr 8);
+    Reply4[2] := Byte(Change);
+    Reply4[3] := Byte(Change shr 8);
+    PutBytes(Phys, Reply4, 4);
+  end
+  else
+    Bad('невідомий запит хабу');
 end;
 
 procedure DoControl(Slot: LongWord);
@@ -364,20 +519,22 @@ begin
     if ((Trb[3] and $10000) <> 0) = ((Len > 0) and ((RequestType and $80) <> 0)) then
       Bad('напрямок статусу');
 
-    { Порт 3 це накопичувач: йому дозволено лише читання дескрипторів. }
-    if Slots[Slot].Port = 3 then
+    { Накопичувачу дозволено лише читання дескрипторів. }
+    if Slots[Slot].Dev = 3 then
       if ((RequestType = $80) and (Request = 6)) or ((RequestType = 0) and (Request = 9)) then
         Inc(StorageReads)
       else
         Inc(StorageWrites);
 
     if (RequestType = $80) and (Request = 6) then
-      Descriptor(Slots[Slot].Port, Value shr 8, Len, DataPhys)
+      Descriptor(Slots[Slot].Dev, Value shr 8, Len, DataPhys)
     else if (RequestType = 0) and (Request = 9) then
       Slots[Slot].Configured := Value
     else if (RequestType = $21) and (Request = $0B) then
       Slots[Slot].Protocol := Value
-    else
+    else if (Slots[Slot].Dev < 10) or
+       (not HubRequest(Slots[Slot].Dev, RequestType, Request, Value, Setup[1] and $FFFF, Len,
+       DataPhys)) then
       Bad('неочікуваний запит');
     if Stale then     { чужий слот }
       PostEvent(LongWord(At_), 0, LongWord(6) shl 24, (LongWord(32) shl 10) or ((Slot + 1) shl 24) or (1 shl 16));
@@ -701,7 +858,7 @@ begin
     ErstBaLo := Value
   else if (Off = Rtsoff + $34) or (Off = Rtsoff + $38) or (Off = Rtsoff + $3C) then
     { позиція читача подій: імітації не потрібна }
-  else if (Off >= Dboff) and (Off < Dboff + 9 * 4) then
+  else if (Off >= Dboff) and (Off < Dboff + 17 * 4) then
   begin
     Slot := (Off - Dboff) div 4;
     if Slot = 0 then
@@ -710,9 +867,9 @@ begin
       Bad('дзвінок вільному слоту')
     else if Value = 1 then
       DoControl(Slot)
-    else if (Value = Slots[Slot].OutDci) and (Slots[Slot].Port = 3) then
+    else if (Value = Slots[Slot].OutDci) and (Slots[Slot].Dev = 3) then
       BulkOutDoorbell(Slot)
-    else if (Value = Slots[Slot].InDci) and (Slots[Slot].Port = 3) then
+    else if (Value = Slots[Slot].InDci) and (Slots[Slot].Dev = 3) then
       BulkInDoorbell(Slot)
     else if Value = Slots[Slot].IntDci then
       ArmInterrupt(Slot)
@@ -736,6 +893,16 @@ var
   Env: TXhciHidEnv;
   Cap: TXhciController;
   R: TXhciReport;
+
+{ Єдиний кореневий пристрій: хаб у порту 1. }
+procedure HubTree(Mode: LongInt; Speed: LongWord);
+begin
+  HubMode := Mode;
+  Ports[1] := $200 or 1 or (Speed shl 10) or $00020000;
+  Ports[2] := $200;
+  Ports[3] := $200;
+  Ports[4] := $200;
+end;
 
 procedure Reset_;
 var
@@ -765,6 +932,14 @@ begin
   LegBroken := False;
   StorageWrites := 0;
   StorageReads := 0;
+  HubMode := 0;
+  HubDepth := -1;
+  NoResetPort := 0;
+  HubResets := 0;
+  FillChar(Powered, SizeOf(Powered), 0);
+  FillChar(PortOn, SizeOf(PortOn), 0);
+  FillChar(PortReset, SizeOf(PortReset), 0);
+  FillChar(Settled, SizeOf(Settled), 0);
   Stage := 0;
   Attention := 1;
   NoMedium := False;
@@ -820,7 +995,29 @@ begin
         Exit(False);
 end;
 
+{ Слот, у якому налаштовано пристрій Dev; 0, якщо такого нема. }
+function SlotOf(Dev: LongInt): LongInt;
 var
+  I: LongInt;
+begin
+  Result := 0;
+  for I := 1 to 16 do
+    if Slots[I].Used and (Slots[I].Dev = Dev) then
+      Exit(I);
+end;
+
+function KeyFrom(Index: LongInt; Code: Byte): Boolean;
+var
+  Data: array[0..7] of Byte;
+begin
+  FillChar(Data, SizeOf(Data), 0);
+  Data[2] := Code;
+  Result := Inject(H.Devices[Index].Slot, Data, 1) and WsmXhciHidPoll(H, R) and
+    (R.Kind = XhciKindKeyboard) and (R.Data[2] = Code);
+end;
+
+var
+  A: LongWord;
   I, Good: LongInt;
   Scratch: PQWord;
   Sector: array[0..511] of Byte;
@@ -828,7 +1025,7 @@ var
 begin
   Reset_;
   Check('запуск', WsmXhciHidStart(H, Env, Cap, Pages));
-  Check('контролер працює', H.Running and ((UsbCmd and 1) = 1) and (Config = 8));
+  Check('контролер працює', H.Running and ((UsbCmd and 1) = 1) and (Config = 16));
   Check('два HID, один сторонній', (H.DeviceCount = 2) and (H.Skipped = 1) and (H.PortFailures = 0));
   Scratch := PQWord(Virt(PQWord(Virt(DcbaapLo))^));
   Check('scratchpad у DCBAA[0]', (Scratch[0] <> 0) and (Scratch[1] <> 0) and (Scratch[2] = 0));
@@ -996,6 +1193,51 @@ begin
   SectorBytes := 2048;
   Check('сектори не по 512 диском не читаємо', WsmXhciHidStart(H, Env, Cap, Pages) and
     (not WsmXhciStorageRead(H, 0, @Sector[0])));
+  Env.ReadStorage := False;
+
+  { Швидкий хаб, за ним повний хаб із повільною клавіатурою, повільна миша й накопичувач. }
+  Reset_;
+  HubTree(1, 3);
+  Env.ReadStorage := True;
+  Check('хаби: запуск', WsmXhciHidStart(H, Env, Cap, Pages));
+  Check('хаби: два хаби, клавіатура, миша й накопичувач', (H.HubCount = 2) and
+    (H.DeviceCount = 2) and (H.Skipped = 1) and (H.PortFailures = 0));
+  A := SlotOf(10);
+  Check('хаби: біти хаба в контексті слота', (A <> 0) and Slots[A].HubBit and
+    (Slots[A].HubPorts = 4) and (Slots[A].Think = 2) and Slots[SlotOf(11)].HubBit and
+    (Slots[SlotOf(11)].Think = 0));
+  Check('хаби: маршрут клавіатури крізь два хаби', (H.Devices[0].Kind = XhciKindKeyboard) and
+    (H.Devices[0].Route = $31) and (H.Devices[0].Port = 1) and (H.Devices[0].Speed = 2));
+  Check('хаби: миша в другому порту хаба', (H.Devices[1].Kind = XhciKindMouse) and
+    (H.Devices[1].Route = 2));
+  Check('хаби: транслятор швидкого хаба для повільних', (Slots[SlotOf(4)].Tt = A or (2 shl 8))
+    and (Slots[SlotOf(11)].Tt = A or (1 shl 8)));
+  Check('хаби: клавіатура за повним хабом успадкувала транслятор',
+    Slots[SlotOf(2)].Tt = A or (1 shl 8));
+  Check('хаби: накопичувач швидкий, без транслятора', H.Storage.Ready and
+    (Slots[H.Storage.Slot].Tt = 0) and (Slots[H.Storage.Slot].Route = 3) and SectorOk(11));
+  Check('хаби: натискання крізь хаби', KeyFrom(0, $0B));
+  Check('хаби: імітація не бачила порушень', BadThings = 0);
+
+  { Порт, що не скидається, губить лише свій пристрій. }
+  Reset_;
+  HubTree(1, 3);
+  NoResetPort := 2;
+  Env.ReadStorage := False;
+  Check('хаби: збій скидання порту', WsmXhciHidStart(H, Env, Cap, Pages) and
+    (H.PortFailures = 1) and (H.DeviceCount = 1) and (H.Devices[0].Route = $31) and
+    (H.Storage.Port = 1) and KeyFrom(0, $0C));
+  Check('хаби: після збою порушень нема', BadThings = 0);
+
+  Reset_;
+  HubTree(2, 4);
+  Env.ReadStorage := True;
+  Check('хаб USB 3: запуск', WsmXhciHidStart(H, Env, Cap, Pages) and (H.HubCount = 1) and
+    (H.PortFailures = 0));
+  Check('хаб USB 3: задано глибину, накопичувач читається', (HubDepth = 0) and
+    H.Storage.Ready and (H.Storage.Path.Speed = 4) and (Slots[H.Storage.Slot].Tt = 0) and
+    SectorOk(12));
+  Check('хаб USB 3: порушень нема', BadThings = 0);
   Env.ReadStorage := False;
 
   WriteLn('wsm_xhci_hid: checks=', Checks, ' failures=', Failures);
