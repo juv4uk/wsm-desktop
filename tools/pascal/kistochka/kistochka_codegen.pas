@@ -2567,6 +2567,7 @@ function RecordDesc(Node: TAstNodeId): LongInt;
 var
   Declaration, TypeNode, Name, Backing: TAstNodeId;
   FieldDesc, D, Offset, MaxAlign, I, First, BackingDesc: LongInt;
+  Pack, FieldAlign: LongInt;
   NameOffset, NameLength: LongInt;
 begin
   RecordDesc := -1;
@@ -2576,6 +2577,11 @@ begin
   First := FieldCount;
   Offset := 0;
   MaxAlign := 1;
+  { Стеля вирівнювання з AST: 0 - природне ($PACKRECORDS 8/DEFAULT),
+    1/2/4 - з директиви $PACKRECORDS або `packed record`. Поле стає на
+    AlignUp(Offset, min(поле, стеля)), а сам запис має вирівнювання
+    min(найбільше поле, стеля) і хвіст до нього ж. }
+  Pack := LongInt(Tree^.Nodes[Node].Value);
   Declaration := Tree^.Nodes[Node].FirstChild;
   while (Declaration >= 0) and (Failure = ceNone) do
   begin
@@ -2677,7 +2683,10 @@ begin
           Fail(ceDuplicateName, Name);
           Exit;
         end;
-      Offset := AlignUp(Offset, Descs[FieldDesc].Align);
+      FieldAlign := Descs[FieldDesc].Align;
+      if (Pack > 0) and (FieldAlign > Pack) then
+        FieldAlign := Pack;
+      Offset := AlignUp(Offset, FieldAlign);
       Fields[FieldCount].NameOffset := PtrInt(Text) + NameOffset;
       Fields[FieldCount].NameLength := NameLength;
       Fields[FieldCount].Offset := Offset;
@@ -2696,6 +2705,8 @@ begin
     Fail(ceUnsupported, Node);
     Exit;
   end;
+  if (Pack > 0) and (MaxAlign > Pack) then
+    MaxAlign := Pack;
   Descs[D].FirstField := First;
   Descs[D].FieldCount := FieldCount - First;
   Descs[D].Align := MaxAlign;
