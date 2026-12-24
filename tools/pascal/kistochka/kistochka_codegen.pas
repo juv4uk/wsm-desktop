@@ -3061,11 +3061,17 @@ begin
 end;
 
 { Лишає в rax адресу місця; D - його тип, Writable - чи можна писати. }
+{ Потрібні Designator-у для індексу від приведення `PChar(X)[I]`;
+  самі означення - нижче, біля CastExpression. }
+function CastPointerDesc(Callee: TAstNodeId): LongInt; forward;
+function PointerCast(Node, Callee: TAstNodeId; D: LongInt): TExpr; forward;
+
 procedure Designator(Node: TAstNodeId; out D: LongInt; out Writable: Boolean);
 var
   Symbol: TSymbol;
-  Base, Child: TAstNodeId;
+  Base, Child, Callee: TAstNodeId;
   E: TExpr;
+  PushedBase: Boolean;
 begin
   D := -1;
   Writable := False;
@@ -3103,7 +3109,32 @@ begin
     akIndexExpression:
       begin
         Base := Tree^.Nodes[Node].FirstChild;
-        Designator(Base, D, Writable);
+        PushedBase := False;
+        if (Base >= 0) and (Tree^.Nodes[Base].Kind = akCallExpression) then
+        begin
+          { Індекс від приведення-вказівника: `PChar(S)[I]`, `PByte(P)[I]`,
+            `Pointer(X)[I]`. Приведення дає значення вказівника в rax, а
+            StepIndex читає вказівник із слоту (як для змінної P[i]), тож
+            кладемо значення на стек і передаємо його адресу. }
+          Callee := Tree^.Nodes[Base].FirstChild;
+          D := -1;
+          if Callee >= 0 then
+            D := CastPointerDesc(Callee);
+          if D < 0 then
+          begin
+            Fail(ceUnsupported, Node);
+            Exit;
+          end;
+          E := PointerCast(Base, Callee, D);
+          if Failure <> ceNone then
+            Exit;
+          Emit($50);                     { push rax: значення вказівника }
+          Emit3($48, $89, $E0);          { mov rax, rsp: адреса слота }
+          PushedBase := True;
+          Writable := True;
+        end
+        else
+          Designator(Base, D, Writable);
         Child := NextOf(Base);
         while (Child >= 0) and (Failure = ceNone) do
         begin
@@ -3116,6 +3147,8 @@ begin
           StepIndex(D, Child);
           Child := NextOf(Child);
         end;
+        if PushedBase then
+          Emit($59);                     { pop rcx: прибрати вказівник }
       end;
 
     akDereferenceExpression:
@@ -3469,6 +3502,7 @@ end;
   для присвоєння символа в string. }
 function IsCharOperandNode(Node: TAstNodeId): Boolean; forward;
 procedure EmitAnsiFromChar(Node: TAstNodeId); forward;
+function AsmAddressNoCdecl(Node: TAstNodeId): Boolean; forward;
 
 procedure ExpressionForDesc(Node: TAstNodeId; D: LongInt);
 var
@@ -3516,6 +3550,17 @@ begin
   E := Expression(Node);
   if Failure <> ceNone then
     Exit;
+  { Адреса асемблерної routine без cdecl - це проста адреса входу: її можна
+    покласти в Pointer (шлюз IDT, `InstallGate(0, @WsmException0, Selector)` у
+    kernel/src/wsm.kernel_irq.pas), але не в процедурний тип: виклик через
+    нього поклав би аргументи в стек, а тіло читає регістри. Тому відмова
+    стоїть на цілі з сигнатурою (Descs[D].Sig), а не на самому `@`. }
+  if AsmAddressNoCdecl(Node) and (D >= 0) and (Descs[D].Kind = dkPointer) and
+     (Descs[D].Sig >= 0) then
+  begin
+    Fail(ceUnsupported, Node);
+    Exit;
+  end;
   if not AssignableDesc(D, E) then
   begin
     if E.IsConst and (E.Cls = ecS) and IsInteger(ScalarOf(D)) then
@@ -3531,6 +3576,31 @@ begin
 end;
 
 function CalledRoutine(Name: TAstNodeId): LongInt; forward;
+
+{ Чи це `@Підпрограма`, де підпрограма - асемблерна й без cdecl: таку адресу
+  можна лише зберігати як Pointer, не як процедурне значення. }
+function AsmAddressNoCdecl(Node: TAstNodeId): Boolean;
+var
+  Inner, Operand: TAstNodeId;
+  D: LongInt;
+begin
+  AsmAddressNoCdecl := False;
+  Inner := Node;
+  while (Inner >= 0) and (Tree^.Nodes[Inner].Kind = akExpression) do
+    Inner := Tree^.Nodes[Inner].LastChild;
+  if (Inner < 0) or (Tree^.Nodes[Inner].Kind <> akUnaryExpression) or
+     (Tree^.Nodes[Inner].OperatorCode <> Ord(tkAt)) then
+    Exit;
+  Operand := Tree^.Nodes[Inner].FirstChild;
+  while (Operand >= 0) and (Tree^.Nodes[Operand].Kind = akExpression) do
+    Operand := Tree^.Nodes[Operand].LastChild;
+  if (Operand < 0) or (Tree^.Nodes[Operand].Kind <> akIdentifier) then
+    Exit;
+  D := CalledRoutine(Operand);
+  if D < 0 then
+    Exit;
+  AsmAddressNoCdecl := Routines[D].IsAsm and not Routines[D].IsCdecl;
+end;
 
 { Аргумент за посиланням: для var - місце (змінна, елемент, поле) того ж
   типу, без дужок; для const додатково приймається рядковий літерал, якщо
@@ -5663,13 +5733,10 @@ begin
     if (Tree^.Nodes[Operand].Kind = akIdentifier) and
        (CalledRoutine(Operand) >= 0) then
     begin
-      { @Підпрограма: адреса входу; cdecl сумісний із процедурним типом. }
+      { @Підпрограма: адреса входу. Для cdecl вона сумісна й із процедурним
+        типом; asm без cdecl - лише просте значення Pointer, і це стереже
+        ExpressionForDesc на цілі з сигнатурою. }
       D := CalledRoutine(Operand);
-      if Routines[D].IsAsm and not Routines[D].IsCdecl then
-      begin
-        Fail(ceUnsupported, Node);
-        Exit;
-      end;
       Emit3($48, $8D, $05);              { lea rax, [rip + disp32] }
       EmitCallTarget(D);
       Result := ExprOfDesc(PointerTo(-1, Node));
@@ -7814,7 +7881,7 @@ var
   Lex: TLexer;
   Tok, Inner: TToken;
   E: TExpr;
-  D, D2, Depth, Count, I, Routine, CastDesc: LongInt;
+  D, D2, Depth, Count, I, Routine, CastDesc, TempSlot: LongInt;
   Writable, Writable2, Done, AddressReady, Paren: Boolean;
   PoolOff, StrLen: LongInt;
 begin
@@ -7915,6 +7982,23 @@ begin
         Done := True;
       tkLBracket:
         begin
+          if AddressReady then
+          begin
+            { `PChar(S)[I] := v`: приведення дало значення вказівника в rax,
+              а StepIndex читає вказівник із слоту. Кладемо його в тимчасове
+              місце арени й передаємо адресу слота. }
+            TempSlot := AllocTemp(8);
+            if TempSlot < 0 then
+            begin
+              Fail(ceTooLarge, Node);
+              Exit;
+            end;
+            Emit($50);                   { push rax: значення вказівника }
+            EmitTempAddress(TempSlot);   { rax: адреса слота }
+            Emit($59);                   { pop rcx }
+            Emit3($48, $89, $08);        { mov [rax], rcx }
+            AddressReady := False;
+          end;
           Depth := 1;
           Count := 1;
           repeat
