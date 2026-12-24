@@ -379,6 +379,10 @@ var
   { Останній результат файлових операцій (IOResult): один слот у .bss,
     як ArgvSlot. Читання IOResult скидає його в нуль. }
   IoResultSlot: LongInt;
+  { Код виходу процесу - системна змінна FPC ExitCode (LongInt). Слот у
+    .bss, як ArgvSlot; лише Linux: у UEFI-цілі імені немає, і воно
+    відмовляє, а не пише в чуже місце. }
+  ExitCodeSlot: LongInt;
   { Останній елемент - тимчасовий опис для виклику через змінну. Він
     лежить ПОЗА індексами справжніх підпрограм (0..RoutineCount-1).
     Раніше це був індекс KISTOCHKA_MAX_ROUTINES (256): щойно сумарна
@@ -1631,6 +1635,24 @@ begin
   if Index >= 0 then
   begin
     Symbol := Globals[Index];
+    FindSymbol := True;
+    Exit;
+  end;
+  { ExitCode - системна змінна FPC (LongInt): код виходу процесу. У
+    підмножині в неї власний слот; програма повертає його при завершенні,
+    тож `ExitCode := 7` дає той самий код виходу, що у FPC. }
+  if WordIs(Offset, Length, 'exitcode') and (Target = ctLinux) then
+  begin
+    Symbol.Offset := PtrInt(Text) + Offset;
+    Symbol.Length := Length;
+    Symbol.Module := CompilingModule;
+    Symbol.IsConst := False;
+    Symbol.Place := plGlobal;
+    Symbol.Displacement := ExitCodeSlot;
+    Symbol.Level := 0;
+    Symbol.TypeId := ttLongInt;
+    Symbol.ReadOnly := False;
+    Symbol.Desc := Ord(ttLongInt);
     FindSymbol := True;
   end;
 end;
@@ -8252,7 +8274,11 @@ begin
       EmitReturn
     else
     begin
-      Emit2($31, $C0);
+      { `Exit` у головній програмі завершує процес із кодом ExitCode. }
+      if Target = ctLinux then
+        EmitLoad(ttLongInt, plGlobal, ExitCodeSlot, 0)
+      else
+        Emit2($31, $C0);
       EmitExit;
     end;
   end
@@ -11048,12 +11074,15 @@ begin
   HeapUsedSlot := 0;
   HeapArenaDisp := 0;
   IoResultSlot := 0;
+  ExitCodeSlot := 0;
   if Target = ctLinux then
   begin
     Inc(GlobalSlots);
     ArgvSlot := -8 * GlobalSlots;
     Inc(GlobalSlots);
     IoResultSlot := -8 * GlobalSlots;
+    Inc(GlobalSlots);
+    ExitCodeSlot := -8 * GlobalSlots;
     { Арена тимчасових результатів головної програми: рамки в неї немає,
       тож вона живе в .bss поруч із глобальними змінними. }
     Inc(GlobalSlots, KISTOCHKA_MAIN_TEMP_ARENA div 8);
@@ -11147,7 +11176,12 @@ begin
     TempUsed := 0;
     TempFixCount := 0;
     Statement(Main);
-    Emit2($31, $C0);
+    { Нормальне завершення повертає ExitCode, як FPC; у UEFI слота немає,
+      тож там код виходу лишається 0. }
+    if Target = ctLinux then
+      EmitLoad(ttLongInt, plGlobal, ExitCodeSlot, 0)
+    else
+      Emit2($31, $C0);
     EmitExit;
     FlushPool;
     { forward без тіла: виклики лишилися б без адреси. }
