@@ -379,6 +379,9 @@ var
   { Останній результат файлових операцій (IOResult): один слот у .bss,
     як ArgvSlot. Читання IOResult скидає його в нуль. }
   IoResultSlot: LongInt;
+  { Адреса помилки часу виконання - системна змінна FPC ErrorAddr
+    (Pointer). Слот у .bss, як ArgvSlot; лише Linux. }
+  ErrorAddrSlot: LongInt;
   { Останній елемент - тимчасовий опис для виклику через змінну. Він
     лежить ПОЗА індексами справжніх підпрограм (0..RoutineCount-1).
     Раніше це був індекс KISTOCHKA_MAX_ROUTINES (256): щойно сумарна
@@ -1628,6 +1631,24 @@ begin
   if Index >= 0 then
   begin
     Symbol := Globals[Index];
+    FindSymbol := True;
+    Exit;
+  end;
+  { ErrorAddr - системна змінна FPC (Pointer): адреса помилки часу
+    виконання. У підмножині в неї власний слот у .bss; лише Linux: у
+    UEFI-цілі імені немає, і воно відмовляє, а не пише в чуже місце. }
+  if WordIs(Offset, Length, 'erroraddr') and (Target = ctLinux) then
+  begin
+    Symbol.Offset := PtrInt(Text) + Offset;
+    Symbol.Length := Length;
+    Symbol.Module := CompilingModule;
+    Symbol.IsConst := False;
+    Symbol.Place := plGlobal;
+    Symbol.Displacement := ErrorAddrSlot;
+    Symbol.Level := 0;
+    Symbol.TypeId := ttNone;
+    Symbol.ReadOnly := False;
+    Symbol.Desc := PointerTo(-1, Node);
     FindSymbol := True;
   end;
 end;
@@ -10646,12 +10667,15 @@ begin
   HeapUsedSlot := 0;
   HeapArenaDisp := 0;
   IoResultSlot := 0;
+  ErrorAddrSlot := 0;
   if Target = ctLinux then
   begin
     Inc(GlobalSlots);
     ArgvSlot := -8 * GlobalSlots;
     Inc(GlobalSlots);
     IoResultSlot := -8 * GlobalSlots;
+    Inc(GlobalSlots);
+    ErrorAddrSlot := -8 * GlobalSlots;
     { Арена тимчасових результатів головної програми: рамки в неї немає,
       тож вона живе в .bss поруч із глобальними змінними. }
     Inc(GlobalSlots, KISTOCHKA_MAIN_TEMP_ARENA div 8);
