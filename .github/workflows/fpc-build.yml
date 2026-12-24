@@ -467,8 +467,9 @@ jobs:
             echo "::error::гіпервізор потрапив у типову збірку"; exit 1
           fi
           WSM_HYPERVISOR=1 bash kernel/build-uefi-image.sh "$RUNNER_TEMP/vmx-image"
-          sudo apt-get install -y --no-install-recommends ovmf qemu-system-x86 ||
-            { scripts/apt-drop-microsoft.sh; sudo apt-get update; sudo apt-get install -y --no-install-recommends ovmf qemu-system-x86; }
+          scripts/apt-drop-microsoft.sh
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ovmf qemu-system-x86
           if [ -e /dev/kvm ]; then sudo chmod 666 /dev/kvm; fi
           bash kernel/qemu-vmx.sh "$RUNNER_TEMP/vmx-image/wsm-k0-uefi.img" "$RUNNER_TEMP/vmx-evidence"
 
