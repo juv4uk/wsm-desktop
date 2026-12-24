@@ -238,6 +238,7 @@ begin
   Env.MmioRead := @WsmHwMmioRead;
   Env.MmioWrite := @WsmHwMmioWrite;
   Env.Fence := @WsmHwFence;
+  Env.ReadStorage := True;   { лише читання: команд запису драйвер не має }
   Env.PollBudget := PollBudget;
   Env.Stall := nil;
   if WsmPowerX86Bind(Ports) then
@@ -287,6 +288,24 @@ begin
     Say(' kind=');
     SayKind(Hid.Devices[I].Kind);
     Say(#10);
+  end;
+  if Hid.Storage.Port <> 0 then
+  begin
+    if Hid.Storage.Ready then
+    begin
+      WsmUsbInfo.StorageMiB := LongInt((Hid.Storage.Sectors * Hid.Storage.SectorBytes) shr 20);
+      Say('WSM-K6 USB STORAGE port=');
+      SayDec(Hid.Storage.Port);
+      Say(' sectors=');
+      SayDec(Hid.Storage.Sectors);
+      Say(' bytes=');
+      SayDec(Hid.Storage.SectorBytes);
+      if Hid.Storage.BootSignature then
+        Say(' sig=55aa');
+      Say(#10);
+    end
+    else
+      Say('WSM-K6 USB STORAGE=FAIL'#10);
   end;
   Say('WSM-K6 XHCI ACTIVE=PASS devices=');
   SayDec(Hid.DeviceCount);

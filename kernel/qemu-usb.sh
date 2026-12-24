@@ -110,6 +110,7 @@ refuse() {
 }
 
 truncate -s 1M "$OUT/usb-storage.img"
+printf '\x55\xaa' | dd of="$OUT/usb-storage.img" bs=1 seek=510 conv=notrunc status=none
 
 echo "== active"
 if start active qemu64 q35,vmport=off \
@@ -121,6 +122,7 @@ if start active qemu64 q35,vmport=off \
   expect 'kind=mouse' "active: the USB mouse is configured"
   expect 'WSM-K6 XHCI ACTIVE=PASS devices=2 skipped=1 portfail=0' \
     "active: two HID devices, the storage stick is skipped"
+  expect 'sectors=2048 bytes=512 sig=55aa' "active: the storage stick is read, sector 0 included"
 
   mon 'sendkey a'
   expect 'WSM-K6 USB REPORT kind=keyboard' "active: a key arrives over USB"

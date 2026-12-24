@@ -86,6 +86,7 @@ type
     Keyboards, Mice, PortFailures: LongInt;
     Error, Code: LongInt;      { крок відмови драйвера й код завершення xHCI }
     Reason: TWsmUsbReason;
+    StorageMiB: LongInt;       { прочитаний накопичувач; 0: нема }
   end;
 
 var
@@ -290,6 +291,8 @@ begin
   else
     Result := 'USB: клав. ' + UsbNum(Info.Keyboards) + ', миші ' + UsbNum(Info.Mice) +
       ', збоїв ' + UsbNum(Info.PortFailures);
+    if Info.StorageMiB > 0 then
+      Result := Result + ', накопичувач ' + UsbNum(Info.StorageMiB) + ' МіБ';
   end;
 end;
 

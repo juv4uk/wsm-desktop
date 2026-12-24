@@ -32,7 +32,9 @@ const
   XhciMaxScratch = 128;      { сторінок scratchpad, не більше: справжні контролери просять десятки }
   XhciPagesPerHid = 4;       { контекст пристрою, кільце EP0, кільце INT, буфер }
   XhciFixedPages = 6;        { DCBAA, команди, події, ERST, масив scratchpad, вхідний контекст }
-  XhciHidPages = XhciFixedPages + XhciMaxScratch + XhciPagesPerHid * XhciMaxHid;
+  XhciStoragePages = 5;      { контекст, EP0, bulk OUT, bulk IN, буфер }
+  XhciHidPages = XhciFixedPages + XhciMaxScratch + XhciPagesPerHid * XhciMaxHid +
+    XhciStoragePages;
   XhciRingTrbs = 256;        { сторінка: 256 TRB, останній у кільці виробника це Link }
   XhciReportMax = 8;
 
@@ -68,6 +70,7 @@ type
     Fence: TXhciFence;
     PollBudget: LongWord;    { опитувань до таймауту; між ними пауза PauseUs, якщо є Stall }
     Stall: TXhciStall;       { необов'язковий }
+    ReadStorage: Boolean;    { читати USB-накопичувач; інакше лише дескриптори }
   end;
 
   TXhciHidError = (
@@ -107,6 +110,20 @@ type
     Alive: Boolean;
   end;
 
+  { USB-накопичувач (Bulk-Only, SCSI). Лише читання. }
+  TXhciStorage = record
+    Port: Byte;              { 0: на портах накопичувача нема }
+    Slot: Byte;
+    DciIn, DciOut: Byte;
+    Ready: Boolean;          { місткість і нульовий сектор прочитано }
+    Sectors: QWord;
+    SectorBytes: LongWord;
+    BootSignature: Boolean;  { нульовий сектор закінчується на 55 AA }
+    Tag: LongWord;
+    RingIn, RingOut: TXhciRing;
+    Buffer: TXhciPage;
+  end;
+
   TXhciHid = record
     Env: TXhciHidEnv;
     Cap: TXhciController;
@@ -116,6 +133,7 @@ type
     Ep0: TXhciRing;          { кільце EP0 пристрою, який зараз налаштовується }
     DeviceCount: LongInt;
     Devices: array[0..XhciMaxHid - 1] of TXhciHidDevice;
+    Storage: TXhciStorage;
     Skipped: LongInt;        { пристрої на портах, які не є boot HID }
     PortFailures: LongInt;   { порти з пристроєм, який не вдалося налаштувати }
     TransferErrors: LongInt; { помилки interrupt IN після старту }
@@ -406,9 +424,9 @@ begin
 end;
 
 { Чекає відповідь саме на свій запит: для команди за адресою її TRB, для
-  передачі за слотом і EP0. Інші події (зміни портів, запізнілі відповіді після
+  передачі за слотом і ендпоінтом. Інші події (зміни портів, запізнілі відповіді після
   таймауту) пропускає, щоб чужу не зарахувати собі. }
-function WaitEvent(var H: TXhciHid; Kind: LongWord; CommandTrb: QWord; Slot: LongWord;
+function WaitEvent(var H: TXhciHid; Kind: LongWord; CommandTrb: QWord; Slot, Dci: LongWord;
   out Trb: TTrb): Boolean;
 var
   I: LongWord;
@@ -424,7 +442,7 @@ begin
              (Trb.Hi = LongWord(CommandTrb shr 32)) then
             Exit(True);
         end
-        else if ((Trb.Control shr 24) = Slot) and (((Trb.Control shr 16) and $1F) = 1) then
+        else if ((Trb.Control shr 24) = Slot) and (((Trb.Control shr 16) and $1F) = Dci) then
           Exit(True);
     end
     else
@@ -446,7 +464,7 @@ begin
     (Kind shl 10) or (Slot shl 24));
   if not Doorbell(H, 0, 0) then
     Exit(Fail(H, xhMmio));
-  if not WaitEvent(H, TrbCommandEvent, At_, 0, Trb) then
+  if not WaitEvent(H, TrbCommandEvent, At_, 0, 0, Trb) then
     Exit(Fail(H, xhCommandTimeout));
   H.LastCompletion := Byte(Trb.Status shr 24);
   if H.LastCompletion <> CcSuccess then
@@ -489,7 +507,7 @@ begin
   RingPut(H, H.Ep0, 0, 0, 0, Status);
   if not Doorbell(H, Slot, 1) then
     Exit(Fail(H, xhMmio));
-  if not WaitEvent(H, TrbTransferEvent, 0, Slot, Trb) then
+  if not WaitEvent(H, TrbTransferEvent, 0, Slot, 1, Trb) then
     Exit(Fail(H, xhTransferTimeout));
   H.LastCompletion := Byte(Trb.Status shr 24);
   if (H.LastCompletion <> CcSuccess) and (H.LastCompletion <> CcShortPacket) then
@@ -621,30 +639,62 @@ begin
   end;
 end;
 
-{ Увесь шлях від увімкненого порту до готового ендпоінта. IsHid = False без
-  помилки означає «пристрій є, але він не boot-клавіатура й не миша». }
-function ConfigureDevice(var H: TXhciHid; Slot, Port: LongWord; Speed: Byte;
-  out IsHid: Boolean): Boolean;
+{ Інтерфейс накопичувача: клас 8, підклас 6 (SCSI), протокол $50 (Bulk-Only)
+  і пара bulk-ендпоінтів. }
+function FindStorageInterface(P: PByte; Total: LongWord; out AddrIn, AddrOut: Byte;
+  out PacketIn, PacketOut: Word): Boolean;
 var
-  D: ^TXhciHidDevice;
-  Base: LongWord;
-  Output, Input, Buffer: TXhciPage;
-  Ctl, SlotCtx: PDWords;
-  Mps, Total, Dummy: LongWord;
-  Kind, Iface, Address, BInterval, Config: Byte;
-  MaxPacket: Word;
+  Off, Len: LongWord;
+  Ours: Boolean;
 begin
   Result := False;
-  IsHid := False;
-  D := @H.Devices[H.DeviceCount];
-  Base := PgDevices + LongWord(H.DeviceCount) * XhciPagesPerHid;
-  Output := H.Pages[Base];
-  Input := H.Pages[PgInput];
-  Buffer := H.Pages[Base + 3];
+  AddrIn := 0;
+  AddrOut := 0;
+  PacketIn := 0;
+  PacketOut := 0;
+  Ours := False;
+  Off := 0;
+  while Off + 2 <= Total do
+  begin
+    Len := P[Off];
+    if (Len < 2) or (Off + Len > Total) then
+      Exit;
+    if (P[Off + 1] = 4) and (Len >= 9) then
+      Ours := (P[Off + 3] = 0) and (P[Off + 5] = 8) and (P[Off + 6] = 6) and
+        (P[Off + 7] = $50)
+    else if Ours and (P[Off + 1] = 5) and (Len >= 7) and ((P[Off + 3] and 3) = 2) then
+    begin
+      if (P[Off + 2] and $80) <> 0 then
+      begin
+        AddrIn := P[Off + 2];
+        PacketIn := (Word(P[Off + 4]) or (Word(P[Off + 5]) shl 8)) and $7FF;
+      end
+      else
+      begin
+        AddrOut := P[Off + 2];
+        PacketOut := (Word(P[Off + 4]) or (Word(P[Off + 5]) shl 8)) and $7FF;
+      end;
+      if (PacketIn > 0) and (PacketOut > 0) then
+        Exit(True);
+    end;
+    Inc(Off, Len);
+  end;
+end;
+
+{ Дає увімкненому пристрою адресу й читає його конфігурацію в Buffer. }
+function DescribeDevice(var H: TXhciHid; Slot, Port: LongWord; Speed: Byte;
+  const Output, Ep0Page, Input, Buffer: TXhciPage; out Total: LongWord;
+  out Config: Byte): Boolean;
+var
+  SlotCtx: PDWords;
+  Mps, Dummy: LongWord;
+begin
+  Result := False;
+  Total := 0;
+  Config := 0;
   ZeroPage(Output);
   ZeroPage(Buffer);
-  RingInit(H.Ep0, H.Pages[Base + 1]);
-  RingInit(D^.Ring, H.Pages[Base + 2]);
+  RingInit(H.Ep0, Ep0Page);
 
   case Speed of
     SpeedLow, SpeedFull: Mps := 8;
@@ -691,8 +741,42 @@ begin
     Total := 1024;
   if not ControlTransfer(H, Slot, Buffer, $80, 6, $0200, 0, Word(Total)) then
     Exit;
+  Result := True;
+end;
+
+{ Увесь шлях від увімкненого порту до готового ендпоінта. IsHid = False без
+  помилки означає «пристрій є, але він не boot-клавіатура й не миша». }
+function ConfigureDevice(var H: TXhciHid; Slot, Port: LongWord; Speed: Byte;
+  out IsHid: Boolean): Boolean;
+var
+  D: ^TXhciHidDevice;
+  Base: LongWord;
+  Output, Input, Buffer: TXhciPage;
+  Ctl, SlotCtx: PDWords;
+  Total, Dummy: LongWord;
+  Kind, Iface, Address, BInterval, Config: Byte;
+  MaxPacket: Word;
+begin
+  Result := False;
+  IsHid := False;
+  D := @H.Devices[H.DeviceCount];
+  Base := PgDevices + LongWord(H.DeviceCount) * XhciPagesPerHid;
+  Output := H.Pages[Base];
+  Input := H.Pages[PgInput];
+  Buffer := H.Pages[Base + 3];
+  RingInit(D^.Ring, H.Pages[Base + 2]);
+  if not DescribeDevice(H, Slot, Port, Speed, Output, H.Pages[Base + 1], Input,
+    Buffer, Total, Config) then
+    Exit;
+
   if not FindBootInterface(Buffer.Virt, Total, Kind, Iface, Address, MaxPacket, BInterval) then
+  begin
+    { Накопичувач налаштовуємо окремо, після HID: у нього свої сторінки. }
+    if (H.Storage.Port = 0) and
+       FindStorageInterface(Buffer.Virt, Total, Address, Config, MaxPacket, MaxPacket) then
+      H.Storage.Port := Byte(Port);
     Exit(True);
+  end;
 
   if not ControlTransfer(H, Slot, Buffer, $00, 9, Config, 0, 0) then
     Exit;
@@ -784,6 +868,154 @@ begin
       PQWord(H.Pages[PgDcbaa].Virt + Slot * 8)^ := 0;
     end;
   end;
+end;
+
+{ Одна bulk-передача; чекає саме на свій ендпоінт. }
+function BulkTransfer(var H: TXhciHid; var Ring: TXhciRing; Dci: LongWord;
+  Physical: QWord; Length_: LongWord): Boolean;
+var
+  Trb: TTrb;
+begin
+  RingPut(H, Ring, LongWord(Physical and $FFFFFFFF), LongWord(Physical shr 32),
+    Length_, (LongWord(TrbNormal) shl 10) or TrbInterrupt or TrbShortPacket);
+  if not Doorbell(H, H.Storage.Slot, Dci) then
+    Exit(Fail(H, xhMmio));
+  if not WaitEvent(H, TrbTransferEvent, 0, H.Storage.Slot, Dci, Trb) then
+    Exit(Fail(H, xhTransferTimeout));
+  H.LastCompletion := Byte(Trb.Status shr 24);
+  if (H.LastCompletion <> CcSuccess) and (H.LastCompletion <> CcShortPacket) then
+    Exit(Fail(H, xhTransferFailed));
+  Result := True;
+end;
+
+{ Команда SCSI за протоколом Bulk-Only: обгортка (31 байт), дані всередину,
+  статус (13 байт). Status 0 це успіх. }
+function ScsiIn(var H: TXhciHid; const Cdb: array of Byte; DataLen: LongWord;
+  out Status: Byte): Boolean;
+const
+  CswAt = 64;
+  DataAt = 1024;
+var
+  P: PByte;
+  I: LongInt;
+begin
+  Result := False;
+  Status := $FF;
+  P := H.Storage.Buffer.Virt;
+  ZeroPage(H.Storage.Buffer);
+  Inc(H.Storage.Tag);
+  PLongWord(P)^ := $43425355;             { "USBC" }
+  PLongWord(P + 4)^ := H.Storage.Tag;
+  PLongWord(P + 8)^ := DataLen;
+  P[12] := $80;                           { дані від пристрою }
+  P[14] := Length(Cdb);
+  for I := 0 to High(Cdb) do
+    P[15 + I] := Cdb[I];
+  Fence(H);
+  if not BulkTransfer(H, H.Storage.RingOut, H.Storage.DciOut,
+    H.Storage.Buffer.Phys, 31) then
+    Exit;
+  if (DataLen > 0) and not BulkTransfer(H, H.Storage.RingIn, H.Storage.DciIn,
+    H.Storage.Buffer.Phys + DataAt, DataLen) then
+    Exit;
+  if not BulkTransfer(H, H.Storage.RingIn, H.Storage.DciIn,
+    H.Storage.Buffer.Phys + CswAt, 13) then
+    Exit;
+  Fence(H);
+  if (PLongWord(P + CswAt)^ <> $53425355) or
+     (PLongWord(P + CswAt + 4)^ <> H.Storage.Tag) then
+    Exit(Fail(H, xhBadDescriptor));
+  Status := P[CswAt + 12];
+  Result := True;
+end;
+
+function BigEndian(P: PByte): LongWord;
+begin
+  Result := (LongWord(P[0]) shl 24) or (LongWord(P[1]) shl 16) or
+    (LongWord(P[2]) shl 8) or P[3];
+end;
+
+{ Налаштовує накопичувач і читає місткість та нульовий сектор. Нічого не пише.
+  Невдача не зачіпає клавіатуру й мишу. }
+function StartStorage(var H: TXhciHid): Boolean;
+var
+  Base, Port, Slot, Total, Dummy, Last: LongWord;
+  Output, Input: TXhciPage;
+  Ctl, SlotCtx: PDWords;
+  Speed, Config, AddrIn, AddrOut, Status, Top: Byte;
+  PacketIn, PacketOut: Word;
+  Attempt: LongInt;
+  P: PByte;
+begin
+  Result := False;
+  Port := H.Storage.Port;
+  Base := PgDevices + XhciMaxHid * XhciPagesPerHid;
+  Output := H.Pages[Base];
+  Input := H.Pages[PgInput];
+  H.Storage.Buffer := H.Pages[Base + 4];
+  RingInit(H.Storage.RingOut, H.Pages[Base + 2]);
+  RingInit(H.Storage.RingIn, H.Pages[Base + 3]);
+
+  if not ResetPort(H, Port, Speed) then
+    Exit;
+  if not Command(H, TrbEnableSlot, 0, 0, Slot) then
+    Exit;
+  if (Slot = 0) or (Slot > XhciMaxSlots) then
+    Exit;
+  H.Storage.Slot := Byte(Slot);
+  if not DescribeDevice(H, Slot, Port, Speed, Output, H.Pages[Base + 1], Input,
+    H.Storage.Buffer, Total, Config) then
+    Exit;
+  if not FindStorageInterface(H.Storage.Buffer.Virt, Total, AddrIn, AddrOut,
+    PacketIn, PacketOut) then
+    Exit;
+  if not ControlTransfer(H, Slot, H.Storage.Buffer, $00, 9, Config, 0, 0) then
+    Exit;
+
+  H.Storage.DciIn := Byte((AddrIn and $0F) * 2 + 1);
+  H.Storage.DciOut := Byte((AddrOut and $0F) * 2);
+  Top := H.Storage.DciIn;
+  if H.Storage.DciOut > Top then
+    Top := H.Storage.DciOut;
+  ZeroPage(Input);
+  Ctl := Context(H, Input, 0);
+  Ctl^[1] := 1 or (LongWord(1) shl H.Storage.DciIn) or (LongWord(1) shl H.Storage.DciOut);
+  SlotCtx := Context(H, Input, 1);
+  Move(Context(H, Output, 0)^, SlotCtx^, 16);
+  SlotCtx^[0] := (SlotCtx^[0] and $07FFFFFF) or (LongWord(Top) shl 27);
+  FillEndpoint(Context(H, Input, LongWord(H.Storage.DciOut) + 1), 2, PacketOut, 0,
+    512, 0, H.Storage.RingOut);
+  FillEndpoint(Context(H, Input, LongWord(H.Storage.DciIn) + 1), 6, PacketIn, 0,
+    512, 0, H.Storage.RingIn);
+  if not Command(H, TrbConfigureEndpoint, Input.Phys, Slot, Dummy) then
+    Exit;
+
+  { TEST UNIT READY: перший раз носій може відповісти "увага, мене скинули". }
+  for Attempt := 1 to 5 do
+  begin
+    if not ScsiIn(H, [$00, 0, 0, 0, 0, 0], 0, Status) then
+      Exit;
+    if Status = 0 then
+      Break;
+    DelayMs(H, 100);
+  end;
+  { READ CAPACITY(10) }
+  if not ScsiIn(H, [$25, 0, 0, 0, 0, 0, 0, 0, 0, 0], 8, Status) or (Status <> 0) then
+    Exit;
+  P := H.Storage.Buffer.Virt + 1024;
+  Last := BigEndian(P);
+  H.Storage.SectorBytes := BigEndian(P + 4);
+  H.Storage.Sectors := QWord(Last) + 1;
+  if (H.Storage.SectorBytes < 512) or (H.Storage.SectorBytes > 3072) then
+    Exit;
+  { READ(10), один сектор з адреси 0 }
+  if not ScsiIn(H, [$28, 0, 0, 0, 0, 0, 0, 0, 1, 0], H.Storage.SectorBytes, Status) or
+     (Status <> 0) then
+    Exit;
+  P := H.Storage.Buffer.Virt + 1024;
+  H.Storage.BootSignature := (P[510] = $55) and (P[511] = $AA);
+  H.Storage.Ready := True;
+  Result := True;
 end;
 
 { Забирає контролер від BIOS (xHCI 4.22.1). Старту не зупиняє: чим скінчилося,
@@ -942,6 +1174,17 @@ begin
   { Контролер перестав відповідати на команди, і нічого не налаштовано. }
   if (H.DeviceCount = 0) and (H.LastError = xhCommandTimeout) then
     Exit(Fail(H, xhCommandTimeout));
+
+  { Накопичувач читаємо до того, як попросити звіти HID, щоб події не змішались.
+    Його відмова не робить відмовою весь контролер. }
+  if H.Env.ReadStorage and (H.Storage.Port <> 0) then
+  begin
+    I := Ord(H.LastError);
+    V := H.LastCompletion;
+    StartStorage(H);
+    H.LastError := TXhciHidError(I);
+    H.LastCompletion := Byte(V);
+  end;
 
   { Звіти просимо лише тепер: під час налаштування наступного пристрою чекання
     керівних передач не має з'їсти чужу клавішу. }
