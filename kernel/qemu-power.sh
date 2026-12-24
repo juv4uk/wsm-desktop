@@ -58,7 +58,7 @@ scenario() {
   local name="$1" mode="$2" keys="$3" action="$4" why="$5"
   local log="$OUT/$name.serial.txt" sock="$OUT/$name.monitor.sock"
   local vars="$OUT/$name.vars.fd" pid waited exited
-  local key key_index
+  local key
   local -a sequence=()
 
   cp "$OVMF_VARS" "$vars"
@@ -109,20 +109,19 @@ scenario() {
       ;;
   esac
   read -r -a sequence <<< "$keys"
-  key_index=0
-  for key in "${sequence[@]}"; do
-    if ! printf 'sendkey %s\n' "$key" |
-         socat - "UNIX-CONNECT:$sock" > "$OUT/$name.monitor-key-$key_index.txt"; then
-      fail "$name: QEMU rejected key $key"
-      kill "$pid" 2>/dev/null || true
-      wait "$pid" 2>/dev/null || true
-      return
-    fi
-    key_index=$((key_index + 1))
-    if [[ "$mode" == "menu" ]]; then
-      sleep 0.25
-    fi
-  done
+  if ! {
+    for key in "${sequence[@]}"; do
+      printf 'sendkey %s\n' "$key"
+      if [[ "$mode" == "menu" ]]; then
+        sleep 0.25
+      fi
+    done
+  } | socat - "UNIX-CONNECT:$sock" > "$OUT/$name.monitor-keys.txt"; then
+    fail "$name: could not send the key sequence to QEMU"
+    kill "$pid" 2>/dev/null || true
+    wait "$pid" 2>/dev/null || true
+    return
+  fi
 
   waited=0
   until grep -aqF "WSM-POWER action=$action requested" "$log" 2>/dev/null; do
