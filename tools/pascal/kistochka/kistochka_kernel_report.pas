@@ -702,7 +702,7 @@ var
 begin
   Result := '';
   if MissingCount = 0 then Exit;
-  Result := ' (немає в дереві: ';
+  Result := ' ('#$D0#$BD#$D0#$B5#$D0#$BC#$D0#$B0#$D1#$94' '#$D0#$B2' '#$D0#$B4#$D0#$B5#$D1#$80#$D0#$B5#$D0#$B2#$D1#$96': ';
   for I := 0 to MissingCount - 1 do
   begin
     if I > 0 then Result := Result + ', ';
@@ -730,7 +730,7 @@ begin
       Inc(ParseByCode[Ord(ParseError.Code)]);
     Write('  parse NOT_YET ');
     WritePadded(Name, 24);
-    Write(' код ', Ord(ParseError.Code), ', рядок ');
+    Write(' '#$D0#$BA#$D0#$BE#$D0#$B4' ', Ord(ParseError.Code), ', '#$D1#$80#$D1#$8F#$D0#$B4#$D0#$BE#$D0#$BA' ');
     WriteLn(ParseError.Line);
     Exit;
   end;
@@ -756,7 +756,7 @@ begin
       Inc(DepBlockedModules);
       Write('  codegen DEP_BLOCKED ');
       WritePadded(Name, 20);
-      Write(' залежність ', DepFailedName, ' не розібрано, рядок ');
+      Write(' '#$D0#$B7#$D0#$B0#$D0#$BB#$D0#$B5#$D0#$B6#$D0#$BD#$D1#$96#$D1#$81#$D1#$82#$D1#$8C' ', DepFailedName, ' '#$D0#$BD#$D0#$B5' '#$D1#$80#$D0#$BE#$D0#$B7#$D1#$96#$D0#$B1#$D1#$80#$D0#$B0#$D0#$BD#$D0#$BE', '#$D1#$80#$D1#$8F#$D0#$B4#$D0#$BE#$D0#$BA' ');
       WriteLn(DepFailedLine);
     end
     else if ErrorSource <> '' then
@@ -764,7 +764,7 @@ begin
       Write('  codegen NOT_YET ');
       WritePadded(Name, 24);
       Write(' ', CodeErrorName(CodeError), ', ', FileNameOf(ErrorSource),
-        ': рядок ', ErrorLine, ', байт ', ErrorOffset, ' (модуль ', ErrorModule, ')');
+        ': '#$D1#$80#$D1#$8F#$D0#$B4#$D0#$BE#$D0#$BA' ', ErrorLine, ', '#$D0#$B1#$D0#$B0#$D0#$B9#$D1#$82' ', ErrorOffset, ' ('#$D0#$BC#$D0#$BE#$D0#$B4#$D1#$83#$D0#$BB#$D1#$8C' ', ErrorModule, ')');
       WriteLn(MissingSuffix);
     end
     else
@@ -772,8 +772,8 @@ begin
       { Зсув належить модулю-залежності, а не файлу під тестом. }
       Write('  codegen NOT_YET ');
       WritePadded(Name, 24);
-      Write(' ', CodeErrorName(CodeError), ', байт ', ErrorOffset,
-        ' у залежності ', ErrorModule);
+      Write(' ', CodeErrorName(CodeError), ', '#$D0#$B1#$D0#$B0#$D0#$B9#$D1#$82' ', ErrorOffset,
+        ' '#$D1#$83' '#$D0#$B7#$D0#$B0#$D0#$BB#$D0#$B5#$D0#$B6#$D0#$BD#$D0#$BE#$D1#$81#$D1#$82#$D1#$96' ', ErrorModule);
       WriteLn(MissingSuffix);
     end;
   end;
@@ -784,7 +784,7 @@ var
 begin
   if ParamCount < 1 then
   begin
-    WriteLn('Використання: kistochka-kernel-report КАТАЛОГ [ЩЕ_КАТАЛОГ ...]');
+    WriteLn(#$D0#$92#$D0#$B8#$D0#$BA#$D0#$BE#$D1#$80#$D0#$B8#$D1#$81#$D1#$82#$D0#$B0#$D0#$BD#$D0#$BD#$D1#$8F': kistochka-kernel-report '#$D0#$9A#$D0#$90#$D0#$A2#$D0#$90#$D0#$9B#$D0#$9E#$D0#$93' ['#$D0#$A9#$D0#$95'_'#$D0#$9A#$D0#$90#$D0#$A2#$D0#$90#$D0#$9B#$D0#$9E#$D0#$93' ...]');
     Halt(2);
   end;
 
@@ -796,7 +796,7 @@ begin
   begin
     if ExtraCount >= MaxExtraDirs then
     begin
-      WriteLn('Забагато каталогів пошуку (межа ', MaxExtraDirs, ')');
+      WriteLn(#$D0#$97#$D0#$B0#$D0#$B1#$D0#$B0#$D0#$B3#$D0#$B0#$D1#$82#$D0#$BE' '#$D0#$BA#$D0#$B0#$D1#$82#$D0#$B0#$D0#$BB#$D0#$BE#$D0#$B3#$D1#$96#$D0#$B2' '#$D0#$BF#$D0#$BE#$D1#$88#$D1#$83#$D0#$BA#$D1#$83' ('#$D0#$BC#$D0#$B5#$D0#$B6#$D0#$B0' ', MaxExtraDirs, ')');
       Halt(2);
     end;
     ExtraDirs[ExtraCount] := WithoutTrailingSlash(ParamStr(I));
@@ -820,23 +820,23 @@ begin
     { Не лише *.pas: драйвер Кісточки - kistochka.lpr. }
     CollectDirectory(Directory);
     ListSort(FileItems, FileCount);
-    WriteLn('== Покриття Кісточки: ', Directory, ' ==');
+    WriteLn('== '#$D0#$9F#$D0#$BE#$D0#$BA#$D1#$80#$D0#$B8#$D1#$82#$D1#$82#$D1#$8F' '#$D0#$9A#$D1#$96#$D1#$81#$D1#$82#$D0#$BE#$D1#$87#$D0#$BA#$D0#$B8': ', Directory, ' ==');
     for I := 0 to FileCount - 1 do
       OneFile(Directory, FileItems[I]);
   end;
 
   WriteLn;
-  WriteLn('parse:   ', ParseOk, '/', ParseOk + ParseBad, ' (відмов: ', ParseBad, ')');
+  WriteLn('parse:   ', ParseOk, '/', ParseOk + ParseBad, ' ('#$D0#$B2#$D1#$96#$D0#$B4#$D0#$BC#$D0#$BE#$D0#$B2': ', ParseBad, ')');
   WriteLn('codegen: ', CodegenOk, '/', ParseOk + ParseBad,
-    ' (не згенеровано: ', CodegenBad + ParseBad, ')');
+    ' ('#$D0#$BD#$D0#$B5' '#$D0#$B7#$D0#$B3#$D0#$B5#$D0#$BD#$D0#$B5#$D1#$80#$D0#$BE#$D0#$B2#$D0#$B0#$D0#$BD#$D0#$BE': ', CodegenBad + ParseBad, ')');
   WriteLn('  parse peLexical=', ParseByCode[1], ' peForbidden=', ParseByCode[2],
     ' peUnexpected=', ParseByCode[3]);
   WriteLn('  codegen ceUnsupported=', CodegenByCode[ceUnsupported],
     ' ceUnknownName=', CodegenByCode[ceUnknownName],
     ' ceTypeMismatch=', CodegenByCode[ceTypeMismatch]);
   if (DepParseFailed > 0) or (DepMissing > 0) or (DepBlockedModules > 0) then
-    WriteLn('  deps: не розібрано ', DepParseFailed, ', не знайдено ', DepMissing,
-      '; через це ceUnknownName у ', DepBlockedModules, ' модулів');
+    WriteLn('  deps: '#$D0#$BD#$D0#$B5' '#$D1#$80#$D0#$BE#$D0#$B7#$D1#$96#$D0#$B1#$D1#$80#$D0#$B0#$D0#$BD#$D0#$BE' ', DepParseFailed, ', '#$D0#$BD#$D0#$B5' '#$D0#$B7#$D0#$BD#$D0#$B0#$D0#$B9#$D0#$B4#$D0#$B5#$D0#$BD#$D0#$BE' ', DepMissing,
+      '; '#$D1#$87#$D0#$B5#$D1#$80#$D0#$B5#$D0#$B7' '#$D1#$86#$D0#$B5' ceUnknownName '#$D1#$83' ', DepBlockedModules, ' '#$D0#$BC#$D0#$BE#$D0#$B4#$D1#$83#$D0#$BB#$D1#$96#$D0#$B2);
   WriteLn('KISTOCHKA_KERNEL_COVERAGE parse=', ParseOk, '/', ParseOk + ParseBad,
     ' codegen=', CodegenOk, '/', ParseOk + ParseBad);
 
