@@ -2537,6 +2537,11 @@ begin
     те саме ім'я означає AnsiString, тож там лишається відмова. }
   if WordIs(Offset, Length, 'ansistring') then
     Exit(AnsiStringDesc(Node));
+  { `RawByteString` - та сама розкладка AnsiString без кодової сторінки:
+    вказівник на дані й заголовок довжини. Кісточка кодової сторінки не
+    моделює взагалі, тож окремого типу не треба. }
+  if WordIs(Offset, Length, 'rawbytestring') then
+    Exit(AnsiStringDesc(Node));
   { `string` - ShortString[255] у режимі коротких рядків і AnsiString у H+.
     Довгі рядки тепер мають власний опис, тож відмова на директиві більше не
     потрібна; сама підмножина AnsiString описана біля PoolAddAnsiString. }
@@ -2572,6 +2577,7 @@ begin
      WordIs(Offset, Length, 'plongint') or WordIs(Offset, Length, 'pint64') or
      WordIs(Offset, Length, 'pansichar') or WordIs(Offset, Length, 'pchar') or
      WordIs(Offset, Length, 'shortstring') or
+     WordIs(Offset, Length, 'rawbytestring') or
      WordIs(Offset, Length, 'file') or
      (WordIs(Offset, Length, 'string') and not ModuleLongStrings) then
     Exit;
