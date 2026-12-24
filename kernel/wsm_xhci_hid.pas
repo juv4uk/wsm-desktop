@@ -124,6 +124,10 @@ type
     Buffer: TXhciPage;
   end;
 
+  TXhciTrb = record
+    Lo, Hi, Status, Control: LongWord;
+  end;
+
   TXhciHid = record
     Env: TXhciHidEnv;
     Cap: TXhciController;
@@ -134,6 +138,10 @@ type
     DeviceCount: LongInt;
     Devices: array[0..XhciMaxHid - 1] of TXhciHidDevice;
     Storage: TXhciStorage;
+    { Звіти клавіатури й миші, що прийшли, поки чекали на накопичувач. На пристрій у польоті
+      лише один запит, тож більше їх не буде. }
+    Deferred: array[0..XhciMaxHid - 1] of TXhciTrb;
+    DeferredCount: LongInt;
     Skipped: LongInt;        { пристрої на портах, які не є boot HID }
     PortFailures: LongInt;   { порти з пристроєм, який не вдалося налаштувати }
     TransferErrors: LongInt; { помилки interrupt IN після старту }
@@ -158,6 +166,10 @@ function WsmXhciHidStart(var H: TXhciHid; const Env: TXhciHidEnv;
 
 { Один звіт, якщо він прийшов. Не чекає: порожнє кільце подій це False. }
 function WsmXhciHidPoll(var H: TXhciHid; out Report: TXhciReport): Boolean;
+
+{ Читає один сектор (512 байтів) накопичувача в Dest. False, якщо накопичувача нема, сектор
+  за межами чи читання не вдалося. Нічого не пише. }
+function WsmXhciStorageRead(var H: TXhciHid; Lba: QWord; Dest: PByte): Boolean;
 
 { Скільки байт MMIO треба відобразити від BAR, щоб дістати всі регістри. }
 function WsmXhciHidMapBytes(const Controller: TXhciController): QWord;
@@ -245,9 +257,7 @@ type
   PDWords = ^TDWords;
   TDWords = array[0..1023] of LongWord;
 
-  TTrb = record
-    Lo, Hi, Status, Control: LongWord;
-  end;
+  TTrb = TXhciTrb;
 
 function WsmXhciHidMapBytes(const Controller: TXhciController): QWord;
 var
@@ -423,6 +433,24 @@ begin
   Result := (Trb.Control shr 10) and $3F;
 end;
 
+{ Подія клавіатури чи миші, поки чекаємо іншу передачу: відкласти для WsmXhciHidPoll, а не
+  загубити, інакше на цей пристрій більше не попросять звіту. }
+procedure DeferReport(var H: TXhciHid; const Trb: TTrb);
+var
+  I: LongInt;
+begin
+  if H.DeferredCount >= XhciMaxHid then
+    Exit;
+  for I := 0 to H.DeviceCount - 1 do
+    if (H.Devices[I].Slot = (Trb.Control shr 24)) and
+       (H.Devices[I].Dci = ((Trb.Control shr 16) and $1F)) then
+    begin
+      H.Deferred[H.DeferredCount] := Trb;
+      Inc(H.DeferredCount);
+      Exit;
+    end;
+end;
+
 { Чекає відповідь саме на свій запит: для команди за адресою її TRB, для
   передачі за слотом і ендпоінтом. Інші події (зміни портів, запізнілі відповіді після
   таймауту) пропускає, щоб чужу не зарахувати собі. }
@@ -443,7 +471,9 @@ begin
             Exit(True);
         end
         else if ((Trb.Control shr 24) = Slot) and (((Trb.Control shr 16) and $1F) = Dci) then
-          Exit(True);
+          Exit(True)
+        else
+          DeferReport(H, Trb);
     end
     else
       Pause(H);
@@ -1206,59 +1236,115 @@ begin
   end;
 end;
 
+{ Подія передачі клавіатури чи миші. True, якщо з неї вийшов звіт. }
+function HandleTransfer(var H: TXhciHid; const Trb: TTrb; var Report: TXhciReport): Boolean;
+var
+  Slot, Dci, Code, Residual, Got, Want: LongWord;
+  I: LongInt;
+begin
+  Result := False;
+  Slot := Trb.Control shr 24;
+  Dci := (Trb.Control shr 16) and $1F;
+  Code := Trb.Status shr 24;
+  for I := 0 to H.DeviceCount - 1 do
+    if H.Devices[I].Alive and (H.Devices[I].Slot = Slot) and (H.Devices[I].Dci = Dci) then
+    begin
+      if (Code <> CcSuccess) and (Code <> CcShortPacket) then
+      begin
+        H.Devices[I].Alive := False;
+        H.LastCompletion := Byte(Code);
+        Inc(H.TransferErrors);
+        Exit;
+      end;
+      Residual := Trb.Status and $FFFFFF;
+      Got := 0;
+      if Residual < H.Devices[I].RequestBytes then
+        Got := H.Devices[I].RequestBytes - Residual;
+      { Boot-звіт має сталий початок: 8 байт клавіатури, 3 байти миші. Далі
+        пристрій може слати своє (колесо), і це не частина boot-формату. }
+      if H.Devices[I].Kind = XhciKindKeyboard then
+        Want := 8
+      else
+        Want := 3;
+      if Got >= Want then
+      begin
+        Report.Kind := H.Devices[I].Kind;
+        Report.Length := Byte(Want);
+        Move(H.Devices[I].Buffer.Virt^, Report.Data[0], Want);
+        Result := True;
+      end;
+      QueueReport(H, H.Devices[I]);
+      Exit;
+    end;
+end;
+
 function WsmXhciHidPoll(var H: TXhciHid; out Report: TXhciReport): Boolean;
 var
   Trb: TTrb;
-  Slot, Dci, Code, Residual, Got, Want: LongWord;
   I, Seen: LongInt;
 begin
   Result := False;
   FillChar(Report, SizeOf(Report), 0);
   if not H.Running then
     Exit;
+  { Спершу те, що прийшло під час читання накопичувача. }
+  while H.DeferredCount > 0 do
+  begin
+    Trb := H.Deferred[0];
+    Dec(H.DeferredCount);
+    for I := 0 to H.DeferredCount - 1 do
+      H.Deferred[I] := H.Deferred[I + 1];
+    if HandleTransfer(H, Trb, Report) then
+      Exit(True);
+  end;
   Seen := 0;
   { Обмеження: за один виклик не більше кільця подій. }
   while (Seen < XhciRingTrbs) and NextEvent(H, Trb) do
   begin
     Inc(Seen);
-    if TrbType(Trb) <> TrbTransferEvent then
-      Continue;
-    Slot := Trb.Control shr 24;
-    Dci := (Trb.Control shr 16) and $1F;
-    Code := Trb.Status shr 24;
-    for I := 0 to H.DeviceCount - 1 do
-      if H.Devices[I].Alive and (H.Devices[I].Slot = Slot) and (H.Devices[I].Dci = Dci) then
-      begin
-        if (Code <> CcSuccess) and (Code <> CcShortPacket) then
-        begin
-          H.Devices[I].Alive := False;
-          H.LastCompletion := Byte(Code);
-          Inc(H.TransferErrors);
-          Break;
-        end;
-        Residual := Trb.Status and $FFFFFF;
-        Got := 0;
-        if Residual < H.Devices[I].RequestBytes then
-          Got := H.Devices[I].RequestBytes - Residual;
-        { Boot-звіт має сталий початок: 8 байт клавіатури, 3 байти миші. Далі
-          пристрій може слати своє (колесо), і це не частина boot-формату. }
-        if H.Devices[I].Kind = XhciKindKeyboard then
-          Want := 8
-        else
-          Want := 3;
-        if Got >= Want then
-        begin
-          Report.Kind := H.Devices[I].Kind;
-          Report.Length := Byte(Want);
-          Move(H.Devices[I].Buffer.Virt^, Report.Data[0], Want);
-          Result := True;
-        end;
-        QueueReport(H, H.Devices[I]);
-        if Result then
-          Exit;
-        Break;
-      end;
+    if (TrbType(Trb) = TrbTransferEvent) and HandleTransfer(H, Trb, Report) then
+      Exit(True);
   end;
+end;
+
+function WsmXhciStorageRead(var H: TXhciHid; Lba: QWord; Dest: PByte): Boolean;
+const
+  CswAt = 64;
+  DataAt = 1024;
+var
+  Cdb: array[0..9] of Byte;
+  Status: Byte;
+  Block: LongWord;
+begin
+  Result := False;
+  if (not H.Running) or (not H.Storage.Ready) or (H.Storage.SectorBytes <> 512) or
+     (Dest = nil) or (Lba >= H.Storage.Sectors) or (Lba > QWord($FFFFFFFF)) then
+    Exit;
+  Block := LongWord(Lba);
+  FillChar(Cdb, SizeOf(Cdb), 0);
+  Cdb[0] := $28;                          { READ(10), один сектор }
+  Cdb[2] := Byte(Block shr 24);
+  Cdb[3] := Byte(Block shr 16);
+  Cdb[4] := Byte(Block shr 8);
+  Cdb[5] := Byte(Block);
+  Cdb[8] := 1;
+  if not ScsiIn(H, Cdb, 512, Status) then
+  begin
+    { Обмін зламався: стан кілець і накопичувача невідомий, відновлення нема. }
+    H.Storage.Ready := False;
+    Exit;
+  end;
+  { 2 це phase error: за Bulk-Only потрібне скидання накопичувача, а його тут нема. }
+  if Status > 1 then
+  begin
+    H.Storage.Ready := False;
+    Exit;
+  end;
+  { Лишок у статусі не нуль: прийшов не весь сектор. }
+  if (Status <> 0) or (PLongWord(H.Storage.Buffer.Virt + CswAt + 8)^ <> 0) then
+    Exit;
+  Move((H.Storage.Buffer.Virt + DataAt)^, Dest^, 512);
+  Result := True;
 end;
 
 end.
