@@ -604,6 +604,26 @@ legacy-входів: воно не декодує байти й не дозво�
    EndPos - StartPos)` у `ReadSource`.
    Це знімало відмову на `{$H+}`-модулях `kistochka_koi8u_literals.pas` і
    `kistochka_kernel_report.pas`, де наступною стіною був `uses SysUtils, Classes`.
+
+   **Елемент масиву `Char` як операнд конкатенації (24.12.2026, #2204).**
+   `S := S + Buf[I]` над `array of Char`, `PChar[I]` і `AnsiString[I]` тепер
+   у підмножині (`kernel_ansistring_char_concat`): `IsCharOperandNode` знав
+   лише символьний літерал, `Chr(...)` і змінну-`Char`, а вузол
+   `akIndexExpression` не питався зовсім, тож операнд не ставав ані
+   символом, ані `AnsiString` - `ceTypeMismatch`. Тепер питається опис
+   індексу: якщо це `dkScalar` зі `ScalarOf = ttChar`, вузол - значення
+   `Char`, як і в FPC. Обхід через локальний `Char` більше не потрібен.
+
+   **Нетипізована стала-рядок у режимі `H+` (24.12.2026, #2204).**
+   `const Greeting = 'hello'` у `{$H+}`-модулі FPC типує як `AnsiString`, а
+   не `ShortString`, тож `S := Greeting`, порівняння й конкатенація з нею
+   мають працювати (`kernel_const_string_ansistring`). Кісточка оголошувала
+   таку сталу `ShortString`-ом завжди й відмовляла `ceTypeMismatch` на
+   присвоєнні в `AnsiString`. Тепер у `H+` вона йде шляхом сталої-вказівника
+   (`DeclareConstPointer` з `AnsiStringDesc`): блок із заголовком у пулі,
+   у слоті - адреса даних. У режимі без `H+` стала лишається
+   `ShortString`-ом, як і була; літерал з одного знака й далі стає `Char`
+   (`TryConst`).
    `kistochka_koi8u_literals.pas` більше цієї стіни не має: файл читається
    open/read/close, каталог - `getdents64`, аргументи - `/proc/self/cmdline`,
    вивід - без `Format`, тож модуль збирається Кісточкою (межа `codegen=15/16`
