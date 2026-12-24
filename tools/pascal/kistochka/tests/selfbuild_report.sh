@@ -66,23 +66,17 @@ for module in kistochka.lpr kistochka_selftest.pas kistochka_resolver_selftest.p
     exit 1
   fi
 done
-# kistochka_koi8u_literals.pas більше не тягне SysUtils/Classes: файли й
-# каталоги читаються сисколами, тож модуль мусить збиратися. kernel_report
-# лишається стіною: з нього прибрано Classes, але SysUtils і cwstring ще є.
+# kistochka_koi8u_literals.pas і kistochka_kernel_report.pas більше не
+# тягнуть SysUtils/Classes/cwstring: файли, каталоги й аргументи читаються
+# сисколами, вивід - write(2), а TStringList замінено власним списком.
+# Обидва модулі мусять збиратися - інакше стіна самозбірки повернулася.
 if ! grep -Fq 'codegen PASS    kistochka_koi8u_literals.pas' "$log"; then
   echo "FAIL: звіт не зібрав kistochka_koi8u_literals.pas"
   cat "$log"
   exit 1
 fi
-if ! grep -Fq 'codegen NOT_YET kistochka_kernel_report.pas ceUnknownName' "$log" ||
-   ! grep -Fq 'немає в дереві: SysUtils, cwstring' "$log"; then
-  echo "FAIL: звіт не назвав відсутні SysUtils/cwstring у kistochka_kernel_report"
-  cat "$log"
-  exit 1
-fi
-# Classes звіт більше не тягне: TStringList замінено власним списком.
-if grep -F 'codegen NOT_YET kistochka_kernel_report.pas' "$log" | grep -Fq 'Classes'; then
-  echo "FAIL: kistochka_kernel_report знову залежить від Classes"
+if ! grep -Fq 'codegen PASS    kistochka_kernel_report.pas' "$log"; then
+  echo "FAIL: звіт не зібрав kistochka_kernel_report.pas"
   cat "$log"
   exit 1
 fi
