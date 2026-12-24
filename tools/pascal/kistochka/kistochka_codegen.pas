@@ -4008,12 +4008,15 @@ end;
 
 procedure Invoke(Routine: LongInt; Argument, Node: TAstNodeId);
 var
-  Count, I, OpenCount, D, Index: LongInt;
+  Count, I, OpenCount, D, Index, NilJump: LongInt;
   ArgNode: TAstNodeId;
   OpenLength: array[0..KISTOCHKA_MAX_PARAMETERS - 1] of Int64;
   { Звідки взяти приховану довжину відкритого масиву: -1 - стала
     OpenLength[I], інакше зміщення слота в рамці викликача. }
   OpenSlot: array[0..KISTOCHKA_MAX_PARAMETERS - 1] of LongInt;
+  { Динамічний масив у відкритий параметр: вузол аргументу, з якого довжина
+    читається в заголовку вже після іменованих аргументів; -1 - не він. }
+  OpenNode: array[0..KISTOCHKA_MAX_PARAMETERS - 1] of TAstNodeId;
   Writable: Boolean;
   UseVia, UseViaValue, Hidden: Boolean;
   Via, Symbol: TSymbol;
@@ -4046,6 +4049,7 @@ begin
       if Failure <> ceNone then
         Exit;
       OpenSlot[OpenCount] := -1;
+      OpenNode[OpenCount] := -1;
       if (D >= 0) and IsOpenArrayDesc[D] then
       begin
         { Відкритий масив, що сам прийшов параметром: `ImplFormat(Fmt, Args)`
@@ -4072,6 +4076,16 @@ begin
           Routines[Current].HiddenOf[Index]);
         OpenLength[OpenCount] := 0;
       end
+      else if (D >= 0) and IsDynArrayDesc[D] then
+      begin
+        { Динамічний масив у відкритий параметр (`SeenCode(..., AFrom, ...)`
+          з `AFrom: array of LongInt`): у слоті лежить вказівник на дані, а
+          довжина - в заголовку [ptr-8] (nil - 0). Вказівник віддаємо зараз,
+          довжину дочитаємо після всіх іменованих аргументів. }
+        EmitLoadAtRax(ttInt64);
+        OpenNode[OpenCount] := ArgNode;
+        OpenLength[OpenCount] := 0;
+      end
       else
       begin
         if Descs[D].Kind <> dkArray then
@@ -4096,7 +4110,18 @@ begin
     Fail(ceTypeMismatch, Node);
   for I := 0 to OpenCount - 1 do
   begin
-    if OpenSlot[I] >= 0 then
+    if OpenNode[I] >= 0 then
+    begin
+      Designator(OpenNode[I], D, Writable);
+      if Failure <> ceNone then
+        Exit;
+      EmitLoadAtRax(ttInt64);            { mov rax, [rax]: вказівник на дані }
+      Emit3($48, $85, $C0);              { test rax, rax }
+      NilJump := Jump($0F, $84);         { je: nil - довжина 0 }
+      Emit4($48, $8B, $40, $F8);         { mov rax, [rax-8] }
+      Land(NilJump);
+    end
+    else if OpenSlot[I] >= 0 then
       EmitLoad(ttInt64, plFrame, OpenSlot[I], 0)
     else
       LoadImmediate(0, OpenLength[I]);
