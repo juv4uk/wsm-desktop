@@ -608,8 +608,21 @@ legacy-входів: воно не декодує байти й не дозво�
    у `tests/selfbuild-baseline.txt`). Дорогою кодогенератор навчився того, що
    FPC mode дозволяє завжди: вказівник будь-якого типу сумісний з будь-яким
    іншим вказівником (фікстура `kernel_pointer_arg_types`). `var`-параметр
-   лишається точно типовим. Стіною лишився `kistochka_kernel_report.pas`
-   (`cwstring`).
+   лишається точно типовим.
+   **`kistochka_kernel_report.pas` у підмножині.** Остання стіна самозбірки
+   знята: звіт більше не тягне `SysUtils` і `cwstring`. Файли й каталоги
+   читаються сисколами `open`/`read`/`close` і `getdents64`, змінні
+   середовища - з `/proc/self/environ`, вивід - `Write`/`WriteLn` без
+   `Format`, українські літерали - UTF-8 байтами (`#$HH`), як у
+   `kistochka.lpr`. Вивід FPC-збірки збігається побайтово з попереднім,
+   тож `selfbuild_report.sh` тепер вимагає
+   `codegen PASS    kistochka_kernel_report.pas`, а ратчет у
+   `tests/selfbuild-baseline.txt` - `parse=17 codegen=17`.
+   Межа, яку це оголює: `AnsiString`-конкатенація й `Copy` беруть блок із
+   тимчасової арени, спільної для всіх ітерацій циклу (зсув відомий на
+   етапі компіляції, один на вираз). Тому самозібраний звіт - як і будь-яка
+   програма з накопиченням рядка в циклі - дає хибний результат: образ є,
+   поведінки ще немає. Це наступна стіна, а не властивість звіту.
    Це знімає `SayModel(const S: string)` у `kernel/src/wsm.kernel_ahci.pas` і
    `kernel/src/wsm.kernel_nvme.pas`.
 

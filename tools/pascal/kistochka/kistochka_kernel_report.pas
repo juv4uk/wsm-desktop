@@ -9,11 +9,10 @@
   Використання: kistochka-kernel-report КАТАЛОГ }
 program kistochka_kernel_report;
 
-{$mode objfpc}{$H+}{$J-}{$CODEPAGE UTF8}
+{$mode objfpc}{$H+}{$J-}{$asmmode intel}{$CODEPAGE UTF8}
 
 uses
-  SysUtils, kistochka_ast, kistochka_parser, kistochka_codegen,
-  cwstring;   { хост-програма звіту: кириличні підписи потребують менеджера рядків }
+  kistochka_ast, kistochka_parser, kistochka_codegen;
 
 const
   { Нижня межа на main: 38/39 unit розбираються, 20/39 проходять backend.
@@ -23,7 +22,7 @@ const
     перестали відмовляти, і за ними відкрилися ще шість модулів ядра. }
   MinimumParsed = 24;
   MinimumCodegen = 20;
-  ProbeProgramText = 'program KistochkaKernelCoverage; begin end.';
+  ProbeProgramText: string = 'program KistochkaKernelCoverage; begin end.';
   { Скільки додаткових каталогів пошуку unit-ів приймаємо. }
   MaxExtraDirs = 8;
   { Що сканувати: юніти й програми/драйвери. }
@@ -31,6 +30,19 @@ const
   { Скільки імен приймає власний список звіту: файли каталогу, імена з uses,
     імена, яких немає в дереві. Більше за корпус ядра з запасом. }
   MaxReportItems = 4096;
+  { Без SysUtils: файли й каталоги читаються системними викликами, як у
+    kistochka_koi8u_literals.pas. open(2): O_RDONLY і O_DIRECTORY (040000). }
+  O_RDONLY = 0;
+  O_DIRECTORY = 65536;
+  { linux_dirent64: d_ino(8) d_off(8) d_reclen(2) d_type(1) d_name[].
+    Зсуви в записі - сталі, тож record не потрібен. }
+  DirEntryReclenOffset = 16;
+  DirEntryTypeOffset = 18;
+  DirEntryNameOffset = 19;
+  DtDir = 4;
+  DirBufferBytes = 8192;
+  MaxPathBytes = 255;
+  EnvironBytes = 65536;
 
 type
   TParseErrorCounts = array[0..7] of LongInt;
@@ -40,6 +52,7 @@ type
     Порядок і пошук - ті самі, що давав TStringList: сортування без
     урахування регістру, IndexOf - точний збіг. }
   TReportList = array[0..MaxReportItems - 1] of AnsiString;
+  TDirBuffer = array[0..DirBufferBytes - 1] of Byte;
 
 var
   { Каталоги, де шукати unit-и поза каталогом під тестом. }
@@ -63,13 +76,198 @@ var
   MissingCount: LongInt;
   FileItems: TReportList;
   FileCount: LongInt;
-  MaskIndex: LongInt;
   { Межі на цей прогін. Корпус ядра і власні модулі Кісточки мають різні
     межі, тож виклик задає їх змінними середовища, а не перезбиранням. }
   MinParse, MinCodegen: LongInt;
+  { Буфери системних викликів: шлях до нуля й /proc/self/environ. }
+  PathBuffer: array[0..MaxPathBytes + 1] of Char;
+  EnvironBuffer: array[0..EnvironBytes - 1] of Char;
 
 { Межа зі змінної середовища: порожньо - лишити усталену, '-' - вимкнути
   перевірку (серія самозбору міряє рух, а не абсолютну межу). }
+function OpenSyscall(Path: PChar; Flags, Mode: LongInt): LongInt;
+  assembler; nostackframe;
+asm
+  mov rax, 2
+  syscall
+  ret
+end;
+
+function ReadSyscall(Fd: LongInt; Buffer: Pointer; Count: LongInt): LongInt;
+  assembler; nostackframe;
+asm
+  mov rax, 0
+  syscall
+  ret
+end;
+
+function CloseSyscall(Fd: LongInt): LongInt;
+  assembler; nostackframe;
+asm
+  mov rax, 3
+  syscall
+  ret
+end;
+
+{ getdents64(2): номер 217 - той самий виклик, що й у libc, але без
+  TSearchRec і без FindFirst. }
+function GetDentsSyscall(Fd: LongInt; Buffer: Pointer; Count: LongInt): LongInt;
+  assembler; nostackframe;
+asm
+  mov rax, 217
+  syscall
+  ret
+end;
+
+{ AnsiString не має нуля в кінці, а open(2) читає шлях до нуля. }
+function PathZ(const Path: AnsiString): PChar;
+var
+  K, N: LongInt;
+begin
+  N := Length(Path);
+  if N > MaxPathBytes then
+    N := MaxPathBytes;
+  for K := 1 to N do
+    PathBuffer[K - 1] := Path[K];
+  PathBuffer[N] := #0;
+  PathZ := @PathBuffer[0];
+end;
+
+function FileExists(const Path: AnsiString): Boolean;
+var
+  Fd: LongInt;
+begin
+  Fd := OpenSyscall(PathZ(Path), O_RDONLY, 0);
+  FileExists := Fd >= 0;
+  if Fd >= 0 then
+    CloseSyscall(Fd);
+end;
+
+function ExtractFileName(const Path: AnsiString): AnsiString;
+var
+  I: LongInt;
+begin
+  I := Length(Path);
+  while (I > 0) and (Path[I] <> '/') do
+    Dec(I);
+  ExtractFileName := Copy(Path, I + 1, Length(Path) - I);
+end;
+
+function ExtractFilePath(const Path: AnsiString): AnsiString;
+var
+  I: LongInt;
+begin
+  I := Length(Path);
+  while (I > 0) and (Path[I] <> '/') do
+    Dec(I);
+  ExtractFilePath := Copy(Path, 1, I);
+end;
+
+function IncludeTrailingPathDelimiter(const Path: AnsiString): AnsiString;
+begin
+  Result := Path;
+  if (Length(Result) = 0) or (Result[Length(Result)] <> '/') then
+    Result := Result + '/';
+end;
+
+function ExcludeTrailingPathDelimiter(const Path: AnsiString): AnsiString;
+begin
+  Result := Path;
+  while (Length(Result) > 1) and (Result[Length(Result)] = '/') do
+    Result := Copy(Result, 1, Length(Result) - 1);
+end;
+
+{ SysUtils.Trim: відрізає все, що <= пробілу, з обох боків. }
+function Trim(const Text: AnsiString): AnsiString;
+var
+  First, Last: LongInt;
+begin
+  First := 1;
+  Last := Length(Text);
+  while (First <= Last) and (Text[First] <= ' ') do
+    Inc(First);
+  while (Last >= First) and (Text[Last] <= ' ') do
+    Dec(Last);
+  Trim := Copy(Text, First, Last - First + 1);
+end;
+
+{ SysUtils.Val для невід'ємного десяткового числа. }
+function ParseNonNegative(const Text: AnsiString; var Value: LongInt): Boolean;
+var
+  I: LongInt;
+begin
+  Value := 0;
+  ParseNonNegative := Length(Text) > 0;
+  for I := 1 to Length(Text) do
+  begin
+    if (Text[I] < '0') or (Text[I] > '9') then
+    begin
+      ParseNonNegative := False;
+      Exit;
+    end;
+    Value := Value * 10 + (Ord(Text[I]) - Ord('0'));
+  end;
+end;
+
+const
+  { Те саме джерело, що й /proc/self/cmdline у драйвері, тільки для змінних. }
+  EnvironmentPath: PChar = '/proc/self/environ';
+
+{ SysUtils.GetEnvironmentVariable: /proc/self/environ - пари NAME=VALUE,
+  розділені нулями. Читаємо на кожен виклик: змінних у звіті дві. }
+function EnvironmentValue(const Name: AnsiString): AnsiString;
+var
+  Fd, Total, Got, I, StartPos, EntryLength, K, NameLength: LongInt;
+  Matches: Boolean;
+begin
+  Result := '';
+  Fd := OpenSyscall(EnvironmentPath, O_RDONLY, 0);
+  if Fd < 0 then
+    Exit;
+  Total := 0;
+  repeat
+    Got := ReadSyscall(Fd, @EnvironBuffer[Total], EnvironBytes - Total);
+    if Got <= 0 then
+      Break;
+    Inc(Total, Got);
+  until Total >= EnvironBytes;
+  CloseSyscall(Fd);
+
+  NameLength := Length(Name);
+  I := 0;
+  while I < Total do
+  begin
+    StartPos := I;
+    while (I < Total) and (EnvironBuffer[I] <> #0) do
+      Inc(I);
+    EntryLength := I - StartPos;
+    Inc(I);
+    if (EntryLength > NameLength) and (EnvironBuffer[StartPos + NameLength] = '=') then
+    begin
+      Matches := True;
+      for K := 0 to NameLength - 1 do
+        if EnvironBuffer[StartPos + K] <> Name[K + 1] then
+          Matches := False;
+      if Matches then
+      begin
+        for K := StartPos + NameLength + 1 to StartPos + EntryLength - 1 do
+          Result := Result + Chr(Ord(EnvironBuffer[K]));
+        Exit;
+      end;
+    end;
+  end;
+end;
+
+{ Вирівнювання до сталої ширини: стара версія кликала Format('%-24s'). }
+procedure WritePadded(const Text: AnsiString; Width: LongInt);
+var
+  K: LongInt;
+begin
+  Write(Text);
+  for K := Length(Text) + 1 to Width do
+    Write(' ');
+end;
+
 { Той самий байтовий список, що давав TStringList, але без Classes. }
 procedure ListAdd(var Items: TReportList; var Count: LongInt; const Value: AnsiString);
 begin
@@ -154,6 +352,7 @@ var
   F: file;
   Buf: array[0..ChunkBytes - 1] of Byte;
   Got, Total: LongInt;
+  Dest: PChar;
 begin
   Result := '';
   Total := 0;
@@ -167,7 +366,8 @@ begin
     begin
       if Total + Got > Length(Result) then
         SetLength(Result, (Total + Got) * 2);
-      Move(Buf[0], PChar(Result)[Total], Got);
+      Dest := PChar(Result);
+      Move(Buf[0], Dest[Total], Got);
       Inc(Total, Got);
     end;
   until Got = 0;
@@ -214,14 +414,13 @@ end;
 function FloorFromEnv(const Name: string; Default: LongInt): LongInt;
 var
   Raw: string;
-  Value, Code: LongInt;
+  Value: LongInt;
 begin
   Result := Default;
-  Raw := Trim(GetEnvironmentVariable(Name));
+  Raw := Trim(EnvironmentValue(Name));
   if Raw = '' then Exit;
   if Raw = '-' then Exit(-1);
-  Val(Raw, Value, Code);
-  if (Code = 0) and (Value >= 0) then
+  if ParseNonNegative(Raw, Value) then
     Result := Value;
 end;
 
@@ -271,7 +470,7 @@ begin
   begin
     Name := '';
     for K := 1 to NameLength do
-      Name := Name + Source[NameOffset + K - 1];
+      Name := Name + Chr(Ord(Source[NameOffset + K - 1]));
     if Name <> '' then
       ListAdd(Names, NameCount, Name);
   end;
@@ -346,7 +545,7 @@ var
     відмову кодогенерації там, де бракувало лише порядку. Драйвер
     (LoadModule) завантажує так само: спершу все, що потрібно модулю, потім
     сам модуль. }
-  procedure LoadDeps(const Dir: string; const Text: AnsiString; Depth: LongInt);
+  procedure LoadDeps(const Dir: string; Text: PChar; TextLength: LongInt; Depth: LongInt);
   var
     Names: TReportList;
     NameCount: LongInt;
@@ -360,7 +559,7 @@ var
     { Цикл uses (a вживає b, b вживає a) не має крутитися до кінця пам'яті. }
     if Depth > KISTOCHKA_MAX_MODULES then Exit;
     begin
-      UsedNames(PChar(Text), Length(Text), Names, NameCount);
+      UsedNames(Text, TextLength, Names, NameCount);
       for I := 0 to NameCount - 1 do
       begin
         Name := Names[I];
@@ -385,7 +584,7 @@ var
         end;
         if Count >= KISTOCHKA_MAX_MODULES - 2 then Exit;
         DepSource := ReadSource(DepPath);
-        LoadDeps(Dir, DepSource, Depth + 1);
+        LoadDeps(Dir, PChar(DepSource), Length(DepSource), Depth + 1);
         if Count >= KISTOCHKA_MAX_MODULES - 2 then Exit;
         DepSources[Count] := DepSource;
         if not ParseSourceWithAst(PChar(DepSources[Count]),
@@ -434,7 +633,7 @@ begin
     ceUnknownName там, де його немає. }
   Count := 0;
   LoadedCount := 0;
-  LoadDeps(Dir, AnsiString(Source), 0);
+  LoadDeps(Dir, Source, SourceLength, 0);
 
   Main := Count;
   Modules[Main].Source := Source;
@@ -475,7 +674,7 @@ var
 begin
   Result := '';
   if MissingCount = 0 then Exit;
-  Result := ' (немає в дереві: ';
+  Result := ' ('#$D0#$BD#$D0#$B5#$D0#$BC#$D0#$B0#$D1#$94' '#$D0#$B2' '#$D0#$B4#$D0#$B5#$D1#$80#$D0#$B5#$D0#$B2#$D1#$96': ';
   for I := 0 to MissingCount - 1 do
   begin
     if I > 0 then Result := Result + ', ';
@@ -501,8 +700,9 @@ begin
     Inc(ParseBad);
     if Ord(ParseError.Code) <= High(ParseByCode) then
       Inc(ParseByCode[Ord(ParseError.Code)]);
-    WriteLn(Format('  parse NOT_YET %-24s код %d, рядок %d',
-      [Name, Ord(ParseError.Code), ParseError.Line]));
+    Write('  parse NOT_YET ');
+    WritePadded(Name, 24);
+    WriteLn(' '#$D0#$BA#$D0#$BE#$D0#$B4' ', Ord(ParseError.Code), ', '#$D1#$80#$D1#$8F#$D0#$B4#$D0#$BE#$D0#$BA' ', ParseError.Line);
     Exit;
   end;
   Inc(ParseOk);
@@ -514,7 +714,9 @@ begin
     CodeError, ErrorOffset, ErrorModule, ErrorSource, ErrorLine) then
   begin
     Inc(CodegenOk);
-    WriteLn(Format('  codegen PASS    %-24s', [Name]));
+    Write('  codegen PASS    ');
+    WritePadded(Name, 24);
+    WriteLn;
   end
   else
   begin
@@ -523,32 +725,96 @@ begin
     if (CodeError = ceUnknownName) and (DepFailedName <> '') then
     begin
       Inc(DepBlockedModules);
-      WriteLn(Format('  codegen DEP_BLOCKED %-20s залежність %s не розібрано, рядок %d',
-        [Name, DepFailedName, DepFailedLine]));
+      Write('  codegen DEP_BLOCKED ');
+      WritePadded(Name, 20);
+      WriteLn(' '#$D0#$B7#$D0#$B0#$D0#$BB#$D0#$B5#$D0#$B6#$D0#$BD#$D1#$96#$D1#$81#$D1#$82#$D1#$8C' ', DepFailedName, ' '#$D0#$BD#$D0#$B5' '#$D1#$80#$D0#$BE#$D0#$B7#$D1#$96#$D0#$B1#$D1#$80#$D0#$B0#$D0#$BD#$D0#$BE', '#$D1#$80#$D1#$8F#$D0#$B4#$D0#$BE#$D0#$BA' ', DepFailedLine);
     end
     else if ErrorSource <> '' then
-      WriteLn(Format('  codegen NOT_YET %-24s %s, %s: рядок %d, байт %d (модуль %d)%s',
-        [Name, CodeErrorName(CodeError), ExtractFileName(ErrorSource),
-         ErrorLine, ErrorOffset, ErrorModule, MissingSuffix]))
+    begin
+      Write('  codegen NOT_YET ');
+      WritePadded(Name, 24);
+      WriteLn(' ', CodeErrorName(CodeError), ', ', ExtractFileName(ErrorSource),
+        ': '#$D1#$80#$D1#$8F#$D0#$B4#$D0#$BE#$D0#$BA' ', ErrorLine, ', '#$D0#$B1#$D0#$B0#$D0#$B9#$D1#$82' ', ErrorOffset, ' ('#$D0#$BC#$D0#$BE#$D0#$B4#$D1#$83#$D0#$BB#$D1#$8C' ', ErrorModule, ')',
+        MissingSuffix);
+    end
     else
+    begin
       { Зсув належить модулю-залежності, а не файлу під тестом. Друкувати
         його як "байт" без позначки означало б посилати читача шукати
         місце в чужому файлі: саме так байт 8435 лягав за кінець
         wsm.kheap.pas. }
-      WriteLn(Format('  codegen NOT_YET %-24s %s, байт %d у залежності %d%s',
-        [Name, CodeErrorName(CodeError), ErrorOffset, ErrorModule,
-         MissingSuffix]));
+      Write('  codegen NOT_YET ');
+      WritePadded(Name, 24);
+      WriteLn(' ', CodeErrorName(CodeError), ', '#$D0#$B1#$D0#$B0#$D0#$B9#$D1#$82' ', ErrorOffset,
+        ' '#$D1#$83' '#$D0#$B7#$D0#$B0#$D0#$BB#$D0#$B5#$D0#$B6#$D0#$BD#$D0#$BE#$D1#$81#$D1#$82#$D1#$96' ', ErrorModule, MissingSuffix);
+    end;
   end;
 end;
 
+{ Файли каталогу за масками: getdents64(2) замість FindFirst/FindNext.
+  Каталоги пропускаємо; порядок не важливий - ListSort сортує так само,
+  як сортував TStringList. }
+procedure CollectFiles(const Directory: AnsiString);
 var
-  SR: TSearchRec;
+  Buffer: TDirBuffer;
+  Base: PByte;
+  Fd, Got, Position, NameLength, Reclen, I, TailLength: LongInt;
+  EntryType: Byte;
+  Name, MaskTail: AnsiString;
+  Matches: Boolean;
+begin
+  Fd := OpenSyscall(PathZ(Directory), O_RDONLY or O_DIRECTORY, 0);
+  if Fd < 0 then
+    Exit;
+  Base := @Buffer[0];
+  repeat
+    Got := GetDentsSyscall(Fd, @Buffer[0], DirBufferBytes);
+    if Got <= 0 then
+      Break;
+    Position := 0;
+    while Position < Got do
+    begin
+      Reclen := LongInt(Base[Position + DirEntryReclenOffset]) +
+        LongInt(Base[Position + DirEntryReclenOffset + 1]) * 256;
+      if Reclen <= DirEntryNameOffset then
+        Break;
+      EntryType := Base[Position + DirEntryTypeOffset];
+      NameLength := Reclen - DirEntryNameOffset;
+      Name := '';
+      I := 0;
+      while (I < NameLength) and (Base[Position + DirEntryNameOffset + I] <> 0) do
+      begin
+        Name := Name + Chr(Base[Position + DirEntryNameOffset + I]);
+        Inc(I);
+      end;
+      if (EntryType <> DtDir) and (Name <> '.') and (Name <> '..') then
+      begin
+        Matches := False;
+        for I := Low(ScanMasks) to High(ScanMasks) do
+        begin
+          { Маска виду '*.pas': порівнюємо хвіст без зірочки. }
+          MaskTail := Copy(ScanMasks[I], 2, Length(ScanMasks[I]) - 1);
+          TailLength := Length(MaskTail);
+          if (Length(Name) >= TailLength) and
+             (Copy(Name, Length(Name) - TailLength + 1, TailLength) = MaskTail) then
+            Matches := True;
+        end;
+        if Matches then
+          ListAdd(FileItems, FileCount, IncludeTrailingPathDelimiter(Directory) + Name);
+      end;
+      Inc(Position, Reclen);
+    end;
+  until False;
+  CloseSyscall(Fd);
+end;
+
+var
   I: LongInt;
   Directory: string;
 begin
   if ParamCount < 1 then
   begin
-    WriteLn('Використання: kistochka-kernel-report КАТАЛОГ [ЩЕ_КАТАЛОГ ...]');
+    WriteLn(#$D0#$92#$D0#$B8#$D0#$BA#$D0#$BE#$D1#$80#$D0#$B8#$D1#$81#$D1#$82#$D0#$B0#$D0#$BD#$D0#$BD#$D1#$8F': kistochka-kernel-report '#$D0#$9A#$D0#$90#$D0#$A2#$D0#$90#$D0#$9B#$D0#$9E#$D0#$93' ['#$D0#$A9#$D0#$95'_'#$D0#$9A#$D0#$90#$D0#$A2#$D0#$90#$D0#$9B#$D0#$9E#$D0#$93' ...]');
     Halt(2);
   end;
 
@@ -560,7 +826,7 @@ begin
   begin
     if ExtraCount >= MaxExtraDirs then
     begin
-      WriteLn('Забагато каталогів пошуку (межа ', MaxExtraDirs, ')');
+      WriteLn(#$D0#$97#$D0#$B0#$D0#$B1#$D0#$B0#$D0#$B3#$D0#$B0#$D1#$82#$D0#$BE' '#$D0#$BA#$D0#$B0#$D1#$82#$D0#$B0#$D0#$BB#$D0#$BE#$D0#$B3#$D1#$96#$D0#$B2' '#$D0#$BF#$D0#$BE#$D1#$88#$D1#$83#$D0#$BA#$D1#$83' ('#$D0#$BC#$D0#$B5#$D0#$B6#$D0#$B0' ', MaxExtraDirs, ')');
       Halt(2);
     end;
     ExtraDirs[ExtraCount] := ExcludeTrailingPathDelimiter(ParamStr(I));
@@ -584,39 +850,27 @@ begin
     { Не лише *.pas: драйвер Кісточки - kistochka.lpr, і саме він
       справжня ціль самозбірки. Без .lpr звіт показував зелене замикання
       юнітів, хоч драйвер не збирався. }
-    for MaskIndex := Low(ScanMasks) to High(ScanMasks) do
-      if FindFirst(IncludeTrailingPathDelimiter(Directory) + ScanMasks[MaskIndex],
-        faAnyFile, SR) = 0 then
-      try
-        repeat
-          if (SR.Attr and faDirectory) = 0 then
-            ListAdd(FileItems, FileCount,
-              IncludeTrailingPathDelimiter(Directory) + SR.Name);
-        until FindNext(SR) <> 0;
-      finally
-        FindClose(SR);
-      end;
+    CollectFiles(Directory);
     ListSort(FileItems, FileCount);
-    WriteLn('== Покриття Кісточки: ', Directory, ' ==');
+    WriteLn('== '#$D0#$9F#$D0#$BE#$D0#$BA#$D1#$80#$D0#$B8#$D1#$82#$D1#$82#$D1#$8F' '#$D0#$9A#$D1#$96#$D1#$81#$D1#$82#$D0#$BE#$D1#$87#$D0#$BA#$D0#$B8': ', Directory, ' ==');
     for I := 0 to FileCount - 1 do
       OneFile(Directory, FileItems[I]);
   end;
 
   WriteLn;
-  WriteLn(Format('parse:   %d/%d (відмов: %d)',
-    [ParseOk, ParseOk + ParseBad, ParseBad]));
-  WriteLn(Format('codegen: %d/%d (не згенеровано: %d)',
-    [CodegenOk, ParseOk + ParseBad, CodegenBad + ParseBad]));
-  WriteLn(Format('  parse peLexical=%d peForbidden=%d peUnexpected=%d',
-    [ParseByCode[1], ParseByCode[2], ParseByCode[3]]));
-  WriteLn(Format('  codegen ceUnsupported=%d ceUnknownName=%d ceTypeMismatch=%d',
-    [CodegenByCode[ceUnsupported], CodegenByCode[ceUnknownName],
-     CodegenByCode[ceTypeMismatch]]));
+  WriteLn('parse:   ', ParseOk, '/', ParseOk + ParseBad, ' ('#$D0#$B2#$D1#$96#$D0#$B4#$D0#$BC#$D0#$BE#$D0#$B2': ', ParseBad, ')');
+  WriteLn('codegen: ', CodegenOk, '/', ParseOk + ParseBad, ' ('#$D0#$BD#$D0#$B5' '#$D0#$B7#$D0#$B3#$D0#$B5#$D0#$BD#$D0#$B5#$D1#$80#$D0#$BE#$D0#$B2#$D0#$B0#$D0#$BD#$D0#$BE': ',
+    CodegenBad + ParseBad, ')');
+  WriteLn('  parse peLexical=', ParseByCode[1], ' peForbidden=', ParseByCode[2],
+    ' peUnexpected=', ParseByCode[3]);
+  WriteLn('  codegen ceUnsupported=', CodegenByCode[ceUnsupported],
+    ' ceUnknownName=', CodegenByCode[ceUnknownName],
+    ' ceTypeMismatch=', CodegenByCode[ceTypeMismatch]);
   if (DepParseFailed > 0) or (DepMissing > 0) or (DepBlockedModules > 0) then
-    WriteLn(Format('  deps: не розібрано %d, не знайдено %d; через це ceUnknownName у %d модулів',
-      [DepParseFailed, DepMissing, DepBlockedModules]));
-  WriteLn(Format('KISTOCHKA_KERNEL_COVERAGE parse=%d/%d codegen=%d/%d',
-    [ParseOk, ParseOk + ParseBad, CodegenOk, ParseOk + ParseBad]));
+    WriteLn('  deps: '#$D0#$BD#$D0#$B5' '#$D1#$80#$D0#$BE#$D0#$B7#$D1#$96#$D0#$B1#$D1#$80#$D0#$B0#$D0#$BD#$D0#$BE' ', DepParseFailed, ', '#$D0#$BD#$D0#$B5' '#$D0#$B7#$D0#$BD#$D0#$B0#$D0#$B9#$D0#$B4#$D0#$B5#$D0#$BD#$D0#$BE' ', DepMissing,
+      '; '#$D1#$87#$D0#$B5#$D1#$80#$D0#$B5#$D0#$B7' '#$D1#$86#$D0#$B5' ceUnknownName '#$D1#$83' ', DepBlockedModules, ' '#$D0#$BC#$D0#$BE#$D0#$B4#$D1#$83#$D0#$BB#$D1#$96#$D0#$B2);
+  WriteLn('KISTOCHKA_KERNEL_COVERAGE parse=', ParseOk, '/', ParseOk + ParseBad,
+    ' codegen=', CodegenOk, '/', ParseOk + ParseBad);
 
   MinParse := FloorFromEnv('KISTOCHKA_COVERAGE_MIN_PARSE', MinimumParsed);
   MinCodegen := FloorFromEnv('KISTOCHKA_COVERAGE_MIN_CODEGEN', MinimumCodegen);
