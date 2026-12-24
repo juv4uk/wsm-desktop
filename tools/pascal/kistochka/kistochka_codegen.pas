@@ -74,6 +74,9 @@ const
   { Скільки рівнів вкладеності підпрограм Кісточка розрізняє. Глибше -
     відмова, а не тихо хибна ланка. }
   KISTOCHKA_MAX_STATIC_DEPTH = 8;
+  { Скільки try..finally може бути вкладено: тіла "нарешті" потрібні
+    Exit-у, щоб виконати їх зсередини назовні. Глибше - відмова. }
+  KISTOCHKA_MAX_TRY_DEPTH = 32;
   { Арена тимчасових результатів: її розмір рахується під час генерації
     тіла, тож розмір рамки дописується в пролозі після тіла. Стеля тут -
     кількість місць виклику в ОДНІЙ підпрограмі, а не глибина рекурсії. }
@@ -415,9 +418,12 @@ var
   NestingLevel: LongInt;
   { -1 - головна програма. }
   Current: LongInt;
-  { Скільки try-тіл зараз генерується. `exit` усередині них вийшов би з
-    підпрограми, не виконавши блок "нарешті", тому там він - відмова. }
+  { Скільки try-тіл зараз генерується. `exit` усередині них виконує
+    блоки "нарешті" зсередини назовні, як FPC. }
   TryDepth: LongInt;
+  { Тіла блоків "нарешті" активних try..finally: Exit мусить виконати
+    їх, перш ніж повернутися. }
+  TryFinallyBody: array[0..KISTOCHKA_MAX_TRY_DEPTH - 1] of TAstNodeId;
   ResultSlot: LongInt;
   { Викликач уже поклав адресу призначення для результату-запису }
   ResultDestPending: Boolean;
@@ -4109,11 +4115,26 @@ begin
       if not FindSymbol(Name, Symbol) or Symbol.IsConst then
         Exit;
       D := Symbol.Desc;
-      if (D < 0) or (Descs[D].Kind <> dkRecord) then
+      if (D < 0) or not (Descs[D].Kind in [dkRecord, dkPointer]) then
+        Exit;
+      { `C^.Field(...)`: основа - вказівник на запис, тож спершу
+        розіменовуємо його. Без `^` ланцюжок вказівника не приймаємо. }
+      if (Descs[D].Kind = dkPointer) and (TokenAfter(Name) <> tkCaret) then
         Exit;
       EmitAddress(Symbol.Place, Symbol.Displacement, Symbol.Level);
       Writable := not (Symbol.ReadOnly or
         IsLoopVariable(Symbol.Place, Symbol.Displacement));
+      if Descs[D].Kind = dkPointer then
+      begin
+        StepDeref(D, Name);
+        if Failure <> ceNone then
+          Exit;
+        if (D < 0) or (Descs[D].Kind <> dkRecord) then
+        begin
+          Fail(ceTypeMismatch, Name);
+          Exit;
+        end;
+      end;
       Field := Tree^.Nodes[Name].NextSibling;
       while (Field >= 0) and (Tree^.Nodes[Field].Kind = akIdentifier) do
       begin
@@ -8308,6 +8329,7 @@ var
   BackwardJump, DoneJump: LongInt;
   LastPart: TAstNodeId;
   ChainSym: TSymbol;
+  TryLevel, SavedTryDepth: LongInt;
 begin
   Callee := Tree^.Nodes[Node].FirstChild;
   if Callee < 0 then
@@ -8325,7 +8347,10 @@ begin
      (Tree^.Nodes[Callee].NextSibling >= 0) and
      (Tree^.Nodes[Tree^.Nodes[Callee].NextSibling].Kind = akIdentifier) and
      FindSymbol(Callee, ChainSym) and not ChainSym.IsConst and
-     (ChainSym.Desc >= 0) and (Descs[ChainSym.Desc].Kind = dkRecord) then
+     (ChainSym.Desc >= 0) and
+     ((Descs[ChainSym.Desc].Kind = dkRecord) or
+      ((Descs[ChainSym.Desc].Kind = dkPointer) and
+       (TokenAfter(Callee) = tkCaret))) then
     while (Tree^.Nodes[LastPart].NextSibling >= 0) and
           (Tree^.Nodes[Tree^.Nodes[LastPart].NextSibling].Kind = akIdentifier) do
       LastPart := Tree^.Nodes[LastPart].NextSibling;
@@ -8480,13 +8505,6 @@ begin
   end
   else if NameIs(Callee, 'exit') then
   begin
-    if TryDepth > 0 then
-    begin
-      { FPC виконує блок "нарешті" перед виходом; наша кодогенерація поки
-        не вміє цього, тому мовчки пропускати блок не будемо. }
-      Fail(ceUnsupported, Node);
-      Exit;
-    end;
     if Argument >= 0 then
     begin
       if (not InFunction) or (Tree^.Nodes[Argument].NextSibling >= 0) then
@@ -8575,6 +8593,16 @@ begin
         ExpressionForDesc(Argument, Routines[Current].ResultDesc);
         EmitStore(StoreType(Routines[Current].ResultDesc), plFrame, ResultSlot, 0);
       end;
+    end;
+    { Exit зсередини try..finally виконує блоки "нарешті" зсередини
+      назовні, як FPC, і лише тоді повертається. Значення результату вже
+      записане вище: зміна Result у "нарешті" теж потрапить у результат. }
+    for TryLevel := TryDepth - 1 downto 0 do
+    begin
+      SavedTryDepth := TryDepth;
+      TryDepth := TryLevel;
+      Statement(TryFinallyBody[TryLevel]);
+      TryDepth := SavedTryDepth;
     end;
     if Current >= 0 then
       EmitReturn
@@ -9545,6 +9573,12 @@ begin
           Fail(ceUnsupported, Node);
           Exit;
         end;
+        if TryDepth >= KISTOCHKA_MAX_TRY_DEPTH then
+        begin
+          Fail(ceTooLarge, Node);
+          Exit;
+        end;
+        TryFinallyBody[TryDepth] := Second;
         Inc(TryDepth);
         Statement(First);
         Dec(TryDepth);
