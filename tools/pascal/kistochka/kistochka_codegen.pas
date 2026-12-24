@@ -4403,6 +4403,16 @@ begin
   case Tree^.Nodes[Inner].Kind of
     akCharacterLiteral:
       IsCharOperandNode := True;
+    akIndexExpression:
+      begin
+        { `Arr[I]` над масивом Char, `PChar[I]` і `AnsiString[I]` - теж
+          значення Char. Без цієї гілки `S := S + Buf[I]` відмовляв
+          ceTypeMismatch: операндом конкатенації він не ставав, а шлях
+          AnsiString його не брав. }
+        D := AnsiOperandDesc(Inner);
+        IsCharOperandNode := (D >= 0) and (D <> -2) and
+          (Descs[D].Kind = dkScalar) and (ScalarOf(D) = ttChar);
+      end;
     akCallExpression, akIdentifier:
       begin
         { Вбудований Chr - це значення типу Char, а не оголошена routine. }
@@ -9434,13 +9444,21 @@ begin
       Exit;
     end;
     { Нетипізована стала-рядок `const M = '...'`: у режимі без керованих
-      рядків FPC дає їй тип ShortString. Літерал з одного знака сюди не
-      потрапляє - його FPC приймає там, де чекають Char (`const L = 'A'`,
-      `Ord(L)`), і Кісточка вже робить так само через TryConst. }
+      рядків FPC дає їй тип ShortString, а в режимі H+ - AnsiString. Тому
+      в H+ вона йде шляхом сталої-вказівника на блок із пулу: інакше
+      `S := M` у AnsiString відмовляв ceTypeMismatch, хоч FPC приймає.
+      Літерал з одного знака сюди не потрапляє - його FPC приймає там, де
+      чекають Char (`const L = 'A'`, `Ord(L)`), і Кісточка вже робить так
+      само через TryConst. }
     if IsStringLiteralNode(Value) and (LiteralLength(Value) <> 1) then
     begin
       if Failure = ceNone then
-        DeclareConstShortString(Name, ShortStringDesc(Value, 255), Value);
+      begin
+        if ModuleLongStrings then
+          DeclareConstPointer(Name, AnsiStringDesc(Value), Value)
+        else
+          DeclareConstShortString(Name, ShortStringDesc(Value, 255), Value);
+      end;
       Declaration := Tree^.Nodes[Declaration].NextSibling;
       Continue;
     end;
