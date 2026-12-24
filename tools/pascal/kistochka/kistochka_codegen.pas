@@ -9622,7 +9622,9 @@ begin
     Fail(ceUnsupported, Node);
   if (Tree^.Nodes[Node].Value and KISTOCHKA_ROUTINE_PUBLIC_NAME) <> 0 then
   begin
-    if (Target <> ctLinux) or not (IsCdecl or HasAsmBody(Node)) or
+    if (Target <> ctLinux) or
+       (not (IsCdecl or HasAsmBody(Node)) and
+        ((Tree^.Nodes[Node].Value and KISTOCHKA_ROUTINE_ALIAS) = 0)) or
        (Tree^.Nodes[Node].ExportNameOffset < 0) or
        (Tree^.Nodes[Node].ExportNameLength < 2) then
       Fail(ceUnsupported, Node)

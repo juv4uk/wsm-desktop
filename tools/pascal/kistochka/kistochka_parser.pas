@@ -1104,7 +1104,29 @@ begin
       Advance(P);
       while not P.Failed and (P.Current.Kind <> tkRBracket) do
       begin
-        if (P.Current.Kind = tkIdentifier) or (P.Current.Kind = tkString) or
+        if AsmTokenIsWord(P, P.Current, 'alias') then
+        begin
+          { alias дає підпрограмі друге ім'я символом для лінкера, як
+            public name, але не замінює її власне ім'я виклику. }
+          Advance(P);
+          if P.Current.Kind = tkColon then
+            Advance(P);
+          if P.Current.Kind <> tkString then
+            SetFailure(P, peUnexpectedToken)
+          else
+          begin
+            if (P.Ast <> nil) and (NodeId <> KISTOCHKA_AST_NO_NODE) then
+            begin
+              P.Ast^.Nodes[NodeId].Value :=
+                P.Ast^.Nodes[NodeId].Value or KISTOCHKA_ROUTINE_PUBLIC_NAME or
+                KISTOCHKA_ROUTINE_ALIAS;
+              P.Ast^.Nodes[NodeId].ExportNameOffset := P.Current.Offset;
+              P.Ast^.Nodes[NodeId].ExportNameLength := P.Current.Length;
+            end;
+            Advance(P);
+          end;
+        end
+        else if (P.Current.Kind = tkIdentifier) or (P.Current.Kind = tkString) or
            (P.Current.Kind = tkComma) or (P.Current.Kind = tkColon) then
           Advance(P)
         else

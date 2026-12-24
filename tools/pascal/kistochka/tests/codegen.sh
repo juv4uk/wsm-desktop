@@ -157,7 +157,7 @@ for source in "$fixtures"/*.pas "$fixtures"/*.pas.txt "$fixtures"/modules/*.pas 
         fpc_codepage_flag=-FcUTF8
       fi
       case $name in
-        kernel_public_name)
+        kernel_public_name|kernel_public_alias)
           # Keep module-exported aliases in the linked reference ELF for readelf.
           fpc_symbol_flags=-Xs- ;;
       esac
@@ -177,6 +177,15 @@ for source in "$fixtures"/*.pas "$fixtures"/*.pas.txt "$fixtures"/modules/*.pas 
                 "$work/$name.symbols" ||
                 { cat "$work/$name.symbols"; echo "FAIL: відсутній глобальний alias $symbol у $executable"; exit 1; }
             done
+          done
+          ;;
+        kernel_public_alias)
+          for executable in "$work/$name.fpc" "$work/$name.k"; do
+            readelf -sW "$executable" > "$work/$name.symbols" ||
+              { echo "FAIL: не вдалося прочитати ELF symbols для $name"; exit 1; }
+            grep -Eq "GLOBAL[[:space:]]+DEFAULT[[:space:]]+[0-9]+[[:space:]]+kistochka_alias_target\$" \
+              "$work/$name.symbols" ||
+              { cat "$work/$name.symbols"; echo "FAIL: відсутній глобальний alias kistochka_alias_target у $executable"; exit 1; }
           done
           ;;
       esac
