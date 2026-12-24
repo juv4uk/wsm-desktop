@@ -190,6 +190,13 @@ for source in "$fixtures"/*.pas "$fixtures"/*.pas.txt "$fixtures"/modules/*.pas 
           expected=0; LC_ALL=$runtime_locale "$work/$name.fpc" alpha beta >"$work/$name.fpc.out" 2>/dev/null || expected=$?
           actual=0; LC_ALL=$runtime_locale "$work/$name.k" alpha beta >"$work/$name.k.out" 2>/dev/null || actual=$?
           ;;
+        kernel_paramstr)
+          # Ті самі аргументи обом бінарникам: три короткі, 231-байтовий
+          # (рівно межа блока ParamStr) і порожній.
+          paramstr_long=$(printf '%0231d' 0)
+          expected=0; LC_ALL=$runtime_locale "$work/$name.fpc" alpha beta gamma "$paramstr_long" '' >"$work/$name.fpc.out" 2>/dev/null || expected=$?
+          actual=0; LC_ALL=$runtime_locale "$work/$name.k" alpha beta gamma "$paramstr_long" '' >"$work/$name.k.out" 2>/dev/null || actual=$?
+          ;;
         kernel_stderr_writeln)
           # WriteLn(StdErr, ...) пише в дескриптор 2: stderr тримаємо окремо й
           # звіряємо, а не відкидаємо в /dev/null, як решта фікстур.
