@@ -38,6 +38,7 @@ uses
   wsm.time,
   wsm.kernel_komora,
   vy_fm,
+  SysUtils,
   vy_os,
   vy_install_hw,
   vy_install_app,
@@ -544,6 +545,23 @@ begin
   Hw.SelectedDiskIndex := -1;
 end;
 
+{ Перевірка при запуску: ці виклики раніше валили ядро порожнім вказівником. }
+procedure CheckStrings;
+var
+  S: AnsiString;
+  Ok: Boolean;
+begin
+  Say('WSM-RTL strings=');
+  S := Format('%s %d', ['Вишня', 7]);
+  Ok := (S = 'Вишня 7') and (AnsiUpperCase('abc') = 'ABC') and
+    (AnsiLowerCase('ABC') = 'abc') and (AnsiCompareStr('a', 'b') < 0) and
+    (AnsiCompareText('Ab', 'aB') = 0) and (CompareText('x', 'X') = 0);
+  if Ok then
+    Say('ok'#10)
+  else
+    Say('fail'#10);
+end;
+
 function WsmDesktopInit(BootInfo: Pointer): LongInt;
 var
   Memory: TWsmMemSummary;
@@ -612,6 +630,7 @@ begin
   InstallerAppSetHardwareSource(@KernelHardware);
   if WsmMemMapFromBootInfo(PByte(BootInfo), Memory) then
     HwMemoryMiB := Memory.UsableBytes shr 20;
+  CheckStrings;
   EditorRegister;          { першим: Ctrl+N належить редактору, а не прикладу-лічильнику }
   White.Red := 255;
   White.Green := 255;
