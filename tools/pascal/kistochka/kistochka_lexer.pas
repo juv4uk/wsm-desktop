@@ -318,12 +318,15 @@ end;
 
 function IsSupportedDirective(const L: TLexer): Boolean;
 const
-  Allowed: array[0..17] of PChar =
+  { PACKRECORDS 8 і DEFAULT збігаються з природним вирівнюванням, яким
+    Кісточка й так розкладає записи; інші значення відхиляються. }
+  Allowed: array[0..19] of PChar =
     ('{$mode fpc}', '{$mode objfpc}', '{$H+}', '{$H-}', '{$J+}', '{$J-}', '{$Z1}',
      '{$codepage UTF8}', '{$codepage KOI8-U}', '{$asmmode intel}',
      '{$I-}', '{$I+}', '{$Q-}', '{$R-}',
      '{$modeswitch advancedrecords}', '{$modeswitch out}',
-     '{$modeswitch result}', '{$pointermath on}');
+     '{$modeswitch result}', '{$pointermath on}',
+     '{$PACKRECORDS 8}', '{$PACKRECORDS DEFAULT}');
 var
   I, J: LongInt;
 begin
@@ -906,6 +909,38 @@ begin
   WordIsAt := True;
 end;
 
+{ out - модифікатор параметра лише після ( чи ; і перед іменем, за яким іде
+  , : ) або ; . В усіх інших місцях це звичайне ім'я, як у FPC. }
+function OutIsModifier(const L: TLexer; StartAt: LongInt): Boolean;
+var
+  I: LongInt;
+
+  function NameByte: Boolean;
+  begin
+    NameByte := (I < L.SourceLength) and
+      ((L.Source[I] in ['A'..'Z', 'a'..'z', '0'..'9', '_']) or
+       (Ord(L.Source[I]) >= 128));
+  end;
+
+begin
+  OutIsModifier := False;
+  I := StartAt - 1;
+  while (I >= 0) and (L.Source[I] <= ' ') do
+    Dec(I);
+  if (I < 0) or not (L.Source[I] in ['(', ';']) then
+    Exit;
+  I := StartAt + 3;
+  while (I < L.SourceLength) and (L.Source[I] <= ' ') do
+    Inc(I);
+  if not NameByte then
+    Exit;
+  while NameByte do
+    Inc(I);
+  while (I < L.SourceLength) and (L.Source[I] <= ' ') do
+    Inc(I);
+  OutIsModifier := (I < L.SourceLength) and (L.Source[I] in [',', ':', ')', ';']);
+end;
+
 function KeywordKind(const L: TLexer; StartAt, WordLength: LongInt): TTokenKind;
 var
   First: Char;
@@ -997,7 +1032,10 @@ begin
       case WordLength of
         2: if WordIsAt(L, StartAt, WordLength, 2, 'of') then KeywordKind := tkOf
           else if WordIsAt(L, StartAt, WordLength, 2, 'or') then KeywordKind := tkOr;
-        3: if WordIsAt(L, StartAt, WordLength, 3, 'out') then KeywordKind := tkOut;
+        3: if WordIsAt(L, StartAt, WordLength, 3, 'out') then
+        begin
+          if OutIsModifier(L, StartAt) then KeywordKind := tkOut;
+        end;
         6: if WordIsAt(L, StartAt, WordLength, 6, 'object') then KeywordKind := tkForbidden;
         8: if WordIsAt(L, StartAt, WordLength, 8, 'overload') then KeywordKind := tkForbidden
           else if WordIsAt(L, StartAt, WordLength, 8, 'override') then KeywordKind := tkForbidden
