@@ -6,19 +6,30 @@ program kistochka_ast_selftest;
 {$mode objfpc}{$H-}{$J-}{$asmmode intel}{$CODEPAGE UTF8}
 
 { SysUtils тут не потрібен: єдине, що з нього брали - GetTickCount64.
-  Замість нього - молодші 32 біти TSC через rdtsc. Різниця за модулем
-  2^32 точна, поки вимір коротший за секунду, тож переповнення лічильника
-  не шкодить. Так самотест лишається в підмножині Кісточки. }
+  Для діагностичного заміру читаємо повний 64-бітний TSC через rdtsc.
+  Якщо гіпервізор або міграція між ядрами дасть немонотонні значення,
+  замір позначається недійсним, але це не змінює результат AST-перевірок.
+  Так самотест лишається в підмножині Кісточки. }
 uses
   kistochka_ast;
 
-{ Лічильник тактів: rdtsc кладе молодші 32 біти в eax, а старші - в edx.
-  Результат LongWord обидва компілятори беруть з eax, тож старші біти не
-  потрібні: тривалість міряємо як різницю LongWord. }
-function Ticks: LongWord; assembler; nostackframe;
+{ rdtscp повертає повний TSC у edx:eax. Асемблерний фрагмент лише
+  записує обидві половини через var-параметри; склеювання QWord лишається
+  звичайним Pascal-кодом, щоб не виходити за обмежений asm-профіль Кісточки. }
+procedure ReadTicks(var LowPart, HighPart: LongWord); cdecl;
+  assembler; nostackframe;
 asm
-  rdtsc
-  ret
+  rdtscp
+  mov dword ptr [rdi], eax
+  mov dword ptr [rsi], edx
+end;
+
+function Ticks: QWord;
+var
+  LowPart, HighPart: LongWord;
+begin
+  ReadTicks(LowPart, HighPart);
+  Result := (QWord(HighPart) shl 32) or LowPart;
 end;
 
 var
@@ -47,16 +58,31 @@ begin
 end;
 
 
-{ Лічильник у 32 біти переповнюється кожні кілька секунд, тож різницю беремо
-  за модулем: з перевіркою меж (-Cr) вона інакше падала помилкою 201. }
-function TicksSince(Started: LongWord): LongWord;
-var
-  Delta: Int64;
+{ TSC може бути немонотонним у віртуальній машині або після міграції потоку.
+  Не перетворюємо від'ємну різницю на велике unsigned-число: явно відхиляємо
+  такий замір. Це лише діагностика, не умова успіху AST-самотесту. }
+function TryTicksDelta(Started, Finished: QWord;
+  out Delta: QWord): Boolean;
 begin
-  Delta := Int64(Ticks) - Int64(Started);
-  if Delta < 0 then
-    Delta := Delta + $100000000;
-  Result := LongWord(Delta);
+  Delta := 0;
+  if Finished < Started then
+    Exit(False);
+  Delta := Finished - Started;
+  Result := True;
+end;
+
+procedure TestTicksDelta;
+var
+  Delta: QWord;
+begin
+  Check('TSC delta обчислює звичайний інтервал',
+    TryTicksDelta(100, 150, Delta) and (Delta = 50));
+  Check('TSC delta проходить колишню межу 32 біт',
+    TryTicksDelta($FFFFFFFE, $100000003, Delta) and (Delta = 5));
+  Check('TSC delta приймає нульовий інтервал',
+    TryTicksDelta(5, 5, Delta) and (Delta = 0));
+  Check('зворотний TSC відхиляється без unsigned-переповнення',
+    (not TryTicksDelta(200, 199, Delta)) and (Delta = 0));
 end;
 
 function BenchmarkArena: LongInt;
@@ -65,14 +91,16 @@ const
   InitIterations = 5000;
   ValidateIterations = 1000;
 var
-  Started, InitElapsed, ValidateElapsed: LongWord;
+  Started, Finished, InitElapsed, ValidateElapsed: QWord;
+  InitTimerValid, ValidateTimerValid: Boolean;
   I: LongInt;
 begin
   Result := 1;
   Started := Ticks;
   for I := 1 to InitIterations do
     AstInit(Arena, 0);
-  InitElapsed := TicksSince(Started);
+  Finished := Ticks;
+  InitTimerValid := TryTicksDelta(Started, Finished, InitElapsed);
 
   AstInit(Arena, 0);
   for I := 1 to ArenaNodes do
@@ -85,14 +113,24 @@ begin
   for I := 1 to ValidateIterations do
     if not AstValidate(Arena) then
       Exit;
-  ValidateElapsed := TicksSince(Started);
+  Finished := Ticks;
+  ValidateTimerValid := TryTicksDelta(Started, Finished, ValidateElapsed);
 
-  WriteLn('AST_ARENA_BENCH init_iterations=', InitIterations,
+  Write('AST_ARENA_BENCH init_iterations=', InitIterations,
     ' init_total_tsc=', InitElapsed,
-    ' validate_iterations=', ValidateIterations,
+    ' init_timer_valid=');
+  if InitTimerValid then
+    Write('yes')
+  else
+    Write('no');
+  Write(' validate_iterations=', ValidateIterations,
     ' validate_total_tsc=', ValidateElapsed,
-    ' nodes=', Arena.Count,
-    ' timer=rdtsc');
+    ' validate_timer_valid=');
+  if ValidateTimerValid then
+    Write('yes')
+  else
+    Write('no');
+  WriteLn(' nodes=', Arena.Count, ' timer=rdtsc64');
   Result := 0;
 end;
 
@@ -710,6 +748,7 @@ begin
 end;
 
 begin
+  TestTicksDelta;
   TestTreeAndSpans;
   TestSingleParent;
   TestCycles;
@@ -737,7 +776,8 @@ begin
   WriteLn;
 
   { Замір іде завжди, а не за ключем --bench: ключ вимагав ParamCount і
-    ParamStr, яких у підмножині немає. Ненульовий код - це провал заміру. }
+    ParamStr, яких у підмножині немає. Помилка структури AST лишається
+    фатальною; немонотонний діагностичний таймер лише позначається недійсним. }
   if BenchmarkArena <> 0 then
     Halt(1);
 end.
