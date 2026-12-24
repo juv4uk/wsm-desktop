@@ -5928,6 +5928,26 @@ begin
   ConstAggregateAddress := True;
 end;
 
+{ Чи це адреса елемента AnsiString: `@S[I]`, `@Name[1]`. Байти рядка лежать
+  за вказівником, який тримає сама змінна чи параметр, тож адреса елемента
+  справжня й тоді, коли рядок - `const`-параметр: FPC передає рядок
+  покажчиком, а не копією значення (на відміну від `const`-скаляра, який
+  передається значенням і лишається відмовою в refuse_write_const_param_elem).
+  Запис у байти AnsiString і далі відхиляє refuse_ansistring_index_write:
+  тут ідеться лише про взяту адресу для читання. }
+function AnsiElementAddress(Node: TAstNodeId): Boolean;
+var
+  Inner: TAstNodeId;
+begin
+  AnsiElementAddress := False;
+  Inner := Node;
+  while (Inner >= 0) and (Tree^.Nodes[Inner].Kind = akExpression) do
+    Inner := Tree^.Nodes[Inner].LastChild;
+  if (Inner < 0) or (Tree^.Nodes[Inner].Kind <> akIndexExpression) then
+    Exit;
+  AnsiElementAddress := IsAnsiDesc(DesignatorDesc(Tree^.Nodes[Inner].FirstChild));
+end;
+
 function Unary(Node: TAstNodeId; Op: LongInt): TExpr;
 var
   E: TExpr;
@@ -5974,7 +5994,9 @@ begin
       `const`-СКАЛЯР лишається відмовою: FPC передає його значенням, тож
       `@V` дає адресу копії, а не місця викликача - мовчки різний образ
       гірший за відмову (це стереже `refuse_write_const_param_elem`). }
-    if (D < 0) or (not Writable and not ConstAggregateAddress(Tree^.Nodes[Node].FirstChild)) then
+    if (D < 0) or (not Writable and
+       not ConstAggregateAddress(Tree^.Nodes[Node].FirstChild) and
+       not AnsiElementAddress(Tree^.Nodes[Node].FirstChild)) then
     begin
       Fail(ceTypeMismatch, Node);
       Exit;
