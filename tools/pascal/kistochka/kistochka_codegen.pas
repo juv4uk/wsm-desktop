@@ -4008,12 +4008,15 @@ end;
 
 procedure Invoke(Routine: LongInt; Argument, Node: TAstNodeId);
 var
-  Count, I, OpenCount, D: LongInt;
+  Count, I, OpenCount, D, Index: LongInt;
   ArgNode: TAstNodeId;
   OpenLength: array[0..KISTOCHKA_MAX_PARAMETERS - 1] of Int64;
+  { Звідки взяти приховану довжину відкритого масиву: -1 - стала
+    OpenLength[I], інакше зміщення слота в рамці викликача. }
+  OpenSlot: array[0..KISTOCHKA_MAX_PARAMETERS - 1] of LongInt;
   Writable: Boolean;
   UseVia, UseViaValue, Hidden: Boolean;
-  Via: TSymbol;
+  Via, Symbol: TSymbol;
 begin
   UseVia := ViaActive;
   UseViaValue := ViaValueActive;
@@ -4040,11 +4043,44 @@ begin
       while (ArgNode >= 0) and (Tree^.Nodes[ArgNode].Kind = akExpression) do
         ArgNode := Tree^.Nodes[ArgNode].LastChild;
       Designator(ArgNode, D, Writable);
-      if (Failure = ceNone) and (Descs[D].Kind <> dkArray) then
-        Fail(ceTypeMismatch, Argument);
       if Failure <> ceNone then
         Exit;
-      OpenLength[OpenCount] := Descs[D].Hi - Descs[D].Lo + 1;
+      OpenSlot[OpenCount] := -1;
+      if (D >= 0) and IsOpenArrayDesc[D] then
+      begin
+        { Відкритий масив, що сам прийшов параметром: `ImplFormat(Fmt, Args)`
+          з `Args: array of string`. У рамці лежить вказівник на дані, а
+          довжина - в окремому прихованому слоті тієї ж рамки. Тож
+          розіменовуємо слот і передаємо далі ту саму довжину: у вказівника
+          немає ні Hi, ні Lo, і стара перевірка dkArray відмовляла
+          ceTypeMismatch (стіна ui/src/vy_os.pas:407). }
+        FillChar(Symbol, SizeOf(Symbol), 0);
+        if (ArgNode >= 0) and (Tree^.Nodes[ArgNode].Kind = akIdentifier) and
+           FindSymbol(ArgNode, Symbol) and (Current >= 0) then
+          Index := Routines[Current].ParameterCount - 1 -
+            ((Symbol.Displacement - 16) div 8)
+        else
+          Index := -1;
+        if (Index < 0) or (Index >= Routines[Current].ParameterCount) or
+           (Routines[Current].HiddenOf[Index] < 0) then
+        begin
+          Fail(ceTypeMismatch, Argument);
+          Exit;
+        end;
+        EmitLoadAtRax(ttInt64);          { mov rax, [rax]: вказівник на дані }
+        OpenSlot[OpenCount] := 16 + 8 * (Routines[Current].ParameterCount - 1 -
+          Routines[Current].HiddenOf[Index]);
+        OpenLength[OpenCount] := 0;
+      end
+      else
+      begin
+        if Descs[D].Kind <> dkArray then
+        begin
+          Fail(ceTypeMismatch, Argument);
+          Exit;
+        end;
+        OpenLength[OpenCount] := Descs[D].Hi - Descs[D].Lo + 1;
+      end;
       Inc(OpenCount);
     end
     else if Routines[Routine].ByReference[Count] then
@@ -4060,7 +4096,10 @@ begin
     Fail(ceTypeMismatch, Node);
   for I := 0 to OpenCount - 1 do
   begin
-    LoadImmediate(0, OpenLength[I]);
+    if OpenSlot[I] >= 0 then
+      EmitLoad(ttInt64, plFrame, OpenSlot[I], 0)
+    else
+      LoadImmediate(0, OpenLength[I]);
     Emit($50);                           { push rax: прихована довжина }
   end;
   if Routines[Routine].IsAsm then
@@ -6459,11 +6498,13 @@ begin
 
   { Length: довжина ShortString - байт [0] блока, довжина AnsiString і
     динамічного масиву - заголовок [ptr-8] за вказівником на дані (nil - 0).
-    Джерело вказівника буває трьох видів: змінна-символ (akIdentifier),
-    елемент масиву (`Length(M[K])`, akIndexExpression) і будь-що інше, що
-    Expression лишає в rax (результат виклику, конкатенація, поле запису -
-    `Length(S.Items)` у `ui/src/vy_os.pas`). HeaderLen означає "довжина вже
-    в rax із заголовка"; байт [0] читає лише ShortString. }
+    Джерело вказівника буває чотирьох видів: змінна-символ (akIdentifier),
+    елемент масиву (`Length(M[K])`, akIndexExpression), поле запису чи
+    розіменований вказівник (`Length(R.Name)`, `Length(P^.Items)`,
+    akFieldExpression/akDereferenceExpression) і будь-що інше, що
+    Expression лишає в rax (результат виклику, конкатенація). HeaderLen
+    означає "довжина вже в rax із заголовка"; байт [0] читає лише
+    ShortString. }
   if NameIs(Callee, 'length') then
   begin
     Inner := Argument;
@@ -6519,10 +6560,38 @@ begin
         Exit;
       end;
     end
+    else if (Inner >= 0) and
+       (Tree^.Nodes[Inner].Kind in [akFieldExpression, akDereferenceExpression]) then
+    begin
+      { Поле запису й розіменований вказівник: `Length(R.Name)`,
+        `Length(P^.Name)`. Символу в такого вузла немає (FindSymbol його не
+        бачить), а Expression на полі-рядку не дає ні ecP, ні ShortString,
+        тож раніше Length поля відмовляв ceTypeMismatch (стіна
+        kernel/wsm_ahci.pas:679 `Length(D.Model)`). Дескриптор поля дає
+        DesignatorDesc, адресу - Designator, а далі все те саме, що для
+        змінної: байт [0] у ShortString, заголовок [ptr-8] в AnsiString і
+        в динамічного масиву. }
+      D := DesignatorDesc(Inner);
+      HeaderLen := (D >= 0) and (IsAnsiDesc(D) or IsDynArrayDesc[D]);
+      if (D < 0) or (not Descs[D].ShortStr and not HeaderLen) then
+      begin
+        Fail(ceUnsupported, Node);
+        Exit;
+      end;
+      Designator(Inner, D2, Writable);
+      if HeaderLen and (Failure = ceNone) then
+      begin
+        EmitLoadAtRax(ttInt64);              { mov rax, [rax] }
+        Emit3($48, $85, $C0);                { test rax, rax }
+        NilJump := Jump($0F, $84);           { je NilJump }
+        Emit4($48, $8B, $40, $F8);           { mov rax, [rax-8] }
+        Land(NilJump);
+      end;
+    end
     else
     begin
-      { Результат виклику, конкатенація, поле запису: Expression уже лишає
-        в rax вказівник на дані, тож довжина - у заголовку, як у змінної. }
+      { Результат виклику, конкатенація: Expression уже лишає в rax
+        вказівник на дані, тож довжина - у заголовку, як у змінної. }
       E := Expression(Inner);
       if Failure <> ceNone then
         Exit;
