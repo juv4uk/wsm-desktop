@@ -66,6 +66,7 @@ type
     ErrorLine: LongInt;
     ErrorColumn: LongInt;
     AsmModeIntel: Boolean;
+    AsmModeAtt: Boolean;
     IfDepth: LongInt;          { відкриті умовні рівні }
     IfActive: array[0..15] of Boolean;  { чи взято гілку на цьому рівні }
     IfElseSeen: array[0..15] of Boolean; { чи вже був ELSE на цьому рівні }
@@ -89,6 +90,7 @@ begin
   L.ErrorLine := 1;
   L.ErrorColumn := 1;
   L.AsmModeIntel := False;
+  L.AsmModeAtt := False;
   L.EnumSizeOne := False;
   L.IfDepth := 0;
   { IfActive та IfElseSeen тут не обнуляються: читаються вони лише за
@@ -320,9 +322,9 @@ function IsSupportedDirective(const L: TLexer): Boolean;
 const
   { PACKRECORDS 8 і DEFAULT збігаються з природним вирівнюванням, яким
     Кісточка й так розкладає записи; інші значення відхиляються. }
-  Allowed: array[0..19] of PChar =
+  Allowed: array[0..20] of PChar =
     ('{$mode fpc}', '{$mode objfpc}', '{$H+}', '{$H-}', '{$J+}', '{$J-}', '{$Z1}',
-     '{$codepage UTF8}', '{$codepage KOI8-U}', '{$asmmode intel}',
+     '{$codepage UTF8}', '{$codepage KOI8-U}', '{$asmmode intel}', '{$asmmode att}',
      '{$I-}', '{$I+}', '{$Q-}', '{$R-}',
      '{$modeswitch advancedrecords}', '{$modeswitch out}',
      '{$modeswitch result}', '{$pointermath on}',
@@ -776,7 +778,15 @@ begin
         if DirectiveIs(L, '{$Z1}') then
           L.EnumSizeOne := True;
         if IsIntelAsmModeDirective(L) then
+        begin
           L.AsmModeIntel := True;
+          L.AsmModeAtt := False;
+        end
+        else if DirectiveIs(L, '{$asmmode att}') then
+        begin
+          L.AsmModeIntel := False;
+          L.AsmModeAtt := True;
+        end;
         Advance(L);
         { Як у FPC, фігурні коментарі можуть містити вкладені рівні. }
         Depth := 1;
@@ -1117,6 +1127,46 @@ begin
   MakeToken.NumberValue := 0;
 end;
 
+{ Тіло AT&T-блока лексеми Pascal не описують (%rax, $0x200, .Lмітка): його
+  читає kistochka_att. Тут лише доходимо до слова end, не з'їдаючи його. }
+procedure SkipAttBody(var L: TLexer);
+var
+  C, Before: Char;
+  Depth: LongInt;
+begin
+  Before := ' ';
+  while L.Offset < L.SourceLength do
+  begin
+    C := At(L, 0);
+    if C = '{' then
+    begin
+      Depth := 0;
+      repeat
+        if At(L, 0) = '{' then Depth := Depth + 1;
+        if At(L, 0) = '}' then Depth := Depth - 1;
+        Advance(L);
+      until (Depth = 0) or (L.Offset >= L.SourceLength);
+      Before := ' ';
+    end
+    else if (C = '/') and (At(L, 1) = '/') then
+    begin
+      while (L.Offset < L.SourceLength) and (At(L, 0) <> #10) do
+        Advance(L);
+      Before := ' ';
+    end
+    else
+    begin
+      if ((C = 'e') or (C = 'E')) and ((At(L, 1) = 'n') or (At(L, 1) = 'N')) and
+         ((At(L, 2) = 'd') or (At(L, 2) = 'D')) and
+         not IsIdentifierPart(At(L, 3)) and not IsIdentifierPart(Before) and
+         (Before <> '.') and (Before <> '%') then
+        Exit;
+      Before := C;
+      Advance(L);
+    end;
+  end;
+end;
+
 function ReadIdentifier(var L: TLexer): TToken;
 var
   StartAt, StartLine, StartColumn, Off, Len: LongInt;
@@ -1151,7 +1201,12 @@ begin
   ReadIdentifier := MakeToken(L, KeywordKind(L, StartAt, L.Offset - StartAt),
     StartAt, StartLine, StartColumn);
   if (ReadIdentifier.Kind = tkAsm) and not L.AsmModeIntel then
-    ReadIdentifier.Kind := tkForbidden;
+  begin
+    if L.AsmModeAtt then
+      SkipAttBody(L)
+    else
+      ReadIdentifier.Kind := tkForbidden;
+  end;
 end;
 
 function ReadInteger(var L: TLexer): TToken;
