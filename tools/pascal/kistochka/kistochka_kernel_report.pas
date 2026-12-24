@@ -844,7 +844,6 @@ begin
   end;
 
   WriteLn;
-  WriteLn;
   WriteLn('parse:   ', ParseOk, '/', ParseOk + ParseBad, ' (відмов: ', ParseBad, ')');
   WriteLn('codegen: ', CodegenOk, '/', ParseOk + ParseBad,
     ' (не згенеровано: ', CodegenBad + ParseBad, ')');
