@@ -26,7 +26,7 @@ BAZAR_SRC = ../tools/pascal/bazar_manager.pas \
 
 SRC = $(wildcard src/*.pas src/*.inc) src/vyshnia_m0.lpr $(BAZAR_SRC)
 
-.PHONY: all run selftest wasi-selftest wasi-rights-selftest clean check-kernel-path
+.PHONY: all run selftest wasi-selftest wasi-rights-selftest wasm-bench clean check-kernel-path
 
 all: $(EXE)
 
@@ -427,6 +427,18 @@ build/wasi-selftest: tests/vy_wasi_selftest.lpr src/vy_wasi.pas src/vy_wasm.pas 
 
 wasi-selftest: build/wasi-selftest
 	build/wasi-selftest --selftest
+
+# Вимірювальний інструмент рушія WASM (#2993): load / instantiate / execute /
+# WASI fd_write, контрольні суми проти нативних FPC-відповідників. Це не
+# самотест і не поріг часу: --check лише доводить, що два прогони поспіль
+# дають той самий відбиток (суми й паливо), тож CI ловить зміну поведінки,
+# а не швидкість машини.
+build/wasm-bench: tests/vy_wasm_bench.lpr src/vy_wasm.pas src/vy_wasi.pas ../tools/pascal/wsm_wasi_sandbox.pas ../tools/pascal/wsm_wasi_files.pas
+	mkdir -p build
+	$(FPC) $(FPCFLAGS) -Fu./src -Fu../tools/pascal -FUbuild -obuild/wasm-bench tests/vy_wasm_bench.lpr
+
+wasm-bench: build/wasm-bench
+	build/wasm-bench --check
 
 build/wasi-rights-selftest: tests/vy_wasi_rights_selftest.lpr src/vy_wasi.pas src/vy_card.pas src/vy_wasm.pas ../tools/pascal/wsm_wasi_sandbox.pas ../tools/pascal/wsm_wasi_files.pas
 	mkdir -p build
