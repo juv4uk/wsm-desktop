@@ -2,10 +2,11 @@
 { SPDX-FileCopyrightText: 2026 AHAPXICT }
 {$mode objfpc}{$CODEPAGE UTF8}
 program kernel_packrecords1;
-{ {$PACKRECORDS 1} і 2/4 та `packed record`: та сама розкладка запису, що й у FPC.
-  Дзеркало tools/pascal/wsm_komora_types.pas: саме через {$PACKRECORDS 1}
-  цей модуль не розбирався, і три модулі ядра стояли в DEP_BLOCKED.
-  Друкуються всі шість розмірів, щоб збігся не лише сумарний код виходу. }
+{ Стеля вирівнювання запису: PACKRECORDS 1, 2, 4 і packed record дають ту
+  саму розкладку, що й у FPC. Дзеркало tools/pascal/wsm_komora_types.pas:
+  саме через PACKRECORDS 1 цей модуль не розбирався, і три модулі ядра
+  стояли в DEP_BLOCKED. Друкуються всі шість розмірів, щоб збігся не лише
+  сумарний код виходу. }
 {$PACKRECORDS 1}
 type
   TOne = record
