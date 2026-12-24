@@ -38,6 +38,11 @@ uses
   wsm.time,
   wsm.kernel_komora,
   vy_fm,
+  vy_os,
+  vy_install_hw,
+  vy_install_app,
+  wsm.cpu,
+  wsm.memmap,
   wsm.watchdog,
   wsm_komora_read,
   wsm_komora_types,
@@ -502,8 +507,46 @@ begin
   Result := Int64(WsmKernelIrqTicksRead) * 1000;
 end;
 
+{ Інсталяторові: лише те, що ядро саме виміряло. Ідентичність дисків не
+  оцінена, тож ціль установки лишається недоступною. }
+var
+  HwMemoryMiB: LongInt = 0;
+
+procedure KernelHardware(out Hw: THwSnapshot);
+var
+  Cpu: TWsmCpuInfo;
+  I, N: LongInt;
+  Name: string;
+  Sectors: QWord;
+begin
+  Hw := Default(THwSnapshot);
+  Hw.Report := hrsFresh;
+  Hw.ReportId := 'ядро';
+  Hw.SchemaVersion := '1';
+  Hw.ReportSource := 'ядро Вишні';
+  Hw.Firmware := 'uefi';
+  Hw.MemoryMiB := HwMemoryMiB;
+  WsmCpuDetect(Cpu);
+  { Байти напряму: склеювання по літері тягне перетворення кодувань, якого в ядрі нема. }
+  SetLength(Hw.CpuModel, 12);
+  for I := 0 to 11 do
+    Hw.CpuModel[I + 1] := AnsiChar(Cpu.Vendor[I]);
+  N := 0;
+  for I := 0 to OsDiskCount - 1 do
+    if OsDiskInfo(I, Name, Sectors) then
+    begin
+      SetLength(Hw.Disks, N + 1);
+      Hw.Disks[N] := Default(THwDisk);
+      Hw.Disks[N].Name := Name;
+      Hw.Disks[N].SizeBytes := Int64(Sectors) * 512;
+      Inc(N);
+    end;
+  Hw.SelectedDiskIndex := -1;
+end;
+
 function WsmDesktopInit(BootInfo: Pointer): LongInt;
 var
+  Memory: TWsmMemSummary;
   FB: TWsmFramebufferInfo;
   Diagnostic: QWord;
   White: TWsmGopColor;
@@ -566,6 +609,9 @@ begin
   ScreenConfirmActive := False;
   ScreenConfirmDeadline := 0;
   ScreenConfirmLeft := 0;
+  InstallerAppSetHardwareSource(@KernelHardware);
+  if WsmMemMapFromBootInfo(PByte(BootInfo), Memory) then
+    HwMemoryMiB := Memory.UsableBytes shr 20;
   EditorRegister;          { першим: Ctrl+N належить редактору, а не прикладу-лічильнику }
   White.Red := 255;
   White.Green := 255;

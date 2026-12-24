@@ -14,7 +14,7 @@ unit vy_install_dlg;
 interface
 
 uses
-  SysUtils, vy_ctrl, vy_install, vy_install_hw, vy_text, vy_wm;
+  SysUtils, vy_os, vy_ctrl, vy_install, vy_install_hw, vy_text, vy_wm;
 
 const
   InstCmdBack       = CmdAppBase + 24;
@@ -381,8 +381,7 @@ begin
 
   if (Hw.SelectedDiskIndex >= First) and (Hw.SelectedDiskIndex <= Last) then
     Dlg.Ctl[ListIndex].Sel := Hw.SelectedDiskIndex - First;
-  Lbl(Dlg, 240, Y + 116, Format('Сторінка %d із %d',
-    [DiskPage + 1, PageCount]));
+  Lbl(Dlg, 240, Y + 116, 'Сторінка ' + OsIntToStr(DiskPage + 1) + ' із ' + OsIntToStr(PageCount));
   if DiskPage > 0 then
     DlgButton(Dlg, 4, Y + 130, 72, 'Попередні', InstCmdDiskPrev, False);
   if DiskPage + 1 < PageCount then
@@ -458,7 +457,7 @@ begin
   if Hw.MemoryMiB <= 0 then
     Lbl(Dlg, 4, 26, 'Пам''ять: не оцінено')
   else
-    Lbl(Dlg, 4, 26, Format('Пам''ять: %d МіБ', [Hw.MemoryMiB]));
+    Lbl(Dlg, 4, 26, 'Пам''ять: ' + OsIntToStr(Hw.MemoryMiB) + ' МіБ');
   if Trim(Hw.Firmware) = '' then
     Lbl(Dlg, 4, 37, 'Прошивка: не оцінено')
   else
@@ -505,8 +504,7 @@ function BuildTarget(var Dlg: TDialog; const Hw: THwSnapshot;
   const Ev: TInstallerEvidence; DiskPage: LongInt): LongInt;
 begin
   Lbl(Dlg, 4, 4, 'Ціль (диск) - лише перегляд');
-  Lbl(Dlg, 4, 18, Format('Придатних незнімних дисків: %d',
-    [HwUsableDiskCount(Hw)]));
+  Lbl(Dlg, 4, 18, 'Придатних незнімних дисків: ' + OsIntToStr(HwUsableDiskCount(Hw)));
   if HwSelectedDiskAvailable(Hw) then
   begin
     Lbl(Dlg, 4, 32, ShortText('Обрано: ' +
@@ -549,8 +547,7 @@ begin
   Lbl(Dlg, 4, 4, 'Розмітка (перегляд)');
   Lbl(Dlg, 4, 18, 'План: ' + BoolToStr(Ev.PlanPreviewAvailable, 'передано', 'відсутній'));
   Lbl(Dlg, 4, 32, ShortText('Відбиток плану: ' + Ev.PlanDigest, 110));
-  Lbl(Dlg, 4, 46, Format('Обмеження: %d; не оцінено: %d',
-    [Ev.KnownLimitationsCount, Ev.NotAssessedCount]));
+  Lbl(Dlg, 4, 46, 'Обмеження: ' + OsIntToStr(Ev.KnownLimitationsCount) + '; не оцінено: ' + OsIntToStr(Ev.NotAssessedCount));
   Lbl(Dlg, 4, 62, ShortText(SelectedDiskSummary(Hw), 100));
   Y := 80;
   Rest := Ev.PlanSummary;
@@ -604,7 +601,7 @@ function BuildConsent(var Dlg: TDialog; const Hw: THwSnapshot;
   const Ev: TInstallerEvidence): LongInt;
 begin
   Lbl(Dlg, 4, 4, 'Згода (перегляд; не підтвердження)');
-  Lbl(Dlg, 4, 18, Format('Крок згоди: %d', [Ev.ConsentStepIndex]));
+  Lbl(Dlg, 4, 18, 'Крок згоди: ' + OsIntToStr(Ev.ConsentStepIndex));
   Lbl(Dlg, 4, 32, ShortText('Призначення: ' + Ev.ConsentStepPurpose, 110));
   Lbl(Dlg, 4, 46, ShortText('Відбиток плану: ' + Ev.PlanDigest, 110));
   Lbl(Dlg, 4, 60, ShortText('Відбиток кроку: ' + Ev.ConsentStepDigest, 110));
@@ -622,8 +619,7 @@ begin
   Lbl(Dlg, 4, 32, 'Профіль: ' + InstallerProfileStateText(Ev.ProfileState));
   Lbl(Dlg, 4, 46, ShortText('Відбиток плану: ' + Ev.PlanDigest, 110));
   Lbl(Dlg, 4, 60, ShortText('Відбиток згоди: ' + Ev.ConsentStepDigest, 110));
-  Lbl(Dlg, 4, 74, Format('Підтверджено: %d; обмеження: %d; не оцінено: %d',
-    [Ev.ConfirmedCount, Ev.KnownLimitationsCount, Ev.NotAssessedCount]));
+  Lbl(Dlg, 4, 74, 'Підтверджено: ' + OsIntToStr(Ev.ConfirmedCount) + '; обмеження: ' + OsIntToStr(Ev.KnownLimitationsCount) + '; не оцінено: ' + OsIntToStr(Ev.NotAssessedCount));
   Lbl(Dlg, 4, 96, ShortText(SelectedDiskSummary(Hw), 100));
   Lbl(Dlg, 4, 112, 'Запис на фізичний диск не виконується.');
   Lbl(Dlg, 4, 212, 'Джерела: звіт, докази, план, згода.');
