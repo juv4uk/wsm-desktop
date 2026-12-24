@@ -402,6 +402,7 @@ begin
     BootsWrites := 0;
     BootsFlushes := 0;
     BootsFailAt := -1;
+    BootsFlushFailAt := -1;
     BootsDead := False;
     BootsTorn := False;
     Source.ReadSector := @BootsReadSector;
