@@ -383,17 +383,19 @@ end;
 function CollectEntry(Ctx: Pointer; const E: TKmDirEntry): Boolean;
 type
   PWork = ^TKmCommitWork;
+var
+  Work: PWork;
 begin
-  with PWork(Ctx)^ do
+  { Без `with`: Кісточка його не розбирає, а переписати тут простіше, ніж
+    розширювати мову (#2760). Семантика та сама. }
+  Work := PWork(Ctx);
+  if Work^.EntryCount >= KmCommitMaxEntries then
   begin
-    if EntryCount >= KmCommitMaxEntries then
-    begin
-      TooManyEntries := True;
-      Exit(False);
-    end;
-    Entries[EntryCount] := E;
-    Inc(EntryCount);
+    Work^.TooManyEntries := True;
+    Exit(False);
   end;
+  Work^.Entries[Work^.EntryCount] := E;
+  Inc(Work^.EntryCount);
   Result := True;
 end;
 
