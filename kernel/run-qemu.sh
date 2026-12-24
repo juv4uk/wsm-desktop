@@ -204,7 +204,8 @@ printf 'screendump %s\n' "$SCREENSHOT" | socat - "UNIX-CONNECT:$MONITOR" > "$RUN
 [[ -s "$SCREENSHOT" ]] || { cat "$RUN/screendump.txt" >&2; echo "screendump missing" >&2; exit 1; }
 [[ "$(head -c 2 "$SCREENSHOT")" == "P6" ]] || { echo "screendump is not binary PPM" >&2; exit 1; }
 # H1: ядро має назвати своє залізо. 8086:29c0 це міст хоста машини q35.
-for expected in 'WSM-HW cpu vendor=' 'WSM-HW mem regions=' 'WSM-HW pci 00:00.0 8086:29c0 class=060000' 'WSM-HW acpi revision='; do
+for expected in 'WSM-HW cpu vendor=' 'WSM-HW mem regions=' 'WSM-HW pci 00:00.0 8086:29c0 class=060000' 'WSM-HW acpi revision=' \
+  'WSM-HW line=Процесор: ' 'WSM-HW line=Екран: 1920x1080' 'WSM-HW line=00:00.0 міст процесора: Intel 29c0'; do
   grep -Fq "$expected" "$SERIAL" || { cat "$SERIAL" >&2; echo "H1 missing: $expected" >&2; exit 1; }
 done
 # Годинник: джерело часу мусить бути підставлене ДО малювання столу,

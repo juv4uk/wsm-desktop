@@ -13,7 +13,7 @@ program vy_wm_selftest;
 
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF}
-  SysUtils, vy_region, vy_wm;
+  SysUtils, vy_region, vy_os, vy_wm;
 
 var
   Failures: Integer = 0;
@@ -29,6 +29,23 @@ begin
     WriteLn('  FAIL  ', Name, '  ', Detail);
     Inc(Failures);
   end;
+end;
+
+var
+  HwFakeLines: LongInt = 0;
+
+{ Підставне ядро для вікна "Залізо": стільки рядків, скільки скаже тест. }
+function HwFake(Index: LongInt; out Line: string): Boolean;
+begin
+  Result := Index < HwFakeLines;
+  if Result then
+    Line := 'рядок ' + IntToStr(Index);
+end;
+
+procedure HwPress(var Wm: TWm; Cmd: LongInt; var Damage: TRegion);
+begin
+  Wm.HwDlg.Result := Cmd;
+  WmHardwareTake(Wm, Damage);
 end;
 
 var
@@ -63,6 +80,42 @@ begin
   Check('доступні всі сторінки налаштувань',
     Wm.SetDlg.Ctl[1].ItemCount = 12,
     Format('%d', [Wm.SetDlg.Ctl[1].ItemCount]));
+
+  WriteLn('== Вікно заліза ==');
+  WmInit(Wm, 480, 270);
+  Damage := nil;
+  OsSetHardwareHook(nil);
+  WmHardwareOpen(Wm, Damage);
+  Check('без ядра вікно відкривається й каже про це',
+    (Wm.HwId <> 0) and (Wm.HwDlg.Ctl[1].ItemCount = 1), Format('%d', [Wm.HwDlg.Ctl[1].ItemCount]));
+  HwPress(Wm, 2, Damage);
+  Check('Закрити прибирає вікно', (Wm.HwId = 0) and (Wm.Count = 0), Format('%d', [Wm.Count]));
+
+  HwFakeLines := 30;
+  OsSetHardwareHook(@HwFake);
+  Check('30 рядків це три сторінки', WmHardwarePages = 3, Format('%d', [WmHardwarePages]));
+  WmHardwareOpen(Wm, Damage);
+  Check('перша сторінка: 12 рядків з нульового',
+    (Wm.HwDlg.Ctl[1].ItemCount = 12) and (Wm.HwDlg.Ctl[1].Items[0] = 'рядок 0'),
+    Format('%d', [Wm.HwDlg.Ctl[1].ItemCount]));
+  HwPress(Wm, 7, Damage);
+  Check('Далі веде на другу', (Wm.HwPage = 1) and (Wm.HwDlg.Ctl[1].Items[0] = 'рядок 12') and
+    (Wm.Count = 1), Format('%d', [Wm.HwPage]));
+  HwPress(Wm, 7, Damage);
+  Check('третя сторінка: решта шість', Wm.HwDlg.Ctl[1].ItemCount = 6,
+    Format('%d', [Wm.HwDlg.Ctl[1].ItemCount]));
+  HwPress(Wm, 7, Damage);
+  Check('з останньої Далі вертає на першу', Wm.HwPage = 0, Format('%d', [Wm.HwPage]));
+  HwPress(Wm, 6, Damage);
+  Check('з першої Назад веде на останню', Wm.HwPage = 2, Format('%d', [Wm.HwPage]));
+  HwPress(Wm, 2, Damage);
+
+  WmSystemOpen(Wm, Damage);
+  Wm.SysDlg.Result := 5;
+  WmSystemTake(Wm, Damage);
+  Check('кнопка "Залізо" у вікні "Система" відкриває перелік з першої сторінки',
+    (Wm.HwId <> 0) and (Wm.HwPage = 0) and (Wm.SysId <> 0), Format('%d', [Wm.HwId]));
+  OsSetHardwareHook(nil);
 
   WriteLn('== Додавання ==');
 
