@@ -93,10 +93,39 @@ begin
 end;
 
 { TStringList.Sort порівнює через AnsiCompareText - повторюємо саме його,
-  інакше порядок файлів у звіті поїхав би. }
+  інакше порядок файлів у звіті поїхав би. Власне порівняння без SysUtils:
+  байт за байтом, латинські a-z згортаються в A-Z (так AnsiCompareText з
+  cwstring у C.UTF-8 ставить Aa, Bb, ..., Zz між @ і [). Імена в дереві -
+  ASCII, тож порядок той самий, що давав AnsiCompareText. }
 function CompareNames(const A, B: AnsiString): LongInt;
+var
+  I, N, CA, CB: LongInt;
 begin
-  CompareNames := AnsiCompareText(A, B);
+  N := Length(A);
+  if Length(B) < N then N := Length(B);
+  for I := 1 to N do
+  begin
+    CA := Ord(A[I]);
+    CB := Ord(B[I]);
+    if (CA >= 97) and (CA <= 122) then Dec(CA, 32);
+    if (CB >= 97) and (CB <= 122) then Dec(CB, 32);
+    if CA < CB then
+    begin
+      CompareNames := -1;
+      Exit;
+    end;
+    if CA > CB then
+    begin
+      CompareNames := 1;
+      Exit;
+    end;
+  end;
+  if Length(A) < Length(B) then
+    CompareNames := -1
+  else if Length(A) > Length(B) then
+    CompareNames := 1
+  else
+    CompareNames := 0;
 end;
 
 procedure ListSort(var Items: TReportList; Count: LongInt);
