@@ -910,7 +910,10 @@ var
 begin
   Result := False;
   C.Pend.Kind := opNone;
-  if C.Fs.ReadOnly then
+  { Система з самим лише Кошиком тек не має, але перенесення між коренем і
+    Кошиком дозволяє: так файл повертають і після перезапуску. }
+  if C.Fs.ReadOnly and not (C.Fs.CanTrash and (AKind = opMove) and
+     ((C.Panel[0].Path = C.Trash) or (C.Panel[1].Path = C.Trash))) then
     Exit;
   CollectSources(C, C.Active);
   if (C.Pend.N = 0) or (C.Panel[C.Active].Path = C.Panel[C.Other].Path) then
@@ -1136,7 +1139,7 @@ var
 begin
   LastDone := 0;
   if Fs.ReadOnly and
-     not (Fs.CanTrash and (Pend.Kind in [opDelete, opEmptyTrash])) then
+     not (Fs.CanTrash and (Pend.Kind in [opDelete, opEmptyTrash, opMove])) then
   begin
     Cancel;      { друга лінія захисту: дії над системою лише для читання не виконуються }
     Exit;
@@ -1160,7 +1163,22 @@ begin
   if (Pend.Kind = opDelete) and (not Fs.Exists(Trash)) then
     Fs.MakeDir(Trash);
   BatchStart := TrashSeq + 1;
-  if (Pend.Kind = opCopy) or (Pend.Kind = opMove) then
+  if (Pend.Kind = opMove) and Fs.CanTrash then
+  begin
+    { Простий перейменувальний шлях: пакетного перенесення ця система не має. }
+    for I := 0 to Pend.N - 1 do
+      if (not Fs.Exists(Pend.Dst[I])) and Fs.Move(Pend.Src[I], Pend.Dst[I]) then
+      begin
+        Inc(LastDone);
+        B.Item[B.N].Kind := opMove;
+        B.Item[B.N].A := Pend.Src[I];
+        B.Item[B.N].B := Pend.Dst[I];
+        Inc(B.N);
+      end
+      else
+        Inc(LastSkipped);
+  end
+  else if (Pend.Kind = opCopy) or (Pend.Kind = opMove) then
     ConfirmTransfer(Self, B);
   for I := 0 to Pend.N - 1 do
   begin
