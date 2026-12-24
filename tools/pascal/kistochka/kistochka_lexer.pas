@@ -815,11 +815,20 @@ begin
             Advance робить рівно "+1 до зсуву, +1 до стовпця", тож пачка з
             n таких байтів - це одне додавання. Дужки й кінці рядків
             лишаються на Advance, бо вони змінюють глибину або рядок. }
+          { Тіло коментаря - найдовша серія байтів у корпусі: у kernel/src на
+            фігурні коментарі припадає 103 КБ із 378 КБ (27 %). Кожен байт
+            цієї серії раніше коштував чотири порівняння з гілками
+            ('{', '}', #10, #13) і двох завантажень з запису TLexer
+            (L.Source, L.SourceLength). Тепер це одна перевірка належності
+            множині (FPC кладе таку множину в 32-байтову бітову карту й
+            робить bt) і ті самі Src/Len, уже винесені в локальні на вході
+            в SkipTrivia. Набір зупиняльних байтів той самий, тож цикл
+            зупиняється рівно на тому самому байті; Src і Len між входом у
+            SkipTrivia і цим місцем не змінюються (Advance, SetLexError і
+            DirectiveIs чіпають лише Offset/Line/Column/Error). }
           Fast := L.Offset;
-          if L.Source <> nil then
-            while (Fast < L.SourceLength) and (L.Source[Fast] <> '{') and
-                  (L.Source[Fast] <> '}') and (L.Source[Fast] <> #10) and
-                  (L.Source[Fast] <> #13) do
+          if Src <> nil then
+            while (Fast < Len) and not (Src[Fast] in ['{', '}', #10, #13]) do
               Inc(Fast);
           if Fast <> L.Offset then
           begin
