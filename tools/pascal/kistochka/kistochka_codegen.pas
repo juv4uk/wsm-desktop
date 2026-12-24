@@ -3700,6 +3700,7 @@ end;
 function IsCharOperandNode(Node: TAstNodeId): Boolean; forward;
 procedure EmitAnsiFromChar(Node: TAstNodeId); forward;
 procedure EmitAnsiFromShortString(Node: TAstNodeId); forward;
+procedure EmitShortStringLiteralToRax(ValueNode: TAstNodeId; D: LongInt); forward;
 procedure EmitStringOperandAddress(Node: TAstNodeId); forward;
 function AnsiOperandDesc(Node: TAstNodeId): LongInt; forward;
 function AsmAddressNoCdecl(Node: TAstNodeId): Boolean; forward;
@@ -8746,6 +8747,19 @@ begin
         if Failure <> ceNone then
           Exit;
       end
+      else if Descs[Routines[Current].ResultDesc].ShortStr and
+              (ValueNode >= 0) and
+              (Tree^.Nodes[ValueNode].Kind in [akStringLiteral,
+                akCharacterLiteral]) then
+      begin
+        { Exit('0') для результату-ShortString (`ui/src/vy_disk_view.pas:89`):
+          результат повертається прихованим вказівником, тож літерал пишемо
+          прямо в нього - тим самим кодом, що й присвоєння. }
+        EmitAddress(plReference, 16 + 8 * Routines[Current].ParameterCount, 0);
+        EmitShortStringLiteralToRax(ValueNode, Routines[Current].ResultDesc);
+        if Failure <> ceNone then
+          Exit;
+      end
       else
       begin
         ExpressionForDesc(Argument, Routines[Current].ResultDesc);
@@ -8879,6 +8893,43 @@ begin
   EmitZeroAddressBytes(Descs[DestinationDesc].Size);
 end;
 
+{ Рядковий літерал у ShortString за адресою в rax: довжина й копія не
+  довші за місткість типу D, як у FPC. Спільне для присвоєння (`S := 'abc'`)
+  й ініціалізатора глобальної змінної (`var S: string[8] = 'abc'`). }
+procedure EmitShortStringLiteralToRax(ValueNode: TAstNodeId; D: LongInt);
+var
+  PoolOff, StrLen: LongInt;
+begin
+  { Односимвольний літерал приходить сталою типу Char: у ShortString він
+    стає рядком з одного символа, як у FPC. }
+  if Tree^.Nodes[ValueNode].Kind = akCharacterLiteral then
+  begin
+    Emit3($48, $89, $C7);              { mov rdi, rax: адреса призначення }
+    Emit($C6); Emit($07); EmitNumber(1, 1);        { mov byte [rdi], 1 }
+    Emit($C6); Emit($47); Emit($01);
+    EmitNumber(Tree^.Nodes[ValueNode].Value, 1);   { mov byte [rdi+1], байт }
+    Exit;
+  end;
+  PoolOff := PoolAddLiteral(ValueNode);
+  if Failure <> ceNone then
+    Exit;
+  StrLen := PoolLength - PoolOff - 1;
+  if StrLen < 0 then
+  begin
+    Fail(ceTooLarge, ValueNode);
+    Exit;
+  end;
+  if StrLen > Descs[D].Hi then
+    StrLen := Descs[D].Hi;
+  Emit3($48, $89, $C7);              { mov rdi, rax: адреса призначення }
+  Emit($C6); Emit($07); EmitNumber(StrLen, 1);  { mov byte [rdi], довжина }
+  LoadPoolAddress(PoolOff, ValueNode);           { rax: байти літерала }
+  Emit3($48, $89, $C6);              { mov rsi, rax }
+  Emit3($48, $FF, $C7);              { inc rdi }
+  Emit($B9); EmitNumber(StrLen, 4);  { mov ecx, довжина }
+  Emit2($F3, $A4);                   { rep movsb }
+end;
+
 { Присвоєння місцю, що задане індексами, полями чи вказівником. Дерево не
   зберігає порядок селекторів ліворуч, тому йдемо за текстом. }
 procedure AssignGeneral(Node: TAstNodeId; UseRoot: Boolean;
@@ -8891,7 +8942,6 @@ var
   E: TExpr;
   D, D2, Depth, Count, I, Routine, CastDesc, TempSlot: LongInt;
   Writable, Writable2, Done, AddressReady, Paren: Boolean;
-  PoolOff, StrLen: LongInt;
 begin
   First := Tree^.Nodes[Node].FirstChild;
   Last := Tree^.Nodes[Node].LastChild;
@@ -9141,24 +9191,7 @@ begin
     if (ValueNode >= 0) and Descs[D].ShortStr and
        (Tree^.Nodes[ValueNode].Kind = akStringLiteral) then
     begin
-      PoolOff := PoolAddLiteral(ValueNode);
-      if Failure <> ceNone then
-        Exit;
-      StrLen := PoolLength - PoolOff - 1;
-      if StrLen < 0 then
-      begin
-        Fail(ceTooLarge, ValueNode);
-        Exit;
-      end;
-      if StrLen > Descs[D].Hi then
-        StrLen := Descs[D].Hi;
-      Emit3($48, $89, $C7);              { mov rdi, rax: адреса призначення }
-      Emit($C6); Emit($07); EmitNumber(StrLen, 1);  { mov byte [rdi], довжина }
-      LoadPoolAddress(PoolOff, ValueNode);           { rax: байти літерала }
-      Emit3($48, $89, $C6);              { mov rsi, rax }
-      Emit3($48, $FF, $C7);              { inc rdi }
-      Emit($B9); EmitNumber(StrLen, 4);  { mov ecx, довжина }
-      Emit2($F3, $A4);                   { rep movsb }
+      EmitShortStringLiteralToRax(ValueNode, D);
       Exit;
     end;
     { ShortString приймає і Copy(...): адреса призначення вже в rax, тож
@@ -9862,7 +9895,7 @@ end;
 
 procedure DeclareVariables(Section: TAstNodeId; var FrameSlots: LongInt);
 var
-  Declaration, Child, TypeNode, InitNode: TAstNodeId;
+  Declaration, Child, TypeNode, InitNode, ValueNode: TAstNodeId;
   Symbol: TSymbol;
   D, Slots, Skip, Start: LongInt;
 begin
@@ -9890,8 +9923,13 @@ begin
       Fail(ceUnsupported, Declaration);
       Exit;
     end;
-    if (InitNode >= 0) and ((Descs[D].Kind = dkArray) or
-       (Descs[D].Kind = dkRecord)) then
+    { Ініціалізатор глобальної змінної: запис і статичний масив його не
+      мають, а ShortString має - він теж dkArray, але його присвоєння вже
+      вміє копіювати літерал у місце змінної (стіна
+      ui/src/vy_disk_view.pas:75, `Input: string[DiskViewInputMax] = ''`). }
+    if (InitNode >= 0) and
+       (((Descs[D].Kind = dkArray) and not Descs[D].ShortStr) or
+        (Descs[D].Kind = dkRecord)) then
     begin
       Fail(ceUnsupported, Declaration);
       Exit;
@@ -9936,9 +9974,28 @@ begin
           end;
           Skip := Jump($E9, 0);
           Start := Size;
-          ExpressionForDesc(InitNode, D);
-          if Failure = ceNone then
-            StoreTo(Symbol);
+          { ShortString-змінна з літералом: ExpressionForDesc на рядковому
+            літералі відмовляє ceTypeMismatch, бо його клас не збігається з
+            типом масиву. Пишемо літерал тим самим кодом, що й присвоєння:
+            довжина й байти в місце змінної, з обрізанням до місткості
+            (стіна ui/src/vy_disk_view.pas:75, `Input: string[N] = ''`). }
+          ValueNode := InitNode;
+          while (ValueNode >= 0) and
+            (Tree^.Nodes[ValueNode].Kind = akExpression) do
+            ValueNode := Tree^.Nodes[ValueNode].LastChild;
+          if Descs[D].ShortStr and (ValueNode >= 0) and
+             (Tree^.Nodes[ValueNode].Kind in [akStringLiteral,
+               akCharacterLiteral]) then
+          begin
+            EmitAddress(Symbol.Place, Symbol.Displacement, Symbol.Level);
+            EmitShortStringLiteralToRax(ValueNode, D);
+          end
+          else
+          begin
+            ExpressionForDesc(InitNode, D);
+            if Failure = ceNone then
+              StoreTo(Symbol);
+          end;
           Emit($C3);                     { ret }
           Land(Skip);
           InitThunk[InitCount] := Start;
