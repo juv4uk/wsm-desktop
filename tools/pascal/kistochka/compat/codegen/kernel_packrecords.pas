@@ -1,3 +1,5 @@
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
+{$mode objfpc}{$CODEPAGE UTF8}
 program kernel_packrecords;
 { PACKRECORDS 8 і DEFAULT: той самий розклад, що й у FPC. }
 {$PACKRECORDS 8}

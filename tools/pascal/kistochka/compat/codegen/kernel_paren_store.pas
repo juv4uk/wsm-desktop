@@ -1,3 +1,5 @@
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
+{$mode objfpc}{$CODEPAGE UTF8}
 program kernel_paren_store;
 { (P + O)^ := V, як у драйверах ядра. }
 var

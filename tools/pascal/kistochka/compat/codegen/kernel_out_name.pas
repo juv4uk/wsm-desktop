@@ -1,5 +1,6 @@
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
+{$mode objfpc}{$CODEPAGE UTF8}
 program kernel_out_name;
-{$mode objfpc}
 { out - модифікатор параметра й водночас звичайне ім'я, як у vy_region.
   Глобальну Out оголошено після Give: інакше FPC сам перестає бачити
   модифікатор. }
