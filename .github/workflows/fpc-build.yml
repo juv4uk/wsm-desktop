@@ -901,11 +901,11 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends ovmf qemu-system-x86 socat
           qemu_package_version="$(dpkg-query -W -f='${Version}' qemu-system-x86)"
-          printf 'QEMU package version: %s\\n' "$qemu_package_version"
+          printf 'QEMU package version: %s\n' "$qemu_package_version"
           # QEMU 10.0.13 includes nvme_sq_cancel_inflight: reset drains in-flight
           # NVMe commands before freeing the submission queue. QEMU 8.2.2 does not.
           if ! dpkg --compare-versions "$qemu_package_version" ge '1:10.0.13'; then
-            printf 'K6 requires QEMU >= 10.0.13 for safe NVMe controller reset; found %s\\n' "$qemu_package_version" >&2
+            printf 'K6 requires QEMU >= 10.0.13 for safe NVMe controller reset; found %s\n' "$qemu_package_version" >&2
             exit 1
           fi
           qemu-system-x86_64 --version | head -n 1
