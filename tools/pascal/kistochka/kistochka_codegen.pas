@@ -4792,6 +4792,14 @@ begin
                 (Symbol.Desc >= 0) then
           IsStringOperandNode := Descs[Symbol.Desc].ShortStr;
       end;
+    akFieldExpression, akIndexExpression, akDereferenceExpression:
+      begin
+        { Поле запису, елемент масиву, розіменований вказівник: опис без
+          емісії коду. Доти конкатенація й присвоєння ShortString знали лише
+          голе ім'я, тож `Rec.S + '!'` відмовляв ceTypeMismatch. }
+        D := AnsiOperandDesc(Inner);
+        IsStringOperandNode := (D >= 0) and Descs[D].ShortStr;
+      end;
   end;
 end;
 
@@ -5097,14 +5105,29 @@ begin
           E := Expression(Inner);
           Exit;
         end;
-        if not FindSymbol(Inner, Symbol) or Symbol.IsConst or
-           (Symbol.Desc < 0) or not Descs[Symbol.Desc].ShortStr then
+        if Tree^.Nodes[Inner].Kind = akIdentifier then
+        begin
+          if not FindSymbol(Inner, Symbol) or Symbol.IsConst or
+             (Symbol.Desc < 0) or not Descs[Symbol.Desc].ShortStr then
+          begin
+            Fail(ceTypeMismatch, Inner);
+            Exit;
+          end;
+          Designator(Inner, D, Writable);
+          if (Failure = ceNone) and not Descs[D].ShortStr then
+            Fail(ceTypeMismatch, Inner);
+          Exit;
+        end;
+        { Поле запису, елемент масиву чи розіменований вказівник: адресу
+          блока дає Designator, як і для глобальної змінної. Доти ця гілка
+          шукала лише ім'я (FindSymbol), тож `Rec.S + '!'` відмовляв. }
+        if not IsDesignatorNode(Inner) then
         begin
           Fail(ceTypeMismatch, Inner);
           Exit;
         end;
         Designator(Inner, D, Writable);
-        if (Failure = ceNone) and not Descs[D].ShortStr then
+        if (Failure = ceNone) and ((D < 0) or not Descs[D].ShortStr) then
           Fail(ceTypeMismatch, Inner);
       end;
   end;
@@ -5270,7 +5293,7 @@ end;
   для нього потрібен буфер, а не адреса місця. }
 function IsStringOperand(Node: TAstNodeId): Boolean;
 var
-  Symbol: TSymbol;
+  D: LongInt;
 begin
   IsStringOperand := False;
   while (Node >= 0) and (Tree^.Nodes[Node].Kind = akExpression) do
@@ -5281,12 +5304,20 @@ begin
      (Tree^.Nodes[Node].Kind = akCharacterLiteral) or
      ((Tree^.Nodes[Node].Kind = akBinaryExpression) and
       IsStringConcatNode(Node)) then
-    IsStringOperand := True
-  else if Tree^.Nodes[Node].Kind = akIdentifier then
   begin
-    FillChar(Symbol, SizeOf(Symbol), 0);
-    IsStringOperand := FindSymbol(Node, Symbol) and (not Symbol.IsConst) and
-      (Symbol.Desc >= 0) and Descs[Symbol.Desc].ShortStr;
+    IsStringOperand := True;
+    Exit;
+  end;
+  { Десигнатор будь-якого вигляду: поле запису, елемент масиву,
+    розіменований вказівник. Опис беремо без емісії коду, як у
+    AnsiOperandDesc. Доти тут зналося лише голе ім'я, тож порівняння
+    `Rec.S <> 'текст'` (ShortString-поле) не потрапляло в StringCompare і
+    відмовляло ceTypeMismatch, хоч `S := Rec.S` і `Length(Rec.S)`
+    працювали. }
+  if IsDesignatorNode(Node) then
+  begin
+    D := AnsiOperandDesc(Node);
+    IsStringOperand := (D >= 0) and Descs[D].ShortStr;
   end;
 end;
 
