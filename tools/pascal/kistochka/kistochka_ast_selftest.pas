@@ -13,9 +13,8 @@ program kistochka_ast_selftest;
 uses
   kistochka_ast;
 
-{ Лічильник тактів: rdtsc кладе молодші 32 біти в eax, а старші - в edx.
-  Результат LongWord обидва компілятори беруть з eax, тож старші біти не
-  потрібні: тривалість міряємо як різницю LongWord. }
+{ rdtsc повертає молодші 32 біти в eax, старші - в edx. Складаємо їх
+  у QWord через rdx:rax; lfence відділяє попередню роботу від зчитування TSC. }
 function Ticks: QWord; assembler; nostackframe;
 asm
   lfence
