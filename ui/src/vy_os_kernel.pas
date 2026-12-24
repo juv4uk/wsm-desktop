@@ -38,7 +38,7 @@ function ImplTrimLeft(const S: string): string;
 function ImplTrimRight(const S: string): string;
 function ImplLowerCase(const S: string): string;
 function ImplUpperCase(const S: string): string;
-function ImplFormat(const Fmt: string; const Args: array of const): string;
+function ImplFormat(const Fmt: string; const Args: array of string): string;
 function ImplStrToIntDef(const S: string; Def: LongInt): LongInt;
 function ImplIntToHex(Value: LongInt; Digits: LongInt): string;
 
@@ -244,7 +244,7 @@ begin
   end;
 end;
 
-function ImplFormat(const Fmt: string; const Args: array of const): string;
+function ImplFormat(const Fmt: string; const Args: array of string): string;
 var
   I, A: LongInt;
   C: Char;
@@ -261,40 +261,18 @@ begin
       C := Fmt[I];
       if C = '%' then
         Result := Result + '%'
-      else if C = 's' then
+      else if (C = 's') or (C = 'd') then
       begin
+        { Аргумент - уже готовий рядок: число виклик переказує через
+          ImplIntToStr64. Раніше тут були гілки за VType - їх дав FPC
+          `array of const`, якого Кісточка не знає. }
         if A <= High(Args) then
         begin
-          if Args[A].VType = vtAnsiString then
-            Result := Result + AnsiString(Args[A].VAnsiString)
-          else if Args[A].VType = vtUnicodeString then
-            Result := Result + UnicodeStringToUtf8(
-              UnicodeString(Args[A].VUnicodeString))
-          else if Args[A].VType = vtString then
-            Result := Result + AnsiString(Args[A].VString^)
-          else if Args[A].VType = vtPChar then
-            Result := Result + AnsiString(Args[A].VPChar)
-          else if Args[A].VType = vtChar then
-            Result := Result + Args[A].VChar;
+          Result := Result + Args[A];
           Inc(A);
         end
         else
-          Result := Result + '%s';   { аргументів менше - лишаємо видимим }
-      end
-      else if C = 'd' then
-      begin
-        if A <= High(Args) then
-        begin
-          if Args[A].VType = vtInteger then
-            Result := Result + ImplIntToStr64(Args[A].VInteger)
-          else if Args[A].VType = vtInt64 then
-            Result := Result + ImplIntToStr64(Args[A].VInt64^)
-          else if Args[A].VType = vtQWord then
-            Result := Result + ImplIntToStr64(Int64(Args[A].VQWord^));
-          Inc(A);
-        end
-        else
-          Result := Result + '%d';
+          Result := Result + '%' + C;   { аргументів менше - лишаємо видимим }
       end
       else
       begin

@@ -65,12 +65,12 @@ end;
 
 procedure TestInts;
 begin
-  Check('додатне число', ImplFormat('%d', [42]) = '42', ImplFormat('%d', [42]));
-  Check('нуль', ImplFormat('%d', [0]) = '0', ImplFormat('%d', [0]));
+  Check('додатне число', ImplFormat('%d', [ImplIntToStr(42)]) = '42', ImplFormat('%d', [ImplIntToStr(42)]));
+  Check('нуль', ImplFormat('%d', [ImplIntToStr(0)]) = '0', ImplFormat('%d', [ImplIntToStr(0)]));
   { Мінус мусить бути, а не загубитись. }
-  Check('від''ємне число', ImplFormat('%d', [-7]) = '-7', ImplFormat('%d', [-7]));
-  Check('число й рядок разом', ImplFormat('%d %s', [1, 'x']) = '1 x',
-    ImplFormat('%d %s', [1, 'x']));
+  Check('від''ємне число', ImplFormat('%d', [ImplIntToStr(-7)]) = '-7', ImplFormat('%d', [ImplIntToStr(-7)]));
+  Check('число й рядок разом', ImplFormat('%d %s', [ImplIntToStr(1), 'x']) = '1 x',
+    ImplFormat('%d %s', [ImplIntToStr(1), 'x']));
 end;
 
 procedure TestMissingArgs;

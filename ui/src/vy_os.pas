@@ -99,9 +99,14 @@ function OsTrimRight(const S: string): string;
 function OsLowerCase(const S: string): string;
 function OsUpperCase(const S: string): string;
 
-{ Підтримує лише %d і %s. На іншому специфікаторі лишає його як є,
-  щоб помилка була видима у виводі, а не ковталась. }
-function OsFormat(const Fmt: string; const Args: array of const): string;
+{ Підтримує лише %s і %d: на місце специфікатора стає відповідний
+  аргумент - готовий рядок (число виклик переказує через OsIntToStr).
+  На іншому специфікаторі лишає його як є, щоб помилка була видима у
+  виводі, а не ковталась.
+
+  Чому не FPC `array of const`: він тягне TVarRec, якого Кісточка не
+  знає; формат лише підставляє текст, тож вистачає масиву рядків. }
+function OsFormat(const Fmt: string; const Args: array of string): string;
 
 { Розбір цілого з поверненням запасу, коли не вийшло. Потрібен там, де
   раніше стояв StrToIntDef: виклик має право не знати, чи рядок число,
@@ -386,7 +391,7 @@ begin
   Result := ImplUpperCase(S);
 end;
 
-function OsFormat(const Fmt: string; const Args: array of const): string;
+function OsFormat(const Fmt: string; const Args: array of string): string;
 begin
   Result := ImplFormat(Fmt, Args);
 end;
