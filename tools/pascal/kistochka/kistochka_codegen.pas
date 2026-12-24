@@ -3042,6 +3042,40 @@ begin
   D := Elem;
 end;
 
+function CastPointerDesc(Callee: TAstNodeId): LongInt; forward;
+
+{ PChar(X)[I]: значення вказівника вже в rax (його дав вираз приведення),
+  а не адреса слота змінної, тож StepIndex тут не годиться - він би
+  прочитав вказівник із пам'яті ще раз. Решта арифметики та сама:
+  зсув = індекс * розмір елемента, нижня межа вказівникового індексу - 0. }
+procedure StepPointerIndexValue(var D: LongInt; IndexNode: TAstNodeId);
+var
+  E: TExpr;
+  Elem: LongInt;
+begin
+  if (D < 0) or not IsPointerDesc(D) or (Descs[D].Target < 0) then
+  begin
+    Fail(ceTypeMismatch, IndexNode);
+    D := -1;
+    Exit;
+  end;
+  Elem := Descs[D].Target;
+  Emit($50);                             { push rax: початок масиву }
+  E := Expression(IndexNode);
+  if Failure <> ceNone then
+    Exit;
+  if (E.Cls <> ecS) and (E.Cls <> ecU) then
+  begin
+    Fail(ceTypeMismatch, IndexNode);
+    Exit;
+  end;
+  LoadImmediate(2, Descs[Elem].Size);
+  Emit4($48, $0F, $AF, $C2);             { imul rax, rdx }
+  Emit($59);                             { pop rcx }
+  Emit3($48, $01, $C8);                  { add rax, rcx }
+  D := Elem;
+end;
+
 procedure StepDeref(var D: LongInt; Node: TAstNodeId);
 begin
   if IsPointerDesc(D) and (Descs[D].Target < 0) then
@@ -3103,18 +3137,56 @@ begin
     akIndexExpression:
       begin
         Base := Tree^.Nodes[Node].FirstChild;
-        Designator(Base, D, Writable);
-        Child := NextOf(Base);
-        while (Child >= 0) and (Failure = ceNone) do
+        if (Tree^.Nodes[Base].Kind = akCallExpression) and
+           (CastPointerDesc(Tree^.Nodes[Base].FirstChild) >= 0) then
         begin
-          if IsAnsiDesc(D) then
-            { Байти AnsiString лежать у сталій пулу: писати в них не можна,
-              інакше `S[1] := 'x'` змінив би саму сталу. }
-            Writable := False
-          else if IsPointerDesc(D) then
-            Writable := True;            { P[i] пише у вказану пам'ять }
-          StepIndex(D, Child);
+          { Приведення як основа індексу: PChar(S)[I]. Це вже значення
+            вказівника, а не адреса змінної, тож Designator(Base) відмовив би
+            (akCallExpression не десигнатор). Перший індекс рахуємо від
+            значення в rax, решту - звичайним StepIndex. }
+          E := Expression(Base);
+          if Failure <> ceNone then
+            Exit;
+          if (E.Cls <> ecP) or (E.Desc < 0) then
+          begin
+            Fail(ceTypeMismatch, Node);
+            Exit;
+          end;
+          D := E.Desc;
+          Child := NextOf(Base);
+          if Child < 0 then
+          begin
+            Fail(ceUnsupported, Node);
+            Exit;
+          end;
+          Writable := True;              { вказівник пише у вказану пам'ять }
+          StepPointerIndexValue(D, Child);
           Child := NextOf(Child);
+          while (Child >= 0) and (Failure = ceNone) do
+          begin
+            if IsAnsiDesc(D) then
+              Writable := False
+            else if IsPointerDesc(D) then
+              Writable := True;
+            StepIndex(D, Child);
+            Child := NextOf(Child);
+          end;
+        end
+        else
+        begin
+          Designator(Base, D, Writable);
+          Child := NextOf(Base);
+          while (Child >= 0) and (Failure = ceNone) do
+          begin
+            if IsAnsiDesc(D) then
+              { Байти AnsiString лежать у сталій пулу: писати в них не можна,
+                інакше `S[1] := 'x'` змінив би саму сталу. }
+              Writable := False
+            else if IsPointerDesc(D) then
+              Writable := True;          { P[i] пише у вказану пам'ять }
+            StepIndex(D, Child);
+            Child := NextOf(Child);
+          end;
         end;
       end;
 
@@ -7938,7 +8010,16 @@ begin
                   лишається відмовою: інакше писали б у саму сталу. }
                 if IsAnsiDesc(D) then
                   Writable := False;
-                StepIndex(D, Cursor);
+                { Приведення лишило в rax значення вказівника, а не адресу
+                  слота: PChar(S)[I] := c. Перший індекс рахуємо від нього,
+                  далі rax - уже адреса елемента, і StepIndex як завжди. }
+                if AddressReady then
+                begin
+                  StepPointerIndexValue(D, Cursor);
+                  AddressReady := False;
+                end
+                else
+                  StepIndex(D, Cursor);
                 Cursor := NextOf(Cursor);
               end;
             end;
