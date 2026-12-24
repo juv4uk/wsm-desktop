@@ -17,6 +17,7 @@ implementation
 uses
   wsm.serial,
   wsm.hwreport,
+  wsm_hwinfo,
   wsm.runtime,
   wsm.desktop,
   wsm.kernel_input,
@@ -174,6 +175,8 @@ begin
 {$ELSE}
   OsSetStorageHook(@WsmStorageLine);
 {$ENDIF}
+  { Вікно ~Залізо~: факти збирає wsm.hwreport нижче, читаються вони вже з вікна. }
+  OsSetHardwareHook(@WsmHwLine);
   { Вікно ~Диски~ читає сектори лише через реєстр, який наповнюють проби K6 у віртуальній машині. }
   WsmKernelDisksInstall;
   { Маркер для приймальні. Мало підставити джерело - треба знати, що
