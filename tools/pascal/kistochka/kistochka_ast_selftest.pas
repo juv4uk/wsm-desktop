@@ -172,6 +172,12 @@ begin
   Arena.Nodes[NodeId].Parent := RootId;
   Check('parent link without child membership is rejected',
     not AstValidate(Arena));
+  { Предок далі по масиву з Parent поза ареною: обхід мусить відмовити,
+    а не читати за межами. }
+  Arena.Nodes[RootId].Parent := NodeId;
+  Arena.Nodes[NodeId].Parent := KISTOCHKA_AST_MAX_NODES * 1000;
+  Check('out-of-range ancestor link is rejected',
+    not AstValidate(Arena));
 
   AstInit(Arena, 4);
   RootId := AstNewNode(Arena, akProgram, 0, 4, 0, 0);
