@@ -25,7 +25,8 @@ uses
   wsm_disk_list,
   vy_os,
   vy_os_types,
-  vy_disk_view;
+  vy_disk_view,
+  vy_faily_view;
 
 function OsInfo(Index: LongInt; out Name: string; out Sectors: QWord): Boolean;
 var
@@ -83,6 +84,33 @@ begin
       SayRow(Disk, DiskViewSectorNumber, Row);
 end;
 
+{ Що покаже вікно ~Диски~ в режимі файлів: томи FAT і корінь першого з них. }
+procedure SayFiles;
+var
+  Line: AnsiString;
+  Row, Pass: LongInt;
+begin
+  FailyReset;
+  for Pass := 0 to 1 do
+  begin
+    for Row := 0 to FailyRows - 1 do
+    begin
+      Line := FailyLine(Row);
+      if Line = '' then
+        Continue;
+      Say('WSM-K6 FILESWIN row=');
+      SayDec(Row);
+      Say(' text=');
+      Say(PAnsiChar(Line));
+      Say(#10);
+    end;
+    if not FailyCanOpen then
+      Break;
+    FailyOpen;
+  end;
+  FailyReset;
+end;
+
 procedure WsmKernelDisksReport;
 var
   N, I: LongInt;
@@ -122,6 +150,7 @@ begin
     SayRow(I, Sectors, 3);
     DiskViewNextDisk;
   end;
+  SayFiles;
 end;
 
 end.
