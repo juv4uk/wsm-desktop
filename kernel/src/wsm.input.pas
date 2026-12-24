@@ -72,6 +72,8 @@ function WsmInputHeldKey(out Key, Scan: LongInt; out IsExtended: Boolean;
 function WsmInputPop(out Event: TWsmInputEvent): Boolean;
 { Абсолютна миша (віртуальна машина): позиція вже в пікселях кадру. }
 procedure WsmInputFeedAbsolute(X, Y, Buttons: LongInt);
+{ Відносна миша (USB): зсув у одиницях пристрою, швидкість та сама, що для PS/2. }
+procedure WsmInputFeedRelative(DX, DY, Buttons: LongInt);
 function WsmInputDropped: LongInt;
 function WsmInputMouseX: LongInt;
 function WsmInputMouseY: LongInt;
@@ -407,6 +409,14 @@ begin
   end;
   GAbsButtons := Buttons and $07;
   SetButtons;
+end;
+
+procedure WsmInputFeedRelative(DX, DY, Buttons: LongInt);
+begin
+  WsmInputFeedAbsolute(
+    AddClamped(GMouseX, ScaleMouseDelta(DX, GMouseRemX), GWidth - 1),
+    AddClamped(GMouseY, ScaleMouseDelta(DY, GMouseRemY), GHeight - 1),
+    Buttons);
 end;
 
 procedure WsmInputInit(Width, Height: LongInt);
