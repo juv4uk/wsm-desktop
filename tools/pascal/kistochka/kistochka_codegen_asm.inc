@@ -18,7 +18,7 @@ const
 
 type
   TAsmOperandKind = (aoNone, aoRegister, aoImmediate, aoVariable,
-    aoMemReg, aoMemVar, aoMemRoutine, aoSegment);
+    aoMemReg, aoMemVar, aoMemRoutine, aoSegment, aoControl);
 
   TAsmOperand = record
     Kind: TAsmOperandKind;
@@ -76,6 +76,9 @@ var
   A, B: TAsmOperand;
   I, Index: LongInt;
   Done: Boolean;
+  SourceText: PChar;
+  SourceLength: LongInt;
+  AttText: array[0..8191] of Char;
 
   function TokOffset(const T: TToken): LongInt;
   begin
@@ -295,7 +298,23 @@ var
           Окремої підпрограми немає навмисно: kistochka_codegen.pas стоїть
           упритул до KISTOCHKA_MAX_ROUTINES, і зайва функція валить
           самозбір власного модуля кодогенерації (ceTooLarge). }
+        { cr0, cr2, cr3, cr4: лише читання через mov r64. }
         Index := -1;
+        if WordIs(TokOffset(T), T.Length, 'cr0') then
+          Index := 0
+        else if WordIs(TokOffset(T), T.Length, 'cr2') then
+          Index := 2
+        else if WordIs(TokOffset(T), T.Length, 'cr3') then
+          Index := 3
+        else if WordIs(TokOffset(T), T.Length, 'cr4') then
+          Index := 4;
+        if Index >= 0 then
+        begin
+          Op.Kind := aoControl;
+          Op.Reg := Index;
+          Op.Bits := 64;
+          Exit;
+        end;
         if WordIs(TokOffset(T), T.Length, 'es') then
           Index := 0
         else if WordIs(TokOffset(T), T.Length, 'cs') then
@@ -680,14 +699,41 @@ var
     end;
   end;
 
-  { test reg, reg. }
-  procedure DoTest;
+  { test reg, reg; test reg, число. Exchange: xchg [пам'ять], reg (86/87). }
+  procedure DoTest(Exchange: Boolean);
   begin
     ReadOperand(A);
     ReadComma;
     ReadOperand(B);
     if Failure <> ceNone then
       Exit;
+    if Exchange then
+    begin
+      if not IsMemory(A) or (B.Kind <> aoRegister) or IsProtected(B) or
+         ((A.Bits <> 0) and (A.Bits <> B.Bits)) then
+      begin
+        Fail(ceUnsupported, Node);
+        Exit;
+      end;
+      MemPrefix(B.Bits, B.Reg, A, AsmNeedsRex(B.Bits, B.Reg));
+      if B.Bits = 8 then Emit($86) else Emit($87);
+      MemModRm(B.Reg, A);
+      Exit;
+    end;
+    if (A.Kind = aoRegister) and (B.Kind = aoImmediate) then
+    begin
+      ImmediateRange(B, A.Bits);
+      if Failure <> ceNone then
+        Exit;
+      if A.Bits = 16 then
+        Emit($66);
+      AsmRex(A.Bits = 64, 0, A.Reg, AsmNeedsRex(A.Bits, A.Reg));
+      if A.Bits = 8 then Emit($F6) else Emit($F7);
+      Emit($C0 or (A.Reg and 7));
+      if A.Bits = 64 then EmitNumber(B.Value, 4)
+      else EmitNumber(B.Value, A.Bits div 8);
+      Exit;
+    end;
     if (A.Kind <> aoRegister) or (B.Kind <> aoRegister) or (A.Bits <> B.Bits) then
     begin
       Fail(ceUnsupported, Node);
@@ -866,6 +912,20 @@ var
       DoMoveMemory;
       Exit;
     end;
+    { mov r64, crN: 0F 20 /r. }
+    if B.Kind = aoControl then
+    begin
+      if (A.Kind <> aoRegister) or (A.Bits <> 64) or IsProtected(A) then
+      begin
+        Fail(ceUnsupported, Node);
+        Exit;
+      end;
+      if A.Reg >= 8 then
+        Emit($41);
+      Emit2($0F, $20);
+      Emit($C0 or (B.Reg shl 3) or (A.Reg and 7));
+      Exit;
+    end;
     { mov sreg, r16: 8E /r. У cs писати не можна - це не інструкція. }
     if A.Kind = aoSegment then
     begin
@@ -1003,6 +1063,23 @@ var
 
 begin
   Base := Tree^.Nodes[Node].StartOffset;
+  { AT&T-блок кодуємо з його Intel-запису: в ньому лише регістри, числа й
+    мітки, тож підміна Text не чіпає жодного імені Pascal. }
+  SourceText := Text;
+  SourceLength := TextLength;
+  if AttModeAt(Text, Base) then
+  begin
+    I := AttToIntel(Text + Base, TextLength - Base, @AttText[0],
+      SizeOf(AttText));
+    if I < 0 then
+    begin
+      Fail(ceUnsupported, Node);
+      Exit;
+    end;
+    Text := @AttText[0];
+    TextLength := I;
+    Base := 0;
+  end;
   LexerInit(Lex, Text + Base, TextLength - Base);
   LabelCount := 0;
   FixCount := 0;
@@ -1059,7 +1136,9 @@ begin
     else if Mnemonic(Tok, 'and') then DoAlu(4, $20)
     else if Mnemonic(Tok, 'sub') then DoAlu(5, $28)
     else if Mnemonic(Tok, 'cmp') then DoAlu(7, $38)
-    else if Mnemonic(Tok, 'test') then DoTest
+    else if Mnemonic(Tok, 'test') then DoTest(False)
+    else if Mnemonic(Tok, 'xchg') then DoTest(True)
+    else if Mnemonic(Tok, 'lock') then Emit($F0)
     else if Mnemonic(Tok, 'inc') then DoUnary($FE, $FF, 0)
     else if Mnemonic(Tok, 'dec') then DoUnary($FE, $FF, 1)
     else if Mnemonic(Tok, 'not') then DoUnary($F6, $F7, 2)
@@ -1098,6 +1177,7 @@ begin
     else if Mnemonic(Tok, 'hlt') then Emit($F4)
     else if Mnemonic(Tok, 'pause') then Emit2($F3, $90)
     else if Mnemonic(Tok, 'cld') then Emit($FC)
+    else if Mnemonic(Tok, 'mfence') then Emit3($0F, $AE, $F0)
     else if Mnemonic(Tok, 'cpuid') then Emit2($0F, $A2)
     else if Mnemonic(Tok, 'xgetbv') then Emit3($0F, $01, $D0)
     else if Mnemonic(Tok, 'rdtsc') then Emit2($0F, $31)
@@ -1108,16 +1188,16 @@ begin
     else
       Fail(ceUnsupported, Node);
   end;
-  if Failure <> ceNone then
-    Exit;
-  for I := 0 to FixCount - 1 do
+  I := 0;
+  while (Failure = ceNone) and (I < FixCount) do
   begin
     Index := FindLabel(FixLabel[I] div 256, FixLabel[I] mod 256);
     if Index < 0 then
-    begin
-      Fail(ceUnknownName, Node);
-      Exit;
-    end;
-    Patch(FixPosition[I], LabelPosition[Index] - (FixPosition[I] + 4));
+      Fail(ceUnknownName, Node)
+    else
+      Patch(FixPosition[I], LabelPosition[Index] - (FixPosition[I] + 4));
+    Inc(I);
   end;
+  Text := SourceText;
+  TextLength := SourceLength;
 end;

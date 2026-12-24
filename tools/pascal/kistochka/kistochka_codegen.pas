@@ -132,7 +132,7 @@ function GenerateElf(Source: PChar; SourceLength: LongInt;
 implementation
 
 uses
-  kistochka_lexer;
+  kistochka_lexer, kistochka_att;
 
 const
   { Заголовок ELF плюс два описи сегментів: 64 + 2 x 56 = 176. Два
@@ -7141,7 +7141,7 @@ var
   Tok, Inner: TToken;
   E: TExpr;
   D, D2, Depth, Count, I, Routine, CastDesc: LongInt;
-  Writable, Writable2, Done, AddressReady: Boolean;
+  Writable, Writable2, Done, AddressReady, Paren: Boolean;
   PoolOff, StrLen: LongInt;
 begin
   First := Tree^.Nodes[Node].FirstChild;
@@ -7149,6 +7149,26 @@ begin
   Cursor := NextOf(First);
   AddressReady := False;
   CastDesc := -1;
+  Paren := (not UseRoot) and (Tree^.Nodes[First].Kind = akExpression);
+  if Paren then
+  begin
+    { (вираз)^ := v: адресу й тип цілі дає той самий код, що й для читання. }
+    ValueNode := First;
+    while (ValueNode >= 0) and (Tree^.Nodes[ValueNode].Kind = akExpression) do
+      ValueNode := Tree^.Nodes[ValueNode].LastChild;
+    if (ValueNode < 0) or
+       (Tree^.Nodes[ValueNode].Kind <> akDereferenceExpression) or
+       (Cursor <> Last) then
+    begin
+      Fail(ceUnsupported, Node);
+      Exit;
+    end;
+    Symbol := BlankSymbol;
+    Designator(ValueNode, D, Writable);
+    if Failure <> ceNone then
+      Exit;
+  end
+  else
   { Приведення типу в цілі присвоєння: PByte(X)^ := v. PByte - ім'я типу,
     а не змінної, тож FindSymbol тут не годиться: адресу дає вираз у
     дужках, а тип цілі - те, на що вказує тип приведення. }
@@ -7191,7 +7211,7 @@ begin
     D := CastDesc;
     Writable := True;
   end
-  else
+  else if not Paren then
   begin
     if UseRoot then
       Symbol := Root
@@ -7212,7 +7232,7 @@ begin
   end;
   LexerInit(Lex, Text + Tree^.Nodes[First].EndOffset,
     TextLength - Tree^.Nodes[First].EndOffset);
-  Done := False;
+  Done := Paren;                         { ціль у дужках уже порахована }
   while (not Done) and (Failure = ceNone) do
   begin
     Tok := LexerNext(Lex);
@@ -7454,7 +7474,9 @@ begin
       StoreTo(Symbol);
     Exit;
   end;
-  if TokenAfter(First) <> tkAssign then
+  { Не ім'я ліворуч - це (P + O)^ := V, вираз цілком. }
+  if (Tree^.Nodes[First].Kind = akExpression) or
+     (TokenAfter(First) <> tkAssign) then
   begin
     AssignGeneral(Node, False, Symbol);
     Exit;
@@ -9164,9 +9186,11 @@ begin
     if Routines[Current].ParameterCount > 6 then
       Fail(ceUnsupported, Node);
     for I := 0 to Routines[Current].ParameterCount - 1 do
-      if Routines[Current].ByReference[I] or
-         not (Descs[Routines[Current].ParameterDesc[I]].Kind in
-              [dkScalar, dkEnum, dkPointer]) then
+      { var/out під cdecl - це вказівник у тому самому регістрі System V. }
+      if not (Routines[Current].ByReference[I] and Routines[Current].IsCdecl) and
+         (Routines[Current].ByReference[I] or
+          not (Descs[Routines[Current].ParameterDesc[I]].Kind in
+               [dkScalar, dkEnum, dkPointer])) then
         Fail(ceUnsupported, Node);
     if FrameSlots > Ord(Routines[Current].IsFunction) then
       Fail(ceUnsupported, Node);

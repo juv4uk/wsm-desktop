@@ -33,6 +33,8 @@ const
   WSM_BOOTINFO_PHYSICAL_MEMORY_VALUE_OFFSET = $60;
   WSM_BOOTINFO_RSDP_TAG_OFFSET = $70;
   WSM_BOOTINFO_RSDP_VALUE_OFFSET = $78;
+  { Пробна збірка USB: завантажувач пише $55, коли людина натиснула U. }
+  WSM_BOOTINFO_USB_CHOICE_OFFSET = $80;
   WSM_BOOTINFO_OPTIONAL_SOME_TAG = 0;
   WSM_BOOTINFO_OPTIONAL_NONE_TAG = 1;
 function WsmBootInfoReadPhysicalMemoryOffset(
@@ -44,6 +46,8 @@ function WsmBootInfoReadFramebuffer(
   out DiagnosticValue: QWord
 ): TWsmBootInfoStatus; cdecl;
 { Фізична адреса RSDP; False, якщо завантажувач її не дав. }
+{ Чи вибрано при завантаженні, щоб ядро керувало USB на справжньому залізі. }
+function WsmBootInfoUsbDriveChosen(BootInfo: Pointer): Boolean;
 function WsmBootInfoReadRsdp(BootInfo: Pointer; out Rsdp: QWord): Boolean;
 implementation
 
@@ -149,4 +153,9 @@ begin
   Framebuffer.PixelFormat:=Byte(PixelFormatValue);
   Result:=WSM_BOOTINFO_STATUS_OK;
 end;
+function WsmBootInfoUsbDriveChosen(BootInfo: Pointer): Boolean;
+begin
+  Result := (BootInfo <> nil) and (ReadByte(TBytePtr(BootInfo), WSM_BOOTINFO_USB_CHOICE_OFFSET) = $55);
+end;
+
 end.

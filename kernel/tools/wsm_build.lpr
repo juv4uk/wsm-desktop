@@ -121,7 +121,7 @@ end;
 
 var
   Version_: AnsiString;
-  Elf, Link_, Entry, Image: string;
+  Elf, Link_, Entry, Image, UsbDefine: string;
 begin
   if (ParamCount < 1) or (ParamCount > 2) then
     Fail('використання: wsm_build КОРІНЬ_РЕПО [ТЕКА_ВИХОДУ]');
@@ -163,7 +163,17 @@ begin
 
   { Корінь збірки ядра: program wsm_kernel (ADR 0033, H5). -dWSM_KERNEL каже шару
     vy_os узяти ядрову реалізацію; без нього збиралася б хостова гілка. }
-  Run('ядро не компілюється', Cross, ['-Tembedded', '-Px86_64', '-n', '-Sh', '-dWSM_KERNEL',
+  { Пробна збірка для справжнього комп'ютера: WSM_USB_PHYSICAL=1 дозволяє
+    драйверу xHCI керувати контролером поза гіпервізором. Без змінної образ той
+    самий, що й був: на залізі USB лише оглядається. Одиниці перед цим вичищені,
+    тож старий об'єктний файл без прапорця лишитися не може. }
+  UsbDefine := '-dWSM_KERNEL';
+  if Env('WSM_USB_PHYSICAL', '') = '1' then
+  begin
+    UsbDefine := '-dWSM_USB_PHYSICAL';
+    WriteLn('ПРОБНА ЗБІРКА: драйвер USB керуватиме справжнім контролером');
+  end;
+  Run('ядро не компілюється', Cross, ['-Tembedded', '-Px86_64', '-n', '-Sh', '-dWSM_KERNEL', UsbDefine,
     '-Fu' + Rtl, '-Fu' + Root + '/kernel/src', '-Fu' + Root + '/kernel',
     '-Fu' + Root + '/tools/pascal', '-Fu' + Root + '/ui/src', '-Fi' + Root + '/ui/src',
     '-FU' + OutDir + '/units', '-FE' + OutDir + '/bin', '-Cn', '-O2', '-al',
@@ -176,7 +186,7 @@ begin
     [OutDir + '/kernel-x86_64', LinkResponse(OutDir + '/bin', OutDir + '/units')]);
   Run('у ядрі лишилися невизначені символи', Elf, ['undefined', OutDir + '/kernel-x86_64']);
 
-  Run('завантажувач не компілюється', Cross, ['-Tembedded', '-Px86_64', '-n', '-Sh',
+  Run('завантажувач не компілюється', Cross, ['-Tembedded', '-Px86_64', '-n', '-Sh', UsbDefine,
     '-Fu' + Rtl, '-FU' + OutDir + '/efi', '-FE' + OutDir + '/efi', '-Cn', '-O2',
     Root + '/kernel/loader/wsm_loader.lpr']);
   Run('компонування завантажувача', Link_,

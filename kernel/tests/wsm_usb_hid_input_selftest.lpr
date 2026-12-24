@@ -301,6 +301,36 @@ begin
   Check(QueueLen = 0, 'a second reset releases nothing');
 end;
 
+{ Повзунок швидкості миші мусить діяти на USB так само, як на PS/2. }
+procedure CheckMouseSpeed;
+const
+  CX = FrameWidth div 2;
+  CY = FrameHeight div 2;
+var
+  Index: LongInt;
+begin
+  Fresh;
+  Check(WsmInputSetMouseScale(2, 1), 'the double speed is accepted');
+  Check(FeedMouse(Mouse(0, 5, -3)), 'a shift at double speed is accepted');
+  Check((WsmInputMouseX = CX + 10) and (WsmInputMouseY = CY - 6),
+    'the double speed doubles the USB shift');
+
+  { Половинна швидкість: дрібні зсуви не губляться, залишок накопичується. }
+  Fresh;
+  Check(WsmInputSetMouseScale(1, 2), 'the half speed is accepted');
+  for Index := 1 to 4 do
+    FeedMouse(Mouse(0, 1, -1));
+  Check((WsmInputMouseX = CX + 2) and (WsmInputMouseY = CY - 2),
+    'four one-step reports at half speed move two pixels');
+
+  { Звіт лише з кнопкою позиції не рухає. }
+  Check(FeedMouse(Mouse($01, 0, 0)), 'a button report at half speed is accepted');
+  Check((WsmInputMouseX = CX + 2) and (WsmInputMouseY = CY - 2),
+    'a button report does not move the cursor');
+
+  Check(WsmInputSetMouseScale(1, 1), 'the normal speed is restored');
+end;
+
 { --- Спільна черга: переповнення рахує K1, а не міст --- }
 
 procedure CheckSharedQueue;
@@ -332,6 +362,7 @@ begin
   CheckKeyboard;
   CheckModifierTaps;
   CheckMouse;
+  CheckMouseSpeed;
   CheckSharedQueue;
   WriteLn('WSM_USB_HID_INPUT_SELFTEST checks=', Checks, ' failures=', Failures);
   if Failures <> 0 then

@@ -66,6 +66,7 @@ type
     ErrorLine: LongInt;
     ErrorColumn: LongInt;
     AsmModeIntel: Boolean;
+    AsmModeAtt: Boolean;
     IfDepth: LongInt;          { відкриті умовні рівні }
     IfActive: array[0..15] of Boolean;  { чи взято гілку на цьому рівні }
     IfElseSeen: array[0..15] of Boolean; { чи вже був ELSE на цьому рівні }
@@ -89,6 +90,7 @@ begin
   L.ErrorLine := 1;
   L.ErrorColumn := 1;
   L.AsmModeIntel := False;
+  L.AsmModeAtt := False;
   L.EnumSizeOne := False;
   L.IfDepth := 0;
   { IfActive та IfElseSeen тут не обнуляються: читаються вони лише за
@@ -318,12 +320,15 @@ end;
 
 function IsSupportedDirective(const L: TLexer): Boolean;
 const
-  Allowed: array[0..17] of PChar =
+  { PACKRECORDS 8 і DEFAULT збігаються з природним вирівнюванням, яким
+    Кісточка й так розкладає записи; інші значення відхиляються. }
+  Allowed: array[0..20] of PChar =
     ('{$mode fpc}', '{$mode objfpc}', '{$H+}', '{$H-}', '{$J+}', '{$J-}', '{$Z1}',
-     '{$codepage UTF8}', '{$codepage KOI8-U}', '{$asmmode intel}',
+     '{$codepage UTF8}', '{$codepage KOI8-U}', '{$asmmode intel}', '{$asmmode att}',
      '{$I-}', '{$I+}', '{$Q-}', '{$R-}',
      '{$modeswitch advancedrecords}', '{$modeswitch out}',
-     '{$modeswitch result}', '{$pointermath on}');
+     '{$modeswitch result}', '{$pointermath on}',
+     '{$PACKRECORDS 8}', '{$PACKRECORDS DEFAULT}');
 var
   I, J: LongInt;
 begin
@@ -786,7 +791,15 @@ begin
         if DirectiveIs(L, '{$Z1}') then
           L.EnumSizeOne := True;
         if IsIntelAsmModeDirective(L) then
+        begin
           L.AsmModeIntel := True;
+          L.AsmModeAtt := False;
+        end
+        else if DirectiveIs(L, '{$asmmode att}') then
+        begin
+          L.AsmModeIntel := False;
+          L.AsmModeAtt := True;
+        end;
         Advance(L);
         { Як у FPC, фігурні коментарі можуть містити вкладені рівні. }
         Depth := 1;
@@ -919,6 +932,38 @@ begin
   WordIsAt := True;
 end;
 
+{ out - модифікатор параметра лише після ( чи ; і перед іменем, за яким іде
+  , : ) або ; . В усіх інших місцях це звичайне ім'я, як у FPC. }
+function OutIsModifier(const L: TLexer; StartAt: LongInt): Boolean;
+var
+  I: LongInt;
+
+  function NameByte: Boolean;
+  begin
+    NameByte := (I < L.SourceLength) and
+      ((L.Source[I] in ['A'..'Z', 'a'..'z', '0'..'9', '_']) or
+       (Ord(L.Source[I]) >= 128));
+  end;
+
+begin
+  OutIsModifier := False;
+  I := StartAt - 1;
+  while (I >= 0) and (L.Source[I] <= ' ') do
+    Dec(I);
+  if (I < 0) or not (L.Source[I] in ['(', ';']) then
+    Exit;
+  I := StartAt + 3;
+  while (I < L.SourceLength) and (L.Source[I] <= ' ') do
+    Inc(I);
+  if not NameByte then
+    Exit;
+  while NameByte do
+    Inc(I);
+  while (I < L.SourceLength) and (L.Source[I] <= ' ') do
+    Inc(I);
+  OutIsModifier := (I < L.SourceLength) and (L.Source[I] in [',', ':', ')', ';']);
+end;
+
 function KeywordKind(const L: TLexer; StartAt, WordLength: LongInt): TTokenKind;
 var
   First: Char;
@@ -1010,7 +1055,10 @@ begin
       case WordLength of
         2: if WordIsAt(L, StartAt, WordLength, 2, 'of') then KeywordKind := tkOf
           else if WordIsAt(L, StartAt, WordLength, 2, 'or') then KeywordKind := tkOr;
-        3: if WordIsAt(L, StartAt, WordLength, 3, 'out') then KeywordKind := tkOut;
+        3: if WordIsAt(L, StartAt, WordLength, 3, 'out') then
+        begin
+          if OutIsModifier(L, StartAt) then KeywordKind := tkOut;
+        end;
         6: if WordIsAt(L, StartAt, WordLength, 6, 'object') then KeywordKind := tkForbidden;
         8: if WordIsAt(L, StartAt, WordLength, 8, 'overload') then KeywordKind := tkForbidden
           else if WordIsAt(L, StartAt, WordLength, 8, 'override') then KeywordKind := tkForbidden
@@ -1092,6 +1140,46 @@ begin
   MakeToken.NumberValue := 0;
 end;
 
+{ Тіло AT&T-блока лексеми Pascal не описують (%rax, $0x200, .Lмітка): його
+  читає kistochka_att. Тут лише доходимо до слова end, не з'їдаючи його. }
+procedure SkipAttBody(var L: TLexer);
+var
+  C, Before: Char;
+  Depth: LongInt;
+begin
+  Before := ' ';
+  while L.Offset < L.SourceLength do
+  begin
+    C := At(L, 0);
+    if C = '{' then
+    begin
+      Depth := 0;
+      repeat
+        if At(L, 0) = '{' then Depth := Depth + 1;
+        if At(L, 0) = '}' then Depth := Depth - 1;
+        Advance(L);
+      until (Depth = 0) or (L.Offset >= L.SourceLength);
+      Before := ' ';
+    end
+    else if (C = '/') and (At(L, 1) = '/') then
+    begin
+      while (L.Offset < L.SourceLength) and (At(L, 0) <> #10) do
+        Advance(L);
+      Before := ' ';
+    end
+    else
+    begin
+      if ((C = 'e') or (C = 'E')) and ((At(L, 1) = 'n') or (At(L, 1) = 'N')) and
+         ((At(L, 2) = 'd') or (At(L, 2) = 'D')) and
+         not IsIdentifierPart(At(L, 3)) and not IsIdentifierPart(Before) and
+         (Before <> '.') and (Before <> '%') then
+        Exit;
+      Before := C;
+      Advance(L);
+    end;
+  end;
+end;
+
 function ReadIdentifier(var L: TLexer): TToken;
 var
   StartAt, StartLine, StartColumn, Off, Len: LongInt;
@@ -1126,7 +1214,12 @@ begin
   ReadIdentifier := MakeToken(L, KeywordKind(L, StartAt, L.Offset - StartAt),
     StartAt, StartLine, StartColumn);
   if (ReadIdentifier.Kind = tkAsm) and not L.AsmModeIntel then
-    ReadIdentifier.Kind := tkForbidden;
+  begin
+    if L.AsmModeAtt then
+      SkipAttBody(L)
+    else
+      ReadIdentifier.Kind := tkForbidden;
+  end;
 end;
 
 function ReadInteger(var L: TLexer): TToken;

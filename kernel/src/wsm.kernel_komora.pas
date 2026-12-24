@@ -91,6 +91,8 @@ function WsmKernelKomoraHomeWrite(const Name: AnsiString; Data: Pointer;
   Len: LongWord): Integer;
 { Видалити один файл пакета wsm.home. }
 function WsmKernelKomoraHomeRemove(const Name: AnsiString): Integer;
+{ Скільки разів том ущільнювався від запуску. }
+function WsmKernelKomoraCompactions: LongWord;
 
 implementation
 
@@ -105,6 +107,7 @@ var
   VolumeOpen: Boolean = False;
   StateFound: Boolean = False;
   CommitWork: TKmCommitWork;
+  Compactions: LongWord = 0;
 
 const
   StatePackage: AnsiString = 'wsm.state';
@@ -378,11 +381,54 @@ begin
   Result := KmExtentRead(Volume, Extent, Offset, Count, Buffer, Got);
 end;
 
+function Reopen: Integer;
+begin
+  VolumeOpen := False;
+  Result := KmOpen(Volume, @WsmKomoraReadBlockFromSectors, @Source,
+    Source.SectorCount div 8);
+  VolumeOpen := Result = KmOk;
+end;
+
+{ Коли вільного лишається менше третини тому, ущільнити його перед записом.
+  Невдача нічого не псує: запис далі або влізе, або чесно відмовить. }
+procedure MakeRoom;
+var
+  Pass: Integer;
+  AtStart: Boolean;
+begin
+  if not VolumeOpen then
+    Exit;
+  if Volume.Slot.TotalBlocks - KmTailReservedBlocks - Volume.Slot.NextFree >=
+     Volume.Slot.TotalBlocks div 3 then
+    Exit;
+  for Pass := 1 to 2 do
+  begin
+    if KmCompact(Volume, @WriteBlockToSectors, @FlushSectors, CommitWork, AtStart) <> KmOk then
+    begin
+      Reopen;
+      Exit;
+    end;
+    if Reopen <> KmOk then
+      Exit;
+    if AtStart then
+    begin
+      Inc(Compactions);
+      Exit;
+    end;
+  end;
+end;
+
+function WsmKernelKomoraCompactions: LongWord;
+begin
+  Result := Compactions;
+end;
+
 function PutAndReopen(const Key: TKmHash; const Name: AnsiString;
   Data: Pointer; Len: LongWord): Integer;
 var
   Reopened: Integer;
 begin
+  MakeRoom;
   Result := KmPutFile(Volume, @WriteBlockToSectors, @FlushSectors, Key,
     @Name[1], Length(Name), Data, Len, CommitWork);
   { Хоч би чим скінчився запис, далі читаємо те, що справді на диску. }
@@ -560,6 +606,7 @@ begin
   Result := HomeRoot(Key, Root);
   if Result <> KmOk then
     Exit;
+  MakeRoom;
   Result := KmRemoveFile(Volume, @WriteBlockToSectors, @FlushSectors, Key,
     @Name[1], Length(Name), CommitWork);
   { Як і після запису: далі читаємо те, що справді на диску. }

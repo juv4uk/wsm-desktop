@@ -74,6 +74,29 @@ type
     ReadOk: Boolean;           { сектор 0 прочитано }
   end;
 
+type
+  { Чим скінчився запуск USB (xHCI). Заповнює wsm.kernel_xhci_hid. }
+  TWsmUsbOutcome = (uoNotRun, uoInspectOnly, uoDmaFail, uoMapFail, uoPciFail, uoStartFail, uoRunning);
+  { Чому драйвер відступив; urOther показує числа кроку й коду. }
+  TWsmUsbReason = (urOther, urNotReady, urHaltTimeout, urResetTimeout, urRunTimeout,
+    urDeaf, urRegisters, urScratchpad, urHandoff);
+
+  TWsmUsbInfo = record
+    Outcome: TWsmUsbOutcome;
+    Keyboards, Mice, PortFailures: LongInt;
+    Error, Code: LongInt;      { крок відмови драйвера й код завершення xHCI }
+    Reason: TWsmUsbReason;
+  end;
+
+var
+  WsmUsbInfo: TWsmUsbInfo;
+
+{ Рядок про USB для пробної збірки: людина на справжньому комп'ютері не має
+  журналу порту, тож екран це єдиний свідок. }
+function WsmUsbInfoLine(const Info: TWsmUsbInfo): string;
+{ Рядки про диски, а четвертим (номер 3) рядок про USB. }
+function WsmTrialStorageLine(Index: LongInt; out Line: string): Boolean;
+
 var
   WsmNvmeInfo: TWsmNvmeInfo;
 
@@ -231,6 +254,51 @@ begin
   else
     Result := False;
   end;
+end;
+
+function UsbNum(V: LongInt): string;
+begin
+  if V < 0 then
+    V := 0;
+  if V >= 10 then
+    Result := UsbNum(V div 10) + Chr(Ord('0') + V mod 10)
+  else
+    Result := Chr(Ord('0') + V);
+end;
+
+function WsmUsbInfoLine(const Info: TWsmUsbInfo): string;
+begin
+  case Info.Outcome of
+    uoNotRun: Result := 'USB: xHCI не піднято';
+    uoInspectOnly: Result := 'USB: лише огляд';
+    uoDmaFail: Result := 'USB: збій на кроці DMA';
+    uoMapFail: Result := 'USB: збій на кроці MMIO';
+    uoPciFail: Result := 'USB: збій на кроці PCI';
+    uoStartFail:
+      case Info.Reason of
+        urNotReady: Result := 'USB: контролер не готовий';
+        urHaltTimeout: Result := 'USB: не зупинився вчасно';
+        urResetTimeout: Result := 'USB: не скинувся вчасно';
+        urRunTimeout: Result := 'USB: не запустився вчасно';
+        urDeaf: Result := 'USB: немає відповіді';
+        urRegisters: Result := 'USB: регістри недоступні';
+        urScratchpad: Result := 'USB: забагато scratchpad';
+        urHandoff: Result := 'USB: збій передавання BIOS';
+      else
+        Result := 'USB: відмова, код ' + UsbNum(Info.Error) + '/' + UsbNum(Info.Code);
+      end;
+  else
+    Result := 'USB: клав. ' + UsbNum(Info.Keyboards) + ', миші ' + UsbNum(Info.Mice) +
+      ', збоїв ' + UsbNum(Info.PortFailures);
+  end;
+end;
+
+function WsmTrialStorageLine(Index: LongInt; out Line: string): Boolean;
+begin
+  if Index <> 3 then
+    Exit(WsmStorageLine(Index, Line));
+  Line := WsmUsbInfoLine(WsmUsbInfo);
+  Result := True;
 end;
 
 end.

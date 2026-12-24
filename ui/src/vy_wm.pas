@@ -2919,7 +2919,14 @@ var
 begin
   case Fm.Pend.Kind of
     opCopy: begin Verb := 'Копіювати'; Where := 'У каталог: ' + FmShort(BaseName(Fm.Panel[Fm.Other].Path)); end;
-    opMove: begin Verb := 'Перемістити'; Where := 'У каталог: ' + FmShort(BaseName(Fm.Panel[Fm.Other].Path)); end;
+    opMove:
+      begin
+        Verb := 'Перемістити';
+        { у кореня нема імені - показуємо сам шлях }
+        Where := 'У каталог: ' + FmShort(BaseName(Fm.Panel[Fm.Other].Path));
+        if Fm.Panel[Fm.Other].Path = '/' then
+          Where := 'У каталог: /';
+      end;
     opDelete: begin Verb := 'Видалити'; Where := 'Вони підуть у Кошик'; end;
     opEmptyTrash: begin Verb := 'Спорожнити Кошик'; Where := 'Назавжди, скасувати не можна'; end;
   else
