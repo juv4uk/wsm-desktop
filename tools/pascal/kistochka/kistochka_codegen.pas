@@ -5810,8 +5810,13 @@ begin
   if IsComparison(Op) and IsStringOperand(Left) and IsStringOperand(Right) then
     Exit(StringCompare(Node, Op));
 
-  { Конкатенація літералів - це рядок, а не арифметика: адреса з пулу. }
-  if (Op = Ord(tkPlus)) and IsStringConcatNode(Node) then
+  { Конкатенація літералів - це рядок, а не арифметика: адреса з пулу.
+    Лише в режимі коротких рядків (H-): у H+ `'ab' + 'cd'` - це AnsiString,
+    і його робить гілка нижче. Доти ця гілка стояла першою й повертала
+    вказівник на PChar-літерал, тож `S := 'ab' + 'cd'` для string чи
+    ShortString відмовляв ceTypeMismatch, хоч `S := A + B` працював. }
+  if (Op = Ord(tkPlus)) and (not ModuleLongStrings) and
+     IsStringConcatNode(Node) then
   begin
     PoolOffset := PoolAddLiteral(Node);
     if Failure = ceNone then
