@@ -29,6 +29,7 @@ uses
   wsm.kernel_komora,
   wsm.kernel_nvme,
   wsm.kernel_xhci,
+  wsm.kernel_xhci_hid,
   wsm.kernel_disks,
   wsm_block_info,
   vy_os_types,
@@ -164,7 +165,11 @@ begin
   OsSetClockHook(@KernelClock);
   ClockZoneHook := @KernelZoneOffset;
   { Вікно ~Система~ бере рядок про диск звідси: ядро каже лише те, що довела проба K6. }
+{$IFDEF WSM_USB_PHYSICAL}
+  OsSetStorageHook(@WsmTrialStorageLine);
+{$ELSE}
   OsSetStorageHook(@WsmStorageLine);
+{$ENDIF}
   { Вікно ~Диски~ читає сектори лише через реєстр, який наповнюють проби K6 у віртуальній машині. }
   WsmKernelDisksInstall;
   { Маркер для приймальні. Мало підставити джерело - треба знати, що
@@ -280,6 +285,13 @@ begin
   WsmDesktopFilesAttach;
   { K6: NVMe. На фізичній машині лише огляд регістрів, у віртуальній ще й читання сектора. }
   WsmKernelNvmeProbe(SavedBootInfo);
+{$IFDEF WSM_USB_PHYSICAL}
+  WsmUsbDriveChosen := WsmBootInfoUsbDriveChosen(SavedBootInfo);
+  if WsmUsbDriveChosen then
+    Say('WSM-K6 USB CHOICE=drive'#10)
+  else
+    Say('WSM-K6 USB CHOICE=inspect'#10);
+{$ENDIF}
   WsmKernelXhciProbe(SavedBootInfo);
   { Те, що побачить вікно ~Система~: той самий хук, який вона викличе. Приймальня звіряє. }
   for StorageIdx := 0 to OsStorageLines - 1 do
@@ -297,6 +309,11 @@ begin
   MoveX := 0;
   MoveY := 0;
   ClockSeen := 0;
+{$IFDEF WSM_USB_PHYSICAL}
+  { Пробна збірка: результат про USB видно одразу, без клавіатури й миші. }
+  WsmDesktopShowSystem;
+  Say('WSM-K6 USB TRIAL=1'#10);
+{$ENDIF}
   asm sti end;
   Say('WSM-K1 LOOP=READY'#10);
   while True do
