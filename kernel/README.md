@@ -87,7 +87,7 @@ bash kernel/run-qemu.sh kernel/out/wsm-k0-uefi.img kernel/out/k0-frame.ppm
 WSM_USB_PHYSICAL=1 bash kernel/build-uefi-image.sh
 ```
 
-Змінну додають до тих самих, що й вище. Завантажувач такого образу 10 секунд чекає клавішу:
+Змінну додають до тих самих, що й вище. Обидва готові образи для флешки (звичайний `wsm-uefi-stick-*.img` і пробний `wsm-uefi-stick-usb-trial-*.img`) є в кожній чернетці релізу; пробний перед тим проходить `qemu-usb.sh`. Завантажувач такого образу 10 секунд чекає клавішу:
 
 ```
 USB TRIAL: press U to let Vyshnia drive USB. Waiting 10 seconds.
