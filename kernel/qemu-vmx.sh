@@ -11,7 +11,7 @@
 # Сценарії:
 #   none   TCG без VT-x: ядро каже support=none й завантажується далі.
 #   vmx    KVM із вкладеною віртуалізацією (-cpu host, процесор Intel): VMXON,
-#          шість виходів гостя в журналі, GUEST=ok, і ядро працює далі. Без /dev/kvm чи VT-x
+#          десять виходів у журналі, регістри й сторожова сторінка, і ядро працює далі. Без /dev/kvm чи VT-x
 #          сценарій чесно пропускається (SKIP), а не вважається пройденим.
 #
 # Що це доводить: вхід у VMX root, запуск і відновлення гостя під QEMU/KVM.
@@ -73,7 +73,7 @@ scenario none tcg qemu64 'WSM-VMX support=none'
 if [[ -r /dev/kvm && -w /dev/kvm ]] && grep -qw vmx /proc/cpuinfo; then
   scenario vmx kvm host 'WSM-VMX support=yes reason=hypervisor' 'WSM-VMX VMXON=ok' \
     'WSM-VMX LOG n=1 reason=cpuid' 'msr=0xc0000080' 'out port=0x0080 size=1' \
-    'in port=0x0080 size=1' 'reason=hlt' 'WSM-VMX GUEST=ok exits=6'
+    'in port=0x0080 size=1' 'reason=hlt' 'reason=ept' 'WSM-VMX REGS=ok' 'WSM-VMX WATCH=ok' 'WSM-VMX GUEST=ok exits=10'
 else
   echo "SKIP vmx: нема доступного /dev/kvm з VT-x"
 fi

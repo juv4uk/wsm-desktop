@@ -12,6 +12,7 @@ const
   WsmJournalCapacity = 64;
 
   { Базові причини виходу VMX (Intel SDM, додаток C). }
+  WsmExitException = 0;
   WsmExitTripleFault = 2;
   WsmExitCpuid = 10;
   WsmExitHlt = 12;
@@ -28,6 +29,7 @@ type
     Rip: QWord;
     Qualification: QWord;
     Rax, Rcx, Rdx: QWord;      { регістри гостя в мить виходу }
+    GuestPhys: QWord;          { фізична адреса для порушення EPT }
   end;
 
   TWsmVmJournal = record
@@ -98,6 +100,7 @@ begin
     WsmExitRdmsr: Result := 'rdmsr';
     WsmExitWrmsr: Result := 'wrmsr';
     WsmExitInvalidGuest: Result := 'invalid-guest';
+    WsmExitException: Result := 'exception';
     WsmExitEptViolation: Result := 'ept';
   else
     Result := 'other';
