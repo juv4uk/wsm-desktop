@@ -168,9 +168,19 @@ procedure TestFailurePaths;
 begin
   ResetFixture;
   Fake.RejectAddressWrite:=True;
-  Check('address-port failure is reported',
+  Check('read address-port failure skips data-port read',
     not WsmPciMechanism1Read32Ex(@Io,Bdf,$10,Value,Error) and
-    (Error=pmeAddressWriteFailed) and (Fake.LockLeaves=1) and
+    (Error=pmeAddressWriteFailed) and (Fake.PortWrites=1) and
+    (Fake.PortReads=0) and (Fake.LockLeaves=1) and
+    not Fake.LockHeld);
+
+  ResetFixture;
+  Fake.RejectAddressWrite:=True;
+  Check('write address-port failure skips data-port write',
+    not WsmPciMechanism1Write32Ex(@Io,Bdf,$10,$A5A5A5A5,Error) and
+    (Error=pmeAddressWriteFailed) and (Fake.PortWrites=1) and
+    (Fake.LastWritePort=WSM_PCI_CONFIG_ADDRESS_PORT) and
+    (Fake.WrittenValue=0) and (Fake.LockLeaves=1) and
     not Fake.LockHeld);
 
   ResetFixture;
