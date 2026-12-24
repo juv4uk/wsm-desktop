@@ -369,6 +369,10 @@ var
   { Модуль увімкнув довгі рядки (директива H+): тоді `string` - це AnsiString.
     Рахується раз на модуль, коли виставляється Text. }
   ModuleLongStrings: Boolean;
+  { Модуль увімкнув директиву `⟨$modeswitch result⟩`: тоді `Result` - ім'я
+    результату функції навіть у ⟨$mode fpc⟩, як у FPC. Рахується раз на
+    модуль, коли виставляється Text. }
+  ModuleSwitchesResult: Boolean;
   Tree: PAstArena;
   { Модуль, який зараз збирається: його власні імена видно першими. }
   CompilingModule: LongInt;
@@ -1550,6 +1554,16 @@ begin
     end;
 end;
 
+{ Чи можна вживати ім'я `Result` у тілі функції цього модуля. У FPC
+  `Result` є в ObjFPC/Delphi режимах, а в ⟨$mode fpc⟩ його немає, доки
+  модуль не ввімкне ⟨$modeswitch result⟩. Сама лише присутність
+  директиви в тексті - вже підстава: Кісточка не моделює позицію
+  директиви в тілі, а заголовок модуля стоїть до першої підпрограми. }
+function ResultNameAvailable: Boolean;
+begin
+  ResultNameAvailable := (not SourceUsesFpcMode) or ModuleSwitchesResult;
+end;
+
 { Чи вмикає текст модуля довгі рядки директивою H+. Тоді `string` - це
   AnsiString, а AnsiString поза підмножиною Кісточки. Без H+ (типово для
   FPC mode) те саме ім'я - ShortString[255], як у FPC.
@@ -1631,6 +1645,102 @@ begin
   end;
 end;
 
+{ Чи вмикає текст модуля директиву `⟨$modeswitch result⟩`. Сканування йде
+  повз коментарі, рядкові літерали й початок самої директиви - так само, як
+  у SourceDeclaresLongStrings: згадка в коментарі режим не міняє. Регістр
+  літер у директиві байдужий, як і в лексері. }
+function SourceSwitchesResult(Source: PChar; Length: LongInt): Boolean;
+const
+  Switch = '{$modeswitch result}';
+  SwitchLen = 20;
+var
+  I, J, Depth: LongInt;
+  Ch, SwitchCh: Char;
+  Match: Boolean;
+begin
+  SourceSwitchesResult := False;
+  if (Source = nil) or (Length < SwitchLen) then
+    Exit;
+  I := 0;
+  while I < Length do
+  begin
+    Ch := Source[I];
+    if Ch = '''' then
+    begin
+      Inc(I);
+      while I < Length do
+        if Source[I] = '''' then
+        begin
+          if (I + 1 < Length) and (Source[I + 1] = '''') then
+            Inc(I, 2)
+          else
+          begin
+            Inc(I);
+            Break;
+          end;
+        end
+        else
+          Inc(I);
+    end
+    else if (Ch = '/') and (I + 1 < Length) and (Source[I + 1] = '/') then
+    begin
+      while (I < Length) and (Source[I] <> #10) do
+        Inc(I);
+    end
+    else if (Ch = '(') and (I + 1 < Length) and (Source[I + 1] = '*') then
+    begin
+      Inc(I, 2);
+      Depth := 1;
+      while (I < Length) and (Depth > 0) do
+        if (Source[I] = '(') and (I + 1 < Length) and (Source[I + 1] = '*') then
+        begin
+          Inc(I, 2);
+          Inc(Depth);
+        end
+        else if (Source[I] = '*') and (I + 1 < Length) and (Source[I + 1] = ')') then
+        begin
+          Inc(I, 2);
+          Dec(Depth);
+        end
+        else
+          Inc(I);
+    end
+    else if Ch = '{' then
+    begin
+      if I + SwitchLen <= Length then
+      begin
+        Match := True;
+        for J := 0 to SwitchLen - 1 do
+        begin
+          Ch := Source[I + J];
+          if (Ch >= 'a') and (Ch <= 'z') then
+            Ch := Chr(Ord(Ch) - 32);
+          SwitchCh := Switch[J + 1];
+          if (SwitchCh >= 'a') and (SwitchCh <= 'z') then
+            SwitchCh := Chr(Ord(SwitchCh) - 32);
+          if Ch <> SwitchCh then
+          begin
+            Match := False;
+            Break;
+          end;
+        end;
+        if Match then
+        begin
+          SourceSwitchesResult := True;
+          Exit;
+        end;
+      end;
+      Inc(I);
+      while (I < Length) and (Source[I] <> '}') do
+        Inc(I);
+      if I < Length then
+        Inc(I);
+    end
+    else
+      Inc(I);
+  end;
+end;
+
 function FindSymbol(Node: TAstNodeId; out Symbol: TSymbol): Boolean;
 var
   Index, Offset, Length: LongInt;
@@ -1655,7 +1765,7 @@ begin
   if InFunction and (Routines[Current].ResultDesc > 0) and
      (SameName(Routines[Current].Offset, Routines[Current].Length,
         Offset, Length) or
-      ((not SourceUsesFpcMode) and WordIs(Offset, Length, 'result'))) then
+      (ResultNameAvailable and WordIs(Offset, Length, 'result'))) then
   begin
     Symbol.Offset := PtrInt(Text) + Offset;
     Symbol.Length := Length;
@@ -9815,7 +9925,7 @@ begin
   if Reserved(Node) or (FindLocal(Offset, Length) >= 0) or
      SameName(Routines[Current].Offset, Routines[Current].Length,
        Offset, Length) or
-     ((not SourceUsesFpcMode) and InFunction and
+     (ResultNameAvailable and InFunction and
        WordIs(Offset, Length, 'result')) then
     Fail(ceDuplicateName, Node)
   else if LocalCount >= KISTOCHKA_MAX_LOCALS then
@@ -11649,6 +11759,7 @@ begin
   Text := Modules[Index].Source;
   TextLength := Modules[Index].SourceLength;
   ModuleLongStrings := SourceDeclaresLongStrings(Text, TextLength);
+  ModuleSwitchesResult := SourceSwitchesResult(Text, TextLength);
   Tree := Modules[Index].Arena;
   Root := Modules[Index].Root;
   ProgramName := -1;
