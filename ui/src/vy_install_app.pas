@@ -36,11 +36,15 @@ procedure InstallerAppEvidenceCurrent(const Hw: THwSnapshot; var Ev: TInstallerE
 procedure InstallerAppSetHardwareProvider(Provider: THwProvider);
 
 type
+  { Те саме без об'єкта (для ядра): знімок питають у мить відкриття. }
+  TInstallerHwSource = procedure(out Hw: THwSnapshot);
   { Host пише образ системи в новий файл і повертає підсумок для людини. }
   TInstallerImageWriter = function: string;
 
 { nil: запис образу недоступний, кнопки у вікні нема. }
 procedure InstallerAppSetImageWriter(Writer: TInstallerImageWriter);
+
+procedure InstallerAppSetHardwareSource(Source: TInstallerHwSource);
 
 { Відкриває вікно інсталятора (або виносить наперед, якщо воно вже є). }
 procedure InstallerAppOpen(var Wm: TWm; var Damage: TRegion);
@@ -60,6 +64,7 @@ var
   Ready: Boolean = False;
   EvKey: string = '';
   AppHwProvider: THwProvider = nil;
+  AppHwSource: TInstallerHwSource = nil;
   AppPkgSource: TPkgSource = nil;
   AppImageWriter: TInstallerImageWriter = nil;
   ImageStatus: string = '';
@@ -73,6 +78,11 @@ end;
 procedure InstallerAppSetHardwareProvider(Provider: THwProvider);
 begin
   AppHwProvider := Provider;
+end;
+
+procedure InstallerAppSetHardwareSource(Source: TInstallerHwSource);
+begin
+  AppHwSource := Source;
 end;
 
 procedure InstallerAppSetPackageSource(Source: TPkgSource);
@@ -314,6 +324,7 @@ end;
 procedure InstallerAppOpen(var Wm: TWm; var Damage: TRegion);
 var
   Evidence: TInstallerEvidence;
+  Hw: THwSnapshot;
 begin
   if not InstallerRegisterActions then
     Exit;
@@ -325,7 +336,13 @@ begin
   end;
   InstallerEvidenceClear(Evidence);
   InstallerShellInit(Sess, Evidence);
-  InstallerShellSetHardwareFromProvider(Sess, AppHwProvider);
+  if Assigned(AppHwSource) then
+  begin
+    AppHwSource(Hw);
+    InstallerShellSetHardware(Sess, Hw);
+  end
+  else
+    InstallerShellSetHardwareFromProvider(Sess, AppHwProvider);
   Ready := InstallerShellAttach(Wm, Sess, AppInstaller, Damage);
   if Ready then
   begin
