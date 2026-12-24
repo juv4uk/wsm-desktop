@@ -51,6 +51,7 @@ Compile the shared UI dependency boundary for x86_64-embedded
 Compile Ukrainian Pascal projection with pinned FPC 3.3.1
 Compile and link freestanding K0 UEFI image
 Package the compiled K0 as a UEFI El Torito ISO
+Образи для флешки (звичайний і пробний USB)
 Upload ISO package for independent QEMU acceptance
 Verify the exact ISO artifact and its provenance
 Boot that ISO through OVMF/TCG and run kernel acceptance
@@ -172,6 +173,27 @@ grep -Fq '"$ASSETS_DIR/$ISO_ASSET_NAME"' "$RELEASE" || {
 }
 grep -Fq 'опублікований файл — \`$ISO_ASSET_NAME\`' "$RELEASE" || {
   echo "DRAFT_RELEASE_CONTRACT_FAIL: release notes must identify the exact ISO asset name" >&2
+  exit 1
+}
+
+# ISO не має таблиці розділів і на флешку напряму не пишеться, тож чернетка несе
+# готові образи: звичайний і пробний USB. Обидва з того самого прогону.
+for asset in '"$ASSETS_DIR/$STICK_ASSET_NAME"' '"$ASSETS_DIR/$TRIAL_ASSET_NAME"'; do
+  grep -Fq -- "$asset" "$RELEASE" || {
+    echo "DRAFT_RELEASE_CONTRACT_FAIL: USB stick image is not uploaded: $asset" >&2
+    exit 1
+  }
+done
+grep -Fq 'sha256sum --check STICK-SHA256SUMS' "$RELEASE" || {
+  echo "DRAFT_RELEASE_CONTRACT_FAIL: stick images must be checksum-verified" >&2
+  exit 1
+}
+grep -Fq 'uefi_disk_image_sha256=' "$RELEASE" || {
+  echo "DRAFT_RELEASE_CONTRACT_FAIL: the plain stick image must be the one inside the verified ISO" >&2
+  exit 1
+}
+grep -Fq 'USB_TRIAL_IMAGE:' "$BUILD" || {
+  echo "DRAFT_RELEASE_CONTRACT_FAIL: the trial image must pass the QEMU USB scenarios" >&2
   exit 1
 }
 

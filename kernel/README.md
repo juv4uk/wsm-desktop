@@ -32,7 +32,7 @@ powershell -File kernel\run-qemu.ps1
 - `wsm.bootinfo`, `wsm.gop_surface`: читання BootInfo й малювання; хибна геометрія відхиляється.
 - `wsm.desktop`: місток між `vy_wm` і екраном; кадр 960x540 збільшується в ціле число разів.
 - `wsm.kernel_irq`, `wsm.input`, `wsm.kernel_input`, `wsm.vmmouse`: переривання й введення.
-- `wsm.cpu`, `wsm.memmap`, `wsm.pci`, `wsm.acpi`, `wsm.hwreport`: що за залізо ([ADR 0033](../docs/decisions/0033-hardware-oriented-system.md)).
+- `wsm.cpu`, `wsm.memmap`, `wsm.pci`, `wsm.acpi`, `wsm.hwreport`: що за залізо ([ADR 0033](../docs/decisions/0033-hardware-oriented-system.md)). Те саме людина бачить у вікні «Залізо» (Налаштування, «Система», кнопка «Залізо»): `wsm_hwinfo` складає рядки з CPUID, карти пам'яті, ACPI, GOP і переліку PCI. «Є драйвер» означає, що драйвер такого пристрою є в ядрі, а не що він зараз працює.
 - Нульова сторінка: завантажувач не відображає адреси 0–4 КіБ у тотожному вікні (вікно фізичної пам'яті лишається цілим), тож звертання через `nil` дає #PF з екраном аварії. Ядро друкує `WSM-K2 NULL=guarded`, приймальня VirtIO-blk це перевіряє. Заборони виконання й запису для окремих сегментів тотожного вікна ще немає.
 - Образ у вмістилищі пакетів: `kernel/package-bazar.sh` кладе зібраний образ і чистий диск стану в `/bazar/wsm-vyshnia-<версія>-<7 hex>` (на Windows `C:\bazar`), CI додає цей пакет до артефакту збірки, а `run-qemu.ps1` запускає найновіший; дані користувача лишаються в `data\` поруч зі скриптом.
 - Керування ззовні: `run-qemu.ps1` відкриває QMP на `127.0.0.1:4445`, а `tools/pascal/vyshnia_mcp.lpr` (`make -C tools/pascal vyshnia-mcp`) дає агентові через MCP знімок екрана, мишку й клавіші. Агента всередині ядра для цього не потрібно.
@@ -87,7 +87,7 @@ bash kernel/run-qemu.sh kernel/out/wsm-k0-uefi.img kernel/out/k0-frame.ppm
 WSM_USB_PHYSICAL=1 bash kernel/build-uefi-image.sh
 ```
 
-Змінну додають до тих самих, що й вище. Завантажувач такого образу 10 секунд чекає клавішу:
+Змінну додають до тих самих, що й вище. Обидва готові образи для флешки (звичайний `wsm-uefi-stick-*.img` і пробний `wsm-uefi-stick-usb-trial-*.img`) є в кожній чернетці релізу; пробний перед тим проходить `qemu-usb.sh`. Завантажувач такого образу 10 секунд чекає клавішу:
 
 ```
 USB TRIAL: press U to let Vyshnia drive USB. Waiting 10 seconds.

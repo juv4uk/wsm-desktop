@@ -25,7 +25,8 @@ uses
   wsm.bootinfo,
   wsm.cpu,
   wsm.memmap,
-  wsm.pci;
+  wsm.pci,
+  wsm_hwinfo;
 
 var
   AcpiPower: TWsmAcpiPowerInfo;
@@ -52,12 +53,40 @@ begin
   Result := PByte(PtrUInt(PhysicalOffset + Phys));
 end;
 
+{ Назва процесора: листи 80000002h..80000004h, якщо процесор їх має. }
+procedure CollectBrand;
+var
+  R: TWsmCpuidRegs;
+  Regs: array[0..11] of LongWord;
+  I: LongInt;
+begin
+  WsmCpuid($80000000, 0, R);
+  if R.Eax < $80000004 then
+    Exit;
+  for I := 0 to 2 do
+  begin
+    WsmCpuid($80000002 + LongWord(I), 0, R);
+    Regs[I * 4] := R.Eax;
+    Regs[I * 4 + 1] := R.Ebx;
+    Regs[I * 4 + 2] := R.Ecx;
+    Regs[I * 4 + 3] := R.Edx;
+  end;
+  WsmHwInfo.Brand := WsmHwBrandText(Regs);
+end;
+
 procedure ReportCpu;
 var
   Info: TWsmCpuInfo;
   I: LongInt;
 begin
   WsmCpuDetect(Info);
+  SetLength(WsmHwInfo.Vendor, 12);
+  for I := 0 to 11 do
+    WsmHwInfo.Vendor[I + 1] := Info.Vendor[I];
+  WsmHwInfo.Family := Info.Family;
+  WsmHwInfo.Model := Info.Model;
+  WsmHwInfo.Level := Info.Level;
+  CollectBrand;
   Say('WSM-HW cpu vendor=');
   for I := 0 to 11 do
     PutC(Info.Vendor[I]);
@@ -79,6 +108,7 @@ begin
     Say('WSM-HW mem status=fail'#10);
     Exit;
   end;
+  WsmHwInfo.MemKiB := Summary.UsableBytes shr 10;
   Say('WSM-HW mem regions=');
   SayDec(Summary.Regions);
   Say(' usable_kib=');
@@ -110,6 +140,7 @@ begin
   end;
   AcpiPower := Summary.Power;
   AcpiPowerValid := True;
+  WsmHwInfo.Threads := Summary.Cpus;
   Say('WSM-HW acpi revision=');
   SayDec(Summary.Revision);
   Say(' tables=');
@@ -136,6 +167,21 @@ var
   Stored, Total, I: LongInt;
 begin
   WsmPciEnumerate(@WsmPciPortRead32, Devices, Stored, Total);
+  WsmHwInfo.PciStored := Stored;
+  if WsmHwInfo.PciStored > WsmHwPciMax then
+    WsmHwInfo.PciStored := WsmHwPciMax;
+  WsmHwInfo.PciTotal := Total;
+  for I := 0 to WsmHwInfo.PciStored - 1 do
+  begin
+    WsmHwInfo.Pci[I].Bus := Devices[I].Bus;
+    WsmHwInfo.Pci[I].Dev := Devices[I].Dev;
+    WsmHwInfo.Pci[I].Func := Devices[I].Func;
+    WsmHwInfo.Pci[I].Vendor := Devices[I].VendorId;
+    WsmHwInfo.Pci[I].Device := Devices[I].DeviceId;
+    WsmHwInfo.Pci[I].ClassCode := Devices[I].ClassCode;
+    WsmHwInfo.Pci[I].SubClass := Devices[I].SubClass;
+    WsmHwInfo.Pci[I].ProgIf := Devices[I].ProgIf;
+  end;
   for I := 0 to Stored - 1 do
   begin
     Say('WSM-HW pci ');
@@ -159,12 +205,44 @@ begin
   Say(#10);
 end;
 
+procedure CollectScreen(BootInfo: Pointer);
+var
+  Fb: TWsmFramebufferInfo;
+  Diagnostic: QWord;
+begin
+  if WsmBootInfoReadFramebuffer(BootInfo, Fb, Diagnostic) = WSM_BOOTINFO_STATUS_OK then
+  begin
+    WsmHwInfo.ScreenWidth := LongWord(Fb.Width);
+    WsmHwInfo.ScreenHeight := LongWord(Fb.Height);
+  end;
+end;
+
+{ Те саме, що побачить вікно "Залізо": приймальня звіряє ці рядки. }
+procedure ReportLines;
+var
+  I: LongInt;
+  Line: AnsiString;
+begin
+  WsmHwInfo.Known := True;
+  I := 0;
+  while WsmHwLine(I, Line) do
+  begin
+    Say('WSM-HW line=');
+    Say(PAnsiChar(Line));
+    Say(#10);
+    Inc(I);
+  end;
+end;
+
 procedure WsmKernelHwReport(BootInfo: Pointer); cdecl; public name 'wsm_kernel_hw_report';
 begin
   ReportCpu;
   ReportMemory(BootInfo);
   ReportAcpi(BootInfo);
   ReportPci;
+  CollectScreen(BootInfo);
+  ReportLines;
 end;
+
 
 end.

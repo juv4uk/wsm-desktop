@@ -198,6 +198,9 @@ type
     WishNext: LongInt;     { яке слово буде наступним }
     StarEyeOn: LongInt;    { око під вказівником: 0, seLeft, seRight }
     SysDlg: TDialog;
+    HwId: LongInt;          { Id вікна "Залізо" або 0 }
+    HwPage: LongInt;        { сторінка переліку, з нуля }
+    HwDlg: TDialog;
     SysRoot: string;        { корінь, з якого читається система Guix (ADR 0027); '' у живій системі }
     DashDlg: TDialog;
     StartUs: Int64;         { коли система запущена (годинник кадрів), для часу роботи }
@@ -364,6 +367,11 @@ procedure WmServicesTake(var Wm: TWm; var Damage: TRegion);
 procedure WmSystemOpen(var Wm: TWm; var Damage: TRegion);
 procedure WmSystemShow(var Wm: TWm; const Info: TSysInfo; const Err: string; var Damage: TRegion);
 procedure WmSystemTake(var Wm: TWm; var Damage: TRegion);
+{ Вікно "Залізо": на чому завантажилась система. Рядки дає ядро (OsHardwareLine),
+  по HwRowsPerPage на сторінку, щоб перелік читався й гортався самою клавіатурою. }
+procedure WmHardwareOpen(var Wm: TWm; var Damage: TRegion);
+procedure WmHardwareTake(var Wm: TWm; var Damage: TRegion);
+function WmHardwarePages: LongInt;
 procedure WmDashOpen(var Wm: TWm; var Damage: TRegion);
 procedure WmDashTake(var Wm: TWm; var Damage: TRegion);
 { Час роботи словами: "3 год 5 хв", "12 хв 4 с", "7 с". }
@@ -639,6 +647,8 @@ begin
   Wm.SvcSocket := ShSocketPath;
   {$ENDIF}
   Wm.SysId := 0;
+  Wm.HwId := 0;
+  Wm.HwPage := 0;
   Wm.AboutId := 0;
   Wm.AboutPicked := 0;
   Wm.DedicationId := 0;
@@ -1881,6 +1891,7 @@ begin
   DlgLabel(Wm.SysDlg, 8, 136, B);
   DlgButton(Wm.SysDlg, 8, 150, 72, 'Оновити', 1, True);
   DlgButton(Wm.SysDlg, 86, 150, 72, 'Закрити', 2, False);
+  DlgButton(Wm.SysDlg, 164, 150, 72, 'Залізо', 5, False);
   { Живлення керується з самої системи; там, де ядро його не дає, кнопок нема. }
   Power := OsPowerCapability;
   H := 174;
@@ -1920,6 +1931,7 @@ begin
   case DlgTakeResult(Wm.SysDlg) of
     3: OsPowerExecute(osPowerShutdown, Msg);
     4: OsPowerExecute(osPowerReboot, Msg);
+    5: WmHardwareOpen(Wm, Damage);
     1:
       begin
         RemoveWindow(Wm, I, Damage);          { перечитати файли }
@@ -1930,6 +1942,91 @@ begin
       begin
         RemoveWindow(Wm, I, Damage);
         Wm.SysId := 0;
+      end;
+  end;
+end;
+
+const
+  HwRowsPerPage = 12;
+  HwLinesMax = 256;          { запобіжник, якщо хук ніколи не скаже "кінець" }
+
+function HwLineCount: LongInt;
+var
+  S: string;
+begin
+  Result := 0;
+  while (Result < HwLinesMax) and OsHardwareLine(Result, S) do
+    Inc(Result);
+end;
+
+function WmHardwarePages: LongInt;
+begin
+  Result := (HwLineCount + HwRowsPerPage - 1) div HwRowsPerPage;
+  if Result < 1 then
+    Result := 1;
+end;
+
+procedure HwShow(var Wm: TWm; var Damage: TRegion);
+var
+  L, I, Pages: LongInt;
+  S: string;
+begin
+  Pages := WmHardwarePages;
+  if Wm.HwPage >= Pages then
+    Wm.HwPage := Pages - 1;
+  if Wm.HwPage < 0 then
+    Wm.HwPage := 0;
+  DlgInit(Wm.HwDlg);
+  Wm.HwDlg.CancelCmd := 2;
+  DlgLabel(Wm.HwDlg, 8, 6, 'На чому завантажилась «Вишня»');
+  L := DlgList(Wm.HwDlg, 8, 16, 298, 4 + HwRowsPerPage * ListRowH);
+  for I := Wm.HwPage * HwRowsPerPage to (Wm.HwPage + 1) * HwRowsPerPage - 1 do
+    if OsHardwareLine(I, S) then
+      DlgListAdd(Wm.HwDlg, L, S);
+  if HwLineCount = 0 then
+    DlgListAdd(Wm.HwDlg, L, 'Ядро не дало переліку заліза');
+  DlgLabel(Wm.HwDlg, 8, 144, 'Сторінка ' + OsIntToStr(Wm.HwPage + 1) + ' з ' + OsIntToStr(Pages));
+  DlgButton(Wm.HwDlg, 8, 156, 72, 'Далі', 7, True);
+  DlgButton(Wm.HwDlg, 86, 156, 72, 'Назад', 6, False);
+  DlgButton(Wm.HwDlg, 164, 156, 72, 'Закрити', 2, False);
+  OpenDlgWindow(Wm, 314, 180, @Wm.HwDlg, 'Залізо', Wm.HwId, Damage);
+end;
+
+procedure WmHardwareOpen(var Wm: TWm; var Damage: TRegion);
+begin
+  if RaiseIfOpen(Wm, Wm.HwId, Damage) then
+    Exit;
+  Wm.HwPage := 0;
+  HwShow(Wm, Damage);
+end;
+
+procedure WmHardwareTake(var Wm: TWm; var Damage: TRegion);
+var
+  I, Cmd: LongInt;
+begin
+  I := WinIndexById(Wm, Wm.HwId);
+  if I < 0 then
+  begin
+    Wm.HwId := 0;
+    Exit;
+  end;
+  Cmd := DlgTakeResult(Wm.HwDlg);
+  case Cmd of
+    2:
+      begin
+        RemoveWindow(Wm, I, Damage);
+        Wm.HwId := 0;
+      end;
+    6, 7:
+      begin
+        { По колу: з останньої сторінки "Далі" веде на першу. }
+        if Cmd = 7 then
+          Wm.HwPage := (Wm.HwPage + 1) mod WmHardwarePages
+        else
+          Wm.HwPage := (Wm.HwPage + WmHardwarePages - 1) mod WmHardwarePages;
+        RemoveWindow(Wm, I, Damage);
+        Wm.HwId := 0;
+        HwShow(Wm, Damage);
       end;
   end;
 end;
