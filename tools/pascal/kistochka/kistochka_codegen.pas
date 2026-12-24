@@ -2094,12 +2094,64 @@ end;
 function IsComparison(Op: LongInt): Boolean; forward;
 function IsSetLiteralNode(Node: TAstNodeId): Boolean; forward;
 
+{ Тип позначення (designator) без емісії коду: ім'я, поле запису, елемент
+  масиву, розіменування вказівника. Потрібен там, де тип треба знати до
+  коду - `SizeOf(S.Reserved)` (розмір поля запису) у згортанні констант.
+  Це не заміна Designator: той самий шлях, але без жодного Emit. }
+function DesignatorDesc(Node: TAstNodeId): LongInt;
+var
+  D, I, Offset, Length: LongInt;
+  Symbol: TSymbol;
+  Field: TAstNodeId;
+begin
+  DesignatorDesc := -1;
+  if (Node < 0) or (Tree = nil) then
+    Exit;
+  case Tree^.Nodes[Node].Kind of
+    akIdentifier:
+      if FindSymbol(Node, Symbol) and not Symbol.IsConst then
+        DesignatorDesc := Symbol.Desc;
+    akFieldExpression:
+      begin
+        D := DesignatorDesc(Tree^.Nodes[Node].FirstChild);
+        if (D < 0) or (Descs[D].Kind <> dkRecord) then
+          Exit;
+        Field := Tree^.Nodes[Node].LastChild;
+        NameSpan(Field, Offset, Length);
+        for I := Descs[D].FirstField to Descs[D].FirstField + Descs[D].FieldCount - 1 do
+          if SameName(Fields[I].NameOffset, Fields[I].NameLength, Offset, Length) then
+          begin
+            DesignatorDesc := Fields[I].Desc;
+            Exit;
+          end;
+      end;
+    akIndexExpression:
+      begin
+        D := DesignatorDesc(Tree^.Nodes[Node].FirstChild);
+        if D < 0 then
+          Exit;
+        if IsAnsiDesc(D) then
+          DesignatorDesc := Ord(ttChar)
+        else if IsPointerDesc(D) and (Descs[D].Target >= 0) then
+          DesignatorDesc := Descs[D].Target
+        else if Descs[D].Kind = dkArray then
+          DesignatorDesc := Descs[D].Elem;
+      end;
+    akDereferenceExpression:
+      begin
+        D := DesignatorDesc(Tree^.Nodes[Node].FirstChild);
+        if (D >= 0) and IsPointerDesc(D) and (Descs[D].Target >= 0) then
+          DesignatorDesc := Descs[D].Target;
+      end;
+  end;
+end;
+
 function TryConst(Node: TAstNodeId; out E: TExpr): Boolean;
 var
   Operand, Callee, Argument: TAstNodeId;
   L, R, X: TExpr;
   Symbol: TSymbol;
-  Op, Offset, Length: LongInt;
+  Op, Offset, Length, D: LongInt;
   Mask: Int64;
   Bit: Int64;
   AllConst: Boolean;
@@ -2320,6 +2372,17 @@ begin
                (Descs[Symbol.Desc].Target < 0) then
               Exit;
             E := ConstExprOf(ecS, Descs[Descs[Symbol.Desc].Target].Size);
+            TryConst := True;
+            Exit;
+          end;
+          { `SizeOf(S.Reserved)` - розмір поля запису (форма з wsm_komora_read).
+            Тип дає DesignatorDesc, без емісії коду: далі це та сама стала. }
+          if Tree^.Nodes[Argument].Kind in [akFieldExpression, akIndexExpression] then
+          begin
+            D := DesignatorDesc(Argument);
+            if D < 0 then
+              Exit;
+            E := ConstExprOf(ecS, Descs[D].Size);
             TryConst := True;
             Exit;
           end;
