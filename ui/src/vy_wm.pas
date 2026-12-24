@@ -49,6 +49,8 @@ const
   cmFmUp = 206;
   cmFmEmptyTrash = 207;
   cmFmLast = 207;
+  cmPowerOff = 208;    { пункти «Вимкнути» й «Перезавантажити» меню «Файл» }
+  cmPowerReboot = 209;
   CmdAppBase = 100;   { Cmd >= 100: команда самої програми, система лише доставляє її }
   AppCmdMax = 16;
   AppMax = 16;        { програм із власним меню; 0 це стіл (немає вікон) }
@@ -188,6 +190,9 @@ type
     AboutPicked: LongInt;   { скільки разів вікно покликали вже відкритим }
     DedicationId: LongInt; { Id вікна-присвяти Шоколадці або 0 }
     DedicationDlg: TDialog;
+    PowerId: LongInt;     { Id вікна підтвердження вимкнення або 0 }
+    PowerDlg: TDialog;
+    PowerCmd: LongInt;    { що підтверджують: cmPowerOff чи cmPowerReboot }
     WishId: LongInt;       { Id вікна "Кіт каже" або 0 }
     WishDlg: TDialog;
     WishNext: LongInt;     { яке слово буде наступним }
@@ -328,6 +333,9 @@ procedure WmAboutTick(var Wm: TWm; var Damage: TRegion);
 { Ненав'язлива присвята з контекстного меню. }
 procedure WmDedicationOpen(var Wm: TWm; var Damage: TRegion);
 procedure WmDedicationTake(var Wm: TWm; var Damage: TRegion);
+{ Вимкнення чи перезавантаження з меню: спершу запитання, дія в Take. }
+procedure WmPowerAsk(var Wm: TWm; Cmd: LongInt; var Damage: TRegion);
+procedure WmPowerTake(var Wm: TWm; var Damage: TRegion);
 { Праве котяче око: коротке добре слово. }
 procedure WmWishOpen(var Wm: TWm; var Damage: TRegion);
 procedure WmWishTake(var Wm: TWm; var Damage: TRegion);
@@ -629,6 +637,7 @@ begin
   Wm.DedicationId := 0;
   Wm.WishId := 0;
   Wm.WishNext := 0;
+  Wm.PowerId := 0;
   Wm.StarEyeOn := 0;
   Wm.SysRoot := '';
   Wm.StartUs := FtNowUs;
@@ -4339,6 +4348,61 @@ begin
   end;
 end;
 
+procedure WmPowerAsk(var Wm: TWm; Cmd: LongInt; var Damage: TRegion);
+var
+  Cancel: LongInt;
+  Question, Title: string;
+begin
+  if RaiseIfOpen(Wm, Wm.PowerId, Damage) then
+    Exit;
+  Wm.PowerCmd := Cmd;
+  if Cmd = cmPowerOff then
+  begin
+    Title := 'Вимкнути';
+    Question := 'Вимкнути комп''ютер?';
+  end
+  else
+  begin
+    Title := 'Перезавантажити';
+    Question := 'Перезавантажити комп''ютер?';
+  end;
+  DlgInit(Wm.PowerDlg);
+  Wm.PowerDlg.CancelCmd := 2;
+  DlgLabel(Wm.PowerDlg, 8, 6, Question);
+  DlgLabel(Wm.PowerDlg, 8, 18, 'Незбережене зникне.');
+  DlgButton(Wm.PowerDlg, 20, 34, 60, 'Так', 1, False);
+  Cancel := DlgButton(Wm.PowerDlg, 88, 34, 60, 'Скасувати', 2, True);
+  Wm.PowerDlg.Focus := Cancel;
+  OpenDlgWindow(Wm, 168, 52, @Wm.PowerDlg, Title, Wm.PowerId, Damage);
+end;
+
+procedure WmPowerTake(var Wm: TWm; var Damage: TRegion);
+var
+  I, R: LongInt;
+  Action: TOsPowerAction;
+  Message: string;
+begin
+  I := WinIndexById(Wm, Wm.PowerId);
+  if I < 0 then
+  begin
+    Wm.PowerId := 0;
+    Exit;
+  end;
+  R := DlgTakeResult(Wm.PowerDlg);
+  if R < 0 then
+    Exit;
+  RemoveWindow(Wm, I, Damage);
+  Wm.PowerId := 0;
+  if R <> 1 then
+    Exit;
+  if Wm.PowerCmd = cmPowerOff then
+    Action := osPowerShutdown
+  else
+    Action := osPowerReboot;
+  Message := '';
+  OsPowerExecute(Action, Message);   { вдалий виклик не повертається }
+end;
+
 procedure WmWishOpen(var Wm: TWm; var Damage: TRegion);
 const
   WishCount = 5;
@@ -5274,10 +5338,33 @@ begin
   end;
 end;
 
+{ Меню складаються раніше, ніж ядро прочитає з прошивки, чи вміє воно вимикати,
+  тож пункти живлення вмикаються тут, у мить відкриття списку. }
+procedure EnablePowerItems(var Wm: TWm; Menu: LongInt);
+var
+  I: LongInt;
+  Cap: TOsPowerCapability;
+begin
+  Cap := OsPowerCapability;
+  for I := 0 to Wm.MenuCount[Menu] - 1 do
+    with Wm.MenuItems[Menu, I] do
+      if Cmd = MiDisabled then
+      begin
+        if Cap.CanShutdown and (Text = 'Вимкнути') then
+          Cmd := cmPowerOff
+        else if Cap.CanReboot and (Text = 'Перезавантажити') then
+          Cmd := cmPowerReboot
+        else
+          Continue;
+        Hint := '';
+      end;
+end;
+
 procedure OpenDrop(var Wm: TWm; var Damage: TRegion);
 begin
   if (Wm.MenuSel < 0) or (Wm.MenuCount[Wm.MenuSel] = 0) then
     Exit;
+  EnablePowerItems(Wm, Wm.MenuSel);
   MenuDamage(Wm, Damage);
   Wm.MenuOpen := True;
   Wm.MenuItem := NextItem(Wm, Wm.MenuSel, -1, 1);
@@ -5434,6 +5521,7 @@ begin
     else
     begin
       Wm.MenuSel := T;
+      EnablePowerItems(Wm, Wm.MenuSel);
       Wm.MenuOpen := True;
       Wm.MenuPress := True;
       Wm.MenuItem := -1;
