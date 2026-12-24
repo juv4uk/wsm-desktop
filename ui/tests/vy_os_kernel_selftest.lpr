@@ -96,10 +96,10 @@ begin
   Check(ImplUpperCase('Привіт') = 'Привіт', 'UpperCase не чіпає кирилицю');
 
   { 4. Format. }
-  Check(ImplFormat('%d', [42]) = '42', 'Format %d');
+  Check(ImplFormat('%d', [ImplIntToStr(42)]) = '42', 'Format %d');
   Check(ImplFormat('%s', ['ok']) = 'ok', 'Format %s');
   Check(ImplFormat('%%', []) = '%', 'Format %%');
-  Check(ImplFormat('a%db%sc', [1, 'x']) = 'a1bxc', 'Format змішаний');
+  Check(ImplFormat('a%db%sc', [ImplIntToStr(1), 'x']) = 'a1bxc', 'Format змішаний');
   Check(ImplFormat('без специфікаторів', []) = 'без специфікаторів',
         'Format без аргументів');
 
