@@ -78,3 +78,42 @@ if [ -n "$fpc" ]; then
   sh "$source_dir/tests/codegen.sh" "$tmp_dir/stage1" "$fpc" "$source_dir/compat/objfpc" "$@"
   echo 'KISTOCHKA-STAGE1-BEHAVIOUR-PASS'
 fi
+
+# Кодогенерація модуля ще не доказ, що зібрана програма поводиться правильно.
+# Тому Stage 1 збирає власні самотести Кісточки, запускає їх і вимагає той
+# самий вивід і той самий код виходу, що й FPC-збірка з теки Stage 0.
+# Рядок AST_ARENA_BENCH містить вимір TSC - його порівнюємо без нього: він
+# не про поведінку.
+stage0_dir=$(CDPATH= cd -- "$(dirname -- "$compiler")" && pwd)
+selftest_ok=0
+for src in kistochka_symbols_selftest kistochka_resolver_selftest \
+    kistochka_expression_selftest kistochka_ast_selftest \
+    kistochka_lexer_selftest kistochka_selftest; do
+  binary=$(printf '%s' "$src" | tr '_' '-')
+  if ! ( cd "$source_dir" && "$tmp_dir/stage1" --diag -o "$tmp_dir/$binary" -Fu . "$src.pas" ); then
+    echo "FAIL: Stage 1 не зібрав власний самотест $src" >&2
+    exit 1
+  fi
+  chmod +x "$tmp_dir/$binary"
+  if ! ( cd "$source_dir" && "$tmp_dir/$binary" ) >"$tmp_dir/self.out" 2>&1; then
+    echo "FAIL: самотест $src, зібраний Stage 1, завершився з помилкою" >&2
+    cat "$tmp_dir/self.out" >&2
+    exit 1
+  fi
+  if [ -x "$stage0_dir/$binary" ]; then
+    if ! ( cd "$source_dir" && "$stage0_dir/$binary" ) >"$tmp_dir/fpc.out" 2>&1; then
+      echo "FAIL: FPC-збірка самотесту $src завершився з помилкою" >&2
+      cat "$tmp_dir/fpc.out" >&2
+      exit 1
+    fi
+    grep -v 'total_tsc=' "$tmp_dir/fpc.out" >"$tmp_dir/fpc.clean" || true
+    grep -v 'total_tsc=' "$tmp_dir/self.out" >"$tmp_dir/self.clean" || true
+    if ! cmp -s "$tmp_dir/fpc.clean" "$tmp_dir/self.clean"; then
+      echo "FAIL: вивід $src, зібраного Stage 1, відрізняється від FPC-збірки" >&2
+      diff -u "$tmp_dir/fpc.clean" "$tmp_dir/self.clean" | head -20 >&2 || true
+      exit 1
+    fi
+  fi
+  selftest_ok=$((selftest_ok + 1))
+done
+echo "KISTOCHKA-STAGE1-SELFTESTS-PASS tests=$selftest_ok"
