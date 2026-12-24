@@ -19,7 +19,7 @@
 
 ## Програма
 
-`ParseProgram` (`kistochka_parser.pas:1768`)
+`ParseProgram` (`kistochka_parser.pas:1776`)
 
 ```
                            ┌─────────────┐
@@ -37,7 +37,7 @@
 
 ## Модуль
 
-`ParseUnit` (`kistochka_parser.pas:1783`)
+`ParseUnit` (`kistochka_parser.pas:1791`)
 
 ```
                                      ┌─────────────┐                                ┌─────────────┐              ┌───────┐
@@ -630,6 +630,8 @@ case = "case" вираз "of" гілка { ";" гілка } [ "else" послі�
 
 ## Присвоєння
 
+Гілка `tkLParen` тієї самої процедури приймає `(вираз)^ := вираз`: ліва частина розбирається як вираз, а що це розіменування, перевіряє генератор.
+
 `ParseStatementBody`, гілка `tkIdentifier` (`kistochka_parser.pas:1470`)
 
 ```
@@ -831,7 +833,7 @@ asm-оператор = "asm" інструкція { інструкція } "end"
 
 ## Оператор (обгортка)
 
-`ParseStatement` (`kistochka_parser.pas:1754`)
+`ParseStatement` (`kistochka_parser.pas:1762`)
 
 Ця процедура нічого не розбирає — лише рахує глибину вкладеності й викликає `ParseStatementBody` (`:1579`). Понад `MaxParserDepth` — `peNestingLimit`. Окремої діаграми не потребує: синтаксис той самий, що в розділі «Оператор».
 
