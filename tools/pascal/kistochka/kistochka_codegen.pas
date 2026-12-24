@@ -82,6 +82,12 @@ const
   KISTOCHKA_MAX_TEMP_ARENA = 65536;
   { Арена головної програми лежить у .bss, тож її розмір сталий. }
   KISTOCHKA_MAIN_TEMP_ARENA = 4096;
+  { Купа для SetLength над AnsiString: bump-арена в .bss, пам'ять не
+    звільняється (її власник - сам рядок, лічильник посилань -1, як у
+    сталої). У файлі .bss нічого не займає. 64 МБ покривають звіт
+    kistochka_kernel_report.pas (цілий файл у AnsiString плюс залежності);
+    переповнення - явний вихід із кодом 1, а не тихо обрізаний рядок. }
+  KISTOCHKA_HEAP_ARENA = 67108864;
 
 type
   TCodeError = (
@@ -399,6 +405,11 @@ var
   TempArenaDisp: LongInt;
   TempArenaInFrame: Boolean;
   TempUsed: LongInt;
+  { Купа SetLength: HeapUsedSlot - слот зі зсувом наступного вільного
+    байта (0 - купу ще не заводили), HeapArenaDisp - база арени в .bss
+    (0 - ще не заведена, тоді її й не видно в образі). }
+  HeapUsedSlot: LongInt;
+  HeapArenaDisp: LongInt;
   { Адреси тимчасових буферів у рамці: зсув рахується лише після тіла,
     коли відомий розмір арени, тож поля disp32 дописуються тоді ж. }
   TempFixPosition: array[0..KISTOCHKA_MAX_TEMPS - 1] of LongInt;
@@ -3259,10 +3270,11 @@ end;
   й нуль. Літерал у FPC лежить саме так, тож Кісточка кладе в пул ту саму
   сталу, а не власну подобу.
 
-  Підмножина незмінна: лічильник посилань -1 (як у сталої FPC), пам'ять не
-  звільняється й не перевиділяється. Тому дозволено присвоєння літерала,
-  читання, Length, WriteLn і порівняння; SetLength, конкатенація й запис
-  байта лишаються відмовою - інакше треба було б володіти блоком. }
+  Підмножина: лічильник посилань -1 (як у сталої FPC), пам'ять не
+  звільняється. Тому дозволено присвоєння літерала, читання, Length, WriteLn
+  і порівняння; конкатенація й Copy беруть блок із тимчасової арени, SetLength -
+  із bump-купи в .bss, а запис байта лишається відмовою - він змінив би саму
+  сталу в пулі, спільну для всіх, хто на неї вказує. }
 function PoolAddAnsiString(Node: TAstNodeId): LongInt;
 var
   Header, Start, Len, I: LongInt;
@@ -6768,6 +6780,141 @@ begin
     EmitWriteNewLine(Node);
 end;
 
+{ SetLength(S, N) над AnsiString. FPC виділяє новий блок і лишає старі
+  байти в перших min(стара, нова) позиціях. Тут блок береться з bump-купи
+  в .bss (KISTOCHKA_HEAP_ARENA): заголовок 24 байти, як у сталої з пулу
+  (розмір елемента 1, лічильник посилань -1, 64-бітна довжина), далі дані
+  й нуль. Старий блок не звільняється: його могла тримати інша змінна, а
+  в цій підмножині рядок не має власного лічильника посилань.
+
+  Слот S - адреса змінної (8 байтів, у ній вказівник на дані). Новий
+  вказівник пишеться в слот після копіювання, тож S := S + ... і
+  SetLength(S, Length(S) + 1) бачать старий рядок до кінця операції. }
+procedure SetLengthStatement(Node, Argument: TAstNodeId);
+var
+  Arg1, Arg2, ArgInner, ArgDesc: LongInt;
+  Writable: Boolean;
+  E: TExpr;
+  SkipNeg, SkipOld, SkipOldDone, SkipMin, OverflowJump, DoneJump: LongInt;
+begin
+  if Target <> ctLinux then
+  begin
+    Fail(ceUnsupported, Node);
+    Exit;
+  end;
+  Arg1 := Argument;
+  Arg2 := -1;
+  if Arg1 >= 0 then
+    Arg2 := Tree^.Nodes[Arg1].NextSibling;
+  if (Arg1 < 0) or (Arg2 < 0) or (Tree^.Nodes[Arg2].NextSibling >= 0) then
+  begin
+    Fail(ceTypeMismatch, Node);
+    Exit;
+  end;
+  if HeapArenaDisp = 0 then
+  begin
+    Inc(GlobalSlots);
+    HeapUsedSlot := -8 * GlobalSlots;
+    Inc(GlobalSlots, KISTOCHKA_HEAP_ARENA div 8);
+    if GlobalSlots * 8 > GlobalLimit then
+    begin
+      Fail(ceTooLarge, Node);
+      Exit;
+    end;
+    HeapArenaDisp := -8 * GlobalSlots;
+  end;
+  { Аргумент приходить обгорткою akExpression; справжній десигнатор -
+    її остання дитина (так само робить Move з `Q^`). }
+  ArgInner := Arg1;
+  while (ArgInner >= 0) and
+    (Tree^.Nodes[ArgInner].Kind = akExpression) do
+    ArgInner := Tree^.Nodes[ArgInner].LastChild;
+  Designator(ArgInner, ArgDesc, Writable);
+  if Failure <> ceNone then
+    Exit;
+  if (ArgDesc < 0) or not IsAnsiDesc(ArgDesc) then
+  begin
+    Fail(ceTypeMismatch, Arg1);
+    Exit;
+  end;
+  if not Writable then
+  begin
+    Fail(ceUnsupported, Arg1);
+    Exit;
+  end;
+  Emit($50);                             { push rax: адреса слота }
+  E := Expression(Arg2);
+  if Failure <> ceNone then
+    Exit;
+  if not ClassIsInt(E.Cls) then
+  begin
+    Fail(ceTypeMismatch, Arg2);
+    Exit;
+  end;
+  Emit($59);                             { pop rcx: адреса слота }
+  { Від'ємна довжина - порожній рядок, як у FPC для string. }
+  Emit3($48, $85, $C0);                  { test rax, rax }
+  SkipNeg := Jump($0F, $89);             { jns: довжина >= 0 }
+  Emit2($31, $C0);                       { xor eax, eax }
+  Land(SkipNeg);
+  Emit3($48, $89, $C6);                  { mov rsi, rax: нова довжина }
+  Emit3($48, $89, $CF);                  { mov rdi, rcx: адреса слота }
+  { Стара довжина: вказівник [rdi], довжина [вказівник-8]. nil - нуль. }
+  Emit3($48, $8B, $07);                  { mov rax, [rdi] }
+  Emit3($49, $89, $C2);                  { mov r10, rax: старий вказівник }
+  Emit3($48, $85, $C0);                  { test rax, rax }
+  SkipOld := Jump($0F, $84);             { jz: стара = nil }
+  Emit4($48, $8B, $48, $F8);             { mov rcx, [rax-8] }
+  SkipOldDone := Jump($E9, 0);
+  Land(SkipOld);
+  Emit2($31, $C9);                       { xor ecx, ecx }
+  Land(SkipOldDone);
+  { Потрібно байтів: 24 заголовка + довжина + 1 термінатор, до 8. }
+  Emit3($48, $89, $F2);                  { mov rdx, rsi }
+  Emit4($48, $83, $C2, 25);              { add rdx, 25 }
+  Emit4($48, $83, $C2, 7);               { add rdx, 7 }
+  Emit4($48, $83, $E2, $F8);             { and rdx, -8 }
+  EmitLoad(ttInt64, plGlobal, HeapUsedSlot, 0);  { rax := зайнято }
+  Emit3($49, $89, $C0);                  { mov r8, rax }
+  Emit3($49, $89, $D1);                  { mov r9, rdx }
+  Emit3($4D, $01, $C1);                  { add r9, r8 }
+  Emit3($49, $81, $F9);                  { cmp r9, imm32 }
+  EmitNumber(KISTOCHKA_HEAP_ARENA, 4);
+  OverflowJump := Jump($0F, $87);        { ja: купа скінчилась }
+  Emit3($4D, $89, $8F);                  { mov [r15+HeapUsedSlot], r9 }
+  EmitNumber(LongWord(HeapUsedSlot), 4);
+  EmitAddress(plGlobal, HeapArenaDisp, 0);  { lea rax, [r15+база] }
+  Emit3($4C, $01, $C0);                  { add rax, r8: адреса заголовка }
+  Emit3($48, $C7, $00);                  { mov qword [rax], 0 }
+  EmitNumber(0, 4);
+  Emit4($C6, $40, $02, $01);             { mov byte [rax+2], 1 }
+  Emit4($48, $C7, $40, $08);             { mov qword [rax+8], -1 }
+  EmitNumber($FFFFFFFF, 4);
+  Emit4($48, $89, $70, $10);             { mov [rax+16], rsi: довжина }
+  Emit4($48, $8D, $50, $18);             { lea rdx, [rax+24]: дані }
+  { Скопіювати min(стара, нова) байтів. }
+  Emit3($48, $39, $F1);                  { cmp rcx, rsi }
+  SkipMin := Jump($0F, $86);             { jbe: стара не більша }
+  Emit3($48, $89, $F1);                  { mov rcx, rsi }
+  Land(SkipMin);
+  Emit($57);                             { push rdi: адреса слота }
+  Emit($56);                             { push rsi: нова довжина }
+  Emit3($48, $89, $D7);                  { mov rdi, rdx: призначення }
+  Emit3($4C, $89, $D6);                  { mov rsi, r10: джерело }
+  Emit2($F3, $A4);                       { rep movsb }
+  Emit($5E);                             { pop rsi }
+  Emit($5F);                             { pop rdi }
+  Emit4($C6, $04, $32, 0);               { mov byte [rdx+rsi], 0 }
+  Emit3($48, $89, $17);                  { mov [rdi], rdx: новий вказівник }
+  DoneJump := Jump($E9, 0);
+  Land(OverflowJump);
+  Emit($B8);                             { mov eax, 1 }
+  EmitNumber(1, 4);
+  EmitExit;
+  Land(DoneJump);
+  LastStoreEnd := -1;
+end;
+
 procedure Call(Node: TAstNodeId);
 var
   Callee, Argument, Arg1, Arg2, Arg3, ArgInner, ValueNode: TAstNodeId;
@@ -6804,6 +6951,8 @@ begin
     end;
     EmitExit;
   end
+  else if BuiltinIs(Callee, 'setlength') then
+    SetLengthStatement(Node, Argument)
   else if BuiltinIs(Callee, 'fillchar') then
   begin
     { FillChar(X, Count, Value): X - за посиланням, решта - значення.
@@ -9770,6 +9919,8 @@ begin
   GlobalCount := 0;
   GlobalSlots := 0;
   ArgvSlot := 0;
+  HeapUsedSlot := 0;
+  HeapArenaDisp := 0;
   if Target = ctLinux then
   begin
     Inc(GlobalSlots);
