@@ -728,7 +728,18 @@ var
   Len: LongInt;
 begin
   KeepSkipping := True;
-  while (L.Error = leNone) and (L.Offset < L.SourceLength) and
+  { Покажчик джерела й довжину читаємо з запису TLexer один раз, до циклу.
+    Обидва поля в цьому циклі не змінюються: L.Source і L.SourceLength
+    пишуться лише в LexerInit, а Advance, SetLexError, HandleConditional,
+    ConsumeDirective і SkipInactiveBranch чіпають тільки Offset/Line/Column,
+    Error і стан умовної компіляції. Доти ці два читання припадали на кожну
+    ітерацію, тобто на кожен токен двічі: цикл робить щонайменше дві
+    ітерації - перша знімає пробіл, друга виходить із KeepSkipping := False.
+    Умова циклу читає ту саму довжину з локальної Len, а не з запису.
+    Поведінка та сама: Src і Len - ті самі значення, лише взяті раніше. }
+  Src := L.Source;
+  Len := L.SourceLength;
+  while (L.Error = leNone) and (L.Offset < Len) and
     KeepSkipping do
   begin
     { Байт під курсором читаємо один раз на ітерацію. Раніше тут стояло
@@ -743,8 +754,6 @@ begin
       доходить. Тож At(L, 0) у цій точці - це та сама перевірка, що вже
       пройдена, лише з трьома setcc і двома or на кожен токен; пряме
       читання байта за тим самим індексом дає те саме значення. }
-    Src := L.Source;
-    Len := L.SourceLength;
     C := Src[L.Offset];
     { Відступ і пробіли між лексемами перестрибуємо одним проходом. На
       пробілі й табуляції Advance робить рівно "+1 до зсуву, +1 до
