@@ -174,6 +174,9 @@ const
   MaxPoolBytes = 65536;
   MaxPoolFixups = 1024;
   MaxInitThunks = 256;
+  { Скільки місць виходу можуть кликати блок фіналізації (по одному call на
+    кожен EmitExit у програмі з секціями finalization). }
+  MaxFinalCallFix = 1024;
   MaxCallFixups = 8192;
   { Нетипізований файл `file`: усе тіло файла лежить у самій змінній -
     дескриптор (fd+1, 0 - закритий), розмір запису й буфер шляху. У FPC
@@ -339,6 +342,19 @@ var
   { Ініціалізатори глобальних змінних: шматки коду, що викликаються на старті. }
   InitThunk: array[0..MaxInitThunks - 1] of LongInt;
   InitCount: LongInt;
+  { Секції initialization/finalization модулів: адреса thunk-блоку (код із
+    ret), -1 - секції немає. Ініціалізація йде в порядку модулів (залежності
+    першими), фіналізація - у зворотному. }
+  ModuleInitThunk, ModuleFinalThunk: array[0..KISTOCHKA_MAX_MODULES - 1] of LongInt;
+  { Виклики фіналізації в місцях виходу: поле rel32 дописується після того,
+    як усі модулі скомпільовано й відома адреса спільного блоку. }
+  FinalCallFix: array[0..MaxFinalCallFix - 1] of LongInt;
+  FinalCallFixCount: LongInt;
+  FinalizerThunk: LongInt;
+  HasFinalization: Boolean;
+  { Слот у .bss: блок фіналізації вже виконано (Halt усередині фіналізації
+    не запускає його вдруге). Лише Linux. }
+  FinalizedSlot: LongInt;
   { Виклики підпрограм, що ще не мають тіла (forward). }
   CallFixPosition, CallFixRoutine: array[0..MaxCallFixups - 1] of LongInt;
   CallFixCount: LongInt;
@@ -627,6 +643,8 @@ begin
 end;
 
 procedure EmitExit;
+var
+  CallPos: LongInt;
 begin
   if Target = ctUefi then
   begin
@@ -637,6 +655,26 @@ begin
     Emit2($5E, $5F);             { pop rsi; pop rdi }
     Emit($C3);                   { ret }
     Exit;
+  end;
+  if HasFinalization then
+  begin
+    { Як FPC: код виходу (аргумент Halt, RunError, ExitCode чи 200 у пастці)
+      лягає в ExitCode, далі виконується фіналізація, яка може його змінити,
+      і аж тоді образ виходить із фінальним ExitCode. }
+    Emit3($49, $89, $87);        { mov [r15+ExitCodeSlot], rax }
+    EmitNumber(LongWord(ExitCodeSlot), 4);
+    if FinalCallFixCount >= MaxFinalCallFix then
+      Fail(ceTooLarge, -1)
+    else
+    begin
+      Emit($E8);                 { call спільного блоку фіналізації }
+      CallPos := Size;
+      EmitNumber(0, 4);
+      FinalCallFix[FinalCallFixCount] := CallPos;
+      Inc(FinalCallFixCount);
+    end;
+    Emit3($49, $8B, $87);        { mov rax, [r15+ExitCodeSlot] }
+    EmitNumber(LongWord(ExitCodeSlot), 4);
   end;
   Emit3($48, $89, $C7);          { mov rdi, rax }
   Emit($B8);                     { mov eax, 231 (exit_group) }
@@ -11361,6 +11399,67 @@ begin
   end;
 end;
 
+{ Скомпілювати секцію initialization або finalization модуля як окремий
+  thunk: код із ret, який викликають на старті (init, у порядку модулів) або
+  на виході (final, у зворотному порядку). Секція - послідовність операторів
+  рівня модуля, тож Current = -1 і тимчасова арена в .bss, як у головної
+  програми. }
+procedure EmitModuleSection(Section, ModuleIndex: LongInt;
+  IsInitialization: Boolean);
+var
+  Skip, Start: LongInt;
+  SavedCurrent, SavedLocalCount, SavedNesting, SavedResultSlot: LongInt;
+  SavedLoopCount, SavedLoopNest, SavedBreakCount, SavedContinueCount: LongInt;
+  SavedTryDepth, SavedTempUsed, SavedTempFixCount: LongInt;
+  SavedTempInFrame: Boolean;
+begin
+  Skip := Jump($E9, 0);
+  Start := Size;
+  SavedCurrent := Current;
+  SavedLocalCount := LocalCount;
+  SavedNesting := NestingLevel;
+  SavedResultSlot := ResultSlot;
+  SavedLoopCount := LoopCount;
+  SavedLoopNest := LoopNest;
+  SavedBreakCount := BreakCount;
+  SavedContinueCount := ContinueCount;
+  SavedTryDepth := TryDepth;
+  SavedTempInFrame := TempArenaInFrame;
+  SavedTempUsed := TempUsed;
+  SavedTempFixCount := TempFixCount;
+  Current := -1;
+  LocalCount := 0;
+  NestingLevel := 0;
+  ResultSlot := 0;
+  LoopCount := 0;
+  LoopNest := 0;
+  BreakCount := 0;
+  ContinueCount := 0;
+  TryDepth := 0;
+  TempArenaInFrame := False;
+  TempUsed := 0;
+  TempFixCount := 0;
+  Statement(Section);
+  Emit($C3);                             { ret }
+  Current := SavedCurrent;
+  LocalCount := SavedLocalCount;
+  NestingLevel := SavedNesting;
+  ResultSlot := SavedResultSlot;
+  LoopCount := SavedLoopCount;
+  LoopNest := SavedLoopNest;
+  BreakCount := SavedBreakCount;
+  ContinueCount := SavedContinueCount;
+  TryDepth := SavedTryDepth;
+  TempArenaInFrame := SavedTempInFrame;
+  TempUsed := SavedTempUsed;
+  TempFixCount := SavedTempFixCount;
+  Land(Skip);
+  if IsInitialization then
+    ModuleInitThunk[ModuleIndex] := Start
+  else
+    ModuleFinalThunk[ModuleIndex] := Start;
+end;
+
 procedure CompileModule(var Modules: TModuleList; Index, Count: LongInt;
   out Body: TAstNodeId);
 var
@@ -11454,6 +11553,17 @@ begin
       akCompoundStatement:
         if IsProgram then
           Body := Child
+        else if Tree^.Nodes[Child].Value = KISTOCHKA_SECTION_INITIALIZATION then
+          EmitModuleSection(Child, Index, True)
+        else if Tree^.Nodes[Child].Value = KISTOCHKA_SECTION_FINALIZATION then
+        begin
+          { У UEFI-цілі фіналізація не реалізована: краще відмова, ніж
+            тихо пропустити секцію. }
+          if Target = ctUefi then
+            Fail(ceUnsupported, Child)
+          else
+            EmitModuleSection(Child, Index, False);
+        end
         else
           Fail(ceUnsupported, Child);
     else
@@ -11463,12 +11573,42 @@ begin
   end;
 end;
 
+{ Чи є хоч в одному модулі секція finalization. Потрібно до генерації коду:
+  від цього залежить, чи вставляти виклик фіналізації в місця виходу (і чи
+  взагалі виділяти слот-сторож). Коли секцій немає, образ не змінюється. }
+function ModulesHaveFinalization(const Modules: TModuleList;
+  Count: LongInt): Boolean;
+var
+  M: LongInt;
+  Arena: PAstArena;
+  Child: TAstNodeId;
+begin
+  ModulesHaveFinalization := False;
+  for M := 0 to Count - 1 do
+  begin
+    Arena := Modules[M].Arena;
+    if (Arena = nil) or (Modules[M].Root < 0) then
+      Continue;
+    Child := Arena^.Nodes[Modules[M].Root].FirstChild;
+    while Child >= 0 do
+    begin
+      if (Arena^.Nodes[Child].Kind = akCompoundStatement) and
+         (Arena^.Nodes[Child].Value = KISTOCHKA_SECTION_FINALIZATION) then
+      begin
+        ModulesHaveFinalization := True;
+        Exit;
+      end;
+      Child := Arena^.Nodes[Child].NextSibling;
+    end;
+  end;
+end;
+
 function GenerateElfModules(var Modules: TModuleList; Count: LongInt;
   var Image: TImage; out ImageLength: LongInt; out Error: TCodeError;
   out ErrorOffset, ErrorModule: LongInt): Boolean;
 var
   Body, Main: TAstNodeId;
-  M, ToMain: LongInt;
+  M, ToMain, DoneJump: LongInt;
 begin
   Buffer := @Image;
   if Target = ctUefi then
@@ -11487,6 +11627,18 @@ begin
   IoResultSlot := 0;
   ExitCodeSlot := 0;
   ErrorAddrSlot := 0;
+  FinalizedSlot := 0;
+  FinalCallFixCount := 0;
+  FinalizerThunk := -1;
+  for M := 0 to KISTOCHKA_MAX_MODULES - 1 do
+  begin
+    ModuleInitThunk[M] := -1;
+    ModuleFinalThunk[M] := -1;
+  end;
+  if (Count >= 1) and (Count <= KISTOCHKA_MAX_MODULES) then
+    HasFinalization := ModulesHaveFinalization(Modules, Count)
+  else
+    HasFinalization := False;
   if Target = ctLinux then
   begin
     Inc(GlobalSlots);
@@ -11497,6 +11649,13 @@ begin
     ExitCodeSlot := -8 * GlobalSlots;
     Inc(GlobalSlots);
     ErrorAddrSlot := -8 * GlobalSlots;
+    if HasFinalization then
+    begin
+      { Сторож: блок фіналізації виконується один раз, навіть якщо Halt
+        усередині фіналізації знову веде в EmitExit. }
+      Inc(GlobalSlots);
+      FinalizedSlot := -8 * GlobalSlots;
+    end;
     { Арена тимчасових результатів головної програми: рамки в неї немає,
       тож вона живе в .bss поруч із глобальними змінними. }
     Inc(GlobalSlots, KISTOCHKA_MAIN_TEMP_ARENA div 8);
@@ -11551,6 +11710,26 @@ begin
     Inc(M);
   end;
 
+  if (Failure = ceNone) and HasFinalization then
+  begin
+    { Спільний блок фіналізації: один раз виконує секції finalization усіх
+      модулів у зворотному порядку (головна програма секцій не має).
+      Викликається з місць виходу через call, адреси яких дописуються нижче. }
+    FinalizerThunk := Size;
+    Emit3($49, $83, $BF);              { cmp qword [r15+FinalizedSlot], 0 }
+    EmitNumber(LongWord(FinalizedSlot), 4);
+    Emit(0);
+    DoneJump := Jump($0F, $85);        { jne done }
+    Emit3($49, $C7, $87);              { mov qword [r15+FinalizedSlot], 1 }
+    EmitNumber(LongWord(FinalizedSlot), 4);
+    EmitNumber(1, 4);
+    for M := Count - 2 downto 0 do
+      if ModuleFinalThunk[M] >= 0 then
+        JumpBack($E8, 0, ModuleFinalThunk[M]);
+    Emit($C3);                         { ret }
+    Land(DoneJump);
+  end;
+
   if (Failure = ceNone) and (Main < 0) then
     Fail(ceUnsupported, Modules[Count - 1].Root);
 
@@ -11585,6 +11764,10 @@ begin
     end;
     for M := 0 to InitCount - 1 do
       JumpBack($E8, 0, InitThunk[M]);    { call ініціалізатора }
+    { Секції initialization модулів - у порядку залежностей (uses першим). }
+    for M := 0 to Count - 2 do
+      if ModuleInitThunk[M] >= 0 then
+        JumpBack($E8, 0, ModuleInitThunk[M]);
     { Головна програма не має рамки, тож її арена - у .bss. }
     TempArenaInFrame := False;
     TempUsed := 0;
@@ -11597,6 +11780,9 @@ begin
     else
       Emit2($31, $C0);
     EmitExit;
+    if HasFinalization then
+      for M := 0 to FinalCallFixCount - 1 do
+        Patch(FinalCallFix[M], FinalizerThunk - (FinalCallFix[M] + 4));
     FlushPool;
     { forward без тіла: виклики лишилися б без адреси. }
     { Виклик без адреси: forward або заголовок, чиє тіло не з'явилось. }
