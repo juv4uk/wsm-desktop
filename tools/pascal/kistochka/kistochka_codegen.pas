@@ -6410,12 +6410,13 @@ begin
   end
   else
   begin
-    { Chr приймає будь-який порядковий аргумент, як FPC: знакове ціле,
-      беззнакове, Boolean і Char; результат - молодший байт (Chr(300) -
-      це ',', Chr(-1) - #255). Раніше гілка вимагала лише ecS, і
-      `Chr(Ord('0') + V mod 10)` з V: QWord у wsm_hwinfo.pas відмовляв
-      ceTypeMismatch. Покажчик порядковим не є - його й далі відхиляємо. }
-    if not (E.Cls in [ecS, ecU, ecB, ecC]) then
+    { Chr приймає знакове й беззнакове ціле, як FPC: результат - молодший
+      байт (Chr(QWord(300)) - це ',', Chr(Int64(-1)) - 255). Раніше гілка
+      вимагала лише ecS, і `Chr(Ord('0') + V mod 10)` з V: QWord у
+      wsm_hwinfo.pas відмовляв ceTypeMismatch. Boolean і Char Chr у FPC
+      3.2.2 не бере ("expected Byte"), тож вони й тут - ceTypeMismatch;
+      покажчик теж. }
+    if not (E.Cls in [ecS, ecU]) then
       Fail(ceTypeMismatch, Node);
     Emit3($0F, $B6, $C0);                { movzx eax, al }
     Result := ExprOfType(ttChar);
