@@ -67,22 +67,23 @@ for module in kistochka.lpr kistochka_selftest.pas kistochka_resolver_selftest.p
   fi
 done
 # kistochka_koi8u_literals.pas більше не тягне SysUtils/Classes: файли й
-# каталоги читаються сисколами, тож модуль мусить збиратися. kernel_report
-# лишається стіною: з нього прибрано Classes, але SysUtils і cwstring ще є.
+# каталоги читаються сисколами, тож модуль мусить збиратися.
 if ! grep -Fq 'codegen PASS    kistochka_koi8u_literals.pas' "$log"; then
   echo "FAIL: звіт не зібрав kistochka_koi8u_literals.pas"
   cat "$log"
   exit 1
 fi
-if ! grep -Fq 'codegen NOT_YET kistochka_kernel_report.pas ceUnknownName' "$log" ||
-   ! grep -Fq 'немає в дереві: SysUtils, cwstring' "$log"; then
-  echo "FAIL: звіт не назвав відсутні SysUtils/cwstring у kistochka_kernel_report"
+# kistochka_kernel_report.pas більше не тягне ні SysUtils, ні cwstring:
+# файли, каталоги, середовище й числа - власні, підписи - байтами #$HH.
+# Це був останній модуль дерева, який Кісточка не могла згенерувати.
+if ! grep -Fq 'codegen PASS    kistochka_kernel_report.pas' "$log"; then
+  echo "FAIL: звіт не зібрав kistochka_kernel_report.pas"
   cat "$log"
   exit 1
 fi
-# Classes звіт більше не тягне: TStringList замінено власним списком.
-if grep -F 'codegen NOT_YET kistochka_kernel_report.pas' "$log" | grep -Fq 'Classes'; then
-  echo "FAIL: kistochka_kernel_report знову залежить від Classes"
+# SysUtils/Classes/cwstring звіт більше не тягне: усе своє.
+if grep -F 'kistochka_kernel_report.pas' "$log" | grep -Fq 'немає в дереві'; then
+  echo "FAIL: kistochka_kernel_report знову залежить від модуля поза деревом"
   cat "$log"
   exit 1
 fi
