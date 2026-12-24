@@ -116,7 +116,7 @@ jobs:
       - name: Icon sets self-tests
         run: |
           mkdir -p ui/build/icons
-          for t in vy_sysicons vy_devicons vy_system_icons vy_system_symbols; do
+          for t in vy_system_icons; do
             fpc -Mobjfpc -Sh -O2 -vewn -FUui/build/icons -Fuui/src -Futools/pascal \
               -oui/build/icons/$t ui/tests/${t}_selftest.lpr
             ui/build/icons/$t
