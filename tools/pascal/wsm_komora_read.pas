@@ -69,6 +69,16 @@ type
     Extent: TKmExtent;
   end;
 
+  { Кадр обходу індексу для KmIndexEach. Раніше був локальним типом
+    усередині функції; Кісточка локальних типів не приймає, а зміст той
+    самий - тому рівневий тип з унікальним ім'ям. }
+  TKmIndexFrame = record
+    P: TKmBlockPtr;
+    Next: Integer;
+    MinKey: TKmHash;
+    HaveMin: Boolean;
+  end;
+
   TKmIndexVisit = function(Ctx: Pointer; const Key: TKmHash; const P: TKmBlockPtr): Boolean;
   TKmDirVisit = function(Ctx: Pointer; const E: TKmDirEntry): Boolean;
 
