@@ -26,6 +26,7 @@ uses
   wsm.cpu,
   wsm.memmap,
   wsm.pci,
+  wsm_smbios,
   wsm_hwinfo;
 
 var
@@ -162,6 +163,37 @@ begin
   Say(#10);
 end;
 
+{ Плата, BIOS і модулі пам'яті. Адреси дає прошивка, тож читаємо лише нижче 4 ГіБ:
+  цю частину завантажувач відображає завжди. }
+procedure ReportSmbios(BootInfo: Pointer);
+const
+  Below = QWord(1) shl 32;
+var
+  Entry, Address: QWord;
+  Length: LongWord;
+begin
+  if (PhysicalOffset = 0) or not WsmBootInfoReadSmbios(BootInfo, Entry) or
+    (Entry >= Below - 32) or
+    not WsmSmbiosEntry(MapPhysical(Entry, 32), 32, Address, Length) then
+  begin
+    Say('WSM-HW smbios status=unavailable'#10);
+    Exit;
+  end;
+  if Length > WsmSmbiosTableMax then
+    Length := WsmSmbiosTableMax;
+  if (Address >= Below) or (Address + Length > Below) then
+  begin
+    Say('WSM-HW smbios status=out-of-window'#10);
+    Exit;
+  end;
+  WsmSmbiosParse(MapPhysical(Address, Length), Length, WsmHwInfo.Smbios);
+  Say('WSM-HW smbios slots=');
+  SayDec(WsmHwInfo.Smbios.Slots);
+  Say(' modules=');
+  SayDec(WsmHwInfo.Smbios.ModuleCount);
+  Say(#10);
+end;
+
 procedure ReportPci;
 var
   Stored, Total, I: LongInt;
@@ -239,6 +271,7 @@ begin
   ReportCpu;
   ReportMemory(BootInfo);
   ReportAcpi(BootInfo);
+  ReportSmbios(BootInfo);
   ReportPci;
   CollectScreen(BootInfo);
   ReportLines;
