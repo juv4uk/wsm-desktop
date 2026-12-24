@@ -43,6 +43,12 @@ type
     Ep0: TEpState;
     Int_: TEpState;
     IntDci: Byte;
+    Int2: TEpState;          { другий interrupt IN складеного пристрою }
+    Int2Dci: Byte;
+    Pending2: Boolean;
+    Trb2, Buffer2: QWord;
+    Length2: LongWord;
+    Idles: LongInt;          { скільки разів прийшов SET_IDLE 0 }
     IntInterval: Byte;
     Mps0: LongWord;
     Configured: Byte;       { значення SET_CONFIGURATION }
@@ -66,6 +72,7 @@ var
   Powered, PortOn, PortReset: array[10..11, 1..4] of Boolean;
   Settled: array[2..11] of Boolean;   { порт хаба перед пристроєм скинуто }
   HubDepth, NoResetPort, HubResets: LongInt;
+  Combo, StallIdle: Boolean;   { у порту 2 приймач ~клавіатура й миша~ }
   CmdState: TEpState;
   EvIndex, EvCycle: LongWord;
   DisabledSlots, Evaluated, Fences: LongInt;
@@ -321,15 +328,27 @@ begin
           for I := 2 to 31 do
             if (Flags and (LongWord(1) shl I)) <> 0 then
             begin
-              Slots[Slot].IntDci := I;
               P := Ctx(Input, I + 1);
               if ((P^[1] shr 3) and 7) <> 7 then
                 Bad('не Interrupt IN');
-              Slots[Slot].IntInterval := (P^[0] shr 16) and $FF;
-              Slots[Slot].Int_.Cycle := P^[2] and 1;
-              Slots[Slot].Int_.Dequeue := (P^[2] and $FFFFFFF0) or (QWord(P^[3]) shl 32);
+              if Slots[Slot].IntDci = 0 then
+              begin
+                Slots[Slot].IntDci := I;
+                Slots[Slot].IntInterval := (P^[0] shr 16) and $FF;
+                Slots[Slot].Int_.Cycle := P^[2] and 1;
+                Slots[Slot].Int_.Dequeue := (P^[2] and $FFFFFFF0) or (QWord(P^[3]) shl 32);
+              end
+              else
+              begin
+                Slots[Slot].Int2Dci := I;
+                Slots[Slot].Int2.Cycle := P^[2] and 1;
+                Slots[Slot].Int2.Dequeue := (P^[2] and $FFFFFFF0) or (QWord(P^[3]) shl 32);
+              end;
             end;
-          if ((Ctx(Input, 1)^[0] shr 27) <> Slots[Slot].IntDci) or
+          I := Slots[Slot].IntDci;
+          if Slots[Slot].Int2Dci > I then
+            I := Slots[Slot].Int2Dci;
+          if ((Ctx(Input, 1)^[0] shr 27) <> I) or
              ((Ctx(Input, 1)^[1] shr 16) <> Slots[Slot].Port) or
              ((Ctx(Input, 1)^[0] and $FFFFF) <> Slots[Slot].Route) then
             Bad('контекст слота не скопійовано');
@@ -380,6 +399,15 @@ const
     9, 2, 25, 0, 1, 1, 0, $E0, 50,
     9, 4, 0, 0, 1, 9, 0, 0, 0,
     7, 5, $81, 3, 1, 0, 12);
+  { Приймач: інтерфейс 0 клавіатура, інтерфейс 1 миша. }
+  Receiver: array[0..58] of Byte = (
+    9, 2, 59, 0, 2, 1, 0, $A0, 50,
+    9, 4, 0, 0, 1, 3, 1, 1, 0,
+    9, $21, $11, 1, 0, 1, $22, 63, 0,
+    7, 5, $81, 3, 8, 0, 7,
+    9, 4, 1, 0, 1, 3, 1, 2, 0,
+    9, $21, $11, 1, 0, 1, $22, 52, 0,
+    7, 5, $82, 3, 8, 0, 7);
 var
   Device: array[0..17] of Byte;
 begin
@@ -399,7 +427,10 @@ begin
   else if Kind = 2 then
     case Dev of
       10, 11: PutBytes(Phys, Hub, Len);
-      2: PutBytes(Phys, Keyboard, Len);
+      2: if Combo then
+           PutBytes(Phys, Receiver, Len)
+         else
+           PutBytes(Phys, Keyboard, Len);
       3: PutBytes(Phys, Storage, Len);
       4: PutBytes(Phys, Mouse, Len);
     else
@@ -532,6 +563,15 @@ begin
       Slots[Slot].Configured := Value
     else if (RequestType = $21) and (Request = $0B) then
       Slots[Slot].Protocol := Value
+    else if (RequestType = $21) and (Request = $0A) and (Value = 0) then
+    begin
+      Inc(Slots[Slot].Idles);
+      if StallIdle then
+      begin
+        PostEvent(LongWord(At_), 0, LongWord(6) shl 24, (LongWord(32) shl 10) or (Slot shl 24) or (1 shl 16));
+        Continue;
+      end;
+    end
     else if (Slots[Slot].Dev < 10) or
        (not HubRequest(Slots[Slot].Dev, RequestType, Request, Value, Setup[1] and $FFFF, Len,
        DataPhys)) then
@@ -559,6 +599,41 @@ begin
     Slots[Slot].PendingBuffer := Trb[0] or (QWord(Trb[1]) shl 32);
     Slots[Slot].PendingLength := Trb[2] and $1FFFF;
   end;
+end;
+
+procedure ArmSecond(Slot: LongWord);
+var
+  At_: QWord;
+  Trb: TDW;
+begin
+  if Fetch(Slots[Slot].Int2, At_, Trb) then
+  begin
+    if Slots[Slot].Pending2 then
+      Bad('два TRB другого interrupt у польоті');
+    Slots[Slot].Pending2 := True;
+    Slots[Slot].Trb2 := At_;
+    Slots[Slot].Buffer2 := Trb[0] or (QWord(Trb[1]) shl 32);
+    Slots[Slot].Length2 := Trb[2] and $1FFFF;
+  end;
+end;
+
+{ Звіт із другого інтерфейсу. }
+function Inject2(Slot: LongWord; const Data: array of Byte; Code: LongWord): Boolean;
+var
+  Count: LongWord;
+begin
+  if not Slots[Slot].Pending2 then
+    Exit(False);
+  Count := Length(Data);
+  if Count > Slots[Slot].Length2 then
+    Count := Slots[Slot].Length2;
+  PutBytes(Slots[Slot].Buffer2, Data, Count);
+  Slots[Slot].Pending2 := False;
+  if (Code = 1) and (Count < Slots[Slot].Length2) then
+    Code := 13;
+  PostEvent(LongWord(Slots[Slot].Trb2), 0, (Code shl 24) or (Slots[Slot].Length2 - Count),
+    (LongWord(32) shl 10) or (Slot shl 24) or (LongWord(Slots[Slot].Int2Dci) shl 16));
+  Result := True;
 end;
 
 { Пристрій прислав звіт. False, якщо драйвер не чекає. }
@@ -873,6 +948,8 @@ begin
       BulkInDoorbell(Slot)
     else if Value = Slots[Slot].IntDci then
       ArmInterrupt(Slot)
+    else if (Value = Slots[Slot].Int2Dci) and (Slots[Slot].Int2Dci <> 0) then
+      ArmSecond(Slot)
     else
       Bad('дзвінок невідомому ендпоінту');
   end
@@ -933,6 +1010,8 @@ begin
   StorageWrites := 0;
   StorageReads := 0;
   HubMode := 0;
+  Combo := False;
+  StallIdle := False;
   HubDepth := -1;
   NoResetPort := 0;
   HubResets := 0;
@@ -1239,6 +1318,32 @@ begin
     SectorOk(12));
   Check('хаб USB 3: порушень нема', BadThings = 0);
   Env.ReadStorage := False;
+
+  { Приймач ~клавіатура й миша~: обидва інтерфейси одного пристрою. }
+  Reset_;
+  Combo := True;
+  Check('приймач: запуск', WsmXhciHidStart(H, Env, Cap, Pages));
+  Check('приймач: клавіатура, його миша й окрема миша', (H.DeviceCount = 3) and
+    (H.PortFailures = 0) and (H.Devices[0].Kind = XhciKindKeyboard) and
+    (H.Devices[1].Kind = XhciKindMouse) and (H.Devices[1].Slot = H.Devices[0].Slot) and
+    (H.Devices[0].Dci = 3) and (H.Devices[1].Dci = 5) and (H.Devices[2].Port = 4));
+  Check('приймач: SET_IDLE 0 лише клавіатурі', (Slots[H.Devices[0].Slot].Idles = 1) and
+    (Slots[H.Devices[2].Slot].Idles = 0));
+  Check('приймач: клавіша', KeyFrom(0, $0D));
+  Check('приймач: рух миші з другого інтерфейсу',
+    Inject2(H.Devices[1].Slot, [0, 7, $FE], 1) and WsmXhciHidPoll(H, R) and
+    (R.Kind = XhciKindMouse) and (R.Data[1] = 7) and (R.Data[2] = $FE));
+  Check('приймач: збій миші не чіпає клавіатуру',
+    Inject2(H.Devices[1].Slot, [0, 0, 0], 6) and (not WsmXhciHidPoll(H, R)) and
+    (not H.Devices[1].Alive) and H.Devices[0].Alive and KeyFrom(0, $0E));
+  Check('приймач: порушень нема', BadThings = 0);
+
+  Reset_;
+  Combo := True;
+  StallIdle := True;
+  Check('відмова SET_IDLE не рахується', WsmXhciHidStart(H, Env, Cap, Pages) and
+    (H.DeviceCount = 3) and (H.PortFailures = 0) and KeyFrom(0, $0F));
+  Check('відмова SET_IDLE: порушень нема', BadThings = 0);
 
   WriteLn('wsm_xhci_hid: checks=', Checks, ' failures=', Failures);
   if Failures > 0 then
