@@ -1,7 +1,7 @@
 {
   "schema_version": "1",
-  "generated_utc": "2026-12-18T19:33:31Z",
-  "record_count": 7,
+  "generated_utc": "2026-12-24T21:21:54Z",
+  "record_count": 8,
   "series": [
     {
       "series": "kernel-7.2.15-vs-6.18.67-wsm",
@@ -43,6 +43,18 @@
         "2026-12-17-kistochka-vs-fpc-pilot",
         "2026-12-17-kistochka-vs-fpc-remeasure",
         "2026-12-18-kistochka-fixture-set"
+      ]
+    },
+    {
+      "series": "vy-wasm-bench",
+      "methodology_ids": [
+        "wasm-bench-repeats-v1"
+      ],
+      "latest_id": "2026-12-24-vy-wasm-baseline",
+      "latest_date_utc": "2026-12-24T21:25:00Z",
+      "latest_status": "ok",
+      "record_ids": [
+        "2026-12-24-vy-wasm-baseline"
       ]
     }
   ],
@@ -129,6 +141,17 @@
       "status": "ok",
       "commit": "0f3a07387fce55a37c77d628265c8b752c7dfc35",
       "conclusion": "База після #2474 (лексер інлайнить At/Advance і перевірки символу) на main 0f3a073: total_median_ns = 29 022 006 нс. До #2474 та сама методика давала 28 962 706 нс на ecb0c71, після — 28 576 253 нс у почергових парах (5 із 5 пар кращі, −386 453 нс, −1.33 %); цей запис знято пізніше й на іншому прогріві, тому він не є A/B-доказом, а фіксує поточну базу.",
+      "comparable_with": []
+    },
+    {
+      "id": "2026-12-24-vy-wasm-baseline",
+      "date_utc": "2026-12-24T21:25:00Z",
+      "series": "vy-wasm-bench",
+      "methodology_id": "wasm-bench-repeats-v1",
+      "subject": "vy_wasm",
+      "status": "ok",
+      "commit": "4615b60",
+      "conclusion": null,
       "comparable_with": []
     }
   ]

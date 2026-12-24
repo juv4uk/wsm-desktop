@@ -11,8 +11,9 @@
     * load        - розбір і перевірка структури модуля (WasmLoad);
     * instantiate - створення екземпляра (WasmInstantiate);
     * execute     - виконання: арифметичний цикл, лінійна пам'ять, виклики;
-    * wasi        - виклик хоста fd_write з одним iovec (WasiCall через
-                    імпорт wasi_snapshot_preview1.fd_write).
+    * wasi        - виклик хоста fd_write через імпорт
+                    wasi_snapshot_preview1.fd_write: один iovec на 6 байтів,
+                    два iovec, одне тіло на 4096 байтів.
 
   Для кожного випадку друкується: кількість повторів, вхід, контрольна сума,
   витрачене паливо (fuel) і час у мілісекундах. Контрольна сума звіряється з
@@ -73,12 +74,29 @@ const
     '40200120004E0D01410141104101412010002103200220036A2102200141016A21010C000B0B20020B0B19020041000B' +
     '0662656E63680A0041100B080000000006000000';
 
+  { Та сама fd_write, але iovec-ів два: iov[0] -> "bench\n"@0, iov[1] -> "bench\n"@8. }
+  ModWasi2 =
+    '0061736D01000000010E0260047F7F7F7F017F60017F017F02230116776173695F736E617073686F745F707265766965' +
+    '77310866645F7772697465000003020101050301000107060102777200010A39013701037F4100210141002102024003' +
+    '40200120004E0D01410141104102412010002103200220036A2102200141016A21010C000B0B20020B0B2C030041000B' +
+    '0662656E63680A0041080B0662656E63680A0041100B1000000000060000000800000006000000';
+
+  { Та сама fd_write, але одне тіло на 4096 байтів: iov -> @0 len=4096. }
+  ModWasiBig =
+    '0061736D01000000010E0260047F7F7F7F017F60017F017F02230116776173695F736E617073686F745F707265766965' +
+    '77310866645F7772697465000003020101050301000107060102777200010A39013701037F4100210141002102024003' +
+    '40200120004E0D01410141104101412010002103200220036A2102200141016A21010C000B0B20020B0B19020041000B' +
+    '0662656E63680A0041100B080000000000100000';
+
   { Скільки разів повторювати кожен випадок. Числа підібрані так, щоб час був
     вимірним у мілісекундах, а повний прогін лишався секундами. }
   ArithN = 50000; ArithR = 20;
   MemN = 5000;    MemR = 20;
   CallsN = 50000; CallsR = 20;
-  WasiN = 1000;   WasiR = 10;
+  WasiN = 5000;   WasiR = 20;
+  { Два iovec в одному виклику і велике тіло: та сама fd_write, інша форма. }
+  Wasi2N = 2000;  Wasi2R = 20;
+  WasiBigN = 60;  WasiBigR = 4;
   LoadR = 2000;   InstR = 2000;
 
   { Паливо на один виклик: із запасом, щоб вичерпання не обрізало вимір. }
@@ -140,6 +158,9 @@ begin
   end;
 end;
 
+{ Мілісекунди. Молодшої одиниці в цьому RTL немає (fpgettimeofday у ньому
+  не оголошено), тож число повторів підібране так, щоб кожен випадок тривав
+  десятки мілісекунд, а не один тик. }
 function NowMs: QWord;
 begin
   Result := GetTickCount64;
@@ -338,7 +359,7 @@ begin
   Check('calls: контрольна сума = нативна FPC', Sum = Expected);
 end;
 
-procedure BenchWasi;
+procedure BenchWasiCase(const CaseName, Hex: string; N, R, PerCall: LongInt);
 var
   M: TWasmModule;
   Inst: TWasmInst;
@@ -353,24 +374,40 @@ var
   Fuel: QWord;
   T0: QWord;
 begin
-  Err := Boot(ModWasi, M, Inst, H);
-  if Err <> '' then begin WriteLn('wasi fd_write: ', Err); Check('wasi fd_write: завантаження', False); Exit; end;
+  Err := Boot(Hex, M, Inst, H);
+  if Err <> '' then
+  begin
+    WriteLn(CaseName, ': ', Err);
+    Check(CaseName + ': завантаження', False);
+    Exit;
+  end;
   Fn := WasmFindExport(M, 'wr');
   Sum := 0;
   Fuel := 0;
   T0 := NowMs;
-  for I := 1 to WasiR do
+  for I := 1 to R do
   begin
     Inst.Fuel := FuelBudget;
-    Trap := WasmInvoke(Inst, Fn, [QWord(WasiN)], Res, Has);
-    if (Trap <> wtNone) or not Has then begin Check('wasi fd_write: виконання', False); Exit; end;
+    Trap := WasmInvoke(Inst, Fn, [QWord(N)], Res, Has);
+    if (Trap <> wtNone) or not Has then
+    begin
+      Check(CaseName + ': виконання', False);
+      Exit;
+    end;
     Sum := Sum + LongWord(Res);
     Fuel := Fuel + QWord(FuelBudget - Inst.Fuel);
   end;
-  AddCase('wasi_fd_write', WasiR, WasiN, Sum, Fuel, NowMs - T0);
-  Check('wasi fd_write: кожен виклик повернув 0', Sum = 0);
-  Check('wasi fd_write: вивід зібрано в буфер хоста',
-    Length(H.Out) = WasiR * WasiN * Length('bench' + #10));
+  AddCase(CaseName, R, N, Sum, Fuel, NowMs - T0);
+  Check(CaseName + ': кожен виклик повернув 0', Sum = 0);
+  Check(CaseName + ': вивід зібрано в буфер хоста', Length(H.Out) = R * N * PerCall);
+end;
+
+procedure BenchWasi;
+begin
+  { Один iovec на 6 байтів, два iovec по 6, одне тіло на 4096. }
+  BenchWasiCase('wasi_fd_write', ModWasi, WasiN, WasiR, 6);
+  BenchWasiCase('wasi_fd_write_2iov', ModWasi2, Wasi2N, Wasi2R, 12);
+  BenchWasiCase('wasi_fd_write_4096', ModWasiBig, WasiBigN, WasiBigR, 4096);
 end;
 
 procedure BenchLoadInstantiate;
@@ -440,8 +477,6 @@ begin
   Digest := 2166136261;
 
   RunAll;
-  Ms := 0;
-  T0 := 0;
   for I := 0 to CaseCount - 1 do
   begin
     WriteLn(Cases[I].Name, ' repeats=', Cases[I].Repeats, ' n=', Cases[I].Input,
