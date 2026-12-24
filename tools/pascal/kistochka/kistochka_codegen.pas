@@ -10185,6 +10185,29 @@ begin
   SamePublicName := True;
 end;
 
+{ Чи дорівнює рядковий літерал вузла (разом із лапками) заданому символу.
+  Потрібне для external name: власний образ не лінкує зовнішніх символів. }
+function ExportNameIs(Node: TAstNodeId; Spelling: PChar): Boolean;
+var
+  Offset, Length, I: LongInt;
+begin
+  ExportNameIs := False;
+  Offset := Tree^.Nodes[Node].ExportNameOffset;
+  Length := Tree^.Nodes[Node].ExportNameLength;
+  if (Offset < 0) or (Length < 2) or (Offset > TextLength - Length) then
+    Exit;
+  if (Text[Offset] <> #39) or (Text[Offset + Length - 1] <> #39) then
+    Exit;
+  I := 0;
+  while Spelling[I] <> #0 do
+  begin
+    if (I + 2 >= Length) or (Text[Offset + 1 + I] <> Spelling[I]) then
+      Exit;
+    Inc(I);
+  end;
+  ExportNameIs := Length = I + 2;
+end;
+
 function DeclareRoutineHeader(Node: TAstNodeId; var FrameSlots: LongInt): LongInt;
 var
   Name, Child, Part, TypeNode: TAstNodeId;
@@ -10408,6 +10431,20 @@ begin
   end;
   Routines[Current].ParameterCount := Count + Open;
 
+  if (Tree^.Nodes[Node].Value and KISTOCHKA_ROUTINE_EXTERNAL) <> 0 then
+  begin
+    { У власному образі немає лінкера й секцій initialization, тож
+      зовнішньою може бути лише порожня процедура FPC_INITIALIZEUNITS:
+      вона стає порожнім тілом (ret). Інші external name - відмова. }
+    if Routines[Current].IsFunction or
+       (Routines[Current].ParameterCount <> 0) or
+       not ExportNameIs(Node, 'FPC_INITIALIZEUNITS') then
+    begin
+      Fail(ceUnsupported, Node);
+      Exit;
+    end;
+  end;
+
   if Routines[Current].IsFunction then
   begin
     D := ResolveType(Child);
@@ -10532,6 +10569,21 @@ begin
     { Лише заголовок: код і локальні з'являться разом із тілом. }
     LocalCount := 0;
     Current := -1;
+    Exit;
+  end;
+  if (Tree^.Nodes[Node].Value and KISTOCHKA_ROUTINE_EXTERNAL) <> 0 then
+  begin
+    { external name 'FPC_INITIALIZEUNITS': порожнє тіло. Викликати нема чого -
+      Кісточка не генерує секцій initialization, тож ret дає ту саму
+      поведінку, що й у FPC на програмі без них. }
+    Routines[Current].IsForward := False;
+    Routines[Current].Position := Size;
+    for I := 0 to CallFixCount - 1 do
+      if CallFixRoutine[I] = Current then
+        Patch(CallFixPosition[I], Size - (CallFixPosition[I] + 4));
+    Emit($C3);                           { ret }
+    Current := -1;
+    LocalCount := 0;
     Exit;
   end;
   { Вкладена підпрограма тримає в рамці ланку на рамку батька: один
@@ -11184,6 +11236,7 @@ begin
         { Заголовок в interface без тіла - лише обіцянка. }
         if HasBody(Child) or
            ((Tree^.Nodes[Child].Value and KISTOCHKA_ROUTINE_FORWARD) <> 0) or
+           ((Tree^.Nodes[Child].Value and KISTOCHKA_ROUTINE_EXTERNAL) <> 0) or
            not IsProgram then
         begin
           Unused := 0;
@@ -11210,7 +11263,8 @@ begin
       akVarSection: DeclareVariables(Child, Unused);
       akIdentifier, akConstSection, akTypeSection: ;   { уже в проході 1 }
       akRoutineDeclaration:
-        if HasBody(Child) then
+        if HasBody(Child) or
+           ((Tree^.Nodes[Child].Value and KISTOCHKA_ROUTINE_EXTERNAL) <> 0) then
           CompileRoutine(Child)
         else if (Tree^.Nodes[Child].Value and KISTOCHKA_ROUTINE_FORWARD) = 0 then
         begin
