@@ -12,7 +12,7 @@
 # wsm.kernel_komora і wsm.kernel_virtio втратили PASS, а codegen упав
 # 27/46 -> 26/46. Звіт тоді ніхто не читав, бо він вимір, а не перевірка.
 parse 45/47
-codegen 30/47
+codegen 31/47
 
 codegen PASS wsm.acpi.pas
 codegen PASS wsm.bootinfo.pas
@@ -30,6 +30,7 @@ codegen PASS wsm.input.pas
 codegen PASS wsm.kernel_irq.pas
 codegen PASS wsm.kernel_komora.pas
 codegen PASS wsm.kernel_power.pas
+codegen PASS wsm.kheap.pas
 codegen PASS wsm.memmap.pas
 codegen PASS wsm.paging.pas
 codegen PASS wsm.pci.pas
