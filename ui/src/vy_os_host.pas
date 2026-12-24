@@ -351,7 +351,7 @@ const
   OsFindSlots = 4;
 
 var
-  FindRecs: array[0..OsFindSlots - 1] of SysUtils.TSearchRec;
+  FindRecs: array[0..OsFindSlots - 1] of TSearchRec;
   FindUsed: array[0..OsFindSlots - 1] of Boolean;
 
 function ImplFindFirst(const Pattern: string; Attr: LongInt;

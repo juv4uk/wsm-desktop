@@ -591,6 +591,35 @@ begin
     Advance(L);
 end;
 
+{ Директива DEFINE у джерелі: додає символ так само, як -dNAME у CLI.
+  Ім'я читаємо до пробілу або закривної дужки; решту директиви з'їдає
+  ConsumeDirective. У неактивній гілці IFDEF ця директива не виконується:
+  там її пропускає SkipInactiveBranch, як і будь-який коментар. }
+procedure HandleDefine(var L: TLexer);
+var
+  Name: ShortString;
+  I, N: LongInt;
+  C: Char;
+begin
+  Name := '';
+  I := L.Offset + 9;               { довжина префікса DEFINE з пробілом }
+  while (I < L.SourceLength) and not IsSpace(L.Source[I]) and
+        (L.Source[I] <> '}') do
+  begin
+    C := L.Source[I];
+    N := Length(Name);
+    if N < 63 then
+    begin
+      Name[N + 1] := C;
+      Name[0] := Chr(N + 1);
+    end;
+    Inc(I);
+  end;
+  if Length(Name) > 0 then
+    LexerAddDefine(Name);
+  ConsumeDirective(L);
+end;
+
 procedure SkipInactiveString(var L: TLexer);
 begin
   Advance(L);                         { opening quote }
@@ -888,7 +917,9 @@ begin
     end
     else if C = '{' then
     begin
-      if (At(L, 1) = '$') and IsConditionalDirective(L) then
+      if (At(L, 1) = '$') and DirectiveIs(L, '{$DEFINE ') then
+        HandleDefine(L)
+      else if (At(L, 1) = '$') and IsConditionalDirective(L) then
         HandleConditional(L)
       else if (At(L, 1) = '$') and not IsSupportedDirective(L) then
         SetLexError(L, leCompilerDirective)
