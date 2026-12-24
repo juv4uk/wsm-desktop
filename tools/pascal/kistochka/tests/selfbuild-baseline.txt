@@ -3,10 +3,14 @@
 # (parse) і образ ELF64 (codegen). Числа лише зростають; зменшення блокує
 # kistochka-selftest. Підняти межу можна тим самим PR, що й додав модуль.
 #
+# 2026-12-24 kistochka_kernel_report у підмножині: codegen 16/17 -> 17/17.
+#   SysUtils і cwstring прибрано: файли читаються open/read/close, каталог
+#   - getdents64, змінні середовища - з /proc/self/environ; форматування
+#   робиться прямими Write/WriteLn. Нових можливостей мови не додано.
+#
 # 2026-12-24 kistochka_att у замиканні: parse 16/17 -> 17/17, codegen 15/17 -> 16/17.
 #   kistochka_att.pas (асемблер AT&T з ядра) додано до власних модулів, і
-#   Кісточка дає йому і AST, і образ ELF64. Лишилася одна стіна -
-#   kistochka_kernel_report.pas (SysUtils, cwstring).
+#   Кісточка дає йому і AST, і образ ELF64.
 #
 # 2026-12-22 koi8u_literals у підмножині: codegen 14/16 -> 15/16.
 #   kistochka_koi8u_literals.pas більше не тягне SysUtils/Classes: файл
@@ -67,7 +71,7 @@
 #   - вбудовані керування пам'яттю (GetMem/FreeMem/ReallocMem).
 driver=1
 parse=17
-codegen=16
+codegen=17
 #
 # Замикання uses від kistochka.lpr (обчислено з самого файла): саме ці
 # модулі - стіна самозбірки, решта (самотести, звіти) показується окремо.
