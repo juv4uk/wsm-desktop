@@ -800,7 +800,7 @@ begin
   while not P.Failed and (P.Current.Kind <> tkRBracket) do
   begin
     if (P.Current.Line = Line) and
-       (P.Current.Kind in [tkIdentifier, tkInteger, tkPlus, tkMinus, tkStar]) then
+       (P.Current.Kind in [tkIdentifier, tkInteger, tkPlus, tkMinus, tkStar, tkAt]) then
       Advance(P)
     else
       SetFailure(P, peUnexpectedToken);

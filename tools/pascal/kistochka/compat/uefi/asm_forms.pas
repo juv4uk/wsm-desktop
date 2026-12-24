@@ -131,6 +131,9 @@ asm
   vmclear qword ptr [rdi]
   vmptrld qword ptr [rdi]
   db $0F, $79, $FE
+  lea rdx, [rip + @done]
+  hlt
+@done:
   ret
 end;
 

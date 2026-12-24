@@ -118,7 +118,26 @@ var
     Base := -1;
     T := LexerNext(Lex);
     repeat
-      if T.Kind = tkInteger then
+      if T.Kind = tkAt then
+      begin
+        { [rip + @мітка]: адреса локальної мітки того самого asm-блоку. }
+        NameTok := LexerNext(Lex);
+        if (NameTok.Kind <> tkIdentifier) or not Rip or HasName then
+        begin
+          Fail(ceUnsupported, Node);
+          Exit;
+        end;
+        HasName := True;
+        Op.Routine := -1;
+        Op.Value := QWord(TokOffset(NameTok) * 256 + NameTok.Length);
+        T := LexerNext(Lex);
+        if T.Kind <> tkRBracket then
+          Fail(ceUnsupported, Node)
+        else
+          Op.Kind := aoMemRoutine;
+        Exit;
+      end
+      else if T.Kind = tkInteger then
       begin
         Op.Disp := Op.Disp + Sign * Int64(T.NumberValue);
         T := LexerNext(Lex);
@@ -225,6 +244,7 @@ var
       else
       begin
         Op.Routine := FindRoutine(TokOffset(NameTok), NameTok.Length);
+        Op.Value := 0;
         if (Op.Routine >= 0) and Rip and (Op.Disp = 0) then
           Op.Kind := aoMemRoutine
         else
@@ -861,7 +881,17 @@ var
       AsmRex(True, A.Reg, 0, False);
       Emit($8D);
       Emit(((A.Reg and 7) shl 3) or 5);          { mod 00, rm 101: rip + disp32 }
-      EmitCallTarget(B.Routine);
+      if B.Routine >= 0 then
+        EmitCallTarget(B.Routine)
+      else if FixCount >= MaxAsmFixups then
+        Fail(ceUnsupported, Node)
+      else
+      begin
+        FixLabel[FixCount] := LongInt(B.Value);
+        FixPosition[FixCount] := Size;
+        Inc(FixCount);
+        EmitNumber(0, 4);
+      end;
     end
     else
       Fail(ceUnsupported, Node);
