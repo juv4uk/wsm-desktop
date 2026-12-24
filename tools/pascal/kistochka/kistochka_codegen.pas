@@ -7701,12 +7701,15 @@ begin
 end;
 
 { SetLength(S, N) над ShortString: у FPC довжина - байт [0] блока, тож
-  нового блока не треба. N < 0 дає 0, N більший за місткість обрізається до
-  неї; байти за новою довжиною не чіпаємо - FPC їх теж не занулює. }
-procedure SetLengthShortString(Node, Arg2: TAstNodeId; Capacity: LongInt);
+  нового блока не треба. FPC (fpc_ShortStr_SetLength) не дивиться на
+  оголошену місткість: N > 255 обрізається до 255, а N < 0 просто лягає
+  молодшим байтом (chr(N): -4 -> 252, -1 -> 255, -256 -> 0). Байти за новою
+  довжиною не чіпаємо - FPC їх теж не занулює. Місткість тут не потрібна:
+  string[12] із SetLength(S, 30) у FPC має довжину 30. }
+procedure SetLengthShortString(Node, Arg2: TAstNodeId);
 var
   E: TExpr;
-  NotNeg, NotBig: LongInt;
+  NotBig: LongInt;
 begin
   Emit($50);                             { push rax: адреса блока ShortString }
   E := Expression(Arg2);
@@ -7717,18 +7720,14 @@ begin
     Fail(ceTypeMismatch, Arg2);
     Exit;
   end;
-  Emit3($48, $85, $C0);                  { test rax, rax }
-  NotNeg := Jump($0F, $89);              { jns: довжина >= 0 }
-  Emit3($48, $31, $C0);                  { xor rax, rax }
-  Land(NotNeg);
-  Emit2($48, $3D);                       { cmp rax, місткість }
-  EmitNumber(Capacity, 4);
-  NotBig := Jump($0F, $8E);              { jle: в межах місткості }
-  Emit($B8);                             { mov eax, місткість }
-  EmitNumber(Capacity, 4);
+  Emit2($48, $3D);                       { cmp rax, 255 - знакове, як SizeInt у FPC }
+  EmitNumber(255, 4);
+  NotBig := Jump($0F, $8E);              { jle: довжина <= 255, лишаємо як є }
+  Emit($B8);                             { mov eax, 255: стеля байта довжини }
+  EmitNumber(255, 4);
   Land(NotBig);
   Emit($59);                             { pop rcx: адреса блока }
-  Emit2($88, $01);                       { mov [rcx], al: довжина }
+  Emit2($88, $01);                       { mov [rcx], al: молодший байт N }
   LastStoreEnd := -1;
 end;
 
@@ -7774,11 +7773,11 @@ begin
   end;
   if (ArgDesc >= 0) and Descs[ArgDesc].ShortStr then
   begin
-    { ShortString: довжина - байт [0], місткість беремо з опису. }
+    { ShortString: довжина - байт [0]; місткість FPC не перевіряє. }
     if not Writable then
       Fail(ceUnsupported, Arg1)
     else
-      SetLengthShortString(Node, Arg2, Descs[ArgDesc].Hi);
+      SetLengthShortString(Node, Arg2);
     Exit;
   end;
   if (ArgDesc < 0) or not IsAnsiDesc(ArgDesc) then

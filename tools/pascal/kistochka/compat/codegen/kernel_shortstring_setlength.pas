@@ -7,12 +7,18 @@
   динамічного масиву, тож відмовляла ceTypeMismatch.
 
   Що перевіряється (вивід звіряється з FPC побайтово):
-  - зменшення довжини зберігає початок рядка;
-  - збільшення в межах місткості ставить нову довжину;
-  - N більший за місткість обрізається до місткості (12 для string[12]);
-  - N < 0 дає 0, як у FPC;
-  - байти за новою довжиною не занулюються - FPC їх теж не чіпає;
-  - те саме над полем запису. }
+  - зменшення довжини зберігає початок рядка, а байти за новою довжиною
+    лишаються на місці (Ord(S[6]) - це все ще 'f', не нуль);
+  - FPC не обрізає N до оголошеної місткості: `string[12]` із
+    SetLength(S, 30) має довжину 30 (fpc_ShortStr_SetLength пише байт [0]
+    і не питає межі типу);
+  - N > 255 обрізається до 255 - довжина ShortString уміщається в байт;
+  - N < 0 не дає нуля: воно лягає молодшим байтом, як chr(N) у FPC
+    (-4 -> 252, -1 -> 255, -256 -> 0);
+  - те саме над полем запису.
+
+  Рядок друкується лише тоді, коли довжина не більша за місткість: інакше
+  вивід читав би пам'ять за буфером, і збіг із FPC був би випадковим. }
 {$mode objfpc}{$H+}{$CODEPAGE UTF8}
 program kernel_shortstring_setlength;
 
@@ -30,15 +36,24 @@ begin
   S := 'abcdefghijkl';
   WriteLn(Length(S), ' [', S, ']');
   SetLength(S, 5);
-  WriteLn(Length(S), ' [', S, ']');
+  WriteLn(Length(S), ' [', S, '] ', Ord(S[6]));
   SetLength(S, 12);
-  WriteLn(Length(S));
+  WriteLn(Length(S), ' [', S, ']');
   SetLength(S, 30);
   WriteLn(Length(S));
-  SetLength(S, 0);
-  WriteLn(Length(S), ' [', S, ']');
+  SetLength(S, 255);
+  WriteLn(Length(S));
+  SetLength(S, 256);
+  WriteLn(Length(S));
   S := 'xyz';
   SetLength(S, -4);
+  WriteLn(Length(S));
+  SetLength(S, -1);
+  WriteLn(Length(S));
+  SetLength(S, -256);
+  WriteLn(Length(S));
+  S := 'xyz';
+  SetLength(S, 0);
   WriteLn(Length(S), ' [', S, ']');
 
   SetLength(R.Vendor, 12);
