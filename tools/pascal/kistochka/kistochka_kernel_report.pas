@@ -49,6 +49,11 @@ const
   DirBufferBytes = 8192;
   MaxPathBytes = 1024;
   EnvironBytes = 65536;
+  { Спільний буфер розгорнутого джерела: конкатенація AnsiString у Кісточки
+    вкладається в 231 байт (README, objfpc_ansistring_concat), а джерело
+    модуля - десятки кілобайт. Тому рядки дописуються в буфер через Move,
+    а не склеюються в AnsiString. }
+  MaxSourceBytes = 1048576;
 
 type
   TParseErrorCounts = array[0..7] of LongInt;
@@ -64,6 +69,12 @@ var
   { Буфери сисколів: шлях для open(2) і environ для змінних середовища. }
   PathBuffer: array[0..MaxPathBytes + 1] of Char;
   EnvironBuffer: array[0..EnvironBytes - 1] of Char;
+  SourceBuffer: array[0..MaxSourceBytes - 1] of Char;
+  { Буфер getdents64 - теж поза стеком: локальний масив у ListDirectory
+    з'їдав параметр Dir (Кісточка віддавала порожній рядок замість теки),
+    а з глобальним буфером тека читається. Так само в kistochka.lpr
+    великі буфери лежать у .bss. }
+  DirBuffer: TDirBuffer;
   { Каталоги, де шукати unit-и поза каталогом під тестом. }
   ExtraDirs: array[0..MaxExtraDirs - 1] of string;
   ExtraCount: LongInt;
@@ -404,7 +415,6 @@ end;
 procedure ListDirectory(const Dir: AnsiString; var Items: TReportList;
   var Count: LongInt);
 var
-  Buffer: TDirBuffer;
   Base: PByte;
   Fd, Got, Position, NameLength, Reclen, I: LongInt;
   EntryType: Byte;
@@ -412,9 +422,9 @@ var
 begin
   Fd := OpenSyscall(PathZ(Dir), O_RDONLY or O_DIRECTORY, 0);
   if Fd < 0 then Exit;
-  Base := @Buffer[0];
+  Base := @DirBuffer[0];
   repeat
-    Got := GetDentsSyscall(Fd, @Buffer[0], DirBufferBytes);
+    Got := GetDentsSyscall(Fd, @DirBuffer[0], DirBufferBytes);
     if Got <= 0 then Break;
     Position := 0;
     while Position < Got do
@@ -475,38 +485,89 @@ end;
 
 { Джерело модуля з розгорнутими `⟨$I файл.inc⟩` з тієї самої теки: драйвер
   Кісточки включає їх так само, а без цього звіт бачив би неповний модуль.
-  Рядки збираються вручну: кожен рядок джерела плюс #10, як давав Lines.Text. }
-function ReadSource(const Path: string): AnsiString;
+  Рядки збираються вручну: кожен рядок джерела плюс #10, як давав Lines.Text.
+
+  Не в AnsiString: конкатенація в Кісточки вкладається в 231 байт, а джерело
+  модуля - десятки кілобайт. Тому рядки дописуються в спільний буфер через
+  Move, і довжина повертається числом. Той, кому рядок потрібен довше за
+  виклик, копіює його звідси через BufferToString. }
+function ReadSource(const Path: string): LongInt;
 var
-  Text, Line, Included: AnsiString;
-  StartPos, EndPos, TextLen: LongInt;
+  Text, Included, Trimmed: AnsiString;
+  StartPos, EndPos, TextLen, Total, LineLen, N: LongInt;
+  Src, IncPtr: PChar;
   IncPath: string;
 begin
-  Result := '';
+  Total := 0;
   Text := ReadWholeFile(Path);
   TextLen := Length(Text);
+  Src := PChar(Text);
   StartPos := 1;
   while StartPos <= TextLen do
   begin
     EndPos := StartPos;
-    while (EndPos <= TextLen) and (Text[EndPos] <> #10) do Inc(EndPos);
-    Line := Copy(Text, StartPos, EndPos - StartPos);
-    StartPos := EndPos + 1;
-    if (Copy(TrimS(Line), 1, 4) = '{$I ') and
-       (Copy(TrimS(Line), Length(TrimS(Line)) - 4, 5) = '.inc}') then
+    while (EndPos <= TextLen) and (Src[EndPos - 1] <> #10) do Inc(EndPos);
+    LineLen := EndPos - StartPos;
+    { `{$I ...}` - короткий рядок. Довші рядки не перевіряємо на директиву:
+      Copy над AnsiString у Кісточки обрізає до 231 байта, а директива
+      включення в такий рядок не вклалася б і в FPC-збірці. }
+    if (LineLen > 0) and (LineLen < 200) then
     begin
-      IncPath := ExtractDirPart(Path) + Copy(TrimS(Line), 5, Length(TrimS(Line)) - 5);
-      if FileExistsS(IncPath) then
+      Trimmed := TrimS(Copy(Text, StartPos, LineLen));
+      if (Copy(Trimmed, 1, 4) = '{$I ') and
+         (Copy(Trimmed, Length(Trimmed) - 4, 5) = '.inc}') then
       begin
-        Included := ReadWholeFile(IncPath);
-        if (Included <> '') and (Included[Length(Included)] <> #10) then
-          Included := Included + #10;
-        Result := Result + Included + #10;
-        Continue;
+        IncPath := ExtractDirPart(Path) +
+          Copy(Trimmed, 5, Length(Trimmed) - 5);
+        if FileExistsS(IncPath) then
+        begin
+          Included := ReadWholeFile(IncPath);
+          N := Length(Included);
+          if Total + N + 2 > MaxSourceBytes then Exit(Total);
+          if N > 0 then
+          begin
+            IncPtr := PChar(Included);
+            Move(IncPtr[0], SourceBuffer[Total], N);
+            Inc(Total, N);
+          end;
+          { Так само, як рядок вище: порожній .inc дає лише #10, а .inc без
+            #10 у кінці - Included, #10 і ще #10. }
+          if (N > 0) and (SourceBuffer[Total - 1] <> #10) then
+          begin
+            SourceBuffer[Total] := #10;
+            Inc(Total);
+          end;
+          SourceBuffer[Total] := #10;
+          Inc(Total);
+          StartPos := EndPos + 1;
+          Continue;
+        end;
       end;
     end;
-    Result := Result + Line + #10;
+    if Total + LineLen + 1 > MaxSourceBytes then Exit(Total);
+    if LineLen > 0 then
+    begin
+      Move(Src[StartPos - 1], SourceBuffer[Total], LineLen);
+      Inc(Total, LineLen);
+    end;
+    SourceBuffer[Total] := #10;
+    Inc(Total);
+    StartPos := EndPos + 1;
   end;
+  ReadSource := Total;
+end;
+
+{ Копія буфера джерела в AnsiString: SetLength плюс Move, без конкатенації,
+  тож стеля 231 байт тут не діє. }
+function BufferToString(Length: LongInt): AnsiString;
+var
+  Dest: PChar;
+begin
+  Result := '';
+  if Length <= 0 then Exit;
+  SetLength(Result, Length);
+  Dest := PChar(Result);
+  Move(SourceBuffer[0], Dest[0], Length);
 end;
 
 { Val без Val: Кісточка його не знає (ceUnknownName), а потрібне лише
@@ -711,7 +772,9 @@ var
           Continue;
         end;
         if Count >= KISTOCHKA_MAX_MODULES - 2 then Exit;
-        DepSource := ReadSource(DepPath);
+        { ReadSource пише в спільний буфер, тож копіюємо його в рядок до
+          рекурсії: інакше вкладений виклик перезаписав би джерело батька. }
+        DepSource := BufferToString(ReadSource(DepPath));
         LoadDeps(Dir, PChar(DepSource), Length(DepSource), Depth + 1);
         if Count >= KISTOCHKA_MAX_MODULES - 2 then Exit;
         DepSources[Count] := DepSource;
@@ -821,7 +884,9 @@ var
   Name, ErrorSource: string;
 begin
   Name := ExtractNamePart(Path);
-  SourceText := ReadSource(Path);
+  { ProbeCodegen нижче кличе LoadDeps, а той - ReadSource, тож джерело
+    копіюється з буфера в рядок одразу. }
+  SourceText := BufferToString(ReadSource(Path));
   if not ParseSourceWithAst(PChar(SourceText), Length(SourceText), ReportArena,
     Root, ParseError) then
   begin
