@@ -1,0 +1,12 @@
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
+{$mode fpc}{$H-}
+program refuse_var_param_literal_field;
+type TP = record X: Byte; end;
+procedure Z(var V: LongInt);
+begin
+  V := 0;
+end;
+var P: TP;
+begin
+  Z(P.X);
+end.

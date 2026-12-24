@@ -1,0 +1,512 @@
+name: UI core
+
+# Єдина UI-система (#948). Окремий FPC workflow для Linux-гілок UI:
+# фреймбуфер та evdev не збираються на Windows і мають перевірятися
+# реальним Free Pascal до збирання системного образу.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  ui:
+    name: ui core (FPC)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          submodules: recursive
+
+      - name: Reject encoding or display corruption before UI build
+        run: |
+          sh scripts/check-encoding-maps.sh
+          sh tests/test-encoding-map-guard.sh
+          sh tests/test-koi8u-display-guard.sh
+          sh scripts/check-koi8u-display.sh
+
+      - name: Lock runner commands to FPC and shell
+        uses: ./.github/actions/fpc-only-runner
+      - name: Enforce native hosted-runner boundary
+        run: bash scripts/check-runner-runtime.sh
+
+      - name: Install our Free Pascal 3.3.1 package
+        uses: ./.github/actions/fpc
+
+      - name: Scan all canonical Git blobs for encoding corruption
+        run: |
+          sh tests/test-migrate-koi8u-to-utf8.sh
+          sh tests/test-encoding-tree-scan.sh
+          sh scripts/check-encoding-tree.sh
+
+      - name: Kernel dependency path checker (FPC)
+        run: make -C ui check-kernel-path
+
+      - name: No classes in system code (ADR 0043)
+        run: make -C ui check-no-class
+
+      - name: Shell syntax for WASI witness helper
+        run: bash -n scripts/wasi-smoke.sh
+
+      - name: Action model kernel-define self-test
+        run: |
+          mkdir -p ui/build/action-kernel
+          fpc -B -Mobjfpc -Sh -O2 -vewn -dWSM_KERNEL -FUui/build/action-kernel -Fuui/src -oui/build/action-kernel/vy-actions-selftest ui/tests/vy_actions_selftest.lpr
+          ui/build/action-kernel/vy-actions-selftest --selftest
+      - name: System power actions self-test
+        run: |
+          mkdir -p ui/build/system-actions
+          fpc -B -Mobjfpc -Sh -O2 -vewn -FUui/build/system-actions -Fuui/src \
+              -oui/build/system-actions/vy-actions-system-selftest \
+              ui/tools/vy_actions_system_selftest.lpr
+          ui/build/system-actions/vy-actions-system-selftest
+
+      - name: Self-test vy_actions_package_selftest
+        run: |
+          mkdir -p ui/build/package-actions
+          fpc -B -Mobjfpc -Sh -O2 -vewn -FUui/build/package-actions -Fuui/src \
+              -oui/build/package-actions/vy-actions-package-selftest \
+              ui/tools/vy_actions_package_selftest.lpr
+          ui/build/package-actions/vy-actions-package-selftest
+      - name: Action menu self-test
+        run: |
+          mkdir -p ui/build/actions-menu
+          fpc -B -Mobjfpc -Sh -O2 -vewn -FUui/build/actions-menu -Fuui/src \
+              -oui/build/actions-menu/vy-actions-menu-selftest \
+              ui/tools/vy_actions_menu_selftest.lpr
+          ui/build/actions-menu/vy-actions-menu-selftest
+
+      - name: System-wide action audit self-test
+        run: |
+          mkdir -p ui/build/actions-audit
+          fpc -B -Mobjfpc -Sh -O2 -vewn -FUui/build/actions-audit -Fuui/src \
+              -oui/build/actions-audit/vy-actions-audit-selftest \
+              ui/tools/vy_actions_audit_selftest.lpr
+          ui/build/actions-audit/vy-actions-audit-selftest
+
+      - name: Every ui self-test must have a runner
+        run: |
+          sh tests/ui-selftest-referenced.sh
+          sh tests/ui-selftest-referenced.sh --selftest
+
+      - name: Self-tests that no runner called before
+        run: make -C ui selftest
+
+      - name: Verify generated desk icons
+        run: |
+          mkdir -p ui/build
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fitools/pascal -oui/build/wsm-gen-icons \
+              tools/pascal/wsm_gen_icons.pas
+          ui/build/wsm-gen-icons --selftest
+          ui/build/wsm-gen-icons --check --png ui/build/icons-preview.png
+          bash -n scripts/test-icon-generator-cli.sh
+          bash scripts/test-icon-generator-cli.sh
+
+      - name: Icon sets self-tests
+        run: |
+          mkdir -p ui/build/icons
+          for t in vy_sysicons vy_devicons vy_system_icons vy_system_symbols; do
+            fpc -Mobjfpc -Sh -O2 -vewn -FUui/build/icons -Fuui/src -Futools/pascal \
+              -oui/build/icons/$t ui/tests/${t}_selftest.lpr
+            ui/build/icons/$t
+          done
+          # Верстат значків: експорт, власні матриці, перевірка й повернення.
+          wb=ui/build/icons/icon_workbench
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build/icons -o$wb ui/tools/icon_workbench.pas
+          $wb --selftest
+          $wb --editor-html ui/build/icons/editor.html
+          $wb --pixels-csv ui/build/icons/pixels.csv
+          test -s ui/build/icons/editor.html
+          test "$(wc -l < ui/build/icons/pixels.csv)" -eq 7169
+          black_row=$(printf '%32s' '' | tr ' ' '#')
+          white_row=$(printf '%32s' '' | tr ' ' '.')
+          for i in $(seq 32); do echo "$black_row"; done > ui/build/icons/black.txt
+          for i in $(seq 32); do echo "$white_row"; done > ui/build/icons/white.txt
+          cp ui/src/vy_icons_overrides.inc ui/build/icons/overrides.orig
+          $wb --apply-matrix ui/build/icons/black.txt --icon commander --style flat \
+            --override-dir ui/build/icons/overrides --generate
+          $wb --apply-matrix ui/build/icons/white.txt --icon commander --style mixed \
+            --override-dir ui/build/icons/overrides --generate
+          fpc -B -Mobjfpc -Sh -O2 -vewn -FUui/build/icons -Fuui/src -Futools/pascal \
+            -oui/build/icons/override ui/tests/icons_override_selftest.lpr
+          ui/build/icons/override
+          for style in flat mixed; do
+            $wb --reset-override --icon commander --style $style \
+              --override-dir ui/build/icons/overrides --generate
+          done
+          cmp ui/src/vy_icons_overrides.inc ui/build/icons/overrides.orig
+
+      - name: Ukrainian ze 16×16 study self-test
+        run: |
+          mkdir -p ui/build
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/fonts/studies \
+              -oui/build/ze16-study ui/fonts/studies/ukr_ze_16x16_render.lpr
+          ui/build/ze16-study --selftest
+          ui/build/ze16-study
+          ui/build/ze16-study --pbm ui/build/ze16-study.pbm
+          # Друкований маркер ZE_16X16_PBM_OK перевіряє контрактний тест.
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Futools/pascal \
+              -oui/build/wsm-pbm-check tools/pascal/wsm_pbm_check.pas
+          ui/build/wsm-pbm-check ui/build/ze16-study.pbm
+
+      - name: Build the UI core
+        working-directory: ui/src
+        run: |
+          mkdir -p ../build
+          fpc -Mobjfpc -Sh -O2 -vewn -FU../build -Fu../../tools/pascal -Fu../../tools/pascal/kistochka -o../build/vyshnia-m0 vyshnia_m0.lpr
+
+      - name: Magic lens model
+        # Модель лінз: яка лінза до якого об'єкта і що вона показує.
+        # Без цього кроку самотест існує, але ніхто його не запускає.
+        run: |
+          mkdir -p ui/build/lens-model
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build/lens-model -Fuui/src \
+              -oui/build/lens-model/vy-lens-selftest ui/tests/vy_lens_selftest.lpr
+          ui/build/lens-model/vy-lens-selftest | tee ui/build/lens-model/lens.out
+          grep -q "vy_lens: SELFTEST-PASS" ui/build/lens-model/lens.out
+
+      - name: Framebuffer scanout regression
+        # Чистий FPC: гарнес пише лише в пам'ять, /dev/fb0 не відкриває.
+        run: |
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+              -oui/build/fb-render-selftest ui/tests/fb_render_selftest.lpr
+          ui/build/fb-render-selftest | tee ui/build/fb-render.out
+          grep -q "PASS: framebuffer packing, stride, scaling, centering, read-only capture and refusal cases" ui/build/fb-render.out
+
+      - name: Self-test and golden frames
+        # Крок працює з кореня репозиторію, тому шляхи мають бути
+        # кореневими: build/ і ui/src, а не ../build і ./src.
+        # З ../build компілятор не знаходив каталогу виводу й падав
+        # з "Path ../build/ does not exist" ще до перевірки коду.
+        run: |
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+              -oui/build/install-selftest ui/src/vy_install_selftest.lpr
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+              -oui/build/install-hw-selftest ui/tests/vy_install_hw_selftest.lpr
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+              -oui/build/install-steps-selftest ui/tests/wsm_install_steps_selftest.lpr
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -Futools/pascal \
+              -oui/build/shell-selftest ui/tests/vy_install_shell_selftest.lpr
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+              -oui/build/dock-selftest ui/tests/vy_dock_selftest.lpr
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+              -oui/build/install-text-selftest ui/tests/vy_install_text_selftest.lpr
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+              -oui/build/install-evidence-selftest ui/tests/vy_install_evidence_selftest.lpr
+          ui/build/install-evidence-selftest --selftest
+          ui/build/install-text-selftest --selftest
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+              -oui/build/install-pkgs-selftest ui/tests/vy_install_pkgs_selftest.lpr
+          ui/build/install-pkgs-selftest --selftest
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -Futools/pascal \
+              -oui/build/install-pkgs-host-selftest ui/tests/vy_install_pkgs_host_selftest.lpr
+          ui/build/install-pkgs-host-selftest --selftest
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+              -oui/build/view-selftest ui/tests/vy_install_view_selftest.lpr
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+              -oui/build/fontdata-selftest ui/tests/vy_fontdata_selftest.lpr
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+              -oui/build/region-selftest ui/tests/vy_region_selftest.lpr
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+              -oui/build/ornament-selftest ui/tests/vy_ornament_selftest.lpr
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+              -oui/build/galaxy-selftest ui/tests/vy_galaxy_selftest.lpr
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+              -oui/build/layout-selftest ui/tests/vy_layout_selftest.lpr
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+              -oui/build/os-selftest ui/tests/vy_os_selftest.lpr
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+              -oui/build/os-kernel-selftest ui/tests/vy_os_kernel_selftest.lpr
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+              -oui/build/fontparse-selftest ui/tests/vy_fontparse_selftest.lpr
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+              -oui/build/blit-selftest ui/tests/vy_blit_selftest.lpr
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+              -oui/build/ppm-selftest ui/tests/vy_ppm_selftest.lpr
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+              -oui/build/fm-selftest ui/tests/vy_fm_selftest.lpr
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+              -oui/build/hw-modules-selftest ui/tests/hw_modules_selftest.lpr
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+              -oui/build/hwsysfs-selftest ui/tests/vy_hw_sysfs_selftest.lpr
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+              -oui/build/out-selftest ui/tests/vy_out_selftest.lpr
+          ui/build/out-selftest --selftest
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+              -oui/build/realfs-selftest ui/tests/vy_realfs_selftest.lpr
+          ui/build/realfs-selftest --selftest
+          make check-ui-net
+          ui/build/vyshnia-m0 --selftest
+          ui/build/install-selftest --selftest
+          ui/build/install-hw-selftest --selftest
+          ui/build/install-steps-selftest --selftest
+          ui/build/view-selftest --selftest
+          ui/build/fontdata-selftest
+          ui/build/region-selftest --selftest
+          ui/build/ornament-selftest --selftest
+          ui/build/galaxy-selftest --selftest
+          ui/build/layout-selftest --selftest
+          ui/build/os-selftest --selftest
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+              -oui/build/os-lines-selftest ui/tests/vy_os_lines_selftest.lpr
+          ui/build/os-lines-selftest --selftest
+          ui/build/os-kernel-selftest
+          ui/build/fontparse-selftest --selftest
+          ui/build/blit-selftest --selftest
+          ui/build/ppm-selftest --selftest
+          ui/build/fm-selftest --selftest
+          ui/build/hw-modules-selftest
+          ui/build/hwsysfs-selftest --selftest
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -Futools/pascal \
+              -oui/build/app-selftest ui/tests/vy_app_selftest.lpr
+          ui/build/app-selftest
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -Futools/pascal \
+              -oui/build/diski-selftest ui/tests/vy_diski_selftest.lpr
+          ui/build/diski-selftest --check ui/expected/diski-window.pbm
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+              -oui/build/golden-selftest ui/tests/golden_selftest.lpr
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+              -oui/build/keyboard-selftest ui/tests/keyboard_field_replay_selftest.lpr
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/tools \
+              -oui/build/font-selftest ui/tools/font_selftest.lpr
+          ui/build/golden-selftest ui/build/vyshnia-m0 ui ui/build/golden-tmp
+          ui/build/keyboard-selftest
+          ui/build/font-selftest .
+
+      - name: Settings parser boundary self-test
+        run: |
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -oui/build/settings-selftest ui/tests/vy_settings_selftest.lpr
+          ui/build/settings-selftest
+
+      - name: Вартовий — чи всі самотести досяжні з CI
+        run: |
+          set -euo pipefail
+          fpc -Mobjfpc -Sh -O2 -vewn -o/tmp/wsm-selftest-coverage \
+            tools/pascal/wsm_selftest_coverage.pas
+          /tmp/wsm-selftest-coverage
+
+      - name: Самотести нових модулів
+        run: |
+          set -euo pipefail
+          # Ці тести додані в Makefile, але workflow перелічує самотести
+          # явно й check-ui-m0 не викликає — без цього вони не
+          # запускались у CI взагалі.
+          # Листочок + Кісточка: єдиний самотест, якому потрібен парсер.
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -Futools/pascal/kistochka \
+            -oui/build/vy-editor-syntax-selftest ui/tests/vy_editor_syntax_selftest.lpr
+          ui/build/vy-editor-syntax-selftest
+          for t in vy_seed vy_replay vy_scene vy_events vy_wm vy_wm_geom \
+                   vy_wm_title vy_ctrl vy_frame vy_input vy_core \
+                   vy_shepherd vy_out vy_proc vy_realfs vy_fm_memfs \
+                   vy_fm_memfs2 vy_text_utf8 vy_text_fittext \
+                   vy_fittext_cells vy_drag vy_place vy_space \
+                   vy_editor_close vy_audit \
+                   vy_cells vy_easter vy_fb vy_hw_profile vy_hw_report \
+                   vy_hw_sysfs vy_install_app vy_install_plan vy_net \
+                   vy_os_host vy_os_lines vy_editbuf vy_text_draw vy_editor vy_fpc_diag vy_boot_report vy_drop vy_journal vy_transfer vy_trash vy_editor_build vy_editor_diag_goto vy_text_metrics vy_app vy_desk_app vy_text_emoji vy_text_emoji_truncate vy_icons_rhombic vy_icons_mask vy_icons_sanity vy_actions_search vy_app_search vy_editor_actions vy_app_system_shortcut; do
+            name="${t//_/-}"
+            echo "== $name =="
+            fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+              -oui/build/$name-selftest ui/tests/${t}_selftest.lpr
+            if [ "$t" = "vy_easter" ]; then
+              ui/build/$name-selftest --selftest --shots ui/build/easter-shots
+            else
+              ui/build/$name-selftest --selftest
+            fi
+          done
+
+      - name: Clock self-test
+        run: |
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+              -oui/build/clock-selftest ui/tests/vy_clock_selftest.lpr
+          ui/build/clock-selftest --selftest
+
+      - name: Protocol parser boundary self-test
+        run: |
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+              -oui/build/vy-proto-selftest ui/tests/vy_proto_selftest.lpr
+          ui/build/vy-proto-selftest --selftest
+
+      - name: Agent access model self-test
+        run: |
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+              -oui/build/access-selftest ui/tests/vy_access_selftest.lpr
+          ui/build/access-selftest --selftest
+
+      - name: WebAssembly engine self-test
+        run: |
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+              -oui/build/wasm-selftest ui/tests/vy_wasm_selftest.lpr
+          ui/build/wasm-selftest --selftest
+
+      - name: Exact value self-test
+        run: |
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+              -oui/build/exact-selftest ui/tests/vy_exact_selftest.lpr
+          ui/build/exact-selftest --selftest
+
+      - name: WASI host self-test
+        # vy_wasi тягне wsm_wasi_sandbox і wsm_wasi_files, а вони лежать
+        # у tools/pascal. Без -Futools/pascal крок падає на «Can't find
+        # unit wsm_wasi_sandbox» — і валить увесь job, хоч решта кроків
+        # проходять.
+        run: |
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -Futools/pascal \
+              -oui/build/wasi-selftest ui/tests/vy_wasi_selftest.lpr
+          ui/build/wasi-selftest --selftest
+
+      - name: WASI rights from the package card self-test
+        run: |
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -Futools/pascal \
+              -oui/build/wasi-rights-selftest ui/tests/vy_wasi_rights_selftest.lpr
+          ui/build/wasi-rights-selftest --selftest
+
+      - name: Package card rules self-test
+        run: |
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+              -oui/build/card-selftest ui/tests/vy_card_selftest.lpr
+          ui/build/card-selftest --selftest
+
+      - name: Desktop package-card self-test
+        run: |
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+              -oui/build/vy-desk-packages-selftest ui/tests/vy_desk_packages_selftest.lpr
+          ui/build/vy-desk-packages-selftest --selftest
+
+      - name: Bazar package-window self-test
+        run: |
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -Futools/pascal \
+              -oui/build/packages-selftest ui/tests/vy_packages_selftest.lpr
+          ui/build/packages-selftest
+
+      - name: Frame time self-test
+        run: |
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+              -oui/build/frametime-selftest ui/tests/vy_frametime_selftest.lpr
+          ui/build/frametime-selftest
+
+      - name: Command registry self-test
+        run: |
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+              -oui/build/vy-cmd-selftest ui/tests/vy_cmd_selftest.lpr
+          ui/build/vy-cmd-selftest
+
+      - name: Star menu logic self-test
+        # Чиста логіка напрямків і пунктів меню: без фреймбуфера й без файлів.
+        run: |
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+              -oui/build/vy-star-selftest ui/tests/vy_star_selftest.lpr
+          ui/build/vy-star-selftest --selftest
+
+      - name: Icon table self-test
+        run: |
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+              -oui/build/vy-icons-selftest ui/tests/vy_icons_selftest.lpr
+          ui/build/vy-icons-selftest
+
+      - name: Text metrics self-test
+        run: |
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+              -oui/build/vy-text-selftest ui/tests/vy_text_selftest.lpr
+          ui/build/vy-text-selftest
+
+      - name: Star seed self-test
+        run: |
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+              -oui/build/vy-seed-selftest ui/tests/vy_seed_selftest.lpr
+          ui/build/vy-seed-selftest --selftest
+
+      - name: Theme self-test
+        run: |
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+              -oui/build/vy-theme-selftest ui/tests/vy_theme_selftest.lpr
+          ui/build/vy-theme-selftest
+
+      # Кожен vy_*_selftest збирається й запускається, навіть якщо власного кроку не має:
+      # без цього 24 самотести не запускались зовсім, і шість із них тихо падали.
+      - name: Every vy_* self-test
+        run: |
+          set -uo pipefail
+          mkdir -p ui/build/all
+          failed=0
+          for t in ui/tests/vy_*_selftest.lpr; do
+            name=$(basename "$t" .lpr)
+            if ! fpc -Mobjfpc -Sh -O2 -FUui/build/all -Fuui/src -Futools/pascal -Futools/pascal/kistochka -o"ui/build/all/$name" "$t" >"ui/build/all/$name.log" 2>&1; then
+              echo "::error::$name не збирається"; grep -E "Error|Fatal" "ui/build/all/$name.log" | head -5
+              failed=$((failed + 1)); continue
+            fi
+            arg=""
+            # Шукаємо сам прапорець, а не конкретні лапки: тест міг
+            # написати "--selftest" або взяти його з константи, і тоді
+            # цикл запускав його голим, а падіння виглядало як
+            # «провалився», а не «забули аргумент».
+            if grep -q -- "--selftest" "$t"; then arg="--selftest"; fi
+            if ! timeout 60 "ui/build/all/$name" $arg >"ui/build/all/$name.out" 2>&1; then
+              echo "::error::$name провалився"; grep -E "FAIL|Перевірок" "ui/build/all/$name.out" | head -10
+              failed=$((failed + 1))
+            fi
+          done
+          printf 'UI_SELFTEST_FAILURES: %s\n' "$failed"
+          [ "$failed" -eq 0 ]
+
+      - name: Upload Pascal editor window snapshot
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: editor-window-1bit-pbm
+          path: ui/build/editor-window.pbm
+          if-no-files-found: warn
+
+      - name: Upload action-search window capture
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: action-search-window-candidate
+          path: ui/build/action-search-window.pbm
+          if-no-files-found: error
+
+
+      - name: System info parser self-test
+        run: |
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+              -oui/build/vy-sysinfo-selftest ui/tests/vy_sysinfo_selftest.lpr
+          ui/build/vy-sysinfo-selftest --selftest
+
+      - name: Screen geometry and timer self-test
+        run: |
+          test "$(fpc -iV)" = "3.3.1"
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+              -oui/build/screen-selftest ui/tests/vy_screen_selftest.lpr
+          ui/build/screen-selftest
+
+      - name: Ukrainian keyboard to UTF-8 field replay
+        run: |
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+              -oui/build/keyboard-selftest ui/tests/keyboard_field_replay_selftest.lpr
+          ui/build/keyboard-selftest | tee ui/build/keyboard.out
+          grep -q "all keyboard field replay checks passed" ui/build/keyboard.out
+
+      - name: Font source self-test
+        run: |
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -Fuui/tools \
+              -oui/build/vy-fontgen-selftest ui/tests/fontgen_selftest.lpr
+          ui/build/vy-fontgen-selftest
+
+      - name: Desktop menu comes from the single standard table (#1700)
+        run: |
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+              -oui/build/scene-std-selftest ui/tests/vy_scene_std_selftest.lpr
+          ui/build/scene-std-selftest
+
+      - name: Summarize ui failure
+        if: failure()
+        run: |
+          {
+            echo "### UI core checks failed"
+            echo "The failing step and its output are in the preceding step logs."
+            echo "Reproduce locally: make check-ui-m0 (needs fpc)."
+          } >> "$GITHUB_STEP_SUMMARY"

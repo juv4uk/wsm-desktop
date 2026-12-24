@@ -1,0 +1,17 @@
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
+{ Кісточка має ВІДМОВИТИ: cdecl-процедурний тип із сімома параметрами.
+  System V кладе сьомий аргумент на стек, а Кісточка - інакше, тож
+  мовчазна згода дала б хибний виклик.
+  Очікується: ceUnsupported на оголошенні типу. }
+{$mode fpc}{$H-}
+program refuse_cdecl_proctype_seven;
+
+type
+  TMany = function(A, B, C, D, E, F, G: LongInt): Boolean; cdecl;
+
+var
+  R: TMany;
+
+begin
+  R := nil;
+end.

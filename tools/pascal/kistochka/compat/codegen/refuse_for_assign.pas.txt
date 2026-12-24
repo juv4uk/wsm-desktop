@@ -1,0 +1,7 @@
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
+{$mode fpc}{$H-}
+program refuse_for_assign;
+var I: LongInt;
+begin
+  for I := 1 to 3 do I := 5;
+end.

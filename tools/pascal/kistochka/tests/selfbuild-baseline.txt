@@ -1,0 +1,93 @@
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
+# Межа серії "самозбір": скільком ВЛАСНИМ модулям Кісточки вона дає AST
+# (parse) і образ ELF64 (codegen). Числа лише зростають; зменшення блокує
+# kistochka-selftest. Підняти межу можна тим самим PR, що й додав модуль.
+#
+# 2026-12-24 kernel_report у підмножині: codegen 16/17 -> 17/17. Остання
+#   стіна самозбірки - kistochka_kernel_report.pas - більше не тягне ні
+#   SysUtils, ні cwstring: файли читає open(2)/read(0)/close(3), каталог -
+#   getdents64(217), середовище - /proc/self/environ, Val/Trim/Format/
+#   FileExists/FindFirst - власні. Кириличні підписи - UTF-8 байтами
+#   літералів (#$D0...), тож вивід той самий без менеджера рядків cwstring.
+#   Дорогою закрито три межі кодогенерації AnsiString: конкатенація й Copy
+#   кладуть результат у тимчасову арену рамки (зберігати його не можна -
+#   власний блок дає SetLength), конкатенація ріже дані на 231 байті (довге
+#   джерело збирається в один блок SetLength двома проходами), лічильник
+#   купи SetLength не звільняє блоків (тому блок один на файл, а не на
+#   рядок). Вивід збігається побайтово з FPC-версією: власне дерево
+#   Кісточки (17/17) і корпус ядра (parse 39/41, codegen 22/41).
+#
+# 2026-12-24 kistochka_att у замиканні: parse 16/17 -> 17/17, codegen 15/17 -> 16/17.
+#   kistochka_att.pas (асемблер AT&T з ядра) додано до власних модулів, і
+#   Кісточка дає йому і AST, і образ ELF64. Лишилася одна стіна -
+#   kistochka_kernel_report.pas (SysUtils, cwstring).
+#
+# 2026-12-22 koi8u_literals у підмножині: codegen 14/16 -> 15/16.
+#   kistochka_koi8u_literals.pas більше не тягне SysUtils/Classes: файл
+#   читається open/read/close, каталог - getdents64, аргументи -
+#   /proc/self/cmdline, вивід - без Format. Вивід збігається побайтово з
+#   попередньою FPC-версією на всьому дереві (files=201 literals=80
+#   sequences=1727). Дорогою закрито межу кодогенерації: вказівник будь-якого
+#   типу сумісний з будь-яким іншим вказівником (FPC mode), фікстура
+#   kernel_pointer_arg_types. Лишився один модуль - kernel_report (cwstring).
+# 2026-12-21 звіт перестав звинувачувати кодогенерацію: числа ті самі
+#   14/16, але причина в kernel_report інша. ceUnsupported на
+#   kistochka_codegen.pas:3525 був не стіною кодогенерації, а станом
+#   таблиці Routines: Level і ParentRoutine ставив лише прохід тіл, тож
+#   forward-оголошення, до якого виклик дійшов раніше за тіло, читало
+#   рівень запису, який лишив попередній файл у тому самому процесі.
+#   Тепер рівень ставить той, хто народжує слот; NOT_YET називає справжню
+#   межу - ceUnknownName на рядку uses (SysUtils, Classes, cwstring).
+#   Стереже tests/report_repeat.sh, фікстура kernel_forward_above.
+# 2026-12-21 звіт читає все замикання uses: codegen 11/16 -> 14/16.
+#   kistochka_kernel_report.pas брав лише перший рівень uses, тож
+#   kistochka_parser лягав у Modules ПЕРЕД kistochka_expression_parser.
+#   Шлюз uses бачить лише попередні модулі й писав ceUnknownName - звіт
+#   показував відмову кодогенерації там, де її не було. Тепер залежності
+#   вкладаються, як у драйвері (LoadModule), а імена бере NextUsedUnit,
+#   а не пошук слова "uses" у рядку (той ловив `InUses := False`).
+#   Прозріли kistochka.lpr, kistochka_selftest.pas і
+#   kistochka_resolver_selftest.pas. Лишилися ті самі дві межі -
+#   SysUtils/Classes у kernel_report і koi8u_literals; рядок NOT_YET
+#   тепер називає їх, а не байт у чужому файлі.
+# 2026-12-20 після rdtsc: codegen 10/16 -> 11/16.
+#   kistochka_ast_selftest.pas більше не тягне SysUtils: замір іде
+#   молодшими 32 бітами TSC (фікстура kernel_asm_rdtsc), а ключ
+#   --bench прибрано - він вимагав ParamCount і ParamStr. Решта
+#   відмов - це SysUtils/Classes (kernel_report, koi8u_literals,
+#   resolver_selftest, драйвер окремо).
+# 2026-12-20 після Write(PChar): codegen 10/16 - три самотести
+#   (symbols, lexer, expression) збираються, бо WriteLn більше не
+#   відмовляє на PChar-аргументі. Фікстура kernel_writeln_pchar.
+#   Лишилися лише модулі з SysUtils/Classes: ast_selftest, kernel_report,
+#   koi8u_literals (TFileStream) і resolver_selftest - це не прогалини
+#   кодогенерації, а відсутність цих RTL-модулів у Кісточки.
+#
+# 2026-12-20: самозбірка драйвера підтверджена (1/1); parse 16/16.
+#   kistochka_koi8u_literals.pas: явне читання TFileStream замість with
+#   та try..except; парсер зберігає fail-closed межу без розширення граматики.
+# 2026-12-19 після #2733: 16 файлів (15 .pas + kistochka.lpr).
+#   parse 15/16 - відмова лише в kistochka_koi8u_literals.pas (рядок 68, `with`)
+#   codegen 7/16 - усі юніти замикання проходять; драйвер і самотести ні
+#   driver 0/1 - Write і WriteLn у кодогенераторі є (kernel_write_stdout),
+#     тож WriteNodeKind більше не стіна. Стіна `for` над глобальною
+#     змінною в підпрограмі (kistochka.lpr(186,7), WriteAst) знята:
+#     фікстура kernel_for_global_counter.
+#
+# 2026-12-19 після #2742: Copy(ShortString, Index, Count) є - фікстури
+#   kernel_shortstring_copy і refuse_copy_in_expression. Стіна
+#   kistochka.lpr(227,12) `Exit(Copy(Path, 1, K))` знята. Наступна стіна:
+#   ceUnknownName, kistochka.lpr(327,3): `GetMem(Buffer, MaxSourceBytes + 2)`
+#   - вбудовані керування пам'яттю (GetMem/FreeMem/ReallocMem).
+driver=1
+parse=17
+codegen=17
+#
+# Замикання uses від kistochka.lpr (обчислено з самого файла): саме ці
+# модулі - стіна самозбірки, решта (самотести, звіти) показується окремо.
+# driver - чи збирає Кісточка власний драйвер (0/1); це головна міра.
+core=kistochka_ast.pas
+core=kistochka_lexer.pas
+core=kistochka_parser.pas
+core=kistochka_codegen.pas
+core=kistochka_expression_parser.pas

@@ -1,0 +1,12 @@
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
+program refuse_call_selector;
+
+{$mode fpc}{$H-}{$J-}
+
+var A: LongInt;
+procedure P;
+begin
+end;
+begin
+  P.A
+end.

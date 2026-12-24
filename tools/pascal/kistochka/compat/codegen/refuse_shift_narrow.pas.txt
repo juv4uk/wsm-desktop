@@ -1,0 +1,8 @@
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
+{$mode fpc}{$H-}
+program refuse_shift_narrow;
+var B: ShortInt;
+begin
+  B := 1;
+  B := B shl 7;
+end.

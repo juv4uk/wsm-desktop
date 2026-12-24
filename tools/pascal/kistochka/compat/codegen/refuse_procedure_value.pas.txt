@@ -1,0 +1,12 @@
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
+program refuse_procedure_value;
+
+{$mode fpc}{$H-}{$J-}
+
+var A: LongInt;
+procedure P;
+begin
+end;
+begin
+  A := P
+end.

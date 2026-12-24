@@ -1,0 +1,8 @@
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
+program refuse_undeclared;
+
+{$mode fpc}{$H-}{$J-}
+
+begin
+  Missing := 1
+end.

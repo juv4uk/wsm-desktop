@@ -1,0 +1,91 @@
+{
+  "schema_version": "1",
+  "updated_utc": "2026-12-18T19:40:00Z",
+  "about": "Перевірені й відкинуті гіпотези. Читати ПЕРЕД будь-якою оптимізацією: кожен запис — це вже витрачений прогін. Нічого тут не видаляти; якщо гіпотеза знову стала актуальною через зміну умов, додати новий запис із поясненням, а не переписувати старий.",
+  "entries": [
+    {
+      "id": "linear-name-search-not-the-bottleneck",
+      "date": "2026-12-18",
+      "area": "kistochka-parser",
+      "hypothesis": "FindGlobal/FindRoutine лінійні, тому на юніті з сотнями імен вони вузьке місце",
+      "verdict": "rejected",
+      "do_not_retry": true,
+      "evidence_record": "2026-12-18-kistochka-fixture-set",
+      "evidence_path": "docs/benchmarks/2026-12-18-kistochka-fixture-set.md",
+      "evidence_numbers": "200 функцій: 20 викликів = 4 мс, 2000 викликів = 31 мс, усі виклики на F0 = 30 мс. Різниця між 'шукати по 200 елементах' і 'знайти з першого' — 1 мс із 31, тобто ~3%. 400 000 порівнянь ≈ 3% часу.",
+      "what_to_do_instead": "Дивитися на вартість оператора: розбір аргументів, Emit, релокації. Час росте з кількістю операторів (825 -> 2806 рядків дає 4 -> 31 мс), а не з глибиною пошуку імен."
+    },
+    {
+      "id": "ast-print-is-not-a-parse-measure",
+      "date": "2026-12-18",
+      "area": "measurement-method",
+      "hypothesis": "Режим --ast (лише розбір) можна порівнювати з повною компіляцією, щоб виділити кодогенерацію",
+      "verdict": "rejected",
+      "do_not_retry": true,
+      "evidence_record": "2026-12-18-kistochka-fixture-set",
+      "evidence_path": "docs/benchmarks/2026-12-18-kistochka-fixture-set.md",
+      "evidence_numbers": "--ast 56 мс проти 30 мс повної компіляції: друк AST дорожчий за саму компіляцію, числа безглузді",
+      "what_to_do_instead": "Різницю розбір/кодогенерація міряти без друку: окремі збірки з лічильниками або прапорцем, що виходить після розбору без виводу."
+    },
+    {
+      "id": "gprof-unavailable-in-sandbox",
+      "date": "2026-12-18",
+      "area": "tooling",
+      "hypothesis": "Зібрати Кісточку з -pg і зняти профіль через gprof",
+      "verdict": "blocked",
+      "do_not_retry": true,
+      "evidence_record": "2026-12-18-kistochka-fixture-set",
+      "evidence_path": "docs/benchmarks/2026-12-18-kistochka-fixture-set.md",
+      "evidence_numbers": "kistochka.lpr(530,1) Error: Error while linking — немає libc6-dev у пісочниці; gprof є, FPC -pg підтримує, але лінкування падає",
+      "what_to_do_instead": "Ручні лічильники в Statement, Expression і Emit (кількість викликів + сумарний час через GetTickCount64) в окремій діагностичній збірці поза репозиторієм."
+    },
+    {
+      "id": "small-input-makes-optimization-invisible",
+      "date": "2026-12-18",
+      "area": "measurement-method",
+      "hypothesis": "На наявному наборі з 13 файлів можна виміряти покращення кодогенерації",
+      "verdict": "lesson",
+      "do_not_retry": false,
+      "evidence_record": "2026-12-18-kistochka-fixture-set",
+      "evidence_path": "docs/benchmarks/2026-12-18-kistochka-fixture-set.md",
+      "evidence_numbers": "29 мс на 13 файлів ≈ 2.2 мс/файл, з них ≈0.95 мс — запуск процесу. Зміни тонуть у шумі.",
+      "what_to_do_instead": "Спершу великий вхід: юніт на кілька тисяч рядків. Найбільший доступний — власні джерела Кісточки, але вони впираються в MaxAggregate (див. #2204)."
+    },
+    {
+      "id": "blind-fixes-without-profile-were-rolled-back",
+      "date": "2026-12-18",
+      "area": "process",
+      "hypothesis": "Можна 'полагодити' вузьке місце, не маючи профілю",
+      "verdict": "lesson",
+      "do_not_retry": true,
+      "evidence_record": "2026-12-18-kistochka-fixture-set",
+      "evidence_path": "docs/benchmarks/2026-12-18-kistochka-fixture-set.md",
+      "evidence_numbers": "У джерелі прямо: 'я в цій смузі вже тричі лагодив не те, що боліло' і правки відкочувалися",
+      "what_to_do_instead": "Правка лише після профілю або після A/B, який показує, де саме час. Немає виміру — немає правки."
+    },
+    {
+      "id": "best-time-and-median-are-different-series",
+      "date": "2026-12-18",
+      "area": "measurement-method",
+      "hypothesis": "51 мс корпусної бази можна порівнювати з пізнішими медіанами",
+      "verdict": "rejected",
+      "do_not_retry": true,
+      "evidence_record": "2026-12-18-kistochka-corpus-baseline",
+      "evidence_path": "docs/performance/KISTOCHKA-BENCHMARKS.md",
+      "evidence_numbers": "51 мс — сума найкращих часів на 3 повторах; журнал сам зазначає, що оновлений скрипт починає нову серію вимірювань",
+      "what_to_do_instead": "Тримати methodology_id різним для best-per-file і для median; не будувати тренд через межу методики."
+    },
+    {
+      "id": "ast-and-parser-inline-no-measurable-gain",
+      "date": "2026-12-19",
+      "area": "kistochka-parser",
+      "hypothesis": "`inline` на AstNewNode/AstAppendChild (kistochka_ast.pas) і Advance/Accept/Expect/AstAddToken (kistochka_parser.pas) дасть такий самий виграш, як `inline` у лексері (#2474)",
+      "verdict": "rejected",
+      "do_not_retry": true,
+      "evidence_record": "2026-12-18-kistochka-corpus-corpus",
+      "evidence_path": "docs/benchmarks/records/2026-12-18-kistochka-corpus-corpus.json",
+      "evidence_numbers": "A/B тим самим харнесом, 5 почергових пар, корпус kernel/src: база 29 345 601 нс (медіана 5 прогонів), з inline 29 269 156 нс — різниця 76 445 нс, тобто 0.26 %, і одна пара з п'яти на користь бази. Діагностична in-process збірка теж не показала зсуву: побудова AST — це обхід предків у AstAppendChild, а не накладні витрати виклику, тож inline прибирає те, чого там мало.",
+      "what_to_do_instead": "Виграш у лексері (#2474, −1.33 %) був тому, що At/Advance викликаються на кожен байт входу. У побудові AST вузьке місце — сам обхід предків (O(глибина) на вузол), і його прибирання змінює контракт перевірки циклу, тому це окреме рішення, а не мікроправка. Міряти далі лише те, що зменшує роботу, а не кількість викликів."
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
+{$mode fpc}{$H-}
+program refuse_condition_integer;
+var I: LongInt;
+begin
+  I := 1;
+  repeat I := I + 1 until I;
+end.

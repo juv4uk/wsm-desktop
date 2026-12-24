@@ -1,0 +1,15 @@
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
+program refuse_enum_type_mismatch;
+
+{$mode fpc}{$H-}{$J-}
+
+type
+  TFirst = (firstA, firstB);
+  TSecond = (secondA, secondB);
+
+var
+  First: TFirst;
+
+begin
+  First := secondB;
+end.

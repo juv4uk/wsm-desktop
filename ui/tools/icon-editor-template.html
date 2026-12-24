@@ -1,0 +1,453 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WSM — редактор системних значків 32×32</title>
+<style>
+:root{color-scheme:dark;--bg:#10151c;--panel:#18212b;--line:#354454;--text:#e8eef5;--muted:#a4b3c2;--accent:#9bd1ff;--cell:17px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 system-ui,sans-serif}
+header{padding:18px 22px 12px;border-bottom:1px solid var(--line)}
+h1{margin:0;font-size:22px;font-weight:700}
+header p{margin:5px 0 0;color:var(--muted)}
+main{display:grid;grid-template-columns:minmax(390px,1fr) minmax(290px,360px);gap:16px;padding:16px;max-width:1120px;margin:auto}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:15px;min-width:0}
+.controls{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:13px}
+label{display:grid;gap:5px;color:var(--muted);font-size:13px}
+select,button,input{font:inherit}
+select,button{color:var(--text);background:#222f3c;border:1px solid #45596d;border-radius:8px;padding:8px 10px}
+button{cursor:pointer}
+button:hover{border-color:var(--accent)}
+button:disabled{opacity:.38;cursor:not-allowed}
+.toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin:9px 0}
+.toolbar button.active{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.tool-dot{display:inline-block;width:13px;height:13px;border:1px solid #8c9bab;vertical-align:-2px;margin-right:5px}
+.tool-black{background:#000}.tool-white{background:#fff}.tool-clear{background:repeating-conic-gradient(#7d8995 0 25%,#d2d8de 0 50%) 0/8px 8px}
+#grid{display:grid;grid-template-columns:repeat(32,var(--cell));grid-template-rows:repeat(32,var(--cell));width:max-content;max-width:100%;touch-action:none;user-select:none;border:1px solid #6b7e91;background:#c6cdd4}
+.pixel{width:var(--cell);height:var(--cell);padding:0;border:0;border-radius:0;min-width:0;background-color:#fff;position:relative}
+.pixel.black{background:#080b0f}.pixel.white{background:#fff}
+.pixel.clear{background:repeating-conic-gradient(#8f9aa5 0 25%,#d4dbe1 0 50%) 0/8px 8px}
+.pixel.different:after{content:"";position:absolute;inset:1px;border:1px solid #f5c66b;pointer-events:none}
+.pixel:focus-visible{outline:2px solid #48b4ff;outline-offset:-2px;z-index:1}
+.hint{margin:9px 0 0;color:var(--muted);font-size:12px}
+.check{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:13px}
+input[type=checkbox]{accent-color:#73bdf5}
+input[type=range]{width:100%;accent-color:#73bdf5}
+.side{display:grid;align-content:start;gap:12px}
+.preview-wrap{display:grid;place-items:center;padding:15px;background:#0d1218;border:1px solid var(--line);border-radius:10px}
+#preview{display:grid;grid-template-columns:repeat(32,8px);grid-template-rows:repeat(32,8px);width:256px;height:256px}
+.preview-pixel.black{background:#080b0f}.preview-pixel.white{background:#fff}
+.preview-pixel.clear{background:repeating-conic-gradient(#8f9aa5 0 25%,#d4dbe1 0 50%) 0/8px 8px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.stat{background:#111922;border:1px solid var(--line);border-radius:8px;padding:8px}
+.stat strong{display:block;font-size:18px;font-variant-numeric:tabular-nums}
+.stat span{color:var(--muted);font-size:11px}
+.coords{display:flex;justify-content:space-between;gap:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.actions{display:flex;flex-wrap:wrap;gap:7px}
+.actions button.primary{border-color:#6faad5;background:#24405a}
+.note{font-size:12px;color:var(--muted);margin:0}
+#message{min-height:20px;color:var(--accent);font-size:12px}
+footer{max-width:1120px;margin:0 auto;padding:0 16px 20px;color:var(--muted);font-size:12px}
+@media(max-width:800px){main{grid-template-columns:1fr}.side{grid-template-columns:1fr 1fr}.side .wide{grid-column:1/-1}}
+@media(max-width:520px){main{padding:9px}.panel{padding:10px}.side{grid-template-columns:1fr}header{padding:14px}.controls{grid-template-columns:1fr 1fr}:root{--cell:min(2.65vw,17px)}}
+</style>
+</head>
+<body>
+<header>
+  <h1>WSM · редактор системних значків</h1>
+  <p>32×32 · три стани пікселя · координати зліва направо та згори вниз</p>
+</header>
+<main>
+<section class="panel">
+  <div class="controls">
+    <label>Значок<select id="icon-select"></select></label>
+    <label>Джерельний стиль<select id="style-select"><option value="flat">Плаский</option><option value="mixed">З дизерингом</option></select></label>
+  </div>
+  <div class="toolbar" aria-label="Інструмент малювання">
+    <button type="button" class="palette active" data-pixel="#" title="Чорний піксель"><span class="tool-dot tool-black"></span>Чорний</button>
+    <button type="button" class="palette" data-pixel="." title="Білий піксель"><span class="tool-dot tool-white"></span>Білий</button>
+    <button type="button" class="palette" data-pixel=" " title="Прозорий піксель"><span class="tool-dot tool-clear"></span>Прозорий</button>
+  </div>
+  <div class="toolbar">
+    <button id="undo" type="button" disabled>↶ Назад</button>
+    <button id="redo" type="button" disabled>↷ Вперед</button>
+    <button id="fill" type="button">Заповнити</button>
+    <button id="reset" type="button">Повернути джерело</button>
+    <label class="check"><input id="diff-toggle" type="checkbox"> Показати відмінності стилів</label>
+  </div>
+  <div id="grid" role="grid" aria-label="Сітка 32 на 32 пікселі"></div>
+  <p class="hint">Натисни або проведи вказівником по сітці, щоб малювати. Клавіатура: Tab до сітки, стрілки — переміщення, Enter або Пробіл — намалювати.</p>
+</section>
+<aside class="side">
+  <section class="panel">
+    <h2 style="margin:0 0 10px;font-size:16px">Збільшений результат</h2>
+    <div class="preview-wrap"><div id="preview" role="img" aria-label="Попередній перегляд значка"></div></div>
+    <div class="coords" style="margin-top:10px"><span id="coord">x: — · y: —</span><span id="pixel-value">—</span></div>
+  </section>
+  <section class="panel">
+    <h2 style="margin:0 0 10px;font-size:16px">Пікселі</h2>
+    <div class="stats">
+      <div class="stat"><strong id="black-count">0</strong><span>чорні</span></div>
+      <div class="stat"><strong id="white-count">0</strong><span>білі</span></div>
+      <div class="stat"><strong id="clear-count">0</strong><span>прозорі</span></div>
+    </div>
+    <p class="note" id="change-count" style="margin-top:10px">Змінено: 0 · від джерела</p>
+  </section>
+  <section class="panel wide">
+    <label>Масштаб сітки <input id="zoom" type="range" min="9" max="24" value="17"></label>
+    <div class="actions" style="margin-top:12px">
+      <button id="import" type="button">Відкрити .txt</button>
+      <input id="import-file" type="file" accept=".txt,text/plain" hidden>
+      <button class="primary" id="download" type="button">Зберегти .txt</button>
+      <button id="copy" type="button">Копіювати сітку</button>
+    </div>
+    <p class="note" style="margin-top:9px">Файл містить 32 рядки по 32 символи: # чорний, . білий, пробіл прозорий.</p>
+    <p id="message" role="status" aria-live="polite"></p>
+  </section>
+</aside>
+</main>
+<footer>Редактор працює локально без мережі. Зміни залишаються в пам’яті сторінки; вихідні генератор і Pascal include не змінюються.</footer>
+
+<script id="icon-data" type="application/json">__ICON_DATA__</script>
+<script>
+(() => {
+  "use strict";
+  const icons = JSON.parse(document.getElementById("icon-data").textContent);
+  const $ = (id) => document.getElementById(id);
+  const iconSelect = $("icon-select");
+  const styleSelect = $("style-select");
+  const grid = $("grid");
+  const preview = $("preview");
+  const message = $("message");
+  const paletteButtons = [...document.querySelectorAll(".palette")];
+  const drafts = new Map();
+  let iconIndex = 0;
+  let style = "flat";
+  let selectedPixel = "#";
+  let pixels = [];
+  let history = [];
+  let historyIndex = 0;
+  let drawing = false;
+  let strokeChanged = false;
+
+  const clone = (rows) => rows.map((row) => row.split(""));
+  const toRows = (matrix) => matrix.map((row) => row.join(""));
+  const draftKey = () => String(iconIndex) + ":" + style;
+  const sourceRows = () => icons[iconIndex][style];
+  const oppositeRows = () => icons[iconIndex][style === "flat" ? "mixed" : "flat"];
+  const cloneSource = () => clone(sourceRows());
+
+  function announce(text) { message.textContent = text; }
+  function pixelName(value) {
+    return value === "#" ? "чорний" : value === "." ? "білий" : "прозорий";
+  }
+  function cellClass(value) {
+    return value === "#" ? "black" : value === "." ? "white" : "clear";
+  }
+  function setPalette(value) {
+    selectedPixel = value;
+    paletteButtons.forEach((button) => {
+      button.classList.toggle("active", button.dataset.pixel === value);
+    });
+  }
+  function saveDraft() { drafts.set(draftKey(), toRows(pixels)); }
+  function countChanges() {
+    const base = sourceRows();
+    let changed = 0;
+    for (let y = 0; y < 32; y++) {
+      for (let x = 0; x < 32; x++) if (pixels[y][x] !== base[y][x]) changed++;
+    }
+    return changed;
+  }
+  function updateStats() {
+    const counts = {"#":0, ".":0, " ":0};
+    pixels.forEach((row) => row.forEach((pixel) => counts[pixel]++));
+    $("black-count").textContent = counts["#"];
+    $("white-count").textContent = counts["."];
+    $("clear-count").textContent = counts[" "];
+    $("change-count").textContent = "Змінено: " + countChanges() + " · від джерела";
+    $("undo").disabled = historyIndex <= 0;
+    $("redo").disabled = historyIndex >= history.length - 1;
+  }
+  function render() {
+    const different = $("diff-toggle").checked;
+    const compare = oppositeRows();
+    grid.replaceChildren();
+    preview.replaceChildren();
+    const gridFragment = document.createDocumentFragment();
+    const previewFragment = document.createDocumentFragment();
+    for (let y = 0; y < 32; y++) {
+      for (let x = 0; x < 32; x++) {
+        const value = pixels[y][x];
+        const cell = document.createElement("button");
+        cell.type = "button";
+        cell.className = "pixel " + cellClass(value);
+        cell.dataset.x = x;
+        cell.dataset.y = y;
+        cell.tabIndex = x === 0 && y === 0 ? 0 : -1;
+        cell.setAttribute("role", "gridcell");
+        cell.setAttribute("aria-label", "x " + x + ", y " + y + ": " + pixelName(value));
+        cell.title = "x=" + x + ", y=" + y + " · " + pixelName(value);
+        if (different && value !== compare[y][x]) cell.classList.add("different");
+        gridFragment.appendChild(cell);
+
+        const previewCell = document.createElement("span");
+        previewCell.className = "preview-pixel " + cellClass(value);
+        previewFragment.appendChild(previewCell);
+      }
+    }
+    grid.appendChild(gridFragment);
+    preview.appendChild(previewFragment);
+    updateStats();
+  }
+  function resetHistory() {
+    history = [toRows(pixels)];
+    historyIndex = 0;
+    updateStats();
+  }
+  function loadSelection() {
+    const stored = drafts.get(draftKey());
+    pixels = stored ? clone(stored) : cloneSource();
+    if (!stored) drafts.set(draftKey(), toRows(pixels));
+    resetHistory();
+    render();
+  }
+  function beginStroke() {
+    if (drawing) return;
+    drawing = true;
+    strokeChanged = false;
+  }
+  function paintCell(cell) {
+    const x = Number(cell.dataset.x);
+    const y = Number(cell.dataset.y);
+    if (pixels[y][x] === selectedPixel) return;
+    pixels[y][x] = selectedPixel;
+    strokeChanged = true;
+    cell.className = "pixel " + cellClass(selectedPixel);
+    if ($("diff-toggle").checked && selectedPixel !== oppositeRows()[y][x]) {
+      cell.classList.add("different");
+    }
+    cell.setAttribute("aria-label", "x " + x + ", y " + y + ": " + pixelName(selectedPixel));
+    cell.title = "x=" + x + ", y=" + y + " · " + pixelName(selectedPixel);
+    preview.children[y * 32 + x].className = "preview-pixel " + cellClass(selectedPixel);
+    updateStats();
+    saveDraft();
+  }
+  function finishStroke() {
+    if (!drawing) return;
+    drawing = false;
+    if (strokeChanged) {
+      history = history.slice(0, historyIndex + 1);
+      history.push(toRows(pixels));
+      if (history.length > 100) history.shift();
+      historyIndex = history.length - 1;
+      updateStats();
+    }
+  }
+  function restoreHistory(index) {
+    if (index < 0 || index >= history.length) return;
+    pixels = clone(history[index]);
+    historyIndex = index;
+    saveDraft();
+    render();
+  }
+
+  grid.addEventListener("pointerdown", (event) => {
+    const cell = event.target.closest(".pixel");
+    if (!cell) return;
+    event.preventDefault();
+    beginStroke();
+    paintCell(cell);
+  });
+  grid.addEventListener("pointerover", (event) => {
+    if (!drawing) return;
+    const cell = event.target.closest(".pixel");
+    if (cell) paintCell(cell);
+  });
+  grid.addEventListener("click", (event) => {
+    if (event.detail !== 0) return;
+    const cell = event.target.closest(".pixel");
+    if (!cell) return;
+    beginStroke();
+    paintCell(cell);
+    finishStroke();
+  });
+  grid.addEventListener("keydown", (event) => {
+    const current = event.target.closest(".pixel");
+    if (!current) return;
+    const x = Number(current.dataset.x);
+    const y = Number(current.dataset.y);
+    let nextX = x;
+    let nextY = y;
+    if (event.key === "ArrowLeft") nextX--;
+    else if (event.key === "ArrowRight") nextX++;
+    else if (event.key === "ArrowUp") nextY--;
+    else if (event.key === "ArrowDown") nextY++;
+    else return;
+    nextX = Math.max(0, Math.min(31, nextX));
+    nextY = Math.max(0, Math.min(31, nextY));
+    if (nextX === x && nextY === y) return;
+    event.preventDefault();
+    const next = grid.querySelector(
+      '.pixel[data-x="' + nextX + '"][data-y="' + nextY + '"]'
+    );
+    if (!next) return;
+    current.tabIndex = -1;
+    next.tabIndex = 0;
+    next.focus();
+    $("coord").textContent = "x: " + nextX + " · y: " + nextY;
+    $("pixel-value").textContent = pixelName(pixels[nextY][nextX]);
+  });
+  grid.addEventListener("pointermove", (event) => {
+    // elementFromPoint follows the physical pointer even while touch/pen
+    // implicitly captures pointer events on the original cell.
+    const target = document.elementFromPoint(event.clientX, event.clientY);
+    const cell = target && target.closest(".pixel");
+    if (!cell || !grid.contains(cell)) return;
+    if (drawing) paintCell(cell);
+    const x = Number(cell.dataset.x);
+    const y = Number(cell.dataset.y);
+    $("coord").textContent = "x: " + x + " · y: " + y;
+    $("pixel-value").textContent = pixelName(pixels[y][x]);
+  });
+  grid.addEventListener("pointerleave", () => {
+    $("coord").textContent = "x: — · y: —";
+    $("pixel-value").textContent = "—";
+  });
+  window.addEventListener("pointerup", finishStroke);
+  window.addEventListener("pointercancel", finishStroke);
+
+  paletteButtons.forEach((button) => {
+    button.addEventListener("click", () => setPalette(button.dataset.pixel));
+  });
+  iconSelect.addEventListener("change", () => {
+    saveDraft();
+    iconIndex = Number(iconSelect.value);
+    loadSelection();
+    announce("Вибрано: " + icons[iconIndex].name);
+  });
+  styleSelect.addEventListener("change", () => {
+    saveDraft();
+    style = styleSelect.value;
+    loadSelection();
+    announce(style === "flat" ? "Плаский стиль" : "Стиль із дизерингом");
+  });
+  $("diff-toggle").addEventListener("change", render);
+  $("undo").addEventListener("click", () => restoreHistory(historyIndex - 1));
+  $("redo").addEventListener("click", () => restoreHistory(historyIndex + 1));
+  $("fill").addEventListener("click", () => {
+    const before = toRows(pixels);
+    pixels = Array.from({length:32}, () => Array(32).fill(selectedPixel));
+    if (before.some((row, y) => row !== pixels[y].join(""))) {
+      history = history.slice(0, historyIndex + 1);
+      history.push(toRows(pixels));
+      historyIndex = history.length - 1;
+      if (history.length > 100) { history.shift(); historyIndex--; }
+      saveDraft();
+      render();
+    }
+  });
+  $("reset").addEventListener("click", () => {
+    pixels = cloneSource();
+    saveDraft();
+    resetHistory();
+    render();
+    announce("Поточний ескіз повернуто до джерела.");
+  });
+  $("zoom").addEventListener("input", (event) => {
+    document.documentElement.style.setProperty("--cell", event.target.value + "px");
+  });
+
+  function parseTextGrid(raw) {
+    const normalized = String(raw).replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n");
+    const rows = normalized.split("\n");
+    if (rows[rows.length - 1] === "") rows.pop();
+    if (rows.length !== 32) {
+      throw new Error("потрібно рівно 32 рядки, отримано " + rows.length);
+    }
+    for (let y = 0; y < 32; y++) {
+      if (rows[y].length !== 32) {
+        throw new Error("рядок " + (y + 1) + " має " + rows[y].length + " символів замість 32");
+      }
+      if (!/^[#. ]{32}$/.test(rows[y])) {
+        throw new Error("рядок " + (y + 1) + " містить невідомий символ");
+      }
+    }
+    return rows.map((row) => row.split(""));
+  }
+
+  function exportText() { return toRows(pixels).join("\n") + "\n"; }
+  $("import").addEventListener("click", () => $("import-file").click());
+  $("import-file").addEventListener("change", async (event) => {
+    const file = event.target.files && event.target.files[0];
+    if (!file) return;
+    try {
+      const imported = parseTextGrid(await file.text());
+      const importedRows = toRows(imported);
+      if (importedRows.join("\n") === toRows(pixels).join("\n")) {
+        announce("Матриця вже збігається з поточним ескізом.");
+        return;
+      }
+      history = history.slice(0, historyIndex + 1);
+      history.push(importedRows);
+      if (history.length > 100) history.shift();
+      historyIndex = history.length - 1;
+      pixels = imported;
+      saveDraft();
+      render();
+      announce("Матрицю 32×32 імпортовано.");
+    } catch (error) {
+      announce("Не вдалося імпортувати: " + error.message);
+    } finally {
+      event.target.value = "";
+    }
+  });
+  $("download").addEventListener("click", () => {
+    const blob = new Blob([exportText()], {type:"text/plain;charset=utf-8"});
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    const slug = icons[iconIndex].name.toLowerCase()
+      .replace(/[^a-zа-яіїєґ0-9]+/giu, "-").replace(/^-|-$/g, "");
+    anchor.href = url;
+    anchor.download = "wsm-icon-" + slug + "-" + style + ".txt";
+    anchor.click();
+    URL.revokeObjectURL(url);
+    announce("Сітку збережено у текстовий файл.");
+  });
+  $("copy").addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(exportText());
+      announce("Сітку скопійовано.");
+    } catch (_) {
+      const area = document.createElement("textarea");
+      area.value = exportText();
+      document.body.appendChild(area);
+      area.select();
+      const ok = document.execCommand("copy");
+      area.remove();
+      announce(ok ? "Сітку скопійовано." : "Браузер не дозволив копіювання.");
+    }
+  });
+
+  icons.forEach((icon, index) => {
+    const option = document.createElement("option");
+    option.value = index;
+    option.textContent = icon.name + (icon.mixed_differs ? " · стилі різняться" : " · однакові стилі");
+    iconSelect.appendChild(option);
+  });
+  loadSelection();
+
+  window.addEventListener("keydown", (event) => {
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "z") {
+      event.preventDefault();
+      restoreHistory(historyIndex + (event.shiftKey ? 1 : -1));
+    } else if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "y") {
+      event.preventDefault();
+      restoreHistory(historyIndex + 1);
+    }
+  });
+})();
+</script>
+</body>
+</html>

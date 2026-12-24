@@ -1,0 +1,7 @@
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
+{$mode fpc}{$H-}
+program refuse_const_write;
+const N = 3;
+begin
+  N := 4;
+end.

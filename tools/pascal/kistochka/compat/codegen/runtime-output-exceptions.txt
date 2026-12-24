@@ -1,0 +1,3 @@
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
+# Fixture stream FPC-pattern Kistochka-pattern. These are exact, checked exceptions.
+divide_by_zero stderr runtime-error-200 empty

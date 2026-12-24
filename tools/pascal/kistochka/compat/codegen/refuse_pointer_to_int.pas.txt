@@ -1,0 +1,8 @@
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
+{$mode fpc}{$H-}
+program refuse_pointer_to_int;
+var I: LongInt; P: ^LongInt;
+begin
+  P := @I;
+  I := P;
+end.

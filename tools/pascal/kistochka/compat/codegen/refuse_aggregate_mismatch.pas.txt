@@ -1,0 +1,8 @@
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
+{$mode fpc}{$H-}
+program refuse_aggregate_mismatch;
+type TA = record X: LongInt; end; TB = record X: LongInt; end;
+var A: TA; B: TB;
+begin
+  A := B;
+end.

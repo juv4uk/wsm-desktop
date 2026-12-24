@@ -1,0 +1,68 @@
+{
+  "schema_version": "1",
+  "id": "2026-12-18-kistochka-corpus-parse",
+  "date_utc": "2026-12-18T18:40:00Z",
+  "series": "kistochka-corpus",
+  "methodology_id": "corpus-parse-v1",
+  "subject": "kistochka",
+  "status": "partial",
+  "commit": "3045632edd01528c7ed2c2f8ddbb1dcdb06ec074",
+  "ci": null,
+  "environment": {
+    "runner": "пісочниця агента",
+    "arch": "x86_64",
+    "os": "linux",
+    "cpu": "1 vCPU",
+    "virtualization": "container",
+    "frequency_pinned": false,
+    "notes": "Не GitHub runner: абсолютні мс не порівнювати з прогонами на іншому залізі"
+  },
+  "toolchain": {
+    "compiler": "Кісточка, зібрана FPC 3.3.1",
+    "compiler_build": "CI-артефакт fpc-binaries 17256215748",
+    "flags": "-CX -XX -Xs"
+  },
+  "workload": {
+    "name": "розбір корпусу ядра (лише розбір, без кодогенерації)",
+    "corpus": "kernel/src/*.pas",
+    "files": 28,
+    "command": "kistochka --diag <файл>"
+  },
+  "params": {
+    "repetitions": 5,
+    "aggregation": "median",
+    "discarded_first_run": true
+  },
+  "results": [
+    { "metric": "total_median_ms", "value": 13.0, "unit": "ms", "stat": "median", "state": "measured", "note": "5 виміряних повторів, усі 13; перший прогрівний дав 15" },
+    { "metric": "files_accepted", "value": 25.0, "unit": "files", "stat": "total", "state": "measured", "note": "з 28" }
+  ],
+  "quality": {
+    "files_total": 28,
+    "files_accepted": 25,
+    "files_stable": 25,
+    "rejected": [
+      "wsm.entry.pas — розбір відмовлено",
+      "wsm.power.pas — розбір відмовлено",
+      "wsm.power_x86_64.pas — розбір відмовлено"
+    ],
+    "noise": null
+  },
+  "comparability": {
+    "comparable_with": [],
+    "not_comparable_reason": "Лише розбір (--diag), медіана з 5 повторів. Не порівнювати з best-per-file (51 мс) і з повною компіляцією: інша робота, інше агрегування."
+  },
+  "raw": {
+    "path": "docs/benchmarks/2026-12-18-kistochka-corpus-parse-raw.txt",
+    "sha256": "5176356820f3f7936ddf493a97d804b61a8b345b2feca8583fa0f57231f08ce2",
+    "facts": { "files": "28", "accepted": "25", "total_ms": "13", "runs": "5" }
+  },
+  "provenance": {
+    "reconstructed": false,
+    "source_paths": ["docs/benchmarks/2026-12-18-kistochka-corpus-parse-raw.txt"],
+    "confidence": "high",
+    "notes": "Вимір зроблено бінарником з CI-артефакту, тобто тією ж збіркою, що в CI, але в іншому середовищі."
+  },
+  "conclusion": "Розбір корпусу: 25 з 28 файлів, медіана 13 мс на весь корпус. Три файли не розбираються: wsm.entry.pas, wsm.power.pas, wsm.power_x86_64.pas.",
+  "next_action": "Повна кодогенерація корпусу — 0 з 28: -o відмовляє на 'unit ...;', тобто unit як ціль кодогенерації не підтримується. Це і є стіна самозбірки."
+}

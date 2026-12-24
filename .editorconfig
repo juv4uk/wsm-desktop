@@ -1,0 +1,43 @@
+root = true
+
+[*]
+charset = unset
+end_of_line = lf
+insert_final_newline = true
+indent_style = space
+indent_size = 4
+
+[Makefile]
+indent_style = tab
+
+[*.scm]
+indent_size = 2
+
+# EditorConfig has no KOI8-U charset value. Do not silently force UTF-8 on WSM-native files.
+# UTF-8 is explicit only for the following external/tooling islands.
+[*.yml]
+charset = utf-8
+
+[*.json]
+charset = utf-8
+
+[*.html]
+charset = utf-8
+
+[*.ps1]
+charset = utf-8-bom
+
+[*.ld]
+charset = utf-8
+
+[*.modconfig]
+charset = utf-8
+
+[LICENSE.uk.md]
+charset = utf-8
+
+[ui/fp/uk-ide.tsv]
+charset = utf-8
+
+[docs/audit/2026-12-20-static-audit.md]
+charset = utf-8

@@ -1,0 +1,11 @@
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
+{$mode fpc}{$H-}
+program refuse_var_type_mismatch;
+var B: Byte;
+procedure P(var X: LongInt);
+begin
+  X := 1;
+end;
+begin
+  P(B);
+end.

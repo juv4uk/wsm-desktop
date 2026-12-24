@@ -1,0 +1,11 @@
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
+program refuse_const_assign;
+
+{$mode fpc}{$H-}{$J-}
+
+procedure P(const A: LongInt);
+begin
+  A := 1
+end;
+begin
+end.

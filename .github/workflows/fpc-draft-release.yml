@@ -1,0 +1,453 @@
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
+name: Чернетка релізу FPC UEFI preview
+
+on:
+  workflow_run:
+    workflows:
+      - "Free Pascal build"
+    types:
+      - completed
+    branches:
+      - main
+  workflow_dispatch:
+    inputs:
+      source_run_id:
+        description: "ID завершеного Free Pascal build прогону на main"
+        required: true
+        type: string
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  draft-release:
+    if: ${{ (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success') }}
+    name: Перевірити точний ISO/QEMU доказ і створити Draft Release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - name: Set FPC-only command path
+        shell: bash
+        run: |
+          set -euo pipefail
+          deny_dir="$RUNNER_TEMP/wsm-fpc-only-bin"
+          mkdir -p "$deny_dir"
+          cat > "$deny_dir/deny-python" <<'SH'
+          #!/bin/sh
+          printf 'WSM FPC-only runner policy: blocked command: %s\n' "${0##*/}" >&2
+          exit 126
+          SH
+          chmod 0755 "$deny_dir/deny-python"
+          py=py''thon
+          pypy=py''py
+          pip=p''ip
+          for name in "$py" "${py}2" "${py}3" "${py}2-config" "${py}3-config" "$pypy" "${pypy}2" "${pypy}3" "$pip" "${pip}2" "${pip}3"; do
+            ln -sf deny-python "$deny_dir/$name"
+          done
+          for suffix in 8 9 10 11 12 13 14; do
+            ln -sf deny-python "$deny_dir/${py}3.$suffix"
+            ln -sf deny-python "$deny_dir/${pip}3.$suffix"
+          done
+          for suffix in 9 10 11; do
+            ln -sf deny-python "$deny_dir/${pypy}3.$suffix"
+          done
+          export PATH="$deny_dir:$PATH"
+          for name in "$py" "${py}3" "${py}3.14" "${pypy}3.11" "$pip" "${pip}3.14"; do
+            command -v "$name" >/dev/null
+            set +e
+            "$name" --version >/dev/null 2>&1
+            status=$?
+            set -e
+            test "$status" -eq 126 || {
+              printf 'FPC-ONLY-RUNNER-FAIL command=%s status=%s\n' "$name" "$status" >&2
+              exit 1
+            }
+          done
+          printf '%s\n' "$deny_dir" >> "$GITHUB_PATH"
+          echo 'FPC-ONLY-RUNNER-PASS aliases locked'
+      - name: Перевірити вихідний FPC build та QEMU acceptance
+        id: source
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_RUN_ID: ${{ github.event.workflow_run.id || inputs.source_run_id }}
+        run: |
+          set -euo pipefail
+          [[ "$SOURCE_RUN_ID" =~ ^[0-9]+$ ]] || {
+            echo "::error::source_run_id має містити лише цифри"
+            exit 1
+          }
+
+          run_json="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN_ID")"
+          workflow_path="$(jq -r '.path // empty' <<< "$run_json")"
+          event="$(jq -r '.event // empty' <<< "$run_json")"
+          branch="$(jq -r '.head_branch // empty' <<< "$run_json")"
+          status="$(jq -r '.status // empty' <<< "$run_json")"
+          conclusion="$(jq -r '.conclusion // empty' <<< "$run_json")"
+          source_commit="$(jq -r '.head_sha // empty' <<< "$run_json")"
+
+          [[ "$workflow_path" == ".github/workflows/fpc-build.yml" ]] || {
+            echo "::error::Джерело не є .github/workflows/fpc-build.yml"
+            exit 1
+          }
+          [[ "$event" == "push" && "$branch" == "main" ]] || {
+            echo "::error::Дозволено лише push-прогін гілки main"
+            exit 1
+          }
+          [[ "$status" == "completed" ]] || {
+            echo "::error::Вихідний CI-прогін ще не завершено"
+            exit 1
+          }
+          [[ "$conclusion" == "success" ]] || {
+            echo "::error::Джерельний FPC-прогін має завершитися success; отримано: $conclusion"
+            exit 1
+          }
+          [[ "$source_commit" =~ ^[0-9a-f]{40}$ ]] || {
+            echo "::error::GitHub не повернув повний SHA вихідного коміту"
+            exit 1
+          }
+
+          # Пізніший push у main не повинен знецінювати доказ для попереднього
+          # коміту, якщо цей коміт досі входить до main.
+          compare_json="$(gh api "repos/$GITHUB_REPOSITORY/compare/$source_commit...main")"
+          compare_status="$(jq -r '.status // empty' <<< "$compare_json")"
+          [[ "$compare_status" == "ahead" || "$compare_status" == "identical" ]] || {
+            echo "::error::Джерельний коміт більше не є предком поточного main"
+            exit 1
+          }
+
+          jobs_json="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN_ID/jobs?per_page=100")"
+          build_job="$(jq -c '[.jobs[]? | select(.name == "Compile Pascal programs with FPC 3.3.1")][0] // empty' <<< "$jobs_json")"
+          qemu_job="$(jq -c '[.jobs[]? | select(.name == "OVMF/QEMU ISO acceptance (CD-ROM + TCG)")][0] // empty' <<< "$jobs_json")"
+          [[ -n "$build_job" ]] || {
+            echo "::error::Не знайдено обов’язкову FPC build job"
+            exit 1
+          }
+          [[ -n "$qemu_job" ]] || {
+            echo "::error::Не знайдено незалежну OVMF/QEMU acceptance job"
+            exit 1
+          }
+          [[ "$(jq -r '.conclusion // empty' <<< "$build_job")" == "success" ]] || {
+            echo "::error::FPC build job не завершилася успішно"
+            exit 1
+          }
+          [[ "$(jq -r '.conclusion // empty' <<< "$qemu_job")" == "success" ]] || {
+            echo "::error::ISO/QEMU acceptance job не завершилася успішно"
+            exit 1
+          }
+
+          require_step() {
+            local job_json="$1"
+            local step_name="$2"
+            jq -e --arg step "$step_name" \
+              'any(.steps[]?; .name == $step and .conclusion == "success")' \
+              <<< "$job_json" >/dev/null || {
+                echo "::error::Обов’язковий крок не пройшов: $step_name"
+                exit 1
+              }
+          }
+
+          for step in \
+            "Enforce FPC/Bash-only hosted runner commands" \
+            "Install pinned Free Pascal toolchain" \
+            "Build every program" \
+            "Fetch checksum-pinned FPC x86_64-embedded" \
+            "Compile the shared UI dependency boundary for x86_64-embedded" \
+            "Compile Ukrainian Pascal projection with pinned FPC 3.3.1" \
+            "Compile and link freestanding K0 UEFI image" \
+            "Package the compiled K0 as a UEFI El Torito ISO" \
+            "Upload ISO package for independent QEMU acceptance"; do
+            require_step "$build_job" "$step"
+          done
+
+          for step in \
+            "Verify the exact ISO artifact and its provenance" \
+            "Boot that ISO through OVMF/TCG and run kernel acceptance" \
+            "Require complete ISO boot evidence" \
+            "Upload ISO boot evidence"; do
+            require_step "$qemu_job" "$step"
+          done
+
+          iso_artifact="wsm-fpc-iso-$SOURCE_RUN_ID"
+          qemu_artifact="wsm-qemu-iso-acceptance-$SOURCE_RUN_ID"
+          artifacts_json="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN_ID/artifacts?per_page=100")"
+          jq -e --arg name "$iso_artifact" \
+            'any(.artifacts[]?; .name == $name and .expired == false)' \
+            <<< "$artifacts_json" >/dev/null || {
+              echo "::error::ISO artifact відсутній або прострочений: $iso_artifact"
+              exit 1
+            }
+          jq -e --arg name "$qemu_artifact" \
+            'any(.artifacts[]?; .name == $name and .expired == false)' \
+            <<< "$artifacts_json" >/dev/null || {
+              echo "::error::QEMU evidence artifact відсутній або прострочений: $qemu_artifact"
+              exit 1
+            }
+
+          short_commit="$(printf '%s' "$source_commit" | cut -c1-12)"
+          printf 'source_commit=%s\n' "$source_commit" >> "$GITHUB_OUTPUT"
+          printf 'source_run_id=%s\n' "$SOURCE_RUN_ID" >> "$GITHUB_OUTPUT"
+          printf 'source_run_url=%s\n' "$(jq -r '.html_url // empty' <<< "$run_json")" >> "$GITHUB_OUTPUT"
+          printf 'run_conclusion=%s\n' "$conclusion" >> "$GITHUB_OUTPUT"
+          printf 'iso_artifact_name=%s\n' "$iso_artifact" >> "$GITHUB_OUTPUT"
+          printf 'qemu_artifact_name=%s\n' "$qemu_artifact" >> "$GITHUB_OUTPUT"
+          # Час джерельного коміту (UTC) - окремо від часу збірки: у нотатках він
+          # подається як є, з двокрапками, і не підміняє момент збірки ISO.
+          commit_json="$(gh api "repos/$GITHUB_REPOSITORY/commits/$source_commit")"
+          commit_utc="$(jq -r '.commit.committer.date // empty' <<< "$commit_json")"
+          [[ "$commit_utc" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$ ]] || {
+            echo "::error::Не вдалося отримати UTC-час джерельного коміту: $commit_utc"
+            exit 1
+          }
+
+          # Сторінка релізів упорядковує чернетки за назвою тега, тому в тезі спершу
+          # час коміту (стабільний для повторного запуску), а вже потім SHA. Префікс
+          # "wsm-uefi-" стоїть вище за старі теги "wsm-fpc-uefi-preview-<sha>".
+          commit_stamp="${commit_utc:0:10}-${commit_utc:11:2}${commit_utc:14:2}"
+          printf 'release_tag=wsm-uefi-%s-%s\n' "$commit_stamp" "$short_commit" >> "$GITHUB_OUTPUT"
+          printf 'release_title=WSM UEFI preview %s %s:%s UTC (%s)\n' "${commit_utc:0:10}" \
+            "${commit_utc:11:2}" "${commit_utc:14:2}" "$short_commit" >> "$GITHUB_OUTPUT"
+
+          # Ім'я ISO несе час, коли ISO справді зібрано й завантажено артефактом
+          # (artifacts[].created_at), а не час коміту: інакше на файлі стоїть
+          # момент, коли зроблено коміт, і він не збігається з часом збірки.
+          built_utc="$(jq -r --arg name "$iso_artifact" \
+            '.artifacts[]? | select(.name == $name) | .created_at' <<< "$artifacts_json")"
+          [[ "$built_utc" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$ ]] || {
+            echo "::error::Не вдалося отримати UTC-час збірки ISO: $built_utc"
+            exit 1
+          }
+          iso_stamp="${built_utc:0:10}T${built_utc:11:2}-${built_utc:14:2}-${built_utc:17:2}Z"
+          printf 'iso_stamp=%s\n' "$iso_stamp" >> "$GITHUB_OUTPUT"
+          printf 'iso_built_utc=%s\n' "$built_utc" >> "$GITHUB_OUTPUT"
+          printf 'source_commit_utc=%s\n' "$commit_utc" >> "$GITHUB_OUTPUT"
+          printf 'iso_asset_name=wsm-fpc-uefi-preview-%s.iso\n' "$iso_stamp" >> "$GITHUB_OUTPUT"
+          echo "Пройшли FPC build і незалежний OVMF/QEMU acceptance для $source_commit"
+
+      - name: Завантажити ISO artifact з точного CI-прогону
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: ${{ steps.source.outputs.iso_artifact_name }}
+          run-id: ${{ steps.source.outputs.source_run_id }}
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/wsm-fpc-iso
+
+      - name: Завантажити QEMU evidence з того самого CI-прогону
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: ${{ steps.source.outputs.qemu_artifact_name }}
+          run-id: ${{ steps.source.outputs.source_run_id }}
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/wsm-qemu-iso-evidence
+
+      - name: Перевірити ISO, provenance, QEMU та framebuffer докази
+        id: artifact
+        env:
+          SOURCE_COMMIT: ${{ steps.source.outputs.source_commit }}
+        run: |
+          set -euo pipefail
+          iso_dir="$RUNNER_TEMP/wsm-fpc-iso"
+          evidence_dir="$RUNNER_TEMP/wsm-qemu-iso-evidence"
+          iso="$iso_dir/wsm-fpc-uefi-preview.iso"
+          manifest="$iso_dir/manifest.txt"
+          checksums="$iso_dir/SHA256SUMS"
+          report="$iso_dir/eltorito-report.txt"
+          acceptance="$evidence_dir/acceptance.txt"
+          serial="$evidence_dir/serial.log"
+          command="$evidence_dir/qemu.command"
+          frame="$evidence_dir/frame.ppm"
+
+          for file in "$iso" "$manifest" "$checksums" "$report" \
+                      "$acceptance" "$serial" "$command" "$frame"; do
+            test -s "$file" || {
+              echo "::error::Відсутній або порожній доказ: $file"
+              exit 1
+            }
+          done
+
+          (cd "$iso_dir" && sha256sum --check SHA256SUMS)
+          manifest_commit="$(sed -n 's/^source_commit=//p' "$manifest")"
+          manifest_sha="$(sed -n 's/^iso_sha256=//p' "$manifest")"
+          manifest_size="$(sed -n 's/^iso_size_bytes=//p' "$manifest")"
+          actual_sha="$(sha256sum "$iso" | sed -n 's/ .*//p')"
+          actual_size="$(stat -c '%s' "$iso")"
+
+          [[ "$manifest_commit" == "$SOURCE_COMMIT" ]] || {
+            echo "::error::source_commit у manifest не збігається з вихідним CI"
+            exit 1
+          }
+          [[ "$manifest_sha" == "$actual_sha" ]] || {
+            echo "::error::iso_sha256 у manifest не збігається з ISO"
+            exit 1
+          }
+          [[ "$manifest_size" == "$actual_size" ]] || {
+            echo "::error::iso_size_bytes у manifest не збігається з ISO"
+            exit 1
+          }
+          grep -Fxq 'format=ISO9660' "$manifest"
+          grep -Fxq 'boot=UEFI-El-Torito-EFI-no-emulation' "$manifest"
+          grep -Fxq 'architecture=x86_64' "$manifest"
+          grep -Eiq 'UEFI|EFI' "$report"
+
+          grep -Fxq "source_commit=$SOURCE_COMMIT" "$acceptance"
+          grep -Fxq 'boot_media=cdrom-iso' "$acceptance"
+          grep -Fxq "image_sha256=$actual_sha" "$acceptance"
+          grep -Fxq 'qemu_acceleration=tcg,thread=single' "$acceptance"
+          grep -Fxq 'acceptance_result=PASS' "$acceptance"
+          grep -Fxq 'frame_golden=PASS' "$acceptance"
+          grep -Fq -- '-cdrom' "$command"
+          # Bash printf %q escapes the comma in the recorded command.
+          grep -Fq -- '-accel tcg\,thread=single' "$command"
+
+          for marker in \
+            "UEFI QEMU DVD-ROM" \
+            "WSM-K0 FRAME status=ok" \
+            "WSM-K1 EXCEPTIONS=READY" \
+            "WSM-K1 TIMER=PASS" \
+            "WSM-K1 INPUT=READY" \
+            "WSM-WM MOVED" \
+            "WSM-WM MENU sel=1" \
+            "WSM-EXCEPTION vector=0x00000002 error=0x00000000"; do
+            grep -Fq "$marker" "$serial" || {
+              echo "::error::У QEMU serial evidence немає маркера: $marker"
+              exit 1
+            }
+          done
+
+          printf 'iso_sha256=%s\n' "$actual_sha" >> "$GITHUB_OUTPUT"
+          printf 'iso_size_bytes=%s\n' "$actual_size" >> "$GITHUB_OUTPUT"
+
+      - name: Підготувати прозорі нотатки та докази для чернетки
+        id: assets
+        env:
+          SOURCE_COMMIT: ${{ steps.source.outputs.source_commit }}
+          SOURCE_RUN_ID: ${{ steps.source.outputs.source_run_id }}
+          SOURCE_RUN_URL: ${{ steps.source.outputs.source_run_url }}
+          RUN_CONCLUSION: ${{ steps.source.outputs.run_conclusion }}
+          ISO_SHA: ${{ steps.artifact.outputs.iso_sha256 }}
+          ISO_BYTES: ${{ steps.artifact.outputs.iso_size_bytes }}
+          ISO_STAMP: ${{ steps.source.outputs.iso_stamp }}
+          ISO_ASSET_NAME: ${{ steps.source.outputs.iso_asset_name }}
+          ISO_BUILT_UTC: ${{ steps.source.outputs.iso_built_utc }}
+          SOURCE_COMMIT_UTC: ${{ steps.source.outputs.source_commit_utc }}
+        run: |
+          set -euo pipefail
+          assets="$RUNNER_TEMP/wsm-fpc-preview-assets"
+          mkdir -p "$assets"
+          cp "$RUNNER_TEMP/wsm-fpc-iso/wsm-fpc-uefi-preview.iso" "$assets/$ISO_ASSET_NAME"
+          cp "$RUNNER_TEMP/wsm-fpc-iso/manifest.txt" "$assets/"
+          cp "$RUNNER_TEMP/wsm-fpc-iso/SHA256SUMS" "$assets/"
+          # SHA256SUMS у бандлі має називати саме той файл, який опубліковано.
+          sed -i "s|wsm-fpc-uefi-preview\.iso|$ISO_ASSET_NAME|g" "$assets/SHA256SUMS"
+          cp "$RUNNER_TEMP/wsm-fpc-iso/eltorito-report.txt" "$assets/"
+          cp "$RUNNER_TEMP/wsm-qemu-iso-evidence/acceptance.txt" "$assets/qemu-acceptance.txt"
+          cp "$RUNNER_TEMP/wsm-qemu-iso-evidence/serial.log" "$assets/qemu-serial.log"
+          cp "$RUNNER_TEMP/wsm-qemu-iso-evidence/qemu.command" "$assets/qemu.command"
+          cp "$RUNNER_TEMP/wsm-qemu-iso-evidence/frame.ppm" "$assets/qemu-frame.ppm"
+
+          notes="$assets/RELEASE-NOTES.md"
+          cat > "$notes" <<EOF
+          # WSM FPC-native UEFI preview (draft)
+
+          Це **попередній завантажувальний образ**, а не стабільний або завершений випуск WSM.
+
+          - Архітектура: x86_64 UEFI.
+          - Носій: ISO9660 з UEFI El Torito EFI boot image.
+          - Джерельний коміт: $SOURCE_COMMIT.
+          - Вихідний Free Pascal build: [#$SOURCE_RUN_ID]($SOURCE_RUN_URL).
+          - Загальний висновок workflow: $RUN_CONCLUSION. Окремі FPC build та OVMF/QEMU acceptance jobs перевірені як успішні.
+          - ISO розміром $ISO_BYTES bytes.
+          - SHA-256 ISO: $ISO_SHA.
+          - Час збірки ISO (UTC): $ISO_BUILT_UTC; опублікований файл — \`$ISO_ASSET_NAME\`.
+          - Час джерельного коміту (UTC): $SOURCE_COMMIT_UTC.
+          - QEMU: OVMF, read-only CD-ROM, TCG; серійні маркери ядра та framebuffer golden comparison пройшли.
+
+          У вкладеннях є ISO, manifest, SHA256SUMS, El Torito inspection report, acceptance summary, QEMU serial log, точна команда QEMU та framebuffer.
+
+          Межі доказу: це підтверджує лише заявлений x86_64 UEFI шлях у QEMU/OVMF. Воно не доводить сумісність із фізичним H170, Legacy BIOS/CSM, готовність мережі, звуку, повного набору драйверів або завершеність desktop distribution. Чернетка не публікується автоматично.
+          EOF
+
+          echo "assets_dir=$assets" >> "$GITHUB_OUTPUT"
+          echo "notes_file=$notes" >> "$GITHUB_OUTPUT"
+
+      - name: Створити лише чернетку prerelease
+        env:
+          # GITHUB_TOKEN needs repository-level Actions "Read and write" permission.
+          # WSM_RELEASE_TOKEN is the fallback when that repository setting is read-only.
+          GH_TOKEN: ${{ secrets.WSM_RELEASE_TOKEN || github.token }}
+          RELEASE_TOKEN_SOURCE: ${{ secrets.WSM_RELEASE_TOKEN != '' && 'secret' || 'github-token' }}
+          RELEASE_TAG: ${{ steps.source.outputs.release_tag }}
+          RELEASE_TITLE: ${{ steps.source.outputs.release_title }}
+          SOURCE_COMMIT: ${{ steps.source.outputs.source_commit }}
+          ASSETS_DIR: ${{ steps.assets.outputs.assets_dir }}
+          NOTES_FILE: ${{ steps.assets.outputs.notes_file }}
+          ISO_SHA: ${{ steps.artifact.outputs.iso_sha256 }}
+          ISO_ASSET_NAME: ${{ steps.source.outputs.iso_asset_name }}
+        run: |
+          set -euo pipefail
+          # Reuse an existing tag, or create it at the exact verified source commit.
+          # Keep the create response: a second read can race with ref visibility.
+          if ! tag_json="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$RELEASE_TAG" 2>/dev/null)"; then
+            tag_json="$(gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" \
+              -f "ref=refs/tags/$RELEASE_TAG" \
+              -f "sha=$SOURCE_COMMIT")"
+          fi
+
+          # Resolve lightweight and annotated tags to their final commit.
+          tag_type="$(jq -r '.object.type // empty' <<< "$tag_json")"
+          tag_sha="$(jq -r '.object.sha // empty' <<< "$tag_json")"
+          while [[ "$tag_type" == "tag" ]]; do
+            annotated_tag="$(gh api "repos/$GITHUB_REPOSITORY/git/tags/$tag_sha")"
+            tag_type="$(jq -r '.object.type // empty' <<< "$annotated_tag")"
+            tag_sha="$(jq -r '.object.sha // empty' <<< "$annotated_tag")"
+          done
+          [[ "$tag_type" == "commit" && "$tag_sha" == "$SOURCE_COMMIT" ]] || {
+            echo "::error::Тег $RELEASE_TAG має target type=$tag_type sha=$tag_sha, очікувався commit $SOURCE_COMMIT"
+            exit 1
+          }
+
+          if ! gh release create "$RELEASE_TAG" \
+            "$ASSETS_DIR/$ISO_ASSET_NAME" \
+            "$ASSETS_DIR/manifest.txt" \
+            "$ASSETS_DIR/SHA256SUMS" \
+            "$ASSETS_DIR/eltorito-report.txt" \
+            "$ASSETS_DIR/qemu-acceptance.txt" \
+            "$ASSETS_DIR/qemu-serial.log" \
+            "$ASSETS_DIR/qemu.command" \
+            "$ASSETS_DIR/qemu-frame.ppm" \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "$RELEASE_TITLE" \
+            --notes-file "$NOTES_FILE" \
+            --draft \
+            --prerelease; then
+            if [[ "$RELEASE_TOKEN_SOURCE" == "github-token" ]]; then
+              echo "::error::GitHub відхилив створення Release через GITHUB_TOKEN (403). У Settings → Actions → General увімкни Read and write permissions або додай Actions secret WSM_RELEASE_TOKEN із Contents: read/write."
+            else
+              echo "::error::WSM_RELEASE_TOKEN не має Contents: read/write для створення Release і завантаження артефактів."
+            fi
+            exit 1
+          fi
+
+          release_json="$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json url,isDraft,isPrerelease)"
+          jq -e '.isDraft == true and .isPrerelease == true' <<< "$release_json" >/dev/null
+          {
+            echo "## Чернетку релізу створено"
+            echo
+            jq -r '.url' <<< "$release_json"
+            echo
+            echo "Джерело: $SOURCE_COMMIT"
+            echo "ISO SHA-256: $ISO_SHA"
+            echo "Публікація не виконувалася."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Пояснити причину відмови
+        if: failure()
+        env:
+          SOURCE_RUN_ID: ${{ github.event.workflow_run.id || inputs.source_run_id }}
+        run: |
+          {
+            echo "## Чернетку релізу не створено"
+            echo
+            echo "Source run: $SOURCE_RUN_ID"
+            echo "Перевір перший червоний крок вище; неперевірені артефакти не публікувалися."
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -1,0 +1,168 @@
+name: Trusted CI failure reporter
+
+# Runs from the default branch after a trusted workflow completes.
+# It never checks out the triggering PR or downloads PR-controlled artifacts.
+on:
+  workflow_run:
+    workflows: ["Free Pascal build", "Bazar"]
+    types: [completed]
+
+permissions: {}
+
+jobs:
+  report-failure:
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      github.event.workflow_run.conclusion == 'failure' &&
+      (
+        github.event.workflow_run.event == 'pull_request' ||
+        (
+          github.event.workflow_run.event == 'push' &&
+          github.event.workflow_run.head_branch == 'main'
+        )
+      )
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: read
+    steps:
+      - name: Set FPC-only command path
+        shell: bash
+        run: |
+          set -euo pipefail
+          deny_dir="$RUNNER_TEMP/wsm-fpc-only-bin"
+          mkdir -p "$deny_dir"
+          cat > "$deny_dir/deny-python" <<'SH'
+          #!/bin/sh
+          printf 'WSM FPC-only runner policy: blocked command: %s\\n' "${0##*/}" >&2
+          exit 126
+          SH
+          chmod 0755 "$deny_dir/deny-python"
+          py=py''thon
+          pypy=py''py
+          pip=p''ip
+          for name in "$py" "${py}2" "${py}3" "${py}2-config" "${py}3-config" "$pypy" "${pypy}2" "${pypy}3" "$pip" "${pip}2" "${pip}3"; do
+            ln -sf deny-python "$deny_dir/$name"
+          done
+          for suffix in 8 9 10 11 12 13 14; do
+            ln -sf deny-python "$deny_dir/${py}3.$suffix"
+            ln -sf deny-python "$deny_dir/${pip}3.$suffix"
+          done
+          for suffix in 9 10 11; do
+            ln -sf deny-python "$deny_dir/${pypy}3.$suffix"
+          done
+          export PATH="$deny_dir:$PATH"
+          for name in "$py" "${py}3" "${py}3.14" "${pypy}3.11" "$pip" "${pip}3.14"; do
+            command -v "$name" >/dev/null
+            set +e
+            "$name" --version >/dev/null 2>&1
+            status=$?
+            set -e
+            test "$status" -eq 126 || {
+              printf 'FPC-ONLY-RUNNER-FAIL command=%s status=%s\\n' "$name" "$status" >&2
+              exit 1
+            }
+          done
+          printf '%s\\n' "$deny_dir" >> "$GITHUB_PATH"
+          echo 'FPC-ONLY-RUNNER-PASS aliases locked'
+      - name: Add failure details to the Actions summary
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          SERVER_URL: ${{ github.server_url }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          [[ "$RUN_ID" =~ ^[1-9][0-9]*$ ]] || {
+            echo "::error::Invalid workflow run ID"
+            exit 1
+          }
+          [[ "$REPOSITORY" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] || {
+            echo "::error::Invalid repository"
+            exit 1
+          }
+
+          # Re-fetch the run from GitHub. Do not trust PR files, shell
+          # fragments, commit messages, or artifacts as reporter instructions.
+          RUN_JSON="$(gh api "repos/$REPOSITORY/actions/runs/$RUN_ID")"
+          RUN_WORKFLOW_ID="$(jq -r '.workflow_id // 0' <<< "$RUN_JSON")"
+          RUN_NAME="$(jq -r '.name // ""' <<< "$RUN_JSON")"
+          RUN_PATH="$(jq -r '.path // ""' <<< "$RUN_JSON")"
+          RUN_EVENT="$(jq -r '.event // ""' <<< "$RUN_JSON")"
+          RUN_CONCLUSION="$(jq -r '.conclusion // ""' <<< "$RUN_JSON")"
+          RUN_SHA="$(jq -r '.head_sha // ""' <<< "$RUN_JSON")"
+          RUN_REPOSITORY="$(jq -r '.repository.full_name // ""' <<< "$RUN_JSON")"
+
+          [[ "$RUN_REPOSITORY" == "$REPOSITORY" ]] || {
+            echo "::error::Workflow run belongs to a different repository"
+            exit 1
+          }
+          [[ "$RUN_CONCLUSION" == "failure" ]] || {
+            echo "::error::Workflow run is not a failure"
+            exit 1
+          }
+          [[ "$RUN_EVENT" == "pull_request" || ( "$RUN_EVENT" == "push" && "$(jq -r '.head_branch // ""' <<< "$RUN_JSON")" == "main" ) ]] || {
+            echo "::error::Unexpected workflow event"
+            exit 1
+          }
+          [[ "$RUN_SHA" =~ ^[0-9a-f]{40}$ ]] || {
+            echo "::error::Invalid source commit SHA"
+            exit 1
+          }
+          [[ "$RUN_WORKFLOW_ID" =~ ^[1-9][0-9]*$ ]] || {
+            echo "::error::Invalid workflow ID"
+            exit 1
+          }
+
+          case "$RUN_PATH" in
+            .github/workflows/fpc-build.yml)
+              EXPECTED_NAME="Free Pascal build"
+              ;;
+            .github/workflows/bazar.yml)
+              EXPECTED_NAME="Bazar"
+              ;;
+            *)
+              echo "::error::Unrecognized workflow path"
+              exit 1
+              ;;
+          esac
+          [[ "$RUN_NAME" == "$EXPECTED_NAME" ]] || {
+            echo "::error::Workflow name/path mismatch"
+            exit 1
+          }
+
+          WORKFLOW_JSON="$(gh api "repos/$REPOSITORY/actions/workflows/$RUN_WORKFLOW_ID")"
+          jq -e \
+            --arg name "$EXPECTED_NAME" \
+            --arg path "$RUN_PATH" \
+            --argjson workflow_id "$RUN_WORKFLOW_ID" '
+              .id == $workflow_id and
+              .name == $name and
+              .path == $path and
+              .state == "active"
+            ' <<< "$WORKFLOW_JSON" >/dev/null
+
+          JOBS_JSON="$(gh api "repos/$REPOSITORY/actions/runs/$RUN_ID/jobs?per_page=100")"
+          FAILED_STEPS="$(jq -r '
+            .jobs[] as $job
+            | $job.steps[]?
+            | select(.conclusion == "failure")
+            | "- Job #\($job.id), step #\(.number): \(.name | gsub("[^A-Za-z0-9 _./:-]"; "?"))"
+          ' <<< "$JOBS_JSON")"
+          [[ -n "$FAILED_STEPS" ]] || FAILED_STEPS="- GitHub returned no individual failed steps."
+
+          {
+            echo "## $EXPECTED_NAME failed"
+            echo
+            echo "- Event: \`$RUN_EVENT\`"
+            echo "- Commit: \`$RUN_SHA\`"
+            echo "- Workflow run: $SERVER_URL/$REPOSITORY/actions/runs/$RUN_ID"
+            echo
+            echo "### Failed steps"
+            echo
+            printf '%s\n' "$FAILED_STEPS"
+            echo
+            echo "No issue or pull-request comment was created. Details remain in this Actions run."
+          } >> "$GITHUB_STEP_SUMMARY"
