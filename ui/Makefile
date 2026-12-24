@@ -76,8 +76,6 @@ selftest: build/install-text-selftest \
 	build/settings-selftest \
 	build/actions-source-selftest \
 	build/text-encoding-render-selftest \
-	build/sysicons-selftest \
-	build/devicons-selftest \
 	build/system-icons-selftest \
 	build/action-dispatch-selftest \
 	build/actions-search-selftest \
@@ -96,7 +94,6 @@ selftest: build/install-text-selftest \
 	build/journal-selftest \
 	build/place-selftest \
 	build/space-selftest \
-	build/system-symbols-selftest \
 	build/text-draw-selftest \
 	build/transfer-selftest \
 	build/trash-selftest \
@@ -160,8 +157,6 @@ selftest: build/install-text-selftest \
 	build/settings-selftest
 	build/actions-source-selftest
 	build/text-encoding-render-selftest --selftest
-	build/sysicons-selftest
-	build/devicons-selftest
 	build/system-icons-selftest
 	build/action-dispatch-selftest
 	build/actions-search-selftest
@@ -180,7 +175,6 @@ selftest: build/install-text-selftest \
 	build/journal-selftest
 	build/place-selftest
 	build/space-selftest
-	build/system-symbols-selftest
 	build/text-draw-selftest --selftest
 	build/transfer-selftest
 	build/trash-selftest
@@ -258,14 +252,6 @@ build/fontdata-selftest: tests/vy_fontdata_selftest.lpr
 	mkdir -p build
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/fontdata-selftest tests/vy_fontdata_selftest.lpr
 
-build/sysicons-selftest: tests/vy_sysicons_selftest.lpr $(SRC)
-	mkdir -p build
-	$(FPC) $(FPCFLAGS) -Fu./src -Fu../tools/pascal -obuild/sysicons-selftest tests/vy_sysicons_selftest.lpr
-
-build/devicons-selftest: tests/vy_devicons_selftest.lpr $(SRC)
-	mkdir -p build
-	$(FPC) $(FPCFLAGS) -Fu./src -Fu../tools/pascal -obuild/devicons-selftest tests/vy_devicons_selftest.lpr
-
 build/system-icons-selftest: tests/vy_system_icons_selftest.lpr $(SRC)
 	mkdir -p build
 	$(FPC) $(FPCFLAGS) -Fu./src -Fu../tools/pascal -obuild/system-icons-selftest tests/vy_system_icons_selftest.lpr
@@ -340,10 +326,6 @@ build/place-selftest: tests/vy_place_selftest.lpr $(SRC)
 build/space-selftest: tests/vy_space_selftest.lpr $(SRC)
 	mkdir -p build
 	$(FPC) $(FPCFLAGS) -Fu./src -Fu../tools/pascal -obuild/space-selftest tests/vy_space_selftest.lpr
-
-build/system-symbols-selftest: tests/vy_system_symbols_selftest.lpr $(SRC)
-	mkdir -p build
-	$(FPC) $(FPCFLAGS) -Fu./src -Fu../tools/pascal -obuild/system-symbols-selftest tests/vy_system_symbols_selftest.lpr
 
 build/text-draw-selftest: tests/vy_text_draw_selftest.lpr $(SRC)
 	mkdir -p build
