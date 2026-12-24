@@ -5,7 +5,7 @@
   звичайний вказівник: нижня межа 0, крок - розмір цілі. Перевіряємо
   читання, запис і приймач `Move` - саме так `kistochka_kernel_report.pas`
   пише в `PChar(Result)[Total]`. }
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 program kernel_pchar_cast_index;
 var
   S: AnsiString;
