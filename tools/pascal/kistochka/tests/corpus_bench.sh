@@ -4,6 +4,12 @@
 # cwstring під LC_ALL=C транслітерує кирилицю в латинку, і grep не знаходить
 # українського тексту в діагностиці.
 LC_ALL=C.UTF-8; export LC_ALL
+
+# The Makefile invokes this script through POSIX sh. Re-exec once under Bash
+# when available so EPOCHREALTIME can time each child without spawning date.
+if [ -z "${BASH_VERSION:-}" ] && command -v bash >/dev/null 2>&1; then
+  exec bash "$0" "$@"
+fi
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
 # Корпусний вимір Кісточки. Не є перевіркою коректності: відмови
 # друкуються окремо, а exit status залишається успішним для CI-звіту.
@@ -42,24 +48,69 @@ if [ -z "$corpus" ] || [ ! -d "$corpus" ]; then
   exit 0
 fi
 
-# GNU date на CI повертає epoch у наносекундах. Запасний шлях зберігає
-# мілісекунди, а за їх відсутності - секунди; формат звіту завжди ns.
+# Bash EPOCHREALTIME avoids two fork/exec calls per sample. Its six
+# fractional digits provide microsecond resolution; the integer representation
+# remains nanoseconds so sorting, medians, and existing consumers stay exact.
+# KISTOCHKA_BENCH_FORCE_DATE=1 is a test seam for exercising both fallbacks.
+BENCH_CLOCK_SOURCE=unknown
+BENCH_CLOCK_RESOLUTION=unknown
 now_ns() {
+  if [ "${KISTOCHKA_BENCH_FORCE_DATE:-0}" != 1 ] &&
+     [ -n "${BASH_VERSION:-}" ]; then
+    stamp=${EPOCHREALTIME:-}
+    case "$stamp" in
+      *.*)
+        seconds=${stamp%%.*}
+        micros=${stamp#*.}
+        case "$seconds" in
+          ''|*[!0-9]*) ;;
+          *)
+            case "$micros" in
+              [0-9][0-9][0-9][0-9][0-9][0-9])
+                BENCH_CLOCK_SOURCE=bash-epochrealtime
+                BENCH_CLOCK_RESOLUTION=us
+                printf '%s%s000\n' "$seconds" "$micros"
+                return 0
+                ;;
+            esac
+            ;;
+        esac
+        ;;
+    esac
+  fi
+
+  # GNU date on CI normally provides nanoseconds. Keep the millisecond and
+  # second fallbacks explicit, and report their real resolution in the result.
   stamp=$(date +%s%N 2>/dev/null || true)
   case "$stamp" in
     ''|*N*|*[!0-9]*)
       stamp=$(date +%s%3N 2>/dev/null || true)
       case "$stamp" in
         ''|*N*|*[!0-9]*)
-          echo $(( $(date +%s) * 1000000000 ))
+          stamp=$(date +%s 2>/dev/null || true)
+          case "$stamp" in
+            ''|*[!0-9]*)
+              echo "ПОМИЛКА: немає доступного годинника для корпусного виміру" >&2
+              return 1
+              ;;
+            *)
+              BENCH_CLOCK_SOURCE=epoch-seconds
+              BENCH_CLOCK_RESOLUTION=s
+              printf '%s000000000\n' "$stamp"
+              ;;
+          esac
           ;;
         *)
-          echo $((stamp * 1000000))
+          BENCH_CLOCK_SOURCE=gnu-date-ms
+          BENCH_CLOCK_RESOLUTION=ms
+          printf '%s000000\n' "$stamp"
           ;;
       esac
       ;;
     *)
-      echo "$stamp"
+      BENCH_CLOCK_SOURCE=gnu-date-ns
+      BENCH_CLOCK_RESOLUTION=ns
+      printf '%s\n' "$stamp"
       ;;
   esac
 }
@@ -259,5 +310,5 @@ if [ -s "$work/full.failure" ]; then
   cat "$work/full.failure"
 fi
 
-echo "CORPUS_BENCH files=$files accepted=$accepted stable=$stable total_median_ns=$total_median_ns full_accepted=$full_accepted full_stable=$full_stable full_total_median_ns=$full_total_median_ns full_units=$full_units time_unit=ns runs=$runs"
+echo "CORPUS_BENCH files=$files accepted=$accepted stable=$stable total_median_ns=$total_median_ns full_accepted=$full_accepted full_stable=$full_stable full_total_median_ns=$full_total_median_ns full_units=$full_units time_unit=ns runs=$runs clock_source=$BENCH_CLOCK_SOURCE clock_resolution=$BENCH_CLOCK_RESOLUTION"
 echo "::notice title=Кісточка: час на корпусі::розбір $accepted/$files прийнято, $stable/$files стабільно; повний прогін $full_accepted/$files, $full_stable/$files стабільно; сума файлових медіан $(format_ms "$total_median_ns") мс / $(format_ms "$full_total_median_ns") мс; повторів на файл $runs"
