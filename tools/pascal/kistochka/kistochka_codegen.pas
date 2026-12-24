@@ -452,6 +452,9 @@ var
   { Дескриптор описує параметр `array of T`: вказівник на елемент плюс
     прихована довжина в сусідньому слоті рамки. }
   IsOpenArrayDesc: array[0..MaxDescs - 1] of Boolean;
+  { Дескриптор описує динамічний масив `array of T` (тип, а не параметр):
+    вказівник на дані, а довжина лежить у заголовку за вказівником ([ptr-8]). }
+  IsDynArrayDesc: array[0..MaxDescs - 1] of Boolean;
   DescCount: LongInt;
   Fields: array[0..MaxFields - 1] of TField;
   FieldCount: LongInt;
@@ -2725,6 +2728,27 @@ begin
   OpenArrayDesc := D;
 end;
 
+{ Динамічний масив `array of T` у оголошенні типу: вказівник на дані.
+  Довжина лежить у заголовку перед даними ([ptr-8]), тож Length/High
+  читають її звідти, а SetLength виділяє новий блок з арени. }
+function DynArrayDesc(Node: TAstNodeId): LongInt;
+var
+  Elem, D: LongInt;
+begin
+  DynArrayDesc := -1;
+  Elem := ResolveType(Tree^.Nodes[Node].FirstChild);
+  if Elem < 0 then
+    Exit;
+  D := NewDesc(dkPointer, Node);
+  if D < 0 then
+    Exit;
+  Descs[D].Size := 8;
+  Descs[D].Align := 8;
+  Descs[D].Target := Elem;
+  IsDynArrayDesc[D] := True;
+  DynArrayDesc := D;
+end;
+
 function EnumerationDesc(Node: TAstNodeId): LongInt;
 var
   Child, Count, D: LongInt;
@@ -2881,10 +2905,7 @@ begin
       ResolveType := NamedTypeDesc(Node);
     akArrayType:
       if Tree^.Nodes[Node].Value = KISTOCHKA_ARRAY_OPEN then
-      begin
-        Fail(ceUnsupported, Node);          { відкритий масив }
-        ResolveType := -1;
-      end
+        ResolveType := DynArrayDesc(Node)   { динамічний масив array of T }
       else
         ResolveType := ArrayDesc(Node);
     akRecordType:
@@ -6037,6 +6058,26 @@ begin
       Result.IsConst := False;
       Exit;
     end;
+    { High(R) для динамічного масиву: довжина в заголовку [ptr-8], nil - 0. }
+    if (D >= 0) and IsDynArrayDesc[D] then
+    begin
+      Designator(Inner, D2, Writable);
+      if Failure <> ceNone then
+        Exit;
+      EmitLoadAtRax(ttInt64);            { mov rax, [rax]: вказівник на дані }
+      Emit3($48, $85, $C0);              { test rax, rax }
+      NilJump := Jump($0F, $84);         { je: nil - довжина 0 }
+      Emit4($48, $8B, $40, $F8);         { mov rax, [rax-8] }
+      Land(NilJump);
+      if NameIs(Callee, 'high') then
+      begin
+        LoadImmediate(2, 1);
+        Emit3($48, $29, $D0);            { sub rax, rdx: High = Length - 1 }
+      end;
+      Result := ExprOfType(ttLongInt);
+      Result.IsConst := False;
+      Exit;
+    end;
     { High(T)/Low(T) для типу: межі самого типу, як High(QWord).
       Ім'я переліку в дужках приходить як akIdentifier, а не akNamedType,
       тож ResolveType його не знає: спершу пробуємо ім'я оголошеного типу. }
@@ -6088,6 +6129,21 @@ begin
     begin
       D := Symbol.Desc;
       AnsiStr := (D >= 0) and IsAnsiDesc(D);
+      { Динамічний масив: довжина в заголовку за вказівником, nil - 0. }
+      if (D >= 0) and IsDynArrayDesc[D] then
+      begin
+        Designator(Inner, D2, Writable);
+        if Failure <> ceNone then
+          Exit;
+        EmitLoadAtRax(ttInt64);          { mov rax, [rax]: вказівник на дані }
+        Emit3($48, $85, $C0);            { test rax, rax }
+        NilJump := Jump($0F, $84);       { je: nil - порожній }
+        Emit4($48, $8B, $40, $F8);       { mov rax, [rax-8] }
+        Land(NilJump);
+        Result := ExprOfType(ttLongInt);
+        Result.IsConst := False;
+        Exit;
+      end;
       if (D < 0) or (not Descs[D].ShortStr and not AnsiStr) then
       begin
         Fail(ceUnsupported, Node);
@@ -6463,6 +6519,173 @@ begin
   Land(Done);
 end;
 
+function EnsureHeapArena(Node: TAstNodeId): Boolean; forward;
+
+{ Опис динамічного масиву-операнда Copy: -1, якщо це не динамічний масив. }
+function DynArrayOperandDesc(Node: TAstNodeId): LongInt;
+var
+  Inner: TAstNodeId;
+  Symbol: TSymbol;
+begin
+  DynArrayOperandDesc := -1;
+  Inner := Node;
+  while (Inner >= 0) and (Tree^.Nodes[Inner].Kind = akExpression) do
+    Inner := Tree^.Nodes[Inner].LastChild;
+  if (Inner < 0) or (Tree^.Nodes[Inner].Kind <> akIdentifier) then
+    Exit;
+  if not FindSymbol(Inner, Symbol) then
+    Exit;
+  if (Symbol.Desc >= 0) and IsDynArrayDesc[Symbol.Desc] then
+    DynArrayOperandDesc := Symbol.Desc;
+end;
+
+{ Copy(R, Index, Count) для динамічного масиву: новий блок з арени з
+  заголовком довжини. Index 0-базовий; від'ємний зводиться до 0; Index за
+  межами або Count <= 0 дають порожній масив; Count обрізається до лишку. }
+function DynArrayCopy(Node, Callee: TAstNodeId): TExpr;
+var
+  Source, IndexNode, CountNode, D, D2, ElemSize: LongInt;
+  Writable: Boolean;
+  E: TExpr;
+  NilJump, IdxNeg, IdxOk, IdxOkDone, SkipClamp, OverflowJump, DoneJump: LongInt;
+begin
+  Result := ConstExprOf(ecS, 0);
+  Result.IsConst := False;
+  Source := Tree^.Nodes[Callee].NextSibling;
+  IndexNode := -1;
+  CountNode := -1;
+  if Source >= 0 then
+    IndexNode := Tree^.Nodes[Source].NextSibling;
+  if IndexNode >= 0 then
+    CountNode := Tree^.Nodes[IndexNode].NextSibling;
+  if (Source < 0) or (IndexNode < 0) or
+     ((CountNode >= 0) and (Tree^.Nodes[CountNode].NextSibling >= 0)) then
+  begin
+    Fail(ceTypeMismatch, Node);
+    Exit;
+  end;
+  D := DynArrayOperandDesc(Source);
+  if D < 0 then
+  begin
+    Fail(ceUnsupported, Node);
+    Exit;
+  end;
+  if not EnsureHeapArena(Node) then
+    Exit;
+  ElemSize := Descs[Descs[D].Target].Size;
+  if ElemSize < 1 then
+    ElemSize := 1;
+  while (Source >= 0) and (Tree^.Nodes[Source].Kind = akExpression) do
+    Source := Tree^.Nodes[Source].LastChild;
+  Designator(Source, D2, Writable);
+  if Failure <> ceNone then
+    Exit;
+  EmitLoadAtRax(ttInt64);              { mov rax, [rax]: вказівник на дані }
+  Emit($50);                           { push: дані }
+  Emit3($48, $85, $C0);                { test rax, rax }
+  NilJump := Jump($0F, $84);           { je: nil - довжина 0 }
+  Emit4($48, $8B, $40, $F8);           { mov rax, [rax-8] }
+  Land(NilJump);
+  Emit($50);                           { push: довжина }
+  E := Expression(IndexNode);          { rax = Index }
+  if Failure <> ceNone then
+    Exit;
+  Emit($50);                           { push: Index }
+  if CountNode >= 0 then
+  begin
+    E := Expression(CountNode);        { rax = Count }
+    if Failure <> ceNone then
+      Exit;
+  end
+  else
+    Emit2($31, $C0);                   { xor eax, eax: без Count - порожній }
+  Emit3($49, $89, $C1);                { mov r9, rax: Count }
+  Emit2($41, $58);                     { pop r8: Index }
+  Emit($59);                           { pop rcx: довжина }
+  Emit($5A);                           { pop rdx: дані }
+  Emit3($4D, $85, $C0);                { test r8, r8 }
+  IdxNeg := Jump($0F, $89);            { jns: Index >= 0 }
+  Emit3($45, $31, $C0);                { xor r8d, r8d }
+  Land(IdxNeg);
+  Emit3($49, $39, $C8);                { cmp r8, rcx: Index < Length? }
+  IdxOk := Jump($0F, $82);             { jb }
+  Emit3($45, $31, $C9);                { xor r9d, r9d: Count = 0 }
+  IdxOkDone := Jump($E9, 0);
+  Land(IdxOk);
+  Emit3($4C, $29, $C1);                { sub rcx, r8: лишок }
+  Emit3($49, $39, $C9);                { cmp r9, rcx }
+  SkipClamp := Jump($0F, $86);         { jbe: Count <= лишок }
+  Emit3($49, $89, $C9);                { mov r9, rcx }
+  Land(SkipClamp);
+  Land(IdxOkDone);
+  Emit3($49, $89, $D2);                { mov r10, rdx: дані }
+  Emit3($4D, $89, $C3);                { mov r11, r8: Index }
+  { Байтів: 8 заголовка + Count * розмір елемента, до 8. }
+  Emit3($4C, $89, $CA);                { mov rdx, r9 }
+  if ElemSize > 1 then
+  begin
+    if ElemSize <= 127 then
+      Emit4($48, $6B, $D2, ElemSize)
+    else
+    begin
+      Emit3($48, $69, $D2);
+      EmitNumber(ElemSize, 4);
+    end;
+  end;
+  Emit4($48, $83, $C2, 8);             { add rdx, 8 }
+  Emit4($48, $83, $C2, 7);             { add rdx, 7 }
+  Emit4($48, $83, $E2, $F8);           { and rdx, -8 }
+  Emit2($41, $51);                     { push r9: Count }
+  EmitLoad(ttInt64, plGlobal, HeapUsedSlot, 0);  { rax := зайнято }
+  Emit3($49, $89, $C0);                { mov r8, rax }
+  Emit3($49, $89, $D1);                { mov r9, rdx }
+  Emit3($4D, $01, $C1);                { add r9, r8 }
+  Emit3($49, $81, $F9);                { cmp r9, imm32 }
+  EmitNumber(KISTOCHKA_HEAP_ARENA, 4);
+  OverflowJump := Jump($0F, $87);      { ja: купа скінчилась }
+  Emit3($4D, $89, $8F);                { mov [r15+HeapUsedSlot], r9 }
+  EmitNumber(LongWord(HeapUsedSlot), 4);
+  EmitAddress(plGlobal, HeapArenaDisp, 0);
+  Emit3($4C, $01, $C0);                { add rax, r8: адреса заголовка }
+  Emit2($41, $59);                     { pop r9: Count }
+  Emit3($4C, $89, $08);                { mov [rax], r9: довжина }
+  Emit4($48, $8D, $50, 8);             { lea rdx, [rax+8]: нові дані }
+  Emit3($4C, $89, $C9);                { mov rcx, r9 }
+  if ElemSize > 1 then
+  begin
+    if ElemSize <= 127 then
+      Emit4($48, $6B, $C9, ElemSize)
+    else
+    begin
+      Emit3($48, $69, $C9);
+      EmitNumber(ElemSize, 4);
+    end;
+  end;
+  Emit3($4C, $89, $D6);                { mov rsi, r10 }
+  if ElemSize > 1 then
+  begin
+    if ElemSize <= 127 then
+      Emit4($4D, $6B, $DB, ElemSize)   { imul r11, r11, imm8 }
+    else
+    begin
+      Emit3($4D, $69, $DB);
+      EmitNumber(ElemSize, 4);
+    end;
+  end;
+  Emit3($4C, $01, $DE);                { add rsi, r11 }
+  Emit3($48, $89, $D7);                { mov rdi, rdx }
+  Emit2($F3, $A4);                     { rep movsb }
+  Emit3($48, $89, $D0);                { mov rax, rdx: результат }
+  DoneJump := Jump($E9, 0);
+  Land(OverflowJump);
+  Emit($B8);
+  EmitNumber(1, 4);
+  EmitExit;
+  Land(DoneJump);
+  Result := ExprOfDesc(D);
+  Result.IsConst := False;
+end;
+
 { Значення лишається в rax. }
 function Expression(Node: TAstNodeId): TExpr;
 var
@@ -6596,6 +6819,8 @@ begin
               Exit;
             end;
           end
+          else if DynArrayOperandDesc(Tree^.Nodes[Callee].NextSibling) >= 0 then
+            Result := DynArrayCopy(Node, Callee)
           else
           begin
             Fail(ceUnsupported, Node);
@@ -7075,6 +7300,122 @@ end;
   Слот S - адреса змінної (8 байтів, у ній вказівник на дані). Новий
   вказівник пишеться в слот після копіювання, тож S := S + ... і
   SetLength(S, Length(S) + 1) бачать старий рядок до кінця операції. }
+{ SetLength(R, N) для динамічного масиву: новий блок з арени з заголовком
+  довжини (8 байт) і даними; копіюємо min(стара, нова) * розмір елемента
+  байтів. Адреса слота вже в rax (Designator). }
+procedure SetLengthDynArray(Node, Arg1, Arg2, ArgDesc: LongInt);
+var
+  E: TExpr;
+  SkipNeg, SkipOld, SkipOldDone, SkipMin, OverflowJump, DoneJump: LongInt;
+  ElemSize: LongInt;
+begin
+  ElemSize := Descs[Descs[ArgDesc].Target].Size;
+  if ElemSize < 1 then
+    ElemSize := 1;
+  Emit($50);                             { push rax: адреса слота }
+  E := Expression(Arg2);
+  if Failure <> ceNone then
+    Exit;
+  if not ClassIsInt(E.Cls) then
+  begin
+    Fail(ceTypeMismatch, Arg2);
+    Exit;
+  end;
+  Emit($59);                             { pop rcx: адреса слота }
+  Emit3($48, $85, $C0);                  { test rax, rax }
+  SkipNeg := Jump($0F, $89);             { jns: довжина >= 0 }
+  Emit2($31, $C0);                       { xor eax, eax }
+  Land(SkipNeg);
+  Emit3($48, $89, $C6);                  { mov rsi, rax: нова довжина }
+  Emit3($48, $89, $CF);                  { mov rdi, rcx: адреса слота }
+  Emit3($48, $8B, $07);                  { mov rax, [rdi]: старий вказівник }
+  Emit3($49, $89, $C2);                  { mov r10, rax }
+  Emit3($48, $85, $C0);                  { test rax, rax }
+  SkipOld := Jump($0F, $84);             { jz: стара = nil }
+  Emit4($48, $8B, $48, $F8);             { mov rcx, [rax-8]: стара довжина }
+  SkipOldDone := Jump($E9, 0);
+  Land(SkipOld);
+  Emit2($31, $C9);                       { xor ecx, ecx }
+  Land(SkipOldDone);
+  { Байтів: 8 заголовка + N * розмір елемента, до 8. }
+  Emit3($48, $89, $F2);                  { mov rdx, rsi }
+  if ElemSize > 1 then
+  begin
+    if ElemSize <= 127 then
+      Emit4($48, $6B, $D2, ElemSize)     { imul rdx, rdx, imm8 }
+    else
+    begin
+      Emit3($48, $69, $D2);              { imul rdx, rdx, imm32 }
+      EmitNumber(ElemSize, 4);
+    end;
+  end;
+  Emit4($48, $83, $C2, 8);               { add rdx, 8 }
+  Emit4($48, $83, $C2, 7);               { add rdx, 7 }
+  Emit4($48, $83, $E2, $F8);             { and rdx, -8 }
+  EmitLoad(ttInt64, plGlobal, HeapUsedSlot, 0);  { rax := зайнято }
+  Emit3($49, $89, $C0);                  { mov r8, rax }
+  Emit3($49, $89, $D1);                  { mov r9, rdx }
+  Emit3($4D, $01, $C1);                  { add r9, r8 }
+  Emit3($49, $81, $F9);                  { cmp r9, imm32 }
+  EmitNumber(KISTOCHKA_HEAP_ARENA, 4);
+  OverflowJump := Jump($0F, $87);        { ja: купа скінчилась }
+  Emit3($4D, $89, $8F);                  { mov [r15+HeapUsedSlot], r9 }
+  EmitNumber(LongWord(HeapUsedSlot), 4);
+  EmitAddress(plGlobal, HeapArenaDisp, 0);  { lea rax, [r15+база] }
+  Emit3($4C, $01, $C0);                  { add rax, r8: адреса заголовка }
+  Emit3($48, $89, $30);                  { mov [rax], rsi: довжина }
+  Emit4($48, $8D, $50, 8);               { lea rdx, [rax+8]: дані }
+  Emit3($48, $39, $F1);                  { cmp rcx, rsi }
+  SkipMin := Jump($0F, $86);             { jbe: стара не більша }
+  Emit3($48, $89, $F1);                  { mov rcx, rsi }
+  Land(SkipMin);
+  Emit($57);                             { push rdi: адреса слота }
+  Emit($56);                             { push rsi: нова довжина }
+  Emit3($48, $89, $D7);                  { mov rdi, rdx: призначення }
+  Emit3($4C, $89, $D6);                  { mov rsi, r10: джерело }
+  if ElemSize > 1 then
+  begin
+    if ElemSize <= 127 then
+      Emit4($48, $6B, $C9, ElemSize)     { imul rcx, rcx, imm8 }
+    else
+    begin
+      Emit3($48, $69, $C9);              { imul rcx, rcx, imm32 }
+      EmitNumber(ElemSize, 4);
+    end;
+  end;
+  Emit2($F3, $A4);                       { rep movsb }
+  Emit($5E);                             { pop rsi }
+  Emit($5F);                             { pop rdi }
+  Emit3($48, $89, $17);                  { mov [rdi], rdx: новий вказівник }
+  DoneJump := Jump($E9, 0);
+  Land(OverflowJump);
+  Emit($B8);                             { mov eax, 1 }
+  EmitNumber(1, 4);
+  EmitExit;
+  Land(DoneJump);
+  LastStoreEnd := -1;
+end;
+
+{ Арена для SetLength: зайнятий слот і сама арена (KISTOCHKA_HEAP_ARENA
+  байтів у .bss) виділяються один раз, при першому SetLength. }
+function EnsureHeapArena(Node: TAstNodeId): Boolean;
+begin
+  EnsureHeapArena := True;
+  if HeapArenaDisp = 0 then
+  begin
+    Inc(GlobalSlots);
+    HeapUsedSlot := -8 * GlobalSlots;
+    Inc(GlobalSlots, KISTOCHKA_HEAP_ARENA div 8);
+    if GlobalSlots * 8 > GlobalLimit then
+    begin
+      Fail(ceTooLarge, Node);
+      EnsureHeapArena := False;
+      Exit;
+    end;
+    HeapArenaDisp := -8 * GlobalSlots;
+  end;
+end;
+
 procedure SetLengthStatement(Node, Argument: TAstNodeId);
 var
   Arg1, Arg2, ArgInner, ArgDesc: LongInt;
@@ -7096,18 +7437,8 @@ begin
     Fail(ceTypeMismatch, Node);
     Exit;
   end;
-  if HeapArenaDisp = 0 then
-  begin
-    Inc(GlobalSlots);
-    HeapUsedSlot := -8 * GlobalSlots;
-    Inc(GlobalSlots, KISTOCHKA_HEAP_ARENA div 8);
-    if GlobalSlots * 8 > GlobalLimit then
-    begin
-      Fail(ceTooLarge, Node);
-      Exit;
-    end;
-    HeapArenaDisp := -8 * GlobalSlots;
-  end;
+  if not EnsureHeapArena(Node) then
+    Exit;
   { Аргумент приходить обгорткою akExpression; справжній десигнатор -
     її остання дитина (так само робить Move з `Q^`). }
   ArgInner := Arg1;
@@ -7117,6 +7448,14 @@ begin
   Designator(ArgInner, ArgDesc, Writable);
   if Failure <> ceNone then
     Exit;
+  if (ArgDesc >= 0) and IsDynArrayDesc[ArgDesc] then
+  begin
+    if not Writable then
+      Fail(ceUnsupported, Arg1)
+    else
+      SetLengthDynArray(Node, Arg1, Arg2, ArgDesc);
+    Exit;
+  end;
   if (ArgDesc < 0) or not IsAnsiDesc(ArgDesc) then
   begin
     Fail(ceTypeMismatch, Arg1);
@@ -10679,6 +11018,7 @@ begin
   InitCount := 0;
   CallFixCount := 0;
   FillChar(IsOpenArrayDesc, SizeOf(IsOpenArrayDesc), 0);
+  FillChar(IsDynArrayDesc, SizeOf(IsDynArrayDesc), 0);
   InitDescs;
   Current := -1;
   ResultSlot := 0;
