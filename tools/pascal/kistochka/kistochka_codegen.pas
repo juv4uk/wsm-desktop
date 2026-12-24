@@ -5717,6 +5717,97 @@ begin
   Emit2($FF, $C8);       { dec eax - argc - 1 }
 end;
 
+{ ParamStr(Index): N-й аргумент командного рядка як AnsiString у режимі H+
+  (0 - шлях програми). Джерело - той самий argv, що й у ParamCount: він
+  лежить на початковому стеку, [r15+ArgvSlot]. Поза межами argc (і для
+  від'ємного Index) FPC віддає порожній рядок, а не помилку.
+
+  Результат - блок із тим самим 24-байтовим заголовком, що в Copy і
+  конкатенації: кодова сторінка, розмір елемента, лічильник посилань -1,
+  64-бітна довжина. Дані вкладаються у 231 байт (блок 256 мінус заголовок
+  і термінатор), довший аргумент обрізається - та сама межа, що в Copy. }
+function EmitParamStr(Node, Callee: TAstNodeId): TExpr;
+const
+  ParamStrBlock = 256;
+  ParamStrDataMax = ParamStrBlock - 25;
+var
+  Argument: TAstNodeId;
+  E: TExpr;
+  Offset, OutOfRange, OutOfRange2, ScanLoop, ScanEnd, ZeroEnd, Done: LongInt;
+begin
+  Result := ExprOfType(ttLongInt);
+  Argument := Tree^.Nodes[Callee].NextSibling;
+  if (Argument < 0) or (Tree^.Nodes[Argument].NextSibling >= 0) then
+  begin
+    Fail(ceTypeMismatch, Node);
+    Exit;
+  end;
+  if Target <> ctLinux then
+  begin
+    Fail(ceUnsupported, Node);
+    Exit;
+  end;
+  E := Expression(Argument);
+  if Failure <> ceNone then
+    Exit;
+  if not ClassIsInt(E.Cls) then
+  begin
+    Fail(ceTypeMismatch, Argument);
+    Exit;
+  end;
+  Emit3($48, $89, $C1);                  { mov rcx, rax: Index }
+  Emit3($49, $8B, $87);                  { mov rax, [r15+ArgvSlot] }
+  EmitNumber(LongWord(ArgvSlot), 4);
+  Emit2($8B, $10);                       { mov edx, [rax]: argc }
+  Emit3($48, $85, $C9);                  { test rcx, rcx }
+  OutOfRange := Jump($0F, $88);          { js: Index < 0 }
+  Emit3($48, $39, $D1);                  { cmp rcx, rdx }
+  OutOfRange2 := Jump($0F, $8D);         { jge: Index >= argc }
+  Emit4($48, $8B, $7C, $C8);             { mov rdi, [rax+rcx*8+8] }
+  Emit($08);                             { disp8: argv[Index] }
+  Emit3($4D, $31, $C0);                  { xor r8, r8: довжина }
+  ScanLoop := Size;
+  Emit3($49, $81, $F8);                  { cmp r8, DataMax }
+  EmitNumber(ParamStrDataMax, 4);
+  ScanEnd := Jump($0F, $83);             { jae: межа блока }
+  Emit2($8A, $07);                       { mov al, [rdi] }
+  Emit2($84, $C0);                       { test al, al }
+  ZeroEnd := Jump($0F, $84);             { jz: кінець аргумента }
+  Emit3($48, $FF, $C7);                  { inc rdi }
+  Emit3($49, $FF, $C0);                  { inc r8 }
+  JumpBack($E9, 0, ScanLoop);
+  Land(ScanEnd);
+  Land(ZeroEnd);
+  Emit3($48, $89, $FE);                  { mov rsi, rdi: кінець даних }
+  Emit3($4C, $29, $C6);                  { sub rsi, r8: початок даних }
+  Offset := AllocTemp(ParamStrBlock);
+  if Offset < 0 then
+  begin
+    Fail(ceTooLarge, Node);
+    Exit;
+  end;
+  EmitTempAddress(Offset);               { rax: заголовок блока }
+  Emit3($48, $C7, $00);                  { mov qword [rax], 0 }
+  EmitNumber(0, 4);
+  Emit4($C6, $40, $02, $01);             { mov byte [rax+2], 1: розмір елемента }
+  Emit4($48, $C7, $40, $08);             { mov qword [rax+8], -1: посилань -1 }
+  EmitNumber($FFFFFFFF, 4);
+  Emit4($4C, $89, $40, $10);             { mov [rax+16], r8: довжина }
+  Emit4($48, $8D, $78, $18);             { lea rdi, [rax+24]: дані }
+  Emit3($4C, $89, $C1);                  { mov rcx, r8 }
+  Emit2($F3, $A4);                       { rep movsb }
+  Emit3($C6, $07, $00);                  { mov byte [rdi], 0: термінатор }
+  Emit4($48, $8D, $40, $18);             { lea rax, [rax+24]: дані результату }
+  Done := Jump($E9, 0);
+  Land(OutOfRange);
+  Land(OutOfRange2);
+  Offset := AnsiEmptyOffset(Node);
+  if Failure = ceNone then
+    LoadPoolAddress(Offset, Node);
+  Land(Done);
+  Result := ExprOfDesc(AnsiStringDesc(Node));
+end;
+
 { Ord і Chr. }
 function Intrinsic(Node: TAstNodeId; Callee: TAstNodeId): TExpr;
 var
@@ -6307,6 +6398,8 @@ begin
             Exit;
           end;
         end
+        else if BuiltinIs(Callee, 'paramstr') then
+          Result := EmitParamStr(Node, Callee)
         else if NameIs(Callee, 'ord') or NameIs(Callee, 'chr') or
            BuiltinIs(Callee, 'low') or BuiltinIs(Callee, 'high') or
            BuiltinIs(Callee, 'length') or BuiltinIs(Callee, 'assigned') then
