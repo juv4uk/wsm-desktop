@@ -55,6 +55,7 @@ Upstream inputs зафіксовані на `f5b78005d448d91bb3f1e3688e49cd47bc4
 - `kernel/tools/wsm_build.lpr` збирає весь образ однією програмою (FPC, `wsm_link`, `wsm_elf`, `wsm_boot_image`); `kernel/build-uefi-image.sh` лише компілює й запускає її. Мережа для збірки не потрібна.
 - `kernel/src/wsm.vmx.pas`: гіпервізор: VMXON, пробний гість і журнал його виходів (`wsm.vmx_journal.pas`, самотест `kernel/tests/wsm_vmx_journal_selftest.lpr`). Спостереження без змін: CPUID, RDMSR і порт пропускаються як є. EPT (`wsm.ept.pas`, самотест `kernel/tests/wsm_ept_selftest.lpr`) тотожно відображає 4 ГіБ і ловить записи в сторожову сторінку. Модуль не входить у типову збірку: вмикається `WSM_HYPERVISOR=1`. Гість запускається лише під гіпервізором (QEMU/KVM із вкладеною віртуалізацією); на фізичній машині ядро тільки повідомляє про VT-x. Перевірка: `kernel/qemu-vmx.sh`.
   Відомий розрив самозбірки: Кісточка (24.12.2026) Pascal-частину `wsm.vmx` розбирає, а асемблерні тіла ні (перша відмова на `rdmsr`; нема й інструкцій VMX та `db`). Генерацію коду цього модуля не перевірено. Тому модуль збирає лише FPC.
+- `kernel/src/wsm.heci.pas`, `wsm.kernel_heci.pas`: версія й режим Intel ME у вікні «Система». Надсилається лише запит версії; прошивка не змінюється. Протокол перевіряє `kernel/tests/wsm_heci_selftest.lpr`; на живому ME модуль ще не запускали.
 
 ABI описано в `docs/TARGET-BOOT-HANDOFF-ABI.md` і `docs/GOP-CONSOLE.md`; зсуви BootInfo виміряні для `bootloader_api 0.11.17`, і наш завантажувач пише саме їх.
 

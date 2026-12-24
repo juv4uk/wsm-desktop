@@ -1799,6 +1799,12 @@ begin
       DlgListAdd(Wm.SysDlg, L, FitBytes(S, 44));
       Inc(Result);
     end;
+  for I := 0 to OsFirmwareLines - 1 do
+    if OsFirmwareLine(I, S) then
+    begin
+      DlgListAdd(Wm.SysDlg, L, FitBytes(S, 44));
+      Inc(Result);
+    end;
 end;
 
 procedure WmSystemShow(var Wm: TWm; const Info: TSysInfo; const Err: string; var Damage: TRegion);
