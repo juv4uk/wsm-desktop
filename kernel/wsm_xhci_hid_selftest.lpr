@@ -46,6 +46,8 @@ type
     PendingTrb: QWord;
     PendingBuffer: QWord;
     PendingLength: LongWord;
+    BulkIn, BulkOut: TEpState;       { накопичувач }
+    InDci, OutDci: Byte;
   end;
 
 var
@@ -63,6 +65,16 @@ var
   Stale: Boolean;          { перед кожною відповіддю чужа, з помилкою }
   StorageWrites, StorageReads: LongInt;
   Checks, Failures: LongInt;
+  { Накопичувач: диск із відомим вмістом і стан Bulk-Only. }
+  Stage: LongInt;           { 0 чекаємо CBW, 1 дані, 2 CSW }
+  Tag, Residue: LongWord;
+  CswStatus: Byte;
+  Reply: array[0..511] of Byte;
+  ReplyCount: LongWord;
+  Attention: LongInt;       { скільки разів TEST UNIT READY відмовить }
+  NoMedium, StallData, KeyDuringRead, PhaseError: Boolean;
+  SectorBytes: LongWord;
+  ReadCommands, BulkDoorbells: LongInt;
 
 procedure Check(const Name: string; Ok: Boolean);
 begin
@@ -208,6 +220,36 @@ begin
       12:
         begin
           Flags := Ctx(Input, 0)^[1];
+          if Slots[Slot].Port = 3 then
+          begin
+            for I := 2 to 31 do
+              if (Flags and (LongWord(1) shl I)) <> 0 then
+              begin
+                P := Ctx(Input, I + 1);
+                if (P^[1] shr 16) <> 512 then
+                  Bad('bulk: не той розмір пакета');
+                case (P^[1] shr 3) and 7 of
+                  6:
+                    begin
+                      Slots[Slot].InDci := I;
+                      Slots[Slot].BulkIn.Cycle := P^[2] and 1;
+                      Slots[Slot].BulkIn.Dequeue := (P^[2] and $FFFFFFF0) or (QWord(P^[3]) shl 32);
+                    end;
+                  2:
+                    begin
+                      Slots[Slot].OutDci := I;
+                      Slots[Slot].BulkOut.Cycle := P^[2] and 1;
+                      Slots[Slot].BulkOut.Dequeue := (P^[2] and $FFFFFFF0) or (QWord(P^[3]) shl 32);
+                    end;
+                else
+                  Bad('накопичувач: не bulk');
+                end;
+              end;
+            if (Ctx(Input, 1)^[0] shr 27) <> Slots[Slot].OutDci then
+              Bad('накопичувач: число записів контексту');
+          end
+          else
+          begin
           for I := 2 to 31 do
             if (Flags and (LongWord(1) shl I)) <> 0 then
             begin
@@ -222,6 +264,7 @@ begin
           if ((Ctx(Input, 1)^[0] shr 27) <> Slots[Slot].IntDci) or
              ((Ctx(Input, 1)^[1] shr 16) <> Slots[Slot].Port) then
             Bad('контекст слота не скопійовано');
+          end;
         end;
       13:
         begin
@@ -323,7 +366,7 @@ begin
 
     { Порт 3 це накопичувач: йому дозволено лише читання дескрипторів. }
     if Slots[Slot].Port = 3 then
-      if (RequestType = $80) and (Request = 6) then
+      if ((RequestType = $80) and (Request = 6)) or ((RequestType = 0) and (Request = 9)) then
         Inc(StorageReads)
       else
         Inc(StorageWrites);
@@ -380,6 +423,161 @@ begin
     (Cc shl 24) or (Slots[Slot].PendingLength - Count),
     (LongWord(32) shl 10) or (Slot shl 24) or (LongWord(Slots[Slot].IntDci) shl 16));
   Result := True;
+end;
+
+procedure BulkEvent(Slot, Dci: LongWord; At_: QWord; Code, Left: LongWord);
+begin
+  PostEvent(LongWord(At_), 0, (Code shl 24) or Left, (LongWord(32) shl 10) or (Slot shl 24) or (Dci shl 16));
+end;
+
+function Pattern(Lba, Offset: LongWord): Byte;
+begin
+  Result := Byte(Lba * 7 + Offset * 3 + (Lba shr 8));
+end;
+
+{ Відповідь накопичувача на команду з CBW. }
+procedure Scsi(const Cbw: array of Byte);
+const
+  Inquiry: array[0..35] of Byte = (
+    0, $80, 6, 2, 31, 0, 0, 0,
+    Ord('W'), Ord('S'), Ord('M'), 32, 32, 32, 32, 32,
+    Ord('T'), Ord('E'), Ord('S'), Ord('T'), 32, Ord('S'), Ord('T'), Ord('I'), Ord('C'), Ord('K'), 32, 32, 32, 32, 32, 32,
+    Ord('1'), Ord('.'), Ord('0'), 32);
+var
+  Op: Byte;
+  Lba, I, Asked: LongWord;
+begin
+  Op := Cbw[15];
+  Asked := Cbw[8] or (LongWord(Cbw[9]) shl 8) or (LongWord(Cbw[10]) shl 16);
+  CswStatus := 0;
+  ReplyCount := 0;
+  FillChar(Reply, SizeOf(Reply), 0);
+  case Op of
+    $00:
+      if NoMedium or (Attention > 0) then
+      begin
+        CswStatus := 1;
+        if Attention > 0 then
+          Dec(Attention);
+      end;
+    $03: ReplyCount := 18;
+    $12:
+      begin
+        ReplyCount := 36;
+        Move(Inquiry, Reply, 36);
+      end;
+    $25:
+      if NoMedium then
+        CswStatus := 1
+      else
+      begin
+        ReplyCount := 8;
+        Reply[2] := $07;                 { останній сектор 2047 }
+        Reply[3] := $FF;
+        Reply[6] := Byte(SectorBytes shr 8);
+        Reply[7] := Byte(SectorBytes);
+      end;
+    $28:
+      begin
+        Inc(ReadCommands);
+        Lba := (LongWord(Cbw[17]) shl 24) or (LongWord(Cbw[18]) shl 16) or
+          (LongWord(Cbw[19]) shl 8) or Cbw[20];
+        if (Cbw[22] <> 0) or (Cbw[23] <> 1) or (Asked <> SectorBytes) or ((Cbw[12] and $80) = 0) then
+          Bad('READ(10) не на один сектор');
+        ReplyCount := 512;
+        for I := 0 to 511 do
+          Reply[I] := Pattern(Lba, I);
+        if PhaseError then
+          CswStatus := 2;
+      end;
+  else
+    Bad('команда накопичувачу, якої не може бути (запис?)');
+  end;
+  if ReplyCount > Asked then
+    ReplyCount := Asked;
+  Residue := Asked - ReplyCount;
+  if Asked > 0 then
+    Stage := 1
+  else
+    Stage := 2;
+end;
+
+procedure BulkOutDoorbell(Slot: LongWord);
+var
+  At_: QWord;
+  Trb: TDW;
+  Cbw: array[0..30] of Byte;
+  Data: array[0..7] of Byte;
+begin
+  Inc(BulkDoorbells);
+  if not Fetch(Slots[Slot].BulkOut, At_, Trb) then
+  begin
+    Bad('дзвінок bulk OUT без TRB');
+    Exit;
+  end;
+  if (Stage <> 0) or ((Trb[2] and $1FFFF) <> 31) then
+    Bad('CBW не вчасно або не тієї довжини');
+  Move(Virt(Trb[0])^, Cbw, 31);
+  if (Cbw[0] <> Ord('U')) or (Cbw[3] <> Ord('C')) or (Cbw[13] <> 0) then
+    Bad('зіпсований CBW');
+  Tag := Cbw[4] or (LongWord(Cbw[5]) shl 8) or (LongWord(Cbw[6]) shl 16) or (LongWord(Cbw[7]) shl 24);
+  Scsi(Cbw);
+  { Людина натиснула клавішу, поки диск читався. }
+  if KeyDuringRead and (Cbw[15] = $28) then
+  begin
+    FillChar(Data, SizeOf(Data), 0);
+    Data[2] := $1D;
+    Inject(1, Data, 1);
+  end;
+  BulkEvent(Slot, Slots[Slot].OutDci, At_, 1, 0);
+end;
+
+procedure BulkInDoorbell(Slot: LongWord);
+var
+  At_: QWord;
+  Trb: TDW;
+  Len, Count: LongWord;
+  P: PByte;
+begin
+  Inc(BulkDoorbells);
+  if not Fetch(Slots[Slot].BulkIn, At_, Trb) then
+  begin
+    Bad('дзвінок bulk IN без TRB');
+    Exit;
+  end;
+  Len := Trb[2] and $1FFFF;
+  P := Virt(Trb[0]);
+  if Stage = 1 then
+  begin
+    if StallData then
+    begin
+      BulkEvent(Slot, Slots[Slot].InDci, At_, 6, Len);
+      Exit;
+    end;
+    Count := ReplyCount;
+    if Count > Len then
+      Count := Len;
+    Move(Reply, P^, Count);
+    Stage := 2;
+    if Count < Len then
+      BulkEvent(Slot, Slots[Slot].InDci, At_, 13, Len - Count)
+    else
+      BulkEvent(Slot, Slots[Slot].InDci, At_, 1, 0);
+  end
+  else if (Stage = 2) and (Len = 13) then
+  begin
+    P[0] := Ord('U');
+    P[1] := Ord('S');
+    P[2] := Ord('B');
+    P[3] := Ord('S');
+    PLongWord(P + 4)^ := Tag;
+    PLongWord(P + 8)^ := Residue;
+    P[12] := CswStatus;
+    Stage := 0;
+    BulkEvent(Slot, Slots[Slot].InDci, At_, 1, 0);
+  end
+  else
+    Bad('bulk IN не вчасно');
 end;
 
 const
@@ -512,6 +710,10 @@ begin
       Bad('дзвінок вільному слоту')
     else if Value = 1 then
       DoControl(Slot)
+    else if (Value = Slots[Slot].OutDci) and (Slots[Slot].Port = 3) then
+      BulkOutDoorbell(Slot)
+    else if (Value = Slots[Slot].InDci) and (Slots[Slot].Port = 3) then
+      BulkInDoorbell(Slot)
     else if Value = Slots[Slot].IntDci then
       ArmInterrupt(Slot)
     else
@@ -563,6 +765,15 @@ begin
   LegBroken := False;
   StorageWrites := 0;
   StorageReads := 0;
+  Stage := 0;
+  Attention := 1;
+  NoMedium := False;
+  StallData := False;
+  PhaseError := False;
+  KeyDuringRead := False;
+  SectorBytes := 512;
+  ReadCommands := 0;
+  BulkDoorbells := 0;
   LegSup := $00010001;                 { id 1, володіє BIOS }
   LegCtl := $0000E011;
   LegReleaseAfter := 3;
@@ -596,9 +807,24 @@ begin
     (R.Kind = XhciKindKeyboard) and (R.Length = 8) and (R.Data[2] = Code) and (R.Data[0] = 0);
 end;
 
+function SectorOk(Lba: LongWord): Boolean;
+var
+  Data: array[0..511] of Byte;
+  I: LongInt;
+begin
+  FillChar(Data, SizeOf(Data), $5A);
+  Result := WsmXhciStorageRead(H, Lba, @Data[0]);
+  if Result then
+    for I := 0 to 511 do
+      if Data[I] <> Pattern(Lba, I) then
+        Exit(False);
+end;
+
 var
   I, Good: LongInt;
   Scratch: PQWord;
+  Sector: array[0..511] of Byte;
+  Before: LongInt;
 begin
   Reset_;
   Check('запуск', WsmXhciHidStart(H, Env, Cap, Pages));
@@ -713,6 +939,64 @@ begin
     (H.LastError = xhBadArgument));
 
   Check('межі MMIO', WsmXhciHidMapBytes(Cap) = Dboff + 65 * 4);
+
+  { Накопичувач: читання за замовчуванням вимкнене, тут його вмикаємо. }
+  Reset_;
+  Env.ReadStorage := True;
+  Check('накопичувач прочитано на старті', WsmXhciHidStart(H, Env, Cap, Pages) and
+    H.Storage.Ready and (H.Storage.Port = 3) and (H.Storage.Sectors = 2048) and
+    (H.Storage.SectorBytes = 512) and (H.DeviceCount = 2) and (H.PortFailures = 0));
+  Check('перша відмова TEST UNIT READY не зупинила', Attention = 0);
+  Check('накопичувачу лише дескриптори й SET_CONFIGURATION', StorageWrites = 0);
+  Check('клавіатура поряд із накопичувачем', KeyReport($04));
+  Check('сектор читається', SectorOk(5));
+  Check('останній сектор', SectorOk(2047));
+  Before := BulkDoorbells;
+  Check('за межами диска не читаємо', (not WsmXhciStorageRead(H, 2048, @Sector[0])) and
+    (BulkDoorbells = Before));
+  Good := 0;
+  for I := 1 to 600 do
+    if SectorOk(I) then
+      Inc(Good);
+  Check('600 секторів через обертання кілець', Good = 600);
+  KeyDuringRead := True;
+  Check('читання під час натискання', SectorOk(9));
+  KeyDuringRead := False;
+  Check('клавіша, натиснута під час читання, не загубилась',
+    WsmXhciHidPoll(H, R) and (R.Kind = XhciKindKeyboard) and (R.Data[2] = $1D));
+  Check('і клавіатура далі чекає', KeyReport($07));
+  StallData := True;
+  Check('збій передачі це невдача', not WsmXhciStorageRead(H, 1, @Sector[0]));
+  StallData := False;
+  Before := BulkDoorbells;
+  Check('після збою накопичувач не чіпаємо', (not H.Storage.Ready) and
+    (not WsmXhciStorageRead(H, 1, @Sector[0])) and (BulkDoorbells = Before));
+  Check('клавіатура після збою накопичувача жива', KeyReport($08));
+  Check('імітація не бачила порушень', BadThings = 0);
+
+  Reset_;
+  Env.ReadStorage := True;
+  Check('до phase error сектор читається', WsmXhciHidStart(H, Env, Cap, Pages) and SectorOk(3));
+  PhaseError := True;
+  Check('phase error не дає даних', not WsmXhciStorageRead(H, 1, @Sector[0]));
+  PhaseError := False;
+  Before := BulkDoorbells;
+  Check('після phase error накопичувач не чіпаємо', (not H.Storage.Ready) and
+    (not WsmXhciStorageRead(H, 1, @Sector[0])) and (BulkDoorbells = Before));
+  Check('клавіатура після phase error жива', KeyReport($0A));
+
+  Reset_;
+  Env.ReadStorage := True;
+  NoMedium := True;
+  Check('без носія: не диск, клавіатура працює', WsmXhciHidStart(H, Env, Cap, Pages) and
+    (not H.Storage.Ready) and (not WsmXhciStorageRead(H, 0, @Sector[0])) and KeyReport($09));
+
+  Reset_;
+  Env.ReadStorage := True;
+  SectorBytes := 2048;
+  Check('сектори не по 512 диском не читаємо', WsmXhciHidStart(H, Env, Cap, Pages) and
+    (not WsmXhciStorageRead(H, 0, @Sector[0])));
+  Env.ReadStorage := False;
 
   WriteLn('wsm_xhci_hid: checks=', Checks, ' failures=', Failures);
   if Failures > 0 then

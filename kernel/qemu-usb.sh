@@ -111,6 +111,8 @@ refuse() {
 
 truncate -s 1M "$OUT/usb-storage.img"
 printf '\x55\xaa' | dd of="$OUT/usb-storage.img" bs=1 seek=510 conv=notrunc status=none
+# Відомий початок сектора: його має показати вікно ~Диски~.
+printf 'WSM-USB-STICK' | dd of="$OUT/usb-storage.img" conv=notrunc status=none
 
 echo "== active"
 if start active qemu64 q35,vmport=off \
@@ -123,6 +125,8 @@ if start active qemu64 q35,vmport=off \
   expect 'WSM-K6 XHCI ACTIVE=PASS devices=2 skipped=1 portfail=0' \
     "active: two HID devices, the storage stick is skipped"
   expect 'sectors=2048 bytes=512 sig=55aa' "active: the storage stick is read, sector 0 included"
+  expect 'sector=0 row=4 text=0000: 57 53 4D 2D 55 53 42 2D 53 54 49 43 4B' \
+    "active: the disk window shows the first sector of the stick"
 
   mon 'sendkey a'
   expect 'WSM-K6 USB REPORT kind=keyboard' "active: a key arrives over USB"
