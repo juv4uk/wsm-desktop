@@ -662,6 +662,9 @@ jobs:
       - name: K6 текст про диск для вікна «Система», самотест
         run: build/fpc/wsm_block_info_selftest
 
+      - name: Розбір SMBIOS (плата, BIOS, пам'ять), самотест
+        run: build/fpc/wsm_smbios_selftest
+
       - name: Залізо для вікна «Залізо», самотест
         run: build/fpc/wsm_hwinfo_selftest
 

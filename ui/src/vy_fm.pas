@@ -164,6 +164,9 @@ type
     ViewNote: string;           { "двійковий файл", "показано перші 64 К", помилка або '' }
     ViewLine: array of string;
     ViewTop, ViewRows: LongInt;
+    { Куди зараз можна кинути те, що тягнуть: панель (-1: нікуди) і рядок
+      теки (-1: уся панель). Малюється лише законна ціль. }
+    HintPanel, HintIdx: LongInt;
     constructor Create(AFs: TFs);
     procedure Reload(P: LongInt);
     procedure GoTo_(P: LongInt; const Path: string);
@@ -179,6 +182,13 @@ type
     procedure Up(P: LongInt);           { на рівень вище }
     procedure ToggleMark(P: LongInt);
     procedure SwitchPanel;
+    { Миша. X, Y - від лівого верхнього кута вмісту розміром W на H.
+      Idx = -1: у панелі, але повз рядки. }
+    function Hit(W, H, X, Y: LongInt; out P, Idx: LongInt): Boolean;
+    { Перетягнути рядок SI панелі SP на рядок DI панелі DP (DI = -1: у теку
+      самої панелі). Рішення ухвалює vy_drop ще до дії. }
+    function CanDrop(SP, SI, DP, DI: LongInt): Boolean;
+    function RequestDrop(SP, SI, DP, DI: LongInt): Boolean;
     { Дії: Request збирає перелік і конфлікти, Confirm виконує, Cancel відкидає. }
     function RequestCopy: Boolean;
     function RequestMove: Boolean;
@@ -225,7 +235,7 @@ procedure DrawCommander(var F: TFrame; X, Y, W, H: LongInt; C: TCommander);
 implementation
 
 uses
-  vy_system_icons, vy_transfer, vy_trash;
+  vy_system_icons, vy_transfer, vy_trash, vy_drop;
 
 function PanelIsEmpty(const P: TPanel): Boolean;
 begin
@@ -627,6 +637,7 @@ end;
 
 constructor TCommander.Create(AFs: TFs);
 begin
+  HintPanel := -1;
   inherited Create;
   Fs := AFs;
   Trash := '/Кошик';
@@ -875,6 +886,128 @@ begin
   Active := Other;
 end;
 
+procedure CountConflicts(C: TCommander);
+var
+  I: LongInt;
+begin
+  C.Pend.Conflicts := 0;
+  for I := 0 to C.Pend.N - 1 do
+    if C.Fs.Exists(C.Pend.Dst[I]) then
+      Inc(C.Pend.Conflicts);
+end;
+
+function PanelRowH(W, H: LongInt): LongInt;
+begin
+  { 32x32 гліф використовуємо лише там, де він повністю вміщується. }
+  if (W >= 112) and (H >= 58) then
+    Result := 36
+  else
+    Result := 10;
+end;
+
+function TCommander.Hit(W, H, X, Y: LongInt; out P, Idx: LongInt): Boolean;
+var
+  HalfW, PW, RowH, Row: LongInt;
+begin
+  P := -1;
+  Idx := -1;
+  Result := (not Viewing) and (X >= 0) and (Y >= 0) and (X < W) and (Y < H);
+  if not Result then
+    Exit;
+  HalfW := W div 2;
+  if X < HalfW then
+  begin
+    P := 0;
+    PW := HalfW;
+  end
+  else
+  begin
+    P := 1;
+    PW := W - HalfW;
+  end;
+  RowH := PanelRowH(PW, H);
+  if Y < 11 then
+    Exit;
+  Row := (Y - 11) div RowH;
+  if (Row < (H - 22) div RowH) and (Panel[P].Top + Row < Panel[P].Count) then
+    Idx := Panel[P].Top + Row;
+end;
+
+{ Тека, куди впаде кинуте на (P, Idx). }
+function DropDir(C: TCommander; P, Idx: LongInt): string;
+begin
+  Result := C.Panel[P].Path;
+  if (Idx >= 0) and C.Panel[P].E[Idx].IsDir then
+    if C.Panel[P].E[Idx].Name = '..' then
+      Result := ParentPath(Result)
+    else
+      Result := JoinPath(Result, C.Panel[P].E[Idx].Name);
+end;
+
+{ Позначене тягнеться разом, непозначений рядок - сам. }
+procedure CollectDragged(C: TCommander; SP, SI: LongInt);
+var
+  I: LongInt;
+begin
+  C.Pend.N := 0;
+  for I := 0 to C.Panel[SP].Count - 1 do
+    if (C.Pend.N < PendMax) and
+       (((I = SI) and not C.Panel[SP].Marked[SI]) or
+        (C.Panel[SP].Marked[SI] and C.Panel[SP].Marked[I])) then
+    begin
+      C.Pend.Src[C.Pend.N] := JoinPath(C.Panel[SP].Path, C.Panel[SP].E[I].Name);
+      Inc(C.Pend.N);
+    end;
+end;
+
+function TCommander.CanDrop(SP, SI, DP, DI: LongInt): Boolean;
+var
+  Context: TDropContext;
+  Target, Src: string;
+  Kind: TObjectKind;
+  I: LongInt;
+begin
+  Result := False;
+  if Fs.ReadOnly or (SI < 0) or (SI >= Panel[SP].Count) or
+     (Panel[SP].E[SI].Name = '..') or (DP < 0) then
+    Exit;
+  { Кидок на файл - це кидок у панель, де він лежить. }
+  Target := DropDir(Self, DP, DI);
+  if Target = Panel[SP].Path then
+    Exit;
+  if Panel[SP].E[SI].IsDir then
+    Kind := okFolder
+  else
+    Kind := okFile;
+  DropContextInit(Context);
+  for I := 0 to Panel[SP].Count - 1 do
+    if (I = SI) or (Panel[SP].Marked[SI] and Panel[SP].Marked[I]) then
+    begin
+      Src := JoinPath(Panel[SP].Path, Panel[SP].E[I].Name);
+      if (Target = Src) or (Copy(Target, 1, Length(Src) + 1) = Src + '/') then
+        Context.IntoSelfOrDescendant := True;
+    end;
+  Result := DropVerdictIn(Kind, okFolder, Context) <> dvDeny;
+end;
+
+function TCommander.RequestDrop(SP, SI, DP, DI: LongInt): Boolean;
+var
+  I: LongInt;
+  Target: string;
+begin
+  Result := False;
+  Pend.Kind := opNone;
+  if not CanDrop(SP, SI, DP, DI) then
+    Exit;
+  Target := DropDir(Self, DP, DI);
+  CollectDragged(Self, SP, SI);
+  for I := 0 to Pend.N - 1 do
+    Pend.Dst[I] := JoinPath(Target, BaseName(Pend.Src[I]));
+  Pend.Kind := opMove;
+  CountConflicts(Self);
+  Result := True;
+end;
+
 { Збирає вибрані (або елемент під курсором) у Pend.Src. }
 procedure CollectSources(C: TCommander; P: LongInt);
 var
@@ -895,16 +1028,6 @@ begin
     C.Pend.Src[0] := C.CursorPath(P);
     C.Pend.N := 1;
   end;
-end;
-
-procedure CountConflicts(C: TCommander);
-var
-  I: LongInt;
-begin
-  C.Pend.Conflicts := 0;
-  for I := 0 to C.Pend.N - 1 do
-    if C.Fs.Exists(C.Pend.Dst[I]) then
-      Inc(C.Pend.Conflicts);
 end;
 
 function RequestTransfer(C: TCommander; AKind: TOpKind): Boolean;
@@ -1304,13 +1427,9 @@ begin
   DrawTextUtf8(F, X + 3, Y + 1, FitTextUtf8(P.Path, W - 6), not Active);
   HLine(F, X, X + W, Y + 10, True);
 
-  { 32x32 гліф використовуємо лише там, де він повністю вміщується.
-    У вузьких або низьких вікнах залишається компактний текстовий режим. }
-  UseGlyphs := (W >= 112) and (H >= 58);
-  if UseGlyphs then
-    RowH := 36
-  else
-    RowH := 10;
+  { У вузьких або низьких вікнах залишається компактний текстовий режим. }
+  RowH := PanelRowH(W, H);
+  UseGlyphs := RowH = 36;
   Rows := (H - 22) div RowH;
   if Rows < 0 then
     Rows := 0;
@@ -1448,6 +1567,23 @@ begin
   DrawTextUtf8(F, X + 3, Y + H - 10, FitTextUtf8(Pos_, W - 6), True);
 end;
 
+{ Подвійна рамка навколо законної цілі кидка. }
+procedure DrawDropHint(var F: TFrame; X, Y, W, H: LongInt; const P: TPanel; Idx: LongInt);
+var
+  Top, Bottom, RowH: LongInt;
+begin
+  Top := Y + 11;
+  Bottom := Y + H - 11;
+  if (Idx >= 0) and P.E[Idx].IsDir then
+  begin
+    RowH := PanelRowH(W, H);
+    Top := Y + 11 + (Idx - P.Top) * RowH;
+    Bottom := Top + RowH;
+  end;
+  FrameRect(F, X + 1, Top, X + W - 1, Bottom, True);
+  FrameRect(F, X + 2, Top + 1, X + W - 2, Bottom - 1, True);
+end;
+
 procedure DrawCommander(var F: TFrame; X, Y, W, H: LongInt; C: TCommander);
 var
   HalfW: LongInt;
@@ -1461,6 +1597,10 @@ begin
   HalfW := W div 2;
   DrawOnePanel(F, X, Y, HalfW, H, C.Panel[0], C.Active = 0);
   DrawOnePanel(F, X + HalfW, Y, W - HalfW, H, C.Panel[1], C.Active = 1);
+
+  if C.HintPanel >= 0 then
+    DrawDropHint(F, X + C.HintPanel * HalfW, Y,
+      HalfW + C.HintPanel * (W - 2 * HalfW), H, C.Panel[C.HintPanel], C.HintIdx);
 
   { Підсумок останньої дії - у смузі під панелями. Малюємо тут, а не в
     DrawOnePanel: підсумок стосується командера цілком, не однієї панелі. }
