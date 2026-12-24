@@ -25,7 +25,7 @@ const
   ProbeProgramText = 'program KistochkaKernelCoverage; begin end.';
   { Скільки додаткових каталогів пошуку unit-ів приймаємо. }
   MaxExtraDirs = 8;
-  { Що сканувати: юніти й програми/драйвери. }
+  { Скануємо .pas та .lpr; фільтр є в CollectFiles. }
   { Скільки імен приймає власний список звіту: файли каталогу, імена з uses,
     імена, яких немає в дереві. Більше за корпус ядра з запасом. }
   MaxReportItems = 4096;
@@ -62,8 +62,9 @@ var
   DepBlockedModules: LongInt;
   DepFailedName: string;
   DepFailedLine: LongInt;
-    Збираються на один файл під тестом і друкуються в рядку NOT_YET, щоб
-    причина називалася словом, а не лише байтом у чужому файлі. }
+  { Імена з uses, яких немає в дереві. Збираються на один файл під тестом
+    і друкуються в NOT_YET, щоб причина була зрозуміла. }
+
   MissingItems: TReportList;
   MissingCount: LongInt;
   FileItems: TReportList;
@@ -566,8 +567,8 @@ var
         DepPath := DepFileFor(Dir, Names[I]);
         if DepPath = '' then
         begin
-            справжня межа. Запам'ятовуємо ім'я, щоб рядок NOT_YET назвав
-            причину. }
+          { Модуль не знайдено в каталогах пошуку: це справжня межа.
+            Запам'ятовуємо ім'я, щоб рядок NOT_YET назвав причину. }
           Inc(DepMissing);
           if ListIndexOf(MissingItems, MissingCount, Names[I]) < 0 then
             ListAdd(MissingItems, MissingCount, Names[I]);
@@ -713,11 +714,9 @@ begin
     if (CodeError = ceUnknownName) and (DepFailedName <> '') then
     begin
       Inc(DepBlockedModules);
-      begin
-        Write('  codegen DEP_BLOCKED '); WritePadded(Name, 20);
-        Write(' залежність '); Write(DepFailedName);
-        Write(' не розібрано, рядок '); WriteLn(DepFailedLine);
-      end;
+      Write('  codegen DEP_BLOCKED '); WritePadded(Name, 20);
+      Write(' залежність '); Write(DepFailedName);
+      Write(' не розібрано, рядок '); WriteLn(DepFailedLine);
     end
     else if ErrorSource <> '' then
     begin
