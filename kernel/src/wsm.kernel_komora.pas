@@ -430,7 +430,7 @@ var
 begin
   MakeRoom;
   Result := KmPutFile(Volume, @WriteBlockToSectors, @FlushSectors, Key,
-    @Name[1], Length(Name), Data, Len, CommitWork);
+    PByte(PChar(Name)), Length(Name), Data, Len, CommitWork);
   { Хоч би чим скінчився запис, далі читаємо те, що справді на диску. }
   VolumeOpen := False;
   Reopened := KmOpen(Volume, @WsmKomoraReadBlockFromSectors, @Source,
@@ -484,11 +484,11 @@ begin
   Boots := 0;
   if not VolumeOpen then
     Exit(KmErrNoVolume);
-  Sha256Buf(@StatePackage[1], Length(StatePackage), Key);
+  Sha256Buf(PByte(PChar(StatePackage)), Length(StatePackage), Key);
   Result := WsmKernelKomoraPackage(Key, Root);
   if Result <> KmOk then
     Exit;
-  Result := WsmKernelKomoraResolve(Root, @BootsName[1], Length(BootsName), Entry);
+  Result := WsmKernelKomoraResolve(Root, PByte(PChar(BootsName)), Length(BootsName), Entry);
   if Result <> KmOk then
     Exit;
   Result := WsmKernelKomoraReadFile(Entry, 0, SizeOf(Text), @Text[0], Got);
@@ -529,11 +529,11 @@ begin
   Len := 0;
   if not VolumeOpen then
     Exit(KmErrNoVolume);
-  Sha256Buf(@SettingsPackage[1], Length(SettingsPackage), Key);
+  Sha256Buf(PByte(PChar(SettingsPackage)), Length(SettingsPackage), Key);
   Result := WsmKernelKomoraPackage(Key, Root);
   if Result <> KmOk then
     Exit;
-  Result := WsmKernelKomoraResolve(Root, @SettingsName[1], Length(SettingsName), Entry);
+  Result := WsmKernelKomoraResolve(Root, PByte(PChar(SettingsName)), Length(SettingsName), Entry);
   if Result <> KmOk then
     Exit;
   Result := WsmKernelKomoraReadFile(Entry, 0, Max, Buffer, Got);
@@ -547,13 +547,13 @@ var
 begin
   if not WsmKernelKomoraStateWritable then
     Exit(KmErrNoVolume);
-  Sha256Buf(@SettingsPackage[1], Length(SettingsPackage), Key);
+  Sha256Buf(PByte(PChar(SettingsPackage)), Length(SettingsPackage), Key);
   Result := PutAndReopen(Key, SettingsName, Data, Len);
 end;
 
 function HomeRoot(out Key: TKmHash; out Root: TKmBlockPtr): Integer;
 begin
-  Sha256Buf(@HomePackage[1], Length(HomePackage), Key);
+  Sha256Buf(PByte(PChar(HomePackage)), Length(HomePackage), Key);
   if not VolumeOpen then
     Exit(KmErrNoVolume);
   Result := WsmKernelKomoraPackage(Key, Root);
@@ -608,7 +608,7 @@ begin
     Exit;
   MakeRoom;
   Result := KmRemoveFile(Volume, @WriteBlockToSectors, @FlushSectors, Key,
-    @Name[1], Length(Name), CommitWork);
+    PByte(PChar(Name)), Length(Name), CommitWork);
   { Як і після запису: далі читаємо те, що справді на диску. }
   VolumeOpen := False;
   Reopened := KmOpen(Volume, @WsmKomoraReadBlockFromSectors, @Source,
