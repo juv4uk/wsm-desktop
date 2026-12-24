@@ -721,6 +721,8 @@ var
   KeepSkipping: Boolean;
   C: Char;
   Fast: LongInt;
+  Src: PChar;
+  Len: LongInt;
 begin
   KeepSkipping := True;
   while (L.Error = leNone) and (L.Offset < L.SourceLength) and
@@ -731,8 +733,16 @@ begin
       перевірці фігурної дужки, тобто на кожен токен припадало до трьох
       зайвих перевірок меж і завантажень того самого байта. At не має
       побічних ефектів і до Advance не змінюється, тож локаль дає той
-      самий результат. }
-    C := At(L, 0);
+      самий результат.
+      Саму межу тут уже перевірила умова циклу (Offset < SourceLength), а
+      Source = nil при Error = leNone і SourceLength > 0 неможливий:
+      LexerInit ставить тоді leInvalidSource, і LexerNext до SkipTrivia не
+      доходить. Тож At(L, 0) у цій точці - це та сама перевірка, що вже
+      пройдена, лише з трьома setcc і двома or на кожен токен; пряме
+      читання байта за тим самим індексом дає те саме значення. }
+    Src := L.Source;
+    Len := L.SourceLength;
+    C := Src[L.Offset];
     { Відступ і пробіли між лексемами перестрибуємо одним проходом. На
       пробілі й табуляції Advance робить рівно "+1 до зсуву, +1 до
       стовпця" (ні #10, ні #13 у цій гілці немає), тож серія з n таких
@@ -747,8 +757,11 @@ begin
     if (C = ' ') or (C = #9) then
     begin
       Fast := L.Offset;
-      while (Fast < L.SourceLength) and
-        ((L.Source[Fast] = ' ') or (L.Source[Fast] = #9)) do
+      { Покажчик і довжину беремо в локальні до циклу: у тілі немає
+        викликів, які могли б змінити L, тож повторне читання
+        L.Source/L.SourceLength з запису на кожен пробіл нічого не давало. }
+      while (Fast < Len) and
+        ((Src[Fast] = ' ') or (Src[Fast] = #9)) do
         Inc(Fast);
       L.Column := L.Column + (Fast - L.Offset);
       L.Offset := Fast;
