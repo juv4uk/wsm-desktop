@@ -67,23 +67,26 @@ for module in kistochka.lpr kistochka_selftest.pas kistochka_resolver_selftest.p
   fi
 done
 # kistochka_koi8u_literals.pas більше не тягне SysUtils/Classes: файли й
-# каталоги читаються сисколами, тож модуль мусить збиратися. kernel_report
-# лишається стіною: з нього прибрано Classes, але SysUtils і cwstring ще є.
+# каталоги читаються сисколами, тож модуль мусить збиратися.
 if ! grep -Fq 'codegen PASS    kistochka_koi8u_literals.pas' "$log"; then
   echo "FAIL: звіт не зібрав kistochka_koi8u_literals.pas"
   cat "$log"
   exit 1
 fi
-if ! grep -Fq 'codegen NOT_YET kistochka_kernel_report.pas ceUnknownName' "$log" ||
-   ! grep -Fq 'немає в дереві: SysUtils, cwstring' "$log"; then
-  echo "FAIL: звіт не назвав відсутні SysUtils/cwstring у kistochka_kernel_report"
+# kistochka_kernel_report.pas більше не тягне ні SysUtils, ні cwstring: файли
+# читає open(2)/read(0)/close(3), каталог - getdents64(217), середовище -
+# /proc/self/environ, кириличні підписи - UTF-8 байтами літералів. Це
+# останній модуль замикання uses, тож він теж мусить збиратися.
+if ! grep -Fq 'codegen PASS    kistochka_kernel_report.pas' "$log"; then
+  echo "FAIL: звіт не зібрав kistochka_kernel_report.pas"
   cat "$log"
   exit 1
 fi
-# Classes звіт більше не тягне: TStringList замінено власним списком.
-if grep -F 'codegen NOT_YET kistochka_kernel_report.pas' "$log" | grep -Fq 'Classes'; then
-  echo "FAIL: kistochka_kernel_report знову залежить від Classes"
-  cat "$log"
+# І жоден власний модуль замикання не має лишатися з NOT_YET/DEP_BLOCKED:
+# саме це означає "Кісточка збирає саму себе".
+if grep -Eq '^  (parse|codegen) (NOT_YET|DEP_BLOCKED) kistochka' "$log"; then
+  echo "FAIL: власний модуль Кісточки не збирається"
+  grep -E '^  (parse|codegen) (NOT_YET|DEP_BLOCKED) kistochka' "$log"
   exit 1
 fi
 
@@ -135,6 +138,10 @@ for name in $core; do
   fi
 done
 [ "$blocking" -gt 0 ] || echo "  (усі проходять)"
+if [ "$blocking" -gt 0 ]; then
+  echo "FAIL: замикання uses має модуль, який Кісточка не збирає"
+  exit 1
+fi
 
 echo "== Решта (самотести, звіти - не стіна самозбірки) =="
 printf '%s\n' "$not_yet" | while IFS= read -r row; do
