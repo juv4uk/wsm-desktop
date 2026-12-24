@@ -7700,6 +7700,38 @@ begin
   end;
 end;
 
+{ SetLength(S, N) над ShortString: у FPC довжина - байт [0] блока, тож
+  нового блока не треба. N < 0 дає 0, N більший за місткість обрізається до
+  неї; байти за новою довжиною не чіпаємо - FPC їх теж не занулює. }
+procedure SetLengthShortString(Node, Arg2: TAstNodeId; Capacity: LongInt);
+var
+  E: TExpr;
+  NotNeg, NotBig: LongInt;
+begin
+  Emit($50);                             { push rax: адреса блока ShortString }
+  E := Expression(Arg2);
+  if Failure <> ceNone then
+    Exit;
+  if not ClassIsInt(E.Cls) then
+  begin
+    Fail(ceTypeMismatch, Arg2);
+    Exit;
+  end;
+  Emit3($48, $85, $C0);                  { test rax, rax }
+  NotNeg := Jump($0F, $89);              { jns: довжина >= 0 }
+  Emit3($48, $31, $C0);                  { xor rax, rax }
+  Land(NotNeg);
+  Emit2($48, $3D);                       { cmp rax, місткість }
+  EmitNumber(Capacity, 4);
+  NotBig := Jump($0F, $8E);              { jle: в межах місткості }
+  Emit($B8);                             { mov eax, місткість }
+  EmitNumber(Capacity, 4);
+  Land(NotBig);
+  Emit($59);                             { pop rcx: адреса блока }
+  Emit2($88, $01);                       { mov [rcx], al: довжина }
+  LastStoreEnd := -1;
+end;
+
 procedure SetLengthStatement(Node, Argument: TAstNodeId);
 var
   Arg1, Arg2, ArgInner, ArgDesc: LongInt;
@@ -7738,6 +7770,15 @@ begin
       Fail(ceUnsupported, Arg1)
     else
       SetLengthDynArray(Node, Arg1, Arg2, ArgDesc);
+    Exit;
+  end;
+  if (ArgDesc >= 0) and Descs[ArgDesc].ShortStr then
+  begin
+    { ShortString: довжина - байт [0], місткість беремо з опису. }
+    if not Writable then
+      Fail(ceUnsupported, Arg1)
+    else
+      SetLengthShortString(Node, Arg2, Descs[ArgDesc].Hi);
     Exit;
   end;
   if (ArgDesc < 0) or not IsAnsiDesc(ArgDesc) then

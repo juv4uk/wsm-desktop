@@ -663,6 +663,16 @@ legacy-входів: воно не декодує байти й не дозво�
    Це знімає `SayModel(const S: string)` у `kernel/src/wsm.kernel_ahci.pas` і
    `kernel/src/wsm.kernel_nvme.pas`.
 
+   **`SetLength` над `ShortString` (24.12.2026, #2204).** У FPC довжина
+   `ShortString` лежить у байті `[0]` блока, тож `SetLength(S, N)` не
+   виділяє нічого - лише пише нову довжину (`kernel_shortstring_setlength`).
+   `N < 0` дає 0, `N` більший за місткість обрізається до неї, байти за
+   новою довжиною не занулюються (FPC їх теж не чіпає). Працює для змінної
+   й поля запису. Це знімало стіну `kernel/src/wsm.hwreport.pas:83`
+   (`SetLength(WsmHwInfo.Vendor, 12)`): разом із перетворенням
+   `ShortString` ↔ `AnsiString` модуль `wsm.hwreport.pas` стає
+   `codegen PASS` (покриття ядра 27/46 → 28/46).
+
    **Записи: секції й властивості.** `private` і `public` у записі приймаються як
    маркери (видимість не звужується: у FPC `private` в записі діє в межах модуля), а
    `property Ім'я: Тип read Поле;` стає read-only аліасом поля того самого запису:
