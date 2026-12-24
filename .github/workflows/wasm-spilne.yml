@@ -1,0 +1,67 @@
+# LicenseRef-VOLNOSTI
+name: WASM shared samples
+
+# Той самий модуль мусить давати ті самі байти й код на vy_wasm і на wasmtime.
+# Сусідні сховища взяті за точним комітом; новий зразок потрапляє сюди зміною піна.
+
+on:
+  pull_request:
+    paths:
+      - 'ui/src/vy_wasm.pas'
+      - 'ui/src/vy_wasi.pas'
+      - 'tools/pascal/wsm_wasi_run.pas'
+      - 'tests/wasm-spilne.sh'
+      - '.github/workflows/wasm-spilne.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'ui/src/vy_wasm.pas'
+      - 'ui/src/vy_wasi.pas'
+      - 'tools/pascal/wsm_wasi_run.pas'
+      - 'tests/wasm-spilne.sh'
+      - '.github/workflows/wasm-spilne.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  samples:
+    name: Run ecosystem WASM samples
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Lock runner commands to FPC and shell
+        uses: ./.github/actions/fpc-only-runner
+      - name: Fetch sibling repositories at exact commits
+        run: |
+          set -euo pipefail
+          get() {
+            git init -q "$3"
+            git -C "$3" fetch -q --depth 1 "https://github.com/$1.git" "$2"
+            git -C "$3" checkout -q FETCH_HEAD
+          }
+          get juv4uk/sens c24c82311cd51f74ecde0a5877e3f29c39cfcae8 eco/sens
+          get juv4uk/wsm-lazarus a90385b0f08e62e515b3abc4833af30c61df1685 eco/wsm-lazarus
+          get juv4uk/wsm-target-contract d9a4e7c7848f6cc7fa3a0774b1f79f0814f67b3c eco/contract
+      - name: Build runner and checker, fetch wasmtime
+        run: |
+          set -euo pipefail
+          scripts/apt-drop-microsoft.sh
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends fp-compiler fp-units-fcl curl xz-utils
+          mkdir -p build/fpc build/checker
+          fpc -Mobjfpc -Sh -O2 -vewn -Fuui/src -Futools/pascal \
+            -FUbuild/fpc -FEbuild/fpc -obuild/fpc/wsm_wasi_run tools/pascal/wsm_wasi_run.pas
+          fpc -O2 -vewn -Fueco/wsm-lazarus/scripts -FUbuild/checker -FEbuild/checker \
+            eco/wsm-lazarus/scripts/wasi-check-imports.lpr
+          curl -fsSL https://github.com/bytecodealliance/wasmtime/releases/download/v52.0.1/wasmtime-v52.0.1-x86_64-linux.tar.xz \
+            | tar -xJ -C build
+      - name: Run the samples
+        run: |
+          set -euo pipefail
+          bash tests/wasm-spilne.sh \
+            build/checker/wasi-check-imports eco/contract/wasi-profile.json \
+            build/fpc/wsm_wasi_run build/wasmtime-v52.0.1-x86_64-linux/wasmtime \
+            eco/sens/mccarthy-core/tests/wasm
