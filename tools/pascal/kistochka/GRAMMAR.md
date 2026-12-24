@@ -74,7 +74,7 @@
 
 ## Секція uses
 
-`ParseUses` (`kistochka_parser.pas:217`)
+`ParseUses` (`kistochka_parser.pas:209`)
 
 ```
                  ┌──────────────────────────────────────┐
@@ -171,7 +171,7 @@
 
 ## Тип
 
-`ParseTypeSpec` (`kistochka_parser.pas:355`)
+`ParseTypeSpec` (`kistochka_parser.pas:347`)
 
 ```
   ───► ─┬─ packed ─┬─┬──────────────────────────────────────────────────────┬─►
@@ -218,7 +218,7 @@
 
 ## Поле запису
 
-`ParseRecordFields` (`kistochka_parser.pas:315`)
+`ParseRecordFields` (`kistochka_parser.pas:307`)
 
 ```
 ───► список-імен ── : ── тип ── ; ─────►
@@ -239,7 +239,7 @@
 
 ### Секції видимості й властивості
 
-`ParseRecordProperty` (`kistochka_parser.pas:295`)
+`ParseRecordProperty` (`kistochka_parser.pas:287`)
 
 ```
 властивість = "property" ім'я ":" тип "read" ім'я ";"
@@ -755,7 +755,7 @@ asm-оператор = "asm" інструкція { інструкція } "end"
 
 ## Ім'я складене
 
-`ParseQualifiedName` (`kistochka_parser.pas:207`)
+`ParseQualifiedName` (`kistochka_parser.pas:199`)
 
 ```
 ───► ім'я ─┬ . ім'я ┬────►
@@ -774,7 +774,7 @@ asm-оператор = "asm" інструкція { інструкція } "end"
 
 ## Список імен
 
-`ParseIdentifierList` (`kistochka_parser.pas:230`)
+`ParseIdentifierList` (`kistochka_parser.pas:222`)
 
 ```
 ───► ім'я ─┬ , ім'я ┬────►
@@ -793,7 +793,7 @@ asm-оператор = "asm" інструкція { інструкція } "end"
 
 ## Межі масиву
 
-`ParseArrayBounds` (`kistochka_parser.pas:244`)
+`ParseArrayBounds` (`kistochka_parser.pas:236`)
 
 ```
 ───► вираз ── .. вираз ─┬ , вираз .. вираз ┬────►

@@ -223,6 +223,25 @@ begin
   Token := LexerNext(L);
   Check('{$V-} відхиляється (перевірки var-рядків)',
     (Token.Kind = tkInvalid) and (L.Error = leCompilerDirective));
+
+  { Стеля вирівнювання запису: 1/2/4 приймаються й виставляють стан,
+    DEFAULT повертає природне, інше число - відмова. }
+  LexerInit(L, '{$PACKRECORDS 1}A', 17);
+  Token := LexerNext(L);
+  Check('{$PACKRECORDS 1} приймається і ставить стелю 1',
+    (Token.Kind = tkIdentifier) and (L.Error = leNone) and
+    (L.PackRecords = 1) and (Token.Offset = 16) and (Token.Length = 1));
+
+  LexerInit(L, '{$PACKRECORDS 4}{$PACKRECORDS DEFAULT}A', 39);
+  Token := LexerNext(L);
+  Check('{$PACKRECORDS DEFAULT} повертає природне вирівнювання',
+    (Token.Kind = tkIdentifier) and (L.Error = leNone) and
+    (L.PackRecords = 0) and (Token.Offset = 38));
+
+  LexerInit(L, '{$PACKRECORDS 3}A', 17);
+  Token := LexerNext(L);
+  Check('{$PACKRECORDS 3} відхиляється',
+    (Token.Kind = tkInvalid) and (L.Error = leCompilerDirective));
 end;
 
 { Літери KOI8-U в іменах: байти $A3..$FF, крім псевдографіки $80..$9F.

@@ -82,6 +82,13 @@ if ! grep -Fq 'codegen PASS    kistochka_kernel_report.pas' "$log"; then
   cat "$log"
   exit 1
 fi
+# Назва звіту є частиною його українського UTF-8 інтерфейсу. Сам збіг
+# двійника з FPC цього не гарантує: обидві версії могли б однаково втратити текст.
+if ! grep -Fq '== Покриття Кісточки:' "$log"; then
+  echo "FAIL: звіт утратив український UTF-8 заголовок"
+  cat "$log"
+  exit 1
+fi
 # І жоден власний модуль замикання не має лишатися з NOT_YET/DEP_BLOCKED:
 # саме це означає "Кісточка збирає саму себе".
 if grep -Eq '^  (parse|codegen) (NOT_YET|DEP_BLOCKED) kistochka' "$log"; then
