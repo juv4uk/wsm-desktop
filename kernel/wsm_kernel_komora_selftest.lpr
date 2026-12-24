@@ -628,7 +628,7 @@ var
   Boots: QWord;
   Cut, Barriers: LongInt;
   Rc: Integer;
-  OldValue, NewValue, CurrentValue: AnsiString;
+  OldValue, NewValue, CurrentValue, ExpectedValue: AnsiString;
   Generation, Rings: QWord;
 begin
   OldValue := 'canvas=old';
@@ -674,13 +674,14 @@ begin
     CurrentValue := SettingsText;
     Check('flush cut ' + IntToStr(Cut) + ': settings are wholly old or new',
       (CurrentValue = OldValue) or (CurrentValue = NewValue));
+    ExpectedValue := CurrentValue;
 
     Boots := 0;
     Check('flush cut ' + IntToStr(Cut) + ': boot counter remains writable',
       (WsmKernelKomoraCountBoot(Boots) = KmOk) and (Boots = 43));
     CurrentValue := SettingsText;
     Check('flush cut ' + IntToStr(Cut) + ': counter commit preserves settings',
-      (CurrentValue = OldValue) or (CurrentValue = NewValue));
+      CurrentValue = ExpectedValue);
 
     Check('flush cut ' + IntToStr(Cut) + ': retry publishes new settings',
       (WsmKernelKomoraSettingsWrite(@NewValue[1], Length(NewValue)) = KmOk) and
