@@ -3502,6 +3502,7 @@ end;
   для присвоєння символа в string. }
 function IsCharOperandNode(Node: TAstNodeId): Boolean; forward;
 procedure EmitAnsiFromChar(Node: TAstNodeId); forward;
+function AsmAddressNoCdecl(Node: TAstNodeId): Boolean; forward;
 
 procedure ExpressionForDesc(Node: TAstNodeId; D: LongInt);
 var
@@ -3549,6 +3550,17 @@ begin
   E := Expression(Node);
   if Failure <> ceNone then
     Exit;
+  { Адреса асемблерної routine без cdecl - це проста адреса входу: її можна
+    покласти в Pointer (шлюз IDT, `InstallGate(0, @WsmException0, Selector)` у
+    kernel/src/wsm.kernel_irq.pas), але не в процедурний тип: виклик через
+    нього поклав би аргументи в стек, а тіло читає регістри. Тому відмова
+    стоїть на цілі з сигнатурою (Descs[D].Sig), а не на самому `@`. }
+  if AsmAddressNoCdecl(Node) and (D >= 0) and (Descs[D].Kind = dkPointer) and
+     (Descs[D].Sig >= 0) then
+  begin
+    Fail(ceUnsupported, Node);
+    Exit;
+  end;
   if not AssignableDesc(D, E) then
   begin
     if E.IsConst and (E.Cls = ecS) and IsInteger(ScalarOf(D)) then
@@ -3564,6 +3576,31 @@ begin
 end;
 
 function CalledRoutine(Name: TAstNodeId): LongInt; forward;
+
+{ Чи це `@Підпрограма`, де підпрограма - асемблерна й без cdecl: таку адресу
+  можна лише зберігати як Pointer, не як процедурне значення. }
+function AsmAddressNoCdecl(Node: TAstNodeId): Boolean;
+var
+  Inner, Operand: TAstNodeId;
+  D: LongInt;
+begin
+  AsmAddressNoCdecl := False;
+  Inner := Node;
+  while (Inner >= 0) and (Tree^.Nodes[Inner].Kind = akExpression) do
+    Inner := Tree^.Nodes[Inner].LastChild;
+  if (Inner < 0) or (Tree^.Nodes[Inner].Kind <> akUnaryExpression) or
+     (Tree^.Nodes[Inner].OperatorCode <> Ord(tkAt)) then
+    Exit;
+  Operand := Tree^.Nodes[Inner].FirstChild;
+  while (Operand >= 0) and (Tree^.Nodes[Operand].Kind = akExpression) do
+    Operand := Tree^.Nodes[Operand].LastChild;
+  if (Operand < 0) or (Tree^.Nodes[Operand].Kind <> akIdentifier) then
+    Exit;
+  D := CalledRoutine(Operand);
+  if D < 0 then
+    Exit;
+  AsmAddressNoCdecl := Routines[D].IsAsm and not Routines[D].IsCdecl;
+end;
 
 { Аргумент за посиланням: для var - місце (змінна, елемент, поле) того ж
   типу, без дужок; для const додатково приймається рядковий літерал, якщо
@@ -5696,13 +5733,10 @@ begin
     if (Tree^.Nodes[Operand].Kind = akIdentifier) and
        (CalledRoutine(Operand) >= 0) then
     begin
-      { @Підпрограма: адреса входу; cdecl сумісний із процедурним типом. }
+      { @Підпрограма: адреса входу. Для cdecl вона сумісна й із процедурним
+        типом; asm без cdecl - лише просте значення Pointer, і це стереже
+        ExpressionForDesc на цілі з сигнатурою. }
       D := CalledRoutine(Operand);
-      if Routines[D].IsAsm and not Routines[D].IsCdecl then
-      begin
-        Fail(ceUnsupported, Node);
-        Exit;
-      end;
       Emit3($48, $8D, $05);              { lea rax, [rip + disp32] }
       EmitCallTarget(D);
       Result := ExprOfDesc(PointerTo(-1, Node));
