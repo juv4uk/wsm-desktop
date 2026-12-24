@@ -38,6 +38,7 @@ uses
   vy_desk_app,
   wsm.acpi,
   wsm.kernel_power,
+  wsm.kernel_heci,
   wsm.input,
   wsm.bootinfo;
 
@@ -271,6 +272,10 @@ begin
   WsmKernelIrqEnablePs2;
   Say('WSM-K1 INPUT=READY'#10);
   ReportNullPage;
+
+  { Intel ME: стан і версія прошивки для вікна ~Система~. }
+  WsmKernelHeciProbe(SavedBootInfo);
+  OsSetFirmwareHook(@WsmHeciLine);
 
   { K6: VirtIO-диск. Після встановлення обробників винятків, щоб збій був видно маркером
     WSM-EXCEPTION, а не мовчазним перезапуском. Відмова проби не зупиняє ядро. }

@@ -53,6 +53,7 @@ Upstream inputs зафіксовані на `f5b78005d448d91bb3f1e3688e49cd47bc4
 - `kernel/src/wsm.desktop.pas`: місток між `ui/src/vy_wm` і GOP ([ONE-WM.md](ONE-WM.md)).
 - `kernel/loader/wsm_loader.lpr`: власний UEFI-завантажувач на Pascal; його збирають FPC і `wsm_link --efi` в `kernel/boot/BOOTX64.EFI`. Чужий `bootloader-x86_64-uefi` більше не використовується.
 - `kernel/tools/wsm_build.lpr` збирає весь образ однією програмою (FPC, `wsm_link`, `wsm_elf`, `wsm_boot_image`); `kernel/build-uefi-image.sh` лише компілює й запускає її. Мережа для збірки не потрібна.
+- `kernel/src/wsm.heci.pas`, `wsm.kernel_heci.pas`: версія й режим Intel ME у вікні «Система». Надсилається лише запит версії; прошивка не змінюється. Протокол перевіряє `kernel/tests/wsm_heci_selftest.lpr`; на живому ME модуль ще не запускали.
 
 ABI описано в `docs/TARGET-BOOT-HANDOFF-ABI.md` і `docs/GOP-CONSOLE.md`; зсуви BootInfo виміряні для `bootloader_api 0.11.17`, і наш завантажувач пише саме їх.
 
