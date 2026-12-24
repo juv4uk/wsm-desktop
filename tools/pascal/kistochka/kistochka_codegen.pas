@@ -298,6 +298,12 @@ type
     { ShortString: Capacity + 1 байтів, [0] - довжина, [1..Capacity] - байти.
       За розкладкою це масив Char, але довжину треба знати окремо. }
     ShortStr: Boolean;
+    { Адреса asm-підпрограми без cdecl: у Pointer її класти можна (IDT,
+      обробник переривання), у процедурний тип - ні: виклик через покажчик
+      поклав би аргументи в стек, а тіло читає регістри. AsmRoutine -
+      індекс тієї рутини, щоб не заводити новий опис на кожне @. }
+    AsmAddress: Boolean;
+    AsmRoutine: LongInt;
   end;
 
   TField = record
@@ -975,6 +981,8 @@ begin
   Descs[NewDesc].Target := -1;
   Descs[NewDesc].Sig := -1;
   Descs[NewDesc].ShortStr := False;
+  Descs[NewDesc].AsmAddress := False;
+  Descs[NewDesc].AsmRoutine := -1;
 end;
 
 function ScalarOf(D: LongInt): TTypeId;
@@ -1233,6 +1241,11 @@ begin
     { AnsiString приймає рівно AnsiString: інший тип - інша розкладка, і
       мовчки покласти туди PChar означало б читати довжину з чужих байтів. }
     AssignableDesc := (E.Cls = ecP) and (E.Desc = D)
+  else if IsPointerDesc(D) and (Descs[D].Sig >= 0) and (E.Desc >= 0) and
+          Descs[E.Desc].AsmAddress then
+    { Процедурна змінна не приймає адресу asm-рутини без cdecl: її виклик
+      пішов би через покажчик, а тіло читає регістри (refuse_proctype_asm). }
+    AssignableDesc := False
   else if IsPointerDesc(D) then
     { FPC mode: будь-який вказівник сумісний з будь-яким іншим вказівником.
       Це не послаблення: вказівник завжди вісім байтів, тож образ той самий,
@@ -5648,7 +5661,7 @@ end;
 function Unary(Node: TAstNodeId; Op: LongInt): TExpr;
 var
   E: TExpr;
-  D: LongInt;
+  D, AddrDesc, I: LongInt;
   Operand: TAstNodeId;
   Writable: Boolean;
 begin
@@ -5665,13 +5678,35 @@ begin
     begin
       { @Підпрограма: адреса входу; cdecl сумісний із процедурним типом. }
       D := CalledRoutine(Operand);
-      if Routines[D].IsAsm and not Routines[D].IsCdecl then
-      begin
-        Fail(ceUnsupported, Node);
-        Exit;
-      end;
       Emit3($48, $8D, $05);              { lea rax, [rip + disp32] }
       EmitCallTarget(D);
+      if Routines[D].IsAsm and not Routines[D].IsCdecl then
+      begin
+        { Asm-рутина без cdecl - це справжня адреса входу, але не значення
+          процедурного типу: її можна покласти в Pointer (IDT, обробник
+          переривання, як `InstallGate(0, @WsmException0, ...)` у
+          wsm.kernel_irq), а от у процедурну змінну - ні. Тому опис
+          окремий, із позначкою AsmAddress: AssignableDesc відмовить там,
+          де приймач - процедурний тип (refuse_proctype_asm). Опис один на
+          рутину: у wsm.kernel_irq таких @ 256, а таблиця описів мала. }
+        AddrDesc := -1;
+        for I := 0 to DescCount - 1 do
+          if Descs[I].AsmAddress and (Descs[I].AsmRoutine = D) then
+            AddrDesc := I;
+        if AddrDesc < 0 then
+        begin
+          AddrDesc := NewDesc(dkPointer, Node);
+          if AddrDesc < 0 then
+            Exit;
+          Descs[AddrDesc].Target := -1;
+          Descs[AddrDesc].Size := 8;
+          Descs[AddrDesc].Align := 8;
+          Descs[AddrDesc].AsmAddress := True;
+          Descs[AddrDesc].AsmRoutine := D;
+        end;
+        Result := ExprOfDesc(AddrDesc);
+        Exit;
+      end;
       Result := ExprOfDesc(PointerTo(-1, Node));
       Exit;
     end;
