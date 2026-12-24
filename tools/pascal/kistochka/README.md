@@ -78,6 +78,7 @@ CI, а рядок треба прибрати.
 | джерела в KOI8-U: кириличні імена, `{$codepage KOI8-U}` | #2527 |
 | `for` над глобальним лічильником усередині підпрограми | #2204 |
 | `ParamCount` для Linux x86-64 (`argc - 1`); UEFI відмовляє явно | #2821 |
+| нетипізований `file`: `Assign`/`AssignFile`, `Reset`, `BlockRead`, `Close`/`CloseFile`, `IOResult` | #3201 |
 | `ParamStr(Index)` для Linux x86-64: аргумент командного рядка як AnsiString (H+), поза `argc` — порожній рядок; у H- і на UEFI відмовляє | #2204 |
 | `{$PACKRECORDS 8}` і `DEFAULT`; `out` як звичайне ім'я; присвоєння через `(вираз)^` | #3205 |
 | асемблер AT&T з ядра (`{$asmmode att}`): регістри, числа, `зсув(%reg)`, мітки `.L`, `lock xchg`, порти, `cr3`; `var`/`out` у `cdecl`-асемблері | #3207 |
