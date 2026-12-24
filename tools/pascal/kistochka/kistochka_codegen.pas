@@ -3959,6 +3959,71 @@ begin
   IndirectRoutine := KISTOCHKA_ROUTINE_SENTINEL;
 end;
 
+{ Виклик-оператор через поле запису: `B.Act(5)` або `D.Platform.Fence(...)`.
+  Парсер для оператора будує пласкі ідентифікатори (B, Act, ...), а не
+  akFieldExpression, тож поле шукаємо текстом, як AssignGeneral: крапка в
+  потоці лексера, а ім'я поля - наступний вузол-ідентифікатор. Повертає
+  SENTINEL (як IndirectRoutine) і зсуває Argument на перший справжній
+  аргумент; -1 - коли це не виклик через поле. }
+function IndirectFieldRoutine(Callee: TAstNodeId;
+  var Argument: TAstNodeId): LongInt;
+var
+  Symbol: TSymbol;
+  Lex: TLexer;
+  Tok, Inner: TToken;
+  Cursor, D, Fields: LongInt;
+  Writable: Boolean;
+begin
+  IndirectFieldRoutine := -1;
+  if Tree^.Nodes[Callee].Kind <> akIdentifier then
+    Exit;
+  if TokenAfter(Callee) <> tkDot then
+    Exit;
+  if not FindSymbol(Callee, Symbol) or Symbol.IsConst then
+    Exit;
+  EmitAddress(Symbol.Place, Symbol.Displacement, Symbol.Level);
+  D := Symbol.Desc;
+  Writable := True;
+  Cursor := NextOf(Callee);
+  Fields := 0;
+  LexerInit(Lex, Text + Tree^.Nodes[Callee].EndOffset,
+    TextLength - Tree^.Nodes[Callee].EndOffset);
+  Tok := LexerNext(Lex);
+  while (Tok.Kind = tkDot) and (Failure = ceNone) do
+  begin
+    Inner := LexerNext(Lex);
+    if (Inner.Kind <> tkIdentifier) or (Cursor < 0) or
+       (Tree^.Nodes[Cursor].Kind <> akIdentifier) then
+    begin
+      Fail(ceUnsupported, Callee);
+      Exit;
+    end;
+    StepField(D, Cursor, Writable);
+    Inc(Fields);
+    Cursor := NextOf(Cursor);
+    Tok := LexerNext(Lex);
+  end;
+  if (Failure <> ceNone) or (Fields = 0) then
+    Exit;
+  if Tok.Kind = tkLParen then
+    Argument := Cursor
+  else if (Tok.Kind = tkSemicolon) or (Tok.Kind = tkEnd) or
+          (Tok.Kind = tkElse) or (Tok.Kind = tkUntil) then
+    Argument := -1
+  else
+    Exit;
+  if (D < 0) or not IsPointerDesc(D) or (Descs[D].Sig < 0) then
+  begin
+    Fail(ceTypeMismatch, Callee);
+    Exit;
+  end;
+  EmitLoadAtRax(StoreType(D));
+  Routines[KISTOCHKA_ROUTINE_SENTINEL] := SigRoutines[Descs[D].Sig];
+  Emit($50);                               { push computed callback address }
+  ViaValueActive := True;
+  IndirectFieldRoutine := KISTOCHKA_ROUTINE_SENTINEL;
+end;
+
 { Підпрограма за іменем; локальна чи глобальна змінна її затуляє. }
 function CalledRoutine(Name: TAstNodeId): LongInt;
 var
@@ -7546,8 +7611,11 @@ begin
   end;
   { Селектори на кшталт P.X дерево не зберігає - не приймаємо їх мовчки. }
   After := TokenAfter(Callee);
+  { tkDot - виклик-оператор через поле запису: `B.Act(5)`. Парсер для
+    оператора не будує akFieldExpression (лише пласкі ідентифікатори), тож
+    поле бере IndirectFieldRoutine нижче. }
   if (After <> tkLParen) and (After <> tkSemicolon) and (After <> tkEnd) and
-     (After <> tkElse) and (After <> tkUntil) then
+     (After <> tkElse) and (After <> tkUntil) and (After <> tkDot) then
   begin
     Fail(ceUnsupported, Node);
     Exit;
@@ -7819,6 +7887,8 @@ begin
   else
   begin
     Routine := IndirectRoutine(Callee);
+    if Routine < 0 then
+      Routine := IndirectFieldRoutine(Callee, Argument);
     if Routine < 0 then
       Routine := CalledRoutine(Callee);
     if Routine < 0 then
