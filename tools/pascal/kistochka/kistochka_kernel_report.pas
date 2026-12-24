@@ -196,7 +196,7 @@ begin
 end;
 
 function ReadEnvironmentValue(const Name: string): string;
-var Fd, Total, Got, StartPos, EndPos, I, NameLength: LongInt;
+var Fd, Total, Got, StartPos, EndPos, I, NameLength, ValueLength: LongInt;
   Match: Boolean;
 begin
   ReadEnvironmentValue := '';
@@ -232,8 +232,11 @@ begin
         if EnvBuffer[StartPos + I - 1] <> Name[I] then Match := False;
       if Match and (EnvBuffer[StartPos + NameLength] = '=') then
       begin
-        for I := StartPos + NameLength + 1 to EndPos - 1 do
-          ReadEnvironmentValue := ReadEnvironmentValue + EnvBuffer[I];
+        ValueLength := EndPos - StartPos - NameLength - 1;
+        SetLength(ReadEnvironmentValue, ValueLength);
+        if ValueLength > 0 then
+          Move(EnvBuffer[StartPos + NameLength + 1],
+            PChar(ReadEnvironmentValue)[0], ValueLength);
         Exit;
       end;
     end;
