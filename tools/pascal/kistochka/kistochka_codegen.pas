@@ -6327,7 +6327,7 @@ var
   E: TExpr;
   Symbol: TSymbol;
   D, D2, Index, Disp, NilJump: LongInt;
-  Writable, AnsiStr: Boolean;
+  Writable, HeaderLen, DynArr: Boolean;
 begin
   Result := ConstExprOf(ecS, 0);
   Result.IsConst := False;
@@ -6367,7 +6367,9 @@ begin
         begin
           LoadImmediate(2, 1);
           Emit3($48, $29, $D0);          { sub rax, rdx: High = Length - 1 }
-        end;
+        end
+        else
+          Emit2($31, $C0);               { xor eax, eax: Low завжди 0 }
         Result := ExprOfType(ttLongInt);
         Result.IsConst := False;
         Exit;
@@ -6383,13 +6385,30 @@ begin
       Result.IsConst := False;
       Exit;
     end;
-    { High(R) для динамічного масиву: довжина в заголовку [ptr-8], nil - 0. }
-    if (D >= 0) and IsDynArrayDesc[D] then
+    { High(X)/Low(X) для динамічного масиву: довжина в заголовку [ptr-8],
+      nil - 0. X - змінна (дескриптор символу в D) або вираз, який Expression
+      лишає в rax: поле запису (`High(S.Items)`) чи елемент масиву
+      (`High(A[K].Items)`). Далі обидва шляхи однакові: rax - вказівник на
+      дані. }
+    DynArr := (D >= 0) and IsDynArrayDesc[D];
+    if DynArr then
     begin
       Designator(Inner, D2, Writable);
       if Failure <> ceNone then
         Exit;
       EmitLoadAtRax(ttInt64);            { mov rax, [rax]: вказівник на дані }
+    end
+    else if (Inner >= 0) and
+            (Tree^.Nodes[Inner].Kind in [akFieldExpression, akIndexExpression,
+              akDereferenceExpression]) then
+    begin
+      E := Expression(Inner);
+      if Failure <> ceNone then
+        Exit;
+      DynArr := (E.Cls = ecP) and (E.Desc >= 0) and IsDynArrayDesc[E.Desc];
+    end;
+    if DynArr then
+    begin
       Emit3($48, $85, $C0);              { test rax, rax }
       NilJump := Jump($0F, $84);         { je: nil - довжина 0 }
       Emit4($48, $8B, $40, $F8);         { mov rax, [rax-8] }
@@ -6398,7 +6417,9 @@ begin
       begin
         LoadImmediate(2, 1);
         Emit3($48, $29, $D0);            { sub rax, rdx: High = Length - 1 }
-      end;
+      end
+      else
+        Emit2($31, $C0);                 { xor eax, eax: Low завжди 0 }
       Result := ExprOfType(ttLongInt);
       Result.IsConst := False;
       Exit;
@@ -6436,11 +6457,13 @@ begin
     Exit;
   end;
 
-  { Length(ShortString): байт довжини лежить першим, як у FPC. Expression на
-    масиві відмовляє, тож адресу бере Designator, а з неї - один байт.
-    Друге місце - елемент масиву, `Length(M[K])`: Designator уже вміє
-    індексувати й повертає дескриптор елемента, тож окремого шляху для
-    індексу не треба - лише та сама перевірка на ShortString. }
+  { Length: довжина ShortString - байт [0] блока, довжина AnsiString і
+    динамічного масиву - заголовок [ptr-8] за вказівником на дані (nil - 0).
+    Джерело вказівника буває трьох видів: змінна-символ (akIdentifier),
+    елемент масиву (`Length(M[K])`, akIndexExpression) і будь-що інше, що
+    Expression лишає в rax (результат виклику, конкатенація, поле запису -
+    `Length(S.Items)` у `ui/src/vy_os.pas`). HeaderLen означає "довжина вже
+    в rax із заголовка"; байт [0] читає лише ShortString. }
   if NameIs(Callee, 'length') then
   begin
     Inner := Argument;
@@ -6448,36 +6471,22 @@ begin
       Inner := Tree^.Nodes[Inner].LastChild;
     D := -1;
     FillChar(Symbol, SizeOf(Symbol), 0);
-    AnsiStr := False;
+    HeaderLen := False;
     if (Inner >= 0) and (Tree^.Nodes[Inner].Kind = akIdentifier) and
        FindSymbol(Inner, Symbol) then
     begin
       D := Symbol.Desc;
-      AnsiStr := (D >= 0) and IsAnsiDesc(D);
-      { Динамічний масив: довжина в заголовку за вказівником, nil - 0. }
-      if (D >= 0) and IsDynArrayDesc[D] then
-      begin
-        Designator(Inner, D2, Writable);
-        if Failure <> ceNone then
-          Exit;
-        EmitLoadAtRax(ttInt64);          { mov rax, [rax]: вказівник на дані }
-        Emit3($48, $85, $C0);            { test rax, rax }
-        NilJump := Jump($0F, $84);       { je: nil - порожній }
-        Emit4($48, $8B, $40, $F8);       { mov rax, [rax-8] }
-        Land(NilJump);
-        Result := ExprOfType(ttLongInt);
-        Result.IsConst := False;
-        Exit;
-      end;
-      if (D < 0) or (not Descs[D].ShortStr and not AnsiStr) then
+      HeaderLen := (D >= 0) and (IsAnsiDesc(D) or IsDynArrayDesc[D]);
+      if (D < 0) or (not Descs[D].ShortStr and not HeaderLen) then
       begin
         Fail(ceUnsupported, Node);
         Exit;
       end;
       Designator(Inner, D2, Writable);
-      { AnsiString: спершу вказівник на дані, потім довжина з заголовка.
-        nil у FPC - це порожній рядок, тож довжина 0. }
-      if AnsiStr and (Failure = ceNone) then
+      { AnsiString і динамічний масив: спершу вказівник на дані, потім
+        довжина з заголовка. nil у FPC - це порожній рядок (порожній
+        масив), тож довжина 0. }
+      if HeaderLen and (Failure = ceNone) then
       begin
         EmitLoadAtRax(ttInt64);              { mov rax, [rax] }
         Emit3($48, $85, $C0);                { test rax, rax }
@@ -6491,13 +6500,13 @@ begin
       Designator(Inner, D2, Writable);
       if Failure <> ceNone then
         Exit;
-      { Елемент масиву AnsiString (`Length(A[K])`): Designator лишає в rax
-        адресу місця, де лежить вказівник на дані, тож довжина - у заголовку
-        за ним, як у змінної. Без цієї гілки такий Length відмовляв
-        ceUnsupported, хоч той самий Length над змінною працював. }
-      if (D2 >= 0) and IsAnsiDesc(D2) then
+      { Елемент масиву (`Length(A[K])`): Designator лишає в rax адресу місця,
+        де лежить вказівник на дані, тож довжина - у заголовку за ним, як у
+        змінної. Без цієї гілки такий Length відмовляв ceUnsupported, хоч
+        той самий Length над змінною працював. }
+      if (D2 >= 0) and (IsAnsiDesc(D2) or IsDynArrayDesc[D2]) then
       begin
-        AnsiStr := True;
+        HeaderLen := True;
         EmitLoadAtRax(ttInt64);              { mov rax, [rax] }
         Emit3($48, $85, $C0);                { test rax, rax }
         NilJump := Jump($0F, $84);           { je NilJump }
@@ -6512,14 +6521,15 @@ begin
     end
     else
     begin
-      { Результат виклику або конкатенації: Expression уже лишає в rax
-        вказівник на дані, тож довжина - у заголовку, як у змінної. }
+      { Результат виклику, конкатенація, поле запису: Expression уже лишає
+        в rax вказівник на дані, тож довжина - у заголовку, як у змінної. }
       E := Expression(Inner);
       if Failure <> ceNone then
         Exit;
-      if (E.Cls = ecP) and (E.Desc >= 0) and IsAnsiDesc(E.Desc) then
+      if (E.Cls = ecP) and (E.Desc >= 0) and
+         (IsAnsiDesc(E.Desc) or IsDynArrayDesc[E.Desc]) then
       begin
-        AnsiStr := True;
+        HeaderLen := True;
         Emit3($48, $85, $C0);              { test rax, rax }
         NilJump := Jump($0F, $84);         { je NilJump: nil - порожній }
         Emit4($48, $8B, $40, $F8);         { mov rax, [rax-8] }
@@ -6531,8 +6541,9 @@ begin
         Exit;
       end;
     end;
-    { AnsiString уже має довжину в rax - байт [0] читає лише ShortString. }
-    if (Failure = ceNone) and not AnsiStr then
+    { AnsiString і динамічний масив уже мають довжину в rax - байт [0]
+      читає лише ShortString. }
+    if (Failure = ceNone) and not HeaderLen then
       Emit3($0F, $B6, $00);              { movzx eax, byte [rax] }
     Result := ExprOfType(ttLongInt);
     Result.IsConst := False;
