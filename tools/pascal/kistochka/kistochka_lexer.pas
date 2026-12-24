@@ -77,8 +77,77 @@ type
 procedure LexerInit(var L: TLexer; Source: PChar; SourceLength: LongInt);
 function LexerNext(var L: TLexer): TToken;
 procedure LexerNextTo(var L: TLexer; var T: TToken);
+{ Компіляційні символи з командного рядка (-dNAME), як у FPC. Діють на
+  весь прогін, тому живуть тут, а не в TLexer: парсер виразів створює
+  власний лексер на кожен вираз, а символи в FPC спільні для всіх. }
+procedure LexerAddDefine(const Name: ShortString);
+procedure LexerResetDefines;
 
 implementation
+
+const
+  KISTOCHKA_MAX_DEFINES = 16;
+
+var
+  DefineCount: LongInt;
+  DefineNames: array[0..KISTOCHKA_MAX_DEFINES - 1] of ShortString;
+
+procedure AppendDefineChar(var Target: ShortString; Value: Char);
+var
+  TargetLength: LongInt;
+begin
+  TargetLength := Length(Target);
+  if TargetLength >= 63 then
+    Exit;
+  Target[TargetLength + 1] := Value;
+  Target[0] := Chr(TargetLength + 1);
+end;
+
+procedure LexerResetDefines;
+begin
+  DefineCount := 0;
+end;
+
+procedure LexerAddDefine(const Name: ShortString);
+var
+  I, J, N: LongInt;
+  C: Char;
+  Same: Boolean;
+begin
+  N := Length(Name);
+  if (N <= 0) or (N > 63) then
+    Exit;
+  for I := 0 to DefineCount - 1 do
+  begin
+    if Length(DefineNames[I]) <> N then
+      Continue;
+    Same := True;
+    for J := 1 to N do
+    begin
+      C := Name[J];
+      if (C >= 'a') and (C <= 'z') then
+        C := Chr(Ord(C) - 32);
+      if DefineNames[I][J] <> C then
+      begin
+        Same := False;
+        Break;
+      end;
+    end;
+    if Same then
+      Exit;
+  end;
+  if DefineCount >= KISTOCHKA_MAX_DEFINES then
+    Exit;
+  DefineNames[DefineCount] := '';
+  for J := 1 to N do
+  begin
+    C := Name[J];
+    if (C >= 'a') and (C <= 'z') then
+      C := Chr(Ord(C) - 32);
+    AppendDefineChar(DefineNames[DefineCount], C);
+  end;
+  DefineCount := DefineCount + 1;
+end;
 
 procedure LexerInit(var L: TLexer; Source: PChar; SourceLength: LongInt);
 begin
@@ -465,7 +534,7 @@ const
   Known: array[0..3] of PChar =
     ('CPUX86_64', 'CPU64', 'ENDIAN_LITTLE', 'UNIX');
 var
-  I, J, AfterName: LongInt;
+  I, J, AfterName, NameLength: LongInt;
 begin
   for I := Low(Known) to High(Known) do
   begin
@@ -485,6 +554,30 @@ begin
         SymbolIsDefined := True;
         Exit;
          end;
+    end;
+  end;
+  { Символи з -dNAME: ім'я зберігається у верхньому регістрі, джерело
+    порівнюється без урахування регістру, як і Known. Після імені -
+    пробіли й закривна дужка, як у FPC для IFDEF. }
+  for I := 0 to DefineCount - 1 do
+  begin
+    NameLength := Length(DefineNames[I]);
+    J := 0;
+    while (J < NameLength) and (NameStart + J < L.SourceLength) and
+          (AsciiUpper(L.Source[NameStart + J]) = DefineNames[I][J + 1]) do
+      Inc(J);
+    if J = NameLength then
+    begin
+      AfterName := NameStart + J;
+      while (AfterName < L.SourceLength) and
+            IsSpace(L.Source[AfterName]) do
+        Inc(AfterName);
+      if (AfterName < L.SourceLength) and
+         (L.Source[AfterName] = '}') then
+      begin
+        SymbolIsDefined := True;
+        Exit;
+      end;
     end;
   end;
   SymbolIsDefined := False;
