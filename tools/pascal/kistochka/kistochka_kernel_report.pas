@@ -460,7 +460,7 @@ begin
   FloorFromEnv := Default;
   Raw := TrimText(ReadEnvironmentValue(Name));
   if Raw = '' then Exit;
-  if Raw = '-' then Exit(-1);
+  if Raw = '-' then begin FloorFromEnv := -1; Exit; end;
   Val(Raw, Value, Code);
   if (Code = 0) and (Value >= 0) then
     FloorFromEnv := Value;
@@ -530,12 +530,12 @@ begin
   DepFileFor := '';
   Candidate := IncludeTrailingPathDelimiter(Dir) + Name + '.pas';
   if PathExists(Candidate) then
-    Exit(Candidate);
+    begin DepFileFor := Candidate; Exit; end;
   for I := 0 to ExtraCount - 1 do
   begin
     Candidate := IncludeTrailingPathDelimiter(ExtraDirs[I]) + Name + '.pas';
     if PathExists(Candidate) then
-      Exit(Candidate);
+      begin DepFileFor := Candidate; Exit; end;
   end;
 end;
 
