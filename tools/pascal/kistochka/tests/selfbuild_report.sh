@@ -64,6 +64,12 @@ for module in kistochka.lpr kistochka_selftest.pas kistochka_resolver_selftest.p
     exit 1
   fi
 done
+# Без cwstring діагностика все одно має залишатися UTF-8, а не '?'.
+if ! grep -Fq '== Покриття Кісточки:' "$log"; then
+  echo "FAIL: звіт утратив український UTF-8 заголовок"
+  cat "$log"
+  exit 1
+fi
 # Обидва допоміжні модулі читають файли й каталоги прямими сисколами.
 # Перевірка вимагає, щоб сам звіт теж дістав ELF, а не лише назвав
 # свою залежність як NOT_YET.
