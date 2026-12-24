@@ -9,7 +9,7 @@
   Використання: kistochka-kernel-report КАТАЛОГ }
 program kistochka_kernel_report;
 
-{$mode fpc}{$H+}{$J-}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$J-}{$asmmode intel}{$CODEPAGE UTF8}
 
 uses
   kistochka_ast, kistochka_parser, kistochka_codegen;
@@ -25,7 +25,6 @@ const
   ProbeProgramText = 'program KistochkaKernelCoverage; begin end.';
   { Скільки додаткових каталогів пошуку unit-ів приймаємо. }
   MaxExtraDirs = 8;
-  { Що сканувати: юніти й програми/драйвери. }
   { Скільки імен приймає власний список звіту: файли каталогу, імена з uses,
     імена, яких немає в дереві. Більше за корпус ядра з запасом. }
   MaxReportItems = 4096;
