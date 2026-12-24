@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
 #
 # #1817: приймальня живлення в QEMU. Завантажує справжній образ ядра (OVMF + TCG),
-# натискає клавіші через монітор QEMU і перевіряє, що ядро видало команду S5 або
-# reset і що машина після цього пішла сама.
+# перевіряє прямі клавіатурні шляхи й фактичний вибір power-пунктів у меню з
+# підтвердженням «Так». Кожен сценарій має завершити гостьову машину самостійно.
 #
 #   bash kernel/qemu-power.sh <wsm-k0-uefi.img> <каталог-артефактів>
 #
@@ -11,8 +11,16 @@
 # POWER_BOOT_TIMEOUT (типово 180 с), POWER_EXIT_TIMEOUT (типово 30 с).
 #
 # Сценарії:
-#   shutdown  Ctrl+Alt+Shift+Backspace: ядро видає ACPI S5, QEMU завершується сам.
-#   reboot    Ctrl+Alt+Shift+Delete: ядро видає reset, із `-no-reboot` QEMU теж завершується.
+#   shutdown       Ctrl+Alt+Shift+Backspace: прямий шлях до ACPI S5.
+#   reboot         Ctrl+Alt+Shift+Delete: прямий шлях до reset.
+#   menu-reboot    F10, Down, Down, Enter, Shift+Tab, Enter:
+#                  «Файл → Перезавантажити → Так».
+#   menu-shutdown  F10, Down, Down, Down, Enter, Shift+Tab, Enter:
+#                  «Файл → Вимкнути → Так».
+#
+# У меню перший Down відкриває список на «Вийти», другий переходить до першої
+# power-дії, третій — до другої. У діалозі спершу сфокусовано «Скасувати»,
+# тому Shift+Tab явно переводить фокус на «Так» перед Enter.
 #
 # Shift у комбінації обов'язковий: приймання ISO (kernel/run-qemu.sh) надсилає
 # звичайний Ctrl+Alt+Del у власному сценарії столу, і живлення не має на нього реагувати.
@@ -21,9 +29,9 @@
 # одразу, тому рядок після команди може не встигнути в серіал. Доказом
 # виконання є те, що машина пішла сама.
 #
-# Що це доводить: шлях «подія вводу → виконавець живлення → порт» працює в
-# емульованій машині. Чого не доводить: вимкнення на фізичній H170 і те, що
-# пункт меню стола «Вийти» вже намальовано — це окремі кроки.
+# Що це доводить: обидва прямі шляхи ядра й обидва UI-шляхи «меню → підтвердження
+# → виконавець живлення → порт» завершують гостьову машину в QEMU. Чого не
+# доводить: роботу на фізичній H170.
 set -euo pipefail
 LC_ALL=C
 export LC_ALL
@@ -45,11 +53,13 @@ failures=0
 fail() { echo "FAIL $*"; failures=$((failures + 1)); }
 pass() { echo "PASS $*"; }
 
-# scenario <назва> <клавіші> <дія> <що доводимо>
+# scenario <назва> <режим direct|menu> <послідовність клавіш> <дія> <що доводимо>
 scenario() {
-  local name="$1" keys="$2" action="$3" why="$4"
+  local name="$1" mode="$2" keys="$3" action="$4" why="$5"
   local log="$OUT/$name.serial.txt" sock="$OUT/$name.monitor.sock"
   local vars="$OUT/$name.vars.fd" pid waited exited
+  local key
+  local -a sequence=()
 
   cp "$OVMF_VARS" "$vars"
   : > "$log"
@@ -89,7 +99,29 @@ scenario() {
     return
   fi
 
-  printf 'sendkey %s\n' "$keys" | socat - "UNIX-CONNECT:$sock" > "$OUT/$name.monitor-key.txt" || true
+  case "$mode" in
+    direct|menu) ;;
+    *)
+      fail "$name: unknown input mode $mode"
+      kill "$pid" 2>/dev/null || true
+      wait "$pid" 2>/dev/null || true
+      return
+      ;;
+  esac
+  read -r -a sequence <<< "$keys"
+  if ! {
+    for key in "${sequence[@]}"; do
+      printf 'sendkey %s\n' "$key"
+      if [[ "$mode" == "menu" ]]; then
+        sleep 0.25
+      fi
+    done
+  } | socat - "UNIX-CONNECT:$sock" > "$OUT/$name.monitor-keys.txt"; then
+    fail "$name: could not send the key sequence to QEMU"
+    kill "$pid" 2>/dev/null || true
+    wait "$pid" 2>/dev/null || true
+    return
+  fi
 
   waited=0
   until grep -aqF "WSM-POWER action=$action requested" "$log" 2>/dev/null; do
@@ -132,8 +164,10 @@ scenario() {
   fi
 }
 
-scenario shutdown ctrl-alt-shift-backspace shutdown "Ctrl+Alt+Shift+Backspace reaches the ACPI S5 path"
-scenario reboot ctrl-alt-shift-delete reboot "Ctrl+Alt+Shift+Del reaches the reset path"
+scenario shutdown direct ctrl-alt-shift-backspace shutdown "Ctrl+Alt+Shift+Backspace reaches the ACPI S5 path"
+scenario reboot direct ctrl-alt-shift-delete reboot "Ctrl+Alt+Shift+Del reaches the reset path"
+scenario menu-reboot menu "f10 down down ret shift-tab ret" reboot "File menu opens the reboot confirmation and Yes performs reset"
+scenario menu-shutdown menu "f10 down down down ret shift-tab ret" shutdown "File menu opens the shutdown confirmation and Yes performs ACPI S5"
 
 if grep -aqF 'WSM-POWER capability shutdown=yes reboot=yes' "$OUT/shutdown.serial.txt"; then
   pass "capability: kernel advertises shutdown and reboot"
