@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 {
   FAT32 для ESP (#1653, зріз 2): форматування області потоку й запис дерева файлів,
   та незалежне читання назад із перевіркою структури.
@@ -17,7 +17,7 @@
   Не вміє: FAT12/16, видалення, зміну наявної ФС, часові мітки з вхідних даних.
   Мінімум 65525 кластерів (інакше це за стандартом уже не FAT32): ESP не менше ~33 МіБ.
 }
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 unit wsm_fat32;
 
@@ -388,7 +388,7 @@ begin
     end;
   end;
 
-  { Короткі імена: спершу «природні», тоді псевдоніми ~N, унікальні в теці. }
+  { Короткі імена: спершу "природні", тоді псевдоніми ~N, унікальні в теці. }
   for I := 1 to High(Nodes) do
     Nodes[I].NeedsLfn := not NaturalShort(UpperCase(Nodes[I].Name), Nodes[I].Short) or
       (UpperCase(Nodes[I].Name) <> Nodes[I].Name);

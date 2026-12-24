@@ -7,8 +7,8 @@
 
 unit wsm_sens_package_model;
 
-{$mode objfpc}{$H+}
-{$codepage utf8}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+
 
 interface
 

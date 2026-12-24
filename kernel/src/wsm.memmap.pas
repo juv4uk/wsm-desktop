@@ -6,7 +6,7 @@
 }
 unit wsm.memmap;
 
-{$mode objfpc}{$J-}
+{$mode objfpc}{$J-}{$CODEPAGE UTF8}
 
 interface
 

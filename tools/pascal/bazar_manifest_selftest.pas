@@ -1,10 +1,10 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 Vyshnia authors }
-{$mode objfpc}{$H+}
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 program bazar_manifest_selftest;
 
 uses
-  SysUtils, bazar_manifest;
+  SysUtils, bazar_manifest, cwstring, wsm_utf8_locale;
 
 const
   CacheIndex =
@@ -80,7 +80,7 @@ begin
   Check('явний список вибору будує перше покоління',
     BazarManifestFromIndex(CacheIndex, 1, 'none', SelectedPackages,
       Manifest, ErrorText));
-  Check('маніфест містить лише п’ять явно вибраних пакетів',
+  Check('маніфест містить лише п''ять явно вибраних пакетів',
     Manifest.PackageCount = 5);
   BadText := '';
   BadManifest := Manifest;
@@ -99,7 +99,7 @@ begin
     (Manifest.Packages[3].Id = 'kernel-0.1.0-3c5f803') and
     (Manifest.Packages[3].NarInfo =
       '16pxq3j6s1dxvqf62nb7agq7zy43zqcl.narinfo'));
-  Check('narinfo зв’язаний із точним ID кожного пакета',
+  Check('narinfo зв''язаний із точним ID кожного пакета',
     (FindNarInfo(Manifest, 'bazar-0.1.0-1f7f00f') =
       '1sgik8qc9wc7s5fi1y9j7yizv4hfh6cr.narinfo') and
     (FindNarInfo(Manifest, 'fpc-3.3.1-a1739be') =

@@ -1,0 +1,80 @@
+#!/bin/sh
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
+# Verify that the compiler it builds can rebuild the same compiler byte-for-byte.
+# Stage 0 versus Stage 1 is diagnostic: their ELF layouts may differ.
+set -eu
+
+compiler=${1:?usage: $0 COMPILER [SOURCE_DIR [FPC [FPCFLAGS...]]]}
+source_dir=${2:-kistochka}
+fpc=${3:-}
+if [ $# -ge 3 ]; then shift 3; else set --; fi
+
+case "$compiler" in
+  /*) ;;
+  *) compiler="$(CDPATH= cd -- "$(dirname -- "$compiler")" && pwd)/$(basename -- "$compiler")" ;;
+esac
+source_dir=$(CDPATH= cd -- "$source_dir" && pwd)
+
+if [ ! -x "$compiler" ]; then
+  echo "FAIL: Stage 0 compiler is not executable: $compiler" >&2
+  exit 1
+fi
+if [ ! -f "$source_dir/kistochka.lpr" ]; then
+  echo "FAIL: compiler source is missing: $source_dir/kistochka.lpr" >&2
+  exit 1
+fi
+
+tmp_dir=$(mktemp -d)
+trap 'rm -rf "$tmp_dir"' EXIT HUP INT TERM
+
+# Stage 0 is the pinned FPC-built bootstrap compiler.
+(
+  cd "$source_dir"
+  "$compiler" --diag -o "$tmp_dir/stage1" -Fu . kistochka.lpr
+)
+if [ ! -s "$tmp_dir/stage1" ]; then
+  echo 'FAIL: Stage 0 did not produce Stage 1' >&2
+  exit 1
+fi
+chmod +x "$tmp_dir/stage1"
+
+stage0_bytes=$(wc -c < "$compiler" | tr -d '[:space:]')
+stage1_bytes=$(wc -c < "$tmp_dir/stage1" | tr -d '[:space:]')
+stage0_digest=$(sha256sum "$compiler" | sed 's/ .*//')
+stage1_digest=$(sha256sum "$tmp_dir/stage1" | sed 's/ .*//')
+if cmp -s "$compiler" "$tmp_dir/stage1"; then
+  stage0_stage1=IDENTICAL
+else
+  stage0_stage1=DIFFER
+fi
+echo "KISTOCHKA-STAGE0-STAGE1-$stage0_stage1 stage0_bytes=$stage0_bytes stage1_bytes=$stage1_bytes stage0_sha256=$stage0_digest stage1_sha256=$stage1_digest"
+
+# Stage 1 must run and rebuild the same source into Stage 2.
+(
+  cd "$source_dir"
+  "$tmp_dir/stage1" --diag -o "$tmp_dir/stage2" -Fu . kistochka.lpr
+)
+if [ ! -s "$tmp_dir/stage2" ]; then
+  echo 'FAIL: Stage 1 did not produce Stage 2' >&2
+  exit 1
+fi
+
+if ! cmp -s "$tmp_dir/stage1" "$tmp_dir/stage2"; then
+  echo 'FAIL: Stage 1 and Stage 2 differ' >&2
+  sha256sum "$tmp_dir/stage1" "$tmp_dir/stage2" >&2
+  cmp -l "$tmp_dir/stage1" "$tmp_dir/stage2" | head -20 >&2 || true
+  exit 1
+fi
+
+bytes=$(wc -c < "$tmp_dir/stage1" | tr -d '[:space:]')
+digest=$(sha256sum "$tmp_dir/stage1" | sed 's/ .*//')
+echo "KISTOCHKA-STAGE-CHAIN-PASS bytes=$bytes sha256=$digest"
+
+# Тотожність Stage 1 і Stage 2 доводить лише відтворюваність: компілятор із
+# помилкою відтворює себе так само добре. Тому самозібрана Кісточка мусить
+# ще й пройти ті самі порівняння з FPC, що й зібрана FPC.
+if [ -n "$fpc" ]; then
+  sh "$source_dir/tests/codegen.sh" "$tmp_dir/stage1" "$fpc" "$source_dir/compat/codegen" "$@" -Mfpc
+  sh "$source_dir/tests/codegen.sh" "$tmp_dir/stage1" "$fpc" "$source_dir/compat/objfpc" "$@"
+  echo 'KISTOCHKA-STAGE1-BEHAVIOUR-PASS'
+fi

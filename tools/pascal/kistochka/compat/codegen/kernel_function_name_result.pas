@@ -1,21 +1,21 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  Власне ім'я функції в тілі — те саме, що Result, і читати його можна.
+  Власне ім'я функції в тілі - те саме, що Result, і читати його можна.
 
-  Це буквальний код kistochka_codegen.pas:721 —
+  Це буквальний код kistochka_codegen.pas:721 -
   `NewDesc := DescCount; Inc(DescCount); Descs[NewDesc] := Descs[0];`.
   FPC приймає читання імені функції як виразу. Кісточка раніше
   відмовляла ceTypeMismatch на індексі: FindSymbol знав лише `Result`,
   а ім'я функції розпізнавалось тільки ліворуч від `:=`.
 }
-{$mode objfpc}{$H-}{$J-}
+{$mode fpc}{$CODEPAGE UTF8}{$H-}{$J-}
 program kernel_function_name_result;
 
 var
   Descs: array[0..7] of LongInt;
   Sum: LongInt;
 
-{ Ім'я як індекс масиву — випадок із кодогенератора. }
+{ Ім'я як індекс масиву - випадок із кодогенератора. }
 function NewDesc(Value: LongInt): LongInt;
 begin
   NewDesc := Value;

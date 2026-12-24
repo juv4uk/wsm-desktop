@@ -1,10 +1,10 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 Vyshnia authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 { Самотест wsm.cpu (ADR 0033, H0): чисте декодування на синтетичних регістрах і одне
   живе читання CPUID реальної машини. Синтетичні вектори не залежать від CPU, на якому
   йде перевірка; живе читання перевіряє лише внутрішню узгодженість. }
 program wsm_cpu_selftest;
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   wsm.cpu;
@@ -54,7 +54,7 @@ begin
 end;
 
 const
-  { «Skylake-S»: Intel, AVX2, без AVX-512 (машина власника Gigabyte H170 з i5-6400). }
+  { ~Skylake-S~: Intel, AVX2, без AVX-512 (машина власника Gigabyte H170 з i5-6400). }
   Leaf1Ecx = (1 shl 0) or (1 shl 1) or (1 shl 9) or (1 shl 12) or (1 shl 13) or (1 shl 19) or
     (1 shl 20) or (1 shl 22) or (1 shl 23) or (1 shl 25) or (1 shl 26) or (1 shl 27) or
     (1 shl 28) or (1 shl 29) or (1 shl 30);
@@ -150,7 +150,7 @@ begin
     if WsmCpuLevel(Full and not V3Need[K]) <> 2 then
     begin
       AllOk := False;
-      WriteLn('  ознака v3 №', K, ' не обов''язкова для рівня');
+      WriteLn('  ознака v3 N', K, ' не обов''язкова для рівня');
     end;
   Check('v3: кожна з восьми ознак обов''язкова (знята -> v2)', AllOk);
   AllOk := True;
@@ -158,7 +158,7 @@ begin
     if WsmCpuLevel(Full and not V4Need[K]) <> 3 then
     begin
       AllOk := False;
-      WriteLn('  ознака v4 №', K, ' не обов''язкова для рівня');
+      WriteLn('  ознака v4 N', K, ' не обов''язкова для рівня');
     end;
   Check('v4: кожна з п''яти ознак AVX-512 обов''язкова (знята -> v3)', AllOk);
   AllOk := True;
@@ -166,7 +166,7 @@ begin
     if WsmCpuLevel(Full and not V2Need[K]) <> 1 then
     begin
       AllOk := False;
-      WriteLn('  ознака v2 №', K, ' не обов''язкова для рівня');
+      WriteLn('  ознака v2 N', K, ' не обов''язкова для рівня');
     end;
   Check('v2: кожна з семи ознак обов''язкова (знята -> v1)', AllOk);
   Check('без довгого режиму рівень 0', WsmCpuLevel(Full and not WSM_CPU_LONGMODE) = 0);

@@ -4,7 +4,7 @@
 
   Програма на кшталт `fp` (IDE Free Pascal) не малює пікселів: вона кладе в сітку
   символ і атрибути кожної клітинки, а оболонка малює сітку у своєму вікні
-  моноширинним шрифтом. Клітинка 7 на 9 пікселів: літера «Вишневої» по центру
+  моноширинним шрифтом. Клітинка 7 на 9 пікселів: літера "Вишневої" по центру
   (ширина до 6) і порожній правий стовпець. Рамки й блоки малюються кодом, а не
   шрифтом, тому з'єднуються без розривів.
 
@@ -14,7 +14,7 @@
 }
 unit vy_cells;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -366,15 +366,19 @@ begin
   end
   else
   begin
-    S := Utf8Of(C.Ch);
+    { Клітинка тримає кодову точку, а шрифтовий шлях сітки - байтовий:
+      Koi8uChar віддає рівно один байт KOI8-U з кодовою сторінкою 0.
+      Тому тут саме байтові двійники, а не UTF-8 DrawText: інакше байт
+      $80..$FF не є коректним UTF-8 і перетворився б на заміну. }
+    S := Koi8uChar(C.Ch);
     W := GlyphW(C.Ch);
     Gx := (6 - W) div 2;
     if Gx < 0 then Gx := 0;
     if (C.Attr and AttrDim) <> 0 then
-      DrawTextDim(F, X + Gx, Y, S)
+      DrawTextDimBytes(F, X + Gx, Y, S)
     else
     begin
-      DrawText(F, X + Gx, Y, S, Ink);
+      DrawTextBytes(F, X + Gx, Y, S, Ink);
     end;
   end;
   if (C.Attr and AttrUnderline) <> 0 then

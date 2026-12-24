@@ -9,9 +9,10 @@
 
 program vy_wm_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
+  {$IFDEF UNIX}cwstring,{$ENDIF}
   SysUtils, vy_region, vy_wm;
 
 var
@@ -37,6 +38,9 @@ var
   Ok: Boolean;
 
 begin
+  { Внутрішній текст - UTF-8 (літерали CP65001); локаль ранера дає CP_NONE. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   if (ParamCount = 0) or (ParamStr(1) <> '--selftest') then
   begin
     WriteLn('Використання: vy_wm_selftest --selftest');
@@ -48,6 +52,17 @@ begin
   WmInit(Wm, 80, 30);
   Check('після ініціалізації вікон немає', Wm.Count = 0,
     Format('%d', [Wm.Count]));
+
+  WriteLn('== Вікно системних налаштувань ==');
+  WmInit(Wm, 480, 270);
+  Damage := nil;
+  WmSettingsOpen(Wm, Damage);
+  Check('вікно налаштувань відкривається', Wm.SetId <> 0);
+  Check('заголовок повідомлення відповідає режиму збірки',
+    Wm.SetDlg.Ctl[0].Text = WmSettingsTitleText, Wm.SetDlg.Ctl[0].Text);
+  Check('доступні всі сторінки налаштувань',
+    Wm.SetDlg.Ctl[1].ItemCount = 12,
+    Format('%d', [Wm.SetDlg.Ctl[1].ItemCount]));
 
   WriteLn('== Додавання ==');
 
@@ -80,7 +95,7 @@ begin
 
   WmInit(Wm, 80, 30);
   Ok := WmAdd(Wm, -5, -5, 10, 5, 0, 'мінус');
-  Check('відʼємні координати не валять програму', True);
+  Check('від''ємні координати не валять програму', True);
   WriteLn('  (інфо) WmAdd(-5,-5,10,5) = ', Ok);
 
   WriteLn('== Повторна ініціалізація ==');
@@ -93,7 +108,7 @@ begin
 
   { Порожній Диспетчер завдань має пояснити, що вікон немає, а не
     показувати порожню рамку. Заглушка не є вікном: TaskCount = 0,
-    тож «Закрити вікно» на ній нічого не робить. }
+    тож "Закрити вікно" на ній нічого не робить. }
   WriteLn('== Порожній диспетчер завдань ==');
   WmTaskOpen(Wm, Damage);
   Check('вікон немає', Wm.TaskCount = 0, '');

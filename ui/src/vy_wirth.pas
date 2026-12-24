@@ -1,35 +1,33 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  Синтаксичні діаграми Вірта для «Листочка».
+  Синтаксичні діаграми Вірта для "Листочка".
 
   Редактор має показувати граматику тієї конструкції, на якій стоїть
-  курсор, не відкриваючи документацію. Цей модуль — джерело цих
+  курсор, не відкриваючи документацію. Цей модуль - джерело цих
   діаграм: він будує їх із частин, а не з готових рядків, тож діаграма
   й правило не можуть розійтися.
 
   Позначення те саме, що в docs/PASCAL-SUBSET-DIAGRAMS.md:
     ── A ──        обов'язкове
     ──[ A ]──      необов'язкове
-    ──{ A }──      повторюється нуль або більше разів
+    ──⟨ A ⟩──      повторюється нуль або більше разів
     ──┬─ A ─┬──    розвилка
       └─ B ─┘
 
   Модуль чистий: без SysUtils, без класів, без керованих рядків у
-  структурі — щоб його зібрала й Кісточка.
+  структурі - щоб його зібрала й Кісточка.
 }
 unit vy_wirth;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
 const
   WirthMaxRules = 40;
-  WirthMaxParts = 8;
-  WirthLineLen = 160;
 
 type
-  { Правило граматики: ім'я ліворуч від «=», діаграма праворуч. }
+  { Правило граматики: ім'я ліворуч від "=", діаграма праворуч. }
   TWirthRule = record
     Name: string;
     Diagram: string;
@@ -46,14 +44,14 @@ function WirthChoice(const Parts: array of string): string;
 function WirthOptional(const Part: string): string;
 function WirthRepeat(const Part: string): string;
 
-{ Повне правило: «ім'я = діаграма». }
+{ Повне правило: "ім'я = діаграма". }
 function WirthRuleText(const Name, Diagram: string): string;
 
 { Таблиця правил підмножини Кісточки. }
 procedure WirthInit(out Table: TWirthTable);
 function WirthFind(const Table: TWirthTable; const Name: string): string;
 
-{ Ім'я правила, до якого належить слово мови. Порожній рядок — не знали. }
+{ Ім'я правила, до якого належить слово мови. Порожній рядок - не знали. }
 function WirthRuleForKeyword(const Word: string): string;
 
 implementation
@@ -147,7 +145,7 @@ begin
       WirthSeq(['"record"', WirthRepeat('поля'), '"end"']),
       WirthSeq(['"("', 'ім''я', WirthRepeat(WirthSeq(['","', 'ім''я'])), '")"'])]));
 
-  { Решта правил підмножини — ті самі, що в документі. Тримаємо їх
+  { Решта правил підмножини - ті самі, що в документі. Тримаємо їх
     тут, а не в тексті, щоб вікно Листочка й документ не розійшлися. }
   AddRule(Table, 'програма',
     WirthSeq(['"program"', 'ім''я', '";"', WirthOptional('вживання'),
@@ -192,7 +190,7 @@ begin
     WirthSeq(['вираз', '".."', 'вираз']));
 
   { Решта правил документа: без них вікно показувало 19 із 36, і
-    «однакові діаграми» лишалися гаслом. }
+    "однакові діаграми" лишалися гаслом. }
   AddRule(Table, 'ім''я', 'ІДЕНТИФІКАТОР');
   AddRule(Table, 'складене-ім''я',
     WirthSeq(['ім''я', WirthRepeat(WirthSeq(['"."', 'ім''я']))]));

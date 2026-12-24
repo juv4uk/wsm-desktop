@@ -3,9 +3,10 @@
   зламана лишає вбудовану й пояснює чому. }
 program vy_theme_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
+  {$IFDEF UNIX}cwstring,{$ENDIF}
   SysUtils, Classes, vy_frame, vy_text, vy_icons, vy_settings, vy_wm, vy_scene, vy_theme, vy_galaxy;
 
 var
@@ -100,6 +101,9 @@ begin
 end;
 
 begin
+  { Внутрішній текст - UTF-8 (літерали CP65001); локаль ранера дає CP_NONE. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   Checks := 0;
   Fails := 0;
   Root := IncludeTrailingPathDelimiter(GetTempDir) + 'vy-theme-' + IntToStr(GetProcessID) +
@@ -133,7 +137,7 @@ begin
   Err := ThemeLoad(PackageTheme);
   Check(Err = '', 'тему з окремого Bazar-пакета прочитано: ' + Err);
   Check((ThemeTitle = 'Пакетна Вишнева') and (TextWidth('A') = 8),
-    'пакет під’єднав назву та зовнішній шрифт');
+    'пакет під''єднав назву та зовнішній шрифт');
   Check(Sample <> Built, 'пакетний значок застосовано');
   ThemeReset;
   Check(Sample = Built, 'скидання прибирає пакетні ресурси');

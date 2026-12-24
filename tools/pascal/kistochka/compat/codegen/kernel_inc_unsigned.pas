@@ -1,13 +1,13 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
   Inc/Dec із беззнаковим кроком: `Inc(Cursor, BlockBytes)`, де Cursor і
-  BlockBytes — PtrUInt (це буквальний код wsm.kheap:217).
+  BlockBytes - PtrUInt (це буквальний код wsm.kheap:217).
 
   Раніше IncDec вимагав, щоб крок був знаковий (E.Cls = ecS), і на PtrUInt
   відмовляв ceTypeMismatch. Додавання в регістрі від знаковості не
   залежить, тож беззнаковий крок мусить працювати так само, як FPC.
 }
-{$mode objfpc}{$H-}
+{$mode fpc}{$CODEPAGE UTF8}{$H-}
 program kernel_inc_unsigned;
 
 var
@@ -19,7 +19,7 @@ var
 begin
   Sum := 0;
 
-  { Беззнаковий крок у беззнакову ціль — випадок із wsm.kheap. }
+  { Беззнаковий крок у беззнакову ціль - випадок із wsm.kheap. }
   Cursor := 0;
   Step := 4096;
   Inc(Cursor, Step);

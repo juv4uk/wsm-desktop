@@ -1,8 +1,8 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ `cdecl` на скалярному підписі: System V — аргумент i у rdi, rsi, rdx, rcx,
+{ `cdecl` на скалярному підписі: System V - аргумент i у rdi, rsi, rdx, rcx,
   r8, r9, повернення в rax. Саме такі заголовки стоять у ядрі
   (`wsm.bootinfo`, `wsm.kernel_ahci`), тому Кісточка мусить їх приймати. }
-{$mode objfpc}{$H-}
+{$mode fpc}{$CODEPAGE UTF8}{$H-}
 program kernel_cdecl;
 
 type
@@ -20,7 +20,7 @@ begin
   AddCdecl := A + B;
 end;
 
-function ReadPair(Src: Pointer; out ALo, AHi: LongWord): TStatus; cdecl;
+function ReadPair(Src: Pointer; var ALo, AHi: LongWord): TStatus; cdecl;
 begin
   if Src = nil then
   begin

@@ -3,7 +3,7 @@
   Усі форми вбудованого асемблера Кісточки в одному місці: сам виконуватися
   не мусить, лише збиратися й дизасемблюватися (tests/asm_forms.sh).
 }
-{$mode objfpc}{$H-}
+{$mode fpc}{$CODEPAGE UTF8}{$H-}
 {$asmmode intel}
 program asm_forms;
 

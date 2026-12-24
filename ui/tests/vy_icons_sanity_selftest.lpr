@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 Vyshnia authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 {
-  Самотест тверезості іконок столу — pure FPC, без LCL.
+  Самотест тверезості іконок столу - pure FPC, без LCL.
 
   Навіщо. Дані іконок (ui/src/vy_icons_data.inc, ui/src/vy_icons_rhombic.pas)
   правляться руками й генератором (tools/pascal/wsm_gen_icons.pas), а існуючі
@@ -9,51 +9,52 @@
   дефекти даних доходили до екрана й були видні лише оком:
 
   1. ПОРОЖНЯ. У малюнку немає жодного '#': усі пікселі ' ' або '.'. На столі
-     замість значка — рівне місце, і ніщо не падає.
-  2. ЗАЛИТА. Увімкнено все: і кадр 32×32 цілком, і кожен піксель маски. Так
-     буває, коли маска випадково стала суцільною або малюнок залився '#' —
+     замість значка - рівне місце, і ніщо не падає.
+  2. ЗАЛИТА. Увімкнено все: і кадр 32x32 цілком, і кожен піксель маски. Так
+     буває, коли маска випадково стала суцільною або малюнок залився '#' -
      найчастіше від збитого генератора чи обрізаного рядка в .inc.
   3. ОДНАКОВА. Два різні індекси мають побітово однакову бітмаску: один
      малюнок загубився, і його місце зайняла копія сусіда.
 
-  Що саме перевіряється — намальований кадр, а не сирі рядки: іконка йде через
+  Що саме перевіряється - намальований кадр, а не сирі рядки: іконка йде через
   справжній шлях малювання (DrawIcon для вбудованих, DrawMaskedIcon для
   ромбічних), і пікселі рахуються з TFrame. Так тест ловить і зіпсовані дані,
   і зіпсовану маску.
 
   Поріг насиченості N = 20 увімкнених пікселів усередині ромбічної маски.
-  Ромбічна маска 32×32 закриває 480 пікселів, тож 20 — це близько 4 % площі
+  Ромбічна маска 32x32 закриває 480 пікселів, тож 20 - це близько 4 % площі
   силуету: будь-який справжній штрих значка дає значно більше, а порожній
-  малюнок — рівно 0. Поріг навмисно низький, щоб не залежати від поточного
+  малюнок - рівно 0. Поріг навмисно низький, щоб не залежати від поточного
   малюнка: у наявних даних найбідніша іконка (Вишня, плоский стиль) має 73
-  пікселі в масці, тобто запас ~3,6×. Підняти поріг означало б «зафіксувати»
+  пікселі в масці, тобто запас ~3,6x. Підняти поріг означало б "зафіксувати"
   конкретний малюнок і ламатися від кожної художньої правки.
 
   Дані іконок цей тест не править: якщо знайдено дефект, він лише називає
-  індекс, назву й число — рішення за автором даних.
+  індекс, назву й число - рішення за автором даних.
 
   Запуск: vy_icons_sanity_selftest [--selftest] (аргументи ігноруються,
   --selftest приймається заради єдиного циклу в ui-core.yml).
-  Код виходу: 0 — усе гаразд, інакше — кількість збоїв.
+  Код виходу: 0 - усе гаразд, інакше - кількість збоїв.
 }
 
 program vy_icons_sanity_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 { Без директиви codepage utf8 навмисно: вона перекодовує літерали в кодову
   сторінку компілятора, і в CI-раннері (локаль C) кирилиця в повідомленнях
   виходить знаками '?'. Решта самотестів у ui/tests так само без неї, і їхній
   вивід читається. }
 
 uses
+  {$IFDEF UNIX}cwstring,{$ENDIF}
   SysUtils, vy_frame, vy_icons, vy_icons_rhombic;
 
 const
-  { Мінімум увімкнених пікселів усередині ромбічної маски; обґрунтування — у шапці. }
+  { Мінімум увімкнених пікселів усередині ромбічної маски; обґрунтування - у шапці. }
   MinInkInMask = 20;
 
 type
-  { Рядки 32×32 як звичайні string: open array у DrawMaskedIcon приймає саме їх
+  { Рядки 32x32 як звичайні string: open array у DrawMaskedIcon приймає саме їх
     (string[32] із TRhombicRows туди не передати). }
   TRowSet = array[0..IconSize - 1] of string;
 
@@ -159,7 +160,7 @@ begin
 
     for I := 0 to IconCount - 1 do
     begin
-      Where := 'іконка ' + IntToStr(I) + ' «' + IconName(I) + '» (' +
+      Where := 'іконка ' + IntToStr(I) + ' "' + IconName(I) + '" (' +
         StyleLabel(Style) + ')';
 
       FrameInit(F, IconSize, IconSize);
@@ -168,27 +169,27 @@ begin
 
       { Не порожня. }
       Check(Inside >= MinInkInMask,
-        Where + ': порожня — ' + IntToStr(Inside) + ' пікселів у масці, треба >= ' +
+        Where + ': порожня - ' + IntToStr(Inside) + ' пікселів у масці, треба >= ' +
         IntToStr(MinInkInMask));
 
       { Не суцільна: ні весь кадр, ні весь силует маски. }
       Check(Total < FramePixels,
-        Where + ': залита — усі ' + IntToStr(FramePixels) + ' пікселів кадру увімкнено');
+        Where + ': залита - усі ' + IntToStr(FramePixels) + ' пікселів кадру увімкнено');
       Check(Inside < MaskPixels,
-        Where + ': залита в межах маски — усі ' + IntToStr(MaskPixels) +
+        Where + ': залита в межах маски - усі ' + IntToStr(MaskPixels) +
         ' пікселів силуету увімкнено');
 
       Sigs[Style, I] := Signature(F, Diamond);
     end;
 
     { Не однакова: жодні дві різні іконки не мають тієї самої бітмаски.
-      Порівнюємо в межах одного стилю: різні стилі — це різні шари даних,
+      Порівнюємо в межах одного стилю: різні стилі - це різні шари даних,
       і для частини іконок вони навмисно збігаються. }
     for I := 0 to IconCount - 1 do
       for J := I + 1 to IconCount - 1 do
         Check(Sigs[Style, I] <> Sigs[Style, J],
-          'іконки ' + IntToStr(I) + ' «' + IconName(I) + '» та ' + IntToStr(J) +
-          ' «' + IconName(J) + '» мають однакову бітмаску (' + StyleLabel(Style) + ')');
+          'іконки ' + IntToStr(I) + ' "' + IconName(I) + '" та ' + IntToStr(J) +
+          ' "' + IconName(J) + '" мають однакову бітмаску (' + StyleLabel(Style) + ')');
   end;
 
   Check(IconStyleApply(0), 'стиль повернено до плоского');
@@ -207,7 +208,7 @@ begin
 
   for I := 0 to RhombicIconCount - 1 do
   begin
-    Where := 'ромбічна іконка ' + IntToStr(I) + ' «' + RhombicIcons[I].Name + '»';
+    Where := 'ромбічна іконка ' + IntToStr(I) + ' "' + RhombicIcons[I].Name + '"';
 
     CopyRows(RhombicIcons[I].Art, Art);
     CopyRows(RhombicIcons[I].Mask, Msk);
@@ -228,15 +229,15 @@ begin
     DrawMaskedIcon(F, 0, 0, Art, Msk, False);
     Inside := InkInMask(F, Msk, Total, MaskPixels);
 
-    Check(MaskPixels > 0, Where + ': маска порожня — немає жодного пікселя силуету');
+    Check(MaskPixels > 0, Where + ': маска порожня - немає жодного пікселя силуету');
     Check(Inside >= MinInkInMask,
-      Where + ': порожня — ' + IntToStr(Inside) + ' пікселів у масці, треба >= ' +
+      Where + ': порожня - ' + IntToStr(Inside) + ' пікселів у масці, треба >= ' +
       IntToStr(MinInkInMask));
     Check(Total < FramePixels,
-      Where + ': залита — усі ' + IntToStr(FramePixels) + ' пікселів кадру увімкнено');
+      Where + ': залита - усі ' + IntToStr(FramePixels) + ' пікселів кадру увімкнено');
     if MaskPixels > 0 then
       Check(Inside < MaskPixels,
-        Where + ': залита в межах маски — усі ' + IntToStr(MaskPixels) +
+        Where + ': залита в межах маски - усі ' + IntToStr(MaskPixels) +
         ' пікселів силуету увімкнено');
 
     Sigs[I] := Signature(F, Msk);
@@ -245,11 +246,14 @@ begin
   for I := 0 to RhombicIconCount - 1 do
     for J := I + 1 to RhombicIconCount - 1 do
       Check(Sigs[I] <> Sigs[J],
-        'ромбічні іконки ' + IntToStr(I) + ' «' + RhombicIcons[I].Name + '» та ' +
-        IntToStr(J) + ' «' + RhombicIcons[J].Name + '» мають однакову бітмаску');
+        'ромбічні іконки ' + IntToStr(I) + ' "' + RhombicIcons[I].Name + '" та ' +
+        IntToStr(J) + ' "' + RhombicIcons[J].Name + '" мають однакову бітмаску');
 end;
 
 begin
+  { Внутрішній текст - UTF-8 (літерали CP65001); локаль ранера дає CP_NONE. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   Failures := 0;
   Checks := 0;
 
@@ -264,6 +268,6 @@ begin
   if Failures = 0 then
     WriteLn('усі перевірки пройдено: жодна іконка не порожня, не залита і не дублює іншу')
   else
-    WriteLn('знайдено дефекти даних іконок — дані не змінено, див. повідомлення вище');
+    WriteLn('знайдено дефекти даних іконок - дані не змінено, див. повідомлення вище');
   Halt(Failures);
 end.

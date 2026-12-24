@@ -2,7 +2,7 @@
 {
   Самоперевірка виведення кадру (ui/src/vy_out.pas).
 
-  WritePbm пише PBM P4 — той самий формат, що внутрішній кадр, тож
+  WritePbm пише PBM P4 - той самий формат, що внутрішній кадр, тож
   файл можна порівняти з еталоном через cmp. Модуль не мав перевірок.
 
   Перевіряємо те, на чому вже спіткнулися в golden-тесті:
@@ -16,7 +16,7 @@
 
 program vy_out_selftest;
 
-{$mode objfpc}{$H+}{$codepage UTF8}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   {$ifdef unix}cwstring,{$endif} SysUtils, vy_frame, vy_out;
@@ -63,7 +63,7 @@ begin
   CloseFile(Handle);
 end;
 
-procedure WriteAll(const Path: string; const Data: string);
+procedure WriteAll(const Path: string; const Data: RawByteString);
 var
   Handle: File;
 begin
@@ -76,6 +76,18 @@ begin
   if Length(Data) > 0 then
     BlockWrite(Handle, Data[1], Length(Data));
   CloseFile(Handle);
+end;
+
+function BytesEqual(const A, B: RawByteString): Boolean;
+var
+  I: LongInt;
+begin
+  if Length(A) <> Length(B) then
+    Exit(False);
+  for I := 1 to Length(A) do
+    if Byte(A[I]) <> Byte(B[I]) then
+      Exit(False);
+  Result := True;
 end;
 
 procedure TestFreshWrite;
@@ -119,11 +131,10 @@ begin
   Check('наявний файл не перезаписується', Err <> '', 'помилки не було');
 
   After := ReadAll(Path);
-  Before := UTF8Encode('НЕ ЧІПАТИ');
-  { Порівнюємо байти: під LANG=C рядки перекодовуються і гублять літери. }
-  SetCodePage(After, CP_UTF8, False);
-  SetCodePage(Before, CP_UTF8, False);
-  Check('вміст наявного файлу не змінено', After = Before,
+  { Джерело тепер у KOI8-U, і файл теж KOI8-U: звіряємо ті самі байти, без
+    UTF8Encode і без мітки CP_UTF8 - інакше один бік перекодувався б. }
+  Before := 'НЕ ЧІПАТИ';
+  Check('вміст наявного файлу не змінено', BytesEqual(After, Before),
     '"' + After + '"');
 
   DeleteFile(Path);
@@ -159,6 +170,11 @@ begin
 end;
 
 begin
+  { Внутрішній текст самотесту - KOI8-U (літерали CP21866). Локаль ранера дає
+    CP_NONE, і тоді присвоєння літерала в RawByteString перекодовує байти, тож
+    звірка з вмістом файлу хибно падає. Фіксуємо сторінку явно. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   WriteLn('vy_out: самоперевірка');
   TestFreshWrite;
   TestRefusesOverwrite;

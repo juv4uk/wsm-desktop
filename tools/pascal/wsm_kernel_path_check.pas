@@ -2,10 +2,10 @@
 { Перевіряє дерево залежностей UI-модулів для ядрової збірки. }
 program wsm_kernel_path_check;
 
-{$mode objfpc}{$H+}{$codepage utf8}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
-  SysUtils, Classes;
+  SysUtils, Classes, cwstring;
 
 const
   DefaultSourceDir = 'ui/src';
@@ -16,8 +16,13 @@ const
     'ctypes', 'DateUtils', 'fpjson', 'jsonparser'
   );
   UnverifiedUnits: array[0..0] of string = ('Math');
-  HostOnlyUnits: array[0..2] of string = (
-    'vy_net', 'vy_shepherd', 'vy_desk_packages'
+  { Хостові одиниці: тягнуть fpjson, Classes, BaseUnix або Sockets,
+    тобто те, чого в ядрі на -Tembedded немає. vy_mcp_host - локальний
+    MCP-сервер: JSON-RPC, AF_UNIX і читання профілю доступу. Якщо він
+    колись опиниться в дереві vy_scene, перевірка скаже HOST-ONLY, а не
+    пропустить його мовчки. }
+  HostOnlyUnits: array[0..3] of string = (
+    'vy_net', 'vy_shepherd', 'vy_desk_packages', 'vy_mcp_host'
   );
   KernelExcludedUnits: array[0..0] of string = ('vy_os_host');
 
@@ -35,8 +40,8 @@ const
   IfNDefMarker = '{$IFNDEF WSM_KERNEL}';
   IfDefMarker = '{$IFDEF WSM_KERNEL}';
   { Ядро збирається з -Tembedded, тобто НЕ UNIX. Тому все під
-    {$IFDEF UNIX} у збірку ядра не входить, і звати BaseUnix у
-    vy_shepherd перешкодою — неправда. Обробляємо так само, як
+    ⟨$IFDEF UNIX⟩ у збірку ядра не входить, і звати BaseUnix у
+    vy_shepherd перешкодою - неправда. Обробляємо так само, як
     IFDEF WSM_KERNEL. }
   IfDefUnixMarker = '{$IFDEF UNIX}';
   EndIfMarker = '{$ENDIF}';
@@ -134,10 +139,10 @@ begin
     UpperLine := UpperCase(LineText);
 
     { Зберігаємо історичний контракт checker-а: умовний блок
-      {$IFDEF WSM_KERNEL} ... {$ENDIF} не входить до цього звіту.
+      ⟨$IFDEF WSM_KERNEL⟩ ... ⟨$ENDIF⟩ не входить до цього звіту.
       Самі маркери IFNDEF знімаються окремо, як і в попередньому helper. }
-    { Маркер і ENDIF на одному рядку — це вбудований блок на кшталт
-      «{$IFDEF UNIX}, BaseUnix{$ENDIF};». Такий рядок пропускаємо
+    { Маркер і ENDIF на одному рядку - це вбудований блок на кшталт
+      "⟨$IFDEF UNIX⟩, BaseUnix⟨$ENDIF⟩;". Такий рядок пропускаємо
       цілком, але глибину НЕ змінюємо, інакше ENDIF уже не прийде й
       решта файла зникне зі звіту. }
     HasOpen := (Pos(IfDefMarker, UpperLine) > 0) or
@@ -397,7 +402,7 @@ begin
         'KERNEL-PATH-VESTIGIAL: SysUtils оголошено, але з нього нічого не вжито',
         Vestigial
       );
-      WriteLn('Це не залежність — досить прибрати ім''я з uses.');
+      WriteLn('Це не залежність - досить прибрати ім''я з uses.');
       WriteLn;
     end;
 
@@ -425,7 +430,7 @@ begin
     begin
       WriteLn('KERNEL-PATH-PENDING: ', ModuleCount,
         ' модулів у дереві ', RootUnit, '.');
-      WriteLn('Мігрувати нічого — лишилось відчепити чуже.');
+      WriteLn('Мігрувати нічого - лишилось відчепити чуже.');
       Exit(2);
     end;
 

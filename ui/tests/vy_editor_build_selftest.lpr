@@ -2,9 +2,10 @@
 { Інтеграційний самотест FPC: процес не блокує UI, вивід парситься, процес скасовується. }
 program vy_editor_build_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
+  {$IFDEF UNIX}cwstring,{$ENDIF}
   Classes, SysUtils, BaseUnix,
   vy_region, vy_wm, vy_events, vy_cells, vy_editor, vy_editor_host, vy_editfile, vy_editbuf;
 
@@ -65,6 +66,9 @@ begin
 end;
 
 begin
+  { Внутрішній текст - UTF-8 (літерали CP65001); локаль ранера дає CP_NONE. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   Checks := 0;
   Failed := 0;
   Root := IncludeTrailingPathDelimiter(GetTempDir(False)) +
@@ -129,13 +133,17 @@ begin
 
   { Справжній FPC: відкрив, змінив, зібрав і запустив. }
   EditorHostSetCompilerPath('');
-  HelloPath := IncludeTrailingPathDelimiter(Root) + 'вітання.pas';
+  { Ім'я файла - ASCII: FPC тлумачить шлях з argv як UTF-8 і перекодовує
+    його для файлової системи, тому KOI8-U-ім'я він відкрити не може
+    (перевірено: KOI8-U-ім'я дає Cannot open file, UTF-8 і ASCII - ok).
+    Український вміст програми лишається KOI8-U. }
+  HelloPath := IncludeTrailingPathDelimiter(Root) + 'hello.pas';
   EditorOpenMemory(Wm, HelloPath,
     'program Hello;'#10'begin'#10'  WriteLn(''раз'');'#10'  WriteLn(6 * 7);'#10'  Halt(3);'#10'end.', Damage);
   B := EditorBuffer;
   Check(EditSaveFile(HelloPath, B^) = '', 'програма збережена');
   Check(WmAppKeyCommand(Wm, ActiveApp(Wm), kF1 + 8, modCtrl) = EditorCmdRun - CmdAppBase,
-    'Ctrl+F9 у редакторі це «Запустити»');
+    'Ctrl+F9 у редакторі це "Запустити"');
   EditorCommand(Wm, EditorCmdRun, Damage);
   PumpUntilIdle(60000);
   Check(EditorRunOutputCount = 2, 'вивід зібраної програми показано у вікні');
@@ -172,7 +180,7 @@ begin
   Check(EditorRunIsBusy, 'довга програма працює, цикл UI повертається');
   EditorCommand(Wm, EditorCmdCancelBuild, Damage);
   PumpUntilIdle(5000);
-  Check(not EditorRunIsBusy, '«Зупинити» завершує програму');
+  Check(not EditorRunIsBusy, '"Зупинити" завершує програму');
 
   { Кісточка: той самий конвеєр, інший збирач. Підставний kistochka перевіряє
     прапорці й віддає діагностику у форматі FPC. }
@@ -223,11 +231,11 @@ begin
     EditorHostSetKistochkaPath('');
   end;
 
-  { Звичайне «Зібрати» знову вживає FPC. }
+  { Звичайне "Зібрати" знову вживає FPC. }
   EditorHostSetCompilerPath(SlowCompiler);
   EditorCommand(Wm, EditorCmdBuild, Damage);
   EditorPump(Wm, Damage);
-  Check(EditorBuildIsBusy and (not EditorBuildUsesKistochka), 'звичайне «Зібрати» вживає FPC');
+  Check(EditorBuildIsBusy and (not EditorBuildUsesKistochka), 'звичайне "Зібрати" вживає FPC');
   EditorCommand(Wm, EditorCmdCancelBuild, Damage);
   PumpUntilFinished(3000);
   EditorHostSetCompilerPath('');

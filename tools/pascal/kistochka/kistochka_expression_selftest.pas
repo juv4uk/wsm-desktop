@@ -3,7 +3,7 @@
 
 program kistochka_expression_selftest;
 
-{$mode objfpc}{$H-}{$J-}
+{$mode objfpc}{$H-}{$J-}{$CODEPAGE UTF8}
 
 uses
   kistochka_lexer, kistochka_ast, kistochka_expression_parser;
@@ -283,10 +283,9 @@ begin
   Check('trailing token has explicit diagnostic',
     Error.Code = epeTrailingInput);
 
-  Check('real division remains outside the integer subset',
-    not Parse(RealDivision));
-  Check('unsupported slash is not silently accepted',
-    Error.Code = epeTrailingInput);
+  { `/` - законний оператор FPC mode; його відмовляє кодогенератор,
+    а не розбір (див. compat/codegen/refuse_real_division.pas.txt). }
+  Check('real division parses as a term operator', Parse(RealDivision));
 
   Check('unknown character is rejected',
     not Parse(BadCharacter));

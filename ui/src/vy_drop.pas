@@ -1,22 +1,22 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { Що можна кинути на що.
 
-  Пряма маніпуляція без прихованої магії: якщо кидок неможливий —
+  Пряма маніпуляція без прихованої магії: якщо кидок неможливий -
   інтерфейс не дає його зробити взагалі, а не повідомляє про помилку
   після. Тому рішення ухвалюється ДО дії, чистою функцією над двома
-  видами обʼєктів.
+  видами об'єктів.
 
   Три відповіді, не дві:
-    dvAllow         — можна, без питань;
-    dvNeedsConfirm  — можна, але з явним підтвердженням (руйнівне);
-    dvDeny          — не можна, і крапка.
+    dvAllow         - можна, без питань;
+    dvNeedsConfirm  - можна, але з явним підтвердженням (руйнівне);
+    dvDeny          - не можна, і крапка.
 
-  Двох відповідей мало: «видалити пакет» і «встановити пакет» — обидва
+  Двох відповідей мало: "видалити пакет" і "встановити пакет" - обидва
   дозволені, але одне з них незворотне. }
 
 unit vy_drop;
 
-{$mode objfpc}{$H+}{$codepage utf8}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -29,12 +29,12 @@ type
 { Рішення про кидок. Ніколи не кидає винятків і не має стану. }
 function DropVerdict(Source, Target: TObjectKind): TDropVerdict;
 
-{ Коротке пояснення зрозумілою мовою — для підказки під курсором. }
+{ Коротке пояснення зрозумілою мовою - для підказки під курсором. }
 function DropReason(Source, Target: TObjectKind): string;
 
-{ Рішення з урахуванням обставин: ідея з Lisa — ціль підсвічується лише
+{ Рішення з урахуванням обставин: ідея з Lisa - ціль підсвічується лише
   тоді, коли кидок справді можливий, а не лише коли він можливий за видами.
-  Перевірки йдуть від найважливішої: спершу «чому ні», і лише тоді вид. }
+  Перевірки йдуть від найважливішої: спершу "чому ні", і лише тоді вид. }
 type
   TDropWhy = (
     dwOk,              { причин відмовляти нема }
@@ -57,7 +57,7 @@ type
 { Контекст для одного предмета: усе нейтральне. }
 procedure DropContextInit(out Context: TDropContext);
 
-{ Чому кидок неможливий (dwOk — можливий). }
+{ Чому кидок неможливий (dwOk - можливий). }
 function DropWhy(Source, Target: TObjectKind;
   const Context: TDropContext): TDropWhy;
 
@@ -65,7 +65,7 @@ function DropWhy(Source, Target: TObjectKind;
 function DropVerdictIn(Source, Target: TObjectKind;
   const Context: TDropContext): TDropVerdict;
 
-{ Назва виду обʼєкта — для показу й для тестів. }
+{ Назва виду об'єкта - для показу й для тестів. }
 function ObjectKindName(K: TObjectKind): string;
 
 implementation
@@ -83,13 +83,13 @@ begin
   else
     { Невідомий вид не маскуємо порожнім рядком: підказка під курсором
       мусить чесно сказати, що об'єкт невідомий. }
-    Result := 'невідомий обʼєкт';
+    Result := 'невідомий об''єкт';
   end;
 end;
 
 function DropVerdict(Source, Target: TObjectKind): TDropVerdict;
 begin
-  { Кошик: приймає файли, теки, пакети, програми. Пристрої й диски —
+  { Кошик: приймає файли, теки, пакети, програми. Пристрої й диски -
     ніколи: викинути залізо в кошик не має сенсу, і краще, щоб
     інтерфейс цього не дозволяв, ніж пояснював. }
   if Target = okTrash then
@@ -110,7 +110,7 @@ begin
     end;
   end;
 
-  { Програма відкриває файл або теку. Пакет на програму — ні. }
+  { Програма відкриває файл або теку. Пакет на програму - ні. }
   if Target = okProgram then
   begin
     case Source of
@@ -131,7 +131,7 @@ begin
   { На пристрій не кидають нічого: залізо не приймає вміст. }
   if Target = okDevice then Exit(dvDeny);
 
-  { Файл, пакет, програма як ціль — не приймають нічого. }
+  { Файл, пакет, програма як ціль - не приймають нічого. }
   Result := dvDeny;
 end;
 
@@ -156,7 +156,7 @@ begin
     Exit(dwDiskWithOthers);
   if Context.TargetBusy then
     Exit(dwTargetBusy);
-  { У кошик «місце» не потрібне: це відкладене видалення. }
+  { У кошик "місце" не потрібне: це відкладене видалення. }
   if (Target <> okTrash) and (Context.NeededBlocks > 0) and
      (Context.NeededBlocks > Context.FreeBlocks) then
     Exit(dwNoSpace);
@@ -186,7 +186,7 @@ begin
       end;
     dvNeedsConfirm:
       Result := UTF8String('видалити ') + ObjectKindName(Source) +
-        UTF8String(' — це незворотно');
+        UTF8String(' - це незворотно');
     dvDeny:
       Result := ObjectKindName(Source) + UTF8String(' не можна покласти на ') +
         ObjectKindName(Target);

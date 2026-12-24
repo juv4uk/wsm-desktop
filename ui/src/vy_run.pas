@@ -8,7 +8,7 @@
 }
 unit vy_run;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -17,16 +17,23 @@ interface
 { AppPath: програма з поверхнею (fp), що відкривається вікном; порожньо: без неї. }
 function RunDesktop(const Dev, Journal, AppPath: string): string;
 
+var
+  DesktopAgent: Boolean;   { --agent: стіл слухає локальний MCP (vy_agent_host) }
+
 implementation
 
 uses
   SysUtils, vy_region, vy_frame, vy_fb, vy_input, vy_wm, vy_scene, vy_events, vy_cmd, vy_core, vy_app, vy_editor, vy_packages, vy_fm,
-  vy_cells, vy_proto, vy_proc, vy_screen, vy_settings, vy_clock, vy_galaxy, vy_seed, vy_icons, vy_frametime, vy_install_app, vy_easter, vy_theme, vy_realfs;
+  vy_cells, vy_proto, vy_proc, vy_screen, vy_settings, vy_clock, vy_galaxy, vy_seed, vy_icons, vy_frametime, vy_install_app, vy_easter, vy_theme, vy_realfs, vy_x11, vy_agent_host;
 
 const
   AppFp = 4;           { номер програми в TWm.Apps }
   AppCols = 66;
   AppRows = 24;
+
+const
+  XWindowWidth = 960;    { точка в точку, як екран QEMU }
+  XWindowHeight = 540;
 
 function RunDesktop(const Dev, Journal, AppPath: string): string;
 var
@@ -41,6 +48,8 @@ var
   Wm: TWm;
   PackageFs: TRealFs;
   Inp: TInput;
+  X11: TX11;
+  UseX11: Boolean;          { Dev це дисплей (":0"): вікно замість фреймбуфера }
   Ev: array[0..63] of TInEvent;
   Damage: TRegion;
   Scale, OffX, OffY, N, K, FX, FY, Devs, UiScale, CmdId: LongInt;
@@ -196,7 +205,7 @@ var
     Surf.Grid.Cell[Idx].Attr := Surf.Grid.Cell[Idx].Attr xor AttrInverse;
   end;
 
-  { Полотно й масштаб за ScreenCfg (ADR 0018): викликається на старті й після «Застосувати». }
+  { Полотно й масштаб за ScreenCfg (ADR 0018): викликається на старті й після "Застосувати". }
   function Relayout: Boolean;
   var
     CW, CH, S: LongInt;
@@ -220,7 +229,18 @@ var
   begin
     FrameClone(F, Tmp);
     DrawCursor(Tmp, FX, FY);
-    FbShow(D, Tmp);
+    if UseX11 then
+      X11Show(X11, Tmp)
+    else
+      FbShow(D, Tmp);
+  end;
+
+  procedure CloseScreen;
+  begin
+    if UseX11 then
+      X11Close(X11)
+    else
+      FbClose(D);
   end;
 
   procedure JrWrite(const E: TEvent);
@@ -268,7 +288,15 @@ begin
   {$IFDEF UNIX}
   FilesReal := True;
   {$ENDIF}
-  Result := FbOpen(Dev, D);
+  UseX11 := X11IsDisplay(Dev);
+  if UseX11 then
+  begin
+    FillChar(D, SizeOf(D), 0);
+    Result := X11Open(Dev, XWindowWidth, XWindowHeight, X11, Inp);
+    D.Info := X11.Info;
+  end
+  else
+    Result := FbOpen(Dev, D);
   if Result <> '' then
     Exit;
   BuildStartDesktop(Wm, F);   { чистий стіл: значки й меню, без демонстраційних вікон }
@@ -279,7 +307,7 @@ begin
   SetErr := SettingsLoad(SetPath, Prefs);
   PrefsApply(Prefs);
   if ThemeError <> '' then
-    WriteLn('тема не застосована (діє «Вишня»): ', ThemeError);
+    WriteLn('тема не застосована (діє "Вишня"): ', ThemeError);
   Wm.BgMode := BgMode;
   Wm.BgNegative := BgNegative;
   Wm.IconsShown := True;
@@ -305,7 +333,7 @@ begin
     ScreenCfg.Canvas := 0;      { екран замалий для обраного полотна: найменше з наявних }
   if not Relayout then
   begin
-    FbClose(D);
+    CloseScreen;
     Exit('екран менший за кадр');
   end;
   RegInit(Reg);
@@ -351,20 +379,38 @@ begin
     if not JrOpen then
       WriteLn('журнал не відкрито: ', Journal);
   end;
-  Devs := OpenInput(Inp, D.Info.Width, D.Info.Height);
+  if UseX11 then
+    Devs := Inp.N
+  else
+    Devs := OpenInput(Inp, D.Info.Width, D.Info.Height);
   Inp.MinX := OffX; Inp.MaxX := OffX + F.Width * Scale - 1;
   Inp.MinY := OffY; Inp.MaxY := OffY + F.Height * Scale - 1;
   Inp.PX := (Inp.MinX + Inp.MaxX) div 2;
   Inp.PY := (Inp.MinY + Inp.MaxY) div 2;
   WriteLn('пристроїв введення: ', Devs, '; масштаб ', Scale, 'x');
+  if DesktopAgent then
+  begin
+    AppErr := AgentListen;
+    AgentProtect(SetPath);
+    if AppErr <> '' then
+      WriteLn('агент не підключений: ', AppErr)
+    else
+      WriteLn('агент може під''єднатися: ', AgentSocketPath);
+  end;
   SetLength(Damage, 0);
   ToFrame(Inp.PX, Inp.PY);
   Present;
   LpDown := False; LpX := 0; LpY := 0; LpAt := 0;
   while True do
   begin
+    if UseX11 then
+    begin
+      X11Pump(X11);
+      if X11.CloseRequested then
+        Break;
+    end;
     N := PollInput(Inp, Ev);
-    Dirty := False;
+    Dirty := UseX11 and not X11.ShownValid;   { сервер просить перемалювати }
     for K := 0 to N - 1 do
     begin
       ToFrame(Ev[K].X, Ev[K].Y);
@@ -389,6 +435,21 @@ begin
         else if MouseKind <> 0 then
           LpDown := False;
       end;
+    end;
+    if DesktopAgent then
+    begin
+      AgentPoll(Wm, F);                 { кадр уже намальований попереднім обертом }
+      if AgentPop(Wm, Ev1) then
+      begin
+        if Ev1.Kind <> vy_events.evKey then
+        begin
+          FX := Ev1.X;
+          FY := Ev1.Y;
+        end;
+        QueuePush(Q, Ev1);
+      end;
+      if AgentApply(Wm, Damage) then
+        Dirty := True;
     end;
     if LpDown and (Int64(GetTickCount64) - LpAt >= 600) then
     begin
@@ -417,7 +478,7 @@ begin
       if SetErr <> '' then
         WriteLn('налаштування не збережено: ', SetErr);
     end;
-    { зерно змінено на сторінці «Зерно»: зберігається }
+    { зерно змінено на сторінці "Зерно": зберігається }
     if Wm.SeedDirty then
     begin
       Wm.SeedDirty := False;
@@ -426,7 +487,7 @@ begin
       if SetErr <> '' then
         WriteLn('налаштування не збережено: ', SetErr);
     end;
-    { «Застосувати» на сторінці «Стіл»: фон і вигляд, зберігається }
+    { "Застосувати" на сторінці "Стіл": фон і вигляд, зберігається }
     if Wm.DeskApply then
     begin
       Wm.DeskApply := False;
@@ -440,7 +501,7 @@ begin
       if SetErr <> '' then
         WriteLn('налаштування не збережено: ', SetErr);
     end;
-    { вибір на сторінці «Док» зберігається }
+    { вибір на сторінці "Док" зберігається }
     if Wm.DockDirty then
     begin
       Wm.DockDirty := False;
@@ -449,7 +510,7 @@ begin
       if SetErr <> '' then
         WriteLn('налаштування не збережено: ', SetErr);
     end;
-    { «Застосувати» на сторінці «Дата й час»: формат годинника, зберігається }
+    { "Застосувати" на сторінці "Дата й час": формат годинника, зберігається }
     if Wm.ClockApply then
     begin
       Wm.ClockApply := False;
@@ -460,7 +521,7 @@ begin
         WriteLn('налаштування не збережено: ', SetErr);
       Wm.ClockText := '';          { перемалювати зараз же }
     end;
-    { «Призначити» на сторінці «Доступ агентів»: профіль уже змінено, зберігаємо }
+    { "Призначити" на сторінці "Доступ агентів": профіль уже змінено, зберігаємо }
     if Wm.AccessApply then
     begin
       Wm.AccessApply := False;
@@ -469,7 +530,7 @@ begin
       if SetErr <> '' then
         WriteLn('налаштування не збережено: ', SetErr);
     end;
-    { «Застосувати» на сторінці «Миша»: діє одразу й зберігається }
+    { "Застосувати" на сторінці "Миша": діє одразу й зберігається }
     if Wm.MouseApply then
     begin
       Wm.MouseApply := False;
@@ -479,7 +540,7 @@ begin
       if SetErr <> '' then
         WriteLn('налаштування не збережено: ', SetErr);
     end;
-    { «Застосувати» на сторінці «Клавіатура»: діє одразу й зберігається (відкат не потрібен) }
+    { "Застосувати" на сторінці "Клавіатура": діє одразу й зберігається (відкат не потрібен) }
     if Wm.KeyApply then
     begin
       Wm.KeyApply := False;
@@ -489,7 +550,7 @@ begin
       if SetErr <> '' then
         WriteLn('налаштування не збережено: ', SetErr);
     end;
-    { «Застосувати» у вікні «Екран»: перекладаємо полотно й масштаб, лише якщо вміщується }
+    { "Застосувати" у вікні "Екран": перекладаємо полотно й масштаб, лише якщо вміщується }
     if Wm.ScreenApply then
     begin
       Wm.ScreenApply := False;
@@ -554,6 +615,8 @@ begin
     begin
       { Кожна зареєстрована AppAdopt-команда мусить пройти Крону.
         Невідоме джерело не отримує перехідного дозволу на виконання. }
+      if AppDispatchCommand(Wm, K, CmdId, Damage) then
+        Continue;
       if AppDeclared(K) and not AppCommandDispatch(K, CmdId) then
         Continue;
       if K = AppInstaller then
@@ -652,7 +715,7 @@ begin
     Sleep(8);
   end;
   { чисте завершення: консоль повертається в текстовий режим, пристрої відпущено }
-  WriteLn('вихід за командою «вийти»');
+  WriteLn('вихід за командою "вийти"');
   if AppOn then
   begin
     ProcSend(Pr, EvClose);
@@ -660,8 +723,9 @@ begin
   end;
   if JrOpen then
     CloseFile(Jr);
+  AgentClose;
   CloseInput(Inp);
-  FbClose(D);
+  CloseScreen;
 end;
 
 end.

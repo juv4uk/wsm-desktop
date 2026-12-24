@@ -4,7 +4,7 @@
 
 unit kistochka_parser;
 
-{$mode objfpc}{$H-}{$J-}
+{$mode fpc}{$H-}{$J-}{$CODEPAGE UTF8}
 
 interface
 
@@ -58,7 +58,6 @@ type
     Ast: PAstArena;
     AstParent: TAstNodeId;
     AstRoot: TAstNodeId;
-    ExpressionDepth: LongInt;
   end;
 
 procedure SetFailure(var P: TParser; Code: TParseErrorCode);
@@ -82,7 +81,7 @@ end;
 
 
 procedure AstEnter(var P: TParser; Kind: TAstNodeKind;
-  var NodeId, PreviousParent: TAstNodeId);
+  var NodeId, PreviousParent: TAstNodeId); inline;
 begin
   PreviousParent := P.AstParent;
   NodeId := KISTOCHKA_AST_NO_NODE;
@@ -113,7 +112,7 @@ begin
   P.AstParent := NodeId;
 end;
 
-procedure AstLeave(var P: TParser; NodeId, PreviousParent: TAstNodeId);
+procedure AstLeave(var P: TParser; NodeId, PreviousParent: TAstNodeId); inline;
 begin
   if (NodeId <> KISTOCHKA_AST_NO_NODE) and (P.Ast <> nil) then
     P.Ast^.Nodes[NodeId].EndOffset := P.Current.Offset;
@@ -137,10 +136,23 @@ begin
 end;
 
 procedure Advance(var P: TParser);
+var
+  Tmp: TToken;
 begin
   if P.Failed then
     Exit;
-  P.Current := LexerNext(P.Lexer);
+  { Присвоєння запису цілком FPC згортає в rep movsq на 32 байти, і
+    початкові такти rep коштують дорожче за самі чотири переноси: це
+    найгарячіше місце розбору (40,8 % семплів за gprof). Поля TToken —
+    прості LongInt і QWord без керованих типів, тож поштучне присвоєння
+    дає ті самі байти в P.Current без rep. }
+  Tmp := LexerNext(P.Lexer);
+  P.Current.Kind := Tmp.Kind;
+  P.Current.Offset := Tmp.Offset;
+  P.Current.Length := Tmp.Length;
+  P.Current.Line := Tmp.Line;
+  P.Current.Column := Tmp.Column;
+  P.Current.NumberValue := Tmp.NumberValue;
   if P.Current.Kind = tkInvalid then
     SetFailure(P, peLexical)
   else if P.Current.Kind = tkForbidden then
@@ -149,13 +161,13 @@ end;
 
 function Accept(var P: TParser; Kind: TTokenKind): Boolean;
 begin
-  Result := False;
+  Accept := False;
   if P.Failed then
     Exit;
   if P.Current.Kind = Kind then
   begin
     Advance(P);
-    Result := True;
+    Accept := True;
   end;
 end;
 
@@ -168,8 +180,6 @@ begin
 end;
 
 procedure ExpectIdentifier(var P: TParser);
-var
-  Token: TToken;
 begin
   if P.Failed then
     Exit;
@@ -178,8 +188,10 @@ begin
     SetFailure(P, peExpectedIdentifier);
     Exit;
   end;
-  Token := P.Current;
-  AstAddToken(P, akIdentifier, Token);
+  { P.Current іде в const-параметр AstAddToken за посиланням: копія
+    запису TToken (32 байти, rep movsq) тут не потрібна, а AstAddToken
+    однаково лише читає поля. Раніше стояло Token := P.Current. }
+  AstAddToken(P, akIdentifier, P.Current);
   Advance(P);
 end;
 
@@ -191,7 +203,7 @@ procedure ParseParameters(var P: TParser); forward;
 function AsmTokenIsWord(const P: TParser; const Token: TToken;
   Expected: PChar): Boolean; forward;
 procedure ParseDeclarations(var P: TParser; BodyAllowed: Boolean); forward;
-
+procedure ConsumeBuiltinTypeToken(var P: TParser; NodeId: TAstNodeId); forward;
 procedure ParseQualifiedName(var P: TParser);
 begin
   ExpectIdentifier(P);
@@ -225,7 +237,7 @@ begin
   end;
 end;
 
-{ Межі масиву — або пари `низ..верх`, або єдиний тип-індекс
+{ Межі масиву - або пари `низ..верх`, або єдиний тип-індекс
   `array[TEnum] of T` (OrdinalType). Другий випадок позначаємо в Value
   вузла масиву: межі бере кодогенератор із діапазону значень переліку.
   Індекс-тип мусить бути голим іменем; усе інше лишається відмовою. }
@@ -256,14 +268,78 @@ begin
   end;
 end;
 
+procedure ParseRecordFields(var P: TParser); forward;
+
+{ Маркер секції видимості advancedrecords. Приймаються рівно `private` і
+  `public`: це не ключові слова мови Кісточки (їх немає в таблиці лексера), а
+  звичайні ідентифікатори, тому порівнюємо написання.
+
+  Чому тільки два: у записі FPC `private` означає «приватне в межах модуля»,
+  тож ззовні запису поле й далі видно, і окремої моделі видимості не треба -
+  саме на цьому тримається `kernel/wsm_dma.pas`, який пише `Proof.F*` ззовні.
+  `strict private` FPC приймає, але ховає поле від усього модуля; Кісточка
+  такої видимості не має, тож приймати його означало б дозволити доступ, який
+  FPC забороняє, - це відмова. `protected`, `published` і `strict protected`
+  FPC у записах не приймає зовсім (перевірено 3.3.1) - теж відмова. }
+function IsRecordSectionMarker(const P: TParser): Boolean;
+begin
+  IsRecordSectionMarker :=
+    AsmTokenIsWord(P, P.Current, 'private') or
+    AsmTokenIsWord(P, P.Current, 'public');
+end;
+
+{ `property Name: Type read Field;` - read-only властивість над полем того
+  самого запису. Це єдина форма, яку вживає ядро (`kernel/wsm_dma.pas:37-40`).
+  Getter-функція, `write`, `index`, `default` і `stored` лишаються відмовою:
+  вони вимагають методів у записі, яких у підмножині немає. }
+procedure ParseRecordProperty(var P: TParser);
+var
+  NodeId, PreviousParent: TAstNodeId;
+begin
+  AstEnter(P, akPropertyDeclaration, NodeId, PreviousParent);
+  Expect(P, tkProperty);
+  ExpectIdentifier(P);
+  Expect(P, tkColon);
+  ParseTypeSpec(P);
+  if not AsmTokenIsWord(P, P.Current, 'read') then
+    SetFailure(P, peForbiddenConstruct)
+  else
+  begin
+    Advance(P);
+    ExpectIdentifier(P);
+    Expect(P, tkSemicolon);
+  end;
+  AstLeave(P, NodeId, PreviousParent);
+end;
+
 procedure ParseRecordFields(var P: TParser);
 var
   FieldCount: LongInt;
   NodeId, PreviousParent: TAstNodeId;
 begin
   FieldCount := 0;
-  while not P.Failed and (P.Current.Kind = tkIdentifier) do
+  while not P.Failed do
   begin
+    if IsRecordSectionMarker(P) then
+    begin
+      Advance(P);
+      Continue;
+    end;
+    if AsmTokenIsWord(P, P.Current, 'strict') or
+       AsmTokenIsWord(P, P.Current, 'protected') or
+       AsmTokenIsWord(P, P.Current, 'published') then
+    begin
+      SetFailure(P, peForbiddenConstruct);
+      Break;
+    end;
+    if P.Current.Kind = tkProperty then
+    begin
+      ParseRecordProperty(P);
+      FieldCount := FieldCount + 1;
+      Continue;
+    end;
+    if P.Current.Kind <> tkIdentifier then
+      Break;
     AstEnter(P, akVariableDeclaration, NodeId, PreviousParent);
     ParseIdentifierList(P);
     Expect(P, tkColon);
@@ -406,7 +482,7 @@ begin
           ParseTypeSpec(P);
         end;
         { Конвенція виклику в процедурному типі: `T = function(...): B; cdecl;`
-          Тіло не генерується, тож директива лише позначає підпис —
+          Тіло не генерується, тож директива лише позначає підпис -
           межу сумісності перевіряє ProceduralDesc. }
         if (P.Ast <> nil) and (NodeId <> KISTOCHKA_AST_NO_NODE) and
            AsmTokenIsWord(P, P.Current, 'cdecl') then
@@ -422,7 +498,7 @@ begin
 
     tkByte, tkWord, tkLongWord, tkQWord, tkLongInt,
     tkInt64, tkBoolean, tkChar, tkPointer, tkPtrUInt, tkStringType:
-      Advance(P);
+      ConsumeBuiltinTypeToken(P, NodeId);
   else
     SetFailure(P, peExpectedType);
   end;
@@ -431,10 +507,10 @@ begin
   Dec(P.Depth);
 end;
 
-{ initialization/finalization — слова секцій модуля, а не імена оголошень. }
+{ initialization/finalization - слова секцій модуля, а не імена оголошень. }
 function IsUnitSectionWord(const P: TParser): Boolean;
 begin
-  Result := AsmTokenIsWord(P, P.Current, 'initialization') or
+  IsUnitSectionWord := AsmTokenIsWord(P, P.Current, 'initialization') or
     AsmTokenIsWord(P, P.Current, 'finalization');
 end;
 
@@ -473,7 +549,10 @@ begin
         Exit;
     end
     else if (C = ',') and (Depth = 1) then
-      Exit(True);
+    begin
+      ParenHoldsComma := True;
+      Exit;
+    end;
     Inc(I);
   end;
 end;
@@ -500,12 +579,12 @@ begin
     Expect(P, tkEqual);
     { Іменований тип, що виявиться масивом: `TPattern = array[..]`.
       Без цього `const X: TPattern = (0, 0, ...)` падало на комі.
-      Розгляд — уже після `=`, коли поточна лексема справді `(`. }
+      Розгляд - уже після `=`, коли поточна лексема справді `(`. }
     if not IsArrayType then
       IsArrayType := ParenHoldsComma(P);
     if IsArrayType and (P.Current.Kind = tkLParen) then
     begin
-      { Сталий масив: (e1, e2, ...) — кожен елемент окремим виразом після типу. }
+      { Сталий масив: (e1, e2, ...) - кожен елемент окремим виразом після типу. }
       Advance(P);
       ParseExpression(P);
       while not P.Failed and (P.Current.Kind = tkComma) do
@@ -535,12 +614,12 @@ begin
     AstEnter(P, akTypeDeclaration, DeclId, DeclPreviousParent);
     ExpectIdentifier(P);
     Expect(P, tkEqual);
-    { `T = type Byte;` — окремий тип з тим самим представленням. }
+    { `T = type Byte;` - окремий тип з тим самим представленням. }
     if P.Current.Kind = tkType then
       Advance(P);
     ParseTypeSpec(P);
     Expect(P, tkSemicolon);
-    { `T = function(...): B; cdecl;` — конвенція після крапки з комою,
+    { `T = function(...): B; cdecl;` - конвенція після крапки з комою,
       як пише FPC. Позначаємо вузол типу; межу сумісності перевіряє
       ProceduralDesc. }
     if (not P.Failed) and (P.Ast <> nil) and
@@ -636,7 +715,34 @@ var
   I, ExpectedLength: LongInt;
   A, B: Char;
 begin
-  Result := False;
+  AsmTokenIsWord := False;
+  { Швидка відмова за першою літерою - той самий прийом, що й у
+    WordIsAt лексера. Ланцюжки IsAsmNoOperandInstruction та
+    IsAsmBinaryInstruction перебирають до 48 кандидатів на кожен токен
+    асемблера, і кожен кандидат спершу сканував свій літерал до #0, щоб
+    дізнатися довжину (2 939 200 викликів на 400 розборів
+    kernel/src/wsm.kernel_irq.pas, 14 % часу розбору за gprof). Перша
+    літера збігається у ~1/26 кандидатів, тож для решти скан літерала не
+    потрібен зовсім: одне завантаження байта джерела й одне порівняння.
+    Тіло нижче не змінене: перша літера в циклі перевіряється ще раз, і
+    на тих кандидатах, що дожили, це те саме порівняння, що й раніше.
+    Token.Length > 0 - щоб читати байт джерела лише тоді, коли він
+    справді належить лексемі: порожня лексема йде старим шляхом і
+    повертає те саме, що й доти. }
+  if Token.Length > 0 then
+  begin
+    if (Token.Offset < 0) or
+       (Token.Offset + Token.Length > P.Lexer.SourceLength) then
+      Exit;
+    A := P.Lexer.Source[Token.Offset];
+    B := Expected[0];
+    if (A >= 'A') and (A <= 'Z') then
+      A := Chr(Ord(A) + 32);
+    if (B >= 'A') and (B <= 'Z') then
+      B := Chr(Ord(B) + 32);
+    if A <> B then
+      Exit;
+  end;
   ExpectedLength := 0;
   while Expected[ExpectedLength] <> #0 do
     Inc(ExpectedLength);
@@ -655,18 +761,18 @@ begin
     if A <> B then
       Exit;
   end;
-  Result := True;
+  AsmTokenIsWord := True;
 end;
 
 function IsAsmOperandAtom(const P: TParser): Boolean;
 begin
-  Result := (P.Current.Kind = tkIdentifier) or
+  IsAsmOperandAtom := (P.Current.Kind = tkIdentifier) or
     (P.Current.Kind = tkInteger);
 end;
 
 function IsAsmNoOperandInstruction(const P: TParser): Boolean;
 begin
-  Result :=
+  IsAsmNoOperandInstruction :=
     AsmTokenIsWord(P, P.Current, 'cli') or
     AsmTokenIsWord(P, P.Current, 'sti') or
     AsmTokenIsWord(P, P.Current, 'hlt') or
@@ -699,7 +805,7 @@ end;
 
 function IsAsmGenericInstruction(const P: TParser): Boolean;
 begin
-  Result :=
+  IsAsmGenericInstruction :=
     AsmTokenIsWord(P, P.Current, 'push') or AsmTokenIsWord(P, P.Current, 'pop') or
     AsmTokenIsWord(P, P.Current, 'add') or AsmTokenIsWord(P, P.Current, 'sub') or
     AsmTokenIsWord(P, P.Current, 'or') or AsmTokenIsWord(P, P.Current, 'test') or
@@ -888,7 +994,7 @@ begin
     Inc(InstructionCount);
   end;
 
-  if not P.Failed and (InstructionCount = 0) then
+  if not P.Failed and (InstructionCount = 0) and not P.Lexer.AsmModeAtt then
     SetFailure(P, peExpectedStatement);
   Expect(P, tkEnd);
   { Список зіпсованих регістрів `end ['EAX', ...]` потрібен лише розподільнику
@@ -932,7 +1038,7 @@ end;
 
 procedure ParseRoutine(var P: TParser; BodyAllowed: Boolean);
 var
-  IsFunction, IsExternal: Boolean;
+  IsFunction, IsExternal, IsPublic: Boolean;
   NodeId, PreviousParent: TAstNodeId;
 begin
   if P.Failed then
@@ -956,7 +1062,7 @@ begin
     ParseTypeSpec(P);
   end;
   { `inline` буває й перед крапкою з комою: `function F: Char inline;`. FPC
-    приймає обидві форми, тож приймаємо теж — семантично модифікатор
+    приймає обидві форми, тож приймаємо теж - семантично модифікатор
     нічого не міняє, кодогенератор його й далі ігнорує. }
   if not P.Failed and AsmTokenIsWord(P, P.Current, 'inline') then
     Advance(P);
@@ -980,7 +1086,7 @@ begin
        AsmTokenIsWord(P, P.Current, 'nostackframe') then
     begin
       { Порядок модифікаторів вільний: assembler; nostackframe; public name '..'; }
-      if not P.Lexer.AsmModeIntel then
+      if not (P.Lexer.AsmModeIntel or P.Lexer.AsmModeAtt) then
         SetFailure(P, peForbiddenConstruct)
       else
       begin
@@ -1038,7 +1144,7 @@ begin
     if AsmTokenIsWord(P, P.Current, 'public') or
        AsmTokenIsWord(P, P.Current, 'export') then
     begin
-      { public name 'sym': ім'я символу для лінкера; Кісточка його не видає. }
+      IsPublic := AsmTokenIsWord(P, P.Current, 'public');
       if (P.Ast <> nil) and (NodeId <> KISTOCHKA_AST_NO_NODE) then
         P.Ast^.Nodes[NodeId].Value :=
           P.Ast^.Nodes[NodeId].Value or KISTOCHKA_ROUTINE_EXPORT;
@@ -1046,7 +1152,20 @@ begin
       if AsmTokenIsWord(P, P.Current, 'name') then
       begin
         Advance(P);
-        Expect(P, tkString);
+        if P.Current.Kind <> tkString then
+          SetFailure(P, peUnexpectedToken)
+        else
+        begin
+          if IsPublic and (P.Ast <> nil) and
+             (NodeId <> KISTOCHKA_AST_NO_NODE) then
+          begin
+            P.Ast^.Nodes[NodeId].Value :=
+              P.Ast^.Nodes[NodeId].Value or KISTOCHKA_ROUTINE_PUBLIC_NAME;
+            P.Ast^.Nodes[NodeId].ExportNameOffset := P.Current.Offset;
+            P.Ast^.Nodes[NodeId].ExportNameLength := P.Current.Length;
+          end;
+          Advance(P);
+        end;
       end;
       Expect(P, tkSemicolon);
       Continue;
@@ -1067,19 +1186,6 @@ begin
     Expect(P, tkSemicolon);
   end;
 
-  { The first assembler profile admits only explicit FPC procedure modifiers. }
-  while not P.Failed and
-    (AsmTokenIsWord(P, P.Current, 'assembler') or
-     AsmTokenIsWord(P, P.Current, 'nostackframe')) do
-  begin
-    if not P.Lexer.AsmModeIntel then
-      SetFailure(P, peForbiddenConstruct)
-    else
-    begin
-      Advance(P);
-      Expect(P, tkSemicolon);
-    end;
-  end;
 
   if BodyAllowed and not IsExternal and not P.Failed then
   begin
@@ -1183,8 +1289,6 @@ end;
 procedure ParseFactorBody(var P: TParser);
 var
   NodeId, PreviousParent: TAstNodeId;
-  SavedAst: PAstArena;
-  OuterSuppressed: Boolean;
 begin
   if P.Failed then
     Exit;
@@ -1192,23 +1296,9 @@ begin
   case P.Current.Kind of
     tkLBracket:
       begin
-        { Конструктор множини: [a, b, c], [lo..hi] або [].
-          Найзовнішній вираз дістане своє дерево з ParseExpressionAstInto,
-          тож грубий akSetLiteral тут був би дублем: літерал лежав в
-          арені двічі, по шість вузлів замість трьох. }
+        { Конструктор множини: [a, b, c], [lo..hi] або []. }
         PreviousParent := P.AstParent;
-        OuterSuppressed := (P.Ast <> nil) and (P.ExpressionDepth = 1);
-        if OuterSuppressed then
-        begin
-          { Найзовнішній вираз дістане своє дерево з ParseExpressionAstInto,
-            тож грубе піддерево тут — чистий дубль: літерал лежав в арені
-            двічі. Глушимо AST на час розбору вмісту дужок. }
-          SavedAst := P.Ast;
-          NodeId := KISTOCHKA_AST_NO_NODE;
-          P.Ast := nil;
-        end
-        else
-          AstEnter(P, akSetLiteral, NodeId, PreviousParent);
+        AstEnter(P, akSetLiteral, NodeId, PreviousParent);
         Advance(P);
         while not P.Failed and (P.Current.Kind <> tkRBracket) do
         begin
@@ -1218,14 +1308,16 @@ begin
             Advance(P);
             ParseExpression(P);
           end;
-          if P.Current.Kind = tkComma then
-            Advance(P)
-          else if P.Current.Kind <> tkRBracket then
+          if not P.Failed and (P.Current.Kind = tkComma) then
+          begin
+            Advance(P);
+            if not P.Failed and (P.Current.Kind = tkRBracket) then
+              SetFailure(P, peUnexpectedToken);
+          end
+          else if not P.Failed and (P.Current.Kind <> tkRBracket) then
             SetFailure(P, peUnexpectedToken);
         end;
         Expect(P, tkRBracket);
-        if OuterSuppressed then
-          P.Ast := SavedAst;
         AstLeave(P, NodeId, PreviousParent);
       end;
 
@@ -1316,7 +1408,7 @@ procedure ParseTerm(var P: TParser);
 begin
   ParseFactor(P);
   while not P.Failed and
-    ((P.Current.Kind = tkStar) or
+    ((P.Current.Kind = tkStar) or (P.Current.Kind = tkSlash) or
      (P.Current.Kind = tkDiv) or (P.Current.Kind = tkMod) or
      (P.Current.Kind = tkAnd) or (P.Current.Kind = tkShl) or
      (P.Current.Kind = tkShr)) do
@@ -1340,89 +1432,89 @@ begin
   end;
 end;
 
+procedure SetExpressionFailure(var P: TParser;
+  const Error: TExpressionError);
+begin
+  if P.Failed then
+    Exit;
+  P.Failed := True;
+  case Error.Code of
+    epeLexical: P.Error.Code := peLexical;
+    epeAstFailure: P.Error.Code := peAstFailure;
+    epeNestingLimit: P.Error.Code := peNestingLimit;
+  else
+    P.Error.Code := peUnexpectedToken;
+  end;
+  P.Error.LexError := Error.LexError;
+  P.Error.TokenKind := Error.TokenKind;
+  P.Error.Offset := Error.Offset;
+  P.Error.Line := Error.Line;
+  P.Error.Column := Error.Column;
+end;
+
 procedure ParseExpression(var P: TParser);
 var
   NodeId, PreviousParent, ExpressionRoot: TAstNodeId;
-  StartOffset, ExpressionLength: LongInt;
   ExpressionError: TExpressionError;
 begin
   if P.Failed then
     Exit;
 
-  NodeId := KISTOCHKA_AST_NO_NODE;
-  PreviousParent := P.AstParent;
   if P.Ast <> nil then
   begin
-    Inc(P.ExpressionDepth);
-    if P.ExpressionDepth = 1 then
-    begin
-      StartOffset := P.Current.Offset;
-      AstEnter(P, akExpression, NodeId, PreviousParent);
-      { Обгортка виразу — не оператор: AstEnter записав би сюди поточну
-        лексему, і для `S := [a, b]` вона збіглася б із tkLBracket, тобто
-        з ознакою вузла-множини. Тоді згортка стала б читати нащадків
-        обгортки як елементи множини. }
-      if NodeId <> KISTOCHKA_AST_NO_NODE then
-        P.Ast^.Nodes[NodeId].OperatorCode := 0;
-    end;
+    { AST path: continue from the current lexer state. One pass creates the
+      expression tree; no source slice is lexed a second time. }
+    PreviousParent := P.AstParent;
+    AstEnter(P, akExpression, NodeId, PreviousParent);
+    if NodeId <> KISTOCHKA_AST_NO_NODE then
+      P.Ast^.Nodes[NodeId].OperatorCode := 0;
+    if not P.Failed and
+       not ParseExpressionAstFromLexer(P.Lexer, P.Current, P.Ast^,
+         NodeId, ExpressionRoot, ExpressionError) then
+      SetExpressionFailure(P, ExpressionError);
+    if NodeId <> KISTOCHKA_AST_NO_NODE then
+      AstLeave(P, NodeId, PreviousParent);
+    Exit;
   end;
 
-  if not P.Failed then
+  { Syntax-only path remains allocation-free. }
+  ParseSimpleExpression(P);
+  if not P.Failed and (P.Current.Kind = tkIn) then
   begin
-    ParseSimpleExpression(P);
-    if not P.Failed and (P.Current.Kind = tkIn) then
+    Advance(P);
+    if P.Current.Kind = tkLBracket then
     begin
-      { X in [a, b, lo..hi] або X in S (множина-значення). }
-      Advance(P);
-      if P.Current.Kind = tkLBracket then
+      Expect(P, tkLBracket);
+      while not P.Failed and (P.Current.Kind <> tkRBracket) do
       begin
-        Expect(P, tkLBracket);
-        while not P.Failed and (P.Current.Kind <> tkRBracket) do
-        begin
-          ParseSimpleExpression(P);
-          if not P.Failed and (P.Current.Kind = tkRange) then
-          begin
-            Advance(P);
-            ParseSimpleExpression(P);
-          end;
-          if not P.Failed and (P.Current.Kind = tkComma) then
-            Advance(P)
-          else if not P.Failed and (P.Current.Kind <> tkRBracket) then
-            SetFailure(P, peUnexpectedToken);
-        end;
-        Expect(P, tkRBracket);
-      end
-      else
         ParseSimpleExpression(P);
+        if not P.Failed and (P.Current.Kind = tkRange) then
+        begin
+          Advance(P);
+          ParseSimpleExpression(P);
+        end;
+        if not P.Failed and (P.Current.Kind = tkComma) then
+        begin
+          Advance(P);
+          if not P.Failed and (P.Current.Kind = tkRBracket) then
+            SetFailure(P, peUnexpectedToken);
+        end
+        else if not P.Failed and (P.Current.Kind <> tkRBracket) then
+          SetFailure(P, peUnexpectedToken);
+      end;
+      Expect(P, tkRBracket);
     end
-    else if not P.Failed and
-      ((P.Current.Kind = tkEqual) or (P.Current.Kind = tkNotEqual) or
-       (P.Current.Kind = tkLess) or (P.Current.Kind = tkLessEqual) or
-       (P.Current.Kind = tkGreater) or (P.Current.Kind = tkGreaterEqual)) then
-    begin
-      Advance(P);
+    else
       ParseSimpleExpression(P);
-    end;
-  end;
-
-  { Build the actual operator/literal tree once for the outermost expression.
-    Nested expressions have already been included by the expression AST parser. }
-  if (P.Ast <> nil) and (P.ExpressionDepth = 1) and not P.Failed then
+  end
+  else if not P.Failed and
+    ((P.Current.Kind = tkEqual) or (P.Current.Kind = tkNotEqual) or
+     (P.Current.Kind = tkLess) or (P.Current.Kind = tkLessEqual) or
+     (P.Current.Kind = tkGreater) or (P.Current.Kind = tkGreaterEqual)) then
   begin
-    ExpressionLength := P.Current.Offset - StartOffset;
-    if ExpressionLength < 0 then
-      SetFailure(P, peAstFailure)
-    else if not ParseExpressionAstInto(P.Lexer.Source + StartOffset,
-      ExpressionLength, P.Ast^, NodeId, StartOffset,
-      ExpressionRoot, ExpressionError) then
-      SetFailure(P, peAstFailure);
+    Advance(P);
+    ParseSimpleExpression(P);
   end;
-
-  if NodeId <> KISTOCHKA_AST_NO_NODE then
-    AstLeave(P, NodeId, PreviousParent);
-
-  if P.Ast <> nil then
-    Dec(P.ExpressionDepth);
 end;
 
 procedure ParseStatementSequence(var P: TParser; Terminator: TTokenKind);
@@ -1442,10 +1534,10 @@ begin
   end;
 end;
 
-{ Послідовність операторів як один блок. Тіло try і блок «нарешті» — це
+{ Послідовність операторів як один блок. Тіло try і блок "нарешті" - це
   два окремі вузли akCompoundStatement: інакше нащадки обох послідовностей
-  злилися б в один список і межа «нарешті» загубилася б. Не ParseX, бо
-  власного правила граматики не має — це та сама послідовність, лише
+  злилися б в один список і межа "нарешті" загубилася б. Не ParseX, бо
+  власного правила граматики не має - це та сама послідовність, лише
   загорнута. }
 procedure SequenceAsCompound(var P: TParser; Terminator: TTokenKind);
 var
@@ -1456,8 +1548,8 @@ begin
   AstLeave(P, NodeId, PreviousParent);
 end;
 
-{ Кожна гілка case — вузол akCaseArm: мітки (вирази; діапазон a..b — два
-  вирази поспіль, між ними в тексті «..»), а останній нащадок — оператор. }
+{ Кожна гілка case - вузол akCaseArm: мітки (вирази; діапазон a..b - два
+  вирази поспіль, між ними в тексті ".."), а останній нащадок - оператор. }
 procedure ParseCaseLabel(var P: TParser);
 begin
   ParseExpression(P);
@@ -1502,7 +1594,7 @@ begin
 end;
 
 { try <оператори> finally <оператори> end.
-  Винятків у підмножині немає, тож «нарешті» — це звичайна послідовність
+  Винятків у підмножині немає, тож "нарешті" - це звичайна послідовність
   після тіла. `except` і `raise` лишаються забороненими лексемами: try ...
   except відхиляється на своєму токені, а не приймається мовчки. }
 procedure ParseTryStatement(var P: TParser);
@@ -1544,24 +1636,33 @@ begin
     Exit;
   end;
 
-  { Break і Continue у FPC — не зарезервовані слова, а стандартні
+  { Break і Continue у FPC - не зарезервовані слова, а стандартні
     підпрограми, тож лексер лишає їх ідентифікаторами. Розпізнаємо їх тут, у
-    позиції оператора: інакше вони розбиралися б як виклик невідомого імені. }
-  if AsmTokenIsWord(P, P.Current, 'break') or
-     AsmTokenIsWord(P, P.Current, 'continue') then
+    позиції оператора: інакше вони розбиралися б як виклик невідомого імені.
+    AsmTokenIsWord рахує довжину літерала циклом до #0 на кожен виклик, а
+    першою ж перевіркою відсіює лексему іншої довжини. Тому дешевий тест
+    довжини стоїть до виклику, а кожне слово перевіряється рівно один раз:
+    раніше 'break' сканувався двічі, а на кожен оператор припадало
+    щонайменше два сканування літералів ('break' і 'continue') навіть тоді,
+    коли лексема не могла збігтися за довжиною. Порядок і поведінка ті самі:
+    if A or B then (if A then ... else ...) тотожне if A then ...; if B then .... }
+  if (P.Current.Length = 5) and AsmTokenIsWord(P, P.Current, 'break') then
   begin
-    if AsmTokenIsWord(P, P.Current, 'break') then
-      NodeKind := akBreakStatement
-    else
-      NodeKind := akContinueStatement;
-    AstEnter(P, NodeKind, NodeId, PreviousParent);
+    AstEnter(P, akBreakStatement, NodeId, PreviousParent);
+    Advance(P);
+    AstLeave(P, NodeId, PreviousParent);
+    Exit;
+  end;
+  if (P.Current.Length = 8) and AsmTokenIsWord(P, P.Current, 'continue') then
+  begin
+    AstEnter(P, akContinueStatement, NodeId, PreviousParent);
     Advance(P);
     AstLeave(P, NodeId, PreviousParent);
     Exit;
   end;
 
   case P.Current.Kind of
-    tkIdentifier: NodeKind := akAssignment;
+    tkIdentifier, tkLParen: NodeKind := akAssignment;
     tkIf: NodeKind := akIfStatement;
     tkWhile: NodeKind := akWhileStatement;
     tkFor: NodeKind := akForStatement;
@@ -1576,6 +1677,14 @@ begin
   AstEnter(P, NodeKind, NodeId, PreviousParent);
 
   case P.Current.Kind of
+    tkLParen:
+      begin
+        { (P + O)^ := V: ліва частина - вираз цілком. Що це справді
+          розіменування, перевіряє генератор. }
+        ParseExpression(P);
+        Expect(P, tkAssign);
+        ParseExpression(P);
+      end;
     tkIdentifier:
       begin
         ParseDesignator(P);
@@ -1733,7 +1842,6 @@ begin
   P.Ast := Ast;
   P.AstParent := KISTOCHKA_AST_NO_NODE;
   P.AstRoot := KISTOCHKA_AST_NO_NODE;
-  P.ExpressionDepth := 0;
   P.Depth := 0;
   RootId := KISTOCHKA_AST_NO_NODE;
   P.Error.Code := peNone;
@@ -1781,7 +1889,7 @@ begin
   end;
 
   Error := P.Error;
-  Result := not P.Failed;
+  ParseSourceInternal := not P.Failed;
 end;
 
 function ParseSource(Source: PChar; SourceLength: LongInt;
@@ -1789,7 +1897,7 @@ function ParseSource(Source: PChar; SourceLength: LongInt;
 var
   RootId: TAstNodeId;
 begin
-  Result := ParseSourceInternal(Source, SourceLength, nil, RootId, Error);
+  ParseSource := ParseSourceInternal(Source, SourceLength, nil, RootId, Error);
 end;
 
 function ParseSourceWithAst(Source: PChar; SourceLength: LongInt;
@@ -1797,7 +1905,35 @@ function ParseSourceWithAst(Source: PChar; SourceLength: LongInt;
   var Error: TParseError): Boolean;
 begin
   AstInit(Arena, SourceLength);
-  Result := ParseSourceInternal(Source, SourceLength, @Arena, RootId, Error);
+  ParseSourceWithAst := ParseSourceInternal(Source, SourceLength, @Arena, RootId, Error);
+end;
+
+{ Keep the string bound in the AST; the backend must model its exact layout. }
+procedure ConsumeBuiltinTypeToken(var P: TParser; NodeId: TAstNodeId);
+begin
+  if (P.Current.Kind = tkStringType) and
+     AsmTokenIsWord(P, P.Current, 'string') then
+  begin
+    Advance(P);
+    if Accept(P, tkLBracket) then
+    begin
+      if (P.Current.Kind <> tkInteger) or
+         (P.Current.NumberValue < 1) or (P.Current.NumberValue > 255) then
+        SetFailure(P, peExpectedType)
+      else
+      begin
+        if (P.Ast <> nil) and (NodeId <> KISTOCHKA_AST_NO_NODE) then
+          P.Ast^.Nodes[NodeId].Value := P.Current.NumberValue;
+        Advance(P);
+        if P.Current.Kind <> tkRBracket then
+          SetFailure(P, peUnexpectedToken)
+        else
+          Advance(P);
+      end;
+    end;
+  end
+  else
+    Advance(P);
 end;
 
 end.

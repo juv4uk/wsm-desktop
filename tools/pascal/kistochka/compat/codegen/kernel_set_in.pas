@@ -1,8 +1,8 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Належність до множини-значення: X in S, де S — змінна типу set of T,
+{ Належність до множини-значення: X in S, де S - змінна типу set of T,
   а не літерал. Плюс діапазон lo..hi у конструкторі множини.
   Кожен крок звіряється з FPC тим самим кодом виходу. }
-{$mode objfpc}{$H-}
+{$mode fpc}{$CODEPAGE UTF8}{$H-}
 program kernel_set_in;
 
 type

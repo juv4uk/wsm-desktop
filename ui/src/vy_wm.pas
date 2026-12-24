@@ -4,20 +4,20 @@
 
   Правила (описані в docs/UI-SYSTEM.md, розділ 3a):
     * вікна впорядковані від заднього до переднього; переднє вікно активне;
-    * кнопки «згорнути, розгорнути, закрити» стоять справа в заголовку;
+    * кнопки "згорнути, розгорнути, закрити" стоять справа в заголовку;
     * клік по вікну піднімає його; тягнути можна за заголовок; кнопка
-      «закрити» прибирає вікно (згортання й розгортання ще не зроблені);
+      "закрити" прибирає вікно (згортання й розгортання ще не зроблені);
     * малювання без заднього буфера: кожне вікно малюється лише у свою ВИДИМУ
       область = прямокутник вікна (разом із тінню) мінус вікна попереду.
       Кожен піксель записується один раз, а перемальовується лише пошкоджена
       область.
 
   Еталон правильності: результат перемальовування по областях має збігатися
-  побайтово з повним малюванням «від заднього до переднього» (WmPaintReference).
+  побайтово з повним малюванням "від заднього до переднього" (WmPaintReference).
 }
 unit vy_wm;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -32,6 +32,12 @@ const
   TitleH = 10;
   MenuTitles = 10;
   DashTitles = 3;     { риски на місці заголовків, поки меню без тексту }
+  { Пошук дій (ADR 0034): вікно показує ActionSearchRows рядків із тих, що дає
+    спільна модель дій (AppSearchMax = 64). Більше не влізає в список
+    (ListMax = 16), тому решта позначається рядком-позначкою обрізки.
+    Text рядка списку це string[47] у vy_ctrl. }
+  ActionSearchRows = 12;
+  ActionSearchRowMax = 47;
   AppCommander = 5;    { номер програми Командера в TWm.Apps }
   AppDeskPackage = 7;  { картка встановленого пакета; одне вікно картки одночасно }
   cmFmCopy = 200;      { команди Вишні Командера; система виконує їх сама }
@@ -43,6 +49,8 @@ const
   cmFmUp = 206;
   cmFmEmptyTrash = 207;
   cmFmLast = 207;
+  cmPowerOff = 208;    { пункти «Вимкнути» й «Перезавантажити» меню «Файл» }
+  cmPowerReboot = 209;
   CmdAppBase = 100;   { Cmd >= 100: команда самої програми, система лише доставляє її }
   AppCmdMax = 16;
   AppMax = 16;        { програм із власним меню; 0 це стіл (немає вікон) }
@@ -58,13 +66,22 @@ const
   MinWinH = 32;
   DockEdgePx = 2;     { смуга внизу екрана, наведення на яку розкриває док }
 
+var
+  { Заголовок вікна налаштувань. Ядро без диска стану не зберігає нічого, тож
+    починає з чесного напису й міняє його, коли диск знайдено. }
+{$IFDEF WSM_KERNEL}
+  WmSettingsTitleText: string = 'Лише до перезапуску';
+{$ELSE}
+  WmSettingsTitleText: string = 'Налаштування системи';
+{$ENDIF}
+
 type
   TMenuItem = record
     { Довжини в БАЙТАХ, а українська літера це 2 байти: з запасом, щоб рядки не обрізались. }
     Text: string[63];
     Hint: string[31];   { підказка клавіші праворуч }
     Cmd: LongInt;             { дія для CoreHandle (>= 0), MiDisabled або MiSeparator }
-    Checked: Boolean;         { біля пункту галочка (стан «увімкнено») }
+    Checked: Boolean;         { біля пункту галочка (стан "увімкнено") }
   end;
 
   TAboutInfo = record
@@ -74,6 +91,24 @@ type
     KeyboardMode: string[31];
     Keyboard: string[7];
     Uptime: string[31];
+    Cherry: string[79];   { вишенька з гілки; порожньо, доки її не зірвано }
+  end;
+
+  { Рядок вікна "Знайти дію": дія з моделі плюс готовий підпис для списку. }
+  TActionSearchEntry = record
+    App, ActionIndex, Command: LongInt;
+    Enabled: Boolean;
+    Text: string[ActionSearchRowMax];
+  end;
+
+  { Стан вікна пошуку. Порожній Query це ще не пошук: список показує підказку. }
+  TActionSearchModel = record
+    Query: string[63];
+    Count: LongInt;      { скільки дій у Entries }
+    Matched: LongInt;    { скільки дій знайшов пошук до обрізки }
+    Truncated: Boolean;  { Matched > Count: список показано не повністю }
+    Note: string[ActionSearchRowMax];   { рядок-позначка під діями або '' }
+    Entries: array[0..ActionSearchRows - 1] of TActionSearchEntry;
   end;
 
   TWindow = record
@@ -90,7 +125,7 @@ type
     Dlg: PDialog;       { Kind 7: діалог з елементів керування; належить тому, хто його створив }
     Fm: TCommander;     { Kind 8: Вишня Командер; належить тому, хто його створив }
     AboutInfo: TAboutInfo;
-    AnimFrame: LongInt; { Kind 9: кадр анімації «Про систему» }
+    AnimFrame: LongInt; { Kind 9: кадр анімації "Про систему" }
   end;
 
   { Меню програми як дані. Показується в стрічці, поки активне її вікно. }
@@ -116,21 +151,21 @@ type
     DockOpen: Boolean;    { док показано: закріплений або спливає }
     DockPinned: Boolean;  { закріплено клавішею Super: стоїть, поки не натиснуть знову }
     DockHover: Boolean;   { спливає, поки вказівник біля нижнього краю або в доку }
-    DockDlg: TDialog;     { сторінка «Док» }
-    DockId: LongInt;      { Id вікна «Док» або 0 }
+    DockDlg: TDialog;     { сторінка "Док" }
+    DockId: LongInt;      { Id вікна "Док" або 0 }
     DockDirty: Boolean;   { вибір змінено: оболонці час зберегти }
     NextId: LongInt;
-    AttId: LongInt;       { Id вікна «Увага» або 0, якщо його немає }
-    AttDlg: TDialog;      { вміст вікна «Увага»: його власник система }
-    ScrId: LongInt;       { Id вікна «Екран» або 0 }
-    ScrDlg: TDialog;      { вміст вікна «Екран»: два списки й кнопки }
-    SetId: LongInt;       { Id вікна «Налаштування» (список сторінок) або 0 }
+    AttId: LongInt;       { Id вікна "Увага" або 0, якщо його немає }
+    AttDlg: TDialog;      { вміст вікна "Увага": його власник система }
+    ScrId: LongInt;       { Id вікна "Екран" або 0 }
+    ScrDlg: TDialog;      { вміст вікна "Екран": два списки й кнопки }
+    SetId: LongInt;       { Id вікна "Налаштування" (список сторінок) або 0 }
     SetDlg: TDialog;
-    KeyId: LongInt;       { Id вікна «Клавіатура» або 0 }
+    KeyId: LongInt;       { Id вікна "Клавіатура" або 0 }
     KeyDlg: TDialog;
     BgMode: LongInt;        { фон столу: 0 візерунок, 1 галактика }
     BgNegative: Boolean;    { негатив: темні зорі на світлому }
-    DeskId: LongInt;        { Id вікна «Стіл» або 0 }
+    DeskId: LongInt;        { Id вікна "Стіл" або 0 }
     DeskDlg: TDialog;
     DeskApply: Boolean;
     DeskBgSel, DeskViewSel, DeskIconSel: LongInt;
@@ -140,21 +175,25 @@ type
     StarCX, StarCY, StarMenu, StarSel: array[0..2] of LongInt;   { центр, меню й вибраний промінь кожного рівня }
     CamX, CamY: Int64;      { центр огляду у світі, пікселі (ADR 0022); 0,0 це центр галактики }
     Zoom: LongInt;          { рівень масштабу 0..ZoomMax: одна точка екрана це 2^Zoom пікселів світу }
-    SeedId: LongInt;        { Id вікна «Зерно» або 0 }
+    SeedId: LongInt;        { Id вікна "Зерно" або 0 }
     SeedDlg: TDialog;
     SeedDirty: Boolean;     { зерно змінено: оболонка зберігає налаштування }
     SeedNear: array[0..NearMax - 1] of TStar;
     SeedNearN: LongInt;
-    FrmId: LongInt;         { Id вікна «Кадр» або 0 }
-    DashId: LongInt;        { Id вікна «Щиток» або 0 }
-    SvcId: LongInt;         { Id вікна «Служби» або 0 }
+    FrmId: LongInt;         { Id вікна "Кадр" або 0 }
+    DashId: LongInt;        { Id вікна "Щиток" або 0 }
+    SvcId: LongInt;         { Id вікна "Служби" або 0 }
     SvcDlg: TDialog;
     SvcSocket: string;      { сокет Shepherd (ADR 0026) }
-    SysId: LongInt;         { Id вікна «Система» або 0 }
-    AboutId: LongInt;       { Id вікна «Про систему» або 0 }
+    SysId: LongInt;         { Id вікна "Система" або 0 }
+    AboutId: LongInt;       { Id вікна "Про систему" або 0 }
+    AboutPicked: LongInt;   { скільки разів вікно покликали вже відкритим }
     DedicationId: LongInt; { Id вікна-присвяти Шоколадці або 0 }
     DedicationDlg: TDialog;
-    WishId: LongInt;       { Id вікна «Кіт каже» або 0 }
+    PowerId: LongInt;     { Id вікна підтвердження вимкнення або 0 }
+    PowerDlg: TDialog;
+    PowerCmd: LongInt;    { що підтверджують: cmPowerOff чи cmPowerReboot }
+    WishId: LongInt;       { Id вікна "Кіт каже" або 0 }
     WishDlg: TDialog;
     WishNext: LongInt;     { яке слово буде наступним }
     StarEyeOn: LongInt;    { око під вказівником: 0, seLeft, seRight }
@@ -177,37 +216,41 @@ type
     IconOX, IconOY: LongInt;            { де іконка стояла до перетягування }
     FrmDlg: TDialog;
     ClockText: string[8]; { час у стрічці меню; порожній не малюється (задає оболонка) }
-    Egg: TEgg;            { «Вишня на торті»: поточний сюрприз }
+    Egg: TEgg;            { "Вишня на торті": поточний сюрприз }
     EggGarden: Boolean;   { 9 березня: рядок під годинником (задає оболонка) }
-    ClockId: LongInt;     { Id вікна «Дата й час» або 0 }
+    ClockId: LongInt;     { Id вікна "Дата й час" або 0 }
     ClockDlg: TDialog;
     ClockApply: Boolean;
-    AccessId: LongInt;      { Id вікна «Доступ агентів» або 0 }
+    AccessId: LongInt;      { Id вікна "Доступ агентів" або 0 }
     AccessDlg: TDialog;
     AccessApply: Boolean;   { профіль змінено людиною: оболонка зберігає налаштування }
     AccessSel: LongInt;     { яке право було обране (для повторного відкриття) }
     ClockSel: LongInt;
-    NetId: LongInt;       { Id вікна «Мережа» або 0 }
+    ClockZoneSel: LongInt;
+    NetId: LongInt;       { Id вікна "Мережа" або 0 }
     NetDlg: TDialog;
-    MouseId: LongInt;     { Id вікна «Миша» або 0 }
+    MouseId: LongInt;     { Id вікна "Миша" або 0 }
     MouseDlg: TDialog;
-    MouseApply: Boolean;  { «Застосувати» на сторінці миші }
-    MouseDblSel, MousePtrSel: LongInt;
-    KeyApply: Boolean;    { людина натиснула «Застосувати» на сторінці клавіатури }
+    MouseApply: Boolean;  { "Застосувати" на сторінці миші }
+    MouseDblSel, MousePtrSel, MouseModeSel: LongInt;
+    KeyApply: Boolean;    { людина натиснула "Застосувати" на сторінці клавіатури }
     KeyDelaySel, KeyRateSel: LongInt;
-    ConfId: LongInt;      { Id вікна «Лишити цей вигляд?» або 0 }
+    ConfId: LongInt;      { Id вікна "Лишити цей вигляд?" або 0 }
     ConfDlg: TDialog;
-    ScreenApply: Boolean; { людина натиснула «Застосувати»: оболонка має перекласти екран }
+    ScreenApply: Boolean; { людина натиснула "Застосувати": оболонка має перекласти екран }
     ScreenCanvas, ScreenScale: LongInt;   { що обрано: номер полотна й вибір масштабу }
     TaskId: LongInt;      { Id вікна диспетчера завдань або 0 }
     TaskDlg: TDialog;     { вміст диспетчера: список вікон і кнопки }
     TaskIds: array[0..15] of LongInt;   { Id вікна для кожного рядка списку }
     TaskCount: LongInt;
+    ActionSearchId: LongInt;  { Id вікна "Знайти дію" або 0 }
+    ActionSearchDlg: TDialog;
+    ActionSearch: TActionSearchModel;
     FmId: LongInt;        { Id діалогу Командера (підтвердження або нова тека) або 0 }
     FmDlg: TDialog;
     FmTarget: TCommander; { чий це діалог }
     FmMode: LongInt;      { 1 підтвердження дії, 2 назва нової теки }
-    QuitRequested: Boolean;   { стандартна команда «вийти»: цикл показу завершується чисто }
+    QuitRequested: Boolean;   { стандартна команда "вийти": цикл показу завершується чисто }
     MenuName: array[0..MenuTitles - 1] of string[31];   { порожні: малюються риски }
     MenuOpen: Boolean;   { випадаючий список відкрито під вибраним заголовком }
     MenuPress: Boolean;  { кнопку натиснуто на заголовку й ще не відпущено: відпускання на пункті виконує його }
@@ -240,17 +283,24 @@ function WmAddDialog(var Wm: TWm; X, Y, W, H: LongInt; Dlg: PDialog; const Title
 function WmAddCommander(var Wm: TWm; X, Y, W, H: LongInt; Fm: TCommander; const Title: string; AppId: LongInt): Boolean;
 { Клавіша активному Командеру; True, якщо він її обробив. }
 function WmCommanderKey(var Wm: TWm; Key, Mods: LongInt; var Damage: TRegion): Boolean;
-{ Вікно «Увага» (Ctrl+Alt+Del): системне, поверх усього. Дії: 1 закрити активну програму,
+{ Вікно "Увага" (Ctrl+Alt+Del): системне, поверх усього. Дії: 1 закрити активну програму,
   2 вийти з оболонки, 3 скасувати. Повторне відкриття лише піднімає наявне. }
-{ Диспетчер завдань (Ctrl+Shift+Esc, або з вікна «Увага»): системне вікно зі списком відкритих
-  вікон. «Перейти» виводить вибране на передній план (згорнуте відновлює), «Закрити вікно»
-  прибирає вибране, список оновлюється. Показано всі вікна, крім самого диспетчера й «Уваги».
+{ Диспетчер завдань (Ctrl+Shift+Esc, або з вікна "Увага"): системне вікно зі списком відкритих
+  вікон. "Перейти" виводить вибране на передній план (згорнуте відновлює), "Закрити вікно"
+  прибирає вибране, список оновлюється. Показано всі вікна, крім самого диспетчера й "Уваги".
   Повторне відкриття піднімає наявний. }
 procedure WmTaskOpen(var Wm: TWm; var Damage: TRegion);
 { Виконує натиснуту кнопку диспетчера; викликається після кожної події. }
 procedure WmTaskTake(var Wm: TWm; var Damage: TRegion);
-{ Меню Вишні Командера для програми App: «Файл» (копіювати, перемістити, видалити, нова тека,
-  скасувати дію) і «Панель». Скорочень не призначає: їх узгодить власник. }
+{ Пошук дій (Ctrl+Shift+P, ADR 0034): системне вікно "Знайти дію" з полем запиту й
+  списком дій зі спільної моделі. Дію виконує той самий RunAction, що й пункт меню.
+  Повторне відкриття лише піднімає наявне вікно. }
+procedure WmActionSearchOpen(var Wm: TWm; var Damage: TRegion);
+{ Забирає вибір пошуку: True повертає App і Command для черги програми або RunAction. }
+function WmActionSearchTake(var Wm: TWm; var Damage: TRegion;
+  out App, Command: LongInt): Boolean;
+{ Меню Вишні Командера для програми App: "Файл" (копіювати, перемістити, видалити, нова тека,
+  скасувати дію) і "Панель". Скорочень не призначає: їх узгодить власник. }
 procedure WmCommanderMenu(var Wm: TWm; App: LongInt);
 { Відкриває вікно Командера для Fm (або піднімає наявне) і ставить його меню. }
 procedure WmOpenCommander(var Wm: TWm; Fm: TCommander; const Title: string; var Damage: TRegion);
@@ -260,29 +310,32 @@ procedure WmCommanderCmd(var Wm: TWm; Cmd: LongInt; var Damage: TRegion);
 { Забирає відповідь діалогу Командера; викликається після кожної події. }
 procedure WmFmTake(var Wm: TWm; var Damage: TRegion);
 procedure WmAttentionOpen(var Wm: TWm; var Damage: TRegion);
-{ Вікно «Екран» (ADR 0018): полотно й масштаб. «Застосувати» ставить Wm.ScreenApply, решту робить
+{ Вікно "Екран" (ADR 0018): полотно й масштаб. "Застосувати" ставить Wm.ScreenApply, решту робить
   оболонка (вона знає справжній екран). Cfg це поточний вибір, щоб показати його в списках. }
-{ Вікно «Налаштування» (Lisa: усе в одному місці): список сторінок «Екран» і «Клавіатура». «Відкрити»
+{ Вікно "Налаштування" (Lisa: усе в одному місці): список сторінок "Екран" і "Клавіатура". "Відкрити"
   відкриває обрану сторінку. Нові сторінки додаються сюди ж. }
 procedure WmSettingsOpen(var Wm: TWm; var Damage: TRegion);
 procedure WmSettingsTake(var Wm: TWm; var Damage: TRegion);
-{ Сторінка «Клавіатура»: затримка й темп автоповтору, поле для спроби. «Застосувати» ставить
+{ Сторінка "Клавіатура": затримка й темп автоповтору, поле для спроби. "Застосувати" ставить
   Wm.KeyApply й залишає вікно відкритим, щоб одразу випробувати; решту робить оболонка. }
 procedure WmKeyboardOpen(var Wm: TWm; var Damage: TRegion);
 procedure WmKeyboardTake(var Wm: TWm; var Damage: TRegion);
-{ Сторінка «Миша»: інтервал подвійного клацання й швидкість вказівника. }
-{ Сторінка «Мережа» (ADR 0019): лише читання, «Оновити» перечитує стан. }
-{ Сторінка «Дата й час»: формат годинника; дата й час лише показуються. }
-{ Сторінка «Стіл»: фон (візерунок або галактика), позитив чи негатив, «Перейти до». }
+{ Сторінка "Миша": інтервал подвійного клацання й швидкість вказівника. }
+{ Сторінка "Мережа" (ADR 0019): лише читання, "Оновити" перечитує стан. }
+{ Сторінка "Дата й час": формат годинника; дата й час лише показуються. }
+{ Сторінка "Стіл": фон (візерунок або галактика), позитив чи негатив, "Перейти до". }
 procedure WmDeskOpen(var Wm: TWm; var Damage: TRegion);
 procedure WmDeskTake(var Wm: TWm; var Damage: TRegion);
-{ Вікно «Про систему»: відкривається вишнею у стрічці меню. Анімація лише у видимому вікні. }
+{ Вікно "Про систему": відкривається вишнею у стрічці меню. Анімація лише у видимому вікні. }
 procedure WmAboutInfo(const Wm: TWm; out Info: TAboutInfo);
 procedure WmAboutOpen(var Wm: TWm; var Damage: TRegion);
 procedure WmAboutTick(var Wm: TWm; var Damage: TRegion);
 { Ненав'язлива присвята з контекстного меню. }
 procedure WmDedicationOpen(var Wm: TWm; var Damage: TRegion);
 procedure WmDedicationTake(var Wm: TWm; var Damage: TRegion);
+{ Вимкнення чи перезавантаження з меню: спершу запитання, дія в Take. }
+procedure WmPowerAsk(var Wm: TWm; Cmd: LongInt; var Damage: TRegion);
+procedure WmPowerTake(var Wm: TWm; var Damage: TRegion);
 { Праве котяче око: коротке добре слово. }
 procedure WmWishOpen(var Wm: TWm; var Damage: TRegion);
 procedure WmWishTake(var Wm: TWm; var Damage: TRegion);
@@ -294,29 +347,31 @@ procedure WmGoTo(var Wm: TWm; WX, WY: Int64; Z: LongInt; var Damage: TRegion);
 procedure WmZoomBy(var Wm: TWm; Delta: LongInt; var Damage: TRegion);
 { Масштаб, яким справді малюється: у візерунку завжди 0. }
 function WmZoomEff(const Wm: TWm): LongInt;
-{ Сторінка «Зерно»: зерно світу, найближчі зорі, перейти до зорі, ближче й далі. }
+{ Сторінка "Зерно": зерно світу, найближчі зорі, перейти до зорі, ближче й далі. }
 procedure WmSeedOpen(var Wm: TWm; var Damage: TRegion);
 procedure WmSeedTake(var Wm: TWm; var Damage: TRegion);
-{ Сторінка «Кадр»: скільки коштує кадр (малювання й виведення), див. vy_frametime. }
+{ Сторінка "Кадр": скільки коштує кадр (малювання й виведення), див. vy_frametime. }
 procedure WmFrameOpen(var Wm: TWm; var Damage: TRegion);
-{ Сторінка «Служби» (ADR 0026): стан служб Shepherd, лише читання. Show приймає готовий перелік
+{ Сторінка "Служби" (ADR 0026): стан служб Shepherd, лише читання. Show приймає готовий перелік
   (для перевірок без сокета), Open питає сокет Wm.SvcSocket. }
 procedure WmServicesOpen(var Wm: TWm; var Damage: TRegion);
 {$IFNDEF WSM_KERNEL}procedure WmServicesShow(var Wm: TWm; const SL: TShList; const Err: string; var Damage: TRegion);{$ENDIF}
 procedure WmServicesTake(var Wm: TWm; var Damage: TRegion);
-{ Сторінка «Система» (ADR 0027): покоління, ядро, пакети Guix, лише читання. Show малює готовий
+{ Сторінка "Система" (ADR 0027): покоління, ядро, пакети Guix, лише читання. Show малює готовий
   розбір (для перевірок без файлів), Open читає з Wm.SysRoot. }
 procedure WmSystemOpen(var Wm: TWm; var Damage: TRegion);
 procedure WmSystemShow(var Wm: TWm; const Info: TSysInfo; const Err: string; var Damage: TRegion);
 procedure WmSystemTake(var Wm: TWm; var Damage: TRegion);
 procedure WmDashOpen(var Wm: TWm; var Damage: TRegion);
 procedure WmDashTake(var Wm: TWm; var Damage: TRegion);
-{ Час роботи словами: «3 год 5 хв», «12 хв 4 с», «7 с». }
+{ Час роботи словами: "3 год 5 хв", "12 хв 4 с", "7 с". }
 function FormatUptime(Sec: Int64): string;
 procedure WmFrameTake(var Wm: TWm; var Damage: TRegion);
 procedure WmClockOpen(var Wm: TWm; var Damage: TRegion);
+{ Переписує час і пояс у відкритому вікні після застосування. }
+procedure WmClockRefresh(var Wm: TWm; var Damage: TRegion);
 procedure WmClockTake(var Wm: TWm; var Damage: TRegion);
-{ Сторінка «Доступ агентів» (issue 1251): що дозволено агентові. Рівень призначає лише
+{ Сторінка "Доступ агентів" (issue 1251): що дозволено агентові. Рівень призначає лише
   людина тут; агентового шляху зміни немає (vy_access, AccessSet з asGui). }
 procedure WmAccessOpen(var Wm: TWm; var Damage: TRegion);
 procedure WmAccessTake(var Wm: TWm; var Damage: TRegion);
@@ -329,7 +384,7 @@ procedure WmMouseTake(var Wm: TWm; var Damage: TRegion);
 procedure WmPointerDouble(var Wm: TWm; X, Y: LongInt; var Damage: TRegion);
 procedure WmScreenOpen(var Wm: TWm; var Damage: TRegion);
 procedure WmScreenTake(var Wm: TWm; var Damage: TRegion);
-{ Після зміни екрана: вікно «Лишити цей вигляд?» зі зворотним відліком. Безпечне значення (Enter, Esc)
+{ Після зміни екрана: вікно "Лишити цей вигляд?" зі зворотним відліком. Безпечне значення (Enter, Esc)
   повертає попередній вигляд, бо людина могла обрати те, на чому нічого не видно. }
 procedure WmScreenConfirmOpen(var Wm: TWm; Seconds: LongInt; var Damage: TRegion);
 procedure WmScreenConfirmTick(var Wm: TWm; Seconds: LongInt; var Damage: TRegion);
@@ -339,7 +394,7 @@ function WmScreenConfirmTake(var Wm: TWm; var Damage: TRegion): LongInt;
 procedure WmScreenConfirmClose(var Wm: TWm; var Damage: TRegion);
 { Нове логічне полотно: вікна лишаються на місці, але вміщаються в нього; розгорнуті розтягуються. }
 procedure WmResize(var Wm: TWm; AWidth, AHeight: LongInt);
-{ Якщо в «Увазі» щось обрано, закриває його й повертає дію (1..3); інакше -1. }
+{ Якщо в "Увазі" щось обрано, закриває його й повертає дію (1..3); інакше -1. }
 function WmAttentionTake(var Wm: TWm; var Damage: TRegion): LongInt;
 { Клавіша активному діалогу; True, якщо він її обробив (його вікно додано в Damage). }
 function WmDialogKey(var Wm: TWm; Key, Mods: LongInt; var Damage: TRegion): Boolean;
@@ -360,7 +415,7 @@ function WmTopAt(const Wm: TWm; X, Y: LongInt): LongInt;
 { Малювання. Damage це область, яку треба перемалювати. }
 procedure WmPaint(const Wm: TWm; var F: TFrame; const Damage: TRegion);
 procedure WmPaintAll(const Wm: TWm; var F: TFrame);
-{ «Вишня на торті»: лише спостерігає за подією (клацання по вишні, набір абетки). }
+{ "Вишня на торті": лише спостерігає за подією (клацання по вишні, набір абетки). }
 procedure WmEggWatch(var Wm: TWm; const E: TEvent; NowMs: Int64; var Damage: TRegion);
 { Наступний кадр сюрпризу, якщо він грає. }
 procedure WmEggTick(var Wm: TWm; var Damage: TRegion);
@@ -400,7 +455,7 @@ procedure WmStarRelease(var Wm: TWm; var Damage: TRegion);
 procedure WmReveal(var Wm: TWm; Idx: LongInt; var Damage: TRegion);
 
 { Клавіатурні дії (стандартні команди, M2). Нічого не роблять, якщо вікон немає. }
-{ Поставити вето на закриття вікна. nil — зняти. }
+{ Поставити вето на закриття вікна. nil - зняти. }
 procedure WmSetCloseGuard(Guard: TCloseGuard);
 
 procedure WmCloseTop(var Wm: TWm; var Damage: TRegion);
@@ -444,7 +499,7 @@ function DropRect(const Wm: TWm): TRect;
 procedure WmMenuToggle(var Wm: TWm; var Damage: TRegion);
 procedure WmMenuMove(var Wm: TWm; Dir: LongInt; var Damage: TRegion);
 procedure WmMenuClose(var Wm: TWm; var Damage: TRegion);
-{ Випадаючий список (M3). ↓ відкриває й іде вниз, ↑ угору (пропускає розділювачі й
+{ Випадаючий список (M3). v відкриває й іде вниз, ^ угору (пропускає розділювачі й
   вимкнені), Enter виконує, Esc спершу закриває список, потім меню. Action = -1,
   якщо дії немає. }
 procedure WmMenuItemMove(var Wm: TWm; Dir: LongInt; var Damage: TRegion);
@@ -465,9 +520,9 @@ procedure WmAppCheckItem(var Wm: TWm; App, Menu, Item: LongInt; Checked: Boolean
 function ActiveTop(const Wm: TWm): LongInt;
 { Вікно, що бере клавіші й чиє меню в стрічці: найвище незгорнуте без NoKey. Збігається з
   ActiveTop, поки жодне вікно не позначене NoKey; -1, якщо такого нема. Ідея з Lisa:
-  «зверху» і «отримує клавіші» це різні речі. }
+  "зверху" і "отримує клавіші" це різні речі. }
 function KeyTop(const Wm: TWm): LongInt;
-{ Позначає вікно за Id як «без клавіш» чи повертає йому клавіші; перемальовує заголовки,
+{ Позначає вікно за Id як "без клавіш" чи повертає йому клавіші; перемальовує заголовки,
   що змінили вигляд, і синхронізує меню. }
 procedure WmSetNoKey(var Wm: TWm; Id: LongInt; Value: Boolean; var Damage: TRegion);
 function DockRect(const Wm: TWm): TRect;
@@ -484,11 +539,16 @@ procedure DrawCursor(var F: TFrame; X, Y: LongInt);
 implementation
 
 uses
-  vy_app;   { взаємне використання лише в реалізації: оголошення дій Командера }
+  vy_app,   { взаємне використання лише в реалізації: оголошення дій Командера }
+  vy_action_search_window;  { логіка вікна "Знайти дію": адаптер над моделлю дій }
+
+type
+  { Покажчик на TWm для гачка, яким пошук питає, чи живе вікно-власник дії. }
+  TWmPtr = ^TWm;
 
 { Змінна юніта, а не поле TWm: WmInit ініціалізує поля поштучно
   й не робить FillChar, тож поле-покажчик у свіжому TWm було б
-  сміттям — і перший же хрестик стрибнув би на випадкову адресу. }
+  сміттям - і перший же хрестик стрибнув би на випадкову адресу. }
 var CloseGuard: TCloseGuard = nil;
 
 { Оголошено наперед: вживається у трьох місцях вище за тіло. }
@@ -573,9 +633,11 @@ begin
   {$ENDIF}
   Wm.SysId := 0;
   Wm.AboutId := 0;
+  Wm.AboutPicked := 0;
   Wm.DedicationId := 0;
   Wm.WishId := 0;
   Wm.WishNext := 0;
+  Wm.PowerId := 0;
   Wm.StarEyeOn := 0;
   Wm.SysRoot := '';
   Wm.StartUs := FtNowUs;
@@ -604,6 +666,8 @@ begin
   Wm.ScreenApply := False;
   Wm.TaskId := 0;
   Wm.TaskCount := 0;
+  Wm.ActionSearchId := 0;
+  ActionSearchModelInit(Wm.ActionSearch);
   Wm.FmId := 0;
   Wm.FmTarget := nil;
   Wm.FmMode := 0;
@@ -760,11 +824,11 @@ procedure DockInfoLayout(const Wm: TWm; out LayoutX, LayoutW, ClockX, ClockW: Lo
 begin
   ClockW := 0;
   if Wm.ClockText <> '' then
-    ClockW := TextWidth(string(Wm.ClockText));
+    ClockW := TextWidthUtf8(string(Wm.ClockText));
   ClockX := Wm.ScreenW - 5 - ClockW;
   LayoutW := 0;
   if DockLayoutShow then
-    LayoutW := TextWidth(LayoutName(LayoutCur));
+    LayoutW := TextWidthUtf8(LayoutName(LayoutCur));
   LayoutX := ClockX - LayoutW;
   if ClockW > 0 then
     Dec(LayoutX, 8);
@@ -895,7 +959,7 @@ end;
 
 procedure DrawButtons(var F: TFrame; Right, Top: LongInt);
 var
-  Close, Maxi, Mini, I: LongInt;
+  Close, Maxi, Mini: LongInt;
 begin
   Close := Right - 8;
   Maxi := Right - 16;
@@ -919,7 +983,7 @@ begin
     Y := Base + 5 + I * 12;
     if Y + 7 > Win.Y + Win.H - 2 then
       Break;
-    DrawText(F, Win.X + 6, Y, FitText(Lines[I], Win.W - 12), True);
+    DrawTextUtf8(F, Win.X + 6, Y, FitTextUtf8(Lines[I], Win.W - 12), True);
   end;
 end;
 
@@ -968,12 +1032,13 @@ end;
 procedure DrawAbout(var F: TFrame; const Win: TWindow; Base: LongInt);
 begin
   DrawCake(F, Win.X + 6, Base + 6, Win.AnimFrame);
-  DrawText(F, Win.X + 80, Base + 8, 'Вишня ' + Win.AboutInfo.Version, True);
-  DrawText(F, Win.X + 80, Base + 22, 'Полотно ' + Win.AboutInfo.Canvas, True);
-  DrawText(F, Win.X + 80, Base + 36, 'Масштаб ' + Win.AboutInfo.Scale, True);
-  DrawText(F, Win.X + 80, Base + 50, Win.AboutInfo.KeyboardMode, True);
-  DrawText(F, Win.X + 80, Base + 64, 'Розкладка ' + Win.AboutInfo.Keyboard, True);
-  DrawText(F, Win.X + 80, Base + 78, 'Працює ' + Win.AboutInfo.Uptime, True);
+  DrawTextUtf8(F, Win.X + 80, Base + 8, 'Вишня ' + Win.AboutInfo.Version, True);
+  DrawTextUtf8(F, Win.X + 80, Base + 22, 'Полотно ' + Win.AboutInfo.Canvas, True);
+  DrawTextUtf8(F, Win.X + 80, Base + 36, 'Масштаб ' + Win.AboutInfo.Scale, True);
+  DrawTextUtf8(F, Win.X + 80, Base + 50, Win.AboutInfo.KeyboardMode, True);
+  DrawTextUtf8(F, Win.X + 80, Base + 64, 'Розкладка ' + Win.AboutInfo.Keyboard, True);
+  DrawTextUtf8(F, Win.X + 80, Base + 78, 'Працює ' + Win.AboutInfo.Uptime, True);
+  DrawTextUtf8(F, Win.X + 6, Base + 94, Win.AboutInfo.Cherry, True);
 end;
 
 procedure DrawContent(var F: TFrame; const Win: TWindow; Base: LongInt);
@@ -1029,9 +1094,9 @@ begin
     FillRect(F, X + 1, Y + 1, X + W - 1, Y + 9, PatStripes);
   if Win.Title <> '' then
   begin
-    T := FitText(Win.Title, W - 4 - 28 - 4);
-    FillRect(F, X + 4, Y + 1, X + 4 + TextWidth(T) + 4, Y + 9, PatWhite);   { підкладка назви }
-    DrawText(F, X + 6, Y + 1, T, True);
+    T := FitTextUtf8(Win.Title, W - 4 - 28 - 4);
+    FillRect(F, X + 4, Y + 1, X + 4 + TextWidthUtf8(T) + 4, Y + 9, PatWhite);   { підкладка назви }
+    DrawTextUtf8(F, X + 6, Y + 1, T, True);
   end
   else
   begin
@@ -1095,8 +1160,8 @@ begin
   end;
   { Порожній список не пояснював нічого: людина бачила порожню
     рамку й не знала, чи це збій, чи справді немає вікон. Заглушка
-    не стає справжнім вікном: TaskCount лишається 0, тож «Закрити
-    вікно» на ній нічого не робить. }
+    не стає справжнім вікном: TaskCount лишається 0, тож "Закрити
+    вікно" на ній нічого не робить. }
   if Wm.TaskCount = 0 then
     DlgListAdd(Wm.TaskDlg, 0, '(немає відкритих вікон)');
 
@@ -1206,6 +1271,112 @@ begin
     Raise_(Wm, I, Damage);
 end;
 
+{ Чи живе вікно-власник дії. Пошук не знає про TWm: відповідь дає віконний менеджер. }
+function ActionSearchOwnerLive(App: LongInt; Context: Pointer): Boolean;
+begin
+  Result := WmFindApp(TWmPtr(Context)^, App) >= 0;
+end;
+
+{ Наповнює список вікна з моделі. Force = True показує стан при відкритті. }
+procedure WmActionSearchRefresh(var Wm: TWm; var Damage: TRegion; Force: Boolean);
+var
+  I: LongInt;
+begin
+  if not ActionSearchFill(Wm.ActionSearch, ActionSearchQueryOf(Wm.ActionSearchDlg),
+    @ActionSearchOwnerLive, @Wm, Force) then
+    Exit;
+  with Wm.ActionSearchDlg.Ctl[ActionSearchListControl] do
+  begin
+    ItemCount := 0;
+    Sel := 0;
+    Top := 0;
+  end;
+  for I := 0 to ActionSearchRowCount(Wm.ActionSearch) - 1 do
+    DlgListAdd(Wm.ActionSearchDlg, ActionSearchListControl,
+      ActionSearchRowText(Wm.ActionSearch, I));
+  I := WinIndexById(Wm, Wm.ActionSearchId);
+  if I >= 0 then
+    RgnAddRect(Damage, WinExtent(Wm.Win[I]));
+end;
+
+{ Результат має живого виконавця: AppDefine відкриває своє вікно, AppAdopt лише
+  піднімає наявне. False: виконувати нічому, вікно пошуку лишається відкритим. }
+function WmActionSearchOwner(var Wm: TWm; App: LongInt;
+  var Damage: TRegion): Boolean;
+begin
+  if AppOwns(App) then
+  begin
+    if WmFindApp(Wm, App) < 0 then
+      Result := AppOpen(Wm, App, Damage)
+    else
+      Result := WmRaiseApp(Wm, App, Damage);
+    Exit;
+  end;
+  Result := WmFindApp(Wm, App) >= 0;
+end;
+
+procedure WmActionSearchOpen(var Wm: TWm; var Damage: TRegion);
+begin
+  if RaiseIfOpen(Wm, Wm.ActionSearchId, Damage) then
+    Exit;
+  ActionSearchBuildDialog(Wm.ActionSearchDlg);
+  ActionSearchModelInit(Wm.ActionSearch);
+  Wm.ActionSearchId := 0;
+  OpenDlgWindow(Wm, ActionSearchWinW, ActionSearchWinH, @Wm.ActionSearchDlg,
+    ActionSearchTitle, Wm.ActionSearchId, Damage);
+  { Явне перше наповнення: модель порожня й поле порожнє, тож без Force список
+    лишився б без підказки. Жодного службового символу в полі для цього не треба. }
+  if Wm.ActionSearchId <> 0 then
+    WmActionSearchRefresh(Wm, Damage, True);
+end;
+
+function WmActionSearchTake(var Wm: TWm; var Damage: TRegion;
+  out App, Command: LongInt): Boolean;
+var
+  I, Sel: LongInt;
+begin
+  Result := False;
+  App := -1;
+  Command := -1;
+  I := WinIndexById(Wm, Wm.ActionSearchId);
+  if I < 0 then
+  begin
+    Wm.ActionSearchId := 0;
+    Exit;
+  end;
+
+  WmActionSearchRefresh(Wm, Damage, False);
+  case DlgTakeResult(Wm.ActionSearchDlg) of
+    1:
+      begin
+        Sel := DlgListSel(Wm.ActionSearchDlg, ActionSearchListControl);
+        { Рядок-позначка обрізки не є дією: Sel поза Count нічого не виконує. }
+        if (Sel < 0) or (Sel >= Wm.ActionSearch.Count) then
+          Exit;
+        if not Wm.ActionSearch.Entries[Sel].Enabled then
+          Exit;
+        App := Wm.ActionSearch.Entries[Sel].App;
+        Command := Wm.ActionSearch.Entries[Sel].Command;
+        RemoveWindow(Wm, I, Damage);
+        Wm.ActionSearchId := 0;
+        WmMenuSync(Wm, Damage);
+        if not WmActionSearchOwner(Wm, App, Damage) then
+        begin
+          App := -1;
+          Command := -1;
+          Exit;
+        end;
+        Result := True;
+      end;
+    2:
+      begin
+        RemoveWindow(Wm, I, Damage);
+        Wm.ActionSearchId := 0;
+        WmMenuSync(Wm, Damage);
+      end;
+  end;
+end;
+
 procedure WmSettingsOpen(var Wm: TWm; var Damage: TRegion);
 var
   L: LongInt;
@@ -1214,7 +1385,7 @@ begin
     Exit;
   DlgInit(Wm.SetDlg);
   Wm.SetDlg.CancelCmd := 2;
-  DlgLabel(Wm.SetDlg, 8, 6, 'Налаштування системи');
+  DlgLabel(Wm.SetDlg, 8, 6, WmSettingsTitleText);
   L := DlgList(Wm.SetDlg, 8, 18, 150, 124);
   DlgListAdd(Wm.SetDlg, L, 'Екран');
   DlgListAdd(Wm.SetDlg, L, 'Клавіатура');
@@ -1431,23 +1602,19 @@ begin
 end;
 
 { Щиток: зведений стан системи на одній сторінці. Лише читає вже наявні дані; нічого не міняє. }
-{$IFDEF WSM_KERNEL}
-{ У ядрі немає ні мережі, ні служб: WmDashOpen там нічого не показує.
-  Заглушка чесніша за процедуру, яка тягне vy_net і vy_shepherd
-  у збірку ядра. }
-procedure WmDashOpen(var Wm: TWm; var Damage: TRegion);
-begin
-end;
-{$ELSE}
 procedure WmDashOpen(var Wm: TWm; var Damage: TRegion);
 var
   L: LongInt;
+  {$IFNDEF WSM_KERNEL}
   Info: TNetInfo;
   S: string;
+  {$ENDIF}
 begin
   if RaiseIfOpen(Wm, Wm.DashId, Damage) then
     Exit;
+  {$IFNDEF WSM_KERNEL}
   NetRead(Info);
+  {$ENDIF}
   DlgInit(Wm.DashDlg);
   Wm.DashDlg.CancelCmd := 2;
   DlgLabel(Wm.DashDlg, 8, 6, 'Стан системи');
@@ -1459,6 +1626,10 @@ begin
     DlgListAdd(Wm.DashDlg, L, 'Час: ' + string(Wm.ClockText));
   DlgListAdd(Wm.DashDlg, L, 'Екран: ' + OsIntToStr(Wm.ScreenW) + 'x' + OsIntToStr(Wm.ScreenH));
   DlgListAdd(Wm.DashDlg, L, 'Вікон відкрито: ' + OsIntToStr(Wm.Count));
+  {$IFDEF WSM_KERNEL}
+  { Купу й час кадру ядро ще не міряє, тож нулів не показуємо. }
+  DlgListAdd(Wm.DashDlg, L, 'Мережа: у ядрі ще немає');
+  {$ELSE}
   DlgListAdd(Wm.DashDlg, L, 'Пам''ять: ' + OsIntToStr(GetFPCHeapStatus.CurrHeapUsed div 1024) + ' кБ');
   DlgListAdd(Wm.DashDlg, L, 'Кадр: ' + FtMs(FtAvg) + ', гірший ' + FtMs(FtMax));
   if Info.Count = 0 then
@@ -1475,12 +1646,12 @@ begin
       S := S + ' +' + OsIntToStr(Info.AddrCount - 1);
   end;
   DlgListAdd(Wm.DashDlg, L, S);
+  {$ENDIF}
   DlgListAdd(Wm.DashDlg, L, 'Зерно: ' + OsIntToStr(SeedValue));
   DlgButton(Wm.DashDlg, 8, 112, 72, 'Оновити', 1, True);
   DlgButton(Wm.DashDlg, 86, 112, 72, 'Закрити', 2, False);
   OpenDlgWindow(Wm, 272, 142, @Wm.DashDlg, 'Щиток', Wm.DashId, Damage);
 end;
-{$ENDIF}
 
 { Рядок s не довший за Max символів, обрізаний по пробілу; решта в Rest. }
 procedure CutWords(const S: string; Max: LongInt; out Head, Rest: string);
@@ -1505,7 +1676,7 @@ begin
 end;
 
 {$IFDEF WSM_KERNEL}
-{ У ядрі немає ні мережі, ні служб — і типу TShList теж немає, тож
+{ У ядрі немає ні мережі, ні служб - і типу TShList теж немає, тож
   заглушки нема: оголошення теж під тим самим IFNDEF. }
 {$ELSE}
 procedure WmServicesShow(var Wm: TWm; const SL: TShList; const Err: string; var Damage: TRegion);
@@ -1635,20 +1806,32 @@ var
   L, K, N: LongInt;
   Stor: LongInt;
   A, B, Gn: string;
+  Power: TOsPowerCapability;
+  H: LongInt;
 begin
   if RaiseIfOpen(Wm, Wm.SysId, Damage) then
     Exit;
   DlgInit(Wm.SysDlg);
   Wm.SysDlg.CancelCmd := 2;
+{$IFDEF WSM_KERNEL}
+  DlgLabel(Wm.SysDlg, 8, 6, 'Власна система «Вишня»');
+{$ELSE}
   DlgLabel(Wm.SysDlg, 8, 6, 'Система Guix (лише читання)');
+{$ENDIF}
   L := DlgList(Wm.SysDlg, 8, 16, 250, 4 + 10 * 10);
   A := '';
   B := '';
   if Err <> '' then
   begin
+{$IFDEF WSM_KERNEL}
+    { У власному ядрі Guix нема: це не збій, тож помилку не показуємо. }
+    DlgListAdd(Wm.SysDlg, L, 'Ядро: власне, на FPC');
+    SysAddStorage(Wm, L);
+{$ELSE}
     DlgListAdd(Wm.SysDlg, L, 'Стан системи недоступний');
     SysAddStorage(Wm, L);
     CutWords(Err, 38, A, B);
+{$ENDIF}
   end
   else
   begin
@@ -1685,7 +1868,18 @@ begin
   DlgLabel(Wm.SysDlg, 8, 136, B);
   DlgButton(Wm.SysDlg, 8, 150, 72, 'Оновити', 1, True);
   DlgButton(Wm.SysDlg, 86, 150, 72, 'Закрити', 2, False);
-  OpenDlgWindow(Wm, 272, 174, @Wm.SysDlg, 'Система', Wm.SysId, Damage);
+  { Живлення керується з самої системи; там, де ядро його не дає, кнопок нема. }
+  Power := OsPowerCapability;
+  H := 174;
+  if Power.CanShutdown or Power.CanReboot then
+  begin
+    H := 196;
+    if Power.CanShutdown then
+      DlgButton(Wm.SysDlg, 8, 172, 100, 'Вимкнути', 3, False);
+    if Power.CanReboot then
+      DlgButton(Wm.SysDlg, 114, 172, 140, 'Перезавантажити', 4, False);
+  end;
+  OpenDlgWindow(Wm, 272, H, @Wm.SysDlg, 'Система', Wm.SysId, Damage);
 end;
 
 procedure WmSystemOpen(var Wm: TWm; var Damage: TRegion);
@@ -1702,6 +1896,7 @@ end;
 procedure WmSystemTake(var Wm: TWm; var Damage: TRegion);
 var
   I: LongInt;
+  Msg: string;
 begin
   I := WinIndexById(Wm, Wm.SysId);
   if I < 0 then
@@ -1710,6 +1905,8 @@ begin
     Exit;
   end;
   case DlgTakeResult(Wm.SysDlg) of
+    3: OsPowerExecute(osPowerShutdown, Msg);
+    4: OsPowerExecute(osPowerReboot, Msg);
     1:
       begin
         RemoveWindow(Wm, I, Damage);          { перечитати файли }
@@ -1916,7 +2113,19 @@ begin
 end;
 
 procedure WmAboutInfo(const Wm: TWm; out Info: TAboutInfo);
+const
+  { Пасхалка: покличте вікно ще раз, поки воно відкрите. }
+  Cherries: array[0..4] of string = (
+    'Садок вишневий коло хати,',
+    'Хрущі над вишнями гудуть,',
+    'Просте росте довше за складне.',
+    'У кожній кісточці спить садок.',
+    'Дякуємо, що ти тут, друже.');
 begin
+  if Wm.AboutPicked > 0 then
+    Info.Cherry := Cherries[(Wm.AboutPicked - 1) mod 5]
+  else
+    Info.Cherry := '';
   Info.Version := AboutVersion;
   Info.Canvas := OsIntToStr(Wm.ScreenW) + 'x' + OsIntToStr(Wm.ScreenH);
   if Wm.DisplayScale > 0 then
@@ -1931,10 +2140,20 @@ end;
 
 procedure WmAboutOpen(var Wm: TWm; var Damage: TRegion);
 var
-  W, H: LongInt;
+  W, H, I: LongInt;
 begin
   if RaiseIfOpen(Wm, Wm.AboutId, Damage) then
+  begin
+    Inc(Wm.AboutPicked);
+    I := WinIndexById(Wm, Wm.AboutId);
+    if I >= 0 then
+    begin
+      WmAboutInfo(Wm, Wm.Win[I].AboutInfo);
+      RgnAddRect(Damage, WinExtent(Wm.Win[I]));
+    end;
     Exit;
+  end;
+  Wm.AboutPicked := 0;
   W := AboutW;
   H := AboutH;
   if W > Wm.ScreenW - 2 then
@@ -1968,7 +2187,7 @@ begin
     Wm.AboutId := 0;
     Exit;
   end;
-  { Не витрачаємо кадри й малювання, поки «Про систему» згорнуте або перекрите. }
+  { Не витрачаємо кадри й малювання, поки "Про систему" згорнуте або перекрите. }
   if Wm.Win[I].Minimized or (I <> ActiveTop(Wm)) then
     Exit;
   WmAboutInfo(Wm, Wm.Win[I].AboutInfo);
@@ -2028,9 +2247,16 @@ begin
   end;
 end;
 
+const
+  { Номери елементів діалогу "Дата й час" (підписи теж рахуються). }
+  ClockCtlNow = 0;
+  ClockCtlZoneNow = 1;
+  ClockCtlFmt = 3;
+  ClockCtlZone = 5;
+
 procedure WmClockOpen(var Wm: TWm; var Damage: TRegion);
 var
-  L: LongInt;
+  L, Z, K, Y: LongInt;
 begin
   if RaiseIfOpen(Wm, Wm.ClockId, Damage) then
     Exit;
@@ -2044,9 +2270,31 @@ begin
   DlgListAdd(Wm.ClockDlg, L, '12 годин');
   DlgListAdd(Wm.ClockDlg, L, 'Не показувати');
   Wm.ClockDlg.Ctl[L].Sel := ClockFmt;
-  DlgButton(Wm.ClockDlg, 8, 80, 72, 'Застосувати', 1, True);
-  DlgButton(Wm.ClockDlg, 86, 80, 72, 'Закрити', 2, False);
-  OpenDlgWindow(Wm, 174, 102, @Wm.ClockDlg, 'Дата й час', Wm.ClockId, Damage);
+  Y := 80;
+  if ClockZoneSettable then
+  begin
+    DlgLabel(Wm.ClockDlg, 8, 80, 'Часовий пояс');
+    Z := DlgList(Wm.ClockDlg, 8, 90, 150, 104);
+    for K := 0 to ClockZoneCount - 1 do
+      DlgListAdd(Wm.ClockDlg, Z, ClockZoneNames[K]);
+    Wm.ClockDlg.Ctl[Z].Sel := ClockZone;
+    Y := 200;
+  end;
+  DlgButton(Wm.ClockDlg, 8, Y, 72, 'Застосувати', 1, True);
+  DlgButton(Wm.ClockDlg, 86, Y, 72, 'Закрити', 2, False);
+  OpenDlgWindow(Wm, 174, Y + 22, @Wm.ClockDlg, 'Дата й час', Wm.ClockId, Damage);
+end;
+
+procedure WmClockRefresh(var Wm: TWm; var Damage: TRegion);
+var
+  I: LongInt;
+begin
+  I := WinIndexById(Wm, Wm.ClockId);
+  if (Wm.ClockId = 0) or (I < 0) then
+    Exit;
+  Wm.ClockDlg.Ctl[ClockCtlNow].Text := 'Зараз: ' + ClockNowDateText + ' ' + ClockNowTimeLong;
+  Wm.ClockDlg.Ctl[ClockCtlZoneNow].Text := 'Пояс: ' + ClockNowZoneText;
+  RgnAddRect(Damage, WinExtent(Wm.Win[I]));
 end;
 
 procedure WmClockTake(var Wm: TWm; var Damage: TRegion);
@@ -2062,7 +2310,11 @@ begin
   case DlgTakeResult(Wm.ClockDlg) of
     1:
       begin
-        Wm.ClockSel := Wm.ClockDlg.Ctl[2].Sel;
+        Wm.ClockSel := Wm.ClockDlg.Ctl[ClockCtlFmt].Sel;
+        if ClockZoneSettable then
+          Wm.ClockZoneSel := Wm.ClockDlg.Ctl[ClockCtlZone].Sel
+        else
+          Wm.ClockZoneSel := ClockZone;
         Wm.ClockApply := True;
         RgnAddRect(Damage, WinExtent(Wm.Win[I]));
       end;
@@ -2088,7 +2340,10 @@ begin
     Exit;
   DlgInit(Wm.AccessDlg);
   Wm.AccessDlg.CancelCmd := 2;
-  DlgLabel(Wm.AccessDlg, 8, 6, 'Що дозволено агентові');
+  if AgentProfile.Stopped then
+    DlgLabel(Wm.AccessDlg, 8, 6, 'Агента зупинено')
+  else
+    DlgLabel(Wm.AccessDlg, 8, 6, 'Що дозволено агентові');
   L := DlgList(Wm.AccessDlg, 8, 18, 140, 84);
   for R := Low(TAgentRight) to High(TAgentRight) do
     DlgListAdd(Wm.AccessDlg, L, AccessRightUa[R] + ': ' + AccessLevelUa[AgentProfile.Level[R]]);
@@ -2101,6 +2356,10 @@ begin
   Wm.AccessDlg.Ctl[M].Sel := Ord(AgentProfile.Level[TAgentRight(Wm.AccessSel)]);
   DlgButton(Wm.AccessDlg, 8, 108, 72, 'Призначити', 1, True);
   DlgButton(Wm.AccessDlg, 86, 108, 72, 'Закрити', 2, False);
+  if AgentProfile.Stopped then
+    DlgButton(Wm.AccessDlg, 164, 108, 60, 'Пустити', 3, False)
+  else
+    DlgButton(Wm.AccessDlg, 164, 108, 60, 'Зупинити', 3, False);
   OpenDlgWindow(Wm, 232, 130, @Wm.AccessDlg, 'Доступ агентів', Wm.AccessId, Damage);
 end;
 
@@ -2121,7 +2380,7 @@ begin
         Lvl := Wm.AccessDlg.Ctl[2].Sel;
         if (Sel >= 0) and (Sel < AgentRightCount) and (Lvl >= 0) and (Lvl <= Ord(High(TAccessLevel))) then
         begin
-          { єдине місце, де профіль міняється: джерело завжди «інтерфейс» }
+          { єдине місце, де профіль міняється: джерело завжди "інтерфейс" }
           AccessSet(AgentProfile, TAgentRight(Sel), TAccessLevel(Lvl), asGui);
           Wm.AccessSel := Sel;
           Wm.AccessApply := True;
@@ -2135,6 +2394,15 @@ begin
       begin
         RemoveWindow(Wm, I, Damage);
         Wm.AccessId := 0;
+      end;
+    3:
+      begin
+        { вимикач агента: одним жестом, рівні прав лишаються }
+        AccessStop(AgentProfile, not AgentProfile.Stopped, asGui);
+        Wm.AccessApply := True;
+        RemoveWindow(Wm, I, Damage);
+        Wm.AccessId := 0;
+        WmAccessOpen(Wm, Damage);
       end;
   end;
 end;
@@ -2210,7 +2478,7 @@ end;
 
 procedure WmMouseOpen(var Wm: TWm; var Damage: TRegion);
 var
-  D, P, K: LongInt;
+  D, P, K, M, Y: LongInt;
 const
   DblNames: array[0..DblCount - 1] of string = ('Швидке (0,3 с)', 'Звичайне (0,5 с)', 'Повільне (0,7 с)', 'Дуже повільне (0,9 с)');
   PtrNames: array[0..PtrCount - 1] of string = ('Повільний', 'Звичайний', 'Швидкий', 'Дуже швидкий');
@@ -2229,9 +2497,19 @@ begin
   for K := 0 to PtrCount - 1 do
     DlgListAdd(Wm.MouseDlg, P, PtrNames[K]);
   Wm.MouseDlg.Ctl[P].Sel := PtrSel;
-  DlgButton(Wm.MouseDlg, 8, 126, 72, 'Застосувати', 1, True);
-  DlgButton(Wm.MouseDlg, 86, 126, 72, 'Закрити', 2, False);
-  OpenDlgWindow(Wm, 174, 148, @Wm.MouseDlg, 'Миша', Wm.MouseId, Damage);
+  Y := 126;
+  if PtrModeSettable then
+  begin
+    DlgLabel(Wm.MouseDlg, 8, 126, 'Режим; вихід: Ctrl+Alt+G');
+    M := DlgList(Wm.MouseDlg, 8, 136, 150, 24);
+    DlgListAdd(Wm.MouseDlg, M, 'Вільна, без захоплення');
+    DlgListAdd(Wm.MouseDlg, M, 'Захоплена, зі швидкістю');
+    Wm.MouseDlg.Ctl[M].Sel := PtrCaptured;
+    Y := 168;
+  end;
+  DlgButton(Wm.MouseDlg, 8, Y, 72, 'Застосувати', 1, True);
+  DlgButton(Wm.MouseDlg, 86, Y, 72, 'Закрити', 2, False);
+  OpenDlgWindow(Wm, 174, Y + 22, @Wm.MouseDlg, 'Миша', Wm.MouseId, Damage);
 end;
 
 procedure WmMouseTake(var Wm: TWm; var Damage: TRegion);
@@ -2249,6 +2527,10 @@ begin
       begin
         Wm.MouseDblSel := Wm.MouseDlg.Ctl[1].Sel;
         Wm.MousePtrSel := Wm.MouseDlg.Ctl[3].Sel;
+        if PtrModeSettable then
+          Wm.MouseModeSel := Wm.MouseDlg.Ctl[5].Sel
+        else
+          Wm.MouseModeSel := PtrCaptured;
         Wm.MouseApply := True;
         RgnAddRect(Damage, WinExtent(Wm.Win[I]));
       end;
@@ -2436,8 +2718,14 @@ procedure WmResize(var Wm: TWm; AWidth, AHeight: LongInt);
 var
   I: LongInt;
 begin
-  Wm.ScreenW := AWidth;
-  Wm.ScreenH := AHeight;
+  { Інше полотно: значки стають заново, інакше лишаються за краєм. }
+  if (Wm.ScreenW <> AWidth) or (Wm.ScreenH <> AHeight) then
+  begin
+    Wm.ScreenW := AWidth;
+    Wm.ScreenH := AHeight;
+    WmIconsHome(Wm);
+    WmIconsRestore(Wm);
+  end;
   for I := 0 to Wm.Count - 1 do
     if Wm.Win[I].Maxed then
     begin
@@ -2529,8 +2817,8 @@ begin
         I := WinIndexById(Wm, Wm.TaskIds[Sel]);
         if I >= 0 then
         begin
-          { Тут закривається ДОВІЛЬНЕ вікно, не обовʼязково активне —
-            тому перевірка привʼязана до Idx, а не до активності. }
+          { Тут закривається ДОВІЛЬНЕ вікно, не обов'язково активне -
+            тому перевірка прив'язана до Idx, а не до активності. }
           if CloseAllowed(Wm, I, Damage) then
             RemoveWindow(Wm, I, Damage);
         end;
@@ -2548,6 +2836,13 @@ begin
 end;
 
 { Дії Командера оголошено в каркасі (ADR 0035): стрічка меню й вуса з одного місця. }
+procedure CommanderAppCommand(var Wm: TWm; App, Cmd: LongInt;
+  var Damage: TRegion);
+begin
+  if App = AppCommander then
+    WmCommanderCmd(Wm, Cmd, Damage);
+end;
+
 procedure DeclareCommander(App: LongInt);
 begin
   if AppDeclared(App) or (AppAdopt('Командер', App, 8) < 0) then
@@ -2560,6 +2855,8 @@ begin
   AppCommand(App, 'fm.empty-trash', 'Файл', 'Спорожнити Кошик...', '', cmFmEmptyTrash);
   AppCommand(App, 'fm.swap', 'Панель', 'Інша панель', '', cmFmSwap);
   AppCommand(App, 'fm.up', 'Панель', 'Нагору', '', cmFmUp);
+  if App = AppCommander then
+    AppOnCommand(App, @CommanderAppCommand);
   AppWhisker(App, 'fm.copy');
   AppWhisker(App, 'fm.move');
   AppWhisker(App, 'fm.delete');
@@ -2592,7 +2889,7 @@ end;
 
 function FmShort(const S: string): string;
 begin
-  { 24 байти — це 12 кириличних літер; різати на байті не можна. }
+  { 24 байти - це 12 кириличних літер; різати на байті не можна. }
   Result := Utf8SafeTruncate(S, 24);
 end;
 
@@ -2622,7 +2919,14 @@ var
 begin
   case Fm.Pend.Kind of
     opCopy: begin Verb := 'Копіювати'; Where := 'У каталог: ' + FmShort(BaseName(Fm.Panel[Fm.Other].Path)); end;
-    opMove: begin Verb := 'Перемістити'; Where := 'У каталог: ' + FmShort(BaseName(Fm.Panel[Fm.Other].Path)); end;
+    opMove:
+      begin
+        Verb := 'Перемістити';
+        { у кореня нема імені - показуємо сам шлях }
+        Where := 'У каталог: ' + FmShort(BaseName(Fm.Panel[Fm.Other].Path));
+        if Fm.Panel[Fm.Other].Path = '/' then
+          Where := 'У каталог: /';
+      end;
     opDelete: begin Verb := 'Видалити'; Where := 'Вони підуть у Кошик'; end;
     opEmptyTrash: begin Verb := 'Спорожнити Кошик'; Where := 'Назавжди, скасувати не можна'; end;
   else
@@ -2682,9 +2986,9 @@ begin
         FmOpenDialog(Wm, Fm, 2, 168, 54, 'Нова тека', Damage);
       end;
     cmFmUndo:
-      { Undo повертає Boolean із самого початку — просто ніхто не дивився.
+      { Undo повертає Boolean із самого початку - просто ніхто не дивився.
         Коли скасовувати нічого, команда мовчала, і це виглядало як
-        «нічого не сталося». Тепер кажемо про це в смузі підсумку. }
+        "нічого не сталося". Тепер кажемо про це в смузі підсумку. }
       if not Fm.Undo then
         Fm.LastFailText := 'немає що скасовувати'
       else
@@ -2904,7 +3208,7 @@ begin
     Wm.MenuName[I] := '';
     Wm.MenuCount[I] := 0;
   end;
-  { порожні заголовки (програма без «Правки») випадають, решта зсувається вліво }
+  { порожні заголовки (програма без "Правки") випадають, решта зсувається вліво }
   for I := 0 to MenuTitles - 1 do
     if Wm.Apps[A].MenuName[I] <> '' then
     begin
@@ -2950,7 +3254,7 @@ begin
     Exit(18 + Menu * 16);   { без тексту: риски через 16 пікселів }
   Result := 18;
   for I := 0 to Menu - 1 do
-    Inc(Result, TextWidth(Wm.MenuName[I]) + 12);
+    Inc(Result, TextWidthUtf8(Wm.MenuName[I]) + 12);
 end;
 
 function DropVisible(const Wm: TWm): Boolean;
@@ -2967,10 +3271,10 @@ begin
   Hw := 0;
   for I := 0 to Wm.MenuCount[Menu] - 1 do
   begin
-    if TextWidth(Wm.MenuItems[Menu, I].Text) > Tw then
-      Tw := TextWidth(Wm.MenuItems[Menu, I].Text);
-    if TextWidth(Wm.MenuItems[Menu, I].Hint) > Hw then
-      Hw := TextWidth(Wm.MenuItems[Menu, I].Hint);
+    if TextWidthUtf8(Wm.MenuItems[Menu, I].Text) > Tw then
+      Tw := TextWidthUtf8(Wm.MenuItems[Menu, I].Text);
+    if TextWidthUtf8(Wm.MenuItems[Menu, I].Hint) > Hw then
+      Hw := TextWidthUtf8(Wm.MenuItems[Menu, I].Hint);
   end;
   Result := 6 + Tw + 6;
   if Hw > 0 then
@@ -3037,21 +3341,21 @@ begin
     if I = Wm.MenuItem then
     begin
       FillRect(F, X + 1, Top, X + W - 1, Top + MenuItemH, PatBlack);
-      DrawText(F, X + 6, Top + 1, It.Text, False);
+      DrawTextUtf8(F, X + 6, Top + 1, It.Text, False);
       if It.Hint <> '' then
-        DrawText(F, X + W - 6 - TextWidth(It.Hint), Top + 1, It.Hint, False);
+        DrawTextUtf8(F, X + W - 6 - TextWidthUtf8(It.Hint), Top + 1, It.Hint, False);
     end
     else if It.Cmd = MiDisabled then
     begin
       DrawTextDim(F, X + 6, Top + 1, It.Text);
       if It.Hint <> '' then
-        DrawTextDim(F, X + W - 6 - TextWidth(It.Hint), Top + 1, It.Hint);
+        DrawTextDim(F, X + W - 6 - TextWidthUtf8(It.Hint), Top + 1, It.Hint);
     end
     else
     begin
-      DrawText(F, X + 6, Top + 1, It.Text, True);
+      DrawTextUtf8(F, X + 6, Top + 1, It.Text, True);
       if It.Hint <> '' then
-        DrawText(F, X + W - 6 - TextWidth(It.Hint), Top + 1, It.Hint, True);
+        DrawTextUtf8(F, X + W - 6 - TextWidthUtf8(It.Hint), Top + 1, It.Hint, True);
     end;
     if It.Checked then
       DrawCheckMark(F, X + 2, Top + 1, I = Wm.MenuItem);
@@ -3065,7 +3369,7 @@ begin
     RgnAddRect(Damage, DockRect(Wm));
 end;
 
-{ Зорі «Зерна» у видимій частині: чим ближче, тим докладніше (крапка, хрестик, назва). }
+{ Зорі "Зерна" у видимій частині: чим ближче, тим докладніше (крапка, хрестик, назва). }
 procedure DrawSeedStars(var F: TFrame; const Wm: TWm; const R: TRect; Z: LongInt; GX0, GY0: Int64;
   CX, CY: LongInt);
 var
@@ -3109,7 +3413,7 @@ begin
         begin
           Mx := SX + 5;
           My := SY - 4;
-          DrawText(F, Mx, My, string(Cell[K].Name) + ' ' + Cell[K].Cls, Ink);
+          DrawTextUtf8(F, Mx, My, string(Cell[K].Name) + ' ' + Cell[K].Cls, Ink);
         end;
       end;
     end;
@@ -3580,19 +3884,19 @@ begin
     X := (R.L + R.R) div 2 - IconSize div 2;
     Y := R.T;
     DrawIcon(F, X, Y, I, Sel);
-    T := FitText(IconName(I), R.R - R.L - 8);
-    W := TextWidth(T);
+    T := FitTextUtf8(IconName(I), R.R - R.L - 8);
+    W := TextWidthUtf8(T);
     X := (R.L + R.R) div 2 - W div 2;
     Y := R.T + IconSize + 3;
     if Sel then
     begin
       FillRect(F, X - 2, Y - 1, X + W + 2, Y + 9, PatBlack);
-      DrawText(F, X, Y, T, False);
+      DrawTextUtf8(F, X, Y, T, False);
     end
     else
     begin
       FillRect(F, X - 2, Y - 1, X + W + 2, Y + 9, PatWhite);
-      DrawText(F, X, Y, T, True);
+      DrawTextUtf8(F, X, Y, T, True);
     end;
   end;
 end;
@@ -3618,19 +3922,19 @@ begin
     X := (R.L + R.R) div 2 - DeskPackageIconSize div 2;
     Y := R.T;
     DeskPackageDrawIcon(F, Wm.DeskPackages.Items[I], X, Y, Sel);
-    T := FitText(Wm.DeskPackages.Items[I].Card.Title, R.R - R.L - 8);
-    W := TextWidth(T);
+    T := FitTextUtf8(Wm.DeskPackages.Items[I].Card.Title, R.R - R.L - 8);
+    W := TextWidthUtf8(T);
     X := (R.L + R.R) div 2 - W div 2;
     Y := R.T + DeskPackageIconSize + 3;
     if Sel then
     begin
       FillRect(F, X - 2, Y - 1, X + W + 2, Y + 9, PatBlack);
-      DrawText(F, X, Y, T, False);
+      DrawTextUtf8(F, X, Y, T, False);
     end
     else
     begin
       FillRect(F, X - 2, Y - 1, X + W + 2, Y + 9, PatWhite);
-      DrawText(F, X, Y, T, True);
+      DrawTextUtf8(F, X, Y, T, True);
     end;
   end;
 end;
@@ -3661,14 +3965,14 @@ begin
     for I := 0 to MenuTitleCount(Wm) - 1 do
     begin
       XT := MenuTitleX(Wm, I);
-      W := TextWidth(Wm.MenuName[I]);
+      W := TextWidthUtf8(Wm.MenuName[I]);
       if I = Wm.MenuSel then
       begin
         FillRect(F, XT - 3, 0, XT + W + 3, 10, PatBlack);   { вибраний заголовок: інверсія }
-        DrawText(F, XT, 1, Wm.MenuName[I], False);
+        DrawTextUtf8(F, XT, 1, Wm.MenuName[I], False);
       end
       else
-        DrawText(F, XT, 1, Wm.MenuName[I], True);
+        DrawTextUtf8(F, XT, 1, Wm.MenuName[I], True);
     end;
   end
   else
@@ -3686,8 +3990,8 @@ begin
   begin
     if Wm.Win[Wm.Count - 1].Title <> '' then
     begin
-      T := FitText(Wm.Win[Wm.Count - 1].Title, 110);
-      DrawText(F, FrameW(F) - 31 - TextWidth(T), 1, T, True);
+      T := FitTextUtf8(Wm.Win[Wm.Count - 1].Title, 110);
+      DrawTextUtf8(F, FrameW(F) - 31 - TextWidthUtf8(T), 1, T, True);
     end
     else
       HLine(F, FrameW(F) - 50, FrameW(F) - 30, 4, True);
@@ -3699,18 +4003,18 @@ begin
   begin
     XR := FrameW(F) - 36;
     if Wm.Win[Wm.Count - 1].Title <> '' then
-      XR := XR - TextWidth(FitText(Wm.Win[Wm.Count - 1].Title, 110)) - 6;
+      XR := XR - TextWidthUtf8(FitTextUtf8(Wm.Win[Wm.Count - 1].Title, 110)) - 6;
   end;
   if DockHasInfo(Wm) then
     Exit;
   if DockLayoutShow then
   begin
     T := LayoutName(LayoutCur);
-    DrawText(F, XR - TextWidth(T), 1, T, True);
-    XR := XR - TextWidth(T) - 8;
+    DrawTextUtf8(F, XR - TextWidthUtf8(T), 1, T, True);
+    XR := XR - TextWidthUtf8(T) - 8;
   end;
   if Wm.ClockText <> '' then
-    DrawText(F, XR - TextWidth(string(Wm.ClockText)), 1, string(Wm.ClockText), True);
+    DrawTextUtf8(F, XR - TextWidthUtf8(string(Wm.ClockText)), 1, string(Wm.ClockText), True);
 end;
 
 procedure DrawDock(var F: TFrame; const Wm: TWm);
@@ -3726,9 +4030,9 @@ begin
   begin
     DockInfoLayout(Wm, LX, LW, CX, CW);
     if LW > 0 then
-      DrawText(F, LX, Y0 + 3, LayoutName(LayoutCur), True);
+      DrawTextUtf8(F, LX, Y0 + 3, LayoutName(LayoutCur), True);
     if CW > 0 then
-      DrawText(F, CX, Y0 + 3, string(Wm.ClockText), True);
+      DrawTextUtf8(F, CX, Y0 + 3, string(Wm.ClockText), True);
   end;
   Act := ActiveTop(Wm);
   for Slot := 0 to Wm.Count - 1 do
@@ -3750,7 +4054,7 @@ begin
       L := Copy(Wm.Win[Idx].Title, 1, P - 1);
       if Wm.Win[Idx].Minimized then
         FillRect(F, X + 3, Y0 + 3, X + DockTileW - 3, Y0 + 11, PatWhite);
-      DrawText(F, X + (DockTileW - TextWidth(L)) div 2, Y0 + 3, L, Idx <> Act);
+      DrawTextUtf8(F, X + (DockTileW - TextWidthUtf8(L)) div 2, Y0 + 3, L, Idx <> Act);
     end
     else if (not Wm.Win[Idx].Minimized) and (Idx <> Act) then
       HLine(F, X + 3, X + DockTileW - 3, Y0 + 7, True);
@@ -3769,7 +4073,7 @@ begin
     if Wm.Win[I].Minimized then
       Continue;
     WinFootprint(Wm.Win[I], Parts);
-    { V = Damage ∩ слід вікна; частини сліду не перетинаються }
+    { V = Damage & слід вікна; частини сліду не перетинаються }
     SetLength(V, 0);
     for K := 0 to High(Parts) do
     begin
@@ -3927,7 +4231,7 @@ begin
     StarTip(Wm.StarCX[L], Wm.StarCY[L], It.Dir, TX, TY);
     Selected := Wm.StarSel[L] = K;
     DrawWhisker(F, Wm.StarCX[L], Wm.StarCY[L], TX, TY, Selected);
-    W := TextWidth(It.Text) + 8;
+    W := TextWidthUtf8(It.Text) + 8;
     if TX > Wm.StarCX[L] then X1 := TX else X1 := TX - W;
     Y1 := TY - 7;
     X2 := X1 + W;
@@ -3938,12 +4242,12 @@ begin
     if Selected then
     begin
       FillRect(F, X1, Y1, X2, Y2, PatBlack);
-      DrawText(F, X1 + 4, Y1 + 3, It.Text, False);
+      DrawTextUtf8(F, X1 + 4, Y1 + 3, It.Text, False);
     end
     else
     begin
       FillRect(F, X1, Y1, X2, Y2, PatWhite);
-      DrawText(F, X1 + 4, Y1 + 3, It.Text, True);
+      DrawTextUtf8(F, X1 + 4, Y1 + 3, It.Text, True);
     end;
   end;
   DrawNose(F, Wm.StarCX[L], Wm.StarCY[L]);
@@ -4042,6 +4346,61 @@ begin
     RemoveWindow(Wm, I, Damage);
     Wm.DedicationId := 0;
   end;
+end;
+
+procedure WmPowerAsk(var Wm: TWm; Cmd: LongInt; var Damage: TRegion);
+var
+  Cancel: LongInt;
+  Question, Title: string;
+begin
+  if RaiseIfOpen(Wm, Wm.PowerId, Damage) then
+    Exit;
+  Wm.PowerCmd := Cmd;
+  if Cmd = cmPowerOff then
+  begin
+    Title := 'Вимкнути';
+    Question := 'Вимкнути комп''ютер?';
+  end
+  else
+  begin
+    Title := 'Перезавантажити';
+    Question := 'Перезавантажити комп''ютер?';
+  end;
+  DlgInit(Wm.PowerDlg);
+  Wm.PowerDlg.CancelCmd := 2;
+  DlgLabel(Wm.PowerDlg, 8, 6, Question);
+  DlgLabel(Wm.PowerDlg, 8, 18, 'Незбережене зникне.');
+  DlgButton(Wm.PowerDlg, 20, 34, 60, 'Так', 1, False);
+  Cancel := DlgButton(Wm.PowerDlg, 88, 34, 60, 'Скасувати', 2, True);
+  Wm.PowerDlg.Focus := Cancel;
+  OpenDlgWindow(Wm, 168, 52, @Wm.PowerDlg, Title, Wm.PowerId, Damage);
+end;
+
+procedure WmPowerTake(var Wm: TWm; var Damage: TRegion);
+var
+  I, R: LongInt;
+  Action: TOsPowerAction;
+  Message: string;
+begin
+  I := WinIndexById(Wm, Wm.PowerId);
+  if I < 0 then
+  begin
+    Wm.PowerId := 0;
+    Exit;
+  end;
+  R := DlgTakeResult(Wm.PowerDlg);
+  if R < 0 then
+    Exit;
+  RemoveWindow(Wm, I, Damage);
+  Wm.PowerId := 0;
+  if R <> 1 then
+    Exit;
+  if Wm.PowerCmd = cmPowerOff then
+    Action := osPowerShutdown
+  else
+    Action := osPowerReboot;
+  Message := '';
+  OsPowerExecute(Action, Message);   { вдалий виклик не повертається }
 end;
 
 procedure WmWishOpen(var Wm: TWm; var Damage: TRegion);
@@ -4656,7 +5015,7 @@ begin
       Exit;
     end;
     WmIconSelect(Wm, -1, Damage);           { клік по порожньому місцю знімає виділення }
-    Wm.Panning := True;     { порожнє місце столу тягнеться як «рука» }
+    Wm.Panning := True;     { порожнє місце столу тягнеться як "рука" }
     Wm.PanLX := X;
     Wm.PanLY := Y;
     Exit;
@@ -4664,17 +5023,17 @@ begin
   Win := Wm.Win[Idx];
   if not Win.Maxed then
   begin
-    { кнопка «закрити» }
+    { кнопка "закрити" }
     if (X >= Win.X + Win.W - 11) and (X < Win.X + Win.W - 4) and
        (Y >= Win.Y + 1) and (Y < Win.Y + 8) then
     begin
       { Той самий захист, що й на cmClose. Без нього хрестик губив
-        незбережену роботу, а клавіатурний шлях — ні. }
+        незбережену роботу, а клавіатурний шлях - ні. }
       if CloseAllowed(Wm, Idx, Damage) then
         RemoveWindow(Wm, Idx, Damage);
       Exit;
     end;
-    { кнопка «згорнути» }
+    { кнопка "згорнути" }
     if (X >= Win.X + Win.W - 27) and (X < Win.X + Win.W - 20) and
        (Y >= Win.Y + 1) and (Y < Win.Y + 8) then
     begin
@@ -4682,7 +5041,7 @@ begin
       MinimizeTop(Wm, Damage);
       Exit;
     end;
-    { кнопка «розгорнути» }
+    { кнопка "розгорнути" }
     if (X >= Win.X + Win.W - 19) and (X < Win.X + Win.W - 12) and
        (Y >= Win.Y + 1) and (Y < Win.Y + 8) then
     begin
@@ -4873,7 +5232,7 @@ begin
   CloseGuard := Guard;
 end;
 
-{ Чи дозволено закрити вікно Idx. Порожній гачок — дозволено. }
+{ Чи дозволено закрити вікно Idx. Порожній гачок - дозволено. }
 function CloseAllowed(var Wm: TWm; Idx: LongInt;
   var Damage: TRegion): Boolean;
 begin
@@ -4979,10 +5338,33 @@ begin
   end;
 end;
 
+{ Меню складаються раніше, ніж ядро прочитає з прошивки, чи вміє воно вимикати,
+  тож пункти живлення вмикаються тут, у мить відкриття списку. }
+procedure EnablePowerItems(var Wm: TWm; Menu: LongInt);
+var
+  I: LongInt;
+  Cap: TOsPowerCapability;
+begin
+  Cap := OsPowerCapability;
+  for I := 0 to Wm.MenuCount[Menu] - 1 do
+    with Wm.MenuItems[Menu, I] do
+      if Cmd = MiDisabled then
+      begin
+        if Cap.CanShutdown and (Text = 'Вимкнути') then
+          Cmd := cmPowerOff
+        else if Cap.CanReboot and (Text = 'Перезавантажити') then
+          Cmd := cmPowerReboot
+        else
+          Continue;
+        Hint := '';
+      end;
+end;
+
 procedure OpenDrop(var Wm: TWm; var Damage: TRegion);
 begin
   if (Wm.MenuSel < 0) or (Wm.MenuCount[Wm.MenuSel] = 0) then
     Exit;
+  EnablePowerItems(Wm, Wm.MenuSel);
   MenuDamage(Wm, Damage);
   Wm.MenuOpen := True;
   Wm.MenuItem := NextItem(Wm, Wm.MenuSel, -1, 1);
@@ -5089,7 +5471,7 @@ begin
   for I := 0 to MenuTitleCount(Wm) - 1 do
   begin
     XT := MenuTitleX(Wm, I);
-    W := TextWidth(Wm.MenuName[I]);
+    W := TextWidthUtf8(Wm.MenuName[I]);
     if (X >= XT - 3) and (X < XT + W + 3) then
     begin
       if Wm.MenuCount[I] > 0 then
@@ -5139,6 +5521,7 @@ begin
     else
     begin
       Wm.MenuSel := T;
+      EnablePowerItems(Wm, Wm.MenuSel);
       Wm.MenuOpen := True;
       Wm.MenuPress := True;
       Wm.MenuItem := -1;

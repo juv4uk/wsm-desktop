@@ -4,12 +4,12 @@
 
   Полотно це розмір, у якому живуть вікна й меню (у логічних пікселях). Масштаб це цілий множник,
   на який оболонка збільшує полотно до справжніх пікселів екрана. Обидва задає людина: інсталятор і
-  вікно «Екран», а типове полотно задається збіркою (-dVY_CANVAS_SMALL / -dVY_CANVAS_LARGE).
+  вікно "Екран", а типове полотно задається збіркою (-dVY_CANVAS_SMALL / -dVY_CANVAS_LARGE).
   Модуль чистий: ні екрана, ні файлів.
 }
 unit vy_screen;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -38,12 +38,12 @@ function ScreenDefaultCanvas: LongInt;
 procedure ScreenCfgDefault(out Cfg: TScreenCfg);
 { Найбільший цілий масштаб, при якому полотно вміщується в екран; 0, якщо не вміщується. }
 function ScreenFitScale(Canvas, ScrW, ScrH: LongInt): LongInt;
-{ Масштаб, який буде застосовано: «Авто» дає найбільший, примусовий N дає N, якщо вміщується,
+{ Масштаб, який буде застосовано: "Авто" дає найбільший, примусовий N дає N, якщо вміщується,
   інакше найбільший. 0, якщо полотно не вміщується зовсім. }
 function ScreenEffectiveScale(const Cfg: TScreenCfg; ScrW, ScrH: LongInt): LongInt;
 { Скільки секунд лишилось до повернення попереднього вигляду (вгору до цілого); 0, коли час вийшов. }
 function ScreenRevertSeconds(NowMs, DeadlineMs: Int64): LongInt;
-{ Підпис вибору масштабу для списку: «Авто», «x1» ... }
+{ Підпис вибору масштабу для списку: "Авто", "x1" ... }
 function ScaleSelName(Sel: LongInt): string;
 
 implementation

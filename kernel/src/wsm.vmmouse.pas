@@ -6,7 +6,7 @@
 }
 unit wsm.vmmouse;
 
-{$mode objfpc}{$J-}
+{$mode objfpc}{$J-}{$CODEPAGE UTF8}
 {$asmmode intel}
 
 interface
@@ -18,6 +18,10 @@ type
   end;
 
 function WsmVmMouseInit: Boolean;
+{ Чи є абсолютна миша взагалі (навіть коли її вимкнено). }
+function WsmVmMousePresent: Boolean;
+{ False: віддати мишу PS/2 (відносні рухи, хост її захоплює); True: повернути абсолютну. }
+procedure WsmVmMouseSetAbsolute(Absolute: Boolean);
 function WsmVmMouseRead(out Packet: TWsmVmMousePacket): Boolean;
 
 implementation
@@ -32,6 +36,7 @@ const
   ReadId = LongWord($45414552);
   RequestAbsolute = LongWord($53424152);
   Version = LongWord($3442554A);
+  RequestDisable = LongWord($000000F5);
 
 type
   TRegs = record
@@ -40,6 +45,7 @@ type
 
 var
   Active: Boolean = False;
+  Present: Boolean = False;
 
 procedure Backdoor(Command, Param: LongWord; out R: TRegs);
 var
@@ -80,7 +86,28 @@ begin
     Exit(False);
   Backdoor(CmdCommand, RequestAbsolute, R);
   Active := True;
+  Present := True;
   Result := True;
+end;
+
+function WsmVmMousePresent: Boolean;
+begin
+  Result := Present;
+end;
+
+procedure WsmVmMouseSetAbsolute(Absolute: Boolean);
+var
+  R: TRegs;
+begin
+  if (not Present) or (Absolute = Active) then
+    Exit;
+  if Absolute then
+    WsmVmMouseInit
+  else
+  begin
+    Backdoor(CmdCommand, RequestDisable, R);
+    Active := False;
+  end;
 end;
 
 function WsmVmMouseRead(out Packet: TWsmVmMousePacket): Boolean;

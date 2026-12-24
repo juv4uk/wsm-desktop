@@ -5,12 +5,12 @@
   Вузол посилається на вихідний текст через напіввідкритий span [Start, End).
   Текст не копіюється, рядки й динамічна пам'ять не потрібні.
 
-  Дерево — це first-child / next-sibling. Parent зберігається явно,
+  Дерево - це first-child / next-sibling. Parent зберігається явно,
   щоб перевіряти єдиного власника вузла та відкидати цикли.
 }
 unit kistochka_ast;
 
-{$mode objfpc}{$H-}{$J-}
+{$mode fpc}{$H-}{$J-}{$CODEPAGE UTF8}
 
 interface
 
@@ -24,6 +24,7 @@ const
   KISTOCHKA_ROUTINE_FORWARD = 32;     { forward; тіло далі в цьому ж модулі }
   KISTOCHKA_ROUTINE_EXTERNAL = 16;    { external name '...': тіла нема }
   KISTOCHKA_ROUTINE_EXPORT = 8;       { public/export name '...': символ для лінкера }
+  KISTOCHKA_ROUTINE_PUBLIC_NAME = 64; { public name '...': явне ELF-ім'я }
   { Value вузла akParameter: параметр без типу (var X, const X, out X). }
   KISTOCHKA_PARAM_UNTYPED = 1;
   { Value вузла akVariableDeclaration: змінна з export/public name. }
@@ -81,10 +82,13 @@ type
     akAssemblerStatement,
     akSetType,
     akSetLiteral,
-    { try ... finally ... end: тіло й блок «нарешті» — по два нащадки-блоки. }
+    { try ... finally ... end: тіло й блок "нарешті" - по два нащадки-блоки. }
     akTryFinallyStatement,
     akBreakStatement,
-    akContinueStatement
+    akContinueStatement,
+    { `property Name: Type read Field;` у записі. Нащадки: ім'я властивості
+      (akIdentifier), тип, ім'я поля-основи (akIdentifier). }
+    akPropertyDeclaration
   );
 
   TAstError = (
@@ -110,6 +114,8 @@ type
     OperatorCode: LongInt;
     { Semantic binding for identifier leaves; -1 = unresolved, -2 = intrinsic. }
     ResolvedSymbolId: LongInt;
+    { Source span of the string literal in `public name '...'`, or -1/0. }
+    ExportNameOffset, ExportNameLength: LongInt;
   end;
 
   PAstArena = ^TAstArena;
@@ -133,9 +139,12 @@ function AstValidate(const Arena: TAstArena): Boolean;
 
 implementation
 
-function IsValidNodeId(const Arena: TAstArena; NodeId: TAstNodeId): Boolean;
+type
+  PAstNode = ^TAstNode;
+
+function IsValidNodeId(const Arena: TAstArena; NodeId: TAstNodeId): Boolean; inline;
 begin
-  Result := (NodeId >= 0) and (NodeId < Arena.Count);
+  IsValidNodeId := (NodeId >= 0) and (NodeId < Arena.Count);
 end;
 
 procedure SetAstError(var Arena: TAstArena; Error: TAstError);
@@ -151,7 +160,7 @@ begin
     IsValidNodeId, AstAppendChild і AstValidate. Тому обнулення всіх
     KISTOCHKA_AST_MAX_NODES вузлів було сталою роботою на кожен файл, що не
     залежала від його розміру. Kind тут не обнулявся й раніше, тож
-    «порожній вузол» ніколи не був контрактом цього модуля. }
+    "порожній вузол" ніколи не був контрактом цього модуля. }
   Arena.Count := 0;
   Arena.SourceLength := SourceLength;
   Arena.Error := aeNone;
@@ -165,8 +174,9 @@ function AstNewNode(var Arena: TAstArena; Kind: TAstNodeKind;
   OperatorCode: LongInt): TAstNodeId;
 var
   NodeId: TAstNodeId;
+  Node: PAstNode;
 begin
-  Result := KISTOCHKA_AST_NO_NODE;
+  AstNewNode := KISTOCHKA_AST_NO_NODE;
   if Arena.Error <> aeNone then
     Exit;
 
@@ -184,27 +194,33 @@ begin
   end;
 
   NodeId := Arena.Count;
-  Arena.Nodes[NodeId].Kind := Kind;
-  Arena.Nodes[NodeId].StartOffset := StartOffset;
-  Arena.Nodes[NodeId].EndOffset := EndOffset;
-  Arena.Nodes[NodeId].Parent := KISTOCHKA_AST_NO_NODE;
-  Arena.Nodes[NodeId].FirstChild := KISTOCHKA_AST_NO_NODE;
-  Arena.Nodes[NodeId].LastChild := KISTOCHKA_AST_NO_NODE;
-  Arena.Nodes[NodeId].NextSibling := KISTOCHKA_AST_NO_NODE;
-  Arena.Nodes[NodeId].Value := Value;
-  Arena.Nodes[NodeId].OperatorCode := OperatorCode;
-  Arena.Nodes[NodeId].ResolvedSymbolId := KISTOCHKA_AST_NO_RESOLVED_SYMBOL;
+  { NodeId < KISTOCHKA_AST_MAX_NODES вже перевірено вище, тож адресу вузла
+    беремо один раз, а поля пишемо через нього. }
+  Node := @Arena.Nodes[NodeId];
+  Node^.Kind := Kind;
+  Node^.StartOffset := StartOffset;
+  Node^.EndOffset := EndOffset;
+  Node^.Parent := KISTOCHKA_AST_NO_NODE;
+  Node^.FirstChild := KISTOCHKA_AST_NO_NODE;
+  Node^.LastChild := KISTOCHKA_AST_NO_NODE;
+  Node^.NextSibling := KISTOCHKA_AST_NO_NODE;
+  Node^.Value := Value;
+  Node^.OperatorCode := OperatorCode;
+  Node^.ResolvedSymbolId := KISTOCHKA_AST_NO_RESOLVED_SYMBOL;
+  Node^.ExportNameOffset := -1;
+  Node^.ExportNameLength := 0;
 
   Arena.Count := Arena.Count + 1;
-  Result := NodeId;
+  AstNewNode := NodeId;
 end;
 
 function AstAppendChild(var Arena: TAstArena; ParentId,
   ChildId: TAstNodeId): Boolean;
 var
   Ancestor, Steps, LastId: TAstNodeId;
+  ParentNode, ChildNode, LastNode: PAstNode;
 begin
-  Result := False;
+  AstAppendChild := False;
   if Arena.Error <> aeNone then
     Exit;
 
@@ -221,66 +237,95 @@ begin
     Exit;
   end;
 
-  if (Arena.Nodes[ChildId].Parent <> KISTOCHKA_AST_NO_NODE) or
-     (Arena.Nodes[ChildId].NextSibling <> KISTOCHKA_AST_NO_NODE) then
+  { FPC 3.2.2 рахує imul $0x30 і додає базу на кожне звертання
+    Arena.Nodes[X].Поле, а ці самі два-три вузли читаються нижче по кілька
+    разів: у згенерованому asm на один виклик припадало одинадцять таких
+    множень адреси. Покажчик тут нічого не міняє в поведінці - це та сама
+    адреса елемента масиву, лише порахована один раз, після того як
+    IsValidNodeId уже підтвердив обидва id. Ні порядок читань, ні набір
+    перевірок не змінилися. }
+  ParentNode := @Arena.Nodes[ParentId];
+  ChildNode := @Arena.Nodes[ChildId];
+
+  if (ChildNode^.Parent <> KISTOCHKA_AST_NO_NODE) or
+     (ChildNode^.NextSibling <> KISTOCHKA_AST_NO_NODE) then
   begin
     SetAstError(Arena, aeAlreadyAttached);
     Exit;
   end;
 
   { A child cannot be one of its parent's ancestors. }
-  Ancestor := ParentId;
-  Steps := 0;
-  while Ancestor <> KISTOCHKA_AST_NO_NODE do
+  { Обхід ланцюжка батьків потрібен лише тоді, коли в дитини вже є діти.
+    Предком можна стати тільки через AstAppendChild, а він же й виставляє
+    FirstChild, тож вузол без дітей предком бути не може, і для дерева,
+    збудованого через цей самий API, результат обходу завжди «не предок».
+    На розборі корпусу ChildId завжди свіжий (AstNewNode), тому обхід
+    пропускається цілком: раніше на кожен вузол читалася арена 3 МБ
+    навмання вгору ланцюжком, і це коштувало близько 0,2 мс на корпусі. }
+  if ChildNode^.FirstChild <> KISTOCHKA_AST_NO_NODE then
   begin
-    if not IsValidNodeId(Arena, Ancestor) or (Steps >= Arena.Count) then
+    Ancestor := ParentId;
+    Steps := 0;
+    while Ancestor <> KISTOCHKA_AST_NO_NODE do
     begin
-      SetAstError(Arena, aeCorruptTree);
-      Exit;
+      if not IsValidNodeId(Arena, Ancestor) or (Steps >= Arena.Count) then
+      begin
+        SetAstError(Arena, aeCorruptTree);
+        Exit;
+      end;
+      if Ancestor = ChildId then
+      begin
+        SetAstError(Arena, aeCycle);
+        Exit;
+      end;
+      Ancestor := Arena.Nodes[Ancestor].Parent;
+      Steps := Steps + 1;
     end;
-    if Ancestor = ChildId then
-    begin
-      SetAstError(Arena, aeCycle);
-      Exit;
-    end;
-    Ancestor := Arena.Nodes[Ancestor].Parent;
-    Steps := Steps + 1;
   end;
 
-  if Arena.Nodes[ParentId].FirstChild = KISTOCHKA_AST_NO_NODE then
+  if ParentNode^.FirstChild = KISTOCHKA_AST_NO_NODE then
   begin
-    if Arena.Nodes[ParentId].LastChild <> KISTOCHKA_AST_NO_NODE then
+    if ParentNode^.LastChild <> KISTOCHKA_AST_NO_NODE then
     begin
       SetAstError(Arena, aeCorruptTree);
       Exit;
     end;
-    Arena.Nodes[ParentId].FirstChild := ChildId;
+    ParentNode^.FirstChild := ChildId;
   end
   else
   begin
-    LastId := Arena.Nodes[ParentId].LastChild;
-    if not IsValidNodeId(Arena, LastId) or
-       (Arena.Nodes[LastId].Parent <> ParentId) or
-       (Arena.Nodes[LastId].NextSibling <> KISTOCHKA_AST_NO_NODE) then
+    LastId := ParentNode^.LastChild;
+    { Перевірку id винесено окремим if, щоб адреса вузла рахувалася лише
+      після неї: раніше це робила коротка схема or. Той самий код помилки,
+      той самий порядок перевірок. }
+    if not IsValidNodeId(Arena, LastId) then
     begin
       SetAstError(Arena, aeCorruptTree);
       Exit;
     end;
-    Arena.Nodes[LastId].NextSibling := ChildId;
+    LastNode := @Arena.Nodes[LastId];
+    if (LastNode^.Parent <> ParentId) or
+       (LastNode^.NextSibling <> KISTOCHKA_AST_NO_NODE) then
+    begin
+      SetAstError(Arena, aeCorruptTree);
+      Exit;
+    end;
+    LastNode^.NextSibling := ChildId;
   end;
 
-  Arena.Nodes[ParentId].LastChild := ChildId;
-  Arena.Nodes[ChildId].Parent := ParentId;
-  Result := True;
+  ParentNode^.LastChild := ChildId;
+  ChildNode^.Parent := ParentId;
+  AstAppendChild := True;
 end;
 
 function AstValidate(const Arena: TAstArena): Boolean;
 var
   ParentId, ChildId, LastSeen, Steps, I, Ancestor: LongInt;
+  Node: PAstNode;
   SeenChildren: array[0..KISTOCHKA_AST_MAX_NODES - 1] of Boolean;
   ParentState: array[0..KISTOCHKA_AST_MAX_NODES - 1] of Byte;
 begin
-  Result := False;
+  AstValidate := False;
   if (Arena.Error <> aeNone) or
      (Arena.Count < 0) or
      (Arena.Count > KISTOCHKA_AST_MAX_NODES) or
@@ -289,31 +334,55 @@ begin
 
   { Обнуляємо лише живі вузли 0..Count-1. Далі обидва масиви читаються
     тільки для індексів, які пройшли IsValidNodeId (тобто < Count), тож
-    хвіст 32768-елементних масивів не потрібен — а коштував він
-    65 536 записів на кожен виклик незалежно від розміру дерева. }
+    хвіст 32768-елементних масивів не потрібен - а коштував він
+    65 536 записів на кожен виклик незалежно від розміру дерева.
+    Сам обхід замінено на FillChar: False для Boolean і 0 для Byte - це
+    нульовий байт, тож заповнення дає ті самі байти, що й поштучні
+    присвоєння в циклі, і рівно для Count елементів. Цикл перераховував
+    адресу двох масивів на кожну ітерацію; FillChar робить те саме
+    блоками. Поведінка та сама: той самий діапазон, ті самі значення. }
+  FillChar(SeenChildren, Arena.Count, 0);
+  FillChar(ParentState, Arena.Count, 0);
+
+  { Адресу вузла беремо один раз на ітерацію. FPC 3.2.2 рахує
+    imul $0x30 і додає базу на кожне звертання Arena.Nodes[I].Поле, а цей
+    цикл читає те саме поле по кілька разів: у згенерованому asm усієї
+    функції було 15 таких множень, після правки лишилося 6 (решта - у
+    циклі обходу ланцюжка дітей, де адреса справді випадкова), зате
+    додалися два call на FillChar. Покажчик нічого не міняє в поведінці:
+    це та сама адреса елемента масиву, порахована один раз, і I вже в
+    межах 0..Count-1 (перевірка вище). ParentId := I лишається: далі за
+    ним іде обхід ланцюжка дітей. }
   for I := 0 to Arena.Count - 1 do
   begin
-    SeenChildren[I] := False;
-    ParentState[I] := 0;
-  end;
-
-  for I := 0 to Arena.Count - 1 do
-  begin
-    if (Arena.Nodes[I].StartOffset < 0) or
-       (Arena.Nodes[I].EndOffset < Arena.Nodes[I].StartOffset) or
-       (Arena.Nodes[I].EndOffset > Arena.SourceLength) then
+    Node := @Arena.Nodes[I];
+    if (Node^.StartOffset < 0) or
+       (Node^.EndOffset < Node^.StartOffset) or
+       (Node^.EndOffset > Arena.SourceLength) then
       Exit;
 
-    if (Arena.Nodes[I].Parent <> KISTOCHKA_AST_NO_NODE) and
-       not IsValidNodeId(Arena, Arena.Nodes[I].Parent) then
+    if Node^.ExportNameOffset = -1 then
+    begin
+      if Node^.ExportNameLength <> 0 then
+        Exit;
+    end
+    else if (Node^.Kind <> akRoutineDeclaration) or
+            (Node^.ExportNameOffset < 0) or
+            (Node^.ExportNameLength < 2) or
+            (Node^.ExportNameOffset > Arena.SourceLength -
+              Node^.ExportNameLength) then
       Exit;
 
-    if (Arena.Nodes[I].FirstChild = KISTOCHKA_AST_NO_NODE) <>
-       (Arena.Nodes[I].LastChild = KISTOCHKA_AST_NO_NODE) then
+    if (Node^.Parent <> KISTOCHKA_AST_NO_NODE) and
+       not IsValidNodeId(Arena, Node^.Parent) then
+      Exit;
+
+    if (Node^.FirstChild = KISTOCHKA_AST_NO_NODE) <>
+       (Node^.LastChild = KISTOCHKA_AST_NO_NODE) then
       Exit;
 
     ParentId := I;
-    ChildId := Arena.Nodes[ParentId].FirstChild;
+    ChildId := Node^.FirstChild;
     LastSeen := KISTOCHKA_AST_NO_NODE;
     Steps := 0;
 
@@ -330,28 +399,38 @@ begin
       Steps := Steps + 1;
     end;
 
-    if LastSeen <> Arena.Nodes[ParentId].LastChild then
+    if LastSeen <> Node^.LastChild then
       Exit;
   end;
 
   { Кожен не-корінь мусить зустрічатися рівно в одному child-chain;
-    корінь не може мати Parent або NextSibling. }
+    корінь не може мати Parent або NextSibling.
+
+    Parent-chain також мусить бути ациклічним. Стан 1 позначає поточний
+    шлях, стан 2 - уже перевірений шлях; без рекурсії.
+
+    Обидві перевірки стоять в одному проході навмисно. Раніше це були два
+    окремі цикли по всьому масиву вузлів, і кожен заново читав те саме поле
+    Parent (арена - кілька мегабайтів, тож кожен прохід - це новий обхід
+    пам'яті). Перевірки незалежні: перша читає SeenChildren і NextSibling,
+    друга - ParentState і Parent; спільного стану вони не мають, обидві лише
+    повертають False через Exit. Тому об'єднання дає той самий результат і
+    той самий порядок «перша помилка - вихід»: для кожного I спершу
+    виконується перевірка належності, потім - обхід ланцюжка батьків. }
+  { Той самий покажчик, що й у першому циклі: тут Arena.Nodes[I]
+    читався до чотирьох разів на ітерацію. }
   for I := 0 to Arena.Count - 1 do
   begin
-    if Arena.Nodes[I].Parent = KISTOCHKA_AST_NO_NODE then
+    Node := @Arena.Nodes[I];
+    if Node^.Parent = KISTOCHKA_AST_NO_NODE then
     begin
       if SeenChildren[I] or
-         (Arena.Nodes[I].NextSibling <> KISTOCHKA_AST_NO_NODE) then
+         (Node^.NextSibling <> KISTOCHKA_AST_NO_NODE) then
         Exit;
     end
     else if not SeenChildren[I] then
       Exit;
-  end;
 
-  { Parent-chain також мусить бути ациклічним. Стан 1 позначає
-    поточний шлях, стан 2 — уже перевірений шлях; без рекурсії. }
-  for I := 0 to Arena.Count - 1 do
-  begin
     if ParentState[I] = 0 then
     begin
       Ancestor := I;
@@ -376,7 +455,7 @@ begin
     end;
   end;
 
-  Result := True;
+  AstValidate := True;
 end;
 
 end.

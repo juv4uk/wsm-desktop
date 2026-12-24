@@ -1,13 +1,13 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 Vyshnia authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 { Перевіряє PBM дослідження ze16: заголовок P1, розмір 50x16, лише 0/1,
   кількість пікселів і чорнило в трьох смугах. Замінює awk у раннері. }
 program wsm_pbm_check;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
-  SysUtils, Classes;
+  SysUtils, Classes, cwstring;
 
 const
   WantW = 50;

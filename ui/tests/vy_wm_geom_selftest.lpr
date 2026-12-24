@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { Самотест vy_wm, геометрія: чи зберігається те, що передали.
 
-  Перший тест vy_wm перевіряв лише межу WinMax. Тут — що WmAdd
+  Перший тест vy_wm перевіряв лише межу WinMax. Тут - що WmAdd
   справді кладе X, Y, W, H, вид і заголовок у вікно, що два вікна
   не плутають геометрію й що задовгий заголовок не валить.
 
@@ -9,9 +9,10 @@
 
 program vy_wm_geom_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
+  {$IFDEF UNIX}cwstring,{$ENDIF}
   SysUtils, vy_wm;
 
 var
@@ -36,6 +37,9 @@ var
   Long: string;
 
 begin
+  { Внутрішній текст - UTF-8 (літерали CP65001); локаль ранера дає CP_NONE. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   if (ParamCount = 0) or (ParamStr(1) <> '--selftest') then
   begin
     WriteLn('Використання: vy_wm_geom_selftest --selftest');
@@ -85,7 +89,7 @@ begin
   WmInit(Wm, 80, 30);
   Check('вікно ширше за екран додається', WmAdd(Wm, 0, 0, 200, 100, 0, 'широке'));
   i := Wm.Count - 1;
-  WriteLn('  (інфо) W=200 на екрані 80 → W=', Wm.Win[i].W);
+  WriteLn('  (інфо) W=200 на екрані 80 -> W=', Wm.Win[i].W);
 
   WriteLn;
   WriteLn(Format('Перевірок: %d, провалів: %d', [Checks, Failures]));

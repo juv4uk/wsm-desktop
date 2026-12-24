@@ -6,7 +6,7 @@
 }
 unit wsm.pci;
 
-{$mode objfpc}{$J-}
+{$mode objfpc}{$J-}{$CODEPAGE UTF8}
 {$asmmode intel}
 
 interface
@@ -27,7 +27,7 @@ type
 procedure WsmPciEnumerate(Read32: TWsmPciRead32; var List: array of TWsmPciDevice;
   out Stored, Total: LongInt);
 
-{ Адреса для порту CF8 (механізм доступу №1). }
+{ Адреса для порту CF8 (механізм доступу N1). }
 function WsmPciAddress(Bus, Dev, Func, Offset: LongWord): LongWord;
 
 {$IFDEF CPUX86_64}

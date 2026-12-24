@@ -1,13 +1,13 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 Vyshnia authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 { Самотест bazar_narinfo: перекодування SHA-256 у Nix base32.
-  Два опубліковані вектори — порожній рядок і «abc» — плюс інваріанти. }
+  Два опубліковані вектори - порожній рядок і "abc" - плюс інваріанти. }
 program bazar_narinfo_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
-  SysUtils, bazar_narinfo;
+  SysUtils, bazar_narinfo, cwstring, wsm_utf8_locale;
 
 const
   Nix32Alphabet = '0123456789abcdfghijklmnpqrsvwxyz';
@@ -51,7 +51,7 @@ begin
 
   { 2. Довжина завжди 52 для 256 бітів. }
   Out32 := NarInfoHashNixBase32(EmptySha256);
-  Check(Length(Out32) = 52, 'довжина Nix32 — 52 символи');
+  Check(Length(Out32) = 52, 'довжина Nix32 - 52 символи');
 
   { 3. Алфавіт без e, o, u, t. }
   Check(OnlyNixChars(Out32), 'усі символи з алфавіту Nix32');
@@ -59,10 +59,10 @@ begin
   Check(Pos('o', Out32) = 0, 'літери o немає');
 
   { 4. Некоректний вхід дає порожній рядок, а не сміття. }
-  Check(NarInfoHashNixBase32('') = '', 'порожній вхід → порожній результат');
-  Check(NarInfoHashNixBase32('abc') = '', 'короткий вхід → порожній результат');
+  Check(NarInfoHashNixBase32('') = '', 'порожній вхід -> порожній результат');
+  Check(NarInfoHashNixBase32('abc') = '', 'короткий вхід -> порожній результат');
   Check(NarInfoHashNixBase32(StringOfChar('z', 64)) = '',
-        'нешістнадцятковий вхід → порожній результат');
+        'нешістнадцятковий вхід -> порожній результат');
 
   { 5. Детермінованість. }
   Check(NarInfoHashNixBase32(AbcSha256) = NarInfoHashNixBase32(AbcSha256),

@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { cdecl із записом за значенням: наша розкладка передає такий параметр
   інакше, ніж System V, тож Кісточка мусить відмовити, а не зібрати мовчки. }
-{$mode objfpc}{$H-}
+{$mode fpc}{$H-}
 program refuse_cdecl_record;
 
 type

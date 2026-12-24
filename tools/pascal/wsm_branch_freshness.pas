@@ -1,10 +1,10 @@
 (* SPDX-License-Identifier: LicenseRef-VOLNOSTI *)
 program wsm_branch_freshness;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
-  Classes, SysUtils, Process;
+  Classes, SysUtils, Process, cwstring;
 
 function RunGit(const Root: string; const Args: array of string): string;
 var
@@ -178,12 +178,12 @@ begin
   Total := 0;
   Failures := 0;
   Randomize;
-  WriteLn('WSM branch freshness — FPC self-test');
+  WriteLn('WSM branch freshness - FPC self-test');
   try
     Check('нульове відставання', Pos('up to date', Verdict(0, 5, 20)) > 0, Total, Failures);
     Check('відставання в межах порогу',
       Pos('rebase before', Verdict(5, 1, 20)) > 0, Total, Failures);
-    Check('точно на м’якій межі',
+    Check('точно на м''якій межі',
       Pos('rebase before', Verdict(20, 0, 20)) > 0, Total, Failures);
     Check('відставання понад поріг',
       Pos('will conflict', Verdict(21, 0, 20)) > 0, Total, Failures);

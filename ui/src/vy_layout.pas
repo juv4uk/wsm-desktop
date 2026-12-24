@@ -6,12 +6,12 @@
   в будь-якій розкладці, а друкований текст залежить від поточної розкладки.
 
   Розкладки: 0 США (ENG), 1 українська стандартна ЙЦУКЕН (УКР). Перемикає Alt+Shift
-  (рішення власника 2026-12-14): подія kLayout. Шрифт «Вишнева» має лише літери української
-  абетки, тому апостроф стоїть на клавіші з тильдою як звичайний ', а № не підтримано (Shift+3 дає #).
+  (рішення власника 2026-12-14): подія kLayout. Шрифт "Вишнева" має лише літери української
+  абетки, тому апостроф стоїть на клавіші з тильдою як звичайний ', а N не підтримано (Shift+3 дає #).
 }
 unit vy_layout;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -29,13 +29,14 @@ procedure LayoutToggle;                           { наступна розкл�
   '' якщо клавіша нічого не друкує (або тримають Ctrl чи Alt). }
 function KeyText(Layout, Key, Mods: LongInt): string;
 { Байт, яким цей один символ видно в сітці fp (кирилиця це слоти драйвера, ASCII лишається);
-  0, якщо символа там немає. }
+  0, якщо символа там немає. Саме байт, а не кодова точка: клітинка терміналу байтова,
+  а таблиця слотів vyshnia_drv описана байтами KOI8-U. }
 function FpByteOfText(const S: string): LongInt;
 
 implementation
 
 uses
-  vy_events;
+  vy_events, vy_text;
 
 const
   UkLower: array[0..25] of string = ('ф', 'и', 'с', 'в', 'у', 'а', 'п', 'р', 'ш', 'о', 'л', 'д', 'ь',
@@ -80,7 +81,7 @@ begin
   if (Mods and (modCtrl or modAlt or modSuper)) <> 0 then
     Exit;
   { Невідома розкладка не має друкувати літери: без цієї перевірки
-    будь-який індекс, крім LayoutUk, мовчки працював як US — та сама
+    будь-який індекс, крім LayoutUk, мовчки працював як US - та сама
     вада, що була в LayoutName. }
   if (Layout <> LayoutUs) and (Layout <> LayoutUk) then
     Exit;
@@ -120,42 +121,48 @@ begin
   end;
 end;
 
-function Utf8Len(const S: string; I: LongInt): LongInt;
-begin
-  if (Ord(S[I]) and $80) = 0 then Result := 1
-  else if (Ord(S[I]) and $E0) = $C0 then Result := 2
-  else if (Ord(S[I]) and $F0) = $E0 then Result := 3
-  else Result := 4;
-end;
-
 function FpByteOfText(const S: string): LongInt;
 var
-  N, I, Idx: LongInt;
+  P, N, Idx: LongInt;
+  Cp: LongInt;
   A: string;
 begin
   Result := 0;
-  if S = '' then
-    Exit;
-  N := Utf8Len(S, 1);
-  if N <> Length(S) then
-    Exit;                         { лише один символ }
-  if N = 1 then
-    Exit(Ord(S[1]));
+  { Текст тепер UTF-8: літера - це одна кодова точка на два-три байти. Беремо
+    рівно одну кодову точку з S і шукаємо її НОМЕР серед кодових точок
+    FpUpper + FpLower. Байтовий Length(S) = 1 і байтовий Pos(S, A) тут не
+    годяться: кирилична літера в UTF-8 - це 2 байти, тож перше завжди давало
+    0, а друге давало б байтовий зсув замість номера літери. }
+  if Length(S) = 0 then
+    Exit;                         { порожній рядок - не символ }
+  P := 1;
+  Cp := NextCodePoint(S, P);
+  if P <= Length(S) then
+    Exit;                         { більше ніж один символ }
+  if Cp < $80 then
+    Exit(Cp);                     { ASCII: байт і кодова точка збігаються }
   { слоти: 0x80..0xAF, 0xE0..0xEF, 0xF4..0xF7 для великих, потім малих літер }
-  I := 1;
-  Idx := 0;
   A := FpUpper + FpLower;
-  while I <= Length(A) do
+  Idx := -1;
+  N := 0;
+  P := 1;
+  while P <= Length(A) do
   begin
-    if Copy(A, I, Utf8Len(A, I)) = S then
+    if NextCodePoint(A, P) = Cp then
     begin
-      if Idx < 48 then Exit($80 + Idx)
-      else if Idx < 64 then Exit($E0 + Idx - 48)
-      else Exit($F4 + Idx - 64);
+      Idx := N;
+      Break;
     end;
-    Inc(I, Utf8Len(A, I));
-    Inc(Idx);
+    Inc(N);
   end;
+  if Idx < 0 then
+    Exit;                         { літери немає в таблиці слотів }
+  if Idx < 48 then
+    Result := $80 + Idx
+  else if Idx < 64 then
+    Result := $E0 + Idx - 48
+  else
+    Result := $F4 + Idx - 64;
 end;
 
 end.

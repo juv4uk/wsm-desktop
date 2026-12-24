@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 {
-  Самотест читача «Комори» (P1, ADR 0044).
+  Самотест читача "Комори" (P1, ADR 0044).
 
   Образ збирає wsm_komora_build (окремий код розкладки), читає wsm_komora_read.
   Головна властивість: читач віддає правильні дані або помилку, ніколи хибні.
@@ -10,12 +10,12 @@
   KOMORA_FUZZ_STRIDE=n задає крок фаззу (типово 12; 1 = кожен байт; перші 256 байтів кожного блока завжди повністю).
   Окрім того: збій читання на кожній позиції, торн-коміт, конфлікт слотів, межі.
 }
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 program wsm_komora_selftest;
 
 uses
   SysUtils, wsm_sha256, wsm_komora_types, wsm_komora_read, wsm_komora_build,
-  wsm_komora_walk, wsm_komora_fixture;
+  wsm_komora_walk, wsm_komora_fixture, cwstring;
 
 var
   Total, Failed: LongInt;
@@ -234,7 +234,7 @@ begin
   Rc := KmOpen(V, @MemRead, nil, B.Total);
   Check('KmOpen: чинний том', Rc = KmOk);
   Check('чинне покоління 3', V.Slot.Generation = 3);
-  Check('12 чинних слотів (3 покоління × 4 мітки)', V.ValidSlots = 12);
+  Check('12 чинних слотів (3 покоління x 4 мітки)', V.ValidSlots = 12);
   Check('NextFree збігається зі збирачем', V.Slot.NextFree = B.NextFree);
 
   Rc := KmRingCount(V, Cnt);
@@ -440,7 +440,7 @@ begin
     Attach(B);
     KmOpen(V, @MemRead, nil, B.Total);
     KmIndexLookup(V, KbKey(1), Root);
-    Check('ім''я №' + IntToStr(I) + ' (a/b, .., .) відхиляється: Corrupt',
+    Check('ім''я N' + IntToStr(I) + ' (a/b, .., .) відхиляється: Corrupt',
       KmDirEach(V, Root, @NoopVisit, nil) = KmErrCorrupt);
     B.Free;
   end;
@@ -463,7 +463,7 @@ begin
     CommitGen(B, 'third');
     Attach(B);
     Text := FullWalk(V, B.Total, Err);
-    Check('порушення №' + IntToStr(I) + ' відхилено читачем (' + StrPas(KmErrorName(Err)) + ')',
+    Check('порушення N' + IntToStr(I) + ' відхилено читачем (' + StrPas(KmErrorName(Err)) + ')',
       Err <> KmOk);
     B.Free;
   end;

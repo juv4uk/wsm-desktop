@@ -1,8 +1,8 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Виклик підпрограми, чий заголовок у interface, а тіло — нижче в тому
+{ Виклик підпрограми, чий заголовок у interface, а тіло - нижче в тому
   самому unit. Прохід заголовків реєструє його до генерації тіл.
   5 + 7 + 2*4 = 20, інакше Halt(1). }
-{$mode objfpc}{$H-}
+{$mode fpc}{$CODEPAGE UTF8}{$H-}
 program kernel_call_below;
 
 uses kmod_call_below;

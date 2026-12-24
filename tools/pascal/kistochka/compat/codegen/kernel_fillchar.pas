@@ -1,9 +1,9 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ FillChar(X, Count, Value) — вбудована процедура заповнення пам'яті.
+{ FillChar(X, Count, Value) - вбудована процедура заповнення пам'яті.
   Ядро вживає її при ініціалізації структур (wsm.kheap, рядок 164).
-  rep stosb: rdi — адреса, rcx — лічильник, al — значення.
+  rep stosb: rdi - адреса, rcx - лічильник, al - значення.
   Кожен крок звіряється з FPC тим самим кодом виходу. }
-{$mode objfpc}{$H-}
+{$mode fpc}{$CODEPAGE UTF8}{$H-}
 program kernel_fillchar;
 
 var
@@ -35,7 +35,7 @@ begin
   if Wide[0] <> 9 then Code := Code + 64;
   if Wide[31] <> 9 then Code := Code + 128;
 
-  { нуль байтів — нічого не робить }
+  { нуль байтів - нічого не робить }
   FillChar(Buf, 0, 5);
   if Buf[0] <> 0 then Code := Code + 256;
 

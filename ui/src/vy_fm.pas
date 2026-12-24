@@ -7,12 +7,12 @@
 
   Безпека за замовчуванням: жодна дія не виконується без підтвердження (Request, потім
   Confirm); існуючі файли ніколи не перезаписуються (конфлікти пропускаються й
-  рахуються); «видалити» це переміщення в Кошик; кожну дію можна скасувати (Undo).
+  рахуються); "видалити" це переміщення в Кошик; кожну дію можна скасувати (Undo).
   Ідея двох панелей належить класичним менеджерам; код написано з нуля.
 }
 unit vy_fm;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -61,7 +61,16 @@ type
     function FreeBytes: Int64; virtual;
   end;
 
-  { Файлова система в пам'яті для перевірок. }
+  { Читач вмісту з-поза пам'яті (ядро: файли «Комори»). '' або опис помилки. }
+  TMemFsRead = function(const P: string; Max: LongInt; out Text: string): string;
+
+  { Запис змін поза пам'яттю; False, якщо не вдалося - тоді й у пам'яті нічого
+    не міняється. Move отримує і теку з усім вмістом, Copy - лише файл. }
+  TMemFsPath = function(const P: string): Boolean;
+  TMemFsPair = function(const Src, Dst: string): Boolean;
+
+  { Файлова система в пам'яті для перевірок. З Locked і OnRead — показ файлів, що
+    лежать деінде: список тут, вміст віддає читач. }
   TMemFs = class(TFs)
   private
     FPath: array of string;
@@ -70,9 +79,18 @@ type
     function Find(const P: string): LongInt;
     procedure Put(const P: string; ADir: Boolean; ASize: Int64);
   public
+    Locked: Boolean;          { лише читання: Командер не пропонує дій }
+    OnRead: TMemFsRead;       { nil = демонстраційний вміст }
+    OnRemove: TMemFsPath;     { nil = зміни лишаються тільки в пам'яті }
+    OnMove: TMemFsPair;
+    OnCopy: TMemFsPair;
+    OnMkDir: TMemFsPath;
     constructor Create;
+    function ReadOnly: Boolean; override;
     procedure AddFile(const P: string; ASize: Int64);
     procedure AddDir(const P: string);
+    { Додає файл або оновлює розмір наявного. }
+    procedure SetFile(const P: string; ASize: Int64);
     function ReadHead(const P: string; Max: LongInt; out Text: string): string; override;
     function List(const Dir: string; out E: TEntryArray): Boolean; override;
     function Exists(const P: string): Boolean; override;
@@ -86,7 +104,7 @@ type
 
   TPanel = record
     Path: string;
-    E: TEntryArray;       { E[0] це «..», якщо шлях не корінь }
+    E: TEntryArray;       { E[0] це "..", якщо шлях не корінь }
     Count: LongInt;
     Cursor, Top: LongInt;
     Marked: array[0..EntryMax - 1] of Boolean;
@@ -131,10 +149,10 @@ type
     LastPurged: LongInt;
     LastPurgedBytes: Int64;
     { Повідомлення про останню дію, вже словами й повністю.
-      Порожній рядок — сказати нічого не треба. }
+      Порожній рядок - сказати нічого не треба. }
     LastFailText: TFmShort;
     TrashCount: LongInt;
-    TrashSeq: LongInt;                { номер останнього видалення: «найстаріше першим» }
+    TrashSeq: LongInt;                { номер останнього видалення: "найстаріше першим" }
     TrashLogN: LongInt;
     TrashLogPath: array[0..TrashLogMax - 1] of string;
     TrashLogSeq: array[0..TrashLogMax - 1] of LongInt;
@@ -143,7 +161,7 @@ type
     { Перегляд файла (лише читання): замість панелей показується текст. }
     Viewing: Boolean;
     ViewTitle: string;
-    ViewNote: string;           { «двійковий файл», «показано перші 64 К», помилка або '' }
+    ViewNote: string;           { "двійковий файл", "показано перші 64 К", помилка або '' }
     ViewLine: array of string;
     ViewTop, ViewRows: LongInt;
     constructor Create(AFs: TFs);
@@ -155,7 +173,7 @@ type
     procedure Move(P, Delta: LongInt);
     procedure Home(P: LongInt);
     procedure EndKey(P: LongInt);
-    procedure Enter(P: LongInt);        { у каталог або нагору через «..»; на файлі відкриває перегляд }
+    procedure Enter(P: LongInt);        { у каталог або нагору через ".."; на файлі відкриває перегляд }
     procedure OpenView(P: LongInt);
     procedure CloseView;
     procedure Up(P: LongInt);           { на рівень вище }
@@ -180,19 +198,19 @@ function BaseName(const P: string): string;
 { Тип піктограми для елемента каталогу; розширення визначає лише візуальну категорію. }
 function CommanderEntryIcon(const E: TEntry): LongInt;
 
-{ Підсумок останньої дії людською мовою. Порожній рядок — сказати
+{ Підсумок останньої дії людською мовою. Порожній рядок - сказати
   нічого не треба. Раніше лічильники й причина збою існували, але до
   екрана не доходили. }
 function FmStatusLine(const C: TCommander): TFmShort;
 
 { Чи порожня тека на панелі.
 
-  «..» — це запис батьківської теки, а не вміст, тож тека з самим лише
-  «..» порожня. Без цієї різниці людина бачила «1 ел.» і не розуміла,
+  ".." - це запис батьківської теки, а не вміст, тож тека з самим лише
+  ".." порожня. Без цієї різниці людина бачила "1 ел." і не розуміла,
   що насправді нічого немає. }
 function PanelIsEmpty(const P: TPanel): Boolean;
 
-{ Те саме, але з готових значень — щоб підсумок можна було перевірити
+{ Те саме, але з готових значень - щоб підсумок можна було перевірити
   селфтестом, не створюючи файлову систему заради трьох полів. }
 function FmStatusLineOf(const FailText: TFmShort; Done, Skipped: LongInt): TFmShort;
 { Налаштування смітника за замовчуванням для нових Командерів (читає й пише vy_settings). }
@@ -303,9 +321,16 @@ begin
   Result := '';
   if (Find(P) < 0) or IsDir(P) then
     Exit('немає такого файла');
+  if Assigned(OnRead) then
+    Exit(OnRead(P, Max, Text));
   Text := 'Демонстраційний файл ' + P + #10 + 'Вміст у пам''яті не зберігається.' + #10 + 'Їжак, ґанок, єнот, щука, юшка, яблуко.' + #10;
   if Length(Text) > Max then
     SetLength(Text, Max);
+end;
+
+function TMemFs.ReadOnly: Boolean;
+begin
+  Result := Locked;
 end;
 
 constructor TMemFs.Create;
@@ -346,6 +371,17 @@ procedure TMemFs.AddFile(const P: string; ASize: Int64);
 begin
   if Find(P) < 0 then
     Put(P, False, ASize);
+end;
+
+procedure TMemFs.SetFile(const P: string; ASize: Int64);
+var
+  I: LongInt;
+begin
+  I := Find(P);
+  if I < 0 then
+    AddFile(P, ASize)
+  else
+    FSize[I] := ASize;
 end;
 
 procedure TMemFs.AddDir(const P: string);
@@ -396,6 +432,8 @@ function TMemFs.MakeDir(const P: string): Boolean;
 begin
   if Exists(P) or (not IsDir(ParentPath(P))) then
     Exit(False);
+  if Assigned(OnMkDir) and not OnMkDir(P) then
+    Exit(False);
   Put(P, True, 0);
   Result := True;
 end;
@@ -425,7 +463,19 @@ begin
   end;
   for N := 0 to High(Old) do
     if (Old[N] = Src) or (System.Copy(Old[N], 1, Length(Src) + 1) = Src + '/') then
+    begin
+      { Записуємо по одному: теки перед вмістом, бо вони додані раніше. }
+      if OldDir[N] then
+      begin
+        if Assigned(OnMkDir) and
+           not OnMkDir(Dst + System.Copy(Old[N], Length(Src) + 1, Length(Old[N]))) then
+          Exit;
+      end
+      else if Assigned(OnCopy) and
+         not OnCopy(Old[N], Dst + System.Copy(Old[N], Length(Src) + 1, Length(Old[N]))) then
+        Exit;
       Put(Dst + System.Copy(Old[N], Length(Src) + 1, Length(Old[N])), OldDir[N], OldSize[N]);
+    end;
   Result := True;
 end;
 
@@ -438,6 +488,8 @@ begin
   if (I <= 0) or Exists(Dst) or (not IsDir(ParentPath(Dst))) then
     Exit;
   if FDir[I] and ((Dst = Src) or (System.Copy(Dst, 1, Length(Src) + 1) = Src + '/')) then
+    Exit;
+  if Assigned(OnMove) and not OnMove(Src, Dst) then
     Exit;
   for N := 1 to High(FPath) do
     if (FPath[N] = Src) or (System.Copy(FPath[N], 1, Length(Src) + 1) = Src + '/') then
@@ -457,6 +509,8 @@ begin
     for N := 1 to High(FPath) do
       if ParentPath(FPath[N]) = P then
         Exit;                  { непорожній каталог не видаляється }
+  if Assigned(OnRemove) and not OnRemove(P) then
+    Exit;
   for N := I to High(FPath) - 1 do
   begin
     FPath[N] := FPath[N + 1];
@@ -471,11 +525,51 @@ end;
 
 { ---- Командер ---- }
 
+{ Велика кирилична літера KOI8-U -> мала: регістр не має важити в порядку. }
+function Koi8UFold(Cp: LongInt): LongInt;
+begin
+  if (Cp >= $0410) and (Cp <= $042F) then
+    Exit(Cp + $20);
+  case Cp of
+    $0490: Result := $0491;       { Ґ -> ґ }
+    $0401: Result := $0451;       { Ё -> ё }
+    $0404: Result := $0454;       { Є -> є }
+    $0406: Result := $0456;       { І -> і }
+    $0407: Result := $0457;       { Ї -> ї }
+  else
+    Result := Cp;
+  end;
+end;
+
+{ Порядок назв за абеткою, а не за байтами: у KOI8-U байт 0xDA ("з") стоїть
+  вище за 0xCC ("л"), тому дослівне порівняння байтів дає безлад. Текст
+  тепер UTF-8, тож байт - це вже не літера: кирилична літера займає два
+  байти, і порівняння байтів дало б довільний порядок. Порівнюємо кодові
+  точки, а байти лишаються лише форматом зберігання. }
+function Koi8ULess(const A, B: string): Boolean;
+var
+  Pa, Pb: LongInt;
+  Ca, Cb: LongInt;
+begin
+  Pa := 1;
+  Pb := 1;
+  while (Pa <= Length(A)) and (Pb <= Length(B)) do
+  begin
+    Ca := Koi8UFold(NextCodePoint(A, Pa));
+    Cb := Koi8UFold(NextCodePoint(B, Pb));
+    if Ca <> Cb then
+      Exit(Ca < Cb);
+  end;
+  { Спільний початок збігся: коротший рядок іде першим. Обидва вичерпані -
+    рядки рівні. }
+  Result := (Pa > Length(A)) and (Pb <= Length(B));
+end;
+
 function LessEntry(const A, B: TEntry): Boolean;
 begin
   if A.IsDir <> B.IsDir then
     Exit(A.IsDir);
-  Result := OsLowerCase(A.Name) < OsLowerCase(B.Name);
+  Result := Koi8ULess(A.Name, B.Name);
 end;
 
 { Розширення з крапкою; без SysUtils. }
@@ -679,42 +773,39 @@ begin
     OpenView(P);
 end;
 
-{ Робить із байтів придатний до показу UTF-8: хибні послідовності й керівні символи стають «?»
-  чи «·». Нуль (двійковий вміст) відстежує OpenView. }
-function CleanUtf8(const S: string): string;
+{ Прибирає з байтів те, що зіпсувало б екран: табуляція стає чотирма
+  проміжками, керівні символи - "*". Байти старші за 127 лишаються собою.
+  Рядок заповнюється байтами на місці: приклеювання по одному символу просить
+  перетворення кодувань, а в ядрі його нема, і кожна літера ставала б "?".
+  Нуль (двійковий вміст) відстежує OpenView. }
+function CleanKoi8U(const S: string): string;
 var
   I, N, K: LongInt;
   C: Byte;
 begin
-  Result := '';
-  I := 1;
-  while I <= Length(S) do
+  N := Length(S);
+  for I := 1 to Length(S) do
+    if S[I] = #9 then
+      Inc(N, 3);
+  SetLength(Result, N);
+  K := 0;
+  for I := 1 to Length(S) do
   begin
     C := Ord(S[I]);
     if C = 9 then
-      Result := Result + '    '
-    else if (C < 32) or (C = 127) then
-      Result := Result + '·'
-    else if C < 128 then
-      Result := Result + Chr(C)
+      for N := 1 to 4 do
+      begin
+        Inc(K);
+        Result[K] := ' ';
+      end
     else
     begin
-      if (C and $E0) = $C0 then N := 1
-      else if (C and $F0) = $E0 then N := 2
-      else if (C and $F8) = $F0 then N := 3
-      else N := -1;
-      K := 1;
-      while (N > 0) and (K <= N) and (I + K <= Length(S)) and ((Ord(S[I + K]) and $C0) = $80) do
-        Inc(K);
-      if (N > 0) and (K = N + 1) then
-      begin
-        Result := Result + Copy(S, I, N + 1);
-        Inc(I, N);
-      end
+      Inc(K);
+      if (C < 32) or (C = 127) then
+        Result[K] := '*'
       else
-        Result := Result + '?';
+        Result[K] := S[I];
     end;
-    Inc(I);
   end;
 end;
 
@@ -758,7 +849,7 @@ begin
         if N >= ViewLines then
           Break;
         SetLength(ViewLine, N + 1);
-        ViewLine[N] := CleanUtf8(Line);
+        ViewLine[N] := CleanKoi8U(Line);
         Inc(N);
       end;
       Start := I + 1;
@@ -975,7 +1066,7 @@ begin
     Result := Result + TreeBytes(C.Fs, C.Pend.Src[I]);
 end;
 
-{ Копіювання й перенесення виконуються разом «все або нічого» (vy_transfer):
+{ Копіювання й перенесення виконуються разом "все або нічого" (vy_transfer):
   предмети, чиї імена в цілі вже зайняті, пропускаються наперед, як і раніше,
   решта йде одним пакетом; збій на будь-якому з них прибирає зроблене. }
 procedure ConfirmTransfer(C: TCommander; var B: TUndoBatch);
@@ -1004,7 +1095,7 @@ begin
   if C.Pend.Kind = opCopy then
   begin
     Mode := tmCopy;
-    { Копія займає місце: якщо система знає вільне, перевіряємо, а коли бракує —
+    { Копія займає місце: якщо система знає вільне, перевіряємо, а коли бракує -
       за політикою спорожнюємо смітник (найстаріше першим). }
     Free := C.Fs.FreeBytes;
     if Free >= 0 then
@@ -1108,7 +1199,7 @@ begin
     end;
   end;
   if (Pend.Kind = opDelete) and (TrashMode = Ord(tpLimit)) then
-    EnforceTrash(Self, BatchStart, 0, -1);   { щойно видалене лишаємо для «Скасувати» }
+    EnforceTrash(Self, BatchStart, 0, -1);   { щойно видалене лишаємо для "Скасувати" }
   PushUndo(Self, B);
   Cancel;
   Reload(0);
@@ -1200,7 +1291,7 @@ end;
 
 procedure DrawOnePanel(var F: TFrame; X, Y, W, H: LongInt; var P: TPanel; Active: Boolean);
 var
-  Rows, I, RowY, Idx, Icon, RowH: LongInt;
+  Rows, I, RowY, Idx, RowH: LongInt;
   Plus: string;
   S, Sz: string;
   InverseIcon, UseGlyphs: Boolean;
@@ -1210,10 +1301,10 @@ begin
   { заголовок із шляхом }
   if Active then
     FillRect(F, X + 1, Y + 1, X + W - 1, Y + 10, PatBlack);
-  DrawText(F, X + 3, Y + 1, FitText(P.Path, W - 6), not Active);
+  DrawTextUtf8(F, X + 3, Y + 1, FitTextUtf8(P.Path, W - 6), not Active);
   HLine(F, X, X + W, Y + 10, True);
 
-  { 32×32 гліф використовуємо лише там, де він повністю вміщується.
+  { 32x32 гліф використовуємо лише там, де він повністю вміщується.
     У вузьких або низьких вікнах залишається компактний текстовий режим. }
   UseGlyphs := (W >= 112) and (H >= 58);
   if UseGlyphs then
@@ -1261,22 +1352,22 @@ begin
       begin
         if Active then
         begin
-          DrawText(F, X + 40, RowY + 14,
-            FitText(S, W - 44 - TextWidth(Sz)), False);
-          DrawText(F, X + W - 3 - TextWidth(Sz), RowY + 14, Sz, False);
+          DrawTextUtf8(F, X + 40, RowY + 14,
+            FitTextUtf8(S, W - 44 - TextWidthUtf8(Sz)), False);
+          DrawTextUtf8(F, X + W - 3 - TextWidthUtf8(Sz), RowY + 14, Sz, False);
         end
         else
         begin
-          DrawText(F, X + 40, RowY + 14,
-            FitText(S, W - 44 - TextWidth(Sz)), True);
-          DrawText(F, X + W - 3 - TextWidth(Sz), RowY + 14, Sz, True);
+          DrawTextUtf8(F, X + 40, RowY + 14,
+            FitTextUtf8(S, W - 44 - TextWidthUtf8(Sz)), True);
+          DrawTextUtf8(F, X + W - 3 - TextWidthUtf8(Sz), RowY + 14, Sz, True);
         end;
       end
       else
       begin
-        DrawText(F, X + 40, RowY + 14,
-          FitText(S, W - 44 - TextWidth(Sz)), True);
-        DrawText(F, X + W - 3 - TextWidth(Sz), RowY + 14, Sz, True);
+        DrawTextUtf8(F, X + 40, RowY + 14,
+          FitTextUtf8(S, W - 44 - TextWidthUtf8(Sz)), True);
+        DrawTextUtf8(F, X + W - 3 - TextWidthUtf8(Sz), RowY + 14, Sz, True);
       end;
     end
     else
@@ -1286,23 +1377,23 @@ begin
       begin
         if Active then
         begin
-          DrawText(F, X + 3, RowY + 1,
-            FitText(S, W - 8 - TextWidth(Sz)), False);
-          DrawText(F, X + W - 3 - TextWidth(Sz), RowY + 1, Sz, False);
+          DrawTextUtf8(F, X + 3, RowY + 1,
+            FitTextUtf8(S, W - 8 - TextWidthUtf8(Sz)), False);
+          DrawTextUtf8(F, X + W - 3 - TextWidthUtf8(Sz), RowY + 1, Sz, False);
         end
         else
         begin
           FrameRect(F, X + 1, RowY, X + W - 1, RowY + RowH, True);
-          DrawText(F, X + 3, RowY + 1,
-            FitText(S, W - 8 - TextWidth(Sz)), True);
-          DrawText(F, X + W - 3 - TextWidth(Sz), RowY + 1, Sz, True);
+          DrawTextUtf8(F, X + 3, RowY + 1,
+            FitTextUtf8(S, W - 8 - TextWidthUtf8(Sz)), True);
+          DrawTextUtf8(F, X + W - 3 - TextWidthUtf8(Sz), RowY + 1, Sz, True);
         end;
       end
       else
       begin
-        DrawText(F, X + 3, RowY + 1,
-          FitText(S, W - 8 - TextWidth(Sz)), True);
-        DrawText(F, X + W - 3 - TextWidth(Sz), RowY + 1, Sz, True);
+        DrawTextUtf8(F, X + 3, RowY + 1,
+          FitTextUtf8(S, W - 8 - TextWidthUtf8(Sz)), True);
+        DrawTextUtf8(F, X + W - 3 - TextWidthUtf8(Sz), RowY + 1, Sz, True);
       end;
     end;
   end;
@@ -1315,9 +1406,9 @@ begin
     if P.Marked[I] then
       Inc(Idx);
   if PanelIsEmpty(P) then
-    DrawText(F, X + 3, Y + H - 10, 'тека порожня', True)
+    DrawTextUtf8(F, X + 3, Y + H - 10, 'тека порожня', True)
   else
-    DrawText(F, X + 3, Y + H - 10, OsIntToStr(P.Count) + Plus + ' ел.' +
+    DrawTextUtf8(F, X + 3, Y + H - 10, OsIntToStr(P.Count) + Plus + ' ел.' +
       '  позн. ' + OsIntToStr(Idx), True);
 end;
 
@@ -1331,7 +1422,7 @@ begin
   FillRect(F, X, Y, X + W, Y + H, PatWhite);
   FrameRect(F, X, Y, X + W, Y + H, True);
   FillRect(F, X + 1, Y + 1, X + W - 1, Y + 10, PatBlack);
-  DrawText(F, X + 3, Y + 1, FitText(C.ViewTitle, W - 6), False);
+  DrawTextUtf8(F, X + 3, Y + 1, FitTextUtf8(C.ViewTitle, W - 6), False);
   HLine(F, X, X + W, Y + 10, True);
   Rows := (H - 11 - 11) div RowH;
   if Rows < 1 then
@@ -1342,7 +1433,7 @@ begin
     Idx := C.ViewTop + I;
     if Idx >= Length(C.ViewLine) then
       Break;
-    DrawText(F, X + 3, Y + 11 + I * RowH + 1, FitText(C.ViewLine[Idx], W - 8), True);
+    DrawTextUtf8(F, X + 3, Y + 11 + I * RowH + 1, FitTextUtf8(C.ViewLine[Idx], W - 8), True);
   end;
   HLine(F, X, X + W, Y + H - 11, True);
   Pos_ := '';
@@ -1351,10 +1442,10 @@ begin
   if C.ViewNote <> '' then
   begin
     if Pos_ <> '' then
-      Pos_ := Pos_ + ' · ';
+      Pos_ := Pos_ + ' * ';
     Pos_ := Pos_ + C.ViewNote;
   end;
-  DrawText(F, X + 3, Y + H - 10, FitText(Pos_, W - 6), True);
+  DrawTextUtf8(F, X + 3, Y + H - 10, FitTextUtf8(Pos_, W - 6), True);
 end;
 
 procedure DrawCommander(var F: TFrame; X, Y, W, H: LongInt; C: TCommander);
@@ -1371,11 +1462,15 @@ begin
   DrawOnePanel(F, X, Y, HalfW, H, C.Panel[0], C.Active = 0);
   DrawOnePanel(F, X + HalfW, Y, W - HalfW, H, C.Panel[1], C.Active = 1);
 
-  { Підсумок останньої дії — у смузі під панелями. Малюємо тут, а не в
+  { Підсумок останньої дії - у смузі під панелями. Малюємо тут, а не в
     DrawOnePanel: підсумок стосується командера цілком, не однієї панелі. }
   Status := FmStatusLine(C);
   if Status <> '' then
-    DrawText(F, X + 3, Y + H - 10, Status, True);
+  begin
+    { Підсумок замінює лічильники панелей, а не друкується поверх них. }
+    FillRect(F, X + 1, Y + H - 11, X + W - 1, Y + H - 1, PatWhite);
+    DrawTextUtf8(F, X + 3, Y + H - 10, Status, True);
+  end;
 end;
 
 end.

@@ -14,7 +14,7 @@
   Порядок відмов той самий, що в wsm_partition.pas: спершу найнебезпечніше. }
 unit vy_install_plan;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -123,12 +123,12 @@ begin
   Cursor := 1;
   if Hw.Firmware = 'bios' then
   begin
-    First := Format('1: %d–%d МіБ, ef02, wsm-bios-boot', [Cursor, Cursor + PlanBiosBootMib]);
+    First := Format('1: %d-%d МіБ, ef02, wsm-bios-boot', [Cursor, Cursor + PlanBiosBootMib]);
     Inc(Cursor, PlanBiosBootMib);
   end
   else
   begin
-    First := Format('1: %d–%d МіБ, ef00, wsm-esp', [Cursor, Cursor + PlanEspMib]);
+    First := Format('1: %d-%d МіБ, ef00, wsm-esp', [Cursor, Cursor + PlanEspMib]);
     Inc(Cursor, PlanEspMib);
   end;
   Summary := Format('%s, %s, %d МіБ', [D.Name, Hw.Firmware, D.SizeBytes div (1024 * 1024)]) + #10 +

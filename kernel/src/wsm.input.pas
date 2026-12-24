@@ -3,7 +3,7 @@
   This unit is freestanding: no SysUtils, heap, filesystem, or UI policy. }
 unit wsm.input;
 
-{$mode objfpc}{$H-}{$J-}
+{$mode objfpc}{$H-}{$J-}{$CODEPAGE UTF8}
 
 interface
 
@@ -62,9 +62,18 @@ type
 procedure WsmInputInit(Width, Height: LongInt);
 { Raw word: bits 7..0 = byte; bit 8 = 1 for mouse, 0 for keyboard. }
 procedure WsmInputFeedRaw(Raw: LongInt);
+{ Параметр швидкості для відносного PS/2 руху; абсолютна позиція не масштабується. }
+function WsmInputSetMouseScale(Num, Den: LongInt): Boolean;
+{ Додає синтетичну подію клавіші в ту саму обмежену чергу. }
+procedure WsmInputFeedKey(Key, Mods: LongInt);
+{ Поточна фізично затиснута клавіша; Scan/IsExtended дають змогу виявити її відпускання. }
+function WsmInputHeldKey(out Key, Scan: LongInt; out IsExtended: Boolean;
+  out Mods: LongInt): Boolean;
 function WsmInputPop(out Event: TWsmInputEvent): Boolean;
 { Абсолютна миша (віртуальна машина): позиція вже в пікселях кадру. }
 procedure WsmInputFeedAbsolute(X, Y, Buttons: LongInt);
+{ Відносна миша (USB): зсув у одиницях пристрою, швидкість та сама, що для PS/2. }
+procedure WsmInputFeedRelative(DX, DY, Buttons: LongInt);
 function WsmInputDropped: LongInt;
 function WsmInputMouseX: LongInt;
 function WsmInputMouseY: LongInt;
@@ -83,8 +92,15 @@ var
   GHeight: LongInt = 1;
   GMouseX: LongInt = 0;
   GMouseY: LongInt = 0;
+  GMouseNum: LongInt = 1;
+  GMouseDen: LongInt = 1;
+  GMouseRemX: LongInt = 0;
+  GMouseRemY: LongInt = 0;
+  GHeldKey: LongInt = 0;
+  GHeldScan: Byte = 0;
+  GHeldExtended: Boolean = False;
   GMouseButtons: Byte = 0;
-  { Кнопки з двох джерел: порожній PS/2-пакет абсолютної миші не «відпускає» кнопку. }
+  { Кнопки з двох джерел: порожній PS/2-пакет абсолютної миші не ~відпускає~ кнопку. }
   GPsButtons: Byte = 0;
   GAbsButtons: Byte = 0;
   GMousePhase: Byte = 0;
@@ -262,13 +278,24 @@ begin
       GChordUsed := False;
     Exit;
   end;
-  if IsBreak then Exit;
+  if IsBreak then
+  begin
+    if (GHeldKey <> 0) and (GHeldScan = Scan) and
+       (GHeldExtended = WasExtended) then
+      GHeldKey := 0;
+    Exit;
+  end;
 
   GSuperUsed := True;
   GChordUsed := True;
   Key := MapSet1(Scan, WasExtended);
   if Key <> 0 then
+  begin
+    GHeldKey := Key;
+    GHeldScan := Scan;
+    GHeldExtended := WasExtended;
     PushEvent(WSM_EV_KEY, 0, 0, Key, CurrentMods);
+  end;
 end;
 
 function AddClamped(Current, Delta, Maximum: LongInt): LongInt;
@@ -286,7 +313,16 @@ begin
   Result := Current;
 end;
 
-{ Подію дає лише зміна обʼєднаного стану кнопок. }
+function ScaleMouseDelta(Delta: LongInt; var Remainder: LongInt): LongInt;
+var
+  Total: Int64;
+begin
+  Total := Int64(Delta) * GMouseNum + Remainder;
+  Result := LongInt(Total div GMouseDen);
+  Remainder := LongInt(Total mod GMouseDen);
+end;
+
+{ Подію дає лише зміна об~єднаного стану кнопок. }
 procedure SetButtons;
 var
   NewButtons: Byte;
@@ -316,7 +352,7 @@ procedure FeedMouse(B: Byte);
 var
   Flags: Byte;
   DX, DY: ShortInt;
-  NewX, NewY: LongInt;
+  MoveX, MoveY, NewX, NewY: LongInt;
 begin
   case GMousePhase of
     0:
@@ -346,8 +382,10 @@ begin
   if (Flags and $C0) <> 0 then Exit;  { PS/2 X/Y overflow: drop packet }
   DX := ShortInt(GMousePacket[1]);
   DY := ShortInt(GMousePacket[2]);
-  NewX := AddClamped(GMouseX, LongInt(DX), GWidth - 1);
-  NewY := AddClamped(GMouseY, -LongInt(DY), GHeight - 1);
+  MoveX := ScaleMouseDelta(LongInt(DX), GMouseRemX);
+  MoveY := ScaleMouseDelta(-LongInt(DY), GMouseRemY);
+  NewX := AddClamped(GMouseX, MoveX, GWidth - 1);
+  NewY := AddClamped(GMouseY, MoveY, GHeight - 1);
   if (NewX <> GMouseX) or (NewY <> GMouseY) then
   begin
     GMouseX := NewX;
@@ -373,6 +411,14 @@ begin
   SetButtons;
 end;
 
+procedure WsmInputFeedRelative(DX, DY, Buttons: LongInt);
+begin
+  WsmInputFeedAbsolute(
+    AddClamped(GMouseX, ScaleMouseDelta(DX, GMouseRemX), GWidth - 1),
+    AddClamped(GMouseY, ScaleMouseDelta(DY, GMouseRemY), GHeight - 1),
+    Buttons);
+end;
+
 procedure WsmInputInit(Width, Height: LongInt);
 begin
   GHead := 0;
@@ -384,6 +430,13 @@ begin
   GHeight := Height;
   GMouseX := Width div 2;
   GMouseY := Height div 2;
+  GMouseNum := 1;
+  GMouseDen := 1;
+  GMouseRemX := 0;
+  GMouseRemY := 0;
+  GHeldKey := 0;
+  GHeldScan := 0;
+  GHeldExtended := False;
   GMouseButtons := 0;
   GPsButtons := 0;
   GAbsButtons := 0;
@@ -406,6 +459,33 @@ begin
     FeedKeyboard(Byte(Raw and $FF));
 end;
 
+function WsmInputSetMouseScale(Num, Den: LongInt): Boolean;
+begin
+  Result := (Num >= 1) and (Num <= 8) and (Den >= 1) and (Den <= 8);
+  if not Result then
+    Exit;
+  GMouseNum := Num;
+  GMouseDen := Den;
+  GMouseRemX := 0;
+  GMouseRemY := 0;
+end;
+
+procedure WsmInputFeedKey(Key, Mods: LongInt);
+begin
+  if Key <> 0 then
+    PushEvent(WSM_EV_KEY, 0, 0, Key, Mods);
+end;
+
+function WsmInputHeldKey(out Key, Scan: LongInt; out IsExtended: Boolean;
+  out Mods: LongInt): Boolean;
+begin
+  Key := GHeldKey;
+  Scan := GHeldScan;
+  IsExtended := GHeldExtended;
+  Mods := CurrentMods;
+  Result := GHeldKey <> 0;
+end;
+
 function WsmInputPop(out Event: TWsmInputEvent): Boolean;
 begin
   if GCount = 0 then
@@ -420,6 +500,16 @@ begin
   Event := GItems[GHead];
   GHead := (GHead + 1) mod WSM_INPUT_QUEUE_CAP;
   Dec(GCount);
+  { Поспіль кілька рухів миші: потрібне лише останнє положення, інакше стіл
+    малює кожен проміжний крок і вікно відстає від курсора. Натискання й
+    клавіші між ними не переставляються. }
+  while (Event.Kind = WSM_EV_MOUSE_MOVE) and (GCount > 0) and
+        (GItems[GHead].Kind = WSM_EV_MOUSE_MOVE) do
+  begin
+    Event := GItems[GHead];
+    GHead := (GHead + 1) mod WSM_INPUT_QUEUE_CAP;
+    Dec(GCount);
+  end;
   Result := True;
 end;
 

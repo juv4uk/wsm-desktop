@@ -1,8 +1,8 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { Константа як операнд asm: `mov eax, Magic`. FPC ставить значення
-  безпосередньо. Доти Кісточка відкидала таке ім'я як ceUnknownName —
+  безпосередньо. Доти Кісточка відкидала таке ім'я як ceUnknownName -
   на цьому падав kernel/src/wsm.vmmouse.pas. }
-{$mode objfpc}{$H-}{$asmmode intel}
+{$mode fpc}{$CODEPAGE UTF8}{$H-}{$asmmode intel}
 program kernel_asm_const;
 const
   Magic = LongWord($564D5868);

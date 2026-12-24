@@ -1,6 +1,6 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  Еталонні кадри й розбір аргументів Вишні (M0–M6), чистий FPC (замість tests/test_ui_m0.py).
+  Еталонні кадри й розбір аргументів Вишні (M0-M6), чистий FPC (замість tests/test_ui_m0.py).
 
   Запуск: golden_selftest <vyshnia-m0> <каталог ui> <тимчасовий каталог>
   Кадри `empty` і `rect` відтворюються тут незалежно за описом формату PBM, а не за кодом
@@ -8,9 +8,10 @@
 }
 program golden_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
+  {$IFDEF UNIX}cwstring,{$ENDIF}
   SysUtils, Classes, Process;
 
 const
@@ -22,7 +23,7 @@ var
   Exe, Ui, Tmp: string;
   Fails, Total: LongInt;
 
-procedure Check(const Name: string; Ok: Boolean);
+procedure Check(const Name: UnicodeString; Ok: Boolean);
 begin
   Inc(Total);
   if Ok then
@@ -266,6 +267,11 @@ begin
   DeleteFile(Out_);
   Rc := Code(['--scene', 'boot', '--pbm', Out_]);
   Check('стартовий стіл ядра збігається з еталоном', (Rc = 0) and (ReadAll(Out_) = Exp('kernel-boot.pbm')));
+  { Той самий стіл на Full HD: кадр x2, з ним і порівнюється екран у QEMU. }
+  Out_ := TmpFile('boot2x.pbm');
+  DeleteFile(Out_);
+  Rc := Code(['--scene', 'boot', '--scale', '2', '--pbm', Out_]);
+  Check('стартовий стіл ядра x2 збігається з еталоном', (Rc = 0) and (ReadAll(Out_) = Exp('kernel-boot-2x.pbm')));
   Out_ := TmpFile('specimen.pbm');
   DeleteFile(Out_);
   Rc := Code(['--scene', 'specimen', '--pbm', Out_]);
@@ -276,7 +282,7 @@ begin
     наявний --pbm, тому без нього ДРУГИЙ прогін у тому ж каталозі падає.
     Сусідні кейси (cells, specimen) це вже роблять. }
   DeleteFile(TmpFile('quit.pbm'));
-  Check('«вийти» з вікна «Увага» зупиняє сеанс',
+  Check('"вийти" з вікна "Увага" зупиняє сеанс',
         Code(['--replay', TmpFile('quit.replay'), '--showcase', '--pbm', TmpFile('quit.pbm')]) = 0);
   WriteAll(TmpFile('no-quit.replay'), 'k alt+f4' + #10 + 'це не подія' + #10);
   Check('без виходу сміття в сеансі дає помилку',
@@ -305,6 +311,9 @@ begin
 end;
 
 begin
+  { Внутрішній текст - UTF-8 (літерали CP65001); локаль ранера дає CP_NONE. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   if ParamCount < 3 then
   begin
     WriteLn('використання: golden_selftest <vyshnia-m0> <каталог ui> <тимчасовий каталог>');

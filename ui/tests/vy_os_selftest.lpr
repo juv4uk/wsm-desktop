@@ -3,8 +3,8 @@
   Самоперевірка шару vy_os (K3, #1326).
 
   Шар існує, щоб ui/src не залежав від SysUtils. Тому перевіряємо не
-  «чи функції викликаються», а чи контракт однаковий в обох
-  реалізаціях — хост і ядро.
+  "чи функції викликаються", а чи контракт однаковий в обох
+  реалізаціях - хост і ядро.
 
   Гострі місця, які тут закріплені:
 
@@ -14,12 +14,12 @@
       і вона має бути видимою, а не мовчазною);
     - Format: %d, %s, %%, і невідомий специфікатор лишається видимим;
     - файлові операції в ядровій конфігурації кажуть osNotSupported,
-      а не повертають «все гаразд».
+      а не повертають "все гаразд".
 }
 
 program vy_os_selftest;
 
-{$mode objfpc}{$H+}{$codepage UTF8}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   {$ifdef unix}cwstring,{$endif}
@@ -73,7 +73,7 @@ begin
   Check('ASCII upper', OsUpperCase('AbC') = 'ABC', OsUpperCase('AbC'));
   Check('empty', OsLowerCase('') = '');
   { Межа шару, зафіксована явно: кирилиця не змінюється. Якщо колись
-    з'явиться таблиця — ця перевірка почервоніє, і це буде сигналом
+    з'явиться таблиця - ця перевірка почервоніє, і це буде сигналом
     оновити її свідомо, а не випадково. }
   { Порівнюємо ДОВЖИНУ, а не рівність рядків: кодова сторінка літерала
     й поверненого значення можуть не збігатися, і це властивість
@@ -123,7 +123,7 @@ end;
 
 { Множина рядків: замінник TStringList у тих файлах, що тримали
   його впорядкованим із дедуплікацією. Перевіряємо саме властивості
-  множини, а не «додалось-не впало». }
+  множини, а не "додалось-не впало". }
 procedure TestStringSet;
 var
   S: TOsStringSet;
@@ -166,8 +166,8 @@ begin
   end;
 end;
 
-{ Читання файла: замінник TFileStream, ужиток якого в ui/src — це
-  Create + Size + Read, тобто «прочитати цілком». }
+{ Читання файла: замінник TFileStream, ужиток якого в ui/src - це
+  Create + Size + Read, тобто "прочитати цілком". }
 { Створює файл із відомим вмістом. Пишемо звичайним Pascal, а не
   шаром: тест не повинен перевіряти шар його ж засобами. }
 function MakeProbeFile(const Path: string): Boolean;
@@ -230,8 +230,8 @@ begin
   end;
 
   { Реальний файл: створюємо самі. Раніше тут лишався Path від
-    попереднього блоку — тобто шлях до НЕІСНУЮЧОГО файла, і перевірка
-    «наявний файл відкривається» перевіряла рівно протилежне. }
+    попереднього блоку - тобто шлях до НЕІСНУЮЧОГО файла, і перевірка
+    "наявний файл відкривається" перевіряла рівно протилежне. }
   Path := IncludeTrailingPathDelimiter(GetTempDir) + 'vy_os_selftest_probe.txt';
   if not MakeProbeFile(Path) then
   begin
@@ -260,7 +260,7 @@ end;
 
 { Коди мусять мати текст: у ядрі немає E.Message, і саме цей текст
   займає його місце. Порожній або однаковий текст був би гіршим за
-  відсутній — він приховував би, що саме сталося. }
+  відсутній - він приховував би, що саме сталося. }
 procedure TestResultText;
 var
   A, B, C, D: string;
@@ -269,7 +269,7 @@ begin
   B := OsResultText(osNotFound);
   C := OsResultText(osNotSupported);
   D := OsResultText(osFailed);
-  { Точний текст, а не «непорожній»: непорожність проходить і тоді, коли
+  { Точний текст, а не "непорожній": непорожність проходить і тоді, коли
     підпис помилково з'їхав на сусідній. Саме так і було б, якби хтось
     переставив гілки case. }
   Check('osOk: сталий текст', A = 'ок', A);
@@ -283,7 +283,7 @@ end;
 
 { Розбиття на рядки. Головне, що тут легко зіпсувати: порядок,
   повтори й хвіст. Якщо випадково взяти множину замість розбивача,
-  vy_settings почне читати налаштування неправильно — і мовчки. }
+  vy_settings почне читати налаштування неправильно - і мовчки. }
 procedure TestSplitLines;
 var
   A: TOsStringArray;
@@ -299,7 +299,7 @@ begin
   Check('two lines', (Length(A) = 2) and (A[0] = 'a') and (A[1] = 'b'),
     IntToStr(Length(A)));
 
-  { Хвіст після останнього #10 рядком не є — інакше кожен файл
+  { Хвіст після останнього #10 рядком не є - інакше кожен файл
     давав би зайвий порожній рядок у кінці. }
   A := OsSplitLines('a' + #10);
   Check('trailing newline not counted', Length(A) = 1, IntToStr(Length(A)));
@@ -321,8 +321,8 @@ begin
     '"' + A[0] + '"');
 end;
 
-{ Перейменування: у ядрі мусить казати osNotSupported, на хості —
-  працювати й розрізняти «немає джерела» від «не вдалось». }
+{ Перейменування: у ядрі мусить казати osNotSupported, на хості -
+  працювати й розрізняти "немає джерела" від "не вдалось". }
 procedure TestRename;
 var
   Src, Dst: string;
@@ -353,14 +353,14 @@ begin
     
     try
       Check('kernel: ReadUpTo osFailed',
-        OsFileReadUpTo(F, 10, Data) = osFailed);   { без відкриття — osFailed }
+        OsFileReadUpTo(F, 10, Data) = osFailed);   { без відкриття - osFailed }
     finally
       
     end;
     Exit;
   end;
 
-  { Файл створюємо самі: покладатись на те, що в середовищі щось є —
+  { Файл створюємо самі: покладатись на те, що в середовищі щось є -
     саме та звичка, через яку тести зеленіють не там, де треба. }
   Path := IncludeTrailingPathDelimiter(GetTempDir) + 'vy_os_selftest_probe.txt';
   if not MakeProbeFile(Path) then
@@ -416,7 +416,7 @@ begin
   Check('basename of empty', OsExtractFileName('') = '');
 end;
 
-{ Обхід теки. Головне: кінець переліку — це osNotFound, а НЕ osOk,
+{ Обхід теки. Головне: кінець переліку - це osNotFound, а НЕ osOk,
   інакше цикл ніколи не скінчиться. І закриття мусить бути безпечним
   навіть якщо пошук не відкривався. }
 procedure TestFind;
@@ -435,7 +435,7 @@ begin
     Exit;
   end;
 
-  { Немає такої теки — osNotFound, а не падіння. }
+  { Немає такої теки - osNotFound, а не падіння. }
   R := OsFindFirst('/nonexistent/vy_os_find_probe/*', 0, SR);
   Check('missing dir is osNotFound', R = osNotFound, IntToStr(Ord(R)));
 
@@ -444,7 +444,7 @@ begin
   OsFindClose(SR);
   Check('close without open harmless', True);
 
-  { Справжній обхід: беремо теку, у якій точно щось є — /tmp. }
+  { Справжній обхід: беремо теку, у якій точно щось є - /tmp. }
   Pattern := IncludeTrailingPathDelimiter(GetTempDir) + '*';
   R := OsFindFirst(Pattern, 0, SR);
   if R <> osOk then
@@ -465,6 +465,9 @@ begin
 end;
 
 begin
+  { Внутрішній текст - UTF-8 (літерали CP65001); локаль ранера дає CP_NONE. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   WriteLn('vy_os selftest (kernel build: ', OsIsKernel, ')');
   TestIntToStr;
   TestTrim;

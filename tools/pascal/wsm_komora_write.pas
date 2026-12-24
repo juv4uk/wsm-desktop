@@ -1,10 +1,10 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 {
-  wsm_komora_write: потоковий записувач тому «Комори» на хості (ADR 0044, P2).
+  wsm_komora_write: потоковий записувач тому "Комори" на хості (ADR 0044, P2).
 
   Бере кілька пакетів (ключ і тека на хості) й форматує область TStream (файл-образ
-  з відступом Base) у том «Комори» першого покоління: кожен файл читається потоком
+  з відступом Base) у том "Комори" першого покоління: кожен файл читається потоком
   і не тримається в пам'яті цілком (у пам'яті лише хеші листків, 32 байти на 4 КіБ).
   Результат детермінований: імена за зростанням байтів, без часових міток, біт
   виконання лише з режиму власника.
@@ -22,7 +22,7 @@
   і L1, flush, мітки L2 і L3, flush; доведення стійкості ця послідовність не дає
   (NOT_VERIFIED, ADR 0044).
 }
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 unit wsm_komora_write;
 
 interface
@@ -236,7 +236,7 @@ begin
       KmKindFile:
         begin
           if St.Size > KwMaxFileSize then
-            raise EKw.Create('файл більший за 4 ГіБ − 1: ' + P);
+            raise EKw.Create('файл більший за 4 ГіБ - 1: ' + P);
           Sha := HashFile(P, St.Size);
           Out_ := Out_ + Prefix + Names[I] + ' file ' + IntToStr(Ord(St.Exec)) + ' ' +
             IntToStr(St.Size) + ' ' + Sha + #10;
@@ -310,7 +310,7 @@ function TKw.Alloc(Blocks: QWord): QWord;
 begin
   Result := NextFree;
   if (Blocks > Total) or (NextFree + Blocks > Total - KmTailReservedBlocks) then
-    raise EKw.Create('недостатньо місця у розділі «Комори»');
+    raise EKw.Create('недостатньо місця у розділі "Комори"');
   NextFree := NextFree + Blocks;
 end;
 
@@ -522,7 +522,7 @@ begin
       KmKindFile:
         begin
           if St.Size > KwMaxFileSize then
-            raise EKw.Create('файл більший за 4 ГіБ − 1: ' + P);
+            raise EKw.Create('файл більший за 4 ГіБ - 1: ' + P);
           if St.Size <= KmMaxInlineBytes then
           begin
             SetLength(Content, St.Size);
@@ -672,7 +672,7 @@ begin
   Err := '';
   if (S = nil) or (Base < 0) or (Blocks < KmMinTotalBlocks) then
   begin
-    Err := 'розділ замалий для «Комори» (мінімум ' + IntToStr(KmMinTotalBlocks) + ' блоків по 4 КіБ)';
+    Err := 'розділ замалий для "Комори" (мінімум ' + IntToStr(KmMinTotalBlocks) + ' блоків по 4 КіБ)';
     Exit;
   end;
   for I := 0 to High(Pkgs) do

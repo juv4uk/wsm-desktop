@@ -15,7 +15,7 @@
 }
 unit vy_hw_modules;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -46,7 +46,7 @@ function HwFingerprint(const Modaliases: THwModList): string;
 { uefi, якщо ядро показало /sys/firmware/efi; інакше bios; якщо немає й /sys/firmware, то unknown. }
 function HwBootMode(const Root: string): string;
 
-{ Уся дорога: sys + база модулів → текст hardware.scm. Err не порожній, якщо бази модулів немає
+{ Уся дорога: sys + база модулів -> текст hardware.scm. Err не порожній, якщо бази модулів немає
   (тоді текст не повертається: список без бази був би вгаданий). }
 function HwBuildScheme(const Root: string; out Text, Err: string): Boolean;
 

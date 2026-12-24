@@ -2,6 +2,8 @@
 
 <!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
+> **АРХІВ / LEGACY - стан 2026-12-23.** Документ описує попередню лінію на GNU Guix System/Linux. Вона не є активною системою, збіркою чи пакетним менеджером; команди звідси не виконувати. Чинне: [README](../../README.md), [ROADMAP](../ROADMAP.md).
+
 - Статус: дослідження завершено на рівні upstream/source audit; runtime/build validation не виконано.
 - Issue: [#530](https://github.com/juv4uk/wsm-desktop/issues/530).
 - Дата перевірки: 2026-11-27.
@@ -14,9 +16,9 @@
 
 Omarchy реалізує інтегрований desktop shell на одному довгоживучому процесі Quickshell: панель, меню, панелі швидких дій, overlays, сповіщення, OSD, lock screen та plugins. Це цілісний продукт, але його архітектура не є автоматично кращою за KDE і не повинна ставати другим shell у WSM.
 
-У pinned Guix source вже є KDE Plasma 6.5.5, KWin 6.5.5, KScreen 6.5.5, Breeze 6.5.5, System Settings 6.5.5, KRunner Frameworks 6.24.0 та Guix service `plasma-desktop-service-type`. Тому найкоротший і найменш ризиковий шлях — використати Plasma як базову оболонку, а WSM-компоненти додавати лише для чітко доведених прогалин.
+У pinned Guix source вже є KDE Plasma 6.5.5, KWin 6.5.5, KScreen 6.5.5, Breeze 6.5.5, System Settings 6.5.5, KRunner Frameworks 6.24.0 та Guix service `plasma-desktop-service-type`. Тому найкоротший і найменш ризиковий шлях - використати Plasma як базову оболонку, а WSM-компоненти додавати лише для чітко доведених прогалин.
 
-Цей висновок узгоджується з #169/#170: перший desktop target — KDE Plasma 6, backend — GNU Guix, інсталятор — власний WSM frontend. Документ не змінює ці рішення.
+Цей висновок узгоджується з #169/#170: перший desktop target - KDE Plasma 6, backend - GNU Guix, інсталятор - власний WSM frontend. Документ не змінює ці рішення.
 
 ## 2. Межі доказів
 
@@ -46,7 +48,7 @@ Omarchy реалізує інтегрований desktop shell на одном�
 | AI/agent status у панелі | Omarchy має agents widget/panel та інтеграцію з локальними моделями; це UI/інтеграція, не доказ безпечного sandbox | **Відкласти окремим напрямом.** WSM Agent Hub не повинен бути Quickshell plugin або root-capable shell wrapper |
 | Plugin ecosystem | Omarchy має manifest-based QML plugins у спільному Quickshell process | **Не переносити runtime.** Capability facade не є процесною ізоляцією; WSM extensions мають мати явний trust model |
 | Міграції user config | Omarchy має per-user idempotent migrations із completion state у user state directory | **Перенести принцип.** Не переносити shell scripts; у WSM мігрувати тільки WSM-owned versioned user data, з backup і tests |
-| Event-driven updates | Omarchy рекомендує native signals/IPC/file watch замість polling per widget | **Перенести принцип.** Нові WSM status surfaces мають спільний event source; polling — лише обґрунтований fallback |
+| Event-driven updates | Omarchy рекомендує native signals/IPC/file watch замість polling per widget | **Перенести принцип.** Нові WSM status surfaces мають спільний event source; polling - лише обґрунтований fallback |
 | Інсталятор та образи | Omarchy має власні Arch package/install assumptions | **Не переносити механізм.** Залишити Guix live image та WSM installer contracts #13/#169/#170 |
 | Профілі програм | Omarchy defaults/menus і Arch packages | **Guix-native профілі вже мають власника #149.** Не створювати другий package manager |
 
@@ -54,7 +56,7 @@ Omarchy реалізує інтегрований desktop shell на одном�
 
 ### 4.1 Цілісність оформлення
 
-Omarchy theme впливає не лише на шпалеру: upstream описує спільний вигляд desktop, terminal, Neovim, activity screen, Chromium та shell surfaces — bar, menu, notifications, OSD і lock screen. У shell є семантичні токени кольору, типографіки, spacing, control states та motion.
+Omarchy theme впливає не лише на шпалеру: upstream описує спільний вигляд desktop, terminal, Neovim, activity screen, Chromium та shell surfaces - bar, menu, notifications, OSD і lock screen. У shell є семантичні токени кольору, типографіки, spacing, control states та motion.
 
 Це сильний продуктовий принцип: користувач обирає тему, а не налаштовує десяток несумісних компонентів вручну.
 
@@ -79,7 +81,7 @@ Omarchy описує окремі набори workspaces на кожному м
 - переміщення вікна між дисплеями;
 - відновлення virtual desktop після logout/login;
 - keyboard-only navigation;
-- Wayland session, а X11 — лише якщо він реально входить у підтримуваний профіль.
+- Wayland session, а X11 - лише якщо він реально входить у підтримуваний профіль.
 
 Поки ці сценарії не перевірені, per-monitor behavior має статус unknown.
 
@@ -108,18 +110,18 @@ KDE System Settings уже розділяє appearance, workspace, personalizati
 - функціональні тести й їхній scope;
 - unknown/not-tested та відомі обмеження.
 
-Зміни конфігурації залишаються в upstream KDE settings або відповідному Guix-owned workflow. Hardware Overview не стає другим system settings backend і не показує один глобальний «compatibility score».
+Зміни конфігурації залишаються в upstream KDE settings або відповідному Guix-owned workflow. Hardware Overview не стає другим system settings backend і не показує один глобальний "compatibility score".
 
 ### 4.6 Agent UI та plugins: важливий security boundary
 
-Omarchy має agent panel та plugin registry з manifest/schema. Однак upstream прямо попереджає: third-party QML plugins виконуються в тому самому процесі Quickshell; capability-scoped facades — це API boundaries, а не справжня same-process sandbox. Код плагіна має user-level доступ до файлів і процесів користувача.
+Omarchy має agent panel та plugin registry з manifest/schema. Однак upstream прямо попереджає: third-party QML plugins виконуються в тому самому процесі Quickshell; capability-scoped facades - це API boundaries, а не справжня same-process sandbox. Код плагіна має user-level доступ до файлів і процесів користувача.
 
 Це принципово важливо для WSM. **Не переносити Quickshell plugin runtime і не вважати manifest або capability facade межею безпеки.**
 
 Для майбутнього WSM Agent Hub рекомендована модель:
-1. UI — окремий непривілейований клієнт.
-2. Агент — окремий процес/ізольоване середовище з мінімальними дозволами.
-3. Системні дії — лише через типізований, allow-listed API.
+1. UI - окремий непривілейований клієнт.
+2. Агент - окремий процес/ізольоване середовище з мінімальними дозволами.
+3. Системні дії - лише через типізований, allow-listed API.
 4. Кожна мутація має preview, явне підтвердження, журнал та можливість відмови.
 5. Root/system backend не передає агенту довільний shell.
 6. Плагіни UI за замовчуванням не отримують доступ до файлової системи, секретів або authentication objects.
@@ -138,7 +140,7 @@ Guix generations керують системними поколіннями, а�
 - per-user completion state;
 - backup перед зміною;
 - idempotency та interrupted-run tests;
-- невідома версія — fail safely, не переписувати файл;
+- невідома версія - fail safely, не переписувати файл;
 - жодних shell migrations із конкатенацією command strings.
 
 ### 4.8 Event-driven UI замість постійного polling
@@ -173,7 +175,7 @@ Omarchy shell guide рекомендує використовувати native s
 - [Guix KDE Frameworks packages at pinned commit](https://github.com/guix-mirror/guix/blob/4e5195be20d9b124df8a8bb69213412236e4668e/gnu/packages/kde-frameworks.scm)
 - [Guix desktop services at pinned commit](https://github.com/guix-mirror/guix/blob/4e5195be20d9b124df8a8bb69213412236e4668e/gnu/services/desktop.scm)
 
-У визначенні `plasma-desktop-service-type` видно інтеграцію з polkit, system D-Bus, PAM, udev та system profile. Meta-package `plasma` оголошений як пакет, який використовує цей service type; отже, перевага — застосувати штатний Guix service, а не вручну збирати частини desktop із випадкового списку.
+У визначенні `plasma-desktop-service-type` видно інтеграцію з polkit, system D-Bus, PAM, udev та system profile. Meta-package `plasma` оголошений як пакет, який використовує цей service type; отже, перевага - застосувати штатний Guix service, а не вручну збирати частини desktop із випадкового списку.
 
 **Що не перевірено:** Guix evaluation, package closure, успішний build, SDDM/login, Wayland session, hardware acceleration, audio/network applets, system settings runtime та ISO boot. Package definition означає лише наявність рецепта у pinned source.
 
@@ -181,7 +183,7 @@ Omarchy shell guide рекомендує використовувати native s
 
 ## 6. Рекомендована конфігурація WSM
 
-### Перший ISO — не розширювати scope
+### Перший ISO - не розширювати scope
 
 - Дотримуватися #170 та існуючого Guix Plasma service path.
 - Використати pinned `plasma` meta-package/service та лише додаткові компоненти, необхідні для перевіреного live workflow.
@@ -229,7 +231,7 @@ Omarchy shell guide рекомендує використовувати native s
 
 ## 9. Джерела
 
-### Omarchy — зафіксований upstream snapshot
+### Omarchy - зафіксований upstream snapshot
 
 - [Omarchy source commit](https://github.com/omacom/omarchy/commit/c56cbe9235d9eea93d4963283effca5b980e40ef)
 - [Omarchy shell architecture, plugins, IPC and trust boundary](https://github.com/omacom/omarchy/blob/c56cbe9235d9eea93d4963283effca5b980e40ef/docs/omarchy-shell.md)
@@ -238,8 +240,8 @@ Omarchy shell guide рекомендує використовувати native s
 - [Omarchy top bar and panel UX](https://github.com/omacom/omarchy/blob/c56cbe9235d9eea93d4963283effca5b980e40ef/manual/05-the-top-bar.md)
 - [Omarchy themes manual](https://omarchy.org/manual/themes/)
 - [Omarchy Quickshell development guidance](https://github.com/omacom/omarchy/blob/c56cbe9235d9eea93d4963283effca5b980e40ef/agents/skills/shell-dev.md)
-- [Quickshell OOM report #9897](https://github.com/omacom/omarchy/issues/9897) — individual issue report, not proof of universal failure.
-- [Notification grouping regression report #10145](https://github.com/omacom/omarchy/issues/10145) — individual regression report, useful as test motivation.
+- [Quickshell OOM report #9897](https://github.com/omacom/omarchy/issues/9897) - individual issue report, not proof of universal failure.
+- [Notification grouping regression report #10145](https://github.com/omacom/omarchy/issues/10145) - individual regression report, useful as test motivation.
 
 ### KDE upstream documentation
 
@@ -252,4 +254,4 @@ Omarchy shell guide рекомендує використовувати native s
 
 ---
 
-**Підсумкове рішення:** Omarchy — референс UX та інженерних практик, не база WSM Desktop. Перший продукт будуємо на Guix + KDE Plasma 6. WSM додає лише власну апаратну доказовість, інтеграцію, безпечні системні контракти та цілісний досвід; не переписує функції, які вже підтримує upstream.
+**Підсумкове рішення:** Omarchy - референс UX та інженерних практик, не база WSM Desktop. Перший продукт будуємо на Guix + KDE Plasma 6. WSM додає лише власну апаратну доказовість, інтеграцію, безпечні системні контракти та цілісний досвід; не переписує функції, які вже підтримує upstream.

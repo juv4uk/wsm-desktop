@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ `SizeOf(P^)` — розмір цілі вказівника, а не самого вказівника.
+{ `SizeOf(P^)` - розмір цілі вказівника, а не самого вказівника.
   Саме ця форма стояла в ядрі: `FillChar(Block^, SizeOf(Block^), 0)`. }
-{$mode objfpc}{$H-}
+{$mode fpc}{$CODEPAGE UTF8}{$H-}
 program kernel_sizeof_deref;
 
 type

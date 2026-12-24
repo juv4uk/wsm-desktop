@@ -1,4 +1,7 @@
 #!/bin/sh
+# Байти, а не локаль: джерела й документи - KOI8-U, і grep у UTF-8
+# локалі вважав би їх двійковими (docs/encoding/KOI8U-MIGRATION-MAP.md).
+LC_ALL=C; export LC_ALL
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
 #
 # Хеш стандартного desktop-профілю: SHA-256 від channels/wsm.scm без рядків, що

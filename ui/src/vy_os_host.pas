@@ -2,7 +2,7 @@
 {
   Хостова реалізація шару vy_os: Linux, звичайна збірка, тести.
 
-  Тут можна SysUtils — це не ядро. Заборона на SysUtils стосується
+  Тут можна SysUtils - це не ядро. Заборона на SysUtils стосується
   vy_os_kernel.pas, і саме тому обидві реалізації розведені по різних
   юнітах: інакше одне $IFDEF всередині спільного файлу зробило б
   неможливим перевірити, що ядрова гілка не тягне SysUtils.
@@ -13,7 +13,7 @@
 
 unit vy_os_host;
 
-{$mode objfpc}{$H+}{$codepage UTF8}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -105,10 +105,22 @@ begin
 end;
 
 { Не делегує SysUtils.Format навмисно: SysUtils кидає виняток на
-  невідомому специфікаторі, а контракт шару — лишити його видимим у
+  невідомому специфікаторі, а контракт шару - лишити його видимим у
   виводі. Дві реалізації мусять поводитись однаково, інакше шар не
   шар, а два різні шари зі спільним ім'ям. Тому алгоритм той самий, що
   в ядровій версії. }
+{ Дописати рівно один БАЙТ. Fmt - UTF-8, і конкатенація Result + Char
+  перекодовує байт $D0 у два байти C3 90, тобто псує кожну кириличну
+  літеру: 'Вікно: %s.' перетворювалось на сміття ще до підстановки. }
+procedure AppendByte(var S: string; B: Byte);
+var
+  N: LongInt;
+begin
+  N := Length(S);
+  SetLength(S, N + 1);
+  S[N + 1] := AnsiChar(B);
+end;
+
 function ImplFormat(const Fmt: string; const Args: array of const): string;
 var
   I, A: LongInt;
@@ -132,6 +144,13 @@ begin
         begin
           if Args[A].VType = vtAnsiString then
             Result := Result + AnsiString(Args[A].VAnsiString)
+          { Кириличний літерал у ⟨$CODEPAGE UTF8⟩ компілятор кладе в
+            open array як UnicodeString, а не AnsiString: без цих двох
+            гілок підстановка мовчки зникала ('Вікно: %s.' -> 'Вікно: .'). }
+          else if Args[A].VType = vtUnicodeString then
+            Result := Result + UTF8Encode(UnicodeString(Args[A].VUnicodeString))
+          else if Args[A].VType = vtWideString then
+            Result := Result + UTF8Encode(WideString(Args[A].VWideString))
           else if Args[A].VType = vtString then
             Result := Result + AnsiString(Args[A].VString^)
           else if Args[A].VType = vtPChar then
@@ -162,7 +181,7 @@ begin
         Result := Result + '%' + C;
     end
     else
-      Result := Result + C;
+      AppendByte(Result, Ord(C));
     Inc(I);
   end;
 end;
@@ -297,7 +316,7 @@ begin
   if Size <= 0 then
     Exit(osOk);
   { Want мусить бути Int64: Max приходить як High(Int64), і присвоєння
-    його LongInt-у дало б -1, тобто «прочитати нуль байтів». Це вже
+    його LongInt-у дало б -1, тобто "прочитати нуль байтів". Це вже
     ловилось тестом ReadUpTo(over size). }
   Want := Max;
   if Want > Size then
@@ -348,9 +367,9 @@ end;
 
 { SysUtils веде пошук у своєму TSearchRec, і його не можна покласти в
   спільний тип: він тягне SysUtils у ядро. Тому хост тримає невеликий
-  пул своїх записів, а TOsSearchRec.Handle — це індекс у пулі.
+  пул своїх записів, а TOsSearchRec.Handle - це індекс у пулі.
 
-  Чотири одночасні пошуки — не довільне число: vy_sysinfo відкриває
+  Чотири одночасні пошуки - не довільне число: vy_sysinfo відкриває
   один, vy_realfs один, і більше ніде не потрібно. Хто спробує п'ятий,
   отримає osFailed, а не тихо зіпсований перший. }
 const
@@ -435,7 +454,7 @@ end;
 procedure ImplSetClockHook(H: TOsClockHook);
 begin
   { Хостові хук не потрібен: у нього є системний час. Але якщо його
-    поставили — поважаємо, бо так роблять перевірки зі сталим часом. }
+    поставили - поважаємо, бо так роблять перевірки зі сталим часом. }
   ClockHook := H;
 end;
 

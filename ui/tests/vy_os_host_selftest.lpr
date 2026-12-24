@@ -1,17 +1,18 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 { Самотест vy_os_host: власна реалізація Format.
 
-  Це не обгортка над SysUtils — тут свій розбір '%s', '%d' і '%%'.
+  Це не обгортка над SysUtils - тут свій розбір '%s', '%d' і '%%'.
   Помилка в ньому не падає, а тихо псує текст, який бачить людина.
 
   Запуск: vy_os_host_selftest --selftest }
 
 program vy_os_host_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
+  {$IFDEF UNIX}cwstring,{$ENDIF}
   SysUtils, vy_os_host;
 
 var
@@ -49,6 +50,9 @@ begin
 end;
 
 procedure TestStrings;
+var
+  Utf8Arg: UTF8String;
+  WideArg: UnicodeString;
 begin
   Check('один рядок', ImplFormat('%s', ['x']) = 'x', ImplFormat('%s', ['x']));
   Check('два рядки', ImplFormat('%s-%s', ['a', 'b']) = 'a-b',
@@ -101,6 +105,9 @@ var
   I: Integer;
 
 begin
+  { Внутрішній текст - UTF-8 (літерали CP65001); локаль ранера дає CP_NONE. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   WantSelftest := False;
   for I := 1 to ParamCount do
     if ParamStr(I) = '--selftest' then

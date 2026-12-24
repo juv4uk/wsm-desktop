@@ -5,11 +5,11 @@
 
   Раніше codegen брав скалярний тип лише для переліків (dkEnum), а
   іменований скаляр `= type Byte` має власний дескриптор dkScalar без
-  TTypeId — ConstType лишався ttNone і оголошення падало ceUnsupported.
+  TTypeId - ConstType лишався ttNone і оголошення падало ceUnsupported.
   На цьому стояли шість модулів ядра: wsm.bootinfo, wsm.desktop,
   wsm.hwreport, wsm.kernel_hw, wsm.kernel_input, wsm.boot_desktop.
 }
-{$mode objfpc}{$H-}
+{$mode fpc}{$CODEPAGE UTF8}{$H-}
 program kernel_typed_const_alias;
 
 type

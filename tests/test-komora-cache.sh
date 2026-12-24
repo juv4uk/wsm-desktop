@@ -1,6 +1,6 @@
 #!/bin/sh
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
-# SPDX-FileCopyrightText: 2026 WSM Desktop authors
+# SPDX-FileCopyrightText: 2026 AHAPXICT
 #
 # ADR 0044, P2: програми лежать у /bazar. `wsm-komora populate-cache` бере пакети з кешу bazar/
 # (index.txt, narinfo, nar/*.nar.xz), перевіряє їх, розгортає й записує в розділ /bazar GPT-образу.
@@ -56,9 +56,16 @@ hostlist() { # hostlist ТЕКА ПРЕФІКС
   done
 }
 
-# ключ = NarHash з verify, ID з рядка «перевірено ID розмір байт sha256:HEX»
+# ключ = NarHash з verify, ID з рядка "перевірено ID розмір байт sha256:HEX".
+# Перше й четверте слова цього рядка - KOI8-U (джерела Pascal фізично в
+# KOI8-U), тож у UTF-8 вони не збігаються і розбір мовчки давав нуль ключів.
+# Беремо лише ASCII-частину: шаблон не містить жодного кириличного символу,
+# а ID і sha256:HEX стоять на своїх місцях. LC_ALL=C обов'язковий: у UTF-8
+# локалі sed не зіставляє байти KOI8-U (це не UTF-8 послідовності) і мовчки
+# не дає нічого.
 # shellcheck disable=SC2086
-"$SRC" verify "$CACHE" "$WORK/scratch" 1 $IDS | sed -n 's/^перевірено \([^ ]*\) .* sha256:\([0-9a-f]*\)$/\2 \1/p' \
+"$SRC" verify "$CACHE" "$WORK/scratch" 1 $IDS \
+  | LC_ALL=C sed -n 's/^[^ ]* \([^ ]*\) [^ ]* [^ ]* sha256:\([0-9a-f][0-9a-f]*\)$/\2 \1/p' \
   | LC_ALL=C sort > "$WORK/keys.txt"
 [ "$(wc -l < "$WORK/keys.txt")" -eq "$count" ] && ok "ключі NAR зібрані ($count)" || bad "ключі NAR"
 
@@ -117,7 +124,7 @@ IMG2=$WORK/disk2.img
   && bad "пристрій" || ok "шлях під /dev відхилено"
 # після відмови образ лишився з порожнім розділом (жодного покоління)
 sh "$REF" "$IMG2" "$base" "$blocks" > /dev/null 2>&1 \
-  && bad "після відмови образ не мав би читатись як «Комора»" || ok "після відмов розділ не містить половини запису"
+  && bad "після відмови образ не мав би читатись як "Комора"" || ok "після відмов розділ не містить половини запису"
 left=$(ls -d "${TMPDIR:-/tmp}"/komora-cache-* 2>/dev/null | wc -l)
 [ "$left" -eq 0 ] && ok "після відмов тимчасових тек нема" || bad "після відмов лишилось тимчасових тек: $left"
 

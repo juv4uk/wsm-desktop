@@ -1,9 +1,10 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 {
-  Розбір звіту обладнання (схема 1.0.0, hardware-report) на чистому FPC, без Python.
+  Розбір звіту обладнання 1.x (зокрема 1.1.0) на чистому FPC, без Python.
 
   Чиста функція над рядком: файлів не читає, нічого не запускає. Перевіряє те, що вимагає
-  docs/INSTALLER-HANDOFF.md §2.1: JSON читається повністю, major-версія схеми підтримана,
+  docs/INSTALLER-HANDOFF.md #2.1: JSON читається повністю, major-версія схеми підтримана,
   присутні report_id, collected_at, environment, collectors, devices, privacy, а privacy
   не допускає мережі й чутливих ідентифікаторів. Що не відомо, те лишається порожнім.
 
@@ -13,7 +14,7 @@
 }
 unit vy_hw_report;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -36,7 +37,7 @@ type
 function HwReportCheck(const Json: string; out Info: THwReportInfo): string;
 
 { Вносить звіт у знімок. SameSession = True лише коли джерело саме доводить, що звіт з цього
-  завантаження (наприклад, лежить у tmpfs /run); тоді звіт «свіжий», інакше «застарілий». }
+  завантаження (наприклад, лежить у tmpfs /run); тоді звіт "свіжий", інакше "застарілий". }
 procedure HwReportApply(const Info: THwReportInfo; SameSession: Boolean; var Snap: THwSnapshot);
 
 implementation
@@ -155,7 +156,7 @@ begin
     Snap.Report := hrsStale;
   Snap.ReportId := Info.ReportId;
   Snap.SchemaVersion := Info.SchemaVersion;
-  Snap.ReportSource := 'hwcheck, ' + IntToStr(Info.DeviceCount) + ' PCI';
+  Snap.ReportSource := 'hardware report, ' + IntToStr(Info.DeviceCount) + ' device records';
   if (Info.BootMode = 'uefi') or (Info.BootMode = 'bios') then
     Snap.Firmware := Info.BootMode;
 end;

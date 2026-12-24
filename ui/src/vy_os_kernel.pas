@@ -3,28 +3,28 @@
   Ядрова реалізація шару vy_os: без SysUtils і без Classes.
 
   Коли цей файл збирається: лише під $IFDEF WSM_KERNEL у vy_os.
-  Дефайн ставить kernel/build-uefi-image.sh (рядок 29) — тобто файл
+  Дефайн ставить kernel/build-uefi-image.sh (рядок 29) - тобто файл
   входить в образ ядра. Але довго НЕ входив у свідок
   ui/tests/vy_kernel_dependency_compile.lpr: той збирався без
   -dWSM_KERNEL, тобто перевіряв хазову гілку vy_os, а не ту, що в образі.
 
   Правило цього файлу просте: у `uses` не може бути нічого, крім System.
-  Якщо колись знадобиться щось інше — це означає, що шар протік, і
+  Якщо колись знадобиться щось інше - це означає, що шар протік, і
   правити треба API, а не тягнути юніт.
 
   Що вже працює тут: перетворення чисел, обрізання пробілів, регістр
-  (лише ASCII — кирилиця потребує таблиці, її ще немає), Format для
+  (лише ASCII - кирилиця потребує таблиці, її ще немає), Format для
   %d і %s.
 
-  Що НЕ працює й каже про це вголос: час і файли. Це не «заглушки, які
-  колись допишемо» — вони повертають osNotSupported, щоб споживач не
+  Що НЕ працює й каже про це вголос: час і файли. Це не "заглушки, які
+  колись допишемо" - вони повертають osNotSupported, щоб споживач не
   отримав нуль і не вирішив, що все гаразд. Час приходить із K1
-  (#1324), файли — з K5 (#1328).
+  (#1324), файли - з K5 (#1328).
 }
 
 unit vy_os_kernel;
 
-{$mode objfpc}{$H+}{$codepage UTF8}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -170,6 +170,80 @@ begin
       Result[I] := Chr(Ord(Result[I]) - 32);
 end;
 
+procedure AppendUtf8CodePoint(var Dest: string; CodePoint: LongInt);
+var
+  Bytes: array[0..3] of AnsiChar;
+  Count, Start, I: LongInt;
+begin
+  if (CodePoint < 0) or (CodePoint > $10FFFF) or
+     ((CodePoint >= $D800) and (CodePoint <= $DFFF)) then
+    CodePoint := $FFFD;
+  if CodePoint <= $7F then
+  begin
+    Count := 1;
+    Bytes[0] := AnsiChar(CodePoint);
+  end
+  else if CodePoint <= $7FF then
+  begin
+    Count := 2;
+    Bytes[0] := AnsiChar($C0 or (CodePoint shr 6));
+    Bytes[1] := AnsiChar($80 or (CodePoint and $3F));
+  end
+  else if CodePoint <= $FFFF then
+  begin
+    Count := 3;
+    Bytes[0] := AnsiChar($E0 or (CodePoint shr 12));
+    Bytes[1] := AnsiChar($80 or ((CodePoint shr 6) and $3F));
+    Bytes[2] := AnsiChar($80 or (CodePoint and $3F));
+  end
+  else
+  begin
+    Count := 4;
+    Bytes[0] := AnsiChar($F0 or (CodePoint shr 18));
+    Bytes[1] := AnsiChar($80 or ((CodePoint shr 12) and $3F));
+    Bytes[2] := AnsiChar($80 or ((CodePoint shr 6) and $3F));
+    Bytes[3] := AnsiChar($80 or (CodePoint and $3F));
+  end;
+  Start := Length(Dest);
+  SetLength(Dest, Start + Count);
+  for I := 0 to Count - 1 do
+    Dest[Start + I + 1] := Bytes[I];
+end;
+
+{ Перетворює UTF-16 на UTF-8 без залежності від системної кодової сторінки. }
+function UnicodeStringToUtf8(const Value: UnicodeString): string;
+var
+  I, CodePoint, LowSurrogate: LongInt;
+begin
+  Result := '';
+  I := 1;
+  while I <= Length(Value) do
+  begin
+    CodePoint := Ord(Value[I]);
+    Inc(I);
+    if (CodePoint >= $D800) and (CodePoint <= $DBFF) then
+    begin
+      if I <= Length(Value) then
+      begin
+        LowSurrogate := Ord(Value[I]);
+        if (LowSurrogate >= $DC00) and (LowSurrogate <= $DFFF) then
+        begin
+          Inc(I);
+          CodePoint := $10000 + ((CodePoint - $D800) shl 10) +
+            (LowSurrogate - $DC00);
+        end
+        else
+          CodePoint := $FFFD;
+      end
+      else
+        CodePoint := $FFFD;
+    end
+    else if (CodePoint >= $DC00) and (CodePoint <= $DFFF) then
+      CodePoint := $FFFD;
+    AppendUtf8CodePoint(Result, CodePoint);
+  end;
+end;
+
 function ImplFormat(const Fmt: string; const Args: array of const): string;
 var
   I, A: LongInt;
@@ -193,6 +267,9 @@ begin
         begin
           if Args[A].VType = vtAnsiString then
             Result := Result + AnsiString(Args[A].VAnsiString)
+          else if Args[A].VType = vtUnicodeString then
+            Result := Result + UnicodeStringToUtf8(
+              UnicodeString(Args[A].VUnicodeString))
           else if Args[A].VType = vtString then
             Result := Result + AnsiString(Args[A].VString^)
           else if Args[A].VType = vtPChar then
@@ -202,7 +279,7 @@ begin
           Inc(A);
         end
         else
-          Result := Result + '%s';   { аргументів менше — лишаємо видимим }
+          Result := Result + '%s';   { аргументів менше - лишаємо видимим }
       end
       else if C = 'd' then
       begin
@@ -316,8 +393,8 @@ begin
   if I > Length(S) then
     Exit;
 
-  { Префікс $ або 0x — шістнадцяткове, як у StrToInt з SysUtils.
-    Без цього код літери «$41» не розібрався б у ядрі, хоч на хості
+  { Префікс $ або 0x - шістнадцяткове, як у StrToInt з SysUtils.
+    Без цього код літери "$41" не розібрався б у ядрі, хоч на хості
     розбирається: дві реалізації розійшлися б. }
   if (S[I] = '$') or ((S[I] = '0') and (I < Length(S)) and
      ((S[I + 1] = 'x') or (S[I + 1] = 'X'))) then
@@ -354,7 +431,7 @@ begin
   while I <= Length(S) do
   begin
     if (S[I] < '0') or (S[I] > '9') then
-      Exit;                       { не число — повертаємо запас }
+      Exit;                       { не число - повертаємо запас }
     { переповнення: Acc * 10 + d > High(LongInt) }
     if Acc > (High(LongInt) - (Ord(S[I]) - Ord('0'))) div 10 then
       Exit;
@@ -432,7 +509,7 @@ end;
 
 function ImplGetEnv(const Name: string): string;
 begin
-  { В ядрі оточення немає. Порожній рядок — не помилка: той, хто
+  { В ядрі оточення немає. Порожній рядок - не помилка: той, хто
     питає, просто не отримає підказки ззовні. }
   Result := '';
 end;

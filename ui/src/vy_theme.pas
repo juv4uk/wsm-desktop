@@ -8,12 +8,12 @@
     font.txt              літери у форматі ui/fonts/vyshneva.txt
     icons/<ім'я>.txt      значок 32x32 знаками '#', '.', пропуск; імена в ThemeIconNames
 
-  Чого в темі немає, те береться з вбудованої «Вишні». Тема застосовується цілою або ніяк:
+  Чого в темі немає, те береться з вбудованої "Вишні". Тема застосовується цілою або ніяк:
   за будь-якої помилки лишається вбудована, а причина в ThemeError.
 }
 unit vy_theme;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -26,7 +26,7 @@ const
     ('commander', 'settings', 'tasks', 'seed', 'dashboard', 'installer', 'vyshnia');
 
 var
-  ThemeName: string = '';     { яку тему вибрано (зберігається); '' це вбудована «Вишня» }
+  ThemeName: string = '';     { яку тему вибрано (зберігається); '' це вбудована "Вишня" }
   ThemeError: string = '';    { чому вибрана тема не діє; '' якщо все гаразд }
   ThemeTitle: string = 'Вишня';
   DeskPattern: TPattern;      { сіре тло столу }
@@ -281,7 +281,7 @@ begin
     if Result <> '' then
       Exit;
     { FontParse більше не кидає: помилку віддає в змінну. Це не
-      зручніше — це єдиний спосіб, яким модуль може працювати в ядрі,
+      зручніше - це єдиний спосіб, яким модуль може працювати в ядрі,
       де винятків немає. }
     Glyphs := FontParse(Text, FErr);
     if FErr <> '' then
@@ -342,7 +342,7 @@ begin
       Exit(ThemeError = '');
     end;
   end;
-  ThemeError := 'тему «' + Name + '» не знайдено';
+  ThemeError := 'тему "' + Name + '" не знайдено';
   Result := False;
 end;
 

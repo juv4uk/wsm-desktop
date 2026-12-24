@@ -7,7 +7,7 @@
   IRQ-safe, SMP-wide critical section. The complete address/data pair is
   serialized so another CPU or interrupt cannot replace the CF8 latch.
 }
-{$mode objfpc}{$H+}{$Q-}{$R-}
+{$mode objfpc}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
 unit wsm_pci_mech1;
 
 interface

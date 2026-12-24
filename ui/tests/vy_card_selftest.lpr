@@ -1,15 +1,16 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 { Самотест vy_card: правила картки пакета. Приймає добре, відхиляє погане, і щоразу каже чому.
-  Реальна картка «Годинника» з ui/packages/hodynnyk перевіряється, якщо запуск іде з кореня репозиторію.
+  Реальна картка "Годинника" з ui/packages/hodynnyk перевіряється, якщо запуск іде з кореня репозиторію.
 
   Запуск: vy_card_selftest --selftest }
 
 program vy_card_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
+  {$IFDEF UNIX}cwstring,{$ENDIF}
   SysUtils, Classes, vy_card;
 
 var
@@ -159,7 +160,7 @@ begin
   Check('спільна граматика приймає точний ID', CardPackageIdValid('hello-1.0-0123456'));
   Check('спільна граматика відхиляє неповний хеш', not CardPackageIdValid('hello-1.0-123456'));
   Check('спільна граматика відхиляє відсутню версію', not CardPackageIdValid('hello-0123456'));
-  Check('спільна граматика відхиляє ім’я довше 63 символів',
+  Check('спільна граматика відхиляє ім''я довше 63 символів',
         not CardPackageIdValid(StringOfChar('a', 64) + '-1-0123456'));
   Check('спільна граматика відхиляє версію довше 31 символа',
         not CardPackageIdValid('hello-' + StringOfChar('b', 32) + '-0123456'));
@@ -216,7 +217,7 @@ begin
   Check('id з великою літерою відхиляється', Rejects(Base + 'id=Hello' + #10));
   Check('id з крапки на початку відхиляється', Rejects(Base + 'id=.hidden' + #10));
   Check('id зі скісною рискою відхиляється', Rejects(Base + 'id=a/b' + #10));
-  Check('id «..» відхиляється', Rejects(Base + 'id=..' + #10));
+  Check('id ".." відхиляється', Rejects(Base + 'id=..' + #10));
   Check('icon зі шляхом відхиляється', Rejects(StringReplace(Base, 'icon=i', 'icon=../x', []) + 'id=a' + #10));
   Check('run з диском відхиляється', Rejects(Base + 'id=a' + #10 + 'run=C:evil' + #10));
   Check('system не число відхиляється', Rejects(StringReplace(Base, 'system=1', 'system=abc', []) + 'id=a' + #10));
@@ -370,18 +371,21 @@ begin
   Dir := 'ui' + PathDelim + 'packages' + PathDelim + 'hodynnyk' + PathDelim;
   if not ReadAll(Dir + 'package.card', T) then
   begin
-    WriteLn('  SKIP  реальна картка «Годинника»: запуск не з кореня репозиторію');
+    WriteLn('  SKIP  реальна картка "Годинника": запуск не з кореня репозиторію');
     Exit;
   end;
-  Check('реальна картка «Годинника» проходить правила', CardParse(T, C, E), E);
+  Check('реальна картка "Годинника" проходить правила', CardParse(T, C, E), E);
   Check('реальна картка: id, вікно, меню, права',
         (C.Id = 'hodynnyk') and (C.WinCount = 1) and (C.MenuCount = 1) and (C.Menu[0].Count = 4) and
         (C.Rights[crClock] = 'read') and (C.Rights[crNet] = 'none') and (C.Rights[crFiles] = 'none'));
-  Check('реальний значок «Годинника» має 32x32',
+  Check('реальний значок "Годинника" має 32x32',
         ReadAll(Dir + C.Icon, T) and CardIconParse(T, Ic, E), E);
 end;
 
 begin
+  { Внутрішній текст - UTF-8 (літерали CP65001); локаль ранера дає CP_NONE. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   if (ParamCount < 1) or (ParamStr(1) <> '--selftest') then
   begin
     WriteLn('vy_card_selftest --selftest');

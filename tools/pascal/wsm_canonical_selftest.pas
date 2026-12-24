@@ -1,8 +1,8 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 { Самотест CanonicalJson: сталий запис JSON.
 
-  Канонічний JSON — це те, що хешують і з чим звіряють квитанції. Якщо
+  Канонічний JSON - це те, що хешують і з чим звіряють квитанції. Якщо
   два однакові за змістом документи дають різний текст, звірка ламається
   без жодної помилки: хеші просто не збігаються, і ніхто не розуміє
   чому.
@@ -11,10 +11,10 @@
 
 program wsm_canonical_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
-  SysUtils, wsm_canonical;
+  SysUtils, wsm_canonical, cwstring;
 
 var
   Failures: LongInt = 0;
@@ -40,7 +40,7 @@ begin
   Check('порядок у вході не важить',
     CanonicalJson('{"a":2,"b":1}') = CanonicalJson('{"b":1,"a":2}'),
     CanonicalJson('{"a":2,"b":1}'));
-  Check('вкладений обʼєкт теж відсортовано',
+  Check('вкладений об''єкт теж відсортовано',
     CanonicalJson('{"z":{"b":1,"a":2}}') = '{"z":{"a":2,"b":1}}',
     CanonicalJson('{"z":{"b":1,"a":2}}'));
 end;
@@ -57,11 +57,11 @@ end;
 
 procedure TestArrays;
 begin
-  { Порядок у масиві — частина значення, його не можна сортувати. }
+  { Порядок у масиві - частина значення, його не можна сортувати. }
   Check('порядок масиву збережено',
     CanonicalJson('[3,1,2]') = '[3,1,2]', CanonicalJson('[3,1,2]'));
   Check('порожній масив', CanonicalJson('[]') = '[]', CanonicalJson('[]'));
-  Check('порожній обʼєкт', CanonicalJson('{}') = '{}', CanonicalJson('{}'));
+  Check('порожній об''єкт', CanonicalJson('{}') = '{}', CanonicalJson('{}'));
 end;
 
 procedure TestScalars;
@@ -88,7 +88,7 @@ begin
   { Однаковий за змістом вхід дає побайтово однаковий вихід. }
   A := CanonicalJson('{"b":[1,2],"a":{"y":true,"x":null}}');
   B := CanonicalJson('{ "a" : { "x" : null , "y" : true } , "b" : [ 1 , 2 ] }');
-  Check('різний запис — той самий канонічний текст', A = B, A + ' / ' + B);
+  Check('різний запис - той самий канонічний текст', A = B, A + ' / ' + B);
   Check('повторний виклик стабільний', CanonicalJson(A) = A, CanonicalJson(A));
 end;
 

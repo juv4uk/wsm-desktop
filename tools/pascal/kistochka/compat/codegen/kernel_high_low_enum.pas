@@ -7,7 +7,7 @@ program kernel_high_low_enum;
   High(TTypeId) do. Межі переліку беремо з оголошення (0 .. Count-1),
   як FPC; значення лишається переліком, а не голим LongWord. }
 
-{$mode objfpc}{$H-}{$J-}
+{$mode fpc}{$CODEPAGE UTF8}{$H-}{$J-}
 
 type
   TTypeId = (ttNone, ttByte, ttWord, ttQWord);
@@ -40,7 +40,7 @@ begin
   if Ord(Low(TState)) = 0 then
     C := C + 64;
 
-  { Обхід усіх значень переліку — форма з InitDescs. }
+  { Обхід усіх значень переліку - форма з InitDescs. }
   N := 0;
   for T := Low(TTypeId) to High(TTypeId) do
     Inc(N);

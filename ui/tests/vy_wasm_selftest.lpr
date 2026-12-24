@@ -1,13 +1,14 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 {
   Самотест рушія WebAssembly (vy_wasm, ADR 0016/0032 K4). Модулі зібрано вручну в байтах,
   щоб тест не залежав від жодного компілятора. Запуск: vy_wasm_selftest --selftest
 }
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 program vy_wasm_selftest;
 
 uses
+  {$IFDEF UNIX}cwstring,{$ENDIF}
   SysUtils, vy_wasm;
 
 var
@@ -143,7 +144,7 @@ begin
   Result := WasmInvoke(Inst, WasmFindExport(Inst.M, 'f'), [A], R, Has);
 end;
 
-{ Один експортований i64.const. Encoded — рівно десять байтів SLEB128. }
+{ Один експортований i64.const. Encoded - рівно десять байтів SLEB128. }
 function I64ConstModule(const Encoded: string): string;
 begin
   Result := '01 05 01 60 00 01 7E 03 02 01 00 07 05 01 01 66 00 00 ' +
@@ -160,6 +161,9 @@ var
   Disp: string;
 
 begin
+  { Внутрішній текст - UTF-8 (літерали CP65001); локаль ранера дає CP_NONE. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   if (ParamCount < 1) or (ParamStr(1) <> '--selftest') then
   begin
     WriteLn('vy_wasm_selftest --selftest');
@@ -234,7 +238,7 @@ begin
     '0B 08 01 00 41 10 0B 02 48 69', 100000);
   Check('пам''ять: модуль із сегментом даних створено', Err = '');
   T := Run1('ld', 16, R);
-  Check('сегмент даних «Hi» лежить за адресою 16', (T = wtNone) and (R = $6948));
+  Check('сегмент даних "Hi" лежить за адресою 16', (T = wtNone) and (R = $6948));
   T := Run2('st', 8, $DEADBEEF, R);
   T := Run1('ld', 8, R);
   Check('store/load: DEADBEEF', (T = wtNone) and (R = $DEADBEEF));
@@ -275,8 +279,48 @@ begin
     Pos('тіло функції виходить за секцію', Err) > 0);
   Err := Load('01 04 01 60 00 00 03 02 01 00 0A 05 01 03 00 FE 0B', M);
   Check('невідома операція: відхилено з причиною', Pos('непідтримувана', Err) > 0);
+  { f32/f64 у таблиці типів не валять завантаження: закріплений FPC 3.3.1 для
+    wasip1 тягне float-процедури RTL, яких програма не викликає. Виконання
+    лишається i32/i64, тож виклик float-функції мусить дати wtFloat. }
   Err := Load('01 05 01 60 01 7D 00', M);
-  Check('f32 відхилено з поясненням про i32/i64', Pos('i64', Err) > 0);
+  Check('f32 у таблиці типів: завантаження не відмовляє', Err = '');
+  Err := Boot('01 05 01 60 01 7D 00 03 02 01 00 07 05 01 01 66 00 00 ' +
+    '0A 04 01 02 00 0B', 1000);
+  Check('f32-функція: екземпляр створюється', Err = '');
+  T := Run1('f', 0, R);
+  Check('f32-функція: виклик дає wtFloat, а не виконується', T = wtFloat);
+  Check('f32-функція: причина називає float',
+    Pos('float', WasmTrapText(wtFloat)) > 0);
+  { Посилання (funcref $70, externref $6F) і ref.null у глобальній зміні —
+    та сама історія: їх тягне RTL, програма їх не викликає. Модуль мусить
+    завантажуватися, звичайна функція в ньому — працювати, а виклик
+    функції з reference-параметром — давати wtFloat. }
+  Err := Boot('01 09 02 60 01 6F 00 60 00 01 7F 03 03 02 00 01 ' +
+    '06 06 01 6F 01 D0 6F 0B 07 09 02 01 66 00 00 01 67 00 01 ' +
+    '0A 09 02 02 00 0B 04 00 41 01 0B', 1000);
+  Check('externref у типі й ref.null у глобальній: модуль створюється', Err = '');
+  T := WasmInvoke(Inst, WasmFindExport(Inst.M, 'g'), [], R, Has);
+  Check('reference-модуль: звичайна функція працює', (T = wtNone) and (R = 1));
+  T := Run1('f', 0, R);
+  Check('externref-функція: виклик дає wtFloat', T = wtFloat);
+  { Bulk memory ($FC): RTL для wasip1 будує memcpy/memset на memory.copy і
+    memory.fill. Модуль нижче спершу заливає 4 байти значенням 42, потім
+    копіює їх на зсув 8 і читає байт зі зсуву 8 — мусить бути 42. }
+  Err := Boot('01 05 01 60 00 01 7F 03 02 01 00 05 03 01 00 01 ' +
+    '07 05 01 01 66 00 00 0A 1C 01 1A ' +
+    '00 41 00 41 2A 41 04 FC 0B 00 ' +
+    '41 08 41 00 41 04 FC 0A 00 00 ' +
+    '41 08 2D 00 00 0B', 1000);
+  Check('bulk memory: модуль створюється', Err = '');
+  T := WasmInvoke(Inst, WasmFindExport(Inst.M, 'f'), [], R, Has);
+  Check('memory.fill + memory.copy: байт на зсуві 8 = 42', (T = wtNone) and (R = 42));
+  { Той самий модуль, але fill за межею сторінки: мусить бути wtMemory. }
+  Err := Boot('01 05 01 60 00 01 7F 03 02 01 00 05 03 01 00 01 ' +
+    '07 05 01 01 66 00 00 0A 14 01 12 ' +
+    '00 41 FE FF 03 41 2A 41 04 FC 0B 00 41 00 2D 00 00 0B', 1000);
+  Check('bulk memory: модуль за межею створюється', Err = '');
+  T := WasmInvoke(Inst, WasmFindExport(Inst.M, 'f'), [], R, Has);
+  Check('memory.fill за межею сторінки -> wtMemory', T = wtMemory);
   Err := Load('01 04 01 60 00 00 03 02 01 00 0A 06 01 04 00 02 40 0B', M);
   Check('функція без власного end відхилена', Err <> '');
   Err := Load('01 04 01 60 00 00 03 02 01 00 0A 07 01 05 00 0C 05 0B 0B', M);
@@ -379,7 +423,8 @@ begin
   T := WasmInvoke(Inst, WasmFindExport(Inst.M, 'st'), [8, QWord($0123456789ABCDEF)], R, Has);
   T := WasmInvoke(Inst, WasmFindExport(Inst.M, 'ld'), [8], R, Has);
   Check('i64.store/load: 0123456789ABCDEF', (T = wtNone) and (R = QWord($0123456789ABCDEF)));
-  Check('i64.store: порядок байтів little-endian', Inst.Mem[8] = $EF);
+  { Адреса wasm A лежить у I.Mem[A + 1]: рядок 1-базовий, пам'ять - ні. }
+  Check('i64.store: порядок байтів little-endian', Inst.Mem[8 + 1] = $EF);
   T := WasmInvoke(Inst, WasmFindExport(Inst.M, 'st'), [16, QWord($80000000)], R, Has);
   T := WasmInvoke(Inst, WasmFindExport(Inst.M, 'ls'), [16], R, Has);
   Check('i64.load32_s розширює знак', (T = wtNone) and (R = QWord($FFFFFFFF80000000)));

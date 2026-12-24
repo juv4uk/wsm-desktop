@@ -1,11 +1,11 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 program kernel_const_record;
 
-{ Запис як const-параметр — форма `At(const L: TLexer)`, з якої
+{ Запис як const-параметр - форма `At(const L: TLexer)`, з якої
   починається лексер Кісточки. Передається за посиланням, читається
   через вказівник; писати в нього заборонено. }
 
-{$mode objfpc}{$H-}{$J-}
+{$mode fpc}{$CODEPAGE UTF8}{$H-}{$J-}
 
 type
   TLexer = record

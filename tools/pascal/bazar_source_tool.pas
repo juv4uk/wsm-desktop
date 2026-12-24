@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 Vyshnia authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 {
   bazar-source: перевірка й розгортання пакетів з теки-джерела (носій або checkout гілки
   bazar-cache). Інструмент збірки й приймання, не інтерфейс користувача: людина встановлює з вікна.
@@ -13,12 +13,12 @@
   ТЕКА має index.txt, <nix32>.narinfo і nar/. SCRATCH це наявна тека для розпакованих NAR
   (поза ТЕКОЮ). РІВЕНЬ 1..4 це клас машини. Код виходу 0 лише якщо все перевірено.
 }
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 program bazar_source_tool;
 
 uses
   {$ifdef unix}cwstring,{$endif}
-  SysUtils, Classes, bazar_manifest, bazar_source;
+  SysUtils, Classes, bazar_manifest, bazar_source, wsm_utf8_locale;
 
 procedure Fail(const Msg: string; Code: Integer);
 begin

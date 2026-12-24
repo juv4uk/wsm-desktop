@@ -2,16 +2,17 @@
 { Самотест TMemFs, друга частина: ReadHead і Move.
 
   Перший тест TMemFs покрив додавання, копіювання, видалення й
-  перелік. Тут — читання вмісту з обмеженням довжини й
+  перелік. Тут - читання вмісту з обмеженням довжини й
   перейменування з усіма відмовами.
 
   Запуск: vy_fm_memfs2_selftest --selftest }
 
 program vy_fm_memfs2_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
+  {$IFDEF UNIX}cwstring,{$ENDIF}
   SysUtils, vy_fm;
 
 var
@@ -35,6 +36,9 @@ var
   Text, Err: string;
 
 begin
+  { Внутрішній текст - UTF-8 (літерали CP65001); локаль ранера дає CP_NONE. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   if (ParamCount = 0) or (ParamStr(1) <> '--selftest') then
   begin
     WriteLn('Використання: vy_fm_memfs2_selftest --selftest');
@@ -50,7 +54,7 @@ begin
   Err := Fs.ReadHead('/a.txt', 1000, Text);
   Check('читання файла без помилки', Err = '', Err);
   Check('вміст непорожній', Text <> '');
-  Check('вміст згадує імʼя', Pos('/a.txt', Text) > 0);
+  Check('вміст згадує ім''я', Pos('/a.txt', Text) > 0);
 
   Err := Fs.ReadHead('/a.txt', 5, Text);
   Check('обмеження довжини без помилки', Err = '', Err);
@@ -75,10 +79,10 @@ begin
 
   Check('перейменування працює', Fs.Move('/a.txt', '/b.txt'));
   Check('старого імені немає', not Fs.Exists('/a.txt'));
-  Check('нове імʼя існує', Fs.Exists('/b.txt'));
+  Check('нове ім''я існує', Fs.Exists('/b.txt'));
 
   Fs.AddFile('/c.txt', 10);
-  Check('перейменування на зайняте імʼя відхиляється',
+  Check('перейменування на зайняте ім''я відхиляється',
     not Fs.Move('/b.txt', '/c.txt'));
   Check('джерело лишилось', Fs.Exists('/b.txt'));
 

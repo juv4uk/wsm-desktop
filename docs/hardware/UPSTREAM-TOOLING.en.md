@@ -7,7 +7,7 @@
 - Research snapshot: **2026-11-25**
 - Scope: pre-install discovery and evidence collection for WSM Desktop
 - Status: **initial assessment; not a dependency lock or final adoption decision**
-- Critical path: **no** — research input, not a blocker for the first preview image
+- Critical path: **no** - research input, not a blocker for the first preview image
 - Parent: [Issue #3](https://github.com/juv4uk/wsm-desktop/issues/3)
 - Detailed audit task: [Issue #4](https://github.com/juv4uk/wsm-desktop/issues/4)
 
@@ -23,11 +23,11 @@ The preflight must work offline, must not write to target disks, and must not up
 
 These states must not be collapsed into a single "Linux supports this device" claim:
 
-1. **Discovered** — the kernel or a probe tool enumerated a device and supplied an identifier.
-2. **Driver candidate known** — a matching driver/module appears to exist for an identified kernel/configuration.
-3. **Driver bound** — a driver is actually attached to the device in the running live environment.
-4. **Firmware loaded** — required runtime firmware was available and the kernel did not report a load failure. This is distinct from device firmware update support.
-5. **Function tested** — a meaningful function-specific test passed (e.g. link established, display mode active, audio endpoint enumerated and exercised).
+1. **Discovered** - the kernel or a probe tool enumerated a device and supplied an identifier.
+2. **Driver candidate known** - a matching driver/module appears to exist for an identified kernel/configuration.
+3. **Driver bound** - a driver is actually attached to the device in the running live environment.
+4. **Firmware loaded** - required runtime firmware was available and the kernel did not report a load failure. This is distinct from device firmware update support.
+5. **Function tested** - a meaningful function-specific test passed (e.g. link established, display mode active, audio endpoint enumerated and exercised).
 
 A real-hardware report from another machine is a sixth, external evidence type. It supports confidence but does not prove that the current machine works.
 
@@ -98,7 +98,7 @@ The smallest baseline must still function without Internet access and without an
 
 ## Backend packaging status
 
-### Nixpkgs — preliminary package-index evidence
+### Nixpkgs - preliminary package-index evidence
 
 A third-party Nixpkgs package index snapshot generated on **2026-10-17** reports:
 
@@ -108,7 +108,7 @@ A third-party Nixpkgs package index snapshot generated on **2026-10-17** reports
 
 These are package-index observations, not a build result. The index identifies a shortened nixpkgs revision (`e7fccb1ad3ed`); the exact derivation and substituter/build result must be checked against the Nixpkgs revision actually pinned by the local experiment. Sources: [hwinfo package index](https://mynixos.com/nixpkgs/package/hwinfo), [hw-probe package index](https://nixpkgs.fyi/package/hw-probe), [Nixpkgs search guidance](https://wiki.nixos.org/wiki/Searching_packages).
 
-### GNU Guix — unresolved
+### GNU Guix - unresolved
 
 No authoritative package presence/build result has been established in this research pass. Do not infer that a package is absent merely because an indexed web search did not return it. The local experiment should check the exact pinned Guix channel using its own package index and report package name/version/build status.
 
@@ -125,17 +125,17 @@ Issue [#4](https://github.com/juv4uk/wsm-desktop/issues/4) tracks the exact per-
 
 ## Sources inspected
 
-- [hw-probe README](https://github.com/linuxhw/hw-probe) — scope, version 1.6.6 in inspected page, operability states, check behavior, privacy and license.
-- [openSUSE hwinfo README](https://github.com/openSUSE/hwinfo) — libhd/CLI, YaST use, device fields and GPL-2.0.
-- [LKDDb repository](https://github.com/cateee/lkddb) — hardware IDs, Kconfig symbols, driver names, kernel versions and license files.
-- [Linux Hardware TestDays](https://github.com/linuxhw/TestDays) — real-machine scope, supported distro report structure and CC-BY-4.0 license.
-- [systemd hwdb](https://www.freedesktop.org/software/systemd/man/latest/hwdb.html) — modalias-like matching and local database semantics.
-- [systemd-hwdb](https://www.freedesktop.org/software/systemd/man/latest/systemd-hwdb.html) — query/update interface.
-- [libdisplay-info](https://gitlab.freedesktop.org/emersion/libdisplay-info) — EDID/DisplayID library; its public API is explicitly not yet stable. Also see the 2026 DisplayID parser advisories [CVE-2026-112271](https://access.redhat.com/security/cve/cve-2026-112271) and [CVE-2026-112272](https://access.redhat.com/security/cve/cve-2026-112272); do not add vulnerable 0.4.0 without a verified fix/backport.
-- [v4l-utils edid-decode](https://git.linuxtv.org/v4l-utils.git/about/) — current upstream location after the standalone repository was retired in November 2024.
-- [Debian Installer: devices requiring firmware](https://d-i.debian.org/doc/installation-guide/nb.amd64/ch02s02.html) — kernel-log/modalias detection and removable-media handling.
-- [LVFS introduction](https://lvfs.readthedocs.io/en/latest/intro.html) and [offline firmware](https://lvfs.readthedocs.io/en/latest/offline.html) — user-authorized device firmware updates and offline distribution options.
-- [Nixpkgs package search guidance](https://wiki.nixos.org/wiki/Searching_packages) — package availability must be checked against a selected branch/revision, not assumed from an unpinned web index.
+- [hw-probe README](https://github.com/linuxhw/hw-probe) - scope, version 1.6.6 in inspected page, operability states, check behavior, privacy and license.
+- [openSUSE hwinfo README](https://github.com/openSUSE/hwinfo) - libhd/CLI, YaST use, device fields and GPL-2.0.
+- [LKDDb repository](https://github.com/cateee/lkddb) - hardware IDs, Kconfig symbols, driver names, kernel versions and license files.
+- [Linux Hardware TestDays](https://github.com/linuxhw/TestDays) - real-machine scope, supported distro report structure and CC-BY-4.0 license.
+- [systemd hwdb](https://www.freedesktop.org/software/systemd/man/latest/hwdb.html) - modalias-like matching and local database semantics.
+- [systemd-hwdb](https://www.freedesktop.org/software/systemd/man/latest/systemd-hwdb.html) - query/update interface.
+- [libdisplay-info](https://gitlab.freedesktop.org/emersion/libdisplay-info) - EDID/DisplayID library; its public API is explicitly not yet stable. Also see the 2026 DisplayID parser advisories [CVE-2026-112271](https://access.redhat.com/security/cve/cve-2026-112271) and [CVE-2026-112272](https://access.redhat.com/security/cve/cve-2026-112272); do not add vulnerable 0.4.0 without a verified fix/backport.
+- [v4l-utils edid-decode](https://git.linuxtv.org/v4l-utils.git/about/) - current upstream location after the standalone repository was retired in November 2024.
+- [Debian Installer: devices requiring firmware](https://d-i.debian.org/doc/installation-guide/nb.amd64/ch02s02.html) - kernel-log/modalias detection and removable-media handling.
+- [LVFS introduction](https://lvfs.readthedocs.io/en/latest/intro.html) and [offline firmware](https://lvfs.readthedocs.io/en/latest/offline.html) - user-authorized device firmware updates and offline distribution options.
+- [Nixpkgs package search guidance](https://wiki.nixos.org/wiki/Searching_packages) - package availability must be checked against a selected branch/revision, not assumed from an unpinned web index.
 
 ## Open questions
 

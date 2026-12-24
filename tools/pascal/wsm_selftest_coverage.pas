@@ -1,8 +1,8 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { Вартовий: кожен ui/*_selftest.lpr мусить бути досяжним із CI.
 
-  Навіщо. Самотести реєструються у двох місцях — Makefile і
-  .github/workflows/ui-core.yml — і вони розходяться. Тести, які
+  Навіщо. Самотести реєструються у двох місцях - Makefile і
+  .github/workflows/ui-core.yml - і вони розходяться. Тести, які
   лежать у Makefile, але не запускаються workflow, мають бути видимі.
 
   Тест вважається підключеним, якщо у workflow згадано його базове
@@ -14,15 +14,19 @@
 
 program wsm_selftest_coverage;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
-  SysUtils, Classes;
+  SysUtils, Classes, cwstring;
 
 const
   TestDirs: array[0..2] of string = ('ui/tests', 'ui/src', 'ui/tools');
   Suffix = '_selftest.lpr';
   Workflow = '.github/workflows/ui-core.yml';
+  { Самотести, які через режим компіляції живуть в окремому workflow:
+    fpc_mode_hw_provider_selftest.lpr збирається лише з -Mfpc, тому його
+    місце - fpc-mode-hw-provider.yml, а не ui-core.yml. }
+  ExtraWorkflow = '.github/workflows/fpc-mode-hw-provider.yml';
 
 function ReadAll(const Path: string): string;
 var
@@ -57,7 +61,7 @@ begin
 end;
 
 { Зворотний бік: імена у списку workflow, для яких тесту НЕМАЄ.
-  Прямий бік (тест без підключення) ловився й раніше, а зворотний — ні.
+  Прямий бік (тест без підключення) ловився й раніше, а зворотний - ні.
   Через це vy_actions_system висів у списку, не маючи жодного тесту. }
 function NamesWithoutTests(const Wf: string; out List: string): LongInt;
 var
@@ -109,7 +113,7 @@ end;
 
   Навіщо: перелік у `for t in ...` пишуть руками, і там уже з'являвся
   дубль (`vy_editor_diag_goto` двічі). Дубль нешкідливий, але означає,
-  що список вели руками без перевірки — а отже в ньому може бути й
+  що список вели руками без перевірки - а отже в ньому може бути й
   пропуск, який цей самий дубль і маскує. Краще назвати вголос. }
 function DuplicateNames(const Wf: string): LongInt;
 var
@@ -453,7 +457,7 @@ begin
 end;
 
 var
-  Wf, Base, Missing: string;
+  Wf, WfAll, Base, Missing: string;
   Info: TSearchRec;
   rc: LongInt;
   Count, NotWired, Orphan, D, Dup: LongInt;
@@ -482,11 +486,15 @@ begin
     Halt(2);
   end;
 
+  { Досяжність перевіряємо по обох workflows: основний список і окремий
+    workflow для самотестів, які не збираються з -Mobjfpc. }
+  WfAll := Wf + LineEnding + ReadAll(ExtraWorkflow);
+
   HasUiTestGlob := WorkflowCoversVyTestGlob(Wf);
   Count := 0;
   NotWired := 0;
   Missing := '';
-  { Тести лежать не лише в ui/tests: vy_install_selftest.lpr —
+  { Тести лежать не лише в ui/tests: vy_install_selftest.lpr -
     у ui/src. Glob у workflow покриває тільки ui/tests/vy_*; інші
     каталоги й імена й далі вимагають явної згадки. }
   for D := Low(TestDirs) to High(TestDirs) do
@@ -499,9 +507,9 @@ begin
         begin
           Inc(Count);
           Base := Copy(Info.Name, 1, Length(Info.Name) - Length(Suffix));
-          if (Pos(Info.Name, Wf) = 0) and
-             (Pos(Base, Wf) = 0) and
-             (Pos(Dashed(Base), Wf) = 0) and
+          if (Pos(Info.Name, WfAll) = 0) and
+             (Pos(Base, WfAll) = 0) and
+             (Pos(Dashed(Base), WfAll) = 0) and
              not ((TestDirs[D] = 'ui/tests') and
                   (Copy(Base, 1, 3) = 'vy_') and HasUiTestGlob) then
           begin
@@ -522,12 +530,12 @@ begin
   Dup := DuplicateNames(Wf);
   if Dup > 0 then
     WriteLn(StdErr, 'wsm-selftest-coverage: ', Dup,
-      ' повтор(ів) у списку запуску — список вели руками');
+      ' повтор(ів) у списку запуску - список вели руками');
 
   if Count = 0 then
   begin
     WriteLn(StdErr, 'wsm-selftest-coverage: не знайдено жодного *', Suffix,
-      ' — щось не так із шляхами');
+      ' - щось не так із шляхами');
     Halt(2);
   end;
 
@@ -539,14 +547,14 @@ begin
   if Orphan > 0 then
   begin
     WriteLn(StdErr, '::error::у списку є тести, яких не існує:', OrphanList);
-    WriteLn(StdErr, 'Або створи тест, або прибери імʼя зі списку ', Workflow);
+    WriteLn(StdErr, 'Або створи тест, або прибери ім''я зі списку ', Workflow);
     Halt(1);
   end;
 
   if NotWired > 0 then
   begin
     WriteLn(StdErr, '::error::ці тести не запускаються в CI:', Missing);
-    WriteLn(StdErr, 'Додай їх у ', Workflow, ' — інакше вони мертвий вантаж.');
+    WriteLn(StdErr, 'Додай їх у ', Workflow, ' - інакше вони мертвий вантаж.');
     Halt(1);
   end;
 

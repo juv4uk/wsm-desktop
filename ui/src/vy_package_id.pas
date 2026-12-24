@@ -1,9 +1,9 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 Vyshnia authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 {
-  vy_package_id: граматика ідентифікатора пакета — чиста перевірка рядка.
+  vy_package_id: граматика ідентифікатора пакета - чиста перевірка рядка.
 
-  Ідентифікатор пакета має вигляд «ім'я-версія-7hex»: ім'я (до 63 символів,
+  Ідентифікатор пакета має вигляд "ім'я-версія-7hex": ім'я (до 63 символів,
   малі літери), версія (до 31 символу, великі теж дозволені) і рівно 7 малих
   hex-символів хешу, розділені дефісами. Той самий ID, що в картці пакета
   (card=1/2) і в теці /bazar, тому граматика мусить бути одна на всіх.
@@ -13,7 +13,7 @@
   і tools/pascal (маніфест, менеджер, залежності), щоб ніхто не тягнув TCard
   і розбір картки заради перевірки одного рядка.
 }
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 unit vy_package_id;
 
 interface
@@ -24,12 +24,12 @@ const
 
 type
   { Іменований тип, а не голий string[N]: FPC відмовляє
-    «Parameters or result types cannot contain local type», коли
+    "Parameters or result types cannot contain local type", коли
     обмежений рядок стоїть безпосередньо в параметрі чи результаті.
     Без цього юніт не компілювався взагалі. }
   TPackageId = string[PackageIdMax];
 
-{ Чи є Id канонічним ідентифікатором пакета «ім'я-версія-7hex». }
+{ Чи є Id канонічним ідентифікатором пакета "ім'я-версія-7hex". }
 function PackageIdValid(const Id: TPackageId): Boolean;
 
 { Сегмент імені або версії: непорожній, не з '.', лише [a-z0-9._+-], а з Upper

@@ -3,7 +3,7 @@
   Спільна диспетчеризація дій до виконавців їхніх джерел.
 
   Реєстр дій залишається єдиним джерелом опису, стану, контекстів і клавіш.
-  Цей модуль зберігає лише зв'язок «джерело -> виконавець»; він не копіює
+  Цей модуль зберігає лише зв'язок "джерело -> виконавець"; він не копіює
   дії й не залежить від віконного менеджера, графіки, ОС чи SysUtils.
 
   Джерело має той самий обліковий сенс, що й у vy_actions: воно не є
@@ -11,7 +11,7 @@
 }
 unit vy_action_dispatch;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -282,14 +282,16 @@ begin
       Exit(False);
     if ActionRegistryFindIdFromSource(Actions, Source, Candidate.Identifier) >= 0 then
     begin
-      Error := 'повторний ідентифікатор дії: ' + Candidate.Identifier;
+      Error := 'повторний ідентифікатор дії: ';
+      Error := Error + Candidate.Identifier;
       Exit(False);
     end;
     if Candidate.Shortcut.Present and
        (ActionRegistryFindShortcut(Actions, Candidate.Shortcut.Key,
          Candidate.Shortcut.Modifiers) >= 0) then
     begin
-      Error := 'клавіша вже належить іншій дії: ' + Candidate.Identifier;
+      Error := 'клавіша вже належить іншій дії: ';
+      Error := Error + Candidate.Identifier;
       Exit(False);
     end;
 
@@ -297,14 +299,16 @@ begin
     begin
       if Specs[J].Identifier = Candidate.Identifier then
       begin
-        Error := 'повторний ідентифікатор у наборі: ' + Candidate.Identifier;
+        Error := 'повторний ідентифікатор у наборі: ';
+        Error := Error + Candidate.Identifier;
         Exit(False);
       end;
       if Candidate.Shortcut.Present and Specs[J].Shortcut.Present and
          (Candidate.Shortcut.Key = Specs[J].Shortcut.Key) and
          (Candidate.Shortcut.Modifiers = Specs[J].Shortcut.Modifiers) then
       begin
-        Error := 'повторне клавішне сполучення в наборі: ' + Candidate.Identifier;
+        Error := 'повторне клавішне сполучення в наборі: ';
+        Error := Error + Candidate.Identifier;
         Exit(False);
       end;
     end;
@@ -425,7 +429,7 @@ begin
   end;
 
   { Ідентифікатор може повторюватися в різних типах джерел.
-    Спершу шукаємо пару «власник + ID», а лише потім повідомляємо,
+    Спершу шукаємо пару "власник + ID", а лише потім повідомляємо,
     що такий текстовий ID належить іншому джерелу. }
   ActionIndex := -1;
   AnyIndex := -1;

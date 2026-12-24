@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{$mode objfpc}{$H-}
+{$mode fpc}{$H-}
 program refuse_array_value_param;
 type TA = array[1..3] of LongInt;
 var A: TA;

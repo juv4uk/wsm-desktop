@@ -1,13 +1,13 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  Стан мережі для вікна «Налаштування → Мережа» (ADR 0019). Тільки читання: система нічого не
+  Стан мережі для вікна "Налаштування -> Мережа" (ADR 0019). Тільки читання: система нічого не
   змінює в мережі, лише показує, що бачить ядро. Джерела: `/sys/class/net/<ім'я>/operstate` і
   `address`, `/proc/net/fib_trie` (локальні адреси IPv4). Розбір тексту винесено в чисті функції,
   щоб перевіряти їх без Linux.
 }
 unit vy_net;
 
-{$mode objfpc}{$H+}{$codepage UTF8}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -30,9 +30,9 @@ type
 
 { Локальні адреси IPv4 з тексту fib_trie (без 127.*), без повторів; повертає їх кількість. }
 function NetParseFibTrie(const Text: string; out Addrs: array of string): LongInt;
-{ Українська назва стану ядра: up → «працює», down → «вимкнено», решта → «невідомо». }
+{ Українська назва стану ядра: up -> "працює", down -> "вимкнено", решта -> "невідомо". }
 function NetStateName(const State: string): string;
-{ Один рядок списку: «eth0  працює  52:54:00:12:34:56». }
+{ Один рядок списку: "eth0  працює  52:54:00:12:34:56". }
 function NetIfaceLine(const I: TNetIface): string;
 { Читає стан з /sys і /proc. Без Linux (немає каталогів) повертає порожній результат. }
 procedure NetRead(out Info: TNetInfo; const SysDir: string = '/sys/class/net';

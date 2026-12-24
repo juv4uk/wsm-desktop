@@ -5,7 +5,7 @@ program kernel_high_of_type;
   переповнення: if Size > High(QWord) - Summary.OtherBytes then
   (wsm.memmap, рядок 101). }
 
-{$mode objfpc}{$H-}{$J-}
+{$mode fpc}{$CODEPAGE UTF8}{$H-}{$J-}
 
 var
   C: LongInt;

@@ -2,10 +2,11 @@
 { Самотест спільної диспетчеризації до виконавців джерел дій. }
 program vy_action_dispatch_selftest;
 
-{$mode objfpc}{$H+}
-{$codepage UTF8}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+
 
 uses
+  {$IFDEF UNIX}cwstring,{$ENDIF}
   vy_actions, vy_action_dispatch;
 
 var
@@ -83,6 +84,9 @@ begin
 end;
 
 begin
+  { Внутрішній текст - UTF-8 (літерали CP65001); локаль ранера дає CP_NONE. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   Checks := 0;
   Failures := 0;
   Calls := 0;

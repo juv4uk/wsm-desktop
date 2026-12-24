@@ -1,13 +1,13 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 Vyshnia authors }
-{ Самотест bazar_nar: кодування рядка в NAR — 8 байтів довжини молодшим
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
+{ Самотест bazar_nar: кодування рядка в NAR - 8 байтів довжини молодшим
   байтом уперед, самі байти, добивання нулями до межі 8. }
 program bazar_nar_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
-  SysUtils, Classes, bazar_nar, fpwidestring, cpkoi8_u;
+  SysUtils, Classes, bazar_nar, fpwidestring, cpkoi8_u, cwstring, wsm_utf8_locale;
 
 type
   TKoi8UString = type AnsiString(21866);
@@ -335,19 +335,19 @@ begin
     Stream.Free;
   end;
 
-  { 1. Порожній рядок — лише вісім байтів довжини, усі нулі. }
+  { 1. Порожній рядок - лише вісім байтів довжини, усі нулі. }
   B := Encoded('');
   Check(Length(B) = 8, 'порожній рядок кодується у 8 байтів');
   AllZero := True;
   for I := 0 to Length(B) - 1 do
     if B[I] <> 0 then
       AllZero := False;
-  Check(AllZero, 'довжина порожнього рядка — нулі');
+  Check(AllZero, 'довжина порожнього рядка - нулі');
 
-  { 2. «abc»: довжина 3 молодшим байтом уперед, далі байти, далі 5 нулів. }
+  { 2. "abc": довжина 3 молодшим байтом уперед, далі байти, далі 5 нулів. }
   B := Encoded('abc');
-  Check(Length(B) = 16, '«abc» кодується у 16 байтів (8 + 3 + 5 добивання)');
-  Check(B[0] = 3, 'перший байт — довжина 3');
+  Check(Length(B) = 16, '"abc" кодується у 16 байтів (8 + 3 + 5 добивання)');
+  Check(B[0] = 3, 'перший байт - довжина 3');
   Check((B[1] = 0) and (B[7] = 0), 'старші байти довжини нульові');
   Check((B[8] = Ord('a')) and (B[9] = Ord('b')) and (B[10] = Ord('c')),
         'байти рядка на своєму місці');
@@ -356,15 +356,15 @@ begin
 
   { 3. Рядок, кратний восьми, не добивається. }
   B := Encoded('abcdefgh');
-  Check(Length(B) = 16, '«abcdefgh» кодується у 16 байтів без добивання');
+  Check(Length(B) = 16, '"abcdefgh" кодується у 16 байтів без добивання');
 
   { 4. Довжина 8 записана молодшим байтом. }
-  Check(B[0] = 8, 'перший байт — довжина 8');
+  Check(B[0] = 8, 'перший байт - довжина 8');
 
   { 5. Рядок довжиною 9 дає 8 + 9 + 7 = 24 байти. }
   B := Encoded('abcdefghi');
-  Check(Length(B) = 24, '«abcdefghi» кодується у 24 байти');
-  Check(B[0] = 9, 'перший байт — довжина 9');
+  Check(Length(B) = 24, '"abcdefghi" кодується у 24 байти');
+  Check(B[0] = 9, 'перший байт - довжина 9');
 
   WriteLn('bazar_nar selftest: ', Failures, ' збоїв');
   if Failures = 0 then

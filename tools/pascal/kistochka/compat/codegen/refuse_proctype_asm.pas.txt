@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{$mode objfpc}{$H-}{$asmmode intel}
+{$mode fpc}{$H-}{$asmmode intel}
 program refuse_proctype_asm;
 type
   TNoArg = function: LongInt;

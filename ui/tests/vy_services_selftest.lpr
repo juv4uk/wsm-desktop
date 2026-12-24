@@ -2,7 +2,7 @@
 { Поведінкова перевірка джерел пристроїв і служб у Кроні. }
 program vy_services_selftest;
 
-{$mode objfpc}{$H+}{$codepage UTF8}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   cwstring, SysUtils, vy_region, vy_frame, vy_cells, vy_cmd, vy_wm,
@@ -106,6 +106,9 @@ var
   Search: TAppSearchResult;
   OtherApp: LongInt;
 begin
+  { Внутрішній текст - UTF-8 (літерали CP65001); локаль ранера дає CP_NONE. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   Checks := 0;
   Failures := 0;
   MockCalls := 0;
@@ -128,7 +131,7 @@ begin
   ActionIndex := AppActionFind(ServiceApp, ServicesActionRefresh);
   Check('є одна оголошена дія служб', (ActionIndex >= 0) and
     (AppActionCount(ServiceApp) = 1));
-  Check('джерело дії — Shepherd, не програма',
+  Check('джерело дії - Shepherd, не програма',
     AppActionAt(ServiceApp, ActionIndex, Action) and
     ActionSourceCreate(askService, ServicesSourceId, Source, SourceError) and
     ActionSourceEqual(Action.Source, Source));
@@ -140,7 +143,7 @@ begin
 
   Check('вікно служб відкривається',
     AppOpen(Wm, ServiceApp, Damage));
-  Check('дія оновлення прив’язана до меню',
+  Check('дія оновлення прив''язана до меню',
     MenuHasAction(ServiceApp, 'Оновити стан служб'));
   DispatchRefresh;
   Check('команда проходить Крону до зчитувача',
@@ -196,7 +199,7 @@ begin
   Action.Contexts := [acWindow];
   Check('тестову дію звичайної програми оголошено',
     AppActionRegister(OtherApp, Action, SourceError));
-  Check('дія програми без обробника не може бути прив’язана як зовнішня',
+  Check('дія програми без обробника не може бути прив''язана як зовнішня',
     not AppActionBind(OtherApp, 'blocked.empty', 'Файл', nil));
 
   WriteLn('vy_services_selftest: checks=', Checks,

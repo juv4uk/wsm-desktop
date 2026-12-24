@@ -11,7 +11,8 @@
                контролера вимкнена в PCI (MSE = 0), проба пропускається, а не вмикає її.
     active     (віртуальна машина): вмикає пам'ять і керування шиною PCI, за потреби AE,
                і для кожного SATA-порту виконує IDENTIFY та читає сектор 0. Лише читання.
-  Запису на диск у цьому коді немає взагалі.
+  Пише лише WsmKernelAhciKomoraProbe: тільки в режимі active і тільки в том «Комори»
+  з пакетом wsm.state. На фізичній машині запису немає.
 
   Маркери для приймальні (COM1):
     WSM-K6 AHCI found pci=BB:DD.F abar=0x... vs=0x... ports=N slots=N s64=B ae=B sata=N readonly=1
@@ -20,11 +21,12 @@
     WSM-K6 AHCI port=N IDENTIFY=PASS sectors=N model=...      (лише active)
     WSM-K6 AHCI port=N READ=PASS | READ=FAIL err=N
     WSM-K6 AHCI port=N FRAME=PASS len=N text=... | FRAME=NONE err=N
+    WSM-K5 KOMORA sata port=N generation=N rings=N, далі WSM-K5 KOMORA boots=N
     WSM-K6 AHCI status=absent | skip reason=... | fail stage=... err=N | done disks=N read=N
 }
 unit wsm.kernel_ahci;
 
-{$mode objfpc}{$J-}
+{$mode objfpc}{$J-}{$CODEPAGE UTF8}
 
 interface
 
@@ -32,6 +34,10 @@ uses
   wsm_block_info;
 
 procedure WsmKernelAhciProbe(BootInfo: Pointer); cdecl;
+
+{ Після проби: знайти на SATA-диску том «Комори» з wsm.state і тримати налаштування
+  там. Викликати лише тоді, коли іншого власного тому нема. }
+procedure WsmKernelAhciKomoraProbe;
 
 implementation
 
@@ -46,7 +52,9 @@ uses
   wsm_ahci,
   wsm_pci_mech1,
   wsm_virtio_pci,
-  wsm.kernel_hw;
+  wsm.kernel_hw,
+  wsm.kernel_komora,
+  wsm_komora_read;
 
 const
   PollBudget = 20000000;      { опитувань регістра до таймауту; сотні мс у гіршому разі }
@@ -57,10 +65,13 @@ var
   Arena: array[0..2 * 4096 - 1] of Byte;
   Hba: TAhciHba;
   Disk: TAhciDisk;
-  { Те, що потрібне, щоб відкрити порт знову, коли вікно «Диски» просить сектор. }
+  { Те, що потрібне, щоб відкрити порт знову, коли вікно ~Диски~ просить сектор. }
   SavedPage: PByte = nil;
   SavedPhys: QWord = 0;
   NamePrefix: ShortString = '';
+  { Порт і перший сектор тому «Комори» на SATA-диску. }
+  StorePort: LongWord = 0;
+  StoreBase: QWord = 0;
 
 procedure SayHex64(V: QWord);
 begin
@@ -154,7 +165,7 @@ begin
     PutC(S[I]);
 end;
 
-{ Вікно «Диски»: порт відкривається на кожне читання й закривається, як у пробі. }
+{ Вікно ~Диски~: порт відкривається на кожне читання й закривається, як у пробі. }
 function DiskRead(Context: PtrUInt; Lba: QWord; var Buffer: TBlockBuffer): Boolean;
 var
   Err: TAhciError;
@@ -162,10 +173,55 @@ begin
   Result := False;
   if SavedPage = nil then
     Exit;
+  { Арена DMA одна: порт сховища зупиняється, перш ніж її отримає інший. }
+  if Disk.Opened then
+    WsmAhciPortClose(Disk);
   if not WsmAhciPortOpen(Hba, LongWord(Context), SavedPage, SavedPhys, PollBudget, Disk, Err) then
     Exit;
   Result := WsmAhciReadSector(Disk, Lba, Buffer, Err);
   WsmAhciPortClose(Disk);
+end;
+
+{ Порт тому «Комори» лишається відкритим між секторами; вікно ~Диски~ його закриває. }
+function StoreOpen: Boolean;
+var
+  Err: TAhciError;
+begin
+  if Disk.Opened and (Disk.Port = StorePort) and (not Disk.Failed) then
+    Exit(True);
+  if Disk.Opened then
+    WsmAhciPortClose(Disk);
+  Result := (SavedPage <> nil) and
+    WsmAhciPortOpen(Hba, StorePort, SavedPage, SavedPhys, PollBudget, Disk, Err);
+end;
+
+function StoreRead(Context: Pointer; Lba: QWord; var Buffer: TBlockBuffer): Boolean;
+var
+  Err: TAhciError;
+begin
+  Result := StoreOpen and WsmAhciReadSector(Disk, StoreBase + Lba, Buffer, Err);
+end;
+
+function StoreWrite(Context: Pointer; Lba: QWord; const Buffer: TBlockBuffer): Boolean;
+var
+  Err: TAhciError;
+begin
+  Result := StoreOpen;
+  if not Result then
+    Exit;
+  WsmAhciAllowWrite(Disk);
+  Result := WsmAhciWriteSector(Disk, StoreBase + Lba, Buffer, Err);
+end;
+
+function StoreFlush(Context: Pointer): Boolean;
+var
+  Err: TAhciError;
+begin
+  Result := StoreOpen;
+  if not Result then
+    Exit;
+  WsmAhciAllowWrite(Disk);
+  Result := WsmAhciFlush(Disk, Err);
 end;
 
 { Один порт: IDENTIFY, сектор 0, перевірка кадру WSMB. Лише читання. }
@@ -257,6 +313,68 @@ begin
   for I := 0 to WSM_AHCI_MAX_PORTS - 1 do
     if (Hba.Ports[I].Kind = apkSata) and (Hba.Ports[I].Ipm = 1) then
       ReadPort(I, ArenaPage, Proof.PhysicalBase);
+end;
+
+procedure WsmKernelAhciKomoraProbe;
+var
+  Source: TKomoraSectorSource;
+  First, Count, Generation, Rings, Boots: QWord;
+  I: LongWord;
+  Error: Integer;
+begin
+  { SavedPage є лише після RunActive, тобто лише у віртуальній машині. }
+  if SavedPage = nil then
+    Exit;
+  for I := 0 to WSM_AHCI_MAX_PORTS - 1 do
+  begin
+    if (Hba.Ports[I].Kind <> apkSata) or (Hba.Ports[I].Ipm <> 1) then
+      Continue;
+    StorePort := I;
+    StoreBase := 0;
+    if not StoreOpen then
+      Continue;
+    FillChar(Source, SizeOf(Source), 0);
+    Source.ReadSector := @StoreRead;
+    Source.WriteSector := @StoreWrite;
+    Source.Flush := @StoreFlush;
+    Source.SectorCount := Disk.Sectors;
+    case WsmKomoraPartitionFromGpt(Source, First, Count) of
+      kpFound:
+        begin
+          StoreBase := First;
+          Source.SectorCount := Count;
+        end;
+      kpNone:
+        Continue;
+      kpNoTable:
+        Source.SectorCount := (Source.SectorCount div 8) * 8;
+    end;
+    if WsmKernelKomoraOpenSource(Source, Generation, Rings) <> KmOk then
+      Continue;
+    Say('WSM-K5 KOMORA sata port=');
+    SayDec(I);
+    Say(' generation=');
+    SayDec(Generation);
+    Say(' rings=');
+    SayDec(Rings);
+    Say(#10);
+    Error := WsmKernelKomoraCountBoot(Boots);
+    if Error = KmOk then
+    begin
+      Say('WSM-K5 KOMORA boots=');
+      SayDec(Boots);
+      Say(#10);
+      Exit;                      { власний том знайдено; порт лишається для запису }
+    end;
+    if Error <> KmErrNotFound then
+    begin
+      Say('WSM-K5 KOMORA write=fail code=');
+      SayDec(Error);
+      Say(#10);
+    end;
+  end;
+  if Disk.Opened then
+    WsmAhciPortClose(Disk);
 end;
 
 procedure WsmKernelAhciProbe(BootInfo: Pointer); cdecl;

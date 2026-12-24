@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
-{ wsm_komora_fixture: тестові дерева пакетів для «Комори» (самотест і хостовий інструмент). }
-{$mode objfpc}{$H+}
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
+{ wsm_komora_fixture: тестові дерева пакетів для "Комори" (самотест і хостовий інструмент). }
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 unit wsm_komora_fixture;
 
 interface
@@ -42,6 +42,7 @@ end;
 function BuildFirstTree: TKbNode;
 var
   R, D: TKbNode;
+  Koi8Name: RawByteString;
 begin
   R := TKbNode.Create(KmKindDir, '');
   D := R.AddDir('bin');
@@ -58,7 +59,13 @@ begin
   R.AddFile('a', 'a', False);
   R.AddFile('a b', 'a b', False);
   R.AddFile('ab', 'ab', False);
-  R.AddFile(#$D1#$84#$D0#$B0#$D0#$B9#$D0#$BB, 'utf8-name', False);
+  { Format names are bytes. Build KOI8-U as bytes; do not pass through character encoding. }
+  SetLength(Koi8Name, 4);
+  PByte(@Koi8Name[1])^ := $F4;
+  PByte(@Koi8Name[2])^ := $C1;
+  PByte(@Koi8Name[3])^ := $CA;
+  PByte(@Koi8Name[4])^ := $CC;
+  R.AddFile(Koi8Name, 'koi8u-name', False);
   R.AddDir('sub').AddDir('deep').AddDir('er').AddFile('file', 'deep', False);
   Result := R;
 end;

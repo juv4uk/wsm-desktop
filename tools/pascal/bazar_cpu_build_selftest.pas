@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 {
   Самотест bazar_cpu_build: вибір профілю -Cp/-Op/-Cf, ключ кешу, обмежена
   компіляція.
@@ -7,18 +7,18 @@
   Імена цілей не вгадуються: профіль вибирається лише з імен, які сам
   компілятор вказав у fpc -ic та fpc -if. Списки нижче (FPC 3.2.2) зняті з
   реального fpc; список із X86-64-V* штучний і NOT_VERIFIED: що саме друкує
-  FPC 3.3.1, перевіряє блок «реальний компілятор», якщо fpc є.
+  FPC 3.3.1, перевіряє блок "реальний компілятор", якщо fpc є.
 
-  Блок «реальний компілятор» бере FPC із змінної FPC або з PATH. Якщо
+  Блок "реальний компілятор" бере FPC із змінної FPC або з PATH. Якщо
   компілятора нема, друкує SKIP; змінна WSM_REQUIRE_FPC=1 робить це
   помилкою (так запускає CI).
 }
 program bazar_cpu_build_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
-  SysUtils, Classes, bazar_cpu_build, bazar_sha256;
+  SysUtils, Classes, bazar_cpu_build, bazar_sha256, cwstring, wsm_utf8_locale;
 
 const
   { Зняті з fpc 3.2.2 (x86_64-linux). }
@@ -101,7 +101,7 @@ begin
     'ATHLON64', 'SSE64');
   ExpectNoProfile('рівень 0', CPUS_STD, FPUS_STD, 0);
   ExpectNoProfile('рівень 5', CPUS_STD, FPUS_STD, 5);
-  { Навіть якщо компілятор «має» такі назви, рівнів поза v1..v4 не існує. }
+  { Навіть якщо компілятор "має" такі назви, рівнів поза v1..v4 не існує. }
   ExpectNoProfile('рівень 5 при наявній назві X86-64-V5',
     CPUS_STD + 'X86-64-V5'#10, FPUS_STD + 'X86-64-V5'#10, 5);
   ExpectNoProfile('рівень 0 при наявній назві X86-64-V0',

@@ -1,12 +1,12 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 {
   ESP в образі (#1653, зріз 2): знаходить у GPT-образі єдиний розділ ESP, форматує його
   як FAT32, кладе файли й одразу читає назад: SHA-256 кожного файла має збігтися з
   вихідним. Працює лише зі звичайним файлом-образом, який щойно створив
   wsm_gpt_image (шлях перевіряється так само, як там: пристрої відхиляються).
 }
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 unit wsm_esp_image;
 

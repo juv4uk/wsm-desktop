@@ -2,9 +2,10 @@
 { Самотест системних гліфів WSM: межі, розміри, видимість та інверсія. }
 program vy_devicons_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
+  {$IFDEF UNIX}cwstring,{$ENDIF}
   SysUtils, vy_frame, vy_devicons, vy_out;
 
 var
@@ -24,6 +25,9 @@ begin
 end;
 
 begin
+  { Внутрішній текст - UTF-8 (літерали CP65001); локаль ранера дає CP_NONE. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   if (ParamCount <> 0) and ((ParamCount <> 2) or (ParamStr(1) <> '--preview')) then
   begin
     WriteLn('Використання: vy_devicons_selftest [--preview ШЛЯХ]');
@@ -36,7 +40,7 @@ begin
   Check('індекс поза межами порожній', DevIconName(-1) = '');
   Check('індекс за межею порожній', DevIconName(DevIconCount) = '');
   Check('є процесор', DevIconName(DevIconCpu) = 'Процесор');
-  Check('є оперативна пам’ять', DevIconName(DevIconMemory) = 'Пам’ять');
+  Check('є оперативна пам''ять', DevIconName(DevIconMemory) = 'Пам''ять');
   Check('є графічний адаптер', DevIconName(DevIconGraphics) = 'Графіка');
   Check('є USB', DevIconName(DevIconUsb) = 'USB');
 
@@ -83,7 +87,7 @@ begin
         Inc(WhitePixels);
   Check('інверсний гліф малює світлі пікселі', WhitePixels > 12);
 
-  { Одне PBM-полотно для візуального огляду всієї серії: 4 колонки × 3 рядки. }
+  { Одне PBM-полотно для візуального огляду всієї серії: 4 колонки x 3 рядки. }
   if ParamCount = 2 then
   begin
     PreviewPath := ParamStr(2);
@@ -92,7 +96,7 @@ begin
       DrawDevIcon(Atlas, (I mod 4) * DevIconSize,
         (I div 4) * DevIconSize, I, False);
     Err := WritePbm(Atlas, PreviewPath);
-    Check('створено PBM-прев’ю 4×3', Err = '');
+    Check('створено PBM-прев''ю 4x3', Err = '');
   end;
 
   WriteLn('Перевірок завершено; збоїв: ', Failures);

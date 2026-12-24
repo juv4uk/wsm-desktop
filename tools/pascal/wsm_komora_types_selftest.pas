@@ -1,14 +1,14 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
-{ Самотест формату «Комора» (P0): розміри й зміщення кожної структури, магії, порядок
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
+{ Самотест формату "Комора" (P0): розміри й зміщення кожної структури, магії, порядок
   байтів і байтовий вектор слота, обчислений окремо (не цим кодом). Кожен байт слота
   зіпсовано по черзі: чинний слот має змінити хеш. }
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 program wsm_komora_types_selftest;
 
 uses
-  SysUtils, Classes, wsm_sha256, wsm_komora_types, bazar_sha256;
+  SysUtils, Classes, wsm_sha256, wsm_komora_types, bazar_sha256, cwstring;
 
 var
   Total, Failed: LongInt;

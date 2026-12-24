@@ -1,6 +1,6 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { Сталі масиви: глобальний і локальний, цілі, Char, PChar, діапазон. }
-{$mode objfpc}{$H-}
+{$mode fpc}{$CODEPAGE UTF8}{$H-}
 {$J-}
 program kernel_constarray;
 const
@@ -19,7 +19,7 @@ begin
   S := 0;
   for I := 0 to 2 do
     S := S + Steps[I];
-  Result := S;
+  LocalSum := S;
 end;
 
 var

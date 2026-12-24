@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Самотест vy_fm: розбір шляхів — JoinPath, ParentPath, BaseName.
+{ Самотест vy_fm: розбір шляхів - JoinPath, ParentPath, BaseName.
 
   Модуль (1038 рядків) не мав перевірок. Тест покриває три чисті
   функції шляхів і межує з хибними входами.
@@ -8,9 +8,10 @@
 
 program vy_fm_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
+  {$IFDEF UNIX}cwstring,{$ENDIF}
   SysUtils, vy_fm;
 
 var
@@ -38,6 +39,9 @@ var
   P: TPanel;
 
 begin
+  { Внутрішній текст - UTF-8 (літерали CP65001); локаль ранера дає CP_NONE. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   if (ParamCount = 0) or (ParamStr(1) <> '--selftest') then
   begin
     WriteLn('Використання: vy_fm_selftest --selftest');
@@ -45,10 +49,10 @@ begin
   end;
 
   WriteLn('== JoinPath ==');
-  CheckEq('корінь і імʼя', JoinPath('/', 'x'), '/x');
-  CheckEq('тека й імʼя', JoinPath('/a', 'x'), '/a/x');
+  CheckEq('корінь і ім''я', JoinPath('/', 'x'), '/x');
+  CheckEq('тека й ім''я', JoinPath('/a', 'x'), '/a/x');
   CheckEq('порожня тека', JoinPath('', 'x'), '/x');
-  CheckEq('порожнє імʼя', JoinPath('/a', ''), '/a/');
+  CheckEq('порожнє ім''я', JoinPath('/a', ''), '/a/');
   Check('подвійного слеша немає на простому вході',
     Pos('//', JoinPath('/a', 'x')) = 0);
 
@@ -61,12 +65,12 @@ begin
     (ParentPath('/a/b') = '/a') and (ParentPath('/x/y/z') = '/x/y'));
 
   WriteLn('== BaseName ==');
-  CheckEq('імʼя з глибокого шляху', BaseName('/a/b'), 'b');
-  CheckEq('імʼя однорівневого', BaseName('/a'), 'a');
+  CheckEq('ім''я з глибокого шляху', BaseName('/a/b'), 'b');
+  CheckEq('ім''я однорівневого', BaseName('/a'), 'a');
   CheckEq('корінь без імені', BaseName('/'), '');
   CheckEq('порожній шлях', BaseName(''), '');
-  CheckEq('відносне імʼя', BaseName('a'), 'a');
-  CheckEq('хвостовий слеш не робить імʼя порожнім', BaseName('a/b/'), 'b');
+  CheckEq('відносне ім''я', BaseName('a'), 'a');
+  CheckEq('хвостовий слеш не робить ім''я порожнім', BaseName('a/b/'), 'b');
   CheckEq('два хвостові слеші', BaseName('a/b//'), 'b');
   CheckEq('корінь із слешами', BaseName('//'), '');
   CheckEq('глибокий шлях зі слешем', BaseName('/x/y/z/'), 'z');
@@ -85,7 +89,7 @@ begin
   Check('подвійного слеша немає', Pos('//', JoinPath('a/', 'x')) = 0);
 
   { Підсумок останньої дії: раніше його не було зовсім, і невдача
-    виглядала як «нічого не сталося». }
+    виглядала як "нічого не сталося". }
   Check('порожній підсумок, коли дій не було',
     FmStatusLineOf('', 0, 0) = '');
   Check('успіх без пропусків',
@@ -99,19 +103,19 @@ begin
   Check('нейтральне повідомлення показується як є',
     FmStatusLineOf('немає що скасовувати', 0, 0) = 'немає що скасовувати');
 
-  { Порожня тека має казати «порожня», а не «0 ел.». «..» — це запис
-    батьківської теки, а не вміст, тож тека з самим лише «..» порожня. }
+  { Порожня тека має казати "порожня", а не "0 ел.". ".." - це запис
+    батьківської теки, а не вміст, тож тека з самим лише ".." порожня. }
   P.Count := 0;
   Check('порожня тека: нуль записів', PanelIsEmpty(P));
   SetLength(P.E, 2);
   P.Count := 1;
   P.E[0].Name := '..';
-  Check('тека з самим лише «..» порожня', PanelIsEmpty(P));
+  Check('тека з самим лише ".." порожня', PanelIsEmpty(P));
   P.E[0].Name := 'лист.txt';
   Check('тека з файлом не порожня', not PanelIsEmpty(P));
   P.Count := 2;
   Check('тека з двома записами не порожня', not PanelIsEmpty(P));
-  CheckEq('порожнє імʼя з хвостовим слешем', JoinPath('a/', ''), 'a/');
+  CheckEq('порожнє ім''я з хвостовим слешем', JoinPath('a/', ''), 'a/');
 
   WriteLn('== Межові випадки (інфо, без провалу) ==');
   WriteLn('  (інфо) ParentPath(''a/b'')     = "', ParentPath('a/b'), '"');

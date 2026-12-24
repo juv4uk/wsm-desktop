@@ -3,7 +3,7 @@
   initialization, яку викликає wsm.runtime. Головний блок не виконується, вхід це _start. }
 program wsm_kernel;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   wsm.rtlboot,

@@ -2,7 +2,7 @@
 { Вартовий єдиного інтерфейсу програм.
 
   Принцип системи: програма малює в TCellGrid (vy_app), а не у
-  фреймбуфер. Модулі, що торкаються vy_frame, — це інфраструктура
+  фреймбуфер. Модулі, що торкаються vy_frame, - це інфраструктура
   рендерингу; їхній перелік зафіксовано в app-frame-baseline.txt.
 
   Ця перевірка НЕ доводить, що всі програми вже під контрактом. Вона
@@ -13,10 +13,10 @@
 
 program wsm_app_contract;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
-  SysUtils, Classes;
+  SysUtils, Classes, cwstring;
 
 function UsesFrame(const Path: string): Boolean;
 var
@@ -71,7 +71,7 @@ begin
     for i := 0 to Current.Count - 1 do
       if Base.IndexOf(Current[i]) < 0 then
       begin
-        WriteLn('::error::', Current[i], ' малює повз TCellGrid — ',
+        WriteLn('::error::', Current[i], ' малює повз TCellGrid - ',
           'програми мусять іти через vy_app, не через vy_frame');
         Inc(New_);
       end;

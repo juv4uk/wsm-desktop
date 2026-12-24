@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 { Самотест host-читача пакетів (#1654): справжня тека з system.manifest, index.txt, narinfo і NAR
   проходить огляд і потрапляє в докази вікна; пошкоджена тека стає відмовою з причиною.
 
@@ -7,7 +7,7 @@
 
 program vy_install_pkgs_host_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   {$ifdef unix}cwstring,{$endif}
@@ -170,6 +170,12 @@ begin
 end;
 
 begin
+  { Внутрішній текст самотесту - KOI8-U (літерали CP21866). Локаль ранера
+    не гарантує цієї сторінки: cwstring віддає CP_NONE для uk_UA.KOI8-U, і тоді
+    конкатенація літерала з рядком CP_NONE перекодовує байти й Pos не знаходить
+    текст. Фіксуємо сторінку явно, щоб результат не залежав від локалі. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   Work := GetTempDir(False) + 'vy_pkgs_host_' + IntToStr(GetProcessID);
   RemoveTree(Work);
   ForceDirectories(Work);

@@ -1,15 +1,20 @@
 #!/bin/sh
+# UTF-8, а не C: джерела вже UTF-8 (docs/encoding/KOI8U-MIGRATION-MAP.md),
+# тож C-локаль більше не захищає grep, а навпаки ламає вивід програм:
+# cwstring під LC_ALL=C транслітерує кирилицю в латинку, і grep не знаходить
+# українського тексту в діагностиці.
+LC_ALL=C.UTF-8; export LC_ALL
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
 # Корпусний вимір Кісточки. Не є перевіркою коректності: відмови
 # друкуються окремо, а exit status залишається успішним для CI-звіту.
 #
 # На кожен файл міряємо два режими:
-#   розбір — `kistochka ФАЙЛ` (драйвер лише розбирає й виходить 0);
-#   повний — `kistochka -o ВИХІД ФАЙЛ` (розбір плюс кодогенерація). Для
-#            файлів-модулів драйвер відмовляє («це не програма»), тому їхній
+#   розбір - `kistochka ФАЙЛ` (драйвер лише розбирає й виходить 0);
+#   повний - `kistochka -o ВИХІД ФАЙЛ` (розбір плюс кодогенерація). Для
+#            файлів-модулів драйвер відмовляє ("це не програма"), тому їхній
 #            повний прогін іде через пробну програму `uses <модуль>`: інакше
 #            мірявся б не кодогенератор, а сама відмова драйвера.
-# Окремого числа «вартість кодогенерації» поки не друкуємо: поки більшість
+# Окремого числа "вартість кодогенерації" поки не друкуємо: поки більшість
 # файлів ядра відмовляє в кодогенерації, різниця мірила б шлях до відмови,
 # а не саму кодогенерацію. Коли покриття виросте, різницю можна буде
 # читати як є.
@@ -38,7 +43,7 @@ if [ -z "$corpus" ] || [ ! -d "$corpus" ]; then
 fi
 
 # GNU date на CI повертає epoch у наносекундах. Запасний шлях зберігає
-# мілісекунди, а за їх відсутності — секунди; формат звіту завжди ns.
+# мілісекунди, а за їх відсутності - секунди; формат звіту завжди ns.
 now_ns() {
   stamp=$(date +%s%N 2>/dev/null || true)
   case "$stamp" in
@@ -96,18 +101,28 @@ measure_artifact=
 is_valid_elf() {
   path=$1
   [ -s "$path" ] || return 1
+  size=$(wc -c < "$path" | tr -d ' ')
+  [ "$size" -ge 64 ] || return 1
   magic=$(od -An -tx1 -N4 "$path" 2>/dev/null | tr -d ' \n')
   [ "$magic" = "7f454c46" ] || return 1
   klass=$(od -An -tu1 -j4 -N1 "$path" 2>/dev/null | tr -d ' \n')
   [ "$klass" = "2" ] || return 1
+  data=$(od -An -tu1 -j5 -N1 "$path" 2>/dev/null | tr -d ' \n')
+  [ "$data" = "1" ] || return 1
+  ident_version=$(od -An -tu1 -j6 -N1 "$path" 2>/dev/null | tr -d ' \n')
+  [ "$ident_version" = "1" ] || return 1
   machine=$(od -An -tu2 -j18 -N2 "$path" 2>/dev/null | tr -d ' \n')
   [ "$machine" = "62" ] || return 1
+  version=$(od -An -tu4 -j20 -N4 "$path" 2>/dev/null | tr -d ' \n')
+  [ "$version" = "1" ] || return 1
+  header_size=$(od -An -tu2 -j52 -N2 "$path" 2>/dev/null | tr -d ' \n')
+  [ "$header_size" = "64" ] || return 1
   return 0
 }
 
 # measure ПРЕФІКС КОМАНДА...
 # Виконує команду $runs разів, збирає зразки в $work/ПРЕФІКС.samples і
-# друкує «медіана мінімум максимум успіхів відмов». Першу відмову
+# друкує "медіана мінімум максимум успіхів відмов". Першу відмову
 # зберігає в $work/ПРЕФІКС.failure разом із назвою файла з $name.
 measure() {
   prefix=$1
@@ -224,14 +239,14 @@ if [ "$files" -eq 0 ]; then
 fi
 
 echo "== Кісточка: корпус $corpus =="
-echo "найповільніші файли за розбором (медіана; мінімум—максимум, мс):"
+echo "найповільніші файли за розбором (медіана; мінімум-максимум, мс):"
 sort -rn "$work/times" | head -5 | while read -r med min max name; do
-  echo "  $name: $(format_ms "$med") мс ($(format_ms "$min")—$(format_ms "$max") мс)"
+  echo "  $name: $(format_ms "$med") мс ($(format_ms "$min")-$(format_ms "$max") мс)"
 done
 
-echo "найповільніші файли за повним прогоном (медіана; мінімум—максимум, мс):"
+echo "найповільніші файли за повним прогоном (медіана; мінімум-максимум, мс):"
 sort -rn "$work/full_times" | head -5 | while read -r med min max name; do
-  echo "  $name: $(format_ms "$med") мс ($(format_ms "$min")—$(format_ms "$max") мс)"
+  echo "  $name: $(format_ms "$med") мс ($(format_ms "$min")-$(format_ms "$max") мс)"
 done
 
 if [ -s "$work/parse.failure" ]; then

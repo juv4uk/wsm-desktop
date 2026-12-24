@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 {
   Системні піктограми WSM: власні однобітові знаки 32x32.
   Координати локальні, початок у верхньому лівому куті; фон прозорий.
@@ -7,7 +7,7 @@
 }
 unit vy_system_symbols;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -40,7 +40,10 @@ procedure DrawSystemSymbol(var F: TFrame; X, Y, Symbol: LongInt; Inverse: Boolea
 implementation
 
 const
-  SystemNames: array[0..SystemSymbolCount - 1] of string[31] = (
+  { Типізацію string[31] знято: Unicode-літерал не конвертується в
+    ShortString на етапі компіляції, а "Користувачі" й "Налаштування"
+    в UTF-8 займають 22 і 24 байти. }
+  SystemNames: array[0..SystemSymbolCount - 1] of string = (
     'Система', 'Екран', 'Звук', 'Мережа', 'Живлення', 'Сховище',
     'Клавіатура', 'Мова', 'Безпека', 'Оновлення', 'Час', 'Користувачі', 'Миша',
     'Налаштування'
@@ -251,7 +254,7 @@ end;
 
 procedure DrawLanguage(var F: TFrame; X, Y: LongInt; Inverse: Boolean);
 begin
-  { Глобус із меридіанами й паралелями — без прив'язки до латинської літери. }
+  { Глобус із меридіанами й паралелями - без прив'язки до латинської літери. }
   Circle(F, X + 16, Y + 16, 12, Inverse);
   VLine(F, X + 16, Y + 4, Y + 28, Inverse);
   HLine(F, X + 5, X + 27, Y + 16, Inverse);

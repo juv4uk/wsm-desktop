@@ -2,10 +2,10 @@
 { Self-test for Bazar's deliberately non-destructive GC preview. }
 program bazar_manager_gc_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
-  SysUtils, BaseUnix, bazar_manager;
+  SysUtils, BaseUnix, bazar_manager, cwstring, wsm_utf8_locale;
 
 var
   Checks, Failures: LongInt;

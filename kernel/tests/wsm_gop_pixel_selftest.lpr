@@ -1,10 +1,10 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 Vyshnia authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 { Самотест wsm.gop_surface: запис пікселя у власний буфер.
   Малює в масив у пам'яті, відеокарти не торкається. }
 program wsm_gop_pixel_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, wsm.gop_surface;
@@ -79,7 +79,7 @@ begin
   Check(WsmGopSurfacePutPixel(S, 0, 0, Green), 'піксель (0,0) прийнято');
   Check((Buf[0] = 0) and (Buf[1] = 255) and (Buf[2] = 0), 'байти пікселя (0,0) = 0,255,0');
 
-  { 4. За межами області — відмова, буфер не змінюється. }
+  { 4. За межами області - відмова, буфер не змінюється. }
   FillChar(Buf, SizeOf(Buf), 0);
   S := Surface;
   Check(not WsmGopSurfacePutPixel(S, -1, 0, Red), 'X = -1 відхилено');
@@ -101,7 +101,7 @@ begin
   Check(not WsmGopSurfacePutPixel(S, 4, 5, Red), 'X = 4 поза звуженою областю');
   Check(WsmGopSurfacePutPixel(S, 5, 5, Red), 'X = 5 у звуженій області');
 
-  { 6. Неготовга поверхня — відмова. }
+  { 6. Неготовга поверхня - відмова. }
   S := Surface;
   S.Ready := 0;
   Check(not WsmGopSurfacePutPixel(S, 1, 1, Red), 'неготовга поверхня відмовляє');

@@ -1,10 +1,10 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 {
-  wsm_komora_read: читач «Комори» v0 (ADR 0044, docs/KOMORA-FORMAT.md), P1.
+  wsm_komora_read: читач "Комори" v0 (ADR 0044, docs/KOMORA-FORMAT.md), P1.
 
   Без SysUtils, Classes і купи: лише wsm_sha256 і wsm_komora_types. Пристрій
-  задається одним зворотним викликом «прочитати блок 4 КіБ», тож той самий код
+  задається одним зворотним викликом "прочитати блок 4 КіБ", тож той самий код
   читає файл-образ, virtio-blk у ядрі чи пам'ять.
 
   Правило: читач ніколи не віддає хибні дані. Усе, що віддається, пройшло перевірку
@@ -14,7 +14,7 @@
   Не потокобезпечно: том має власні буфери (3 по 4 КіБ), одночасні виклики не можна.
   Читач нічого не пише.
 }
-{$mode objfpc}{$Q-}{$R-}{$POINTERMATH ON}
+{$mode objfpc}{$Q-}{$R-}{$POINTERMATH ON}{$CODEPAGE UTF8}
 unit wsm_komora_read;
 
 interface

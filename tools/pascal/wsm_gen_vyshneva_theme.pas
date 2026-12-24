@@ -1,13 +1,13 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { Виводить окремий пакет даних теми з канонічних джерел Вишні.
-  Шрифт береться з ui/fonts/vyshneva.txt, значки — з першого IconArt
+  Шрифт береться з ui/fonts/vyshneva.txt, значки - з першого IconArt
   у ui/src/vy_icons_data.inc. Жодних пікселів вручну не дублюємо. }
 program wsm_gen_vyshneva_theme;
 
-{$mode objfpc}{$H+}{$codepage UTF8}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
-  SysUtils, Classes;
+  SysUtils, Classes, cwstring;
 
 const
   IconSource = '../../ui/src/vy_icons_data.inc';
@@ -166,6 +166,9 @@ var
   CheckOnly: Boolean;
   FileCount, I, R: LongInt;
 begin
+  { CI and developer shells can start with a non-UTF-8 default code page. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   CheckOnly := False;
   if ParamCount > 1 then
     Fail('використання: wsm-gen-vyshneva-theme [--check]');

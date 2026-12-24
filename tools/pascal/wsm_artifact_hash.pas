@@ -3,20 +3,20 @@
 
   Відповідник _file_sha256_problem із wsm_install/profile.py:
   шлях мусить бути безпечним, не проходити крізь символьне
-  посилання, лишатися під коренем — і хеш файлу мусить збігатися з
+  посилання, лишатися під коренем - і хеш файлу мусить збігатися з
   тим, що записаний у маніфесті.
 
-  Це та перевірка, без якої «доказ» — лише обіцянка: вона звіряє
+  Це та перевірка, без якої "доказ" - лише обіцянка: вона звіряє
   маніфест із справжніми байтами.
 
   Використання: wsm-artifact-hash ДОКАЗИ.json КОРІНЬ }
 
 program wsm_artifact_hash;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
-  SysUtils, Classes, BaseUnix, fpjson, jsonparser, bazar_sha256;
+  SysUtils, Classes, BaseUnix, fpjson, jsonparser, bazar_sha256, cwstring;
 
 var
   Found: TStringList;
@@ -138,7 +138,7 @@ begin
       if Candidate = '' then Continue;
 
       { Фінальна перевірка, як resolve(strict=True) + relative_to(root)
-        в оригіналі: розвʼязаний шлях мусить лишитися під коренем. }
+        в оригіналі: розв'язаний шлях мусить лишитися під коренем. }
       Resolved := ExpandFileName(Candidate);
       if (Resolved <> RootReal) and
          (Copy(Resolved, 1, Length(RootReal) + 1) <> RootReal + PathDelim) then

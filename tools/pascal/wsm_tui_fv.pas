@@ -7,7 +7,7 @@
   і віджетами. Оператор отримує справжні вікна, список цілей і поле
   підтвердження замість рядків, які ми самі малюємо й сподіваємося на вирівнювання.
   У Unix потрібна Unicode-версія: українські підписи, стрілки та рамки мають
-  пережити tty, тому юніти — UDrivers/UViews/UApp разом із cwstring.
+  пережити tty, тому юніти - UDrivers/UViews/UApp разом із cwstring.
 
   Ця програма НІЧОГО не встановлює. Вона перелічує цілі диски з sysfs,
   запитує режим завантаження, просить повторно ввести шлях диска та викликає
@@ -17,7 +17,7 @@
 }
 program wsm_tui_fv;
 
-{$mode objfpc}{$H+}{$codepage UTF8}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 {$ifdef unix}{$define fv_unicode}{$endif}
 
 uses
@@ -353,12 +353,12 @@ begin
   case Stage of
     stDisk:
       begin
-        Title := 'WSM • вибір диска';
+        Title := 'WSM * вибір диска';
         if Length(Candidates) = 0 then
           AddLine(Lines, 'Дисків для планування не знайдено. Перевірте lsblk.')
         else
         begin
-          AddLine(Lines, 'Оберіть диск. Стрілки або o/л — вибір; Enter — далі; q/й — вихід.');
+          AddLine(Lines, 'Оберіть диск. Стрілки або o/л - вибір; Enter - далі; q/й - вихід.');
           AddLine(Lines, '');
           for I := 0 to High(Candidates) do
           begin
@@ -371,7 +371,7 @@ begin
       end;
     stFirmware:
       begin
-        Title := 'WSM • режим завантаження';
+        Title := 'WSM * режим завантаження';
         AddLine(Lines, 'Диск: ' + Candidates[Selected].Path);
         AddLine(Lines, '');
         if Firmware = 'uefi' then
@@ -383,22 +383,22 @@ begin
         else
           AddLine(Lines, '  [2] BIOS');
         AddLine(Lines, '');
-        AddLine(Lines, '1/2 або стрілки — змінити; Enter — далі; q/й — вихід.');
+        AddLine(Lines, '1/2 або стрілки - змінити; Enter - далі; q/й - вихід.');
       end;
     stConfirm:
       begin
-        Title := 'WSM • підтвердження цілі';
+        Title := 'WSM * підтвердження цілі';
         AddLine(Lines, 'Ціль: ' + Candidates[Selected].Path
           + ' (' + HumanSize(Candidates[Selected].SizeBytes) + ').');
         AddLine(Lines, 'Диск не змінюватиметься.');
         AddLine(Lines, '');
-        AddLine(Lines, 'Введіть шлях диска ще раз; Esc — скасувати.');
+        AddLine(Lines, 'Введіть шлях диска ще раз; Esc - скасувати.');
         AddLine(Lines, '');
         AddLine(Lines, '  > ' + Typed + '_');
       end;
     stPlan:
       begin
-        Title := 'WSM • план лише для читання';
+        Title := 'WSM * план лише для читання';
         AddLine(Lines, 'Ціль: ' + Candidates[Selected].Path
           + ' / ' + Firmware);
         AddLine(Lines, '');
@@ -471,7 +471,7 @@ begin
       Command := 'esc'
     else if ((Key = 'q') or (Key = 'й')) and (Stage <> stConfirm) then
     begin
-      SetStatus('Вихід…');
+      SetStatus('Вихід...');
       QuitApp;
     end
     else if (Key = 'j') or (Key = 'о') then
@@ -547,7 +547,7 @@ begin
   inherited Init;
   GetExtent(R);
   R.Grow(-3, -3);
-  MainWindow := New(PWindow, Init(R, 'WSM — інсталятор (FV, preview)', wnNoNumber));
+  MainWindow := New(PWindow, Init(R, 'WSM - інсталятор (FV, preview)', wnNoNumber));
   ViewRect.Assign(1, 1, MainWindow^.Size.X - 1, MainWindow^.Size.Y - 1);
   View := New(PWsmView, Init(ViewRect));
   MainWindow^.Insert(View);

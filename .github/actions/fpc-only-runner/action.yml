@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
+name: FPC-only hosted runner
+description: Lock hosted runner commands to FPC/shell and give the job one UTF-8 text locale without transcoding logs.
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: bash scripts/lock-fpc-only-runner.sh
+    - name: Configure the UTF-8 runner locale
+      shell: bash
+      run: sh scripts/configure-koi8u-runner-logs.sh

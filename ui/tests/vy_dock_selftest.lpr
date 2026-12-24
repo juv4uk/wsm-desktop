@@ -1,8 +1,8 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 { Самотест DockApply: які значення налаштувань доку приймаються.
 
-  DockApply — єдина функція модуля, і саме вона вирішує, чи зміниться
+  DockApply - єдина функція модуля, і саме вона вирішує, чи зміниться
   поведінка доку. Помилка тут не падає: вона просто лишає старі
   налаштування, і людина бачить, що перемикач не діє.
 
@@ -10,9 +10,10 @@
 
 program vy_dock_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
+  {$IFDEF UNIX}cwstring,{$ENDIF}
   SysUtils, vy_dock;
 
 var
@@ -59,7 +60,7 @@ begin
     поставити неіснуючий режим. }
   Reset;
   DockApply(-1, -1, 1);
-  Check('відʼємні не прийнято',
+  Check('від''ємні не прийнято',
     (DockShow = dockAlways) and (DockInfo = dockInfoDock),
     Format('%d/%d', [DockShow, DockInfo]));
 
@@ -78,7 +79,7 @@ end;
 
 procedure TestLayoutAlwaysApplied;
 begin
-  { Layout застосовується завжди: він не має «хибного» значення, нуль —
+  { Layout застосовується завжди: він не має "хибного" значення, нуль -
     це теж наказ вимкнути. }
   Reset;
   DockApply(-1, -1, 0);
@@ -94,6 +95,9 @@ var
   I: Integer;
 
 begin
+  { Внутрішній текст - UTF-8 (літерали CP65001); локаль ранера дає CP_NONE. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   WantSelftest := False;
   for I := 1 to ParamCount do
     if ParamStr(I) = '--selftest' then

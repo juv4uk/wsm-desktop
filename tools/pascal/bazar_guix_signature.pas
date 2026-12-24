@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 {
   Перевірка Guix narinfo Signature проти ЯВНО переданого каталогу довіри.
 
@@ -23,9 +23,9 @@
     VerifyGuixNarInfoSignature(NarInfoBytes, '/etc/wsm/bazar/trusted-keys',
                                Signer, ErrorText)
 
-  Файл ключа — звичайний Guix public-key S-expression (*.pub).
+  Файл ключа - звичайний Guix public-key S-expression ⟨*.pub).
 }
-{$mode objfpc}{$H+}{$Q-}{$R-}
+{$mode objfpc}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
 unit bazar_guix_signature;
 
 interface
@@ -43,9 +43,9 @@ function VerifyGuixNarInfoSignatureWithFingerprint(
   out SignerKeyName, SignerKeySha256, ErrorText: string
 ): Boolean;
 
-{ Чистий рядок — лише шістнадцяткові цифри, не порожній. }
+{ Чистий рядок - лише шістнадцяткові цифри, не порожній. }
 function IsHexText(const Value: RawByteString): Boolean;
-{ Поле підпису — недовірений метаданий рядок: без ';' і керуючих байтів. }
+{ Поле підпису - недовірений метаданий рядок: без ';' і керуючих байтів. }
 function IsSafeSignatureLabel(const Value: RawByteString): Boolean;
 
 { Create a fresh Guix-compatible Ed25519-curve ECDSA key pair with exclusive,
@@ -67,13 +67,13 @@ function SignGuixNarInfo(
 implementation
 
 uses
-  Classes, SysUtils, DynLibs, bazar_sha256, bazar_nar
+  Classes, SysUtils, DynLibs, bazar_sha256, bazar_nar, bazar_hex
 {$IFDEF UNIX}
   , BaseUnix
 {$ENDIF};
 
 { FPC 3.2.2 не має fpFsync у BaseUnix, а 3.3.1 має. Щоб юніт збирався
-  обома, кличе posix fsync напряму — він є в glibc і в musl. }
+  обома, кличе posix fsync напряму - він є в glibc і в musl. }
 function Fsync(FD: LongInt): LongInt; cdecl; external 'c' name 'fsync';
 
 type
@@ -105,13 +105,9 @@ begin
 end;
 
 function IsHexText(const Value: RawByteString): Boolean;
-var
-  I: SizeInt;
 begin
-  Result := Value <> '';
-  for I := 1 to Length(Value) do
-    if not (Value[I] in ['0'..'9', 'a'..'f', 'A'..'F']) then
-      Exit(False);
+  { Обидва регістри, будь-яка довжина - як було. }
+  Result := IsHexAny(Value);
 end;
 
 function IsSafeSignatureLabel(const Value: RawByteString): Boolean;
@@ -1097,7 +1093,7 @@ begin
     Exit;
   if not SplitSignatureValue(SignatureValue, KeyLabel, Encoded) then
   begin
-    ErrorText := 'Signature має формат 1;ім’я-ключа;base64';
+    ErrorText := 'Signature має формат 1;ім''я-ключа;base64';
     Exit;
   end;
   if not DecodeBase64(Encoded, SignatureSexp) then
@@ -1218,7 +1214,7 @@ begin
   if (Trim(string(PrivateKeyPath)) = '') or
      (Trim(string(PublicKeyPath)) = '') then
   begin
-    ErrorText := 'шляхи приватного й публічного ключів обов’язкові';
+    ErrorText := 'шляхи приватного й публічного ключів обов''язкові';
     Exit;
   end;
   if ExpandFileName(string(PrivateKeyPath)) =
@@ -1329,7 +1325,7 @@ begin
 
   if not IsSafeSignatureLabel(KeyLabel) then
   begin
-    ErrorText := 'ім’я ключа має бути непорожнім і не містити розділювачів/керуючих байтів';
+    ErrorText := 'ім''я ключа має бути непорожнім і не містити розділювачів/керуючих байтів';
     Exit;
   end;
   if not SplitUnsignedNarInfo(NarInfoBody, SignedBody, TransportTail, ErrorText) then

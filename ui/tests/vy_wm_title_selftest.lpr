@@ -1,18 +1,19 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { Самотест vy_wm: заголовок вікна не рветься посеред UTF-8 символа.
 
-  Title — string[127]. Пряме присвоєння ріже на 127-му байті, а
+  Title - string[127]. Пряме присвоєння ріже на 127-му байті, а
   кирилична літера займає два. У результаті останній байт стає
-  продовженням без старту — той самий дефект, що його знайшов
+  продовженням без старту - той самий дефект, що його знайшов
   тест vy_star зі string[24].
 
   Запуск: vy_wm_title_selftest --selftest }
 
 program vy_wm_title_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
+  {$IFDEF UNIX}cwstring,{$ENDIF}
   SysUtils, vy_wm;
 
 var
@@ -42,7 +43,7 @@ begin
     Exit;
   if (Ord(S[N]) and $C0) <> $80 then
     Exit;
-  { Останній байт — продовження. Шукаємо його стартовий байт. }
+  { Останній байт - продовження. Шукаємо його стартовий байт. }
   i := N;
   while (i > 0) and ((Ord(S[i]) and $C0) = $80) do
     Dec(i);
@@ -55,6 +56,9 @@ var
   i: LongInt;
 
 begin
+  { Внутрішній текст - UTF-8 (літерали CP65001); локаль ранера дає CP_NONE. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   if (ParamCount = 0) or (ParamStr(1) <> '--selftest') then
   begin
     WriteLn('Використання: vy_wm_title_selftest --selftest');

@@ -6,20 +6,20 @@
   в трикутній спіралі від центру назовні. Дані лежать у генерованому
   vy_ornament_data.inc, тож людина їх не читає.
 
-  Перевіряємо не «чи гарна картинка», а інваріанти відображення:
+  Перевіряємо не "чи гарна картинка", а інваріанти відображення:
 
     - сторона парна й додатна (інакше центр не має цілої точки);
-    - кожен трит у межах 0..2 — іншого значення не існує;
+    - кожен трит у межах 0..2 - іншого значення не існує;
     - точка поза стороною дає OrnWhite, а не сміття;
     - відображення детерміноване;
     - площина повторюється з періодом 2 * Side (це видно з Reflect:
       M := V mod (2 * Period));
-    - Count не перевищує Side * Side — інакше індекс вийшов би за дані.
+    - Count не перевищує Side * Side - інакше індекс вийшов би за дані.
 }
 
 program vy_ornament_selftest;
 
-{$mode objfpc}{$H+}{$codepage UTF8}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   {$ifdef unix}cwstring,{$endif}
@@ -62,11 +62,11 @@ var
   Side: LongInt;
 begin
   Side := OrnamentSide;
-  Check('ліворуч поза межами — білий', OrnamentTritAt(-1, 0) = OrnWhite);
-  Check('вгорі поза межами — білий', OrnamentTritAt(0, -1) = OrnWhite);
-  Check('праворуч поза межами — білий', OrnamentTritAt(Side, 0) = OrnWhite);
-  Check('внизу поза межами — білий', OrnamentTritAt(0, Side) = OrnWhite);
-  Check('далеко поза межами — білий', OrnamentTritAt(100000, 100000) = OrnWhite);
+  Check('ліворуч поза межами - білий', OrnamentTritAt(-1, 0) = OrnWhite);
+  Check('вгорі поза межами - білий', OrnamentTritAt(0, -1) = OrnWhite);
+  Check('праворуч поза межами - білий', OrnamentTritAt(Side, 0) = OrnWhite);
+  Check('внизу поза межами - білий', OrnamentTritAt(0, Side) = OrnWhite);
+  Check('далеко поза межами - білий', OrnamentTritAt(100000, 100000) = OrnWhite);
 end;
 
 procedure TestTritRange;
@@ -191,6 +191,9 @@ begin
 end;
 
 begin
+  { Внутрішній текст - UTF-8 (літерали CP65001); локаль ранера дає CP_NONE. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   WriteLn('vy_ornament: самоперевірка');
   TestShape;
   TestOutside;

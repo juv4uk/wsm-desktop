@@ -9,9 +9,10 @@
 
 program vy_seed_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
+  {$IFDEF UNIX}cwstring,{$ENDIF}
   SysUtils, vy_seed;
 
 var
@@ -43,6 +44,9 @@ var
   i: LongInt;
   Same: Boolean;
 begin
+  { Внутрішній текст - UTF-8 (літерали CP65001); локаль ранера дає CP_NONE. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   if (ParamCount = 0) or (ParamStr(1) <> '--selftest') then
   begin
     WriteLn('Використання: vy_seed_selftest --selftest');
@@ -54,9 +58,9 @@ begin
   Check('сід 0 приймається', SeedApply(0));
   Check('сід 1 приймається', SeedApply(1));
   Check('сід SeedMax приймається', SeedApply(SeedMax));
-  Check('відʼємний сід відхиляється', not SeedApply(-1));
+  Check('від''ємний сід відхиляється', not SeedApply(-1));
   Check('сід понад SeedMax відхиляється', not SeedApply(SeedMax + 1));
-  Check('великий відʼємний сід відхиляється', not SeedApply(-2147483648));
+  Check('великий від''ємний сід відхиляється', not SeedApply(-2147483648));
 
   WriteLn('== Детермінованість ==');
 
@@ -72,7 +76,7 @@ begin
       Same := False;
   Check('той самий сід дає ті самі зірки', Same);
 
-  { Інший сід має дати інший вміст — інакше сід не працює. }
+  { Інший сід має дати інший вміст - інакше сід не працює. }
   SeedApply(999);
   N3 := SeedCellStars(0, 0, B);
   Same := (N1 = N3);
@@ -88,7 +92,7 @@ begin
   N1 := SeedCellStars(0, 0, A);
   Check('кількість не перевищує буфер', N1 <= Length(A),
     Format('%d > %d', [N1, Length(A)]));
-  Check('кількість не відʼємна', N1 >= 0);
+  Check('кількість не від''ємна', N1 >= 0);
 
   { Буфер з одного елемента не мусить переповнитись. }
   N2 := SeedCellStars(0, 0, Tiny);
@@ -105,13 +109,13 @@ begin
     Check('відстань симетрична',
       SeedDistPc10(A[0], A[0].WX + 1000, A[0].WY) =
       SeedDistPc10(A[0], A[0].WX - 1000, A[0].WY));
-    Check('відстань не відʼємна',
+    Check('відстань не від''ємна',
       SeedDistPc10(A[0], A[0].WX + 999999, A[0].WY) >= 0);
-    Check('рядок зірки містить імʼя',
+    Check('рядок зірки містить ім''я',
       Pos(A[0].Name, SeedLine(A[0], 0, 0)) > 0);
   end
   else
-    Check('клітинка 0,0 не порожня', False, 'зірок немає — далі не перевірити');
+    Check('клітинка 0,0 не порожня', False, 'зірок немає - далі не перевірити');
 
   WriteLn('== Найближчі ==');
 

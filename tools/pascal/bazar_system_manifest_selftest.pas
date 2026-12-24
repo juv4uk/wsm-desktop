@@ -1,10 +1,10 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { Self-tests for the Bazar system generation manifest. }
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 program bazar_system_manifest_selftest;
 
 uses
-  SysUtils, Classes, bazar_system_manifest;
+  SysUtils, Classes, bazar_system_manifest, cwstring, wsm_utf8_locale;
 
 const
   FixtureIndex =

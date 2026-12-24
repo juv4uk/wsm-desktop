@@ -8,7 +8,7 @@
 }
 unit vy_core;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -17,6 +17,9 @@ uses
 
 { Виконує одну подію. Зібрані області для перемалювання додає в Damage. }
 procedure CoreHandle(var Wm: TWm; const Reg: TCmdRegistry; const E: TEvent; var Damage: TRegion);
+
+{ Виконати команду системи так само, як з меню чи клавіші. }
+procedure RunAction(var Wm: TWm; Action: LongInt; var Damage: TRegion);
 
 implementation
 
@@ -33,7 +36,9 @@ begin
     cmMenu: WmMenuToggle(Wm, Damage);
     cmDock: WmDockToggle(Wm, Damage);
     cmQuit: Wm.QuitRequested := True;
+    cmPowerOff, cmPowerReboot: WmPowerAsk(Wm, Action, Damage);
     cmAttention: WmAttentionOpen(Wm, Damage);
+    cmActionSearch: WmActionSearchOpen(Wm, Damage);
     cmTaskMgr: WmTaskOpen(Wm, Damage);
     cmScreen: WmScreenOpen(Wm, Damage);
     cmSettings: WmSettingsOpen(Wm, Damage);
@@ -47,10 +52,13 @@ begin
     if (Action >= cmFmCopy) and (Action <= cmFmLast) then
     begin
       OwnerApp := ActiveApp(Wm);
-      if AppDeclared(OwnerApp) and (not AppOwns(OwnerApp)) and
-         (not AppCommandDispatch(OwnerApp, Action)) then
-        Exit;
-      WmCommanderCmd(Wm, Action, Damage);
+      if not AppDispatchCommand(Wm, OwnerApp, Action, Damage) then
+      begin
+        if AppDeclared(OwnerApp) and (not AppOwns(OwnerApp)) and
+           (not AppCommandDispatch(OwnerApp, Action)) then
+          Exit;
+        WmCommanderCmd(Wm, Action, Damage);
+      end;
     end
     else if (Action >= CmdLaunch) and (Action < CmdLaunch + AppUserMax) then
       AppOpen(Wm, AppFirstUser + Action - CmdLaunch, Damage)
@@ -62,6 +70,7 @@ end;
 procedure CoreHandle(var Wm: TWm; const Reg: TCmdRegistry; const E: TEvent; var Damage: TRegion);
 var
   I, PackageIndex, QueueApp, QueueCmd, InstallerCount: LongInt;
+  SearchApp, SearchCommand: LongInt;
   InstallerApps: array[0..AppCmdMax - 1] of LongInt;
   InstallerCommands: array[0..AppCmdMax - 1] of LongInt;
 begin
@@ -119,6 +128,7 @@ begin
               IconSeed: WmSeedOpen(Wm, Damage);
               IconDashboard: RunAction(Wm, cmDashboard, Damage);
               IconInstaller: InstallerAppOpen(Wm, Damage);
+              IconCherry: WmAboutOpen(Wm, Damage);
             end;
         end;
       end;
@@ -152,9 +162,13 @@ begin
         I := RegFind(Reg, E.Key, E.Mods);
         if I >= 0 then
           RunAction(Wm, Reg.Cmd[I].Action, Damage)
+        else if AppHandleSystemShortcut(Wm, E.Key, E.Mods, Damage) then
+        begin
+          { Системне сполучення вже перевірено й виконано Кроною. }
+        end
         else if Wm.MenuSel >= 0 then
         begin
-          { відкрите меню: ←→ заголовки, ↑↓ пункти, Enter виконує, Esc закриває крок за кроком }
+          { відкрите меню: <--> заголовки, ^v пункти, Enter виконує, Esc закриває крок за кроком }
           if E.Mods = 0 then
             case E.Key of
               kLeft: WmMenuMove(Wm, -1, Damage);
@@ -200,8 +214,17 @@ begin
             WmCommanderKey(Wm, E.Key, E.Mods, Damage);
       end;
   end;
-  AppDispatch(Wm, Damage);   { меню й вуса програм каркасу }
-  { вікно «Увага»: обрана дія виконується системою }
+  { Вибір пошуку дій іде тією самою дорогою, що й пункт меню: програма отримує
+    команду своєю чергою, системна дія виконується в RunAction. }
+  if WmActionSearchTake(Wm, Damage, SearchApp, SearchCommand) then
+  begin
+    if AppOwns(SearchApp) then
+      WmPostAppCmd(Wm, SearchApp, SearchCommand)
+    else
+      RunAction(Wm, SearchCommand, Damage);
+  end;
+  AppDispatch(Wm, Damage);   { меню й вуса програм каркасу; пошук додає дію в чергу перед dispatch }
+  { вікно "Увага": обрана дія виконується системою }
   case WmAttentionTake(Wm, Damage) of
     1: WmCloseTop(Wm, Damage);
     2: Wm.QuitRequested := True;
@@ -221,6 +244,7 @@ begin
   WmSeedTake(Wm, Damage);
   WmFrameTake(Wm, Damage);
   WmDashTake(Wm, Damage);
+  WmPowerTake(Wm, Damage);
   WmServicesTake(Wm, Damage);
   WmSystemTake(Wm, Damage);
   WmDedicationTake(Wm, Damage);
@@ -237,7 +261,8 @@ begin
     QueueCmd := -1;
     if not WmTakeAppCmd(Wm, QueueApp, QueueCmd) then
       Break;
-    if AppCommandDispatch(QueueApp, QueueCmd) and
+    if not AppDispatchCommand(Wm, QueueApp, QueueCmd, Damage) and
+       AppCommandDispatch(QueueApp, QueueCmd) and
        (InstallerCount < AppCmdMax) then
     begin
       InstallerApps[InstallerCount] := QueueApp;

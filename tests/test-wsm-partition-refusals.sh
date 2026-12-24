@@ -1,15 +1,20 @@
 #!/bin/sh
+# UTF-8, а не C: джерела вже UTF-8 (docs/encoding/KOI8U-MIGRATION-MAP.md),
+# тож C-локаль більше не захищає grep, а навпаки ламає вивід програм:
+# cwstring під LC_ALL=C транслітерує кирилицю в латинку, і grep не знаходить
+# українського тексту в діагностиці.
+LC_ALL=C.UTF-8; export LC_ALL
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
-# SPDX-FileCopyrightText: 2026 VOLNOSTI authors
+# SPDX-FileCopyrightText: 2026 AHAPXICT
 #
 # Відмови wsm-partition.
 #
-# ValidateTarget — це остання брама перед заміною таблиці розділів. Кожна
+# ValidateTarget - це остання брама перед заміною таблиці розділів. Кожна
 # її відмова мусить спрацьовувати ОКРЕМО: якщо зламається одна, решта
 # мовчки пропустить небезпечну ціль.
 #
 # Refuse() завершує процес кодом 10, тож усередині самотесту це не
-# перевірити — запускаємо програму як підпроцес.
+# перевірити - запускаємо програму як підпроцес.
 #
 # Запуск: sh tests/test-wsm-partition-refusals.sh
 
@@ -35,7 +40,7 @@ expect_refusal() {
   shift 2
   checks=$((checks + 1))
   if out=$("$bin" "$@" 2>&1); then
-    fail "$name — команда не відмовила"
+    fail "$name - команда не відмовила"
     return
   else
     # Захоплюємо статус саме невдалої команди. Після fi статус compound
@@ -43,12 +48,12 @@ expect_refusal() {
     status=$?
   fi
   if [ "$status" -ne 10 ]; then
-    fail "$name — код $status, а не 10"
+    fail "$name - код $status, а не 10"
     return
   fi
   case $out in
     *"refused:$code:"*) echo "  PASS  $name" ;;
-    *) fail "$name — інша причина: $out" ;;
+    *) fail "$name - інша причина: $out" ;;
   esac
 }
 
@@ -75,28 +80,58 @@ expect_refusal 'підтвердження не називає диск' 'disk.a
 
 # Розмір, прошивка й підтвердження валідні, але фактичний розмір
 # відрізняється від того, який було зафіксовано під час попереднього огляду.
-# 64 ГіБ проти 32 ГіБ — навмисно більше за дозволений відсоток дрейфу.
+# 64 ГіБ проти 32 ГіБ - навмисно більше за дозволений відсоток дрейфу.
 expect_refusal 'розмір диска змінився після огляду' 'disk.size-drift' \
   --disk /dev/sda --size "$good_size" --firmware uefi --ack /dev/sda \
   --expected-size 34359738368
+
+expect_acceptance() {
+  name=$1
+  shift
+  checks=$((checks + 1))
+  if out=$("$bin" "$@" 2>&1); then
+    case $out in
+      *'"executed":false'*) echo "  PASS  $name" ;;
+      *) fail "$name - очікувався план без виконання: $out" ;;
+    esac
+  else
+    status=$?
+    fail "$name - команда відмовила з кодом $status: $out"
+  fi
+}
+
+# 1 TB witness: 2% від 1000204886016 байтів не є цілим числом.
+# Перша ціла різниця нижче порога приймається, наступний байт уже відхиляється.
+one_tb=1000204886016
+two_percent_floor=$((one_tb / 50))
+below_limit=$((one_tb + two_percent_floor))
+above_limit=$((below_limit + 1))
+
+expect_acceptance '1 TB: дрейф на цілу частину 2% лишається допустимим' \
+  --disk /dev/sda --size "$below_limit" --firmware uefi --ack /dev/sda \
+  --expected-size "$one_tb"
+
+expect_refusal '1 TB: перший байт понад 2% відхиляється' 'disk.size-drift' \
+  --disk /dev/sda --size "$above_limit" --firmware uefi --ack /dev/sda \
+  --expected-size "$one_tb"
 
 expect_usage_refusal() {
   name=$1
   shift
   checks=$((checks + 1))
   if out=$($bin "$@" 2>&1); then
-    fail "$name — команда не відмовила"
+    fail "$name - команда не відмовила"
     return
   else
     status=$?
   fi
   if [ "$status" -ne 2 ]; then
-    fail "$name — код $status, а не 2"
+    fail "$name - код $status, а не 2"
     return
   fi
   case $out in
     *"must be a positive decimal integer"*) echo "  PASS  $name" ;;
-    *) fail "$name — інша причина: $out" ;;
+    *) fail "$name - інша причина: $out" ;;
   esac
 }
 

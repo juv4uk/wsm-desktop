@@ -1,19 +1,19 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 Vyshnia authors }
-{ Пошук дій: набрав слово — знайшов команду (#1703).
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
+{ Пошук дій: набрав слово - знайшов команду (#1703).
 
   Шукає за підписом і за ідентифікатором. Регістр не має значення, але
   лише для ASCII: українські літери порівнюються точно, бо розкладка
   може дати іншу літеру, і вгадувати тут небезпечніше, ніж не знайти.
 
   Ранжування просте й передбачуване: збіг з початку підпису кращий за
-  збіг з початку слова, а той — за збіг усередині. Недоступні дії
+  збіг з початку слова, а той - за збіг усередині. Недоступні дії
   знаходяться, але йдуть після доступних: людина має бачити, що дія є,
   і чому вона сіра. }
 
 unit vy_actions_search;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -27,7 +27,7 @@ const
 type
   TActionSearchHit = record
     Index: LongInt;      { індекс у реєстрі }
-    Score: LongInt;      { більше — краще }
+    Score: LongInt;      { більше - краще }
   end;
 
   TActionSearchResult = record
@@ -35,7 +35,7 @@ type
     Hits: array[0..ActionSearchMax - 1] of TActionSearchHit;
   end;
 
-{ Порожній запит дає порожній результат: показати всі дії — це не пошук. }
+{ Порожній запит дає порожній результат: показати всі дії - це не пошук. }
 function ActionSearch(const Registry: TActionRegistry;
   const Query: ShortString): TActionSearchResult;
 
@@ -54,7 +54,7 @@ begin
   Result := Length(Needle) <= Length(Haystack);
 end;
 
-{ Позиція першого входження без урахування регістру для ASCII; 0 — немає. }
+{ Позиція першого входження без урахування регістру для ASCII; 0 - немає. }
 function FindFold(const Haystack, Needle: ShortString): LongInt;
 var
   I, J: LongInt;
@@ -89,7 +89,7 @@ begin
     Result := Haystack[Pos - 1] in [' ', '.', '-', '_', '/'];
 end;
 
-{ Оцінка одного поля: 0 — не знайдено. }
+{ Оцінка одного поля: 0 - не знайдено. }
 function ScoreField(const Value, Query: ShortString; Weight: LongInt): LongInt;
 var
   P: LongInt;
@@ -131,7 +131,7 @@ var
 begin
   if R.Count >= ActionSearchMax then
     Exit;
-  { Спершу за оцінкою, потім за порядком у реєстрі — щоб результат був стабільний. }
+  { Спершу за оцінкою, потім за порядком у реєстрі - щоб результат був стабільний. }
   I := R.Count;
   while (I > 0) and (R.Hits[I - 1].Score < Score) do
   begin

@@ -1,12 +1,12 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  «Вишня на торті»: приємні сюрпризи для людей.
+  "Вишня на торті": приємні сюрпризи для людей.
 
   Правило власника: вони добрі й нешкідливі. Нічого не змінюють у даних і доступі, не
   перехоплюють клавіш чи клацань, минають самі. Модуль лише дивиться на події й дату та малює
   поверх кадру. Час і дату дає викликач, тому все перевіряється без годинника.
 
-    цвітіння   10 квітня – 10 травня, раз на день: кілька секунд летять пелюстки;
+    цвітіння   10 квітня - 10 травня, раз на день: кілька секунд летять пелюстки;
     кісточка   сім клацань поспіль по вишні у стрічці меню: кісточка проростає в деревце;
     садок      9 березня: рядок Шевченка під годинником увесь день;
     абетка     набрана підряд уся українська абетка: великі літери й присвята Чебанику;
@@ -14,7 +14,7 @@
 }
 unit vy_easter;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -290,7 +290,7 @@ end;
 
 procedure Centered(var F: TFrame; CX, Y: LongInt; const S: string);
 begin
-  DrawText(F, CX - TextWidth(S) div 2, Y, S, True);
+  DrawTextUtf8(F, CX - TextWidthUtf8(S) div 2, Y, S, True);
 end;
 
 { Кісточка в землі тріскає, росте пагін, з'являються листки й вишня. }
@@ -352,11 +352,11 @@ var
   T: TFrame;
   W, PX, PY, DX, DY: LongInt;
 begin
-  W := TextWidth(S);
+  W := TextWidthUtf8(S);
   if W <= 0 then
     Exit;
   FrameInit(T, W + 1, 10);
-  DrawText(T, 0, 0, S, True);
+  DrawTextUtf8(T, 0, 0, S, True);
   for PY := 0 to 9 do
     for PX := 0 to W do
       if FrameGet(T, PX, PY) then
@@ -382,7 +382,7 @@ begin
     BigText(F, CX, Y + 6 + I * 22, Row[I]);
   if Frame > AlphabetCount then
   begin
-    Centered(F, CX, Y + 74, 'Шрифт «Вишнева»');
+    Centered(F, CX, Y + 74, 'Шрифт "Вишнева"');
     Centered(F, CX, Y + 86, 'пам''яті Василя Чебаника');
   end;
 end;
@@ -428,12 +428,12 @@ const
 var
   W, X: LongInt;
 begin
-  W := TextWidth(Line) + 10;
+  W := TextWidthUtf8(Line) + 10;
   X := FrameW(F) - W - 4;
   if X < 0 then X := 0;
   FillRect(F, X, Top + 2, X + W, Top + 15, PatWhite);
   FrameRect(F, X, Top + 2, X + W, Top + 15, True);
-  DrawText(F, X + 5, Top + 4, Line, True);
+  DrawTextUtf8(F, X + 5, Top + 4, Line, True);
 end;
 
 end.

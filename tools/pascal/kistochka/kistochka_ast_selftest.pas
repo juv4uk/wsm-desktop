@@ -3,10 +3,23 @@
 
 program kistochka_ast_selftest;
 
-{$mode objfpc}{$H-}{$J-}
+{$mode objfpc}{$H-}{$J-}{$asmmode intel}{$CODEPAGE UTF8}
 
+{ SysUtils тут не потрібен: єдине, що з нього брали - GetTickCount64.
+  Замість нього - молодші 32 біти TSC через rdtsc. Різниця за модулем
+  2^32 точна, поки вимір коротший за секунду, тож переповнення лічильника
+  не шкодить. Так самотест лишається в підмножині Кісточки. }
 uses
-  SysUtils, kistochka_ast;
+  kistochka_ast;
+
+{ Лічильник тактів: rdtsc кладе молодші 32 біти в eax, а старші - в edx.
+  Результат LongWord обидва компілятори беруть з eax, тож старші біти не
+  потрібні: тривалість міряємо як різницю LongWord. }
+function Ticks: LongWord; assembler; nostackframe;
+asm
+  rdtsc
+  ret
+end;
 
 var
   Arena: TAstArena;
@@ -35,14 +48,14 @@ const
   InitIterations = 5000;
   ValidateIterations = 1000;
 var
-  Started, InitElapsed, ValidateElapsed: QWord;
+  Started, InitElapsed, ValidateElapsed: LongWord;
   I: LongInt;
 begin
   Result := 1;
-  Started := GetTickCount64;
+  Started := Ticks;
   for I := 1 to InitIterations do
     AstInit(Arena, 0);
-  InitElapsed := GetTickCount64 - Started;
+  InitElapsed := Ticks - Started;
 
   AstInit(Arena, 0);
   for I := 1 to ArenaNodes do
@@ -51,18 +64,18 @@ begin
     if RootId <> I - 1 then
       Exit;
   end;
-  Started := GetTickCount64;
+  Started := Ticks;
   for I := 1 to ValidateIterations do
     if not AstValidate(Arena) then
       Exit;
-  ValidateElapsed := GetTickCount64 - Started;
+  ValidateElapsed := Ticks - Started;
 
   WriteLn('AST_ARENA_BENCH init_iterations=', InitIterations,
-    ' init_total_ms=', InitElapsed,
+    ' init_total_tsc=', InitElapsed,
     ' validate_iterations=', ValidateIterations,
-    ' validate_total_ms=', ValidateElapsed,
+    ' validate_total_tsc=', ValidateElapsed,
     ' nodes=', Arena.Count,
-    ' timer=GetTickCount64');
+    ' timer=rdtsc');
   Result := 0;
 end;
 
@@ -197,11 +210,32 @@ begin
     Arena.Error = aeInvalidSpan);
 end;
 
+procedure TestSparseArenaValidation;
+var
+  OneNode: TAstNodeId;
+begin
+  AstInit(Arena, 8);
+  Check('empty arena validates', AstValidate(Arena));
+
+  OneNode := AstNewNode(Arena, akBlock, 0, 8, 0, 0);
+  Check('single node is allocated at zero', OneNode = 0);
+  Check('single-node arena validates', AstValidate(Arena));
+
+  { Data beyond Count is deliberately stale and invalid. }
+  Arena.Nodes[1].StartOffset := -1;
+  Arena.Nodes[1].Parent := KISTOCHKA_AST_MAX_NODES;
+  Check('unused node slots are ignored', AstValidate(Arena));
+
+  AstInit(Arena, 8);
+  Check('reinitialized empty arena ignores stale nodes', AstValidate(Arena));
+end;
+
 procedure TestCapacity;
 begin
   AstInit(Arena, 0);
   for I := 0 to KISTOCHKA_AST_MAX_NODES - 1 do
     NodeId := AstNewNode(Arena, akEmptyStatement, 0, 0, 0, 0);
+  Check('full-capacity arena validates', AstValidate(Arena));
 
   Check('арена приймає рівно KISTOCHKA_AST_MAX_NODES вузлів',
     Arena.Count = KISTOCHKA_AST_MAX_NODES);
@@ -218,16 +252,13 @@ end;
 procedure TestBadInitialization;
 begin
   AstInit(Arena, -1);
-  Check('від’ємна довжина джерела відхиляється',
+  Check('від''ємна довжина джерела відхиляється',
     Arena.Error = aeBadSourceLength);
   Check('після некоректної ініціалізації вузол не створюється',
     AstNewNode(Arena, akProgram, 0, 0, 0, 0) = KISTOCHKA_AST_NO_NODE);
 end;
 
 begin
-  if (ParamCount = 1) and (ParamStr(1) = '--bench') then
-    Halt(BenchmarkArena);
-
   TestTreeAndSpans;
   TestSingleParent;
   TestCycles;
@@ -235,6 +266,7 @@ begin
   TestInvalidSpan;
   TestCapacity;
   TestBadInitialization;
+  TestSparseArenaValidation;
 
   if Failures <> 0 then
   begin
@@ -247,4 +279,9 @@ begin
   Write('Kistochka AST self-test: ');
   Write(Checks, ' checks passed');
   WriteLn;
+
+  { Замір іде завжди, а не за ключем --bench: ключ вимагав ParamCount і
+    ParamStr, яких у підмножині немає. Ненульовий код - це провал заміру. }
+  if BenchmarkArena <> 0 then
+    Halt(1);
 end.

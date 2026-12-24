@@ -1,11 +1,12 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 { Самотест системних піктограм 32x32: геометрія, прозорість, інверсія й межі. }
 program vy_system_symbols_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
+  {$IFDEF UNIX}cwstring,{$ENDIF}
   SysUtils, vy_region, vy_frame, vy_system_symbols;
 
 const
@@ -41,14 +42,17 @@ begin
 end;
 
 begin
+  { Внутрішній текст - UTF-8 (літерали CP65001); локаль ранера дає CP_NONE. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   Failures := 0;
 
   Check(SystemSymbolSize = 32, 'розмір системних піктограм 32x32');
   Check(SystemSymbolCount = 14, 'кількість системних піктограм');
-  Check(SystemSymbolName(SystemComputer) = 'Система', 'назва «Система»');
-  Check(SystemSymbolName(SystemLanguage) = 'Мова', 'назва «Мова»');
-  Check(SystemSymbolName(SystemUsers) = 'Користувачі', 'назва «Користувачі»');
-  Check(SystemSymbolName(SystemSettings) = 'Налаштування', 'назва «Налаштування»');
+  Check(SystemSymbolName(SystemComputer) = 'Система', 'назва "Система"');
+  Check(SystemSymbolName(SystemLanguage) = 'Мова', 'назва "Мова"');
+  Check(SystemSymbolName(SystemUsers) = 'Користувачі', 'назва "Користувачі"');
+  Check(SystemSymbolName(SystemSettings) = 'Налаштування', 'назва "Налаштування"');
   Check(SystemSymbolName(-1) = '', 'від''ємний індекс відхиляється');
   Check(SystemSymbolName(SystemSymbolCount) = '', 'індекс за межею відхиляється');
   Check(SystemSymbolInkCount(-1) = 0, 'лічильник відхиляє від''ємний індекс');
@@ -162,7 +166,7 @@ begin
         Inc(BlackCount);
     Check(BlackCount = 0, 'прозорий периметр: ' + SystemSymbolName(I));
   end;
-  { Масштаб 2× має точно повторювати кожен логічний піксель блоком 2×2. }
+  { Масштаб 2x має точно повторювати кожен логічний піксель блоком 2x2. }
   for I := 0 to SystemSymbolCount - 1 do
   begin
     FrameInit(F, SystemSymbolSize, SystemSymbolSize);
@@ -177,7 +181,7 @@ begin
             if FrameGet(F, X, Y) <>
                FrameGetPhys(Scaled, X * 2 + DX, Y * 2 + DY) then
               ScaleExact := False;
-    Check(ScaleExact, 'масштаб 2× зберігає форму: ' + SystemSymbolName(I));
+    Check(ScaleExact, 'масштаб 2x зберігає форму: ' + SystemSymbolName(I));
   end;
 
   { Інверсія кожного знака залишає чорним лише фон поза штрихами. }
@@ -237,7 +241,7 @@ begin
         Inc(BlackCount);
   Check(BlackCount = 0, 'невідомий індекс нічого не малює');
 
-  { Перевірки вставки знаків у вікно «Налаштування» повернуться разом із нею (PR #1344). }
+  { Перевірки вставки знаків у вікно "Налаштування" повернуться разом із нею (PR #1344). }
   WriteLn('vy_system_symbols selftest: ', Failures, ' збоїв');
   if Failures = 0 then
     WriteLn('усі перевірки пройдено');

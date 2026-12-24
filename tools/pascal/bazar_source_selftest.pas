@@ -1,15 +1,15 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 Vyshnia authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 { Джерело пакетів установки (#1651): реальні NAR, narinfo, index.txt і манифест у тимчасовій теці.
   Перевіряє, що підмінений байт, відсутній пакет, чужий хеш і подібне зупиняють усе до запису, а
   збій посеред розгортання відкочується до порожнього сховища. Нічого поза TMP не чіпає. }
 program bazar_source_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   {$IFDEF UNIX}BaseUnix, {$ENDIF}SysUtils, Classes, bazar_manifest, bazar_manager, bazar_nar, bazar_sha256, bazar_narinfo,
-  bazar_narinfo_render, bazar_source, bazar_xz;
+  bazar_narinfo_render, bazar_source, bazar_xz, cwstring, wsm_utf8_locale;
 
 var
   Total, Failed: LongInt;
@@ -68,7 +68,7 @@ begin
   T := ReadText(Path);
   P := Pos(Old, T);
   if P = 0 then
-    raise Exception.Create('у ' + Path + ' нема «' + Old + '»');
+    raise Exception.Create('у ' + Path + ' нема "' + Old + '"');
   WriteText(Path, Copy(T, 1, P - 1) + New + Copy(T, P + Length(Old), Length(T)));
 end;
 
@@ -629,7 +629,7 @@ begin
       (not Src.Packages[0].Temp) and Src.Packages[1].Temp and (ScratchFiles(Scr) = 1));
     BazarSourceCleanup(Src);
 
-    { Підміна: байт у .xz, FileHash у narinfo підлаштовано — перевіряє розпаковка й NarHash. }
+    { Підміна: байт у .xz, FileHash у narinfo підлаштовано - перевіряє розпаковка й NarHash. }
     Fix2 := Build('', False);
     ToXz(Fix2.Src, Fix2.IdA, Fix2.InfoA, 0, 0);
     ToXz(Fix2.Src, Fix2.IdB, Fix2.InfoB, 0, 0);

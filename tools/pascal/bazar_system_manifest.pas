@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 {
   Bazar system generation manifest.
 
@@ -7,7 +7,7 @@
   not activate a generation, write to a store, or perform rollback. Every
   package ID must be present in the supplied bazar-cache index.
 }
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 unit bazar_system_manifest;
 
 interface

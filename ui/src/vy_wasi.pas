@@ -1,12 +1,17 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 {
   vy_wasi: хост WASI Preview 1 для рушія vy_wasm (ADR 0016, ADR 0032, етап K4).
 
-  Базові імпорти wasi_snapshot_preview1: args_sizes_get, args_get, fd_write
-  (fd 1 = stdout, 2 = stderr), proc_exit. Якщо хост явно видав теку через
-  WasiHostGrantDir, додаються path_open, fd_read, fd_seek, fd_tell і fd_close —
-  лише для файлів у цій теці. fd_fdstat_get описує stdout/stderr та відкриті
+  Базові імпорти wasi_snapshot_preview1: args_sizes_get, args_get,
+  fd_read (fd 0 = stdin), fd_write (fd 1 = stdout, 2 = stderr),
+  fd_fdstat_get і proc_exit. Ще шість викликів - environ_sizes_get,
+  environ_get, clock_time_get, fd_prestat_get, fd_prestat_dir_name і
+  fd_filestat_set_size - розв'язуються лише тому, що їх імпортує RTL під
+  зовнішнім wasm-ld; нічого не видають: середовище порожнє, час - стала 0,
+  preopen і обрізання розміру - ErrBadF. Якщо хост явно видав
+  теку через WasiHostGrantDir, додаються path_open, fd_seek, fd_tell і fd_close -
+  лише для файлів у цій теці. fd_fdstat_get описує stdin/stdout/stderr та відкриті
   файлові дескриптори, але не відкриває нових шляхів. Мережа, годинник
   і випадковість не видаються.
   Вивід збирається в буфери (з лімітом), а не пишеться кудись: куди його
@@ -14,14 +19,14 @@
 
   Без SysUtils і винятків, як і vy_wasm.
 }
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 {$Q-}{$R-}
 unit vy_wasi;
 
 interface
 
 uses
-  vy_wasm, wsm_wasi_sandbox, wsm_wasi_files;
+  vy_card, vy_wasm, wsm_wasi_sandbox, wsm_wasi_files;
 
 const
   WasiOutCap = 1048576;          { ліміт збору виводу на потік: 1 МіБ }
@@ -30,20 +35,45 @@ type
   TWasiHost = record
     Args: array of string;
     Out, Err: AnsiString;
+    StdinBytes: RawByteString;
+    StdinPos: LongInt;
     ExitCode: LongInt;
     Exited: Boolean;
     { Файли чужої програми: лише в межах теки, виданої карткою.
       Порожній Root = preopen не видано, і тоді файлів немає взагалі. }
     Files: TWasiFiles;
+    { Картка пакета, яка вирішує, що програмі дозволено. Без картки
+      дозволено лише те, що не виходить за межі процесу. }
+    Card: TCard;
+    HasCard: Boolean;
+    Refusal: string;
   end;
 
-{ Видає чужій програмі теку (preopen). False — якщо це не тека:
+{ Видає програмі рівно те, що дозволила картка пакета (#2834).
+
+  files=own-folder - тека пакета стає preopen;
+  files=ask        - без згоди людини теки немає: хост не вміє питати, тож
+                     відмовляє й каже чому;
+  files=none або картки немає - файлів немає взагалі.
+
+  True означає, що теку видано. Refusal заповнюється завжди, коли ні. }
+function WasiHostApplyCard(var H: TWasiHost; const Card: TCard;
+  const PackageDir: string): Boolean;
+
+{ Чи дозволяє картка право R. Без картки - ні: мовчазна згода тут була б
+  дірою, а не зручністю. }
+function WasiHostAllows(const H: TWasiHost; R: TCardRight): Boolean;
+
+{ Видає чужій програмі теку (preopen). False - якщо це не тека:
   мовчки видати корінь, якого немає, означало б відкрити шлях до
   помилки, яку потім шукати в іншому місці. }
 function WasiHostGrantDir(var H: TWasiHost; const Dir: string): Boolean;
 
 { Резолвер і виклик для WasmInstantiate; Ctx = @TWasiHost. }
 function WasiResolve(Ctx: Pointer; const ModName, Name: string): LongInt;
+function WasiStdinRead(var H: TWasiHost; Count: LongInt;
+  out Data: RawByteString): LongInt;
+
 function WasiCall(Ctx: Pointer; Inst: Pointer; HostId: LongInt; Args: PQWord;
   NArgs: LongInt; out Res: QWord): TWasmTrap;
 
@@ -56,6 +86,38 @@ implementation
 
 uses
   SysUtils;
+
+function WasiHostAllows(const H: TWasiHost; R: TCardRight): Boolean;
+begin
+  Result := H.HasCard and (H.Card.Rights[R] <> 'none') and
+    (H.Card.Rights[R] <> '');
+end;
+
+function WasiHostApplyCard(var H: TWasiHost; const Card: TCard;
+  const PackageDir: string): Boolean;
+var
+  Right: string;
+begin
+  Result := False;
+  H.Card := Card;
+  H.HasCard := True;
+  H.Refusal := '';
+
+  Right := Card.Rights[crFiles];
+  if Right = 'own-folder' then
+  begin
+    if WasiHostGrantDir(H, PackageDir) then
+      Exit(True);
+    H.Refusal := 'files=missing-dir тека пакета недоступна';
+    Exit;
+  end;
+  if Right = 'ask' then
+  begin
+    H.Refusal := 'files=ask потрібна згода людини, хост її не дає';
+    Exit;
+  end;
+  H.Refusal := 'files=none картка не дозволяє files';
+end;
 
 function WasiHostGrantDir(var H: TWasiHost; const Dir: string): Boolean;
 begin
@@ -78,9 +140,36 @@ const
   IdFdSeek = 8;
   IdFdFdstatGet = 9;
   IdFdTell = 10;
+  IdEnvironSizes = 11;
+  IdEnvironGet = 12;
+  IdClockTimeGet = 13;
+  IdFdPrestatGet = 14;
+  IdFdPrestatDirName = 15;
+  IdFdFilestatSetSize = 16;
+  ErrAcces = 2;
   ErrBadF = 8;
   ErrFault = 21;
   ErrNoSpc = 28;
+
+function WasiStdinRead(var H: TWasiHost; Count: LongInt;
+  out Data: RawByteString): LongInt;
+var
+  Remaining: LongInt;
+begin
+  Data := '';
+  if Count <= 0 then
+    Exit(0);
+  if (H.StdinPos < 0) or (H.StdinPos > Length(H.StdinBytes)) then
+    Exit(-ErrBadF);
+  Remaining := Length(H.StdinBytes) - H.StdinPos;
+  if Count > Remaining then
+    Count := Remaining;
+  if Count <= 0 then
+    Exit(0);
+  Data := Copy(H.StdinBytes, H.StdinPos + 1, Count);
+  Inc(H.StdinPos, Count);
+  Result := Length(Data);
+end;
 
 function WasiResolve(Ctx: Pointer; const ModName, Name: string): LongInt;
 begin
@@ -95,21 +184,39 @@ begin
     Result := IdFdWrite
   else if Name = 'proc_exit' then
     Result := IdProcExit
+  else if Name = 'fd_read' then
+    Result := IdFdRead
   { Файлові виклики видаються ЛИШЕ коли картка дала теку. Без preopen
-    path_open і далі не резолвиться — це та сама межа, що й раніше,
+    path_open і далі не резолвиться - це та сама межа, що й раніше,
     просто тепер вона залежить від картки, а не від жорсткого списку. }
   { Недостатньо перевірити, що Root не порожній: локальний record у
     FPC не обнуляється, тож у неініціалізованому хості там може бути
-    сміття — і файлові виклики резолвились би з безглуздим коренем.
+    сміття - і файлові виклики резолвились би з безглуздим коренем.
     Тому вимагаємо, щоб Root був справжньою текою. }
   else if Name = 'fd_fdstat_get' then
     Result := IdFdFdstatGet
+  { Ці шість викликів FPC-івський RTL імпортує, коли модуль зібрано
+    зовнішнім wasm-ld: внутрішній лінкер вирізав ці шматки разом з
+    імпортами, а wasm-ld тягне їх цілком. Розв'язуємо їх, але нічого не
+    видаємо: середовище порожнє, годинник - стала 0, preopen і обрізання
+    розміру - ErrBadF. Так модуль запускається, а межа пісочниці не
+    рухається. }
+  else if Name = 'environ_sizes_get' then
+    Result := IdEnvironSizes
+  else if Name = 'environ_get' then
+    Result := IdEnvironGet
+  else if Name = 'clock_time_get' then
+    Result := IdClockTimeGet
+  else if Name = 'fd_prestat_get' then
+    Result := IdFdPrestatGet
+  else if Name = 'fd_prestat_dir_name' then
+    Result := IdFdPrestatDirName
+  else if Name = 'fd_filestat_set_size' then
+    Result := IdFdFilestatSetSize
   else if (Ctx <> nil) and WasiFilesHasRoot(PHost(Ctx)^.Files) and (Name = 'fd_tell') then
     Result := IdFdTell
   else if (Ctx <> nil) and WasiFilesHasRoot(PHost(Ctx)^.Files) and (Name = 'path_open') then
     Result := IdPathOpen
-  else if (Ctx <> nil) and WasiFilesHasRoot(PHost(Ctx)^.Files) and (Name = 'fd_read') then
-    Result := IdFdRead
   else if (Ctx <> nil) and WasiFilesHasRoot(PHost(Ctx)^.Files) and (Name = 'fd_close') then
     Result := IdFdClose
   else if (Ctx <> nil) and WasiFilesHasRoot(PHost(Ctx)^.Files) and (Name = 'fd_seek') then
@@ -144,6 +251,7 @@ var
   K, J: LongInt;
   IovPtr, IovLen, Total: LongWord;
   Raw, Data: AnsiString;
+  FileData: RawByteString;
   Cnt, Sz: LongWord;
   P, Q: LongWord;
   NewPosition: Int64;
@@ -211,6 +319,8 @@ begin
     IdFdRead:
       begin
         if NArgs <> 4 then Exit(wtHost);
+        if A[2] > 1024 then
+        begin Res := ErrFault; Exit; end;
         Total := 0;
         for J := 0 to LongInt(A[2]) - 1 do
         begin
@@ -219,10 +329,15 @@ begin
           IovPtr := RdLe32(Raw);
           IovLen := RdLe32(Copy(Raw, 5, 4));
           if IovLen = 0 then Continue;
-          K := WasiFileRead(H^.Files, LongInt(A[0]), LongInt(IovLen), Data);
+          if A[0] = 0 then
+            K := WasiStdinRead(H^, LongInt(IovLen), FileData)
+          else if A[0] > QWord(High(LongInt)) then
+            K := -ErrBadF
+          else
+            K := WasiFileRead(H^.Files, LongInt(A[0]), LongInt(IovLen), FileData);
           if K < 0 then begin Res := LongWord(-K); Exit; end;
           if K = 0 then Break;
-          if not WasmMemWrite(I^, LongInt(IovPtr), Data) then
+          if not WasmMemWrite(I^, LongInt(IovPtr), FileData) then
           begin Res := ErrFault; Exit; end;
           Inc(Total, LongWord(K));
           if LongWord(K) < IovLen then Break;
@@ -240,7 +355,7 @@ begin
     IdFdSeek:
       begin
         if NArgs <> 4 then Exit(wtHost);
-        { Preview 1: offset — це i64 за значенням, а newoffset — адреса
+        { Preview 1: offset - це i64 за значенням, а newoffset - адреса
           восьми байтів у пам'яті гостя. Перевіряємо адресу до зміни
           позиції, щоб хибний вказівник не мав побічного ефекту. }
         if not WasmMemRead(I^, LongInt(A[3]), 8, Raw) then
@@ -274,7 +389,9 @@ begin
         if NArgs <> 2 then Exit(wtHost);
         if A[0] > QWord(High(LongInt)) then
         begin Res := ErrBadF; Exit; end;
-        if (A[0] = 1) or (A[0] = 2) then
+        if A[0] = 0 then
+          Data := Char(2) + StringOfChar(#0, 7) + Le64(2) + Le64(0)
+        else if (A[0] = 1) or (A[0] = 2) then
           Data := Char(2) + StringOfChar(#0, 7) + Le64(64) + Le64(0)
         else
         begin
@@ -288,6 +405,53 @@ begin
           Res := ErrFault
         else
           Res := 0;
+      end;
+    IdEnvironSizes:
+      begin
+        if NArgs <> 2 then Exit(wtHost);
+        if WasmMemWrite(I^, LongInt(A[0]), Le32(0)) and
+           WasmMemWrite(I^, LongInt(A[1]), Le32(0)) then
+          Res := 0
+        else
+          Res := ErrFault;
+      end;
+    IdEnvironGet:
+      begin
+        { Змінних середовища немає, тож писати в пам'ять гостя нічого. }
+        if NArgs <> 2 then Exit(wtHost);
+        Res := 0;
+      end;
+    IdClockTimeGet:
+      begin
+        { Годинник видається лише тоді, коли картка пакета написала clock=read
+          (#2834). Без права - ErrAcces, а не нуль: нуль виглядав як справжній
+          час і приховував, що права немає. Справжнього джерела часу в хості ще
+          немає, тому з правом лишається стала 0 - і це окрема робота, а не
+          мовчазна підміна. }
+        if NArgs <> 3 then Exit(wtHost);
+        if not WasiHostAllows(H^, crClock) then
+          Res := ErrAcces
+        else if WasmMemWrite(I^, LongInt(A[2]), Le64(0)) then
+          Res := 0
+        else
+          Res := ErrFault;
+      end;
+    IdFdPrestatGet:
+      begin
+        { preopen не видано: кожен fd понад 2 - не тека. }
+        if NArgs <> 2 then Exit(wtHost);
+        Res := ErrBadF;
+      end;
+    IdFdPrestatDirName:
+      begin
+        if NArgs <> 3 then Exit(wtHost);
+        Res := ErrBadF;
+      end;
+    IdFdFilestatSetSize:
+      begin
+        { Розмір не обрізаємо: файлів не видано, а потоки розміру не мають. }
+        if NArgs <> 2 then Exit(wtHost);
+        Res := ErrBadF;
       end;
     IdFdWrite:
       begin
@@ -365,6 +529,7 @@ begin
   H.Err := '';
   H.ExitCode := 0;
   H.Exited := False;
+  H.StdinPos := 0;
   Result := WasmLoad(Bytes, M);
   if Result <> '' then
     Exit;

@@ -5,7 +5,7 @@
   реалізацію від наївної. }
 program kernel_move_overlap;
 
-{$mode objfpc}{$H-}{$J-}
+{$mode fpc}{$CODEPAGE UTF8}{$H-}{$J-}
 
 var
   Buf: array[0..7] of Byte;

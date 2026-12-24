@@ -6,14 +6,14 @@
 }
 unit vy_actions_power_menu;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
 uses
   vy_wm, vy_actions, vy_actions_system;
 
-{ Додає системні пункти в «Файл». Спочатку перевіряє всю місткість і модель,
+{ Додає системні пункти в "Файл". Спочатку перевіряє всю місткість і модель,
   тому при відмові меню залишається незміненим. }
 function AppendSystemPowerActions(var Wm: TWm; App: LongInt;
   const Capability: TPowerCapability; out Error: TActionError): Boolean;
@@ -47,7 +47,7 @@ begin
   Existing := Wm.Apps[App].MenuCount[0];
   if (Existing < 0) or (Existing > MenuItemMax) then
   begin
-    Error := 'пошкоджена кількість пунктів меню «Файл»';
+    Error := 'пошкоджена кількість пунктів меню "Файл"';
     Exit;
   end;
 
@@ -67,7 +67,7 @@ begin
     Inc(Required);
   if Existing > MenuItemMax - Required then
   begin
-    Error := 'у меню «Файл» немає місця для системних power-дій';
+    Error := 'у меню "Файл" немає місця для системних power-дій';
     Exit;
   end;
 

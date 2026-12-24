@@ -1,6 +1,6 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { Рядкові літерали як PAnsiChar: пул з кінцевим нулем, склеювання, #N, '' всередині. }
-{$mode objfpc}{$H-}
+{$mode fpc}{$CODEPAGE UTF8}{$H-}
 program kernel_strings;
 var
   Buf: array[0..63] of Byte;
@@ -9,10 +9,10 @@ var
 
 function Len(S: PAnsiChar): LongInt;
 begin
-  Result := 0;
+  Len := 0;
   while S^ <> #0 do
   begin
-    Inc(Result);
+    Inc(Len);
     Inc(S);
   end;
 end;
@@ -30,9 +30,9 @@ end;
 function Pick(Flag: Boolean): PAnsiChar;
 begin
   if Flag then
-    Result := 'yes'
+    Pick := 'yes'
   else
-    Result := 'no';
+    Pick := 'no';
 end;
 
 begin

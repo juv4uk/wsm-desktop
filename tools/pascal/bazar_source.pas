@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 Vyshnia authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 {
   Джерело пакетів установки: тека на носії (index.txt, <nix32>.narinfo, nar/<id>.nar).
   Це перший крок #1651; кеш у гілці bazar-cache і стиснення xz лишаються наступними кроками.
@@ -21,7 +21,7 @@
   Запис лише в Root (сховище); тека-джерело читається й не змінюється. Фізичні диски не чіпаються:
   Root задає той, хто викликає.
 }
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 unit bazar_source;
 
 interface
@@ -149,7 +149,7 @@ begin
   Pos := E + 1;
 end;
 
-{ index.txt: «id <nix32>.narinfo». Повертає ім'я narinfo для id; повтор id це неоднозначність. }
+{ index.txt: "id <nix32>.narinfo". Повертає ім'я narinfo для id; повтор id це неоднозначність. }
 function IndexLookup(const IndexText, Id: string; out InfoName, ErrorText: string): Boolean;
 var
   Pos: SizeInt;
@@ -227,7 +227,7 @@ begin
       end
       else
       begin
-        ErrorText := 'рядок narinfo без «ключ: значення»';
+        ErrorText := 'рядок narinfo без "ключ: значення"';
         Exit;
       end;
     end
@@ -303,7 +303,7 @@ begin
   Result := -1;
 end;
 
-{ Розбирає References («id id id») і перевіряє, що кожне посилання є в манифесті (або це сам пакет). }
+{ Розбирає References ("id id id") і перевіряє, що кожне посилання є в манифесті (або це сам пакет). }
 function CheckReferences(const Refs, Own: string; const Manifest: TBazarManifest;
   out ErrorText: string): Boolean;
 var

@@ -5,21 +5,37 @@
 }
 unit wsm.hwreport;
 
-{$mode objfpc}{$J-}
+{$mode objfpc}{$J-}{$CODEPAGE UTF8}
 
 interface
 
+uses
+  wsm.acpi;
+
 procedure WsmKernelHwReport(BootInfo: Pointer); cdecl;
+
+{ Дані FADT про живлення, які звіт уже прочитав. Окремо не читаємо ACPI
+  вдруге: ті самі таблиці, той самий момент завантаження. }
+function WsmKernelAcpiPower(out Power: TWsmAcpiPowerInfo): Boolean;
 
 implementation
 
 uses
   wsm.serial,
   wsm.bootinfo,
-  wsm.acpi,
   wsm.cpu,
   wsm.memmap,
   wsm.pci;
+
+var
+  AcpiPower: TWsmAcpiPowerInfo;
+  AcpiPowerValid: Boolean = False;
+
+function WsmKernelAcpiPower(out Power: TWsmAcpiPowerInfo): Boolean;
+begin
+  Power := AcpiPower;
+  Result := AcpiPowerValid;
+end;
 
 const
   MaxListed = 64;
@@ -92,6 +108,8 @@ begin
     Say('WSM-HW acpi status=fail'#10);
     Exit;
   end;
+  AcpiPower := Summary.Power;
+  AcpiPowerValid := True;
   Say('WSM-HW acpi revision=');
   SayDec(Summary.Revision);
   Say(' tables=');

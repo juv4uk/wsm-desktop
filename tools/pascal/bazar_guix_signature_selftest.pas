@@ -1,13 +1,13 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 Vyshnia authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 { Самотест предикатів bazar_guix_signature: шістнадцятковий рядок і
   безпечний підпис. Сам перевірювач підпису не запускається. }
 program bazar_guix_signature_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
-  SysUtils, bazar_guix_signature;
+  SysUtils, bazar_guix_signature, cwstring, wsm_utf8_locale;
 
 var
   Failures: LongInt;
@@ -26,8 +26,8 @@ begin
 
   { IsHexText }
   Check(not IsHexText(''), 'порожній рядок не шістнадцятковий');
-  Check(IsHexText('abc'), 'нижній регістр — шістнадцятковий');
-  Check(IsHexText('ABC'), 'верхній регістр — шістнадцятковий');
+  Check(IsHexText('abc'), 'нижній регістр - шістнадцятковий');
+  Check(IsHexText('ABC'), 'верхній регістр - шістнадцятковий');
   Check(IsHexText('0123456789abcdefABCDEF'), 'усі цифри разом');
   Check(not IsHexText('xyz'), 'літери поза a-f відхиляються');
   Check(not IsHexText('ab c'), 'пробіл відхиляється');

@@ -1,4 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 {
   Справжнє джерело знімка обладнання для інсталятора Вишні (ADR 0017), лише читання.
 
@@ -6,13 +7,13 @@
   модель процесора (/proc/cpuinfo), вид прошивки (є /sys/firmware/efi чи ні). Нічого не
   запускає, не відкриває пристроїв і не пише.
 
-  Звіту обладнання (wsm-hwcheck) цей модуль не створює: знімок чесно каже «звіту немає»
+  Звіту обладнання (wsm-hwcheck) цей модуль не створює: знімок чесно каже "звіту немає"
   (hrsMissing), профіль не обрано, ідентифікацію дисків не оцінено. Достовірність звіту й
   профілю рішає окрема перевірка, а не цей модуль.
 }
 unit vy_hw_sysfs;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -117,9 +118,24 @@ begin
     Result := Trim(Copy(Result, 2, Length(Result)));
 end;
 
+{ x86 exposes "model name"; the C-SKY CK610 procfs format uses "CPU:" instead.
+  Do not use platform/hostname fields as a substitute for the processor identity. }
+function CpuModelOf(const CpuInfo: string): string;
+var
+  P: LongInt;
+begin
+  Result := KeyedValue(CpuInfo, 'model name');
+  if Result <> '' then
+    Exit;
+  Result := KeyedValue(CpuInfo, 'CPU:');
+  P := Pos('(0x', LowerCase(Result));
+  if P > 0 then
+    Result := Trim(Copy(Result, 1, P - 1));
+end;
+
 { Який із дисків тримає кореневу файлову систему. Береться major:minor кореня з mountinfo і
   порівнюється з файлами dev самого диска та його розділів у /sys/block. Якщо збігу нема (корінь на
-  dm, loop, мережі або mountinfo недоступний), стан лишається «не відомо», а не «вільний»: диск,
+  dm, loop, мережі або mountinfo недоступний), стан лишається "не відомо", а не "вільний": диск,
   про який не знаємо, не можна вважати безпечною ціллю. }
 procedure HostMarkRunningDisk(const Root: string; Names: TStringList; var Disks: THwDiskArray);
 var
@@ -197,7 +213,7 @@ begin
   Result.Report := hrsMissing;
   Result.SelectedDiskIndex := -1;
   Result.ReportSource := 'sysfs, без звіту hwcheck';
-  Result.CpuModel := KeyedValue(ReadSmall(FRoot + '/proc/cpuinfo'), 'model name');
+  Result.CpuModel := CpuModelOf(ReadSmall(FRoot + '/proc/cpuinfo'));
   Mem := KeyedValue(ReadSmall(FRoot + '/proc/meminfo'), 'MemTotal:');
   Result.MemoryMiB := 0;
   if Mem <> '' then
@@ -256,7 +272,7 @@ begin
   end;
   { Профілі заліза: /etc/wsm/profiles/hardware/<vendor>/<model>/evidence.json. Підходить перший
     придатний, чий hardware_signature збігається з пристроями PCI цієї машини. Каталог не створюється
-    й не пишеться; суми артефактів не звіряються (HwProfileApply каже про це в «не оцінювалось»). }
+    й не пишеться; суми артефактів не звіряються (HwProfileApply каже про це в "не оцінювалось"). }
   Matched := False;
   Rejected := '';
   Vendors := TStringList.Create;

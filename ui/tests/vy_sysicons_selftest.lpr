@@ -1,10 +1,11 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Самотест системних знаків 32×32: межі, унікальність, прозорість, інверсія та масштаб. }
+{ Самотест системних знаків 32x32: межі, унікальність, прозорість, інверсія та масштаб. }
 program vy_sysicons_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
+  {$IFDEF UNIX}cwstring,{$ENDIF}
   SysUtils, vy_region, vy_frame, vy_text, vy_sysicons;
 
 var
@@ -108,7 +109,7 @@ procedure CheckScaledDrawing(Icon: TSystemIcon; const Glyph: TFrame);
 var
   PX, PY, SX, SY: LongInt;
 begin
-  { Кожен логічний піксель мусить стати точним блоком 2×2. }
+  { Кожен логічний піксель мусить стати точним блоком 2x2. }
   FrameInitScaled(Scaled, SystemIconSize, SystemIconSize, 2);
   DrawSystemIcon(Scaled, 0, 0, Icon, False);
   for PY := 0 to SystemIconSize - 1 do
@@ -117,22 +118,22 @@ begin
         for SX := 0 to 1 do
           Check(FrameGetPhys(Scaled, PX * 2 + SX, PY * 2 + SY) =
             FrameGet(Glyph, PX, PY),
-            'точний масштаб 2×: ' + SystemIconName(Icon));
+            'точний масштаб 2x: ' + SystemIconName(Icon));
 end;
 
 procedure CheckIconBounds(Icon: TSystemIcon);
 var
   PX: LongInt;
 begin
-  { Один піксель запасу з кожного боку: жоден штрих не виходить за 32×32. }
+  { Один піксель запасу з кожного боку: жоден штрих не виходить за 32x32. }
   FrameInit(Bounds, SystemIconSize + 2, SystemIconSize + 2);
   DrawSystemIcon(Bounds, 1, 1, Icon, False);
   for PX := 0 to SystemIconSize + 1 do
   begin
-    Check(not FrameGet(Bounds, PX, 0), 'верхня межа 32×32: ' + SystemIconName(Icon));
-    Check(not FrameGet(Bounds, PX, SystemIconSize + 1), 'нижня межа 32×32: ' + SystemIconName(Icon));
-    Check(not FrameGet(Bounds, 0, PX), 'ліва межа 32×32: ' + SystemIconName(Icon));
-    Check(not FrameGet(Bounds, SystemIconSize + 1, PX), 'права межа 32×32: ' + SystemIconName(Icon));
+    Check(not FrameGet(Bounds, PX, 0), 'верхня межа 32x32: ' + SystemIconName(Icon));
+    Check(not FrameGet(Bounds, PX, SystemIconSize + 1), 'нижня межа 32x32: ' + SystemIconName(Icon));
+    Check(not FrameGet(Bounds, 0, PX), 'ліва межа 32x32: ' + SystemIconName(Icon));
+    Check(not FrameGet(Bounds, SystemIconSize + 1, PX), 'права межа 32x32: ' + SystemIconName(Icon));
   end;
 end;
 
@@ -241,7 +242,7 @@ begin
 end;
 
 
-{ Підписуємо реальне полотно шрифтом Вишнева; гліфи лишаються 32×32. }
+{ Підписуємо реальне полотно шрифтом Вишнева; гліфи лишаються 32x32. }
 procedure DrawCenteredText(var Sheet: TFrame; CenterX, Y: LongInt; const S: string);
 begin
   DrawText(Sheet, CenterX - TextWidth(S) div 2, Y, S, True);
@@ -341,11 +342,11 @@ begin
   finally
     CloseFile(PBM);
   end;
-  WriteLn('Збережено контактний аркуш 32×32 з українськими підписами: ', Path);
+  WriteLn('Збережено контактний аркуш 32x32 з українськими підписами: ', Path);
 end;
 
 
-{ Невідомі індекси — безпечна порожня операція: кадр не змінюється. }
+{ Невідомі індекси - безпечна порожня операція: кадр не змінюється. }
 procedure CheckInvalidIcon(Index: LongInt);
 var
   PX, PY: LongInt;
@@ -368,6 +369,9 @@ begin
 end;
 
 begin
+  { Внутрішній текст - UTF-8 (літерали CP65001); локаль ранера дає CP_NONE. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   if (ParamCount = 2) and (ParamStr(1) = '--preview') then
   begin
     WritePreview(ParamStr(2));

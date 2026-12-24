@@ -1,12 +1,12 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
   Системні знаки Вишні: окремі від піктограм програм (vy_icons) штрихові
-  символи 32×32. Усі координати цілі; растрування детерміноване й однобітне.
+  символи 32x32. Усі координати цілі; растрування детерміноване й однобітне.
   Знаки не тягнуть шрифти, сторонні ресурси чи графічні бібліотеки.
 }
 unit vy_sysicons;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -34,7 +34,7 @@ const
   SystemIconCount = 12;
 
 function SystemIconName(Icon: TSystemIcon): string;
-{ Малює штриховий знак у координатах 32×32. Inverse малює білим по темному тлу. }
+{ Малює штриховий знак у координатах 32x32. Inverse малює білим по темному тлу. }
 procedure DrawSystemIcon(var F: TFrame; X, Y: LongInt; Icon: TSystemIcon; Inverse: Boolean);
 { Кількість пікселів штриха в нормальному (чорному) зображенні. }
 function SystemIconInkCount(Icon: TSystemIcon): LongInt;

@@ -1,6 +1,6 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  Міст меню IDE fp до глобального меню «Вишні» (#948, ADR 0012). Free Vision тримає
+  Міст меню IDE fp до глобального меню "Вишні" (#948, ADR 0012). Free Vision тримає
   меню як дані (ланцюжок TMenuItem); цей модуль передає його оболонці протоколом
   (MB, MT, MI, ME) щоразу, коли воно змінилось, і виконує команди, які оболонка
   повертає (C n): це номери команд Free Vision, оболонка лише передає їх назад.
@@ -11,7 +11,7 @@
 }
 unit vyshnia_menu;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 

@@ -2,7 +2,7 @@
 { Системні гліфи WSM: 32x32, 1 біт, прозорий фон. }
 unit vy_devicons;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -34,7 +34,7 @@ const
   Names: array[0..DevIconCount - 1] of string =
     ('Мережа', 'Звук', 'Екран', 'Клавіатура',
      'Накопичувач', 'Живлення', 'Батарея', 'Замок',
-     'Процесор', 'Пам’ять', 'Графіка', 'USB');
+     'Процесор', 'Пам''ять', 'Графіка', 'USB');
 
 function DevIconName(Icon: LongInt): string;
 begin

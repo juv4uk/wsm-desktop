@@ -1,3 +1,4 @@
+vy_agent_host
 vy_app
 vy_blit
 vy_cells
@@ -22,3 +23,4 @@ vy_system_symbols
 vy_text
 vy_theme
 vy_wm
+vy_x11

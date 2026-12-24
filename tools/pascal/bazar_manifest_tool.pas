@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 Vyshnia authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 {
   Інструмент побудови й перевірки покоління системи Bazar.
 
@@ -9,11 +9,11 @@
   build бере лише ID зі списку вибору, звіряє їх з index.txt та перевіряє
   narinfo і SHA-256 NAR.xz. Попередній маніфест задає generation+1 і SHA-256.
 }
-{$mode objfpc}{$H+}{$Q-}{$R-}
+{$mode objfpc}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
 program bazar_manifest_tool;
 
 uses
-  SysUtils, Classes, bazar_manifest, bazar_nar, bazar_sha256, bazar_narinfo;
+  SysUtils, Classes, bazar_manifest, bazar_nar, bazar_sha256, bazar_narinfo, cwstring, wsm_utf8_locale;
 
 const
   InputMaxBytes = 1024 * 1024;

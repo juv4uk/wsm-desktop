@@ -6,9 +6,10 @@
   втрачала роботу, не отримавши жодного попередження. }
 program vy_editor_close_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
+  {$IFDEF UNIX}cwstring,{$ENDIF}
   SysUtils, vy_region, vy_wm, vy_editor, vy_editor_host, vy_editbuf, vy_out;
 
 var
@@ -30,7 +31,7 @@ begin
   end;
 end;
 
-{ Клік по хрестику вікна Idx — прямокутник узятий із самої реалізації
+{ Клік по хрестику вікна Idx - прямокутник узятий із самої реалізації
   (X у [X+W-11, X+W-4), Y у [Y+1, Y+8)). }
 procedure ClickClose(Id: LongInt);
 begin
@@ -38,6 +39,9 @@ begin
 end;
 
 begin
+  { Внутрішній текст - UTF-8 (літерали CP65001); локаль ранера дає CP_NONE. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   Checks := 0;
   Failed := 0;
 
@@ -46,37 +50,37 @@ begin
   EditorHostBind;
   EditorOpenMemory(Wm, 'demo.pas', 'unit Demo;'#10'end.'#10, Damage);
 
-  { Одразу після відкриття редактор — верхнє вікно. WindowIndex не
+  { Одразу після відкриття редактор - верхнє вікно. WindowIndex не
     експортований з vy_editor, тому беремо його прямо з менеджера. }
   Idx := Wm.Count - 1;
   Check(Idx >= 0, 'редактор відкрито');
   B := EditorBuffer;
   Check(B <> nil, 'буфер доступний');
 
-  { 1. Незмінений документ закривати можна — інакше захист заважав би
+  { 1. Незмінений документ закривати можна - інакше захист заважав би
        звичайній роботі. }
   Check(not EditModified(B^), 'свіжий документ не позначено зміненим');
   Check(EditorCloseAllowedFor(Wm, Idx, Damage),
     'незмінений: закрити можна');
 
-  { 2. Змінений — не можна. }
+  { 2. Змінений - не можна. }
   { EditSetText завантажує цілий буфер і навмисно лишає його
-    НЕзміненим — це відкриття файла, не правка. Щоб дійсно змінити,
+    НЕзміненим - це відкриття файла, не правка. Щоб дійсно змінити,
     треба вставити символ, як це робить людина. }
   EditType(B^, 'X');
   Check(EditModified(B^), 'після правки буфер позначено зміненим');
   Check(not EditorCloseAllowedFor(Wm, Idx, Damage),
     'змінений: закрити НЕ можна');
 
-  { 3. Перевірка привʼязана до КОНКРЕТНОГО вікна: чужий індекс не
+  { 3. Перевірка прив'язана до КОНКРЕТНОГО вікна: чужий індекс не
        блокується, навіть коли буфер змінений. Саме цього не вміла
-       стара EditorCloseAllowed — вона дивилась лише на активне вікно. }
+       стара EditorCloseAllowed - вона дивилась лише на активне вікно. }
   Check(EditorCloseAllowedFor(Wm, Idx + 1, Damage),
     'чуже вікно не блокується змінами редактора');
   Check(EditorCloseAllowedFor(Wm, -1, Damage),
     'неіснуюче вікно не блокується');
 
-  { 4. Після збереження — знову можна. Доводить, що заборона привʼязана
+  { 4. Після збереження - знову можна. Доводить, що заборона прив'язана
        до EditModified, а не до самого факту відкритого редактора. }
   EditMarkSaved(B^);
   Check(EditorCloseAllowedFor(Wm, Idx, Damage),
@@ -92,7 +96,7 @@ begin
   Check(Pos('Незбережені', EditorStatusText) > 0,
     'відмова називає причину');
 
-  { 6. А збережений — закриває. Інакше захист перетворився б на пастку. }
+  { 6. А збережений - закриває. Інакше захист перетворився б на пастку. }
   B := EditorBuffer;
   EditMarkSaved(B^);
   Before := Wm.Count;

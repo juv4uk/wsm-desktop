@@ -3,9 +3,10 @@
 
 program vy_desk_packages_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
+  {$IFDEF UNIX}cwstring,{$ENDIF}
   Classes, SysUtils, vy_fm, vy_card, vy_frame, vy_region, vy_wm, vy_icons,
   vy_cmd, vy_events, vy_core, vy_ctrl, vy_desk_packages;
 
@@ -13,7 +14,7 @@ type
   TTestNode = record
     Path: string;
     Directory: Boolean;
-    Data: string;
+    Data: RawByteString;
   end;
 
   TTestFs = class(TFs)
@@ -23,7 +24,7 @@ type
   public
     constructor Create;
     procedure AddDir(const P: string);
-    procedure AddFile(const P, Data: string);
+    procedure AddFile(const P: string; const Data: RawByteString);
     function ReadHead(const P: string; Max: LongInt; out Text: string): string; override;
     function List(const Dir: string; out E: TEntryArray): Boolean; override;
     function Exists(const P: string): Boolean; override;
@@ -37,7 +38,7 @@ type
 var
   Checks, Failures: LongInt;
 
-procedure Check(const Name: string; Ok: Boolean);
+procedure Check(const Name: UTF8String; Ok: Boolean); overload;
 begin
   Inc(Checks);
   if Ok then
@@ -47,6 +48,31 @@ begin
     WriteLn('  FAIL  ', Name);
     Inc(Failures);
   end;
+end;
+
+procedure Check(const Prefix, Suffix: UTF8String; Ok: Boolean); overload;
+begin
+  Inc(Checks);
+  if Ok then
+    WriteLn('  PASS  ', Prefix, Suffix)
+  else
+  begin
+    WriteLn('  FAIL  ', Prefix, Suffix);
+    Inc(Failures);
+  end;
+end;
+
+function ShortUtf8Equals(const Actual: ShortString;
+  const Expected: UTF8String): Boolean;
+var
+  I: LongInt;
+begin
+  Result := Length(Actual) = Length(Expected);
+  if not Result then
+    Exit;
+  for I := 1 to Length(Actual) do
+    if Ord(Actual[I]) <> Ord(Expected[I]) then
+      Exit(False);
 end;
 
 constructor TTestFs.Create;
@@ -79,7 +105,7 @@ begin
   Nodes[N].Data := '';
 end;
 
-procedure TTestFs.AddFile(const P, Data: string);
+procedure TTestFs.AddFile(const P: string; const Data: RawByteString);
 var
   N: LongInt;
 begin
@@ -104,7 +130,7 @@ begin
     Exit('немає такого файла');
   if Nodes[N].Directory then
     Exit('це каталог');
-  Text := Nodes[N].Data;
+  Text := string(Nodes[N].Data);
   if (Max < 0) then
     Exit('неправильний розмір');
   if Length(Text) > Max then
@@ -187,22 +213,22 @@ end;
 
 function MakeCard(const Id: string; Resize: string = 'no'): string;
 begin
-  Result :=
-    'card=1' + #10 +
-    'id=' + Id + #10 +
-    'version=1.0' + #10 +
-    'title=Годинник' + #10 +
-    'licence=LicenseRef-VOLNOSTI' + #10 +
-    'system=0.1' + #10 +
-    'icon=icon.txt' + #10 +
-    'window.1.title=Вікно Годинника' + #10 +
-    'window.1.size=120x120' + #10 +
-    'window.1.resize=' + Resize + #10 +
-    'window.1.desk-icon=yes' + #10 +
-    'menu.1.title=Годинник' + #10 +
-    'menu.1.item.1=Запустити|Ctrl+O|open' + #10 +
-    'menu.1.item.2=-' + #10 +
-    'menu.1.item.3=Закрити|Ctrl+W|window.close' + #10;
+  Result := string(
+    UTF8String('card=1' + #10) +
+    UTF8String('id=') + UTF8String(Id) + UTF8String(#10) +
+    UTF8String('version=1.0' + #10) +
+    UTF8String('title=Годинник' + #10) +
+    UTF8String('licence=LicenseRef-VOLNOSTI' + #10) +
+    UTF8String('system=0.1' + #10) +
+    UTF8String('icon=icon.txt' + #10) +
+    UTF8String('window.1.title=Вікно Годинника' + #10) +
+    UTF8String('window.1.size=120x120' + #10) +
+    UTF8String('window.1.resize=') + UTF8String(Resize) + UTF8String(#10) +
+    UTF8String('window.1.desk-icon=yes' + #10) +
+    UTF8String('menu.1.title=Годинник' + #10) +
+    UTF8String('menu.1.item.1=Запустити|Ctrl+O|open' + #10) +
+    UTF8String('menu.1.item.2=-' + #10) +
+    UTF8String('menu.1.item.3=Закрити|Ctrl+W|window.close' + #10));
 end;
 
 procedure Populate(Fs: TTestFs);
@@ -283,7 +309,8 @@ begin
   end;
 end;
 
-procedure CheckRepositoryCard(const LabelText, PackageDir, CardPath: string;
+procedure CheckRepositoryCard(const LabelText: UTF8String;
+  const PackageDir, CardPath: string;
   IsTemplate: Boolean; var CardCount, AppCount, ResourceCount: LongInt);
 var
   Card: TCard;
@@ -296,7 +323,7 @@ var
 begin
   Inc(CardCount);
   Ok := ReadSourceText(CardPath, DeskPackageCardMax, Data);
-  Check(LabelText + ': картка читається', Ok);
+  Check(LabelText, ': картка читається', Ok);
   if not Ok then
     Exit;
 
@@ -304,25 +331,25 @@ begin
   begin
     Data := StringReplace(Data, '@VYSHNIA_PACKAGE_ID@',
       'vyshnia-0.1.0-abcdef0', [rfReplaceAll]);
-    Check(LabelText + ': ID залежності шаблону підставлено',
+    Check(LabelText, ': ID залежності шаблону підставлено',
       Pos('@VYSHNIA_PACKAGE_ID@', Data) = 0);
   end;
 
   Ok := CardParse(Data, Card, Err);
-  Check(LabelText + ': картка проходить суворий розбір', Ok);
+  Check(LabelText, ': картка проходить суворий розбір', Ok);
   if not Ok then
   begin
     WriteLn('    ', Err);
     Exit;
   end;
 
-  Check(LabelText + ': ID відповідає теці пакунка',
+  Check(LabelText, ': ID відповідає теці пакунка',
     CompareText(Card.Id, ExtractFileName(ExcludeTrailingPathDelimiter(PackageDir))) = 0);
 
   IconPath := IncludeTrailingPathDelimiter(PackageDir) + Card.Icon;
   Ok := ReadSourceText(IconPath, DeskPackageIconMax, IconData) and
     CardIconParse(IconData, Icon, Err);
-  Check(LabelText + ': значок існує та має формат 32x32', Ok);
+  Check(LabelText, ': значок існує та має формат 32x32', Ok);
 
   IsProgram := (Card.Run <> '') or (Card.WinCount > 0) or
     (Card.MenuCount > 0) or (Card.Rights[crScreen] = 'own-window');
@@ -330,17 +357,17 @@ begin
   if IsProgram then
   begin
     Inc(AppCount);
-    Check(LabelText + ': програма має власне системне вікно',
+    Check(LabelText, ': програма має власне системне вікно',
       Card.Rights[crScreen] = 'own-window');
-    Check(LabelText + ': програма оголошує хоча б одне вікно',
+    Check(LabelText, ': програма оголошує хоча б одне вікно',
       Card.WinCount > 0);
-    Check(LabelText + ': програма оголошує меню',
+    Check(LabelText, ': програма оголошує меню',
       Card.MenuCount > 0);
 
     if Card.Run <> '' then
     begin
       RunPath := IncludeTrailingPathDelimiter(PackageDir) + Card.Run;
-      Check(LabelText + ': виконуваний модуль присутній', FileExists(RunPath));
+      Check(LabelText, ': виконуваний модуль присутній', FileExists(RunPath));
     end;
 
     Actions := 0;
@@ -350,7 +377,7 @@ begin
     for M := 0 to Card.MenuCount - 1 do
     begin
       MenuActions := 0;
-      Check(LabelText + ': заголовок меню має назву',
+      Check(LabelText, ': заголовок меню має назву',
         Card.Menu[M].Title <> '');
       for I := 0 to Card.Menu[M].Count - 1 do
       begin
@@ -359,14 +386,14 @@ begin
           Continue;
         Inc(MenuActions);
         Inc(Actions);
-        Check(LabelText + ': пункт меню має команду',
+        Check(LabelText, ': пункт меню має команду',
           (Item.Text <> '') and (Item.Command <> ''));
-        Check(LabelText + ': кожна дія має клавішне сполучення',
+        Check(LabelText, ': кожна дія має клавішне сполучення',
           Item.Hint <> '');
         if Item.Hint <> '' then
         begin
           Ok := ParseBinding(Item.Hint, Key, Mods);
-          Check(LabelText + ': клавішне сполучення має синтаксис системи',
+          Check(LabelText, ': клавішне сполучення має синтаксис системи',
             Ok);
           if Ok then
           begin
@@ -374,7 +401,7 @@ begin
             for J := 0 to ShortcutCount - 1 do
               if (SeenKeys[J] = Key) and (SeenMods[J] = Mods) then
                 Duplicate := True;
-            Check(LabelText + ': клавішне сполучення не дублюється',
+            Check(LabelText, ': клавішне сполучення не дублюється',
               not Duplicate);
             if not Duplicate then
             begin
@@ -385,18 +412,18 @@ begin
           end;
         end;
       end;
-      Check(LabelText + ': кожне меню має принаймні одну дію',
+      Check(LabelText, ': кожне меню має принаймні одну дію',
         MenuActions > 0);
     end;
-    Check(LabelText + ': оголошено принаймні одну дію', Actions > 0);
+    Check(LabelText, ': оголошено принаймні одну дію', Actions > 0);
   end
   else
   begin
     Inc(ResourceCount);
-    Check(LabelText + ': ресурс явно не запитує віконний доступ',
+    Check(LabelText, ': ресурс явно не запитує віконний доступ',
       (Card.Rights[crScreen] = 'none') and
       CardHasExplicitSetting(Data, 'rights.screen', 'none'));
-    Check(LabelText + ': ресурс не маскує програму без вікна',
+    Check(LabelText, ': ресурс не маскує програму без вікна',
       (Card.WinCount = 0) and (Card.MenuCount = 0) and (Card.Run = ''));
   end;
 end;
@@ -464,6 +491,9 @@ var
   Ev: TEvent;
   Pkg: LongInt;
 begin
+  { Внутрішній текст - UTF-8 (літерали CP65001); локаль ранера дає CP_NONE. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   if (ParamCount > 0) and (ParamStr(1) <> '--selftest') then
   begin
     WriteLn('Використання: vy_desk_packages_selftest [--selftest]');
@@ -530,12 +560,13 @@ begin
     Check('подвійний клік відкриває вікно пакета',
       WmFindApp(Wm, AppDeskPackage) >= 0);
     Check('вікно взяло заголовок із картки',
-      (Wm.Count > 0) and (Wm.Win[Wm.Count - 1].Title = 'Вікно Годинника'));
+      (Wm.Count > 0) and
+      ShortUtf8Equals(Wm.Win[Wm.Count - 1].Title, 'Вікно Годинника'));
     Check('розмір вікна взято з картки',
       (Wm.Count > 0) and (Wm.Win[Wm.Count - 1].W = 122) and
       (Wm.Win[Wm.Count - 1].H = 131));
     Check('пункти меню взято з картки',
-      (Wm.Apps[AppDeskPackage].MenuName[0] = 'Годинник') and
+      ShortUtf8Equals(Wm.Apps[AppDeskPackage].MenuName[0], 'Годинник') and
       (Wm.Apps[AppDeskPackage].MenuCount[0] = 3));
     Check('команда не запускається без WASM-виконавця',
       Wm.Apps[AppDeskPackage].MenuItems[0, 0].Cmd = MiDisabled);
@@ -549,7 +580,7 @@ begin
       DlgClick(Wm.DeskPackageDlg, 12, 101);
       WmDeskPackageTake(Wm, Damage);
     end;
-    Check('кнопка «Закрити» прибирає картку',
+    Check('кнопка "Закрити" прибирає картку',
       WmFindApp(Wm, AppDeskPackage) < 0);
 
     Wm.DeskPackages.Items[0].Card.Win[0].Resize := True;

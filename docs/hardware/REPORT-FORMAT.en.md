@@ -5,7 +5,7 @@
 <!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 - Status: **initial schema proposal; current revision 1.1.0**
-- Critical path: **yes** — preflight and the installer plan both consume this schema
+- Critical path: **yes** - preflight and the installer plan both consume this schema
 - Schema: [hardware-report.schema.json](../../schemas/hardware-report.schema.json)
 - Parent: [Issue #3](https://github.com/juv4uk/wsm-desktop/issues/3)
 - Work item: [Issue #5](https://github.com/juv4uk/wsm-desktop/issues/5)
@@ -77,14 +77,19 @@ A display record distinguishes monitor identity decoded from EDID, connector ide
 
 Advertised modes are not proof that every mode works through the actual GPU, connector, cable and monitor path.
 
-## Synthetic fixtures
+## Fixtures
 
-The fixtures in this directory are synthetic and contain no real machine report:
+Backward compatibility with schema 1.0.0 is covered by synthetic fixtures:
+
 - [desktop-observed.json](../../tests/fixtures/hardware/desktop-observed.json)
 - [missing-firmware.json](../../tests/fixtures/hardware/missing-firmware.json)
 - [unknown-incomplete.json](../../tests/fixtures/hardware/unknown-incomplete.json)
 
-The fixtures stay in the 1.0.0 format on purpose: they prove that an old report still validates against its own schema. The 1.1.0 facts are covered by the synthetic sysfs tree in `tests/test_hwcheck.py` and by the test documents in `tests/test_hardware_report.py`, not by a new fixture from a real machine.
+A separate sanitized real-device fixture covers schema 1.1.0:
+
+- [denys-gx3211-observed.json](../../tests/fixtures/hardware/denys-gx3211-observed.json) is an offline projection of the saved read-only uClan Denys H.265 IPTV+ snapshot dated 2026-12-20. It records the C-SKY CK610MA format, kernel release 2.6.27.55 and observed device nodes; HDMI frame output and IR event tests remain `not-run`.
+
+This fixture is not a fresh probe or a compatibility certificate. Its time is the final-write timestamp of the local artifact; the original snapshot records only its collection date. The original data was collected over read-only SSH; no new network requests were made while creating or validating this offline fixture. MAC, IP, hostname, serial numbers, UUIDs and secrets are not carried over. Unknown fields remain unknown.
 
 ## Implementation guidance
 

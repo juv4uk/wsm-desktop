@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 {
   bazar: простий пакетний менеджер. Сховище /bazar, пакет це папка, у дорозі це архів NAR.
   Зроблений на честь Олександра Буханського й натхненний DeepStyle (docs/HISTORY-DEEPSTYLE.md).
@@ -38,21 +38,21 @@
   narinfo без підпису. Без --narinfo походження архіву не підтверджується.
 
   Програма це папка, у дорозі це архів тієї самої папки (ADR 0029). Архів не містить
-  часових міток, власників і прав, окрім одного біта «виконуваний»: та сама папка
+  часових міток, власників і прав, окрім одного біта "виконуваний": та сама папка
   завжди дає ті самі байти, тож хеш архіву однозначно називає вміст.
 
   Формат: рядки з 8-байтовою довжиною (little-endian) і доповненням нулями до кратності 8.
   Це той самий NAR, що читає й пише guix: guix hash -S nar і SHA-256 нашого архіву збігаються.
 
-  Розпакування недовірливе: імена з «/», «.», «..» і порожні відхиляються, наявна папка
+  Розпакування недовірливе: імена з "/", ".", ".." і порожні відхиляються, наявна папка
   призначення не перезаписується, пакет спершу розпаковується в тимчасову папку поруч і лише
   потім перейменовується на місце, тож напіврозпакованого пакета в сховищі не буває.
 }
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 program bazar;
 
 uses
-  SysUtils, Classes{$IFDEF UNIX}, BaseUnix{$ENDIF}, bazar_nar, bazar_sha256, bazar_cpu_build, bazar_cpu_isa, bazar_dependencies, bazar_narinfo, bazar_guix_signature, bazar_trust_store, bazar_manager, vy_card;
+  SysUtils, Classes{$IFDEF UNIX}, BaseUnix{$ENDIF}, bazar_nar, bazar_sha256, bazar_cpu_build, bazar_cpu_isa, bazar_dependencies, bazar_narinfo, bazar_guix_signature, bazar_trust_store, bazar_manager, vy_card, cwstring, wsm_utf8_locale;
 
 { ---------- встановлення ---------- }
 
@@ -429,7 +429,7 @@ begin
     WriteLn('встановлено: ', Dest)
   else
     WriteLn('уже встановлено: ', Dest);
-  WriteLn('варіант: ', CardHardwareLevelName(SelectedLevel), ' — ',
+  WriteLn('варіант: ', CardHardwareLevelName(SelectedLevel), ' - ',
     ExtractFileName(SelectedFile));
 end;
 
@@ -669,7 +669,7 @@ begin
   end;
   RemoveTree(SpecialRoot);
 
-  { Немає права читати вкладений каталог — не можна мовчки хешувати його як порожній. }
+  { Немає права читати вкладений каталог - не можна мовчки хешувати його як порожній. }
   if fpGetEuid <> 0 then
   begin
     LockedRoot := Root + PathDelim + 'nar-unreadable';
@@ -1323,7 +1323,7 @@ var
 begin
   Check('sha256 порожнього рядка',
         Sha256String('') = 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855');
-  Check('sha256 «abc»',
+  Check('sha256 "abc"',
         Sha256String('abc') = 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad');
   Check('sha256 довгого вхідного (кордон блока 55/56/64 байти)',
         (Sha256String(StringOfChar('a', 55)) = '9f4390f8d30c2dd92ec9f095b65e2b9ae9b0a925a5258e241c9f1e910f734318') and
@@ -1920,7 +1920,7 @@ begin
     Check('install: пакет з дійсною карткою й значком ставиться',
           InstallNar(NarF, Root + PathDelim + 'bazar5', '', Dest2) and
           FileExists(Dest2 + PathDelim + 'package.card'));
-    Check('check: дійсна картка дає заголовок «Картка 1.0»',
+    Check('check: дійсна картка дає заголовок "Картка 1.0"',
           CheckCard(Dest2, Heading) and (Heading = 'Картка 1.0'));
 
     { Метадані не повинні виводити читача за межі пакета через symlink. }
@@ -2702,7 +2702,7 @@ begin
   fpSymlink('b.txt', PChar(Root + '/a/link'));
 {$ENDIF}
   try
-    { формат на найменшому прикладі: один файл «hi» }
+    { формат на найменшому прикладі: один файл "hi" }
     WriteFile(Root + PathDelim + 'hi', 'hi');
     Hi := PackToString(Root + PathDelim + 'hi');
     Check('один файл: рівно 120 байтів і правильна шапка',
@@ -2723,7 +2723,7 @@ begin
     Z := PackToString(A);
     Check('запакувати розпаковане дає ті самі байти', X = Z);
     Check('вміст файла збережено',
-          FileExists(A + PathDelim + 'b.txt') and (SizeOfFile(A + PathDelim + 'b.txt') = Length('привіт' + #10)));
+          FileExists(A + PathDelim + 'b.txt') and (SizeOfFile(A + PathDelim + 'b.txt') = Length(AnsiString('привіт' + #10))));
     Check('порожній файл і файл у підпапці на місці',
           FileExists(A + PathDelim + 'empty') and FileExists(A + PathDelim + 'sub' + PathDelim + 'z'));
 {$IFDEF UNIX}
@@ -2740,7 +2740,7 @@ begin
     Evil := Str8(Magic) + Str8('(') + Str8('type') + Str8('directory') + Str8('entry') + Str8('(') +
             Str8('name') + Str8('..') + Str8('node') + Str8('(') + Str8('type') + Str8('regular') +
             Str8('contents') + Str8('x') + Str8(')') + Str8(')') + Str8(')');
-    Check('ім''я «..» в архіві відхиляється', not Unpacks(Evil, Root + PathDelim + 'out3'));
+    Check('ім''я ".." в архіві відхиляється', not Unpacks(Evil, Root + PathDelim + 'out3'));
     Check('файл поза призначенням не створено', not FileExists(Root + PathDelim + 'x'));
     RemoveTree(Root + PathDelim + 'out3');
 

@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 Vyshnia authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 {
   Чистий формат покоління системи Bazar.
 
@@ -9,7 +9,7 @@
   Маніфест зберігає точні ID пакетів і відповідні narinfo. Він не встановлює
   довіру до підписанта: походження й перевірка NAR лишаються обов'язком Bazar.
 }
-{$mode objfpc}{$H+}{$Q-}{$R-}
+{$mode objfpc}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
 unit bazar_manifest;
 
 interface
@@ -318,13 +318,13 @@ begin
     if not PackageIdValid(Id) then
     begin
       ErrorText := 'index.txt, рядок ' + IntToStr(LineNo) +
-        ': чужий або некоректний ID пакета «' + Id + '»';
+        ': чужий або некоректний ID пакета "' + Id + '"';
       Exit;
     end;
     if not ValidNarInfoName(InfoName) then
     begin
       ErrorText := 'index.txt, рядок ' + IntToStr(LineNo) +
-        ': некоректне ім''я narinfo «' + InfoName + '»';
+        ': некоректне ім''я narinfo "' + InfoName + '"';
       Exit;
     end;
     if CacheCount >= BazarManifestPackageMax then

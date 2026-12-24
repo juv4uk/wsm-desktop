@@ -1,11 +1,12 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 Vyshnia authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 { Самотест DrawMaskedIcon: малюнок видно лише там, де в масці '#'. }
 program vy_icons_mask_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
+  {$IFDEF UNIX}cwstring,{$ENDIF}
   SysUtils, vy_frame, vy_icons;
 
 var
@@ -36,6 +37,9 @@ var
   F: TFrame;
   R, C: LongInt;
 begin
+  { Внутрішній текст - UTF-8 (літерали CP65001); локаль ранера дає CP_NONE. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   Failures := 0;
 
   FrameInit(F, 32, 32);
@@ -53,7 +57,7 @@ begin
   DrawMaskedIcon(F, 0, 0, Art, Mask, True);
   Check(not FrameGet(F, 1, 1), 'inverse: центр білий');
 
-  { 3. Рядок 0 маски — ' ## ': видно лише стовпці 1 і 2. }
+  { 3. Рядок 0 маски - ' ## ': видно лише стовпці 1 і 2. }
   FrameInit(F, 32, 32);
   DrawMaskedIcon(F, 0, 0, Art, Mask, False);
   Check(FrameGet(F, 1, 0), 'рядок 0, стовпець 1 видно');

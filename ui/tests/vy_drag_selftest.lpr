@@ -1,8 +1,8 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { Самотест перетягування: захоплення без стрибка, рух, межі, скасування. }
 program vy_drag_selftest;
-{$mode objfpc}{$H+}
-uses SysUtils, vy_space, vy_place, vy_drag;
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+uses {$IFDEF UNIX}cwstring,{$ENDIF} SysUtils, vy_space, vy_place, vy_drag;
 var Fails, Checks: LongInt;
 
 procedure Check(const N: string; C: Boolean);
@@ -17,8 +17,8 @@ var D: TDrag; M: TPlaceRect; C: TCamera;
 begin
   D := DragNone;
   SpaceMake(0, 0, SpaceScaleOne, C);
-  Check('порожній стан — dsIdle', D.State = dsIdle);
-  Check('порожній стан — Index -1', D.Index = -1);
+  Check('порожній стан - dsIdle', D.State = dsIdle);
+  Check('порожній стан - Index -1', D.Index = -1);
   Check('рух у порожньому стані відхилено', not DragMoveTo(C, D, 0, 0, M));
 end;
 
@@ -28,7 +28,7 @@ begin
   SpaceMake(0, 0, SpaceScaleOne, C);
   PlaceMake(100, 100, 10, 10, Rs[0]);
   D := DragNone;
-  Check('захоплення в порожньому місці — відмова',
+  Check('захоплення в порожньому місці - відмова',
     not DragBegin(C, D, @Rs[0], Length(Rs), 5, 5, R));
   Check('стан лишився dsIdle', R.State = dsIdle);
 end;
@@ -41,15 +41,15 @@ begin
   D := DragNone;
   { хапаємо НЕ за кут, а за середину }
   Check('захоплення за середину', DragBegin(C, D, @Rs[0], Length(Rs), 60, 60, R));
-  Check('стан — dsDragging', R.State = dsDragging);
-  Check('індекс обʼєкта', R.Index = 0);
+  Check('стан - dsDragging', R.State = dsDragging);
+  Check('індекс об''єкта', R.Index = 0);
   Check('зсув захоплення DX', R.GrabDX = 50);
   Check('зсув захоплення DY', R.GrabDY = 50);
-  { курсор не рухався — обʼєкт мусить лишитись на місці }
-  Check('без руху курсора обʼєкт не стрибає',
+  { курсор не рухався - об'єкт мусить лишитись на місці }
+  Check('без руху курсора об''єкт не стрибає',
     DragMoveTo(C, R, 60, 60, M) and (M.X = 10) and (M.Y = 10));
-  { курсор на +40 — обʼєкт теж на +40 }
-  Check('рух переносить обʼєкт на той самий зсув',
+  { курсор на +40 - об'єкт теж на +40 }
+  Check('рух переносить об''єкт на той самий зсув',
     DragMoveTo(C, R, 100, 100, M) and (M.X = 50) and (M.Y = 50));
   Check('розмір не змінюється', (M.W = 100) and (M.H = 100));
 end;
@@ -107,6 +107,9 @@ begin
 end;
 
 begin
+  { Внутрішній текст - UTF-8 (літерали CP65001); локаль ранера дає CP_NONE. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   Fails := 0; Checks := 0;
   TestIdle;
   TestBeginMiss;
