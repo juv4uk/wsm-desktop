@@ -662,6 +662,28 @@ legacy-входів: воно не декодує байти й не дозво�
    Це знімає `SayModel(const S: string)` у `kernel/src/wsm.kernel_ahci.pas` і
    `kernel/src/wsm.kernel_nvme.pas`.
 
+   **Присвоєння між `ShortString` і `AnsiString` у режимі `H+` (24.12.2026, #2204).**
+   FPC перетворює їх неявно в обидва боки, Кісточка відмовляла
+   `ceTypeMismatch`: `AnsiString` приймав рівно `AnsiString`, а
+   `ShortString`-приймач - лише `ShortString` того самого дескриптора
+   (`kernel_shortstring_ansistring_assign`). Тепер:
+   - `AnsiString := ShortString` (змінна, поле запису, параметр, результат
+     виклику) - `EmitAnsiFromShortString` бере блок `ShortString` (байт `[0]`
+     довжина, байти з `[1]`) і кладе його в блок арени з тим самим
+     заголовком, що в конкатенації: розмір елемента 1, посилань -1,
+     64-бітна довжина, термінатор;
+   - `ShortString := AnsiString` - `EmitAnsiToShortStringDest` копіює
+     `min(довжина, місткість)` байтів і пише довжину в `[0]`, тобто з
+     обрізанням до місткості призначення, як FPC (11 знаків у `string[10]`
+     дають 10).
+
+   Це знімало дві стіни поспіль: `Name := Info.Brand` (`string :=
+   string[48]`) у `kernel/wsm_hwinfo.pas` і `WsmHwInfo.Brand :=
+   WsmHwBrandText(Regs)` (`string[48] := string`) у
+   `kernel/src/wsm.hwreport.pas`. Далі та сама пара файлів упирається в
+   `SetLength` над полем-`ShortString` (`wsm.hwreport.pas:83`) і `Length`
+   над полем-`ShortString` - це окремі відмови, не тиха підміна.
+
    **Записи: секції й властивості.** `private` і `public` у записі приймаються як
    маркери (видимість не звужується: у FPC `private` в записі діє в межах модуля), а
    `property Ім'я: Тип read Поле;` стає read-only аліасом поля того самого запису:

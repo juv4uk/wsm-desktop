@@ -3655,12 +3655,15 @@ end;
   для присвоєння символа в string. }
 function IsCharOperandNode(Node: TAstNodeId): Boolean; forward;
 procedure EmitAnsiFromChar(Node: TAstNodeId); forward;
+procedure EmitAnsiFromShortString(Node: TAstNodeId); forward;
+procedure EmitStringOperandAddress(Node: TAstNodeId); forward;
+function AnsiOperandDesc(Node: TAstNodeId): LongInt; forward;
 function AsmAddressNoCdecl(Node: TAstNodeId): Boolean; forward;
 
 procedure ExpressionForDesc(Node: TAstNodeId; D: LongInt);
 var
   E, Folded: TExpr;
-  Offset: LongInt;
+  Offset, D2: LongInt;
   Inner: TAstNodeId;
 begin
   { Символьна стала там, де чекають PAnsiChar: #10 - рядок з одного знака. }
@@ -3697,6 +3700,15 @@ begin
     if IsCharOperandNode(Node) then
     begin
       EmitAnsiFromChar(Node);
+      Exit;
+    end;
+    { ShortString у AnsiString: FPC перетворює неявно - довжина стає
+      довжиною, байти копіюються. Без цієї гілки `S := Info.Brand` (поле
+      string[48] у kernel/wsm_hwinfo.pas) відмовляв ceTypeMismatch. }
+    D2 := AnsiOperandDesc(Node);
+    if (D2 >= 0) and Descs[D2].ShortStr then
+    begin
+      EmitAnsiFromShortString(Node);
       Exit;
     end;
   end;
@@ -4575,7 +4587,6 @@ end;
 function ByRefCallResultDesc(Node: TAstNodeId): LongInt; forward;
 
 { Операнди конкатенації AnsiString описані нижче, біля порівнянь. }
-function AnsiOperandDesc(Node: TAstNodeId): LongInt; forward;
 function IsAnsiOperand(Node: TAstNodeId): Boolean; forward;
 function EmitAnsiOperand(Node: TAstNodeId): Boolean; forward;
 
@@ -4729,6 +4740,64 @@ begin
   Emit($5F);                             { pop rdi: знак }
   Emit4($40, $88, $78, $18);             { mov [rax+24], dil }
   Emit4($C6, $40, $19, $00);             { mov byte [rax+25], 0 }
+  Emit3($48, $83, $C0);                  { add rax, 24: назовні - дані }
+  Emit(24);
+end;
+
+{ rax := вказівник на дані AnsiString, зробленого зі значення ShortString.
+  Розкладка та сама, що в EmitAnsiFromChar і в конкатенації: заголовок 24
+  байти, розмір елемента 1, лічильник посилань -1 (статичний блок) і 64-бітна
+  довжина. Джерело - блок ShortString: байт [0] довжина, байти з [1].
+  Блок береться з тимчасової арени рамки, тож два перетворення в одному
+  виразі не залежать одне від одного. }
+procedure EmitAnsiFromShortString(Node: TAstNodeId);
+const
+  { 24 заголовок + 255 байтів найдовшого ShortString + термінатор. }
+  AnsiFromShortBlock = 288;
+var
+  D, Offset: LongInt;
+  Writable: Boolean;
+  Inner: TAstNodeId;
+begin
+  LastStoreEnd := -1;
+  Inner := Node;
+  while (Inner >= 0) and (Tree^.Nodes[Inner].Kind = akExpression) do
+    Inner := Tree^.Nodes[Inner].LastChild;
+  if (Inner >= 0) and IsDesignatorNode(Inner) then
+  begin
+    { Змінна або поле запису: Designator кладе адресу блока ShortString у rax. }
+    Designator(Inner, D, Writable);
+    if (Failure = ceNone) and ((D < 0) or not Descs[D].ShortStr) then
+      Fail(ceTypeMismatch, Inner);
+  end
+  else
+    EmitStringOperandAddress(Node);
+  if Failure <> ceNone then
+    Exit;
+  Emit3($0F, $B6, $08);                  { movzx ecx, byte [rax]: довжина }
+  Emit3($48, $FF, $C0);                  { inc rax: байти після довжини }
+  Emit($50);                             { push rax: джерело байтів }
+  Emit($51);                             { push rcx: довжина }
+  Offset := AllocTemp(AnsiFromShortBlock);
+  if Offset < 0 then
+  begin
+    Fail(ceTooLarge, Node);
+    Exit;
+  end;
+  EmitTempAddress(Offset);               { rax: заголовок }
+  Emit3($48, $C7, $00);                  { mov qword [rax], 0 }
+  EmitNumber(0, 4);
+  Emit4($C6, $40, $02, $01);             { mov byte [rax+2], 1 }
+  Emit4($48, $C7, $40, $08);             { mov qword [rax+8], -1 }
+  EmitNumber($FFFFFFFF, 4);
+  Emit($59);                             { pop rcx: довжина }
+  Emit4($48, $89, $48, $10);             { mov [rax+16], rcx }
+  Emit($5E);                             { pop rsi: джерело байтів }
+  Emit3($48, $89, $C7);                  { mov rdi, rax }
+  Emit3($48, $83, $C7);                  { add rdi, 24 }
+  Emit(24);
+  Emit2($F3, $A4);                       { rep movsb }
+  Emit3($C6, $07, $00);                  { mov byte [rdi], 0: термінатор }
   Emit3($48, $83, $C0);                  { add rax, 24: назовні - дані }
   Emit(24);
 end;
@@ -5044,6 +5113,38 @@ begin
   Emit2($88, $17);                       { mov [rdi], dl: довжина }
   Emit3($48, $FF, $C6);                  { inc rsi }
   Emit3($48, $FF, $C7);                  { inc rdi }
+  Emit3($4D, $31, $C0);                  { xor r8, r8 }
+  Loop := Size;
+  Emit3($49, $39, $D0);                  { cmp r8, rdx }
+  LoopEnd := Jump($0F, $83);             { jae }
+  Emit2($8A, $06);                       { mov al, [rsi] }
+  Emit2($88, $07);                       { mov [rdi], al }
+  Emit3($48, $FF, $C6);                  { inc rsi }
+  Emit3($48, $FF, $C7);                  { inc rdi }
+  Emit3($49, $FF, $C0);                  { inc r8 }
+  JumpBack($E9, 0, Loop);
+  Land(LoopEnd);
+end;
+
+{ rax: вказівник на дані AnsiString (довжина в заголовку, [rax-8]),
+  rcx: адреса призначення ShortString. Копіюємо з обрізанням до місткості
+  призначення - так FPC робить при присвоєнні довгого рядка вужчій змінній. }
+procedure EmitAnsiToShortStringDest(Capacity: LongInt);
+var
+  Ok, Loop, LoopEnd: LongInt;
+begin
+  LastStoreEnd := -1;
+  Emit3($48, $89, $C6);                  { mov rsi, rax: джерело }
+  Emit3($48, $89, $CF);                  { mov rdi, rcx: призначення }
+  Emit4($48, $8B, $56, $F8);             { mov rdx, [rsi-8]: довжина }
+  Emit3($48, $81, $FA);                  { cmp rdx, місткість }
+  EmitNumber(Capacity, 4);
+  Ok := Jump($0F, $86);                  { jbe: довжина вже в межах }
+  Emit($BA);                             { mov edx, місткість }
+  EmitNumber(Capacity, 4);
+  Land(Ok);
+  Emit2($88, $17);                       { mov [rdi], dl: довжина }
+  Emit3($48, $FF, $C7);                  { inc rdi: байти призначення }
   Emit3($4D, $31, $C0);                  { xor r8, r8 }
   Loop := Size;
   Emit3($49, $39, $D0);                  { cmp r8, rdx }
@@ -8863,6 +8964,23 @@ begin
     if (ValueNode >= 0) and Descs[D].ShortStr and IsCopyCall(ValueNode) then
     begin
       EmitCopyToDest(ValueNode, D);
+      Exit;
+    end;
+    { AnsiString у ShortString: FPC перетворює неявно й обрізає до місткості
+      призначення. Без цієї гілки `WsmHwInfo.Brand := WsmHwBrandText(Regs)`
+      (string[48] := string) у kernel/src/wsm.hwreport.pas відмовляв
+      ceTypeMismatch. }
+    if Descs[D].ShortStr and IsAnsiOperand(ValueNode) then
+    begin
+      Emit($50);                         { push адреси призначення }
+      if not EmitAnsiOperand(ValueNode) then
+      begin
+        if Failure = ceNone then
+          Fail(ceTypeMismatch, ValueNode);
+        Exit;
+      end;
+      Emit($59);                         { pop rcx: адреса призначення }
+      EmitAnsiToShortStringDest(Descs[D].Hi);
       Exit;
     end;
     if not IsDesignatorNode(ValueNode) then
