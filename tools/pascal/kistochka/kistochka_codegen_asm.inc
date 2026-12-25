@@ -792,6 +792,83 @@ var
     Emit($C0 or (Digit shl 3) or (A.Reg and 7));
   end;
 
+  { shl/shr r/m, число або cl: C0/C1 /4|/5 ib (число), D2/D3 /4|/5 (cl).
+    Digit - поле /r: 4 = shl, 5 = shr. }
+  procedure DoShift(Digit: Byte);
+  var
+    Bits: LongInt;
+  begin
+    ReadOperand(A);
+    ReadComma;
+    ReadOperand(B);
+    if Failure <> ceNone then
+      Exit;
+    if IsMemory(A) then
+    begin
+      Bits := A.Bits;
+      if Bits = 0 then
+      begin
+        Fail(ceUnsupported, Node);
+        Exit;
+      end;
+    end
+    else if (A.Kind = aoRegister) and not IsProtected(A) then
+      Bits := A.Bits
+    else
+    begin
+      Fail(ceUnsupported, Node);
+      Exit;
+    end;
+    if B.Kind = aoRegister then
+    begin
+      { Єдина дозволена регістрова величина зсуву - cl. }
+      if (B.Bits <> 8) or (B.Reg <> 1) then
+      begin
+        Fail(ceUnsupported, Node);
+        Exit;
+      end;
+      if IsMemory(A) then
+      begin
+        MemPrefix(Bits, Digit, A, False);
+        if Bits = 8 then Emit($D2) else Emit($D3);
+        MemModRm(Digit, A);
+      end
+      else
+      begin
+        if Bits = 16 then Emit($66);
+        AsmRex(Bits = 64, 0, A.Reg, AsmNeedsRex(Bits, A.Reg));
+        if Bits = 8 then Emit($D2) else Emit($D3);
+        Emit($C0 or (Digit shl 3) or (A.Reg and 7));
+      end;
+      Exit;
+    end;
+    if B.Kind <> aoImmediate then
+    begin
+      Fail(ceUnsupported, Node);
+      Exit;
+    end;
+    if B.Negative or (B.Value > 255) then
+    begin
+      Fail(ceNumberRange, Node);
+      Exit;
+    end;
+    if IsMemory(A) then
+    begin
+      MemPrefix(Bits, Digit, A, False);
+      if Bits = 8 then Emit($C0) else Emit($C1);
+      MemModRm(Digit, A);
+      Emit(Byte(B.Value));
+    end
+    else
+    begin
+      if Bits = 16 then Emit($66);
+      AsmRex(Bits = 64, 0, A.Reg, AsmNeedsRex(Bits, A.Reg));
+      if Bits = 8 then Emit($C0) else Emit($C1);
+      Emit($C0 or (Digit shl 3) or (A.Reg and 7));
+      Emit(Byte(B.Value));
+    end;
+  end;
+
   { push/pop r64. }
   procedure DoStack(IsPush: Boolean);
   begin
@@ -1228,6 +1305,8 @@ begin
     else if Mnemonic(Tok, 'lock') then Emit($F0)
     else if Mnemonic(Tok, 'inc') then DoUnary($FE, $FF, 0)
     else if Mnemonic(Tok, 'dec') then DoUnary($FE, $FF, 1)
+    else if Mnemonic(Tok, 'shl') then DoShift(4)
+    else if Mnemonic(Tok, 'shr') then DoShift(5)
     else if Mnemonic(Tok, 'not') then DoUnary($F6, $F7, 2)
     else if Mnemonic(Tok, 'neg') then DoUnary($F6, $F7, 3)
     else if Mnemonic(Tok, 'push') then DoStack(True)
