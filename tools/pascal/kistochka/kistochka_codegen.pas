@@ -1780,10 +1780,14 @@ begin
   { У тілі функції її власне ім'я - те саме, що Result: FPC дозволяє і
     `F := 1`, і `Descs[F] := ...` з читанням результату. Без цієї гілки
     читання імені в індексі відмовляло ceTypeMismatch. }
+  { WordIs - дешева перевірка імені, SourceUsesFpcMode - скан перших 256
+    байтів тексту на кожен виклик. Обидві функції чисті й не мають
+    побічних ефектів, тож переставлені операнди дають ту саму відповідь,
+    а скан тепер виконується лише для ідентифікатора з іменем result. }
   if InFunction and (Routines[Current].ResultDesc > 0) and
      (SameName(Routines[Current].Offset, Routines[Current].Length,
         Offset, Length) or
-      (ResultNameAvailable and WordIs(Offset, Length, 'result'))) then
+      (WordIs(Offset, Length, 'result') and ResultNameAvailable)) then
   begin
     Symbol.Offset := PtrInt(Text) + Offset;
     Symbol.Length := Length;
@@ -10201,8 +10205,8 @@ begin
   if Reserved(Node) or (FindLocal(Offset, Length) >= 0) or
      SameName(Routines[Current].Offset, Routines[Current].Length,
        Offset, Length) or
-     (ResultNameAvailable and InFunction and
-       WordIs(Offset, Length, 'result')) then
+     (InFunction and WordIs(Offset, Length, 'result') and
+       ResultNameAvailable) then
     Fail(ceDuplicateName, Node)
   else if LocalCount >= KISTOCHKA_MAX_LOCALS then
     Fail(ceTooLarge, Node)
