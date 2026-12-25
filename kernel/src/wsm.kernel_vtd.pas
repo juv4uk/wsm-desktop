@@ -54,8 +54,8 @@ const
   EduCount = $90;
   EduCommand = $98;
   EduBuffer = $40000;
-  Pattern = QWord($5753565944544431);
-  Untouched = QWord($1111111111111111);
+  Pattern = $5753565944544431;
+  Untouched = $1111111111111111;
 
 var
   Tables: TWsmVtdTables;
@@ -212,6 +212,8 @@ var
   D: LongWord;
   Edu, Source, Open_, Closed: QWord;
   Ok: Boolean;
+  { Окремі змінні: Кісточка ще не присвоює крізь результат функції. }
+  Page0, Page1, Page2: PQWord;
 begin
   D := 0;
   while (D < 32) and (WsmPciPortRead32(0, D, 0, 0) <> EduId) do
@@ -221,14 +223,17 @@ begin
   { дозвіл на DMA: пам'ять і володіння шиною }
   WsmPciPortWrite32(0, D, 0, 4, WsmPciPortRead32(0, D, 0, 4) or 6);
   Edu := Offset + (WsmPciPortRead32(0, D, 0, $10) and LongWord($FFFFFFF0));
-  ProbePage(0)^ := Pattern;
-  ProbePage(1)^ := Untouched;
-  ProbePage(2)^ := Untouched;
-  Source := Walk(PtrUInt(ProbePage(0)));
-  Open_ := Walk(PtrUInt(ProbePage(1)));
-  Closed := Walk(PtrUInt(ProbePage(2)));
+  Page0 := ProbePage(0);
+  Page1 := ProbePage(1);
+  Page2 := ProbePage(2);
+  Page0^ := Pattern;
+  Page1^ := Untouched;
+  Page2^ := Untouched;
+  Source := Walk(PtrUInt(Page0));
+  Open_ := Walk(PtrUInt(Page1));
+  Closed := Walk(PtrUInt(Page2));
   Ok := Transfer(Edu, Source, EduBuffer, False) and Transfer(Edu, EduBuffer, Open_, True) and
-    (ProbePage(1)^ = Pattern);
+    (Page1^ = Pattern);
   if not Ok then
   begin
     Say('WSM-VTD FAIL step=dma-open'#10);
@@ -237,7 +242,7 @@ begin
   end;
   Say('WSM-VTD DMA=open'#10);
   ReadFaults(Base, 0);                  { до цієї миті відмов не чекаємо }
-  Ok := Transfer(Edu, EduBuffer, Closed, True) and (ProbePage(2)^ = Untouched);
+  Ok := Transfer(Edu, EduBuffer, Closed, True) and (Page2^ = Untouched);
   if Ok and ReadFaults(Base, Closed) then
     Say('WSM-VTD DMA=blocked'#10)
   else

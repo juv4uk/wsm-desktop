@@ -1361,6 +1361,7 @@ begin
     else if Mnemonic(Tok, 'syscall') then Emit2($0F, $05)
     else if Mnemonic(Tok, 'rdmsr') then Emit2($0F, $32)
     else if Mnemonic(Tok, 'wrmsr') then Emit2($0F, $30)
+    else if Mnemonic(Tok, 'wbinvd') then Emit2($0F, $09)
     else if Mnemonic(Tok, 'vmlaunch') then Emit3($0F, $01, $C2)
     else if Mnemonic(Tok, 'vmresume') then Emit3($0F, $01, $C3)
     else if Mnemonic(Tok, 'vmxoff') then Emit3($0F, $01, $C4)
