@@ -32,7 +32,7 @@ program vyshnia_m0;
 uses
   {$IFDEF WINDOWS}Windows,{$ENDIF}
   {$IFDEF UNIX}BaseUnix, cwstring,{$ENDIF}
-  SysUtils, Classes, vy_os_types, vy_os, vy_region, vy_frame, vy_out, vy_scene, vy_fb, vy_wm, vy_replay, vy_agent_host, vy_run,
+  SysUtils, Classes, vy_os_types, vy_os, vy_region, vy_frame, vy_out, vy_scene, vy_fb, vy_wm, vy_wm_settings, vy_replay, vy_agent_host, vy_run,
   vy_events, vy_access, vy_cmd, vy_input, vy_text, vy_cells, vy_proto, vy_proc, vy_ctrl, vy_core, vy_fm, vy_layout, vy_screen, vy_settings, vy_net, vy_clock, vy_galaxy, vy_star, vy_ornament, vy_seed, vy_frametime, vy_icons, vy_shepherd, vy_realfs, vy_sysinfo, vy_install_app, vy_install_host, vy_install_pkgs_host, vy_install_image_host, vy_editor_host, vy_editor_syntax, vy_packages_host, vy_install_hw, vy_hw_sysfs, vy_hw_report, vy_hw_modules, vy_hw_profile, vy_install_dlg, vy_install, vy_install_plan, vy_dock;
 
 var

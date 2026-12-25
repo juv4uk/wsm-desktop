@@ -13,7 +13,7 @@ unit vy_core;
 interface
 
 uses
-  vy_region, vy_wm, vy_events, vy_cmd, vy_scene, vy_layout, vy_icons, vy_fm, vy_install_app, vy_editor, vy_packages, vy_app, SysUtils;
+  vy_region, vy_wm, vy_wm_settings, vy_events, vy_cmd, vy_scene, vy_layout, vy_icons, vy_fm, vy_install_app, vy_editor, vy_packages, vy_app, SysUtils;
 
 { Виконує одну подію. Зібрані області для перемалювання додає в Damage. }
 procedure CoreHandle(var Wm: TWm; const Reg: TCmdRegistry; const E: TEvent; var Damage: TRegion);
