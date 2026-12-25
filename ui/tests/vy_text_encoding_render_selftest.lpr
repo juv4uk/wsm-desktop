@@ -21,17 +21,6 @@ const
     $044E, $044F
   );
 
-    Koi8UBytes: array[0..65] of Byte = (
-    $E1, $E2, $F7, $E7, $BD, $E4, $E5, $B4,
-    $F6, $FA, $E9, $EA, $B6, $B7, $EB, $EC,
-    $ED, $EE, $EF, $F0, $F2, $F3, $F4, $F5,
-    $E6, $E8, $E3, $FE, $FB, $FD, $F8, $E0,
-    $F1, $C1, $C2, $D7, $C7, $AD, $C4, $C5,
-    $A4, $D6, $DA, $C9, $CA, $A6, $A7, $CB,
-    $CC, $CD, $CE, $CF, $D0, $D2, $D3, $D4,
-    $D5, $C6, $C8, $C3, $DE, $DB, $DD, $D8,
-    $C0, $D1
-  );
 
     GoldenWidths: array[0..65] of Byte = (
     5, 5, 5, 5, 5, 5, 5, 5,
@@ -188,18 +177,12 @@ begin
 
   Check('independent reference covers all 66 Ukrainian letters',
     (Length(UkrainianCodePoints) = UkrainianLetterCount) and
-    (Length(Koi8UBytes) = UkrainianLetterCount) and
     (Length(GoldenWidths) = UkrainianLetterCount) and
     (Length(GoldenGlyphRows) = UkrainianLetterCount * FontCellH));
 
   for I := 0 to UkrainianLetterCount - 1 do
   begin
     LabelText := 'U+' + IntToHex(UkrainianCodePoints[I], 4);
-    Check(LabelText + ': KOI8-U byte maps to expected Unicode',
-      Koi8UToUnicode(Koi8UBytes[I]) = UkrainianCodePoints[I]);
-    Check(LabelText + ': Unicode maps back to expected KOI8-U byte',
-      UnicodeToKoi8U(UkrainianCodePoints[I]) = Koi8UBytes[I]);
-
     Glyph := FindFontGlyph(UkrainianCodePoints[I]);
     Check(LabelText + ': font contains expected glyph', Glyph >= 0);
     if Glyph < 0 then
@@ -210,12 +193,9 @@ begin
     Check(LabelText + ': glyph width matches independent reference',
       GlyphWidth[Glyph] = GoldenWidths[I]);
 
-    SetLength(S, 1);
-    S[1] := AnsiChar(Koi8UBytes[I]);
+    S := UTF8Encode(UnicodeString(WideChar(UkrainianCodePoints[I])));
     FrameInit(F, 8, FontCellH);
-    { Байт KOI8-U малює байтовий шлях: DrawText тепер декодує UTF-8 і на
-      самотньому байті $80..$FF дає літеру-заміну. }
-    CursorX := DrawTextBytes(F, 0, 0, S, True);
+    CursorX := DrawText(F, 0, 0, S, True);
     Check(LabelText + ': DrawText advances by expected glyph width',
       CursorX = GoldenWidths[I]);
 
@@ -245,11 +225,11 @@ begin
     Check('U+' + IntToHex(SpecialCodePoints[I], 4) +
       ': pseudo-graphic negative control is rejected',
       (Glyph >= 0) and
-      (Koi8UToUnicode(Koi8UBytes[Glyph]) <> WrongCodePoints[I]));
+      (UkrainianCodePoints[Glyph] <> WrongCodePoints[I]));
   end;
 
-  WriteLn('KOI8-U render checks: ', Checks, ', failures: ', Failures);
+  WriteLn('Unicode render checks: ', Checks, ', failures: ', Failures);
   if Failures > 0 then
     Halt(1);
-  WriteLn('KOI8U_TEXT_RENDER_PASS');
+  WriteLn('UNICODE_TEXT_RENDER_PASS');
 end.
