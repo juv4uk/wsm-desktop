@@ -1,7 +1,8 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  "Диски": вікно, з якого читають сектори дисків, що їх знайшло ядро (K6). Лише читання.
-  Логіка в vy_disk_view; тут дії меню, клавіші й малювання. Дисків без ядра нема (хост,
+  "Диски": вікно, з якого читають диски, що їх знайшло ядро (K6): сектори байтами або файли
+  томів FAT. Лише читання. Логіка в vy_disk_view і vy_faily_view; тут дії меню, клавіші й
+  малювання. Дисків без ядра нема (хост,
   фізична машина в режимі огляду): вікно тоді каже про це, а не показує вигадані байти.
 }
 unit vy_diski;
@@ -16,7 +17,7 @@ function DiskiRegister: LongInt;
 implementation
 
 uses
-  vy_cells, vy_events, vy_app, vy_actions, vy_disk_view;
+  vy_cells, vy_events, vy_app, vy_actions, vy_disk_view, vy_faily_view;
 
 const
   DiskDeviceSourceId = 'block.disks';
@@ -25,6 +26,7 @@ const
 var
   Me: LongInt = -1;
   DiskSource: TActionSource;
+  Files: Boolean = False;       { вікно показує файли, а не сектори }
 
 { Draw викликає Sync, оголошену нижче. }
 procedure Sync; forward;
@@ -41,6 +43,8 @@ begin
      (Action.Identifier <> DiskDeviceActionReload) then
     Exit;
   DiskViewReload;
+  if Files then
+    FailyReset;
   Sync;
   Result := True;
 end;
@@ -74,6 +78,18 @@ procedure Draw(var G: TCellGrid);
 var
   Row: LongInt;
 begin
+  if Files then
+  begin
+    FailyRefresh;
+    Sync;
+    { Вибраний рядок інверсний. }
+    for Row := 0 to FailyRows - 1 do
+      if Row = FailySelectedRow then
+        GridText(G, 0, Row, FailyLine(Row), AttrInverse)
+      else
+        GridText(G, 0, Row, FailyLine(Row), 0);
+    Exit;
+  end;
   DiskViewRefresh;
   Sync;
   { Рядок помилки інверсний; байти звичайні. }
@@ -86,16 +102,76 @@ end;
 { Дія без змісту вимкнена й пояснює чому. }
 procedure Sync;
 var
-  Has: Boolean;
+  Has, Sectors: Boolean;
+  Why: string;
 begin
   Has := DiskViewHasDisk;
-  AppEnable(Me, 'disk.next', Has, 'дисків нема');
+  Sectors := Has and not Files;
+  if Files then
+    Why := 'відкрито файли'
+  else
+    Why := 'дисків нема';
+  AppEnable(Me, 'disk.next', Sectors, Why);
   AppEnable(Me, 'disk.reload', Has, 'дисків нема');
+  AppEnable(Me, 'disk.files', Sectors, Why);
+  AppEnable(Me, 'files.open', Files and FailyCanOpen, 'нема чого відкрити');
+  AppEnable(Me, 'files.back', Files, 'це вже сектори');
+  if Files then
+  begin
+    AppEnable(Me, 'sector.prev', False, Why);
+    AppEnable(Me, 'sector.next', False, Why);
+    AppEnable(Me, 'sector.first', False, Why);
+    AppEnable(Me, 'sector.last', False, Why);
+    AppEnable(Me, 'sector.half', False, Why);
+    Exit;
+  end;
   AppEnable(Me, 'sector.prev', Has and (DiskViewSectorNumber > 0), 'це перший сектор');
   AppEnable(Me, 'sector.next', Has and not DiskViewIsLast, 'це останній сектор');
   AppEnable(Me, 'sector.first', Has and not DiskViewIsFirst, 'уже сектор 0');
   AppEnable(Me, 'sector.last', Has, 'дисків нема');
   AppEnable(Me, 'sector.half', Has, 'дисків нема');
+end;
+
+procedure ShowFiles;
+begin
+  Files := True;
+  FailyReset;
+  Sync;
+end;
+
+procedure OpenItem;
+begin
+  FailyOpen;
+  Sync;
+end;
+
+{ Назад по теках; зі списку томів вікно вертається до секторів. }
+procedure Back;
+begin
+  if FailyCanBack then
+    FailyBack
+  else
+    Files := False;
+  Sync;
+end;
+
+function FilesKey(Key: LongInt): Boolean;
+begin
+  Result := True;
+  case Key of
+    kEnter, kRight: OpenItem;
+    kBackspace, kEsc, kLeft: Back;
+    kUp: FailyMove(-1);
+    kDown: FailyMove(1);
+    kPgUp: FailyMove(-FailyListRows);
+    kPgDn: FailyMove(FailyListRows);
+    kHome: FailyFirst;
+    kEnd: FailyLast;
+  else
+    Result := False;
+  end;
+  if Result then
+    Sync;
 end;
 
 procedure NextDisk;
@@ -139,6 +215,8 @@ begin
   Result := False;
   if Mods <> 0 then
     Exit;
+  if Files then
+    Exit(FilesKey(Key));
   Result := True;
   if (Key >= Ord('0')) and (Key <= Ord('9')) then
     DiskViewDigit(Key - Ord('0'))
@@ -146,7 +224,11 @@ begin
     case Key of
       kBackspace: DiskViewBackspace;
       kEsc: DiskViewClearInput;
-      kEnter: DiskViewEnter;
+      kEnter:
+        if DiskViewHasInput or not DiskViewHasDisk then
+          DiskViewEnter
+        else
+          ShowFiles;
       kTab: DiskViewNextDisk;
       kLeft: DiskViewMoveSector(-1);
       kRight: DiskViewMoveSector(1);
@@ -171,6 +253,9 @@ begin
   if Me < 0 then
     Exit(Me);
   AppAction(Me, 'disk.next', 'Диск', 'Наступний диск', '', @NextDisk);
+  AppAction(Me, 'disk.files', 'Диск', 'Файли на дисках', '', @ShowFiles);
+  AppAction(Me, 'files.open', 'Диск', 'Відкрити', '', @OpenItem);
+  AppAction(Me, 'files.back', 'Диск', 'Назад', '', @Back);
   AppAction(Me, 'sector.prev', 'Сектор', 'Попередній сектор', '', @PrevSector);
   AppAction(Me, 'sector.next', 'Сектор', 'Наступний сектор', '', @NextSector);
   AppAction(Me, 'sector.first', 'Сектор', 'Сектор 0', '', @FirstSector);

@@ -366,19 +366,17 @@ begin
   end
   else
   begin
-    { Клітинка тримає кодову точку, а шрифтовий шлях сітки - байтовий:
-      Koi8uChar віддає рівно один байт KOI8-U з кодовою сторінкою 0.
-      Тому тут саме байтові двійники, а не UTF-8 DrawText: інакше байт
-      $80..$FF не є коректним UTF-8 і перетворився б на заміну. }
-    S := Koi8uChar(C.Ch);
+    { Клітинка тримає кодову точку; шрифту віддаємо її в UTF-8, тож сітка
+      малює будь-яку літеру, яка є в шрифті, а не лише таблицю з 256. }
+    S := Utf8Of(C.Ch);
     W := GlyphW(C.Ch);
     Gx := (6 - W) div 2;
     if Gx < 0 then Gx := 0;
     if (C.Attr and AttrDim) <> 0 then
-      DrawTextDimBytes(F, X + Gx, Y, S)
+      DrawTextDim(F, X + Gx, Y, S)
     else
     begin
-      DrawTextBytes(F, X + Gx, Y, S, Ink);
+      DrawText(F, X + Gx, Y, S, Ink);
     end;
   end;
   if (C.Attr and AttrUnderline) <> 0 then
