@@ -83,8 +83,12 @@ const
   KISTOCHKA_MAX_TEMPS = 256;
   { Стеля арени в рамці: 256 ShortString-місць. Більше - відмова. }
   KISTOCHKA_MAX_TEMP_ARENA = 65536;
-  { Арена головної програми лежить у .bss, тож її розмір сталий. }
-  KISTOCHKA_MAIN_TEMP_ARENA = 4096;
+  { Арена головної програми лежить у .bss, тож її розмір сталий. Він мусить
+    бути не менший за стелю AllocTemp: інакше переповнення арени тихо писало
+    б у слоти .bss поруч (ExitCodeSlot, IoResultSlot, ArgvSlot). Було 4096 -
+    і kernel_shortstring_value_ansistring після розширення H+-конкатенації
+    почав виходити з кодом 55 замість 0. }
+  KISTOCHKA_MAIN_TEMP_ARENA = KISTOCHKA_MAX_TEMP_ARENA;
   { Купа для SetLength над AnsiString: bump-арена в .bss, пам'ять не
     звільняється (її власник - сам рядок, лічильник посилань -1, як у
     сталої). У файлі .bss нічого не займає. 64 МБ покривають звіт
@@ -5174,6 +5178,21 @@ begin
     EmitNumber(1, 4);
     Exit;
   end;
+  { ShortString-значення поруч з AnsiString: FPC перетворює його неявно,
+    тож робимо блок AnsiString тим самим EmitAnsiFromShortString, що й
+    присвоєння `S := Sh`. Без цієї гілки `Result := Result + Hex(B, 2) + ' '`
+    у ui/src/vy_disk_view.pas:374 відмовляв ceTypeMismatch, хоч FPC друкує
+    рядок. AnsiOperandDesc для виклику-ShortString віддає -1, для змінної -
+    опис ShortString, тож питаємо IsShortStringValue, а не D. }
+  if not IsAnsiOperand(Node) and not IsCharOperandNode(Node) and
+     IsShortStringValue(Node) then
+  begin
+    EmitAnsiFromShortString(Node);
+    if Failure <> ceNone then
+      Exit;
+    Emit4($4C, $8B, $40, $F8);           { mov r8, [rax-8]: довжина }
+    Exit;
+  end;
   if not EmitAnsiOperand(Node) then
   begin
     Fail(ceTypeMismatch, Node);
@@ -5620,6 +5639,22 @@ begin
   EmitStringOperand := (D >= 0) and Descs[D].ShortStr;
 end;
 
+{ Операнд H+-конкатенації: AnsiString-значення, символ або ShortString-значення. }
+function IsAnsiConcatOperand(Node: TAstNodeId): Boolean;
+begin
+  IsAnsiConcatOperand := IsAnsiOperand(Node) or IsCharOperandNode(Node) or
+    IsShortStringValue(Node);
+end;
+
+{ Чи дає `+` у режимі H+ AnsiString: хоч один операнд AnsiString або обидва
+  Char; пари ShortString+Char і ShortString+ShortString лишаються ShortString. }
+function IsAnsiConcatPair(Left, Right: TAstNodeId): Boolean;
+begin
+  IsAnsiConcatPair := IsAnsiConcatOperand(Left) and IsAnsiConcatOperand(Right) and
+    (IsAnsiOperand(Left) or IsAnsiOperand(Right) or
+     (IsCharOperandNode(Left) and IsCharOperandNode(Right)));
+end;
+
 { Опис операнда без емісії коду: -2 - рядковий літерал, >= 0 - дескриптор
   місця або результату функції, -1 - ні те, ні те.
 
@@ -5642,6 +5677,7 @@ end;
   у байтове порівняння й доходив до `cmp` над двома адресами - тихо "різні"
   для однакових рядків. Це знайшов незалежний розгляд коду, і саме цей
   випадок тепер покритий фікстурою kernel_ansistring_compare_forms. }
+
 function AnsiOperandDesc(Node: TAstNodeId): LongInt;
 var
   Symbol: TSymbol;
@@ -5657,20 +5693,14 @@ begin
      (Tree^.Nodes[Node].Kind = akCharacterLiteral) then
     Exit(-2);
   { Конкатенація в режимі H+ - теж значення AnsiString: інакше `S + T = U`
-    і три доданки не потрапляли б у рядковий шлях. }
+    і три доданки не потрапляли б у рядковий шлях. Пари, що в FPC дають
+    ShortString (ShortString+Char, ShortString+ShortString), лишаються поза
+    цим шляхом. }
   if ModuleLongStrings and (Tree^.Nodes[Node].Kind = akBinaryExpression) and
-     (Tree^.Nodes[Node].OperatorCode = Ord(tkPlus)) then
-  begin
-    D := AnsiOperandDesc(Tree^.Nodes[Node].FirstChild);
-    if (D <> -2) and not IsAnsiDesc(D) and
-       not IsCharOperandNode(Tree^.Nodes[Node].FirstChild) then
-      Exit;
-    D := AnsiOperandDesc(Tree^.Nodes[Node].LastChild);
-    if (D = -2) or IsAnsiDesc(D) or
-       IsCharOperandNode(Tree^.Nodes[Node].LastChild) then
-      Exit(AnsiStringDesc(Node));
-    Exit;
-  end;
+     (Tree^.Nodes[Node].OperatorCode = Ord(tkPlus)) and
+     IsAnsiConcatPair(Tree^.Nodes[Node].FirstChild,
+       Tree^.Nodes[Node].LastChild) then
+    Exit(AnsiStringDesc(Node));
   case Tree^.Nodes[Node].Kind of
     akIndexExpression:
       begin
@@ -6119,12 +6149,17 @@ begin
   end;
 
   { Конкатенація AnsiString у режимі довгих рядків (H+): `Char + Char`,
-    `S + ':'`, `S + T`. Без неї `Hex2 := HexNibble(..) + HexNibble(..)` у
-    `kernel/wsm_block_info.pas` відмовляв ceTypeMismatch на присвоєнні
-    ShortString у AnsiString, а `DecByte` і `Bdf` - на трьох доданках. }
+    `S + ':'`, `S + T`, `S + ShortString-значення`. Без неї
+    `Hex2 := HexNibble(..) + HexNibble(..)` у `kernel/wsm_block_info.pas`
+    відмовляв ceTypeMismatch на присвоєнні ShortString у AnsiString, а
+    `DecByte` і `Bdf` - на трьох доданках.
+
+    FPC у H+ дає AnsiString, коли хоч один операнд AnsiString (літерал,
+    змінна), або коли обидва - Char. Пари ShortString + Char і
+    ShortString + ShortString лишаються ShortString, тож їх сюди не беремо:
+    умова нижче - саме ця межа, а не "будь-яка пара рядкових". }
   if (Op = Ord(tkPlus)) and ModuleLongStrings and
-     (IsAnsiOperand(Left) or IsCharOperandNode(Left)) and
-     (IsAnsiOperand(Right) or IsCharOperandNode(Right)) then
+     IsAnsiConcatPair(Left, Right) then
   begin
     EmitAnsiConcat(Node);
     if Failure = ceNone then

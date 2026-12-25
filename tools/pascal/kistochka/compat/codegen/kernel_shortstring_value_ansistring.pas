@@ -20,8 +20,9 @@
   - присвоєння в ShortString-приймач (`T := Sh + C`) не зламалося;
   - довжини й байти збігаються з FPC побайтово (stdout і код виходу).
 
-  Межа: `S := S + DecName(9)` (AnsiString + ShortString-значення) - окрема
-  стіна H+-конкатенації, її тут свідомо немає. }
+  Межа: `S := S + DecName(9)` (AnsiString + ShortString-значення) на момент
+  цієї фікстури була окремою стіною H+-конкатенації; тепер її закриває
+  kernel_ansistring_shortstring_concat.pas. }
 {$mode objfpc}{$H+}{$CODEPAGE UTF8}
 program kernel_shortstring_value_ansistring;
 
