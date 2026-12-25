@@ -238,10 +238,10 @@ asm
   push r13
   push r14
   push r15
-  db $B8; dd $6C14          // mov eax, HOST_RSP
+  db $B8, $14, $6C, $00, $00 // mov eax, HOST_RSP ($6C14)
   db $0F, $79, $C4          // vmwrite rax, rsp
   lea rdx, [rip + @exited]
-  db $B8; dd $6C16          // mov eax, HOST_RIP
+  db $B8, $16, $6C, $00, $00 // mov eax, HOST_RIP ($6C16)
   db $0F, $79, $C2          // vmwrite rax, rdx
   lea rax, [rip + GuestRegs]
   mov rcx, qword ptr [rax + 8]
