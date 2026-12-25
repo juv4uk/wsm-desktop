@@ -199,6 +199,8 @@ type
     WishNext: LongInt;     { яке слово буде наступним }
     StarEyeOn: LongInt;    { око під вказівником: 0, seLeft, seRight }
     SysDlg: TDialog;
+    BootDlg: TDialog;                { "Наступний запуск" }
+    BootId: LongInt;
     HwId: LongInt;          { Id вікна "Залізо" або 0 }
     HwPage: LongInt;        { сторінка переліку, з нуля }
     HwDlg: TDialog;
@@ -530,7 +532,7 @@ implementation
 uses
   vy_app,   { взаємне використання лише в реалізації: оголошення дій Командера }
   vy_action_search_window,
-  vy_wm_settings;  { логіка вікна "Знайти дію": адаптер над моделлю дій }
+  vy_wm_settings, vy_bootlist;  { логіка вікна "Знайти дію": адаптер над моделлю дій }
 
 type
   { Покажчик на TWm для гачка, яким пошук питає, чи живе вікно-власник дії. }
@@ -1647,9 +1649,12 @@ begin
   begin
     H := 196;
     if Power.CanShutdown then
-      DlgButton(Wm.SysDlg, 8, 172, 100, 'Вимкнути', 3, False);
+      DlgButton(Wm.SysDlg, 8, 172, 72, 'Вимкнути', 3, False);
     if Power.CanReboot then
-      DlgButton(Wm.SysDlg, 114, 172, 140, 'Перезавантажити', 4, False);
+      DlgButton(Wm.SysDlg, 86, 172, 110, 'Перезавантажити', 4, False);
+    { лише там, де ядро дістає записи прошивки }
+    if BootAvailable then
+      DlgButton(Wm.SysDlg, 202, 172, 62, 'Запуск з', 6, False);
   end;
   OpenDlgWindow(Wm, 272, H, @Wm.SysDlg, 'Система', Wm.SysId, Damage);
 end;
@@ -1680,6 +1685,7 @@ begin
     3: WmPowerAsk(Wm, cmPowerOff, Damage);       { незбережене не губимо мовчки }
     4: WmPowerAsk(Wm, cmPowerReboot, Damage);
     5: WmHardwareOpen(Wm, Damage);
+    6: WmBootOpen(Wm, Damage);
     1:
       begin
         RemoveWindow(Wm, I, Damage);          { перечитати файли }

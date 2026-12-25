@@ -250,6 +250,7 @@ begin
   WmPowerTake(Wm, Damage);
   WmServicesTake(Wm, Damage);
   WmSystemTake(Wm, Damage);
+  WmBootTake(Wm, Damage);
   WmHardwareTake(Wm, Damage);
   WmDedicationTake(Wm, Damage);
   WmWishTake(Wm, Damage);

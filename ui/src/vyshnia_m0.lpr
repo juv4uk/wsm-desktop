@@ -32,7 +32,7 @@ program vyshnia_m0;
 uses
   {$IFDEF WINDOWS}Windows,{$ENDIF}
   {$IFDEF UNIX}BaseUnix, cwstring,{$ENDIF}
-  SysUtils, Classes, vy_os_types, vy_os, vy_region, vy_frame, vy_out, vy_scene, vy_fb, vy_wm, vy_wm_settings, vy_idle, vy_tail, vy_editor, vy_replay, vy_agent_host, vy_run,
+  SysUtils, Classes, vy_os_types, vy_os, vy_region, vy_frame, vy_out, vy_scene, vy_fb, vy_wm, vy_wm_settings, vy_bootlist, vy_idle, vy_tail, vy_editor, vy_replay, vy_agent_host, vy_run,
   vy_events, vy_access, vy_cmd, vy_input, vy_text, vy_cells, vy_proto, vy_proc, vy_ctrl, vy_core, vy_fm, vy_layout, vy_screen, vy_settings, vy_net, vy_clock, vy_galaxy, vy_star, vy_ornament, vy_seed, vy_frametime, vy_icons, vy_shepherd, vy_realfs, vy_sysinfo, vy_install_app, vy_install_host, vy_install_pkgs_host, vy_install_image_host, vy_editor_host, vy_editor_syntax, vy_packages_host, vy_install_hw, vy_hw_sysfs, vy_hw_report, vy_hw_modules, vy_hw_profile, vy_install_dlg, vy_install, vy_install_plan, vy_dock;
 
 var
@@ -2728,6 +2728,75 @@ begin
   end;
 end;
 
+var
+  FakeNext: LongInt = -1;
+
+function FakeBootGet(const Name: string; Buf: PByte; var Size: LongInt): Boolean;
+
+  procedure Give(const B: array of Byte);
+  var
+    I: LongInt;
+  begin
+    Size := Length(B);
+    for I := 0 to High(B) do
+      Buf[I] := B[I];
+  end;
+
+begin
+  Result := True;
+  if Name = 'BootCurrent' then
+    Give([1, 0])
+  else if Name = 'BootOrder' then
+    Give([3, 0, 1, 0, 9, 0, 2, 0])
+  else if Name = 'Boot0001' then
+    Give([1, 0, 0, 0, 0, 0, Ord('U'), 0, Ord('S'), 0, Ord('B'), 0, 0, 0])
+  else if Name = 'Boot0002' then
+    Give([0, 0, 0, 0, 0, 0, Ord('x'), 0, 0, 0])                  { вимкнений }
+  else if Name = 'Boot0003' then
+    Give([1, 0, 0, 0, 4, 0, $14, $04, $38, $04, 0, 0, 1, 2, 3, 4])  { кирилиця }
+  else
+    Result := False;
+end;
+
+function FakeBootSet(const Name: string; Buf: PByte; Size: LongInt): Boolean;
+begin
+  Result := (Name = 'BootNext') and (Size = 2);
+  if Result then
+    FakeNext := Buf[0] or (Buf[1] shl 8);
+end;
+
+procedure BootSelfTest;
+var
+  L: TBootList;
+  Wm: TWm;
+  D: TRegion;
+  Cut: array[0..7] of Byte = (1, 0, 0, 0, 0, 0, 65, 0);
+begin
+  Check('запуск: назва запису', BootVarName($1A2B) = 'Boot1A2B');
+  Check('запуск: обрізаний запис відкинуто', BootEntryName(@Cut[0], 8) = '');
+  BootListRead(L);
+  Check('запуск: без прошивки перелік порожній', L.Count = 0);
+  BootGet := @FakeBootGet;
+  BootSet := @FakeBootSet;
+  BootListRead(L);
+  Check('запуск: порядок прошивки, вимкнені й зниклі пропущено',
+        (L.Count = 2) and (L.Item[0].Num = 3) and (L.Item[1].Num = 1));
+  Check('запуск: назви з UCS-2', (L.Count = 2) and (L.Item[0].Name = 'Ди') and (L.Item[1].Name = 'USB'));
+  Check('запуск: позначено, звідки запущено', (L.Count = 2) and L.Item[1].Current and not L.Item[0].Current);
+
+  WmInit(Wm, 480, 270);
+  SetLength(D, 0);
+  WmBootOpen(Wm, D);
+  Check('запуск: вікно відкрито', Wm.BootId <> 0);
+  WmDialogKey(Wm, vy_events.kDown, 0, D);
+  WmDialogKey(Wm, vy_events.kEnter, 0, D);
+  WmBootTake(Wm, D);
+  Check('запуск: вибір записує BootNext', FakeNext = 1);
+  Check('запуск: перезавантаження лише з підтвердженням', not Wm.QuitRequested);
+  BootGet := nil;
+  BootSet := nil;
+end;
+
 procedure TailSelfTest;
 var
   T: TTail;
@@ -4593,6 +4662,7 @@ begin
     DashboardSelfTest;
     ServicesSelfTest;
     RealFsSelfTest;
+    BootSelfTest;
     TailSelfTest;
     IdleSelfTest;
     SysInfoSelfTest;
