@@ -129,21 +129,15 @@ begin
 end;
 
 { Код не переписується, дані не виконуються, і це діє й на саме ядро (CR0.WP). }
-{$IFDEF WSM_HYPERVISOR}
-{ Рядки ME, а за ними підсумок проби VMX. }
+{ Рядки вікна ~Система~ про прошивку: два про ME, третій про пробу VMX. }
 function FirmwareLine(Index: LongInt; out Line: AnsiString): Boolean;
-var
-  Count: LongInt;
-  Skip: AnsiString;
 begin
-  if WsmHeciLine(Index, Line) then
-    Exit(True);
-  Count := 0;
-  while (Count < Index) and WsmHeciLine(Count, Skip) do
-    Inc(Count);
-  Result := (Count = Index) and WsmVmxLine(Line);
-end;
+{$IFDEF WSM_HYPERVISOR}
+  if Index = 2 then
+    Exit(WsmVmxLine(Line));
 {$ENDIF}
+  Result := WsmHeciLine(Index, Line);
+end;
 
 procedure ReportWriteXorExecute;
 var
@@ -347,11 +341,7 @@ begin
 
   { Intel ME: стан і версія прошивки для вікна ~Система~. }
   WsmKernelHeciProbe(SavedBootInfo);
-{$IFDEF WSM_HYPERVISOR}
   OsSetFirmwareHook(@FirmwareLine);
-{$ELSE}
-  OsSetFirmwareHook(@WsmHeciLine);
-{$ENDIF}
 {$IFDEF WSM_HYPERVISOR}
   { Гіпервізор, етап 1: після обробників винятків, щоб збій був видно. Окремий
     режим: у типовій збірці його нема зовсім. }

@@ -140,62 +140,57 @@ begin
   end;
 end;
 
+{ FNV-1a непорожніх рядків без пробілів по краях: кінці рядків її не міняють. }
 {$push}{$Q-}{$R-}
-function SumLine(H: LongWord; const Line: string): LongWord;
+function Digest(L: TStrings): string;
 var
-  I: LongInt;
+  I, J: LongInt;
+  H: LongWord;
+  Line: string;
 begin
-  for I := 1 to Length(Line) do
-    H := (H xor Ord(Line[I])) * 16777619;
-  Result := (H xor 10) * 16777619;
+  H := 2166136261;
+  for I := 0 to L.Count - 1 do
+  begin
+    Line := Trim(L[I]);
+    if Line = '' then
+      Continue;
+    for J := 1 to Length(Line) do
+      H := (H xor Ord(Line[J])) * 16777619;
+    H := (H xor 10) * 16777619;
+  end;
+  Result := IntToHex(H, 8);
 end;
 {$pop}
 
-{ Сума рядків без пробілів по краях, тому кінці рядків її не міняють. }
+{ '' або чому тексту не можна вірити. }
 function CheckSum(const Text: string): string;
 var
   L: TStringList;
-  I: LongInt;
-  H: LongWord;
-  Line: string;
-  Promised, Found: Boolean;
+  Written: string;
 begin
   Result := '';
-  H := 2166136261;
-  Promised := False;
-  Found := False;
   L := TStringList.Create;
   try
     L.Text := Text;
-    for I := 0 to L.Count - 1 do
+    while (L.Count > 0) and (Trim(L[L.Count - 1]) = '') do
+      L.Delete(L.Count - 1);
+    if (L.Count > 0) and (Copy(Trim(L[L.Count - 1]), 1, 4) = 'sum=') then
     begin
-      Line := Trim(L[I]);
-      if Line = '' then
-        Continue;
-      if Found then
-        Exit('після контрольної суми є ще рядки');
-      if Copy(Line, 1, 4) = 'sum=' then
-      begin
-        Found := True;
-        if Copy(Line, 5, MaxInt) <> IntToHex(H, 8) then
-          Exit('контрольна сума не збігається');
-        Continue;
-      end;
-      if Line = 'summed=1' then
-        Promised := True;
-      H := SumLine(H, Line);
-    end;
+      Written := Copy(Trim(L[L.Count - 1]), 5, MaxInt);
+      L.Delete(L.Count - 1);
+      if Written <> Digest(L) then
+        Result := 'контрольна сума не збігається';
+    end
+    else if L.IndexOf('summed=1') >= 0 then
+      Result := 'файл обірваний: немає контрольної суми';
   finally
     L.Free;
   end;
-  if Promised and not Found then
-    Result := 'файл обірваний: немає контрольної суми';
 end;
 
 function SettingsSerialize(const Cfg: TPrefs): string;
 var
   K: LongInt;
-  H: LongWord;
   L: TStringList;
 begin
   Result := '# Вишня: налаштування системи. Скинути: видалити цей файл.' + LineEnding +
@@ -227,17 +222,13 @@ begin
     if (Cfg.IconX[K] >= 0) and (Cfg.IconY[K] >= 0) then
       Result := Result + 'icon.' + IntToStr(K) + '.x=' + IntToStr(Cfg.IconX[K]) + LineEnding +
         'icon.' + IntToStr(K) + '.y=' + IntToStr(Cfg.IconY[K]) + LineEnding;
-  H := 2166136261;
   L := TStringList.Create;
   try
     L.Text := Result;
-    for K := 0 to L.Count - 1 do
-      if Trim(L[K]) <> '' then
-        H := SumLine(H, Trim(L[K]));
+    Result := Result + 'sum=' + Digest(L) + LineEnding;
   finally
     L.Free;
   end;
-  Result := Result + 'sum=' + IntToHex(H, 8) + LineEnding;
 end;
 
 function SettingsParse(const Text: string; var Cfg: TPrefs): string;
