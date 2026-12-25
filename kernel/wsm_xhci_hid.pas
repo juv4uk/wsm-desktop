@@ -8,9 +8,15 @@
   interrupt IN ендпоінт і приймання звітів опитуванням. Перед скиданням
   контролер забирається від BIOS (USB Legacy Support, xHCI 4.22.1 і 7.1).
 
+  Гаряче підключення в кореневих портах: подія зміни порту позначає порт, а
+  WsmXhciHidPoll звільняє слоти вийнятого й налаштовує вставлене. Вийнята
+  клавіатура чи миша спершу віддає порожній звіт, щоб клавіші й кнопки не
+  лишилися натиснутими.
+
   Чого нема (межі, а не вади):
     * переривань xHCI: кільце подій опитується з головного циклу;
-    * гарячого підключення: порти, і хабів теж, оглядаються один раз на старті;
+    * гарячого підключення за хабом: порти хаба оглядаються, коли вмикається сам хаб;
+    * накопичувача, вставленого після запуску: вийнятий перестає читатися, новий не з'являється;
     * власного стану на кожну клавіатуру: дві, натиснуті водночас, ділять один стан у ядрі;
     * відновлення після stall: ендпоінт із помилкою більше не опитується.
 
@@ -122,6 +128,7 @@ type
     Path: TXhciPath;
     Ring: TXhciRing;         { кільце EP0: потрібне, доки налаштовуються пристрої за хабом }
     Buffer: TXhciPage;
+    PageSet: Byte;           { який набір сторінок зайнятий }
   end;
 
   TXhciHidDevice = record
@@ -135,6 +142,7 @@ type
     Ring: TXhciRing;         { кільце interrupt IN }
     Buffer: TXhciPage;
     Alive: Boolean;
+    PageSet: Byte;           { який набір сторінок зайнятий }
   end;
 
   { USB-накопичувач (Bulk-Only, SCSI). Лише читання. }
@@ -168,7 +176,12 @@ type
     Storage: TXhciStorage;
     HubCount: LongInt;
     Hubs: array[0..XhciMaxHubs - 1] of TXhciHub;
-    SetsUsed: LongInt;       { зайняті набори сторінок пристроїв і хабів }
+    SetMask: LongWord;       { біт на зайнятий набір сторінок пристрою чи хаба }
+    PortDirty: set of Byte;  { кореневі порти, про які прийшла подія зміни }
+    ReleaseKeyboard: Boolean; { вийняли: треба віддати порожній звіт }
+    ReleaseMouse: Boolean;
+    Plugged, Unplugged: LongInt;  { скільки разів після старту щось вставили й вийняли }
+    ChangedPort: Byte;       { порт останньої такої зміни }
     { Звіти клавіатури й миші, що прийшли, поки чекали на накопичувач. На пристрій у польоті
       лише один запит, тож більше їх не буде. }
     Deferred: array[0..XhciMaxHid - 1] of TXhciTrb;
@@ -250,6 +263,10 @@ const
   TrbEvaluateContext = 13;
   TrbTransferEvent = 32;
   TrbCommandEvent = 33;
+  TrbPortEvent = 34;
+
+  PortConnectChange = $00020000;
+  PlugSettleMs = 100;          { брязкіт контактів після вставляння }
 
   TrbCycle = $00000001;
   TrbToggle = $00000002;
@@ -481,6 +498,10 @@ begin
     H.Event.Cycle := H.Event.Cycle xor 1;
   end;
   WrRt64(H, RtErdp, (H.Event.Page.Phys + QWord(H.Event.Index) * 16) or ErdpBusy);
+  { Зміну порту запам'ятовуємо тут: подію міг з'їсти будь-хто, хто чекав своєї. Старший байт
+    першого слова це номер порту. }
+  if ((Trb.Control shr 10) and $3F) = TrbPortEvent then
+    Include(H.PortDirty, Byte(Trb.Lo shr 24));
   Result := True;
 end;
 
@@ -968,6 +989,17 @@ begin
   Result := True;
 end;
 
+{ Найменший вільний набір сторінок; -1, коли всі зайняті. }
+function FreeSet(Mask: LongWord): LongInt;
+var
+  I: LongInt;
+begin
+  for I := 0 to XhciDeviceSets - 1 do
+    if (Mask and (LongWord(1) shl I)) = 0 then
+      Exit(I);
+  Result := -1;
+end;
+
 { Увесь шлях від увімкненого порту до готового пристрою. HidCount це скільки boot-інтерфейсів
   налаштовано (у Devices, починаючи з DeviceCount). Нуль і не хаб без помилки означає «пристрій
   є, але він не boot-клавіатура, не миша й не хаб». }
@@ -982,13 +1014,17 @@ var
   Config, DevClass, AddrIn, AddrOut: Byte;
   PacketIn, PacketOut: Word;
   List: TBootList;
-  Found, I: LongInt;
+  Found, I, First: LongInt;
+  Mask: LongWord;
 begin
   Result := False;
   HidCount := 0;
   IsHub := False;
   PowerMs := 0;
-  Base := PgDevices + LongWord(H.SetsUsed) * XhciPagesPerHid;
+  First := FreeSet(H.SetMask);
+  if First < 0 then
+    Exit(True);
+  Base := PgDevices + LongWord(First) * XhciPagesPerHid;
   Output := H.Pages[Base];
   Input := H.Pages[PgInput];
   Buffer := H.Pages[Base + 3];
@@ -1002,6 +1038,7 @@ begin
       Exit(True);
     if not ConfigureHub(H, Slot, Path, Config, Output, Input, Buffer, PowerMs) then
       Exit;
+    H.Hubs[H.HubCount - 1].PageSet := Byte(First);
     IsHub := True;
     Exit(True);
   end;
@@ -1021,8 +1058,16 @@ begin
   { Кожен інтерфейс займає місце пристрою й набір сторінок. }
   if Found > XhciMaxHid - H.DeviceCount then
     Found := XhciMaxHid - H.DeviceCount;
-  if Found > XhciDeviceSets - H.SetsUsed then
-    Found := XhciDeviceSets - H.SetsUsed;
+  { Набір на кожен інтерфейс; перший із них тримає й контекст пристрою. }
+  Mask := H.SetMask;
+  I := 0;
+  while (I < Found) and (FreeSet(Mask) >= 0) do
+  begin
+    H.Devices[H.DeviceCount + I].PageSet := Byte(FreeSet(Mask));
+    Mask := Mask or (LongWord(1) shl FreeSet(Mask));
+    Inc(I);
+  end;
+  Found := I;
   if Found <= 0 then
     Exit(True);
 
@@ -1039,7 +1084,7 @@ begin
   for I := 0 to Found - 1 do
   begin
     D := @H.Devices[H.DeviceCount + I];
-    Base := PgDevices + LongWord(H.SetsUsed + I) * XhciPagesPerHid;
+    Base := PgDevices + LongWord(D^.PageSet) * XhciPagesPerHid;
     RingInit(D^.Ring, H.Pages[Base + 2]);
     D^.Kind := List[I].Kind;
     D^.Slot := Byte(Slot);
@@ -1099,7 +1144,7 @@ var
   HidCount, I: LongInt;
 begin
   Result := True;
-  if H.SetsUsed >= XhciDeviceSets then
+  if FreeSet(H.SetMask) < 0 then
     Exit;
   if not Command(H, TrbEnableSlot, 0, 0, Slot) then
   begin
@@ -1116,12 +1161,14 @@ begin
     if HidCount > 0 then
     begin
       for I := 0 to HidCount - 1 do
+      begin
         H.Devices[H.DeviceCount + I].Alive := True;
+        H.SetMask := H.SetMask or (LongWord(1) shl H.Devices[H.DeviceCount + I].PageSet);
+      end;
       Inc(H.DeviceCount, HidCount);
-      Inc(H.SetsUsed, HidCount);
       Exit;
     end;
-    Inc(H.SetsUsed);
+    H.SetMask := H.SetMask or (LongWord(1) shl H.Hubs[H.HubCount - 1].PageSet);
     { Живлення всім портам хаба одразу, потім одна пауза. }
     for Dummy := 1 to H.Hubs[H.HubCount - 1].Ports do
       HubPortFeature(H, H.HubCount - 1, Dummy, HubReqSetFeature, HubPortPowerFeature);
@@ -1194,7 +1241,7 @@ var
 begin
   for Port := 1 to H.Cap.MaxPorts do
   begin
-    if H.SetsUsed >= XhciDeviceSets then
+    if FreeSet(H.SetMask) < 0 then
       Break;
     if not RdOp(H, OpPorts + (Port - 1) * 16, V) then
       Break;
@@ -1211,6 +1258,115 @@ begin
     end;
     if not AttachDevice(H, Path) then
       Break;
+  end;
+end;
+
+{ Звільняє все, що висіло на кореневому порту: пристрої, хаби за ним і накопичувач. Спершу
+  прибираємо зі списків, щоб запізніла подія вийнятого не зарахувалася новому з тим самим
+  номером слота. }
+procedure RemovePort(var H: TXhciHid; Port: LongWord);
+var
+  Slots: set of Byte;
+  I, Kept: LongInt;
+  Slot, Dummy: LongWord;
+begin
+  Slots := [];
+  Kept := 0;
+  for I := 0 to H.DeviceCount - 1 do
+    if H.Devices[I].Port = Port then
+    begin
+      Include(Slots, H.Devices[I].Slot);
+      H.SetMask := H.SetMask and not (LongWord(1) shl H.Devices[I].PageSet);
+      if H.Devices[I].Kind = XhciKindKeyboard then
+        H.ReleaseKeyboard := True
+      else
+        H.ReleaseMouse := True;
+    end
+    else
+    begin
+      H.Devices[Kept] := H.Devices[I];
+      Inc(Kept);
+    end;
+  H.DeviceCount := Kept;
+  Kept := 0;
+  for I := 0 to H.HubCount - 1 do
+    if H.Hubs[I].Path.RootPort = Port then
+    begin
+      Include(Slots, H.Hubs[I].Slot);
+      H.SetMask := H.SetMask and not (LongWord(1) shl H.Hubs[I].PageSet);
+    end
+    else
+    begin
+      H.Hubs[Kept] := H.Hubs[I];
+      Inc(Kept);
+    end;
+  H.HubCount := Kept;
+  if (H.Storage.Port = Port) and (H.Storage.Slot <> 0) then
+  begin
+    Include(Slots, H.Storage.Slot);
+    H.Storage.Ready := False;
+    H.Storage.Slot := 0;
+  end;
+  if Slots = [] then
+    Exit;
+  Kept := 0;
+  for I := 0 to H.DeferredCount - 1 do
+    if not (Byte(H.Deferred[I].Control shr 24) in Slots) then
+    begin
+      H.Deferred[Kept] := H.Deferred[I];
+      Inc(Kept);
+    end;
+  H.DeferredCount := Kept;
+  for Slot := 1 to XhciMaxSlots do
+    if Byte(Slot) in Slots then
+    begin
+      Command(H, TrbDisableSlot, 0, Slot, Dummy);
+      PQWord(H.Pages[PgDcbaa].Virt + Slot * 8)^ := 0;
+    end;
+  Inc(H.Unplugged);
+  H.ChangedPort := Byte(Port);
+end;
+
+{ Порт, про який прийшла подія. Нас цікавить лише зміна підключення: скидання порту теж шле
+  події, і вже налаштований пристрій вони не мають чіпати. }
+procedure PortChanged(var H: TXhciHid; Port: LongWord);
+var
+  Offset, V: LongWord;
+  Path: TXhciPath;
+  I, Devices, Hubs: LongInt;
+begin
+  if (Port = 0) or (Port > H.Cap.MaxPorts) then
+    Exit;
+  Offset := OpPorts + (Port - 1) * 16;
+  if not RdOp(H, Offset, V) then
+    Exit;
+  WrOp(H, Offset, (V and PortNeutral) or (V and PortChanges));
+  if (V and PortConnectChange) = 0 then
+    Exit;
+  { Навіть коли щось знову ввімкнуто, це вже інший пристрій: старий прибираємо. }
+  RemovePort(H, Port);
+  if ((V and PortConnected) = 0) or (FreeSet(H.SetMask) < 0) then
+    Exit;
+  DelayMs(H, PlugSettleMs);
+  if (not RdOp(H, Offset, V)) or ((V and PortConnected) = 0) then
+    Exit;
+  H.LastError := xhNone;
+  FillChar(Path, SizeOf(Path), 0);
+  Path.RootPort := Byte(Port);
+  if not ResetPort(H, Port, Path.Speed) then
+  begin
+    Inc(H.PortFailures);
+    Exit;
+  end;
+  Devices := H.DeviceCount;
+  Hubs := H.HubCount;
+  AttachDevice(H, Path);
+  for I := Devices to H.DeviceCount - 1 do
+    QueueReport(H, H.Devices[I]);
+  if (H.DeviceCount > Devices) or (H.HubCount > Hubs) then
+  begin
+    Inc(H.Plugged);
+    H.ChangedPort := Byte(Port);
   end;
 end;
 
@@ -1561,7 +1717,7 @@ end;
 { Подія передачі клавіатури чи миші. True, якщо з неї вийшов звіт. }
 function HandleTransfer(var H: TXhciHid; const Trb: TTrb; var Report: TXhciReport): Boolean;
 var
-  Slot, Dci, Code, Residual, Got, Want: LongWord;
+  Slot, Dci, Code, Residual, Got, Want, V: LongWord;
   I: LongInt;
 begin
   Result := False;
@@ -1574,6 +1730,13 @@ begin
       if (Code <> CcSuccess) and (Code <> CcShortPacket) then
       begin
         H.Devices[I].Alive := False;
+        { Пристрій уже вийняли: це не помилка обміну, а порт прибере його сам. }
+        if RdOp(H, OpPorts + LongWord(H.Devices[I].Port - 1) * 16, V) and
+           ((V and PortConnected) = 0) then
+        begin
+          Include(H.PortDirty, H.Devices[I].Port);
+          Exit;
+        end;
         H.LastCompletion := Byte(Code);
         Inc(H.TransferErrors);
         Exit;
@@ -1600,15 +1763,39 @@ begin
     end;
 end;
 
+{ Порожній звіт за вийнятий пристрій, щоб усе натиснуте відпустилося. }
+function TakeRelease(var H: TXhciHid; var Report: TXhciReport): Boolean;
+begin
+  Result := H.ReleaseKeyboard or H.ReleaseMouse;
+  if not Result then
+    Exit;
+  FillChar(Report, SizeOf(Report), 0);
+  if H.ReleaseKeyboard then
+  begin
+    H.ReleaseKeyboard := False;
+    Report.Kind := XhciKindKeyboard;
+    Report.Length := 8;
+  end
+  else
+  begin
+    H.ReleaseMouse := False;
+    Report.Kind := XhciKindMouse;
+    Report.Length := 3;
+  end;
+end;
+
 function WsmXhciHidPoll(var H: TXhciHid; out Report: TXhciReport): Boolean;
 var
   Trb: TTrb;
   I, Seen: LongInt;
+  Port: LongWord;
 begin
   Result := False;
   FillChar(Report, SizeOf(Report), 0);
   if not H.Running then
     Exit;
+  if TakeRelease(H, Report) then
+    Exit(True);
   { Спершу те, що прийшло під час читання накопичувача. }
   while H.DeferredCount > 0 do
   begin
@@ -1627,6 +1814,15 @@ begin
     if (TrbType(Trb) = TrbTransferEvent) and HandleTransfer(H, Trb, Report) then
       Exit(True);
   end;
+  { Змінені порти, коли звітів нема: по одному за виклик, бо налаштування триває. }
+  if H.PortDirty <> [] then
+    for Port := 1 to 255 do
+      if Byte(Port) in H.PortDirty then
+      begin
+        Exclude(H.PortDirty, Byte(Port));
+        PortChanged(H, Port);
+        Exit(TakeRelease(H, Report));
+      end;
 end;
 
 function WsmXhciStorageRead(var H: TXhciHid; Lba: QWord; Dest: PByte): Boolean;
