@@ -1051,6 +1051,40 @@ begin
   Env.PollBudget := 1000;
 end;
 
+{ Пристрій вставили в порт або вийняли з нього: стан порту й подія зміни. }
+procedure PortEvent(Port: LongWord);
+begin
+  PostEvent(Port shl 24, 0, LongWord(1) shl 24, LongWord(34) shl 10);
+end;
+
+procedure Plug(Port, Speed: LongWord);
+begin
+  Ports[Port] := $200 or 1 or (Speed shl 10) or $00020000;
+  PortEvent(Port);
+end;
+
+procedure Unplug(Port: LongWord);
+begin
+  Ports[Port] := $200 or $00020000;
+  PortEvent(Port);
+end;
+
+{ Один виклик опитування: що він віддав. }
+function Polled(Kind: LongWord): Boolean;
+begin
+  Result := WsmXhciHidPoll(H, R) and (R.Kind = Kind);
+end;
+
+function Zeroes: Boolean;
+var
+  I: LongInt;
+begin
+  Result := True;
+  for I := 0 to XhciReportMax - 1 do
+    if R.Data[I] <> 0 then
+      Result := False;
+end;
+
 function KeyReport(Code: Byte): Boolean;
 var
   Data: array[0..7] of Byte;
@@ -1344,6 +1378,94 @@ begin
   Check('відмова SET_IDLE не рахується', WsmXhciHidStart(H, Env, Cap, Pages) and
     (H.DeviceCount = 3) and (H.PortFailures = 0) and KeyFrom(0, $0F));
   Check('відмова SET_IDLE: порушень нема', BadThings = 0);
+
+  { Гаряче підключення. Спершу події про вже налаштовані порти: вони нічого не міняють. }
+  Reset_;
+  Check('гаряче: запуск', WsmXhciHidStart(H, Env, Cap, Pages) and (H.DeviceCount = 2));
+  Before := DisabledSlots;
+  PortEvent(2);
+  PortEvent(4);
+  Check('гаряче: стартові події порту нічого не чіпають', (not WsmXhciHidPoll(H, R)) and
+    (not WsmXhciHidPoll(H, R)) and (H.DeviceCount = 2) and (H.Plugged = 0) and
+    (H.Unplugged = 0) and (DisabledSlots = Before));
+
+  { Вийняли клавіатуру з натиснутою клавішею. }
+  Check('гаряче: клавіша натиснута', KeyFrom(0, $04));
+  A := H.Devices[0].Slot;
+  Inject(A, [0, 0, 0, 0, 0, 0, 0, 0], 4);   { помилка обміну, яку дає виймання }
+  Unplug(2);
+  Check('гаряче: вийняту клавіатуру відпущено порожнім звітом',
+    Polled(XhciKindKeyboard) and (R.Length = 8) and Zeroes);
+  Check('гаряче: вийняту прибрано, миша лишилась', (H.DeviceCount = 1) and
+    (H.Devices[0].Kind = XhciKindMouse) and (H.Unplugged = 1) and (H.ChangedPort = 2) and
+    (H.TransferErrors = 0));
+  Check('гаряче: слот вийнятої звільнено', (DisabledSlots = Before + 1) and
+    (not Slots[A].Used) and (PQWord(Virt(DcbaapLo + A * 8))^ = 0));
+  Check('гаряче: миша працює далі', Inject(H.Devices[0].Slot, [0, 5, 6], 1) and
+    Polled(XhciKindMouse) and (R.Data[1] = 5));
+
+  Plug(2, 3);
+  WsmXhciHidPoll(H, R);
+  Check('гаряче: вставлену назад налаштовано', (H.DeviceCount = 2) and (H.Plugged = 1) and
+    (H.Devices[1].Kind = XhciKindKeyboard) and (H.Devices[1].Port = 2) and
+    H.Devices[1].Alive);
+  Check('гаряче: і вона друкує', KeyFrom(1, $05));
+
+  { Багато разів поспіль: слоти й набори сторінок мають повертатися. }
+  Good := 0;
+  for I := 1 to 3 * XhciDeviceSets do
+  begin
+    Unplug(4);
+    if not Polled(XhciKindMouse) then
+      Break;
+    Plug(4, 1);
+    WsmXhciHidPoll(H, R);
+    if (H.DeviceCount <> 2) or (H.Devices[1].Kind <> XhciKindMouse) then
+      Break;
+    Inc(Good);
+  end;
+  Check('гаряче: тридцять виймань поспіль нічого не витікає', (Good = 3 * XhciDeviceSets) and
+    (H.PortFailures = 0) and KeyFrom(0, $06) and
+    Inject(H.Devices[1].Slot, [1, 0, 0], 1) and Polled(XhciKindMouse) and (R.Data[0] = 1));
+
+  { Порожній порт, у який уперше вставляють приймач. }
+  Reset_;
+  Ports[2] := $200;
+  Ports[4] := $200;
+  Check('гаряче: запуск без клавіатури й миші', WsmXhciHidStart(H, Env, Cap, Pages) and
+    (H.DeviceCount = 0));
+  Combo := True;
+  Plug(2, 3);
+  WsmXhciHidPoll(H, R);
+  Check('гаряче: вставлений приймач дає обидва інтерфейси', (H.DeviceCount = 2) and
+    KeyFrom(0, $07) and Inject2(H.Devices[1].Slot, [0, 2, 0], 1) and
+    Polled(XhciKindMouse));
+  Unplug(2);
+  Check('гаряче: вийнятий приймач відпускає і клавіші, і кнопки',
+    Polled(XhciKindKeyboard) and Zeroes and Polled(XhciKindMouse) and (R.Length = 3) and
+    Zeroes and (H.DeviceCount = 0) and (not WsmXhciHidPoll(H, R)));
+  Check('гаряче: порушень нема', BadThings = 0);
+
+  { Хаб із пристроями за ним вийняли цілим і вставили назад. }
+  Reset_;
+  HubTree(1, 3);
+  Check('гаряче хаб: запуск', WsmXhciHidStart(H, Env, Cap, Pages) and (H.HubCount = 2) and
+    (H.DeviceCount = 2));
+  Before := DisabledSlots;
+  Unplug(1);
+  WsmXhciHidPoll(H, R);
+  Check('гаряче хаб: прибрано все дерево', (H.HubCount = 0) and (H.DeviceCount = 0) and
+    (not H.Storage.Ready) and (DisabledSlots >= Before + 4) and
+    (not WsmXhciStorageRead(H, 0, @Sector[0])));
+  while WsmXhciHidPoll(H, R) do;
+  FillChar(Powered, SizeOf(Powered), 0);
+  FillChar(PortOn, SizeOf(PortOn), 0);
+  FillChar(PortReset, SizeOf(PortReset), 0);
+  FillChar(Settled, SizeOf(Settled), 0);
+  Plug(1, 3);
+  WsmXhciHidPoll(H, R);
+  Check('гаряче хаб: вставлений назад обходиться знову', (H.HubCount = 2) and
+    (H.DeviceCount = 2) and KeyFrom(0, $08));
 
   WriteLn('wsm_xhci_hid: checks=', Checks, ' failures=', Failures);
   if Failures > 0 then
