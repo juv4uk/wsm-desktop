@@ -204,9 +204,46 @@ begin
   end;
 end;
 
+procedure TestNameRule;
+const
+  { Ті самі 12 імен, що й у спільній таблиці
+    ecosystem/scripts/spilne/nar-imena.tsv: одне правило, дві мови. }
+  Accepted: array[0..5] of string = (
+    'readme.txt', 'історія.txt', '.gitignore', 'file:stream', 'CON', 'name.');
+  Rejected: array[0..5] of string = (
+    '', '.', '..', 'a/b', 'a\b', 'a'#0'b');
+var
+  I: LongInt;
+  Refused: Boolean;
+begin
+  for I := 0 to High(Accepted) do
+  begin
+    Refused := False;
+    try
+      CheckName(Accepted[I]);
+    except
+      on ENar do
+        Refused := True;
+    end;
+    Check(not Refused, 'CheckName приймає дозволене ім''я «' + Accepted[I] + '»');
+  end;
+  for I := 0 to High(Rejected) do
+  begin
+    Refused := False;
+    try
+      CheckName(Rejected[I]);
+    except
+      on ENar do
+        Refused := True;
+    end;
+    Check(Refused, 'CheckName відхиляє недопустиме ім''я, вирок ' + IntToStr(I));
+  end;
+end;
+
 begin
   Failures := 0;
   TestByteOrder;
+  TestNameRule;
   TestNarRuntimeRoundTrip;
 
   { Межа токена перевіряється до запису будь-яких байтів у NAR. }

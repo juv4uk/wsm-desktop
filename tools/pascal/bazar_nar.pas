@@ -27,6 +27,10 @@ function NarHash(const Dir: string): string;
 { Розпаковує в нову (неіснуючу) папку Dir; наявну не перезаписує. }
 procedure NarUnpack(S: TStream; const Dir: string);
 function NarTokenLengthAllowed(Len: QWord): Boolean;
+{ Правило імен записів NAR: порожнє ім'я, «.», «..», будь-який «/», «\» і NUL
+  заборонені. Експортовано, щоб самотест перевіряв рівно це правило — так само,
+  як його перевіряє спільна таблиця ecosystem/scripts/spilne/nar-imena.tsv. }
+procedure CheckName(const N: string);
 procedure PutStr(S: TStream; const T: string);
 function IsLink(const Path: string): Boolean;
 function PathExistsNoFollow(const Path: string): Boolean;
@@ -225,8 +229,6 @@ begin
     SiftDownNames(L, 0, Finish);
   end;
 end;
-
-procedure CheckName(const N: string); forward;
 
 procedure PackNode(S: TStream; const Path: string; Depth: LongInt;
   var NodeCount: LongInt);
