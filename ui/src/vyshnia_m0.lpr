@@ -32,7 +32,7 @@ program vyshnia_m0;
 uses
   {$IFDEF WINDOWS}Windows,{$ENDIF}
   {$IFDEF UNIX}BaseUnix, cwstring,{$ENDIF}
-  SysUtils, Classes, vy_os_types, vy_os, vy_region, vy_frame, vy_out, vy_scene, vy_fb, vy_wm, vy_wm_settings, vy_idle, vy_replay, vy_agent_host, vy_run,
+  SysUtils, Classes, vy_os_types, vy_os, vy_region, vy_frame, vy_out, vy_scene, vy_fb, vy_wm, vy_wm_settings, vy_idle, vy_tail, vy_editor, vy_replay, vy_agent_host, vy_run,
   vy_events, vy_access, vy_cmd, vy_input, vy_text, vy_cells, vy_proto, vy_proc, vy_ctrl, vy_core, vy_fm, vy_layout, vy_screen, vy_settings, vy_net, vy_clock, vy_galaxy, vy_star, vy_ornament, vy_seed, vy_frametime, vy_icons, vy_shepherd, vy_realfs, vy_sysinfo, vy_install_app, vy_install_host, vy_install_pkgs_host, vy_install_image_host, vy_editor_host, vy_editor_syntax, vy_packages_host, vy_install_hw, vy_hw_sysfs, vy_hw_report, vy_hw_modules, vy_hw_profile, vy_install_dlg, vy_install, vy_install_plan, vy_dock;
 
 var
@@ -2728,6 +2728,50 @@ begin
   end;
 end;
 
+procedure TailSelfTest;
+var
+  T: TTail;
+  I, Id: LongInt;
+  Wm: TWm;
+  D: TRegion;
+begin
+  TailClear(T);
+  for I := 1 to 20 do
+    TailAdd(T, IntToStr(I));
+  Check('хвіст: без гортання видно кінець', TailLine(T, TailFirst(T, 5)) = '16');
+  TailScroll(T, 5, 5);
+  Check('хвіст: назад на сторінку', TailLine(T, TailFirst(T, 5)) = '11');
+  TailAdd(T, '21');
+  Check('хвіст: новий рядок не зсуває відгорнуте', TailLine(T, TailFirst(T, 5)) = '11');
+  TailScroll(T, 1000, 5);
+  Check('хвіст: далі першого рядка не йде', TailLine(T, TailFirst(T, 5)) = '1');
+  TailScroll(T, -1000, 5);
+  Check('хвіст: уперед до кінця', TailLine(T, TailFirst(T, 5)) = '17');
+  for I := 22 to TailMax + 30 do
+    TailAdd(T, IntToStr(I));
+  Check('хвіст: переповнення відкидає найстаріші',
+        (T.Count = TailMax) and (T.Total = TailMax + 30) and (TailLine(T, 0) = '31'));
+  TailClear(T);
+  TailScroll(T, 5, 5);
+  Check('хвіст: порожній не гортається', (T.Back = 0) and (TailFirst(T, 5) = 0));
+
+  WmInit(Wm, 480, 270);
+  SetLength(D, 0);
+  EditorOpenMemory(Wm, 'a.pas', 'begin end.', D);
+  EditorRunStarted(Wm, D);
+  for I := 1 to 30 do
+    EditorRunOutputLine('р' + IntToStr(I), Wm, D);
+  Check('редактор: увесь вивід збережено',
+        (EditorRunOutputCount = 30) and (EditorRunOutputText(0) = 'р1'));
+  Check('редактор: видно кінець виводу', EditorRunOutputShown = 'р26');
+  Check('редактор: Ctrl+PgUp гортає вивід',
+        EditorHandleKey(Wm, vy_events.kPgUp, vy_events.modCtrl, D) and (EditorRunOutputShown = 'р21'));
+  EditorHandleKey(Wm, vy_events.kPgDn, vy_events.modCtrl, D);
+  Check('редактор: Ctrl+PgDn вертає', EditorRunOutputShown = 'р26');
+  EditorRunStarted(Wm, D);
+  Check('редактор: новий запуск починає заново', EditorRunOutputCount = 0);
+end;
+
 procedure IdleSelfTest;
 var
   S: TIdle;
@@ -4544,6 +4588,7 @@ begin
     DashboardSelfTest;
     ServicesSelfTest;
     RealFsSelfTest;
+    TailSelfTest;
     IdleSelfTest;
     SysInfoSelfTest;
     HostHwSelfTest;
