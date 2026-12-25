@@ -261,6 +261,10 @@ type
     { Результат-запис повертається через прихований вказівник }
     ResultByRef: Boolean;
     ByReference: array[0..KISTOCHKA_MAX_PARAMETERS - 1] of Boolean;
+    { Нетипізований var-параметр (`var X` без типу): приймається лише в
+      асемблерній підпрограмі, тож викликач передає адресу будь-якої
+      змінної, а перевірку типу на виклику вимкнено. }
+    ParamUntyped: array[0..KISTOCHKA_MAX_PARAMETERS - 1] of Boolean;
     { Параметр оголошено const: передати далі можна, писати - ні. }
     ParamReadOnly: array[0..KISTOCHKA_MAX_PARAMETERS - 1] of Boolean;
     ParameterDesc: array[0..KISTOCHKA_MAX_PARAMETERS - 1] of LongInt;
@@ -3815,7 +3819,7 @@ end;
   типу, без дужок; для const додатково приймається рядковий літерал, якщо
   параметр - ShortString. }
 procedure ReferenceArgument(Node: TAstNodeId; D: LongInt;
-  AllowReadOnly: Boolean);
+  AllowReadOnly, AnyType: Boolean);
 var
   ArgDesc, Callee, Routine: LongInt;
   Writable: Boolean;
@@ -3917,9 +3921,13 @@ begin
     передається тим самим словом, а розіменування йде за типом параметра.
     `var` лишається точно типовим - там місце змінюють, і підміна типу
     означала б запис не тієї ширини. }
+  { AnyType - нетипізований var-параметр асемблерної підпрограми: він
+    приймає адресу будь-якої змінної, як FPC. Запис у ній робить уже
+    асемблер, тож звіряти розкладку тут нема з чим. }
   if (Failure = ceNone) and
      ((ArgDesc <> D) or ((not Writable) and not AllowReadOnly)) and
-     not (AllowReadOnly and IsPointerDesc(ArgDesc) and IsPointerDesc(D)) then
+     not (AllowReadOnly and IsPointerDesc(ArgDesc) and IsPointerDesc(D)) and
+     not AnyType then
     Fail(ceTypeMismatch, Node);
 end;
 
@@ -4085,7 +4093,8 @@ begin
     end
     else if Routines[Routine].ByReference[Count] then
       ReferenceArgument(Argument, Routines[Routine].ParameterDesc[Count],
-        Routines[Routine].ParamReadOnly[Count])
+        Routines[Routine].ParamReadOnly[Count],
+        Routines[Routine].ParamUntyped[Count])
     else
       ExpressionForDesc(Argument, Routines[Routine].ParameterDesc[Count]);
     Emit($50);                           { push rax }
@@ -10594,6 +10603,7 @@ var
   D: LongInt;
   IsForwardDecl: Boolean;
   IsCdecl: Boolean;
+  ParamIsUntyped: Boolean;
   ForwardOffset, ForwardLength: LongInt;
 begin
   DeclareRoutineHeader := -1;
@@ -10671,6 +10681,14 @@ begin
   Routines[Current].ResultType := ttNone;
   Routines[Current].ResultDesc := 0;
   Routines[Current].ParameterCount := 0;
+  { Таблиця Routines між модулями й між викликами GenerateElfModules не
+    чиститься, а ResultByRef ставила лише гілка функції. Процедура в слоті,
+    де раніше лежала функція з результатом-записом (або ShortString) з
+    іншого модуля, успадковувала True і відмовляла ceUnsupported на
+    перевірці cdecl - хоч у неї немає результату взагалі. Саме так звіт
+    корпусу показував `wsm.kernel_irq.pas:27` ceUnsupported для
+    `wsm.kernel_input.pas` після `wsm.kernel_hw.pas`. }
+  Routines[Current].ResultByRef := False;
   { stdcall і export лишаються відмовою: це інший ABI або манґлінг імен.
     cdecl розбираємо нижче, коли вже відомий підпис. }
   IsCdecl := (Tree^.Nodes[Node].Value and KISTOCHKA_ROUTINE_CDECL) <> 0;
@@ -10725,20 +10743,32 @@ begin
   Child := Tree^.Nodes[Name].NextSibling;
   while (Child >= 0) and (Tree^.Nodes[Child].Kind = akParameter) do
   begin
-    if Tree^.Nodes[Child].Value = KISTOCHKA_PARAM_UNTYPED then
-    begin
-      Fail(ceUnsupported, Child);       { нетипізований параметр }
-      Exit;
-    end;
+    ParamIsUntyped := Tree^.Nodes[Child].Value = KISTOCHKA_PARAM_UNTYPED;
     Operation := Tree^.Nodes[Child].OperatorCode;
     { out діє як var: передача за посиланням, без перевірки початкового значення. }
     if Operation = Ord(tkOut) then
       Operation := Ord(tkVar);
     TypeNode := Tree^.Nodes[Child].LastChild;
-    { Відкритий масив у параметрі: будь-який режим (значення, const, var,
-      out) означає те саме, що й у FPC - передається вказівник на дані
-      викликача, тож окремої семантики немає. }
-    if (Tree^.Nodes[TypeNode].Kind = akArrayType) and
+    if ParamIsUntyped then
+    begin
+      { Нетипізований var-параметр приймаємо лише в асемблерній підпрограмі:
+        там ім'я параметра - регістр, а тип не потрібен, бо викликач передає
+        саму адресу в регістрі System V (FPC 3.2.2: `mov rax, rdi` повертає
+        @X). У звичайній підпрограмі нетипізований параметр - і далі
+        відмова: його тіло мусило б знати розкладку. }
+      if (not HasAsmBody(Node)) or (Operation <> Ord(tkVar)) then
+      begin
+        Fail(ceUnsupported, Child);
+        Exit;
+      end;
+      D := PointerTo(-1, Child);
+      if D < 0 then
+        Exit;
+      { У нетипізованого параметра остання дитина - саме ім'я, а не тип, тож
+        цикл імен нижче мусить дійти до кінця списку, а не до LastChild. }
+      TypeNode := -1;
+    end
+    else if (Tree^.Nodes[TypeNode].Kind = akArrayType) and
        (Tree^.Nodes[TypeNode].Value = KISTOCHKA_ARRAY_OPEN) then
     begin
       D := OpenArrayDesc(TypeNode);
@@ -10770,11 +10800,13 @@ begin
         Fail(ceTooLarge, Part);
         Exit;
       end;
-      Routines[Current].ByReference[Count] :=
+      Routines[Current].ByReference[Count] := ParamIsUntyped or
         (Operation = Ord(tkVar)) or
         ((Operation = Ord(tkConst)) and
          (Descs[D].Kind in [dkArray, dkRecord]));
-      Routines[Current].ParamReadOnly[Count] := Operation = Ord(tkConst);
+      Routines[Current].ParamUntyped[Count] := ParamIsUntyped;
+      Routines[Current].ParamReadOnly[Count] :=
+        (not ParamIsUntyped) and (Operation = Ord(tkConst));
       Routines[Current].ParameterDesc[Count] := D;
       Inc(Routines[Current].ParameterCount);
       Part := Tree^.Nodes[Part].NextSibling;
@@ -10805,6 +10837,7 @@ begin
   for I := Count to Count + Open - 1 do
   begin
     Routines[Current].ByReference[I] := False;
+    Routines[Current].ParamUntyped[I] := False;
     Routines[Current].ParamReadOnly[I] := True;
     Routines[Current].ParameterDesc[I] := Ord(ttLongInt);
   end;
@@ -10984,6 +11017,20 @@ begin
   begin
     Operation := Tree^.Nodes[Part].OperatorCode;
     TypeNode := Tree^.Nodes[Part].LastChild;
+    if Tree^.Nodes[Part].Value = KISTOCHKA_PARAM_UNTYPED then
+    begin
+      { Нетипізований var-параметр асемблерної підпрограми: у тілі лише
+        регістри, тож локального символу немає, а лічильник параметрів
+        мусить збігатися з заголовком. }
+      Body := Tree^.Nodes[Part].FirstChild;
+      while Body >= 0 do
+      begin
+        Inc(Count);
+        Body := Tree^.Nodes[Body].NextSibling;
+      end;
+      Part := Tree^.Nodes[Part].NextSibling;
+      Continue;
+    end;
     if (Tree^.Nodes[TypeNode].Kind = akArrayType) and
        (Tree^.Nodes[TypeNode].Value = KISTOCHKA_ARRAY_OPEN) then
       D := OpenArrayDesc(TypeNode)
@@ -11095,11 +11142,13 @@ begin
     if Routines[Current].ParameterCount > 6 then
       Fail(ceUnsupported, Node);
     for I := 0 to Routines[Current].ParameterCount - 1 do
-      { var/out під cdecl - це вказівник у тому самому регістрі System V. }
-      if not (Routines[Current].ByReference[I] and Routines[Current].IsCdecl) and
-         (Routines[Current].ByReference[I] or
-          not (Descs[Routines[Current].ParameterDesc[I]].Kind in
-               [dkScalar, dkEnum, dkPointer])) then
+      { var/out (і нетипізований var) - це вказівник у тому самому регістрі
+        System V: викликач кладе адресу, як FPC (`InvEptSingle(var
+        Descriptor)` у wsm.vmx.pas). Решта - скаляри, переліки й вказівники
+        за значенням. }
+      if not Routines[Current].ByReference[I] and
+         not (Descs[Routines[Current].ParameterDesc[I]].Kind in
+              [dkScalar, dkEnum, dkPointer]) then
         Fail(ceUnsupported, Node);
     if FrameSlots > Ord(Routines[Current].IsFunction) then
       Fail(ceUnsupported, Node);

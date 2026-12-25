@@ -303,6 +303,21 @@ begin
     SayDec(Hid.Devices[I].Slot);
     Say(' kind=');
     SayKind(Hid.Devices[I].Kind);
+    if Hid.Devices[I].Route <> 0 then
+    begin
+      Say(' route=');        { порти хабів дорогою, по 4 біти на хаб }
+      SayDec(Hid.Devices[I].Route);
+    end;
+    Say(#10);
+  end;
+  for I := 0 to Hid.HubCount - 1 do
+  begin
+    Say('WSM-K6 USB HUB port=');
+    SayDec(Hid.Hubs[I].Path.RootPort);
+    Say(' ports=');
+    SayDec(Hid.Hubs[I].Ports);
+    Say(' speed=');
+    SayDec(Hid.Hubs[I].Path.Speed);
     Say(#10);
   end;
   if Hid.Storage.Port <> 0 then
