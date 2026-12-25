@@ -734,9 +734,19 @@ begin
 end;
 
 { Перше ім'я - за адресою в тексті будь-якого модуля, друге - зсув у тексті
-  поточного. }
+  поточного.
+  SameName - найгарячіша функція кодогенерації: FindOwnRoutine, FindGlobal,
+  FindLocal і пошук полів кличуть її в циклі по всьому списку, тож на одну
+  компіляцію припадає близько 100 тисяч викликів, а більшість з них одразу
+  відсіюється незбігом довжини. FPC 3.2.2 не вбудовував її сам, і кожен такий
+  виклик платив за call, пролог і епілог. Hint inline знімає саме виклик:
+  тіло, порядок перевірок і результат ті самі. Мікровимір GenerateElf на
+  kernel_routines_256 (2000 прогонів у процесі): 658 -> 590 мкс на
+  компіляцію (-10 %). CORPUS_BENCH full_total_median_ns - у межах шуму:
+  харнес додає ~0.5 мс на кожен виклик date, тож 10 % кодогенерації там
+  не видно. }
 function SameName(FirstAddress: PtrInt; FirstLength, SecondOffset,
-  SecondLength: LongInt): Boolean;
+  SecondLength: LongInt): Boolean; inline;
 var
   I: LongInt;
   First: PChar;
