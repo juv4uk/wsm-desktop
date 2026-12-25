@@ -241,8 +241,9 @@ function Pages(Count: PtrUInt): QWord;
 var
   Address: QWord;
 begin
-  Address := 0;
-  if Boot^.AllocatePages(0, TypeLoaderData, Count, Address) <> 0 then
+  { нижче 4 ГіБ: стільки покриває тотожне вікно EPT пробного гостя }
+  Address := $FFFFFFFF;
+  if Boot^.AllocatePages(1, TypeLoaderData, Count, Address) <> 0 then
     Halt_('WSM-LOADER FAIL: no memory');
   Zero(PByte(PtrUInt(Address)), Count * PageBytes);
   Result := Address;
@@ -628,6 +629,36 @@ begin
 end;
 {$ENDIF}
 
+{$IFDEF WSM_HYPERVISOR}
+{ Пробний вхід у VMX на залізі: лише за окремим натиском V. }
+function AskVmx: Boolean;
+var
+  Input_: PTextInput;
+  Key: TInputKey;
+  I: LongInt;
+begin
+  Result := False;
+  Input_ := PTextInput(System_^.ConIn);
+  if Input_ = nil then
+    Exit;
+  Input_^.Reset(Input_, 0);
+  Say('VMX TRIAL: press V to enter VMX once. Waiting 10 seconds.');
+  for I := 1 to 100 do
+  begin
+    if Input_^.ReadKeyStroke(Input_, Key) = 0 then
+    begin
+      Result := (Key.Unicode_ = WideChar(Ord('v'))) or (Key.Unicode_ = WideChar(Ord('V')));
+      Break;
+    end;
+    Boot^.Stall(100000);
+  end;
+  if Result then
+    Say('VMX TRIAL: will run. If the screen stops here, power off.')
+  else
+    Say('VMX TRIAL: skipped');
+end;
+{$ENDIF}
+
 { Нова таблиця сторінок, свій GDT і стрибок у ядро. Після зміни CR3 код і стек
   доступні через тотожне вікно. }
 procedure Enter(Cr3Value, GdtPointer, BootInfo, Entry: QWord); ms_abi_default; assembler; nostackframe;
@@ -726,6 +757,10 @@ begin
     Info[$80] := $55;                             { читає wsm.bootinfo }
   CollectDisks(Info);
   WriteZondJournal(Image, Info, Limit, Info[$80] = $55);
+{$IFDEF WSM_HYPERVISOR}
+  if AskVmx then
+    Info[$81] := $56;                             { читає wsm.vmx }
+{$ENDIF}
 {$ENDIF}
   { Ключ мапи міг застаріти: тоді беремо її ще раз. Після першої спроби
     консоллю користуватися вже не можна. }
