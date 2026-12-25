@@ -2768,6 +2768,11 @@ begin
         EditorHandleKey(Wm, vy_events.kPgUp, vy_events.modCtrl, D) and (EditorRunOutputShown = 'р21'));
   EditorHandleKey(Wm, vy_events.kPgDn, vy_events.modCtrl, D);
   Check('редактор: Ctrl+PgDn вертає', EditorRunOutputShown = 'р26');
+  { точки на кнопках [вище] і [нижче] у заголовку панелі при полотні 480x270 }
+  EditorMouseDown(Wm, 390, 209, D);
+  Check('редактор: клік «вище» гортає', EditorRunOutputShown = 'р21');
+  EditorMouseDown(Wm, 444, 209, D);
+  Check('редактор: клік «нижче» вертає', EditorRunOutputShown = 'р26');
   EditorRunStarted(Wm, D);
   Check('редактор: новий запуск починає заново', EditorRunOutputCount = 0);
 end;
