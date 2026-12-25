@@ -39,6 +39,45 @@ type
     Identify: TDiskIdentify;
   end;
 
+type
+  TPciRead = function(This: Pointer; Width, Offset: LongWord; Count: PtrUInt;
+    Buffer: Pointer): TStatus; ms_abi_default;
+  TPciIo = record
+    PollMem, PollIo, MemRead, MemWrite, IoRead, IoWrite: Pointer;
+    PciRead: TPciRead;
+  end;
+  TConnect = function(Controller, Driver, Path: Pointer; Recursive: Byte): TStatus; ms_abi_default;
+
+const
+  GuidPciIo: TGuid_ = (A: $4CF5B200; B: $68B8; C: $4CA5; D: ($9E, $EC, $B2, $3E, $3F, $50, $02, $9A));
+
+{ Прошивка часто піднімає лише той накопичувач, з якого вантажиться. Просимо її
+  під'єднати всі контролери накопичувачів (клас PCI 01h), і тільки їх: екран та
+  консоль лишаються як були. }
+procedure ConnectStorage;
+var
+  Handles: PPointer;
+  Count, I: PtrUInt;
+  Iface: Pointer;
+  Pci: ^TPciIo;
+  ClassReg: LongWord;
+begin
+  Count := 0;
+  Handles := nil;
+  if TLocateHandles(Boot^.LocateHandleBuffer)(2, GuidPciIo, nil, Count, Handles) <> 0 then
+    Exit;
+  for I := 1 to Count do
+  begin
+    Iface := nil;
+    if Boot^.HandleProtocol(Handles[I - 1], GuidPciIo, Iface) <> 0 then
+      Continue;
+    Pci := Iface;
+    ClassReg := 0;
+    if (Pci^.PciRead(Pci, 2, 8, 1, @ClassReg) = 0) and ((ClassReg shr 24) = 1) then
+      TConnect(Boot^.Connect)(Handles[I - 1], nil, nil, 1);
+  end;
+end;
+
 var
   Identify: array[0..4095] of Byte;
 
@@ -107,6 +146,7 @@ var
   N: LongWord;
   At: PByte;
 begin
+  ConnectStorage;
   N := 0;
   Count := 0;
   Handles := nil;
