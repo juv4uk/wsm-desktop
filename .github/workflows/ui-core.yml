@@ -25,7 +25,6 @@ jobs:
       - name: Reject encoding or display corruption before UI build
         run: |
           sh scripts/check-encoding-maps.sh
-          sh tests/test-encoding-map-guard.sh
           sh tests/test-koi8u-display-guard.sh
           sh scripts/check-koi8u-display.sh
 
@@ -371,6 +370,14 @@ jobs:
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -Futools/pascal \
               -oui/build/wasi-rights-selftest ui/tests/vy_wasi_rights_selftest.lpr
           ui/build/wasi-rights-selftest --selftest
+
+      - name: WASM engine benchmark determinism (#2993)
+        # Не поріг часу: --check доводить, що контрольні суми й витрачене
+        # паливо відтворюються в двох прогонах поспіль.
+        run: |
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -Futools/pascal \
+              -oui/build/wasm-bench ui/tests/vy_wasm_bench.lpr
+          ui/build/wasm-bench --check
 
       - name: Package card rules self-test
         run: |

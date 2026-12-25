@@ -261,6 +261,10 @@ type
     { Результат-запис повертається через прихований вказівник }
     ResultByRef: Boolean;
     ByReference: array[0..KISTOCHKA_MAX_PARAMETERS - 1] of Boolean;
+    { Нетипізований var-параметр (`var X` без типу): приймається лише в
+      асемблерній підпрограмі, тож викликач передає адресу будь-якої
+      змінної, а перевірку типу на виклику вимкнено. }
+    ParamUntyped: array[0..KISTOCHKA_MAX_PARAMETERS - 1] of Boolean;
     { Параметр оголошено const: передати далі можна, писати - ні. }
     ParamReadOnly: array[0..KISTOCHKA_MAX_PARAMETERS - 1] of Boolean;
     ParameterDesc: array[0..KISTOCHKA_MAX_PARAMETERS - 1] of LongInt;
@@ -3815,7 +3819,7 @@ end;
   типу, без дужок; для const додатково приймається рядковий літерал, якщо
   параметр - ShortString. }
 procedure ReferenceArgument(Node: TAstNodeId; D: LongInt;
-  AllowReadOnly: Boolean);
+  AllowReadOnly, AnyType: Boolean);
 var
   ArgDesc, Callee, Routine: LongInt;
   Writable: Boolean;
@@ -3917,9 +3921,13 @@ begin
     передається тим самим словом, а розіменування йде за типом параметра.
     `var` лишається точно типовим - там місце змінюють, і підміна типу
     означала б запис не тієї ширини. }
+  { AnyType - нетипізований var-параметр асемблерної підпрограми: він
+    приймає адресу будь-якої змінної, як FPC. Запис у ній робить уже
+    асемблер, тож звіряти розкладку тут нема з чим. }
   if (Failure = ceNone) and
      ((ArgDesc <> D) or ((not Writable) and not AllowReadOnly)) and
-     not (AllowReadOnly and IsPointerDesc(ArgDesc) and IsPointerDesc(D)) then
+     not (AllowReadOnly and IsPointerDesc(ArgDesc) and IsPointerDesc(D)) and
+     not AnyType then
     Fail(ceTypeMismatch, Node);
 end;
 
@@ -4008,12 +4016,15 @@ end;
 
 procedure Invoke(Routine: LongInt; Argument, Node: TAstNodeId);
 var
-  Count, I, OpenCount, D: LongInt;
+  Count, I, OpenCount, D, Index: LongInt;
   ArgNode: TAstNodeId;
   OpenLength: array[0..KISTOCHKA_MAX_PARAMETERS - 1] of Int64;
+  { Звідки взяти приховану довжину відкритого масиву: -1 - стала
+    OpenLength[I], інакше зміщення слота в рамці викликача. }
+  OpenSlot: array[0..KISTOCHKA_MAX_PARAMETERS - 1] of LongInt;
   Writable: Boolean;
   UseVia, UseViaValue, Hidden: Boolean;
-  Via: TSymbol;
+  Via, Symbol: TSymbol;
 begin
   UseVia := ViaActive;
   UseViaValue := ViaValueActive;
@@ -4040,16 +4051,50 @@ begin
       while (ArgNode >= 0) and (Tree^.Nodes[ArgNode].Kind = akExpression) do
         ArgNode := Tree^.Nodes[ArgNode].LastChild;
       Designator(ArgNode, D, Writable);
-      if (Failure = ceNone) and (Descs[D].Kind <> dkArray) then
-        Fail(ceTypeMismatch, Argument);
       if Failure <> ceNone then
         Exit;
-      OpenLength[OpenCount] := Descs[D].Hi - Descs[D].Lo + 1;
+      OpenSlot[OpenCount] := -1;
+      if (D >= 0) and IsOpenArrayDesc[D] then
+      begin
+        { Відкритий масив, що сам прийшов параметром: `ImplFormat(Fmt, Args)`
+          з `Args: array of string`. У рамці лежить вказівник на дані, а
+          довжина - в окремому прихованому слоті тієї ж рамки. Тож
+          розіменовуємо слот і передаємо далі ту саму довжину: у вказівника
+          немає ні Hi, ні Lo, і стара перевірка dkArray відмовляла
+          ceTypeMismatch (стіна ui/src/vy_os.pas:407). }
+        FillChar(Symbol, SizeOf(Symbol), 0);
+        if (ArgNode >= 0) and (Tree^.Nodes[ArgNode].Kind = akIdentifier) and
+           FindSymbol(ArgNode, Symbol) and (Current >= 0) then
+          Index := Routines[Current].ParameterCount - 1 -
+            ((Symbol.Displacement - 16) div 8)
+        else
+          Index := -1;
+        if (Index < 0) or (Index >= Routines[Current].ParameterCount) or
+           (Routines[Current].HiddenOf[Index] < 0) then
+        begin
+          Fail(ceTypeMismatch, Argument);
+          Exit;
+        end;
+        EmitLoadAtRax(ttInt64);          { mov rax, [rax]: вказівник на дані }
+        OpenSlot[OpenCount] := 16 + 8 * (Routines[Current].ParameterCount - 1 -
+          Routines[Current].HiddenOf[Index]);
+        OpenLength[OpenCount] := 0;
+      end
+      else
+      begin
+        if Descs[D].Kind <> dkArray then
+        begin
+          Fail(ceTypeMismatch, Argument);
+          Exit;
+        end;
+        OpenLength[OpenCount] := Descs[D].Hi - Descs[D].Lo + 1;
+      end;
       Inc(OpenCount);
     end
     else if Routines[Routine].ByReference[Count] then
       ReferenceArgument(Argument, Routines[Routine].ParameterDesc[Count],
-        Routines[Routine].ParamReadOnly[Count])
+        Routines[Routine].ParamReadOnly[Count],
+        Routines[Routine].ParamUntyped[Count])
     else
       ExpressionForDesc(Argument, Routines[Routine].ParameterDesc[Count]);
     Emit($50);                           { push rax }
@@ -4060,7 +4105,10 @@ begin
     Fail(ceTypeMismatch, Node);
   for I := 0 to OpenCount - 1 do
   begin
-    LoadImmediate(0, OpenLength[I]);
+    if OpenSlot[I] >= 0 then
+      EmitLoad(ttInt64, plFrame, OpenSlot[I], 0)
+    else
+      LoadImmediate(0, OpenLength[I]);
     Emit($50);                           { push rax: прихована довжина }
   end;
   if Routines[Routine].IsAsm then
@@ -6459,11 +6507,13 @@ begin
 
   { Length: довжина ShortString - байт [0] блока, довжина AnsiString і
     динамічного масиву - заголовок [ptr-8] за вказівником на дані (nil - 0).
-    Джерело вказівника буває трьох видів: змінна-символ (akIdentifier),
-    елемент масиву (`Length(M[K])`, akIndexExpression) і будь-що інше, що
-    Expression лишає в rax (результат виклику, конкатенація, поле запису -
-    `Length(S.Items)` у `ui/src/vy_os.pas`). HeaderLen означає "довжина вже
-    в rax із заголовка"; байт [0] читає лише ShortString. }
+    Джерело вказівника буває чотирьох видів: змінна-символ (akIdentifier),
+    елемент масиву (`Length(M[K])`, akIndexExpression), поле запису чи
+    розіменований вказівник (`Length(R.Name)`, `Length(P^.Items)`,
+    akFieldExpression/akDereferenceExpression) і будь-що інше, що
+    Expression лишає в rax (результат виклику, конкатенація). HeaderLen
+    означає "довжина вже в rax із заголовка"; байт [0] читає лише
+    ShortString. }
   if NameIs(Callee, 'length') then
   begin
     Inner := Argument;
@@ -6519,10 +6569,38 @@ begin
         Exit;
       end;
     end
+    else if (Inner >= 0) and
+       (Tree^.Nodes[Inner].Kind in [akFieldExpression, akDereferenceExpression]) then
+    begin
+      { Поле запису й розіменований вказівник: `Length(R.Name)`,
+        `Length(P^.Name)`. Символу в такого вузла немає (FindSymbol його не
+        бачить), а Expression на полі-рядку не дає ні ecP, ні ShortString,
+        тож раніше Length поля відмовляв ceTypeMismatch (стіна
+        kernel/wsm_ahci.pas:679 `Length(D.Model)`). Дескриптор поля дає
+        DesignatorDesc, адресу - Designator, а далі все те саме, що для
+        змінної: байт [0] у ShortString, заголовок [ptr-8] в AnsiString і
+        в динамічного масиву. }
+      D := DesignatorDesc(Inner);
+      HeaderLen := (D >= 0) and (IsAnsiDesc(D) or IsDynArrayDesc[D]);
+      if (D < 0) or (not Descs[D].ShortStr and not HeaderLen) then
+      begin
+        Fail(ceUnsupported, Node);
+        Exit;
+      end;
+      Designator(Inner, D2, Writable);
+      if HeaderLen and (Failure = ceNone) then
+      begin
+        EmitLoadAtRax(ttInt64);              { mov rax, [rax] }
+        Emit3($48, $85, $C0);                { test rax, rax }
+        NilJump := Jump($0F, $84);           { je NilJump }
+        Emit4($48, $8B, $40, $F8);           { mov rax, [rax-8] }
+        Land(NilJump);
+      end;
+    end
     else
     begin
-      { Результат виклику, конкатенація, поле запису: Expression уже лишає
-        в rax вказівник на дані, тож довжина - у заголовку, як у змінної. }
+      { Результат виклику, конкатенація: Expression уже лишає в rax
+        вказівник на дані, тож довжина - у заголовку, як у змінної. }
       E := Expression(Inner);
       if Failure <> ceNone then
         Exit;
@@ -8677,6 +8755,23 @@ begin
         if Failure <> ceNone then
           Exit;
       end
+      else if Descs[Routines[Current].ResultDesc].ShortStr then
+      begin
+        { Exit(S) і Exit('літерал') для результату-ShortString: блок
+          копіюється в буфер викликача (прихований вказівник у
+          [rbp+16+8*ParameterCount]), як це робить присвоєння ShortString -
+          з обрізанням до місткості типу результату. Доти цей шлях ішов у
+          ExpressionForDesc, який на ShortString-значенні відмовляв
+          ceTypeMismatch (стіна ui/src/vy_disk_view.pas:89 `Exit('0')`). }
+        EmitAddress(plReference, 16 + 8 * Routines[Current].ParameterCount, 0);
+        Emit($50);                     { push rax: буфер результату }
+        EmitStringOperandAddress(ValueNode);
+        if Failure = ceNone then
+        begin
+          Emit($59);                   { pop rcx: адреса призначення }
+          EmitShortStringCopyToDest(Descs[Routines[Current].ResultDesc].Hi);
+        end;
+      end
       else
       begin
         ExpressionForDesc(Argument, Routines[Current].ResultDesc);
@@ -9821,8 +9916,13 @@ begin
       Fail(ceUnsupported, Declaration);
       Exit;
     end;
-    if (InitNode >= 0) and ((Descs[D].Kind = dkArray) or
-       (Descs[D].Kind = dkRecord)) then
+    { Записи, сталі масиви й динамічні масиви ініціалізатором не заповнюються.
+      Обмежений рядок (`string[N]`, ShortString) - заповнюється: його блок
+      рівно 256 байтів, а присвоєння ShortString уже вміє копіювати літерал,
+      тож стартовий thunk робить те саме, що FPC робить із .data. Стіна:
+      ui/src/vy_disk_view.pas:75 `Input: string[DiskViewInputMax] = ''`. }
+    if (InitNode >= 0) and ((Descs[D].Kind = dkRecord) or
+       ((Descs[D].Kind = dkArray) and not Descs[D].ShortStr)) then
     begin
       Fail(ceUnsupported, Declaration);
       Exit;
@@ -9867,9 +9967,28 @@ begin
           end;
           Skip := Jump($E9, 0);
           Start := Size;
-          ExpressionForDesc(InitNode, D);
-          if Failure = ceNone then
-            StoreTo(Symbol);
+          if Descs[D].ShortStr then
+          begin
+            { Обмежений рядок (`Input: string[16] = ''`): адреса глобальної в
+              rax, далі те саме, що робить присвоєння ShortString у
+              AssignGeneral - блок-джерело з пулу й копія з обрізанням до
+              місткості типу. ExpressionForDesc тут відмовляв ceTypeMismatch:
+              він знає AnsiString-літерал, а не ShortString. }
+            EmitAddress(Symbol.Place, Symbol.Displacement, Symbol.Level);
+            Emit($50);                     { push rax: адреса призначення }
+            EmitStringOperandAddress(InitNode);
+            if Failure = ceNone then
+            begin
+              Emit($59);                   { pop rcx: адреса призначення }
+              EmitShortStringCopyToDest(Descs[D].Hi);
+            end;
+          end
+          else
+          begin
+            ExpressionForDesc(InitNode, D);
+            if Failure = ceNone then
+              StoreTo(Symbol);
+          end;
           Emit($C3);                     { ret }
           Land(Skip);
           InitThunk[InitCount] := Start;
@@ -10484,6 +10603,7 @@ var
   D: LongInt;
   IsForwardDecl: Boolean;
   IsCdecl: Boolean;
+  ParamIsUntyped: Boolean;
   ForwardOffset, ForwardLength: LongInt;
 begin
   DeclareRoutineHeader := -1;
@@ -10561,6 +10681,14 @@ begin
   Routines[Current].ResultType := ttNone;
   Routines[Current].ResultDesc := 0;
   Routines[Current].ParameterCount := 0;
+  { Таблиця Routines між модулями й між викликами GenerateElfModules не
+    чиститься, а ResultByRef ставила лише гілка функції. Процедура в слоті,
+    де раніше лежала функція з результатом-записом (або ShortString) з
+    іншого модуля, успадковувала True і відмовляла ceUnsupported на
+    перевірці cdecl - хоч у неї немає результату взагалі. Саме так звіт
+    корпусу показував `wsm.kernel_irq.pas:27` ceUnsupported для
+    `wsm.kernel_input.pas` після `wsm.kernel_hw.pas`. }
+  Routines[Current].ResultByRef := False;
   { stdcall і export лишаються відмовою: це інший ABI або манґлінг імен.
     cdecl розбираємо нижче, коли вже відомий підпис. }
   IsCdecl := (Tree^.Nodes[Node].Value and KISTOCHKA_ROUTINE_CDECL) <> 0;
@@ -10615,20 +10743,32 @@ begin
   Child := Tree^.Nodes[Name].NextSibling;
   while (Child >= 0) and (Tree^.Nodes[Child].Kind = akParameter) do
   begin
-    if Tree^.Nodes[Child].Value = KISTOCHKA_PARAM_UNTYPED then
-    begin
-      Fail(ceUnsupported, Child);       { нетипізований параметр }
-      Exit;
-    end;
+    ParamIsUntyped := Tree^.Nodes[Child].Value = KISTOCHKA_PARAM_UNTYPED;
     Operation := Tree^.Nodes[Child].OperatorCode;
     { out діє як var: передача за посиланням, без перевірки початкового значення. }
     if Operation = Ord(tkOut) then
       Operation := Ord(tkVar);
     TypeNode := Tree^.Nodes[Child].LastChild;
-    { Відкритий масив у параметрі: будь-який режим (значення, const, var,
-      out) означає те саме, що й у FPC - передається вказівник на дані
-      викликача, тож окремої семантики немає. }
-    if (Tree^.Nodes[TypeNode].Kind = akArrayType) and
+    if ParamIsUntyped then
+    begin
+      { Нетипізований var-параметр приймаємо лише в асемблерній підпрограмі:
+        там ім'я параметра - регістр, а тип не потрібен, бо викликач передає
+        саму адресу в регістрі System V (FPC 3.2.2: `mov rax, rdi` повертає
+        @X). У звичайній підпрограмі нетипізований параметр - і далі
+        відмова: його тіло мусило б знати розкладку. }
+      if (not HasAsmBody(Node)) or (Operation <> Ord(tkVar)) then
+      begin
+        Fail(ceUnsupported, Child);
+        Exit;
+      end;
+      D := PointerTo(-1, Child);
+      if D < 0 then
+        Exit;
+      { У нетипізованого параметра остання дитина - саме ім'я, а не тип, тож
+        цикл імен нижче мусить дійти до кінця списку, а не до LastChild. }
+      TypeNode := -1;
+    end
+    else if (Tree^.Nodes[TypeNode].Kind = akArrayType) and
        (Tree^.Nodes[TypeNode].Value = KISTOCHKA_ARRAY_OPEN) then
     begin
       D := OpenArrayDesc(TypeNode);
@@ -10660,11 +10800,13 @@ begin
         Fail(ceTooLarge, Part);
         Exit;
       end;
-      Routines[Current].ByReference[Count] :=
+      Routines[Current].ByReference[Count] := ParamIsUntyped or
         (Operation = Ord(tkVar)) or
         ((Operation = Ord(tkConst)) and
          (Descs[D].Kind in [dkArray, dkRecord]));
-      Routines[Current].ParamReadOnly[Count] := Operation = Ord(tkConst);
+      Routines[Current].ParamUntyped[Count] := ParamIsUntyped;
+      Routines[Current].ParamReadOnly[Count] :=
+        (not ParamIsUntyped) and (Operation = Ord(tkConst));
       Routines[Current].ParameterDesc[Count] := D;
       Inc(Routines[Current].ParameterCount);
       Part := Tree^.Nodes[Part].NextSibling;
@@ -10695,6 +10837,7 @@ begin
   for I := Count to Count + Open - 1 do
   begin
     Routines[Current].ByReference[I] := False;
+    Routines[Current].ParamUntyped[I] := False;
     Routines[Current].ParamReadOnly[I] := True;
     Routines[Current].ParameterDesc[I] := Ord(ttLongInt);
   end;
@@ -10874,6 +11017,20 @@ begin
   begin
     Operation := Tree^.Nodes[Part].OperatorCode;
     TypeNode := Tree^.Nodes[Part].LastChild;
+    if Tree^.Nodes[Part].Value = KISTOCHKA_PARAM_UNTYPED then
+    begin
+      { Нетипізований var-параметр асемблерної підпрограми: у тілі лише
+        регістри, тож локального символу немає, а лічильник параметрів
+        мусить збігатися з заголовком. }
+      Body := Tree^.Nodes[Part].FirstChild;
+      while Body >= 0 do
+      begin
+        Inc(Count);
+        Body := Tree^.Nodes[Body].NextSibling;
+      end;
+      Part := Tree^.Nodes[Part].NextSibling;
+      Continue;
+    end;
     if (Tree^.Nodes[TypeNode].Kind = akArrayType) and
        (Tree^.Nodes[TypeNode].Value = KISTOCHKA_ARRAY_OPEN) then
       D := OpenArrayDesc(TypeNode)
@@ -10985,11 +11142,13 @@ begin
     if Routines[Current].ParameterCount > 6 then
       Fail(ceUnsupported, Node);
     for I := 0 to Routines[Current].ParameterCount - 1 do
-      { var/out під cdecl - це вказівник у тому самому регістрі System V. }
-      if not (Routines[Current].ByReference[I] and Routines[Current].IsCdecl) and
-         (Routines[Current].ByReference[I] or
-          not (Descs[Routines[Current].ParameterDesc[I]].Kind in
-               [dkScalar, dkEnum, dkPointer])) then
+      { var/out (і нетипізований var) - це вказівник у тому самому регістрі
+        System V: викликач кладе адресу, як FPC (`InvEptSingle(var
+        Descriptor)` у wsm.vmx.pas). Решта - скаляри, переліки й вказівники
+        за значенням. }
+      if not Routines[Current].ByReference[I] and
+         not (Descs[Routines[Current].ParameterDesc[I]].Kind in
+              [dkScalar, dkEnum, dkPointer]) then
         Fail(ceUnsupported, Node);
     if FrameSlots > Ord(Routines[Current].IsFunction) then
       Fail(ceUnsupported, Node);
