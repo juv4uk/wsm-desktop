@@ -199,6 +199,43 @@ begin
       end;
 end;
 
+procedure JournalScreen;
+type
+  PGop = ^TGop;
+var
+  Iface: Pointer;
+  G: PGop;
+  Info: PModeInfo;
+  InfoSize: PtrUInt;
+  Number, W, H: LongWord;
+begin
+  Iface := nil;
+  if Boot^.LocateProtocol(GuidGop, nil, Iface) <> 0 then
+    Exit;
+  G := PGop(Iface);
+  J('екран: ');
+  JNum(G^.Mode^.Info^.Width, 10, 1); J('x'); JNum(G^.Mode^.Info^.Height, 10, 1);
+  J(', EDID монітора: ');
+  if NativeSize(W, H) then
+  begin
+    JNum(W, 10, 1); J('x'); JNum(H, 10, 1);
+  end
+  else
+    J('немає');
+  J(#13#10'режими прошивки:');
+  Number := 0;
+  while Number < G^.Mode^.MaxMode do
+  begin
+    Info := nil;
+    if (G^.QueryMode(Iface, Number, InfoSize, Info) = 0) and (Info <> nil) then
+    begin
+      J(' '); JNum(Info^.Width, 10, 1); J('x'); JNum(Info^.Height, 10, 1);
+    end;
+    Inc(Number);
+  end;
+  J(#13#10);
+end;
+
 procedure JournalMe;
 const
   Offsets: array[0..5] of LongWord = ($40, $48, $60, $64, $68, $6C);
@@ -339,6 +376,7 @@ begin
   JNum(MemoryTop shr 20, 10, 1);
   J(' МіБ'#13#10);
   JournalPci;
+  JournalScreen;
   JournalMe;
   J(#13#10);
   case JournalSave(Image) of
