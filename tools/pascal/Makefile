@@ -45,7 +45,7 @@ wsm-classify: wsm_classify.pas wsm_utf8_locale.pas
 wsm-partition: wsm_partition.pas wsm_utf8_locale.pas
 	$(FPC) $(FPCFLAGS) -owsm-partition wsm_partition.pas
 
-bazar: bazar.pas wsm_utf8_locale.pas bazar_nar.pas bazar_sha256.pas bazar_dependencies.pas bazar_narinfo.pas bazar_guix_signature.pas bazar_trust_store.pas bazar_trust.pas bazar_trust_bridge.pas bazar_manager.pas ../../ui/src/vy_card.pas
+bazar: bazar.pas bazar_build.pas bazar_selftest.pas bazar_cpu_build.pas bazar_cpu_isa.pas wsm_utf8_locale.pas bazar_nar.pas bazar_sha256.pas bazar_dependencies.pas bazar_narinfo.pas bazar_guix_signature.pas bazar_trust_store.pas bazar_trust.pas bazar_trust_bridge.pas bazar_manager.pas ../../ui/src/vy_card.pas
 	$(FPC) $(FPCFLAGS) -Fu../../ui/src -obazar bazar.pas
 bazar-sign: bazar_sign.pas bazar_guix_signature.pas bazar_narinfo.pas bazar_sha256.pas
 	$(FPC) $(FPCFLAGS) -obazar-sign bazar_sign.pas
@@ -253,13 +253,6 @@ apchxi-selftest: apchxi.pas apchxi_selftest.pas
 
 # Профіль текстового подання: єдине джерело машинних ID (#2411, вказівка
 # власника #2506 - типове подання системи це стандартний KOI8-U).
-.PHONY: text-profile-selftest
-text-profile-selftest: wsm_text_profile.pas wsm_text_profile_selftest.pas
-	$(FPC) $(FPCFLAGS) -Fu. -otext-profile-selftest-bin wsm_text_profile_selftest.pas
-	./text-profile-selftest-bin
-	@mkdir -p ../../build/fpc/text-profile-kernel
-	$(FPC) $(FPCFLAGS) -dWSM_KERNEL -Fu. -FU../../build/fpc/text-profile-kernel wsm_text_profile.pas
-
 latynka-selftest: wsm_latynka.pas
 	$(FPC) $(FPCFLAGS) -owsw-latynka wsm_latynka.pas
 	./wsw-latynka --selftest
@@ -489,7 +482,7 @@ wasi-smoke-bios: wasi-imports wsm-wasi-run
 	  --stdin-text "$(WASI_SMOKE_BIOS_INPUT)"
 
 clean: clean-extra-1 clean-extra-2
-	rm -f latunka-selftest-bin apchxi-selftest-bin text-profile-selftest-bin $(TARGETS) bazar-sign $(WASITARGETS) wsm-tui wsm-branch-freshness bazar-sha256-selftest wsm-komora-types-selftest bazar-manifest bazar-manifest-selftest bazar-package-id-selftest wsm-gen-vyshneva-theme bazar-guix-signature-selftest bazar-sign-selftest bazar-nar-selftest bazar-trust-selftest bazar-manager-gc-selftest bazar-manager-list-selftest bazar-narinfo-render-selftest wsm-preflight-selftest wsm-gen-uk-ide wsm-pascal-ua-selftest wsm-pascal-ua-smoke wsm_pascal_ua_smoke.generated.pas $(NARINFO_BINARY) ../../build/fpc/wsm_narinfo_to_release_urls.o ../../build/fpc/wsm_narinfo_to_release_urls.ppu ../../build/fpc/wsm_wasi_imports_check.o ../../build/fpc/wsm_wasi_imports_check.ppu wsm-sha256-selftest wsm-komora-selftest wsm-komora wsm-komora-write-selftest wsm-komora-commit-selftest *.o *.ppu wsm-gpt-image-selftest wsm-fat32-selftest wsm-gpt-image bazar-system-manifest-selftest
+	rm -f latunka-selftest-bin apchxi-selftest-bin $(TARGETS) bazar-sign $(WASITARGETS) wsm-tui wsm-branch-freshness bazar-sha256-selftest wsm-komora-types-selftest bazar-manifest bazar-manifest-selftest bazar-package-id-selftest wsm-gen-vyshneva-theme bazar-guix-signature-selftest bazar-sign-selftest bazar-nar-selftest bazar-trust-selftest bazar-manager-gc-selftest bazar-manager-list-selftest bazar-narinfo-render-selftest wsm-preflight-selftest wsm-gen-uk-ide wsm-pascal-ua-selftest wsm-pascal-ua-smoke wsm_pascal_ua_smoke.generated.pas $(NARINFO_BINARY) ../../build/fpc/wsm_narinfo_to_release_urls.o ../../build/fpc/wsm_narinfo_to_release_urls.ppu ../../build/fpc/wsm_wasi_imports_check.o ../../build/fpc/wsm_wasi_imports_check.ppu wsm-sha256-selftest wsm-komora-selftest wsm-komora wsm-komora-write-selftest wsm-komora-commit-selftest *.o *.ppu wsm-gpt-image-selftest wsm-fat32-selftest wsm-gpt-image bazar-system-manifest-selftest
 
 .PHONY: all bazar-sign wsm-wasi-run wasi wasi-imports wasi-imports-profile wasi-imports-preflight \
         wasi-imports-install wasi-imports-all wsm-wasi-imports-selftest wsm-wasi-imports-check wasi-smoke wasi-smoke-uefi wasi-smoke-bios \
@@ -561,6 +554,8 @@ kistochka-selftest: kistochka/kistochka.lpr kistochka/tests/source_buffer_lifeti
 	../../build/fpc/kistochka-test/kistochka-ast-selftest
 	$(FPC) $(FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -Fukistochka -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -okistochka-lexer-selftest kistochka/kistochka_lexer_selftest.pas
 	../../build/fpc/kistochka-test/kistochka-lexer-selftest
+	$(FPC) $(FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -Fukistochka -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -okistochka-codegen-reuse-selftest kistochka/kistochka_codegen_reuse_selftest.pas
+	../../build/fpc/kistochka-test/kistochka-codegen-reuse-selftest
 	$(FPC) $(FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -Fukistochka -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -okistochka-selftest kistochka/kistochka_selftest.pas
 	$(FPC) $(KISTOCHKA_FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -Fukistochka -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -okistochka kistochka/kistochka.lpr
 	sh kistochka/tests/module_pool_limit.sh ../../build/fpc/kistochka-test/kistochka

@@ -183,6 +183,32 @@ begin
   T := WasmInvoke(Inst, WasmFindExport(Inst.M, 'add'), [1], R, Has);
   Check('виклик з хибною кількістю аргументів: wtIndex', T = wtIndex);
 
+  { Прямий виклик короткої leaf-функції: той самий шаблон, що й у ModCalls бенчмарка. }
+  Err := Boot('01 06 01 60 01 7F 01 7F 03 03 02 00 00 ' +
+    '07 07 01 03 72 75 6E 00 01 ' +
+    '0A 10 02 07 00 20 00 41 01 6A 0B 06 00 20 00 10 00 0B', 1000);
+  Check('direct leaf add: модуль створено', Err = '');
+  T := Run1('run', 41, R);
+  Check('direct leaf add: 41+1=42', (T = wtNone) and (R = 42));
+  T := Run1('run', $FFFFFFFF, R);
+  Check('direct leaf add: обгортання за 32 біти', (T = wtNone) and (R = 0));
+
+  { Вісім одиниць палива вистачають рівно на wrapper (3) і leaf (4). }
+  Err := Boot('01 06 01 60 01 7F 01 7F 03 03 02 00 00 ' +
+    '07 07 01 03 72 75 6E 00 01 ' +
+    '0A 10 02 07 00 20 00 41 01 6A 0B 06 00 20 00 10 00 0B', 8);
+  Check('direct leaf add: точний паливний модуль створено', Err = '');
+  T := Run1('run', 41, R);
+  Check('direct leaf add: точне паливо, лишається 1', (T = wtNone) and (R = 42) and (Inst.Fuel = 1));
+
+  { За чотирьох одиниць на вході в callee повний шлях має зупинитися на нулі. }
+  Err := Boot('01 06 01 60 01 7F 01 7F 03 03 02 00 00 ' +
+    '07 07 01 03 72 75 6E 00 01 ' +
+    '0A 10 02 07 00 20 00 41 01 6A 0B 06 00 20 00 10 00 0B', 6);
+  Check('direct leaf add: обмежений паливний модуль створено', Err = '');
+  T := Run1('run', 41, R);
+  Check('direct leaf add: мале паливо зберігає wtFuel', (T = wtFuel) and (Inst.Fuel = 0));
+
   { fib: рекурсія, if/else з результатом }
   Err := Boot('01 06 01 60 01 7F 01 7F 03 02 01 00 07 07 01 03 66 69 62 00 00 ' +
     '0A 1E 01 1C 00 20 00 41 02 48 04 7F 20 00 05 20 00 41 01 6B 10 00 ' +

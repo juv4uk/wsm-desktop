@@ -1,0 +1,164 @@
+{
+  "schema_version": "1",
+  "id": "2026-12-24-vy-wasm-baseline",
+  "date_utc": "2026-12-24T21:25:00Z",
+  "series": "vy-wasm-bench",
+  "methodology_id": "wasm-bench-repeats-v1",
+  "subject": "vy_wasm",
+  "status": "ok",
+  "commit": "4615b60",
+  "ci": null,
+  "environment": {
+    "runner": "пісочниця проєкту",
+    "arch": "x86_64",
+    "os": "linux",
+    "cpu": "1 vCPU",
+    "virtualization": "container",
+    "frequency_pinned": false,
+    "notes": "Абсолютні числа не порівнювані з іншим залізом; три прогони поспіль, у записі - найкращий час кожного випадку"
+  },
+  "toolchain": {
+    "compiler": "fpc 3.3.1",
+    "compiler_build": "пакет fpc-3.3.1-4720c13-wsm-55fb475",
+    "flags": "-Mobjfpc -Sh -O2; інструмент ui/tests/vy_wasm_bench.lpr"
+  },
+  "workload": {
+    "name": "ui/tests/vy_wasm_bench.lpr: arith, memory, calls, wasi fd_write (1 iovec, 2 iovec, 4096 Б), load, instantiate",
+    "corpus": "модулі зібрано в байтах усередині інструмента (76-183 байти)",
+    "files": 8,
+    "command": "make -C ui wasm-bench; або ui/build/wasm-bench [--check]"
+  },
+  "params": {
+    "repetitions": 3,
+    "aggregation": "best-of-3",
+    "discarded_first_run": false
+  },
+  "results": [
+    {
+      "metric": "arith_ns_per_iteration",
+      "value": 28.0,
+      "unit": "ns",
+      "stat": "best",
+      "state": "measured",
+      "note": "20 x 50000, 13 інструкцій на ітерацію, fuel 13000240"
+    },
+    {
+      "metric": "memory_ns_per_iteration",
+      "value": 60.0,
+      "unit": "ns",
+      "stat": "best",
+      "state": "measured",
+      "note": "20 x 5000, 27 інструкцій на ітерацію, fuel 2700240"
+    },
+    {
+      "metric": "calls_ns_per_iteration",
+      "value": 52.0,
+      "unit": "ns",
+      "stat": "best",
+      "state": "measured",
+      "note": "20 x 50000, 16 інструкцій на ітерацію, fuel 16000240"
+    },
+    {
+      "metric": "ns_per_instruction",
+      "value": 2.15,
+      "unit": "ns",
+      "stat": "derived",
+      "state": "measured",
+      "note": "28 нс / 13 інструкцій в arith; memory дає ту саму ціну"
+    },
+    {
+      "metric": "call_overhead",
+      "value": 18.0,
+      "unit": "ns",
+      "stat": "derived",
+      "state": "partial",
+      "note": "52 нс мінус ~34 нс за 16 інструкцій без виклику; оцінка за двома випадками, не ізольований замір"
+    },
+    {
+      "metric": "wasi_fd_write_1iov",
+      "value": 210.0,
+      "unit": "ns",
+      "stat": "best",
+      "state": "measured",
+      "note": "20 x 5000 викликів, iovec 6 Б"
+    },
+    {
+      "metric": "wasi_fd_write_2iov",
+      "value": 275.0,
+      "unit": "ns",
+      "stat": "best",
+      "state": "measured",
+      "note": "20 x 2000 викликів; другий iovec додає ~65 нс"
+    },
+    {
+      "metric": "wasi_fd_write_4096",
+      "value": 8.3,
+      "unit": "us",
+      "stat": "best",
+      "state": "measured",
+      "note": "4 x 60 викликів, ~2 нс на байт тіла"
+    },
+    {
+      "metric": "load_per_module",
+      "value": 0.75,
+      "unit": "us",
+      "stat": "best",
+      "state": "partial",
+      "note": "2000 розборів за 1-2 мс; роздільна здатність годинника 1 мс"
+    },
+    {
+      "metric": "instantiate_per_module",
+      "value": 1.0,
+      "unit": "us",
+      "stat": "best",
+      "state": "partial",
+      "note": "2000 екземплярів за 2 мс; модуль 76 Б"
+    },
+    {
+      "metric": "native_arith_ns_per_iteration",
+      "value": 0.28,
+      "unit": "ns",
+      "stat": "best",
+      "state": "measured",
+      "note": "нативний FPC, 2000 x 50000 = 100 млн ітерацій за 28 мс"
+    },
+    {
+      "metric": "ratio_wasm_over_native_arith",
+      "value": 100.0,
+      "unit": "x",
+      "stat": "ratio",
+      "state": "measured",
+      "note": "орієнтир, не тотожність машинних інструкцій"
+    }
+  ],
+  "quality": {
+    "files_total": 8,
+    "files_accepted": null,
+    "files_stable": null,
+    "rejected": [],
+    "noise": "±2 мс на випадок між трьома прогонами"
+  },
+  "comparability": {
+    "comparable_with": [],
+    "not_comparable_reason": "Перший запис серії vy-wasm-bench; порівнювати можна лише з наступними записами тієї самої методики"
+  },
+  "raw": {
+    "path": "docs/benchmarks/2026-12-24-vy-wasm-bench-raw.txt",
+    "sha256": "d1d93be9c76c521e287d70bbad9c9a7b64869132a46226aadc86ac04f7870ade",
+    "facts": {
+      "runs": "3",
+      "digest": "0268DDE5",
+      "checks": "11",
+      "failures": "0"
+    }
+  },
+  "provenance": {
+    "reconstructed": false,
+    "source_paths": [
+      "docs/benchmarks/2026-12-24-vy-wasm-bench.md",
+      "docs/benchmarks/2026-12-24-vy-wasm-bench-raw.txt"
+    ],
+    "confidence": "high",
+    "notes": "Сирі логи трьох прогонів збережено як є; числа в записі - найкращий час кожного випадку з них"
+  }
+}
