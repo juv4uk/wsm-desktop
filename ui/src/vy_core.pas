@@ -91,6 +91,7 @@ begin
           WmMenuHover(Wm, E.X, E.Y, Damage);
           WmPointerMove(Wm, E.X, E.Y, Damage);
           EditorMouseMove(Wm, E.X, E.Y, Damage);
+        FmPointerMove(Wm, E.X, E.Y, Damage);
         end;
       end;
     evMouseMenu:
@@ -114,6 +115,7 @@ begin
         WmPointerDown(Wm, E.X, E.Y, Damage);
         WmDialogClick(Wm, E.X, E.Y, Damage);
         EditorMouseDown(Wm, E.X, E.Y, Damage);
+        FmPointerDown(Wm, E.X, E.Y, E.Kind = evMouseDouble, Damage);
         if E.Kind = evMouseDouble then
         begin
           WmPointerDouble(Wm, E.X, E.Y, Damage);
@@ -135,6 +137,7 @@ begin
     evMouseUp:
       begin
         EditorMouseUp;
+        FmPointerUp(Wm, E.X, E.Y, Damage);
         if Wm.StarOpen then
       begin
         WmStarRelease(Wm, Damage);
@@ -247,6 +250,7 @@ begin
   WmPowerTake(Wm, Damage);
   WmServicesTake(Wm, Damage);
   WmSystemTake(Wm, Damage);
+  WmHardwareTake(Wm, Damage);
   WmDedicationTake(Wm, Damage);
   WmWishTake(Wm, Damage);
   WmFmTake(Wm, Damage);

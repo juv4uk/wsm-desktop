@@ -79,9 +79,12 @@
 #   kistochka.lpr(227,12) `Exit(Copy(Path, 1, K))` знята. Наступна стіна:
 #   ceUnknownName, kistochka.lpr(327,3): `GetMem(Buffer, MaxSourceBytes + 2)`
 #   - вбудовані керування пам'яттю (GetMem/FreeMem/ReallocMem).
+# 2026-12-25: додано kistochka_codegen_reuse_selftest.pas (самотест
+#   повторного виклику GenerateElfModules в одному процесі) - Кісточка
+#   розбирає й збирає його сама, тож межа 17 -> 18 на обох числах.
 driver=1
-parse=17
-codegen=17
+parse=18
+codegen=18
 #
 # Замикання uses від kistochka.lpr (обчислено з самого файла): саме ці
 # модулі - стіна самозбірки, решта (самотести, звіти) показується окремо.

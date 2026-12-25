@@ -198,6 +198,9 @@ type
     WishNext: LongInt;     { яке слово буде наступним }
     StarEyeOn: LongInt;    { око під вказівником: 0, seLeft, seRight }
     SysDlg: TDialog;
+    HwId: LongInt;          { Id вікна "Залізо" або 0 }
+    HwPage: LongInt;        { сторінка переліку, з нуля }
+    HwDlg: TDialog;
     SysRoot: string;        { корінь, з якого читається система Guix (ADR 0027); '' у живій системі }
     DashDlg: TDialog;
     StartUs: Int64;         { коли система запущена (годинник кадрів), для часу роботи }
@@ -249,6 +252,8 @@ type
     FmId: LongInt;        { Id діалогу Командера (підтвердження або нова тека) або 0 }
     FmDlg: TDialog;
     FmTarget: TCommander; { чий це діалог }
+    FmDragId: LongInt;    { вікно Командера, з якого тягнуть; 0 - не тягнуть }
+    FmDragPanel, FmDragIdx, FmDragX, FmDragY: LongInt;
     FmMode: LongInt;      { 1 підтвердження дії, 2 назва нової теки }
     QuitRequested: Boolean;   { стандартна команда "вийти": цикл показу завершується чисто }
     MenuName: array[0..MenuTitles - 1] of string[31];   { порожні: малюються риски }
@@ -362,6 +367,11 @@ procedure WmServicesTake(var Wm: TWm; var Damage: TRegion);
 procedure WmSystemOpen(var Wm: TWm; var Damage: TRegion);
 procedure WmSystemShow(var Wm: TWm; const Info: TSysInfo; const Err: string; var Damage: TRegion);
 procedure WmSystemTake(var Wm: TWm; var Damage: TRegion);
+{ Вікно "Залізо": на чому завантажилась система. Рядки дає ядро (OsHardwareLine),
+  по HwRowsPerPage на сторінку, щоб перелік читався й гортався самою клавіатурою. }
+procedure WmHardwareOpen(var Wm: TWm; var Damage: TRegion);
+procedure WmHardwareTake(var Wm: TWm; var Damage: TRegion);
+function WmHardwarePages: LongInt;
 procedure WmDashOpen(var Wm: TWm; var Damage: TRegion);
 procedure WmDashTake(var Wm: TWm; var Damage: TRegion);
 { Час роботи словами: "3 год 5 хв", "12 хв 4 с", "7 с". }
@@ -433,6 +443,11 @@ procedure WmIconsStore(var Wm: TWm);
 function WmIconRect(const Wm: TWm; I: LongInt): TRect;
 { Яка іконка під точкою (X, Y); -1, якщо там нічого або зверху вікно, стрічка чи док. }
 function WmIconAt(const Wm: TWm; X, Y: LongInt): LongInt;
+{ Миша у Командері: клік вибирає, подвійний клік відчиняє теку, перетягування
+  на теку чи другу панель просить перемістити (з підтвердженням). }
+procedure FmPointerDown(var Wm: TWm; X, Y: LongInt; Double: Boolean; var Damage: TRegion);
+procedure FmPointerMove(var Wm: TWm; X, Y: LongInt; var Damage: TRegion);
+procedure FmPointerUp(var Wm: TWm; X, Y: LongInt; var Damage: TRegion);
 { Картки встановлених пакетів із /bazar; лише читання. }
 procedure WmDeskPackagesLoad(var Wm: TWm; Fs: TFs; const Root: string);
 function WmDeskPackageRect(const Wm: TWm; I: LongInt): TRect;
@@ -632,6 +647,8 @@ begin
   Wm.SvcSocket := ShSocketPath;
   {$ENDIF}
   Wm.SysId := 0;
+  Wm.HwId := 0;
+  Wm.HwPage := 0;
   Wm.AboutId := 0;
   Wm.AboutPicked := 0;
   Wm.DedicationId := 0;
@@ -1799,6 +1816,12 @@ begin
       DlgListAdd(Wm.SysDlg, L, FitBytes(S, 44));
       Inc(Result);
     end;
+  for I := 0 to OsFirmwareLines - 1 do
+    if OsFirmwareLine(I, S) then
+    begin
+      DlgListAdd(Wm.SysDlg, L, FitBytes(S, 44));
+      Inc(Result);
+    end;
 end;
 
 procedure WmSystemShow(var Wm: TWm; const Info: TSysInfo; const Err: string; var Damage: TRegion);
@@ -1868,6 +1891,7 @@ begin
   DlgLabel(Wm.SysDlg, 8, 136, B);
   DlgButton(Wm.SysDlg, 8, 150, 72, 'Оновити', 1, True);
   DlgButton(Wm.SysDlg, 86, 150, 72, 'Закрити', 2, False);
+  DlgButton(Wm.SysDlg, 164, 150, 72, 'Залізо', 5, False);
   { Живлення керується з самої системи; там, де ядро його не дає, кнопок нема. }
   Power := OsPowerCapability;
   H := 174;
@@ -1907,6 +1931,7 @@ begin
   case DlgTakeResult(Wm.SysDlg) of
     3: OsPowerExecute(osPowerShutdown, Msg);
     4: OsPowerExecute(osPowerReboot, Msg);
+    5: WmHardwareOpen(Wm, Damage);
     1:
       begin
         RemoveWindow(Wm, I, Damage);          { перечитати файли }
@@ -1917,6 +1942,91 @@ begin
       begin
         RemoveWindow(Wm, I, Damage);
         Wm.SysId := 0;
+      end;
+  end;
+end;
+
+const
+  HwRowsPerPage = 12;
+  HwLinesMax = 256;          { запобіжник, якщо хук ніколи не скаже "кінець" }
+
+function HwLineCount: LongInt;
+var
+  S: string;
+begin
+  Result := 0;
+  while (Result < HwLinesMax) and OsHardwareLine(Result, S) do
+    Inc(Result);
+end;
+
+function WmHardwarePages: LongInt;
+begin
+  Result := (HwLineCount + HwRowsPerPage - 1) div HwRowsPerPage;
+  if Result < 1 then
+    Result := 1;
+end;
+
+procedure HwShow(var Wm: TWm; var Damage: TRegion);
+var
+  L, I, Pages: LongInt;
+  S: string;
+begin
+  Pages := WmHardwarePages;
+  if Wm.HwPage >= Pages then
+    Wm.HwPage := Pages - 1;
+  if Wm.HwPage < 0 then
+    Wm.HwPage := 0;
+  DlgInit(Wm.HwDlg);
+  Wm.HwDlg.CancelCmd := 2;
+  DlgLabel(Wm.HwDlg, 8, 6, 'На чому завантажилась «Вишня»');
+  L := DlgList(Wm.HwDlg, 8, 16, 298, 4 + HwRowsPerPage * ListRowH);
+  for I := Wm.HwPage * HwRowsPerPage to (Wm.HwPage + 1) * HwRowsPerPage - 1 do
+    if OsHardwareLine(I, S) then
+      DlgListAdd(Wm.HwDlg, L, S);
+  if HwLineCount = 0 then
+    DlgListAdd(Wm.HwDlg, L, 'Ядро не дало переліку заліза');
+  DlgLabel(Wm.HwDlg, 8, 144, 'Сторінка ' + OsIntToStr(Wm.HwPage + 1) + ' з ' + OsIntToStr(Pages));
+  DlgButton(Wm.HwDlg, 8, 156, 72, 'Далі', 7, True);
+  DlgButton(Wm.HwDlg, 86, 156, 72, 'Назад', 6, False);
+  DlgButton(Wm.HwDlg, 164, 156, 72, 'Закрити', 2, False);
+  OpenDlgWindow(Wm, 314, 180, @Wm.HwDlg, 'Залізо', Wm.HwId, Damage);
+end;
+
+procedure WmHardwareOpen(var Wm: TWm; var Damage: TRegion);
+begin
+  if RaiseIfOpen(Wm, Wm.HwId, Damage) then
+    Exit;
+  Wm.HwPage := 0;
+  HwShow(Wm, Damage);
+end;
+
+procedure WmHardwareTake(var Wm: TWm; var Damage: TRegion);
+var
+  I, Cmd: LongInt;
+begin
+  I := WinIndexById(Wm, Wm.HwId);
+  if I < 0 then
+  begin
+    Wm.HwId := 0;
+    Exit;
+  end;
+  Cmd := DlgTakeResult(Wm.HwDlg);
+  case Cmd of
+    2:
+      begin
+        RemoveWindow(Wm, I, Damage);
+        Wm.HwId := 0;
+      end;
+    6, 7:
+      begin
+        { По колу: з останньої сторінки "Далі" веде на першу. }
+        if Cmd = 7 then
+          Wm.HwPage := (Wm.HwPage + 1) mod WmHardwarePages
+        else
+          Wm.HwPage := (Wm.HwPage + WmHardwarePages - 1) mod WmHardwarePages;
+        RemoveWindow(Wm, I, Damage);
+        Wm.HwId := 0;
+        HwShow(Wm, Damage);
       end;
   end;
 end;
@@ -2918,14 +3028,18 @@ var
   Verb, Where: string;
 begin
   case Fm.Pend.Kind of
-    opCopy: begin Verb := 'Копіювати'; Where := 'У каталог: ' + FmShort(BaseName(Fm.Panel[Fm.Other].Path)); end;
-    opMove:
+    { Тека призначення береться з самої дії: при перетягуванні вона не
+      обов'язково тека другої панелі. У кореня нема імені - показуємо шлях. }
+    opCopy, opMove:
       begin
-        Verb := 'Перемістити';
-        { у кореня нема імені - показуємо сам шлях }
-        Where := 'У каталог: ' + FmShort(BaseName(Fm.Panel[Fm.Other].Path));
-        if Fm.Panel[Fm.Other].Path = '/' then
-          Where := 'У каталог: /';
+        if Fm.Pend.Kind = opCopy then
+          Verb := 'Копіювати'
+        else
+          Verb := 'Перемістити';
+        Where := ParentPath(Fm.Pend.Dst[0]);
+        if Where <> '/' then
+          Where := FmShort(BaseName(Where));
+        Where := 'У каталог: ' + Where;
       end;
     opDelete: begin Verb := 'Видалити'; Where := 'Вони підуть у Кошик'; end;
     opEmptyTrash: begin Verb := 'Спорожнити Кошик'; Where := 'Назавжди, скасувати не можна'; end;
@@ -2952,6 +3066,91 @@ begin
   Wm.FmDlg.Focus := Cancel;      { безпечне значення за замовчуванням }
   if not FmOpenDialog(Wm, Fm, 1, 168, 64, 'Підтвердження', Damage) then
     Fm.Cancel;
+end;
+
+{ Куди в Командері вікна I влучив вказівник. }
+function FmHit(const Wm: TWm; I, X, Y: LongInt; out P, Idx: LongInt): Boolean;
+var
+  Base: LongInt;
+begin
+  if Wm.Win[I].Maxed then
+    Base := Wm.Win[I].Y
+  else
+    Base := Wm.Win[I].Y + TitleH;
+  Result := Wm.Win[I].Fm.Hit(Wm.Win[I].W - 2, Wm.Win[I].Y + Wm.Win[I].H - Base - 1,
+    X - Wm.Win[I].X - 1, Y - Base, P, Idx);
+end;
+
+procedure FmPointerDown(var Wm: TWm; X, Y: LongInt; Double: Boolean; var Damage: TRegion);
+var
+  I, P, Idx: LongInt;
+  Fm: TCommander;
+begin
+  Wm.FmDragId := 0;
+  if (Wm.FmId <> 0) or Wm.Dragging or Wm.Resizing then
+    Exit;
+  I := WmTopAt(Wm, X, Y);
+  if (I < 0) or (Wm.Win[I].Kind <> 8) or (Wm.Win[I].Fm = nil) or
+     not FmHit(Wm, I, X, Y, P, Idx) then
+    Exit;
+  Fm := Wm.Win[I].Fm;
+  Fm.Active := P;
+  if Idx >= 0 then
+  begin
+    Fm.Panel[P].Cursor := Idx;
+    if Double then
+      Fm.Enter(P)
+    else
+    begin
+      Wm.FmDragId := Wm.Win[I].Id;
+      Wm.FmDragPanel := P;
+      Wm.FmDragIdx := Idx;
+      Wm.FmDragX := X;
+      Wm.FmDragY := Y;
+    end;
+  end;
+  RgnAddRect(Damage, WinExtent(Wm.Win[I]));
+end;
+
+procedure FmPointerMove(var Wm: TWm; X, Y: LongInt; var Damage: TRegion);
+var
+  I, P, Idx: LongInt;
+  Fm: TCommander;
+begin
+  if Wm.FmDragId = 0 then
+    Exit;
+  I := WinIndexById(Wm, Wm.FmDragId);
+  if (I < 0) or ((Abs(X - Wm.FmDragX) < 4) and (Abs(Y - Wm.FmDragY) < 4)) then
+    Exit;
+  Fm := Wm.Win[I].Fm;
+  if not (FmHit(Wm, I, X, Y, P, Idx) and
+          Fm.CanDrop(Wm.FmDragPanel, Wm.FmDragIdx, P, Idx)) then
+    P := -1;
+  if (P = Fm.HintPanel) and (Idx = Fm.HintIdx) then
+    Exit;
+  Fm.HintPanel := P;
+  Fm.HintIdx := Idx;
+  RgnAddRect(Damage, WinExtent(Wm.Win[I]));
+end;
+
+procedure FmPointerUp(var Wm: TWm; X, Y: LongInt; var Damage: TRegion);
+var
+  I, P, Idx: LongInt;
+  Fm: TCommander;
+begin
+  if Wm.FmDragId = 0 then
+    Exit;
+  I := WinIndexById(Wm, Wm.FmDragId);
+  Wm.FmDragId := 0;
+  if I < 0 then
+    Exit;
+  Fm := Wm.Win[I].Fm;
+  Fm.HintPanel := -1;
+  RgnAddRect(Damage, WinExtent(Wm.Win[I]));
+  if ((Abs(X - Wm.FmDragX) >= 4) or (Abs(Y - Wm.FmDragY) >= 4)) and
+     FmHit(Wm, I, X, Y, P, Idx) and
+     Fm.RequestDrop(Wm.FmDragPanel, Wm.FmDragIdx, P, Idx) then
+    FmConfirmDialog(Wm, Fm, Damage);
 end;
 
 procedure WmCommanderCmd(var Wm: TWm; Cmd: LongInt; var Damage: TRegion);

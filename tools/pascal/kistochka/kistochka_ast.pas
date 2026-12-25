@@ -26,6 +26,9 @@ const
   KISTOCHKA_ROUTINE_EXPORT = 8;       { public/export name '...': символ для лінкера }
   KISTOCHKA_ROUTINE_PUBLIC_NAME = 64; { public name '...': явне ELF-ім'я }
   KISTOCHKA_ROUTINE_ALIAS = 128;      { [public, alias: '...']: друге ім'я символа }
+  { Value вузла akCompoundStatement у модулі: яка це секція. }
+  KISTOCHKA_SECTION_INITIALIZATION = 1;
+  KISTOCHKA_SECTION_FINALIZATION = 2;
   { Value вузла akParameter: параметр без типу (var X, const X, out X). }
   KISTOCHKA_PARAM_UNTYPED = 1;
   { Value вузла akVariableDeclaration: змінна з export/public name. }
@@ -399,31 +402,50 @@ begin
       NonRootCount := NonRootCount + 1;
 
     { Обхід ланцюжка батьків (пошук циклу) не залежить від порядку вузлів,
-      тож виконується в тому самому проході. }
+      тож виконується в тому самому проході.
+      Швидкий вихід: якщо батько вже позначений 2, його ланцюжок до кореня
+      перевірено, а отже перевірено й ланцюжок I - обидва обходи нижче лише
+      виставили б ParentState[I] := 1, піднялися б до батька зі станом 2,
+      переконалися б, що це не цикл, і виставили б ParentState[I] := 2. Те
+      саме й для кореня (батько = NO_NODE): перший обхід одразу впирається в
+      NO_NODE, другий - позначає I як 2. Тож для обох випадків обходи
+      пропускаємо разом із читанням Arena.Nodes[батько].Parent - випадковим
+      звертанням в арену на 3 МБ. Батько зі станом 0 (вузол із більшим id,
+      ніж у батька; парсер таких не будує, але арену можна скласти й так)
+      іде повним шляхом нижче: він і шукає цикл, і позначає весь ланцюжок.
+      Перевірка IsValidNodeId для Node^.Parent уже стоїть вище в цій самій
+      ітерації, тож індексувати ParentState[Ancestor] тут безпечно.
+      Поведінка та сама: множина прийнятих і відхилених арен не змінюється. }
     if ParentState[I] = 0 then
     begin
-      Ancestor := I;
-      while (Ancestor <> KISTOCHKA_AST_NO_NODE) and
-            (ParentState[Ancestor] = 0) do
+      Ancestor := Node^.Parent;
+      if (Ancestor = KISTOCHKA_AST_NO_NODE) or (ParentState[Ancestor] = 2) then
+        ParentState[I] := 2
+      else
       begin
-        ParentState[Ancestor] := 1;
-        Ancestor := Arena.Nodes[Ancestor].Parent;
-        { Предок може стояти далі по масиву, і його Parent ще не перевірено. }
+        Ancestor := I;
+        while (Ancestor <> KISTOCHKA_AST_NO_NODE) and
+              (ParentState[Ancestor] = 0) do
+        begin
+          ParentState[Ancestor] := 1;
+          Ancestor := Arena.Nodes[Ancestor].Parent;
+          { Предок може стояти далі по масиву, і його Parent ще не перевірено. }
+          if (Ancestor <> KISTOCHKA_AST_NO_NODE) and
+             not IsValidNodeId(Arena, Ancestor) then
+            Exit;
+        end;
+
         if (Ancestor <> KISTOCHKA_AST_NO_NODE) and
-           not IsValidNodeId(Arena, Ancestor) then
+           (ParentState[Ancestor] = 1) then
           Exit;
-      end;
 
-      if (Ancestor <> KISTOCHKA_AST_NO_NODE) and
-         (ParentState[Ancestor] = 1) then
-        Exit;
-
-      Ancestor := I;
-      while (Ancestor <> KISTOCHKA_AST_NO_NODE) and
-            (ParentState[Ancestor] = 1) do
-      begin
-        ParentState[Ancestor] := 2;
-        Ancestor := Arena.Nodes[Ancestor].Parent;
+        Ancestor := I;
+        while (Ancestor <> KISTOCHKA_AST_NO_NODE) and
+              (ParentState[Ancestor] = 1) do
+        begin
+          ParentState[Ancestor] := 2;
+          Ancestor := Arena.Nodes[Ancestor].Parent;
+        end;
       end;
     end;
 

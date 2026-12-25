@@ -149,6 +149,17 @@ const
 procedure OsSetStorageHook(H: TOsStorageHook);
 function OsStorageLine(Index: LongInt; out Line: string): Boolean;
 
+{ Те саме про прошивку машини (Intel ME). }
+const
+  OsFirmwareLines = 2;
+
+procedure OsSetFirmwareHook(H: TOsStorageHook);
+function OsFirmwareLine(Index: LongInt; out Line: string): Boolean;
+
+{ Перелік заліза для вікна "Залізо": рядки з нуля, False за кінцем. Дає ядро. }
+procedure OsSetHardwareHook(H: TOsStorageHook);
+function OsHardwareLine(Index: LongInt; out Line: string): Boolean;
+
 { Живлення: "Вимкнути" і "Перезавантажити". Можливість і виконавець
   приходять із ядра: у хост-режимі хука немає, і обидві дії лишаються
   видимими, але недоступними з причиною. }
@@ -463,6 +474,21 @@ end;
 
 var
   StorageHook: TOsStorageHook = nil;
+  FirmwareHook: TOsStorageHook = nil;
+
+procedure OsSetFirmwareHook(H: TOsStorageHook);
+begin
+  FirmwareHook := H;
+end;
+
+function OsFirmwareLine(Index: LongInt; out Line: string): Boolean;
+begin
+  Line := '';
+  Result := Assigned(FirmwareHook) and (Index >= 0) and (Index < OsFirmwareLines) and
+    FirmwareHook(Index, Line);
+  if not Result then
+    Line := '';
+end;
 
 procedure OsSetStorageHook(H: TOsStorageHook);
 begin
@@ -474,6 +500,22 @@ begin
   Line := '';
   Result := Assigned(StorageHook) and (Index >= 0) and (Index < OsStorageLines) and
     StorageHook(Index, Line);
+  if not Result then
+    Line := '';
+end;
+
+var
+  HardwareHook: TOsStorageHook = nil;
+
+procedure OsSetHardwareHook(H: TOsStorageHook);
+begin
+  HardwareHook := H;
+end;
+
+function OsHardwareLine(Index: LongInt; out Line: string): Boolean;
+begin
+  Line := '';
+  Result := Assigned(HardwareHook) and (Index >= 0) and HardwareHook(Index, Line);
   if not Result then
     Line := '';
 end;

@@ -17,6 +17,7 @@ implementation
 uses
   wsm.serial,
   wsm.hwreport,
+  wsm_hwinfo,
   wsm.runtime,
   wsm.desktop,
   wsm.kernel_input,
@@ -38,6 +39,7 @@ uses
   vy_desk_app,
   wsm.acpi,
   wsm.kernel_power,
+  wsm.kernel_heci,
   {$IFDEF WSM_HYPERVISOR}
   wsm.vmx,
   {$ENDIF}
@@ -173,6 +175,8 @@ begin
 {$ELSE}
   OsSetStorageHook(@WsmStorageLine);
 {$ENDIF}
+  { Вікно ~Залізо~: факти збирає wsm.hwreport нижче, читаються вони вже з вікна. }
+  OsSetHardwareHook(@WsmHwLine);
   { Вікно ~Диски~ читає сектори лише через реєстр, який наповнюють проби K6 у віртуальній машині. }
   WsmKernelDisksInstall;
   { Маркер для приймальні. Мало підставити джерело - треба знати, що
@@ -275,6 +279,9 @@ begin
   Say('WSM-K1 INPUT=READY'#10);
   ReportNullPage;
 
+  { Intel ME: стан і версія прошивки для вікна ~Система~. }
+  WsmKernelHeciProbe(SavedBootInfo);
+  OsSetFirmwareHook(@WsmHeciLine);
 {$IFDEF WSM_HYPERVISOR}
   { Гіпервізор, етап 1: після обробників винятків, щоб збій був видно. Окремий
     режим: у типовій збірці його нема зовсім. }

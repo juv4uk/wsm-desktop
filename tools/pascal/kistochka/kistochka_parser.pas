@@ -784,7 +784,12 @@ begin
     AsmTokenIsWord(P, P.Current, 'xgetbv') or
     AsmTokenIsWord(P, P.Current, 'rdtsc') or
     AsmTokenIsWord(P, P.Current, 'rdtscp') or
-    AsmTokenIsWord(P, P.Current, 'syscall');
+    AsmTokenIsWord(P, P.Current, 'syscall') or
+    AsmTokenIsWord(P, P.Current, 'rdmsr') or
+    AsmTokenIsWord(P, P.Current, 'wrmsr') or
+    AsmTokenIsWord(P, P.Current, 'vmlaunch') or
+    AsmTokenIsWord(P, P.Current, 'vmresume') or
+    AsmTokenIsWord(P, P.Current, 'vmxoff');
 end;
 
 { Пам'ятевий операнд Intel: [rax], [rip + Символ], [rbx + 8]. Лише розбір:
@@ -795,7 +800,7 @@ begin
   while not P.Failed and (P.Current.Kind <> tkRBracket) do
   begin
     if (P.Current.Line = Line) and
-       (P.Current.Kind in [tkIdentifier, tkInteger, tkPlus, tkMinus, tkStar]) then
+       (P.Current.Kind in [tkIdentifier, tkInteger, tkPlus, tkMinus, tkStar, tkAt]) then
       Advance(P)
     else
       SetFailure(P, peUnexpectedToken);
@@ -820,7 +825,10 @@ begin
     AsmTokenIsWord(P, P.Current, 'jge') or AsmTokenIsWord(P, P.Current, 'pushfq') or
     AsmTokenIsWord(P, P.Current, 'popfq') or AsmTokenIsWord(P, P.Current, 'shl') or
     AsmTokenIsWord(P, P.Current, 'shr') or AsmTokenIsWord(P, P.Current, 'not') or
-    AsmTokenIsWord(P, P.Current, 'neg') or AsmTokenIsWord(P, P.Current, 'nop');
+    AsmTokenIsWord(P, P.Current, 'neg') or AsmTokenIsWord(P, P.Current, 'nop') or
+    AsmTokenIsWord(P, P.Current, 'ltr') or AsmTokenIsWord(P, P.Current, 'seta') or
+    AsmTokenIsWord(P, P.Current, 'vmxon') or AsmTokenIsWord(P, P.Current, 'vmclear') or
+    AsmTokenIsWord(P, P.Current, 'vmptrld');
 end;
 
 { Один Intel-операнд: [-]число/ім'я, @мітка, [пам'ять], qword ptr [пам'ять]. }
@@ -958,8 +966,22 @@ begin
         if not P.Failed then
           ParseAsmMemoryOperand(P, InstructionLine);
       end
+      else if AsmTokenIsWord(P, P.Current, 'db') then
+      begin
+        { Байти інструкції напряму: db $0F, $79, $FE }
+        repeat
+          Advance(P);
+          if (P.Current.Kind <> tkInteger) or (P.Current.Line <> InstructionLine) then
+            SetFailure(P, peUnexpectedToken)
+          else
+            Advance(P);
+        until P.Failed or (P.Current.Kind <> tkComma) or
+          (P.Current.Line <> InstructionLine);
+      end
       else if AsmTokenIsWord(P, P.Current, 'lidt') or
-              AsmTokenIsWord(P, P.Current, 'lgdt') then
+              AsmTokenIsWord(P, P.Current, 'lgdt') or
+              AsmTokenIsWord(P, P.Current, 'sidt') or
+              AsmTokenIsWord(P, P.Current, 'sgdt') then
       begin
         Advance(P);
         ParseAsmMemoryOperand(P, InstructionLine);
@@ -1158,7 +1180,19 @@ begin
       if AsmTokenIsWord(P, P.Current, 'name') then
       begin
         Advance(P);
-        Expect(P, tkString);
+        if P.Current.Kind <> tkString then
+          SetFailure(P, peUnexpectedToken)
+        else
+        begin
+          { Той самий span, що й у public name: кодогенератор звіряє
+            символ, бо зовнішніх символів власний образ не лінкує. }
+          if (P.Ast <> nil) and (NodeId <> KISTOCHKA_AST_NO_NODE) then
+          begin
+            P.Ast^.Nodes[NodeId].ExportNameOffset := P.Current.Offset;
+            P.Ast^.Nodes[NodeId].ExportNameLength := P.Current.Length;
+          end;
+          Advance(P);
+        end;
       end;
       Expect(P, tkSemicolon);
       Continue;
@@ -1824,13 +1858,20 @@ begin
   Expect(P, tkImplementation);
   ParseUses(P);
   ParseDeclarations(P, True);
-  { initialization / finalization: послідовності операторів; кодогенератор поки
-    відмовляє для модулів із такими секціями. }
+  { initialization / finalization: послідовності операторів; Value вузла
+    каже, яка саме секція (KISTOCHKA_SECTION_*), щоб кодогенератор розрізнив. }
   while not P.Failed and
     (AsmTokenIsWord(P, P.Current, 'initialization') or
      AsmTokenIsWord(P, P.Current, 'finalization')) do
   begin
     AstEnter(P, akCompoundStatement, SectionId, SectionParent);
+    if (P.Ast <> nil) and (SectionId <> KISTOCHKA_AST_NO_NODE) then
+    begin
+      if AsmTokenIsWord(P, P.Current, 'initialization') then
+        P.Ast^.Nodes[SectionId].Value := KISTOCHKA_SECTION_INITIALIZATION
+      else
+        P.Ast^.Nodes[SectionId].Value := KISTOCHKA_SECTION_FINALIZATION;
+    end;
     Advance(P);
     while not P.Failed and (P.Current.Kind <> tkEnd) and
       not AsmTokenIsWord(P, P.Current, 'finalization') do

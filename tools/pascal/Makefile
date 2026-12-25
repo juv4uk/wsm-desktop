@@ -253,13 +253,6 @@ apchxi-selftest: apchxi.pas apchxi_selftest.pas
 
 # Профіль текстового подання: єдине джерело машинних ID (#2411, вказівка
 # власника #2506 - типове подання системи це стандартний KOI8-U).
-.PHONY: text-profile-selftest
-text-profile-selftest: wsm_text_profile.pas wsm_text_profile_selftest.pas
-	$(FPC) $(FPCFLAGS) -Fu. -otext-profile-selftest-bin wsm_text_profile_selftest.pas
-	./text-profile-selftest-bin
-	@mkdir -p ../../build/fpc/text-profile-kernel
-	$(FPC) $(FPCFLAGS) -dWSM_KERNEL -Fu. -FU../../build/fpc/text-profile-kernel wsm_text_profile.pas
-
 latynka-selftest: wsm_latynka.pas
 	$(FPC) $(FPCFLAGS) -owsw-latynka wsm_latynka.pas
 	./wsw-latynka --selftest
@@ -489,7 +482,7 @@ wasi-smoke-bios: wasi-imports wsm-wasi-run
 	  --stdin-text "$(WASI_SMOKE_BIOS_INPUT)"
 
 clean: clean-extra-1 clean-extra-2
-	rm -f latunka-selftest-bin apchxi-selftest-bin text-profile-selftest-bin $(TARGETS) bazar-sign $(WASITARGETS) wsm-tui wsm-branch-freshness bazar-sha256-selftest wsm-komora-types-selftest bazar-manifest bazar-manifest-selftest bazar-package-id-selftest wsm-gen-vyshneva-theme bazar-guix-signature-selftest bazar-sign-selftest bazar-nar-selftest bazar-trust-selftest bazar-manager-gc-selftest bazar-manager-list-selftest bazar-narinfo-render-selftest wsm-preflight-selftest wsm-gen-uk-ide wsm-pascal-ua-selftest wsm-pascal-ua-smoke wsm_pascal_ua_smoke.generated.pas $(NARINFO_BINARY) ../../build/fpc/wsm_narinfo_to_release_urls.o ../../build/fpc/wsm_narinfo_to_release_urls.ppu ../../build/fpc/wsm_wasi_imports_check.o ../../build/fpc/wsm_wasi_imports_check.ppu wsm-sha256-selftest wsm-komora-selftest wsm-komora wsm-komora-write-selftest wsm-komora-commit-selftest *.o *.ppu wsm-gpt-image-selftest wsm-fat32-selftest wsm-gpt-image bazar-system-manifest-selftest
+	rm -f latunka-selftest-bin apchxi-selftest-bin $(TARGETS) bazar-sign $(WASITARGETS) wsm-tui wsm-branch-freshness bazar-sha256-selftest wsm-komora-types-selftest bazar-manifest bazar-manifest-selftest bazar-package-id-selftest wsm-gen-vyshneva-theme bazar-guix-signature-selftest bazar-sign-selftest bazar-nar-selftest bazar-trust-selftest bazar-manager-gc-selftest bazar-manager-list-selftest bazar-narinfo-render-selftest wsm-preflight-selftest wsm-gen-uk-ide wsm-pascal-ua-selftest wsm-pascal-ua-smoke wsm_pascal_ua_smoke.generated.pas $(NARINFO_BINARY) ../../build/fpc/wsm_narinfo_to_release_urls.o ../../build/fpc/wsm_narinfo_to_release_urls.ppu ../../build/fpc/wsm_wasi_imports_check.o ../../build/fpc/wsm_wasi_imports_check.ppu wsm-sha256-selftest wsm-komora-selftest wsm-komora wsm-komora-write-selftest wsm-komora-commit-selftest *.o *.ppu wsm-gpt-image-selftest wsm-fat32-selftest wsm-gpt-image bazar-system-manifest-selftest
 
 .PHONY: all bazar-sign wsm-wasi-run wasi wasi-imports wasi-imports-profile wasi-imports-preflight \
         wasi-imports-install wasi-imports-all wsm-wasi-imports-selftest wsm-wasi-imports-check wasi-smoke wasi-smoke-uefi wasi-smoke-bios \
@@ -536,6 +529,14 @@ kistochka-corpus-bench: kistochka/kistochka.lpr $(wildcard kistochka/*.pas kisto
 	$(FPC) $(KISTOCHKA_FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -Fukistochka -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -okistochka kistochka/kistochka.lpr
 	sh kistochka/tests/corpus_bench.sh ../../build/fpc/kistochka-test/kistochka ../../kernel/src
 
+# Ратчет покриття корпусу ядра: звіт тепер перевірка, а не лише вимір.
+kistochka-kernel-ratchet: kistochka/kistochka.lpr kistochka/kistochka_kernel_report.pas $(wildcard kistochka/*.pas kistochka/*.inc kistochka/compat/*.pas)
+	mkdir -p ../../build/fpc/kistochka-test
+	$(FPC) $(FPCFLAGS) -Mfpc $(KISTOCHKA_SIZE_FLAGS) -Fukistochka -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -okistochka-kernel-report kistochka/kistochka_kernel_report.pas
+	../../build/fpc/kistochka-test/kistochka-kernel-report ../../kernel/src ../../kernel ../../ui/src ../../tools/pascal > ../../build/fpc/kistochka-test/kernel-report.txt
+	sh kistochka/tests/kernel_coverage_ratchet.sh kistochka/tests/kernel-coverage-baseline.txt ../../build/fpc/kistochka-test/kernel-report.txt
+	sh kistochka/tests/kernel_coverage_ratchet_selftest.sh
+
 kistochka-selftest: kistochka/kistochka.lpr kistochka/tests/source_buffer_lifetime.sh $(wildcard kistochka/*.pas kistochka/*.inc kistochka/compat/*.pas)
 	mkdir -p ../../build/fpc/kistochka-test
 	sh kistochka/tests/grammar-diagrams.sh
@@ -553,6 +554,8 @@ kistochka-selftest: kistochka/kistochka.lpr kistochka/tests/source_buffer_lifeti
 	../../build/fpc/kistochka-test/kistochka-ast-selftest
 	$(FPC) $(FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -Fukistochka -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -okistochka-lexer-selftest kistochka/kistochka_lexer_selftest.pas
 	../../build/fpc/kistochka-test/kistochka-lexer-selftest
+	$(FPC) $(FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -Fukistochka -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -okistochka-codegen-reuse-selftest kistochka/kistochka_codegen_reuse_selftest.pas
+	../../build/fpc/kistochka-test/kistochka-codegen-reuse-selftest
 	$(FPC) $(FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -Fukistochka -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -okistochka-selftest kistochka/kistochka_selftest.pas
 	$(FPC) $(KISTOCHKA_FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -Fukistochka -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -okistochka kistochka/kistochka.lpr
 	sh kistochka/tests/module_pool_limit.sh ../../build/fpc/kistochka-test/kistochka
@@ -654,6 +657,7 @@ kistochka-selftest: kistochka/kistochka.lpr kistochka/tests/source_buffer_lifeti
 	test "$$accepted" -ge 6
 
 	sh kistochka/tests/corpus_bench_selftest.sh
+	sh kistochka/tests/codegen_differential_selftest.sh
 	sh kistochka/tests/koi8u_literals.sh ../../build/fpc/kistochka-test/kistochka
 	sh kistochka/tests/codegen.sh ../../build/fpc/kistochka-test/kistochka $(FPC) kistochka/compat/codegen $(FPCFLAGS) -Mfpc
 	sh kistochka/tests/codegen.sh ../../build/fpc/kistochka-test/kistochka $(FPC) kistochka/compat/objfpc $(FPCFLAGS)
@@ -661,7 +665,9 @@ kistochka-selftest: kistochka/kistochka.lpr kistochka/tests/source_buffer_lifeti
 	sh kistochka/tests/asm_forms.sh ../../build/fpc/kistochka-test/kistochka kistochka/compat/uefi
 	sh kistochka/tests/uefi.sh ../../build/fpc/kistochka-test/kistochka kistochka/compat/uefi
 	$(FPC) $(FPCFLAGS) -Mfpc $(KISTOCHKA_SIZE_FLAGS) -Fukistochka -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -okistochka-kernel-report kistochka/kistochka_kernel_report.pas
-	../../build/fpc/kistochka-test/kistochka-kernel-report ../../kernel/src ../../kernel ../../ui/src ../../tools/pascal
+	../../build/fpc/kistochka-test/kistochka-kernel-report ../../kernel/src ../../kernel ../../ui/src ../../tools/pascal | tee ../../build/fpc/kistochka-test/kernel-report.txt
+	sh kistochka/tests/kernel_coverage_ratchet.sh kistochka/tests/kernel-coverage-baseline.txt ../../build/fpc/kistochka-test/kernel-report.txt
+	sh kistochka/tests/kernel_coverage_ratchet_selftest.sh
 	sh kistochka/tests/selfbuild_report.sh ../../build/fpc/kistochka-test/kistochka-kernel-report ../../build/fpc/kistochka-test/kistochka kistochka
 	sh kistochka/tests/selfbuild_report_selfhost.sh ../../build/fpc/kistochka-test/kistochka-kernel-report ../../build/fpc/kistochka-test/kistochka kistochka
 	sh kistochka/tests/report_repeat.sh ../../build/fpc/kistochka-test/kistochka-kernel-report kistochka/tests/repeat_report
@@ -678,7 +684,7 @@ kistochka-ddc:
 kistochka-ddc-selftest:
 	sh kistochka/tests/ddc_check_selftest.sh
 
-.PHONY: kistochka-ddc kistochka-ddc-selftest
+.PHONY: kistochka-ddc kistochka-ddc-selftest kistochka-kernel-ratchet
 
 # Відстань до самозбірки: скільком ВЛАСНИМ модулям Кісточка дає AST і образ.
 # Міра простоти, а не швидкості: числа в tests/selfbuild-baseline.txt лише

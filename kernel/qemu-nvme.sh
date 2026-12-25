@@ -105,6 +105,9 @@ has() { grep -aqE -- "$2" "$OUT/$1.serial.txt"; }
 need() { if has "$1" "$2"; then pass "$1: $3"; else fail "$1: $3 (pattern: $2)"; fi; }
 never() { if has "$1" "$2"; then fail "$1: $3 (unexpected: $2)"; else pass "$1: $3"; fi; }
 
+# Без цих рядків у журналі CI не видно, з яким кодом драйвер відмовив.
+show_driver_lines() { grep -a 'WSM-K6 NVME' "$OUT/$1.serial.txt" | head -n 12 || true; }
+
 has_koi8u() {
   # Script assertions and serial logs are both KOI8-U bytes.
   LC_ALL=C grep -aqE -- "$2" "$OUT/$1.serial.txt"
@@ -131,6 +134,7 @@ run active "$OUT/active.disk" qemu64 ""
 need active 'WSM-K1 EXCEPTIONS=READY' 'kernel reached exception handlers before the probe'
 need active 'WSM-K6 NVME mode=active reason=hypervisor' 'hypervisor seen: active mode chosen'
 need active 'WSM-K6 NVME found pci=00:[0-9a-f]{2}\.0 bar=0x[0-9a-f]{16} vs=0x0001[0-9a-f]{4} mqes=[0-9]+ dstrd=[0-9]+ to=[0-9]+ css=1 page4k=1 en=[01] rdy=[01] cfs=0 controllers=1 readonly=1' 'NVMe found by class code, registers described'
+show_driver_lines active
 need active 'WSM-K6 NVME IDENTIFY=PASS nsid=1 sectors=2048 model=QEMU NVMe Ctrl' 'Identify controller and namespace; serial number not printed'
 never active 'WSM-K6 NVME .*k6nvme' 'the serial number is not printed'
 need active 'WSM-K6 NVME READ=PASS' 'sector 0 read through the I/O queue'

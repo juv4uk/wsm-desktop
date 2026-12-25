@@ -35,6 +35,9 @@ const
   WSM_BOOTINFO_RSDP_VALUE_OFFSET = $78;
   { Пробна збірка USB: завантажувач пише $55, коли людина натиснула U. }
   WSM_BOOTINFO_USB_CHOICE_OFFSET = $80;
+  { Фізична адреса точки входу SMBIOS. }
+  WSM_BOOTINFO_SMBIOS_TAG_OFFSET = $88;
+  WSM_BOOTINFO_SMBIOS_VALUE_OFFSET = $90;
   WSM_BOOTINFO_OPTIONAL_SOME_TAG = 0;
   WSM_BOOTINFO_OPTIONAL_NONE_TAG = 1;
 function WsmBootInfoReadPhysicalMemoryOffset(
@@ -49,6 +52,8 @@ function WsmBootInfoReadFramebuffer(
 { Чи вибрано при завантаженні, щоб ядро керувало USB на справжньому залізі. }
 function WsmBootInfoUsbDriveChosen(BootInfo: Pointer): Boolean;
 function WsmBootInfoReadRsdp(BootInfo: Pointer; out Rsdp: QWord): Boolean;
+{ Фізична адреса точки входу SMBIOS; False, якщо прошивка її не дала. }
+function WsmBootInfoReadSmbios(BootInfo: Pointer; out Entry: QWord): Boolean;
 implementation
 
 { Обнулення без RTL: у freestanding-збірці FillChar не вбудовується й не лінкується. }
@@ -110,6 +115,14 @@ begin
   if ReadByte(TBytePtr(BootInfo),WSM_BOOTINFO_RSDP_TAG_OFFSET)<>WSM_BOOTINFO_OPTIONAL_SOME_TAG then Exit(False);
   Rsdp:=ReadUInt64LE(TBytePtr(BootInfo),WSM_BOOTINFO_RSDP_VALUE_OFFSET);
   Result:=Rsdp<>0;
+end;
+function WsmBootInfoReadSmbios(BootInfo: Pointer; out Entry: QWord): Boolean;
+begin
+  Entry:=0;
+  if BootInfo=nil then Exit(False);
+  if ReadByte(TBytePtr(BootInfo),WSM_BOOTINFO_SMBIOS_TAG_OFFSET)<>WSM_BOOTINFO_OPTIONAL_SOME_TAG then Exit(False);
+  Entry:=ReadUInt64LE(TBytePtr(BootInfo),WSM_BOOTINFO_SMBIOS_VALUE_OFFSET);
+  Result:=Entry<>0;
 end;
 function WsmBootInfoReadFramebuffer(
   BootInfo: Pointer; out Framebuffer: TWsmFramebufferInfo;

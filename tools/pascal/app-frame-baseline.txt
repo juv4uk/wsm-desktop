@@ -4,7 +4,6 @@ vy_blit
 vy_cells
 vy_ctrl
 vy_desk_packages
-vy_devicons
 vy_easter
 vy_fb
 vy_fm
@@ -17,9 +16,7 @@ vy_ppm
 vy_replay
 vy_run
 vy_scene
-vy_sysicons
 vy_system_icons
-vy_system_symbols
 vy_text
 vy_theme
 vy_wm

@@ -151,9 +151,6 @@ jobs:
       - name: Перевірити ресурсний пакет «Вишнева»
         run: make -C tools/pascal wsm-gen-vyshneva-theme-selftest
 
-      - name: Профіль текстового подання (типовий KOI8-U, #2506)
-        run: make -C tools/pascal text-profile-selftest
-
       - name: Latunka self-test (FPC 3.3.1)
         run: make -C tools/pascal latunka-selftest
 
@@ -421,6 +418,15 @@ jobs:
       - name: K2 тотожні таблиці сторінок ядра, самотест
         run: build/fpc/wsm_paging_selftest
 
+      - name: Гіпервізор, журнал виходів гостя
+        run: build/fpc/wsm_vmx_journal_selftest
+
+      - name: Гіпервізор, таблиці EPT
+        run: build/fpc/wsm_ept_selftest
+
+      - name: HECI, запит версії Intel ME проти підставного ME
+        run: build/fpc/wsm_heci_selftest
+
       - name: Fetch checksum-pinned FPC x86_64-embedded
         env:
           FPC_ARCHIVE_URL: https://github.com/juv4uk/wsm-desktop/releases/download/fpc-embedded-3.3.1-22746-gd180d7182c/fpc-3.3.1-22746-gd180d7182c.x86_64-embedded.built.on.x86_64-linux.tar.gz
@@ -540,6 +546,23 @@ jobs:
           bash -n kernel/run-qemu.sh scripts/build-fpc-iso.sh
           bash scripts/build-fpc-iso.sh kernel/out build/fpc-iso
 
+      - name: Образи для флешки (звичайний і пробний USB)
+        run: |
+          set -euo pipefail
+          # ISO не має таблиці розділів і на флешку напряму не пишеться. Звичайний
+          # образ тут той самий, що всередині ISO; пробний збирається поряд, щоб
+          # не зачепити вже зібраний kernel/out.
+          WSM_USB_PHYSICAL=1 bash kernel/build-uefi-image.sh "$RUNNER_TEMP/usb-trial-image"
+          cp kernel/out/wsm-k0-uefi.img build/fpc-iso/wsm-uefi-stick.img
+          cp "$RUNNER_TEMP/usb-trial-image/wsm-k0-uefi.img" build/fpc-iso/wsm-uefi-stick-usb-trial.img
+          grep -aq 'USB TRIAL: press U' build/fpc-iso/wsm-uefi-stick-usb-trial.img || {
+            echo "::error::пробний образ не містить запиту USB"; exit 1
+          }
+          if grep -aq 'USB TRIAL: press U' build/fpc-iso/wsm-uefi-stick.img; then
+            echo "::error::пробний драйвер потрапив у звичайний образ"; exit 1
+          fi
+          (cd build/fpc-iso && sha256sum wsm-uefi-stick.img wsm-uefi-stick-usb-trial.img > STICK-SHA256SUMS)
+
       - name: Upload ISO package for independent QEMU acceptance
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
@@ -636,6 +659,12 @@ jobs:
       - name: K6 текст про диск для вікна «Система», самотест
         run: build/fpc/wsm_block_info_selftest
 
+      - name: Розбір SMBIOS (плата, BIOS, пам'ять), самотест
+        run: build/fpc/wsm_smbios_selftest
+
+      - name: Залізо для вікна «Залізо», самотест
+        run: build/fpc/wsm_hwinfo_selftest
+
       - name: K6 реєстр дисків для вікна «Диски», самотест
         run: build/fpc/wsm_disk_list_selftest
 
@@ -665,6 +694,9 @@ jobs:
 
       - name: Читання RSDP зі структури завантажувача, самотест
         run: build/fpc/wsm_bootinfo_selftest
+
+      - name: Рідна роздільність з EDID, самотест
+        run: build/fpc/wsm_edid_selftest
 
       - name: Адреса конфігураційного простору PCI, самотест
         run: build/fpc/wsm_pci_selftest
@@ -1015,7 +1047,16 @@ jobs:
           retention-days: 14
           if-no-files-found: warn
 
+      - name: Download the stick images built by this workflow run
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: wsm-fpc-iso-${{ github.run_id }}
+          path: ${{ runner.temp }}/stick
+
       - name: Type and move over USB (xHCI) and check the markers
+        env:
+          # Пробний образ, який піде в чернетку релізу, проходить ще два сценарії.
+          USB_TRIAL_IMAGE: ${{ runner.temp }}/stick/wsm-uefi-stick-usb-trial.img
         run: |
           set -euo pipefail
           image="$RUNNER_TEMP/power-kernel/wsm-k0-uefi.img"

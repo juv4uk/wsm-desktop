@@ -24,7 +24,10 @@
   чинного покоління не перезаписується, тож обрив живлення лишає старий стан.
   Історія відкатів після ущільнення починається заново.
 
-  Межі: до 63 файлів у пакеті (плоска тека, без підтек), до 42 пакетів (один
+  Ущільнення переносить і те, чого ядро саме не пише: підтеки, символьні
+  посилання й теки з будь-якою кількістю записів (пакети, покладені з хоста).
+
+  Межі запису: до 63 файлів у пакеті (плоска тека, без підтек), до 42 пакетів (один
   листок індексу), пам'ятаються останні 32 покоління. Вилучення теж займає нові
   блоки; місце повертає лише KmCompact.
 }
@@ -42,7 +45,10 @@ const
   KmCommitMaxEntries = 63;
   { Стеля об'єкта формату: об'єкт v0 не більший за 4 ГіБ - 1
     (docs/KOMORA-FORMAT.md, «Довжина об'єкта»). }
-  KmCommitMaxObjectBytes = QWord(High(LongWord));
+  { 4 ГіБ - 1, те саме, що QWord(High(LongWord)): Кісточка відмовляла
+    High(LongWord) у сталій (ceTypeMismatch), а сталий літерал дає те саме
+    значення 4294967295. }
+  KmCommitMaxObjectBytes = QWord($FFFFFFFF);
 
 type
   TKmWriteBlockFn = function(Ctx: Pointer; Block: QWord; Buf: Pointer): Boolean;
@@ -63,7 +69,13 @@ type
     Entries: array[0..KmCommitMaxEntries - 1] of TKmDirEntry;
     EntryCount: Integer;
     TooManyEntries: Boolean;
+    { Блок теки на кожному рівні вкладеності: лише для ущільнення. }
+    Dirs: array[0..KmMaxPathDepth] of TKmBlock;
   end;
+
+  { Покажчик на робочий стан запису. Був локальним типом усередині
+    CollectEntry; Кісточка локальних типів не приймає, а зміст той самий. }
+  TKmCommitWorkPtr = ^TKmCommitWork;
 
 { V має бути відкритий KmOpen. Після KmOk том V треба відкрити знову. }
 function KmPutFile(var V: TKmVolume; WriteBlock: TKmWriteBlockFn; Flush: TKmFlushFn;
@@ -381,14 +393,12 @@ end;
 { ---------- запис файла ---------- }
 
 function CollectEntry(Ctx: Pointer; const E: TKmDirEntry): Boolean;
-type
-  PWork = ^TKmCommitWork;
 var
-  Work: PWork;
+  Work: TKmCommitWorkPtr;
 begin
   { Без `with`: Кісточка його не розбирає, а переписати тут простіше, ніж
     розширювати мову (#2760). Семантика та сама. }
-  Work := PWork(Ctx);
+  Work := TKmCommitWorkPtr(Ctx);
   if Work^.EntryCount >= KmCommitMaxEntries then
   begin
     Work^.TooManyEntries := True;
@@ -847,24 +857,125 @@ begin
   P.Offset := HeadAt;
 end;
 
-{ Заповнити Work.Entries пакетом At. }
-function LoadPackage(var V: TKmVolume; At: Integer; var Work: TKmCommitWork): Integer;
+type
+  PKmEntry = ^TKmDirEntry;
+
+const
+  KmEntriesPerBlock = KmBlockSize div KmDirEntrySize;   { 16, заголовок теж запис }
+
+function SkipEntry(Ctx: Pointer; const E: TKmDirEntry): Boolean;
 begin
-  if Work.Ptrs[At].Kind <> KmKindDir then
-    Exit(KmErrType);
-  Work.EntryCount := 0;
-  Work.TooManyEntries := False;
-  Result := KmDirEach(V, Work.Ptrs[At], @CollectEntry, @Work);
-  if Work.TooManyEntries then
-    Result := KmErrLimit;
+  Result := True;
+end;
+
+{ Файл або символьне посилання: заголовок, а за великого вмісту дані й дерево. }
+function MeasureObject(var V: TKmVolume; const P: TKmBlockPtr; var Work: TKmCommitWork;
+  var Live: TKmLive): Integer;
+var
+  Head: TKmFileHeader;
+  Tree: QWord;
+begin
+  Occupy(Live, P.Offset, 1, True);
+  if P.Flags <> KmPtrMerkle then
+    Exit(KmOk);
+  Result := ReadHead(V, P, Work, Head);
+  if Result <> KmOk then
+    Exit;
+  if not TreeBlocks(Head.DataBlocks, Tree) then
+    Exit(KmErrCorrupt);
+  Occupy(Live, Head.DataBlock, Head.DataBlocks, True);
+  Occupy(Live, Head.TreeBlock, Tree, True);
+end;
+
+{ Тека з усім, що під нею. KmDirEach спершу перевіряє її цілком (хеш, записи,
+  вказівники); далі записи беруться з буфера свого рівня. }
+function MeasureTree(var V: TKmVolume; const Dir: TKmBlockPtr; Depth: Integer;
+  var Work: TKmCommitWork; var Live: TKmLive): Integer;
+var
+  I, Count, Slot: QWord;
+  E: PKmEntry;
+begin
+  if Depth > KmMaxPathDepth then
+    Exit(KmErrLimit);
+  Result := KmDirEach(V, Dir, @SkipEntry, nil);
+  if Result <> KmOk then
+    Exit;
+  Occupy(Live, Dir.Offset, BytesBlocks(Dir.Length), True);
+  Count := (Dir.Length - KmDirHeaderSize) div KmDirEntrySize;
+  I := 0;
+  while I < Count do
+  begin
+    Slot := I + 1;
+    if (I = 0) or (Slot mod KmEntriesPerBlock = 0) then
+      if not V.ReadBlock(V.Ctx, Dir.Offset + Slot div KmEntriesPerBlock,
+           @Work.Dirs[Depth]) then
+        Exit(KmErrIo);
+    E := PKmEntry(@Work.Dirs[Depth][(Slot mod KmEntriesPerBlock) * KmDirEntrySize]);
+    if E^.Kind = KmKindDir then
+      Result := MeasureTree(V, E^.Child, Depth + 1, Work, Live)
+    else if (E^.Kind = KmKindFile) or (E^.Kind = KmKindSymlink) then
+      Result := MeasureObject(V, E^.Child, Work, Live)
+    else
+      Result := KmErrType;
+    if Result <> KmOk then
+      Exit;
+    Inc(I);
+  end;
+  Result := KmOk;
+end;
+
+{ Копія теки з усім вмістом. Місце під саму теку займається наперед, діти
+  лягають за нею, а блоки теки пишуться вже з новими вказівниками. }
+function CopyTree(var V: TKmVolume; WriteBlock: TKmWriteBlockFn; var Dir: TKmBlockPtr;
+  Depth: Integer; Gen: QWord; var NextFree, Limit: QWord; var Work: TKmCommitWork): Integer;
+var
+  Hash: TSha256Ctx;
+  Blocks, Bi, Slot, Total, Where, Left, Take: QWord;
+  E: PKmEntry;
+begin
+  if Depth > KmMaxPathDepth then
+    Exit(KmErrLimit);
+  Blocks := BytesBlocks(Dir.Length);
+  if (NextFree > Limit) or (Blocks > Limit - NextFree) then
+    Exit(KmErrLimit);
+  Where := NextFree;
+  NextFree := NextFree + Blocks;
+  Total := (Dir.Length - KmDirHeaderSize) div KmDirEntrySize + 1;
+  Left := Dir.Length;
+  Sha256Init(Hash);
+  Slot := 1;                              { запис 0 це заголовок теки }
+  for Bi := 0 to Blocks - 1 do
+  begin
+    if not V.ReadBlock(V.Ctx, Dir.Offset + Bi, @Work.Dirs[Depth]) then
+      Exit(KmErrIo);
+    while (Slot < Total) and (Slot div KmEntriesPerBlock = Bi) do
+    begin
+      E := PKmEntry(@Work.Dirs[Depth][(Slot mod KmEntriesPerBlock) * KmDirEntrySize]);
+      if E^.Kind = KmKindDir then
+        Result := CopyTree(V, WriteBlock, E^.Child, Depth + 1, Gen, NextFree, Limit, Work)
+      else
+        Result := CopyObject(V, WriteBlock, E^.Child, NextFree, Limit, Work);
+      if Result <> KmOk then
+        Exit;
+      Inc(Slot);
+    end;
+    Take := Left;
+    if Take > KmBlockSize then
+      Take := KmBlockSize;
+    Sha256Update(Hash, @Work.Dirs[Depth], Take);
+    Left := Left - Take;
+    if not WriteBlock(V.Ctx, Where + Bi, @Work.Dirs[Depth]) then
+      Exit(KmErrIo);
+  end;
+  Sha256Final(Hash, Dir.Hash);
+  Dir.Offset := Where;
+  Dir.Birth := Gen;
+  Result := KmOk;
 end;
 
 function MeasureLive(var V: TKmVolume; var Work: TKmCommitWork; out Live: TKmLive): Integer;
 var
-  At, J: Integer;
-  P: TKmBlockPtr;
-  Head: TKmFileHeader;
-  Tree: QWord;
+  At: Integer;
 begin
   Live.Need := 0;
   Live.Lowest := High(QWord);
@@ -878,27 +989,11 @@ begin
   Live.Need := 3;
   for At := 0 to Work.Count - 1 do
   begin
-    Result := LoadPackage(V, At, Work);
+    if Work.Ptrs[At].Kind <> KmKindDir then
+      Exit(KmErrType);
+    Result := MeasureTree(V, Work.Ptrs[At], 0, Work, Live);
     if Result <> KmOk then
       Exit;
-    Occupy(Live, Work.Ptrs[At].Offset, BytesBlocks(Work.Ptrs[At].Length), True);
-    for J := 0 to Work.EntryCount - 1 do
-    begin
-      if Work.Entries[J].Kind <> KmKindFile then
-        Exit(KmErrType);
-      P := Work.Entries[J].Child;
-      Occupy(Live, P.Offset, 1, True);
-      if P.Flags = KmPtrMerkle then
-      begin
-        Result := ReadHead(V, P, Work, Head);
-        if Result <> KmOk then
-          Exit;
-        if not TreeBlocks(Head.DataBlocks, Tree) then
-          Exit(KmErrCorrupt);
-        Occupy(Live, Head.DataBlock, Head.DataBlocks, True);
-        Occupy(Live, Head.TreeBlock, Tree, True);
-      end;
-    end;
   end;
   Result := KmOk;
 end;
@@ -908,8 +1003,8 @@ function KmCompact(var V: TKmVolume; WriteBlock: TKmWriteBlockFn; Flush: TKmFlus
 var
   Live: TKmLive;
   Gen, NextFree, Limit: QWord;
-  At, J: Integer;
-  DirPtr, IndexPtr, RingsPtr: TKmBlockPtr;
+  At: Integer;
+  IndexPtr, RingsPtr: TKmBlockPtr;
 begin
   AtStart := False;
   if (not Assigned(WriteBlock)) or (not Assigned(Flush)) then
@@ -950,19 +1045,9 @@ begin
   Gen := V.Slot.Generation + 1;
   for At := 0 to Work.Count - 1 do
   begin
-    Result := LoadPackage(V, At, Work);
+    Result := CopyTree(V, WriteBlock, Work.Ptrs[At], 0, Gen, NextFree, Limit, Work);
     if Result <> KmOk then
       Exit;
-    for J := 0 to Work.EntryCount - 1 do
-    begin
-      Result := CopyObject(V, WriteBlock, Work.Entries[J].Child, NextFree, Limit, Work);
-      if Result <> KmOk then
-        Exit;
-    end;
-    Result := WriteDir(V, WriteBlock, NextFree, Limit, Gen, Work, DirPtr);
-    if Result <> KmOk then
-      Exit;
-    Work.Ptrs[At] := DirPtr;
   end;
   Result := WriteIndex(V, WriteBlock, NextFree, Limit, Gen, Work, IndexPtr);
   if Result <> KmOk then
