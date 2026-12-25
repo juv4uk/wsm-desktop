@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
-# Байти, а не локаль: джерела й документи - KOI8-U, і grep у UTF-8
-# локалі вважав би їх двійковими (docs/encoding/KOI8U-MIGRATION-MAP.md).
+# Байти, а не локаль: збіги рахуються однаково на будь-якій машині.
 LC_ALL=C; export LC_ALL
 # juv4uk/wsm-os-lisp@f5b78005d448d91bb3f1e3688e49cd47bc49ea88, scripts/run-qemu-uefi.sh + scripts/ovmf-env.sh.
 # Changes: capture GOP evidence, force TCG and prove clean QEMU shutdown.

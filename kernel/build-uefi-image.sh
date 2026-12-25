@@ -3,7 +3,7 @@
 # компіляція й запуск: kernel/build-uefi-image.sh [тека виходу].
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
-HOST="${FPC_HOST_COMPILER:-${FPC_KOI8U_REAL:-${FPC:-$(command -v fpc || true)}}}"
+HOST="${FPC_HOST_COMPILER:-${FPC:-$(command -v fpc || true)}}"
 [[ -x "$HOST" ]] || { echo "K0-BUILD-FAIL: потрібен рідний FPC 3.3.1 (FPC_HOST_COMPILER)" >&2; exit 1; }
 BUILD="$ROOT/kernel/out/build-tool"
 mkdir -p "$BUILD"

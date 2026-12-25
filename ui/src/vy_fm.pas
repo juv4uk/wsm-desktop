@@ -232,6 +232,9 @@ var
 { Малює обидві панелі у прямокутнику X,Y,W,H кадру. }
 procedure DrawCommander(var F: TFrame; X, Y, W, H: LongInt; C: TCommander);
 
+{ Порядок назв за українською абеткою. }
+function NameLess(const A, B: string): Boolean;
+
 implementation
 
 uses
@@ -535,51 +538,74 @@ end;
 
 { ---- Командер ---- }
 
-{ Велика кирилична літера KOI8-U -> мала: регістр не має важити в порядку. }
-function Koi8UFold(Cp: LongInt): LongInt;
+{ Вага літери в порядку назв: регістр не має важити, а ґ, є, і, ї стоять
+  за українською абеткою (кодові точки кладуть їх після "я"). Літера а..я дає
+  свій код, помножений на 4, вставні беруть місце одразу за сусідкою. }
+function NameWeight(Cp: LongInt): LongInt;
 begin
-  if (Cp >= $0410) and (Cp <= $042F) then
-    Exit(Cp + $20);
+  if (Cp >= $41) and (Cp <= $5A) then
+    Inc(Cp, $20)
+  else if (Cp >= $0410) and (Cp <= $042F) then
+    Inc(Cp, $20)
+  else if (Cp >= $0400) and (Cp <= $040F) then
+    Inc(Cp, $50)
+  else if Cp = $0490 then
+    Cp := $0491;
   case Cp of
-    $0490: Result := $0491;       { Ґ -> ґ }
-    $0401: Result := $0451;       { Ё -> ё }
-    $0404: Result := $0454;       { Є -> є }
-    $0406: Result := $0456;       { І -> і }
-    $0407: Result := $0457;       { Ї -> ї }
+    $0491: Result := $0433 * 4 + 1;  { ґ після г }
+    $0454: Result := $0435 * 4 + 1;  { є після е }
+    $0451: Result := $0435 * 4 + 2;  { ё }
+    $0456: Result := $0438 * 4 + 1;  { і після и }
+    $0457: Result := $0438 * 4 + 2;  { ї після і }
   else
-    Result := Cp;
+    Result := Cp * 4;
   end;
 end;
 
-{ Порядок назв за абеткою, а не за байтами: у KOI8-U байт 0xDA ("з") стоїть
-  вище за 0xCC ("л"), тому дослівне порівняння байтів дає безлад. Текст
-  тепер UTF-8, тож байт - це вже не літера: кирилична літера займає два
-  байти, і порівняння байтів дало б довільний порядок. Порівнюємо кодові
-  точки, а байти лишаються лише форматом зберігання. }
-function Koi8ULess(const A, B: string): Boolean;
+{ Апостроф (три написання) у порядку назв не важить, як у словнику. }
+function NextLetter(const S: string; var P: LongInt; out Cp: LongInt): Boolean;
+begin
+  Cp := 0;
+  while P <= Length(S) do
+  begin
+    Cp := NextCodePoint(S, P);
+    if (Cp <> $27) and (Cp <> $2019) and (Cp <> $02BC) then
+      Exit(True);
+  end;
+  Result := False;
+end;
+
+{ Порядок назв за абеткою, а не за байтами: порівнюємо ваги літер. }
+function NameLess(const A, B: string): Boolean;
 var
   Pa, Pb: LongInt;
   Ca, Cb: LongInt;
+  Ha, Hb: Boolean;
 begin
   Pa := 1;
   Pb := 1;
-  while (Pa <= Length(A)) and (Pb <= Length(B)) do
-  begin
-    Ca := Koi8UFold(NextCodePoint(A, Pa));
-    Cb := Koi8UFold(NextCodePoint(B, Pb));
+  repeat
+    Ha := NextLetter(A, Pa, Ca);
+    Hb := NextLetter(B, Pb, Cb);
+    if not (Ha and Hb) then
+      Break;
+    Ca := NameWeight(Ca);
+    Cb := NameWeight(Cb);
     if Ca <> Cb then
       Exit(Ca < Cb);
-  end;
-  { Спільний початок збігся: коротший рядок іде першим. Обидва вичерпані -
-    рядки рівні. }
-  Result := (Pa > Length(A)) and (Pb <= Length(B));
+  until False;
+  { Спільний початок збігся: коротший іде першим. Літери однакові, а різняться
+    лише апострофи чи регістр: порядок за байтами, щоб він був сталий. }
+  if Ha <> Hb then
+    Exit(Hb);
+  Result := A < B;
 end;
 
 function LessEntry(const A, B: TEntry): Boolean;
 begin
   if A.IsDir <> B.IsDir then
     Exit(A.IsDir);
-  Result := Koi8ULess(A.Name, B.Name);
+  Result := NameLess(A.Name, B.Name);
 end;
 
 { Розширення з крапкою; без SysUtils. }
@@ -789,7 +815,7 @@ end;
   Рядок заповнюється байтами на місці: приклеювання по одному символу просить
   перетворення кодувань, а в ядрі його нема, і кожна літера ставала б "?".
   Нуль (двійковий вміст) відстежує OpenView. }
-function CleanKoi8U(const S: string): string;
+function CleanText(const S: string): string;
 var
   I, N, K: LongInt;
   C: Byte;
@@ -860,7 +886,7 @@ begin
         if N >= ViewLines then
           Break;
         SetLength(ViewLine, N + 1);
-        ViewLine[N] := CleanKoi8U(Line);
+        ViewLine[N] := CleanText(Line);
         Inc(N);
       end;
       Start := I + 1;

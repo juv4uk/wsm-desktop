@@ -7,10 +7,9 @@ program bazar_nar_selftest;
 {$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
-  SysUtils, Classes, bazar_nar, fpwidestring, cpkoi8_u, cwstring, wsm_utf8_locale;
+  SysUtils, Classes, bazar_nar, cwstring, wsm_utf8_locale;
 
 type
-  TKoi8UString = type AnsiString(21866);
   TByteArray = array of Byte;
 
 var
@@ -50,86 +49,10 @@ begin
 end;
 
 
-procedure TestKoi8UBytePreservation;
-const
-  Koi8UCodePage = 21866;
-  Utf8CodePage = 65001;
-  ExpectedBytes: array[0..7] of Byte =
-    ($A4, $A6, $A7, $AD, $B4, $B6, $B7, $BD);
-  ExpectedCodePoints: array[0..7] of Word =
-    ($0454, $0456, $0457, $0491, $0404, $0406, $0407, $0490);
+procedure TestByteOrder;
 var
-  Payload, RoundTrip: TKoi8UString;
-  RawBytes, LeftByte, RightByte: RawByteString;
-  Utf8Bytes: UTF8String;
-  UnicodeText, UnicodeFromUtf8: UnicodeString;
-  M: TMemoryStream;
-  Data: array[0..15] of Byte;
-  Index: LongInt;
-  SameBytes: Boolean;
+  LeftByte, RightByte: RawByteString;
 begin
-  { Select the standard FPC conversion code page explicitly; do not use host locale. }
-  SetMultiByteConversionCodePage(Koi8UCodePage);
-
-  { Use the registered FPC RTL mapping, not a local KOI8-U table. }
-  SetLength(Payload, Length(ExpectedBytes));
-  for Index := 0 to High(ExpectedBytes) do
-    Payload[Index + 1] := AnsiChar(ExpectedBytes[Index]);
-  Check(StringCodePage(Payload) = Koi8UCodePage,
-    'KOI8-U typed string retains FPC codepage 21866');
-
-  UnicodeText := UnicodeString(Payload);
-  Check(Length(UnicodeText) = Length(ExpectedCodePoints),
-    'FPC fpwidestring decodes all eight KOI8-U anchor bytes');
-  if Length(UnicodeText) = Length(ExpectedCodePoints) then
-    for Index := 0 to High(ExpectedCodePoints) do
-      Check(Ord(UnicodeText[Index + 1]) = ExpectedCodePoints[Index],
-        'FPC KOI8-U mapping at anchor byte ' + IntToStr(ExpectedBytes[Index]));
-
-  Utf8Bytes := Payload;
-  Check(StringCodePage(Utf8Bytes) = Utf8CodePage,
-    'FPC conversion marks boundary output as UTF-8');
-  UnicodeFromUtf8 := Utf8Bytes;
-  Check(UnicodeFromUtf8 = UnicodeText,
-    'KOI8-U to UTF-8 boundary preserves the same Unicode text');
-
-  RoundTrip := Utf8Bytes;
-  Check(StringCodePage(RoundTrip) = Koi8UCodePage,
-    'FPC conversion returns the explicit KOI8-U codepage');
-  Check(Length(RoundTrip) = Length(ExpectedBytes),
-    'FPC Unicode round-trip restores all eight source bytes');
-  SameBytes := Length(RoundTrip) = Length(ExpectedBytes);
-  if SameBytes then
-    for Index := 0 to High(ExpectedBytes) do
-      if Ord(RoundTrip[Index + 1]) <> ExpectedBytes[Index] then
-        SameBytes := False;
-  Check(SameBytes, 'FPC cpkoi8_u round-trip restores A4/A6/A7/AD and B4/B6/B7/BD');
-
-  { NAR is a byte-framed archive: mark the already-converted bytes opaque
-    before writing, so PutStr must preserve them without another conversion. }
-  RawBytes := RoundTrip;
-  SetCodePage(RawBytes, CP_NONE, False);
-  M := TMemoryStream.Create;
-  try
-    PutStr(M, RawBytes);
-    Check(M.Size = 16, 'KOI8-U 8-byte token keeps its exact NAR framing');
-    if M.Size = 16 then
-    begin
-      M.Position := 0;
-      M.ReadBuffer(Data[0], SizeOf(Data));
-      Check(Data[0] = 8, 'KOI8-U token length is encoded as eight bytes');
-      for Index := 1 to 7 do
-        Check(Data[Index] = 0, 'KOI8-U token length has zero high bytes');
-      SameBytes := True;
-      for Index := 0 to 7 do
-        if Data[Index + 8] <> ExpectedBytes[Index] then
-          SameBytes := False;
-      Check(SameBytes, 'NAR writes all KOI8-U anchor bytes unchanged');
-    end;
-  finally
-    M.Free;
-  end;
-
   { NAR directory entries are ordered by their original bytes, not locale. }
   LeftByte := #$80;
   RightByte := #$A4;
@@ -143,7 +66,7 @@ begin
   SetCodePage(LeftByte, CP_NONE, False);
   SetCodePage(RightByte, CP_NONE, False);
   Check(ByteLess(LeftByte, RightByte) < 0,
-    'NAR byte ordering preserves KOI8-U A4 before A6');
+    'NAR byte ordering places A4 before A6');
 
   LeftByte := #$BD;
   RightByte := #$80;
@@ -162,16 +85,11 @@ begin
   SetCodePage(Result, CP_NONE, False);
 end;
 
-procedure CreateKoi8UFile(const Directory: RawByteString;
-  const Name, Content: TKoi8UString);
+procedure CreateTextFile(const Directory, Name, Content: RawByteString);
 var
-  RawName, Path: RawByteString;
   F: TFileStream;
 begin
-  RawName := Name;
-  SetCodePage(RawName, CP_NONE, False);
-  Path := JoinRawPath(Directory, RawName);
-  F := TFileStream.Create(Path, fmCreate);
+  F := TFileStream.Create(JoinRawPath(Directory, Name), fmCreate);
   try
     if Length(Content) > 0 then
       F.WriteBuffer(Content[1], Length(Content));
@@ -180,17 +98,13 @@ begin
   end;
 end;
 
-function ReadKoi8UFileAsUnicode(const Directory: RawByteString;
-  const Name: TKoi8UString): UnicodeString;
+function ReadFileAsUnicode(const Directory, Name: RawByteString): UnicodeString;
 var
-  RawName, Path: RawByteString;
-  Text: TKoi8UString;
+  Text: RawByteString;
   F: TFileStream;
 begin
-  RawName := Name;
-  SetCodePage(RawName, CP_NONE, False);
-  Path := JoinRawPath(Directory, RawName);
-  F := TFileStream.Create(Path, fmOpenRead or fmShareDenyWrite);
+  F := TFileStream.Create(JoinRawPath(Directory, Name),
+    fmOpenRead or fmShareDenyWrite);
   try
     SetLength(Text, F.Size);
     if F.Size > 0 then
@@ -198,7 +112,8 @@ begin
   finally
     F.Free;
   end;
-  Result := UnicodeString(Text);
+  SetCodePage(Text, CP_UTF8, False);
+  Result := UTF8Decode(Text);
 end;
 
 function IsExpectedPrivit(const Value: UnicodeString): Boolean;
@@ -222,40 +137,30 @@ end;
 procedure TestNarRuntimeRoundTrip;
 var
   TempRoot, RootA, RootB, UnpackedRoot: RawByteString;
-  Names: array[0..3] of TKoi8UString;
-  Payload: TKoi8UString;
+  Names: array[0..3] of RawByteString;
+  Payload: RawByteString;
   HashA, HashB: string;
   Archive: TMemoryStream;
   Index: LongInt;
   ReadText: UnicodeString;
 begin
-  { This exercises the real file-system and NAR runtime. The source names and
-    file contents are KOI8-U; FPC's own RTL owns the conversion at this boundary. }
-  SetMultiByteConversionCodePage(21866);
-  SetMultiByteFileSystemCodePage(21866);
-  SetMultiByteRTLFileSystemCodePage(21866);
-
+  { This exercises the real file-system and NAR runtime with UTF-8 file names
+    and contents: the archive must keep every byte. }
   TempRoot := RawByteString(IncludeTrailingPathDelimiter(GetTempDir) +
-    'wsm-koi8u-nar-' + IntToStr(GetTickCount64));
+    'wsm-utf8-nar-' + IntToStr(GetTickCount64));
   SetCodePage(TempRoot, CP_NONE, False);
   RootA := JoinRawPath(TempRoot, 'a');
   RootB := JoinRawPath(TempRoot, 'b');
   UnpackedRoot := JoinRawPath(TempRoot, 'unpacked');
 
+  Names[0] := 'є';
+  Names[1] := 'і';
+  Names[2] := 'Є';
+  Names[3] := 'І';
+  Payload := 'Привіт';
   for Index := 0 to High(Names) do
-    SetLength(Names[Index], 1);
-  Names[0][1] := AnsiChar($A4);  { є }
-  Names[1][1] := AnsiChar($A6);  { і }
-  Names[2][1] := AnsiChar($B4);  { Є }
-  Names[3][1] := AnsiChar($B6);  { І }
-
-  SetLength(Payload, 6);
-  Payload[1] := AnsiChar($F0);
-  Payload[2] := AnsiChar($D2);
-  Payload[3] := AnsiChar($C9);
-  Payload[4] := AnsiChar($D7);
-  Payload[5] := AnsiChar($A6);
-  Payload[6] := AnsiChar($D4);
+    SetCodePage(Names[Index], CP_NONE, False);
+  SetCodePage(Payload, CP_NONE, False);
 
   try
     if not CreateDir(TempRoot) then
@@ -268,14 +173,14 @@ begin
     { Те саме дерево створюється у протилежному порядку. NarHash мусить
       виконати однаковий результат через реальний PackNode/SortNames. }
     for Index := 0 to High(Names) do
-      CreateKoi8UFile(RootA, Names[Index], Payload);
+      CreateTextFile(RootA, Names[Index], Payload);
     for Index := High(Names) downto 0 do
-      CreateKoi8UFile(RootB, Names[Index], Payload);
+      CreateTextFile(RootB, Names[Index], Payload);
 
     HashA := NarHash(RootA);
     HashB := NarHash(RootB);
     Check((HashA <> '') and (HashA = HashB),
-      'NAR runtime gives the same archive hash for opposite KOI8-U filename creation orders');
+      'NAR runtime gives the same archive hash for opposite filename creation orders');
 
     Archive := TMemoryStream.Create;
     try
@@ -288,9 +193,9 @@ begin
 
     for Index := 0 to High(Names) do
     begin
-      ReadText := ReadKoi8UFileAsUnicode(UnpackedRoot, Names[Index]);
+      ReadText := ReadFileAsUnicode(UnpackedRoot, Names[Index]);
       Check(IsExpectedPrivit(ReadText),
-        'NAR pack/unpack restores KOI8-U file name and Ukrainian text at index ' +
+        'NAR pack/unpack restores UTF-8 file name and Ukrainian text at index ' +
         IntToStr(Index));
     end;
   finally
@@ -301,7 +206,7 @@ end;
 
 begin
   Failures := 0;
-  TestKoi8UBytePreservation;
+  TestByteOrder;
   TestNarRuntimeRoundTrip;
 
   { Межа токена перевіряється до запису будь-яких байтів у NAR. }

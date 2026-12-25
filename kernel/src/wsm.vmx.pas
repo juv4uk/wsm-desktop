@@ -33,6 +33,8 @@ unit wsm.vmx;
 interface
 
 procedure WsmKernelVmxProbe(BootInfo: Pointer);
+{ Рядок для вікна ~Система~; False, коли проби не було. }
+function WsmVmxLine(out Line: AnsiString): Boolean;
 
 implementation
 
@@ -427,8 +429,15 @@ begin
     Result[I] := 0;
 end;
 
+var
+  Attempted: Boolean = False;
+  GuestOk: Boolean = False;
+  FailStep: PAnsiChar = nil;    { перший крок відмови }
+
 procedure Fail(Step: PAnsiChar);
 begin
+  if FailStep = nil then
+    FailStep := Step;
   Say('WSM-VMX FAIL step=');
   Say(Step);
   Say(#10);
@@ -479,7 +488,7 @@ begin
     Base := MsrVmxTruePin
   else
     Base := MsrVmxPin;
-  if not (Controls(Base, 0, Pin) and
+  if not (Controls(Base, 1 shl 6, Pin) and   { сторож: таймер витіснення }
           { вихід на HLT і на кожен порт; без карти MSR кожен RDMSR/WRMSR теж виходить;
             старший біт вмикає вторинні керування (EPT) }
           Controls(Base + 1, (1 shl 7) or (1 shl 24) or LongWord($80000000), Proc) and
@@ -494,6 +503,8 @@ begin
   WritesFailed := 0;
 
   VmWrite($4000, Pin);
+  { Близько секунди на один вхід: гість, що зависне, повернеться виходом. }
+  VmWrite($482E, 100000000);
   VmWrite($4002, Proc);
   VmWrite($401E, Proc2);
   VmWrite($201A, WsmEptPointer(Ept));
@@ -683,6 +694,11 @@ var
 begin
   Result := False;
   case E.Reason and $FFFF of
+    WsmExitPreemption:
+      begin
+        Fail('timeout');
+        Exit;
+      end;
     WsmExitEptViolation:
       begin
         { Очікуємо лише запис у сторожову сторінку; інструкція ще не виконана,
@@ -816,7 +832,10 @@ begin
       else
         Fail('watch');
       if (Journal.Total = 10) and (LongWord(Journal.Items[1].Rax) = HvSignature) then
-        Say('WSM-VMX GUEST=ok exits=10'#10)
+        begin
+          GuestOk := True;
+          Say('WSM-VMX GUEST=ok exits=10'#10);
+        end
       else
         Fail('journal');
       Exit;
@@ -926,15 +945,39 @@ begin
   if (L1.Ecx and (LongWord(1) shl 31)) = 0 then
   begin
     Say('WSM-VMX support=yes reason=physical'#10);
-    Exit;
-  end;
-  Say('WSM-VMX support=yes reason=hypervisor'#10);
+    { на залізі лише після окремого натиску V у пробному завантажувачі }
+    if PByte(BootInfo)[$81] <> $56 then
+      Exit;
+    Say('WSM-VMX trial=key'#10);
+  end
+  else
+    Say('WSM-VMX support=yes reason=hypervisor'#10);
+  Attempted := True;
   if WsmBootInfoReadPhysicalMemoryOffset(BootInfo, PhysOffset, Diag) <> WSM_BOOTINFO_STATUS_OK then
   begin
     Fail('bootinfo');
     Exit;
   end;
   RunFirstGuest;
+end;
+
+function WsmVmxLine(out Line: AnsiString): Boolean;
+var
+  Step: AnsiString;
+begin
+  Line := '';
+  Result := Attempted;
+  if not Result then
+    Exit;
+  if GuestOk then
+    Line := 'VMX: гість ok, повернення ok'
+  else
+  begin
+    Step := '?';
+    if FailStep <> nil then
+      Step := AnsiString(FailStep);
+    Line := 'VMX: відмова, крок ' + Step;
+  end;
 end;
 
 end.

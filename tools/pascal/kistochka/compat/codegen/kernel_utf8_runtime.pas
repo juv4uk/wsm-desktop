@@ -2,7 +2,7 @@
 { Байтовий контракт для українських літер: кожен байт перевіряється через
   Ord(), тому програма не залежить від того, чим кодували файл.
 
-  Чому ESCAPE-байти, а не літерал (так само, як у kernel_koi8u_literal):
+  Чому ESCAPE-байти, а не літерал (так само, як у kernel_utf8_literal):
   кодування літерала в PAnsiChar зашиває КОМПІЛЯТОР. FPC 3.3.1 з -FcUTF8
   дає UTF-8, а FPC 3.2.2 під LC_ALL=C зашиває '?' — це описано в гілці
   3.2.2 у tests/codegen.sh. Якщо перевіряти абсолютні байти літерала,
@@ -17,7 +17,7 @@
   Чому PAnsiChar: індексація байтова навіть коли FPC зібраний з UNICODERTL
   і PChar є PWideChar. }
 {$mode fpc}{$CODEPAGE UTF8}{$H-}{$J-}
-program kernel_koi8u_runtime;
+program kernel_utf8_runtime;
 
 const
   { 'Є І Ї Ґ є і ї ґ' у UTF-8, байт за байтом. }

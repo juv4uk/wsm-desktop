@@ -1,7 +1,9 @@
 vy_agent_host
 vy_app
+vy_backdrop
 vy_blit
 vy_cells
+vy_cherry
 vy_ctrl
 vy_desk_packages
 vy_easter
@@ -16,6 +18,7 @@ vy_ppm
 vy_replay
 vy_run
 vy_scene
+vy_star_art
 vy_system_icons
 vy_text
 vy_theme

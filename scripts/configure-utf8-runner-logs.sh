@@ -18,7 +18,7 @@
 #   3. НЕ чіпати байти лог-потоку: фільтра-перекодувальника більше немає.
 #
 # Назва файла лишається історичною: на неї посилаються
-# scripts/check-runner-runtime.sh і tests/test-koi8u-runner-log-boundary.sh.
+# scripts/check-runner-runtime.sh і tests/test-utf8-runner-log-boundary.sh.
 set -eu
 
 : "${RUNNER_TEMP:?RUNNER_TEMP is required}"

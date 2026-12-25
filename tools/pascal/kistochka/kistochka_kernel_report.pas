@@ -15,7 +15,7 @@ program kistochka_kernel_report;
 { Без SysUtils і cwstring (#2204): звіт - власне джерело Кісточки, тож він
   мусить лишатися в тій підмножині, яку Кісточка збирає сама. Файли
   читає open(2)/read(0)/close(3), каталог - getdents64(217), середовище -
-  /proc/self/environ, як драйвер kistochka.lpr і kistochka_koi8u_literals.pas.
+  /proc/self/environ, як драйвер kistochka.lpr і kistochka.lpr.
   Кириличні підписи - UTF-8 байтами літералів: WriteLn пише їх напряму, без
   менеджера рядків cwstring. }
 uses
@@ -116,7 +116,7 @@ asm
   ret
 end;
 
-{ getdents64(2): номер 217. Той самий виклик, що й у kistochka_koi8u_literals.pas. }
+{ getdents64(2): номер 217. Той самий виклик, що й у kistochka.lpr. }
 function GetDentsSyscall(Fd: LongInt; Buffer: Pointer; Count: LongInt): LongInt;
   assembler; nostackframe;
 asm

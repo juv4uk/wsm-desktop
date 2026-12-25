@@ -2,9 +2,8 @@
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
 # Джерела мусять бути UTF-8 (вказівка власника 2026-12-21: перекодувати все).
 #
-# Три перевірки, всі три — перенесені з попереднього сторожа KOI8-U, щоб
-# міграція не послабила жодного негативного контролю:
-#   1. файл читається як UTF-8 (інакше це лишок KOI8-U або побиті байти);
+# Три перевірки:
+#   1. файл читається як UTF-8 (інакше це чуже кодування або побиті байти);
 #   2. у перших 60 рядках є АКТИВНА директива кодової сторінки UTF-8
 #      (директива в коментарі не рахується);
 #   3. немає жодного з восьми псевдографічних підмін із
@@ -31,7 +30,7 @@ for file in $(git ls-files '*.pas' '*.lpr' '*.pp'); do
     if printf '%s\n' "$active" | grep -Eiq '\{\$CODEPAGE[[:space:]]*(UTF8|65001)\}'; then
       echo "UTF8_SOURCE_FAIL: $file declares UTF-8 but contains invalid bytes" >&2
     else
-      echo "UTF8_SOURCE_FAIL: $file не читається як UTF-8 (лишився KOI8-U?)" >&2
+      echo "UTF8_SOURCE_FAIL: $file не читається як UTF-8" >&2
     fi
     bad=$((bad + 1))
     continue
@@ -60,7 +59,7 @@ done
 [ "$checked" -gt 0 ] || { echo "UTF8_SOURCE_FAIL: не знайдено Pascal-джерел" >&2; exit 2; }
 if [ "$bad" -gt 0 ]; then
   echo "UTF8_SOURCE_FAIL: $bad файлів із $checked" >&2
-  echo "Перекодуй: sh scripts/migrate-koi8u-to-utf8.sh" >&2
+  echo "Збережи файли в UTF-8." >&2
   exit 1
 fi
 echo "UTF8_SOURCE_PASS: $checked Pascal-джерел, усі UTF-8 із активною директивою"
