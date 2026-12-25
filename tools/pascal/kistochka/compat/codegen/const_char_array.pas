@@ -1,5 +1,7 @@
 program const_char_array;
 
+{$codepage UTF8}
+
 const
   Hex: array[0..15] of Char = '0123456789ABCDEF';
 
