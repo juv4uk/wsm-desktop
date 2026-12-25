@@ -2,7 +2,7 @@
 {
   Хостова реалізація шару vy_os: Linux, звичайна збірка, тести.
 
-  Тут можна SysUtils — це не ядро. Заборона на SysUtils стосується
+  Тут можна SysUtils - це не ядро. Заборона на SysUtils стосується
   vy_os_kernel.pas, і саме тому обидві реалізації розведені по різних
   юнітах: інакше одне $IFDEF всередині спільного файлу зробило б
   неможливим перевірити, що ядрова гілка не тягне SysUtils.
@@ -13,7 +13,7 @@
 
 unit vy_os_host;
 
-{$mode objfpc}{$H+}{$codepage UTF8}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -27,7 +27,7 @@ function ImplTrimLeft(const S: string): string;
 function ImplTrimRight(const S: string): string;
 function ImplLowerCase(const S: string): string;
 function ImplUpperCase(const S: string): string;
-function ImplFormat(const Fmt: string; const Args: array of const): string;
+function ImplFormat(const Fmt: string; const Args: array of string): string;
 function ImplStrToIntDef(const S: string; Def: LongInt): LongInt;
 function ImplIntToHex(Value: LongInt; Digits: LongInt): string;
 
@@ -105,11 +105,23 @@ begin
 end;
 
 { Не делегує SysUtils.Format навмисно: SysUtils кидає виняток на
-  невідомому специфікаторі, а контракт шару — лишити його видимим у
+  невідомому специфікаторі, а контракт шару - лишити його видимим у
   виводі. Дві реалізації мусять поводитись однаково, інакше шар не
   шар, а два різні шари зі спільним ім'ям. Тому алгоритм той самий, що
   в ядровій версії. }
-function ImplFormat(const Fmt: string; const Args: array of const): string;
+{ Дописати рівно один БАЙТ. Fmt - UTF-8, і конкатенація Result + Char
+  перекодовує байт $D0 у два байти C3 90, тобто псує кожну кириличну
+  літеру: 'Вікно: %s.' перетворювалось на сміття ще до підстановки. }
+procedure AppendByte(var S: string; B: Byte);
+var
+  N: LongInt;
+begin
+  N := Length(S);
+  SetLength(S, N + 1);
+  S[N + 1] := AnsiChar(B);
+end;
+
+function ImplFormat(const Fmt: string; const Args: array of string): string;
 var
   I, A: LongInt;
   C: Char;
@@ -126,43 +138,25 @@ begin
       C := Fmt[I];
       if C = '%' then
         Result := Result + '%'
-      else if C = 's' then
+      else if (C = 's') or (C = 'd') then
       begin
+        { Аргумент - уже готовий рядок: число виклик переказує через
+          ImplIntToStr64. Раніше тут були гілки за VType (vtAnsiString,
+          vtUnicodeString, vtWideString, vtString, vtPChar, vtChar,
+          vtInteger, vtInt64, vtQWord) - їх дав FPC `array of const`. }
         if A <= High(Args) then
         begin
-          if Args[A].VType = vtAnsiString then
-            Result := Result + AnsiString(Args[A].VAnsiString)
-          else if Args[A].VType = vtString then
-            Result := Result + AnsiString(Args[A].VString^)
-          else if Args[A].VType = vtPChar then
-            Result := Result + AnsiString(Args[A].VPChar)
-          else if Args[A].VType = vtChar then
-            Result := Result + Args[A].VChar;
+          Result := Result + Args[A];
           Inc(A);
         end
         else
-          Result := Result + '%s';
-      end
-      else if C = 'd' then
-      begin
-        if A <= High(Args) then
-        begin
-          if Args[A].VType = vtInteger then
-            Result := Result + ImplIntToStr64(Args[A].VInteger)
-          else if Args[A].VType = vtInt64 then
-            Result := Result + ImplIntToStr64(Args[A].VInt64^)
-          else if Args[A].VType = vtQWord then
-            Result := Result + ImplIntToStr64(Int64(Args[A].VQWord^));
-          Inc(A);
-        end
-        else
-          Result := Result + '%d';
+          Result := Result + '%' + C;
       end
       else
         Result := Result + '%' + C;
     end
     else
-      Result := Result + C;
+      AppendByte(Result, Ord(C));
     Inc(I);
   end;
 end;
@@ -297,7 +291,7 @@ begin
   if Size <= 0 then
     Exit(osOk);
   { Want мусить бути Int64: Max приходить як High(Int64), і присвоєння
-    його LongInt-у дало б -1, тобто «прочитати нуль байтів». Це вже
+    його LongInt-у дало б -1, тобто "прочитати нуль байтів". Це вже
     ловилось тестом ReadUpTo(over size). }
   Want := Max;
   if Want > Size then
@@ -348,16 +342,16 @@ end;
 
 { SysUtils веде пошук у своєму TSearchRec, і його не можна покласти в
   спільний тип: він тягне SysUtils у ядро. Тому хост тримає невеликий
-  пул своїх записів, а TOsSearchRec.Handle — це індекс у пулі.
+  пул своїх записів, а TOsSearchRec.Handle - це індекс у пулі.
 
-  Чотири одночасні пошуки — не довільне число: vy_sysinfo відкриває
+  Чотири одночасні пошуки - не довільне число: vy_sysinfo відкриває
   один, vy_realfs один, і більше ніде не потрібно. Хто спробує п'ятий,
   отримає osFailed, а не тихо зіпсований перший. }
 const
   OsFindSlots = 4;
 
 var
-  FindRecs: array[0..OsFindSlots - 1] of SysUtils.TSearchRec;
+  FindRecs: array[0..OsFindSlots - 1] of TSearchRec;
   FindUsed: array[0..OsFindSlots - 1] of Boolean;
 
 function ImplFindFirst(const Pattern: string; Attr: LongInt;
@@ -435,7 +429,7 @@ end;
 procedure ImplSetClockHook(H: TOsClockHook);
 begin
   { Хостові хук не потрібен: у нього є системний час. Але якщо його
-    поставили — поважаємо, бо так роблять перевірки зі сталим часом. }
+    поставили - поважаємо, бо так роблять перевірки зі сталим часом. }
   ClockHook := H;
 end;
 

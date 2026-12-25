@@ -1,17 +1,17 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 {
-  Пакети з кешу `bazar/` у розділ /bazar «Комори» (ADR 0044, P2; #1328, #1653).
+  Пакети з кешу `bazar/` у розділ /bazar "Комори" (ADR 0044, P2; #1328, #1653).
 
   Програми лежать у /bazar, а не лише в кеші: цей модуль бере теку кешу (index.txt, system.manifest,
   <nix32>.narinfo, nar/*.nar.xz), нашим bazar_source перевіряє кожен пакет (FileHash, NarHash, NarSize,
   картка, залежності, клас машини), розгортає у тимчасове сховище поза кешем і кладе кожен пакет у
-  «Комору» під ключем SHA-256 його NAR. Тимчасове сховище завжди знімається. Кеш лише читається.
+  "Комору" під ключем SHA-256 його NAR. Тимчасове сховище завжди знімається. Кеш лише читається.
 
   Підпис не вимагається (так само, як в `bazar-source deploy`): довіру до підписанта цей модуль не
   встановлює (NOT_VERIFIED).
 }
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 unit wsm_komora_cache;
 
 interface

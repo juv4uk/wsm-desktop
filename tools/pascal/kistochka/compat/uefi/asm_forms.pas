@@ -3,7 +3,7 @@
   Усі форми вбудованого асемблера Кісточки в одному місці: сам виконуватися
   не мусить, лише збиратися й дизасемблюватися (tests/asm_forms.sh).
 }
-{$mode objfpc}{$H-}
+{$mode fpc}{$CODEPAGE UTF8}{$H-}
 {$asmmode intel}
 program asm_forms;
 
@@ -112,6 +112,28 @@ asm
   mov dword ptr [rdi], 100000
   movzx eax, byte ptr [rsi]
   lidt [rsp]
+  ret
+end;
+
+{ Четверта група: MSR і VMX без операндів (модуль гіпервізора). }
+procedure Ring0; assembler; nostackframe;
+asm
+  rdmsr
+  wrmsr
+  vmlaunch
+  vmresume
+  vmxoff
+  sgdt [rdi]
+  sidt [rdi]
+  ltr ax
+  seta al
+  vmxon qword ptr [rdi]
+  vmclear qword ptr [rdi]
+  vmptrld qword ptr [rdi]
+  db $0F, $79, $FE
+  lea rdx, [rip + @done]
+  hlt
+@done:
   ret
 end;
 

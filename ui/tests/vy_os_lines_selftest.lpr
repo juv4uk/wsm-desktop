@@ -3,9 +3,10 @@
 
 program vy_os_lines_selftest;
 
-{$mode objfpc}{$H+}{$codepage UTF8}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
+  {$IFDEF UNIX}cwstring,{$ENDIF}
   vy_os;
 
 var
@@ -50,6 +51,9 @@ var
   I: LongInt;
 
 begin
+  { Внутрішній текст - UTF-8 (літерали CP65001); локаль ранера дає CP_NONE. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   WantSelftest := False;
   for I := 1 to ParamCount do
     if ParamStr(I) = '--selftest' then

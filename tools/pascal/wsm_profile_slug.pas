@@ -9,17 +9,17 @@
 
 program wsm_profile_slug;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
-  SysUtils, Classes, fpjson, jsonparser;
+  SysUtils, Classes, fpjson, jsonparser, cwstring;
 
 function RealPath(const P: string): string;
 begin
   Result := ExcludeTrailingPathDelimiter(ExpandFileName(P));
 end;
 
-{ Чи лежить A під B (обидва вже розвʼязані). }
+{ Чи лежить A під B (обидва вже розв'язані). }
 function IsUnder(const A, B: string): Boolean;
 begin
   Result := (A = B) or (Copy(A, 1, Length(B) + 1) = B + PathDelim);
@@ -35,7 +35,7 @@ begin
   RealDir := RealPath(Dir);
   RealRoot := RealPath(Root);
 
-  { Оригінал викликає resolve(strict=True) — неіснуюча тека це відмова. }
+  { Оригінал викликає resolve(strict=True) - неіснуюча тека це відмова. }
   if not DirectoryExists(RealDir) then
     Exit('evidence directory is outside the profiles root: no such directory');
 

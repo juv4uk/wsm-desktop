@@ -1,12 +1,12 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Текстовий буфер редактора (#1472): UTF-8, виділення, скасування, пошук, файли, великий
-  текст і випадкові правки проти простої еталонної моделі. }
+{ Текстовий буфер редактора: KOI8-U, байтові позиції, виділення, скасування, пошук, файли. }
 program vy_editbuf_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
-  SysUtils, Classes, vy_editbuf, vy_editfile;
+  {$IFDEF UNIX}cwstring,{$ENDIF}
+  SysUtils, Classes, vy_utf8, vy_editbuf, vy_editfile;
 
 var
   Checks, Fails: LongInt;
@@ -36,16 +36,16 @@ end;
 
 procedure Typing(const S: string);
 var
-  I, N: LongInt;
+  Start, P: LongInt;
+  Raw: RawByteString;
 begin
-  I := 1;
-  while I <= Length(S) do
+  Raw := RawByteString(S);
+  P := 1;
+  while P <= Length(Raw) do
   begin
-    N := 1;
-    while (I + N <= Length(S)) and ((Ord(S[I + N]) and $C0) = $80) do
-      Inc(N);
-    EditType(B, Copy(S, I, N));
-    Inc(I, N);
+    Start := P;
+    NextUtf8CodePoint(Raw, P);
+    EditType(B, Copy(S, Start, P - Start));
   end;
 end;
 
@@ -59,7 +59,7 @@ end;
   всього повертає початковий текст. }
 procedure Fuzz;
 const
-  Bits: array[0..7] of string = ('a', 'ї', ' ', #10, 'xyz', 'Ґ'#10'є', '', #$FF);
+  Bits: array[0..7] of string = ('a', #$A7, ' ', #10, 'xyz', #$BD#10#$B4, '', #$FF);
 var
   Start: string;
   I, Steps, Round: LongInt;
@@ -69,7 +69,7 @@ begin
   RandSeed := 1472;
   for Round := 1 to 40 do
   begin
-    Start := 'один'#13#10'два'#10'три'#13#10;
+    Start := #$CF#$C4#$C9#$CE#$0D#$0A#$C4#$D7#$C1#$0A#$D4#$D2#$C9#$0D#$0A;
     Fresh(Start);
     SetLength(Snap, 0);
     N := 0;
@@ -92,12 +92,36 @@ begin
     Check(EditGetText(B) = Start, 'випадкові правки: скасування всього, раунд ' + IntToStr(Round));
     while EditRedo(B) do ;
     Check(EditGetText(B) = Snap[0], 'випадкові правки: повторення всього, раунд ' + IntToStr(Round));
-    { межі символів і рядків не порушені }
+    { межі рядків не порушені; будь-який байт може стояти окремо }
     for I := 0 to EditLineCount(B) - 1 do
       if Pos(#10, EditLineText(B, I)) > 0 then
         Inc(N);
     Check(N = 0, 'у рядку немає перенесення, раунд ' + IntToStr(Round));
   end;
+end;
+
+procedure TestUtf8Positions;
+var
+  P: TEditPos;
+begin
+  Fresh('Жї');
+  Check(Length(EditGetText(B)) = 4, 'дві кириличні літери займають чотири UTF-8 байти');
+  P := EditPosAtColumn(B, 0, 1);
+  Check(P.Col = 0, 'байтова колонка всередині символу зсувається на його початок');
+  At(0, 1);
+  Check(B.Cursor.Col = 0, 'EditMoveTo не залишає курсор усередині UTF-8 символу');
+  EditRight(B, False);
+  Check(B.Cursor.Col = 2, 'Right переходить через повний UTF-8 символ');
+  EditRight(B, False);
+  Check(B.Cursor.Col = 4, 'Right доходить до кінця двобайтової літери');
+  EditBackspace(B);
+  Check((EditGetText(B) = 'Ж') and (B.Cursor.Col = 2),
+    'Backspace видаляє одну цілу кодову точку');
+
+  Fresh('Жї');
+  At(0, 0);
+  EditDelete(B);
+  Check(EditGetText(B) = 'ї', 'Delete видаляє одну цілу кодову точку');
 end;
 
 var
@@ -106,8 +130,12 @@ var
   Big, Path, S: string;
   L: TStringList;
   F: TFileStream;
+  Found: Boolean;
 
 begin
+  { Внутрішній текст - UTF-8 (літерали CP65001); локаль ранера дає CP_NONE. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   Checks := 0;
   Fails := 0;
 
@@ -115,34 +143,40 @@ begin
   Roundtrip('a'#10'b'#10, 'LF з кінцевим переносом');
   Roundtrip('a'#13#10'b', 'CRLF без кінцевого');
   Roundtrip('a'#13#10'b'#10'c'#13'd'#13#10, 'мішані кінці й самотній CR');
-  Roundtrip(#$EF#$BB#$BF'program x;'#10, 'з BOM');
-  Roundtrip('до'#$C3'кінця'#$80#10#$FF, 'зіпсовані байти');
-  Fresh('a'#$C3'b');
-  Check(EditHasBadUtf8(B), 'про зіпсований UTF-8 відомо');
-  Fresh('ґанок');
-  Check(not EditHasBadUtf8(B), 'добрий UTF-8');
+  SetLength(S, 256);
+  for I := 0 to 255 do S[I + 1] := Chr(I);
+  Roundtrip(S, 'усі 256 байтів KOI8-U без змін');
+  Roundtrip(#$EF#$BB#$BF'program x;'#10, 'байти UTF-8 BOM зберігаються як вміст');
 
-  { кирилиця: символи, а не байти }
+  { Український текст редактора — UTF-8; курсор і виділення стоять на межах кодових точок. }
   Fresh('їжак');
   EditEnd(B, False);
-  Check((B.Cursor.Col = 8) and (EditColumn(B, B.Cursor) = 4), 'колонка в символах');
+  Check((B.Cursor.Col = 8) and (EditColumn(B, B.Cursor) = 8),
+    'колонка рахує байти UTF-8, а не кількість літер');
   EditBackspace(B);
-  Check(EditGetText(B) = 'їжа', 'Backspace стирає літеру цілком');
+  Check(EditGetText(B) = 'їжа', 'Backspace стирає одну цілу UTF-8 кодову точку');
   At(0, 0);
   EditDelete(B);
-  Check(EditGetText(B) = 'жа', 'Delete стирає літеру цілком');
+  Check(EditGetText(B) = 'жа', 'Delete стирає одну цілу UTF-8 кодову точку');
   At(0, 1);
-  Check(B.Cursor.Col = 0, 'посеред літери вирівнюється на її початок');
+  Check(B.Cursor.Col = 0, 'позиція всередині UTF-8 символу зсувається на його початок');
   EditRight(B, False);
-  Check(B.Cursor.Col = 2, 'крок праворуч на літеру');
+  Check(B.Cursor.Col = 2, 'крок праворуч проходить цілу UTF-8 кодову точку');
+  Fresh('єіїґЄІЇҐ');
+  Check(EditGetText(B) = 'єіїґЄІЇҐ',
+    'вісім українських літер RFC 2319 збережено у UTF-8');
+  Fresh('єіїґ');
+  Check(EditFind(B, 'ЄІЇҐ', False, False) and
+    (EditSelectedText(B) = 'єіїґ'),
+    'пошук без регістру для Є/є, І/і, Ї/ї та Ґ/ґ');
 
   { рядки }
   Fresh('аб'#10'вг');
   At(1, 0);
   EditBackspace(B);
-  Check((EditGetText(B) = 'абвг') and (B.Cursor.Col = 4), 'Backspace зшиває рядки');
+  Check((EditGetText(B) = 'абвг') and (B.Cursor.Col = 4), 'Backspace зшиває рядки UTF-8');
   EditInsert(B, #10);
-  Check(EditGetText(B) = 'аб'#10'вг', 'Enter розрізає');
+  Check(EditGetText(B) = 'аб'#10'вг', 'Enter розрізає UTF-8 рядок');
   Fresh('a'#13#10'b');
   EditDocEnd(B, False);
   EditInsert(B, #10'c');
@@ -150,9 +184,11 @@ begin
 
   { виділення, вирізання, вставка }
   Fresh('один два'#10'три');
+  { Колонка TEditPos - байтовий зсув UTF-8, не номер символа: 'один ' це
+    9 байтів, тож 'д' починається з 9, а 'т' займає байти 1..2. }
   At(0, 9);
   EditMoveTo(B, EditPos(1, 2), True);
-  Check(EditSelectedText(B) = 'два'#10'т', 'виділення через рядки');
+  Check(EditSelectedText(B) = 'два'#10'т', 'виділення через рядки UTF-8');
   S := EditSelectedText(B);
   EditBackspace(B);
   Check(EditGetText(B) = 'один ри', 'виділене стерто');
@@ -170,7 +206,8 @@ begin
   Check(EditUndo(B) and (EditGetText(B) = 'привіт '), 'спершу друге слово');
   Check(EditUndo(B) and (EditGetText(B) = ''), 'потім перше');
   Check(not EditUndo(B), 'далі нема чого');
-  Check(EditRedo(B) and EditRedo(B) and (EditGetText(B) = 'привіт світе'), 'повторення');
+  Check(EditRedo(B) and EditRedo(B) and
+    (EditGetText(B) = 'привіт світе'), 'повторення');
   EditUndo(B);
   Typing('!');
   Check(not EditRedo(B), 'нова правка стирає повторення');
@@ -181,7 +218,7 @@ begin
   Typing('cd');
   Check(EditUndo(B) and (EditGetText(B) = 'ab'), 'рух курсора розділяє набір');
 
-  { позначка «змінено» }
+  { позначка "змінено" }
   Fresh('a');
   Check(not EditModified(B), 'щойно прочитаний не змінений');
   Typing('b');
@@ -195,7 +232,7 @@ begin
   EditUndo(B);
   Check((not EditModified(B)) and (EditGetText(B) = 'ba'), 'назад до збереженого');
 
-  { межа історії: найстаріше забувається, і «не змінений» тоді неправда }
+  { межа історії: найстаріше забувається, і "не змінений" тоді неправда }
   Fresh('');
   for I := 1 to UndoMax + 5 do
     EditInsert(B, 'x');
@@ -205,7 +242,7 @@ begin
   Check((I = UndoMax) and (EditGetText(B) = 'xxxxx') and EditModified(B), 'межа історії');
 
   { вгору й вниз пам'ятають колонку }
-  Fresh('довгий рядок'#10'ні'#10'ще довгий');
+  Fresh('longer line'#10'no'#10'longer');
   At(0, 0);
   for I := 1 to 6 do
     EditRight(B, False);
@@ -220,7 +257,7 @@ begin
   Fresh('  if їжак_1 then');
   EditEnd(B, False);
   EditWordLeft(B, False);
-  Check(EditColumn(B, B.Cursor) = 12, 'слово ліворуч');
+  Check(EditColumn(B, B.Cursor) = 16, 'слово ліворуч');
   EditWordLeft(B, False);
   Check(EditColumn(B, B.Cursor) = 5, 'кирилиця з підкресленням це одне слово');
   EditHome(B, False);
@@ -229,11 +266,15 @@ begin
   Check(B.Cursor.Col = 0, 'Home удруге: на початок');
   EditWordRight(B, False);
   Check(B.Cursor.Col = 2, 'слово праворуч');
+  Fresh('a'#$A1'b');
+  At(0, 3);
+  EditWordLeft(B, False);
+  Check(B.Cursor.Col = 2, 'не-UTF-8 байт не вважається літерою');
 
   { пошук }
   Fresh('Вишня цвіте'#10'вишня зріє'#10'END');
   Check(EditFind(B, 'вишня', False, False) and (B.Anchor.Line = 0) and
-    (EditSelectedText(B) = 'Вишня'), 'пошук без регістру кирилиці');
+    (EditSelectedText(B) = 'Вишня'), 'пошук без регістру UTF-8');
   Check(EditFind(B, 'вишня', False, False) and (B.Cursor.Line = 1), 'наступне');
   Check(EditFind(B, 'вишня', False, False) and (B.Cursor.Line = 0), 'по колу');
   Check(EditFind(B, 'вишня', False, True) and (B.Cursor.Line = 1), 'назад по колу');
@@ -251,7 +292,7 @@ begin
   { великий текст: 100 тисяч рядків }
   L := TStringList.Create;
   for I := 1 to 100000 do
-    L.Add('  Writeln(''рядок ' + IntToStr(I) + ''');');
+    L.Add('  Writeln(''line ' + IntToStr(I) + ''');');
   Big := L.Text;
   L.Free;
   T0 := GetTickCount64;
@@ -259,7 +300,7 @@ begin
   At(50000, 0);
   for I := 1 to 200 do
   begin
-    EditType(B, 'я');
+    EditType(B, 'ж');
     EditInsert(B, #10);
   end;
   for I := 1 to 400 do
@@ -281,7 +322,8 @@ begin
   Check((EditSaveFile(Path, B) = '') and not EditModified(B), 'файл записано');
   Check((EditLoadFile(Path, B) = '') and (EditGetText(B) = S + '{ кінець }'), 'прочитане назад');
   Check(not FileExists(Path + '.vy-tmp'), 'тимчасового файла не лишилось');
-  Check((EditLoadFile(Path + '.немає', B) <> '') and (EditGetText(B) = S + '{ кінець }'),
+  Check((EditLoadFile(Path + '.немає', B) <> '') and
+    (EditGetText(B) = S + '{ кінець }'),
     'відсутній файл: помилка, буфер цілий');
   Check(EditSaveFile(Path + '.немає' + PathDelim + 'x', B) <> '', 'запис у нікуди: помилка');
   DeleteFile(Path);

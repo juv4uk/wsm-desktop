@@ -5,9 +5,10 @@
   Запуск: vy_trash_selftest --selftest }
 program vy_trash_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
+  {$IFDEF UNIX}cwstring,{$ENDIF}
   SysUtils, vy_fm, vy_trash;
 
 type
@@ -81,10 +82,10 @@ begin
   Check('типова політика: коли бракує місця', P.Mode = tpWhenFull);
 
   L := MakeList([10, 20, 30, 40]);
-  Check('коли бракує: місця досить — нічого не чіпаємо',
+  Check('коли бракує: місця досить - нічого не чіпаємо',
     TrashPlan(Policy(tpWhenFull, 0, 0), L, 50, 100, 0) and
     (not L.E[0].Purge) and (not L.E[3].Purge));
-  Check('коли бракує: невідоме вільне — нічого не чіпаємо',
+  Check('коли бракує: невідоме вільне - нічого не чіпаємо',
     TrashPlan(Policy(tpWhenFull, 0, 0), L, 500, -1, 0) and (not L.E[0].Purge));
 
   L := MakeList([10, 20, 30, 40]);
@@ -94,7 +95,7 @@ begin
     L.E[0].Purge and L.E[1].Purge and (not L.E[2].Purge) and (not L.E[3].Purge));
 
   L := MakeList([10, 20]);
-  Check('коли бракує: усього смітника мало — відмова',
+  Check('коли бракує: усього смітника мало - відмова',
     not TrashPlan(Policy(tpWhenFull, 0, 0), L, 1000, 0, 0));
   Check('...але все дозволене позначено', L.E[0].Purge and L.E[1].Purge);
 
@@ -104,9 +105,9 @@ begin
     L.E[0].Purge and (not L.E[1].Purge) and (not L.E[2].Purge));
 
   L := MakeList([10, 20, 30]);
-  Check('режим «ніколи»: нічого не позначає',
+  Check('режим "ніколи": нічого не позначає',
     (not TrashPlan(Policy(tpKeep, 0, 0), L, 100, 0, 0)) and (not L.E[0].Purge));
-  Check('режим «ніколи»: місця досить — Ok',
+  Check('режим "ніколи": місця досить - Ok',
     TrashPlan(Policy(tpKeep, 0, 0), L, 100, 100, 0));
 
   L := MakeList([10, 20, 30, 40]);
@@ -125,7 +126,7 @@ begin
     (not TrashPlan(Policy(tpLimit, 5, 0), L, 0, -1, 4)) and
     L.E[0].Purge and L.E[1].Purge and L.E[2].Purge and (not L.E[3].Purge));
 
-  { Невідомі Seq (0) — найстаріші. }
+  { Невідомі Seq (0) - найстаріші. }
   L := MakeList([10, 20, 30]);
   L.E[2].Seq := 0;
   TrashPlan(Policy(tpLimit, 0, 2), L, 0, -1, 0);
@@ -152,7 +153,7 @@ begin
   Check('розмір файла береться з батька', TreeBytes(Fs, '/Кошик/a') = 100);
   Check('сканування смітника', TrashScan(Fs, '/Кошик', L) and (L.N = 2) and
     (TrashBytes(L) = 200));
-  Check('нема смітника — False', not TrashScan(Fs, '/нема', L));
+  Check('нема смітника - False', not TrashScan(Fs, '/нема', L));
 
   TrashScan(Fs, '/Кошик', L);
   L.E[0].Purge := True;
@@ -214,7 +215,7 @@ begin
     Fs.Exists('/Кошик/c'));
   Check('щойно видалене лежить у смітнику (можна скасувати)',
     Fs.Exists('/Кошик/c') and (C.LastPurged = 1));
-  Check('«Скасувати» повертає щойно видалене', C.Undo and Fs.Exists('/Док/c'));
+  Check('"Скасувати" повертає щойно видалене', C.Undo and Fs.Exists('/Док/c'));
 
   { Ручне спорожнення. }
   Check('запит спорожнення бачить предмети', C.RequestEmptyTrash and
@@ -228,7 +229,7 @@ begin
   Check('підтверджене спорожнення прибирає все', (not Fs.Exists('/Кошик/b')) and
     (C.LastDone = 1));
   Check('порожній смітник не пропонує спорожнення', not C.RequestEmptyTrash);
-  Check('після спорожнення «Скасувати» вже не посилається на зниклі',
+  Check('після спорожнення "Скасувати" вже не посилається на зниклі',
     not C.Undo);
 
   { Місце під копію: смітник звільняє, коли бракує. }
@@ -250,22 +251,25 @@ begin
     (not Fs.Exists('/Кошик/old1')) and Fs.Exists('/Кошик/old2'));
   Check('копія на місці', Fs.Exists('/Куди/a') and Fs.Exists('/Куди/b'));
 
-  { Режим «лише вручну»: бракує місця — відмова, смітник не чіпаємо. }
+  { Режим "лише вручну": бракує місця - відмова, смітник не чіпаємо. }
   C.TrashMode := Ord(tpKeep);
   Fs.Space := 10;
   C.GoTo_(0, '/Док');
   C.Active := 0;
-  C.Panel[0].Cursor := 3;                { c.: його ще нема в «Куди» }
+  C.Panel[0].Cursor := 3;                { c.: його ще нема в "Куди" }
   C.ToggleMark(0);
   C.RequestCopy;
   C.Confirm;
-  Check('лише вручну: місця нема — копіювання відхилено, смітник цілий',
+  Check('лише вручну: місця нема - копіювання відхилено, смітник цілий',
     (C.LastDone = 0) and Fs.Exists('/Кошик/old2') and (C.LastPurged = 0));
   C.Free;
   Fs.Free;
 end;
 
 begin
+  { Внутрішній текст - UTF-8 (літерали CP65001); локаль ранера дає CP_NONE. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   WriteLn('== Смітник ==');
   TestPlan;
   TestFsLevel;

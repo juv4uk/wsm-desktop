@@ -1,32 +1,56 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  Стіл «Вишні» в ядрі: той самий vy_wm, що й на хості (одна віконна система, #1326).
+  Стіл ~Вишні~ в ядрі: той самий vy_wm, що й на хості (одна віконна система, #1326).
   Тут лише місток: кадр vy_wm на GOP і події вводу в спільний обробник vy_core,
   тож меню, значки й клавіші поводяться так само, як на хості.
 }
 unit wsm.desktop;
 
-{$mode objfpc}{$H+}{$J-}
+{$mode objfpc}{$H+}{$J-}{$CODEPAGE UTF8}
 
 interface
 
 uses
   wsm.input;
 
+procedure WsmDesktopInputReady;
+
 { 0 = гаразд; інакше крок, на якому відмовило. }
 function WsmDesktopInit(BootInfo: Pointer): LongInt;
 procedure WsmDesktopEvent(const Event: TWsmInputEvent);
 { Оновлює годинник у доку, коли змінилась хвилина. }
+{ Відкриває вікно ~Система~ без участі людини: пробна збірка USB показує в ньому
+  результат, навіть коли клавіатура й миша не запрацювали. }
+procedure WsmDesktopShowSystem;
 procedure WsmDesktopTick;
+{ Читає налаштування з «Комори» й застосовує; викликати після проби диска. }
+procedure WsmDesktopSettingsLoad;
+{ Під'єднує Командер до файлів на томі системи (пакет wsm.home). }
+procedure WsmDesktopFilesAttach;
+
 
 implementation
 
 uses
   wsm.bootinfo,
+  wsm.crash_screen,
   wsm.gop_surface,
   wsm.kernel_input,
   wsm.kernel_irq,
   wsm.serial,
+  wsm.time,
+  wsm.kernel_komora,
+  vy_fm,
+  SysUtils,
+  vy_os,
+  vy_install_hw,
+  vy_install_app,
+  wsm.cpu,
+  wsm.memmap,
+  wsm.watchdog,
+  wsm_komora_read,
+  wsm_komora_types,
+  vy_settings,
   vy_clock,
   vy_frame,
   vy_region,
@@ -34,89 +58,667 @@ uses
   vy_scene,
   vy_events,
   vy_cmd,
-  vy_core;
+  vy_core,
+  vy_screen,
+  vy_galaxy,
+  vy_icons,
+  vy_frametime,
+  vy_editbuf,
+  vy_editor,
+  vy_app;
 
 var
   Surface: TWsmGopSurface;
+  { Стан навмисного зависання для перевірки сторожового таймера. }
+  HangInjected: Boolean = False;
+  HangSpins: QWord = 0;
   OriginX, OriginY, Scale: LongInt;
   Wm: TWm;
   Frame: TFrame;
   Reg: TCmdRegistry;
   Clicks: TClickTracker;
+  ScreenBefore: TScreenCfg;
+  ScreenConfirmActive: Boolean;
+  ScreenConfirmDeadline: Int64;
+  ScreenConfirmLeft: LongInt;
+  SavedSettings: AnsiString;
 
-{ Переносить прямокутник кадру на екран, зливаючи сусідні пікселі одного кольору. }
+{ Поточні налаштування текстом: той самий формат, що й у host-оболонці. }
+function SettingsNow: AnsiString;
+var
+  P: TPrefs;
+begin
+  FillChar(P, SizeOf(P), 0);
+  PrefsCollect(P);
+  Result := SettingsSerialize(P);
+end;
+
+procedure SaveSettingsIfChanged;
+var
+  Text: AnsiString;
+  Error: Integer;
+begin
+  { Непідтверджений екран не зберігається: інакше чорний екран переживе перезапуск. }
+  if ScreenConfirmActive or (not WsmKernelKomoraStateWritable) then
+    Exit;
+  Text := SettingsNow;
+  if Text = SavedSettings then
+    Exit;
+  Error := WsmKernelKomoraSettingsWrite(@Text[1], Length(Text));
+  if Error = KmOk then
+  begin
+    SavedSettings := Text;
+    Say('WSM-K5 SETTINGS saved bytes=');
+    SayDec(Length(Text));
+  end
+  else
+  begin
+    Say('WSM-K5 SETTINGS save=fail code=');
+    SayDec(Error);
+  end;
+  Say(#10);
+end;
+
+{ Переносить прямокутник кадру на екран. Кадр уже намальований у фізичній
+  роздільності (Scale пікселів на логічний), тож переносимо кожен піксель, а не
+  кожен логічний: інакше зникають дрібний візерунок тла й тонкі штрихи. }
 procedure Blit(const R: TRect);
 var
-  X, Y, Row, RunStart: LongInt;
-  Black: Boolean;
-  Color: TWsmGopColor;
+  Y: LongInt;
   A: TRect;
 begin
-  A := RectIntersect(R, MakeRect(0, 0, ShowcaseWidth, ShowcaseHeight));
+  A := RectIntersect(R, MakeRect(0, 0, FrameW(Frame), FrameH(Frame)));
   if RectIsEmpty(A) then
     Exit;
-  for Y := A.T to A.B - 1 do
-  begin
-    X := A.L;
-    while X < A.R do
+  for Y := A.T * Scale to A.B * Scale - 1 do
+    WsmGopSurfaceBlitMono(Surface, @Frame.Bits[Y * Frame.Stride],
+      A.L * Scale, A.R * Scale, OriginX, OriginY + Y);
+end;
+
+
+procedure SayScreenLayout;
+begin
+  Say('WSM-K1 SCREEN canvas=');
+  SayDec(FrameW(Frame));
+  Say('x');
+  SayDec(FrameH(Frame));
+  Say(' scale=');
+  SayDec(Scale);
+  Say(#10);
+end;
+
+function RelayoutDesktop: Boolean;
+var
+  CW, CH, NewScale: LongInt;
+begin
+  Result := False;
+  if (ScreenCfg.Canvas < 0) or (ScreenCfg.Canvas >= CanvasCount) then
+    Exit;
+  CW := CanvasWidths[ScreenCfg.Canvas];
+  CH := CanvasHeights[ScreenCfg.Canvas];
+  NewScale := ScreenEffectiveScale(ScreenCfg, LongInt(Surface.Width),
+    LongInt(Surface.Height));
+  if (NewScale < 1) or (NewScale > 4) then
+    Exit;
+  WsmKernelInputHideCursor;
+  Scale := NewScale;
+  Wm.DisplayScale := Scale;
+  OriginX := (LongInt(Surface.Width) - CW * Scale) div 2;
+  OriginY := (LongInt(Surface.Height) - CH * Scale) div 2;
+  WmResize(Wm, CW, CH);
+  FrameInitScaled(Frame, CW, CH, NewScale);
+  WsmKernelInputSetViewport(CW, CH, OriginX, OriginY, Scale);
+  WmPaintAll(Wm, Frame);
+  Blit(MakeRect(0, 0, CW, CH));
+  WsmKernelInputDrawCursor;
+  SayScreenLayout;
+  Result := True;
+end;
+
+{ Вибраний у «Вишні» пояс передаємо годиннику ядра. }
+procedure ApplyZone;
+begin
+  WsmTimeSetZone(ClockZoneStdMin[ClockZone], ClockZoneEuDst[ClockZone]);
+end;
+
+{ Файли користувача: пакет wsm.home, плоска тека, лише читання. }
+type
+  TDirList = record
+    Count: Integer;
+    Items: array[0..63] of TKmDirEntry;
+  end;
+  PDirList = ^TDirList;
+
+var
+  { Поза стеком: записи всієї домівки. }
+  Found: TDirList;
+
+function Collect(Context: Pointer; const E: TKmDirEntry): Boolean;
+var
+  List: PDirList;
+begin
+  { Без `with`: Кісточка його не розбирає, а переписати тут простіше, ніж
+    розширювати мову (#2760). Семантика та сама. }
+  List := PDirList(Context);
+  if List^.Count > High(List^.Items) then
+    Exit(False);
+  List^.Items[List^.Count] := E;
+  Inc(List^.Count);
+  Result := True;
+end;
+
+function Scan: Boolean;
+var
+  Rc: Integer;
+begin
+  Found.Count := 0;
+  Rc := WsmKernelKomoraHomeEach(@Collect, @Found);
+  { Пакета ще нема — порожня тека, а не помилка. }
+  Result := (Rc = KmOk) or (Rc = KmErrNotFound);
+end;
+
+function EntryName(const E: TKmDirEntry): string;
+var
+  I: Integer;
+begin
+  SetLength(Result, E.NameLen);
+  for I := 1 to E.NameLen do
+    Result[I] := AnsiChar(E.Name[I - 1]);
+end;
+
+{ Імена в «Коморі» пласкі, тож теки це частина імені: '/а/б' зберігається як
+  'а\б', а сама тека - записом 'а\' без вмісту. }
+function StoredName(const P: string): AnsiString;
+var
+  I: Integer;
+begin
+  Result := System.Copy(P, 2, Length(P));        { без початкової '/' }
+  for I := 1 to Length(Result) do
+    if Result[I] = '/' then
+      Result[I] := '\';
+end;
+
+{ '/ім'я' -> запис у Found; False, якщо такого файла нема. }
+function Find(const P: string; out Index: Integer): Boolean;
+var
+  I: Integer;
+begin
+  Index := -1;
+  if (Length(P) < 2) or (P[1] <> '/') or (not Scan) then
+    Exit(False);
+  for I := 0 to Found.Count - 1 do
+    if EntryName(Found.Items[I]) = StoredName(P) then
     begin
-      RunStart := X;
-      Black := FrameGet(Frame, X, Y);
-      repeat
-        Inc(X);
-      until (X >= A.R) or (FrameGet(Frame, X, Y) <> Black);
-      if Black then
-        Color.Red := 0
-      else
-        Color.Red := 255;
-      Color.Green := Color.Red;
-      Color.Blue := Color.Red;
-      for Row := 0 to Scale - 1 do
-        WsmGopSurfaceFillSpan(Surface, OriginX + RunStart * Scale, OriginX + X * Scale,
-          OriginY + Y * Scale + Row, Color);
+      Index := I;
+      Exit(True);
+    end;
+  Result := False;
+end;
+
+function ReadHomeFile(const P: string; Max: LongInt; out Text: string): string;
+var
+  I: Integer;
+  Got: QWord;
+begin
+  Text := '';
+  { запис налаштувань міг ущільнити том, тож адреси беремо свіжі }
+  if (Max <= 0) or (not Scan) or (not Find(P, I)) then
+    Exit('файла нема');
+  SetLength(Text, Max);
+  Got := 0;
+  if WsmKernelKomoraReadFile(Found.Items[I], 0, Max, @Text[1], Got) <> KmOk then
+  begin
+    Text := '';
+    Exit('файл не читається');
+  end;
+  SetLength(Text, Got);
+  Result := '';
+end;
+
+{ Редактор у ядрі: читає й пише файли пакета wsm.home. }
+const
+  EditorFileMax = 64 * 1024;       { більший файл не відкриваємо, щоб не обрізати }
+
+var
+  HomeFs: TMemFs = nil;
+
+{ Відкриті вікна Командера тримають свій список: перечитуємо після запису. }
+procedure ReloadCommanders(var W: TWm; var Damage: TRegion);
+var
+  I: LongInt;
+begin
+  for I := 0 to W.Count - 1 do
+    if (W.Win[I].Fm <> nil) and (W.Win[I].Fm.Fs = TFs(HomeFs)) then
+    begin
+      W.Win[I].Fm.Reload(0);
+      W.Win[I].Fm.Reload(1);
+      RgnAddRect(Damage, WinExtent(W.Win[I]));
+    end;
+end;
+
+procedure HomeEditorIO(var W: TWm; var Damage: TRegion);
+var
+  Kind: TEditorIOKind;
+  Path, Err: string;
+  Text, Name: AnsiString;
+  B: PEditBuf;
+  I, Status: Integer;
+begin
+  if not EditorTakeIORequest(Kind, Path) then
+    Exit;
+  B := EditorBuffer;
+  if B = nil then
+    Exit;
+  Err := '';
+  if Kind = eioOpen then
+  begin
+    if Find(Path, I) and (Found.Items[I].Kind = KmKindFile) and
+       (Found.Items[I].Child.Length > EditorFileMax) then
+      Err := 'файл завеликий для редактора'
+    else
+      Err := ReadHomeFile(Path, EditorFileMax, Text);
+    if Err = '' then
+    begin
+      EditSetText(B^, Text);
+      EditMarkSaved(B^);
+    end;
+    Say('WSM-K5 EDIT open=');
+  end
+  else
+  begin
+    Text := EditGetText(B^);
+    Name := StoredName(Path);
+    Status := WsmKernelKomoraHomeWrite(Name, PAnsiChar(Text), Length(Text));
+    if (Status <> KmOk) or (not Scan) then
+      Err := 'файл не записано'
+    else
+    begin
+      EditMarkSaved(B^);
+      HomeFs.SetFile(Path, Length(Text));
+      ReloadCommanders(W, Damage);
+    end;
+    Say('WSM-K5 EDIT save=');
+  end;
+  if Err = '' then
+    Say('ok'#10)
+  else
+    Say('fail'#10);
+  EditorCompleteIO(W, Kind, Path, Err, Damage);
+end;
+
+{ Перша вільна назва для нового файла. }
+function HomeNewPath: string;
+var
+  N, I: Integer;
+  Num: string[11];
+begin
+  Result := '/записка.txt';
+  N := 1;
+  while Find(Result, I) do
+  begin
+    Inc(N);
+    Str(N, Num);
+    Result := '/записка-' + Num + '.txt';
+  end;
+end;
+
+var
+  MoveBuf: array[0..EditorFileMax - 1] of Byte;
+  EmptyByte: Byte = 0;
+
+function Done(Verb: PAnsiChar; Ok: Boolean): Boolean;
+begin
+  Result := Ok and Scan;
+  Say('WSM-K5 FILE ');
+  Say(Verb);
+  if Result then
+    Say('=ok'#10)
+  else
+    Say('=fail'#10);
+end;
+
+{ Прочитати запис з іменем Name й записати його копію під іменем NewName. }
+function CopyEntry(const Name, NewName: AnsiString): Boolean;
+var
+  I: Integer;
+  Got: QWord;
+  Len: LongWord;
+begin
+  Result := False;
+  if not Scan then
+    Exit;
+  for I := 0 to Found.Count - 1 do
+    if EntryName(Found.Items[I]) = Name then
+    begin
+      if (Found.Items[I].Kind <> KmKindFile) or
+         (Found.Items[I].Child.Length > EditorFileMax) then
+        Exit;
+      Len := Found.Items[I].Child.Length;
+      Got := 0;
+      if (Len > 0) and
+         ((WsmKernelKomoraReadFile(Found.Items[I], 0, Len, @MoveBuf[0], Got) <> KmOk) or
+          (Got <> Len)) then
+        Exit;
+      Exit(WsmKernelKomoraHomeWrite(NewName, @MoveBuf[0], Len) = KmOk);
+    end;
+end;
+
+function HomeMkDir(const P: string): Boolean;
+begin
+  Result := Done('mkdir',
+    WsmKernelKomoraHomeWrite(StoredName(P) + '\', @EmptyByte, 0) = KmOk);
+end;
+
+{ Видаляється файл або порожня тека (порожність перевіряє Командер). }
+function HomeRemove(const P: string): Boolean;
+var
+  Index: Integer;
+  Name: AnsiString;
+begin
+  Name := StoredName(P);
+  if not Find(P, Index) then
+    Name := Name + '\';
+  Result := Done('remove', WsmKernelKomoraHomeRemove(Name) = KmOk);
+end;
+
+function HomeCopy(const Src, Dst: string): Boolean;
+begin
+  Result := Done('copy', CopyEntry(StoredName(Src), StoredName(Dst)));
+end;
+
+{ Перейменування: спершу новий запис, потім прибрати старий. Збій посередині
+  лишає дві копії, а не жодної. Тека переносить усі записи зі своїм початком. }
+function HomeMove(const Src, Dst: string): Boolean;
+var
+  Old: array[0..63] of AnsiString;
+  From, Dest: AnsiString;
+  I, N: Integer;
+  Ok: Boolean;
+begin
+  From := StoredName(Src);
+  Dest := StoredName(Dst);
+  Ok := Scan;
+  N := 0;
+  if Ok then
+    for I := 0 to Found.Count - 1 do
+      if (EntryName(Found.Items[I]) = From) or
+         (System.Copy(EntryName(Found.Items[I]), 1, Length(From) + 1) = From + '\') then
+      begin
+        Old[N] := EntryName(Found.Items[I]);
+        Inc(N);
+      end;
+  Ok := Ok and (N > 0);
+  for I := 0 to N - 1 do
+    Ok := Ok and CopyEntry(Old[I], Dest + System.Copy(Old[I], Length(From) + 1, Length(Old[I])));
+  for I := 0 to N - 1 do
+    Ok := Ok and (WsmKernelKomoraHomeRemove(Old[I]) = KmOk);
+  Result := Done('move', Ok);
+end;
+
+{ Запис зі сховища - у дерево Командера разом з усіма теками на шляху. }
+procedure AddStored(Fs: TMemFs; const Name: AnsiString; Size: Int64);
+var
+  I: Integer;
+  Path: AnsiString;
+begin
+  Path := '/' + Name;
+  for I := 2 to Length(Path) do
+    if Path[I] = '\' then
+    begin
+      Path[I] := '/';
+      Fs.AddDir(System.Copy(Path, 1, I - 1));
+    end;
+  if Path[Length(Path)] <> '/' then
+    Fs.AddFile(Path, Size);
+end;
+
+procedure WsmDesktopFilesAttach;
+const
+  WelcomeName: AnsiString = 'прочитай.txt';
+  Welcome: AnsiString =
+    'Це файл на диску Вишні.'#10 +
+    'Він лежить у «Коморі» й переживає перезапуск.'#10;
+var
+  Fs: TMemFs;
+  I: Integer;
+  Size: Int64;
+begin
+  if not WsmKernelKomoraStateWritable then
+    Exit;                        { власного тому нема: лишаються демо-файли }
+  if WsmKernelKomoraHomeSeed(WelcomeName, @Welcome[1], Length(Welcome)) <> KmOk then
+    Exit;
+  if not Scan then
+    Exit;
+  Fs := TMemFs.Create;
+  Fs.OnRead := @ReadHomeFile;
+  Fs.OnRemove := @HomeRemove;
+  Fs.OnMove := @HomeMove;
+  Fs.OnCopy := @HomeCopy;
+  Fs.OnMkDir := @HomeMkDir;
+  Say('WSM-K5 KOMORA compactions=');
+  SayDec(WsmKernelKomoraCompactions);
+  Say(#10);
+  for I := 0 to Found.Count - 1 do
+  begin
+    Size := 0;
+    if Found.Items[I].Kind = KmKindFile then
+      Size := Found.Items[I].Child.Length;   { довжина вказівника файла — його розмір }
+    AddStored(Fs, EntryName(Found.Items[I]), Size);
+  end;
+  FilesSource := Fs;
+  HomeFs := Fs;
+  EditorSetIOHandler(@HomeEditorIO);
+  EditorSetNewPath(@HomeNewPath);
+  Say('WSM-K5 FILES count=');
+  SayDec(Found.Count);
+  Say(#10);
+end;
+
+procedure WsmDesktopSettingsLoad;
+var
+  Buffer: array[0..4095] of Byte;
+  Len: LongWord;
+  Text, Error: AnsiString;
+  P: TPrefs;
+begin
+  if WsmKernelKomoraStateWritable then
+    WmSettingsTitleText := 'Налаштування системи';
+  if WsmKernelKomoraSettingsRead(@Buffer[0], SizeOf(Buffer), Len) = KmOk then
+  begin
+    SetString(Text, PAnsiChar(@Buffer[0]), Len);
+    SetCodePage(RawByteString(Text), CP_UTF8, False);
+    FillChar(P, SizeOf(P), 0);
+    PrefsCollect(P);
+    Error := SettingsParse(Text, P);
+    if Error <> '' then
+      Say('WSM-K5 SETTINGS load=fail'#10)
+    else
+    begin
+      PrefsApply(P);
+      ApplyZone;
+      WsmKernelInputRepeatRestart;
+      WsmKernelInputSetMouseScale(PtrNumTab[PtrSel], PtrDenTab[PtrSel]);
+      WsmKernelInputSetCaptured(PtrCaptured = 1);
+      Wm.BgMode := BgMode;
+      Wm.BgNegative := BgNegative;
+      Wm.ClockText := '';
+      WmIconsRestore(Wm);
+      RelayoutDesktop;
+      Say('WSM-K5 SETTINGS loaded bytes=');
+      SayDec(Len);
+      Say(#10);
     end;
   end;
+  SavedSettings := SettingsNow;
+end;
+
+procedure WsmDesktopInputReady;
+begin
+  WsmKernelInputSetViewport(FrameW(Frame), FrameH(Frame),
+    OriginX, OriginY, Scale);
+  PtrModeSettable := WsmKernelInputModeSettable;
+  { The pointer is drawn after the first input event. Keeping this handoff free
+    of a cursor overlay preserves the deterministic K0 boot framebuffer. }
+  SayScreenLayout;
 end;
 
 function ClockNowString: string;
 begin
   { Через шар, а не просто з RTC. Інакше в ядрі було б ДВА джерела часу:
-    це — з CMOS напряму, і vy_clock — через OsClockNow. Вони можуть
+    це - з CMOS напряму, і vy_clock - через OsClockNow. Вони можуть
     розійтися, і тоді маркер у серіалі показує одне, а на екрані інше.
 
-    Тепер джерело одне: vy_clock → OsClockNow → хук → CMOS. }
+    Тепер джерело одне: vy_clock -> OsClockNow -> хук -> wsm.time. }
   Result := ClockNowText;
+end;
+
+{ Такт таймера - мілісекунда. }
+function KernelClockUs: Int64;
+begin
+  Result := Int64(WsmKernelIrqTicksRead) * 1000;
+end;
+
+{ Інсталяторові: лише те, що ядро саме виміряло. Ідентичність дисків не
+  оцінена, тож ціль установки лишається недоступною. }
+var
+  HwMemoryMiB: LongInt = 0;
+
+procedure KernelHardware(out Hw: THwSnapshot);
+var
+  Cpu: TWsmCpuInfo;
+  I, N: LongInt;
+  Name: string;
+  Sectors: QWord;
+begin
+  Hw := Default(THwSnapshot);
+  Hw.Report := hrsFresh;
+  Hw.ReportId := 'ядро';
+  Hw.SchemaVersion := '1';
+  Hw.ReportSource := 'ядро Вишні';
+  Hw.Firmware := 'uefi';
+  Hw.MemoryMiB := HwMemoryMiB;
+  WsmCpuDetect(Cpu);
+  { Байти напряму: склеювання по літері тягне перетворення кодувань, якого в ядрі нема. }
+  SetLength(Hw.CpuModel, 12);
+  for I := 0 to 11 do
+    Hw.CpuModel[I + 1] := AnsiChar(Cpu.Vendor[I]);
+  N := 0;
+  for I := 0 to OsDiskCount - 1 do
+    if OsDiskInfo(I, Name, Sectors) then
+    begin
+      SetLength(Hw.Disks, N + 1);
+      Hw.Disks[N] := Default(THwDisk);
+      Hw.Disks[N].Name := Name;
+      Hw.Disks[N].SizeBytes := Int64(Sectors) * 512;
+      Inc(N);
+    end;
+  Hw.SelectedDiskIndex := -1;
+end;
+
+{ Перевірка при запуску: ці виклики раніше валили ядро порожнім вказівником. }
+procedure CheckStrings;
+var
+  S: AnsiString;
+  Ok: Boolean;
+begin
+  Say('WSM-RTL strings=');
+  S := Format('%s %d', ['Вишня', 7]);
+  Ok := (S = 'Вишня 7') and (AnsiUpperCase('abc') = 'ABC') and
+    (AnsiLowerCase('ABC') = 'abc') and (AnsiCompareStr('a', 'b') < 0) and
+    (AnsiCompareText('Ab', 'aB') = 0) and (CompareText('x', 'X') = 0);
+  if Ok then
+    Say('ok'#10)
+  else
+    Say('fail'#10);
 end;
 
 function WsmDesktopInit(BootInfo: Pointer): LongInt;
 var
+  Memory: TWsmMemSummary;
   FB: TWsmFramebufferInfo;
   Diagnostic: QWord;
   White: TWsmGopColor;
+  I: LongInt;
 begin
   Result := 1;
   if WsmBootInfoReadFramebuffer(BootInfo, FB, Diagnostic) <> WSM_BOOTINFO_STATUS_OK then
     Exit;
+  Say('WSM-K0 GOP width=');
+  SayDec(FB.Width);
+  Say(' height=');
+  SayDec(FB.Height);
+  Say(#10);
+  if (FB.Width < CanvasWidths[0]) or (FB.Height < CanvasHeights[0]) then
+  begin
+    Result := 4;
+    Exit;
+  end;
+  if (FB.Width = 1920) and (FB.Height = 1080) then
+    Say('WSM-K0 GOP full_hd=pass'#10);
   Result := 2;
   if WsmGopSurfaceInit(Surface, FB.Buffer, FB.ByteLength, FB.Width, FB.Height,
     FB.Stride, FB.BytesPerPixel, FB.PixelFormat) <> WSM_GOP_STATUS_OK then
     Exit;
   Result := 3;
-  if (Surface.Width < ShowcaseWidth) or (Surface.Height < ShowcaseHeight) then
+  if (Surface.Width < QWord(CanvasWidths[0])) or
+     (Surface.Height < QWord(CanvasHeights[0])) then
     Exit;
   WsmGopSurfaceSetClipWhole(Surface);
-  Scale := WsmGopIntegerScale(Surface, ShowcaseWidth, ShowcaseHeight);
-  OriginX := (LongInt(Surface.Width) - ShowcaseWidth * Scale) div 2;
-  OriginY := (LongInt(Surface.Height) - ShowcaseHeight * Scale) div 2;
+  { Fatal-шлях має куди малювати екран аварії навіть тоді, коли стіл уже не
+    може нічого намалювати. Прив'язуємо живу поверхню один раз. }
+  WsmCrashScreenBind(Surface);
+  { Стіл готовий — від цієї миті сторожовий таймер має що охороняти. }
+  WsmKernelWatchdogArm(WsmWatchdogTimeoutTicks);
+  Say('WSM-WATCHDOG armed timeout=');
+  SayDec(WsmWatchdogTimeoutTicks);
+  Say(#10);
+  ScreenCfgDefault(ScreenCfg);
+  if ScreenFitScale(ScreenCfg.Canvas, LongInt(Surface.Width),
+    LongInt(Surface.Height)) < 1 then
+  begin
+    for I := CanvasCount - 1 downto 0 do
+      if ScreenFitScale(I, LongInt(Surface.Width),
+        LongInt(Surface.Height)) > 0 then
+      begin
+        ScreenCfg.Canvas := I;
+        Break;
+      end;
+  end;
+  Scale := ScreenEffectiveScale(ScreenCfg, LongInt(Surface.Width),
+    LongInt(Surface.Height));
+  if Scale < 1 then
+    Exit;
+  if Scale > 4 then
+    Scale := 4;
+  OriginX := (LongInt(Surface.Width) -
+    CanvasWidths[ScreenCfg.Canvas] * Scale) div 2;
+  OriginY := (LongInt(Surface.Height) -
+    CanvasHeights[ScreenCfg.Canvas] * Scale) div 2;
+  ScreenConfirmActive := False;
+  ScreenConfirmDeadline := 0;
+  ScreenConfirmLeft := 0;
+  InstallerAppSetHardwareSource(@KernelHardware);
+  if WsmMemMapFromBootInfo(PByte(BootInfo), Memory) then
+    HwMemoryMiB := Memory.UsableBytes shr 20;
+  CheckStrings;
+  EditorRegister;          { першим: Ctrl+N належить редактору, а не прикладу-лічильнику }
   White.Red := 255;
   White.Green := 255;
   White.Blue := 255;
   WsmGopSurfaceFillRect(Surface, 0, 0, LongInt(Surface.Width), LongInt(Surface.Height), White);
+  ClockZoneSettable := True;
+  FtSetClock(@KernelClockUs);   { до створення стола: "Працює" рахується від запуску }
   BuildBootDesktop(Wm, Frame, ClockNowString);
+  Wm.DisplayScale := Scale;
+  WmResize(Wm, CanvasWidths[ScreenCfg.Canvas],
+    CanvasHeights[ScreenCfg.Canvas]);
+  FrameInitScaled(Frame, CanvasWidths[ScreenCfg.Canvas],
+    CanvasHeights[ScreenCfg.Canvas], Scale);
+  WmPaintAll(Wm, Frame);
   RegInit(Reg);
   RegisterStandard(Reg);
   FillChar(Clicks, SizeOf(Clicks), 0);
-  Blit(MakeRect(0, 0, ShowcaseWidth, ShowcaseHeight));
+  Blit(MakeRect(0, 0, FrameW(Frame), FrameH(Frame)));
   Result := 0;
 end;
 
@@ -135,11 +737,28 @@ end;
 
 procedure WsmDesktopEvent(const Event: TWsmInputEvent);
 var
+  EditApp, EditCmd: LongInt;
   E: TEvent;
   Damage: TRegion;
-  I, Count, Id, X, Y, Menu: LongInt;
+  I, Count, Id, X, Y, Menu, ScreenResult: LongInt;
   StarWasOpen, WhiskerOpened, WhiskerAction: Boolean;
 begin
+  { Навмисне зависання для приймання: Ctrl+Alt+Shift+W заморожує цикл ядра
+    з увімкненими перериваннями, тож таймер мусить перезапустити машину.
+    Комбінація не перетинається зі сценаріями приймання й не є дією стола. }
+  { Розкладка PS/2 віддає літеру в нижньому регістрі навіть із Shift,
+    тому приймаємо обидва варіанти. }
+  if (Event.Kind = WSM_EV_KEY) and
+     ((Event.Key = Ord('w')) or (Event.Key = Ord('W'))) and
+     ((Event.Mods and (WSM_MOD_CTRL or WSM_MOD_ALT or WSM_MOD_SHIFT)) =
+      (WSM_MOD_CTRL or WSM_MOD_ALT or WSM_MOD_SHIFT)) then
+  begin
+    Say('WSM-WATCHDOG hang injected'#10);
+    HangInjected := True;
+    while HangInjected do
+      Inc(HangSpins);
+  end;
+
   { TWsmInputEvent і TEvent мають однакові поля й однакові коди. }
   E.Kind := Event.Kind;
   E.X := Event.X;
@@ -177,17 +796,129 @@ begin
   WhiskerAction := StarWasOpen and (E.Kind = evMouseUp) and
     (not Wm.StarOpen) and (Wm.FmId <> 0);
 
-  { Виходити з ядра нікуди: стіл і є система. }
+  { Виходити з ядра нікуди: стіл і є система. Перетворення «Вийти» на
+    вимкнення належить смузі стола (#3072), а не мосту ядра: інакше
+    приймання ISO, яке ходить меню «Файл», гасить машину посеред сценарію. }
   Wm.QuitRequested := False;
+
+  { Ті самі дії налаштувань, що й у host оболонці: змінюємо живий стан ядра. }
+  if Wm.KeyApply then
+  begin
+    Wm.KeyApply := False;
+    if RepApply(Wm.KeyDelaySel, Wm.KeyRateSel) then
+    begin
+      WsmKernelInputRepeatRestart;
+      Say('WSM-K1 SETTINGS KEYBOARD=APPLIED'#10);
+    end;
+  end;
+
+  if Wm.MouseApply then
+  begin
+    Wm.MouseApply := False;
+    if MouseApply(Wm.MouseDblSel, Wm.MousePtrSel) then
+    begin
+      WsmKernelInputSetMouseScale(PtrNumTab[PtrSel], PtrDenTab[PtrSel]);
+      PtrCaptured := Wm.MouseModeSel;
+      WsmKernelInputSetCaptured(PtrCaptured = 1);
+      FillChar(Clicks, SizeOf(Clicks), 0);
+      Say('WSM-K1 SETTINGS MOUSE=APPLIED'#10);
+    end;
+  end;
+
+  if Wm.ClockApply then
+  begin
+    Wm.ClockApply := False;
+    if ClockApply(Wm.ClockSel) and ClockZoneApply(Wm.ClockZoneSel) then
+    begin
+      ApplyZone;
+      WmClockRefresh(Wm, Damage);
+      Wm.ClockText := '';
+      Say('WSM-K1 SETTINGS CLOCK=APPLIED'#10);
+    end;
+  end;
+
+  if Wm.DeskApply then
+  begin
+    Wm.DeskApply := False;
+    if BgApply(Wm.DeskBgSel, Wm.DeskViewSel = 1) then
+    begin
+      IconStyleApply(Wm.DeskIconSel);
+      Wm.BgMode := BgMode;
+      Wm.BgNegative := BgNegative;
+      RgnAddRect(Damage, MakeRect(0, 0, Wm.ScreenW, Wm.ScreenH));
+      Say('WSM-K1 SETTINGS DESKTOP=APPLIED'#10);
+    end;
+  end;
+
+  if Wm.IconsDirty then
+  begin
+    Wm.IconsDirty := False;
+    WmIconsStore(Wm);
+  end;
+
+  if Wm.ScreenApply then
+  begin
+    Wm.ScreenApply := False;
+    ScreenBefore := ScreenCfg;
+    ScreenCfg.Canvas := Wm.ScreenCanvas;
+    ScreenCfg.ScaleSel := Wm.ScreenScale;
+    if RelayoutDesktop then
+    begin
+      ScreenConfirmActive := True;
+      ScreenConfirmDeadline := Int64(WsmKernelIrqTicksRead) +
+        ScreenConfirmSeconds * 1000;
+      ScreenConfirmLeft := ScreenConfirmSeconds;
+      Damage := nil;
+      WmScreenConfirmOpen(Wm, ScreenConfirmSeconds, Damage);
+    end
+    else
+    begin
+      ScreenCfg := ScreenBefore;
+      RelayoutDesktop;
+      Damage := nil;
+    end;
+  end;
+
+  if ScreenConfirmActive then
+  begin
+    ScreenResult := WmScreenConfirmTake(Wm, Damage);
+    if ScreenResult = 1 then
+      ScreenConfirmActive := False
+    else if (ScreenResult = 2) or
+      (Int64(WsmKernelIrqTicksRead) >= ScreenConfirmDeadline) then
+    begin
+      WmScreenConfirmClose(Wm, Damage);
+      ScreenConfirmActive := False;
+      ScreenCfg := ScreenBefore;
+      RelayoutDesktop;
+      Damage := nil;
+    end;
+  end;
+
+  { Меню й клавіші редактора стають командами в черзі; тут їх ніхто інший не забирає. }
+  while (Wm.AppCmdN > 0) and (Wm.AppCmdApp[0] = AppEditor) do
+  begin
+    if not WmTakeAppCmd(Wm, EditApp, EditCmd) then
+      Break;
+    if not AppDispatchCommand(Wm, EditApp, EditCmd, Damage) and
+       AppCommandDispatch(EditApp, EditCmd) then
+      EditorCommand(Wm, EditCmd, Damage);
+  end;
+  EditorPump(Wm, Damage);     { відкрити чи зберегти, якщо редактор просить }
 
   if Length(Damage) > 0 then
   begin
+    WsmKernelInputHideCursor;
     WmPaint(Wm, Frame, Damage);
     for I := 0 to High(Damage) do
       Blit(Damage[I]);
   end;
 
-  { OPEN — right-click відкрив вуса; ACTION — вибрана дія встановила Wm.FmId,
+  { Зберігаємо після завершеної дії, а не на кожному русі миші. }
+  if (E.Kind = evMouseUp) or (E.Kind = evKey) then
+    SaveSettingsIfChanged;
+
+  { OPEN - right-click відкрив вуса; ACTION - вибрана дія встановила Wm.FmId,
     тобто саме діалог підтвердження Командера, і він уже намальований на GOP. }
   if WhiskerOpened then
     Say('WSM-WM WHISKER OPEN'#10);
@@ -197,7 +928,7 @@ begin
   { Звіт після малювання: позначка в журналі означає, що кадр уже на екрані. }
   if Wm.MenuSel <> Menu then
   begin
-    { SayDec беззнаковий, тому «меню немає» називаємо словом. }
+    { SayDec беззнаковий, тому ~меню немає~ називаємо словом. }
     if Wm.MenuSel < 0 then
       Say('WSM-WM MENU closed'#10)
     else
@@ -220,18 +951,59 @@ begin
   end;
 end;
 
+procedure WsmDesktopShowSystem;
+var
+  Damage: TRegion;
+  I: LongInt;
+begin
+  Damage := nil;
+  WmSystemOpen(Wm, Damage);
+  if Length(Damage) > 0 then
+  begin
+    WsmKernelInputHideCursor;
+    WmPaint(Wm, Frame, Damage);
+    for I := 0 to High(Damage) do
+      Blit(Damage[I]);
+  end;
+end;
+
 procedure WsmDesktopTick;
 var
   Now: string;
   Damage: TRegion;
-  I: LongInt;
+  I, Left: LongInt;
+  Ticks: Int64;
 begin
-  Now := ClockNowString;
-  if Now = string(Wm.ClockText) then
-    Exit;
-  Wm.ClockText := Now;
+  { Цикл ядра живий — оновлюємо позначку сторожового таймера. }
+  WsmKernelWatchdogKick;
   Damage := nil;
-  WmLayoutDamage(Wm, Damage);
+  Ticks := Int64(WsmKernelIrqTicksRead);
+  if ScreenConfirmActive then
+  begin
+    Left := ScreenRevertSeconds(Ticks, ScreenConfirmDeadline);
+    if Left = 0 then
+    begin
+      WmScreenConfirmClose(Wm, Damage);
+      ScreenConfirmActive := False;
+      ScreenCfg := ScreenBefore;
+      RelayoutDesktop;
+      Damage := nil;
+    end
+    else if Left <> ScreenConfirmLeft then
+    begin
+      ScreenConfirmLeft := Left;
+      WmScreenConfirmTick(Wm, Left, Damage);
+    end;
+  end;
+
+  Now := ClockNowString;
+  if Now <> string(Wm.ClockText) then
+  begin
+    Wm.ClockText := Now;
+    WmLayoutDamage(Wm, Damage);
+  end;
+  if Length(Damage) = 0 then
+    Exit;
   WsmKernelInputHideCursor;
   WmPaint(Wm, Frame, Damage);
   for I := 0 to High(Damage) do

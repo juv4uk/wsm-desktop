@@ -6,8 +6,8 @@
 }
 program icon_workbench;
 
-{$mode objfpc}{$H+}
-{$codepage utf8}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+
 
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF}
@@ -40,6 +40,16 @@ var
   FlatIcons, MixedIcons: TIconMatrices;
   OverrideFlags: TOverrideFlags;
   OverrideMatrices: TOverrideMatrices;
+
+{ Порівняння підписів ПОБАЙТОВО: обидва боки - KOI8-U, а звичайне
+  порівняння рядків у FPC проходить через кодову сторінку й псує літери,
+  коли в одного боку вона задана, а в другого - ні. }
+function SameBytes(const A, B: string): Boolean;
+begin
+  if Length(A) <> Length(B) then
+    Exit(False);
+  Result := (Length(A) = 0) or (CompareByte(A[1], B[1], Length(A)) = 0);
+end;
 
 procedure Fail(const MessageText: string);
 begin
@@ -269,7 +279,7 @@ begin
         if IconIndex >= IconCount then
           Fail('У канонічній таблиці забагато значків');
         IconLabel := Trim(Copy(LineText, OpenBrace + 1, CloseBrace - OpenBrace - 1));
-        if IconLabel <> IconNames[IconIndex] then
+        if not SameBytes(IconLabel, IconNames[IconIndex]) then
           Fail(Format('Несподівана назва значка %d: %s',
             [IconIndex, IconLabel]));
         Continue;
@@ -651,6 +661,16 @@ begin
   end;
 end;
 
+{
+  Порівняння тексту без залежності від кодової сторінки: літерали цього файлу несуть
+  CP21866 (KOI8-U), а рядки, зібрані в рантаймі (Format, TStringList), мають системну
+  сторінку UTF-8. Порівнюємо в Unicode, щоб не залежати від збігу сторінок.
+}
+function TextHas(const Sub, Text: string): Boolean;
+begin
+  Result := Pos(UnicodeString(Sub), UnicodeString(Text)) > 0;
+end;
+
 procedure SelfTest;
 var
   Matrix: TIconMatrix;
@@ -670,13 +690,13 @@ begin
     Fail('Самотест прийняв невідомий символ');
   except
     on E: Exception do
-      if Pos('Недопустимий символ', E.Message) = 0 then
+      if not TextHas('Недопустимий символ', E.Message) then
         raise;
   end;
   Matrix[0] := StringOfChar('#', IconSize);
 
   JsonText := BuildEditorJson;
-  if Pos('"name":' + JsonQuote(IconNames[0]), JsonText) = 0 then
+  if not TextHas('"name":' + JsonQuote(IconNames[0]), JsonText) then
     Fail('JSON редактора не містить першого значка');
   if Pos('"mixed_differs":', JsonText) = 0 then
     Fail('JSON редактора не містить різницю стилів');
@@ -684,9 +704,9 @@ begin
   CsvText := BuildCsv;
   if Pos('icon_index,icon,x,y,flat,mixed,changed', CsvText) <> 1 then
     Fail('CSV має неправильний заголовок');
-  if Pos('0,"Командер",0,0,', CsvText) = 0 then
+  if not TextHas('0,"Командер",0,0,', CsvText) then
     Fail('CSV не містить початкову координату першого значка');
-  if Pos('6,"Вишня",31,31,', CsvText) = 0 then
+  if not TextHas('6,"Вишня",31,31,', CsvText) then
     Fail('CSV не містить останню координату останнього значка');
 
   FillChar(OverrideFlags, SizeOf(OverrideFlags), 0);

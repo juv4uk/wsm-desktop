@@ -1,0 +1,19 @@
+#!/bin/sh
+set -eu
+
+fail() {
+    printf '%s\n' "WSM commit guard: $1" >&2
+    exit 1
+}
+
+[ "$#" -eq 1 ] || fail "commit message path is required"
+message_file=$1
+[ -f "$message_file" ] || fail "commit message file does not exist"
+
+repo_root=$(git rev-parse --show-toplevel) || fail "cannot locate repository root"
+sh "$repo_root/scripts/clean-commit-message.sh" "$message_file" || fail "cannot clean commit message"
+
+if grep -Fq 'AHAPXICT' "$message_file"; then
+    fail "the author name AHAPXICT belongs in README, copyright lines and documents, not in commit messages; the Git name is juv4uk"
+fi
+

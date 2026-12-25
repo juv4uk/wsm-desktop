@@ -1,12 +1,17 @@
 #!/bin/sh
+# UTF-8, а не C: джерела вже UTF-8 (docs/encoding/KOI8U-MIGRATION-MAP.md),
+# тож C-локаль більше не захищає grep, а навпаки ламає вивід програм:
+# cwstring під LC_ALL=C транслітерує кирилицю в латинку, і grep не знаходить
+# українського тексту в діагностиці.
+LC_ALL=C.UTF-8; export LC_ALL
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
 #
 # Перевіряє записи журналу бенчмарків: обов'язкові поля, формат, узгодженість
-# якості та посилань порівнюваності. Не є regression gate — це перевірка
+# якості та посилань порівнюваності. Не є regression gate - це перевірка
 # самого журналу, а не швидкості коду.
 #
 # Використання: bench_check.sh [КАТАЛОГ_ЗАПИСІВ]
-# Вихід: 0 — усе гаразд, 1 — є помилки, 2 — немає чого перевіряти.
+# Вихід: 0 - усе гаразд, 1 - є помилки, 2 - немає чого перевіряти.
 set -eu
 
 dir=${1:-docs/benchmarks/records}
@@ -36,7 +41,7 @@ done
 
 have_jq=0
 if command -v jq >/dev/null 2>&1; then have_jq=1; else
-  echo "УВАГА: jq не знайдено — виконується лише базова перевірка полів" >&2
+  echo "УВАГА: jq не знайдено - виконується лише базова перевірка полів" >&2
 fi
 
 for f in "$dir"/*.json; do
@@ -71,14 +76,14 @@ for f in "$dir"/*.json; do
 
     # unknown не сміє бути нулем: значення зі станом unknown мусить бути null.
     bad=$(jq -r '[.results[]? | select(.state == "unknown" and .value != null)] | length' "$f")
-    [ "$bad" = "0" ] || say_err "$id" "$bad результат(ів) зі state=unknown мають непорожнє value (unknown — це не нуль)"
+    [ "$bad" = "0" ] || say_err "$id" "$bad результат(ів) зі state=unknown мають непорожнє value (unknown - це не нуль)"
 
     # Відмови мусять бути названі, якщо прийнято менше, ніж усього.
     tot=$(jq -r '.quality.files_total // 0' "$f")
     acc=$(jq -r '.quality.files_accepted // 0' "$f")
     rej=$(jq -r '(.quality.rejected // []) | length' "$f")
     if [ "$tot" -gt 0 ] && [ "$acc" -gt 0 ] && [ "$acc" -lt "$tot" ] && [ "$rej" = "0" ]; then
-      say_warn "$id" "accepted $acc з $tot, але rejected порожній — назви відмов загублено"
+      say_warn "$id" "accepted $acc з $tot, але rejected порожній - назви відмов загублено"
     fi
 
     # Посилання порівнюваності: запис мусить існувати й мати ту саму серію+методику.
@@ -91,7 +96,7 @@ for f in "$dir"/*.json; do
         rs=$(printf '%s' "$line" | cut -d' ' -f2); rmeth=$(printf '%s' "$line" | cut -d' ' -f3)
         s=$(jq -r '.series' "$f"); m=$(jq -r '.methodology_id' "$f")
         if [ "$rs" != "$s" ] || [ "$rmeth" != "$m" ]; then
-          say_err "$id" "$ref має іншу серію/методику ($rs/$rmeth проти $s/$m) — порівняння заборонене"
+          say_err "$id" "$ref має іншу серію/методику ($rs/$rmeth проти $s/$m) - порівняння заборонене"
         fi
       fi
     done
@@ -109,7 +114,7 @@ if [ -f "$index" ] && [ "$have_jq" = 1 ]; then
     [ -e "$f" ] || continue
     id=$(basename "$f" .json)
     if [ "$(jq -r --arg i "$id" '[.records[]? | select(.id == $i)] | length' "$index")" = "0" ]; then
-      say_err "index.json" "не містить запис $id — перебудуй: bench_index.sh"
+      say_err "index.json" "не містить запис $id - перебудуй: bench_index.sh"
     fi
   done
 fi

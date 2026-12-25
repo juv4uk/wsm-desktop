@@ -1,12 +1,12 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 Vyshnia authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 { Самотест vy_actions_system: реєстр дій і системні можливості.
-  Ім'я програми мусить збігатися з іменем файла — цього вимагає
+  Ім'я програми мусить збігатися з іменем файла - цього вимагає
   wsm_pascal_sources. }
 
 program vy_actions_system_selftest;
-{$mode objfpc}{$H+}
-uses SysUtils, vy_actions, vy_actions_system;
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+uses SysUtils, vy_actions, vy_actions_system, cwstring;
 var
   R: TActionRegistry;
   E: TActionError;
@@ -44,7 +44,7 @@ begin
     A.Availability = aaDisabled);
   Check('і має причину', A.DisabledReason <> '');
 
-  { Хост-режим — це відсутність обох можливостей: тоді причина в обох дій
+  { Хост-режим - це відсутність обох можливостей: тоді причина в обох дій
     та сама, щоб людина бачила одне пояснення, а не два різні. }
   ActionRegistryInit(R);
   Cap.CanShutdown := False; Cap.CanReboot := False;

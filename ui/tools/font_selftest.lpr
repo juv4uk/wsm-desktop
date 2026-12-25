@@ -1,15 +1,15 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  Піксельний шрифт «Вишнева» (#948): формат, повнота абетки, актуальність генерації;
+  Піксельний шрифт "Вишнева" (#948): формат, повнота абетки, актуальність генерації;
   чистий FPC (замінює tests/test_ui_font.py).
   Запуск: font_selftest <корінь репозиторію>
 }
 program font_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
-  SysUtils, Classes, vy_fontgen;
+  SysUtils, Classes, vy_fontgen, cwstring;
 
 const
   UkLower: array[0..32] of LongInt = (
@@ -80,7 +80,7 @@ begin
   G := FontParse(Body, E);
   Result := E <> '';
   if G <> nil then
-    Result := True;   { ненульовий результат при помилці — теж привід }
+    Result := True;   { ненульовий результат при помилці - теж привід }
 end;
 
 const
@@ -167,6 +167,8 @@ begin
 end;
 
 begin
+  DefaultSystemCodePage := 65001;
+  SetMultiByteConversionCodePage(65001);
   if ParamCount < 1 then
   begin
     WriteLn('використання: font_selftest <корінь репозиторію>');

@@ -5,7 +5,7 @@
 }
 unit vy_network_app;
 
-{$mode objfpc}{$H+}{$codepage UTF8}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -131,7 +131,7 @@ var
   Line: string;
 begin
   GridClear(G);
-  GridText(G, 0, 0, 'Мережа — стан інтерфейсів', 0);
+  GridText(G, 0, 0, 'Мережа - стан інтерфейсів', 0);
   if not HasSnapshot then
   begin
     if CurrentError = '' then
@@ -141,7 +141,7 @@ begin
       GridText(G, 0, 2, 'Стан мережі недоступний:', AttrInverse);
       GridText(G, 0, 4, CurrentError, 0);
     end;
-    GridText(G, 0, 6, 'Оновіть стан через меню «Мережа».', 0);
+    GridText(G, 0, 6, 'Оновіть стан через меню "Мережа".', 0);
     Exit;
   end;
   if CurrentSnapshot.Count = 0 then

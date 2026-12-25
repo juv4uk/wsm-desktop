@@ -9,18 +9,35 @@ runs:
         set -euo pipefail
         scripts/apt-drop-microsoft.sh
         sudo apt-get update -qq
-        sudo apt-get install -y -qq --no-install-recommends make binutils gcc xz-utils
+        # --no-upgrade: інструменти з образу раннера (binutils, gcc, make, xz-utils)
+        # уже стоять. Без цього прапорця apt намагається підняти binutils поверх
+        # версії образу (2.42-4ubuntu2.11 -> 2.42-4ubuntu2.12), падає на розпакуванні
+        # й валить крок «Install pinned Free Pascal toolchain» - а з ним усі 13
+        # перевірок, які від нього залежать. Нам потрібна наявність інструментів,
+        # а не їхня остання версія: компілятор і bazar закріплені хешами нижче.
+        sudo apt-get install -y -qq --no-install-recommends --no-upgrade make binutils gcc xz-utils
         dist="$RUNNER_TEMP/fpc-dist"
         mkdir -p "$dist"
         url=https://github.com/juv4uk/wsm-desktop/releases/download/fpc-3.3.1-9f09d0a
         for file in bazar fpc-3.3.1.nar.xz; do
-          curl --fail --location --silent --show-error --retry 3 -o "$dist/$file" "$url/$file"
+          curl --fail --location --silent --show-error --retry 3 --retry-all-errors -o "$dist/$file" "$url/$file"
         done
         # Хеші закріплені в репозиторії: підмінений реліз не пройде.
         cp scripts/fpc-package.sha256 "$dist/SHA256SUMS"
         scripts/install-fpc-package.sh "$dist" "$RUNNER_TEMP/bazar" > "$RUNNER_TEMP/fpc.env"
         . "$RUNNER_TEMP/fpc.env"
+        export PPC_CONFIG_PATH PPC_EXEC_PATH
         echo "PPC_CONFIG_PATH=$PPC_CONFIG_PATH" >> "$GITHUB_ENV"
         echo "PPC_EXEC_PATH=$PPC_EXEC_PATH" >> "$GITHUB_ENV"
         echo "$FPC_PREFIX/bin" >> "$GITHUB_PATH"
         test "$(PPC_CONFIG_PATH="$PPC_CONFIG_PATH" PPC_EXEC_PATH="$PPC_EXEC_PATH" "$FPC_PREFIX/bin/fpc" -iV)" = "3.3.1"
+        # KOI8-U на раннері: карта CP21866 для компілятора і обгортка `fpc`,
+        # яка додає -Fm21866. Без цього `AnsiString(21866)` і джерела
+        # в KOI8-U дають «Unknown codepage "21866"».
+        scripts/prepare-fpc-koi8u-codepage.sh "$FPC_PREFIX"
+        shim="$RUNNER_TEMP/fpc-koi8u-bin"
+        mkdir -p "$shim"
+        ln -sf "$FPC_PREFIX/bin/fpc-koi8u" "$shim/fpc"
+        echo "$shim" >> "$GITHUB_PATH"
+        echo "FPC_KOI8U_REAL=$FPC_PREFIX/bin/fpc" >> "$GITHUB_ENV"
+        test "$("$shim/fpc" -iV)" = "3.3.1"

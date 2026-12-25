@@ -14,13 +14,13 @@ profiles/hardware/<vendor>/<model>/
   artifacts/
 ```
 
-- `profile.scm` — конфігурація-кандидат для конкретної машини.
-- `evidence.json` — версійований bundle з native hardware report та окремими
+- `profile.scm` - конфігурація-кандидат для конкретної машини.
+- `evidence.json` - версійований bundle з native hardware report та окремими
   функціональними доказами.
-- `artifacts/` — точні raw reports і logs, на які посилається bundle.
+- `artifacts/` - точні raw reports і logs, на які посилається bundle.
 
 Не створюйте профіль на підставі Windows/WSL інвентаризації, synthetic test або
-припущення про driver. Відсутність профілю — чесний стан до отримання native
+припущення про driver. Відсутність профілю - чесний стан до отримання native
 Linux report та функціональних тестів. H170 спостереження власника описані в
 [окремій довідці](../../docs/hardware/OWNER-HARDWARE-REFERENCE.md), не в цьому
 каталозі.

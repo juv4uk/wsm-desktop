@@ -1,4 +1,9 @@
 #!/bin/sh
+# UTF-8, а не C: джерела вже UTF-8 (docs/encoding/KOI8U-MIGRATION-MAP.md),
+# тож C-локаль більше не захищає grep, а навпаки ламає вивід програм:
+# cwstring під LC_ALL=C транслітерує кирилицю в латинку, і grep не знаходить
+# українського тексту в діагностиці.
+LC_ALL=C.UTF-8; export LC_ALL
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
 # Чи не розійшлися синтаксичні діаграми Вірта з граматикою в README.
 #
@@ -24,7 +29,7 @@ trap 'rm -rf "$work"' EXIT
 sed -n '/^```ebnf/,/^```/p' "$readme" |
   grep -oE '^[a-z][a-z-]*' | sort -u >"$work/ebnf.txt"
 
-# Імена, для яких є діаграма: рядок виду "ім'я ──▶" або "ім'я ──┬─".
+# Імена, для яких є діаграма: рядок виду "ім'я ──>" або "ім'я ──┬─".
 grep -oE '^[a-z][a-z-]* +──' "$diagrams" | cut -d' ' -f1 | sort -u >"$work/diagrams.txt"
 
 # Імена, зняті з коду: дозволені, але мусять бути оголошені в документі.

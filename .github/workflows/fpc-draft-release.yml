@@ -20,10 +20,6 @@ permissions:
   actions: read
   contents: write
 
-concurrency:
-  group: fpc-uefi-draft-release-${{ github.event.workflow_run.id || inputs.source_run_id }}
-  cancel-in-progress: false
-
 jobs:
   draft-release:
     if: ${{ (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success') }}
@@ -31,6 +27,45 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
+      - name: Set FPC-only command path
+        shell: bash
+        run: |
+          set -euo pipefail
+          deny_dir="$RUNNER_TEMP/wsm-fpc-only-bin"
+          mkdir -p "$deny_dir"
+          cat > "$deny_dir/deny-python" <<'SH'
+          #!/bin/sh
+          printf 'WSM FPC-only runner policy: blocked command: %s\n' "${0##*/}" >&2
+          exit 126
+          SH
+          chmod 0755 "$deny_dir/deny-python"
+          py=py''thon
+          pypy=py''py
+          pip=p''ip
+          for name in "$py" "${py}2" "${py}3" "${py}2-config" "${py}3-config" "$pypy" "${pypy}2" "${pypy}3" "$pip" "${pip}2" "${pip}3"; do
+            ln -sf deny-python "$deny_dir/$name"
+          done
+          for suffix in 8 9 10 11 12 13 14; do
+            ln -sf deny-python "$deny_dir/${py}3.$suffix"
+            ln -sf deny-python "$deny_dir/${pip}3.$suffix"
+          done
+          for suffix in 9 10 11; do
+            ln -sf deny-python "$deny_dir/${pypy}3.$suffix"
+          done
+          export PATH="$deny_dir:$PATH"
+          for name in "$py" "${py}3" "${py}3.14" "${pypy}3.11" "$pip" "${pip}3.14"; do
+            command -v "$name" >/dev/null
+            set +e
+            "$name" --version >/dev/null 2>&1
+            status=$?
+            set -e
+            test "$status" -eq 126 || {
+              printf 'FPC-ONLY-RUNNER-FAIL command=%s status=%s\n' "$name" "$status" >&2
+              exit 1
+            }
+          done
+          printf '%s\n' "$deny_dir" >> "$GITHUB_PATH"
+          echo 'FPC-ONLY-RUNNER-PASS aliases locked'
       - name: Перевірити вихідний FPC build та QEMU acceptance
         id: source
         env:
@@ -121,6 +156,7 @@ jobs:
             "Compile Ukrainian Pascal projection with pinned FPC 3.3.1" \
             "Compile and link freestanding K0 UEFI image" \
             "Package the compiled K0 as a UEFI El Torito ISO" \
+            "Образи для флешки (звичайний і пробний USB)" \
             "Upload ISO package for independent QEMU acceptance"; do
             require_step "$build_job" "$step"
           done
@@ -156,11 +192,43 @@ jobs:
           printf 'run_conclusion=%s\n' "$conclusion" >> "$GITHUB_OUTPUT"
           printf 'iso_artifact_name=%s\n' "$iso_artifact" >> "$GITHUB_OUTPUT"
           printf 'qemu_artifact_name=%s\n' "$qemu_artifact" >> "$GITHUB_OUTPUT"
-          printf 'release_tag=wsm-fpc-uefi-preview-%s\n' "$short_commit" >> "$GITHUB_OUTPUT"
+          # Час джерельного коміту (UTC) - окремо від часу збірки: у нотатках він
+          # подається як є, з двокрапками, і не підміняє момент збірки ISO.
+          commit_json="$(gh api "repos/$GITHUB_REPOSITORY/commits/$source_commit")"
+          commit_utc="$(jq -r '.commit.committer.date // empty' <<< "$commit_json")"
+          [[ "$commit_utc" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$ ]] || {
+            echo "::error::Не вдалося отримати UTC-час джерельного коміту: $commit_utc"
+            exit 1
+          }
+
+          # Сторінка релізів упорядковує чернетки за назвою тега, тому в тезі спершу
+          # час коміту (стабільний для повторного запуску), а вже потім SHA. Префікс
+          # "wsm-uefi-" стоїть вище за старі теги "wsm-fpc-uefi-preview-<sha>".
+          commit_stamp="${commit_utc:0:10}-${commit_utc:11:2}${commit_utc:14:2}"
+          printf 'release_tag=wsm-uefi-%s-%s\n' "$commit_stamp" "$short_commit" >> "$GITHUB_OUTPUT"
+          printf 'release_title=WSM UEFI preview %s %s:%s UTC (%s)\n' "${commit_utc:0:10}" \
+            "${commit_utc:11:2}" "${commit_utc:14:2}" "$short_commit" >> "$GITHUB_OUTPUT"
+
+          # Ім'я ISO несе час, коли ISO справді зібрано й завантажено артефактом
+          # (artifacts[].created_at), а не час коміту: інакше на файлі стоїть
+          # момент, коли зроблено коміт, і він не збігається з часом збірки.
+          built_utc="$(jq -r --arg name "$iso_artifact" \
+            '.artifacts[]? | select(.name == $name) | .created_at' <<< "$artifacts_json")"
+          [[ "$built_utc" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$ ]] || {
+            echo "::error::Не вдалося отримати UTC-час збірки ISO: $built_utc"
+            exit 1
+          }
+          iso_stamp="${built_utc:0:10}T${built_utc:11:2}-${built_utc:14:2}-${built_utc:17:2}Z"
+          printf 'iso_stamp=%s\n' "$iso_stamp" >> "$GITHUB_OUTPUT"
+          printf 'iso_built_utc=%s\n' "$built_utc" >> "$GITHUB_OUTPUT"
+          printf 'source_commit_utc=%s\n' "$commit_utc" >> "$GITHUB_OUTPUT"
+          printf 'iso_asset_name=wsm-fpc-uefi-preview-%s.iso\n' "$iso_stamp" >> "$GITHUB_OUTPUT"
+          printf 'stick_asset_name=wsm-uefi-stick-%s.img\n' "$iso_stamp" >> "$GITHUB_OUTPUT"
+          printf 'trial_asset_name=wsm-uefi-stick-usb-trial-%s.img\n' "$iso_stamp" >> "$GITHUB_OUTPUT"
           echo "Пройшли FPC build і незалежний OVMF/QEMU acceptance для $source_commit"
 
       - name: Завантажити ISO artifact з точного CI-прогону
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: ${{ steps.source.outputs.iso_artifact_name }}
           run-id: ${{ steps.source.outputs.source_run_id }}
@@ -168,7 +236,7 @@ jobs:
           path: ${{ runner.temp }}/wsm-fpc-iso
 
       - name: Завантажити QEMU evidence з того самого CI-прогону
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: ${{ steps.source.outputs.qemu_artifact_name }}
           run-id: ${{ steps.source.outputs.source_run_id }}
@@ -201,6 +269,20 @@ jobs:
           done
 
           (cd "$iso_dir" && sha256sum --check SHA256SUMS)
+          for file in "$iso_dir/wsm-uefi-stick.img" "$iso_dir/wsm-uefi-stick-usb-trial.img" \
+                      "$iso_dir/STICK-SHA256SUMS"; do
+            test -s "$file" || {
+              echo "::error::Відсутній образ для флешки: $file"
+              exit 1
+            }
+          done
+          (cd "$iso_dir" && sha256sum --check STICK-SHA256SUMS)
+          # Звичайний образ для флешки мусить бути тим самим, що всередині перевіреного ISO.
+          stick_sha="$(sha256sum "$iso_dir/wsm-uefi-stick.img" | sed -n 's/ .*//p')"
+          [[ "$stick_sha" == "$(sed -n 's/^uefi_disk_image_sha256=//p' "$manifest")" ]] || {
+            echo "::error::образ для флешки не збігається з образом усередині ISO"
+            exit 1
+          }
           manifest_commit="$(sed -n 's/^source_commit=//p' "$manifest")"
           manifest_sha="$(sed -n 's/^iso_sha256=//p' "$manifest")"
           manifest_size="$(sed -n 's/^iso_size_bytes=//p' "$manifest")"
@@ -261,18 +343,29 @@ jobs:
           RUN_CONCLUSION: ${{ steps.source.outputs.run_conclusion }}
           ISO_SHA: ${{ steps.artifact.outputs.iso_sha256 }}
           ISO_BYTES: ${{ steps.artifact.outputs.iso_size_bytes }}
+          ISO_STAMP: ${{ steps.source.outputs.iso_stamp }}
+          ISO_ASSET_NAME: ${{ steps.source.outputs.iso_asset_name }}
+          STICK_ASSET_NAME: ${{ steps.source.outputs.stick_asset_name }}
+          TRIAL_ASSET_NAME: ${{ steps.source.outputs.trial_asset_name }}
+          ISO_BUILT_UTC: ${{ steps.source.outputs.iso_built_utc }}
+          SOURCE_COMMIT_UTC: ${{ steps.source.outputs.source_commit_utc }}
         run: |
           set -euo pipefail
           assets="$RUNNER_TEMP/wsm-fpc-preview-assets"
           mkdir -p "$assets"
-          cp "$RUNNER_TEMP/wsm-fpc-iso/wsm-fpc-uefi-preview.iso" "$assets/"
+          cp "$RUNNER_TEMP/wsm-fpc-iso/wsm-fpc-uefi-preview.iso" "$assets/$ISO_ASSET_NAME"
           cp "$RUNNER_TEMP/wsm-fpc-iso/manifest.txt" "$assets/"
           cp "$RUNNER_TEMP/wsm-fpc-iso/SHA256SUMS" "$assets/"
+          # SHA256SUMS у бандлі має називати саме той файл, який опубліковано.
+          sed -i "s|wsm-fpc-uefi-preview\.iso|$ISO_ASSET_NAME|g" "$assets/SHA256SUMS"
           cp "$RUNNER_TEMP/wsm-fpc-iso/eltorito-report.txt" "$assets/"
           cp "$RUNNER_TEMP/wsm-qemu-iso-evidence/acceptance.txt" "$assets/qemu-acceptance.txt"
           cp "$RUNNER_TEMP/wsm-qemu-iso-evidence/serial.log" "$assets/qemu-serial.log"
           cp "$RUNNER_TEMP/wsm-qemu-iso-evidence/qemu.command" "$assets/qemu.command"
           cp "$RUNNER_TEMP/wsm-qemu-iso-evidence/frame.ppm" "$assets/qemu-frame.ppm"
+          cp "$RUNNER_TEMP/wsm-fpc-iso/wsm-uefi-stick.img" "$assets/$STICK_ASSET_NAME"
+          cp "$RUNNER_TEMP/wsm-fpc-iso/wsm-uefi-stick-usb-trial.img" "$assets/$TRIAL_ASSET_NAME"
+          (cd "$assets" && sha256sum "$STICK_ASSET_NAME" "$TRIAL_ASSET_NAME" >> SHA256SUMS)
 
           notes="$assets/RELEASE-NOTES.md"
           cat > "$notes" <<EOF
@@ -281,13 +374,29 @@ jobs:
           Це **попередній завантажувальний образ**, а не стабільний або завершений випуск WSM.
 
           - Архітектура: x86_64 UEFI.
-          - Носій: ISO9660 з UEFI El Torito EFI boot image.
+          - Носії: образи \`.img\` для флешки та ISO9660 з UEFI El Torito для оптичного диска чи віртуальної машини.
           - Джерельний коміт: $SOURCE_COMMIT.
           - Вихідний Free Pascal build: [#$SOURCE_RUN_ID]($SOURCE_RUN_URL).
           - Загальний висновок workflow: $RUN_CONCLUSION. Окремі FPC build та OVMF/QEMU acceptance jobs перевірені як успішні.
           - ISO розміром $ISO_BYTES bytes.
           - SHA-256 ISO: $ISO_SHA.
+          - Час збірки ISO (UTC): $ISO_BUILT_UTC; опублікований файл — \`$ISO_ASSET_NAME\`.
+          - Час джерельного коміту (UTC): $SOURCE_COMMIT_UTC.
           - QEMU: OVMF, read-only CD-ROM, TCG; серійні маркери ядра та framebuffer golden comparison пройшли.
+
+          ## Записати на флешку
+
+          ISO на флешку напряму не пишіть: у нього нема таблиці розділів. Для флешки беріть один із двох образів:
+
+          - \`$STICK_ASSET_NAME\`: звичайний. На фізичному комп'ютері контролер USB лише оглядається; чи працюватимуть USB-клавіатура й миша через прошивку, не перевірено.
+          - \`$TRIAL_ASSET_NAME\`: пробний USB. Після старту 10 секунд чекає клавішу U; з нею Вишня сама керує USB, без неї поводиться як звичайний. Подробиці: kernel/README.md, «Пробна збірка USB».
+
+          1. **Усе на флешці буде стерто.** Двічі перевірте, що вибрано саме її.
+          2. Запишіть образ: у Rufus «ВИБРАТИ», файл \`.img\`, режим DD.
+          3. Вимкніть Secure Boot (образ не підписаний).
+          4. Увімкніть комп'ютер і в меню завантаження виберіть флешку в режимі UEFI.
+
+          За кодом ядра, на фізичному комп'ютері диски SATA й NVMe лише оглядаються, на них нічого не пишеться. На залізі це не перевірено.
 
           У вкладеннях є ISO, manifest, SHA256SUMS, El Torito inspection report, acceptance summary, QEMU serial log, точна команда QEMU та framebuffer.
 
@@ -299,21 +408,46 @@ jobs:
 
       - name: Створити лише чернетку prerelease
         env:
-          GH_TOKEN: ${{ github.token }}
+          # GITHUB_TOKEN needs repository-level Actions "Read and write" permission.
+          # WSM_RELEASE_TOKEN is the fallback when that repository setting is read-only.
+          GH_TOKEN: ${{ secrets.WSM_RELEASE_TOKEN || github.token }}
+          RELEASE_TOKEN_SOURCE: ${{ secrets.WSM_RELEASE_TOKEN != '' && 'secret' || 'github-token' }}
           RELEASE_TAG: ${{ steps.source.outputs.release_tag }}
+          RELEASE_TITLE: ${{ steps.source.outputs.release_title }}
           SOURCE_COMMIT: ${{ steps.source.outputs.source_commit }}
           ASSETS_DIR: ${{ steps.assets.outputs.assets_dir }}
           NOTES_FILE: ${{ steps.assets.outputs.notes_file }}
           ISO_SHA: ${{ steps.artifact.outputs.iso_sha256 }}
+          ISO_ASSET_NAME: ${{ steps.source.outputs.iso_asset_name }}
+          STICK_ASSET_NAME: ${{ steps.source.outputs.stick_asset_name }}
+          TRIAL_ASSET_NAME: ${{ steps.source.outputs.trial_asset_name }}
         run: |
           set -euo pipefail
-          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$RELEASE_TAG" >/dev/null 2>&1; then
-            echo "::error::Тег $RELEASE_TAG уже існує; повторно не прив’язуємо артефакти"
-            exit 1
+          # Reuse an existing tag, or create it at the exact verified source commit.
+          # Keep the create response: a second read can race with ref visibility.
+          if ! tag_json="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$RELEASE_TAG" 2>/dev/null)"; then
+            tag_json="$(gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" \
+              -f "ref=refs/tags/$RELEASE_TAG" \
+              -f "sha=$SOURCE_COMMIT")"
           fi
 
-          gh release create "$RELEASE_TAG" \
-            "$ASSETS_DIR/wsm-fpc-uefi-preview.iso" \
+          # Resolve lightweight and annotated tags to their final commit.
+          tag_type="$(jq -r '.object.type // empty' <<< "$tag_json")"
+          tag_sha="$(jq -r '.object.sha // empty' <<< "$tag_json")"
+          while [[ "$tag_type" == "tag" ]]; do
+            annotated_tag="$(gh api "repos/$GITHUB_REPOSITORY/git/tags/$tag_sha")"
+            tag_type="$(jq -r '.object.type // empty' <<< "$annotated_tag")"
+            tag_sha="$(jq -r '.object.sha // empty' <<< "$annotated_tag")"
+          done
+          [[ "$tag_type" == "commit" && "$tag_sha" == "$SOURCE_COMMIT" ]] || {
+            echo "::error::Тег $RELEASE_TAG має target type=$tag_type sha=$tag_sha, очікувався commit $SOURCE_COMMIT"
+            exit 1
+          }
+
+          if ! gh release create "$RELEASE_TAG" \
+            "$ASSETS_DIR/$ISO_ASSET_NAME" \
+            "$ASSETS_DIR/$STICK_ASSET_NAME" \
+            "$ASSETS_DIR/$TRIAL_ASSET_NAME" \
             "$ASSETS_DIR/manifest.txt" \
             "$ASSETS_DIR/SHA256SUMS" \
             "$ASSETS_DIR/eltorito-report.txt" \
@@ -322,11 +456,17 @@ jobs:
             "$ASSETS_DIR/qemu.command" \
             "$ASSETS_DIR/qemu-frame.ppm" \
             --repo "$GITHUB_REPOSITORY" \
-            --target "$SOURCE_COMMIT" \
-            --title "WSM FPC-native UEFI preview ($RELEASE_TAG)" \
+            --title "$RELEASE_TITLE" \
             --notes-file "$NOTES_FILE" \
             --draft \
-            --prerelease
+            --prerelease; then
+            if [[ "$RELEASE_TOKEN_SOURCE" == "github-token" ]]; then
+              echo "::error::GitHub відхилив створення Release через GITHUB_TOKEN (403). У Settings → Actions → General увімкни Read and write permissions або додай Actions secret WSM_RELEASE_TOKEN із Contents: read/write."
+            else
+              echo "::error::WSM_RELEASE_TOKEN не має Contents: read/write для створення Release і завантаження артефактів."
+            fi
+            exit 1
+          fi
 
           release_json="$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json url,isDraft,isPrerelease)"
           jq -e '.isDraft == true and .isPrerelease == true' <<< "$release_json" >/dev/null

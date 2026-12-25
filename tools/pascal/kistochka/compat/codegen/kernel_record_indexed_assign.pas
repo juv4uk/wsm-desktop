@@ -7,7 +7,7 @@
   Форма з власного джерела Кісточки: Descs[NewDesc] := Descs[0] (задача #2450). }
 program kernel_record_indexed_assign;
 
-{$mode objfpc}{$J-}
+{$mode fpc}{$CODEPAGE UTF8}{$J-}
 
 type
   TItem = record

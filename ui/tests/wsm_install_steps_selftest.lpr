@@ -1,18 +1,19 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 { Самотест wsm_install_steps: режим і кроки інсталятора.
 
   Головна властивість: без доказів профілю руйнівні кроки не
   пропонуються взагалі. Якщо це зламається, людина побачить кнопку
-  «записати» там, де ще нічого не перевірено.
+  "записати" там, де ще нічого не перевірено.
 
   Запуск: wsm_install_steps_selftest --selftest }
 
 program wsm_install_steps_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
+  {$IFDEF UNIX}cwstring,{$ENDIF}
   SysUtils, wsm_install_steps;
 
 var
@@ -35,12 +36,12 @@ procedure TestModeFor;
 begin
   Check('профіль із доказами дає повний режим',
     ModeFor(True, True) = moFull);
-  { Профіль без доказів — це попередній перегляд, а не відмова. }
+  { Профіль без доказів - це попередній перегляд, а не відмова. }
   Check('профіль без доказів дає попередній перегляд',
     ModeFor(True, False) = moPreview);
-  Check('без профілю, але з доказами — перегляд',
+  Check('без профілю, але з доказами - перегляд',
     ModeFor(False, True) = moPreview);
-  Check('без профілю й без доказів — перегляд',
+  Check('без профілю й без доказів - перегляд',
     ModeFor(False, False) = moPreview);
 end;
 
@@ -54,7 +55,7 @@ begin
   Check('попередній перегляд має кроки', M.Count > 0, IntToStr(M.Count));
   Check('кроків не більше межі', M.Count <= StepMax, IntToStr(M.Count));
 
-  { Нумерація йде від 0 без пропусків — так її робить AddStep
+  { Нумерація йде від 0 без пропусків - так її робить AddStep
     (Number := Count). Фіксую фактичну поведінку, а не бажану: якщо
     колись номер стане 1-базовим для показу людині, цей тест упаде й
     це буде видно. }
@@ -110,7 +111,7 @@ begin
     for J := 0 to P.Steps[I].CommandCount - 1 do
       if P.Steps[I].Command[J].Enabled then
         PreviewRunnable := True;
-  { Дозволені команди в перегляді бути можуть (наприклад «назад»),
+  { Дозволені команди в перегляді бути можуть (наприклад "назад"),
     тому перевіряємо не їхню відсутність, а те, що повний режим
     додає кроки. }
   FullHasMore := F.Count >= P.Count;
@@ -123,6 +124,9 @@ var
   I: Integer;
 
 begin
+  { Внутрішній текст - UTF-8 (літерали CP65001); локаль ранера дає CP_NONE. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   WantSelftest := False;
   for I := 1 to ParamCount do
     if ParamStr(I) = '--selftest' then

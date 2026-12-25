@@ -9,7 +9,7 @@
 }
 unit vy_packages;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -19,7 +19,7 @@ uses
 const
   AppDesktop = 0;                 { меню столу як джерело команд Крони }
   AppPackages = 2;                { окремий системний слот; 4 належить Pascal runner }
-  PackagesCmdOpen = cmFmLast + 1;  { команда відкриття з меню «Програми» }
+  PackagesCmdOpen = cmFmLast + 1;  { команда відкриття з меню "Програми" }
   PackagesCmdInstall = PackagesCmdOpen + 1;
   PackagesCmdRemove = PackagesCmdOpen + 2;
   PackagesCmdRefresh = PackagesCmdOpen + 3;
@@ -228,11 +228,11 @@ begin
   DlgInit(PackageDialog);
   PackageDialog.CancelCmd := PackagesActionClose;
   DlgLabel(PackageDialog, 8, 5,
-    FitText('Bazar: ' + PackageRoot, DialogW - 16));
+    FitTextUtf8('Bazar: ' + PackageRoot, DialogW - 16));
   L := DlgList(PackageDialog, 8, 17, 336, 64);
   DlgLabel(PackageDialog, 8, 84, 'Файл NAR для встановлення:');
   DlgField(PackageDialog, 8, 94, 336, '');
-  DlgLabel(PackageDialog, 8, 109, 'NAR для додаткової перевірки (необов’язково):');
+  DlgLabel(PackageDialog, 8, 109, 'NAR для додаткової перевірки (необов''язково):');
   DlgField(PackageDialog, 8, 119, 336, '');
   DlgCheck(PackageDialog, 8, 134, 'Підтверджую вилучення вибраного пакета', False);
   DlgButton(PackageDialog, 8, 149, 62, 'Встановити', PackagesActionInstall, False);
@@ -405,7 +405,7 @@ begin
     Exit(True);
   end;
   { AppAdopt-команда викликається лише після успішної AppCommandDispatch
-    у спільній черзі vy_run. Обидва входи — меню й кнопка — завершуються
+    у спільній черзі vy_run. Обидва входи - меню й кнопка - завершуються
     одним DlgTakeResult/PackagesTake. }
   if (App <> AppPackages) or (PackageDialogId = 0) or
      (DialogIndex(Wm) < 0) then
@@ -519,7 +519,7 @@ begin
   if Action < 0 then
     Exit;
 
-  { Внутрішні кнопки діалогу — ті самі дії Крони, що й пункти меню.
+  { Внутрішні кнопки діалогу - ті самі дії Крони, що й пункти меню.
     Не дозволяємо обійти AppEnable через локальний Dlg Result. }
   Command := -1;
   ActionId := '';

@@ -1,17 +1,17 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Самотест застосунку столу: системні дії «Вимкнути» і «Перезавантажити»
+{ Самотест застосунку столу: системні дії "Вимкнути" і "Перезавантажити"
   живуть у реєстрі програми, у хост-режимі лишаються в меню вимкненими
   з причиною, а з можливістю живлення стають доступними.
-  Ім'я програми мусить збігатися з іменем файла — цього вимагає
+  Ім'я програми мусить збігатися з іменем файла - цього вимагає
   wsm_pascal_sources. }
 program vy_desk_app_selftest;
 
-{$mode objfpc}{$H+}
-{$codepage UTF8}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+
 
 uses
   cwstring, SysUtils, vy_actions, vy_actions_system, vy_app, vy_wm, vy_region,
-  vy_desk_app;
+  vy_desk_app, vy_os;
 
 var
   Wm: TWm;
@@ -19,6 +19,10 @@ var
   App, Fails, Checks: LongInt;
   Spec: TActionSpec;
   Has: Boolean;
+  FakePowerCalls: LongInt;
+  FakePowerAction: TOsPowerAction;
+  FakePowerResult: Boolean;
+  FakePowerMessage: string;
 
 procedure Check(const Name: string; Cond: Boolean);
 begin
@@ -32,7 +36,7 @@ begin
   end;
 end;
 
-{ Cmd пункту меню за підписом; -100 означає «нема такого пункту». }
+{ Cmd пункту меню за підписом; -100 означає "нема такого пункту". }
 function MenuCmd(const Text: string): LongInt;
 var
   M, I: LongInt;
@@ -60,9 +64,30 @@ begin
   Result.CanReboot := Reboot;
 end;
 
+function OsCapability(Shutdown, Reboot: Boolean): TOsPowerCapability;
 begin
+  Result.CanShutdown := Shutdown;
+  Result.CanReboot := Reboot;
+end;
+
+function FakePowerExecute(Action: TOsPowerAction; out Message: string): Boolean;
+begin
+  Inc(FakePowerCalls);
+  FakePowerAction := Action;
+  Message := FakePowerMessage;
+  Result := FakePowerResult;
+end;
+
+begin
+  { Внутрішній текст - UTF-8 (літерали CP65001); локаль ранера дає CP_NONE. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   Fails := 0;
   Checks := 0;
+  FakePowerCalls := 0;
+  FakePowerResult := True;
+  FakePowerMessage := '';
+  OsSetPowerHooks(OsCapability(False, False), nil);
   RgnClear(Dmg);
   WriteLn('== Стіл: системні дії ==');
 
@@ -72,10 +97,10 @@ begin
   Check('системні дії та дія клавіатури в реєстрі застосунку', DeskActionCount = 3);
 
   Has := DeskAction(SystemActionShutdown, Spec);
-  Check('«Вимкнути» знайдено', Has);
-  Check('ідентифікатор «Вимкнути»', Spec.Identifier = SystemActionShutdown);
-  Check('підпис «Вимкнути»', Spec.Caption = 'Вимкнути');
-  Check('у хост-режимі «Вимкнути» недоступна', Spec.Availability = aaDisabled);
+  Check('"Вимкнути" знайдено', Has);
+  Check('ідентифікатор "Вимкнути"', Spec.Identifier = SystemActionShutdown);
+  Check('підпис "Вимкнути"', Spec.Caption = 'Вимкнути');
+  Check('у хост-режимі "Вимкнути" недоступна', Spec.Availability = aaDisabled);
   Check('причина хост-режиму', Spec.DisabledReason = ReasonHostMode);
   Check('група system', Spec.Group = 'system');
   Check('контексти: стіл і вікно',
@@ -83,37 +108,55 @@ begin
   Check('системна дія без клавіші', not Spec.Shortcut.Present);
 
   Has := DeskAction(SystemActionReboot, Spec);
-  Check('«Перезавантажити» знайдено', Has);
-  Check('ідентифікатор «Перезавантажити»', Spec.Identifier = SystemActionReboot);
-  Check('підпис «Перезавантажити»', Spec.Caption = 'Перезавантажити');
-  Check('у хост-режимі «Перезавантажити» недоступна', Spec.Availability = aaDisabled);
+  Check('"Перезавантажити" знайдено', Has);
+  Check('ідентифікатор "Перезавантажити"', Spec.Identifier = SystemActionReboot);
+  Check('підпис "Перезавантажити"', Spec.Caption = 'Перезавантажити');
+  Check('у хост-режимі "Перезавантажити" недоступна', Spec.Availability = aaDisabled);
   Check('та сама причина хост-режиму', Spec.DisabledReason = ReasonHostMode);
 
   { Вимкнена дія не зникає з меню: людина бачить її й розуміє, чому вона сіра. }
   AppBuildMenu(Wm, App);
-  Check('заголовок меню «Система»', HasMenuTitle(DeskMenu));
-  Check('«Вимкнути» є в меню', MenuCmd('Вимкнути') = MiDisabled);
-  Check('«Перезавантажити» є в меню', MenuCmd('Перезавантажити') = MiDisabled);
+  Check('заголовок меню "Система"', HasMenuTitle(DeskMenu));
+  Check('"Вимкнути" є в меню', MenuCmd('Вимкнути') = MiDisabled);
+  Check('"Перезавантажити" є в меню', MenuCmd('Перезавантажити') = MiDisabled);
 
+  FakePowerMessage := 'команду видано';
+  OsSetPowerHooks(OsCapability(True, True), @FakePowerExecute);
   Check('можливість живлення застосовано',
     DeskApplyCapability(PowerCapability(True, True)));
   DeskAction(SystemActionShutdown, Spec);
-  Check('з ядром «Вимкнути» доступна', Spec.Availability = aaEnabled);
+  Check('з ядром "Вимкнути" доступна', Spec.Availability = aaEnabled);
   Check('доступна дія без причини', Spec.DisabledReason = '');
   DeskAction(SystemActionReboot, Spec);
-  Check('з ядром «Перезавантажити» доступна', Spec.Availability = aaEnabled);
+  Check('з ядром "Перезавантажити" доступна', Spec.Availability = aaEnabled);
 
   AppBuildMenu(Wm, App);
-  Check('пункт «Вимкнути» став дією',
+  Check('пункт "Вимкнути" став дією',
     MenuCmd('Вимкнути') = CmdAppBase + DeskActionIndex(SystemActionShutdown));
-  Check('пункт «Перезавантажити» став дією',
+  Check('пункт "Перезавантажити" став дією',
     MenuCmd('Перезавантажити') = CmdAppBase + DeskActionIndex(SystemActionReboot));
 
   WmPostAppCmd(Wm, App, CmdAppBase + DeskActionIndex(SystemActionShutdown));
   AppDispatch(Wm, Dmg);
   Check('натиснута дія фіксує намір',
     DeskLastRequest = DeskActionIndex(SystemActionShutdown));
+  Check('виконано саме вимкнення',
+    (FakePowerCalls = 1) and (FakePowerAction = osPowerShutdown));
+  Check('повідомлення успіху збережене',
+    DeskLastPowerMessage = FakePowerMessage);
 
+  FakePowerResult := False;
+  FakePowerMessage := 'відмовлено тестовим виконавцем';
+  WmPostAppCmd(Wm, App, CmdAppBase + DeskActionIndex(SystemActionReboot));
+  AppDispatch(Wm, Dmg);
+  Check('відмова виконавця повертається', FakePowerCalls = 2);
+  Check('виконано саме перезавантаження', FakePowerAction = osPowerReboot);
+  Check('відмова не губить натиснуту дію',
+    DeskLastRequest = DeskActionIndex(SystemActionReboot));
+  Check('повідомлення відмови збережене',
+    DeskLastPowerMessage = FakePowerMessage);
+
+  OsSetPowerHooks(OsCapability(False, False), nil);
   Check('повернення в хост-режим',
     DeskApplyCapability(DeskHostCapability));
   DeskAction(SystemActionShutdown, Spec);

@@ -1,11 +1,11 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  Вікно стану служб. Воно не керує демоном: єдина дія — повторно прочитати
+  Вікно стану служб. Воно не керує демоном: єдина дія - повторно прочитати
   статус. Реальний транспорт Shepherd ізольований у vy_services_host.
 }
 unit vy_services_app;
 
-{$mode objfpc}{$H+}{$codepage UTF8}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -116,7 +116,7 @@ begin
      not ActionSourceEqual(Action.Source, Source) then
     Exit;
   { Навіть помилка транспорту є результатом запиту: Крона має завершити
-    дію, а вікно — показати пояснення замість старого стану. }
+    дію, а вікно - показати пояснення замість старого стану. }
   ServicesRefresh;
   Result := True;
 end;
@@ -148,7 +148,7 @@ var
   Line, Mark: string;
 begin
   GridClear(G);
-  GridText(G, 0, 0, 'Служби Shepherd — лише перегляд', 0);
+  GridText(G, 0, 0, 'Служби Shepherd - лише перегляд', 0);
   if not HasSnapshot then
   begin
     if CurrentError = '' then
@@ -158,7 +158,7 @@ begin
       GridText(G, 0, 2, 'Стан служб недоступний:', AttrInverse);
       GridText(G, 0, 4, CurrentError, 0);
     end;
-    GridText(G, 0, 6, 'Оновіть перелік через меню «Служби».', 0);
+    GridText(G, 0, 6, 'Оновіть перелік через меню "Служби".', 0);
     Exit;
   end;
   if CurrentSnapshot.Count = 0 then

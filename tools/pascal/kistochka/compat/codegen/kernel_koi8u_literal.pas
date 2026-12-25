@@ -1,27 +1,52 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ �����צ ̦������ � ���̦ ������ � KOI8-U: ������� ������ ��������
-  ����� ������� ��� �������������. ����� ���� ����צ�Ѥ�� ����� Ord(),
-  ���� �������� �� �������� צ� ����, ��� �������� ���� - ���� Ʀ��դ,
-  �� ����� Ħ���� �� ��������� ���ͦ������. }
-{$mode objfpc}{$H-}
+{ Байтовий контракт джерела: Кісточка мусить зберегти байти без перекодування.
+
+  Чому тут перевіряються саме ESCAPE-байти (#$D0#$A3...), а не літерал
+  'Україна': кодування літерала в PAnsiChar залежить від компілятора.
+  FPC 3.3.1 з -FcUTF8 дає UTF-8, а FPC 3.2.2 під LC_ALL=C зашиває '?' —
+  це видно з гілки 3.2.2 у tests/codegen.sh. Якщо перевіряти літерал,
+  фікстура починає перевіряти версію компілятора, а не збереження байтів,
+  і диференційний тест падає на розбіжності FPC 3.2.2 проти FPC 3.3.1.
+
+  Тому:
+  - escape-байти — контракт, який мусить бути однаковий у всіх;
+  - літерал лишається в джерелі (він має розбиратися), але його кодування
+    не порівнюється з абсолютними значеннями: це робить kernel_koi8u_runtime,
+    де літерал порівнюється з літералом, тобто незалежно від версії FPC. }
+{$mode fpc}{$CODEPAGE UTF8}{$H-}
 program kernel_koi8u_literal;
 
 const
-  Name: PChar = '�������';
-  Parts: array[0..3] of PChar = ('�', '�', '�', '�');
-
-var
-  Same: PChar;
+  { Літерал лишається, щоб шлях «рядковий літерал -> PAnsiChar» розбирався. }
+  Name: PAnsiChar = 'Україна';
+  { Односимвольні літерали як пари байтів UTF-8 плюс термінатор. }
+  Parts: array[0..3] of PAnsiChar =
+    (#$D1#$96, #$D1#$97, #$D2#$91, #$D1#$94);
 
 begin
-  if Ord(Name[0]) <> $F5 then Halt(1);
-  if Ord(Name[1]) <> $CB then Halt(2);
-  if Ord(Name[6]) <> $C1 then Halt(3);
-  if Ord(Name[7]) <> 0 then Halt(4);
-  if Ord(Parts[0][0]) <> $A6 then Halt(5);
-  if Ord(Parts[1][0]) <> $A7 then Halt(6);
-  if Ord(Parts[2][0]) <> $AD then Halt(7);
-  if Ord(Parts[3][0]) <> $A4 then Halt(8);
-  Same := '�������';
-  if Ord(Same[4]) <> $A7 then Halt(9);
+  { Літерал мусить бути непорожнім і мати термінатор — це не залежить від
+    того, які саме байти зашив компілятор. }
+  if Name[0] = #0 then Halt(1);
+
+  { 'і' = D1 96 }
+  if Ord(Parts[0][0]) <> $D1 then Halt(2);
+  if Ord(Parts[0][1]) <> $96 then Halt(3);
+  if Ord(Parts[0][2]) <> 0 then Halt(4);
+
+  { 'ї' = D1 97 }
+  if Ord(Parts[1][0]) <> $D1 then Halt(5);
+  if Ord(Parts[1][1]) <> $97 then Halt(6);
+  if Ord(Parts[1][2]) <> 0 then Halt(7);
+
+  { 'ґ' = D2 91 }
+  if Ord(Parts[2][0]) <> $D2 then Halt(8);
+  if Ord(Parts[2][1]) <> $91 then Halt(9);
+  if Ord(Parts[2][2]) <> 0 then Halt(10);
+
+  { 'є' = D1 94 }
+  if Ord(Parts[3][0]) <> $D1 then Halt(11);
+  if Ord(Parts[3][1]) <> $94 then Halt(12);
+  if Ord(Parts[3][2]) <> 0 then Halt(13);
+
+  Halt(0);
 end.

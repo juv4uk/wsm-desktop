@@ -1,19 +1,20 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 VOLNOSTI authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 { Самотест InstallerEvidenceAllowsDownstream: чи можна рухатись далі.
 
   Це брама перед усім, що йде після вибору диска. Кожна з п'яти умов
   мусить закривати її ОКРЕМО: якщо одна перестане діяти, інсталятор
-  піде далі без свіжого звіту або без збігу профілю — і ніхто не
+  піде далі без свіжого звіту або без збігу профілю - і ніхто не
   побачить, чому.
 
   Запуск: vy_install_evidence_selftest --selftest }
 
 program vy_install_evidence_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
+  {$IFDEF UNIX}cwstring,{$ENDIF}
   SysUtils, vy_install;
 
 var
@@ -55,22 +56,22 @@ procedure TestEachBlocks;
 var
   E: TInstallerEvidence;
 begin
-  { По одному — щоб було видно, ЯКА умова перестала діяти. }
+  { По одному - щоб було видно, ЯКА умова перестала діяти. }
   FullEvidence(E); E.ReportPresent := False;
-  Check('без звіту — не можна', not InstallerEvidenceAllowsDownstream(E));
+  Check('без звіту - не можна', not InstallerEvidenceAllowsDownstream(E));
 
   FullEvidence(E); E.ReportFresh := False;
-  Check('застарілий звіт — не можна', not InstallerEvidenceAllowsDownstream(E));
+  Check('застарілий звіт - не можна', not InstallerEvidenceAllowsDownstream(E));
 
   FullEvidence(E); E.ProfileSelected := False;
-  Check('профіль не обрано — не можна', not InstallerEvidenceAllowsDownstream(E));
+  Check('профіль не обрано - не можна', not InstallerEvidenceAllowsDownstream(E));
 
   FullEvidence(E); E.ProfileState := ipsUnmatched;
-  Check('профіль не збігається — не можна',
+  Check('профіль не збігається - не можна',
     not InstallerEvidenceAllowsDownstream(E));
 
   FullEvidence(E); E.ProfileMatchesReport := False;
-  Check('звіт не підтверджує профіль — не можна',
+  Check('звіт не підтверджує профіль - не можна',
     not InstallerEvidenceAllowsDownstream(E));
 end;
 
@@ -84,7 +85,7 @@ var
   I: LongInt;
   Ok: Boolean;
 begin
-  { Лише ipsValidated відкриває браму. ipsAmbiguous — теж ні: два
+  { Лише ipsValidated відкриває браму. ipsAmbiguous - теж ні: два
     профілі підходять, і вибирати за людину не можна. }
   Ok := True;
   for I := 0 to High(Others) do
@@ -106,7 +107,7 @@ begin
   InstallerRefresh(S);
   Check('повні докази не обмежують', not S.EvidenceRestricted);
   { Попередній перегляд лишається єдиним режимом: APPLY тут не живе. }
-  Check('режим — лише перегляд', S.PreviewOnly);
+  Check('режим - лише перегляд', S.PreviewOnly);
 
   FillChar(S, SizeOf(S), 0);
   FullEvidence(S.Evidence);
@@ -120,6 +121,9 @@ var
   I: Integer;
 
 begin
+  { Внутрішній текст - UTF-8 (літерали CP65001); локаль ранера дає CP_NONE. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   WantSelftest := False;
   for I := 1 to ParamCount do
     if ParamStr(I) = '--selftest' then

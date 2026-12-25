@@ -1,10 +1,11 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Самотест тексту про диск для вікна «Система» (K6). Без заліза. }
+{ Самотест тексту про диск для вікна ~Система~ (K6). Без заліза. }
 program wsm_block_info_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
+  {$IFDEF UNIX}cwstring,{$ENDIF}
   SysUtils, wsm_block_info;
 
 var
@@ -32,7 +33,58 @@ var
   N: TWsmNvmeInfo;
   L: string;
   S: TWsmBlockProbeState;
+{ Рядки про USB пробної збірки: кожен мусить уміститися у вікно. }
+procedure CheckUsbLines;
+var
+  Info: TWsmUsbInfo;
+  Outcome: TWsmUsbOutcome;
+  Reason: TWsmUsbReason;
+  Line: string;
 begin
+  FillChar(Info, SizeOf(Info), 0);
+  Info.Keyboards := 4;
+  Info.Mice := 4;
+  Info.PortFailures := 26;
+  Info.Error := 14;
+  Info.Code := 255;
+  for Outcome := Low(TWsmUsbOutcome) to High(TWsmUsbOutcome) do
+    for Reason := Low(TWsmUsbReason) to High(TWsmUsbReason) do
+    begin
+      Info.Outcome := Outcome;
+      Info.Reason := Reason;
+      Line := WsmUsbInfoLine(Info);
+      if (Length(Line) > 44) or (Copy(Line, 1, 4) <> 'USB:') then
+      begin
+        WriteLn('FAIL рядок USB задовгий чи без префікса: ', Line, ' (', Length(Line), ')');
+        Halt(1);
+      end;
+    end;
+  Info.Outcome := uoStartFail;
+  Info.Reason := urDeaf;
+  if WsmUsbInfoLine(Info) <> 'USB: немає відповіді' then
+  begin
+    WriteLn('FAIL глухий контролер має пояснюватися словами: ', WsmUsbInfoLine(Info));
+    Halt(1);
+  end;
+  Info.Outcome := uoRunning;
+  Info.Keyboards := 1;
+  Info.Mice := 2;
+  Info.PortFailures := 0;
+  WsmUsbInfo := Info;
+  if (not WsmTrialStorageLine(3, Line)) or (Line <> 'USB: клав. 1, миші 2, збоїв 0') then
+  begin
+    WriteLn('FAIL четвертий рядок має бути про USB: ', Line);
+    Halt(1);
+  end;
+  WriteLn('PASS рядки USB пробної збірки');
+end;
+
+begin
+  CheckUsbLines;
+  { CI may use LC_ALL=C; compare source literals in their declared UTF-8 code page. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
+
   FillChar(I, SizeOf(I), 0);
   I.Bus := 0; I.Dev := 3; I.Func := 0;
 
@@ -52,7 +104,7 @@ begin
   Check('читається без кадру WSMB', LineOf(I) = 'Диск 00:03.0: без кадру WSMB');
   I.FrameOk := True;
   Check('читання з кадром', LineOf(I) = 'Диск 00:03.0: читання');
-  Check('слово «запис» не з`являється без доказаного запису', Pos('запис', LineOf(I)) = 0);
+  Check('слово ~запис~ не з`являється без доказаного запису', Pos('запис', LineOf(I)) = 0);
   I.WriteTested := True;
   Check('запис доведений', LineOf(I) = 'Диск 00:03.0: читання, запис');
 
@@ -76,7 +128,7 @@ begin
   WsmBlockInfo.State := bpsReady;
   Check('хук віддає рядок зі знімка', WsmBlockInfoStorageLine(L) and (Pos('Диск ff:1f.7', L) = 1));
   WsmBlockInfoReset;
-  Check('скидання повертає «не пробували»', not WsmBlockInfoStorageLine(L));
+  Check('скидання повертає ~не пробували~', not WsmBlockInfoStorageLine(L));
 
   { SATA (K6): рядок не обіцяє більше, ніж довів режим. }
   WsmAhciInfoReset;
@@ -108,9 +160,9 @@ begin
   A.Bus := $FF; A.Dev := $1F; A.Func := 7;
   Check('SATA: найдовша адреса вміщується', WsmAhciInfoLine(A, L) and (Length(L) <= WsmBlockLineMax));
   A.State := bpsNotProbed;
-  Check('SATA: стан «не пробували» мовчить', not WsmAhciInfoLine(A, L));
+  Check('SATA: стан ~не пробували~ мовчить', not WsmAhciInfoLine(A, L));
 
-  { Індексований хук для вікна «Система». }
+  { Індексований хук для вікна ~Система~. }
   WsmBlockInfoReset;
   WsmAhciInfoReset;
   WsmAhciInfo := A;
@@ -150,7 +202,7 @@ begin
   N.Inventory := True; N.VsMajor := 255; N.VsMinor := 255;
   Check('NVMe: найдовший рядок вміщується', WsmNvmeInfoLine(N, L) and (Length(L) <= WsmBlockLineMax));
   N.State := bpsNotProbed;
-  Check('NVMe: стан «не пробували» мовчить', not WsmNvmeInfoLine(N, L));
+  Check('NVMe: стан ~не пробували~ мовчить', not WsmNvmeInfoLine(N, L));
 
   WsmNvmeInfoReset;
   WsmNvmeInfo := N;

@@ -5,20 +5,20 @@
   справжнє знищення відкладене; коли місця бракує, система сама спорожнює
   смітник і каже, скільки звільнила. Ми додаємо три режими на вибір:
 
-    tpKeep      — ніколи сама не чіпати, лише ручне спорожнення;
-    tpWhenFull  — лише коли для дії бракує місця, найстаріше першим
+    tpKeep      - ніколи сама не чіпати, лише ручне спорожнення;
+    tpWhenFull  - лише коли для дії бракує місця, найстаріше першим
                   (типовий; нічого не знищується без потреби);
-    tpLimit     — тримати смітник у межах обсягу й числа предметів.
+    tpLimit     - тримати смітник у межах обсягу й числа предметів.
 
-  Порядок «найстаріше першим» дає номер видалення (Seq), який веде Командер;
+  Порядок "найстаріше першим" дає номер видалення (Seq), який веде Командер;
   предмети без номера (лишилися з минулого сеансу) вважаються найстаршими.
-  Щойно видалене (від ProtectSeq) план не чіпає, щоб «Скасувати» працювало.
+  Щойно видалене (від ProtectSeq) план не чіпає, щоб "Скасувати" працювало.
 
-  Усе чистими кроками: Scan — прочитати, Plan — позначити, Purge — виконати;
+  Усе чистими кроками: Scan - прочитати, Plan - позначити, Purge - виконати;
   кожен можна перевірити окремо. Нічого не кидає. }
 unit vy_trash;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -33,14 +33,14 @@ type
 
   TTrashPolicy = record
     Mode: TTrashMode;
-    MaxBytes: Int64;      { tpLimit: 0 — без межі за обсягом }
-    MaxItems: LongInt;    { tpLimit: 0 — без межі за числом }
+    MaxBytes: Int64;      { tpLimit: 0 - без межі за обсягом }
+    MaxItems: LongInt;    { tpLimit: 0 - без межі за числом }
   end;
 
   TTrashEntry = record
     Path: string[255];
     Bytes: Int64;
-    Seq: LongInt;         { 0 — невідомо (найстаріше) }
+    Seq: LongInt;         { 0 - невідомо (найстаріше) }
     Purge: Boolean;       { позначено планом }
   end;
 
@@ -52,7 +52,7 @@ type
 
 procedure TrashPolicyDefault(out P: TTrashPolicy);
 
-{ Скільки байтів займає дерево (файл — його розмір). Глибина обмежена. }
+{ Скільки байтів займає дерево (файл - його розмір). Глибина обмежена. }
 function TreeBytes(Fs: TFs; const P: string): Int64;
 
 { Читає верхній рівень смітника. False, якщо смітника нема чи він не читається. }
@@ -60,8 +60,8 @@ function TrashScan(Fs: TFs; const TrashDir: string; out L: TTrashList): Boolean;
 procedure TrashSetSeq(var L: TTrashList; const Path: string; Seq: LongInt);
 function TrashBytes(const L: TTrashList): Int64;
 
-{ Позначає, що прибрати. NeededBytes/FreeBytes — для tpWhenFull (FreeBytes < 0
-  означає «невідомо»: тоді нічого не позначається). ProtectSeq > 0 захищає
+{ Позначає, що прибрати. NeededBytes/FreeBytes - для tpWhenFull (FreeBytes < 0
+  означає "невідомо": тоді нічого не позначається). ProtectSeq > 0 захищає
   предмети з Seq >= ProtectSeq. Повертає True, якщо мету досягнуто. }
 function TrashPlan(const Policy: TTrashPolicy; var L: TTrashList;
   NeededBytes, FreeBytes: Int64; ProtectSeq: LongInt): Boolean;

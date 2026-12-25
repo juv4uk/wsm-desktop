@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 Vyshnia authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 {
   bazar-cache: один запис кешу bazar.
 
@@ -9,12 +9,12 @@
   ТЕКА-КЕШУ/nar/<ім'я-версія-7hex>.nar.xz. Друкує ім'я-версію-7hex і назву narinfo.
   7hex ті самі, що їх дає bazar install: початок SHA-256 нестисненого NAR.
 }
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 program bazar_cache;
 
 uses
   {$ifdef unix}cwstring,{$endif}
-  SysUtils, Classes, bazar_sha256, bazar_narinfo, bazar_narinfo_render;
+  SysUtils, Classes, bazar_sha256, bazar_narinfo, bazar_narinfo_render, wsm_utf8_locale;
 
 procedure Fail(const Message_: string);
 begin
@@ -52,7 +52,7 @@ begin
   Url := 'nar/' + Id + '.nar.xz';
   Text := NarInfoRender('/bazar/' + Id, Url, 'xz', FileHex, NarHex, FileSize, NarSize, []);
   if Text = '' then
-    Fail('ім''я «' + Name + '» не годиться для narinfo');
+    Fail('ім''я "' + Name + '" не годиться для narinfo');
   InfoName := Copy(NarInfoHashNixBase32(NarHex), 1, 32) + '.narinfo';
   ForceDirectories(Cache + 'nar');
   if not RenameFile(Transport, Cache + Url) then

@@ -1,22 +1,22 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 Vyshnia authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 { Самотест bazar_sha256 на стандартних векторах FIPS 180-4.
-  Якщо дайджест не збігається з опублікованим — реалізація зламана. }
+  Якщо дайджест не збігається з опублікованим - реалізація зламана. }
 program bazar_sha256_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
-  SysUtils, Classes, bazar_sha256;
+  SysUtils, Classes, bazar_sha256, cwstring, wsm_utf8_locale;
 
 const
   { Порожній рядок. }
   EmptyDigest = 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855';
-  { «abc». }
+  { "abc". }
   AbcDigest   = 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad';
-  { «The quick brown fox jumps over the lazy dog». }
+  { "The quick brown fox jumps over the lazy dog". }
   FoxDigest   = 'd7a8fbb307d7809469ca9abcb0082e4f8d5651e46d3cdb762d02d0bf37c9e592';
-  { 64 однакові літери «a». }
+  { 64 однакові літери "a". }
   LongA       = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
   LongADigest = 'ffe054fe7ae0cb6dc65c3af9b61d5209f439851db43d0ba5997337df154668eb';
 
@@ -42,14 +42,14 @@ begin
   Check(Sha256String('') = EmptyDigest, 'SHA-256 порожнього рядка');
 
   { 2. Класичний короткий вектор. }
-  Check(Sha256String('abc') = AbcDigest, 'SHA-256 «abc»');
+  Check(Sha256String('abc') = AbcDigest, 'SHA-256 "abc"');
 
   { 3. Довший рядок, що перетинає межу блоку. }
   Check(Sha256String('The quick brown fox jumps over the lazy dog') = FoxDigest,
-        'SHA-256 «quick brown fox»');
+        'SHA-256 "quick brown fox"');
 
-  { 4. Рівно один блок із повторів — перевіряє доповнення. }
-  Check(Sha256String(LongA) = LongADigest, 'SHA-256 шістдесяти чотирьох «a»');
+  { 4. Рівно один блок із повторів - перевіряє доповнення. }
+  Check(Sha256String(LongA) = LongADigest, 'SHA-256 шістдесяти чотирьох "a"');
 
   { 5. Довжина дайджесту завжди 64 шістнадцяткові символи. }
   Check(Length(Sha256String('')) = 64, 'довжина дайджесту 64');

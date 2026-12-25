@@ -3,7 +3,7 @@
   повторне використання, межі вказівників, вичерпання й повторна ініціалізація. }
 program wsm_kheap_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   wsm.kheap;
@@ -97,7 +97,7 @@ begin
   KHeapInit(@Arena, SizeOf(Arena));
   A := KGetMem(100);
   Check(KMemSize(A) >= 100, 'живий блок має правильний розмір');
-  Check(KMemSize(@ForeignByte) = 0, 'чужий вказівник відхилено без читання пам’яті');
+  Check(KMemSize(@ForeignByte) = 0, 'чужий вказівник відхилено без читання пам''яті');
   Check(KFreeMem(@ForeignByte) = 0, 'чужий вказівник не потрапляє у free-list');
   Check(KMemSize(Pointer(1)) = 0, 'малий некоректний вказівник відхилено');
   Check(KFreeMem(Pointer(1)) = 0, 'малий некоректний вказівник не звільняється');
@@ -111,14 +111,14 @@ begin
   Check(KFreeMem(A) = 0, 'подвійне звільнення відхилено');
 
   { Невдалий KReAllocMem не має забирати блок у викликувача.
-    Доти P := Fresh записував nil навіть коли купа відмовила — і
+    Доти P := Fresh записував nil навіть коли купа відмовила - і
     ні даних, ні способу звільнити блок не лишалось. }
   B := KGetMem(64);
   Check(B <> nil, 'блок для перевірки невдалого realloc отримано');
   if B <> nil then
   begin
     PByte(B)^ := 42;
-    A := KReAllocMem(B, SizeOf(Arena) * 2);   { більше за арену — відмова }
+    A := KReAllocMem(B, SizeOf(Arena) * 2);   { більше за арену - відмова }
     Check(A = B, 'невдалий realloc повертає той самий вказівник');
     Check(B <> nil, 'викликувач не втратив блок після відмови');
     Check(PByte(B)^ = 42, 'дані блока вціліли після відмови');

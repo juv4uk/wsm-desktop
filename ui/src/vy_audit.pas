@@ -2,7 +2,7 @@
 {
   Append-only журнал викликів інструментів агента (#1255).
 
-  Єдина операція запису — AuditAppend. Шлях належить системній конфігурації,
+  Єдина операція запису - AuditAppend. Шлях належить системній конфігурації,
   а не агентському запиту. Файл відкривається з O_APPEND, режим примусово 0600,
   кожен повний JSONL-запис синхронізується через fsync до успішного повернення.
   Аргументи й результат проходять рекурсивне маскування секретних полів.
@@ -12,7 +12,7 @@
 }
 unit vy_audit;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -197,9 +197,9 @@ begin
   if (Path = '') or (Length(Path) > 1024) then
     Exit('неприпустимий шлях журналу');
   if not SafeIdentifier(Entry.Profile) then
-    Exit('неприпустиме ім’я профілю');
+    Exit('неприпустиме ім''я профілю');
   if not SafeIdentifier(Entry.Tool) then
-    Exit('неприпустиме ім’я інструмента');
+    Exit('неприпустиме ім''я інструмента');
 
   Result := AuditSanitizeJson(Entry.ArgumentsJson, SafeArgs);
   if Result <> '' then
@@ -210,7 +210,7 @@ begin
   try
     ArgsData := GetJSON(SafeArgs);
     if (ArgsData = nil) or (ArgsData.JSONType <> jtObject) then
-      Exit('аргументи інструмента мають бути JSON-об’єктом');
+      Exit('аргументи інструмента мають бути JSON-об''єктом');
 
     Result := AuditSanitizeJson(Entry.ResultJson, SafeResult);
     if Result <> '' then

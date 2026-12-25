@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 {
   Самотест bazar_cpu_isa: спільний рівень x86-64 з /proc/cpuinfo.
 
@@ -9,10 +9,10 @@
 }
 program bazar_cpu_isa_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
-  SysUtils, Classes, bazar_cpu_isa;
+  SysUtils, Classes, bazar_cpu_isa, cwstring, wsm_utf8_locale;
 
 const
   V1 = 'sse2 lm';
@@ -82,7 +82,7 @@ begin
   ExpectLevel('v2', Block(0, V2), 2);
   ExpectLevel('v3', Block(0, V3), 3);
   ExpectLevel('v4', Block(0, V4), 4);
-  { Бракує одного ознаки рівня: рівень нижчий, а не «майже v2». }
+  { Бракує одного ознаки рівня: рівень нижчий, а не "майже v2". }
   ExpectLevel('v2 без popcnt це v1',
     Block(0, 'sse2 lm cx16 lahf_lm pni ssse3 sse4_1 sse4_2'), 1);
   ExpectLevel('v2 без sse4_2 це v1',
@@ -155,11 +155,11 @@ procedure TestTokens;
 begin
   ExpectLevel('регістр ознак не важливий', Block(0, 'SSE2 LM'), 1);
   ExpectLevel('повтори й табуляції', Block(0, 'sse2'#9'sse2   lm'#9), 1);
-  { Ключ «vmx flags» це не «flags»: його ознаки не рахуються. }
+  { Ключ "vmx flags" це не "flags": його ознаки не рахуються. }
   ExpectLevel('vmx flags не підміняє flags',
     'processor'#9': 0'#10'flags'#9': ' + V2 + #10 +
     'vmx flags'#9': ' + V3 + #10#10, 2);
-  { Перше «flags» у блоці виграє. }
+  { Перше "flags" у блоці виграє. }
   ExpectLevel('друге flags у блоці ігнорується',
     'processor'#9': 0'#10'flags'#9': ' + V2 + #10 +
     'flags'#9': ' + V4 + #10#10, 2);

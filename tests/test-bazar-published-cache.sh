@@ -1,6 +1,11 @@
 #!/usr/bin/env bash
+# UTF-8, а не C: джерела вже UTF-8 (docs/encoding/KOI8U-MIGRATION-MAP.md),
+# тож C-локаль більше не захищає grep, а навпаки ламає вивід програм:
+# cwstring під LC_ALL=C транслітерує кирилицю в латинку, і grep не знаходить
+# українського тексту в діагностиці.
+LC_ALL=C.UTF-8; export LC_ALL
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
-# SPDX-FileCopyrightText: 2026 WSM Desktop authors
+# SPDX-FileCopyrightText: 2026 AHAPXICT
 #
 # #1272: перевіряє не згенерований fixture, а NAR і narinfo з опублікованого
 # кешу цього репозиторію. Усі записи й відмови відбуваються лише в TMP.
@@ -23,7 +28,7 @@ pass() {
 command -v xz >/dev/null 2>&1 || fail "потрібен xz"
 [[ -s "$INDEX" ]] || fail "немає опублікованого індексу $INDEX"
 
-# Hodynnyk — малий пакет, який build-bazar-cache.sh включає до кожного
+# Hodynnyk - малий пакет, який build-bazar-cache.sh включає до кожного
 # покоління. Його ID та ім'я narinfo беремо з поточного індексу, не фіксуємо
 # хеш у тесті: нове покоління може мати інший вміст.
 ENTRY=$(grep -m 1 '^hodynnyk-' "$INDEX" || true)
@@ -97,7 +102,7 @@ grep -q 'NarSize' "$WORK/bad-size.log" || fail "відмова не назвал
 pass "підмінений NarSize відхилено до створення сховища з правильною причиною"
 
 # Той самий архів і його sidecar проходять також крізь реальний host-адаптер
-# системного вікна. Це доводить зв'язок narinfo → BazarManager → видимий статус,
+# системного вікна. Це доводить зв'язок narinfo -> BazarManager -> видимий статус,
 # а не лише окрему поведінку CLI та тестового callback.
 HOST_TEST="$ROOT/ui/build/vy-packages-host-selftest"
 [[ -x "$HOST_TEST" ]] || fail "немає host-віконного самотесту $HOST_TEST"
@@ -112,7 +117,7 @@ mkdir -p "$GOOD_WINDOW_ROOT" "$BAD_HASH_WINDOW_ROOT" "$BAD_SIZE_WINDOW_ROOT" \
   "$GOOD_WINDOW_DIR" "$BAD_HASH_WINDOW_DIR" "$BAD_SIZE_WINDOW_DIR"
 
 # HostInstall виводить id/version із назви файлу, тому кожна копія зберігає
-# канонічне «id-version.nar», а окремі теки розділяють sidecar-файли.
+# канонічне "id-version.nar", а окремі теки розділяють sidecar-файли.
 GOOD_WINDOW_NAR="$GOOD_WINDOW_DIR/$PACKAGE_STEM.nar"
 BAD_HASH_WINDOW_NAR="$BAD_HASH_WINDOW_DIR/$PACKAGE_STEM.nar"
 BAD_SIZE_WINDOW_NAR="$BAD_SIZE_WINDOW_DIR/$PACKAGE_STEM.nar"

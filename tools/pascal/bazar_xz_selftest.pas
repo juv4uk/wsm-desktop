@@ -1,14 +1,14 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 Vyshnia authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 { Розпаковка xz (#1651): еталони від справжнього xz, суми CRC, негативні випадки.
   Аргумент FILE.xz ВИКОНАЄ додатково розпаковку цього файла й надрукує SHA-256 (для ручної звірки
   з `xz -dc FILE | sha256sum`). Нічого не пише, крім пам'яті. }
 program bazar_xz_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
-  SysUtils, Classes, bazar_xz, bazar_sha256;
+  SysUtils, Classes, bazar_xz, bazar_sha256, cwstring, wsm_utf8_locale;
 
 {$I bazar_xz_fixtures.inc}
 
@@ -216,7 +216,7 @@ var
   begin
     Check(Name, (not Decode(Stream, 1 shl 16, Out_, Err)) and (Pos(Needle, Err) > 0));
     if Pos(Needle, Err) = 0 then
-      WriteLn('      очікувано «', Needle, '», отримано «', Err, '»');
+      WriteLn('      очікувано "', Needle, '", отримано "', Err, '"');
   end;
 
 begin

@@ -3,9 +3,9 @@ program kernel_ptr_to_int;
 
 { Приведення вказівника до цілого: PtrUInt(P), QWord(P), LongInt(P).
   Ядро рахує так адреси блоків (wsm.kheap, рядок 104:
-  Address := PtrUInt(P)). Код не генерується — міняється лише тип. }
+  Address := PtrUInt(P)). Код не генерується - міняється лише тип. }
 
-{$mode objfpc}{$H-}{$J-}
+{$mode fpc}{$CODEPAGE UTF8}{$H-}{$J-}
 
 type
   TBuf = array[0..7] of Byte;
@@ -37,7 +37,7 @@ begin
     Code := Code + 4;
 
   { Туди й назад: адреса в цілому, потім знову вказівник і
-    розіменування. Раніше це було refuse_cast_deref — тепер працює,
+    розіменування. Раніше це було refuse_cast_deref - тепер працює,
     і саме так ядро дістає байт за фізичною адресою. }
   Addr := PtrUInt(P);
   Q := PByte(Addr);

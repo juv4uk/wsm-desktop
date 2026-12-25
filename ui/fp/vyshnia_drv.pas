@@ -1,6 +1,6 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  Драйвери Video, Keyboard і Mouse з RTL Free Pascal для IDE fp у «Вишні» (#948,
+  Драйвери Video, Keyboard і Mouse з RTL Free Pascal для IDE fp у "Вишні" (#948,
   ADR 0012). Замість терміналу fp розмовляє з оболонкою текстовим протоколом
   (ui/src/vy_proto.pas) через stdin і stdout: екран іде як клітинки, події йдуть
   назад. Модуль лише підміняє драйвери RTL у `initialization`; код самої IDE не
@@ -15,7 +15,7 @@
 }
 unit vyshnia_drv;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -589,9 +589,9 @@ begin
   K.GetShiftState := @KShift;
   { TKeyboardDriver.KeyPressed з'явився ПІСЛЯ FPC 3.2.2: у стабільній
     гілці 3.2.2 поля немає (довідка: docs-html/current/rtl/keyboard/
-    tkeyboarddriver.html — InitDriver, DoneDriver, GetKeyEvent,
+    tkeyboarddriver.html - InitDriver, DoneDriver, GetKeyEvent,
     PollKeyEvent, GetShiftState, TranslateKeyEvent, TranslateKeyEventUniCode).
-    У 3.3.1 поле є (freepascal.org/daily/…). Без охорони юніт не
+    У 3.3.1 поле є (freepascal.org/daily/...). Без охорони юніт не
     збирається на 3.2.2, а він потрібен саме 3.3.1 для Unicode-FV. }
 {$if FPC_FULLVERSION >= 30300}
   K.KeyPressed := @KPressed;

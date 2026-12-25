@@ -1,6 +1,6 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  Годинник у стрічці меню й сторінка «Дата й час». Формат вибирає людина: 24 години, 12 годин
+  Годинник у стрічці меню й сторінка "Дата й час". Формат вибирає людина: 24 години, 12 годин
   або не показувати. Форматування чисте (час передає викликач), щоб його можна було перевіряти.
   Систему часу (пояс, синхронізація) цей модуль не змінює.
 
@@ -10,7 +10,7 @@
 }
 unit vy_clock;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -20,15 +20,36 @@ const
   clk12 = 1;
   clkOff = 2;
 
+  { Пояси: стандартний зсув від UTC у хвилинах і чи діє європейський літній час
+    (усі такі переходять одночасно, о 01:00 UTC). Решта поясів без літнього часу. }
+  ClockZoneCount = 10;
+  ClockZoneNames: array[0..ClockZoneCount - 1] of string = (
+    'Київ', 'Варшава, Берлін', 'Лондон', 'UTC', 'UTC+4', 'UTC+5:30',
+    'UTC+8', 'UTC+9', 'UTC-5', 'UTC-8');
+  ClockZoneStdMin: array[0..ClockZoneCount - 1] of LongInt = (
+    120, 60, 0, 0, 240, 330, 480, 540, -300, -480);
+  ClockZoneEuDst: array[0..ClockZoneCount - 1] of Boolean = (
+    True, True, True, False, False, False, False, False, False, False);
+
+type
+  TClockZoneHook = function: LongInt;
+
 var
   ClockFmt: LongInt = 0;
+  { Зсув від UTC у хвилинах там, де ОС його не дає: ядро ставить свій. }
+  ClockZoneHook: TClockZoneHook = nil;
+  ClockZone: LongInt = 0;
+  { True там, де пояс вибирає сама «Вишня» (власне ядро). На Linux пояс дає система. }
+  ClockZoneSettable: Boolean = False;
+
+function ClockZoneApply(Zone: LongInt): Boolean;
 
 function ClockApply(Fmt: LongInt): Boolean;
-{ «14:05», «2:05 PM» або '' для clkOff. }
+{ "14:05", "2:05 PM" або '' для clkOff. }
 function ClockFormat(Hour, Min, Fmt: LongInt): string;
-{ «2026-12-14» або '' для неіснуючої дати. }
+{ "2026-12-14" або '' для неіснуючої дати. }
 function ClockDateText(Year, Month, Day: LongInt): string;
-{ «UTC+2», «UTC-3:30», «UTC»: зсув від UTC у хвилинах на схід. }
+{ "UTC+2", "UTC-3:30", "UTC": зсув від UTC у хвилинах на схід. }
 function ClockZoneText(OffsetMinEast: LongInt): string;
 { Поточний місцевий час. OffsetMinEast: зсув від UTC у хвилинах на схід. }
 procedure ClockNowParts(out Y, Mo, D, H, M, S, OffsetMinEast: LongInt);
@@ -74,6 +95,13 @@ begin
   Result := (Fmt >= 0) and (Fmt < ClockFmtCount);
   if Result then
     ClockFmt := Fmt;
+end;
+
+function ClockZoneApply(Zone: LongInt): Boolean;
+begin
+  Result := (Zone >= 0) and (Zone < ClockZoneCount);
+  if Result then
+    ClockZone := Zone;
 end;
 
 function ClockFormat(Hour, Min, Fmt: LongInt): string;
@@ -149,9 +177,8 @@ begin
 end;
 
 procedure ClockNowParts(out Y, Mo, D, H, M, S, OffsetMinEast: LongInt);
-var
-  YY, MM, DD, HH, NN, SS, MS: Word;
 {$IFDEF UNIX}
+var
   T: clong;
   R: TLibcTm;
 {$ENDIF}
@@ -172,12 +199,14 @@ begin
   end;
 {$ENDIF}
   { Не UNIX: час беремо з шару. У ядрі там RTC, який підставить
-    KMain; якщо не підставили — нулі, і це чесно видно на екрані. }
+    KMain; якщо не підставили - нулі, і це чесно видно на екрані. }
   if not OsClockNow(Y, Mo, D, H, M, S) then
   begin
     Y := 0; Mo := 0; D := 0; H := 0; M := 0; S := 0;
   end;
   OffsetMinEast := 0;
+  if Assigned(ClockZoneHook) then
+    OffsetMinEast := ClockZoneHook();
 end;
 
 function ClockNowText: string;

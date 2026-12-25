@@ -1,18 +1,18 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  Віконний редактор Pascal для «Вишні» (ADR 0014, #1473).
+  Віконний редактор Pascal для "Вишні" (ADR 0014, #1473).
 
-  Вікно — звичайна поверхня vy_wm/vy_cells; текст і редагування — vy_editbuf.
+  Вікно - звичайна поверхня vy_wm/vy_cells; текст і редагування - vy_editbuf.
   Тут немає процесу, протоколу, файлової системи ОС чи залежності від SysUtils.
   Host I/O під'єднується функцією EditorSetIOHandler, тому цей unit лишається
   придатним до freestanding-збірки разом з ядром UI.
 
-  Підсвічування — малий незалежний лексер Pascal. Код FPC pscanner не копіюється:
+  Підсвічування - малий незалежний лексер Pascal. Код FPC pscanner не копіюється:
   його інтерфейс тягне SysUtils/Classes/Types і не підходить для ядрового графа.
 }
 unit vy_editor;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -35,9 +35,12 @@ const
   EditorCmdBuild = CmdAppBase + 11;
   EditorCmdCancelBuild = CmdAppBase + 12;
   EditorCmdRun = CmdAppBase + 13;
-  EditorCmdBuildK = CmdAppBase + 20;     { «Кісточка → Зібрати» }
-  EditorCmdDiagram = CmdAppBase + 22;    { «Вигляд → Діаграма Вірта» }
-  EditorCmdRunK = CmdAppBase + 21;       { «Кісточка → Зібрати й запустити» }
+  EditorCmdBuildK = CmdAppBase + 20;     { "Кісточка -> Зібрати" }
+  EditorCmdDiagram = CmdAppBase + 22;    { "Вигляд -> Діаграма Вірта" }
+  EditorCmdRunK = CmdAppBase + 21;       { "Кісточка -> Зібрати й запустити" }
+  EditorCmdSyntax = CmdAppBase + 23;     { "Кісточка -> Перевірити синтаксис" }
+  { Більший файл під час набору не перевіряємо: розбір іде після кожної зміни. }
+  EditorLiveCheckMax = 256 * 1024;
   EditorDiagMax = 64;
   EditorDiagPaneRows = 8;
   EditorDiagVisible = 5;
@@ -46,8 +49,20 @@ type
   PEditBuf = ^TEditBuf;
   TEditorIOKind = (eioNone, eioOpen, eioSave);
   TEditorIOHandler = procedure(var Wm: TWm; var Damage: TRegion);
+  { Шлях для нового, ще не названого файла; '' - зберегти нікуди. }
+  TEditorNewPath = function: string;
+  { False: у Source є місце, якого перевірка не бере. Line і Column з одиниці,
+    Column у байтах. }
+  TEditorSyntaxCheck = function(const Source: string; out Line, Column: LongInt;
+    out Message: string): Boolean;
 
+{ Оголошує команди редактора наперед, щоб його клавіші не забрала інша програма. }
+procedure EditorRegister;
 procedure EditorSetIOHandler(Handler: TEditorIOHandler);
+procedure EditorSetNewPath(Namer: TEditorNewPath);
+procedure EditorSetSyntaxCheck(Check: TEditorSyntaxCheck);
+{ Що перевірка каже про поточний буфер; False, якщо зауважень нема. }
+function EditorSyntaxProblem(out Line, Column: LongInt; out Message: string): Boolean;
 procedure EditorPump(var Wm: TWm; var Damage: TRegion);
 function EditorTakeIORequest(out Kind: TEditorIOKind; out Path: string): Boolean;
 function EditorBuffer: PEditBuf;
@@ -61,7 +76,7 @@ function EditorCloseAllowed(var Wm: TWm; var Damage: TRegion): Boolean;
 
   Навіщо окремо від EditorCloseAllowed: та перевіряє лише АКТИВНЕ вікно,
   а хрестик і Диспетчер завдань закривають вікно, яке може бути
-  перекритим або згорнутим. Перевірка мусить бути привʼязана до Idx. }
+  перекритим або згорнутим. Перевірка мусить бути прив'язана до Idx. }
 function EditorCloseAllowedFor(var Wm: TWm; Idx: LongInt;
   var Damage: TRegion): Boolean;
 function EditorSupportsPath(const Path: string): Boolean;
@@ -82,7 +97,7 @@ function EditorTakeBuildCancel: Boolean;
 procedure EditorBuildStarted(var Wm: TWm; var Damage: TRegion);
 procedure EditorBuildOutputLine(const Line: string; var Wm: TWm; var Damage: TRegion);
 procedure EditorBuildFinished(ExitCode: LongInt; Cancelled: Boolean; var Wm: TWm; var Damage: TRegion);
-{ «Запустити»: спершу збирання, а після успіху хост забирає запит і запускає. }
+{ "Запустити": спершу збирання, а після успіху хост забирає запит і запускає. }
 function EditorTakeRunRequest(out SourcePath: string): Boolean;
 function EditorTakeRunStop: Boolean;
 procedure EditorRunStarted(var Wm: TWm; var Damage: TRegion);
@@ -131,11 +146,16 @@ type
       типізована під TFpcDiagnostic і діаграму туди не покладеш. }
     DiagramGrid: TCellGrid;
     DiagramShown: Boolean;
+    { Останній перевірений текст і відповідь на нього; LiveLine = 0 без зауважень. }
+    LiveSource, LiveMessage: string;
+    LiveLine, LiveColumn: LongInt;
   end;
 
 var
   Session: TEditorSession;
   IOHandler: TEditorIOHandler = nil;
+  NewPath: TEditorNewPath = nil;
+  SyntaxCheck: TEditorSyntaxCheck = nil;
 
 function Num(N: LongInt): string;
 begin
@@ -157,62 +177,35 @@ begin
   Result := (C in ['a'..'z', 'A'..'Z', '0'..'9', '_']) or (Ord(C) >= $80);
 end;
 
+{ Зводить UTF-8 слово до нижнього регістру за кодовими точками. }
 function LowerPascalToken(const S: string): string;
 var
-  I: LongInt;
-  B1, B2: Byte;
+  Start, Pos, Cp: LongInt;
 begin
-  Result := '';
-  I := 1;
-  while I <= Length(S) do
+  Result := S;
+  Pos := 1;
+  while Pos <= Length(Result) do
   begin
-    B1 := Ord(S[I]);
-    if (B1 >= Ord('A')) and (B1 <= Ord('Z')) then
+    Start := Pos;
+    Cp := NextCodePoint(Result, Pos);
+    if (Cp >= Ord('A')) and (Cp <= Ord('Z')) then
+      Result[Start] := AnsiChar(Cp + 32)
+    else if (Cp >= $0410) and (Cp <= $041F) then
+      Result[Start + 1] := AnsiChar(Ord(Result[Start + 1]) + $20)
+    else if (Cp >= $0420) and (Cp <= $042F) then
     begin
-      Result := Result + AnsiChar(B1 + 32);
-      Inc(I);
-      Continue;
-    end;
-
-    if (I < Length(S)) and (B1 = $D0) then
+      Result[Start] := AnsiChar(Ord(Result[Start]) + 1);
+      Result[Start + 1] := AnsiChar(Ord(Result[Start + 1]) - $20);
+    end
+    else if (Cp >= $0400) and (Cp <= $040F) then
     begin
-      B2 := Ord(S[I + 1]);
-      if (B2 >= $80) and (B2 <= $8F) then
-      begin
-        { U+0400..U+040F → U+0450..U+045F. }
-        Result := Result + AnsiChar($D1) + AnsiChar(B2 + $10);
-        Inc(I, 2);
-        Continue;
-      end;
-      if (B2 >= $90) and (B2 <= $9F) then
-      begin
-        { А..П → а..п. }
-        Result := Result + AnsiChar($D0) + AnsiChar(B2 + $20);
-        Inc(I, 2);
-        Continue;
-      end;
-      if (B2 >= $A0) and (B2 <= $AF) then
-      begin
-        { Р..Я → р..я. }
-        Result := Result + AnsiChar($D1) + AnsiChar(B2 - $20);
-        Inc(I, 2);
-        Continue;
-      end;
-    end;
-
-    if (I < Length(S)) and (B1 = $D2) and (Ord(S[I + 1]) = $90) then
-    begin
-      { Ґ → ґ. }
-      Result := Result + AnsiChar($D2) + AnsiChar($91);
-      Inc(I, 2);
-      Continue;
-    end;
-
-    Result := Result + S[I];
-    Inc(I);
+      Result[Start] := AnsiChar(Ord(Result[Start]) + 1);
+      Result[Start + 1] := AnsiChar(Ord(Result[Start + 1]) + $10);
+    end
+    else if Cp = $0490 then
+      Result[Start + 1] := AnsiChar(Ord(Result[Start + 1]) + 1);
   end;
 end;
-
 function EditorTokenIsKeyword(const Token: string): Boolean;
 var
   W: string;
@@ -269,14 +262,14 @@ begin
     Dec(P);
   Ext := LowerAscii(Copy(Path, P, Length(Path)));
   Result := (Ext = '.pas') or (Ext = '.pp') or (Ext = '.lpr') or
-            (Ext = '.inc') or (Ext = '.p');
+            (Ext = '.inc') or (Ext = '.p') or (Ext = '.txt') or (Ext = '.md');
 end;
 
 function WindowIndex(const Wm: TWm): LongInt;
 var
   I: LongInt;
 begin
-  { AppEditor=3 також використовується демонстраційним вікном «Про систему».
+  { AppEditor=3 також використовується демонстраційним вікном "Про систему".
     Впізнаємо редактор за його власною поверхнею, а не лише за AppId. }
   for I := Wm.Count - 1 downto 0 do
     if (Wm.Win[I].AppId = AppEditor) and (Wm.Win[I].Kind = 6) and
@@ -299,6 +292,7 @@ begin
   AppCommand(E, 'editor.run', 'Файл', 'Запустити', 'ctrl+f9', EditorCmdRun);
   AppCommand(E, 'editor.stop', 'Файл', 'Зупинити', '', EditorCmdCancelBuild);
   AppCommand(E, 'editor.diagram', 'Вигляд', 'Діаграма Вірта', '', EditorCmdDiagram);
+  AppCommand(E, 'editor.syntax', 'Кісточка', 'Перевірити синтаксис', '', EditorCmdSyntax);
   AppCommand(E, 'editor.kistochka-build', 'Кісточка', 'Зібрати Кісточкою', 'shift+f9', EditorCmdBuildK);
   AppCommand(E, 'editor.kistochka-run', 'Кісточка', 'Запустити Кісточкою', 'ctrl+shift+f9', EditorCmdRunK);
   AppCommand(E, 'editor.undo', 'Правка', 'Скасувати', 'ctrl+z', EditorCmdUndo);
@@ -395,7 +389,7 @@ begin
   Result := True;
   if (Idx >= 0) and (Idx = WindowIndex(Wm)) and EditModified(Session.Buffer) then
   begin
-    Session.Status := 'Незбережені зміни — збережіть файл перед закриттям';
+    Session.Status := 'Незбережені зміни - збережіть файл перед закриттям';
     EditorRefresh(Wm, Damage);
     Result := False;
   end;
@@ -403,7 +397,7 @@ end;
 
 function EditorCloseAllowed(var Wm: TWm; var Damage: TRegion): Boolean;
 begin
-  { Тонка обгортка: семантика та сама, що й була — перевіряємо верхнє
+  { Тонка обгортка: семантика та сама, що й була - перевіряємо верхнє
     вікно. Так шлях cmClose у vy_core не доводиться чіпати. }
   Result := EditorCloseAllowedFor(Wm, KeyTop(Wm), Damage);
 end;
@@ -448,6 +442,37 @@ begin
   Result := Before;
 end;
 
+{ Колонка на екрані: буфер рахує байти, а клітинка це знак. }
+function ScreenColumn(const P: TEditPos): LongInt;
+var
+  S: string;
+  I: LongInt;
+begin
+  S := EditLineText(Session.Buffer, P.Line);
+  Result := 0;
+  for I := 1 to EditColumn(Session.Buffer, P) do
+    if (Ord(S[I]) and $C0) <> $80 then
+      Inc(Result);
+end;
+
+{ Місце під клітинкою Column: EditPosAtColumn приймає байти. }
+function PosAtScreenColumn(Line, Column: LongInt): TEditPos;
+var
+  S: string;
+  I: LongInt;
+begin
+  S := EditLineText(Session.Buffer, Line);
+  I := 0;
+  while (I < Length(S)) and (Column > 0) do
+  begin
+    Inc(I);
+    while (I < Length(S)) and ((Ord(S[I + 1]) and $C0) = $80) do
+      Inc(I);
+    Dec(Column);
+  end;
+  Result := EditPosAtColumn(Session.Buffer, Line, I);
+end;
+
 procedure EditorEnsureVisible;
 var
   Rows, Col: LongInt;
@@ -458,7 +483,7 @@ begin
     Session.TopLine := Session.Buffer.Cursor.Line
   else if Session.Buffer.Cursor.Line >= Session.TopLine + Rows then
     Session.TopLine := Session.Buffer.Cursor.Line - Rows + 1;
-  Col := EditColumn(Session.Buffer, Session.Buffer.Cursor);
+  Col := ScreenColumn(Session.Buffer.Cursor);
   if Col < Session.LeftColumn then
     Session.LeftColumn := Col
   else if Col >= Session.LeftColumn + Session.Grid.Cols - EditorGutter then
@@ -549,7 +574,7 @@ begin
     begin
       while (P <= Length(S)) and IsWordByte(S[P]) do
         Inc(P);
-      Token := LowerAscii(Copy(S, Q, P - Q));
+      Token := LowerPascalToken(Copy(S, Q, P - Q));
       if EditorTokenIsKeyword(Token) then
         Attr := AttrInverse;
       Q := P;
@@ -636,8 +661,8 @@ begin
   end;
 end;
 
-{ Стан пунктів меню береться з програми, а не вигадується (#1700): «Скасувати»
-  сіре, коли скасовувати нічого, «Зупинити» — лише під час збирання. Без цього
+{ Стан пунктів меню береться з програми, а не вигадується (#1700): "Скасувати"
+  сіре, коли скасовувати нічого, "Зупинити" - лише під час збирання. Без цього
   меню показує доступним те, що нічого не зробить. }
 procedure EditorSyncActions;
 var
@@ -657,6 +682,93 @@ begin
   AppEnable(AppEditor, 'editor.run', not Busy, 'збирання вже йде');
 end;
 
+{ Лише Pascal: для інших файлів перевірка нічого доброго не скаже. }
+function SyntaxApplies: Boolean;
+var
+  P: LongInt;
+  Ext: string;
+begin
+  if Session.Path = '' then
+    Exit(True);
+  P := Length(Session.Path);
+  while (P > 0) and (Session.Path[P] <> '.') do
+    Dec(P);
+  Ext := LowerCase(Copy(Session.Path, P, Length(Session.Path)));
+  Result := (Ext = '.pas') or (Ext = '.lpr') or (Ext = '.pp');
+end;
+
+procedure LiveCheck;
+var
+  Source: string;
+  Line, Column: LongInt;
+  Message: string;
+begin
+  Source := '';
+  if (SyntaxCheck <> nil) and SyntaxApplies then
+    Source := EditGetText(Session.Buffer);
+  if (Source = '') or (Length(Source) > EditorLiveCheckMax) then
+  begin
+    Session.LiveSource := '';
+    Session.LiveLine := 0;
+    Exit;
+  end;
+  if Source = Session.LiveSource then
+    Exit;
+  Session.LiveSource := Source;
+  if SyntaxCheck(Source, Line, Column, Message) then
+    Session.LiveLine := 0
+  else
+  begin
+    Session.LiveLine := Line;
+    Session.LiveColumn := Column;
+    Session.LiveMessage := Message;
+  end;
+end;
+
+procedure EditorSetSyntaxCheck(Check: TEditorSyntaxCheck);
+begin
+  SyntaxCheck := Check;
+  Session.LiveSource := '';
+  Session.LiveLine := 0;
+end;
+
+function EditorSyntaxProblem(out Line, Column: LongInt; out Message: string): Boolean;
+begin
+  LiveCheck;
+  Line := Session.LiveLine;
+  Column := 0;
+  Message := '';
+  Result := Line > 0;
+  if Result then
+  begin
+    Column := Session.LiveColumn;
+    Message := Session.LiveMessage;
+  end;
+end;
+
+{ Явна команда: курсор переходить туди, де Кісточка спіткнулася. }
+procedure EditorGotoSyntaxProblem(var Wm: TWm; var Damage: TRegion);
+var
+  Line, Column: LongInt;
+  Message: string;
+begin
+  if SyntaxCheck = nil then
+    Session.Status := 'Кісточка не під''єднана'
+  else if not SyntaxApplies then
+    Session.Status := 'Кісточка перевіряє лише Pascal'
+  else if Length(EditGetText(Session.Buffer)) > EditorLiveCheckMax then
+    Session.Status := 'Кісточка: файл завеликий'
+  else if EditorSyntaxProblem(Line, Column, Message) then
+  begin
+    Session.Status := 'Кісточка: ' + Message;
+    EditMoveTo(Session.Buffer, EditPos(Line - 1, Column - 1), False);
+    EditorEnsureVisible;
+  end
+  else
+    Session.Status := 'Кісточка: синтаксис прийнято';
+  EditorRefresh(Wm, Damage);
+end;
+
 procedure EditorRefresh(var Wm: TWm; var Damage: TRegion);
 var
   I, Row, LineNo, Col, CurCol, CurRow, Idx, InBlock: LongInt;
@@ -669,10 +781,14 @@ var
 begin
   EnsureGrid(Wm);
   EditorEnsureVisible;
+  LiveCheck;
   GridClear(Session.Grid);
-  Header := 'Pascal';
+  if SyntaxApplies then
+    Header := 'Pascal'
+  else
+    Header := 'Текст';
   if Session.Path <> '' then
-    Header := Header + ' — ' + PathBase(Session.Path);
+    Header := Header + ' - ' + PathBase(Session.Path);
   GridText(Session.Grid, 0, 0, FitTextCells(Header, Session.Grid.Cols), AttrBold);
   SourceRows := EditorSourceRows;
   InBlock := 0;
@@ -687,7 +803,10 @@ begin
     LineNo := Session.TopLine + Row - 1;
     if LineNo >= EditLineCount(Session.Buffer) then
       Break;
-    GridText(Session.Grid, 0, Row, Num(LineNo + 1), AttrDim);
+    if LineNo + 1 = Session.LiveLine then
+      GridText(Session.Grid, 0, Row, Num(LineNo + 1), AttrInverse)
+    else
+      GridText(Session.Grid, 0, Row, Num(LineNo + 1), AttrDim);
     S := EditLineText(Session.Buffer, LineNo);
     DrawLexLine(Session.Grid, Row, LineNo, S, InBlock);
   end;
@@ -697,6 +816,10 @@ begin
   if Session.ShowOutput then
     GridText(Session.Grid, 0, PaneTop + 1,
       FitTextCells('Вивід програми, рядків: ' + Num(Session.OutputTotal),
+        Session.Grid.Cols), AttrBold)
+  else if (Session.DiagnosticCount = 0) and (Session.LiveLine > 0) then
+    GridText(Session.Grid, 0, PaneTop + 1,
+      FitTextCells('Кісточка, рядок ' + Num(Session.LiveLine) + ': ' + Session.LiveMessage,
         Session.Grid.Cols), AttrBold)
   else
     GridText(Session.Grid, 0, PaneTop + 1,
@@ -742,18 +865,16 @@ begin
     Num(EditColumn(Session.Buffer, Session.Buffer.Cursor) + 1);
   if EditModified(Session.Buffer) then
     Info := Info + '  *';
-  if EditHasBadUtf8(Session.Buffer) then
-    Info := Info + '  UTF-8: є зіпсовані байти';
   if Session.Status <> '' then
     Info := Session.Status + '  |  ' + Info;
   GridText(Session.Grid, 0, Session.Grid.Rows - 1, FitTextCells(Info, Session.Grid.Cols), 0);
-  { Курсор — інверсна клітинка; якщо стоїть у кінці рядка, показуємо порожню клітинку. }
+  { Курсор - інверсна клітинка; якщо стоїть у кінці рядка, показуємо порожню клітинку. }
   CursorLine := Session.Buffer.Cursor.Line;
   CursorByte := Session.Buffer.Cursor.Col;
   if (CursorLine >= Session.TopLine) and (CursorLine < Session.TopLine + SourceRows) then
   begin
     CurRow := CursorLine - Session.TopLine + 1;
-    CurCol := EditColumn(Session.Buffer, Session.Buffer.Cursor) - Session.LeftColumn + EditorGutter;
+    CurCol := ScreenColumn(Session.Buffer.Cursor) - Session.LeftColumn + EditorGutter;
     if (CurCol >= EditorGutter) and (CurCol < Session.Grid.Cols) then
     begin
       Idx := CurRow * GridColsMax + CurCol;
@@ -773,6 +894,16 @@ end;
 procedure EditorSetIOHandler(Handler: TEditorIOHandler);
 begin
   IOHandler := Handler;
+end;
+
+procedure EditorSetNewPath(Namer: TEditorNewPath);
+begin
+  NewPath := Namer;
+end;
+
+procedure EditorRegister;
+begin
+  DeclareEditor;
 end;
 
 procedure EditorPump(var Wm: TWm; var Damage: TRegion);
@@ -849,7 +980,7 @@ begin
   begin
     Session.RunPath := Session.Path;
     Session.RunRequested := True;
-    Session.Status := 'Запускаю…';
+    Session.Status := 'Запускаю...';
   end;
   Session.RunAfterBuild := False;
   EditorRefresh(Wm, Damage);
@@ -1054,13 +1185,15 @@ begin
   end;
   EnsureWindow(Wm, Damage);
   QueueIO(eioOpen, Path);
-  Session.Status := 'Відкриваю файл…';
+  Session.Status := 'Відкриваю файл...';
   EditorRefresh(Wm, Damage);
   Result := True;
 end;
 
 procedure EditorRequestSave;
 begin
+  if (Session.Path = '') and Assigned(NewPath) then
+    Session.Path := NewPath();
   if Session.Path = '' then
   begin
     Session.Status := 'Файл ще не має шляху: відкрийте його з Командера';
@@ -1131,17 +1264,17 @@ begin
   Rule := WirthRuleForKeyword(Word);
   if Rule = '' then
   begin
-    Session.Status := '«' + Word + '» не має діаграми';
+    Session.Status := '"' + Word + '" не має діаграми';
     Exit;
   end;
   WirthInit(Table);
   Diagram := WirthFind(Table, Rule);
   if Diagram = '' then
   begin
-    Session.Status := 'Діаграми для «' + Rule + '» немає';
+    Session.Status := 'Діаграми для "' + Rule + '" немає';
     Exit;
   end;
-  Lines[0] := Word + ' → ' + Rule;
+  Lines[0] := Word + ' -> ' + Rule;
   Lines[1] := WirthRuleText(Rule, '');
   Lines[2] := Diagram;
   if not Session.DiagramShown then
@@ -1189,6 +1322,8 @@ begin
       end;
     EditorCmdOpen:
       Session.Status := 'Відкрийте Pascal-файл у Командері';
+    EditorCmdSyntax:
+      EditorGotoSyntaxProblem(Wm, Damage);
     EditorCmdDiagram:
       EditorShowDiagram(Wm, Damage);
     EditorCmdSave: EditorRequestSave;
@@ -1205,7 +1340,7 @@ begin
         Session.RunAfterBuild := (Cmd = EditorCmdRun) or (Cmd = EditorCmdRunK);
         Session.BuildAfterSave := True;
         QueueIO(eioSave, Session.Path);
-        Session.Status := 'Зберігаю перед збиранням…';
+        Session.Status := 'Зберігаю перед збиранням...';
       end
       else
       begin
@@ -1214,9 +1349,9 @@ begin
         Session.BuildPath := Session.Path;
         Session.BuildRequested := True;
         if Session.BuildKistochka then
-          Session.Status := 'Готую збирання Кісточкою…'
+          Session.Status := 'Готую збирання Кісточкою...'
         else
-          Session.Status := 'Готую запуск FPC…';
+          Session.Status := 'Готую запуск FPC...';
       end;
     EditorCmdCancelBuild:
       if Session.RunBusy or Session.RunRequested then
@@ -1228,12 +1363,12 @@ begin
       begin
         Session.BuildCancelRequested := True;
         Session.RunAfterBuild := False;
-        if not Session.BuildBusy then Session.Status := 'Скасування запиту на збирання…';
+        if not Session.BuildBusy then Session.Status := 'Скасування запиту на збирання...';
       end
       else Session.Status := 'Збирання не виконується';
     { EditUndo/EditRedo повертають False, коли робити нічого. Результат
       раніше відкидався, і Ctrl+Z на порожній історії давав повну тишу.
-      Сусідні команди в цьому ж case статус пишуть — тепер і ці. }
+      Сусідні команди в цьому ж case статус пишуть - тепер і ці. }
     EditorCmdUndo:
       if EditUndo(Session.Buffer) then
         Session.Status := 'Скасовано'
@@ -1339,7 +1474,7 @@ begin
   if (Line < 0) or (Line >= EditLineCount(Session.Buffer)) then
     Exit;
   TextCol := Session.LeftColumn + Col - EditorGutter;
-  P := EditPosAtColumn(Session.Buffer, Line, TextCol);
+  P := PosAtScreenColumn(Line, TextCol);
   Result := True;
 end;
 

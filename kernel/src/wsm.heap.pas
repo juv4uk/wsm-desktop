@@ -8,7 +8,7 @@
 }
 unit wsm.heap;
 
-{$mode objfpc}{$H+}{$J-}
+{$mode objfpc}{$H+}{$J-}{$CODEPAGE UTF8}
 
 interface
 

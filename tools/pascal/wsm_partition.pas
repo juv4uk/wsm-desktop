@@ -18,10 +18,16 @@
 }
 program wsm_partition;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
-  SysUtils, Classes;
+  SysUtils, Classes
+{$IFDEF WSM_WASI}
+  , fpwidestring
+{$ELSE}
+  , cwstring
+{$ENDIF}
+  , wsm_utf8_locale;
 
 const
   EspMib = 512;
@@ -44,6 +50,15 @@ type
     Name: string;
     Role: string;
   end;
+
+  { Невід'ємний точний дріб. Знаменник ненульовий, пара скорочується
+    у RationalMake. Без рухомої коми й проміжного округлення. }
+  TRational = record
+    Numerator: QWord;
+    Denominator: QWord;
+  end;
+
+  TRationalRoundMode = (rrmDown, rrmUp, rrmNearest);
 
   TLayout = record
     Firmware: string;
@@ -118,10 +133,238 @@ begin
   end;
 end;
 
+function RationalGcd(A, B: QWord): QWord;
+var
+  T: QWord;
+begin
+  while B <> 0 do
+  begin
+    T := A mod B;
+    A := B;
+    B := T;
+  end;
+  Result := A;
+end;
+
+{ Construct a reduced non-negative rational. A zero denominator is invalid. }
+function RationalMake(ANumerator, ADenominator: QWord;
+  out Value: TRational): Boolean;
+var
+  G: QWord;
+begin
+  Value.Numerator := 0;
+  Value.Denominator := 0;
+  Result := False;
+  if ADenominator = 0 then
+    Exit;
+  if ANumerator = 0 then
+  begin
+    Value.Denominator := 1;
+    Exit(True);
+  end;
+  G := RationalGcd(ANumerator, ADenominator);
+  Value.Numerator := ANumerator div G;
+  Value.Denominator := ADenominator div G;
+  Result := True;
+end;
+
+{ Порівнює невід'ємні дроби без перехресного множення. Ланцюгові дроби
+  використовують лише точні частку й остачу, тому навіть розмір диска
+  на всю ширину QWord не переповнює проміжний добуток. }
+function RationalCompare(const A, B: TRational): LongInt;
+var
+  AN, AD, BN, BD: QWord;
+  AQ, BQ, AR, BR: QWord;
+  ReverseOrder: Boolean;
+begin
+  AN := A.Numerator;
+  AD := A.Denominator;
+  BN := B.Numerator;
+  BD := B.Denominator;
+  ReverseOrder := False;
+  while True do
+  begin
+    AQ := AN div AD;
+    BQ := BN div BD;
+    if AQ <> BQ then
+    begin
+      if AQ < BQ then
+        Result := -1
+      else
+        Result := 1;
+      if ReverseOrder then
+        Result := -Result;
+      Exit;
+    end;
+
+    AR := AN mod AD;
+    BR := BN mod BD;
+    if (AR = 0) or (BR = 0) then
+    begin
+      if AR = BR then
+        Result := 0
+      else if AR = 0 then
+        Result := -1
+      else
+        Result := 1;
+      if ReverseOrder then
+        Result := -Result;
+      Exit;
+    end;
+
+    AN := AD;
+    AD := AR;
+    BN := BD;
+    BD := BR;
+    ReverseOrder := not ReverseOrder;
+  end;
+end;
+
+function QWordToDecimal(Value: QWord): string;
+begin
+  if Value = 0 then
+    Exit('0');
+  Result := '';
+  while Value <> 0 do
+  begin
+    Result := Chr(Ord('0') + LongInt(Value mod 10)) + Result;
+    Value := Value div 10;
+  end;
+end;
+
+function DecimalMultiplySmall(const Value: string; Factor: Word): string;
+var
+  I, Carry, DigitValue: LongInt;
+begin
+  Result := '';
+  Carry := 0;
+  for I := Length(Value) downto 1 do
+  begin
+    DigitValue := (Ord(Value[I]) - Ord('0')) * Factor + Carry;
+    Result := Chr(Ord('0') + (DigitValue mod 10)) + Result;
+    Carry := DigitValue div 10;
+  end;
+  while Carry <> 0 do
+  begin
+    Result := Chr(Ord('0') + LongInt(Carry mod 10)) + Result;
+    Carry := Carry div 10;
+  end;
+  if Result = '' then
+    Result := '0';
+end;
+
+function DecimalAddSmall(const Value: string; Addend: QWord): string;
+var
+  I: LongInt;
+  Carry, Sum: QWord;
+begin
+  Result := Value;
+  I := Length(Result);
+  Carry := Addend;
+  while (I > 0) and (Carry <> 0) do
+  begin
+    Sum := QWord(Ord(Result[I]) - Ord('0')) + (Carry mod 10);
+    Carry := Carry div 10;
+    if Sum >= 10 then
+    begin
+      Sum := Sum - 10;
+      Inc(Carry);
+    end;
+    Result[I] := Chr(Ord('0') + LongInt(Sum));
+    Dec(I);
+  end;
+  while Carry <> 0 do
+  begin
+    Result := Chr(Ord('0') + LongInt(Carry mod 10)) + Result;
+    Carry := Carry div 10;
+  end;
+end;
+
+{ Округлення невід'ємного дробу лише перед показом.
+  rrmNearest: половина округлюється вгору; rrmUp не занижує дрейф.
+  Проміжні добутки не утворюються: масштаб додається повторенням, а остача
+  завжди менша за знаменник. }
+function RationalRoundText(const Value: TRational; Scale: Word;
+  Mode: TRationalRoundMode): string;
+var
+  Whole, Fraction, Remainder, Partial, Sum, Half: QWord;
+  I: Word;
+  RoundUp: Boolean;
+begin
+  if (Value.Denominator = 0) or (Scale = 0) then
+    Exit('');
+  Whole := Value.Numerator div Value.Denominator;
+  Fraction := Value.Numerator mod Value.Denominator;
+  Result := DecimalMultiplySmall(QWordToDecimal(Whole), Scale);
+
+  Remainder := 0;
+  Partial := 0;
+  for I := 1 to Scale do
+  begin
+    { Обидва доданки менші за Denominator <= High(Int64), тому сума
+      вміщується в QWord навіть без 128-бітного проміжного типу. }
+    Sum := Remainder + Fraction;
+    if Sum >= Value.Denominator then
+    begin
+      Sum := Sum - Value.Denominator;
+      Inc(Partial);
+    end;
+    Remainder := Sum;
+  end;
+  Result := DecimalAddSmall(Result, Partial);
+
+  case Mode of
+    rrmDown:
+      RoundUp := False;
+    rrmUp:
+      RoundUp := Remainder <> 0;
+    rrmNearest:
+      begin
+        Half := Value.Denominator div 2;
+        if (Value.Denominator mod 2) <> 0 then
+          Inc(Half);
+        RoundUp := Remainder >= Half;
+      end;
+  else
+    RoundUp := False;
+  end;
+  if RoundUp then
+    Result := DecimalAddSmall(Result, 1);
+end;
+
+{ Друк відсотка є єдиним місцем округлення. Режим rrmUp обрано, щоб
+  діагностика ніколи не показувала менший дрейф, ніж виміряно. }
+function DriftPercentText(Delta, ExpectedSize: Int64): string;
+var
+  Value: TRational;
+begin
+  Result := 'невідомо';
+  if not RationalMake(QWord(Delta), QWord(ExpectedSize), Value) then
+    Exit;
+  Result := RationalRoundText(Value, 100, rrmUp) + '%';
+end;
+
+{ Допуск порівнюється як дріб, а не як обрізаний цілий відсоток.
+  За ADR 0046 / #3006 саме порівняння залишається точним; округлення
+  дозволене лише у DriftPercentText на межі діагностичного виводу. }
+function DriftExceedsTolerance(Delta, ExpectedSize: Int64): Boolean;
+var
+  Actual, Tolerance: TRational;
+begin
+  Result := False;
+  if (Delta < 0) or (ExpectedSize <= 0) then
+    Exit;
+  if not RationalMake(QWord(Delta), QWord(ExpectedSize), Actual) then
+    Exit;
+  if not RationalMake(QWord(SizeTolerancePercent), 100, Tolerance) then
+    Exit;
+  Result := RationalCompare(Actual, Tolerance) > 0;
+end;
+
 procedure ValidateTarget(const Disk: TDisk; const Acknowledgement, Firmware: string;
   ExpectedSize: Int64);
 var
-  Minimum, Drift, Delta: Int64;
+  Minimum, Delta: Int64;
 begin
   if not IsWholeBlockDevice(Disk.Path) then
     Refuse('disk.path',
@@ -149,12 +392,12 @@ begin
     Delta := Disk.SizeBytes - ExpectedSize;
     if Delta < 0 then
       Delta := -Delta;
-    Drift := (Delta * 100) div ExpectedSize;
-    if Drift > SizeTolerancePercent then
+    if DriftExceedsTolerance(Delta, ExpectedSize) then
       Refuse('disk.size-drift',
-        Format('%s reports %d bytes but %d was expected (%d%% drift); ' +
-               'the disk may have been replaced',
-               [Disk.Path, Disk.SizeBytes, ExpectedSize, Drift]));
+        Format('%s: фактичний розмір %d байтів, очікуваний %d (%s дрейфу, ' +
+               'округлено вгору); перевищено точний допуск %d%%, можливо, диск замінили',
+               [Disk.Path, Disk.SizeBytes, ExpectedSize,
+                DriftPercentText(Delta, ExpectedSize), SizeTolerancePercent]));
   end;
 end;
 
@@ -241,8 +484,8 @@ end;
 { Розбір того самого рядка опцій, що приходить у командному рядку, але зі stdin.
 
   Навіщо окрема процедура: гілка stdin і гілка argv мусять приймати однаковий
-  синтаксис, інакше «те саме через stdin» стане другим, тихо іншим входом.
-  Розбір навмисно простий — токени через пробіл, без лапок: значення тут це
+  синтаксис, інакше "те саме через stdin" стане другим, тихо іншим входом.
+  Розбір навмисно простий - токени через пробіл, без лапок: значення тут це
   шляхи й числа, у яких пробілів немає. Якщо колись з'явиться значення з
   пробілом, це треба буде вирішувати явно, а не мовчки. }
 procedure ParseStdinOptions(const Line: string;
@@ -306,6 +549,8 @@ end;
 function RunSelfTest: LongInt;
 var
   Fails: LongInt;
+  A, B: TRational;
+  LargeDiskBytes, LargeToleranceFloor: QWord;
 
   procedure Check(const Cond: Boolean; const What: string);
   begin
@@ -318,17 +563,52 @@ var
 
 begin
   Fails := 0;
-  Check(IsWholeBlockDevice('/dev/sda'), 'sda — цілий диск');
-  Check(IsWholeBlockDevice('/dev/vda'), 'vda — цілий диск');
-  Check(IsWholeBlockDevice('/dev/hdb'), 'hdb — цілий диск');
-  Check(not IsWholeBlockDevice('/dev/sda1'), 'sda1 — розділ, не диск');
-  Check(not IsWholeBlockDevice('/dev/vda12'), 'vda12 — розділ, не диск');
-  Check(IsWholeBlockDevice('/dev/nvme0n1'), 'nvme0n1 — цілий диск');
-  Check(not IsWholeBlockDevice('/dev/nvme0n1p1'), 'nvme0n1p1 — розділ, не диск');
+  Check(IsWholeBlockDevice('/dev/sda'), 'sda - цілий диск');
+  Check(IsWholeBlockDevice('/dev/vda'), 'vda - цілий диск');
+  Check(IsWholeBlockDevice('/dev/hdb'), 'hdb - цілий диск');
+  Check(not IsWholeBlockDevice('/dev/sda1'), 'sda1 - розділ, не диск');
+  Check(not IsWholeBlockDevice('/dev/vda12'), 'vda12 - розділ, не диск');
+  Check(IsWholeBlockDevice('/dev/nvme0n1'), 'nvme0n1 - цілий диск');
+  Check(not IsWholeBlockDevice('/dev/nvme0n1p1'), 'nvme0n1p1 - розділ, не диск');
   Check(not IsWholeBlockDevice('/tmp/sda'), 'шлях не з /dev/ відхиляється');
   Check(not IsWholeBlockDevice('/dev/'), 'порожнє ім''я відхиляється');
   Check(not IsWholeBlockDevice('/dev/sd'), 'sd без літери відхиляється');
   Check(not IsWholeBlockDevice('/dev/sdab'), 'sdab із двох літер відхиляється');
+
+  Check(RationalMake(1, 2, A) and RationalMake(2, 3, B) and
+        (RationalCompare(A, B) < 0),
+        'точне порівняння нерівних дробів');
+  Check(RationalMake(512, 4096, A) and RationalMake(1, 8, B) and
+        (RationalCompare(A, B) = 0),
+        'різні одиниці секторів дають той самий дріб');
+  Check(RationalMake(3, 2, A) and RationalMake(1, 1, B) and
+        (RationalCompare(A, B) > 0),
+        'остача непарного поділу не відкидається');
+  Check(RationalMake(1, 0, A) = False,
+        'нульовий знаменник відхиляється');
+
+  Check(RationalMake(1, 3, A) and
+        (RationalRoundText(A, 100, rrmDown) = '33'),
+        'режим округлення вниз');
+  Check(RationalMake(1, 3, A) and
+        (RationalRoundText(A, 100, rrmUp) = '34'),
+        'режим округлення вгору');
+  Check(RationalMake(3, 8, A) and
+        (RationalRoundText(A, 100, rrmNearest) = '38'),
+        'найближче значення, половина вгору');
+  Check(RationalMake(201, 10000, A) and
+        (RationalRoundText(A, 100, rrmUp) = '3'),
+        'дрейф округлюється лише на межі виводу');
+
+  LargeDiskBytes := 1000204886016;
+  LargeToleranceFloor := LargeDiskBytes div 50;
+  Check(not DriftExceedsTolerance(Int64(LargeToleranceFloor),
+                                  Int64(LargeDiskBytes)),
+        'контрольний диск: дрейф нижче 2% приймається точно');
+  Check(DriftExceedsTolerance(Int64(LargeToleranceFloor + 1),
+                              Int64(LargeDiskBytes)),
+        'контрольний диск: перший байт понад 2% відхиляється точно');
+
   WriteLn('wsm_partition selftest: ', Fails, ' збоїв');
   if Fails = 0 then
     WriteLn('усі перевірки пройдено');
@@ -356,10 +636,10 @@ begin
   // Вхід читається з argv, доки argv не передано, а потім із stdin.
   //
   // Навіщо: рівень witness спільного WASI-профілю (wsm-target-contract) дозволяє
-  // fd_read, fd_write і proc_exit, а args_get/args_sizes_get відкладає — модуль
+  // fd_read, fd_write і proc_exit, а args_get/args_sizes_get відкладає - модуль
   // отримує власне запрошення господаря, а не значення, яке господар склав.
   // Планувальнику argv не потрібен: його вхід це числа. Тому коли аргументів
-  // немає, той самий рядок опцій читається зі stdin — і набір імпортів стає
+  // немає, той самий рядок опцій читається зі stdin - і набір імпортів стає
   // рівним witness.
   //
   // Формат stdin той самий, що командний рядок, один рядок:
@@ -367,7 +647,7 @@ begin
   // Це дозволяє подати модулю вхід, не даючи йому доступу до запрошення.
   {$ifdef WSM_WASI}
   // У WASI-збиранні argv не читається взагалі: рівень witness відкладає
-  // args_get/args_sizes_get, і наявність гілки — навіть недосяжної — лишає імпорт
+  // args_get/args_sizes_get, і наявність гілки - навіть недосяжної - лишає імпорт
   // у модулі. Тому вхід тут завжди stdin.
   if EOF(Input) then
   begin

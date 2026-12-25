@@ -9,9 +9,10 @@
 
 program vy_events_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
+  {$IFDEF UNIX}cwstring,{$ENDIF}
   SysUtils, vy_events;
 
 var
@@ -39,6 +40,9 @@ var
   Ok: Boolean;
 
 begin
+  { Внутрішній текст - UTF-8 (літерали CP65001); локаль ранера дає CP_NONE. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   if (ParamCount = 0) or (ParamStr(1) <> '--selftest') then
   begin
     WriteLn('Використання: vy_events_selftest --selftest');
@@ -95,6 +99,17 @@ begin
   Check('MakeMouse ставить X', E.X = 10);
   Check('MakeMouse ставить Y', E.Y = 20);
 
+  WriteLn('== Автоповтор ==');
+
+  Check('літера повторюється', KeyRepeats(Ord('a')));
+  Check('Escape не повторюється', not KeyRepeats(kEsc));
+  Check('налаштування темпу повтору приймаються', RepApply(1, 1));
+  Check('до затримки повтору ще немає', RepeatCount(RepDelayTab[1] - 1) = 0);
+  Check('на межі затримки належить перший додатковий повтор',
+    RepeatCount(RepDelayTab[1]) = 1);
+  Check('довше утримання дає наступні повтори',
+    RepeatCount(RepDelayTab[1] + 1000) > 1);
+
   WriteLn('== Розбір назв клавіш ==');
 
   Check('порожня назва відхиляється', not ParseKey('', Key));
@@ -105,7 +120,7 @@ begin
   Check('KeyName не порожній для літери', Name <> '');
   Ok := ParseKey(Name, Key);
   Check('KeyName/ParseKey кругові', Ok and (Key = Ord('a')),
-    Format('"%s" → %d', [Name, Key]));
+    Format('"%s" -> %d', [Name, Key]));
 
   WriteLn;
   WriteLn(Format('Перевірок: %d, провалів: %d', [Checks, Failures]));

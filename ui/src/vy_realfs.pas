@@ -13,7 +13,7 @@
 }
 unit vy_realfs;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -107,7 +107,7 @@ begin
   N := 0;
   Base := RealPath(Dir);
   if Base[Length(Base)] <> '/' then
-    Base := Base + '/';      { без цього «sub*» знайшло б сам каталог sub }
+    Base := Base + '/';      { без цього "sub*" знайшло б сам каталог sub }
   if OsFindFirst(Base + '*', OS_FA_ANY, SR) <> osOk then
   begin
     { каталог без жодного запису або недоступний }

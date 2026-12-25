@@ -5,18 +5,19 @@
   Запуск: vy_transfer_selftest --selftest }
 program vy_transfer_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
+  {$IFDEF UNIX}cwstring,{$ENDIF}
   SysUtils, vy_fm, vy_transfer;
 
 type
-  { Система з уколами збоїв: N-те копіювання «ламається» після того, як
+  { Система з уколами збоїв: N-те копіювання "ламається" після того, як
     уже створило цільовий предмет (найгірший випадок: напівготове). }
   TFaultFs = class(TMemFs)
   public
     CopyCalls: LongInt;
-    FailCopyAt: LongInt;       { 0 — не ламати }
+    FailCopyAt: LongInt;       { 0 - не ламати }
     FailRemovePath: string;    { шлях, який не видаляється }
     RO: Boolean;
     function ReadOnly: Boolean; override;
@@ -85,7 +86,7 @@ end;
 
 procedure TestRemoveTree;
 const
-  { Те саме число, що MaxTreeDepth у vy_transfer.pas:76 — воно там
+  { Те саме число, що MaxTreeDepth у vy_transfer.pas:76 - воно там
     не експортоване, тож тримаємо копію й стежимо, щоб не розійтись. }
   DepthLimit = 64;
 var
@@ -95,9 +96,9 @@ var
 begin
   Fs := Fresh;
 
-  { Відсутній шлях — не помилка: прибирати нічого. False тут означав би,
-    що «прибери, якщо є» звітує про збій на порожньому місці. }
-  Check('RemoveTree: відсутній шлях → True', RemoveTree(Fs, '/нема/зовсім'));
+  { Відсутній шлях - не помилка: прибирати нічого. False тут означав би,
+    що "прибери, якщо є" звітує про збій на порожньому місці. }
+  Check('RemoveTree: відсутній шлях -> True', RemoveTree(Fs, '/нема/зовсім'));
 
   { Реальне дерево прибирається повністю. }
   Fs.MakeDir('/t');
@@ -107,7 +108,7 @@ begin
   Check('RemoveTree: дерево прибрано', RemoveTree(Fs, '/t'));
   Check('RemoveTree: теки більше нема', not Fs.Exists('/t'));
 
-  { Занадто глибоко — чесна відмова, а не переповнення стека. }
+  { Занадто глибоко - чесна відмова, а не переповнення стека. }
   Fs.MakeDir('/глибоко');
   Cur := '/глибоко';
   for I := 1 to DepthLimit + 2 do
@@ -115,7 +116,7 @@ begin
     Cur := Cur + '/d';
     Fs.MakeDir(Cur);
   end;
-  Check('RemoveTree: понад глибину → False', not RemoveTree(Fs, '/глибоко'));
+  Check('RemoveTree: понад глибину -> False', not RemoveTree(Fs, '/глибоко'));
 end;
 
 procedure TestHappy;
@@ -152,7 +153,7 @@ begin
   Fs := Fresh;
   R := Go(Fs, [], '/dst', tmMove, 0, 0);
   Check('порожній набір', R.Result = trNothingToDo);
-  { Верхня межа набору: більше за TRANSFER_MAX_ITEMS — та сама
+  { Верхня межа набору: більше за TRANSFER_MAX_ITEMS - та сама
     відмова, що й порожній набір. Без цієї перевірки 65-й предмет
     або мовчки губився, або переповнював масив. }
   R := TransferItems(Fs, P, TRANSFER_MAX_ITEMS + 1, '/dst', tmMove, 0, 0);
@@ -176,9 +177,9 @@ begin
   R := Go(Fs, ['/src/a.txt', '/other/a.txt'], '/dst', tmCopy, 0, 0);
   Check('два джерела з однаковим іменем', R.Result = trDuplicateName);
   R := Go(Fs, ['/src'], '/src/dir', tmMove, 0, 0);
-  Check('каталог у свого нащадка — петля', R.Result = trIntoSelf);
+  Check('каталог у свого нащадка - петля', R.Result = trIntoSelf);
   R := Go(Fs, ['/src'], '/src', tmCopy, 0, 0);
-  Check('каталог сам у себе — петля', R.Result = trIntoSelf);
+  Check('каталог сам у себе - петля', R.Result = trIntoSelf);
   R := Go(Fs, ['/src/a.txt'], '/dst', tmCopy, 100, 99);
   Check('бракує місця на один байт', R.Result = trNoSpace);
   Check('після відмови за місцем нічого не створено',
@@ -206,7 +207,7 @@ begin
   Fs.FailCopyAt := 3;
   R := Go(Fs, ['/src/a.txt', '/src/dir', '/src/e.txt'], '/dst',
     tmMove, 0, 0);
-  Check('збій на третьому: результат «зроблене прибрано»',
+  Check('збій на третьому: результат "зроблене прибрано"',
     (R.Result = trCopyFailed) and (R.Failed = 2));
   Check('збій: у цілі нічого не лишилося',
     (not Fs.Exists('/dst/a.txt')) and (not Fs.Exists('/dst/dir')) and
@@ -247,7 +248,7 @@ begin
   Fs.Free;
 end;
 
-{ Перейменування в межах тому: швидко, і відкіт — зворотне перейменування. }
+{ Перейменування в межах тому: швидко, і відкіт - зворотне перейменування. }
 procedure TestRename;
 var
   Fs: TFaultFs;
@@ -262,12 +263,12 @@ begin
     (not Fs.Exists('/src/a.txt')) and (not Fs.Exists('/src/dir')));
   Fs.Free;
 
-  { Сусід у системі збоїв: третє перейменування не вдається — перші два
+  { Сусід у системі збоїв: третє перейменування не вдається - перші два
     повертаються на місце. }
   Fs := TFaultFs.Create;
   Fs.AddDir('/s'); Fs.AddDir('/d');
   Fs.AddFile('/s/a', 1); Fs.AddFile('/s/b', 2); Fs.AddFile('/s/c', 3);
-  Fs.AddFile('/d/c', 9);       { ім'я зайняте — відмова вже на плані }
+  Fs.AddFile('/d/c', 9);       { ім'я зайняте - відмова вже на плані }
   R := Go(Fs, ['/s/a', '/s/b', '/s/c'], '/d', tmRename, 0, 0);
   Check('зайняте ім''я: перейменування не починалося',
     (R.Result = trTargetExists) and Fs.Exists('/s/a') and
@@ -293,7 +294,7 @@ begin
   C.GoTo_(0, '/Від');
   C.GoTo_(1, '/До');
   C.Active := 0;
-  for I := 1 to 3 do         { 0 — це «..» }
+  for I := 1 to 3 do         { 0 - це ".." }
   begin
     C.Panel[0].Cursor := I;
     C.ToggleMark(0);
@@ -301,7 +302,7 @@ begin
   Fs.FailCopyAt := 2;           { друге з двох копіювань ламається }
   Check('запит копіювання', C.RequestCopy and (C.Pend.N = 3));
   C.Confirm;
-  Check('Командер: збій пакета — нічого не скопійовано',
+  Check('Командер: збій пакета - нічого не скопійовано',
     (not Fs.Exists('/До/a.txt')) and (not Fs.Exists('/До/c.txt')) and
     (C.LastDone = 0));
   Check('Командер: існуюче в цілі не зачеплено', Fs.Exists('/До/b.txt'));
@@ -319,7 +320,7 @@ begin
   Check('повторний запит без збою', C.RequestCopy);
   C.Confirm;
   { Значення в самому підписі: Check друкує лише PASS/FAIL, і без них
-    не видно, ЩО саме розійшлося — файл, LastDone чи LastSkipped. }
+    не видно, ЩО саме розійшлося - файл, LastDone чи LastSkipped. }
   Check(Format('Командер: без збою копіюються два, конфлікт пропущено'
     + ' [a=%s c=%s Done=%d Skipped=%d]',
     [BoolToStr(Fs.Exists('/До/a.txt'), True),
@@ -345,7 +346,7 @@ begin
   Fs := Fresh;
   Fs.FailRemovePath := '/src/a.txt';
   R := Go(Fs, ['/src/a.txt', '/src/b.txt'], '/dst', tmMove, 0, 0);
-  Check('джерело не видалилося: «зроблено, лишилося прибрати»',
+  Check('джерело не видалилося: "зроблено, лишилося прибрати"',
     (R.Result = trCommittedLeftovers) and (R.Leftovers = 1));
   Check('дані є і в цілі, і в джерелі: нічого не втрачено',
     Fs.Exists('/dst/a.txt') and Fs.Exists('/src/a.txt') and
@@ -382,6 +383,9 @@ begin
 end;
 
 begin
+  { Внутрішній текст - UTF-8 (літерали CP65001); локаль ранера дає CP_NONE. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   WriteLn('== Атомарне перенесення ==');
   TestHappy;
   TestPlanRefusals;

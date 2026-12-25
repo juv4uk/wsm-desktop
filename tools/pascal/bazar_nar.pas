@@ -1,10 +1,10 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 Vyshnia authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 {
   bazar_nar: детермінований архів папки (NAR) для bazar.
   Формат і правила розпакування описані в bazar.pas.
 }
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 unit bazar_nar;
 
 interface
@@ -34,7 +34,7 @@ function PathExistsNoFollow(const Path: string): Boolean;
 function IsRegularFile(const Path: string): Boolean;
 function IsExec(const Path: string): Boolean;
 function LinkTarget(const Path: string): string;
-function ByteLess(const A, B: string): Integer;
+function ByteLess(const A, B: RawByteString): Integer;
 { Видаляє дерево, не ходячи за символьними посиланнями. }
 procedure RemoveTree(const Dir: string);
 
@@ -155,9 +155,35 @@ begin
 {$ENDIF}
 end;
 
-function ByteLess(const A, B: string): Integer;
+function ByteLess(const A, B: RawByteString): Integer;
+var
+  I, CommonLength: SizeInt;
 begin
-  Result := CompareStr(A, B);   { побайтове порівняння: порядок однаковий на всіх системах }
+  { NAR імена — байтові послідовності, не мовний текст. Не передавати їх
+    через CompareStr: порядок має бути однаковим за будь-якої codepage. }
+  if Length(A) < Length(B) then
+    CommonLength := Length(A)
+  else
+    CommonLength := Length(B);
+  for I := 1 to CommonLength do
+  begin
+    if Ord(A[I]) < Ord(B[I]) then
+    begin
+      Result := -1;
+      Exit;
+    end;
+    if Ord(A[I]) > Ord(B[I]) then
+    begin
+      Result := 1;
+      Exit;
+    end;
+  end;
+  if Length(A) < Length(B) then
+    Result := -1
+  else if Length(A) > Length(B) then
+    Result := 1
+  else
+    Result := 0;
 end;
 
 procedure SiftDownNames(L: TStringList; Start, Count: Integer);
@@ -352,13 +378,13 @@ var
 begin
   Got := GetStr(S);
   if Got <> Want then
-    raise ENar.Create('очікувалось «' + Want + '», знайдено «' + Got + '»');
+    raise ENar.Create('очікувалось "' + Want + '", знайдено "' + Got + '"');
 end;
 
 procedure CheckName(const N: string);
 begin
   if (N = '') or (N = '.') or (N = '..') or (Pos('/', N) > 0) or (Pos('\', N) > 0) or (Pos(#0, N) > 0) then
-    raise ENar.Create('недопустиме ім''я в архіві: «' + N + '»');
+    raise ENar.Create('недопустиме ім''я в архіві: "' + N + '"');
 end;
 
 {$IFNDEF UNIX}
@@ -392,13 +418,13 @@ begin
       if Tok = ')' then
         Exit;
       if Tok <> 'entry' then
-        raise ENar.Create('очікувалось entry або «)», знайдено «' + Tok + '»');
+        raise ENar.Create('очікувалось entry або ")", знайдено "' + Tok + '"');
       Expect(S, '(');
       Expect(S, 'name');
       Name := GetStr(S);
       CheckName(Name);
       if (Prev <> '') and (ByteLess(Prev, Name) >= 0) then
-        raise ENar.Create('імена в папці не за порядком: «' + Name + '»');
+        raise ENar.Create('імена в папці не за порядком: "' + Name + '"');
       Prev := Name;
       Expect(S, 'node');
       UnpackNodePath(S, IncludeTrailingPathDelimiter(Path) + Name, Depth + 1, NodeCount, Buffer);
@@ -416,7 +442,7 @@ begin
       Tok := GetStr(S);
     end;
     if Tok <> 'contents' then
-      raise ENar.Create('очікувалось contents, знайдено «' + Tok + '»');
+      raise ENar.Create('очікувалось contents, знайдено "' + Tok + '"');
     Len := GetU64(S);
     F := TFileStream.Create(Path, fmCreate);
     try
@@ -460,7 +486,7 @@ begin
     Expect(S, ')');
   end
   else
-    raise ENar.Create('невідомий тип вузла «' + Typ + '»');
+    raise ENar.Create('невідомий тип вузла "' + Typ + '"');
 end;
 
 {$ENDIF} { not UNIX }
@@ -483,7 +509,7 @@ var
   Err: cint;
 begin
   Err := fpGetErrno;
-  raise ENar.Create(Operation + ' «' + Name + '» (errno ' + IntToStr(Err) + ')');
+  raise ENar.Create(Operation + ' "' + Name + '" (errno ' + IntToStr(Err) + ')');
 end;
 
 { Walk an absolute path one component at a time. O_NOFOLLOW applies to every
@@ -594,13 +620,13 @@ begin
         if Tok = ')' then
           Break;
         if Tok <> 'entry' then
-          raise ENar.Create('очікувалось entry або «)», знайдено «' + Tok + '»');
+          raise ENar.Create('очікувалось entry або ")", знайдено "' + Tok + '"');
         Expect(S, '(');
         Expect(S, 'name');
         EntryName := GetStr(S);
         CheckName(EntryName);
         if (Prev <> '') and (ByteLess(Prev, EntryName) >= 0) then
-          raise ENar.Create('імена в папці не за порядком: «' + EntryName + '»');
+          raise ENar.Create('імена в папці не за порядком: "' + EntryName + '"');
         Prev := EntryName;
         Expect(S, 'node');
         UnpackNodeAt(S, NodeFD, EntryName, Depth + 1, NodeCount, Buffer);
@@ -625,7 +651,7 @@ begin
       Tok := GetStr(S);
     end;
     if Tok <> 'contents' then
-      raise ENar.Create('очікувалось contents, знайдено «' + Tok + '»');
+      raise ENar.Create('очікувалось contents, знайдено "' + Tok + '"');
     Len := GetU64(S);
     FileFD := BazarOpenAt(ParentFD, PChar(Name),
       O_WRONLY or O_CREAT or O_EXCL or O_NOFOLLOW, &600);
@@ -665,7 +691,7 @@ begin
     Expect(S, ')');
   end
   else
-    raise ENar.Create('невідомий тип вузла «' + Typ + '»');
+    raise ENar.Create('невідомий тип вузла "' + Typ + '"');
 end;
 {$ENDIF}
 

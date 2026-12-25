@@ -1,12 +1,12 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 Vyshnia authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 { План установки (#1652): детермінізм, відмови, згода, порядок фаз. Нічого не відкриває й не пише. }
 program bazar_install_plan_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
-  SysUtils, bazar_install_plan, bazar_sha256;
+  SysUtils, bazar_install_plan, bazar_sha256, cwstring, wsm_utf8_locale;
 
 var
   Total, Failed: LongInt;
@@ -57,7 +57,7 @@ begin
   Result := (not InstallPlanBuild(In_, P, Err)) and (Err <> '') and (P.Text = '') and
     (P.Digest = '') and (Pos(Needle, Err) > 0);
   if not Result then
-    WriteLn('      очікувано «', Needle, '», отримано «', Err, '»');
+    WriteLn('      очікувано "', Needle, '", отримано "', Err, '"');
 end;
 
 var
@@ -118,7 +118,7 @@ begin
   B.TargetPath := '/tmp/x' + #10 + 'target.kind=device';
   Check('керувальні символи в шляху відхиляються', Refused(B, 'керувальні'));
   B.TargetPath := '/tmp/a/../b.img';
-  Check('«..» у шляху відхиляється', Refused(B, '..'));
+  Check('".." у шляху відхиляється', Refused(B, '..'));
   B.TargetPath := '/tmp/dir/';
   Check('кінцевий роздільник відхиляється', Refused(B, 'кінцевого'));
   B := Good; B.TargetIdentity := '';
@@ -220,15 +220,15 @@ begin
 
   { Фази. }
   Phase := ppObserved;
-  Check('observe → consent пропуск відхиляється',
+  Check('observe -> consent пропуск відхиляється',
     (not InstallPlanAdvance(Phase, ppConsented, Err)) and (Phase = ppObserved));
-  Check('observe → plan', InstallPlanAdvance(Phase, ppPlanned, Err) and (Phase = ppPlanned));
-  Check('plan → apply пропуск відхиляється',
+  Check('observe -> plan', InstallPlanAdvance(Phase, ppPlanned, Err) and (Phase = ppPlanned));
+  Check('plan -> apply пропуск відхиляється',
     (not InstallPlanAdvance(Phase, ppApplied, Err)) and (Phase = ppPlanned));
-  Check('plan → verify до дії відхиляється (постумови лише після дії)',
+  Check('plan -> verify до дії відхиляється (постумови лише після дії)',
     (not InstallPlanAdvance(Phase, ppVerified, Err)) and (Phase = ppPlanned));
-  Check('plan → observe назад відхиляється', not InstallPlanAdvance(Phase, ppObserved, Err));
-  Check('plan → plan повтор відхиляється', not InstallPlanAdvance(Phase, ppPlanned, Err));
+  Check('plan -> observe назад відхиляється', not InstallPlanAdvance(Phase, ppObserved, Err));
+  Check('plan -> plan повтор відхиляється', not InstallPlanAdvance(Phase, ppPlanned, Err));
 
   { Ворота запису. }
   Check('запис у фазі plan заборонено',
@@ -252,8 +252,8 @@ begin
   InstallPlanAdvance(Phase, ppPlanned, Err);
   InstallPlanAdvance(Phase, ppConsented, Err);
   Check('повний прохід до згоди', Phase = ppConsented);
-  Check('consent → apply', InstallPlanAdvance(Phase, ppApplied, Err));
-  Check('apply → verify', InstallPlanAdvance(Phase, ppVerified, Err));
+  Check('consent -> apply', InstallPlanAdvance(Phase, ppApplied, Err));
+  Check('apply -> verify', InstallPlanAdvance(Phase, ppVerified, Err));
   Check('після verify далі нічого',
     (not InstallPlanAdvance(Phase, ppObserved, Err)) and (Phase = ppVerified) and (Err <> ''));
 

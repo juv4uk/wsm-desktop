@@ -1,18 +1,18 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 {
-  «Комора»: усі структури на диску (ADR 0044, docs/KOMORA-FORMAT.md).
+  "Комора": усі структури на диску (ADR 0044, docs/KOMORA-FORMAT.md).
 
   Це ЄДИНЕ місце, де описано формат: ядро, хостовий інструмент і самотест беруть
   типи звідси, тож специфікація не може розійтися з кодом. Модуль без SysUtils і без
   купи: його можна підключати у freestanding-ядро. Хешування й розбір окремо (P1).
 
-  Порядок байтів на диску: little-endian. Поточні цілі формату — x86-64 і wasm32,
+  Порядок байтів на диску: little-endian. Поточні цілі формату - x86-64 і wasm32,
   обидві little-endian. Big-endian цілі не підтримуються; відповідність байтів
   перевіряє самотест на цільовому компіляторі. Умовної компіляції в модулі немає:
   самотест перевіряє фактичне LE-подання полів у native-збірці; нова ціль має запускати його окремо.
 }
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 {$packrecords 1}
 
 unit wsm_komora_types;

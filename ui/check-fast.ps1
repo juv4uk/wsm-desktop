@@ -1,7 +1,7 @@
-﻿# SPDX-License-Identifier: LicenseRef-VOLNOSTI
-# Швидка перевірка UI «Вишні» на хості, без образу й QEMU (кілька десятків секунд).
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
+# Швидка перевірка UI "Вишні" на хості, без образу й QEMU (кілька десятків секунд).
 #
-#   ui/check-fast.ps1            компіляція, selftest (коротка «мавпа»), unit-тести UI, власники документів
+#   ui/check-fast.ps1            компіляція, selftest (коротка "мавпа"), unit-тести UI, власники документів
 #   ui/check-fast.ps1 -Linux     те саме й компіляція та selftest для Linux (через WSL, довше)
 #   ui/check-fast.ps1 -Shot dash зберегти знімок вікна й відкрити його (dash, icons)
 #
@@ -38,10 +38,10 @@ try {
     return $true
   }
   if (-not $fail) {
-    Step 'selftest (коротка «мавпа») і unit-тести UI й документів' {
+    Step 'selftest (коротка "мавпа") і unit-тести UI й документів' {
       Push-Location $repo
       try {
-        # Чистий FPC: коротка «мавпа», еталонні кадри, шрифт; повну «мавпу» робить CI
+        # Чистий FPC: коротка "мавпа", еталонні кадри, шрифт; повну "мавпу" робить CI
         $ui = Join-Path $repo 'ui'
         $vy = Join-Path $ui 'build\t\vy.exe'
         $out = & $vy --selftest-quick 2>&1

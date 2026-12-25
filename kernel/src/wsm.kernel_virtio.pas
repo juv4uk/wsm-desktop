@@ -23,7 +23,7 @@
 }
 unit wsm.kernel_virtio;
 
-{$mode objfpc}{$J-}
+{$mode objfpc}{$J-}{$CODEPAGE UTF8}
 
 interface
 
@@ -32,11 +32,15 @@ uses
 
 procedure WsmKernelVirtioBlkProbe(BootInfo: Pointer); cdecl;
 procedure WsmKernelBlockInfoGet(out Info: TWsmKernelBlockInfo);
+{ K5: read-only відкриття тому «Комори» на тому самому VirtIO-пристрої. }
+procedure WsmKernelKomoraProbe;
 
 implementation
 
 uses
   wsm.serial,
+  wsm.kernel_komora,
+  wsm_komora_read,
   wsm_block,
   wsm_disk_list,
   wsm_dma,
@@ -50,6 +54,7 @@ const
   PollBudget = 200000000;      { спроб читання used ring; ~сотні мс у гіршому разі }
   ScratchTag = 'WSM-K6 SCRATCH';
   ScratchWritten = 'WSM-K6 SCRATCH WRITTEN';
+  Lba1Tag = 'WSM-K6 LBA1 INITIAL';
 
 var
   { Арена DMA: сторінка для кілець і буферів VirtIO, плюс запас на вирівнювання. }
@@ -106,17 +111,29 @@ begin
   Result := True;
 end;
 
-{ Вікно «Диски» читає лише сектор 0: так задумано драйвером K5. }
+{ Вікно ~Диски~ читає сектор за LBA; доступна кількість секторів береться з VirtIO device config. }
 function DiskRead(Context: PtrUInt; Lba: QWord; var Buffer: TBlockBuffer): Boolean;
 var
   E: TVirtioBlkError;
 begin
-  Result := (Lba = 0) and WsmVirtioBlkReadSector0(Dev, Buffer, E);
+  Result := WsmVirtioBlkReadSector(Dev, Lba, Buffer, E);
+end;
+
+function SectorStartsWith(const Buffer:TBlockBuffer; Tag:PAnsiChar):Boolean;
+var I:LongWord;
+begin
+  I:=0;
+  while Tag[I]<>#0 do
+  begin
+    if (I>=WSM_BLOCK_SIZE) or (Buffer[I]<>Byte(Tag[I])) then Exit(False);
+    Inc(I);
+  end;
+  Result:=True;
 end;
 
 procedure ReadAndReport;
 var
-  Raw: TBlockBuffer;
+  Raw,RawLba1: TBlockBuffer;
   Payload: TBlockPayload;
   Len: LongWord;
   BErr: TBlockError;
@@ -133,8 +150,8 @@ begin
   end;
   WsmBlockInfo.ReadOk := True;
   Say('WSM-K6 VIRTIO-BLK READ=PASS'#10);
-  WsmDiskAdd('VirtIO ' + WsmHwBdfName(WsmBlockInfo.Bus, WsmBlockInfo.Dev, WsmBlockInfo.Func) +
-    ', лише сектор 0', 1, @DiskRead, 0);
+  WsmDiskAdd('VirtIO ' + WsmHwBdfName(WsmBlockInfo.Bus, WsmBlockInfo.Dev, WsmBlockInfo.Func),
+    Dev.CapacitySectors, @DiskRead, 0);
 
   WsmVirtioBlkAsBlockDevice(Dev, Blk);
   if not WsmBlockRead(Blk, 0, Payload, Len, BErr) then
@@ -158,6 +175,14 @@ begin
     Say('WSM-K6 VIRTIO-BLK WRITE=SKIP reason=not-scratch'#10);
     Exit;
   end;
+  FillChar(RawLba1,SizeOf(RawLba1),0);
+  if not WsmVirtioBlkReadSector(Dev,1,RawLba1,VErr) or
+     not SectorStartsWith(RawLba1,Lba1Tag) then
+  begin
+    Say('WSM-K6 VIRTIO-BLK READ-LBA1=FAIL'#10);
+    Exit;
+  end;
+  Say('WSM-K6 VIRTIO-BLK READ-LBA1=PASS'#10);
   FillChar(Payload, SizeOf(Payload), 0);
   Move(ScratchWritten[1], Payload[0], Length(ScratchWritten));
   if not WsmBlockWrite(Blk, 0, Payload, Length(ScratchWritten), BErr) then
@@ -280,6 +305,49 @@ end;
 procedure WsmKernelBlockInfoGet(out Info: TWsmKernelBlockInfo);
 begin
   Info := WsmBlockInfo;
+end;
+
+procedure WsmKernelKomoraProbe;
+var
+  Generation, Rings: QWord;
+  Error: Integer;
+begin
+  if not Dev.Ready then
+  begin
+    Say('WSM-K5 KOMORA status=skip reason=virtio-not-ready'#10);
+    Exit;
+  end;
+
+  Error := WsmKernelKomoraOpen(Dev, Generation, Rings);
+  if Error = KmOk then
+  begin
+    Say('WSM-K5 KOMORA status=opened generation=');
+    SayDec(Generation);
+    Say(' rings=');
+    SayDec(Rings);
+    Say(#10);
+    Error := WsmKernelKomoraCountBoot(Generation);
+    if Error = KmOk then
+    begin
+      Say('WSM-K5 KOMORA boots=');
+      SayDec(Generation);
+      Say(#10);
+    end
+    else if Error <> KmErrNotFound then
+    begin
+      Say('WSM-K5 KOMORA write=fail code=');
+      SayDec(Error);
+      Say(#10);
+    end;
+  end
+  else if Error = KmErrNoVolume then
+    Say('WSM-K5 KOMORA status=absent'#10)
+  else
+  begin
+    Say('WSM-K5 KOMORA status=fail code=');
+    SayDec(Error);
+    Say(#10);
+  end;
 end;
 
 end.

@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ FillChar(P^, Count, Value) — заповнення пам'яті через вказівник.
+{ FillChar(P^, Count, Value) - заповнення пам'яті через вказівник.
   Ядро вживає саме цю форму: FillChar(Block^, SizeOf(Block^), 0)
   (wsm.kheap, рядок 164). Байт мусить піти в ЦІЛЬ, на яку вказує
   вказівник, а не в саму змінну-вказівник: інакше FillChar затирає
@@ -8,7 +8,7 @@
   FillChar пише в саму змінну Ptr, і 8 байтів не зачіпають сусідів,
   тож перша ж перевірка дає чистий код виходу 1.
   Кожен крок звіряється з FPC тим самим кодом виходу. }
-{$mode objfpc}{$H-}
+{$mode fpc}{$CODEPAGE UTF8}{$H-}
 program kernel_fillchar_through_ptr;
 
 var
@@ -47,7 +47,7 @@ begin
   if Buf[12] <> 4 then
     Halt(8);
 
-  { нуль байтів через вказівник — нічого не робить }
+  { нуль байтів через вказівник - нічого не робить }
   FillChar(Ptr^, 0, 5);
   if PtrUInt(Ptr) <> Start + 8 then
     Halt(9);

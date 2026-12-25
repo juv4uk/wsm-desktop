@@ -12,7 +12,7 @@
 }
 unit vy_hw_profile;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -37,7 +37,7 @@ type
 { '' якщо докази придатні, інакше причина українською. }
 function HwProfileCheck(const Json: string; out Info: THwProfileInfo): string;
 
-{ 'pci:v00001AF4d00001043…' -> '1af4:1043'; '' якщо це не PCI. }
+{ 'pci:v00001AF4d00001043...' -> '1af4:1043'; '' якщо це не PCI. }
 function HwPciIdOf(const Modalias: string): string;
 
 { Чи підпис профілю збігається з пристроями (modalias усіх шин; не PCI пропускаються). }
@@ -161,7 +161,7 @@ begin
     Root := TJSONObject(Data);
 
     if ObjStr(Root, 'schema') <> 'wsm-profile-evidence/2' then
-      Exit('непідтримувана схема доказів «' + ObjStr(Root, 'schema') + '» (потрібна wsm-profile-evidence/2)');
+      Exit('непідтримувана схема доказів "' + ObjStr(Root, 'schema') + '" (потрібна wsm-profile-evidence/2)');
     D := Root.Find('profile');
     if (D = nil) or (D.JSONType <> jtObject) then
       Exit('немає profile');
@@ -192,7 +192,7 @@ begin
         Exit('verified_functions: функція без назви');
       P := ObjStr(Fn, 'status');
       if (P <> 'pass') and (P <> 'fail') and (P <> 'not-assessed') then
-        Exit('verified_functions: статус «' + P + '» не з переліку');
+        Exit('verified_functions: статус "' + P + '" не з переліку');
       if P = 'pass' then
         Inc(Info.PassCount);
     end;
@@ -223,12 +223,12 @@ begin
       Art := TJSONObject(A.Items[I]);
       P := ObjStr(Art, 'path');
       if not SafeRelPath(P) then
-        Exit('artifacts: небезпечний шлях «' + P + '»');
+        Exit('artifacts: небезпечний шлях "' + P + '"');
       if Pos(#10 + P + #10, Seen) > 0 then
-        Exit('artifacts: шлях «' + P + '» повторюється');
+        Exit('artifacts: шлях "' + P + '" повторюється');
       Seen := Seen + P + #10;
       if not IsHex(ObjStr(Art, 'sha256'), 64) then
-        Exit('artifacts: у «' + P + '» немає коректного sha256');
+        Exit('artifacts: у "' + P + '" немає коректного sha256');
     end;
 
     D := Root.Find('hardware_signature');
@@ -241,7 +241,7 @@ begin
     for I := 0 to High(Info.PciIds) do
       if not ((Length(Info.PciIds[I]) = 9) and (Info.PciIds[I][5] = ':') and
               IsHex(Copy(Info.PciIds[I], 1, 4), 4) and IsHex(Copy(Info.PciIds[I], 6, 4), 4)) then
-        Exit('hardware_signature: «' + Info.PciIds[I] + '» не має вигляду vvvv:dddd у нижньому регістрі');
+        Exit('hardware_signature: "' + Info.PciIds[I] + '" не має вигляду vvvv:dddd у нижньому регістрі');
     P := ObjStr(Sig, 'match');
     if (P <> '') and (P <> 'all') and (P <> 'any') then
       Exit('hardware_signature.match має бути all або any');
@@ -272,7 +272,7 @@ var
   V, D: string;
 begin
   Result := '';
-  { pci:vVVVVVVVVdDDDDDDDD…: 'v' на 5-й позиції, 8 цифр, 'd' на 14-й, 8 цифр }
+  { pci:vVVVVVVVVdDDDDDDDD...: 'v' на 5-й позиції, 8 цифр, 'd' на 14-й, 8 цифр }
   if (Copy(Modalias, 1, 4) <> 'pci:') or (Length(Modalias) < 22) or (Modalias[5] <> 'v') or
      (Modalias[14] <> 'd') then
     Exit;

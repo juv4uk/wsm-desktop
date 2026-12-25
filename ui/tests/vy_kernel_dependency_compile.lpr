@@ -6,7 +6,7 @@
 }
 program vy_kernel_dependency_compile;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   vy_core,
@@ -14,7 +14,7 @@ uses
   vy_replay,
   vy_install_app,
   vy_editor,
-  kistochka_parser;   { редактор викликає парсер напряму — без процесу }
+  kistochka_parser;   { редактор викликає парсер напряму - без процесу }
 
 begin
 end.

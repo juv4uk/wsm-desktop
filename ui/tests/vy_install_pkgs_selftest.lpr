@@ -1,15 +1,16 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 { Самотест пакетів покоління у вікні інсталятора (#1654): звіт провайдера, нормалізація,
-  текст, докази й справжній діалог кроку «Згода».
+  текст, докази й справжній діалог кроку "Згода".
 
   Запуск: vy_install_pkgs_selftest --selftest }
 
 program vy_install_pkgs_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
+  {$IFDEF UNIX}cwstring,{$ENDIF}
   SysUtils, vy_ctrl, vy_install, vy_install_hw, vy_install_pkgs, vy_install_app, vy_install_dlg;
 
 var
@@ -79,7 +80,7 @@ begin
   Check('розмір: 1 МіБ', PkgSizeText(1024 * 1024) = '1 МіБ');
   Check('розмір: 445483000 це 425 МіБ', PkgSizeText(445483000) = '425 МіБ');
   Check('розмір: 1 ГіБ', PkgSizeText(Int64(1024) * 1024 * 1024) = '1 ГіБ');
-  Check('розмір: від’ємне не лишається від’ємним', PkgSizeText(-5) = '0 Б');
+  Check('розмір: від''ємне не лишається від''ємним', PkgSizeText(-5) = '0 Б');
 end;
 
 procedure TestNormalize;
@@ -141,7 +142,7 @@ begin
   PkgClear(R);
   Check('текст: порожній звіт дає порожній текст', PkgSummaryText(R, 7) = '');
   S := PkgSummaryText(Good, 1);
-  Check('текст: обмеження рядків зводиться до «ще N»', Pos('…ще 2', S) > 0, S);
+  Check('текст: обмеження рядків зводиться до "ще N"', Pos('...ще 2', S) > 0, S);
   S := PkgSummaryText(Good, 0);
   Check('текст: без рядків лише заголовок', (Pos(#10, S) = 0) and (S <> ''));
   R := Good;
@@ -228,11 +229,14 @@ begin
   T := DialogText(Dlg);
   Check('діалог: відмова показує причину замість списку', (Pos('Пакетів нема', T) > 0) and
     (Pos('носій не вставлено', T) > 0) and (Pos('Покоління', T) = 0), T);
-  Check('діалог: показ пакетів не змінює дозвіл кроку «Далі»',
+  Check('діалог: показ пакетів не змінює дозвіл кроку "Далі"',
     InstallerStepAllowsNext(isConsent, Hw, Ev) = Allows);
 end;
 
 begin
+  { Внутрішній текст - UTF-8 (літерали CP65001); локаль ранера дає CP_NONE. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   TestSizes;
   TestNormalize;
   TestSummary;

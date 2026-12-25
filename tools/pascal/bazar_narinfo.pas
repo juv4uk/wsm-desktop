@@ -1,11 +1,11 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 Vyshnia authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 {
   Перевірка локального narinfo проти NAR-архіву.
   Перевіряються NarHash (SHA-256 у Nix/Guix base32) та NarSize.
   Цей модуль не завантажує metadata і не автентифікує Signature.
 }
-{$mode objfpc}{$H+}{$Q-}{$R-}
+{$mode objfpc}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
 unit bazar_narinfo;
 
 interface
@@ -13,8 +13,8 @@ interface
 { Nix/Guix base32 з 64 hex-символів SHA-256. Порожній рядок для хибного hex. }
 function NarInfoHashNixBase32(const Sha256Hex: string): string;
 
-{ NarInfoText — байти локального narinfo. ArchiveSha256Hex — SHA-256 NAR-файла,
-  ArchiveSize — його точний розмір у байтах. }
+{ NarInfoText - байти локального narinfo. ArchiveSha256Hex - SHA-256 NAR-файла,
+  ArchiveSize - його точний розмір у байтах. }
 function NarInfoMatches(const NarInfoText, ArchiveSha256Hex: string;
   ArchiveSize: QWord; out ErrorText: string): Boolean;
 
@@ -138,7 +138,7 @@ begin
       if (Colon < 2) or (Colon >= Length(Line)) or
          (Line[Colon + 1] <> ' ') then
       begin
-        ErrorText := 'порушено формат narinfo: очікується «ключ: значення»';
+        ErrorText := 'порушено формат narinfo: очікується "ключ: значення"';
         Exit;
       end;
       Key := Copy(Line, 1, Colon - 1);
@@ -146,7 +146,7 @@ begin
       for I := 1 to Length(Key) do
         if not (Key[I] in ['A'..'Z', 'a'..'z', '0'..'9', '-']) then
         begin
-          ErrorText := 'narinfo містить недопустиме ім’я поля';
+          ErrorText := 'narinfo містить недопустиме ім''я поля';
           Exit;
         end;
 

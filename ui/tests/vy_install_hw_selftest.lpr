@@ -9,9 +9,10 @@
 
 program vy_install_hw_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
+  {$IFDEF UNIX}cwstring,{$ENDIF}
   SysUtils, vy_ctrl, vy_install, vy_install_hw, vy_install_dlg;
 
 var
@@ -32,6 +33,7 @@ end;
 
 function MakeEv(const Snapshot: THwSnapshot): TInstallerEvidence;
 begin
+  Result := Default(TInstallerEvidence);
   InstallerEvidenceClear(Result);
   { Backend evidence мусить належати тому самому звіту, схемі,
     профілю та абсолютному індексу диска, що й апаратний знімок. }
@@ -71,6 +73,9 @@ var
   Step: TInstallerStep;
   AllOk: Boolean;
 begin
+  { Внутрішній текст - UTF-8 (літерали CP65001); локаль ранера дає CP_NONE. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   if (ParamCount = 0) or (ParamStr(1) <> '--selftest') then
   begin
     WriteLn('Використання: vy_install_hw_selftest --selftest');
@@ -90,7 +95,7 @@ begin
   Check('без профілю: звіт усе ще свіжий', Hw.Report = hrsFresh);
 
   Hw := SyntheticNoReport;
-  Check('без звіту: стан «немає»', Hw.Report = hrsMissing);
+  Check('без звіту: стан "немає"', Hw.Report = hrsMissing);
   Check('без звіту: далі не можна', not HwAllowsProfile(Hw));
   Check('без звіту: причина названа', Pos('немає', HwBlockReason(Hw)) > 0);
   Check('без звіту: придатних дисків нуль', HwUsableDiskCount(Hw) = 0);
@@ -126,7 +131,7 @@ begin
   Check('провайдер віддає знімок', Hw.ReportId <> '');
   Prov.Free;
 
-  WriteLn('== Правило «без доказів — лише перегляд» ==');
+  WriteLn('== Правило "без доказів - лише перегляд" ==');
 
   Hw := SyntheticNoProfile;
   Ev := MakeEv(Hw);
@@ -183,14 +188,14 @@ begin
   end;
   Check('кожен крок: діалог непорожній і в межах 16', AllOk);
 
-  { Безпечне значення за замовчуванням: Esc веде на «Скасувати». }
+  { Безпечне значення за замовчуванням: Esc веде на "Скасувати". }
   N := InstallerBuildStep(Dlg, isHardware, Hw, Ev);
   Check('Esc веде на Скасувати', Dlg.CancelCmd = InstCmdCancel);
 
-  { Крок «Обладнання» мусить показати стан звіту. }
+  { Крок "Обладнання" мусить показати стан звіту. }
   Check('крок обладнання: елементів достатньо', N >= 5);
 
-  { Останній крок не має «Далі». }
+  { Останній крок не має "Далі". }
   Hw := SyntheticVerified;
   Ev := MakeEv(Hw);
   Check('підсумок: далі недоступне',
@@ -201,9 +206,9 @@ begin
   WriteLn('== Сторінки дисків ==');
 
   Hw := SyntheticVerified;
-  Check('один диск — одна сторінка', InstallerDiskPageCount(Hw) = 1);
+  Check('один диск - одна сторінка', InstallerDiskPageCount(Hw) = 1);
   SetLength(Hw.Disks, 0);
-  Check('без дисків — нуль сторінок', InstallerDiskPageCount(Hw) = 0);
+  Check('без дисків - нуль сторінок', InstallerDiskPageCount(Hw) = 0);
 
   WriteLn;
   WriteLn(Format('Перевірок: %d, провалів: %d', [Checks, Failures]));

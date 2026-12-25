@@ -3,7 +3,7 @@
   The queue/decoder is in wsm.input so it can be tested without privileged I/O. }
 unit wsm.kernel_input;
 
-{$mode objfpc}{$H-}{$J-}
+{$mode objfpc}{$H-}{$J-}{$CODEPAGE UTF8}
 
 interface
 
@@ -15,6 +15,17 @@ function WsmKernelInputPoll(out Event: TWsmInputEvent): LongInt; cdecl;
 { Повертає пікселі під курсором: перед перемальовуванням частини екрана. }
 procedure WsmKernelInputHideCursor;
 procedure WsmKernelInputDrawCursor;
+procedure WsmKernelInputSetViewport(Width, Height, OriginX, OriginY, Scale: LongInt);
+procedure WsmKernelInputSetMouseScale(Num, Den: LongInt);
+{ Режим миші у віртуальній машині; на залізі без вибору нічого не робить. }
+procedure WsmKernelInputSetCaptured(Captured: Boolean);
+function WsmKernelInputModeSettable: Boolean;
+procedure WsmKernelInputRepeatRestart;
+
+var
+  { Опитування USB-вводу (ставить драйвер xHCI). Звіти воно кладе в ту саму
+    чергу K1, тому для решти ядра джерело клавіші не відрізняється. }
+  WsmKernelInputUsbPoll: TProcedure = nil;
 
 implementation
 
@@ -25,11 +36,12 @@ uses
   wsm.serial,
   wsm.vmmouse,
   vy_frame,
-  vy_wm;
+  vy_wm,
+  vy_events;
 
 const
-  InputFrameWidth = 960;
-  InputFrameHeight = 540;
+  InputFrameWidth = 480;
+  InputFrameHeight = 270;
 
   CursorBox = 12;
 
@@ -48,9 +60,91 @@ var
   GKeyIndicator: Boolean = False;
   GFrameOriginX: LongInt = 0;
   GFrameOriginY: LongInt = 0;
+  GFrameWidth: LongInt = InputFrameWidth;
+  GFrameHeight: LongInt = InputFrameHeight;
   GScale: LongInt = 1;
+  GMouseSpeedNum: LongInt = 1;
+  GMouseSpeedDen: LongInt = 1;
+  GRepeatKey: LongInt = 0;
+  GRepeatScan: LongInt = -1;
+  GRepeatExtended: Boolean = False;
+  GRepeatSince: Int64 = 0;
+  GRepeatSent: LongInt = 0;
   { Стрілка з vy_wm, намальована на білому й на чорному: що збіглося, те непрозоре. }
   GCursorOnWhite, GCursorOnBlack: TFrame;
+
+procedure UpdateKeyboardRepeat(NowMs: Int64);
+var
+  Key, Scan, Mods, Elapsed, Due: LongInt;
+  IsExtended: Boolean;
+begin
+  if not WsmInputHeldKey(Key, Scan, IsExtended, Mods) then
+  begin
+    GRepeatKey := 0;
+    GRepeatScan := -1;
+    GRepeatSent := 0;
+    Exit;
+  end;
+
+  if (Key <> GRepeatKey) or (Scan <> GRepeatScan) or
+     (IsExtended <> GRepeatExtended) then
+  begin
+    GRepeatKey := Key;
+    GRepeatScan := Scan;
+    GRepeatExtended := IsExtended;
+    GRepeatSince := NowMs;
+    GRepeatSent := 0;   { RepeatCount рахує додаткові події, не початкове натискання. }
+    Exit;
+  end;
+
+  if not KeyRepeats(Key) then
+    Exit;
+  if NowMs < GRepeatSince then
+  begin
+    GRepeatSince := NowMs;
+    GRepeatSent := 0;   { після стрибка годинника починаємо від нового нуля. }
+    Exit;
+  end;
+  if NowMs - GRepeatSince > High(LongInt) then
+    Elapsed := High(LongInt)
+  else
+    Elapsed := LongInt(NowMs - GRepeatSince);
+  Due := RepeatCount(Elapsed);
+  while GRepeatSent < Due do
+  begin
+    WsmInputFeedKey(Key, Mods);
+    Inc(GRepeatSent);
+  end;
+end;
+
+procedure WsmKernelInputRepeatRestart;
+begin
+  GRepeatKey := 0;
+  GRepeatScan := -1;
+  GRepeatSent := 0;
+end;
+
+procedure WsmKernelInputSetMouseScale(Num, Den: LongInt);
+begin
+  if WsmInputSetMouseScale(Num, Den) then
+  begin
+    GMouseSpeedNum := Num;
+    GMouseSpeedDen := Den;
+  end;
+end;
+
+procedure WsmKernelInputSetCaptured(Captured: Boolean);
+begin
+  { Кнопку, натиснуту в абсолютному режимі, відпускаємо: інакше вона залипне. }
+  if Captured then
+    WsmInputFeedAbsolute(WsmInputMouseX, WsmInputMouseY, 0);
+  WsmVmMouseSetAbsolute(not Captured);
+end;
+
+function WsmKernelInputModeSettable: Boolean;
+begin
+  Result := WsmVmMousePresent;
+end;
 
 function PixelAddress(X, Y: LongInt): PByte;
 var
@@ -188,10 +282,16 @@ begin
     Exit;
   end;
   WsmGopSurfaceSetClipWhole(GSurface);
-  GScale := WsmGopIntegerScale(GSurface, InputFrameWidth, InputFrameHeight);
-  GFrameOriginX := (LongInt(GSurface.Width) - InputFrameWidth * GScale) div 2;
-  GFrameOriginY := (LongInt(GSurface.Height) - InputFrameHeight * GScale) div 2;
-  WsmInputInit(InputFrameWidth, InputFrameHeight);
+  GFrameWidth := InputFrameWidth;
+  GFrameHeight := InputFrameHeight;
+  GScale := WsmGopIntegerScale(GSurface, GFrameWidth, GFrameHeight);
+  GFrameOriginX := (LongInt(GSurface.Width) - GFrameWidth * GScale) div 2;
+  GFrameOriginY := (LongInt(GSurface.Height) - GFrameHeight * GScale) div 2;
+  WsmInputInit(GFrameWidth, GFrameHeight);
+  GMouseSpeedNum := 1;
+  GMouseSpeedDen := 1;
+  WsmKernelInputSetMouseScale(GMouseSpeedNum, GMouseSpeedDen);
+  WsmKernelInputRepeatRestart;
   GCursorVisible := False;
   CursorInit;
   if WsmVmMouseInit then
@@ -215,16 +315,38 @@ begin
     Inc(Budget);
   end;
 
-  if Budget > 0 then
-    while WsmVmMouseRead(P) do
+  while WsmVmMouseRead(P) do
       WsmInputFeedAbsolute(
         (LongInt(Int64(P.X) * GSurface.Width div 65536) - GFrameOriginX) div GScale,
         (LongInt(Int64(P.Y) * GSurface.Height div 65536) - GFrameOriginY) div GScale,
         P.Buttons);
 
+  if Assigned(WsmKernelInputUsbPoll) then
+    WsmKernelInputUsbPoll;
+
+  UpdateKeyboardRepeat(Int64(WsmKernelIrqTicksRead));
   if not WsmInputPop(Event) then Exit;
   { The caller dispatches the event first, then paints the cursor above any windows. }
   Result := 1;
+end;
+
+procedure WsmKernelInputSetViewport(Width, Height, OriginX, OriginY, Scale: LongInt);
+begin
+  if (Width < 1) or (Height < 1) or (Scale < 1) or (Scale > 4) then
+    Exit;
+  if (OriginX < 0) or (OriginY < 0) or
+     (QWord(OriginX) + QWord(Width) * QWord(Scale) > GSurface.Width) or
+     (QWord(OriginY) + QWord(Height) * QWord(Scale) > GSurface.Height) then
+    Exit;
+  RestoreCursor;
+  GFrameWidth := Width;
+  GFrameHeight := Height;
+  GFrameOriginX := OriginX;
+  GFrameOriginY := OriginY;
+  GScale := Scale;
+  WsmInputInit(GFrameWidth, GFrameHeight);
+  WsmKernelInputSetMouseScale(GMouseSpeedNum, GMouseSpeedDen);
+  WsmKernelInputRepeatRestart;
 end;
 
 procedure WsmKernelInputHideCursor;

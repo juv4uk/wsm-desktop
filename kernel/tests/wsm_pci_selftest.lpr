@@ -1,10 +1,10 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 Vyshnia authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 { Самотест wsm.pci: адреса конфігураційного простору PCI.
   Чиста арифметика, без портів. }
 program wsm_pci_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, wsm.pci;
@@ -33,9 +33,9 @@ begin
   Check(WsmPciAddress(0, 0, 0, $FF) = $800000FC, 'зсув $FF вирівнюється до $FC');
 
   { 3. Кожне поле на своєму місці. }
-  Check(WsmPciAddress(1, 0, 0, 0) = $80010000, 'шина 1 → біти 16-23');
-  Check(WsmPciAddress(0, 1, 0, 0) = $80000800, 'пристрій 1 → біти 11-15');
-  Check(WsmPciAddress(0, 0, 1, 0) = $80000100, 'функція 1 → біти 8-10');
+  Check(WsmPciAddress(1, 0, 0, 0) = $80010000, 'шина 1 -> біти 16-23');
+  Check(WsmPciAddress(0, 1, 0, 0) = $80000800, 'пристрій 1 -> біти 11-15');
+  Check(WsmPciAddress(0, 0, 1, 0) = $80000100, 'функція 1 -> біти 8-10');
 
   { 4. Поля маскуються: зайві біти не протікають у сусідні. }
   Check(WsmPciAddress($100, 0, 0, 0) = $80000000, 'шина понад $FF маскується');
@@ -43,7 +43,7 @@ begin
   Check(WsmPciAddress(0, 0, 8, 0) = $80000000, 'функція понад 7 маскується');
 
   { 5. Типова адреса відеокарти: шина 0, пристрій 2, функція 0. }
-  Check(WsmPciAddress(0, 2, 0, 0) = $80001000, 'пристрій 2 → $1000');
+  Check(WsmPciAddress(0, 2, 0, 0) = $80001000, 'пристрій 2 -> $1000');
 
   WriteLn('wsm.pci selftest: ', Failures, ' збоїв');
   if Failures = 0 then

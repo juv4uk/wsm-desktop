@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { Вкладена підпрограма без захоплення зовнішніх змінних.
   Кожен крок звіряється з FPC тим самим кодом виходу. }
-{$mode objfpc}{$H-}
+{$mode fpc}{$CODEPAGE UTF8}{$H-}
 program kernel_nested_routine;
 
 function Outer: LongInt;

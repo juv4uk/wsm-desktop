@@ -3,7 +3,7 @@
 
 program kistochka_symbols_selftest;
 
-{$mode objfpc}{$H-}{$J-}
+{$mode objfpc}{$H-}{$J-}{$CODEPAGE UTF8}
 
 uses
   kistochka_symbols;

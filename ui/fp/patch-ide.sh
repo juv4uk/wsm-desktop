@@ -1,6 +1,9 @@
 #!/bin/sh
+# Байти, а не локаль: джерела й документи - KOI8-U, і grep у UTF-8
+# локалі вважав би їх двійковими (docs/encoding/KOI8U-MIGRATION-MAP.md).
+LC_ALL=C; export LC_ALL
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
-# Три мінімальні правки в сирцях IDE fp (packages/ide) для «Вишні» (#948, ADR 0012):
+# Три мінімальні правки в сирцях IDE fp (packages/ide) для "Вишні" (#948, ADR 0012):
 #   fp.pas      підключає драйвери Video/Keyboard/Mouse (vyshnia_drv) першим модулем;
 #   fpide.pas   підключає міст меню, ховає власну стрічку меню й кличе міст з Idle.
 # Запуск: sh patch-ide.sh КАТАЛОГ_packages/ide [КАТАЛОГ_packages/fv/src]. Правки лише додають рядки (не змінюють

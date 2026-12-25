@@ -1,12 +1,17 @@
 #!/bin/sh
+# UTF-8, а не C: джерела вже UTF-8 (docs/encoding/KOI8U-MIGRATION-MAP.md),
+# тож C-локаль більше не захищає grep, а навпаки ламає вивід програм:
+# cwstring під LC_ALL=C транслітерує кирилицю в латинку, і grep не знаходить
+# українського тексту в діагностиці.
+LC_ALL=C.UTF-8; export LC_ALL
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
-# SPDX-FileCopyrightText: 2026 VOLNOSTI authors
+# SPDX-FileCopyrightText: 2026 AHAPXICT
 #
 # bazar-cache: один запис кешу замінників.
 #
 # Програма пише narinfo БЕЗ підпису й переносить архів у nar/. Якщо narinfo
-# не збігається з архівом, Guix мовчки не знайде замінника — тому
-# перевіряємо саме збіг, а не «файл створився».
+# не збігається з архівом, Guix мовчки не знайде замінника - тому
+# перевіряємо саме збіг, а не "файл створився".
 #
 # Запуск: sh tests/test-bazar-cache.sh
 
@@ -32,7 +37,7 @@ mkdir -p "$cache"
 # Мінімальний NAR: заголовок nix-archive-1 і порожній рядок.
 printf 'nix-archive-1' > "$work/empty.nar"
 
-# Файл передачі — те, що bazar-cache ПЕРEНОСИТЬ у кеш. Він мусить
+# Файл передачі - те, що bazar-cache ПЕРEНОСИТЬ у кеш. Він мусить
 # існувати: програма його переміщує, а не створює.
 cp "$work/empty.nar" "$work/empty.nar.xz"
 
@@ -59,8 +64,8 @@ EOF
     ;;
 esac
 
-[ -n "$name_hex" ] && pass "ім'я версії: $name_hex" || fail 'імʼя версії порожнє'
-[ -n "$narinfo" ] && pass "narinfo: $narinfo" || fail 'імʼя narinfo порожнє'
+[ -n "$name_hex" ] && pass "ім'я версії: $name_hex" || fail 'ім'я версії порожнє'
+[ -n "$narinfo" ] && pass "narinfo: $narinfo" || fail 'ім'я narinfo порожнє'
 [ -z "$extra" ] && pass 'рівно два поля у виводі' || fail 'зайві поля у виводі bazar-cache'
 
 [ -f "$cache/$narinfo" ] && pass 'narinfo на місці' || fail "немає $cache/$narinfo"

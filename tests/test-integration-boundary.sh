@@ -1,4 +1,9 @@
 #!/usr/bin/env bash
+# UTF-8, а не C: джерела вже UTF-8 (docs/encoding/KOI8U-MIGRATION-MAP.md),
+# тож C-локаль більше не захищає grep, а навпаки ламає вивід програм:
+# cwstring під LC_ALL=C транслітерує кирилицю в латинку, і grep не знаходить
+# українського тексту в діагностиці.
+LC_ALL=C.UTF-8; export LC_ALL
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
 # Поведінковий тест інтеграційного guard-а на ізольованих Git-репозиторіях.
 set -euo pipefail
@@ -13,8 +18,8 @@ mkdir -p "$fixture/.github/workflows" "$fixture/scripts" "$fixture/tools/pascal"
 cp "$ROOT/scripts/check-integration-boundary.sh" "$fixture/scripts/"
 
 cat > "$fixture/AGENTS.md" <<'DOC'
-Публічне ім'я проєкту — `WSM Desktop`.
-Активна лінія CI — FPC + Bazar.
+Публічне ім'я проєкту - `WSM Desktop`.
+Активна лінія CI - FPC + Bazar.
 DOC
 
 cat > "$fixture/.github/workflows/bazar.yml" <<'YAML'

@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 { Модель інсталятора як модуля системи Вишня (ADR 0017).
 
   Цей unit приймає лише нормалізовані результати wsm_install. Він не читає
@@ -9,7 +9,7 @@
   executor.py у поточному контракті preview-only. Тому PreviewOnly завжди
   True: валідний hardware profile не створює дозволу на APPLY. }
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 unit vy_install;
 
 interface
@@ -79,6 +79,8 @@ type
     PackagesAvailable: Boolean; { джерело пакетів дало перевірений звіт; лише для показу }
     PackagesSummary: string;  { рядки через #10: покоління й пакети }
     PackagesRefusal: string[200]; { чому списку пакетів нема }
+    ImageAvailable: Boolean;   { host уміє записати образ системи у файл }
+    ImageStatus: string[200];  { підсумок останнього запису; порожньо, якщо не було }
     ConsentStepIndex: LongInt;
     ConsentStepPurpose: string;
     ConsentStepDigest: string;
@@ -205,6 +207,8 @@ end;
 
 procedure InstallerEvidenceClear(var Evidence: TInstallerEvidence);
 begin
+  Evidence.ImageAvailable := False;
+  Evidence.ImageStatus := '';
   Evidence.ReportPresent := False;
   Evidence.ReportFresh := False;
   Evidence.ProfileSelected := False;
@@ -261,7 +265,7 @@ begin
       Result := State.Evidence.ReportPresent and State.Evidence.ReportFresh
         and (Trim(State.Evidence.ReportId) <> '');
 
-    { Без точного профілю «Далі» вимкнено. Діагностичний перегляд — окрема read-only команда. }
+    { Без точного профілю "Далі" вимкнено. Діагностичний перегляд - окрема read-only команда. }
     isProfile:
       Result := InstallerEvidenceAllowsDownstream(State.Evidence);
 
@@ -494,7 +498,7 @@ begin
   AddLine(Result, 'Зіставлення профілю: ' + EvidenceDetailsOrPlaceholder(Evidence.ProfileMatchDetails));
   AddLine(Result, 'Відбиток плану: ' + EvidenceDetailsOrPlaceholder(Evidence.PlanDigest));
   AddLine(Result, 'Крок згоди: ' + UTF8String(ConsentIndexText) +
-    ' — ' + EvidenceDetailsOrPlaceholder(Evidence.ConsentStepPurpose));
+    ' - ' + EvidenceDetailsOrPlaceholder(Evidence.ConsentStepPurpose));
   AddLine(Result, 'Відбиток команди згоди: ' + EvidenceDetailsOrPlaceholder(Evidence.ConsentStepDigest));
   AddLine(Result, 'Підтверджено (' + UTF8String(IntToStr(Evidence.ConfirmedCount)) +
     '): ' + EvidenceDetailsOrPlaceholder(Evidence.ConfirmedDetails));
@@ -597,7 +601,7 @@ begin
   Expect(not InstallerCommandEnabled(State, icNext), Failures,
     'fresh report without an identifier must block Next');
 
-  { 3. Report є, профілю немає: на кроці профілю «Далі» вимкнено. }
+  { 3. Report є, профілю немає: на кроці профілю "Далі" вимкнено. }
   Evidence.ReportId := 'fixture-report-no-profile';
   Evidence.ProfileSelected := False;
   Evidence.ProfileState := ipsNoProfile;

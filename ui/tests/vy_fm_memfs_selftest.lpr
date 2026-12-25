@@ -1,17 +1,18 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Самотест TMemFs: файлова система в памʼяті.
+{ Самотест TMemFs: файлова система в пам'яті.
 
   Модуль vy_fm мав перевірки лише для трьох функцій шляхів.
-  TMemFs — це його штатний засіб перевірок («Для перевірок є
-  TMemFs у памʼяті»), і саме він досі не покривався.
+  TMemFs - це його штатний засіб перевірок ("Для перевірок є
+  TMemFs у пам'яті"), і саме він досі не покривався.
 
   Запуск: vy_fm_memfs_selftest --selftest }
 
 program vy_fm_memfs_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
+  {$IFDEF UNIX}cwstring,{$ENDIF}
   SysUtils, vy_fm;
 
 var
@@ -35,6 +36,9 @@ var
   E: TEntryArray;
 
 begin
+  { Внутрішній текст - UTF-8 (літерали CP65001); локаль ранера дає CP_NONE. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   if (ParamCount = 0) or (ParamStr(1) <> '--selftest') then
   begin
     WriteLn('Використання: vy_fm_memfs_selftest --selftest');
@@ -50,12 +54,12 @@ begin
   WriteLn('== Файли й теки ==');
 
   Fs.AddFile('/a.txt', 10);
-  Check('файл зʼявився', Fs.Exists('/a.txt'));
+  Check('файл з''явився', Fs.Exists('/a.txt'));
   Check('файл не є текою', not Fs.IsDir('/a.txt'));
   Check('корінь і файл', Fs.Count = 2, Format('%d', [Fs.Count]));
 
   Fs.AddDir('/d');
-  Check('тека зʼявилась', Fs.Exists('/d'));
+  Check('тека з''явилась', Fs.Exists('/d'));
   Check('тека є текою', Fs.IsDir('/d'));
   Check('корінь, файл і тека', Fs.Count = 3, Format('%d', [Fs.Count]));
 

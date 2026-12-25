@@ -1,6 +1,6 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { Цілі приведення типів і запис через вказівник з індексом. }
-{$mode objfpc}{$H-}
+{$mode fpc}{$CODEPAGE UTF8}{$H-}
 program kernel_casts;
 const
   Big = LongWord($FFFFFFFF);

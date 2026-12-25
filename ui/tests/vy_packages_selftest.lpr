@@ -2,9 +2,10 @@
 { Поведінковий самотест вікна Bazar: усі дії викликаються реальними DlgClick. }
 program vy_packages_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
+  {$IFDEF UNIX}cwstring,{$ENDIF}
   SysUtils, vy_actions, vy_app, vy_region, vy_frame, vy_scene, vy_wm, vy_ctrl,
   vy_packages;
 
@@ -213,6 +214,9 @@ var
   Action: TActionSpec;
 
 begin
+  { Внутрішній текст - UTF-8 (літерали CP65001); локаль ранера дає CP_NONE. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   Checks := 0;
   Failures := 0;
   ListCalls := 0;
@@ -239,13 +243,13 @@ begin
 
   Check('Базар і команда запуску реєструються в Кроні',
     PackagesRegisterMenu(Wm, Damage));
-  Check('стіл є джерелом Крони з назвою «Робочий стіл»',
+  Check('стіл є джерелом Крони з назвою "Робочий стіл"',
     AppDeclared(AppDesktop) and (AppTitle(AppDesktop) = 'Робочий стіл'));
   Check('запуск Базара оголошений окремою дією Крони',
     AppActionSnapshot(AppDesktop, DesktopRegistry) and
     (DesktopRegistry.Count = 1) and
     (AppSearchHasAction('desktop.packages', 'desktop.packages')));
-  Check('пункт запуску стоїть у меню «Програми»',
+  Check('пункт запуску стоїть у меню "Програми"',
     (Wm.Apps[AppDesktop].MenuName[1] = 'Програми') and
     (Wm.Apps[AppDesktop].MenuCount[1] = 1) and
     (Wm.Apps[AppDesktop].MenuItems[1, 0].Cmd = PackagesCmdOpen) and
@@ -266,7 +270,7 @@ begin
   D := Dialog(Wm);
   Check('Bazar зареєстровано як системну програму Крони',
     AppDeclared(AppPackages) and (AppTitle(AppPackages) = 'Bazar'));
-  Check('п’ять команд читаються без mutable pointer',
+  Check('п''ять команд читаються без mutable pointer',
     AppActionSnapshot(AppPackages, Registry) and (Registry.Count = 5));
   Check('вікно Bazar має власний AppId і власне меню',
     (Wm.Count > 0) and (Wm.Win[Wm.Count - 1].AppId = AppPackages) and
@@ -326,7 +330,7 @@ begin
 
   { Install: поле шляху та справжній клік у кнопку. }
   D^.Ctl[3].Text := '/tmp/hello-1.0.nar';
-  Check('клік по «Встановити» прийнято', Click(Wm, 10, 151));
+  Check('клік по "Встановити" прийнято', Click(Wm, 10, 151));
   PackagesTake(Wm, Damage);
   Check('встановлення йде через наявний manager callback',
     (InstallCalls = 1) and
@@ -338,7 +342,7 @@ begin
   { Verify: звірка ID/залежностей/receipt, з опційним повним archive compare. }
   D := Dialog(Wm);
   D^.Ctl[5].Text := '/tmp/hello-1.0.nar';
-  Check('клік по «Перевірити» прийнято', Click(Wm, 142, 151));
+  Check('клік по "Перевірити" прийнято', Click(Wm, 142, 151));
   PackagesTake(Wm, Damage);
   Check('перевірка отримала точний пакет і архів',
     (VerifyCalls = 1) and
@@ -391,7 +395,7 @@ begin
   Check('клік по прапорцю прийнято', Click(Wm, 10, 136));
   PackagesTake(Wm, Damage);
   D := Dialog(Wm);
-  Check('прапорець прив’язано до першого пакета', DlgChecked(D^, 6));
+  Check('прапорець прив''язано до першого пакета', DlgChecked(D^, 6));
   D^.Ctl[1].Sel := 1;
   PackagesTake(Wm, Damage);
   D := Dialog(Wm);
@@ -402,10 +406,10 @@ begin
   Check('повторне підтвердження прийнято', Click(Wm, 10, 136));
   PackagesTake(Wm, Damage);
   D := Dialog(Wm);
-  Check('підтвердження знову прив’язано до вибраного пакета',
+  Check('підтвердження знову прив''язано до вибраного пакета',
     DlgChecked(D^, 6));
   FailRemove := True;
-  Check('клік по «Вилучити» з підтвердженням прийнято', Click(Wm, 76, 151));
+  Check('клік по "Вилучити" з підтвердженням прийнято', Click(Wm, 76, 151));
   PackagesTake(Wm, Damage);
   D := Dialog(Wm);
   Check('після невдалої спроби підтвердження скинуто',
@@ -430,7 +434,7 @@ begin
 
   { GC: preview must not call uninstall and must say no package was removed. }
   D := Dialog(Wm);
-  Check('клік по «GC dry-run» прийнято', Click(Wm, 274, 151));
+  Check('клік по "GC dry-run" прийнято', Click(Wm, 274, 151));
   PackagesTake(Wm, Damage);
   Check('GC dry-run не викликає Remove',
     (GcCalls = 1) and (RemoveCalls = 2));
@@ -439,10 +443,10 @@ begin
 
   { Refresh re-reads the host list; Close releases the dialog. }
   D := Dialog(Wm);
-  Check('клік по «Оновити» прийнято', Click(Wm, 208, 151));
+  Check('клік по "Оновити" прийнято', Click(Wm, 208, 151));
   PackagesTake(Wm, Damage);
   Check('оновлення перезавантажує список', ListCalls >= 3);
-  Check('клік по «Закрити» прийнято', Click(Wm, 10, 168));
+  Check('клік по "Закрити" прийнято', Click(Wm, 10, 168));
   PackagesTake(Wm, Damage);
   Check('вікно Bazar закрито', (Dialog(Wm) = nil) and (Wm.Count = 1));
   WmCloseTop(Wm, Damage);

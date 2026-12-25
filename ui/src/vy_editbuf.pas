@@ -2,17 +2,16 @@
 {
   Текстовий буфер редактора (#1472, ADR 0014): без екрана й без SysUtils, щоб переїхати в ядро.
 
-  Текст це рядки байтів UTF-8. Позиція це номер рядка й зсув у байтах, завжди на межі
-  символу. Байти не перекодовуються: зіпсований байт лишається як є й крокується як один
-  символ. Кожен рядок пам'ятає свій кінець (LF чи CRLF), тож незмінений текст
-  зберігається байт у байт.
+  Текст зберігається без перекодування; UTF-8 курсор стоїть лише між кодовими точками.
+  Позиції й колонки залишаються байтовими зсувами, а не кількістю символів. Кожен рядок
+  пам'ятає свій кінець (LF чи CRLF), тож незмінений текст зберігається байт у байт.
 
   Будь-яка зміна це заміна проміжку (Splice); з неї самої складаються скасування й
   повторення. Набір підряд скасовується словами, а не по літері.
 }
 unit vy_editbuf;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -21,7 +20,7 @@ const
 
 type
   TEditPos = record
-    Line, Col: LongInt;   { з нуля; Col у байтах }
+    Line, Col: LongInt;   { з нуля; Col у байтах UTF-8, на межі кодової точки }
   end;
 
   TEditLine = record
@@ -42,9 +41,8 @@ type
   TEditBuf = record
     Lines: TEditLines;                { завжди щонайменше один рядок }
     Cursor, Anchor: TEditPos;         { виділення між ними }
-    HasBom: Boolean;
     DefaultCrlf: Boolean;             { кінець для нових рядків }
-    WantCol: LongInt;                 { бажана колонка в символах для вгору й вниз; -1 нема }
+    WantCol: LongInt;                 { бажаний байтовий зсув для вгору й вниз; -1 нема }
     Ops: array of TEditOp;
     OpCount, RedoCount: LongInt;      { скасовані лежать одразу за OpCount }
     NextId, SavedId: LongInt;
@@ -57,15 +55,12 @@ procedure EditSetText(var B: TEditBuf; const Text: string);
 function EditGetText(const B: TEditBuf): string;
 function EditLineCount(const B: TEditBuf): LongInt;
 function EditLineText(const B: TEditBuf; Line: LongInt): string;
-{ Чи є байти, що не складаються в UTF-8 (щоб попередити людину). }
-function EditHasBadUtf8(const B: TEditBuf): Boolean;
-
 function EditPos(Line, Col: LongInt): TEditPos;
-{ Колонка в символах (для рядка стану) і назад. }
+{ Байтовий зсув UTF-8 на межі кодової точки і назад. }
 function EditColumn(const B: TEditBuf; const P: TEditPos): LongInt;
 function EditPosAtColumn(const B: TEditBuf; Line, Column: LongInt): TEditPos;
 
-{ Extend = True тягне виділення, інакше знімає його. Позиція вирівнюється на межу символу. }
+{ Extend = True тягне виділення, інакше знімає його. Позиція зсувається на межу UTF-8. }
 procedure EditMoveTo(var B: TEditBuf; const P: TEditPos; Extend: Boolean);
 procedure EditLeft(var B: TEditBuf; Extend: Boolean);
 procedure EditRight(var B: TEditBuf; Extend: Boolean);
@@ -100,72 +95,58 @@ function EditFind(var B: TEditBuf; const Needle: string; MatchCase, Backward: Bo
 
 implementation
 
-{ ---- UTF-8 ---- }
+uses
+  vy_utf8;
 
-{ Довжина символу, що починається з байта I (з одиниці); зіпсований байт це 1. }
-function CharLen(const S: string; I: LongInt): LongInt;
-var
-  B, Need, K: LongInt;
-begin
-  B := Ord(S[I]);
-  if (B >= $C2) and (B <= $DF) then Need := 1
-  else if (B >= $E0) and (B <= $EF) then Need := 2
-  else if (B >= $F0) and (B <= $F4) then Need := 3
-  else Exit(1);
-  if I + Need > Length(S) then
-    Exit(1);
-  for K := 1 to Need do
-    if (Ord(S[I + K]) and $C0) <> $80 then
-      Exit(1);
-  Result := Need + 1;
-end;
+{ ---- UTF-8 межі кодових точок ---- }
 
-{ Зсув (з нуля) на межу символу не правіше Col. }
 function Snap(const S: string; Col: LongInt): LongInt;
 var
-  N: LongInt;
+  Start, P: LongInt;
 begin
-  if Col <= 0 then
+  if Col < 0 then
     Exit(0);
-  if Col >= Length(S) then
+  if Col > Length(S) then
     Exit(Length(S));
-  { назад щонайбільше на три байти продовження: далі межа певна }
   Result := Col;
-  while (Result > 0) and (Col - Result < 3) and ((Ord(S[Result + 1]) and $C0) = $80) do
-    Dec(Result);
-  N := CharLen(S, Result + 1);
-  if Result + N <= Col then
-    Result := Col;
+  if (Col <= 0) or (Col >= Length(S)) or
+     ((Ord(S[Col + 1]) and $C0) <> $80) then
+    Exit;
+  Start := Col;
+  while (Start > 0) and ((Ord(S[Start + 1]) and $C0) = $80) do
+    Dec(Start);
+  P := Start + 1;
+  NextUtf8CodePoint(RawByteString(S), P);
+  if P - 1 > Col then
+    Result := Start;
 end;
 
 function PrevCol(const S: string; Col: LongInt): LongInt;
+var
+  Start, P: LongInt;
 begin
-  Result := Snap(S, Col - 1);
+  if Col <= 0 then
+    Exit(0);
+  Start := Col;
+  while (Start > 1) and ((Ord(S[Start]) and $C0) = $80) do
+    Dec(Start);
+  P := Start;
+  NextUtf8CodePoint(RawByteString(S), P);
+  if P - 1 = Col then
+    Result := Start - 1
+  else
+    Result := Col - 1;
 end;
 
 function NextCol(const S: string; Col: LongInt): LongInt;
+var
+  P: LongInt;
 begin
   if Col >= Length(S) then
     Exit(Length(S));
-  Result := Col + CharLen(S, Col + 1);
-end;
-
-function EditHasBadUtf8(const B: TEditBuf): Boolean;
-var
-  L, I, N: LongInt;
-begin
-  for L := 0 to High(B.Lines) do
-  begin
-    I := 1;
-    while I <= Length(B.Lines[L].Text) do
-    begin
-      N := CharLen(B.Lines[L].Text, I);
-      if (N = 1) and (Ord(B.Lines[L].Text[I]) >= $80) then
-        Exit(True);
-      Inc(I, N);
-    end;
-  end;
-  Result := False;
+  P := Col + 1;
+  NextUtf8CodePoint(RawByteString(S), P);
+  Result := P - 1;
 end;
 
 { ---- позиції ---- }
@@ -199,32 +180,21 @@ end;
 function EditColumn(const B: TEditBuf; const P: TEditPos): LongInt;
 var
   Q: TEditPos;
-  I: LongInt;
 begin
   Q := Clamp(B, P);
-  Result := 0;
-  I := 0;
-  while I < Q.Col do
-  begin
-    I := NextCol(B.Lines[Q.Line].Text, I);
-    Inc(Result);
-  end;
+  Result := Q.Col;
 end;
 
 function EditPosAtColumn(const B: TEditBuf; Line, Column: LongInt): TEditPos;
-var
-  I: LongInt;
 begin
   Result := Clamp(B, EditPos(Line, 0));
   if (Line < 0) or (Line > High(B.Lines)) then
     Exit;
-  I := 0;
-  while (Column > 0) and (I < Length(B.Lines[Line].Text)) do
-  begin
-    I := NextCol(B.Lines[Line].Text, I);
-    Dec(Column);
-  end;
-  Result.Col := I;
+  if Column < 0 then
+    Column := 0;
+  if Column > Length(B.Lines[Line].Text) then
+    Column := Length(B.Lines[Line].Text);
+  Result.Col := Snap(B.Lines[Line].Text, Column);
 end;
 
 { ---- розбиття тексту ---- }
@@ -412,24 +382,15 @@ begin
 end;
 
 procedure EditSetText(var B: TEditBuf; const Text: string);
-var
-  Bom: Boolean;
 begin
   EditInit(B);
-  Bom := Copy(Text, 1, 3) = #$EF#$BB#$BF;
-  if Bom then
-    B.Lines := Split(Copy(Text, 4, MaxInt))
-  else
-    B.Lines := Split(Text);
-  B.HasBom := Bom;
+  B.Lines := Split(Text);
   B.DefaultCrlf := (Length(B.Lines) > 1) and B.Lines[0].Crlf;
 end;
 
 function EditGetText(const B: TEditBuf): string;
 begin
   Result := Join(B.Lines, False);
-  if B.HasBom then
-    Result := #$EF#$BB#$BF + Result;
 end;
 
 function EditLineCount(const B: TEditBuf): LongInt;
@@ -577,10 +538,33 @@ begin
   EditMoveTo(B, EditPos(B.Cursor.Line, Length(B.Lines[B.Cursor.Line].Text)), Extend);
 end;
 
-{ Літера, цифра, підкреслення чи будь-що поза ASCII (кирилиця). }
-function WordByte(C: Char): Boolean;
+function WordCodePoint(CodePoint: LongInt): Boolean;
 begin
-  Result := (C in ['A'..'Z', 'a'..'z', '0'..'9', '_']) or (Ord(C) >= $80);
+  Result := ((CodePoint >= Ord('A')) and (CodePoint <= Ord('Z'))) or
+    ((CodePoint >= Ord('a')) and (CodePoint <= Ord('z'))) or
+    ((CodePoint >= Ord('0')) and (CodePoint <= Ord('9'))) or
+    (CodePoint = Ord('_')) or
+    ((CodePoint >= $0400) and (CodePoint <= $045F)) or
+    ((CodePoint = $0490) or (CodePoint = $0491));
+end;
+
+function CodePointAt(const S: string; Col: LongInt): LongInt;
+var
+  P: LongInt;
+begin
+  P := Col + 1;
+  Result := NextUtf8CodePoint(RawByteString(S), P);
+end;
+
+function CodePointBefore(const S: string; Col: LongInt): LongInt;
+var
+  P, Start: LongInt;
+begin
+  if Col <= 0 then
+    Exit(-1);
+  Start := PrevCol(S, Col);
+  P := Start + 1;
+  Result := NextUtf8CodePoint(RawByteString(S), P);
 end;
 
 procedure EditWordLeft(var B: TEditBuf; Extend: Boolean);
@@ -594,10 +578,10 @@ begin
   else
   begin
     S := B.Lines[P.Line].Text;
-    while (P.Col > 0) and not WordByte(S[P.Col]) do
-      Dec(P.Col);
-    while (P.Col > 0) and WordByte(S[P.Col]) do
-      Dec(P.Col);
+    while (P.Col > 0) and not WordCodePoint(CodePointBefore(S, P.Col)) do
+      P.Col := PrevCol(S, P.Col);
+    while (P.Col > 0) and WordCodePoint(CodePointBefore(S, P.Col)) do
+      P.Col := PrevCol(S, P.Col);
   end;
   EditMoveTo(B, P, Extend);
 end;
@@ -613,10 +597,10 @@ begin
     P := RightOf(B, P)
   else
   begin
-    while (P.Col < Length(S)) and WordByte(S[P.Col + 1]) do
-      Inc(P.Col);
-    while (P.Col < Length(S)) and not WordByte(S[P.Col + 1]) do
-      Inc(P.Col);
+    while (P.Col < Length(S)) and WordCodePoint(CodePointAt(S, P.Col)) do
+      P.Col := NextCol(S, P.Col);
+    while (P.Col < Length(S)) and not WordCodePoint(CodePointAt(S, P.Col)) do
+      P.Col := NextCol(S, P.Col);
   end;
   EditMoveTo(B, P, Extend);
 end;
@@ -739,47 +723,47 @@ end;
 
 { ---- пошук ---- }
 
-{ Малі літери латиниці й кирилиці без зміни довжини в байтах. }
-function Fold(const S: string): string;
+{ Зводить підтримані UTF-8 великі літери до малих без зміни байтової довжини. }
+function Fold(const S: RawByteString): RawByteString;
 var
-  I, B1, B2, Cp: LongInt;
+  Start, P, CodePoint: LongInt;
 begin
   Result := S;
   UniqueString(Result);
-  I := 1;
-  while I <= Length(Result) do
+  P := 1;
+  while P <= Length(Result) do
   begin
-    B1 := Ord(Result[I]);
-    if (B1 >= Ord('A')) and (B1 <= Ord('Z')) then
-      Result[I] := Chr(B1 + 32)
-    else if ((B1 = $D0) or (B1 = $D2)) and (I < Length(Result)) then
+    Start := P;
+    CodePoint := NextUtf8CodePoint(Result, P);
+    if (CodePoint >= Ord('A')) and (CodePoint <= Ord('Z')) then
+      Result[Start] := AnsiChar(CodePoint + 32)
+    else if (CodePoint >= $0410) and (CodePoint <= $041F) then
+      Result[Start + 1] := AnsiChar(Ord(Result[Start + 1]) + $20)
+    else if (CodePoint >= $0420) and (CodePoint <= $042F) then
     begin
-      B2 := Ord(Result[I + 1]);
-      if (B2 and $C0) = $80 then
-      begin
-        Cp := ((B1 and $1F) shl 6) or (B2 and $3F);
-        if (Cp >= $0410) and (Cp <= $042F) then Inc(Cp, 32)
-        else if (Cp >= $0400) and (Cp <= $040F) then Inc(Cp, 80)
-        else if Cp = $0490 then Cp := $0491;
-        Result[I] := Chr($C0 or (Cp shr 6));
-        Result[I + 1] := Chr($80 or (Cp and $3F));
-        Inc(I);
-      end;
-    end;
-    Inc(I);
+      Result[Start] := AnsiChar(Ord(Result[Start]) + 1);
+      Result[Start + 1] := AnsiChar(Ord(Result[Start + 1]) - $20);
+    end
+    else if (CodePoint >= $0400) and (CodePoint <= $040F) then
+    begin
+      Result[Start] := AnsiChar(Ord(Result[Start]) + 1);
+      Result[Start + 1] := AnsiChar(Ord(Result[Start + 1]) + $10);
+    end
+    else if CodePoint = $0490 then
+      Result[Start + 1] := AnsiChar(Ord(Result[Start + 1]) + 1);
   end;
 end;
 
 function EditFind(var B: TEditBuf; const Needle: string; MatchCase, Backward: Boolean): Boolean;
 var
   A, C, From: TEditPos;
-  N, Hay: string;
+  N, Hay: RawByteString;
   Step, Line, Col, Found, P: LongInt;
 begin
   Result := False;
   if (Needle = '') or (Pos(#10, Needle) > 0) then
     Exit;
-  if MatchCase then N := Needle else N := Fold(Needle);
+  if MatchCase then N := RawByteString(Needle) else N := Fold(RawByteString(Needle));
   SelectionBounds(B, A, C);
   if Backward then From := A else From := C;
   { на останньому кроці знову рядок, з якого почали: його друга частина }
@@ -790,9 +774,9 @@ begin
     else
       Line := (From.Line + Step) mod Length(B.Lines);
     if MatchCase then
-      Hay := B.Lines[Line].Text
+      Hay := RawByteString(B.Lines[Line].Text)
     else
-      Hay := Fold(B.Lines[Line].Text);
+      Hay := Fold(RawByteString(B.Lines[Line].Text));
     Found := -1;
     if Backward then
     begin

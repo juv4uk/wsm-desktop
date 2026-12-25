@@ -5,16 +5,17 @@
   без змін, а тест порівнює його з малюванням по областях.
 
   Назви вікон і меню в цих сценах замінені чорними рисками, тож еталони M0..M3
-  не залежать від шрифту. Текст показує сцена specimen (зразок шрифту «Вишнева»).
+  не залежать від шрифту. Текст показує сцена specimen (зразок шрифту "Вишнева").
 }
 unit vy_scene;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
 uses
-  vy_frame, vy_region, vy_wm, vy_text, vy_events, vy_cells, vy_ctrl, vy_fm, vy_realfs, vy_app, vy_programs;
+  vy_frame, vy_region, vy_wm, vy_text, vy_events, vy_cells, vy_ctrl, vy_fm, vy_realfs, vy_app, vy_programs,
+  vy_cmd;
 
 const
   SceneWidth = 120;
@@ -26,6 +27,9 @@ var
   { Командер показує справжні файли (лише читання), коли це живий робочий стіл на Linux.
     Хостові перевірки й сцени лишаються на демонстраційних файлах. Ставить vy_run. }
   FilesReal: Boolean = False;
+  { Файли з диска для команди "files", коли є власне джерело (ядро: том «Комори»).
+    Ставить той, хто його створив; тоді FilesReal і демо не вживаються. }
+  FilesSource: TFs = nil;
   { Масштаб кадрів сцен: 1 для еталонів, більше для перегляду у справжніх пікселях. }
   SceneScale: LongInt = 1;
 
@@ -33,7 +37,7 @@ var
 function BuildScene(const Name: string; out F: TFrame): Boolean;
 { Створює менеджер із демонстраційними вікнами й малює його в F. }
 procedure BuildDesktop(var Wm: TWm; var F: TFrame);
-{ Показ із текстом: кадр 960x540, назви вікон і меню шрифтом «Вишнева». }
+{ Показ із текстом: кадр 960x540, назви вікон і меню шрифтом "Вишнева". }
 procedure BuildShowcase(var Wm: TWm; var F: TFrame);
 { Стіл, з якого починає жива система: значки й меню, без вікон. Кадр того ж розміру,
   що й у показу. }
@@ -47,7 +51,7 @@ procedure BuildCommanderScene(var Wm: TWm; var F: TFrame);
 { Демонстраційний Командер на файловій системі в пам'яті; створюється один раз.
   Справжньої файлової системи в образі ще немає. }
 function SampleCommander: TCommander;
-{ Командер для команди «files»: справжня файлова система лише для читання, якщо
+{ Командер для команди "files": справжня файлова система лише для читання, якщо
   FilesReal, інакше демонстраційна. Title отримує заголовок вікна. }
 function FilesCommander(out Title: string): TCommander;
 
@@ -78,11 +82,18 @@ begin
 end;
 
 var
-  RealFm: TCommander;
+  RealFm, DiskFm: TCommander;
 
 function FilesCommander(out Title: string): TCommander;
 begin
-  if FilesReal then
+  if FilesSource <> nil then
+  begin
+    if DiskFm = nil then
+      DiskFm := TCommander.Create(FilesSource);
+    Title := 'Вишня Командер (файли на диску)';
+    Result := DiskFm;
+  end
+  else if FilesReal then
   begin
     if RealFm = nil then
       RealFm := TCommander.Create(TRealFs.Create('/'));
@@ -141,6 +152,30 @@ begin
   WmPaintAll(Wm, F);
 end;
 
+{ Пункт меню з єдиної таблиці vy_cmd (#1700). Підпис, підказка клавіші й код дії
+  беруться з того самого запису, що дає клавіші реєстру та стрічку вікна, тож другої
+  копії цих рядків у сцені немає. OpensWindow додає трикрапку, якщо її ще немає: пункт
+  відкриває вікно - це властивість місця, а не назви. Невідомий Id не зникає мовчки:
+  у меню лишається сам ідентифікатор, і це ловить самотест. }
+procedure AddStandard(var Wm: TWm; App, Menu: LongInt; const Id: string; OpensWindow: Boolean);
+var
+  S: LongInt;
+  Caption, Hint: string;
+begin
+  S := StandardIndex(Id);
+  if S < 0 then
+  begin
+    WmAppAddItem(Wm, App, Menu, Id, '', MiDisabled);
+    Exit;
+  end;
+  Caption := StandardCaption(S);
+  if OpensWindow and ((Length(Caption) < 3) or
+    (Copy(Caption, Length(Caption) - 2, 3) <> '...')) then
+    Caption := Caption + '...';
+  Hint := StandardHintText(S);
+  WmAppAddItem(Wm, App, Menu, Caption, Hint, StandardActionCode(S));
+end;
+
 { Меню програми з трьох списків: Файл, Правка (вимкнені пункти), Вікно. Правка потрібна
   лише програмам, що працюють із текстом; без неї заголовок лишається порожнім. }
 procedure BuildAppMenu(var Wm: TWm; App: LongInt; const Name: string; HasClose, HasEdit: Boolean);
@@ -150,13 +185,14 @@ var
   PowerError: TActionError;
 begin
   WmAppSetName(Wm, App, Name);
-  WmAppSetMenuName(Wm, App, 0, 'Файл');
-  WmAppSetMenuName(Wm, App, 2, 'Вікно');
+  WmAppSetMenuName(Wm, App, 0, StdRibbonFile);
+  WmAppSetMenuName(Wm, App, 2, StdRibbonWindow);
   if HasClose then
-    WmAppAddItem(Wm, App, 0, 'Закрити вікно', 'Alt+F4', cmClose);
-  if HasClose then
+  begin
+    AddStandard(Wm, App, 0, 'close', False);
     WmAppAddItem(Wm, App, 0, '-', '', MiSeparator);
-  WmAppAddItem(Wm, App, 0, 'Вийти', '', cmQuit);
+  end;
+  AddStandard(Wm, App, 0, 'quit', False);
   { Та сама системна група є на стартовому столі й у демо-вікнах. }
   Capability.CanShutdown := False;
   Capability.CanReboot := False;
@@ -169,21 +205,22 @@ begin
     WmAppAddItem(Wm, App, 1, 'Копіювати', 'Ctrl+C', MiDisabled);
     WmAppAddItem(Wm, App, 1, 'Вставити', 'Ctrl+V', MiDisabled);
   end;
-  WmAppAddItem(Wm, App, 2, 'Розгорнути', 'Super+Up', cmZoom);
-  WmAppAddItem(Wm, App, 2, 'Наступне вікно', 'Alt+Tab', cmNextWindow);
+  AddStandard(Wm, App, 2, 'zoom', False);
+  AddStandard(Wm, App, 2, 'next-window', False);
   WmAppAddItem(Wm, App, 2, '-', '', MiSeparator);
-  WmAppAddItem(Wm, App, 2, 'Увага...', 'Ctrl+Alt+Del', cmAttention);
-  WmAppAddItem(Wm, App, 2, 'Диспетчер завдань...', 'Ctrl+Shift+Esc', cmTaskMgr);
-  WmAppAddItem(Wm, App, 2, 'Командер...', 'Super+E', cmFiles);
-  WmAppAddItem(Wm, App, 2, 'Щиток...', '', cmDashboard);
-  WmAppAddItem(Wm, App, 2, 'Налаштування...', '', cmSettings);
-  WmAppAddItem(Wm, App, 2, 'Стіл на місце', '', cmHomeView);
+  AddStandard(Wm, App, 2, 'attention', True);
+  AddStandard(Wm, App, 2, 'task-manager', True);
+  AddStandard(Wm, App, 2, 'files', True);
+  AddStandard(Wm, App, 2, 'dashboard', True);
+  AddStandard(Wm, App, 2, 'settings', True);
+  AddStandard(Wm, App, 2, 'home-view', False);
+  AddStandard(Wm, App, 2, 'action-search', True);
   ProgramsRegister;
   ServicesHostBind;
   NetworkHostBind;
   for P := 0 to AppCount - 1 do
     WmAppAddItem(Wm, App, 2, AppTitle(AppFirstUser + P) + '...', '', CmdLaunch + P);
-  WmAppAddItem(Wm, App, 2, 'Док', 'Super', cmDock);   { лишається останнім }
+  AddStandard(Wm, App, 2, 'dock', False);   { лишається останнім }
 end;
 
 procedure BuildShowcase(var Wm: TWm; var F: TFrame);
@@ -245,7 +282,7 @@ begin
   Y := 4;
   for I := 0 to High(Lines) do
   begin
-    DrawText(F, 4, Y, Lines[I], True);
+    DrawTextUtf8(F, 4, Y, Lines[I], True);
     Inc(Y, 13);
   end;
 end;
@@ -256,7 +293,7 @@ const
   Frames: array[0..2, 0..3] of string = (
     ('┌──┬──┐', '│  │  │', '├──┼──┤', '└──┴──┘'),
     ('╔══╦══╗', '║  ║  ║', '╠══╬══╣', '╚══╩══╝'),
-    ('╒══╤══╕', '│  │  │', '╞══╪══╡', '╘══╧══╛'));
+    ('╒══╦══╗', '│  │  │', '╞══╪══╡', '╘══╧══╛'));
 var
   G: TCellGrid;
   I, J, C: LongInt;

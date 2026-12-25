@@ -1,18 +1,19 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 { Самотест vy_install_app: перетворення знімка обладнання в докази.
 
   Це те, що інсталятор показує людині перед записом. Якщо звіт названо
   свіжим, коли він застарілий, або профіль названо перевіреним, коли
-  доказів немає, — людина ухвалює рішення на підставі неправди.
+  доказів немає, - людина ухвалює рішення на підставі неправди.
 
   Запуск: vy_install_app_selftest --selftest }
 
 program vy_install_app_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
+  {$IFDEF UNIX}cwstring,{$ENDIF}
   SysUtils, vy_install, vy_install_hw, vy_install_app;
 
 var
@@ -46,18 +47,18 @@ begin
   Hw := FreshSnap;
   Hw.Report := hrsMissing;
   InstallerAppEvidenceFromHw(Hw, Ev);
-  Check('немає звіту — не показано', not Ev.ReportPresent);
-  Check('немає звіту — не свіжий', not Ev.ReportFresh);
+  Check('немає звіту - не показано', not Ev.ReportPresent);
+  Check('немає звіту - не свіжий', not Ev.ReportFresh);
 
   Hw.Report := hrsStale;
   InstallerAppEvidenceFromHw(Hw, Ev);
-  Check('застарілий звіт — показано', Ev.ReportPresent);
-  Check('застарілий звіт — не свіжий', not Ev.ReportFresh);
+  Check('застарілий звіт - показано', Ev.ReportPresent);
+  Check('застарілий звіт - не свіжий', not Ev.ReportFresh);
 
   Hw.Report := hrsFresh;
   InstallerAppEvidenceFromHw(Hw, Ev);
-  Check('свіжий звіт — показано', Ev.ReportPresent);
-  Check('свіжий звіт — свіжий', Ev.ReportFresh);
+  Check('свіжий звіт - показано', Ev.ReportPresent);
+  Check('свіжий звіт - свіжий', Ev.ReportFresh);
 end;
 
 procedure TestReportFields;
@@ -80,7 +81,7 @@ var
   Hw: THwSnapshot;
   Ev: TInstallerEvidence;
 begin
-  { Профіль не обрано — жодних інших станів. }
+  { Профіль не обрано - жодних інших станів. }
   Hw := FreshSnap;
   Hw.Report := hrsFresh;
   InstallerAppEvidenceFromHw(Hw, Ev);
@@ -116,7 +117,7 @@ var
   Hw: THwSnapshot;
   Ev: TInstallerEvidence;
 begin
-  { Диск не обрано — ідентичність не захоплено, план недоступний. }
+  { Диск не обрано - ідентичність не захоплено, план недоступний. }
   Hw := FreshSnap;
   Hw.Report := hrsFresh;
   InstallerAppEvidenceFromHw(Hw, Ev);
@@ -144,6 +145,9 @@ var
   I: Integer;
 
 begin
+  { Внутрішній текст - UTF-8 (літерали CP65001); локаль ранера дає CP_NONE. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   WantSelftest := False;
   for I := 1 to ParamCount do
     if ParamStr(I) = '--selftest' then

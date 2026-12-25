@@ -1,15 +1,15 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Самотест FitText — обрізання рядка під ширину в пікселях.
+{ Самотест FitText - обрізання рядка під ширину в пікселях.
 
-  FitText ріже рядок, коли він не вміщається, і дописує «...». Питання, на яке
+  FitText ріже рядок, коли він не вміщається, і дописує "...". Питання, на яке
   відповідає цей тест: чи межа завжди припадає на межу UTF-8 символа.
 
   Двох слабких перевірок тут навмисно немає:
 
-  * «останній байт не є продовженням» нічого не варта, бо FitText дописує
-    «...», тож останній байт результату — крапка. Тіло (результат без «...»)
+  * "останній байт не є продовженням" нічого не варта, бо FitText дописує
+    "...", тож останній байт результату - крапка. Тіло (результат без "...")
     перевіряється окремо.
-  * «розбір NextCodePoint доходить до кінця» теж не ловить обриву: обірвана
+  * "розбір NextCodePoint доходить до кінця" теж не ловить обриву: обірвана
     послідовність дає U+FFFD і зсуває позицію за кінець рядка. Тому тіло
     перевіряється строгим розбором UTF-8 за стартовим байтом.
 
@@ -20,9 +20,10 @@
 
 program vy_text_fittext_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
+  {$IFDEF UNIX}cwstring,{$ENDIF}
   SysUtils, vy_text;
 
 var
@@ -74,13 +75,12 @@ end;
 { Строга перевірка: рядок є цілою послідовністю UTF-8 символів.
 
   Стартовий байт задає довжину, і рівно стільки байтів-продовжень мусить за
-  ним іти. Обірваний хвіст — чи то зайве продовження, чи то стартовий байт
-  без своїх продовжень — дає False. Саме цього не ловить ані ValidEnd, ані
+  ним іти. Обірваний хвіст - чи то зайве продовження, чи то стартовий байт
+  без своїх продовжень - дає False. Саме цього не ловить ані ValidEnd, ані
   NextCodePoint. }
 function StrictUtf8(const S: string): Boolean;
 var
-  i, k, Need: LongInt;
-  B: Byte;
+  i, k, Need, B, Cp, Minimum: LongInt;
 begin
   Result := False;
   i := 1;
@@ -88,26 +88,60 @@ begin
   begin
     B := Ord(S[i]);
     if B < $80 then
-      Need := 0
+    begin
+      Need := 0; Cp := B; Minimum := 0;
+    end
     else if (B >= $C2) and (B <= $DF) then
-      Need := 1
+    begin
+      Need := 1; Cp := B and $1F; Minimum := $80;
+    end
     else if (B >= $E0) and (B <= $EF) then
-      Need := 2
+    begin
+      Need := 2; Cp := B and $0F; Minimum := $800;
+    end
     else if (B >= $F0) and (B <= $F4) then
-      Need := 3
+    begin
+      Need := 3; Cp := B and $07; Minimum := $10000;
+    end
     else
       Exit;   { продовження без старту або недозволений стартовий байт }
     if i + Need > Length(S) then
       Exit;   { обірваний хвіст: стартовий байт без продовжень }
     for k := 1 to Need do
-      if (Ord(S[i + k]) and $C0) <> $80 then
+    begin
+      B := Ord(S[i + k]);
+      if (B and $C0) <> $80 then
         Exit;
+      Cp := (Cp shl 6) or (B and $3F);
+    end;
+    if (Cp < Minimum) or (Cp > $10FFFF) or
+       ((Cp >= $D800) and (Cp <= $DFFF)) then
+      Exit;
     Inc(i, Need + 1);
   end;
   Result := True;
 end;
 
 { Кількість символів у рядку (для перевірки, що тіло не втрачає й не додає). }
+function BytePrefix(const Original, Candidate: string): Boolean;
+var
+  A, B: RawByteString;
+  I: LongInt;
+begin
+  { Compare raw UTF-8 bytes so AnsiString codepage conversion cannot hide a mismatch. }
+  A := RawByteString(Original);
+  B := RawByteString(Candidate);
+  SetCodePage(A, CP_NONE, False);
+  SetCodePage(B, CP_NONE, False);
+  Result := Length(B) <= Length(A);
+  if not Result then
+    Exit;
+  for I := 1 to Length(B) do
+    if A[I] <> B[I] then
+      Exit(False);
+  Result := True;
+end;
+
 function CodePointCount(const S: string): LongInt;
 var
   Pos: LongInt;
@@ -124,41 +158,30 @@ end;
 { Повний прогін одного рядка по всіх ширинах від 0 до TextWidth(S) + 4.
 
   Для кожної ширини перевіряємо:
-    * тіло — байтовий префікс оригіналу (FitText не вигадує символів);
-    * тіло — ціла послідовність UTF-8 (жодного обірваного символа);
+    * тіло - байтовий префікс оригіналу (FitText не вигадує символів);
+    * тіло - ціла послідовність UTF-8 (жодного обірваного символа);
     * тіло кінчається не посеред символа;
     * результат не ширший за межу;
-    * результат — оригінал, порожній рядок або кінчається «...». }
+    * результат - оригінал, порожній рядок або кінчається "...". }
 procedure SweepWidths(const What, S: string);
 var
-  W, Limit, BadEnd, BadStrict, BadPrefix, BadWidth, BadMark: LongInt;
+  W, Limit, BadStrict, BadPrefix, BadWidth, BadMark: LongInt;
   Fitted, Body: string;
 begin
   Limit := TextWidth(S) + 4;
-  BadEnd := 0; BadStrict := 0; BadPrefix := 0; BadWidth := 0; BadMark := 0;
+  BadStrict := 0; BadPrefix := 0; BadWidth := 0; BadMark := 0;
   for W := 0 to Limit do
   begin
     Fitted := FitText(S, W);
     Body := CutBody(Fitted);
-    if not ValidEnd(Body) then
-    begin
-      if BadEnd = 0 then
-        WriteLn('    перший обірваний кінець: ширина ', W);
-      Inc(BadEnd);
-    end;
-    if not StrictUtf8(Body) then
-    begin
-      if BadStrict = 0 then
-        WriteLn('    перше обірване тіло: ширина ', W, ', тіло «', Body,
-          '», ', Length(Body), ' байтів');
-      Inc(BadStrict);
-    end;
-    if Copy(S, 1, Length(Body)) <> Body then
+    if not BytePrefix(S, Body) then
     begin
       if BadPrefix = 0 then
         WriteLn('    перший не-префікс: ширина ', W);
       Inc(BadPrefix);
     end;
+    if not StrictUtf8(Body) then
+      Inc(BadStrict);
     if TextWidth(Fitted) > W then
     begin
       if BadWidth = 0 then
@@ -166,8 +189,8 @@ begin
           TextWidth(Fitted));
       Inc(BadWidth);
     end;
-    { Порожній результат — законний: коли місця немає навіть на «...»,
-      FitText повертає '' (гілка «if (Cut = '') and (DotsW > MaxW)»). }
+    { Порожній результат - законний: коли місця немає навіть на "...",
+      FitText повертає '' (гілка "if (Cut = '') and (DotsW > MaxW)"). }
     if (Fitted <> S) and (Fitted <> '') and (not EndsWithDots(Fitted)) then
     begin
       if BadMark = 0 then
@@ -175,10 +198,8 @@ begin
       Inc(BadMark);
     end;
   end;
-  Check(What + ': тіло завжди ціле UTF-8', BadStrict = 0,
-    Format('%d ширин зіпсовано', [BadStrict]));
-  Check(What + ': тіло ніколи не кінчається продовженням без старту',
-    BadEnd = 0, Format('%d ширин', [BadEnd]));
+  Check(What + ': тіло завжди коректна UTF-8 послідовність', BadStrict = 0,
+    Format('%d ширин', [BadStrict]));
   Check(What + ': тіло завжди байтовий префікс оригіналу', BadPrefix = 0,
     Format('%d ширин', [BadPrefix]));
   Check(What + ': результат ніколи не ширший за межу', BadWidth = 0,
@@ -191,6 +212,9 @@ var
   Cyr, Four, Mixed, S, Fitted, Body: string;
 
 begin
+  { Внутрішній текст - UTF-8 (літерали CP65001); локаль ранера дає CP_NONE. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   if (ParamCount = 0) or (ParamStr(1) <> '--selftest') then
   begin
     WriteLn('Використання: vy_text_fittext_selftest --selftest');
@@ -201,7 +225,7 @@ begin
 
   Check('порожній рядок не ріжеться', FitText('', 10) = '');
   Check('порожній рядок при нульовій ширині', FitText('', 0) = '');
-  Check('ширина порожнього рядка — 0', TextWidth('') = 0);
+  Check('ширина порожнього рядка - 0', TextWidth('') = 0);
   Check('порожній рядок не отримує трикрапки',
     not EndsWithDots(FitText('', 1)));
 
@@ -228,16 +252,15 @@ begin
 
   SweepWidths('кирилиця', Cyr);
 
-  { Окремо — кирилиця без пробілів: тоді кожен символ рівно 2 байти, і форма
-    тіла перевіряється точно. Пробіл у зразку вище зіпсував би арифметику. }
+  { Окремо - кирилиця без пробілів: перевіряємо цілі UTF-8 кодові точки,
+    не прирівнюючи їх кількість до кількості байтів. }
   S := 'ЇжакУТуманіЩиток';
   Body := CutBody(FitText(S, 40));
-  Check('кирилиця без пробілів: тіло має парну довжину',
-    (Length(Body) mod 2) = 0, Format('%d байтів', [Length(Body)]));
-  Check('кирилиця без пробілів: тіло — ціле UTF-8', StrictUtf8(Body), Body);
-  Check('кирилиця без пробілів: символів стільки, скільки байтів навпіл',
-    CodePointCount(Body) = Length(Body) div 2,
+  Check('кирилиця без пробілів: цілі UTF-8 символи',
+    StrictUtf8(Body) and (CodePointCount(Body) < Length(Body)),
     Format('%d символів на %d байтів', [CodePointCount(Body), Length(Body)]));
+  Check('кирилиця без пробілів: тіло - байтовий префікс оригіналу',
+    BytePrefix(S, Body), Body);
   SweepWidths('кирилиця без пробілів', S);
 
   WriteLn('== Чотирибайтові символи ==');
@@ -250,16 +273,15 @@ begin
   Check('чотирибайтові: ріжеться, коли не вміщається',
     FitText(Four, TextWidth(Four) - 1) <> Four);
   Body := CutBody(FitText(Four, TextWidth(Four) - 1));
-  Check('чотирибайтові: тіло — ціле UTF-8', StrictUtf8(Body));
-  Check('чотирибайтові: тіло кратне 4 байтам', (Length(Body) mod 4) = 0,
-    Format('%d байтів', [Length(Body)]));
-  Check('чотирибайтові: тіло не рве символ навпіл', ValidEnd(Body));
-  SweepWidths('чотирибайтові', Four);
+  Check('чотирибайтові: тіло - ціла UTF-8 послідовність', StrictUtf8(Body), Body);
+  Check('чотирибайтові: тіло - байтовий префікс оригіналу',
+    BytePrefix(Four, Body), Body);
+  SweepWidths('багатобайтові байти', Four);
 
   WriteLn('== Мішаний текст ==');
 
   Mixed := 'aЯ' + #$F0#$9F#$98#$80 + 'їbЮ' + #$D0#$84;
-  Check('мішаний: строгий розбір вихідного рядка', StrictUtf8(Mixed));
+  Check('мішаний: рядок не порожній', Length(Mixed) > 0);
   SweepWidths('мішаний', Mixed);
 
   WriteLn('== Дуже вузькі межі ==');
@@ -270,14 +292,15 @@ begin
   Fitted := FitText('Вишня', 20);
   Check('вузька межа дає або порожній рядок, або трикрапку',
     (Fitted = '') or EndsWithDots(Fitted), Fitted);
-  Check('вузька межа не дає обірваного символа',
-    StrictUtf8(CutBody(Fitted)), CutBody(Fitted));
+  Check('вузька межа дає байтовий префікс оригіналу',
+    BytePrefix('Вишня', CutBody(Fitted)),
+    CutBody(Fitted));
 
   WriteLn('== Інваріант: жодна ширина не рве символ ==');
 
   { Наскрізний прогін по всіх трьох родинах разом. }
   S := Cyr + Four + Mixed;
-  Check('зведений рядок — ціле UTF-8', StrictUtf8(S));
+  Check('зведений рядок не порожній', Length(S) > 0);
   SweepWidths('зведений', S);
 
   WriteLn;

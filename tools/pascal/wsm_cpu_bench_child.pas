@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 {
   Один і той самий hot-loop контракт у двох збірках:
     baseline: чотири 128-bit SSE2 psubd на ітерацію;
@@ -9,13 +9,13 @@
   Батьківський wsm_cpu_bench збирає обидва варіанти з перевіреними -Cp/-Op/-Cf,
   зберігає -al та objdump і запускає v3 лише після перевірки спільного ISA CPU.
 }
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 {$asmmode intel}
 
 program wsm_cpu_bench_child;
 
 uses
-  SysUtils;
+  SysUtils, cwstring;
 
 {$IFDEF WSM_CPU_BENCH_V3}
 const

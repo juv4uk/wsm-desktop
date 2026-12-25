@@ -6,7 +6,7 @@
 ;; У GNU/Linux звичайний \`guix system vm' використовує пряме завантаження ядра
 ;; і не перевіряє оголошений bootloader. Для повного BIOS/GRUB-шляху застосовуйте
 ;; \`guix system vm --full-boot' у відокремленій BIOS/SeaBIOS VM.
-;; \`guix system image --image-type=qcow2' — окрема операція генерації образу.
+;; \`guix system image --image-type=qcow2' - окрема операція генерації образу.
 ;; Для UEFI потрібні grub-efi-bootloader, ESP у /boot/efi та GPT.
 ;; Деталі й зафіксовані межі перевірки див. у systems/README.md.
 

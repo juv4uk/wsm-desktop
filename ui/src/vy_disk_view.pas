@@ -1,6 +1,6 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  Вікно «Диски»: стан і текст перегляду сектора. Логіка окремо від вікна (ADR 0035): вікно
+  Вікно "Диски": стан і текст перегляду сектора. Логіка окремо від вікна (ADR 0035): вікно
   (vy_diski) лише викликає ці дії й малює рядки, самотест викликає те саме.
 
   Що показує: вибраний диск, номер сектора, половину сектора (256 байтів, 16 рядків по 16 байтів)
@@ -10,7 +10,7 @@
 }
 unit vy_disk_view;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -26,7 +26,7 @@ const
 
 { Початковий стан: перший диск, сектор 0, перша половина. Читає диск. }
 procedure DiskViewReset;
-{ Читає сектор знову (кнопка «Оновити»). }
+{ Читає сектор знову (кнопка "Оновити"). }
 procedure DiskViewReload;
 procedure DiskViewNextDisk;
 { Зсув на Delta секторів, без виходу за межі диска. }
@@ -47,6 +47,8 @@ procedure DiskViewClearInput;
 procedure DiskViewEnter;
 
 function DiskViewHasDisk: Boolean;
+{ Чи набирають зараз номер сектора. }
+function DiskViewHasInput: Boolean;
 function DiskViewDiskIndex: LongInt;
 function DiskViewSectorNumber: QWord;
 function DiskViewHalfIndex: LongInt;
@@ -74,7 +76,7 @@ var
   Notice: LongInt = OsDiskOk;   { разова примітка (сектор за межами), не збій читання }
   Input: string[DiskViewInputMax] = '';
 
-{ Обмежений рядок для коротких числових підписів. Іменований тип —
+{ Обмежений рядок для коротких числових підписів. Іменований тип -
   бо FPC не дозволяє string[N] безпосередньо в типі повернення. }
 type
   TDiskNum = string[31];
@@ -166,6 +168,10 @@ end;
 
 procedure DiskViewReload;
 begin
+  { Повторне читання — це новий запит: разова примітка («сектор за межами»)
+    стосувалася попереднього, і тримати її далі означало б показувати відмову
+    там, де сектор уже прочитано. }
+  Notice := OsDiskOk;
   Load;
 end;
 
@@ -200,20 +206,20 @@ end;
 procedure DiskViewMoveSector(Delta: Int64);
 var
   N: QWord;
-  New: QWord;
+  NextLba: QWord;
 begin
   N := SectorsOfDisk;
   if N = 0 then
     Exit;
   if Delta >= 0 then
   begin
-    if QWord(Delta) >= N - Lba then New := N - 1 else New := Lba + QWord(Delta);
+    if QWord(Delta) >= N - Lba then NextLba := N - 1 else NextLba := Lba + QWord(Delta);
   end
   else
   begin
-    if QWord(-Delta) >= Lba then New := 0 else New := Lba - QWord(-Delta);
+    if QWord(-Delta) >= Lba then NextLba := 0 else NextLba := Lba - QWord(-Delta);
   end;
-  Select(Disk, New, Half);
+  Select(Disk, NextLba, Half);
 end;
 
 procedure DiskViewFirst;
@@ -307,6 +313,11 @@ begin
   DiskViewGoto(V);
 end;
 
+function DiskViewHasInput: Boolean;
+begin
+  Result := Input <> '';
+end;
+
 function DiskViewDiskIndex: LongInt;
 begin
   Result := Disk;
@@ -324,7 +335,16 @@ end;
 
 function DiskViewStatus: LongInt;
 begin
-  if Status <> OsDiskOk then Result := Status else Result := Notice;
+  { «Сектор за межами диска» — відповідь на щойно зроблений запит, і вона не
+    робить жодного читання. Тому вона старша за Status: інакше попередній збій
+    читання ховає її під «Диск не прочитався; байтів нема», і людина бачить
+    збій там, де вікно насправді відмовило (K6 NVMe, вікно «Диски»). }
+  if Notice = OsDiskRange then
+    Result := OsDiskRange
+  else if Status <> OsDiskOk then
+    Result := Status
+  else
+    Result := Notice;
 end;
 
 function StatusText(Code: LongInt): string;
@@ -377,7 +397,7 @@ begin
       0: Result := 'Дисків для читання нема';
       1: Result := 'Читання дає лише ядро у віртуальній машині.';
       2: Result := 'На фізичній машині ядро лише оглядає регістри:';
-      3: Result := 'див. рядки про диски на сторінці «Система».';
+      3: Result := 'див. рядки про диски на сторінці "Система".';
     end;
     Exit;
   end;
@@ -390,7 +410,7 @@ begin
     1: Result := 'Сектор ' + U64(Lba) + ' з ' + U64(Sectors) + ', байти ' +
          Hex(Half * 256, 4) + '-' + Hex(Half * 256 + 255, 4);
     2: if Input <> '' then Result := 'Перейти до сектора: ' + Input + '_'
-       else Result := 'Цифри й Enter: перейти до сектора';
+       else Result := 'Цифри й Enter: перейти до сектора. Enter без цифр: файли';
     3: Result := StatusText(DiskViewStatus);
     DiskViewFirstByteRow..DiskViewFirstByteRow + DiskViewByteRows - 1:
       if Status = OsDiskOk then Result := ByteRow(Row - DiskViewFirstByteRow);

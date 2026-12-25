@@ -1,12 +1,12 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 { Самотест wsm_sha256: відомі вектори FIPS 180-4, збіг з bazar_sha256 на всіх довжинах
   0..300 і навколо меж, інкрементальність (різні розбиття дають той самий хеш). }
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 program wsm_sha256_selftest;
 
 uses
-  SysUtils, Classes, wsm_sha256, bazar_sha256;
+  SysUtils, Classes, wsm_sha256, bazar_sha256, cwstring;
 
 var
   Total, Failed: LongInt;

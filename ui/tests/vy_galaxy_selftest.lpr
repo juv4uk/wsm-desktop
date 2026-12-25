@@ -1,9 +1,9 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  Самоперевірка фону «галактика» (ui/src/vy_galaxy.pas).
+  Самоперевірка фону "галактика" (ui/src/vy_galaxy.pas).
 
   Модуль малює стіл без картинок: яскравість точки виводиться з
-  положення в галактиці, а видимість — з рівня Z і впорядкованого
+  положення в галактиці, а видимість - з рівня Z і впорядкованого
   дизерингу Байєра. Помилка тут не валить збірку, вона просто тихо
   показує неправильне небо.
 
@@ -18,7 +18,7 @@
 
 program vy_galaxy_selftest;
 
-{$mode objfpc}{$H+}{$codepage UTF8}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   {$ifdef unix}cwstring,{$endif}
@@ -150,6 +150,9 @@ begin
 end;
 
 begin
+  { Внутрішній текст - UTF-8 (літерали CP65001); локаль ранера дає CP_NONE. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   WriteLn('vy_galaxy: самоперевірка');
   TestBgApply;
   TestFog;

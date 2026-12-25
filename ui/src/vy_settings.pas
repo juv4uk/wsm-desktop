@@ -2,7 +2,7 @@
 {
   Налаштування системи: читання, запис, формат (ADR 0018).
 
-  Файл це стан служби Вишні: `/var/lib/vyshnia/settings.conf` (клас «Стан служб» у
+  Файл це стан служби Вишні: `/var/lib/vyshnia/settings.conf` (клас "Стан служб" у
   STATELESS-CONFIGURATION.md). Відкат покоління його не повертає; скинути налаштування означає
   видалити файл. Формат: рядки `ключ=значення`, `#` коментар, невідомі ключі ігноруються, щоб
   новіша система не ламала старіший файл. Запис атомарний: тимчасовий файл у тому ж каталозі,
@@ -10,7 +10,7 @@
 }
 unit vy_settings;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -26,7 +26,9 @@ type
     Screen: TScreenCfg;
     KeyDelay, KeyRate: LongInt;
     MouseDouble, MouseSpeed: LongInt;
+    MouseCaptured: LongInt;                              { 0 вільна, 1 захоплена }
     ClockFmt: LongInt;
+    ClockZone: LongInt;                                  { номер у ClockZoneNames; 0 = Київ }
     DockShow, DockInfo, DockLayout: LongInt;            { док: видимість, місце годинника, розкладка }
     DeskBg, DeskNeg, Seed: LongInt;
     Access: TAccessProfile;                              { доступ агента (MCP) }
@@ -78,7 +80,9 @@ begin
   P.KeyRate := RepRateSel;
   P.MouseDouble := DblSel;
   P.MouseSpeed := PtrSel;
+  P.MouseCaptured := PtrCaptured;
   P.ClockFmt := vy_clock.ClockFmt;
+  P.ClockZone := vy_clock.ClockZone;
   P.DockShow := vy_dock.DockShow;
   P.DockInfo := vy_dock.DockInfo;
   P.DockLayout := Ord(vy_dock.DockLayoutShow);
@@ -110,7 +114,9 @@ begin
   ScreenCfg := P.Screen;
   RepApply(P.KeyDelay, P.KeyRate);
   MouseApply(P.MouseDouble, P.MouseSpeed);
+  PtrCaptured := P.MouseCaptured;
   ClockApply(P.ClockFmt);
+  ClockZoneApply(P.ClockZone);
   DockApply(P.DockShow, P.DockInfo, P.DockLayout);
   BgApply(P.DeskBg, P.DeskNeg = 1);
   SeedApply(P.Seed);
@@ -141,7 +147,9 @@ begin
     'keyboard.rate=' + IntToStr(Cfg.KeyRate) + LineEnding +
     'mouse.double=' + IntToStr(Cfg.MouseDouble) + LineEnding +
     'mouse.speed=' + IntToStr(Cfg.MouseSpeed) + LineEnding +
+    'mouse.captured=' + IntToStr(Cfg.MouseCaptured) + LineEnding +
     'clock.format=' + IntToStr(Cfg.ClockFmt) + LineEnding +
+    'clock.zone=' + IntToStr(Cfg.ClockZone) + LineEnding +
     'dock.show=' + IntToStr(Cfg.DockShow) + LineEnding +
     'dock.info=' + IntToStr(Cfg.DockInfo) + LineEnding +
     'dock.layout=' + IntToStr(Cfg.DockLayout) + LineEnding +
@@ -180,7 +188,7 @@ begin
         Continue;
       P := Pos('=', Line);
       if P < 2 then
-        Exit('рядок ' + IntToStr(I + 1) + ': немає знака «=»');
+        Exit('рядок ' + IntToStr(I + 1) + ': немає знака "="');
       Key := Trim(Copy(Line, 1, P - 1));
       Value := Trim(Copy(Line, P + 1, MaxInt));
       if Key = 'version' then
@@ -231,12 +239,26 @@ begin
           Exit('рядок ' + IntToStr(I + 1) + ': mouse.speed поза 0..' + IntToStr(PtrCount - 1));
         Tmp.MouseSpeed := V;
       end
+      else if Key = 'mouse.captured' then
+      begin
+        Val(Value, V, Err);
+        if (Err <> 0) or (V < 0) or (V > 1) then
+          Exit('рядок ' + IntToStr(I + 1) + ': mouse.captured поза 0..1');
+        Tmp.MouseCaptured := V;
+      end
       else if Key = 'clock.format' then
       begin
         Val(Value, V, Err);
         if (Err <> 0) or (V < 0) or (V >= ClockFmtCount) then
           Exit('рядок ' + IntToStr(I + 1) + ': clock.format поза 0..' + IntToStr(ClockFmtCount - 1));
         Tmp.ClockFmt := V;
+      end
+      else if Key = 'clock.zone' then
+      begin
+        Val(Value, V, Err);
+        if (Err <> 0) or (V < 0) or (V >= ClockZoneCount) then
+          Exit('рядок ' + IntToStr(I + 1) + ': clock.zone поза 0..' + IntToStr(ClockZoneCount - 1));
+        Tmp.ClockZone := V;
       end
       else if Key = 'dock.show' then
       begin
@@ -317,7 +339,7 @@ begin
       end
       else if (Key = 'easter.first') or (Key = 'easter.seen') then
       begin
-        { пасхалки не варті відмови читати налаштування: погане значення це «ще не було» }
+        { пасхалки не варті відмови читати налаштування: погане значення це "ще не було" }
         Val(Value, V, Err);
         if (Err <> 0) or (V < 0) then
           V := 0;

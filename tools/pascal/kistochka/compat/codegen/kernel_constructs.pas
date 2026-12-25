@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { Конструкції, на яких стоїть kernel/src: типізовані const, PByte з індексами,
   Inc/Dec для вказівників, const-параметри, AnsiChar, SizeInt. }
-{$mode objfpc}{$H-}
+{$mode fpc}{$CODEPAGE UTF8}{$H-}
 program kernel_constructs;
 const
   Mask: LongWord = $FF;
@@ -15,12 +15,12 @@ var
   N: SizeInt;
 function ReadU32(Q: PByte): LongWord;
 begin
-  Result := LongWord(Q[0]) or (LongWord(Q[1]) shl 8) or (LongWord(Q[2]) shl 16) or
+  ReadU32 := LongWord(Q[0]) or (LongWord(Q[1]) shl 8) or (LongWord(Q[2]) shl 16) or
     (LongWord(Q[3]) shl 24);
 end;
 function Sum(const A: LongInt; B: LongInt): LongInt;
 begin
-  Result := A + B;
+  Sum := A + B;
 end;
 begin
   for I := 0 to 7 do

@@ -4,17 +4,17 @@
   Запускає сусідній wsm-install і перевіряє, що він НЕ падає
   необробленим винятком і не вдає успіх, коли працювати нічим.
 
-  Саме ці два дефекти були: без аргументів — EProcess, а відсутній
+  Саме ці два дефекти були: без аргументів - EProcess, а відсутній
   сусідній інструмент давав код 0.
 
   Використання: wsm-install-selftest [шлях до wsm-install] }
 
 program wsm_install_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
-  SysUtils, Process;
+  SysUtils, Process, cwstring;
 
 var
   Fails, Checks: LongInt;
@@ -40,7 +40,7 @@ begin
     P.Options := [poUsePipes, poStderrToOutPut, poWaitOnExit];
     try
       P.Execute;
-      { TProcess.ExitStatus на Linux — сирий статус очікування:
+      { TProcess.ExitStatus на Linux - сирий статус очікування:
         код 2 приходить як 512. Беремо старший байт. }
       Code := P.ExitStatus;
       if Code > 255 then
@@ -92,10 +92,10 @@ begin
   Check('і не падає винятком', Ran);
 
   Ran := RunInstall(['--report', '/tmp/x.json', '--disk', ''], C);
-  Check('порожній --disk — код 2', Ran and (C = 2), Format('%d', [C]));
+  Check('порожній --disk - код 2', Ran and (C = 2), Format('%d', [C]));
 
   Ran := RunInstall(['--report', '--disk'], C);
-  Check('прапорець як значення — код 2', Ran and (C = 2), Format('%d', [C]));
+  Check('прапорець як значення - код 2', Ran and (C = 2), Format('%d', [C]));
 
   WriteLn;
   WriteLn(Format('Перевірок: %d, провалів: %d', [Checks, Fails]));

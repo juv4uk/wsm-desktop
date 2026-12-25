@@ -14,7 +14,7 @@
 }
 unit vy_frame;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -32,7 +32,7 @@ type
   end;
 
   { Візерунок 8x8: рядок = Y and 7, старший біт = X and 7 = 0. Прив'язаний до
-    глобальних координат, тому при зсуві вікна візерунок не «пливе». }
+    глобальних координат, тому при зсуві вікна візерунок не "пливе". }
   TPattern = array[0..7] of Byte;
 
 const
@@ -65,7 +65,7 @@ procedure HLine(var F: TFrame; X1, X2, Y: LongInt; Black: Boolean);
 procedure VLine(var F: TFrame; X, Y1, Y2: LongInt; Black: Boolean);
 { Те саме, що FrameSet, але без відсікання по області, лише по межах кадру: для фону, де відсікання вже враховано. }
 procedure FrameSetFast(var F: TFrame; X, Y: LongInt; Black: Boolean);
-{ Лінія між центрами логічних пікселів (X1,Y1) і (X2,Y2): у кадрі ×1 це піксельна пряма,
+{ Лінія між центрами логічних пікселів (X1,Y1) і (X2,Y2): у кадрі x1 це піксельна пряма,
   у великому кадрі тонкий штрих із округлими кінцями. }
 procedure LineF(var F: TFrame; X1, Y1, X2, Y2: LongInt; Black: Boolean);
 { Малює спрайт із рядків: '#' чорний, '.' білий, пробіл прозорий. }

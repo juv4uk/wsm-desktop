@@ -37,7 +37,7 @@
 
   Модуль без SysUtils, Classes і купи. Доступ до заліза через явні callback-и.
 }
-{$mode objfpc}{$H+}{$Q-}{$R-}
+{$mode objfpc}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
 
 unit wsm_nvme;
 
@@ -123,6 +123,20 @@ type
     Model: string[40];
     LastError: TNvmeError;
     LastStatus: LongWord;        { SC/SCT останньої відмови контролера }
+    { Діагностика neBadCompletion: що саме лежало в записі завершення, коли
+      драйвер чекав свій CID. Друкує приймальня, коли відкриття впало цим
+      кодом. Без цих полів чужий запис у черзі неможливо назвати в лозі. }
+    BadDw2: LongWord;            { DW2 запису завершення }
+    BadDw3: LongWord;            { DW3 запису завершення }
+    BadCid: LongWord;            { CID із запису (біти 15:0 DW3) }
+    BadSqid: LongWord;           { SQID із запису (біти 31:16 DW2) }
+    BadWantedCid: LongWord;      { який CID чекав драйвер }
+    BadWantedSqid: LongWord;     { яку чергу чекав драйвер }
+    { Записи завершень, що вже лежали в черзі до першої нашої команди в ній:
+      слід попередньої сесії або попереднього власника контролера. Друкує
+      приймальня; 0 означає, що черга починалася з чистого аркуша. }
+    StaleCq: LongWord;           { скільки записів прибрано на межі сесії }
+    StaleDw3: LongWord;          { DW3 останнього прибраного запису }
     SqTail: array[0..1] of LongWord;
     CqHead: array[0..1] of LongWord;
     Phase: array[0..1] of LongWord;
@@ -355,6 +369,51 @@ begin
   Result := D.MemPhys + QWord(Page) * WSM_NVME_PAGE;
 end;
 
+{ Прибрати записи завершень, що дісталися цій сесії від попередньої.
+
+  Викликається лише на межі сесії: у черзі Q ще немає жодної нашої команди, тож
+  контролер не має права тримати в ній записи завершень. Запис із нашою фазою,
+  що вже лежить у черзі, не може бути відповіддю на нашу команду — він від
+  попередньої сесії або від попереднього власника контролера (у QEMU 8.2
+  nvme_ctrl_reset не скасовує вже відправлені запити, і запізніле завершення
+  сідає в слот 0 нової черги з новою фазою).
+
+  Пам'ять черги наша, тож приводимо її до початкового стану — рівно те, що
+  зробив би контролер, який поважає скидання. Перевірку CID/SQID це не
+  послаблює: чуже завершення під час опитування далі дає neBadCompletion, а
+  справжня відмова пристрою — neCommandTimeout. }
+procedure ClearStaleCq(var D: TNvmeDisk; Q: LongWord);
+var
+  Cq, E: PByte;
+  I, Dw3: LongWord;
+  Found: Boolean;
+begin
+  { Обидва виклики стаються до першої команди в черзі, коли Phase = 1. Із
+    Phase = 0 порожні слоти теж збіглися б із фазою, і драйвер «прибрав» би
+    чотири неіснуючі записи — тому перевіряємо, а не припускаємо. }
+  if D.Phase[Q] <> 1 then
+    Exit;
+  Cq := CqPtr(D, Q);
+  Found := False;
+  for I := 0 to WSM_NVME_QDEPTH - 1 do
+  begin
+    E := Cq + I * CQ_ENTRY;
+    Dw3 := Get32(E, 12);
+    if ((Dw3 shr 16) and 1) = D.Phase[Q] then
+    begin
+      D.StaleDw3 := Dw3;
+      Inc(D.StaleCq);
+      Found := True;
+    end;
+  end;
+  if Found then
+  begin
+    FillChar(Cq^, WSM_NVME_PAGE, 0);
+    if D.Ctrl <> nil then
+      Fence(D.Ctrl^);
+  end;
+end;
+
 function Doorbell(const D: TNvmeDisk; Q: LongWord; IsCq: Boolean): LongWord;
 var
   Idx: LongWord;
@@ -461,6 +520,14 @@ begin
   end;
   if ((Dw3 and $FFFF) <> Cid) or ((Dw2 shr 16) <> Q) then
   begin
+    { Запам'ятати чужий запис, щоб приймальня могла його назвати. Поведінка
+      не змінюється: це й далі відмова neBadCompletion. }
+    D.BadDw2 := Dw2;
+    D.BadDw3 := Dw3;
+    D.BadCid := Dw3 and $FFFF;
+    D.BadSqid := Dw2 shr 16;
+    D.BadWantedCid := Cid;
+    D.BadWantedSqid := Q;
     Error := neBadCompletion;
     Exit;
   end;
@@ -642,11 +709,14 @@ begin
     Error := neQueueTooSmall;
     Exit;
   end;
-  FillChar(Mem^, WSM_NVME_DMA_BYTES, 0);
 
   { 1. Тихий контролер: EN = 0, RDY = 0. Якщо не вийшло, більше нічого не чіпаємо. }
   if not DisableCtrl(C, Budget, Error) then
     Exit;
+  { Do not touch queue memory until the previous controller session is quiescent. }
+  Fence(C);
+  FillChar(Mem^, WSM_NVME_DMA_BYTES, 0);
+  Fence(C);
   { 2. Усі переривання замасковані: працюємо опитуванням. }
   if not Wr(C, R_INTMS, $FFFFFFFF) then
   begin
@@ -683,7 +753,9 @@ begin
 
   Ident := Mem + PG_IDENT * WSM_NVME_PAGE;
 
-  { 5. Identify Controller (CNS 1). }
+  { 5. Identify Controller (CNS 1). Перед першою командою в адмін-черзі
+    пересвідчимось, що в її черзі завершень не лежить чужий запис. }
+  ClearStaleCq(D, QID_ADMIN);
   FillChar(Ident^, WSM_NVME_PAGE, 0);
   if not Exec(D, QID_ADMIN, OP_ADM_IDENTIFY, 0, PagePhys(D, PG_IDENT), 1, 0, 0, Error) then
     Exit;
@@ -726,6 +798,9 @@ begin
     ((WSM_NVME_QDEPTH - 1) shl 16) or QID_IO, 1 or (QID_IO shl 16), 0, Error) then
     Exit;
   D.IoReady := True;
+  { Те саме для I/O-черги: чужий запис міг сісти в неї, поки контролер
+    перезапускався, і тоді перше читання вікна впало б neBadCompletion. }
+  ClearStaleCq(D, QID_IO);
   Result := True;
 end;
 

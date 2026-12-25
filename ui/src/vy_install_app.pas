@@ -1,16 +1,16 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  Інсталятор як програма столу Вишні (ADR 0017): іконка «Інсталятор» відкриває вікно з кроками.
+  Інсталятор як програма столу Вишні (ADR 0017): іконка "Інсталятор" відкриває вікно з кроками.
 
   Апаратний знімок надходить від host через абстрактний THwProvider. Цей модуль
   не читає /sys і не знає про JSON-парсери: тому той самий UI-код можна зібрати
   у host-програму й у freestanding-ядро. Якщо host не передав provider, інсталятор
-  показує чесний стан «звіт відсутній». Плану й згоди цей модуль не створює.
+  показує чесний стан "звіт відсутній". Плану й згоди цей модуль не створює.
   Сесія одна й статична: адреса її діалогу має лишатися стабільною, доки вікно існує.
 }
 unit vy_install_app;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -35,6 +35,17 @@ procedure InstallerAppEvidenceCurrent(const Hw: THwSnapshot; var Ev: TInstallerE
 { Host володіє provider-ом і має тримати його живим; nil означає, що інвентаризації немає. }
 procedure InstallerAppSetHardwareProvider(Provider: THwProvider);
 
+type
+  { Те саме без об'єкта (для ядра): знімок питають у мить відкриття. }
+  TInstallerHwSource = procedure(out Hw: THwSnapshot);
+  { Host пише образ системи в новий файл і повертає підсумок для людини. }
+  TInstallerImageWriter = function: string;
+
+{ nil: запис образу недоступний, кнопки у вікні нема. }
+procedure InstallerAppSetImageWriter(Writer: TInstallerImageWriter);
+
+procedure InstallerAppSetHardwareSource(Source: TInstallerHwSource);
+
 { Відкриває вікно інсталятора (або виносить наперед, якщо воно вже є). }
 procedure InstallerAppOpen(var Wm: TWm; var Damage: TRegion);
 { Команда меню програми, узята з WmTakeAppCmd; False, якщо вона не для інсталятора. }
@@ -53,11 +64,25 @@ var
   Ready: Boolean = False;
   EvKey: string = '';
   AppHwProvider: THwProvider = nil;
+  AppHwSource: TInstallerHwSource = nil;
   AppPkgSource: TPkgSource = nil;
+  AppImageWriter: TInstallerImageWriter = nil;
+  ImageStatus: string = '';
+
+procedure InstallerAppSetImageWriter(Writer: TInstallerImageWriter);
+begin
+  AppImageWriter := Writer;
+  ImageStatus := '';
+end;
 
 procedure InstallerAppSetHardwareProvider(Provider: THwProvider);
 begin
   AppHwProvider := Provider;
+end;
+
+procedure InstallerAppSetHardwareSource(Source: TInstallerHwSource);
+begin
+  AppHwSource := Source;
 end;
 
 procedure InstallerAppSetPackageSource(Source: TPkgSource);
@@ -105,6 +130,8 @@ procedure InstallerAppEvidenceCurrent(const Hw: THwSnapshot; var Ev: TInstallerE
 begin
   InstallerAppEvidenceFromHw(Hw, Ev);
   InstallerAppEvidenceFromPackages(AppPkgSource, Ev);
+  Ev.ImageAvailable := Assigned(AppImageWriter);
+  Ev.ImageStatus := ImageStatus;
 end;
 
 procedure InstallerAppEvidenceFromPackages(Source: TPkgSource; var Ev: TInstallerEvidence);
@@ -169,10 +196,10 @@ begin
   Result := False;
   if not AppDeclared(AppInstaller) then
   begin
-    if AppAdopt('WSM — Інсталятор', AppInstaller, 7) < 0 then
+    if AppAdopt('WSM - Інсталятор', AppInstaller, 7) < 0 then
       Exit;
   end
-  else if AppTitle(AppInstaller) <> 'WSM — Інсталятор' then
+  else if AppTitle(AppInstaller) <> 'WSM - Інсталятор' then
     Exit;
 
   Registry := AppActionRegistry(AppInstaller);
@@ -297,6 +324,7 @@ end;
 procedure InstallerAppOpen(var Wm: TWm; var Damage: TRegion);
 var
   Evidence: TInstallerEvidence;
+  Hw: THwSnapshot;
 begin
   if not InstallerRegisterActions then
     Exit;
@@ -308,7 +336,13 @@ begin
   end;
   InstallerEvidenceClear(Evidence);
   InstallerShellInit(Sess, Evidence);
-  InstallerShellSetHardwareFromProvider(Sess, AppHwProvider);
+  if Assigned(AppHwSource) then
+  begin
+    AppHwSource(Hw);
+    InstallerShellSetHardware(Sess, Hw);
+  end
+  else
+    InstallerShellSetHardwareFromProvider(Sess, AppHwProvider);
   Ready := InstallerShellAttach(Wm, Sess, AppInstaller, Damage);
   if Ready then
   begin
@@ -359,6 +393,11 @@ begin
     Hw.SelectedDiskIndex := Idx;
     PushEvidenceFor(Wm, Damage, Hw);
     InstallerShellUpdateHardware(Wm, Sess, Hw, Damage);
+  end;
+  if InstallerShellTakeImageRequest(Sess) and Assigned(AppImageWriter) then
+  begin
+    ImageStatus := AppImageWriter();
+    PushEvidence(Wm, Damage, True);
   end;
   PushEvidence(Wm, Damage, False);
   InstallerSyncActions(Wm, Damage);

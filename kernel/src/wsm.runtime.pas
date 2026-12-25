@@ -1,11 +1,11 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
   Запуск секцій initialization усіх модулів у вільностоячому ядрі (без цього рядки,
-  динамічні масиви й класи «Вишні» не працюють) і два символи, яких вимагає system.
+  динамічні масиви й класи ~Вишні~ не працюють) і два символи, яких вимагає system.
 }
 unit wsm.runtime;
 
-{$mode objfpc}{$J-}
+{$mode objfpc}{$J-}{$CODEPAGE UTF8}
 {$asmmode intel}
 
 interface
@@ -21,7 +21,6 @@ var
   { Ці два імені вимагає system із embedded RTL. }
   StackTopMark: Pointer; export name '_stack_top';
 
-{ Сюди веде будь-яка помилка часу виконання: кажемо код і місце, а не мовчимо. }
 { Сюди веде будь-яка помилка часу виконання: кажемо код і місце, а не мовчимо. }
 procedure HaltProc; [public, alias: '_haltproc'];
 begin

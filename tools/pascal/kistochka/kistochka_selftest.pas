@@ -3,7 +3,7 @@
 
 program kistochka_selftest;
 
-{$mode objfpc}{$H-}{$J-}
+{$mode objfpc}{$H-}{$J-}{$CODEPAGE UTF8}
 
 uses
   kistochka_parser, kistochka_lexer, kistochka_ast;
@@ -35,6 +35,21 @@ const
     '  for Count := 0 to 3 do Count := Count + 1;' + #10 +
     '  case Count of 0: Count := 1; 1, 2: Count := 0;' + #10 +
     '  else Count := 3; end;' + #10 +
+    'end.';
+
+  ProductionExpressionAstProgram: PChar =
+    'program ExprAstIntegration;' + #10 +
+    'type TPair = record Value: LongInt; end;' + #10 +
+    'var A, B, C, D: LongInt;' + #10 +
+    '    Arr: array[0..7] of LongInt;' + #10 +
+    '    P: ^TPair;' + #10 +
+    'function Id(X: LongInt): LongInt;' + #10 +
+    'begin Id := X; end;' + #10 +
+    'begin' + #10 +
+    '  A := A + B * C - D;' + #10 +
+    '  A := A - B - C;' + #10 +
+    '  A := Id(Arr[B + 1]) + LongWord($FF);' + #10 +
+    '  if A in [1, 3..5, 7] then A := P^.Value;' + #10 +
     'end.';
 
   UnarySignsProgram: PChar =
@@ -90,6 +105,15 @@ const
     'end;' + #10 +
     'begin end.';
 
+  GoodIntelAsmReverseModifiers: PChar =
+    '{$asmmode intel}' + #10 +
+    'program IntelAsmReverse;' + #10 +
+    'procedure Raw; nostackframe; assembler;' + #10 +
+    'asm' + #10 +
+    '  ret' + #10 +
+    'end;' + #10 +
+    'begin end.';
+
   GoodRoutineModifiers: PChar =
     'program Modifiers;' + #10 +
     'procedure A(X: LongInt); cdecl;' + #10 + 'begin end;' + #10 +
@@ -141,10 +165,28 @@ const
     'program BadAsm; begin asm cli end; end.';
 
   BadIntelAsmModifierWithoutMode: PChar =
-    'program BadAsm; procedure NoMode; assembler; begin end; begin end.';
+    'program BadAsm;' + #10 +
+    'procedure NoMode;' + #10 +
+    'assembler;' + #10 +
+    'begin' + #10 + 'end;' + #10 + 'begin end.';
+
+  BadNostackframeWithoutMode: PChar =
+    'program BadNoStackframe;' + #10 +
+    'procedure NoMode;' + #10 +
+    'nostackframe;' + #10 +
+    'begin' + #10 + 'end;' + #10 + 'begin end.';
+
+  BadAsmModifierSeparator: PChar =
+    '{$asmmode intel}' + #10 +
+    'program BadModifierSeparator;' + #10 +
+    'procedure Raw; assembler nostackframe;' + #10 +
+    'asm' + #10 + '  ret' + #10 + 'end;' + #10 + 'begin end.';
 
   BadIntelAsmMode: PChar =
-    '{$asmmode att} program BadAsmMode; begin end.';
+    '{$asmmode motorola} program BadAsmMode; begin end.';
+
+  BadPointerMathOff: PChar =
+    '{$pointermath off} program BadPointerMath; begin end.';
 
   BadIntelAsmOpcode: PChar =
     '{$asmmode intel} program BadAsmOpcode;' + #10 +
@@ -192,8 +234,15 @@ const
   BadVariableInitializer: PChar =
     'program Bad; var Count: LongInt = ; begin end.';
 
+  GoodFpcMode: PChar =
+    '{$mode fpc} program FpcMode; begin end.';
+  GoodFpcModeSwitches: PChar =
+    '{$mode fpc}{$modeswitch out}{$modeswitch result} program FpcModeSwitches; begin end.';
+
+  LegacyObjFpcMode: PChar =
+    '{$mode objfpc} program ObjFpcMode; begin end.';
   GoodCodepage: PChar =
-    '{$codepage UTF8} program Utf8; { український коментар } begin end.';
+    '{$codepage UTF8} program Utf8; begin end.';
 
   BadCodepage: PChar =
     '{$codepage UTF16} program Bad; begin end.';
@@ -202,7 +251,7 @@ const
     '{$ifdef WSM} program Bad; begin end.';
 
   BadParenthesizedDirective: PChar =
-    '(*$mode objfpc*) program Bad; begin end.';
+    '(*$mode fpc*) program Bad; begin end.';
 
   GoodCharCode: PChar =
     'program Codes; begin Say(#10); Say(#$41); Say(#0); Say(''ab''#13#10''c''); end.';
@@ -221,6 +270,59 @@ const
 
   BadRealDivision: PChar =
     'program Bad; var A, B: LongInt; begin A := B / 2; end.';
+
+  BadTrailingSetComma: PChar =
+    'program BadTrailingSetComma;' + #10 +
+    'var A: LongInt;' + #10 +
+    'begin if A in [1,] then A := 1; end.';
+
+  BadTrailingSetLiteralComma: PChar =
+    'program BadTrailingSetLiteralComma;' + #10 +
+    'var A: LongInt;' + #10 +
+    'begin A := [1,]; end.';
+
+  GoodEmptySetLiteral: PChar =
+    'program GoodEmptySetLiteral;' + #10 +
+    'var A: LongInt;' + #10 +
+    'begin A := []; end.';
+
+  GoodSingleSetLiteral: PChar =
+    'program GoodSingleSetLiteral;' + #10 +
+    'var A: LongInt;' + #10 +
+    'begin A := [1]; end.';
+
+  GoodMultiSetLiteral: PChar =
+    'program GoodMultiSetLiteral;' + #10 +
+    'var A: LongInt;' + #10 +
+    'begin A := [1, 2]; end.';
+
+  GoodRangeSetLiteral: PChar =
+    'program GoodRangeSetLiteral;' + #10 +
+    'var A: LongInt;' + #10 +
+    'begin A := [1, 2..4]; end.';
+
+  GoodEmptySetMembership: PChar =
+    'program GoodEmptySetMembership;' + #10 +
+    'var A: LongInt;' + #10 +
+    'begin if A in [] then A := 1; end.';
+
+  GoodSingleSetMembership: PChar =
+    'program GoodSingleSetMembership;' + #10 +
+    'var A: LongInt;' + #10 +
+    'begin if A in [1] then A := 1; end.';
+
+  GoodMultiSetMembership: PChar =
+    'program GoodMultiSetMembership;' + #10 +
+    'var A: LongInt;' + #10 +
+    'begin if A in [1, 2] then A := 1; end.';
+
+  GoodRangeSetMembership: PChar =
+    'program GoodRangeSetMembership;' + #10 +
+    'var A: LongInt;' + #10 +
+    'begin if A in [1, 2..4] then A := 1; end.';
+
+  BadStatementKind: PChar =
+    'program BadStatement; begin 123; end.';
 
   MaxIntegerProgram: PChar =
     'program MaxInteger; const Value = 18446744073709551615; begin end.';
@@ -363,6 +465,35 @@ begin
   end;
 end;
 
+procedure TestRejectedAt(Name, Text: PChar; Expected: TParseErrorCode;
+  ExpectedOffset, ExpectedLine, ExpectedColumn: LongInt);
+var
+  Error: TParseError;
+begin
+  LoadFixture(Text);
+  if ParseSource(@Fixture[0], FixtureLength, Error) then
+  begin
+    WriteLn('FAIL: ', Name, ' unexpectedly accepted');
+    Inc(Failures);
+    Exit;
+  end;
+  if (Error.Code = Expected) and
+     (Error.Offset = ExpectedOffset) and
+     (Error.Line = ExpectedLine) and
+     (Error.Column = ExpectedColumn) then
+    WriteLn('PASS: ', Name)
+  else
+  begin
+    Write('FAIL: ', Name,
+      ' code=', Ord(Error.Code), ' expected-code=', Ord(Expected),
+      ' offset=', Error.Offset, ' expected-offset=', ExpectedOffset,
+      ' line=', Error.Line, ' expected-line=', ExpectedLine,
+      ' column=', Error.Column, ' expected-column=', ExpectedColumn);
+    WriteLn;
+    Inc(Failures);
+  end;
+end;
+
 procedure TestLexRejected(Name, Text: PChar; Expected: TLexError);
 var
   Error: TParseError;
@@ -415,6 +546,210 @@ begin
   end;
 end;
 
+function AstFirstChild(NodeId: TAstNodeId): TAstNodeId;
+begin
+  Result := KISTOCHKA_AST_NO_NODE;
+  if (NodeId >= 0) and (NodeId < AstArena.Count) then
+    Result := AstArena.Nodes[NodeId].FirstChild;
+end;
+
+function AstNextSibling(NodeId: TAstNodeId): TAstNodeId;
+begin
+  Result := KISTOCHKA_AST_NO_NODE;
+  if (NodeId >= 0) and (NodeId < AstArena.Count) then
+    Result := AstArena.Nodes[NodeId].NextSibling;
+end;
+
+function AstKindIs(NodeId: TAstNodeId; Kind: TAstNodeKind): Boolean;
+begin
+  AstKindIs := (NodeId >= 0) and (NodeId < AstArena.Count) and
+    (AstArena.Nodes[NodeId].Kind = Kind);
+end;
+
+function AstOperatorIs(NodeId: TAstNodeId; Kind: TTokenKind): Boolean;
+begin
+  AstOperatorIs := (NodeId >= 0) and (NodeId < AstArena.Count) and
+    (AstArena.Nodes[NodeId].OperatorCode = Ord(Kind));
+end;
+
+function AstTextIs(NodeId: TAstNodeId; Expected: PChar): Boolean;
+var
+  I, ExpectedLength: LongInt;
+begin
+  AstTextIs := False;
+  if (NodeId < 0) or (NodeId >= AstArena.Count) or (Expected = nil) then
+    Exit;
+  ExpectedLength := 0;
+  while Expected[ExpectedLength] <> #0 do
+    Inc(ExpectedLength);
+  if (AstArena.Nodes[NodeId].StartOffset < 0) or
+     (AstArena.Nodes[NodeId].EndOffset > FixtureLength) or
+     (AstArena.Nodes[NodeId].EndOffset -
+      AstArena.Nodes[NodeId].StartOffset <> ExpectedLength) then
+    Exit;
+  for I := 0 to ExpectedLength - 1 do
+    if Fixture[AstArena.Nodes[NodeId].StartOffset + I] <> Expected[I] then
+      Exit;
+  AstTextIs := True;
+end;
+
+{ Grammar-only parsing leaves token nodes in the wrapper. The complete
+  expression subtree is the direct child spanning the wrapper's full source
+  range; find it by its source span instead of assuming it is the first child. }
+function AstExpressionRoot(WrapperId: TAstNodeId): TAstNodeId;
+var
+  ChildId, BestEnd: TAstNodeId;
+begin
+  Result := KISTOCHKA_AST_NO_NODE;
+  if not AstKindIs(WrapperId, akExpression) then
+    Exit;
+  BestEnd := -1;
+  ChildId := AstFirstChild(WrapperId);
+  while ChildId <> KISTOCHKA_AST_NO_NODE do
+  begin
+    if (AstArena.Nodes[ChildId].StartOffset =
+        AstArena.Nodes[WrapperId].StartOffset) and
+       (AstArena.Nodes[ChildId].EndOffset <=
+        AstArena.Nodes[WrapperId].EndOffset) then
+    begin
+      if AstArena.Nodes[ChildId].EndOffset > BestEnd then
+      begin
+        BestEnd := AstArena.Nodes[ChildId].EndOffset;
+        Result := ChildId;
+      end
+      else if AstArena.Nodes[ChildId].EndOffset = BestEnd then
+      begin
+        Result := KISTOCHKA_AST_NO_NODE;
+        Exit;
+      end;
+    end;
+    ChildId := AstNextSibling(ChildId);
+  end;
+end;
+
+function AstIntegerIs(NodeId: TAstNodeId; Value: QWord): Boolean;
+begin
+  AstIntegerIs := AstKindIs(NodeId, akIntegerLiteral) and
+    (AstArena.Nodes[NodeId].Value = Value);
+end;
+
+function AstChildCount(NodeId: TAstNodeId): LongInt;
+var
+  ChildId: TAstNodeId;
+begin
+  AstChildCount := 0;
+  if (NodeId < 0) or (NodeId >= AstArena.Count) then
+    Exit;
+  ChildId := AstFirstChild(NodeId);
+  while ChildId <> KISTOCHKA_AST_NO_NODE do
+  begin
+    Inc(AstChildCount);
+    ChildId := AstNextSibling(ChildId);
+  end;
+end;
+
+procedure CheckValidSetExpression(Name, Text: PChar);
+var
+  Error: TParseError;
+  RootId: TAstNodeId;
+  Ok: Boolean;
+begin
+  LoadFixture(Text);
+  Ok := ParseSource(@Fixture[0], FixtureLength, Error);
+  if Ok then
+    Write('PASS: ')
+  else
+  begin
+    Write('FAIL: ');
+    Inc(Failures);
+  end;
+  Write(Name);
+  WriteLn(' accepted without AST');
+
+  LoadFixture(Text);
+  Ok := ParseSourceWithAst(@Fixture[0], FixtureLength,
+    AstArena, RootId, Error);
+  if Ok and (RootId <> KISTOCHKA_AST_NO_NODE) and AstValidate(AstArena) then
+    Write('PASS: ')
+  else
+  begin
+    Write('FAIL: ');
+    Inc(Failures);
+  end;
+  Write(Name);
+  WriteLn(' builds a valid AST');
+end;
+
+procedure TestSetMembershipTrailingComma;
+var
+  PlainError, AstError: TParseError;
+  PlainOk, AstOk: Boolean;
+begin
+  LoadFixture(BadTrailingSetComma);
+  PlainOk := ParseSource(@Fixture[0], FixtureLength, PlainError);
+  AstCheck('set membership rejects trailing comma without AST',
+    (not PlainOk) and (PlainError.Code = peUnexpectedToken));
+
+  LoadFixture(BadTrailingSetComma);
+  AstOk := ParseSourceWithAst(@Fixture[0], FixtureLength,
+    AstArena, AstRoot, AstError);
+  AstCheck('set membership rejects trailing comma with AST',
+    (not AstOk) and (AstError.Code = peUnexpectedToken));
+  AstCheck('set membership paths report identical diagnostics',
+    (PlainError.Code = AstError.Code) and
+    (PlainError.LexError = AstError.LexError) and
+    (PlainError.TokenKind = AstError.TokenKind) and
+    (PlainError.Offset = AstError.Offset) and
+    (PlainError.Line = AstError.Line) and
+    (PlainError.Column = AstError.Column));
+  AstCheck('failed set membership parse exposes no partial AST',
+    (AstRoot = KISTOCHKA_AST_NO_NODE) and
+    (AstArena.Count = 0) and AstValidate(AstArena));
+
+  CheckValidSetExpression('empty set membership', GoodEmptySetMembership);
+  CheckValidSetExpression('single-element set membership', GoodSingleSetMembership);
+  CheckValidSetExpression('multi-element set membership', GoodMultiSetMembership);
+  CheckValidSetExpression('range set membership', GoodRangeSetMembership);
+end;
+
+procedure TestSetLiteralTrailingComma;
+var
+  PlainError, AstError: TParseError;
+  PlainOk, AstOk: Boolean;
+begin
+  LoadFixture(BadTrailingSetLiteralComma);
+  PlainOk := ParseSource(@Fixture[0], FixtureLength, PlainError);
+  AstCheck('set literal rejects trailing comma without AST',
+    (not PlainOk) and (PlainError.Code = peUnexpectedToken) and
+    (PlainError.TokenKind = tkRBracket) and
+    (PlainError.Offset = 66) and
+    (PlainError.Line = 3) and (PlainError.Column = 15));
+
+  LoadFixture(BadTrailingSetLiteralComma);
+  AstOk := ParseSourceWithAst(@Fixture[0], FixtureLength,
+    AstArena, AstRoot, AstError);
+  AstCheck('set literal rejects trailing comma with AST',
+    (not AstOk) and (AstError.Code = peUnexpectedToken) and
+    (AstError.TokenKind = tkRBracket) and
+    (AstError.Offset = 66) and (AstError.Line = 3) and
+    (AstError.Column = 15));
+  AstCheck('set literal paths report identical diagnostics',
+    (PlainError.Code = AstError.Code) and
+    (PlainError.LexError = AstError.LexError) and
+    (PlainError.TokenKind = AstError.TokenKind) and
+    (PlainError.Offset = AstError.Offset) and
+    (PlainError.Line = AstError.Line) and
+    (PlainError.Column = AstError.Column));
+  AstCheck('failed set literal parse exposes no partial AST',
+    (AstRoot = KISTOCHKA_AST_NO_NODE) and
+    (AstArena.Count = 0) and AstValidate(AstArena));
+
+  CheckValidSetExpression('empty set literal', GoodEmptySetLiteral);
+  CheckValidSetExpression('single-element set literal', GoodSingleSetLiteral);
+  CheckValidSetExpression('multi-element set literal', GoodMultiSetLiteral);
+  CheckValidSetExpression('range set literal', GoodRangeSetLiteral);
+end;
+
 procedure TestNestingLimit;
 var
   I: LongInt;
@@ -428,6 +763,25 @@ begin
   for I := 1 to 160 do
     AppendFixtureText(')');
   AppendFixtureText('; end.');
+  LoadFixture('program DeepExpression; begin Value := ');
+  for I := 1 to 160 do
+    AppendFixtureText('(');
+  AppendFixtureText('1');
+  for I := 1 to 160 do
+    AppendFixtureText(')');
+  AppendFixtureText('; end.');
+  if (not ParseSourceWithAst(@Fixture[0], FixtureLength,
+       AstArena, AstRoot, Error)) and
+     (Error.Code = peNestingLimit) and
+     (AstRoot = KISTOCHKA_AST_NO_NODE) and (AstArena.Count = 0) then
+    WriteLn('PASS: AST expression nesting limit clears partial tree')
+  else
+  begin
+    Write('FAIL: AST expression nesting limit, code=', Ord(Error.Code));
+    WriteLn;
+    Inc(Failures);
+  end;
+
   if (not ParseSource(@Fixture[0], FixtureLength, Error)) and
      (Error.Code = peNestingLimit) then
     WriteLn('PASS: expression nesting limit')
@@ -486,6 +840,179 @@ begin
     WriteLn;
     Inc(Failures);
   end;
+end;
+
+procedure CheckExpressionDiagnosticParity(Name, Text: PChar);
+var
+  PlainError, AstError: TParseError;
+  PlainOk, AstOk: Boolean;
+begin
+  LoadFixture(Text);
+  PlainOk := ParseSource(@Fixture[0], FixtureLength, PlainError);
+  LoadFixture(Text);
+  AstOk := ParseSourceWithAst(@Fixture[0], FixtureLength,
+    AstArena, AstRoot, AstError);
+  AstCheck(Name,
+    (not PlainOk) and (not AstOk) and
+    (PlainError.Code = AstError.Code) and
+    (PlainError.LexError = AstError.LexError) and
+    (PlainError.TokenKind = AstError.TokenKind) and
+    (PlainError.Offset = AstError.Offset) and
+    (PlainError.Line = AstError.Line) and
+    (PlainError.Column = AstError.Column) and
+    (AstRoot = KISTOCHKA_AST_NO_NODE) and (AstArena.Count = 0));
+end;
+
+procedure TestExpressionDiagnosticParity;
+begin
+  CheckExpressionDiagnosticParity('missing expression preserves syntax-only diagnostic',
+    BadExpression);
+end;
+
+procedure TestProductionExpressionAst;
+var
+  Error: TParseError;
+  I, AssignmentCount, IfId: LongInt;
+  Assignments: array[0..3] of TAstNodeId;
+  AssignmentId, LeftId, WrapperId, RootId: TAstNodeId;
+  PlusId, StarId, InnerMinusId, CallId, CalleeId, IndexId: TAstNodeId;
+  IndexBaseId, IndexExprId, CastId, CastTypeId, CastArgId: TAstNodeId;
+  FieldId, DerefId, FieldBaseId, ConditionId, InId, SetId: TAstNodeId;
+  SetOneId, SetRangeId, SetSevenId, RangeLowId, RangeHighId: TAstNodeId;
+begin
+  LoadFixture(ProductionExpressionAstProgram);
+  AstCheck('production expression fixture builds an AST',
+    ParseSourceWithAst(@Fixture[0], FixtureLength, AstArena, AstRoot, Error));
+  AstCheck('production expression AST validates ownership and spans',
+    AstValidate(AstArena));
+
+  AssignmentCount := 0;
+  IfId := KISTOCHKA_AST_NO_NODE;
+  for I := 0 to AstArena.Count - 1 do
+  begin
+    if AstArena.Nodes[I].Kind = akAssignment then
+    begin
+      LeftId := AstFirstChild(I);
+      if AstTextIs(LeftId, 'A') and (AssignmentCount < 4) then
+      begin
+        Assignments[AssignmentCount] := I;
+        Inc(AssignmentCount);
+      end;
+    end
+    else if AstArena.Nodes[I].Kind = akIfStatement then
+      IfId := I;
+  end;
+  AstCheck('production AST retains four assignments to A',
+    AssignmentCount = 4);
+
+  if AssignmentCount = 4 then
+  begin
+    { A + B * C - D: перевіряємо не наявність операторів, а точне вкладення. }
+    AssignmentId := Assignments[0];
+    LeftId := AstFirstChild(AssignmentId);
+    WrapperId := AstNextSibling(LeftId);
+    AstCheck('production AST: expression wrapper has one tree, no duplicate scan',
+      AstChildCount(WrapperId) = 1);
+    RootId := AstExpressionRoot(WrapperId);
+    PlusId := AstFirstChild(RootId);
+    StarId := AstNextSibling(AstFirstChild(PlusId));
+    AstCheck('production AST: subtraction is the outer precedence root',
+      AstKindIs(WrapperId, akExpression) and
+      AstOperatorIs(RootId, tkMinus));
+    AstCheck('production AST: addition is left child of subtraction',
+      AstKindIs(PlusId, akBinaryExpression) and
+      AstOperatorIs(PlusId, tkPlus));
+    AstCheck('production AST: multiplication binds inside addition',
+      AstKindIs(StarId, akBinaryExpression) and
+      AstOperatorIs(StarId, tkStar));
+    AstCheck('production AST: multiplication operands stay B then C',
+      AstTextIs(AstFirstChild(StarId), 'B') and
+      AstTextIs(AstNextSibling(AstFirstChild(StarId)), 'C'));
+    AstCheck('production AST: final subtraction operand is D',
+      AstTextIs(AstNextSibling(PlusId), 'D'));
+    AstCheck('production AST: addition left operand is A',
+      AstTextIs(AstFirstChild(PlusId), 'A'));
+
+    { A - B - C: ліва асоціативність, не (A - (B - C)). }
+    AssignmentId := Assignments[1];
+    WrapperId := AstNextSibling(AstFirstChild(AssignmentId));
+    RootId := AstExpressionRoot(WrapperId);
+    InnerMinusId := AstFirstChild(RootId);
+    AstCheck('production AST: chained subtraction groups from the left',
+      AstOperatorIs(RootId, tkMinus) and
+      AstKindIs(InnerMinusId, akBinaryExpression) and
+      AstOperatorIs(InnerMinusId, tkMinus));
+    AstCheck('production AST: left subtraction owns A and B',
+      AstTextIs(AstFirstChild(InnerMinusId), 'A') and
+      AstTextIs(AstNextSibling(AstFirstChild(InnerMinusId)), 'B'));
+    AstCheck('production AST: rightmost subtraction operand is C',
+      AstTextIs(AstNextSibling(InnerMinusId), 'C'));
+
+    { Id(Arr[B + 1]) + LongWord($FF): виклики, індекс і cast у правильних місцях. }
+    AssignmentId := Assignments[2];
+    WrapperId := AstNextSibling(AstFirstChild(AssignmentId));
+    RootId := AstExpressionRoot(WrapperId);
+    CallId := AstFirstChild(RootId);
+    CastId := AstNextSibling(CallId);
+    CalleeId := AstFirstChild(CallId);
+    IndexId := AstNextSibling(CalleeId);
+    IndexBaseId := AstFirstChild(IndexId);
+    IndexExprId := AstNextSibling(IndexBaseId);
+    AstCheck('production AST: call and cast are the two addition operands',
+      AstOperatorIs(RootId, tkPlus) and
+      AstKindIs(CallId, akCallExpression) and
+      AstKindIs(CastId, akCallExpression));
+    AstCheck('production AST: call owns callee Id and index argument',
+      AstTextIs(CalleeId, 'Id') and AstKindIs(IndexId, akIndexExpression));
+    AstCheck('production AST: index owns Arr and B + 1',
+      AstTextIs(IndexBaseId, 'Arr') and
+      AstOperatorIs(IndexExprId, tkPlus) and
+      AstTextIs(AstFirstChild(IndexExprId), 'B') and
+      AstIntegerIs(AstNextSibling(AstFirstChild(IndexExprId)), 1));
+    CastTypeId := AstFirstChild(CastId);
+    CastArgId := AstNextSibling(CastTypeId);
+    AstCheck('production AST: LongWord cast keeps its type and $FF value',
+      AstKindIs(CastTypeId, akNamedType) and
+      AstOperatorIs(CastTypeId, tkLongWord) and
+      AstIntegerIs(CastArgId, $FF));
+
+    { A := P^.Value: поле є батьком розіменування, а не втраченим суфіксом. }
+    AssignmentId := Assignments[3];
+    WrapperId := AstNextSibling(AstFirstChild(AssignmentId));
+    RootId := AstExpressionRoot(WrapperId);
+    DerefId := AstFirstChild(RootId);
+    FieldBaseId := AstFirstChild(DerefId);
+    FieldId := AstNextSibling(DerefId);
+    AstCheck('production AST: P^.Value is a field over dereference',
+      AstKindIs(RootId, akFieldExpression) and
+      AstKindIs(DerefId, akDereferenceExpression) and
+      AstTextIs(FieldBaseId, 'P') and AstTextIs(FieldId, 'Value'));
+  end;
+
+  { if A in [1, 3..5, 7]: перевіряємо, що множина живе саме в умові if. }
+  ConditionId := AstFirstChild(IfId);
+  AstCheck('production AST: membership wrapper has one tree only',
+    AstChildCount(ConditionId) = 1);
+  InId := AstExpressionRoot(ConditionId);
+  SetId := AstNextSibling(AstFirstChild(InId));
+  SetOneId := AstFirstChild(SetId);
+  SetRangeId := AstNextSibling(SetOneId);
+  SetSevenId := AstNextSibling(SetRangeId);
+  RangeLowId := AstFirstChild(SetRangeId);
+  RangeHighId := AstNextSibling(RangeLowId);
+  AstCheck('production AST: if condition is membership',
+    AstKindIs(ConditionId, akExpression) and
+    AstOperatorIs(InId, tkIn));
+  AstCheck('production AST: membership set retains its exact container',
+    AstKindIs(SetId, akExpression) and AstOperatorIs(SetId, tkLBracket));
+  AstCheck('production AST: set elements remain ordered 1, 3..5, 7',
+    AstIntegerIs(SetOneId, 1) and
+    AstOperatorIs(SetRangeId, tkRange) and
+    AstIntegerIs(SetSevenId, 7));
+  AstCheck('production AST: set range retains both bounds 3 and 5',
+    AstIntegerIs(RangeLowId, 3) and AstIntegerIs(RangeHighId, 5));
+  AstCheck('production expression integration tree remains valid',
+    AstValidate(AstArena));
 end;
 
 procedure TestProgramAst;
@@ -619,6 +1146,7 @@ begin
       akForStatement: HasFor := True;
       akRepeatStatement: HasRepeat := True;
       akCaseStatement: HasCase := True;
+      else ;
     end;
   end;
 
@@ -717,6 +1245,7 @@ begin
               (Fixture[StartAt + 2] = 'c') and (Fixture[StartAt + 3] = 'k') and
               (Fixture[StartAt + 4] = 'e') and (Fixture[StartAt + 5] = 'd');
           end;
+        else ;
       end;
     end;
   AstCheck('AST preserves the packed array modifier', HasPackedArray);
@@ -841,6 +1370,9 @@ begin
   TestAccepted('empty if and while statements', EmptyStatementsProgram);
   TestAccepted('packed record and packed static array types', PackedTypesProgram);
   TestAccepted('maximum unsigned 64-bit integer', MaxIntegerProgram);
+  TestAccepted('FPC language mode directive is admitted', GoodFpcMode);
+  TestAccepted('FPC out/result modeswitches are admitted explicitly', GoodFpcModeSwitches);
+  TestAccepted('legacy ObjFPC marker is tolerated during compiler migration', LegacyObjFpcMode);
   TestAccepted('UTF-8 source codepage directive is admitted', GoodCodepage);
   TestAccepted('restricted Intel asm with register/immediate operands', GoodIntelAsm);
   TestAccepted('cdecl, stdcall and inline routine modifiers', GoodRoutineModifiers);
@@ -864,8 +1396,14 @@ begin
     BadPackedType, peExpectedType);
   TestRejected('asm keyword requires explicit Intel mode',
     BadIntelAsmKeywordWithoutMode, peForbiddenConstruct);
-  TestRejected('assembler modifiers require explicit Intel mode',
-    BadIntelAsmModifierWithoutMode, peForbiddenConstruct);
+  TestRejectedAt('assembler modifier requires explicit Intel mode',
+    BadIntelAsmModifierWithoutMode, peForbiddenConstruct, 34, 3, 1);
+  TestRejectedAt('nostackframe requires explicit Intel mode',
+    BadNostackframeWithoutMode, peForbiddenConstruct, 43, 3, 1);
+  TestRejectedAt('assembler modifier requires its own semicolon',
+    BadAsmModifierSeparator, peUnexpectedToken, 72, 3, 26);
+  TestAccepted('Intel asm accepts reversed modifier order',
+    GoodIntelAsmReverseModifiers);
   TestRejected('unsupported Intel opcode is rejected', BadIntelAsmOpcode,
     peUnexpectedToken);
   TestAccepted('memory operands are parsed (codegen refuses them)', BadIntelAsmMemory);
@@ -874,6 +1412,7 @@ begin
   TestAccepted('kernel-style unit with initialization and typed const', GoodKernelUnit);
   TestRejected('unsupported source codepage is rejected', BadCodepage, peLexical);
   TestRejected('unsupported assembler mode is rejected', BadIntelAsmMode, peLexical);
+  TestRejected('pointer arithmetic switch-off is rejected', BadPointerMathOff, peLexical);
   TestRejected('routine modifier without semicolon is rejected', BadRoutineModifier, peUnexpectedToken);
   TestRejected('unterminated string is rejected', BadUnterminatedString, peLexical);
   TestRejected('brace compiler directive is rejected', BadDirective, peLexical);
@@ -883,15 +1422,22 @@ begin
   TestAccepted('#N character code is a character literal', GoodCharCode);
   TestRejected('#N above 255 is rejected', BadCharCode, peLexical);
   TestRejected('malformed expression is rejected', BadExpression, peUnexpectedToken);
-  TestRejected('real division is outside integer-only subset', BadRealDivision,
-    peUnexpectedToken);
+  { `/` розбирається як оператор терма; цілочисельний кодогенератор
+    відмовляє його окремо (compat/codegen/refuse_real_division.pas.txt). }
+  TestAccepted('real division parses, codegen refuses it', BadRealDivision);
+  TestRejected('unsupported token in statement position is rejected',
+    BadStatementKind, peExpectedStatement);
   TestLocation;
   TestInvalidSource;
   TestProgramAst;
+  TestProductionExpressionAst;
+  TestExpressionDiagnosticParity;
   TestPackedTypeAst;
   TestVariableInitializerAst;
   TestAssemblerAst;
   TestUnaryAndEmptyStatementAst;
+  TestSetMembershipTrailingComma;
+  TestSetLiteralTrailingComma;
   TestNestingLimit;
 
   if Failures <> 0 then

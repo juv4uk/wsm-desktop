@@ -21,17 +21,15 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: kernel-power-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
-
 jobs:
   power:
     name: ACPI S5 and x86 power-I/O self-test
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Lock runner commands to FPC and shell
+        uses: ./.github/actions/fpc-only-runner
       - name: Install Free Pascal and binutils
         run: |
           set -euo pipefail

@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { Семантичні перевірки доказів обладнання.
 
-  Відповідник частини problems() із wsm_install/profile.py — тієї,
+  Відповідник частини problems() із wsm_install/profile.py - тієї,
   що йде ПІСЛЯ схемної валідації. Тут перевіряється зміст:
 
     - хоч одна функція зі статусом pass (інакше це гіпотеза, не доказ);
@@ -15,10 +15,10 @@
 
 program wsm_profile_problems;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
-  SysUtils, Classes, fpjson, jsonparser;
+  SysUtils, Classes, fpjson, jsonparser, cwstring;
 
 var
   Found: TStringList;

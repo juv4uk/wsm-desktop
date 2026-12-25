@@ -7,7 +7,7 @@
 
 unit wsm_canonical;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -50,7 +50,7 @@ var
   F: Double;
   EPos: LongInt;
 begin
-  { Python розрізняє int і float: 1 → 1, але 1.0 → 1.0 і 1e3 → 1000.0.
+  { Python розрізняє int і float: 1 -> 1, але 1.0 -> 1.0 і 1e3 -> 1000.0.
     Дивимось не на значення, а на те, чи число записане цілим. }
   F := D.AsFloat;
   if (D is TJSONNumber) and (TJSONNumber(D).NumberType = ntInteger) then
@@ -59,7 +59,7 @@ begin
   begin
     Result := FloatToStr(F);
     { Python пише експоненту малими літерами й зі знаком:
-      1E300 → 1e+300, 1E-300 → 1e-300. }
+      1E300 -> 1e+300, 1E-300 -> 1e-300. }
     if Pos('E', Result) > 0 then
     begin
       Result[Pos('E', Result)] := 'e';

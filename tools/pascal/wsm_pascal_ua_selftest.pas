@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 Vyshnia authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 { Самотест української проєкції ALGO -> Free Pascal. }
 
 program wsm_pascal_ua_selftest;
@@ -8,7 +8,7 @@ program wsm_pascal_ua_selftest;
 {$codepage utf8}
 
 uses
-  Classes, SysUtils, wsm_pascal_ua;
+  Classes, SysUtils, wsm_pascal_ua, cwstring;
 
 var
   Failures: LongInt;

@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { cdecl із сімома параметрами: сьомий System V кладе на стек, а Кісточка
-  стекових аргументів не розкладає — отже відмова, а не мовчазна збірка. }
-{$mode objfpc}{$H-}
+  стекових аргументів не розкладає - отже відмова, а не мовчазна збірка. }
+{$mode fpc}{$H-}
 program refuse_cdecl_seven_params;
 
 function Seven(A, B, C, D, E, F, G: LongInt): LongInt; cdecl;

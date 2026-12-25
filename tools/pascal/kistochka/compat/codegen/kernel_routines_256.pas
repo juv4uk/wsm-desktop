@@ -1,13 +1,13 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  256 підпрограм із тілами — рівно межа KISTOCHKA_MAX_ROUTINES.
+  256 підпрограм із тілами - рівно межа KISTOCHKA_MAX_ROUTINES.
 
   Двопрохідна реєстрація (#2444) заводить заголовки в першому проході, а
   другий прохід заповнює ті самі слоти. Перевірка межі стояла на вході й
   відхиляла вже наявний слот як ceTooLarge, тож юніт із рівно 256
   підпрограмами не збирався взагалі.
 }
-{$mode objfpc}{$H-}
+{$mode fpc}{$CODEPAGE UTF8}{$H-}
 program kernel_routines_256;
 
 var

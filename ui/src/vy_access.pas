@@ -1,20 +1,20 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 {
   vy_access: що дозволено агентові на системі (MCP, issue 1251).
 
-  Чиста логіка без файлів і мережі: профіль доступу, рішення «можна чи ні», збереження в
-  налаштуваннях «ключ=значення». Профіль «агент власника» за замовчуванням має ВСЕ; людина
-  звужує його в діалозі «Доступ агентів».
+  Чиста логіка без файлів і мережі: профіль доступу, рішення "можна чи ні", збереження в
+  налаштуваннях "ключ=значення". Профіль "агент власника" за замовчуванням має ВСЕ; людина
+  звужує його в діалозі "Доступ агентів".
 
   Одне залізне правило: доступ змінює лише людина з інтерфейсу. Запит від агента на зміну
-  доступу відхиляється завжди, тож «повний доступ» не дає зняти обмеження, яке людина поклала.
+  доступу відхиляється завжди, тож "повний доступ" не дає зняти обмеження, яке людина поклала.
   Те саме для журналу: інструмента, що вимикає чи стирає журнал, нема.
 
   Права мають ті самі рівні, що в картці пакета (vy_card): none, read, ask, full.
-  ask означає «спитати людину щоразу».
+  ask означає "спитати людину щоразу".
 }
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 unit vy_access;
 
 interface
@@ -28,14 +28,15 @@ type
 
   TAccessProfile = record
     Level: array[TAgentRight] of TAccessLevel;
+    Stopped: Boolean;   { вимикач агента (#1304): не право, а запобіжник }
   end;
 
 const
   AgentRightCount = 8;
 
-{ Профіль «агент власника»: усе дозволено. }
+{ Профіль "агент власника": усе дозволено. }
 procedure AccessFull(out P: TAccessProfile);
-{ Профіль «нічого»: усе заборонено. }
+{ Профіль "нічого": усе заборонено. }
 procedure AccessNone(out P: TAccessProfile);
 function AgentRightName(R: TAgentRight): string;
 function AccessLevelName(L: TAccessLevel): string;
@@ -46,17 +47,20 @@ function AccessDecide(const P: TAccessProfile; R: TAgentRight; Write: Boolean): 
 { Змінити рівень права. Лише з інтерфейсу; від агента завжди False й профіль не міняється. }
 function AccessSet(var P: TAccessProfile; R: TAgentRight; L: TAccessLevel; Source: TAccessSource): Boolean;
 
+{ Зупинити або пустити агента. Рівні прав не чіпає. Лише з інтерфейсу. }
+function AccessStop(var P: TAccessProfile; Stop: Boolean; Source: TAccessSource): Boolean;
+
 { Інструмент MCP -> яке право потрібне й чи це запис. False, якщо інструмента нема (відхиляємо). }
 function ToolRequirement(const Tool: string; out R: TAgentRight; out Write: Boolean): Boolean;
 
-{ Налаштування: рядки «access.agent.ПРАВО=рівень». }
+{ Налаштування: рядки "access.agent.ПРАВО=рівень". }
 function AccessSerialize(const P: TAccessProfile): string;
 { Суворо: невідоме право, невідомий рівень, повтор дають False й не міняють P. Чужі ключі пропускає. }
 function AccessParse(const Text: string; var P: TAccessProfile; out Err: string): Boolean;
 
 var
-  { Чинний профіль системи. Типово «агент власника»: усе дозволено (issue 1251);
-    міняє його лише діалог «Доступ агентів» і файл налаштувань. }
+  { Чинний профіль системи. Типово "агент власника": усе дозволено (issue 1251);
+    міняє його лише діалог "Доступ агентів" і файл налаштувань. }
   AgentProfile: TAccessProfile;
 
 implementation
@@ -66,6 +70,7 @@ const
     ('screen', 'input', 'windows', 'files', 'packages', 'settings', 'services', 'net');
   LevelNames: array[TAccessLevel] of string = ('none', 'read', 'ask', 'full');
   Prefix = 'access.agent.';
+  StopKey = 'stop';
 
 type
   TToolRow = record
@@ -76,8 +81,11 @@ type
 
 const
   { Каталог інструментів v0. Нових інструментів без запису тут не буває. }
-  Tools: array[0..21] of TToolRow = (
+  Tools: array[0..24] of TToolRow = (
     (Name: 'screen.read';        Right: arScreen;   Write: False),
+    (Name: 'screen.text';        Right: arScreen;   Write: False),
+    (Name: 'actions.list';       Right: arWindows;  Write: False),
+    (Name: 'actions.run';        Right: arInput;    Write: True),
     (Name: 'input.key';          Right: arInput;    Write: True),
     (Name: 'input.pointer';      Right: arInput;    Write: True),
     (Name: 'windows.list';       Right: arWindows;  Write: False),
@@ -116,6 +124,7 @@ var
 begin
   for R := Low(TAgentRight) to High(TAgentRight) do
     P.Level[R] := alFull;
+  P.Stopped := False;
 end;
 
 procedure AccessNone(out P: TAccessProfile);
@@ -124,10 +133,13 @@ var
 begin
   for R := Low(TAgentRight) to High(TAgentRight) do
     P.Level[R] := alNone;
+  P.Stopped := False;
 end;
 
 function AccessDecide(const P: TAccessProfile; R: TAgentRight; Write: Boolean): TDecision;
 begin
+  if P.Stopped then
+    Exit(adDeny);
   case P.Level[R] of
     alNone: Result := adDeny;
     alRead: if Write then Result := adDeny else Result := adAllow;
@@ -141,6 +153,13 @@ begin
   Result := Source = asGui;
   if Result then
     P.Level[R] := L;
+end;
+
+function AccessStop(var P: TAccessProfile; Stop: Boolean; Source: TAccessSource): Boolean;
+begin
+  Result := Source = asGui;
+  if Result then
+    P.Stopped := Stop;
 end;
 
 function ToolRequirement(const Tool: string; out R: TAgentRight; out Write: Boolean): Boolean;
@@ -166,6 +185,10 @@ begin
   Result := '';
   for R := Low(TAgentRight) to High(TAgentRight) do
     Result := Result + Prefix + RightNames[R] + '=' + LevelNames[P.Level[R]] + #10;
+  if P.Stopped then
+    Result := Result + Prefix + StopKey + '=on' + #10
+  else
+    Result := Result + Prefix + StopKey + '=off' + #10;
 end;
 
 function FindRight(const Name: string; out R: TAgentRight): Boolean;
@@ -204,7 +227,9 @@ var
   L: TAccessLevel;
   Tmp: TAccessProfile;
   Seen: array[TAgentRight] of Boolean;
+  SeenStop: Boolean;
 begin
+  SeenStop := False;
   Result := False;
   Err := '';
   Tmp := P;
@@ -233,14 +258,25 @@ begin
     end;
     Key := Copy(Line, Length(Prefix) + 1, EqPos - Length(Prefix) - 1);
     Val := Copy(Line, EqPos + 1, Length(Line));
+    if Key = StopKey then
+    begin
+      if SeenStop or ((Val <> 'on') and (Val <> 'off')) then
+      begin
+        Err := 'вимикач агента: очікувалось одне on або off';
+        Exit;
+      end;
+      SeenStop := True;
+      Tmp.Stopped := Val = 'on';
+      Continue;
+    end;
     if not FindRight(Key, R) then
     begin
-      Err := 'невідоме право «' + Key + '»';
+      Err := 'невідоме право "' + Key + '"';
       Exit;
     end;
     if not FindLevel(Val, L) then
     begin
-      Err := 'право ' + Key + ': невідомий рівень «' + Val + '»';
+      Err := 'право ' + Key + ': невідомий рівень "' + Val + '"';
       Exit;
     end;
     if Seen[R] then

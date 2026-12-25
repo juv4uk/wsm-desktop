@@ -1,18 +1,18 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Порт build_plan із wsm_install/plan.py — будівник плану установки.
+{ Порт build_plan із wsm_install/plan.py - будівник плану установки.
 
   Нічого не зондує й не викликає: лише читає звіт про залізо й
-  складає план. Відсутність доказів обладнання — не помилка, а
+  складає план. Відсутність доказів обладнання - не помилка, а
   звичайний стан, доки хтось реально не перевірив машину.
 
   Використання: wsm-build-plan ЗВІТ.json }
 
 program wsm_build_plan;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
-  SysUtils, Classes, fpjson, jsonparser, wsm_canonical, bazar_sha256;
+  SysUtils, Classes, fpjson, jsonparser, wsm_canonical, bazar_sha256, cwstring;
 
 const
   CRITICAL_REQUIRED: array[0..2] of string = ('boot-path', 'primary-display', 'input');
@@ -71,7 +71,7 @@ begin
   try
     Devices := Report.FindPath('devices');
 
-    { Доказів обладнання немає — це звичайний стан, не помилка. }
+    { Доказів обладнання немає - це звичайний стан, не помилка. }
     AddUnique(Warnings, 'no verified hardware profile evidence for this machine; ' +
       'the plan remains diagnostic-only');
 

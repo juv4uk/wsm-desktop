@@ -6,13 +6,13 @@
 }
 unit vy_editor_host;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
 procedure EditorHostBind;
 procedure EditorHostSetCompilerPath(const Path: string);
-{ Підставити Кісточку (для тестів); порожній шлях — звичайний пошук. }
+{ Підставити Кісточку (для тестів); порожній шлях - звичайний пошук. }
 procedure EditorHostSetKistochkaPath(const Path: string);
 
 implementation
@@ -261,7 +261,7 @@ begin
     DeleteFile(BuiltProgramPath(SourcePath));
     if EditorBuildUsesKistochka then
     begin
-      { --diag: помилки у форматі FPC «файл(рядок,стовпець) Error: текст»,
+      { --diag: помилки у форматі FPC "файл(рядок,стовпець) Error: текст",
         тож вони йдуть у ту саму панель діагностик із переходом до рядка. }
       BuildProcess.Parameters.Add('--diag');
       BuildProcess.Parameters.Add('-o');

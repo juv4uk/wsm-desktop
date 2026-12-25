@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{$codepage koi8-u}
+
 program wsm_wasi_files_selftest;
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 uses
   SysUtils, Classes, vy_wasm, vy_wasi, wsm_wasi_files,
   fpwidestring, cpkoi8_u;

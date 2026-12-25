@@ -1,9 +1,10 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 program fb_render_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
+  {$IFDEF UNIX}cwstring,{$ENDIF}
   SysUtils, vy_frame, vy_fb;
 
 procedure Fail(const Message: string);
@@ -395,9 +396,12 @@ begin
 end;
 
 begin
-  CheckPackedFormat('RGB565', 16, 2, 11, 5, 5, 6, 0, 5, $1083, $EF7C);
-  CheckPackedFormat('BGR24', 24, 3, 16, 8, 8, 8, 0, 8, $00101018, $00F2F0E6);
-  CheckPackedFormat('BGRX32', 32, 4, 16, 8, 8, 8, 0, 8, $00101018, $00F2F0E6);
+  { Внутрішній текст - UTF-8 (літерали CP65001); локаль ранера дає CP_NONE. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
+  CheckPackedFormat('RGB565', 16, 2, 11, 5, 5, 6, 0, 5, $0000, $FFFF);
+  CheckPackedFormat('BGR24', 24, 3, 16, 8, 8, 8, 0, 8, $00000000, $00FFFFFF);
+  CheckPackedFormat('BGRX32', 32, 4, 16, 8, 8, 8, 0, 8, $00000000, $00FFFFFF);
   CheckScaledPaddedRender;
   CheckFbModeSupport;
   CheckNearestLinearQuantization;

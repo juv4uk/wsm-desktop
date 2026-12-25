@@ -1,11 +1,11 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Вікно «Диски»: перегляд сектора на підставних дисках. Перевіряє логіку (vy_disk_view), шар ОС
+{ Вікно "Диски": перегляд сектора на підставних дисках. Перевіряє логіку (vy_disk_view), шар ОС
   (vy_os) і саму програму каркаса (vy_diski): меню, клавіші, малювання. Читає лише підставні
   хуки, а не справжні диски. }
 program vy_diski_selftest;
 
-{$mode objfpc}{$H+}
-{$codepage UTF8}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+
 
 uses
   cwstring, SysUtils, Classes, vy_region, vy_frame, vy_cells, vy_events, vy_cmd, vy_core,
@@ -25,7 +25,7 @@ var
   Calls: LongInt;
   LastIndex: LongInt;
   LastLba: QWord;
-  FailLba: QWord = QWord(-1);   { сектор диска 1, на якому драйвер «збоїть» }
+  FailLba: QWord = QWord(-1);   { сектор диска 1, на якому драйвер "збоїть" }
   HookCount: LongInt = 2;
 
 procedure Check(const Name: string; Cond: Boolean);
@@ -137,10 +137,15 @@ var
   N: QWord;
   Line: string;
 begin
+  { Внутрішній текст самотесту - KOI8-U (літерали CP21866). Локаль ранера дає
+    CP_NONE, і текст, зібраний у рантаймі, перекодовувався інакше за літерали.
+    Фіксуємо сторінку явно, щоб підписи меню збігалися побайтово. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   { --- без хуків: нічого не вигадується --- }
   Check('без хуків дисків нема', (OsDiskCount = 0) and (not OsDiskInfo(0, Name, N)));
   FillChar(Data, SizeOf(Data), $AA);
-  Check('без хуків читання відмовляє кодом «вимкнено»', OsDiskRead(0, 0, Data) = OsDiskOff);
+  Check('без хуків читання відмовляє кодом "вимкнено"', OsDiskRead(0, 0, Data) = OsDiskOff);
   Check('відмова не лишає чужих байтів', Data[0] = 0);
   DiskViewReset;
   Check('без дисків вікно пояснює причину',
@@ -238,10 +243,10 @@ begin
   DiskViewDigit(1);
   DiskViewBackspace;
   DiskViewBackspace;
-  Check('Backspace на порожньому не ламає', DiskViewLine(2) = 'Цифри й Enter: перейти до сектора');
+  Check('Backspace на порожньому не ламає', DiskViewLine(2) = 'Цифри й Enter: перейти до сектора. Enter без цифр: файли');
   DiskViewDigit(1);
   DiskViewClearInput;
-  Check('Esc чистить ввід', DiskViewLine(2) = 'Цифри й Enter: перейти до сектора');
+  Check('Esc чистить ввід', DiskViewLine(2) = 'Цифри й Enter: перейти до сектора. Enter без цифр: файли');
   for I := 1 to 30 do
     DiskViewDigit(7);
   Line := DiskViewLine(2);
@@ -268,9 +273,18 @@ begin
   DiskViewMoveSector(5);
   Check('збій: причина в рядку 3', DiskViewLine(3) = 'Диск не прочитався; байтів нема');
   Check('збій: рядків байтів нема', DiskViewLine(DiskViewFirstByteRow) = '');
+  { Відмова діапазону не робить жодного читання, тож вона й мусить бути тим,
+    що бачить людина: інакше попередній збій читання ховає її під «байтів
+    нема» — саме так вікно відповідало на сектор за межею у K6 NVMe. }
+  Check('передумова: збій читання видно', DiskViewStatus = OsDiskFail);
+  DiskViewGoto(Sectors1);
+  Check('відмова діапазону старша за попередній збій читання',
+    (DiskViewStatus = OsDiskRange) and
+    (DiskViewLine(3) = 'Сектор за межами диска'));
+
   FailLba := QWord(-1);
   DiskViewReload;
-  Check('«Прочитати знову» знімає помилку', (DiskViewStatus = OsDiskOk) and
+  Check('"Прочитати знову" знімає помилку', (DiskViewStatus = OsDiskOk) and
     (DiskViewLine(DiskViewFirstByteRow) <> ''));
 
   { --- набір дисків змінився: стан не лишається застарілим --- }
@@ -300,12 +314,12 @@ begin
     (I >= 0) and AppActionAt(P, I, Action) and
     (Action.Source.Kind = askDevice) and
     (Action.Source.Identifier = 'block.disks'));
-  Check('«Сектор 0» вимкнено на нульовому секторі', MenuCmd('Сектор 0') = MiDisabled);
-  Check('«Попередній сектор» вимкнено на нулі', MenuCmd('Попередній сектор') = MiDisabled);
+  Check('"Сектор 0" вимкнено на нульовому секторі', MenuCmd('Сектор 0') = MiDisabled);
+  Check('"Попередній сектор" вимкнено на нулі', MenuCmd('Попередній сектор') = MiDisabled);
   Send(MakeKey(kRight, 0));
   Send(MakeKey(kRight, 0));
   Check('клавіша вправо читає наступні сектори', DiskViewSectorNumber = 2);
-  Check('меню оновлено: «Наступний сектор» ще доступний на половині', MenuCmd('Наступний сектор') <> MiDisabled);
+  Check('меню оновлено: "Наступний сектор" ще доступний на половині', MenuCmd('Наступний сектор') <> MiDisabled);
   Send(MakeKey(kEnd, 0));
   Check('End: останній сектор', DiskViewSectorNumber = Sectors0 - 1);
   Send(MakeKey(kHome, 0));
@@ -319,11 +333,11 @@ begin
   Send(MakeKey(Ord('x'), 0));
   Check('чужі клавіші не змінюють стан', DiskViewSectorNumber = 17);
   Send(MakeKey(Ord('5'), modCtrl));
-  Check('цифра з Ctrl не вводиться', DiskViewLine(2) = 'Цифри й Enter: перейти до сектора');
+  Check('цифра з Ctrl не вводиться', DiskViewLine(2) = 'Цифри й Enter: перейти до сектора. Enter без цифр: файли');
   WmPostAppCmd(Wm, P, CmdAppBase + 0);
   Send(MakeKey(kLayout, 0));
   Send(MakeMouse(evMouseMove, 5, 200));
-  Check('команда меню «Наступний диск» виконується', DiskViewDiskIndex = 0);
+  Check('команда меню "Наступний диск" виконується', DiskViewDiskIndex = 0);
   Calls := 0;
   WmPostAppCmd(Wm, P, CmdAppBase + I);
   Send(MakeKey(kLayout, 0));

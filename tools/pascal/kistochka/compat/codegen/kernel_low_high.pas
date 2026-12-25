@@ -1,10 +1,10 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 program kernel_low_high;
 
-{ Low(X)/High(X) — межі масиву. Саме так лексер Кісточки обходить
+{ Low(X)/High(X) - межі масиву. Саме так лексер Кісточки обходить
   таблицю директив: for I := Low(Allowed) to High(Allowed). }
 
-{$mode objfpc}{$H-}{$J-}
+{$mode fpc}{$CODEPAGE UTF8}{$H-}{$J-}
 
 type
   TNames = array[0..3] of LongInt;

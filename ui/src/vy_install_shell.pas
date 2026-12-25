@@ -1,8 +1,8 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Пряме подання інсталятора в системі «Вишня».
+{ Пряме подання інсталятора в системі "Вишня".
   Модуль лише використовує наявні vy_wm і vy_ctrl як бібліотеки. Цикл подій,
   перемикання активного app і доставка черги залишаються власністю оболонки. }
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 unit vy_install_shell;
 
 interface
@@ -31,6 +31,7 @@ type
     AppId: LongInt;
     WindowId: LongInt;
     Attached: Boolean;
+    ImageRequested: Boolean; { одноразовий запит запису образу }
   end;
 
 procedure InstallerShellInit(var Session: TInstallerShellSession;
@@ -66,6 +67,7 @@ procedure InstallerShellDetach(var Wm: TWm;
 { Одноразово передати read-only запити власнику backend-а. }
 function InstallerShellTakePreviewRequest(var Session: TInstallerShellSession): Boolean;
 function InstallerShellTakeJournalRequest(var Session: TInstallerShellSession): Boolean;
+function InstallerShellTakeImageRequest(var Session: TInstallerShellSession): Boolean;
 
 function InstallerShellSelfTest(out Failures: string): Boolean;
 
@@ -99,6 +101,7 @@ begin
   Session.DiskPage := 0;
   Session.HasHwSnapshot := False;
   Session.Attached := False;
+  Session.ImageRequested := False;
 end;
 
 procedure InstallerShellSetHardware(var Session: TInstallerShellSession;
@@ -118,7 +121,7 @@ var
   Snapshot: THwSnapshot;
 begin
   { Provider належить host-у; модуль лише зчитує готовий знімок і не звільняє
-    provider. Nil provider перетворюється на явний стан «звіт відсутній». }
+    provider. Nil provider перетворюється на явний стан "звіт відсутній". }
   if Provider = nil then
   begin
     { Initialize чистить лише рядки: числа лишились би сміттям зі стека. }
@@ -171,7 +174,7 @@ begin
   InstallerRefresh(Session.State);
   InstallerBuildStep(Session.Dialog, Session.State.Current, Session.Hw,
     Session.State.Evidence, Session.DiskPage);
-  if not WmAppSetName(Wm, AppId, 'WSM — Інсталятор') then
+  if not WmAppSetName(Wm, AppId, 'WSM - Інсталятор') then
     Exit;
 
   X := (Wm.ScreenW - (InstallerShellDialogWidth + 2)) div 2;
@@ -179,7 +182,7 @@ begin
   if X < 0 then X := 0;
   if Y < 0 then Y := 0;
   if not WmAddDialog(Wm, X, Y, InstallerShellDialogWidth,
-    InstallerShellDialogHeight, @Session.Dialog, 'WSM — Інсталятор', AppId) then
+    InstallerShellDialogHeight, @Session.Dialog, 'WSM - Інсталятор', AppId) then
     Exit;
 
   WindowIndex := WmFindApp(Wm, AppId);
@@ -239,7 +242,7 @@ begin
   if (not Session.Attached) or (App <> Session.AppId) then
     Exit;
 
-  { Сторінки дисків — локальна навігація діалогу, не системне скорочення. }
+  { Сторінки дисків - локальна навігація діалогу, не системне скорочення. }
   if Cmd = InstCmdDiskPrev then
   begin
     if Session.DiskPage <= 0 then
@@ -255,6 +258,12 @@ begin
     Inc(Session.DiskPage);
     Result := InstallerShellRefresh(Wm, Session, Damage);
     Exit;
+  end;
+
+  if Cmd = InstCmdImage then
+  begin
+    Session.ImageRequested := Session.State.Evidence.ImageAvailable;
+    Exit(Session.ImageRequested);
   end;
 
   for Command := Low(TInstallerCommand) to High(TInstallerCommand) do
@@ -348,6 +357,12 @@ procedure ShellExpect(Condition: Boolean; var Failures: string;
 begin
   if not Condition then
     ShellFailure(Failures, Message);
+end;
+
+function InstallerShellTakeImageRequest(var Session: TInstallerShellSession): Boolean;
+begin
+  Result := Session.ImageRequested;
+  Session.ImageRequested := False;
 end;
 
 function InstallerShellSelfTest(out Failures: string): Boolean;

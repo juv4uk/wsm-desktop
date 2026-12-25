@@ -1,7 +1,10 @@
 #!/bin/sh
+# Байти, а не локаль: джерела й документи - KOI8-U, і grep у UTF-8
+# локалі вважав би їх двійковими (docs/encoding/KOI8U-MIGRATION-MAP.md).
+LC_ALL=C; export LC_ALL
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
 # Бюджет Python: кількість *.py у репозиторії лише зменшується (рішення власника:
-# «починай видаляти пітон з проекту»; інсталятор і системне лише на FPC).
+# "починай видаляти пітон з проекту"; інсталятор і системне лише на FPC).
 # Нового Python не додаємо. Видалив файл: зменш число в tools/python-budget.txt.
 set -eu
 budget=$(cat tools/python-budget.txt)

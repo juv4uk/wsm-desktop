@@ -1,9 +1,9 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { Два тіла з тим самим ім'ям у тому самому модулі: прохід заголовків не має
-  прийняти друге за «розв'язання заготівки» першого. }
+  прийняти друге за "розв'язання заготівки" першого. }
 program refuse_duplicate_routine;
 
-{$mode objfpc}{$H-}{$J-}
+{$mode fpc}{$H-}{$J-}
 
 procedure P;
 begin

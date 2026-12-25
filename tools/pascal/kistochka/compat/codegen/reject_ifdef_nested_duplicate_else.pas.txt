@@ -1,0 +1,13 @@
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
+{$mode fpc}{$H-}
+program reject_ifdef_nested_duplicate_else;
+{$IFDEF WSM_OUTER_MISSING_2393}
+  {$IFDEF WSM_INNER_MISSING_2393}
+  const Value: LongInt = 1;
+  {$ELSE}
+  const Value: LongInt = 2;
+  {$ELSE}
+  const Value: LongInt = 3;
+  {$ENDIF}
+{$ENDIF}
+begin end.

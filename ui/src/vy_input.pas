@@ -8,7 +8,7 @@
 }
 unit vy_input;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -57,6 +57,11 @@ function LinuxModifierReleaseKey(ModsBefore, ModsAfter, Code: LongInt;
 
 { Повертає кількість відкритих пристроїв. }
 function OpenInput(var I: TInput; AWidth, AHeight: LongInt): LongInt;
+{ Одне вже відкрите джерело подій замість /dev/input: так вікно X11 віддає клавіші
+  й мишу тим самим шляхом. Fd неблокуючий; координати абсолютні, в межах AWidth x AHeight. }
+procedure OpenInputFrom(var I: TInput; Fd, AWidth, AHeight: LongInt);
+{ Пише одну подію Linux (тип, код, значення) у канал такого джерела. }
+procedure InputWrite(Fd, Typ, Code, Value: LongInt);
 { Читає все, що накопичилось. Повертає кількість подій у Ev. }
 function PollInput(var I: TInput; var Ev: array of TInEvent): LongInt;
 procedure CloseInput(var I: TInput);
@@ -110,7 +115,7 @@ begin
     109: Result := 263;   { PgDn }
     110: Result := 265;   { Ins }
     111: Result := 264;   { Del }
-    125, 126: Result := 290;   { Super (Meta), «вишня» }
+    125, 126: Result := 290;   { Super (Meta), "вишня" }
   end;
 end;
 
@@ -267,10 +272,9 @@ begin
   if I.HeldDevice = Device then begin I.HeldKey := 0; I.HeldDevice := -1; end;
 end;
 
-function OpenInput(var I: TInput; AWidth, AHeight: LongInt): LongInt;
+procedure InputReset(var I: TInput; AWidth, AHeight: LongInt);
 var
-  K, Fd: LongInt;
-  Info: TAbsInfo;
+  K: LongInt;
 begin
   I.N := 0;
   I.W := AWidth; I.H := AHeight;
@@ -290,6 +294,38 @@ begin
   begin
     I.Fds[K] := -1;
     I.DiscardUntilSync[K] := False;
+  end;
+end;
+
+procedure OpenInputFrom(var I: TInput; Fd, AWidth, AHeight: LongInt);
+begin
+  InputReset(I, AWidth, AHeight);
+  I.Fds[0] := Fd;
+  I.IsAbs[0] := True;
+  I.AbsMaxX[0] := AWidth - 1;
+  I.AbsMaxY[0] := AHeight - 1;
+  I.N := 1;
+end;
+
+procedure InputWrite(Fd, Typ, Code, Value: LongInt);
+var
+  E: TRawEvent;
+begin
+  FillChar(E, SizeOf(E), 0);
+  E.Typ := Typ;
+  E.Code := Code;
+  E.Value := Value;
+  fpWrite(Fd, E, SizeOf(E));
+end;
+
+function OpenInput(var I: TInput; AWidth, AHeight: LongInt): LongInt;
+var
+  K, Fd: LongInt;
+  Info: TAbsInfo;
+begin
+  InputReset(I, AWidth, AHeight);
+  for K := 0 to 31 do
+  begin
     Fd := fpOpen('/dev/input/event' + IntToStr(K), O_RDONLY or O_NONBLOCK);
     if Fd < 0 then
       Continue;
@@ -434,7 +470,7 @@ begin
             end
             else if Buf[K].Code = BTN_RIGHT then
             begin
-              { права кнопка: натискання відкриває зорю (подія 5), відпускання це звичайне «відпущено» }
+              { права кнопка: натискання відкриває зорю (подія 5), відпускання це звичайне "відпущено" }
               if Moved then begin Emit(0); Moved := False; end;
               if Buf[K].Value = 1 then Emit(5)
               else if Buf[K].Value = 0 then Emit(2);
@@ -442,7 +478,7 @@ begin
             else if LinuxModifier(Buf[K].Code) <> 0 then
             begin
               { модифікатор: пам'ятаємо стан, подією не віддаємо; сам Super (як клавіша
-                «Пуск» у Windows) спрацьовує при відпусканні, якщо з ним нічого не натискали }
+                "Пуск" у Windows) спрацьовує при відпусканні, якщо з ним нічого не натискали }
               if Buf[K].Value = 0 then
               begin
                 ModsBefore := I.Mods;
@@ -523,6 +559,15 @@ begin
   I.HeldKey := 0;
   I.HeldDevice := -1;
   Result := 0;
+end;
+
+procedure OpenInputFrom(var I: TInput; Fd, AWidth, AHeight: LongInt);
+begin
+  OpenInput(I, AWidth, AHeight);
+end;
+
+procedure InputWrite(Fd, Typ, Code, Value: LongInt);
+begin
 end;
 
 function PollInput(var I: TInput; var Ev: array of TInEvent): LongInt;

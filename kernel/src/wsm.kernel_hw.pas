@@ -12,7 +12,7 @@
 }
 unit wsm.kernel_hw;
 
-{$mode objfpc}{$J-}
+{$mode objfpc}{$J-}{$CODEPAGE UTF8}
 
 interface
 
@@ -66,11 +66,11 @@ function WsmHwAlignedPage(Base: PByte): PByte;
 
 { Вмикає memory space і bus mastering (біти 1 і 2 команди PCI) і забороняє INTx (біт 10),
   бо драйвери працюють опитуванням. Пише слово команди+статусу з нульовою старшою половиною
-  (там статус із бітами «записати одиницю, щоб скинути»). Читає назад і повертає True лише
+  (там статус із бітами ~записати одиницю, щоб скинути~). Читає назад і повертає True лише
   якщо обидва біти стали. Змінює стан пристрою: викликати лише у віртуальній машині або за
   рішенням власника. }
 function WsmHwEnablePci(Bus, Dev, Func: Byte): Boolean;
-{ Текст «BB:DD.F» (малі hex) і десяткове число для назв дисків у вікні. }
+{ Текст ~BB:DD.F~ (малі hex) і десяткове число для назв дисків у вікні. }
 function WsmHwBdfName(Bus, Dev, Func: Byte): ShortString;
 function WsmHwDecName(N: LongWord): ShortString;
 

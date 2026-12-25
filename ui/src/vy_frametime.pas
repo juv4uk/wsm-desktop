@@ -2,13 +2,13 @@
 {
   Лічильник часу кадру (ADR 0023). Кадр це малювання пошкодженої області й виведення на екран.
   Оболонка міряє його монотонним годинником у мікросекундах і дописує сюди; сторінка
-  «Налаштування → Кадр» показує останній, середній і найгірший час за останні FtRing кадрів
+  "Налаштування -> Кадр" показує останній, середній і найгірший час за останні FtRing кадрів
   і скільки з них не вклалися в бюджет (16,7 мс, тобто 60 кадрів на секунду). Нічого не
   надсилається й не зберігається: лічильник живе, поки працює система.
 }
 unit vy_frametime;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -18,6 +18,12 @@ const
 
 { Монотонний час у мікросекундах; нуль у довільний момент. }
 function FtNowUs: Int64;
+
+type
+  TFtClockUs = function: Int64;
+
+{ Де системного годинника нема (ядро), його дає той, хто має таймер. }
+procedure FtSetClock(Clock: TFtClockUs);
 procedure FtReset;
 procedure FtRecord(Us: Int64);
 function FtCount: LongInt;       { скільки кадрів у вікні (до FtRing) }
@@ -26,7 +32,7 @@ function FtLast: Int64;
 function FtAvg: Int64;
 function FtMax: Int64;
 function FtOver: LongInt;        { у вікні кадрів понад бюджет }
-{ Мікросекунди як «2,3 мс». }
+{ Мікросекунди як "2,3 мс". }
 function FtMs(Us: Int64): string;
 
 implementation
@@ -51,6 +57,12 @@ var
   RingPos: LongInt = 0;        { куди писати далі }
   Total: Int64 = 0;
   LastUs: Int64 = 0;
+  HostClock: TFtClockUs = nil;
+
+procedure FtSetClock(Clock: TFtClockUs);
+begin
+  HostClock := Clock;
+end;
 
 function FtNowUs: Int64;
 {$IFDEF UNIX}
@@ -63,10 +75,10 @@ begin
 end;
 {$ELSE}
   { Не UNIX. Далі вкладений IFDEF, а не ELSEIF: FPC 3.2.2 на
-    ELSEIF з DEFINED(...) відповідає «ENDIF without IF(N)DEF» і валить
+    ELSEIF з DEFINED(...) відповідає "ENDIF without IF(N)DEF" і валить
     розбір усього юніта. Вкладений варіант працює скрізь.
 
-    Увага: у коментарі тут навмисно немає долара з дужкою — FPC
+    Увага: у коментарі тут навмисно немає долара з дужкою - FPC
     розпізнає директиви навіть усередині фігурних дужок, і такий
     коментар зламав би розбір так само. }
   {$IFDEF WINDOWS}
@@ -81,10 +93,12 @@ begin
 end;
   {$ELSE}
 begin
-  { Ні UNIX, ні Windows — це ядро (-Tembedded). Годинника тут ще немає:
-    він прийде з K1 (#1324), PIT. Повертаємо 0, а не вигадуємо число,
-    і не тягнемо Windows API, якого в ядрі немає. }
-  Result := 0;
+  { Ні UNIX, ні Windows - це ядро (-Tembedded): годинник дає FtSetClock.
+    Без нього повертаємо 0, а не вигадуємо число, і не тягнемо Windows API. }
+  if Assigned(HostClock) then
+    Result := HostClock()
+  else
+    Result := 0;
 end;
   {$ENDIF}
 {$ENDIF}

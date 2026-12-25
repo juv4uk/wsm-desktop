@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# Байти, а не локаль: джерела й документи - KOI8-U, і grep у UTF-8
+# локалі вважав би їх двійковими (docs/encoding/KOI8U-MIGRATION-MAP.md).
+LC_ALL=C; export LC_ALL
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
 # Reject newly introduced legacy runner/build infrastructure before merge.
 set -euo pipefail
@@ -35,26 +38,57 @@ if ! git cat-file -e "${HEAD_SHA}^{commit}" 2>/dev/null; then
 fi
 
 WORKFLOW_DIFF="$(git diff --unified=0 "$BASE_SHA" "$HEAD_SHA" -- .github/workflows)"
+# Перекодування цілого дерева не додає нових команд: рядок, який після
+# приведення до UTF-8 збігається з вилученим рядком того самого дифу, - це
+# той самий рядок в іншому кодуванні, а не нова команда.
+# Рядок може бути вже UTF-8 (базова версія файла) або KOI8-U (наша). Валідний
+# UTF-8 лишаємо як є, інакше перекодовуємо з KOI8-U - інакше базова сторона
+# дифу перетворилася б удруге й ніколи не збіглася б із нашою.
+to_utf8() {
+  local s
+  s=$(cat)
+  if printf '%s' "$s" | iconv -f UTF-8 -t UTF-8 >/dev/null 2>&1; then
+    printf '%s\n' "$s"
+  else
+    printf '%s\n' "$s" | iconv -f KOI8-U -t UTF-8//TRANSLIT 2>/dev/null || printf '%s\n' "$s"
+  fi
+}
+# Приведення рядка до єдиного вигляду: типографіку, якою перекодовування
+# замінює символи поза KOI8-U, повертаємо до тієї самої ASCII-форми на обох
+# боках дифу. Інакше кожен перекодований рядок виглядав би новим.
+normalize() {
+  to_utf8 | sed \
+    -e 's/\xe2\x80\x94/-/g' -e 's/\xe2\x80\x93/-/g' \
+    -e 's/\xc2\xab/"/g' -e 's/\xc2\xbb/"/g' \
+    -e 's/\xe2\x80\x9c/"/g' -e 's/\xe2\x80\x9d/"/g' \
+    -e "s/\xe2\x80\x99/'/g" -e "s/\xca\xbc/'/g" \
+    -e 's/\xe2\x80\xa6/.../g' \
+    -e 's/\xe2\x86\x92/->/g' -e 's/\xe2\x86\x90/<-/g' \
+    -e 's/\xe2\x86\x91/^/g' -e 's/\xe2\x86\x93/v/g' \
+    -e 's/\xc3\x97/x/g' -e 's/\xe2\x84\x96/N/g' \
+    -e 's/\xc2\xa7/#/g' -e 's/\xe2\x89\xa0/!=/g' -e 's/\xc2\xb1/+-/g' \
+    -e 's/\xe2\x80\xa2/*/g' -e 's/\xc2\xb7/*/g' -e 's/\xe2\x88\xa9/\&/g' \
+    -e 's/\xe2\x82\xac/EUR/g' -e 's/\xe2\x88\x92/-/g'
+}
+net_added() { # net_added "ДИФ"
+  local added removed
+  added=$(printf '%s\n' "$1" | sed -n '/^+[^+]/s/^+//p' | normalize | sort || true)
+  removed=$(printf '%s\n' "$1" | sed -n '/^-[^-]/s/^-//p' | normalize | sort || true)
+  comm -23 <(printf '%s\n' "$added") <(printf '%s\n' "$removed") || true
+}
 ADDED_WORKFLOW_LINES="$(
-  printf '%s\n' "$WORKFLOW_DIFF" |
-    sed -n '/^+[^+]/s/^+//p' |
+  net_added "$WORKFLOW_DIFF" |
     grep -Ev '^[[:space:]]*#' || true
 )"
 ADDED_WORKFLOWS="$(git diff --diff-filter=A --name-only "$BASE_SHA" "$HEAD_SHA" -- .github/workflows)"
 ALL_DIFF="$(git diff --unified=0 "$BASE_SHA" "$HEAD_SHA" -- . \
   ':(exclude)scripts/check-integration-boundary.sh' \
   ':(exclude)tests/test-integration-boundary.sh')"
-ALL_ADDED_LINES="$(
-  printf '%s\n' "$ALL_DIFF" |
-    sed -n '/^+[^+]/s/^+//p'
-)"
+ALL_ADDED_LINES="$(net_added "$ALL_DIFF")"
 RUNNER_DIFF="$(git diff --unified=0 "$BASE_SHA" "$HEAD_SHA" -- .github/workflows Makefile ':(glob)**/Makefile' ':(glob)**/*.sh' \
   ':(exclude)tests/test-integration-boundary.sh' \
   ':(exclude)scripts/check-integration-boundary.sh')"
-RUNNER_ADDED_LINES="$(
-  printf '%s\n' "$RUNNER_DIFF" |
-    sed -n '/^+[^+]/s/^+//p'
-)"
+RUNNER_ADDED_LINES="$(net_added "$RUNNER_DIFF")"
 VIOLATIONS=()
 
 # Split executable names in source so this checker can be audited by the runner guard.
@@ -165,10 +199,10 @@ if [[ -n "$legacy_names" ]]; then
 fi
 
 # Existing files may still carry historical labels; prevent new additions instead.
-if ! grep -Fq "Публічне ім'я проєкту — \`WSM Desktop\`" AGENTS.md; then
+if ! grep -Fq "Публічне ім'я проєкту - \`WSM Desktop\`" AGENTS.md; then
   VIOLATIONS+=("AGENTS.md must declare WSM Desktop as the public project identity.")
 fi
-if ! grep -Fq 'Активна лінія CI — FPC + Bazar' AGENTS.md; then
+if ! grep -Fq 'Активна лінія CI - FPC + Bazar' AGENTS.md; then
   VIOLATIONS+=("AGENTS.md must retain the FPC + Bazar active-pipeline contract.")
 fi
 

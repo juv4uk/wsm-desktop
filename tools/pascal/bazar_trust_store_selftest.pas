@@ -1,10 +1,10 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
-{$mode objfpc}{$H+}{$Q-}{$R-}
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
+{$mode objfpc}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
 program bazar_trust_store_selftest;
 
 uses
-  SysUtils, Classes{$IFDEF UNIX}, BaseUnix{$ENDIF}, bazar_nar, bazar_trust_store;
+  SysUtils, Classes{$IFDEF UNIX}, BaseUnix{$ENDIF}, bazar_nar, bazar_trust_store, cwstring, wsm_utf8_locale;
 
 const
   PackageId = 'demo-1.0-0123456';

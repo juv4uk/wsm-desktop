@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 Vyshnia authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 {
   План установки з маніфеста Bazar (#1652): лише ДАНІ.
 
@@ -18,7 +18,7 @@
   Модуль не складає команд запису й не відкриває жодного пристрою. Writer (#1653) мусить
   викликати InstallPlanMayApply перед будь-яким записом; запис дозволено лише у звичайні файли-образи.
 }
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 unit bazar_install_plan;
 
 interface
@@ -73,7 +73,7 @@ function InstallPlanConsentValid(const Plan: TInstallPlan; const CurrentIdentity
 function InstallPlanAdvance(var Phase: TPlanPhase; Next: TPlanPhase;
   out ErrorText: string): Boolean;
 
-{ Єдині ворота перед записом: фаза «згоду дано», згода чинна для ПОТОЧНОЇ ідентичності цілі,
+{ Єдині ворота перед записом: фаза "згоду дано", згода чинна для ПОТОЧНОЇ ідентичності цілі,
   digest плану збігається з тим, що показано. Інакше запис заборонено. }
 function InstallPlanMayApply(const Plan: TInstallPlan; Phase: TPlanPhase;
   const CurrentIdentity, Token, ShownDigest: string; out ErrorText: string): Boolean;
@@ -84,7 +84,7 @@ function InstallPlanPathIsDevice(const Path: string): Boolean;
 implementation
 
 uses
-  SysUtils, bazar_sha256;
+  SysUtils, bazar_sha256, bazar_hex;
 
 function HasControl(const S: string): Boolean;
 var
@@ -97,15 +97,9 @@ begin
 end;
 
 function IsHex64(const S: string): Boolean;
-var
-  I: LongInt;
 begin
-  Result := Length(S) = 64;
-  if not Result then
-    Exit;
-  for I := 1 to 64 do
-    if not (S[I] in ['0'..'9', 'a'..'f']) then
-      Exit(False);
+  { Лише малі літери й рівно 64 символи - як було. }
+  Result := IsHexLen(S, HexDigestLen, False);
 end;
 
 function ValidId(const Id: string): Boolean;
@@ -170,14 +164,14 @@ begin
   end;
   if InstallPlanPathIsDevice(Input.TargetPath) then
   begin
-    ErrorText := 'ціль «' + Input.TargetPath +
-      '» схожа на пристрій: план складають лише для файла-образу';
+    ErrorText := 'ціль "' + Input.TargetPath +
+      '" схожа на пристрій: план складають лише для файла-образу';
     Exit;
   end;
   if (Pos('/../', '/' + Input.TargetPath + '/') > 0) or
      (Input.TargetPath[Length(Input.TargetPath)] in ['/', '\']) then
   begin
-    ErrorText := 'шлях цілі має бути точним файлом без «..» і без кінцевого роздільника';
+    ErrorText := 'шлях цілі має бути точним файлом без ".." і без кінцевого роздільника';
     Exit;
   end;
   if (Input.TargetIdentity = '') or HasControl(Input.TargetIdentity) or
@@ -363,7 +357,7 @@ begin
   if Plan.Digest = '' then
     ErrorText := 'плану нема'
   else if Phase <> ppConsented then
-    ErrorText := 'запис дозволено лише у фазі «згоду дано»'
+    ErrorText := 'запис дозволено лише у фазі "згоду дано"'
   else if ShownDigest <> Plan.Digest then
     ErrorText := 'показаний план не збігається з тим, що буде виконано'
   else if CurrentIdentity <> Plan.TargetIdentity then

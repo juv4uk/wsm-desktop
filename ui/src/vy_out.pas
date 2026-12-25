@@ -7,7 +7,7 @@
 }
 unit vy_out;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 

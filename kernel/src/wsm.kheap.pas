@@ -11,7 +11,7 @@
 }
 unit wsm.kheap;
 
-{$mode objfpc}{$J-}
+{$mode objfpc}{$J-}{$CODEPAGE UTF8}
 
 interface
 
@@ -74,7 +74,7 @@ begin
   if (BlockMap[ByteIndex] and Mask) = 0 then
     Exit;
 
-  { До читання заголовка вже доведено, що Address — межа блока в цій арені. }
+  { До читання заголовка вже доведено, що Address - межа блока в цій арені. }
   B := PBlock(Address);
   if (B^.Shift < MinShift) or (B^.Shift > MaxShift) then
   begin
@@ -282,7 +282,7 @@ begin
           ні старих даних, ні способу їх звільнити не лишалось. }
         P := Fresh;
       end;
-      { Fresh = nil: купа не дала пам'яті — лишаємо P як був.
+      { Fresh = nil: купа не дала пам'яті - лишаємо P як був.
         Викликувач бачить невдачу за Result = P і не втрачає блок. }
     end;
   end;

@@ -11,7 +11,7 @@
 }
 program wsm_ahci_selftest;
 
-{$mode objfpc}{$H+}{$Q-}{$R-}
+{$mode objfpc}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
 
 uses
   SysUtils, wsm_block, wsm_ahci;
@@ -109,8 +109,6 @@ begin
   Hdr := PtrOf(Mo, Clb);
   Dw0 := Rd32(Hdr);
   if (Dw0 and $1F) <> 5 then Violate(Mo, 'CFL не 5');
-  if (Dw0 and $40) <> 0 then Violate(Mo, 'біт запису W у заголовку');
-  if (Dw0 shr 16) <> 1 then Violate(Mo, 'PRDTL не 1');
   CtPhys := QWord(Rd32(Hdr + 8)) or (QWord(Rd32(Hdr + 12)) shl 32);
   if not InArena(Mo, CtPhys, 144) then
   begin
@@ -123,8 +121,21 @@ begin
   if (Ct[1] and $80) = 0 then Violate(Mo, 'FIS без біта C');
   Cmd := Ct[2];
   Inc(Mo.CmdsSeen[Cmd]);
-  if (Cmd <> $EC) and (Cmd <> $25) then
+  if (Cmd <> $EC) and (Cmd <> $25) and (Cmd <> $35) and (Cmd <> $EA) then
     Inc(Mo.Forbidden);
+  { W стоїть лише на записі; FLUSH не має даних. }
+  if ((Dw0 and $40) <> 0) <> (Cmd = $35) then Violate(Mo, 'біт запису W не відповідає команді');
+  if Cmd = $EA then
+  begin
+    if (Dw0 shr 16) <> 0 then Violate(Mo, 'FLUSH із PRDT');
+    if Mo.NoComplete then
+      Exit;
+    FillChar(Hdr[4], 4, 0);
+    if Mo.FailTfes then Pt^.Isr := Pt^.Isr or LongWord($40000000);
+    Pt^.Ci := 0;
+    Exit;
+  end;
+  if (Dw0 shr 16) <> 1 then Violate(Mo, 'PRDTL не 1');
   Dba := QWord(Rd32(Ct + 128)) or (QWord(Rd32(Ct + 132)) shl 32);
   Dbc := Rd32(Ct + 140);
   if (Dbc and $7FFFFFFF) <> 511 then Violate(Mo, 'DBC не 511 або переривання');
@@ -150,6 +161,17 @@ begin
       Pt^.Isr := Pt^.Isr or LongWord($40000000)
     else
       Move((Mo.Disk + Lba * 512)^, Dst^, 512);
+  end
+  else if Cmd = $35 then
+  begin
+    Lba := QWord(Ct[4]) or (QWord(Ct[5]) shl 8) or (QWord(Ct[6]) shl 16) or
+      (QWord(Ct[8]) shl 24) or (QWord(Ct[9]) shl 32) or (QWord(Ct[10]) shl 40);
+    if Ct[7] <> $40 then Violate(Mo, 'WRITE DMA EXT без режиму LBA');
+    if (Ct[12] <> 1) or (Ct[13] <> 0) then Violate(Mo, 'лічильник секторів не 1');
+    if Lba >= Mo.Sectors then
+      Pt^.Isr := Pt^.Isr or LongWord($40000000)
+    else
+      Move(Dst^, (Mo.Disk + Lba * 512)^, 512);
   end;
   if Mo.ShortPrdbc then
     Hdr[4] := 0
@@ -731,8 +753,36 @@ begin
   Check('MMIO: після жодного збою двигун не лишився запущеним', Running = 0);
   Check('MMIO: кожен збій дав код помилки', NoCode = 0);
 
-  { ================= читання не змінює диск ================= }
-  Check('жодна модель не бачила заборонених команд (лише EC і 25)', TotalForbidden = 0);
+  { ================= запис ================= }
+  NewModel($10000, 64);
+  Ok := TryOpen(0, $10000, 1000);
+  Sum0 := DiskSum(M);
+  for I := 0 to 511 do
+    Buf[I] := Byte(I * 7 + 3);
+  Check('запис: без дозволу відмова без команди', Ok and (not WsmAhciWriteSector(D, 9, Buf, Er)) and
+    (Er = aeReadOnly) and (M.Issued = 1) and (not D.Failed));
+  Check('запис: без дозволу й FLUSH відмовляє', (not WsmAhciFlush(D, Er)) and (Er = aeReadOnly));
+  Check('запис: відмови лишили диск без змін', DiskSum(M) = Sum0);
+  WsmAhciAllowWrite(D);
+  Check('запис: сектор 9 ліг на диск', WsmAhciWriteSector(D, 9, Buf, Er) and SameBytes(M.Disk + 9 * 512, Buf));
+  FillChar(Buf, SizeOf(Buf), 0);
+  Check('запис: читається назад', WsmAhciReadSector(D, 9, Buf, Er) and SameBytes(M.Disk + 9 * 512, Buf) and
+    (Buf[1] = 10));
+  Check('запис: FLUSH проходить', WsmAhciFlush(D, Er) and (M.CmdsSeen[$EA] = 1));
+  Check('запис: LBA за межею відхилено без команди', (not WsmAhciWriteSector(D, 64, Buf, Er)) and
+    (Er = aeOutOfRange) and (M.CmdsSeen[$35] = 1));
+  WsmAhciAsBlockDevice(D, Dev);
+  Check('запис: блоковий пристрій дістав запис і flush', Assigned(Dev.WriteBlock) and Assigned(Dev.Flush) and
+    Dev.WriteBlock(Dev.Context, 10, Buf) and Dev.Flush(Dev.Context) and SameBytes(M.Disk + 10 * 512, Buf));
+  M.FailTfes := True;
+  Check('запис: помилка диска зупиняє порт', (not WsmAhciWriteSector(D, 11, Buf, Er)) and
+    (Er = aeTaskFile) and D.Failed and ((M.P[0].Cmd and $11) = 0));
+  Check('запис: після збою більше не пише', (not WsmAhciWriteSector(D, 11, Buf, Er)) and (Er = aeNotOpen));
+  Check('запис: жодних порушень моделі', (M.Violations = 0) and (M.Forbidden = 0));
+  Acc;
+
+  { ================= заборонені команди ================= }
+  Check('жодна модель не бачила заборонених команд (лише EC, 25, 35 і EA)', TotalForbidden = 0);
   Check('жодна модель не бачила порушень', TotalViolations = 0);
 
   FreeMem(ArenaRaw);

@@ -1,0 +1,6 @@
+[submodule "external/sens"]
+	path = external/sens
+	url = https://github.com/juv4uk/sens.git
+[submodule "external/wsm-lazarus"]
+	path = external/wsm-lazarus
+	url = https://github.com/juv4uk/wsm-lazarus.git

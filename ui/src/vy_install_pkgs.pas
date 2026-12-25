@@ -1,19 +1,19 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 {
   Пакети покоління для вікна інсталятора (#1654): ЛИШЕ ПОКАЗ.
 
   Вікно не читає ні теки, ні кешу: те саме UI збирається в host і в ядро. Джерело пакетів це
-  процедура TPkgSource (без класів і динамічних масивів: ратчет «простої підмножини»): host
+  процедура TPkgSource (без класів і динамічних масивів: ратчет "простої підмножини"): host
   підставляє читач кешу, ядро поки не підставляє нічого. Звіт без підтвердженого вмісту не
-  показується як «готово»: замість списку вікно каже, чому списку нема.
+  показується як "готово": замість списку вікно каже, чому списку нема.
 
   Модуль не рахує хешів, не перевіряє NAR і не встановлює: він лише зводить звіт джерела до
   безпечного тексту. Тому він не підстава дозволити запис; дозвіл дає план і згода (#1652).
 }
 unit vy_install_pkgs;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -48,11 +48,11 @@ procedure PkgClear(out R: TPkgReport);
 { Нормалізує звіт на місці: недійсний вміст стає відмовою з причиною, список очищується. }
 procedure PkgSettle(var R: TPkgReport);
 
-{ '12 МіБ', '3 КіБ', '512 Б'; ціле округлення вгору, щоб мале не стало «0». }
+{ '12 МіБ', '3 КіБ', '512 Б'; ціле округлення вгору, щоб мале не стало "0". }
 function PkgSizeText(Bytes: Int64): TPkgSize;
 
-{ Рядки через #10: «Покоління N: пакетів K, разом S» і по рядку на пакет (не більше MaxLines,
-  решта зводиться до «…ще N»). Порожній рядок, якщо звіт недійсний. }
+{ Рядки через #10: "Покоління N: пакетів K, разом S" і по рядку на пакет (не більше MaxLines,
+  решта зводиться до "...ще N"). Порожній рядок, якщо звіт недійсний. }
 function PkgSummaryText(const R: TPkgReport; MaxLines: LongInt): string;
 
 implementation
@@ -102,7 +102,7 @@ begin
   for I := 0 to R.Count - 1 do
   begin
     if not IdOk(R.Items[I].Id) then
-      Exit('у звіті про пакети хибний ідентифікатор №' + IntText(I + 1));
+      Exit('у звіті про пакети хибний ідентифікатор N' + IntText(I + 1));
     if (R.Items[I].Size < 1) or (R.Items[I].Size > PkgSizeMax) then
       Exit('у звіті про пакети хибний розмір: ' + R.Items[I].Id);
     for J := 0 to I - 1 do
@@ -171,7 +171,7 @@ begin
   for I := 0 to Shown - 1 do
     Result := Result + #10 + R.Items[I].Id + '  ' + PkgSizeText(R.Items[I].Size);
   if Shown < R.Count then
-    Result := Result + #10 + '…ще ' + IntText(R.Count - Shown);
+    Result := Result + #10 + '...ще ' + IntText(R.Count - Shown);
 end;
 
 end.

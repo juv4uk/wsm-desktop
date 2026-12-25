@@ -1,17 +1,15 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  Текст піксельним шрифтом «Вишнева» (віха M3, #948).
+  Рідний текст WSM тепер UTF-8 (перекодовано 837 файлів). Стандартні
+  функції нижче декодують UTF-8: одна кодова точка - один гліф. Функції з
+  суфіксом Utf8 лишаються для явно позначених RawByteString-даних і йдуть
+  тим самим шляхом.
 
-  Рядки це UTF-8. Невідомий або зіпсований символ малюється літерою-заміною
-  (U+FFFD), а не губиться й не валить програму. Шрифт пропорційний: крок літери
-  це її ширина плюс один піксель.
-
-  Y у DrawText це верхній рядок комірки літери: великі літери лежать у рядках
-  0..6, базова лінія в рядку 6, виносні елементи (р, у, ц, щ, g) у 7..8.
+  Непредставні у шрифті символи малюються гліфом-заміною.
 }
 unit vy_text;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -21,8 +19,9 @@ uses
 const
   GlyphGap = 1;   { порожніх пікселів між літерами }
 
-{ Читає один символ UTF-8 з S, починаючи з Pos; Pos зсувається за нього.
-  Зіпсована послідовність дає U+FFFD й зсуває Pos хоча б на 1 байт. }
+{ Наступна кодова точка рядка. Після перекодування дерева в UTF-8
+  текстовий шар декодує UTF-8: кирилична літера - це два або три байти,
+  тож байтовий диспетчер малював по два гліфи на літеру. }
 function NextCodePoint(const S: string; var Pos: LongInt): LongInt;
 { Є ли в шрифті ця літера. }
 function HasGlyph(Code: LongInt): Boolean;
@@ -30,36 +29,39 @@ function HasGlyph(Code: LongInt): Boolean;
 function GlyphW(Code: LongInt): LongInt;
 { Ширина рядка в пікселях без кінцевого проміжку. }
 function TextWidth(const S: string): LongInt;
+function TextWidthUtf8(const S: RawByteString): LongInt;
 { Малює рядок; повертає X за останньою літерою (без кінцевого проміжку).
-  Black = False малює «білим» (для інверсного тла). Обрізання робить кліп кадру. }
+  Black = False малює "білим" (для інверсного тла). Обрізання робить кліп кадру. }
 function DrawText(var F: TFrame; X, Y: LongInt; const S: string; Black: Boolean): LongInt;
-{ Те саме, але «притемненим»: світяться лише пікселі шахового порядку (для вимкнених пунктів). }
+function DrawTextUtf8(var F: TFrame; X, Y: LongInt; const S: RawByteString; Black: Boolean): LongInt;
+{ Те саме, але "притемненим": світяться лише пікселі шахового порядку (для вимкнених пунктів). }
 function DrawTextDim(var F: TFrame; X, Y: LongInt; const S: string): LongInt;
-{ Обрізає рядок так, щоб він вмістився в MaxW пікселів, кінчаючи «…» якщо
-  довелося різати (три крапки, бо окремої літери «…» немає). }
-{ Обрізає рядок до MaxCells СИМВОЛІВ, додаючи «...».
+{ Обрізає рядок так, щоб він вмістився в MaxW пікселів, кінчаючи "..." якщо
+  довелося різати (три крапки, бо окремої літери "..." немає). }
+{ Обрізає рядок до MaxCells СИМВОЛІВ, додаючи "...".
 
-  Навіщо окремо від FitText: той міряє пікселі, а сітка (GridText →
+  Навіщо окремо від FitText: той міряє пікселі, а сітка (GridText ->
   GridPut) мовчки відкидає все за межами Cols. Піксельний бюджет не
-  вміє сказати «не більше N символів», коли ширина гліфів різна: у
+  вміє сказати "не більше N символів", коли ширина гліфів різна: у
   Cols*CellW пікселів влізає до 112 вузьких символів, а сітка тримає
-  80 — і хвіст зникає БЕЗ трикрапки. }
+  80 - і хвіст зникає БЕЗ трикрапки. }
 function FitTextCells(const S: string; MaxCells: LongInt): string;
 
 function FitText(const S: string; MaxW: LongInt): string;
+function FitTextUtf8(const S: RawByteString; MaxW: LongInt): RawByteString;
 
 
 { Обрізає рядок до MaxBytes, не розриваючи UTF-8 символ. }
 function Utf8SafeTruncate(const S: string; MaxBytes: LongInt): string;
 
-{ Шрифт теми: його літери мають перевагу, відсутні беруться з «Вишневої». G мусить бути
-  впорядкований за кодом (так його повертає FontParse). Порожній масив повертає «Вишневу». }
+{ Шрифт теми: його літери мають перевагу, відсутні беруться з "Вишневої". G мусить бути
+  впорядкований за кодом (так його повертає FontParse). Порожній масив повертає "Вишневу". }
 procedure SetThemeFont(const G: TGlyphs);
 
 implementation
 
 uses
-  Math, vy_fontdata;
+  Math, vy_fontdata, vy_utf8;
 
 { Обрізає рядок до MaxBytes, не розриваючи UTF-8 символ навпіл.
   ShortString на кшталт string[127] ріже на байті й лишає в рядку
@@ -79,40 +81,11 @@ begin
 end;
 
 function NextCodePoint(const S: string; var Pos: LongInt): LongInt;
-var
-  B, Need, I, Cp, Min: LongInt;
+{ Текстовий шар тепер UTF-8. Межі рядка й заміну $FFFD дає та сама
+  реалізація, що й у NextUtf8CodePoint, тож на зіпсованому байті обидва
+  шляхи поводяться однаково. }
 begin
-  if Pos > Length(S) then
-    Exit($FFFD);
-  B := Ord(S[Pos]);
-  if B < $80 then
-  begin
-    Inc(Pos);
-    Exit(B);
-  end;
-  if (B >= $C2) and (B <= $DF) then begin Need := 1; Cp := B and $1F; Min := $80; end
-  else if (B >= $E0) and (B <= $EF) then begin Need := 2; Cp := B and $0F; Min := $800; end
-  else if (B >= $F0) and (B <= $F4) then begin Need := 3; Cp := B and $07; Min := $10000; end
-  else begin Inc(Pos); Exit($FFFD); end;
-  if Pos + Need > Length(S) then
-  begin
-    Pos := Length(S) + 1;   { обірвана послідовність }
-    Exit($FFFD);
-  end;
-  for I := 1 to Need do
-  begin
-    B := Ord(S[Pos + I]);
-    if (B and $C0) <> $80 then
-    begin
-      Inc(Pos);
-      Exit($FFFD);
-    end;
-    Cp := (Cp shl 6) or (B and $3F);
-  end;
-  Inc(Pos, Need + 1);
-  if (Cp < Min) or (Cp > $10FFFF) or ((Cp >= $D800) and (Cp <= $DFFF)) then
-    Exit($FFFD);   { надмірне кодування, поза діапазоном, сурогат }
-  Result := Cp;
+  Result := NextUtf8CodePoint(RawByteString(S), Pos);
 end;
 
 var
@@ -198,6 +171,18 @@ begin
   Pos := 1;
   while Pos <= Length(S) do
     Result := Result + GlyphW(NextCodePoint(S, Pos)) + GlyphGap;
+  if Result > 0 then
+    Dec(Result, GlyphGap);
+end;
+
+function TextWidthUtf8(const S: RawByteString): LongInt;
+var
+  P: LongInt;
+begin
+  Result := 0;
+  P := 1;
+  while P <= Length(S) do
+    Result := Result + GlyphW(NextUtf8CodePoint(S, P)) + GlyphGap;
   if Result > 0 then
     Dec(Result, GlyphGap);
 end;
@@ -323,73 +308,77 @@ begin
       end;
 end;
 
-function DrawText(var F: TFrame; X, Y: LongInt; const S: string; Black: Boolean): LongInt;
+{ Один гліф: малює й повертає X за ним (з проміжком). Спільне тіло для
+  байтового, UTF-8 і KOI8-U шляхів, щоб геометрія не розходилась. }
+function DrawGlyphAt(var F: TFrame; X, Y, Code: LongInt;
+  Black, Dim: Boolean): LongInt;
 var
-  Pos, G, Row, Col, W: LongInt;
+  G, Row, Col, W: LongInt;
   Bits: Byte;
+begin
+  G := GlyphIndex(Code);
+  W := WidthOf(G);
+  if F.Scale > 1 then
+  begin
+    DrawHi(F, X, Y, G, Black, Dim);
+    Exit(X + W + GlyphGap);
+  end;
+  for Row := 0 to FontCellH - 1 do
+  begin
+    Bits := RowOf(G, Row);
+    if Bits = 0 then
+      Continue;
+    for Col := 0 to W - 1 do
+      if (Bits and ($80 shr Col)) <> 0 then
+      begin
+        if Dim then
+        begin
+          if ((X + Col + 2 * (Y + Row)) and 3) <> 0 then
+            FrameSet(F, X + Col, Y + Row, True);
+        end
+        else
+          FrameSet(F, X + Col, Y + Row, Black);
+      end;
+  end;
+  Result := X + W + GlyphGap;
+end;
+
+{ Спільний цикл малювання: Bytes вибирає, як читати рядок. Параметр
+  RawByteString, щоб UTF-8-двійник не перекодовував вхід удруге. }
+function DrawTextWith(var F: TFrame; X, Y: LongInt; const S: RawByteString;
+  Black, Dim: Boolean): LongInt;
+var
+  Pos, Cp: LongInt;
 begin
   Pos := 1;
   while Pos <= Length(S) do
   begin
-    G := GlyphIndex(NextCodePoint(S, Pos));
-    W := WidthOf(G);
-    if F.Scale > 1 then
-    begin
-      DrawHi(F, X, Y, G, Black, False);
-      Inc(X, W + GlyphGap);
-      Continue;
-    end;
-    for Row := 0 to FontCellH - 1 do
-    begin
-      Bits := RowOf(G, Row);
-      if Bits = 0 then
-        Continue;
-      for Col := 0 to W - 1 do
-        if (Bits and ($80 shr Col)) <> 0 then
-          FrameSet(F, X + Col, Y + Row, Black);
-    end;
-    Inc(X, W + GlyphGap);
+    Cp := NextUtf8CodePoint(S, Pos);
+    X := DrawGlyphAt(F, X, Y, Cp, Black, Dim);
   end;
   { Порожній рядок не малює нічого, тож курсор лишається на місці.
     Раніше тут стояло безумовне X - GlyphGap і мертва перевірка
-    «if Result < X - GlyphGap», яка ніколи не спрацьовувала. }
+    "if Result < X - GlyphGap", яка ніколи не спрацьовувала. }
   if S = '' then
     Result := X
   else
     Result := X - GlyphGap;
 end;
 
-function DrawTextDim(var F: TFrame; X, Y: LongInt; const S: string): LongInt;
-var
-  Pos, G, Row, Col, W: LongInt;
-  Bits: Byte;
+function DrawText(var F: TFrame; X, Y: LongInt; const S: string; Black: Boolean): LongInt;
 begin
-  Pos := 1;
-  while Pos <= Length(S) do
-  begin
-    G := GlyphIndex(NextCodePoint(S, Pos));
-    W := WidthOf(G);
-    if F.Scale > 1 then
-    begin
-      DrawHi(F, X, Y, G, True, True);
-      Inc(X, W + GlyphGap);
-      Continue;
-    end;
-    for Row := 0 to FontCellH - 1 do
-    begin
-      Bits := RowOf(G, Row);
-      for Col := 0 to W - 1 do
-        if ((Bits and ($80 shr Col)) <> 0) and (((X + Col + 2 * (Y + Row)) and 3) <> 0) then
-          FrameSet(F, X + Col, Y + Row, True);
-    end;
-    Inc(X, W + GlyphGap);
-  end;
-  { Порожній рядок не малює нічого — курсор лишається на місці.
-    Те саме виправлення, що й у DrawText (PR #1483). }
-  if S = '' then
-    Result := X
-  else
-    Result := X - GlyphGap;
+  Result := DrawTextWith(F, X, Y, S, Black, False);
+end;
+
+function DrawTextUtf8(var F: TFrame; X, Y: LongInt;
+  const S: RawByteString; Black: Boolean): LongInt;
+begin
+  Result := DrawTextWith(F, X, Y, S, Black, False);
+end;
+
+function DrawTextDim(var F: TFrame; X, Y: LongInt; const S: string): LongInt;
+begin
+  Result := DrawTextWith(F, X, Y, S, True, True);
 end;
 
 function FitTextCells(const S: string; MaxCells: LongInt): string;
@@ -402,7 +391,7 @@ begin
   if N <= MaxCells then Exit(S);
   if MaxCells <= 3 then
   begin
-    { Три крапки самі займають три клітинки. Якщо бюджет менший —
+    { Три крапки самі займають три клітинки. Якщо бюджет менший -
       вони не влізуть, тож віддаємо рівно MaxCells символів без них. }
     Cut := 1; P := 1;
     for I := 1 to MaxCells do
@@ -444,6 +433,31 @@ begin
     if W + GlyphW(Cp) + DotsW + GlyphGap > MaxW then
       Break;
     Cut := Copy(S, 1, Pos - 1);
+    W := W + GlyphW(Cp) + GlyphGap;
+  end;
+  if (Cut = '') and (DotsW > MaxW) then
+    Exit('');
+  Result := Cut + '...';
+end;
+
+function FitTextUtf8(const S: RawByteString; MaxW: LongInt): RawByteString;
+var
+  P, W, DotsW, Cp: LongInt;
+  Cut: RawByteString;
+begin
+  if TextWidthUtf8(S) <= MaxW then
+    Exit(S);
+  DotsW := 3 * GlyphW(Ord('.')) + 2 * GlyphGap;
+  Result := '';
+  Cut := '';
+  W := 0;
+  P := 1;
+  while P <= Length(S) do
+  begin
+    Cp := NextUtf8CodePoint(S, P);
+    if W + GlyphW(Cp) + DotsW + GlyphGap > MaxW then
+      Break;
+    Cut := Copy(S, 1, P - 1);
     W := W + GlyphW(Cp) + GlyphGap;
   end;
   if (Cut = '') and (DotsW > MaxW) then

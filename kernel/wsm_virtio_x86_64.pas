@@ -1,6 +1,6 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  K6: x86-64 привʼязки для VirtIO над PCI: доступ до MMIO у відображеному вікні й fence.
+  K6: x86-64 прив~язки для VirtIO над PCI: доступ до MMIO у відображеному вікні й fence.
 
   Привілейованих інструкцій тут немає (лише mov і mfence), але читання/запис MMIO можливі
   тільки після відображення вікна ядром (wsm_mmio_map), тому hosted-тести лише компонують
@@ -9,7 +9,7 @@
 
   Context колбеків MmioRead/MmioWrite/EnsureMapped це PMmioWindow.
 }
-{$mode objfpc}{$H+}{$Q-}{$R-}
+{$mode objfpc}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
 unit wsm_virtio_x86_64;
 
 interface
