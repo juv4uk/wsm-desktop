@@ -852,13 +852,16 @@ var
     Emit(Byte(B.Value));
   end;
 
-  { push/pop r64. }
+  { push/pop r64. r15 тут дозволено, хоч він і захищений: генератор лише
+    читає його як базу глобальних, а зберегти цю базу навколо чужого коду
+    без push/pop r15 нічим (kernel/src/wsm.vmx.pas RunGuest). }
   procedure DoStack(IsPush: Boolean);
   begin
     ReadOperand(A);
     if Failure <> ceNone then
       Exit;
-    if (A.Kind <> aoRegister) or (A.Bits <> 64) or IsProtected(A) then
+    if (A.Kind <> aoRegister) or (A.Bits <> 64) or
+       (IsProtected(A) and (A.Reg <> 15)) then
     begin
       Fail(ceUnsupported, Node);
       Exit;

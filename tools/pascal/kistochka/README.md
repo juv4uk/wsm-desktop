@@ -112,6 +112,7 @@ CI, а рядок треба прибрати.
 | нетипізований `var`-параметр в асемблерній підпрограмі (`procedure InvEptSingle(var Descriptor); assembler; nostackframe;`): викликач кладе адресу в регістр System V (rdi, rsi, ...), як FPC 3.2.2; у звичайній підпрограмі нетипізований параметр — і далі відмова. Дзеркало `kernel/src/wsm.vmx.pas:224`, фікстура `kernel_asm_untyped_var_param` | #2204 |
 | запис у керуючий регістр: `mov cr0, rdi`, `mov cr4, rdi` (0F 22 /r) поряд із читанням `mov rax, cr0` (0F 20 /r). Дзеркало `kernel/src/wsm.vmx.pas:138` `mov cr0, rdi` і `:143` `mov cr4, rdi`, фікстура `kernel_asm_control_write` | #2204 |
 | `shl`/`shr` у вбудованому асемблері: регістр або пам'ять (`qword ptr`) із числом 0..255 чи `cl` (C0/C1 і D2/D3, /4 і /5). Дзеркало `kernel/src/wsm.vmx.pas:105` `shl rdx, 32`, фікстура `kernel_asm_shift` | #2204 |
+| `push`/`pop r15` у вбудованому асемблері: запис у r15 (`mov r15, ...`) і далі відмовлено, а зберегти й відновити глобальну базу навколо свого коду можна. Дзеркало `kernel/src/wsm.vmx.pas:242` `push r15` / `:294` `pop r15` у `RunGuest`, фікстура `kernel_asm_push_r15` | #2204 |
 | `Char(Ch)` (приведення до `Char`) як операнд конкатенації рядків: парсер дає його як виклик із `akNamedType` у першому вузлі. Дзеркало `kernel/wsm_nvme.pas:565` `D.Model + Char(Ch)`, фікстура `kernel_char_cast_concat` | #2204 |
 | обмежений `ShortString` (`string[40]`, `string[12]`) як аргумент `const`-параметра `ShortString` будь-якої межі, і навпаки: блок той самий, різниця лише в оголошеній межі. Дзеркало `kernel/src/wsm.kernel_nvme.pas:297` `SayModel(Disk.Model)`, фікстура `kernel_bounded_shortstring_const_arg` | #2204 |
 
@@ -400,6 +401,7 @@ fixture-ом; невідомий codepage - негативним.
    `[rip + Підпрограма]`, `lidt/lgdt [reg]`, `call`/`jmp Підпрограма`; байти звірено з `objdump` (206 байтів
    у `asm_forms`).
    **Керуючі регістри:** `mov cr0/cr2/cr3/cr4, r64` (0F 22 /r) поряд із читанням `mov r64, crN` (0F 20 /r); джерело — лише 64-бітний регістр, як вимагає FPC. Фікстура `kernel_asm_control_write` (підпрограми з `cr*` не викликаються: з кільця 3 це #GP), 17 нових байтів `asm_forms` звірено з `objdump` (357 разом).
+   **push/pop r15:** `push r15` і `pop r15` (41 57 / 41 5F) дозволені: генератор r15 лише читає (база глобальних), тож зберегти його навколо свого коду безпечно, а писати в нього (`mov r15, ...`) і далі заборонено; фікстура `kernel_asm_push_r15`, 4 нових байти `asm_forms` звірено з `objdump` (361 разом).
    **Пам'ять в асемблері:** `[reg]`, `[reg+зсув]`, `[reg+reg*k+зсув]` (SIB; rsp/r12 і rbp/r13 враховано),
    `[rip+Змінна]` (як r15/rbp-адреса), розміри `byte/word/dword/qword ptr`. Для `mov`
    (reg<->пам'ять, пам'ять<-число), `add/or/and/sub/xor/cmp`, `inc/dec/not/neg`, `lea`, `movzx`, `lidt/lgdt`;

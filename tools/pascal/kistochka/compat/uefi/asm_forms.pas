@@ -73,6 +73,8 @@ asm
   neg r8d
   push rbx
   push r12
+  push r15
+  pop r15
   pop r13
   pop rax
   pushfq
