@@ -792,6 +792,66 @@ var
     Emit($C0 or (Digit shl 3) or (A.Reg and 7));
   end;
 
+  { shl/shr r/m, imm8 або cl: C0/C1 /4 (shl) і /5 (shr) з imm8,
+    D2/D3 /4 і /5 з cl. Стіна wsm.vmx.pas:105 `shl rdx, 32`. }
+  procedure DoShift(Digit: Byte);
+  var
+    Bits: LongInt;
+  begin
+    ReadOperand(A);
+    ReadComma;
+    ReadOperand(B);
+    if Failure <> ceNone then
+      Exit;
+    if IsMemory(A) then
+    begin
+      if A.Bits = 0 then
+      begin
+        Fail(ceUnsupported, Node);
+        Exit;
+      end;
+      MemPrefix(A.Bits, Digit, A, False);
+      if (B.Kind = aoRegister) and (B.Reg = 1) and (B.Bits = 8) then
+      begin
+        if A.Bits = 8 then Emit($D2) else Emit($D3);
+        MemModRm(Digit, A);
+        Exit;
+      end;
+      if (B.Kind <> aoImmediate) or B.Negative or (B.Value > 255) then
+      begin
+        Fail(ceUnsupported, Node);
+        Exit;
+      end;
+      if A.Bits = 8 then Emit($C0) else Emit($C1);
+      MemModRm(Digit, A);
+      Emit(Byte(B.Value));
+      Exit;
+    end;
+    if (A.Kind <> aoRegister) or IsProtected(A) then
+    begin
+      Fail(ceUnsupported, Node);
+      Exit;
+    end;
+    Bits := A.Bits;
+    if Bits = 16 then
+      Emit($66);
+    AsmRex(Bits = 64, 0, A.Reg, AsmNeedsRex(Bits, A.Reg));
+    if (B.Kind = aoRegister) and (B.Reg = 1) and (B.Bits = 8) then
+    begin
+      if Bits = 8 then Emit($D2) else Emit($D3);
+      Emit($C0 or (Digit shl 3) or (A.Reg and 7));
+      Exit;
+    end;
+    if (B.Kind <> aoImmediate) or B.Negative or (B.Value > 255) then
+    begin
+      Fail(ceUnsupported, Node);
+      Exit;
+    end;
+    if Bits = 8 then Emit($C0) else Emit($C1);
+    Emit($C0 or (Digit shl 3) or (A.Reg and 7));
+    Emit(Byte(B.Value));
+  end;
+
   { push/pop r64. }
   procedure DoStack(IsPush: Boolean);
   begin
@@ -1246,6 +1306,8 @@ begin
     else if Mnemonic(Tok, 'dec') then DoUnary($FE, $FF, 1)
     else if Mnemonic(Tok, 'not') then DoUnary($F6, $F7, 2)
     else if Mnemonic(Tok, 'neg') then DoUnary($F6, $F7, 3)
+    else if Mnemonic(Tok, 'shl') then DoShift(4)
+    else if Mnemonic(Tok, 'shr') then DoShift(5)
     else if Mnemonic(Tok, 'push') then DoStack(True)
     else if Mnemonic(Tok, 'pop') then DoStack(False)
     else if Mnemonic(Tok, 'pushfq') then Emit($9C)

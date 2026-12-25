@@ -22,7 +22,7 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT HUP INT TERM
 
 RUNNER_TEMP="$work" GITHUB_ENV="$work/github-env" \
-  sh "$repo/scripts/configure-koi8u-runner-logs.sh" >/dev/null
+  sh "$repo/scripts/configure-utf8-runner-logs.sh" >/dev/null
 
 # GitHub застосовує GITHUB_ENV до наступного кроку. Відтворюємо цю межу.
 set -a
