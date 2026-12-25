@@ -1683,7 +1683,14 @@ begin
   StartAt := L.Offset;
   StartLine := L.Line;
   StartColumn := L.Column;
-  C := At(L, 0);
+  { Байт за курсором читаємо напряму. Вище вже перевірено, що L.Error =
+    leNone і L.Offset < L.SourceLength (інакше ми б вийшли на tkEof), а
+    Source = nil при SourceLength > 0 неможливий: LexerInit ставить тоді
+    leInvalidSource, і перша ж перевірка помилки вивела б нас раніше. Тож
+    At(L, 0) у цій точці робить рівно три вже пройдені перевірки
+    (Source = nil, I < 0, I >= SourceLength) і повертає той самий байт
+    L.Source[L.Offset]. Це один виклик на кожну лексему корпусу. }
+  C := L.Source[L.Offset];
 
   if IsIdentifierStart(C) then
   begin
