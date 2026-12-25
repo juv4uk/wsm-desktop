@@ -111,6 +111,7 @@ never() { if has "$1" "$2"; then fail "$1: $3 (unexpected: $2)"; else pass "$1: 
 run scratch "$OUT/scratch.disk" ""
 need scratch 'WSM-K1 EXCEPTIONS=READY' 'kernel reached exception handlers before the probe'
 need scratch 'WSM-K2 NULL=guarded' 'page zero is not mapped: a nil access faults'
+need scratch 'WSM-K2 WX=guarded' 'kernel code is read-only and data is not executable'
 need scratch 'WSM-K6 WINDOW line=Диск 00:03.0: читання, запис$' 'the line the System window shows names the disk and what was proven'
 need scratch 'WSM-K6 VIRTIO-BLK found pci=00:0[0-9a-f]\.0' 'virtio-blk found by PCI discovery'
 need scratch 'WSM-K6 VIRTIO-BLK mmio pml4=[0-9]+ common=0x[0-9a-f]{16} notify=0x[0-9a-f]{16} mult=[0-9]+' 'BAR regions mapped and reported'
