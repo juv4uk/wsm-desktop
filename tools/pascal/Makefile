@@ -703,4 +703,7 @@ fpc-system-build-selftest: wsm_fpc_system_build_selftest.pas wsm_sens_package_mo
 
 # MCP-сервер для Вишні в QEMU (екран, мишка, клавіші через QMP). Збирається й під Windows.
 vyshnia-mcp: vyshnia_mcp.lpr
-	$(FPC) $(FPCFLAGS) -ovyshnia_mcp vyshnia_mcp.lpr
+	$(FPC) $(FPCFLAGS) -Fu../../ui/src -ovyshnia_mcp vyshnia_mcp.lpr
+
+vyshnia-mcp-selftest: vyshnia-mcp
+	./vyshnia_mcp --selftest
