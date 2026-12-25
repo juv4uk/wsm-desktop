@@ -374,6 +374,9 @@ jobs:
       - name: Гіпервізор, розбір команд доступу до пристрою
         run: build/fpc/wsm_mmio_selftest
 
+      - name: Гіпервізор, VT-d: DMAR і таблиці перекладу
+        run: build/fpc/wsm_vtd_selftest
+
       - name: HECI, запит версії Intel ME проти підставного ME
         run: build/fpc/wsm_heci_selftest
 

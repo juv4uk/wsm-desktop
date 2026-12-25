@@ -66,6 +66,8 @@ procedure WsmEptProtectAll(var E: TWsmEpt);
 { Запис, який знайде процесор для Address: 0, якщо адреса не відображена. }
 function WsmEptEntry(const E: TWsmEpt; Address: QWord): QWord;
 function WsmEptPointer(const E: TWsmEpt): QWord;
+{ Де закінчується пам'ять за картою прошивки. }
+function WsmEptRamEnd(Regions: PByte; Count: QWord): QWord;
 
 implementation
 
@@ -128,6 +130,11 @@ begin
     if (ReadU32(R + 16) <= KindRamMax) and (ReadU64(R + 8) > Result) then
       Result := ReadU64(R + 8);
   end;
+end;
+
+function WsmEptRamEnd(Regions: PByte; Count: QWord): QWord;
+begin
+  Result := RamEnd(Regions, Count);
 end;
 
 function WsmEptBuild(var E: TWsmEpt; Regions: PByte; Count: QWord): Boolean;
