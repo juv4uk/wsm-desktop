@@ -592,6 +592,8 @@ begin
   end;
 end;
 
+{$I wsm_disks.inc}
+
 {$IFDEF WSM_USB_PHYSICAL}
 {$I wsm_zond.inc}
 
@@ -715,10 +717,14 @@ begin
   PWord(Gdt + 64)^ := 23;
   PQWord(Gdt + 66)^ := PhysOffset + GdtPhys;
 
+{$IFNDEF WSM_USB_PHYSICAL}
+  CollectDisks(Info);
+{$ENDIF}
   Say('WSM-LOADER KERNEL');
 {$IFDEF WSM_USB_PHYSICAL}
   if AskUsbDrive then
     Info[$80] := $55;                             { читає wsm.bootinfo }
+  CollectDisks(Info);
   WriteZondJournal(Image, Info, Limit, Info[$80] = $55);
 {$ENDIF}
   { Ключ мапи міг застаріти: тоді беремо її ще раз. Після першої спроби

@@ -583,6 +583,42 @@ end;
 var
   HwMemoryMiB: LongInt = 0;
 
+var
+  FirmwareDisks: PByte = nil;   { перелік від завантажувача: BootInfo + $200 }
+
+{ Диски, які назвала прошивка (wsm_disks.inc завантажувача). Лише для показу,
+  коли власні драйвери дисків нічого не дали. Повертає їхню кількість. }
+function AddFirmwareDisks(var Hw: THwSnapshot): LongInt;
+var
+  I, J: LongInt;
+  At: PByte;
+  Name: ShortString;
+begin
+  Result := 0;
+  if (FirmwareDisks = nil) or (PLongWord(FirmwareDisks)^ <> $4B534457) or
+     (PLongWord(FirmwareDisks + 4)^ > 16) then
+    Exit;
+  Result := PLongWord(FirmwareDisks + 4)^;
+  SetLength(Hw.Disks, Result);
+  for I := 0 to Result - 1 do
+  begin
+    At := FirmwareDisks + 8 + PtrUInt(I) * 64;
+    J := 0;
+    while (J < 47) and (At[16 + J] <> 0) do
+    begin
+      Name[J + 1] := AnsiChar(At[16 + J]);
+      Inc(J);
+    end;
+    SetLength(Name, J);
+    Hw.Disks[I] := Default(THwDisk);
+    SetLength(Hw.Disks[I].Name, J);
+    for J := 1 to Length(Name) do
+      Hw.Disks[I].Name[J] := AnsiChar(Name[J]);
+    Hw.Disks[I].SizeBytes := Int64(PQWord(At)^) * 512;
+    Hw.Disks[I].Removable := PLongWord(At + 8)^ <> 0;
+  end;
+end;
+
 procedure KernelHardware(out Hw: THwSnapshot);
 var
   Cpu: TWsmCpuInfo;
@@ -612,7 +648,30 @@ begin
       Hw.Disks[N].SizeBytes := Int64(Sectors) * 512;
       Inc(N);
     end;
+  if N = 0 then
+    AddFirmwareDisks(Hw);
   Hw.SelectedDiskIndex := -1;
+end;
+
+{ Для приймальні: скільки дисків назвала прошивка. }
+procedure ReportFirmwareDisks;
+var
+  Hw: THwSnapshot;
+  N, I: LongInt;
+begin
+  Hw := Default(THwSnapshot);
+  N := AddFirmwareDisks(Hw);
+  Say('WSM-INSTALL firmware-disks=');
+  SayDec(N);
+  Say(#10);
+  for I := 0 to N - 1 do
+  begin
+    Say('WSM-INSTALL disk=');
+    Say(PAnsiChar(AnsiString(Hw.Disks[I].Name)));
+    Say(' bytes=');
+    SayDec(Hw.Disks[I].SizeBytes);
+    Say(#10);
+  end;
 end;
 
 { Перевірка при запуску: ці виклики раніше валили ядро порожнім вказівником. }
@@ -698,6 +757,8 @@ begin
   ScreenConfirmDeadline := 0;
   ScreenConfirmLeft := 0;
   InstallerAppSetHardwareSource(@KernelHardware);
+  FirmwareDisks := PByte(BootInfo) + $200;
+  ReportFirmwareDisks;
   if WsmMemMapFromBootInfo(PByte(BootInfo), Memory) then
     HwMemoryMiB := Memory.UsableBytes shr 20;
   CheckStrings;
