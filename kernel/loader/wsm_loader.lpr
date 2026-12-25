@@ -431,34 +431,20 @@ begin
   Result := Header.Entry;
 end;
 
-{ Перемикає GOP у рідну роздільність монітора, якщо прошивка стоїть на іншій.
-  Без EDID або без такого режиму в переліку лишаємо все як є; невдале
-  перемикання не зупиняє завантаження. }
-procedure PreferNative(Gop: Pointer);
+{ Ставить режим GOP заданої роздільності. False: такого режиму в переліку нема.
+  Відмова прошивки не зупиняє завантаження. }
+function UseMode(Gop: Pointer; W, H: LongWord): Boolean;
 type
   PGop = ^TGop;
-  PEdid = ^TEdid;
-  TEdid = record
-    Size: LongWord;
-    Data: PByte;
-  end;
 var
   G: PGop;
-  Iface: Pointer;
-  Edid: PEdid;
   Info: PModeInfo;
   InfoSize: PtrUInt;
-  W, H, Number: LongWord;
+  Number: LongWord;
 begin
   G := PGop(Gop);
-  Iface := nil;
-  if (Boot^.LocateProtocol(GuidEdidActive, nil, Iface) <> 0) or (Iface = nil) then
-    Exit;
-  Edid := PEdid(Iface);
-  if not EdidNative(Edid^.Data, Edid^.Size, W, H) then
-    Exit;
   if (G^.Mode^.Info^.Width = W) and (G^.Mode^.Info^.Height = H) then
-    Exit;
+    Exit(True);
   Number := 0;
   while Number < G^.Mode^.MaxMode do
   begin
@@ -466,14 +452,48 @@ begin
     if (G^.QueryMode(Gop, Number, InfoSize, Info) = 0) and (Info <> nil) and
       (Info^.Width = W) and (Info^.Height = H) and (Info^.PixelFormat <= 1) then
     begin
-      if G^.SetMode(Gop, Number) = 0 then
-        Say('WSM-LOADER screen: native mode')
+      Result := G^.SetMode(Gop, Number) = 0;
+      if Result then
+        Say('WSM-LOADER screen: mode set')
       else
-        Say('WSM-LOADER screen: native mode refused');
+        Say('WSM-LOADER screen: mode refused');
       Exit;
     end;
     Inc(Number);
   end;
+  Result := False;
+end;
+
+{ Рідна роздільність монітора за EDID. False: EDID нема. }
+function NativeSize(out W, H: LongWord): Boolean;
+type
+  PEdid = ^TEdid;
+  TEdid = record
+    Size: LongWord;
+    Data: PByte;
+  end;
+var
+  Iface: Pointer;
+begin
+  W := 0;
+  H := 0;
+  Iface := nil;
+  Result := (Boot^.LocateProtocol(GuidEdidActive, nil, Iface) = 0) and (Iface <> nil) and
+    EdidNative(PEdid(Iface)^.Data, PEdid(Iface)^.Size, W, H);
+end;
+
+{ Рідна роздільність монітора; у пробній USB-збірці для заліза спершу Full HD.
+  Без EDID і без такого режиму лишаємо все як є. }
+procedure PreferNative(Gop: Pointer);
+var
+  W, H: LongWord;
+begin
+{$IFDEF WSM_USB_PHYSICAL}
+  if UseMode(Gop, 1920, 1080) then
+    Exit;
+{$ENDIF}
+  if NativeSize(W, H) then
+    UseMode(Gop, W, H);
 end;
 
 { Заповнює поля екрана в BootInfo. }
