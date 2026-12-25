@@ -8,6 +8,10 @@
 # (tests/kernel_coverage_ratchet.sh). Додавати нові PASS - вільно: скрипт
 # сам підказує рядок.
 #
+# 25.12.2026 (вечір): wsm.kernel_heci.pas дає codegen PASS - ShortString-значення
+#   (результат функції, конкатенація з Char) неявно перетворюється в AnsiString;
+#   parse 46/47, codegen 33/47.
+#
 # 25.12.2026: wsm.kernel_hw.pas (після #3337) і wsm.kernel_nvme.pas
 #   (приведення Char у конкатенації + обмежений ShortString у const-параметр)
 #   дають codegen PASS; parse 46/47, codegen 32/47.
@@ -16,7 +20,7 @@
 # wsm.kernel_komora і wsm.kernel_virtio втратили PASS, а codegen упав
 # 27/46 -> 26/46. Звіт тоді ніхто не читав, бо він вимір, а не перевірка.
 parse 46/47
-codegen 32/47
+codegen 33/47
 
 codegen PASS wsm.acpi.pas
 codegen PASS wsm.bootinfo.pas
@@ -31,6 +35,7 @@ codegen PASS wsm.heap.pas
 codegen PASS wsm.heci.pas
 codegen PASS wsm.hwreport.pas
 codegen PASS wsm.input.pas
+codegen PASS wsm.kernel_heci.pas
 codegen PASS wsm.kernel_hw.pas
 codegen PASS wsm.kernel_irq.pas
 codegen PASS wsm.kernel_komora.pas
