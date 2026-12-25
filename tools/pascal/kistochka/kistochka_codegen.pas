@@ -6726,6 +6726,25 @@ begin
        FindSymbol(Inner, Symbol) then
     begin
       D := Symbol.Desc;
+      { Відкритий масив, що прийшов параметром (`Length(A)` у `Sum(const A:
+        array of LongInt)`): довжина лежить у прихованому слоті рамки, а не в
+        заголовку за вказівником, тож її читає та сама гілка, що й у
+        `High(A)` - лише без `- 1`. }
+      if (D >= 0) and IsOpenArrayDesc[D] and (Current >= 0) then
+      begin
+        Index := Routines[Current].ParameterCount - 1 -
+          ((Symbol.Displacement - 16) div 8);
+        if (Index >= 0) and (Index < Routines[Current].ParameterCount) and
+           (Routines[Current].HiddenOf[Index] >= 0) then
+        begin
+          Disp := 16 + 8 * (Routines[Current].ParameterCount - 1 -
+            Routines[Current].HiddenOf[Index]);
+          EmitLoad(ttInt64, plFrame, Disp, 0);
+          Result := ExprOfType(ttLongInt);
+          Result.IsConst := False;
+          Exit;
+        end;
+      end;
       HeaderLen := (D >= 0) and (IsAnsiDesc(D) or IsDynArrayDesc[D]);
       if (D < 0) or (not Descs[D].ShortStr and not HeaderLen) then
       begin
