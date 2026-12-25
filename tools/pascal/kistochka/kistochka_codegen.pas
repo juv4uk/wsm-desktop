@@ -350,6 +350,9 @@ var
     рядок у FPC - це nil, а читати з nil довжину не можна, тож підставляємо
     цю саму сталу. }
   EmptyAnsiOffset: LongInt = -1;
+  { Опис TMemoryManager для цієї компіляції; -1 - ще не побудований.
+    Скидається в InitDescs, як і решта стану типів. }
+  MemoryManagerDescCache: LongInt = -1;
   { Ініціалізатори глобальних змінних: шматки коду, що викликаються на старті. }
   InitThunk: array[0..MaxInitThunks - 1] of LongInt;
   InitCount: LongInt;
@@ -429,6 +432,11 @@ var
   { Адреса помилки часу виконання - системна змінна FPC ErrorAddr
     (Pointer). Слот у .bss, як ArgvSlot; лише Linux. }
   ErrorAddrSlot: LongInt;
+  { Встановлений менеджер купи - TMemoryManager (104 байти) у .bss, як
+    ExitCodeSlot. Його читає GetMemoryManager і пише SetMemoryManager;
+    лише Linux. Власної купи-менеджера в образі Кісточки немає, тож слот
+    спершу нульовий. }
+  MemoryManagerSlot: LongInt;
   { Останній елемент - тимчасовий опис для виклику через змінну. Він
     лежить ПОЗА індексами справжніх підпрограм (0..RoutineCount-1).
     Раніше це був індекс KISTOCHKA_MAX_ROUTINES (256): щойно сумарна
@@ -1031,6 +1039,7 @@ var
   T: TTypeId;
 begin
   DescCount := Ord(High(TTypeId)) + 1;
+  MemoryManagerDescCache := -1;
   for T := Low(TTypeId) to High(TTypeId) do
   begin
     Descs[Ord(T)].Kind := dkScalar;
@@ -2632,6 +2641,133 @@ begin
   AlignUp := ((Value + Align - 1) div Align) * Align;
 end;
 
+{ TMemoryManager із System FPC 3.3.1, яким збирається ядро: запис на 104
+  байти, 13 полів (останнє, TryGetMem, у 3.2.2 ще нема). Він
+  оголошений у System, а не в дереві, тож опис будується з констант:
+  розкладка та сама, що в FPC (NeedLock 0, далі вісім покажчиків через 8
+  байтів). Перші шість покажчиків - функції купи з підписами (щоб
+  `MM.GetMem := @MmGetMem` перевірявся типом поля); InitThread, DoneThread
+  і RelocateHeap - процедури без параметрів; GetHeapStatus і
+  GetFPCHeapStatus - просто вказівники: їхні результати-записи
+  THeapStatus/TFPCHeapStatus поза підмножиною, а розкладка від цього не
+  залежить (8 байтів). Опис один на компіляцію (MemoryManagerDescCache),
+  як у скалярних типів. }
+function MemoryManagerDesc(Node: TAstNodeId): LongInt;
+var
+  D, I, Offset, MaxAlign: LongInt;
+  Names: array[0..12] of PChar;
+  Lens: array[0..12] of LongInt;
+  FieldDescs: array[0..12] of LongInt;
+  PtrDesc: LongInt;
+
+  function AddSig(IsFunc: Boolean; Count: LongInt; First, Second: LongInt;
+    FirstByRef: Boolean; ResultDesc: LongInt): LongInt;
+  begin
+    AddSig := -1;
+    if SigCount >= MaxSigs then
+    begin
+      Fail(ceTooLarge, Node);
+      Exit;
+    end;
+    AddSig := SigCount;
+    Inc(SigCount);
+    FillChar(SigRoutines[SigCount - 1], SizeOf(TRoutine), 0);
+    SigRoutines[SigCount - 1].Position := -1;
+    SigRoutines[SigCount - 1].ParameterCount := Count;
+    SigRoutines[SigCount - 1].NamedCount := Count;
+    if Count >= 1 then
+    begin
+      SigRoutines[SigCount - 1].ParameterDesc[0] := First;
+      SigRoutines[SigCount - 1].ByReference[0] := FirstByRef;
+    end;
+    if Count >= 2 then
+      SigRoutines[SigCount - 1].ParameterDesc[1] := Second;
+    if IsFunc then
+    begin
+      SigRoutines[SigCount - 1].IsFunction := True;
+      SigRoutines[SigCount - 1].ResultDesc := ResultDesc;
+      SigRoutines[SigCount - 1].ResultType := StoreType(ResultDesc);
+    end;
+  end;
+
+  function ProcField(S: LongInt): LongInt;
+  begin
+    ProcField := NewDesc(dkPointer, Node);
+    if ProcField >= 0 then
+    begin
+      Descs[ProcField].Size := 8;
+      Descs[ProcField].Align := 8;
+      Descs[ProcField].Sig := S;
+    end;
+  end;
+
+begin
+  if MemoryManagerDescCache >= 0 then
+    Exit(MemoryManagerDescCache);
+  D := NewDesc(dkRecord, Node);
+  if D < 0 then
+    Exit(-1);
+  PtrDesc := PointerTo(-1, Node);
+  if Failure <> ceNone then
+    Exit(-1);
+  Names[0] := 'NeedLock'; Lens[0] := 8;
+  Names[1] := 'GetMem'; Lens[1] := 6;
+  Names[2] := 'FreeMem'; Lens[2] := 7;
+  Names[3] := 'FreeMemSize'; Lens[3] := 11;
+  Names[4] := 'AllocMem'; Lens[4] := 8;
+  Names[5] := 'ReAllocMem'; Lens[5] := 10;
+  Names[6] := 'MemSize'; Lens[6] := 7;
+  Names[7] := 'InitThread'; Lens[7] := 10;
+  Names[8] := 'DoneThread'; Lens[8] := 10;
+  Names[9] := 'RelocateHeap'; Lens[9] := 12;
+  Names[10] := 'GetHeapStatus'; Lens[10] := 13;
+  Names[11] := 'GetFPCHeapStatus'; Lens[11] := 16;
+  Names[12] := 'TryGetMem'; Lens[12] := 9;
+  FieldDescs[0] := Ord(ttBoolean);
+  FieldDescs[1] := ProcField(AddSig(True, 1, Ord(ttQWord), -1, False, PtrDesc));
+  FieldDescs[2] := ProcField(AddSig(True, 1, PtrDesc, -1, False, Ord(ttQWord)));
+  FieldDescs[3] := ProcField(AddSig(True, 2, PtrDesc, Ord(ttQWord), False,
+    Ord(ttQWord)));
+  FieldDescs[4] := ProcField(AddSig(True, 1, Ord(ttQWord), -1, False, PtrDesc));
+  FieldDescs[5] := ProcField(AddSig(True, 2, PtrDesc, Ord(ttQWord), True,
+    PtrDesc));
+  FieldDescs[6] := ProcField(AddSig(True, 1, PtrDesc, -1, False, Ord(ttQWord)));
+  FieldDescs[7] := ProcField(AddSig(False, 0, -1, -1, False, 0));
+  FieldDescs[8] := ProcField(AddSig(False, 0, -1, -1, False, 0));
+  FieldDescs[9] := ProcField(AddSig(False, 0, -1, -1, False, 0));
+  FieldDescs[10] := PtrDesc;
+  FieldDescs[11] := PtrDesc;
+  FieldDescs[12] := ProcField(AddSig(True, 1, Ord(ttQWord), -1, False, PtrDesc));
+  if Failure <> ceNone then
+    Exit(-1);
+  Offset := 0;
+  MaxAlign := 1;
+  for I := 0 to 12 do
+  begin
+    if FieldCount >= MaxFields then
+    begin
+      Fail(ceTooLarge, Node);
+      Exit(-1);
+    end;
+    Offset := AlignUp(Offset, Descs[FieldDescs[I]].Align);
+    Fields[FieldCount].NameOffset := PtrInt(Names[I]);
+    Fields[FieldCount].NameLength := Lens[I];
+    Fields[FieldCount].Offset := Offset;
+    Fields[FieldCount].Desc := FieldDescs[I];
+    Fields[FieldCount].ReadOnly := False;
+    Inc(FieldCount);
+    Offset := Offset + Descs[FieldDescs[I]].Size;
+    if Descs[FieldDescs[I]].Align > MaxAlign then
+      MaxAlign := Descs[FieldDescs[I]].Align;
+  end;
+  Descs[D].FirstField := FieldCount - 13;
+  Descs[D].FieldCount := 13;
+  Descs[D].Align := MaxAlign;
+  Descs[D].Size := AlignUp(Offset, MaxAlign);
+  MemoryManagerDescCache := D;
+  MemoryManagerDesc := D;
+end;
+
 function NamedTypeDesc(Node: TAstNodeId): LongInt;
 var
   Offset, Length, Index: LongInt;
@@ -2701,6 +2837,10 @@ begin
     отримує саме ім'я `file`, а `of T` лишається за його межами. }
   if WordIs(Offset, Length, 'file') then
     Exit(FileDesc(Node));
+  { TMemoryManager - запис System FPC 3.2.2 (менеджер купи): стіна
+    kernel/src/wsm.kheap.pas:330 (`MM: TMemoryManager`). }
+  if WordIs(Offset, Length, 'tmemorymanager') then
+    Exit(MemoryManagerDesc(Node));
   Index := FindUserType(Offset, Length);
   if Index < 0 then
   begin
@@ -2725,6 +2865,7 @@ begin
      WordIs(Offset, Length, 'shortstring') or
      WordIs(Offset, Length, 'rawbytestring') or
      WordIs(Offset, Length, 'file') or
+     WordIs(Offset, Length, 'tmemorymanager') or
      (WordIs(Offset, Length, 'string') and not ModuleLongStrings) then
     Exit;
   if FindUserType(Offset, Length) >= 0 then
@@ -8867,6 +9008,62 @@ begin
   Land(Done);
 end;
 
+{ GetMemoryManager(var M: TMemoryManager) і SetMemoryManager(const M:
+  TMemoryManager): переносить 104-байтовий запис між змінною й слотом
+  MemoryManagerSlot у .bss. GetMemoryManager (Store = True) пише в
+  змінну, SetMemoryManager - зі змінної в слот. Власної купи-менеджера
+  в образі Кісточки немає (виділення - статична арена), тож слот спершу
+  нульовий: GetMemoryManager одразу після SetMemoryManager повертає той
+  самий запис, як FPC, але ненульових покажчиків функцій FPC не дає.
+  Лише Linux: у UEFI-цілі відмова, як для ExitCode. }
+procedure MemoryManagerCall(Node, Argument: TAstNodeId; Store: Boolean);
+var
+  ArgInner, ArgDesc: LongInt;
+  Writable: Boolean;
+begin
+  if Target <> ctLinux then
+  begin
+    Fail(ceUnsupported, Node);
+    Exit;
+  end;
+  if (Argument < 0) or (Tree^.Nodes[Argument].NextSibling >= 0) then
+  begin
+    Fail(ceUnsupported, Node);
+    Exit;
+  end;
+  ArgInner := Argument;
+  while (ArgInner >= 0) and (Tree^.Nodes[ArgInner].Kind = akExpression) do
+    ArgInner := Tree^.Nodes[ArgInner].LastChild;
+  Designator(ArgInner, ArgDesc, Writable);
+  if Failure <> ceNone then
+    Exit;
+  if (ArgDesc < 0) or (ArgDesc <> MemoryManagerDescCache) then
+  begin
+    Fail(ceTypeMismatch, Argument);
+    Exit;
+  end;
+  if Store then
+  begin
+    if not Writable then
+    begin
+      Fail(ceUnsupported, Argument);
+      Exit;
+    end;
+    Emit3($48, $89, $C7);                { mov rdi, rax: призначення }
+    Emit3($49, $8D, $B7);                { lea rsi, [r15+slot] }
+    EmitNumber(LongWord(MemoryManagerSlot), 4);
+  end
+  else
+  begin
+    Emit3($48, $89, $C6);                { mov rsi, rax: джерело }
+    Emit3($49, $8D, $BF);                { lea rdi, [r15+slot] }
+    EmitNumber(LongWord(MemoryManagerSlot), 4);
+  end;
+  Emit3($48, $C7, $C1);                  { mov rcx, 104 }
+  EmitNumber(104, 4);
+  Emit2($F3, $A4);                       { rep movsb }
+end;
+
 procedure Call(Node: TAstNodeId);
 var
   Callee, Argument, Arg1, Arg2, Arg3, ArgInner, ValueNode: TAstNodeId;
@@ -9197,6 +9394,12 @@ begin
   else if (NameIs(Callee, 'write') or NameIs(Callee, 'writeln')) and
           (CalledRoutine(Callee) < 0) then
     WriteStatement(Node, Callee, Argument)
+  else if NameIs(Callee, 'getmemorymanager') and
+          (CalledRoutine(Callee) < 0) then
+    MemoryManagerCall(Node, Argument, True)
+  else if NameIs(Callee, 'setmemorymanager') and
+          (CalledRoutine(Callee) < 0) then
+    MemoryManagerCall(Node, Argument, False)
   else
   begin
     Routine := IndirectRoutine(Callee);
@@ -12266,6 +12469,7 @@ begin
   IoResultSlot := 0;
   ExitCodeSlot := 0;
   ErrorAddrSlot := 0;
+  MemoryManagerSlot := 0;
   FinalizedSlot := 0;
   FinalCallFixCount := 0;
   FinalizerThunk := -1;
@@ -12288,6 +12492,9 @@ begin
     ExitCodeSlot := -8 * GlobalSlots;
     Inc(GlobalSlots);
     ErrorAddrSlot := -8 * GlobalSlots;
+    { TMemoryManager: 104 байти = 13 слотів по 8; база - найнижча адреса. }
+    Inc(GlobalSlots, 13);
+    MemoryManagerSlot := -8 * GlobalSlots;
     if HasFinalization then
     begin
       { Сторож: блок фіналізації виконується один раз, навіть якщо Halt

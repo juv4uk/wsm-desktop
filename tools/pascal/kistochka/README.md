@@ -105,6 +105,7 @@ CI, а рядок треба прибрати.
 | секції модуля `initialization`/`finalization`: init виконуються на старті в порядку залежностей, final — у зворотному порядку на нормальному виході, `Exit` і `Halt` (як у FPC); у UEFI-цілі finalization відмовляє | #2197 |
 | `@` елемента AnsiString: `@Name[1]` для `const`-параметра й `@S[I]` для змінної — адреса байта за вказівником рядка; запис у байт (`S[1] := 'x'`) лишається відмовою | #2204 |
 | `Chr` над знаковим і беззнаковим цілим, як FPC: результат — молодший байт (`Chr(300)` = `,`, `Chr(-1)` = 255); `Boolean`, `Char` і покажчик — відмова, як у FPC 3.2.2. Дзеркало `wsm_hwinfo.pas:74`, фікстура `kernel_chr_ordinal` | #2204 |
+| `TMemoryManager` із System FPC 3.3.1 (запис 104 байти, 13 полів, з `TryGetMem`) і `GetMemoryManager`/`SetMemoryManager`: слот на 104 байти в `.bss`, запис переноситься 96-байтовою копією; покажчики функцій у слоті спершу нульові (власної купи-менеджера в образі немає), `GetMemoryManager` після `SetMemoryManager` повертає той самий запис. Дзеркало `kernel/src/wsm.kheap.pas:330`, фікстура `kernel_memorymanager` | #2204 |
 | `SetLength(A, 0)` над динамічним масивом лишає в слоті `nil`, як FPC (`A = nil` істинне, `High = -1`); зростання після нуля дає свіжий занулений елемент; фікстура `kernel_dynarray_setlength_zero` | #3318 |
 | `SetLength(A, -1)` над динамічним масивом — код виходу 201, як у FPC (ERangeError); рядки з від'ємною довжиною лишаються порожніми (`Length = 0`), як у FPC; фікстура `kernel_dynarray_setlength_negative` | #3318 |
 | символ-значення в конкатенації `ShortString` (`H-`): `C + 'b'`, `S + C`, `C + C`, `S := C`; у `H+` це вже був `AnsiString`-шлях; фікстура `kernel_shortstring_char_concat` | #2204 |
@@ -833,6 +834,22 @@ fixture-ом; невідомий codepage - негативним.
    codegen 30/47): стіна `wsm.kernel_input.pas` тепер справжня -
    `vy_fontparse.pas:145`.
 
+   **TMemoryManager: менеджер купи з System (25.12.2026, #2204).** Стіна
+   `kernel/src/wsm.kheap.pas:330` - `MM: TMemoryManager;`: тип оголошено в
+   System, а не в дереві, тож `NamedTypeDesc` давав `ceUnsupported`, і
+   `wsm.kheap` (а з ним `wsm_kernel.lpr`) не кодогенерувалися. Тепер
+   `TMemoryManager` - вбудований запис (нині 104 байти, з `TryGetMem` із FPC 3.3.1): `NeedLock` (1 байт на
+   зсуві 0) і вісім покажчиків через 8 байтів (шість із сигнатурами
+   `function(Size: PtrUInt): Pointer` тощо, `InitThread`/`DoneThread`/
+   `RelocateHeap` - процедури, `GetHeapStatus`/`GetFPCHeapStatus` - просто
+   покажчики: їхні результати-записи поза підмножиною). `GetMemoryManager`
+   і `SetMemoryManager` переносять 96 байтів між змінною й слотом у `.bss`.
+   Власної купи-менеджера в образі Кісточки немає (виділення - статична
+   арена), тож слот спершу нульовий: `GetMemoryManager` до першого
+   `SetMemoryManager` віддає `NeedLock = 0` і нульові покажчики, а після
+   нього - той самий запис, що й FPC. У UEFI-цілі обидві процедури
+   відмовляють, як `ExitCode`. Фікстура `kernel_memorymanager`; `wsm.kheap`
+   проходить, codegen 30/47 -> 31/47 (ратчет корпусу оновлено).
    **`Result` у `{$mode fpc}` з `{$modeswitch result}` (25.12.2026, #2204).**
    У FPC `Result` є в ObjFPC/Delphi режимах, а в `{$mode fpc}` його немає, доки
    модуль не ввімкне `{$modeswitch result}`. Кісточка директиву приймала
