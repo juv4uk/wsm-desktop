@@ -112,6 +112,8 @@ CI, а рядок треба прибрати.
 | нетипізований `var`-параметр в асемблерній підпрограмі (`procedure InvEptSingle(var Descriptor); assembler; nostackframe;`): викликач кладе адресу в регістр System V (rdi, rsi, ...), як FPC 3.2.2; у звичайній підпрограмі нетипізований параметр — і далі відмова. Дзеркало `kernel/src/wsm.vmx.pas:224`, фікстура `kernel_asm_untyped_var_param` | #2204 |
 | запис у керуючий регістр: `mov cr0, rdi`, `mov cr4, rdi` (0F 22 /r) поряд із читанням `mov rax, cr0` (0F 20 /r). Дзеркало `kernel/src/wsm.vmx.pas:138` `mov cr0, rdi` і `:143` `mov cr4, rdi`, фікстура `kernel_asm_control_write` | #2204 |
 | `shl`/`shr` у вбудованому асемблері: регістр або пам'ять (`qword ptr`) із числом 0..255 чи `cl` (C0/C1 і D2/D3, /4 і /5). Дзеркало `kernel/src/wsm.vmx.pas:105` `shl rdx, 32`, фікстура `kernel_asm_shift` | #2204 |
+| `Char(Ch)` (приведення до `Char`) як операнд конкатенації рядків: парсер дає його як виклик із `akNamedType` у першому вузлі. Дзеркало `kernel/wsm_nvme.pas:565` `D.Model + Char(Ch)`, фікстура `kernel_char_cast_concat` | #2204 |
+| обмежений `ShortString` (`string[40]`, `string[12]`) як аргумент `const`-параметра `ShortString` будь-якої межі, і навпаки: блок той самий, різниця лише в оголошеній межі. Дзеркало `kernel/src/wsm.kernel_nvme.pas:297` `SayModel(Disk.Model)`, фікстура `kernel_bounded_shortstring_const_arg` | #2204 |
 
 **Межі множин:** backend підтримує лише множини з переліченим базовим типом
 до 32 значень. Множини зі скалярною основою (зокрема `set of Byte` та
