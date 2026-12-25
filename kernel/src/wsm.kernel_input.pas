@@ -23,6 +23,8 @@ function WsmKernelInputModeSettable: Boolean;
 procedure WsmKernelInputRepeatRestart;
 
 var
+  { Стіл ховає вказівник: людина друкує або екран згас. }
+  WsmPointerHidden: Boolean = False;
   { Опитування USB-вводу (ставить драйвер xHCI). Звіти воно кладе в ту саму
     чергу K1, тому для решти ядра джерело клавіші не відрізняється. }
   WsmKernelInputUsbPoll: TProcedure = nil;
@@ -356,7 +358,10 @@ end;
 
 procedure WsmKernelInputDrawCursor;
 begin
-  DrawCursor(WsmInputMouseX, WsmInputMouseY);
+  if WsmPointerHidden then
+    RestoreCursor
+  else
+    DrawCursor(WsmInputMouseX, WsmInputMouseY);
 end;
 
 end.

@@ -52,6 +52,7 @@ uses
   wsm_komora_read,
   wsm_komora_types,
   vy_settings,
+  vy_idle,
   vy_clock,
   vy_frame,
   vy_region,
@@ -76,6 +77,7 @@ var
   OriginX, OriginY, Scale: LongInt;
   Wm: TWm;
   Frame: TFrame;
+  Idle: TIdle;
   Reg: TCmdRegistry;
   Clicks: TClickTracker;
   ScreenBefore: TScreenCfg;
@@ -871,6 +873,16 @@ begin
      ClickIsDouble(Clicks, E.X, E.Y, Int64(WsmKernelIrqTicksRead)) then
     E.Kind := evMouseDouble;
 
+  { Перша дія на згаслому екрані лише будить: вона нічого не натискає. }
+  if IdleEvent(Idle, E.Kind, Int64(WsmKernelIrqTicksRead) * 1000) then
+  begin
+    WsmPointerHidden := False;
+    WmPaintAll(Wm, Frame);
+    Blit(MakeRect(0, 0, Wm.ScreenW, Wm.ScreenH));
+    Exit;
+  end;
+  WsmPointerHidden := Idle.PointerHidden;
+
   if Wm.Count > 0 then
   begin
     Id := Wm.Win[Wm.Count - 1].Id;
@@ -1097,6 +1109,17 @@ begin
       WmScreenConfirmTick(Wm, Left, Damage);
     end;
   end;
+
+  if not ScreenConfirmActive and IdleTick(Idle, Ticks * 1000) then
+  begin
+    WsmPointerHidden := True;
+    WsmKernelInputHideCursor;
+    FillRect(Frame, 0, 0, Wm.ScreenW, Wm.ScreenH, PatBlack);
+    Blit(MakeRect(0, 0, Wm.ScreenW, Wm.ScreenH));
+    Say('WSM-K1 SCREEN=IDLE'#10);
+  end;
+  if Idle.Blank then
+    Exit;
 
   Now := ClockNowString;
   if Now <> string(Wm.ClockText) then
