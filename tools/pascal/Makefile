@@ -45,7 +45,7 @@ wsm-classify: wsm_classify.pas wsm_utf8_locale.pas
 wsm-partition: wsm_partition.pas wsm_utf8_locale.pas
 	$(FPC) $(FPCFLAGS) -owsm-partition wsm_partition.pas
 
-bazar: bazar.pas wsm_utf8_locale.pas bazar_nar.pas bazar_sha256.pas bazar_dependencies.pas bazar_narinfo.pas bazar_guix_signature.pas bazar_trust_store.pas bazar_trust.pas bazar_trust_bridge.pas bazar_manager.pas ../../ui/src/vy_card.pas
+bazar: bazar.pas bazar_build.pas bazar_selftest.pas bazar_cpu_build.pas bazar_cpu_isa.pas wsm_utf8_locale.pas bazar_nar.pas bazar_sha256.pas bazar_dependencies.pas bazar_narinfo.pas bazar_guix_signature.pas bazar_trust_store.pas bazar_trust.pas bazar_trust_bridge.pas bazar_manager.pas ../../ui/src/vy_card.pas
 	$(FPC) $(FPCFLAGS) -Fu../../ui/src -obazar bazar.pas
 bazar-sign: bazar_sign.pas bazar_guix_signature.pas bazar_narinfo.pas bazar_sha256.pas
 	$(FPC) $(FPCFLAGS) -obazar-sign bazar_sign.pas
@@ -558,7 +558,7 @@ kistochka-selftest: kistochka/kistochka.lpr kistochka/tests/source_buffer_lifeti
 	../../build/fpc/kistochka-test/kistochka-codegen-reuse-selftest
 	$(FPC) $(FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -Fukistochka -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -okistochka-selftest kistochka/kistochka_selftest.pas
 	$(FPC) $(KISTOCHKA_FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -Fukistochka -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -okistochka kistochka/kistochka.lpr
-	sh kistochka/tests/module_pool_limit.sh ../../build/fpc/kistochka-test/kistochka
+	sh kistochka/tests/module_pool_limit.sh ../../build/fpc/kistochka-test/kistochka $(FPC)
 	sh kistochka/tests/include_bounds.sh ../../build/fpc/kistochka-test/kistochka
 	sh kistochka/tests/source_buffer_lifetime.sh ../../build/fpc/kistochka-test/kistochka $(FPC)
 	sh kistochka/tests/selfparse.sh ../../build/fpc/kistochka-test/kistochka kistochka/kistochka.lpr
