@@ -246,7 +246,7 @@ apchxi-selftest: apchxi.pas apchxi_selftest.pas
 	./apchxi-selftest-bin
 
 # Профіль текстового подання: єдине джерело машинних ID (#2411, вказівка
-# власника #2506 - типове подання системи це стандартний KOI8-U).
+# власника - увесь текст системи Unicode, UTF-8).
 latynka-selftest: wsm_latynka.pas
 	$(FPC) $(FPCFLAGS) -owsw-latynka wsm_latynka.pas
 	./wsw-latynka --selftest
@@ -648,7 +648,6 @@ kistochka-selftest: kistochka/kistochka.lpr kistochka/tests/source_buffer_lifeti
 
 	sh kistochka/tests/corpus_bench_selftest.sh
 	sh kistochka/tests/codegen_differential_selftest.sh
-	sh kistochka/tests/koi8u_literals.sh ../../build/fpc/kistochka-test/kistochka
 	sh kistochka/tests/codegen.sh ../../build/fpc/kistochka-test/kistochka $(FPC) kistochka/compat/codegen $(FPCFLAGS) -Mfpc
 	sh kistochka/tests/codegen.sh ../../build/fpc/kistochka-test/kistochka $(FPC) kistochka/compat/objfpc $(FPCFLAGS)
 	sh kistochka/tests/module_names.sh ../../build/fpc/kistochka-test/kistochka

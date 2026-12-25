@@ -17,7 +17,7 @@
 
   Тепер `file` - це змінна з дескриптором (fd+1, 0 - закритий), розміром
   запису й буфером шляху (272 байти). Операції - сисколи open/read/close,
-  як у драйвера та в kistochka_koi8u_literals.pas:
+  як у драйвера та в kistochka_kernel_report.pas:
 
   - Assign(F, Name) / AssignFile - копіює шлях (AnsiString або ShortString),
     закриває файл, ставить розмір запису 128, як у FPC;
