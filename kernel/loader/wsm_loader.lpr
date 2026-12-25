@@ -16,6 +16,7 @@ program wsm_loader;
 {$mode objfpc}{$H-}{$POINTERMATH ON}{$Q-}{$R-}{$asmMode intel}{$CODEPAGE UTF8}
 
 uses
+  {$IFDEF WSM_USB_PHYSICAL}wsm.pci, wsm.heci,{$ENDIF}
   wsm.edid;
 
 const
@@ -572,6 +573,8 @@ begin
 end;
 
 {$IFDEF WSM_USB_PHYSICAL}
+{$I wsm_zond.inc}
+
 { Пробна збірка: керувати USB ~Вишня~ буде лише після натискання U. Питаємо тут,
   бо клавіатурою ще керує прошивка. Мовчання, інша клавіша чи відсутня консоль
   означають ~лише огляд~. Текст латиницею: шрифт прошивки кирилиці не має. }
@@ -696,6 +699,7 @@ begin
 {$IFDEF WSM_USB_PHYSICAL}
   if AskUsbDrive then
     Info[$80] := $55;                             { читає wsm.bootinfo }
+  WriteZondJournal(Image, Info, Limit, Info[$80] = $55);
 {$ENDIF}
   { Ключ мапи міг застаріти: тоді беремо її ще раз. Після першої спроби
     консоллю користуватися вже не можна. }
