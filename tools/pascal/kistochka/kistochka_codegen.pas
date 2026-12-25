@@ -4050,9 +4050,17 @@ begin
   { AnyType - нетипізований var-параметр асемблерної підпрограми: він
     приймає адресу будь-якої змінної, як FPC. Запис у ній робить уже
     асемблер, тож звіряти розкладку тут нема з чим. }
+  { ShortString будь-якої межі в const-параметр ShortString: FPC приймає
+    `string[40]` там, де формальний тип - `string` (ShortString[255]).
+    Розкладка блока та сама - байт [0] довжина, далі байти, - тож читачеві
+    різниця меж нічого не змінює. Стіна: kernel/src/wsm.kernel_nvme.pas:297,
+    `SayModel(Disk.Model)` (Disk.Model: string[40]), - Кісточка відмовляла
+    ceTypeMismatch. }
   if (Failure = ceNone) and
      ((ArgDesc <> D) or ((not Writable) and not AllowReadOnly)) and
      not (AllowReadOnly and IsPointerDesc(ArgDesc) and IsPointerDesc(D)) and
+     not (AllowReadOnly and (ArgDesc >= 0) and (D >= 0) and
+          Descs[ArgDesc].ShortStr and Descs[D].ShortStr) and
      not AnyType then
     Fail(ceTypeMismatch, Node);
 end;
@@ -4891,6 +4899,19 @@ begin
         if (Tree^.Nodes[Inner].Kind = akCallExpression) and
            (Tree^.Nodes[Inner].FirstChild >= 0) and
            NameIs(Tree^.Nodes[Inner].FirstChild, 'chr') then
+        begin
+          IsCharOperandNode := True;
+          Exit;
+        end;
+        { Приведення до Char: `Char(Ch)` - теж значення Char. Парсер дає його
+          як виклик із akNamedType у першому вузлі, тож CalledRoutine такого
+          "виклику" не знаходить і операнд лишався невидимим: конкатенація
+          `D.Model + Char(Ch)` у kernel/wsm_nvme.pas:565 відмовляла
+          ceTypeMismatch, хоч FPC приймає. }
+        if (Tree^.Nodes[Inner].Kind = akCallExpression) and
+           (Tree^.Nodes[Inner].FirstChild >= 0) and
+           (Tree^.Nodes[Tree^.Nodes[Inner].FirstChild].Kind = akNamedType) and
+           (TypeOfNode(Tree^.Nodes[Inner].FirstChild) = ttChar) then
         begin
           IsCharOperandNode := True;
           Exit;
