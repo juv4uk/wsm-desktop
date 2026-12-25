@@ -100,6 +100,7 @@ CI, а рядок треба прибрати.
 | `@` елемента AnsiString: `@Name[1]` для `const`-параметра й `@S[I]` для змінної — адреса байта за вказівником рядка; запис у байт (`S[1] := 'x'`) лишається відмовою | #2204 |
 | `Chr` над знаковим і беззнаковим цілим, як FPC: результат — молодший байт (`Chr(300)` = `,`, `Chr(-1)` = 255); `Boolean`, `Char` і покажчик — відмова, як у FPC 3.2.2. Дзеркало `wsm_hwinfo.pas:74`, фікстура `kernel_chr_ordinal` | #2204 |
 | нетипізований `var`-параметр в асемблерній підпрограмі (`procedure InvEptSingle(var Descriptor); assembler; nostackframe;`): викликач кладе адресу в регістр System V (rdi, rsi, ...), як FPC 3.2.2; у звичайній підпрограмі нетипізований параметр — і далі відмова. Дзеркало `kernel/src/wsm.vmx.pas:224`, фікстура `kernel_asm_untyped_var_param` | #2204 |
+| запис у керуючий регістр: `mov cr0, rdi`, `mov cr4, rdi` (0F 22 /r) поряд із читанням `mov rax, cr0` (0F 20 /r). Дзеркало `kernel/src/wsm.vmx.pas:138` `mov cr0, rdi` і `:143` `mov cr4, rdi`, фікстура `kernel_asm_control_write` | #2204 |
 
 **Межі множин:** backend підтримує лише множини з переліченим базовим типом
 до 32 значень. Множини зі скалярною основою (зокрема `set of Byte` та
@@ -387,6 +388,7 @@ legacy-входів: воно не декодує байти й не дозво�
    `inc/dec/not/neg`, `push/pop`, `pushfq/popfq`, `movzx`, `jcc` на `@мітки`, `lea reg, [Змінна]` і
    `[rip + Підпрограма]`, `lidt/lgdt [reg]`, `call`/`jmp Підпрограма`; байти звірено з `objdump` (206 байтів
    у `asm_forms`).
+   **Керуючі регістри:** `mov cr0/cr2/cr3/cr4, r64` (0F 22 /r) поряд із читанням `mov r64, crN` (0F 20 /r); джерело — лише 64-бітний регістр, як вимагає FPC. Фікстура `kernel_asm_control_write` (підпрограми з `cr*` не викликаються: з кільця 3 це #GP), 17 нових байтів `asm_forms` звірено з `objdump` (357 разом).
    **Пам'ять в асемблері:** `[reg]`, `[reg+зсув]`, `[reg+reg*k+зсув]` (SIB; rsp/r12 і rbp/r13 враховано),
    `[rip+Змінна]` (як r15/rbp-адреса), розміри `byte/word/dword/qword ptr`. Для `mov`
    (reg<->пам'ять, пам'ять<-число), `add/or/and/sub/xor/cmp`, `inc/dec/not/neg`, `lea`, `movzx`, `lidt/lgdt`;
