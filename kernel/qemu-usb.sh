@@ -14,6 +14,7 @@
 #             униз-праворуч і кнопка доходять до стола; 200 натискань обертають кільця.
 #   physical  `-cpu qemu64,-hypervisor`: ядро вважає машину фізичною й контролер не чіпає.
 #   empty     xHCI без пристроїв: контролер піднявся, PS/2-клавіатура працює як раніше.
+#   plug      на старті USB порожній; клавіатуру й мишу вставляють і виймають на ходу.
 #
 # USB_TRIAL_IMAGE=<образ, зібраний з WSM_USB_PHYSICAL=1> додає ще два, обидва на
 # «фізичній» машині:
@@ -178,6 +179,55 @@ if start hub qemu64 q35,vmport=off \
   expect 'WSM-K1 KEY' "hub: the key reaches the desktop"
   refuse 'WSM-K6 USB TRANSFER=FAIL' "hub: no transfer errors"
   refuse 'WSM-EXCEPTION' "hub: no kernel exception"
+fi
+stop
+
+# wait_count <рядок> <скільки> — чекати, доки рядок з'явиться стільки разів.
+wait_count() {
+  local waited=0
+  until [[ $(grep -acF "$1" "$log" || true) -ge $2 ]]; do
+    sleep 1
+    waited=$((waited + 1))
+    [[ $waited -lt 20 ]] || return 1
+  done
+}
+
+# plugged <рядок> <скільки разів> <що доводимо>
+plugged() {
+  if wait_count "$1" "$2"; then pass "$3"; else fail "$3 (no $2 x '$1')"; fi
+}
+
+echo "== plug"
+if start plug qemu64 q35,vmport=off -device qemu-xhci,id=xhci; then
+  expect 'WSM-K6 XHCI ACTIVE=PASS devices=0' "plug: the machine starts with no USB devices"
+  mon 'device_add usb-kbd,bus=xhci.0,id=kbd'
+  plugged 'keyboards=1 mice=0' 1 "plug: a keyboard plugged in later is configured"
+  mon 'sendkey a'
+  expect 'WSM-K6 USB REPORT kind=keyboard' "plug: its key arrives over USB"
+  expect 'WSM-K1 KEY' "plug: the key reaches the desktop"
+  mon 'device_add usb-mouse,bus=xhci.0,id=mouse'
+  plugged 'keyboards=1 mice=1' 1 "plug: a mouse plugged in later is configured"
+  mon 'mouse_move 30 40'
+  expect 'WSM-K6 USB REPORT kind=mouse' "plug: its motion arrives over USB"
+  mon 'device_del kbd'
+  plugged 'WSM-K6 USB UNPLUG' 1 "plug: the unplugged keyboard is noticed"
+  plugged 'keyboards=0 mice=1' 1 "plug: the mouse stays"
+  # Слоти й сторінки мають повертатися: більше разів, ніж є наборів сторінок.
+  cycles=0
+  for ((i = 0; i < 12; i++)); do
+    mon "device_add usb-kbd,bus=xhci.0,id=k$i"
+    wait_count 'keyboards=1 mice=1' $((i + 2)) || break
+    mon "device_del k$i"
+    wait_count 'keyboards=0 mice=1' $((i + 2)) || break
+    cycles=$((cycles + 1))
+  done
+  if [[ $cycles -eq 12 ]]; then
+    pass "plug: twelve plug and unplug rounds"
+  else
+    fail "plug: only $cycles of 12 rounds worked"
+  fi
+  refuse 'WSM-K6 USB TRANSFER=FAIL' "plug: unplugging is not reported as a transfer error"
+  refuse 'WSM-EXCEPTION' "plug: no kernel exception"
 fi
 stop
 
