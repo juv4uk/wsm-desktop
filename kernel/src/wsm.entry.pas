@@ -134,7 +134,7 @@ end;
 function FirmwareLine(Index: LongInt; out Line: AnsiString): Boolean;
 begin
 {$IFDEF WSM_HYPERVISOR}
-  if Index = 2 then
+  if Index = 5 then
     Exit(WsmVmxLine(Line));
 {$ENDIF}
   Result := WsmHeciLine(Index, Line);

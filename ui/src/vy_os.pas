@@ -151,7 +151,7 @@ function OsStorageLine(Index: LongInt; out Line: string): Boolean;
 
 { Те саме про прошивку машини (Intel ME). }
 const
-  OsFirmwareLines = 3;   { два рядки ME і VMX }
+  OsFirmwareLines = 6;   { чотири рядки ME, мікрокод і VMX }
 
 procedure OsSetFirmwareHook(H: TOsStorageHook);
 function OsFirmwareLine(Index: LongInt; out Line: string): Boolean;
