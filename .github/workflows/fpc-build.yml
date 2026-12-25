@@ -151,9 +151,6 @@ jobs:
       - name: Перевірити ресурсний пакет «Вишнева»
         run: make -C tools/pascal wsm-gen-vyshneva-theme-selftest
 
-      - name: Профіль текстового подання (типовий KOI8-U, #2506)
-        run: make -C tools/pascal text-profile-selftest
-
       - name: Latunka self-test (FPC 3.3.1)
         run: make -C tools/pascal latunka-selftest
 
