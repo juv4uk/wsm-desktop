@@ -784,7 +784,12 @@ begin
     AsmTokenIsWord(P, P.Current, 'xgetbv') or
     AsmTokenIsWord(P, P.Current, 'rdtsc') or
     AsmTokenIsWord(P, P.Current, 'rdtscp') or
-    AsmTokenIsWord(P, P.Current, 'syscall');
+    AsmTokenIsWord(P, P.Current, 'syscall') or
+    AsmTokenIsWord(P, P.Current, 'rdmsr') or
+    AsmTokenIsWord(P, P.Current, 'wrmsr') or
+    AsmTokenIsWord(P, P.Current, 'vmlaunch') or
+    AsmTokenIsWord(P, P.Current, 'vmresume') or
+    AsmTokenIsWord(P, P.Current, 'vmxoff');
 end;
 
 { Пам'ятевий операнд Intel: [rax], [rip + Символ], [rbx + 8]. Лише розбір:
@@ -795,7 +800,7 @@ begin
   while not P.Failed and (P.Current.Kind <> tkRBracket) do
   begin
     if (P.Current.Line = Line) and
-       (P.Current.Kind in [tkIdentifier, tkInteger, tkPlus, tkMinus, tkStar]) then
+       (P.Current.Kind in [tkIdentifier, tkInteger, tkPlus, tkMinus, tkStar, tkAt]) then
       Advance(P)
     else
       SetFailure(P, peUnexpectedToken);
@@ -820,7 +825,10 @@ begin
     AsmTokenIsWord(P, P.Current, 'jge') or AsmTokenIsWord(P, P.Current, 'pushfq') or
     AsmTokenIsWord(P, P.Current, 'popfq') or AsmTokenIsWord(P, P.Current, 'shl') or
     AsmTokenIsWord(P, P.Current, 'shr') or AsmTokenIsWord(P, P.Current, 'not') or
-    AsmTokenIsWord(P, P.Current, 'neg') or AsmTokenIsWord(P, P.Current, 'nop');
+    AsmTokenIsWord(P, P.Current, 'neg') or AsmTokenIsWord(P, P.Current, 'nop') or
+    AsmTokenIsWord(P, P.Current, 'ltr') or AsmTokenIsWord(P, P.Current, 'seta') or
+    AsmTokenIsWord(P, P.Current, 'vmxon') or AsmTokenIsWord(P, P.Current, 'vmclear') or
+    AsmTokenIsWord(P, P.Current, 'vmptrld');
 end;
 
 { Один Intel-операнд: [-]число/ім'я, @мітка, [пам'ять], qword ptr [пам'ять]. }
@@ -958,8 +966,22 @@ begin
         if not P.Failed then
           ParseAsmMemoryOperand(P, InstructionLine);
       end
+      else if AsmTokenIsWord(P, P.Current, 'db') then
+      begin
+        { Байти інструкції напряму: db $0F, $79, $FE }
+        repeat
+          Advance(P);
+          if (P.Current.Kind <> tkInteger) or (P.Current.Line <> InstructionLine) then
+            SetFailure(P, peUnexpectedToken)
+          else
+            Advance(P);
+        until P.Failed or (P.Current.Kind <> tkComma) or
+          (P.Current.Line <> InstructionLine);
+      end
       else if AsmTokenIsWord(P, P.Current, 'lidt') or
-              AsmTokenIsWord(P, P.Current, 'lgdt') then
+              AsmTokenIsWord(P, P.Current, 'lgdt') or
+              AsmTokenIsWord(P, P.Current, 'sidt') or
+              AsmTokenIsWord(P, P.Current, 'sgdt') then
       begin
         Advance(P);
         ParseAsmMemoryOperand(P, InstructionLine);

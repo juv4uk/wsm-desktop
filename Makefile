@@ -80,7 +80,6 @@ check-fpc-encoding-policy:
 
 check-encoding-maps:
 	sh scripts/check-encoding-maps.sh
-	sh tests/test-encoding-map-guard.sh
 	sh tests/test-koi8u-display-guard.sh
 
 check-koi8u-display:
@@ -308,8 +307,6 @@ check-ui-m0:
 	ui/build/vy-text-fittext-selftest --selftest
 	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -oui/build/vy-text-metrics-selftest ui/tests/vy_text_metrics_selftest.lpr
 	ui/build/vy-text-metrics-selftest --selftest
-	$(FPC) -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -oui/build/vy-text-koi8u-selftest ui/tests/vy_text_koi8u_selftest.lpr
-	ui/build/vy-text-koi8u-selftest
 	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -oui/build/vy-ctrl-selftest ui/tests/vy_ctrl_selftest.lpr
 	ui/build/vy-ctrl-selftest --selftest
 	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -oui/build/vy-frame-selftest ui/tests/vy_frame_selftest.lpr

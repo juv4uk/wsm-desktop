@@ -12,7 +12,7 @@ script_dir=$(CDPATH= cd -- "$(dirname "$0")" && pwd)
 bench="$script_dir/corpus_bench.sh"
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT HUP INT TERM
-mkdir -p "$work/corpus" "$work/high" "$work/fallback"
+mkdir -p "$work/corpus" "$work/high" "$work/fallback" "$work/builtin" "$work/millis"
 : > "$work/corpus/sample.pas"
 
 # Генератор повного заголовка ELF64 для заглушок. Варіанти з хибними
@@ -72,6 +72,19 @@ exit 0
 STUB
 chmod +x "$work/kistochka"
 
+# Вбудований годинник Bash: date не має запускатися на початку й кінці зразка.
+cat > "$work/builtin/date" <<'STUB'
+#!/bin/sh
+printf '%s\n' "$*" >> "$DATE_CALLS"
+exit 97
+STUB
+chmod +x "$work/builtin/date"
+DATE_CALLS="$work/builtin-date.calls" PATH="$work/builtin:$PATH" \
+  sh "$bench" "$work/kistochka" "$work/corpus" 2 > "$work/builtin.out"
+[ ! -s "$work/builtin-date.calls" ]
+grep -F 'clock_source=bash-epochrealtime clock_resolution=us' "$work/builtin.out" >/dev/null
+grep -F 'time_unit=ns runs=2' "$work/builtin.out" >/dev/null
+
 # Детермінований високоточний годинник: два прогони тривають 0.1 і 0.3 мс.
 cat > "$work/high/date" <<'STUB'
 #!/bin/sh
@@ -90,7 +103,7 @@ esac
 printf '%s\n' "$((1700000000000000000 + offset))"
 STUB
 chmod +x "$work/high/date"
-FAKE_DATE_STATE="$work/high.state" PATH="$work/high:$PATH" \
+KISTOCHKA_BENCH_FORCE_DATE=1 FAKE_DATE_STATE="$work/high.state" PATH="$work/high:$PATH" \
   sh "$bench" "$work/kistochka" "$work/corpus" 2 > "$work/high.out"
 grep -F 'total_median_ns=200000' "$work/high.out" >/dev/null
 grep -F 'sample.pas: 0.200 мс (0.100-0.300 мс)' "$work/high.out" >/dev/null
@@ -98,6 +111,7 @@ grep -F 'time_unit=ns runs=2' "$work/high.out" >/dev/null
 # Повний прогін міряється окремо: свій годинник дає 0.1 і 0.1 мс -> медіана 0.1 мс.
 grep -F 'full_total_median_ns=100000' "$work/high.out" >/dev/null
 grep -F 'full_accepted=1 full_stable=1' "$work/high.out" >/dev/null
+grep -F 'clock_source=gnu-date-ns clock_resolution=ns' "$work/high.out" >/dev/null
 
 # Запасний шлях: обидва точні формати не підтримуються, лишаються секунди.
 cat > "$work/fallback/date" <<'STUB'
@@ -116,9 +130,30 @@ case "${1:-}" in
 esac
 STUB
 chmod +x "$work/fallback/date"
-FAKE_DATE_STATE="$work/fallback.state" PATH="$work/fallback:$PATH" \
+KISTOCHKA_BENCH_FORCE_DATE=1 FAKE_DATE_STATE="$work/fallback.state" PATH="$work/fallback:$PATH" \
   sh "$bench" "$work/kistochka" "$work/corpus" 1 > "$work/fallback.out"
 grep -F 'total_median_ns=1000000000' "$work/fallback.out" >/dev/null
+
+# Якщо наносекунди недоступні, використовуємо мілісекундний формат і позначаємо його.
+cat > "$work/millis/date" <<'STUB'
+#!/bin/sh
+case "${1:-}" in
+  '+%s%N') echo '1700000000N' ;;
+  '+%s%3N')
+    count=0
+    [ ! -f "$FAKE_DATE_STATE" ] || read -r count < "$FAKE_DATE_STATE"
+    count=$((count + 1))
+    printf '%s\n' "$count" > "$FAKE_DATE_STATE"
+    echo $((1700000000000 + count))
+    ;;
+  '+%s') echo '1700000000' ;;
+  *) exit 1 ;;
+esac
+STUB
+chmod +x "$work/millis/date"
+KISTOCHKA_BENCH_FORCE_DATE=1 FAKE_DATE_STATE="$work/millis.state" PATH="$work/millis:$PATH" \
+  sh "$bench" "$work/kistochka" "$work/corpus" 1 > "$work/millis.out"
+grep -F 'clock_source=gnu-date-ms clock_resolution=ms' "$work/millis.out" >/dev/null
 
 # Кісточка, що розбирає файл, але відмовляє в кодогенерації (-o): відмова
 # повного прогону не має плутатися з відмовою розбору.
@@ -130,7 +165,7 @@ esac
 exit 0
 STUB
 chmod +x "$work/kistochka_codegen_fail"
-FAKE_DATE_STATE="$work/high2.state" PATH="$work/high:$PATH" \
+KISTOCHKA_BENCH_FORCE_DATE=1 FAKE_DATE_STATE="$work/high2.state" PATH="$work/high:$PATH" \
   sh "$bench" "$work/kistochka_codegen_fail" "$work/corpus" 1 > "$work/codegen.out"
 grep -F 'accepted=1 stable=1 total_median_ns=100000' "$work/codegen.out" >/dev/null
 grep -F 'full_accepted=0 full_stable=0 full_total_median_ns=300000' "$work/codegen.out" >/dev/null
@@ -168,7 +203,7 @@ fi
 exit 0
 STUB
 chmod +x "$work/kistochka_units"
-FAKE_DATE_STATE="$work/high3.state" PATH="$work/high:$PATH" \
+KISTOCHKA_BENCH_FORCE_DATE=1 FAKE_DATE_STATE="$work/high3.state" PATH="$work/high:$PATH" \
   sh "$bench" "$work/kistochka_units" "$work/unitcorpus" 1 > "$work/units.out"
 grep -F 'accepted=1 stable=1' "$work/units.out" >/dev/null
 grep -F 'full_accepted=1 full_stable=1' "$work/units.out" >/dev/null
@@ -180,7 +215,7 @@ cat > "$work/kistochka_no_elf" <<'STUB'
 exit 0
 STUB
 chmod +x "$work/kistochka_no_elf"
-FAKE_DATE_STATE="$work/high6.state" PATH="$work/high:$PATH" \
+KISTOCHKA_BENCH_FORCE_DATE=1 FAKE_DATE_STATE="$work/high6.state" PATH="$work/high:$PATH" \
   sh "$bench" "$work/kistochka_no_elf" "$work/corpus" 1 > "$work/noelf.out"
 grep -F 'accepted=1 stable=1' "$work/noelf.out" >/dev/null
 grep -F 'full_accepted=0 full_stable=0' "$work/noelf.out" >/dev/null
@@ -199,7 +234,7 @@ done
 exit 0
 STUB
 chmod +x "$work/kistochka_garbage"
-FAKE_DATE_STATE="$work/high7.state" PATH="$work/high:$PATH" \
+KISTOCHKA_BENCH_FORCE_DATE=1 FAKE_DATE_STATE="$work/high7.state" PATH="$work/high:$PATH" \
   sh "$bench" "$work/kistochka_garbage" "$work/corpus" 1 > "$work/garbage.out"
 grep -F 'full_accepted=0 full_stable=0' "$work/garbage.out" >/dev/null
 
@@ -218,7 +253,7 @@ exit 0
 STUB
 chmod +x "$work/kistochka_bad_elf_header"
 for variant in short bad-class bad-data bad-ident-version bad-version bad-ehsize; do
-  ELF_VARIANT="$variant" FAKE_DATE_STATE="$work/header-$variant.state" PATH="$work/high:$PATH" \
+  ELF_VARIANT="$variant" KISTOCHKA_BENCH_FORCE_DATE=1 FAKE_DATE_STATE="$work/header-$variant.state" PATH="$work/high:$PATH" \
     sh "$bench" "$work/kistochka_bad_elf_header" "$work/corpus" 1 > "$work/header-$variant.out"
   grep -F 'full_accepted=0 full_stable=0' "$work/header-$variant.out" >/dev/null
 done
@@ -249,7 +284,7 @@ echo 'помилка: кодогенерація відмовила' >&2
 exit 3
 STUB
 chmod +x "$work/kistochka_stale"
-KISTOCHKA_STATE="$work/stale.state" FAKE_DATE_STATE="$work/high8.state" PATH="$work/high:$PATH" \
+KISTOCHKA_STATE="$work/stale.state" KISTOCHKA_BENCH_FORCE_DATE=1 FAKE_DATE_STATE="$work/high8.state" PATH="$work/high:$PATH" \
   sh "$bench" "$work/kistochka_stale" "$work/corpus" 2 > "$work/stale.out"
 grep -F 'full_accepted=1 full_stable=0' "$work/stale.out" >/dev/null
 
