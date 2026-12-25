@@ -15,6 +15,9 @@ uses
 { Вікно "Налаштування" (Lisa: усе в одному місці): список сторінок "Екран" і "Клавіатура". "Відкрити"
   відкриває обрану сторінку. Нові сторінки додаються сюди ж. }
 procedure WmSettingsOpen(var Wm: TWm; var Damage: TRegion);
+{ Вибір, з чого почати наступного разу. }
+procedure WmBootOpen(var Wm: TWm; var Damage: TRegion);
+procedure WmBootTake(var Wm: TWm; var Damage: TRegion);
 { Вікно "Екран" (ADR 0018): полотно й масштаб. "Застосувати" ставить Wm.ScreenApply, решту робить
   оболонка (вона знає справжній екран). Cfg це поточний вибір, щоб показати його в списках. }
 procedure WmSettingsTake(var Wm: TWm; var Damage: TRegion);
@@ -55,7 +58,66 @@ implementation
 
 uses
   vy_os, vy_frame, vy_ctrl, vy_screen, vy_clock, vy_layout, vy_events, vy_access, vy_galaxy, vy_star,
-  vy_dock, vy_icons, vy_idle{$IFNDEF WSM_KERNEL}, vy_net{$ENDIF};
+  vy_dock, vy_icons, vy_idle{$IFNDEF WSM_KERNEL}, vy_net{$ENDIF}, vy_bootlist;
+
+var
+  BootShown: TBootList;     { перелік, який зараз на екрані }
+
+procedure BootShow(var Wm: TWm; const Note: string; var Damage: TRegion);
+var
+  L, K: LongInt;
+  S: string;
+begin
+  BootListRead(BootShown);
+  DlgInit(Wm.BootDlg);
+  Wm.BootDlg.CancelCmd := 2;
+  DlgLabel(Wm.BootDlg, 8, 6, Note);
+  L := DlgList(Wm.BootDlg, 8, 18, 250, 104);
+  for K := 0 to BootShown.Count - 1 do
+  begin
+    S := BootShown.Item[K].Name;
+    if BootShown.Item[K].Current then
+      S := '* ' + S;
+    DlgListAdd(Wm.BootDlg, L, S);
+  end;
+  if BootShown.Count = 0 then
+    DlgListAdd(Wm.BootDlg, L, 'Прошивка не дала переліку');
+  DlgLabel(Wm.BootDlg, 8, 126, '* з цього запущено зараз');
+  DlgButton(Wm.BootDlg, 8, 140, 96, 'Вибрати', 1, True);
+  DlgButton(Wm.BootDlg, 112, 140, 72, 'Закрити', 2, False);
+  OpenDlgWindow(Wm, 272, 168, @Wm.BootDlg, 'Наступний запуск', Wm.BootId, Damage);
+end;
+
+procedure WmBootOpen(var Wm: TWm; var Damage: TRegion);
+begin
+  if RaiseIfOpen(Wm, Wm.BootId, Damage) then
+    Exit;
+  BootShow(Wm, 'Спрацює один раз, далі як було.', Damage);
+end;
+
+procedure WmBootTake(var Wm: TWm; var Damage: TRegion);
+var
+  I, K, Cmd: LongInt;
+begin
+  I := WinIndexById(Wm, Wm.BootId);
+  if I < 0 then
+  begin
+    Wm.BootId := 0;
+    Exit;
+  end;
+  K := Wm.BootDlg.Ctl[1].Sel;
+  Cmd := DlgTakeResult(Wm.BootDlg);
+  if (Cmd <> 1) and (Cmd <> 2) then
+    Exit;
+  RemoveWindow(Wm, I, Damage);
+  Wm.BootId := 0;
+  if (Cmd <> 1) or (K < 0) or (K >= BootShown.Count) then
+    Exit;
+  if BootNextSet(BootShown.Item[K].Num) then
+    WmPowerAsk(Wm, cmPowerReboot, Damage)     { перезавантажити зараз чи пізніше }
+  else
+    BootShow(Wm, 'Прошивка відмовила, нічого не змінено.', Damage);
+end;
 
 procedure WmSettingsOpen(var Wm: TWm; var Damage: TRegion);
 var

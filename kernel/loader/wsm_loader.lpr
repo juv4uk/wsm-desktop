@@ -705,6 +705,7 @@ begin
     Smbios := Smbios3;
   Info[$88] := Ord(Smbios = 0);                      { 0 є, 1 нема }
   PQWord(Info + $90)^ := Smbios;
+  PQWord(Info + $98)^ := QWord(PtrUInt(System_^.RuntimeServices));   { читає wsm.efivars }
 
   { null, код ядра, дані; за ними вказівник для LGDT }
   Gdt := PByte(PtrUInt(GdtPhys));

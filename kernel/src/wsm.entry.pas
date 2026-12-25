@@ -19,6 +19,7 @@ uses
   wsm.hwreport,
   wsm_hwinfo,
   wsm.runtime,
+  wsm.efivars,
   wsm.desktop,
   wsm.kernel_input,
   wsm.kernel_irq,
@@ -357,6 +358,7 @@ begin
   { Нема власного тому на VirtIO: шукаємо його на SATA-диску (лише віртуальна машина). }
   if not WsmKernelKomoraStateWritable then
     WsmKernelAhciKomoraProbe;
+  WsmEfiVarsInit(SavedBootInfo);
   WsmDesktopSettingsLoad;
   WsmDesktopFilesAttach;
   { K6: NVMe. На фізичній машині лише огляд регістрів, у віртуальній ще й читання сектора. }
