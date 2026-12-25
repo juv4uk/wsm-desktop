@@ -661,6 +661,7 @@ kistochka-selftest: kistochka/kistochka.lpr kistochka/tests/source_buffer_lifeti
 	sh kistochka/tests/selfbuild_report_selfhost.sh ../../build/fpc/kistochka-test/kistochka-kernel-report ../../build/fpc/kistochka-test/kistochka kistochka
 	sh kistochka/tests/report_repeat.sh ../../build/fpc/kistochka-test/kistochka-kernel-report kistochka/tests/repeat_report
 	sh kistochka/tests/selfbuild_stage_chain.sh ../../build/fpc/kistochka-test/kistochka kistochka $(FPC) $(FPCFLAGS)
+	sh kistochka/tests/selfbuild_binary_match.sh ../../build/fpc/kistochka-test/kistochka ../../build/fpc/kistochka-test/kistochka-kernel-report kistochka
 
 # DDC is separate from ordinary self-regeneration and remains not applicable
 # until an explicitly reviewed trust record, trusted FPC toolchain, and
@@ -682,6 +683,7 @@ kistochka-selfbuild-report: kistochka/kistochka.lpr kistochka/kistochka_kernel_r
 	$(FPC) $(FPCFLAGS) -Mfpc $(KISTOCHKA_SIZE_FLAGS) -Fukistochka -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -okistochka-kernel-report kistochka/kistochka_kernel_report.pas
 	sh kistochka/tests/selfbuild_report.sh ../../build/fpc/kistochka-test/kistochka-kernel-report ../../build/fpc/kistochka-test/kistochka kistochka
 	sh kistochka/tests/selfbuild_report_selfhost.sh ../../build/fpc/kistochka-test/kistochka-kernel-report ../../build/fpc/kistochka-test/kistochka kistochka
+	sh kistochka/tests/selfbuild_binary_match.sh ../../build/fpc/kistochka-test/kistochka ../../build/fpc/kistochka-test/kistochka-kernel-report kistochka
 
 fpc-diagnostics-selftest: wsm_fpc_diagnostics.pas wsm_fpc_diagnostics_selftest.pas
 	$(FPC) $(FPCFLAGS) -owsw-fpc-diagnostics-selftest wsm_fpc_diagnostics_selftest.pas
