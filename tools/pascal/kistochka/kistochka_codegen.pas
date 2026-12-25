@@ -182,6 +182,9 @@ const
     кожен EmitExit у програмі з секціями finalization). }
   MaxFinalCallFix = 1024;
   MaxCallFixups = 8192;
+  { Асемблер: поля disp32 для [rip + змінна] на Linux. Адреса .bss відома
+    лише після заголовка, тож поле дописується в кінці, як GlobalBaseFix. }
+  MaxAsmRipFixups = 1024;
   { Нетипізований файл `file`: усе тіло файла лежить у самій змінній -
     дескриптор (fd+1, 0 - закритий), розмір запису й буфер шляху. У FPC
     це FileRec у купі, а купи в підмножині немає. }
@@ -394,6 +397,15 @@ var
     Адреса відома лише після заголовка, тож поле дописується в кінці.
     -1 - полів немає (ціль UEFI або глобальних змінних не було). }
   GlobalBaseFix: LongInt;
+  { Асемблер: [rip + змінна] на Linux - справжня rip-відносна адреса.
+    RipFixPosition - місце поля disp32, RipFixDisp - зсув змінної від кінця
+    .bss (той самий, що дає r15-адресація). Обидва дописуються в кінці. }
+  RipFixPosition, RipFixDisp, RipFixEnd: array[0..MaxAsmRipFixups - 1] of LongInt;
+  RipFixCount: LongInt;
+  { Номер поля disp32, чия інструкція ще не скінчилася: кінець інструкції
+    (від нього рахується rip-зсув) відомий аж після її безпосереднього
+    операнда. -1 - таких полів немає. }
+  RipFixPending: LongInt;
   Failure: TCodeError;
   FailureOffset: LongInt;
   { Останній запис у пам'ять: де він скінчився в буфері і що саме записано.
@@ -11841,7 +11853,7 @@ end;
 
 procedure WriteHeader;
 var
-  Total, Bss, BssStart: LongInt;
+  Total, Bss, BssStart, I: LongInt;
 begin
   if Target = ctUefi then
   begin
@@ -11893,6 +11905,12 @@ begin
   { Адреса кінця .bss у mov r15, imm64 - тепер, коли розмір образу відомий. }
   if GlobalBaseFix >= 0 then
     Patch64(GlobalBaseFix, QWord(LoadAddress + BssStart + QWord(Bss)));
+  { [rip + змінна] в асемблері: disp32 = адреса змінної - адреса наступної
+    інструкції (RipFixEnd). Адреса змінної = LoadAddress + BssStart + Bss +
+    зсув, наступної інструкції = LoadAddress + RipFixEnd; LoadAddress
+    скорочується. }
+  for I := 0 to RipFixCount - 1 do
+    Patch(RipFixPosition[I], BssStart + Bss + RipFixDisp[I] - RipFixEnd[I]);
   if Failure = ceNone then
     WriteElfSymbolSections(Total);
 end;
@@ -12303,6 +12321,8 @@ begin
   PoolFixCount := 0;
   InitCount := 0;
   CallFixCount := 0;
+  RipFixCount := 0;
+  RipFixPending := -1;
   FillChar(IsOpenArrayDesc, SizeOf(IsOpenArrayDesc), 0);
   FillChar(IsDynArrayDesc, SizeOf(IsDynArrayDesc), 0);
   InitDescs;

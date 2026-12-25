@@ -1,9 +1,15 @@
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
+{ Запис у регістр кадру (rbp) у вбудованому asm усередині звичайної
+  підпрограми - і далі відмова: генератор тримає в rbp рамку й читає його
+  в епілозі. У суцільному asm-тілі (assembler; nostackframe) кадру немає,
+  тож там rsp/rbp/r15 вільні (фікстура kernel_asm_r15_write). }
 {$asmmode intel}
 program RefuseAsmFrameRegister;
-procedure Smash; assembler; nostackframe;
-asm
-  mov r15, rax
-  ret
+procedure Smash;
+begin
+  asm
+    mov rbp, rax
+  end;
 end;
 begin
   Smash;
