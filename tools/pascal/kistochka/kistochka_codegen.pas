@@ -3828,6 +3828,8 @@ end;
 { Операнди AnsiString описані нижче, біля конкатенації; тут потрібні вже
   для присвоєння символа в string. }
 function IsCharOperandNode(Node: TAstNodeId): Boolean; forward;
+function IsStringOrCharValue(Node: TAstNodeId): Boolean; forward;
+function IsShortStringValue(Node: TAstNodeId): Boolean; forward;
 procedure EmitAnsiFromChar(Node: TAstNodeId); forward;
 procedure EmitAnsiFromShortString(Node: TAstNodeId); forward;
 procedure EmitStringOperandAddress(Node: TAstNodeId); forward;
@@ -3881,6 +3883,17 @@ begin
       string[48] у kernel/wsm_hwinfo.pas) відмовляв ceTypeMismatch. }
     D2 := AnsiOperandDesc(Node);
     if (D2 >= 0) and Descs[D2].ShortStr then
+    begin
+      EmitAnsiFromShortString(Node);
+      Exit;
+    end;
+    { ShortString-значення без місця в пам'яті: результат функції, що
+      повертає ShortString (AnsiOperandDesc для нього -1, бо ResultByRef), і
+      конкатенація ShortString-значень (AnsiOperandDesc бере H+-гілку лише з
+      AnsiString-операндом). FPC перетворює таке значення в AnsiString
+      неявно. Без цієї гілки `Text := WsmHwDecName(..) + '.' + ...` у
+      kernel/src/wsm.kernel_heci.pas:126 відмовляв ceTypeMismatch. }
+    if (D2 < 0) and IsShortStringValue(Node) then
     begin
       EmitAnsiFromShortString(Node);
       Exit;
@@ -5003,6 +5016,28 @@ begin
     (Tree^.Nodes[Inner].OperatorCode = Ord(tkPlus)) and
     IsStringOrCharValue(Tree^.Nodes[Inner].FirstChild) and
     IsStringOrCharValue(Tree^.Nodes[Inner].LastChild);
+end;
+
+{ Значення типу ShortString: рядковий операнд ShortString (змінна, поле,
+  виклик, що повертає ShortString) або конкатенація, у якій хоч один
+  операнд - такий рядок. Char поруч із ним FPC додає до ShortString, а от
+  сама лише пара Char у режимі H+ - це вже AnsiString (її веде гілка
+  EmitAnsiConcat), тож її сюди не беремо. }
+function IsShortStringValue(Node: TAstNodeId): Boolean;
+var
+  Inner: TAstNodeId;
+begin
+  if IsStringOperandNode(Node) then
+    Exit(True);
+  Inner := Node;
+  while (Inner >= 0) and (Tree^.Nodes[Inner].Kind = akExpression) do
+    Inner := Tree^.Nodes[Inner].LastChild;
+  IsShortStringValue := (Inner >= 0) and
+    (Tree^.Nodes[Inner].Kind = akBinaryExpression) and
+    (Tree^.Nodes[Inner].OperatorCode = Ord(tkPlus)) and
+    IsStringOrCharValue(Inner) and
+    (IsStringOperandNode(Tree^.Nodes[Inner].FirstChild) or
+     IsStringOperandNode(Tree^.Nodes[Inner].LastChild));
 end;
 
 { Результат конкатенації: адреса блока ShortString[255] в арені. Клас -
