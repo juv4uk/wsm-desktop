@@ -232,6 +232,9 @@ var
 { Малює обидві панелі у прямокутнику X,Y,W,H кадру. }
 procedure DrawCommander(var F: TFrame; X, Y, W, H: LongInt; C: TCommander);
 
+{ Порядок назв за українською абеткою. }
+function NameLess(const A, B: string): Boolean;
+
 implementation
 
 uses
@@ -559,24 +562,43 @@ begin
   end;
 end;
 
+{ Апостроф (три написання) у порядку назв не важить, як у словнику. }
+function NextLetter(const S: string; var P: LongInt; out Cp: LongInt): Boolean;
+begin
+  Cp := 0;
+  while P <= Length(S) do
+  begin
+    Cp := NextCodePoint(S, P);
+    if (Cp <> $27) and (Cp <> $2019) and (Cp <> $02BC) then
+      Exit(True);
+  end;
+  Result := False;
+end;
+
 { Порядок назв за абеткою, а не за байтами: порівнюємо ваги літер. }
 function NameLess(const A, B: string): Boolean;
 var
   Pa, Pb: LongInt;
   Ca, Cb: LongInt;
+  Ha, Hb: Boolean;
 begin
   Pa := 1;
   Pb := 1;
-  while (Pa <= Length(A)) and (Pb <= Length(B)) do
-  begin
-    Ca := NameWeight(NextCodePoint(A, Pa));
-    Cb := NameWeight(NextCodePoint(B, Pb));
+  repeat
+    Ha := NextLetter(A, Pa, Ca);
+    Hb := NextLetter(B, Pb, Cb);
+    if not (Ha and Hb) then
+      Break;
+    Ca := NameWeight(Ca);
+    Cb := NameWeight(Cb);
     if Ca <> Cb then
       Exit(Ca < Cb);
-  end;
-  { Спільний початок збігся: коротший рядок іде першим. Обидва вичерпані -
-    рядки рівні. }
-  Result := (Pa > Length(A)) and (Pb <= Length(B));
+  until False;
+  { Спільний початок збігся: коротший іде першим. Літери однакові, а різняться
+    лише апострофи чи регістр: порядок за байтами, щоб він був сталий. }
+  if Ha <> Hb then
+    Exit(Hb);
+  Result := A < B;
 end;
 
 function LessEntry(const A, B: TEntry): Boolean;
