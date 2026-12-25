@@ -1299,7 +1299,7 @@ begin
     { FPC mode: будь-який вказівник сумісний з будь-яким іншим вказівником.
       Це не послаблення: вказівник завжди вісім байтів, тож образ той самий,
       а тип цілі задає ліва частина. Саме на цьому тримався
-      `PChar := @ByteArray[0]` у kistochka_koi8u_literals.pas: FPC приймав,
+      `PChar := @ByteArray[0]` у kistochka_kernel_report.pas: FPC приймав,
       Кісточка відмовляла ceTypeMismatch. }
     AssignableDesc := (E.Cls = ecP) and ((E.Desc = -1) or (E.Desc = D) or
       (Descs[D].Target = -1) or ((E.Desc >= 0) and
