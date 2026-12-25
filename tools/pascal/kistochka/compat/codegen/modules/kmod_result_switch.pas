@@ -8,7 +8,7 @@
   `Result`, як у FPC. }
 unit kmod_result_switch;
 
-{$mode fpc}{$H+}{$modeswitch result}
+{$mode fpc}{$CODEPAGE UTF8}{$H+}{$modeswitch result}
 
 interface
 

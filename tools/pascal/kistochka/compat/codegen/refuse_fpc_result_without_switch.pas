@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 program refuse_fpc_result_without_switch;
 
-{$mode fpc}{$H+}
+{$mode fpc}{$CODEPAGE UTF8}{$H+}
 
 { ⟨$mode fpc⟩ без директиви modeswitch result: імені `Result` немає.
 

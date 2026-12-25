@@ -19,7 +19,7 @@
   дати те саме. }
 program kernel_fpc_modeswitch_result;
 
-{$mode fpc}{$H+}{$modeswitch result}
+{$mode fpc}{$CODEPAGE UTF8}{$H+}{$modeswitch result}
 
 uses
   kmod_result_switch;
