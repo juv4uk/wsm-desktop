@@ -819,26 +819,30 @@ end;
 procedure SkipTrivia(var L: TLexer); inline;
 var
   Depth: LongInt;
-  KeepSkipping: Boolean;
   C: Char;
   Fast: LongInt;
   Src: PChar;
   Len: LongInt;
+  Col: LongInt;
+  LineDelta: LongInt;
 begin
-  KeepSkipping := True;
   { Покажчик джерела й довжину читаємо з запису TLexer один раз, до циклу.
     Обидва поля в цьому циклі не змінюються: L.Source і L.SourceLength
     пишуться лише в LexerInit, а Advance, SetLexError, HandleConditional,
     ConsumeDirective і SkipInactiveBranch чіпають тільки Offset/Line/Column,
     Error і стан умовної компіляції. Доти ці два читання припадали на кожну
     ітерацію, тобто на кожен токен двічі: цикл робить щонайменше дві
-    ітерації - перша знімає пробіл, друга виходить із KeepSkipping := False.
+    ітерації - перша знімає пробіл, друга виходить із циклу.
     Умова циклу читає ту саму довжину з локальної Len, а не з запису.
-    Поведінка та сама: Src і Len - ті самі значення, лише взяті раніше. }
+    Поведінка та сама: Src і Len - ті самі значення, лише взяті раніше.
+    Прапорець KeepSkipping прибрано: гілка else нижче виставляла його в
+    False, і та сама ітерація одразу перевіряла умову циклу, щоб вийти.
+    Тепер там Exit: у цій гілці ні L.Error, ні L.Offset не змінюються, тож
+    перші дві умови циклу там істинні, а третя була щойно хибною - вихід
+    той самий, лише без трьох перевірок умови на кожному токені. }
   Src := L.Source;
   Len := L.SourceLength;
-  while (L.Error = leNone) and (L.Offset < Len) and
-    KeepSkipping do
+  while (L.Error = leNone) and (L.Offset < Len) do
   begin
     { Байт під курсором читаємо один раз на ітерацію. Раніше тут стояло
       три окремі At(L, 0): у IsSpace, у перевірці подвійного слеша і в
@@ -878,10 +882,54 @@ begin
     end
     { Сюди доходить лише C, що не пробіл і не табуляція: обидва вже взяв
       попередній прохід вище. Тому IsSpace(C) тут тотожне (C = #10) or
-      (C = #13) - два порівняння замість чотирьох. Порядок гілок і
-      поведінка ті самі: #10 і #13, як і раніше, ідуть у Advance. }
+      (C = #13) - два порівняння замість чотирьох. }
     else if (C = #10) or (C = #13) then
-      Advance(L)
+    begin
+      { Кінець рядка і відступ за ним - одним проходом. Раніше #10 і #13
+        йшли через Advance (перевірка Source, перевірка межі, читання байта,
+        порівняння з #10 і #13, оновлення Line/Column), а відступ після них
+        - ще однією ітерацією цього самого циклу з тими самими чотирма
+        порівняннями. У корпусі kernel/src це 14 505 кінців рядка. Тепер
+        байти читаються прямо з Src, а Line і Column рахуються в Col і
+        LineDelta та пишуться в запис один раз у кінці - рівно ті значення,
+        які дав би Advance на кожному з цих байтів:
+          ' ' і #9 - Column + 1;
+          #10      - Line + 1 і Column := 1;
+          #13      - Column := 1, а Line + 1 лише тоді, коли наступний байт
+                     не #10 (At(L, 0) <> #10 у Advance).
+        Цикл спиняється на першому байті, що не є кінцем рядка, пробілом чи
+        табуляцією; далі йде та сама гілка, що й раніше. }
+      Fast := L.Offset;
+      Col := L.Column;
+      LineDelta := 0;
+      while Fast < Len do
+      begin
+        C := Src[Fast];
+        if C = #10 then
+        begin
+          Inc(LineDelta);
+          Col := 1;
+          Inc(Fast);
+        end
+        else if C = #13 then
+        begin
+          if not ((Fast + 1 < Len) and (Src[Fast + 1] = #10)) then
+            Inc(LineDelta);
+          Col := 1;
+          Inc(Fast);
+        end
+        else if (C = ' ') or (C = #9) then
+        begin
+          Inc(Col);
+          Inc(Fast);
+        end
+        else
+          Break;
+      end;
+      L.Line := L.Line + LineDelta;
+      L.Column := Col;
+      L.Offset := Fast;
+    end
     else if (C = '/') and (At(L, 1) = '/') then
     begin
       Advance(L);
@@ -1005,7 +1053,7 @@ begin
       end;
     end
     else
-      KeepSkipping := False;
+      Exit;
   end;
 end;
 
