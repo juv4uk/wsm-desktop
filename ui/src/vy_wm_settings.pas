@@ -55,7 +55,7 @@ implementation
 
 uses
   vy_os, vy_frame, vy_ctrl, vy_screen, vy_clock, vy_layout, vy_events, vy_access, vy_galaxy, vy_star,
-  vy_dock, vy_icons{$IFNDEF WSM_KERNEL}, vy_net{$ENDIF};
+  vy_dock, vy_icons, vy_idle{$IFNDEF WSM_KERNEL}, vy_net{$ENDIF};
 
 procedure WmSettingsOpen(var Wm: TWm; var Damage: TRegion);
 var
@@ -615,7 +615,7 @@ end;
 
 procedure WmScreenOpen(var Wm: TWm; var Damage: TRegion);
 var
-  I, Cv, Sc, K: LongInt;
+  I, Cv, Sc, K, Id: LongInt;
 begin
   I := WinIndexById(Wm, Wm.ScrId);
   if I >= 0 then
@@ -638,9 +638,19 @@ begin
   for K := 0 to ScaleSelCount - 1 do
     DlgListAdd(Wm.ScrDlg, Sc, ScaleSelName(K));
   Wm.ScrDlg.Ctl[Sc].Sel := ScreenCfg.ScaleSel;
-  DlgButton(Wm.ScrDlg, 8, 126, 72, 'Застосувати', 1, True);
-  DlgButton(Wm.ScrDlg, 86, 126, 72, 'Закрити', 2, False);
-  if WmAddDialog(Wm, (Wm.ScreenW - 176) div 2, (Wm.ScreenH - 160) div 2, 174, 148,
+  DlgButton(Wm.ScrDlg, 8, 184, 72, 'Застосувати', 1, True);
+  DlgButton(Wm.ScrDlg, 86, 184, 72, 'Закрити', 2, False);
+  { після кнопок: номери попередніх елементів не міняються }
+  DlgLabel(Wm.ScrDlg, 8, 124, 'Гасити після простою');
+  Id := DlgList(Wm.ScrDlg, 8, 134, 150, 44);
+  DlgListAdd(Wm.ScrDlg, Id, 'Ніколи');
+  for K := 1 to IdleChoiceCount - 1 do
+  begin
+    DlgListAdd(Wm.ScrDlg, Id, OsIntToStr(IdleChoices[K]) + ' хв');
+    if IdleChoices[K] = IdleMinutes then
+      Wm.ScrDlg.Ctl[Id].Sel := K;
+  end;
+  if WmAddDialog(Wm, (Wm.ScreenW - 176) div 2, (Wm.ScreenH - 218) div 2, 174, 206,
                  @Wm.ScrDlg, 'Екран', 0) then
   begin
     Wm.ScrId := Wm.Win[Wm.Count - 1].Id;
@@ -656,7 +666,7 @@ end;
 
 procedure WmScreenTake(var Wm: TWm; var Damage: TRegion);
 var
-  I, Cv, Sc: LongInt;
+  I, Cv, Sc, K: LongInt;
 begin
   I := WinIndexById(Wm, Wm.ScrId);
   if I < 0 then
@@ -671,9 +681,16 @@ begin
       begin
         if (Cv >= 0) and (Cv < CanvasCount) and (Sc >= 0) and (Sc < ScaleSelCount) then
         begin
-          Wm.ScreenCanvas := Cv;
-          Wm.ScreenScale := Sc;
-          Wm.ScreenApply := True;
+          { підтвердження потрібне лише коли міняється сам вигляд }
+          if (Cv <> ScreenCfg.Canvas) or (Sc <> ScreenCfg.ScaleSel) then
+          begin
+            Wm.ScreenCanvas := Cv;
+            Wm.ScreenScale := Sc;
+            Wm.ScreenApply := True;
+          end;
+          K := Wm.ScrDlg.Ctl[7].Sel;
+          if (K >= 0) and (K < IdleChoiceCount) then
+            IdleMinutes := IdleChoices[K];
         end;
         RemoveWindow(Wm, I, Damage);
         Wm.ScrId := 0;

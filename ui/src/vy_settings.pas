@@ -20,7 +20,7 @@ unit vy_settings;
 interface
 
 uses
-  vy_screen, vy_events, vy_clock, vy_galaxy, vy_seed, vy_icons, vy_access, vy_easter, vy_theme, vy_dock, vy_fm;
+  vy_screen, vy_events, vy_clock, vy_galaxy, vy_seed, vy_icons, vy_access, vy_easter, vy_theme, vy_dock, vy_fm, vy_idle;
 
 const
   SettingsVersion = 1;
@@ -33,6 +33,7 @@ type
     MouseDouble, MouseSpeed: LongInt;
     MouseCaptured: LongInt;                              { 0 вільна, 1 захоплена }
     ClockFmt: LongInt;
+    IdleMinutes: LongInt;                                { гасити екран після простою; 0 ніколи }
     ClockZone: LongInt;                                  { номер у ClockZoneNames; 0 = Київ }
     DockShow, DockInfo, DockLayout: LongInt;            { док: видимість, місце годинника, розкладка }
     DeskBg, DeskNeg, Seed: LongInt;
@@ -89,6 +90,7 @@ begin
   P.ClockFmt := vy_clock.ClockFmt;
   P.ClockZone := vy_clock.ClockZone;
   P.DockShow := vy_dock.DockShow;
+  P.IdleMinutes := vy_idle.IdleMinutes;
   P.DockInfo := vy_dock.DockInfo;
   P.DockLayout := Ord(vy_dock.DockLayoutShow);
   P.DeskBg := vy_galaxy.BgMode;
@@ -122,6 +124,7 @@ begin
   PtrCaptured := P.MouseCaptured;
   ClockApply(P.ClockFmt);
   ClockZoneApply(P.ClockZone);
+  vy_idle.IdleMinutes := P.IdleMinutes;
   DockApply(P.DockShow, P.DockInfo, P.DockLayout);
   BgApply(P.DeskBg, P.DeskNeg = 1);
   SeedApply(P.Seed);
@@ -205,6 +208,7 @@ begin
     'mouse.captured=' + IntToStr(Cfg.MouseCaptured) + LineEnding +
     'clock.format=' + IntToStr(Cfg.ClockFmt) + LineEnding +
     'clock.zone=' + IntToStr(Cfg.ClockZone) + LineEnding +
+    'screen.idle=' + IntToStr(Cfg.IdleMinutes) + LineEnding +
     'dock.show=' + IntToStr(Cfg.DockShow) + LineEnding +
     'dock.info=' + IntToStr(Cfg.DockInfo) + LineEnding +
     'dock.layout=' + IntToStr(Cfg.DockLayout) + LineEnding +
@@ -379,6 +383,13 @@ begin
         if (Err <> 0) or (V < 0) or (V > 1) then
           Exit('рядок ' + IntToStr(I + 1) + ': desk.negative поза 0..1');
         Tmp.DeskNeg := V;
+      end
+      else if Key = 'screen.idle' then
+      begin
+        Val(Value, V, Err);
+        if (Err <> 0) or (V < 0) or (V > 1000) then
+          Exit('рядок ' + IntToStr(I + 1) + ': screen.idle поза 0..1000');
+        Tmp.IdleMinutes := V;
       end
       else if Key = 'desk.icons' then
       begin

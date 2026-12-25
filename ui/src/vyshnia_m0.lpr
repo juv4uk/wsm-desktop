@@ -32,7 +32,7 @@ program vyshnia_m0;
 uses
   {$IFDEF WINDOWS}Windows,{$ENDIF}
   {$IFDEF UNIX}BaseUnix, cwstring,{$ENDIF}
-  SysUtils, Classes, vy_os_types, vy_os, vy_region, vy_frame, vy_out, vy_scene, vy_fb, vy_wm, vy_wm_settings, vy_replay, vy_agent_host, vy_run,
+  SysUtils, Classes, vy_os_types, vy_os, vy_region, vy_frame, vy_out, vy_scene, vy_fb, vy_wm, vy_wm_settings, vy_idle, vy_replay, vy_agent_host, vy_run,
   vy_events, vy_access, vy_cmd, vy_input, vy_text, vy_cells, vy_proto, vy_proc, vy_ctrl, vy_core, vy_fm, vy_layout, vy_screen, vy_settings, vy_net, vy_clock, vy_galaxy, vy_star, vy_ornament, vy_seed, vy_frametime, vy_icons, vy_shepherd, vy_realfs, vy_sysinfo, vy_install_app, vy_install_host, vy_install_pkgs_host, vy_install_image_host, vy_editor_host, vy_editor_syntax, vy_packages_host, vy_install_hw, vy_hw_sysfs, vy_hw_report, vy_hw_modules, vy_hw_profile, vy_install_dlg, vy_install, vy_install_plan, vy_dock;
 
 var
@@ -2728,6 +2728,39 @@ begin
   end;
 end;
 
+procedure IdleSelfTest;
+var
+  S: TIdle;
+  Was: LongInt;
+  P, Q: TPrefs;
+const
+  Minute = Int64(60000000);
+begin
+  Was := IdleMinutes;
+  IdleMinutes := 10;
+  IdleStart(S, 0);
+  Check('простій: до строку екран горить', not IdleTick(S, 10 * Minute - 1) and not S.Blank);
+  Check('простій: після строку гасне, і лише раз', IdleTick(S, 10 * Minute) and S.Blank and not IdleTick(S, 11 * Minute));
+  Check('простій: перша дія лише будить', IdleEvent(S, vy_events.evKey, 12 * Minute) and not S.Blank);
+  Check('простій: після пробудження вказівник видно', not S.PointerHidden);
+  Check('простій: наступна дія вже проходить', not IdleEvent(S, vy_events.evMouseDown, 12 * Minute + 1));
+  Check('простій: відлік від останньої дії', not IdleTick(S, 22 * Minute));
+  IdleEvent(S, vy_events.evKey, 23 * Minute);
+  Check('вказівник: під час друку схований', S.PointerHidden);
+  IdleEvent(S, vy_events.evMouseMove, 23 * Minute + 1);
+  Check('вказівник: рух миші повертає', not S.PointerHidden);
+  IdleMinutes := 0;
+  IdleStart(S, 0);
+  Check('простій: «ніколи» не гасить', not IdleTick(S, 1000 * Minute));
+  IdleMinutes := 30;
+  PrefsCollect(P);
+  IdleMinutes := 5;
+  Q := P;
+  Check('простій: хвилини зберігаються в налаштуваннях',
+        (SettingsParse(SettingsSerialize(P), Q) = '') and (Q.IdleMinutes = 30));
+  IdleMinutes := Was;
+end;
+
 procedure SysInfoSelfTest;
 var
   Info: TSysInfo;
@@ -4511,6 +4544,7 @@ begin
     DashboardSelfTest;
     ServicesSelfTest;
     RealFsSelfTest;
+    IdleSelfTest;
     SysInfoSelfTest;
     HostHwSelfTest;
     HwReportSelfTest;
