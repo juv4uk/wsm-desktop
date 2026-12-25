@@ -558,7 +558,7 @@ kistochka-selftest: kistochka/kistochka.lpr kistochka/tests/source_buffer_lifeti
 	../../build/fpc/kistochka-test/kistochka-codegen-reuse-selftest
 	$(FPC) $(FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -Fukistochka -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -okistochka-selftest kistochka/kistochka_selftest.pas
 	$(FPC) $(KISTOCHKA_FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -Fukistochka -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -okistochka kistochka/kistochka.lpr
-	sh kistochka/tests/module_pool_limit.sh ../../build/fpc/kistochka-test/kistochka
+	sh kistochka/tests/module_pool_limit.sh ../../build/fpc/kistochka-test/kistochka $(FPC)
 	sh kistochka/tests/include_bounds.sh ../../build/fpc/kistochka-test/kistochka
 	sh kistochka/tests/source_buffer_lifetime.sh ../../build/fpc/kistochka-test/kistochka $(FPC)
 	sh kistochka/tests/selfparse.sh ../../build/fpc/kistochka-test/kistochka kistochka/kistochka.lpr
