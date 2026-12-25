@@ -109,6 +109,9 @@ jobs:
       - name: fpc-diagnostics-selftest
         run: make -C tools/pascal fpc-diagnostics-selftest
 
+      - name: vyshnia-mcp-selftest
+        run: make -C tools/pascal vyshnia-mcp-selftest
+
       - name: wasi-files-selftest
         run: make -C tools/pascal wasi-files-selftest
 
@@ -151,9 +154,6 @@ jobs:
       - name: Перевірити ресурсний пакет «Вишнева»
         run: make -C tools/pascal wsm-gen-vyshneva-theme-selftest
 
-      - name: Профіль текстового подання (типовий KOI8-U, #2506)
-        run: make -C tools/pascal text-profile-selftest
-
       - name: Latunka self-test (FPC 3.3.1)
         run: make -C tools/pascal latunka-selftest
 
@@ -192,40 +192,6 @@ jobs:
 
       - name: Profile slug self-test
         run: make -C tools/pascal profile-slug-selftest
-
-      # Три KOI8-U-цілі лежали в боргу tests/make-selftest-unwired.txt з причиною
-      # «острів має власні воркфлоу». Перевірено локально пінованим FPC 3.3.1:
-      # koi8_u_selftest — 256 розбіжностей 0 плюс коло KOI8-U -> UTF-8 -> KOI8-U,
-      # koi8u-iconv — 5 перевірок проти незалежної реалізації glibc iconv.
-      # Обидві проходять; тепер це доказ, а не текст. Третя, koi8u-selftest,
-      # кроку не отримує: той самий koi8u_selftest.pas уже збирається й біжить
-      # усередині kistochka-selftest (tools/pascal/Makefile:668), тож дублювати
-      # прогін немає сенсу — замість цього виправлено причину в реєстрі боргу.
-      # (сторож: tests/make-selftest-executed.sh)
-      #
-      # mkdir тут не для краси: ціль koi8-u-selftest пише в ../../build/fpc, але
-      # сама цю теку не створює (інші цілі, як narinfo-tool, створюють). Крок
-      # стоїть вище за «compile all programs», який теж робить mkdir, тож без
-      # цього рядка він падав би на «Path ../../build/fpc/ does not exist».
-      - name: KOI8-U table self-test and round trip
-        run: |
-          mkdir -p build/fpc
-          make -C tools/pascal koi8-u-selftest
-
-      - name: KOI8-U iconv self-test against glibc
-        run: |
-          set -o pipefail
-          log=${RUNNER_TEMP:-/tmp}/koi8u-iconv.log
-          # Самотест друкує SKIP і виходить з 0, якщо немає зібраного двійника
-          # або glibc iconv. Для CI це тихий зелений: крок мусить відрізняти
-          # «перевірено» від «пропущено», інакше доказу немає.
-          make -C tools/pascal koi8u-iconv-selftest 2>&1 | tee "$log"
-          if grep -q 'SKIP' "$log"; then
-            echo "::error::iconv самотест пропущено, а не виконано"; exit 1
-          fi
-          if ! grep -q 'перевірок' "$log"; then
-            echo "::error::iconv самотест не надрукував вердикт"; exit 1
-          fi
 
       - name: Komora format types self-test (ADR 0044)
         run: make -C tools/pascal wsm-komora-types-selftest
@@ -295,28 +261,6 @@ jobs:
       - name: Build every program
         run: |
           set -euo pipefail
-          # Джерела дерева - UTF-8 ({$CODEPAGE UTF8}). Директиву {$CODEPAGE 21866}
-          # мають лише острови (клітинкова сітка, слоти CP437 у драйвері fp,
-          # розкладка клавіатури, межа протоколу). FPC шукає карту CP21866 у
-          # поточному каталозі, тому кладемо її поруч із збіркою - інакше будь-який
-          # файл острова падає з «Unknown codepage». Файл у .gitignore.
-          # -dWSM_CODEPAGE_KOI8U тут більше немає: умовних директив
-          # {$IFDEF WSM_CODEPAGE_KOI8U} у дереві не лишилося, тож він нічого не вмикав.
-          fpc_real=${FPC_KOI8U_REAL:-}
-          if [ -z "$fpc_real" ] || [ ! -x "$fpc_real" ]; then
-            echo "::error::FPC_KOI8U_REAL must identify the pinned compiler"
-            exit 1
-          fi
-          fpc_prefix=$(dirname "$(dirname "$fpc_real")")
-          codepage_map="$fpc_prefix/21866.txt"
-          if [ ! -f "$codepage_map" ]; then
-            codepage_map="$fpc_prefix/bin/21866.txt"
-          fi
-          if [ ! -f "$codepage_map" ]; then
-            echo "::error::FPC CP21866 map not found under $fpc_prefix"
-            exit 1
-          fi
-          cp "$codepage_map" 21866.txt
           # Програма — це файл із ключовим словом `program', а не файл із
           # певним розширенням. Попередня версія шукала лише *.lpr, тоді як у
           # дереві п'ять *.pas — і крок друкував «No Pascal programs in the
@@ -426,6 +370,12 @@ jobs:
 
       - name: Гіпервізор, таблиці EPT
         run: build/fpc/wsm_ept_selftest
+
+      - name: Гіпервізор, розбір команд доступу до пристрою
+        run: build/fpc/wsm_mmio_selftest
+
+      - name: Гіпервізор, VT-d: DMAR і таблиці перекладу
+        run: build/fpc/wsm_vtd_selftest
 
       - name: HECI, запит версії Intel ME проти підставного ME
         run: build/fpc/wsm_heci_selftest

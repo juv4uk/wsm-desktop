@@ -32,6 +32,7 @@ function WsmPciAddress(Bus, Dev, Func, Offset: LongWord): LongWord;
 
 {$IFDEF CPUX86_64}
 function WsmPciPortRead32(Bus, Dev, Func, Offset: LongWord): LongWord;
+procedure WsmPciPortWrite32(Bus, Dev, Func, Offset, Value: LongWord);
 {$ENDIF}
 
 implementation
@@ -75,6 +76,12 @@ function WsmPciPortRead32(Bus, Dev, Func, Offset: LongWord): LongWord;
 begin
   Out32($CF8, WsmPciAddress(Bus, Dev, Func, Offset));
   Result := In32($CFC);
+end;
+
+procedure WsmPciPortWrite32(Bus, Dev, Func, Offset, Value: LongWord);
+begin
+  Out32($CF8, WsmPciAddress(Bus, Dev, Func, Offset));
+  Out32($CFC, Value);
 end;
 {$ENDIF}
 

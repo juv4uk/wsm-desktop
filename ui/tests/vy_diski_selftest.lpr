@@ -137,7 +137,7 @@ var
   N: QWord;
   Line: string;
 begin
-  { Внутрішній текст самотесту - KOI8-U (літерали CP21866). Локаль ранера дає
+  { Внутрішній текст самотесту - UTF-8. Локаль ранера дає
     CP_NONE, і текст, зібраний у рантаймі, перекодовувався інакше за літерали.
     Фіксуємо сторінку явно, щоб підписи меню збігалися побайтово. }
   DefaultSystemCodePage := CP_UTF8;
@@ -243,10 +243,10 @@ begin
   DiskViewDigit(1);
   DiskViewBackspace;
   DiskViewBackspace;
-  Check('Backspace на порожньому не ламає', DiskViewLine(2) = 'Цифри й Enter: перейти до сектора');
+  Check('Backspace на порожньому не ламає', DiskViewLine(2) = 'Цифри й Enter: перейти до сектора. Enter без цифр: файли');
   DiskViewDigit(1);
   DiskViewClearInput;
-  Check('Esc чистить ввід', DiskViewLine(2) = 'Цифри й Enter: перейти до сектора');
+  Check('Esc чистить ввід', DiskViewLine(2) = 'Цифри й Enter: перейти до сектора. Enter без цифр: файли');
   for I := 1 to 30 do
     DiskViewDigit(7);
   Line := DiskViewLine(2);
@@ -333,7 +333,7 @@ begin
   Send(MakeKey(Ord('x'), 0));
   Check('чужі клавіші не змінюють стан', DiskViewSectorNumber = 17);
   Send(MakeKey(Ord('5'), modCtrl));
-  Check('цифра з Ctrl не вводиться', DiskViewLine(2) = 'Цифри й Enter: перейти до сектора');
+  Check('цифра з Ctrl не вводиться', DiskViewLine(2) = 'Цифри й Enter: перейти до сектора. Enter без цифр: файли');
   WmPostAppCmd(Wm, P, CmdAppBase + 0);
   Send(MakeKey(kLayout, 0));
   Send(MakeMouse(evMouseMove, 5, 200));

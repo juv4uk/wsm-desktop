@@ -267,7 +267,32 @@ begin
   end;
 end;
 
+{ Чернетка профілю: з'являється, доказів не має, готовий профіль не підміняє. }
+function DraftFailures: string;
+var
+  Hw: THwSnapshot;
 begin
+  Result := '';
+  Hw := Default(THwSnapshot);
+  Hw.CpuModel := 'GenuineIntel';
+  HwDraftProfile(Hw);
+  if Hw.ProfileSlug <> 'chernetka/genuineintel' then
+    Result := Result + 'чернетка: інший slug ' + Hw.ProfileSlug + LineEnding;
+  if Hw.ProfileHasEvidence or Hw.ProfileMatchesReport then
+    Result := Result + 'чернетка видає себе за доказ' + LineEnding;
+  Hw.ProfileSlug := 'vendor/model';
+  Hw.ProfileHasEvidence := True;
+  HwDraftProfile(Hw);
+  if (Hw.ProfileSlug <> 'vendor/model') or not Hw.ProfileHasEvidence then
+    Result := Result + 'чернетка підмінила готовий профіль' + LineEnding;
+end;
+
+begin
+  if DraftFailures <> '' then
+  begin
+    WriteLn(StdErr, DraftFailures);
+    Halt(1);
+  end;
   { Внутрішній текст - UTF-8 (літерали CP65001); локаль ранера дає CP_NONE. }
   DefaultSystemCodePage := CP_UTF8;
   SetMultiByteConversionCodePage(CP_UTF8);

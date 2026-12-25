@@ -132,7 +132,7 @@ begin
     OutDir := Root + '/kernel/out';
   Cross := Env('FPC_COMPILER', '');
   Rtl := Env('FPC_RTL', '');
-  Host := Env('FPC_HOST_COMPILER', Env('FPC_KOI8U_REAL', Env('FPC', '')));
+  Host := Env('FPC_HOST_COMPILER', Env('FPC', ''));
   if Host = '' then
     Host := ExeSearch('fpc', GetEnvironmentVariable('PATH'));
   if not FileExists(Cross) then
@@ -194,7 +194,7 @@ begin
     [OutDir + '/kernel-x86_64', LinkResponse(OutDir + '/bin', OutDir + '/units')]);
   Run('у ядрі лишилися невизначені символи', Elf, ['undefined', OutDir + '/kernel-x86_64']);
 
-  Run('завантажувач не компілюється', Cross, ['-Tembedded', '-Px86_64', '-n', '-Sh', UsbDefine,
+  Run('завантажувач не компілюється', Cross, ['-Tembedded', '-Px86_64', '-n', '-Sh', UsbDefine, HvDefine,
     '-Fu' + Rtl, '-Fu' + Root + '/kernel/src', '-FU' + OutDir + '/efi', '-FE' + OutDir + '/efi', '-Cn', '-O2',
     Root + '/kernel/loader/wsm_loader.lpr']);
   Run('компонування завантажувача', Link_,

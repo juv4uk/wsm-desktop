@@ -13,8 +13,7 @@ indent_style = tab
 [*.scm]
 indent_size = 2
 
-# EditorConfig has no KOI8-U charset value. Do not silently force UTF-8 on WSM-native files.
-# UTF-8 is explicit only for the following external/tooling islands.
+# Text is UTF-8.
 [*.yml]
 charset = utf-8
 

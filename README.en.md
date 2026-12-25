@@ -9,6 +9,10 @@
 
 **Vyshnia** is one system from boot to programs: windows, menus, font, packages and hardware control. No terminal and no window server; the idea is inspired by the first Macintosh, the code and look are ours. The active stack is the FPC kernel/UI and Bazar; GNU Guix belongs to the previous archived line and is not active build scaffolding or a package-manager dependency.
 
+## What makes Vyshnia different
+
+A desktop system and an observing hypervisor in one codebase (verified in QEMU only), the whole chain in Pascal, the layer below the OS shown in an ordinary window, one control path for people and AI agents, and Ukrainian as the primary language. Individual ideas have precedents (Oberon, Macintosh, TempleOS, Genode, BitVisor and others); the difference is the combination. Full list, comparison and gaps (in Ukrainian): [docs/UNIQUE.md](docs/UNIQUE.md).
+
 ## Kistochka: first reproducible self-rebuild
 
 **20 December 2026** marks the first verified two-generation rebuild of the Kistochka compiler:

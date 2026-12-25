@@ -1,24 +1,20 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 AHAPXICT }
 { Самотест bazar_dependencies.ReadWhole: відсутній файл, звичайний,
-  порожній, завеликий і KOI8-U package.card. Працює лише в тимчасовому каталозі. }
+  порожній, завеликий і UTF-8 package.card. Працює лише в тимчасовому каталозі. }
 program bazar_dependencies_selftest;
 
 {$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, Classes, bazar_dependencies, vy_card,
-  fpwidestring, cpkoi8_u, cwstring, wsm_utf8_locale;
-
-type
-  TKoi8UString = type AnsiString(21866);
+  cwstring, wsm_utf8_locale;
 
 const
-  Koi8uCodePage = 21866;
-  Koi8uBytes: array[0..7] of Byte =
-    ($A4, $A6, $A7, $AD, $B4, $B6, $B7, $BD);
-  Koi8uCodePoints: array[0..7] of Word =
-    ($0454, $0456, $0457, $0491, $0404, $0406, $0407, $0490);
+  { є і ї ґ Є І Ї Ґ у UTF-8: літери, які найлегше зіпсувати перекодуванням. }
+  CardTitle: array[0..15] of Byte =
+    ($D1, $94, $D1, $96, $D1, $97, $D2, $91, $D0, $84, $D0, $86, $D0, $87,
+     $D2, $90);
 
 var
   Failures: LongInt;
@@ -58,7 +54,7 @@ begin
   end;
 end;
 
-procedure WriteKoi8uPackageCard(const Path: string);
+procedure WriteUtf8PackageCard(const Path: string);
 const
   Prefix = 'card=1' + #10 +
            'id=readwhole-test' + #10 +
@@ -70,97 +66,62 @@ const
            'icon=icon.txt' + #10;
 var
   F: TFileStream;
-  KoiTitle: TKoi8UString;
+  Title: RawByteString;
   I: LongInt;
 begin
-  SetLength(KoiTitle, Length(Koi8uBytes));
-  for I := 0 to High(Koi8uBytes) do
-    KoiTitle[I + 1] := AnsiChar(Koi8uBytes[I]);
+  SetLength(Title, Length(CardTitle));
+  for I := 0 to High(CardTitle) do
+    Title[I + 1] := AnsiChar(CardTitle[I]);
   F := TFileStream.Create(Path, fmCreate);
   try
     F.WriteBuffer(Prefix[1], Length(Prefix));
-    F.WriteBuffer(KoiTitle[1], Length(KoiTitle));
+    F.WriteBuffer(Title[1], Length(Title));
     F.WriteBuffer(Suffix[1], Length(Suffix));
   finally
     F.Free;
   end;
 end;
 
-procedure TestKoi8uPackageCard(const Path: string);
+procedure TestUtf8PackageCard(const Path: string);
 var
-  Text: string;
+  Text, ErrorText: string;
   Card: TCard;
-  ErrorText: string;
-  KoiTitle, RoundTrip: TKoi8UString;
-  UnicodeTitle: UnicodeString;
-  Parsed, ReadOk, SameBytes: Boolean;
   TitleStart, I: LongInt;
+  SameBytes: Boolean;
 begin
-  { Use the stock FPC mapping and manager, not a project-owned table. }
-  SetMultiByteConversionCodePage(Koi8uCodePage);
-  WriteKoi8uPackageCard(Path);
-
-  ReadOk := ReadWhole(Path, Text);
-  Check(ReadOk, 'KOI8-U package.card зчитується через ReadWhole');
-  if not ReadOk then
+  WriteUtf8PackageCard(Path);
+  if not ReadWhole(Path, Text) then
+  begin
+    Check(False, 'UTF-8 package.card зчитується через ReadWhole');
     Exit;
+  end;
 
   TitleStart := Length('card=1' + #10 +
     'id=readwhole-test' + #10 + 'version=1.0' + #10 + 'title=') + 1;
-  SameBytes := TitleStart + High(Koi8uBytes) <= Length(Text);
+  SameBytes := TitleStart + High(CardTitle) <= Length(Text);
   if SameBytes then
-    for I := 0 to High(Koi8uBytes) do
-      if Ord(Text[TitleStart + I]) <> Koi8uBytes[I] then
+    for I := 0 to High(CardTitle) do
+      if Ord(Text[TitleStart + I]) <> CardTitle[I] then
         SameBytes := False;
-  Check(SameBytes, 'ReadWhole повертає точні KOI8-U байти package.card');
+  Check(SameBytes, 'ReadWhole повертає точні UTF-8 байти package.card');
 
-  Parsed := CardParse(Text, Card, ErrorText);
-  if not Parsed then
+  if not CardParse(Text, Card, ErrorText) then
+  begin
     WriteLn('CardParse: ', ErrorText);
-  Check(Parsed, 'CardParse приймає package.card з KOI8-U title');
-  if not Parsed then
+    Check(False, 'CardParse приймає package.card з українським title');
     Exit;
+  end;
 
-  { ReadWhole and CardParse must preserve the exact byte sequence. }
-  Check(Length(Card.Title) = Length(Koi8uBytes),
-    'title зберігає довжину KOI8-U в байтах');
-  SameBytes := Length(Card.Title) = Length(Koi8uBytes);
+  SameBytes := Length(Card.Title) = Length(CardTitle);
   if SameBytes then
-    for I := 0 to High(Koi8uBytes) do
-      if Ord(Card.Title[I + 1]) <> Koi8uBytes[I] then
+    for I := 0 to High(CardTitle) do
+      if Ord(Card.Title[I + 1]) <> CardTitle[I] then
         SameBytes := False;
-  Check(SameBytes, 'ReadWhole/CardParse не перекодовують байти A4/A6/A7/AD і B4/B6/B7/BD');
-
-  { Label the already-read bytes with the explicit FPC code page, then use
-    fpwidestring + cpkoi8_u for the only Unicode conversion in this test. }
-  SetLength(KoiTitle, Length(Card.Title));
-  if Length(Card.Title) > 0 then
-    Move(Card.Title[1], KoiTitle[1], Length(Card.Title));
-  Check(StringCodePage(KoiTitle) = Koi8uCodePage,
-    'тип KOI8-U має CP21866');
-
-  UnicodeTitle := UnicodeString(KoiTitle);
-  Check(Length(UnicodeTitle) = Length(Koi8uCodePoints),
-    'штатний FPC RTL декодує всі контрольні літери');
-  if Length(UnicodeTitle) = Length(Koi8uCodePoints) then
-    for I := 0 to High(Koi8uCodePoints) do
-      Check(Ord(UnicodeTitle[I + 1]) = Koi8uCodePoints[I],
-        'FPC KOI8-U code point для байта ' + IntToStr(Koi8uBytes[I]));
-
-  { The reverse boundary must restore the exact source bytes. }
-  RoundTrip := UnicodeTitle;
-  Check(StringCodePage(RoundTrip) = Koi8uCodePage,
-    'зворотне перетворення має CP21866');
-  SameBytes := Length(RoundTrip) = Length(Koi8uBytes);
-  if SameBytes then
-    for I := 0 to High(Koi8uBytes) do
-      if Ord(RoundTrip[I + 1]) <> Koi8uBytes[I] then
-        SameBytes := False;
-  Check(SameBytes, 'FPC Unicode round-trip повертає точні байти package.card');
+  Check(SameBytes, 'CardParse не перекодовує title');
 end;
 
 var
-  Dir, Missing, Small, Empty, Huge, KoiCard: string;
+  Dir, Missing, Small, Empty, Huge, CardPath: string;
   Text: string;
   R: Boolean;
   Raised: Boolean;
@@ -205,9 +166,9 @@ begin
   end;
   Check(Raised, 'файл понад 1 MiB -> виняток');
 
-  KoiCard := Dir + PathDelim + 'package.card';
-  TestKoi8uPackageCard(KoiCard);
-  if FileExists(KoiCard) then DeleteFile(KoiCard);
+  CardPath := Dir + PathDelim + 'package.card';
+  TestUtf8PackageCard(CardPath);
+  if FileExists(CardPath) then DeleteFile(CardPath);
 
   if FileExists(Small) then DeleteFile(Small);
   if FileExists(Empty) then DeleteFile(Empty);

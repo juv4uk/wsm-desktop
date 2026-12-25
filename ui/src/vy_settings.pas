@@ -7,6 +7,11 @@
   видалити файл. Формат: рядки `ключ=значення`, `#` коментар, невідомі ключі ігноруються, щоб
   новіша система не ламала старіший файл. Запис атомарний: тимчасовий файл у тому ж каталозі,
   fsync, перейменування. Файл, який не вдалось прочитати, перед перезаписом копіюється в `.bad`.
+
+  Цілісність: рядок `summed=1` обіцяє, що останнім стоїть `sum=` (FNV-1a попередніх рядків);
+  файл без обіцянки (старіший) читається як був. Перед заміною справного файла його копія лягає
+  в `.bak`, і її читають, коли основний пошкоджений. Відсутній основний файл копії не читає:
+  видалення так само скидає налаштування.
 }
 unit vy_settings;
 
@@ -15,7 +20,7 @@ unit vy_settings;
 interface
 
 uses
-  vy_screen, vy_events, vy_clock, vy_galaxy, vy_seed, vy_icons, vy_access, vy_easter, vy_theme, vy_dock, vy_fm;
+  vy_screen, vy_events, vy_clock, vy_galaxy, vy_seed, vy_icons, vy_access, vy_easter, vy_theme, vy_dock, vy_fm, vy_idle;
 
 const
   SettingsVersion = 1;
@@ -28,6 +33,7 @@ type
     MouseDouble, MouseSpeed: LongInt;
     MouseCaptured: LongInt;                              { 0 вільна, 1 захоплена }
     ClockFmt: LongInt;
+    IdleMinutes: LongInt;                                { гасити екран після простою; 0 ніколи }
     ClockZone: LongInt;                                  { номер у ClockZoneNames; 0 = Київ }
     DockShow, DockInfo, DockLayout: LongInt;            { док: видимість, місце годинника, розкладка }
     DeskBg, DeskNeg, Seed: LongInt;
@@ -84,6 +90,7 @@ begin
   P.ClockFmt := vy_clock.ClockFmt;
   P.ClockZone := vy_clock.ClockZone;
   P.DockShow := vy_dock.DockShow;
+  P.IdleMinutes := vy_idle.IdleMinutes;
   P.DockInfo := vy_dock.DockInfo;
   P.DockLayout := Ord(vy_dock.DockLayoutShow);
   P.DeskBg := vy_galaxy.BgMode;
@@ -117,6 +124,7 @@ begin
   PtrCaptured := P.MouseCaptured;
   ClockApply(P.ClockFmt);
   ClockZoneApply(P.ClockZone);
+  vy_idle.IdleMinutes := P.IdleMinutes;
   DockApply(P.DockShow, P.DockInfo, P.DockLayout);
   BgApply(P.DeskBg, P.DeskNeg = 1);
   SeedApply(P.Seed);
@@ -135,12 +143,62 @@ begin
   end;
 end;
 
+{ FNV-1a непорожніх рядків без пробілів по краях: кінці рядків її не міняють. }
+{$push}{$Q-}{$R-}
+function Digest(L: TStrings): string;
+var
+  I, J: LongInt;
+  H: LongWord;
+  Line: string;
+begin
+  H := 2166136261;
+  for I := 0 to L.Count - 1 do
+  begin
+    Line := Trim(L[I]);
+    if Line = '' then
+      Continue;
+    for J := 1 to Length(Line) do
+      H := (H xor Ord(Line[J])) * 16777619;
+    H := (H xor 10) * 16777619;
+  end;
+  Result := IntToHex(H, 8);
+end;
+{$pop}
+
+{ '' або чому тексту не можна вірити. }
+function CheckSum(const Text: string): string;
+var
+  L: TStringList;
+  Written: string;
+begin
+  Result := '';
+  L := TStringList.Create;
+  try
+    L.Text := Text;
+    while (L.Count > 0) and (Trim(L[L.Count - 1]) = '') do
+      L.Delete(L.Count - 1);
+    if (L.Count > 0) and (Copy(Trim(L[L.Count - 1]), 1, 4) = 'sum=') then
+    begin
+      Written := Copy(Trim(L[L.Count - 1]), 5, MaxInt);
+      L.Delete(L.Count - 1);
+      if Written <> Digest(L) then
+        Result := 'контрольна сума не збігається';
+    end
+    else if L.IndexOf('summed=1') >= 0 then
+      Result := 'файл обірваний: немає контрольної суми';
+  finally
+    L.Free;
+  end;
+end;
+
 function SettingsSerialize(const Cfg: TPrefs): string;
 var
   K: LongInt;
+  L: TStringList;
 begin
   Result := '# Вишня: налаштування системи. Скинути: видалити цей файл.' + LineEnding +
     'version=' + IntToStr(SettingsVersion) + LineEnding +
+    'summed=1' + LineEnding +
     'screen.canvas=' + IntToStr(Cfg.Screen.Canvas) + LineEnding +
     'screen.scale=' + IntToStr(Cfg.Screen.ScaleSel) + LineEnding +
     'keyboard.delay=' + IntToStr(Cfg.KeyDelay) + LineEnding +
@@ -150,6 +208,7 @@ begin
     'mouse.captured=' + IntToStr(Cfg.MouseCaptured) + LineEnding +
     'clock.format=' + IntToStr(Cfg.ClockFmt) + LineEnding +
     'clock.zone=' + IntToStr(Cfg.ClockZone) + LineEnding +
+    'screen.idle=' + IntToStr(Cfg.IdleMinutes) + LineEnding +
     'dock.show=' + IntToStr(Cfg.DockShow) + LineEnding +
     'dock.info=' + IntToStr(Cfg.DockInfo) + LineEnding +
     'dock.layout=' + IntToStr(Cfg.DockLayout) + LineEnding +
@@ -167,6 +226,13 @@ begin
     if (Cfg.IconX[K] >= 0) and (Cfg.IconY[K] >= 0) then
       Result := Result + 'icon.' + IntToStr(K) + '.x=' + IntToStr(Cfg.IconX[K]) + LineEnding +
         'icon.' + IntToStr(K) + '.y=' + IntToStr(Cfg.IconY[K]) + LineEnding;
+  L := TStringList.Create;
+  try
+    L.Text := Result;
+    Result := Result + 'sum=' + Digest(L) + LineEnding;
+  finally
+    L.Free;
+  end;
 end;
 
 function SettingsParse(const Text: string; var Cfg: TPrefs): string;
@@ -176,7 +242,9 @@ var
   Line, Key, Value, AccErr: string;
   Tmp: TPrefs;
 begin
-  Result := '';
+  Result := CheckSum(Text);
+  if Result <> '' then
+    Exit;
   Tmp := Cfg;
   L := TStringList.Create;
   try
@@ -316,6 +384,13 @@ begin
           Exit('рядок ' + IntToStr(I + 1) + ': desk.negative поза 0..1');
         Tmp.DeskNeg := V;
       end
+      else if Key = 'screen.idle' then
+      begin
+        Val(Value, V, Err);
+        if (Err <> 0) or (V < 0) or (V > 1000) then
+          Exit('рядок ' + IntToStr(I + 1) + ': screen.idle поза 0..1000');
+        Tmp.IdleMinutes := V;
+      end
       else if Key = 'desk.icons' then
       begin
         Val(Value, V, Err);
@@ -403,49 +478,70 @@ begin
       Exit('не вдалось прочитати ' + Path + ': ' + E.Message);
   end;
   Result := SettingsParse(Text, Cfg);
+  if Result = '' then
+    Exit;
+  try
+    if ReadAll(Path + '.bak', Text) and (SettingsParse(Text, Cfg) = '') then
+      Result := Result + '; взято запасну копію';
+  except
+    on E: Exception do ;    { лишається перша помилка }
+  end;
+end;
+
+{ Тимчасовий файл, fsync, перейменування. }
+function WriteAtomic(const Path, Data: string): string;
+var
+  Tmp: string;
+  H: THandle;
+  N: LongInt;
+begin
+  Tmp := Path + '.tmp';
+  H := FileCreate(Tmp);
+  if H = THandle(-1) then
+    Exit('не вдалось створити ' + Tmp);
+  N := FileWrite(H, Data[1], Length(Data));
+  if N <> Length(Data) then
+  begin
+    FileClose(H);
+    DeleteFile(Tmp);
+    Exit('запис не завершено: ' + Tmp);
+  end;
+  FileFlush(H);          { fsync до перейменування }
+  FileClose(H);
+  {$IFDEF WINDOWS}
+  DeleteFile(Path);      { Windows не підміняє наявний файл перейменуванням; лише для розробки }
+  {$ENDIF}
+  if not RenameFile(Tmp, Path) then
+    Exit('не вдалось замінити ' + Path);
+  Result := '';
 end;
 
 function SettingsSave(const Path: string; const Cfg: TPrefs): string;
 var
-  Tmp, Old, Data: string;
-  H: THandle;
+  Old: string;
   Probe: TPrefs;
-  N: LongInt;
 begin
   if Path = '' then
     Exit('');
-  Data := SettingsSerialize(Cfg);
   try
     ForceDirectories(ExtractFileDir(Path));
-    { файл, який не розібрався, не губимо: копія в .bad перед заміною }
     if ReadAll(Path, Old) then
     begin
       Probe := Cfg;
-      if SettingsParse(Old, Probe) <> '' then
+      if SettingsParse(Old, Probe) = '' then
       begin
+        Result := WriteAtomic(Path + '.bak', Old);
+        if Result <> '' then
+          Exit;
+      end
+      else
+      begin
+        { файл, який не розібрався, не губимо: копія в .bad перед заміною }
         DeleteFile(Path + '.bad');
         RenameFile(Path, Path + '.bad');
       end;
     end;
-    Tmp := Path + '.tmp';
-    H := FileCreate(Tmp);
-    if H = THandle(-1) then
-      Exit('не вдалось створити ' + Tmp);
-    N := FileWrite(H, Data[1], Length(Data));
-    if N <> Length(Data) then
-    begin
-      FileClose(H);
-      DeleteFile(Tmp);
-      Exit('запис не завершено: ' + Tmp);
-    end;
-    FileFlush(H);          { fsync до перейменування }
-    FileClose(H);
-    {$IFDEF WINDOWS}
-    DeleteFile(Path);      { Windows не підміняє наявний файл перейменуванням; лише для розробки }
-    {$ENDIF}
-    if not RenameFile(Tmp, Path) then
-      Exit('не вдалось замінити ' + Path);
-    Result := '';
+    Result := WriteAtomic(Path, SettingsSerialize(Cfg));
   except
     on E: Exception do
       Result := 'не вдалось записати ' + Path + ': ' + E.Message;

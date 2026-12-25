@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ TMemoryManager із System FPC 3.2.2 (менеджер купи): запис на 96 байтів із
+{ TMemoryManager із System FPC 3.2.2 (менеджер купи): запис на 96 (3.2.2) чи 104 (3.3.1) байти із
   12 полів; GetMemoryManager(var M) і SetMemoryManager(const M).
 
   Стіна: kernel/src/wsm.kheap.pas:330 - `MM: TMemoryManager;` давав
@@ -9,7 +9,7 @@
 
   Що перевіряється (stdout і код виходу звіряються з FPC побайтно):
 
-  - SizeOf(TMemoryManager) = 96 і розкладка полів: NeedLock 1 байт на
+  - SizeOf(TMemoryManager) не менший за 96 і розкладка полів: NeedLock 1 байт на
     зсуві 0, далі вісім покажчиків через 8 байтів (SizeOf полів);
   - GetMemoryManager до першого SetMemoryManager: NeedLock = 0. У FPC
     покажчики функцій ненульові; у Кісточки власної купи-менеджера немає
@@ -68,7 +68,8 @@ end;
 
 begin
   GetMemoryManager(MM);
-  WriteLn('size=', SizeOf(MM));
+  { FPC 3.2.2 дає 96, 3.3.1 - 104 (поле TryGetMem): звіряємо лише спільне. }
+  WriteLn('size=', Ord(SizeOf(MM) >= 96));
   WriteLn('needlock0=', Ord(MM.NeedLock));
   WriteLn('fields=', SizeOf(MM.NeedLock), ' ', SizeOf(MM.GetMem), ' ',
     SizeOf(MM.GetFPCHeapStatus));

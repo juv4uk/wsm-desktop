@@ -3,9 +3,7 @@
   Рідний текст WSM тепер UTF-8 (перекодовано 837 файлів). Стандартні
   функції нижче декодують UTF-8: одна кодова точка - один гліф. Функції з
   суфіксом Utf8 лишаються для явно позначених RawByteString-даних і йдуть
-  тим самим шляхом. Байтовий шлях KOI8-U (NextByteCodePoint, DrawTextBytes,
-  DrawTextDimBytes, Koi8uChar) лишається тільки на межі клітинкової сітки:
-  там байт - це формат обміну, а не текст.
+  тим самим шляхом.
 
   Непредставні у шрифті символи малюються гліфом-заміною.
 }
@@ -21,25 +19,10 @@ uses
 const
   GlyphGap = 1;   { порожніх пікселів між літерами }
 
-{ Байт KOI8-U -> кодова точка Unicode. Нижня половина - ASCII identity. }
-function Koi8UToUnicode(B: LongInt): LongInt;
-{ Зворотне: код-пункт -> байт KOI8-U. Потрібне там, де клітинка
-  екрана тримає код-пункт, а малювати треба байтом. }
-function UnicodeToKoi8U(Cp: LongInt): Byte;
-{ Один байт KOI8-U як рядок із кодовою сторінкою 0 (сирі байти).
-  Потрібно там, де рядок збирають для малювання: Chr() віддає рядок
-  із системною кодовою сторінкою, і диспетчер у NextCodePoint читав би
-  його як UTF-8. }
-function Koi8uChar(Cp: LongInt): string;
-
 { Наступна кодова точка рядка. Після перекодування дерева в UTF-8
   текстовий шар декодує UTF-8: кирилична літера - це два або три байти,
   тож байтовий диспетчер малював по два гліфи на літеру. }
 function NextCodePoint(const S: string; var Pos: LongInt): LongInt;
-{ Те саме, але один байт = один символ KOI8-U. Лишається тільки для межі
-  клітинкової сітки: vy_cells тримає кодову точку, а малює байтом KOI8-U
-  (див. Koi8uChar). У решті дерева байти вже UTF-8. }
-function NextByteCodePoint(const S: RawByteString; var Pos: LongInt): LongInt;
 { Є ли в шрифті ця літера. }
 function HasGlyph(Code: LongInt): Boolean;
 { Ширина літери в пікселях (для відсутньої це ширина літери-заміни). }
@@ -53,10 +36,6 @@ function DrawText(var F: TFrame; X, Y: LongInt; const S: string; Black: Boolean)
 function DrawTextUtf8(var F: TFrame; X, Y: LongInt; const S: RawByteString; Black: Boolean): LongInt;
 { Те саме, але "притемненим": світяться лише пікселі шахового порядку (для вимкнених пунктів). }
 function DrawTextDim(var F: TFrame; X, Y: LongInt; const S: string): LongInt;
-{ Байтові двійники для рядків із кодовою сторінкою 0 (Koi8uChar). Їх кличе
-  лише клітинкова сітка: там байт KOI8-U це формат, а не текст. }
-function DrawTextBytes(var F: TFrame; X, Y: LongInt; const S: string; Black: Boolean): LongInt;
-function DrawTextDimBytes(var F: TFrame; X, Y: LongInt; const S: string): LongInt;
 { Обрізає рядок так, щоб він вмістився в MaxW пікселів, кінчаючи "..." якщо
   довелося різати (три крапки, бо окремої літери "..." немає). }
 { Обрізає рядок до MaxCells СИМВОЛІВ, додаючи "...".
@@ -82,7 +61,7 @@ procedure SetThemeFont(const G: TGlyphs);
 implementation
 
 uses
-  Math, vy_fontdata, vy_utf8;
+  vy_fontdata, vy_utf8;
 
 { Обрізає рядок до MaxBytes, не розриваючи UTF-8 символ навпіл.
   ShortString на кшталт string[127] ріже на байті й лишає в рядку
@@ -101,94 +80,12 @@ begin
   Result := Copy(S, 1, K);
 end;
 
-{ KOI8-U (RFC 2319, CP21866): таблиця верхньої половини байтів.
-  Згенерована не з голови: джерело - штатний пакет FPC, unit cpkoi8_u (RTL,
-  кодова сторінка 21866). Кожне значення прогнано через SetCodePage(S, 21866)
-  і UnicodeString та звірено з кодеком koi8_u (Python, RFC 2319): 256 з 256
-  збігів. Нижня половина - ASCII identity, тож у таблиці 128 входів, а
-  індекс - Ord(B) - $80.
-
-  Кодова сторінка 2088 (IANA MIBenum) у FPC НЕ зареєстрована: SetCodePage(S,
-  2088, ...) мовчки не перетворює нічого. Тому в коді саме 21866. }
-const
-  Koi8UHigh: array[0..127] of LongWord = (
-    $2500, $2502, $250C, $2510, $2514, $2518, $251C, $2524,
-    $252C, $2534, $253C, $2580, $2584, $2588, $258C, $2590,
-    $2591, $2592, $2593, $2320, $25A0, $2219, $221A, $2248,
-    $2264, $2265, $00A0, $2321, $00B0, $00B2, $00B7, $00F7,
-    $2550, $2551, $2552, $0451, $0454, $2554, $0456, $0457,
-    $2557, $2558, $2559, $255A, $255B, $0491, $255D, $255E,
-    $255F, $2560, $2561, $0401, $0404, $2563, $0406, $0407,
-    $2566, $2567, $2568, $2569, $256A, $0490, $256C, $00A9,
-    $044E, $0430, $0431, $0446, $0434, $0435, $0444, $0433,
-    $0445, $0438, $0439, $043A, $043B, $043C, $043D, $043E,
-    $043F, $044F, $0440, $0441, $0442, $0443, $0436, $0432,
-    $044C, $044B, $0437, $0448, $044D, $0449, $0447, $044A,
-    $042E, $0410, $0411, $0426, $0414, $0415, $0424, $0413,
-    $0425, $0418, $0419, $041A, $041B, $041C, $041D, $041E,
-    $041F, $042F, $0420, $0421, $0422, $0423, $0416, $0412,
-    $042C, $042B, $0417, $0428, $042D, $0429, $0427, $042A
-  );
-
-function Koi8UToUnicode(B: LongInt): LongInt;
-begin
-  if (B < 0) or (B > 255) then
-    Exit($FFFD);
-  if B < $80 then
-    Exit(B);
-  Result := LongInt(Koi8UHigh[B - $80]);
-end;
-
-function UnicodeToKoi8U(Cp: LongInt): Byte;
-var
-  I: LongInt;
-begin
-  if (Cp >= 0) and (Cp < $80) then
-    Exit(Byte(Cp));
-  for I := 0 to 127 do
-    if LongInt(Koi8UHigh[I]) = Cp then
-      Exit(Byte(I + $80));
-  { Друкарські знаки, яких нема в KOI8-U: найближчий простий замість "?". }
-  case Cp of
-    $AB, $BB, $201C, $201D, $201E: Result := Ord('"');
-    $2018, $2019, $02BC: Result := Ord('''');
-    $2013, $2014: Result := Ord('-');
-  else
-    Result := Ord('?');
-  end;
-end;
-
-function Koi8uChar(Cp: LongInt): string;
-var
-  B: Byte;
-begin
-  B := UnicodeToKoi8U(Cp);
-  SetLength(Result, 1);
-  Result[1] := AnsiChar(B);
-  SetCodePage(RawByteString(Result), 0, False);
-end;
-
 function NextCodePoint(const S: string; var Pos: LongInt): LongInt;
 { Текстовий шар тепер UTF-8. Межі рядка й заміну $FFFD дає та сама
   реалізація, що й у NextUtf8CodePoint, тож на зіпсованому байті обидва
   шляхи поводяться однаково. }
 begin
   Result := NextUtf8CodePoint(RawByteString(S), Pos);
-end;
-
-function NextByteCodePoint(const S: RawByteString; var Pos: LongInt): LongInt;
-{ Один байт = один символ KOI8-U. Тільки для межі клітинкової сітки.
-  Параметр RawByteString, щоб RTL не перекодовував байти KOI8-U в UTF-8:
-  Koi8uChar віддає рядок із кодовою сторінкою 0, і конверсія CP_NONE ->
-  CP_UTF8 перетворила б кожен байт $80..$FF на заміну. }
-begin
-  if (Pos < 1) or (Pos > Length(S)) then
-  begin
-    Pos := Length(S) + 1;
-    Exit($FFFD);
-  end;
-  Result := Koi8UToUnicode(Ord(S[Pos]));
-  Inc(Pos);
 end;
 
 var
@@ -321,70 +218,90 @@ end;
 
 procedure BuildHi(G, Scale: LongInt);
 var
-  Wd, Ht: LongInt;
-  Rad: Double;
+  Wd, Ht, Rad: LongInt;
   Ink: array of Boolean;
 
-  procedure Stroke(AX, AY, BX, BY: Double);
+  { Без дробових чисел: координати у восьмих частках точки, тож радіус 3/8
+    логічної точки, центри клітинок і центри точок цілі. }
+  procedure Stroke(AX, AY, BX, BY: LongInt);
   var
-    X0, X1, Y0, Y1, PX, PY: LongInt;
-    DX, DY, L2, T, QX, QY: Double;
+    X0, X1, Y0, Y1, PX, PY, DX, DY, VX, VY: LongInt;
+    L2, Dot, Cross, Limit: Int64;
+    Inside: Boolean;
   begin
-    X0 := Trunc(Min(AX, BX) - Rad - 1);
-    X1 := Trunc(Max(AX, BX) + Rad + 1);
-    Y0 := Trunc(Min(AY, BY) - Rad - 1);
-    Y1 := Trunc(Max(AY, BY) + Rad + 1);
+    if AX < BX then
+    begin
+      X0 := AX; X1 := BX;
+    end
+    else
+    begin
+      X0 := BX; X1 := AX;
+    end;
+    if AY < BY then
+    begin
+      Y0 := AY; Y1 := BY;
+    end
+    else
+    begin
+      Y0 := BY; Y1 := AY;
+    end;
+    X0 := (X0 - Rad) div 8 - 1;
+    X1 := (X1 + Rad) div 8 + 1;
+    Y0 := (Y0 - Rad) div 8 - 1;
+    Y1 := (Y1 + Rad) div 8 + 1;
     if X0 < 0 then X0 := 0;
     if Y0 < 0 then Y0 := 0;
     if X1 >= Wd then X1 := Wd - 1;
     if Y1 >= Ht then Y1 := Ht - 1;
     DX := BX - AX;
     DY := BY - AY;
-    L2 := DX * DX + DY * DY;
+    L2 := Int64(DX) * DX + Int64(DY) * DY;
+    Limit := Int64(Rad) * Rad;
     for PY := Y0 to Y1 do
       for PX := X0 to X1 do
       begin
-        if L2 = 0 then
-          T := 0
+        VX := 8 * PX + 4 - AX;
+        VY := 8 * PY + 4 - AY;
+        Dot := Int64(VX) * DX + Int64(VY) * DY;
+        if Dot <= 0 then
+          Inside := Int64(VX) * VX + Int64(VY) * VY <= Limit
+        else if Dot >= L2 then
+          Inside := Int64(VX - DX) * (VX - DX) + Int64(VY - DY) * (VY - DY) <= Limit
         else
         begin
-          T := ((PX + 0.5 - AX) * DX + (PY + 0.5 - AY) * DY) / L2;
-          if T < 0 then T := 0;
-          if T > 1 then T := 1;
+          Cross := Int64(VX) * DY - Int64(VY) * DX;
+          Inside := Cross * Cross <= Limit * L2;
         end;
-        QX := AX + T * DX - (PX + 0.5);
-        QY := AY + T * DY - (PY + 0.5);
-        if QX * QX + QY * QY <= Rad * Rad then
+        if Inside then
           Ink[PY * Wd + PX] := True;
       end;
   end;
 
 var
-  C, R: LongInt;
-  CX, CY, H: Double;
+  C, R, CX, CY, Step: LongInt;
 begin
   Wd := WidthOf(G) * Scale;
   Ht := FontCellH * Scale;
   SetLength(Ink, Wd * Ht);
   FillChar(Ink[0], Length(Ink), 0);
-  Rad := Scale * 0.375;
-  H := Scale / 2;
+  Rad := Scale * 3;
+  Step := Scale * 8;
   for R := 0 to FontCellH - 1 do
     for C := 0 to WidthOf(G) - 1 do
     begin
       if not GlyphOn(G, C, R) then
         Continue;
-      CX := C * Scale + H;
-      CY := R * Scale + H;
+      CX := C * Step + Scale * 4;
+      CY := R * Step + Scale * 4;
       Stroke(CX, CY, CX, CY);
       if GlyphOn(G, C + 1, R) then
-        Stroke(CX, CY, CX + Scale, CY);
+        Stroke(CX, CY, CX + Step, CY);
       if GlyphOn(G, C, R + 1) then
-        Stroke(CX, CY, CX, CY + Scale);
+        Stroke(CX, CY, CX, CY + Step);
       if GlyphOn(G, C + 1, R + 1) and (not GlyphOn(G, C + 1, R)) and (not GlyphOn(G, C, R + 1)) then
-        Stroke(CX, CY, CX + Scale, CY + Scale);
+        Stroke(CX, CY, CX + Step, CY + Step);
       if GlyphOn(G, C - 1, R + 1) and (not GlyphOn(G, C - 1, R)) and (not GlyphOn(G, C, R + 1)) then
-        Stroke(CX, CY, CX - Scale, CY + Scale);
+        Stroke(CX, CY, CX - Step, CY + Step);
     end;
   HiCache[G].Scale := Scale;
   HiCache[G].W := Wd;
@@ -449,17 +366,14 @@ end;
 { Спільний цикл малювання: Bytes вибирає, як читати рядок. Параметр
   RawByteString, щоб UTF-8-двійник не перекодовував вхід удруге. }
 function DrawTextWith(var F: TFrame; X, Y: LongInt; const S: RawByteString;
-  Black, Dim, Bytes: Boolean): LongInt;
+  Black, Dim: Boolean): LongInt;
 var
   Pos, Cp: LongInt;
 begin
   Pos := 1;
   while Pos <= Length(S) do
   begin
-    if Bytes then
-      Cp := NextByteCodePoint(S, Pos)
-    else
-      Cp := NextUtf8CodePoint(S, Pos);
+    Cp := NextUtf8CodePoint(S, Pos);
     X := DrawGlyphAt(F, X, Y, Cp, Black, Dim);
   end;
   { Порожній рядок не малює нічого, тож курсор лишається на місці.
@@ -473,28 +387,18 @@ end;
 
 function DrawText(var F: TFrame; X, Y: LongInt; const S: string; Black: Boolean): LongInt;
 begin
-  Result := DrawTextWith(F, X, Y, S, Black, False, False);
+  Result := DrawTextWith(F, X, Y, S, Black, False);
 end;
 
 function DrawTextUtf8(var F: TFrame; X, Y: LongInt;
   const S: RawByteString; Black: Boolean): LongInt;
 begin
-  Result := DrawTextWith(F, X, Y, S, Black, False, False);
+  Result := DrawTextWith(F, X, Y, S, Black, False);
 end;
 
 function DrawTextDim(var F: TFrame; X, Y: LongInt; const S: string): LongInt;
 begin
-  Result := DrawTextWith(F, X, Y, S, True, True, False);
-end;
-
-function DrawTextBytes(var F: TFrame; X, Y: LongInt; const S: string; Black: Boolean): LongInt;
-begin
-  Result := DrawTextWith(F, X, Y, S, Black, False, True);
-end;
-
-function DrawTextDimBytes(var F: TFrame; X, Y: LongInt; const S: string): LongInt;
-begin
-  Result := DrawTextWith(F, X, Y, S, True, True, True);
+  Result := DrawTextWith(F, X, Y, S, True, True);
 end;
 
 function FitTextCells(const S: string; MaxCells: LongInt): string;
