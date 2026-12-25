@@ -236,6 +236,61 @@ begin
   J(#13#10);
 end;
 
+{ Права на ділянки мікросхеми BIOS: другий доказ щодо захисту ME. Регістри SPI
+  (00:1F.5) лише читаємо: HSFSTS +04, FRACC +50, FREG0.. +54. }
+procedure JournalSpi;
+var
+  Bar: PtrUInt;
+  Status, Access_, Region: LongWord;
+  I: LongInt;
+
+  procedure Right(Bit_: LongWord);
+  begin
+    if (Access_ and (LongWord(1) shl Bit_)) <> 0 then J('так') else J('ні');
+  end;
+
+begin
+  if ((WsmPciPortRead32(0, $1F, 5, 0) and $FFFF) <> $8086) or
+     ((WsmPciPortRead32(0, $1F, 5, 8) shr 16) <> $0C80) then
+  begin
+    J('SPI: пристрою 00:1F.5 не видно'#13#10);
+    Exit;
+  end;
+  Bar := WsmPciPortRead32(0, $1F, 5, $10) and LongWord($FFFFF000);
+  if (Bar = 0) or ((WsmPciPortRead32(0, $1F, 5, 4) and 2) = 0) then
+  begin
+    J('SPI: вікно регістрів вимкнене'#13#10);
+    Exit;
+  end;
+  Status := PLongWord(Bar + $04)^;
+  Access_ := PLongWord(Bar + $50)^;
+  J('SPI: HSFSTS '); JHex(Status);
+  J(', FRACC '); JHex(Access_);
+  J(#13#10'ділянки:');
+  for I := 0 to 2 do
+  begin
+    Region := PLongWord(Bar + $54 + PtrUInt(I) * 4)^;
+    case I of
+      0: J(' дескриптор ');
+      1: J(', BIOS ');
+    else
+      J(', ME ');
+    end;
+    JHex(QWord(Region and $7FFF) shl 12);
+    J('-');
+    JHex((QWord((Region shr 16) and $7FFF) shl 12) or $FFF);
+  end;
+  J(#13#10'процесор може писати: дескриптор ');
+  Right(8);
+  J(', BIOS ');
+  Right(9);
+  J(', ME ');
+  Right(10);
+  J(#13#10'процесор може читати ME: ');
+  Right(2);
+  J(#13#10);
+end;
+
 procedure JournalMe;
 const
   Offsets: array[0..5] of LongWord = ($40, $48, $60, $64, $68, $6C);
@@ -378,6 +433,7 @@ begin
   JournalPci;
   JournalScreen;
   JournalMe;
+  JournalSpi;
   J(#13#10);
   case JournalSave(Image) of
     0: Say('ZOND: journal NOT written');
