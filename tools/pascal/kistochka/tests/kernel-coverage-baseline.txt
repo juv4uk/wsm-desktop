@@ -8,6 +8,9 @@
 # (tests/kernel_coverage_ratchet.sh). Додавати нові PASS - вільно: скрипт
 # сам підказує рядок.
 #
+# 25.12.2026 (ніч): wbinvd і `array[..] of Char = '...'`; vy_frame, vy_text без
+#   дробових чисел; wsm.kernel_vtd дає codegen PASS; parse 49/51, codegen 36/51.
+#
 # 25.12.2026 (вечір): wsm.kernel_heci.pas дає codegen PASS - ShortString-значення
 #   (результат функції, конкатенація з Char) неявно перетворюється в AnsiString;
 #   parse 46/47, codegen 33/47.
@@ -19,8 +22,8 @@
 # Заведено 24.12.2026: злиття PR 3276 і PR 3278 лишило дубль TKmIndexFrame,
 # wsm.kernel_komora і wsm.kernel_virtio втратили PASS, а codegen упав
 # 27/46 -> 26/46. Звіт тоді ніхто не читав, бо він вимір, а не перевірка.
-parse 46/47
-codegen 33/47
+parse 49/51
+codegen 36/51
 
 codegen PASS wsm.acpi.pas
 codegen PASS wsm.bootinfo.pas
@@ -56,3 +59,6 @@ codegen PASS wsm.usb_hid_input.pas
 codegen PASS wsm.vmmouse.pas
 codegen PASS wsm.vmx_journal.pas
 codegen PASS wsm.watchdog.pas
+codegen PASS wsm.vtd.pas
+codegen PASS wsm.mmio_decode.pas
+codegen PASS wsm.kernel_vtd.pas

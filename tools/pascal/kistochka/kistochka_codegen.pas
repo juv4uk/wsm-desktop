@@ -2269,6 +2269,8 @@ end;
 
 function IsComparison(Op: LongInt): Boolean; forward;
 function IsSetLiteralNode(Node: TAstNodeId): Boolean; forward;
+function IsStringLiteralNode(Node: TAstNodeId): Boolean; forward;
+function LiteralLength(Node: TAstNodeId): LongInt; forward;
 
 { Тип позначення (designator) без емісії коду: ім'я, поле запису, елемент
   масиву, розіменування вказівника. Потрібен там, де тип треба знати до
@@ -10477,7 +10479,7 @@ var
   Item: TAstNodeId;
   ElemDesc, Count, I, Skip, Start, Slots, Offset, StrNode: LongInt;
   StoreType: TTypeId;
-  StrElements, AnsiElements, Ok: Boolean;
+  StrElements, AnsiElements, CharString, Ok: Boolean;
 begin
   ElemDesc := Descs[D].Elem;
   Count := Descs[D].Hi - Descs[D].Lo + 1;
@@ -10504,7 +10506,19 @@ begin
   end;
   { Кількість елементів має збігатися з довжиною масиву. }
   Item := Tree^.Nodes[TypeNode].NextSibling;
+  { `array[..] of Char = 'abc'`: увесь масив одним рядком потрібної довжини. }
+  CharString := (StoreType = ttChar) and (Count > 1) and (Count <= 255) and
+    (Item >= 0) and (Tree^.Nodes[Item].NextSibling < 0) and
+    IsStringLiteralNode(Item);
   I := 0;
+  if CharString then
+  begin
+    while Tree^.Nodes[Item].Kind = akExpression do
+      Item := Tree^.Nodes[Item].LastChild;
+    I := LiteralLength(Item);
+    StrNode := Item;
+    Item := -1;
+  end;
   while Item >= 0 do
   begin
     Inc(I);
@@ -10552,6 +10566,21 @@ begin
   Start := Size;
   Item := Tree^.Nodes[TypeNode].NextSibling;
   I := 0;
+  if CharString then
+  begin
+    { блок ShortString у пулі, байти після довжини копіюються підряд }
+    EmitAddress(plGlobal, Symbol.Displacement, 0);
+    Emit3($48, $89, $C7);                { mov rdi, rax }
+    Offset := PoolAddShortString(StrNode, 255);
+    if Failure = ceNone then
+      LoadPoolAddress(Offset, StrNode);
+    Emit3($48, $89, $C6);                { mov rsi, rax }
+    Emit3($48, $FF, $C6);                { inc rsi }
+    Emit($B9);
+    EmitNumber(Count, 4);
+    Emit2($F3, $A4);                     { rep movsb }
+    Item := -1;
+  end;
   while (Item >= 0) and (Failure = ceNone) do
   begin
     { Попередній прохід уже довів сталість кожного елемента. }
