@@ -92,6 +92,7 @@ CI, а рядок треба прибрати.
 | `Length` поля запису-рядка: `Length(R.Name)` для `ShortString`, `Length(R.Tag)` для AnsiString, `Length(P^.Name)` через розіменований вказівник. Дзеркало `kernel/wsm_ahci.pas:679` `Length(D.Model)`, фікстура `kernel_length_string_field` | #2204 |
 | `ShortString`-поле запису, елемент масиву й `P^.S` як рядковий операнд: порівняння з літералом та іншим рядком, конкатенація (`Rec.S <> 'текст'`, `Rec.S + '!'`); опис дає `AnsiOperandDesc` без емісії коду. Фікстура `kernel_shortstring_field_compare` | #2204 |
 | відкритий масив, що сам прийшов параметром (`ImplFormat(Fmt, Args)`), передається далі відкритим масивом: вказівник із рамки й та сама прихована довжина з її слота. Дзеркало `ui/src/vy_os.pas:407`, фікстура `kernel_open_array_param_pass` | #2204 |
+| `Length` над відкритим масивом-параметром (`Sum(const A: array of LongInt)`): прихована довжина з того самого слота рамки, що й у `High(A)`; фікстура `kernel_open_array_length` | #2204 |
 | `Result` у `{$mode fpc}` з директивою `{$modeswitch result}`: ім'я результату функції, як у FPC; без директиви fpc-режим і далі відмовляє. Фікстури `kernel_fpc_modeswitch_result` і `refuse_fpc_result_without_switch` | #2204 |
 | ініціалізатор глобальної змінної обмеженого рядка: `S: string[N] = '...'` заповнюється стартовим thunk тим самим присвоєнням ShortString (обрізання до місткості типу). Дзеркало `ui/src/vy_disk_view.pas:75`, фікстура `kernel_shortstring_global_init` | #2204 |
 | `Exit` із результатом-ShortString: `Exit('літерал')` і `Exit(змінна)` копіюють блок у буфер викликача з обрізанням до місткості результату. Дзеркало `ui/src/vy_disk_view.pas:89` `Exit('0')`, фікстура `kernel_exit_shortstring` | #2204 |
@@ -765,6 +766,16 @@ legacy-входів: воно не декодує байти й не дозво�
    `vy_os.pas:407` і відкрило `wsm.kernel_power` (codegen 29/47 -> 30/47).
    Динамічний масив як аргумент відкритого масиву ще відмовляє: він має
    довжину в заголовку, а не в рамці.
+
+   **`Length` над відкритим масивом-параметром (25.12.2026, #2204).**
+   `Length(A)` у `Sum(const A: array of LongInt)` відмовляв `ceUnsupported`:
+   гілка `Length` приймала лише `AnsiString`, `ShortString` і динамічний
+   масив, а опис відкритого масиву - це вказівник із прихованою довжиною в
+   слоті рамки виклику. `High(A)` і `Low(A)` цей слот уже читали, тож
+   `Length` тепер бере ту саму приховану довжину, лише без `- 1`; фікстура
+   `kernel_open_array_length` (`const` і звичайний параметр, `High`/`Low`
+   поруч, передавання далі відкритим масивом, два відкритих масиви, `Byte`,
+   `AnsiString`, записи).
 
    **Обмежений рядок: ініціалізатор і `Exit` (25.12.2026, #2204).** Стіна
    `ui/src/vy_disk_view.pas:75` - `Input: string[DiskViewInputMax] = ''`:
