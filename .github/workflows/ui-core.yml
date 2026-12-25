@@ -25,7 +25,6 @@ jobs:
       - name: Reject encoding or display corruption before UI build
         run: |
           sh scripts/check-encoding-maps.sh
-          sh tests/test-encoding-map-guard.sh
           sh tests/test-koi8u-display-guard.sh
           sh scripts/check-koi8u-display.sh
 

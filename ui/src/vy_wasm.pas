@@ -1895,7 +1895,8 @@ begin
       $10:
         begin
           K := LongInt(U32);
-          T := Exec(I, K);
+          if not TryExecLeafI32Add(K) then
+            T := Exec(I, K);
         end;
       $11:
         begin

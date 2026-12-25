@@ -1,10 +1,22 @@
 {$asmmode intel}
+{ Асемблерна підпрограма приймає лише скаляри, переліки й вказівники за
+  значенням плюс var/out/нетипізований var (адреса в регістрі System V).
+  Запис за значенням лишається відмовою: його розкладку асемблерне тіло
+  не бачить, а FPC передав би прихований вказівник. Доти тут стояв
+  `var Code: LongInt`, і після підтримки var-параметрів (фікстура
+  kernel_asm_untyped_var_param) ця відмова знята. }
 program RefuseAsmParameters;
-procedure HaltCpu(var Code: LongInt); assembler; nostackframe;
+type
+  TPair = record
+    First, Second: LongInt;
+  end;
+procedure TakePair(P: TPair); assembler; nostackframe;
 asm
   hlt
 end;
-var Code: LongInt;
+var P: TPair;
 begin
-  HaltCpu(Code);
+  P.First := 1;
+  P.Second := 2;
+  TakePair(P);
 end.

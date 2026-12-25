@@ -208,6 +208,13 @@ for expected in 'WSM-HW cpu vendor=' 'WSM-HW mem regions=' 'WSM-HW pci 00:00.0 8
   'WSM-HW smbios slots=' 'WSM-HW line=BIOS: ' 'WSM-HW line=Процесор: ' 'WSM-HW line=Екран: 1920x1080' 'WSM-HW line=00:00.0 міст процесора: Intel 29c0'; do
   grep -Fq "$expected" "$SERIAL" || { cat "$SERIAL" >&2; echo "H1 missing: $expected" >&2; exit 1; }
 done
+# K6: ~Вишня~ читає файли власного завантажувального диска (GPT, ESP у FAT12).
+# Запуск із CD дисків не дає (~DISKS count=0~), тож читати нема чого.
+if [[ "${WSM_QEMU_BOOT_FROM_CDROM:-0}" != "1" ]]; then
+  for expected in ', розділ 1, FAT12, ' 'WSM-K6 FILESWIN row=3 text=EFI/'; do
+    wait_marker "$expected" "$WSM_K0_QEMU_TIMEOUT" || exit 1
+  done
+fi
 # Годинник: джерело часу мусить бути підставлене ДО малювання столу,
 # інакше vy_clock у ядрі показує нулі. Маркер ставиться одразу після
 # OsSetClockHook у KMain.
