@@ -50,6 +50,22 @@ https://raw.githubusercontent.com/juv4uk/wsm-desktop/main/docs/benchmarks/negati
 **3. Минулі записи не редагуються.** Змінилася методика - нова серія
 (інший `methodology_id`), а не виправлення історії.
 
+## Часовий вимір корпусу Кісточки
+
+`corpus_bench.sh` зберігає тривалість цілим числом наносекунд (`time_unit=ns`).
+На Linux із Bash використовується вбудований `EPOCHREALTIME`: він не запускає `date`
+для кожного кінця заміру й має мікросекундну роздільність. Тому
+`clock_source=bash-epochrealtime` означає `clock_resolution=us`, а не точність до
+однієї наносекунди. Коли Bash-годинник недоступний, скрипт переходить
+на GNU `date`; поля `clock_source` і `clock_resolution` показують фактично
+використаний варіант (`ns`, `ms` або `s`).
+
+Перехід від старих цілих `total_median_ms` до наносекундного формату,
+а також усунення накладних витрат таймера змінюють методику виміру.
+Старі мілісекундні результати не є базою для прямого порівняння з новими:
+потрібен повторний вимір. Для записів нової методики використовуйте
+`methodology_id=corpus-median-v2`. Історичні записи лишаються незмінними.
+
 ## Як додати запис
 
 ```sh
@@ -59,7 +75,7 @@ make -C tools/pascal kistochka-corpus-bench > /tmp/bench.log 2>&1
 # 2. перетворити лог на запис (метадані - прапорцями, не руками)
 tools/pascal/kistochka/tests/bench_record.sh \
   --series kistochka-corpus \
-  --methodology corpus-median-v1 \
+  --methodology corpus-median-v2 \
   --workload kistochka-parse-and-codegen \
   --label corpus \
   --raw /tmp/bench.log \
