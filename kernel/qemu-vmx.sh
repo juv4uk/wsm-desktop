@@ -41,7 +41,7 @@ scenario() {
   local log="$OUT/$name.serial.txt" vars="$OUT/$name.vars.fd" pid waited=0 line
   cp "$OVMF_VARS" "$vars"
   : > "$log"
-  "$QEMU" -machine q35 -accel "$accel" -cpu "$cpu" -m 1024 -display none -vga none \
+  "$QEMU" -machine q35 -accel "$accel" -cpu "$cpu" -m "${QEMU_MEM:-1024}" -display none -vga none \
     -device "VGA,vgamem_mb=8,edid=on,xres=1920,yres=1080" \
     -drive "if=pflash,unit=0,format=raw,readonly=on,file=$OVMF_CODE" \
     -drive "if=pflash,unit=1,format=raw,file=$vars" \
@@ -74,6 +74,8 @@ if [[ -r /dev/kvm && -w /dev/kvm ]] && grep -qw vmx /proc/cpuinfo; then
   scenario vmx kvm host 'WSM-VMX support=yes reason=hypervisor' 'WSM-VMX VMXON=ok' \
     'WSM-VMX LOG n=1 reason=cpuid' 'msr=0xc0000080' 'out port=0x0080 size=1' \
     'in port=0x0080 size=1' 'reason=hlt' 'reason=ept' 'WSM-VMX REGS=ok' 'WSM-VMX WATCH=ok' 'WSM-VMX GUEST=ok exits=10'
+  # пам'ять понад 4 ГіБ: гість читає слово з верхньої частини
+  QEMU_MEM=8192 scenario vmx8g kvm host 'WSM-VMX HIGH=ok' 'WSM-VMX WATCH=ok' 'WSM-VMX GUEST=ok exits=10'
 else
   echo "SKIP vmx: нема доступного /dev/kvm з VT-x"
 fi
