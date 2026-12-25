@@ -94,6 +94,7 @@ CI, а рядок треба прибрати.
 | `Result` у `{$mode fpc}` з директивою `{$modeswitch result}`: ім'я результату функції, як у FPC; без директиви fpc-режим і далі відмовляє. Фікстури `kernel_fpc_modeswitch_result` і `refuse_fpc_result_without_switch` | #2204 |
 | ініціалізатор глобальної змінної обмеженого рядка: `S: string[N] = '...'` заповнюється стартовим thunk тим самим присвоєнням ShortString (обрізання до місткості типу). Дзеркало `ui/src/vy_disk_view.pas:75`, фікстура `kernel_shortstring_global_init` | #2204 |
 | `Exit` із результатом-ShortString: `Exit('літерал')` і `Exit(змінна)` копіюють блок у буфер викликача з обрізанням до місткості результату. Дзеркало `ui/src/vy_disk_view.pas:89` `Exit('0')`, фікстура `kernel_exit_shortstring` | #2204 |
+| конкатенація двох рядкових літералів у режимі довгих рядків (H+) — AnsiString, як у FPC (`S := 'ab' + 'cd'` для `string` і `ShortString`, `('a' + 'b') <> 'ab'`, `Length('a' + 'b')`); у H- лишається PChar-літерал з пулу. Фікстура `kernel_ansi_literal_concat` | #2204 |
 | системна змінна `ExitCode` (LongInt) на Linux: читання, запис і код виходу процесу при нормальному завершенні та `Exit` у головній програмі; у UEFI-цілі ім'я відмовляє | #2204 |
 | системна змінна `ErrorAddr` (Pointer) на Linux: читання, запис, на старті `nil`; у UEFI-цілі ім'я відмовляє | #2204 |
 | `external name 'FPC_INITIALIZEUNITS'` без тіла: порожня процедура (ret), як хук ініціалізації без секцій initialization; інші `external name` відмовляють | #2204 |
