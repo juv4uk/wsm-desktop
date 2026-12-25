@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
-# Байти, а не локаль: джерела й документи - KOI8-U, і grep у UTF-8
-# локалі вважав би їх двійковими (docs/encoding/KOI8U-MIGRATION-MAP.md).
+# Байти, а не локаль: збіги рахуються однаково на будь-якій машині.
 LC_ALL=C; export LC_ALL
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
 # Reject newly introduced legacy runner/build infrastructure before merge.

@@ -132,7 +132,7 @@ begin
     OutDir := Root + '/kernel/out';
   Cross := Env('FPC_COMPILER', '');
   Rtl := Env('FPC_RTL', '');
-  Host := Env('FPC_HOST_COMPILER', Env('FPC_KOI8U_REAL', Env('FPC', '')));
+  Host := Env('FPC_HOST_COMPILER', Env('FPC', ''));
   if Host = '' then
     Host := ExeSearch('fpc', GetEnvironmentVariable('PATH'));
   if not FileExists(Cross) then

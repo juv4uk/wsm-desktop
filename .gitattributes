@@ -8,10 +8,9 @@
 *.qcow2 binary
 
 # All tracked text is UTF-8 in Git and worktrees; checkout does not recode it.
-# KOI8-U is reserved for explicitly defined byte-level compatibility data.
 
 # Bazar text metadata uses canonical LF; NAR archives remain exact binary bytes.
 bazar/** text eol=lf
 bazar/nar/** -text
 
-# Text files remain UTF-8; only explicit protocol/legacy byte data uses KOI8-U.
+# Text files are UTF-8.

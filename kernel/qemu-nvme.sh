@@ -108,24 +108,6 @@ never() { if has "$1" "$2"; then fail "$1: $3 (unexpected: $2)"; else pass "$1: 
 # Без цих рядків у журналі CI не видно, з яким кодом драйвер відмовив.
 show_driver_lines() { grep -a 'WSM-K6 NVME' "$OUT/$1.serial.txt" | head -n 12 || true; }
 
-has_koi8u() {
-  # Script assertions and serial logs are both KOI8-U bytes.
-  LC_ALL=C grep -aqE -- "$2" "$OUT/$1.serial.txt"
-}
-need_koi8u() {
-  local rc=0
-  has_koi8u "$1" "$2" || rc=$?
-  if [[ $rc -eq 0 ]]; then pass "$1: $3"; else fail "$1: $3 (KOI8-U check status=$rc; pattern: $2)"; fi
-}
-never_koi8u() {
-  local rc=0
-  has_koi8u "$1" "$2" || rc=$?
-  case "$rc" in
-    0) fail "$1: $3 (unexpected KOI8-U pattern: $2)" ;;
-    1) pass "$1: $3" ;;
-    *) fail "$1: $3 (cannot evaluate KOI8-U pattern, status=$rc: $2)" ;;
-  esac
-}
 
 # ---- active ----
 "$DISKTOOL" make "$OUT/active.disk"
@@ -141,14 +123,14 @@ need active 'WSM-K6 NVME READ=PASS' 'sector 0 read through the I/O queue'
 need active 'WSM-K6 NVME FRAME=PASS len=22 text=WSM-K6 SCRATCH INITIAL' 'scratch disk carries the expected WSMB frame'
 need active 'WSM-K6 NVME CLOSE=PASS' 'queues deleted and controller disabled'
 need active 'WSM-K6 NVME status=done read=1' 'probe finished with one disk read'
-need_koi8u active 'WSM-K6 WINDOW line=NVMe 00:[0-9a-f]{2}\.0: диск, читання$' 'the line the System window shows names the controller and what was proven'
+need active 'WSM-K6 WINDOW line=NVMe 00:[0-9a-f]{2}\.0: диск, читання$' 'the line the System window shows names the controller and what was proven'
 need active 'WSM-K6 AHCI status=done disks=1 read=1' 'the AHCI probe still works alongside NVMe'
 need active 'WSM-K1 INPUT=READY' 'kernel continued to the input loop after the probe'
-need_koi8u active 'WSM-K6 DISKS disk=[0-9] sectors=2048 name=NVMe 00:[0-9a-f]{2}\.0$' 'the NVMe disk is listed for the Disks window'
+need active 'WSM-K6 DISKS disk=[0-9] sectors=2048 name=NVMe 00:[0-9a-f]{2}\.0$' 'the NVMe disk is listed for the Disks window'
 need active 'WSM-K6 DISKWIN disk=[0-9] sector=0 row=4 text=0000: 57 53 4D 42 01 00 00 00 16 00 00 00 .*\|WSMB' 'the Disks window shows the WSMB frame header read from the NVMe disk'
 need active 'WSM-K6 DISKWIN disk=0 sector=1 row=4 text=0000: 45 46 49 20 50 41 52 54' 'the Disks window shows the GPT header (EFI PART) from sector 1 of the boot disk'
 need active 'WSM-K6 DISKWIN disk=[0-9] sector=2048 row=3 text=Сектор за межами диска$' 'a sector past the end is refused with a message, not read'
-never_koi8u active 'байтів нема' 'no disk read failed in the Disks window'
+never active 'байтів нема' 'no disk read failed in the Disks window'
 never active 'NVME DISKREAD' 'no NVMe reopen failure'
 never active 'WSM-EXCEPTION' 'no CPU exception'
 never active 'NVME (IDENTIFY|READ)=FAIL' 'no failed command'
@@ -163,7 +145,7 @@ run inventory "$OUT/inventory.disk" qemu64,-hypervisor ""
 need inventory 'WSM-K6 NVME mode=inventory reason=physical' 'no hypervisor bit: inventory mode chosen'
 need inventory 'WSM-K6 NVME found pci=00:[0-9a-f]{2}\.0 .* css=1 page4k=1 .* controllers=1 readonly=1' 'controller seen by register reads only'
 need inventory 'WSM-K6 NVME status=done read=0' 'nothing was read'
-need_koi8u inventory 'WSM-K6 WINDOW line=NVMe 00:[0-9a-f]{2}\.0: v1\.[0-9] \(огляд\)$' 'window line says inventory only and shows the version'
+need inventory 'WSM-K6 WINDOW line=NVMe 00:[0-9a-f]{2}\.0: v1\.[0-9] \(огляд\)$' 'window line says inventory only and shows the version'
 never inventory 'NVME (IDENTIFY|READ|FRAME|CLOSE)' 'no command was issued to the controller'
 need inventory 'WSM-K1 INPUT=READY' 'kernel continued after the inventory'
 need inventory 'WSM-K6 DISKS count=0' 'on a physical machine the Disks window has nothing to read'
@@ -189,7 +171,7 @@ cp "$OUT/fourk.disk" "$OUT/fourk.disk.before"
 run fourk "$OUT/fourk.disk" qemu64 ",logical_block_size=4096,physical_block_size=4096"
 need fourk 'WSM-K6 NVME IDENTIFY=FAIL err=18 status=0' 'a 4096-byte sector namespace is refused with neSectorSize'
 never fourk 'NVME (READ|FRAME)=' 'no read on a refused namespace'
-need_koi8u fourk 'WSM-K6 WINDOW line=NVMe 00:[0-9a-f]{2}\.0: збій$' 'window line reports the failure'
+need fourk 'WSM-K6 WINDOW line=NVMe 00:[0-9a-f]{2}\.0: збій$' 'window line reports the failure'
 need fourk 'WSM-K1 INPUT=READY' 'kernel continued after a refused namespace'
 never fourk 'WSM-K6 DISKS disk=[0-9] sectors=[0-9]+ name=NVMe' 'a refused namespace is not offered to the window'
 cmp -s "$OUT/fourk.disk" "$OUT/fourk.disk.before" \
@@ -198,7 +180,7 @@ cmp -s "$OUT/fourk.disk" "$OUT/fourk.disk.before" \
 # ---- absent ----
 run absent - qemu64 ""
 need absent 'WSM-K6 NVME status=absent' 'no NVMe controller: reported absent'
-need_koi8u absent 'WSM-K6 WINDOW line=NVMe: контролера немає$' 'window line says there is no NVMe controller'
+need absent 'WSM-K6 WINDOW line=NVMe: контролера немає$' 'window line says there is no NVMe controller'
 never absent 'WSM-K6 NVME (found|mode|IDENTIFY)' 'no controller activity without a controller'
 need absent 'WSM-K1 INPUT=READY' 'kernel continued without a controller'
 

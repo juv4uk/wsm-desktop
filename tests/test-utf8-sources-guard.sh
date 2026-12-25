@@ -6,7 +6,7 @@ LC_ALL=C; export LC_ALL
 root=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT HUP INT TERM
 repo="$tmp/repo"; mkdir -p "$repo/scripts" "$repo/tools/encoding/maps"
-cp "$root/scripts/check-koi8u-display.sh" "$repo/scripts/"
+cp "$root/scripts/check-utf8-sources.sh" "$repo/scripts/"
 cp "$root/tools/encoding/maps/koi8u-display-conflicts.tsv" "$repo/tools/encoding/maps/"
 git -C "$repo" init -q
 git -C "$repo" config user.name "WSM encoding test"
@@ -58,20 +58,20 @@ write_source "$koi_decl" "$repo/native-all.pas" "$native_bytes"
 write_source "$utf8_decl" "$repo/utf8-all.pas" "$utf8_bytes"
 git -C "$repo" add native-all.pas utf8-all.pas
 # Після міграції 2026-12-21 KOI8-U-байти в джерелі — це відмова, а не норма.
-if (cd "$repo" && sh scripts/check-koi8u-display.sh > "$tmp/out" 2>&1); then
+if (cd "$repo" && sh scripts/check-utf8-sources.sh > "$tmp/out" 2>&1); then
   echo "KOI8U_DISPLAY_TEST_FAIL: KOI8-U fixture passed after the UTF-8 migration" >&2
   exit 1
 fi
 grep -Eq 'не читається як UTF-8|contains invalid bytes' "$tmp/out" || { cat "$tmp/out" >&2; exit 1; }
 rm "$repo/native-all.pas"
 git -C "$repo" add -u
-(cd "$repo" && sh scripts/check-koi8u-display.sh)
+(cd "$repo" && sh scripts/check-utf8-sources.sh)
 
 # Every one of the eight wrong glyphs must be refused under both declarations.
 for declaration in "$koi_decl" "$utf8_decl"; do
   write_source "$declaration" "$repo/bad-all.pas" "$wrong_bytes"
   git -C "$repo" add bad-all.pas
-  if (cd "$repo" && sh scripts/check-koi8u-display.sh > "$tmp/out" 2>&1); then
+  if (cd "$repo" && sh scripts/check-utf8-sources.sh > "$tmp/out" 2>&1); then
     echo "KOI8U_DISPLAY_TEST_FAIL: corrupted glyphs passed" >&2
     exit 1
   fi
@@ -90,7 +90,7 @@ done
 write_source "$utf8_decl" "$repo/invalid-utf8.pas" "plain-ascii"
 printf '\377\n' >> "$repo/invalid-utf8.pas"
 git -C "$repo" add invalid-utf8.pas
-if (cd "$repo" && sh scripts/check-koi8u-display.sh > "$tmp/out" 2>&1); then
+if (cd "$repo" && sh scripts/check-utf8-sources.sh > "$tmp/out" 2>&1); then
   echo "KOI8U_DISPLAY_TEST_FAIL: invalid UTF-8 passed" >&2; exit 1
 fi
 grep -q 'declares UTF-8 but contains invalid bytes' "$tmp/out" || {
@@ -107,7 +107,7 @@ git -C "$repo" add -u
   printf "';\nbegin end.\n"
 } > "$repo/comment-only.pas"
 git -C "$repo" add comment-only.pas
-if (cd "$repo" && sh scripts/check-koi8u-display.sh > "$tmp/out" 2>&1); then
+if (cd "$repo" && sh scripts/check-utf8-sources.sh > "$tmp/out" 2>&1); then
   echo "KOI8U_DISPLAY_TEST_FAIL: commented directive was accepted" >&2; exit 1
 fi
 failure_output=$(cat "$tmp/out")
