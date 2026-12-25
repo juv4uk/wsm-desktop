@@ -63,20 +63,30 @@ begin
   Check(WsmEptEntry(E, $3800000000 + 5) = QWord($3800000000) or 7 or WsmEptLarge, '64-бітне вікно пристроїв накрите');
   Check(WsmEptEntry(E, WsmEptLimit) = 0, 'за 512 ГіБ нічого нема');
   Check(WsmEptPointer(E) = E.Phys[0] or $1E, 'вказівник EPT: WB, чотири рівні');
-  Check(not WsmEptWatch(E, $3800000000), 'сторожову не ставимо на гігабайтну сторінку');
+  Check(not WsmEptWatch(E, $3800000000, False), 'сторожову не ставимо на гігабайтну сторінку');
 
   Watched := $00345678;
-  Check(WsmEptWatch(E, Watched), 'сторожову сторінку поставлено');
+  Check(WsmEptWatch(E, Watched, False), 'сторожову на запис поставлено');
   Check(WsmEptEntry(E, Watched) = QWord($00345000) or WsmEptRead or WsmEptExecute or WsmEptWriteBack,
     'у неї нема права запису');
   Check(WsmEptEntry(E, $00346000) = QWord($00346000) or 7 or WsmEptWriteBack, 'сусідня пишеться');
   Check(WsmEptEntry(E, $00200000) = QWord($00200000) or 7 or WsmEptWriteBack, 'початок 2 МіБ цілий');
   Check((WsmEptEntry(E, $00400000) and WsmEptLarge) <> 0, 'решта лишилась великими');
-  WsmEptAllowWrite(E, True);
-  Check((WsmEptEntry(E, Watched) and WsmEptWrite) <> 0, 'запис тимчасово дозволено');
-  WsmEptAllowWrite(E, False);
-  Check((WsmEptEntry(E, Watched) and WsmEptWrite) = 0, 'і знову забрано');
-  Check(not WsmEptWatch(E, $00800000), 'друга сторожова не приймається');
+  WsmEptAllow(E, Watched, True);
+  Check((WsmEptEntry(E, Watched) and 7) = 7, 'на одну команду дозволено все');
+  WsmEptProtectAll(E);
+  Check((WsmEptEntry(E, Watched) and 7) = 5, 'і знову забрано запис');
+  Check(not WsmEptWatch(E, Watched + 4, True), 'та сама сторінка вдруге не ставиться');
+  Check(WsmEptWatch(E, $00346000, True) and (E.Splits = 1), 'друга в тих самих 2 МіБ ділить таблицю');
+  Check((WsmEptEntry(E, $00346000) and 7) = 0, 'стежимо й за читанням: прав нема');
+  Check((WsmEptEntry(E, $00346000) and (7 shl 3)) = WsmEptWriteBack, 'тип пам''яті зберігся');
+  Check((WsmEptEntry(E, Watched) and 7) = 5, 'перша не змінилась');
+  Check(WsmEptWatch(E, $FEB00000, True) and (E.Splits = 2), 'сторінка пристрою в інших 2 МіБ');
+  Check((WsmEptEntry(E, $FEB00000) and (7 shl 3)) = 0, 'у неї тип без кешу');
+  Check(WsmEptWatched(E, $FEB00FFC) and not WsmEptWatched(E, $FEB01000), 'адресу впізнано за сторінкою');
+  Check(WsmEptWatch(E, $00800000, False), 'четверта');
+  Check(not WsmEptWatch(E, $00A00000, False), 'п''ята не вміщується');
+
   Check(not WsmEptBuild(E, nil, 0), 'без карти таблиці не будуються');
   Far.Start := WsmEptLimit; Far.Stop := WsmEptLimit + GiB; Far.Kind := 0; Far.Pad := 0;
   Check(not WsmEptBuild(E, @Far, 1), 'пам''ять за 512 ГіБ: чесна відмова');

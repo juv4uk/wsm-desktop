@@ -4,7 +4,8 @@
   тотожне на перші 512 ГіБ. Гігабайт, де є пам'ять (і перші чотири), ділиться на
   сторінки по 2 МіБ: кешована лише та, що вся є пам'яттю за картою прошивки.
   Решта гігабайтів лягає сторінками по 1 ГіБ без кешу, тож вікна пристроїв над
-  4 ГіБ накриті без обходу PCI. Одну сторінку 4 КіБ можна зробити сторожовою.
+  4 ГіБ накриті без обходу PCI. Кілька сторінок 4 КіБ можна зробити сторожовими:
+  щодо запису або щодо будь-якого доступу.
 
   Чистий модуль: таблиці й фізичні адреси сторінок дає той, хто викликає. Тому
   будову перевіряє самотест на хості. }
@@ -15,11 +16,12 @@ interface
 
 const
   WsmEptDirectories = 68;              { гігабайтів із пам'яттю: до 64 ГіБ і дірка }
-  WsmEptPages = 3 + WsmEptDirectories; { PML4, PDPT, PT, PD x N }
+  WsmEptWatchMax = 4;                  { сторожових сторінок }
+  WsmEptPages = 2 + WsmEptWatchMax + WsmEptDirectories; { PML4, PDPT, PT x M, PD x N }
   WsmEptPagePml4 = 0;
   WsmEptPagePdpt = 1;
   WsmEptPagePt = 2;
-  WsmEptPagePd = 3;                    { 3.. }
+  WsmEptPagePd = WsmEptPagePt + WsmEptWatchMax;
   WsmEptLimit = QWord(512) shl 30;
 
   WsmEptRead = 1;
@@ -34,22 +36,33 @@ type
   TWsmEptTable = array[0..511] of QWord;
   PWsmEptTable = ^TWsmEptTable;
 
+  TWsmEptWatched = record
+    Page: QWord;                       { фізична адреса сторінки }
+    Reads: Boolean;                    { True: ловимо й читання }
+  end;
+
   TWsmEpt = record
     Table: array[0..WsmEptPages - 1] of PWsmEptTable;
     Phys: array[0..WsmEptPages - 1] of QWord;
     Directories: LongInt;              { скільки PD зайнято }
-    Watched: QWord;                    { фізична адреса сторожової сторінки }
-    HasWatch: Boolean;
+    Watch: array[0..WsmEptWatchMax - 1] of TWsmEptWatched;
+    Watches: LongInt;
+    Splits: LongInt;                   { скільки PT зайнято }
   end;
 
 { Table і Phys заповнює той, хто викликає. Regions: області BootInfo (по 24
   байти: початок, кінець, вид). False, коли карти нема, пам'ять не вміщується
   в наявні таблиці чи лежить за 512 ГіБ. }
 function WsmEptBuild(var E: TWsmEpt; Regions: PByte; Count: QWord): Boolean;
-{ Розбиває 2 МіБ навколо Address на 4 КіБ і забирає запис в одну сторінку.
-  Сторожова сторінка одна. }
-function WsmEptWatch(var E: TWsmEpt; Address: QWord): Boolean;
-procedure WsmEptAllowWrite(var E: TWsmEpt; Allow: Boolean);
+{ Розбиває 2 МіБ навколо Address на 4 КіБ і забирає в однієї сторінки запис,
+  а з Reads усі права. Відмова: сторінок уже WsmEptWatchMax, ця вже стоїть,
+  адреса лежить на гігабайтній сторінці або не відображена. }
+function WsmEptWatch(var E: TWsmEpt; Address: QWord; Reads: Boolean): Boolean;
+function WsmEptWatched(const E: TWsmEpt; Address: QWord): Boolean;
+{ Тимчасово дозволяє все (на одну команду) або забирає знову. }
+procedure WsmEptAllow(var E: TWsmEpt; Address: QWord; Allow: Boolean);
+{ Забирає права в усіх сторожових. }
+procedure WsmEptProtectAll(var E: TWsmEpt);
 { Запис, який знайде процесор для Address: 0, якщо адреса не відображена. }
 function WsmEptEntry(const E: TWsmEpt; Address: QWord): QWord;
 function WsmEptPointer(const E: TWsmEpt): QWord;
@@ -122,8 +135,8 @@ var
   I, G, Page: LongInt;
   Base, Entry: QWord;
 begin
-  E.HasWatch := False;
-  E.Watched := 0;
+  E.Watches := 0;
+  E.Splits := 0;
   E.Directories := 0;
   for I := 0 to WsmEptPages - 1 do
     FillChar(E.Table[I]^, SizeOf(TWsmEptTable), 0);
@@ -172,42 +185,97 @@ begin
       Exit(E.Table[I]);
 end;
 
-function WsmEptWatch(var E: TWsmEpt; Address: QWord): Boolean;
+{ PT, у яку веде запис PD; nil, коли ці 2 МіБ ще не розбиті. }
+function SplitTable(const E: TWsmEpt; Entry: QWord): PWsmEptTable;
 var
-  Base, Kind: QWord;
-  Pd: PWsmEptTable;
   I: LongInt;
 begin
-  Pd := Directory(E, Address);
-  if E.HasWatch or (Pd = nil) then
-    Exit(False);
-  Base := Address and not (LargeSize - 1);
-  Kind := Pd^[(Address shr 21) and 511] and WsmEptWriteBack;
-  for I := 0 to 511 do
-    E.Table[WsmEptPagePt]^[I] := (Base + QWord(I) shl 12) or WsmEptRwx or Kind;
-  Pd^[(Address shr 21) and 511] := E.Phys[WsmEptPagePt] or WsmEptRwx;
-  E.Watched := Address and AddressMask;
-  E.HasWatch := True;
-  WsmEptAllowWrite(E, False);
-  Result := True;
+  Result := nil;
+  if (Entry and WsmEptLarge) <> 0 then
+    Exit;
+  for I := WsmEptPagePt to WsmEptPagePt + E.Splits - 1 do
+    if E.Phys[I] = (Entry and AddressMask) then
+      Exit(E.Table[I]);
 end;
 
-procedure WsmEptAllowWrite(var E: TWsmEpt; Allow: Boolean);
+function WatchIndex(const E: TWsmEpt; Address: QWord): LongInt;
 var
-  Index: LongInt;
+  I: LongInt;
 begin
-  if not E.HasWatch then
+  Result := -1;
+  for I := 0 to E.Watches - 1 do
+    if E.Watch[I].Page = (Address and AddressMask) then
+      Exit(I);
+end;
+
+function WsmEptWatched(const E: TWsmEpt; Address: QWord): Boolean;
+begin
+  Result := WatchIndex(E, Address) >= 0;
+end;
+
+procedure WsmEptAllow(var E: TWsmEpt; Address: QWord; Allow: Boolean);
+var
+  Pd, Pt: PWsmEptTable;
+  W, Index: LongInt;
+  Entry: QWord;
+begin
+  W := WatchIndex(E, Address);
+  Pd := Directory(E, Address);
+  if (W < 0) or (Pd = nil) then
     Exit;
-  Index := (E.Watched shr 12) and 511;
-  if Allow then
-    E.Table[WsmEptPagePt]^[Index] := E.Table[WsmEptPagePt]^[Index] or WsmEptWrite
-  else
-    E.Table[WsmEptPagePt]^[Index] := E.Table[WsmEptPagePt]^[Index] and not QWord(WsmEptWrite);
+  Pt := SplitTable(E, Pd^[(Address shr 21) and 511]);
+  if Pt = nil then
+    Exit;
+  Index := (Address shr 12) and 511;
+  Entry := Pt^[Index] or WsmEptRwx;
+  if not Allow then
+    if E.Watch[W].Reads then
+      Entry := Entry and not QWord(WsmEptRwx)      { без читання не буває й виконання }
+    else
+      Entry := Entry and not QWord(WsmEptWrite);
+  Pt^[Index] := Entry;
+end;
+
+procedure WsmEptProtectAll(var E: TWsmEpt);
+var
+  I: LongInt;
+begin
+  for I := 0 to E.Watches - 1 do
+    WsmEptAllow(E, E.Watch[I].Page, False);
+end;
+
+function WsmEptWatch(var E: TWsmEpt; Address: QWord; Reads: Boolean): Boolean;
+var
+  Base, Kind, Entry: QWord;
+  Pd: PWsmEptTable;
+  I, Page, Slot: LongInt;
+begin
+  Pd := Directory(E, Address);
+  if (Pd = nil) or (E.Watches >= WsmEptWatchMax) or WsmEptWatched(E, Address) then
+    Exit(False);
+  Slot := (Address shr 21) and 511;
+  Entry := Pd^[Slot];
+  if (Entry and WsmEptLarge) <> 0 then
+  begin
+    { розбиваємо: усі 512 сторінок дістають той самий тип пам'яті }
+    Page := WsmEptPagePt + E.Splits;
+    Inc(E.Splits);
+    Base := Address and not (LargeSize - 1);
+    Kind := Entry and WsmEptWriteBack;
+    for I := 0 to 511 do
+      E.Table[Page]^[I] := (Base + QWord(I) shl 12) or WsmEptRwx or Kind;
+    Pd^[Slot] := E.Phys[Page] or WsmEptRwx;
+  end;
+  E.Watch[E.Watches].Page := Address and AddressMask;
+  E.Watch[E.Watches].Reads := Reads;
+  Inc(E.Watches);
+  WsmEptAllow(E, Address, False);
+  Result := True;
 end;
 
 function WsmEptEntry(const E: TWsmEpt; Address: QWord): QWord;
 var
-  Pd: PWsmEptTable;
+  Pd, Pt: PWsmEptTable;
 begin
   if Address >= WsmEptLimit then
     Exit(0);
@@ -215,8 +283,9 @@ begin
   if Pd = nil then
     Exit(E.Table[WsmEptPagePdpt]^[Address shr 30]);
   Result := Pd^[(Address shr 21) and 511];
-  if (Result and WsmEptLarge) = 0 then
-    Result := E.Table[WsmEptPagePt]^[(Address shr 12) and 511];
+  Pt := SplitTable(E, Result);
+  if Pt <> nil then
+    Result := Pt^[(Address shr 12) and 511];
 end;
 
 { WB для самих таблиць, чотири рівні. }
