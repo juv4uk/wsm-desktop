@@ -22,6 +22,7 @@ const
   WsmExitWrmsr = 32;
   WsmExitInvalidGuest = 33;
   WsmExitEptViolation = 48;
+  WsmExitPreemption = 52;       { вийшов час гостя (сторож) }
 
 type
   TWsmVmExit = record
@@ -95,6 +96,7 @@ begin
     WsmExitTripleFault: Result := 'triple-fault';
     WsmExitCpuid: Result := 'cpuid';
     WsmExitHlt: Result := 'hlt';
+    WsmExitPreemption: Result := 'timeout';
     WsmExitCrAccess: Result := 'cr';
     WsmExitIo: Result := 'io';
     WsmExitRdmsr: Result := 'rdmsr';
