@@ -30,6 +30,7 @@ var
     відмовляє один раз і далі працює; Dead — відмовляє назавжди;
     Torn — перед відмовою записує половину блока. }
   BootsFailAt: LongInt = -1;
+  BootsFlushFailAt: LongInt = -1;
   BootsDead: Boolean = False;
   BootsTorn: Boolean = False;
   Sectors: TSectors;
@@ -134,7 +135,7 @@ end;
 function BootsFlushSectors(Context: Pointer): Boolean;
 begin
   Inc(BootsFlushes);
-  Result := True;
+  Result := (BootsFlushes - 1) <> BootsFlushFailAt;
 end;
 
 { Том із пакетом wsm.state: файл boots заданого вмісту і, якщо Settings
@@ -181,6 +182,7 @@ begin
     BootsWrites := 0;
     BootsFlushes := 0;
     BootsFailAt := -1;
+    BootsFlushFailAt := -1;
     BootsDead := False;
     BootsTorn := False;
     Source.ReadSector := @BootsReadSector;
@@ -400,6 +402,7 @@ begin
     BootsWrites := 0;
     BootsFlushes := 0;
     BootsFailAt := -1;
+    BootsFlushFailAt := -1;
     BootsDead := False;
     BootsTorn := False;
     Source.ReadSector := @BootsReadSector;
@@ -618,6 +621,76 @@ begin
   Check('settings cut: every write was tried', Done > 5);
 end;
 
+{ Відмова кожного з трьох бар'єрів PublishSlots: після повторного відкриття
+  має бути доступна цілісна стара або нова версія, а повторний запис працює. }
+procedure CheckFlushFailures;
+var
+  Before: array of Byte;
+  Boots: QWord;
+  Cut, Barriers: LongInt;
+  Rc: Integer;
+  OldValue, NewValue, CurrentValue, ExpectedValue: AnsiString;
+  Generation, Rings: QWord;
+begin
+  OldValue := 'canvas=old';
+  NewValue := 'canvas=new';
+  LoadStateVolume('41', OldValue);
+  Boots := 0;
+  Check('flush test prepares a writable state volume',
+    (WsmKernelKomoraCountBoot(Boots) = KmOk) and (Boots = 42));
+  Before := Copy(BootsImage);
+
+  { Спершу фіксуємо фактичну кількість бар'єрів у звичайному commit. }
+  BootsWrites := 0;
+  BootsFlushes := 0;
+  BootsFailAt := -1;
+  BootsFlushFailAt := -1;
+  Rc := WsmKernelKomoraSettingsWrite(@NewValue[1], Length(NewValue));
+  Barriers := BootsFlushes;
+  Check('settings commit completes all three flush barriers',
+    (Rc = KmOk) and (Barriers = 3));
+
+  for Cut := 0 to Barriers - 1 do
+  begin
+    SetLength(BootsImage, Length(Before));
+    Move(Before[0], BootsImage[0], Length(Before));
+    BootsWrites := 0;
+    BootsFlushes := 0;
+    BootsFailAt := -1;
+    BootsFlushFailAt := Cut;
+    BootsDead := False;
+    BootsTorn := False;
+
+    Check('flush cut ' + IntToStr(Cut) + ': source opens before commit',
+      WsmKernelKomoraOpenSource(Source, Generation, Rings) = KmOk);
+    Rc := WsmKernelKomoraSettingsWrite(@NewValue[1], Length(NewValue));
+    Check('flush cut ' + IntToStr(Cut) + ': failed barrier returns I/O error',
+      Rc = KmErrIo);
+    Check('flush cut ' + IntToStr(Cut) + ': stops at the selected barrier',
+      BootsFlushes = Cut + 1);
+
+    BootsFlushFailAt := -1;
+    Check('flush cut ' + IntToStr(Cut) + ': volume reopens',
+      WsmKernelKomoraOpenSource(Source, Generation, Rings) = KmOk);
+    CurrentValue := SettingsText;
+    Check('flush cut ' + IntToStr(Cut) + ': settings are wholly old or new',
+      (CurrentValue = OldValue) or (CurrentValue = NewValue));
+    ExpectedValue := CurrentValue;
+
+    Boots := 0;
+    Check('flush cut ' + IntToStr(Cut) + ': boot counter remains writable',
+      (WsmKernelKomoraCountBoot(Boots) = KmOk) and (Boots = 43));
+    CurrentValue := SettingsText;
+    Check('flush cut ' + IntToStr(Cut) + ': counter commit preserves settings',
+      CurrentValue = ExpectedValue);
+
+    Check('flush cut ' + IntToStr(Cut) + ': retry publishes new settings',
+      (WsmKernelKomoraSettingsWrite(@NewValue[1], Length(NewValue)) = KmOk) and
+      (SettingsText = NewValue));
+  end;
+  BootsFlushFailAt := -1;
+end;
+
 var
   I: LongInt;
 
@@ -681,6 +754,7 @@ begin
   CheckHome;
   CheckWriteFailures(False);
   CheckWriteFailures(True);
+  CheckFlushFailures;
 
   WriteLn('WSM_KERNEL_KOMORA_SELFTEST checks=', Checks,
     ' failures=', Failures);

@@ -99,9 +99,14 @@ function OsTrimRight(const S: string): string;
 function OsLowerCase(const S: string): string;
 function OsUpperCase(const S: string): string;
 
-{ Підтримує лише %d і %s. На іншому специфікаторі лишає його як є,
-  щоб помилка була видима у виводі, а не ковталась. }
-function OsFormat(const Fmt: string; const Args: array of const): string;
+{ Підтримує лише %s і %d: на місце специфікатора стає відповідний
+  аргумент - готовий рядок (число виклик переказує через OsIntToStr).
+  На іншому специфікаторі лишає його як є, щоб помилка була видима у
+  виводі, а не ковталась.
+
+  Чому не FPC `array of const`: він тягне TVarRec, якого Кісточка не
+  знає; формат лише підставляє текст, тож вистачає масиву рядків. }
+function OsFormat(const Fmt: string; const Args: array of string): string;
 
 { Розбір цілого з поверненням запасу, коли не вийшло. Потрібен там, де
   раніше стояв StrToIntDef: виклик має право не знати, чи рядок число,
@@ -143,6 +148,17 @@ const
 
 procedure OsSetStorageHook(H: TOsStorageHook);
 function OsStorageLine(Index: LongInt; out Line: string): Boolean;
+
+{ Те саме про прошивку машини (Intel ME). }
+const
+  OsFirmwareLines = 3;   { два рядки ME і VMX }
+
+procedure OsSetFirmwareHook(H: TOsStorageHook);
+function OsFirmwareLine(Index: LongInt; out Line: string): Boolean;
+
+{ Перелік заліза для вікна "Залізо": рядки з нуля, False за кінцем. Дає ядро. }
+procedure OsSetHardwareHook(H: TOsStorageHook);
+function OsHardwareLine(Index: LongInt; out Line: string): Boolean;
 
 { Живлення: "Вимкнути" і "Перезавантажити". Можливість і виконавець
   приходять із ядра: у хост-режимі хука немає, і обидві дії лишаються
@@ -386,7 +402,7 @@ begin
   Result := ImplUpperCase(S);
 end;
 
-function OsFormat(const Fmt: string; const Args: array of const): string;
+function OsFormat(const Fmt: string; const Args: array of string): string;
 begin
   Result := ImplFormat(Fmt, Args);
 end;
@@ -458,6 +474,21 @@ end;
 
 var
   StorageHook: TOsStorageHook = nil;
+  FirmwareHook: TOsStorageHook = nil;
+
+procedure OsSetFirmwareHook(H: TOsStorageHook);
+begin
+  FirmwareHook := H;
+end;
+
+function OsFirmwareLine(Index: LongInt; out Line: string): Boolean;
+begin
+  Line := '';
+  Result := Assigned(FirmwareHook) and (Index >= 0) and (Index < OsFirmwareLines) and
+    FirmwareHook(Index, Line);
+  if not Result then
+    Line := '';
+end;
 
 procedure OsSetStorageHook(H: TOsStorageHook);
 begin
@@ -469,6 +500,22 @@ begin
   Line := '';
   Result := Assigned(StorageHook) and (Index >= 0) and (Index < OsStorageLines) and
     StorageHook(Index, Line);
+  if not Result then
+    Line := '';
+end;
+
+var
+  HardwareHook: TOsStorageHook = nil;
+
+procedure OsSetHardwareHook(H: TOsStorageHook);
+begin
+  HardwareHook := H;
+end;
+
+function OsHardwareLine(Index: LongInt; out Line: string): Boolean;
+begin
+  Line := '';
+  Result := Assigned(HardwareHook) and (Index >= 0) and HardwareHook(Index, Line);
   if not Result then
     Line := '';
 end;

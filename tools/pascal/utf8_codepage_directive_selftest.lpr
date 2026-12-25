@@ -1,19 +1,6 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { Проба директиви CODEPAGE UTF8: джерело, оголошене як UTF-8, читається
-  побайтово без втрат і без перекодування.
-
-  Раніше ця проба звалася koi8u_codepage_directive_selftest і перевіряла
-  CP21866: після міграції дерева на UTF-8 її власне джерело теж стало
-  UTF-8, тому StringCodePage(RawText) = 65001, і перевірка на 21866
-  неодмінно валилася (Halt(1)) - саме через це
-  scripts/bootstrap-local-fpc.sh виходив кодом 7.
-
-  Долю CP21866 вирішено так: карта лишається (її ставить
-  scripts/prepare-fpc-koi8u-codepage.sh), і її перевіряє ОКРЕМИЙ
-  згенерований фікстур із директивою 21866 - його пише сам скрипт у
-  тимчасову теку, бо KOI8-U-байти в дереві заборонені
-  (scripts/check-koi8u-display.sh). А ця проба перевіряє те, що в дереві
-  справді є: директиву UTF-8. }
+  побайтово без втрат і без перекодування. }
 program utf8_codepage_directive_selftest;
 
 {$mode objfpc}{$H+}

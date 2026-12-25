@@ -2704,6 +2704,17 @@ begin
   InstallerAppTake(Wm, Dmg);
 end;
 
+var
+  PowerCalls: LongInt = 0;
+
+{ Підставне живлення: тест ніколи не чіпає машину. }
+function TestPower(Action: TOsPowerAction; out Message: string): Boolean;
+begin
+  Inc(PowerCalls);
+  Message := '';
+  Result := True;
+end;
+
 function TestStorageLine(Index: LongInt; out Line: string): Boolean;
 begin
   Line := '';
@@ -2725,6 +2736,7 @@ var
   Root, Err: string;
   I: LongInt;
   Big: Boolean;
+  Cap: TOsPowerCapability;
 begin
   Check('Guix: рядки-коментарі прибираються, код лишається',
         SysStripComments(';; a' + #10 + '  ;; b' + #10 + '(x ";")' + #10) = '(x ";")' + #10);
@@ -2831,6 +2843,39 @@ begin
     Wm.SetDlg.Result := 1;
     WmSettingsTake(Wm, Dmg);
     Check('налаштування: "Система" відкриває сторінку системи', Wm.SysId <> 0);
+    Wm.SysDlg.Result := 2;
+    WmSystemTake(Wm, Dmg);
+    { живлення з вікна "Система" питає так само, як меню }
+    Cap.CanShutdown := True;
+    Cap.CanReboot := True;
+    PowerCalls := 0;
+    OsSetPowerHooks(Cap, @TestPower);
+    try
+      WmSystemShow(Wm, Info, '', Dmg);
+      Wm.SysDlg.Result := 3;
+      WmSystemTake(Wm, Dmg);
+      Check('сторінка "Система": "Вимкнути" спершу питає', (PowerCalls = 0) and (Wm.PowerId <> 0) and
+            (Wm.PowerCmd = cmPowerOff));
+      Wm.PowerDlg.Result := 2;
+      WmPowerTake(Wm, Dmg);
+      Check('сторінка "Система": "Скасувати" не чіпає живлення', (PowerCalls = 0) and (Wm.PowerId = 0));
+      Wm.SysDlg.Result := 4;
+      WmSystemTake(Wm, Dmg);
+      Check('сторінка "Система": "Перезавантажити" спершу питає', (PowerCalls = 0) and (Wm.PowerId <> 0) and
+            (Wm.PowerCmd = cmPowerReboot));
+      Wm.PowerDlg.Result := 1;
+      WmPowerTake(Wm, Dmg);
+      Check('сторінка "Система": після "Так" дія виконується один раз', PowerCalls = 1);
+    finally
+      Cap.CanShutdown := False;
+      Cap.CanReboot := False;
+      OsSetPowerHooks(Cap, nil);
+    end;
+    Check('порядок назв: апостроф не важить, як його не напиши',
+          NameLess('п''ятак', 'п’ять') and NameLess('п’ятак', 'пʼять') and
+          NameLess('пр', 'п''ять') and not NameLess('п’ять', 'пр'));
+    Check('порядок назв: назви, що різняться лише апострофом, мають сталий порядок',
+          NameLess('пять', 'п''ять') <> NameLess('п''ять', 'пять'));
   finally
     DeleteFile(Root + '/run/current-system/parameters');
     DeleteFile(Root + '/run/current-system/profile/manifest');

@@ -38,7 +38,7 @@ function ImplTrimLeft(const S: string): string;
 function ImplTrimRight(const S: string): string;
 function ImplLowerCase(const S: string): string;
 function ImplUpperCase(const S: string): string;
-function ImplFormat(const Fmt: string; const Args: array of const): string;
+function ImplFormat(const Fmt: string; const Args: array of string): string;
 function ImplStrToIntDef(const S: string; Def: LongInt): LongInt;
 function ImplIntToHex(Value: LongInt; Digits: LongInt): string;
 
@@ -74,6 +74,13 @@ procedure ImplFileClose(var H: File);
 
 implementation
 
+const
+  { Цифри шістнадцяткового запису. Раніше це була типізована стала-масив
+    `array[0..15] of Char` усередині ImplIntToHex; Кісточка такий
+    ініціалізатор не бере (ceTypeMismatch), а рядкова стала з індексом дає
+    ті самі літери. }
+  HexDigitsText = '0123456789ABCDEF';
+
 var
   ClockHook: TOsClockHook = nil;
 
@@ -88,6 +95,7 @@ var
   N, I: LongInt;
   Neg: Boolean;
   U: QWord;
+  P: PChar;
 begin
   if Value < 0 then
   begin
@@ -112,9 +120,13 @@ begin
     Inc(N);
   end;
 
+  { Байти рядка пишемо через PChar: запис в елемент AnsiString Кісточка
+    відмовляє (блок у пулі спільний), а PChar(Result) після SetLength
+    вказує на власний, щойно виділений блок. }
   SetLength(Result, N);
+  P := PChar(Result);
   for I := 0 to N - 1 do
-    Result[I + 1] := Buf[N - 1 - I];
+    P[I] := Buf[N - 1 - I];
 end;
 
 function ImplIntToStr(Value: LongInt): string;
@@ -153,27 +165,35 @@ end;
 function ImplLowerCase(const S: string): string;
 var
   I: LongInt;
+  P: PChar;
 begin
-  Result := S;
-  for I := 1 to Length(Result) do
-    if (Result[I] >= 'A') and (Result[I] <= 'Z') then
-      Result[I] := Chr(Ord(Result[I]) + 32);
+  { Copy, а не Result := S: у FPC присвоєння ділить блок (лічильник
+    посилань), і запис через PChar зіпсував би S. Copy дає власний блок
+    в обох компіляторах. }
+  Result := Copy(S, 1, Length(S));
+  P := PChar(Result);
+  for I := 0 to Length(Result) - 1 do
+    if (P[I] >= 'A') and (P[I] <= 'Z') then
+      P[I] := Chr(Ord(P[I]) + 32);
 end;
 
 function ImplUpperCase(const S: string): string;
 var
   I: LongInt;
+  P: PChar;
 begin
-  Result := S;
-  for I := 1 to Length(Result) do
-    if (Result[I] >= 'a') and (Result[I] <= 'z') then
-      Result[I] := Chr(Ord(Result[I]) - 32);
+  Result := Copy(S, 1, Length(S));
+  P := PChar(Result);
+  for I := 0 to Length(Result) - 1 do
+    if (P[I] >= 'a') and (P[I] <= 'z') then
+      P[I] := Chr(Ord(P[I]) - 32);
 end;
 
 procedure AppendUtf8CodePoint(var Dest: string; CodePoint: LongInt);
 var
   Bytes: array[0..3] of AnsiChar;
   Count, Start, I: LongInt;
+  P: PChar;
 begin
   if (CodePoint < 0) or (CodePoint > $10FFFF) or
      ((CodePoint >= $D800) and (CodePoint <= $DFFF)) then
@@ -206,45 +226,12 @@ begin
   end;
   Start := Length(Dest);
   SetLength(Dest, Start + Count);
+  P := PChar(Dest);
   for I := 0 to Count - 1 do
-    Dest[Start + I + 1] := Bytes[I];
+    P[Start + I] := Bytes[I];
 end;
 
-{ Перетворює UTF-16 на UTF-8 без залежності від системної кодової сторінки. }
-function UnicodeStringToUtf8(const Value: UnicodeString): string;
-var
-  I, CodePoint, LowSurrogate: LongInt;
-begin
-  Result := '';
-  I := 1;
-  while I <= Length(Value) do
-  begin
-    CodePoint := Ord(Value[I]);
-    Inc(I);
-    if (CodePoint >= $D800) and (CodePoint <= $DBFF) then
-    begin
-      if I <= Length(Value) then
-      begin
-        LowSurrogate := Ord(Value[I]);
-        if (LowSurrogate >= $DC00) and (LowSurrogate <= $DFFF) then
-        begin
-          Inc(I);
-          CodePoint := $10000 + ((CodePoint - $D800) shl 10) +
-            (LowSurrogate - $DC00);
-        end
-        else
-          CodePoint := $FFFD;
-      end
-      else
-        CodePoint := $FFFD;
-    end
-    else if (CodePoint >= $DC00) and (CodePoint <= $DFFF) then
-      CodePoint := $FFFD;
-    AppendUtf8CodePoint(Result, CodePoint);
-  end;
-end;
-
-function ImplFormat(const Fmt: string; const Args: array of const): string;
+function ImplFormat(const Fmt: string; const Args: array of string): string;
 var
   I, A: LongInt;
   C: Char;
@@ -261,40 +248,18 @@ begin
       C := Fmt[I];
       if C = '%' then
         Result := Result + '%'
-      else if C = 's' then
+      else if (C = 's') or (C = 'd') then
       begin
+        { Аргумент - уже готовий рядок: число виклик переказує через
+          ImplIntToStr64. Раніше тут були гілки за VType - їх дав FPC
+          `array of const`, якого Кісточка не знає. }
         if A <= High(Args) then
         begin
-          if Args[A].VType = vtAnsiString then
-            Result := Result + AnsiString(Args[A].VAnsiString)
-          else if Args[A].VType = vtUnicodeString then
-            Result := Result + UnicodeStringToUtf8(
-              UnicodeString(Args[A].VUnicodeString))
-          else if Args[A].VType = vtString then
-            Result := Result + AnsiString(Args[A].VString^)
-          else if Args[A].VType = vtPChar then
-            Result := Result + AnsiString(Args[A].VPChar)
-          else if Args[A].VType = vtChar then
-            Result := Result + Args[A].VChar;
+          Result := Result + Args[A];
           Inc(A);
         end
         else
-          Result := Result + '%s';   { аргументів менше - лишаємо видимим }
-      end
-      else if C = 'd' then
-      begin
-        if A <= High(Args) then
-        begin
-          if Args[A].VType = vtInteger then
-            Result := Result + ImplIntToStr64(Args[A].VInteger)
-          else if Args[A].VType = vtInt64 then
-            Result := Result + ImplIntToStr64(Args[A].VInt64^)
-          else if Args[A].VType = vtQWord then
-            Result := Result + ImplIntToStr64(Int64(Args[A].VQWord^));
-          Inc(A);
-        end
-        else
-          Result := Result + '%d';
+          Result := Result + '%' + C;   { аргументів менше - лишаємо видимим }
       end
       else
       begin
@@ -488,23 +453,23 @@ begin
 end;
 
 function ImplIntToHex(Value: LongInt; Digits: LongInt): string;
-const
-  HexDigits: array[0..15] of Char = '0123456789ABCDEF';
 var
   Buf: array[0..15] of Char;
   N: LongInt;
   U: LongWord;
+  P: PChar;
 begin
   U := LongWord(Value);
   N := 0;
   repeat
-    Buf[N] := HexDigits[U and $F];
+    Buf[N] := HexDigitsText[(U and $F) + 1];
     U := U shr 4;
     Inc(N);
   until (U = 0) and (N >= Digits);
   SetLength(Result, N);
+  P := PChar(Result);
   for N := 0 to Length(Result) - 1 do
-    Result[N + 1] := Buf[Length(Result) - 1 - N];
+    P[N] := Buf[Length(Result) - 1 - N];
 end;
 
 function ImplGetEnv(const Name: string): string;
@@ -518,7 +483,11 @@ function ImplIncludeTrailingPathDelimiter(const Path: string): string;
 begin
   if Path = '' then
     Exit('');
-  if (Path[Length(Path)] = '/') or (Path[Length(Path)] = '\\') then
+  { '\' у Pascal - два символи, а не один: FPC порівнював Char із
+    двосимвольним рядком і завжди давав False (перевірка зворотного слеша
+    була мертва), а Кісточка таку форму відмовляє ceTypeMismatch. Один
+    слеш - те, що тут і малося на увазі. }
+  if (Path[Length(Path)] = '/') or (Path[Length(Path)] = '\') then
     Result := Path
   else
     Result := Path + '/';

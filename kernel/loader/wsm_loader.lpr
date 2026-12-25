@@ -15,6 +15,10 @@ program wsm_loader;
 
 {$mode objfpc}{$H-}{$POINTERMATH ON}{$Q-}{$R-}{$asmMode intel}{$CODEPAGE UTF8}
 
+uses
+  {$IFDEF WSM_USB_PHYSICAL}wsm.pci, wsm.heci,{$ENDIF}
+  wsm.edid;
+
 const
   PhysOffset = QWord($FFFF800000000000);
   PageBytes = 4096;
@@ -179,13 +183,19 @@ const
   GuidLoadedImage: TGuid_ = (A: $5B1B31A1; B: $9562; C: $11D2; D: ($8E, $3F, $00, $A0, $C9, $69, $72, $3B));
   GuidSimpleFs: TGuid_ = (A: $964E5B22; B: $6459; C: $11D2; D: ($8E, $39, $00, $A0, $C9, $69, $72, $3B));
   GuidGop: TGuid_ = (A: $9042A9DE; B: $23DC; C: $4A38; D: ($96, $FB, $7A, $DE, $D0, $80, $51, $6A));
+  { EDID активного монітора (UEFI 12.9). }
+  GuidEdidActive: TGuid_ = (A: $BD8C1056; B: $9F36; C: $44EC; D: ($92, $A8, $A6, $33, $7F, $81, $79, $86));
   GuidAcpi20: TGuid_ = (A: $8868E871; B: $E4F1; C: $11D3; D: ($BC, $22, $00, $80, $C7, $3C, $88, $81));
+  { Таблиці SMBIOS: 64-бітна точка входу і стара 32-бітна. }
+  GuidSmbios3: TGuid_ = (A: $F2FD1544; B: $9794; C: $4A2C; D: ($99, $2E, $E5, $BB, $CF, $20, $E3, $94));
+  GuidSmbios: TGuid_ = (A: $EB9D2D31; B: $2D88; C: $11D3; D: ($9A, $16, $00, $90, $27, $3F, $C1, $4D));
 
 var
   System_: PSystemTable;
   Boot: PBootServices;
   MapBuffer: PByte;
   Root4: PQWord;
+  NoExecute: QWord = 0;   { біт NX для записів таблиць; 0, коли процесор його не має }
 
 { Повідомлення ASCII через консоль прошивки. }
 procedure Say(Text: PAnsiChar);
@@ -231,8 +241,9 @@ function Pages(Count: PtrUInt): QWord;
 var
   Address: QWord;
 begin
-  Address := 0;
-  if Boot^.AllocatePages(0, TypeLoaderData, Count, Address) <> 0 then
+  { нижче 4 ГіБ: стільки покриває тотожне вікно EPT пробного гостя }
+  Address := $FFFFFFFF;
+  if Boot^.AllocatePages(1, TypeLoaderData, Count, Address) <> 0 then
     Halt_('WSM-LOADER FAIL: no memory');
   Zero(PByte(PtrUInt(Address)), Count * PageBytes);
   Result := Address;
@@ -244,6 +255,26 @@ begin
   if (Table[Index] and Present) = 0 then
     Table[Index] := Pages(1) or Present or Writable;
   Result := PQWord(PtrUInt(Table[Index] and AddressMask));
+end;
+
+{ Заборона виконання: якщо процесор її вміє, вмикає EFER.NXE і віддає біт NX
+  для записів таблиць, інакше 0 (тоді біт був би зарезервованим і дав би #PF). }
+function EnableNoExecute: QWord; assembler; nostackframe;
+asm
+  push rbx
+  mov eax, $80000001
+  cpuid
+  xor rax, rax
+  bt edx, 20
+  jnc @done
+  mov ecx, $C0000080
+  rdmsr
+  bts eax, 11
+  wrmsr
+  xor rax, rax
+  bts rax, 63
+@done:
+  pop rbx
 end;
 
 procedure Map4K(Virt, Phys, Flags: QWord);
@@ -272,7 +303,8 @@ begin
     begin
       Pdpt := PQWord(PtrUInt(Pages(1)));
       Root4[G shr 9] := QWord(PtrUInt(Pdpt)) or Present or Writable;
-      Root4[Index4 + (G shr 9)] := Root4[G shr 9];
+      { вікно фізичної пам'яті це дані: виконувати з нього нічого }
+      Root4[Index4 + (G shr 9)] := Root4[G shr 9] or NoExecute;
     end;
     Pd := PQWord(PtrUInt(Pages(1)));
     for I := 0 to 511 do
@@ -351,7 +383,7 @@ var
   Header: TElfHeader;
   Segments: array[0..7] of TProgramHeader;
   I: LongInt;
-  Low_, High_, Phys, At, Flags: QWord;
+  Low_, High_, Phys, At, PageFlags: QWord;
 begin
   F := OpenKernel(Image);
   ReadAt(F, 0, @Header, SizeOf(Header));
@@ -377,28 +409,92 @@ begin
   for I := 0 to Header.PhNum - 1 do
     with Segments[I] do
       if Kind = 1 then
-      begin
         if FileSize > 0 then
           ReadAt(F, Offset, Pointer(PtrUInt(Phys + (VAddr - Low_))), FileSize);
-        if (Flags and 2) <> 0 then
-          Segments[I].Align := Writable
-        else
-          Segments[I].Align := 0;
-      end;
   for I := 0 to Header.PhNum - 1 do
-    with Segments[I] do
-      if Kind = 1 then
+    if Segments[I].Kind = 1 then
+    begin
+      { Права сторінок за сегментом: запис лише даним, виконання лише коду.
+        Без with: поле Flags сегмента (32 біти) затуляло б однойменну змінну
+        й обрізало біт NX. }
+      PageFlags := 0;
+      if (Segments[I].Flags and 2) <> 0 then
+        PageFlags := Writable;
+      if (Segments[I].Flags and 1) = 0 then
+        PageFlags := PageFlags or NoExecute;
+      At := Segments[I].VAddr;
+      while At < Segments[I].VAddr + Segments[I].MemSize do
       begin
-        At := VAddr;
-        Flags := 0;
-        Flags := Align;
-        while At < VAddr + MemSize do
-        begin
-          Map4K(At, Phys + (At - Low_), Flags);
-          Inc(At, PageBytes);
-        end;
+        Map4K(At, Phys + (At - Low_), PageFlags);
+        Inc(At, PageBytes);
       end;
+    end;
   Result := Header.Entry;
+end;
+
+{ Ставить режим GOP заданої роздільності. False: такого режиму в переліку нема.
+  Відмова прошивки не зупиняє завантаження. }
+function UseMode(Gop: Pointer; W, H: LongWord): Boolean;
+type
+  PGop = ^TGop;
+var
+  G: PGop;
+  Info: PModeInfo;
+  InfoSize: PtrUInt;
+  Number: LongWord;
+begin
+  G := PGop(Gop);
+  if (G^.Mode^.Info^.Width = W) and (G^.Mode^.Info^.Height = H) then
+    Exit(True);
+  Number := 0;
+  while Number < G^.Mode^.MaxMode do
+  begin
+    Info := nil;
+    if (G^.QueryMode(Gop, Number, InfoSize, Info) = 0) and (Info <> nil) and
+      (Info^.Width = W) and (Info^.Height = H) and (Info^.PixelFormat <= 1) then
+    begin
+      Result := G^.SetMode(Gop, Number) = 0;
+      if Result then
+        Say('WSM-LOADER screen: mode set')
+      else
+        Say('WSM-LOADER screen: mode refused');
+      Exit;
+    end;
+    Inc(Number);
+  end;
+  Result := False;
+end;
+
+{ Рідна роздільність монітора за EDID. False: EDID нема. }
+function NativeSize(out W, H: LongWord): Boolean;
+type
+  PEdid = ^TEdid;
+  TEdid = record
+    Size: LongWord;
+    Data: PByte;
+  end;
+var
+  Iface: Pointer;
+begin
+  W := 0;
+  H := 0;
+  Iface := nil;
+  Result := (Boot^.LocateProtocol(GuidEdidActive, nil, Iface) = 0) and (Iface <> nil) and
+    EdidNative(PEdid(Iface)^.Data, PEdid(Iface)^.Size, W, H);
+end;
+
+{ Рідна роздільність монітора; у пробній USB-збірці для заліза спершу Full HD.
+  Без EDID і без такого режиму лишаємо все як є. }
+procedure PreferNative(Gop: Pointer);
+var
+  W, H: LongWord;
+begin
+{$IFDEF WSM_USB_PHYSICAL}
+  if UseMode(Gop, 1920, 1080) then
+    Exit;
+{$ENDIF}
+  if NativeSize(W, H) then
+    UseMode(Gop, W, H);
 end;
 
 { Заповнює поля екрана в BootInfo. }
@@ -412,6 +508,7 @@ begin
   if Boot^.LocateProtocol(GuidGop, nil, Iface) <> 0 then
     Halt_('WSM-LOADER FAIL: no GOP');
   Gop := Iface;
+  PreferNative(Iface);
   Mode := Gop^.Mode^.Info;
   if Mode^.PixelFormat > 1 then
     Halt_('WSM-LOADER FAIL: pixel format');
@@ -496,11 +593,17 @@ begin
   end;
 end;
 
+{$I wsm_disks.inc}
+
 {$IFDEF WSM_USB_PHYSICAL}
-{ Пробна збірка: керувати USB ~Вишня~ буде лише після натискання U. Питаємо тут,
-  бо клавіатурою ще керує прошивка. Мовчання, інша клавіша чи відсутня консоль
-  означають ~лише огляд~. Текст латиницею: шрифт прошивки кирилиці не має. }
-function AskUsbDrive: Boolean;
+{$I wsm_zond.inc}
+{$ENDIF}
+
+{$IF defined(WSM_USB_PHYSICAL) or defined(WSM_HYPERVISOR)}
+{ Пробні можливості вмикаються лише натиском, поки клавіатурою ще керує
+  прошивка. Мовчання, інша клавіша чи відсутня консоль означають ~ні~. Текст
+  латиницею: шрифт прошивки кирилиці не має. }
+function Pressed(Prompt: PAnsiChar; Letter: Char): Boolean;
 var
   Input_: PTextInput;
   Key: TInputKey;
@@ -511,20 +614,13 @@ begin
   if Input_ = nil then
     Exit;
   Input_^.Reset(Input_, 0);                      { старі натискання не рахуються }
-  Say('USB TRIAL: press U to let Vyshnia drive USB. Waiting 10 seconds.');
-  for I := 1 to 100 do
+  Say(Prompt);
+  for I := 1 to 100 do                           { 10 секунд }
   begin
     if Input_^.ReadKeyStroke(Input_, Key) = 0 then
-    begin
-      Result := (Key.Unicode_ = WideChar(Ord('u'))) or (Key.Unicode_ = WideChar(Ord('U')));
-      Break;
-    end;
+      Exit((Key.Unicode_ = WideChar(Ord(Letter))) or (Key.Unicode_ = WideChar(Ord(UpCase(Letter)))));
     Boot^.Stall(100000);
   end;
-  if Result then
-    Say('USB TRIAL: Vyshnia will drive USB')
-  else
-    Say('USB TRIAL: inspect only');
 end;
 {$ENDIF}
 
@@ -535,6 +631,9 @@ asm
   cli
   cld
   mov cr3, rcx
+  mov rax, cr0             // WP: ядро теж не пише в сторінки лише для читання
+  bts rax, 16
+  mov cr0, rax
   lgdt [rdx]
   mov eax, 16
   mov ds, eax
@@ -553,7 +652,7 @@ end;
 
 function EfiMain(Image: Pointer; Table: PSystemTable): TStatus; ms_abi_default; public name '_start';
 var
-  InfoPhys, ListPhys, GdtPhys, Entry, Limit, FrameEnd, Rsdp: QWord;
+  InfoPhys, ListPhys, GdtPhys, Entry, Limit, FrameEnd, Rsdp, Smbios, Smbios3: QWord;
   Info, Gdt: PByte;
   Size, Key, DescriptorSize, I: PtrUInt;
   Version: LongWord;
@@ -571,6 +670,7 @@ begin
   GdtPhys := Pages(1);
   Info := PByte(PtrUInt(InfoPhys));
 
+  NoExecute := EnableNoExecute;                      { до першого запису таблиць }
   Entry := LoadKernel(Image);
   SetScreen(Info, FrameEnd);
   Limit := TopOfMemory;
@@ -580,12 +680,20 @@ begin
   GuardNullPage;
 
   Rsdp := 0;
+  Smbios := 0;
+  Smbios3 := 0;
   I := 0;
   while I < Table^.TableEntries do
   begin
     if (Table^.Config[I].Guid.A = GuidAcpi20.A) and (Table^.Config[I].Guid.B = GuidAcpi20.B) and
        (Table^.Config[I].Guid.C = GuidAcpi20.C) then
       Rsdp := QWord(PtrUInt(Table^.Config[I].Table));
+    if (Table^.Config[I].Guid.A = GuidSmbios3.A) and (Table^.Config[I].Guid.B = GuidSmbios3.B) and
+       (Table^.Config[I].Guid.C = GuidSmbios3.C) then
+      Smbios3 := QWord(PtrUInt(Table^.Config[I].Table));
+    if (Table^.Config[I].Guid.A = GuidSmbios.A) and (Table^.Config[I].Guid.B = GuidSmbios.B) and
+       (Table^.Config[I].Guid.C = GuidSmbios.C) then
+      Smbios := QWord(PtrUInt(Table^.Config[I].Table));
     Inc(I);
   end;
 
@@ -593,6 +701,10 @@ begin
   PQWord(Info + $60)^ := PhysOffset;
   Info[$70] := Ord(Rsdp = 0);                        { 0 є, 1 нема }
   PQWord(Info + $78)^ := Rsdp;
+  if Smbios3 <> 0 then
+    Smbios := Smbios3;
+  Info[$88] := Ord(Smbios = 0);                      { 0 є, 1 нема }
+  PQWord(Info + $90)^ := Smbios;
 
   { null, код ядра, дані; за ними вказівник для LGDT }
   Gdt := PByte(PtrUInt(GdtPhys));
@@ -601,10 +713,22 @@ begin
   PWord(Gdt + 64)^ := 23;
   PQWord(Gdt + 66)^ := PhysOffset + GdtPhys;
 
+{$IFNDEF WSM_USB_PHYSICAL}
+  CollectDisks(Info);
+{$ENDIF}
   Say('WSM-LOADER KERNEL');
 {$IFDEF WSM_USB_PHYSICAL}
-  if AskUsbDrive then
+  if Pressed('USB TRIAL: press U to let Vyshnia drive USB. Waiting 10 seconds.', 'u') then
     Info[$80] := $55;                             { читає wsm.bootinfo }
+  CollectDisks(Info);
+  WriteZondJournal(Image, Info, Limit, Info[$80] = $55);
+{$IFDEF WSM_HYPERVISOR}
+  if Pressed('VMX TRIAL: press V to enter VMX once. Waiting 10 seconds.', 'v') then
+  begin
+    Say('VMX TRIAL: will run. If the screen stops here, power off.');
+    Info[$81] := $56;                             { читає wsm.vmx }
+  end;
+{$ENDIF}
 {$ENDIF}
   { Ключ мапи міг застаріти: тоді беремо її ще раз. Після першої спроби
     консоллю користуватися вже не можна. }

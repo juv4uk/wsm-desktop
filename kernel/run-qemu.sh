@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
-# Байти, а не локаль: джерела й документи - KOI8-U, і grep у UTF-8
-# локалі вважав би їх двійковими (docs/encoding/KOI8U-MIGRATION-MAP.md).
+# Байти, а не локаль: збіги рахуються однаково на будь-якій машині.
 LC_ALL=C; export LC_ALL
 # juv4uk/wsm-os-lisp@f5b78005d448d91bb3f1e3688e49cd47bc49ea88, scripts/run-qemu-uefi.sh + scripts/ovmf-env.sh.
 # Changes: capture GOP evidence, force TCG and prove clean QEMU shutdown.
@@ -204,9 +203,17 @@ printf 'screendump %s\n' "$SCREENSHOT" | socat - "UNIX-CONNECT:$MONITOR" > "$RUN
 [[ -s "$SCREENSHOT" ]] || { cat "$RUN/screendump.txt" >&2; echo "screendump missing" >&2; exit 1; }
 [[ "$(head -c 2 "$SCREENSHOT")" == "P6" ]] || { echo "screendump is not binary PPM" >&2; exit 1; }
 # H1: ядро має назвати своє залізо. 8086:29c0 це міст хоста машини q35.
-for expected in 'WSM-HW cpu vendor=' 'WSM-HW mem regions=' 'WSM-HW pci 00:00.0 8086:29c0 class=060000' 'WSM-HW acpi revision='; do
+for expected in 'WSM-HW cpu vendor=' 'WSM-HW mem regions=' 'WSM-HW pci 00:00.0 8086:29c0 class=060000' 'WSM-HW acpi revision=' \
+  'WSM-HW smbios slots=' 'WSM-HW line=BIOS: ' 'WSM-HW line=Процесор: ' 'WSM-HW line=Екран: 1920x1080' 'WSM-HW line=00:00.0 міст процесора: Intel 29c0'; do
   grep -Fq "$expected" "$SERIAL" || { cat "$SERIAL" >&2; echo "H1 missing: $expected" >&2; exit 1; }
 done
+# K6: ~Вишня~ читає файли власного завантажувального диска (GPT, ESP у FAT12).
+# Запуск із CD дисків не дає (~DISKS count=0~), тож читати нема чого.
+if [[ "${WSM_QEMU_BOOT_FROM_CDROM:-0}" != "1" ]]; then
+  for expected in ', розділ 1, FAT12, ' 'WSM-K6 FILESWIN row=3 text=EFI/'; do
+    wait_marker "$expected" "$WSM_K0_QEMU_TIMEOUT" || exit 1
+  done
+fi
 # Годинник: джерело часу мусить бути підставлене ДО малювання столу,
 # інакше vy_clock у ядрі показує нулі. Маркер ставиться одразу після
 # OsSetClockHook у KMain.

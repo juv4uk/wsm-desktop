@@ -27,7 +27,7 @@ function ImplTrimLeft(const S: string): string;
 function ImplTrimRight(const S: string): string;
 function ImplLowerCase(const S: string): string;
 function ImplUpperCase(const S: string): string;
-function ImplFormat(const Fmt: string; const Args: array of const): string;
+function ImplFormat(const Fmt: string; const Args: array of string): string;
 function ImplStrToIntDef(const S: string; Def: LongInt): LongInt;
 function ImplIntToHex(Value: LongInt; Digits: LongInt): string;
 
@@ -121,7 +121,7 @@ begin
   S[N + 1] := AnsiChar(B);
 end;
 
-function ImplFormat(const Fmt: string; const Args: array of const): string;
+function ImplFormat(const Fmt: string; const Args: array of string): string;
 var
   I, A: LongInt;
   C: Char;
@@ -138,44 +138,19 @@ begin
       C := Fmt[I];
       if C = '%' then
         Result := Result + '%'
-      else if C = 's' then
+      else if (C = 's') or (C = 'd') then
       begin
+        { Аргумент - уже готовий рядок: число виклик переказує через
+          ImplIntToStr64. Раніше тут були гілки за VType (vtAnsiString,
+          vtUnicodeString, vtWideString, vtString, vtPChar, vtChar,
+          vtInteger, vtInt64, vtQWord) - їх дав FPC `array of const`. }
         if A <= High(Args) then
         begin
-          if Args[A].VType = vtAnsiString then
-            Result := Result + AnsiString(Args[A].VAnsiString)
-          { Кириличний літерал у ⟨$CODEPAGE UTF8⟩ компілятор кладе в
-            open array як UnicodeString, а не AnsiString: без цих двох
-            гілок підстановка мовчки зникала ('Вікно: %s.' -> 'Вікно: .'). }
-          else if Args[A].VType = vtUnicodeString then
-            Result := Result + UTF8Encode(UnicodeString(Args[A].VUnicodeString))
-          else if Args[A].VType = vtWideString then
-            Result := Result + UTF8Encode(WideString(Args[A].VWideString))
-          else if Args[A].VType = vtString then
-            Result := Result + AnsiString(Args[A].VString^)
-          else if Args[A].VType = vtPChar then
-            Result := Result + AnsiString(Args[A].VPChar)
-          else if Args[A].VType = vtChar then
-            Result := Result + Args[A].VChar;
+          Result := Result + Args[A];
           Inc(A);
         end
         else
-          Result := Result + '%s';
-      end
-      else if C = 'd' then
-      begin
-        if A <= High(Args) then
-        begin
-          if Args[A].VType = vtInteger then
-            Result := Result + ImplIntToStr64(Args[A].VInteger)
-          else if Args[A].VType = vtInt64 then
-            Result := Result + ImplIntToStr64(Args[A].VInt64^)
-          else if Args[A].VType = vtQWord then
-            Result := Result + ImplIntToStr64(Int64(Args[A].VQWord^));
-          Inc(A);
-        end
-        else
-          Result := Result + '%d';
+          Result := Result + '%' + C;
       end
       else
         Result := Result + '%' + C;
@@ -376,7 +351,7 @@ const
   OsFindSlots = 4;
 
 var
-  FindRecs: array[0..OsFindSlots - 1] of SysUtils.TSearchRec;
+  FindRecs: array[0..OsFindSlots - 1] of TSearchRec;
   FindUsed: array[0..OsFindSlots - 1] of Boolean;
 
 function ImplFindFirst(const Pattern: string; Attr: LongInt;

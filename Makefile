@@ -9,7 +9,7 @@ FPC_SYSTEM_OUT ?= build/fpc-system
 
 
 
-.PHONY: fpc-system check-driver-profiles check check-tests-reachable check-ci-policy check-channels check-guix-eval check-compatibility-eval describe-compatibility-lock build-compatibility-system check-docs check-doc-ownership check-regression-register  check-hardware-schema check-validation-protocols check-hardware-providers check-minimal-system check-uefi-preboot-policy check-system vm-system vm-system-serial describe-lock check-locked-system check-profiles check-hygiene  check-makefile check-observation check-profiles-matrix check-state check-syntax check-tui check-licences check-temp-paths check-test-registration check-readme-stage check-ci-parity check-no-sleep-readiness check-ci-failure-visibility check-tests check-gp107-reference check-release-docs check-branch-freshness check-narinfo check-bazar-workflow check-package-version check-lean-closure check-fpc-package check-fpc-classify check-fpc-partition check-fpc-profile check-fpc-preflight check-fpc-cli check-fpc-manifest check-wasi-target check-wasi-capabilities check-wasi-smoke check-wasi-smoke-fixture check-wasi-workflow check-github-action-pins check-wasi-imports check-fpc-wasi-workflow check-fpc-pe-exports check-ui-m0 check-ui-font check-ui-net check-os-layer check-kernel-path check-no-legacy-python-runtime check-koi8u-names check-encoding-identifiers check-fpc-encoding-policy icons check-apt-sources check-kernel-clock check-encoding-maps check-koi8u-display check-encoding-tree
+.PHONY: fpc-system check-driver-profiles check check-tests-reachable check-ci-policy check-channels check-guix-eval check-compatibility-eval describe-compatibility-lock build-compatibility-system check-docs check-doc-ownership check-regression-register  check-hardware-schema check-validation-protocols check-hardware-providers check-minimal-system check-uefi-preboot-policy check-system vm-system vm-system-serial describe-lock check-locked-system check-profiles check-hygiene  check-makefile check-observation check-profiles-matrix check-state check-syntax check-tui check-licences check-temp-paths check-test-registration check-readme-stage check-ci-parity check-no-sleep-readiness check-ci-failure-visibility check-tests check-gp107-reference check-release-docs check-branch-freshness check-narinfo check-bazar-workflow check-package-version check-lean-closure check-fpc-package check-fpc-classify check-fpc-partition check-fpc-profile check-fpc-preflight check-fpc-cli check-fpc-manifest check-wasi-target check-wasi-capabilities check-wasi-smoke check-wasi-smoke-fixture check-wasi-workflow check-github-action-pins check-wasi-imports check-fpc-wasi-workflow check-fpc-pe-exports check-ui-m0 check-ui-font check-ui-net check-os-layer check-kernel-path check-no-legacy-python-runtime check-encoding-identifiers check-fpc-encoding-policy icons check-apt-sources check-kernel-clock check-encoding-maps check-utf8-sources check-encoding-tree
 
 # Active-system assembly without Guix: native Pascal tools, host UI and the
 # freestanding UEFI kernel. See docs/FPC-ONLY-BUILD.md for the two FPC inputs.
@@ -17,7 +17,7 @@ fpc-system:
 	FPC="$(FPC)" FPC_COMPILER="$(FPC_COMPILER)" FPC_RTL="$(FPC_RTL)" \
 		bash scripts/build-fpc-system.sh "$(FPC_SYSTEM_OUT)"
 
-check:check-kernel-clock check-apt-sources check-branch-freshness check-narinfo check-fpc-package check-wasi-workflow check-github-action-pins check-gates-wired check-wasi-smoke check-wasi-imports check-ui-m0 check-ui-font check-ui-net check-os-layer check-kernel-path check-koi8u-names check-encoding-identifiers check-fpc-encoding-policy check-encoding-maps check-koi8u-display check-encoding-tree check-koi8u-tree check-lf-line-endings check-comment-nesting check-python-budget check-codepage-declared check-os-boundary check-channel-auth check-ecosystem-pins check-tests-reachable
+check:check-kernel-clock check-apt-sources check-branch-freshness check-narinfo check-fpc-package check-wasi-workflow check-github-action-pins check-gates-wired check-wasi-smoke check-wasi-imports check-ui-m0 check-ui-font check-ui-net check-os-layer check-kernel-path check-encoding-identifiers check-fpc-encoding-policy check-encoding-maps check-utf8-sources check-encoding-tree check-lf-line-endings check-comment-nesting check-python-budget check-os-boundary check-channel-auth check-ecosystem-pins check-tests-reachable
 
 # Досяжність тестів: `tests/` не покривав жоден сторож. Три сусіди тримають
 # свої ділянки (make-selftest-executed — цілі *-selftest, ui-selftest-referenced
@@ -31,22 +31,9 @@ check-tests-reachable:
 
 check-kernel-clock:
 	$(MAKE) --no-print-directory kernel-clock-source-policy
-# Ратчет літералів (check-koi8u-literals) і конвертер UTF-8 -> KOI8-U
-# (check-koi8u-converter) знято після міграції 2026-12-21: дерево вже UTF-8,
-# тож ратчет стеріг протилежне тому, що треба, а конвертер у зворотний бік
-# суперечив би scripts/check-koi8u-display.sh. Див.
-# docs/encoding/RUNNER-ENCODING.md.
-# Вказівка власника: назв російської кодової таблиці в дереві не має бути ніде.
-# Єдина таблиця, яку ми тримаємо, - KOI8-U (RFC 2319, CP21866).
-check-koi8u-names:
-	sh scripts/check-koi8u-names.sh
-
 # Сім сторожів, які бігли лише в CI: локальний `make check` був зелений, коли
 # в дереві вже була вада. Кожен із них біжить без аргументів і без мережі, тож
 # місце їм тут, а не тільки в раннері (пара: tests/test-ci-gates-in-make-check.sh).
-check-koi8u-tree:
-	sh scripts/check-koi8u-tree.sh
-
 check-lf-line-endings:
 	sh scripts/check-lf-line-endings.sh
 
@@ -56,9 +43,6 @@ check-comment-nesting:
 
 check-python-budget:
 	sh scripts/check-python-budget.sh
-
-check-codepage-declared:
-	sh scripts/check-codepage-declared.sh
 
 check-os-boundary:
 	sh scripts/check-os-boundary.sh
@@ -80,14 +64,12 @@ check-fpc-encoding-policy:
 
 check-encoding-maps:
 	sh scripts/check-encoding-maps.sh
-	sh tests/test-encoding-map-guard.sh
-	sh tests/test-koi8u-display-guard.sh
+	sh tests/test-utf8-sources-guard.sh
 
-check-koi8u-display:
-	sh scripts/check-koi8u-display.sh
+check-utf8-sources:
+	sh scripts/check-utf8-sources.sh
 
 check-encoding-tree:
-	sh tests/test-migrate-koi8u-to-utf8.sh
 	sh tests/test-encoding-tree-scan.sh
 	sh scripts/check-encoding-tree.sh
 
@@ -308,8 +290,6 @@ check-ui-m0:
 	ui/build/vy-text-fittext-selftest --selftest
 	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -oui/build/vy-text-metrics-selftest ui/tests/vy_text_metrics_selftest.lpr
 	ui/build/vy-text-metrics-selftest --selftest
-	$(FPC) -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -oui/build/vy-text-koi8u-selftest ui/tests/vy_text_koi8u_selftest.lpr
-	ui/build/vy-text-koi8u-selftest
 	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -oui/build/vy-ctrl-selftest ui/tests/vy_ctrl_selftest.lpr
 	ui/build/vy-ctrl-selftest --selftest
 	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -oui/build/vy-frame-selftest ui/tests/vy_frame_selftest.lpr

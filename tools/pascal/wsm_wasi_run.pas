@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 Анархіст }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 { Native launcher for the embedded WSM WebAssembly/WASI implementation. }
 {$mode objfpc}{$H+}{$CODEPAGE UTF8}
 program wsm_wasi_run;

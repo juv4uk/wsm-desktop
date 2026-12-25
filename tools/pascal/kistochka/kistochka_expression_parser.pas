@@ -55,9 +55,19 @@ function ParseExpressionAstFromLexer(var Lexer: TLexer; var Current: TToken;
 implementation
 
 type
+  { Лексер і поточна лексема тут - вказівники на стан викликача, а не копії
+    записів. Раніше ParseExpressionAstFromLexer копіював TLexer і TToken
+    усередину TExpressionParser і назад на кожен найзовнішній вираз
+    (270 викликів на файл корпусу); за gprof ці копії разом із самою
+    функцією давали близько 14 % часу розбору. Вказівник адресує той самий
+    запис: поки триває розбір виразу, ніхто інший його не читає й не пише,
+    тож семантика та сама, що з копією до й після виклику. }
+  PLexer = ^TLexer;
+  PToken = ^TToken;
+
   TExpressionParser = record
-    Lexer: TLexer;
-    Current: TToken;
+    Lexer: PLexer;
+    Current: PToken;
     Arena: PAstArena;
     Error: TExpressionError;
     Failed: Boolean;
@@ -78,18 +88,18 @@ begin
 
   P.Failed := True;
   P.Error.Code := Code;
-  P.Error.LexError := P.Lexer.Error;
+  P.Error.LexError := P.Lexer^.Error;
   P.Error.AstError := aeNone;
-  P.Error.TokenKind := P.Current.Kind;
-  P.Error.Offset := P.Current.Offset + P.BaseOffset;
-  P.Error.Line := P.Current.Line;
-  P.Error.Column := P.Current.Column;
+  P.Error.TokenKind := P.Current^.Kind;
+  P.Error.Offset := P.Current^.Offset + P.BaseOffset;
+  P.Error.Line := P.Current^.Line;
+  P.Error.Column := P.Current^.Column;
 
-  if P.Lexer.Error <> leNone then
+  if P.Lexer^.Error <> leNone then
   begin
-    P.Error.Offset := P.Lexer.ErrorOffset + P.BaseOffset;
-    P.Error.Line := P.Lexer.ErrorLine;
-    P.Error.Column := P.Lexer.ErrorColumn;
+    P.Error.Offset := P.Lexer^.ErrorOffset + P.BaseOffset;
+    P.Error.Line := P.Lexer^.ErrorLine;
+    P.Error.Column := P.Lexer^.ErrorColumn;
   end;
 end;
 
@@ -99,39 +109,28 @@ begin
     Exit;
   P.Failed := True;
   P.Error.Code := epeAstFailure;
-  P.Error.LexError := P.Lexer.Error;
+  P.Error.LexError := P.Lexer^.Error;
   P.Error.AstError := P.Arena^.Error;
   if P.Error.AstError = aeNone then
     P.Error.AstError := aeCorruptTree;
-  P.Error.TokenKind := P.Current.Kind;
-  P.Error.Offset := P.Current.Offset + P.BaseOffset;
-  P.Error.Line := P.Current.Line;
-  P.Error.Column := P.Current.Column;
+  P.Error.TokenKind := P.Current^.Kind;
+  P.Error.Offset := P.Current^.Offset + P.BaseOffset;
+  P.Error.Line := P.Current^.Line;
+  P.Error.Column := P.Current^.Column;
 end;
 
 procedure Advance(var P: TExpressionParser);
-var
-  Tmp: TToken;
 begin
   if P.Failed then
     Exit;
 
-  { Присвоєння запису цілком FPC 3.2.2 згортає в rep movsq на 32 байти, і
-    початкові такти rep коштують дорожче за самі переноси: те саме вже
-    зроблено в kistochka_parser.pas (Advance). Поля TToken - прості LongInt
-    і QWord без керованих типів, тож поштучне присвоєння дає ті самі байти
-    в P.Current без rep. Поведінка та сама: ті самі шість полів у тому
-    самому порядку. }
-  Tmp := LexerNext(P.Lexer);
-  P.Current.Kind := Tmp.Kind;
-  P.Current.Offset := Tmp.Offset;
-  P.Current.Length := Tmp.Length;
-  P.Current.Line := Tmp.Line;
-  P.Current.Column := Tmp.Column;
-  P.Current.NumberValue := Tmp.NumberValue;
-  if P.Current.Kind = tkInvalid then
+  { Те саме, що й у kistochka_parser.pas (Advance): лексер пише лексему
+    просто в P.Current^ через LexerNextTo, без стекового тимчасового
+    буфера й копії 32 байт. Ті самі шість полів у тому самому порядку. }
+  LexerNextTo(P.Lexer^, P.Current^);
+  if P.Current^.Kind = tkInvalid then
     SetFailure(P, epeLexical)
-  else if P.Current.Kind = tkForbidden then
+  else if P.Current^.Kind = tkForbidden then
     SetFailure(P, epeUnexpectedToken);
 end;
 
@@ -204,7 +203,7 @@ begin
   if P.Failed then
     Exit;
 
-  OpenToken := P.Current;
+  OpenToken := P.Current^;
   if OpenToken.Kind <> tkLParen then
   begin
     SetFailure(P, epeUnexpectedToken);
@@ -216,12 +215,12 @@ begin
     P.Arena^.Nodes[Callee].StartOffset - P.BaseOffset, TokenEnd(OpenToken), 0, 0);
   AppendChild(P, ParseCallSuffix, Callee);
 
-  if P.Current.Kind <> tkRParen then
+  if P.Current^.Kind <> tkRParen then
   begin
     ArgumentId := ParseExpression(P);
     AppendChild(P, ParseCallSuffix, ArgumentId);
 
-    while not P.Failed and (P.Current.Kind = tkComma) do
+    while not P.Failed and (P.Current^.Kind = tkComma) do
     begin
       Advance(P);
       ArgumentId := ParseExpression(P);
@@ -229,13 +228,13 @@ begin
     end;
   end;
 
-  if P.Current.Kind <> tkRParen then
+  if P.Current^.Kind <> tkRParen then
   begin
     SetFailure(P, epeUnexpectedToken);
     Exit;
   end;
 
-  CloseToken := P.Current;
+  CloseToken := P.Current^;
   P.Arena^.Nodes[ParseCallSuffix].EndOffset := TokenEnd(CloseToken) + P.BaseOffset;
   Advance(P);
 end;
@@ -251,13 +250,13 @@ begin
   if P.Failed then
     Exit;
 
-  if P.Current.Kind <> tkIdentifier then
+  if P.Current^.Kind <> tkIdentifier then
   begin
     SetFailure(P, epeUnexpectedToken);
     Exit;
   end;
 
-  NameToken := P.Current;
+  NameToken := P.Current^;
   BaseId := NewNode(P, akIdentifier, NameToken.Offset,
     TokenEnd(NameToken), 0, 0);
   Advance(P);
@@ -279,16 +278,16 @@ begin
 
   while not P.Failed do
   begin
-    case P.Current.Kind of
+    case P.Current^.Kind of
       tkDot:
         begin
           Advance(P);
-          if P.Current.Kind <> tkIdentifier then
+          if P.Current^.Kind <> tkIdentifier then
           begin
             SetFailure(P, epeUnexpectedToken);
             Exit;
           end;
-          NameToken := P.Current;
+          NameToken := P.Current^;
           FieldId := NewNode(P, akIdentifier, NameToken.Offset,
             TokenEnd(NameToken), 0, 0);
           IndexNodeId := NewNode(P, akFieldExpression,
@@ -302,14 +301,14 @@ begin
 
       tkLBracket:
         begin
-          OpenToken := P.Current;
+          OpenToken := P.Current^;
           Advance(P);
           IndexNodeId := NewNode(P, akIndexExpression,
             P.Arena^.Nodes[BaseId].StartOffset - P.BaseOffset,
             TokenEnd(OpenToken), 0, 0);
           AppendChild(P, IndexNodeId, BaseId);
 
-          if P.Current.Kind = tkRBracket then
+          if P.Current^.Kind = tkRBracket then
           begin
             SetFailure(P, epeUnexpectedToken);
             Exit;
@@ -318,19 +317,19 @@ begin
           IndexId := ParseExpression(P);
           AppendChild(P, IndexNodeId, IndexId);
 
-          while not P.Failed and (P.Current.Kind = tkComma) do
+          while not P.Failed and (P.Current^.Kind = tkComma) do
           begin
             Advance(P);
             IndexId := ParseExpression(P);
             AppendChild(P, IndexNodeId, IndexId);
           end;
 
-          if P.Current.Kind <> tkRBracket then
+          if P.Current^.Kind <> tkRBracket then
           begin
             SetFailure(P, epeUnexpectedToken);
             Exit;
           end;
-          CloseToken := P.Current;
+          CloseToken := P.Current^;
           P.Arena^.Nodes[IndexNodeId].EndOffset := TokenEnd(CloseToken) + P.BaseOffset;
           Advance(P);
           BaseId := IndexNodeId;
@@ -338,7 +337,7 @@ begin
 
       tkCaret:
         begin
-          CaretToken := P.Current;
+          CaretToken := P.Current^;
           Advance(P);
           IndexNodeId := NewNode(P, akDereferenceExpression,
             P.Arena^.Nodes[BaseId].StartOffset - P.BaseOffset,
@@ -362,9 +361,9 @@ var
   NodeId: TAstNodeId;
 begin
   ParseDerefSuffix := Base;
-  while not P.Failed and (P.Current.Kind = tkCaret) do
+  while not P.Failed and (P.Current^.Kind = tkCaret) do
   begin
-    CaretToken := P.Current;
+    CaretToken := P.Current^;
     Advance(P);
     NodeId := NewNode(P, akDereferenceExpression,
       P.Arena^.Nodes[ParseDerefSuffix].StartOffset - P.BaseOffset,
@@ -373,8 +372,8 @@ begin
     ParseDerefSuffix := NodeId;
   end;
   { PHw(X)^.Поле, PByte(X)[I]: після розіменування селектори тривають. }
-  if (not P.Failed) and ((P.Current.Kind = tkDot) or
-     (P.Current.Kind = tkLBracket)) then
+  if (not P.Failed) and ((P.Current^.Kind = tkDot) or
+     (P.Current^.Kind = tkLBracket)) then
     ParseDerefSuffix := ParseSelectorsFrom(P, ParseDerefSuffix);
 end;
 
@@ -389,7 +388,7 @@ begin
   if P.Failed then
     Exit;
 
-  Token := P.Current;
+  Token := P.Current^;
   case Token.Kind of
     tkLBracket:
       { Множина як значення: [a, b] праворуч від присвоєння. }
@@ -412,7 +411,7 @@ begin
         ChildId := ParseDesignator(P);
         if P.Failed then
           Exit;
-        if P.Current.Kind = tkLParen then
+        if P.Current^.Kind = tkLParen then
         begin
           ChildId := ParseCallSuffix(P, ChildId);
           ChildId := ParseDerefSuffix(P, ChildId);   { @PHw(X)^.Поле }
@@ -429,7 +428,7 @@ begin
         ParseFactorBody := ParseDesignator(P);
         if P.Failed then
           Exit;
-        if P.Current.Kind = tkLParen then
+        if P.Current^.Kind = tkLParen then
         begin
           ParseFactorBody := ParseCallSuffix(P, ParseFactorBody);
           ParseFactorBody := ParseDerefSuffix(P, ParseFactorBody);
@@ -444,12 +443,12 @@ begin
         Advance(P);
         if P.Failed then
           Exit;
-        if P.Current.Kind = tkLParen then
+        if P.Current^.Kind = tkLParen then
         begin
           ParseFactorBody := ParseCallSuffix(P, ParseFactorBody);
           ParseFactorBody := ParseDerefSuffix(P, ParseFactorBody);
         end
-        else if P.Current.Kind <> tkRParen then
+        else if P.Current^.Kind <> tkRParen then
         begin
           SetFailure(P, epeUnexpectedToken);
           Exit;
@@ -469,12 +468,12 @@ begin
           TokenEnd(Token), Token.NumberValue, 0);
         Advance(P);
         { 'ab'#10 і #13#10: поруч записані літерали склеюються в рядок. }
-        if (P.Current.Kind = tkString) or (P.Current.Kind = tkCharacter) then
+        if (P.Current^.Kind = tkString) or (P.Current^.Kind = tkCharacter) then
         begin
           P.Arena^.Nodes[ParseFactorBody].Kind := akStringLiteral;
-          while (P.Current.Kind = tkString) or (P.Current.Kind = tkCharacter) do
+          while (P.Current^.Kind = tkString) or (P.Current^.Kind = tkCharacter) do
           begin
-            P.Arena^.Nodes[ParseFactorBody].EndOffset := TokenEnd(P.Current) + P.BaseOffset;
+            P.Arena^.Nodes[ParseFactorBody].EndOffset := TokenEnd(P.Current^) + P.BaseOffset;
             Advance(P);
           end;
         end;
@@ -485,9 +484,9 @@ begin
         ParseFactorBody := NewNode(P, akStringLiteral, Token.Offset,
           TokenEnd(Token), 0, 0);
         Advance(P);
-        while (P.Current.Kind = tkString) or (P.Current.Kind = tkCharacter) do
+        while (P.Current^.Kind = tkString) or (P.Current^.Kind = tkCharacter) do
         begin
-          P.Arena^.Nodes[ParseFactorBody].EndOffset := TokenEnd(P.Current) + P.BaseOffset;
+          P.Arena^.Nodes[ParseFactorBody].EndOffset := TokenEnd(P.Current^) + P.BaseOffset;
           Advance(P);
         end;
       end;
@@ -513,17 +512,17 @@ begin
 
     tkLParen:
       begin
-        OpenToken := P.Current;
+        OpenToken := P.Current^;
         Advance(P);
         ParseFactorBody := ParseExpression(P);
         if P.Failed then
           Exit;
-        if P.Current.Kind <> tkRParen then
+        if P.Current^.Kind <> tkRParen then
         begin
           SetFailure(P, epeUnexpectedToken);
           Exit;
         end;
-        Token := P.Current;
+        Token := P.Current^;
         P.Arena^.Nodes[ParseFactorBody].StartOffset := OpenToken.Offset + P.BaseOffset;
         P.Arena^.Nodes[ParseFactorBody].EndOffset := TokenEnd(Token) + P.BaseOffset;
         Advance(P);
@@ -562,9 +561,9 @@ begin
   if P.Failed then
     Exit;
 
-  while not P.Failed and IsTermOperator(P.Current.Kind) do
+  while not P.Failed and IsTermOperator(P.Current^.Kind) do
   begin
-    OperatorToken := P.Current;
+    OperatorToken := P.Current^;
     Advance(P);
     RightId := ParseFactor(P);
     if P.Failed then
@@ -603,9 +602,9 @@ begin
   if P.Failed then
     Exit;
 
-  HasUnary := (P.Current.Kind = tkPlus) or (P.Current.Kind = tkMinus);
+  HasUnary := (P.Current^.Kind = tkPlus) or (P.Current^.Kind = tkMinus);
   if HasUnary then
-    OperatorToken := P.Current;
+    OperatorToken := P.Current^;
   if HasUnary then
     Advance(P);
 
@@ -627,9 +626,9 @@ begin
   if P.Failed then
     Exit;
 
-  while not P.Failed and IsSimpleOperator(P.Current.Kind) do
+  while not P.Failed and IsSimpleOperator(P.Current^.Kind) do
   begin
-    OperatorToken := P.Current;
+    OperatorToken := P.Current^;
     Advance(P);
     RightId := ParseTerm(P);
     if P.Failed then
@@ -655,20 +654,20 @@ begin
   ParseSetLiteral := KISTOCHKA_AST_NO_NODE;
   if P.Failed then
     Exit;
-  if P.Current.Kind <> tkLBracket then
+  if P.Current^.Kind <> tkLBracket then
   begin
     SetFailure(P, epeUnexpectedToken);
     Exit;
   end;
-  StartAt := P.Current.Offset;
-  SetId := NewNode(P, akExpression, StartAt, TokenEnd(P.Current), 0, Ord(tkLBracket));
+  StartAt := P.Current^.Offset;
+  SetId := NewNode(P, akExpression, StartAt, TokenEnd(P.Current^), 0, Ord(tkLBracket));
   Advance(P);
   First := True;
-  while not P.Failed and (P.Current.Kind <> tkRBracket) do
+  while not P.Failed and (P.Current^.Kind <> tkRBracket) do
   begin
     if not First then
     begin
-      if P.Current.Kind <> tkComma then
+      if P.Current^.Kind <> tkComma then
       begin
         SetFailure(P, epeUnexpectedToken);
         Exit;
@@ -679,7 +678,7 @@ begin
     ItemId := ParseSimpleExpression(P);
     if P.Failed then
       Exit;
-    if P.Current.Kind = tkRange then
+    if P.Current^.Kind = tkRange then
     begin
       Advance(P);
       HighId := ParseSimpleExpression(P);
@@ -694,12 +693,12 @@ begin
     end;
     AppendChild(P, SetId, ItemId);
   end;
-  if P.Failed or (P.Current.Kind <> tkRBracket) then
+  if P.Failed or (P.Current^.Kind <> tkRBracket) then
   begin
     SetFailure(P, epeUnexpectedToken);
     Exit;
   end;
-  P.Arena^.Nodes[SetId].EndOffset := TokenEnd(P.Current) + P.BaseOffset;
+  P.Arena^.Nodes[SetId].EndOffset := TokenEnd(P.Current^) + P.BaseOffset;
   Advance(P);
   ParseSetLiteral := SetId;
 end;
@@ -716,13 +715,13 @@ begin
   LeftId := ParseSimpleExpression(P);
   if P.Failed then
     Exit;
-  if P.Current.Kind = tkIn then
+  if P.Current^.Kind = tkIn then
   begin
-    OperatorToken := P.Current;
+    OperatorToken := P.Current^;
     Advance(P);
     { Праворуч - або літерал [a, b, lo..hi], або множина-значення
       (змінна типу set of T чи вираз). }
-    if P.Current.Kind = tkLBracket then
+    if P.Current^.Kind = tkLBracket then
       RightId := ParseSetLiteral(P)
     else
       RightId := ParseSimpleExpression(P);
@@ -735,9 +734,9 @@ begin
     AppendChild(P, ParentId, RightId);
     LeftId := ParentId;
   end
-  else if IsRelationalOperator(P.Current.Kind) then
+  else if IsRelationalOperator(P.Current^.Kind) then
   begin
-    OperatorToken := P.Current;
+    OperatorToken := P.Current^;
     Advance(P);
     RightId := ParseSimpleExpression(P);
     if P.Failed then
@@ -757,6 +756,8 @@ function ParseExpressionAstInternal(Source: PChar; SourceLength: LongInt;
   var Root: TAstNodeId; var Error: TExpressionError): Boolean;
 var
   P: TExpressionParser;
+  Lexer: TLexer;
+  Current: TToken;
 begin
   Root := KISTOCHKA_AST_NO_NODE;
   Error.Code := epeNone;
@@ -783,19 +784,21 @@ begin
   P.BaseOffset := BaseOffset;
   P.Depth := 0;
   P.Error := Error;
-  LexerInit(P.Lexer, Source, SourceLength);
-  P.Current.Kind := tkInvalid;
-  P.Current.Offset := 0;
-  P.Current.Length := 0;
-  P.Current.Line := 1;
-  P.Current.Column := 1;
-  P.Current.NumberValue := 0;
+  P.Lexer := @Lexer;
+  P.Current := @Current;
+  LexerInit(P.Lexer^, Source, SourceLength);
+  P.Current^.Kind := tkInvalid;
+  P.Current^.Offset := 0;
+  P.Current^.Length := 0;
+  P.Current^.Line := 1;
+  P.Current^.Column := 1;
+  P.Current^.NumberValue := 0;
 
   Advance(P);
   if not P.Failed then
     Root := ParseExpression(P);
 
-  if not P.Failed and (P.Current.Kind <> tkEof) then
+  if not P.Failed and (P.Current^.Kind <> tkEof) then
     SetFailure(P, epeTrailingInput);
 
   if not P.Failed and (Arena.Error <> aeNone) then
@@ -843,21 +846,25 @@ var
   P: TExpressionParser;
 begin
   Root := KISTOCHKA_AST_NO_NODE;
-  Error.Code := epeNone;
-  Error.LexError := leNone;
-  Error.AstError := aeNone;
-  Error.TokenKind := Current.Kind;
-  Error.Offset := Current.Offset;
-  Error.Line := Current.Line;
-  Error.Column := Current.Column;
+  { Початкові поля пишемо просто в P.Error, а не в Error з наступною
+    копією P.Error := Error: у кінці Error := P.Error однаково перезаписує
+    весь запис, тож сім записів у Error і копія 28 байт у P.Error були
+    мертвою роботою на кожен вираз (6 794 виклики на прохід корпусу).
+    Набір полів, їхні значення й порядок ті самі. }
+  P.Error.Code := epeNone;
+  P.Error.LexError := leNone;
+  P.Error.AstError := aeNone;
+  P.Error.TokenKind := Current.Kind;
+  P.Error.Offset := Current.Offset;
+  P.Error.Line := Current.Line;
+  P.Error.Column := Current.Column;
 
   P.Failed := False;
   P.Arena := @Arena;
   P.BaseOffset := 0;
   P.Depth := 0;
-  P.Error := Error;
-  P.Lexer := Lexer;
-  P.Current := Current;
+  P.Lexer := @Lexer;
+  P.Current := @Current;
 
   if Arena.Error <> aeNone then
     SetAstFailure(P)
@@ -872,8 +879,6 @@ begin
   if P.Failed then
     Root := KISTOCHKA_AST_NO_NODE;
 
-  Lexer := P.Lexer;
-  Current := P.Current;
   Error := P.Error;
   ParseExpressionAstFromLexer := not P.Failed;
 end;

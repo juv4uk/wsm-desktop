@@ -25,6 +25,7 @@ const
   InstCmdDiskPrev   = CmdAppBase + 32;
   InstCmdDiskNext   = CmdAppBase + 33;
   InstCmdImage      = CmdAppBase + 34; { записати образ системи у файл }
+  InstCmdDraft      = CmdAppBase + 35; { чернетка профілю цієї машини }
   InstPageRows      = 14;
 
 function InstallerBuildStep(var Dlg: TDialog; Step: TInstallerStep;
@@ -483,8 +484,28 @@ end;
 
 function BuildProfile(var Dlg: TDialog; const Hw: THwSnapshot;
   const Ev: TInstallerEvidence): LongInt;
+var
+  I: LongInt;
 begin
   Lbl(Dlg, 4, 4, 'Профіль');
+  if Hw.ProfileSlug = '' then
+  begin
+    Lbl(Dlg, 4, 20, 'Профілю цієї машини ще нема.');
+    DlgButton(Dlg, 4, 40, 150, 'Створити чернетку', InstCmdDraft, False);
+    Result := Dlg.Count;
+    Exit;
+  end;
+  if Hw.ProfileEvidenceSource = HwDraftSource then
+  begin
+    Lbl(Dlg, 4, 20, 'ЧЕРНЕТКА, НЕ ПЕРЕВІРЕНО');
+    Lbl(Dlg, 4, 36, ShortText(Ev.ProfileSlug, 60));
+    { вікно має обмежене число елементів: кнопки йдуть після переліку }
+    for I := 0 to High(Hw.NotAssessed) do
+      if I < 8 then
+        Lbl(Dlg, 4, 54 + I * 14, ShortText(Hw.NotAssessed[I], 60));
+    Result := Dlg.Count;
+    Exit;
+  end;
   Lbl(Dlg, 4, 18, 'Стан: ' + InstallerProfileStateText(Ev.ProfileState));
   Lbl(Dlg, 4, 32, ShortText('Профіль: ' + Ev.ProfileSlug, 100));
   Lbl(Dlg, 4, 46, ShortText('Відбиток джерела доказів: ' + Ev.ProfileSourceDigest, 100));

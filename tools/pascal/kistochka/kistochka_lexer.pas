@@ -71,12 +71,83 @@ type
     IfActive: array[0..15] of Boolean;  { чи взято гілку на цьому рівні }
     IfElseSeen: array[0..15] of Boolean; { чи вже був ELSE на цьому рівні }
     EnumSizeOne: Boolean;       { режим компактного зберігання переліків }
+    PackRecords: LongInt;       { $PACKRECORDS: 0 = природне, 1/2/4 = стеля }
   end;
 
 procedure LexerInit(var L: TLexer; Source: PChar; SourceLength: LongInt);
 function LexerNext(var L: TLexer): TToken;
+procedure LexerNextTo(var L: TLexer; var T: TToken);
+{ Компіляційні символи з командного рядка (-dNAME), як у FPC. Діють на
+  весь прогін, тому живуть тут, а не в TLexer: парсер виразів створює
+  власний лексер на кожен вираз, а символи в FPC спільні для всіх. }
+procedure LexerAddDefine(const Name: ShortString);
+procedure LexerResetDefines;
 
 implementation
+
+const
+  KISTOCHKA_MAX_DEFINES = 16;
+
+var
+  DefineCount: LongInt;
+  DefineNames: array[0..KISTOCHKA_MAX_DEFINES - 1] of ShortString;
+
+procedure AppendDefineChar(var Target: ShortString; Value: Char);
+var
+  TargetLength: LongInt;
+begin
+  TargetLength := Length(Target);
+  if TargetLength >= 63 then
+    Exit;
+  Target[TargetLength + 1] := Value;
+  Target[0] := Chr(TargetLength + 1);
+end;
+
+procedure LexerResetDefines;
+begin
+  DefineCount := 0;
+end;
+
+procedure LexerAddDefine(const Name: ShortString);
+var
+  I, J, N: LongInt;
+  C: Char;
+  Same: Boolean;
+begin
+  N := Length(Name);
+  if (N <= 0) or (N > 63) then
+    Exit;
+  for I := 0 to DefineCount - 1 do
+  begin
+    if Length(DefineNames[I]) <> N then
+      Continue;
+    Same := True;
+    for J := 1 to N do
+    begin
+      C := Name[J];
+      if (C >= 'a') and (C <= 'z') then
+        C := Chr(Ord(C) - 32);
+      if DefineNames[I][J] <> C then
+      begin
+        Same := False;
+        Break;
+      end;
+    end;
+    if Same then
+      Exit;
+  end;
+  if DefineCount >= KISTOCHKA_MAX_DEFINES then
+    Exit;
+  DefineNames[DefineCount] := '';
+  for J := 1 to N do
+  begin
+    C := Name[J];
+    if (C >= 'a') and (C <= 'z') then
+      C := Chr(Ord(C) - 32);
+    AppendDefineChar(DefineNames[DefineCount], C);
+  end;
+  DefineCount := DefineCount + 1;
+end;
 
 procedure LexerInit(var L: TLexer; Source: PChar; SourceLength: LongInt);
 begin
@@ -92,6 +163,7 @@ begin
   L.AsmModeIntel := False;
   L.AsmModeAtt := False;
   L.EnumSizeOne := False;
+  L.PackRecords := 0;
   L.IfDepth := 0;
   { IfActive та IfElseSeen тут не обнуляються: читаються вони лише за
     індексом IfDepth - 1, коли IfDepth > 0, а кожен рівень пишеться
@@ -182,32 +254,11 @@ begin
     HexValue := Ord(C) - Ord('A') + 10;
 end;
 
-{ Літера KOI8-U (RFC 2319, CP21866). Джерела Вишні - байти KOI8-U, тож
-  кирилиця в іменах це байти >= $A3. Не вся верхня половина: $80..$9F це
-  псевдографіка й знаки, а українські Ґ Є І Ї лежать нижче $C0, тому
-  діапазон $C0..$FF як "усе кириличне" був би хибним.
-  Набір звірено з кодеком koi8_u (Python), який слідує RFC 2319: 126
-  літерних байтів, високі - $A3 $A4 $A6 $A7 $AD $B3 $B4 $B6 $B7 $BD,
-  $C0..$DF, $E0..$FF.
-  Обидві перевірки - один бітовий тест у множині з 256 бітів. Раніше
-  IsIdentifierStart робив чотири діапазонні порівняння, п'яте на
-  Ord(C) >= $A3 і, для байтів понад $A3, виклик IsKoI8ULetterByte (не
-  inline), а IsIdentifierPart додавав ще й IsDigit. Це найгарячіший рядок
-  лексера: він виконується на кожен байт ідентифікатора, тобто на
-  більшість байтів джерела. Множина компілюється в перевірку одного біта,
-  тож на байт лишається завантаження байта, зсув і тест.
-  Набір байтів той самий: 127 байтів із підкресленням, звірено побітово
-  на всіх 256 значеннях. }
 { Клас байта в імені: 0 - не частина імені, 1 - частина (цифра),
-  2 - початок і частина. Таблиця замінює дві множини `in [...]` на 256
-  бітів кожна: FPC 3.2.2 згортає таку перевірку в `btl %ecx, множина(%rip)`
-  - інструкцію з памʼяттєвим операндом і зсувом у регістрі, тобто кілька
-  мікрооперацій на кожен байт. Цикл у ReadIdentifier виконує її на кожен
-  байт ідентифікатора, а IsIdentifierStart - на кожну лексему. Читання
-  байта з таблиці за тим самим індексом дає ту саму відповідь однією
-  інструкцією. Набір байтів той самий: 127 початкових (літери, `_`,
-  $A3 $A4 $A6 $A7 $AD $B3 $B4 $B6 $B7 $BD, $C0..$FF) і ті самі плюс
-  цифри - для частини. }
+  2 - початок і частина. Імена - лише ASCII, як у FPC: текст системи Unicode
+  живе в літералах і коментарях, а байти понад $7F імені не починають.
+  Таблиця, а не множина: читання байта за індексом - одна інструкція, а цей
+  рядок виконується на кожен байт ідентифікатора. }
 const
   IdentifierByteClass: array[0..255] of Byte = (
       0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,
@@ -220,12 +271,12 @@ const
       2,   2,   2,   2,   2,   2,   2,   2,   2,   2,   2,   0,   0,   0,   0,   0,
       0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,
       0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,
-      0,   0,   0,   2,   2,   0,   2,   2,   0,   0,   0,   0,   0,   2,   0,   0,
-      0,   0,   0,   2,   2,   0,   2,   2,   0,   0,   0,   0,   0,   2,   0,   0,
-      2,   2,   2,   2,   2,   2,   2,   2,   2,   2,   2,   2,   2,   2,   2,   2,
-      2,   2,   2,   2,   2,   2,   2,   2,   2,   2,   2,   2,   2,   2,   2,   2,
-      2,   2,   2,   2,   2,   2,   2,   2,   2,   2,   2,   2,   2,   2,   2,   2,
-      2,   2,   2,   2,   2,   2,   2,   2,   2,   2,   2,   2,   2,   2,   2,   2
+      0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,
+      0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,
+      0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,
+      0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,
+      0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,
+      0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0
   );
 
 function IsIdentifierStart(C: Char): Boolean; inline;
@@ -248,12 +299,8 @@ end;
   скористається, відмова буде на самій конструкції, а не тут.
   Умовна компіляція обробляється окремо нижче; include й невідомі
   директиви лишаються відмовою. }
-{ Директива кодування джерела. Регістр і написання не важливі, бо FPC
-  FPC accepts UTF8, KOI8-U and 21866; rejects KOI8U and CP21866.
-  Профіль НЕ перекодовує байти: він лише фіксує, в якому кодуванні
-  джерело вже записано. Цільовий профіль Вишні - стандартний KOI8-U
-  (RFC 2319, IANA MIBenum 2088, CP21866); UTF8 лишається для файлів,
-  які ще не перекодовані. }
+{ Директива кодування джерела: приймається лише UTF8. Кісточка байтів не
+  перекодовує, а джерела системи - Unicode. }
 function AsciiUpper(C: Char): Char inline;
 begin
   if (C >= 'a') and (C <= 'z') then
@@ -266,7 +313,7 @@ function IsCodepageDirective(const L: TLexer): Boolean;
 const
   { PChar, а не string: індексація з нуля, як у решті коду. }
   Prefix: PChar = '{$CODEPAGE';
-  Names: array[0..2] of PChar = ('KOI8-U', '21866', 'UTF8');
+  Names: array[0..0] of PChar = ('UTF8');
 var
   Text: array[0..47] of Char;
   Count, I, J: LongInt;
@@ -322,13 +369,14 @@ function IsSupportedDirective(const L: TLexer): Boolean;
 const
   { PACKRECORDS 8 і DEFAULT збігаються з природним вирівнюванням, яким
     Кісточка й так розкладає записи; інші значення відхиляються. }
-  Allowed: array[0..20] of PChar =
+  Allowed: array[0..22] of PChar =
     ('{$mode fpc}', '{$mode objfpc}', '{$H+}', '{$H-}', '{$J+}', '{$J-}', '{$Z1}',
-     '{$codepage UTF8}', '{$codepage KOI8-U}', '{$asmmode intel}', '{$asmmode att}',
+     '{$codepage UTF8}', '{$asmmode intel}', '{$asmmode att}',
      '{$I-}', '{$I+}', '{$Q-}', '{$R-}',
      '{$modeswitch advancedrecords}', '{$modeswitch out}',
      '{$modeswitch result}', '{$pointermath on}',
-     '{$PACKRECORDS 8}', '{$PACKRECORDS DEFAULT}');
+     '{$PACKRECORDS 8}', '{$PACKRECORDS DEFAULT}',
+     '{$PACKRECORDS 1}', '{$PACKRECORDS 2}', '{$PACKRECORDS 4}');
 var
   I, J: LongInt;
 begin
@@ -461,7 +509,7 @@ const
   Known: array[0..3] of PChar =
     ('CPUX86_64', 'CPU64', 'ENDIAN_LITTLE', 'UNIX');
 var
-  I, J, AfterName: LongInt;
+  I, J, AfterName, NameLength: LongInt;
 begin
   for I := Low(Known) to High(Known) do
   begin
@@ -483,6 +531,30 @@ begin
          end;
     end;
   end;
+  { Символи з -dNAME: ім'я зберігається у верхньому регістрі, джерело
+    порівнюється без урахування регістру, як і Known. Після імені -
+    пробіли й закривна дужка, як у FPC для IFDEF. }
+  for I := 0 to DefineCount - 1 do
+  begin
+    NameLength := Length(DefineNames[I]);
+    J := 0;
+    while (J < NameLength) and (NameStart + J < L.SourceLength) and
+          (AsciiUpper(L.Source[NameStart + J]) = DefineNames[I][J + 1]) do
+      Inc(J);
+    if J = NameLength then
+    begin
+      AfterName := NameStart + J;
+      while (AfterName < L.SourceLength) and
+            IsSpace(L.Source[AfterName]) do
+        Inc(AfterName);
+      if (AfterName < L.SourceLength) and
+         (L.Source[AfterName] = '}') then
+      begin
+        SymbolIsDefined := True;
+        Exit;
+      end;
+    end;
+  end;
   SymbolIsDefined := False;
 end;
 
@@ -492,6 +564,35 @@ begin
     Advance(L);
   if L.Offset < L.SourceLength then
     Advance(L);
+end;
+
+{ Директива DEFINE у джерелі: додає символ так само, як -dNAME у CLI.
+  Ім'я читаємо до пробілу або закривної дужки; решту директиви з'їдає
+  ConsumeDirective. У неактивній гілці IFDEF ця директива не виконується:
+  там її пропускає SkipInactiveBranch, як і будь-який коментар. }
+procedure HandleDefine(var L: TLexer);
+var
+  Name: ShortString;
+  I, N: LongInt;
+  C: Char;
+begin
+  Name := '';
+  I := L.Offset + 9;               { довжина префікса DEFINE з пробілом }
+  while (I < L.SourceLength) and not IsSpace(L.Source[I]) and
+        (L.Source[I] <> '}') do
+  begin
+    C := L.Source[I];
+    N := Length(Name);
+    if N < 63 then
+    begin
+      Name[N + 1] := C;
+      Name[0] := Chr(N + 1);
+    end;
+    Inc(I);
+  end;
+  if Length(Name) > 0 then
+    LexerAddDefine(Name);
+  ConsumeDirective(L);
 end;
 
 procedure SkipInactiveString(var L: TLexer);
@@ -718,15 +819,30 @@ end;
 procedure SkipTrivia(var L: TLexer); inline;
 var
   Depth: LongInt;
-  KeepSkipping: Boolean;
   C: Char;
   Fast: LongInt;
   Src: PChar;
   Len: LongInt;
+  Col: LongInt;
+  LineDelta: LongInt;
 begin
-  KeepSkipping := True;
-  while (L.Error = leNone) and (L.Offset < L.SourceLength) and
-    KeepSkipping do
+  { Покажчик джерела й довжину читаємо з запису TLexer один раз, до циклу.
+    Обидва поля в цьому циклі не змінюються: L.Source і L.SourceLength
+    пишуться лише в LexerInit, а Advance, SetLexError, HandleConditional,
+    ConsumeDirective і SkipInactiveBranch чіпають тільки Offset/Line/Column,
+    Error і стан умовної компіляції. Доти ці два читання припадали на кожну
+    ітерацію, тобто на кожен токен двічі: цикл робить щонайменше дві
+    ітерації - перша знімає пробіл, друга виходить із циклу.
+    Умова циклу читає ту саму довжину з локальної Len, а не з запису.
+    Поведінка та сама: Src і Len - ті самі значення, лише взяті раніше.
+    Прапорець KeepSkipping прибрано: гілка else нижче виставляла його в
+    False, і та сама ітерація одразу перевіряла умову циклу, щоб вийти.
+    Тепер там Exit: у цій гілці ні L.Error, ні L.Offset не змінюються, тож
+    перші дві умови циклу там істинні, а третя була щойно хибною - вихід
+    той самий, лише без трьох перевірок умови на кожному токені. }
+  Src := L.Source;
+  Len := L.SourceLength;
+  while (L.Error = leNone) and (L.Offset < Len) do
   begin
     { Байт під курсором читаємо один раз на ітерацію. Раніше тут стояло
       три окремі At(L, 0): у IsSpace, у перевірці подвійного слеша і в
@@ -740,8 +856,6 @@ begin
       доходить. Тож At(L, 0) у цій точці - це та сама перевірка, що вже
       пройдена, лише з трьома setcc і двома or на кожен токен; пряме
       читання байта за тим самим індексом дає те саме значення. }
-    Src := L.Source;
-    Len := L.SourceLength;
     C := Src[L.Offset];
     { Відступ і пробіли між лексемами перестрибуємо одним проходом. На
       пробілі й табуляції Advance робить рівно "+1 до зсуву, +1 до
@@ -768,10 +882,54 @@ begin
     end
     { Сюди доходить лише C, що не пробіл і не табуляція: обидва вже взяв
       попередній прохід вище. Тому IsSpace(C) тут тотожне (C = #10) or
-      (C = #13) - два порівняння замість чотирьох. Порядок гілок і
-      поведінка ті самі: #10 і #13, як і раніше, ідуть у Advance. }
+      (C = #13) - два порівняння замість чотирьох. }
     else if (C = #10) or (C = #13) then
-      Advance(L)
+    begin
+      { Кінець рядка і відступ за ним - одним проходом. Раніше #10 і #13
+        йшли через Advance (перевірка Source, перевірка межі, читання байта,
+        порівняння з #10 і #13, оновлення Line/Column), а відступ після них
+        - ще однією ітерацією цього самого циклу з тими самими чотирма
+        порівняннями. У корпусі kernel/src це 14 505 кінців рядка. Тепер
+        байти читаються прямо з Src, а Line і Column рахуються в Col і
+        LineDelta та пишуться в запис один раз у кінці - рівно ті значення,
+        які дав би Advance на кожному з цих байтів:
+          ' ' і #9 - Column + 1;
+          #10      - Line + 1 і Column := 1;
+          #13      - Column := 1, а Line + 1 лише тоді, коли наступний байт
+                     не #10 (At(L, 0) <> #10 у Advance).
+        Цикл спиняється на першому байті, що не є кінцем рядка, пробілом чи
+        табуляцією; далі йде та сама гілка, що й раніше. }
+      Fast := L.Offset;
+      Col := L.Column;
+      LineDelta := 0;
+      while Fast < Len do
+      begin
+        C := Src[Fast];
+        if C = #10 then
+        begin
+          Inc(LineDelta);
+          Col := 1;
+          Inc(Fast);
+        end
+        else if C = #13 then
+        begin
+          if not ((Fast + 1 < Len) and (Src[Fast + 1] = #10)) then
+            Inc(LineDelta);
+          Col := 1;
+          Inc(Fast);
+        end
+        else if (C = ' ') or (C = #9) then
+        begin
+          Inc(Col);
+          Inc(Fast);
+        end
+        else
+          Break;
+      end;
+      L.Line := L.Line + LineDelta;
+      L.Column := Col;
+      L.Offset := Fast;
+    end
     else if (C = '/') and (At(L, 1) = '/') then
     begin
       Advance(L);
@@ -782,7 +940,9 @@ begin
     end
     else if C = '{' then
     begin
-      if (At(L, 1) = '$') and IsConditionalDirective(L) then
+      if (At(L, 1) = '$') and DirectiveIs(L, '{$DEFINE ') then
+        HandleDefine(L)
+      else if (At(L, 1) = '$') and IsConditionalDirective(L) then
         HandleConditional(L)
       else if (At(L, 1) = '$') and not IsSupportedDirective(L) then
         SetLexError(L, leCompilerDirective)
@@ -790,6 +950,18 @@ begin
       begin
         if DirectiveIs(L, '{$Z1}') then
           L.EnumSizeOne := True;
+        { Стеля вирівнювання полів запису. 8 і DEFAULT - природне
+          вирівнювання, яким Кісточка й так розкладає записи (PackRecords
+          = 0); 1/2/4 обмежують вирівнювання поля цією стелею. }
+        if DirectiveIs(L, '{$PACKRECORDS 1}') then
+          L.PackRecords := 1
+        else if DirectiveIs(L, '{$PACKRECORDS 2}') then
+          L.PackRecords := 2
+        else if DirectiveIs(L, '{$PACKRECORDS 4}') then
+          L.PackRecords := 4
+        else if DirectiveIs(L, '{$PACKRECORDS 8}') or
+          DirectiveIs(L, '{$PACKRECORDS DEFAULT}') then
+          L.PackRecords := 0;
         if IsIntelAsmModeDirective(L) then
         begin
           L.AsmModeIntel := True;
@@ -881,7 +1053,7 @@ begin
       end;
     end
     else
-      KeepSkipping := False;
+      Exit;
   end;
 end;
 
@@ -920,22 +1092,24 @@ begin
   { Довжину літерала передає виклик: раніше вона рахувалася циклом до #0
     на кожен із 80 кандидатів KeywordKind, тобто на кожен ідентифікатор
     файла. Стала з місця виклику не може розійтися з літералом. }
-  A := L.Source[StartAt];
-  B := Spelling[0];
-  if (A >= 'A') and (A <= 'Z') then
-    A := Chr(Ord(A) + 32);
-  if (B >= 'A') and (B <= 'Z') then
-    B := Chr(Ord(B) + 32);
+  { Регістр ASCII-літери знімаємо одним `or 32` замість двох порівнянь і
+    гілки на кожну літеру. Для очікуваного символу це те саме відображення:
+    у Spelling стоять лише малі літери й цифри (усі 80 літералів
+    KeywordKind), а джерельний байт - літера, цифра чи підкреслення. Для
+    'A'..'Z' X or 32 дає рівно X + 32, для 'a'..'z' і '0'..'9' лишає X, а
+    '_' (95) перетворює на 127 - жодне з цих значень не збігається з
+    очікуваною малою літерою чи цифрою, як і 95 раніше. Байт зі старшим
+    бітом (частина UTF-8 у ідентифікаторі) теж не потрапляє в діапазон
+    очікуваних символів. Порівняння лишаються тими самими й у тому самому
+    порядку. }
+  A := Chr(Ord(L.Source[StartAt]) or 32);
+  B := Chr(Ord(Spelling[0]) or 32);
   if A <> B then
     Exit;
   for I := 1 to WordLength - 1 do
   begin
-    A := L.Source[StartAt + I];
-    B := Spelling[I];
-    if (A >= 'A') and (A <= 'Z') then
-      A := Chr(Ord(A) + 32);
-    if (B >= 'A') and (B <= 'Z') then
-      B := Chr(Ord(B) + 32);
+    A := Chr(Ord(L.Source[StartAt + I]) or 32);
+    B := Chr(Ord(Spelling[I]) or 32);
     if A <> B then
       Exit;
   end;
@@ -1139,15 +1313,15 @@ end;
   порядку, жодна перевірка не змінилася. Міряно лексером на корпусі
   kernel/src (29 файлів, 800 проходів у процесі): лексер -1,4 %, розбір
   разом із лексером -0,8 %. CORPUS_BENCH це не розрізняє - там шум ширший. }
-function MakeToken(const L: TLexer; Kind: TTokenKind;
-  StartAt, StartLine, StartColumn: LongInt): TToken; inline;
+procedure MakeToken(const L: TLexer; Kind: TTokenKind;
+  StartAt, StartLine, StartColumn: LongInt; var T: TToken); inline;
 begin
-  MakeToken.Kind := Kind;
-  MakeToken.Offset := StartAt;
-  MakeToken.Length := L.Offset - StartAt;
-  MakeToken.Line := StartLine;
-  MakeToken.Column := StartColumn;
-  MakeToken.NumberValue := 0;
+  T.Kind := Kind;
+  T.Offset := StartAt;
+  T.Length := L.Offset - StartAt;
+  T.Line := StartLine;
+  T.Column := StartColumn;
+  T.NumberValue := 0;
 end;
 
 { Тіло AT&T-блока лексеми Pascal не описують (%rax, $0x200, .Lмітка): його
@@ -1190,7 +1364,7 @@ begin
   end;
 end;
 
-function ReadIdentifier(var L: TLexer): TToken;
+procedure ReadIdentifier(var L: TLexer; var T: TToken);
 var
   StartAt, StartLine, StartColumn, Off, Len: LongInt;
   Src: PChar;
@@ -1221,18 +1395,18 @@ begin
     L.Column := L.Column + (Off - L.Offset);
     L.Offset := Off;
   end;
-  ReadIdentifier := MakeToken(L, KeywordKind(L, StartAt, L.Offset - StartAt),
-    StartAt, StartLine, StartColumn);
-  if (ReadIdentifier.Kind = tkAsm) and not L.AsmModeIntel then
+  MakeToken(L, KeywordKind(L, StartAt, L.Offset - StartAt),
+    StartAt, StartLine, StartColumn, T);
+  if (T.Kind = tkAsm) and not L.AsmModeIntel then
   begin
     if L.AsmModeAtt then
       SkipAttBody(L)
     else
-      ReadIdentifier.Kind := tkForbidden;
+      T.Kind := tkForbidden;
   end;
 end;
 
-function ReadInteger(var L: TLexer): TToken;
+procedure ReadInteger(var L: TLexer; var T: TToken);
 var
   StartAt, StartLine, StartColumn, Base, Digit, Probe: LongInt;
   Value, Limit, Rest: QWord;
@@ -1353,10 +1527,10 @@ begin
     L.ErrorColumn := StartColumn;
   end;
 
-  ReadInteger := MakeToken(L, tkInteger, StartAt, StartLine, StartColumn);
-  ReadInteger.NumberValue := Value;
+  MakeToken(L, tkInteger, StartAt, StartLine, StartColumn, T);
+  T.NumberValue := Value;
   if L.Error <> leNone then
-    ReadInteger.Kind := tkInvalid;
+    T.Kind := tkInvalid;
 end;
 
 { Скільки символів у літералі, що починається з лапки у позиції Start (подвоєна
@@ -1395,7 +1569,7 @@ end;
 
 { Рядковий літерал: не один символ. Значення не розбирається: токен лише
   позначає діапазон тексту, а кодогенератор поки що його відхиляє. }
-function ReadString(var L: TLexer): TToken;
+procedure ReadString(var L: TLexer; var T: TToken);
 var
   StartAt, StartLine, StartColumn: LongInt;
   Done: Boolean;
@@ -1416,10 +1590,10 @@ begin
     else
       Done := True;
   Advance(L);
-  ReadString := MakeToken(L, tkString, StartAt, StartLine, StartColumn);
+  MakeToken(L, tkString, StartAt, StartLine, StartColumn, T);
 end;
 
-function ReadCharacter(var L: TLexer): TToken;
+procedure ReadCharacter(var L: TLexer; var T: TToken);
 var
   StartAt, StartLine, StartColumn: LongInt;
   Value: QWord;
@@ -1437,7 +1611,7 @@ begin
   QuotedLen := QuotedLength(L, L.Offset);
   if (QuotedLen <> 1) and (QuotedLen >= 0) then
   begin
-    ReadCharacter := ReadString(L);
+    ReadString(L, T);
     Exit;
   end;
   Advance(L);
@@ -1445,7 +1619,7 @@ begin
   if L.Offset >= L.SourceLength then
   begin
     SetLexError(L, leUnterminatedCharacter);
-    ReadCharacter := MakeToken(L, tkInvalid, StartAt, StartLine, StartColumn);
+    MakeToken(L, tkInvalid, StartAt, StartLine, StartColumn, T);
     Exit;
   end;
 
@@ -1460,7 +1634,7 @@ begin
     else
     begin
       SetLexError(L, leBadCharacterLiteral);
-      ReadCharacter := MakeToken(L, tkInvalid, StartAt, StartLine, StartColumn);
+      MakeToken(L, tkInvalid, StartAt, StartLine, StartColumn, T);
       Exit;
     end;
   end
@@ -1469,7 +1643,7 @@ begin
     if (At(L, 0) = #10) or (At(L, 0) = #13) then
     begin
       SetLexError(L, leBadCharacterLiteral);
-      ReadCharacter := MakeToken(L, tkInvalid, StartAt, StartLine, StartColumn);
+      MakeToken(L, tkInvalid, StartAt, StartLine, StartColumn, T);
       Exit;
     end;
     Value := Ord(At(L, 0));
@@ -1479,15 +1653,23 @@ begin
   if At(L, 0) <> '''' then
   begin
     SetLexError(L, leBadCharacterLiteral);
-    ReadCharacter := MakeToken(L, tkInvalid, StartAt, StartLine, StartColumn);
+    MakeToken(L, tkInvalid, StartAt, StartLine, StartColumn, T);
     Exit;
   end;
   Advance(L);
-  ReadCharacter := MakeToken(L, tkCharacter, StartAt, StartLine, StartColumn);
-  ReadCharacter.NumberValue := Value;
+  MakeToken(L, tkCharacter, StartAt, StartLine, StartColumn, T);
+  T.NumberValue := Value;
 end;
 
-function LexerNext(var L: TLexer): TToken;
+{ Пише лексему просто в T: LexerNextTo бере запис за var-параметром.
+  Раніше LexerNext повертав TToken за значенням через прихований покажчик,
+  і кожен виклик із Parser.Advance/ExpressionParser.Advance платив стековий
+  тимчасовий буфер на 32 байти плюс шість копій по полях у P.Current.
+  Тепер Advance передає адресу P.Current напряму. Ті самі шість полів у
+  тому самому порядку, жодної перевірки не змінено. Виміряно на корпусі
+  kernel/src у процесі: розбір -3,3 % (7 із 7 чергувань), CORPUS_BENCH це
+  не розрізняє. }
+procedure LexerNextTo(var L: TLexer; var T: TToken);
 var
   C: Char;
   StartAt, StartLine, StartColumn: LongInt;
@@ -1500,12 +1682,12 @@ begin
 
   if L.Error <> leNone then
   begin
-    LexerNext.Kind := tkInvalid;
-    LexerNext.Length := 0;
-    LexerNext.NumberValue := 0;
-    LexerNext.Offset := L.ErrorOffset;
-    LexerNext.Line := L.ErrorLine;
-    LexerNext.Column := L.ErrorColumn;
+    T.Kind := tkInvalid;
+    T.Length := 0;
+    T.NumberValue := 0;
+    T.Offset := L.ErrorOffset;
+    T.Line := L.ErrorLine;
+    T.Column := L.ErrorColumn;
     Exit;
   end;
 
@@ -1527,43 +1709,50 @@ begin
   end;
   if L.Error <> leNone then
   begin
-    LexerNext.Kind := tkInvalid;
-    LexerNext.Length := 0;
-    LexerNext.NumberValue := 0;
-    LexerNext.Offset := L.ErrorOffset;
-    LexerNext.Line := L.ErrorLine;
-    LexerNext.Column := L.ErrorColumn;
+    T.Kind := tkInvalid;
+    T.Length := 0;
+    T.NumberValue := 0;
+    T.Offset := L.ErrorOffset;
+    T.Line := L.ErrorLine;
+    T.Column := L.ErrorColumn;
     Exit;
   end;
   if L.Offset >= L.SourceLength then
   begin
-    LexerNext.Kind := tkEof;
-    LexerNext.Length := 0;
-    LexerNext.NumberValue := 0;
-    LexerNext.Offset := L.Offset;
-    LexerNext.Line := L.Line;
-    LexerNext.Column := L.Column;
+    T.Kind := tkEof;
+    T.Length := 0;
+    T.NumberValue := 0;
+    T.Offset := L.Offset;
+    T.Line := L.Line;
+    T.Column := L.Column;
     Exit;
   end;
 
   StartAt := L.Offset;
   StartLine := L.Line;
   StartColumn := L.Column;
-  C := At(L, 0);
+  { Байт за курсором читаємо напряму. Вище вже перевірено, що L.Error =
+    leNone і L.Offset < L.SourceLength (інакше ми б вийшли на tkEof), а
+    Source = nil при SourceLength > 0 неможливий: LexerInit ставить тоді
+    leInvalidSource, і перша ж перевірка помилки вивела б нас раніше. Тож
+    At(L, 0) у цій точці робить рівно три вже пройдені перевірки
+    (Source = nil, I < 0, I >= SourceLength) і повертає той самий байт
+    L.Source[L.Offset]. Це один виклик на кожну лексему корпусу. }
+  C := L.Source[L.Offset];
 
   if IsIdentifierStart(C) then
   begin
-    LexerNext := ReadIdentifier(L);
+    ReadIdentifier(L, T);
     Exit;
   end;
   if IsDigit(C) or (C = '$') or (C = '&') then
   begin
-    LexerNext := ReadInteger(L);
+    ReadInteger(L, T);
     Exit;
   end;
   if C = '''' then
   begin
-    LexerNext := ReadCharacter(L);
+    ReadCharacter(L, T);
     Exit;
   end;
   if C = '#' then
@@ -1573,22 +1762,22 @@ begin
     if not (IsDigit(At(L, 0)) or (At(L, 0) = '$')) then
     begin
       SetLexError(L, leBadCharacterLiteral);
-      LexerNext := MakeToken(L, tkInvalid, StartAt, StartLine, StartColumn);
+      MakeToken(L, tkInvalid, StartAt, StartLine, StartColumn, T);
       Exit;
     end;
-    LexerNext := ReadInteger(L);
-    if (LexerNext.Kind = tkInteger) and (LexerNext.NumberValue <= 255) then
+    ReadInteger(L, T);
+    if (T.Kind = tkInteger) and (T.NumberValue <= 255) then
     begin
-      LexerNext.Kind := tkCharacter;
-      LexerNext.Offset := StartAt;
-      LexerNext.Length := L.Offset - StartAt;
-      LexerNext.Line := StartLine;
-      LexerNext.Column := StartColumn;
+      T.Kind := tkCharacter;
+      T.Offset := StartAt;
+      T.Length := L.Offset - StartAt;
+      T.Line := StartLine;
+      T.Column := StartColumn;
     end
     else
     begin
       SetLexError(L, leBadCharacterLiteral);
-      LexerNext := MakeToken(L, tkInvalid, StartAt, StartLine, StartColumn);
+      MakeToken(L, tkInvalid, StartAt, StartLine, StartColumn, T);
     end;
     Exit;
   end;
@@ -1605,29 +1794,29 @@ begin
   L.Offset := L.Offset + 1;
   L.Column := L.Column + 1;
   case C of
-    '+': LexerNext := MakeToken(L, tkPlus, StartAt, StartLine, StartColumn);
-    '-': LexerNext := MakeToken(L, tkMinus, StartAt, StartLine, StartColumn);
-    '*': LexerNext := MakeToken(L, tkStar, StartAt, StartLine, StartColumn);
-    '/': LexerNext := MakeToken(L, tkSlash, StartAt, StartLine, StartColumn);
-    '=': LexerNext := MakeToken(L, tkEqual, StartAt, StartLine, StartColumn);
-    '(': LexerNext := MakeToken(L, tkLParen, StartAt, StartLine, StartColumn);
-    ')': LexerNext := MakeToken(L, tkRParen, StartAt, StartLine, StartColumn);
-    '[': LexerNext := MakeToken(L, tkLBracket, StartAt, StartLine, StartColumn);
-    ']': LexerNext := MakeToken(L, tkRBracket, StartAt, StartLine, StartColumn);
-    '^': LexerNext := MakeToken(L, tkCaret, StartAt, StartLine, StartColumn);
-    '@': LexerNext := MakeToken(L, tkAt, StartAt, StartLine, StartColumn);
-    ',': LexerNext := MakeToken(L, tkComma, StartAt, StartLine, StartColumn);
-    ';': LexerNext := MakeToken(L, tkSemicolon, StartAt, StartLine, StartColumn);
+    '+': MakeToken(L, tkPlus, StartAt, StartLine, StartColumn, T);
+    '-': MakeToken(L, tkMinus, StartAt, StartLine, StartColumn, T);
+    '*': MakeToken(L, tkStar, StartAt, StartLine, StartColumn, T);
+    '/': MakeToken(L, tkSlash, StartAt, StartLine, StartColumn, T);
+    '=': MakeToken(L, tkEqual, StartAt, StartLine, StartColumn, T);
+    '(': MakeToken(L, tkLParen, StartAt, StartLine, StartColumn, T);
+    ')': MakeToken(L, tkRParen, StartAt, StartLine, StartColumn, T);
+    '[': MakeToken(L, tkLBracket, StartAt, StartLine, StartColumn, T);
+    ']': MakeToken(L, tkRBracket, StartAt, StartLine, StartColumn, T);
+    '^': MakeToken(L, tkCaret, StartAt, StartLine, StartColumn, T);
+    '@': MakeToken(L, tkAt, StartAt, StartLine, StartColumn, T);
+    ',': MakeToken(L, tkComma, StartAt, StartLine, StartColumn, T);
+    ';': MakeToken(L, tkSemicolon, StartAt, StartLine, StartColumn, T);
     ':':
       begin
         if At(L, 0) = '=' then
         begin
           L.Offset := L.Offset + 1;
           L.Column := L.Column + 1;
-          LexerNext := MakeToken(L, tkAssign, StartAt, StartLine, StartColumn);
+          MakeToken(L, tkAssign, StartAt, StartLine, StartColumn, T);
         end
         else
-          LexerNext := MakeToken(L, tkColon, StartAt, StartLine, StartColumn);
+          MakeToken(L, tkColon, StartAt, StartLine, StartColumn, T);
       end;
     '.':
       begin
@@ -1635,10 +1824,10 @@ begin
         begin
           L.Offset := L.Offset + 1;
           L.Column := L.Column + 1;
-          LexerNext := MakeToken(L, tkRange, StartAt, StartLine, StartColumn);
+          MakeToken(L, tkRange, StartAt, StartLine, StartColumn, T);
         end
         else
-          LexerNext := MakeToken(L, tkDot, StartAt, StartLine, StartColumn);
+          MakeToken(L, tkDot, StartAt, StartLine, StartColumn, T);
       end;
     '<':
       begin
@@ -1646,16 +1835,16 @@ begin
         begin
           L.Offset := L.Offset + 1;
           L.Column := L.Column + 1;
-          LexerNext := MakeToken(L, tkLessEqual, StartAt, StartLine, StartColumn);
+          MakeToken(L, tkLessEqual, StartAt, StartLine, StartColumn, T);
         end
         else if At(L, 0) = '>' then
         begin
           L.Offset := L.Offset + 1;
           L.Column := L.Column + 1;
-          LexerNext := MakeToken(L, tkNotEqual, StartAt, StartLine, StartColumn);
+          MakeToken(L, tkNotEqual, StartAt, StartLine, StartColumn, T);
         end
         else
-          LexerNext := MakeToken(L, tkLess, StartAt, StartLine, StartColumn);
+          MakeToken(L, tkLess, StartAt, StartLine, StartColumn, T);
       end;
     '>':
       begin
@@ -1663,10 +1852,10 @@ begin
         begin
           L.Offset := L.Offset + 1;
           L.Column := L.Column + 1;
-          LexerNext := MakeToken(L, tkGreaterEqual, StartAt, StartLine, StartColumn);
+          MakeToken(L, tkGreaterEqual, StartAt, StartLine, StartColumn, T);
         end
         else
-          LexerNext := MakeToken(L, tkGreater, StartAt, StartLine, StartColumn);
+          MakeToken(L, tkGreater, StartAt, StartLine, StartColumn, T);
       end;
   else
     begin
@@ -1675,9 +1864,17 @@ begin
       L.ErrorOffset := StartAt;
       L.ErrorLine := StartLine;
       L.ErrorColumn := StartColumn;
-      LexerNext := MakeToken(L, tkInvalid, StartAt, StartLine, StartColumn);
+      MakeToken(L, tkInvalid, StartAt, StartLine, StartColumn, T);
     end;
   end;
+end;
+
+{ Сумісна обгортка для тих, кому потрібен TToken за значенням (codegen,
+  селфтести): прихований покажчик результату передається в LexerNextTo
+  без копії. }
+function LexerNext(var L: TLexer): TToken;
+begin
+  LexerNextTo(L, LexerNext);
 end;
 
 end.

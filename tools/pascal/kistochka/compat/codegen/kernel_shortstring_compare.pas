@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { Порівняння рядків у підмножині: = <> < <= > >= над ShortString.
 
-  Стіна самозбірки: `kistochka_koi8u_literals.pas` і `kistochka_kernel_report.pas`
+  Стіна самозбірки: `kistochka_kernel_report.pas` і `kistochka_kernel_report.pas`
   порівнюють рядки (`Text = ''`, `SR.Name = '.'`, `Raw = '-'`, `Name <> ''`),
   а Кісточка відмовляла ceTypeMismatch: літерал у ній - адреса з пулу (PChar),
   змінна - адреса ShortString-блока, тож `=` порівнював би вказівники, а не

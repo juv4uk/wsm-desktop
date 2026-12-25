@@ -136,23 +136,15 @@ begin
 end;
 
 procedure Advance(var P: TParser);
-var
-  Tmp: TToken;
 begin
   if P.Failed then
     Exit;
-  { Присвоєння запису цілком FPC згортає в rep movsq на 32 байти, і
-    початкові такти rep коштують дорожче за самі чотири переноси: це
-    найгарячіше місце розбору (40,8 % семплів за gprof). Поля TToken —
-    прості LongInt і QWord без керованих типів, тож поштучне присвоєння
-    дає ті самі байти в P.Current без rep. }
-  Tmp := LexerNext(P.Lexer);
-  P.Current.Kind := Tmp.Kind;
-  P.Current.Offset := Tmp.Offset;
-  P.Current.Length := Tmp.Length;
-  P.Current.Line := Tmp.Line;
-  P.Current.Column := Tmp.Column;
-  P.Current.NumberValue := Tmp.NumberValue;
+  { Лексер пише лексему просто в P.Current: LexerNextTo бере TToken за
+    var-параметром. Раніше LexerNext повертав запис за значенням у
+    стековий тимчасовий буфер, а сюди йшли шість копій по полях (або
+    rep movsq, якщо присвоїти запис цілком). Ті самі шість полів у тому
+    самому порядку, жодної перевірки не змінено. }
+  LexerNextTo(P.Lexer, P.Current);
   if P.Current.Kind = tkInvalid then
     SetFailure(P, peLexical)
   else if P.Current.Kind = tkForbidden then
@@ -396,6 +388,14 @@ begin
   if (NodeKind = akEnumerationType) and (P.Ast <> nil) and
      (NodeId <> KISTOCHKA_AST_NO_NODE) then
     P.Ast^.Nodes[NodeId].Value := Ord(P.Lexer.EnumSizeOne);
+  { Стеля вирівнювання запису: 0 - природне (як $PACKRECORDS 8/DEFAULT),
+    1/2/4 - з активної директиви. `packed record` - це завжди 1. }
+  if (NodeKind = akRecordType) and (P.Ast <> nil) and
+     (NodeId <> KISTOCHKA_AST_NO_NODE) then
+    P.Ast^.Nodes[NodeId].Value := P.Lexer.PackRecords;
+  if IsPacked and (P.Ast <> nil) and
+     (NodeId <> KISTOCHKA_AST_NO_NODE) then
+    P.Ast^.Nodes[NodeId].Value := 1;
   if IsPacked and (P.Ast <> nil) and
      (NodeId <> KISTOCHKA_AST_NO_NODE) then
   begin
@@ -784,7 +784,12 @@ begin
     AsmTokenIsWord(P, P.Current, 'xgetbv') or
     AsmTokenIsWord(P, P.Current, 'rdtsc') or
     AsmTokenIsWord(P, P.Current, 'rdtscp') or
-    AsmTokenIsWord(P, P.Current, 'syscall');
+    AsmTokenIsWord(P, P.Current, 'syscall') or
+    AsmTokenIsWord(P, P.Current, 'rdmsr') or
+    AsmTokenIsWord(P, P.Current, 'wrmsr') or
+    AsmTokenIsWord(P, P.Current, 'vmlaunch') or
+    AsmTokenIsWord(P, P.Current, 'vmresume') or
+    AsmTokenIsWord(P, P.Current, 'vmxoff');
 end;
 
 { Пам'ятевий операнд Intel: [rax], [rip + Символ], [rbx + 8]. Лише розбір:
@@ -795,7 +800,7 @@ begin
   while not P.Failed and (P.Current.Kind <> tkRBracket) do
   begin
     if (P.Current.Line = Line) and
-       (P.Current.Kind in [tkIdentifier, tkInteger, tkPlus, tkMinus, tkStar]) then
+       (P.Current.Kind in [tkIdentifier, tkInteger, tkPlus, tkMinus, tkStar, tkAt]) then
       Advance(P)
     else
       SetFailure(P, peUnexpectedToken);
@@ -820,7 +825,10 @@ begin
     AsmTokenIsWord(P, P.Current, 'jge') or AsmTokenIsWord(P, P.Current, 'pushfq') or
     AsmTokenIsWord(P, P.Current, 'popfq') or AsmTokenIsWord(P, P.Current, 'shl') or
     AsmTokenIsWord(P, P.Current, 'shr') or AsmTokenIsWord(P, P.Current, 'not') or
-    AsmTokenIsWord(P, P.Current, 'neg') or AsmTokenIsWord(P, P.Current, 'nop');
+    AsmTokenIsWord(P, P.Current, 'neg') or AsmTokenIsWord(P, P.Current, 'nop') or
+    AsmTokenIsWord(P, P.Current, 'ltr') or AsmTokenIsWord(P, P.Current, 'seta') or
+    AsmTokenIsWord(P, P.Current, 'vmxon') or AsmTokenIsWord(P, P.Current, 'vmclear') or
+    AsmTokenIsWord(P, P.Current, 'vmptrld');
 end;
 
 { Один Intel-операнд: [-]число/ім'я, @мітка, [пам'ять], qword ptr [пам'ять]. }
@@ -958,8 +966,22 @@ begin
         if not P.Failed then
           ParseAsmMemoryOperand(P, InstructionLine);
       end
+      else if AsmTokenIsWord(P, P.Current, 'db') then
+      begin
+        { Байти інструкції напряму: db $0F, $79, $FE }
+        repeat
+          Advance(P);
+          if (P.Current.Kind <> tkInteger) or (P.Current.Line <> InstructionLine) then
+            SetFailure(P, peUnexpectedToken)
+          else
+            Advance(P);
+        until P.Failed or (P.Current.Kind <> tkComma) or
+          (P.Current.Line <> InstructionLine);
+      end
       else if AsmTokenIsWord(P, P.Current, 'lidt') or
-              AsmTokenIsWord(P, P.Current, 'lgdt') then
+              AsmTokenIsWord(P, P.Current, 'lgdt') or
+              AsmTokenIsWord(P, P.Current, 'sidt') or
+              AsmTokenIsWord(P, P.Current, 'sgdt') then
       begin
         Advance(P);
         ParseAsmMemoryOperand(P, InstructionLine);
@@ -1104,7 +1126,29 @@ begin
       Advance(P);
       while not P.Failed and (P.Current.Kind <> tkRBracket) do
       begin
-        if (P.Current.Kind = tkIdentifier) or (P.Current.Kind = tkString) or
+        if AsmTokenIsWord(P, P.Current, 'alias') then
+        begin
+          { alias дає підпрограмі друге ім'я символом для лінкера, як
+            public name, але не замінює її власне ім'я виклику. }
+          Advance(P);
+          if P.Current.Kind = tkColon then
+            Advance(P);
+          if P.Current.Kind <> tkString then
+            SetFailure(P, peUnexpectedToken)
+          else
+          begin
+            if (P.Ast <> nil) and (NodeId <> KISTOCHKA_AST_NO_NODE) then
+            begin
+              P.Ast^.Nodes[NodeId].Value :=
+                P.Ast^.Nodes[NodeId].Value or KISTOCHKA_ROUTINE_PUBLIC_NAME or
+                KISTOCHKA_ROUTINE_ALIAS;
+              P.Ast^.Nodes[NodeId].ExportNameOffset := P.Current.Offset;
+              P.Ast^.Nodes[NodeId].ExportNameLength := P.Current.Length;
+            end;
+            Advance(P);
+          end;
+        end
+        else if (P.Current.Kind = tkIdentifier) or (P.Current.Kind = tkString) or
            (P.Current.Kind = tkComma) or (P.Current.Kind = tkColon) then
           Advance(P)
         else
@@ -1136,7 +1180,19 @@ begin
       if AsmTokenIsWord(P, P.Current, 'name') then
       begin
         Advance(P);
-        Expect(P, tkString);
+        if P.Current.Kind <> tkString then
+          SetFailure(P, peUnexpectedToken)
+        else
+        begin
+          { Той самий span, що й у public name: кодогенератор звіряє
+            символ, бо зовнішніх символів власний образ не лінкує. }
+          if (P.Ast <> nil) and (NodeId <> KISTOCHKA_AST_NO_NODE) then
+          begin
+            P.Ast^.Nodes[NodeId].ExportNameOffset := P.Current.Offset;
+            P.Ast^.Nodes[NodeId].ExportNameLength := P.Current.Length;
+          end;
+          Advance(P);
+        end;
       end;
       Expect(P, tkSemicolon);
       Continue;
@@ -1802,13 +1858,20 @@ begin
   Expect(P, tkImplementation);
   ParseUses(P);
   ParseDeclarations(P, True);
-  { initialization / finalization: послідовності операторів; кодогенератор поки
-    відмовляє для модулів із такими секціями. }
+  { initialization / finalization: послідовності операторів; Value вузла
+    каже, яка саме секція (KISTOCHKA_SECTION_*), щоб кодогенератор розрізнив. }
   while not P.Failed and
     (AsmTokenIsWord(P, P.Current, 'initialization') or
      AsmTokenIsWord(P, P.Current, 'finalization')) do
   begin
     AstEnter(P, akCompoundStatement, SectionId, SectionParent);
+    if (P.Ast <> nil) and (SectionId <> KISTOCHKA_AST_NO_NODE) then
+    begin
+      if AsmTokenIsWord(P, P.Current, 'initialization') then
+        P.Ast^.Nodes[SectionId].Value := KISTOCHKA_SECTION_INITIALIZATION
+      else
+        P.Ast^.Nodes[SectionId].Value := KISTOCHKA_SECTION_FINALIZATION;
+    end;
     Advance(P);
     while not P.Failed and (P.Current.Kind <> tkEnd) and
       not AsmTokenIsWord(P, P.Current, 'finalization') do
@@ -1917,18 +1980,29 @@ begin
     Advance(P);
     if Accept(P, tkLBracket) then
     begin
-      if (P.Current.Kind <> tkInteger) or
-         (P.Current.NumberValue < 1) or (P.Current.NumberValue > 255) then
-        SetFailure(P, peExpectedType)
+      if P.Current.Kind = tkInteger then
+      begin
+        if (P.Current.NumberValue < 1) or (P.Current.NumberValue > 255) then
+          SetFailure(P, peExpectedType)
+        else
+        begin
+          if (P.Ast <> nil) and (NodeId <> KISTOCHKA_AST_NO_NODE) then
+            P.Ast^.Nodes[NodeId].Value := P.Current.NumberValue;
+          Advance(P);
+          if P.Current.Kind <> tkRBracket then
+            SetFailure(P, peUnexpectedToken)
+          else
+            Advance(P);
+        end;
+      end
       else
       begin
-        if (P.Ast <> nil) and (NodeId <> KISTOCHKA_AST_NO_NODE) then
-          P.Ast^.Nodes[NodeId].Value := P.Current.NumberValue;
-        Advance(P);
-        if P.Current.Kind <> tkRBracket then
-          SetFailure(P, peUnexpectedToken)
-        else
-          Advance(P);
+        { `string[<стала>]`: довжина приходить виразом, а не літералом. Вираз
+          лишається дочірнім вузлом типу, а межу 1..255 перевіряє
+          кодогенератор, коли обчислить сталу. }
+        ParseExpression(P);
+        if not P.Failed then
+          Expect(P, tkRBracket);
       end;
     end;
   end

@@ -109,6 +109,9 @@ jobs:
       - name: fpc-diagnostics-selftest
         run: make -C tools/pascal fpc-diagnostics-selftest
 
+      - name: vyshnia-mcp-selftest
+        run: make -C tools/pascal vyshnia-mcp-selftest
+
       - name: wasi-files-selftest
         run: make -C tools/pascal wasi-files-selftest
 
@@ -151,9 +154,6 @@ jobs:
       - name: Перевірити ресурсний пакет «Вишнева»
         run: make -C tools/pascal wsm-gen-vyshneva-theme-selftest
 
-      - name: Профіль текстового подання (типовий KOI8-U, #2506)
-        run: make -C tools/pascal text-profile-selftest
-
       - name: Latunka self-test (FPC 3.3.1)
         run: make -C tools/pascal latunka-selftest
 
@@ -192,40 +192,6 @@ jobs:
 
       - name: Profile slug self-test
         run: make -C tools/pascal profile-slug-selftest
-
-      # Три KOI8-U-цілі лежали в боргу tests/make-selftest-unwired.txt з причиною
-      # «острів має власні воркфлоу». Перевірено локально пінованим FPC 3.3.1:
-      # koi8_u_selftest — 256 розбіжностей 0 плюс коло KOI8-U -> UTF-8 -> KOI8-U,
-      # koi8u-iconv — 5 перевірок проти незалежної реалізації glibc iconv.
-      # Обидві проходять; тепер це доказ, а не текст. Третя, koi8u-selftest,
-      # кроку не отримує: той самий koi8u_selftest.pas уже збирається й біжить
-      # усередині kistochka-selftest (tools/pascal/Makefile:668), тож дублювати
-      # прогін немає сенсу — замість цього виправлено причину в реєстрі боргу.
-      # (сторож: tests/make-selftest-executed.sh)
-      #
-      # mkdir тут не для краси: ціль koi8-u-selftest пише в ../../build/fpc, але
-      # сама цю теку не створює (інші цілі, як narinfo-tool, створюють). Крок
-      # стоїть вище за «compile all programs», який теж робить mkdir, тож без
-      # цього рядка він падав би на «Path ../../build/fpc/ does not exist».
-      - name: KOI8-U table self-test and round trip
-        run: |
-          mkdir -p build/fpc
-          make -C tools/pascal koi8-u-selftest
-
-      - name: KOI8-U iconv self-test against glibc
-        run: |
-          set -o pipefail
-          log=${RUNNER_TEMP:-/tmp}/koi8u-iconv.log
-          # Самотест друкує SKIP і виходить з 0, якщо немає зібраного двійника
-          # або glibc iconv. Для CI це тихий зелений: крок мусить відрізняти
-          # «перевірено» від «пропущено», інакше доказу немає.
-          make -C tools/pascal koi8u-iconv-selftest 2>&1 | tee "$log"
-          if grep -q 'SKIP' "$log"; then
-            echo "::error::iconv самотест пропущено, а не виконано"; exit 1
-          fi
-          if ! grep -q 'перевірок' "$log"; then
-            echo "::error::iconv самотест не надрукував вердикт"; exit 1
-          fi
 
       - name: Komora format types self-test (ADR 0044)
         run: make -C tools/pascal wsm-komora-types-selftest
@@ -295,28 +261,6 @@ jobs:
       - name: Build every program
         run: |
           set -euo pipefail
-          # Джерела дерева - UTF-8 ({$CODEPAGE UTF8}). Директиву {$CODEPAGE 21866}
-          # мають лише острови (клітинкова сітка, слоти CP437 у драйвері fp,
-          # розкладка клавіатури, межа протоколу). FPC шукає карту CP21866 у
-          # поточному каталозі, тому кладемо її поруч із збіркою - інакше будь-який
-          # файл острова падає з «Unknown codepage». Файл у .gitignore.
-          # -dWSM_CODEPAGE_KOI8U тут більше немає: умовних директив
-          # {$IFDEF WSM_CODEPAGE_KOI8U} у дереві не лишилося, тож він нічого не вмикав.
-          fpc_real=${FPC_KOI8U_REAL:-}
-          if [ -z "$fpc_real" ] || [ ! -x "$fpc_real" ]; then
-            echo "::error::FPC_KOI8U_REAL must identify the pinned compiler"
-            exit 1
-          fi
-          fpc_prefix=$(dirname "$(dirname "$fpc_real")")
-          codepage_map="$fpc_prefix/21866.txt"
-          if [ ! -f "$codepage_map" ]; then
-            codepage_map="$fpc_prefix/bin/21866.txt"
-          fi
-          if [ ! -f "$codepage_map" ]; then
-            echo "::error::FPC CP21866 map not found under $fpc_prefix"
-            exit 1
-          fi
-          cp "$codepage_map" 21866.txt
           # Програма — це файл із ключовим словом `program', а не файл із
           # певним розширенням. Попередня версія шукала лише *.lpr, тоді як у
           # дереві п'ять *.pas — і крок друкував «No Pascal programs in the
@@ -421,6 +365,15 @@ jobs:
       - name: K2 тотожні таблиці сторінок ядра, самотест
         run: build/fpc/wsm_paging_selftest
 
+      - name: Гіпервізор, журнал виходів гостя
+        run: build/fpc/wsm_vmx_journal_selftest
+
+      - name: Гіпервізор, таблиці EPT
+        run: build/fpc/wsm_ept_selftest
+
+      - name: HECI, запит версії Intel ME проти підставного ME
+        run: build/fpc/wsm_heci_selftest
+
       - name: Fetch checksum-pinned FPC x86_64-embedded
         env:
           FPC_ARCHIVE_URL: https://github.com/juv4uk/wsm-desktop/releases/download/fpc-embedded-3.3.1-22746-gd180d7182c/fpc-3.3.1-22746-gd180d7182c.x86_64-embedded.built.on.x86_64-linux.tar.gz
@@ -458,6 +411,20 @@ jobs:
           test -s build/fpc-system/kernel/wsm-k0-uefi.img
           sha256sum -c build/fpc-system/SHA256SUMS
           echo "FPC_SOURCE_COMMIT=$FPC_SOURCE_COMMIT" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Гіпервізор поза типовою збіркою; з ним запускає порожнього гостя
+        run: |
+          set -euo pipefail
+          # Типовий образ не містить модуля VMX.
+          if grep -aq 'WSM-VMX' build/fpc-system/kernel/wsm-k0-uefi.img; then
+            echo "::error::гіпервізор потрапив у типову збірку"; exit 1
+          fi
+          WSM_HYPERVISOR=1 bash kernel/build-uefi-image.sh "$RUNNER_TEMP/vmx-image"
+          scripts/apt-drop-microsoft.sh
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ovmf qemu-system-x86
+          if [ -e /dev/kvm ]; then sudo chmod 666 /dev/kvm; fi
+          bash kernel/qemu-vmx.sh "$RUNNER_TEMP/vmx-image/wsm-k0-uefi.img" "$RUNNER_TEMP/vmx-evidence"
 
       - name: Compile the shared UI dependency boundary for x86_64-embedded
         run: |
@@ -525,6 +492,23 @@ jobs:
           export SOURCE_COMMIT SOURCE_DATE_EPOCH FPC_VERSION
           bash -n kernel/run-qemu.sh scripts/build-fpc-iso.sh
           bash scripts/build-fpc-iso.sh kernel/out build/fpc-iso
+
+      - name: Образи для флешки (звичайний і пробний USB)
+        run: |
+          set -euo pipefail
+          # ISO не має таблиці розділів і на флешку напряму не пишеться. Звичайний
+          # образ тут той самий, що всередині ISO; пробний збирається поряд, щоб
+          # не зачепити вже зібраний kernel/out.
+          WSM_USB_PHYSICAL=1 bash kernel/build-uefi-image.sh "$RUNNER_TEMP/usb-trial-image"
+          cp kernel/out/wsm-k0-uefi.img build/fpc-iso/wsm-uefi-stick.img
+          cp "$RUNNER_TEMP/usb-trial-image/wsm-k0-uefi.img" build/fpc-iso/wsm-uefi-stick-usb-trial.img
+          grep -aq 'USB TRIAL: press U' build/fpc-iso/wsm-uefi-stick-usb-trial.img || {
+            echo "::error::пробний образ не містить запиту USB"; exit 1
+          }
+          if grep -aq 'USB TRIAL: press U' build/fpc-iso/wsm-uefi-stick.img; then
+            echo "::error::пробний драйвер потрапив у звичайний образ"; exit 1
+          fi
+          (cd build/fpc-iso && sha256sum wsm-uefi-stick.img wsm-uefi-stick-usb-trial.img > STICK-SHA256SUMS)
 
       - name: Upload ISO package for independent QEMU acceptance
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
@@ -622,6 +606,12 @@ jobs:
       - name: K6 текст про диск для вікна «Система», самотест
         run: build/fpc/wsm_block_info_selftest
 
+      - name: Розбір SMBIOS (плата, BIOS, пам'ять), самотест
+        run: build/fpc/wsm_smbios_selftest
+
+      - name: Залізо для вікна «Залізо», самотест
+        run: build/fpc/wsm_hwinfo_selftest
+
       - name: K6 реєстр дисків для вікна «Диски», самотест
         run: build/fpc/wsm_disk_list_selftest
 
@@ -651,6 +641,9 @@ jobs:
 
       - name: Читання RSDP зі структури завантажувача, самотест
         run: build/fpc/wsm_bootinfo_selftest
+
+      - name: Рідна роздільність з EDID, самотест
+        run: build/fpc/wsm_edid_selftest
 
       - name: Адреса конфігураційного простору PCI, самотест
         run: build/fpc/wsm_pci_selftest
@@ -868,7 +861,7 @@ jobs:
   k6-virtio-blk:
     name: K6 VirtIO-blk, AHCI і NVMe у QEMU (OVMF + TCG, тимчасові диски)
     needs: build
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 20
     steps:
       - name: Checkout the exact workflow source revision
@@ -900,6 +893,14 @@ jobs:
             -o Dir::Etc::sourceparts="-"
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends ovmf qemu-system-x86 socat
+          qemu_package_version="$(dpkg-query -W -f='${Version}' qemu-system-x86)"
+          printf 'QEMU package version: %s\n' "$qemu_package_version"
+          # QEMU 10.0.13 includes nvme_sq_cancel_inflight: reset drains in-flight
+          # NVMe commands before freeing the submission queue. QEMU 8.2.2 does not.
+          if ! dpkg --compare-versions "$qemu_package_version" ge '1:10.0.13'; then
+            printf 'K6 requires QEMU >= 10.0.13 for safe NVMe controller reset; found %s\n' "$qemu_package_version" >&2
+            exit 1
+          fi
           qemu-system-x86_64 --version | head -n 1
 
       - name: Boot the kernel with temporary VirtIO disks and check the markers
@@ -993,7 +994,16 @@ jobs:
           retention-days: 14
           if-no-files-found: warn
 
+      - name: Download the stick images built by this workflow run
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: wsm-fpc-iso-${{ github.run_id }}
+          path: ${{ runner.temp }}/stick
+
       - name: Type and move over USB (xHCI) and check the markers
+        env:
+          # Пробний образ, який піде в чернетку релізу, проходить ще два сценарії.
+          USB_TRIAL_IMAGE: ${{ runner.temp }}/stick/wsm-uefi-stick-usb-trial.img
         run: |
           set -euo pipefail
           image="$RUNNER_TEMP/power-kernel/wsm-k0-uefi.img"

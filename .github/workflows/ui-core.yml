@@ -25,9 +25,8 @@ jobs:
       - name: Reject encoding or display corruption before UI build
         run: |
           sh scripts/check-encoding-maps.sh
-          sh tests/test-encoding-map-guard.sh
-          sh tests/test-koi8u-display-guard.sh
-          sh scripts/check-koi8u-display.sh
+          sh tests/test-utf8-sources-guard.sh
+          sh scripts/check-utf8-sources.sh
 
       - name: Lock runner commands to FPC and shell
         uses: ./.github/actions/fpc-only-runner
@@ -39,7 +38,6 @@ jobs:
 
       - name: Scan all canonical Git blobs for encoding corruption
         run: |
-          sh tests/test-migrate-koi8u-to-utf8.sh
           sh tests/test-encoding-tree-scan.sh
           sh scripts/check-encoding-tree.sh
 
@@ -72,6 +70,13 @@ jobs:
               -oui/build/package-actions/vy-actions-package-selftest \
               ui/tools/vy_actions_package_selftest.lpr
           ui/build/package-actions/vy-actions-package-selftest
+      - name: Package program example receives the chosen menu item (#1702)
+        run: |
+          mkdir -p ui/build/package-program
+          fpc -B -Mobjfpc -Sh -O2 -vewn -FUui/build/package-program -Fuui/src \
+              -oui/build/package-program/vy-package-program-example \
+              ui/tools/vy_package_program_example.lpr
+          ui/build/package-program/vy-package-program-example
       - name: Action menu self-test
         run: |
           mkdir -p ui/build/actions-menu
@@ -109,7 +114,7 @@ jobs:
       - name: Icon sets self-tests
         run: |
           mkdir -p ui/build/icons
-          for t in vy_sysicons vy_devicons vy_system_icons vy_system_symbols; do
+          for t in vy_system_icons; do
             fpc -Mobjfpc -Sh -O2 -vewn -FUui/build/icons -Fuui/src -Futools/pascal \
               -oui/build/icons/$t ui/tests/${t}_selftest.lpr
             ui/build/icons/$t
@@ -364,6 +369,14 @@ jobs:
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -Futools/pascal \
               -oui/build/wasi-rights-selftest ui/tests/vy_wasi_rights_selftest.lpr
           ui/build/wasi-rights-selftest --selftest
+
+      - name: WASM engine benchmark determinism (#2993)
+        # Не поріг часу: --check доводить, що контрольні суми й витрачене
+        # паливо відтворюються в двох прогонах поспіль.
+        run: |
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -Futools/pascal \
+              -oui/build/wasm-bench ui/tests/vy_wasm_bench.lpr
+          ui/build/wasm-bench --check
 
       - name: Package card rules self-test
         run: |

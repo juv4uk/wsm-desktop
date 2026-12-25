@@ -8,29 +8,18 @@ program kistochka;
 {$mode fpc}{$H-}{$J-}{$asmmode intel}{$CODEPAGE UTF8}
 
 uses
-  kistochka_parser, kistochka_ast, kistochka_codegen;
+  kistochka_lexer, kistochka_parser, kistochka_ast, kistochka_codegen;
 
 { Діагностику задаємо UTF-8 байтами через #$HH у самих літералах.
   Це лишається звичайним рядковим літералом у підмножині ShortString:
   Write/WriteLn друкують його байти напряму, без менеджера wide strings,
   без AnsiString і без PAnsiChar-глобалів та їхніх init-thunks. }
 
-{ Права доступу без BaseUnix: прямий syscall chmod (90 на x86-64).
-  Аргументи вже лежать у rdi (шлях) і rsi (режим), тож тіло - це лише
-  номер виклику. Так драйвер лишається в підмножині, яку Кісточка збирає
-  сама, і не тягне динамічного лінкування. }
-function ChmodSyscall(Path: PChar; Mode: LongWord): LongInt;
-  assembler; nostackframe;
-asm
-  mov rax, 90
-  syscall
-  ret
-end;
-
 { Читання файла без файлового RTL: `File`, `Assign`, `Reset`, `BlockRead`,
   `FileSize`, `Close` і `IOResult` тягнуть за собою модуль System, якого в
-  образі немає. Тому драйвер сам кличе open(2), read(0) і close(3) - так само,
-  як уже кличе chmod(90). Це і є та частина "маленького RTL", без якої
+  образі немає. Тому драйвер сам кличе open(2), read(0), write(1) і close(3).
+  Права нового файла передаємо відразу в аргументі mode для open(2) - окремий
+  chmod тут не потрібен. Це і є та частина "маленького RTL", без якої
   самозбір упиралася в `InputFile: File`. }
 { ShortString не гарантує нуля в кінці, а open(2) читає рядок до нуля.
   Тому перед сисколом кладемо шлях у буфер із термінатором. }
@@ -124,18 +113,23 @@ const
   { Пул арен: рівно 16 арен. Купа драйверові не потрібна - арені досить
     статичного буфера, а New() у підмножині Кісточки немає. Це й прибирає
     останню стіну саморозбору: New(Module.Arena).
-    Розмір арени задає KISTOCHKA_AST_MAX_NODES (65536 вузлів x 48 байт =
-    3145728), тож 16 арен - це 50331648 байт. Скільки арен реально влазить,
-    рахує ArenaCapacity у рантаймі через SizeOf(TAstArena): якщо TAstNode
-    виросте, місткість зменшиться, і драйвер відмовить із поясненням, а не
-    напише за межу. 16 - бо самозбірка Кісточки це 15 власних модулів плюс
-    головна програма; 8 арен (як було після підняття межі вузлів) на
-    самозбірку не вистачає. }
+    Раніше пул був байтовим буфером 16 * 3145728 (стала "65536 вузлів x
+    48 байт"), а місткість рахувалася як ArenaPoolBytes div SizeOf(TAstArena).
+    Насправді TAstNode - 56 байтів, TAstArena = 3670032 байти, тож той
+    буфер уміщував лише 13 арен: 15 модулів плюс програма (16 арен)
+    відмовляли, хоч коментар обіцяв рівно 16. Тепер пул - типізований
+    масив рівно з ArenaPoolModules арен, і місткість не залежить від
+    розміру TAstNode: скільки елементів у масиві, стільки й арен.
+    16 - бо самозбірка Кісточки це 15 власних модулів плюс головна
+    програма; 8 арен (як було після підняття межі вузлів) на самозбірку
+    не вистачає. }
   ArenaPoolModules = 16;
-  ArenaPoolBytes = ArenaPoolModules * 3145728;
 
 type
-  TArenaPool = array[0..ArenaPoolBytes - 1] of Byte;
+  { Типізований пул: рівно ArenaPoolModules арен по SizeOf(TAstArena)
+    байтів. Це 16 * 3670032 = 58720512 байтів у .bss (розмір файла не
+    росте), і жодної арифметики з сталою на арену більше немає. }
+  TArenaPool = array[0..ArenaPoolModules - 1] of TAstArena;
 
 var
   ArenaPool: TArenaPool;
@@ -146,6 +140,7 @@ var
   ShowAst: Boolean;
   DiagMode: Boolean;          { --diag: повідомлення у форматі FPC "файл(рядок,стовпець) Error: текст" }
   OutputName: ShortString;
+  DefineBuffer: ShortString;
   MainName: ShortString;
   Image: TImage;
   ImageLength, CodeOffset, CodeModule: LongInt;
@@ -566,13 +561,13 @@ end;
   тому зануляти наперед не треба. }
 function AllocArena: PAstArena;
 begin
-  if ArenaUsed + SizeOf(TAstArena) > ArenaPoolBytes then
+  if ArenaUsed >= ArenaCapacity then
   begin
-    WriteLn('kistochka: '#$D0#$B0#$D1#$80#$D0#$B5#$D0#$BD#$D0#$B8' '#$D0#$BD#$D0#$B5' '#$D0#$B2#$D0#$BB#$D1#$96#$D0#$B7#$D0#$BB#$D0#$B8' '#$D0#$B2' '#$D0#$BF#$D1#$83#$D0#$BB', '#$D0#$B7#$D0#$B1#$D1#$96#$D0#$BB#$D1#$8C#$D1#$88' ArenaPoolBytes');
+    WriteLn('kistochka: '#$D0#$B0#$D1#$80#$D0#$B5#$D0#$BD#$D0#$B8' '#$D0#$BD#$D0#$B5' '#$D0#$B2#$D0#$BB#$D1#$96#$D0#$B7#$D0#$BB#$D0#$B8' '#$D0#$B2' '#$D0#$BF#$D1#$83#$D0#$BB' '#$D0#$B0#$D1#$80#$D0#$B5#$D0#$BD' (16)');
     Halt(2);
   end;
-  AllocArena := PAstArena(@ArenaPool[ArenaUsed]);
-  Inc(ArenaUsed, SizeOf(TAstArena));
+  AllocArena := @ArenaPool[ArenaUsed];
+  Inc(ArenaUsed);
 end;
 
 { --- директива включення: текстове включення до розбору ----------------
@@ -1076,7 +1071,7 @@ begin
   SearchCount := 0;
   ModuleCount := 0;
   VisitingCount := 0;
-  ArenaCapacity := ArenaPoolBytes div SizeOf(TAstArena);
+  ArenaCapacity := ArenaPoolModules;
   ReadCommandLine;
   I := 1;
   while I < CommandArgCount do
@@ -1128,6 +1123,16 @@ begin
             (CommandLine[ArgumentOffset + 5] = 'u') and
             (CommandLine[ArgumentOffset + 6] = 'x') then
       SetCodeTarget(ctLinux)
+    else if (ArgumentLength > 2) and
+            (CommandLine[ArgumentOffset] = '-') and
+            (CommandLine[ArgumentOffset + 1] = 'd') then
+    begin
+      { Компіляційний символ, як -dNAME у FPC: ним збірка ядра передає
+        -dWSM_KERNEL, і лексер мусить узяти ту саму гілку IFDEF. }
+      DefineBuffer := '';
+      CopyArgument(I, 2, DefineBuffer);
+      LexerAddDefine(DefineBuffer);
+    end
     else if (ArgumentLength = 2) and (CommandLine[ArgumentOffset] = '-') and
             (CommandLine[ArgumentOffset + 1] = 'o') and
             (I < CommandArgCount - 1) then

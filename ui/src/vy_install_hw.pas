@@ -91,6 +91,14 @@ function SyntheticNoReport: THwSnapshot;
 function SyntheticIdentityMismatch: THwSnapshot; { диск не збігається з ідентифікацією }
 
 { Чи можна взагалі рухатися далі кроку "Обладнання". }
+const
+  { Позначка джерела чернетки: вікно за нею показує повний перелік. }
+  HwDraftSource = 'чернетка з цієї машини';
+
+{ Чернетка профілю з того, що видно тут і зараз. Доказів вона не має й не вдає:
+  ProfileHasEvidence = False, тож установлення лишається заблокованим. }
+procedure HwDraftProfile(var A: THwSnapshot);
+
 function HwAllowsProfile(const A: THwSnapshot): Boolean;
 
 { Людська причина, чому не можна. Порожній рядок - можна. }
@@ -220,6 +228,41 @@ begin
   Result := A.Disks[A.SelectedDiskIndex].IdentityEvaluated
     and A.Disks[A.SelectedDiskIndex].IdentityMatched
     and (not A.Disks[A.SelectedDiskIndex].Removable);
+end;
+
+procedure HwDraftProfile(var A: THwSnapshot);
+var
+  I, J: LongInt;
+  Slug: string;
+
+  procedure Note(const Line: string);
+  begin
+    SetLength(A.NotAssessed, Length(A.NotAssessed) + 1);
+    A.NotAssessed[High(A.NotAssessed)] := Line;
+  end;
+
+begin
+  if A.ProfileSlug <> '' then
+    Exit;                        { готовий профіль не підміняємо }
+  Slug := '';
+  for J := 1 to Length(A.CpuModel) do
+    case A.CpuModel[J] of
+      'a'..'z', '0'..'9': Slug := Slug + A.CpuModel[J];
+      'A'..'Z': Slug := Slug + Chr(Ord(A.CpuModel[J]) + 32);
+    end;
+  if Slug = '' then
+    Slug := 'pc';
+  A.ProfileSlug := 'chernetka/' + Slug;
+  A.ProfileEvidenceSource := HwDraftSource;
+  A.ProfileHasEvidence := False;
+  A.ProfileMatchesReport := False;
+  Note('процесор ' + A.CpuModel);
+  Note('пам''ять ' + IntToStr(A.MemoryMiB) + ' МіБ');
+  for I := 0 to High(A.Disks) do
+    Note('диск ' + A.Disks[I].Name + ', ' + IntToStr(A.Disks[I].SizeBytes shr 30) + ' ГіБ');
+  SetLength(A.KnownLimitations, Length(A.KnownLimitations) + 1);
+  A.KnownLimitations[High(A.KnownLimitations)] :=
+    'Чернетка: жодну функцію на цій машині не перевірено';
 end;
 
 end.

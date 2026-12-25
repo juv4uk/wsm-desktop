@@ -32,6 +32,7 @@ type
     WindowId: LongInt;
     Attached: Boolean;
     ImageRequested: Boolean; { одноразовий запит запису образу }
+    DraftRequested: Boolean; { одноразовий запит чернетки профілю }
   end;
 
 procedure InstallerShellInit(var Session: TInstallerShellSession;
@@ -68,6 +69,7 @@ procedure InstallerShellDetach(var Wm: TWm;
 function InstallerShellTakePreviewRequest(var Session: TInstallerShellSession): Boolean;
 function InstallerShellTakeJournalRequest(var Session: TInstallerShellSession): Boolean;
 function InstallerShellTakeImageRequest(var Session: TInstallerShellSession): Boolean;
+function InstallerShellTakeDraftRequest(var Session: TInstallerShellSession): Boolean;
 
 function InstallerShellSelfTest(out Failures: string): Boolean;
 
@@ -102,6 +104,7 @@ begin
   Session.HasHwSnapshot := False;
   Session.Attached := False;
   Session.ImageRequested := False;
+  Session.DraftRequested := False;
 end;
 
 procedure InstallerShellSetHardware(var Session: TInstallerShellSession;
@@ -260,6 +263,12 @@ begin
     Exit;
   end;
 
+  if Cmd = InstCmdDraft then
+  begin
+    Session.DraftRequested := True;
+    Exit(True);
+  end;
+
   if Cmd = InstCmdImage then
   begin
     Session.ImageRequested := Session.State.Evidence.ImageAvailable;
@@ -357,6 +366,12 @@ procedure ShellExpect(Condition: Boolean; var Failures: string;
 begin
   if not Condition then
     ShellFailure(Failures, Message);
+end;
+
+function InstallerShellTakeDraftRequest(var Session: TInstallerShellSession): Boolean;
+begin
+  Result := Session.DraftRequested;
+  Session.DraftRequested := False;
 end;
 
 function InstallerShellTakeImageRequest(var Session: TInstallerShellSession): Boolean;
