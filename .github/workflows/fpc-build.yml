@@ -109,6 +109,9 @@ jobs:
       - name: fpc-diagnostics-selftest
         run: make -C tools/pascal fpc-diagnostics-selftest
 
+      - name: vyshnia-mcp-selftest
+        run: make -C tools/pascal vyshnia-mcp-selftest
+
       - name: wasi-files-selftest
         run: make -C tools/pascal wasi-files-selftest
 
