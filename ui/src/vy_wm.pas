@@ -1929,8 +1929,8 @@ begin
     Exit;
   end;
   case DlgTakeResult(Wm.SysDlg) of
-    3: OsPowerExecute(osPowerShutdown, Msg);
-    4: OsPowerExecute(osPowerReboot, Msg);
+    3: WmPowerAsk(Wm, cmPowerOff, Damage);       { незбережене не губимо мовчки }
+    4: WmPowerAsk(Wm, cmPowerReboot, Damage);
     5: WmHardwareOpen(Wm, Damage);
     1:
       begin
