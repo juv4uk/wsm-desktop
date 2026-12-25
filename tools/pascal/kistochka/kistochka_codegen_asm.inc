@@ -118,7 +118,26 @@ var
     Base := -1;
     T := LexerNext(Lex);
     repeat
-      if T.Kind = tkInteger then
+      if T.Kind = tkAt then
+      begin
+        { [rip + @мітка]: адреса локальної мітки того самого asm-блоку. }
+        NameTok := LexerNext(Lex);
+        if (NameTok.Kind <> tkIdentifier) or not Rip or HasName then
+        begin
+          Fail(ceUnsupported, Node);
+          Exit;
+        end;
+        HasName := True;
+        Op.Routine := -1;
+        Op.Value := QWord(TokOffset(NameTok) * 256 + NameTok.Length);
+        T := LexerNext(Lex);
+        if T.Kind <> tkRBracket then
+          Fail(ceUnsupported, Node)
+        else
+          Op.Kind := aoMemRoutine;
+        Exit;
+      end
+      else if T.Kind = tkInteger then
       begin
         Op.Disp := Op.Disp + Sign * Int64(T.NumberValue);
         T := LexerNext(Lex);
@@ -225,6 +244,7 @@ var
       else
       begin
         Op.Routine := FindRoutine(TokOffset(NameTok), NameTok.Length);
+        Op.Value := 0;
         if (Op.Routine >= 0) and Rip and (Op.Disp = 0) then
           Op.Kind := aoMemRoutine
         else
@@ -861,7 +881,17 @@ var
       AsmRex(True, A.Reg, 0, False);
       Emit($8D);
       Emit(((A.Reg and 7) shl 3) or 5);          { mod 00, rm 101: rip + disp32 }
-      EmitCallTarget(B.Routine);
+      if B.Routine >= 0 then
+        EmitCallTarget(B.Routine)
+      else if FixCount >= MaxAsmFixups then
+        Fail(ceUnsupported, Node)
+      else
+      begin
+        FixLabel[FixCount] := LongInt(B.Value);
+        FixPosition[FixCount] := Size;
+        Inc(FixCount);
+        EmitNumber(0, 4);
+      end;
     end
     else
       Fail(ceUnsupported, Node);
@@ -881,6 +911,63 @@ var
     end
     else
       Fail(ceUnsupported, Node);
+  end;
+
+  { vmxon, vmclear, vmptrld: 0F C7 /6, різняться лише префіксом. Префікс 0
+    означає "без префікса". }
+  procedure DoVmxPointer(Prefix: Byte);
+  begin
+    ReadOperand(A);
+    if Failure <> ceNone then
+      Exit;
+    if IsMemory(A) then
+    begin
+      if Prefix <> 0 then
+        Emit(Prefix);
+      MemPrefix(32, 6, A, False);
+      Emit2($0F, $C7);
+      MemModRm(6, A);
+    end
+    else
+      Fail(ceUnsupported, Node);
+  end;
+
+  { ltr ax і seta al: один регістр з молодших, без REX. }
+  procedure DoRegister(Opcode, Digit: Byte; Bits, Limit: LongInt);
+  begin
+    ReadOperand(A);
+    if Failure <> ceNone then
+      Exit;
+    if (A.Kind = aoRegister) and (A.Bits = Bits) and (A.Reg < Limit) then
+      Emit3($0F, Opcode, $C0 or (Digit shl 3) or A.Reg)
+    else
+      Fail(ceUnsupported, Node);
+  end;
+
+  { db: кожне число від 0 до 255 стає байтом коду. }
+  procedure DoBytes;
+  var
+    Save: TLexer;
+    Next_: TToken;
+  begin
+    repeat
+      ReadOperand(A);
+      if Failure <> ceNone then
+        Exit;
+      if (A.Kind <> aoImmediate) or A.Negative or (A.Value > 255) then
+      begin
+        Fail(ceUnsupported, Node);
+        Exit;
+      end;
+      Emit(Byte(A.Value));
+      Save := Lex;
+      Next_ := LexerNext(Lex);
+      if Next_.Kind <> tkComma then
+      begin
+        Lex := Save;
+        Exit;
+      end;
+    until False;
   end;
 
   { call/jmp на раніше оголошену підпрограму. }
@@ -1151,6 +1238,14 @@ begin
     else if Mnemonic(Tok, 'lea') then DoLea
     else if Mnemonic(Tok, 'lidt') then DoDescriptorTable(3)
     else if Mnemonic(Tok, 'lgdt') then DoDescriptorTable(2)
+    else if Mnemonic(Tok, 'db') then DoBytes
+    else if Mnemonic(Tok, 'sgdt') then DoDescriptorTable(0)
+    else if Mnemonic(Tok, 'sidt') then DoDescriptorTable(1)
+    else if Mnemonic(Tok, 'ltr') then DoRegister($00, 3, 16, 8)
+    else if Mnemonic(Tok, 'seta') then DoRegister($97, 0, 8, 4)
+    else if Mnemonic(Tok, 'vmxon') then DoVmxPointer($F3)
+    else if Mnemonic(Tok, 'vmclear') then DoVmxPointer($66)
+    else if Mnemonic(Tok, 'vmptrld') then DoVmxPointer(0)
     else if Mnemonic(Tok, 'je') or Mnemonic(Tok, 'jz') then DoJcc($84)
     else if Mnemonic(Tok, 'jne') or Mnemonic(Tok, 'jnz') then DoJcc($85)
     else if Mnemonic(Tok, 'jb') or Mnemonic(Tok, 'jc') then DoJcc($82)
@@ -1183,6 +1278,11 @@ begin
     else if Mnemonic(Tok, 'rdtsc') then Emit2($0F, $31)
     else if Mnemonic(Tok, 'rdtscp') then Emit3($0F, $01, $F9)
     else if Mnemonic(Tok, 'syscall') then Emit2($0F, $05)
+    else if Mnemonic(Tok, 'rdmsr') then Emit2($0F, $32)
+    else if Mnemonic(Tok, 'wrmsr') then Emit2($0F, $30)
+    else if Mnemonic(Tok, 'vmlaunch') then Emit3($0F, $01, $C2)
+    else if Mnemonic(Tok, 'vmresume') then Emit3($0F, $01, $C3)
+    else if Mnemonic(Tok, 'vmxoff') then Emit3($0F, $01, $C4)
     else if Mnemonic(Tok, 'ret') and NoFrame then Emit($C3)
     else if Mnemonic(Tok, 'iretq') and NoFrame then Emit2($48, $CF)
     else

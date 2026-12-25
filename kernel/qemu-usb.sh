@@ -158,6 +158,29 @@ if start active qemu64 q35,vmport=off \
 fi
 stop
 
+echo "== hub"
+# Клавіатура й накопичувач за хабом (порти 1.1 і 1.2), миша напряму.
+if start hub qemu64 q35,vmport=off \
+    -device qemu-xhci,id=xhci \
+    -drive "if=none,id=stick,format=raw,file=$OUT/usb-storage.img,snapshot=on" \
+    -device usb-hub,bus=xhci.0,port=1 \
+    -device usb-kbd,bus=xhci.0,port=1.1 -device usb-storage,bus=xhci.0,port=1.2,drive=stick \
+    -device usb-mouse,bus=xhci.0,port=2; then
+  expect 'WSM-K6 USB HUB port=' "hub: the hub is configured"
+  expect 'kind=keyboard route=1' "hub: the keyboard behind the hub is configured"
+  expect 'sectors=2048 bytes=512 sig=55aa' "hub: the storage stick behind the hub is read"
+  expect 'sector=0 row=4 text=0000: 57 53 4D 2D 55 53 42 2D 53 54 49 43 4B' \
+    "hub: the disk window shows the first sector of the stick"
+  expect 'WSM-K6 XHCI ACTIVE=PASS devices=2 skipped=1 portfail=0' \
+    "hub: the hub itself is not counted as skipped"
+  mon 'sendkey a'
+  expect 'WSM-K6 USB REPORT kind=keyboard' "hub: a key arrives through the hub"
+  expect 'WSM-K1 KEY' "hub: the key reaches the desktop"
+  refuse 'WSM-K6 USB TRANSFER=FAIL' "hub: no transfer errors"
+  refuse 'WSM-EXCEPTION' "hub: no kernel exception"
+fi
+stop
+
 echo "== physical"
 if start physical 'qemu64,-hypervisor' q35 \
     -device qemu-xhci,id=xhci -device usb-kbd,bus=xhci.0; then
