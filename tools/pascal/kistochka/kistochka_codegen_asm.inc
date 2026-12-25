@@ -1073,6 +1073,22 @@ var
       Emit($C0 or (B.Reg shl 3) or (A.Reg and 7));
       Exit;
     end;
+    { mov crN, r64: 0F 22 /r - зворотний бік того самого: crN у полі /r,
+      джерело в r/m. Дзеркало kernel/src/wsm.vmx.pas:138 `mov cr0, rdi`
+      і :143 `mov cr4, rdi`. Виконується лише з кільця 0. }
+    if A.Kind = aoControl then
+    begin
+      if (B.Kind <> aoRegister) or (B.Bits <> 64) then
+      begin
+        Fail(ceUnsupported, Node);
+        Exit;
+      end;
+      if B.Reg >= 8 then
+        Emit($41);
+      Emit2($0F, $22);
+      Emit($C0 or (A.Reg shl 3) or (B.Reg and 7));
+      Exit;
+    end;
     { mov sreg, r16: 8E /r. У cs писати не можна - це не інструкція. }
     if A.Kind = aoSegment then
     begin

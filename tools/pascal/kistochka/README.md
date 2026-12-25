@@ -110,6 +110,7 @@ CI, а рядок треба прибрати.
 | символ-значення в конкатенації `ShortString` (`H-`): `C + 'b'`, `S + C`, `C + C`, `S := C`; у `H+` це вже був `AnsiString`-шлях; фікстура `kernel_shortstring_char_concat` | #2204 |
 | `RawByteString` — та сама розкладка, що в `AnsiString` (вказівник на дані й заголовок довжини): змінні, `const`-параметри, тип результату, `Length`, індексація, порівняння, конкатенація; дзеркало `ui/src/vy_utf8.pas:10`, фікстура `kernel_rawbytestring` | #2204 |
 | нетипізований `var`-параметр в асемблерній підпрограмі (`procedure InvEptSingle(var Descriptor); assembler; nostackframe;`): викликач кладе адресу в регістр System V (rdi, rsi, ...), як FPC 3.2.2; у звичайній підпрограмі нетипізований параметр — і далі відмова. Дзеркало `kernel/src/wsm.vmx.pas:224`, фікстура `kernel_asm_untyped_var_param` | #2204 |
+| запис у керуючий регістр: `mov cr0, rdi`, `mov cr4, rdi` (0F 22 /r) поряд із читанням `mov rax, cr0` (0F 20 /r). Дзеркало `kernel/src/wsm.vmx.pas:138` `mov cr0, rdi` і `:143` `mov cr4, rdi`, фікстура `kernel_asm_control_write` | #2204 |
 | `shl`/`shr` у вбудованому асемблері: регістр або пам'ять (`qword ptr`) із числом 0..255 чи `cl` (C0/C1 і D2/D3, /4 і /5). Дзеркало `kernel/src/wsm.vmx.pas:105` `shl rdx, 32`, фікстура `kernel_asm_shift` | #2204 |
 
 **Межі множин:** backend підтримує лише множини з переліченим базовим типом
@@ -396,6 +397,7 @@ fixture-ом; невідомий codepage - негативним.
    `inc/dec/not/neg`, `push/pop`, `pushfq/popfq`, `movzx`, `jcc` на `@мітки`, `lea reg, [Змінна]` і
    `[rip + Підпрограма]`, `lidt/lgdt [reg]`, `call`/`jmp Підпрограма`; байти звірено з `objdump` (206 байтів
    у `asm_forms`).
+   **Керуючі регістри:** `mov cr0/cr2/cr3/cr4, r64` (0F 22 /r) поряд із читанням `mov r64, crN` (0F 20 /r); джерело — лише 64-бітний регістр, як вимагає FPC. Фікстура `kernel_asm_control_write` (підпрограми з `cr*` не викликаються: з кільця 3 це #GP), 17 нових байтів `asm_forms` звірено з `objdump` (357 разом).
    **Пам'ять в асемблері:** `[reg]`, `[reg+зсув]`, `[reg+reg*k+зсув]` (SIB; rsp/r12 і rbp/r13 враховано),
    `[rip+Змінна]` (як r15/rbp-адреса), розміри `byte/word/dword/qword ptr`. Для `mov`
    (reg<->пам'ять, пам'ять<-число), `add/or/and/sub/xor/cmp`, `inc/dec/not/neg`, `lea`, `movzx`, `lidt/lgdt`;
