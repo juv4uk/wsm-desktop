@@ -1,7 +1,9 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 AHAPXICT }
 { Журнал зонда пробної USB-збірки: що чути від заліза перед стартом ядра. Дописує
-  ZOND.TXT на той самий том, з якого завантажилися; на інші диски не пише. Залізо
+  ZOND.TXT на той самий том, з якого завантажилися, і на інші томи лише тоді, коли
+  файл ZOND.TXT там уже лежить (людина сама позначила том: так журнал не губиться,
+  коли образ запущено з віртуального диска, як у Ventoy). Залізо
   лише читає; до Intel ME йде один запит версії (wsm.heci). Серійних номерів,
   адрес мережі та UUID у журналі немає. }
 
@@ -247,34 +249,61 @@ begin
   J(#13#10);
 end;
 
-{ Дописати блок у ZOND.TXT на томі завантаження. False: записати не вдалося. }
-function JournalSave(Image: Pointer): Boolean;
+type
+  TLocateHandles = function(SearchType: LongWord; const Guid: TGuid_; Key: Pointer;
+    var Count: PtrUInt; var Handles: PPointer): TStatus; ms_abi_default;
+
+{ Дописати блок у ZOND.TXT на томі пристрою. Create: чи заводити файл, якого нема. }
+function JournalTo(Device: Pointer; Create: Boolean): Boolean;
 var
-  Loaded: ^TLoadedImage;
   Fs: ^TSimpleFs;
   Volume, F: PFile;
   Iface: Pointer;
   Size: PtrUInt;
+  Mode: QWord;
 begin
   Result := False;
   Iface := nil;
-  if Boot^.HandleProtocol(Image, GuidLoadedImage, Iface) <> 0 then
-    Exit;
-  Loaded := Iface;
-  if Boot^.HandleProtocol(Loaded^.Device, GuidSimpleFs, Iface) <> 0 then
+  if Boot^.HandleProtocol(Device, GuidSimpleFs, Iface) <> 0 then
     Exit;
   Fs := Iface;
   Volume := nil;
   if Fs^.OpenVolume(Fs, Volume) <> 0 then
     Exit;
   F := nil;
-  { читати, писати, створити }
-  if Volume^.Open(Volume, F, @ZondName[0], QWord($8000000000000003), 0) <> 0 then
+  Mode := 3;                                     { читати й писати }
+  if Create then
+    Mode := Mode or QWord($8000000000000000);
+  if Volume^.Open(Volume, F, @ZondName[0], Mode, 0) <> 0 then
     Exit;
   F^.SetPosition(F, High(QWord));                { у кінець файлу }
   Size := JournalLen;
   Result := (TFileWrite(F^.Write)(F, Size, @Journal) = 0) and (Size = JournalLen);
   Result := (TFileClose(F^.Close)(F) = 0) and Result;
+end;
+
+{ Свій том і всі позначені. Повертає, скільки томів прийняли запис. }
+function JournalSave(Image: Pointer): LongWord;
+var
+  Loaded: ^TLoadedImage;
+  Iface: Pointer;
+  Handles: PPointer;
+  Count, I: PtrUInt;
+begin
+  Result := 0;
+  Iface := nil;
+  if Boot^.HandleProtocol(Image, GuidLoadedImage, Iface) <> 0 then
+    Exit;
+  Loaded := Iface;
+  if JournalTo(Loaded^.Device, True) then
+    Inc(Result);
+  Count := 0;
+  Handles := nil;
+  if TLocateHandles(Boot^.LocateHandleBuffer)(2, GuidSimpleFs, nil, Count, Handles) <> 0 then
+    Exit;
+  for I := 1 to Count do
+    if (Handles[I - 1] <> Loaded^.Device) and JournalTo(Handles[I - 1], False) then
+      Inc(Result);
 end;
 
 procedure WriteZondJournal(Image: Pointer; Info: PByte; MemoryTop: QWord; DriveUsb: Boolean);
@@ -312,8 +341,10 @@ begin
   JournalPci;
   JournalMe;
   J(#13#10);
-  if JournalSave(Image) then
-    Say('ZOND: journal appended to ZOND.TXT')
+  case JournalSave(Image) of
+    0: Say('ZOND: journal NOT written');
+    1: Say('ZOND: journal written to 1 volume');
   else
-    Say('ZOND: journal NOT written');
+    Say('ZOND: journal written to 2+ volumes');
+  end;
 end;
