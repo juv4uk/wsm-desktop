@@ -4,7 +4,7 @@
   він робив.
 
   Гість живе в тому самому адресному просторі, що й ядро, але пам'ять бачить
-  через EPT (wsm.ept): тотожно перші 4 ГіБ. Виходи в ядро дають CPUID, RDMSR,
+  через EPT (wsm.ept): тотожно всю пам'ять і вікна пристроїв. Виходи в ядро дають CPUID, RDMSR,
   порти, HLT і запис у сторожову сторінку; кожен потрапляє в журнал
   (wsm.vmx_journal). Ядро спостерігає й пропускає дію як є. Для запису в
   сторожову сторінку це означає: дозволити запис, виконати рівно одну
@@ -43,6 +43,7 @@ uses
   wsm.bootinfo,
   wsm.serial,
   wsm.ept,
+  wsm.memmap,
   wsm.vmx_journal;
 
 const
@@ -78,6 +79,8 @@ const
   PatternBase = LongWord($5A000000);   { позначка регістра: база + його номер }
   WatchFirst = LongWord($00001234);
   WatchSecond = LongWord($00005678);
+  HighMark = QWord($5649534841525059);   { "VYSHARIV": слово над 4 ГіБ }
+  FourGiB = QWord(1) shl 32;
 
 type
   TDescriptorPtr = packed record
@@ -101,6 +104,10 @@ var
   EptRaw: array[0..(WsmEptPages + 1) * PageBytes - 1] of Byte;
   Ept: TWsmEpt;
   PhysOffset: QWord;
+  MapRegions: PByte;              { карта пам'яті з BootInfo, для EPT }
+  MapCount: QWord;
+  { Пам'ять над 4 ГіБ, яку читає пробний гість: 0, коли її нема. }
+  HighPointer, HighSeen, HighSaved: QWord;
   Journal: TWsmVmJournal;
 
 function ReadMsr(Index: LongWord): QWord; assembler; nostackframe;
@@ -314,6 +321,13 @@ asm
   mov rax, qword ptr [rip + WatchedAddress]
   mov dword ptr [rax], WatchFirst
   mov dword ptr [rax + 4], WatchSecond
+  // слово з пам'яті над 4 ГіБ: EPT мусить його накрити, інакше вихід і відмова
+  mov rax, qword ptr [rip + HighPointer]
+  test rax, rax
+  jz @nohigh
+  mov rax, qword ptr [rax]
+  mov qword ptr [rip + HighSeen], rax
+@nohigh:
   // позначка в кожному регістрі, потім два виходи без зміни регістрів
   mov rax, $5A000000
   mov rcx, $5A000001
@@ -831,6 +845,15 @@ begin
         Say('WSM-VMX WATCH=ok'#10)
       else
         Fail('watch');
+      if HighPointer = 0 then
+        Say('WSM-VMX HIGH=none'#10)
+      else if HighSeen = HighMark then
+        Say('WSM-VMX HIGH=ok'#10)
+      else
+      begin
+        Fail('high');
+        Exit;
+      end;
       if (Journal.Total = 10) and (LongWord(Journal.Items[1].Rax) = HvSignature) then
         begin
           GuestOk := True;
@@ -846,6 +869,29 @@ begin
   PrintJournal;
 end;
 
+{ Перша вільна сторінка пам'яті над 4 ГіБ: фізична адреса або 0. }
+function FreeHighPage: QWord;
+var
+  I, Start, Stop: QWord;
+  R: PByte;
+begin
+  Result := 0;
+  I := 0;
+  while I < MapCount do
+  begin
+    R := MapRegions + PtrUInt(I) * WSM_MEMMAP_REGION_BYTES;
+    Inc(I);
+    if PLongWord(R + 16)^ <> 0 then
+      Continue;
+    Start := PQWord(R)^;
+    Stop := PQWord(R + 8)^;
+    if Start < FourGiB then
+      Start := FourGiB;
+    if Start + PageBytes <= Stop then
+      Exit(Start);
+  end;
+end;
+
 { Таблиці EPT і сторожова сторінка: фізичні адреси з чинних таблиць ядра. }
 function SetupEpt: Boolean;
 var
@@ -853,10 +899,10 @@ var
   I: LongInt;
   Cap: QWord;
 begin
-  { чотири рівні, WB, сторінки 2 МіБ, INVEPT одного контексту }
+  { чотири рівні, WB, сторінки 2 МіБ і 1 ГіБ, INVEPT одного контексту }
   Cap := ReadMsr(MsrVmxEptCap);
-  if (Cap and ((1 shl 6) or (1 shl 14) or (1 shl 16) or (1 shl 20) or (1 shl 25))) <>
-     ((1 shl 6) or (1 shl 14) or (1 shl 16) or (1 shl 20) or (1 shl 25)) then
+  if (Cap and ((1 shl 6) or (1 shl 14) or (1 shl 16) or (1 shl 17) or (1 shl 20) or (1 shl 25))) <>
+     ((1 shl 6) or (1 shl 14) or (1 shl 16) or (1 shl 17) or (1 shl 20) or (1 shl 25)) then
     Exit(False);
   Base := PByte((PtrUInt(@EptRaw[0]) + PageBytes - 1) and not PtrUInt(PageBytes - 1));
   for I := 0 to WsmEptPages - 1 do
@@ -866,7 +912,8 @@ begin
     if Ept.Phys[I] = 0 then
       Exit(False);
   end;
-  WsmEptBuild(Ept);
+  if not WsmEptBuild(Ept, MapRegions, MapCount) then
+    Exit(False);
   WatchedAddress := QWord((PtrUInt(@WatchRaw[0]) + PageBytes - 1) and not PtrUInt(PageBytes - 1));
   PQWord(PtrUInt(WatchedAddress))^ := 0;
   Result := WsmEptWatch(Ept, VirtToPhys(WatchedAddress));
@@ -901,6 +948,15 @@ begin
   PLongWord(VmxonPage)^ := Revision;
   PLongWord(VmcsPage)^ := Revision;
 
+  HighSeen := 0;
+  HighPointer := FreeHighPage;
+  if HighPointer <> 0 then
+  begin
+    Inc(HighPointer, PhysOffset);
+    HighSaved := PQWord(PtrUInt(HighPointer))^;
+    PQWord(PtrUInt(HighPointer))^ := HighMark;
+  end;
+
   Flags := ReadFlags;                     { далі з вимкненими перериваннями }
   OldCr0 := ReadCr0;
   OldCr4 := ReadCr4;
@@ -929,6 +985,8 @@ begin
   WriteCr4(OldCr4);
   WriteCr0(OldCr0);
   WriteFlags(Flags);
+  if HighPointer <> 0 then
+    PQWord(PtrUInt(HighPointer))^ := HighSaved;
 end;
 
 procedure WsmKernelVmxProbe(BootInfo: Pointer);
@@ -953,6 +1011,11 @@ begin
   else
     Say('WSM-VMX support=yes reason=hypervisor'#10);
   Attempted := True;
+  if not WsmMemMapRegionsFromBootInfo(PByte(BootInfo), MapRegions, MapCount) then
+  begin
+    Fail('memmap');
+    Exit;
+  end;
   if WsmBootInfoReadPhysicalMemoryOffset(BootInfo, PhysOffset, Diag) <> WSM_BOOTINFO_STATUS_OK then
   begin
     Fail('bootinfo');
