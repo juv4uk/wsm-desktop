@@ -134,22 +134,24 @@ begin
 end;
 
 { Один запит MKHI і відповідь на нього. Bytes: довжина повідомлення ME. }
-function Exchange(const Io: TWsmHeciIo; const Body: array of LongWord;
+{ Words: скільки слів у запиті, 1 або 2. Без відкритих масивів: цей модуль
+  збирає й Кісточка. }
+function Exchange(const Io: TWsmHeciIo; First, Second, Words: LongWord;
   out Data: TResponse; out Bytes: LongWord): TWsmHeciStatus;
 var
-  Csr, Header, Count: LongWord;
-  I: LongInt;
+  Csr, Header, Count, N: LongWord;
 begin
   FillChar(Data, SizeOf(Data), 0);
   Bytes := 0;
   Csr := Rd(Io, WsmHeciRegHostCsr);
-  if LongInt(Csr shr 24) - LongInt(Filled(Csr)) < Length(Body) + 1 then
+  if LongInt(Csr shr 24) - LongInt(Filled(Csr)) < LongInt(Words) + 1 then
     Exit(heciNoRoom);
   Wr(Io, WsmHeciRegHostCsr, Csr or WsmHeciCsrStatus);
   { адреса клієнта 7, адреса господаря 0, довжина, повідомлення повне }
-  Wr(Io, WsmHeciRegHostWindow, LongWord($80000007) or (LongWord(Length(Body) * 4) shl 16));
-  for I := 0 to High(Body) do
-    Wr(Io, WsmHeciRegHostWindow, Body[I]);
+  Wr(Io, WsmHeciRegHostWindow, LongWord($80000007) or ((Words * 4) shl 16));
+  Wr(Io, WsmHeciRegHostWindow, First);
+  if Words = 2 then
+    Wr(Io, WsmHeciRegHostWindow, Second);
   Wr(Io, WsmHeciRegHostCsr, Rd(Io, WsmHeciRegHostCsr) or WsmHeciCsrInterrupt);
 
   if not WaitFilled(Io, 1) then
@@ -164,8 +166,8 @@ begin
     Exit(heciBadAnswer);
   if not WaitFilled(Io, Count) then
     Exit(heciNoAnswer);
-  for I := 0 to Count - 1 do
-    Data[I] := Rd(Io, WsmHeciRegMeWindow);
+  for N := 0 to Count - 1 do
+    Data[N] := Rd(Io, WsmHeciRegMeWindow);
   Wr(Io, WsmHeciRegHostCsr, Rd(Io, WsmHeciRegHostCsr) or WsmHeciCsrInterrupt);
   Result := heciOk;
 end;
@@ -181,7 +183,7 @@ begin
   Version.Build := 0;
   if not ResetLink(Io) then
     Exit(heciNotReady);
-  Result := Exchange(Io, [$000002FF], Data, Bytes);
+  Result := Exchange(Io, $000002FF, 0, 1, Data, Bytes);
   if Result <> heciOk then
     Exit;
   { Заголовок MKHI і щонайменше версія коду: три слоти. Старший байт заголовка
@@ -200,7 +202,7 @@ var
   Bytes: LongWord;
 begin
   Sku := 0;
-  Result := Exchange(Io, [$00000203, 0], Data, Bytes);
+  Result := Exchange(Io, $00000203, 0, 2, Data, Bytes);
   if Result <> heciOk then
     Exit;
   { заголовок, номер правила, довжина 4 і самі чотири байти, не вирівняні }
@@ -216,7 +218,7 @@ var
 begin
   Access_ := 0;
   { група HMRFPO 5, команда 3: стан. Команду 1 (увімкнути) «Вишня» не знає. }
-  Result := Exchange(Io, [$00000305], Data, Bytes);
+  Result := Exchange(Io, $00000305, 0, 1, Data, Bytes);
   if Result <> heciOk then
     Exit;
   if (Bytes < 8) or (Data[0] <> $00008305) or ((Data[1] and $FF) > 2) then
