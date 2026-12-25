@@ -292,6 +292,22 @@ begin
   J(#13#10);
 end;
 
+procedure JournalDisks(Info: PByte);
+var
+  I: LongWord;
+  At: PByte;
+begin
+  for I := 1 to PLongWord(Info + FwDisksAt + 4)^ do
+  begin
+    At := Info + FwDisksAt + 8 + PtrUInt(I - 1) * FwDiskBytes;
+    J('диск: ');
+    J(PAnsiChar(At + 16));
+    J(', ');
+    JNum(PQWord(At)^ shr 11, 10, 1);
+    J(' МіБ'#13#10);
+  end;
+end;
+
 procedure JournalMe;
 const
   Offsets: array[0..5] of LongWord = ($40, $48, $60, $64, $68, $6C);
@@ -341,10 +357,6 @@ begin
   JNum(Version.Hotfix, 10, 1); J('.'); JNum(Version.Build, 10, 1);
   J(#13#10);
 end;
-
-type
-  TLocateHandles = function(SearchType: LongWord; const Guid: TGuid_; Key: Pointer;
-    var Count: PtrUInt; var Handles: PPointer): TStatus; ms_abi_default;
 
 { Дописати блок у ZOND.TXT на томі пристрою. Create: чи заводити файл, якого нема. }
 function JournalTo(Device: Pointer; Create: Boolean): Boolean;
@@ -433,6 +445,7 @@ begin
   J(' МіБ'#13#10);
   JournalPci;
   JournalScreen;
+  JournalDisks(Info);
   JournalMe;
   JournalSpi;
   J(#13#10);
