@@ -7,6 +7,11 @@
   видалити файл. Формат: рядки `ключ=значення`, `#` коментар, невідомі ключі ігноруються, щоб
   новіша система не ламала старіший файл. Запис атомарний: тимчасовий файл у тому ж каталозі,
   fsync, перейменування. Файл, який не вдалось прочитати, перед перезаписом копіюється в `.bad`.
+
+  Цілісність: рядок `summed=1` обіцяє, що останнім стоїть `sum=` (FNV-1a попередніх рядків);
+  файл без обіцянки (старіший) читається як був. Перед заміною справного файла його копія лягає
+  в `.bak`, і її читають, коли основний пошкоджений. Відсутній основний файл копії не читає:
+  видалення так само скидає налаштування.
 }
 unit vy_settings;
 
@@ -135,12 +140,67 @@ begin
   end;
 end;
 
+{$push}{$Q-}{$R-}
+function SumLine(H: LongWord; const Line: string): LongWord;
+var
+  I: LongInt;
+begin
+  for I := 1 to Length(Line) do
+    H := (H xor Ord(Line[I])) * 16777619;
+  Result := (H xor 10) * 16777619;
+end;
+{$pop}
+
+{ Сума рядків без пробілів по краях, тому кінці рядків її не міняють. }
+function CheckSum(const Text: string): string;
+var
+  L: TStringList;
+  I: LongInt;
+  H: LongWord;
+  Line: string;
+  Promised, Found: Boolean;
+begin
+  Result := '';
+  H := 2166136261;
+  Promised := False;
+  Found := False;
+  L := TStringList.Create;
+  try
+    L.Text := Text;
+    for I := 0 to L.Count - 1 do
+    begin
+      Line := Trim(L[I]);
+      if Line = '' then
+        Continue;
+      if Found then
+        Exit('після контрольної суми є ще рядки');
+      if Copy(Line, 1, 4) = 'sum=' then
+      begin
+        Found := True;
+        if Copy(Line, 5, MaxInt) <> IntToHex(H, 8) then
+          Exit('контрольна сума не збігається');
+        Continue;
+      end;
+      if Line = 'summed=1' then
+        Promised := True;
+      H := SumLine(H, Line);
+    end;
+  finally
+    L.Free;
+  end;
+  if Promised and not Found then
+    Result := 'файл обірваний: немає контрольної суми';
+end;
+
 function SettingsSerialize(const Cfg: TPrefs): string;
 var
   K: LongInt;
+  H: LongWord;
+  L: TStringList;
 begin
   Result := '# Вишня: налаштування системи. Скинути: видалити цей файл.' + LineEnding +
     'version=' + IntToStr(SettingsVersion) + LineEnding +
+    'summed=1' + LineEnding +
     'screen.canvas=' + IntToStr(Cfg.Screen.Canvas) + LineEnding +
     'screen.scale=' + IntToStr(Cfg.Screen.ScaleSel) + LineEnding +
     'keyboard.delay=' + IntToStr(Cfg.KeyDelay) + LineEnding +
@@ -167,6 +227,17 @@ begin
     if (Cfg.IconX[K] >= 0) and (Cfg.IconY[K] >= 0) then
       Result := Result + 'icon.' + IntToStr(K) + '.x=' + IntToStr(Cfg.IconX[K]) + LineEnding +
         'icon.' + IntToStr(K) + '.y=' + IntToStr(Cfg.IconY[K]) + LineEnding;
+  H := 2166136261;
+  L := TStringList.Create;
+  try
+    L.Text := Result;
+    for K := 0 to L.Count - 1 do
+      if Trim(L[K]) <> '' then
+        H := SumLine(H, Trim(L[K]));
+  finally
+    L.Free;
+  end;
+  Result := Result + 'sum=' + IntToHex(H, 8) + LineEnding;
 end;
 
 function SettingsParse(const Text: string; var Cfg: TPrefs): string;
@@ -176,7 +247,9 @@ var
   Line, Key, Value, AccErr: string;
   Tmp: TPrefs;
 begin
-  Result := '';
+  Result := CheckSum(Text);
+  if Result <> '' then
+    Exit;
   Tmp := Cfg;
   L := TStringList.Create;
   try
@@ -403,49 +476,70 @@ begin
       Exit('не вдалось прочитати ' + Path + ': ' + E.Message);
   end;
   Result := SettingsParse(Text, Cfg);
+  if Result = '' then
+    Exit;
+  try
+    if ReadAll(Path + '.bak', Text) and (SettingsParse(Text, Cfg) = '') then
+      Result := Result + '; взято запасну копію';
+  except
+    on E: Exception do ;    { лишається перша помилка }
+  end;
+end;
+
+{ Тимчасовий файл, fsync, перейменування. }
+function WriteAtomic(const Path, Data: string): string;
+var
+  Tmp: string;
+  H: THandle;
+  N: LongInt;
+begin
+  Tmp := Path + '.tmp';
+  H := FileCreate(Tmp);
+  if H = THandle(-1) then
+    Exit('не вдалось створити ' + Tmp);
+  N := FileWrite(H, Data[1], Length(Data));
+  if N <> Length(Data) then
+  begin
+    FileClose(H);
+    DeleteFile(Tmp);
+    Exit('запис не завершено: ' + Tmp);
+  end;
+  FileFlush(H);          { fsync до перейменування }
+  FileClose(H);
+  {$IFDEF WINDOWS}
+  DeleteFile(Path);      { Windows не підміняє наявний файл перейменуванням; лише для розробки }
+  {$ENDIF}
+  if not RenameFile(Tmp, Path) then
+    Exit('не вдалось замінити ' + Path);
+  Result := '';
 end;
 
 function SettingsSave(const Path: string; const Cfg: TPrefs): string;
 var
-  Tmp, Old, Data: string;
-  H: THandle;
+  Old: string;
   Probe: TPrefs;
-  N: LongInt;
 begin
   if Path = '' then
     Exit('');
-  Data := SettingsSerialize(Cfg);
   try
     ForceDirectories(ExtractFileDir(Path));
-    { файл, який не розібрався, не губимо: копія в .bad перед заміною }
     if ReadAll(Path, Old) then
     begin
       Probe := Cfg;
-      if SettingsParse(Old, Probe) <> '' then
+      if SettingsParse(Old, Probe) = '' then
       begin
+        Result := WriteAtomic(Path + '.bak', Old);
+        if Result <> '' then
+          Exit;
+      end
+      else
+      begin
+        { файл, який не розібрався, не губимо: копія в .bad перед заміною }
         DeleteFile(Path + '.bad');
         RenameFile(Path, Path + '.bad');
       end;
     end;
-    Tmp := Path + '.tmp';
-    H := FileCreate(Tmp);
-    if H = THandle(-1) then
-      Exit('не вдалось створити ' + Tmp);
-    N := FileWrite(H, Data[1], Length(Data));
-    if N <> Length(Data) then
-    begin
-      FileClose(H);
-      DeleteFile(Tmp);
-      Exit('запис не завершено: ' + Tmp);
-    end;
-    FileFlush(H);          { fsync до перейменування }
-    FileClose(H);
-    {$IFDEF WINDOWS}
-    DeleteFile(Path);      { Windows не підміняє наявний файл перейменуванням; лише для розробки }
-    {$ENDIF}
-    if not RenameFile(Tmp, Path) then
-      Exit('не вдалось замінити ' + Path);
-    Result := '';
+    Result := WriteAtomic(Path, SettingsSerialize(Cfg));
   except
     on E: Exception do
       Result := 'не вдалось записати ' + Path + ': ' + E.Message;
