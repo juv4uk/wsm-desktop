@@ -110,6 +110,7 @@ CI, а рядок треба прибрати.
 | символ-значення в конкатенації `ShortString` (`H-`): `C + 'b'`, `S + C`, `C + C`, `S := C`; у `H+` це вже був `AnsiString`-шлях; фікстура `kernel_shortstring_char_concat` | #2204 |
 | `RawByteString` — та сама розкладка, що в `AnsiString` (вказівник на дані й заголовок довжини): змінні, `const`-параметри, тип результату, `Length`, індексація, порівняння, конкатенація; дзеркало `ui/src/vy_utf8.pas:10`, фікстура `kernel_rawbytestring` | #2204 |
 | нетипізований `var`-параметр в асемблерній підпрограмі (`procedure InvEptSingle(var Descriptor); assembler; nostackframe;`): викликач кладе адресу в регістр System V (rdi, rsi, ...), як FPC 3.2.2; у звичайній підпрограмі нетипізований параметр — і далі відмова. Дзеркало `kernel/src/wsm.vmx.pas:224`, фікстура `kernel_asm_untyped_var_param` | #2204 |
+| `shl`/`shr` у вбудованому асемблері: регістр або пам'ять (`qword ptr`) із числом 0..255 чи `cl` (C0/C1 і D2/D3, /4 і /5). Дзеркало `kernel/src/wsm.vmx.pas:105` `shl rdx, 32`, фікстура `kernel_asm_shift` | #2204 |
 
 **Межі множин:** backend підтримує лише множини з переліченим базовим типом
 до 32 значень. Множини зі скалярною основою (зокрема `set of Byte` та
