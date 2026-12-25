@@ -23,4 +23,5 @@ vy_system_icons
 vy_text
 vy_theme
 vy_wm
+vy_wm_settings
 vy_x11

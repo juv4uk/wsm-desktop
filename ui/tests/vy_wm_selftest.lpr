@@ -13,7 +13,7 @@ program vy_wm_selftest;
 
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF}
-  SysUtils, vy_region, vy_os, vy_wm, vy_fm;
+  SysUtils, vy_region, vy_os, vy_wm, vy_wm_settings, vy_fm;
 
 var
   DragFs: TMemFs;
