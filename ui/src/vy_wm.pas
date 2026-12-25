@@ -22,7 +22,8 @@ unit vy_wm;
 interface
 
 uses
-  vy_os, vy_region, vy_frame, vy_text, vy_cells, vy_ctrl, vy_fm, vy_events, vy_cmd, vy_layout, vy_screen, {$IFNDEF WSM_KERNEL}vy_net,{$ENDIF} vy_clock, vy_galaxy, vy_star, vy_ornament, vy_seed, vy_frametime, vy_icons, {$IFNDEF WSM_KERNEL}vy_shepherd,{$ENDIF} vy_sysinfo, vy_access, vy_easter, vy_theme, vy_desk_packages, vy_dock;
+  vy_os, vy_region, vy_frame, vy_text, vy_cells, vy_ctrl, vy_fm, vy_events, vy_cmd, vy_layout, vy_screen, {$IFNDEF WSM_KERNEL}vy_net,{$ENDIF} vy_clock, vy_galaxy, vy_star, vy_ornament, vy_seed, vy_frametime, vy_icons, {$IFNDEF WSM_KERNEL}vy_shepherd,{$ENDIF} vy_sysinfo, vy_access, vy_easter, vy_theme, vy_desk_packages, vy_dock,
+  vy_cherry, vy_star_art, vy_backdrop;
 
 const
   WinMax = 16;
@@ -573,18 +574,6 @@ function CloseAllowed(var Wm: TWm; Idx: LongInt;
 
 
 const
-  { Вишенька з хвостиком і листочком, що звисає вниз. }
-  CherryRows: array[0..8] of string = (
-    '.....##....',
-    '....#.###..',
-    '...#..#####',
-    '..#####.###',
-    '.#######..#',
-    '##.######..',
-    '#########..',
-    '.#######...',
-    '..#####....');
-
   CursorRows: array[0..7] of string = (
     '#',
     '##',
@@ -882,97 +871,6 @@ begin
 end;
 
 { ---- малювання ---- }
-
-{ Вишенька. У кадрі зі Scale = 1 це піксельний малюнок; у великому кадрі вона малюється
-  по-справжньому у фізичних пікселях: круглий плід із відблиском, вигнутий хвостик і
-  листочок із прожилкою, що звисає вниз. Усе в логічних одиницях, початок у (X, Y). }
-procedure DrawCherry(var F: TFrame; X, Y: LongInt);
-const
-  Steps = 24;
-var
-  StemX, StemY, LeafX, LeafY: array[0..Steps] of Double;
-  PX, PY, I: LongInt;
-  LX, LY, T, U, D, W, BestD, BestT: Double;
-  Ink: Boolean;
-
-  function Bez(A, B, C, Tt: Double): Double;
-  begin
-    Result := (1 - Tt) * (1 - Tt) * A + 2 * (1 - Tt) * Tt * B + Tt * Tt * C;
-  end;
-
-  { найближча точка кривої: відстань і параметр }
-  procedure Nearest(const CX, CY: array of Double; PXf, PYf: Double);
-  var
-    K: LongInt;
-    DX, DY, Dd: Double;
-  begin
-    BestD := 1E9;
-    BestT := 0;
-    for K := 0 to Steps do
-    begin
-      DX := CX[K] - PXf;
-      DY := CY[K] - PYf;
-      Dd := Sqrt(DX * DX + DY * DY);
-      if Dd < BestD then
-      begin
-        BestD := Dd;
-        BestT := K / Steps;
-      end;
-    end;
-  end;
-
-begin
-  if F.Scale <= 1 then
-  begin
-    DrawSprite(F, X, Y, CherryRows);
-    Exit;
-  end;
-  for I := 0 to Steps do
-  begin
-    T := I / Steps;
-    StemX[I] := Bez(4.1, 4.2, 5.6, T);
-    StemY[I] := Bez(3.4, 1.9, 1.2, T);
-    LeafX[I] := Bez(5.6, 9.2, 9.7, T);
-    LeafY[I] := Bez(1.2, 0.9, 4.7, T);
-  end;
-  for PY := 0 to 9 * F.Scale - 1 do
-    for PX := 0 to 11 * F.Scale - 1 do
-    begin
-      LX := (PX + 0.5) / F.Scale;
-      LY := (PY + 0.5) / F.Scale;
-      Ink := False;
-      { плід }
-      D := Sqrt((LX - 4.0) * (LX - 4.0) + (LY - 6.0) * (LY - 6.0));
-      if D <= 3.0 then
-        Ink := True;
-      { відблиск }
-      if Ink and (Sqrt((LX - 2.9) * (LX - 2.9) + (LY - 5.1) * (LY - 5.1)) <= 0.65) then
-        Ink := False;
-      { хвостик }
-      if not Ink then
-      begin
-        Nearest(StemX, StemY, LX, LY);
-        if BestD <= 0.3 then
-          Ink := True;
-      end;
-      { листочок: ширина росте до середини й спадає до вістря }
-      if not Ink then
-      begin
-        Nearest(LeafX, LeafY, LX, LY);
-        U := BestT;
-        W := 1.4 * Sin(Pi * U) * (1 - 0.3 * U);
-        if BestD <= W then
-        begin
-          Ink := True;
-          { прожилка }
-          if (BestD <= 0.14) and (U > 0.12) and (U < 0.8) then
-            Ink := False;
-        end;
-      end;
-      if Ink then
-        FrameSetPhys(F, X * F.Scale + PX, Y * F.Scale + PY, True);
-    end;
-end;
 
 procedure DrawButtons(var F: TFrame; Right, Top: LongInt);
 var
@@ -3568,155 +3466,6 @@ begin
     RgnAddRect(Damage, DockRect(Wm));
 end;
 
-{ Зорі "Зерна" у видимій частині: чим ближче, тим докладніше (крапка, хрестик, назва). }
-procedure DrawSeedStars(var F: TFrame; const Wm: TWm; const R: TRect; Z: LongInt; GX0, GY0: Int64;
-  CX, CY: LongInt);
-var
-  Cell: array[0..1] of TStar;
-  CellPx, WX0, WY0, WX1, WY1, CXa, CYa, CXb, CYb, X, Y: Int64;
-  N, K, SX, SY, Mx, My: LongInt;
-  W: Int64;
-  Ink: Boolean;
-begin
-  if Z > 13 then
-    Exit;
-  Ink := Wm.BgNegative;                 { білим у позитиві, чорним у негативі }
-  CellPx := Int64(1) shl CellShift;
-  W := Int64(1) shl Z;
-  { світові межі області, з запасом на хрестик ліворуч-вгору й на назву праворуч }
-  WX0 := (GX0 + (R.L - CX) - 6) * W;
-  WY0 := (GY0 + (R.T - CY) - 6) * W;
-  WX1 := (GX0 + (R.R - CX) + 100) * W;
-  WY1 := (GY0 + (R.B - CY) + 8) * W;
-  CXa := WX0 div CellPx; if WX0 < 0 then Dec(CXa);
-  CYa := WY0 div CellPx; if WY0 < 0 then Dec(CYa);
-  CXb := WX1 div CellPx; if WX1 < 0 then Dec(CXb);
-  CYb := WY1 div CellPx; if WY1 < 0 then Dec(CYb);
-  for Y := CYa to CYb do
-    for X := CXa to CXb do
-    begin
-      N := SeedCellStars(X, Y, Cell);
-      for K := 0 to N - 1 do
-      begin
-        SX := CX + LongInt(SarInt64(Cell[K].WX, Z) - GX0);
-        SY := CY + LongInt(SarInt64(Cell[K].WY, Z) - GY0);
-        FrameSet(F, SX, SY, Ink);
-        if Z <= 11 then
-        begin
-          FrameSet(F, SX - 1, SY, Ink);
-          FrameSet(F, SX + 1, SY, Ink);
-          FrameSet(F, SX, SY - 1, Ink);
-          FrameSet(F, SX, SY + 1, Ink);
-        end;
-        if Z <= 8 then
-        begin
-          Mx := SX + 5;
-          My := SY - 4;
-          DrawTextUtf8(F, Mx, My, string(Cell[K].Name) + ' ' + Cell[K].Cls, Ink);
-        end;
-      end;
-    end;
-end;
-
-{ Фон-галактика: лише те, що потрапляє в область малювання, точка за точкою.
-  Точка екрана (x, y) це клітинка сітки рівня Z: GX0 + (x - CX), GY0 + (y - CY). }
-procedure DrawGalaxy(var F: TFrame; const Wm: TWm);
-var
-  I, X, Y, CX, CY, Z: LongInt;
-  GX0, GY0: Int64;
-  R: TRect;
-  Lit: Boolean;
-  Rects: TRegion;
-begin
-  CX := Wm.ScreenW div 2;
-  CY := MenuBarH + (Wm.ScreenH - MenuBarH) div 2;
-  Z := WmZoomEff(Wm);
-  GX0 := SarInt64(Wm.CamX, Z);
-  GY0 := SarInt64(Wm.CamY, Z);
-  if F.ClipOn then
-    Rects := F.Clip
-  else
-  begin
-    SetLength(Rects, 1);
-    Rects[0] := MakeRect(0, 0, FrameW(F), FrameH(F));
-  end;
-  for I := 0 to High(Rects) do
-  begin
-    R := Rects[I];
-    if R.L < 0 then R.L := 0;
-    if R.T < 0 then R.T := 0;
-    if R.R > FrameW(F) then R.R := FrameW(F);
-    if R.B > FrameH(F) then R.B := FrameH(F);
-    for Y := R.T to R.B - 1 do
-      for X := R.L to R.R - 1 do
-      begin
-        Lit := GalaxyLitAt(GX0 + (X - CX), GY0 + (Y - CY), Z);
-        if Wm.BgNegative then
-          FrameSetFast(F, X, Y, Lit)
-        else
-          FrameSetFast(F, X, Y, not Lit);
-      end;
-    DrawSeedStars(F, Wm, R, Z, GX0, GY0, CX, CY);
-  end;
-end;
-
-{ Орнамент SENS (vy_ornament): трит 0 чорний, 1 червоний (на чорно-білому екрані шахівниця), 2 білий.
-  Один піксель орнаменту це одна точка екрана на домашньому рівні масштабу; рівні далі й ближче
-  масштабують степенями двійки. Орнамент відбивається від країв і заповнює всю площину. }
-procedure DrawOrnament(var F: TFrame; const Wm: TWm);
-const
-  HomeZ = 10;
-var
-  I, X, Y, CX, CY, Z, T: LongInt;
-  GX0, GY0, OX, OY: Int64;
-  R: TRect;
-  Lit: Boolean;
-  Rects: TRegion;
-begin
-  CX := Wm.ScreenW div 2;
-  CY := MenuBarH + (Wm.ScreenH - MenuBarH) div 2;
-  Z := WmZoomEff(Wm);
-  GX0 := SarInt64(Wm.CamX, Z);
-  GY0 := SarInt64(Wm.CamY, Z);
-  if F.ClipOn then
-    Rects := F.Clip
-  else
-  begin
-    SetLength(Rects, 1);
-    Rects[0] := MakeRect(0, 0, FrameW(F), FrameH(F));
-  end;
-  for I := 0 to High(Rects) do
-  begin
-    R := Rects[I];
-    if R.L < 0 then R.L := 0;
-    if R.T < 0 then R.T := 0;
-    if R.R > FrameW(F) then R.R := FrameW(F);
-    if R.B > FrameH(F) then R.B := FrameH(F);
-    for Y := R.T to R.B - 1 do
-      for X := R.L to R.R - 1 do
-      begin
-        OX := GX0 + (X - CX);
-        OY := GY0 + (Y - CY);
-        if Z >= HomeZ then
-        begin
-          OX := OX shl (Z - HomeZ);
-          OY := OY shl (Z - HomeZ);
-        end
-        else
-        begin
-          OX := SarInt64(OX, HomeZ - Z);
-          OY := SarInt64(OY, HomeZ - Z);
-        end;
-        T := OrnamentTritWorld(OX, OY);
-        Lit := (T = OrnWhite) or ((T = OrnRed) and (((X + Y) and 1) = 1));
-        if Wm.BgNegative then
-          FrameSetFast(F, X, Y, Lit)
-        else
-          FrameSetFast(F, X, Y, not Lit);
-      end;
-  end;
-end;
-
 const
   IconCellW = 84;             { підпис з рамкою не виходить за клітинку }
   IconCellH = 48;
@@ -4138,15 +3887,25 @@ begin
   end;
 end;
 
+function BackView(const Wm: TWm): TBackView;
+begin
+  Result.CX := Wm.ScreenW div 2;
+  Result.CY := MenuBarH + (Wm.ScreenH - MenuBarH) div 2;
+  Result.Z := WmZoomEff(Wm);
+  Result.GX0 := SarInt64(Wm.CamX, Result.Z);
+  Result.GY0 := SarInt64(Wm.CamY, Result.Z);
+  Result.Negative := Wm.BgNegative;
+end;
+
 procedure DrawDesktop(var F: TFrame; const Wm: TWm);
 var
   I, W, XT, XR: LongInt;
   T: string;
 begin
   if Wm.BgMode = bgGalaxy then
-    DrawGalaxy(F, Wm)
+    DrawGalaxy(F, BackView(Wm))
   else if Wm.BgMode = bgOrnament then
-    DrawOrnament(F, Wm)
+    DrawOrnament(F, BackView(Wm))
   else if Wm.BgMode = bgCalm then
     FillRect(F, 0, 0, FrameW(F), FrameH(F), CalmPattern)
   else
@@ -4317,100 +4076,6 @@ procedure StarTip(CX, CY, Dir: LongInt; out TX, TY: LongInt);
 begin
   TX := CX + StarTipDX[Dir];
   TY := CY + StarTipDY[Dir];
-end;
-
-{ Вигнутий вус: квадратична крива цілими числами. Біла облямівка відділяє його
-  від сірого столу; вибраний вус товщий. }
-procedure DrawWhisker(var F: TFrame; CX, CY, TX, TY: LongInt; Bold: Boolean);
-const
-  N = 8;
-var
-  K, Pass, SX, SY, MX, MY, X, Y, PX, PY, Side: LongInt;
-begin
-  if TX > CX then Side := 1 else Side := -1;
-  SX := CX + Side * 5;
-  SY := CY + (TY - CY) div 8;
-  MX := CX + (TX - CX) * 55 div 100;
-  MY := CY + (TY - CY) * 3 div 4 - 8;
-  for Pass := 0 to 1 do
-  begin
-    PX := SX;
-    PY := SY;
-    for K := 1 to N do
-    begin
-      X := (SX * (N - K) * (N - K) + 2 * MX * K * (N - K) + TX * K * K) div (N * N);
-      Y := (SY * (N - K) * (N - K) + 2 * MY * K * (N - K) + TY * K * K) div (N * N);
-      if Pass = 0 then
-      begin
-        LineF(F, PX, PY - 1, X, Y - 1, False);
-        LineF(F, PX, PY + 1, X, Y + 1, False);
-        if Bold then LineF(F, PX, PY + 2, X, Y + 2, False);
-      end
-      else
-      begin
-        LineF(F, PX, PY, X, Y, True);
-        if Bold then LineF(F, PX, PY + 1, X, Y + 1, True);
-      end;
-      PX := X;
-      PY := Y;
-    end;
-  end;
-end;
-
-procedure DrawNose(var F: TFrame; CX, CY: LongInt);
-var
-  R: LongInt;
-begin
-  FillRect(F, CX - 5, CY - 4, CX + 6, CY + 5, PatWhite);
-  for R := 0 to 4 do
-    HLine(F, CX - 4 + R, CX + 5 - R, CY - 2 + R, True);
-end;
-
-{ Котяче око: щілинна зіниця, а під вказівником зіниця кругла й широка. }
-procedure DrawEye(var F: TFrame; CX, CY: LongInt; Wide: Boolean);
-const
-  Slit: array[0..8] of string = (
-    '....#####....',
-    '..##..#..##..',
-    '.#...###...#.',
-    '#....###....#',
-    '#....###....#',
-    '#....###....#',
-    '.#...###...#.',
-    '..##..#..##..',
-    '....#####....');
-  Round_: array[0..8] of string = (
-    '....#####....',
-    '..#########..',
-    '.##########..',
-    '###..########',
-    '###..########',
-    '#############',
-    '.###########.',
-    '..#########..',
-    '....#####....');
-var
-  R, C, X0, Y0, A, B: LongInt;
-  Row: string;
-begin
-  X0 := CX - 6;
-  Y0 := CY - 4;
-  for R := 0 to 8 do
-  begin
-    if Wide then Row := Round_[R] else Row := Slit[R];
-    { біле тло по контуру ока, щоб воно не зливалося з візерунком столу }
-    A := Pos('#', Slit[R]);
-    B := Length(Slit[R]);
-    while Slit[R][B] <> '#' do Dec(B);
-    FillRect(F, X0 + A - 2, Y0 + R - 1, X0 + B + 1, Y0 + R + 2, PatWhite);
-  end;
-  for R := 0 to 8 do
-  begin
-    if Wide then Row := Round_[R] else Row := Slit[R];
-    for C := 1 to Length(Row) do
-      if Row[C] = '#' then
-        HLine(F, X0 + C - 1, X0 + C, Y0 + R, True);
-  end;
 end;
 
 procedure DrawStar(var F: TFrame; const Wm: TWm);
