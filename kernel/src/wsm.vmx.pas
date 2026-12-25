@@ -43,6 +43,7 @@ uses
   wsm.bootinfo,
   wsm.serial,
   wsm.ept,
+  wsm.kernel_vtd,
   wsm.mmio_decode,
   wsm.pci,
   wsm.memmap,
@@ -1226,6 +1227,18 @@ begin
   Result := 0;
 end;
 
+{ VT-d після гостя: пристроям закриваємо сторінки, де лежать VMXON, VMCS і EPT. }
+procedure RunVtd(BootInfo: Pointer);
+var
+  Ranges: array[0..1] of TWsmVtdRange;
+begin
+  Ranges[0].Base := PtrUInt(@Raw[0]);
+  Ranges[0].Size := SizeOf(Raw);
+  Ranges[1].Base := PtrUInt(@EptRaw[0]);
+  Ranges[1].Size := SizeOf(EptRaw);
+  WsmKernelVtdRun(BootInfo, PhysOffset, WsmEptRamEnd(MapRegions, MapCount), @VirtToPhys, Ranges);
+end;
+
 procedure WsmKernelVmxProbe(BootInfo: Pointer);
 var
   L1: TWsmCpuidRegs;
@@ -1262,6 +1275,7 @@ begin
     Exit;
   end;
   RunFirstGuest;
+  RunVtd(BootInfo);
 end;
 
 function WsmVmxLine(out Line: AnsiString): Boolean;
@@ -1281,6 +1295,8 @@ begin
       Step := AnsiString(FailStep);
     Line := 'VMX: відмова, крок ' + Step;
   end;
+  if WsmVtdState <> '' then
+    Line := Line + '; ' + WsmVtdState;
 end;
 
 end.

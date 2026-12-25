@@ -41,7 +41,7 @@ scenario() {
   local log="$OUT/$name.serial.txt" vars="$OUT/$name.vars.fd" pid waited=0 line
   cp "$OVMF_VARS" "$vars"
   : > "$log"
-  "$QEMU" -machine q35 -accel "$accel" -cpu "$cpu" -m "${QEMU_MEM:-1024}" ${QEMU_DEVICE:+-device "$QEMU_DEVICE"} -display none -vga none \
+  "$QEMU" -machine q35 -accel "$accel" -cpu "$cpu" -m "${QEMU_MEM:-1024}" ${QEMU_IOMMU:+-device "$QEMU_IOMMU"} ${QEMU_DEVICE:+-device "$QEMU_DEVICE"} -display none -vga none \
     -device "VGA,vgamem_mb=8,edid=on,xres=1920,yres=1080" \
     -drive "if=pflash,unit=0,format=raw,readonly=on,file=$OVMF_CODE" \
     -drive "if=pflash,unit=1,format=raw,file=$vars" \
@@ -66,7 +66,7 @@ scenario() {
       failures=$((failures + 1))
     fi
   done
-  grep -a 'WSM-VMX\|WSM-EXCEPTION' "$log" | tr -d '\r' | sed "s/^/  $name: /" || true
+  grep -a 'WSM-VMX\|WSM-VTD\|WSM-EXCEPTION' "$log" | tr -d '\r' | sed "s/^/  $name: /" || true
 }
 
 scenario none tcg qemu64 'WSM-VMX support=none'
@@ -77,6 +77,9 @@ if [[ -r /dev/kvm && -w /dev/kvm ]] && grep -qw vmx /proc/cpuinfo; then
   # пам'ять понад 4 ГіБ: гість читає слово з верхньої частини
   # пробний пристрій: кожне читання й запис гостя в журналі зі значенням
   QEMU_DEVICE=edu scenario vmxdev kvm host 'gpa=0x' 'value=0x12345678' 'value=0xedcba987' 'WSM-VMX DEVICE=ok' 'WSM-VMX GUEST=ok exits=14'
+  # VT-d: пробний пристрій пише в звичайну сторінку й не може в закриту
+  QEMU_IOMMU=intel-iommu,intremap=off QEMU_DEVICE=edu,dma_mask=0xffffffff scenario vtd kvm host \
+    'WSM-VTD ON=ok' 'WSM-VTD DMA=open' 'WSM-VTD FAULT gpa=0x' 'WSM-VTD DMA=blocked' 'WSM-VMX GUEST=ok exits=14'
   QEMU_MEM=8192 scenario vmx8g kvm host 'WSM-VMX HIGH=ok' 'WSM-VMX WATCH=ok' 'WSM-VMX GUEST=ok exits=11'
 else
   echo "SKIP vmx: нема доступного /dev/kvm з VT-x"
