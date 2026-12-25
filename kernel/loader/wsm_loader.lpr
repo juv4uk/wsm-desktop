@@ -597,11 +597,13 @@ end;
 
 {$IFDEF WSM_USB_PHYSICAL}
 {$I wsm_zond.inc}
+{$ENDIF}
 
-{ Пробна збірка: керувати USB ~Вишня~ буде лише після натискання U. Питаємо тут,
-  бо клавіатурою ще керує прошивка. Мовчання, інша клавіша чи відсутня консоль
-  означають ~лише огляд~. Текст латиницею: шрифт прошивки кирилиці не має. }
-function AskUsbDrive: Boolean;
+{$IF defined(WSM_USB_PHYSICAL) or defined(WSM_HYPERVISOR)}
+{ Пробні можливості вмикаються лише натиском, поки клавіатурою ще керує
+  прошивка. Мовчання, інша клавіша чи відсутня консоль означають ~ні~. Текст
+  латиницею: шрифт прошивки кирилиці не має. }
+function Pressed(Prompt: PAnsiChar; Letter: Char): Boolean;
 var
   Input_: PTextInput;
   Key: TInputKey;
@@ -612,50 +614,13 @@ begin
   if Input_ = nil then
     Exit;
   Input_^.Reset(Input_, 0);                      { старі натискання не рахуються }
-  Say('USB TRIAL: press U to let Vyshnia drive USB. Waiting 10 seconds.');
-  for I := 1 to 100 do
+  Say(Prompt);
+  for I := 1 to 100 do                           { 10 секунд }
   begin
     if Input_^.ReadKeyStroke(Input_, Key) = 0 then
-    begin
-      Result := (Key.Unicode_ = WideChar(Ord('u'))) or (Key.Unicode_ = WideChar(Ord('U')));
-      Break;
-    end;
+      Exit((Key.Unicode_ = WideChar(Ord(Letter))) or (Key.Unicode_ = WideChar(Ord(UpCase(Letter)))));
     Boot^.Stall(100000);
   end;
-  if Result then
-    Say('USB TRIAL: Vyshnia will drive USB')
-  else
-    Say('USB TRIAL: inspect only');
-end;
-{$ENDIF}
-
-{$IFDEF WSM_HYPERVISOR}
-{ Пробний вхід у VMX на залізі: лише за окремим натиском V. }
-function AskVmx: Boolean;
-var
-  Input_: PTextInput;
-  Key: TInputKey;
-  I: LongInt;
-begin
-  Result := False;
-  Input_ := PTextInput(System_^.ConIn);
-  if Input_ = nil then
-    Exit;
-  Input_^.Reset(Input_, 0);
-  Say('VMX TRIAL: press V to enter VMX once. Waiting 10 seconds.');
-  for I := 1 to 100 do
-  begin
-    if Input_^.ReadKeyStroke(Input_, Key) = 0 then
-    begin
-      Result := (Key.Unicode_ = WideChar(Ord('v'))) or (Key.Unicode_ = WideChar(Ord('V')));
-      Break;
-    end;
-    Boot^.Stall(100000);
-  end;
-  if Result then
-    Say('VMX TRIAL: will run. If the screen stops here, power off.')
-  else
-    Say('VMX TRIAL: skipped');
 end;
 {$ENDIF}
 
@@ -753,13 +718,16 @@ begin
 {$ENDIF}
   Say('WSM-LOADER KERNEL');
 {$IFDEF WSM_USB_PHYSICAL}
-  if AskUsbDrive then
+  if Pressed('USB TRIAL: press U to let Vyshnia drive USB. Waiting 10 seconds.', 'u') then
     Info[$80] := $55;                             { читає wsm.bootinfo }
   CollectDisks(Info);
   WriteZondJournal(Image, Info, Limit, Info[$80] = $55);
 {$IFDEF WSM_HYPERVISOR}
-  if AskVmx then
+  if Pressed('VMX TRIAL: press V to enter VMX once. Waiting 10 seconds.', 'v') then
+  begin
+    Say('VMX TRIAL: will run. If the screen stops here, power off.');
     Info[$81] := $56;                             { читає wsm.vmx }
+  end;
 {$ENDIF}
 {$ENDIF}
   { Ключ мапи міг застаріти: тоді беремо її ще раз. Після першої спроби
