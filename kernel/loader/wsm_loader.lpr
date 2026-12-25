@@ -194,6 +194,7 @@ var
   Boot: PBootServices;
   MapBuffer: PByte;
   Root4: PQWord;
+  NoExecute: QWord = 0;   { біт NX для записів таблиць; 0, коли процесор його не має }
 
 { Повідомлення ASCII через консоль прошивки. }
 procedure Say(Text: PAnsiChar);
@@ -254,6 +255,26 @@ begin
   Result := PQWord(PtrUInt(Table[Index] and AddressMask));
 end;
 
+{ Заборона виконання: якщо процесор її вміє, вмикає EFER.NXE і віддає біт NX
+  для записів таблиць, інакше 0 (тоді біт був би зарезервованим і дав би #PF). }
+function EnableNoExecute: QWord; assembler; nostackframe;
+asm
+  push rbx
+  mov eax, $80000001
+  cpuid
+  xor rax, rax
+  bt edx, 20
+  jnc @done
+  mov ecx, $C0000080
+  rdmsr
+  bts eax, 11
+  wrmsr
+  xor rax, rax
+  bts rax, 63
+@done:
+  pop rbx
+end;
+
 procedure Map4K(Virt, Phys, Flags: QWord);
 var
   T: PQWord;
@@ -280,7 +301,8 @@ begin
     begin
       Pdpt := PQWord(PtrUInt(Pages(1)));
       Root4[G shr 9] := QWord(PtrUInt(Pdpt)) or Present or Writable;
-      Root4[Index4 + (G shr 9)] := Root4[G shr 9];
+      { вікно фізичної пам'яті це дані: виконувати з нього нічого }
+      Root4[Index4 + (G shr 9)] := Root4[G shr 9] or NoExecute;
     end;
     Pd := PQWord(PtrUInt(Pages(1)));
     for I := 0 to 511 do
@@ -359,7 +381,7 @@ var
   Header: TElfHeader;
   Segments: array[0..7] of TProgramHeader;
   I: LongInt;
-  Low_, High_, Phys, At, Flags: QWord;
+  Low_, High_, Phys, At, PageFlags: QWord;
 begin
   F := OpenKernel(Image);
   ReadAt(F, 0, @Header, SizeOf(Header));
@@ -385,27 +407,26 @@ begin
   for I := 0 to Header.PhNum - 1 do
     with Segments[I] do
       if Kind = 1 then
-      begin
         if FileSize > 0 then
           ReadAt(F, Offset, Pointer(PtrUInt(Phys + (VAddr - Low_))), FileSize);
-        if (Flags and 2) <> 0 then
-          Segments[I].Align := Writable
-        else
-          Segments[I].Align := 0;
-      end;
   for I := 0 to Header.PhNum - 1 do
-    with Segments[I] do
-      if Kind = 1 then
+    if Segments[I].Kind = 1 then
+    begin
+      { Права сторінок за сегментом: запис лише даним, виконання лише коду.
+        Без with: поле Flags сегмента (32 біти) затуляло б однойменну змінну
+        й обрізало біт NX. }
+      PageFlags := 0;
+      if (Segments[I].Flags and 2) <> 0 then
+        PageFlags := Writable;
+      if (Segments[I].Flags and 1) = 0 then
+        PageFlags := PageFlags or NoExecute;
+      At := Segments[I].VAddr;
+      while At < Segments[I].VAddr + Segments[I].MemSize do
       begin
-        At := VAddr;
-        Flags := 0;
-        Flags := Align;
-        while At < VAddr + MemSize do
-        begin
-          Map4K(At, Phys + (At - Low_), Flags);
-          Inc(At, PageBytes);
-        end;
+        Map4K(At, Phys + (At - Low_), PageFlags);
+        Inc(At, PageBytes);
       end;
+    end;
   Result := Header.Entry;
 end;
 
@@ -589,6 +610,9 @@ asm
   cli
   cld
   mov cr3, rcx
+  mov rax, cr0             // WP: ядро теж не пише в сторінки лише для читання
+  bts rax, 16
+  mov cr0, rax
   lgdt [rdx]
   mov eax, 16
   mov ds, eax
@@ -625,6 +649,7 @@ begin
   GdtPhys := Pages(1);
   Info := PByte(PtrUInt(InfoPhys));
 
+  NoExecute := EnableNoExecute;                      { до першого запису таблиць }
   Entry := LoadKernel(Image);
   SetScreen(Info, FrameEnd);
   Limit := TopOfMemory;

@@ -100,6 +100,55 @@ begin
     Say('WSM-K2 NULL=guarded'#10);
 end;
 
+{ Права сторінки з адресою Addr за чинними таблицями: запис дозволений лише
+  коли дозволений на кожному рівні, виконання заборонене, коли заборонене хоч
+  на одному. False: сторінка не відображена. }
+function PageRights(Addr, Offset: QWord; out CanWrite, NoExec: Boolean): Boolean;
+var
+  Entry: QWord;
+  Level: Integer;
+begin
+  asm
+    mov rax, cr3
+    mov Entry, rax
+  end;
+  CanWrite := True;
+  NoExec := False;
+  for Level := 4 downto 1 do
+  begin
+    Entry := PQWord(PtrUInt(Offset + (Entry and QWord($000FFFFFFFFFF000)) +
+      ((Addr shr (12 + 9 * (Level - 1))) and 511) * 8))^;
+    if (Entry and 1) = 0 then
+      Exit(False);
+    CanWrite := CanWrite and ((Entry and 2) <> 0);
+    NoExec := NoExec or ((Entry shr 63) <> 0);
+    if (Level < 4) and (Level > 1) and ((Entry and $80) <> 0) then
+      Break;
+  end;
+  Result := True;
+end;
+
+{ Код не переписується, дані не виконуються, і це діє й на саме ядро (CR0.WP). }
+procedure ReportWriteXorExecute;
+var
+  Offset, Diagnostic, WpBits: QWord;
+  CodeWrite, CodeNoExec, DataWrite, DataNoExec: Boolean;
+begin
+  asm
+    mov rax, cr0
+    mov WpBits, rax
+  end;
+  if (WsmBootInfoReadPhysicalMemoryOffset(SavedBootInfo, Offset, Diagnostic) <> WSM_BOOTINFO_STATUS_OK) or
+     not PageRights(QWord(PtrUInt(@Stop)), Offset, CodeWrite, CodeNoExec) or
+     not PageRights(QWord(PtrUInt(@PowerDone)), Offset, DataWrite, DataNoExec) then
+    Say('WSM-K2 WX=unknown'#10)
+  else if ((WpBits and $10000) <> 0) and not CodeWrite and not CodeNoExec and
+          DataWrite and DataNoExec then
+    Say('WSM-K2 WX=guarded'#10)
+  else
+Say('WSM-K2 WX=open'#10);
+end;
+
 { Годинник плати в місцевому часі: так його пише Windows, поруч з якою стоїть
   машина власника. Налаштуванням стане, коли з'явиться постійне сховище. }
 const
@@ -278,6 +327,7 @@ begin
   WsmKernelIrqEnablePs2;
   Say('WSM-K1 INPUT=READY'#10);
   ReportNullPage;
+  ReportWriteXorExecute;
 
   { Intel ME: стан і версія прошивки для вікна ~Система~. }
   WsmKernelHeciProbe(SavedBootInfo);
