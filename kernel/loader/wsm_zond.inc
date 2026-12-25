@@ -250,16 +250,17 @@ var
   end;
 
 begin
-  if ((WsmPciPortRead32(0, $1F, 5, 0) and $FFFF) <> $8086) or
-     ((WsmPciPortRead32(0, $1F, 5, 8) shr 16) <> $0C80) then
-  begin
-    J('SPI: пристрою 00:1F.5 не видно'#13#10);
-    Exit;
-  end;
+  { Прошивка зазвичай ховає цей пристрій, віддаючи FFFF замість номерів, але
+    вікно регістрів лишається (так його читає й flashrom). Тому номерів не питаємо. }
   Bar := WsmPciPortRead32(0, $1F, 5, $10) and LongWord($FFFFF000);
-  if (Bar = 0) or ((WsmPciPortRead32(0, $1F, 5, 4) and 2) = 0) then
+  J('SPI: 00:1F.5 номер ');
+  JHex(WsmPciPortRead32(0, $1F, 5, 0));
+  J(', вікно ');
+  JHex(Bar);
+  J(#13#10);
+  if (Bar = 0) or (Bar = LongWord($FFFFF000)) or (PLongWord(Bar + $04)^ = $FFFFFFFF) then
   begin
-    J('SPI: вікно регістрів вимкнене'#13#10);
+    J('SPI: регістрів не видно'#13#10);
     Exit;
   end;
   Status := PLongWord(Bar + $04)^;
