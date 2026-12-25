@@ -49,6 +49,30 @@ begin
       Exit(I);
 end;
 
+procedure TestOrder;
+const
+  { Навмисно перемішано; Want - порядок української абетки. }
+  Want: array[0..11] of string = ('абрикос', 'гай', 'ґанок', 'ДІМ', 'екран',
+    'єнот', 'жук', 'ирій', 'іній', 'їжак', 'йод', 'яблуко');
+  Mix: array[0..11] of LongInt = (11, 2, 9, 5, 0, 8, 3, 10, 1, 7, 4, 6);
+var
+  Fs: TMemFs;
+  C: TCommander;
+  I: LongInt;
+begin
+  WriteLn('== Порядок назв за українською абеткою ==');
+  Fs := TMemFs.Create;
+  Fs.AddDir('/a');
+  for I := 0 to High(Mix) do
+    Fs.AddFile('/a/' + Want[Mix[I]], 1);
+  C := TCommander.Create(Fs);
+  C.GoTo_(0, '/a');
+  for I := 1 to High(Want) do
+    Check(Want[I - 1] + ' перед ' + Want[I],
+      (Row(C, 0, Want[I - 1]) >= 0) and (Row(C, 0, Want[I - 1]) < Row(C, 0, Want[I])));
+  C.Free;
+end;
+
 procedure TestDrop;
 var
   Fs: TMemFs;
@@ -164,6 +188,7 @@ begin
   CheckEq('порожнє ім''я з хвостовим слешем', JoinPath('a/', ''), 'a/');
 
   TestDrop;
+  TestOrder;
 
   WriteLn('== Межові випадки (інфо, без провалу) ==');
   WriteLn('  (інфо) ParentPath(''a/b'')     = "', ParentPath('a/b'), '"');
