@@ -31,13 +31,3 @@ runs:
         echo "PPC_EXEC_PATH=$PPC_EXEC_PATH" >> "$GITHUB_ENV"
         echo "$FPC_PREFIX/bin" >> "$GITHUB_PATH"
         test "$(PPC_CONFIG_PATH="$PPC_CONFIG_PATH" PPC_EXEC_PATH="$PPC_EXEC_PATH" "$FPC_PREFIX/bin/fpc" -iV)" = "3.3.1"
-        # KOI8-U на раннері: карта CP21866 для компілятора і обгортка `fpc`,
-        # яка додає -Fm21866. Без цього `AnsiString(21866)` і джерела
-        # в KOI8-U дають «Unknown codepage "21866"».
-        scripts/prepare-fpc-koi8u-codepage.sh "$FPC_PREFIX"
-        shim="$RUNNER_TEMP/fpc-koi8u-bin"
-        mkdir -p "$shim"
-        ln -sf "$FPC_PREFIX/bin/fpc-koi8u" "$shim/fpc"
-        echo "$shim" >> "$GITHUB_PATH"
-        echo "FPC_KOI8U_REAL=$FPC_PREFIX/bin/fpc" >> "$GITHUB_ENV"
-        test "$("$shim/fpc" -iV)" = "3.3.1"

@@ -60,7 +60,7 @@ powershell -File kernel\run-qemu.ps1
 - [FPC WASI build](.github/workflows/fpc-wasi-build.yml) - прямий FPC cross-compiler та byte-exact witness.
 
 Наскрізна active-збірка без Guix: [FPC-only build](docs/FPC-ONLY-BUILD.md).
-Джерела в UTF-8 — чинна політика, KOI8-U лише островами ([ADR 0047](docs/decisions/0047-encoding-utf8-with-islands.md)); ціна кодувань і звіт про міграцію: [UTF8-MIGRATION](docs/UTF8-MIGRATION.md).
+Увесь текст системи й джерела — Unicode (UTF-8), вказівка власника 24.12.2026; давнє [ADR 0047](docs/decisions/0047-encoding-utf8-with-islands.md) про KOI8-U-острови більше не чинне. Ціна кодувань і звіт про міграцію: [UTF8-MIGRATION](docs/UTF8-MIGRATION.md).
 Журнал продуктивності Кісточки та методика вимірювань: [KISTOCHKA-BENCHMARKS](docs/performance/KISTOCHKA-BENCHMARKS.md).
 Складність усіх наших програм (рядки коду, розмір пакета, ріст): [таблиця](docs/complexity/packages.md).
 ## Складність Кісточки
@@ -140,7 +140,7 @@ APPLY ще немає; фізичні диски не змінюються. Ме
 | Два рівні пакетів | [ADR 0029](docs/decisions/0029-two-level-packages.md) |
 | Консоль, serial і recovery - три різні речі | [ADR 0038](docs/decisions/0038-console-serial-recovery.md) |
 | Межі POSIX і WASI в хост-шарі | [ADR 0037](docs/decisions/0037-posix-wasi-boundaries.md) |
-| Кодування тексту системи - UTF-8; KOI8-U для сумісності | [Стандарт кодувань](docs/encoding/ENCODING-STANDARD.md) |
+| Кодування тексту системи - UTF-8 | [Стандарт кодувань](docs/encoding/ENCODING-STANDARD.md) |
 | Коли база підмножини Паскаля може зрости | [ADR 0041](docs/decisions/0041-subset-ratchet-growth.md) |
 | Підмножина Pascal, якою пишемо UI | [PASCAL-SUBSET](docs/PASCAL-SUBSET.md) |
 

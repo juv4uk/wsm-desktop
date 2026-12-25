@@ -3,11 +3,9 @@
 program wsm_wasi_files_selftest;
 {$mode objfpc}{$H+}{$CODEPAGE UTF8}
 uses
-  SysUtils, Classes, vy_wasm, vy_wasi, wsm_wasi_files,
-  fpwidestring, cpkoi8_u;
+  SysUtils, Classes, vy_wasm, vy_wasi, wsm_wasi_files;
 
 const
-  Koi8uCodePage = 21866;
   UkrainianUpper: array[0..32] of Word = (
     $0410, $0411, $0412, $0413, $0490, $0414, $0415, $0404, $0416,
     $0417, $0418, $0406, $0407, $0419, $041A, $041B, $041C, $041D,
@@ -18,9 +16,6 @@ const
     $0437, $0438, $0456, $0457, $0439, $043A, $043B, $043C, $043D,
     $043E, $043F, $0440, $0441, $0442, $0443, $0444, $0445, $0446,
     $0447, $0448, $0449, $044C, $044E, $044F);
-
-type
-  TKoi8UString = type AnsiString(21866);
 
 var
   F: TWasiFiles;
@@ -36,7 +31,6 @@ var
   Stream: TFileStream;
   Utf8Title: UTF8String;
   OriginalTitle, DecodedTitle: UnicodeString;
-  Koi8Title, ReadTitle: TKoi8UString;
 
 procedure Check(const Name: string; Condition: Boolean);
 begin
@@ -113,7 +107,7 @@ begin
     (LongWord(Byte(S[4])) shl 24);
 end;
 
-function Koi8uReadModule(TextLength: LongInt): AnsiString;
+function FileReadModule(TextLength: LongInt): AnsiString;
 const
   WasiModule = '77 61 73 69 5F 73 6E 61 70 73 68 6F 74 5F ' +
     '70 72 65 76 69 65 77 31 ';
@@ -147,54 +141,39 @@ begin
   Root := '/tmp/wsm-files-test';
   ForceDirectories(Root);
 
-  { The Pascal source uses the KOI8-U codepage contract. The test fixture
-    is built from Unicode scalar values, then encoded by the stock FPC RTL. }
+  { The fixture is built from Unicode scalar values and stored as UTF-8. }
   OriginalTitle := BuildUkrainianTitle;
   Utf8Title := UTF8Encode(OriginalTitle);
-  SetMultiByteConversionCodePage(Koi8uCodePage);
-  Koi8Title := OriginalTitle;
-  Check('FPC creates CP21866 string', StringCodePage(Koi8Title) = Koi8uCodePage);
-  Check('one byte per Ukrainian letter',
-    Length(Koi8Title) = Length(OriginalTitle));
-  Check('KOI8-U uses fewer bytes than UTF-8',
-    Length(Koi8Title) < Length(Utf8Title));
-  WriteLn(Format('Text size: UTF-8=%d bytes; KOI8-U=%d bytes; saved=%d bytes',
-    [Length(Utf8Title), Length(Koi8Title),
-     Length(Utf8Title) - Length(Koi8Title)]));
-  Check('explicit UTF-8 boundary round-trips semantically',
-    UnicodeString(Utf8Title) = OriginalTitle);
+  Check('UTF-8 round-trips the alphabet', UTF8Decode(Utf8Title) = OriginalTitle);
 
   FileName := IncludeTrailingPathDelimiter(Root) + 'ukrainian.txt';
   Stream := TFileStream.Create(FileName, fmCreate);
   try
-    Stream.WriteBuffer(Koi8Title[1], Length(Koi8Title));
+    Stream.WriteBuffer(Utf8Title[1], Length(Utf8Title));
   finally
     Stream.Free;
   end;
 
-  { Execute guest WASM code: it reads the KOI8-U file through WASI fd_read. }
+  { Execute guest WASM code: it reads the UTF-8 file through WASI fd_read. }
   H := Default(TWasiHost);
   Check('host grants file capability', WasiHostGrantDir(H, Root));
   Fd := WasiFileOpen(H.Files, 'ukrainian.txt');
   Check('guest file descriptor is open', Fd >= 3);
-  ErrText := WasiRun(Koi8uReadModule(Length(Koi8Title)), [], 10000, Inst, H);
+  ErrText := WasiRun(FileReadModule(Length(Utf8Title)), [], 10000, Inst, H);
   Check('WASM guest executes fd_read without trap', ErrText = '');
   Check('WASM guest exits with code zero', H.Exited and (H.ExitCode = 0));
   Check('fd_read reports the full symbol count',
     WasmMemRead(Inst, 16, 4, NRead) and
-    (DecodeLe32(NRead) = LongWord(Length(Koi8Title))));
+    (DecodeLe32(NRead) = LongWord(Length(Utf8Title))));
 
-  { Decode the bytes delivered to guest memory with the official FPC mapping. }
+  { Decode the bytes delivered to guest memory. }
   Check('guest memory is readable after execution',
-    WasmMemRead(Inst, 32, Length(Koi8Title), ReadRaw));
+    WasmMemRead(Inst, 32, Length(Utf8Title), ReadRaw));
   RawText := ReadRaw;
-  SetCodePage(RawText, Koi8uCodePage, False);
-  ReadTitle := RawText;
-  DecodedTitle := UnicodeString(ReadTitle);
-  Check('FPC restores the complete Ukrainian alphabet',
+  SetCodePage(RawText, CP_UTF8, False);
+  DecodedTitle := UTF8Decode(RawText);
+  Check('guest sees the complete Ukrainian alphabet',
     DecodedTitle = OriginalTitle);
-  Check('UTF-8 export boundary preserves the text',
-    UTF8Encode(DecodedTitle) = Utf8Title);
 
   Check('guest descriptor closes', WasiFileClose(H.Files, Fd) = 0);
   WasiFilesCloseAll(H.Files);
