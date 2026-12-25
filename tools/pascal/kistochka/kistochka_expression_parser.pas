@@ -846,19 +846,23 @@ var
   P: TExpressionParser;
 begin
   Root := KISTOCHKA_AST_NO_NODE;
-  Error.Code := epeNone;
-  Error.LexError := leNone;
-  Error.AstError := aeNone;
-  Error.TokenKind := Current.Kind;
-  Error.Offset := Current.Offset;
-  Error.Line := Current.Line;
-  Error.Column := Current.Column;
+  { Початкові поля пишемо просто в P.Error, а не в Error з наступною
+    копією P.Error := Error: у кінці Error := P.Error однаково перезаписує
+    весь запис, тож сім записів у Error і копія 28 байт у P.Error були
+    мертвою роботою на кожен вираз (6 794 виклики на прохід корпусу).
+    Набір полів, їхні значення й порядок ті самі. }
+  P.Error.Code := epeNone;
+  P.Error.LexError := leNone;
+  P.Error.AstError := aeNone;
+  P.Error.TokenKind := Current.Kind;
+  P.Error.Offset := Current.Offset;
+  P.Error.Line := Current.Line;
+  P.Error.Column := Current.Column;
 
   P.Failed := False;
   P.Arena := @Arena;
   P.BaseOffset := 0;
   P.Depth := 0;
-  P.Error := Error;
   P.Lexer := @Lexer;
   P.Current := @Current;
 
