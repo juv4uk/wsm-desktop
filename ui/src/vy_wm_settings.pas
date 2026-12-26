@@ -10,7 +10,7 @@ unit vy_wm_settings;
 interface
 
 uses
-  vy_wm_about, vy_wm_types,
+  vy_wm_about, vy_wm_panels, vy_wm_types,
   vy_region, vy_wm;
 
 { Вікно "Налаштування" (Lisa: усе в одному місці): список сторінок "Екран" і "Клавіатура". "Відкрити"
