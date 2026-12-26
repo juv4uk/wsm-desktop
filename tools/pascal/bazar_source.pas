@@ -644,7 +644,8 @@ begin
     end;
     if 'sha256:' + Copy(NarInfoHashNixBase32(Hex), 1, 52) <> F.FileHash then
     begin
-      ErrorText := Id + ': FileHash narinfo не збігається з файлом передачі';
+      ErrorText := Id + ': FileHash narinfo не збігається з файлом передачі (narinfo ' +
+        F.FileHash + ', файл sha256:' + Copy(NarInfoHashNixBase32(Hex), 1, 52) + ')';
       Exit;
     end;
     if IntToStr(XSize) <> F.FileSize then
