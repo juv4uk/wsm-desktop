@@ -10,7 +10,7 @@
 }
 program wsm_elf;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, Classes;
@@ -44,9 +44,9 @@ begin
     Fail('файл обірваний або пошкоджений');
 end;
 
-function U(At: QWord; Bytes: Integer): QWord;
+function U(At: QWord; Bytes: LongInt): QWord;
 var
-  I: Integer;
+  I: LongInt;
 begin
   Need(At, Bytes);
   Result := 0;
@@ -74,13 +74,10 @@ var
   F: TFileStream;
 begin
   F := TFileStream.Create(Path, fmOpenRead or fmShareDenyWrite);
-  try
-    SetLength(Data, F.Size);
-    if Length(Data) > 0 then
-      F.ReadBuffer(Data[0], Length(Data));
-  finally
-    F.Free;
-  end;
+  SetLength(Data, F.Size);
+  if Length(Data) > 0 then
+    F.ReadBuffer(Data[0], Length(Data));
+  F.Free;
 end;
 
 procedure LoadElf(const Path: string);
@@ -119,17 +116,14 @@ var
 begin
   Need(At, Count);
   F := TFileStream.Create(Path, fmCreate);
-  try
-    if Count > 0 then
-      F.WriteBuffer(Data[At], Count);
-  finally
-    F.Free;
-  end;
+  if Count > 0 then
+    F.WriteBuffer(Data[At], Count);
+  F.Free;
 end;
 
 procedure CmdInc(const Path, Target: string);
 var
-  I: Integer;
+  I: LongInt;
   S: AnsiString;
   F: TFileStream;
 begin
@@ -142,17 +136,14 @@ begin
     S := S + '$' + AnsiString(LowerCase(IntToHex(Data[I], 2)));
   end;
   F := TFileStream.Create(Target, fmCreate);
-  try
-    if S <> '' then
-      F.WriteBuffer(S[1], Length(S));
-  finally
-    F.Free;
-  end;
+  if S <> '' then
+    F.WriteBuffer(S[1], Length(S));
+  F.Free;
 end;
 
 procedure CmdSection(const Name, Target: string);
 var
-  I: Integer;
+  I: LongInt;
 begin
   for I := 0 to High(Sections) do
     if Text(NamesAt + Sections[I].Name) = Name then
@@ -167,11 +158,11 @@ end;
   Повертає True, якщо знайдено. }
 function Scan(const Defines: string): Boolean;
 var
-  I: Integer;
+  I: LongInt;
   N, At, Strings, Count: QWord;
   Bind, Index: LongWord;
   Name: string;
-  Tables: Integer;
+  Tables: LongInt;
 begin
   Result := False;
   Tables := 0;
