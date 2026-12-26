@@ -24,7 +24,7 @@
 }
 program vy_actions_audit_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, vy_actions, vy_actions_desk, vy_actions_package, vy_card,

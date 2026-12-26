@@ -823,9 +823,9 @@ ui/tools/gen_font.lpr	lpr	program	fpc	ui/tools
 ui/tools/icon_workbench.pas	pas	program	objfpc	ui/tools
 ui/tools/shot.pas	pas	program	fpc	ui/tools
 ui/tools/shot_install.pas	pas	program	fpc	ui/tools
-ui/tools/vy_actions_audit_selftest.lpr	lpr	program	objfpc	ui/tools
+ui/tools/vy_actions_audit_selftest.lpr	lpr	program	fpc	ui/tools
 ui/tools/vy_actions_menu_selftest.lpr	lpr	program	fpc	ui/tools
-ui/tools/vy_actions_package_selftest.lpr	lpr	program	objfpc	ui/tools
+ui/tools/vy_actions_package_selftest.lpr	lpr	program	fpc	ui/tools
 ui/tools/vy_actions_system_selftest.lpr	lpr	program	fpc	ui/tools
 ui/tools/vy_fontgen.pas	pas	unit	fpc	ui/tools
-ui/tools/vy_package_program_example.lpr	lpr	program	objfpc	ui/tools
+ui/tools/vy_package_program_example.lpr	lpr	program	fpc	ui/tools
