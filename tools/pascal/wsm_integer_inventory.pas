@@ -1,4 +1,5 @@
 program wsm_integer_inventory;
+{$mode fpc}{$modeswitch result}{$CODEPAGE UTF8}
 
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI
   SPDX-FileCopyrightText: 2026 AHAPXICT
