@@ -375,7 +375,7 @@ begin
   PendMove := False;
   if Journal <> '' then
   begin
-    AssignFile(Jr, Journal);
+    Assign(Jr, Journal);
     {$I-}
     Append(Jr);
     if IOResult <> 0 then
@@ -749,7 +749,7 @@ begin
     ProcStop(Pr);
   end;
   if JrOpen then
-    CloseFile(Jr);
+    Close(Jr);
   AgentClose;
   CloseInput(Inp);
   CloseScreen;

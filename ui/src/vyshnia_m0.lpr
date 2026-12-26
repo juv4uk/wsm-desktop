@@ -1992,10 +1992,10 @@ var
   B: array[0..63] of Byte;
 begin
   FillChar(B, SizeOf(B), 65);
-  AssignFile(F, P);
+  Assign(F, P);
   Rewrite(F, 1);
   BlockWrite(F, B, N);
-  CloseFile(F);
+  Close(F);
 end;
 
 procedure RealFsSelfTest;

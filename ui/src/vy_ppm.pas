@@ -103,7 +103,7 @@ begin
   Header := 'P6' + #10 + OsIntToStr(FrameW(F)) + ' ' +
     OsIntToStr(FrameH(F)) + #10 + '255' + #10;
 
-  AssignFile(Handle, Path);
+  Assign(Handle, Path);
   {$I-}
   Rewrite(Handle, 1);
   {$I+}
@@ -114,7 +114,7 @@ begin
   {$I+}
   if IOResult <> 0 then
   begin
-    CloseFile(Handle);
+    Close(Handle);
     Exit('не вдалося записати заголовок: ' + Path);
   end;
   {$I-}
@@ -122,11 +122,11 @@ begin
   {$I+}
   if IOResult <> 0 then
   begin
-    CloseFile(Handle);
+    Close(Handle);
     Exit('не вдалося записати пікселі: ' + Path);
   end;
   {$I-}
-  CloseFile(Handle);
+  Close(Handle);
   {$I+}
   if IOResult <> 0 then
     Exit('не вдалося закрити файл: ' + Path);
