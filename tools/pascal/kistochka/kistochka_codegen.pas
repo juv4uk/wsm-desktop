@@ -2132,13 +2132,25 @@ begin
     Cls := ecU
   else if (R.Cls = ecU) and L.IsConst and (L.Value >= 0) then
     Cls := ecU
+  { QWord із 32-бітним операндом (LongWord, Byte, Word, LongInt або
+    стала) FPC рахує в беззнаковому 64: QWord(0) + LongInt(-1) =
+    High(QWord), 0 + (-1) >= 0 - істина, і ділення беззнакове
+    (High(QWord) div LongInt(-1) = 1). Тому така арифметика - ecU, а не
+    ecS. Стіна: ui/src/vy_fat.pas:196, `Table + At div SectorBytes >=
+    DiskSectors` (Table, DiskSectors: QWord; At: LongWord) - Кісточка
+    відмовляла ceUnsupported. QWord з Int64 (64 біти) лишається
+    знаковим: 0 + Int64(-1) >= 0 - хибне. }
+  else if (L.Cls = ecU) and (R.Cls = ecS) and (R.Bits <= 32) then
+    Cls := ecU
+  else if (R.Cls = ecU) and (L.Cls = ecS) and (L.Bits <= 32) then
+    Cls := ecU
   else if (L.Cls = ecU) or (R.Cls = ecU) then
   begin
-    { Змішане знаково-беззнакове. У ПОРІВНЯННІ воно лишається
-      забороненим: незрозуміло, чи Q > I знакове, чи беззнакове -
-      на це є refuse_mixed_unsigned. В АРИФМЕТИЦІ FPC дає знаковий
-      результат (перевірено: QWord(10) + LongInt(-1) = 9, не 2^64-1),
-      тож там зводимо до ecS. }
+    { Змішане знаково-беззнакове з 64-бітним знаковим (Int64). У
+      ПОРІВНЯННІ воно лишається забороненим: незрозуміло, чи Q > I
+      знакове, чи беззнакове - на це є refuse_mixed_unsigned. В
+      АРИФМЕТИЦІ FPC дає знаковий результат (перевірено:
+      QWord(10) + Int64(-1) = 9, не 2^64-1), тож там зводимо до ecS. }
     if AllowMixed then
       Cls := ecS
     else
