@@ -1380,7 +1380,7 @@ begin
   if RaiseIfOpen(Wm, Wm.DashId, Damage) then
     Exit;
   {$IFNDEF WSM_KERNEL}
-  NetRead(Info);
+  NetRead(Info, NetSysDir, NetFibFile);
   {$ENDIF}
   DlgInit(Wm.DashDlg);
   Wm.DashDlg.CancelCmd := 2;

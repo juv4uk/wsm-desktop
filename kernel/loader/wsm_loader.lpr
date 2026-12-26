@@ -13,7 +13,7 @@
 }
 program wsm_loader;
 
-{$mode objfpc}{$H-}{$POINTERMATH ON}{$Q-}{$R-}{$asmMode intel}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$modeswitch out}{$H-}{$POINTERMATH ON}{$Q-}{$R-}{$asmMode intel}{$CODEPAGE UTF8}
 
 uses
   {$IFDEF WSM_USB_PHYSICAL}wsm.pci, wsm.heci,{$ENDIF}
