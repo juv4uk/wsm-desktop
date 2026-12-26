@@ -7055,6 +7055,29 @@ begin
       Result.IsConst := False;
       Exit;
     end;
+    { Межі масиву в полі запису чи в елементі масиву: High(G.Cell),
+      High(A[K].Items). Вище ім'я шукалося лише як akIdentifier, тож
+      `High(G.Cell)` падало ceTypeMismatch (стіна ui/src/vy_cells.pas:85).
+      Опис без емісії коду дає той самий обхід ланцюжка поле/індекс/^, що
+      й у AnsiOperandDesc; динамічний масив іде своїм шляхом нижче - йому
+      потрібна довжина з заголовка, а не межі типу. }
+    if (D < 0) and (Inner >= 0) and
+       (Tree^.Nodes[Inner].Kind in [akFieldExpression, akIndexExpression,
+         akDereferenceExpression]) then
+    begin
+      D := AnsiOperandDesc(Inner);
+      if (D >= 0) and (Descs[D].Kind = dkArray) and not IsDynArrayDesc[D] then
+      begin
+        if NameIs(Callee, 'high') then
+          LoadImmediate(0, Descs[D].Hi)
+        else
+          LoadImmediate(0, Descs[D].Lo);
+        Result := ExprOfType(ttLongInt);
+        Result.IsConst := False;
+        Exit;
+      end;
+      D := -1;
+    end;
     { High(X)/Low(X) для динамічного масиву: довжина в заголовку [ptr-8],
       nil - 0. X - змінна (дескриптор символу в D) або вираз, який Expression
       лишає в rax: поле запису (`High(S.Items)`) чи елемент масиву
