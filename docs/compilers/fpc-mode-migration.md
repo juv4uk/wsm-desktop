@@ -125,6 +125,70 @@ selftest-и й `kistochka_att.pas`) і 2 includes без режиму.
 [#2209](https://github.com/juv4uk/wsm-desktop/issues/2209); їх не можна переписувати
 паралельно з ним.
 
+## `Integer` у FPC mode — 16 біт, а не 32
+
+`Integer` у `{$mode fpc}` — 16 біт (SmallInt, −32768…32767), у `{$mode objfpc}` — 32
+(LongInt). Компілятор про це не попереджає: тихо змінюється діапазон, а з ним —
+лічильники, порівняння й приведення. Тому кожне входження `Integer` в активному корпусі
+класифіковане окремо (прохання власника в #3414).
+
+Виміряно на FPC 3.2.2 (Debian 12, x86-64): `SizeOf(Integer)` = 2 під `-Mfpc` і 4 під
+`-Mobjfpc`; `SizeInt`/`PtrInt` = 8, `Int32`/`LongWord` = 4 в обох режимах. Там само
+видно, що `try` у `{$mode fpc}` немає взагалі, а `{$modeswitch result}` і
+`{$modeswitch out}` працюють.
+
+**Замір.** `tools/pascal/wsm_integer_inventory.pas` (`make -C tools/pascal
+wsm-integer-inventory`) друкує TSV: `шлях`, `рядок`, `режим`, `роль`, `призначення`,
+`цільовий_тип`, `ризик`; на вхід — перелік відстежуваних файлів:
+
+```sh
+git ls-files -- '*.pas' '*.pp' '*.lpr' '*.dpr' '*.inc' | sort |
+  tools/pascal/wsm-integer-inventory
+```
+
+Входження в коментарях і рядкових сталих не рахуються: вони не код. Знімок на
+`main@4bdb250` — `docs/compilers/fpc-mode-integer-inventory.tsv`: **761 входження у 118
+файлах**; вивід збігається з ним побайтово.
+
+| Роль | Входжень | Цільовий тип | Ризик |
+|---|---:|---|---|
+| приведення `Integer(…)` | 33 | переглянути поштучно | високий |
+| результат функції | 109 | `LongInt` | низький |
+| параметр | 99 | `LongInt` (21 → `SizeInt`) | низький/середній |
+| оголошення | 509 | `LongInt` (18 → `SizeInt`) | низький/середній |
+| елемент масиву | 11 | `LongInt` | низький |
+
+**Правило цільового типу** (від власника): `LongInt` — 32-бітний лічильник, код стану,
+код повернення; `SizeInt`/`PtrInt` — розмір і зміщення; явний exact-width (`Int32`,
+`LongWord`) — формат на диску й ABI. У сигнатурах, що вже є ABI (експорт ядра, сталі
+структури), лишається явний 32-бітний тип: `SizeInt` там змінює розкладку.
+
+**Де вже діє.** 65 входжень у 9 файлах уже під `{$mode fpc}`: `kernel/src` (58 —
+`wsm.kernel_komora.pas` 36, `wsm.desktop.pas` 15, `wsm.cpu.pas` 3, `wsm.entry.pas` 2,
+`wsm.kernel_virtio.pas` 1, `wsm.kernel_ahci.pas` 1), два самотести ядра (5), 2 у фікстурі
+Кісточки. Заміну `Integer` → `LongInt` у `kernel/src` несе відкритий #3422. Решта 696
+входжень — у файлах, які ще `{$mode objfpc}`: tools/pascal 557, ui/tests 113, ui/src 19,
+tools/fpc-pe 7.
+
+**Приведення, що справді ріжуть ширший вираз** (20 рядків із 33; решта 13 — під
+інваріантом: `mod 8`, `C.Fill` у 0..63, `Gen mod KmSlotsPerBlock`, `Left` під межею
+`SizeOf(Buffer)` — або в самотесті на малому тестовому образі: `wsm_fat32_selftest.pas:148,
+149, 407`, де `Cluster` і `FirstClusterOf` приходять з образу на кілька кілобайт):
+
+| Місце | Вираз | Що ріже |
+|---|---|---|
+| `kernel/src/wsm.kernel_komora.pas:461` | `Integer(Len)` | `Len: QWord`; зараз урятовано межею `Len > BootsMaxDigits` (20) |
+| `tools/fpc-pe/wsm_pe_exports.lpr:212, 221, 236` | `Integer(NumFuncs)`, `Integer(NumNames)` | `LongWord`; перевірка пропускає до 65536 — 32768 уже від'ємне |
+| `tools/fpc-pe/wsm_pe_exports.lpr:177` | `Integer(NumSections)` | `Word`, до 65535 |
+| `tools/pascal/bazar_nar.pas:370, 372` | `Integer(L)` | `L: QWord`; `SetLength` і `S.Read` отримують від'ємне на великому файлі |
+| `tools/pascal/bazar_trust_store.pas:179, 497` | `Integer(ReceiptSize)` | `ReceiptSize: QWord`, без межі |
+| `tools/pascal/wsm_fat32.pas:585` | `Integer(ClusterBytes)` | `LongWord` = `Spc × FatSectorSize`; кластер від 32768 байт уже переповнює |
+| `tools/pascal/wsm_fat32.pas:1039` | `Integer((Int64(Size) + ClusterBytes - 1) div ClusterBytes)` | кластерів може бути більше за 32767 |
+| `tools/pascal/wsm_fat32_selftest.pas:141, 147, 198, 406` | `Integer(Rd32(…, 36))` | читає `u32` з образу |
+| `tools/pascal/wsm_komora_commit_selftest.pas:626` | `Integer(At)` | `At: QWord` = `I × … × KmBlockSize` |
+| `tools/pascal/bazar_guix_signature.pas:688` | `Integer(Len)` | `SizeUInt`; зараз під межею `Len > 32` |
+| `tools/pascal/wsm_komora_commit.pas:747` | `Integer(R)` | `R: QWord`, лічильник кілець — малий, але тип не той |
+
 ## План малих кроків
 
 1. **#3415 UI** — 267 `objfpc` (ui/src 122, ui/tests 130, ui/tools 11, ui/fp 2, ui/fonts 2)
@@ -149,6 +213,12 @@ selftest-и й `kistochka_att.pas`) і 2 includes без режиму.
 ObjFPC-конструкцію простішим Pascal-засобом, (в) змінити директиву на `{$mode fpc}`,
 (г) скомпілювати pinned FPC 3.2.2 і 3.3.1 з `-Mfpc`, (д) прогнати відповідний selftest
 або differential fixture.
+
+Перед (в) — обов'язковий крок із `Integer`: `tools/pascal/wsm-integer-inventory`
+показує всі входження файла з роллю й цільовим типом (перелік файлів — на stdin). Після переходу файла в
+`{$mode fpc}` жодного `Integer` у ньому лишатись не має: 16-бітна межа інакше спрацює
+тихо. Виняток — рядок, де межа вже тримається інваріантом (як `C.Fill` у 0..63 або
+`Left` під `SizeOf(Buffer)`); його залишає автор PR із короткою причиною в описі.
 
 ## Відкрите й ризики
 
