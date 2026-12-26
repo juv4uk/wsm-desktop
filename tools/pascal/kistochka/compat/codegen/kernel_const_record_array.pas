@@ -1,4 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
+{$codepage UTF8}
 { Запис-стала в сталій-масиві: `const X: array[..] of TRec = ((Поле: v; ...), ...)`.
 
   Стіна: ui/src/vy_cells.pas:133 -

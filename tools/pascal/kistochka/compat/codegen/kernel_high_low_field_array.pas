@@ -1,4 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
+{$codepage UTF8}
 { Межі масиву в полі запису: High(G.Cell) і Low(G.Cell).
 
   Стіна: ui/src/vy_cells.pas:85 -
