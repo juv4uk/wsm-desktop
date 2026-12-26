@@ -6,7 +6,7 @@ FPC ?= fpc
 all: wsm_pe_exports
 
 wsm_pe_exports: wsm_pe_exports.lpr
-	$(FPC) -Mobjfpc -FE. -FU. $<
+	$(FPC) -Mfpc -FE. -FU. $<
 
 clean:
 	$(RM) wsm_pe_exports wsm_pe_exports.exe *.o *.ppu
