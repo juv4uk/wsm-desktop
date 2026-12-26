@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 program vy_audit_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF}
@@ -27,12 +27,9 @@ var
   S: TStringList;
 begin
   S := TStringList.Create;
-  try
-    S.LoadFromFile(Path);
-    Result := S.Text;
-  finally
-    S.Free;
-  end;
+  S.LoadFromFile(Path);
+  Result := S.Text;
+  S.Free;
 end;
 
 procedure Run;
@@ -73,12 +70,9 @@ begin
     (Pos('[REDACTED]', Text) > 0) and (Pos('notes.txt', Text) > 0));
 
   Lines := TStringList.Create;
-  try
-    Lines.LoadFromFile(Path);
-    FirstLine := Lines[0];
-  finally
-    Lines.Free;
-  end;
+  Lines.LoadFromFile(Path);
+  FirstLine := Lines[0];
+  Lines.Free;
 
   Entry.Tool := 'system.info';
   Entry.ArgumentsJson := '{"verbose":false}';
@@ -86,16 +80,13 @@ begin
   Err := AuditAppend(Path, Entry);
   Check('другий запис дописується', Err = '');
   Lines := TStringList.Create;
-  try
-    Lines.LoadFromFile(Path);
-    Check('журнал містить рівно два рядки', Lines.Count = 2);
-    Check('перший рядок не змінено другим дописуванням',
-      (Lines.Count = 2) and (Lines[0] = FirstLine));
-    Check('другий рядок містить новий виклик', (Lines.Count = 2) and
-      (Pos('system.info', Lines[1]) > 0));
-  finally
-    Lines.Free;
-  end;
+  Lines.LoadFromFile(Path);
+  Check('журнал містить рівно два рядки', Lines.Count = 2);
+  Check('перший рядок не змінено другим дописуванням',
+    (Lines.Count = 2) and (Lines[0] = FirstLine));
+  Check('другий рядок містить новий виклик', (Lines.Count = 2) and
+    (Pos('system.info', Lines[1]) > 0));
+  Lines.Free;
 
   BeforeText := ReadAll(Path);
   Entry.ArgumentsJson := '{"broken":';
@@ -119,13 +110,10 @@ begin
     (Pos('"A"', Clean) = 0) and (Pos('"B"', Clean) = 0));
 
   Parsed := nil;
-  try
-    Parsed := GetJSON('{"ok":true}');
-    Check('FCL JSON доступний у тестовому середовищі',
-      (Parsed <> nil) and (Parsed.JSONType = jtObject));
-  finally
-    Parsed.Free;
-  end;
+  Parsed := GetJSON('{"ok":true}');
+  Check('FCL JSON доступний у тестовому середовищі',
+    (Parsed <> nil) and (Parsed.JSONType = jtObject));
+  Parsed.Free;
 
   DeleteFile(Path);
 end;
