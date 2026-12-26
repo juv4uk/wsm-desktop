@@ -14,7 +14,7 @@
 
 program wsm_pascal_subset;
 
-{$mode fpc}{$modeswitch result}{$modeswitch out}{$modeswitch exceptions}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, Classes, cwstring;
@@ -82,15 +82,12 @@ var
   Line, Low_: string;
 begin
   Result := True;
+  if not FileExists(Path) then
+    Exit(False);
   F := TStringList.Create;
-  try
-    try
-      F.LoadFromFile(Path);
-    except
-      Exit(False);
-    end;
-    for i := 0 to F.Count - 1 do
-    begin
+  F.LoadFromFile(Path);
+  for i := 0 to F.Count - 1 do
+  begin
       Line := F[i];
       Low_ := LowerCase(Line);
       for k := 0 to MAXK - 1 do
@@ -106,10 +103,8 @@ begin
         else
           Inc(C[k], CountWord(Low_, LowerCase(Keys[k])));
       end;
-    end;
-  finally
-    F.Free;
   end;
+  F.Free;
 end;
 
 var
