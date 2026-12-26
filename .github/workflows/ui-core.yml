@@ -281,7 +281,7 @@ jobs:
               -oui/build/golden-selftest ui/tests/golden_selftest.lpr
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
               -oui/build/keyboard-selftest ui/tests/keyboard_field_replay_selftest.lpr
-          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/tools \
+          fpc -Mfpc -Sh -O2 -vewn -FUui/build -Fuui/tools \
               -oui/build/font-selftest ui/tools/font_selftest.lpr
           ui/build/golden-selftest ui/build/vyshnia-m0 ui ui/build/golden-tmp
           ui/build/keyboard-selftest

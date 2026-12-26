@@ -6,7 +6,7 @@
 }
 unit vy_fontgen;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -22,24 +22,24 @@ type
   TGlyphs = vy_fontparse.TGlyphs;
 
 { Розбирає текст шрифту (vy_fontparse); помилку віддає в Error. }
-function FontParse(const Text: string; out Error: string): TGlyphs;
+function FontParse(const Text: string; var Error: string): TGlyphs;
 { Текст vy_fontdata.pas для цих літер. }
 function FontRender(const G: TGlyphs): string;
 function FontFind(const G: TGlyphs; Code: LongInt): LongInt;
 
 implementation
 
-function FontParse(const Text: string; out Error: string): TGlyphs;
+function FontParse(const Text: string; var Error: string): TGlyphs;
 begin
-  Result := vy_fontparse.FontParse(Text, Error);
+  FontParse := vy_fontparse.FontParse(Text, Error);
   { Вбудований шрифт останній: заміну для невідомих символів мусить мати він. }
-  if vy_fontparse.FontFind(Result, $FFFD) < 0 then
+  if vy_fontparse.FontFind(FontParse, $FFFD) < 0 then
     Error := 'потрібна літера-заміна U+FFFD';
 end;
 
 function FontFind(const G: TGlyphs; Code: LongInt): LongInt;
 begin
-  Result := vy_fontparse.FontFind(G, Code);
+  FontFind := vy_fontparse.FontFind(G, Code);
 end;
 
 function FontRender(const G: TGlyphs): string;
@@ -83,7 +83,7 @@ begin
     if K < N - 1 then S := S + ','#10 + '    ';
   end;
   S := S + #10'  );'#10#10 + 'implementation'#10#10 + 'end.'#10;
-  Result := S;
+  FontRender := S;
 end;
 
 end.
