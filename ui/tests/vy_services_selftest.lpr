@@ -2,7 +2,7 @@
 { Поведінкова перевірка джерел пристроїв і служб у Кроні. }
 program vy_services_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 
 uses
   cwstring, SysUtils, vy_region, vy_frame, vy_cells, vy_cmd, vy_wm,
