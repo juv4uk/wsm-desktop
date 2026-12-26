@@ -18,7 +18,7 @@
 }
 unit vy_mcp_host;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -148,30 +148,27 @@ begin
 end;
 
 function ErrorReply(const Id: TJSONData; Code: LongInt; const MessageText: string;
-  Data: TJSONData = nil): string;
+  Data: TJSONData): string;
 var
   Root, Err: TJSONObject;
 begin
   Root := TJSONObject.Create;
   Err := TJSONObject.Create;
-  try
-    Root.Add('jsonrpc', '2.0');
-    Root.Add('id', CopyId(Id));
-    Err.Add('code', Code);
-    Err.Add('message', MessageText);
-    if Data <> nil then
-    begin
-      Err.Add('data', Data);
-      Data := nil;
-    end;
-    Root.Add('error', Err);
-    Err := nil;
-    Result := Root.AsJSON;
-  finally
-    Data.Free;
-    Err.Free;
-    Root.Free;
+  Root.Add('jsonrpc', '2.0');
+  Root.Add('id', CopyId(Id));
+  Err.Add('code', Code);
+  Err.Add('message', MessageText);
+  if Data <> nil then
+  begin
+    Err.Add('data', Data);
+    Data := nil;
   end;
+  Root.Add('error', Err);
+  Err := nil;
+  Result := Root.AsJSON;
+  Data.Free;
+  Err.Free;
+  Root.Free;
 end;
 
 function NewServerInfo: TJSONObject; forward;
@@ -198,16 +195,13 @@ begin
       MetaObject.Add('io.modelcontextprotocol/serverInfo', NewServerInfo);
   end;
   Root := TJSONObject.Create;
-  try
-    Root.Add('jsonrpc', '2.0');
-    Root.Add('id', CopyId(Id));
-    Root.Add('result', Data);
-    Data := nil;
-    Result := Root.AsJSON;
-  finally
-    Data.Free;
-    Root.Free;
-  end;
+  Root.Add('jsonrpc', '2.0');
+  Root.Add('id', CopyId(Id));
+  Root.Add('result', Data);
+  Data := nil;
+  Result := Root.AsJSON;
+  Data.Free;
+  Root.Free;
 end;
 
 function UnsupportedVersion(const Id: TJSONData; const Requested: string): string;
@@ -217,18 +211,15 @@ var
 begin
   Data := TJSONObject.Create;
   Versions := TJSONArray.Create;
-  try
-    Versions.Add(McpProtocolCurrent);
-    Versions.Add(McpProtocolLegacy);
-    Data.Add('supported', Versions);
-    Versions := nil;
-    Data.Add('requested', Requested);
-    Result := ErrorReply(Id, -32022, 'Unsupported protocol version', Data);
-    Data := nil;
-  finally
-    Versions.Free;
-    Data.Free;
-  end;
+  Versions.Add(McpProtocolCurrent);
+  Versions.Add(McpProtocolLegacy);
+  Data.Add('supported', Versions);
+  Versions := nil;
+  Data.Add('requested', Requested);
+  Result := ErrorReply(Id, -32022, 'Unsupported protocol version', Data);
+  Data := nil;
+  Versions.Free;
+  Data.Free;
 end;
 
 function NewServerInfo: TJSONObject;
@@ -249,7 +240,6 @@ begin
   Meta := nil;
   Info := nil;
   VersionArray := nil;
-  try
     Result.Add('resultType', 'complete');
     Result.Add('ttlMs', 0);
     Result.Add('cacheScope', 'private');
@@ -274,11 +264,6 @@ begin
     Meta := nil;
     Result.Add('instructions',
       'Контракт MCP для host-перевірок; services.status повертає unavailable до появи нативного реєстру служб.');
-  except
-    Result.Free;
-    Result := nil;
-    raise;
-  end;
   Caps.Free;
   Tools.Free;
   Meta.Free;
@@ -293,18 +278,12 @@ begin
   Result := TJSONObject.Create;
   Caps := TJSONObject.Create;
   Tools := TJSONObject.Create;
-  try
     Result.Add('protocolVersion', Version);
     Caps.Add('tools', Tools);
     Tools := nil;
     Result.Add('capabilities', Caps);
     Caps := nil;
     Result.Add('serverInfo', NewServerInfo);
-  except
-    Result.Free;
-    Result := nil;
-    raise;
-  end;
   Caps.Free;
   Tools.Free;
 end;
@@ -345,27 +324,11 @@ var
     Result := False;
   end;
 
-begin
-  AccessFull(Profile);
-  Err := '';
-  Result := False;
-
-  if Path = '' then
-    Exit(Reject('порожній шлях профілю доступу'));
-
-  { Відсутній конфіг - штатний профіль власника. Усі інші помилки open
-    мають бути fail-closed: не можна трактувати EACCES/ELOOP як відсутність. }
-  FD := fpOpen(PChar(Path), O_RDONLY or O_NOFOLLOW or O_NONBLOCK);
-  if FD < 0 then
+  { Читає відкритий FD у Text. Без try..finally: у FPC mode винятків немає,
+    тож дескриптор закриває викликач після повернення. }
+  function Probe: Boolean;
   begin
-    ErrorCode := fpGetErrno;
-    if ErrorCode = ESysENOENT then
-      Exit(True);
-    Exit(Reject('не вдалося безпечно відкрити профіль доступу (errno ' +
-      IntToStr(ErrorCode) + ')'));
-  end;
-
-  try
+    Result := False;
     if fpFStat(FD, St) <> 0 then
     begin
       ErrorCode := fpGetErrno;
@@ -410,9 +373,35 @@ begin
     end;
     if ReadCount > 0 then
       Exit(Reject('файл налаштувань виріс понад межу 65536 байтів'));
-  finally
-    fpClose(FD);
+    Result := True;
   end;
+
+begin
+  AccessFull(Profile);
+  Err := '';
+  Result := False;
+
+  if Path = '' then
+    Exit(Reject('порожній шлях профілю доступу'));
+
+  { Відсутній конфіг - штатний профіль власника. Усі інші помилки open
+    мають бути fail-closed: не можна трактувати EACCES/ELOOP як відсутність. }
+  FD := fpOpen(PChar(Path), O_RDONLY or O_NOFOLLOW or O_NONBLOCK);
+  if FD < 0 then
+  begin
+    ErrorCode := fpGetErrno;
+    if ErrorCode = ESysENOENT then
+      Exit(True);
+    Exit(Reject('не вдалося безпечно відкрити профіль доступу (errno ' +
+      IntToStr(ErrorCode) + ')'));
+  end;
+
+  if not Probe then
+  begin
+    fpClose(FD);
+    Exit(False);
+  end;
+  fpClose(FD);
 
   if not AccessParse(Text, Profile, Err) then
   begin
@@ -441,7 +430,7 @@ begin
 end;
 
 function ToolTextResult(const Text: string; IsError: Boolean;
-  Structured: TJSONObject = nil): TJSONObject;
+  Structured: TJSONObject): TJSONObject;
 var
   Content: TJSONArray;
   Entry: TJSONObject;
@@ -614,7 +603,7 @@ begin
     if (ArgumentsData <> nil) and (ArgumentsData.JSONType <> jtObject) then
     begin
       Code := 'invalid_arguments';
-      Exit(ErrorReply(Id, -32602, 'arguments must be an object'));
+      Exit(ErrorReply(Id, -32602, 'arguments must be an object', nil));
     end;
     case AccessDecide(AgentAccess, ToolRight, ToolWrite) of
       adDeny: Exit(Refuse('access_denied', ToolName + ' заборонено профілем власника.'));
@@ -632,7 +621,7 @@ begin
   if ToolName <> 'services.status' then
   begin
     Code := 'unknown_tool';
-    Exit(ErrorReply(Id, -32602, 'Unknown tool: ' + ToolName));
+    Exit(ErrorReply(Id, -32602, 'Unknown tool: ' + ToolName, nil));
   end;
 
   ArgumentsData := Params.Find('arguments');
@@ -640,9 +629,9 @@ begin
   begin
     Code := 'invalid_arguments';
     if ArgumentsData.JSONType <> jtObject then
-      Exit(ErrorReply(Id, -32602, 'services.status arguments must be an object'));
+      Exit(ErrorReply(Id, -32602, 'services.status arguments must be an object', nil));
     if TJSONObject(ArgumentsData).Count <> 0 then
-      Exit(ErrorReply(Id, -32602, 'services.status does not accept arguments'));
+      Exit(ErrorReply(Id, -32602, 'services.status does not accept arguments', nil));
   end;
 
   if not ToolRequirement(ToolName, ToolRight, ToolWrite) or ToolWrite then
@@ -720,9 +709,297 @@ begin
   Session.LegacyVersion := '';
 end;
 
-function McpHandle(const Message: string; var Session: TMcpSession): string;
+{ Строгий розбір JSON без винятків: у FPC mode немає try, тож коректність
+  перевіряється до GetJSON. Граматика RFC 8259. Окрім синтаксису, ловить те,
+  на чому GetJSON кидає виняток: дублі ключів (у тім числі після \u),
+  самотню високу половину сурогатної пари й наддовге число. }
+function JsonWellFormed(const S: string): Boolean;
 var
-  Parsed: TJSONData;
+  P, N: LongInt;
+
+  procedure SkipWs;
+  begin
+    while (P <= N) and (S[P] in [' ', #9, #10, #13]) do
+      Inc(P);
+  end;
+
+  function HexVal(C: Char): LongInt;
+  begin
+    case C of
+      '0'..'9': Result := Ord(C) - Ord('0');
+      'a'..'f': Result := Ord(C) - Ord('a') + 10;
+      'A'..'F': Result := Ord(C) - Ord('A') + 10;
+    else
+      Result := -1;
+    end;
+  end;
+
+  function ReadHex4(out Code: LongInt): Boolean;
+  var
+    K, D: LongInt;
+  begin
+    Result := False;
+    Code := 0;
+    if P + 3 > N then
+      Exit;
+    for K := 0 to 3 do
+    begin
+      D := HexVal(S[P + K]);
+      if D < 0 then
+        Exit;
+      Code := Code * 16 + D;
+    end;
+    Inc(P, 4);
+    Result := True;
+  end;
+
+  procedure AppendCodePoint(var Text: string; Code: LongInt);
+  begin
+    if Code < $80 then
+      Text := Text + Chr(Code)
+    else if Code < $800 then
+      Text := Text + Chr($C0 or (Code shr 6)) + Chr($80 or (Code and $3F))
+    else if Code < $10000 then
+      Text := Text + Chr($E0 or (Code shr 12)) +
+        Chr($80 or ((Code shr 6) and $3F)) + Chr($80 or (Code and $3F))
+    else
+      Text := Text + Chr($F0 or (Code shr 18)) +
+        Chr($80 or ((Code shr 12) and $3F)) +
+        Chr($80 or ((Code shr 6) and $3F)) + Chr($80 or (Code and $3F));
+  end;
+
+  { Читає рядок у лапках у Text уже розкодованим: ключі порівнюються за
+    значенням, як їх порівнює GetJSON. }
+  function ParseString(out Text: string): Boolean;
+  var
+    Code, Low: LongInt;
+  begin
+    Result := False;
+    Text := '';
+    if (P > N) or (S[P] <> '"') then
+      Exit;
+    Inc(P);
+    while P <= N do
+    begin
+      if S[P] = '"' then
+      begin
+        Inc(P);
+        Exit(True);
+      end;
+      if S[P] = '\' then
+      begin
+        Inc(P);
+        if P > N then
+          Exit;
+        case S[P] of
+          '"': begin Text := Text + '"'; Inc(P); end;
+          '\': begin Text := Text + '\'; Inc(P); end;
+          '/': begin Text := Text + '/'; Inc(P); end;
+          'b': begin Text := Text + #8; Inc(P); end;
+          'f': begin Text := Text + #12; Inc(P); end;
+          'n': begin Text := Text + #10; Inc(P); end;
+          'r': begin Text := Text + #13; Inc(P); end;
+          't': begin Text := Text + #9; Inc(P); end;
+          'u':
+            begin
+              Inc(P);
+              if not ReadHex4(Code) then
+                Exit;
+              if (Code >= $D800) and (Code <= $DBFF) then
+              begin
+                { Висока половина сурогата без пари валить GetJSON. }
+                if (P > N) or (S[P] <> '\') then
+                  Exit;
+                Inc(P);
+                if (P > N) or (S[P] <> 'u') then
+                  Exit;
+                Inc(P);
+                if not ReadHex4(Low) then
+                  Exit;
+                if (Low < $DC00) or (Low > $DFFF) then
+                  Exit;
+                AppendCodePoint(Text, $10000 + ((Code - $D800) shl 10) + (Low - $DC00));
+              end
+              else
+                AppendCodePoint(Text, Code);
+            end;
+        else
+          Exit;
+        end;
+      end
+      else if S[P] < ' ' then
+        Exit
+      else
+      begin
+        Text := Text + S[P];
+        Inc(P);
+      end;
+    end;
+  end;
+
+  function ParseNumber: Boolean;
+  var
+    Start: LongInt;
+  begin
+    Result := False;
+    Start := P;
+    if (P <= N) and (S[P] = '-') then
+      Inc(P);
+    if P > N then
+      Exit;
+    if S[P] = '0' then
+      Inc(P)
+    else if S[P] in ['1'..'9'] then
+    begin
+      Inc(P);
+      while (P <= N) and (S[P] in ['0'..'9']) do
+        Inc(P);
+    end
+    else
+      Exit;
+    if (P <= N) and (S[P] = '.') then
+    begin
+      Inc(P);
+      if (P > N) or not (S[P] in ['0'..'9']) then
+        Exit;
+      while (P <= N) and (S[P] in ['0'..'9']) do
+        Inc(P);
+    end;
+    if (P <= N) and (S[P] in ['e', 'E']) then
+    begin
+      Inc(P);
+      if (P <= N) and (S[P] in ['+', '-']) then
+        Inc(P);
+      if (P > N) or not (S[P] in ['0'..'9']) then
+        Exit;
+      while (P <= N) and (S[P] in ['0'..'9']) do
+        Inc(P);
+    end;
+    { GetJSON кидає "Number is not an integer or real number", коли токен
+      довший за ~260 символів; беремо 250 із запасом. }
+    Result := (P - Start) <= 250;
+  end;
+
+  function ParseValue: Boolean;
+  var
+    Key, Dummy: string;
+    Keys: array of string;
+    KeyCount, K: LongInt;
+  begin
+    Result := False;
+    SkipWs;
+    if P > N then
+      Exit;
+    case S[P] of
+      '{':
+        begin
+          Inc(P);
+          SkipWs;
+          KeyCount := 0;
+          Keys := nil;
+          if (P <= N) and (S[P] = '}') then
+          begin
+            Inc(P);
+            Exit(True);
+          end;
+          while True do
+          begin
+            SkipWs;
+            if not ParseString(Key) then
+              Exit;
+            { GetJSON кидає на дублі ключа, тож і ми відхиляємо. }
+            for K := 0 to KeyCount - 1 do
+              if Keys[K] = Key then
+                Exit;
+            SetLength(Keys, KeyCount + 1);
+            Keys[KeyCount] := Key;
+            Inc(KeyCount);
+            SkipWs;
+            if (P > N) or (S[P] <> ':') then
+              Exit;
+            Inc(P);
+            if not ParseValue() then
+              Exit;
+            SkipWs;
+            if P > N then
+              Exit;
+            if S[P] = ',' then
+              Inc(P)
+            else if S[P] = '}' then
+            begin
+              Inc(P);
+              Exit(True);
+            end
+            else
+              Exit;
+          end;
+        end;
+      '[':
+        begin
+          Inc(P);
+          SkipWs;
+          if (P <= N) and (S[P] = ']') then
+          begin
+            Inc(P);
+            Exit(True);
+          end;
+          while True do
+          begin
+            if not ParseValue() then
+              Exit;
+            SkipWs;
+            if P > N then
+              Exit;
+            if S[P] = ',' then
+              Inc(P)
+            else if S[P] = ']' then
+            begin
+              Inc(P);
+              Exit(True);
+            end
+            else
+              Exit;
+          end;
+        end;
+      '"':
+        Result := ParseString(Dummy);
+      't':
+        begin
+          Result := Copy(S, P, 4) = 'true';
+          if Result then
+            Inc(P, 4);
+        end;
+      'f':
+        begin
+          Result := Copy(S, P, 5) = 'false';
+          if Result then
+            Inc(P, 5);
+        end;
+      'n':
+        begin
+          Result := Copy(S, P, 4) = 'null';
+          if Result then
+            Inc(P, 4);
+        end;
+    else
+      Result := ParseNumber();
+    end;
+  end;
+
+begin
+  P := 1;
+  N := Length(S);
+  Result := ParseValue();
+  if Result then
+  begin
+    SkipWs;
+    Result := P > N;
+  end;
+end;
+
+function McpDispatch(const Message: string; var Session: TMcpSession;
+  Parsed: TJSONData): string;
+var
   Root, Params, Meta, Discover, Data: TJSONObject;
   Id, MethodData, ParamsData, VersionData: TJSONData;
   LegacyClientInfoData, LegacyCapsData: TJSONData;
@@ -730,129 +1007,131 @@ var
   MethodName, Version, AuthError, ToolName: string;
   IsLegacy, HasId: Boolean;
 begin
+Root := TJSONObject(Parsed);
+Id := Root.Find('id');
+HasId := Id <> nil;
+if not IdValid(Id) then
+  Exit(ErrorReply(nil, -32600, 'Invalid Request: invalid id', nil));
+if NodeString(Root, 'jsonrpc') <> '2.0' then
+  Exit(ErrorReply(Id, -32600, 'Invalid Request: jsonrpc must be 2.0', nil));
+
+MethodData := Root.Find('method');
+if (MethodData = nil) or (MethodData.JSONType <> jtString) then
+  Exit(ErrorReply(Id, -32600, 'Invalid Request: method must be a string', nil));
+MethodName := MethodData.AsString;
+
+Params := nil;
+ParamsData := Root.Find('params');
+if ParamsData <> nil then
+begin
+  if ParamsData.JSONType <> jtObject then
+    Exit(ErrorReply(Id, -32602, 'Invalid params: expected object', nil));
+  Params := TJSONObject(ParamsData);
+end;
+
+{ Усі notification (без id) залишаються без відповіді, як вимагає JSON-RPC. }
+if not HasId then
+begin
+  if MethodName = 'notifications/initialized' then
+    Exit('');
+  if Copy(MethodName, 1, 14) = 'notifications/' then
+    Exit('');
+  Exit('');
+end;
+
+if MethodName = 'server/discover' then
+begin
+  if Params = nil then
+    Exit(ErrorReply(Id, -32602, 'server/discover requires params._meta', nil));
+  Meta := FindMeta(Params);
+  if not ValidateModernMeta(Meta, Version, AuthError) then
+    Exit(ErrorReply(Id, -32602, AuthError, nil));
+  if Version <> McpProtocolCurrent then
+    Exit(UnsupportedVersion(Id, Version));
+  Discover := DiscoverResult;
+  Exit(ResultReply(Id, Discover, True));
+end;
+
+if MethodName = 'initialize' then
+begin
+  VersionData := nil;
+  LegacyClientInfoData := nil;
+  LegacyCapsData := nil;
+  if Params <> nil then
+  begin
+    VersionData := Params.Find('protocolVersion');
+    LegacyClientInfoData := Params.Find('clientInfo');
+    LegacyCapsData := Params.Find('capabilities');
+  end;
+  if (VersionData = nil) or (VersionData.JSONType <> jtString) then
+    Exit(ErrorReply(Id, -32602, 'initialize requires protocolVersion', nil));
+  Version := VersionData.AsString;
+  if Version <> McpProtocolLegacy then
+    Exit(UnsupportedVersion(Id, Version));
+  if (LegacyClientInfoData = nil) or
+     (LegacyClientInfoData.JSONType <> jtObject) then
+    Exit(ErrorReply(Id, -32602, 'initialize requires clientInfo object', nil));
+  LegacyClientInfo := TJSONObject(LegacyClientInfoData);
+  if (NodeString(LegacyClientInfo, 'name') = '') or
+     (NodeString(LegacyClientInfo, 'version') = '') then
+    Exit(ErrorReply(Id, -32602, 'clientInfo requires non-empty name and version', nil));
+  if (LegacyCapsData = nil) or (LegacyCapsData.JSONType <> jtObject) then
+    Exit(ErrorReply(Id, -32602, 'initialize requires capabilities object', nil));
+  Session.LegacyInitialized := True;
+  Session.LegacyVersion := McpProtocolLegacy;
+  Exit(ResultReply(Id, LegacyInitializeResult(McpProtocolLegacy), False));
+end;
+
+if MethodName = 'ping' then
+begin
+  if not Session.LegacyInitialized then
+    Exit(ErrorReply(Id, -32601, 'Method not found: ping (removed in 2026-07-28)', nil));
+  Data := TJSONObject.Create;
+  Exit(ResultReply(Id, Data, False));
+end;
+
+if (MethodName = 'tools/list') or (MethodName = 'tools/call') then
+begin
+  Version := ModernAllowed(Params, Session, IsLegacy, AuthError);
+  if AuthError <> '' then
+  begin
+    if Copy(AuthError, 1, 12) = 'unsupported:' then
+      Exit(UnsupportedVersion(Id, Copy(AuthError, 13, Length(AuthError))))
+    else
+      Exit(ErrorReply(Id, -32600, AuthError, nil));
+  end;
+
+  if MethodName = 'tools/list' then
+    Exit(ResultReply(Id, ToolsListResult(IsLegacy), Version = McpProtocolCurrent));
+
+  if Params = nil then
+    Exit(ErrorReply(Id, -32602, 'tools/call requires params.name', nil));
+  ToolName := NodeString(Params, 'name');
+  if ToolName = '' then
+    Exit(ErrorReply(Id, -32602, 'tools/call requires a non-empty string tool name', nil));
+  Exit(AuditedToolCall(Id, ToolName, Params, Version = McpProtocolCurrent));
+end;
+
+Exit(ErrorReply(Id, -32601, 'Method not found: ' + MethodName, nil));
+end;
+
+function McpHandle(const Message: string; var Session: TMcpSession): string;
+var
+  Parsed: TJSONData;
+begin
   Result := '';
   if not JsonBoundsOk(Message) then
-    Exit(ErrorReply(nil, -32700, 'Parse error: message size or nesting limit exceeded'));
-
-  Parsed := nil;
-  try
-    try
-      Parsed := GetJSON(Message);
-    except
-      on Exception do
-        Exit(ErrorReply(nil, -32700, 'Parse error: invalid JSON'));
-    end;
-    if (Parsed = nil) or (Parsed.JSONType <> jtObject) then
-      Exit(ErrorReply(nil, -32600, 'Invalid Request: expected JSON object'));
-    Root := TJSONObject(Parsed);
-    Id := Root.Find('id');
-    HasId := Id <> nil;
-    if not IdValid(Id) then
-      Exit(ErrorReply(nil, -32600, 'Invalid Request: invalid id'));
-    if NodeString(Root, 'jsonrpc') <> '2.0' then
-      Exit(ErrorReply(Id, -32600, 'Invalid Request: jsonrpc must be 2.0'));
-
-    MethodData := Root.Find('method');
-    if (MethodData = nil) or (MethodData.JSONType <> jtString) then
-      Exit(ErrorReply(Id, -32600, 'Invalid Request: method must be a string'));
-    MethodName := MethodData.AsString;
-
-    Params := nil;
-    ParamsData := Root.Find('params');
-    if ParamsData <> nil then
-    begin
-      if ParamsData.JSONType <> jtObject then
-        Exit(ErrorReply(Id, -32602, 'Invalid params: expected object'));
-      Params := TJSONObject(ParamsData);
-    end;
-
-    { Усі notification (без id) залишаються без відповіді, як вимагає JSON-RPC. }
-    if not HasId then
-    begin
-      if MethodName = 'notifications/initialized' then
-        Exit('');
-      if Copy(MethodName, 1, 14) = 'notifications/' then
-        Exit('');
-      Exit('');
-    end;
-
-    if MethodName = 'server/discover' then
-    begin
-      if Params = nil then
-        Exit(ErrorReply(Id, -32602, 'server/discover requires params._meta'));
-      Meta := FindMeta(Params);
-      if not ValidateModernMeta(Meta, Version, AuthError) then
-        Exit(ErrorReply(Id, -32602, AuthError));
-      if Version <> McpProtocolCurrent then
-        Exit(UnsupportedVersion(Id, Version));
-      Discover := DiscoverResult;
-      Exit(ResultReply(Id, Discover, True));
-    end;
-
-    if MethodName = 'initialize' then
-    begin
-      VersionData := nil;
-      LegacyClientInfoData := nil;
-      LegacyCapsData := nil;
-      if Params <> nil then
-      begin
-        VersionData := Params.Find('protocolVersion');
-        LegacyClientInfoData := Params.Find('clientInfo');
-        LegacyCapsData := Params.Find('capabilities');
-      end;
-      if (VersionData = nil) or (VersionData.JSONType <> jtString) then
-        Exit(ErrorReply(Id, -32602, 'initialize requires protocolVersion'));
-      Version := VersionData.AsString;
-      if Version <> McpProtocolLegacy then
-        Exit(UnsupportedVersion(Id, Version));
-      if (LegacyClientInfoData = nil) or
-         (LegacyClientInfoData.JSONType <> jtObject) then
-        Exit(ErrorReply(Id, -32602, 'initialize requires clientInfo object'));
-      LegacyClientInfo := TJSONObject(LegacyClientInfoData);
-      if (NodeString(LegacyClientInfo, 'name') = '') or
-         (NodeString(LegacyClientInfo, 'version') = '') then
-        Exit(ErrorReply(Id, -32602, 'clientInfo requires non-empty name and version'));
-      if (LegacyCapsData = nil) or (LegacyCapsData.JSONType <> jtObject) then
-        Exit(ErrorReply(Id, -32602, 'initialize requires capabilities object'));
-      Session.LegacyInitialized := True;
-      Session.LegacyVersion := McpProtocolLegacy;
-      Exit(ResultReply(Id, LegacyInitializeResult(McpProtocolLegacy), False));
-    end;
-
-    if MethodName = 'ping' then
-    begin
-      if not Session.LegacyInitialized then
-        Exit(ErrorReply(Id, -32601, 'Method not found: ping (removed in 2026-07-28)'));
-      Data := TJSONObject.Create;
-      Exit(ResultReply(Id, Data, False));
-    end;
-
-    if (MethodName = 'tools/list') or (MethodName = 'tools/call') then
-    begin
-      Version := ModernAllowed(Params, Session, IsLegacy, AuthError);
-      if AuthError <> '' then
-      begin
-        if Copy(AuthError, 1, 12) = 'unsupported:' then
-          Exit(UnsupportedVersion(Id, Copy(AuthError, 13, Length(AuthError))))
-        else
-          Exit(ErrorReply(Id, -32600, AuthError));
-      end;
-
-      if MethodName = 'tools/list' then
-        Exit(ResultReply(Id, ToolsListResult(IsLegacy), Version = McpProtocolCurrent));
-
-      if Params = nil then
-        Exit(ErrorReply(Id, -32602, 'tools/call requires params.name'));
-      ToolName := NodeString(Params, 'name');
-      if ToolName = '' then
-        Exit(ErrorReply(Id, -32602, 'tools/call requires a non-empty string tool name'));
-      Exit(AuditedToolCall(Id, ToolName, Params, Version = McpProtocolCurrent));
-    end;
-
-    Exit(ErrorReply(Id, -32601, 'Method not found: ' + MethodName));
-  finally
+    Exit(ErrorReply(nil, -32700, 'Parse error: message size or nesting limit exceeded', nil));
+  if not JsonWellFormed(Message) then
+    Exit(ErrorReply(nil, -32700, 'Parse error: invalid JSON', nil));
+  Parsed := GetJSON(Message);
+  if (Parsed = nil) or (Parsed.JSONType <> jtObject) then
+  begin
     Parsed.Free;
+    Exit(ErrorReply(nil, -32600, 'Invalid Request: expected JSON object', nil));
   end;
+  Result := McpDispatch(Message, Session, Parsed);
+  Parsed.Free;
 end;
 
 end.
