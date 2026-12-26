@@ -3,7 +3,7 @@
 { Хвіст тексту: останні TailMax рядків і місце, з якого людина їх дивиться. }
 unit vy_tail;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 
 interface
 
