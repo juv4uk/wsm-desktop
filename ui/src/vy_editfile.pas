@@ -6,7 +6,7 @@
 }
 unit vy_editfile;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -28,8 +28,9 @@ uses
 
 function EditLoadFile(const Path: string; var B: TEditBuf): string;
 var
-  F: TFileStream;
+  H: THandle;
   Text: string;
+  N, Size: Int64;
   {$IFDEF UNIX}
   St: Stat;
   {$ENDIF}
@@ -41,21 +42,34 @@ begin
     Exit('не звичайний файл: ' + Path);
   {$ENDIF}
   Text := '';
-  try
-    F := TFileStream.Create(Path, fmOpenRead or fmShareDenyNone);
-    try
-      if F.Size > EditFileMax then
-        Exit('файл завеликий: ' + Path);
-      SetLength(Text, F.Size);
-      if F.Size > 0 then
-        F.ReadBuffer(Text[1], F.Size);
-    finally
-      F.Free;
-    end;
-  except
-    on E: Exception do
-      Exit('не вдалось прочитати ' + Path + ': ' + E.Message);
+  { Без винятків: FileOpen/FileRead повертають код, тож FPC mode обходиться
+    без try..finally і try..except. }
+  H := FileOpen(Path, fmOpenRead or fmShareDenyNone);
+  if H = THandle(-1) then
+    Exit('не вдалось прочитати ' + Path);
+  Size := FileSeek(H, Int64(0), fsFromEnd);
+  if Size < 0 then
+  begin
+    FileClose(H);
+    Exit('не вдалось прочитати ' + Path);
   end;
+  if Size > EditFileMax then
+  begin
+    FileClose(H);
+    Exit('файл завеликий: ' + Path);
+  end;
+  FileSeek(H, Int64(0), fsFromBeginning);
+  SetLength(Text, Size);
+  if Size > 0 then
+  begin
+    N := FileRead(H, Text[1], Size);
+    if N <> Size then
+    begin
+      FileClose(H);
+      Exit('не вдалось прочитати ' + Path);
+    end;
+  end;
+  FileClose(H);
   EditSetText(B, Text);
 end;
 

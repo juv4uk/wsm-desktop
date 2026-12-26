@@ -12,7 +12,7 @@
 }
 unit vy_sysinfo;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -227,22 +227,18 @@ begin
     немає, і покладатись на них тут означало б зробити модуль
     непридатним саме там, де він потрібен. }
   
-  try
-    OsFileInit(F);
-    R := OsFileOpen(F, Path);
-    if R <> osOk then
-      Exit('не вдалося відкрити ' + OsExtractFileName(Path) + ': ' + OsResultText(R));
-    N := F.Size;
-    if (N <= 0) or (N > SyMaxText) then
-      Exit('файл ' + OsExtractFileName(Path) + ' порожній або завеликий');
-    R := OsFileReadAll(F, Text);
-    if R <> osOk then
-    begin
-      Text := '';
-      Exit('не вдалося прочитати ' + OsExtractFileName(Path) + ': ' + OsResultText(R));
-    end;
-  finally
-    
+  OsFileInit(F);
+  R := OsFileOpen(F, Path);
+  if R <> osOk then
+    Exit('не вдалося відкрити ' + OsExtractFileName(Path) + ': ' + OsResultText(R));
+  N := F.Size;
+  if (N <= 0) or (N > SyMaxText) then
+    Exit('файл ' + OsExtractFileName(Path) + ' порожній або завеликий');
+  R := OsFileReadAll(F, Text);
+  if R <> osOk then
+  begin
+    Text := '';
+    Exit('не вдалося прочитати ' + OsExtractFileName(Path) + ': ' + OsResultText(R));
   end;
 end;
 

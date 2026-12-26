@@ -11,7 +11,7 @@
 }
 unit vy_fat;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}{$Q-}{$R-}
+{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}{$Q-}{$R-}
 
 interface
 
@@ -462,6 +462,9 @@ var
   L: TLfn;
   Count: LongInt;
   Done: Boolean;
+  B: TFatBlock;
+  Cache: TFatCache;
+  C, Next, S, Sectors: LongWord;
 
   procedure Sector(const B: TFatBlock);
   var
@@ -511,19 +514,11 @@ var
     end;
   end;
 
-var
-  B: TFatBlock;
-  Cache: TFatCache;
-  C, Next, S, Sectors: LongWord;
-begin
-  Result := False;
-  Truncated := False;
-  SetLength(Entries, FatMaxEntries);
-  Count := 0;
-  Done := False;
-  L.Next := -1;
-  Cache.Valid := False;
-  try
+  { Тіло переліку: Exit з нього лише вертає False, а впорядкування
+    Entries робить FatList після нього — так у FPC mode без try/finally. }
+  function Collect: Boolean;
+  begin
+    Result := False;
     if (Cluster = 0) and (V.Bits <> 32) then
     begin
       S := 0;
@@ -565,9 +560,18 @@ begin
       C := Next;
     end;
     Result := True;
-  finally
-    SetLength(Entries, Count);
   end;
+
+begin
+  Result := False;
+  Truncated := False;
+  SetLength(Entries, FatMaxEntries);
+  Count := 0;
+  Done := False;
+  L.Next := -1;
+  Cache.Valid := False;
+  Result := Collect;
+  SetLength(Entries, Count);
 end;
 
 function FatReadHead(Read: TFatRead; const V: TFatVolume; const E: TFatEntry; Max: LongInt;
