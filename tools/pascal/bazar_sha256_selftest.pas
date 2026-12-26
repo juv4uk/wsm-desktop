@@ -32,6 +32,13 @@ begin
   end;
 end;
 
+function ARepeat(N: Integer): string;
+begin
+  Result := '';
+  while Length(Result) < N do
+    Result := Result + 'a';
+end;
+
 var
   M: TMemoryStream;
   FromStream: string;
@@ -64,6 +71,37 @@ begin
     M.Free;
   end;
   Check(FromStream = EmptyDigest, 'порожній потік дає дайджест порожнечі');
+
+  { 7. Межі доповнення (55/56, 63/64/65, 119/120, 127/128 байтів) - і в рядку,
+    і в потоці: після переходу на спільне ядро HashFeed шматок може прийти
+    будь-якої довжини. Вектори - SHA-256 рядка з n літер "a". }
+  Check(Sha256String(ARepeat(55)) =
+        '9f4390f8d30c2dd92ec9f095b65e2b9ae9b0a925a5258e241c9f1e910f734318', 'SHA-256 55 "a"');
+  Check(Sha256String(ARepeat(56)) =
+        'b35439a4ac6f0948b6d6f9e3c6af0f5f590ce20f1bde7090ef7970686ec6738a', 'SHA-256 56 "a"');
+  Check(Sha256String(ARepeat(63)) =
+        '7d3e74a05d7db15bce4ad9ec0658ea98e3f06eeecf16b4c6fff2da457ddc2f34', 'SHA-256 63 "a"');
+  Check(Sha256String(ARepeat(65)) =
+        '635361c48bb9eab14198e76ea8ab7f1a41685d6ad62aa9146d301d4f17eb0ae0', 'SHA-256 65 "a"');
+  Check(Sha256String(ARepeat(119)) =
+        '31eba51c313a5c08226adf18d4a359cfdfd8d2e816b13f4af952f7ea6584dcfb', 'SHA-256 119 "a"');
+  Check(Sha256String(ARepeat(120)) =
+        '2f3d335432c70b580af0e8e1b3674a7c020d683aa5f73aaaedfdc55af904c21c', 'SHA-256 120 "a"');
+  Check(Sha256String(ARepeat(127)) =
+        'c57e9278af78fa3cab38667bef4ce29d783787a2f731d4e12200270f0c32320a', 'SHA-256 127 "a"');
+  Check(Sha256String(ARepeat(128)) =
+        '6836cf13bac400e9105071cd6af47084dfacad4e5e302c94bfed24e013afb73e', 'SHA-256 128 "a"');
+
+  M := TMemoryStream.Create;
+  try
+    M.WriteBuffer(PChar(ARepeat(128))^, 128);
+    M.Position := 0;
+    FromStream := Sha256Stream(M);
+  finally
+    M.Free;
+  end;
+  Check(FromStream =
+        '6836cf13bac400e9105071cd6af47084dfacad4e5e302c94bfed24e013afb73e', 'потік 128 "a"');
 
   WriteLn('bazar_sha256 selftest: ', Failures, ' збоїв');
   if Failures = 0 then
