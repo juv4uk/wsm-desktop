@@ -37,7 +37,11 @@ if [ -n "${FPC_MODE_RATCHET_INVENTORY:-}" ]; then
   cat "$FPC_MODE_RATCHET_INVENTORY"
 else
   sh scripts/fpc-mode-inventory.sh
-fi | awk -F'\t' '$4 == "objfpc" { print $1 }' | sort -u > "$tmp/now"
+fi | while IFS="$(printf '\t')" read -r file_path file_type file_kind mode_name area; do
+  if [ "$mode_name" = "objfpc" ]; then
+    printf '%s\n' "$file_path"
+  fi
+done | sort -u > "$tmp/now"
 
 sed -e 's/#.*//' -e 's/[[:space:]]*$//' "$base" | grep -v '^$' | sort -u > "$tmp/base"
 
