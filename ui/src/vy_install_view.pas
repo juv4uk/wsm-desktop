@@ -12,6 +12,7 @@ unit vy_install_view;
 interface
 
 uses
+  vy_wm_types,
   vy_ctrl,
   vy_frame,
   vy_install,

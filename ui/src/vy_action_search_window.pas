@@ -18,6 +18,7 @@ unit vy_action_search_window;
 interface
 
 uses
+  vy_wm_types,
   vy_ctrl, vy_wm;
 
 const

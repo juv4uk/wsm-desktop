@@ -14,6 +14,7 @@ program vy_install_shell_selftest;
 {$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
+  vy_wm_types,
   {$IFDEF UNIX}cwstring,{$ENDIF}
   SysUtils, vy_region, vy_wm, vy_install, vy_install_hw, vy_install_shell,
   vy_install_app, vy_install_dlg, vy_app, vy_ctrl;

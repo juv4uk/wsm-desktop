@@ -11,6 +11,7 @@ unit vy_actions_power_menu;
 interface
 
 uses
+  vy_wm_types,
   vy_wm, vy_actions, vy_actions_system;
 
 { Додає системні пункти в "Файл". Спочатку перевіряє всю місткість і модель,

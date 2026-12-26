@@ -30,7 +30,7 @@ unit wsm.scene_bridge;
 interface
 
 uses
-  wsm.gop_surface, vy_frame, vy_wm, vy_scene, vy_blit;
+  wsm.gop_surface, vy_wm_types, vy_frame, vy_wm, vy_scene, vy_blit;
 
 { Малює стіл Вішні в поверхню GOP.
 

@@ -14,6 +14,7 @@ unit vy_scene;
 interface
 
 uses
+  vy_wm_types,
   vy_frame, vy_region, vy_wm, vy_text, vy_events, vy_cells, vy_ctrl, vy_fm, vy_realfs, vy_app, vy_programs,
   vy_cmd;
 

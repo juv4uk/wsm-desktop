@@ -8,6 +8,7 @@ unit vy_install_shell;
 interface
 
 uses
+  vy_wm_types,
   vy_ctrl,
   vy_install,
   vy_install_dlg,

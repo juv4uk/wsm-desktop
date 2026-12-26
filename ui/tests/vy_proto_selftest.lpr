@@ -11,6 +11,7 @@ program vy_proto_selftest;
 {$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
+  vy_wm_types,
   {$ifdef unix}cwstring,{$endif}
   SysUtils, vy_proto, vy_cells, vy_events, vy_layout, vy_wm;
 

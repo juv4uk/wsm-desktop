@@ -10,6 +10,7 @@ unit vy_replay;
 interface
 
 uses
+  vy_wm_types,
   vy_region, vy_frame, vy_wm;
 
 { Виконує один рядок журналу. Повертає '' або текст помилки. Перемальовує F по областях.

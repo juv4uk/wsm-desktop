@@ -13,6 +13,7 @@ program vy_core_selftest;
 {$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
+  vy_wm_types,
   {$IFDEF UNIX}cwstring,{$ENDIF}
   SysUtils, vy_wm, vy_cmd, vy_events, vy_region, vy_core;
 
