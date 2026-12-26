@@ -73,11 +73,6 @@ procedure WmGoTo(var Wm: TWm; WX, WY: Int64; Z: LongInt; var Damage: TRegion);
 procedure WmZoomBy(var Wm: TWm; Delta: LongInt; var Damage: TRegion);
 { Масштаб, яким справді малюється: у візерунку завжди 0. }
 function WmZoomEff(const Wm: TWm): LongInt;
-{ Сторінка "Зерно": зерно світу, найближчі зорі, перейти до зорі, ближче й далі. }
-procedure WmSeedOpen(var Wm: TWm; var Damage: TRegion);
-procedure WmSeedTake(var Wm: TWm; var Damage: TRegion);
-{ Сторінка "Кадр": скільки коштує кадр (малювання й виведення), див. vy_frametime. }
-procedure WmFrameOpen(var Wm: TWm; var Damage: TRegion);
 { Сторінка "Служби" (ADR 0026): стан служб Shepherd, лише читання. Show приймає готовий перелік
   (для перевірок без сокета), Open питає сокет Wm.SvcSocket. }
 procedure WmServicesOpen(var Wm: TWm; var Damage: TRegion);
@@ -95,7 +90,6 @@ procedure WmHardwareTake(var Wm: TWm; var Damage: TRegion);
 function WmHardwarePages: LongInt;
 procedure WmDashOpen(var Wm: TWm; var Damage: TRegion);
 procedure WmDashTake(var Wm: TWm; var Damage: TRegion);
-procedure WmFrameTake(var Wm: TWm; var Damage: TRegion);
 { Подвійне клацання: на назві вікна (поза кнопками) розгортає або повертає вікно, на списку діалогу
   натискає кнопку за замовчуванням. Перше натискання пари оброблено як звичайне. }
 procedure WmPointerDouble(var Wm: TWm; X, Y: LongInt; var Damage: TRegion);
@@ -1031,57 +1025,6 @@ begin
   RgnAddRect(Damage, MakeRect(0, MenuBarH, Wm.ScreenW, Wm.ScreenH));
 end;
 
-procedure WmFrameOpen(var Wm: TWm; var Damage: TRegion);
-var
-  L: LongInt;
-begin
-  if RaiseIfOpen(Wm, Wm.FrmId, Damage) then
-    Exit;
-  DlgInit(Wm.FrmDlg);
-  Wm.FrmDlg.CancelCmd := 2;
-  DlgLabel(Wm.FrmDlg, 8, 6, 'Час кадру (малювання й виведення)');
-  L := DlgList(Wm.FrmDlg, 8, 16, 190, 64);
-  DlgListAdd(Wm.FrmDlg, L, 'Виміряно кадрів: ' + OsIntToStr(FtTotal));
-  DlgListAdd(Wm.FrmDlg, L, 'Останній: ' + FtMs(FtLast));
-  DlgListAdd(Wm.FrmDlg, L, 'Середній: ' + FtMs(FtAvg));
-  DlgListAdd(Wm.FrmDlg, L, 'Найгірший: ' + FtMs(FtMax));
-  DlgListAdd(Wm.FrmDlg, L, 'Понад ' + FtMs(FtBudgetUs) + ': ' + OsIntToStr(FtOver) + ' з ' + OsIntToStr(FtCount));
-  DlgListAdd(Wm.FrmDlg, L, 'Вікно: останні ' + OsIntToStr(FtRing) + ' кадрів');
-  DlgButton(Wm.FrmDlg, 8, 86, 60, 'Оновити', 1, True);
-  DlgButton(Wm.FrmDlg, 72, 86, 60, 'Скинути', 3, False);
-  DlgButton(Wm.FrmDlg, 136, 86, 62, 'Закрити', 2, False);
-  OpenDlgWindow(Wm, 214, 116, @Wm.FrmDlg, 'Кадр', Wm.FrmId, Damage);
-end;
-
-procedure WmFrameTake(var Wm: TWm; var Damage: TRegion);
-var
-  I, R: LongInt;
-begin
-  I := WinIndexById(Wm, Wm.FrmId);
-  if I < 0 then
-  begin
-    Wm.FrmId := 0;
-    Exit;
-  end;
-  R := DlgTakeResult(Wm.FrmDlg);
-  case R of
-    1, 3:
-      begin
-        if R = 3 then
-          FtReset;
-        RemoveWindow(Wm, I, Damage);          { перечитати числа }
-        Wm.FrmId := 0;
-        WmFrameOpen(Wm, Damage);
-      end;
-    2:
-      begin
-        RemoveWindow(Wm, I, Damage);
-        Wm.FrmId := 0;
-      end;
-  end;
-end;
-
-
 { Щиток: зведений стан системи на одній сторінці. Лише читає вже наявні дані; нічого не міняє. }
 procedure WmDashOpen(var Wm: TWm; var Damage: TRegion);
 var
@@ -1520,82 +1463,6 @@ begin
       begin
         RemoveWindow(Wm, I, Damage);
         Wm.DashId := 0;
-      end;
-  end;
-end;
-
-procedure WmSeedOpen(var Wm: TWm; var Damage: TRegion);
-var
-  L, K: LongInt;
-begin
-  if RaiseIfOpen(Wm, Wm.SeedId, Damage) then
-    Exit;
-  Wm.SeedNearN := SeedNearest(Wm.CamX, Wm.CamY, Wm.SeedNear);
-  DlgInit(Wm.SeedDlg);
-  Wm.SeedDlg.CancelCmd := 2;
-  DlgLabel(Wm.SeedDlg, 8, 6, 'Зерно світу (число)');
-  DlgField(Wm.SeedDlg, 8, 16, 150, OsIntToStr(SeedValue));
-  DlgLabel(Wm.SeedDlg, 8, 34, 'Найближчі зорі');
-  L := DlgList(Wm.SeedDlg, 8, 44, 150, 84);
-  if Wm.SeedNearN = 0 then
-    DlgListAdd(Wm.SeedDlg, L, 'Поблизу зір немає');
-  for K := 0 to Wm.SeedNearN - 1 do
-    DlgListAdd(Wm.SeedDlg, L, SeedLine(Wm.SeedNear[K], Wm.CamX, Wm.CamY));
-  DlgButton(Wm.SeedDlg, 8, 134, 72, 'Застосувати', 1, True);
-  DlgButton(Wm.SeedDlg, 86, 134, 72, 'Перейти', 3, False);
-  DlgButton(Wm.SeedDlg, 8, 150, 72, 'Ближче', 4, False);
-  DlgButton(Wm.SeedDlg, 86, 150, 72, 'Далі', 5, False);
-  DlgButton(Wm.SeedDlg, 8, 166, 72, 'Закрити', 2, False);
-  OpenDlgWindow(Wm, 174, 190, @Wm.SeedDlg, 'Зерно', Wm.SeedId, Damage);
-end;
-
-procedure WmSeedTake(var Wm: TWm; var Damage: TRegion);
-var
-  I, Sel, Err: LongInt;
-  V: Int64;
-begin
-  I := WinIndexById(Wm, Wm.SeedId);
-  if I < 0 then
-  begin
-    Wm.SeedId := 0;
-    Exit;
-  end;
-  case DlgTakeResult(Wm.SeedDlg) of
-    1:
-      begin
-        Val(OsTrim(DlgFieldText(Wm.SeedDlg, 1)), V, Err);
-        if (Err = 0) and SeedApply(V) then
-        begin
-          Wm.SeedDirty := True;
-          RgnAddRect(Damage, MakeRect(0, MenuBarH, Wm.ScreenW, Wm.ScreenH));
-        end;
-        RemoveWindow(Wm, I, Damage);          { список зір перерахувати за новим зерном }
-        Wm.SeedId := 0;
-        WmSeedOpen(Wm, Damage);
-      end;
-    3:
-      begin
-        Sel := Wm.SeedDlg.Ctl[3].Sel;
-        if (Sel >= 0) and (Sel < Wm.SeedNearN) then
-        begin
-          if Wm.BgMode <> bgGalaxy then
-            Exit;
-          WmGoTo(Wm, Wm.SeedNear[Sel].WX, Wm.SeedNear[Sel].WY, 2, Damage);
-          I := WinIndexById(Wm, Wm.SeedId);
-          if I >= 0 then
-          begin
-            RemoveWindow(Wm, I, Damage);
-            Wm.SeedId := 0;
-            WmSeedOpen(Wm, Damage);
-          end;
-        end;
-      end;
-    4: WmZoomBy(Wm, -3, Damage);
-    5: WmZoomBy(Wm, 3, Damage);
-    2:
-      begin
-        RemoveWindow(Wm, I, Damage);
-        Wm.SeedId := 0;
       end;
   end;
 end;
