@@ -2800,7 +2800,7 @@ end;
 procedure TailSelfTest;
 var
   T: TTail;
-  I, Id: LongInt;
+  I: LongInt;
   Wm: TWm;
   D: TRegion;
 begin
@@ -3637,7 +3637,7 @@ var
   F, G: TFrame;
   Reg: TCmdRegistry;
   Dmg: TRegion;
-  N0, Key, Mods, Want, I: LongInt;
+  N0, Key, Mods, Want: LongInt;
 
   procedure Press(K, M: LongInt);
   begin
@@ -4382,11 +4382,10 @@ var
   S: TSurface;
   P: TProc;
   L, Err, Tok: string;
-  T, R, C, K, J: LongInt;
+  R, C, K, J: LongInt;
   Cell: TCell;
   Line: string;
   Sent: Boolean;
-  Code2: LongInt;
 
   procedure Pump(Ms: LongInt);
   var
@@ -4421,7 +4420,7 @@ begin
     Sent := True;
     if (Length(Tok) >= 2) and (Tok[1] = 'f') and (Tok[2] in ['0'..'9']) then
     begin
-      Val(Copy(Tok, 2, 2), K, Code2);
+      Val(Copy(Tok, 2, 2), K);
       K := 269 + K;
     end
     else if Tok = 'down' then K := 259

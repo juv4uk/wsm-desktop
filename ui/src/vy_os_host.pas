@@ -261,15 +261,13 @@ begin
 end;
 
 procedure ImplFileClose(var H: File);
-var
-  Ignored: LongInt;
 begin
   {$I-}
   CloseFile(H);
   {$I+}
   { IOResult треба зняти, інакше він вплине на наступну перевірку
     помилки в тому самому потоці. }
-  Ignored := IOResult;
+  IOResult;
 end;
 
 function ImplRenameFile(const Src, Dst: string): TOsResult;

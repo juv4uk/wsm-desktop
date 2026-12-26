@@ -52,7 +52,7 @@ var
   UseX11: Boolean;          { Dev це дисплей (":0"): вікно замість фреймбуфера }
   Ev: array[0..63] of TInEvent;
   Damage: TRegion;
-  Scale, OffX, OffY, N, K, FX, FY, Devs, UiScale, CmdId: LongInt;
+  Scale, OffX, OffY, N, K, FX, FY, Devs, CmdId: LongInt;
   Dirty: Boolean;
   Prev: TScreenCfg;
   ConfOn: Boolean;
@@ -218,7 +218,6 @@ var
     S := ScreenEffectiveScale(ScreenCfg, D.Info.Width, D.Info.Height);
     if S < 1 then
       Exit(False);
-    UiScale := S;
     Wm.DisplayScale := S;
     WmResize(Wm, CW, CH);
     FrameInitScaled(F, CW, CH, S);

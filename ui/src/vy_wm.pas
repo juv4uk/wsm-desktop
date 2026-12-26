@@ -1673,7 +1673,6 @@ end;
 procedure WmSystemTake(var Wm: TWm; var Damage: TRegion);
 var
   I: LongInt;
-  Msg: string;
 begin
   I := WinIndexById(Wm, Wm.SysId);
   if I < 0 then
@@ -1813,7 +1812,7 @@ end;
 
 procedure WmSeedOpen(var Wm: TWm; var Damage: TRegion);
 var
-  F, L, K: LongInt;
+  L, K: LongInt;
 begin
   if RaiseIfOpen(Wm, Wm.SeedId, Damage) then
     Exit;
@@ -1821,7 +1820,7 @@ begin
   DlgInit(Wm.SeedDlg);
   Wm.SeedDlg.CancelCmd := 2;
   DlgLabel(Wm.SeedDlg, 8, 6, 'Зерно світу (число)');
-  F := DlgField(Wm.SeedDlg, 8, 16, 150, OsIntToStr(SeedValue));
+  DlgField(Wm.SeedDlg, 8, 16, 150, OsIntToStr(SeedValue));
   DlgLabel(Wm.SeedDlg, 8, 34, 'Найближчі зорі');
   L := DlgList(Wm.SeedDlg, 8, 44, 150, 84);
   if Wm.SeedNearN = 0 then
