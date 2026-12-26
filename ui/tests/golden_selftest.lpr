@@ -314,9 +314,15 @@ begin
   { Внутрішній текст - UTF-8 (літерали CP65001); локаль ранера дає CP_NONE. }
   DefaultSystemCodePage := CP_UTF8;
   SetMultiByteConversionCodePage(CP_UTF8);
+  { Цей самотест не має режиму --selftest: він міряє еталонні кадри проти
+    зібраної Вишні, тож без трьох аргументів не перевіряє нічого. Тому
+    кажемо не лише «використання», а й те, як його кличуть запускачі
+    (ціль selftest у ui/Makefile і крок «Golden frames» у ui-core.yml). }
   if ParamCount < 3 then
   begin
-    WriteLn('використання: golden_selftest <vyshnia-m0> <каталог ui> <тимчасовий каталог>');
+    WriteLn(StdErr, 'використання: golden_selftest <vyshnia-m0> <каталог ui> <тимчасовий каталог>');
+    WriteLn(StdErr, 'Режиму --selftest немає: так його кличуть ui/Makefile і ui-core.yml:');
+    WriteLn(StdErr, '  ui/build/golden-selftest ui/build/vyshnia-m0 ui ui/build/golden-tmp');
     Halt(2);
   end;
   Exe := ExpandFileName(ParamStr(1));
