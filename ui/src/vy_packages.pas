@@ -14,6 +14,7 @@ unit vy_packages;
 interface
 
 uses
+  vy_wm_types,
   vy_region, vy_wm, vy_ctrl, vy_app;
 
 const

@@ -19,6 +19,7 @@ unit vy_agent_host;
 interface
 
 uses
+  vy_wm_types,
   vy_frame, vy_wm, vy_events, vy_region;
 
 function AgentSocketPath: string;

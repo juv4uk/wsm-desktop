@@ -5,6 +5,7 @@ program vy_services_selftest;
 {$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
+  vy_wm_types,
   cwstring, SysUtils, vy_region, vy_frame, vy_cells, vy_cmd, vy_wm,
   vy_scene, vy_app, vy_actions, vy_programs, vy_desk_app, vy_services_app,
   vy_network_app;
