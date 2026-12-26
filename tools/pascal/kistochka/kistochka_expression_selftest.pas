@@ -3,7 +3,7 @@
 
 program kistochka_expression_selftest;
 
-{$mode objfpc}{$H-}{$J-}{$CODEPAGE UTF8}
+{$mode fpc}{$H-}{$J-}{$modeswitch result}{$CODEPAGE UTF8}
 
 uses
   kistochka_lexer, kistochka_ast, kistochka_expression_parser;
