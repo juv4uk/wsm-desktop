@@ -1,10 +1,10 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Конкатенація AnsiString у модулі без {$H+} (типово H- для {$mode objfpc}).
+{ Конкатенація AnsiString у модулі без H+ (типово H- для режиму objfpc).
 
-  Стіна: kernel/src/wsm.vmx.pas:1296 ({$mode objfpc}, без {$H+}) -
+  Стіна: kernel/src/wsm.vmx.pas:1296 (режим objfpc, без H+) -
   `Line := 'VMX: fail, step ' + Step;` давав ceTypeMismatch, хоч FPC
   приймає й друкує рядок. Причина: гілка конкатенації AnsiString у
-  Binary/AnsiOperandDesc працювала лише за ModuleLongStrings (явний {$H+}),
+  Binary/AnsiOperandDesc працювала лише за ModuleLongStrings (явний H+),
   а в H- режимі `+` з AnsiString-операндом падав у шлях ShortString.
 
   Правило FPC 3.2.2 (звірено перевантаженням const ShortString/AnsiString):

@@ -5918,7 +5918,7 @@ end;
   там теж AnsiString) або обидва Char; пари ShortString+Char і
   ShortString+ShortString лишаються ShortString.
 
-  У режимі без H+ (як у wsm.vmx.pas з {$mode objfpc}) FPC 3.2.2 дає
+  У режимі без H+ (як у wsm.vmx.pas із директивою mode objfpc) FPC 3.2.2 дає
   AnsiString лише тоді, коли хоч один операнд - справжнє значення AnsiString
   (змінна, параметр, поле, результат функції, AnsiString(P)); літерал і Char
   там ShortString, тож `'a' + 'b'` і `C + C` лишаються ShortString. Правило
@@ -6438,7 +6438,7 @@ begin
 
     FPC у H+ дає AnsiString, коли хоч один операнд AnsiString (літерал,
     змінна), або коли обидва - Char. У режимі без H+ (wsm.vmx.pas,
-    {$mode objfpc}) - лише коли хоч один операнд справжнє AnsiString:
+    режим objfpc) - лише коли хоч один операнд справжнє AnsiString:
     `Line := 'VMX: відмова, крок ' + Step` там AnsiString, а `'a' + 'b'`
     лишається ShortString. Межу тримає IsAnsiConcatPair. }
   if (Op = Ord(tkPlus)) and IsAnsiConcatPair(Left, Right) then
