@@ -4,14 +4,14 @@
   живе читання CPUID реальної машини. Синтетичні вектори не залежать від CPU, на якому
   йде перевірка; живе читання перевіряє лише внутрішню узгодженість. }
 program wsm_cpu_selftest;
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}
 
 uses
   wsm.cpu;
 
 var
-  Failures: Integer = 0;
-  Checks: Integer = 0;
+  Failures: LongInt = 0;
+  Checks: LongInt = 0;
 
 procedure Check(const Name: string; Ok: Boolean);
 begin
@@ -25,9 +25,9 @@ begin
   end;
 end;
 
-function Mask(const Bits: array of Integer): LongWord;
+function Mask(const Bits: array of LongInt): LongWord;
 var
-  K: Integer;
+  K: LongInt;
 begin
   Result := 0;
   for K := 0 to High(Bits) do
@@ -46,7 +46,7 @@ end;
 
 function VendorStr(const I: TWsmCpuInfo): string;
 var
-  K: Integer;
+  K: LongInt;
 begin
   Result := '';
   for K := 0 to 11 do
@@ -72,7 +72,7 @@ const
     WSM_CPU_AVX512DQ, WSM_CPU_AVX512VL);
 
 var
-  K: Integer;
+  K: LongInt;
   AllOk: Boolean;
   Full: TWsmCpuFeatures;
   I: TWsmCpuInfo;

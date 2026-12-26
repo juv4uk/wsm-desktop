@@ -10,7 +10,7 @@
   Без пристроїв, без QEMU: лише байти звітів у пам'яті й публічні виклики K1. }
 program wsm_usb_hid_input_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, wsm.input, wsm.usb_hid, wsm.usb_hid_input;
