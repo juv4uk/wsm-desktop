@@ -71,15 +71,21 @@ function ObjectKindName(K: TObjectKind): string;
 implementation
 
 function ObjectKindName(K: TObjectKind): string;
+var
+  KindOrdinal: LongInt;
 begin
-  case K of
-    okFile: Result := 'файл';
-    okFolder: Result := 'тека';
-    okPackage: Result := 'пакет';
-    okProgram: Result := 'програма';
-    okDevice: Result := 'пристрій';
-    okDisk: Result := 'диск';
-    okTrash: Result := 'кошик';
+  { FPC 3.3.1 аналізує повноту enum-case і позначає його else як
+    недосяжний. Перемикаємося за ordinal цілого типу, щоб зберегти
+    резервну відповідь і для пошкодженого значення enum. }
+  KindOrdinal := Ord(K);
+  case KindOrdinal of
+    Ord(okFile): Result := 'файл';
+    Ord(okFolder): Result := 'тека';
+    Ord(okPackage): Result := 'пакет';
+    Ord(okProgram): Result := 'програма';
+    Ord(okDevice): Result := 'пристрій';
+    Ord(okDisk): Result := 'диск';
+    Ord(okTrash): Result := 'кошик';
   else
     { Невідомий вид не маскуємо порожнім рядком: підказка під курсором
       мусить чесно сказати, що об'єкт невідомий. }
