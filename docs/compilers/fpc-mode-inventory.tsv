@@ -577,7 +577,7 @@ ui/src/vy_backdrop.pas	pas	unit	objfpc	ui/src
 ui/src/vy_blit.pas	pas	unit	objfpc	ui/src
 ui/src/vy_boot_report.pas	pas	unit	objfpc	ui/src
 ui/src/vy_bootlist.pas	pas	unit	objfpc	ui/src
-ui/src/vy_card.pas	pas	unit	fpc	ui/src
+ui/src/vy_card.pas	pas	unit	objfpc	ui/src
 ui/src/vy_cells.pas	pas	unit	objfpc	ui/src
 ui/src/vy_cherry.pas	pas	unit	objfpc	ui/src
 ui/src/vy_clock.pas	pas	unit	objfpc	ui/src

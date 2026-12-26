@@ -17,7 +17,7 @@
   відхиляють усю картку. Нові можливості потребують нової версії card.
   Права: усе, чого в картці нема, заборонено; кожне право має скінченний перелік значень.
 }
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 unit vy_card;
 
 interface
@@ -107,7 +107,7 @@ end;
 
 function Trim(const S: string): string;
 var
-  A, B: LongInt;
+  A, B: Integer;
 begin
   A := 1;
   B := Length(S);
@@ -120,7 +120,7 @@ end;
 
 function HasControl(const S: string): Boolean;
 var
-  I: LongInt;
+  I: Integer;
 begin
   Result := False;
   for I := 1 to Length(S) do
@@ -130,14 +130,14 @@ end;
 
 { Лише літери a-z, цифри та ._+- ; не з крапки; розумної довжини.
   Правило одне для картки й для ID пакета, тому тіло живе у vy_package_id. }
-function SimpleName(const S: string; MaxLen: LongInt; Upper: Boolean): Boolean;
+function SimpleName(const S: string; MaxLen: Integer; Upper: Boolean): Boolean;
 begin
   Result := PackageSegmentValid(S, MaxLen, Upper);
 end;
 
 function FileName(const S: string): Boolean;
 var
-  I: LongInt;
+  I: Integer;
 begin
   Result := (S <> '') and (Length(S) <= 63) and (S[1] <> '.') and (not HasControl(S));
   for I := 1 to Length(S) do
@@ -147,7 +147,7 @@ end;
 
 function ParseUInt(const S: string; Max: LongInt; out V: LongInt): Boolean;
 var
-  I: LongInt;
+  I: Integer;
 begin
   Result := (S <> '') and (Length(S) <= 5);
   V := 0;
@@ -171,7 +171,7 @@ end;
 { "12x34": обидва числа в межах екрана 16..4096. }
 function ParseSize(const S: string; out W, H: LongInt): Boolean;
 var
-  P: LongInt;
+  P: Integer;
 begin
   P := Pos('x', S);
   Result := (P > 1) and ParseUInt(Copy(S, 1, P - 1), 4096, W) and ParseUInt(Copy(S, P + 1, 20), 4096, H) and
@@ -181,7 +181,7 @@ end;
 { "текст|скорочення|команда": рівно три частини. }
 function ParseItem(const S: string; out It: TCardItem): Boolean;
 var
-  P1, P2: LongInt;
+  P1, P2: Integer;
 begin
   Result := False;
   It.Text := '';
@@ -210,7 +210,7 @@ end;
 
 function ParseOpens(const S: string): Boolean;
 var
-  I, Start: LongInt;
+  I, Start: Integer;
   Part: string;
 begin
   Result := True;
@@ -259,7 +259,7 @@ type
 function ClassifyKey(const Key: string; out N, M: LongInt): TKeyKind;
 var
   Rest, Part: string;
-  P: LongInt;
+  P: Integer;
 begin
   Result := kkNone;
   N := 0;
@@ -334,13 +334,13 @@ end;
 
 function CardParse(const Text: string; out Card: TCard; out Err: string): Boolean;
 var
-  Pos0, LineNo, I, J, EqPos, N, M: LongInt;
+  Pos0, LineNo, I, J, EqPos, N, M: Integer;
   Line, Key, Val: string;
   Seen: string;               { ключі, що вже були, через #1 }
   First: Boolean;
   R: TCardRight;
   Found: Boolean;
-  WinHas: array[0..CardWinMax] of LongInt;   { біти: 1 title, 2 size }
+  WinHas: array[0..CardWinMax] of Integer;   { біти: 1 title, 2 size }
   MenuTitleHas: array[0..CardMenuMax] of Boolean;
   ItemHas: array[0..CardMenuMax, 0..CardItemMax] of Boolean;
   NeedHas: array[0..CardNeedMax] of Boolean;
@@ -664,7 +664,7 @@ end;
 
 function CardIconParse(const Text: string; out Icon: TCardIcon; out Err: string): Boolean;
 var
-  Pos0, I, Row: LongInt;
+  Pos0, I, Row: Integer;
   Line: string;
 begin
   Result := False;
