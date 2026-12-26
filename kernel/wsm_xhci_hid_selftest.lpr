@@ -8,7 +8,7 @@
 
   Це не доказ роботи на залізі чи в QEMU: доказ у QEMU це kernel/qemu-usb.sh.
 }
-{$mode objfpc}{$H-}{$J-}{$Q-}{$R-}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$H-}{$J-}{$Q-}{$R-}{$CODEPAGE UTF8}
 program wsm_xhci_hid_selftest;
 
 uses

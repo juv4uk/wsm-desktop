@@ -1,6 +1,6 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { K5 PCI mechanism #1 address/transaction self-test over fake port I/O. }
-{$mode objfpc}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
 program wsm_pci_mech1_selftest;
 
 uses wsm_virtio_pci, wsm_pci_mech1;

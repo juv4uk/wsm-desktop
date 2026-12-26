@@ -2,7 +2,7 @@
 { K6: реєстр дисків для вікна ~Диски~: межі, помилки, нулі замість чужих байтів. }
 program wsm_disk_list_selftest;
 
-{$mode objfpc}{$J-}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$J-}{$CODEPAGE UTF8}
 
 uses
   wsm_block, wsm_disk_list,

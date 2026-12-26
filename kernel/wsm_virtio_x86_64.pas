@@ -9,7 +9,7 @@
 
   Context колбеків MmioRead/MmioWrite/EnsureMapped це PMmioWindow.
 }
-{$mode objfpc}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
 unit wsm_virtio_x86_64;
 
 interface
