@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 AHAPXICT }
 program vy_actions_package_selftest;
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 uses SysUtils, vy_actions, vy_actions_package, vy_card, vy_cmd, vy_events, cwstring;
 var
   R: TActionRegistry;
@@ -45,17 +45,16 @@ begin
   Result := False;
   if not FileExists(Name) then
     Exit;
+  { Без try..finally: у FPC mode винятків немає (#3413), тож файл
+    закривається просто після циклу. }
   Assign(F, Name);
   Reset(F);
-  try
-    while not Eof(F) do
-    begin
-      ReadLn(F, Line);
-      Text2 := Text2 + Line + #10;
-    end;
-  finally
-    Close(F);
+  while not Eof(F) do
+  begin
+    ReadLn(F, Line);
+    Text2 := Text2 + Line + #10;
   end;
+  Close(F);
   Result := True;
 end;
 
