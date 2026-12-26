@@ -6,7 +6,7 @@
   редактор не стрибає в інший файл і чесно каже, що спершу треба зберегти. }
 program vy_editor_diag_goto_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF}

@@ -13,7 +13,7 @@
   і tools/pascal (маніфест, менеджер, залежності), щоб ніхто не тягнув TCard
   і розбір картки заради перевірки одного рядка.
 }
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 unit vy_package_id;
 
 interface
@@ -34,13 +34,13 @@ function PackageIdValid(const Id: TPackageId): Boolean;
 
 { Сегмент імені або версії: непорожній, не з '.', лише [a-z0-9._+-], а з Upper
   ще й [A-Z]. Спільне правило для ID пакета й для ключів картки. }
-function PackageSegmentValid(const S: TPackageId; MaxLen: Integer; Upper: Boolean): Boolean;
+function PackageSegmentValid(const S: TPackageId; MaxLen: LongInt; Upper: Boolean): Boolean;
 
 implementation
 
-function PackageSegmentValid(const S: TPackageId; MaxLen: Integer; Upper: Boolean): Boolean;
+function PackageSegmentValid(const S: TPackageId; MaxLen: LongInt; Upper: Boolean): Boolean;
 var
-  I: Integer;
+  I: LongInt;
 begin
   Result := (S <> '') and (Length(S) <= MaxLen) and (S[1] <> '.');
   for I := 1 to Length(S) do
@@ -51,7 +51,7 @@ end;
 function PackageIdValid(const Id: TPackageId): Boolean;
 var
   Name, IdPart, VersionPart, Hash: string[PackageIdMax];
-  I, Separator: Integer;
+  I, Separator: LongInt;
 begin
   Result := False;
   if (Length(Id) <= 8) or (Length(Id) > PackageIdMax) then

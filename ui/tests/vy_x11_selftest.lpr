@@ -4,7 +4,7 @@ program vy_x11_selftest;
 { Перевірка вікна X11. Без дисплея лише пропуск; з дисплеєм кадр показується й
   читається назад із сервера, а події з каналу проходять через vy_input. }
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF}
