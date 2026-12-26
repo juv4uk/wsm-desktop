@@ -3,7 +3,7 @@
 
   Стіна: ui/src/vy_text.pas:88 -
   `Result := NextUtf8CodePoint(RawByteString(S), Pos)`, де S: string (у
-  {$H+} це AnsiString). Кісточка вимагала в дужках лише PChar/PAnsiChar і
+  режимі H+ це AnsiString). Кісточка вимагала в дужках лише PChar/PAnsiChar і
   відмовляла ceTypeMismatch, хоч FPC приведення не копіює: розкладка в
   AnsiString і RawByteString однакова.
 
