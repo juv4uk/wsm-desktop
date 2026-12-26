@@ -102,7 +102,7 @@ var
   F: TextFile;
 begin
   Result := '';
-  AssignFile(F, Path);
+  Assign(F, Path);
   {$I-}
   Reset(F);
   {$I+}
@@ -113,7 +113,7 @@ begin
   {$I+}
   if IOResult <> 0 then
     Result := '';
-  CloseFile(F);
+  Close(F);
   Result := Trim(Result);
 end;
 
