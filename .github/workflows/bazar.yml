@@ -95,6 +95,12 @@ jobs:
           test "$(fpc -iV)" = "3.2.2"
           fpc -iV
 
+      - name: Execute KOI8-U WASI file-read self-test (FPC 3.2.2)
+        run: make -C tools/pascal wasi-files-selftest
+
+      - name: Execute WASI host ABI self-test (FPC 3.2.2)
+        run: make -C ui wasi-selftest
+
       - name: Kistochka ObjFPC subset differential tests
         run: make -C tools/pascal kistochka-selftest
 
