@@ -13,8 +13,8 @@ uses
   Classes;
 
 { Хеш потоку від поточної позиції до кінця: 64 малі hex-літери. }
-function Sha256Stream(S: TStream): string;
-function Sha256String(const T: string): string;
+function Sha256Stream(S: TStream): AnsiString;
+function Sha256String(const T: AnsiString): AnsiString;
 
 implementation
 
@@ -162,7 +162,7 @@ begin
       Result := Result + Hex[((S.H[I] shr (J * 4)) and $F) + 1];
 end;
 
-function Sha256Stream(S: TStream): string;
+function Sha256Stream(S: TStream): AnsiString;
 var
   Hasher: THasher;
   B: TBytes64;
@@ -179,7 +179,7 @@ end;
 
 { Рядок хешується прямо зі своїх байтів: раніше тут був TMemoryStream і
   try/finally, яких FPC mode не має. }
-function Sha256String(const T: string): string;
+function Sha256String(const T: AnsiString): AnsiString;
 var
   Hasher: THasher;
 begin
