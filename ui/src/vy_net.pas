@@ -13,6 +13,10 @@ interface
 
 const
   NetMax = 8;
+  { Типові теки ядра. Доти вони були типовими значеннями параметрів NetRead,
+    а в FPC mode типових значень немає (#3413). }
+  NetSysDir = '/sys/class/net';
+  NetFibFile = '/proc/net/fib_trie';
 
 type
   TNetIface = record
@@ -35,8 +39,7 @@ function NetStateName(const State: string): string;
 { Один рядок списку: "eth0  працює  52:54:00:12:34:56". }
 function NetIfaceLine(const I: TNetIface): string;
 { Читає стан з /sys і /proc. Без Linux (немає каталогів) повертає порожній результат. }
-procedure NetRead(out Info: TNetInfo; const SysDir: string = '/sys/class/net';
-  const FibFile: string = '/proc/net/fib_trie');
+procedure NetRead(out Info: TNetInfo; const SysDir, FibFile: string);
 
 implementation
 
@@ -102,7 +105,7 @@ var
   F: TextFile;
 begin
   Result := '';
-  AssignFile(F, Path);
+  Assign(F, Path);
   {$I-}
   Reset(F);
   {$I+}
@@ -113,7 +116,7 @@ begin
   {$I+}
   if IOResult <> 0 then
     Result := '';
-  CloseFile(F);
+  Close(F);
   Result := Trim(Result);
 end;
 

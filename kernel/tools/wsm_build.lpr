@@ -11,7 +11,7 @@
 }
 program wsm_build;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF} SysUtils, process;
@@ -26,30 +26,32 @@ begin
 end;
 
 { Запускає програму; її вивід показує лише тоді, коли вона впала або Show. }
-procedure Run(const What, Exe: string; const Args: array of string; Show: Boolean = False);
+procedure Run(const What, Exe: string; const Args: array of string; Show: Boolean);
 var
   Text_, Errors: AnsiString;
-  Status, I: Integer;
+  Status, I: LongInt;
   P: TProcess;
 begin
   P := TProcess.Create(nil);
-  try
-    P.Executable := Exe;
-    for I := 0 to High(Args) do
-      P.Parameters.Add(Args[I]);
-    P.CurrentDirectory := Root;
-    if P.RunCommandLoop(Text_, Errors, Status) <> 0 then
-      Fail(What + ': не запускається ' + Exe);
-    if (Status <> 0) or (P.ExitStatus <> 0) then
-    begin
-      WriteLn(StdErr, Text_, Errors);
-      Fail(What);
-    end;
-    if Show then
-      Write(Text_);
-  finally
-    P.Free;
+  P.Executable := Exe;
+  for I := 0 to High(Args) do
+    P.Parameters.Add(Args[I]);
+  P.CurrentDirectory := Root;
+  if P.RunCommandLoop(Text_, Errors, Status) <> 0 then
+    Fail(What + ': не запускається ' + Exe);
+  if (Status <> 0) or (P.ExitStatus <> 0) then
+  begin
+    WriteLn(StdErr, Text_, Errors);
+    Fail(What);
   end;
+  if Show then
+    Write(Text_);
+  P.Free;
+end;
+
+procedure Run(const What, Exe: string; const Args: array of string);
+begin
+  Run(What, Exe, Args, False);
 end;
 
 function Env(const Name, Fallback: string): string;
@@ -79,7 +81,7 @@ end;
 { Єдина відповідь компонувальника FPC: перелік об'єктів. }
 function LinkResponse(const DirA, DirB: string): string;
 var
-  Count: Integer;
+  Count: LongInt;
 
   procedure Look(const Dir: string);
   var

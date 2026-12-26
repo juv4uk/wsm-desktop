@@ -5,7 +5,7 @@
   програми, дисків і мережі не торкаємось. }
 program wsm_frames_span_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, wsm.frames;
@@ -45,7 +45,7 @@ begin
   Move(V, (Buf + Offset)^, 8);
 end;
 
-procedure SetRegion(Buf: PByte; Index: Integer; First, Last: QWord; Kind: LongWord);
+procedure SetRegion(Buf: PByte; Index: LongInt; First, Last: QWord; Kind: LongWord);
 var
   R: PByte;
 begin

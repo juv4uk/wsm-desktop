@@ -36,7 +36,7 @@ begin
   if OsFileExists(Path) = osOk then
     Exit('файл уже існує, не перезаписую: ' + Path);
   Header := 'P4' + #10 + OsIntToStr(F.Width) + ' ' + OsIntToStr(F.Height) + #10;
-  AssignFile(Handle, Path);
+  Assign(Handle, Path);
   {$I-}
   Rewrite(Handle, 1);
   {$I+}
@@ -45,7 +45,7 @@ begin
   BlockWrite(Handle, Header[1], Length(Header));
   if Length(F.Bits) > 0 then
     BlockWrite(Handle, F.Bits[0], Length(F.Bits));
-  CloseFile(Handle);
+  Close(Handle);
   Result := '';
 end;
 

@@ -18,7 +18,7 @@
   кожен можна перевірити окремо. Нічого не кидає. }
 unit vy_trash;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 
 interface
 

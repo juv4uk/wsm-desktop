@@ -22,7 +22,7 @@
 }
 program wsm_link;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}{$POINTERMATH ON}
+{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}{$POINTERMATH ON}
 
 uses
   SysUtils, Classes;
@@ -130,12 +130,9 @@ var
   I, N: LongInt;
 begin
   F := TFileStream.Create(O.Path, fmOpenRead or fmShareDenyWrite);
-  try
-    SetLength(O.Data, F.Size);
-    F.ReadBuffer(O.Data[0], Length(O.Data));
-  finally
-    F.Free;
-  end;
+  SetLength(O.Data, F.Size);
+  F.ReadBuffer(O.Data[0], Length(O.Data));
+  F.Free;
   if (U(O.Data, 0, 4) <> $464C457F) or (U(O.Data, 4, 1) <> 2) or (U(O.Data, 16, 2) <> 1) or
      (U(O.Data, 18, 2) <> 62) then
     Fail('не переміщуваний ELF64 x86-64: ' + O.Path);
@@ -208,25 +205,22 @@ var
   S: string;
 begin
   L := TStringList.Create;
-  try
-    L.LoadFromFile(Path);
-    N := 0;
-    for I := 0 to L.Count - 1 do
+  L.LoadFromFile(Path);
+  N := 0;
+  for I := 0 to L.Count - 1 do
+  begin
+    S := Trim(L[I]);
+    if (Length(S) > 1) and (S[1] = '"') and (S[Length(S)] = '"') then
+      S := Copy(S, 2, Length(S) - 2);
+    if (Length(S) > 2) and (Copy(S, Length(S) - 1, 2) = '.o') then
     begin
-      S := Trim(L[I]);
-      if (Length(S) > 1) and (S[1] = '"') and (S[Length(S)] = '"') then
-        S := Copy(S, 2, Length(S) - 2);
-      if (Length(S) > 2) and (Copy(S, Length(S) - 1, 2) = '.o') then
-      begin
-        SetLength(Objects, N + 1);
-        Objects[N].Path := S;
-        LoadObject(Objects[N]);
-        Inc(N);
-      end;
+      SetLength(Objects, N + 1);
+      Objects[N].Path := S;
+      LoadObject(Objects[N]);
+      Inc(N);
     end;
-  finally
-    L.Free;
   end;
+  L.Free;
   if Length(Objects) = 0 then
     Fail('у ' + Path + ' немає об''єктів');
 end;
@@ -605,11 +599,8 @@ begin
   SectionHeader(7, ShtStrtab, 0, 0, ShStrOff, Length(ShStr), 0, 0, 1, 0);
 
   F := TFileStream.Create(Path, fmCreate);
-  try
-    F.WriteBuffer(Image[0], Length(Image));
-  finally
-    F.Free;
-  end;
+  F.WriteBuffer(Image[0], Length(Image));
+  F.Free;
 end;
 
 procedure SortFixups(L, R: LongInt);
@@ -776,11 +767,8 @@ begin
   Header(3, '.reloc', Length(Relocs), RelocRva, RelocRaw, FileAlign + TextRaw + RdataRaw + DataRaw, $42000040);
 
   F := TFileStream.Create(Path, fmCreate);
-  try
-    F.WriteBuffer(Image[0], Length(Image));
-  finally
-    F.Free;
-  end;
+  F.WriteBuffer(Image[0], Length(Image));
+  F.Free;
 end;
 
 begin
