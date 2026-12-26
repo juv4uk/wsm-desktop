@@ -9,7 +9,7 @@
   Батьківський wsm_cpu_bench збирає обидва варіанти з перевіреними -Cp/-Op/-Cf,
   зберігає -al та objdump і запускає v3 лише після перевірки спільного ISA CPU.
 }
-{$mode fpc}{$modeswitch result}{$modeswitch out}{$modeswitch exceptions}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}
 {$asmmode intel}
 
 program wsm_cpu_bench_child;

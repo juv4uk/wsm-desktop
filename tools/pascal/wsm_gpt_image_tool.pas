@@ -4,7 +4,7 @@
     wsm-gpt-image make ФАЙЛ РОЗМІР_МіБ ESP_МіБ SEED [ШЛЯХ_В_ESP=ФАЙЛ ...]
     wsm-gpt-image verify ФАЙЛ
   Пише лише у звичайний файл, який ще не існує; пристрої відхиляються модулем. }
-{$mode fpc}{$modeswitch result}{$modeswitch out}{$modeswitch exceptions}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}
 
 program wsm_gpt_image_tool;
 

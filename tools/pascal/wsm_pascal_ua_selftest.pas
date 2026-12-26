@@ -4,7 +4,7 @@
 
 program wsm_pascal_ua_selftest;
 
-{$mode fpc}{$modeswitch result}{$modeswitch out}{$modeswitch exceptions}{$H+}
+{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}
 {$codepage utf8}
 
 uses
@@ -157,12 +157,9 @@ begin
   end;
 
   Stream := TFileStream.Create('wsm_pascal_ua_smoke.generated.pas', fmCreate);
-  try
     if Length(Generated) > 0 then
       Stream.WriteBuffer(Generated[1], Length(Generated));
-  finally
-    Stream.Free;
-  end;
+  Stream.Free;
   Result := True;
 end;
 

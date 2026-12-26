@@ -10,7 +10,7 @@
 
 program wsm_latynka;
 
-{$mode fpc}{$modeswitch result}{$modeswitch out}{$modeswitch exceptions}{$H+}{$codepage UTF8}
+{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$codepage UTF8}
 
 uses
   SysUtils, cwstring;

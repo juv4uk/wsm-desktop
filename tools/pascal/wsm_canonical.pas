@@ -7,7 +7,7 @@
 
 unit wsm_canonical;
 
-{$mode fpc}{$modeswitch result}{$modeswitch out}{$modeswitch exceptions}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -103,7 +103,6 @@ begin
       begin
         O := TJSONObject(D);
         Names := TStringList.Create;
-        try
           Names.Sorted := True;
           for i := 0 to O.Count - 1 do
             Names.Add(O.Names[i]);
@@ -115,9 +114,7 @@ begin
               Canonical(O.Find(Names[i]));
           end;
           Result := Result + '}';
-        finally
-          Names.Free;
-        end;
+        Names.Free;
       end;
   else
     Result := 'null';
@@ -129,11 +126,8 @@ var
   D: TJSONData;
 begin
   D := GetJSON(Text);
-  try
     Result := Canonical(D);
-  finally
-    D.Free;
-  end;
+  D.Free;
 end;
 
 end.
