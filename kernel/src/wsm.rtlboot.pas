@@ -331,8 +331,9 @@ initialization
   Strings.LowerAnsiStringProc := @AsciiLowerAnsi;
   Strings.UpperUnicodeStringProc := @AsciiUpperUnicode;
   Strings.LowerUnicodeStringProc := @AsciiLowerUnicode;
-  Strings.UpperWideStringProc := @AsciiUpperUnicode;
-  Strings.LowerWideStringProc := @AsciiLowerUnicode;
+  { x86_64-embedded: FPC aliases WideString to UnicodeString here. }
+  Strings.UpperWideStringProc := Strings.UpperUnicodeStringProc;
+  Strings.LowerWideStringProc := Strings.LowerUnicodeStringProc;
   Strings.CompareStrAnsiStringProc := @CompareStrBytes;
   Strings.CompareTextAnsiStringProc := @CompareTextBytes;
   Strings.StrCompAnsiStringProc := @StrCompBytes;

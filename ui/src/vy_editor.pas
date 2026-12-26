@@ -791,7 +791,7 @@ end;
 
 procedure EditorRefresh(var Wm: TWm; var Damage: TRegion);
 var
-  I, Row, LineNo, Col, CurCol, CurRow, Idx, InBlock: LongInt;
+  I, Row, LineNo, CurCol, CurRow, Idx, InBlock: LongInt;
   SourceRows, PaneTop, VisibleCount, DiagIndex, First: LongInt;
   DiagText, LevelText: string;
   S, Header, Info: string;

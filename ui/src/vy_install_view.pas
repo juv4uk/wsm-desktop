@@ -76,9 +76,6 @@ end;
   викликів не зсунувся б з місця, тому беремо хоча б одну літеру. }
 function NextUtf8Chunk(const Value: string; Start: LongInt;
   MaxBytes: LongInt; out Count: LongInt): string;
-var
-  Tail: string;
-  P: LongInt;
 begin
   Result := Utf8SafeTruncate(Copy(Value, Start, Length(Value) - Start + 1),
     MaxBytes);
