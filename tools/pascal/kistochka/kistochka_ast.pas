@@ -384,9 +384,13 @@ begin
     це та сама адреса елемента масиву, порахована один раз, і I вже в
     межах 0..Count-1 (перевірка вище). ParentId := I лишається: далі за
     ним іде обхід ланцюжка дітей. }
+  { Покажчик вузла ведемо кроком масиву, а не перераховуємо @Arena.Nodes[I]
+    щоразу: FPC 3.2.2 на кожну ітерацію рахував imul $0x38 і додавав базу
+    (плюс перечитував базу зі стека). Адреси ті самі й у тому самому
+    порядку: Nodes - масив без дірок, тож @Arena.Nodes[I] = @Arena.Nodes[0] + I. }
+  Node := @Arena.Nodes[0];
   for I := 0 to NodeCount - 1 do
   begin
-    Node := @Arena.Nodes[I];
     if (Node^.StartOffset < 0) or
        (Node^.EndOffset < Node^.StartOffset) or
        (Node^.EndOffset > SourceLen) then
@@ -496,6 +500,7 @@ begin
 
     if LastSeen <> Node^.LastChild then
       Exit;
+    Inc(Node);
   end;
 
   if SeenCount <> NonRootCount then
