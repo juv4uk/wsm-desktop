@@ -462,9 +462,6 @@ var
   L: TLfn;
   Count: LongInt;
   Done: Boolean;
-  B: TFatBlock;
-  Cache: TFatCache;
-  C, Next, S, Sectors: LongWord;
 
   procedure Sector(const B: TFatBlock);
   var
@@ -514,11 +511,17 @@ var
     end;
   end;
 
-  { Тіло переліку: Exit вертає False (а Exit(True) — успіх), а впорядкування
-    Entries робить FatList після нього — так у FPC mode без try/finally. }
-  function Collect: Boolean;
+  { Тіло FatList винесено в Scan: доти воно було в блоці винятків із finally,
+    який виконував SetLength(Entries, Count) на кожному виході. У FPC mode
+    винятків немає (#3413), тож те саме робить виклик після Scan. }
+  function Scan: Boolean;
+  var
+    B: TFatBlock;
+    Cache: TFatCache;
+    C, Next, S, Sectors: LongWord;
   begin
     Result := False;
+    Cache.Valid := False;
     if (Cluster = 0) and (V.Bits <> 32) then
     begin
       S := 0;
@@ -569,8 +572,7 @@ begin
   Count := 0;
   Done := False;
   L.Next := -1;
-  Cache.Valid := False;
-  Result := Collect;
+  Result := Scan;
   SetLength(Entries, Count);
 end;
 

@@ -39,7 +39,7 @@
 
 program vy_icons_sanity_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 { Без директиви codepage utf8 навмисно: вона перекодовує літерали в кодову
   сторінку компілятора, і в CI-раннері (локаль C) кирилиця в повідомленнях
   виходить знаками '?'. Решта самотестів у ui/tests так само без неї, і їхній

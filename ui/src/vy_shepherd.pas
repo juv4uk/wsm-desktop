@@ -484,6 +484,16 @@ var
   Tv: TTimeVal;
   Buf: array[0..4095] of Byte;
   Chunk: string;
+
+  { Закрити сокет і повернути повідомлення. Доти тут був блок винятків із
+    finally, а в FPC mode винятків немає (#3413): кожен вихід закриває
+    сокет сам. }
+  function Done(const Msg: string): string;
+  begin
+    fpClose(Sock);
+    Done := Msg;
+  end;
+
 begin
   Reply := '';
   Result := '';
@@ -496,19 +506,13 @@ begin
   Addr.family := AF_UNIX;
   Move(Path[1], Addr.path[0], Length(Path));
   if fpConnect(Sock, @Addr, SizeOf(Addr)) <> 0 then
-  begin
-    fpClose(Sock);
-    Exit('Shepherd не відповідає (сокет ' + Path + ')');
-  end;
+    Exit(Done('Shepherd не відповідає (сокет ' + Path + ')'));
   Tv.tv_sec := 3;
   Tv.tv_usec := 0;
   fpSetSockOpt(Sock, SOL_SOCKET, SO_RCVTIMEO, @Tv, SizeOf(Tv));
   fpSetSockOpt(Sock, SOL_SOCKET, SO_SNDTIMEO, @Tv, SizeOf(Tv));
   if fpSend(Sock, @Cmd[1], Length(Cmd), 0) <> Length(Cmd) then
-  begin
-    fpClose(Sock);
-    Exit('команду не надіслано');
-  end;
+    Exit(Done('команду не надіслано'));
   while True do
   begin
     N := fpRecv(Sock, @Buf[0], SizeOf(Buf), 0);
@@ -517,10 +521,7 @@ begin
     SetString(Chunk, PChar(@Buf[0]), N);
     Reply := Reply + Chunk;
     if Length(Reply) > SxMaxText then
-    begin
-      fpClose(Sock);
-      Exit('відповідь завелика');
-    end;
+      Exit(Done('відповідь завелика'));
     if SxBalanced(Reply) then
       Break;
   end;

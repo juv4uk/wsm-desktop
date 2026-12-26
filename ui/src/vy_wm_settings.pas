@@ -556,7 +556,7 @@ var
 begin
   if RaiseIfOpen(Wm, Wm.NetId, Damage) then
     Exit;
-  NetRead(Info);
+  NetRead(Info, NetSysDir, NetFibFile);
   DlgInit(Wm.NetDlg);
   Wm.NetDlg.CancelCmd := 2;
   DlgLabel(Wm.NetDlg, 8, 6, 'Мережеві пристрої');

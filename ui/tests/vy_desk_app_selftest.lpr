@@ -6,7 +6,7 @@
   wsm_pascal_sources. }
 program vy_desk_app_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 
 
 uses
