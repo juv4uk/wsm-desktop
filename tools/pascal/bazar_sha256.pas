@@ -182,10 +182,21 @@ end;
 function Sha256String(const T: AnsiString): AnsiString;
 var
   Hasher: THasher;
+  P: PByte;
+  Remaining, Chunk: Integer;
 begin
   HashInit(Hasher);
-  if Length(T) > 0 then
-    HashFeed(Hasher, PByte(Pointer(T))^, Length(T));
+  P := PByte(Pointer(T));
+  Remaining := Length(T);
+  while Remaining > 0 do
+  begin
+    Chunk := Remaining;
+    if Chunk > 64 then
+      Chunk := 64;
+    HashFeed(Hasher, P^, Chunk);
+    Inc(P, Chunk);
+    Dec(Remaining, Chunk);
+  end;
   Result := HashDone(Hasher);
 end;
 
