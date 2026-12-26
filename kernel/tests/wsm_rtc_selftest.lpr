@@ -3,7 +3,7 @@
 { Самотест wsm.rtc: формати CMOS, межі часу та контрольовані відмови читання. }
 program wsm_rtc_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, wsm.rtc;

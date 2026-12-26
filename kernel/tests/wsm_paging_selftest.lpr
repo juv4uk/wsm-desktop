@@ -7,7 +7,7 @@
   Translate не приймає, і що арену можна взяти кадрами з wsm.frames. }
 program wsm_paging_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, wsm.paging, wsm.frames;

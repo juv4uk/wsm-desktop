@@ -2,7 +2,7 @@
 { Розбір команд доступу до пристрою: байти так, як їх кладуть компілятори. }
 program wsm_mmio_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}
 
 uses
   wsm.mmio_decode;

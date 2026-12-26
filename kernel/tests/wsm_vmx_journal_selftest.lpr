@@ -2,7 +2,7 @@
 { Журнал виходів гостя на хості: порядок, переповнення кільця, розбір портів. }
 program wsm_vmx_journal_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}
 
 uses
   wsm.vmx_journal,

@@ -3,7 +3,7 @@
   із живої плати власника (wsm-os, MEI-COMMUNICATION-MAP.md): 11.8.50.3425. }
 program wsm_heci_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}
 
 uses
   wsm.heci;

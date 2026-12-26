@@ -4,7 +4,7 @@
   живе читання CPUID реальної машини. Синтетичні вектори не залежать від CPU, на якому
   йде перевірка; живе читання перевіряє лише внутрішню узгодженість. }
 program wsm_cpu_selftest;
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}
 
 uses
   wsm.cpu;

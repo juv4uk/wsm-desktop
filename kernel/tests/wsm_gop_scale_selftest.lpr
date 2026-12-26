@@ -4,7 +4,7 @@
   Читає лише Width і Height, тому поверхню можна заповнити в пам'яті. }
 program wsm_gop_scale_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, wsm.gop_surface;
