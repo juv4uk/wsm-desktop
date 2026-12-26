@@ -34,7 +34,7 @@ begin
   Move(V, (Buf + Offset)^, 4);
 end;
 
-procedure SetRegion(Buf: PByte; Index: Integer; First, Last: QWord; Kind: LongWord);
+procedure SetRegion(Buf: PByte; Index: LongInt; First, Last: QWord; Kind: LongWord);
 var
   R: PByte;
 begin

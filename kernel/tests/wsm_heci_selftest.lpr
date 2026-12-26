@@ -12,12 +12,12 @@ type
   TFake = record
     HostCsr, MeCsr: LongWord;
     Sent: array[0..7] of LongWord;
-    SentCount: Integer;
+    SentCount: LongInt;
     Answer: array[0..7] of LongWord;
-    AnswerCount, AnswerRead: Integer;
+    AnswerCount, AnswerRead: LongInt;
     Ready, Silent: Boolean;
-    Expect: Integer;           { скільки слів запиту чекає підставний ME }
-    Resets: Integer;
+    Expect: LongInt;           { скільки слів запиту чекає підставний ME }
+    Resets: LongInt;
   end;
   PFake = ^TFake;
 
@@ -89,7 +89,7 @@ const
     $801C0007,                               { заголовок: 28 байтів від клієнта 7 }
     $000082FF, $000B0008, $00320D61, $000B0008, $00320D61, $000B0008, $00320D61);
 var
-  I: Integer;
+  I: LongInt;
 begin
   FillChar(F, SizeOf(F), 0);
   F.Ready := True;
@@ -106,9 +106,9 @@ begin
 end;
 
 { Відповідь ME на один запит: Words слів із платні власника. }
-procedure Answer(out F: TFake; out Io: TWsmHeciIo; Expect: Integer; const Words: array of LongWord);
+procedure Answer(out F: TFake; out Io: TWsmHeciIo; Expect: LongInt; const Words: array of LongWord);
 var
-  I: Integer;
+  I: LongInt;
 begin
   Start(F, Io);
   F.Expect := Expect;
