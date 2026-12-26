@@ -123,7 +123,7 @@ var
   на невідомій розкладці повертали 'ENG' і латинські літери. }
 procedure TestBoundaries;
 const
-  BadLayouts: array[0..5] of LongInt = (-3, -1, 2, 3, 99, MaxInt);
+  BadLayouts: array[0..5] of LongInt = (-3, -1, 2, 3, 99, High(LongInt));
 var
   I, J: LongInt;
   Name: string;
