@@ -16,8 +16,8 @@ uses
   SysUtils, vy_install_hw, vy_install_plan;
 
 var
-  Failures: Integer = 0;
-  Checks: Integer = 0;
+  Failures: LongInt = 0;
+  Checks: LongInt = 0;
 
 procedure Check(const Name: string; Ok: Boolean; const Detail: string = '');
 begin
@@ -70,7 +70,7 @@ end;
 
 var
   WantSelftest: Boolean;
-  I: Integer;
+  I: LongInt;
 
 procedure TestPreview;
 var

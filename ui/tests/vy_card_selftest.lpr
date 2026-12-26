@@ -14,8 +14,8 @@ uses
   SysUtils, Classes, vy_card;
 
 var
-  Failures: Integer = 0;
-  Checks: Integer = 0;
+  Failures: LongInt = 0;
+  Checks: LongInt = 0;
 
 procedure Check(const Name: string; Ok: Boolean; const Detail: string = '');
 begin
@@ -343,7 +343,7 @@ end;
 
 procedure TestIcon;
 var
-  I: Integer;
+  I: LongInt;
   Ic: TCardIcon;
   E, Full: string;
 begin
