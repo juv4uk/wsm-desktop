@@ -604,7 +604,7 @@ ui/src/vy_faily_view.pas	pas	unit	objfpc	ui/src
 ui/src/vy_fat.pas	pas	unit	objfpc	ui/src
 ui/src/vy_fb.pas	pas	unit	objfpc	ui/src
 ui/src/vy_fm.pas	pas	unit	objfpc	ui/src
-ui/src/vy_fontdata.pas	pas	unit	objfpc	ui/src
+ui/src/vy_fontdata.pas	pas	unit	fpc	ui/src
 ui/src/vy_fontparse.pas	pas	unit	objfpc	ui/src
 ui/src/vy_fpc_diag.pas	pas	unit	objfpc	ui/src
 ui/src/vy_frame.pas	pas	unit	objfpc	ui/src
@@ -638,7 +638,7 @@ ui/src/vy_layout.pas	pas	unit	objfpc	ui/src
 ui/src/vy_lens.pas	pas	unit	objfpc	ui/src
 ui/src/vy_lichylnyk.pas	pas	unit	objfpc	ui/src
 ui/src/vy_mcp_host.pas	pas	unit	objfpc	ui/src
-ui/src/vy_net.pas	pas	unit	objfpc	ui/src
+ui/src/vy_net.pas	pas	unit	fpc	ui/src
 ui/src/vy_network_app.pas	pas	unit	objfpc	ui/src
 ui/src/vy_network_host.pas	pas	unit	objfpc	ui/src
 ui/src/vy_ornament.pas	pas	unit	objfpc	ui/src
