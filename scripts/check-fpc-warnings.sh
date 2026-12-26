@@ -4,8 +4,9 @@
 # (Warning/Note/Hint) стає більше, ніж у ui/fpc-warnings-baseline.txt.
 #
 # Ключ рахунку — файл, вид (Warning/Note/Hint) і текст без координат: рядок
-# може переїхати, текст — ні. Зменшення не валить перевірку, лише друкується:
-# baseline оновлюють окремим комітом, коли справді прибрали попередження.
+# може переїхати, текст — ні. Менше попереджень перевірку не валить, лише
+# друкується: baseline оновлюють окремим комітом, коли справді прибрали
+# попередження (--update).
 #
 # Використання:
 #   sh scripts/check-fpc-warnings.sh            перевірити
@@ -27,11 +28,12 @@ fpc -B -Mobjfpc -Sh -O2 -vewn -FU"$tmp" -Fuui/src -Futools/pascal \
   exit 2
 }
 
-# «файл(рядок,стовпець) Вид: текст» -> «файл<TAB>Вид<TAB>текст»
-sed -nE 's/^([^(]+)\([0-9]+,[0-9]+\) (Warning|Note|Hint): (.*)$/\1	\2	\3/p' \
-  "$tmp/out.txt" | sort | uniq -c |
-  awk '{ c = $1; $1 = ""; sub(/^ /, ""); printf "%s\t%s\n", c, $0 }' |
-  sort -t "$(printf '\t')" -k2,2 -k3,3 -k4,4 > "$tmp/now.txt"
+# «файл(рядок,стовпець) Вид: текст» -> ключ «файл<US>Вид<US>текст», рахунок
+# через табуляцію. US (0x1f) — щоб ключ був одним полем для sort і join.
+us=$(printf '\037')
+sed -nE "s/^([^(]+)\([0-9]+,[0-9]+\) (Warning|Note|Hint): (.*)\$/\\1${us}\\2${us}\\3/p" \
+  "$tmp/out.txt" | LC_ALL=C sort | uniq -c |
+  sed -E "s/^ *([0-9]+) (.*)\$/\\2	\\1/" | LC_ALL=C sort > "$tmp/now.txt"
 
 if [ "${1:-}" = "--update" ]; then
   cp "$tmp/now.txt" "$baseline"
@@ -41,20 +43,34 @@ fi
 
 [ -f "$baseline" ] || { echo "ПОМИЛКА: немає $baseline" >&2; exit 2; }
 
-awk -F '\t' '
-  NR == FNR { base[$2 FS $3 FS $4] = $1 + 0; next }
-  {
-    key = $2 FS $3 FS $4
-    if ($1 + 0 > base[key] + 0)
-      printf "НОВЕ ПОПЕРЕДЖЕННЯ (+%d): %s (%s) %s\n", $1 - base[key], $2, $3, $4
-    if ($1 + 0 < base[key] + 0)
-      printf "менше на %d: %s (%s) %s\n", base[key] - $1, $2, $3, $4
-    seen[key] = 1
-    grew = grew + ($1 + 0 > base[key] + 0)
-  }
-  END {
-    for (k in base) if (!(k in seen)) printf "зникло: %s\n", k
-    if (grew > 0) { printf "ПОМИЛКА: попереджень побільшало на %d ключ(і) — прибери нове або поясни в #1584\n", grew > "/dev/stderr"; exit 1 }
-    print "попереджень не побільшало"
-  }
-' "$baseline" "$tmp/now.txt"
+tab=$(printf '\t')
+grew=0
+while IFS= read -r line; do
+  key=${line%"$tab"*}
+  now=${line##*"$tab"}
+  hit=$(grep -F -m1 -e "${key}${tab}" "$baseline" || true)
+  if [ -z "$hit" ]; then
+    grew=$((grew + 1))
+    printf 'НОВЕ ПОПЕРЕДЖЕННЯ (+%s): %s\n' "$now" "$(printf '%s' "$key" | tr "$us" ' ')"
+    continue
+  fi
+  was=${hit##*"$tab"}
+  if [ "$now" -gt "$was" ]; then
+    grew=$((grew + 1))
+    printf 'БІЛЬШЕ ПОПЕРЕДЖЕНЬ (%s -> %s): %s\n' "$was" "$now" \
+      "$(printf '%s' "$key" | tr "$us" ' ')"
+  fi
+done < "$tmp/now.txt"
+
+while IFS= read -r line; do
+  key=${line%"$tab"*}
+  if ! grep -qF -m1 -e "${key}${tab}" "$tmp/now.txt"; then
+    printf 'зникло: %s\n' "$(printf '%s' "$key" | tr "$us" ' ')"
+  fi
+done < "$baseline"
+
+if [ "$grew" -gt 0 ]; then
+  echo "ПОМИЛКА: попереджень побільшало ($grew) — прибери нове або поясни в #1584" >&2
+  exit 1
+fi
+echo "попереджень не побільшало"
