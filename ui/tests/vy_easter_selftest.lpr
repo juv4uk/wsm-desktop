@@ -3,7 +3,7 @@
   --selftest запускає перевірки; --shots ТЕКА (або стара позиційна ТЕКА) пише PBM-знімки. }
 program vy_easter_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF}

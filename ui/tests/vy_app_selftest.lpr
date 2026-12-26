@@ -3,7 +3,7 @@
   З параметром --selftest ФАЙЛ.pbm додатково зберігає кадр із вусами. }
 program vy_app_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 
 
 uses

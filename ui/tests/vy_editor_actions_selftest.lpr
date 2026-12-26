@@ -5,7 +5,7 @@
   "Зупинити" поза збиранням. Перевіряємо саме стан у моделі дій, а не напис. }
 program vy_editor_actions_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF}

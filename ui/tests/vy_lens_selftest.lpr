@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { Самотест моделі лінз: яка лінза до якого об'єкта і чи вона лише читає. }
 program vy_lens_selftest;
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 uses {$IFDEF UNIX}cwstring,{$ENDIF} SysUtils, vy_lens;
 var Failures: LongInt;
     S: TLensSubject;
