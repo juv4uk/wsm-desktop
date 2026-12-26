@@ -37,6 +37,7 @@ unit vy_proto;
 interface
 
 uses
+  vy_wm_types,
   vy_cells, vy_wm, vy_layout;
 
 type

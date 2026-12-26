@@ -18,6 +18,7 @@ procedure EditorHostSetKistochkaPath(const Path: string);
 implementation
 
 uses
+  vy_wm_types,
   Classes, Process, SysUtils,
   vy_editor, vy_editfile, vy_wm, vy_region;
 

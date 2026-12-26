@@ -7,6 +7,7 @@ program vy_agent_selftest;
 {$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
+  vy_wm_types,
   {$IFDEF UNIX}cwstring, BaseUnix, Sockets,{$ENDIF}
   SysUtils, vy_frame, vy_wm, vy_events, vy_access, vy_mcp_host, vy_agent_host;
 

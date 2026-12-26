@@ -5,6 +5,7 @@ program shot;
 {$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
+  vy_wm_types,
   SysUtils, vy_region, vy_frame, vy_out, vy_wm, vy_wm_settings, cwstring;
 
 var

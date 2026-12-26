@@ -7,6 +7,7 @@ program vy_app_selftest;
 
 
 uses
+  vy_wm_types,
   cwstring, SysUtils, vy_region, vy_frame, vy_cells, vy_events, vy_cmd, vy_core,
   vy_wm, vy_scene, vy_star, vy_app, vy_lichylnyk, vy_desk_app, vy_editor, vy_out;
 

@@ -10,6 +10,7 @@ program vy_desk_app_selftest;
 
 
 uses
+  vy_wm_types,
   cwstring, SysUtils, vy_actions, vy_actions_system, vy_app, vy_wm, vy_region,
   vy_desk_app, vy_os;
 
