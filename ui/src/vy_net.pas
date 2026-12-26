@@ -7,7 +7,7 @@
 }
 unit vy_net;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -44,12 +44,11 @@ procedure NetRead(out Info: TNetInfo; const SysDir, FibFile: string);
 implementation
 
 uses
-  SysUtils, Classes;
+  SysUtils;
 
 function NetParseFibTrie(const Text: string; out Addrs: array of string): LongInt;
 var
-  L: TStringList;
-  I, J: LongInt;
+  I, J, P, Start: LongInt;
   S, Last: string;
   Dup: Boolean;
 begin
@@ -57,31 +56,31 @@ begin
     Addrs[I] := '';
   Result := 0;
   Last := '';
-  L := TStringList.Create;
-  try
-    L.Text := Text;
-    for I := 0 to L.Count - 1 do
+  Start := 1;
+  while Start <= Length(Text) do
+  begin
+    P := Start;
+    while (P <= Length(Text)) and (Text[P] <> #10) do
+      Inc(P);
+    S := Trim(Copy(Text, Start, P - Start));
+    Start := P + 1;
+    if Copy(S, 1, 4) = '|-- ' then
+      Last := Trim(Copy(S, 5, Length(S)))
+    else if (Pos('/32 host LOCAL', S) > 0) and (Last <> '') then
     begin
-      S := Trim(L[I]);
-      if Copy(S, 1, 4) = '|-- ' then
-        Last := Trim(Copy(S, 5, Length(S)))
-      else if (Pos('/32 host LOCAL', S) > 0) and (Last <> '') then
+      Dup := False;
+      for J := 0 to Result - 1 do
+        if Addrs[J] = Last then
+          Dup := True;
+      if (not Dup) and (Copy(Last, 1, 4) <> '127.') and (Result <= High(Addrs)) then
       begin
-        Dup := False;
-        for J := 0 to Result - 1 do
-          if Addrs[J] = Last then
-            Dup := True;
-        if (not Dup) and (Copy(Last, 1, 4) <> '127.') and (Result <= High(Addrs)) then
-        begin
-          Addrs[Result] := Last;
-          Inc(Result);
-        end;
+        Addrs[Result] := Last;
+        Inc(Result);
       end;
     end;
-  finally
-    L.Free;
   end;
 end;
+
 
 function NetStateName(const State: string): string;
 begin
@@ -122,23 +121,30 @@ end;
 
 function ReadWhole(const Path: string): string;
 var
-  L: TStringList;
+  F: TextFile;
+  Line: string;
 begin
   Result := '';
   if not FileExists(Path) then
     Exit;
-  L := TStringList.Create;
-  try
-    try
-      L.LoadFromFile(Path);
-      Result := L.Text;
-    except
-      Result := '';
-    end;
-  finally
-    L.Free;
+  Assign(F, Path);
+  {$I-}
+  Reset(F);
+  {$I+}
+  if IOResult <> 0 then
+    Exit;
+  while not Eof(F) do
+  begin
+    {$I-}
+    ReadLn(F, Line);
+    {$I+}
+    if IOResult <> 0 then
+      Break;
+    Result := Result + Line + #10;
   end;
+  Close(F);
 end;
+
 
 procedure NetRead(out Info: TNetInfo; const SysDir, FibFile: string);
 var
