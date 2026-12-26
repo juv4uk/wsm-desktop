@@ -15,7 +15,7 @@
 }
 unit vy_hw_modules;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -198,31 +198,27 @@ end;
 { Читає блоками: у sysfs і procfs розмір файла в метаданих не відповідає вмісту (звичайно 4096). }
 function ReadWhole(const Path: string): string;
 var
-  F: TFileStream;
+  H: THandle;
   Buf: array[0..65535] of Byte;
   N, Len: LongInt;
 begin
   Result := '';
   if not FileExists(Path) then
     Exit;
-  try
-    F := TFileStream.Create(Path, fmOpenRead or fmShareDenyNone);
-    try
-      repeat
-        N := F.Read(Buf, SizeOf(Buf));
-        if N > 0 then
-        begin
-          Len := Length(Result);
-          SetLength(Result, Len + N);
-          Move(Buf[0], Result[Len + 1], N);
-        end;
-      until N <= 0;
-    finally
-      F.Free;
+  { Без винятків: FileOpen/FileRead повертають код. }
+  H := FileOpen(Path, fmOpenRead or fmShareDenyNone);
+  if H = THandle(-1) then
+    Exit;
+  repeat
+    N := FileRead(H, Buf, SizeOf(Buf));
+    if N > 0 then
+    begin
+      Len := Length(Result);
+      SetLength(Result, Len + N);
+      Move(Buf[0], Result[Len + 1], N);
     end;
-  except
-    Result := '';
-  end;
+  until N <= 0;
+  FileClose(H);
 end;
 
 function FirstLineOf(const S: string): string;
@@ -292,57 +288,60 @@ begin
   Builtin := TStringList.Create;
   Out_ := TStringList.Create;
   Wanted := TStringList.Create;
-  try
-    Builtin.Sorted := True;
-    Builtin.Duplicates := dupIgnore;
-    Out_.Sorted := True;
-    Out_.Duplicates := dupIgnore;
-    Wanted.Sorted := True;
-    Wanted.Duplicates := dupIgnore;
-    Lines.Text := BuiltinText;
-    for I := 0 to Lines.Count - 1 do
-      if Trim(Lines[I]) <> '' then
-        Builtin.Add(ModuleName(Trim(Lines[I])));
-    for I := 0 to High(Modaliases) do
-      if HwInitrdWanted(Modaliases[I]) then
-        Wanted.Add(Modaliases[I]);
-    if Wanted.Count = 0 then
-      Exit;
-    Lines.Text := AliasText;
-    for I := 0 to Lines.Count - 1 do
-    begin
-      L := Trim(Lines[I]);
-      if Copy(L, 1, 6) <> 'alias ' then
-        Continue;
-      P := 7;
-      Q := P;
-      while (Q <= Length(L)) and (L[Q] <> ' ') do
-        Inc(Q);
-      Pat := Copy(L, P, Q - P);
-      Mod_ := Trim(Copy(L, Q + 1, Length(L)));
-      if (Pat = '') or (Mod_ = '') then
-        Continue;
-      { лише псевдоніми шин, що нас цікавлять }
-      if (Copy(Pat, 1, 4) <> 'pci:') and (Copy(Pat, 1, 4) <> 'usb:') and (Copy(Pat, 1, 7) <> 'virtio:') then
-        Continue;
-      if Builtin.IndexOf(StringReplace(Mod_, '-', '_', [rfReplaceAll])) >= 0 then
-        Continue;
-      for J := 0 to Wanted.Count - 1 do
-        if HwFnMatch(Pat, Wanted[J]) then
-        begin
-          Out_.Add(StringReplace(Mod_, '-', '_', [rfReplaceAll]));
-          Break;
-        end;
-    end;
-    SetLength(Result, Out_.Count);
-    for I := 0 to Out_.Count - 1 do
-      Result[I] := Out_[I];
-  finally
+  Builtin.Sorted := True;
+  Builtin.Duplicates := dupIgnore;
+  Out_.Sorted := True;
+  Out_.Duplicates := dupIgnore;
+  Wanted.Sorted := True;
+  Wanted.Duplicates := dupIgnore;
+  Lines.Text := BuiltinText;
+  for I := 0 to Lines.Count - 1 do
+    if Trim(Lines[I]) <> '' then
+      Builtin.Add(ModuleName(Trim(Lines[I])));
+  for I := 0 to High(Modaliases) do
+    if HwInitrdWanted(Modaliases[I]) then
+      Wanted.Add(Modaliases[I]);
+  if Wanted.Count = 0 then
+  begin
     Wanted.Free;
     Out_.Free;
     Builtin.Free;
     Lines.Free;
+    Exit;
   end;
+  Lines.Text := AliasText;
+  for I := 0 to Lines.Count - 1 do
+  begin
+    L := Trim(Lines[I]);
+    if Copy(L, 1, 6) <> 'alias ' then
+      Continue;
+    P := 7;
+    Q := P;
+    while (Q <= Length(L)) and (L[Q] <> ' ') do
+      Inc(Q);
+    Pat := Copy(L, P, Q - P);
+    Mod_ := Trim(Copy(L, Q + 1, Length(L)));
+    if (Pat = '') or (Mod_ = '') then
+      Continue;
+    { лише псевдоніми шин, що нас цікавлять }
+    if (Copy(Pat, 1, 4) <> 'pci:') and (Copy(Pat, 1, 4) <> 'usb:') and (Copy(Pat, 1, 7) <> 'virtio:') then
+      Continue;
+    if Builtin.IndexOf(StringReplace(Mod_, '-', '_', [rfReplaceAll])) >= 0 then
+      Continue;
+    for J := 0 to Wanted.Count - 1 do
+      if HwFnMatch(Pat, Wanted[J]) then
+      begin
+        Out_.Add(StringReplace(Mod_, '-', '_', [rfReplaceAll]));
+        Break;
+      end;
+  end;
+  SetLength(Result, Out_.Count);
+  for I := 0 to Out_.Count - 1 do
+    Result[I] := Out_[I];
+  Wanted.Free;
+  Out_.Free;
+  Builtin.Free;
+  Lines.Free;
 end;
 
 function ModuleDbSubdir(const Dir: string): string;
@@ -355,20 +354,18 @@ begin
     Exit;
   if FindFirst(Dir + '/*', faAnyFile, SR) = 0 then
   begin
-    try
-      repeat
-        if (SR.Name = '.') or (SR.Name = '..') then
-          Continue;
-        Candidate := Dir + '/' + SR.Name;
-        if DirectoryExists(Candidate) and FileExists(Candidate + '/modules.alias') then
-        begin
-          Result := Candidate;
-          Exit;
-        end;
-      until FindNext(SR) <> 0;
-    finally
-      FindClose(SR);
-    end;
+    repeat
+      if (SR.Name = '.') or (SR.Name = '..') then
+        Continue;
+      Candidate := Dir + '/' + SR.Name;
+      if DirectoryExists(Candidate) and FileExists(Candidate + '/modules.alias') then
+      begin
+        Result := Candidate;
+        FindClose(SR);
+        Exit;
+      end;
+    until FindNext(SR) <> 0;
+    FindClose(SR);
   end;
 end;
 
@@ -404,22 +401,19 @@ var
   H: QWord;
 begin
   L := TStringList.Create;
-  try
-    L.Sorted := True;
-    L.Duplicates := dupIgnore;
-    for I := 0 to High(Modaliases) do
-      L.Add(Modaliases[I]);
-    H := QWord($CBF29CE484222325);
-    for I := 0 to L.Count - 1 do
-    begin
-      for K := 1 to Length(L[I]) do
-        H := (H xor Ord(L[I][K])) * QWord($100000001B3);
-      H := (H xor 10) * QWord($100000001B3);
-    end;
-    Result := LowerCase(IntToHex(Int64(H), 16));
-  finally
-    L.Free;
+  L.Sorted := True;
+  L.Duplicates := dupIgnore;
+  for I := 0 to High(Modaliases) do
+    L.Add(Modaliases[I]);
+  H := QWord($CBF29CE484222325);
+  for I := 0 to L.Count - 1 do
+  begin
+    for K := 1 to Length(L[I]) do
+      H := (H xor Ord(L[I][K])) * QWord($100000001B3);
+    H := (H xor 10) * QWord($100000001B3);
   end;
+  Result := LowerCase(IntToHex(Int64(H), 16));
+  L.Free;
 end;
 
 function HwBootMode(const Root: string): string;

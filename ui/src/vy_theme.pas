@@ -13,7 +13,7 @@
 }
 unit vy_theme;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -154,22 +154,25 @@ begin
     Exit(OsExtractFileName(Path) + ': не звичайний файл');
   {$ENDIF}
   { Без try..except: TOsFile повертає код, а не кидає. }
-  try
-    OsFileInit(F);
-    R := OsFileOpen(F, Path);
-    if R <> osOk then
-      Exit(OsExtractFileName(Path) + ': ' + OsResultText(R));
-    if F.Size > ThemeFileMax then
-      Exit(OsExtractFileName(Path) + ': файл завеликий');
-    R := OsFileReadAll(F, Text);
-    if R <> osOk then
-    begin
-      Text := '';
-      Result := OsExtractFileName(Path) + ': ' + OsResultText(R);
-    end;
-  finally
+  OsFileInit(F);
+  R := OsFileOpen(F, Path);
+  if R <> osOk then
+  begin
     OsFileClose(F);
+    Exit(OsExtractFileName(Path) + ': ' + OsResultText(R));
   end;
+  if F.Size > ThemeFileMax then
+  begin
+    OsFileClose(F);
+    Exit(OsExtractFileName(Path) + ': файл завеликий');
+  end;
+  R := OsFileReadAll(F, Text);
+  if R <> osOk then
+  begin
+    Text := '';
+    Result := OsExtractFileName(Path) + ': ' + OsResultText(R);
+  end;
+  OsFileClose(F);
 end;
 
 function ParsePattern(const Hex: string; out P: TPattern): Boolean;
