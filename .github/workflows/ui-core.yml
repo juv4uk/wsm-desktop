@@ -63,7 +63,7 @@ jobs:
       - name: System power actions self-test
         run: |
           mkdir -p ui/build/system-actions
-          fpc -B -Mobjfpc -Sh -O2 -vewn -FUui/build/system-actions -Fuui/src \
+          fpc -B -Mfpc -Sh -O2 -vewn -FUui/build/system-actions -Fuui/src \
               -oui/build/system-actions/vy-actions-system-selftest \
               ui/tools/vy_actions_system_selftest.lpr
           ui/build/system-actions/vy-actions-system-selftest
@@ -85,7 +85,7 @@ jobs:
       - name: Action menu self-test
         run: |
           mkdir -p ui/build/actions-menu
-          fpc -B -Mobjfpc -Sh -O2 -vewn -FUui/build/actions-menu -Fuui/src \
+          fpc -B -Mfpc -Sh -O2 -vewn -FUui/build/actions-menu -Fuui/src \
               -oui/build/actions-menu/vy-actions-menu-selftest \
               ui/tools/vy_actions_menu_selftest.lpr
           ui/build/actions-menu/vy-actions-menu-selftest
