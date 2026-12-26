@@ -6,7 +6,7 @@
   Init, Update (скільки завгодно разів), Final. Самотест звіряє його з bazar_sha256 на
   довжинах навколо меж блока й з відомими векторами.
 }
-{$mode objfpc}{$Q-}{$R-}{$POINTERMATH ON}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$modeswitch out}{$Q-}{$R-}{$POINTERMATH ON}{$CODEPAGE UTF8}
 unit wsm_sha256;
 
 interface
@@ -41,7 +41,7 @@ const
     $19a4c116, $1e376c08, $2748774c, $34b0bcb5, $391c0cb3, $4ed8aa4a, $5b9cca4f, $682e6ff3,
     $748f82ee, $78a5636f, $84c87814, $8cc70208, $90befffa, $a4506ceb, $bef9a3f7, $c67178f2);
 
-function Ror(X: LongWord; N: Integer): LongWord; inline;
+function Ror(X: LongWord; N: LongInt): LongWord; inline;
 begin
   Result := (X shr N) or (X shl (32 - N));
 end;
@@ -50,7 +50,7 @@ procedure Compress(var H: array of LongWord; B: PByte);
 var
   W: array[0..63] of LongWord;
   A, Bb, Cc, D, E, F, G, Hh, T1, T2, S0, S1: LongWord;
-  I: Integer;
+  I: LongInt;
 begin
   for I := 0 to 15 do
     W[I] := (LongWord(B[I * 4]) shl 24) or (LongWord(B[I * 4 + 1]) shl 16) or
@@ -135,16 +135,16 @@ procedure Sha256Final(var C: TSha256Ctx; out D: TSha256Digest);
 var
   Bits: QWord;
   Pad: array[0..71] of Byte;
-  PadLen, I: Integer;
+  PadLen, I: LongInt;
 begin
   Bits := C.Total * 8;
   for I := 0 to 71 do
     Pad[I] := 0;
   Pad[0] := $80;
   if C.Fill < 56 then
-    PadLen := 56 - Integer(C.Fill)
+    PadLen := 56 - LongInt(C.Fill)
   else
-    PadLen := 120 - Integer(C.Fill);
+    PadLen := 120 - LongInt(C.Fill);
   for I := 0 to 7 do
     Pad[PadLen + I] := Byte(Bits shr (56 - 8 * I));
   Sha256Update(C, @Pad[0], PadLen + 8);
@@ -168,7 +168,7 @@ end;
 
 function Sha256Equal(const A, B: TSha256Digest): Boolean;
 var
-  I: Integer;
+  I: LongInt;
   Diff: Byte;
 begin
   Diff := 0;

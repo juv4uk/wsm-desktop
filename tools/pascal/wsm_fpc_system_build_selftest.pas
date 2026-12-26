@@ -16,7 +16,7 @@
 
 program wsm_fpc_system_build_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$modeswitch out}{$modeswitch exceptions}{$H+}{$CODEPAGE UTF8}
 
 uses SysUtils, Classes, wsm_sens_package_model, cwstring;
 
@@ -62,7 +62,7 @@ end;
 function HasForbiddenCall(const Text: string): Boolean;
 var
   Lines: TStringList;
-  I: Integer;
+  I: LongInt;
   S, W: string;
 begin
   Result := False;
@@ -86,7 +86,7 @@ end;
 function PhonyHasTarget(const Makefile, Target: string): Boolean;
 var
   Lines: TStringList;
-  I: Integer;
+  I: LongInt;
   S: string;
 begin
   Result := False;

@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: LicenseRef-VOLNOSTI *)
 program wsm_branch_freshness;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$modeswitch out}{$modeswitch exceptions}{$H+}{$CODEPAGE UTF8}
 
 uses
   Classes, SysUtils, Process, cwstring;
@@ -94,12 +94,12 @@ procedure WriteTextFile(const Path, Content: string);
 var
   F: TextFile;
 begin
-  AssignFile(F, Path);
+  Assign(F, Path);
   Rewrite(F);
   try
     Write(F, Content);
   finally
-    CloseFile(F);
+    Close(F);
   end;
 end;
 

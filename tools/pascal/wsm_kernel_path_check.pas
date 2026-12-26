@@ -2,7 +2,7 @@
 { Перевіряє дерево залежностей UI-модулів для ядрової збірки. }
 program wsm_kernel_path_check;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$modeswitch out}{$modeswitch exceptions}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, Classes, cwstring;

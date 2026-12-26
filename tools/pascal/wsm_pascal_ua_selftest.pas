@@ -4,7 +4,7 @@
 
 program wsm_pascal_ua_selftest;
 
-{$mode objfpc}{$H+}
+{$mode fpc}{$modeswitch result}{$modeswitch out}{$modeswitch exceptions}{$H+}
 {$codepage utf8}
 
 uses

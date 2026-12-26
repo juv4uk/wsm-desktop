@@ -3,7 +3,7 @@
 { Самотест формату "Комора" (P0): розміри й зміщення кожної структури, магії, порядок
   байтів і байтовий вектор слота, обчислений окремо (не цим кодом). Кожен байт слота
   зіпсовано по черзі: чинний слот має змінити хеш. }
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$modeswitch out}{$modeswitch exceptions}{$H+}{$CODEPAGE UTF8}
 
 program wsm_komora_types_selftest;
 
@@ -25,7 +25,7 @@ begin
   end;
 end;
 
-function Hex(P: PByte; N: Integer): string;
+function Hex(P: PByte; N: LongInt): string;
 var
   M: TMemoryStream;
 begin
@@ -41,7 +41,7 @@ end;
 
 function Fill(First: Byte): TKmHash;
 var
-  I: Integer;
+  I: LongInt;
 begin
   for I := 0 to KmHashSize - 1 do
     Result[I] := First + I;
@@ -57,7 +57,7 @@ var
   Table: TKmTableHeader;
   IdxH: TKmIndexHeader;
   IdxE: TKmIndexEntry;
-  I: Integer;
+  I: LongInt;
   Base, Good: string;
   Raw: PByte;
 

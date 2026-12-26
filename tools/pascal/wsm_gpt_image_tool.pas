@@ -4,7 +4,7 @@
     wsm-gpt-image make ФАЙЛ РОЗМІР_МіБ ESP_МіБ SEED [ШЛЯХ_В_ESP=ФАЙЛ ...]
     wsm-gpt-image verify ФАЙЛ
   Пише лише у звичайний файл, який ще не існує; пристрої відхиляються модулем. }
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$modeswitch out}{$modeswitch exceptions}{$H+}{$CODEPAGE UTF8}
 
 program wsm_gpt_image_tool;
 
@@ -20,7 +20,7 @@ end;
 
 procedure PrintSummary(const S: TGptSummary);
 var
-  I: Integer;
+  I: LongInt;
 begin
   WriteLn('disk-guid=', S.DiskGuid);
   WriteLn('sectors=', S.TotalSectors);
@@ -33,10 +33,10 @@ end;
 
 var
   Size: Int64;
-  EspMib, Code: Integer;
+  EspMib, Code: LongInt;
   Entries: TGptEntries;
   Sources: TFatSources;
-  I, Eq: Integer;
+  I, Eq: LongInt;
   Summary: TGptSummary;
   Err: string;
 begin

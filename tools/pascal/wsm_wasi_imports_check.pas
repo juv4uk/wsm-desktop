@@ -2,7 +2,7 @@
 { Strict WebAssembly Core Module / WASI Preview 1 import checker. }
 program wsm_wasi_imports_check;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$modeswitch out}{$modeswitch exceptions}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, Classes, fpjson, jsonparser;
@@ -47,7 +47,7 @@ end;
 
 function ReadU32(var Reader: TByteReader; const What: string): Cardinal;
 var
-  I, Shift: Integer;
+  I, Shift: LongInt;
   B: Byte;
 begin
   Result := 0;
@@ -234,7 +234,7 @@ begin
   end;
 end;
 
-function SectionOrder(SectionId: Byte): Integer;
+function SectionOrder(SectionId: Byte): LongInt;
 begin
   case SectionId of
     1..9: Result := SectionId;
@@ -252,7 +252,7 @@ var
   SectionId: Byte;
   SectionSize: Cardinal;
   PayloadStart, SectionEnd: SizeInt;
-  LastOrder, Order, I: Integer;
+  LastOrder, Order, I: LongInt;
   Seen: array[0..12] of Boolean;
 begin
   Imports.Clear;
@@ -309,9 +309,9 @@ procedure AddJsonStringArray(Data: TJSONData; const LabelText: string;
   Values: TStrings);
 var
   Arr: TJSONArray;
-  I: Integer;
+  I: LongInt;
 begin
-  if not (Data is TJSONArray) then
+  if (Data = nil) or (Data.JSONType <> jtArray) then
     Fail(LabelText + ' must be an array of strings');
   Arr := TJSONArray(Data);
   for I := 0 to Arr.Count - 1 do
@@ -341,10 +341,10 @@ begin
   try
     try
       ModulesData := Root.Find('modules');
-    if not (ModulesData is TJSONObject) then
+    if ((ModulesData = nil) or (ModulesData.JSONType <> jtObject)) then
       Fail('malformed manifest structure: modules must be an object');
     ModuleData := TJSONObject(ModulesData).Find(ModuleName);
-    if not (ModuleData is TJSONObject) then
+    if ((ModuleData = nil) or (ModuleData.JSONType <> jtObject)) then
       Fail(ModuleName + ' is not declared in the manifest');
 
     ImportsData := TJSONObject(ModuleData).Find('imports');
@@ -430,7 +430,7 @@ begin
   finally
     Text.Free;
   end;
-  if not (Data is TJSONObject) then
+  if ((Data = nil) or (Data.JSONType <> jtObject)) then
   begin
     Data.Free;
     Fail('manifest root must be a JSON object');
@@ -859,13 +859,13 @@ end;
 var
   ModulePath, ModuleName, ManifestPath, Arg: string;
   Exact, SelfTest: Boolean;
-  I: Integer;
+  I: LongInt;
   Root: TJSONObject;
   Observed, Declared, Unexpected, Missing: TStringList;
   OutputObject: TJSONObject;
   ObservedArray, UnexpectedArray, MissingArray: TJSONArray;
   Ok: Boolean;
-  ErrorCode: Integer;
+  ErrorCode: LongInt;
 begin
   ErrorCode := 2;
   try

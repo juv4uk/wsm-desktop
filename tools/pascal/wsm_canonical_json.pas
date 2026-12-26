@@ -14,7 +14,7 @@
 
 program wsm_canonical_json;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$modeswitch out}{$modeswitch exceptions}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, wsm_canonical, cwstring;
@@ -22,8 +22,8 @@ uses
 { --- Самотест: еталони з Python --- }
 
 var
-  Failures: Integer = 0;
-  Checks: Integer = 0;
+  Failures: LongInt = 0;
+  Checks: LongInt = 0;
 
 procedure CheckEq(const Name, Got, Want: string);
 begin

@@ -1,6 +1,6 @@
 program wsm_encoding_scan;
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$modeswitch out}{$modeswitch exceptions}{$H+}{$CODEPAGE UTF8}
 uses SysUtils, Classes;
 type TByteMap=array[0..255] of LongInt; TCodePoints=array of LongInt;
 var KoiMap:TByteMap; Wrong:TCodePoints;

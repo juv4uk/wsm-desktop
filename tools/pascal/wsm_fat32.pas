@@ -17,7 +17,7 @@
   Не вміє: FAT12/16, видалення, зміну наявної ФС, часові мітки з вхідних даних.
   Мінімум 65525 кластерів (інакше це за стандартом уже не FAT32): ESP не менше ~33 МіБ.
 }
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$modeswitch out}{$modeswitch exceptions}{$H+}{$CODEPAGE UTF8}
 
 unit wsm_fat32;
 
@@ -78,7 +78,7 @@ type
   TNode = record
     Name: string;                { довге ім'я }
     IsDir: Boolean;
-    Parent: Integer;
+    Parent: LongInt;
     Short: string;               { 11 символів, 8+3 }
     NeedsLfn: Boolean;
     FirstCluster: LongWord;
@@ -97,7 +97,7 @@ end;
 
 procedure Put32(var B: TBytes; Pos: SizeInt; V: LongWord);
 var
-  I: Integer;
+  I: LongInt;
 begin
   for I := 0 to 3 do
     B[Pos + I] := (V shr (8 * I)) and $FF;
@@ -110,7 +110,7 @@ end;
 
 function Get32(const B: TBytes; Pos: SizeInt): LongWord;
 var
-  I: Integer;
+  I: LongInt;
 begin
   Result := 0;
   for I := 3 downto 0 do
@@ -124,7 +124,7 @@ end;
 
 function ValidComponent(const N: string; out Err: string): Boolean;
 var
-  I: Integer;
+  I: LongInt;
 begin
   Result := False;
   Err := '';
@@ -146,10 +146,10 @@ begin
   end;
 end;
 
-function SplitPath(const Path: string; out Parts: array of string; out Count: Integer;
+function SplitPath(const Path: string; out Parts: array of string; out Count: LongInt;
   out Err: string): Boolean;
 var
-  I, Start: Integer;
+  I, Start: LongInt;
   Piece: string;
 begin
   Result := False;
@@ -185,7 +185,7 @@ end;
 function FatValidPath(const Path: string; out Err: string): Boolean;
 var
   Parts: array[0..FatMaxDepth - 1] of string;
-  N: Integer;
+  N: LongInt;
 begin
   Result := SplitPath(Path, Parts, N, Err);
 end;
@@ -194,7 +194,7 @@ end;
 
 function NaturalShort(const Name: string; out Short: string): Boolean;
 var
-  DotAt, I: Integer;
+  DotAt, I: LongInt;
   Base, Ext: string;
 begin
   Result := False;
@@ -225,15 +225,15 @@ begin
   Result := True;
 end;
 
-function AliasFor(const Name: string; Number: Integer): string;
+function AliasFor(const Name: string; Number: LongInt): string;
 var
-  DotAt, I: Integer;
+  DotAt, I: LongInt;
   Base, Ext, Tail: string;
   C: Char;
 
-  function Clean(const S: string; Limit: Integer): string;
+  function Clean(const S: string; Limit: LongInt): string;
   var
-    K: Integer;
+    K: LongInt;
     Ch: Char;
   begin
     Result := '';
@@ -281,14 +281,14 @@ end;
 
 function LfnChecksum(const Short: string): Byte;
 var
-  I: Integer;
+  I: LongInt;
 begin
   Result := 0;
   for I := 1 to 11 do
     Result := Byte(((Result and 1) shl 7) + (Result shr 1) + Ord(Short[I]));
 end;
 
-function LfnEntriesFor(const N: TNode): Integer;
+function LfnEntriesFor(const N: TNode): LongInt;
 begin
   if N.NeedsLfn then
     Result := (Length(N.Name) + 12) div 13
@@ -298,9 +298,9 @@ end;
 
 { ---- побудова дерева ---- }
 
-function FindChild(const Nodes: TNodes; Parent: Integer; const Name: string): Integer;
+function FindChild(const Nodes: TNodes; Parent: LongInt; const Name: string): LongInt;
 var
-  I: Integer;
+  I: LongInt;
 begin
   Result := -1;
   for I := 1 to High(Nodes) do
@@ -310,7 +310,7 @@ end;
 
 function BuildTree(const Sources: TFatSources; out Nodes: TNodes; out Err: string): Boolean;
 var
-  I, J, K, Cur, Hit, Count: Integer;
+  I, J, K, Cur, Hit, Count: LongInt;
   Parts: array[0..FatMaxDepth - 1] of string;
   Info: Int64;
   F: TFileStream;
@@ -414,9 +414,9 @@ begin
   Result := True;
 end;
 
-function DirEntryCount(const Nodes: TNodes; Dir: Integer; HasLabel: Boolean): Integer;
+function DirEntryCount(const Nodes: TNodes; Dir: LongInt; HasLabel: Boolean): LongInt;
 var
-  I: Integer;
+  I: LongInt;
 begin
   if Dir = 0 then
   begin
@@ -441,7 +441,7 @@ function FatFormat(S: TStream; Base: Int64; Sectors: QWord; const VolLabel: stri
   VolumeId: LongWord; const Sources: TFatSources; out Err: string): Boolean;
 var
   Nodes: TNodes;
-  Spc, I, K, Idx, EntryPos: Integer;
+  Spc, I, K, Idx, EntryPos: LongInt;
   FatSz: LongWord;
   Tmp1, Tmp2: QWord;
   Clusters, DataStart, ClusterBytes, NextFree, C, Used: LongWord;
@@ -464,10 +464,10 @@ var
     SeekSector(DataStart + QWord(Cl - 2) * QWord(Spc));
   end;
 
-  procedure PutShortEntry(var D: TBytes; Pos: Integer; const Short: string; Attr: Byte;
+  procedure PutShortEntry(var D: TBytes; Pos: LongInt; const Short: string; Attr: Byte;
     Cluster, Size: LongWord);
   var
-    X: Integer;
+    X: LongInt;
   begin
     for X := 0 to 31 do
       D[Pos + X] := 0;
@@ -482,12 +482,12 @@ var
     Put32(D, Pos + 28, Size);
   end;
 
-  procedure PutLfn(var D: TBytes; Pos: Integer; const Name: string; Seq, Last: Integer;
+  procedure PutLfn(var D: TBytes; Pos: LongInt; const Name: string; Seq, Last: LongInt;
     Check: Byte);
   const
-    Offs: array[0..12] of Integer = (1, 3, 5, 7, 9, 14, 16, 18, 20, 22, 24, 28, 30);
+    Offs: array[0..12] of LongInt = (1, 3, 5, 7, 9, 14, 16, 18, 20, 22, 24, 28, 30);
   var
-    X, At: Integer;
+    X, At: LongInt;
     Ch: Word;
   begin
     for X := 0 to 31 do
@@ -510,7 +510,7 @@ var
     end;
   end;
 
-  function NodePath(N: Integer): string;
+  function NodePath(N: LongInt): string;
   begin
     Result := Nodes[N].Name;
     while Nodes[N].Parent > 0 do
@@ -582,7 +582,7 @@ begin
     if Nodes[I].IsDir then
     begin
       Nodes[I].Size := 0;
-      Nodes[I].ClusterCount := LongWord((DirEntryCount(Nodes, I, HasLabel) * 32 + Integer(ClusterBytes) - 1) div Integer(ClusterBytes));
+      Nodes[I].ClusterCount := LongWord((DirEntryCount(Nodes, I, HasLabel) * 32 + LongInt(ClusterBytes) - 1) div LongInt(ClusterBytes));
       if Nodes[I].ClusterCount < 1 then
         Nodes[I].ClusterCount := 1;
     end
@@ -786,7 +786,7 @@ var
   Fat: TLongWords;
   Visited: array of Boolean;
   C: LongWord;
-  I: Integer;
+  I: LongInt;
   TypeText: string;
 
   function Fail(const Msg: string): Boolean;
@@ -814,7 +814,7 @@ var
   function WalkChain(Start: LongWord; out Chain: TLongWords; const What: string): Boolean;
   var
     Cur, V: LongWord;
-    N: Integer;
+    N: LongInt;
   begin
     Result := False;
     SetLength(Chain, 0);
@@ -844,7 +844,7 @@ var
 
   function ReadChainData(const Chain: TLongWords; Size: LongWord; M: TMemoryStream): Boolean;
   var
-    K: Integer;
+    K: LongInt;
     Buf: TBytes;
     Left: Int64;
     Take: Int64;
@@ -866,21 +866,21 @@ var
     Result := True;
   end;
 
-  function Walk(Cluster: LongWord; const Prefix: string; Depth: Integer; Parent: LongWord): Boolean;
+  function Walk(Cluster: LongWord; const Prefix: string; Depth: LongInt; Parent: LongWord): Boolean;
   var
     Chain, FileChain: TLongWords;
     Data, Buf: TBytes;
     Mem: TMemoryStream;
-    Pos, K, J, Expect, Seq: Integer;
-    Entry: Integer;
+    Pos, K, J, Expect, Seq: LongInt;
+    Entry: LongInt;
     Attr: Byte;
     ShortRaw, LongName, Base8, Ext3, Full: string;
     LfnChars: array[0..255] of Word;
-    LfnCount, LfnCheck, LfnNext: Integer;
+    LfnCount, LfnCheck, LfnNext: LongInt;
     HaveLfn: Boolean;
     First, Size: LongWord;
     Ch: Word;
-    X: Integer;
+    X: LongInt;
     IsDirEntry: Boolean;
     SelfCl, DotDot: LongWord;
   begin
@@ -1036,7 +1036,7 @@ var
       end
       else
       begin
-        Expect := Integer((Int64(Size) + ClusterBytes - 1) div ClusterBytes);
+        Expect := LongInt((Int64(Size) + ClusterBytes - 1) div ClusterBytes);
         if Size = 0 then
         begin
           if First <> 0 then

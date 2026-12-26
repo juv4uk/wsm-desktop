@@ -11,7 +11,7 @@
 
 program wsm_install_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$modeswitch out}{$modeswitch exceptions}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, Process, cwstring;
@@ -20,7 +20,7 @@ var
   Fails, Checks: LongInt;
   Exe: string;
 
-procedure Check(const Name: string; Ok: Boolean; const Detail: string = '');
+procedure Check(const Name: string; Ok: Boolean; const Detail: string);
 begin
   Inc(Checks);
   if Ok then WriteLn('  PASS  ', Name)
@@ -30,7 +30,7 @@ end;
 function RunInstall(const Args: array of string; out Code: LongInt): Boolean;
 var
   P: TProcess;
-  I: Integer;
+  I: LongInt;
 begin
   P := TProcess.Create(nil);
   try
@@ -79,7 +79,7 @@ begin
   end;
 
   Ran := RunInstall([], C);
-  Check('без аргументів не падає винятком', Ran);
+  Check('без аргументів не падає винятком', Ran, '');
   Check('без аргументів код 2 (підказка)', Ran and (C = 2),
     Format('%d', [C]));
 
@@ -89,7 +89,7 @@ begin
   Ran := RunInstall(['--report', '/tmp/wsm-install-selftest.json'], C);
   Check('відсутній інструмент не дає 0', Ran and (C <> 0),
     Format('%d', [C]));
-  Check('і не падає винятком', Ran);
+  Check('і не падає винятком', Ran, '');
 
   Ran := RunInstall(['--report', '/tmp/x.json', '--disk', ''], C);
   Check('порожній --disk - код 2', Ran and (C = 2), Format('%d', [C]));

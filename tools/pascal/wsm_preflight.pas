@@ -32,7 +32,7 @@
 }
 program wsm_preflight;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$modeswitch out}{$modeswitch exceptions}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, Classes, BaseUnix, cwstring;
@@ -50,7 +50,7 @@ type
   THostFacts = record
     Path: string;
     PathGiven: Boolean;
-    Uid: Integer;
+    Uid: LongInt;
     UidGiven: Boolean;
     Mounts: string;
     MountsGiven: Boolean;
@@ -77,7 +77,7 @@ var
 
 var
   Criteria: array of TCriterion;
-  Count: Integer = 0;
+  Count: LongInt = 0;
 
 procedure Add(const Id, Status, Detail: string);
 begin
@@ -90,7 +90,7 @@ end;
 
 function JsonEscape(const Value: string): string;
 var
-  I: Integer;
+  I: LongInt;
   C: Char;
 begin
   Result := '';
@@ -245,7 +245,7 @@ end;
 function IsMountPoint(const Path: string): Boolean;
 var
   Mounts: TStringList;
-  I: Integer;
+  I: LongInt;
   Line, Target: string;
 begin
   Result := False;
@@ -328,7 +328,7 @@ end;
 procedure CheckIsa;
 var
   CpuInfo: TStringList;
-  I: Integer;
+  I: LongInt;
   Line: string;
 begin
   CpuInfo := TStringList.Create;
@@ -381,7 +381,7 @@ end;
 procedure ReadFacts;
 var
   Line, Key, Value: string;
-  Space, Uid: Integer;
+  Space, Uid: LongInt;
 begin
   Facts.Path := '';
   Facts.PathGiven := False;
@@ -545,7 +545,7 @@ end;
 
 var
   MountPoint, SystemFile, ReportPath: string;
-  I: Integer;
+  I: LongInt;
   Overall: string;
   AnyFail, AnyNotRun: Boolean;
 begin

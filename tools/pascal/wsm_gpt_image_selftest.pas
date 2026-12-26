@@ -3,7 +3,7 @@
 { Самотест запису й перевірки GPT у файл-образі (#1653): вектори CRC32 і GUID,
   відтворюваність, відмови для пристроїв і некоректних записів, кожне окреме
   пошкодження структури має бути виявлене. }
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$modeswitch out}{$modeswitch exceptions}{$H+}{$CODEPAGE UTF8}
 
 program wsm_gpt_image_selftest;
 
@@ -34,14 +34,14 @@ end;
 
 function Bytes(const S: string): TBytes;
 var
-  I: Integer;
+  I: LongInt;
 begin
   SetLength(Result, Length(S));
   for I := 1 to Length(S) do
     Result[I - 1] := Ord(S[I]);
 end;
 
-function ReadAt(const Path: string; Pos: Int64; Count: Integer): TBytes;
+function ReadAt(const Path: string; Pos: Int64; Count: LongInt): TBytes;
 var
   F: TFileStream;
 begin
@@ -57,7 +57,7 @@ end;
 
 function SameBytes(const A, B: TBytes): Boolean;
 var
-  I: Integer;
+  I: LongInt;
 begin
   Result := Length(A) = Length(B);
   if not Result then
@@ -123,7 +123,7 @@ var
   Size, TotalSec: Int64;
   Head, Tail: TBytes;
   F: TFileStream;
-  I: Integer;
+  I: LongInt;
   Sizes: array[0..2] of Int64;
 begin
   Total := 0;

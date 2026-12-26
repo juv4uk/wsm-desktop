@@ -10,7 +10,7 @@
 
 program wsm_latynka;
 
-{$mode objfpc}{$H+}{$codepage UTF8}
+{$mode fpc}{$modeswitch result}{$modeswitch out}{$modeswitch exceptions}{$H+}{$codepage UTF8}
 
 uses
   SysUtils, cwstring;
@@ -178,8 +178,8 @@ begin
 end;
 
 var
-  Failures: Integer = 0;
-  Checks: Integer = 0;
+  Failures: LongInt = 0;
+  Checks: LongInt = 0;
 
 procedure CheckEq(const Name, Got, Want: string);
 begin

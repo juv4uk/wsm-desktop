@@ -7,7 +7,7 @@
 
 unit wsm_canonical;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$modeswitch out}{$modeswitch exceptions}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -53,7 +53,7 @@ begin
   { Python розрізняє int і float: 1 -> 1, але 1.0 -> 1.0 і 1e3 -> 1000.0.
     Дивимось не на значення, а на те, чи число записане цілим. }
   F := D.AsFloat;
-  if (D is TJSONNumber) and (TJSONNumber(D).NumberType = ntInteger) then
+  if (D.JSONType = jtNumber) and (TJSONNumber(D).NumberType = ntInteger) then
     Result := IntToStr(D.AsInt64)
   else
   begin

@@ -4,7 +4,7 @@
   кількість пікселів і чорнило в трьох смугах. Замінює awk у раннері. }
 program wsm_pbm_check;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$modeswitch out}{$modeswitch exceptions}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, Classes, cwstring;

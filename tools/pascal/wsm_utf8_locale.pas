@@ -11,7 +11,7 @@ unit wsm_utf8_locale;
   залежали від LANG/LC_ALL. Підключати в uses кожній хост-програмі, яка
   пише або порівнює текст. }
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$modeswitch out}{$modeswitch exceptions}{$H+}{$CODEPAGE UTF8}
 
 interface
 

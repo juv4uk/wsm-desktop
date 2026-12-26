@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 program wsm_narinfo_to_release_urls;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$modeswitch out}{$modeswitch exceptions}{$H+}{$CODEPAGE UTF8}
 
 {
   Переписує поле URL у narinfo так, щоб NAR-архів указував на Release asset.
@@ -104,7 +104,7 @@ begin
 end;
 
 function RewriteURL(const Value, BaseURL: string;
-  KeepPath: Boolean = False): string;
+  KeepPath: Boolean): string;
 var
   LineStart, ContentEnd, ValueStart, ValueLength: SizeInt;
   OriginalURL, Base, Suffix, Target: string;
@@ -323,7 +323,7 @@ begin
 end;
 
 function ConvertDirectory(const Source, Destination, BaseURL: string;
-  KeepPath: Boolean = False): LongInt;
+  KeepPath: Boolean): LongInt;
 var
   Files: TFileList;
   I: LongInt;
@@ -450,7 +450,7 @@ begin
   Original := SampleNarinfo;
 
   Rewritten := RewriteURL(Original,
-    'https://example.invalid/releases/download/substitutes///');
+    'https://example.invalid/releases/download/substitutes///', False);
   Check(Pos('URL: https://example.invalid/releases/download/substitutes/opaque-store-hash.nar.zst',
     Rewritten) > 0, 'URL спрямовано на Release asset', Checks);
   Check(Pos('URL: nar/', Rewritten) = 0,
@@ -462,7 +462,7 @@ begin
 
   { guix publish uses an extensionless nar/zstd/<hash> transport URL. }
   Rewritten := RewriteURL('URL: nar/zstd/opaque-store-hash' + #10,
-    'https://example.invalid/releases');
+    'https://example.invalid/releases', False);
   Check(Pos('URL: https://example.invalid/releases/opaque-store-hash.nar.zst',
     Rewritten) > 0,
     'до URL guix publish без розширення додається .nar.zst', Checks);
@@ -477,7 +477,7 @@ begin
   Rewritten := RewriteURL(Original, 'https://example.invalid/c', True);
   BeforePrefix := SignedPrefix(Original);
   AfterPrefix := SignedPrefix(
-    RewriteURL(Original, 'https://example.invalid/x'));
+    RewriteURL(Original, 'https://example.invalid/x', False));
   Check(BeforePrefix = AfterPrefix,
     'точний підписаний префікс до Signature не змінено', Checks);
   Check(Pos('Signature: 1;example-key;', Rewritten) > 0,
@@ -551,7 +551,7 @@ begin
 
   TwoURLs := 'URL: nar/first.nar.zst' + #10 +
     'URL: nar/second.nar.zst' + #10;
-  Rewritten := RewriteURL(TwoURLs, 'https://example.invalid/asset');
+  Rewritten := RewriteURL(TwoURLs, 'https://example.invalid/asset', False);
   Check(
     (Pos('URL: https://example.invalid/asset/first.nar.zst', Rewritten) > 0) and
     (Pos('URL: nar/second.nar.zst', Rewritten) > 0),
@@ -560,7 +560,7 @@ begin
   Rejected := False;
   try
     RewriteURL('StorePath: /gnu/store/x' + #10,
-      'https://example.invalid');
+      'https://example.invalid', False);
   except
     on E: Exception do
       Rejected := True;
@@ -569,7 +569,7 @@ begin
 
   Rejected := False;
   try
-    RewriteURL('URL: ' + #10, 'https://example.invalid');
+    RewriteURL('URL: ' + #10, 'https://example.invalid', False);
   except
     on E: Exception do
       Rejected := True;
@@ -591,7 +591,7 @@ begin
       'ігнорується' + #10);
 
     Written := ConvertDirectory(SourceDir, DestinationDir,
-      'https://example.invalid/c');
+      'https://example.invalid/c', False);
     Check(Written = 2, 'оброблено всі narinfo у вкладених каталогах', Checks);
     Check(FileExists(IncludeTrailingPathDelimiter(DestinationDir) + 'a.narinfo'),
       'створено вихідний файл верхнього рівня', Checks);
@@ -632,7 +632,7 @@ begin
     try
       ConvertDirectory(BadSourceDir,
         IncludeTrailingPathDelimiter(TempRoot) + 'out-url-before-signature',
-        'https://example.invalid/c');
+        'https://example.invalid/c', False);
     except
       on E: Exception do
         Rejected := True;
@@ -656,7 +656,7 @@ begin
     CollisionDir := IncludeTrailingPathDelimiter(TempRoot) + 'out-collision';
     Rejected := False;
     try
-      ConvertDirectory(SourceDir, CollisionDir, 'https://example.invalid/c');
+      ConvertDirectory(SourceDir, CollisionDir, 'https://example.invalid/c', False);
     except
       on E: Exception do
         Rejected := True;
@@ -671,7 +671,7 @@ begin
     try
       ConvertDirectory(SourceDir,
         IncludeTrailingPathDelimiter(TempRoot) + 'out-fifo',
-        'https://example.invalid/c');
+        'https://example.invalid/c', False);
     except
       on E: Exception do
         Rejected := True;
@@ -687,7 +687,7 @@ begin
     try
       ConvertDirectory(SourceDir,
         IncludeTrailingPathDelimiter(TempRoot) + 'out-symlink',
-        'https://example.invalid/c');
+        'https://example.invalid/c', False);
     except
       on E: Exception do
         Rejected := True;
