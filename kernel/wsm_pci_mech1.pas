@@ -7,7 +7,7 @@
   IRQ-safe, SMP-wide critical section. The complete address/data pair is
   serialized so another CPU or interrupt cannot replace the CF8 latch.
 }
-{$mode objfpc}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
 unit wsm_pci_mech1;
 
 interface
@@ -107,23 +107,20 @@ begin
   if not WsmPciMechanism1Address(Bdf,Offset,Address,Error) then Exit;
   if not C^.EnterCritical(C^.CriticalContext) then
   begin Error:=pmeLockFailed; Exit; end;
-  try
-    if not C^.WritePort32(C^.IoContext,WSM_PCI_CONFIG_ADDRESS_PORT,
-      Address) then
-      Error:=pmeAddressWriteFailed
-    else if not C^.ReadPort32(C^.IoContext,WSM_PCI_CONFIG_DATA_PORT,Value) then
-    begin
-      Error:=pmeDataReadFailed;
-      Value:=0;
-    end
-    else
-    begin
-      Error:=pmeNone;
-      Result:=True;
-    end;
-  finally
-    C^.LeaveCritical(C^.CriticalContext);
+  if not C^.WritePort32(C^.IoContext,WSM_PCI_CONFIG_ADDRESS_PORT,
+    Address) then
+    Error:=pmeAddressWriteFailed
+  else if not C^.ReadPort32(C^.IoContext,WSM_PCI_CONFIG_DATA_PORT,Value) then
+  begin
+    Error:=pmeDataReadFailed;
+    Value:=0;
+  end
+  else
+  begin
+    Error:=pmeNone;
+    Result:=True;
   end;
+  C^.LeaveCritical(C^.CriticalContext);
 end;
 
 function WsmPciMechanism1Write32Ex(Context:Pointer; const Bdf:TPCIBdf;
@@ -136,21 +133,18 @@ begin
   if not WsmPciMechanism1Address(Bdf,Offset,Address,Error) then Exit;
   if not C^.EnterCritical(C^.CriticalContext) then
   begin Error:=pmeLockFailed; Exit; end;
-  try
-    if not C^.WritePort32(C^.IoContext,WSM_PCI_CONFIG_ADDRESS_PORT,
-      Address) then
-      Error:=pmeAddressWriteFailed
-    else if not C^.WritePort32(C^.IoContext,WSM_PCI_CONFIG_DATA_PORT,
-      Value) then
-      Error:=pmeDataWriteFailed
-    else
-    begin
-      Error:=pmeNone;
-      Result:=True;
-    end;
-  finally
-    C^.LeaveCritical(C^.CriticalContext);
+  if not C^.WritePort32(C^.IoContext,WSM_PCI_CONFIG_ADDRESS_PORT,
+    Address) then
+    Error:=pmeAddressWriteFailed
+  else if not C^.WritePort32(C^.IoContext,WSM_PCI_CONFIG_DATA_PORT,
+    Value) then
+    Error:=pmeDataWriteFailed
+  else
+  begin
+    Error:=pmeNone;
+    Result:=True;
   end;
+  C^.LeaveCritical(C^.CriticalContext);
 end;
 
 function WsmPciMechanism1Read32(Context:Pointer; const Bdf:TPCIBdf;
