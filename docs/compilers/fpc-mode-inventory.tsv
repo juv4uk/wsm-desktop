@@ -818,8 +818,8 @@ ui/tests/vy_wm_selftest.lpr	lpr	program	objfpc	ui/tests
 ui/tests/vy_wm_title_selftest.lpr	lpr	program	objfpc	ui/tests
 ui/tests/vy_x11_selftest.lpr	lpr	program	objfpc	ui/tests
 ui/tests/wsm_install_steps_selftest.lpr	lpr	program	fpc	ui/tests
-ui/tools/font_selftest.lpr	lpr	program	objfpc	ui/tools
-ui/tools/gen_font.lpr	lpr	program	objfpc	ui/tools
+ui/tools/font_selftest.lpr	lpr	program	fpc	ui/tools
+ui/tools/gen_font.lpr	lpr	program	fpc	ui/tools
 ui/tools/icon_workbench.pas	pas	program	objfpc	ui/tools
 ui/tools/shot.pas	pas	program	fpc	ui/tools
 ui/tools/shot_install.pas	pas	program	fpc	ui/tools
@@ -827,5 +827,5 @@ ui/tools/vy_actions_audit_selftest.lpr	lpr	program	objfpc	ui/tools
 ui/tools/vy_actions_menu_selftest.lpr	lpr	program	fpc	ui/tools
 ui/tools/vy_actions_package_selftest.lpr	lpr	program	objfpc	ui/tools
 ui/tools/vy_actions_system_selftest.lpr	lpr	program	fpc	ui/tools
-ui/tools/vy_fontgen.pas	pas	unit	objfpc	ui/tools
+ui/tools/vy_fontgen.pas	pas	unit	fpc	ui/tools
 ui/tools/vy_package_program_example.lpr	lpr	program	objfpc	ui/tools
