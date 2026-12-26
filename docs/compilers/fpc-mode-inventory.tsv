@@ -558,8 +558,8 @@ tools/pascal/wsm_wasi_sandbox.pas	pas	unit	objfpc	tools/pascal
 tools/pascal/wsm_wasi_sandbox_selftest.pas	pas	program	objfpc	tools/pascal
 ui/fonts/studies/ukr_ze_16x16_render.lpr	lpr	program	fpc	ui/fonts
 ui/fonts/studies/ukr_ze_16x16_study.pas	pas	unit	fpc	ui/fonts
-ui/fp/vyshnia_drv.pas	pas	unit	objfpc	ui/fp
-ui/fp/vyshnia_menu.pas	pas	unit	objfpc	ui/fp
+ui/fp/vyshnia_drv.pas	pas	unit	fpc	ui/fp
+ui/fp/vyshnia_menu.pas	pas	unit	fpc	ui/fp
 ui/src/vy_access.pas	pas	unit	objfpc	ui/src
 ui/src/vy_action_dispatch.pas	pas	unit	objfpc	ui/src
 ui/src/vy_action_search_window.pas	pas	unit	objfpc	ui/src
@@ -597,7 +597,7 @@ ui/src/vy_editbuf.pas	pas	unit	objfpc	ui/src
 ui/src/vy_editfile.pas	pas	unit	objfpc	ui/src
 ui/src/vy_editor.pas	pas	unit	objfpc	ui/src
 ui/src/vy_editor_host.pas	pas	unit	objfpc	ui/src
-ui/src/vy_editor_syntax.pas	pas	unit	objfpc	ui/src
+ui/src/vy_editor_syntax.pas	pas	unit	fpc	ui/src
 ui/src/vy_events.pas	pas	unit	objfpc	ui/src
 ui/src/vy_exact.pas	pas	unit	objfpc	ui/src
 ui/src/vy_faily_view.pas	pas	unit	objfpc	ui/src
@@ -625,7 +625,7 @@ ui/src/vy_install_app.pas	pas	unit	objfpc	ui/src
 ui/src/vy_install_dlg.pas	pas	unit	objfpc	ui/src
 ui/src/vy_install_host.pas	pas	unit	fpc	ui/src
 ui/src/vy_install_hw.pas	pas	unit	objfpc	ui/src
-ui/src/vy_install_image_host.pas	pas	unit	objfpc	ui/src
+ui/src/vy_install_image_host.pas	pas	unit	fpc	ui/src
 ui/src/vy_install_pkgs.pas	pas	unit	objfpc	ui/src
 ui/src/vy_install_pkgs_host.pas	pas	unit	objfpc	ui/src
 ui/src/vy_install_plan.pas	pas	unit	objfpc	ui/src
@@ -664,7 +664,7 @@ ui/src/vy_scene.pas	pas	unit	objfpc	ui/src
 ui/src/vy_screen.pas	pas	unit	objfpc	ui/src
 ui/src/vy_seed.pas	pas	unit	objfpc	ui/src
 ui/src/vy_services_app.pas	pas	unit	objfpc	ui/src
-ui/src/vy_services_host.pas	pas	unit	objfpc	ui/src
+ui/src/vy_services_host.pas	pas	unit	fpc	ui/src
 ui/src/vy_settings.pas	pas	unit	objfpc	ui/src
 ui/src/vy_shepherd.pas	pas	unit	objfpc	ui/src
 ui/src/vy_space.pas	pas	unit	objfpc	ui/src
