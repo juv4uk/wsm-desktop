@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: LicenseRef-VOLNOSTI *)
 program wsm_branch_freshness;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$modeswitch out}{$modeswitch exceptions}{$H+}{$CODEPAGE UTF8}
 
 uses
   Classes, SysUtils, Process, cwstring;
@@ -14,7 +14,6 @@ var
   CommandText: string;
 begin
   P := TProcess.Create(nil);
-  try
     P.Executable := 'git';
     P.CurrentDirectory := Root;
     for I := 0 to High(Args) do
@@ -33,9 +32,7 @@ begin
       raise Exception.Create(CommandText);
     end;
     Result := string(Data);
-  finally
-    P.Free;
-  end;
+  P.Free;
 end;
 
 function CommitCount(const Root, Range: string): LongInt;
@@ -76,7 +73,6 @@ var
 begin
   Result := False;
   P := TProcess.Create(nil);
-  try
     P.Executable := ExpandFileName(ParamStr(0));
     P.Parameters.Add(Option);
     { RunCommandLoop читає канали під час роботи процесу. poWaitOnExit тут
@@ -85,22 +81,17 @@ begin
     RunError := P.RunCommandLoop(Output, ErrorOutput, ExitStatus);
     Result := (RunError = 0) and (ExitStatus = 0) and
       (Pos('Використання', Output) > 0);
-  finally
-    P.Free;
-  end;
+  P.Free;
 end;
 
 procedure WriteTextFile(const Path, Content: string);
 var
   F: TextFile;
 begin
-  AssignFile(F, Path);
+  Assign(F, Path);
   Rewrite(F);
-  try
     Write(F, Content);
-  finally
-    CloseFile(F);
-  end;
+  Close(F);
 end;
 
 procedure RemoveTree(const Path: string);

@@ -11,7 +11,7 @@
 
 program wsm_subset_report;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$modeswitch out}{$modeswitch exceptions}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, Classes, cwstring;
@@ -90,9 +90,7 @@ begin
   SetLength(Rows, 0);
   Path := IncludeTrailingPathDelimiter(ParamStr(1));
   F := TStringList.Create;
-  try
     if FindFirst(Path + '*.pas', faAnyFile, SR) = 0 then
-    try
       repeat
         if (SR.Attr and faDirectory) = 0 then
         begin
@@ -100,12 +98,8 @@ begin
           AddFile(SR.Name, F.Text);
         end;
       until FindNext(SR) <> 0;
-    finally
-      FindClose(SR);
-    end;
-  finally
-    F.Free;
-  end;
+    FindClose(SR);
+  F.Free;
 
   { Сортування спадаюче, щоб зверху було видно найбільші внески. }
   N := Length(Rows);

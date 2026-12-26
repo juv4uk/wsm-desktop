@@ -13,7 +13,7 @@
 
 program wsm_app_contract;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, Classes, cwstring;
@@ -25,13 +25,14 @@ var
 begin
   Result := False;
   F := TStringList.Create;
-  try
     F.LoadFromFile(Path);
     for i := 0 to F.Count - 1 do
-      if Pos('vy_frame', F[i]) > 0 then Exit(True);
-  finally
-    F.Free;
-  end;
+      if Pos('vy_frame', F[i]) > 0 then
+      begin
+        Result := True;
+        Break;
+      end;
+  F.Free;
 end;
 
 var
@@ -48,12 +49,11 @@ begin
 
   Base := TStringList.Create;
   Current := TStringList.Create;
-  try
     Base.LoadFromFile(ParamStr(2));
     Base.Sorted := True;
 
     if FindFirst(IncludeTrailingPathDelimiter(ParamStr(1)) + 'vy_*.pas', faAnyFile, SR) = 0 then
-    try
+    begin
       repeat
         if (SR.Attr and faDirectory) = 0 then
         begin
@@ -62,7 +62,6 @@ begin
             Current.Add(Name);
         end;
       until FindNext(SR) <> 0;
-    finally
       FindClose(SR);
     end;
 
@@ -78,8 +77,6 @@ begin
 
     WriteLn(Format('модулів із vy_frame: %d, у базовому переліку: %d, нових: %d',
       [Current.Count, Base.Count, New_]));
-    if New_ > 0 then Halt(1);
-  finally
-    Base.Free; Current.Free;
-  end;
+  Base.Free; Current.Free;
+  if New_ > 0 then Halt(1);
 end.
