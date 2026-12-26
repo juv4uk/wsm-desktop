@@ -529,8 +529,8 @@ kistochka-kernel-ratchet: kistochka/kistochka.lpr kistochka/kistochka_kernel_rep
 
 wsm-rtlboot-wide-callbacks-selftest: wsm_rtlboot_wide_callbacks_selftest.pas ../../kernel/src/wsm.rtlboot.pas ../../kernel/src/wsm.kheap.pas
 	mkdir -p ../../build/fpc/kistochka-test
-	$(FPC) $(FPCFLAGS) -Fu../../kernel/src -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -ow wsm_rtlboot_wide_callbacks_selftest.pas
-	../../build/fpc/kistochka-test/wsm
+	$(FPC) $(FPCFLAGS) -Fu../../kernel/src -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -owide-callbacks wsm_rtlboot_wide_callbacks_selftest.pas
+	../../build/fpc/kistochka-test/wide-callbacks
 
 kistochka-selftest: kistochka/kistochka.lpr kistochka/tests/source_buffer_lifetime.sh $(wildcard kistochka/*.pas kistochka/*.inc kistochka/compat/*.pas) wsm-rtlboot-wide-callbacks-selftest
 	mkdir -p ../../build/fpc/kistochka-test
