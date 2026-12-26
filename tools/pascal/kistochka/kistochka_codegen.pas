@@ -5393,12 +5393,26 @@ end;
 function AnsiCastExpr(Node, Callee: TAstNodeId): TExpr;
 var
   Arg: TAstNodeId;
+  D: LongInt;
 begin
   Result := ExprOfType(ttNone);
   Arg := Tree^.Nodes[Callee].NextSibling;
   if (Arg < 0) or (Tree^.Nodes[Arg].NextSibling >= 0) then
   begin
     Fail(ceTypeMismatch, Node);
+    Exit;
+  end;
+  { AnsiString(X) і RawByteString(X) від AnsiString-значення - те саме
+    значення: у FPC розкладка однакова, приведення не копіює. Стіна:
+    ui/src/vy_text.pas:88 - `Result := NextUtf8CodePoint(RawByteString(S), Pos)`,
+    де S: string (AnsiString у H+); Кісточка вимагала PChar і відмовляла
+    ceTypeMismatch. }
+  D := AnsiOperandDesc(Arg);
+  if (D >= 0) and IsAnsiDesc(D) then
+  begin
+    Expression(Arg);
+    if Failure = ceNone then
+      Result := ExprOfDesc(AnsiStringDesc(Node));
     Exit;
   end;
   EmitAnsiFromPChar(Node, Arg);
