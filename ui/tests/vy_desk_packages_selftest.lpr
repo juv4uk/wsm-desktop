@@ -500,6 +500,16 @@ begin
     Halt(2);
   end;
 
+  { Тест читає ui/packages і tests/... відносно поточної теки. З іншої теки
+    він дав би лише загадковий FAIL «тека вихідних пакунків існує». }
+  if not DirectoryExists('ui' + PathDelim + 'packages') then
+  begin
+    WriteLn(StdErr, 'ЗАПУСК НЕ З КОРЕНЯ СХОВИЩА: немає ui', PathDelim,
+      'packages від поточної теки.');
+    WriteLn(StdErr, 'Запусти з кореня: ui/build/vy-desk-packages-selftest --selftest');
+    Halt(2);
+  end;
+
   Checks := 0;
   Failures := 0;
   CheckRepositoryPackageCards;
