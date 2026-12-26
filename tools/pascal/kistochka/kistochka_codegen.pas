@@ -5389,16 +5389,34 @@ begin
 end;
 
 { AnsiString(X): X має бути вказівником на Char (PChar/PAnsiChar). Інший
-  тип - відмова, а не мовчазне трактування числа як адреси. }
+  тип - відмова, а не мовчазне трактування числа як адреси.
+  Виняток - X уже AnsiString-значення (змінна, параметр, конкатенація,
+  Copy, інше приведення): розкладка в нього та сама, тож приведення лише
+  переінтерпретує вказівник на дані, а не копіює байти.
+  Стіна: ui/src/vy_text.pas:88 `NextUtf8CodePoint(RawByteString(S), Pos)`
+  з S: string - Кісточка відмовляла ceTypeMismatch, бо EmitAnsiFromPChar
+  чекав PChar, хоч FPC приймає таке приведення й дає ті самі байти. }
 function AnsiCastExpr(Node, Callee: TAstNodeId): TExpr;
 var
   Arg: TAstNodeId;
+  D: LongInt;
 begin
   Result := ExprOfType(ttNone);
   Arg := Tree^.Nodes[Callee].NextSibling;
   if (Arg < 0) or (Tree^.Nodes[Arg].NextSibling >= 0) then
   begin
     Fail(ceTypeMismatch, Node);
+    Exit;
+  end;
+  { Літерал сюди не потрапляє: AnsiOperandDesc віддає для нього -2, а
+    Expression дає PChar на нуль-термінований літерал, і його копіює
+    EmitAnsiFromPChar нижче. }
+  D := AnsiOperandDesc(Arg);
+  if (D >= 0) and IsAnsiDesc(D) then
+  begin
+    Result := Expression(Arg);
+    if Failure = ceNone then
+      Result := ExprOfDesc(AnsiStringDesc(Node));
     Exit;
   end;
   EmitAnsiFromPChar(Node, Arg);

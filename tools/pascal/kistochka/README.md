@@ -670,6 +670,21 @@ fixture-ом; невідомий codepage - негативним.
    `Length`, порівнянні й конкатенації. Фікстура `kernel_ansistring_pchar_cast`.
    Саме цю форму вживає `kernel/src/wsm.vmx.pas:1295` - `Step := AnsiString(FailStep)`.
 
+   **Приведення AnsiString-значення до тієї самої розкладки: `RawByteString(S)` і
+   `AnsiString(S)`, де `S` уже `AnsiString` (26.12.2026, #2204):** розкладка в
+   `AnsiString` і `RawByteString` одна (вісім байтів - вказівник на дані, довжина
+   в заголовку перед ними), тож приведення лише переінтерпретує вказівник, а не
+   копіює байти; довжина й байти ті самі, кирилиця в UTF-8 не змінюється.
+   Кісточка відмовляла `ceTypeMismatch`, бо `AnsiCastExpr` знав лише
+   `AnsiString(PChar)` і `EmitAnsiFromPChar` чекав вказівник на `Char`.
+   Фікстура `kernel_ansistring_rawbytestring_cast`. Стіна:
+   `ui/src/vy_text.pas:88` - `NextUtf8CodePoint(RawByteString(S), Pos)` з
+   `S: string`; вона тримала п'ять модулів ядра (`wsm.desktop.pas`,
+   `wsm.boot_desktop.pas`, `wsm.entry.pas`, `wsm.kernel_input.pas`,
+   `wsm.scene_bridge.pas`). Літерал сюди не йде: `RawByteString('xyz')` і далі
+   копіює `EmitAnsiFromPChar` (у `Expression` літерал - це `PChar` на
+   нуль-терміновані байти).
+
    **Елемент масиву `Char` як операнд конкатенації (24.12.2026, #2204).**
    `S := S + Buf[I]` над `array of Char`, `PChar[I]` і `AnsiString[I]` тепер
    у підмножині (`kernel_ansistring_char_concat`): `IsCharOperandNode` знав
