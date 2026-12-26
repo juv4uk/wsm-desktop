@@ -7,7 +7,7 @@
   reader callback. The x86 adapter is responsible for proving that each
   physical page-table entry range is safe to read through the boot direct map.
 }
-{$mode objfpc}{$H+}{$Q-}{$R-}{$modeswitch advancedrecords}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$Q-}{$R-}{$modeswitch advancedrecords}{$CODEPAGE UTF8}
 unit wsm_dma;
 
 interface

@@ -24,7 +24,7 @@
   викликач, тому все перевіряється на хості з імітацією контролера.
   Специфікація: xHCI 1.2, розділи 4 (операції), 5 (регістри), 6 (структури).
 }
-{$mode objfpc}{$H-}{$J-}{$Q-}{$R-}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$H-}{$J-}{$Q-}{$R-}{$CODEPAGE UTF8}
 unit wsm_xhci_hid;
 
 interface

@@ -7,7 +7,7 @@
   IsReadable and attest each page-table entry range before the direct-map read.
   The adapter then reads CR3 and invokes the tested four-level page walker.
 }
-{$mode objfpc}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
 unit wsm_dma_x86_64;
 
 interface

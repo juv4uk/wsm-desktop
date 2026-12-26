@@ -15,7 +15,7 @@
 }
 program wsm_nvme_selftest;
 
-{$mode objfpc}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
 
 uses
   SysUtils, wsm_block, wsm_nvme;

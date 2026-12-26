@@ -21,7 +21,7 @@
   FNV-1a виявляє випадкове пошкодження, але не є автентифікацією.
   Успішний flush не доводить power-loss durability.
 }
-{$mode objfpc}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
 
 unit wsm_block;
 
