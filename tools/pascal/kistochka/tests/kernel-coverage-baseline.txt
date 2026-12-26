@@ -8,6 +8,10 @@
 # (tests/kernel_coverage_ratchet.sh). Додавати нові PASS - вільно: скрипт
 # сам підказує рядок.
 #
+# 26.12.2026: wsm.vmx.pas дає codegen PASS - конкатенація AnsiString у модулі
+#   без {$H+} ({$mode objfpc}): 'літерал' + AnsiString і AnsiString + AnsiString
+#   тепер AnsiString, як у FPC; parse 49/51, codegen 38/51.
+#
 # 25.12.2026 (ніч): wbinvd і `array[..] of Char = '...'`; vy_frame, vy_text без
 #   дробових чисел; wsm.kernel_vtd дає codegen PASS; parse 49/51, codegen 36/51.
 #
@@ -23,7 +27,7 @@
 # wsm.kernel_komora і wsm.kernel_virtio втратили PASS, а codegen упав
 # 27/46 -> 26/46. Звіт тоді ніхто не читав, бо він вимір, а не перевірка.
 parse 49/51
-codegen 37/51
+codegen 38/51
 
 codegen PASS wsm.acpi.pas
 codegen PASS wsm.bootinfo.pas
@@ -58,6 +62,7 @@ codegen PASS wsm.time.pas
 codegen PASS wsm.usb_hid.pas
 codegen PASS wsm.usb_hid_input.pas
 codegen PASS wsm.vmmouse.pas
+codegen PASS wsm.vmx.pas
 codegen PASS wsm.vmx_journal.pas
 codegen PASS wsm.watchdog.pas
 codegen PASS wsm.vtd.pas
