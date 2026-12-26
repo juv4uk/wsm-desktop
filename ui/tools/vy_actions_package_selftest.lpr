@@ -45,6 +45,8 @@ begin
   Result := False;
   if not FileExists(Name) then
     Exit;
+  { Без try..finally: у FPC mode винятків немає (#3413), тож файл
+    закривається просто після циклу. }
   Assign(F, Name);
   Reset(F);
   while not Eof(F) do
