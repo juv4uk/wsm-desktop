@@ -16,7 +16,7 @@
 
 program vy_out_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 
 uses
   {$ifdef unix}cwstring,{$endif} SysUtils, vy_frame, vy_out;
@@ -25,7 +25,7 @@ var
   Failures: LongInt = 0;
   Checks: LongInt = 0;
 
-procedure Check(const Name: string; Ok: Boolean; const Detail: string = '');
+procedure Check(const Name: string; Ok: Boolean; const Detail: string); overload;
 begin
   Inc(Checks);
   if Ok then
@@ -35,6 +35,10 @@ begin
     WriteLn('FAIL ', Name, '  ', Detail);
     Inc(Failures);
   end;
+end;
+procedure Check(const Name: string; Ok: Boolean); overload;
+begin
+  Check(Name, Ok, '');
 end;
 
 function TempPath(const Suffix: string): string;
@@ -48,7 +52,7 @@ var
   Size: LongInt;
 begin
   Result := '';
-  AssignFile(Handle, Path);
+  Assign(Handle, Path);
   {$I-}
   Reset(Handle, 1);
   {$I+}
@@ -60,14 +64,14 @@ begin
     SetLength(Result, Size);
     BlockRead(Handle, Result[1], Size);
   end;
-  CloseFile(Handle);
+  Close(Handle);
 end;
 
 procedure WriteAll(const Path: string; const Data: RawByteString);
 var
   Handle: File;
 begin
-  AssignFile(Handle, Path);
+  Assign(Handle, Path);
   {$I-}
   Rewrite(Handle, 1);
   {$I+}
@@ -75,7 +79,7 @@ begin
     Exit;
   if Length(Data) > 0 then
     BlockWrite(Handle, Data[1], Length(Data));
-  CloseFile(Handle);
+  Close(Handle);
 end;
 
 function BytesEqual(const A, B: RawByteString): Boolean;

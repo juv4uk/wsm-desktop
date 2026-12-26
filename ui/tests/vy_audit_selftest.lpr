@@ -1,11 +1,11 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 program vy_audit_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF}
-  SysUtils, Classes, BaseUnix, fpjson, jsonparser, vy_audit;
+  SysUtils, BaseUnix, fpjson, jsonparser, vy_audit;
 
 var
   Checks, Failures: LongInt;
@@ -24,22 +24,85 @@ end;
 
 function ReadAll(const Path: string): string;
 var
-  S: TStringList;
+  F: File;
+  Size: LongInt;
+  Raw: string;
 begin
-  S := TStringList.Create;
-  try
-    S.LoadFromFile(Path);
-    Result := S.Text;
-  finally
-    S.Free;
+  Result := '';
+  Assign(F, Path);
+  {$I-}
+  Reset(F, 1);
+  {$I+}
+  if IOResult <> 0 then
+    Exit;
+  Size := FileSize(F);
+  if Size > 0 then
+  begin
+    SetLength(Raw, Size);
+    BlockRead(F, Raw[1], Size);
   end;
+  Close(F);
+  Result := Raw;
+end;
+
+{ Те саме, що TStringList.Text: рядки через #10 і #10 у кінці. }
+function LinesText(const Raw: string): string;
+var
+  I, Start: LongInt;
+begin
+  Result := '';
+  Start := 1;
+  I := 1;
+  while I <= Length(Raw) do
+  begin
+    if (Raw[I] = #13) or (Raw[I] = #10) then
+    begin
+      Result := Result + Copy(Raw, Start, I - Start) + #10;
+      if (Raw[I] = #13) and (I < Length(Raw)) and (Raw[I + 1] = #10) then
+        Inc(I);
+      Start := I + 1;
+    end;
+    Inc(I);
+  end;
+  if Start <= Length(Raw) then
+    Result := Result + Copy(Raw, Start, Length(Raw) - Start + 1) + #10;
+end;
+
+function LineCount(const Text: string): LongInt;
+var
+  I: LongInt;
+begin
+  Result := 0;
+  for I := 1 to Length(Text) do
+    if Text[I] = #10 then
+      Inc(Result);
+end;
+
+function LineAt(const Text: string; Index: LongInt): string;
+var
+  I, Start, N: LongInt;
+begin
+  Result := '';
+  Start := 1;
+  N := 0;
+  for I := 1 to Length(Text) do
+    if Text[I] = #10 then
+    begin
+      if N = Index then
+      begin
+        Result := Copy(Text, Start, I - Start);
+        Exit;
+      end;
+      Inc(N);
+      Start := I + 1;
+    end;
 end;
 
 procedure Run;
 var
   Entry: TAuditEntry;
   Path, Err, FirstLine, Text: string;
-  Lines: TStringList;
+  LinesTextAll: string;
   Parsed: TJSONData;
   Info: Stat;
   Clean, BeforeText: string;
@@ -64,7 +127,7 @@ begin
     (fpMkFifo(PChar(Path + '.fifo'), &600) = 0) and
     (AuditAppend(Path + '.fifo', Entry) <> ''));
   fpUnlink(PChar(Path + '.fifo'));
-  Text := ReadAll(Path);
+  Text := LinesText(ReadAll(Path));
   Check('секрети з аргументів і результату не потрапили в журнал',
     (Pos('TOP_SECRET_1', Text) = 0) and
     (Pos('PW_2', Text) = 0) and
@@ -72,36 +135,26 @@ begin
   Check('секретні поля замінені маркером',
     (Pos('[REDACTED]', Text) > 0) and (Pos('notes.txt', Text) > 0));
 
-  Lines := TStringList.Create;
-  try
-    Lines.LoadFromFile(Path);
-    FirstLine := Lines[0];
-  finally
-    Lines.Free;
-  end;
+  LinesTextAll := LinesText(ReadAll(Path));
+  FirstLine := LineAt(LinesTextAll, 0);
 
   Entry.Tool := 'system.info';
   Entry.ArgumentsJson := '{"verbose":false}';
   Entry.ResultJson := '{"state":"ready"}';
   Err := AuditAppend(Path, Entry);
   Check('другий запис дописується', Err = '');
-  Lines := TStringList.Create;
-  try
-    Lines.LoadFromFile(Path);
-    Check('журнал містить рівно два рядки', Lines.Count = 2);
-    Check('перший рядок не змінено другим дописуванням',
-      (Lines.Count = 2) and (Lines[0] = FirstLine));
-    Check('другий рядок містить новий виклик', (Lines.Count = 2) and
-      (Pos('system.info', Lines[1]) > 0));
-  finally
-    Lines.Free;
-  end;
+  LinesTextAll := LinesText(ReadAll(Path));
+  Check('журнал містить рівно два рядки', LineCount(LinesTextAll) = 2);
+  Check('перший рядок не змінено другим дописуванням',
+    (LineCount(LinesTextAll) = 2) and (LineAt(LinesTextAll, 0) = FirstLine));
+  Check('другий рядок містить новий виклик', (LineCount(LinesTextAll) = 2) and
+    (Pos('system.info', LineAt(LinesTextAll, 1)) > 0));
 
-  BeforeText := ReadAll(Path);
+  BeforeText := LinesText(ReadAll(Path));
   Entry.ArgumentsJson := '{"broken":';
   Check('некоректний JSON відхиляється до відкриття файлу',
     AuditAppend(Path, Entry) <> '');
-  Check('помилковий виклик не змінив журнал', ReadAll(Path) = BeforeText);
+  Check('помилковий виклик не змінив журнал', LinesText(ReadAll(Path)) = BeforeText);
   Entry.ArgumentsJson := '{"ok":true}';
   Entry.Profile := 'owner agent';
   Check('небезпечний ідентифікатор профілю відхиляється',
@@ -118,14 +171,10 @@ begin
     (Pos('"K"', Clean) = 0) and (Pos('"C"', Clean) = 0) and
     (Pos('"A"', Clean) = 0) and (Pos('"B"', Clean) = 0));
 
-  Parsed := nil;
-  try
-    Parsed := GetJSON('{"ok":true}');
-    Check('FCL JSON доступний у тестовому середовищі',
-      (Parsed <> nil) and (Parsed.JSONType = jtObject));
-  finally
-    Parsed.Free;
-  end;
+  Parsed := GetJSON('{"ok":true}');
+  Check('FCL JSON доступний у тестовому середовищі',
+    (Parsed <> nil) and (Parsed.JSONType = jtObject));
+  Parsed.Free;
 
   DeleteFile(Path);
 end;

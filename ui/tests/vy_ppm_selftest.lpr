@@ -11,7 +11,7 @@
 
 program vy_ppm_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 
 uses
   {$ifdef unix}cwstring,{$endif}
@@ -21,7 +21,7 @@ var
   Failures: LongInt = 0;
   Checks: LongInt = 0;
 
-procedure Check(const Name: string; Ok: Boolean; const Detail: string = '');
+procedure Check(const Name: string; Ok: Boolean; const Detail: string); overload;
 begin
   Inc(Checks);
   if Ok then
@@ -31,6 +31,10 @@ begin
     WriteLn('FAIL ', Name, '  ', Detail);
     Inc(Failures);
   end;
+end;
+procedure Check(const Name: string; Ok: Boolean); overload;
+begin
+  Check(Name, Ok, '');
 end;
 
 function B2H(B: Byte): string;
@@ -138,7 +142,7 @@ begin
 
   if FileExists(Path) then
   begin
-    AssignFile(H, Path);
+    Assign(H, Path);
     {$I-}
     Reset(H, 1);
     {$I+}
@@ -146,7 +150,7 @@ begin
     begin
       N := 0;
       BlockRead(H, Buf[0], 64, N);
-      CloseFile(H);
+      Close(H);
       Head := '';
       if N > 0 then
         SetLength(Head, N);

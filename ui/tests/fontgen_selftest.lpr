@@ -7,11 +7,11 @@
   vy_fontgen». }
 program fontgen_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF}
-  SysUtils, Classes, vy_fontgen;
+  SysUtils, vy_fontgen;
 
 var
   Failures: LongInt;
@@ -27,22 +27,42 @@ end;
 
 function ReadAll(const Path: string; out Text: string): Boolean;
 var
-  L: TStringList;
+  F: File;
+  Size, I, Start: LongInt;
+  Raw: string;
 begin
   Result := False;
   Text := '';
-  L := TStringList.Create;
-  try
-    try
-      L.LoadFromFile(Path);
-      Text := L.Text;
-      Result := True;
-    except
-      Result := False;
-    end;
-  finally
-    L.Free;
+  Assign(F, Path);
+  {$I-}
+  Reset(F, 1);
+  {$I+}
+  if IOResult <> 0 then
+    Exit;
+  Size := FileSize(F);
+  if Size > 0 then
+  begin
+    SetLength(Raw, Size);
+    BlockRead(F, Raw[1], Size);
   end;
+  Close(F);
+  { Те саме, що TStringList.Text: рядки через #10 і #10 у кінці. }
+  Start := 1;
+  I := 1;
+  while I <= Length(Raw) do
+  begin
+    if (Raw[I] = #13) or (Raw[I] = #10) then
+    begin
+      Text := Text + Copy(Raw, Start, I - Start) + #10;
+      if (Raw[I] = #13) and (I < Length(Raw)) and (Raw[I + 1] = #10) then
+        Inc(I);
+      Start := I + 1;
+    end;
+    Inc(I);
+  end;
+  if Start <= Length(Raw) then
+    Text := Text + Copy(Raw, Start, Length(Raw) - Start + 1) + #10;
+  Result := True;
 end;
 
 const

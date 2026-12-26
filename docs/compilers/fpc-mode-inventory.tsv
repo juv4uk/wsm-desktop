@@ -688,10 +688,10 @@ ui/src/vy_x11.pas	pas	unit	objfpc	ui/src
 ui/src/vyshnia_m0.lpr	lpr	program	objfpc	ui/src
 ui/src/wsm_install_steps.pas	pas	unit	objfpc	ui/src
 ui/tests/fb_render_selftest.lpr	lpr	program	objfpc	ui/tests
-ui/tests/fontgen_selftest.lpr	lpr	program	objfpc	ui/tests
+ui/tests/fontgen_selftest.lpr	lpr	program	fpc	ui/tests
 ui/tests/fpc_mode_hw_provider_selftest.lpr	lpr	program	none	ui/tests
 ui/tests/golden_selftest.lpr	lpr	program	objfpc	ui/tests
-ui/tests/hw_modules_selftest.lpr	lpr	program	objfpc	ui/tests
+ui/tests/hw_modules_selftest.lpr	lpr	program	fpc	ui/tests
 ui/tests/icons_override_selftest.lpr	lpr	program	objfpc	ui/tests
 ui/tests/keyboard_field_replay_selftest.lpr	lpr	program	objfpc	ui/tests
 ui/tests/vy_access_selftest.lpr	lpr	program	objfpc	ui/tests
@@ -706,7 +706,7 @@ ui/tests/vy_agent_selftest.lpr	lpr	program	objfpc	ui/tests
 ui/tests/vy_app_search_selftest.lpr	lpr	program	objfpc	ui/tests
 ui/tests/vy_app_selftest.lpr	lpr	program	objfpc	ui/tests
 ui/tests/vy_app_system_shortcut_selftest.lpr	lpr	program	objfpc	ui/tests
-ui/tests/vy_audit_selftest.lpr	lpr	program	objfpc	ui/tests
+ui/tests/vy_audit_selftest.lpr	lpr	program	fpc	ui/tests
 ui/tests/vy_blit_selftest.lpr	lpr	program	objfpc	ui/tests
 ui/tests/vy_boot_report_selftest.lpr	lpr	program	objfpc	ui/tests
 ui/tests/vy_card_selftest.lpr	lpr	program	objfpc	ui/tests
@@ -776,11 +776,11 @@ ui/tests/vy_os_host_selftest.lpr	lpr	program	objfpc	ui/tests
 ui/tests/vy_os_kernel_selftest.lpr	lpr	program	objfpc	ui/tests
 ui/tests/vy_os_lines_selftest.lpr	lpr	program	objfpc	ui/tests
 ui/tests/vy_os_selftest.lpr	lpr	program	objfpc	ui/tests
-ui/tests/vy_out_selftest.lpr	lpr	program	objfpc	ui/tests
+ui/tests/vy_out_selftest.lpr	lpr	program	fpc	ui/tests
 ui/tests/vy_packages_host_selftest.lpr	lpr	program	objfpc	ui/tests
 ui/tests/vy_packages_selftest.lpr	lpr	program	objfpc	ui/tests
 ui/tests/vy_place_selftest.lpr	lpr	program	objfpc	ui/tests
-ui/tests/vy_ppm_selftest.lpr	lpr	program	objfpc	ui/tests
+ui/tests/vy_ppm_selftest.lpr	lpr	program	fpc	ui/tests
 ui/tests/vy_proc_selftest.lpr	lpr	program	objfpc	ui/tests
 ui/tests/vy_proto_selftest.lpr	lpr	program	objfpc	ui/tests
 ui/tests/vy_realfs_selftest.lpr	lpr	program	objfpc	ui/tests
