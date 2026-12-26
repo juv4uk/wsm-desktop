@@ -4022,6 +4022,10 @@ procedure EmitAnsiFromPChar(Node, Arg: TAstNodeId); forward;
 procedure EmitStringOperandAddress(Node: TAstNodeId); forward;
 function AnsiOperandDesc(Node: TAstNodeId): LongInt; forward;
 function AsmAddressNoCdecl(Node: TAstNodeId): Boolean; forward;
+function IsAnsiOperand(Node: TAstNodeId): Boolean; forward;
+function EmitAnsiOperand(Node: TAstNodeId): Boolean; forward;
+function IsAnsiStringValue(Node: TAstNodeId): Boolean; forward;
+procedure EmitAnsiToShortStringDest(Capacity: LongInt); forward;
 
 procedure ExpressionForDesc(Node: TAstNodeId; D: LongInt);
 var
@@ -4112,6 +4116,36 @@ end;
 procedure ExpressionFor(Node: TAstNodeId; T: TTypeId);
 begin
   ExpressionForDesc(Node, Ord(T));
+end;
+
+{ AnsiString як аргумент `const ShortString` (AllowReadOnly): FPC перетворює
+  його неявно й обрізає до межі формального типу - 255 для ShortString, 10
+  для string[10]. Кладемо рядок у тимчасовий буфер рамки - байт [0] довжина,
+  далі байти - та сама розкладка, що в літерала й у змінної, тож викликана
+  підпрограма читає звичайний ShortString; rax - адреса цього буфера. }
+procedure AnsiArgumentAsShortString(Node: TAstNodeId; D: LongInt);
+var
+  Offset: LongInt;
+begin
+  if not EmitAnsiOperand(Node) then
+  begin
+    if Failure = ceNone then
+      Fail(ceTypeMismatch, Node);
+    Exit;
+  end;
+  Offset := AllocTemp(256);
+  if Offset < 0 then
+  begin
+    Fail(ceTooLarge, Node);
+    Exit;
+  end;
+  Emit($50);                             { push rax: дані AnsiString }
+  EmitTempAddress(Offset);               { rax: буфер ShortString }
+  Emit3($48, $89, $C1);                  { mov rcx, rax: призначення }
+  Emit($58);                             { pop rax: джерело }
+  EmitAnsiToShortStringDest(Descs[D].Hi);
+  if Failure = ceNone then
+    EmitTempAddress(Offset);             { rax: адреса блока-аргумента }
 end;
 
 function CalledRoutine(Name: TAstNodeId): LongInt; forward;
@@ -4232,6 +4266,30 @@ begin
       Expression(Node);                  { rax - адреса тимчасового блока }
       Exit;
     end;
+  end;
+  { AnsiString як аргумент `const ShortString`: FPC перетворює його неявно й
+    обрізає до межі формального типу - 255 для ShortString, 10 для
+    string[10]. Блок беремо з тимчасової арени рамки (AnsiArgumentAsShortString).
+    Перевірено на `Add(S)` з S: AnsiString і на 300 знаках: FPC дає 255. }
+  if AllowReadOnly and Descs[D].ShortStr and IsAnsiStringValue(Node) then
+  begin
+    AnsiArgumentAsShortString(Node, D);
+    Exit;
+  end;
+  { Конкатенація ShortString як аргумент `const ShortString`: FPC передає
+    адресу блока-результату, а не місце. EmitStringOperandAddress кладе цю
+    адресу в rax. Межа формального типу тут не ріже: у режимі H- (без
+    директиви довгих рядків) FPC 3.2.2 передає такий тимчасовий ShortString
+    цілком - перевірено
+    `Narrow(NamePrefix + ' long tail')` для `const Name: string[10]` дає
+    довжину 15, а не 10; ріже лише AnsiString-значення (гілка вище). Без
+    цієї гілки `WsmDiskAdd(NamePrefix + ' порт ' + WsmHwDecName(Port), ...)`
+    у kernel/src/wsm.kernel_ahci.pas:264 відмовляв ceTypeMismatch, бо
+    конкатенація - не десигнатор. }
+  if AllowReadOnly and Descs[D].ShortStr and IsShortStringValue(Node) then
+  begin
+    EmitStringOperandAddress(Node);
+    Exit;
   end;
   if ((Tree^.Nodes[Node].Kind = akIdentifier) and
       (Text[Tree^.Nodes[Node].StartOffset] = '(')) or
@@ -5051,10 +5109,6 @@ begin
 end;
 
 function ByRefCallResultDesc(Node: TAstNodeId): LongInt; forward;
-
-{ Операнди конкатенації AnsiString описані нижче, біля порівнянь. }
-function IsAnsiOperand(Node: TAstNodeId): Boolean; forward;
-function EmitAnsiOperand(Node: TAstNodeId): Boolean; forward;
 
 
 { ---------- конкатенація ShortString ---------- }
