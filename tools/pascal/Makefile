@@ -537,7 +537,7 @@ wsm-rtlboot-wide-callbacks-selftest: wsm_rtlboot_wide_callbacks_selftest.pas tes
 	$(FPC) $(FPCFLAGS) -Futests/rtlboot-wide-callbacks -Fu../../kernel/src -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -owide-callbacks wsm_rtlboot_wide_callbacks_selftest.pas; \
 	../../build/fpc/kistochka-test/wide-callbacks
 
-kistochka-selftest: kistochka/kistochka.lpr kistochka/tests/source_buffer_lifetime.sh $(wildcard kistochka/*.pas kistochka/*.inc kistochka/compat/*.pas) wsm-rtlboot-wide-callbacks-selftest
+kistochka-selftest: kistochka/kistochka.lpr kistochka/tests/source_buffer_lifetime.sh $(wildcard kistochka/*.pas kistochka/*.inc kistochka/compat/*.pas)
 	mkdir -p ../../build/fpc/kistochka-test
 	sh kistochka/tests/grammar-diagrams.sh
 	sh kistochka/tests/ast_names.sh
