@@ -21,6 +21,7 @@ var
   TempRoot, PrivatePath, PublicPath, Body, Signed, SignedAgain: RawByteString;
   Signer, ErrorText: string;
   Altered: RawByteString;
+  Hex: RawByteString;
 {$IFDEF UNIX}
   StatBuf: Stat;
 {$ENDIF}
@@ -117,6 +118,21 @@ begin
       ((StatBuf.st_mode and &0777) = &0444),
       'публічний ключ має режим 0444');
 {$ENDIF}
+
+    { Друковані байти libgcrypt показує не як #hex#; саме на цьому підпис і ключ
+      раз на кілька тисяч спроб не читались. }
+    Check(GcryptFieldHex('(sig-val (ecdsa (r #' +
+      '4141414141414141414141414141414141414141414141414141414141414141#)))',
+      'r', 1, Hex) and
+      (Hex = '4141414141414141414141414141414141414141414141414141414141414141'),
+      'значення з друкованих байтів читається як байти');
+    Check(GcryptFieldHex('(r #0A41#)', 'r', 1, Hex) and
+      (Hex = '000000000000000000000000000000000000000000000000000000000000' +
+       '0A41'), 'коротке значення доповнюється нулями зліва');
+    Check(not GcryptFieldHex('(q #0A41#)', 'q', 32, Hex),
+      'коротший за 32 байти ключ q відхиляється');
+    Check(not GcryptFieldHex('(r #41#)', 's', 1, Hex),
+      'відсутнє поле не читається');
 
     WriteLn(Format('Перевірок: %d, провалів: %d', [Checks, Failures]));
     if Failures > 0 then

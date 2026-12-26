@@ -16,6 +16,7 @@ type
     Answer: array[0..7] of LongWord;
     AnswerCount, AnswerRead: Integer;
     Ready, Silent: Boolean;
+    Expect: Integer;           { скільки слів запиту чекає підставний ME }
     Resets: Integer;
   end;
   PFake = ^TFake;
@@ -46,7 +47,7 @@ begin
         if F^.Ready then
           Result := WsmHeciCsrReady;
         { вказівник запису ME у бітах 16..23, читання в 8..15 }
-        if (F^.SentCount = 2) and not F^.Silent then
+        if (F^.SentCount = F^.Expect) and not F^.Silent then
           Result := Result or (LongWord(F^.AnswerCount) shl 16) or (LongWord(F^.AnswerRead) shl 8);
       end;
     WsmHeciRegMeWindow:
@@ -92,6 +93,7 @@ var
 begin
   FillChar(F, SizeOf(F), 0);
   F.Ready := True;
+  F.Expect := 2;
   F.HostCsr := LongWord(32) shl 24;
   F.AnswerCount := 8;
   for I := 0 to 7 do
@@ -103,7 +105,21 @@ begin
   Io.Polls := 8;
 end;
 
+{ Відповідь ME на один запит: Words слів із платні власника. }
+procedure Answer(out F: TFake; out Io: TWsmHeciIo; Expect: Integer; const Words: array of LongWord);
 var
+  I: Integer;
+begin
+  Start(F, Io);
+  F.Expect := Expect;
+  F.AnswerCount := Length(Words);
+  for I := 0 to High(Words) do
+    F.Answer[I] := Words[I];
+end;
+
+var
+  Sku: LongWord;
+  Flash: Byte;
   F: TFake;
   Io: TWsmHeciIo;
   V: TWsmMeVersion;
@@ -142,6 +158,21 @@ begin
   Check((S.WorkingState = 5) and S.ManufacturingMode and (S.OperationMode = 0), 'HFSTS1: режим виробництва');
   S := WsmHeciState($00030245);
   Check((not S.ManufacturingMode) and (S.OperationMode = 3), 'HFSTS1: тимчасово вимкнено');
+
+  { fwcaps: 03820000 00000000 04 40111031 }
+  Answer(F, Io, 3, [$800D0007, $00008203, $00000000, $10114004, $00000031]);
+  Check((WsmHeciSku(Io, Sku) = heciOk) and (Sku = $31101140), 'прапорці прошивки з плати');
+  Check((F.Sent[0] = $80080007) and (F.Sent[1] = $00000203) and (F.Sent[2] = 0), 'запит прапорців');
+  Check(F.Resets = 0, 'без нового скидання');
+  Check(not WsmHeciManageability($31101140) and WsmHeciManageability($00000004), 'біт віддаленого керування');
+  { hmrfpo-status: 05830000 02000000 }
+  Answer(F, Io, 2, [$80080007, $00008305, $00000002]);
+  Check((WsmHeciFlashAccess(Io, Flash) = heciOk) and (Flash = 2), 'доступ до прошивки відкрито');
+  Check((F.Sent[0] = $80040007) and (F.Sent[1] = $00000305), 'запит лише стану, не вмикання');
+  Answer(F, Io, 2, [$80080007, $05008305, $00000000]);
+  Check(WsmHeciFlashAccess(Io, Flash) = heciBadAnswer, 'помилку MKHI не видаємо за стан');
+  Answer(F, Io, 3, [$80040007, $00008203]);
+  Check(WsmHeciSku(Io, Sku) = heciBadAnswer, 'обрізану відповідь відхилено');
 
   if Failed <> 0 then
   begin

@@ -326,6 +326,7 @@ function AstValidate(const Arena: TAstArena): Boolean;
 var
   ParentId, ChildId, LastSeen, Steps, I, Ancestor: LongInt;
   SeenCount, NonRootCount: LongInt;
+  NodeCount, SourceLen: LongInt;
   Node, ChildNode: PAstNode;
   SeenChildren: array[0..KISTOCHKA_AST_MAX_NODES - 1] of Boolean;
   ParentState: array[0..KISTOCHKA_AST_MAX_NODES - 1] of Byte;
@@ -337,6 +338,19 @@ begin
      (Arena.SourceLength < 0) then
     Exit;
 
+  { Arena - const-параметр, тобто покажчик, і ніщо нижче в неї не пише,
+    тож Arena.Count і Arena.SourceLength упродовж усього виклику ті самі.
+    Доти FPC перечитував їх з запису на кожному вузлі (SourceLength -
+    у перевірці межі, Count - у порівнянні Steps) і на кожному ребрі
+    дитини (IsValidNodeId і Steps >= Count), щоразу заново
+    завантажуючи ще й сам покажчик Arena зі стека. Тепер обидва числа
+    беруться в локальні один раз, а IsValidNodeId у цих двох циклах
+    замінено на те саме порівняння з локальним NodeCount: її тіло -
+    рівно (NodeId >= 0) and (NodeId < Arena.Count). Жодна перевірка,
+    її порядок і код помилки не змінилися. }
+  NodeCount := Arena.Count;
+  SourceLen := Arena.SourceLength;
+
   { Обнуляємо лише живі вузли 0..Count-1. Далі обидва масиви читаються
     тільки для індексів, які пройшли IsValidNodeId (тобто < Count), тож
     хвіст 32768-елементних масивів не потрібен - а коштував він
@@ -346,8 +360,8 @@ begin
     присвоєння в циклі, і рівно для Count елементів. Цикл перераховував
     адресу двох масивів на кожну ітерацію; FillChar робить те саме
     блоками. Поведінка та сама: той самий діапазон, ті самі значення. }
-  FillChar(SeenChildren, Arena.Count, 0);
-  FillChar(ParentState, Arena.Count, 0);
+  FillChar(SeenChildren, NodeCount, 0);
+  FillChar(ParentState, NodeCount, 0);
   SeenCount := 0;
   NonRootCount := 0;
 
@@ -360,12 +374,12 @@ begin
     це та сама адреса елемента масиву, порахована один раз, і I вже в
     межах 0..Count-1 (перевірка вище). ParentId := I лишається: далі за
     ним іде обхід ланцюжка дітей. }
-  for I := 0 to Arena.Count - 1 do
+  for I := 0 to NodeCount - 1 do
   begin
     Node := @Arena.Nodes[I];
     if (Node^.StartOffset < 0) or
        (Node^.EndOffset < Node^.StartOffset) or
-       (Node^.EndOffset > Arena.SourceLength) then
+       (Node^.EndOffset > SourceLen) then
       Exit;
 
     if Node^.ExportNameOffset = -1 then
@@ -376,12 +390,12 @@ begin
     else if (Node^.Kind <> akRoutineDeclaration) or
             (Node^.ExportNameOffset < 0) or
             (Node^.ExportNameLength < 2) or
-            (Node^.ExportNameOffset > Arena.SourceLength -
+            (Node^.ExportNameOffset > SourceLen -
               Node^.ExportNameLength) then
       Exit;
 
     if (Node^.Parent <> KISTOCHKA_AST_NO_NODE) and
-       not IsValidNodeId(Arena, Node^.Parent) then
+       ((Node^.Parent < 0) or (Node^.Parent >= NodeCount)) then
       Exit;
 
     if (Node^.FirstChild = KISTOCHKA_AST_NO_NODE) <>
@@ -402,31 +416,50 @@ begin
       NonRootCount := NonRootCount + 1;
 
     { Обхід ланцюжка батьків (пошук циклу) не залежить від порядку вузлів,
-      тож виконується в тому самому проході. }
+      тож виконується в тому самому проході.
+      Швидкий вихід: якщо батько вже позначений 2, його ланцюжок до кореня
+      перевірено, а отже перевірено й ланцюжок I - обидва обходи нижче лише
+      виставили б ParentState[I] := 1, піднялися б до батька зі станом 2,
+      переконалися б, що це не цикл, і виставили б ParentState[I] := 2. Те
+      саме й для кореня (батько = NO_NODE): перший обхід одразу впирається в
+      NO_NODE, другий - позначає I як 2. Тож для обох випадків обходи
+      пропускаємо разом із читанням Arena.Nodes[батько].Parent - випадковим
+      звертанням в арену на 3 МБ. Батько зі станом 0 (вузол із більшим id,
+      ніж у батька; парсер таких не будує, але арену можна скласти й так)
+      іде повним шляхом нижче: він і шукає цикл, і позначає весь ланцюжок.
+      Перевірка IsValidNodeId для Node^.Parent уже стоїть вище в цій самій
+      ітерації, тож індексувати ParentState[Ancestor] тут безпечно.
+      Поведінка та сама: множина прийнятих і відхилених арен не змінюється. }
     if ParentState[I] = 0 then
     begin
-      Ancestor := I;
-      while (Ancestor <> KISTOCHKA_AST_NO_NODE) and
-            (ParentState[Ancestor] = 0) do
+      Ancestor := Node^.Parent;
+      if (Ancestor = KISTOCHKA_AST_NO_NODE) or (ParentState[Ancestor] = 2) then
+        ParentState[I] := 2
+      else
       begin
-        ParentState[Ancestor] := 1;
-        Ancestor := Arena.Nodes[Ancestor].Parent;
-        { Предок може стояти далі по масиву, і його Parent ще не перевірено. }
+        Ancestor := I;
+        while (Ancestor <> KISTOCHKA_AST_NO_NODE) and
+              (ParentState[Ancestor] = 0) do
+        begin
+          ParentState[Ancestor] := 1;
+          Ancestor := Arena.Nodes[Ancestor].Parent;
+          { Предок може стояти далі по масиву, і його Parent ще не перевірено. }
+          if (Ancestor <> KISTOCHKA_AST_NO_NODE) and
+             ((Ancestor < 0) or (Ancestor >= NodeCount)) then
+            Exit;
+        end;
+
         if (Ancestor <> KISTOCHKA_AST_NO_NODE) and
-           not IsValidNodeId(Arena, Ancestor) then
+           (ParentState[Ancestor] = 1) then
           Exit;
-      end;
 
-      if (Ancestor <> KISTOCHKA_AST_NO_NODE) and
-         (ParentState[Ancestor] = 1) then
-        Exit;
-
-      Ancestor := I;
-      while (Ancestor <> KISTOCHKA_AST_NO_NODE) and
-            (ParentState[Ancestor] = 1) do
-      begin
-        ParentState[Ancestor] := 2;
-        Ancestor := Arena.Nodes[Ancestor].Parent;
+        Ancestor := I;
+        while (Ancestor <> KISTOCHKA_AST_NO_NODE) and
+              (ParentState[Ancestor] = 1) do
+        begin
+          ParentState[Ancestor] := 2;
+          Ancestor := Arena.Nodes[Ancestor].Parent;
+        end;
       end;
     end;
 
@@ -437,11 +470,11 @@ begin
 
     while ChildId <> KISTOCHKA_AST_NO_NODE do
     begin
-      if not IsValidNodeId(Arena, ChildId) then
+      if (ChildId < 0) or (ChildId >= NodeCount) then
         Exit;
       ChildNode := @Arena.Nodes[ChildId];
       if (ChildNode^.Parent <> ParentId) or
-         (Steps >= Arena.Count) or SeenChildren[ChildId] then
+         (Steps >= NodeCount) or SeenChildren[ChildId] then
         Exit;
 
       SeenChildren[ChildId] := True;

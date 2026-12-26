@@ -113,18 +113,23 @@ const
   { Пул арен: рівно 16 арен. Купа драйверові не потрібна - арені досить
     статичного буфера, а New() у підмножині Кісточки немає. Це й прибирає
     останню стіну саморозбору: New(Module.Arena).
-    Розмір арени задає KISTOCHKA_AST_MAX_NODES (65536 вузлів x 48 байт =
-    3145728), тож 16 арен - це 50331648 байт. Скільки арен реально влазить,
-    рахує ArenaCapacity у рантаймі через SizeOf(TAstArena): якщо TAstNode
-    виросте, місткість зменшиться, і драйвер відмовить із поясненням, а не
-    напише за межу. 16 - бо самозбірка Кісточки це 15 власних модулів плюс
-    головна програма; 8 арен (як було після підняття межі вузлів) на
-    самозбірку не вистачає. }
+    Раніше пул був байтовим буфером 16 * 3145728 (стала "65536 вузлів x
+    48 байт"), а місткість рахувалася як ArenaPoolBytes div SizeOf(TAstArena).
+    Насправді TAstNode - 56 байтів, TAstArena = 3670032 байти, тож той
+    буфер уміщував лише 13 арен: 15 модулів плюс програма (16 арен)
+    відмовляли, хоч коментар обіцяв рівно 16. Тепер пул - типізований
+    масив рівно з ArenaPoolModules арен, і місткість не залежить від
+    розміру TAstNode: скільки елементів у масиві, стільки й арен.
+    16 - бо самозбірка Кісточки це 15 власних модулів плюс головна
+    програма; 8 арен (як було після підняття межі вузлів) на самозбірку
+    не вистачає. }
   ArenaPoolModules = 16;
-  ArenaPoolBytes = ArenaPoolModules * 3145728;
 
 type
-  TArenaPool = array[0..ArenaPoolBytes - 1] of Byte;
+  { Типізований пул: рівно ArenaPoolModules арен по SizeOf(TAstArena)
+    байтів. Це 16 * 3670032 = 58720512 байтів у .bss (розмір файла не
+    росте), і жодної арифметики з сталою на арену більше немає. }
+  TArenaPool = array[0..ArenaPoolModules - 1] of TAstArena;
 
 var
   ArenaPool: TArenaPool;
@@ -556,13 +561,13 @@ end;
   тому зануляти наперед не треба. }
 function AllocArena: PAstArena;
 begin
-  if ArenaUsed + SizeOf(TAstArena) > ArenaPoolBytes then
+  if ArenaUsed >= ArenaCapacity then
   begin
-    WriteLn('kistochka: '#$D0#$B0#$D1#$80#$D0#$B5#$D0#$BD#$D0#$B8' '#$D0#$BD#$D0#$B5' '#$D0#$B2#$D0#$BB#$D1#$96#$D0#$B7#$D0#$BB#$D0#$B8' '#$D0#$B2' '#$D0#$BF#$D1#$83#$D0#$BB', '#$D0#$B7#$D0#$B1#$D1#$96#$D0#$BB#$D1#$8C#$D1#$88' ArenaPoolBytes');
+    WriteLn('kistochka: '#$D0#$B0#$D1#$80#$D0#$B5#$D0#$BD#$D0#$B8' '#$D0#$BD#$D0#$B5' '#$D0#$B2#$D0#$BB#$D1#$96#$D0#$B7#$D0#$BB#$D0#$B8' '#$D0#$B2' '#$D0#$BF#$D1#$83#$D0#$BB' '#$D0#$B0#$D1#$80#$D0#$B5#$D0#$BD' (16)');
     Halt(2);
   end;
-  AllocArena := PAstArena(@ArenaPool[ArenaUsed]);
-  Inc(ArenaUsed, SizeOf(TAstArena));
+  AllocArena := @ArenaPool[ArenaUsed];
+  Inc(ArenaUsed);
 end;
 
 { --- директива включення: текстове включення до розбору ----------------
@@ -1066,7 +1071,7 @@ begin
   SearchCount := 0;
   ModuleCount := 0;
   VisitingCount := 0;
-  ArenaCapacity := ArenaPoolBytes div SizeOf(TAstArena);
+  ArenaCapacity := ArenaPoolModules;
   ReadCommandLine;
   I := 1;
   while I < CommandArgCount do

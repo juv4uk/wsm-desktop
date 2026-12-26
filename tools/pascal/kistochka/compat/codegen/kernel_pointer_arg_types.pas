@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { Сумісність вказівників різних типів у FPC mode.
 
-  Стіна самозбірки: `kistochka_koi8u_literals.pas` читав файл і каталог
+  Стіна самозбірки: `kistochka_kernel_report.pas` читав файл і каталог
   сисколами, бо SysUtils і Classes у підмножині немає. Буфер - масив байтів
   або символів, а лексер чекає `PChar`:
 

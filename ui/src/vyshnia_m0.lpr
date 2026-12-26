@@ -32,7 +32,7 @@ program vyshnia_m0;
 uses
   {$IFDEF WINDOWS}Windows,{$ENDIF}
   {$IFDEF UNIX}BaseUnix, cwstring,{$ENDIF}
-  SysUtils, Classes, vy_os_types, vy_os, vy_region, vy_frame, vy_out, vy_scene, vy_fb, vy_wm, vy_replay, vy_agent_host, vy_run,
+  SysUtils, Classes, vy_os_types, vy_os, vy_region, vy_frame, vy_out, vy_scene, vy_fb, vy_wm, vy_wm_settings, vy_bootlist, vy_idle, vy_tail, vy_editor, vy_replay, vy_agent_host, vy_run,
   vy_events, vy_access, vy_cmd, vy_input, vy_text, vy_cells, vy_proto, vy_proc, vy_ctrl, vy_core, vy_fm, vy_layout, vy_screen, vy_settings, vy_net, vy_clock, vy_galaxy, vy_star, vy_ornament, vy_seed, vy_frametime, vy_icons, vy_shepherd, vy_realfs, vy_sysinfo, vy_install_app, vy_install_host, vy_install_pkgs_host, vy_install_image_host, vy_editor_host, vy_editor_syntax, vy_packages_host, vy_install_hw, vy_hw_sysfs, vy_hw_report, vy_hw_modules, vy_hw_profile, vy_install_dlg, vy_install, vy_install_plan, vy_dock;
 
 var
@@ -2704,6 +2704,17 @@ begin
   InstallerAppTake(Wm, Dmg);
 end;
 
+var
+  PowerCalls: LongInt = 0;
+
+{ Підставне живлення: тест ніколи не чіпає машину. }
+function TestPower(Action: TOsPowerAction; out Message: string): Boolean;
+begin
+  Inc(PowerCalls);
+  Message := '';
+  Result := True;
+end;
+
 function TestStorageLine(Index: LongInt; out Line: string): Boolean;
 begin
   Line := '';
@@ -2717,6 +2728,157 @@ begin
   end;
 end;
 
+var
+  FakeNext: LongInt = -1;
+
+function FakeBootGet(const Name: string; Buf: PByte; var Size: LongInt): Boolean;
+
+  procedure Give(const B: array of Byte);
+  var
+    I: LongInt;
+  begin
+    Size := Length(B);
+    for I := 0 to High(B) do
+      Buf[I] := B[I];
+  end;
+
+begin
+  Result := True;
+  if Name = 'BootCurrent' then
+    Give([1, 0])
+  else if Name = 'BootOrder' then
+    Give([3, 0, 1, 0, 9, 0, 2, 0])
+  else if Name = 'Boot0001' then
+    Give([1, 0, 0, 0, 0, 0, Ord('U'), 0, Ord('S'), 0, Ord('B'), 0, 0, 0])
+  else if Name = 'Boot0002' then
+    Give([0, 0, 0, 0, 0, 0, Ord('x'), 0, 0, 0])                  { вимкнений }
+  else if Name = 'Boot0003' then
+    Give([1, 0, 0, 0, 4, 0, $14, $04, $38, $04, 0, 0, 1, 2, 3, 4])  { кирилиця }
+  else
+    Result := False;
+end;
+
+function FakeBootSet(const Name: string; Buf: PByte; Size: LongInt): Boolean;
+begin
+  Result := (Name = 'BootNext') and (Size = 2);
+  if Result then
+    FakeNext := Buf[0] or (Buf[1] shl 8);
+end;
+
+procedure BootSelfTest;
+var
+  L: TBootList;
+  Wm: TWm;
+  D: TRegion;
+  Cut: array[0..7] of Byte = (1, 0, 0, 0, 0, 0, 65, 0);
+begin
+  Check('запуск: назва запису', BootVarName($1A2B) = 'Boot1A2B');
+  Check('запуск: обрізаний запис відкинуто', BootEntryName(@Cut[0], 8) = '');
+  BootListRead(L);
+  Check('запуск: без прошивки перелік порожній', L.Count = 0);
+  BootGet := @FakeBootGet;
+  BootSet := @FakeBootSet;
+  BootListRead(L);
+  Check('запуск: порядок прошивки, вимкнені й зниклі пропущено',
+        (L.Count = 2) and (L.Item[0].Num = 3) and (L.Item[1].Num = 1));
+  Check('запуск: назви з UCS-2', (L.Count = 2) and (L.Item[0].Name = 'Ди') and (L.Item[1].Name = 'USB'));
+  Check('запуск: позначено, звідки запущено', (L.Count = 2) and L.Item[1].Current and not L.Item[0].Current);
+
+  WmInit(Wm, 480, 270);
+  SetLength(D, 0);
+  WmBootOpen(Wm, D);
+  Check('запуск: вікно відкрито', Wm.BootId <> 0);
+  WmDialogKey(Wm, vy_events.kDown, 0, D);
+  WmDialogKey(Wm, vy_events.kEnter, 0, D);
+  WmBootTake(Wm, D);
+  Check('запуск: вибір записує BootNext', FakeNext = 1);
+  Check('запуск: перезавантаження лише з підтвердженням', not Wm.QuitRequested);
+  BootGet := nil;
+  BootSet := nil;
+end;
+
+procedure TailSelfTest;
+var
+  T: TTail;
+  I, Id: LongInt;
+  Wm: TWm;
+  D: TRegion;
+begin
+  TailClear(T);
+  for I := 1 to 20 do
+    TailAdd(T, IntToStr(I));
+  Check('хвіст: без гортання видно кінець', TailLine(T, TailFirst(T, 5)) = '16');
+  TailScroll(T, 5, 5);
+  Check('хвіст: назад на сторінку', TailLine(T, TailFirst(T, 5)) = '11');
+  TailAdd(T, '21');
+  Check('хвіст: новий рядок не зсуває відгорнуте', TailLine(T, TailFirst(T, 5)) = '11');
+  TailScroll(T, 1000, 5);
+  Check('хвіст: далі першого рядка не йде', TailLine(T, TailFirst(T, 5)) = '1');
+  TailScroll(T, -1000, 5);
+  Check('хвіст: уперед до кінця', TailLine(T, TailFirst(T, 5)) = '17');
+  for I := 22 to TailMax + 30 do
+    TailAdd(T, IntToStr(I));
+  Check('хвіст: переповнення відкидає найстаріші',
+        (T.Count = TailMax) and (T.Total = TailMax + 30) and (TailLine(T, 0) = '31'));
+  TailClear(T);
+  TailScroll(T, 5, 5);
+  Check('хвіст: порожній не гортається', (T.Back = 0) and (TailFirst(T, 5) = 0));
+
+  WmInit(Wm, 480, 270);
+  SetLength(D, 0);
+  EditorOpenMemory(Wm, 'a.pas', 'begin end.', D);
+  EditorRunStarted(Wm, D);
+  for I := 1 to 30 do
+    EditorRunOutputLine('р' + IntToStr(I), Wm, D);
+  Check('редактор: увесь вивід збережено',
+        (EditorRunOutputCount = 30) and (EditorRunOutputText(0) = 'р1'));
+  Check('редактор: видно кінець виводу', EditorRunOutputShown = 'р26');
+  Check('редактор: Ctrl+PgUp гортає вивід',
+        EditorHandleKey(Wm, vy_events.kPgUp, vy_events.modCtrl, D) and (EditorRunOutputShown = 'р21'));
+  EditorHandleKey(Wm, vy_events.kPgDn, vy_events.modCtrl, D);
+  Check('редактор: Ctrl+PgDn вертає', EditorRunOutputShown = 'р26');
+  { точки на кнопках [вище] і [нижче] у заголовку панелі при полотні 480x270 }
+  EditorMouseDown(Wm, 390, 209, D);
+  Check('редактор: клік «вище» гортає', EditorRunOutputShown = 'р21');
+  EditorMouseDown(Wm, 444, 209, D);
+  Check('редактор: клік «нижче» вертає', EditorRunOutputShown = 'р26');
+  EditorRunStarted(Wm, D);
+  Check('редактор: новий запуск починає заново', EditorRunOutputCount = 0);
+end;
+
+procedure IdleSelfTest;
+var
+  S: TIdle;
+  Was: LongInt;
+  P, Q: TPrefs;
+const
+  Minute = Int64(60000000);
+begin
+  Was := IdleMinutes;
+  IdleMinutes := 10;
+  IdleStart(S, 0);
+  Check('простій: до строку екран горить', not IdleTick(S, 10 * Minute - 1) and not S.Blank);
+  Check('простій: після строку гасне, і лише раз', IdleTick(S, 10 * Minute) and S.Blank and not IdleTick(S, 11 * Minute));
+  Check('простій: перша дія лише будить', IdleEvent(S, vy_events.evKey, 12 * Minute) and not S.Blank);
+  Check('простій: після пробудження вказівник видно', not S.PointerHidden);
+  Check('простій: наступна дія вже проходить', not IdleEvent(S, vy_events.evMouseDown, 12 * Minute + 1));
+  Check('простій: відлік від останньої дії', not IdleTick(S, 22 * Minute));
+  IdleEvent(S, vy_events.evKey, 23 * Minute);
+  Check('вказівник: під час друку схований', S.PointerHidden);
+  IdleEvent(S, vy_events.evMouseMove, 23 * Minute + 1);
+  Check('вказівник: рух миші повертає', not S.PointerHidden);
+  IdleMinutes := 0;
+  IdleStart(S, 0);
+  Check('простій: «ніколи» не гасить', not IdleTick(S, 1000 * Minute));
+  IdleMinutes := 30;
+  PrefsCollect(P);
+  IdleMinutes := 5;
+  Q := P;
+  Check('простій: хвилини зберігаються в налаштуваннях',
+        (SettingsParse(SettingsSerialize(P), Q) = '') and (Q.IdleMinutes = 30));
+  IdleMinutes := Was;
+end;
+
 procedure SysInfoSelfTest;
 var
   Info: TSysInfo;
@@ -2725,6 +2887,7 @@ var
   Root, Err: string;
   I: LongInt;
   Big: Boolean;
+  Cap: TOsPowerCapability;
 begin
   Check('Guix: рядки-коментарі прибираються, код лишається',
         SysStripComments(';; a' + #10 + '  ;; b' + #10 + '(x ";")' + #10) = '(x ";")' + #10);
@@ -2831,6 +2994,39 @@ begin
     Wm.SetDlg.Result := 1;
     WmSettingsTake(Wm, Dmg);
     Check('налаштування: "Система" відкриває сторінку системи', Wm.SysId <> 0);
+    Wm.SysDlg.Result := 2;
+    WmSystemTake(Wm, Dmg);
+    { живлення з вікна "Система" питає так само, як меню }
+    Cap.CanShutdown := True;
+    Cap.CanReboot := True;
+    PowerCalls := 0;
+    OsSetPowerHooks(Cap, @TestPower);
+    try
+      WmSystemShow(Wm, Info, '', Dmg);
+      Wm.SysDlg.Result := 3;
+      WmSystemTake(Wm, Dmg);
+      Check('сторінка "Система": "Вимкнути" спершу питає', (PowerCalls = 0) and (Wm.PowerId <> 0) and
+            (Wm.PowerCmd = cmPowerOff));
+      Wm.PowerDlg.Result := 2;
+      WmPowerTake(Wm, Dmg);
+      Check('сторінка "Система": "Скасувати" не чіпає живлення', (PowerCalls = 0) and (Wm.PowerId = 0));
+      Wm.SysDlg.Result := 4;
+      WmSystemTake(Wm, Dmg);
+      Check('сторінка "Система": "Перезавантажити" спершу питає', (PowerCalls = 0) and (Wm.PowerId <> 0) and
+            (Wm.PowerCmd = cmPowerReboot));
+      Wm.PowerDlg.Result := 1;
+      WmPowerTake(Wm, Dmg);
+      Check('сторінка "Система": після "Так" дія виконується один раз', PowerCalls = 1);
+    finally
+      Cap.CanShutdown := False;
+      Cap.CanReboot := False;
+      OsSetPowerHooks(Cap, nil);
+    end;
+    Check('порядок назв: апостроф не важить, як його не напиши',
+          NameLess('п''ятак', 'п’ять') and NameLess('п’ятак', 'пʼять') and
+          NameLess('пр', 'п''ять') and not NameLess('п’ять', 'пр'));
+    Check('порядок назв: назви, що різняться лише апострофом, мають сталий порядок',
+          NameLess('пять', 'п''ять') <> NameLess('п''ять', 'пять'));
   finally
     DeleteFile(Root + '/run/current-system/parameters');
     DeleteFile(Root + '/run/current-system/profile/manifest');
@@ -4466,6 +4662,9 @@ begin
     DashboardSelfTest;
     ServicesSelfTest;
     RealFsSelfTest;
+    BootSelfTest;
+    TailSelfTest;
+    IdleSelfTest;
     SysInfoSelfTest;
     HostHwSelfTest;
     HwReportSelfTest;

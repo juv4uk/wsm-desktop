@@ -394,6 +394,13 @@ begin
     PushEvidenceFor(Wm, Damage, Hw);
     InstallerShellUpdateHardware(Wm, Sess, Hw, Damage);
   end;
+  if InstallerShellTakeDraftRequest(Sess) then
+  begin
+    Hw := Sess.Hw;
+    HwDraftProfile(Hw);
+    PushEvidenceFor(Wm, Damage, Hw);
+    InstallerShellUpdateHardware(Wm, Sess, Hw, Damage);
+  end;
   if InstallerShellTakeImageRequest(Sess) and Assigned(AppImageWriter) then
   begin
     ImageStatus := AppImageWriter();

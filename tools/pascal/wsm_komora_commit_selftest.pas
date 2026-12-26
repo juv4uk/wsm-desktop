@@ -7,8 +7,8 @@
 program wsm_komora_commit_selftest;
 
 uses
-  Classes, wsm_sha256, wsm_komora_types, wsm_komora_read, wsm_komora_write,
-  wsm_komora_commit;
+  SysUtils, Classes, wsm_sha256, wsm_komora_types, wsm_komora_read, wsm_komora_write,
+  wsm_komora_commit, wsm_komora_build, wsm_komora_walk;
 
 var
   { Розмір тому: типово 1024 блоки, для глибокого дерева — більше. }
@@ -712,6 +712,51 @@ end;
 
 { Живлення зникає на кожному записі ущільнення по черзі, двічі: коли копія
   йде в кінець і коли на початок. }
+{ Том, наповнений з хоста: підтеки, символьне посилання, великий файл і тека,
+  більша за 63 записи (стеля пакета, якого пише сама система). }
+procedure CompactionTree;
+var
+  B: TKomoraBuilder;
+  R, D: TKbNode;
+  I: Integer;
+  Before: RawByteString;
+  Used: QWord;
+begin
+  B := TKomoraBuilder.Create(DiskBlocks);
+  R := TKbNode.Create(KmKindDir, '');
+  D := R.AddDir('bin');
+  D.AddFile('run', Content(9000, 3), True);
+  D.AddDir('deep').AddDir('er').AddFile('file', 'deep', False);
+  R.AddSymlink('link', 'bin/run');
+  D := R.AddDir('many');
+  for I := 100 to 179 do
+    D.AddFile('f' + IntToStr(I), IntToStr(I), False);
+  R.AddDir('none');
+  B.AddPackage(Key('tree'), R);
+  B.Commit('tree');
+  SetLength(Disk.Data, Length(B.Image));
+  Move(B.Image[0], Disk.Data[0], Length(B.Image));
+  B.Free;
+  Disk.Writes := 0;
+  Disk.CutAt := -1;
+  Disk.Torn := False;
+  Disk.Dead := False;
+  Disk.FailAt := -1;
+  Check(Open = KmOk, 'дерево: відкриття');
+  Before := WalkIndex(Vol);
+  Check(Pos('bin/deep/er/file', Before) > 0, 'дерево: вихідний перелік повний');
+  { сміття, щоб було що звільняти }
+  for I := 1 to 20 do
+    Check(Put('junk', 'x', Content(5000, I)) = KmOk, 'дерево: запис поряд');
+  Check(Open = KmOk, 'дерево: відкриття після записів');
+  Before := WalkIndex(Vol);
+  Used := Vol.Slot.NextFree;
+  Check(Compact = KmOk, 'дерево: ущільнення вдалося');
+  Check(Open = KmOk, 'дерево: відкриття після ущільнення');
+  Check(WalkIndex(Vol) = Before, 'дерево: перелік той самий');
+  Check(Vol.Slot.NextFree < Used, 'дерево: місце звільнено');
+end;
+
 procedure CompactionCuts(Torn: Boolean);
 var
   BadCut: string;
@@ -761,6 +806,7 @@ begin
   DeepTree;
   ManyFiles;
   Compaction;
+  CompactionTree;
   CompactionCuts(False);
   CompactionCuts(True);
   if Failures > 0 then

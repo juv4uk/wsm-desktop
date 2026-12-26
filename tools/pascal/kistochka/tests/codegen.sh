@@ -1,7 +1,7 @@
 #!/bin/sh
 # Сценарій порівнює результати побайтно: grep, sed, od і cmp працюють у C locale.
 # Самі програми запускаються в локалі, яку вимагає їхня явна {$CODEPAGE ...}
-# директива: для UTF-8 це C.UTF-8, для KOI8-U сумісних fixture - C.
+# директива: для UTF-8 це C.UTF-8, інакше C.
 LC_ALL=C; export LC_ALL
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
 # Звірка генератора коду Кісточки з FPC: та сама програма, той самий код виходу.
@@ -11,15 +11,11 @@ kistochka=$1; fpc=$2; fixtures=$3; shift 3
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
-# Модулі-фікстури теж кажуть {$codepage KOI8U}. Стандартний FPC 3.2.2 не знає
-# ні назви KOI8U, ні прапорця -Fm (карта кодової сторінки є лише у 3.3.1),
-# тож для його прогону директиву в копії прибираємо: байти він читає як є, і
-# жодного перекодування не робить. Джерело в репозиторії лишається з назвою.
 if [ -d "$fixtures/modules" ]; then
   mkdir -p "$work/modules"
   for m in "$fixtures"/modules/*.pas "$fixtures"/modules/*.pas.txt; do
     [ -f "$m" ] || continue
-    LC_ALL=C sed -e 's/{$codepage KOI8-U}//' -e 's/{$codepage KOI8U}//' -e 's/{$codepage 21866}//' "$m" > "$work/modules/$(basename "$m")"
+    cp "$m" "$work/modules/"
   done
 fi
 passed=0
@@ -134,17 +130,7 @@ for source in "$fixtures"/*.pas "$fixtures"/*.pas.txt "$fixtures"/modules/*.pas 
       ;;
     *)
       t0=$(now_ms)
-      # Джерело каже своє кодування прямо: {$codepage KOI8U}. Стандартний
-      # FPC 3.2.2 цієї назви не знає (і прапорця -Fm не має), тож у копії для
-      # його прогону директиву прибираємо: байти він читає як є, без
-      # перекодування. Джерело лишається правдивим для людей, Кісточки й 3.3.1.
       fpc_src=$source
-      # Написань два: KOI8-U (чинне для FPC) і KOI8U (історичне). Прибираємо
-      # обидва - 3.2.2 не знає жодного, а байти він читає як є.
-      if LC_ALL=C grep -q -e '{$codepage KOI8-U}' -e '{$codepage KOI8U}' -e '{$codepage 21866}' "$source"; then
-        fpc_src=$work/$name.fpc.pas
-        LC_ALL=C sed -e 's/{$codepage KOI8-U}//' -e 's/{$codepage KOI8U}//' -e 's/{$codepage 21866}//' "$source" > "$fpc_src"
-      fi
       # The explicit source code page controls compile-time ShortString conversion too.
       # Under LC_ALL=C, FPC 3.2.2 bakes UTF-8 Unicode literals into ShortString as '?'.
       runtime_locale=C
@@ -232,7 +218,7 @@ for source in "$fixtures"/*.pas "$fixtures"/*.pas.txt "$fixtures"/modules/*.pas 
       esac
       [ "$expected" = "$actual" ] || {
         echo "FAIL: $name - FPC повернув $expected, Кісточка $actual"
-        if [ "$name" = kernel_koi8u_literal ]; then
+        if [ "$name" = kernel_utf8_literal ]; then
           # З'ясувати, чи FPC втрачає вказівник на UTF-8 літерал через повторне
           # використання теки .ppu, чи через правила PAnsiChar/кодову сторінку.
           probe_dir=$work/pchar-oracle

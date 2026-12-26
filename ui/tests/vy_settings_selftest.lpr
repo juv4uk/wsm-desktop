@@ -152,6 +152,62 @@ begin
 end;
 
 
+{ Контрольна сума й запасна копія: пошкоджений файл не губить налаштувань. }
+procedure CheckBackup;
+var
+  Dir, P, Text, E: string;
+  A, B, D: TPrefs;
+  L: TStringList;
+
+  procedure Put(const S: string);
+  var
+    F: TFileStream;
+  begin
+    F := TFileStream.Create(P, fmCreate);
+    try
+      F.WriteBuffer(S[1], Length(S));
+    finally
+      F.Free;
+    end;
+  end;
+
+begin
+  Dir := IncludeTrailingPathDelimiter(GetTempDir) + 'vy_bak_' + IntToStr(GetProcessID);
+  P := Dir + PathDelim + 'settings.conf';
+  InitPrefs(A); A.MouseSpeed := 1;
+  InitPrefs(B); B.MouseSpeed := 2;
+  Text := SettingsSerialize(A);
+  InitPrefs(D);
+  Check('сума: записаний текст читається', SettingsParse(Text, D) = '');
+  InitPrefs(D);
+  Check('сума: змінений байт відхиляє файл',
+        SettingsParse(StringReplace(Text, 'mouse.speed=1', 'mouse.speed=0', []), D) <> '');
+  Check('сума: обрізаний файл відхилено',
+        SettingsParse(Copy(Text, 1, Pos('keyboard.', Text) - 1), D) <> '');
+  L := TStringList.Create;
+  try
+    L.Text := Text;
+    L.LineBreak := #13#10;
+    Check('сума: інші кінці рядків не псують', SettingsParse(L.Text, D) = '');
+  finally
+    L.Free;
+  end;
+  Check('копія: два записи', (SettingsSave(P, A) = '') and (SettingsSave(P, B) = '') and FileExists(P + '.bak'));
+  Put(Copy(SettingsSerialize(B), 1, 120));
+  InitPrefs(D);
+  E := SettingsLoad(P, D);
+  Check('копія: пошкоджений файл читається з .bak і про це сказано', (E <> '') and (D.MouseSpeed = 1), E);
+  InitPrefs(D);
+  Check('копія: перезапис пошкодженого не псує .bak',
+        (SettingsSave(P, B) = '') and (SettingsLoad(P + '.bak', D) = '') and (D.MouseSpeed = 1));
+  DeleteFile(P);
+  InitPrefs(D); D.MouseSpeed := 3;
+  Check('копія: видалений файл скидає налаштування, .bak не читається',
+        (SettingsLoad(P, D) = '') and (D.MouseSpeed = 3));
+  DeleteFile(P + '.bak'); DeleteFile(P + '.bad');
+  RemoveDir(Dir);
+end;
+
 var
   Cfg, Decoded: TPrefs;
   Input, Serialized, ErrorText: string;
@@ -391,6 +447,9 @@ begin
 
   WriteLn('== Файлове збереження у тимчасовій теці ==');
   CheckFileStore(Cfg);
+
+  WriteLn('== Контрольна сума й запасна копія ==');
+  CheckBackup;
 
   WriteLn('Перевірок: ', Checks, '; помилок: ', Failures);
   if Failures <> 0 then

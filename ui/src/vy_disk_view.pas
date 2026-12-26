@@ -47,6 +47,8 @@ procedure DiskViewClearInput;
 procedure DiskViewEnter;
 
 function DiskViewHasDisk: Boolean;
+{ Чи набирають зараз номер сектора. }
+function DiskViewHasInput: Boolean;
 function DiskViewDiskIndex: LongInt;
 function DiskViewSectorNumber: QWord;
 function DiskViewHalfIndex: LongInt;
@@ -311,6 +313,11 @@ begin
   DiskViewGoto(V);
 end;
 
+function DiskViewHasInput: Boolean;
+begin
+  Result := Input <> '';
+end;
+
 function DiskViewDiskIndex: LongInt;
 begin
   Result := Disk;
@@ -403,7 +410,7 @@ begin
     1: Result := 'Сектор ' + U64(Lba) + ' з ' + U64(Sectors) + ', байти ' +
          Hex(Half * 256, 4) + '-' + Hex(Half * 256 + 255, 4);
     2: if Input <> '' then Result := 'Перейти до сектора: ' + Input + '_'
-       else Result := 'Цифри й Enter: перейти до сектора';
+       else Result := 'Цифри й Enter: перейти до сектора. Enter без цифр: файли';
     3: Result := StatusText(DiskViewStatus);
     DiskViewFirstByteRow..DiskViewFirstByteRow + DiskViewByteRows - 1:
       if Status = OsDiskOk then Result := ByteRow(Row - DiskViewFirstByteRow);

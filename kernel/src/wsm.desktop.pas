@@ -32,6 +32,7 @@ procedure WsmDesktopFilesAttach;
 implementation
 
 uses
+  wsm.pci,
   wsm.bootinfo,
   wsm.crash_screen,
   wsm.gop_surface,
@@ -51,10 +52,11 @@ uses
   wsm_komora_read,
   wsm_komora_types,
   vy_settings,
+  vy_idle,
   vy_clock,
   vy_frame,
   vy_region,
-  vy_wm,
+  vy_wm, vy_wm_settings,
   vy_scene,
   vy_events,
   vy_cmd,
@@ -75,6 +77,7 @@ var
   OriginX, OriginY, Scale: LongInt;
   Wm: TWm;
   Frame: TFrame;
+  Idle: TIdle;
   Reg: TCmdRegistry;
   Clicks: TClickTracker;
   ScreenBefore: TScreenCfg;
@@ -583,6 +586,82 @@ end;
 var
   HwMemoryMiB: LongInt = 0;
 
+var
+  FirmwareDisks: PByte = nil;   { перелік від завантажувача: BootInfo + $200 }
+
+{ Диски, які назвала прошивка (wsm_disks.inc завантажувача). Лише для показу:
+  додаються диски тих шин, яких власні драйвери не дали. Повертає кількість доданих. }
+function AddFirmwareDisks(var Hw: THwSnapshot): LongInt;
+var
+  I, J, Own: LongInt;
+  At: PByte;
+  Name: ShortString;
+
+  { чи має ядро свій диск тієї самої шини (перші три літери назви) }
+  function OwnBus: Boolean;
+  var
+    K: LongInt;
+  begin
+    Result := False;
+    { диск без відомої шини з тим самим розміром уже показано (VirtIO) }
+    if Name = 'disk' then
+    begin
+      for K := 0 to Own - 1 do
+        if Hw.Disks[K].SizeBytes = Int64(PQWord(At)^) * 512 then
+          Exit(True);
+      Exit;
+    end;
+    for K := 0 to Own - 1 do
+      if (Length(Name) >= 3) and (Copy(Hw.Disks[K].Name, 1, 3) = Copy(Name, 1, 3)) then
+        Exit(True);
+  end;
+
+begin
+  Result := 0;
+  if (FirmwareDisks = nil) or (PLongWord(FirmwareDisks)^ <> $4B534457) or
+     (PLongWord(FirmwareDisks + 4)^ > 16) then
+    Exit;
+  Own := Length(Hw.Disks);
+  for I := 0 to LongInt(PLongWord(FirmwareDisks + 4)^) - 1 do
+  begin
+    At := FirmwareDisks + 8 + PtrUInt(I) * 64;
+    J := 0;
+    while (J < 47) and (At[16 + J] <> 0) do
+    begin
+      Name[J + 1] := AnsiChar(At[16 + J]);
+      Inc(J);
+    end;
+    SetLength(Name, J);
+    if OwnBus then
+      Continue;
+    SetLength(Hw.Disks, Own + Result + 1);
+    Hw.Disks[Own + Result] := Default(THwDisk);
+    Hw.Disks[Own + Result].Name := Name;
+    Hw.Disks[Own + Result].SizeBytes := Int64(PQWord(At)^) * 512;
+    Hw.Disks[Own + Result].Removable := PLongWord(At + 8)^ <> 0;
+    Inc(Result);
+  end;
+end;
+
+{ Відеокарти за PCI (лише читання конфігурації). }
+procedure AddDisplayCards(var Hw: THwSnapshot);
+var
+  Bus, Dev, Func: LongInt;
+  Id: LongWord;
+begin
+  for Bus := 0 to 7 do
+    for Dev := 0 to 31 do
+      for Func := 0 to 7 do
+      begin
+        Id := WsmPciPortRead32(Bus, Dev, Func, 0);
+        if ((Id and $FFFF) = $FFFF) or ((WsmPciPortRead32(Bus, Dev, Func, 8) shr 24) <> 3) then
+          Continue;
+        SetLength(Hw.NotAssessed, Length(Hw.NotAssessed) + 1);
+        Hw.NotAssessed[High(Hw.NotAssessed)] := 'відеокарта ' +
+          LowerCase(HexStr(Id and $FFFF, 4) + ':' + HexStr(Id shr 16, 4));
+      end;
+end;
+
 procedure KernelHardware(out Hw: THwSnapshot);
 var
   Cpu: TWsmCpuInfo;
@@ -612,7 +691,30 @@ begin
       Hw.Disks[N].SizeBytes := Int64(Sectors) * 512;
       Inc(N);
     end;
+  AddFirmwareDisks(Hw);
+  AddDisplayCards(Hw);
   Hw.SelectedDiskIndex := -1;
+end;
+
+{ Для приймальні: скільки дисків назвала прошивка. }
+procedure ReportFirmwareDisks;
+var
+  Hw: THwSnapshot;
+  N, I: LongInt;
+begin
+  Hw := Default(THwSnapshot);
+  N := AddFirmwareDisks(Hw);
+  Say('WSM-INSTALL firmware-disks=');
+  SayDec(N);
+  Say(#10);
+  for I := 0 to N - 1 do
+  begin
+    Say('WSM-INSTALL disk=');
+    Say(PAnsiChar(AnsiString(Hw.Disks[I].Name)));
+    Say(' bytes=');
+    SayDec(Hw.Disks[I].SizeBytes);
+    Say(#10);
+  end;
 end;
 
 { Перевірка при запуску: ці виклики раніше валили ядро порожнім вказівником. }
@@ -698,6 +800,8 @@ begin
   ScreenConfirmDeadline := 0;
   ScreenConfirmLeft := 0;
   InstallerAppSetHardwareSource(@KernelHardware);
+  FirmwareDisks := PByte(BootInfo) + $200;
+  ReportFirmwareDisks;
   if WsmMemMapFromBootInfo(PByte(BootInfo), Memory) then
     HwMemoryMiB := Memory.UsableBytes shr 20;
   CheckStrings;
@@ -768,6 +872,16 @@ begin
   if (E.Kind = evMouseDown) and
      ClickIsDouble(Clicks, E.X, E.Y, Int64(WsmKernelIrqTicksRead)) then
     E.Kind := evMouseDouble;
+
+  { Перша дія на згаслому екрані лише будить: вона нічого не натискає. }
+  if IdleEvent(Idle, E.Kind, Int64(WsmKernelIrqTicksRead) * 1000) then
+  begin
+    WsmPointerHidden := False;
+    WmPaintAll(Wm, Frame);
+    Blit(MakeRect(0, 0, Wm.ScreenW, Wm.ScreenH));
+    Exit;
+  end;
+  WsmPointerHidden := Idle.PointerHidden;
 
   if Wm.Count > 0 then
   begin
@@ -995,6 +1109,17 @@ begin
       WmScreenConfirmTick(Wm, Left, Damage);
     end;
   end;
+
+  if not ScreenConfirmActive and IdleTick(Idle, Ticks * 1000) then
+  begin
+    WsmPointerHidden := True;
+    WsmKernelInputHideCursor;
+    FillRect(Frame, 0, 0, Wm.ScreenW, Wm.ScreenH, PatBlack);
+    Blit(MakeRect(0, 0, Wm.ScreenW, Wm.ScreenH));
+    Say('WSM-K1 SCREEN=IDLE'#10);
+  end;
+  if Idle.Blank then
+    Exit;
 
   Now := ClockNowString;
   if Now <> string(Wm.ClockText) then

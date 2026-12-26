@@ -21,7 +21,9 @@ const
   WsmExitRdmsr = 31;
   WsmExitWrmsr = 32;
   WsmExitInvalidGuest = 33;
+  WsmExitMonitorTrap = 37;      { вихід після однієї команди }
   WsmExitEptViolation = 48;
+  WsmExitPreemption = 52;       { вийшов час гостя (сторож) }
 
 type
   TWsmVmExit = record
@@ -30,6 +32,8 @@ type
     Qualification: QWord;
     Rax, Rcx, Rdx: QWord;      { регістри гостя в мить виходу }
     GuestPhys: QWord;          { фізична адреса для порушення EPT }
+    Width: Byte;               { доступ до сторожової: байтів; 0 невідомо }
+    Value: QWord;              { що прочитано чи записано }
   end;
 
   TWsmVmJournal = record
@@ -95,6 +99,7 @@ begin
     WsmExitTripleFault: Result := 'triple-fault';
     WsmExitCpuid: Result := 'cpuid';
     WsmExitHlt: Result := 'hlt';
+    WsmExitPreemption: Result := 'timeout';
     WsmExitCrAccess: Result := 'cr';
     WsmExitIo: Result := 'io';
     WsmExitRdmsr: Result := 'rdmsr';

@@ -57,6 +57,8 @@ var
   SaidKeyboard: Boolean = False;
   SaidMouse: Boolean = False;
   SaidErrors: LongInt = 0;
+  SaidPlugged: LongInt = 0;
+  SaidUnplugged: LongInt = 0;
   Sector0: TBlockBuffer;
 
 { Читання для реєстру дисків: вікно ~Диски~ й усе, що читає через нього. }
@@ -78,6 +80,33 @@ begin
     Say('keyboard')
   else
     Say('mouse');
+end;
+
+{ Скільки клавіатур і мишей зараз: вікно ~Система~ бере звідси. }
+procedure CountDevices;
+var
+  I: LongInt;
+begin
+  WsmUsbInfo.Keyboards := 0;
+  WsmUsbInfo.Mice := 0;
+  for I := 0 to Hid.DeviceCount - 1 do
+    if Hid.Devices[I].Kind = XhciKindKeyboard then
+      Inc(WsmUsbInfo.Keyboards)
+    else
+      Inc(WsmUsbInfo.Mice);
+end;
+
+procedure SayChange(const What: PAnsiChar);
+begin
+  CountDevices;
+  Say(What);
+  Say(' port=');
+  SayDec(Hid.ChangedPort);
+  Say(' keyboards=');
+  SayDec(WsmUsbInfo.Keyboards);
+  Say(' mice=');
+  SayDec(WsmUsbInfo.Mice);
+  Say(#10);
 end;
 
 procedure Poll;
@@ -107,6 +136,16 @@ begin
         Say('WSM-K6 USB REPORT kind=mouse'#10);
       SaidMouse := True;
     end;
+  end;
+  if Hid.Unplugged > SaidUnplugged then
+  begin
+    SaidUnplugged := Hid.Unplugged;
+    SayChange('WSM-K6 USB UNPLUG');
+  end;
+  if Hid.Plugged > SaidPlugged then
+  begin
+    SaidPlugged := Hid.Plugged;
+    SayChange('WSM-K6 USB PLUG');
   end;
   if Hid.TransferErrors > SaidErrors then
   begin
@@ -289,12 +328,9 @@ begin
   SayLegacy(Hid.Legacy);
   WsmUsbInfo.Outcome := uoRunning;
   WsmUsbInfo.PortFailures := Hid.PortFailures;
+  CountDevices;
   for I := 0 to Hid.DeviceCount - 1 do
   begin
-    if Hid.Devices[I].Kind = XhciKindKeyboard then
-      Inc(WsmUsbInfo.Keyboards)
-    else
-      Inc(WsmUsbInfo.Mice);
     Say('WSM-K6 USB DEVICE port=');
     SayDec(Hid.Devices[I].Port);
     Say(' speed=');
@@ -303,6 +339,21 @@ begin
     SayDec(Hid.Devices[I].Slot);
     Say(' kind=');
     SayKind(Hid.Devices[I].Kind);
+    if Hid.Devices[I].Route <> 0 then
+    begin
+      Say(' route=');        { порти хабів дорогою, по 4 біти на хаб }
+      SayDec(Hid.Devices[I].Route);
+    end;
+    Say(#10);
+  end;
+  for I := 0 to Hid.HubCount - 1 do
+  begin
+    Say('WSM-K6 USB HUB port=');
+    SayDec(Hid.Hubs[I].Path.RootPort);
+    Say(' ports=');
+    SayDec(Hid.Hubs[I].Ports);
+    Say(' speed=');
+    SayDec(Hid.Hubs[I].Path.Speed);
     Say(#10);
   end;
   if Hid.Storage.Port <> 0 then
@@ -340,11 +391,9 @@ begin
 
   AddStick;
 
-  if Hid.DeviceCount > 0 then
-  begin
-    WsmHidInputReset;
-    WsmKernelInputUsbPoll := @Poll;
-  end;
+  { Опитуємо й без пристроїв: клавіатуру можуть вставити пізніше. }
+  WsmHidInputReset;
+  WsmKernelInputUsbPoll := @Poll;
 end;
 
 end.
