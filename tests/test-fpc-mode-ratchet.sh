@@ -56,14 +56,14 @@ else
   echo "FAIL new-objfpc"; cat "$tmp/out" "$tmp/err"; failures=$((failures + 1))
 fi
 
-# 3. Файл із бази вже не {$mode objfpc} — червоно, база мусить коротшати.
+# 3. Файл із бази вже не {$mode objfpc} — не блокер, але гейт називає його STALE.
 printf '%s\t%s\t%s\t%s\t%s\n' \
   'ui/src/vy_one.pas' 'pas' 'unit' 'objfpc' 'ui/src' > "$tmp/stale.tsv"
 if run "$tmp/stale.tsv" > "$tmp/out" 2> "$tmp/err"; then got=PASS; else got=FAIL; fi
-if [ "$got" = FAIL ] && grep -q 'FPC_MODE_RATCHET_STALE: kernel/src/wsm.two.pas' "$tmp/err"; then
-  echo "PASS stale-base"
+if [ "$got" = PASS ] && grep -q 'FPC_MODE_RATCHET_STALE: kernel/src/wsm.two.pas' "$tmp/err"; then
+  echo "PASS stale-base-notice"
 else
-  echo "FAIL stale-base"; cat "$tmp/out" "$tmp/err"; failures=$((failures + 1))
+  echo "FAIL stale-base-notice"; cat "$tmp/out" "$tmp/err"; failures=$((failures + 1))
 fi
 
 if [ "$failures" -ne 0 ]; then
