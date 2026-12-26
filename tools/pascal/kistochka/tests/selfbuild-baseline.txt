@@ -96,3 +96,4 @@ core=kistochka_lexer.pas
 core=kistochka_parser.pas
 core=kistochka_codegen.pas
 core=kistochka_expression_parser.pas
+core=kistochka_att.pas
