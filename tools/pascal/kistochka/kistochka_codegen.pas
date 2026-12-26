@@ -10824,6 +10824,89 @@ begin
   Result := (Node >= 0) and (Tree^.Nodes[Node].Kind = akStringLiteral);
 end;
 
+{ Поле запису за вузлом-іменем: індекс у Fields або -1.
+  Стіна: ui/src/vy_cells.pas:133 - `const BoxDefs: array[0..43] of TBoxDef =
+  ((Code: $2500; L: 1; ...), ...)`: елемент - запис-стала, поле шукається
+  за іменем, а не за порядком. }
+function RecordFieldOf(RecordDesc: LongInt; NameNode: TAstNodeId): LongInt;
+var
+  I, Offset, Length: LongInt;
+begin
+  RecordFieldOf := -1;
+  if (RecordDesc < 0) or (NameNode < 0) or
+     (Descs[RecordDesc].Kind <> dkRecord) then
+    Exit;
+  NameSpan(NameNode, Offset, Length);
+  for I := Descs[RecordDesc].FirstField to
+    Descs[RecordDesc].FirstField + Descs[RecordDesc].FieldCount - 1 do
+    if SameName(Fields[I].NameOffset, Fields[I].NameLength, Offset, Length) then
+    begin
+      RecordFieldOf := I;
+      Exit;
+    end;
+end;
+
+{ Елемент сталої `array[..] of TRec`: запис-стала з названими полями.
+  Кожне ім'я мусить бути полем запису, кожне значення - сталою, яку можна
+  покласти в поле. Пропущене поле - нуль: сховище сталої лежить у нульованій
+  глобальній області, і FPC решту полів тоже залишає нулями. }
+function IsRecordConstElement(Node: TAstNodeId; ElemDesc: LongInt): Boolean;
+var
+  Field: TAstNodeId;
+  FieldIndex, LastField: LongInt;
+  E: TExpr;
+begin
+  Result := False;
+  if (Node < 0) or (Tree^.Nodes[Node].Kind <> akExpression) then
+    Exit;
+  Field := Tree^.Nodes[Node].FirstChild;
+  if Field < 0 then
+    Exit;
+  LastField := -1;
+  while Field >= 0 do
+  begin
+    if Tree^.Nodes[Field].Kind <> akConstDeclaration then
+      Exit;
+    FieldIndex := RecordFieldOf(ElemDesc, Tree^.Nodes[Field].FirstChild);
+    if FieldIndex < 0 then
+      Exit;
+    { FPC вимагає полів у порядку оголошення: `(L: 1; Code: 10)` дає
+      «Some fields coming before "L" were not initialized». Тримаємо ту саму
+      межу, а не ширшу: інакше Кісточка приймала б те, що FPC відкидає. }
+    if FieldIndex <= LastField then
+      Exit;
+    LastField := FieldIndex;
+    if ScalarOf(Fields[FieldIndex].Desc) = ttNone then
+      Exit;
+    if not TryConst(Tree^.Nodes[Field].LastChild, E) then
+      Exit;
+    if not AssignableDesc(Fields[FieldIndex].Desc, E) then
+      Exit;
+    Field := Tree^.Nodes[Field].NextSibling;
+  end;
+  Result := True;
+end;
+
+{ Запис елемента сталої-масиву: кожне поле - своє збереження у свій зсув.
+  Сталість і належність полів уже довів IsRecordConstElement. }
+procedure EmitRecordConstElement(Node: TAstNodeId; ElemDesc, Base: LongInt);
+var
+  Field: TAstNodeId;
+  FieldIndex, FieldDesc: LongInt;
+begin
+  Field := Tree^.Nodes[Node].FirstChild;
+  while (Field >= 0) and (Failure = ceNone) do
+  begin
+    FieldIndex := RecordFieldOf(ElemDesc, Tree^.Nodes[Field].FirstChild);
+    FieldDesc := Fields[FieldIndex].Desc;
+    ExpressionForDesc(Tree^.Nodes[Field].LastChild, FieldDesc);
+    if Failure = ceNone then
+      EmitStore(ScalarOf(FieldDesc), plGlobal,
+        Base + Fields[FieldIndex].Offset, 0);
+    Field := Tree^.Nodes[Field].NextSibling;
+  end;
+end;
+
 { Сталий масив `C: array[a..b] of T = (e1, ...)`: статичне сховище в глобальній
   області (тільки для читання), заповнюється стартовим фрагментом. Локальний
   сталий масив теж статичний: значення не змінюються між викликами. }
@@ -10833,7 +10916,7 @@ var
   Item: TAstNodeId;
   ElemDesc, Count, I, Skip, Start, Slots, Offset, StrNode: LongInt;
   StoreType: TTypeId;
-  StrElements, AnsiElements, CharString, Ok: Boolean;
+  StrElements, AnsiElements, RecordElements, CharString, Ok: Boolean;
 begin
   ElemDesc := Descs[D].Elem;
   Count := Descs[D].Hi - Descs[D].Lo + 1;
@@ -10852,7 +10935,11 @@ begin
   AnsiElements := (ElemDesc >= 0) and (Descs[ElemDesc].Kind = dkAnsiStr);
   if AnsiElements then
     StoreType := ttInt64;
-  if ((StoreType = ttNone) and not StrElements and not AnsiElements) or
+  { Елемент - запис: свого скалярного типу в нього немає, але сховище
+    має розмір запису, а кожне поле пишеться своїм збереженням у свій зсув. }
+  RecordElements := (ElemDesc >= 0) and (Descs[ElemDesc].Kind = dkRecord);
+  if ((StoreType = ttNone) and not StrElements and not AnsiElements and
+      not RecordElements) or
      (Count < 1) or (InitCount >= MaxInitThunks) then
   begin
     Fail(ceUnsupported, Name);
@@ -10876,7 +10963,9 @@ begin
   while Item >= 0 do
   begin
     Inc(I);
-    if StrElements or AnsiElements then
+    if RecordElements then
+      Ok := IsRecordConstElement(Item, ElemDesc)
+    else if StrElements or AnsiElements then
       Ok := IsShortStringLiteralElement(Item)
     else
       Ok := IsConstArrayElement(Item, ElemDesc);
@@ -10970,6 +11059,9 @@ begin
       EmitNumber(Descs[ElemDesc].Size, 4);
       Emit2($F3, $A4);                   { rep movsb }
     end
+    else if RecordElements then
+      EmitRecordConstElement(Item, ElemDesc,
+        Symbol.Displacement + I * Descs[ElemDesc].Size)
     else
     begin
       ExpressionForDesc(Item, ElemDesc);
