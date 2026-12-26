@@ -20,9 +20,6 @@ fi
 if [[ -r "$native_env" ]]; then
   # shellcheck disable=SC1090
   . "$native_env"
-  if [[ -n "${FPC_KOI8U_REAL:-}" ]]; then
-    FPC_PREFIX=${FPC_KOI8U_REAL%/bin/fpc}
-  fi
 fi
 embedded_toolchain=${WSM_EMBEDDED_TOOLCHAIN:-$tool_root/embedded/toolchain}
 wasi_root=${WSM_WASI_ROOT:-$tool_root/wasi}

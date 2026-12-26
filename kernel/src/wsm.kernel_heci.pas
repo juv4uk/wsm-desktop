@@ -11,7 +11,7 @@
     WSM-HECI version=11.8.50.3425
     WSM-HECI status=fail stage=... }
 unit wsm.kernel_heci;
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode objfpc}{$ASMMODE INTEL}{$H+}{$CODEPAGE UTF8}
 {$asmmode intel}
 
 interface
@@ -30,7 +30,7 @@ uses
   wsm.serial;
 
 var
-  Lines: array[0..1] of string;
+  Lines: array[0..4] of string;     { чотири про ME, п'ятий про мікрокод }
   Bar: QWord;
 
 { Порт $80 нічого не робить, а читання триває близько мікросекунди; таймер тут ще
@@ -65,6 +65,75 @@ begin
   Say(#10);
 end;
 
+{ Ще два запити на читання: чи є віддалене керування й чи відкрита прошивка. }
+procedure AskMore(const Io: TWsmHeciIo);
+var
+  Sku: LongWord;
+  Flash: Byte;
+begin
+  if WsmHeciSku(Io, Sku) = heciOk then
+  begin
+    Say('WSM-HECI sku=0x');
+    SayHex(Sku, 8);
+    Say(#10);
+    if WsmHeciManageability(Sku) then
+      Lines[2] := 'ME: віддалене кер.: є'
+    else
+      Lines[2] := 'ME: віддалене кер.: ні';
+  end
+  else
+    Fail('sku');
+  if WsmHeciFlashAccess(Io, Flash) = heciOk then
+  begin
+    Say('WSM-HECI flash=');
+    SayDec(Flash);
+    Say(#10);
+    case Flash of
+      0: Lines[3] := 'ME: запис прошивки: ні';
+      1: Lines[3] := 'ME: прошивку замкнено';
+    else
+      Lines[3] := 'ME: прошивку ВІДКРИТО';
+    end;
+  end
+  else
+    Fail('flash');
+end;
+
+{ Ревізія мікрокоду процесора, який тепер працює. Спосіб за Intel SDM: обнулити
+  MSR $8B, виконати CPUID(1) і прочитати старшу половину. }
+function Microcode: LongWord; assembler; nostackframe;
+asm
+  push rbx
+  mov ecx, $8B
+  xor eax, eax
+  xor edx, edx
+  wrmsr
+  mov eax, 1
+  cpuid
+  mov ecx, $8B
+  rdmsr
+  mov eax, edx
+  pop rbx
+end;
+
+procedure ReportMicrocode;
+var
+  Rev, I: LongWord;
+  S: string;
+begin
+  Rev := Microcode;
+  Say('WSM-CPU microcode=0x');
+  SayHex(Rev, 8);
+  Say(#10);
+  { 0 або самі одиниці віддає гіпервізор, що ховає справжню ревізію }
+  if (Rev = 0) or (Rev = High(LongWord)) then
+    Exit;
+  S := '';
+  for I := 0 to 7 do
+    S := S + Copy('0123456789abcdef', ((Rev shr (28 - 4 * I)) and 15) + 1, 1);
+  Lines[4] := 'Мікрокод: 0x' + S;
+end;
+
 procedure WsmKernelHeciProbe(BootInfo: Pointer);
 var
   Io: TWsmHeciIo;
@@ -74,6 +143,7 @@ var
   Hfsts1: LongWord;
   Text: string;
 begin
+  ReportMicrocode;
   { Intel, клас 07.80 ~інший пристрій зв'язку~. }
   if ((Cfg(0) and $FFFF) <> $8086) or ((Cfg(8) shr 16) <> $0780) then
   begin
@@ -129,6 +199,7 @@ begin
         Say('WSM-HECI version=');
         Say(PAnsiChar(Text));
         Say(#10);
+        AskMore(Io);
       end;
     heciNotReady: Fail('not-ready');
     heciNoRoom: Fail('no-room');

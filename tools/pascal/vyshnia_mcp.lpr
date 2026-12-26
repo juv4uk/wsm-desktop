@@ -7,17 +7,20 @@
   керує тим самим ядром, яке бачить людина, без агента всередині.
 
     vyshnia_mcp [порт]
+    vyshnia_mcp --selftest       перевірка набору тексту без QEMU
 
-  Інструменти: screen.read, input.pointer, input.key. Імена ті самі, що й у
-  MCP-сервера Вишні на Linux (vy_mcp_host).
+  Інструменти: screen.read, input.pointer, input.key, input.text. Перші три
+  мають ті самі імена, що й у MCP-сервера Вишні на Linux (vy_mcp_host).
+  Будь-яка дія з "screen": true повертає ще й знімок екрана після неї.
 }
 program vyshnia_mcp;
 
 {$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
+  {$IFDEF UNIX}cwstring,{$ENDIF}
   SysUtils, Classes, ssockets, fpjson, jsonparser, base64,
-  FPImage, FPReadPNM, FPWritePNG;
+  FPImage, FPReadPNM, FPWritePNG, vy_events, vy_layout;
 
 var
   Port: Word = 4445;
@@ -135,11 +138,12 @@ begin
   Sleep(150);
 end;
 
-procedure Button(Down: Boolean);
+procedure Button(const Which: string; Down: Boolean);
 const
   Text: array[Boolean] of string = ('false', 'true');
 begin
-  SendEvents('{"type":"btn","data":{"button":"left","down":' + Text[Down] + '}}');
+  SendEvents('{"type":"btn","data":{"button":"' + Which + '","down":' +
+    Text[Down] + '}}');
   Sleep(80);
 end;
 
@@ -188,46 +192,239 @@ begin
   end;
 end;
 
+{ ---- набір тексту ---- }
+
+type
+  TStroke = record
+    Code: string;        { qcode клавіші }
+    Shift: Boolean;
+    Layout: LongInt;     { розкладка, у якій клавіша дає цей символ; -1 - у будь-якій }
+  end;
+
+{ Ім'я клавіші QEMU за ідентифікатором клавіші Вишні. }
+function QCodeOf(Key: LongInt): string;
+const
+  Punct: array[0..10] of string = ('minus', 'equal', 'bracket_left',
+    'bracket_right', 'semicolon', 'apostrophe', 'grave_accent', 'backslash',
+    'comma', 'dot', 'slash');
+begin
+  if (Key >= kMinus) and (Key <= kSlash) then
+    Result := Punct[Key - kMinus]
+  else
+    Result := Chr(Key);
+end;
+
+{ Якою клавішею набрати символ (UTF-8). Таблиць тут немає: перебираємо
+  клавіші й питаємо ту саму vy_layout, якою Вишня перетворює їх на текст.
+  Спершу бажана розкладка, щоб не перемикати без потреби. }
+function FindStroke(const Ch: string; Preferred: LongInt; out S: TStroke): Boolean;
+var
+  Pass, Layout, Sh: LongInt;
+
+  function Try_(Key: LongInt): Boolean;
+  begin
+    Result := KeyText(Layout, Key, Sh * modShift) = Ch;
+    if Result then
+    begin
+      S.Code := QCodeOf(Key);
+      S.Shift := Sh = 1;
+      S.Layout := Layout;
+    end;
+  end;
+
+var
+  Key: LongInt;
+begin
+  Result := True;
+  S.Shift := False;
+  S.Layout := -1;
+  if Ch = ' ' then S.Code := 'spc'
+  else if Ch = #10 then S.Code := 'ret'
+  else if Ch = #9 then S.Code := 'tab'
+  else
+  begin
+    for Pass := 0 to LayoutCount - 1 do
+    begin
+      Layout := (Preferred + Pass) mod LayoutCount;
+      for Sh := 0 to 1 do
+      begin
+        for Key := Ord('a') to Ord('z') do
+          if Try_(Key) then Exit;
+        for Key := Ord('0') to Ord('9') do
+          if Try_(Key) then Exit;
+        for Key := kMinus to kSlash do
+          if Try_(Key) then Exit;
+      end;
+    end;
+    Result := False;
+  end;
+end;
+
+{ Один символ UTF-8 з позиції P; P пересувається за нього. }
+function NextChar(const S: string; var P: Integer): string;
+var
+  N: Integer;
+begin
+  case Byte(S[P]) of
+    $C0..$DF: N := 2;
+    $E0..$EF: N := 3;
+    $F0..$F7: N := 4;
+  else
+    N := 1;
+  end;
+  Result := Copy(S, P, N);
+  Inc(P, N);
+end;
+
+{ Увесь текст у клавіші. Невідомий символ - помилка ще до першого натискання,
+  щоб у полі не лишалась половина рядка. }
+procedure PlanText(const Text: string; Start: LongInt; out Plan: array of TStroke;
+  out Count: Integer);
+var
+  P, Cur: Integer;
+  Ch: string;
+begin
+  P := 1;
+  Cur := Start;
+  Count := 0;
+  while P <= Length(Text) do
+  begin
+    Ch := NextChar(Text, P);
+    if Ch = #13 then
+      Continue;
+    if not FindStroke(Ch, Cur, Plan[Count]) then
+      raise Exception.Create('цей символ не набирається з клавіатури: ' + Ch);
+    if Plan[Count].Layout >= 0 then
+      Cur := Plan[Count].Layout;
+    Inc(Count);
+  end;
+end;
+
+const
+  MaxText = 500;
+
+procedure TypeText(const Text: string; Start: LongInt);
+var
+  Plan: array of TStroke;
+  Count, I: Integer;
+  Cur: LongInt;
+begin
+  if Length(Text) > MaxText * 4 then
+    raise Exception.Create('текст задовгий');
+  SetLength(Plan, Length(Text) + 1);
+  PlanText(Text, Start, Plan, Count);
+  Cur := Start;
+  for I := 0 to Count - 1 do
+  begin
+    if (Plan[I].Layout >= 0) and (Plan[I].Layout <> Cur) then
+    begin
+      Chord('alt+shift');
+      Cur := Plan[I].Layout;
+    end;
+    if Plan[I].Shift then
+      KeyEvent('shift', True);
+    KeyEvent(Plan[I].Code, True);
+    KeyEvent(Plan[I].Code, False);
+    if Plan[I].Shift then
+      KeyEvent('shift', False);
+  end;
+  if Cur <> Start then
+    Chord('alt+shift');                            { розкладка, якою була }
+end;
+
 function TextItem(const Text: string): TJSONObject;
 begin
   Result := TJSONObject.Create(['type', 'text', 'text', Text]);
 end;
 
+procedure AddScreen(Result: TJSONArray);
+var
+  Png: string;
+begin
+  Png := ScreenPng;
+  Result.Add(TJSONObject.Create(['type', 'image', 'data', Png,
+    'mimeType', 'image/png']));
+  Result.Add(TextItem(Format('екран %dx%d', [Width, Height])));
+end;
+
+{ Стіл обробляє введення не миттєво (під QEMU без прискорення - секунди), тож
+  після дії чекаємо, доки два знімки поспіль не збіжаться, але не вічно. }
+procedure AddSettledScreen(Result: TJSONArray);
+var
+  Before, Now_: string;
+  Tries: Integer;
+begin
+  Sleep(400);
+  Now_ := ScreenPng;
+  Tries := 0;
+  repeat
+    Before := Now_;
+    Sleep(500);
+    Now_ := ScreenPng;
+    Inc(Tries);
+  until (Now_ = Before) or (Tries >= 12);
+  Result.Add(TJSONObject.Create(['type', 'image', 'data', Now_,
+    'mimeType', 'image/png']));
+  Result.Add(TextItem(Format('екран %dx%d', [Width, Height])));
+end;
+
+procedure Pointer_(Args: TJSONObject);
+var
+  Action, Which: string;
+  X, Y, ToX, ToY, I: Integer;
+begin
+  Action := Args.Get('action', 'click');
+  Which := Args.Get('button', 'left');
+  if (Which <> 'left') and (Which <> 'right') then
+    raise Exception.Create('кнопка: left або right');
+  if (Action <> 'move') and (Action <> 'click') and (Action <> 'double') and
+     (Action <> 'drag') then
+    raise Exception.Create('дія: move, click, double або drag');
+  X := Args.Get('x', -1);
+  Y := Args.Get('y', -1);
+  MoveTo(X, Y);
+  if Action = 'drag' then
+  begin
+    ToX := Args.Get('to_x', -1);
+    ToY := Args.Get('to_y', -1);
+    if (ToX < 0) or (ToY < 0) or (ToX >= Width) or (ToY >= Height) then
+      raise Exception.Create('для drag потрібні to_x, to_y у межах екрана');
+    Button(Which, True);
+    try
+      for I := 1 to 4 do                           { щоб стіл побачив рух }
+        MoveTo(X + (ToX - X) * I div 4, Y + (ToY - Y) * I div 4);
+    finally
+      Button(Which, False);
+    end;
+  end
+  else if Action <> 'move' then
+  begin
+    Button(Which, True);
+    Button(Which, False);
+    if Action = 'double' then
+    begin
+      Button(Which, True);
+      Button(Which, False);
+    end;
+  end;
+end;
+
 function CallTool(const Name: string; Args: TJSONObject): TJSONArray;
 var
-  Action: string;
   Keys: TJSONArray;
   I: Integer;
-  Png: string;
+  Current: string;
 begin
   QmpOpen;
   Result := TJSONArray.Create;
   try
     if Name = 'screen.read' then
     begin
-      Png := ScreenPng;
-      Result.Add(TJSONObject.Create(['type', 'image', 'data', Png,
-        'mimeType', 'image/png']));
-      Result.Add(TextItem(Format('екран %dx%d', [Width, Height])));
-    end
-    else if Name = 'input.pointer' then
-    begin
-      Action := Args.Get('action', 'click');
-      if (Action <> 'move') and (Action <> 'click') and (Action <> 'double') then
-        raise Exception.Create('дія: move, click або double');
-      MoveTo(Args.Get('x', -1), Args.Get('y', -1));
-      if Action <> 'move' then
-      begin
-        Button(True);
-        Button(False);
-      end;
-      if Action = 'double' then
-      begin
-        Button(True);
-        Button(False);
-      end;
-      Result.Add(TextItem('гаразд'));
-    end
+      AddScreen(Result);
+      Exit;
+    end;
+    if Name = 'input.pointer' then
+      Pointer_(Args)
     else if Name = 'input.key' then
     begin
       Keys := Args.Get('keys', TJSONArray(nil));
@@ -235,10 +432,21 @@ begin
         raise Exception.Create('потрібен список keys');
       for I := 0 to Keys.Count - 1 do
         Chord(Keys.Strings[I]);
-      Result.Add(TextItem('гаразд'));
+    end
+    else if Name = 'input.text' then
+    begin
+      Current := Args.Get('layout', 'us');
+      if (Current <> 'us') and (Current <> 'uk') then
+        raise Exception.Create('layout: us або uk - розкладка Вишні зараз');
+      TypeText(Args.Get('text', ''), Ord(Current = 'uk'));
     end
     else
       raise Exception.Create('невідомий інструмент: ' + Name);
+    Result.Add(TextItem('гаразд'));
+    if Args.Get('screen', False) then
+    begin
+      AddSettledScreen(Result);
+    end;
   except
     Result.Free;
     raise;
@@ -246,16 +454,26 @@ begin
 end;
 
 const
+  ScreenProp =
+    '"screen":{"type":"boolean","description":"повернути знімок після дії"}';
   ToolList =
     '[{"name":"screen.read","description":"Знімок екрана Вишні (PNG)",' +
     '"inputSchema":{"type":"object","properties":{}}},' +
-    '{"name":"input.pointer","description":"Мишка в точках екрана: move, click, double",' +
+    '{"name":"input.pointer","description":"Мишка в точках екрана: move, ' +
+    'click, double, drag (з x,y до to_x,to_y)",' +
     '"inputSchema":{"type":"object","properties":{"action":{"type":"string",' +
-    '"enum":["move","click","double"]},"x":{"type":"integer"},"y":{"type":"integer"}},' +
+    '"enum":["move","click","double","drag"]},"button":{"type":"string",' +
+    '"enum":["left","right"]},"x":{"type":"integer"},"y":{"type":"integer"},' +
+    '"to_x":{"type":"integer"},"to_y":{"type":"integer"},' + ScreenProp + '},' +
     '"required":["x","y"]}},' +
     '{"name":"input.key","description":"Клавіші по черзі: ret, esc, down, a, ctrl+w",' +
     '"inputSchema":{"type":"object","properties":{"keys":{"type":"array",' +
-    '"items":{"type":"string"}}},"required":["keys"]}}]';
+    '"items":{"type":"string"}},' + ScreenProp + '},"required":["keys"]}},' +
+    '{"name":"input.text","description":"Набрати рядок клавішами (латиниця й ' +
+    'українська; Alt+Shift перемикає сервер і повертає назад)",' +
+    '"inputSchema":{"type":"object","properties":{"text":{"type":"string"},' +
+    '"layout":{"type":"string","enum":["us","uk"],"description":"розкладка ' +
+    'Вишні зараз, типово us"},' + ScreenProp + '},"required":["text"]}}]';
 
 procedure Reply(Id: TJSONData; const Field: string; Value: TJSONData);
 var
@@ -285,7 +503,7 @@ begin
   Params := Request.Get('params', TJSONObject(nil));
   if Method = 'initialize' then
     Reply(Id, 'result', GetJSON('{"protocolVersion":"2025-11-25",' +
-      '"capabilities":{"tools":{}},"serverInfo":{"name":"vyshnia-qemu","version":"0.1"}}'))
+      '"capabilities":{"tools":{}},"serverInfo":{"name":"vyshnia-qemu","version":"0.2"}}'))
   else if Method = 'ping' then
     Reply(Id, 'result', TJSONObject.Create)
   else if Method = 'tools/list' then
@@ -319,10 +537,70 @@ begin
     Reply(Id, 'error', TJSONObject.Create(['code', -32601, 'message', 'невідомий метод']));
 end;
 
+{ Без QEMU: кожен символ обох розкладок має знайтися клавішею, і ця клавіша
+  у вибраній розкладці мусить друкувати саме його. }
+procedure SelfTest;
+const
+  Sample = 'Привіт, Вишне! ҐґЄєІіЇї '' ~ Hello [x] {y} <z> 0123456789 №';
+var
+  Plan: array[0..199] of TStroke;
+  Count, P, I, Failed: Integer;
+  Ch: string;
+  S: TStroke;
+
+  procedure Check(Ok: Boolean; const What: string);
+  begin
+    if not Ok then
+    begin
+      Inc(Failed);
+      WriteLn('FAIL ', What);
+    end;
+  end;
+
+begin
+  Failed := 0;
+  P := 1;
+  while P <= Length(Sample) do
+  begin
+    Ch := NextChar(Sample, P);
+    if Ch = '№' then                                { такої клавіші немає }
+      Check(not FindStroke(Ch, LayoutUs, S), 'неіснуючий символ знайдено')
+    else
+      Check(FindStroke(Ch, LayoutUs, S), 'немає клавіші для ' + Ch);
+  end;
+
+  PlanText('аb', LayoutUs, Plan, Count);
+  Check((Count = 2) and (Plan[0].Code = 'f') and (Plan[0].Layout = LayoutUk),
+    '"а" - клавіша f в УКР');
+  Check((Plan[1].Code = 'b') and (Plan[1].Layout = LayoutUs), '"b" - у США');
+  PlanText('1.', LayoutUk, Plan, Count);
+  Check((Plan[0].Layout = LayoutUk) and (Plan[1].Layout = LayoutUk),
+    'спільні символи не перемикають розкладку');
+  PlanText('Є', LayoutUk, Plan, Count);
+  Check((Plan[0].Code = 'apostrophe') and Plan[0].Shift, '"Є" - Shift і апостроф');
+  I := 0;
+  try
+    PlanText('ab№', LayoutUs, Plan, Count);
+  except
+    on Exception do
+      I := 1;
+  end;
+  Check(I = 1, 'невідомий символ - помилка до набору');
+
+  if Failed > 0 then
+    Halt(1);
+  WriteLn('VYSHNIA_MCP_SELFTEST=PASS');
+end;
+
 var
   Line: string;
   Data: TJSONData;
 begin
+  if ParamStr(1) = '--selftest' then
+  begin
+    SelfTest;
+    Exit;
+  end;
   if ParamCount >= 1 then
     Port := StrToIntDef(ParamStr(1), Port);
   SetMultiByteConversionCodePage(CP_UTF8);

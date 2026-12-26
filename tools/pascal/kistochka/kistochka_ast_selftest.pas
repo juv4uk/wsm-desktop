@@ -47,6 +47,27 @@ begin
 end;
 
 
+{ Повертаємо різницю молодших 32 біт TSC за модулем 2^32. Окремий параметр
+  Finished робить межу переповнення детермінованою для самотесту. }
+function TicksSince(Started, Finished: LongWord): LongWord;
+var
+  Delta: Int64;
+begin
+  Delta := Int64(Finished) - Int64(Started);
+  if Delta < 0 then
+    Delta := Delta + $100000000;
+  Result := LongWord(Delta);
+end;
+
+procedure TestTicksSince;
+begin
+  Check('TSC: звичайний інтервал', TicksSince(100, 150) = 50);
+  Check('TSC: перехід через межу 32 біт', TicksSince($FFFFFFFE, 3) = 5);
+  Check('TSC: перехід із найбільшого значення в нуль',
+    TicksSince($FFFFFFFF, 0) = 1);
+  Check('TSC: нульовий інтервал', TicksSince(42, 42) = 0);
+end;
+
 function BenchmarkArena: LongInt;
 const
   ArenaNodes = 4096;
@@ -60,7 +81,7 @@ begin
   Started := Ticks;
   for I := 1 to InitIterations do
     AstInit(Arena, 0);
-  InitElapsed := Ticks - Started;
+  InitElapsed := TicksSince(Started, Ticks);
 
   AstInit(Arena, 0);
   for I := 1 to ArenaNodes do
@@ -73,7 +94,7 @@ begin
   for I := 1 to ValidateIterations do
     if not AstValidate(Arena) then
       Exit;
-  ValidateElapsed := Ticks - Started;
+  ValidateElapsed := TicksSince(Started, Ticks);
 
   WriteLn('AST_ARENA_BENCH init_iterations=', InitIterations,
     ' init_total_tsc=', InitElapsed,
@@ -698,6 +719,7 @@ begin
 end;
 
 begin
+  TestTicksSince;
   TestTreeAndSpans;
   TestSingleParent;
   TestCycles;

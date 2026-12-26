@@ -1,6 +1,5 @@
 #!/bin/sh
-# Байти, а не локаль: джерела й документи - KOI8-U, і grep у UTF-8
-# локалі вважав би їх двійковими (docs/encoding/KOI8U-MIGRATION-MAP.md).
+# Байти, а не локаль: збіги рахуються однаково на будь-якій машині.
 LC_ALL=C; export LC_ALL
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
 # Три мінімальні правки в сирцях IDE fp (packages/ide) для "Вишні" (#948, ADR 0012):

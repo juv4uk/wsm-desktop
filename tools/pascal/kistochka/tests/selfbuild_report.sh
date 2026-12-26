@@ -1,5 +1,5 @@
 #!/bin/sh
-# UTF-8, а не C: джерела вже UTF-8 (docs/encoding/KOI8U-MIGRATION-MAP.md),
+# UTF-8, а не C: джерела в UTF-8,
 # тож C-локаль більше не захищає grep, а навпаки ламає вивід програм:
 # cwstring під LC_ALL=C транслітерує кирилицю в латинку, і grep не знаходить
 # українського тексту в діагностиці.
@@ -66,13 +66,6 @@ for module in kistochka.lpr kistochka_selftest.pas kistochka_resolver_selftest.p
     exit 1
   fi
 done
-# kistochka_koi8u_literals.pas більше не тягне SysUtils/Classes: файли й
-# каталоги читаються сисколами, тож модуль мусить збиратися.
-if ! grep -Fq 'codegen PASS    kistochka_koi8u_literals.pas' "$log"; then
-  echo "FAIL: звіт не зібрав kistochka_koi8u_literals.pas"
-  cat "$log"
-  exit 1
-fi
 # kistochka_kernel_report.pas більше не тягне ні SysUtils, ні cwstring: файли
 # читає open(2)/read(0)/close(3), каталог - getdents64(217), середовище -
 # /proc/self/environ, кириличні підписи - UTF-8 байтами літералів. Це

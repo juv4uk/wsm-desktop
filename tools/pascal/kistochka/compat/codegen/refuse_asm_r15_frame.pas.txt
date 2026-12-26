@@ -1,0 +1,18 @@
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
+{ Запис у r15 (база глобальних) у вбудованому asm усередині звичайної
+  підпрограми лишається відмовою: після asm генератор ще звертається до
+  глобальних через [r15 + зсув]. Дозволено лише в суцільному asm-тілі
+  (assembler; nostackframe), де генератор довкола тіла нічого не пише, крім
+  ret, - дзеркало kernel/src/wsm.vmx.pas RunGuest/GuestCode, фікстура
+  kernel_asm_r15_write. }
+{$asmmode intel}
+program RefuseAsmR15Frame;
+procedure Smash;
+begin
+  asm
+    mov r15, rax
+  end;
+end;
+begin
+  Smash;
+end.

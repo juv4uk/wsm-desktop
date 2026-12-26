@@ -43,6 +43,7 @@ type
     IoApicAddress: QWord;
     HpetAddress: QWord;
     McfgBase: QWord;
+    DmarAddress: QWord;      { таблиця IOMMU; 0, коли нема }
     Power: TWsmAcpiPowerInfo;
   end;
 
@@ -431,6 +432,7 @@ begin
   Summary.IoApicAddress := 0;
   Summary.HpetAddress := 0;
   Summary.McfgBase := 0;
+  Summary.DmarAddress := 0;
   Summary.Power := Default(TWsmAcpiPowerInfo);
   FadtSeen := False;
   PowerAmbiguous := False;
@@ -505,6 +507,8 @@ begin
       if TableLength >= 60 then
         Summary.McfgBase := ReadU64(T + 44);
     end
+    else if Signature(T, 'D', 'M', 'A', 'R') then
+      Summary.DmarAddress := Phys
     else if Signature(T, 'F', 'A', 'C', 'P') then
     begin
       if FadtSeen then

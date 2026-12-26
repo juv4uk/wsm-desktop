@@ -9,7 +9,6 @@
 #   1. бере `bazar` і `fpc-3.3.1.nar.xz` з пінованого релізу (або з кешу);
 #   2. звіряє обидва файли з scripts/fpc-package.sha256;
 #   3. ставить пакет через scripts/install-fpc-package.sh у локальний store;
-#   4. готує карту CP21866 через scripts/prepare-fpc-koi8u-codepage.sh;
 #   5. пише <work-dir>/env.sh і обгортку <work-dir>/bin/fpc.
 #
 # Мережа: потрібні рівно два хости - github.com (артефакти релізу) і
@@ -74,10 +73,8 @@ repo=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd -P) \
   || fail 2 "не вдалося визначити корінь репозиторію"
 manifest=$repo/scripts/fpc-package.sha256
 installer=$repo/scripts/install-fpc-package.sh
-codepage=$repo/scripts/prepare-fpc-koi8u-codepage.sh
 [ -f "$manifest" ] || fail 4 "немає маніфесту хешів: $manifest"
 [ -x "$installer" ] || fail 4 "немає встановлювача: $installer"
-[ -x "$codepage" ] || fail 4 "немає підготовки карти CP21866: $codepage"
 
 need() {
   command -v "$1" >/dev/null 2>&1 || fail 3 "немає "$1" - $2"
@@ -166,20 +163,16 @@ version=$("$FPC_PREFIX/bin/fpc" -iV) || fail 6 "не вдалося запуст
 [ "$version" = "$expected_version" ] \
   || fail 6 "очікували FPC $expected_version, маємо $version"
 
-say "готую карту CP21866 (джерело: raw.githubusercontent.com)"
-"$codepage" "$FPC_PREFIX" \
-  || fail 7 "prepare-fpc-koi8u-codepage.sh не пройшов: перевірте доступ до raw.githubusercontent.com і наявність libc6-dev (без нього лінкування падає на -lc/-ldl)"
-
 bin=$work_dir/bin
 mkdir -p "$bin" 2>/dev/null || fail 8 "не вдалося створити $bin"
-ln -sf "$FPC_PREFIX/bin/fpc-koi8u" "$bin/fpc" || fail 8 "не вдалося створити $bin/fpc"
+ln -sf "$FPC_PREFIX/bin/fpc" "$bin/fpc" || fail 8 "не вдалося створити $bin/fpc"
 
 env_sh=$work_dir/env.sh
 cat > "$env_sh" <<ENV
 # Згенеровано scripts/bootstrap-local-fpc.sh - не редагувати вручну.
 export PPC_CONFIG_PATH='$PPC_CONFIG_PATH'
 export PPC_EXEC_PATH='$PPC_EXEC_PATH'
-export FPC_KOI8U_REAL='$FPC_PREFIX/bin/fpc'
+export FPC_PREFIX='$FPC_PREFIX'
 export PATH='$bin':\$PATH
 ENV
 
@@ -193,8 +186,7 @@ cat >&2 <<NEXT
   . $env_sh
   cd tools/pascal && fpc -Mobjfpc -Sh -o/tmp/wsm-hwcheck wsm_hwcheck.pas && /tmp/wsm-hwcheck
 
-Обгортка $bin/fpc додає -Fm21866, тому джерела островів із {$CODEPAGE 21866}
-компілюються без окремих прапорців (решта дерева - UTF-8). Ціль збірки - лише x86_64-linux: у пакеті немає
+Ціль збірки - лише x86_64-linux: у пакеті немає
 ppcrossx64 (embedded UEFI kernel) і ppcrosswasm32 (WASI), і немає
 qemu-system/OVMF, тому QEMU-приймальня лишається поза цим скриптом.
 Документація: docs/FPC-ONLY-BUILD.md, розділ "Локальна збірка без мережі".

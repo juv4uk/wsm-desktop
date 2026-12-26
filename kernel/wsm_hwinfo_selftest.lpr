@@ -6,7 +6,7 @@ program wsm_hwinfo_selftest;
 
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF}
-  wsm_hwinfo;
+  wsm_smbios, wsm_hwinfo;
 
 var
   Checks, Failures: LongInt;
@@ -119,6 +119,41 @@ begin
   Eq('no memory', LineOf(I, 2), 'Пам''ять: невідомо');
   Eq('no screen', LineOf(I, 3), 'Екран: невідомо');
   Eq('truncated list is said', LineOf(I, 4), 'Пристроїв PCI: 80, показано 0');
+
+  { Плата, BIOS і модулі з SMBIOS стають рядками між процесором і пристроями. }
+  I.Smbios.BoardMaker := 'Gigabyte Technology Co., Ltd.';
+  I.Smbios.BoardProduct := 'H170-Gaming 3';
+  I.Smbios.SystemProduct := 'other';
+  I.Smbios.BiosVendor := 'American Megatrends Inc.';
+  I.Smbios.BiosVersion := 'F22e';
+  I.Smbios.BiosDate := '03/09/2018';
+  I.Smbios.Slots := 4;
+  I.Smbios.ModuleCount := 2;
+  I.Smbios.Modules[0].Slot := 'ChannelA-DIMM0';
+  I.Smbios.Modules[0].SizeMiB := 8192;
+  I.Smbios.Modules[0].Kind := $1A;
+  I.Smbios.Modules[0].SpeedMT := 2133;
+  I.Smbios.Modules[0].Maker := '859B';
+  I.Smbios.Modules[0].Part := 'CT8G4DFS8213.C8FBD1';
+  I.Smbios.Modules[1].SizeMiB := 0;
+  I.PciStored := 1;
+  I.PciTotal := 1;
+  Eq('board line', LineOf(I, 2), 'Плата: Gigabyte Technology Co., Ltd. H170-Gaming 3');
+  Eq('bios line', LineOf(I, 3), 'BIOS: American Megatrends Inc. F22e, 09.03.2018');
+  Eq('memory before modules', LineOf(I, 4), 'Пам''ять: невідомо');
+  Eq('module count', LineOf(I, 5), 'Модулів пам''яті: 2, гнізд 4');
+  Eq('module', LineOf(I, 6), 'ChannelA-DIMM0: 8 ГіБ DDR4 2133 МТ/с');
+  Eq('module maker', LineOf(I, 7), '  Crucial CT8G4DFS8213.C8FBD1');
+  Eq('module with nothing known', LineOf(I, 8), 'модуль: розмір невідомий');
+  Eq('screen after modules', LineOf(I, 9), 'Екран: невідомо');
+  Eq('count after modules', LineOf(I, 10), 'Пристроїв PCI: 1');
+  Eq('device after head', LineOf(I, 11), '00:00.0 міст процесора: Intel 191f');
+  Eq('past end with smbios', LineOf(I, 12), '<немає>');
+  Eq('unknown maker code stays', WsmHwMemoryMaker('1234'), '1234');
+  { Без назви плати показується назва комп'ютера. }
+  I.Smbios.BoardMaker := '';
+  I.Smbios.BoardProduct := '';
+  Eq('system when no board', LineOf(I, 2), 'Комп''ютер: other');
 
   { Хук читає глобальний знімок. }
   WsmHwInfo := I;

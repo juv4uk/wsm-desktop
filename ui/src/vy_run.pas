@@ -23,7 +23,7 @@ var
 implementation
 
 uses
-  SysUtils, vy_region, vy_frame, vy_fb, vy_input, vy_wm, vy_scene, vy_events, vy_cmd, vy_core, vy_app, vy_editor, vy_packages, vy_fm,
+  SysUtils, vy_region, vy_frame, vy_fb, vy_input, vy_wm, vy_wm_settings, vy_idle, vy_scene, vy_events, vy_cmd, vy_core, vy_app, vy_editor, vy_packages, vy_fm,
   vy_cells, vy_proto, vy_proc, vy_screen, vy_settings, vy_clock, vy_galaxy, vy_seed, vy_icons, vy_frametime, vy_install_app, vy_easter, vy_theme, vy_realfs, vy_x11, vy_agent_host;
 
 const
@@ -57,6 +57,9 @@ var
   Prev: TScreenCfg;
   ConfOn: Boolean;
   SetPath, SetErr: string;
+  Idle: TIdle;
+  IdleSaved: LongInt;
+  PointerWas: Boolean;
   Prefs: TPrefs;
   Clicks: TClickTracker;
   ClockCheck: QWord;
@@ -228,7 +231,10 @@ var
   procedure Present;
   begin
     FrameClone(F, Tmp);
-    DrawCursor(Tmp, FX, FY);
+    if Idle.Blank then
+      FillRect(Tmp, 0, 0, Wm.ScreenW, Wm.ScreenH, PatBlack)
+    else if not Idle.PointerHidden then
+      DrawCursor(Tmp, FX, FY);
     if UseX11 then
       X11Show(X11, Tmp)
     else
@@ -306,6 +312,7 @@ begin
   PrefsCollect(Prefs);
   SetErr := SettingsLoad(SetPath, Prefs);
   PrefsApply(Prefs);
+  IdleSaved := IdleMinutes;
   if ThemeError <> '' then
     WriteLn('тема не застосована (діє "Вишня"): ', ThemeError);
   Wm.BgMode := BgMode;
@@ -401,6 +408,7 @@ begin
   ToFrame(Inp.PX, Inp.PY);
   Present;
   LpDown := False; LpX := 0; LpY := 0; LpAt := 0;
+  IdleStart(Idle, FtNowUs);
   while True do
   begin
     if UseX11 then
@@ -446,6 +454,7 @@ begin
           FX := Ev1.X;
           FY := Ev1.Y;
         end;
+        IdleEvent(Idle, Ev1.Kind, FtNowUs);   { агент будить, але його дія проходить }
         QueuePush(Q, Ev1);
       end;
       if AgentApply(Wm, Damage) then
@@ -458,6 +467,15 @@ begin
     end;
     while QueuePop(Q, Ev1) do
     begin
+      PointerWas := Idle.PointerHidden;
+      { перша дія на згаслому екрані лише будить }
+      if IdleEvent(Idle, Ev1.Kind, FtNowUs) then
+      begin
+        Dirty := True;
+        Continue;
+      end;
+      if PointerWas <> Idle.PointerHidden then
+        Dirty := True;
       JrWrite(Ev1);
       EvA := Ev1;
       if EvA.Kind = evMouseDouble then
@@ -709,6 +727,16 @@ begin
     begin
       FtRecord(FtNowUs - FrameT0);        { малювання разом з виведенням (ADR 0023) }
       Painted := False;
+    end;
+    if not ConfOn and IdleTick(Idle, FtNowUs) then
+      Present;
+    if IdleSaved <> IdleMinutes then
+    begin
+      IdleSaved := IdleMinutes;
+      PrefsCollect(Prefs);
+      SetErr := SettingsSave(SetPath, Prefs);
+      if SetErr <> '' then
+        WriteLn('налаштування не збережено: ', SetErr);
     end;
     if Wm.QuitRequested then
       Break;
