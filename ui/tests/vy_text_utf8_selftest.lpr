@@ -9,7 +9,7 @@
 
 program vy_text_utf8_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF}
@@ -19,7 +19,7 @@ var
   Failures: LongInt = 0;
   Checks: LongInt = 0;
 
-procedure Check(const Name: string; Ok: Boolean; const Detail: string = '');
+procedure Check(const Name: string; Ok: Boolean; const Detail: string);
 begin
   Inc(Checks);
   if Ok then
@@ -66,9 +66,9 @@ begin
 
   WriteLn('== Короткий рядок не чіпається ==');
 
-  Check('порожній', Utf8SafeTruncate('', 10) = '');
-  Check('коротший за межу', Utf8SafeTruncate('аб', 10) = 'аб');
-  Check('рівно по межі', Utf8SafeTruncate('аб', 4) = 'аб');
+  Check('порожній', Utf8SafeTruncate('', 10) = '', '');
+  Check('коротший за межу', Utf8SafeTruncate('аб', 10) = 'аб', '');
+  Check('рівно по межі', Utf8SafeTruncate('аб', 4) = 'аб', '');
 
   WriteLn('== Кирилиця (один байт KOI8-U) ==');
 
@@ -76,7 +76,7 @@ begin
     літера - два байти, тому межа, що припадає на середину символа,
     відступає ліворуч. Очікування нижче - для UTF-8, не для KOI8-U. }
   S := 'абвгд';  { 10 байтів }
-  Check('межа 10 - усе', Utf8SafeTruncate(S, 10) = S);
+  Check('межа 10 - усе', Utf8SafeTruncate(S, 10) = S, '');
   Check('межа 9 - не рве символ, чотири літери',
     Utf8SafeTruncate(S, 9) = 'абвг', Utf8SafeTruncate(S, 9));
   Check('межа 8 - чотири літери', Utf8SafeTruncate(S, 8) = 'абвг',
@@ -85,7 +85,7 @@ begin
     Utf8SafeTruncate(S, 5) = 'аб', Utf8SafeTruncate(S, 5));
   Check('межа 1 - жодної цілої літери', Utf8SafeTruncate(S, 1) = '',
     '"' + Utf8SafeTruncate(S, 1) + '"');
-  Check('межа 0 - нічого', Utf8SafeTruncate(S, 0) = '');
+  Check('межа 0 - нічого', Utf8SafeTruncate(S, 0) = '', '');
 
   WriteLn('== Результат завжди префікс тієї самої довжини ==');
 
@@ -104,7 +104,7 @@ begin
       Break;
     end;
   end;
-  Check('усі межі від 0 до довжини дають префікс не довший за межу', True);
+  Check('усі межі від 0 до довжини дають префікс не довший за межу', True, '');
 
 
   WriteLn('== Зіпсований вхід ==');
@@ -112,23 +112,23 @@ begin
   { Обірвана послідовність: стартовий байт двобaйтового символа
     без продовження. }
   S := #$D0;
-  Check('обірваний стартовий байт не валить', True);
-  Check('обірваний не довший за межу', Length(Utf8SafeTruncate(S, 1)) <= 1);
+  Check('обірваний стартовий байт не валить', True, '');
+  Check('обірваний не довший за межу', Length(Utf8SafeTruncate(S, 1)) <= 1, '');
   Check('обірваний з межею 5 не довший за рядок',
     Length(Utf8SafeTruncate(S, 5)) = 1,
     Format('%d', [Length(Utf8SafeTruncate(S, 5))]));
 
   { Самотній байт-продовження без старту. }
   S := #$80#$80#$80;
-  Check('самотні продовження не валять', True);
+  Check('самотні продовження не валять', True, '');
   Check('самотні продовження не довші за межу',
-    Length(Utf8SafeTruncate(S, 2)) <= 2);
+    Length(Utf8SafeTruncate(S, 2)) <= 2, '');
 
   { Порожній стартовий байт 4-байтової послідовності. }
   S := #$F0 + 'ab';
-  Check('обірваний 4-байтовий старт не валить', True);
+  Check('обірваний 4-байтовий старт не валить', True, '');
   Check('обірваний 4-байтовий не довший за рядок',
-    Length(Utf8SafeTruncate(S, 10)) = 3);
+    Length(Utf8SafeTruncate(S, 10)) = 3, '');
 
   WriteLn('== Мішаний текст ==');
 
@@ -139,7 +139,7 @@ begin
       Check(Format('мішаний, межа %d', [N]), False, 'обірвано');
       Break;
     end;
-  Check('мішаний текст обрізається безпечно', True);
+  Check('мішаний текст обрізається безпечно', True, '');
 
   WriteLn;
   WriteLn(Format('Перевірок: %d, провалів: %d', [Checks, Failures]));

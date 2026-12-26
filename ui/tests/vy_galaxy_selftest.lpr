@@ -18,7 +18,7 @@
 
 program vy_galaxy_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 
 uses
   {$ifdef unix}cwstring,{$endif}
@@ -28,7 +28,7 @@ var
   Failures: LongInt = 0;
   Checks: LongInt = 0;
 
-procedure Check(const Name: string; Ok: Boolean; const Detail: string = '');
+procedure Check(const Name: string; Ok: Boolean; const Detail: string);
 begin
   Inc(Checks);
   if Ok then
@@ -44,15 +44,15 @@ procedure TestBgApply;
 var
   Mode, Bad: LongInt;
 begin
-  Check('режим 0 приймається', BgApply(0, False));
+  Check('режим 0 приймається', BgApply(0, False), '');
   Check('після режиму 0 BgMode = 0', BgMode = 0, IntToStr(BgMode));
-  Check('прапорець негативу скидається', not BgNegative);
+  Check('прапорець негативу скидається', not BgNegative, '');
 
-  Check('останній режим приймається', BgApply(BgModeCount - 1, True));
-  Check('прапорець негативу ставиться', BgNegative);
+  Check('останній режим приймається', BgApply(BgModeCount - 1, True), '');
+  Check('прапорець негативу ставиться', BgNegative, '');
 
-  Check('від''ємний режим відхиляється', not BgApply(-1, False));
-  Check('режим за межею відхиляється', not BgApply(BgModeCount, False));
+  Check('від''ємний режим відхиляється', not BgApply(-1, False), '');
+  Check('режим за межею відхиляється', not BgApply(BgModeCount, False), '');
   Check('стан не зіпсовано після відмови',
     (BgMode = BgModeCount - 1) and BgNegative,
     Format('%d / %s', [BgMode, BoolToStr(BgNegative, True)]));
@@ -70,11 +70,11 @@ var
   V, Prev: Double;
   Bad: LongInt;
 begin
-  Check('туман при Z=0 дорівнює 0', GalaxyFog(0) = 0.0);
-  Check('туман при Z=6 дорівнює 0', GalaxyFog(6) = 0.0);
-  Check('туман при Z=16 дорівнює 1', GalaxyFog(16) = 1.0);
-  Check('туман при Z=21 дорівнює 1', GalaxyFog(21) = 1.0);
-  Check('туман при Z=-5 не від''ємний', GalaxyFog(-5) >= 0.0);
+  Check('туман при Z=0 дорівнює 0', GalaxyFog(0) = 0.0, '');
+  Check('туман при Z=6 дорівнює 0', GalaxyFog(6) = 0.0, '');
+  Check('туман при Z=16 дорівнює 1', GalaxyFog(16) = 1.0, '');
+  Check('туман при Z=21 дорівнює 1', GalaxyFog(21) = 1.0, '');
+  Check('туман при Z=-5 не від''ємний', GalaxyFog(-5) >= 0.0, '');
 
   Bad := 0;
   Prev := GalaxyFog(0);
@@ -122,7 +122,7 @@ begin
     Format('%.4f проти %.4f', [Center, Far]));
   Check('центр додатний', Center > 0.0, Format('%.4f', [Center]));
   Check('далечінь майже темна', Far < 0.05, Format('%.4f', [Far]));
-  Check('яскравість детермінована', GalaxyLum(3.5, -7.25) = GalaxyLum(3.5, -7.25));
+  Check('яскравість детермінована', GalaxyLum(3.5, -7.25) = GalaxyLum(3.5, -7.25), '');
 end;
 
 procedure TestLitAt;

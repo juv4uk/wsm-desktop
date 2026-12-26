@@ -19,7 +19,7 @@
 
 program vy_ornament_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 
 uses
   {$ifdef unix}cwstring,{$endif}
@@ -29,7 +29,7 @@ var
   Failures: LongInt = 0;
   Checks: LongInt = 0;
 
-procedure Check(const Name: string; Ok: Boolean; const Detail: string = '');
+procedure Check(const Name: string; Ok: Boolean; const Detail: string);
 begin
   Inc(Checks);
   if Ok then
@@ -62,11 +62,11 @@ var
   Side: LongInt;
 begin
   Side := OrnamentSide;
-  Check('ліворуч поза межами - білий', OrnamentTritAt(-1, 0) = OrnWhite);
-  Check('вгорі поза межами - білий', OrnamentTritAt(0, -1) = OrnWhite);
-  Check('праворуч поза межами - білий', OrnamentTritAt(Side, 0) = OrnWhite);
-  Check('внизу поза межами - білий', OrnamentTritAt(0, Side) = OrnWhite);
-  Check('далеко поза межами - білий', OrnamentTritAt(100000, 100000) = OrnWhite);
+  Check('ліворуч поза межами - білий', OrnamentTritAt(-1, 0) = OrnWhite, '');
+  Check('вгорі поза межами - білий', OrnamentTritAt(0, -1) = OrnWhite, '');
+  Check('праворуч поза межами - білий', OrnamentTritAt(Side, 0) = OrnWhite, '');
+  Check('внизу поза межами - білий', OrnamentTritAt(0, Side) = OrnWhite, '');
+  Check('далеко поза межами - білий', OrnamentTritAt(100000, 100000) = OrnWhite, '');
 end;
 
 procedure TestTritRange;

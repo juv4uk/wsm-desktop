@@ -5,7 +5,7 @@
 
 program vy_cells_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF}
@@ -15,7 +15,7 @@ var
   Failures: LongInt = 0;
   Checks: LongInt = 0;
 
-procedure Check(const Name: string; Ok: Boolean; const Detail: string = '');
+procedure Check(const Name: string; Ok: Boolean; const Detail: string);
 begin
   Inc(Checks);
   if Ok then
@@ -36,11 +36,11 @@ begin
     IntToStr(G.Cols) + 'x' + IntToStr(G.Rows));
 
   GridPut(G, 3, 2, Ord('X'), 0);
-  Check('символ покладено', G.Cell[2 * GridColsMax + 3].Ch = Ord('X'));
+  Check('символ покладено', G.Cell[2 * GridColsMax + 3].Ch = Ord('X'), '');
 
   GridClear(G);
-  Check('очищення ставить пропуск', G.Cell[2 * GridColsMax + 3].Ch = 32);
-  Check('очищення скидає атрибут', G.Cell[2 * GridColsMax + 3].Attr = 0);
+  Check('очищення ставить пропуск', G.Cell[2 * GridColsMax + 3].Ch = 32, '');
+  Check('очищення скидає атрибут', G.Cell[2 * GridColsMax + 3].Attr = 0, '');
 end;
 
 procedure TestOutOfBounds;
@@ -54,22 +54,22 @@ begin
 
   { Хибні входи не мають нічого псувати. }
   GridPut(G, -1, 0, Ord('B'), 0);
-  Check('від''ємна колонка не пише', G.Cell[0].Ch = Before);
+  Check('від''ємна колонка не пише', G.Cell[0].Ch = Before, '');
 
   GridPut(G, 0, -1, Ord('B'), 0);
-  Check('від''ємний рядок не пише', G.Cell[0].Ch = Before);
+  Check('від''ємний рядок не пише', G.Cell[0].Ch = Before, '');
 
   GridPut(G, 10, 0, Ord('B'), 0);
-  Check('колонка за межею не пише', G.Cell[0].Ch = Before);
+  Check('колонка за межею не пише', G.Cell[0].Ch = Before, '');
 
   GridPut(G, 0, 5, Ord('B'), 0);
-  Check('рядок за межею не пише', G.Cell[0].Ch = Before);
+  Check('рядок за межею не пише', G.Cell[0].Ch = Before, '');
 
   { GridInit не робить сітку меншою за 1x1. }
   GridInit(G, 0, 0);
-  Check('нульові розміри піднімаються до 1x1', (G.Cols = 1) and (G.Rows = 1));
+  Check('нульові розміри піднімаються до 1x1', (G.Cols = 1) and (G.Rows = 1), '');
   GridPut(G, 1, 0, Ord('C'), 0);
-  Check('запис за межею сітки 1x1 не пише', G.Cell[1].Ch = 32);
+  Check('запис за межею сітки 1x1 не пише', G.Cell[1].Ch = 32, '');
 end;
 
 procedure TestGridText;
@@ -79,13 +79,13 @@ var
 begin
   GridInit(G, 20, 3);
   Last := GridText(G, 2, 1, 'abc', 0);
-  Check('текст кладе першу літеру', G.Cell[1 * GridColsMax + 2].Ch = Ord('a'));
-  Check('текст кладе останню літеру', G.Cell[1 * GridColsMax + 4].Ch = Ord('c'));
+  Check('текст кладе першу літеру', G.Cell[1 * GridColsMax + 2].Ch = Ord('a'), '');
+  Check('текст кладе останню літеру', G.Cell[1 * GridColsMax + 4].Ch = Ord('c'), '');
   Check('повертає колонку за останньою літерою', Last = 5, IntToStr(Last));
 
   { Порожній рядок не має нічого класти й не має рухати колонку. }
   Last := GridText(G, 7, 1, '', 0);
-  Check('порожній рядок не пише', G.Cell[1 * GridColsMax + 7].Ch = 32);
+  Check('порожній рядок не пише', G.Cell[1 * GridColsMax + 7].Ch = 32, '');
   Check('порожній рядок не рухає колонку', Last = 7, IntToStr(Last));
 end;
 
@@ -98,21 +98,21 @@ begin
   Check('висота в пікселях', GridPixelH(G) = 4 * CellH, IntToStr(GridPixelH(G)));
 
   GridInit(G, 0, 0);
-  Check('найменша сітка завширшки в одну клітинку', GridPixelW(G) = CellW);
-  Check('найменша сітка заввишки в одну клітинку', GridPixelH(G) = CellH);
+  Check('найменша сітка завширшки в одну клітинку', GridPixelW(G) = CellW, '');
+  Check('найменша сітка заввишки в одну клітинку', GridPixelH(G) = CellH, '');
 end;
 
 procedure TestCp437;
 begin
   Check('ASCII не змінюється', Cp437ToUnicode(Ord('A')) = Ord('A'),
     IntToStr(Cp437ToUnicode(Ord('A'))));
-  Check('керівний байт дає пропуск', Cp437ToUnicode(0) = 32);
+  Check('керівний байт дає пропуск', Cp437ToUnicode(0) = 32, '');
 
   { Горизонтальна риска CP437 0xC4 має стати Unicode 0x2500. }
   Check('0xC4 це горизонтальна риска', Cp437ToUnicode($C4) = $2500,
     IntToStr(Cp437ToUnicode($C4)));
-  Check('риска розпізнається як рамка', IsBoxChar(Cp437ToUnicode($C4)));
-  Check('літера не є рамкою', not IsBoxChar(Ord('A')));
+  Check('риска розпізнається як рамка', IsBoxChar(Cp437ToUnicode($C4)), '');
+  Check('літера не є рамкою', not IsBoxChar(Ord('A')), '');
 end;
 
 var

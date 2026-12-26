@@ -16,7 +16,7 @@
 
 program vy_out_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 
 uses
   {$ifdef unix}cwstring,{$endif} SysUtils, vy_frame, vy_out;
@@ -25,7 +25,7 @@ var
   Failures: LongInt = 0;
   Checks: LongInt = 0;
 
-procedure Check(const Name: string; Ok: Boolean; const Detail: string = '');
+procedure Check(const Name: string; Ok: Boolean; const Detail: string);
 begin
   Inc(Checks);
   if Ok then
@@ -48,7 +48,7 @@ var
   Size: LongInt;
 begin
   Result := '';
-  AssignFile(Handle, Path);
+  Assign(Handle, Path);
   {$I-}
   Reset(Handle, 1);
   {$I+}
@@ -60,14 +60,14 @@ begin
     SetLength(Result, Size);
     BlockRead(Handle, Result[1], Size);
   end;
-  CloseFile(Handle);
+  Close(Handle);
 end;
 
 procedure WriteAll(const Path: string; const Data: RawByteString);
 var
   Handle: File;
 begin
-  AssignFile(Handle, Path);
+  Assign(Handle, Path);
   {$I-}
   Rewrite(Handle, 1);
   {$I+}
@@ -75,7 +75,7 @@ begin
     Exit;
   if Length(Data) > 0 then
     BlockWrite(Handle, Data[1], Length(Data));
-  CloseFile(Handle);
+  Close(Handle);
 end;
 
 function BytesEqual(const A, B: RawByteString): Boolean;
@@ -101,7 +101,7 @@ begin
   FrameInit(F, 8, 4);
   Err := WritePbm(F, Path);
   Check('свіжий файл пишеться без помилки', Err = '', Err);
-  Check('файл створено', FileExists(Path));
+  Check('файл створено', FileExists(Path), '');
 
   Data := ReadAll(Path);
   Header := 'P4' + #10 + '8 4' + #10;

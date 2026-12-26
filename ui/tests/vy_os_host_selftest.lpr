@@ -9,7 +9,7 @@
 
 program vy_os_host_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF}
@@ -19,7 +19,7 @@ var
   Failures: LongInt = 0;
   Checks: LongInt = 0;
 
-procedure Check(const Name: string; Ok: Boolean; const Detail: string = '');
+procedure Check(const Name: string; Ok: Boolean; const Detail: string);
 begin
   Inc(Checks);
   if Ok then
@@ -34,7 +34,7 @@ end;
 procedure TestPlain;
 begin
   Check('текст без знаків', ImplFormat('abc', []) = 'abc', ImplFormat('abc', []));
-  Check('порожній формат', ImplFormat('', []) = '');
+  Check('порожній формат', ImplFormat('', []) = '', '');
   Check('кирилиця без змін', ImplFormat('Вікно', []) = 'Вікно',
     ImplFormat('Вікно', []));
 end;

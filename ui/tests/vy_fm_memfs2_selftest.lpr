@@ -9,7 +9,7 @@
 
 program vy_fm_memfs2_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF}
@@ -19,7 +19,7 @@ var
   Failures: LongInt = 0;
   Checks: LongInt = 0;
 
-procedure Check(const Name: string; Ok: Boolean; const Detail: string = '');
+procedure Check(const Name: string; Ok: Boolean; const Detail: string);
 begin
   Inc(Checks);
   if Ok then
@@ -53,8 +53,8 @@ begin
 
   Err := Fs.ReadHead('/a.txt', 1000, Text);
   Check('читання файла без помилки', Err = '', Err);
-  Check('вміст непорожній', Text <> '');
-  Check('вміст згадує ім''я', Pos('/a.txt', Text) > 0);
+  Check('вміст непорожній', Text <> '', '');
+  Check('вміст згадує ім''я', Pos('/a.txt', Text) > 0, '');
 
   Err := Fs.ReadHead('/a.txt', 5, Text);
   Check('обмеження довжини без помилки', Err = '', Err);
@@ -77,19 +77,19 @@ begin
   Fs := TMemFs.Create;
   Fs.AddFile('/a.txt', 10);
 
-  Check('перейменування працює', Fs.Move('/a.txt', '/b.txt'));
-  Check('старого імені немає', not Fs.Exists('/a.txt'));
-  Check('нове ім''я існує', Fs.Exists('/b.txt'));
+  Check('перейменування працює', Fs.Move('/a.txt', '/b.txt'), '');
+  Check('старого імені немає', not Fs.Exists('/a.txt'), '');
+  Check('нове ім''я існує', Fs.Exists('/b.txt'), '');
 
   Fs.AddFile('/c.txt', 10);
   Check('перейменування на зайняте ім''я відхиляється',
-    not Fs.Move('/b.txt', '/c.txt'));
-  Check('джерело лишилось', Fs.Exists('/b.txt'));
+    not Fs.Move('/b.txt', '/c.txt'), '');
+  Check('джерело лишилось', Fs.Exists('/b.txt'), '');
 
   Check('перейменування неіснуючого відхиляється',
-    not Fs.Move('/нема', '/x.txt'));
+    not Fs.Move('/нема', '/x.txt'), '');
   Check('перейменування в неіснуючу теку відхиляється',
-    not Fs.Move('/b.txt', '/нема/b.txt'));
+    not Fs.Move('/b.txt', '/нема/b.txt'), '');
 
   WriteLn('== Перейменування теки ==');
 
@@ -98,11 +98,11 @@ begin
   Fs.AddDir('/d');
   Fs.AddFile('/d/f.txt', 10);
 
-  Check('перейменування теки працює', Fs.Move('/d', '/e'));
-  Check('тека на новому місці', Fs.Exists('/e'));
+  Check('перейменування теки працює', Fs.Move('/d', '/e'), '');
+  Check('тека на новому місці', Fs.Exists('/e'), '');
 
   Fs.AddDir('/g');
-  Check('теку в саму себе відхилено', not Fs.Move('/g', '/g/g'));
+  Check('теку в саму себе відхилено', not Fs.Move('/g', '/g/g'), '');
 
   Fs.Free;
 

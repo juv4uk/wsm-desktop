@@ -10,7 +10,7 @@
 
 program wsm_install_steps_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF}
@@ -20,7 +20,7 @@ var
   Failures: LongInt = 0;
   Checks: LongInt = 0;
 
-procedure Check(const Name: string; Ok: Boolean; const Detail: string = '');
+procedure Check(const Name: string; Ok: Boolean; const Detail: string);
 begin
   Inc(Checks);
   if Ok then
@@ -35,14 +35,14 @@ end;
 procedure TestModeFor;
 begin
   Check('профіль із доказами дає повний режим',
-    ModeFor(True, True) = moFull);
+    ModeFor(True, True) = moFull, '');
   { Профіль без доказів - це попередній перегляд, а не відмова. }
   Check('профіль без доказів дає попередній перегляд',
-    ModeFor(True, False) = moPreview);
+    ModeFor(True, False) = moPreview, '');
   Check('без профілю, але з доказами - перегляд',
-    ModeFor(False, True) = moPreview);
+    ModeFor(False, True) = moPreview, '');
   Check('без профілю й без доказів - перегляд',
-    ModeFor(False, False) = moPreview);
+    ModeFor(False, False) = moPreview, '');
 end;
 
 procedure TestBuildModel;
@@ -63,7 +63,7 @@ begin
   for I := 0 to M.Count - 1 do
     if M.Steps[I].Number <> I then
       Ok := False;
-  Check('кроки пронумеровані від 0 без пропусків', Ok);
+  Check('кроки пронумеровані від 0 без пропусків', Ok, '');
 
   M := BuildModel(moFull);
   Check('повний режим має кроки', M.Count > 0, IntToStr(M.Count));
@@ -77,10 +77,10 @@ var
 begin
   M := BuildModel(moFull);
   { Неіснуючий крок і неіснуюча команда не мають падати. }
-  Check('хибний крок дає -1', FindCommand(M, -1, 'будь-що') = -1);
-  Check('крок за межею дає -1', FindCommand(M, StepMax + 5, 'будь-що') = -1);
+  Check('хибний крок дає -1', FindCommand(M, -1, 'будь-що') = -1, '');
+  Check('крок за межею дає -1', FindCommand(M, StepMax + 5, 'будь-що') = -1, '');
   Check('неіснуюча команда дає -1',
-    FindCommand(M, 0, 'такої-команди-немає') = -1);
+    FindCommand(M, 0, 'такої-команди-немає') = -1, '');
 end;
 
 procedure TestCanRunUnknown;
@@ -89,9 +89,9 @@ var
 begin
   M := BuildModel(moFull);
   Check('невідому команду не можна запустити',
-    not CanRun(M, 0, 'такої-команди-немає'));
+    not CanRun(M, 0, 'такої-команди-немає'), '');
   Check('хибний крок не можна запустити',
-    not CanRun(M, -1, 'будь-що'));
+    not CanRun(M, -1, 'будь-що'), '');
 end;
 
 procedure TestDestructiveOnlyInFull;
@@ -115,8 +115,8 @@ begin
     тому перевіряємо не їхню відсутність, а те, що повний режим
     додає кроки. }
   FullHasMore := F.Count >= P.Count;
-  Check('повний режим не втрачає кроків перегляду', FullHasMore);
-  Check('перегляд не порожній', PreviewRunnable or (P.Count > 0));
+  Check('повний режим не втрачає кроків перегляду', FullHasMore, '');
+  Check('перегляд не порожній', PreviewRunnable or (P.Count > 0), '');
 end;
 
 var

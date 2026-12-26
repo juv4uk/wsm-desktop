@@ -9,7 +9,7 @@
 
 program vy_frame_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF}
@@ -19,7 +19,7 @@ var
   Failures: LongInt = 0;
   Checks: LongInt = 0;
 
-procedure Check(const Name: string; Ok: Boolean; const Detail: string = '');
+procedure Check(const Name: string; Ok: Boolean; const Detail: string);
 begin
   Inc(Checks);
   if Ok then
@@ -106,39 +106,39 @@ begin
 
   FrameInit(F, 80, 30);
   FrameSet(F, 5, 7, True);
-  Check('запис і читання збігаються', FrameGet(F, 5, 7));
+  Check('запис і читання збігаються', FrameGet(F, 5, 7), '');
   FrameSet(F, 5, 7, False);
-  Check('запис чорного читається як чорне', not FrameGet(F, 5, 7));
+  Check('запис чорного читається як чорне', not FrameGet(F, 5, 7), '');
 
   WriteLn('== Межі ==');
 
   FrameInit(F, 80, 30);
-  Check('X за межею відхиляється', not FrameGet(F, 80, 0));
-  Check('Y за межею відхиляється', not FrameGet(F, 0, 30));
-  Check('від''ємний X відхиляється', not FrameGet(F, -1, 0));
-  Check('від''ємний Y відхиляється', not FrameGet(F, 0, -1));
+  Check('X за межею відхиляється', not FrameGet(F, 80, 0), '');
+  Check('Y за межею відхиляється', not FrameGet(F, 0, 30), '');
+  Check('від''ємний X відхиляється', not FrameGet(F, -1, 0), '');
+  Check('від''ємний Y відхиляється', not FrameGet(F, 0, -1), '');
   FrameSet(F, 79, 29, True);
-  Check('останній піксель доступний', FrameGet(F, 79, 29));
+  Check('останній піксель доступний', FrameGet(F, 79, 29), '');
 
   FrameSet(F, 80, 0, True);
   FrameSet(F, -1, 0, True);
   FrameSet(F, 0, 30, True);
-  Check('запис за межею не валить програму', True);
+  Check('запис за межею не валить програму', True, '');
 
   WriteLn('== Порожній кадр ==');
 
   FrameInit(F, 0, 0);
-  Check('нульовий кадр не валить програму', True);
-  Check('читання з нульового кадру відхиляється', not FrameGet(F, 0, 0));
+  Check('нульовий кадр не валить програму', True, '');
+  Check('читання з нульового кадру відхиляється', not FrameGet(F, 0, 0), '');
 
   WriteLn('== Клон ==');
 
   FrameInit(F, 20, 10);
   FrameSet(F, 3, 3, True);
   FrameClone(F, G);
-  Check('клон має ту саму ширину', FrameW(G) = 20);
-  Check('клон має ту саму висоту', FrameH(G) = 10);
-  Check('клон відтворює піксель', FrameGet(G, 3, 3));
+  Check('клон має ту саму ширину', FrameW(G) = 20, '');
+  Check('клон має ту саму висоту', FrameH(G) = 10, '');
+  Check('клон відтворює піксель', FrameGet(G, 3, 3), '');
 
   FrameSet(G, 3, 3, False);
   Check('зміна клона не зачепила оригінал', FrameGet(F, 3, 3),

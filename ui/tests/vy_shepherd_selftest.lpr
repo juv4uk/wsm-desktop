@@ -9,7 +9,7 @@
 
 program vy_shepherd_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF}
@@ -19,7 +19,7 @@ var
   Failures: LongInt = 0;
   Checks: LongInt = 0;
 
-procedure Check(const Name: string; Ok: Boolean; const Detail: string = '');
+procedure Check(const Name: string; Ok: Boolean; const Detail: string);
 begin
   Inc(Checks);
   if Ok then
@@ -48,20 +48,20 @@ begin
 
   WriteLn('== Дужковий баланс ==');
 
-  Check('порожні дужки збалансовані', SxBalanced('()'));
-  Check('одна пара з вмістом', SxBalanced('(a)'));
-  Check('вкладені збалансовані', SxBalanced('(a (b) c)'));
-  Check('глибоко вкладені', SxBalanced('(((a)))'));
-  Check('дві пари поспіль', SxBalanced('(a) (b)'));
+  Check('порожні дужки збалансовані', SxBalanced('()'), '');
+  Check('одна пара з вмістом', SxBalanced('(a)'), '');
+  Check('вкладені збалансовані', SxBalanced('(a (b) c)'), '');
+  Check('глибоко вкладені', SxBalanced('(((a)))'), '');
+  Check('дві пари поспіль', SxBalanced('(a) (b)'), '');
 
-  Check('відкрита дужка без пари', not SxBalanced('('));
-  Check('закрита дужка без пари', not SxBalanced(')'));
-  Check('бракує закривної', not SxBalanced('(a (b)'));
+  Check('відкрита дужка без пари', not SxBalanced('('), '');
+  Check('закрита дужка без пари', not SxBalanced(')'), '');
+  Check('бракує закривної', not SxBalanced('(a (b)'), '');
   { Зайва закривна завершує читання відповіді (чекати далі нема чого), а відхиляє її розбір. }
-  Check('зайва закривна завершує читання', SxBalanced('a) (b)'));
-  Check('бракує відкривної: розбір відхиляє', SxParse('a) (b)', T) <> '');
-  Check('зайва закривна: розбір відхиляє', SxParse('(a))', T) <> '');
-  Check('зайва відкривна', not SxBalanced('((a)'));
+  Check('зайва закривна завершує читання', SxBalanced('a) (b)'), '');
+  Check('бракує відкривної: розбір відхиляє', SxParse('a) (b)', T) <> '', '');
+  Check('зайва закривна: розбір відхиляє', SxParse('(a))', T) <> '', '');
+  Check('зайва відкривна', not SxBalanced('((a)'), '');
 
   WriteLn('== Розбір S-виразів ==');
 
@@ -78,13 +78,13 @@ begin
   Check('вкладена незакрита відхилена', Err <> '', 'помилки не було');
 
   Ok := (SxParse('()', T) = '');
-  Check('порожній список розбирається', Ok);
+  Check('порожній список розбирається', Ok, '');
 
   Ok := (SxParse('(a)', T) = '');
-  Check('список з елементом розбирається', Ok);
+  Check('список з елементом розбирається', Ok, '');
 
   Ok := (SxParse('(a (b) c)', T) = '');
-  Check('вкладений список розбирається', Ok);
+  Check('вкладений список розбирається', Ok, '');
 
   WriteLn;
   WriteLn(Format('Перевірок: %d, провалів: %d', [Checks, Failures]));

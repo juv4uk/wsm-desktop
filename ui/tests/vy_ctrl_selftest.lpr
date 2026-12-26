@@ -9,7 +9,7 @@
 
 program vy_ctrl_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF}
@@ -19,7 +19,7 @@ var
   Failures: LongInt = 0;
   Checks: LongInt = 0;
 
-procedure Check(const Name: string; Ok: Boolean; const Detail: string = '');
+procedure Check(const Name: string; Ok: Boolean; const Detail: string);
 begin
   Inc(Checks);
   if Ok then
@@ -43,7 +43,7 @@ var
 begin
   { Порожній діалог не має реагувати на клавіші. }
   DlgInit(D);
-  Check('порожній діалог ігнорує Tab', not DlgKey(D, kTab, 0));
+  Check('порожній діалог ігнорує Tab', not DlgKey(D, kTab, 0), '');
 
   DlgInit(D);
   B := DlgButton(D, 0, 0, 10, 'Гаразд', 7, True);
@@ -62,19 +62,19 @@ begin
 
   { Esc повертає команду скасування. }
   D.Result := -1;
-  Check('Esc приймається', DlgKey(D, kEsc, 0));
+  Check('Esc приймається', DlgKey(D, kEsc, 0), '');
   Check('Esc дає команду скасування', D.Result = 99, IntToStr(D.Result));
 
   { Без CancelCmd Esc нічого не робить. }
   D.CancelCmd := -1;
   D.Result := -1;
-  Check('Esc без CancelCmd відхиляється', not DlgKey(D, kEsc, 0));
+  Check('Esc без CancelCmd відхиляється', not DlgKey(D, kEsc, 0), '');
   Check('Esc без CancelCmd не змінює результат', D.Result = -1, IntToStr(D.Result));
 
   { Ctrl і Alt перехоплюються вище - діалог їх не бачить. }
   D.CancelCmd := 99;
-  Check('Ctrl+клавіша ігнорується', not DlgKey(D, kEsc, modCtrl));
-  Check('Alt+клавіша ігнорується', not DlgKey(D, kEsc, modAlt));
+  Check('Ctrl+клавіша ігнорується', not DlgKey(D, kEsc, modCtrl), '');
+  Check('Alt+клавіша ігнорується', not DlgKey(D, kEsc, modAlt), '');
 
   { Enter на кнопці у фокусі повертає її команду. }
   D.Focus := B;
@@ -86,9 +86,9 @@ begin
   D.Focus := C;
   D.Ctl[C].Checked := False;
   DlgKey(D, kSpace, 0);
-  Check('пробіл ставить прапорець', D.Ctl[C].Checked);
+  Check('пробіл ставить прапорець', D.Ctl[C].Checked, '');
   DlgKey(D, kSpace, 0);
-  Check('пробіл знімає прапорець', not D.Ctl[C].Checked);
+  Check('пробіл знімає прапорець', not D.Ctl[C].Checked, '');
 
   { Стрілки ходять по списку. }
   D.Focus := L;
@@ -115,12 +115,12 @@ begin
   DlgListAdd(D, L, 'перший');
   D.Result := -1;
   Check('подвійний клік поза списком нічого не робить',
-    not DlgDouble(D, 15, 25));
+    not DlgDouble(D, 15, 25), '');
   Check('і результат не змінює', D.Result = -1, IntToStr(D.Result));
 
   { Клік усередині списку активує кнопку за замовчуванням. }
   D.Result := -1;
-  Check('подвійний клік по списку прийнято', DlgDouble(D, 5, 2));
+  Check('подвійний клік по списку прийнято', DlgDouble(D, 5, 2), '');
   Check('результат - команда кнопки за замовчуванням', D.Result = 5,
     IntToStr(D.Result));
 
@@ -130,7 +130,7 @@ begin
   DlgListAdd(D, L, 'перший');
   DlgButton(D, 0, 20, 10, 'Гаразд', 5, False);
   D.Result := -1;
-  Check('без кнопки за замовчуванням - відмова', not DlgDouble(D, 5, 2));
+  Check('без кнопки за замовчуванням - відмова', not DlgDouble(D, 5, 2), '');
   Check('результат не змінився', D.Result = -1, IntToStr(D.Result));
 
   { Межа: правий край списку не входить у нього. }
@@ -138,8 +138,8 @@ begin
   L := DlgList(D, 0, 0, 20, 5);
   DlgListAdd(D, L, 'перший');
   DlgButton(D, 0, 20, 10, 'Гаразд', 5, True);
-  Check('клік на правому краї поза списком', not DlgDouble(D, 20, 2));
-  Check('клік на лівому краї входить', DlgDouble(D, 0, 2));
+  Check('клік на правому краї поза списком', not DlgDouble(D, 20, 2), '');
+  Check('клік на лівому краї входить', DlgDouble(D, 0, 2), '');
 end;
 
 procedure TestTakeResult;
@@ -153,10 +153,10 @@ begin
     другий виклик у Detail з'їв би значення ще до перевірки умови. }
   Got := DlgTakeResult(D);
   Check('перший виклик віддає результат', Got = 42, IntToStr(Got));
-  Check('другий виклик дає -1', DlgTakeResult(D) = -1);
+  Check('другий виклик дає -1', DlgTakeResult(D) = -1, '');
 
   D.Result := -1;
-  Check('порожній результат лишається -1', DlgTakeResult(D) = -1);
+  Check('порожній результат лишається -1', DlgTakeResult(D) = -1, '');
 
   D.Result := 0;
   Got := DlgTakeResult(D);
@@ -176,40 +176,40 @@ begin
   { До першого символу видимий фрагмент починається з початку рядка. }
   D.Ctl[Idx].Caret := 0;
   DlgFieldViewport(D.Ctl[Idx], FirstByte, ByteCount, CaretX);
-  Check('каретка на початку зберігає початок рядка', FirstByte = 1);
-  Check('каретка на початку має нульовий зсув', CaretX = 0);
+  Check('каретка на початку зберігає початок рядка', FirstByte = 1, '');
+  Check('каретка на початку має нульовий зсув', CaretX = 0, '');
   Check('видимий фрагмент не ширший за поле',
-    TextWidth(Copy(D.Ctl[Idx].Text, FirstByte, ByteCount)) <= MaxW);
+    TextWidth(Copy(D.Ctl[Idx].Text, FirstByte, ByteCount)) <= MaxW, '');
 
   { Каретка всередині видимого префікса не прилипає до правого краю. }
   D.Ctl[Idx].Caret := 2;
   DlgFieldViewport(D.Ctl[Idx], FirstByte, ByteCount, CaretX);
-  Check('рання каретка не зсуває лівий край', FirstByte = 1);
-  Check('рання каретка лишається лівіше правого краю', CaretX < MaxW);
+  Check('рання каретка не зсуває лівий край', FirstByte = 1, '');
+  Check('рання каретка лишається лівіше правого краю', CaretX < MaxW, '');
   Check('зсув каретки дорівнює ширині видимого префікса',
     CaretX = TextWidth(Copy(D.Ctl[Idx].Text, FirstByte,
-      D.Ctl[Idx].Caret - FirstByte + 1)));
+      D.Ctl[Idx].Caret - FirstByte + 1)), '');
 
   { Пізня каретка зсуває лівий край, але лишається у видимому фрагменті. }
   D.Ctl[Idx].Caret := 12;
   DlgFieldViewport(D.Ctl[Idx], FirstByte, ByteCount, CaretX);
-  Check('середня каретка прокручує лівий край', FirstByte > 1);
+  Check('середня каретка прокручує лівий край', FirstByte > 1, '');
   Check('середня каретка всередині видимого фрагмента',
     (FirstByte - 1 <= D.Ctl[Idx].Caret) and
-    (D.Ctl[Idx].Caret <= FirstByte + ByteCount - 1));
+    (D.Ctl[Idx].Caret <= FirstByte + ByteCount - 1), '');
   Check('зсув середньої каретки збігається з префіксом',
     CaretX = TextWidth(Copy(D.Ctl[Idx].Text, FirstByte,
-      D.Ctl[Idx].Caret - FirstByte + 1)));
+      D.Ctl[Idx].Caret - FirstByte + 1)), '');
   Check('середній фрагмент вміщається у поле',
-    TextWidth(Copy(D.Ctl[Idx].Text, FirstByte, ByteCount)) <= MaxW);
+    TextWidth(Copy(D.Ctl[Idx].Text, FirstByte, ByteCount)) <= MaxW, '');
 
   { Наприкінці рядка показується суфікс, а не початок без каретки. }
   D.Ctl[Idx].Caret := Length(D.Ctl[Idx].Text);
   DlgFieldViewport(D.Ctl[Idx], FirstByte, ByteCount, CaretX);
-  Check('кінцева каретка прокручує до суфікса', FirstByte > 1);
+  Check('кінцева каретка прокручує до суфікса', FirstByte > 1, '');
   Check('кінцевий байт лишається видимим',
-    FirstByte + ByteCount = Length(D.Ctl[Idx].Text) + 1);
-  Check('кінцева каретка вміщається у поле', CaretX <= MaxW);
+    FirstByte + ByteCount = Length(D.Ctl[Idx].Text) + 1, '');
+  Check('кінцева каретка вміщається у поле', CaretX <= MaxW, '');
 
   { Видимий UTF-8-фрагмент починається й закінчується на межах символів. }
   D.Ctl[Idx].Text := 'абвгдежзийклмнопр';
@@ -218,19 +218,19 @@ begin
   P := 1;
   while P < FirstByte do
     NextCodePoint(D.Ctl[Idx].Text, P);
-  Check('UTF-8-фрагмент починається на межі символу', P = FirstByte);
+  Check('UTF-8-фрагмент починається на межі символу', P = FirstByte, '');
   EndByte := FirstByte + ByteCount;
   while P < EndByte do
     NextCodePoint(D.Ctl[Idx].Text, P);
-  Check('UTF-8-фрагмент закінчується на межі символу', P = EndByte);
+  Check('UTF-8-фрагмент закінчується на межі символу', P = EndByte, '');
   Check('UTF-8-фрагмент вміщається у поле',
-    TextWidth(Copy(D.Ctl[Idx].Text, FirstByte, ByteCount)) <= MaxW);
+    TextWidth(Copy(D.Ctl[Idx].Text, FirstByte, ByteCount)) <= MaxW, '');
 
   { Реальне малювання ставить каретку за тією самою видимою координатою. }
   FrameInit(F, 32, 20);
   DlgPaint(F, 0, 0, D, True);
   Check('кадр містить каретку в координаті видимого фрагмента',
-    FrameGet(F, D.Ctl[Idx].X + 3 + CaretX, D.Ctl[Idx].Y + 2));
+    FrameGet(F, D.Ctl[Idx].X + 3 + CaretX, D.Ctl[Idx].Y + 2), '');
 end;
 
 procedure TestVisibleRows;
@@ -295,11 +295,11 @@ begin
   WriteLn('== Послідовність індексів ==');
 
   DlgInit(D);
-  Check('напис дає індекс 0', DlgLabel(D, 1, 1, 'Напис') = 0);
-  Check('кнопка дає індекс 1', DlgButton(D, 1, 2, 10, 'Гаразд', 1, True) = 1);
-  Check('прапорець дає індекс 2', DlgCheck(D, 1, 3, 'Обрано', False) = 2);
-  Check('поле дає індекс 3', DlgField(D, 1, 4, 12, 'текст') = 3);
-  Check('список дає індекс 4', DlgList(D, 1, 5, 12, 4) = 4);
+  Check('напис дає індекс 0', DlgLabel(D, 1, 1, 'Напис') = 0, '');
+  Check('кнопка дає індекс 1', DlgButton(D, 1, 2, 10, 'Гаразд', 1, True) = 1, '');
+  Check('прапорець дає індекс 2', DlgCheck(D, 1, 3, 'Обрано', False) = 2, '');
+  Check('поле дає індекс 3', DlgField(D, 1, 4, 12, 'текст') = 3, '');
+  Check('список дає індекс 4', DlgList(D, 1, 5, 12, 4) = 4, '');
   Check('лічильник дорівнює 5', D.Count = 5, Format('%d', [D.Count]));
 
   WriteLn('== Межа CtlMax ==');
@@ -313,27 +313,27 @@ begin
     Format('%d > %d', [Added, CtlMax]));
   Check('лічильник не перевищує CtlMax', D.Count <= CtlMax,
     Format('%d', [D.Count]));
-  Check('понад межу елемент не додається', DlgLabel(D, 0, 0, 'зайве') < 0);
+  Check('понад межу елемент не додається', DlgLabel(D, 0, 0, 'зайве') < 0, '');
 
   WriteLn('== Список ==');
 
   DlgInit(D);
   Idx := DlgList(D, 1, 1, 20, 5);
-  Check('список створено', Idx >= 0);
+  Check('список створено', Idx >= 0, '');
   DlgListAdd(D, Idx, 'перший');
   DlgListAdd(D, Idx, 'другий');
-  Check('додавання в список не валить програму', True);
+  Check('додавання в список не валить програму', True, '');
 
   DlgInit(D);
   Idx := DlgList(D, 1, 1, 20, 5);
   DlgListAdd(D, Idx, '');
-  Check('порожній елемент приймається', True);
+  Check('порожній елемент приймається', True, '');
 
   DlgInit(D);
   DlgListAdd(D, -1, 'хибний індекс');
-  Check('хибний індекс не валить програму', True);
+  Check('хибний індекс не валить програму', True, '');
   DlgListAdd(D, 999, 'хибний індекс');
-  Check('індекс поза межами не валить програму', True);
+  Check('індекс поза межами не валить програму', True, '');
 
   WriteLn;
   WriteLn(Format('Перевірок: %d, провалів: %d', [Checks, Failures]));

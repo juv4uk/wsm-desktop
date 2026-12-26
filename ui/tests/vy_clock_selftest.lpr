@@ -7,7 +7,7 @@
 
 program vy_clock_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF}
@@ -17,7 +17,7 @@ var
   Failures: LongInt = 0;
   Checks: LongInt = 0;
 
-procedure Check(const Name: string; Ok: Boolean; const Detail: string = '');
+procedure Check(const Name: string; Ok: Boolean; const Detail: string);
 begin
   Inc(Checks);
   if Ok then
@@ -75,21 +75,21 @@ begin
     ClockDateText(1, 1, 1));
   Check('високосні роки 2024 і 2000 приймаються',
     (ClockDateText(2024, 2, 29) = '2024-02-29') and
-    (ClockDateText(2000, 2, 29) = '2000-02-29'));
+    (ClockDateText(2000, 2, 29) = '2000-02-29'), '');
   Check('століття 1900 і 2100 не є високосними',
     (ClockDateText(1900, 2, 29) = '') and
-    (ClockDateText(2100, 2, 29) = ''));
+    (ClockDateText(2100, 2, 29) = ''), '');
   Check('невисокосний лютий не має 29-го дня',
-    ClockDateText(2026, 2, 29) = '');
+    ClockDateText(2026, 2, 29) = '', '');
   Check('день не може виходити за межі місяця',
     (ClockDateText(2026, 4, 31) = '') and
     (ClockDateText(2026, 1, 32) = '') and
-    (ClockDateText(2026, 2, 0) = ''));
+    (ClockDateText(2026, 2, 0) = ''), '');
   Check('неіснуючі рік і місяць відхиляються',
     (ClockDateText(0, 1, 1) = '') and
     (ClockDateText(10000, 1, 1) = '') and
     (ClockDateText(2026, 0, 1) = '') and
-    (ClockDateText(2026, 13, 1) = ''));
+    (ClockDateText(2026, 13, 1) = ''), '');
 end;
 
 procedure TestZone;
@@ -107,13 +107,13 @@ var
   Before: LongInt;
 begin
   Before := ClockFmt;
-  Check('вибір 24h приймається', ClockApply(clk24));
-  Check('вибір 12h приймається', ClockApply(clk12));
+  Check('вибір 24h приймається', ClockApply(clk24), '');
+  Check('вибір 12h приймається', ClockApply(clk12), '');
   Check('після вибору формат змінився', ClockFmt = clk12, IntToStr(ClockFmt));
   { Хибний номер не має змінювати поточний формат. }
-  Check('хибний формат відхиляється', not ClockApply(99));
+  Check('хибний формат відхиляється', not ClockApply(99), '');
   Check('хибний формат не змінив стан', ClockFmt = clk12, IntToStr(ClockFmt));
-  Check('вимкнення годинника приймається', ClockApply(clkOff));
+  Check('вимкнення годинника приймається', ClockApply(clkOff), '');
   ClockApply(Before);
 end;
 

@@ -11,7 +11,7 @@
 
 program vy_ppm_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 
 uses
   {$ifdef unix}cwstring,{$endif}
@@ -21,7 +21,7 @@ var
   Failures: LongInt = 0;
   Checks: LongInt = 0;
 
-procedure Check(const Name: string; Ok: Boolean; const Detail: string = '');
+procedure Check(const Name: string; Ok: Boolean; const Detail: string);
 begin
   Inc(Checks);
   if Ok then
@@ -134,11 +134,11 @@ begin
 
   Err := WritePpm(F, Path, Ink, Paper);
   Check('write succeeds', Err = '', Err);
-  Check('file exists after write', FileExists(Path));
+  Check('file exists after write', FileExists(Path), '');
 
   if FileExists(Path) then
   begin
-    AssignFile(H, Path);
+    Assign(H, Path);
     {$I-}
     Reset(H, 1);
     {$I+}
@@ -146,7 +146,7 @@ begin
     begin
       N := 0;
       BlockRead(H, Buf[0], 64, N);
-      CloseFile(H);
+      Close(H);
       Head := '';
       if N > 0 then
         SetLength(Head, N);
@@ -160,7 +160,7 @@ begin
         IntToStr(Length(Head)));
     end
     else
-      Check('file readable', False);
+      Check('file readable', False, '');
     DeleteFile(Path);
   end;
 end;
@@ -174,7 +174,7 @@ begin
   Path := IncludeTrailingPathDelimiter(GetTempDir) + 'vy_ppm_selftest_dup.ppm';
   if FileExists(Path) then
     DeleteFile(Path);
-  Check('empty path refused', WritePpm(F, '', Ink, Paper) <> '');
+  Check('empty path refused', WritePpm(F, '', Ink, Paper) <> '', '');
   Err := WritePpm(F, Path, Ink, Paper);
   Check('first write ok', Err = '', Err);
   Err := WritePpm(F, Path, Ink, Paper);

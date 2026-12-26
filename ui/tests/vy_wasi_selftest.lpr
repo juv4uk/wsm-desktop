@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 AHAPXICT }
 { Самотест хоста WASI P1 (vy_wasi) на модулях, зібраних вручну в байтах. }
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}
 program vy_wasi_selftest;
 
 uses
@@ -94,11 +94,8 @@ begin
   FileName := IncludeTrailingPathDelimiter(Root) + 'seek.txt';
   Contents := 'abcdef';
   Stream := TFileStream.Create(FileName, fmCreate);
-  try
-    Stream.WriteBuffer(Contents[1], Length(Contents));
-  finally
-    Stream.Free;
-  end;
+  Stream.WriteBuffer(Contents[1], Length(Contents));
+  Stream.Free;
 
   H := Default(TWasiHost);
   Check('fd_seek: хост видав теку', WasiHostGrantDir(H, Root));
@@ -189,11 +186,8 @@ begin
   FileName := IncludeTrailingPathDelimiter(Root) + 'stat.txt';
   Contents := 'abc';
   Stream := TFileStream.Create(FileName, fmCreate);
-  try
-    Stream.WriteBuffer(Contents[1], Length(Contents));
-  finally
-    Stream.Free;
-  end;
+  Stream.WriteBuffer(Contents[1], Length(Contents));
+  Stream.Free;
 
   H := Default(TWasiHost);
   H.Files.Root := Root;
