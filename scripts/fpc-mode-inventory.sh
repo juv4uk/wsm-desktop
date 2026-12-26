@@ -10,7 +10,12 @@
 set -eu
 LC_ALL=C
 export LC_ALL
-git ls-files -- '*.pas' '*.pp' '*.lpr' '*.dpr' '*.inc' | while IFS= read -r f; do
+
+files=$(mktemp)
+trap 'rm -f "$files"' EXIT HUP INT TERM
+git ls-files -- '*.pas' '*.pp' '*.lpr' '*.dpr' '*.inc' > "$files"
+
+while IFS= read -r f; do
   ext=${f##*.}
   kind=$(grep -m1 -iE '^[[:space:]]*(program|unit|library|package)[[:space:]]' "$f" 2>/dev/null \
     | sed -E 's/^[[:space:]]*([A-Za-z]+).*/\1/' | tr 'A-Z' 'a-z' || true)
@@ -35,4 +40,4 @@ git ls-files -- '*.pas' '*.pp' '*.lpr' '*.dpr' '*.inc' | while IFS= read -r f; d
       ;;
   esac
   printf '%s\t%s\t%s\t%s\t%s\n' "$f" "$ext" "$kind" "$mode" "$area"
-done
+done < "$files"
