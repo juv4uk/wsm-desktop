@@ -12,6 +12,10 @@ interface
 { Чи діє в позиції Position директива асемблера att (остання перед нею). }
 function AttModeAt(Source: PChar; Position: LongInt): Boolean;
 
+{ Скинути кеш останнього пошуку AttModeAt. Викликати, коли змінюється
+  джерело (новий модуль), щоб кеш не перейшов на чужий текст. }
+procedure AttResetCache;
+
 { Src починається зі слова asm. Повертає довжину Intel-тексту в Dst
   (asm .. end) або -1, коли блок поза профілем. }
 function AttToIntel(Src: PChar; SrcLength: LongInt; Dst: PChar;
@@ -27,7 +31,7 @@ type
   TWord = array[0..MaxWord] of Char;
   TOperand = array[0..MaxOperand] of Char;
 
-function Lower(C: Char): Char;
+function Lower(C: Char): Char; inline;
 begin
   if (C >= 'A') and (C <= 'Z') then
     Lower := Chr(Ord(C) + 32)
@@ -41,31 +45,92 @@ begin
     ((C >= '0') and (C <= '9')) or (C = '_');
 end;
 
+var
+  { Кеш останнього пошуку AttModeAt у межах одного джерела. Профіль
+    callgrind на повному прогоні wsm.kernel_irq: AttModeAt - 15 % усіх
+    інструкцій (58 викликів). Кожен виклик сканував текст назад до
+    початку файлу, тож 58 блоків asm давали 58 однакових проходів по
+    тих самих байтах. Тепер пам'ятаємо межу CachePosition (Position - 14)
+    і знайдену директиву CacheFound: наступний виклик із більшою позицією
+    догортає лише новий проміжок, а якщо там нічого немає - повертає той
+    самий CacheFound. Виклик із меншою позицією робить повний скан, як і
+    раніше. Відповідь та сама: CacheFound - це рівно остання директива
+    asmmode з початком <= CachePosition, або -1, якщо її немає. }
+  CacheSource: PChar = nil;
+  CachePosition: LongInt = -1;
+  CacheFound: LongInt = -1;
+
+procedure AttResetCache;
+begin
+  CacheSource := nil;
+  CachePosition := -1;
+  CacheFound := -1;
+end;
+
 function AttModeAt(Source: PChar; Position: LongInt): Boolean;
 var
-  I, K: LongInt;
+  I, K, T, LowerBound: LongInt;
   Mark: PChar;
-  Same: Boolean;
+  Same, FullScan: Boolean;
 begin
   AttModeAt := False;
   Mark := '{$asmmode ';
-  I := Position - 14;
-  while I >= 0 do
+  T := Position - 14;
+  if T < 0 then
+    Exit;
+  if Source <> CacheSource then
+  begin
+    CacheSource := Source;
+    CachePosition := -1;
+    CacheFound := -1;
+  end;
+  { Другий байт перевіряється один раз (усі директиви починаються з
+    дужки й знака $), цикл K := 2..9 виходить на першому розходженні, а
+    Lower вбудовано: для звичайного коментаря цикл не виконується зовсім.
+    Набір кандидатів, їх порядок і результат ті самі. }
+  if (CachePosition >= 0) and (T >= CachePosition) then
+  begin
+    LowerBound := CachePosition + 1;
+    FullScan := False;
+  end
+  else
+  begin
+    LowerBound := 0;
+    FullScan := True;
+  end;
+  I := T;
+  while I >= LowerBound do
   begin
     if Source[I] = '{' then
     begin
-      Same := True;
-      for K := 1 to 9 do
-        if Lower(Source[I + K]) <> Mark[K] then
-          Same := False;
-      if Same then
+      if Source[I + 1] = '$' then
       begin
-        AttModeAt := Lower(Source[I + 10]) = 'a';
-        Exit;
+        Same := True;
+        for K := 2 to 9 do
+          if Lower(Source[I + K]) <> Mark[K] then
+          begin
+            Same := False;
+            Break;
+          end;
+        if Same then
+        begin
+          CacheFound := I;
+          CachePosition := T;
+          AttModeAt := Lower(Source[I + 10]) = 'a';
+          Exit;
+        end;
       end;
     end;
     I := I - 1;
   end;
+  { У новому проміжку нічого не знайшлося: відповідь та сама, що й на
+    попередньому запиті. Повний скан меншої позиції, навпаки, міг не
+    знайти нічого там, де раніше щось було, тож скидає CacheFound. }
+  if FullScan then
+    CacheFound := -1;
+  CachePosition := T;
+  if CacheFound >= 0 then
+    AttModeAt := Lower(Source[CacheFound + 10]) = 'a';
 end;
 
 function Equal(var A: TWord; B: PChar): Boolean;
