@@ -10,7 +10,7 @@
 }
 unit wsm.kernel_disks;
 
-{$mode objfpc}{$H+}{$J-}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$J-}{$CODEPAGE UTF8}
 
 interface
 
@@ -28,12 +28,12 @@ uses
   vy_disk_view,
   vy_faily_view;
 
-function OsInfo(Index: LongInt; out Name: string; out Sectors: QWord): Boolean;
+function OsInfo(Index: LongInt; var Name: string; var Sectors: QWord): Boolean;
 var
   S: ShortString;
 begin
-  Result := WsmDiskInfo(Index, S, Sectors);
-  if Result then
+  OsInfo := WsmDiskInfo(Index, S, Sectors);
+  if OsInfo then
     Name := S
   else
     Name := '';
@@ -44,11 +44,11 @@ var
   B: TBlockBuffer;
 begin
   case WsmDiskRead(Index, Lba, B) of
-    wdrOk: Result := OsDiskOk;
-    wdrNone: Result := OsDiskNone;
-    wdrRange: Result := OsDiskRange;
+    wdrOk: OsRead := OsDiskOk;
+    wdrNone: OsRead := OsDiskNone;
+    wdrRange: OsRead := OsDiskRange;
   else
-    Result := OsDiskFail;
+    OsRead := OsDiskFail;
   end;
   Move(B[0], Data[0], SizeOf(Data));
 end;

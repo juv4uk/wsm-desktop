@@ -10,7 +10,7 @@
 }
 unit wsm_disk_list;
 
-{$mode objfpc}{$J-}{$CODEPAGE UTF8}
+{$mode fpc}{$J-}{$CODEPAGE UTF8}
 
 interface
 
@@ -32,7 +32,7 @@ type
 function WsmDiskAdd(const Name: ShortString; Sectors: QWord; Read: TWsmDiskReadProc;
   Context: PtrUInt): Boolean;
 function WsmDiskCount: LongInt;
-function WsmDiskInfo(Index: LongInt; out Name: ShortString; out Sectors: QWord): Boolean;
+function WsmDiskInfo(Index: LongInt; var Name: ShortString; var Sectors: QWord): Boolean;
 { Перевіряє індекс і межі, тоді читає. За будь-якої невдачі Buffer заповнений нулями. }
 function WsmDiskRead(Index: LongInt; Lba: QWord; var Buffer: TBlockBuffer): TWsmDiskResult;
 procedure WsmDiskClear;
@@ -61,20 +61,20 @@ begin
   Entries[Used].Read := Read;
   Entries[Used].Context := Context;
   Inc(Used);
-  Result := True;
+  WsmDiskAdd := True;
 end;
 
 function WsmDiskCount: LongInt;
 begin
-  Result := Used;
+  WsmDiskCount := Used;
 end;
 
-function WsmDiskInfo(Index: LongInt; out Name: ShortString; out Sectors: QWord): Boolean;
+function WsmDiskInfo(Index: LongInt; var Name: ShortString; var Sectors: QWord): Boolean;
 begin
   Name := '';
   Sectors := 0;
-  Result := (Index >= 0) and (Index < Used);
-  if Result then
+  WsmDiskInfo := (Index >= 0) and (Index < Used);
+  if WsmDiskInfo then
   begin
     Name := Entries[Index].Name;
     Sectors := Entries[Index].Sectors;
@@ -89,11 +89,11 @@ begin
   if Lba >= Entries[Index].Sectors then
     Exit(wdrRange);
   if Entries[Index].Read(Entries[Index].Context, Lba, Buffer) then
-    Result := wdrOk
+    WsmDiskRead := wdrOk
   else
   begin
     FillChar(Buffer, SizeOf(Buffer), 0);
-    Result := wdrFail;
+    WsmDiskRead := wdrFail;
   end;
 end;
 

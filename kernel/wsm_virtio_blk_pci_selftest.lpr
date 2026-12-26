@@ -7,7 +7,7 @@
   відмови окремий негативний тест. Модель не є доказом поведінки справжнього пристрою:
   це робить QEMU-прогін ядра (kernel/qemu-virtio-blk.sh).
 }
-{$mode objfpc}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
 program wsm_virtio_blk_pci_selftest;
 uses wsm_block,wsm_dma,wsm_virtio_pci,wsm_virtio_blk,wsm_virtio_blk_pci;
 
@@ -51,29 +51,29 @@ procedure Check(const N:string; Ok:Boolean);
 begin Inc(Checks); if Ok then WriteLn('PASS ',N)
   else begin Inc(Failures); WriteLn('FAIL ',N); end; end;
 
-function B(P:PByte;O:LongWord):Byte; begin Result:=(P+O)^; end;
-function G16(P:PByte;O:LongWord):Word; begin Result:=Word(B(P,O)) or (Word(B(P,O+1)) shl 8); end;
+function B(P:PByte;O:LongWord):Byte; begin B:=(P+O)^; end;
+function G16(P:PByte;O:LongWord):Word; begin G16:=Word(B(P,O)) or (Word(B(P,O+1)) shl 8); end;
 function G32(P:PByte;O:LongWord):LongWord;
-begin Result:=LongWord(G16(P,O)) or (LongWord(G16(P,O+2)) shl 16); end;
+begin G32:=LongWord(G16(P,O)) or (LongWord(G16(P,O+2)) shl 16); end;
 function G64(P:PByte;O:LongWord):QWord;
-begin Result:=QWord(G32(P,O)) or (QWord(G32(P,O+4)) shl 32); end;
+begin G64:=QWord(G32(P,O)) or (QWord(G32(P,O+4)) shl 32); end;
 procedure S8(P:PByte;O:LongWord;V:Byte); begin (P+O)^:=V; end;
 procedure S16(P:PByte;O:LongWord;V:Word); begin S8(P,O,Byte(V)); S8(P,O+1,Byte(V shr 8)); end;
 procedure S32(P:PByte;O:LongWord;V:LongWord); begin S16(P,O,Word(V)); S16(P,O+2,Word(V shr 16)); end;
 
 { ---- PCI ---- }
-function PciRead(C:Pointer;const Bdf:TPCIBdf;Offset:Word;out V:LongWord):Boolean; cdecl;
+function PciRead(C:Pointer;const Bdf:TPCIBdf;Offset:Word;var V:LongWord):Boolean; cdecl;
 var F:PFake;
-begin F:=PFake(C); V:=0; Result:=False;
+begin F:=PFake(C); V:=0; PciRead:=False;
   if F^.PciReadFails or (Offset<>4) then Exit;
-  V:=(F^.PciStatusHi shl 16) or F^.PciCmd; Result:=True; end;
+  V:=(F^.PciStatusHi shl 16) or F^.PciCmd; PciRead:=True; end;
 function PciWrite(C:Pointer;const Bdf:TPCIBdf;Offset:Word;V:LongWord):Boolean; cdecl;
 var F:PFake;
-begin F:=PFake(C); Result:=False; Inc(F^.PciWrites);
+begin F:=PFake(C); PciWrite:=False; Inc(F^.PciWrites);
   if F^.PciWriteFails or (Offset<>4) then Exit;
   F^.LastPciWriteHi:=V shr 16;
   if not F^.PciIgnoreWrite then F^.PciCmd:=V and $FFFF;
-  Result:=True; end;
+  PciWrite:=True; end;
 
 { ---- device model ---- }
 procedure DevReset(var F:TFake);
@@ -84,12 +84,12 @@ begin F.Status:=0; F.QSel:=0; F.QSize:=F.QMax; F.DrvFeat:=0;
 function Mmio(F:PFake;Phys:QWord;Width:Byte;IsWrite:Boolean;var V:LongWord):Boolean;
 var O:LongWord;
 begin
-  Result:=False; Inc(F^.MmioCalls);
+  Mmio:=False; Inc(F^.MmioCalls);
   if (F^.MmioFailAt>0) and (F^.MmioCalls=F^.MmioFailAt) then Exit;
   if (Phys>=NOTIFY) and (Phys<NOTIFY+NOTIFY_LEN) then
   begin
     if not IsWrite then begin V:=0; Exit(True); end;
-    Inc(F^.NotifyWrites); F^.LastNotifyAddr:=Phys; Result:=True; Exit;
+    Inc(F^.NotifyWrites); F^.LastNotifyAddr:=Phys; Mmio:=True; Exit;
   end;
   if (Phys>=DEVICE) and (Phys<DEVICE+8) then
   begin
@@ -156,16 +156,16 @@ begin
     $34: F^.QDevice:=(F^.QDevice and $FFFFFFFF) or (QWord(V) shl 32);
   else Exit;
   end;
-  Result:=True;
+  Mmio:=True;
 end;
 
-function MmioRd(C:Pointer;P:QWord;W:Byte;out V:LongWord):Boolean; cdecl;
-begin V:=0; Result:=Mmio(PFake(C),P,W,False,V); end;
+function MmioRd(C:Pointer;P:QWord;W:Byte;var V:LongWord):Boolean; cdecl;
+begin V:=0; MmioRd:=Mmio(PFake(C),P,W,False,V); end;
 function MmioWr(C:Pointer;P:QWord;W:Byte;V:LongWord):Boolean; cdecl;
 var T:LongWord; Lba:QWord;
-begin T:=V; Result:=Mmio(PFake(C),P,W,True,T);
+begin T:=V; MmioWr:=Mmio(PFake(C),P,W,True,T);
   { Запис у notify: пристрій обробляє запит у DMA-сторінці, як справжній virtio-blk. }
-  if Result and (P>=NOTIFY) and (P<NOTIFY+NOTIFY_LEN) then
+  if MmioWr and (P>=NOTIFY) and (P<NOTIFY+NOTIFY_LEN) then
     if PFake(C)^.Complete and (PFake(C)^.QEnable=1) then
     begin
       with PFake(C)^ do begin
@@ -195,15 +195,15 @@ begin T:=V; Result:=Mmio(PFake(C),P,W,True,T);
 end;
 procedure Fence(C:Pointer); begin if C<>nil then Inc(PFake(C)^.Fences); end;
 
-function ReadDma(Context:Pointer;PhysicalAddress:QWord;out Value:QWord):Boolean; cdecl;
+function ReadDma(Context:Pointer;PhysicalAddress:QWord;var Value:QWord):Boolean; cdecl;
 var T:PFakeDmaTables; Ix:LongWord;
-begin Value:=0; Result:=False; if Context=nil then Exit; T:=PFakeDmaTables(Context);
+begin Value:=0; ReadDma:=False; if Context=nil then Exit; T:=PFakeDmaTables(Context);
   if (PhysicalAddress>=$1000) and (PhysicalAddress<$2000) then begin Ix:=LongWord((PhysicalAddress-$1000) div 8); Value:=T^.Pml4[Ix]; end
   else if (PhysicalAddress>=$2000) and (PhysicalAddress<$3000) then begin Ix:=LongWord((PhysicalAddress-$2000) div 8); Value:=T^.Pdpt[Ix]; end
   else if (PhysicalAddress>=$3000) and (PhysicalAddress<$4000) then begin Ix:=LongWord((PhysicalAddress-$3000) div 8); Value:=T^.Pd[Ix]; end
   else if (PhysicalAddress>=$4000) and (PhysicalAddress<$5000) then begin Ix:=LongWord((PhysicalAddress-$4000) div 8); Value:=T^.Pt[Ix]; end
   else Exit;
-  Result:=True; end;
+  ReadDma:=True; end;
 
 procedure BuildProof;
 var VA:QWord;
@@ -248,13 +248,13 @@ begin
 end;
 
 { Повний ланцюг: Bind + Init. Повертає результат Init і помилки обох шарів. }
-function Bring(out Bound:Boolean):Boolean;
+function Bring(var Bound:Boolean):Boolean;
 begin
   Bound:=WsmVirtioBlkPciBind(Drv,Env,Transport,PE);
-  Result:=False;
+  Bring:=False;
   if not Bound then Exit;
   WsmVirtioBlkPciPlatform(Drv,Proof,BUDGET,Platform);
-  Result:=WsmVirtioBlkInit(Dev,Platform,BE);
+  Bring:=WsmVirtioBlkInit(Dev,Platform,BE);
 end;
 
 var Ok,Bound:Boolean; Buf,Buf2:TBlockBuffer; I,Total:LongInt; Same:Boolean;

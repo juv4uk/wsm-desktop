@@ -8,7 +8,7 @@
 }
 unit wsm.bootinfo.contract;
 
-{$mode objfpc}{$H-}{$J-}{$CODEPAGE UTF8}
+{$mode fpc}{$H-}{$J-}{$CODEPAGE UTF8}
 
 interface
 
@@ -72,27 +72,27 @@ const
 { Перевіряє лише заголовок. AvailableBytes — фактичний розмір буфера,
   виділеного завантажувачем, а не значення з самого BootInfo. }
 function WsmBootInfoContractReadHeader(BootInfo: Pointer; AvailableBytes: PtrUInt;
-  out Header: TWsmBootInfoContractHeader): TWsmBootInfoContractStatus; cdecl;
+  var Header: TWsmBootInfoContractHeader): TWsmBootInfoContractStatus; cdecl;
 
 { Перевіряє межі масиву карти пам'яті, не читаючи сам масив. Адресу Data
   можна розіменовувати лише після успішного результату та окремої перевірки
   самої карти пам'яті. }
 function WsmBootInfoContractReadRegions(BootInfo: Pointer; AvailableBytes: PtrUInt;
-  out Regions: TWsmBootInfoContractRegions): TWsmBootInfoContractStatus; cdecl;
+  var Regions: TWsmBootInfoContractRegions): TWsmBootInfoContractStatus; cdecl;
 
 implementation
 
 type
   TBytePtr = ^Byte;
 
-procedure ClearHeader(out Header: TWsmBootInfoContractHeader);
+procedure ClearHeader(var Header: TWsmBootInfoContractHeader);
 begin
   Header.Version := 0;
   Header.HeaderBytes := 0;
   Header.TotalBytes := 0;
 end;
 
-procedure ClearRegions(out Regions: TWsmBootInfoContractRegions);
+procedure ClearRegions(var Regions: TWsmBootInfoContractRegions);
 begin
   Regions.Data := nil;
   Regions.Count := 0;
@@ -103,18 +103,18 @@ end;
 
 function ReadByte(Base: TBytePtr; Offset: PtrUInt): Byte; inline;
 begin
-  Result := (Base + Offset)^;
+  ReadByte := (Base + Offset)^;
 end;
 
 function ReadUInt16LE(Base: TBytePtr; Offset: PtrUInt): Word;
 begin
-  Result := Word(ReadByte(Base, Offset)) or
+  ReadUInt16LE := Word(ReadByte(Base, Offset)) or
     (Word(ReadByte(Base, Offset + 1)) shl 8);
 end;
 
 function ReadUInt32LE(Base: TBytePtr; Offset: PtrUInt): LongWord;
 begin
-  Result := LongWord(ReadByte(Base, Offset)) or
+  ReadUInt32LE := LongWord(ReadByte(Base, Offset)) or
     (LongWord(ReadByte(Base, Offset + 1)) shl 8) or
     (LongWord(ReadByte(Base, Offset + 2)) shl 16) or
     (LongWord(ReadByte(Base, Offset + 3)) shl 24);
@@ -122,12 +122,12 @@ end;
 
 function ReadUInt64LE(Base: TBytePtr; Offset: PtrUInt): QWord;
 begin
-  Result := QWord(ReadUInt32LE(Base, Offset)) or
+  ReadUInt64LE := QWord(ReadUInt32LE(Base, Offset)) or
     (QWord(ReadUInt32LE(Base, Offset + 4)) shl 32);
 end;
 
 function WsmBootInfoContractReadHeader(BootInfo: Pointer; AvailableBytes: PtrUInt;
-  out Header: TWsmBootInfoContractHeader): TWsmBootInfoContractStatus; cdecl;
+  var Header: TWsmBootInfoContractHeader): TWsmBootInfoContractStatus; cdecl;
 var
   Base: TBytePtr;
 begin
@@ -172,19 +172,19 @@ begin
     Exit(WSM_BOOTINFO_CONTRACT_TRUNCATED);
   end;
 
-  Result := WSM_BOOTINFO_CONTRACT_OK;
+  WsmBootInfoContractReadHeader := WSM_BOOTINFO_CONTRACT_OK;
 end;
 
 function WsmBootInfoContractReadRegions(BootInfo: Pointer; AvailableBytes: PtrUInt;
-  out Regions: TWsmBootInfoContractRegions): TWsmBootInfoContractStatus; cdecl;
+  var Regions: TWsmBootInfoContractRegions): TWsmBootInfoContractStatus; cdecl;
 var
   Base: TBytePtr;
   Header: TWsmBootInfoContractHeader;
   Address, RequiredBytes, PtrMax: QWord;
 begin
   ClearRegions(Regions);
-  Result := WsmBootInfoContractReadHeader(BootInfo, AvailableBytes, Header);
-  if Result <> WSM_BOOTINFO_CONTRACT_OK then
+  WsmBootInfoContractReadRegions := WsmBootInfoContractReadHeader(BootInfo, AvailableBytes, Header);
+  if WsmBootInfoContractReadRegions <> WSM_BOOTINFO_CONTRACT_OK then
     Exit;
 
   Base := TBytePtr(BootInfo);
@@ -252,7 +252,7 @@ begin
   end;
 
   Regions.Data := PByte(PtrUInt(Address));
-  Result := WSM_BOOTINFO_CONTRACT_OK;
+  WsmBootInfoContractReadRegions := WSM_BOOTINFO_CONTRACT_OK;
 end;
 
 end.

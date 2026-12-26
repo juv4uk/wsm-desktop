@@ -26,7 +26,7 @@
 }
 unit wsm.kernel_ahci;
 
-{$mode objfpc}{$J-}{$CODEPAGE UTF8}
+{$mode fpc}{$J-}{$CODEPAGE UTF8}
 
 interface
 
@@ -118,12 +118,12 @@ var
   Info: TWsmCpuInfo;
 begin
   WsmCpuDetect(Info);
-  Result := (Info.Features and WSM_CPU_HYPERVISOR) <> 0;
+  IsVirtual := (Info.Features and WSM_CPU_HYPERVISOR) <> 0;
 end;
 
 function ConfigRead(const D: TWsmPciDevice; Offset: LongWord): LongWord;
 begin
-  Result := WsmPciPortRead32(D.Bus, D.Dev, D.Func, Offset);
+  ConfigRead := WsmPciPortRead32(D.Bus, D.Dev, D.Func, Offset);
 end;
 
 procedure KindName(K: TAhciPortKind);
@@ -170,7 +170,7 @@ function DiskRead(Context: PtrUInt; Lba: QWord; var Buffer: TBlockBuffer): Boole
 var
   Err: TAhciError;
 begin
-  Result := False;
+  DiskRead := False;
   if SavedPage = nil then
     Exit;
   { Арена DMA одна: порт сховища зупиняється, перш ніж її отримає інший. }
@@ -178,7 +178,7 @@ begin
     WsmAhciPortClose(Disk);
   if not WsmAhciPortOpen(Hba, LongWord(Context), SavedPage, SavedPhys, PollBudget, Disk, Err) then
     Exit;
-  Result := WsmAhciReadSector(Disk, Lba, Buffer, Err);
+  DiskRead := WsmAhciReadSector(Disk, Lba, Buffer, Err);
   WsmAhciPortClose(Disk);
 end;
 
@@ -191,7 +191,7 @@ begin
     Exit(True);
   if Disk.Opened then
     WsmAhciPortClose(Disk);
-  Result := (SavedPage <> nil) and
+  StoreOpen := (SavedPage <> nil) and
     WsmAhciPortOpen(Hba, StorePort, SavedPage, SavedPhys, PollBudget, Disk, Err);
 end;
 
@@ -199,29 +199,29 @@ function StoreRead(Context: Pointer; Lba: QWord; var Buffer: TBlockBuffer): Bool
 var
   Err: TAhciError;
 begin
-  Result := StoreOpen and WsmAhciReadSector(Disk, StoreBase + Lba, Buffer, Err);
+  StoreRead := StoreOpen and WsmAhciReadSector(Disk, StoreBase + Lba, Buffer, Err);
 end;
 
 function StoreWrite(Context: Pointer; Lba: QWord; const Buffer: TBlockBuffer): Boolean;
 var
   Err: TAhciError;
 begin
-  Result := StoreOpen;
-  if not Result then
+  StoreWrite := StoreOpen;
+  if not StoreWrite then
     Exit;
   WsmAhciAllowWrite(Disk);
-  Result := WsmAhciWriteSector(Disk, StoreBase + Lba, Buffer, Err);
+  StoreWrite := WsmAhciWriteSector(Disk, StoreBase + Lba, Buffer, Err);
 end;
 
 function StoreFlush(Context: Pointer): Boolean;
 var
   Err: TAhciError;
 begin
-  Result := StoreOpen;
-  if not Result then
+  StoreFlush := StoreOpen;
+  if not StoreFlush then
     Exit;
   WsmAhciAllowWrite(Disk);
-  Result := WsmAhciFlush(Disk, Err);
+  StoreFlush := WsmAhciFlush(Disk, Err);
 end;
 
 { Один порт: IDENTIFY, сектор 0, перевірка кадру WSMB. Лише читання. }

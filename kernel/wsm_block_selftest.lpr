@@ -1,6 +1,6 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { K5 block-layer self-test: framing, bounds, corruption and failure propagation. }
-{$mode objfpc}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
 
 program wsm_block_selftest;
 
@@ -45,7 +45,7 @@ function MemoryRead(Context: Pointer; Index: QWord;
 var
   M: PMemoryMedium;
 begin
-  Result := False;
+  MemoryRead := False;
   M := PMemoryMedium(Context);
   if M = nil then
     Exit;
@@ -53,7 +53,7 @@ begin
   if M^.FailRead or (Index >= TestBlockCount) then
     Exit;
   Move(M^.Blocks[LongInt(Index)][0], Buffer[0], WSM_BLOCK_SIZE);
-  Result := True;
+  MemoryRead := True;
 end;
 
 function MemoryWrite(Context: Pointer; Index: QWord;
@@ -61,7 +61,7 @@ function MemoryWrite(Context: Pointer; Index: QWord;
 var
   M: PMemoryMedium;
 begin
-  Result := False;
+  MemoryWrite := False;
   M := PMemoryMedium(Context);
   if M = nil then
     Exit;
@@ -69,19 +69,19 @@ begin
   if M^.FailWrite or (Index >= TestBlockCount) then
     Exit;
   Move(Buffer[0], M^.Blocks[LongInt(Index)][0], WSM_BLOCK_SIZE);
-  Result := True;
+  MemoryWrite := True;
 end;
 
 function MemoryFlush(Context: Pointer): Boolean;
 var
   M: PMemoryMedium;
 begin
-  Result := False;
+  MemoryFlush := False;
   M := PMemoryMedium(Context);
   if M = nil then
     Exit;
   Inc(M^.FlushCalls);
-  Result := not M^.FailFlush;
+  MemoryFlush := not M^.FailFlush;
 end;
 
 procedure Reset;
@@ -105,7 +105,7 @@ begin
   for I := 0 to WSM_BLOCK_SIZE - 1 do
     if A[I] <> B[I] then
       Exit(False);
-  Result := True;
+  BuffersEqual := True;
 end;
 
 procedure PutLength(var Buffer: TBlockBuffer; Value: LongWord);

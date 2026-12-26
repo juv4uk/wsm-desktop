@@ -4,7 +4,7 @@
   Будує буфер у пам'яті, диска й мережі не торкається. }
 program wsm_memmap_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, wsm.memmap;

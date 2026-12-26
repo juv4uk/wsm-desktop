@@ -1,6 +1,6 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { K5 VirtIO split-queue self-test: fake transport, bounded failures, WSMB bridge. }
-{$mode objfpc}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
 program wsm_virtio_blk_selftest;
 uses wsm_block,wsm_dma,wsm_virtio_blk;
 const BUDGET=8;
@@ -26,39 +26,39 @@ var Storage:array[0..8191] of Byte; Page:PByte; Fake:TFake;
 procedure Check(const N:string; Ok:Boolean);
 begin Inc(Checks); if Ok then WriteLn('PASS ',N)
  else begin Inc(Failures); WriteLn('FAIL ',N); end; end;
-function ByteAt(P:PByte;O:LongWord):Byte; begin Result:=(P+O)^; end;
+function ByteAt(P:PByte;O:LongWord):Byte; begin ByteAt:=(P+O)^; end;
 procedure PutByte(P:PByte;O:LongWord;V:Byte); begin (P+O)^:=V; end;
 function Get16(P:PByte;O:LongWord):Word;
-begin Result:=Word(ByteAt(P,O)) or (Word(ByteAt(P,O+1)) shl 8); end;
+begin Get16:=Word(ByteAt(P,O)) or (Word(ByteAt(P,O+1)) shl 8); end;
 function Get32(P:PByte;O:LongWord):LongWord;
-begin Result:=LongWord(ByteAt(P,O)) or (LongWord(ByteAt(P,O+1)) shl 8) or
+begin Get32:=LongWord(ByteAt(P,O)) or (LongWord(ByteAt(P,O+1)) shl 8) or
  (LongWord(ByteAt(P,O+2)) shl 16) or (LongWord(ByteAt(P,O+3)) shl 24); end;
 function Get64(P:PByte;O:LongWord):QWord;
-begin Result:=QWord(Get32(P,O)) or (QWord(Get32(P,O+4)) shl 32); end;
+begin Get64:=QWord(Get32(P,O)) or (QWord(Get32(P,O+4)) shl 32); end;
 procedure Put16(P:PByte;O:LongWord;V:Word);
 begin PutByte(P,O,Byte(V)); PutByte(P,O+1,Byte(V shr 8)); end;
 procedure Put32(P:PByte;O:LongWord;V:LongWord);
 begin Put16(P,O,Word(V)); Put16(P,O+2,Word(V shr 16)); end;
 
-function Negotiate(C:Pointer;out V1,RO,Flush:Boolean;
-  out CapacitySectors:QWord):Boolean;
+function Negotiate(C:Pointer;var V1,RO,Flush:Boolean;
+  var CapacitySectors:QWord):Boolean;
 var F:PFake;
-begin F:=PFake(C); CapacitySectors:=0; Result:=False; if F=nil then Exit;
+begin F:=PFake(C); CapacitySectors:=0; Negotiate:=False; if F=nil then Exit;
  if F^.NegotiationFails then Exit;
  V1:=F^.V1; RO:=F^.RO; Flush:=F^.Flush;
- CapacitySectors:=F^.CapacitySectors; Result:=True; end;
+ CapacitySectors:=F^.CapacitySectors; Negotiate:=True; end;
 function Configure(C:Pointer;Q:Word;D,A,U:QWord):Boolean;
 var F:PFake;
-begin F:=PFake(C); Result:=False; if F=nil then Exit;
+begin F:=PFake(C); Configure:=False; if F=nil then Exit;
  Inc(F^.QueueCount); F^.QSize:=Q; F^.DescPhys:=D; F^.AvailPhys:=A; F^.UsedPhys:=U;
- Result:=not F^.QueueFails; end;
+ Configure:=not F^.QueueFails; end;
 procedure Fence(C:Pointer);
 var F:PFake;
 begin F:=PFake(C); if F<>nil then Inc(F^.FenceCount); end;
 function Notify(C:Pointer;Q:Word):Boolean;
 var F:PFake; Kind:LongWord; I,Ring:LongWord; Used:Word;
 begin
- F:=PFake(C); Result:=False; if F=nil then Exit;
+ F:=PFake(C); Notify:=False; if F=nil then Exit;
  Inc(F^.NotifyCount); if F^.NotifyFails or (Q<>0) then Exit;
  Kind:=Get32(F^.Page,WSM_VIRTIO_HEADER); F^.LastRequest:=Kind;
  F^.LastLba:=Get64(F^.Page,WSM_VIRTIO_HEADER+8);
@@ -80,14 +80,14 @@ begin
  if F^.WrongHead then Put32(F^.Page,Ring,7) else Put32(F^.Page,Ring,0);
  Put32(F^.Page,Ring+4,WSM_BLOCK_SIZE+1);
  Put16(F^.Page,WSM_VIRTIO_USED+2,Word(Used+1));
- Result:=True;
+ Notify:=True;
 end;
 
 function ReadDmaTable(Context:Pointer; PhysicalAddress:QWord;
-  out Value:QWord):Boolean; cdecl;
+  var Value:QWord):Boolean; cdecl;
 var T:PFakeDmaTables; Index:LongWord;
 begin
- Value:=0; Result:=False;
+ Value:=0; ReadDmaTable:=False;
  if Context=nil then Exit;
  T:=PFakeDmaTables(Context);
  if (PhysicalAddress>=$1000) and (PhysicalAddress<$2000) then
@@ -99,7 +99,7 @@ begin
  else if (PhysicalAddress>=$4000) and (PhysicalAddress<$5000) then
  begin Index:=LongWord((PhysicalAddress-$4000) div 8); Value:=T^.Pt[Index]; end
  else Exit;
- Result:=True;
+ ReadDmaTable:=True;
 end;
 
 procedure BuildDmaProof;
@@ -141,17 +141,17 @@ begin
 end;
 function Attach:Boolean;
 var E:TVirtioBlkError;
-begin Result:=WsmVirtioBlkInit(Device,Platform,E);
- Check('attach error result is consistent',(Result and (E=vbeNone)) or
-  ((not Result) and (E<>vbeNone))); end;
+begin Attach:=WsmVirtioBlkInit(Device,Platform,E);
+ Check('attach error result is consistent',(Attach and (E=vbeNone)) or
+  ((not Attach) and (E<>vbeNone))); end;
 function EqualBlock(const A,B:TBlockBuffer):Boolean;
 var I:LongInt;
 begin for I:=0 to WSM_BLOCK_SIZE-1 do if A[I]<>B[I] then Exit(False);
- Result:=True; end;
+ EqualBlock:=True; end;
 function EqualPayload(const A,B:TBlockPayload):Boolean;
 var I:LongInt;
 begin for I:=0 to High(A) do if A[I]<>B[I] then Exit(False);
- Result:=True; end;
+ EqualPayload:=True; end;
 
 procedure TestAttachAndRead;
 var Buf:TBlockBuffer; E:TVirtioBlkError; I:LongInt;

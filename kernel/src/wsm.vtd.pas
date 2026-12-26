@@ -6,7 +6,7 @@
   контекстів служить усім шинам. Перевіряється на хості. }
 unit wsm.vtd;
 
-{$mode objfpc}{$J-}{$CODEPAGE UTF8}
+{$mode fpc}{$J-}{$CODEPAGE UTF8}
 
 interface
 
@@ -45,13 +45,13 @@ type
   end;
 
 { False: не DMAR, зіпсована довжина або жодного блоку перекладу. }
-function WsmDmarParse(Table: PByte; Length: LongWord; out D: TWsmDmar): Boolean;
+function WsmDmarParse(Table: PByte; Length: LongWord; var D: TWsmDmar): Boolean;
 function WsmVtdBuild(var V: TWsmVtdTables; Levels: Byte; Limit: QWord): Boolean;
 function WsmVtdRootPhys(const V: TWsmVtdTables): QWord;
 { Забирає сторінку 4 КіБ, де лежить Address, у всіх пристроїв. }
 function WsmVtdProtect(var V: TWsmVtdTables; Address: QWord): Boolean;
 { Те, що побачить блок перекладу: True і фізична адреса, коли доступ дозволено. }
-function WsmVtdTranslate(const V: TWsmVtdTables; Address: QWord; out Phys: QWord): Boolean;
+function WsmVtdTranslate(const V: TWsmVtdTables; Address: QWord; var Phys: QWord): Boolean;
 function WsmVtdFaultDecode(Low, High: QWord): TWsmVtdFault;
 
 implementation
@@ -71,19 +71,19 @@ const
 
 function Read16(P: PByte): LongWord;
 begin
-  Result := LongWord(P[0]) or (LongWord(P[1]) shl 8);
+  Read16 := LongWord(P[0]) or (LongWord(P[1]) shl 8);
 end;
 
 function Read64(P: PByte): QWord;
 var
   I: LongInt;
 begin
-  Result := 0;
+  Read64 := 0;
   for I := 0 to 7 do
-    Result := Result or (QWord(P[I]) shl (8 * I));
+    Read64 := Read64 or (QWord(P[I]) shl (8 * I));
 end;
 
-function WsmDmarParse(Table: PByte; Length: LongWord; out D: TWsmDmar): Boolean;
+function WsmDmarParse(Table: PByte; Length: LongWord; var D: TWsmDmar): Boolean;
 var
   At, Size: LongWord;
 begin
@@ -113,7 +113,7 @@ begin
     end;
     Inc(At, Size);
   end;
-  Result := D.Units > 0;
+  WsmDmarParse := D.Units > 0;
 end;
 
 function WsmVtdBuild(var V: TWsmVtdTables; Levels: Byte; Limit: QWord): Boolean;
@@ -147,12 +147,12 @@ begin
     V.Table[PageContext]^[2 * I + 1] := QWord(Levels - 2) or (QWord(1) shl 8);
     V.Table[PageRoot]^[2 * I] := V.Phys[PageContext] or 1;
   end;
-  Result := True;
+  WsmVtdBuild := True;
 end;
 
 function WsmVtdRootPhys(const V: TWsmVtdTables): QWord;
 begin
-  Result := V.Phys[PageRoot];
+  WsmVtdRootPhys := V.Phys[PageRoot];
 end;
 
 function HoleTable(const V: TWsmVtdTables; Entry: QWord): PWsmVtdTable;
@@ -162,7 +162,7 @@ begin
   for I := PagePt to PagePt + V.Holes - 1 do
     if V.Phys[I] = (Entry and AddressMask) then
       Exit(V.Table[I]);
-  Result := nil;
+  HoleTable := nil;
 end;
 
 function WsmVtdProtect(var V: TWsmVtdTables; Address: QWord): Boolean;
@@ -190,10 +190,10 @@ begin
   if Pt = nil then
     Exit(False);
   Pt^[(Address shr 12) and 511] := 0;
-  Result := True;
+  WsmVtdProtect := True;
 end;
 
-function WsmVtdTranslate(const V: TWsmVtdTables; Address: QWord; out Phys: QWord): Boolean;
+function WsmVtdTranslate(const V: TWsmVtdTables; Address: QWord; var Phys: QWord): Boolean;
 var
   Entry: QWord;
   Pt: PWsmVtdTable;
@@ -211,18 +211,18 @@ begin
   if Pt = nil then
     Exit(False);
   Entry := Pt^[(Address shr 12) and 511];
-  Result := (Entry and ReadWrite) <> 0;
-  if Result then
+  WsmVtdTranslate := (Entry and ReadWrite) <> 0;
+  if WsmVtdTranslate then
     Phys := (Entry and AddressMask) or (Address and $FFF);
 end;
 
 function WsmVtdFaultDecode(Low, High: QWord): TWsmVtdFault;
 begin
-  Result.Valid := (High shr 63) <> 0;
-  Result.Address := Low and not QWord($FFF);
-  Result.Source := High and $FFFF;
-  Result.Reason := (High shr 32) and $FF;
-  Result.IsRead := ((High shr 62) and 1) <> 0;
+  WsmVtdFaultDecode.Valid := (High shr 63) <> 0;
+  WsmVtdFaultDecode.Address := Low and not QWord($FFF);
+  WsmVtdFaultDecode.Source := High and $FFFF;
+  WsmVtdFaultDecode.Reason := (High shr 32) and $FF;
+  WsmVtdFaultDecode.IsRead := ((High shr 62) and 1) <> 0;
 end;
 
 end.

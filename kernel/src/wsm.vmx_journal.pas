@@ -4,7 +4,7 @@
   перевіряється на хості. Кільце тримає останні WsmJournalCapacity записів, а
   лічильник пам'ятає, скільки їх було всього: втрата видна, а не мовчазна. }
 unit wsm.vmx_journal;
-{$mode objfpc}{$J-}{$CODEPAGE UTF8}
+{$mode fpc}{$J-}{$CODEPAGE UTF8}
 
 interface
 
@@ -48,18 +48,18 @@ type
     IsIn, IsString: Boolean;
   end;
 
-procedure WsmJournalReset(out J: TWsmVmJournal);
+procedure WsmJournalReset(var J: TWsmVmJournal);
 procedure WsmJournalAdd(var J: TWsmVmJournal; const E: TWsmVmExit);
 function WsmJournalStored(const J: TWsmVmJournal): LongWord;
 { Index від 0 (найстаріший збережений). Seq отримує номер події з 1. }
 function WsmJournalGet(const J: TWsmVmJournal; Index: LongWord;
-  out E: TWsmVmExit; out Seq: LongWord): Boolean;
+  var E: TWsmVmExit; var Seq: LongWord): Boolean;
 function WsmExitName(Reason: LongWord): PAnsiChar;
 function WsmIoDecode(Qualification: QWord): TWsmIoAccess;
 
 implementation
 
-procedure WsmJournalReset(out J: TWsmVmJournal);
+procedure WsmJournalReset(var J: TWsmVmJournal);
 begin
   FillChar(J, SizeOf(J), 0);
 end;
@@ -73,13 +73,13 @@ end;
 function WsmJournalStored(const J: TWsmVmJournal): LongWord;
 begin
   if J.Total < WsmJournalCapacity then
-    Result := J.Total
+    WsmJournalStored := J.Total
   else
-    Result := WsmJournalCapacity;
+    WsmJournalStored := WsmJournalCapacity;
 end;
 
 function WsmJournalGet(const J: TWsmVmJournal; Index: LongWord;
-  out E: TWsmVmExit; out Seq: LongWord): Boolean;
+  var E: TWsmVmExit; var Seq: LongWord): Boolean;
 var
   First: LongWord;
 begin
@@ -90,34 +90,34 @@ begin
   First := J.Total - WsmJournalStored(J);
   Seq := First + Index + 1;
   E := J.Items[(First + Index) mod WsmJournalCapacity];
-  Result := True;
+  WsmJournalGet := True;
 end;
 
 function WsmExitName(Reason: LongWord): PAnsiChar;
 begin
   case Reason and $FFFF of
-    WsmExitTripleFault: Result := 'triple-fault';
-    WsmExitCpuid: Result := 'cpuid';
-    WsmExitHlt: Result := 'hlt';
-    WsmExitPreemption: Result := 'timeout';
-    WsmExitCrAccess: Result := 'cr';
-    WsmExitIo: Result := 'io';
-    WsmExitRdmsr: Result := 'rdmsr';
-    WsmExitWrmsr: Result := 'wrmsr';
-    WsmExitInvalidGuest: Result := 'invalid-guest';
-    WsmExitException: Result := 'exception';
-    WsmExitEptViolation: Result := 'ept';
+    WsmExitTripleFault: WsmExitName := 'triple-fault';
+    WsmExitCpuid: WsmExitName := 'cpuid';
+    WsmExitHlt: WsmExitName := 'hlt';
+    WsmExitPreemption: WsmExitName := 'timeout';
+    WsmExitCrAccess: WsmExitName := 'cr';
+    WsmExitIo: WsmExitName := 'io';
+    WsmExitRdmsr: WsmExitName := 'rdmsr';
+    WsmExitWrmsr: WsmExitName := 'wrmsr';
+    WsmExitInvalidGuest: WsmExitName := 'invalid-guest';
+    WsmExitException: WsmExitName := 'exception';
+    WsmExitEptViolation: WsmExitName := 'ept';
   else
-    Result := 'other';
+    WsmExitName := 'other';
   end;
 end;
 
 function WsmIoDecode(Qualification: QWord): TWsmIoAccess;
 begin
-  Result.Size := (Qualification and 7) + 1;
-  Result.IsIn := (Qualification and 8) <> 0;
-  Result.IsString := (Qualification and 16) <> 0;
-  Result.Port := (Qualification shr 16) and $FFFF;
+  WsmIoDecode.Size := (Qualification and 7) + 1;
+  WsmIoDecode.IsIn := (Qualification and 8) <> 0;
+  WsmIoDecode.IsString := (Qualification and 16) <> 0;
+  WsmIoDecode.Port := (Qualification shr 16) and $FFFF;
 end;
 
 end.

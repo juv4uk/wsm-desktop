@@ -4,7 +4,7 @@
   Чиста арифметика над записом, без відеокарти. }
 program wsm_gop_clip_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, wsm.gop_surface;
@@ -23,10 +23,10 @@ end;
 
 function Surface(AW, AH: QWord): TWsmGopSurface;
 begin
-  FillChar(Result, SizeOf(Result), 0);
-  Result.Width := AW;
-  Result.Height := AH;
-  Result.Ready := 1;
+  FillChar(Surface, SizeOf(Surface), 0);
+  Surface.Width := AW;
+  Surface.Height := AH;
+  Surface.Ready := 1;
 end;
 
 var

@@ -8,7 +8,7 @@
 
   Це не доказ роботи на залізі чи в QEMU: доказ у QEMU це kernel/qemu-usb.sh.
 }
-{$mode objfpc}{$H-}{$J-}{$Q-}{$R-}{$CODEPAGE UTF8}
+{$mode fpc}{$H-}{$J-}{$Q-}{$R-}{$CODEPAGE UTF8}
 program wsm_xhci_hid_selftest;
 
 uses
@@ -142,7 +142,7 @@ begin
 end;
 
 { Наступний TRB кільця виробника, якщо він є; Link проходиться сам. }
-function Fetch(var Ep: TEpState; out At_: QWord; out Trb: TDW): Boolean;
+function Fetch(var Ep: TEpState; var At_: QWord; var Trb: TDW): Boolean;
 var
   P: PDW;
   I: LongInt;
@@ -164,50 +164,50 @@ begin
     Ep.Dequeue := Ep.Dequeue + 16;
     Exit(True);
   end;
-  Result := False;
+  Fetch := False;
 end;
 
 function Ctx(Phys: QWord; Index: LongWord): PDW;
 begin
-  Result := PDW(Virt(Phys + QWord(Index) * 32));
+  Ctx := PDW(Virt(Phys + QWord(Index) * 32));
 end;
 
 function DeviceAt(Port, Route: LongWord): LongInt;
 begin
   if HubMode = 0 then
     Exit(Port);
-  Result := 0;
+  DeviceAt := 0;
   if Port <> 1 then
     Exit;
   case Route of
-    0: Result := 10;
-    $1: Result := 11;
-    $2: if HubMode = 1 then Result := 4 else Result := 3;
-    $3: Result := 3;
-    $31: Result := 2;
+    0: DeviceAt := 10;
+    $1: DeviceAt := 11;
+    $2: if HubMode = 1 then DeviceAt := 4 else DeviceAt := 3;
+    $3: DeviceAt := 3;
+    $31: DeviceAt := 2;
   end;
 end;
 
 { Що ввімкнено в порт хаба. Bits: біти швидкості в стані порту USB 2. }
-function Child(Hub: LongInt; Port: LongWord; out Bits: LongWord): LongInt;
+function Child(Hub: LongInt; Port: LongWord; var Bits: LongWord): LongInt;
 begin
-  Result := 0;
+  Child := 0;
   Bits := 0;
   if HubMode = 2 then
   begin
     if (Hub = 10) and (Port = 2) then
-      Result := 3;
+      Child := 3;
     Exit;
   end;
   if Hub = 10 then
     case Port of
-      1: Result := 11;                          { повний хаб }
-      2: begin Result := 4; Bits := $200; end;   { повільна миша }
-      3: begin Result := 3; Bits := $400; end;   { швидкий накопичувач }
+      1: Child := 11;                          { повний хаб }
+      2: begin Child := 4; Bits := $200; end;   { повільна миша }
+      3: begin Child := 3; Bits := $400; end;   { швидкий накопичувач }
     end
   else if Port = 3 then
   begin
-    Result := 2;
+    Child := 2;
     Bits := $200;
   end;
 end;
@@ -451,7 +451,7 @@ var
   Status, Change, Bits: LongWord;
   Kid: LongInt;
 begin
-  Result := True;
+  HubRequest := True;
   if (RequestType = $A0) and (Request = 6) then
   begin
     if (Value = $2900) and (HubMode = 1) then
@@ -633,7 +633,7 @@ begin
     Code := 13;
   PostEvent(LongWord(Slots[Slot].Trb2), 0, (Code shl 24) or (Slots[Slot].Length2 - Count),
     (LongWord(32) shl 10) or (Slot shl 24) or (LongWord(Slots[Slot].Int2Dci) shl 16));
-  Result := True;
+  Inject2 := True;
 end;
 
 { Пристрій прислав звіт. False, якщо драйвер не чекає. }
@@ -654,7 +654,7 @@ begin
   PostEvent(LongWord(Slots[Slot].PendingTrb), 0,
     (Cc shl 24) or (Slots[Slot].PendingLength - Count),
     (LongWord(32) shl 10) or (Slot shl 24) or (LongWord(Slots[Slot].IntDci) shl 16));
-  Result := True;
+  Inject := True;
 end;
 
 procedure BulkEvent(Slot, Dci: LongWord; At_: QWord; Code, Left: LongWord);
@@ -664,7 +664,7 @@ end;
 
 function Pattern(Lba, Offset: LongWord): Byte;
 begin
-  Result := Byte(Lba * 7 + Offset * 3 + (Lba shr 8));
+  Pattern := Byte(Lba * 7 + Offset * 3 + (Lba shr 8));
 end;
 
 { Відповідь накопичувача на команду з CBW. }
@@ -829,13 +829,13 @@ begin
 end;
 
 function MmioRead(Context: Pointer; Physical: QWord; Width: Byte;
-  out Value: LongWord): Boolean; cdecl;
+  var Value: LongWord): Boolean; cdecl;
 var
   Off: QWord;
 begin
   Off := Physical - Base;
   Value := 0;
-  Result := Width = 4;
+  MmioRead := Width = 4;
   if LegBroken and (Off = ExtOff) then
     Value := LongWord($FFFFFFFF)
   else if Off = ExtOff then
@@ -868,7 +868,7 @@ begin
   else
   begin
     Bad('читання невідомого регістра');
-    Result := False;
+    MmioRead := False;
   end;
 end;
 
@@ -880,7 +880,7 @@ var
   V: LongWord;
 begin
   Off := Physical - Base;
-  Result := Width = 4;
+  MmioWrite := Width = 4;
   if Off = ExtOff + $10 then
   begin
     LegSup := Value;
@@ -956,7 +956,7 @@ begin
   else
   begin
     Bad('запис невідомого регістра');
-    Result := False;
+    MmioWrite := False;
   end;
 end;
 
@@ -1072,17 +1072,17 @@ end;
 { Один виклик опитування: що він віддав. }
 function Polled(Kind: LongWord): Boolean;
 begin
-  Result := WsmXhciHidPoll(H, R) and (R.Kind = Kind);
+  Polled := WsmXhciHidPoll(H, R) and (R.Kind = Kind);
 end;
 
 function Zeroes: Boolean;
 var
   I: LongInt;
 begin
-  Result := True;
+  Zeroes := True;
   for I := 0 to XhciReportMax - 1 do
     if R.Data[I] <> 0 then
-      Result := False;
+      Zeroes := False;
 end;
 
 function KeyReport(Code: Byte): Boolean;
@@ -1091,7 +1091,7 @@ var
 begin
   FillChar(Data, SizeOf(Data), 0);
   Data[2] := Code;
-  Result := Inject(H.Devices[0].Slot, Data, 1) and WsmXhciHidPoll(H, R) and
+  KeyReport := Inject(H.Devices[0].Slot, Data, 1) and WsmXhciHidPoll(H, R) and
     (R.Kind = XhciKindKeyboard) and (R.Length = 8) and (R.Data[2] = Code) and (R.Data[0] = 0);
 end;
 
@@ -1101,8 +1101,8 @@ var
   I: LongInt;
 begin
   FillChar(Data, SizeOf(Data), $5A);
-  Result := WsmXhciStorageRead(H, Lba, @Data[0]);
-  if Result then
+  SectorOk := WsmXhciStorageRead(H, Lba, @Data[0]);
+  if SectorOk then
     for I := 0 to 511 do
       if Data[I] <> Pattern(Lba, I) then
         Exit(False);
@@ -1113,7 +1113,7 @@ function SlotOf(Dev: LongInt): LongInt;
 var
   I: LongInt;
 begin
-  Result := 0;
+  SlotOf := 0;
   for I := 1 to 16 do
     if Slots[I].Used and (Slots[I].Dev = Dev) then
       Exit(I);
@@ -1125,7 +1125,7 @@ var
 begin
   FillChar(Data, SizeOf(Data), 0);
   Data[2] := Code;
-  Result := Inject(H.Devices[Index].Slot, Data, 1) and WsmXhciHidPoll(H, R) and
+  KeyFrom := Inject(H.Devices[Index].Slot, Data, 1) and WsmXhciHidPoll(H, R) and
     (R.Kind = XhciKindKeyboard) and (R.Data[2] = Code);
 end;
 

@@ -6,7 +6,7 @@
 }
 unit wsm.memmap;
 
-{$mode objfpc}{$J-}{$CODEPAGE UTF8}
+{$mode fpc}{$J-}{$CODEPAGE UTF8}
 
 interface
 
@@ -28,12 +28,12 @@ type
 
 { False, якщо дані неправдоподібні (нема областей, забагато, кінець перед початком, переповнення
   суми); Summary тоді не використовувати. }
-function WsmMemMapDecode(Regions: PByte; Count: QWord; out Summary: TWsmMemSummary): Boolean;
-function WsmMemMapFromBootInfo(BootInfo: PByte; out Summary: TWsmMemSummary): Boolean;
+function WsmMemMapDecode(Regions: PByte; Count: QWord; var Summary: TWsmMemSummary): Boolean;
+function WsmMemMapFromBootInfo(BootInfo: PByte; var Summary: TWsmMemSummary): Boolean;
 
 { K6: вказівник і кількість областей з BootInfo. False, якщо їх нема або забагато. }
-function WsmMemMapRegionsFromBootInfo(BootInfo: PByte; out Regions: PByte;
-  out Count: QWord): Boolean;
+function WsmMemMapRegionsFromBootInfo(BootInfo: PByte; var Regions: PByte;
+  var Count: QWord): Boolean;
 
 { K6: що кажуть області про [Start, Start+Length). OverlapsRam: є перетин з областями
   kind 0 (вільна) чи 1 (зайнята завантажувачем), тобто з оперативною памяттю.
@@ -41,22 +41,22 @@ function WsmMemMapRegionsFromBootInfo(BootInfo: PByte; out Regions: PByte;
   аргументи неправдоподібні (нема областей, нульова довжина, переповнення); тоді
   OverlapsRam=True, Covered=False: за невідомого відмовляємо. }
 function WsmMemMapRange(Regions: PByte; Count, Start, Length: QWord;
-  out OverlapsRam, Covered: Boolean): Boolean;
+  var OverlapsRam, Covered: Boolean): Boolean;
 
 implementation
 
 function ReadU32(P: PByte): LongWord;
 begin
-  Result := LongWord(P[0]) or (LongWord(P[1]) shl 8) or (LongWord(P[2]) shl 16) or
+  ReadU32 := LongWord(P[0]) or (LongWord(P[1]) shl 8) or (LongWord(P[2]) shl 16) or
     (LongWord(P[3]) shl 24);
 end;
 
 function ReadU64(P: PByte): QWord;
 begin
-  Result := QWord(ReadU32(P)) or (QWord(ReadU32(P + 4)) shl 32);
+  ReadU64 := QWord(ReadU32(P)) or (QWord(ReadU32(P + 4)) shl 32);
 end;
 
-function WsmMemMapDecode(Regions: PByte; Count: QWord; out Summary: TWsmMemSummary): Boolean;
+function WsmMemMapDecode(Regions: PByte; Count: QWord; var Summary: TWsmMemSummary): Boolean;
 var
   I, First, Last, Size: QWord;
   R: PByte;
@@ -67,7 +67,7 @@ begin
   Summary.BootloaderBytes := 0;
   Summary.OtherBytes := 0;
   Summary.HighestUsableEnd := 0;
-  Result := False;
+  WsmMemMapDecode := False;
   if (Regions = nil) or (Count = 0) or (Count > WSM_MEMMAP_MAX_REGIONS) then
     Exit;
   I := 0;
@@ -103,10 +103,10 @@ begin
     Inc(Summary.Regions);
     Inc(I);
   end;
-  Result := True;
+  WsmMemMapDecode := True;
 end;
 
-function WsmMemMapFromBootInfo(BootInfo: PByte; out Summary: TWsmMemSummary): Boolean;
+function WsmMemMapFromBootInfo(BootInfo: PByte; var Summary: TWsmMemSummary): Boolean;
 var
   Address: QWord;
 begin
@@ -119,12 +119,12 @@ begin
   if BootInfo = nil then
     Exit(False);
   Address := ReadU64(BootInfo + WSM_MEMMAP_PTR_OFFSET);
-  Result := WsmMemMapDecode(PByte(PtrUInt(Address)),
+  WsmMemMapFromBootInfo := WsmMemMapDecode(PByte(PtrUInt(Address)),
     ReadU64(BootInfo + WSM_MEMMAP_LEN_OFFSET), Summary);
 end;
 
-function WsmMemMapRegionsFromBootInfo(BootInfo: PByte; out Regions: PByte;
-  out Count: QWord): Boolean;
+function WsmMemMapRegionsFromBootInfo(BootInfo: PByte; var Regions: PByte;
+  var Count: QWord): Boolean;
 begin
   Regions := nil;
   Count := 0;
@@ -132,8 +132,8 @@ begin
     Exit(False);
   Regions := PByte(PtrUInt(ReadU64(BootInfo + WSM_MEMMAP_PTR_OFFSET)));
   Count := ReadU64(BootInfo + WSM_MEMMAP_LEN_OFFSET);
-  Result := (Regions <> nil) and (Count > 0) and (Count <= WSM_MEMMAP_MAX_REGIONS);
-  if not Result then
+  WsmMemMapRegionsFromBootInfo := (Regions <> nil) and (Count > 0) and (Count <= WSM_MEMMAP_MAX_REGIONS);
+  if not WsmMemMapRegionsFromBootInfo then
   begin
     Regions := nil;
     Count := 0;
@@ -141,7 +141,7 @@ begin
 end;
 
 function WsmMemMapRange(Regions: PByte; Count, Start, Length: QWord;
-  out OverlapsRam, Covered: Boolean): Boolean;
+  var OverlapsRam, Covered: Boolean): Boolean;
 var
   I, Pass, First, Last, Cursor, Stop: QWord;
   Moved: Boolean;
@@ -149,7 +149,7 @@ var
 begin
   OverlapsRam := True;
   Covered := False;
-  Result := False;
+  WsmMemMapRange := False;
   if (Regions = nil) or (Count = 0) or (Count > WSM_MEMMAP_MAX_REGIONS) or (Length = 0) then
     Exit;
   if Start > High(QWord) - (Length - 1) then
@@ -196,7 +196,7 @@ begin
     Inc(Pass);
   end;
   Covered := Cursor > Stop;
-  Result := True;
+  WsmMemMapRange := True;
 end;
 
 end.

@@ -2,7 +2,7 @@
 { Самотест тексту про диск для вікна ~Система~ (K6). Без заліза. }
 program wsm_block_info_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF}
@@ -23,8 +23,8 @@ end;
 
 function LineOf(const Info: TWsmKernelBlockInfo): string;
 begin
-  if not WsmBlockInfoLine(Info, Result) then
-    Result := '<немає>';
+  if not WsmBlockInfoLine(Info, LineOf) then
+    LineOf := '<немає>';
 end;
 
 var

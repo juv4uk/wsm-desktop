@@ -18,7 +18,7 @@
 
   Без SysUtils, рядків і винятків: модуль придатний до freestanding-збірки ядра. }
 unit wsm.cpu;
-{$mode objfpc}{$J-}{$CODEPAGE UTF8}
+{$mode fpc}{$J-}{$CODEPAGE UTF8}
 {$asmmode intel}
 interface
 
@@ -79,25 +79,25 @@ const
   WSM_CPU_LONGMODE = QWord(1) shl 34;
 
 { Читання заліза: вбудований асемблер FPC. Виконуються лише на x86-64. }
-procedure WsmCpuid(Leaf, Sub: LongWord; out R: TWsmCpuidRegs);
+procedure WsmCpuid(Leaf, Sub: LongWord; var R: TWsmCpuidRegs);
 { XCR0. Викликати лише коли OSXSAVE встановлено, інакше процесор видає #UD. }
 function WsmXgetbv0: QWord;
 
 { Збирає факти про процесор з реального заліза. }
-procedure WsmCpuDetect(out Info: TWsmCpuInfo);
+procedure WsmCpuDetect(var Info: TWsmCpuInfo);
 
 { Чисте декодування вже прочитаних регістрів. L0/L1/L7 це листи 0, 1, 7,
   EX0/EX1/EX7 це 80000000h, 80000001h, 80000007h. Якщо старший лист не підтримано,
   відповідні регістри ігноруються. }
 procedure WsmCpuDecode(const L0, L1, L7, EX0, EX1, EX7: TWsmCpuidRegs; Xcr0: QWord;
-  out Info: TWsmCpuInfo);
+  var Info: TWsmCpuInfo);
 
 { x86-64-v1..v4 за набором ознак; 0, якщо немає навіть SSE2 і довгого режиму. }
 function WsmCpuLevel(F: TWsmCpuFeatures): Byte;
 
 implementation
 
-procedure WsmCpuid(Leaf, Sub: LongWord; out R: TWsmCpuidRegs);
+procedure WsmCpuid(Leaf, Sub: LongWord; var R: TWsmCpuidRegs);
 var
   Ra, Rb, Rc, Rd: LongWord;
 begin
@@ -126,12 +126,12 @@ begin
     mov Lo, eax
     mov Hi, edx
   end ['EAX', 'ECX', 'EDX'];
-  Result := (QWord(Hi) shl 32) or Lo;
+  WsmXgetbv0 := (QWord(Hi) shl 32) or Lo;
 end;
 
 function Bit(V: LongWord; N: Integer): Boolean;
 begin
-  Result := ((V shr N) and 1) <> 0;
+  Bit := ((V shr N) and 1) <> 0;
 end;
 
 procedure PutVendor(var Info: TWsmCpuInfo; const L0: TWsmCpuidRegs);
@@ -147,7 +147,7 @@ begin
 end;
 
 procedure WsmCpuDecode(const L0, L1, L7, EX0, EX1, EX7: TWsmCpuidRegs; Xcr0: QWord;
-  out Info: TWsmCpuInfo);
+  var Info: TWsmCpuInfo);
 var
   F: TWsmCpuFeatures;
   AvxOk, Avx512Ok, HasL7, HasE1, HasE7: Boolean;
@@ -247,14 +247,14 @@ const
   V4 = V3 or WSM_CPU_AVX512F or WSM_CPU_AVX512BW or WSM_CPU_AVX512CD or
     WSM_CPU_AVX512DQ or WSM_CPU_AVX512VL;
 begin
-  Result := 0;
-  if (F and V1) = V1 then Result := 1 else Exit;
-  if (F and V2) = V2 then Result := 2 else Exit;
-  if (F and V3) = V3 then Result := 3 else Exit;
-  if (F and V4) = V4 then Result := 4;
+  WsmCpuLevel := 0;
+  if (F and V1) = V1 then WsmCpuLevel := 1 else Exit;
+  if (F and V2) = V2 then WsmCpuLevel := 2 else Exit;
+  if (F and V3) = V3 then WsmCpuLevel := 3 else Exit;
+  if (F and V4) = V4 then WsmCpuLevel := 4;
 end;
 
-procedure WsmCpuDetect(out Info: TWsmCpuInfo);
+procedure WsmCpuDetect(var Info: TWsmCpuInfo);
 var
   L0, L1, L7, EX0, EX1, EX7, Z: TWsmCpuidRegs;
   Xcr0: QWord;

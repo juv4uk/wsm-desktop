@@ -7,7 +7,7 @@
 }
 unit wsm.kernel_irq;
 
-{$mode objfpc}{$J-}{$CODEPAGE UTF8}
+{$mode fpc}{$J-}{$CODEPAGE UTF8}
 {$asmmode intel}
 
 interface
@@ -16,7 +16,7 @@ procedure WsmKernelIrqInit; cdecl;
 procedure WsmKernelIrqEnablePs2; cdecl;
 function WsmKernelIrqTimerSelfTest: LongInt; cdecl;
 function WsmKernelPs2Init: LongInt; cdecl;
-function WsmKernelIrqPopRaw(out Raw: LongInt): LongInt; cdecl;
+function WsmKernelIrqPopRaw(var Raw: LongInt): LongInt; cdecl;
 function WsmKernelIrqTicksRead: QWord; cdecl;
 function WsmKernelIrqRawDroppedRead: QWord; cdecl;
 
@@ -87,7 +87,7 @@ begin
     in al, dx
     mov DataLocal, al
   end ['RAX', 'RDX'];
-  Result := DataLocal;
+  PortIn := DataLocal;
 end;
 
 function CurrentCodeSelector: Word;
@@ -98,7 +98,7 @@ begin
     mov ax, cs
     mov SelectorValue, ax
   end ['RAX'];
-  Result := SelectorValue;
+  CurrentCodeSelector := SelectorValue;
 end;
 
 procedure InstallGate(Vector: LongInt; Handler: Pointer; Selector: Word);
@@ -165,7 +165,7 @@ end;
 
 function WsmKernelWatchdogArmed: Boolean; cdecl;
 begin
-  Result := WsmWatchdogDeadlineTick <> WsmWatchdogDeadlineDisarmed;
+  WsmKernelWatchdogArmed := WsmWatchdogDeadlineTick <> WsmWatchdogDeadlineDisarmed;
 end;
 
 { Сюди стрибає обробник IRQ0, коли цикл ядра замовк. Не повертається:
@@ -888,7 +888,7 @@ begin
   Result := 1;
 end;
 
-function WsmKernelIrqPopRaw(out Raw: LongInt): LongInt; cdecl; assembler; nostackframe; public name 'wsm_irq_pop_raw';
+function WsmKernelIrqPopRaw(var Raw: LongInt): LongInt; cdecl; assembler; nostackframe; public name 'wsm_irq_pop_raw';
 asm
   push rbx
   pushfq

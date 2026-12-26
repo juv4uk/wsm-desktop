@@ -7,7 +7,7 @@
   Translate не приймає, і що арену можна взяти кадрами з wsm.frames. }
 program wsm_paging_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, wsm.paging, wsm.frames;
@@ -37,7 +37,7 @@ end;
 
 function AlignUp(V: PtrUInt; A: PtrUInt): PtrUInt;
 begin
-  Result := (V + (A - 1)) and not (A - 1);
+  AlignUp := (V + (A - 1)) and not (A - 1);
 end;
 
 procedure PutU32(Buf: PByte; Offset: PtrUInt; V: LongWord);

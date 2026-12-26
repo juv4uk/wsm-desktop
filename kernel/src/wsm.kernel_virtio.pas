@@ -23,7 +23,7 @@
 }
 unit wsm.kernel_virtio;
 
-{$mode objfpc}{$J-}{$CODEPAGE UTF8}
+{$mode fpc}{$J-}{$CODEPAGE UTF8}
 
 interface
 
@@ -31,7 +31,7 @@ uses
   wsm_block_info;
 
 procedure WsmKernelVirtioBlkProbe(BootInfo: Pointer); cdecl;
-procedure WsmKernelBlockInfoGet(out Info: TWsmKernelBlockInfo);
+procedure WsmKernelBlockInfoGet(var Info: TWsmKernelBlockInfo);
 { K5: read-only відкриття тому «Комори» на тому самому VirtIO-пристрої. }
 procedure WsmKernelKomoraProbe;
 
@@ -108,7 +108,7 @@ begin
       Exit(False);
     Inc(I);
   end;
-  Result := True;
+  StartsWith := True;
 end;
 
 { Вікно ~Диски~ читає сектор за LBA; доступна кількість секторів береться з VirtIO device config. }
@@ -116,7 +116,7 @@ function DiskRead(Context: PtrUInt; Lba: QWord; var Buffer: TBlockBuffer): Boole
 var
   E: TVirtioBlkError;
 begin
-  Result := WsmVirtioBlkReadSector(Dev, Lba, Buffer, E);
+  DiskRead := WsmVirtioBlkReadSector(Dev, Lba, Buffer, E);
 end;
 
 function SectorStartsWith(const Buffer:TBlockBuffer; Tag:PAnsiChar):Boolean;
@@ -128,7 +128,7 @@ begin
     if (I>=WSM_BLOCK_SIZE) or (Buffer[I]<>Byte(Tag[I])) then Exit(False);
     Inc(I);
   end;
-  Result:=True;
+  SectorStartsWith:=True;
 end;
 
 procedure ReadAndReport;
@@ -302,7 +302,7 @@ begin
   ReadAndReport;
 end;
 
-procedure WsmKernelBlockInfoGet(out Info: TWsmKernelBlockInfo);
+procedure WsmKernelBlockInfoGet(var Info: TWsmKernelBlockInfo);
 begin
   Info := WsmBlockInfo;
 end;

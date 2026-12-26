@@ -1,6 +1,6 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { K5 four-level x86-64 page-walk and DMA-contiguity falsifiers. }
-{$mode objfpc}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
 program wsm_dma_selftest;
 
 uses wsm_dma;
@@ -35,11 +35,11 @@ begin
 end;
 
 function ReadFake(Context:Pointer; PhysicalAddress:QWord;
-  out Value:QWord):Boolean; cdecl;
+  var Value:QWord):Boolean; cdecl;
 var F:PFakeTables; Index:LongWord;
 begin
   Value:=0;
-  Result:=False;
+  ReadFake:=False;
   F:=PFakeTables(Context);
   if F=nil then Exit;
   Inc(F^.ReadCount);
@@ -72,7 +72,7 @@ begin
       Value:=F^.MutatedValue;
   end
   else Exit;
-  Result:=True;
+  ReadFake:=True;
 end;
 
 procedure Reset4K;

@@ -10,7 +10,7 @@
   Опитування висить на гачку wsm.kernel_input: таймер будить головний цикл
   щомілісекунди, і порожнє кільце подій коштує одного читання пам'яті.
 }
-{$mode objfpc}{$J-}{$CODEPAGE UTF8}
+{$mode fpc}{$J-}{$CODEPAGE UTF8}
 unit wsm.kernel_xhci_hid;
 
 interface
@@ -64,7 +64,7 @@ var
 { Читання для реєстру дисків: вікно ~Диски~ й усе, що читає через нього. }
 function UsbRead(Context: PtrUInt; Lba: QWord; var Buffer: TBlockBuffer): Boolean;
 begin
-  Result := WsmXhciStorageRead(Hid, Lba, @Buffer[0]);
+  UsbRead := WsmXhciStorageRead(Hid, Lba, @Buffer[0]);
 end;
 
 { Диск з'являється в реєстрі лише після того, як перший сектор справді прочитано. }
@@ -157,7 +157,7 @@ begin
 end;
 
 { Кожна сторінка доводиться окремо: суцільність драйверу не потрібна. }
-function ProvePages(out Pages: TXhciPages; out Error: TDmaError): Boolean;
+function ProvePages(var Pages: TXhciPages; var Error: TDmaError): Boolean;
 var
   I: LongInt;
   Proof: TDmaPageProof;
@@ -172,7 +172,7 @@ begin
     Pages[I].Phys := Proof.PhysicalBase;
     Inc(Page, 4096);
   end;
-  Result := True;
+  ProvePages := True;
 end;
 
 var

@@ -3,7 +3,7 @@
   Відеокарти не торкається — та сама поверхня, що й у wsm_gop_* самотестах. }
 program wsm_crash_screen_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, wsm.gop_surface, wsm.crash_screen;
@@ -36,9 +36,9 @@ end;
 
 function ColorOf(Red, Green, Blue: Byte): TWsmGopColor;
 begin
-  Result.Red := Red;
-  Result.Green := Green;
-  Result.Blue := Blue;
+  ColorOf.Red := Red;
+  ColorOf.Green := Green;
+  ColorOf.Blue := Blue;
 end;
 
 { Піксель читаємо з буфера тим самим порядком байтів, що задає формат. }
@@ -49,21 +49,21 @@ begin
   Ofs := (Y * W + X) * Bpp;
   if Surface.PixelFormat = WSM_GOP_PIXEL_BGR then
   begin
-    Result.Blue := Buf[Ofs];
-    Result.Green := Buf[Ofs + 1];
-    Result.Red := Buf[Ofs + 2];
+    PixelAt.Blue := Buf[Ofs];
+    PixelAt.Green := Buf[Ofs + 1];
+    PixelAt.Red := Buf[Ofs + 2];
   end
   else
   begin
-    Result.Red := Buf[Ofs];
-    Result.Green := Buf[Ofs + 1];
-    Result.Blue := Buf[Ofs + 2];
+    PixelAt.Red := Buf[Ofs];
+    PixelAt.Green := Buf[Ofs + 1];
+    PixelAt.Blue := Buf[Ofs + 2];
   end;
 end;
 
 function Same(const P: TRgb; Red, Green, Blue: Byte): Boolean;
 begin
-  Result := (P.Red = Red) and (P.Green = Green) and (P.Blue = Blue);
+  Same := (P.Red = Red) and (P.Green = Green) and (P.Blue = Blue);
 end;
 
 procedure ResetBuffer;
@@ -74,7 +74,7 @@ end;
 function InitSurface: Boolean;
 begin
   FillChar(Surface, SizeOf(Surface), 0);
-  Result := WsmGopSurfaceInit(Surface, @Buf[0], SizeOf(Buf), W, H, W,
+  InitSurface := WsmGopSurfaceInit(Surface, @Buf[0], SizeOf(Buf), W, H, W,
     Bpp, WSM_GOP_PIXEL_BGR) = WSM_GOP_STATUS_OK;
 end;
 

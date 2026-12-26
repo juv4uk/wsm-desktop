@@ -2,7 +2,7 @@
 { Самотест wsm.time: календар, київський пояс, хід за тактами. }
 program wsm_time_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, DateUtils, wsm.time;
@@ -21,8 +21,8 @@ end;
 
 function Civil(Y, Mo, D, H, Mi, S: LongInt): TWsmCivil;
 begin
-  Result.Year := Y; Result.Month := Mo; Result.Day := D;
-  Result.Hour := H; Result.Min := Mi; Result.Sec := S;
+  Civil.Year := Y; Civil.Month := Mo; Civil.Day := D;
+  Civil.Hour := H; Civil.Min := Mi; Civil.Sec := S;
 end;
 
 var

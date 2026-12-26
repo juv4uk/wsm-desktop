@@ -18,7 +18,7 @@
 
 program wsm_scene_bridge_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, wsm.gop_surface, vy_frame, vy_blit, wsm.scene_bridge;
@@ -27,7 +27,7 @@ var
   Failures: LongInt = 0;
   Checks: LongInt = 0;
 
-procedure Check(const Name: string; Ok: Boolean; const Detail: string = '');
+procedure Check(const Name: string; Ok: Boolean; const Detail: string);
 begin
   Inc(Checks);
   if Ok then
@@ -41,7 +41,7 @@ end;
 
 function B2H(B: Byte): string;
 begin
-  Result := IntToHex(B, 2);
+  B2H := IntToHex(B, 2);
 end;
 
 procedure TestStride;
@@ -57,7 +57,7 @@ begin
 
   { Оце та сама пастка: якби Stride узяли за байти, вийшло б 100, і
     кожен рядок поїхав би на 300 байтів. }
-  Check('stride is not bytes', WsmSurfaceStrideBytes(S) <> 100);
+  Check('stride is not bytes', WsmSurfaceStrideBytes(S) <> 100, '');
 
   S.Stride := 1024;
   S.BytesPerPixel := 4;
@@ -113,18 +113,18 @@ begin
   C.Red := 0; C.Green := 0; C.Blue := 0;
 
   { Base = nil }
-  Check('null buffer gives 0', WsmDrawDesktop(S, C, C) = 0);
+  Check('null buffer gives 0', WsmDrawDesktop(S, C, C) = 0, '');
 
   { Ready = 0 }
   S.Base := Pointer($1000);
   S.Width := 10; S.Height := 10; S.Stride := 10; S.BytesPerPixel := 4;
   S.Ready := 0;
-  Check('not ready gives 0', WsmDrawDesktop(S, C, C) = 0);
+  Check('not ready gives 0', WsmDrawDesktop(S, C, C) = 0, '');
 
   { BytesPerPixel = 0 }
   S.Ready := 1;
   S.BytesPerPixel := 0;
-  Check('zero bpp gives 0', WsmDrawDesktop(S, C, C) = 0);
+  Check('zero bpp gives 0', WsmDrawDesktop(S, C, C) = 0, '');
 end;
 
 begin

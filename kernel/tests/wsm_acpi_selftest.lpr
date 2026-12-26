@@ -4,7 +4,7 @@
   Контрольні суми рахуються так само, як у специфікації ACPI. }
 program wsm_acpi_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, wsm.acpi;
@@ -32,9 +32,9 @@ end;
 function Map(Phys: QWord; Length: LongWord): PByte;
 begin
   if (Phys + Length > BufSize) then
-    Result := nil
+    Map := nil
   else
-    Result := @Buf[Phys];
+    Map := @Buf[Phys];
 end;
 
 procedure PutByte(At: LongInt; B: Byte);

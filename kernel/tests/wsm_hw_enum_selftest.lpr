@@ -2,7 +2,7 @@
 { H1: перелік PCI на вигаданій шині й розбір карти пам'яті з байтів. Заліза не чіпає. }
 program wsm_hw_enum_selftest;
 
-{$mode objfpc}{$J-}{$CODEPAGE UTF8}
+{$mode fpc}{$J-}{$CODEPAGE UTF8}
 
 uses
   wsm.acpi,
@@ -63,17 +63,17 @@ begin
     Device := $5678;
   end;
   case Offset of
-    0: Result := (Device shl 16) or Vendor;
-    8: Result := ClassReg;
-    $0C: Result := Header;
+    0: FakeRead := (Device shl 16) or Vendor;
+    8: FakeRead := ClassReg;
+    $0C: FakeRead := Header;
   else
-    Result := 0;
+    FakeRead := 0;
   end;
 end;
 
 function EmptyRead(Bus, Dev, Func, Offset: LongWord): LongWord;
 begin
-  Result := $FFFFFFFF;
+  EmptyRead := $FFFFFFFF;
 end;
 
 procedure PutU64(P: PByte; V: QWord);
@@ -100,7 +100,7 @@ function FakeMap(Phys: QWord; Length: LongWord): PByte;
 begin
   if (Phys < RamBase) or (Phys + Length > RamBase + SizeOf(Ram)) then
     Exit(nil);
-  Result := @Ram[Phys - RamBase];
+  FakeMap := @Ram[Phys - RamBase];
 end;
 
 procedure PutText(At: LongInt; const S: string);

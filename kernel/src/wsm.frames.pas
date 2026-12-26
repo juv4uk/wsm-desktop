@@ -7,7 +7,7 @@
 }
 unit wsm.frames;
 
-{$mode objfpc}{$J-}{$CODEPAGE UTF8}
+{$mode fpc}{$J-}{$CODEPAGE UTF8}
 
 interface
 
@@ -42,26 +42,26 @@ type
   Frame zero is always reserved. Only complete 4096-byte pages in kind=0
   regions are considered usable. The map must contain no overlapping regions. }
 function WsmFramesBitmapRequiredBytes(Regions: PByte; Count: QWord;
-  out RequiredBytes, FrameCount: QWord; out Error: TWsmFramesError): Boolean;
+  var RequiredBytes, FrameCount: QWord; var Error: TWsmFramesError): Boolean;
 
 { Caller supplies a writable bitmap buffer and its physical address.
   The physical range must be covered by kind=1 bootloader-owned memory, so the
   allocator can never hand the bitmap pages back as free frames. }
 function WsmFramesInit(var Frames: TWsmFrames; Regions: PByte; Count: QWord;
   Bitmap: PByte; BitmapBytes: PtrUInt; BitmapPhysical: QWord;
-  out Error: TWsmFramesError): Boolean;
+  var Error: TWsmFramesError): Boolean;
 
 { Returns the lowest available frame from the rotating search hint.
   On failure PhysicalAddress is zero. }
 function WsmFramesAlloc(var Frames: TWsmFrames;
-  out PhysicalAddress: QWord): Boolean;
+  var PhysicalAddress: QWord): Boolean;
 
 { Allocates Count physically contiguous frames, each lying entirely below
   MaxPhysical (0 means no ceiling). All or nothing: on failure no frame is taken
   and PhysicalAddress stays zero. Device rings and page tables link linearly, so
   a gap in the middle would make the result unusable. }
 function WsmFramesAllocSpan(var Frames: TWsmFrames; Count, MaxPhysical: QWord;
-  out PhysicalAddress: QWord): Boolean;
+  var PhysicalAddress: QWord): Boolean;
 
 { Releases a span returned by WsmFramesAllocSpan. All or nothing: every frame in
   the range must be allocated by this allocator, otherwise nothing changes. }
@@ -90,22 +90,22 @@ const
 
 function ReadU32(P: PByte): LongWord;
 begin
-  Result := LongWord(P[0]) or (LongWord(P[1]) shl 8) or
+  ReadU32 := LongWord(P[0]) or (LongWord(P[1]) shl 8) or
     (LongWord(P[2]) shl 16) or (LongWord(P[3]) shl 24);
 end;
 
 function ReadU64(P: PByte): QWord;
 begin
-  Result := QWord(ReadU32(P)) or (QWord(ReadU32(P + 4)) shl 32);
+  ReadU64 := QWord(ReadU32(P)) or (QWord(ReadU32(P + 4)) shl 32);
 end;
 
 function RegionAddress(Regions: PByte; Index: QWord): PByte;
 begin
-  Result := Regions + PtrUInt(Index) * WSM_MEMMAP_REGION_BYTES;
+  RegionAddress := Regions + PtrUInt(Index) * WSM_MEMMAP_REGION_BYTES;
 end;
 
 procedure ReadRegion(Regions: PByte; Index: QWord;
-  out First, Last: QWord; out Kind: LongWord);
+  var First, Last: QWord; var Kind: LongWord);
 var
   R: PByte;
 begin
@@ -128,8 +128,8 @@ end;
 { Validate every descriptor first. UEFI may return descriptors in any order,
   so overlap detection is pairwise rather than relying on sorting. }
 function InspectMap(Regions: PByte; Count: QWord;
-  out MaxFrameCount, FreeFrameCount: QWord;
-  out Error: TWsmFramesError): Boolean;
+  var MaxFrameCount, FreeFrameCount: QWord;
+  var Error: TWsmFramesError): Boolean;
 var
   I, J: QWord;
   FirstA, LastA, FirstB, LastB: QWord;
@@ -139,7 +139,7 @@ begin
   MaxFrameCount := 0;
   FreeFrameCount := 0;
   Error := wfeInvalidMap;
-  Result := False;
+  InspectMap := False;
 
   if (Regions = nil) or (Count = 0) or
     (Count > WSM_MEMMAP_MAX_REGIONS) then
@@ -209,7 +209,7 @@ begin
   end;
 
   Error := wfeNone;
-  Result := True;
+  InspectMap := True;
 end;
 
 function BitmapRangeIsBootloaderOwned(Regions: PByte; Count: QWord;
@@ -219,7 +219,7 @@ var
   First, Last: QWord;
   Kind: LongWord;
 begin
-  Result := False;
+  BitmapRangeIsBootloaderOwned := False;
   if StopAddress <= StartAddress then
     Exit;
 
@@ -248,28 +248,28 @@ begin
     Cursor := NextCursor;
   end;
 
-  Result := True;
+  BitmapRangeIsBootloaderOwned := True;
 end;
 
 function BitmapBytesForFrames(FrameCount: QWord;
-  out RequiredBytes: QWord): Boolean;
+  var RequiredBytes: QWord): Boolean;
 begin
   RequiredBytes := 0;
-  Result := False;
+  BitmapBytesForFrames := False;
   if FrameCount > High(QWord) - 3 then
     Exit;
   RequiredBytes := (FrameCount + 3) div 4;
-  Result := True;
+  BitmapBytesForFrames := True;
 end;
 
 function WsmFramesBitmapRequiredBytes(Regions: PByte; Count: QWord;
-  out RequiredBytes, FrameCount: QWord; out Error: TWsmFramesError): Boolean;
+  var RequiredBytes, FrameCount: QWord; var Error: TWsmFramesError): Boolean;
 var
   FreeFrameCount: QWord;
 begin
   RequiredBytes := 0;
   FrameCount := 0;
-  Result := False;
+  WsmFramesBitmapRequiredBytes := False;
   if not InspectMap(Regions, Count, FrameCount, FreeFrameCount, Error) then
     Exit;
   if not BitmapBytesForFrames(FrameCount, RequiredBytes) then
@@ -278,7 +278,7 @@ begin
     Exit;
   end;
   Error := wfeNone;
-  Result := True;
+  WsmFramesBitmapRequiredBytes := True;
 end;
 
 procedure SetFrameState(Bitmap: PByte; FrameIndex: QWord; State: Byte);
@@ -301,12 +301,12 @@ var
 begin
   ByteIndex := PtrUInt(FrameIndex shr 2);
   Shift := Byte((FrameIndex and 3) * 2);
-  Result := Byte((Bitmap[ByteIndex] shr Shift) and 3);
+  GetFrameState := Byte((Bitmap[ByteIndex] shr Shift) and 3);
 end;
 
 function WsmFramesInit(var Frames: TWsmFrames; Regions: PByte; Count: QWord;
   Bitmap: PByte; BitmapBytes: PtrUInt; BitmapPhysical: QWord;
-  out Error: TWsmFramesError): Boolean;
+  var Error: TWsmFramesError): Boolean;
 var
   MaxFrameCount, FreeFrameCount, RequiredBytes: QWord;
   BitmapStop, I, FirstFrame, LastFrame, FrameIndex: QWord;
@@ -315,7 +315,7 @@ var
 begin
   ResetFrames(Frames);
   Error := wfeInvalidMap;
-  Result := False;
+  WsmFramesInit := False;
 
   if not InspectMap(Regions, Count, MaxFrameCount, FreeFrameCount, Error) then
     Exit;
@@ -386,15 +386,15 @@ begin
   Frames.SearchHint := 1;
   Frames.Ready := True;
   Error := wfeNone;
-  Result := True;
+  WsmFramesInit := True;
 end;
 
 function AllocateFrom(var Frames: TWsmFrames;
-  FirstIndex, StopIndex: QWord; out PhysicalAddress: QWord): Boolean;
+  FirstIndex, StopIndex: QWord; var PhysicalAddress: QWord): Boolean;
 var
   I: QWord;
 begin
-  Result := False;
+  AllocateFrom := False;
   I := FirstIndex;
   while I < StopIndex do
   begin
@@ -416,21 +416,21 @@ end;
 { Exclusive upper bound of frame indices that lie entirely below MaxPhysical. }
 function SpanFrameLimit(const Frames: TWsmFrames; MaxPhysical: QWord): QWord;
 begin
-  Result := Frames.FrameCount;
+  SpanFrameLimit := Frames.FrameCount;
   if MaxPhysical <> 0 then
   begin
-    Result := MaxPhysical div WSM_FRAME_BYTES;
-    if Result > Frames.FrameCount then
-      Result := Frames.FrameCount;
+    SpanFrameLimit := MaxPhysical div WSM_FRAME_BYTES;
+    if SpanFrameLimit > Frames.FrameCount then
+      SpanFrameLimit := Frames.FrameCount;
   end;
 end;
 
 function FindSpan(const Frames: TWsmFrames; StopIndex, Count: QWord;
-  out FirstIndex: QWord): Boolean;
+  var FirstIndex: QWord): Boolean;
 var
   I, Run: QWord;
 begin
-  Result := False;
+  FindSpan := False;
   FirstIndex := 0;
   if (StopIndex <= 1) or (Count = 0) then
     Exit;
@@ -454,12 +454,12 @@ begin
 end;
 
 function WsmFramesAllocSpan(var Frames: TWsmFrames; Count, MaxPhysical: QWord;
-  out PhysicalAddress: QWord): Boolean;
+  var PhysicalAddress: QWord): Boolean;
 var
   Limit, FirstIndex, I: QWord;
 begin
   PhysicalAddress := 0;
-  Result := False;
+  WsmFramesAllocSpan := False;
   if (not Frames.Ready) or (Frames.Bitmap = nil) then
     Exit;
   if (Count = 0) or (Count > Frames.FreeCount) then
@@ -480,7 +480,7 @@ begin
   else
     Frames.SearchHint := FirstIndex + Count;
   PhysicalAddress := FirstIndex * WSM_FRAME_BYTES;
-  Result := True;
+  WsmFramesAllocSpan := True;
 end;
 
 function WsmFramesFreeSpan(var Frames: TWsmFrames;
@@ -488,7 +488,7 @@ function WsmFramesFreeSpan(var Frames: TWsmFrames;
 var
   FirstIndex, I: QWord;
 begin
-  Result := False;
+  WsmFramesFreeSpan := False;
   if (not Frames.Ready) or (Frames.Bitmap = nil) or (Count = 0) then
     Exit;
   if (PhysicalAddress mod WSM_FRAME_BYTES) <> 0 then
@@ -519,7 +519,7 @@ begin
   Inc(Frames.FreeCount, Count);
   if FirstIndex < Frames.SearchHint then
     Frames.SearchHint := FirstIndex;
-  Result := True;
+  WsmFramesFreeSpan := True;
 end;
 
 function WsmFramesAvailableBelow(const Frames: TWsmFrames;
@@ -527,7 +527,7 @@ function WsmFramesAvailableBelow(const Frames: TWsmFrames;
 var
   Limit, I: QWord;
 begin
-  Result := 0;
+  WsmFramesAvailableBelow := 0;
   if (not Frames.Ready) or (Frames.Bitmap = nil) then
     Exit;
   Limit := SpanFrameLimit(Frames, MaxPhysical);
@@ -535,18 +535,18 @@ begin
   while I < Limit do
   begin
     if GetFrameState(Frames.Bitmap, I) = FRAME_STATE_FREE then
-      Inc(Result);
+      Inc(WsmFramesAvailableBelow);
     Inc(I);
   end;
 end;
 
 function WsmFramesAlloc(var Frames: TWsmFrames;
-  out PhysicalAddress: QWord): Boolean;
+  var PhysicalAddress: QWord): Boolean;
 var
   StartIndex: QWord;
 begin
   PhysicalAddress := 0;
-  Result := False;
+  WsmFramesAlloc := False;
   if (not Frames.Ready) or (Frames.Bitmap = nil) or
     (Frames.FreeCount = 0) or (Frames.FrameCount <= 1) then
     Exit;
@@ -561,7 +561,7 @@ begin
     AllocateFrom(Frames, 1, StartIndex, PhysicalAddress) then
     Exit(True);
 
-  Result := False;
+  WsmFramesAlloc := False;
 end;
 
 function WsmFramesFree(var Frames: TWsmFrames;
@@ -569,7 +569,7 @@ function WsmFramesFree(var Frames: TWsmFrames;
 var
   FrameIndex: QWord;
 begin
-  Result := False;
+  WsmFramesFree := False;
   if (not Frames.Ready) or (Frames.Bitmap = nil) or
     ((PhysicalAddress mod WSM_FRAME_BYTES) <> 0) then
     Exit;
@@ -584,15 +584,15 @@ begin
   Inc(Frames.FreeCount);
   if FrameIndex < Frames.SearchHint then
     Frames.SearchHint := FrameIndex;
-  Result := True;
+  WsmFramesFree := True;
 end;
 
 function WsmFramesAvailable(const Frames: TWsmFrames): QWord;
 begin
   if Frames.Ready then
-    Result := Frames.FreeCount
+    WsmFramesAvailable := Frames.FreeCount
   else
-    Result := 0;
+    WsmFramesAvailable := 0;
 end;
 
 end.

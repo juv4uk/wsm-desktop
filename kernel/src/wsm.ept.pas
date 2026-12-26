@@ -10,7 +10,7 @@
   Чистий модуль: таблиці й фізичні адреси сторінок дає той, хто викликає. Тому
   будову перевіряє самотест на хості. }
 unit wsm.ept;
-{$mode objfpc}{$J-}{$CODEPAGE UTF8}
+{$mode fpc}{$J-}{$CODEPAGE UTF8}
 
 interface
 
@@ -82,12 +82,12 @@ const
 
 function ReadU32(P: PByte): LongWord;
 begin
-  Result := PLongWord(P)^;
+  ReadU32 := PLongWord(P)^;
 end;
 
 function ReadU64(P: PByte): QWord;
 begin
-  Result := PQWord(P)^;
+  ReadU64 := PQWord(P)^;
 end;
 
 { Скільки байтів вікна [Start, Start + Size) є пам'яттю. Області прошивки не
@@ -97,7 +97,7 @@ var
   I, First, Last: QWord;
   R: PByte;
 begin
-  Result := 0;
+  RamBytes := 0;
   I := 0;
   while I < Count do
   begin
@@ -112,7 +112,7 @@ begin
     if Last > Start + Size then
       Last := Start + Size;
     if Last > First then
-      Result := Result + (Last - First);
+      RamBytes := RamBytes + (Last - First);
   end;
 end;
 
@@ -121,20 +121,20 @@ var
   I: QWord;
   R: PByte;
 begin
-  Result := 0;
+  RamEnd := 0;
   I := 0;
   while I < Count do
   begin
     R := Regions + PtrUInt(I) * WSM_MEMMAP_REGION_BYTES;
     Inc(I);
-    if (ReadU32(R + 16) <= KindRamMax) and (ReadU64(R + 8) > Result) then
-      Result := ReadU64(R + 8);
+    if (ReadU32(R + 16) <= KindRamMax) and (ReadU64(R + 8) > RamEnd) then
+      RamEnd := ReadU64(R + 8);
   end;
 end;
 
 function WsmEptRamEnd(Regions: PByte; Count: QWord): QWord;
 begin
-  Result := RamEnd(Regions, Count);
+  WsmEptRamEnd := RamEnd(Regions, Count);
 end;
 
 function WsmEptBuild(var E: TWsmEpt; Regions: PByte; Count: QWord): Boolean;
@@ -172,7 +172,7 @@ begin
       E.Table[Page]^[I] := Entry;
     end;
   end;
-  Result := True;
+  WsmEptBuild := True;
 end;
 
 { Таблиця PD для адреси; nil, коли гігабайт лежить однією сторінкою або відсутній. }
@@ -181,7 +181,7 @@ var
   Entry: QWord;
   I: LongInt;
 begin
-  Result := nil;
+  Directory := nil;
   if Address >= WsmEptLimit then
     Exit;
   Entry := E.Table[WsmEptPagePdpt]^[Address shr 30];
@@ -197,7 +197,7 @@ function SplitTable(const E: TWsmEpt; Entry: QWord): PWsmEptTable;
 var
   I: LongInt;
 begin
-  Result := nil;
+  SplitTable := nil;
   if (Entry and WsmEptLarge) <> 0 then
     Exit;
   for I := WsmEptPagePt to WsmEptPagePt + E.Splits - 1 do
@@ -209,7 +209,7 @@ function WatchIndex(const E: TWsmEpt; Address: QWord): LongInt;
 var
   I: LongInt;
 begin
-  Result := -1;
+  WatchIndex := -1;
   for I := 0 to E.Watches - 1 do
     if E.Watch[I].Page = (Address and AddressMask) then
       Exit(I);
@@ -217,7 +217,7 @@ end;
 
 function WsmEptWatched(const E: TWsmEpt; Address: QWord): Boolean;
 begin
-  Result := WatchIndex(E, Address) >= 0;
+  WsmEptWatched := WatchIndex(E, Address) >= 0;
 end;
 
 procedure WsmEptAllow(var E: TWsmEpt; Address: QWord; Allow: Boolean);
@@ -277,7 +277,7 @@ begin
   E.Watch[E.Watches].Reads := Reads;
   Inc(E.Watches);
   WsmEptAllow(E, Address, False);
-  Result := True;
+  WsmEptWatch := True;
 end;
 
 function WsmEptEntry(const E: TWsmEpt; Address: QWord): QWord;
@@ -289,16 +289,16 @@ begin
   Pd := Directory(E, Address);
   if Pd = nil then
     Exit(E.Table[WsmEptPagePdpt]^[Address shr 30]);
-  Result := Pd^[(Address shr 21) and 511];
-  Pt := SplitTable(E, Result);
+  WsmEptEntry := Pd^[(Address shr 21) and 511];
+  Pt := SplitTable(E, WsmEptEntry);
   if Pt <> nil then
-    Result := Pt^[(Address shr 12) and 511];
+    WsmEptEntry := Pt^[(Address shr 12) and 511];
 end;
 
 { WB для самих таблиць, чотири рівні. }
 function WsmEptPointer(const E: TWsmEpt): QWord;
 begin
-  Result := E.Phys[WsmEptPagePml4] or 6 or (3 shl 3);
+  WsmEptPointer := E.Phys[WsmEptPagePml4] or 6 or (3 shl 3);
 end;
 
 end.

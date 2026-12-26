@@ -12,7 +12,7 @@
 }
 unit wsm_block_info;
 
-{$mode objfpc}{$H+}{$J-}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$J-}{$CODEPAGE UTF8}
 
 interface
 
@@ -40,10 +40,10 @@ var
 procedure WsmBlockInfoReset;
 
 { Рядок для вікна. False, коли проби ще не було: вікно тоді нічого не показує. }
-function WsmBlockInfoLine(const Info: TWsmKernelBlockInfo; out Line: string): Boolean;
+function WsmBlockInfoLine(const Info: TWsmKernelBlockInfo; var Line: string): Boolean;
 
 { Рядок про VirtIO для знімка WsmBlockInfo (індекс 0 у WsmStorageLine). }
-function WsmBlockInfoStorageLine(out Line: string): Boolean;
+function WsmBlockInfoStorageLine(var Line: string): Boolean;
 
 type
   { SATA: що ядро довело про контролер AHCI. Огляд (Inventory) лише читає регістри, тому на
@@ -61,7 +61,7 @@ var
   WsmAhciInfo: TWsmAhciInfo;
 
 procedure WsmAhciInfoReset;
-function WsmAhciInfoLine(const Info: TWsmAhciInfo; out Line: string): Boolean;
+function WsmAhciInfoLine(const Info: TWsmAhciInfo; var Line: string): Boolean;
 
 type
   { NVMe: що ядро довело про контролер. Огляд (Inventory) лише читає регістри; відкриття й
@@ -96,49 +96,49 @@ var
   журналу порту, тож екран це єдиний свідок. }
 function WsmUsbInfoLine(const Info: TWsmUsbInfo): string;
 { Рядки про диски, а четвертим (номер 3) рядок про USB. }
-function WsmTrialStorageLine(Index: LongInt; out Line: string): Boolean;
+function WsmTrialStorageLine(Index: LongInt; var Line: string): Boolean;
 
 var
   WsmNvmeInfo: TWsmNvmeInfo;
 
 procedure WsmNvmeInfoReset;
-function WsmNvmeInfoLine(const Info: TWsmNvmeInfo; out Line: string): Boolean;
+function WsmNvmeInfoLine(const Info: TWsmNvmeInfo; var Line: string): Boolean;
 
 const
   { Скільки рядків про сховище може віддати ядро вікну. }
   WsmStorageLines = 3;
 
 { Рядок за номером для вікна ~Система~: 0 VirtIO, 1 SATA, 2 NVMe. Підходить як TOsStorageHook. }
-function WsmStorageLine(Index: LongInt; out Line: string): Boolean;
+function WsmStorageLine(Index: LongInt; var Line: string): Boolean;
 
 implementation
 
 function HexNibble(V: LongInt): Char;
 begin
   if V < 10 then
-    Result := Chr(Ord('0') + V)
+    HexNibble := Chr(Ord('0') + V)
   else
-    Result := Chr(Ord('a') + V - 10);
+    HexNibble := Chr(Ord('a') + V - 10);
 end;
 
 function Hex2(V: Byte): string;
 begin
-  Result := HexNibble(V shr 4) + HexNibble(V and 15);
+  Hex2 := HexNibble(V shr 4) + HexNibble(V and 15);
 end;
 
 function DecByte(V: Byte): string;
 begin
   if V >= 100 then
-    Result := Chr(Ord('0') + V div 100) + Chr(Ord('0') + (V div 10) mod 10) + Chr(Ord('0') + V mod 10)
+    DecByte := Chr(Ord('0') + V div 100) + Chr(Ord('0') + (V div 10) mod 10) + Chr(Ord('0') + V mod 10)
   else if V >= 10 then
-    Result := Chr(Ord('0') + V div 10) + Chr(Ord('0') + V mod 10)
+    DecByte := Chr(Ord('0') + V div 10) + Chr(Ord('0') + V mod 10)
   else
-    Result := Chr(Ord('0') + V);
+    DecByte := Chr(Ord('0') + V);
 end;
 
 function Bdf(const Info: TWsmKernelBlockInfo): string;
 begin
-  Result := Hex2(Info.Bus) + ':' + Hex2(Info.Dev) + '.' + HexNibble(Info.Func and 7);
+  Bdf := Hex2(Info.Bus) + ':' + Hex2(Info.Dev) + '.' + HexNibble(Info.Func and 7);
 end;
 
 procedure WsmBlockInfoReset;
@@ -147,10 +147,10 @@ begin
   WsmBlockInfo.State := bpsNotProbed;
 end;
 
-function WsmBlockInfoLine(const Info: TWsmKernelBlockInfo; out Line: string): Boolean;
+function WsmBlockInfoLine(const Info: TWsmKernelBlockInfo; var Line: string): Boolean;
 begin
   Line := '';
-  Result := True;
+  WsmBlockInfoLine := True;
   case Info.State of
     bpsAbsent:  Line := 'Диск: VirtIO немає';
     bpsSkipped: Line := 'Диск: пропущено';
@@ -167,13 +167,13 @@ begin
           Line := 'Диск ' + Bdf(Info) + ': читання';
       end;
   else
-    Result := False;
+    WsmBlockInfoLine := False;
   end;
 end;
 
-function WsmBlockInfoStorageLine(out Line: string): Boolean;
+function WsmBlockInfoStorageLine(var Line: string): Boolean;
 begin
-  Result := WsmBlockInfoLine(WsmBlockInfo, Line);
+  WsmBlockInfoStorageLine := WsmBlockInfoLine(WsmBlockInfo, Line);
 end;
 
 
@@ -183,12 +183,12 @@ begin
   WsmAhciInfo.State := bpsNotProbed;
 end;
 
-function WsmAhciInfoLine(const Info: TWsmAhciInfo; out Line: string): Boolean;
+function WsmAhciInfoLine(const Info: TWsmAhciInfo; var Line: string): Boolean;
 var
   Where: string;
 begin
   Line := '';
-  Result := True;
+  WsmAhciInfoLine := True;
   Where := 'SATA ' + Hex2(Info.Bus) + ':' + Hex2(Info.Dev) + '.' + HexNibble(Info.Func and 7);
   case Info.State of
     bpsAbsent:  Line := 'SATA: контролера немає';
@@ -209,7 +209,7 @@ begin
           Line := Where + ': диск ' + DecByte(Info.ReadOk) + ', читання';
       end;
   else
-    Result := False;
+    WsmAhciInfoLine := False;
   end;
 end;
 
@@ -220,12 +220,12 @@ begin
   WsmNvmeInfo.State := bpsNotProbed;
 end;
 
-function WsmNvmeInfoLine(const Info: TWsmNvmeInfo; out Line: string): Boolean;
+function WsmNvmeInfoLine(const Info: TWsmNvmeInfo; var Line: string): Boolean;
 var
   Where: string;
 begin
   Line := '';
-  Result := True;
+  WsmNvmeInfoLine := True;
   Where := 'NVMe ' + Hex2(Info.Bus) + ':' + Hex2(Info.Dev) + '.' + HexNibble(Info.Func and 7);
   case Info.State of
     bpsAbsent:  Line := 'NVMe: контролера немає';
@@ -241,19 +241,19 @@ begin
           Line := Where + ': не читається';
       end;
   else
-    Result := False;
+    WsmNvmeInfoLine := False;
   end;
 end;
 
-function WsmStorageLine(Index: LongInt; out Line: string): Boolean;
+function WsmStorageLine(Index: LongInt; var Line: string): Boolean;
 begin
   Line := '';
   case Index of
-    0: Result := WsmBlockInfoStorageLine(Line);
-    1: Result := WsmAhciInfoLine(WsmAhciInfo, Line);
-    2: Result := WsmNvmeInfoLine(WsmNvmeInfo, Line);
+    0: WsmStorageLine := WsmBlockInfoStorageLine(Line);
+    1: WsmStorageLine := WsmAhciInfoLine(WsmAhciInfo, Line);
+    2: WsmStorageLine := WsmNvmeInfoLine(WsmNvmeInfo, Line);
   else
-    Result := False;
+    WsmStorageLine := False;
   end;
 end;
 
@@ -262,46 +262,46 @@ begin
   if V < 0 then
     V := 0;
   if V >= 10 then
-    Result := UsbNum(V div 10) + Chr(Ord('0') + V mod 10)
+    UsbNum := UsbNum(V div 10) + Chr(Ord('0') + V mod 10)
   else
-    Result := Chr(Ord('0') + V);
+    UsbNum := Chr(Ord('0') + V);
 end;
 
 function WsmUsbInfoLine(const Info: TWsmUsbInfo): string;
 begin
   case Info.Outcome of
-    uoNotRun: Result := 'USB: xHCI не піднято';
-    uoInspectOnly: Result := 'USB: лише огляд';
-    uoDmaFail: Result := 'USB: збій на кроці DMA';
-    uoMapFail: Result := 'USB: збій на кроці MMIO';
-    uoPciFail: Result := 'USB: збій на кроці PCI';
+    uoNotRun: WsmUsbInfoLine := 'USB: xHCI не піднято';
+    uoInspectOnly: WsmUsbInfoLine := 'USB: лише огляд';
+    uoDmaFail: WsmUsbInfoLine := 'USB: збій на кроці DMA';
+    uoMapFail: WsmUsbInfoLine := 'USB: збій на кроці MMIO';
+    uoPciFail: WsmUsbInfoLine := 'USB: збій на кроці PCI';
     uoStartFail:
       case Info.Reason of
-        urNotReady: Result := 'USB: контролер не готовий';
-        urHaltTimeout: Result := 'USB: не зупинився вчасно';
-        urResetTimeout: Result := 'USB: не скинувся вчасно';
-        urRunTimeout: Result := 'USB: не запустився вчасно';
-        urDeaf: Result := 'USB: немає відповіді';
-        urRegisters: Result := 'USB: регістри недоступні';
-        urScratchpad: Result := 'USB: забагато scratchpad';
-        urHandoff: Result := 'USB: збій передавання BIOS';
+        urNotReady: WsmUsbInfoLine := 'USB: контролер не готовий';
+        urHaltTimeout: WsmUsbInfoLine := 'USB: не зупинився вчасно';
+        urResetTimeout: WsmUsbInfoLine := 'USB: не скинувся вчасно';
+        urRunTimeout: WsmUsbInfoLine := 'USB: не запустився вчасно';
+        urDeaf: WsmUsbInfoLine := 'USB: немає відповіді';
+        urRegisters: WsmUsbInfoLine := 'USB: регістри недоступні';
+        urScratchpad: WsmUsbInfoLine := 'USB: забагато scratchpad';
+        urHandoff: WsmUsbInfoLine := 'USB: збій передавання BIOS';
       else
-        Result := 'USB: відмова, код ' + UsbNum(Info.Error) + '/' + UsbNum(Info.Code);
+        WsmUsbInfoLine := 'USB: відмова, код ' + UsbNum(Info.Error) + '/' + UsbNum(Info.Code);
       end;
   else
-    Result := 'USB: клав. ' + UsbNum(Info.Keyboards) + ', миші ' + UsbNum(Info.Mice) +
+    WsmUsbInfoLine := 'USB: клав. ' + UsbNum(Info.Keyboards) + ', миші ' + UsbNum(Info.Mice) +
       ', збоїв ' + UsbNum(Info.PortFailures);
     if Info.StorageMiB > 0 then
-      Result := Result + ', накопичувач ' + UsbNum(Info.StorageMiB) + ' МіБ';
+      WsmUsbInfoLine := WsmUsbInfoLine + ', накопичувач ' + UsbNum(Info.StorageMiB) + ' МіБ';
   end;
 end;
 
-function WsmTrialStorageLine(Index: LongInt; out Line: string): Boolean;
+function WsmTrialStorageLine(Index: LongInt; var Line: string): Boolean;
 begin
   if Index <> 3 then
     Exit(WsmStorageLine(Index, Line));
   Line := WsmUsbInfoLine(WsmUsbInfo);
-  Result := True;
+  WsmTrialStorageLine := True;
 end;
 
 end.

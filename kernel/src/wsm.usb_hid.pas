@@ -11,7 +11,7 @@
 
 unit wsm.usb_hid;
 
-{$mode objfpc}{$H-}{$J-}{$CODEPAGE UTF8}
+{$mode fpc}{$H-}{$J-}{$CODEPAGE UTF8}
 
 interface
 
@@ -72,80 +72,80 @@ function WsmHidKeyFromUsage(Usage: Byte): LongInt;
 { Чи це службовий код, а не клавіша (0 — порожній слот, 1..7 — помилки). }
 function WsmHidUsageIsSpecial(Usage: Byte): Boolean;
 
-procedure WsmHidKeyboardReset(out State: TWsmHidKeyboardState);
+procedure WsmHidKeyboardReset(var State: TWsmHidKeyboardState);
 
 { Розбирає один звіт клавіатури й додає події в Events. Повертає кількість
   подій. Невідповідна довжина, службовий код або повторене використання в
   тому самому звіті — відмова: нуль подій і незмінений стан. }
 function WsmHidKeyboardDecode(var State: TWsmHidKeyboardState;
   const Report: TWsmHidKeyboardReport; ReportLen: LongInt;
-  out Events: TWsmHidEventList): LongInt;
+  var Events: TWsmHidEventList): LongInt;
 
-procedure WsmHidMouseReset(out State: TWsmHidMouseState);
+procedure WsmHidMouseReset(var State: TWsmHidMouseState);
 
 { Розбирає один звіт миші. Рух дає WSM_EV_MOUSE_MOVE із зсувом у X/Y,
   кнопки — WSM_EV_MOUSE_DOWN/UP/MENU з нулями в X/Y: позицію курсора
   знає черга K1, а не декодер. }
 function WsmHidMouseDecode(var State: TWsmHidMouseState;
   const Report: TWsmHidMouseReport; ReportLen: LongInt;
-  out Events: TWsmHidEventList): LongInt;
+  var Events: TWsmHidEventList): LongInt;
 
 implementation
 
 function WsmHidMods(Modifiers: Byte): LongInt;
 begin
-  Result := 0;
+  WsmHidMods := 0;
   { Біти 1 і 5 — лівий і правий Shift; біти 0 і 4 — Ctrl; 2 і 6 — Alt;
     3 і 7 — Super. }
-  if (Modifiers and $22) <> 0 then Result := Result or WSM_MOD_SHIFT;
-  if (Modifiers and $11) <> 0 then Result := Result or WSM_MOD_CTRL;
-  if (Modifiers and $44) <> 0 then Result := Result or WSM_MOD_ALT;
-  if (Modifiers and $88) <> 0 then Result := Result or WSM_MOD_SUPER;
+  if (Modifiers and $22) <> 0 then WsmHidMods := WsmHidMods or WSM_MOD_SHIFT;
+  if (Modifiers and $11) <> 0 then WsmHidMods := WsmHidMods or WSM_MOD_CTRL;
+  if (Modifiers and $44) <> 0 then WsmHidMods := WsmHidMods or WSM_MOD_ALT;
+  if (Modifiers and $88) <> 0 then WsmHidMods := WsmHidMods or WSM_MOD_SUPER;
 end;
 
 function WsmHidKeyFromUsage(Usage: Byte): LongInt;
 begin
-  Result := 0;
+  WsmHidKeyFromUsage := 0;
   case Usage of
-    $04..$1D: Result := Ord('a') + LongInt(Usage) - $04;
-    $1E..$26: Result := Ord('1') + LongInt(Usage) - $1E;
-    $27: Result := Ord('0');
-    $28: Result := WSM_KEY_ENTER;
-    $29: Result := WSM_KEY_ESCAPE;
-    $2A: Result := WSM_KEY_BACKSPACE;
-    $2B: Result := WSM_KEY_TAB;
-    $2C: Result := WSM_KEY_SPACE;
-    $2D: Result := WSM_KEY_MINUS;
-    $2E: Result := WSM_KEY_EQUAL;
-    $2F: Result := WSM_KEY_LBRACKET;
-    $30: Result := WSM_KEY_RBRACKET;
-    $31: Result := WSM_KEY_BACKSLASH;
-    $33: Result := WSM_KEY_SEMICOLON;
-    $34: Result := WSM_KEY_QUOTE;
-    $35: Result := WSM_KEY_GRAVE;
-    $36: Result := WSM_KEY_COMMA;
-    $37: Result := WSM_KEY_DOT;
-    $38: Result := WSM_KEY_SLASH;
-    $3A..$45: Result := WSM_KEY_F1 + LongInt(Usage) - $3A;
-    $49: Result := WSM_KEY_INS;
-    $4A: Result := WSM_KEY_HOME;
-    $4B: Result := WSM_KEY_PGUP;
-    $4C: Result := WSM_KEY_DEL;
-    $4D: Result := WSM_KEY_END;
-    $4E: Result := WSM_KEY_PGDN;
-    $4F: Result := WSM_KEY_RIGHT;
-    $50: Result := WSM_KEY_LEFT;
-    $51: Result := WSM_KEY_DOWN;
-    $52: Result := WSM_KEY_UP;
+    $04..$1D: WsmHidKeyFromUsage := Ord('a') + LongInt(Usage) - $04;
+    $1E..$26: WsmHidKeyFromUsage := Ord('1') + LongInt(Usage) - $1E;
+    $27: WsmHidKeyFromUsage := Ord('0');
+    $28: WsmHidKeyFromUsage := WSM_KEY_ENTER;
+    $29: WsmHidKeyFromUsage := WSM_KEY_ESCAPE;
+    $2A: WsmHidKeyFromUsage := WSM_KEY_BACKSPACE;
+    $2B: WsmHidKeyFromUsage := WSM_KEY_TAB;
+    $2C: WsmHidKeyFromUsage := WSM_KEY_SPACE;
+    $2D: WsmHidKeyFromUsage := WSM_KEY_MINUS;
+    $2E: WsmHidKeyFromUsage := WSM_KEY_EQUAL;
+    $2F: WsmHidKeyFromUsage := WSM_KEY_LBRACKET;
+    $30: WsmHidKeyFromUsage := WSM_KEY_RBRACKET;
+    $31: WsmHidKeyFromUsage := WSM_KEY_BACKSLASH;
+    $33: WsmHidKeyFromUsage := WSM_KEY_SEMICOLON;
+    $34: WsmHidKeyFromUsage := WSM_KEY_QUOTE;
+    $35: WsmHidKeyFromUsage := WSM_KEY_GRAVE;
+    $36: WsmHidKeyFromUsage := WSM_KEY_COMMA;
+    $37: WsmHidKeyFromUsage := WSM_KEY_DOT;
+    $38: WsmHidKeyFromUsage := WSM_KEY_SLASH;
+    $3A..$45: WsmHidKeyFromUsage := WSM_KEY_F1 + LongInt(Usage) - $3A;
+    $49: WsmHidKeyFromUsage := WSM_KEY_INS;
+    $4A: WsmHidKeyFromUsage := WSM_KEY_HOME;
+    $4B: WsmHidKeyFromUsage := WSM_KEY_PGUP;
+    $4C: WsmHidKeyFromUsage := WSM_KEY_DEL;
+    $4D: WsmHidKeyFromUsage := WSM_KEY_END;
+    $4E: WsmHidKeyFromUsage := WSM_KEY_PGDN;
+    $4F: WsmHidKeyFromUsage := WSM_KEY_RIGHT;
+    $50: WsmHidKeyFromUsage := WSM_KEY_LEFT;
+    $51: WsmHidKeyFromUsage := WSM_KEY_DOWN;
+    $52: WsmHidKeyFromUsage := WSM_KEY_UP;
   end;
 end;
 
 function WsmHidUsageIsSpecial(Usage: Byte): Boolean;
 begin
-  Result := (Usage >= WSM_HID_USAGE_ROLLOVER) and (Usage <= WSM_HID_USAGE_LAST_ERROR);
+  WsmHidUsageIsSpecial := (Usage >= WSM_HID_USAGE_ROLLOVER) and (Usage <= WSM_HID_USAGE_LAST_ERROR);
 end;
 
-procedure WsmHidKeyboardReset(out State: TWsmHidKeyboardState);
+procedure WsmHidKeyboardReset(var State: TWsmHidKeyboardState);
 var
   Slot: LongInt;
 begin
@@ -158,10 +158,10 @@ function HoldsUsage(const Keys: array of Byte; Usage: Byte): Boolean;
 var
   Slot: LongInt;
 begin
-  Result := False;
+  HoldsUsage := False;
   for Slot := 0 to High(Keys) do
     if Keys[Slot] = Usage then
-      Result := True;
+      HoldsUsage := True;
 end;
 
 { Звіт, у якому пристрій не повідомив, які клавіші затиснуті, не можна
@@ -171,7 +171,7 @@ function ReportIsTrustworthy(const Report: TWsmHidKeyboardReport): Boolean;
 var
   Slot, Other: LongInt;
 begin
-  Result := False;
+  ReportIsTrustworthy := False;
   for Slot := 0 to WSM_HID_BOOT_KEYS - 1 do
     if WsmHidUsageIsSpecial(Report.Keys[Slot]) then
       Exit;
@@ -183,17 +183,17 @@ begin
       if Report.Keys[Other] = Report.Keys[Slot] then
         Exit;
   end;
-  Result := True;
+  ReportIsTrustworthy := True;
 end;
 
 function WsmHidKeyboardDecode(var State: TWsmHidKeyboardState;
   const Report: TWsmHidKeyboardReport; ReportLen: LongInt;
-  out Events: TWsmHidEventList): LongInt;
+  var Events: TWsmHidEventList): LongInt;
 var
   Slot, Key: LongInt;
   Mods: LongInt;
 begin
-  Result := 0;
+  WsmHidKeyboardDecode := 0;
   if ReportLen <> WSM_HID_KEYBOARD_REPORT_SIZE then
     Exit;
   if not ReportIsTrustworthy(Report) then
@@ -212,12 +212,12 @@ begin
     Key := WsmHidKeyFromUsage(State.Keys[Slot]);
     if Key = 0 then
       Continue;
-    Events[Result].Kind := WSM_EV_KEY;
-    Events[Result].X := 0;
-    Events[Result].Y := 0;
-    Events[Result].Key := Key;
-    Events[Result].Mods := Mods;
-    Inc(Result);
+    Events[WsmHidKeyboardDecode].Kind := WSM_EV_KEY;
+    Events[WsmHidKeyboardDecode].X := 0;
+    Events[WsmHidKeyboardDecode].Y := 0;
+    Events[WsmHidKeyboardDecode].Key := Key;
+    Events[WsmHidKeyboardDecode].Mods := Mods;
+    Inc(WsmHidKeyboardDecode);
   end;
 
   for Slot := 0 to WSM_HID_BOOT_KEYS - 1 do
@@ -229,12 +229,12 @@ begin
     Key := WsmHidKeyFromUsage(Report.Keys[Slot]);
     if Key = 0 then
       Continue;
-    Events[Result].Kind := WSM_EV_KEY;
-    Events[Result].X := 0;
-    Events[Result].Y := 0;
-    Events[Result].Key := Key;
-    Events[Result].Mods := Mods;
-    Inc(Result);
+    Events[WsmHidKeyboardDecode].Kind := WSM_EV_KEY;
+    Events[WsmHidKeyboardDecode].X := 0;
+    Events[WsmHidKeyboardDecode].Y := 0;
+    Events[WsmHidKeyboardDecode].Key := Key;
+    Events[WsmHidKeyboardDecode].Mods := Mods;
+    Inc(WsmHidKeyboardDecode);
   end;
 
   State.Modifiers := Report.Modifiers;
@@ -242,7 +242,7 @@ begin
     State.Keys[Slot] := Report.Keys[Slot];
 end;
 
-procedure WsmHidMouseReset(out State: TWsmHidMouseState);
+procedure WsmHidMouseReset(var State: TWsmHidMouseState);
 begin
   State.Buttons := 0;
 end;
@@ -262,23 +262,23 @@ end;
 
 function WsmHidMouseDecode(var State: TWsmHidMouseState;
   const Report: TWsmHidMouseReport; ReportLen: LongInt;
-  out Events: TWsmHidEventList): LongInt;
+  var Events: TWsmHidEventList): LongInt;
 var
   Buttons, Button: LongInt;
 begin
-  Result := 0;
+  WsmHidMouseDecode := 0;
   if ReportLen <> WSM_HID_MOUSE_REPORT_SIZE then
     Exit;
 
   if (Report.X <> 0) or (Report.Y <> 0) then
   begin
-    Events[Result].Kind := WSM_EV_MOUSE_MOVE;
-    Events[Result].X := LongInt(Report.X);
+    Events[WsmHidMouseDecode].Kind := WSM_EV_MOUSE_MOVE;
+    Events[WsmHidMouseDecode].X := LongInt(Report.X);
     { У HID додатний Y це рух до себе, тобто вниз по екрану (HID 1.11, 5.9). }
-    Events[Result].Y := LongInt(Report.Y);
-    Events[Result].Key := 0;
-    Events[Result].Mods := 0;
-    Inc(Result);
+    Events[WsmHidMouseDecode].Y := LongInt(Report.Y);
+    Events[WsmHidMouseDecode].Key := 0;
+    Events[WsmHidMouseDecode].Mods := 0;
+    Inc(WsmHidMouseDecode);
   end;
 
   { Старші біти маски Boot-миша не визначає, тож беруться лише три кнопки. }
@@ -289,12 +289,12 @@ begin
       if (Buttons and (1 shl Button)) <> 0 then
       begin
         if Button = 1 then
-          PushMouse(WSM_EV_MOUSE_MENU, Events, Result)
+          PushMouse(WSM_EV_MOUSE_MENU, Events, WsmHidMouseDecode)
         else
-          PushMouse(WSM_EV_MOUSE_DOWN, Events, Result);
+          PushMouse(WSM_EV_MOUSE_DOWN, Events, WsmHidMouseDecode);
       end
       else
-        PushMouse(WSM_EV_MOUSE_UP, Events, Result);
+        PushMouse(WSM_EV_MOUSE_UP, Events, WsmHidMouseDecode);
     end;
   State.Buttons := Buttons;
 end;

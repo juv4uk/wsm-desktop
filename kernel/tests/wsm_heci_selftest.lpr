@@ -3,7 +3,7 @@
   із живої плати власника (wsm-os, MEI-COMMUNICATION-MAP.md): 11.8.50.3425. }
 program wsm_heci_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   wsm.heci;
@@ -39,20 +39,20 @@ var
   F: PFake;
 begin
   F := PFake(Context);
-  Result := 0;
+  FakeRead := 0;
   case Offset of
-    WsmHeciRegHostCsr: Result := F^.HostCsr;
+    WsmHeciRegHostCsr: FakeRead := F^.HostCsr;
     WsmHeciRegMeCsr:
       begin
         if F^.Ready then
-          Result := WsmHeciCsrReady;
+          FakeRead := WsmHeciCsrReady;
         { вказівник запису ME у бітах 16..23, читання в 8..15 }
         if (F^.SentCount = F^.Expect) and not F^.Silent then
-          Result := Result or (LongWord(F^.AnswerCount) shl 16) or (LongWord(F^.AnswerRead) shl 8);
+          FakeRead := FakeRead or (LongWord(F^.AnswerCount) shl 16) or (LongWord(F^.AnswerRead) shl 8);
       end;
     WsmHeciRegMeWindow:
       begin
-        Result := F^.Answer[F^.AnswerRead];
+        FakeRead := F^.Answer[F^.AnswerRead];
         Inc(F^.AnswerRead);
       end;
   end;
@@ -83,7 +83,7 @@ procedure FakePause(Context: Pointer);
 begin
 end;
 
-procedure Start(out F: TFake; out Io: TWsmHeciIo);
+procedure Start(var F: TFake; var Io: TWsmHeciIo);
 const
   Owner: array[0..7] of LongWord = (
     $801C0007,                               { заголовок: 28 байтів від клієнта 7 }
@@ -106,7 +106,7 @@ begin
 end;
 
 { Відповідь ME на один запит: Words слів із платні власника. }
-procedure Answer(out F: TFake; out Io: TWsmHeciIo; Expect: Integer; const Words: array of LongWord);
+procedure Answer(var F: TFake; var Io: TWsmHeciIo; Expect: Integer; const Words: array of LongWord);
 var
   I: Integer;
 begin

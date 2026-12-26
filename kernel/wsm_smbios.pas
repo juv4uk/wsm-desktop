@@ -11,7 +11,7 @@
 }
 unit wsm_smbios;
 
-{$mode objfpc}{$H+}{$J-}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$J-}{$CODEPAGE UTF8}
 
 interface
 
@@ -43,8 +43,8 @@ type
 
 { Точка входу ~_SM3_~ або ~_SM_~: де таблиця і скільки в ній байтів (для ~_SM3_~ це
   найбільша можлива довжина). False, якщо підпис, довжина чи контрольна сума не сходяться. }
-function WsmSmbiosEntry(Data: PByte; Avail: LongWord; out TableAddress: QWord;
-  out TableLength: LongWord): Boolean;
+function WsmSmbiosEntry(Data: PByte; Avail: LongWord; var TableAddress: QWord;
+  var TableLength: LongWord): Boolean;
 
 { Розбирає Len байтів таблиці. Info спершу очищується. }
 procedure WsmSmbiosParse(Data: PByte; Len: LongWord; var Info: TWsmSmbios);
@@ -66,18 +66,18 @@ begin
     S := Byte(S + Data[I]);
     Inc(I);
   end;
-  Result := S = 0;
+  SumOk := S = 0;
 end;
 
 function Matches(Data: PByte; const Anchor: ShortString): Boolean;
 var
   I: LongInt;
 begin
-  Result := False;
+  Matches := False;
   for I := 1 to Length(Anchor) do
     if Data[I - 1] <> Byte(Anchor[I]) then
       Exit;
-  Result := True;
+  Matches := True;
 end;
 
 { Числа в таблиці молодшим байтом уперед і не вирівняні: читаємо по байту. }
@@ -85,19 +85,19 @@ function LE(Data: PByte; Count: LongInt): QWord;
 var
   I: LongInt;
 begin
-  Result := 0;
+  LE := 0;
   for I := Count - 1 downto 0 do
-    Result := (Result shl 8) or Data[I];
+    LE := (LE shl 8) or Data[I];
 end;
 
-function WsmSmbiosEntry(Data: PByte; Avail: LongWord; out TableAddress: QWord;
-  out TableLength: LongWord): Boolean;
+function WsmSmbiosEntry(Data: PByte; Avail: LongWord; var TableAddress: QWord;
+  var TableLength: LongWord): Boolean;
 var
   Size: LongWord;
 begin
   TableAddress := 0;
   TableLength := 0;
-  Result := False;
+  WsmSmbiosEntry := False;
   if (Data = nil) or (Avail < $18) then
     Exit;
   if Matches(Data, '_SM3_') then
@@ -123,25 +123,25 @@ begin
   end
   else
     Exit;
-  Result := (TableAddress <> 0) and (TableLength >= 4);
+  WsmSmbiosEntry := (TableAddress <> 0) and (TableLength >= 4);
 end;
 
 function WsmSmbiosMemoryKind(Code: Byte): string;
 begin
   case Code of
-    $0F: Result := 'SDRAM';
-    $12: Result := 'DDR';
-    $13: Result := 'DDR2';
-    $18: Result := 'DDR3';
-    $1A: Result := 'DDR4';
-    $1B: Result := 'LPDDR';
-    $1C: Result := 'LPDDR2';
-    $1D: Result := 'LPDDR3';
-    $1E: Result := 'LPDDR4';
-    $22: Result := 'DDR5';
-    $23: Result := 'LPDDR5';
+    $0F: WsmSmbiosMemoryKind := 'SDRAM';
+    $12: WsmSmbiosMemoryKind := 'DDR';
+    $13: WsmSmbiosMemoryKind := 'DDR2';
+    $18: WsmSmbiosMemoryKind := 'DDR3';
+    $1A: WsmSmbiosMemoryKind := 'DDR4';
+    $1B: WsmSmbiosMemoryKind := 'LPDDR';
+    $1C: WsmSmbiosMemoryKind := 'LPDDR2';
+    $1D: WsmSmbiosMemoryKind := 'LPDDR3';
+    $1E: WsmSmbiosMemoryKind := 'LPDDR4';
+    $22: WsmSmbiosMemoryKind := 'DDR5';
+    $23: WsmSmbiosMemoryKind := 'LPDDR5';
   else
-    Result := '';
+    WsmSmbiosMemoryKind := '';
   end;
 end;
 
@@ -149,10 +149,10 @@ function Lower(const S: TWsmSmbiosText): TWsmSmbiosText;
 var
   I: LongInt;
 begin
-  Result := S;
-  for I := 1 to Length(Result) do
-    if (Result[I] >= 'A') and (Result[I] <= 'Z') then
-      Result[I] := Chr(Ord(Result[I]) + 32);
+  Lower := S;
+  for I := 1 to Length(Lower) do
+    if (Lower[I] >= 'A') and (Lower[I] <= 'Z') then
+      Lower[I] := Chr(Ord(Lower[I]) + 32);
 end;
 
 { Заглушки, які виробники лишають замість справжньої назви. }
@@ -161,7 +161,7 @@ var
   L: TWsmSmbiosText;
 begin
   L := Lower(S);
-  Result := (L = 'to be filled by o.e.m.') or (L = 'default string') or
+  Placeholder := (L = 'to be filled by o.e.m.') or (L = 'default string') or
     (L = 'system manufacturer') or (L = 'system product name') or
     (L = 'system version') or (L = 'not specified') or (L = 'not available') or
     (L = 'unknown') or (L = 'none') or (L = 'undefined') or (L = 'empty');
@@ -183,10 +183,14 @@ var
   N: LongInt;
   Ch: Byte;
   Space: Boolean;
+  T: TWsmSmbiosText;
 begin
-  Result := '';
+  T := '';
   if Index = 0 then
+  begin
+    Text := T;
     Exit;
+  end;
   P := S.Strings;
   Stop := S.Total - 1;
   N := 1;
@@ -197,7 +201,10 @@ begin
     Inc(P);
   end;
   if N <> Index then
+  begin
+    Text := T;
     Exit;
+  end;
   Space := False;
   while (P < Stop) and (S.Data[P] <> 0) do
   begin
@@ -205,39 +212,40 @@ begin
     Inc(P);
     if Ch = 32 then
     begin
-      Space := Result <> '';
+      Space := T <> '';
       Continue;
     end;
     if (Ch < 32) or (Ch > 126) then
       Continue;
-    if Space and (Length(Result) < High(Result)) then
-      Result := Result + ' ';
+    if Space and (Length(T) < High(T)) then
+      T := T + ' ';
     Space := False;
-    if Length(Result) < High(Result) then
+    if Length(T) < High(T) then
     begin
       { Кісточка не клеїть рядок із Chr(): спершу місце, тоді сам символ. }
-      Result := Result + ' ';
-      Result[Length(Result)] := Chr(Ch);
+      T := T + ' ';
+      T[Length(T)] := Chr(Ch);
     end;
   end;
-  if Placeholder(Result) then
-    Result := '';
+  if Placeholder(T) then
+    T := '';
+  Text := T;
 end;
 
 function ByteAt(const S: TStruct; Offset: LongWord): Byte;
 begin
   if Offset < S.Size then
-    Result := S.Data[Offset]
+    ByteAt := S.Data[Offset]
   else
-    Result := 0;
+    ByteAt := 0;
 end;
 
 function NumberAt(const S: TStruct; Offset, Count: LongWord): LongWord;
 begin
   if Offset + Count <= S.Size then
-    Result := LongWord(LE(S.Data + Offset, Count))
+    NumberAt := LongWord(LE(S.Data + Offset, Count))
   else
-    Result := 0;
+    NumberAt := 0;
 end;
 
 procedure ReadModule(const S: TStruct; var Info: TWsmSmbios);

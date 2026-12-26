@@ -4,7 +4,7 @@
   Чиста арифметика, без портів. }
 program wsm_pci_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, wsm.pci;

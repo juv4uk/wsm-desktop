@@ -11,7 +11,7 @@
     WSM-HECI version=11.8.50.3425
     WSM-HECI status=fail stage=... }
 unit wsm.kernel_heci;
-{$mode objfpc}{$ASMMODE INTEL}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$ASMMODE INTEL}{$H+}{$CODEPAGE UTF8}
 {$asmmode intel}
 
 interface
@@ -19,7 +19,7 @@ interface
 procedure WsmKernelHeciProbe(BootInfo: Pointer);
 
 { Рядки для вікна ~Система~; False, якщо сказати про цей номер нема чого. }
-function WsmHeciLine(Index: LongInt; out Line: string): Boolean;
+function WsmHeciLine(Index: LongInt; var Line: string): Boolean;
 
 implementation
 
@@ -44,8 +44,8 @@ end;
 
 function ReadReg(Context: Pointer; Offset: LongWord): LongWord;
 begin
-  if not WsmHwMmioRead(@Hw, Bar + Offset, 4, Result) then
-    Result := 0;
+  if not WsmHwMmioRead(@Hw, Bar + Offset, 4, ReadReg) then
+    ReadReg := 0;
 end;
 
 procedure WriteReg(Context: Pointer; Offset, Value: LongWord);
@@ -55,7 +55,7 @@ end;
 
 function Cfg(Offset: LongWord): LongWord;
 begin
-  Result := WsmPciPortRead32(0, $16, 0, Offset);
+  Cfg := WsmPciPortRead32(0, $16, 0, Offset);
 end;
 
 procedure Fail(Stage: PAnsiChar);
@@ -209,12 +209,12 @@ begin
   end;
 end;
 
-function WsmHeciLine(Index: LongInt; out Line: string): Boolean;
+function WsmHeciLine(Index: LongInt; var Line: string): Boolean;
 begin
   Line := '';
   if (Index >= 0) and (Index <= High(Lines)) then
     Line := Lines[Index];
-  Result := Line <> '';
+  WsmHeciLine := Line <> '';
 end;
 
 end.

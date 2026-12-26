@@ -3,7 +3,7 @@
 { Самотест wsm.rtc: формати CMOS, межі часу та контрольовані відмови читання. }
 program wsm_rtc_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, wsm.rtc;
@@ -30,17 +30,17 @@ end;
 
 function FakeCmosRead(Reg: Byte): Byte; cdecl;
 begin
-  Result := 0;
+  FakeCmosRead := 0;
   case Reg of
     $0A:
       case FakeMode of
         frmUipBusy:
-          Result := $80;
+          FakeCmosRead := $80;
         frmUipAfterSecondRead:
           begin
             Inc(FakeUipReads);
             if FakeUipReads = 3 then
-              Result := $80;
+              FakeCmosRead := $80;
           end;
       end;
     $04:
@@ -49,33 +49,33 @@ begin
           begin
             Inc(FakeHourReads);
             if (FakeHourReads mod 2) = 1 then
-              Result := $10
+              FakeCmosRead := $10
             else
-              Result := $11;
+              FakeCmosRead := $11;
           end;
         frmUipAfterSecondRead:
           begin
             Inc(FakeHourReads);
             if FakeHourReads <= 2 then
-              Result := $10
+              FakeCmosRead := $10
             else
-              Result := $11;
+              FakeCmosRead := $11;
           end;
       else
-        Result := FakeHour;
+        FakeCmosRead := FakeHour;
       end;
     $00:
-      Result := $00;
+      FakeCmosRead := $00;
     $07:
-      Result := FakeDay;
+      FakeCmosRead := FakeDay;
     $08:
-      Result := $09;
+      FakeCmosRead := $09;
     $09:
-      Result := $09;
+      FakeCmosRead := $09;
     $02:
-      Result := FakeMinute;
+      FakeCmosRead := FakeMinute;
     $0B:
-      Result := FakeFormat;
+      FakeCmosRead := FakeFormat;
   end;
 end;
 

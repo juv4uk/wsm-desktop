@@ -10,7 +10,7 @@
   Джерела: дослідження власника у wsm-os (hardware/HECI-TRANSPORT-MODEL.md) і
   відкритий опис регістрів у coreboot (soc/intel/common/block/cse). }
 unit wsm.heci;
-{$mode objfpc}{$J-}{$CODEPAGE UTF8}
+{$mode fpc}{$J-}{$CODEPAGE UTF8}
 
 interface
 
@@ -52,13 +52,13 @@ type
   end;
 
 function WsmHeciState(Hfsts1: LongWord): TWsmMeState;
-function WsmHeciFirmwareVersion(const Io: TWsmHeciIo; out Version: TWsmMeVersion): TWsmHeciStatus;
+function WsmHeciFirmwareVersion(const Io: TWsmHeciIo; var Version: TWsmMeVersion): TWsmHeciStatus;
 { Далі лише запити на читання, і лише після вдалого запиту версії: інтерфейс уже
   скинуто й ME відповідає. }
 { Прапорці можливостей прошивки (MKHI FWCAPS, правило 0). }
-function WsmHeciSku(const Io: TWsmHeciIo; out Sku: LongWord): TWsmHeciStatus;
+function WsmHeciSku(const Io: TWsmHeciIo; var Sku: LongWord): TWsmHeciStatus;
 { Чи може комп'ютер писати в ME-частину прошивки: 0 ні, 1 замкнено, 2 так. }
-function WsmHeciFlashAccess(const Io: TWsmHeciIo; out Access_: Byte): TWsmHeciStatus;
+function WsmHeciFlashAccess(const Io: TWsmHeciIo; var Access_: Byte): TWsmHeciStatus;
 { Біт 2 прапорців: віддалене керування (AMT). }
 function WsmHeciManageability(Sku: LongWord): Boolean;
 
@@ -72,20 +72,20 @@ type
 
 function WsmHeciState(Hfsts1: LongWord): TWsmMeState;
 begin
-  Result.WorkingState := Hfsts1 and $F;
-  Result.ManufacturingMode := (Hfsts1 and (1 shl 4)) <> 0;
-  Result.OperationMode := (Hfsts1 shr 16) and $F;
+  WsmHeciState.WorkingState := Hfsts1 and $F;
+  WsmHeciState.ManufacturingMode := (Hfsts1 and (1 shl 4)) <> 0;
+  WsmHeciState.OperationMode := (Hfsts1 shr 16) and $F;
 end;
 
 { Скільки 32-бітних слотів буфера зайнято: різниця вказівників запису й читання. }
 function Filled(Csr: LongWord): LongWord;
 begin
-  Result := Byte(LongInt((Csr shr 16) and $FF) - LongInt((Csr shr 8) and $FF));
+  Filled := Byte(LongInt((Csr shr 16) and $FF) - LongInt((Csr shr 8) and $FF));
 end;
 
 function Rd(const Io: TWsmHeciIo; Offset: LongWord): LongWord;
 begin
-  Result := Io.Read(Io.Context, Offset);
+  Rd := Io.Read(Io.Context, Offset);
 end;
 
 procedure Wr(const Io: TWsmHeciIo; Offset, Value: LongWord);
@@ -103,7 +103,7 @@ begin
       Exit(True);
     Io.Pause(Io.Context);
   end;
-  Result := False;
+  WaitMeReady := False;
 end;
 
 function WaitFilled(const Io: TWsmHeciIo; Slots: LongWord): Boolean;
@@ -116,7 +116,7 @@ begin
       Exit(True);
     Io.Pause(Io.Context);
   end;
-  Result := False;
+  WaitFilled := False;
 end;
 
 { Скидання інтерфейсу господаря (не самого ME): так починає кожна ОС. Воно
@@ -130,14 +130,14 @@ begin
     Exit(False);
   Csr := Rd(Io, WsmHeciRegHostCsr) and not WsmHeciCsrReset;
   Wr(Io, WsmHeciRegHostCsr, Csr or WsmHeciCsrInterrupt or WsmHeciCsrReady);
-  Result := True;
+  ResetLink := True;
 end;
 
 { Один запит MKHI і відповідь на нього. Bytes: довжина повідомлення ME. }
 { Words: скільки слів у запиті, 1 або 2. Без відкритих масивів: цей модуль
   збирає й Кісточка. }
 function Exchange(const Io: TWsmHeciIo; First, Second, Words: LongWord;
-  out Data: TResponse; out Bytes: LongWord): TWsmHeciStatus;
+  var Data: TResponse; var Bytes: LongWord): TWsmHeciStatus;
 var
   Csr, Header, Count, N: LongWord;
 begin
@@ -169,10 +169,10 @@ begin
   for N := 0 to Count - 1 do
     Data[N] := Rd(Io, WsmHeciRegMeWindow);
   Wr(Io, WsmHeciRegHostCsr, Rd(Io, WsmHeciRegHostCsr) or WsmHeciCsrInterrupt);
-  Result := heciOk;
+  Exchange := heciOk;
 end;
 
-function WsmHeciFirmwareVersion(const Io: TWsmHeciIo; out Version: TWsmMeVersion): TWsmHeciStatus;
+function WsmHeciFirmwareVersion(const Io: TWsmHeciIo; var Version: TWsmMeVersion): TWsmHeciStatus;
 var
   Data: TResponse;
   Bytes: LongWord;
@@ -183,8 +183,8 @@ begin
   Version.Build := 0;
   if not ResetLink(Io) then
     Exit(heciNotReady);
-  Result := Exchange(Io, $000002FF, 0, 1, Data, Bytes);
-  if Result <> heciOk then
+  WsmHeciFirmwareVersion := Exchange(Io, $000002FF, 0, 1, Data, Bytes);
+  if WsmHeciFirmwareVersion <> heciOk then
     Exit;
   { Заголовок MKHI і щонайменше версія коду: три слоти. Старший байт заголовка
     це результат: 0 означає успіх. }
@@ -196,14 +196,14 @@ begin
   Version.Hotfix := Data[2] shr 16;
 end;
 
-function WsmHeciSku(const Io: TWsmHeciIo; out Sku: LongWord): TWsmHeciStatus;
+function WsmHeciSku(const Io: TWsmHeciIo; var Sku: LongWord): TWsmHeciStatus;
 var
   Data: TResponse;
   Bytes: LongWord;
 begin
   Sku := 0;
-  Result := Exchange(Io, $00000203, 0, 2, Data, Bytes);
-  if Result <> heciOk then
+  WsmHeciSku := Exchange(Io, $00000203, 0, 2, Data, Bytes);
+  if WsmHeciSku <> heciOk then
     Exit;
   { заголовок, номер правила, довжина 4 і самі чотири байти, не вирівняні }
   if (Bytes < 13) or (Data[0] <> $00008203) or (Data[1] <> 0) or ((Data[2] and $FF) <> 4) then
@@ -211,15 +211,15 @@ begin
   Sku := (Data[2] shr 8) or (Data[3] shl 24);
 end;
 
-function WsmHeciFlashAccess(const Io: TWsmHeciIo; out Access_: Byte): TWsmHeciStatus;
+function WsmHeciFlashAccess(const Io: TWsmHeciIo; var Access_: Byte): TWsmHeciStatus;
 var
   Data: TResponse;
   Bytes: LongWord;
 begin
   Access_ := 0;
   { група HMRFPO 5, команда 3: стан. Команду 1 (увімкнути) «Вишня» не знає. }
-  Result := Exchange(Io, $00000305, 0, 1, Data, Bytes);
-  if Result <> heciOk then
+  WsmHeciFlashAccess := Exchange(Io, $00000305, 0, 1, Data, Bytes);
+  if WsmHeciFlashAccess <> heciOk then
     Exit;
   if (Bytes < 8) or (Data[0] <> $00008305) or ((Data[1] and $FF) > 2) then
     Exit(heciBadAnswer);
@@ -228,7 +228,7 @@ end;
 
 function WsmHeciManageability(Sku: LongWord): Boolean;
 begin
-  Result := (Sku and 4) <> 0;
+  WsmHeciManageability := (Sku and 4) <> 0;
 end;
 
 end.

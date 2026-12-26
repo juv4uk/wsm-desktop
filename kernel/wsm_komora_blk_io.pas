@@ -7,7 +7,7 @@
   на першій помилці; його виклик має отримувати тільки нові COW-блоки. Межі
   транзакції та порядок FLUSH належать записувачу Комори.
 }
-{$mode objfpc}{$H+}{$Q-}{$R-}{$POINTERMATH ON}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$Q-}{$R-}{$POINTERMATH ON}{$CODEPAGE UTF8}
 unit wsm_komora_blk_io;
 
 interface
@@ -47,10 +47,10 @@ type
 
 { Побудувати сирий інтерфейс над уже ініціалізованим VirtIO-пристроєм. }
 function WsmKomoraRawDeviceFromVirtio(var VirtioDevice: TVirtioBlkDevice;
-  out Raw: TKomoraRawDevice): Boolean;
+  var Raw: TKomoraRawDevice): Boolean;
 
 { Перевірити геометрію області до першого I/O. Розмір області має ділитися на 8. }
-function WsmKomoraBlockDeviceInit(out Device: TKomoraBlockDevice;
+function WsmKomoraBlockDeviceInit(var Device: TKomoraBlockDevice;
   const Raw: TKomoraRawDevice; BaseLba, SectorCount: QWord): Boolean;
 
 { Сигнатури сумісні з TKmReadBlockFn та callback запису 4-КіБ блока. }
@@ -72,10 +72,10 @@ function VirtioReadSector(Context: Pointer; Lba: QWord;
 var
   Error: TVirtioBlkError;
 begin
-  Result := False;
+  VirtioReadSector := False;
   if Context = nil then
     Exit;
-  Result := WsmVirtioBlkReadSector(PVirtioBlkDevice(Context)^, Lba,
+  VirtioReadSector := WsmVirtioBlkReadSector(PVirtioBlkDevice(Context)^, Lba,
     Buffer, Error);
 end;
 
@@ -84,10 +84,10 @@ function VirtioWriteSector(Context: Pointer; Lba: QWord;
 var
   Error: TVirtioBlkError;
 begin
-  Result := False;
+  VirtioWriteSector := False;
   if Context = nil then
     Exit;
-  Result := WsmVirtioBlkWriteSector(PVirtioBlkDevice(Context)^, Lba,
+  VirtioWriteSector := WsmVirtioBlkWriteSector(PVirtioBlkDevice(Context)^, Lba,
     Buffer, Error);
 end;
 
@@ -95,17 +95,17 @@ function VirtioFlush(Context: Pointer): Boolean;
 var
   Error: TVirtioBlkError;
 begin
-  Result := False;
+  VirtioFlush := False;
   if Context = nil then
     Exit;
-  Result := WsmVirtioBlkFlush(PVirtioBlkDevice(Context)^, Error);
+  VirtioFlush := WsmVirtioBlkFlush(PVirtioBlkDevice(Context)^, Error);
 end;
 
 function WsmKomoraRawDeviceFromVirtio(var VirtioDevice: TVirtioBlkDevice;
-  out Raw: TKomoraRawDevice): Boolean;
+  var Raw: TKomoraRawDevice): Boolean;
 begin
   FillChar(Raw, SizeOf(Raw), 0);
-  Result := False;
+  WsmKomoraRawDeviceFromVirtio := False;
   if not VirtioDevice.Ready or not VirtioDevice.FlushSupported then
     Exit;
   if VirtioDevice.CapacitySectors = 0 then
@@ -116,14 +116,14 @@ begin
   Raw.ReadSector := @VirtioReadSector;
   Raw.WriteSector := @VirtioWriteSector;
   Raw.Flush := @VirtioFlush;
-  Result := True;
+  WsmKomoraRawDeviceFromVirtio := True;
 end;
 
-function WsmKomoraBlockDeviceInit(out Device: TKomoraBlockDevice;
+function WsmKomoraBlockDeviceInit(var Device: TKomoraBlockDevice;
   const Raw: TKomoraRawDevice; BaseLba, SectorCount: QWord): Boolean;
 begin
   FillChar(Device, SizeOf(Device), 0);
-  Result := False;
+  WsmKomoraBlockDeviceInit := False;
 
   if (Raw.Context = nil) or (Raw.SectorCount = 0) then
     Exit;
@@ -143,15 +143,15 @@ begin
   Device.Raw := Raw;
   Device.BaseLba := BaseLba;
   Device.BlockCount := SectorCount div WSM_KOMORA_SECTORS_PER_BLOCK;
-  Result := Device.BlockCount <> 0;
+  WsmKomoraBlockDeviceInit := Device.BlockCount <> 0;
 end;
 
 function FirstSectorForBlock(Device: PKomoraBlockDevice; Block: QWord;
-  out FirstLba: QWord): Boolean;
+  var FirstLba: QWord): Boolean;
 var
   SectorOffset: QWord;
 begin
-  Result := False;
+  FirstSectorForBlock := False;
   FirstLba := 0;
   if Device = nil then
     Exit;
@@ -169,7 +169,7 @@ begin
   if (Device^.Raw.SectorCount - FirstLba) <
     WSM_KOMORA_SECTORS_PER_BLOCK then
     Exit;
-  Result := True;
+  FirstSectorForBlock := True;
 end;
 
 function WsmKomoraIoReadBlock(Context: Pointer; Block: QWord;
@@ -181,7 +181,7 @@ var
   Sector: TBlockBuffer;
   Staged: array[0..WSM_KOMORA_BLOCK_SIZE - 1] of Byte;
 begin
-  Result := False;
+  WsmKomoraIoReadBlock := False;
   if (Context = nil) or (Buffer = nil) then
     Exit;
   Device := PKomoraBlockDevice(Context);
@@ -201,7 +201,7 @@ begin
   end;
 
   Move(Staged[0], PByte(Buffer)[0], SizeOf(Staged));
-  Result := True;
+  WsmKomoraIoReadBlock := True;
 end;
 
 function WsmKomoraIoWriteBlock(Context: Pointer; Block: QWord;
@@ -212,7 +212,7 @@ var
   I: LongWord;
   Sector: TBlockBuffer;
 begin
-  Result := False;
+  WsmKomoraIoWriteBlock := False;
   if (Context = nil) or (Buffer = nil) then
     Exit;
   Device := PKomoraBlockDevice(Context);
@@ -230,20 +230,20 @@ begin
       Exit;
     Inc(Lba);
   end;
-  Result := True;
+  WsmKomoraIoWriteBlock := True;
 end;
 
 function WsmKomoraIoFlush(Context: Pointer): Boolean;
 var
   Device: PKomoraBlockDevice;
 begin
-  Result := False;
+  WsmKomoraIoFlush := False;
   if Context = nil then
     Exit;
   Device := PKomoraBlockDevice(Context);
   if not Assigned(Device^.Raw.Flush) then
     Exit;
-  Result := Device^.Raw.Flush(Device^.Raw.Context);
+  WsmKomoraIoFlush := Device^.Raw.Flush(Device^.Raw.Context);
 end;
 
 end.

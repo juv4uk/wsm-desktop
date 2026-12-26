@@ -3,7 +3,7 @@
   цим займається wsm.time. Рік двозначний, тож вважаємо його 2000..2099. }
 unit wsm.rtc;
 
-{$mode objfpc}{$H-}{$J-}{$asmmode intel}{$CODEPAGE UTF8}
+{$mode fpc}{$H-}{$J-}{$asmmode intel}{$CODEPAGE UTF8}
 
 interface
 
@@ -21,11 +21,11 @@ type
 
 { Той самий bounded read path із переданим джерелом регістрів; лише для host self-test. }
 function WsmRtcReadWithReader(ReadRegister: TWsmRtcReadRegister;
-  out Year, Month, Day, Hour, Min, Sec: LongInt): Boolean;
+  var Year, Month, Day, Hour, Min, Sec: LongInt): Boolean;
 {$endif}
 
 { Читає CMOS RTC. False означає некоректний формат, тайм-аут або нестабільні дані. }
-function WsmRtcRead(out Year, Month, Day, Hour, Min, Sec: LongInt): Boolean;
+function WsmRtcRead(var Year, Month, Day, Hour, Min, Sec: LongInt): Boolean;
 
 implementation
 
@@ -48,24 +48,24 @@ end;
 
 function WsmRtcFromBcd(B: Byte): LongInt;
 begin
-  Result := -1;
+  WsmRtcFromBcd := -1;
   if ((B shr 4) > 9) or ((B and $0F) > 9) then
     Exit;
-  Result := (B shr 4) * 10 + (B and $0F);
+  WsmRtcFromBcd := (B shr 4) * 10 + (B and $0F);
 end;
 
 function WaitForUpdateEnd(ReadRegister: TWsmRtcReadRegister): Boolean;
 var
   Poll: LongInt;
 begin
-  Result := False;
+  WaitForUpdateEnd := False;
   for Poll := 1 to WSM_RTC_UIP_POLL_LIMIT do
     if (ReadRegister($0A) and $80) = 0 then
       Exit(True);
 end;
 
 function WsmRtcReadWithReader(ReadRegister: TWsmRtcReadRegister;
-  out Year, Month, Day, Hour, Min, Sec: LongInt): Boolean;
+  var Year, Month, Day, Hour, Min, Sec: LongInt): Boolean;
 var
   S1, M1, H1, D1, N1, Y1, S2, M2, H2, D2, N2, Y2, Format: Byte;
   Sample, V, Mi, Se, D, Mo, Y: LongInt;
@@ -77,7 +77,7 @@ begin
   Hour := 0;
   Min := 0;
   Sec := 0;
-  Result := False;
+  WsmRtcReadWithReader := False;
   if not Assigned(ReadRegister) then
     Exit;
 
@@ -170,12 +170,12 @@ begin
   Hour := V;
   Min := Mi;
   Sec := Se;
-  Result := True;
+  WsmRtcReadWithReader := True;
 end;
 
-function WsmRtcRead(out Year, Month, Day, Hour, Min, Sec: LongInt): Boolean;
+function WsmRtcRead(var Year, Month, Day, Hour, Min, Sec: LongInt): Boolean;
 begin
-  Result := WsmRtcReadWithReader(@CmosRead, Year, Month, Day, Hour, Min, Sec);
+  WsmRtcRead := WsmRtcReadWithReader(@CmosRead, Year, Month, Day, Hour, Min, Sec);
 end;
 
 end.

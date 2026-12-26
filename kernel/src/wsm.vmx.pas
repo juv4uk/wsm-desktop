@@ -27,14 +27,14 @@
     WSM-VMX WATCH=ok
     WSM-VMX GUEST=ok exits=10 }
 unit wsm.vmx;
-{$mode objfpc}{$J-}{$CODEPAGE UTF8}
+{$mode fpc}{$J-}{$CODEPAGE UTF8}
 {$asmmode intel}
 
 interface
 
 procedure WsmKernelVmxProbe(BootInfo: Pointer);
 { Рядок для вікна ~Система~; False, коли проби не було. }
-function WsmVmxLine(out Line: AnsiString): Boolean;
+function WsmVmxLine(var Line: AnsiString): Boolean;
 
 implementation
 
@@ -179,12 +179,12 @@ asm
   popfq
 end;
 
-procedure ReadGdtr(out P: TDescriptorPtr); assembler; nostackframe;
+procedure ReadGdtr(var P: TDescriptorPtr); assembler; nostackframe;
 asm
   sgdt [rdi]
 end;
 
-procedure ReadIdtr(out P: TDescriptorPtr); assembler; nostackframe;
+procedure ReadIdtr(var P: TDescriptorPtr); assembler; nostackframe;
 asm
   sidt [rdi]
 end;
@@ -395,12 +395,12 @@ begin
       Exit((Entry and QWord($000FFFFFFFFFF000) and not ((QWord(1) shl Shift) - 1)) or
         (Virt and ((QWord(1) shl Shift) - 1)));
   end;
-  Result := (Entry and QWord($000FFFFFFFFFF000)) or (Virt and $FFF);
+  Walk := (Entry and QWord($000FFFFFFFFFF000)) or (Virt and $FFF);
 end;
 
 function VirtToPhys(Virt: QWord): QWord;
 begin
-  Result := Walk(ReadCr3, Virt);
+  VirtToPhys := Walk(ReadCr3, Virt);
 end;
 
 { Порт і ширина з кваліфікації виходу: пропускаємо доступ гостя як є. }
@@ -417,7 +417,7 @@ begin
           movzx eax, al
           mov V, eax
         end;
-        Result := (Old and not QWord($FF)) or V;
+        PortIn := (Old and not QWord($FF)) or V;
       end;
     2:
       begin
@@ -427,7 +427,7 @@ begin
           movzx eax, ax
           mov V, eax
         end;
-        Result := (Old and not QWord($FFFF)) or V;
+        PortIn := (Old and not QWord($FFFF)) or V;
       end;
   else
     asm
@@ -435,7 +435,7 @@ begin
       in eax, dx
       mov V, eax
     end;
-    Result := V;                { 32-бітний запис обнуляє старшу половину }
+    PortIn := V;                { 32-бітний запис обнуляє старшу половину }
   end;
 end;
 
@@ -467,10 +467,10 @@ function Page(Index: LongInt): PByte;
 var
   I: LongInt;
 begin
-  Result := PByte((PtrUInt(@Raw[0]) + PageBytes - 1) and not PtrUInt(PageBytes - 1));
-  Inc(Result, Index * PageBytes);
+  Page := PByte((PtrUInt(@Raw[0]) + PageBytes - 1) and not PtrUInt(PageBytes - 1));
+  Inc(Page, Index * PageBytes);
   for I := 0 to PageBytes - 1 do
-    Result[I] := 0;
+    Page[I] := 0;
 end;
 
 var
@@ -489,13 +489,13 @@ end;
 
 { Обов'язкові біти беруться з MSR: молодша половина мусить бути 1, старша
   каже, що дозволено. }
-function Controls(Msr: LongWord; Wanted: LongWord; out Value: LongWord): Boolean;
+function Controls(Msr: LongWord; Wanted: LongWord; var Value: LongWord): Boolean;
 var
   Cap: QWord;
 begin
   Cap := ReadMsr(Msr);
   Value := (Wanted or LongWord(Cap)) and LongWord(Cap shr 32);
-  Result := (Value and Wanted) = Wanted;
+  Controls := (Value and Wanted) = Wanted;
 end;
 
 { Свій GDT із TSS: у GDT завантажувача TSS нема, а VMX вимагає ненульовий TR. }
@@ -635,7 +635,7 @@ begin
   VmWrite($2802, 0);                        { DEBUGCTL }
   VmWrite($2800, QWord($FFFFFFFFFFFFFFFF)); { VMCS link }
 
-  Result := WritesFailed = 0;
+  SetupVmcs := WritesFailed = 0;
 end;
 
 { Журнал друкується після гостя: спостереження не чекає на послідовний порт. }
@@ -739,14 +739,14 @@ end;
 function GuestRegister(Index: LongInt): QWord;
 begin
   if Index = 4 then
-    Result := VmRead($681C)               { rsp гостя лежить у VMCS }
+    GuestRegister := VmRead($681C)               { rsp гостя лежить у VMCS }
   else
-    Result := GuestRegs[Index and 15];
+    GuestRegister := GuestRegs[Index and 15];
 end;
 
 { Байти команди гостя за його власними таблицями; EPT тотожний, тож фізична
   адреса гостя є й нашою. }
-procedure DecodeGuest(out M: TWsmMmio);
+procedure DecodeGuest(var M: TWsmMmio);
 var
   Code: array[0..WsmInsnMax - 1] of Byte;
   I: LongInt;
@@ -869,7 +869,7 @@ begin
   for I := 0 to 15 do
     if (I <> 4) and (GuestRegs[I] <> PatternBase + LongWord(I)) then
       Exit(False);
-  Result := True;
+  PatternsIntact := True;
 end;
 
 { Обробляє один вихід. False: гостя далі не пускаємо. }
@@ -879,7 +879,7 @@ var
   Io: TWsmIoAccess;
   Value: QWord;
 begin
-  Result := False;
+  HandleExit := False;
   case E.Reason and $FFFF of
     WsmExitPreemption:
       begin
@@ -943,7 +943,7 @@ begin
     Exit;
   end;
   VmWrite($681E, VmRead($681E) + VmRead($440C));   { далі, за виконаною інструкцією }
-  Result := True;
+  HandleExit := True;
 end;
 
 { Чи всі три доступи до пристрою в журналі, з адресами, шириною й значеннями. }
@@ -967,7 +967,7 @@ begin
     end;
     Inc(Found);
   end;
-  Result := Found = 3;
+  DeviceLogged := Found = 3;
 end;
 
 procedure RunLoop;
@@ -1095,7 +1095,7 @@ var
   I, Start, Stop: QWord;
   R: PByte;
 begin
-  Result := 0;
+  FreeHighPage := 0;
   I := 0;
   while I < MapCount do
   begin
@@ -1139,7 +1139,7 @@ begin
   PLongWord(PtrUInt(WatchedAddress) + 8)^ := 0;
   if not WsmEptWatch(Ept, VirtToPhys(WatchedAddress), False) then
     Exit(False);
-  Result := (EduPhys = 0) or WsmEptWatch(Ept, EduPhys, True);
+  SetupEpt := (EduPhys = 0) or WsmEptWatch(Ept, EduPhys, True);
 end;
 
 procedure RunFirstGuest;
@@ -1224,7 +1224,7 @@ begin
   for D := 0 to 31 do
     if WsmPciPortRead32(0, D, 0, 0) = EduId then
       Exit(WsmPciPortRead32(0, D, 0, $10) and LongWord($FFFFFFF0));
-  Result := 0;
+  FindEdu := 0;
 end;
 
 { VT-d після гостя: пристроям закриваємо сторінки, де лежать VMXON, VMCS і EPT. }
@@ -1278,13 +1278,13 @@ begin
   RunVtd(BootInfo);
 end;
 
-function WsmVmxLine(out Line: AnsiString): Boolean;
+function WsmVmxLine(var Line: AnsiString): Boolean;
 var
   Step: AnsiString;
 begin
   Line := '';
-  Result := Attempted;
-  if not Result then
+  WsmVmxLine := Attempted;
+  if not WsmVmxLine then
     Exit;
   if GuestOk then
     Line := 'VMX: гість ok, повернення ok'

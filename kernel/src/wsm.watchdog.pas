@@ -10,7 +10,7 @@
 }
 unit wsm.watchdog;
 
-{$mode objfpc}{$J-}{$CODEPAGE UTF8}
+{$mode fpc}{$J-}{$CODEPAGE UTF8}
 
 interface
 
@@ -60,25 +60,25 @@ begin
   Limit := TimeoutTicks;
   if Limit = 0 then
     Limit := 1;
-  Result := Ticks + Limit;
+  WsmWatchdogNextDeadline := Ticks + Limit;
   { Нуль — ознака «не озброєний»; переповнення не має її вдавати. }
-  if Result = WsmWatchdogDeadlineDisarmed then
-    Result := 1;
+  if WsmWatchdogNextDeadline = WsmWatchdogDeadlineDisarmed then
+    WsmWatchdogNextDeadline := 1;
 end;
 
 function WsmWatchdogIsExpired(Ticks, Deadline: QWord): Boolean;
 begin
-  Result := (Deadline <> WsmWatchdogDeadlineDisarmed) and (Ticks >= Deadline);
+  WsmWatchdogIsExpired := (Deadline <> WsmWatchdogDeadlineDisarmed) and (Ticks >= Deadline);
 end;
 
 function WsmWatchdogResetMachine: Boolean;
 begin
-  Result := False;
+  WsmWatchdogResetMachine := False;
   if not Assigned(WsmWatchdogResetWriter) then
     Exit;
   WsmWatchdogResetWriter(WsmWatchdogResetContext,
     WsmWatchdogResetPort, WsmWatchdogResetCommand);
-  Result := True;
+  WsmWatchdogResetMachine := True;
 end;
 
 end.

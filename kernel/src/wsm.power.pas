@@ -7,7 +7,7 @@
 }
 unit wsm.power;
 
-{$mode objfpc}{$J-}{$CODEPAGE UTF8}
+{$mode fpc}{$J-}{$CODEPAGE UTF8}
 
 interface
 
@@ -24,9 +24,9 @@ const
   WSM_POWER_SCI_EN = $0001;
 
 type
-  TWsmPowerRead8 = function(Context: Pointer; Port: Word; out Value: Byte): Boolean; cdecl;
+  TWsmPowerRead8 = function(Context: Pointer; Port: Word; var Value: Byte): Boolean; cdecl;
   TWsmPowerWrite8 = function(Context: Pointer; Port: Word; Value: Byte): Boolean; cdecl;
-  TWsmPowerRead16 = function(Context: Pointer; Port: Word; out Value: Word): Boolean; cdecl;
+  TWsmPowerRead16 = function(Context: Pointer; Port: Word; var Value: Word): Boolean; cdecl;
   TWsmPowerWrite16 = function(Context: Pointer; Port: Word; Value: Word): Boolean; cdecl;
 
   TWsmPowerIo = record
@@ -40,24 +40,24 @@ type
   TWsmPowerError = string[95];
 
 function WsmPowerShutdown(const Info: TWsmAcpiPowerInfo; const Io: TWsmPowerIo;
-  out Error: TWsmPowerError): Boolean;
+  var Error: TWsmPowerError): Boolean;
 function WsmPowerReboot(const Info: TWsmAcpiPowerInfo; const Io: TWsmPowerIo;
-  out Error: TWsmPowerError): Boolean;
+  var Error: TWsmPowerError): Boolean;
 
 implementation
 
 function SleepControl(Current: Word; SleepType: Byte): Word;
 begin
-  Result := (Current and not Word(WSM_POWER_SLP_TYP_MASK)) or
+  SleepControl := (Current and not Word(WSM_POWER_SLP_TYP_MASK)) or
     (Word(SleepType) shl 10) or WSM_POWER_SLP_EN;
 end;
 
 function WsmPowerShutdown(const Info: TWsmAcpiPowerInfo; const Io: TWsmPowerIo;
-  out Error: TWsmPowerError): Boolean;
+  var Error: TWsmPowerError): Boolean;
 var
   CurrentA, CurrentB, NewA, NewB: Word;
 begin
-  Result := False;
+  WsmPowerShutdown := False;
   Error := '';
   if not Info.ShutdownValid then
   begin
@@ -113,21 +113,21 @@ begin
     Error := 'cannot write PM1a control register';
     Exit;
   end;
-  Result := True;
+  WsmPowerShutdown := True;
 end;
 
 function WsmPowerReboot(const Info: TWsmAcpiPowerInfo; const Io: TWsmPowerIo;
-  out Error: TWsmPowerError): Boolean;
+  var Error: TWsmPowerError): Boolean;
 var
   Status: Byte;
   I: LongWord;
 begin
-  Result := False;
+  WsmPowerReboot := False;
   Error := '';
   if Info.ResetValid and (Info.ResetPort <> 0) and Assigned(Io.WritePort8) then
     if Io.WritePort8(Io.Context, Info.ResetPort, Info.ResetValue) then
     begin
-      Result := True;
+      WsmPowerReboot := True;
       Exit;
     end;
   if not Assigned(Io.ReadPort8) or not Assigned(Io.WritePort8) then
@@ -150,7 +150,7 @@ begin
         Error := 'cannot issue keyboard-controller reset';
         Exit;
       end;
-      Result := True;
+      WsmPowerReboot := True;
       Exit;
     end;
     Inc(I);

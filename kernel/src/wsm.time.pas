@@ -11,7 +11,7 @@
 }
 unit wsm.time;
 
-{$mode objfpc}{$H-}{$J-}{$CODEPAGE UTF8}
+{$mode fpc}{$H-}{$J-}{$CODEPAGE UTF8}
 
 interface
 
@@ -22,7 +22,7 @@ type
 
 { Дата й час -> секунди від 1970-01-01 і назад. Роки 1970..9999. }
 function WsmCivilToUnix(const C: TWsmCivil): Int64;
-procedure WsmUnixToCivil(T: Int64; out C: TWsmCivil);
+procedure WsmUnixToCivil(T: Int64; var C: TWsmCivil);
 
 { Зсув Києва від UTC у хвилинах для миті в UTC. }
 function WsmKyivOffsetMin(Utc: Int64): LongInt;
@@ -40,7 +40,7 @@ function WsmTicksToMs(Ticks: QWord): QWord;
 procedure WsmTimeStart(const Rtc: TWsmCivil; LocalClock: Boolean; Ticks: QWord);
 function WsmTimeKnown: Boolean;
 function WsmTimeUtc(Ticks: QWord): Int64;
-function WsmTimeLocal(Ticks: QWord; out C: TWsmCivil; out OffsetMin: LongInt): Boolean;
+function WsmTimeLocal(Ticks: QWord; var C: TWsmCivil; var OffsetMin: LongInt): Boolean;
 
 implementation
 
@@ -65,16 +65,16 @@ begin
   else
     Doy := (153 * (M + 9) + 2) div 5 + D - 1;
   Doe := Yoe * 365 + Yoe div 4 - Yoe div 100 + Doy;
-  Result := Era * 146097 + Doe - 719468;
+  DaysFromCivil := Era * 146097 + Doe - 719468;
 end;
 
 function WsmCivilToUnix(const C: TWsmCivil): Int64;
 begin
-  Result := DaysFromCivil(C.Year, C.Month, C.Day) * 86400 +
+  WsmCivilToUnix := DaysFromCivil(C.Year, C.Month, C.Day) * 86400 +
     Int64(C.Hour) * 3600 + Int64(C.Min) * 60 + C.Sec;
 end;
 
-procedure WsmUnixToCivil(T: Int64; out C: TWsmCivil);
+procedure WsmUnixToCivil(T: Int64; var C: TWsmCivil);
 var
   Days, Rest, Era, Doe, Yoe, Doy, Mp: Int64;
 begin
@@ -107,7 +107,7 @@ var
   Last: Int64;
 begin
   Last := DaysFromCivil(Year, Month, 31);
-  Result := (Last - (Last + 4) mod 7) * 86400 + 3600;
+  LastSunday0100 := (Last - (Last + 4) mod 7) * 86400 + 3600;
 end;
 
 function WsmKyivOffsetMin(Utc: Int64): LongInt;
@@ -116,9 +116,9 @@ var
 begin
   WsmUnixToCivil(Utc, C);
   if (Utc >= LastSunday0100(C.Year, 3)) and (Utc < LastSunday0100(C.Year, 10)) then
-    Result := 180
+    WsmKyivOffsetMin := 180
   else
-    Result := 120;
+    WsmKyivOffsetMin := 120;
 end;
 
 procedure WsmTimeSetZone(StdMin: LongInt; EuSummer: Boolean);
@@ -129,15 +129,15 @@ end;
 
 function WsmZoneOffsetMin(Utc: Int64): LongInt;
 begin
-  Result := ZoneStdMin;
+  WsmZoneOffsetMin := ZoneStdMin;
   { Європа переходить тієї самої миті, що й Київ. }
   if ZoneEuSummer and (WsmKyivOffsetMin(Utc) = 180) then
-    Inc(Result, 60);
+    Inc(WsmZoneOffsetMin, 60);
 end;
 
 function WsmTicksToMs(Ticks: QWord): QWord;
 begin
-  Result := Ticks * 1193000 div 1193182;
+  WsmTicksToMs := Ticks * 1193000 div 1193182;
 end;
 
 procedure WsmTimeStart(const Rtc: TWsmCivil; LocalClock: Boolean; Ticks: QWord);
@@ -160,19 +160,19 @@ end;
 
 function WsmTimeKnown: Boolean;
 begin
-  Result := Known;
+  WsmTimeKnown := Known;
 end;
 
 function WsmTimeUtc(Ticks: QWord): Int64;
 begin
-  Result := BaseUtc + Int64((WsmTicksToMs(Ticks) - BaseMs) div 1000);
+  WsmTimeUtc := BaseUtc + Int64((WsmTicksToMs(Ticks) - BaseMs) div 1000);
 end;
 
-function WsmTimeLocal(Ticks: QWord; out C: TWsmCivil; out OffsetMin: LongInt): Boolean;
+function WsmTimeLocal(Ticks: QWord; var C: TWsmCivil; var OffsetMin: LongInt): Boolean;
 var
   Utc: Int64;
 begin
-  Result := Known;
+  WsmTimeLocal := Known;
   if not Known then
   begin
     OffsetMin := 0;

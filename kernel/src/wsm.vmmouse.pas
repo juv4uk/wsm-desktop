@@ -6,7 +6,7 @@
 }
 unit wsm.vmmouse;
 
-{$mode objfpc}{$J-}{$CODEPAGE UTF8}
+{$mode fpc}{$J-}{$CODEPAGE UTF8}
 {$asmmode intel}
 
 interface
@@ -22,7 +22,7 @@ function WsmVmMouseInit: Boolean;
 function WsmVmMousePresent: Boolean;
 { False: віддати мишу PS/2 (відносні рухи, хост її захоплює); True: повернути абсолютну. }
 procedure WsmVmMouseSetAbsolute(Absolute: Boolean);
-function WsmVmMouseRead(out Packet: TWsmVmMousePacket): Boolean;
+function WsmVmMouseRead(var Packet: TWsmVmMousePacket): Boolean;
 
 implementation
 
@@ -47,7 +47,7 @@ var
   Active: Boolean = False;
   Present: Boolean = False;
 
-procedure Backdoor(Command, Param: LongWord; out R: TRegs);
+procedure Backdoor(Command, Param: LongWord; var R: TRegs);
 var
   RA, RB, RC, RD: LongWord;
 begin
@@ -87,12 +87,12 @@ begin
   Backdoor(CmdCommand, RequestAbsolute, R);
   Active := True;
   Present := True;
-  Result := True;
+  WsmVmMouseInit := True;
 end;
 
 function WsmVmMousePresent: Boolean;
 begin
-  Result := Present;
+  WsmVmMousePresent := Present;
 end;
 
 procedure WsmVmMouseSetAbsolute(Absolute: Boolean);
@@ -110,7 +110,7 @@ begin
   end;
 end;
 
-function WsmVmMouseRead(out Packet: TWsmVmMousePacket): Boolean;
+function WsmVmMouseRead(var Packet: TWsmVmMousePacket): Boolean;
 var
   R: TRegs;
   Words: LongWord;
@@ -130,7 +130,7 @@ begin
   if (R.A and $20) <> 0 then Packet.Buttons := Packet.Buttons or 1;
   if (R.A and $10) <> 0 then Packet.Buttons := Packet.Buttons or 2;
   if (R.A and $08) <> 0 then Packet.Buttons := Packet.Buttons or 4;
-  Result := True;
+  WsmVmMouseRead := True;
 end;
 
 end.

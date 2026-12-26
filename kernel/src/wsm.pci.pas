@@ -6,7 +6,7 @@
 }
 unit wsm.pci;
 
-{$mode objfpc}{$J-}{$CODEPAGE UTF8}
+{$mode fpc}{$J-}{$CODEPAGE UTF8}
 {$asmmode intel}
 
 interface
@@ -25,7 +25,7 @@ type
 { Перебирає всі шини, пристрої й функції. Total це скільки знайдено, Stored скільки вмістилося
   в List (решта лише рахується). }
 procedure WsmPciEnumerate(Read32: TWsmPciRead32; var List: array of TWsmPciDevice;
-  out Stored, Total: LongInt);
+  var Stored, Total: LongInt);
 
 { Адреса для порту CF8 (механізм доступу N1). }
 function WsmPciAddress(Bus, Dev, Func, Offset: LongWord): LongWord;
@@ -39,7 +39,7 @@ implementation
 
 function WsmPciAddress(Bus, Dev, Func, Offset: LongWord): LongWord;
 begin
-  Result := LongWord($80000000) or ((Bus and $FF) shl 16) or ((Dev and $1F) shl 11) or
+  WsmPciAddress := LongWord($80000000) or ((Bus and $FF) shl 16) or ((Dev and $1F) shl 11) or
     ((Func and 7) shl 8) or (Offset and $FC);
 end;
 
@@ -69,13 +69,13 @@ begin
     in eax, dx
     mov V, eax
   end ['RAX', 'RDX'];
-  Result := V;
+  In32 := V;
 end;
 
 function WsmPciPortRead32(Bus, Dev, Func, Offset: LongWord): LongWord;
 begin
   Out32($CF8, WsmPciAddress(Bus, Dev, Func, Offset));
-  Result := In32($CFC);
+  WsmPciPortRead32 := In32($CFC);
 end;
 
 procedure WsmPciPortWrite32(Bus, Dev, Func, Offset, Value: LongWord);
@@ -86,7 +86,7 @@ end;
 {$ENDIF}
 
 procedure WsmPciEnumerate(Read32: TWsmPciRead32; var List: array of TWsmPciDevice;
-  out Stored, Total: LongInt);
+  var Stored, Total: LongInt);
 var
   Bus, Dev, Func, LastFunc: LongInt;
   Id, ClassReg, HeaderReg: LongWord;

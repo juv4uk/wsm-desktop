@@ -15,7 +15,7 @@
 }
 unit wsm.rtlboot;
 
-{$mode objfpc}{$J-}{$CODEPAGE UTF8}
+{$mode fpc}{$J-}{$CODEPAGE UTF8}
 
 interface
 
@@ -39,13 +39,13 @@ end;
 
 function AlwaysLocked(var CS): LongInt;
 begin
-  Result := 1;
+  AlwaysLocked := 1;
 end;
 
 function NoBasicEvent(EventAttributes: Pointer; AManualReset, InitialState: Boolean;
   const Name: AnsiString): PEventState;
 begin
-  Result := PEventState(PtrUInt(1));
+  NoBasicEvent := PEventState(PtrUInt(1));
 end;
 
 procedure NoBasicAction(State: PEventState);
@@ -54,12 +54,12 @@ end;
 
 function NoBasicWait(Timeout: Cardinal; State: PEventState; FUseComWait: Boolean): LongInt;
 begin
-  Result := 0;
+  NoBasicWait := 0;
 end;
 
 function NoEvent: PRTLEvent;
 begin
-  Result := PRTLEvent(PtrUInt(1));
+  NoEvent := PRTLEvent(PtrUInt(1));
 end;
 
 procedure NoEventAction(AEvent: PRTLEvent);
@@ -68,7 +68,7 @@ end;
 
 function NoEventWait(AEvent: PRTLEvent; Timeout: LongInt): Boolean;
 begin
-  Result := True;
+  NoEventWait := True;
 end;
 
 { Перетворення рядків. У вільному RTL їх нема (порожні вказівники), а SysUtils кличе їх,
@@ -111,40 +111,40 @@ function AsciiUpperAnsi(const S: AnsiString): AnsiString;
 var
   I: SizeInt;
 begin
-  Result := S;
-  for I := 1 to Length(Result) do
-    if Result[I] in ['a'..'z'] then
-      Result[I] := AnsiChar(Ord(Result[I]) - 32);
+  AsciiUpperAnsi := S;
+  for I := 1 to Length(AsciiUpperAnsi) do
+    if AsciiUpperAnsi[I] in ['a'..'z'] then
+      AsciiUpperAnsi[I] := AnsiChar(Ord(AsciiUpperAnsi[I]) - 32);
 end;
 
 function AsciiLowerAnsi(const S: AnsiString): AnsiString;
 var
   I: SizeInt;
 begin
-  Result := S;
-  for I := 1 to Length(Result) do
-    if Result[I] in ['A'..'Z'] then
-      Result[I] := AnsiChar(Ord(Result[I]) + 32);
+  AsciiLowerAnsi := S;
+  for I := 1 to Length(AsciiLowerAnsi) do
+    if AsciiLowerAnsi[I] in ['A'..'Z'] then
+      AsciiLowerAnsi[I] := AnsiChar(Ord(AsciiLowerAnsi[I]) + 32);
 end;
 
 function AsciiUpperUnicode(const S: UnicodeString): UnicodeString;
 var
   I: SizeInt;
 begin
-  Result := S;
-  for I := 1 to Length(Result) do
-    if (Result[I] >= 'a') and (Result[I] <= 'z') then
-      Result[I] := UnicodeChar(Ord(Result[I]) - 32);
+  AsciiUpperUnicode := S;
+  for I := 1 to Length(AsciiUpperUnicode) do
+    if (AsciiUpperUnicode[I] >= 'a') and (AsciiUpperUnicode[I] <= 'z') then
+      AsciiUpperUnicode[I] := UnicodeChar(Ord(AsciiUpperUnicode[I]) - 32);
 end;
 
 function AsciiLowerUnicode(const S: UnicodeString): UnicodeString;
 var
   I: SizeInt;
 begin
-  Result := S;
-  for I := 1 to Length(Result) do
-    if (Result[I] >= 'A') and (Result[I] <= 'Z') then
-      Result[I] := UnicodeChar(Ord(Result[I]) + 32);
+  AsciiLowerUnicode := S;
+  for I := 1 to Length(AsciiLowerUnicode) do
+    if (AsciiLowerUnicode[I] >= 'A') and (AsciiLowerUnicode[I] <= 'Z') then
+      AsciiLowerUnicode[I] := UnicodeChar(Ord(AsciiLowerUnicode[I]) + 32);
 end;
 
 { Порівняння перших Max байтів двох рядків з нулем у кінці. }
@@ -152,7 +152,7 @@ function CompareChars(A, B: PAnsiChar; Max: PtrUInt; IgnoreCase: Boolean): PtrIn
 var
   X, Y: Byte;
 begin
-  Result := 0;
+  CompareChars := 0;
   while Max > 0 do
   begin
     X := Ord(A^);
@@ -172,22 +172,22 @@ end;
 
 function StrCompBytes(S1, S2: PAnsiChar): PtrInt;
 begin
-  Result := CompareChars(S1, S2, High(PtrUInt), False);
+  StrCompBytes := CompareChars(S1, S2, High(PtrUInt), False);
 end;
 
 function StrICompBytes(S1, S2: PAnsiChar): PtrInt;
 begin
-  Result := CompareChars(S1, S2, High(PtrUInt), True);
+  StrICompBytes := CompareChars(S1, S2, High(PtrUInt), True);
 end;
 
 function StrLCompBytes(S1, S2: PAnsiChar; MaxLen: PtrUInt): PtrInt;
 begin
-  Result := CompareChars(S1, S2, MaxLen, False);
+  StrLCompBytes := CompareChars(S1, S2, MaxLen, False);
 end;
 
 function StrLICompBytes(S1, S2: PAnsiChar; MaxLen: PtrUInt): PtrInt;
 begin
-  Result := CompareChars(S1, S2, MaxLen, True);
+  StrLICompBytes := CompareChars(S1, S2, MaxLen, True);
 end;
 
 { Рядки з довжиною можуть містити нулі, тому порівнюються за довжиною. }
@@ -209,17 +209,17 @@ begin
   for I := 1 to N do
     if X[I] <> Y[I] then
       Exit(Ord(X[I]) - Ord(Y[I]));
-  Result := Length(X) - Length(Y);
+  CompareLen := Length(X) - Length(Y);
 end;
 
 function CompareStrBytes(const S1, S2: AnsiString): PtrInt;
 begin
-  Result := CompareLen(S1, S2, False);
+  CompareStrBytes := CompareLen(S1, S2, False);
 end;
 
 function CompareTextBytes(const S1, S2: AnsiString): PtrInt;
 begin
-  Result := CompareLen(S1, S2, True);
+  CompareTextBytes := CompareLen(S1, S2, True);
 end;
 
 function StrLowerBytes(Str: PAnsiChar): PAnsiChar;
@@ -233,7 +233,7 @@ begin
       P^ := AnsiChar(Ord(P^) + 32);
     Inc(P);
   end;
-  Result := Str;
+  StrLowerBytes := Str;
 end;
 
 function StrUpperBytes(Str: PAnsiChar): PAnsiChar;
@@ -247,7 +247,7 @@ begin
       P^ := AnsiChar(Ord(P^) - 32);
     Inc(P);
   end;
-  Result := Str;
+  StrUpperBytes := Str;
 end;
 
 { Довжина одного символу UTF-8; -1 для обірваного чи хибного. }
@@ -272,7 +272,7 @@ begin
   for I := 1 to N - 1 do
     if (Ord(Str[I]) and $C0) <> $80 then
       Exit(-1);
-  Result := N;
+  Utf8PointLength := N;
 end;
 
 function Utf8CharCount(const Str: PAnsiChar): PtrInt;
@@ -280,7 +280,7 @@ var
   P: PAnsiChar;
   N: PtrInt;
 begin
-  Result := 0;
+  Utf8CharCount := 0;
   P := Str;
   while P^ <> #0 do
   begin
@@ -288,13 +288,13 @@ begin
     if N < 1 then
       N := 1;
     Inc(P, N);
-    Inc(Result);
+    Inc(Utf8CharCount);
   end;
 end;
 
 function Utf8CodePage(const StdCp: TStandardCodePageEnum): TSystemCodePage;
 begin
-  Result := CP_UTF8;
+  Utf8CodePage := CP_UTF8;
 end;
 
 var

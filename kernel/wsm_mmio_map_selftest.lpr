@@ -5,7 +5,7 @@
   для ОЗП, ідемпотентність, межі й переповнення. Справжнє відображення в живих таблицях
   ядра доводить лише QEMU-прогін (kernel/qemu-virtio-blk.sh).
 }
-{$mode objfpc}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
 program wsm_mmio_map_selftest;
 uses wsm_mmio_map;
 
@@ -24,7 +24,7 @@ begin Inc(Checks); if Ok then WriteLn('PASS ',N)
 function IsRam(Context:Pointer; Physical,Length:QWord):Boolean; cdecl;
 begin
   { Перетин із [RamLo, RamHi). }
-  Result:=(Physical<RamHi) and (Physical+Length>RamLo);
+  IsRam:=(Physical<RamHi) and (Physical+Length>RamLo);
 end;
 
 procedure Fresh;

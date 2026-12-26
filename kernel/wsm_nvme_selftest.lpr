@@ -15,7 +15,7 @@
 }
 program wsm_nvme_selftest;
 
-{$mode objfpc}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
 
 uses
   SysUtils, wsm_block, wsm_nvme;
@@ -85,7 +85,7 @@ end;
 
 function Rd32(P: PByte): LongWord;
 begin
-  Result := LongWord(P[0]) or (LongWord(P[1]) shl 8) or (LongWord(P[2]) shl 16) or
+  Rd32 := LongWord(P[0]) or (LongWord(P[1]) shl 8) or (LongWord(P[2]) shl 16) or
     (LongWord(P[3]) shl 24);
 end;
 
@@ -99,18 +99,18 @@ end;
 
 function InArena(const Mo: TModel; Phys, Len: QWord): Boolean;
 begin
-  Result := (Phys >= Mo.MemPhys) and (Phys + Len <= Mo.MemPhys + ArenaBytes);
+  InArena := (Phys >= Mo.MemPhys) and (Phys + Len <= Mo.MemPhys + ArenaBytes);
 end;
 
 function PtrOf(const Mo: TModel; Phys: QWord): PByte;
 begin
-  Result := Mo.Mem + (Phys - Mo.MemPhys);
+  PtrOf := Mo.Mem + (Phys - Mo.MemPhys);
 end;
 
 { Сторінка арени для запису DMA: вирівняна, у межах, не збігається з жодною чергою. }
 function DmaPageOk(var Mo: TModel; Phys: QWord; const What: string): Boolean;
 begin
-  Result := False;
+  DmaPageOk := False;
   if (Phys and 4095) <> 0 then
   begin
     Violate(Mo, What + ': PRP1 не вирівняно');
@@ -121,12 +121,12 @@ begin
     Violate(Mo, What + ': PRP1 поза ареною');
     Exit;
   end;
-  Result := True;
+  DmaPageOk := True;
 end;
 
 function IsQueuePage(const Mo: TModel; Phys: QWord): Boolean;
 begin
-  Result := (Phys = Mo.Asq) or (Phys = Mo.Acq) or (Mo.IoSqOn and (Phys = Mo.IoSq)) or
+  IsQueuePage := (Phys = Mo.Asq) or (Phys = Mo.Acq) or (Mo.IoSqOn and (Phys = Mo.IoSq)) or
     (Mo.IoCqOn and (Phys = Mo.IoCq));
 end;
 
@@ -458,7 +458,7 @@ begin
   Mo.IHead := 0; Mo.ICqTail := 0; Mo.ICqPhase := 1; Mo.ICqHeadSeen := 0;
 end;
 
-function MRead(Context: Pointer; Physical: QWord; Width: Byte; out Value: LongWord): Boolean; cdecl;
+function MRead(Context: Pointer; Physical: QWord; Width: Byte; var Value: LongWord): Boolean; cdecl;
 var
   Mo: PModel;
   Off: QWord;
@@ -482,7 +482,7 @@ begin
   else
     Violate(Mo^, 'читання несподіваного регістра');
   end;
-  Result := True;
+  MRead := True;
 end;
 
 procedure HandleCc(var Mo: TModel; V: LongWord);
@@ -588,7 +588,7 @@ begin
   else
     Violate(Mo^, 'запис у несподіваний регістр');
   end;
-  Result := True;
+  MWrite := True;
 end;
 
 procedure MFence(Context: Pointer);
@@ -658,19 +658,19 @@ end;
 
 function Env: TNvmeEnv;
 begin
-  Result.Context := @M;
-  Result.MmioRead := @MRead;
-  Result.MmioWrite := @MWrite;
-  Result.Fence := @MFence;
+  Env.Context := @M;
+  Env.MmioRead := @MRead;
+  Env.MmioWrite := @MWrite;
+  Env.Fence := @MFence;
 end;
 
 function DiskSum(const Mo: TModel): LongWord;
 var
   I: QWord;
 begin
-  Result := 0;
+  DiskSum := 0;
   for I := 0 to Mo.Sectors * 512 - 1 do
-    Result := Result * 31 + Mo.Disk[I];
+    DiskSum := DiskSum * 31 + Mo.Disk[I];
 end;
 
 var
@@ -696,17 +696,17 @@ var
 function RamWrite(Context: Pointer; Index: QWord; const Buffer: TBlockBuffer): Boolean;
 begin
   Move(Buffer[0], (PByte(Context) + Index * 512)^, 512);
-  Result := True;
+  RamWrite := True;
 end;
 
 function RamFlush(Context: Pointer): Boolean;
 begin
-  Result := True;
+  RamFlush := True;
 end;
 
 function SameBytes(A: PByte; const B: TBlockBuffer): Boolean;
 begin
-  Result := CompareByte(A^, B[0], 512) = 0;
+  SameBytes := CompareByte(A^, B[0], 512) = 0;
 end;
 
 procedure NewModel(Phys: QWord; Sectors: QWord);
@@ -728,7 +728,7 @@ function TryOpen(Phys: QWord; Budget: LongWord): Boolean;
 begin
   if not WsmNvmeInventory(C, Env, Base, Er) then
     Exit(False);
-  Result := WsmNvmeOpen(C, Arena, Phys, Budget, D, Er);
+  TryOpen := WsmNvmeOpen(C, Arena, Phys, Budget, D, Er);
 end;
 
 begin

@@ -14,7 +14,7 @@
 }
 unit wsm.crash_screen;
 
-{$mode objfpc}{$J-}{$CODEPAGE UTF8}
+{$mode fpc}{$J-}{$CODEPAGE UTF8}
 
 interface
 
@@ -50,7 +50,7 @@ function WsmCrashScreenBound: Boolean;
 { Геометрія екрана аварії. Чиста функція: жодного доступу до відеопам'яті,
   тому її перевіряє самотест на будь-якому розмірі екрана. }
 procedure WsmCrashScreenLayout(W, H: LongInt;
-  out Band, Margin, BlockWidth, Gap, StripTop, StripHeight: LongInt);
+  var Band, Margin, BlockWidth, Gap, StripTop, StripHeight: LongInt);
 
 { Малює екран аварії для вказаного вектора. Повертає статус із const-ів вище;
   коли поверхня не прив'язана, не чіпає нічого (fail-closed). }
@@ -64,9 +64,9 @@ var
 
 function ColorOf(Red, Green, Blue: Byte): TWsmGopColor;
 begin
-  Result.Red := Red;
-  Result.Green := Green;
-  Result.Blue := Blue;
+  ColorOf.Red := Red;
+  ColorOf.Green := Green;
+  ColorOf.Blue := Blue;
 end;
 
 procedure WsmCrashScreenBind(const Surface: TWsmGopSurface);
@@ -83,11 +83,11 @@ end;
 
 function WsmCrashScreenBound: Boolean;
 begin
-  Result := Bound;
+  WsmCrashScreenBound := Bound;
 end;
 
 procedure WsmCrashScreenLayout(W, H: LongInt;
-  out Band, Margin, BlockWidth, Gap, StripTop, StripHeight: LongInt);
+  var Band, Margin, BlockWidth, Gap, StripTop, StripHeight: LongInt);
 begin
   Band := H div 8;
   if Band < 8 then
@@ -122,14 +122,14 @@ var
   W, H, Band, Margin, BlockWidth, Gap, StripTop, StripHeight: LongInt;
   I, X: LongInt;
 begin
-  Result := WsmCrashScreenUnbound;
+  WsmCrashScreenPaint := WsmCrashScreenUnbound;
   if not Bound then
     Exit;
 
   S := BoundSurface;
   if (S.Width < 16) or (S.Height < 16) then
   begin
-    Result := WsmCrashScreenBadGeometry;
+    WsmCrashScreenPaint := WsmCrashScreenBadGeometry;
     Exit;
   end;
 
@@ -156,7 +156,7 @@ begin
         ColorOf(WsmCrashBitRed, WsmCrashBitGreen, WsmCrashBitBlue));
     end;
 
-  Result := WsmCrashScreenPainted;
+  WsmCrashScreenPaint := WsmCrashScreenPainted;
 end;
 
 end.

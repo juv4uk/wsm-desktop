@@ -3,7 +3,7 @@
   Самотест xHCI capability inventory.
   Модель MMIO не має операцій запису: перевіряємо лише читання CAP space.
 }
-{$mode objfpc}{$H-}{$J-}{$Q-}{$R-}{$CODEPAGE UTF8}
+{$mode fpc}{$H-}{$J-}{$Q-}{$R-}{$CODEPAGE UTF8}
 program wsm_xhci_selftest;
 
 uses
@@ -39,14 +39,14 @@ begin
 end;
 
 function MmioRead(Context: Pointer; Physical: QWord; Width: Byte;
-  out Value: LongWord): Boolean; cdecl;
+  var Value: LongWord): Boolean; cdecl;
 var
   Model: ^TModel;
   Offset, Index: QWord;
 begin
   Model := Context;
   Value := 0;
-  Result := False;
+  MmioRead := False;
   if Width <> 4 then
   begin
     Model^.BadWidth := True;
@@ -64,7 +64,7 @@ begin
     Exit;
   Value := Model^.Regs[Index];
   Inc(Model^.Reads);
-  Result := True;
+  MmioRead := True;
 end;
 
 procedure Fence(Context: Pointer);
@@ -74,9 +74,9 @@ end;
 
 function MakeEnv: TXhciEnv;
 begin
-  Result.Context := @M;
-  Result.MmioRead := @MmioRead;
-  Result.Fence := @Fence;
+  MakeEnv.Context := @M;
+  MakeEnv.MmioRead := @MmioRead;
+  MakeEnv.Fence := @Fence;
 end;
 
 procedure NewModel;

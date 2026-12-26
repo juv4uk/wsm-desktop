@@ -5,7 +5,7 @@
 }
 unit wsm.serial;
 
-{$mode objfpc}{$J-}{$CODEPAGE UTF8}
+{$mode fpc}{$J-}{$CODEPAGE UTF8}
 {$asmmode intel}
 
 interface
@@ -45,7 +45,7 @@ begin
     in al, dx
     mov V, al
   end ['RAX', 'RDX'];
-  Result := V;
+  InByte := V;
 end;
 
 procedure SerialInit;

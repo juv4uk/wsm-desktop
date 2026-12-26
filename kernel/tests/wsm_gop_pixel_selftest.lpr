@@ -4,7 +4,7 @@
   Малює в масив у пам'яті, відеокарти не торкається. }
 program wsm_gop_pixel_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, wsm.gop_surface;
@@ -29,32 +29,32 @@ end;
 
 function Surface: TWsmGopSurface;
 begin
-  FillChar(Result, SizeOf(Result), 0);
-  Result.Base := @Buf[0];
-  Result.ByteLength := SizeOf(Buf);
-  Result.Width := W;
-  Result.Height := H;
-  Result.Stride := W;
-  Result.BytesPerPixel := Bpp;
-  Result.ClipLeft := 0;
-  Result.ClipTop := 0;
-  Result.ClipRight := W;
-  Result.ClipBottom := H;
-  Result.Ready := 1;
+  FillChar(Surface, SizeOf(Surface), 0);
+  Surface.Base := @Buf[0];
+  Surface.ByteLength := SizeOf(Buf);
+  Surface.Width := W;
+  Surface.Height := H;
+  Surface.Stride := W;
+  Surface.BytesPerPixel := Bpp;
+  Surface.ClipLeft := 0;
+  Surface.ClipTop := 0;
+  Surface.ClipRight := W;
+  Surface.ClipBottom := H;
+  Surface.Ready := 1;
 end;
 
 function Red: TWsmGopColor;
 begin
-  Result.Red := 255;
-  Result.Green := 0;
-  Result.Blue := 0;
+  Red.Red := 255;
+  Red.Green := 0;
+  Red.Blue := 0;
 end;
 
 function Green: TWsmGopColor;
 begin
-  Result.Red := 0;
-  Result.Green := 255;
-  Result.Blue := 0;
+  Green.Red := 0;
+  Green.Green := 255;
+  Green.Blue := 0;
 end;
 
 var

@@ -7,7 +7,7 @@
   IsReadable and attest each page-table entry range before the direct-map read.
   The adapter then reads CR3 and invokes the tested four-level page walker.
 }
-{$mode objfpc}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
 unit wsm_dma_x86_64;
 
 interface
@@ -28,11 +28,11 @@ function WsmDmaX86Init(var MemoryMap:TDmaX86MemoryMap;
   IsReadable:TDmaPhysicalRangeReadable):Boolean;
 
 function WsmDmaX86ReadPhysical64(Context:Pointer; PhysicalAddress:QWord;
-  out Value:QWord):Boolean; cdecl;
+  var Value:QWord):Boolean; cdecl;
 
 function WsmDmaX86ProveSinglePage(const MemoryMap:TDmaX86MemoryMap;
-  ArenaVirtual:PByte; out Proof:TDmaPageProof;
-  out Error:TDmaError):Boolean;
+  ArenaVirtual:PByte; var Proof:TDmaPageProof;
+  var Error:TDmaError):Boolean;
 
 implementation
 
@@ -44,7 +44,7 @@ function WsmDmaX86Init(var MemoryMap:TDmaX86MemoryMap;
   PhysicalMemoryOffset:QWord; MapContext:Pointer;
   IsReadable:TDmaPhysicalRangeReadable):Boolean;
 begin
-  Result:=False;
+  WsmDmaX86Init:=False;
   if (PhysicalMemoryOffset=0) or
     ((PhysicalMemoryOffset and QWord($FFF))<>0) or
     not WsmDmaIsCanonical48(PhysicalMemoryOffset) or
@@ -52,17 +52,17 @@ begin
   MemoryMap.PhysicalMemoryOffset:=PhysicalMemoryOffset;
   MemoryMap.MapContext:=MapContext;
   MemoryMap.IsReadable:=IsReadable;
-  Result:=True;
+  WsmDmaX86Init:=True;
 end;
 
 function WsmDmaX86ReadPhysical64(Context:Pointer; PhysicalAddress:QWord;
-  out Value:QWord):Boolean; cdecl;
+  var Value:QWord):Boolean; cdecl;
 var
   M:PDmaX86MemoryMap;
   DirectVirtual:QWord;
 begin
   Value:=0;
-  Result:=False;
+  WsmDmaX86ReadPhysical64:=False;
   if Context=nil then Exit;
   M:=PDmaX86MemoryMap(Context);
   if (M^.PhysicalMemoryOffset=0) or
@@ -76,17 +76,17 @@ begin
     DirectVirtual) then Exit;
   if not WsmDmaIsCanonical48(DirectVirtual) then Exit;
   Value:=PQWord(PtrUInt(DirectVirtual))^;
-  Result:=True;
+  WsmDmaX86ReadPhysical64:=True;
 end;
 
 function WsmDmaX86ProveSinglePage(const MemoryMap:TDmaX86MemoryMap;
-  ArenaVirtual:PByte; out Proof:TDmaPageProof;
-  out Error:TDmaError):Boolean;
+  ArenaVirtual:PByte; var Proof:TDmaPageProof;
+  var Error:TDmaError):Boolean;
 var Cr3:QWord; LocalMap:TDmaX86MemoryMap;
 begin
   FillChar(Proof,SizeOf(Proof),0);
   Error:=deNone;
-  Result:=False;
+  WsmDmaX86ProveSinglePage:=False;
   if (ArenaVirtual=nil) or
     ((PtrUInt(ArenaVirtual) and $FFF)<>0) then
   begin Error:=deBadVirtualAddress; Exit; end;
@@ -97,7 +97,7 @@ begin
   begin Error:=deMissingReader; Exit; end;
   LocalMap:=MemoryMap;
   Cr3:=WsmPciX86ReadCr3;
-  Result:=WsmDmaProveSinglePage(PtrUInt(ArenaVirtual),Cr3,
+  WsmDmaX86ProveSinglePage:=WsmDmaProveSinglePage(PtrUInt(ArenaVirtual),Cr3,
     @LocalMap,@WsmDmaX86ReadPhysical64,Proof,Error);
 end;
 

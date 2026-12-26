@@ -6,7 +6,7 @@
 }
 unit wsm.crashlog;
 
-{$mode objfpc}{$J-}{$CODEPAGE UTF8}
+{$mode fpc}{$J-}{$CODEPAGE UTF8}
 
 interface
 
@@ -43,21 +43,21 @@ var
   I, BitIndex: LongInt;
 begin
   { Checksum is the final field and is excluded from its own calculation. }
-  Result := $FFFFFFFF;
+  WsmCrashRecordChecksum := $FFFFFFFF;
   Bytes := PByte(@RecordData);
   for I := 0 to SizeOf(TWsmCrashRecord) - SizeOf(LongWord) - 1 do
   begin
-    Result := Result xor Bytes^;
+    WsmCrashRecordChecksum := WsmCrashRecordChecksum xor Bytes^;
     for BitIndex := 0 to 7 do
     begin
-      if (Result and 1) <> 0 then
-        Result := (Result shr 1) xor WSM_CRC32_POLYNOMIAL
+      if (WsmCrashRecordChecksum and 1) <> 0 then
+        WsmCrashRecordChecksum := (WsmCrashRecordChecksum shr 1) xor WSM_CRC32_POLYNOMIAL
       else
-        Result := Result shr 1;
+        WsmCrashRecordChecksum := WsmCrashRecordChecksum shr 1;
     end;
     Inc(Bytes);
   end;
-  Result := not Result;
+  WsmCrashRecordChecksum := not WsmCrashRecordChecksum;
 end;
 
 procedure WsmCrashRecordCapture(var RecordData: TWsmCrashRecord;
@@ -77,7 +77,7 @@ end;
 
 function WsmCrashRecordValid(const RecordData: TWsmCrashRecord): Boolean;
 begin
-  Result := False;
+  WsmCrashRecordValid := False;
   if RecordData.Magic <> WSM_CRASH_MAGIC then
     Exit;
   if RecordData.Version <> WSM_CRASH_VERSION then
@@ -86,7 +86,7 @@ begin
     Exit;
   if RecordData.Checksum <> WsmCrashRecordChecksum(RecordData) then
     Exit;
-  Result := True;
+  WsmCrashRecordValid := True;
 end;
 
 end.

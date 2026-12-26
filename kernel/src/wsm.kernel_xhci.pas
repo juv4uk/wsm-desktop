@@ -3,7 +3,7 @@
   K6: xHCI controller inventory. Тільки PCI config read і CAP MMIO read.
   Запуск контролера й USB-ввід роблять окремо wsm.kernel_xhci_hid (#1329).
 }
-{$mode objfpc}{$J-}{$CODEPAGE UTF8}
+{$mode fpc}{$J-}{$CODEPAGE UTF8}
 unit wsm.kernel_xhci;
 
 interface
@@ -43,7 +43,7 @@ end;
 
 function ConfigRead(const D: TWsmPciDevice; Offset: LongWord): LongWord;
 begin
-  Result := WsmPciPortRead32(D.Bus, D.Dev, D.Func, Offset);
+  ConfigRead := WsmPciPortRead32(D.Bus, D.Dev, D.Func, Offset);
 end;
 
 procedure WsmKernelXhciProbe(BootInfo: Pointer); cdecl;

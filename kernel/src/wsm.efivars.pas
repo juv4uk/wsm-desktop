@@ -6,7 +6,7 @@
   адресах, а тотожне вікно завантажувача їх відображає. }
 unit wsm.efivars;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 {$ASMMODE INTEL}
 
 interface
@@ -45,7 +45,7 @@ var
 type
   TWideName = array[0..31] of Word;
 
-procedure Widen(const Name: string; out W: TWideName);
+procedure Widen(const Name: string; var W: TWideName);
 var
   I: LongInt;
 begin
@@ -81,8 +81,8 @@ begin
   Flags := InterruptsOff;
   Status := Runtime^.GetVariable(@W, @GlobalGuid, nil, Length_, Buf);
   InterruptsBack(Flags);
-  Result := (Status = 0) and (Length_ <= PtrUInt(Size));
-  if Result then
+  EfiGet := (Status = 0) and (Length_ <= PtrUInt(Size));
+  if EfiGet then
     Size := Length_;
 end;
 
@@ -99,7 +99,7 @@ begin
   Flags := InterruptsOff;
   Status := Runtime^.SetVariable(@W, @GlobalGuid, AttrBootNext, Size, Buf);
   InterruptsBack(Flags);
-  Result := Status = 0;
+  EfiSet := Status = 0;
 end;
 
 procedure WsmEfiVarsInit(BootInfo: Pointer);

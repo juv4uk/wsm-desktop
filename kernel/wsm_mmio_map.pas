@@ -30,7 +30,7 @@
   викликачеві. У ядрі його немає: EnsureWindow кличе Init рівно один раз під
   WindowFailed/WindowReady, тож другого вікна з чужими PD/PT не виникає.
 }
-{$mode objfpc}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
 unit wsm_mmio_map;
 
 interface
@@ -71,28 +71,28 @@ type
   відображено першу сторінку. }
 function WsmMmioWindowInit(var W:TMmioWindow; Pml4,Pdpt,Pd,Pt:PQWord;
   PdptPhys,PdPhys,PtPhys:QWord; CheckContext:Pointer; IsRam:TMmioIsRam;
-  out Error:TMmioError):Boolean;
+  var Error:TMmioError):Boolean;
 
 { Відображає всі сторінки [Physical, Physical+Length). Ідемпотентно: уже відображені
   сторінки не дублюються. Відмовляє, якщо діапазон перетинає ОЗП за IsRam. }
 function WsmMmioWindowMap(var W:TMmioWindow; Physical,Length:QWord;
-  out Error:TMmioError):Boolean;
+  var Error:TMmioError):Boolean;
 
 { Віртуальна адреса фізичної адреси Physical, якщо її сторінку відображено. }
 function WsmMmioWindowVirtual(const W:TMmioWindow; Physical:QWord;
-  out Virt:QWord):Boolean;
+  var Virt:QWord):Boolean;
 
 implementation
 
 function Aligned(P:QWord):Boolean;
-begin Result:=(P<>0) and ((P and (WSM_MMIO_PAGE-1))=0) and
+begin Aligned:=(P<>0) and ((P and (WSM_MMIO_PAGE-1))=0) and
   ((P and not WSM_MMIO_FRAME_MASK)=0); end;
 
 function WsmMmioWindowInit(var W:TMmioWindow; Pml4,Pdpt,Pd,Pt:PQWord;
   PdptPhys,PdPhys,PtPhys:QWord; CheckContext:Pointer; IsRam:TMmioIsRam;
-  out Error:TMmioError):Boolean;
+  var Error:TMmioError):Boolean;
 begin
-  FillChar(W,SizeOf(W),0); Error:=mmeNone; Result:=False;
+  FillChar(W,SizeOf(W),0); Error:=mmeNone; WsmMmioWindowInit:=False;
   if not Assigned(IsRam) then begin Error:=mmeMissingCheck; Exit; end;
   if (Pml4=nil) or (Pdpt=nil) or (Pd=nil) or (Pt=nil) or
      ((PtrUInt(Pml4) and (WSM_MMIO_PAGE-1))<>0) or
@@ -117,19 +117,19 @@ begin
   W.PdptPhys:=PdptPhys; W.PdPhys:=PdPhys; W.PtPhys:=PtPhys;
   W.CheckContext:=CheckContext; W.IsRam:=IsRam;
   W.Pml4Index:=0; W.Used:=0; W.Ready:=False;
-  Result:=True;
+  WsmMmioWindowInit:=True;
 end;
 
 { Складає канонічну адресу зі слота PML4. }
 function SlotBase(Index:LongWord):QWord;
 begin
-  Result:=(QWord(Index) shl 39) or QWord($FFFF000000000000);
+  SlotBase:=(QWord(Index) shl 39) or QWord($FFFF000000000000);
 end;
 
-function Publish(var W:TMmioWindow; out Error:TMmioError):Boolean;
+function Publish(var W:TMmioWindow; var Error:TMmioError):Boolean;
 var I,Found:LongInt;
 begin
-  Result:=False; Error:=mmeNone;
+  Publish:=False; Error:=mmeNone;
   if W.Ready then Exit(True);
   { Init пише в W, а не в PML4, тож викликач може ініціалізувати вікно вдруге на
     тих самих таблицях (наприклад, після помилки вище за течією). Тоді пошук
@@ -158,24 +158,24 @@ begin
   W.Pml4Index:=LongWord(Found);
   W.VirtualBase:=SlotBase(LongWord(Found));
   W.Ready:=True;
-  Result:=True;
+  Publish:=True;
 end;
 
-function FindFrame(const W:TMmioWindow; Frame:QWord; out Slot:LongWord):Boolean;
+function FindFrame(const W:TMmioWindow; Frame:QWord; var Slot:LongWord):Boolean;
 var I:LongWord;
 begin
-  Slot:=0; Result:=False;
+  Slot:=0; FindFrame:=False;
   if W.Used=0 then Exit;
   for I:=0 to W.Used-1 do
     if W.Frames[I]=Frame then begin Slot:=I; Exit(True); end;
 end;
 
 function WsmMmioWindowMap(var W:TMmioWindow; Physical,Length:QWord;
-  out Error:TMmioError):Boolean;
+  var Error:TMmioError):Boolean;
 var First,Last,Frame,EndPhys,Pages:QWord; Need,I:LongWord; Slot:LongWord;
   Missing:LongWord;
 begin
-  Result:=False; Error:=mmeNone;
+  WsmMmioWindowMap:=False; Error:=mmeNone;
   if (W.Pml4=nil) or not Assigned(W.IsRam) then begin Error:=mmeNotInitialized; Exit; end;
   if Length=0 then begin Error:=mmeBadRange; Exit; end;
   if Physical>High(QWord)-(Length-1) then begin Error:=mmeOverflow; Exit; end;
@@ -220,14 +220,14 @@ begin
     end;
     Frame:=Frame+WSM_MMIO_PAGE;
   end;
-  Result:=True;
+  WsmMmioWindowMap:=True;
 end;
 
 function WsmMmioWindowVirtual(const W:TMmioWindow; Physical:QWord;
-  out Virt:QWord):Boolean;
+  var Virt:QWord):Boolean;
 var Slot:LongWord;
 begin
-  Virt:=0; Result:=False;
+  Virt:=0; WsmMmioWindowVirtual:=False;
   if not W.Ready then Exit;
   { Адреса >= 2^52 фізичною адресою MMIO бути не може: WsmMmioWindowMap вище
     такої не відображає. Без цієї відмови маска нижче відкидала б старші біти,
@@ -236,7 +236,7 @@ begin
   if Physical>=(QWord(1) shl 52) then Exit;
   if not FindFrame(W,Physical and WSM_MMIO_FRAME_MASK,Slot) then Exit;
   Virt:=W.VirtualBase+(QWord(Slot) shl 12)+(Physical and (WSM_MMIO_PAGE-1));
-  Result:=True;
+  WsmMmioWindowVirtual:=True;
 end;
 
 end.

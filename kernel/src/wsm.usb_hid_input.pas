@@ -40,7 +40,7 @@
   і публічні виклики K1. Тому він збирається й перевіряється на хості. }
 unit wsm.usb_hid_input;
 
-{$mode objfpc}{$H-}{$J-}{$CODEPAGE UTF8}
+{$mode fpc}{$H-}{$J-}{$CODEPAGE UTF8}
 
 { Що треба знати тому, хто під'єднає xHCI. Це межі, а не вада юніта.
 
@@ -120,13 +120,13 @@ function SameKeys(const Left, Right: array of Byte): Boolean;
 var
   Slot: LongInt;
 begin
-  Result := False;
+  SameKeys := False;
   if High(Left) <> High(Right) then
     Exit;
   for Slot := 0 to High(Left) do
     if Left[Slot] <> Right[Slot] then
       Exit;
-  Result := True;
+  SameKeys := True;
 end;
 
 { Чи був цей код затиснутий у попередньому стані. }
@@ -134,10 +134,10 @@ function WasHeld(const Previous: TWsmHidKeyboardState; Usage: Byte): Boolean;
 var
   Slot: LongInt;
 begin
-  Result := False;
+  WasHeld := False;
   for Slot := 0 to WSM_HID_BOOT_KEYS - 1 do
     if Previous.Keys[Slot] = Usage then
-      Result := True;
+      WasHeld := True;
 end;
 
 { Скільки в звіті кодів, яких не було в попередньому стані. Рахуємо всі, а не
@@ -148,14 +148,14 @@ function NewUsages(const Previous: TWsmHidKeyboardState;
 var
   Slot: LongInt;
 begin
-  Result := 0;
+  NewUsages := 0;
   for Slot := 0 to WSM_HID_BOOT_KEYS - 1 do
   begin
     if Report.Keys[Slot] = WSM_HID_USAGE_NONE then
       Continue;
     if WasHeld(Previous, Report.Keys[Slot]) then
       Continue;
-    Inc(Result);
+    Inc(NewUsages);
   end;
 end;
 
@@ -166,7 +166,7 @@ function NewPressEvents(const Previous: TWsmHidKeyboardState;
 var
   Slot: LongInt;
 begin
-  Result := 0;
+  NewPressEvents := 0;
   for Slot := 0 to WSM_HID_BOOT_KEYS - 1 do
   begin
     if Report.Keys[Slot] = WSM_HID_USAGE_NONE then
@@ -175,7 +175,7 @@ begin
       Continue;
     if WasHeld(Previous, Report.Keys[Slot]) then
       Continue;
-    Inc(Result);
+    Inc(NewPressEvents);
   end;
 end;
 
@@ -229,7 +229,7 @@ var
 begin
   Previous := GKeyboard;
   Before := WsmHidMods(GKeyboard.Modifiers);
-  Result := WsmHidKeyboardDecode(GKeyboard, Report, ReportLen, GEvents);
+  WsmHidInputKeyboard := WsmHidKeyboardDecode(GKeyboard, Report, ReportLen, GEvents);
   After := WsmHidMods(GKeyboard.Modifiers);
 
   { Звіт прийнято, якщо стан тепер дорівнює звітові. Відкинутий звіт стану
@@ -246,10 +246,10 @@ begin
   begin
     { Декодер ставить відпускання перед натисканнями, тож натискання - це
       останні події списку. }
-    First := Result - Presses;
+    First := WsmHidInputKeyboard - Presses;
     if First < 0 then
       First := 0;
-    for Index := First to Result - 1 do
+    for Index := First to WsmHidInputKeyboard - 1 do
     begin
       WsmInputFeedKey(GEvents[Index].Key, GEvents[Index].Mods);
       Inc(GFed);
@@ -269,19 +269,19 @@ end;
 function WsmHidInputMouse(const Report: TWsmHidMouseReport;
   ReportLen: LongInt): Boolean;
 begin
-  Result := False;
+  WsmHidInputMouse := False;
   if ReportLen <> WSM_HID_MOUSE_REPORT_SIZE then
     Exit;
   { У HID додатний Y це вниз по екрану (HID 1.11, 5.9). Межі кадру й різницю
     кнопок рахує K1: друга копія цього правила розійшлася б із першою. }
   WsmInputFeedRelative(LongInt(Report.X), LongInt(Report.Y),
     Report.Buttons and $07);
-  Result := True;
+  WsmHidInputMouse := True;
 end;
 
 function WsmHidInputFed: LongInt;
 begin
-  Result := GFed;
+  WsmHidInputFed := GFed;
 end;
 
 end.

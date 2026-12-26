@@ -2,7 +2,7 @@
 { Deterministic hosted tests for ACPI S5 discovery and x86 power command framing. }
 program wsm_power_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, wsm.acpi, wsm.power, wsm.power_x86_64;
@@ -52,7 +52,7 @@ function MapPhysical(Phys: QWord; Length: LongWord): PByte;
 begin
   if Phys > BufferSize then Exit(nil);
   if QWord(Length) > QWord(BufferSize) - Phys then Exit(nil);
-  Result := @Buffer[Phys];
+  MapPhysical := @Buffer[Phys];
 end;
 
 procedure PutByte(At: LongInt; Value: Byte);
@@ -142,10 +142,10 @@ begin
   FixChecksum(FadtAt, 196, 9);
 end;
 
-function FakeRead8(Context: Pointer; Port: Word; out Value: Byte): Boolean; cdecl;
+function FakeRead8(Context: Pointer; Port: Word; var Value: Byte): Boolean; cdecl;
 begin
   Inc(Fake.Read8Count);
-  Result := Port = WSM_POWER_KBC_STATUS;
+  FakeRead8 := Port = WSM_POWER_KBC_STATUS;
   Value := Fake.Status;
 end;
 
@@ -154,13 +154,13 @@ begin
   Inc(Fake.Write8Count);
   Fake.LastWrite8Port := Port;
   Fake.LastWrite8Value := Value;
-  Result := True;
+  FakeWrite8 := True;
 end;
 
-function FakeRead16(Context: Pointer; Port: Word; out Value: Word): Boolean; cdecl;
+function FakeRead16(Context: Pointer; Port: Word; var Value: Word): Boolean; cdecl;
 begin
   Inc(Fake.Read16Count);
-  Result := (Port = Pm1aPort) or (Port = Pm1bPort);
+  FakeRead16 := (Port = Pm1aPort) or (Port = Pm1bPort);
   Value := 0;
   if Port = Pm1aPort then Value := Fake.Pm1aValue
   else if Port = Pm1bPort then Value := Fake.Pm1bValue;
@@ -176,24 +176,24 @@ begin
   end;
   Fake.LastWrite16Port := Port;
   Fake.LastWrite16Value := Value;
-  Result := True;
+  FakeWrite16 := True;
 end;
 
-function ReadPowerInfo(out Info: TWsmAcpiPowerInfo): Boolean;
+function ReadPowerInfo(var Info: TWsmAcpiPowerInfo): Boolean;
 var
   Summary: TWsmAcpiSummary;
 begin
-  Result := WsmAcpiRead(RsdpAt, @MapPhysical, Summary);
+  ReadPowerInfo := WsmAcpiRead(RsdpAt, @MapPhysical, Summary);
   Info := Summary.Power;
 end;
 
 function FakeIo: TWsmPowerIo;
 begin
-  Result.Context := nil;
-  Result.ReadPort8 := @FakeRead8;
-  Result.WritePort8 := @FakeWrite8;
-  Result.ReadPort16 := @FakeRead16;
-  Result.WritePort16 := @FakeWrite16;
+  FakeIo.Context := nil;
+  FakeIo.ReadPort8 := @FakeRead8;
+  FakeIo.WritePort8 := @FakeWrite8;
+  FakeIo.ReadPort16 := @FakeRead16;
+  FakeIo.WritePort16 := @FakeWrite16;
 end;
 
 procedure TestAcpiDiscovery;

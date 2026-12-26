@@ -7,7 +7,7 @@
   IRQ-safe, SMP-wide critical section. The complete address/data pair is
   serialized so another CPU or interrupt cannot replace the CF8 latch.
 }
-{$mode objfpc}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
 unit wsm_pci_mech1;
 
 interface
@@ -21,7 +21,7 @@ const
 
 type
   TPCIMech1PortRead32=function(Context:Pointer; Port:Word;
-    out Value:LongWord):Boolean; cdecl;
+    var Value:LongWord):Boolean; cdecl;
   TPCIMech1PortWrite32=function(Context:Pointer; Port:Word;
     Value:LongWord):Boolean; cdecl;
   TPCIMech1EnterCritical=function(Context:Pointer):Boolean; cdecl;
@@ -43,27 +43,27 @@ type
     pmeDataWriteFailed);
 
 function WsmPciMechanism1Address(const Bdf:TPCIBdf; Offset:Word;
-  out Address:LongWord; out Error:TPciMechanism1Error):Boolean;
+  var Address:LongWord; var Error:TPciMechanism1Error):Boolean;
 
 { These two functions match wsm_virtio_pci.TPCIPortRead32 and can be passed
   directly to WsmVirtioPciDiscover. Context points to TPciMechanism1Context. }
 function WsmPciMechanism1Read32(Context:Pointer; const Bdf:TPCIBdf;
-  Offset:Word; out Value:LongWord):Boolean; cdecl;
+  Offset:Word; var Value:LongWord):Boolean; cdecl;
 function WsmPciMechanism1Write32(Context:Pointer; const Bdf:TPCIBdf;
   Offset:Word; Value:LongWord):Boolean; cdecl;
 
 { Extended forms expose the exact failure stage to platform bring-up code. }
 function WsmPciMechanism1Read32Ex(Context:Pointer; const Bdf:TPCIBdf;
-  Offset:Word; out Value:LongWord;
-  out Error:TPciMechanism1Error):Boolean;
+  Offset:Word; var Value:LongWord;
+  var Error:TPciMechanism1Error):Boolean;
 function WsmPciMechanism1Write32Ex(Context:Pointer; const Bdf:TPCIBdf;
   Offset:Word; Value:LongWord;
-  out Error:TPciMechanism1Error):Boolean;
+  var Error:TPciMechanism1Error):Boolean;
 
 implementation
 
 function WsmPciMechanism1Address(const Bdf:TPCIBdf; Offset:Word;
-  out Address:LongWord; out Error:TPciMechanism1Error):Boolean;
+  var Address:LongWord; var Error:TPciMechanism1Error):Boolean;
 begin
   Address:=0;
   Error:=pmeNone;
@@ -78,11 +78,11 @@ begin
     (LongWord(Bdf.Bus) shl 16) or
     (LongWord(Bdf.Device) shl 11) or
     (LongWord(Bdf.Func) shl 8) or LongWord(Offset);
-  Result:=True;
+  WsmPciMechanism1Address:=True;
 end;
 
 function Prepare(Context:Pointer; NeedRead,NeedWrite:Boolean;
-  out C:PPciMechanism1Context; out Error:TPciMechanism1Error):Boolean;
+  var C:PPciMechanism1Context; var Error:TPciMechanism1Error):Boolean;
 begin
   C:=nil;
   Error:=pmeNone;
@@ -93,78 +93,72 @@ begin
     (NeedRead and not Assigned(C^.ReadPort32)) or
     (NeedWrite and not Assigned(C^.WritePort32)) then
   begin Error:=pmeMissingCallback; Exit(False); end;
-  Result:=True;
+  Prepare:=True;
 end;
 
 function WsmPciMechanism1Read32Ex(Context:Pointer; const Bdf:TPCIBdf;
-  Offset:Word; out Value:LongWord;
-  out Error:TPciMechanism1Error):Boolean;
+  Offset:Word; var Value:LongWord;
+  var Error:TPciMechanism1Error):Boolean;
 var C:PPciMechanism1Context; Address:LongWord;
 begin
   Value:=0;
-  Result:=False;
+  WsmPciMechanism1Read32Ex:=False;
   if not Prepare(Context,True,True,C,Error) then Exit;
   if not WsmPciMechanism1Address(Bdf,Offset,Address,Error) then Exit;
   if not C^.EnterCritical(C^.CriticalContext) then
   begin Error:=pmeLockFailed; Exit; end;
-  try
-    if not C^.WritePort32(C^.IoContext,WSM_PCI_CONFIG_ADDRESS_PORT,
-      Address) then
-      Error:=pmeAddressWriteFailed
-    else if not C^.ReadPort32(C^.IoContext,WSM_PCI_CONFIG_DATA_PORT,Value) then
-    begin
-      Error:=pmeDataReadFailed;
-      Value:=0;
-    end
-    else
-    begin
-      Error:=pmeNone;
-      Result:=True;
-    end;
-  finally
-    C^.LeaveCritical(C^.CriticalContext);
+  if not C^.WritePort32(C^.IoContext,WSM_PCI_CONFIG_ADDRESS_PORT,
+    Address) then
+    Error:=pmeAddressWriteFailed
+  else if not C^.ReadPort32(C^.IoContext,WSM_PCI_CONFIG_DATA_PORT,Value) then
+  begin
+    Error:=pmeDataReadFailed;
+    Value:=0;
+  end
+  else
+  begin
+    Error:=pmeNone;
+    WsmPciMechanism1Read32Ex:=True;
   end;
+  C^.LeaveCritical(C^.CriticalContext);
 end;
 
 function WsmPciMechanism1Write32Ex(Context:Pointer; const Bdf:TPCIBdf;
   Offset:Word; Value:LongWord;
-  out Error:TPciMechanism1Error):Boolean;
+  var Error:TPciMechanism1Error):Boolean;
 var C:PPciMechanism1Context; Address:LongWord;
 begin
-  Result:=False;
+  WsmPciMechanism1Write32Ex:=False;
   if not Prepare(Context,False,True,C,Error) then Exit;
   if not WsmPciMechanism1Address(Bdf,Offset,Address,Error) then Exit;
   if not C^.EnterCritical(C^.CriticalContext) then
   begin Error:=pmeLockFailed; Exit; end;
-  try
-    if not C^.WritePort32(C^.IoContext,WSM_PCI_CONFIG_ADDRESS_PORT,
-      Address) then
-      Error:=pmeAddressWriteFailed
-    else if not C^.WritePort32(C^.IoContext,WSM_PCI_CONFIG_DATA_PORT,
-      Value) then
-      Error:=pmeDataWriteFailed
-    else
-    begin
-      Error:=pmeNone;
-      Result:=True;
-    end;
-  finally
-    C^.LeaveCritical(C^.CriticalContext);
+  if not C^.WritePort32(C^.IoContext,WSM_PCI_CONFIG_ADDRESS_PORT,
+    Address) then
+    Error:=pmeAddressWriteFailed
+  else if not C^.WritePort32(C^.IoContext,WSM_PCI_CONFIG_DATA_PORT,
+    Value) then
+    Error:=pmeDataWriteFailed
+  else
+  begin
+    Error:=pmeNone;
+    WsmPciMechanism1Write32Ex:=True;
   end;
+  C^.LeaveCritical(C^.CriticalContext);
 end;
 
 function WsmPciMechanism1Read32(Context:Pointer; const Bdf:TPCIBdf;
-  Offset:Word; out Value:LongWord):Boolean; cdecl;
+  Offset:Word; var Value:LongWord):Boolean; cdecl;
 var Error:TPciMechanism1Error;
 begin
-  Result:=WsmPciMechanism1Read32Ex(Context,Bdf,Offset,Value,Error);
+  WsmPciMechanism1Read32:=WsmPciMechanism1Read32Ex(Context,Bdf,Offset,Value,Error);
 end;
 
 function WsmPciMechanism1Write32(Context:Pointer; const Bdf:TPCIBdf;
   Offset:Word; Value:LongWord):Boolean; cdecl;
 var Error:TPciMechanism1Error;
 begin
-  Result:=WsmPciMechanism1Write32Ex(Context,Bdf,Offset,Value,Error);
+  WsmPciMechanism1Write32:=WsmPciMechanism1Write32Ex(Context,Bdf,Offset,Value,Error);
 end;
 
 end.

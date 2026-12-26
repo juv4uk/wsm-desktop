@@ -4,7 +4,7 @@
   Будує буфер у пам'яті, нічого не читає ззовні. }
 program wsm_bootinfo_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, wsm.bootinfo;

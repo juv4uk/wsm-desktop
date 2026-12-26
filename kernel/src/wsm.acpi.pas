@@ -6,7 +6,7 @@
 }
 unit wsm.acpi;
 
-{$mode objfpc}{$J-}{$CODEPAGE UTF8}
+{$mode fpc}{$J-}{$CODEPAGE UTF8}
 
 interface
 
@@ -48,24 +48,24 @@ type
   end;
 
 { False, якщо RSDP або кореневий список недійсні. Окрема погана таблиця лише рахується. }
-function WsmAcpiRead(Rsdp: QWord; Map: TWsmAcpiMap; out Summary: TWsmAcpiSummary): Boolean;
+function WsmAcpiRead(Rsdp: QWord; Map: TWsmAcpiMap; var Summary: TWsmAcpiSummary): Boolean;
 
 implementation
 
 function ReadU16(P: PByte): Word;
 begin
-  Result := Word(P[0]) or (Word(P[1]) shl 8);
+  ReadU16 := Word(P[0]) or (Word(P[1]) shl 8);
 end;
 
 function ReadU32(P: PByte): LongWord;
 begin
-  Result := LongWord(P[0]) or (LongWord(P[1]) shl 8) or (LongWord(P[2]) shl 16) or
+  ReadU32 := LongWord(P[0]) or (LongWord(P[1]) shl 8) or (LongWord(P[2]) shl 16) or
     (LongWord(P[3]) shl 24);
 end;
 
 function ReadU64(P: PByte): QWord;
 begin
-  Result := QWord(ReadU32(P)) or (QWord(ReadU32(P + 4)) shl 32);
+  ReadU64 := QWord(ReadU32(P)) or (QWord(ReadU32(P + 4)) shl 32);
 end;
 
 function SumsToZero(P: PByte; N: LongWord): Boolean;
@@ -80,20 +80,20 @@ begin
     Sum := (Sum + P[I]) and $FF;
     Inc(I);
   end;
-  Result := Sum = 0;
+  SumsToZero := Sum = 0;
 end;
 
 function Signature(P: PByte; A, B, C, D: AnsiChar): Boolean;
 begin
-  Result := (P[0] = Ord(A)) and (P[1] = Ord(B)) and (P[2] = Ord(C)) and (P[3] = Ord(D));
+  Signature := (P[0] = Ord(A)) and (P[1] = Ord(B)) and (P[2] = Ord(C)) and (P[3] = Ord(D));
 end;
 
 { Таблиця за фізичною адресою: спершу заголовок (довжина), далі вся таблиця й сума. }
-function OpenTable(Phys: QWord; Map: TWsmAcpiMap; out Table: PByte; out Length: LongWord): Boolean;
+function OpenTable(Phys: QWord; Map: TWsmAcpiMap; var Table: PByte; var Length: LongWord): Boolean;
 var
   Head: PByte;
 begin
-  Result := False;
+  OpenTable := False;
   Table := nil;
   Length := 0;
   if Phys = 0 then
@@ -107,7 +107,7 @@ begin
   Table := Map(Phys, Length);
   if Table = nil then
     Exit;
-  Result := SumsToZero(Table, Length);
+  OpenTable := SumsToZero(Table, Length);
 end;
 
 procedure ParseMadt(T: PByte; Length: LongWord; var S: TWsmAcpiSummary);
@@ -159,13 +159,13 @@ end;
 { Conservative static AML subset: a unique Name (_S5_, Package(...)).
   This is deliberately not an AML interpreter; unknown encodings are rejected. }
 function DecodeAmlInteger(P: PByte; Limit: LongWord; var Offset: LongWord;
-  out Value: Byte): Boolean;
+  var Value: Byte): Boolean;
 var
   Raw: QWord;
   Need, I: LongWord;
   Opcode: Byte;
 begin
-  Result := False;
+  DecodeAmlInteger := False;
   Value := 0;
   if Offset >= Limit then Exit;
   Opcode := P[Offset];
@@ -195,17 +195,17 @@ begin
   if Raw > 7 then Exit;
   Value := Byte(Raw);
   Inc(Offset, Need);
-  Result := True;
+  DecodeAmlInteger := True;
 end;
 
 function DecodePackageEnd(P: PByte; DataLength: LongWord; var Offset: LongWord;
-  out PackageEnd: LongWord): Boolean;
+  var PackageEnd: LongWord): Boolean;
 var
   Start, Follow, I: LongWord;
   Lead: Byte;
   Encoded: QWord;
 begin
-  Result := False;
+  DecodePackageEnd := False;
   PackageEnd := 0;
   if Offset >= DataLength then Exit;
   Start := Offset;
@@ -228,16 +228,16 @@ begin
   end;
   if (Encoded < Offset - Start) or (Encoded > DataLength - Start) then Exit;
   PackageEnd := Start + LongWord(Encoded);
-  Result := True;
+  DecodePackageEnd := True;
 end;
 
-function ReadStaticS5(P: PByte; DataLength: LongWord; out TypeA, TypeB: Byte): Boolean;
+function ReadStaticS5(P: PByte; DataLength: LongWord; var TypeA, TypeB: Byte): Boolean;
 var
   I, NameOffset, Offset, PackageEnd: LongWord;
   Elements: Byte;
   Found: Boolean;
 begin
-  Result := False;
+  ReadStaticS5 := False;
   TypeA := 0;
   TypeB := 0;
   Found := False;
@@ -291,34 +291,34 @@ begin
     end;
     Inc(I);
   end;
-  Result := Found;
+  ReadStaticS5 := Found;
 end;
 
-function GasPort8(P: PByte; out Port: Word): Boolean;
+function GasPort8(P: PByte; var Port: Word): Boolean;
 var
   Address: QWord;
 begin
-  Result := False;
+  GasPort8 := False;
   Port := 0;
   if (P[0] <> 1) or (P[1] <> 8) or (P[2] <> 0) or (P[3] > 1) then Exit;
   Address := ReadU64(P + 4);
   if (Address = 0) or (Address > $FFFF) then Exit;
   Port := Word(Address);
-  Result := True;
+  GasPort8 := True;
 end;
 
-function GasPort16(P: PByte; out Port: Word): Boolean;
+function GasPort16(P: PByte; var Port: Word): Boolean;
 var
   Address: QWord;
 begin
-  Result := False;
+  GasPort16 := False;
   Port := 0;
   if (P[0] <> 1) or (P[1] <> 16) or (P[2] <> 0) or
      not ((P[3] = 0) or (P[3] = 2)) then Exit;
   Address := ReadU64(P + 4);
   if (Address = 0) or (Address > $FFFE) then Exit;
   Port := Word(Address);
-  Result := True;
+  GasPort16 := True;
 end;
 
 procedure ParseFadt(T: PByte; TableLength: LongWord; Map: TWsmAcpiMap;
@@ -415,7 +415,7 @@ begin
   Power.ShutdownValid := True;
 end;
 
-function WsmAcpiRead(Rsdp: QWord; Map: TWsmAcpiMap; out Summary: TWsmAcpiSummary): Boolean;
+function WsmAcpiRead(Rsdp: QWord; Map: TWsmAcpiMap; var Summary: TWsmAcpiSummary): Boolean;
 var
   R, Root, T: PByte;
   RootPhys, Phys: QWord;
@@ -436,7 +436,7 @@ begin
   Summary.Power := Default(TWsmAcpiPowerInfo);
   FadtSeen := False;
   PowerAmbiguous := False;
-  Result := False;
+  WsmAcpiRead := False;
   if (Rsdp = 0) or (Map = nil) then
     Exit;
 
@@ -524,7 +524,7 @@ begin
       end;
     end;
   end;
-  Result := True;
+  WsmAcpiRead := True;
 end;
 
 end.

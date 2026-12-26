@@ -3,7 +3,7 @@
   повторне використання, межі вказівників, вичерпання й повторна ініціалізація. }
 program wsm_kheap_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   wsm.kheap;
@@ -28,7 +28,7 @@ function Intact(P: PByte; Size: PtrUInt; Tag: Byte): Boolean;
 var
   I: PtrUInt;
 begin
-  Result := True;
+  Intact := True;
   for I := 1 to Size do
     if P[I - 1] <> Tag then
       Exit(False);

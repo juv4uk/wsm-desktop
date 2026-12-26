@@ -4,7 +4,7 @@
   Кадровий буфер - масив у пам'яті, відеокарти не торкаємось. }
 program wsm_boot_desktop_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, wsm.gop_surface, wsm.bootinfo, wsm.boot_desktop;

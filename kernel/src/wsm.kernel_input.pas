@@ -3,7 +3,7 @@
   The queue/decoder is in wsm.input so it can be tested without privileged I/O. }
 unit wsm.kernel_input;
 
-{$mode objfpc}{$H-}{$J-}{$CODEPAGE UTF8}
+{$mode fpc}{$H-}{$J-}{$CODEPAGE UTF8}
 
 interface
 
@@ -11,7 +11,7 @@ uses
   wsm.input;
 
 function WsmKernelInputInit(BootInfo: Pointer): LongInt; cdecl;
-function WsmKernelInputPoll(out Event: TWsmInputEvent): LongInt; cdecl;
+function WsmKernelInputPoll(var Event: TWsmInputEvent): LongInt; cdecl;
 { Повертає пікселі під курсором: перед перемальовуванням частини екрана. }
 procedure WsmKernelInputHideCursor;
 procedure WsmKernelInputDrawCursor;
@@ -145,7 +145,7 @@ end;
 
 function WsmKernelInputModeSettable: Boolean;
 begin
-  Result := WsmVmMousePresent;
+  WsmKernelInputModeSettable := WsmVmMousePresent;
 end;
 
 function PixelAddress(X, Y: LongInt): PByte;
@@ -154,7 +154,7 @@ var
 begin
   Offset := (QWord(Y) * GSurface.Stride + QWord(X)) *
     QWord(GSurface.BytesPerPixel);
-  Result := PByte(PtrUInt(GSurface.Base) + PtrUInt(Offset));
+  PixelAddress := PByte(PtrUInt(GSurface.Base) + PtrUInt(Offset));
 end;
 
 { Та сама стрілка, що й на хості, з білою облямівкою на піксель довкола. }
@@ -173,12 +173,12 @@ end;
 
 function CursorInk(X, Y: LongInt): Boolean;
 begin
-  Result := (X >= 0) and (Y >= 0) and (X < CursorBox) and (Y < CursorBox) and
+  CursorInk := (X >= 0) and (Y >= 0) and (X < CursorBox) and (Y < CursorBox) and
     FrameGet(GCursorOnWhite, X, Y) and FrameGet(GCursorOnBlack, X, Y);
 end;
 
 { False = прозоро; інакше Black каже колір. }
-function CursorPixel(X, Y: LongInt; out Black: Boolean): Boolean;
+function CursorPixel(X, Y: LongInt; var Black: Boolean): Boolean;
 var
   DX, DY: LongInt;
 begin
@@ -192,7 +192,7 @@ begin
     for DX := -1 to 1 do
       if CursorInk(X + DX, Y + DY) then
         Exit(True);
-  Result := False;
+  CursorPixel := False;
 end;
 
 procedure RestoreCursor;
@@ -257,7 +257,7 @@ var
   BootStatus: TWsmBootInfoStatus;
   GopStatus: Byte;
 begin
-  Result := 1;
+  WsmKernelInputInit := 1;
   BootStatus := WsmBootInfoReadFramebuffer(BootInfo, FB, Diagnostic);
   if BootStatus <> WSM_BOOTINFO_STATUS_OK then Exit;
 
@@ -273,14 +273,14 @@ begin
   );
   if GopStatus <> WSM_GOP_STATUS_OK then
   begin
-    Result := 2;
+    WsmKernelInputInit := 2;
     Exit;
   end;
 
   if (GSurface.Width < InputFrameWidth) or
      (GSurface.Height < InputFrameHeight) then
   begin
-    Result := 3;
+    WsmKernelInputInit := 3;
     Exit;
   end;
   WsmGopSurfaceSetClipWhole(GSurface);
@@ -298,17 +298,17 @@ begin
   CursorInit;
   if WsmVmMouseInit then
     Say('WSM-K1 POINTER=absolute'#10);
-  Result := 0;
+  WsmKernelInputInit := 0;
 end;
 
-function WsmKernelInputPoll(out Event: TWsmInputEvent): LongInt; cdecl;
+function WsmKernelInputPoll(var Event: TWsmInputEvent): LongInt; cdecl;
   public name 'wsm_kernel_input_poll';
 var
   Raw: LongInt;
   Budget: LongInt;
   P: TWsmVmMousePacket;
 begin
-  Result := 0;
+  WsmKernelInputPoll := 0;
   Budget := 0;
   while Budget < 64 do
   begin
@@ -329,7 +329,7 @@ begin
   UpdateKeyboardRepeat(Int64(WsmKernelIrqTicksRead));
   if not WsmInputPop(Event) then Exit;
   { The caller dispatches the event first, then paints the cursor above any windows. }
-  Result := 1;
+  WsmKernelInputPoll := 1;
 end;
 
 procedure WsmKernelInputSetViewport(Width, Height, OriginX, OriginY, Scale: LongInt);

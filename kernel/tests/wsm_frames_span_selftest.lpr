@@ -5,7 +5,7 @@
   програми, дисків і мережі не торкаємось. }
 program wsm_frames_span_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, wsm.frames;

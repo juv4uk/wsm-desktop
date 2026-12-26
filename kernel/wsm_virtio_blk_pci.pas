@@ -17,7 +17,7 @@
   Походження ідеї послідовності: juv4uk/wsm-os-lisp @ f5b78005d448d91bb3f1e3688e49cd47bc49ea88,
   src/runtime.s (M2 #82). Код тут новий на FPC, не перенесений.
 }
-{$mode objfpc}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
 unit wsm_virtio_blk_pci;
 
 interface
@@ -65,7 +65,7 @@ type
     Offset:Word; Value:LongWord):Boolean; cdecl;
   { Width = 1, 2 або 4 байти; адреса фізична, відображення знає платформа. }
   TMmioRead=function(Context:Pointer; Physical:QWord; Width:Byte;
-    out Value:LongWord):Boolean; cdecl;
+    var Value:LongWord):Boolean; cdecl;
   TMmioWrite=function(Context:Pointer; Physical:QWord; Width:Byte;
     Value:LongWord):Boolean; cdecl;
 
@@ -102,20 +102,20 @@ type
 { Вмикає memory space і bus mastering, вимикає INTx (драйвер опитує, а не чекає переривань).
   Успіх лише якщо біти справді встановились у зчитаному значенні. }
 function WsmVirtioBlkPciBind(var Drv:TVirtioBlkPci; const Env:TVirtioBlkPciEnv;
-  const Transport:TVirtioPciTransport; out Error:TVirtioBlkPciError):Boolean;
+  const Transport:TVirtioPciTransport; var Error:TVirtioBlkPciError):Boolean;
 
 { Заповнює платформу для wsm_virtio_blk. Drv має жити стільки ж, скільки пристрій. }
 procedure WsmVirtioBlkPciPlatform(var Drv:TVirtioBlkPci;
-  const Dma:TDmaPageProof; PollBudget:LongWord; out Platform:TVirtioBlkPlatform);
+  const Dma:TDmaPageProof; PollBudget:LongWord; var Platform:TVirtioBlkPlatform);
 
 implementation
 
 function Rd(var D:TVirtioBlkPci; Offset:LongWord; Width:Byte;
-  out Value:LongWord):Boolean;
+  var Value:LongWord):Boolean;
 begin
   Value:=0;
   if (Offset+Width)>D.Transport.CommonCfg.Length then Exit(False);
-  Result:=D.Env.MmioRead(D.Env.Context,
+  Rd:=D.Env.MmioRead(D.Env.Context,
     D.Transport.CommonCfg.Physical+Offset,Width,Value);
 end;
 
@@ -123,32 +123,32 @@ function Wr(var D:TVirtioBlkPci; Offset:LongWord; Width:Byte;
   Value:LongWord):Boolean;
 begin
   if (Offset+Width)>D.Transport.CommonCfg.Length then Exit(False);
-  Result:=D.Env.MmioWrite(D.Env.Context,
+  Wr:=D.Env.MmioWrite(D.Env.Context,
     D.Transport.CommonCfg.Physical+Offset,Width,Value);
-  if Result and (Offset=WSM_VCC_DEVICE_STATUS) then D.Status:=Value and $FF;
+  if Wr and (Offset=WSM_VCC_DEVICE_STATUS) then D.Status:=Value and $FF;
 end;
 
 { Фіксує причину відмови. Якщо пристрій уже пройшов скидання, лишаємо йому FAILED
   (VirtIO 3.1.1 п.4/6): так хост бачить, що драйвер здався, а не завис. }
 function Bad(var D:TVirtioBlkPci; E:TVirtioBlkPciError):Boolean;
 begin
-  D.LastError:=E; Result:=False;
+  D.LastError:=E; Bad:=False;
   if (E<>vbpMmio) and (E<>vbpPciNotEnabled) and (D.Status<>0) then
     Wr(D,WSM_VCC_DEVICE_STATUS,1,D.Status or WSM_VIRTIO_STATUS_FAILED);
 end;
 
 function EnvComplete(const E:TVirtioBlkPciEnv):Boolean;
 begin
-  Result:=Assigned(E.PciRead32) and Assigned(E.PciWrite32) and
+  EnvComplete:=Assigned(E.PciRead32) and Assigned(E.PciWrite32) and
     Assigned(E.MmioRead) and Assigned(E.MmioWrite) and Assigned(E.Fence);
 end;
 
 function WsmVirtioBlkPciBind(var Drv:TVirtioBlkPci; const Env:TVirtioBlkPciEnv;
-  const Transport:TVirtioPciTransport; out Error:TVirtioBlkPciError):Boolean;
+  const Transport:TVirtioPciTransport; var Error:TVirtioBlkPciError):Boolean;
 var Raw,Want:LongWord;
 begin
   FillChar(Drv,SizeOf(Drv),0);
-  Drv.Env:=Env; Drv.Transport:=Transport; Error:=vbpNone; Result:=False;
+  Drv.Env:=Env; Drv.Transport:=Transport; Error:=vbpNone; WsmVirtioBlkPciBind:=False;
   if not EnvComplete(Env) then begin Error:=vbpMissingCallback; Drv.LastError:=Error; Exit; end;
   if (Transport.CommonCfg.Length<WSM_PCI_COMMON_MIN) or
      (Transport.CommonCfg.Physical=0) or (Transport.NotifyCfg.Physical=0) or
@@ -169,44 +169,44 @@ begin
   if (Raw and (WSM_PCI_CMD_MEMORY or WSM_PCI_CMD_BUS_MASTER))<>
      (WSM_PCI_CMD_MEMORY or WSM_PCI_CMD_BUS_MASTER) then
   begin Error:=vbpPciNotEnabled; Drv.LastError:=Error; Exit; end;
-  Drv.PciEnabled:=True; Drv.LastError:=vbpNone; Result:=True;
+  Drv.PciEnabled:=True; Drv.LastError:=vbpNone; WsmVirtioBlkPciBind:=True;
 end;
 
-function ReadFeatures(var D:TVirtioBlkPci; out F:QWord):Boolean;
+function ReadFeatures(var D:TVirtioBlkPci; var F:QWord):Boolean;
 var Lo,Hi:LongWord;
 begin
-  F:=0; Result:=False;
+  F:=0; ReadFeatures:=False;
   if not Wr(D,WSM_VCC_DEVICE_FEATURE_SELECT,4,0) then Exit;
   if not Rd(D,WSM_VCC_DEVICE_FEATURE,4,Lo) then Exit;
   if not Wr(D,WSM_VCC_DEVICE_FEATURE_SELECT,4,1) then Exit;
   if not Rd(D,WSM_VCC_DEVICE_FEATURE,4,Hi) then Exit;
-  F:=(QWord(Hi) shl 32) or QWord(Lo); Result:=True;
+  F:=(QWord(Hi) shl 32) or QWord(Lo); ReadFeatures:=True;
 end;
 
 function WriteFeatures(var D:TVirtioBlkPci; F:QWord):Boolean;
 begin
-  Result:=Wr(D,WSM_VCC_DRIVER_FEATURE_SELECT,4,0) and
+  WriteFeatures:=Wr(D,WSM_VCC_DRIVER_FEATURE_SELECT,4,0) and
     Wr(D,WSM_VCC_DRIVER_FEATURE,4,LongWord(F and $FFFFFFFF)) and
     Wr(D,WSM_VCC_DRIVER_FEATURE_SELECT,4,1) and
     Wr(D,WSM_VCC_DRIVER_FEATURE,4,LongWord(F shr 32));
 end;
 
 function ReadDeviceConfigDword(var D:TVirtioBlkPci; Offset:LongWord;
-  out Value:LongWord):Boolean;
+  var Value:LongWord):Boolean;
 begin
   Value:=0;
   if Offset>D.Transport.DeviceCfg.Length then Exit(False);
   if D.Transport.DeviceCfg.Length-Offset<4 then Exit(False);
   if D.Transport.DeviceCfg.Physical>High(QWord)-QWord(Offset) then Exit(False);
-  Result:=D.Env.MmioRead(D.Env.Context,
+  ReadDeviceConfigDword:=D.Env.MmioRead(D.Env.Context,
     D.Transport.DeviceCfg.Physical+Offset,4,Value);
 end;
 
-function ReadCapacity(var D:TVirtioBlkPci; out Capacity:QWord;
-  out Error:TVirtioBlkPciError):Boolean;
+function ReadCapacity(var D:TVirtioBlkPci; var Capacity:QWord;
+  var Error:TVirtioBlkPciError):Boolean;
 var BeforeGen,AfterGen,LowPart,HighPart,I:LongWord;
 begin
-  Capacity:=0; Error:=vbpDeviceConfigRead; Result:=False;
+  Capacity:=0; Error:=vbpDeviceConfigRead; ReadCapacity:=False;
   I:=0;
   while I<8 do
   begin
@@ -217,20 +217,20 @@ begin
     if BeforeGen=AfterGen then
     begin
       Capacity:=QWord(LowPart) or (QWord(HighPart) shl 32);
-      Error:=vbpNone; Result:=True; Exit;
+      Error:=vbpNone; ReadCapacity:=True; Exit;
     end;
     Inc(I);
   end;
   Error:=vbpConfigUnstable;
 end;
 
-function Negotiate(Context:Pointer; out Version1,ReadOnly,
-  FlushSupported:Boolean; out CapacitySectors:QWord):Boolean;
+function Negotiate(Context:Pointer; var Version1,ReadOnly,
+  FlushSupported:Boolean; var CapacitySectors:QWord):Boolean;
 var D:PVirtioBlkPci; Status,Back,I:LongWord; Accept:QWord;
   CapacityError:TVirtioBlkPciError;
 begin
   Version1:=False; ReadOnly:=False; FlushSupported:=False;
-  CapacitySectors:=0; Result:=False;
+  CapacitySectors:=0; Negotiate:=False;
   if Context=nil then Exit;
   D:=PVirtioBlkPci(Context);
   if not D^.PciEnabled then begin Bad(D^,vbpPciNotEnabled); Exit; end;
@@ -257,7 +257,7 @@ begin
   if (not Version1) or ReadOnly or (not FlushSupported) then
   begin
     Bad(D^,vbpUnsupportedDevice);
-    Result:=True; Exit;
+    Negotiate:=True; Exit;
   end;
   Accept:=0;
   if Version1 then Accept:=Accept or WSM_VIRTIO_F_VERSION_1;
@@ -276,14 +276,14 @@ begin
   if not ReadCapacity(D^,D^.CapacitySectors,CapacityError) then
   begin Bad(D^,CapacityError); Exit; end;
   CapacitySectors:=D^.CapacitySectors;
-  D^.LastError:=vbpNone; Result:=True;
+  D^.LastError:=vbpNone; Negotiate:=True;
 end;
 
 function ConfigureQueue(Context:Pointer; QueueSize:Word;
   DescPhysical,AvailPhysical,UsedPhysical:QWord):Boolean;
 var D:PVirtioBlkPci; V,Off:LongWord; NotifyBytes:QWord;
 begin
-  Result:=False;
+  ConfigureQueue:=False;
   if Context=nil then Exit;
   D:=PVirtioBlkPci(Context);
   if not D^.PciEnabled then begin Bad(D^,vbpPciNotEnabled); Exit; end;
@@ -325,19 +325,19 @@ begin
   begin Bad(D^,vbpNeedsReset); Exit; end;
   if (V and WSM_VIRTIO_STATUS_DRIVER_OK)=0 then
   begin Bad(D^,vbpDriverOkRefused); Exit; end;
-  D^.NotifyReady:=True; D^.LastError:=vbpNone; Result:=True;
+  D^.NotifyReady:=True; D^.LastError:=vbpNone; ConfigureQueue:=True;
 end;
 
 function Notify(Context:Pointer; QueueIndex:Word):Boolean;
 var D:PVirtioBlkPci;
 begin
-  Result:=False;
+  Notify:=False;
   if Context=nil then Exit;
   D:=PVirtioBlkPci(Context);
   if (QueueIndex<>0) or not D^.NotifyReady then begin Bad(D^,vbpBadQueue); Exit; end;
   if not D^.Env.MmioWrite(D^.Env.Context,D^.NotifyAddress,2,QueueIndex) then
   begin Bad(D^,vbpNotifyWrite); Exit; end;
-  Result:=True;
+  Notify:=True;
 end;
 
 procedure Fence(Context:Pointer);
@@ -349,7 +349,7 @@ begin
 end;
 
 procedure WsmVirtioBlkPciPlatform(var Drv:TVirtioBlkPci;
-  const Dma:TDmaPageProof; PollBudget:LongWord; out Platform:TVirtioBlkPlatform);
+  const Dma:TDmaPageProof; PollBudget:LongWord; var Platform:TVirtioBlkPlatform);
 begin
   FillChar(Platform,SizeOf(Platform),0);
   Platform.Context:=@Drv;

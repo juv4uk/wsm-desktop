@@ -4,7 +4,7 @@
   живе читання CPUID реальної машини. Синтетичні вектори не залежать від CPU, на якому
   йде перевірка; живе читання перевіряє лише внутрішню узгодженість. }
 program wsm_cpu_selftest;
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   wsm.cpu;
@@ -29,28 +29,28 @@ function Mask(const Bits: array of Integer): LongWord;
 var
   K: Integer;
 begin
-  Result := 0;
+  Mask := 0;
   for K := 0 to High(Bits) do
-    Result := Result or (LongWord(1) shl Bits[K]);
+    Mask := Mask or (LongWord(1) shl Bits[K]);
 end;
 
 function Regs(A, B, C, D: LongWord): TWsmCpuidRegs;
 begin
-  Result.Eax := A; Result.Ebx := B; Result.Ecx := C; Result.Edx := D;
+  Regs.Eax := A; Regs.Ebx := B; Regs.Ecx := C; Regs.Edx := D;
 end;
 
 function Has(const I: TWsmCpuInfo; F: TWsmCpuFeatures): Boolean;
 begin
-  Result := (I.Features and F) = F;
+  Has := (I.Features and F) = F;
 end;
 
 function VendorStr(const I: TWsmCpuInfo): string;
 var
   K: Integer;
 begin
-  Result := '';
+  VendorStr := '';
   for K := 0 to 11 do
-    Result := Result + I.Vendor[K];
+    VendorStr := VendorStr + I.Vendor[K];
 end;
 
 const

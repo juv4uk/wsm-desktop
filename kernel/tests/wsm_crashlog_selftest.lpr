@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 program wsm_crashlog_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   wsm.crashlog;
@@ -22,7 +22,7 @@ var
   обидві сторони порівняння були беззнаковими. }
 function QWordPair(High32, Low32: LongWord): QWord;
 begin
-  Result := (QWord(High32) shl 32) or QWord(Low32);
+  QWordPair := (QWord(High32) shl 32) or QWord(Low32);
 end;
 
 procedure Check(Condition: Boolean; const What: string);

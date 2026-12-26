@@ -6,7 +6,7 @@
   Чистий модуль: байти дає той, хто викликає. }
 unit wsm.mmio_decode;
 
-{$mode objfpc}{$J-}{$CODEPAGE UTF8}
+{$mode fpc}{$J-}{$CODEPAGE UTF8}
 
 interface
 
@@ -41,10 +41,10 @@ var
   Wide16, HasRex, HasImm: Boolean;
   ImmBytes, I: LongInt;
 
-  function Take(out B: Byte): Boolean;
+  function Take(var B: Byte): Boolean;
   begin
-    Result := At < Count;
-    if Result then
+    Take := At < Count;
+    if Take then
     begin
       B := Code[At];
       Inc(At);
@@ -54,8 +54,8 @@ var
   end;
 
 begin
-  FillChar(Result, SizeOf(Result), 0);
-  Result.Reg := -1;
+  FillChar(WsmMmioDecode, SizeOf(WsmMmioDecode), 0);
+  WsmMmioDecode.Reg := -1;
   if Count > WsmInsnMax then
     Count := WsmInsnMax;
   At := 0;
@@ -83,20 +83,20 @@ begin
 
   HasImm := False;
   case Op of
-    $88: begin Result.IsWrite := True; Result.Width := 1; end;
-    $89: begin Result.IsWrite := True; Result.Width := 4; end;
-    $8A: Result.Width := 1;
-    $8B: Result.Width := 4;
-    $C6: begin Result.IsWrite := True; Result.Width := 1; HasImm := True; end;
-    $C7: begin Result.IsWrite := True; Result.Width := 4; HasImm := True; end;
-    $63: Result.Width := 4;
+    $88: begin WsmMmioDecode.IsWrite := True; WsmMmioDecode.Width := 1; end;
+    $89: begin WsmMmioDecode.IsWrite := True; WsmMmioDecode.Width := 4; end;
+    $8A: WsmMmioDecode.Width := 1;
+    $8B: WsmMmioDecode.Width := 4;
+    $C6: begin WsmMmioDecode.IsWrite := True; WsmMmioDecode.Width := 1; HasImm := True; end;
+    $C7: begin WsmMmioDecode.IsWrite := True; WsmMmioDecode.Width := 4; HasImm := True; end;
+    $63: WsmMmioDecode.Width := 4;
     $0F:
       begin
         if not Take(Op) then
           Exit;
         case Op of
-          $B6, $BE: Result.Width := 1;
-          $B7, $BF: Result.Width := 2;
+          $B6, $BE: WsmMmioDecode.Width := 1;
+          $B7, $BF: WsmMmioDecode.Width := 2;
         else
           Exit;
         end;
@@ -104,24 +104,24 @@ begin
   else
     Exit;
   end;
-  if (Result.Width = 4) and (Op <> $63) then
+  if (WsmMmioDecode.Width = 4) and (Op <> $63) then
   begin
     if (Rex and 8) <> 0 then
-      Result.Width := 8
+      WsmMmioDecode.Width := 8
     else if Wide16 then
-      Result.Width := 2;
+      WsmMmioDecode.Width := 2;
   end;
 
   { куди лягає прочитане }
   if (Rex and 8) <> 0 then
-    Result.DestWidth := 8
+    WsmMmioDecode.DestWidth := 8
   else if Wide16 then
-    Result.DestWidth := 2
+    WsmMmioDecode.DestWidth := 2
   else
-    Result.DestWidth := 4;
-  Result.Signed := (Op = $BE) or (Op = $BF) or (Op = $63);
+    WsmMmioDecode.DestWidth := 4;
+  WsmMmioDecode.Signed := (Op = $BE) or (Op = $BF) or (Op = $63);
   if (Op = $8A) or (Op = $8B) then
-    Result.DestWidth := Result.Width;
+    WsmMmioDecode.DestWidth := WsmMmioDecode.Width;
 
   if not Take(ModRm) then
     Exit;
@@ -136,12 +136,12 @@ begin
   end
   else
   begin
-    Result.Reg := ((ModRm shr 3) and 7) or ((Rex and 4) shl 1);
+    WsmMmioDecode.Reg := ((ModRm shr 3) and 7) or ((Rex and 4) shl 1);
     { без REX коди 4..7 байтової команди означають AH, CH, DH, BH }
-    if ((Op = $88) or (Op = $8A)) and not HasRex and (Result.Reg >= 4) then
+    if ((Op = $88) or (Op = $8A)) and not HasRex and (WsmMmioDecode.Reg >= 4) then
     begin
-      Result.HighByte := True;
-      Dec(Result.Reg, 4);
+      WsmMmioDecode.HighByte := True;
+      Dec(WsmMmioDecode.Reg, 4);
     end;
   end;
   if Rm = 4 then
@@ -159,41 +159,41 @@ begin
     Inc(At, 4);
   if HasImm then
   begin
-    ImmBytes := Result.Width;
+    ImmBytes := WsmMmioDecode.Width;
     if ImmBytes = 8 then
       ImmBytes := 4;                                { 32 біти з розширенням знака }
     if At + ImmBytes > Count then
       Exit;
     for I := 0 to ImmBytes - 1 do
-      Result.Imm := Result.Imm or (QWord(Code[At + I]) shl (8 * I));
+      WsmMmioDecode.Imm := WsmMmioDecode.Imm or (QWord(Code[At + I]) shl (8 * I));
     Inc(At, ImmBytes);
-    if (Result.Width = 8) and ((Result.Imm and $80000000) <> 0) then
-      Result.Imm := Result.Imm or QWord($FFFFFFFF00000000);
+    if (WsmMmioDecode.Width = 8) and ((WsmMmioDecode.Imm and $80000000) <> 0) then
+      WsmMmioDecode.Imm := WsmMmioDecode.Imm or QWord($FFFFFFFF00000000);
   end;
   if At > Count then
     Exit;
-  Result.Length := At;
-  Result.Ok := True;
+  WsmMmioDecode.Length := At;
+  WsmMmioDecode.Ok := True;
 end;
 
 function WsmMmioValue(const M: TWsmMmio; RegValue: QWord): QWord;
 begin
   if M.Reg < 0 then
-    Result := M.Imm
+    WsmMmioValue := M.Imm
   else if M.HighByte then
-    Result := RegValue shr 8
+    WsmMmioValue := RegValue shr 8
   else
-    Result := RegValue;
+    WsmMmioValue := RegValue;
   if M.Width < 8 then
-    Result := Result and ((QWord(1) shl (8 * M.Width)) - 1);
+    WsmMmioValue := WsmMmioValue and ((QWord(1) shl (8 * M.Width)) - 1);
 end;
 
 function Low(Value: QWord; Bytes: Byte): QWord;
 begin
   if Bytes >= 8 then
-    Result := Value
+    Low := Value
   else
-    Result := Value and ((QWord(1) shl (8 * Bytes)) - 1);
+    Low := Value and ((QWord(1) shl (8 * Bytes)) - 1);
 end;
 
 function WsmMmioMerge(const M: TWsmMmio; OldReg, Mem: QWord): QWord;
@@ -206,13 +206,13 @@ begin
   case M.DestWidth of
     1:
       if M.HighByte then
-        Result := (OldReg and not QWord($FF00)) or (Low(V, 1) shl 8)
+        WsmMmioMerge := (OldReg and not QWord($FF00)) or (Low(V, 1) shl 8)
       else
-        Result := (OldReg and not QWord($FF)) or Low(V, 1);
-    2: Result := (OldReg and not QWord($FFFF)) or Low(V, 2);
-    4: Result := Low(V, 4);               { 32-бітний запис обнуляє старшу половину }
+        WsmMmioMerge := (OldReg and not QWord($FF)) or Low(V, 1);
+    2: WsmMmioMerge := (OldReg and not QWord($FFFF)) or Low(V, 2);
+    4: WsmMmioMerge := Low(V, 4);               { 32-бітний запис обнуляє старшу половину }
   else
-    Result := V;
+    WsmMmioMerge := V;
   end;
 end;
 

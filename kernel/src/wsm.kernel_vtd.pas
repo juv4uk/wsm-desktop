@@ -7,7 +7,7 @@
   сторінка справді закрита. }
 unit wsm.kernel_vtd;
 
-{$mode objfpc}{$J-}{$CODEPAGE UTF8}{$ASMMODE INTEL}
+{$mode fpc}{$J-}{$CODEPAGE UTF8}{$ASMMODE INTEL}
 
 interface
 
@@ -72,12 +72,12 @@ end;
 
 function Read32(Base: QWord; Reg: LongWord): LongWord;
 begin
-  Result := PLongWord(PtrUInt(Base + Reg))^;
+  Read32 := PLongWord(PtrUInt(Base + Reg))^;
 end;
 
 function Read64(Base: QWord; Reg: LongWord): QWord;
 begin
-  Result := PQWord(PtrUInt(Base + Reg))^;
+  Read64 := PQWord(PtrUInt(Base + Reg))^;
 end;
 
 procedure Write32(Base: QWord; Reg, Value: LongWord);
@@ -98,22 +98,22 @@ begin
   for I := 1 to Spins do
     if (Read32(Base, Reg) and Mask) = Want then
       Exit(True);
-  Result := False;
+  Await := False;
 end;
 
 function Command(Base: QWord; Bit, Done, Want: LongWord): Boolean;
 begin
   Write32(Base, RegCommand, (Read32(Base, RegStatus) and StatusKeep) or Bit);
-  Result := Await(Base, RegStatus, Done, Want);
+  Command := Await(Base, RegStatus, Done, Want);
 end;
 
-function FaultRegisters(Base: QWord; out Count: LongInt): LongWord;
+function FaultRegisters(Base: QWord; var Count: LongInt): LongWord;
 var
   Cap: QWord;
 begin
   Cap := Read64(Base, RegCap);
   Count := ((Cap shr 40) and $FF) + 1;
-  Result := ((Cap shr 24) and $3FF) * 16;
+  FaultRegisters := ((Cap shr 24) and $3FF) * 16;
 end;
 
 { Друкує й скидає накопичені відмови; Seen: чи серед них запис за адресою Want. }
@@ -123,7 +123,7 @@ var
   I, Count: LongInt;
   F: TWsmVtdFault;
 begin
-  Result := False;
+  ReadFaults := False;
   At := FaultRegisters(Base, Count);
   for I := 0 to Count - 1 do
   begin
@@ -141,7 +141,7 @@ begin
       else
         Say(' write'#10);
       if not F.IsRead and (F.Address = Want) then
-        Result := True;
+        ReadFaults := True;
       Write32(Base, At + 12, LongWord($80000000));
     end;
     Inc(At, 16);
@@ -177,12 +177,12 @@ begin
     if I > Spins then
       Exit(False);
   end;
-  Result := Command(Base, CommandEnable, CommandEnable, CommandEnable);
+  Enable := Command(Base, CommandEnable, CommandEnable, CommandEnable);
 end;
 
 function ProbePage(Index: LongInt): PQWord;
 begin
-  Result := PQWord(((PtrUInt(@ProbeRaw[0]) + PageBytes - 1) and not PtrUInt(PageBytes - 1)) +
+  ProbePage := PQWord(((PtrUInt(@ProbeRaw[0]) + PageBytes - 1) and not PtrUInt(PageBytes - 1)) +
     PtrUInt(Index) * PageBytes);
 end;
 
@@ -202,7 +202,7 @@ begin
   for I := 1 to Spins do
     if (Read64(Edu, EduCommand) and 1) = 0 then
       Exit(True);
-  Result := False;
+  Transfer := False;
 end;
 
 { Лише QEMU: пристрій пише в звичайну сторінку (мусить дійти) і в закриту (мусить
@@ -256,7 +256,7 @@ function MapPhysical(Phys: QWord; Length: LongWord): PByte;
 begin
   if Phys >= QWord(1) shl 46 then
     Exit(nil);
-  Result := PByte(PtrUInt(Offset + Phys));
+  MapPhysical := PByte(PtrUInt(Offset + Phys));
 end;
 
 function ProtectPages(Walk: TWsmVtdWalk; Base, Size: PtrUInt): Boolean;
@@ -270,7 +270,7 @@ begin
       Exit(False);
     Inc(At, PageBytes);
   end;
-  Result := True;
+  ProtectPages := True;
 end;
 
 procedure WsmKernelVtdRun(BootInfo: Pointer; PhysicalOffset, RamEnd: QWord;
@@ -363,7 +363,7 @@ end;
 
 function WsmVtdState: AnsiString;
 begin
-  Result := State;
+  WsmVtdState := State;
 end;
 
 end.

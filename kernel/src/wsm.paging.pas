@@ -27,7 +27,7 @@
 }
 unit wsm.paging;
 
-{$mode objfpc}{$H+}{$J-}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$J-}{$CODEPAGE UTF8}
 
 interface
 
@@ -121,7 +121,7 @@ function WsmPagingMapIdentity1GiB(var P: TWsmPaging; Limit: QWord): Boolean;
 { Пройти таблиці: що фізично стоїть за Virt і якою сторінкою. False — запис
   відсутній, тобто адреса не відображена. }
 function WsmPagingTranslate(const P: TWsmPaging; Virt: QWord;
-  out Phys: QWord; out PageBytes: QWord): Boolean;
+  var Phys: QWord; var PageBytes: QWord): Boolean;
 
 { Фізична адреса кореня (те, що йде в CR3). }
 function WsmPagingRootPhysical(const P: TWsmPaging): QWord;
@@ -134,14 +134,14 @@ function WsmPagingStats(const P: TWsmPaging): TWsmPagingStats;
   відмовляє, нічого не лишивши за собою. Delta — зсув лінійного відображення:
   вказівник = фізична адреса + Delta. }
 function WsmPagingArenaFromFrames(var F: TWsmFrames; Count, Delta: QWord;
-  out Arena: PByte; out ArenaPhysical: QWord; out ArenaBytes: PtrUInt): Boolean;
+  var Arena: PByte; var ArenaPhysical: QWord; var ArenaBytes: PtrUInt): Boolean;
 
 implementation
 
 { Фізична адреса → вказівник за лінійним відображенням викликача. }
 function PtrAt(const P: TWsmPaging; Physical: QWord): PQWord;
 begin
-  Result := PQWord(PtrUInt(Physical + P.Delta));
+  PtrAt := PQWord(PtrUInt(Physical + P.Delta));
 end;
 
 procedure ZeroTable(P: PQWord);
@@ -156,9 +156,9 @@ begin
   end;
 end;
 
-function TakeTable(var P: TWsmPaging; out Offset: PtrUInt): Boolean;
+function TakeTable(var P: TWsmPaging; var Offset: PtrUInt): Boolean;
 begin
-  Result := False;
+  TakeTable := False;
   Offset := 0;
   if P.Arena = nil then
     Exit;
@@ -168,7 +168,7 @@ begin
   Inc(P.NextOffset, WSM_PAGING_PAGE_BYTES);
   ZeroTable(PQWord(P.Arena + Offset));
   Inc(P.Tables);
-  Result := True;
+  TakeTable := True;
 end;
 
 function WsmPagingInit(var P: TWsmPaging; Arena: PByte; ArenaBytes: PtrUInt;
@@ -184,7 +184,7 @@ begin
   P.Tables := 0;
   P.MappedBytes := 0;
   P.Initialized := False;
-  Result := False;
+  WsmPagingInit := False;
 
   if Arena = nil then
     Exit;
@@ -206,7 +206,7 @@ begin
   P.Tables := 1;
   P.NextOffset := WSM_PAGING_PAGE_BYTES;
   P.Initialized := True;
-  Result := True;
+  WsmPagingInit := True;
 end;
 
 function WsmPagingMapIdentity2MiB(var P: TWsmPaging; Limit: QWord): Boolean;
@@ -216,7 +216,7 @@ var
   Pml4, Pdpt, Pd: PQWord;
   Offset: PtrUInt;
 begin
-  Result := False;
+  WsmPagingMapIdentity2MiB := False;
   if not P.Initialized then
     Exit;
   if (Limit = 0) or ((Limit and (WSM_PAGING_LARGE_BYTES - 1)) <> 0) then
@@ -282,7 +282,7 @@ begin
 
     Inc(Addr, WSM_PAGING_LARGE_BYTES);
   end;
-  Result := True;
+  WsmPagingMapIdentity2MiB := True;
 end;
 
 function WsmPagingMapWindow1GiB(var P: TWsmPaging; VirtBase, PhysBase,
@@ -293,7 +293,7 @@ var
   Pml4, Pdpt: PQWord;
   Offset: PtrUInt;
 begin
-  Result := False;
+  WsmPagingMapWindow1GiB := False;
   if not P.Initialized then
     Exit;
   if (Limit = 0) or ((Limit and (WSM_PAGING_HUGE_BYTES - 1)) <> 0) then
@@ -358,22 +358,22 @@ begin
 
     Inc(Addr, WSM_PAGING_HUGE_BYTES);
   end;
-  Result := True;
+  WsmPagingMapWindow1GiB := True;
 end;
 
 function WsmPagingMapIdentity1GiB(var P: TWsmPaging; Limit: QWord): Boolean;
 begin
-  Result := WsmPagingMapWindow1GiB(P, 0, 0, Limit);
+  WsmPagingMapIdentity1GiB := WsmPagingMapWindow1GiB(P, 0, 0, Limit);
 end;
 
 function WsmPagingTranslate(const P: TWsmPaging; Virt: QWord;
-  out Phys: QWord; out PageBytes: QWord): Boolean;
+  var Phys: QWord; var PageBytes: QWord): Boolean;
 var
   Entry: QWord;
   I4, I3, I2, I1: LongInt;
   Pml4, Pdpt, Pd, Pt: PQWord;
 begin
-  Result := False;
+  WsmPagingTranslate := False;
   Phys := 0;
   PageBytes := 0;
   if (not P.Initialized) or (P.Root = nil) then
@@ -417,27 +417,27 @@ begin
     Exit;
   Phys := (Entry and WSM_PAGING_ADDRESS_MASK) + (Virt and (WSM_PAGING_PAGE_BYTES - 1));
   PageBytes := WSM_PAGING_PAGE_BYTES;
-  Result := True;
+  WsmPagingTranslate := True;
 end;
 
 function WsmPagingRootPhysical(const P: TWsmPaging): QWord;
 begin
-  Result := P.ArenaPhysical;
+  WsmPagingRootPhysical := P.ArenaPhysical;
 end;
 
 function WsmPagingStats(const P: TWsmPaging): TWsmPagingStats;
 begin
-  Result.Root := P.ArenaPhysical;
-  Result.Tables := P.Tables;
-  Result.MappedBytes := P.MappedBytes;
-  Result.ArenaBytes := P.ArenaBytes;
-  Result.ArenaUsed := P.NextOffset;
-  Result.ArenaPhysical := P.ArenaPhysical;
-  Result.Delta := P.Delta;
+  WsmPagingStats.Root := P.ArenaPhysical;
+  WsmPagingStats.Tables := P.Tables;
+  WsmPagingStats.MappedBytes := P.MappedBytes;
+  WsmPagingStats.ArenaBytes := P.ArenaBytes;
+  WsmPagingStats.ArenaUsed := P.NextOffset;
+  WsmPagingStats.ArenaPhysical := P.ArenaPhysical;
+  WsmPagingStats.Delta := P.Delta;
 end;
 
 function WsmPagingArenaFromFrames(var F: TWsmFrames; Count, Delta: QWord;
-  out Arena: PByte; out ArenaPhysical: QWord; out ArenaBytes: PtrUInt): Boolean;
+  var Arena: PByte; var ArenaPhysical: QWord; var ArenaBytes: PtrUInt): Boolean;
 var
   Taken: array[0..WSM_PAGING_MAX_ARENA_TABLES - 1] of QWord;
   I: LongInt;
@@ -447,7 +447,7 @@ begin
   Arena := nil;
   ArenaPhysical := 0;
   ArenaBytes := 0;
-  Result := False;
+  WsmPagingArenaFromFrames := False;
   if (Count = 0) or (Count > WSM_PAGING_MAX_ARENA_TABLES) then
     Exit;
 
@@ -483,7 +483,7 @@ begin
   ArenaPhysical := Taken[0];
   ArenaBytes := PtrUInt(Count) * WSM_PAGING_PAGE_BYTES;
   Arena := PByte(PtrUInt(ArenaPhysical + Delta));
-  Result := True;
+  WsmPagingArenaFromFrames := True;
 end;
 
 end.

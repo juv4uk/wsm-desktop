@@ -8,7 +8,7 @@
 }
 unit wsm.heap;
 
-{$mode objfpc}{$H+}{$J-}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$J-}{$CODEPAGE UTF8}
 
 interface
 
@@ -65,7 +65,7 @@ function WsmHeapBlockCount(const Heap: TWsmHeap): QWord;
 
 { Exact allocated payload size for an owned pointer. False for invalid pointers. }
 function WsmHeapPayloadSize(const Heap: TWsmHeap; Memory: Pointer;
-  out Bytes: QWord): Boolean;
+  var Bytes: QWord): Boolean;
 
 implementation
 
@@ -78,7 +78,7 @@ function AddressInHeap(const Heap: TWsmHeap;
 var
   StartAddress, EndAddress, BlockAddress: PtrUInt;
 begin
-  Result := False;
+  AddressInHeap := False;
   if (not Heap.Initialized) or (Heap.Base = nil) or (Block = nil) then
     Exit;
   if Heap.Bytes < WSM_HEAP_HEADER_BYTES then
@@ -95,13 +95,13 @@ begin
     Exit;
   if ((BlockAddress - StartAddress) and (WSM_HEAP_ALIGNMENT - 1)) <> 0 then
     Exit;
-  Result := True;
+  AddressInHeap := True;
 end;
 
 function ExpectedBlockMagic(const Heap: TWsmHeap;
   Block: TWsmHeapBlock): QWord;
 begin
-  Result := HEAP_BLOCK_SEED xor Heap.Cookie xor
+  ExpectedBlockMagic := HEAP_BLOCK_SEED xor Heap.Cookie xor
     QWord(PtrUInt(Block)) xor Block^.PayloadBytes xor Block^.Flags xor
     QWord(PtrUInt(Block^.PrevPhysical)) xor
     QWord(PtrUInt(Block^.NextPhysical));
@@ -133,7 +133,7 @@ function BlockValid(const Heap: TWsmHeap;
 var
   StartAddress, EndAddress, BlockAddress, ExpectedNext: PtrUInt;
 begin
-  Result := False;
+  BlockValid := False;
   if not AddressInHeap(Heap, Block) then
     Exit;
 
@@ -169,7 +169,7 @@ begin
 
   if Block^.Magic <> ExpectedBlockMagic(Heap, Block) then
     Exit;
-  Result := True;
+  BlockValid := True;
 end;
 
 procedure RemoveFree(var Heap: TWsmHeap; Block: TWsmHeapBlock);
@@ -202,7 +202,7 @@ var
   First: TWsmHeapBlock;
 begin
   FillChar(Heap, SizeOf(Heap), 0);
-  Result := False;
+  WsmHeapInit := False;
 
   if (Memory = nil) or
      (SizeOf(TWsmHeapBlockHeader) <> WSM_HEAP_HEADER_BYTES) then
@@ -228,8 +228,8 @@ begin
 
   InitBlock(Heap, First, UsableBytes - WSM_HEAP_HEADER_BYTES,
     nil, nil, False);
-  Result := WsmHeapValidate(Heap);
-  if not Result then
+  WsmHeapInit := WsmHeapValidate(Heap);
+  if not WsmHeapInit then
     FillChar(Heap, SizeOf(Heap), 0);
 end;
 
@@ -240,7 +240,7 @@ var
   PhysicalCount, FreeCount, SeenFree: QWord;
   MaxBlocks: QWord;
 begin
-  Result := False;
+  WsmHeapValidate := False;
   if (not Heap.Initialized) or (Heap.Base = nil) or
      (Heap.FirstBlock = nil) then
     Exit;
@@ -318,7 +318,7 @@ begin
     FreeCursor := FreeCursor^.NextFree;
   end;
 
-  Result := SeenFree = FreeCount;
+  WsmHeapValidate := SeenFree = FreeCount;
 end;
 
 function WsmHeapAlloc(var Heap: TWsmHeap; Bytes: PtrUInt): Pointer;
@@ -327,7 +327,7 @@ var
   Block, SplitBlock, OldNext: TWsmHeapBlock;
   BlockCount: QWord;
 begin
-  Result := nil;
+  WsmHeapAlloc := nil;
   if (Bytes = 0) or (not WsmHeapValidate(Heap)) then
     Exit;
   if Bytes > High(PtrUInt) - (WSM_HEAP_ALIGNMENT - 1) then
@@ -386,18 +386,18 @@ begin
     RefreshBlock(Heap, Block);
   end;
 
-  Result := Pointer(PtrUInt(Block) + WSM_HEAP_HEADER_BYTES);
+  WsmHeapAlloc := Pointer(PtrUInt(Block) + WSM_HEAP_HEADER_BYTES);
 end;
 
 function FindAllocatedBlock(const Heap: TWsmHeap; Memory: Pointer;
-  out Found: TWsmHeapBlock): Boolean;
+  var Found: TWsmHeapBlock): Boolean;
 var
   Cursor: TWsmHeapBlock;
   TargetAddress: PtrUInt;
   Count, MaxBlocks: QWord;
 begin
   Found := nil;
-  Result := False;
+  FindAllocatedBlock := False;
   if (Memory = nil) or (not WsmHeapValidate(Heap)) then
     Exit;
 
@@ -429,7 +429,7 @@ function WsmHeapFree(var Heap: TWsmHeap; Memory: Pointer): Boolean;
 var
   Block, Previous, NextBlock, AfterNext: TWsmHeapBlock;
 begin
-  Result := False;
+  WsmHeapFree := False;
   if not FindAllocatedBlock(Heap, Memory, Block) then
     Exit;
 
@@ -472,21 +472,21 @@ begin
   end;
 
   InsertFree(Heap, Block);
-  Result := WsmHeapValidate(Heap);
+  WsmHeapFree := WsmHeapValidate(Heap);
 end;
 
 function WsmHeapAvailable(const Heap: TWsmHeap): QWord;
 var
   Cursor: TWsmHeapBlock;
 begin
-  Result := 0;
+  WsmHeapAvailable := 0;
   if not WsmHeapValidate(Heap) then
     Exit;
   Cursor := Heap.FirstBlock;
   while Cursor <> nil do
   begin
     if Cursor^.Flags = WSM_HEAP_BLOCK_FREE then
-      Inc(Result, Cursor^.PayloadBytes);
+      Inc(WsmHeapAvailable, Cursor^.PayloadBytes);
     Cursor := Cursor^.NextPhysical;
   end;
 end;
@@ -495,25 +495,25 @@ function WsmHeapBlockCount(const Heap: TWsmHeap): QWord;
 var
   Cursor: TWsmHeapBlock;
 begin
-  Result := 0;
+  WsmHeapBlockCount := 0;
   if not WsmHeapValidate(Heap) then
     Exit;
   Cursor := Heap.FirstBlock;
   while Cursor <> nil do
   begin
-    Inc(Result);
+    Inc(WsmHeapBlockCount);
     Cursor := Cursor^.NextPhysical;
   end;
 end;
 
 function WsmHeapPayloadSize(const Heap: TWsmHeap; Memory: Pointer;
-  out Bytes: QWord): Boolean;
+  var Bytes: QWord): Boolean;
 var
   Block: TWsmHeapBlock;
 begin
   Bytes := 0;
-  Result := FindAllocatedBlock(Heap, Memory, Block);
-  if Result then
+  WsmHeapPayloadSize := FindAllocatedBlock(Heap, Memory, Block);
+  if WsmHeapPayloadSize then
     Bytes := Block^.PayloadBytes;
 end;
 

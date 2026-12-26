@@ -5,7 +5,7 @@
   Без пристроїв, без QEMU: лише байти звітів у пам'яті. }
 program wsm_usb_hid_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, wsm.input, wsm.usb_hid;
@@ -32,33 +32,33 @@ function Kbd(Modifiers: Byte; const Keys: array of Byte): TWsmHidKeyboardReport;
 var
   Slot: LongInt;
 begin
-  Result.Modifiers := Modifiers;
-  Result.Reserved := 0;
+  Kbd.Modifiers := Modifiers;
+  Kbd.Reserved := 0;
   for Slot := 0 to WSM_HID_BOOT_KEYS - 1 do
-    Result.Keys[Slot] := WSM_HID_USAGE_NONE;
+    Kbd.Keys[Slot] := WSM_HID_USAGE_NONE;
   for Slot := 0 to High(Keys) do
     if Slot <= WSM_HID_BOOT_KEYS - 1 then
-      Result.Keys[Slot] := Keys[Slot];
+      Kbd.Keys[Slot] := Keys[Slot];
 end;
 
 function Mouse(Buttons: Byte; X, Y: ShortInt): TWsmHidMouseReport;
 begin
-  Result.Buttons := Buttons;
-  Result.X := X;
-  Result.Y := Y;
+  Mouse.Buttons := Buttons;
+  Mouse.X := X;
+  Mouse.Y := Y;
 end;
 
 { Один звіт у стан, що вже є; повертає кількість подій. }
 function FeedKey(var State: TWsmHidKeyboardState;
   const Report: TWsmHidKeyboardReport): LongInt;
 begin
-  Result := WsmHidKeyboardDecode(State, Report, WSM_HID_KEYBOARD_REPORT_SIZE, Events);
+  FeedKey := WsmHidKeyboardDecode(State, Report, WSM_HID_KEYBOARD_REPORT_SIZE, Events);
 end;
 
 function FeedMouseReport(var State: TWsmHidMouseState;
   const Report: TWsmHidMouseReport): LongInt;
 begin
-  Result := WsmHidMouseDecode(State, Report, WSM_HID_MOUSE_REPORT_SIZE, Events);
+  FeedMouseReport := WsmHidMouseDecode(State, Report, WSM_HID_MOUSE_REPORT_SIZE, Events);
 end;
 
 procedure CheckKeyMapping;

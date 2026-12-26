@@ -1,6 +1,6 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { K5 PCI mechanism #1 address/transaction self-test over fake port I/O. }
-{$mode objfpc}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
 program wsm_pci_mech1_selftest;
 
 uses wsm_virtio_pci, wsm_pci_mech1;
@@ -35,14 +35,14 @@ end;
 function EnterCritical(Context:Pointer):Boolean; cdecl;
 var F:PFakePorts;
 begin
-  Result:=False;
+  EnterCritical:=False;
   F:=PFakePorts(Context);
   if F=nil then Exit;
   if F^.LockHeld then F^.SequenceError:=True;
   if F^.RejectLock then Exit;
   F^.LockHeld:=True;
   Inc(F^.LockEnters);
-  Result:=True;
+  EnterCritical:=True;
 end;
 
 procedure LeaveCritical(Context:Pointer); cdecl;
@@ -59,7 +59,7 @@ function FakePortWrite32(Context:Pointer; Port:Word;
   PortValue:LongWord):Boolean; cdecl;
 var F:PFakePorts;
 begin
-  Result:=False;
+  FakePortWrite32:=False;
   F:=PFakePorts(Context);
   if F=nil then Exit;
   if not F^.LockHeld then F^.SequenceError:=True;
@@ -69,21 +69,21 @@ begin
   begin
     if F^.RejectAddressWrite then Exit;
     F^.Address:=PortValue;
-    Result:=True;
+    FakePortWrite32:=True;
   end
   else if Port=WSM_PCI_CONFIG_DATA_PORT then
   begin
     if F^.RejectDataWrite then Exit;
     F^.WrittenValue:=PortValue;
-    Result:=True;
+    FakePortWrite32:=True;
   end;
 end;
 
 function FakePortRead32(Context:Pointer; Port:Word;
-  out PortValue:LongWord):Boolean; cdecl;
+  var PortValue:LongWord):Boolean; cdecl;
 var F:PFakePorts;
 begin
-  Result:=False;
+  FakePortRead32:=False;
   PortValue:=0;
   F:=PFakePorts(Context);
   if F=nil then Exit;
@@ -92,7 +92,7 @@ begin
   F^.LastReadPort:=Port;
   if (Port<>WSM_PCI_CONFIG_DATA_PORT) or F^.RejectDataRead then Exit;
   PortValue:=F^.ConfigValue;
-  Result:=True;
+  FakePortRead32:=True;
 end;
 
 procedure ResetFixture;

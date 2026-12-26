@@ -27,7 +27,7 @@
 }
 unit wsm.kernel_nvme;
 
-{$mode objfpc}{$J-}{$CODEPAGE UTF8}
+{$mode fpc}{$J-}{$CODEPAGE UTF8}
 
 interface
 
@@ -146,23 +146,23 @@ var
   Info: TWsmCpuInfo;
 begin
   WsmCpuDetect(Info);
-  Result := (Info.Features and WSM_CPU_HYPERVISOR) <> 0;
+  IsVirtual := (Info.Features and WSM_CPU_HYPERVISOR) <> 0;
 end;
 
 function ConfigRead(const D: TWsmPciDevice; Offset: LongWord): LongWord;
 begin
-  Result := WsmPciPortRead32(D.Bus, D.Dev, D.Func, Offset);
+  ConfigRead := WsmPciPortRead32(D.Bus, D.Dev, D.Func, Offset);
 end;
 
 { Шість сторінок арени, кожна доведена обходом таблиць із CR3, і суцільні за фізичними
   адресами: драйвер рахує адреси сторінок від першої. }
-function ProveArena(out ArenaPage: PByte; out Phys: QWord; out Err: TDmaError): Boolean;
+function ProveArena(var ArenaPage: PByte; var Phys: QWord; var Err: TDmaError): Boolean;
 var
   I: LongInt;
   Proof: TDmaPageProof;
   First: QWord;
 begin
-  Result := False;
+  ProveArena := False;
   Phys := 0;
   ArenaPage := WsmHwAlignedPage(@Arena[0]);
   First := 0;
@@ -179,7 +179,7 @@ begin
     end;
   end;
   Phys := First;
-  Result := True;
+  ProveArena := True;
 end;
 
 { Запізніле завершення попередньої сесії (прошивки чи нашої) сідає вже в нову
@@ -187,25 +187,25 @@ end;
   команда падає neBadCompletion, хоч пристрій справний. Перевірку CID/SQID це не
   послаблює: пробуємо один раз із чистою чергою, друга така відмова - справжня.
   Інші помилки не повторюються. }
-function OpenRetry(Page: PByte; Phys: QWord; out Err: TNvmeError): Boolean;
+function OpenRetry(Page: PByte; Phys: QWord; var Err: TNvmeError): Boolean;
 begin
-  Result := WsmNvmeOpen(Ctrl, Page, Phys, PollBudget, Disk, Err);
-  if Result or (Err <> neBadCompletion) then
+  OpenRetry := WsmNvmeOpen(Ctrl, Page, Phys, PollBudget, Disk, Err);
+  if OpenRetry or (Err <> neBadCompletion) then
     Exit;
   Say('WSM-K6 NVME REOPEN stale=1'#10);
   WsmNvmeClose(Disk);
-  Result := WsmNvmeOpen(Ctrl, Page, Phys, PollBudget, Disk, Err);
+  OpenRetry := WsmNvmeOpen(Ctrl, Page, Phys, PollBudget, Disk, Err);
 end;
 
 function ReadRetry(Page: PByte; Phys: QWord; Lba: QWord; var Buffer: TBlockBuffer;
-  out Err: TNvmeError): Boolean;
+  var Err: TNvmeError): Boolean;
 begin
-  Result := WsmNvmeReadSector(Disk, Lba, Buffer, Err);
-  if Result or (Err <> neBadCompletion) then
+  ReadRetry := WsmNvmeReadSector(Disk, Lba, Buffer, Err);
+  if ReadRetry or (Err <> neBadCompletion) then
     Exit;
   Say('WSM-K6 NVME REREAD stale=1'#10);
   WsmNvmeClose(Disk);
-  Result := OpenRetry(Page, Phys, Err) and WsmNvmeReadSector(Disk, Lba, Buffer, Err);
+  ReadRetry := OpenRetry(Page, Phys, Err) and WsmNvmeReadSector(Disk, Lba, Buffer, Err);
 end;
 
 { Вікно ~Диски~: контролер відкривається на кожне читання й закривається, як у пробі. }
@@ -213,7 +213,7 @@ function DiskRead(Context: PtrUInt; Lba: QWord; var Buffer: TBlockBuffer): Boole
 var
   Err: TNvmeError;
 begin
-  Result := False;
+  DiskRead := False;
   if SavedPage = nil then
     Exit;
   if not OpenRetry(SavedPage, SavedPhys, Err) then
@@ -234,8 +234,8 @@ begin
     SayStaleCq(Disk);
     Say(#10);
   end;
-  Result := ReadRetry(SavedPage, SavedPhys, Lba, Buffer, Err);
-  if not Result then
+  DiskRead := ReadRetry(SavedPage, SavedPhys, Lba, Buffer, Err);
+  if not DiskRead then
   begin
     Say('WSM-K6 NVME DISKREAD read=FAIL err=');
     SayDec(Ord(Err));

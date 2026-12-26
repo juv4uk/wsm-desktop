@@ -9,7 +9,7 @@
 
   Context колбеків MmioRead/MmioWrite/EnsureMapped це PMmioWindow.
 }
-{$mode objfpc}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
 unit wsm_virtio_x86_64;
 
 interface
@@ -17,7 +17,7 @@ interface
 uses wsm_mmio_map;
 
 function WsmVirtioX86MmioRead(Context:Pointer; Physical:QWord; Width:Byte;
-  out Value:LongWord):Boolean; cdecl;
+  var Value:LongWord):Boolean; cdecl;
 function WsmVirtioX86MmioWrite(Context:Pointer; Physical:QWord; Width:Byte;
   Value:LongWord):Boolean; cdecl;
 { Сумісна з TPCIIsMapped: відображає й підтверджує діапазон BAR. }
@@ -64,17 +64,17 @@ asm
 end;
 
 function Resolve(Context:Pointer; Physical:QWord; Width:Byte;
-  out Virt:QWord):Boolean;
+  var Virt:QWord):Boolean;
 begin
-  Virt:=0; Result:=False;
+  Virt:=0; Resolve:=False;
   if Context=nil then Exit;
   if not (Width in [1,2,4]) then Exit;
   if (Physical and QWord(Width-1))<>0 then Exit;
-  Result:=WsmMmioWindowVirtual(PMmioWindow(Context)^,Physical,Virt);
+  Resolve:=WsmMmioWindowVirtual(PMmioWindow(Context)^,Physical,Virt);
 end;
 
 function WsmVirtioX86MmioRead(Context:Pointer; Physical:QWord; Width:Byte;
-  out Value:LongWord):Boolean; cdecl;
+  var Value:LongWord):Boolean; cdecl;
 var V:QWord;
 begin
   Value:=0;
@@ -84,7 +84,7 @@ begin
     2: Value:=RawRead16(V);
   else Value:=RawRead32(V);
   end;
-  Result:=True;
+  WsmVirtioX86MmioRead:=True;
 end;
 
 function WsmVirtioX86MmioWrite(Context:Pointer; Physical:QWord; Width:Byte;
@@ -97,17 +97,17 @@ begin
     2: RawWrite16(V,Value);
   else RawWrite32(V,Value);
   end;
-  Result:=True;
+  WsmVirtioX86MmioWrite:=True;
 end;
 
 function WsmVirtioX86EnsureMapped(Context:Pointer; Physical,Length:QWord):Boolean; cdecl;
 var E:TMmioError; V:QWord;
 begin
-  Result:=False;
+  WsmVirtioX86EnsureMapped:=False;
   if Context=nil then Exit;
   if not WsmMmioWindowMap(PMmioWindow(Context)^,Physical,Length,E) then Exit;
   { Підтверджуємо обидва краї діапазону, а не лише успіх виклику. }
-  Result:=WsmMmioWindowVirtual(PMmioWindow(Context)^,Physical,V) and
+  WsmVirtioX86EnsureMapped:=WsmMmioWindowVirtual(PMmioWindow(Context)^,Physical,V) and
     WsmMmioWindowVirtual(PMmioWindow(Context)^,Physical+(Length-1),V);
 end;
 

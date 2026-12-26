@@ -25,7 +25,7 @@
 
 unit wsm.scene_bridge;
 
-{$mode objfpc}{$H-}{$J-}{$CODEPAGE UTF8}
+{$mode fpc}{$H-}{$J-}{$CODEPAGE UTF8}
 
 interface
 
@@ -42,7 +42,7 @@ function WsmDrawDesktop(const S: TWsmGopSurface;
 
 { Той самий стіл, але в кадр - щоб його можна було перевірити на хості
   без екрана. }
-procedure WsmBuildDesktopFrame(out F: TFrame);
+procedure WsmBuildDesktopFrame(var F: TFrame);
 
 { Скільки байтів на рядок у цій поверхні. Винесено окремо, бо саме
   тут найлегше помилитись, і це варто перевіряти тестом. }
@@ -57,18 +57,18 @@ implementation
 
 function WsmSurfaceStrideBytes(const S: TWsmGopSurface): Int64;
 begin
-  Result := Int64(S.Stride) * Int64(S.BytesPerPixel);
+  WsmSurfaceStrideBytes := Int64(S.Stride) * Int64(S.BytesPerPixel);
 end;
 
 function WsmPackColor(const S: TWsmGopSurface; const C: TWsmGopColor): LongInt;
 begin
   if S.PixelFormat = 1 then
-    Result := LongInt(C.Blue) or (LongInt(C.Green) shl 8) or (LongInt(C.Red) shl 16)
+    WsmPackColor := LongInt(C.Blue) or (LongInt(C.Green) shl 8) or (LongInt(C.Red) shl 16)
   else
-    Result := LongInt(C.Red) or (LongInt(C.Green) shl 8) or (LongInt(C.Blue) shl 16);
+    WsmPackColor := LongInt(C.Red) or (LongInt(C.Green) shl 8) or (LongInt(C.Blue) shl 16);
 end;
 
-procedure WsmBuildDesktopFrame(out F: TFrame);
+procedure WsmBuildDesktopFrame(var F: TFrame);
 var
   Wm: TWm;
 begin
@@ -83,7 +83,7 @@ var
   F: TFrame;
   T: TBlitTarget;
 begin
-  Result := 0;
+  WsmDrawDesktop := 0;
   if (S.Base = nil) or (S.Ready = 0) then
     Exit;
   if (S.BytesPerPixel = 0) or (S.Width = 0) or (S.Height = 0) then
@@ -98,7 +98,7 @@ begin
   T.BytesPerPixel := S.BytesPerPixel;
   T.Fg := WsmPackColor(S, Ink);
   T.Bg := WsmPackColor(S, Paper);
-  Result := BlitFrame(F, T);
+  WsmDrawDesktop := BlitFrame(F, T);
 end;
 
 end.

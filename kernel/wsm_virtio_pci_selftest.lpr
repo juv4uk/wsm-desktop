@@ -1,6 +1,6 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { K5 VirtIO PCI discovery self-test over synthetic configuration space. }
-{$mode objfpc}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
 program wsm_virtio_pci_selftest;
 uses wsm_virtio_pci;
 const BUS_COUNT=2; DEVICE_COUNT=32; FUNCTION_COUNT=8; DWORD_COUNT=64;
@@ -25,21 +25,21 @@ procedure SetDword(var F:TFakePci; Bus,Dev,Func:Byte; Offset:Word; Value:LongWor
 begin F.Config[Bus,Dev,Func,Offset div 4]:=Value; end;
 
 function ReadConfig(Context:Pointer; const Bdf:TPCIBdf; Offset:Word;
-  out Value:LongWord):Boolean; cdecl;
+  var Value:LongWord):Boolean; cdecl;
 var F:PFakePci;
 begin
-  Value:=0; Result:=False; F:=PFakePci(Context); if F=nil then Exit;
+  Value:=0; ReadConfig:=False; F:=PFakePci(Context); if F=nil then Exit;
   if (Bdf.Bus>=BUS_COUNT) or (Bdf.Device>=DEVICE_COUNT) or
     (Bdf.Func>=FUNCTION_COUNT) or ((Offset and 3)<>0) or (Offset>$FC) then Exit;
-  Value:=F^.Config[Bdf.Bus,Bdf.Device,Bdf.Func,Offset div 4]; Result:=True;
+  Value:=F^.Config[Bdf.Bus,Bdf.Device,Bdf.Func,Offset div 4]; ReadConfig:=True;
 end;
 
 function IsMapped(Context:Pointer; Physical,Length:QWord):Boolean; cdecl;
 var F:PFakePci;
 begin
-  Result:=False; F:=PFakePci(Context); if F=nil then Exit;
+  IsMapped:=False; F:=PFakePci(Context); if F=nil then Exit;
   Inc(F^.MappingCalls); F^.LastPhysical:=Physical; F^.LastLength:=Length;
-  Result:=not F^.RejectMapping;
+  IsMapped:=not F^.RejectMapping;
 end;
 
 procedure SetCommon(var F:TFakePci; Next:Byte);

@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { Походження: juv4uk/wsm-os-lisp@f5b78005d448d91bb3f1e3688e49cd47bc49ea88, src/wsm.bootinfo.pas; зміни: декодер виміряного GOP BootInfo. }
 unit wsm.bootinfo;
-{$mode objfpc}{$H-}{$J-}{$CODEPAGE UTF8}
+{$mode fpc}{$H-}{$J-}{$CODEPAGE UTF8}
 interface
 type
   TWsmBootInfoStatus = type Byte;
@@ -41,19 +41,19 @@ const
   WSM_BOOTINFO_OPTIONAL_SOME_TAG = 0;
   WSM_BOOTINFO_OPTIONAL_NONE_TAG = 1;
 function WsmBootInfoReadPhysicalMemoryOffset(
-  BootInfo: Pointer; out PhysicalMemoryOffset: QWord;
-  out DiagnosticValue: QWord
+  BootInfo: Pointer; var PhysicalMemoryOffset: QWord;
+  var DiagnosticValue: QWord
 ): TWsmBootInfoStatus; cdecl;
 function WsmBootInfoReadFramebuffer(
-  BootInfo: Pointer; out Framebuffer: TWsmFramebufferInfo;
-  out DiagnosticValue: QWord
+  BootInfo: Pointer; var Framebuffer: TWsmFramebufferInfo;
+  var DiagnosticValue: QWord
 ): TWsmBootInfoStatus; cdecl;
 { Фізична адреса RSDP; False, якщо завантажувач її не дав. }
 { Чи вибрано при завантаженні, щоб ядро керувало USB на справжньому залізі. }
 function WsmBootInfoUsbDriveChosen(BootInfo: Pointer): Boolean;
-function WsmBootInfoReadRsdp(BootInfo: Pointer; out Rsdp: QWord): Boolean;
+function WsmBootInfoReadRsdp(BootInfo: Pointer; var Rsdp: QWord): Boolean;
 { Фізична адреса точки входу SMBIOS; False, якщо прошивка її не дала. }
-function WsmBootInfoReadSmbios(BootInfo: Pointer; out Entry: QWord): Boolean;
+function WsmBootInfoReadSmbios(BootInfo: Pointer; var Entry: QWord): Boolean;
 implementation
 
 { Обнулення без RTL: у freestanding-збірці FillChar не вбудовується й не лінкується. }
@@ -72,17 +72,17 @@ end;
 
 type TBytePtr = ^Byte;
 function ReadByte(Base: TBytePtr; Offset: PtrUInt): Byte; inline;
-begin Result := (Base + Offset)^; end;
+begin ReadByte := (Base + Offset)^; end;
 function ReadUInt32LE(Base: TBytePtr; Offset: PtrUInt): LongWord;
 begin
-  Result := LongWord(ReadByte(Base,Offset)) or
+  ReadUInt32LE := LongWord(ReadByte(Base,Offset)) or
     (LongWord(ReadByte(Base,Offset+1)) shl 8) or
     (LongWord(ReadByte(Base,Offset+2)) shl 16) or
     (LongWord(ReadByte(Base,Offset+3)) shl 24);
 end;
 function ReadUInt64LE(Base: TBytePtr; Offset: PtrUInt): QWord;
 begin
-  Result := QWord(ReadByte(Base,Offset)) or
+  ReadUInt64LE := QWord(ReadByte(Base,Offset)) or
     (QWord(ReadByte(Base,Offset+1)) shl 8) or
     (QWord(ReadByte(Base,Offset+2)) shl 16) or
     (QWord(ReadByte(Base,Offset+3)) shl 24) or
@@ -92,8 +92,8 @@ begin
     (QWord(ReadByte(Base,Offset+7)) shl 56);
 end;
 function WsmBootInfoReadPhysicalMemoryOffset(
-  BootInfo: Pointer; out PhysicalMemoryOffset: QWord;
-  out DiagnosticValue: QWord
+  BootInfo: Pointer; var PhysicalMemoryOffset: QWord;
+  var DiagnosticValue: QWord
 ): TWsmBootInfoStatus; cdecl;
 var Base:TBytePtr; Tag:Byte;
 begin
@@ -106,27 +106,27 @@ begin
   begin DiagnosticValue:=QWord(Tag); Exit(WSM_BOOTINFO_STATUS_INVALID_TAG); end;
   PhysicalMemoryOffset:=ReadUInt64LE(Base,WSM_BOOTINFO_PHYSICAL_MEMORY_VALUE_OFFSET);
   if PhysicalMemoryOffset=0 then Exit(WSM_BOOTINFO_STATUS_ZERO_OFFSET);
-  Result:=WSM_BOOTINFO_STATUS_OK;
+  WsmBootInfoReadPhysicalMemoryOffset:=WSM_BOOTINFO_STATUS_OK;
 end;
-function WsmBootInfoReadRsdp(BootInfo: Pointer; out Rsdp: QWord): Boolean;
+function WsmBootInfoReadRsdp(BootInfo: Pointer; var Rsdp: QWord): Boolean;
 begin
   Rsdp:=0;
   if BootInfo=nil then Exit(False);
   if ReadByte(TBytePtr(BootInfo),WSM_BOOTINFO_RSDP_TAG_OFFSET)<>WSM_BOOTINFO_OPTIONAL_SOME_TAG then Exit(False);
   Rsdp:=ReadUInt64LE(TBytePtr(BootInfo),WSM_BOOTINFO_RSDP_VALUE_OFFSET);
-  Result:=Rsdp<>0;
+  WsmBootInfoReadRsdp:=Rsdp<>0;
 end;
-function WsmBootInfoReadSmbios(BootInfo: Pointer; out Entry: QWord): Boolean;
+function WsmBootInfoReadSmbios(BootInfo: Pointer; var Entry: QWord): Boolean;
 begin
   Entry:=0;
   if BootInfo=nil then Exit(False);
   if ReadByte(TBytePtr(BootInfo),WSM_BOOTINFO_SMBIOS_TAG_OFFSET)<>WSM_BOOTINFO_OPTIONAL_SOME_TAG then Exit(False);
   Entry:=ReadUInt64LE(TBytePtr(BootInfo),WSM_BOOTINFO_SMBIOS_VALUE_OFFSET);
-  Result:=Entry<>0;
+  WsmBootInfoReadSmbios:=Entry<>0;
 end;
 function WsmBootInfoReadFramebuffer(
-  BootInfo: Pointer; out Framebuffer: TWsmFramebufferInfo;
-  out DiagnosticValue: QWord
+  BootInfo: Pointer; var Framebuffer: TWsmFramebufferInfo;
+  var DiagnosticValue: QWord
 ): TWsmBootInfoStatus; cdecl;
 var
   Base:TBytePtr; Tag,PixelFormatValue:LongWord;
@@ -164,11 +164,11 @@ begin
   Framebuffer.Buffer:=Pointer(PtrUInt(BaseAddress));
   Framebuffer.BytesPerPixel:=Byte(Bpp);
   Framebuffer.PixelFormat:=Byte(PixelFormatValue);
-  Result:=WSM_BOOTINFO_STATUS_OK;
+  WsmBootInfoReadFramebuffer:=WSM_BOOTINFO_STATUS_OK;
 end;
 function WsmBootInfoUsbDriveChosen(BootInfo: Pointer): Boolean;
 begin
-  Result := (BootInfo <> nil) and (ReadByte(TBytePtr(BootInfo), WSM_BOOTINFO_USB_CHOICE_OFFSET) = $55);
+  WsmBootInfoUsbDriveChosen := (BootInfo <> nil) and (ReadByte(TBytePtr(BootInfo), WSM_BOOTINFO_USB_CHOICE_OFFSET) = $55);
 end;
 
 end.

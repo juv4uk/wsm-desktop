@@ -14,7 +14,7 @@
 
 unit wsm.boot_desktop;
 
-{$mode objfpc}{$H-}{$J-}{$CODEPAGE UTF8}
+{$mode fpc}{$H-}{$J-}{$CODEPAGE UTF8}
 
 interface
 
@@ -43,7 +43,7 @@ var
   GopStatus: Byte;
   Drawn: Int64;
 begin
-  Result := 1;
+  WsmDrawDesktopFromBootInfo := 1;
   if WsmBootInfoReadFramebuffer(BootInfo, Fb, Diag) <> WSM_BOOTINFO_STATUS_OK then
     Exit;
 
@@ -51,15 +51,15 @@ begin
     Fb.Width, Fb.Height, Fb.Stride, Fb.BytesPerPixel, Fb.PixelFormat);
   if GopStatus <> WSM_GOP_STATUS_OK then
   begin
-    Result := 2;
+    WsmDrawDesktopFromBootInfo := 2;
     Exit;
   end;
 
   Drawn := WsmDrawDesktop(S, Ink, Paper);
   if Drawn <= 0 then
-    Result := 3
+    WsmDrawDesktopFromBootInfo := 3
   else
-    Result := 0;
+    WsmDrawDesktopFromBootInfo := 0;
 end;
 
 end.

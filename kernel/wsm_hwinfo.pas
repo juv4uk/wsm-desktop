@@ -10,7 +10,7 @@
 }
 unit wsm_hwinfo;
 
-{$mode objfpc}{$H+}{$J-}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$J-}{$CODEPAGE UTF8}
 
 interface
 
@@ -65,18 +65,18 @@ function WsmHwPciSupport(const Dev: TWsmHwPci): string;
 function WsmHwMemoryMaker(const Maker: string): string;
 
 { Рядок номер Index (з нуля). False за кінцем переліку. }
-function WsmHwInfoLine(const Info: TWsmHwInfo; Index: LongInt; out Line: string): Boolean;
+function WsmHwInfoLine(const Info: TWsmHwInfo; Index: LongInt; var Line: string): Boolean;
 
 { Те саме для знімка WsmHwInfo: сигнатура хука шару ОС. }
-function WsmHwLine(Index: LongInt; out Line: string): Boolean;
+function WsmHwLine(Index: LongInt; var Line: string): Boolean;
 
 implementation
 
 function Dec_(V: QWord): string;
 begin
-  Result := '';
+  Dec_ := '';
   repeat
-    Result := Chr(Ord('0') + V mod 10) + Result;
+    Dec_ := Chr(Ord('0') + V mod 10) + Dec_;
     V := V div 10;
   until V = 0;
 end;
@@ -87,9 +87,9 @@ const
 var
   I: LongInt;
 begin
-  Result := '';
+  HexDigits := '';
   for I := Digits - 1 downto 0 do
-    Result := Result + Hex[((V shr (I * 4)) and 15) + 1];
+    HexDigits := HexDigits + Hex[((V shr (I * 4)) and 15) + 1];
 end;
 
 function WsmHwBrandText(const Regs: array of LongWord): string;
@@ -98,7 +98,7 @@ var
   Ch: Byte;
   Space: Boolean;
 begin
-  Result := '';
+  WsmHwBrandText := '';
   Space := False;
   for I := 0 to High(Regs) do
     for K := 0 to 3 do
@@ -108,127 +108,127 @@ begin
         Exit;
       if Ch = 32 then
       begin
-        Space := Result <> '';
+        Space := WsmHwBrandText <> '';
         Continue;
       end;
       if (Ch < 32) or (Ch > 126) then
         Continue;
       if Space then
-        Result := Result + ' ';
+        WsmHwBrandText := WsmHwBrandText + ' ';
       Space := False;
-      Result := Result + Chr(Ch);
+      WsmHwBrandText := WsmHwBrandText + Chr(Ch);
     end;
 end;
 
 function WsmHwPciKind(ClassCode, SubClass, ProgIf: Byte): string;
 begin
-  Result := 'пристрій';
+  WsmHwPciKind := 'пристрій';
   case ClassCode of
     $01:
       case SubClass of
-        $01: Result := 'диски IDE';
-        $06: Result := 'диски SATA';
-        $08: Result := 'диск NVMe';
-        $04: Result := 'RAID';
+        $01: WsmHwPciKind := 'диски IDE';
+        $06: WsmHwPciKind := 'диски SATA';
+        $08: WsmHwPciKind := 'диск NVMe';
+        $04: WsmHwPciKind := 'RAID';
       else
-        Result := 'диски';
+        WsmHwPciKind := 'диски';
       end;
-    $02: Result := 'мережа';
-    $03: Result := 'відео';
+    $02: WsmHwPciKind := 'мережа';
+    $03: WsmHwPciKind := 'відео';
     $04:
       case SubClass of
-        $01, $03: Result := 'звук';
+        $01, $03: WsmHwPciKind := 'звук';
       else
-        Result := 'мультимедіа';
+        WsmHwPciKind := 'мультимедіа';
       end;
-    $05: Result := 'пам''ять';
+    $05: WsmHwPciKind := 'пам''ять';
     $06:
       case SubClass of
-        $00: Result := 'міст процесора';
-        $01: Result := 'міст ISA';
-        $04: Result := 'міст PCI';
+        $00: WsmHwPciKind := 'міст процесора';
+        $01: WsmHwPciKind := 'міст ISA';
+        $04: WsmHwPciKind := 'міст PCI';
       else
-        Result := 'міст';
+        WsmHwPciKind := 'міст';
       end;
-    $07: Result := 'зв''язок';
-    $08: Result := 'системний вузол';
-    $09: Result := 'ввід';
+    $07: WsmHwPciKind := 'зв''язок';
+    $08: WsmHwPciKind := 'системний вузол';
+    $09: WsmHwPciKind := 'ввід';
     $0C:
       case SubClass of
         $03:
           case ProgIf of
-            $30: Result := 'USB 3';
-            $20: Result := 'USB 2';
+            $30: WsmHwPciKind := 'USB 3';
+            $20: WsmHwPciKind := 'USB 2';
           else
-            Result := 'USB';
+            WsmHwPciKind := 'USB';
           end;
-        $05: Result := 'SMBus';
+        $05: WsmHwPciKind := 'SMBus';
       else
-        Result := 'послідовна шина';
+        WsmHwPciKind := 'послідовна шина';
       end;
-    $0D: Result := 'бездротовий зв''язок';
-    $10: Result := 'шифрування';
-    $11: Result := 'збір даних';
+    $0D: WsmHwPciKind := 'бездротовий зв''язок';
+    $10: WsmHwPciKind := 'шифрування';
+    $11: WsmHwPciKind := 'збір даних';
   end;
 end;
 
 function WsmHwPciVendor(Vendor: Word): string;
 begin
   case Vendor of
-    $8086: Result := 'Intel';
-    $1022, $1002: Result := 'AMD';
-    $10DE: Result := 'NVIDIA';
-    $10EC: Result := 'Realtek';
-    $14E4: Result := 'Broadcom';
-    $168C: Result := 'Atheros';
-    $1969: Result := 'Atheros';
-    $1B21: Result := 'ASMedia';
-    $1B4B: Result := 'Marvell';
-    $1106: Result := 'VIA';
-    $144D: Result := 'Samsung';
-    $15B7: Result := 'SanDisk';
-    $1987: Result := 'Phison';
-    $2646: Result := 'Kingston';
-    $1AF4, $1B36: Result := 'QEMU';
-    $1234: Result := 'QEMU';
-    $15AD: Result := 'VMware';
-    $80EE: Result := 'VirtualBox';
+    $8086: WsmHwPciVendor := 'Intel';
+    $1022, $1002: WsmHwPciVendor := 'AMD';
+    $10DE: WsmHwPciVendor := 'NVIDIA';
+    $10EC: WsmHwPciVendor := 'Realtek';
+    $14E4: WsmHwPciVendor := 'Broadcom';
+    $168C: WsmHwPciVendor := 'Atheros';
+    $1969: WsmHwPciVendor := 'Atheros';
+    $1B21: WsmHwPciVendor := 'ASMedia';
+    $1B4B: WsmHwPciVendor := 'Marvell';
+    $1106: WsmHwPciVendor := 'VIA';
+    $144D: WsmHwPciVendor := 'Samsung';
+    $15B7: WsmHwPciVendor := 'SanDisk';
+    $1987: WsmHwPciVendor := 'Phison';
+    $2646: WsmHwPciVendor := 'Kingston';
+    $1AF4, $1B36: WsmHwPciVendor := 'QEMU';
+    $1234: WsmHwPciVendor := 'QEMU';
+    $15AD: WsmHwPciVendor := 'VMware';
+    $80EE: WsmHwPciVendor := 'VirtualBox';
   else
-    Result := '';
+    WsmHwPciVendor := '';
   end;
 end;
 
 function WsmHwPciSupport(const Dev: TWsmHwPci): string;
 begin
-  Result := 'без драйвера';
+  WsmHwPciSupport := 'без драйвера';
   if Dev.ClassCode = $06 then
   begin
-    Result := '';
+    WsmHwPciSupport := '';
     Exit;
   end;
   if Dev.ClassCode = $03 then
   begin
-    Result := 'екран від прошивки';
+    WsmHwPciSupport := 'екран від прошивки';
     Exit;
   end;
   if (Dev.ClassCode = $0C) and (Dev.SubClass = $03) and (Dev.ProgIf = $30) then
   begin
-    Result := 'є драйвер';
+    WsmHwPciSupport := 'є драйвер';
     Exit;
   end;
   if (Dev.ClassCode = $01) and (Dev.SubClass = $06) and (Dev.ProgIf = $01) then
   begin
-    Result := 'є драйвер';
+    WsmHwPciSupport := 'є драйвер';
     Exit;
   end;
   if (Dev.ClassCode = $01) and (Dev.SubClass = $08) and (Dev.ProgIf = $02) then
   begin
-    Result := 'є драйвер';
+    WsmHwPciSupport := 'є драйвер';
     Exit;
   end;
   if (Dev.Vendor = $1AF4) and ((Dev.Device = $1001) or (Dev.Device = $1042)) then
   begin
-    Result := 'є драйвер';
+    WsmHwPciSupport := 'є драйвер';
     Exit;
   end;
 end;
@@ -240,71 +240,71 @@ begin
   Name := WsmHwPciVendor(Dev.Vendor);
   if Name = '' then
     Name := HexDigits(Dev.Vendor, 4);
-  Result := HexDigits(Dev.Bus, 2) + ':' + HexDigits(Dev.Dev, 2) + '.' + HexDigits(Dev.Func, 1) +
+  PciLine := HexDigits(Dev.Bus, 2) + ':' + HexDigits(Dev.Dev, 2) + '.' + HexDigits(Dev.Func, 1) +
     ' ' + WsmHwPciKind(Dev.ClassCode, Dev.SubClass, Dev.ProgIf) + ': ' + Name + ' ' +
     HexDigits(Dev.Device, 4);
   Support := WsmHwPciSupport(Dev);
   if Support <> '' then
-    Result := Result + ', ' + Support;
+    PciLine := PciLine + ', ' + Support;
 end;
 
 function WsmHwMemoryMaker(const Maker: string): string;
 begin
   { Низкою умов: ~case~ по рядку Кісточка ще не компілює. }
-  Result := Maker;
-  if Maker = '80CE' then Result := 'Samsung';
-  if Maker = '80AD' then Result := 'SK hynix';
-  if Maker = '802C' then Result := 'Micron';
-  if Maker = '859B' then Result := 'Crucial';
-  if Maker = '0198' then Result := 'Kingston';
-  if Maker = '029E' then Result := 'Corsair';
-  if Maker = '04CB' then Result := 'A-DATA';
-  if Maker = '04CD' then Result := 'G.Skill';
-  if Maker = '04EF' then Result := 'TeamGroup';
+  WsmHwMemoryMaker := Maker;
+  if Maker = '80CE' then WsmHwMemoryMaker := 'Samsung';
+  if Maker = '80AD' then WsmHwMemoryMaker := 'SK hynix';
+  if Maker = '802C' then WsmHwMemoryMaker := 'Micron';
+  if Maker = '859B' then WsmHwMemoryMaker := 'Crucial';
+  if Maker = '0198' then WsmHwMemoryMaker := 'Kingston';
+  if Maker = '029E' then WsmHwMemoryMaker := 'Corsair';
+  if Maker = '04CB' then WsmHwMemoryMaker := 'A-DATA';
+  if Maker = '04CD' then WsmHwMemoryMaker := 'G.Skill';
+  if Maker = '04EF' then WsmHwMemoryMaker := 'TeamGroup';
 end;
 
 { Дві непорожні частини через пробіл. }
 function Joined(const A, B: string): string;
 begin
   if A = '' then
-    Result := B
+    Joined := B
   else if B = '' then
-    Result := A
+    Joined := A
   else
-    Result := A + ' ' + B;
+    Joined := A + ' ' + B;
 end;
 
 { Дату BIOS SMBIOS пише як ~місяць/день/рік~. }
 function BiosDay(const S: string): string;
 begin
   if (Length(S) = 10) and (S[3] = '/') and (S[6] = '/') then
-    Result := Copy(S, 4, 2) + '.' + Copy(S, 1, 2) + '.' + Copy(S, 7, 4)
+    BiosDay := Copy(S, 4, 2) + '.' + Copy(S, 1, 2) + '.' + Copy(S, 7, 4)
   else
-    Result := S;
+    BiosDay := S;
 end;
 
 function ModuleLine(const M: TWsmSmbiosModule): string;
 var
   Kind: string;
 begin
-  Result := M.Slot;
-  if Result = '' then
-    Result := 'модуль';
-  Result := Result + ':';
+  ModuleLine := M.Slot;
+  if ModuleLine = '' then
+    ModuleLine := 'модуль';
+  ModuleLine := ModuleLine + ':';
   if M.SizeMiB = 0 then
-    Result := Result + ' розмір невідомий'
+    ModuleLine := ModuleLine + ' розмір невідомий'
   else if M.SizeMiB mod 1024 = 0 then
-    Result := Result + ' ' + Dec_(M.SizeMiB shr 10) + ' ГіБ'
+    ModuleLine := ModuleLine + ' ' + Dec_(M.SizeMiB shr 10) + ' ГіБ'
   else
-    Result := Result + ' ' + Dec_(M.SizeMiB) + ' МіБ';
+    ModuleLine := ModuleLine + ' ' + Dec_(M.SizeMiB) + ' МіБ';
   Kind := WsmSmbiosMemoryKind(M.Kind);
   if Kind <> '' then
-    Result := Result + ' ' + Kind;
+    ModuleLine := ModuleLine + ' ' + Kind;
   if M.SpeedMT > 0 then
-    Result := Result + ' ' + Dec_(M.SpeedMT) + ' МТ/с';
+    ModuleLine := ModuleLine + ' ' + Dec_(M.SpeedMT) + ' МТ/с';
 end;
 
-function WsmHwInfoLine(const Info: TWsmHwInfo; Index: LongInt; out Line: string): Boolean;
+function WsmHwInfoLine(const Info: TWsmHwInfo; Index: LongInt; var Line: string): Boolean;
 var
   Name, Maker, Day: string;
   N, I: LongInt;
@@ -312,16 +312,16 @@ var
   { Чи наступний рядок переліку той, якого просять. }
   function Take: Boolean;
   begin
-    Result := N = Index;
+    Take := N = Index;
     Inc(N);
   end;
 
 begin
   Line := '';
-  Result := False;
+  WsmHwInfoLine := False;
   if (not Info.Known) or (Index < 0) then
     Exit;
-  Result := True;
+  WsmHwInfoLine := True;
   N := 0;
   if Take then
   begin
@@ -417,14 +417,14 @@ begin
     Exit;
   end;
   I := Index - N;
-  Result := I < Info.PciStored;
-  if Result then
+  WsmHwInfoLine := I < Info.PciStored;
+  if WsmHwInfoLine then
     Line := PciLine(Info.Pci[I]);
 end;
 
-function WsmHwLine(Index: LongInt; out Line: string): Boolean;
+function WsmHwLine(Index: LongInt; var Line: string): Boolean;
 begin
-  Result := WsmHwInfoLine(WsmHwInfo, Index, Line);
+  WsmHwLine := WsmHwInfoLine(WsmHwInfo, Index, Line);
 end;
 
 end.
