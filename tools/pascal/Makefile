@@ -527,7 +527,12 @@ kistochka-kernel-ratchet: kistochka/kistochka.lpr kistochka/kistochka_kernel_rep
 	sh kistochka/tests/kernel_coverage_ratchet.sh kistochka/tests/kernel-coverage-baseline.txt ../../build/fpc/kistochka-test/kernel-report.txt
 	sh kistochka/tests/kernel_coverage_ratchet_selftest.sh
 
-kistochka-selftest: kistochka/kistochka.lpr kistochka/tests/source_buffer_lifetime.sh $(wildcard kistochka/*.pas kistochka/*.inc kistochka/compat/*.pas)
+wsm-rtlboot-wide-callbacks-selftest: wsm_rtlboot_wide_callbacks_selftest.pas ../../kernel/src/wsm.rtlboot.pas ../../kernel/src/wsm.kheap.pas
+	mkdir -p ../../build/fpc/kistochka-test
+	$(FPC) $(FPCFLAGS) -Fu../../kernel/src -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -ow wsm_rtlboot_wide_callbacks_selftest.pas
+	../../build/fpc/kistochka-test/wsm
+
+kistochka-selftest: kistochka/kistochka.lpr kistochka/tests/source_buffer_lifetime.sh $(wildcard kistochka/*.pas kistochka/*.inc kistochka/compat/*.pas) wsm-rtlboot-wide-callbacks-selftest
 	mkdir -p ../../build/fpc/kistochka-test
 	sh kistochka/tests/grammar-diagrams.sh
 	sh kistochka/tests/ast_names.sh
