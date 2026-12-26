@@ -310,7 +310,7 @@ end;
 procedure WsmKernelKomoraProbe;
 var
   Generation, Rings: QWord;
-  Error: Integer;
+  Error: LongInt;
 begin
   if not Dev.Ready then
   begin

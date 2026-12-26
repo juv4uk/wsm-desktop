@@ -323,9 +323,9 @@ end;
 function PutIdent(var Mo: TModel; const Model: string; Sectors: QWord; W83, W106, W117: Word;
   Word0: Word): Boolean;
 var
-  I: Integer;
+  I: LongInt;
   Ch1, Ch2: Byte;
-  procedure SetW(N: Integer; V: Word);
+  procedure SetW(N: LongInt; V: Word);
   begin
     Mo.Ident[N * 2] := Byte(V and $FF);
     Mo.Ident[N * 2 + 1] := Byte(V shr 8);
@@ -357,7 +357,7 @@ end;
 
 procedure InitModel(var Mo: TModel; Phys: QWord; Sectors: QWord);
 var
-  I: Integer;
+  I: LongInt;
 begin
   FillChar(Mo, SizeOf(Mo), 0);
   Mo.Cap := LongWord($80000000) or (31 shl 8) or 5;    { S64A, NCS=32, NP=6 }

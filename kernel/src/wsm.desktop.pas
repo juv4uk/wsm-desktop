@@ -99,7 +99,7 @@ end;
 procedure SaveSettingsIfChanged;
 var
   Text: AnsiString;
-  Error: Integer;
+  Error: LongInt;
 begin
   { Непідтверджений екран не зберігається: інакше чорний екран переживе перезапуск. }
   if ScreenConfirmActive or (not WsmKernelKomoraStateWritable) then
@@ -187,7 +187,7 @@ end;
 { Файли користувача: пакет wsm.home, плоска тека, лише читання. }
 type
   TDirList = record
-    Count: Integer;
+    Count: LongInt;
     Items: array[0..63] of TKmDirEntry;
   end;
   PDirList = ^TDirList;
@@ -212,7 +212,7 @@ end;
 
 function Scan: Boolean;
 var
-  Rc: Integer;
+  Rc: LongInt;
 begin
   Found.Count := 0;
   Rc := WsmKernelKomoraHomeEach(@Collect, @Found);
@@ -222,7 +222,7 @@ end;
 
 function EntryName(const E: TKmDirEntry): string;
 var
-  I: Integer;
+  I: LongInt;
 begin
   SetLength(Result, E.NameLen);
   for I := 1 to E.NameLen do
@@ -233,7 +233,7 @@ end;
   'а\б', а сама тека - записом 'а\' без вмісту. }
 function StoredName(const P: string): AnsiString;
 var
-  I: Integer;
+  I: LongInt;
 begin
   Result := System.Copy(P, 2, Length(P));        { без початкової '/' }
   for I := 1 to Length(Result) do
@@ -242,9 +242,9 @@ begin
 end;
 
 { '/ім'я' -> запис у Found; False, якщо такого файла нема. }
-function Find(const P: string; out Index: Integer): Boolean;
+function Find(const P: string; out Index: LongInt): Boolean;
 var
-  I: Integer;
+  I: LongInt;
 begin
   Index := -1;
   if (Length(P) < 2) or (P[1] <> '/') or (not Scan) then
@@ -260,7 +260,7 @@ end;
 
 function ReadHomeFile(const P: string; Max: LongInt; out Text: string): string;
 var
-  I: Integer;
+  I: LongInt;
   Got: QWord;
 begin
   Text := '';
@@ -305,7 +305,7 @@ var
   Path, Err: string;
   Text, Name: AnsiString;
   B: PEditBuf;
-  I, Status: Integer;
+  I, Status: LongInt;
 begin
   if not EditorTakeIORequest(Kind, Path) then
     Exit;
@@ -352,7 +352,7 @@ end;
 { Перша вільна назва для нового файла. }
 function HomeNewPath: string;
 var
-  N, I: Integer;
+  N, I: LongInt;
   Num: string[11];
 begin
   Result := '/записка.txt';
@@ -383,7 +383,7 @@ end;
 { Прочитати запис з іменем Name й записати його копію під іменем NewName. }
 function CopyEntry(const Name, NewName: AnsiString): Boolean;
 var
-  I: Integer;
+  I: LongInt;
   Got: QWord;
   Len: LongWord;
 begin
@@ -415,7 +415,7 @@ end;
 { Видаляється файл або порожня тека (порожність перевіряє Командер). }
 function HomeRemove(const P: string): Boolean;
 var
-  Index: Integer;
+  Index: LongInt;
   Name: AnsiString;
 begin
   Name := StoredName(P);
@@ -435,7 +435,7 @@ function HomeMove(const Src, Dst: string): Boolean;
 var
   Old: array[0..63] of AnsiString;
   From, Dest: AnsiString;
-  I, N: Integer;
+  I, N: LongInt;
   Ok: Boolean;
 begin
   From := StoredName(Src);
@@ -461,7 +461,7 @@ end;
 { Запис зі сховища - у дерево Командера разом з усіма теками на шляху. }
 procedure AddStored(Fs: TMemFs; const Name: AnsiString; Size: Int64);
 var
-  I: Integer;
+  I: LongInt;
   Path: AnsiString;
 begin
   Path := '/' + Name;
@@ -483,7 +483,7 @@ const
     'Він лежить у «Коморі» й переживає перезапуск.'#10;
 var
   Fs: TMemFs;
-  I: Integer;
+  I: LongInt;
   Size: Int64;
 begin
   if not WsmKernelKomoraStateWritable then
