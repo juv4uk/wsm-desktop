@@ -34,14 +34,18 @@ tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT HUP INT TERM
 
 if [ -n "${FPC_MODE_RATCHET_INVENTORY:-}" ]; then
-  cat "$FPC_MODE_RATCHET_INVENTORY"
+  cat "$FPC_MODE_RATCHET_INVENTORY" > "$tmp/inventory.tsv"
 else
-  sh scripts/fpc-mode-inventory.sh
-fi | while IFS="$(printf '\t')" read -r file_path file_type file_kind mode_name area; do
+  sh scripts/fpc-mode-inventory.sh > "$tmp/inventory.tsv"
+fi
+
+: > "$tmp/now.unsorted"
+while IFS="$(printf '\t')" read -r file_path file_type file_kind mode_name area; do
   if [ "$mode_name" = "objfpc" ]; then
-    printf '%s\n' "$file_path"
+    printf '%s\n' "$file_path" >> "$tmp/now.unsorted"
   fi
-done | sort -u > "$tmp/now"
+done < "$tmp/inventory.tsv"
+sort -u "$tmp/now.unsorted" > "$tmp/now"
 
 sed -e 's/#.*//' -e 's/[[:space:]]*$//' "$base" | grep -v '^$' | sort -u > "$tmp/base"
 
