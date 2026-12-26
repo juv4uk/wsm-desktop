@@ -4279,7 +4279,8 @@ begin
   { Конкатенація ShortString як аргумент `const ShortString`: FPC передає
     адресу блока-результату, а не місце. EmitStringOperandAddress кладе цю
     адресу в rax. Межа формального типу тут не ріже: у режимі H- (без
-    `{$H+}`) FPC 3.2.2 передає такий тимчасовий ShortString цілком - перевірено
+    директиви довгих рядків) FPC 3.2.2 передає такий тимчасовий ShortString
+    цілком - перевірено
     `Narrow(NamePrefix + ' long tail')` для `const Name: string[10]` дає
     довжину 15, а не 10; ріже лише AnsiString-значення (гілка вище). Без
     цієї гілки `WsmDiskAdd(NamePrefix + ' порт ' + WsmHwDecName(Port), ...)`
