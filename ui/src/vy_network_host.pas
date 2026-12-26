@@ -24,7 +24,7 @@ var
 begin
   Snapshot := Default(TNetworkSnapshot);
   ErrorText := '';
-  NetRead(Source);
+  NetRead(Source, NetSysDir, NetFibFile);
   if (Source.Count < 0) or (Source.Count > NetworkInterfacesMax) or
      (Source.AddrCount < 0) or (Source.AddrCount > NetworkInterfacesMax) then
   begin
