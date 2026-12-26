@@ -10871,8 +10871,9 @@ end;
 
 { Елемент сталої `array[..] of TRec`: запис-стала з названими полями.
   Кожне ім'я мусить бути полем запису, кожне значення - сталою, яку можна
-  покласти в поле. Пропущене поле - нуль: сховище сталої лежить у нульованій
-  глобальній області, і FPC решту полів тоже залишає нулями. }
+  покласти в поле. Пропущені поля в кінці лишаються нулями: сховище сталої
+  лежить у нульованій глобальній області, і FPC хвіст тоже залишає нулями.
+  Поля мусять іти суміжним префіксом у порядку оголошення. }
 function IsRecordConstElement(Node: TAstNodeId; ElemDesc: LongInt): Boolean;
 var
   Field: TAstNodeId;
@@ -10893,10 +10894,15 @@ begin
     FieldIndex := RecordFieldOf(ElemDesc, Tree^.Nodes[Field].FirstChild);
     if FieldIndex < 0 then
       Exit;
-    { FPC вимагає полів у порядку оголошення: `(L: 1; Code: 10)` дає
-      «Some fields coming before "L" were not initialized». Тримаємо ту саму
-      межу, а не ширшу: інакше Кісточка приймала б те, що FPC відкидає. }
-    if FieldIndex <= LastField then
+    { FPC вимагає полів у порядку оголошення й без дірок усередині:
+      `(L: 1; Code: 10)` дає «Some fields coming before "L" were not
+      initialized», а `(Code: 1; W: 5)` для запису Code,L,R,W - «Some fields
+      coming before "W" were not initialized». Тому потрібен рівно
+      суміжний префікс: індекс мусить бути рівно наступним за попереднім
+      (з LastField = -1 перше поле - рівно нульове). Перевірка `<=`
+      пропускала дірку в середині й приймала те, що FPC відкидає
+      (знайшло незалежне другочитання). }
+    if FieldIndex <> LastField + 1 then
       Exit;
     LastField := FieldIndex;
     if ScalarOf(Fields[FieldIndex].Desc) = ttNone then
