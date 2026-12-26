@@ -528,13 +528,12 @@ kistochka-kernel-ratchet: kistochka/kistochka.lpr kistochka/kistochka_kernel_rep
 	sh kistochka/tests/kernel_coverage_ratchet_selftest.sh
 
 wsm-rtlboot-wide-callbacks-selftest: wsm_rtlboot_wide_callbacks_selftest.pas tests/rtlboot-wide-callbacks/heapmgr.pas ../../kernel/src/wsm.rtlboot.pas ../../kernel/src/wsm.kheap.pas
-	@version=$($(FPC) -iV); \
-	if [ "$version" != "3.3.1" ]; then \
-	  echo "SKIP: RTL wide-callback self-test needs the pinned FPC 3.3.1 target ABI (found $version)"; \
-	  exit 0; \
-	fi; \
-	mkdir -p ../../build/fpc/kistochka-test; \
-	$(FPC) $(FPCFLAGS) -Futests/rtlboot-wide-callbacks -Fu../../kernel/src -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -owide-callbacks wsm_rtlboot_wide_callbacks_selftest.pas; \
+	@test "$(shell $(FPC) -iV)" = "3.3.1" || { \
+	  echo "ERROR: RTL wide-callback self-test requires pinned FPC 3.3.1 (found $(shell $(FPC) -iV))" >&2; \
+	  exit 1; \
+	}
+	mkdir -p ../../build/fpc/kistochka-test
+	$(FPC) $(FPCFLAGS) -Futests/rtlboot-wide-callbacks -Fu../../kernel/src -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -owide-callbacks wsm_rtlboot_wide_callbacks_selftest.pas
 	../../build/fpc/kistochka-test/wide-callbacks
 
 kistochka-selftest: kistochka/kistochka.lpr kistochka/tests/source_buffer_lifetime.sh $(wildcard kistochka/*.pas kistochka/*.inc kistochka/compat/*.pas)
