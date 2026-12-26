@@ -3,7 +3,7 @@
 { Вус, ніс і око кота меню-зірки. Лише малюнок: стану меню не знають. }
 unit vy_star_art;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
