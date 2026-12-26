@@ -5903,13 +5903,35 @@ begin
     IsShortStringValue(Node);
 end;
 
-{ Чи дає `+` у режимі H+ AnsiString: хоч один операнд AnsiString або обидва
-  Char; пари ShortString+Char і ShortString+ShortString лишаються ShortString. }
+{ Справжнє значення AnsiString: опис >= 0 і IsAnsiDesc. Літерал (-2) сюди не
+  входить: у режимі без H+ його тип - ShortString, і саме тому пари
+  ShortString+ShortString там лишаються ShortString. }
+function IsAnsiStringValue(Node: TAstNodeId): Boolean;
+var
+  D: LongInt;
+begin
+  D := AnsiOperandDesc(Node);
+  IsAnsiStringValue := (D >= 0) and IsAnsiDesc(D);
+end;
+
+{ Чи дає `+` AnsiString. У режимі H+ - хоч один операнд AnsiString (літерал
+  там теж AnsiString) або обидва Char; пари ShortString+Char і
+  ShortString+ShortString лишаються ShortString.
+
+  У режимі без H+ (як у wsm.vmx.pas з {$mode objfpc}) FPC 3.2.2 дає
+  AnsiString лише тоді, коли хоч один операнд - справжнє значення AnsiString
+  (змінна, параметр, поле, результат функції, AnsiString(P)); літерал і Char
+  там ShortString, тож `'a' + 'b'` і `C + C` лишаються ShortString. Правило
+  звірено з FPC через перевантаження const ShortString/AnsiString. }
 function IsAnsiConcatPair(Left, Right: TAstNodeId): Boolean;
 begin
-  IsAnsiConcatPair := IsAnsiConcatOperand(Left) and IsAnsiConcatOperand(Right) and
-    (IsAnsiOperand(Left) or IsAnsiOperand(Right) or
-     (IsCharOperandNode(Left) and IsCharOperandNode(Right)));
+  if not (IsAnsiConcatOperand(Left) and IsAnsiConcatOperand(Right)) then
+    Exit(False);
+  if ModuleLongStrings then
+    IsAnsiConcatPair := IsAnsiOperand(Left) or IsAnsiOperand(Right) or
+      (IsCharOperandNode(Left) and IsCharOperandNode(Right))
+  else
+    IsAnsiConcatPair := IsAnsiStringValue(Left) or IsAnsiStringValue(Right);
 end;
 
 { Опис операнда без емісії коду: -2 - рядковий літерал, >= 0 - дескриптор
@@ -5949,11 +5971,11 @@ begin
   if (Tree^.Nodes[Node].Kind = akStringLiteral) or
      (Tree^.Nodes[Node].Kind = akCharacterLiteral) then
     Exit(-2);
-  { Конкатенація в режимі H+ - теж значення AnsiString: інакше `S + T = U`
+  { Конкатенація з AnsiString - теж значення AnsiString: інакше `S + T = U`
     і три доданки не потрапляли б у рядковий шлях. Пари, що в FPC дають
-    ShortString (ShortString+Char, ShortString+ShortString), лишаються поза
-    цим шляхом. }
-  if ModuleLongStrings and (Tree^.Nodes[Node].Kind = akBinaryExpression) and
+    ShortString (ShortString+Char, ShortString+ShortString, а в H- ще й
+    літерал+літерал), лишаються поза цим шляхом. }
+  if (Tree^.Nodes[Node].Kind = akBinaryExpression) and
      (Tree^.Nodes[Node].OperatorCode = Ord(tkPlus)) and
      IsAnsiConcatPair(Tree^.Nodes[Node].FirstChild,
        Tree^.Nodes[Node].LastChild) then
@@ -6409,18 +6431,17 @@ begin
     Exit;
   end;
 
-  { Конкатенація AnsiString у режимі довгих рядків (H+): `Char + Char`,
-    `S + ':'`, `S + T`, `S + ShortString-значення`. Без неї
-    `Hex2 := HexNibble(..) + HexNibble(..)` у `kernel/wsm_block_info.pas`
-    відмовляв ceTypeMismatch на присвоєнні ShortString у AnsiString, а
-    `DecByte` і `Bdf` - на трьох доданках.
+  { Конкатенація AnsiString: `Char + Char` (у H+), `S + ':'`, `S + T`,
+    `S + ShortString-значення`. Без неї `Hex2 := HexNibble(..) + ...` у
+    `kernel/wsm_block_info.pas` відмовляв ceTypeMismatch на присвоєнні
+    ShortString у AnsiString, а `DecByte` і `Bdf` - на трьох доданках.
 
     FPC у H+ дає AnsiString, коли хоч один операнд AnsiString (літерал,
-    змінна), або коли обидва - Char. Пари ShortString + Char і
-    ShortString + ShortString лишаються ShortString, тож їх сюди не беремо:
-    умова нижче - саме ця межа, а не "будь-яка пара рядкових". }
-  if (Op = Ord(tkPlus)) and ModuleLongStrings and
-     IsAnsiConcatPair(Left, Right) then
+    змінна), або коли обидва - Char. У режимі без H+ (wsm.vmx.pas,
+    {$mode objfpc}) - лише коли хоч один операнд справжнє AnsiString:
+    `Line := 'VMX: відмова, крок ' + Step` там AnsiString, а `'a' + 'b'`
+    лишається ShortString. Межу тримає IsAnsiConcatPair. }
+  if (Op = Ord(tkPlus)) and IsAnsiConcatPair(Left, Right) then
   begin
     EmitAnsiConcat(Node);
     if Failure = ceNone then
