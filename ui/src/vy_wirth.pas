@@ -19,7 +19,7 @@
 }
 unit vy_wirth;
 
-{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 
 interface
 

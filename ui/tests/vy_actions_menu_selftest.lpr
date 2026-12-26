@@ -3,7 +3,7 @@
   порядок пунктів і перенесення стану. Без кадру - усе чистими
   функціями над реєстром. }
 program vy_actions_menu_selftest;
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 uses {$IFDEF UNIX}cwstring,{$ENDIF} SysUtils, vy_actions, vy_actions_menu;
 var Fails, Checks: LongInt;
 

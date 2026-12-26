@@ -32,7 +32,7 @@
 }
 unit vy_exact;
 
-{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
 
 interface
 

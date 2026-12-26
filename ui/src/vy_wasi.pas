@@ -19,7 +19,7 @@
 
   Без SysUtils і винятків, як і vy_wasm.
 }
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 {$Q-}{$R-}
 unit vy_wasi;
 
