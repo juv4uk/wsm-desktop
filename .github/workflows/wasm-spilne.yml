@@ -3,6 +3,7 @@ name: WASM shared samples
 
 # Той самий модуль мусить давати ті самі байти й код на vy_wasm і на wasmtime.
 # Сусідні сховища взяті за точним комітом; новий зразок потрапляє сюди зміною піна.
+# Зразки беруться з усіх трьох сховищ-виробників: sens, cml, wsm-lazarus.
 
 on:
   pull_request:
@@ -66,4 +67,5 @@ jobs:
             build/checker/wasi-check-imports eco/contract/wasi-profile.json \
             build/fpc/wsm_wasi_run build/wasmtime-v52.0.1-x86_64-linux/wasmtime \
             eco/sens/mccarthy-core/tests/wasm \
-            eco/cml/tests/fixtures/wasi
+            eco/cml/tests/fixtures/wasi \
+            eco/wsm-lazarus/wasi/samples
