@@ -14,7 +14,7 @@
 }
 unit bazar_narinfo_render;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -146,9 +146,41 @@ function NarInfoRender(const StorePath, Url, Compression,
   FileSha256Hex, NarSha256Hex: string; FileSize, NarSize: QWord;
   const References: array of string): string;
 var
-  I: LongInt;
+  Ok: Boolean;
   Refs, FileNix32, NarNix32: string;
   RefList: TStringList;
+
+  { Збірка References винесена в CollectRefs: доти вона лежала в try..finally,
+    який звільняв RefList на кожному виході. У FPC mode винятків немає
+    (#3417), тож RefList звільняється після виклику, а False дає той самий
+    вихід із порожнім Result. }
+  function CollectRefs: Boolean;
+  var
+    I: LongInt;
+  begin
+    Result := False;
+    RefList.CaseSensitive := True;
+    for I := 0 to High(References) do
+    begin
+      if not IsStoreBasename(References[I]) then
+        Exit;
+      if RefList.IndexOf(References[I]) >= 0 then
+        Exit;
+      RefList.Add(References[I]);
+    end;
+
+    { References are a set. Sort for deterministic output. }
+    RefList.Sort;
+    Refs := '';
+    for I := 0 to RefList.Count - 1 do
+    begin
+      if I > 0 then
+        Refs := Refs + ' ';
+      Refs := Refs + RefList[I];
+    end;
+    Result := True;
+  end;
+
 begin
   Result := '';
   if not IsStorePath(StorePath) then
@@ -171,29 +203,10 @@ begin
     Exit;
 
   RefList := TStringList.Create;
-  try
-    RefList.CaseSensitive := True;
-    for I := 0 to High(References) do
-    begin
-      if not IsStoreBasename(References[I]) then
-        Exit;
-      if RefList.IndexOf(References[I]) >= 0 then
-        Exit;
-      RefList.Add(References[I]);
-    end;
-
-    { References are a set. Sort for deterministic output. }
-    RefList.Sort;
-    Refs := '';
-    for I := 0 to RefList.Count - 1 do
-    begin
-      if I > 0 then
-        Refs := Refs + ' ';
-      Refs := Refs + RefList[I];
-    end;
-  finally
-    RefList.Free;
-  end;
+  Ok := CollectRefs;
+  RefList.Free;
+  if not Ok then
+    Exit;
 
   { Keep the signed fields first. A future signer inserts Signature here,
     before transport metadata, matching the Guix narinfo layout. }

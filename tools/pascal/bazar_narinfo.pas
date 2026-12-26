@@ -5,7 +5,7 @@
   Перевіряються NarHash (SHA-256 у Nix/Guix base32) та NarSize.
   Цей модуль не завантажує metadata і не автентифікує Signature.
 }
-{$mode objfpc}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
 unit bazar_narinfo;
 
 interface
@@ -32,7 +32,7 @@ const
   Nix32Alphabet = '0123456789abcdfghijklmnpqrsvwxyz';
   NarInfoMaxBytes = 1024 * 1024;
 
-function HexNibble(C: Char): Integer;
+function HexNibble(C: Char): LongInt;
 begin
   case C of
     '0'..'9': Result := Ord(C) - Ord('0');
@@ -46,7 +46,7 @@ end;
 function NarInfoHashNixBase32(const Sha256Hex: string): string;
 var
   Bytes: array[0..31] of Byte;
-  I, N, BitPos, BytePos, Shift, Digit, HiNibble, LoNibble: Integer;
+  I, N, BitPos, BytePos, Shift, Digit, HiNibble, LoNibble: LongInt;
 begin
   Result := '';
   if Length(Sha256Hex) <> 64 then
@@ -75,7 +75,7 @@ end;
 
 function ParseNarSize(const S: string; out Value: QWord): Boolean;
 var
-  I, Digit: Integer;
+  I, Digit: LongInt;
 begin
   Result := False;
   Value := 0;
@@ -253,27 +253,19 @@ begin
     ErrorText := 'narinfo не знайдено або це не звичайний файл: ' + NarInfoPath;
     Exit;
   end;
-  try
-    F := TFileStream.Create(NarInfoPath, fmOpenRead or fmShareDenyWrite);
-    try
-      if (F.Size <= 0) or (F.Size > NarInfoMaxBytes) then
-      begin
-        ErrorText := 'розмір narinfo має бути в межах 1..1 MiB';
-        Exit;
-      end;
-      SetLength(Text, F.Size);
-      if F.Size > 0 then
-        F.ReadBuffer(Text[1], F.Size);
-    finally
-      F.Free;
-    end;
-  except
-    on E: Exception do
-    begin
-      ErrorText := 'не вдалося прочитати narinfo: ' + E.Message;
-      Exit;
-    end;
+  { У FPC mode немає try..except..finally (#3417): потік звільняється на
+    кожному шляху явно, а наявність звичайного файла вже перевірено вище. }
+  F := TFileStream.Create(NarInfoPath, fmOpenRead or fmShareDenyWrite);
+  if (F.Size <= 0) or (F.Size > NarInfoMaxBytes) then
+  begin
+    ErrorText := 'розмір narinfo має бути в межах 1..1 MiB';
+    F.Free;
+    Exit;
   end;
+  SetLength(Text, F.Size);
+  if F.Size > 0 then
+    F.ReadBuffer(Text[1], F.Size);
+  F.Free;
   Result := NarInfoMatches(Text, ArchiveSha256Hex, ArchiveSize, ErrorText);
 end;
 

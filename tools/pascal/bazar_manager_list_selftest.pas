@@ -2,7 +2,7 @@
 { Регресійний тест інвентаря: лише каталоги з канонічним ID є пакетами. }
 program bazar_manager_list_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, bazar_manager, cwstring, wsm_utf8_locale;
@@ -15,8 +15,12 @@ var
 
 procedure Check(Condition: Boolean; const Name: string);
 begin
+  { У FPC mode немає raise (#3417): відмова це той самий FAIL і код 1. }
   if not Condition then
-    raise Exception.Create('FAIL: ' + Name);
+  begin
+    WriteLn('FAIL: ', Name);
+    Halt(1);
+  end;
   Inc(Passed);
   WriteLn('PASS: ', Name);
 end;
@@ -33,7 +37,9 @@ begin
     if CreateDir(Candidate) then
       Exit(Candidate);
   end;
-  raise Exception.Create('cannot create Bazar inventory selftest directory');
+  WriteLn(StdErr, 'FAIL: cannot create Bazar inventory selftest directory');
+  Halt(2);
+  MakeTempRoot := '';
 end;
 
 begin
@@ -42,7 +48,8 @@ begin
   ValidDir := IncludeTrailingPathDelimiter(Root) + 'demo-1.0-0123456';
   InvalidDir := IncludeTrailingPathDelimiter(Root) + 'notes';
   HiddenDir := IncludeTrailingPathDelimiter(Root) + '.staging-demo';
-  try
+  { У FPC mode немає try..finally (#3417): прибирання в кінці тіла. }
+  begin
     Check(CreateDir(ValidDir), 'create a canonical package directory');
     Check(CreateDir(InvalidDir), 'create an unrelated directory');
     Check(CreateDir(HiddenDir), 'create a hidden staging directory');
@@ -57,11 +64,10 @@ begin
       'arbitrary and hidden directories are excluded from installed packages');
     Check((Length(Items) = 1) and (Items[0].Id = 'demo-1.0-0123456'),
       'only the canonical package ID is returned');
-  finally
-    RemoveDir(ValidDir);
-    RemoveDir(InvalidDir);
-    RemoveDir(HiddenDir);
-    RemoveDir(Root);
   end;
+  RemoveDir(ValidDir);
+  RemoveDir(InvalidDir);
+  RemoveDir(HiddenDir);
+  RemoveDir(Root);
   WriteLn('OK: ', Passed, ' Bazar inventory checks');
 end.

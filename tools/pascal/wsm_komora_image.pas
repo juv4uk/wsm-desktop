@@ -7,7 +7,7 @@
   перевіряється так само, як там (пристрої відхиляються). Таблицю GPT не змінює, і це
   перевіряється після запису.
 }
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 unit wsm_komora_image;
 
 interface
@@ -31,7 +31,7 @@ function KomoraPopulate(const ImagePath, Seed: string; const Pkgs: TKwPackages;
   out Place: TKomoraPlace; out Err: string): Boolean;
 var
   Summary: TGptSummary;
-  I, DataIndex: Integer;
+  I, DataIndex: LongInt;
   F: TFileStream;
   Sectors: QWord;
 begin
@@ -64,26 +64,19 @@ begin
   Place.Base := Int64(Summary.Entries[DataIndex].FirstLba) * 512;
   Sectors := Summary.Entries[DataIndex].LastLba - Summary.Entries[DataIndex].FirstLba + 1;
   Place.Blocks := (Sectors * 512) div 4096;
-  try
-    F := TFileStream.Create(ImagePath, fmOpenReadWrite or fmShareDenyWrite);
-    try
-      if not KomoraFormat(F, Place.Base, Place.Blocks, Seed, Pkgs, Err) then
-        Exit;
-      if not KomoraVerify(F, Place.Base, Place.Blocks, Pkgs, Place.Generation, Err) then
-      begin
-        Err := 'щойно записана "Комора" не пройшла перевірку: ' + Err;
-        Exit;
-      end;
-    finally
-      F.Free;
-    end;
-  except
-    on E: Exception do
-    begin
-      Err := 'Комора: ' + E.Message;
-      Exit;
-    end;
+  F := TFileStream.Create(ImagePath, fmOpenReadWrite or fmShareDenyWrite);
+  if not KomoraFormat(F, Place.Base, Place.Blocks, Seed, Pkgs, Err) then
+  begin
+    F.Free;
+    Exit;
   end;
+  if not KomoraVerify(F, Place.Base, Place.Blocks, Pkgs, Place.Generation, Err) then
+  begin
+    Err := 'щойно записана "Комора" не пройшла перевірку: ' + Err;
+    F.Free;
+    Exit;
+  end;
+  F.Free;
   if not GptVerifyImage(ImagePath, Summary, Err) then
   begin
     Err := 'GPT пошкоджено після запису "Комори": ' + Err;

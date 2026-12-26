@@ -9,7 +9,7 @@
   Маніфест зберігає точні ID пакетів і відповідні narinfo. Він не встановлює
   довіру до підписанта: походження й перевірка NAR лишаються обов'язком Bazar.
 }
-{$mode objfpc}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
 unit bazar_manifest;
 
 interface
@@ -57,7 +57,7 @@ const
 
 procedure ClearManifest(out Manifest: TBazarManifest);
 var
-  I: Integer;
+  I: LongInt;
 begin
   Manifest.Generation := 0;
   Manifest.Previous := '';
@@ -69,9 +69,9 @@ begin
   end;
 end;
 
-function ByteCompare(const A, B: string): Integer;
+function ByteCompare(const A, B: string): LongInt;
 var
-  I, N: Integer;
+  I, N: LongInt;
 begin
   N := Length(A);
   if Length(B) < N then
@@ -95,7 +95,7 @@ end;
 function ParseDecimal(const S: string; MaxValue: Int64;
   out Value: Int64): Boolean;
 var
-  I, Digit: Integer;
+  I, Digit: LongInt;
 begin
   Result := False;
   Value := 0;
@@ -117,7 +117,7 @@ end;
 
 function IsSha256Hex(const S: string): Boolean;
 var
-  I: Integer;
+  I: LongInt;
 begin
   Result := Length(S) = 64;
   if not Result then
@@ -139,7 +139,7 @@ end;
 
 function ValidNarInfoName(const Name: string): Boolean;
 var
-  I: Integer;
+  I: LongInt;
 begin
   Result := (Length(Name) = 40) and (Copy(Name, 33, 8) = '.narinfo');
   if not Result then
@@ -151,7 +151,7 @@ end;
 
 procedure SortPackages(var Manifest: TBazarManifest);
 var
-  I, J: Integer;
+  I, J: LongInt;
   Temp: TBazarManifestPackage;
 begin
   for I := 1 to Manifest.PackageCount - 1 do
@@ -171,7 +171,7 @@ end;
 function ValidatePackageOrder(const Manifest: TBazarManifest;
   out ErrorText: string): Boolean;
 var
-  I, J: Integer;
+  I, J: LongInt;
 begin
   Result := False;
   ErrorText := '';
@@ -219,7 +219,7 @@ function BazarManifestFromIndex(const IndexText: string; Generation: Int64;
 var
   StartAt, LineEnd, Separator, LineNo, I, J, CacheCount: SizeInt;
   Line, Id, InfoName: string;
-  Ch: Integer;
+  Ch: LongInt;
   SelectedFound: array[0..BazarManifestPackageMax - 1] of Boolean;
   SeenIds, SeenNarInfo: array of string;
 begin
@@ -393,7 +393,7 @@ end;
 function BazarManifestRender(const Manifest: TBazarManifest;
   out Text, ErrorText: string): Boolean;
 var
-  I: Integer;
+  I: LongInt;
 begin
   Text := '';
   ErrorText := '';
@@ -424,24 +424,20 @@ function BazarManifestParse(const Text: string; out Manifest: TBazarManifest;
   out ErrorText: string): Boolean;
 var
   SeenKeys: TStringList;
-  SeenPackages: array[1..BazarManifestPackageMax] of Boolean;
-  StartAt, LineEnd, EqPos, LineNo, I, N: SizeInt;
-  Line, Key, Value, Rest, Canonical, RenderError: string;
-  GenerationValue, CountValue, IndexValue: Int64;
-  HaveGeneration, HavePrevious, HaveCount, First: Boolean;
-begin
-  ClearManifest(Manifest);
-  ErrorText := '';
-  Result := False;
-  if (Text = '') or (Length(Text) > ManifestMaxBytes) then
-  begin
-    ErrorText := 'маніфест має бути непорожнім і не більшим за 1 MiB';
-    Exit;
-  end;
 
-  FillChar(SeenPackages, SizeOf(SeenPackages), 0);
-  SeenKeys := TStringList.Create;
-  try
+  { Тіло винесено в Body: доти воно лежало в try..finally, який звільняв
+    SeenKeys на кожному виході. У FPC mode винятків немає (#3417), тож те
+    саме робить Free після виклику. }
+  function Body: Boolean;
+  var
+    SeenPackages: array[1..BazarManifestPackageMax] of Boolean;
+    StartAt, LineEnd, EqPos, LineNo, I, N: SizeInt;
+    Line, Key, Value, Rest, Canonical, RenderError: string;
+    GenerationValue, CountValue, IndexValue: Int64;
+    HaveGeneration, HavePrevious, HaveCount, First: Boolean;
+  begin
+    Result := False;
+    FillChar(SeenPackages, SizeOf(SeenPackages), 0);
     SeenKeys.CaseSensitive := True;
     First := True;
     HaveGeneration := False;
@@ -641,9 +637,21 @@ begin
       Exit;
     end;
     Result := True;
-  finally
-    SeenKeys.Free;
   end;
+
+begin
+  ClearManifest(Manifest);
+  ErrorText := '';
+  Result := False;
+  if (Text = '') or (Length(Text) > ManifestMaxBytes) then
+  begin
+    ErrorText := 'маніфест має бути непорожнім і не більшим за 1 MiB';
+    Exit;
+  end;
+
+  SeenKeys := TStringList.Create;
+  Result := Body;
+  SeenKeys.Free;
 end;
 
 end.

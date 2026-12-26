@@ -12,7 +12,7 @@
   `IsHexLen` - ще й точна довжина. }
 unit bazar_hex;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -30,7 +30,7 @@ function IsHexLower(const S: string): Boolean;
 { Те саме, але приймає обидва регістри. }
 function IsHexAny(const S: string): Boolean;
 { Непорожній шістнадцятковий текст рівно з Len символів. }
-function IsHexLen(const S: string; Len: Integer; AllowUpper: Boolean): Boolean;
+function IsHexLen(const S: string; Len: LongInt; AllowUpper: Boolean): Boolean;
 { Один символ - шістнадцяткова цифра. }
 function IsHexDigit(C: Char; AllowUpper: Boolean): Boolean;
 
@@ -46,7 +46,7 @@ end;
 
 function IsHexLower(const S: string): Boolean;
 var
-  I: Integer;
+  I: LongInt;
 begin
   Result := S <> '';
   if not Result then
@@ -58,7 +58,7 @@ end;
 
 function IsHexAny(const S: string): Boolean;
 var
-  I: Integer;
+  I: LongInt;
 begin
   Result := S <> '';
   if not Result then
@@ -68,9 +68,9 @@ begin
       Exit(False);
 end;
 
-function IsHexLen(const S: string; Len: Integer; AllowUpper: Boolean): Boolean;
+function IsHexLen(const S: string; Len: LongInt; AllowUpper: Boolean): Boolean;
 var
-  I: Integer;
+  I: LongInt;
 begin
   Result := Length(S) = Len;
   if not Result then

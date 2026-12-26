@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 program latunka_selftest;
 
-{$mode objfpc}{$H+}
+{$mode fpc}{$H+}
 {$codepage utf8}
 
 uses
