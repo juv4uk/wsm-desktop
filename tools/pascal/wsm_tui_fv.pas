@@ -17,7 +17,7 @@
 }
 program wsm_tui_fv;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$modeswitch out}{$modeswitch exceptions}{$H+}{$CODEPAGE UTF8}
 {$ifdef unix}{$define fv_unicode}{$endif}
 
 uses
@@ -49,12 +49,12 @@ type
   TWsmView = object(TView)
     Candidates: TCandidateArray;
     Stage: TStage;
-    Selected: Integer;
+    Selected: LongInt;
     Firmware: UnicodeString;
     Typed: UnicodeString;
     PlanText: UnicodeString;
     PlanLines: TUnicodeLines;
-    PlanOffset: Integer;
+    PlanOffset: LongInt;
     Status: UnicodeString;
     constructor Init(var Bounds: TRect);
     procedure Draw; virtual;
@@ -76,7 +76,7 @@ type
 
 procedure AddLine(var Lines: TUnicodeLines; const Text: UnicodeString);
 var
-  N: Integer;
+  N: LongInt;
 begin
   N := Length(Lines);
   SetLength(Lines, N + 1);
@@ -107,7 +107,7 @@ begin
   Value := '';
   if not FileExists(Path) then
     Exit;
-  AssignFile(F, Path);
+  Assign(F, Path);
   {$I-}
   Reset(F);
   if IOResult <> 0 then
@@ -118,7 +118,7 @@ begin
     Value := Trim(Line);
     Result := True;
   end;
-  CloseFile(F);
+  Close(F);
   {$I+}
 end;
 
@@ -127,7 +127,7 @@ const
   Prefixes: array[0..5] of string =
     ('loop', 'ram', 'zram', 'sr', 'dm-', 'md');
 var
-  I: Integer;
+  I: LongInt;
 begin
   Result := False;
   for I := Low(Prefixes) to High(Prefixes) do
@@ -140,7 +140,7 @@ var
   Info: TSearchRec;
   Entry, SectorsText, RemovableText: string;
   Sectors: Int64;
-  N, I, J: Integer;
+  N, I, J: LongInt;
   Tmp: TCandidate;
 begin
   Result := nil;
@@ -190,11 +190,11 @@ begin
 end;
 
 function RunPartition(const Disk: TCandidate; const Mode: UnicodeString;
-                      out Text: UnicodeString; out Code: Integer): Boolean;
+                      out Text: UnicodeString; out Code: LongInt): Boolean;
 var
   Proc: TProcess;
   Raw: AnsiString;
-  Count: Integer;
+  Count: LongInt;
   Ch: Char;
 begin
   Result := False;
@@ -284,7 +284,7 @@ end;
 
 procedure TWsmView.AddPlanLines;
 var
-  I, First, Last: Integer;
+  I, First, Last: LongInt;
   S: UnicodeString;
 begin
   SetLength(PlanLines, 0);
@@ -319,7 +319,7 @@ end;
 
 procedure TWsmView.MakePlan;
 var
-  Code: Integer;
+  Code: LongInt;
 begin
   if Selected < 0 then
     Exit;
@@ -341,7 +341,7 @@ var
   B: TDrawBuffer;
   Lines: TUnicodeLines;
   Title: UnicodeString;
-  Y, I: Integer;
+  Y, I: LongInt;
   Color: Byte;
 begin
   Color := GetColor(1);

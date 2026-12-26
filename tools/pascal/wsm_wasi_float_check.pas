@@ -20,7 +20,7 @@
 }
 program wsm_wasi_float_check;
 
-{$mode objfpc}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
 
 uses
   SysUtils, Classes;
@@ -72,13 +72,10 @@ begin
   if not FileExists(Path) then
     Fail('немає файлу: ' + Path);
   F := TFileStream.Create(Path, fmOpenRead or fmShareDenyNone);
-  try
     SetLength(Data, F.Size);
     if F.Size > 0 then
       F.ReadBuffer(Data[0], F.Size);
-  finally
-    F.Free;
-  end;
+  F.Free;
   if (Length(Data) < 8) or (Data[0] <> $00) or (Data[1] <> $61) or
      (Data[2] <> $73) or (Data[3] <> $6D) then
     Fail('це не wasm-модуль: ' + Path);

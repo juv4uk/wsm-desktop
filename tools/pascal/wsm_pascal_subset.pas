@@ -14,7 +14,7 @@
 
 program wsm_pascal_subset;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, Classes, cwstring;
@@ -82,15 +82,12 @@ var
   Line, Low_: string;
 begin
   Result := True;
+  if not FileExists(Path) then
+    Exit(False);
   F := TStringList.Create;
-  try
-    try
-      F.LoadFromFile(Path);
-    except
-      Exit(False);
-    end;
-    for i := 0 to F.Count - 1 do
-    begin
+  F.LoadFromFile(Path);
+  for i := 0 to F.Count - 1 do
+  begin
       Line := F[i];
       Low_ := LowerCase(Line);
       for k := 0 to MAXK - 1 do
@@ -106,10 +103,8 @@ begin
         else
           Inc(C[k], CountWord(Low_, LowerCase(Keys[k])));
       end;
-    end;
-  finally
-    F.Free;
   end;
+  F.Free;
 end;
 
 var
@@ -129,14 +124,11 @@ begin
   for k := 0 to MAXK - 1 do Current[k] := 0;
 
   if FindFirst(IncludeTrailingPathDelimiter(ParamStr(1)) + '*.pas', faAnyFile, SR) = 0 then
-  try
     repeat
       if (SR.Attr and faDirectory) = 0 then
         CountInFile(IncludeTrailingPathDelimiter(ParamStr(1)) + SR.Name, Current);
     until FindNext(SR) <> 0;
-  finally
-    FindClose(SR);
-  end;
+  FindClose(SR);
 
   { Базовий перелік: рядки виду "string=1407". }
   for k := 0 to MAXK - 1 do Base[k] := 0;
@@ -144,7 +136,6 @@ begin
   DupKeys := 0;
   F := TStringList.Create;
   Parts := TStringList.Create;
-  try
     F.LoadFromFile(ParamStr(2));
     for i := 0 to F.Count - 1 do
     begin
@@ -169,9 +160,7 @@ begin
             Base[k] := StrToIntDef(Parts[1], 0);
           end;
     end;
-  finally
-    F.Free; Parts.Free;
-  end;
+  F.Free; Parts.Free;
 
   Grew := 0;
   for k := 0 to MAXK - 1 do

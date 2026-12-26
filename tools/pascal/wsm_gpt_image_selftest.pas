@@ -3,7 +3,7 @@
 { Самотест запису й перевірки GPT у файл-образі (#1653): вектори CRC32 і GUID,
   відтворюваність, відмови для пристроїв і некоректних записів, кожне окреме
   пошкодження структури має бути виявлене. }
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}
 
 program wsm_gpt_image_selftest;
 
@@ -34,30 +34,27 @@ end;
 
 function Bytes(const S: string): TBytes;
 var
-  I: Integer;
+  I: LongInt;
 begin
   SetLength(Result, Length(S));
   for I := 1 to Length(S) do
     Result[I - 1] := Ord(S[I]);
 end;
 
-function ReadAt(const Path: string; Pos: Int64; Count: Integer): TBytes;
+function ReadAt(const Path: string; Pos: Int64; Count: LongInt): TBytes;
 var
   F: TFileStream;
 begin
   SetLength(Result, Count);
   F := TFileStream.Create(Path, fmOpenRead or fmShareDenyNone);
-  try
     F.Seek(Pos, soBeginning);
     F.ReadBuffer(Result[0], Count);
-  finally
-    F.Free;
-  end;
+  F.Free;
 end;
 
 function SameBytes(const A, B: TBytes): Boolean;
 var
-  I: Integer;
+  I: LongInt;
 begin
   Result := Length(A) = Length(B);
   if not Result then
@@ -72,12 +69,9 @@ var
   F: TFileStream;
 begin
   F := TFileStream.Create(Path, fmOpenReadWrite or fmShareDenyNone);
-  try
     F.Seek(Pos, soBeginning);
     F.WriteBuffer(Value, 1);
-  finally
-    F.Free;
-  end;
+  F.Free;
 end;
 
 function CopyFileTo(const Src, Dst: string): Boolean;
@@ -85,16 +79,10 @@ var
   A, B: TFileStream;
 begin
   A := TFileStream.Create(Src, fmOpenRead or fmShareDenyNone);
-  try
     B := TFileStream.Create(Dst, fmCreate);
-    try
       B.CopyFrom(A, A.Size);
-    finally
-      B.Free;
-    end;
-  finally
-    A.Free;
-  end;
+    B.Free;
+  A.Free;
   Result := True;
 end;
 
@@ -123,7 +111,7 @@ var
   Size, TotalSec: Int64;
   Head, Tail: TBytes;
   F: TFileStream;
-  I: Integer;
+  I: LongInt;
   Sizes: array[0..2] of Int64;
 begin
   Total := 0;
@@ -179,11 +167,8 @@ begin
   Check('запис образу', GptWriteImage(Good, Size, 'seed-1', Entries, Err));
   Check('образ має заявлений розмір', FileExists(Good) and (ReadAt(Good, Size - 1, 1)[0] = 0));
   F := TFileStream.Create(Good, fmOpenRead or fmShareDenyNone);
-  try
     Check('довжина файлу = розмір', F.Size = Size);
-  finally
-    F.Free;
-  end;
+  F.Free;
   Check('.partial прибрано', not FileExists(Good + '.partial'));
   Check('перевірка чистого образу', GptVerifyImage(Good, S, Err));
   Check('у підсумку 2 розділи', Length(S.Entries) = 2);
@@ -301,25 +286,16 @@ begin
   { --- перевірка відхиляє неповний файл і не-файли --- }
   CopyFileTo(Good, Dir + 'trunc.img');
   F := TFileStream.Create(Dir + 'trunc.img', fmOpenReadWrite or fmShareDenyNone);
-  try
     F.Size := Size - 512;
-  finally
-    F.Free;
-  end;
+  F.Free;
   Check('обрізаний образ відхилено', not GptVerifyImage(Dir + 'trunc.img', S, Err));
   F := TFileStream.Create(Dir + 'odd2.img', fmCreate);
-  try
     F.Size := Size + 100;
-  finally
-    F.Free;
-  end;
+  F.Free;
   Check('некратний розмір відхилено', not GptVerifyImage(Dir + 'odd2.img', S, Err));
   F := TFileStream.Create(Dir + 'zero.img', fmCreate);
-  try
     F.Size := Size;
-  finally
-    F.Free;
-  end;
+  F.Free;
   Check('образ з нулів відхилено', not GptVerifyImage(Dir + 'zero.img', S, Err));
   Check('директорія відхилена', not GptVerifyImage(Dir, S, Err));
   Check('verify відмовляє пристрою', not GptVerifyImage('/dev/null', S, Err));
@@ -332,15 +308,12 @@ begin
   Bad[1].FirstLba := Bad[0].FirstLba;        { перекриття з чинними CRC }
   GptBuildTables(QWord(TotalSec), GptDerivedGuid('x', 'disk'), Bad, Head, Tail);
   F := TFileStream.Create(Dir + 'overlap.img', fmCreate);
-  try
     F.Size := Size;
     F.Seek(0, soBeginning);
     F.WriteBuffer(Head[0], Length(Head));
     F.Seek(Size - Length(Tail), soBeginning);
     F.WriteBuffer(Tail[0], Length(Tail));
-  finally
-    F.Free;
-  end;
+  F.Free;
   Check('перекриття з чинними CRC відхилено', not GptVerifyImage(Dir + 'overlap.img', S, Err));
   Check('причина: перекриваються', Pos('перекриваються', Err) > 0);
 
@@ -348,15 +321,12 @@ begin
   Bad[1].LastLba := QWord(TotalSec) + 5;     { поза диском з чинними CRC }
   GptBuildTables(QWord(TotalSec), GptDerivedGuid('x', 'disk'), Bad, Head, Tail);
   F := TFileStream.Create(Dir + 'beyond.img', fmCreate);
-  try
     F.Size := Size;
     F.Seek(0, soBeginning);
     F.WriteBuffer(Head[0], Length(Head));
     F.Seek(Size - Length(Tail), soBeginning);
     F.WriteBuffer(Tail[0], Length(Tail));
-  finally
-    F.Free;
-  end;
+  F.Free;
   Check('межі поза диском з чинними CRC відхилено', not GptVerifyImage(Dir + 'beyond.img', S, Err));
 
   { --- різні розміри образу --- }

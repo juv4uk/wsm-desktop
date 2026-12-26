@@ -52,7 +52,7 @@
 }
 program wsm_install;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$modeswitch out}{$modeswitch exceptions}{$H+}{$CODEPAGE UTF8}
 
 {$ifdef WSM_WASI}
 uses
@@ -116,7 +116,7 @@ type
 
 var
   Plan: array of TPlanStep;
-  PlanCount: Integer = 0;
+  PlanCount: LongInt = 0;
 
 { Відмова на вхід, якого прийняти неможливо: той самий код виходу 2, що й у
   нативного збирання на незнайомий аргумент. Мовчазне "нічого не знайшов" дало
@@ -138,7 +138,7 @@ procedure ReadOptions(var ReportPath, MountPoint, SystemFile, DiskPath,
                       SizeBytes, Firmware, Ack: string);
 var
   Line, Key, Value: string;
-  Space: Integer;
+  Space: LongInt;
 begin
   while not EOF(Input) do
   begin
@@ -189,7 +189,7 @@ end;
   точний argv. Аргументи копіюються, бо відкритий масив живе не довше за виклик. }
 procedure PlanStep(const Name, RunsIf: string; const Args: array of string);
 var
-  I: Integer;
+  I: LongInt;
 begin
   SetLength(Plan, PlanCount + 1);
   Plan[PlanCount].Name := Name;
@@ -204,13 +204,13 @@ end;
 type
   TStep = record
     Name: string;
-    Code: Integer;
+    Code: LongInt;
     Output: string;
   end;
 
 var
   Steps: array of TStep;
-  StepCount: Integer = 0;
+  StepCount: LongInt = 0;
 
 function SiblingPath(const Name: string): string;
 begin
@@ -220,10 +220,10 @@ begin
     Result := Name;
 end;
 
-function RunToolCode(const Name: string; const Args: array of string; out Output: string): Integer;
+function RunToolCode(const Name: string; const Args: array of string; out Output: string): LongInt;
 var
   P: TProcess;
-  I: Integer;
+  I: LongInt;
   Bytes: TStringList;
   Acc: TMemoryStream;
   Buf: array[0..8191] of Byte;
@@ -269,7 +269,7 @@ begin
   end;
 end;
 
-procedure Record_(const Name: string; Code: Integer; const Output: string);
+procedure Record_(const Name: string; Code: LongInt; const Output: string);
 begin
   SetLength(Steps, StepCount + 1);
   Steps[StepCount].Name := Name;
@@ -281,7 +281,7 @@ end;
 
 function JsonEscape(const Value: string): string;
 var
-  I: Integer;
+  I: LongInt;
   C: Char;
 begin
   Result := '';
@@ -315,7 +315,7 @@ end;
       нативне збирання передало б у процес. }
 procedure EmitPlan;
 var
-  I, J: Integer;
+  I, J: LongInt;
 begin
   Write('{"schema":"wsm-install-plan/1","overall":"planned"');
   Write(',"applied":false');
@@ -377,10 +377,10 @@ var
   ReportPath, MountPoint, SystemFile, DiskPath, Firmware, Ack: string;
   SizeBytes: string;
   DiskGiven: Boolean;
-  I: Integer;
-  Code: Integer;
+  I: LongInt;
+  Code: LongInt;
   Output: string;
-  PreflightCode: Integer;
+  PreflightCode: LongInt;
   Overall: string;
 begin
   ReportPath := '';

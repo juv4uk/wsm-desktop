@@ -13,7 +13,7 @@
 }
 unit wsm_pascal_ua;
 
-{$mode objfpc}{$H+}
+{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}
 {$codepage utf8}
 
 interface

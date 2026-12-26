@@ -3,7 +3,7 @@
 
 program wsm_rtlboot_wide_callbacks_selftest;
 
-{$mode objfpc}{$H+}{$J-}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$J-}{$CODEPAGE UTF8}
 
 uses
   wsm.rtlboot;

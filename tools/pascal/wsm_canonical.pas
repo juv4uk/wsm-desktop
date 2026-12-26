@@ -7,7 +7,7 @@
 
 unit wsm_canonical;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -53,7 +53,7 @@ begin
   { Python розрізняє int і float: 1 -> 1, але 1.0 -> 1.0 і 1e3 -> 1000.0.
     Дивимось не на значення, а на те, чи число записане цілим. }
   F := D.AsFloat;
-  if (D is TJSONNumber) and (TJSONNumber(D).NumberType = ntInteger) then
+  if (D.JSONType = jtNumber) and (TJSONNumber(D).NumberType = ntInteger) then
     Result := IntToStr(D.AsInt64)
   else
   begin
@@ -103,7 +103,6 @@ begin
       begin
         O := TJSONObject(D);
         Names := TStringList.Create;
-        try
           Names.Sorted := True;
           for i := 0 to O.Count - 1 do
             Names.Add(O.Names[i]);
@@ -115,9 +114,7 @@ begin
               Canonical(O.Find(Names[i]));
           end;
           Result := Result + '}';
-        finally
-          Names.Free;
-        end;
+        Names.Free;
       end;
   else
     Result := 'null';
@@ -129,11 +126,8 @@ var
   D: TJSONData;
 begin
   D := GetJSON(Text);
-  try
     Result := Canonical(D);
-  finally
-    D.Free;
-  end;
+  D.Free;
 end;
 
 end.

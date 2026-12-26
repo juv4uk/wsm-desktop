@@ -9,7 +9,7 @@
 
 program wsm_profile_slug;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, Classes, fpjson, jsonparser, cwstring;
@@ -54,11 +54,8 @@ begin
   end;
 
   Doc := GetJSON(DocText);
-  try
     Slug := Doc.FindPath('profile.slug').AsString;
-  finally
-    Doc.Free;
-  end;
+  Doc.Free;
 
   if Slug <> Expected then
     Result := 'slug ''' + Slug + ''' does not match the directory ''' + Expected + '''';
@@ -73,10 +70,7 @@ begin
     Halt(2);
   end;
   F := TStringList.Create;
-  try
     F.LoadFromFile(ParamStr(1));
     WriteLn(Check(F.Text, ParamStr(2), ParamStr(3)));
-  finally
-    F.Free;
-  end;
+  F.Free;
 end.

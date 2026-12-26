@@ -9,7 +9,7 @@
   Батьківський wsm_cpu_bench збирає обидва варіанти з перевіреними -Cp/-Op/-Cf,
   зберігає -al та objdump і запускає v3 лише після перевірки спільного ISA CPU.
 }
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}
 {$asmmode intel}
 
 program wsm_cpu_bench_child;
@@ -64,7 +64,7 @@ end;
 
 var
   Iterations: Int64;
-  ParseError: Integer;
+  ParseError: LongInt;
   StartedAt, FinishedAt: QWord;
   Checksum: LongInt;
 begin

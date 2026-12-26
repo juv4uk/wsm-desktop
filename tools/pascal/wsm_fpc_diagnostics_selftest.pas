@@ -1,6 +1,6 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 program wsm_fpc_diagnostics_selftest;
-{$mode objfpc}{$H+}{$codepage utf8}
+{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$codepage utf8}
 uses SysUtils, wsm_pascal_ua, wsm_fpc_diagnostics, cwstring;
 var
   Fails, Checks: LongInt;
