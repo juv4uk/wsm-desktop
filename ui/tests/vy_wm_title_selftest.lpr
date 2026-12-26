@@ -10,7 +10,7 @@
 
 program vy_wm_title_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 
 uses
   vy_wm_types,
@@ -18,10 +18,10 @@ uses
   SysUtils, vy_wm;
 
 var
-  Failures: Integer = 0;
-  Checks: Integer = 0;
+  Failures: LongInt = 0;
+  Checks: LongInt = 0;
 
-procedure Check(const Name: string; Ok: Boolean; const Detail: string = '');
+procedure Check(const Name: string; Ok: Boolean; const Detail: string); overload;
 begin
   Inc(Checks);
   if Ok then
@@ -31,6 +31,11 @@ begin
     WriteLn('  FAIL  ', Name, '  ', Detail);
     Inc(Failures);
   end;
+end;
+
+procedure Check(const Name: string; Ok: Boolean); overload;
+begin
+  Check(Name, Ok, '');
 end;
 
 { Чи є останній байт продовженням UTF-8 без старту. }

@@ -8,7 +8,7 @@
 }
 program vy_proto_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 
 uses
   vy_wm_types,
@@ -41,7 +41,7 @@ begin
   Result := True;
 end;
 
-procedure Check(const Name: string; Ok: Boolean; const Detail: string = '');
+procedure Check(const Name: string; Ok: Boolean; const Detail: string); overload;
 begin
   Inc(Checks);
   if Ok then
@@ -53,6 +53,11 @@ begin
     if Detail <> '' then
       WriteLn('        ', Detail);
   end;
+end;
+
+procedure Check(const Name: string; Ok: Boolean); overload;
+begin
+  Check(Name, Ok, '');
 end;
 
 procedure CheckRejected(const Name, Line: string; var Surface: TSurface);
