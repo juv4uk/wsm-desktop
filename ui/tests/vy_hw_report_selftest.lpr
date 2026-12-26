@@ -199,6 +199,17 @@ begin
     Halt(2);
   end;
 
+  { Фікстура шукається відносно поточної теки (../tests або tests). З іншої
+    теки тест дав би лише загадковий FAIL «знайдено C-SKY hardware fixture». }
+  if FindCskyFixture = '' then
+  begin
+    WriteLn(StdErr, 'ЗАПУСК НЕ З КОРЕНЯ СХОВИЩА: не знайдено tests', PathDelim,
+      'fixtures', PathDelim, 'hardware', PathDelim,
+      'denys-gx3211-observed.json.');
+    WriteLn(StdErr, 'Запусти з кореня: ui/build/hwreport-selftest --selftest');
+    Halt(2);
+  end;
+
   WriteLn('vy_hw_report: самотест');
   TestNotJson;
   TestNotObject;

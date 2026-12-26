@@ -53,6 +53,7 @@ asm
   jmp @done
   ret
   iretq
+  wbinvd
 end;
 
 { Друга група: арифметика, стек, переходи, адреси. Байти йдуть одразу за Raw. }
@@ -73,6 +74,8 @@ asm
   neg r8d
   push rbx
   push r12
+  push r15
+  pop r15
   pop r13
   pop rax
   pushfq
@@ -134,6 +137,17 @@ asm
   lea rdx, [rip + @done]
   hlt
 @done:
+  ret
+end;
+
+{ П'ята група: керуючі регістри - читання й запис (0F 20 /r і 0F 22 /r). }
+procedure Control; assembler; nostackframe;
+asm
+  mov rax, cr0
+  mov cr0, rdi
+  mov cr4, rdi
+  mov cr3, rsi
+  mov r8, cr4
   ret
 end;
 

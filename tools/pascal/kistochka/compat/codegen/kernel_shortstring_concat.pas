@@ -2,7 +2,7 @@
 { Конкатенація ShortString (`+` над рядковими значеннями).
 
   Стіна самозбірки: два власні джерела Кісточки - kistochka_kernel_report.pas
-  і kistochka_koi8u_literals.pas - тримаються на SysUtils/Classes, і поки їх
+  і kistochka_kernel_report.pas - тримаються на SysUtils/Classes, і поки їх
   не переведено на сисколли, шлях до їхнього тексту лежить через `+`:
   `IncludeTrailingPathDelimiter(Dir) + SR.Name`, `BaseDir + Name`. До цієї
   фікстури Кісточка такий вираз відхиляла (`ceTypeMismatch`), хоч FPC його

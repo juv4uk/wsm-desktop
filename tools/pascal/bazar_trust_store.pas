@@ -324,7 +324,6 @@ var
   TrustOwner: QWord;
   I, Offset, Written: Integer;
   FD: LongInt;
-  S: TFileStream;
 {$IFDEF UNIX}
   St: Stat;
 {$ENDIF}

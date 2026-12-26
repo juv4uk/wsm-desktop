@@ -8,4 +8,4 @@ runs:
       run: bash scripts/lock-fpc-only-runner.sh
     - name: Configure the UTF-8 runner locale
       shell: bash
-      run: sh scripts/configure-koi8u-runner-logs.sh
+      run: sh scripts/configure-utf8-runner-logs.sh

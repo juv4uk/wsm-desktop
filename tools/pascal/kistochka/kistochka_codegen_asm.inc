@@ -30,6 +30,10 @@ type
     Index, Scale: LongInt;
     Disp: Int64;
     Symbol: TSymbol;
+    { [rip + змінна] на Linux: справжня rip-відносна адреса .bss, а не
+      r15-база. У UEFI-цілі глобальні лежать у рамці на стеку, тож там
+      лишається r15-адресація. }
+    RipRel: Boolean;
   end;
 
 function AsmRegister(Offset, Length: LongInt; out Index, Bits: LongInt): Boolean;
@@ -240,6 +244,10 @@ var
       begin
         Op.Kind := aoMemVar;
         Op.Symbol := Found;
+        { [rip + Змінна] на Linux - справжня rip-відносна адреса: r15 може
+          бути зайнятий чужим значенням (kernel/src/wsm.vmx.pas RunGuest
+          кладе в r15 регістр гостя, тож [r15+disp] вів би в нікуди). }
+        Op.RipRel := Rip and (Found.Place = plGlobal) and (Target = ctLinux);
       end
       else
       begin
@@ -275,6 +283,7 @@ var
     Op.Index := -1;
     Op.Scale := 1;
     Op.Disp := 0;
+    Op.RipRel := False;
     T := LexerNext(Lex);
     { Префікс розміру: qword ptr, dword ptr, word ptr, byte ptr. }
     while (T.Kind in [tkByte, tkWord, tkLongWord, tkQWord]) or
@@ -402,10 +411,16 @@ var
       Fail(ceUnsupported, Node);
   end;
 
+  { r15 - база глобальних, rsp/rbp - кадр підпрограми. У суцільному
+    asm-тілі (assembler; nostackframe) кадру немає й генератор довкола тіла
+    нічого не пише, крім ret, тож r15 там вільний, як і rsp/rbp: його
+    зберігають і міняють самі (kernel/src/wsm.vmx.pas RunGuest кладе в r15
+    регістр гостя, GuestCode - позначку). У звичайній підпрограмі й у
+    вбудованому asm усередині неї запис у r15 лишається забороненим. }
   function IsProtected(const Op: TAsmOperand): Boolean;
   begin
-    IsProtected := (Op.Reg = 15) or (not NoFrame and ((Op.Reg = 4) or
-      (Op.Reg = 5)));
+    IsProtected := not NoFrame and ((Op.Reg = 15) or (Op.Reg = 4) or
+      (Op.Reg = 5));
   end;
 
   procedure Memory(const Op: TAsmOperand; Reg: LongInt; Load: Boolean);
@@ -445,7 +460,13 @@ var
     out Displacement: Int64);
   begin
     IndexReg := M.Index;
-    if M.Kind = aoMemVar then
+    if M.RipRel then
+    begin
+      BaseReg := 0;                 { mod 00, rm 101: бази немає, є disp32 }
+      IndexReg := -1;
+      Displacement := 0;
+    end
+    else if M.Kind = aoMemVar then
     begin
       if M.Symbol.Place = plGlobal then BaseReg := 15 else BaseReg := 5;
       Displacement := Int64(M.Symbol.Displacement) + M.Disp;
@@ -486,6 +507,25 @@ var
     Displacement: Int64;
     Wide: Boolean;
   begin
+    if M.RipRel then
+    begin
+      Emit(((RegField and 7) shl 3) or 5);   { [rip + disp32], дописується в кінці }
+      if RipFixCount >= MaxAsmRipFixups then
+      begin
+        if Failure = ceNone then
+          Failure := ceTooLarge;
+        EmitNumber(0, 4);
+      end
+      else
+      begin
+        RipFixPosition[RipFixCount] := Size;
+        RipFixDisp[RipFixCount] := M.Symbol.Displacement;
+        RipFixPending := RipFixCount;
+        Inc(RipFixCount);
+        EmitNumber(0, 4);
+      end;
+      Exit;
+    end;
     MemParts(M, BaseReg, IndexReg, Displacement);
     Wide := M.Kind = aoMemVar;
     if Wide then
@@ -792,13 +832,76 @@ var
     Emit($C0 or (Digit shl 3) or (A.Reg and 7));
   end;
 
-  { push/pop r64. }
+  { shl/shr r/m, imm8 або cl: C0/C1 /4 (shl) і /5 (shr) з imm8,
+    D2/D3 /4 і /5 з cl. Стіна wsm.vmx.pas:105 `shl rdx, 32`. }
+  procedure DoShift(Digit: Byte);
+  var
+    Bits: LongInt;
+  begin
+    ReadOperand(A);
+    ReadComma;
+    ReadOperand(B);
+    if Failure <> ceNone then
+      Exit;
+    if IsMemory(A) then
+    begin
+      if A.Bits = 0 then
+      begin
+        Fail(ceUnsupported, Node);
+        Exit;
+      end;
+      MemPrefix(A.Bits, Digit, A, False);
+      if (B.Kind = aoRegister) and (B.Reg = 1) and (B.Bits = 8) then
+      begin
+        if A.Bits = 8 then Emit($D2) else Emit($D3);
+        MemModRm(Digit, A);
+        Exit;
+      end;
+      if (B.Kind <> aoImmediate) or B.Negative or (B.Value > 255) then
+      begin
+        Fail(ceUnsupported, Node);
+        Exit;
+      end;
+      if A.Bits = 8 then Emit($C0) else Emit($C1);
+      MemModRm(Digit, A);
+      Emit(Byte(B.Value));
+      Exit;
+    end;
+    if (A.Kind <> aoRegister) or IsProtected(A) then
+    begin
+      Fail(ceUnsupported, Node);
+      Exit;
+    end;
+    Bits := A.Bits;
+    if Bits = 16 then
+      Emit($66);
+    AsmRex(Bits = 64, 0, A.Reg, AsmNeedsRex(Bits, A.Reg));
+    if (B.Kind = aoRegister) and (B.Reg = 1) and (B.Bits = 8) then
+    begin
+      if Bits = 8 then Emit($D2) else Emit($D3);
+      Emit($C0 or (Digit shl 3) or (A.Reg and 7));
+      Exit;
+    end;
+    if (B.Kind <> aoImmediate) or B.Negative or (B.Value > 255) then
+    begin
+      Fail(ceUnsupported, Node);
+      Exit;
+    end;
+    if Bits = 8 then Emit($C0) else Emit($C1);
+    Emit($C0 or (Digit shl 3) or (A.Reg and 7));
+    Emit(Byte(B.Value));
+  end;
+
+  { push/pop r64. r15 тут дозволено, хоч він і захищений: генератор лише
+    читає його як базу глобальних, а зберегти цю базу навколо чужого коду
+    без push/pop r15 нічим (kernel/src/wsm.vmx.pas RunGuest). }
   procedure DoStack(IsPush: Boolean);
   begin
     ReadOperand(A);
     if Failure <> ceNone then
       Exit;
-    if (A.Kind <> aoRegister) or (A.Bits <> 64) or IsProtected(A) then
+    if (A.Kind <> aoRegister) or (A.Bits <> 64) or
+       (IsProtected(A) and (A.Reg <> 15)) then
     begin
       Fail(ceUnsupported, Node);
       Exit;
@@ -1011,6 +1114,22 @@ var
         Emit($41);
       Emit2($0F, $20);
       Emit($C0 or (B.Reg shl 3) or (A.Reg and 7));
+      Exit;
+    end;
+    { mov crN, r64: 0F 22 /r - зворотний бік того самого: crN у полі /r,
+      джерело в r/m. Дзеркало kernel/src/wsm.vmx.pas:138 `mov cr0, rdi`
+      і :143 `mov cr4, rdi`. Виконується лише з кільця 0. }
+    if A.Kind = aoControl then
+    begin
+      if (B.Kind <> aoRegister) or (B.Bits <> 64) then
+      begin
+        Fail(ceUnsupported, Node);
+        Exit;
+      end;
+      if B.Reg >= 8 then
+        Emit($41);
+      Emit2($0F, $22);
+      Emit($C0 or (A.Reg shl 3) or (B.Reg and 7));
       Exit;
     end;
     { mov sreg, r16: 8E /r. У cs писати не можна - це не інструкція. }
@@ -1230,6 +1349,8 @@ begin
     else if Mnemonic(Tok, 'dec') then DoUnary($FE, $FF, 1)
     else if Mnemonic(Tok, 'not') then DoUnary($F6, $F7, 2)
     else if Mnemonic(Tok, 'neg') then DoUnary($F6, $F7, 3)
+    else if Mnemonic(Tok, 'shl') then DoShift(4)
+    else if Mnemonic(Tok, 'shr') then DoShift(5)
     else if Mnemonic(Tok, 'push') then DoStack(True)
     else if Mnemonic(Tok, 'pop') then DoStack(False)
     else if Mnemonic(Tok, 'pushfq') then Emit($9C)
@@ -1280,6 +1401,7 @@ begin
     else if Mnemonic(Tok, 'syscall') then Emit2($0F, $05)
     else if Mnemonic(Tok, 'rdmsr') then Emit2($0F, $32)
     else if Mnemonic(Tok, 'wrmsr') then Emit2($0F, $30)
+    else if Mnemonic(Tok, 'wbinvd') then Emit2($0F, $09)
     else if Mnemonic(Tok, 'vmlaunch') then Emit3($0F, $01, $C2)
     else if Mnemonic(Tok, 'vmresume') then Emit3($0F, $01, $C3)
     else if Mnemonic(Tok, 'vmxoff') then Emit3($0F, $01, $C4)
@@ -1287,6 +1409,13 @@ begin
     else if Mnemonic(Tok, 'iretq') and NoFrame then Emit2($48, $CF)
     else
       Fail(ceUnsupported, Node);
+    { Інструкція скінчилася: від цього місця рахується rip-зсув поля
+      disp32, яке щойно випустив MemModRm (безпосередній операнд уже позаду). }
+    if RipFixPending >= 0 then
+    begin
+      RipFixEnd[RipFixPending] := Size;
+      RipFixPending := -1;
+    end;
   end;
   I := 0;
   while (Failure = ceNone) and (I < FixCount) do

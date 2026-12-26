@@ -1,0 +1,199 @@
+bazar_dependencies.pasWarningImplicit string type conversion from "AnsiString" to "UnicodeString"	37
+bazar_dependencies.pasWarningImplicit string type conversion from "RawByteString" to "UnicodeString"	8
+bazar_dependencies.pasWarningImplicit string type conversion with potential data loss from "UnicodeString" to "AnsiString"	32
+bazar_guix_signature.pasNoteCall to subroutine "function FpOpen(path:PAnsiChar;flags:LongInt):System.LongInt;" marked as inline is not inlined	1
+bazar_guix_signature.pasNoteCall to subroutine "function fpLstat(path:PAnsiChar;var Info:stat):System.LongInt;" marked as inline is not inlined	1
+bazar_guix_signature.pasWarningImplicit string type conversion from "AnsiString" to "UnicodeString"	10
+bazar_guix_signature.pasWarningImplicit string type conversion with potential data loss from "UnicodeString" to "AnsiString"	10
+bazar_manager.pasWarningImplicit string type conversion from "AnsiString" to "UnicodeString"	85
+bazar_manager.pasWarningImplicit string type conversion with potential data loss from "UnicodeString" to "AnsiString"	73
+bazar_manifest.pasWarningImplicit string type conversion from "AnsiString" to "UnicodeString"	33
+bazar_manifest.pasWarningImplicit string type conversion with potential data loss from "UnicodeString" to "AnsiString"	30
+bazar_nar.pasNoteCall to subroutine "function FpOpen(path:PAnsiChar;flags:LongInt):System.LongInt;" marked as inline is not inlined	1
+bazar_nar.pasWarningImplicit string type conversion from "AnsiString" to "UnicodeString"	22
+bazar_nar.pasWarningImplicit string type conversion with potential data loss from "UnicodeString" to "AnsiString"	21
+bazar_narinfo.pasWarningImplicit string type conversion from "AnsiString" to "UnicodeString"	2
+bazar_narinfo.pasWarningImplicit string type conversion with potential data loss from "UnicodeString" to "AnsiString"	2
+bazar_source.pasWarningImplicit string type conversion from "AnsiString" to "UnicodeString"	57
+bazar_source.pasWarningImplicit string type conversion with potential data loss from "UnicodeString" to "AnsiString"	40
+bazar_trust.pasWarningUnreachable code	1
+bazar_trust_store.pasNoteCall to subroutine "function FpOpen(path:PAnsiChar;flags:LongInt):System.LongInt;" marked as inline is not inlined	1
+bazar_trust_store.pasNoteCall to subroutine "function fpLstat(path:PAnsiChar;var Info:stat):System.LongInt;" marked as inline is not inlined	2
+bazar_trust_store.pasWarningImplicit string type conversion from "AnsiString" to "UnicodeString"	19
+bazar_trust_store.pasWarningImplicit string type conversion with potential data loss from "UnicodeString" to "AnsiString"	19
+bazar_xz.pasWarningImplicit string type conversion from "AnsiString" to "UnicodeString"	9
+bazar_xz.pasWarningImplicit string type conversion with potential data loss from "UnicodeString" to "AnsiString"	7
+kistochka_parser.pasWarningCase statement does not handle all possible cases	1
+vy_access.pasWarningImplicit string type conversion from "AnsiString" to "UnicodeString"	5
+vy_access.pasWarningImplicit string type conversion with potential data loss from "UnicodeString" to "AnsiString"	4
+vy_action_search_window.pasWarningImplicit string type conversion from "AnsiString" to "UnicodeString"	2
+vy_action_search_window.pasWarningImplicit string type conversion with potential data loss from "UnicodeString" to "ShortString"	2
+vy_actions_power_menu.pasWarningImplicit string type conversion from "TActionIdentifier" to "UnicodeString"	1
+vy_actions_power_menu.pasWarningImplicit string type conversion from "TActionReason" to "UnicodeString"	1
+vy_actions_power_menu.pasWarningImplicit string type conversion with potential data loss from "UnicodeString" to "TActionError"	1
+vy_agent_host.pasWarningImplicit string type conversion from "AnsiString" to "UnicodeString"	15
+vy_agent_host.pasWarningImplicit string type conversion with potential data loss from "UnicodeString" to "AnsiString"	10
+vy_agent_host.pasWarningSymbol "FpGetEnv" is deprecated	3
+vy_app.pasWarningImplicit string type conversion from "AnsiString" to "UnicodeString"	11
+vy_app.pasWarningImplicit string type conversion from "ShortString[31]" to "UnicodeString"	1
+vy_app.pasWarningImplicit string type conversion from "TActionError" to "UnicodeString"	1
+vy_app.pasWarningImplicit string type conversion with potential data loss from "UnicodeString" to "ShortString[127]"	7
+vy_audit.pasWarningImplicit string type conversion from "AnsiString" to "UnicodeString"	3
+vy_audit.pasWarningImplicit string type conversion with potential data loss from "UnicodeString" to "AnsiString"	3
+vy_card.pasWarningImplicit string type conversion from "AnsiString" to "UnicodeString"	26
+vy_card.pasWarningImplicit string type conversion with potential data loss from "UnicodeString" to "AnsiString"	20
+vy_cmd.pasWarningImplicit string type conversion from "AnsiString" to "UnicodeString"	10
+vy_cmd.pasWarningImplicit string type conversion with potential data loss from "UnicodeString" to "AnsiString"	6
+vy_desk_app.pasWarningImplicit string type conversion from "AnsiString" to "UnicodeString"	3
+vy_desk_app.pasWarningImplicit string type conversion from "ShortString[127]" to "UnicodeString"	1
+vy_desk_app.pasWarningImplicit string type conversion from "TActionCaption" to "UnicodeString"	3
+vy_desk_app.pasWarningImplicit string type conversion from "TActionError" to "UnicodeString"	7
+vy_desk_app.pasWarningImplicit string type conversion from "TActionReason" to "UnicodeString"	1
+vy_desk_app.pasWarningImplicit string type conversion with potential data loss from "UnicodeString" to "AnsiString"	7
+vy_desk_app.pasWarningImplicit string type conversion with potential data loss from "UnicodeString" to "ShortString[127]"	8
+vy_disk_view.pasWarningImplicit string type conversion from "AnsiString" to "UnicodeString"	1
+vy_disk_view.pasWarningImplicit string type conversion from "ShortString[18]" to "UnicodeString"	1
+vy_disk_view.pasWarningImplicit string type conversion from "TDiskNum" to "UnicodeString"	6
+vy_disk_view.pasWarningImplicit string type conversion with potential data loss from "UnicodeString" to "AnsiString"	3
+vy_drop.pasWarningUnreachable code	1
+vy_easter.pasWarningImplicit string type conversion from "AnsiString" to "UnicodeString"	1
+vy_easter.pasWarningImplicit string type conversion with potential data loss from "UnicodeString" to "AnsiString"	1
+vy_editfile.pasWarningImplicit string type conversion from "AnsiString" to "UnicodeString"	8
+vy_editfile.pasWarningImplicit string type conversion with potential data loss from "UnicodeString" to "AnsiString"	7
+vy_editor.pasWarningImplicit string type conversion from "AnsiString" to "UnicodeString"	41
+vy_editor.pasWarningImplicit string type conversion from "AnsiString(65001)" to "UnicodeString"	1
+vy_editor.pasWarningImplicit string type conversion with potential data loss from "UnicodeString" to "AnsiString"	11
+vy_editor_host.pasWarningImplicit string type conversion from "AnsiString" to "UnicodeString"	4
+vy_editor_host.pasWarningImplicit string type conversion from "AnsiString(65001)" to "UnicodeString"	3
+vy_editor_host.pasWarningImplicit string type conversion with potential data loss from "UnicodeString" to "AnsiString"	6
+vy_events.pasWarningImplicit string type conversion from "AnsiString" to "UnicodeString"	4
+vy_events.pasWarningImplicit string type conversion with potential data loss from "UnicodeString" to "AnsiString"	4
+vy_faily_view.pasWarningCase statement does not handle all possible cases	1
+vy_faily_view.pasWarningImplicit string type conversion from "AnsiString" to "UnicodeString"	12
+vy_faily_view.pasWarningImplicit string type conversion with potential data loss from "UnicodeString" to "AnsiString"	9
+vy_fb.pasWarningImplicit string type conversion from "AnsiString" to "UnicodeString"	2
+vy_fb.pasWarningImplicit string type conversion with potential data loss from "UnicodeString" to "AnsiString"	1
+vy_fm.pasWarningCase statement does not handle all possible cases	2
+vy_fm.pasWarningImplicit string type conversion from "AnsiString" to "UnicodeString"	11
+vy_fm.pasWarningImplicit string type conversion from "TFmShort" to "UnicodeString"	1
+vy_fm.pasWarningImplicit string type conversion with potential data loss from "UnicodeString" to "AnsiString"	5
+vy_fm.pasWarningImplicit string type conversion with potential data loss from "UnicodeString" to "RawByteString"	1
+vy_fm.pasWarningImplicit string type conversion with potential data loss from "UnicodeString" to "TFmShort"	3
+vy_fontparse.pasWarningImplicit string type conversion from "AnsiString" to "UnicodeString"	6
+vy_fontparse.pasWarningImplicit string type conversion from "AnsiString(65001)" to "UnicodeString"	7
+vy_fontparse.pasWarningImplicit string type conversion with potential data loss from "UnicodeString" to "AnsiString"	8
+vy_frametime.pasNoteLocal variable "HostClock" is assigned but never used	1
+vy_frametime.pasWarningImplicit string type conversion from "AnsiString" to "UnicodeString"	1
+vy_frametime.pasWarningImplicit string type conversion with potential data loss from "UnicodeString" to "AnsiString"	1
+vy_hw_modules.pasWarningImplicit string type conversion from "AnsiString" to "UnicodeString"	6
+vy_hw_modules.pasWarningImplicit string type conversion with potential data loss from "UnicodeString" to "AnsiString"	2
+vy_hw_profile.pasWarningImplicit string type conversion from "AnsiString" to "UnicodeString"	11
+vy_hw_profile.pasWarningImplicit string type conversion from "AnsiString(65001)" to "UnicodeString"	1
+vy_hw_profile.pasWarningImplicit string type conversion with potential data loss from "UnicodeString" to "AnsiString"	11
+vy_hw_report.pasWarningImplicit string type conversion from "AnsiString" to "UnicodeString"	1
+vy_hw_report.pasWarningImplicit string type conversion with potential data loss from "UnicodeString" to "AnsiString"	1
+vy_hw_sysfs.pasWarningImplicit string type conversion from "AnsiString" to "UnicodeString"	4
+vy_hw_sysfs.pasWarningImplicit string type conversion with potential data loss from "UnicodeString" to "AnsiString"	3
+vy_install.pasWarningCase statement does not handle all possible cases	2
+vy_install.pasWarningImplicit string type conversion from "AnsiString" to "UnicodeString"	6
+vy_install.pasWarningImplicit string type conversion from "UTF8String" to "UnicodeString"	15
+vy_install.pasWarningImplicit string type conversion with potential data loss from "UnicodeString" to "UTF8String"	11
+vy_install.pasWarningUnreachable code	6
+vy_install_app.pasWarningImplicit string type conversion from "AnsiString" to "UnicodeString"	1
+vy_install_app.pasWarningUnreachable code	1
+vy_install_dlg.pasWarningImplicit string type conversion from "AnsiString" to "UnicodeString"	47
+vy_install_dlg.pasWarningImplicit string type conversion with potential data loss from "UnicodeString" to "AnsiString"	39
+vy_install_dlg.pasWarningUnreachable code	3
+vy_install_hw.pasWarningImplicit string type conversion from "AnsiString" to "UnicodeString"	4
+vy_install_hw.pasWarningImplicit string type conversion with potential data loss from "UnicodeString" to "AnsiString"	3
+vy_install_image_host.pasWarningImplicit string type conversion from "AnsiString" to "UnicodeString"	2
+vy_install_image_host.pasWarningImplicit string type conversion with potential data loss from "UnicodeString" to "AnsiString"	2
+vy_install_pkgs.pasWarningImplicit string type conversion from "AnsiString" to "UnicodeString"	1
+vy_install_pkgs.pasWarningImplicit string type conversion from "TPkgId" to "UnicodeString"	2
+vy_install_pkgs.pasWarningImplicit string type conversion from "TPkgSize" to "UnicodeString"	10
+vy_install_pkgs.pasWarningImplicit string type conversion with potential data loss from "UnicodeString" to "AnsiString"	2
+vy_install_pkgs.pasWarningImplicit string type conversion with potential data loss from "UnicodeString" to "TPkgSize"	4
+vy_install_pkgs.pasWarningImplicit string type conversion with potential data loss from "UnicodeString" to "TPkgText"	4
+vy_install_plan.pasWarningImplicit string type conversion from "AnsiString" to "UnicodeString"	4
+vy_install_plan.pasWarningImplicit string type conversion with potential data loss from "UnicodeString" to "AnsiString"	7
+vy_install_view.pasWarningImplicit string type conversion from "AnsiString" to "UnicodeString"	10
+vy_install_view.pasWarningImplicit string type conversion with potential data loss from "UnicodeString" to "AnsiString"	6
+vy_lichylnyk.pasWarningImplicit string type conversion from "ShortString[15]" to "UnicodeString"	1
+vy_lichylnyk.pasWarningImplicit string type conversion with potential data loss from "UnicodeString" to "AnsiString"	1
+vy_mcp_host.pasNoteCall to subroutine "function FpOpen(path:PAnsiChar;flags:LongInt):System.LongInt;" marked as inline is not inlined	1
+vy_mcp_host.pasWarningCase statement does not handle all possible cases	2
+vy_mcp_host.pasWarningImplicit string type conversion from "AnsiString" to "UnicodeString"	9
+vy_mcp_host.pasWarningImplicit string type conversion with potential data loss from "UnicodeString" to "AnsiString"	9
+vy_network_app.pasWarningImplicit string type conversion from "AnsiString" to "UnicodeString"	2
+vy_network_app.pasWarningImplicit string type conversion with potential data loss from "UnicodeString" to "AnsiString"	1
+vy_os.pasWarningImplicit string type conversion from "AnsiString" to "UnicodeString"	1
+vy_os.pasWarningImplicit string type conversion with potential data loss from "UnicodeString" to "AnsiString"	1
+vy_os.pasWarningUnreachable code	1
+vy_out.pasWarningImplicit string type conversion from "AnsiString" to "UnicodeString"	2
+vy_out.pasWarningImplicit string type conversion with potential data loss from "UnicodeString" to "AnsiString"	2
+vy_packages.pasWarningImplicit string type conversion from "AnsiString" to "UnicodeString"	14
+vy_packages.pasWarningImplicit string type conversion with potential data loss from "UnicodeString" to "AnsiString"	12
+vy_proc.pasWarningImplicit string type conversion from "AnsiString" to "UnicodeString"	1
+vy_proc.pasWarningImplicit string type conversion with potential data loss from "UnicodeString" to "AnsiString"	1
+vy_realfs.pasNoteCall to subroutine "function FpOpen(path:PAnsiChar;flags:LongInt):System.LongInt;" marked as inline is not inlined	1
+vy_realfs.pasNoteCall to subroutine "function fpLstat(path:PAnsiChar;var Info:stat):System.LongInt;" marked as inline is not inlined	1
+vy_seed.pasWarningImplicit string type conversion from "AnsiString" to "UnicodeString"	1
+vy_seed.pasWarningImplicit string type conversion with potential data loss from "UnicodeString" to "AnsiString"	1
+vy_services_app.pasWarningImplicit string type conversion from "AnsiString" to "UnicodeString"	2
+vy_services_app.pasWarningImplicit string type conversion with potential data loss from "UnicodeString" to "AnsiString"	2
+vy_settings.pasWarningImplicit string type conversion from "AnsiString" to "UnicodeString"	73
+vy_settings.pasWarningImplicit string type conversion with potential data loss from "UnicodeString" to "AnsiString"	31
+vy_shepherd.pasWarningImplicit string type conversion from "AnsiString" to "UnicodeString"	2
+vy_shepherd.pasWarningImplicit string type conversion with potential data loss from "UnicodeString" to "AnsiString"	2
+vy_sysinfo.pasWarningImplicit string type conversion from "AnsiString" to "UnicodeString"	7
+vy_sysinfo.pasWarningImplicit string type conversion with potential data loss from "UnicodeString" to "AnsiString"	5
+vy_theme.pasWarningImplicit string type conversion from "AnsiString" to "UnicodeString"	12
+vy_theme.pasWarningImplicit string type conversion with potential data loss from "UnicodeString" to "AnsiString"	8
+vy_transfer.pasWarningUnreachable code	1
+vy_trash.pasWarningUnreachable code	1
+vy_wirth.pasWarningImplicit string type conversion from "AnsiString" to "UnicodeString"	6
+vy_wirth.pasWarningImplicit string type conversion with potential data loss from "UnicodeString" to "AnsiString"	4
+vy_wm.pasWarningImplicit string type conversion from "AnsiString" to "UnicodeString"	46
+vy_wm.pasWarningImplicit string type conversion from "TAboutInfo.ShortString[15]" to "UnicodeString"	2
+vy_wm.pasWarningImplicit string type conversion from "TAboutInfo.ShortString[31]" to "UnicodeString"	1
+vy_wm.pasWarningImplicit string type conversion from "TAboutInfo.ShortString[7]" to "UnicodeString"	2
+vy_wm.pasWarningImplicit string type conversion from "TMenuItem.ShortString[63]" to "UnicodeString"	2
+vy_wm.pasWarningImplicit string type conversion with potential data loss from "UnicodeString" to "AnsiString"	35
+vy_wm.pasWarningImplicit string type conversion with potential data loss from "UnicodeString" to "RawByteString"	5
+vy_wm_settings.pasWarningImplicit string type conversion from "AnsiString" to "UnicodeString"	9
+vy_wm_settings.pasWarningImplicit string type conversion with potential data loss from "UnicodeString" to "AnsiString"	5
+vy_wm_settings.pasWarningImplicit string type conversion with potential data loss from "UnicodeString" to "TControl.ShortString[127]"	2
+vy_x11.pasWarningFunction result variable of a managed type does not seem to be initialized	1
+vy_x11.pasWarningImplicit string type conversion from "AnsiString" to "UnicodeString"	1
+vy_x11.pasWarningImplicit string type conversion with potential data loss from "UnicodeString" to "AnsiString"	1
+vy_x11.pasWarningSymbol "FpGetEnv" is deprecated	2
+vyshnia_m0.lprWarningImplicit string type conversion from "AnsiString" to "UnicodeString"	48
+vyshnia_m0.lprWarningImplicit string type conversion from "AnsiString" to "WideString"	7
+vyshnia_m0.lprWarningImplicit string type conversion from "AnsiString(65001)" to "UnicodeString"	1
+vyshnia_m0.lprWarningImplicit string type conversion from "ShortString[31]" to "UnicodeString"	8
+vyshnia_m0.lprWarningImplicit string type conversion from "ShortString[95]" to "UnicodeString"	2
+vyshnia_m0.lprWarningImplicit string type conversion from "TAboutInfo.ShortString[31]" to "UnicodeString"	1
+vyshnia_m0.lprWarningImplicit string type conversion from "TAboutInfo.ShortString[7]" to "UnicodeString"	1
+vyshnia_m0.lprWarningImplicit string type conversion from "TControl.ShortString[127]" to "UnicodeString"	5
+vyshnia_m0.lprWarningImplicit string type conversion from "TMenuItem.ShortString[31]" to "UnicodeString"	1
+vyshnia_m0.lprWarningImplicit string type conversion from "TMenuItem.ShortString[63]" to "UnicodeString"	6
+vyshnia_m0.lprWarningImplicit string type conversion from "TShService.ShortString[63]" to "UnicodeString"	1
+vyshnia_m0.lprWarningImplicit string type conversion from "TSurface.ShortString[127]" to "UnicodeString"	1
+vyshnia_m0.lprWarningImplicit string type conversion from "TWindow.ShortString[127]" to "UnicodeString"	15
+vyshnia_m0.lprWarningImplicit string type conversion with potential data loss from "UnicodeString" to "AnsiString"	7
+vyshnia_m0.lprWarningImplicit string type conversion with potential data loss from "WideString" to "AnsiString"	1
+wsm_esp_image.pasWarningImplicit string type conversion from "AnsiString" to "UnicodeString"	4
+wsm_esp_image.pasWarningImplicit string type conversion with potential data loss from "UnicodeString" to "AnsiString"	4
+wsm_fat32.pasWarningImplicit string type conversion from "AnsiString" to "UnicodeString"	42
+wsm_fat32.pasWarningImplicit string type conversion with potential data loss from "UnicodeString" to "AnsiString"	36
+wsm_gpt_image.pasNoteCall to subroutine "function fpLstat(path:PAnsiChar;var Info:stat):System.LongInt;" marked as inline is not inlined	2
+wsm_gpt_image.pasWarningImplicit string type conversion from "AnsiString" to "UnicodeString"	14
+wsm_gpt_image.pasWarningImplicit string type conversion with potential data loss from "UnicodeString" to "AnsiString"	26
+wsm_install_system.pasWarningImplicit string type conversion from "AnsiString" to "UnicodeString"	4
+wsm_install_system.pasWarningImplicit string type conversion with potential data loss from "UnicodeString" to "AnsiString"	4
+wsm_komora_image.pasWarningImplicit string type conversion from "AnsiString" to "UnicodeString"	4
+wsm_komora_image.pasWarningImplicit string type conversion with potential data loss from "UnicodeString" to "AnsiString"	4
+wsm_komora_write.pasNoteCall to subroutine "function fpLstat(path:PAnsiChar;var Info:stat):System.LongInt;" marked as inline is not inlined	1
+wsm_komora_write.pasWarningImplicit string type conversion from "AnsiString" to "UnicodeString"	28
+wsm_komora_write.pasWarningImplicit string type conversion with potential data loss from "UnicodeString" to "AnsiString"	24
+wsm_komora_write.pasWarningSymbol "faSymLink" is not portable	1

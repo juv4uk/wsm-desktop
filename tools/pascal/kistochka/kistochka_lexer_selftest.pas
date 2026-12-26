@@ -24,15 +24,10 @@ const
   QuietChecksSource: PChar = '{$Q-}{$R-}A';
   OutModeSwitchSource: PChar = '{$modeswitch out}A';
   ResultModeSwitchSource: PChar = '{$modeswitch result}A';
-  // Джерела Вишні - байти KOI8-U (RFC 2319). #192=П, #210=Р, #201=И, #207=К,
-  // #215=Л; #128 - псевдографіка, не літера. Директиву кодування перевіряємо
-  // FPC supports KOI8-U and numeric 21866, not the KOI8U alias.
-  Koi8UIdentSource: PChar = #192#210#201#207#215;
-  Koi8UMixedSource: PChar = 'A'#192#210;
-  Koi8UPseudoSource: PChar = #128;
-  Koi8UCodePageSource: PChar = '{$codepage KOI8-U}A';
-  Koi8UNumericCodePageSource: PChar = '{$codepage 21866}A';
-  Koi8ULegacyAliasSource: PChar = '{$codepage KOI8U}A';
+  // Імена - лише ASCII; з директив кодування приймається тільки UTF8.
+  HighByteSource: PChar = #$D0#$9F;
+  Utf8CodePageSource: PChar = '{$codepage UTF8}A';
+  ForeignCodePageSource: PChar = '{$codepage 1251}A';
   LoudChecksSource: PChar = '{$Q+}A';
   RangeChecksSource: PChar = '{$R+}A';
 
@@ -244,55 +239,32 @@ begin
     (Token.Kind = tkInvalid) and (L.Error = leCompilerDirective));
 end;
 
-{ Літери KOI8-U в іменах: байти $A3..$FF, крім псевдографіки $80..$9F.
-  Набір звірено з кодеком koi8_u (Python), який слідує RFC 2319. }
-procedure TestKoi8UIdentifiers;
+procedure TestEncoding;
 var
   L: TLexer;
   Token: TToken;
 begin
-  LexerInit(L, Koi8UIdentSource, 5);
+  LexerInit(L, HighByteSource, 2);
   Token := LexerNext(L);
-  Check('кирилиця KOI8-U в імені: ціле ім''я одним токеном',
-    (Token.Kind = tkIdentifier) and (L.Error = leNone) and
-    (Token.Offset = 0) and (Token.Length = 5));
-
-  LexerInit(L, Koi8UMixedSource, 3);
-  Token := LexerNext(L);
-  Check('латиниця й кирилиця KOI8-U в одному імені',
-    (Token.Kind = tkIdentifier) and (Token.Offset = 0) and
-    (Token.Length = 3));
-
-  LexerInit(L, Koi8UPseudoSource, 1);
-  Token := LexerNext(L);
-  Check('псевдографіка KOI8-U ($80) не починає ім''я',
+  Check('байт понад $7F не починає ім''я',
     (Token.Kind = tkInvalid) and (L.Error = leUnexpectedCharacter));
 
-  LexerInit(L, Koi8UCodePageSource, 19);
+  LexerInit(L, Utf8CodePageSource, 17);
   Token := LexerNext(L);
-  Check('{$codepage KOI8-U} гаситься, ім''я далі читається',
+  Check('{$codepage UTF8} гаситься, ім''я далі читається',
     (Token.Kind = tkIdentifier) and (L.Error = leNone) and
-    (Token.Offset = 18) and (Token.Length = 1));
+    (Token.Offset = 16) and (Token.Length = 1));
 
-  LexerInit(L, Koi8UNumericCodePageSource, 18);
+  LexerInit(L, ForeignCodePageSource, 17);
   Token := LexerNext(L);
-  Check('numeric KOI8-U page 21866 is accepted',
-    (Token.Kind = tkIdentifier) and (L.Error = leNone) and
-    (Token.Offset = 17) and (Token.Length = 1));
-
-  LexerInit(L, Koi8ULegacyAliasSource, 18);
-  Token := LexerNext(L);
-  Check('unsupported KOI8U alias is rejected',
+  Check('інша кодова сторінка відхиляється',
     (Token.Kind = tkInvalid) and (L.Error = leCompilerDirective));
 end;
 
-{ Рядковий літерал - байти KOI8-U, а не текст у якомусь кодуванні.
-
-  Кісточка читає джерело як байти: 0x80..0xFF усередині лапок не проходять
-  жодної перевірки UTF-8 і не перекодовуються. Перевіряємо саме це: токен
-  покриває рівно введені байти, а буфер джерела після розбору побайтово
-  той самий. }
-procedure TestKoi8uLiteralBytes;
+{ Рядковий літерал - байти, як у джерелі: 0x80..0xFF усередині лапок не
+  перекодовуються. Перевіряємо саме це: токен покриває рівно введені байти, а
+  буфер джерела після розбору побайтово той самий. }
+procedure TestLiteralBytes;
 var
   L: TLexer;
   Token: TToken;
@@ -322,32 +294,26 @@ begin
       Same := False;
   Check('байти літерала 0x80..0xFF не перекодовано', Same);
 
-  { Українське слово в KOI8-U: "Привіт" = F0 D2 C9 D7 A6 D4. }
+  { "Привіт" у UTF-8: 12 байтів між лапками. }
   Src[0] := #39;
-  Src[1] := Char(Byte($F0));
-  Src[2] := Char(Byte($D2));
-  Src[3] := Char(Byte($C9));
-  Src[4] := Char(Byte($D7));
-  Src[5] := Char(Byte($A6));
-  Src[6] := Char(Byte($D4));
-  Src[7] := #39;
-  for I := 0 to 7 do
+  Src[1] := #$D0; Src[2] := #$9F; Src[3] := #$D1; Src[4] := #$80;
+  Src[5] := #$D0; Src[6] := #$B8; Src[7] := #$D0; Src[8] := #$B2;
+  Src[9] := #$D1; Src[10] := #$96; Src[11] := #$D1; Src[12] := #$82;
+  Src[13] := #39;
+  for I := 0 to 13 do
     Before[I] := Src[I];
 
-  LexerInit(L, @Src[0], 8);
+  LexerInit(L, @Src[0], 14);
   Token := LexerNext(L);
-  Check('"Привіт" у KOI8-U - літерал довжиною 8 байтів',
+  Check('"Привіт" у UTF-8 - літерал довжиною 14 байтів',
     (Token.Kind = tkString) and (Token.Offset = 0) and
-    (Token.Length = 8) and (L.Error = leNone));
+    (Token.Length = 14) and (L.Error = leNone));
 
   Same := True;
-  for I := 0 to 7 do
+  for I := 0 to 13 do
     if Src[I] <> Before[I] then
       Same := False;
-  Check('"Привіт" у KOI8-U лишається тими самими байтами', Same);
-
-  { Байт 0xA6 (і) не стає парою байтів UTF-8 і не відхиляється. }
-  Check('байт 0xA6 не подвоєно', Src[5] = Char(Byte($A6)));
+  Check('"Привіт" лишається тими самими байтами', Same);
 end;
 
 procedure TestDefines;
@@ -418,8 +384,8 @@ begin
   TestPositions;
   TestInvalidInput;
   TestDirectives;
-  TestKoi8UIdentifiers;
-  TestKoi8uLiteralBytes;
+  TestEncoding;
+  TestLiteralBytes;
   TestDefines;
 
   if Failures <> 0 then

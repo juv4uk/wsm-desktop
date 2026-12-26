@@ -160,7 +160,7 @@ var
 
   procedure Visit(const Id, Dir: string; VerifyContentId: Boolean);
   var
-    CardPath, Text, Err, DepDir, ActualHash: string;
+    CardPath, DepDir, ActualHash: string;
     Card: TCard;
     I, StackIndex: Integer;
   begin
@@ -317,7 +317,7 @@ end;
 function FindInstalledDependents(const PackageId, Root: string;
   out Dependents, Problem: string): Boolean;
 var
-  RootPath, PackageDir, CardPath, Text, Err, Identity, ActualHash: string;
+  RootPath, PackageDir, CardPath, Identity, ActualHash: string;
   SR: TSearchRec;
   Card: TCard;
   I: Integer;

@@ -25,8 +25,8 @@ jobs:
       - name: Reject encoding or display corruption before UI build
         run: |
           sh scripts/check-encoding-maps.sh
-          sh tests/test-koi8u-display-guard.sh
-          sh scripts/check-koi8u-display.sh
+          sh tests/test-utf8-sources-guard.sh
+          sh scripts/check-utf8-sources.sh
 
       - name: Lock runner commands to FPC and shell
         uses: ./.github/actions/fpc-only-runner
@@ -38,12 +38,16 @@ jobs:
 
       - name: Scan all canonical Git blobs for encoding corruption
         run: |
-          sh tests/test-migrate-koi8u-to-utf8.sh
           sh tests/test-encoding-tree-scan.sh
           sh scripts/check-encoding-tree.sh
 
       - name: Kernel dependency path checker (FPC)
         run: make -C ui check-kernel-path
+
+      # #1584: попереджень більшати не можна. Baseline — ui/fpc-warnings-baseline.txt;
+      # оновлюють його лише разом із прибиранням попереджень (sh scripts/check-fpc-warnings.sh --update).
+      - name: FPC warnings ratchet (no new warnings)
+        run: sh scripts/check-fpc-warnings.sh
 
       - name: No classes in system code (ADR 0043)
         run: make -C ui check-no-class

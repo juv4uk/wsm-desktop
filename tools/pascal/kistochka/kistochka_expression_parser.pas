@@ -388,14 +388,21 @@ begin
   if P.Failed then
     Exit;
 
-  Token := P.Current^;
-  case Token.Kind of
+  { Токен читаємо просто з P.Current^: усі гілки, крім унарних і '@',
+    беруть його поля ДО Advance, тож копія запису TToken (32 байти,
+    rep movsq на кожен виклик) там нікому не потрібна. Копія лишилася
+    тільки в тих трьох гілках, де Token.Offset/Token.Kind читаються вже
+    після Advance. Значення ті самі, порядок викликів і перевірок той
+    самий: у гілках без Advance P.Current^ — це той самий запис, що й
+    Token до зміни. }
+  case P.Current^.Kind of
     tkLBracket:
       { Множина як значення: [a, b] праворуч від присвоєння. }
       ParseFactorBody := ParseSetLiteral(P);
 
     tkNot, tkMinus, tkPlus:
       begin
+        Token := P.Current^;
         Advance(P);
         ChildId := ParseFactor(P);
         if P.Failed then
@@ -407,6 +414,7 @@ begin
 
     tkAt:
       begin
+        Token := P.Current^;
         Advance(P);
         ChildId := ParseDesignator(P);
         if P.Failed then
@@ -438,8 +446,8 @@ begin
     tkByte, tkWord, tkLongWord, tkQWord, tkLongInt, tkInt64,
     tkBoolean, tkChar, tkPointer, tkPtrUInt, tkStringType:
       begin
-        ParseFactorBody := NewNode(P, akNamedType, Token.Offset,
-          TokenEnd(Token), 0, Ord(Token.Kind));
+        ParseFactorBody := NewNode(P, akNamedType, P.Current^.Offset,
+          TokenEnd(P.Current^), 0, Ord(P.Current^.Kind));
         Advance(P);
         if P.Failed then
           Exit;
@@ -457,15 +465,15 @@ begin
 
     tkInteger:
       begin
-        ParseFactorBody := NewNode(P, akIntegerLiteral, Token.Offset,
-          TokenEnd(Token), Token.NumberValue, 0);
+        ParseFactorBody := NewNode(P, akIntegerLiteral, P.Current^.Offset,
+          TokenEnd(P.Current^), P.Current^.NumberValue, 0);
         Advance(P);
       end;
 
     tkCharacter:
       begin
-        ParseFactorBody := NewNode(P, akCharacterLiteral, Token.Offset,
-          TokenEnd(Token), Token.NumberValue, 0);
+        ParseFactorBody := NewNode(P, akCharacterLiteral, P.Current^.Offset,
+          TokenEnd(P.Current^), P.Current^.NumberValue, 0);
         Advance(P);
         { 'ab'#10 і #13#10: поруч записані літерали склеюються в рядок. }
         if (P.Current^.Kind = tkString) or (P.Current^.Kind = tkCharacter) then
@@ -481,8 +489,8 @@ begin
 
     tkString:
       begin
-        ParseFactorBody := NewNode(P, akStringLiteral, Token.Offset,
-          TokenEnd(Token), 0, 0);
+        ParseFactorBody := NewNode(P, akStringLiteral, P.Current^.Offset,
+          TokenEnd(P.Current^), 0, 0);
         Advance(P);
         while (P.Current^.Kind = tkString) or (P.Current^.Kind = tkCharacter) do
         begin
@@ -494,19 +502,19 @@ begin
     tkTrue, tkFalse:
       begin
         NodeKind := akBooleanLiteral;
-        if Token.Kind = tkTrue then
+        if P.Current^.Kind = tkTrue then
           NodeValue := 1
         else
           NodeValue := 0;
-        ParseFactorBody := NewNode(P, NodeKind, Token.Offset,
-          TokenEnd(Token), NodeValue, 0);
+        ParseFactorBody := NewNode(P, NodeKind, P.Current^.Offset,
+          TokenEnd(P.Current^), NodeValue, 0);
         Advance(P);
       end;
 
     tkNil:
       begin
-        ParseFactorBody := NewNode(P, akNilLiteral, Token.Offset,
-          TokenEnd(Token), 0, 0);
+        ParseFactorBody := NewNode(P, akNilLiteral, P.Current^.Offset,
+          TokenEnd(P.Current^), 0, 0);
         Advance(P);
       end;
 
@@ -846,19 +854,23 @@ var
   P: TExpressionParser;
 begin
   Root := KISTOCHKA_AST_NO_NODE;
-  Error.Code := epeNone;
-  Error.LexError := leNone;
-  Error.AstError := aeNone;
-  Error.TokenKind := Current.Kind;
-  Error.Offset := Current.Offset;
-  Error.Line := Current.Line;
-  Error.Column := Current.Column;
+  { Початкові поля пишемо просто в P.Error, а не в Error з наступною
+    копією P.Error := Error: у кінці Error := P.Error однаково перезаписує
+    весь запис, тож сім записів у Error і копія 28 байт у P.Error були
+    мертвою роботою на кожен вираз (6 794 виклики на прохід корпусу).
+    Набір полів, їхні значення й порядок ті самі. }
+  P.Error.Code := epeNone;
+  P.Error.LexError := leNone;
+  P.Error.AstError := aeNone;
+  P.Error.TokenKind := Current.Kind;
+  P.Error.Offset := Current.Offset;
+  P.Error.Line := Current.Line;
+  P.Error.Column := Current.Column;
 
   P.Failed := False;
   P.Arena := @Arena;
   P.BaseOffset := 0;
   P.Depth := 0;
-  P.Error := Error;
   P.Lexer := @Lexer;
   P.Current := @Current;
 

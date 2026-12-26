@@ -30,11 +30,11 @@ jobs:
           git show :ui/src/vy_wm.pas > "$RUNNER_TEMP/vy_wm.blob"
           wc -c "$RUNNER_TEMP/vy_wm.blob"
           od -An -tx1 -N128 "$RUNNER_TEMP/vy_wm.blob"
-          # A missing UTF-8 byte signature is valid for this KOI8-U source; report zero without failing.
+          # A missing UTF-8 byte signature is valid for this source; report zero without failing.
           od -An -tx1 -v "$RUNNER_TEMP/vy_wm.blob" | grep -oF 'e2 95 95' | wc -l || true
 
       - name: Test the guard against distorted display
-        run: sh tests/test-koi8u-display-guard.sh && sh scripts/check-koi8u-display.sh
+        run: sh tests/test-utf8-sources-guard.sh && sh scripts/check-utf8-sources.sh
 
       - name: Lock runner commands to FPC and shell
         uses: ./.github/actions/fpc-only-runner
@@ -65,23 +65,12 @@ jobs:
           sh -n .githooks/pre-push
           sh -n tests/test-pre-push-guard.sh
           sh tests/test-pre-push-guard.sh
-      - name: Verify KOI8-U log boundary
-        run: sh tests/test-koi8u-runner-log-boundary.sh
-      - name: Enforce KOI8-U-only source vocabulary
-        run: sh scripts/check-koi8u-names.sh
+      - name: Verify the UTF-8 log boundary
+        run: sh tests/test-utf8-runner-log-boundary.sh
       - name: Reject foreign Cyrillic code-page identifiers
         run: make check-encoding-identifiers
       - name: Test the pinned FPC encoding policy
         run: sh tests/test-fpc-encoding-policy.sh
-
-      - name: Keep Pascal sources UTF-8 (KOI8-U count stays zero)
-        run: sh scripts/check-koi8u-tree.sh
-
-      - name: Prove the KOI8-U ratchet fails above baseline
-        run: sh tests/test-koi8u-tree-ratchet.sh
-
-      - name: Every Pascal source is UTF-8 with an explicit code page
-        run: sh scripts/check-codepage-declared.sh
 
       - name: Check every active runner and invoked helper
         run: bash scripts/check-runner-runtime.sh

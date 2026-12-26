@@ -787,6 +787,7 @@ begin
     AsmTokenIsWord(P, P.Current, 'syscall') or
     AsmTokenIsWord(P, P.Current, 'rdmsr') or
     AsmTokenIsWord(P, P.Current, 'wrmsr') or
+    AsmTokenIsWord(P, P.Current, 'wbinvd') or
     AsmTokenIsWord(P, P.Current, 'vmlaunch') or
     AsmTokenIsWord(P, P.Current, 'vmresume') or
     AsmTokenIsWord(P, P.Current, 'vmxoff');

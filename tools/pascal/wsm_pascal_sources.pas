@@ -93,8 +93,7 @@ var
   Header: string;
 begin
   Header := LowerCaseAscii(HeadOf(Text, CodepageHeadLines));
-  Result := (Pos('{$ifdef wsm_codepage_koi8u}{$CODEPAGE UTF8}{$endif}', Header) > 0) or
-            (Pos('{$codepage utf8}', Header) > 0);
+  Result := (Pos('{$codepage utf8}', Header) > 0);
 end;
 
 { Ім'я з ключового слова program/unit/library, або порожній рядок. }
@@ -343,11 +342,11 @@ begin
         '{$mode objfpc}{$H+}'#10'{$codepage UTF8}'#10'unit vy_ok;'#10) = 0,
         'UTF8 codepage declaration is accepted');
 
-  { 4c. Legacy KOI8-U source declarations are no longer accepted. }
+  { 4c. Legacy single-byte source declarations are no longer accepted. }
   Check(Count('vy_ok.pas',
         '{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }'#10 +
         '{$mode objfpc}{$H+}'#10'{$codepage 21866}'#10'unit vy_ok;'#10) = 1,
-        'numeric KOI8-U codepage declaration is rejected');
+        'numeric single-byte codepage declaration is rejected');
 
   { 5. Немає оголошення. }
   Check(Count('vy_ok.pas', GoodHead + 'begin end.'#10) = 0,

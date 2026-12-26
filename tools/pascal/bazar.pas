@@ -95,7 +95,7 @@ var
   Root, Hash, Nix32Hash, Archive, Dest, Missing, Cycle, Problem, PackageId: string;
   GcReport, GcError: string;
   NarInfoPath, TrustedKeysDir, SignerKeyName, SignerKeyFingerprint: string;
-  CpuLevelText, VariantsDir, SelectedFile, SelectedHash, SelectedNarInfo, Reason: string;
+  CpuLevelText, VariantsDir: string;
   CpuLevel, SelectedLevel: Byte;
   HasArchive, HasNarInfo, HasTrustedKeys, RequireSignature: Boolean;
   HasCpuLevel, HasVariants, HasTrust, HasDryRun, HasHash, HasRoot: Boolean;

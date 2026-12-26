@@ -1,5 +1,7 @@
 # ADR 0047: Кодування тексту — UTF-8 як норма, KOI8-U лише островами
 
+> **Історія.** З 24.12.2026 система лише на Unicode ([ENCODING-STANDARD.md](../encoding/ENCODING-STANDARD.md)); сказане нижче про KOI8-U більше не чинне.
+
 <!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 - Статус: **запропоновано** (`proposed`). Статус змінює власник.

@@ -2,6 +2,8 @@
 
 # Реєстр профілів ASCII-8
 
+> **Історія.** З 24.12.2026 система лише на Unicode ([ENCODING-STANDARD.md](ENCODING-STANDARD.md)); сказане нижче про KOI8-U більше не чинне.
+
 Документ-власник: [ENCODING-STANDARD.md](ENCODING-STANDARD.md). Задача: #2751.
 
 Профіль ASCII-8 додають лише тоді, коли конкретний зовнішній споживач вимагає
