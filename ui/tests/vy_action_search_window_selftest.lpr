@@ -187,6 +187,18 @@ end;
 begin
   DefaultSystemCodePage := 65001;
   SetMultiByteConversionCodePage(65001);
+  { Тест пише кадр вікна пошуку в ui/build (з кореня сховища) або в build
+    разом із expected (з теки ui). З іншої теки він падав аж у кінці, після
+    двадцяти перевірок, і виглядав як звичайна вада, тож питаємося зразу. }
+  if not DirectoryExists('ui' + PathDelim + 'build') and
+     not (DirectoryExists('build') and DirectoryExists('expected')) then
+  begin
+    WriteLn(StdErr, 'ЗАПУСК НЕ З КОРЕНЯ СХОВИЩА І НЕ З ui: немає ui', PathDelim,
+      'build і немає build+expected.');
+    WriteLn(StdErr, 'Запусти з кореня сховища (ui/build/action-search-window-selftest --selftest)');
+    WriteLn(StdErr, 'або з теки ui (build/action-search-window-selftest --selftest).');
+    Halt(2);
+  end;
   Checks := 0;
   Failures := 0;
   ActionRuns := 0;

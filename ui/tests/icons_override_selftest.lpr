@@ -36,8 +36,22 @@ begin
   DefaultSystemCodePage := CP_UTF8;
   SetMultiByteConversionCodePage(CP_UTF8);
   Check(IconStyleApply(0), 'плаский стиль доступний');
-  Check(IconInkCount(IconCommander) = IconSize * IconSize,
-    'плаский override має власну чорну матрицю на 1024 пікселі');
+  { Закомічений ui/src/vy_icons_overrides.inc не має плаского override для
+    commander: його щоразу створює крок «Icon sets self-tests» у
+    .github/workflows/ui-core.yml перед цим самотестом. Без матриць перевірка
+    падає за задумом, тож називаємо причину прямо, а не лише FAIL. }
+  if IconInkCount(IconCommander) <> IconSize * IconSize then
+  begin
+    WriteLn(StdErr, 'FAIL: плаский override має власну чорну матрицю на 1024 пікселі');
+    WriteLn(StdErr, '  Причина: матриці override не згенеровано. Закомічений');
+    WriteLn(StdErr, '  ui/src/vy_icons_overrides.inc плаского override для commander не має.');
+    WriteLn(StdErr, '  Їх готує верстат значків, як у кроці «Icon sets self-tests»:');
+    WriteLn(StdErr, '    ui/tools/icon_workbench.pas --apply-matrix <чорна матриця> \');
+    WriteLn(StdErr, '      --icon commander --style flat --override-dir <тека> --generate');
+    WriteLn(StdErr, '  а після прогону --reset-override повертає вихідний inc.');
+    Halt(1);
+  end;
+  WriteLn('PASS: плаский override має власну чорну матрицю на 1024 пікселі');
 
   Check(IconStyleApply(1), 'змішаний стиль доступний');
   Check(IconInkCount(IconCommander) = 0,
