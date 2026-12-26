@@ -4,7 +4,7 @@
   отримує лише вид, тож перевіряється й міняється окремо. }
 unit vy_backdrop;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 
 interface
 

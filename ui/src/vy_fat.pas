@@ -11,7 +11,7 @@
 }
 unit vy_fat;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}{$Q-}{$R-}
+{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}{$Q-}{$R-}
 
 interface
 
@@ -511,19 +511,17 @@ var
     end;
   end;
 
-var
-  B: TFatBlock;
-  Cache: TFatCache;
-  C, Next, S, Sectors: LongWord;
-begin
-  Result := False;
-  Truncated := False;
-  SetLength(Entries, FatMaxEntries);
-  Count := 0;
-  Done := False;
-  L.Next := -1;
-  Cache.Valid := False;
-  try
+  { Тіло FatList винесено в Scan: доти воно було в блоці винятків із finally,
+    який виконував SetLength(Entries, Count) на кожному виході. У FPC mode
+    винятків немає (#3413), тож те саме робить виклик після Scan. }
+  function Scan: Boolean;
+  var
+    B: TFatBlock;
+    Cache: TFatCache;
+    C, Next, S, Sectors: LongWord;
+  begin
+    Result := False;
+    Cache.Valid := False;
     if (Cluster = 0) and (V.Bits <> 32) then
     begin
       S := 0;
@@ -565,9 +563,17 @@ begin
       C := Next;
     end;
     Result := True;
-  finally
-    SetLength(Entries, Count);
   end;
+
+begin
+  Result := False;
+  Truncated := False;
+  SetLength(Entries, FatMaxEntries);
+  Count := 0;
+  Done := False;
+  L.Next := -1;
+  Result := Scan;
+  SetLength(Entries, Count);
 end;
 
 function FatReadHead(Read: TFatRead; const V: TFatVolume; const E: TFatEntry; Max: LongInt;
