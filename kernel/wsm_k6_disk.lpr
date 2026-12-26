@@ -12,7 +12,7 @@
   Кадр кодує й розбирає той самий wsm_block, що й ядро: тест не має власної копії формату.
   Код виходу 0 лише коли перевірка справді пройшла.
 }
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 program wsm_k6_disk;
 
 uses
@@ -85,19 +85,22 @@ begin
   else
     Move(PAnsiChar('NOT-A-WSM-DISK: do not overwrite')^, Mem[0], 32);
   F := TFileStream.Create(Name, fmCreate);
-  F.WriteBuffer(Mem[0], SizeOf(Mem));
-  Done := SizeOf(Mem);
-  if Framed then
-  begin
-    F.WriteBuffer(SecondSector[0],SizeOf(SecondSector));
-    Inc(Done,SizeOf(SecondSector));
+  try
+    F.WriteBuffer(Mem[0], SizeOf(Mem));
+    Done := SizeOf(Mem);
+    if Framed then
+    begin
+      F.WriteBuffer(SecondSector[0],SizeOf(SecondSector));
+      Inc(Done,SizeOf(SecondSector));
+    end;
+    while Done < DiskBytes do
+    begin
+      F.WriteBuffer(Zero[0], SizeOf(Zero) - (Done mod SizeOf(Zero)));
+      Done := Done + (SizeOf(Zero) - (Done mod SizeOf(Zero)));
+    end;
+  finally
+    F.Free;
   end;
-  while Done < DiskBytes do
-  begin
-    F.WriteBuffer(Zero[0], SizeOf(Zero) - (Done mod SizeOf(Zero)));
-    Done := Done + (SizeOf(Zero) - (Done mod SizeOf(Zero)));
-  end;
-  F.Free;
   WriteLn('wrote ', Name, ' bytes=', DiskBytes, ' framed=', Framed);
 end;
 
@@ -106,9 +109,12 @@ var
   F: TFileStream;
 begin
   F := TFileStream.Create(Name, fmOpenRead or fmShareDenyNone);
-  FillChar(Mem, SizeOf(Mem), 0);
-  F.ReadBuffer(Mem[0], SizeOf(Mem));
-  F.Free;
+  try
+    FillChar(Mem, SizeOf(Mem), 0);
+    F.ReadBuffer(Mem[0], SizeOf(Mem));
+  finally
+    F.Free;
+  end;
 end;
 
 procedure Verify(const Name, Expected: string);
@@ -143,11 +149,9 @@ var
   F: TFileStream;
 begin
   F := TFileStream.Create(A, fmOpenRead or fmShareDenyNone);
-  F.ReadBuffer(X[0], SizeOf(X));
-  F.Free;
+  try F.ReadBuffer(X[0], SizeOf(X)); finally F.Free; end;
   F := TFileStream.Create(B, fmOpenRead or fmShareDenyNone);
-  F.ReadBuffer(Y[0], SizeOf(Y));
-  F.Free;
+  try F.ReadBuffer(Y[0], SizeOf(Y)); finally F.Free; end;
   if CompareByte(X[0], Y[0], SizeOf(X)) <> 0 then
   begin
     WriteLn('FAIL sector 0 differs');

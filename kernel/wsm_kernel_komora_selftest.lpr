@@ -3,7 +3,7 @@
   K5: перевірка мосту з восьми секторів 512 байтів у блок «Комори» 4096 байтів.
   Тільки пам'ять; жодного пристрою чи запису.
 }
-{$mode fpc}{$modeswitch result}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
+{$mode objfpc}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
 program wsm_kernel_komora_selftest;
 
 uses
@@ -176,22 +176,25 @@ var
   Generation, Rings: QWord;
 begin
   Builder := BuildBootsVolume(Content);
-  SetLength(BootsImage, Length(Builder.Image));
-  Move(Builder.Image[0], BootsImage[0], Length(Builder.Image));
-  BootsWrites := 0;
-  BootsFlushes := 0;
-  BootsFailAt := -1;
-  BootsFlushFailAt := -1;
-  BootsDead := False;
-  BootsTorn := False;
-  Source.ReadSector := @BootsReadSector;
-  Source.WriteSector := @BootsWriteSector;
-  Source.Flush := @BootsFlushSectors;
-  Source.Context := nil;
-  Source.SectorCount := Builder.Total * 8;
-  Check('boots volume opens through the kernel sector API',
-    WsmKernelKomoraOpenSource(Source, Generation, Rings) = KmOk);
-  Builder.Free;
+  try
+    SetLength(BootsImage, Length(Builder.Image));
+    Move(Builder.Image[0], BootsImage[0], Length(Builder.Image));
+    BootsWrites := 0;
+    BootsFlushes := 0;
+    BootsFailAt := -1;
+    BootsFlushFailAt := -1;
+    BootsDead := False;
+    BootsTorn := False;
+    Source.ReadSector := @BootsReadSector;
+    Source.WriteSector := @BootsWriteSector;
+    Source.Flush := @BootsFlushSectors;
+    Source.Context := nil;
+    Source.SectorCount := Builder.Total * 8;
+    Check('boots volume opens through the kernel sector API',
+      WsmKernelKomoraOpenSource(Source, Generation, Rings) = KmOk);
+  finally
+    Builder.Free;
+  end;
 end;
 
 { Лічильник запусків: кожен некоректний вміст мусить дати відмову без запису,
@@ -316,65 +319,62 @@ var
   Path, Expected: RawByteString;
   FileData: array[0..8191] of Byte;
   Rc: Integer;
-
-  procedure Body;
-  begin
-  Builder.IndexFanout := 3;
-  Builder.AddPackage(KbKey(1), BuildFirstTree);
-  Builder.Commit('first');
-  Builder.Commit('second');
-  Builder.Commit('third');
-
-  Source.ReadSector := @FakeImageReadSector;
-  Source.Context := Builder;
-  Source.SectorCount := Builder.Total * 8;
-
-  Rc := WsmKernelKomoraOpenSource(Source, Generation, Rings);
-  Check('opens a Komora volume through the kernel sector API', Rc = KmOk);
-  if Rc <> KmOk then
-    Exit;
-  Check('selects generation 3 and all three rings',
-    (Generation = 3) and (Rings = 3));
-
-  Key := KbKey(1);
-  Rc := WsmKernelKomoraPackage(Key, Root);
-  Check('looks up package by its content hash', Rc = KmOk);
-  if Rc <> KmOk then
-    Exit;
-
-  Path := 'README';
-  Rc := WsmKernelKomoraResolve(Root, PByte(@Path[1]), Length(Path), Entry);
-  Check('resolves an inline file path', Rc = KmOk);
-  if Rc <> KmOk then
-    Exit;
-  FillChar(FileData, SizeOf(FileData), $AA);
-  Expected := 'readme text';
-  Got := 0;
-  Rc := WsmKernelKomoraReadFile(Entry, 0, Length(Expected),
-    @FileData[0], Got);
-  Check('reads inline file with exact bytes',
-    (Rc = KmOk) and (Got = QWord(Length(Expected))) and
-    BufferEqualsText(FileData, Expected));
-
-  Path := 'bin/run';
-  Rc := WsmKernelKomoraResolve(Root, PByte(@Path[1]), Length(Path), Entry);
-  Check('resolves a nested file path', Rc = KmOk);
-  if Rc <> KmOk then
-    Exit;
-  Expected := Pseudo(1, 5000);
-  FillChar(FileData, SizeOf(FileData), $AA);
-  Got := 0;
-  Rc := WsmKernelKomoraReadFile(Entry, 0, Length(Expected),
-    @FileData[0], Got);
-  Check('reads and verifies a two-block Merkle file',
-    (Rc = KmOk) and (Got = QWord(Length(Expected))) and
-    BufferEqualsText(FileData, Expected));
-  end;
-
 begin
   Builder := TKomoraBuilder.Create(256);
-  Body;
-  Builder.Free;
+  try
+    Builder.IndexFanout := 3;
+    Builder.AddPackage(KbKey(1), BuildFirstTree);
+    Builder.Commit('first');
+    Builder.Commit('second');
+    Builder.Commit('third');
+
+    Source.ReadSector := @FakeImageReadSector;
+    Source.Context := Builder;
+    Source.SectorCount := Builder.Total * 8;
+
+    Rc := WsmKernelKomoraOpenSource(Source, Generation, Rings);
+    Check('opens a Komora volume through the kernel sector API', Rc = KmOk);
+    if Rc <> KmOk then
+      Exit;
+    Check('selects generation 3 and all three rings',
+      (Generation = 3) and (Rings = 3));
+
+    Key := KbKey(1);
+    Rc := WsmKernelKomoraPackage(Key, Root);
+    Check('looks up package by its content hash', Rc = KmOk);
+    if Rc <> KmOk then
+      Exit;
+
+    Path := 'README';
+    Rc := WsmKernelKomoraResolve(Root, PByte(@Path[1]), Length(Path), Entry);
+    Check('resolves an inline file path', Rc = KmOk);
+    if Rc <> KmOk then
+      Exit;
+    FillChar(FileData, SizeOf(FileData), $AA);
+    Expected := 'readme text';
+    Got := 0;
+    Rc := WsmKernelKomoraReadFile(Entry, 0, Length(Expected),
+      @FileData[0], Got);
+    Check('reads inline file with exact bytes',
+      (Rc = KmOk) and (Got = QWord(Length(Expected))) and
+      BufferEqualsText(FileData, Expected));
+
+    Path := 'bin/run';
+    Rc := WsmKernelKomoraResolve(Root, PByte(@Path[1]), Length(Path), Entry);
+    Check('resolves a nested file path', Rc = KmOk);
+    if Rc <> KmOk then
+      Exit;
+    Expected := Pseudo(1, 5000);
+    FillChar(FileData, SizeOf(FileData), $AA);
+    Got := 0;
+    Rc := WsmKernelKomoraReadFile(Entry, 0, Length(Expected),
+      @FileData[0], Got);
+    Check('reads and verifies a two-block Merkle file',
+      (Rc = KmOk) and (Got = QWord(Length(Expected))) and
+      BufferEqualsText(FileData, Expected));
+  finally
+    Builder.Free;
+  end;
 end;
 
 function SectorHasByte(const Data: array of Byte; Start, Count: LongInt;
@@ -396,22 +396,25 @@ var
   Generation, Rings: QWord;
 begin
   Builder := BuildStateVolume(Boots, Settings);
-  SetLength(BootsImage, Length(Builder.Image));
-  Move(Builder.Image[0], BootsImage[0], Length(BootsImage));
-  BootsWrites := 0;
-  BootsFlushes := 0;
-  BootsFailAt := -1;
-  BootsFlushFailAt := -1;
-  BootsDead := False;
-  BootsTorn := False;
-  Source.ReadSector := @BootsReadSector;
-  Source.WriteSector := @BootsWriteSector;
-  Source.Flush := @BootsFlushSectors;
-  Source.Context := nil;
-  Source.SectorCount := Builder.Total * 8;
-  Check('state volume opens through the kernel sector API',
-    WsmKernelKomoraOpenSource(Source, Generation, Rings) = KmOk);
-  Builder.Free;
+  try
+    SetLength(BootsImage, Length(Builder.Image));
+    Move(Builder.Image[0], BootsImage[0], Length(BootsImage));
+    BootsWrites := 0;
+    BootsFlushes := 0;
+    BootsFailAt := -1;
+    BootsFlushFailAt := -1;
+    BootsDead := False;
+    BootsTorn := False;
+    Source.ReadSector := @BootsReadSector;
+    Source.WriteSector := @BootsWriteSector;
+    Source.Flush := @BootsFlushSectors;
+    Source.Context := nil;
+    Source.SectorCount := Builder.Total * 8;
+    Check('state volume opens through the kernel sector API',
+      WsmKernelKomoraOpenSource(Source, Generation, Rings) = KmOk);
+  finally
+    Builder.Free;
+  end;
 end;
 
 function SettingsText: AnsiString;
