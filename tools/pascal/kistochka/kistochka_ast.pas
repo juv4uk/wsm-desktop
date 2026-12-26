@@ -228,8 +228,18 @@ begin
   if Arena.Error <> aeNone then
     Exit;
 
-  if not IsValidNodeId(Arena, ParentId) or
-     not IsValidNodeId(Arena, ChildId) then
+  { IsValidNodeId - це рівно (NodeId >= 0) and (NodeId < Arena.Count), тож
+    заперечення двох її викликів за Де Морганом дає ті самі чотири
+    порівняння. Але FPC 3.2.2 на inline-функцію, що повертає Boolean,
+    матеріалізує результат у регістр (setcc + test) на кожен виклик, і в
+    згенерованому коді ця пара коштувала близько 20 інструкцій із
+    розгалуженнями; прямі порівняння нижче - близько 8, з тими самими
+    умовами й у тому самому порядку. Це гарячий шлях: AstAppendChild
+    кличеться на кожен вузол AST (понад тисячу на файл корпусу). Той
+    самий код помилки aeInvalidNode і той самий вихід; жодних побічних
+    ефектів у IsValidNodeId немає. }
+  if (ParentId < 0) or (ParentId >= Arena.Count) or
+     (ChildId < 0) or (ChildId >= Arena.Count) then
   begin
     SetAstError(Arena, aeInvalidNode);
     Exit;
