@@ -44,6 +44,11 @@ jobs:
       - name: Kernel dependency path checker (FPC)
         run: make -C ui check-kernel-path
 
+      # #1584: попереджень більшати не можна. Baseline — ui/fpc-warnings-baseline.txt;
+      # оновлюють його лише разом із прибиранням попереджень (sh scripts/check-fpc-warnings.sh --update).
+      - name: FPC warnings ratchet (no new warnings)
+        run: sh scripts/check-fpc-warnings.sh
+
       - name: No classes in system code (ADR 0043)
         run: make -C ui check-no-class
 
