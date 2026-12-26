@@ -2633,6 +2633,17 @@ end;
 
 function Expression(Node: TAstNodeId): TExpr; forward;
 function CompareByteExpr(Node, Callee: TAstNodeId): TExpr; forward;
+function AnsiCastExpr(Node, Callee: TAstNodeId): TExpr; forward;
+
+{ Чи Callee - приведення до AnsiString: AnsiString(X) або RawByteString(X).
+  Це перетворення значення, а не виклик підпрограми, тож Expression і
+  AnsiOperandDesc питають саме цю перевірку. }
+function IsAnsiCastName(Callee: TAstNodeId): Boolean;
+begin
+  IsAnsiCastName := (Callee >= 0) and
+    (Tree^.Nodes[Callee].Kind in [akIdentifier, akNamedType]) and
+    (NameIs(Callee, 'ansistring') or NameIs(Callee, 'rawbytestring'));
+end;
 
 { ---------- складені типи ---------- }
 
@@ -3995,6 +4006,7 @@ function IsStringOrCharValue(Node: TAstNodeId): Boolean; forward;
 function IsShortStringValue(Node: TAstNodeId): Boolean; forward;
 procedure EmitAnsiFromChar(Node: TAstNodeId); forward;
 procedure EmitAnsiFromShortString(Node: TAstNodeId); forward;
+procedure EmitAnsiFromPChar(Node, Arg: TAstNodeId); forward;
 procedure EmitStringOperandAddress(Node: TAstNodeId); forward;
 function AnsiOperandDesc(Node: TAstNodeId): LongInt; forward;
 function AsmAddressNoCdecl(Node: TAstNodeId): Boolean; forward;
@@ -5308,6 +5320,92 @@ begin
   Emit(24);
 end;
 
+{ rax := вказівник на дані AnsiString, зробленого з PChar/PAnsiChar:
+  AnsiString(P). FPC копіює байти до першого нуля (nil дає порожній рядок).
+  Блок той самий, що в конкатенації та Copy: заголовок 24 байти, розмір
+  елемента 1, лічильник посилань -1, 64-бітна довжина, дані й термінатор.
+  Довше за 231 байт обрізаємо, як Copy і конкатенація. }
+procedure EmitAnsiFromPChar(Node, Arg: TAstNodeId);
+const
+  AnsiPCharBlock = 256;
+  AnsiPCharDataMax = AnsiPCharBlock - 25;
+var
+  E: TExpr;
+  Offset, Loop, Zero, Limit, Done, NilJump: LongInt;
+begin
+  LastStoreEnd := -1;
+  E := Expression(Arg);
+  if Failure <> ceNone then
+    Exit;
+  if (E.Cls <> ecP) or (E.Desc < 0) or not IsPointerDesc(E.Desc) or
+     (Descs[E.Desc].Target <> Ord(ttChar)) then
+  begin
+    Fail(ceTypeMismatch, Arg);
+    Exit;
+  end;
+  Emit3($48, $85, $C0);                  { test rax, rax }
+  NilJump := Jump($0F, $84);             { je: nil - порожній рядок }
+  Emit3($48, $89, $C6);                  { mov rsi, rax: джерело }
+  Emit2($31, $C9);                       { xor ecx, ecx: довжина }
+  Loop := Size;
+  Emit3($8A, $04, $0E);                  { mov al, [rsi+rcx] }
+  Emit2($84, $C0);                       { test al, al }
+  Zero := Jump($0F, $84);                { je Zero: кінець рядка }
+  Emit3($48, $81, $F9);                  { cmp rcx, DataMax }
+  EmitNumber(AnsiPCharDataMax, 4);
+  Limit := Jump($0F, $83);               { jae Limit: далі обрізаємо }
+  Emit3($48, $FF, $C1);                  { inc rcx }
+  JumpBack($E9, 0, Loop);
+  Land(Zero);
+  Land(Limit);
+  Offset := AllocTemp(AnsiPCharBlock);
+  if Offset < 0 then
+  begin
+    Fail(ceTooLarge, Node);
+    Exit;
+  end;
+  Emit($51);                             { push rcx: довжина }
+  EmitTempAddress(Offset);               { rax: заголовок блока }
+  Emit3($48, $C7, $00);                  { mov qword [rax], 0 }
+  EmitNumber(0, 4);
+  Emit4($C6, $40, $02, $01);             { mov byte [rax+2], 1: розмір елемента }
+  Emit4($48, $C7, $40, $08);             { mov qword [rax+8], -1: посилань -1 }
+  EmitNumber($FFFFFFFF, 4);
+  Emit($59);                             { pop rcx: довжина }
+  Emit4($48, $89, $48, $10);             { mov [rax+16], rcx: довжина }
+  Emit3($48, $89, $C7);                  { mov rdi, rax }
+  Emit3($48, $83, $C7);                  { add rdi, 24: дані }
+  Emit(24);
+  Emit2($F3, $A4);                       { rep movsb }
+  Emit3($C6, $07, $00);                  { mov byte [rdi], 0: термінатор }
+  Emit3($48, $83, $C0);                  { add rax, 24: назовні - дані }
+  Emit(24);
+  Done := Jump($E9, 0);
+  Land(NilJump);
+  Offset := AnsiEmptyOffset(Node);
+  if Failure = ceNone then
+    LoadPoolAddress(Offset, Node);
+  Land(Done);
+end;
+
+{ AnsiString(X): X має бути вказівником на Char (PChar/PAnsiChar). Інший
+  тип - відмова, а не мовчазне трактування числа як адреси. }
+function AnsiCastExpr(Node, Callee: TAstNodeId): TExpr;
+var
+  Arg: TAstNodeId;
+begin
+  Result := ExprOfType(ttNone);
+  Arg := Tree^.Nodes[Callee].NextSibling;
+  if (Arg < 0) or (Tree^.Nodes[Arg].NextSibling >= 0) then
+  begin
+    Fail(ceTypeMismatch, Node);
+    Exit;
+  end;
+  EmitAnsiFromPChar(Node, Arg);
+  if Failure = ceNone then
+    Result := ExprOfDesc(AnsiStringDesc(Node));
+end;
+
 { Операнд конкатенації AnsiString: rax - вказівник на дані, r8 - довжина
   (qword із заголовка, [rax-8]). Символ-значення кладемо в однослітовий
   тимчасовий байт: далі його копіює той самий цикл, що й рядок. }
@@ -5920,6 +6018,10 @@ begin
     Callee := Tree^.Nodes[Node].FirstChild
   else
     Exit;
+  { AnsiString(P) - значення AnsiString: без цього `AnsiString(P) = 'x'`
+    і `AnsiString(P) + 'y'` не потрапляли б у рядковий шлях. }
+  if IsAnsiCastName(Callee) then
+    Exit(AnsiStringDesc(Node));
   { Copy(...) у режимі H+ - теж значення AnsiString: без цього
     `Copy(S, 1, 3) = 'abc'` не потрапляв у байтове порівняння й доходив до
     запобіжника в Binary - ceTypeMismatch, хоч FPC приймає. }
@@ -7759,6 +7861,8 @@ begin
           Result := Intrinsic(Node, Callee)
         else if BuiltinIs(Callee, 'comparebyte') then
           Result := CompareByteExpr(Node, Callee)
+        else if IsAnsiCastName(Callee) then
+          Result := AnsiCastExpr(Node, Callee)
         else if IsCastTarget(TypeByName(Tree^.Nodes[Callee].StartOffset,
           NodeLength(Callee))) or
           { Власний перелік: ім'я є в UserTypes і його вид - dkEnum. }

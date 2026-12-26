@@ -663,6 +663,13 @@ fixture-ом; невідомий codepage - негативним.
    Це знімало відмову на `{$H+}`-модулях `kistochka_koi8u_literals.pas` і
    `kistochka_kernel_report.pas`, де наступною стіною був `uses SysUtils, Classes`.
 
+   **Приведення `AnsiString(P)` з `PChar`/`PAnsiChar` (26.12.2026, #2204):** копіює
+   байти до першого нуля в блок тимчасової арени (той самий заголовок, що в
+   конкатенації; 231 байт даних, довше обрізається), `nil` і порожній `PChar` дають
+   порожній рядок. Результат - повноцінний `AnsiString`: працює в присвоєнні,
+   `Length`, порівнянні й конкатенації. Фікстура `kernel_ansistring_pchar_cast`.
+   Саме цю форму вживає `kernel/src/wsm.vmx.pas:1295` - `Step := AnsiString(FailStep)`.
+
    **Елемент масиву `Char` як операнд конкатенації (24.12.2026, #2204).**
    `S := S + Buf[I]` над `array of Char`, `PChar[I]` і `AnsiString[I]` тепер
    у підмножині (`kernel_ansistring_char_concat`): `IsCharOperandNode` знав
