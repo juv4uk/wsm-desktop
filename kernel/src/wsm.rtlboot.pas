@@ -147,16 +147,6 @@ begin
       Result[I] := UnicodeChar(Ord(Result[I]) + 32);
 end;
 
-function WideUpper(const S: WideString): WideString;
-begin
-  Result := AsciiUpperUnicode(S);
-end;
-
-function WideLower(const S: WideString): WideString;
-begin
-  Result := AsciiLowerUnicode(S);
-end;
-
 { Порівняння перших Max байтів двох рядків з нулем у кінці. }
 function CompareChars(A, B: PAnsiChar; Max: PtrUInt; IgnoreCase: Boolean): PtrInt;
 var
@@ -341,8 +331,9 @@ initialization
   Strings.LowerAnsiStringProc := @AsciiLowerAnsi;
   Strings.UpperUnicodeStringProc := @AsciiUpperUnicode;
   Strings.LowerUnicodeStringProc := @AsciiLowerUnicode;
-  Strings.UpperWideStringProc := @WideUpper;
-  Strings.LowerWideStringProc := @WideLower;
+  { x86_64-embedded: FPC aliases WideString to UnicodeString here. }
+  Strings.UpperWideStringProc := Strings.UpperUnicodeStringProc;
+  Strings.LowerWideStringProc := Strings.LowerUnicodeStringProc;
   Strings.CompareStrAnsiStringProc := @CompareStrBytes;
   Strings.CompareTextAnsiStringProc := @CompareTextBytes;
   Strings.StrCompAnsiStringProc := @StrCompBytes;
