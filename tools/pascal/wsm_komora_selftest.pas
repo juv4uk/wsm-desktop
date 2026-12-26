@@ -116,7 +116,6 @@ procedure Reference(Upto: Integer; out Text: string);
 var
   Order: array of Integer;
   I, J, K: Integer;
-  Hex: array of string;
 begin
   Text := '';
   SetLength(Order, 0);
@@ -209,7 +208,6 @@ var
   Clk: QWord;
   Lab: Integer;
   Base: QWord;
-  Pos: Integer;
   Slot2: TKmSlot;
   Raw: PByte;
 

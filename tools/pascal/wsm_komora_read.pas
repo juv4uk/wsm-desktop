@@ -941,7 +941,6 @@ var
   Prev: TKmDirEntry;
   HavePrev: Boolean;
   Hd: TKmDirHeader;
-  Pos: QWord;
 begin
   Sha256Init(Ctx);
   Blocks := CeilBlocks(Dir.Length);
@@ -1000,7 +999,6 @@ begin
   Sha256Final(Ctx, H);
   if not Sha256Equal(H, Dir.Hash) then
     Exit(KmErrHash);
-  Pos := 0;
   Result := KmOk;
 end;
 

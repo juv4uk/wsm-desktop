@@ -264,9 +264,6 @@ var
   Next: array of TKmHash;
   Lvl: array of array of TKmHash;
   I, J, Cnt: Integer;
-  Pad: array of Byte;
-  Raw: array of Byte;
-  C: TSha256Ctx;
   TotalTree: QWord;
   At: QWord;
 begin
