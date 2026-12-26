@@ -5,7 +5,7 @@
 }
 unit wsm.power_x86_64;
 
-{$mode objfpc}{$J-}
+{$mode objfpc}{$J-}{$CODEPAGE UTF8}
 
 interface
 

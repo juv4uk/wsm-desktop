@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 {
-  wsm_komora_tool: інженерний інструмент для CI й тестів «Комори» (ADR 0044, P1).
+  wsm_komora_tool: інженерний інструмент для CI й тестів "Комори" (ADR 0044, P1).
   Не є програмою користувача (кожна програма системи це вікно, ADR 0015); пише лише
   у файл-образ, фізичних пристроїв не торкається.
 
@@ -13,11 +13,11 @@
                                пакети з кешу bazar/ (system.manifest або ці ID) перевірити, розгорнути
                                у тимчасове сховище й записати в розділ /bazar GPT-образу; РІВЕНЬ 1..4
     wsm-komora populate IMAGE SEED КЛЮЧ:ТЕКА...
-                               записати «Комору» в єдиний розділ Linux data GPT-образу
+                               записати "Комору" в єдиний розділ Linux data GPT-образу
                                (створеного wsm-gpt-image) з тек пакетів і прочитати назад;
                                КЛЮЧ це 64 hex-літери. Друкує komora.base, komora.blocks.
 }
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 program wsm_komora_tool;
 
 uses
@@ -31,6 +31,24 @@ const
 
 var
   GFile: TFileStream;
+
+procedure WriteRaw(const Data: RawByteString);
+var
+  Written, Count: LongInt;
+begin
+  if Length(Data) = 0 then
+    Exit;
+  Flush(Output);
+  Written := 0;
+  while Written < Length(Data) do
+  begin
+    Count := FileWrite(TextRec(Output).Handle, Data[Written + 1],
+      Length(Data) - Written);
+    if Count <= 0 then
+      Halt(1);
+    Inc(Written, Count);
+  end;
+end;
 
 function FileRead(Ctx: Pointer; Block: QWord; Buf: Pointer): Boolean;
 begin
@@ -111,7 +129,7 @@ begin
   for I := 0 to 7 do
   begin
     WriteLn('pkg ', KbHex(Keys[Order[I]]));
-    Write(KbListing(Trees[Order[I]], ''));
+    WriteRaw(KbListing(Trees[Order[I]], ''));
   end;
   WriteLn('komora.generation=', B.Generation);
   WriteLn('komora.blocks=', B.Total);
@@ -140,7 +158,7 @@ end;
 function CmdList(const Path: string): Integer;
 var
   V: TKmVolume;
-  Text: string;
+  Text: RawByteString;
 begin
   Result := CmdOpen(Path, V);
   if Result <> 0 then Exit;
@@ -151,7 +169,7 @@ begin
     WriteLn(StdErr, 'komora: помилка читання: ', KmErrorName(WalkErr));
     Exit(1);
   end;
-  Write(Text);
+  WriteRaw(Text);
   WriteLn('komora.generation=', V.Slot.Generation);
   WriteLn('komora.blocks=', V.DeviceBlocks);
 end;
@@ -220,6 +238,53 @@ begin
   Result := 0;
 end;
 
+{ Порожній стан системи: пакет wsm.state з файлом boots=0; розмір тому в МіБ
+  (типово 4). «Комора» поки не звільняє місця, тому для щоденного столу беруть більше. }
+function CmdMakeState(const Path: string): Integer;
+var
+  S: TFileStream;
+  Pkgs: TKwPackages;
+  Name, Dir, Err: string;
+  F: TFileStream;
+  Zero: AnsiChar;
+  Blocks: LongInt;
+begin
+  Blocks := 1024;
+  if ParamCount >= 3 then
+  begin
+    if (not TryStrToInt(ParamStr(3), Blocks)) or (Blocks < 4) or (Blocks > 1024) then
+    begin
+      WriteLn(StdErr, 'використання: wsm-komora make-state ОБРАЗ [МіБ 4..1024]');
+      Exit(2);
+    end;
+    Blocks := Blocks * (1048576 div KmBlockSize);
+  end;
+  Name := 'wsm.state';
+  SetLength(Pkgs, 1);
+  Sha256Buf(@Name[1], Length(Name), Pkgs[0].Key);
+  Dir := Path + '.state';
+  ForceDirectories(Dir);
+  F := TFileStream.Create(Dir + '/boots', fmCreate);
+  Zero := '0';
+  F.WriteBuffer(Zero, 1);
+  F.Free;
+  Pkgs[0].Dir := Dir;
+  S := TFileStream.Create(Path, fmCreate);
+  try
+    S.Size := Int64(Blocks) * KmBlockSize;
+    if not KomoraFormat(S, 0, Blocks, 'state', Pkgs, Err) then
+    begin
+      WriteLn(StdErr, 'komora: ', Err);
+      Exit(1);
+    end;
+  finally
+    S.Free;
+    DeleteFile(Dir + '/boots');
+    RemoveDir(Dir);
+  end;
+  Result := 0;
+end;
+
 function CmdPopulateCache: Integer;
 var
   Ids, Names: TCacheIds;
@@ -259,6 +324,7 @@ begin
     Halt(2);
   end;
   if ParamStr(1) = 'make' then Halt(CmdMake(ParamStr(2)))
+  else if ParamStr(1) = 'make-state' then Halt(CmdMakeState(ParamStr(2)))
   else if ParamStr(1) = 'list' then Halt(CmdList(ParamStr(2)))
   else if ParamStr(1) = 'rings' then Halt(CmdRings(ParamStr(2)))
   else if ParamStr(1) = 'populate' then Halt(CmdPopulate)

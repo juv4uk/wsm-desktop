@@ -1,17 +1,17 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { Порт summarize_report із wsm_install/plan.py.
 
-  Будує текстовий підсумок звіту про залізо. Еталони — вивід
+  Будує текстовий підсумок звіту про залізо. Еталони - вивід
   справжнього Python на фікстурах tests/fixtures/hardware/.
 
   Використання: wsm-summarize-report ЗВІТ.json }
 
 program wsm_summarize_report;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
-  SysUtils, Classes, fpjson, jsonparser;
+  SysUtils, Classes, fpjson, jsonparser, cwstring;
 
 function S(D: TJSONData; const Path: string): string;
 var
@@ -50,7 +50,7 @@ begin
           if Status = 'unknown' then Inc(Unknown);
         end;
 
-      Lines.Add('WSM hardware preflight — report ' + S(R, 'report_id'));
+      Lines.Add('WSM hardware preflight - report ' + S(R, 'report_id'));
       Lines.Add('Schema: ' + S(R, 'schema_version') +
         ' | collected: ' + S(R, 'collected_at'));
       Lines.Add('Environment: ' + S(R, 'environment.architecture') +
@@ -108,7 +108,7 @@ begin
       end;
 
       Result := Lines.Text;
-      { TStringList.Text додає кінцевий перевід рядка — прибираємо. }
+      { TStringList.Text додає кінцевий перевід рядка - прибираємо. }
       while (Length(Result) > 0) and (Result[Length(Result)] = #10) do
         SetLength(Result, Length(Result) - 1);
     finally

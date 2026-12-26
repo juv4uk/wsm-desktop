@@ -1,20 +1,21 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { Самотест vy_fb: упаковка кольору.
 
-  Модуль кадрового буфера не мав перевірок. Тут — лише те, що
+  Модуль кадрового буфера не мав перевірок. Тут - лише те, що
   рахується без заліза: PackRgb на синтетичному TFbInfo.
 
   FbBufferSize не покритий: вона відмовляє на TFbInfo, де
   заповнені лише Width/Height/Bpp/Stride, а точних вимог я не
-  встановив — вигадувати їх не став.
+  встановив - вигадувати їх не став.
 
   Запуск: vy_fb_selftest --selftest }
 
 program vy_fb_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
+  {$IFDEF UNIX}cwstring,{$ENDIF}
   SysUtils, vy_fb;
 
 var
@@ -39,6 +40,9 @@ var
   Red, Green, Blue, None: QWord;
 
 begin
+  { Внутрішній текст - UTF-8 (літерали CP65001); локаль ранера дає CP_NONE. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   if (ParamCount = 0) or (ParamStr(1) <> '--selftest') then
   begin
     WriteLn('Використання: vy_fb_selftest --selftest');
@@ -49,7 +53,7 @@ begin
 
   { Бітові поля мусять бути коректні: FbBufferSize перевіряє, що
     зсуви й довжини каналів не перетинаються й влізають у Bpp.
-    З нулями (FillChar) усі три канали збігаються на зсуві 0 —
+    З нулями (FillChar) усі три канали збігаються на зсуві 0 -
     і функція слушно відмовляє. }
   FillChar(I, SizeOf(I), 0);
   I.Width := 10; I.Height := 4; I.Bpp := 32; I.Stride := 40;
@@ -63,7 +67,7 @@ begin
   Check('один рядок = 40', FbBufferSize(I, Bytes) and (Bytes = 40),
     Format('%d', [Bytes]));
 
-  { Канали перетинаються — мусить відмовити. }
+  { Канали перетинаються - мусить відмовити. }
   FillChar(I, SizeOf(I), 0);
   I.Width := 10; I.Height := 4; I.Bpp := 32; I.Stride := 40;
   I.RedOff := 0; I.RedLen := 8;
@@ -83,7 +87,7 @@ begin
 
   { Приймається рівно один режим: packed pixels, true color, без
     допоміжного типу й без прозорості. Кожна з чотирьох умов
-    перевіряється окремо — щоб було видно, яка саме відхиляє. }
+    перевіряється окремо - щоб було видно, яка саме відхиляє. }
   Check('еталонний режим приймається',
     FbModeSupported(FbTypePackedPixels, 0, FbVisualTrueColor, 0));
 
@@ -96,7 +100,7 @@ begin
   Check('прозорість відхиляється',
     not FbModeSupported(FbTypePackedPixels, 0, FbVisualTrueColor, 1));
 
-  Check('усе неправильно — відхиляється',
+  Check('усе неправильно - відхиляється',
     not FbModeSupported(0, 1, 0, 1));
 
   WriteLn('== PackRgb ==');

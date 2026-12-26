@@ -1,11 +1,12 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 Vyshnia authors }
-{ Самотест пошуку дій: набрав слово — знайшов команду (#1703). }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
+{ Самотест пошуку дій: набрав слово - знайшов команду (#1703). }
 program vy_actions_search_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
+  {$IFDEF UNIX}cwstring,{$ENDIF}
   SysUtils, vy_actions, vy_actions_search;
 
 var
@@ -56,6 +57,9 @@ var
   S: TActionSearchResult;
   LongQuery: string;
 begin
+  { Внутрішній текст - UTF-8 (літерали CP65001); локаль ранера дає CP_NONE. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   Failures := 0;
   ActionRegistryInit(R);
 
@@ -65,46 +69,46 @@ begin
   AddAction(R, 'system.shutdown', 'Вимкнути', True);
   AddAction(R, 'system.reboot', 'Перезавантажити', False);
 
-  { 1. Порожній запит — порожній результат, а не всі дії. }
+  { 1. Порожній запит - порожній результат, а не всі дії. }
   S := ActionSearch(R, '');
-  Check(S.Count = 0, 'порожній запит → нічого');
+  Check(S.Count = 0, 'порожній запит -> нічого');
   LongQuery := StringOfChar('x', ActionSearchQueryMax + 1);
   S := ActionSearch(R, LongQuery);
   Check(S.Count = 0, 'запит понад 63 символи відхиляється без обрізання');
 
   { 2. Точний збіг з підписом. }
   S := ActionSearch(R, 'Копіювати');
-  Check(S.Count = 1, 'точний підпис → одна дія');
+  Check(S.Count = 1, 'точний підпис -> одна дія');
   Check(R.Items[S.Hits[0].Index].Identifier = 'fm.copy', 'знайдено fm.copy');
 
   { 3. Збіг з початку підпису. }
   S := ActionSearch(R, 'Пере');
-  Check(S.Count = 2, '«Пере» → дві дії (Перемістити, Перезавантажити)');
+  Check(S.Count = 2, '"Пере" -> дві дії (Перемістити, Перезавантажити)');
 
   { 4. Пошук за ідентифікатором. }
   S := ActionSearch(R, 'system.');
-  Check(S.Count = 2, '«system.» → обидві системні дії');
+  Check(S.Count = 2, '"system." -> обидві системні дії');
 
   { 5. Регістр ASCII не має значення. }
   S := ActionSearch(R, 'SYSTEM.SHUTDOWN');
   Check(S.Count >= 1, 'великі літери теж знаходять');
   Check(R.Items[S.Hits[0].Index].Identifier = 'system.shutdown', 'знайдено вимкнення');
 
-  { 6. Немає збігу — порожньо. }
+  { 6. Немає збігу - порожньо. }
   S := ActionSearch(R, 'друкарка');
-  Check(S.Count = 0, 'немає збігу → нічого');
+  Check(S.Count = 0, 'немає збігу -> нічого');
 
   { 7. Недоступна дія знаходиться, але нижче доступних. }
   S := ActionSearch(R, 'Пере');
-  Check(S.Count = 2, 'обидві «Пере» знайдено');
+  Check(S.Count = 2, 'обидві "Пере" знайдено');
   Check(R.Items[S.Hits[0].Index].Availability = aaEnabled,
     'доступна дія стоїть першою');
   Check(R.Items[S.Hits[1].Index].Availability = aaDisabled,
-    'недоступна — другою');
+    'недоступна - другою');
 
   { 8. Точний збіг кращий за збіг усередині. }
   S := ActionSearch(R, 'Вимкнути');
-  Check(S.Count = 1, '«Вимкнути» → одна дія');
+  Check(S.Count = 1, '"Вимкнути" -> одна дія');
   Check(S.Hits[0].Score > 0, 'оцінка додатна');
 
   WriteLn('vy_actions_search selftest: ', Failures, ' збоїв');

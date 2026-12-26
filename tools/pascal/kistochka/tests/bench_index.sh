@@ -1,7 +1,12 @@
 #!/bin/sh
+# UTF-8, а не C: джерела в UTF-8,
+# тож C-локаль більше не захищає grep, а навпаки ламає вивід програм:
+# cwstring під LC_ALL=C транслітерує кирилицю в латинку, і grep не знаходить
+# українського тексту в діагностиці.
+LC_ALL=C.UTF-8; export LC_ALL
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
 #
-# Перебудовує docs/benchmarks/index.json з усіх записів. Індекс — це те, що
+# Перебудовує docs/benchmarks/index.json з усіх записів. Індекс - це те, що
 # читає агент першим: серії, останній запис у кожній серії, статуси.
 #
 # Використання: bench_index.sh [КАТАЛОГ_ЗАПИСІВ] [ФАЙЛ_ІНДЕКСУ]
@@ -57,5 +62,5 @@ mv "$out.tmp" "$out"
 
 count=$(jq -r '.record_count' "$out")
 series=$(jq -r '.series | length' "$out")
-echo "індекс: $out — записів $count, серій $series"
+echo "індекс: $out - записів $count, серій $series"
 jq -r '.series[] | "  \(.series): \(.latest_id) [\(.latest_status)]"' "$out"

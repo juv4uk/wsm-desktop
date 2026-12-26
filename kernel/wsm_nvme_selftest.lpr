@@ -15,7 +15,7 @@
 }
 program wsm_nvme_selftest;
 
-{$mode objfpc}{$H+}{$Q-}{$R-}
+{$mode objfpc}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
 
 uses
   SysUtils, wsm_block, wsm_nvme;
@@ -44,9 +44,11 @@ type
     IHead, ICqTail, ICqPhase, ICqHeadSeen: LongWord;
     { поведінка пристрою }
     EnableStuck, DisableStuck, FatalOnEnable, NoComplete, WrongCid, WrongSqid: Boolean;
+    PlantStale: Boolean;         { садити запізніле завершення попередньої сесії }
     FailOp: LongInt;             { код адмін-команди, що поверне помилку; -1 жодна }
     FailIo: Boolean;
     Dstrd: LongWord;
+    CheckArenaBeforeDisable, ArenaClearedEarly: Boolean;
     FailAt: LongInt;             { номер доступу, що відмовить; -1 ніколи }
     { облік }
     Accesses, Writes, Fences: LongInt;
@@ -168,6 +170,34 @@ begin
   begin
     Mo.ICqTail := Tail; Mo.ICqPhase := Phase;
   end;
+end;
+
+{ Запізніле завершення попередньої сесії.
+
+  QEMU 8.2 у nvme_ctrl_reset() звільняє SQ/CQ, не скасовуючи вже відправлені
+  запити: nvme_post_cqes() бере sq_id з живої черги, а фазу — з поточної, тож
+  завершення сідає в слот 0 нової черги з новою фазою і чужим CID. Саме це
+  давало `DISKREAD read=FAIL err=14` на першому читанні вікна «Диски». }
+procedure PlantStaleCqe(var Mo: TModel; Q: LongWord);
+var
+  E: PByte;
+begin
+  if Q = 0 then
+  begin
+    if not InArena(Mo, Mo.Acq, 4096) then
+      Exit;
+    E := PtrOf(Mo, Mo.Acq);
+  end
+  else
+  begin
+    if not InArena(Mo, Mo.IoCq, 4096) then
+      Exit;
+    E := PtrOf(Mo, Mo.IoCq);
+  end;
+  Wr32(E, 0);
+  Wr32(E + 4, 0);
+  Wr32(E + 8, 0);                      { SQHD 0, SQID 0 }
+  Wr32(E + 12, $BEEF or (1 shl 16));   { чужий CID, фаза 1 }
 end;
 
 procedure CopyIdentify(var Mo: TModel; Phys: QWord; Src: PByte);
@@ -310,6 +340,8 @@ begin
           else
           begin
             Mo.IoSq := Prp1; Mo.IoSqOn := True; Mo.IHead := 0;
+            if Mo.PlantStale then
+              PlantStaleCqe(Mo, 1);
           end;
         end;
       $00:
@@ -475,6 +507,8 @@ begin
       Violate(Mo, 'переривання не замасковано');
     ResetQueues(Mo);
     Mo.Cc := V;
+    if Mo.PlantStale then
+      PlantStaleCqe(Mo, 0);
     if Mo.FatalOnEnable then
       Mo.Csts := 2
     else if not Mo.EnableStuck then
@@ -482,6 +516,13 @@ begin
   end
   else if (V and 1) = 0 then
   begin
+
+    if Mo.CheckArenaBeforeDisable then
+    begin
+      if (Mo.Mem = nil) or (Mo.Mem[0] <> $A5) then
+        Mo.ArenaClearedEarly := True;
+      Mo.CheckArenaBeforeDisable := False;
+    end;
     Mo.Cc := V;
     if not Mo.DisableStuck then
       Mo.Csts := Mo.Csts and not LongWord(1);
@@ -827,6 +868,61 @@ begin
   Check('закриття вдруге безпечне й нічого не шле', (M.AdminSeen[$00] = 1) and (M.Violations = 0));
   Acc;
 
+  { Repeat six full open/read/close cycles on the same controller. }
+  NewModel($200000, 64);
+  AllSame := True;
+  for I := 0 to 5 do
+  begin
+    if not TryOpen($200000, 1000) then
+      AllSame := False
+    else
+    begin
+      if not WsmNvmeReadSector(D, QWord(I), Buf, Er) then
+        AllSame := False
+      else if not SameBytes(M.Disk + I * 512, Buf) then
+        AllSame := False;
+      WsmNvmeClose(D);
+    end;
+  end;
+  Check('K6 NVMe reopen after six close cycles: correct data and controller disabled',
+    AllSame and ((M.Cc and 1) = 0) and ((M.Csts and 1) = 0) and (M.Violations = 0));
+  Acc;
+
+  { Межа сесії: у черзі завершень уже лежить запис попередньої сесії (або
+    попереднього власника контролера). Черга наша, команди в ній ще немає, тож
+    драйвер мусить почати з чистого аркуша — інакше чужий запис убиває сесію
+    neBadCompletion (err=14), як у QEMU 8.2. Перевірка CID/SQID при цьому не
+    послаблюється: чуже завершення під час опитування далі валить пробу. }
+  NewModel($200000, 64);
+  M.PlantStale := True;
+  Ok := TryOpen($200000, 1000);
+  Check('запізніле завершення попередньої сесії: відкриття проходить', Ok and (Er = neNone));
+  Check('запізніле завершення: прибрано обидві черги', Ok and (D.StaleCq = 2));
+  Check('запізніле завершення: DW3 прибраного запису названо', Ok and (D.StaleDw3 <> 0));
+  Ok := WsmNvmeReadSector(D, 0, Buf, Er);
+  Check('запізніле завершення: читання після нього проходить',
+    Ok and SameBytes(M.Disk, Buf) and (M.Violations = 0));
+  WsmNvmeClose(D);
+  Acc;
+
+  { Чиста арена: прибирати нічого, лічильник мусить лишитися нулем. }
+  NewModel($200000, 64);
+  Ok := TryOpen($200000, 1000);
+  Check('чиста арена: жодного прибраного запису', Ok and (D.StaleCq = 0));
+  WsmNvmeClose(D);
+  Acc;
+
+  { The DMA queue arena must remain intact until the controller is disabled. }
+  NewModel($200000, 64);
+  FillChar(Arena^, ArenaBytes, $A5);
+  M.Cc := 1; M.Csts := 1;
+  M.CheckArenaBeforeDisable := True;
+  Ok := TryOpen($200000, 1000);
+  Check('NVMe DMA arena is preserved until controller disable',
+    Ok and (not M.ArenaClearedEarly) and ((M.Cc and 1) = 1) and (M.Violations = 0));
+  WsmNvmeClose(D);
+  Acc;
+
   { кадр WSMB, прочитаний через блоковий шар }
   NewModel($200000, 64);
   FillChar(Payload, SizeOf(Payload), 0);
@@ -1010,6 +1106,18 @@ begin
       3: Check('завершення не приходить: neCommandTimeout', (not Ok) and (Er = neCommandTimeout));
       4: Check('чужий CID у завершенні: neBadCompletion', (not Ok) and (Er = neBadCompletion));
       5: Check('чужий SQID у завершенні: neBadCompletion', (not Ok) and (Er = neBadCompletion));
+    end;
+    { Діагностика чужого запису: поля мусять називати те, що надіслала модель,
+      інакше черговий червоний прогін у QEMU знову дасть лише err=14 status=0. }
+    if K in [4, 5] then
+    begin
+      Check('діагностика: чужий CID записано',
+        (K <> 4) or (D.BadCid <> D.BadWantedCid));
+      Check('діагностика: чужий SQID записано',
+        (K <> 5) or (D.BadSqid <> D.BadWantedSqid));
+      Check('діагностика: чеканий CID записано', D.BadWantedCid <> 0);
+      Check('діагностика: сирі DW2/DW3 записано',
+        (D.BadDw2 <> 0) or (D.BadDw3 <> 0));
     end;
     Check('після збою контролер вимкнено, стан збою', ((M.Cc and 1) = 0) and D.Failed and (not D.Opened));
     Check('після збою читання відмовляє neNotOpen', (not WsmNvmeReadSector(D, 0, Buf, Er)) and (Er = neNotOpen));

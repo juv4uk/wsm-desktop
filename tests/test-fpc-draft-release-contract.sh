@@ -1,4 +1,9 @@
 #!/usr/bin/env bash
+# UTF-8, а не C: джерела в UTF-8,
+# тож C-локаль більше не захищає grep, а навпаки ламає вивід програм:
+# cwstring під LC_ALL=C транслітерує кирилицю в латинку, і grep не знаходить
+# українського тексту в діагностиці.
+LC_ALL=C.UTF-8; export LC_ALL
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
 # Узгоджує release gate з реальною структурою FPC/OVMF workflow.
 set -euo pipefail
@@ -46,6 +51,7 @@ Compile the shared UI dependency boundary for x86_64-embedded
 Compile Ukrainian Pascal projection with pinned FPC 3.3.1
 Compile and link freestanding K0 UEFI image
 Package the compiled K0 as a UEFI El Torito ISO
+Образи для флешки (звичайний і пробний USB)
 Upload ISO package for independent QEMU acceptance
 Verify the exact ISO artifact and its provenance
 Boot that ISO through OVMF/TCG and run kernel acceptance
@@ -80,7 +86,9 @@ if grep -Fq '[[ "$conclusion" == "success" || "$conclusion" == "cancelled" ]]' "
   exit 1
 fi
 
-download_count="$(grep -Fc 'uses: actions/download-artifact@v8' "$RELEASE")"
+# Пін може бути тегом (@v8) або повним SHA (сорокасимвольний хеш): дерево
+# перейшло на SHA-піни, щоб дія не підмінилась під тим самим тегом.
+download_count="$(grep -Ec 'uses: actions/download-artifact@(v8|[0-9a-f]{40})' "$RELEASE")"
 if (( download_count < 2 )); then
   echo "DRAFT_RELEASE_CONTRACT_FAIL: ISO and QEMU artifacts must be downloaded separately" >&2
   exit 1
@@ -100,4 +108,93 @@ done
 
 grep -Fq -- '--draft' "$RELEASE"
 grep -Fq -- '--prerelease' "$RELEASE"
-echo "DRAFT_RELEASE_CONTRACT_PASS: exact FPC + QEMU artifact contract"
+
+# Release creation needs a token that can write repository contents/releases.
+grep -Fq 'secrets.WSM_RELEASE_TOKEN || github.token' "$RELEASE" || {
+  echo "DRAFT_RELEASE_CONTRACT_FAIL: release creation must support a write-enabled fallback token" >&2
+  exit 1
+}
+grep -Fq 'RELEASE_TOKEN_SOURCE:' "$RELEASE" || {
+  echo "DRAFT_RELEASE_CONTRACT_FAIL: release-token source must be identified for actionable 403 diagnostics" >&2
+  exit 1
+}
+grep -Fq 'Read and write permissions' "$RELEASE" || {
+  echo "DRAFT_RELEASE_CONTRACT_FAIL: explain how to grant GITHUB_TOKEN release permission" >&2
+  exit 1
+}
+
+# Validate the ref returned by tag creation directly, without a second read.
+grep -Fq 'tag_json="$(gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs"' "$RELEASE" || {
+  echo "DRAFT_RELEASE_CONTRACT_FAIL: use the exact tag-creation response" >&2
+  exit 1
+}
+grep -Fq 'target type=$tag_type sha=$tag_sha' "$RELEASE" || {
+  echo "DRAFT_RELEASE_CONTRACT_FAIL: show the actual tag target on mismatch" >&2
+  exit 1
+}
+
+# A change in the release pipeline must rebuild the source ISO and QEMU evidence.
+draft_filter_count="$(grep -Fc '      - ".github/workflows/fpc-draft-release.yml"' "$BUILD")"
+[[ "$draft_filter_count" -eq 2 ]] || {
+  echo "DRAFT_RELEASE_CONTRACT_FAIL: release workflow must trigger FPC build on push and pull_request" >&2
+  exit 1
+}
+
+# The released ISO must keep the build-time identity, not the source commit time,
+# and that exact timestamped filename must be uploaded as a release asset.
+grep -Fq 'select(.name == $name) | .created_at' "$RELEASE" || {
+  echo "DRAFT_RELEASE_CONTRACT_FAIL: ISO filename timestamp must come from the ISO artifact created_at" >&2
+  exit 1
+}
+grep -Fq 'iso_stamp="${built_utc:0:10}T${built_utc:11:2}-${built_utc:14:2}-${built_utc:17:2}Z"' "$RELEASE" || {
+  echo "DRAFT_RELEASE_CONTRACT_FAIL: ISO timestamp must be the build artifact UTC time" >&2
+  exit 1
+}
+grep -Fq 'iso_asset_name=wsm-fpc-uefi-preview-%s.iso' "$RELEASE" || {
+  echo "DRAFT_RELEASE_CONTRACT_FAIL: timestamped ISO asset name is missing" >&2
+  exit 1
+}
+if grep -Fq 'iso_stamp="${commit_utc:' "$RELEASE"; then
+  echo "DRAFT_RELEASE_CONTRACT_FAIL: source commit time must not name the built ISO" >&2
+  exit 1
+fi
+grep -Fq 'cp "$RUNNER_TEMP/wsm-fpc-iso/wsm-fpc-uefi-preview.iso" "$assets/$ISO_ASSET_NAME"' "$RELEASE" || {
+  echo "DRAFT_RELEASE_CONTRACT_FAIL: exact timestamped ISO must be staged for the release" >&2
+  exit 1
+}
+grep -Fq 'sed -i "s|wsm-fpc-uefi-preview' "$RELEASE" && \
+  grep -Fq '|$ISO_ASSET_NAME|g" "$assets/SHA256SUMS"' "$RELEASE" || {
+  echo "DRAFT_RELEASE_CONTRACT_FAIL: release SHA256SUMS must name the timestamped ISO asset" >&2
+  exit 1
+}
+grep -Fq '"$ASSETS_DIR/$ISO_ASSET_NAME"' "$RELEASE" || {
+  echo "DRAFT_RELEASE_CONTRACT_FAIL: gh release create must upload the timestamped ISO asset" >&2
+  exit 1
+}
+grep -Fq 'опублікований файл — \`$ISO_ASSET_NAME\`' "$RELEASE" || {
+  echo "DRAFT_RELEASE_CONTRACT_FAIL: release notes must identify the exact ISO asset name" >&2
+  exit 1
+}
+
+# ISO не має таблиці розділів і на флешку напряму не пишеться, тож чернетка несе
+# готові образи: звичайний і пробний USB. Обидва з того самого прогону.
+for asset in '"$ASSETS_DIR/$STICK_ASSET_NAME"' '"$ASSETS_DIR/$TRIAL_ASSET_NAME"'; do
+  grep -Fq -- "$asset" "$RELEASE" || {
+    echo "DRAFT_RELEASE_CONTRACT_FAIL: USB stick image is not uploaded: $asset" >&2
+    exit 1
+  }
+done
+grep -Fq 'sha256sum --check STICK-SHA256SUMS' "$RELEASE" || {
+  echo "DRAFT_RELEASE_CONTRACT_FAIL: stick images must be checksum-verified" >&2
+  exit 1
+}
+grep -Fq 'uefi_disk_image_sha256=' "$RELEASE" || {
+  echo "DRAFT_RELEASE_CONTRACT_FAIL: the plain stick image must be the one inside the verified ISO" >&2
+  exit 1
+}
+grep -Fq 'USB_TRIAL_IMAGE:' "$BUILD" || {
+  echo "DRAFT_RELEASE_CONTRACT_FAIL: the trial image must pass the QEMU USB scenarios" >&2
+  exit 1
+}
+
+echo "DRAFT_RELEASE_CONTRACT_PASS: exact FPC + QEMU artifact contract and release-token path"

@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 program wsm_narinfo_to_release_urls;
 
-{$mode objfpc}{$H+}{$codepage UTF8}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 {
   Переписує поле URL у narinfo так, щоб NAR-архів указував на Release asset.
@@ -10,6 +10,7 @@ program wsm_narinfo_to_release_urls;
 }
 
 uses
+  {$ifdef unix}cwstring,{$endif}
   Classes, SysUtils
 {$IFDEF UNIX}
   , BaseUnix

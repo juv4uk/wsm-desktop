@@ -1,10 +1,10 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 Vyshnia authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 { Самотест wsm.memmap: розбір областей фізичної пам'яті.
   Будує буфер у пам'яті, диска й мережі не торкається. }
 program wsm_memmap_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, wsm.memmap;
@@ -56,10 +56,10 @@ var
 begin
   Failures := 0;
 
-  { 1. Нічого не передано — відмова. }
-  Check(not WsmMemMapDecode(nil, 1, S), 'nil → False');
-  Check(not WsmMemMapDecode(@Buf[0], 0, S), 'нуль областей → False');
-  Check(not WsmMemMapDecode(@Buf[0], 5000, S), 'забагато областей → False');
+  { 1. Нічого не передано - відмова. }
+  Check(not WsmMemMapDecode(nil, 1, S), 'nil -> False');
+  Check(not WsmMemMapDecode(@Buf[0], 0, S), 'нуль областей -> False');
+  Check(not WsmMemMapDecode(@Buf[0], 5000, S), 'забагато областей -> False');
 
   { 2. Одна придатна область. }
   SetRegion(@Buf[0], 0, 0, 1000, 0);
@@ -70,9 +70,9 @@ begin
   Check(S.UsableBytes = 1000, 'придатних байтів 1000');
   Check(S.HighestUsableEnd = 1000, 'найвищий кінець 1000');
 
-  { 3. Кінець перед початком — відмова. }
+  { 3. Кінець перед початком - відмова. }
   SetRegion(@Buf[0], 0, 500, 100, 0);
-  Check(not WsmMemMapDecode(@Buf[0], 1, S), 'кінець перед початком → False');
+  Check(not WsmMemMapDecode(@Buf[0], 1, S), 'кінець перед початком -> False');
 
   { 4. Дві області: одна придатна, одна інша. }
   SetRegion(@Buf[0], 0, 0, 1000, 0);
@@ -113,18 +113,18 @@ begin
   R := WsmMemMapRange(@Map[0], 4, $3000 - 1, 1, Ov, Cov);
   Check(R and (not Ov) and Cov, 'останній байт області прошивки покритий');
   R := WsmMemMapRange(@Map[0], 4, 0, 0, Ov, Cov);
-  Check((not R) and Ov and (not Cov), 'нульова довжина → False, і за невідомого відмовляємо');
+  Check((not R) and Ov and (not Cov), 'нульова довжина -> False, і за невідомого відмовляємо');
   R := WsmMemMapRange(@Map[0], 4, High(QWord) - 3, 16, Ov, Cov);
-  Check((not R) and Ov and (not Cov), 'переповнення → False, і за невідомого відмовляємо');
+  Check((not R) and Ov and (not Cov), 'переповнення -> False, і за невідомого відмовляємо');
   R := WsmMemMapRange(nil, 4, 0, 16, Ov, Cov);
-  Check((not R) and Ov and (not Cov), 'нема областей → False');
+  Check((not R) and Ov and (not Cov), 'нема областей -> False');
   R := WsmMemMapRange(@Map[0], 0, 0, 16, Ov, Cov);
-  Check((not R) and Ov and (not Cov), 'нуль областей → False');
+  Check((not R) and Ov and (not Cov), 'нуль областей -> False');
   R := WsmMemMapRange(@Map[0], 5000, 0, 16, Ov, Cov);
-  Check((not R) and Ov and (not Cov), 'забагато областей → False');
+  Check((not R) and Ov and (not Cov), 'забагато областей -> False');
   SetRegion(@Map[0], 3, 500, 100, 0);          { кінець перед початком }
   R := WsmMemMapRange(@Map[0], 4, $100, 16, Ov, Cov);
-  Check((not R) and Ov, 'зіпсована область → False');
+  Check((not R) and Ov, 'зіпсована область -> False');
 
   { 6. Вказівник і кількість областей з BootInfo. }
   FillChar(Info, SizeOf(Info), 0);
@@ -134,13 +134,13 @@ begin
     'BootInfo дає вказівник і кількість');
   PutU64(@Info[0], $10, 0);
   Check((not WsmMemMapRegionsFromBootInfo(@Info[0], Ptr, Cnt)) and (Ptr = nil) and (Cnt = 0),
-    'нуль областей у BootInfo → False');
+    'нуль областей у BootInfo -> False');
   PutU64(@Info[0], $10, 9999);
-  Check(not WsmMemMapRegionsFromBootInfo(@Info[0], Ptr, Cnt), 'забагато областей у BootInfo → False');
+  Check(not WsmMemMapRegionsFromBootInfo(@Info[0], Ptr, Cnt), 'забагато областей у BootInfo -> False');
   PutU64(@Info[0], $08, 0);
   PutU64(@Info[0], $10, 4);
-  Check(not WsmMemMapRegionsFromBootInfo(@Info[0], Ptr, Cnt), 'нульовий вказівник у BootInfo → False');
-  Check(not WsmMemMapRegionsFromBootInfo(nil, Ptr, Cnt), 'nil BootInfo → False');
+  Check(not WsmMemMapRegionsFromBootInfo(@Info[0], Ptr, Cnt), 'нульовий вказівник у BootInfo -> False');
+  Check(not WsmMemMapRegionsFromBootInfo(nil, Ptr, Cnt), 'nil BootInfo -> False');
 
   WriteLn('wsm.memmap selftest: ', Failures, ' збоїв');
   if Failures = 0 then

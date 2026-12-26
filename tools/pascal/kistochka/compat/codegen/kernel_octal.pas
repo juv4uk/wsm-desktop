@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Вісімкові літерали: &755 — це 493. Ними kistochka.lpr ставить права
+{ Вісімкові літерали: &755 - це 493. Ними kistochka.lpr ставить права
   на образ, і через них саморозбір упирався в рядок 527. }
-{$mode objfpc}{$H-}
+{$mode fpc}{$CODEPAGE UTF8}{$H-}
 program kernel_octal;
 const
   Mode = &755;

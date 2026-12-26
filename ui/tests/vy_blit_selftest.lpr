@@ -10,16 +10,16 @@
     - порядок байтів у пікселі: молодший байт перший;
     - 1, 2, 3 і 4 байти на піксель;
     - Stride більший за Width*BytesPerPixel (GOP вирівнює рядки);
-    - кадр більший за ціль — обрізається, а не псує сусідні рядки;
-    - кадр менший за ціль — решта буфера не чіпається.
+    - кадр більший за ціль - обрізається, а не псує сусідні рядки;
+    - кадр менший за ціль - решта буфера не чіпається.
 
   Вивід латиницею: консоль CI не UTF-8, і кириличні мітки
-  перетворюються на знаки питання — це вже було в vy_os_selftest.
+  перетворюються на знаки питання - це вже було в vy_os_selftest.
 }
 
 program vy_blit_selftest;
 
-{$mode objfpc}{$H+}{$codepage UTF8}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   {$ifdef unix}cwstring,{$endif}
@@ -46,7 +46,7 @@ begin
   Result := IntToHex(B, 2);
 end;
 
-{ Рядок байтів у шістнадцятковому вигляді — щоб бачити порядок каналів,
+{ Рядок байтів у шістнадцятковому вигляді - щоб бачити порядок каналів,
   а не здогадуватись про нього. }
 function RowHex(P: PByte; N: LongInt): string;
 var
@@ -75,7 +75,7 @@ begin
   T.Height := 1;
   T.Stride := 4;
   T.BytesPerPixel := 4;
-  T.Fg := $04030201;      { молодший байт 01 — перший у буфері }
+  T.Fg := $04030201;      { молодший байт 01 - перший у буфері }
   T.Bg := 0;
 
   N := BlitFrame(F, T);
@@ -123,7 +123,7 @@ var
   T: TBlitTarget;
 begin
   { Кадр 2x2, усі пікселі замальовані. Stride 8 при 2 пікселях по 2
-    байти — тобто між рядками 4 байти запасу. }
+    байти - тобто між рядками 4 байти запасу. }
   FrameInit(F, 2, 2);
   FrameSet(F, 0, 0, True);
   FrameSet(F, 1, 0, True);
@@ -141,7 +141,7 @@ begin
 
   BlitFrame(F, T);
   Check('row0 written', RowHex(@Buf[0], 4) = '0C0B0C0B', RowHex(@Buf[0], 4));
-  { Байти 4..7 — запас рядка, мусять лишитись недоторканими. }
+  { Байти 4..7 - запас рядка, мусять лишитись недоторканими. }
   Check('stride padding untouched', RowHex(@Buf[4], 4) = 'EEEEEEEE',
     RowHex(@Buf[4], 4));
   Check('row1 at stride offset', RowHex(@Buf[8], 4) = '0C0B0C0B',
@@ -155,7 +155,7 @@ var
   T: TBlitTarget;
   N: Int64;
 begin
-  { Кадр 4x4, ціль 2x2 — мусить намалювати рівно 4 пікселі й не
+  { Кадр 4x4, ціль 2x2 - мусить намалювати рівно 4 пікселі й не
     вилізти за межі буфера. }
   FrameInit(F, 4, 4);
   FrameSet(F, 0, 0, True);
@@ -206,13 +206,16 @@ procedure TestBytesNeeded;
 begin
   Check('needed for 4x2x2', BlitBytesNeeded(4, 2, 0, 2) = 16,
     IntToStr(BlitBytesNeeded(4, 2, 0, 2)));
-  { Stride більший — рахується з ним. }
+  { Stride більший - рахується з ним. }
   Check('needed honours stride', BlitBytesNeeded(4, 2, 10, 2) = 18,
     IntToStr(BlitBytesNeeded(4, 2, 10, 2)));
   Check('needed zero on empty', BlitBytesNeeded(0, 2, 4, 4) = 0);
 end;
 
 begin
+  { Внутрішній текст - UTF-8 (літерали CP65001); локаль ранера дає CP_NONE. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   WriteLn('vy_blit selftest');
   TestByteOrder;
   TestBpp;

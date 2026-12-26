@@ -1,11 +1,11 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 {
   Куди віддавати запит кеша замінників. Це чиста частина майбутнього
   сервера narinfo: сокетів не торкається, тому її можна перевірити.
 
-  Навіщо окремо: guix publish — це HTTP-сервер, і щоб прибрати гуікс-джобу,
-  Базарові потрібна та сама віддача. Маршрутизація — перше місце, де
+  Навіщо окремо: guix publish - це HTTP-сервер, і щоб прибрати гуікс-джобу,
+  Базарові потрібна та сама віддача. Маршрутизація - перше місце, де
   помиляються: '../../etc/passwd' не має стати шляхом у кеші.
 
   Правила навмисно вузькі: усе, що не є <hash>.narinfo, nar/<name> або
@@ -13,7 +13,7 @@
 }
 unit bazar_narinfo_route;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -23,9 +23,9 @@ const
   NarInfoAlphabet = '0123456789abcdfghijklmnpqrsvwxyz';
 
 { Відображає шлях запиту у файл під CacheRoot.
-  RequestPath — як прийшло, з провідним '/'.
-  FilePath    — куди читати, якщо Result = True.
-  ErrorText   — причина відмови, якщо Result = False. }
+  RequestPath - як прийшло, з провідним '/'.
+  FilePath    - куди читати, якщо Result = True.
+  ErrorText   - причина відмови, якщо Result = False. }
 function NarInfoRoute(const RequestPath, CacheRoot: string;
   out FilePath, ErrorText: string): Boolean;
 
@@ -82,7 +82,7 @@ begin
     ErrorText := 'шлях запиту має починатися з /';
     Exit;
   end;
-  { Подвійний слеш і '..' — спроба вийти за межі кеша або збій у
+  { Подвійний слеш і '..' - спроба вийти за межі кеша або збій у
     клієнті; і те, й те відхиляємо. }
   if (Pos('..', RequestPath) > 0) or (Pos('//', RequestPath) > 0) then
   begin

@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 {
   Вибір і виконання локальної збірки FPC для Bazar.
 
@@ -7,7 +7,7 @@
   списками fpc -ic та fpc -if. Cache key включає source SHA-256, версію
   компілятора та точний вибраний профіль.
 }
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 unit bazar_cpu_build;
 
@@ -43,7 +43,7 @@ function CompileFpcProject(const CompilerPath, SourceDir, ProjectFile,
 implementation
 
 uses
-  bazar_sha256, bazar_nar
+  bazar_hex, bazar_sha256, bazar_nar
 {$IFNDEF WSM_WASI}
   , Process
 {$ENDIF}
@@ -165,15 +165,9 @@ begin
 end;
 
 function IsHexDigest(const S: string): Boolean;
-var
-  I: Integer;
 begin
-  Result := Length(S) = 64;
-  if not Result then
-    Exit;
-  for I := 1 to Length(S) do
-    if not (UpCase(S[I]) in ['0'..'9', 'A'..'F']) then
-      Exit(False);
+  { Обидва регістри, рівно 64 символи - як було. }
+  Result := IsHexLen(S, HexDigestLen, True);
 end;
 
 function IsSafeAtom(const S: string): Boolean;

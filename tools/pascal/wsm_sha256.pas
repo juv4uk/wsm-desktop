@@ -1,12 +1,12 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 {
   wsm_sha256: SHA-256 (FIPS 180-4) без жодної залежності: ні SysUtils, ні Classes, ні
-  купи. Придатний для freestanding-ядра й для читача «Комори» (ADR 0044). Інкрементальний:
+  купи. Придатний для freestanding-ядра й для читача "Комори" (ADR 0044). Інкрементальний:
   Init, Update (скільки завгодно разів), Final. Самотест звіряє його з bazar_sha256 на
   довжинах навколо меж блока й з відомими векторами.
 }
-{$mode objfpc}{$Q-}{$R-}{$POINTERMATH ON}
+{$mode objfpc}{$Q-}{$R-}{$POINTERMATH ON}{$CODEPAGE UTF8}
 unit wsm_sha256;
 
 interface

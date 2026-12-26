@@ -8,7 +8,7 @@
 }
 unit vy_install_host;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 

@@ -1,13 +1,20 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 Vyshnia authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 { Самотест bazar_dependencies.ReadWhole: відсутній файл, звичайний,
-  порожній і завеликий. Працює лише в тимчасовому каталозі. }
+  порожній, завеликий і UTF-8 package.card. Працює лише в тимчасовому каталозі. }
 program bazar_dependencies_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
-  SysUtils, Classes, bazar_dependencies;
+  SysUtils, Classes, bazar_dependencies, vy_card,
+  cwstring, wsm_utf8_locale;
+
+const
+  { є і ї ґ Є І Ї Ґ у UTF-8: літери, які найлегше зіпсувати перекодуванням. }
+  CardTitle: array[0..15] of Byte =
+    ($D1, $94, $D1, $96, $D1, $97, $D2, $91, $D0, $84, $D0, $86, $D0, $87,
+     $D2, $90);
 
 var
   Failures: LongInt;
@@ -47,8 +54,74 @@ begin
   end;
 end;
 
+procedure WriteUtf8PackageCard(const Path: string);
+const
+  Prefix = 'card=1' + #10 +
+           'id=readwhole-test' + #10 +
+           'version=1.0' + #10 +
+           'title=';
+  Suffix = #10 +
+           'licence=LicenseRef-VOLNOSTI' + #10 +
+           'system=0.1' + #10 +
+           'icon=icon.txt' + #10;
 var
-  Dir, Missing, Small, Empty, Huge: string;
+  F: TFileStream;
+  Title: RawByteString;
+  I: LongInt;
+begin
+  SetLength(Title, Length(CardTitle));
+  for I := 0 to High(CardTitle) do
+    Title[I + 1] := AnsiChar(CardTitle[I]);
+  F := TFileStream.Create(Path, fmCreate);
+  try
+    F.WriteBuffer(Prefix[1], Length(Prefix));
+    F.WriteBuffer(Title[1], Length(Title));
+    F.WriteBuffer(Suffix[1], Length(Suffix));
+  finally
+    F.Free;
+  end;
+end;
+
+procedure TestUtf8PackageCard(const Path: string);
+var
+  Text, ErrorText: string;
+  Card: TCard;
+  TitleStart, I: LongInt;
+  SameBytes: Boolean;
+begin
+  WriteUtf8PackageCard(Path);
+  if not ReadWhole(Path, Text) then
+  begin
+    Check(False, 'UTF-8 package.card зчитується через ReadWhole');
+    Exit;
+  end;
+
+  TitleStart := Length('card=1' + #10 +
+    'id=readwhole-test' + #10 + 'version=1.0' + #10 + 'title=') + 1;
+  SameBytes := TitleStart + High(CardTitle) <= Length(Text);
+  if SameBytes then
+    for I := 0 to High(CardTitle) do
+      if Ord(Text[TitleStart + I]) <> CardTitle[I] then
+        SameBytes := False;
+  Check(SameBytes, 'ReadWhole повертає точні UTF-8 байти package.card');
+
+  if not CardParse(Text, Card, ErrorText) then
+  begin
+    WriteLn('CardParse: ', ErrorText);
+    Check(False, 'CardParse приймає package.card з українським title');
+    Exit;
+  end;
+
+  SameBytes := Length(Card.Title) = Length(CardTitle);
+  if SameBytes then
+    for I := 0 to High(CardTitle) do
+      if Ord(Card.Title[I + 1]) <> CardTitle[I] then
+        SameBytes := False;
+  Check(SameBytes, 'CardParse не перекодовує title');
+end;
+
+var
+  Dir, Missing, Small, Empty, Huge, CardPath: string;
   Text: string;
   R: Boolean;
   Raised: Boolean;
@@ -66,21 +139,21 @@ begin
   { 1. Відсутній файл: False і порожній текст, без винятку. }
   Text := 'сміття';
   R := ReadWhole(Missing, Text);
-  Check(not R, 'відсутній файл → False');
-  Check(Text = '', 'відсутній файл → порожній текст');
+  Check(not R, 'відсутній файл -> False');
+  Check(Text = '', 'відсутній файл -> порожній текст');
 
   { 2. Звичайний файл: True і точний вміст. }
   WriteBytes(Small, 7, 'x');
   R := ReadWhole(Small, Text);
-  Check(R, 'звичайний файл → True');
+  Check(R, 'звичайний файл -> True');
   Check(Length(Text) = 7, 'прочитано 7 байтів');
   Check(Copy(Text, 1, 1) = 'x', 'вміст збігається');
 
   { 3. Порожній файл: True і порожній текст. }
   WriteBytes(Empty, 0, 'x');
   R := ReadWhole(Empty, Text);
-  Check(R, 'порожній файл → True');
-  Check(Text = '', 'порожній файл → порожній текст');
+  Check(R, 'порожній файл -> True');
+  Check(Text = '', 'порожній файл -> порожній текст');
 
   { 4. Завеликий файл: виняток, а не тихе обрізання. }
   WriteBytes(Huge, 1024 * 1024 + 1, 'y');
@@ -91,7 +164,11 @@ begin
     on E: Exception do
       Raised := True;
   end;
-  Check(Raised, 'файл понад 1 MiB → виняток');
+  Check(Raised, 'файл понад 1 MiB -> виняток');
+
+  CardPath := Dir + PathDelim + 'package.card';
+  TestUtf8PackageCard(CardPath);
+  if FileExists(CardPath) then DeleteFile(CardPath);
 
   if FileExists(Small) then DeleteFile(Small);
   if FileExists(Empty) then DeleteFile(Empty);

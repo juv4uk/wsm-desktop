@@ -1,6 +1,6 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 Vyshnia authors }
-{ Малює іконки 32x32 столу «Вишні» (ADR 0024) і пише ui/src/vy_icons_data.inc.
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
+{ Малює іконки 32x32 столу "Вишні" (ADR 0024) і пише ui/src/vy_icons_data.inc.
   Канонічний генератор FPC: byte-exact побудова семи затверджених іконок,
   --check, frozen golden та PNG preview. Без LCL.
   Власний малюнок: прості форми (прямокутники, лінії, коло).
@@ -12,25 +12,25 @@
 
 program wsm_gen_icons;
 
-{$mode objfpc}{$H+}
-{$codepage utf8}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+
 {$B-}                      { коротке замикання: render() спирається на порядок }
 {$linklib m}
 
 uses
-  SysUtils, Classes;
+  SysUtils, Classes, cwstring;
 
 const
   N = 32;
   IconCount = 7;
   PreviewScale = 4;
   PreviewBackground = 200;
-  { pi/180 одним double — рівно те, що рахує math.radians() у CPython:
+  { pi/180 одним double - рівно те, що рахує math.radians() у CPython:
     deg * (pi / 180.0). Типова константа (не безтипна) обов'язкова: безтипну
     FPC тримає в Extended, і результат розійшовся б з Python на 1 ULP, а це
     зсуває округлення циферблата на цілу клітинку. }
   DegToRad: Double = 0.017453292519943295;
-  { Шлях за замовчуванням — від кореня репозиторію, як у раннерах. }
+  { Шлях за замовчуванням - від кореня репозиторію, як у раннерах. }
   DefaultInc = 'ui/src/vy_icons_data.inc';
   { Provenance заголовка відповідає канонічному FPC-генератору. }
   HeaderLine =
@@ -66,7 +66,7 @@ function LmAtan2(const Y, X: Double): Double; cdecl; external 'm' name 'atan2';
 function LmHypot(const X, Y: Double): Double; cdecl; external 'm' name 'hypot';
 function LmSqrt(const X: Double): Double; cdecl; external 'm' name 'sqrt';
 
-{ Округлення як у Python: до найближчого, половина — до парного. }
+{ Округлення як у Python: до найближчого, половина - до парного. }
 function PyRound(const X: Double): LongInt;
 var
   Whole: Int64;
@@ -367,7 +367,7 @@ var
   B: LongInt;
 begin
   C := TCanvas.Create;
-  { ягоди — більші за перший варіант, щоб контур давав достатньо «чорнила» }
+  { ягоди - більші за перший варіант, щоб контур давав достатньо "чорнила" }
   for B := 0 to 1 do
   begin
     Cx := Berries[B][0];
@@ -382,7 +382,7 @@ begin
   C.Line(10, 13, 16, 6);
   C.Line(21, 17, 16, 6);
   C.Line(16, 6, 16, 3);
-  { листок — двома дугами, щоб контур був щільніший }
+  { листок - двома дугами, щоб контур був щільніший }
   C.Line(16, 7, 20, 4);
   C.Line(20, 4, 25, 6);
   C.Line(25, 6, 26, 10);
@@ -626,9 +626,9 @@ begin
 
   Lines := TStringList.Create;
   try
-    { Шапка першою: генерований .inc — такий самий Pascal-файл, як і
+    { Шапка першою: генерований .inc - такий самий Pascal-файл, як і
       решта, і мусить нести ліцензію там, де її шукає око й чекери.
-      Доти її не було — єдиний .inc у дереві без SPDX. }
+      Доти її не було - єдиний .inc у дереві без SPDX. }
     AddLine(Lines, '{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }');
     AddLine(Lines, HeaderLine);
     AddLine(Lines, 'const');
@@ -1094,7 +1094,9 @@ begin
 
   for I := 0 to IconCount - 1 do
   begin
-    SelfTestExpect(SelfTestChecks, SelfTestFailures, UTF8Decode(Arts[I].Name) = GoldenIconNames[I],
+    { Джерело тепер у KOI8-U: обидва боки - ті самі байти, тож звіряємо
+      дослівно; UTF8Decode тут перетворив би KOI8-U на сміття. }
+    SelfTestExpect(SelfTestChecks, SelfTestFailures, Arts[I].Name = GoldenIconNames[I],
       'icon order/name: ' + IntToStr(I));
     SelfTestExpect(SelfTestChecks, SelfTestFailures, DitherFlags[I] = IconDitherEnabledGolden[I],
       'volume-dither policy: ' + Arts[I].Name);
@@ -1198,6 +1200,10 @@ var
   I: LongInt;
 
 begin
+  { Байти .inc мусять бути UTF-8 незалежно від локалі ранера: без цього
+    cwstring під LC_ALL=C транслітерує кирилицю в латинку і файл стає іншим. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   Check := False;
   SelfTest := False;
   IncPath := DefaultInc;

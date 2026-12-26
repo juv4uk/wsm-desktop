@@ -12,7 +12,7 @@
 }
 unit vy_sysinfo;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -30,8 +30,8 @@ type
   end;
 
   TSysInfo = record
-    Label_: string[63];   { «GNU with Linux-Libre 7.3.5» з parameters }
-    Kernel: string[47];   { «Linux-Libre 7.3.5» }
+    Label_: string[63];   { "GNU with Linux-Libre 7.3.5" з parameters }
+    Kernel: string[47];   { "Linux-Libre 7.3.5" }
     ArgCount: LongInt;    { аргументів ядра }
     Gen: LongInt;         { номер поточного покоління, -1 якщо невідомо }
     GenCount: LongInt;    { скільки покоління знайдено }
@@ -43,13 +43,13 @@ type
 
 { Прибирає рядки, що повністю складаються з коментаря (;...): розбирач S-виразів їх не знає. }
 function SysStripComments(const S: string): string;
-{ Назва ядра з підпису запису завантажувача: «GNU with Linux 6.18» -> «Linux 6.18». }
+{ Назва ядра з підпису запису завантажувача: "GNU with Linux 6.18" -> "Linux 6.18". }
 function KernelFromLabel(const L: string): string;
 { Розбирає вміст файлу parameters. Повертає '' або опис помилки. }
 function SysParseParameters(const Text: string; var Info: TSysInfo): string;
 { Розбирає вміст manifest (підтримуються версії 3 і 4). Повертає '' або опис помилки. }
 function SysParseManifest(const Text: string; var Info: TSysInfo): string;
-{ Номер із назви «system-12-link»; -1, якщо назва інша. }
+{ Номер із назви "system-12-link"; -1, якщо назва інша. }
 function SysGenNumber(const LinkName: string): LongInt;
 { Усе разом із кореня Root. Повертає '' або опис першої помилки (частина полів може бути
   заповнена). }
@@ -278,7 +278,7 @@ begin
     E2 := SysParseManifest(Text, Info);
   { покоління }
   Max := -1;
-  { Обхід через шар: кінець переліку — це osNotFound, а не помилка,
+  { Обхід через шар: кінець переліку - це osNotFound, а не помилка,
     і саме на цьому тримається цикл. }
   if OsFindFirst(Root + '/var/guix/profiles/system-*-link', OS_FA_ANY, SR) = osOk then
   begin

@@ -1,10 +1,10 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { Самотест моделі меню дій: текст скорочення, відбір за контекстом,
-  порядок пунктів і перенесення стану. Без кадру — усе чистими
+  порядок пунктів і перенесення стану. Без кадру - усе чистими
   функціями над реєстром. }
 program vy_actions_menu_selftest;
-{$mode objfpc}{$H+}
-uses SysUtils, vy_actions, vy_actions_menu;
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+uses {$IFDEF UNIX}cwstring,{$ENDIF} SysUtils, vy_actions, vy_actions_menu;
 var Fails, Checks: LongInt;
 
 procedure Check(const N: string; C: Boolean);
@@ -34,9 +34,9 @@ end;
 
 procedure TestShortcutText;
 begin
-  { Нема скорочення — нема тексту. Порожній рядок, а не «Ctrl+» чи
+  { Нема скорочення - нема тексту. Порожній рядок, а не "Ctrl+" чи
     щось вигадане: підпис мусить чесно мовчати. }
-  Check('без скорочення — порожньо',
+  Check('без скорочення - порожньо',
     ShortcutToText(MkShortcut(False, Ord('A'), ActionModCtrl)) = '');
 
   Check('один модифікатор',
@@ -49,11 +49,11 @@ begin
       ActionModCtrl or ActionModAlt or ActionModShift or ActionModSuper))
     = 'Ctrl+Alt+Shift+Super+A');
 
-  Check('без модифікаторів — сама літера',
+  Check('без модифікаторів - сама літера',
     ShortcutToText(MkShortcut(True, Ord('X'), 0)) = 'X');
 
-  { Клавіша 0 — лише модифікатори, без хвоста. }
-  Check('без клавіші — лише модифікатори',
+  { Клавіша 0 - лише модифікатори, без хвоста. }
+  Check('без клавіші - лише модифікатори',
     ShortcutToText(MkShortcut(True, 0, ActionModShift)) = 'Shift+');
 end;
 
@@ -64,7 +64,7 @@ var
 begin
   ActionRegistryInit(R);
   M := BuildMenu(R, acDesk);
-  Check('порожній реєстр — порожнє меню', M.Count = 0);
+  Check('порожній реєстр - порожнє меню', M.Count = 0);
 
   ActionRegistryInit(R);
   AddSpec(R, 'a', 'Перша', 10, [acDesk], aaEnabled);
@@ -77,7 +77,7 @@ begin
     (M.Entries[0].Order = 5) and (M.Entries[1].Order = 10));
 
   M := BuildMenu(R, acWindow);
-  Check('інший контекст — інший набір', M.Count = 1);
+  Check('інший контекст - інший набір', M.Count = 1);
   Check('у вікні саме друга', M.Entries[0].Caption = 'Друга');
 
   { Стан переноситься: вимкнене лишається вимкненим із причиною. }
@@ -112,7 +112,7 @@ var
   I: LongInt;
   Id, Cap: string;
 begin
-  { Рівно на межі — не обрізано. }
+  { Рівно на межі - не обрізано. }
   ActionRegistryInit(R);
   for I := 0 to MenuMax - 1 do
   begin
@@ -121,11 +121,11 @@ begin
     AddSpec(R, Id, Cap, I, [acDesk], aaEnabled);
   end;
   M := BuildMenu(R, acDesk);
-  Check('рівно MenuMax — усе влізло', M.Count = MenuMax);
-  Check('рівно MenuMax — не обрізано', not M.Truncated);
-  Check('рівно MenuMax — нічого не втрачено', M.Dropped = 0);
+  Check('рівно MenuMax - усе влізло', M.Count = MenuMax);
+  Check('рівно MenuMax - не обрізано', not M.Truncated);
+  Check('рівно MenuMax - нічого не втрачено', M.Dropped = 0);
 
-  { На один більше — обрізано, і це ВИДНО. Мовчазне обрізання
+  { На один більше - обрізано, і це ВИДНО. Мовчазне обрізання
     маскувало б пункт: людина бачить меню й не знає, що решта існує. }
   ActionRegistryInit(R);
   for I := 0 to MenuMax do
@@ -135,9 +135,9 @@ begin
     AddSpec(R, Id, Cap, I, [acDesk], aaEnabled);
   end;
   M := BuildMenu(R, acDesk);
-  Check('понад межу — обрізано', M.Truncated);
-  Check('понад межу — рівно один зайвий', M.Dropped = 1);
-  Check('понад межу — меню повне', M.Count = MenuMax);
+  Check('понад межу - обрізано', M.Truncated);
+  Check('понад межу - рівно один зайвий', M.Dropped = 1);
+  Check('понад межу - меню повне', M.Count = MenuMax);
 
   { Відсіяні контекстом НЕ рахуються як втрачені: вони не мали
     потрапити в це меню взагалі. }
@@ -155,6 +155,9 @@ begin
 end;
 
 begin
+  { Внутрішній текст - UTF-8 (літерали CP65001); локаль ранера дає CP_NONE. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   WriteLn('== Модель меню дій ==');
   TestShortcutText;
   TestBuildMenu;

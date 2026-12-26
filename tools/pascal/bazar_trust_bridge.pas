@@ -4,13 +4,13 @@
 
   Розділення навмисне: bazar_guix_signature знає криптографію, але не
   знає рішень; bazar_trust знає рішення, але не знає криптографії. Цей
-  модуль перекладає одне в одне — і теж без криптографії, тому його
+  модуль перекладає одне в одне - і теж без криптографії, тому його
   можна перевірити селфтестом.
 
   FAIL-CLOSED у кожному переході: якщо факт невідомий, рівень не
   підвищується.
 }
-{$mode objfpc}{$H-}
+{$mode objfpc}{$H-}{$CODEPAGE UTF8}
 unit bazar_trust_bridge;
 
 interface
@@ -20,24 +20,24 @@ uses
 
 { Чи є в narinfo поле підпису взагалі.
 
-  Перевіряємо саме початок рядка «Signature:» — поле підпису в narinfo
+  Перевіряємо саме початок рядка "Signature:" - поле підпису в narinfo
   завжди з початку рядка. Підрядок усередині іншого поля не рахуємо:
   інакше коментар із словом Signature вдав би наявність підпису. }
 function HasSignatureField(const NarInfoText: RawByteString): Boolean;
 
-{ Факти → стан підпису.
+{ Факти -> стан підпису.
 
-  Verified — результат VerifyGuixNarInfoSignatureWithFingerprint.
-  Present  — HasSignatureField.
+  Verified - результат VerifyGuixNarInfoSignatureWithFingerprint.
+  Present  - HasSignatureField.
 
-  Verified без поля Signature — суперечливі факти, тому ssInvalid.
+  Verified без поля Signature - суперечливі факти, тому ssInvalid.
   Лише наявне поле разом з успішною перевіркою дає ssValidKnown.
-  Якщо поле є, але перевірка не пройшла — ssInvalid: розрізнити
-  «чужий ключ» від «зіпсований підпис» на цьому рівні неможливо,
+  Якщо поле є, але перевірка не пройшла - ssInvalid: розрізнити
+  "чужий ключ" від "зіпсований підпис" на цьому рівні неможливо,
   і вгадувати не будемо. Обидва випадки дають tlBroken, тобто заборону. }
 function SignatureStateOf(Verified, Present: Boolean): TSignatureState;
 
-{ Повний перехід: текст narinfo + результат перевірки → рівень довіри. }
+{ Повний перехід: текст narinfo + результат перевірки -> рівень довіри. }
 function TrustOfNarInfo(const NarInfoText: RawByteString;
   Verified: Boolean): TTrustLevel;
 

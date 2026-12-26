@@ -1,6 +1,6 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { Процедурні типи: змінна, параметр, @підпрограма, nil, виклик через змінну. }
-{$mode objfpc}{$H-}
+{$mode fpc}{$CODEPAGE UTF8}{$H-}
 program kernel_proctypes;
 type
   TBinary = function(A, B: LongInt): LongInt;
@@ -14,12 +14,12 @@ var
 
 function Add(A, B: LongInt): LongInt;
 begin
-  Result := A + B;
+  Add := A + B;
 end;
 
 function Mul(A, B: LongInt): LongInt;
 begin
-  Result := A * B;
+  Mul := A * B;
 end;
 
 procedure Bump(var X: LongInt; Step: LongInt);
@@ -29,7 +29,7 @@ end;
 
 function Map(Phys: QWord; Length: LongWord): PByte;
 begin
-  Result := @Buffer[0];
+  Map := @Buffer[0];
   Buffer[0] := Length;
 end;
 
@@ -40,7 +40,7 @@ begin
   S := 0;
   for I := 1 to N do
     S := F(S, I);
-  Result := S;
+  Fold := S;
 end;
 
 procedure Apply(Act: TAction; var V: LongInt);
@@ -54,7 +54,7 @@ var
   P: PByte;
 begin
   P := M(0, 9);
-  Result := P^;
+  ViaMapper := P^;
 end;
 
 begin

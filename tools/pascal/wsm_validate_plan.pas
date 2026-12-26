@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { Порт початку validate_plan із wsm_install/backend_guix.py.
 
-  Перевіряє, що план — це підтверджений план версії 0.1.0 для
+  Перевіряє, що план - це підтверджений план версії 0.1.0 для
   одного бекенда, без блокерів. Повертає код і повідомлення першої
   ж невдачі або порожній код, якщо план прийнятний.
 
@@ -9,11 +9,11 @@
 
 program wsm_validate_plan;
 
-{$mode objfpc}{$H+}
-{$codepage utf8}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+
 
 uses
-  SysUtils, Classes, fpjson, jsonparser, wsm_canonical, bazar_sha256;
+  SysUtils, Classes, fpjson, jsonparser, wsm_canonical, bazar_sha256, cwstring;
 
 const
   BACKEND_ID = 'guix';
@@ -47,7 +47,7 @@ begin
   Result := C.AsString;
 end;
 
-{ [A-Za-z0-9_-]{16,80} }
+{ [A-Za-z0-9_-]⟨16,80⟩ }
 function MatchesReportId(const V: string): Boolean;
 var
   i: LongInt;
@@ -58,7 +58,7 @@ begin
   Result := True;
 end;
 
-{ [0-9a-f]{64} }
+{ [0-9a-f]⟨64⟩ }
 function MatchesSha256(const V: string): Boolean;
 var
   i: LongInt;

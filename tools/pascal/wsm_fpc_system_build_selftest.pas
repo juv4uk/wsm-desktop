@@ -5,20 +5,20 @@
   але на FPC, бо бюджет Python у репозиторії лише зменшується
   (scripts/check-python-budget.sh, tools/python-budget.txt).
 
-  Перевіряється не «чи гарний скрипт», а рівно те, що обіцяє назва:
+  Перевіряється не "чи гарний скрипт", а рівно те, що обіцяє назва:
   що точка входу існує, що вона вимагає обидва компілятори, що вона
   збирає всі три шари і що вона не кличе Guix чи Python.
 
   Тексти шукаю лише латиницею: кириличні літерали в FPC залежать від
-  кодової сторінки й можуть тихо стати «?», а перевірка тоді завжди
+  кодової сторінки й можуть тихо стати "?", а перевірка тоді завжди
   хибна. Латиниці в цих рядках досить, щоб відрізнити наявне від
   відсутнього. }
 
 program wsm_fpc_system_build_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
-uses SysUtils, Classes, wsm_sens_package_model;
+uses SysUtils, Classes, wsm_sens_package_model, cwstring;
 
 var
   Fails, Checks: LongInt;

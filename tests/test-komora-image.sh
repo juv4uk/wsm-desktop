@@ -1,8 +1,13 @@
 #!/bin/sh
+# UTF-8, а не C: джерела в UTF-8,
+# тож C-локаль більше не захищає grep, а навпаки ламає вивід програм:
+# cwstring під LC_ALL=C транслітерує кирилицю в латинку, і grep не знаходить
+# українського тексту в діагностиці.
+LC_ALL=C.UTF-8; export LC_ALL
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
-# SPDX-FileCopyrightText: 2026 WSM Desktop authors
+# SPDX-FileCopyrightText: 2026 AHAPXICT
 #
-# ADR 0044, P1: образ «Комори», зібраний wsm-komora make, мусить читатися ТРЬОМА шляхами,
+# ADR 0044, P1: образ "Комори", зібраний wsm-komora make, мусить читатися ТРЬОМА шляхами,
 # і всі три мусять дати один текст: еталон збирача, читач на Pascal (wsm-komora list) і
 # незалежний shell-читач (tests/komora-ref-reader.sh). Далі: пошкодження дають помилку,
 # а не хибні дані. Пише лише у тимчасову теку.
@@ -25,11 +30,11 @@ IMG=$WORK/store.img
 [ "$(wc -l < "$WORK/expected.txt")" -ge 40 ] && ok "еталон містить перелік пакетів" || bad "еталон закороткий"
 
 "$TOOL" list "$IMG" > "$WORK/pascal.txt" && ok "wsm-komora list" || bad "wsm-komora list"
-cmp -s "$WORK/expected.txt" "$WORK/pascal.txt" && ok "читач Pascal збігається з еталоном збирача" \
+sh "$ROOT/scripts/compare-text.sh" "$WORK/expected.txt" "$WORK/pascal.txt" >/dev/null 2>&1 && ok "читач Pascal збігається з еталоном збирача" \
   || { bad "читач Pascal не збігається з еталоном"; diff "$WORK/expected.txt" "$WORK/pascal.txt" | head -5; }
 
 sh "$REF" "$IMG" > "$WORK/shell.txt" && ok "shell-читач відпрацював" || bad "shell-читач відмовив"
-cmp -s "$WORK/expected.txt" "$WORK/shell.txt" && ok "shell-читач збігається з еталоном збирача" \
+sh "$ROOT/scripts/compare-text.sh" "$WORK/expected.txt" "$WORK/shell.txt" >/dev/null 2>&1 && ok "shell-читач збігається з еталоном збирача" \
   || { bad "shell-читач не збігається з еталоном"; diff "$WORK/expected.txt" "$WORK/shell.txt" | head -5; }
 
 "$TOOL" rings "$IMG" > "$WORK/rings.txt"
@@ -57,11 +62,11 @@ cp "$IMG" "$WORK/bad1.img"
 flip "$WORK/bad1.img" $((32 * 4096 + 300))
 "$TOOL" list "$WORK/bad1.img" > "$WORK/bad1.out" 2>/dev/null && rc=0 || rc=$?
 if [ $rc -ne 0 ]; then ok "Pascal: пошкодження блока 32 дає помилку"
-elif cmp -s "$WORK/expected.txt" "$WORK/bad1.out"; then ok "Pascal: байт у блоці 32 не мав наслідків"
+elif sh "$ROOT/scripts/compare-text.sh" "$WORK/expected.txt" "$WORK/bad1.out" >/dev/null 2>&1; then ok "Pascal: байт у блоці 32 не мав наслідків"
 else bad "Pascal віддав ХИБНІ дані після пошкодження"; fi
 sh "$REF" "$WORK/bad1.img" > "$WORK/bad1s.out" 2>/dev/null && rc=0 || rc=$?
 if [ $rc -ne 0 ]; then ok "shell: пошкодження блока 32 дає помилку"
-elif cmp -s "$WORK/expected.txt" "$WORK/bad1s.out"; then ok "shell: байт у блоці 32 не мав наслідків"
+elif sh "$ROOT/scripts/compare-text.sh" "$WORK/expected.txt" "$WORK/bad1s.out" >/dev/null 2>&1; then ok "shell: байт у блоці 32 не мав наслідків"
 else bad "shell віддав ХИБНІ дані після пошкодження"; fi
 
 # 2) зіпсувати кожен 4-й блок даних у першому байті: кожен випадок помилка або еталон
@@ -72,7 +77,7 @@ while [ $blk -lt 120 ]; do
   cp "$IMG" "$WORK/bad2.img"
   flip "$WORK/bad2.img" $((blk * 4096 + 7))
   if "$TOOL" list "$WORK/bad2.img" > "$WORK/bad2.out" 2>/dev/null; then
-    cmp -s "$WORK/expected.txt" "$WORK/bad2.out" || wrong=$((wrong + 1))
+    sh "$ROOT/scripts/compare-text.sh" "$WORK/expected.txt" "$WORK/bad2.out" >/dev/null 2>&1 || wrong=$((wrong + 1))
   else
     errs=$((errs + 1))
   fi

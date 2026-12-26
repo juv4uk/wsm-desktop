@@ -10,9 +10,10 @@
 
 program vy_input_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
+  {$IFDEF UNIX}cwstring,{$ENDIF}
   SysUtils, vy_input;
 
 var
@@ -45,6 +46,9 @@ var
   Same: Boolean;
 
 begin
+  { Внутрішній текст - UTF-8 (літерали CP65001); локаль ранера дає CP_NONE. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   if (ParamCount = 0) or (ParamStr(1) <> '--selftest') then
   begin
     WriteLn('Використання: vy_input_selftest --selftest');
@@ -61,13 +65,13 @@ begin
   WriteLn('== Сміття на вході ==');
 
   Check('код 0 не валить програму', LinuxKeyToKey(0) = LinuxKeyToKey(0));
-  Check('відʼємний код не валить програму',
+  Check('від''ємний код не валить програму',
     LinuxKeyToKey(-1) = LinuxKeyToKey(-1));
   Check('великий код не валить програму',
     LinuxKeyToKey(1000000) = LinuxKeyToKey(1000000));
   Check('модифікатор для 0 не валить програму',
     LinuxModifier(0) = LinuxModifier(0));
-  Check('модифікатор для −1 не валить програму',
+  Check('модифікатор для -1 не валить програму',
     LinuxModifier(-1) = LinuxModifier(-1));
 
   WriteLn('== Різні клавіші не зливаються ==');

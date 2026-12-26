@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 program refuse_enum_integer_assignment;
 
-{$mode objfpc}{$H-}{$J-}
+{$mode fpc}{$H-}{$J-}
 
 type
   TState = (stReady, stRunning);

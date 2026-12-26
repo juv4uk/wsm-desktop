@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 {
   Локальний receipt про перевірений підпис пакета.
 
@@ -7,7 +7,7 @@
   до повного SHA-256 встановленого дерева та відбитка довіреного *.pub.
   Каталоги й файли не можуть бути доступні на запис групі/іншим користувачам.
 }
-{$mode objfpc}{$H+}{$Q-}{$R-}
+{$mode objfpc}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
 unit bazar_trust_store;
 
 interface
@@ -20,7 +20,7 @@ function WritePackageTrustReceipt(const BazarRoot, PackageId, NarSha256,
   SignerKeyName, SignerKeySha256: string; out ErrorText: string): Boolean;
 
 { Читає receipt лише якщо ID та поточний повний хеш пакета збігаються.
-  Відсутній receipt: False з порожнім ErrorText; пошкоджений/небезпечний — з поясненням. }
+  Відсутній receipt: False з порожнім ErrorText; пошкоджений/небезпечний - з поясненням. }
 function ReadPackageTrustReceipt(const BazarRoot, PackageId, NarSha256: string;
   out SignerKeyName, SignerKeySha256, ErrorText: string): Boolean;
 
@@ -324,7 +324,6 @@ var
   TrustOwner: QWord;
   I, Offset, Written: Integer;
   FD: LongInt;
-  S: TFileStream;
 {$IFDEF UNIX}
   St: Stat;
 {$ENDIF}

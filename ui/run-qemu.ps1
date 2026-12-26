@@ -1,6 +1,6 @@
 ﻿# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 #
-# Запуск «Вишні» в QEMU на Windows.
+# Запуск "Вишні" в QEMU на Windows.
 #
 #   powershell -File ui\run-qemu.ps1                  # власне ядро (kernel\run-qemu.ps1)
 #   powershell -File ui\run-qemu.ps1 -FullScreen      # те саме на весь екран

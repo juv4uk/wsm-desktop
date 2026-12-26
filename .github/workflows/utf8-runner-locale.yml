@@ -1,0 +1,71 @@
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
+# SPDX-FileCopyrightText: 2026 AHAPXICT
+#
+# UTF-8-локаль на hosted-раннері.
+#
+# Питання: чи є в образі UTF-8-локаль і чи читає grep український текст у ній.
+#
+# Що є в образі ubuntu-24.04 (перевірено): пакет locales 2.39 стоїть, тобто
+# джерела /usr/share/i18n/locales/uk_UA на місці, а C.UTF-8 доступна завжди.
+# Сама uk_UA.UTF-8 не зібрана - за замовчуванням у locales постачаються лише
+# шаблони, тому локаль генерується тут.
+#
+# Воркфлоу навмисно окремий: спільна дія FPC ставить локаль через GITHUB_ENV,
+# а тут ми перевіряємо саме її - і те, що лог-потік більше не перекодовується
+# (перекодування псувало готовий UTF-8; див. docs/encoding/RUNNER-ENCODING.md).
+name: UTF-8 locale on runner
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  locale:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+
+      # Політика репозиторію: кожна робота з checkout бере композитний
+      # замок FPC-only (scripts/check-runner-runtime.sh), інакше в PATH
+      # з'являється Python та інші рантайми.
+      - uses: ./.github/actions/fpc-only-runner
+
+      - name: Обрати або згенерувати UTF-8 локаль
+        run: |
+          set -euo pipefail
+          # Єдине джерело правди: той самий скрипт, що ставить локаль усім
+          # роботам із ./ .github/actions/fpc-only-runner. Він генерує
+          # uk_UA.UTF-8, якщо в образі є джерела uk_UA, інакше бере C.UTF-8,
+          # і кладе LC_CTYPE у GITHUB_ENV для наступного кроку.
+          sh scripts/configure-utf8-runner-logs.sh
+
+      - name: Довести, що UTF-8 розпізнається як текст
+        run: |
+          set -euo pipefail
+          echo "--- що є в образі ---"
+          locale -a | grep -iE 'utf-?8' || true
+          echo "--- локаль цієї роботи ---"
+          echo "LC_CTYPE=${LC_CTYPE:-}"
+          LC_ALL="$LC_CTYPE" locale charmap
+          test "$(LC_ALL="$LC_CTYPE" locale charmap)" = "UTF-8"
+          # Головне: у UTF-8-локалі grep бачить українські літери як текст.
+          printf '%s\n' 'Автоматичний GC заблоковано' > utf8.txt
+          if ! LC_ALL="$LC_CTYPE" grep -qF 'Автоматичний' utf8.txt; then
+            echo "::error::grep у локалі $LC_CTYPE не знайшов український текст у UTF-8-файлі"
+            exit 1
+          fi
+          echo "UTF-8: grep бачить українські літери як текст"
+
+      - name: Показати, як узяти цю локаль у своєму кроці
+        run: |
+          echo "Приклад для інших воркфлоу:"
+          echo '  LC_ALL="${LC_CTYPE:-C.UTF-8}" ./your-test.sh'
+          echo "Локаль ставить ./ .github/actions/fpc-only-runner; окремо нічого не потрібно."

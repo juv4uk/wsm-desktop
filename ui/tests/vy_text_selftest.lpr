@@ -1,12 +1,13 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 { Самотест vy_text: ширина рядка, обрізання з трикрапкою, розбір UTF-8.
-  Малювання не перевіряється — воно пише в кадр, а не повертає значення. }
+  Малювання не перевіряється - воно пише в кадр, а не повертає значення. }
 program vy_text_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
+  {$IFDEF UNIX}cwstring,{$ENDIF}
   SysUtils, vy_frame, vy_text;
 
 const
@@ -33,10 +34,13 @@ var
   Pos, Cp: LongInt;
   Fitted: string;
 begin
+  { Внутрішній текст - UTF-8 (літерали CP65001); локаль ранера дає CP_NONE. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   Failures := 0;
 
   { 1. Порожній рядок має нульову ширину. }
-  Check(TextWidth('') = 0, 'ширина порожнього рядка — 0');
+  Check(TextWidth('') = 0, 'ширина порожнього рядка - 0');
 
   { 2. Рядок, що вміщається, повертається без змін. }
   Check(FitText('Вишня', 10000) = 'Вишня', 'короткий рядок не ріжеться');
@@ -44,7 +48,7 @@ begin
   { 3. Порожній рядок не ріжеться. }
   Check(FitText('', 10) = '', 'порожній рядок не ріжеться');
 
-  { 4. Обрізаний рядок не ширший за межу — головний інваріант. }
+  { 4. Обрізаний рядок не ширший за межу - головний інваріант. }
   Fitted := FitText(Long, 120);
   Check(TextWidth(Fitted) <= 120, 'обрізаний рядок вміщається в межу');
 

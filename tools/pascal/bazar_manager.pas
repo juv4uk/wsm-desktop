@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 Vyshnia authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 {
   Спільний Bazar manager API.
   Імплементацію без копій перенесено з bazar.pas; CLI та вікно Packages
@@ -7,13 +7,13 @@
 }
 unit bazar_manager;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
 uses
   SysUtils, Classes{$IFDEF UNIX}, BaseUnix{$ENDIF},
-  bazar_nar, bazar_sha256, bazar_dependencies, bazar_narinfo,
+  bazar_hex, bazar_nar, bazar_sha256, bazar_dependencies, bazar_narinfo,
   bazar_guix_signature, bazar_trust_store, bazar_trust_bridge,
   { vy_card лишається заради картки (TCard, CardParse); граматику ID пакета
     менеджер бере напряму з vy_package_id. }
@@ -141,19 +141,16 @@ begin
 end;
 
 function IsHex(const T: string): Boolean;
-var
-  I: Integer;
 begin
-  Result := T <> '';
-  for I := 1 to Length(T) do
-    if not (T[I] in ['0'..'9', 'a'..'f']) then
-      Result := False;
+  { Множина й перевірка - в одному місці (bazar_hex), щоб чотири модулі
+    Базара не тримали чотири майже однакові цикли. }
+  Result := IsHexLower(T);
 end;
 
 function ValidInstallId(const Id: string): Boolean;
 begin
   { Не дублюємо граматику: картка, менеджер і маніфест мають приймати ті самі ID.
-    Джерело правила одне — vy_package_id.PackageIdValid. }
+    Джерело правила одне - vy_package_id.PackageIdValid. }
   Result := PackageIdValid(Id);
 end;
 
@@ -348,7 +345,7 @@ begin
     raise ENar.Create('не встановлено залежності: ' + Missing);
 end;
 
-{ Інспектуємо архів до вибору: NAR мусить відтворюватися байт-у-байт, а картка — бути валідною. }
+{ Інспектуємо архів до вибору: NAR мусить відтворюватися байт-у-байт, а картка - бути валідною. }
 procedure InspectNarCandidate(const NarFile: string; out Card: TCard;
   out HasCard: Boolean; out ArchiveHash: string);
 var
@@ -574,7 +571,7 @@ begin
           raise ENar.Create('підпис narinfo не підтверджено: ' + SignatureError);
       end
       else if RequireSignature then
-        raise ENar.Create('narinfo не містить обов’язкового поля Signature');
+        raise ENar.Create('narinfo не містить обов''язкового поля Signature');
     end;
     Want := LowerCase(WantHash);
     if Want <> '' then
@@ -770,12 +767,12 @@ begin
       PackageDir := StoreRoot + L[I];
       if ReadPackageTrustReceiptForDir(StoreRoot, L[I], PackageDir,
         SignerKeyName, SignerKeyFingerprint, TrustError) then
-        WriteLn(L[I], ' — підписав: ', SignerKeyName,
+        WriteLn(L[I], ' - підписав: ', SignerKeyName,
           ' (SHA-256 ключа ', SignerKeyFingerprint, ')')
       else if TrustError <> '' then
-        WriteLn(L[I], ' — підпис не підтверджено: ', TrustError)
+        WriteLn(L[I], ' - підпис не підтверджено: ', TrustError)
       else
-        WriteLn(L[I], ' — підпис не зафіксовано');
+        WriteLn(L[I], ' - підпис не зафіксовано');
     end;
   finally
     L.Free;

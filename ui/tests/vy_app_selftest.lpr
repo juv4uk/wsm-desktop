@@ -3,8 +3,8 @@
   З параметром --selftest ФАЙЛ.pbm додатково зберігає кадр із вусами. }
 program vy_app_selftest;
 
-{$mode objfpc}{$H+}
-{$codepage UTF8}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+
 
 uses
   cwstring, SysUtils, vy_region, vy_frame, vy_cells, vy_events, vy_cmd, vy_core,
@@ -32,7 +32,7 @@ begin
   CoreHandle(Wm, Reg, E, Dmg);
 end;
 
-{ Команда пункту меню активної програми за підписом; MiDisabled - 100 означає «нема». }
+{ Команда пункту меню активної програми за підписом; MiDisabled - 100 означає "нема". }
 function MenuCmd(const Text: string): LongInt;
 var
   M, I, A: LongInt;
@@ -58,6 +58,11 @@ var
   P, W, X, Y, Q, R, S, I: LongInt;
   LongText: string;
 begin
+  { Внутрішній текст самотесту - UTF-8. Локаль ранера дає
+    CP_NONE, і текст, зібраний у рантаймі, перекодовувався інакше за літерали.
+    Фіксуємо сторінку явно, щоб підписи меню збігалися побайтово. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   RegInit(Reg);
   RegisterStandard(Reg);
   BuildStartDesktop(Wm, F);
@@ -82,7 +87,7 @@ begin
   Check('глобальна power-група доступна з вікна програми',
     (MenuCmd('Перезавантажити') = MiDisabled) and
     (MenuCmd('Вимкнути') = MiDisabled));
-  Check('система додає «Закрити вікно»', MenuCmd('Закрити вікно') = cmClose);
+  Check('система додає "Закрити вікно"', MenuCmd('Закрити вікно') = cmClose);
 
   Send(MakeKey(kUp, 0));
   Send(MakeKey(kUp, 0));
@@ -131,7 +136,7 @@ begin
   X := Wm.Win[W].X + Wm.Win[W].W div 2;
   Y := Wm.Win[W].Y + Wm.Win[W].H div 2;
   Send(MakeMouse(evMouseMenu, X, Y));
-  { «Зберегти» немає навмисно: файл щойно відкрито, змін немає, і пункт, що
+  { "Зберегти" немає навмисно: файл щойно відкрито, змін немає, і пункт, що
     нічого не зробить, у вуса не потрапляє (меню збирає лише доступні дії). }
   Check('вуса редактора: обрані дії', Wm.StarOpen and (StarItemCount(stMenuApp) = 4) and
     (StarItem(stMenuApp, 0).Text = 'Копіювати') and (StarItem(stMenuApp, 3).Text = 'Зібрати'));
@@ -203,7 +208,7 @@ begin
     Check('реєструється заголовок ' + IntToStr(I),
       AppAction(S, 'header.' + IntToStr(I), 'Розділ ' + IntToStr(I),
         'Пункт ' + IntToStr(I), '', @Nothing));
-  Check('дев’ятий власний заголовок відхиляється',
+  Check('дев''ятий власний заголовок відхиляється',
     not AppAction(S, 'header.overflow', 'Розділ 9', 'Зайвий пункт', '', @Nothing) and
     (AppError <> ''));
   AppBuildMenu(Wm, S);

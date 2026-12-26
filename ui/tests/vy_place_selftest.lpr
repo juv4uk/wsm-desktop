@@ -1,8 +1,8 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { Самотест просторового розміщення: межі, влучання, перекриття. }
 program vy_place_selftest;
-{$mode objfpc}{$H+}
-uses SysUtils, vy_space, vy_place;
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+uses {$IFDEF UNIX}cwstring,{$ENDIF} SysUtils, vy_space, vy_place;
 var Fails, Checks: LongInt;
 
 procedure Check(const N: string; C: Boolean);
@@ -15,8 +15,8 @@ end;
 procedure TestMake;
 var R: TPlaceRect;
 begin
-  Check('нульова ширина — відмова', not PlaceMake(0, 0, 0, 10, R));
-  Check('відʼємна висота — відмова', not PlaceMake(0, 0, 10, -1, R));
+  Check('нульова ширина - відмова', not PlaceMake(0, 0, 0, 10, R));
+  Check('від''ємна висота - відмова', not PlaceMake(0, 0, 10, -1, R));
   Check('коректний прямокутник прийнято', PlaceMake(5, 6, 10, 20, R));
   Check('поля записані', (R.X = 5) and (R.Y = 6) and (R.W = 10) and (R.H = 20));
 end;
@@ -29,8 +29,8 @@ begin
   Check('центр входить', PlaceContains(R, 25, 40));
   Check('права межа НЕ входить', not PlaceContains(R, 40, 40));
   Check('нижня межа НЕ входить', not PlaceContains(R, 25, 60));
-  Check('поза межами — ні', not PlaceContains(R, 9, 20));
-  Check('відʼємні координати працюють',
+  Check('поза межами - ні', not PlaceContains(R, 9, 20));
+  Check('від''ємні координати працюють',
     PlaceMake(-50, -50, 20, 20, R) and PlaceContains(R, -45, -45));
 end;
 
@@ -54,7 +54,7 @@ begin
   Check('вписано зліва', M.X = 0);
   Check('вписано зверху', M.Y = 0);
 
-  { обʼєкт більший за межі — притискаємо, не розтягуємо }
+  { об'єкт більший за межі - притискаємо, не розтягуємо }
   PlaceMake(0, 0, 200, 200, R);
   M := PlaceClamp(R, B);
   Check('більший за межі притиснуто до краю', (M.X = 0) and (M.Y = 0));
@@ -70,10 +70,10 @@ begin
   Check('перекриття симетричне', PlaceOverlaps(B, A));
 
   PlaceMake(10, 0, 10, 10, B);
-  Check('дотик краями — не перекриття', not PlaceOverlaps(A, B));
+  Check('дотик краями - не перекриття', not PlaceOverlaps(A, B));
 
   PlaceMake(100, 100, 10, 10, B);
-  Check('далеко — не перекриття', not PlaceOverlaps(A, B));
+  Check('далеко - не перекриття', not PlaceOverlaps(A, B));
 end;
 
 procedure TestHitScreen;
@@ -85,10 +85,10 @@ begin
   PlaceMake(100, 100, 10, 10, R[2]);
 
   Check('влучання в перший', PlaceHitScreen(C, @R[0], Length(R), 2, 2, Idx) and (Idx = 0));
-  { точка 7,7 належить і R[0], і R[1]; верхній — пізніший }
-  Check('верхній обʼєкт перемагає', PlaceHitScreen(C, @R[0], Length(R), 7, 7, Idx) and (Idx = 1));
+  { точка 7,7 належить і R[0], і R[1]; верхній - пізніший }
+  Check('верхній об''єкт перемагає', PlaceHitScreen(C, @R[0], Length(R), 7, 7, Idx) and (Idx = 1));
   Check('влучання в третій', PlaceHitScreen(C, @R[0], Length(R), 105, 105, Idx) and (Idx = 2));
-  Check('порожнє місце — не влучено', not PlaceHitScreen(C, @R[0], Length(R), 50, 50, Idx));
+  Check('порожнє місце - не влучено', not PlaceHitScreen(C, @R[0], Length(R), 50, 50, Idx));
   Check('після промаху Index = -1', Idx = -1);
 end;
 
@@ -100,11 +100,14 @@ begin
   PlaceMake(10, 10, 20, 20, R[0]);
   Check('влучання з урахуванням масштабу',
     PlaceHitScreen(C, @R[0], Length(R), 40, 40, Idx) and (Idx = 0));
-  Check('поза обʼєктом на тому ж масштабі',
+  Check('поза об''єктом на тому ж масштабі',
     not PlaceHitScreen(C, @R[0], Length(R), 100, 100, Idx));
 end;
 
 begin
+  { Внутрішній текст - UTF-8 (літерали CP65001); локаль ранера дає CP_NONE. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   Fails := 0; Checks := 0;
   TestMake;
   TestContains;

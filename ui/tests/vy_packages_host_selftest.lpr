@@ -1,11 +1,12 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Повний host → Bazar → вікно шлях для справжнього NAR і сусіднього narinfo. }
+{ Повний host -> Bazar -> вікно шлях для справжнього NAR і сусіднього narinfo. }
 
 program vy_packages_host_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
+  {$IFDEF UNIX}cwstring,{$ENDIF}
   SysUtils, vy_region, vy_frame, vy_scene, vy_wm, vy_ctrl,
   vy_packages, vy_packages_host;
 
@@ -62,7 +63,7 @@ begin
     D^.Ctl[3].Text := NarPath;
   Check('вікно прийняло шлях ' + ExtractFileName(NarPath),
     (D <> nil) and (D^.Ctl[3].Text = NarPath));
-  Check('клік «Встановити» прийнято для ' + ExtractFileName(NarPath),
+  Check('клік "Встановити" прийнято для ' + ExtractFileName(NarPath),
     Click(Wm, 10, 151));
   PackagesTake(Wm, Damage);
 end;
@@ -99,6 +100,9 @@ var
   BadSizeRoot, BadSizeNar, PackageId: string;
 
 begin
+  { Внутрішній текст - UTF-8 (літерали CP65001); локаль ранера дає CP_NONE. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   if (ParamCount = 1) and (ParamStr(1) = '--selftest') then
   begin
     RunSelfTest;

@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{$mode objfpc}{$H-}
+{$mode fpc}{$CODEPAGE UTF8}{$H-}
 { Два модулі можуть мати підпрограми з однаковими іменами: ім'я належить
-  модулю, а не всьому образу. Тут `Mark` — власний, і `FromA` кличе саме
+  модулю, а не всьому образу. Тут `Mark` - власний, і `FromA` кличе саме
   його, хоч у kmod_scope_b є інший `Mark`. }
 unit kmod_scope_a;
 

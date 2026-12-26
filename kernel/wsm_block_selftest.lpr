@@ -1,6 +1,6 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { K5 block-layer self-test: framing, bounds, corruption and failure propagation. }
-{$mode objfpc}{$H+}{$Q-}{$R-}
+{$mode objfpc}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
 
 program wsm_block_selftest;
 

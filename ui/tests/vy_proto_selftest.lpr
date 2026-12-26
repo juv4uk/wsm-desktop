@@ -8,7 +8,7 @@
 }
 program vy_proto_selftest;
 
-{$mode objfpc}{$H+}{$codepage UTF8}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   {$ifdef unix}cwstring,{$endif}
@@ -100,7 +100,7 @@ begin
   CheckRejected('висота понад межу', 'S 80 31', Surface);
   CheckRejected('рядок за нижньою межею', 'R 3 0 1 43:00000000', Surface);
   CheckRejected('стовпець за правою межею', 'R 0 4 1 43:00000000', Surface);
-  CheckRejected('від’ємна кількість клітинок', 'R 0 0 -1', Surface);
+  CheckRejected('від''ємна кількість клітинок', 'R 0 0 -1', Surface);
   CheckRejected('обрізаний рядок без клітинки', 'R 0 0 1', Surface);
   CheckRejected('не hex код клітинки', 'R 0 0 1 GG:00000000', Surface);
   CheckRejected('не hex атрибут', 'R 0 0 1 41:0000000Z', Surface);
@@ -218,6 +218,9 @@ var
   WantSelftest: Boolean;
   I: LongInt;
 begin
+  { Внутрішній текст - UTF-8 (літерали CP65001); локаль ранера дає CP_NONE. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   WantSelftest := False;
   for I := 1 to ParamCount do
     if ParamStr(I) = '--selftest' then

@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 {
   vy_card: картка пакета, тобто те, що пакет може заявити системі про себе.
 
@@ -7,9 +7,9 @@
   Модуль чистий: нічого не читає з диска, лише розбирає й перевіряє текст. Читає файл той, хто
   викликає (bazar при встановленні, система при показі стола).
 
-  Формат: «ключ=значення», рядок з # це коментар. Перший ключ — версія формату:
-    card=1 — попередній формат, без оголошення залежностей;
-    card=2 — той самий набір правил плюс needs.N=<ім'я-версія-7hex> і hw=v1..v4.
+  Формат: "ключ=значення", рядок з # це коментар. Перший ключ - версія формату:
+    card=1 - попередній формат, без оголошення залежностей;
+    card=2 - той самий набір правил плюс needs.N=<ім'я-версія-7hex> і hw=v1..v4.
   Якщо hw відсутнє, пакет має базовий клас v1.
   needs.N нумерується від 1 без пропусків; кожен ID вказує на точну теку пакета
   у /bazar. Пошук сумісної версії та автоматичне завантаження не виконуються.
@@ -17,7 +17,7 @@
   відхиляють усю картку. Нові можливості потребують нової версії card.
   Права: усе, чого в картці нема, заборонено; кожне право має скінченний перелік значень.
 }
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 unit vy_card;
 
 interface
@@ -59,7 +59,7 @@ type
     FormatVersion, NeedCount: LongInt;
     HardwareLevel: Byte;  { 1..4 = x86-64-v1..v4; відсутнє поле означає v1 }
     Needs: array[0..CardNeedMax - 1] of string;  { точні ID: ім'я-версія-7hex }
-    System: LongInt;      { версія правил системи: мажор*1000+мінор, з «0.1» це 1 }
+    System: LongInt;      { версія правил системи: мажор*1000+мінор, з "0.1" це 1 }
     WinCount: LongInt;
     Win: array[0..CardWinMax - 1] of TCardWin;
     MenuCount: LongInt;
@@ -81,7 +81,7 @@ function CardHardwareLevelName(Level: Byte): string;
 function CardRightName(R: TCardRight): string;
 { Значок: рівно 32 рядки по 32 символи, # чорне, . біле. }
 function CardIconParse(const Text: string; out Icon: TCardIcon; out Err: string): Boolean;
-{ Дозволене значення права (для діалогу «що просить програма»). }
+{ Дозволене значення права (для діалогу "що просить програма"). }
 function CardRightAllowed(R: TCardRight; const Value: string): Boolean;
 
 implementation
@@ -168,7 +168,7 @@ begin
   V := S = 'yes';
 end;
 
-{ «12x34»: обидва числа в межах екрана 16..4096. }
+{ "12x34": обидва числа в межах екрана 16..4096. }
 function ParseSize(const S: string; out W, H: LongInt): Boolean;
 var
   P: Integer;
@@ -178,7 +178,7 @@ begin
             (W >= 16) and (H >= 16);
 end;
 
-{ «текст|скорочення|команда»: рівно три частини. }
+{ "текст|скорочення|команда": рівно три частини. }
 function ParseItem(const S: string; out It: TCardItem): Boolean;
 var
   P1, P2: Integer;
@@ -227,7 +227,7 @@ begin
     end;
 end;
 
-{ «0.1» або «2»: мажор.мінор, кожне 0..999; результат мажор*1000+мінор. }
+{ "0.1" або "2": мажор.мінор, кожне 0..999; результат мажор*1000+мінор. }
 function ParseSystem(const S: string; out V: LongInt): Boolean;
 var
   P, Major, Minor: LongInt;
@@ -252,7 +252,7 @@ begin
   Str(N, Result);
 end;
 
-{ Розбір ключа «window.N.поле», «menu.N.title», «menu.N.item.M». Повертає тип і числа. }
+{ Розбір ключа "window.N.поле", "menu.N.title", "menu.N.item.M". Повертає тип і числа. }
 type
   TKeyKind = (kkNone, kkNeed, kkWinTitle, kkWinSize, kkWinResize, kkWinDesk, kkMenuTitle, kkMenuItem);
 
@@ -406,7 +406,7 @@ begin
     Val := Trim(Copy(Line, EqPos + 1, Length(Line)));
     if Pos(#1 + Key + #1, Seen) > 0 then
     begin
-      Fail('ключ «' + Key + '» повторюється');
+      Fail('ключ "' + Key + '" повторюється');
       Exit;
     end;
     Seen := Seen + Key + #1;
@@ -449,7 +449,7 @@ begin
     end
     else if Key = 'system' then
     begin
-      if not ParseSystem(Val, N) then begin Fail('system: «мажор.мінор», кожне 0..999'); Exit; end;
+      if not ParseSystem(Val, N) then begin Fail('system: "мажор.мінор", кожне 0..999'); Exit; end;
       Card.System := N;
     end
     else if Key = 'hw' then
@@ -489,14 +489,14 @@ begin
           Found := True;
           if not CardRightAllowed(R, Val) then
           begin
-            Fail('право ' + RightNames[R] + ': недозволене значення «' + Val + '»');
+            Fail('право ' + RightNames[R] + ': недозволене значення "' + Val + '"');
             Exit;
           end;
           Card.Rights[R] := Val;
         end;
       if not Found then
       begin
-        Fail('невідоме право «' + Key + '»');
+        Fail('невідоме право "' + Key + '"');
         Exit;
       end;
     end
@@ -505,7 +505,7 @@ begin
       K := ClassifyKey(Key, N, M);
       if K = kkNone then
       begin
-        Fail('невідомий ключ «' + Key + '»');
+        Fail('невідомий ключ "' + Key + '"');
         Exit;
       end;
       if K = kkNeed then
@@ -579,7 +579,7 @@ begin
           if (M < 1) or (M > CardItemMax) then begin Fail('пункт меню: номер 1..' + Num(CardItemMax)); Exit; end;
           if not ParseItem(Val, It) then
           begin
-            Fail('пункт меню: «текст|скорочення|команда» або «-»');
+            Fail('пункт меню: "текст|скорочення|команда" або "-"');
             Exit;
           end;
           Card.Menu[N - 1].Items[M - 1] := It;

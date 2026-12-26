@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 { Самотест FontParse: розбір текстового опису шрифту.
 
   Шрифт задається текстом, і кожна помилка тут стає або мовчазно
@@ -10,9 +10,10 @@
 
 program vy_fontparse_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
+  {$IFDEF UNIX}cwstring,{$ENDIF}
   SysUtils, vy_fontparse;
 
 var
@@ -43,7 +44,7 @@ begin
   begin
     Check('код літери', G[0].Code = $41, IntToStr(G[0].Code));
     Check('ширина 3', G[0].Width = 3, IntToStr(G[0].Width));
-    { Верхній рядок '.#.' — біт 6 (бо 1 shl (7 - 1)). }
+    { Верхній рядок '.#.' - біт 6 (бо 1 shl (7 - 1)). }
     Check('верхній рядок', G[0].Data[0] = 1 shl 6, IntToStr(G[0].Data[0]));
     Check('нижній рядок', G[0].Data[1] = %11100000, IntToStr(G[0].Data[1]));
   end;
@@ -67,21 +68,21 @@ var
 begin
   { Немає рядків під заголовком. }
   G := FontParse('U+0041 A' + #10, Err);
-  Check('без рядків — відмова', (G = nil) and (Pos('немає рядків', Err) > 0),
+  Check('без рядків - відмова', (G = nil) and (Pos('немає рядків', Err) > 0),
     Err);
 
   { Рядки різної довжини. }
   G := FontParse('U+0041 A' + #10 + '##' + #10 + '###' + #10, Err);
-  Check('рядки різної довжини — відмова',
+  Check('рядки різної довжини - відмова',
     (G = nil) and (Pos('різної довжини', Err) > 0), Err);
 
   { Той самий код двічі. }
   G := FontParse('U+0041 A' + #10 + '#' + #10 + 'U+0041 A' + #10 + '#' + #10, Err);
-  Check('код двічі — відмова', (G = nil) and (Pos('двічі', Err) > 0), Err);
+  Check('код двічі - відмова', (G = nil) and (Pos('двічі', Err) > 0), Err);
 
   { Не заголовок літери. }
   G := FontParse('щось інше' + #10 + '#' + #10, Err);
-  Check('не заголовок — відмова', (G = nil) and (Pos('не заголовок', Err) > 0),
+  Check('не заголовок - відмова', (G = nil) and (Pos('не заголовок', Err) > 0),
     Err);
 end;
 
@@ -91,7 +92,7 @@ var
   Err: string;
 begin
   G := FontParse('', Err);
-  Check('порожній текст — без помилки й без гліфів',
+  Check('порожній текст - без помилки й без гліфів',
     (Err = '') and (Length(G) = 0), Err);
 end;
 
@@ -115,6 +116,9 @@ var
   I: Integer;
 
 begin
+  { Внутрішній текст - UTF-8 (літерали CP65001); локаль ранера дає CP_NONE. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   WantSelftest := False;
   for I := 1 to ParamCount do
     if ParamStr(I) = '--selftest' then

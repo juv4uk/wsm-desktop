@@ -22,14 +22,14 @@ make fpc-system \
 
 Результат:
 
-- `build/fpc-system/tools/` — native Pascal utilities та `bazar`;
-- `build/fpc-system/ui/vyshnia-m0` — host UI;
-- `build/fpc-system/kernel/wsm-k0-uefi.img` — UEFI FAT image з embedded FPC kernel;
-- `build/fpc-system/manifest.txt` і `SHA256SUMS` — опис входів і digest результатів.
+- `build/fpc-system/tools/` - native Pascal utilities та `bazar`;
+- `build/fpc-system/ui/vyshnia-m0` - host UI;
+- `build/fpc-system/kernel/wsm-k0-uefi.img` - UEFI FAT image з embedded FPC kernel;
+- `build/fpc-system/manifest.txt` і `SHA256SUMS` - опис входів і digest результатів.
 
 ## Підтверджений повний запуск
 
-16 грудня 2026 року цей entrypoint успішно пройшов повну збірку в ARM64 sandbox. Native tools і host UI були зібрані native FPC 3.3.1 (`aarch64`), а kernel — pinned `x86_64-embedded` FPC 3.3.1 та embedded RTL з `kernel/toolchain.lock`. Оскільки host був ARM64, x86_64 compiler запускався через `qemu-x86_64`, а для assembler/linker використовувався пакет `binutils-x86-64-linux-gnu`.
+16 грудня 2026 року цей entrypoint успішно пройшов повну збірку в ARM64 sandbox. Native tools і host UI були зібрані native FPC 3.3.1 (`aarch64`), а kernel - pinned `x86_64-embedded` FPC 3.3.1 та embedded RTL з `kernel/toolchain.lock`. Оскільки host був ARM64, x86_64 compiler запускався через `qemu-x86_64`, а для assembler/linker використовувався пакет `binutils-x86-64-linux-gnu`.
 
 Збірка завершилася такими gate-ами:
 
@@ -54,9 +54,133 @@ make fpc-system \
 
 Native FPC можна отримати через уже наявний `scripts/build-fpc-package.sh` + `scripts/install-fpc-package.sh`. Embedded compiler зараз постачається окремим checksum-pinned artifact, описаним у `kernel/toolchain.lock`; він ще не збирається автоматично з того самого upstream source lock. Це наступний окремий крок, бо embedded FPC має інший target/RTL/link contract.
 
+## Локальна збірка без мережі
+
+Компілятор не треба ні збирати з джерел, ні тягнути з `freepascal.org`: FPC 3.3.1
+уже опублікований як пінований артефакт цього репозиторію - тег `fpc-3.3.1-9f09d0a`,
+файли `bazar` і `fpc-3.3.1.nar.xz`, хеші в `scripts/fpc-package.sha256`. Той самий
+пакет ставить CI через `.github/actions/fpc`, і той самий пакет ставить локально
+`scripts/bootstrap-local-fpc.sh`:
+
+```sh
+scripts/bootstrap-local-fpc.sh --work-dir build/local-fpc
+. build/local-fpc/env.sh
+cd tools/pascal && fpc -Mobjfpc -Sh -o/tmp/wsm-hwcheck wsm_hwcheck.pas
+/tmp/wsm-hwcheck
+```
+
+Скрипт робить п'ять кроків: бере два артефакти (з мережі або з кешу `--dist`),
+звіряє їх із `scripts/fpc-package.sha256`, ставить пакет через
+`scripts/install-fpc-package.sh` у локальний Bazar-store, готує карту CP21866
+через `scripts/prepare-fpc-koi8u-codepage.sh` і пише `<work-dir>/env.sh` разом з
+обгорткою `<work-dir>/bin/fpc`, яка додає `-Fm21866`.
+
+### PATH і кеш локальних програм у WSL
+
+Щоб відкрити закріплені компілятори та Bazar у поточній оболонці, збережіть
+машинні шляхи в ігнорованому файлі `bazar/local-tools/toolchain-paths.sh`:
+
+```sh
+export FPC_PREFIX=/absolute/path/to/native-fpc
+export PPC_CONFIG_PATH=/absolute/path/to/fpc-cfg
+export PPC_EXEC_PATH=/absolute/path/to/fpc/lib/fpc/3.3.1
+export WSM_EMBEDDED_TOOLCHAIN=/absolute/path/to/embedded/toolchain
+export WSM_WASI_ROOT=/absolute/path/to/wasi/toolchain
+```
+
+Потім виконайте `. scripts/activate-local-tools.sh`. Скрипт додає native,
+embedded і WASI компілятори та Bazar до `PATH`, встановлює `BAZAR_ROOT` у
+`bazar/local-tools/bazar`, а `WSM_PROGRAM_CACHE` задає рекомендоване місце для
+локальних результатів у `bazar/local-tools/build`. Компілятор не використовує
+цю змінну автоматично: для ручної збірки передавайте відповідні `-FE`/`-FU`.
+Обидва каталоги ігноруються Git, тож локальні пакети й артефакти не потрапляють
+до комітів. Native FPC можна встановити в цей локальний Bazar-store командою
+`scripts/bootstrap-local-fpc.sh --work-dir bazar/local-tools/native`; параметр
+`--dist bazar/local-tools/native/dist` залишає перевірені завантаження в тому ж
+репозиторному кеші.
+
+### PATH у Windows
+
+У Windows нативні `fpc.exe`, `make.exe`, `qemu-img.exe` та
+`qemu-system-x86_64.exe` лишаються звичайними Windows-командами. Щоб так само
+викликати з PowerShell Linux-only Bazar, cross-компілятори й інструменти збірки
+через WSL, у PowerShell виконайте:
+
+```powershell
+. .\scripts\activate-local-tools.ps1
+```
+
+Він перевіряє WSL toolchain, створює `.cmd`-переходи в
+`bazar\local-tools\windows\bin` і додає цей каталог та знайдені каталоги
+Windows FPC/Make/QEMU до User `PATH` без дублікатів. Каталог із переходами
+ігнорується Git разом із рештою `bazar\local-tools`. Наприклад, у PowerShell
+після активації доступні `bazar`, `ppcrossx64`, `ppcrosswasm32`, `jq` і
+`wsm-classify`. Назви, що можуть збігатися з Windows-програмами, мають префікс
+`wsl-`: наприклад, `wsl-fpc`, `wsl-make`, `wsl-gcc`, `wsl-ld`, `wsl-curl`,
+`wsl-qemu-img` і `wsl-qemu-system-x86_64`; це не затінює нативні Windows-команди.
+Переходи запускають WSL-інструменти з поточної теки й перетворюють абсолютні
+Windows-шляхи у звичайних аргументах та FPC `-F*` прапорцях. Щоб змінити саме
+поточну консоль, виконуйте команду dot-source в ній; для нових процесів,
+запущених зі старого IDE або термінала, може знадобитися перезапустити цей
+батьківський застосунок, щоб він успадкував оновлений User `PATH`.
+
+Передумови: `sha256sum`, `xz`, `gcc` (тягне за собою `libc6-dev` і `binutils`),
+`iconv`, `curl` - і нічого з Guix. Кожна відмова має власний код виходу:
+2 - помилка вжитку, 3 - немає інструмента, 4 - немає пакета або маніфесту,
+5 - не збігся хеш, 6 - Bazar не поставив пакет, 7 - карта CP21866 не готова
+(або лінкування не працює), 8 - немає прав на робочу теку, 9 - мережа
+недоступна. Мовчазного падіння немає.
+
+### Які хости все ж потрібні
+
+"Без мережі" тут означає без `freepascal.org` і без збірки компілятора з
+джерел, а не без мережі взагалі. Потрібні рівно два хости:
+
+| Крок | Хост | Навіщо | Чи можна обійти |
+|---|---|---|---|
+| 1 | `github.com` | `bazar` і `fpc-3.3.1.nar.xz` з релізу `fpc-3.3.1-9f09d0a` | так: `--dist` із уже завантаженими файлами |
+| 4 | `raw.githubusercontent.com` | карта CP21866 (`rtl/ucmaps/koi8-u.txt`, коміт `9f09d0a`, SHA-256 `854bad6a`) | ні, доки `prepare-fpc-koi8u-codepage.sh` тягне її сам |
+
+`freepascal.org` не потрібен на жодному кроці: джерела FPC не компілюються.
+
+### Скільки триває
+
+Виміряно на x86_64-linux: завантаження 53 MB - близько 1 с; розпакування NAR і
+встановлення Bazar - близько 38-40 с (на диску 435 MB); карта CP21866 і проба
+компілятора - менше секунди. Разом близько 40 с на холодну теку і близько 39 с
+на повторний прогін із кешем `--dist`. Сам компілятор швидкий: невеликий таргет
+(`wsm_hwcheck`, `wsm_classify`) збирається за 0,1-0,2 с.
+
+### Чого скрипт НЕ робить
+
+- не ставить Guix і не звертається до нього;
+- не компілює FPC із джерел - пакет береться готовим і лишається пінованим
+  артефактом;
+- не ставить `ppcrossx64` для embedded UEFI kernel і `ppcrosswasm32` для WASI: у
+  пакеті є лише `ppcx64`, тому ціль збірки - x86_64-linux;
+- не запускає QEMU-приймальню і не збирає ISO: `qemu-system-x86_64`, OVMF,
+  `mkfs.vfat`, `mcopy` і `sgdisk` не входять у передумови;
+- не перекодовує наявні файли, не чіпає `.gitattributes` і не кладе бінарники
+  FPC у репозиторій;
+- не замінює CI: локальний прогін не лишає сліду в історії дерева і не є доказом
+  для рев'ю (чому - у шапці `.github/workflows/fpc-build.yml`).
+
+### Що лишається обмеженням
+
+QEMU-приймальня потребує `qemu-system-x86_64` і образів OVMF, яких у дереві
+немає, тому локальна збірка доводить компіляцію і лінкування, але не завантаження
+образу. Embedded kernel потребує `ppcrossx64` і embedded RTL з
+`kernel/toolchain.lock`, а WASI-модулі - `ppcrosswasm32` з апстрімового знімка
+`downloads.freepascal.org`; ні того, ні того в пінованому пакеті немає, і локальний
+скрипт їх не ставить.
+
+FPC тут - пінований реліз-артефакт репозиторію, а не нове джерело правди:
+версію і байти визначають `scripts/fpc-package.sha256` і тег релізу, прапорці -
+`.github/actions/fpc`, а крос-компілятор ядра - `kernel/toolchain.lock`.
+
 ## Етапи переходу до повного FPC-only
 
-### Етап 1 — наскрізна збірка active шарів
+### Етап 1 - наскрізна збірка active шарів
 
 Зроблено цим entrypoint:
 
@@ -66,7 +190,7 @@ Native FPC можна отримати через уже наявний `scripts
 - один manifest/checksum output;
 - відсутність Guix у active build command path.
 
-### Етап 2 — FPC-only CI gate
+### Етап 2 - FPC-only CI gate
 
 Наступно потрібно додати окремий workflow, який:
 
@@ -76,7 +200,7 @@ Native FPC можна отримати через уже наявний `scripts
 - зберігає image, manifest і `SHA256SUMS`;
 - запускає QEMU acceptance без Guix.
 
-### Етап 3 — самозбирання embedded compiler
+### Етап 3 - самозбирання embedded compiler
 
 Потрібен окремий reproducible recipe для FPC source:
 
@@ -88,9 +212,9 @@ Native FPC можна отримати через уже наявний `scripts
 
 До завершення цього етапу чесне твердження таке: **active system збирається FPC-only з підготовленого FPC toolchain**, але toolchain itself ще не повністю self-hosted.
 
-### Етап 4 — FPC-native system image contents
+### Етап 4 - FPC-native system image contents
 
-Kernel image наразі є K0/K1 UEFI image і не є повною desktop distribution. Для «всієї системи» ще потрібні Pascal-native реалізації або порти:
+Kernel image наразі є K0/K1 UEFI image і не є повною desktop distribution. Для "всієї системи" ще потрібні Pascal-native реалізації або порти:
 
 - фізична пам'ять/pages і storage drivers;
 - власна filesystem/store integration;

@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 {
   Запис і перевірка GPT у ФАЙЛ-ОБРАЗІ (#1653, зріз 1).
 
@@ -12,13 +12,13 @@
   Що пишеться: захисний MBR, основна й резервна таблиці GPT (128 записів по 128
   байтів), CRC32 заголовків і таблиць. Решта образу розріджена (нулі). ФС усередині
   розділів сюди не входить: форматування ESP і розділу /bazar окремі зрізи, а
-  вибір ФС для /bazar лишається за #1328. Розділ /bazar тут має тип «Linux
-  filesystem data», власного GUID типу ми не вигадуємо.
+  вибір ФС для /bazar лишається за #1328. Розділ /bazar тут має тип "Linux
+  filesystem data", власного GUID типу ми не вигадуємо.
 
   Відтворюваність: усі GUID виводяться з SHA-256 від (Seed, роль), тому ті самі
   входи дають побайтово той самий образ.
 }
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 unit wsm_gpt_image;
 

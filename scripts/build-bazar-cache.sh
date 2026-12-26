@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
+# Байти, а не локаль: збіги рахуються однаково на будь-якій машині.
+LC_ALL=C; export LC_ALL
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
 # Кеш bazar: наші пакети як NAR.xz із narinfo, перевірені встановленням.
 # Narinfo без підпису: ключа раннер не має.
 #
 # Вжиток: build-bazar-cache.sh ТЕКА-КЕШУ [fpc-3.3.1.nar.xz] [KERNEL_OUT]
-# Потрібен fpc 3.3.1 у PATH; KERNEL_OUT — результат kernel/build-uefi-image.sh.
+# Потрібен fpc 3.3.1 у PATH; KERNEL_OUT - результат kernel/build-uefi-image.sh.
 set -euo pipefail
 
 # Keep the failing command visible in CI; set -E propagates ERR into functions.
@@ -58,7 +60,7 @@ pack() { # ІМ'Я-ВЕРСІЯ ТЕКА
 
 mkdir -p "$work/bazar/bin" "$work/vyshnia/bin" "$work/units"
 cp "$bazar" "$work/bazar/bin/bazar"
-fpc -Mobjfpc -Sh -O2 -FU"$work/units" -Fuui/src -Fuui/tools -Futools/pascal \
+fpc -Mobjfpc -Sh -O2 -FU"$work/units" -Fuui/src -Fuui/tools -Futools/pascal -Futools/pascal/kistochka \
   -o"$work/vyshnia/bin/vyshnia" ui/src/vyshnia_m0.lpr >"$work/vy.log" 2>&1 || { cat "$work/vy.log" >&2; exit 1; }
 "$work/vyshnia/bin/vyshnia" --selftest >"$work/selftest.log" 2>&1 || { tail -30 "$work/selftest.log" >&2; exit 1; }
 rm -f "$work/vyshnia/bin/"*.o
@@ -88,6 +90,62 @@ for resource in theme.conf font.txt icons/commander.txt icons/vyshnia.txt; do
   fi
 done
 pack hodynnyk-1.0 ui/packages/hodynnyk
+# Наші інструменти системи: по пакету на кожен, зібрані тим самим FPC.
+tool() { # ІМ'Я-ПАКЕТА БІНАРНИК...
+  local name=$1 dir="$work/$1/bin" bin
+  shift
+  mkdir -p "$dir"
+  for bin in "$@"; do
+    test -x "$bin"
+    cp "$bin" "$dir/"
+  done
+  pack "$name-0.1.0" "$work/$name"
+}
+
+make -C tools/pascal wsm-hwcheck wsm-preflight wsm-profile wsm-classify wsm-partition \
+  wsm-install wsm-komora wsm-gpt-image bazar-source wsm-wasi-run FPC=fpc \
+  >"$work/tools.log" 2>&1 || { cat "$work/tools.log" >&2; exit 1; }
+mkdir -p "$work/kistochka-units" "$work/kistochka-bin"
+fpc -Mobjfpc -Sh -O2 -FU"$work/kistochka-units" -FE"$work/kistochka-bin" -okistochka \
+  tools/pascal/kistochka/kistochka.lpr >"$work/kist.log" 2>&1 || { cat "$work/kist.log" >&2; exit 1; }
+
+tool kistochka "$work/kistochka-bin/kistochka"
+for t in wsm-hwcheck wsm-preflight wsm-profile wsm-classify wsm-partition wsm-install bazar-source; do
+  tool "$t" "tools/pascal/$t"
+done
+tool komora tools/pascal/wsm-komora tools/pascal/wsm-gpt-image
+tool wsm-wasi-run build/fpc/wsm_wasi_run
+
+# Пакети джерел: фреймворк і редактор, окремих програм вони поки не мають.
+sources() { # ІМ'Я-ПАКЕТА МОДУЛЬ...
+  local name=$1 dir="$work/$1/share/fpc/$1" unit
+  shift
+  mkdir -p "$dir"
+  for unit in "$@"; do
+    cp "ui/src/$unit.pas" "$dir/"
+  done
+  pack "$name-0.1.0" "$work/$name"
+}
+
+sources krona vy_krona vy_actions vy_action_dispatch
+# "Крона" самодостатня: перевіряємо, що збирається лише зі свого пакета.
+mkdir -p "$work/krona-units"
+fpc -Mobjfpc -Sh -Fu"$work/krona/share/fpc/krona" -FU"$work/krona-units" -FE"$work/krona-units" \
+  "$work/krona/share/fpc/krona/vy_krona.pas" >"$work/krona.log" 2>&1 || { cat "$work/krona.log" >&2; exit 1; }
+# "Листочок" працює всередині "Вишні"; тут його власні модулі.
+sources lystochok vy_editor vy_editor_syntax vy_editor_host vy_editbuf vy_editfile vy_wirth vy_fpc_diag
+
+# Майстерня значків і шрифту: три програми разом із їхніми джерелами даних.
+mkdir -p "$work/maisternia-units" "$work/maisternia/bin" "$work/maisternia/share/maisternia"
+for src in tools/pascal/wsm_gen_icons.pas ui/tools/gen_font.lpr ui/tools/icon_workbench.pas; do
+  name=$(basename "${src%.*}")
+  fpc -Mobjfpc -Sh -O2 -Fuui/tools -Fuui/src -Futools/pascal -FU"$work/maisternia-units" \
+    -FE"$work/maisternia/bin" -o"$name" "$src" >"$work/maisternia.log" 2>&1 || { cat "$work/maisternia.log" >&2; exit 1; }
+done
+rm -f "$work"/maisternia/bin/*.o "$work"/maisternia/bin/*.ppu
+cp ui/fonts/vyshneva.txt ui/tools/icon-editor-template.html "$work/maisternia/share/maisternia/"
+pack maisternia-0.1.0 "$work/maisternia"
+
 if [ -n "$fpc_xz" ]; then
   xz -dc "$fpc_xz" > "$work/fpc.nar"
   add fpc-3.3.1 "$work/fpc.nar"
@@ -96,12 +154,10 @@ fi
 if [ -n "$kernel_out" ]; then
   kernel_out=$(cd "$kernel_out" && pwd)
   test -s "$kernel_out/kernel-x86_64"
-  test -s "$kernel_out/embedded-bootloader-config.bin"
   test -s "$repo/kernel/boot/BOOTX64.EFI"
   mkdir -p "$work/wsm-kernel/EFI/BOOT"
   cp "$repo/kernel/boot/BOOTX64.EFI" "$work/wsm-kernel/EFI/BOOT/BOOTX64.EFI"
   cp "$kernel_out/kernel-x86_64" "$work/wsm-kernel/kernel-x86_64"
-  cp "$kernel_out/embedded-bootloader-config.bin" "$work/wsm-kernel/bootloader-config.bin"
   pack kernel-0.1.0 "$work/wsm-kernel"
 fi
 

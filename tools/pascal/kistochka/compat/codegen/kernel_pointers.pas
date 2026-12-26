@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{$mode objfpc}{$H-}
+{$mode fpc}{$CODEPAGE UTF8}{$H-}
 program kernel_pointers;
 type
   PQ = ^QWord;
@@ -8,7 +8,7 @@ var
   Cell: QWord;
   Raw: Pointer = nil;
 
-procedure Two(out A: LongInt; out B: QWord);
+procedure Two(var A: LongInt; var B: QWord);
 begin
   A := 6;
   B := 14;
@@ -16,7 +16,7 @@ end;
 
 function Addr(P: Pointer): Pointer;
 begin
-  Result := P;
+  Addr := P;
 end;
 
 var

@@ -1,14 +1,15 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 { Самотест vy_icons: каталог, межі індексів і двостильовий контракт.
-  Перевіряє кожну іконку 32×32 через публічний API малювання.
+  Перевіряє кожну іконку 32x32 через публічний API малювання.
   Без диска й мережі. }
 
 program vy_icons_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
+  {$IFDEF UNIX}cwstring,{$ENDIF}
   SysUtils, vy_region, vy_frame, vy_icons;
 
 const
@@ -67,8 +68,8 @@ begin
       'іконка ' + ExpectedNames[I] + ' має чорні пікселі');
   end;
 
-  Check(IconName(-1) = '', 'індекс -1 → порожня назва');
-  Check(IconName(IconCount) = '', 'індекс за межею → порожня назва');
+  Check(IconName(-1) = '', 'індекс -1 -> порожня назва');
+  Check(IconName(IconCount) = '', 'індекс за межею -> порожня назва');
 end;
 
 procedure TestStyleSelection;
@@ -262,6 +263,9 @@ begin
 end;
 
 begin
+  { Внутрішній текст - UTF-8 (літерали CP65001); локаль ранера дає CP_NONE. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   TestCatalog;
   TestStyleSelection;
   TestDitherContract;

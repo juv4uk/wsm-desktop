@@ -2,18 +2,18 @@
 { Таблиця відкритих файлів для WASI-хоста (#1659).
 
   Друга половина задачі після пісочниці: відкрити, прочитати, зсунути,
-  закрити — і все це лише в межах теки, виданої карткою.
+  закрити - і все це лише в межах теки, виданої карткою.
 
   Навмисно без залежності від WASM: тут лише файли й дескриптори.
-  Переклад у лінійну памʼять робить vy_wasi, а не цей модуль — так
+  Переклад у лінійну пам'ять робить vy_wasi, а не цей модуль - так
   таблицю можна перевірити без рушія.
 
-  Дескриптори починаються з 3: 0–2 зарезервовані за stdin/stdout/stderr,
+  Дескриптори починаються з 3: 0-2 зарезервовані за stdin/stdout/stderr,
   як у WASI. }
 
 unit wsm_wasi_files;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -23,7 +23,7 @@ uses
 const
   WasiFdFirst = 3;
   WasiFdMax = 64;
-  { 'WSF1' — ознака ініціалізованої таблиці. }
+  { 'WSF1' - ознака ініціалізованої таблиці. }
   WasiFilesMagic = LongWord($57534631);
   ErrBadf = 8;
   ErrNoent = 44;
@@ -53,9 +53,10 @@ procedure WasiFilesCloseAll(var F: TWasiFiles);
 { Відкриває файл у межах кореня. Повертає дескриптор (>=3) або -errno. }
 function WasiFileOpen(var F: TWasiFiles; const Requested: string): LongInt;
 
-{ Читає не більше Count байт. Повертає кількість або -errno. }
+{ Читає не більше Count байт як незмінений байтовий потік (без codepage conversion).
+  Повертає кількість або -errno. }
 function WasiFileRead(var F: TWasiFiles; Fd: LongInt; Count: LongInt;
-  out Data: AnsiString): LongInt;
+  out Data: RawByteString): LongInt;
 
 { Зсуває позицію. Повертає 0 або -errno. }
 function WasiFileSeek(var F: TWasiFiles; Fd: LongInt; Offset: Int64;
@@ -111,7 +112,7 @@ var
   S: TFileStream;
 begin
   if F.Magic <> WasiFilesMagic then Exit(-ErrBadf);
-  { Пісочниця — першою. Нічого не відкриваємо, поки шлях не перевірено. }
+  { Пісочниця - першою. Нічого не відкриваємо, поки шлях не перевірено. }
   if not ResolveInRoot(F.Root, Requested, Resolved, Why) then
   begin
     if Why = sbRootMissing then Exit(-ErrNoent);
@@ -138,7 +139,7 @@ begin
 end;
 
 function WasiFileRead(var F: TWasiFiles; Fd: LongInt; Count: LongInt;
-  out Data: AnsiString): LongInt;
+  out Data: RawByteString): LongInt;
 begin
   Data := '';
   if F.Magic <> WasiFilesMagic then Exit(-ErrBadf);

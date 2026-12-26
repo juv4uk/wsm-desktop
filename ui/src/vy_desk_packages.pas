@@ -6,7 +6,7 @@
 }
 unit vy_desk_packages;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 

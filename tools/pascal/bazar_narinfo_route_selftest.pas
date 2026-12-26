@@ -1,13 +1,13 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
-{ Самотест маршрутизації кеша замінників. Головне — щоб жоден шлях не
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
+{ Самотест маршрутизації кеша замінників. Головне - щоб жоден шлях не
   виводив за межі CacheRoot. }
 program bazar_narinfo_route_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
-  SysUtils, bazar_narinfo_route;
+  SysUtils, bazar_narinfo_route, cwstring, wsm_utf8_locale;
 
 const
   Root = '/srv/cache';
@@ -60,7 +60,7 @@ begin
   ExpectReject('/nar/a/b.nar', 'слеш в імені архіву');
   ExpectReject('/other/thing', 'невідомий шлях');
 
-  { Порожній корінь кеша — теж відмова, а не шлях від кореня системи. }
+  { Порожній корінь кеша - теж відмова, а не шлях від кореня системи. }
   Check(not NarInfoRoute('/nix-cache-info', '', FilePath, Err),
     'порожній корінь відхиляється');
 

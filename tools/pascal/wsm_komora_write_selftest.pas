@@ -1,18 +1,18 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 {
-  Самотест записувача «Комори» (P2, ADR 0044). Усе у тимчасовій теці й у пам'яті/файлі
+  Самотест записувача "Комори" (P2, ADR 0044). Усе у тимчасовій теці й у пам'яті/файлі
   в ній; пристроїв не торкається. Перевіряє: том з реальних тек читається читачем
   з тими самими іменами, режимами, розмірами й SHA-256; детермінованість; відступ
   Base; відмови (канал FIFO, ім'я 188 байтів, файл ≥ 4 ГіБ, замалий розділ, дубль
   ключа, нема теки, глибина); зіпсований образ не проходить перевірку.
 }
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 program wsm_komora_write_selftest;
 
 uses
   SysUtils, Classes, BaseUnix, wsm_sha256, wsm_komora_types, wsm_komora_read,
-  wsm_komora_build, wsm_komora_write;
+  wsm_komora_build, wsm_komora_write, cwstring;
 
 var
   Total, Failed: LongInt;
@@ -93,7 +93,7 @@ begin
   WriteFile(Dir + '/big', Pseudo(9, 600000));
   WriteFile(Dir + '/a b', 'a b');
   WriteFile(Dir + '/Z', 'Z');
-  WriteFile(Dir + '/' + #$D1#$84#$D0#$B0#$D0#$B9#$D0#$BB, 'utf8-name');
+  WriteFile(Dir + '/' + #$F4#$C1#$CA#$CC, 'koi8u-name');
   WriteFile(Dir + '/sub/deep/er/file', 'deep');
   ForceDirectories(Dir + '/emptydir');
   fpSymlink('bin/run', PChar(Dir + '/link'));

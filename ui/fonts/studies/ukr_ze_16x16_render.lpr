@@ -1,13 +1,13 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 {
-  Переглядач дослідних українських «з» на сітці 16×16.
+  Переглядач дослідних українських "з" на сітці 16x16.
   Показує координати, матриці, кількість пікселів і 4-зв'язні компоненти.
   --selftest перевіряє геометрію; --pbm FILE записує контактний аркуш PBM.
 }
 program ukr_ze_16x16_render;
 
-{$mode objfpc}{$H+}{$codepage UTF8}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   {$ifdef unix}cwstring,{$endif}
@@ -70,7 +70,7 @@ procedure RunSelfTest;
 begin
   Failures := 0;
   Checks := 0;
-  Check('три авторські матриці мають 16×16 і різні форми', ZeStudy16SelfTest);
+  Check('три авторські матриці мають 16x16 і різні форми', ZeStudy16SelfTest);
   Check('порожня матриця структурно коректна, але має 0 пікселів',
         ZeBitmap16Valid(BlankGlyph) and
         (ZeBitmap16InkCount(BlankGlyph) = 0) and
@@ -95,8 +95,8 @@ var
   X, Y, Panel: LongInt;
   Glyph: TZeBitmap16;
 begin
-  WriteLn('Українська мала «з» — три варіанти, координати X зліва направо');
-  WriteLn('A — хвиля; B — хвостатий рух; C — подвійний гак');
+  WriteLn('Українська мала "з" - три варіанти, координати X зліва направо');
+  WriteLn('A - хвиля; B - хвостатий рух; C - подвійний гак');
   WriteLn('Y');
   Write('   ');
   for Panel := 0 to PanelCount - 1 do
@@ -117,11 +117,11 @@ begin
   end;
   WriteLn;
   WriteLn('Метрики:');
-  WriteLn('  A — пікселів: ', ZeBitmap16InkCount(ZeWave16),
+  WriteLn('  A - пікселів: ', ZeBitmap16InkCount(ZeWave16),
           '; окремих штрихів: ', ZeBitmap16ComponentCount(ZeWave16));
-  WriteLn('  B — пікселів: ', ZeBitmap16InkCount(ZeTailed16),
+  WriteLn('  B - пікселів: ', ZeBitmap16InkCount(ZeTailed16),
           '; окремих штрихів: ', ZeBitmap16ComponentCount(ZeTailed16));
-  WriteLn('  C — пікселів: ', ZeBitmap16InkCount(ZeDoubleHook16),
+  WriteLn('  C - пікселів: ', ZeBitmap16InkCount(ZeDoubleHook16),
           '; окремих штрихів: ', ZeBitmap16ComponentCount(ZeDoubleHook16));
 end;
 

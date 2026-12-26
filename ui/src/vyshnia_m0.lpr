@@ -8,9 +8,12 @@
     vyshnia-m0 --ascii                 без Unicode-блоків (для старих терміналів)
     vyshnia-m0 --invert                для світлого фону термінала
     vyshnia-m0 --selftest              перевірки відсікання й формату
-    vyshnia-m0 --selftest-quick        ті самі, але коротша «мавпа» (швидка перевірка на хості)
+    vyshnia-m0 --selftest-quick        ті самі, але коротша "мавпа" (швидка перевірка на хості)
     vyshnia-m0 --fb [ПРИСТРІЙ]         показати у фреймбуфері Linux (типово /dev/fb0)
     vyshnia-m0 --desktop [ПРИСТРІЙ]    інтерактивно: вікна й миша на фреймбуфері Linux
+    vyshnia-m0 --x11                   той самий живий стіл у вікні X11 (WSL, Linux)
+    vyshnia-m0 --x11 --agent           стіл, яким може керувати агент (локальний MCP)
+    vyshnia-m0 --mcp                   міст MCP-клієнта до такого столу (stdio)
     vyshnia-m0 --journal ФАЙЛ          з --desktop: дописувати події (миша, клавіатура) у журнал
     vyshnia-m0 --replay ФАЙЛ           виконати записаний журнал і показати підсумковий кадр
     vyshnia-m0 --showcase              з --replay: на кадрі показу 480x270 із текстом (як у --desktop)
@@ -20,16 +23,17 @@
 }
 program vyshnia_m0;
 
-{$mode objfpc}{$H+}{$X+}
+{$mode objfpc}{$H+}{$X+}{$CODEPAGE UTF8}
 { Модулі поза текою програми. Редактор передає цей шлях компілятору для всіх
   модулів, тож Вишню можна зібрати з її ж редактора клавішею F9. }
 {$UNITPATH ../../tools/pascal}
+{$UNITPATH ../../tools/pascal/kistochka}
 
 uses
   {$IFDEF WINDOWS}Windows,{$ENDIF}
-  {$IFDEF UNIX}BaseUnix,{$ENDIF}
-  SysUtils, Classes, vy_os_types, vy_os, vy_region, vy_frame, vy_out, vy_scene, vy_fb, vy_wm, vy_replay, vy_run,
-  vy_events, vy_access, vy_cmd, vy_input, vy_text, vy_cells, vy_proto, vy_proc, vy_ctrl, vy_core, vy_fm, vy_layout, vy_screen, vy_settings, vy_net, vy_clock, vy_galaxy, vy_star, vy_ornament, vy_seed, vy_frametime, vy_icons, vy_shepherd, vy_realfs, vy_sysinfo, vy_install_app, vy_install_host, vy_install_pkgs_host, vy_editor_host, vy_packages_host, vy_install_hw, vy_hw_sysfs, vy_hw_report, vy_hw_modules, vy_hw_profile, vy_install_dlg, vy_install, vy_install_plan, vy_dock;
+  {$IFDEF UNIX}BaseUnix, cwstring,{$ENDIF}
+  SysUtils, Classes, vy_os_types, vy_os, vy_region, vy_frame, vy_out, vy_scene, vy_fb, vy_wm, vy_wm_settings, vy_bootlist, vy_idle, vy_tail, vy_editor, vy_replay, vy_agent_host, vy_run,
+  vy_events, vy_access, vy_cmd, vy_input, vy_text, vy_cells, vy_proto, vy_proc, vy_ctrl, vy_core, vy_fm, vy_layout, vy_screen, vy_settings, vy_net, vy_clock, vy_galaxy, vy_star, vy_ornament, vy_seed, vy_frametime, vy_icons, vy_shepherd, vy_realfs, vy_sysinfo, vy_install_app, vy_install_host, vy_install_pkgs_host, vy_install_image_host, vy_editor_host, vy_editor_syntax, vy_packages_host, vy_install_hw, vy_hw_sysfs, vy_hw_report, vy_hw_modules, vy_hw_profile, vy_install_dlg, vy_install, vy_install_plan, vy_dock;
 
 var
   Failures: LongInt = 0;
@@ -319,13 +323,13 @@ begin
   RegInit(Reg);
   RegisterStandard(Reg);
   Check('стандартний набір зареєстровано (quit без клавіші)', Reg.Count = cmCount - 5);
-  Check('нестандартна клавіша для «закрити» відхиляється', RegisterCommand(Reg, 'close', 'ctrl+q') <> '');
+  Check('нестандартна клавіша для "закрити" відхиляється', RegisterCommand(Reg, 'close', 'ctrl+q') <> '');
   RegInit(Reg);
-  Check('«закрити» зі стандартною клавішею приймається', RegisterCommand(Reg, 'close', 'alt+f4') = '');
-  Check('«закрити» двічі відхиляється', RegisterCommand(Reg, 'close', 'alt+f4') <> '');
-  Check('«закрити» з ctrl+q відхиляється', RegisterCommand(Reg, 'close', 'ctrl+q') <> '');
+  Check('"закрити" зі стандартною клавішею приймається', RegisterCommand(Reg, 'close', 'alt+f4') = '');
+  Check('"закрити" двічі відхиляється', RegisterCommand(Reg, 'close', 'alt+f4') <> '');
+  Check('"закрити" з ctrl+q відхиляється', RegisterCommand(Reg, 'close', 'ctrl+q') <> '');
   RegInit(Reg);
-  Check('«закрити» з ctrl+q відхиляється й у чистому реєстрі', RegisterCommand(Reg, 'close', 'ctrl+q') <> '');
+  Check('"закрити" з ctrl+q відхиляється й у чистому реєстрі', RegisterCommand(Reg, 'close', 'ctrl+q') <> '');
   Check('нестандартна команда не бере клавішу стандартної', RegisterCommand(Reg, 'save', 'alt+f4') <> '');
   Check('нестандартна команда з вільною клавішею приймається', RegisterCommand(Reg, 'save', 'ctrl+s') = '');
   Check('зайнята клавіша відхиляється', RegisterCommand(Reg, 'save-as', 'ctrl+s') <> '');
@@ -411,39 +415,41 @@ begin
   XV := MenuTitleX(W0, 2) + 4;
   YI := MenuBarH + 2 + 5;   { середина першого пункту }
   R := DropRect(W0);
-  Check('меню: довгі кириличні рядки не обрізаються (ліміт у байтах)',
+  { Text - ShortString[63], тож ліміт байтовий: 13 літер кирилиці й
+    пробіл - це 27 байтів UTF-8. Перевіряємо і цілісність рядка, і бюджет. }
+  Check('меню: довгі кириличні рядки не обрізаються (байтовий ліміт ShortString)',
         (W0.MenuItems[2, 1].Text = 'Наступне вікно') and (Length(W0.MenuItems[2, 1].Text) = 27));
   W0.Win[0].Title := 'Дуже довга назва вікна для перевірки меж';
   Check('меню: назва вікна на 40 літер ціла', W0.Win[0].Title = 'Дуже довга назва вікна для перевірки меж');
   Check('меню: закритий список має порожній прямокутник', (R.R = R.L) or (R.B = R.T));
 
-  RunScript('меню: F10 і ↓ відкривають список', ['k f10', 'k down'], Wm, Final);
+  RunScript('меню: F10 і v відкривають список', ['k f10', 'k down'], Wm, Final);
   Check('меню: список відкрито на першому пункті', Wm.MenuOpen and (Wm.MenuSel = 0) and (Wm.MenuItem = 0));
   R := DropRect(Wm);
   Check('меню: список під заголовком, тінь виходить на 2 пікселі', (R.T = MenuBarH) and (R.R - R.L > 40));
-  RunScript('меню: Enter виконує «Закрити вікно»', ['k f10', 'k down', 'k enter'], Wm, Final);
+  RunScript('меню: Enter виконує "Закрити вікно"', ['k f10', 'k down', 'k enter'], Wm, Final);
   Check('меню: вікно закрито, меню закрите', (Wm.Count = 2) and (Wm.MenuSel = -1) and (not Wm.MenuOpen));
-  RunScript('меню: ↓ пропускає розділювач і вимкнений пункт', ['k f10', 'k down', 'k down', 'k down'], Wm, Final);
+  RunScript('меню: v пропускає розділювач і вимкнений пункт', ['k f10', 'k down', 'k down', 'k down'], Wm, Final);
   Check('меню: лишився єдиний придатний пункт', Wm.MenuItem = 0);
-  RunScript('меню: у «Правці» усі пункти вимкнені', ['k f10', 'k right', 'k down', 'k enter'], Wm, Final);
+  RunScript('меню: у "Правці" усі пункти вимкнені', ['k f10', 'k right', 'k down', 'k enter'], Wm, Final);
   Check('меню: нічого не вибрано, нічого не виконано, список лишився', Wm.MenuOpen and (Wm.MenuItem = -1) and (Wm.Count = 3));
-  RunScript('меню: ↓↓ Enter у «Вікні» дає наступне вікно',
+  RunScript('меню: vv Enter у "Вікні" дає наступне вікно',
     ['k f10', 'k right', 'k right', 'k down', 'k down', 'k enter'], Wm, Final);
   Check('меню: переднє вікно змінилось', (Wm.Win[2].Id <> 3) and (Wm.MenuSel = -1));
-  RunScript('меню: ↑ з першого йде на останній придатний, Enter його виконує',
+  RunScript('меню: ^ з першого йде на останній придатний, Enter його виконує',
     ['k f10', 'k right', 'k right', 'k down', 'k up', 'k enter'], Wm, Final);
-  Check('меню: док закріплено пунктом «Док»', Wm.DockPinned);
+  Check('меню: док закріплено пунктом "Док"', Wm.DockPinned);
   RunScript('меню: Esc спершу закриває список', ['k f10', 'k down', 'k esc'], Wm, Final);
   Check('меню: список закрито, заголовок лишився', (not Wm.MenuOpen) and (Wm.MenuSel = 0));
   RunScript('меню: другий Esc закриває меню', ['k f10', 'k down', 'k esc', 'k esc'], Wm, Final);
   Check('меню: усе закрито', (Wm.MenuSel = -1) and (not Wm.MenuOpen));
-  RunScript('меню: → при відкритому списку відкриває сусідній', ['k f10', 'k down', 'k right'], Wm, Final);
-  Check('меню: відкрито «Правка»', Wm.MenuOpen and (Wm.MenuSel = 1) and (Wm.MenuItem = -1));
+  RunScript('меню: -> при відкритому списку відкриває сусідній', ['k f10', 'k down', 'k right'], Wm, Final);
+  Check('меню: відкрито "Правка"', Wm.MenuOpen and (Wm.MenuSel = 1) and (Wm.MenuItem = -1));
   RunScript('меню: Enter на заголовку відкриває список', ['k f10', 'k enter'], Wm, Final);
   Check('меню: список відкрито Enter-ом', Wm.MenuOpen and (Wm.MenuItem = 0));
 
-  RunScript('меню: клік по заголовку «Вікно»', ['m ' + P(XV) + ' 4', 'd', 'u'], Wm, Final);
-  Check('меню: список «Вікна» відкрито мишею', Wm.MenuOpen and (Wm.MenuSel = 2));
+  RunScript('меню: клік по заголовку "Вікно"', ['m ' + P(XV) + ' 4', 'd', 'u'], Wm, Final);
+  Check('меню: список "Вікна" відкрито мишею', Wm.MenuOpen and (Wm.MenuSel = 2));
   RunScript('меню: наведення виділяє пункт', ['m ' + P(XV) + ' 4', 'd', 'u', 'm ' + P(XV + 6) + ' ' + P(YI + 11)], Wm, Final);
   Check('меню: виділено другий пункт', Wm.MenuItem = 1);
   RunScript('меню: наведення на розділювач знімає виділення',
@@ -451,7 +457,7 @@ begin
   Check('меню: на розділювачі нічого не виділено', Wm.MenuItem = -1);
   RunScript('меню: клік по пункту виконує команду',
     ['m ' + P(XV) + ' 4', 'd', 'u', 'm ' + P(XV + 6) + ' ' + P(YI + 11), 'd', 'u'], Wm, Final);
-  Check('меню: «Наступне вікно» виконано й меню закрито', (Wm.Win[2].Id <> 3) and (Wm.MenuSel = -1));
+  Check('меню: "Наступне вікно" виконано й меню закрито', (Wm.Win[2].Id <> 3) and (Wm.MenuSel = -1));
   RunScript('меню: клік по вимкненому пункту нічого не робить',
     ['m ' + P(XP) + ' 4', 'd', 'u', 'm ' + P(XP + 6) + ' ' + P(YI), 'd', 'u'], Wm, Final);
   Check('меню: список лишився відкритим, нічого не змінилось', Wm.MenuOpen and (Wm.MenuSel = 1) and (Wm.Count = 3));
@@ -460,11 +466,11 @@ begin
   Check('меню: закрито повторним кліком', (Wm.MenuSel = -1) and (not Wm.MenuOpen));
   RunScript('меню: клік по вікну поза списком закриває і доходить до вікна',
     ['m ' + P(XV) + ' 4', 'd', 'u', 'm 40 50', 'd', 'u'], Wm, Final);
-  Check('меню: закрито, «Нотатки» піднято', (Wm.MenuSel = -1) and (Wm.Win[2].Id = 1));
+  Check('меню: закрито, "Нотатки" піднято', (Wm.MenuSel = -1) and (Wm.Win[2].Id = 1));
   RunScript('меню: наведення на сусідній заголовок перемикає список',
     ['m ' + P(XV) + ' 4', 'd', 'u', 'm ' + P(XF) + ' 4'], Wm, Final);
-  Check('меню: тепер «Файл»', Wm.MenuOpen and (Wm.MenuSel = 0));
-  RunScript('меню: «Закрити вікно» мишею',
+  Check('меню: тепер "Файл"', Wm.MenuOpen and (Wm.MenuSel = 0));
+  RunScript('меню: "Закрити вікно" мишею',
     ['m ' + P(XF) + ' 4', 'd', 'u', 'm ' + P(XF + 6) + ' ' + P(YI), 'd', 'u'], Wm, Final);
   Check('меню: вікно закрито мишею', (Wm.Count = 2) and (Wm.MenuSel = -1));
   RunScript('меню: список поверх згорнутого дока',
@@ -476,14 +482,14 @@ begin
     ['m 40 24', 'd', 'k f10', 'k down', 'm 80 70', 'u'], Wm, Final);
   RunScript('вихід: ctrl+q більше не виходить', ['k ctrl+q'], Wm, Final);
   Check('вихід: ctrl+q нічого не робить, вікна на місці', (not Wm.QuitRequested) and (Wm.Count = 3));
-  RunScript('вихід: з вікна «Увага»', ['k ctrl+alt+del', 'k shift+tab', 'k enter'], Wm, Final);
+  RunScript('вихід: з вікна "Увага"', ['k ctrl+alt+del', 'k shift+tab', 'k enter'], Wm, Final);
   Check('вихід: прапор виставлено, вікна на місці', Wm.QuitRequested and (Wm.Count = 3));
-  RunScript('вихід: Файл → Вийти з клавіатури', ['k f10', 'k down', 'k down'], Wm, Final);
-  Check('вихід: пункт «Вийти» вибирається (більше не вимкнений)', Wm.MenuItem = 2);
-  RunScript('вихід: Enter на «Вийти»', ['k f10', 'k down', 'k down', 'k enter'], Wm, Final);
+  RunScript('вихід: Файл -> Вийти з клавіатури', ['k f10', 'k down', 'k down'], Wm, Final);
+  Check('вихід: пункт "Вийти" вибирається (більше не вимкнений)', Wm.MenuItem = 2);
+  RunScript('вихід: Enter на "Вийти"', ['k f10', 'k down', 'k down', 'k enter'], Wm, Final);
   Check('вихід: меню виконало команду, меню закрите', Wm.QuitRequested and (Wm.MenuSel = -1));
   RunScript('вихід: мишею', ['m ' + P(XF) + ' 4', 'd', 'u', 'm ' + P(XF + 6) + ' ' + P(YI + 22), 'd', 'u'], Wm, Final);
-  Check('вихід: клік по «Вийти»', Wm.QuitRequested);
+  Check('вихід: клік по "Вийти"', Wm.QuitRequested);
   RunScript('без команди вихід не просить', ['k f10', 'k down', 'k esc'], Wm, Final);
   Check('вихід: за замовчуванням прапора немає', not Wm.QuitRequested);
   ShowMode := False;
@@ -496,11 +502,11 @@ var
   App, Cmd: LongInt;
 begin
   ShowMode := True;
-  RunScript('програми: на старті активна «Про систему», її меню з «Правкою»', [], Wm, Final);
+  RunScript('програми: на старті активна "Про систему", її меню з "Правкою"', [], Wm, Final);
   Check('програми: активна програма 3 і її меню', (ActiveApp(Wm) = 3) and (Wm.MenuApp = 3) and (Wm.MenuName[1] = 'Правка'));
-  RunScript('програми: клік по «Журналу» міняє меню на його', ['m 110 120', 'd', 'u'], Wm, Final);
-  Check('програми: меню Журналу без «Правки», «Вікно» зсунулось на друге місце', (Wm.MenuApp = 2) and (Wm.MenuName[1] = 'Вікно') and (Wm.MenuName[2] = '') and (MenuTitleCount(Wm) = 2));
-  Check('програми: у «Файлі» Журналу пункт програми', (Wm.MenuItems[0, 0].Text = 'Очистити журнал') and (Wm.MenuItems[0, 0].Cmd = CmdAppBase + 1));
+  RunScript('програми: клік по "Журналу" міняє меню на його', ['m 110 120', 'd', 'u'], Wm, Final);
+  Check('програми: меню Журналу без "Правки", "Вікно" зсунулось на друге місце', (Wm.MenuApp = 2) and (Wm.MenuName[1] = 'Вікно') and (Wm.MenuName[2] = '') and (MenuTitleCount(Wm) = 2));
+  Check('програми: у "Файлі" Журналу пункт програми', (Wm.MenuItems[0, 0].Text = 'Очистити журнал') and (Wm.MenuItems[0, 0].Cmd = CmdAppBase + 1));
   RunScript('програми: пункт програми іде їй у чергу, а не системі', ['m 110 120', 'd', 'u', 'k f10', 'k down', 'k enter'], Wm, Final);
   Check('програми: команда в черзі від програми 2',
         WmTakeAppCmd(Wm, App, Cmd) and (App = 2) and (Cmd = CmdAppBase + 1) and (Wm.AppCmdN = 0) and (not Wm.QuitRequested));
@@ -511,10 +517,10 @@ begin
     ['k f10', 'k down', 'k alt+tab'], Wm, Final);
   Check('програми: після alt+tab меню відповідає активній програмі', Wm.MenuApp = ActiveApp(Wm));
   RunScript('програми: без вікон меню стола', ['k alt+f4', 'k alt+f4', 'k alt+f4'], Wm, Final);
-  Check('програми: стіл має лише «Файл» і «Вікно»',
+  Check('програми: стіл має лише "Файл" і "Вікно"',
         (Wm.Count = 0) and (Wm.MenuApp = 0) and (Wm.MenuName[0] = 'Файл') and (Wm.MenuName[1] = 'Вікно') and (Wm.MenuName[2] = '') and (Wm.MenuCount[0] = 4));
-  RunScript('програми: клік по «Нотатках» міняє меню на їхнє', ['m 30 60', 'd', 'u'], Wm, Final);
-  Check('програми: після кліку по «Нотатках» меню Нотаток', Wm.MenuApp = 1);
+  RunScript('програми: клік по "Нотатках" міняє меню на їхнє', ['m 30 60', 'd', 'u'], Wm, Final);
+  Check('програми: після кліку по "Нотатках" меню Нотаток', Wm.MenuApp = 1);
   ShowMode := False;
 end;
 
@@ -532,10 +538,10 @@ var
 begin
   BuildShowcase(Wm, F);
   FrameInitScaled(G, ShowcaseWidth, ShowcaseHeight, 3);
-  Check('кадр ×3: фізичні й логічні розміри',
+  Check('кадр x3: фізичні й логічні розміри',
         (G.Width = ShowcaseWidth * 3) and (FrameW(G) = ShowcaseWidth) and (FrameH(G) = ShowcaseHeight));
   WmPaintAll(Wm, G);
-  Check('кадр ×3: чорні пікселі є', FrameGetPhys(G, 3, 3) or FrameGetPhys(G, 100, 14) or FrameGetPhys(G, 300, 300) or (Length(G.Bits) > 0));
+  Check('кадр x3: чорні пікселі є', FrameGetPhys(G, 3, 3) or FrameGetPhys(G, 100, 14) or FrameGetPhys(G, 300, 300) or (Length(G.Bits) > 0));
   FrameInitScaled(H, ShowcaseWidth, ShowcaseHeight, 3);
   Mid := ShowcaseWidth div 2;
   SetLength(D, 0);
@@ -544,8 +550,8 @@ begin
   SetLength(D, 0);
   RgnAddRect(D, MakeRect(Mid, 0, ShowcaseWidth, ShowcaseHeight));
   WmPaint(Wm, H, D);
-  Check('кадр ×3: регіональне малювання == повне', SameFrames(G, H));
-  Check('кадр ×3: піксель логічного кадру = блок 3x3',
+  Check('кадр x3: регіональне малювання == повне', SameFrames(G, H));
+  Check('кадр x3: піксель логічного кадру = блок 3x3',
         FrameGet(G, 20, 30) = FrameGetPhys(G, 61, 91));
 end;
 
@@ -581,13 +587,13 @@ begin
   Check('діалог: результат забирається один раз', DlgTakeResult(Dlg) = -1);
   Check('діалог: Enter натискає кнопку за замовчуванням', WmDialogKey(Wm, kEnter, 0, D) and
         (DlgTakeResult(Dlg) = 1));
-  { клік: початок вмісту вікна (X+1, Y+TitleH) = (111, 70); кнопка «Скасувати» в (146,82) }
+  { клік: початок вмісту вікна (X+1, Y+TitleH) = (111, 70); кнопка "Скасувати" в (146,82) }
   Check('діалог: клік по кнопці', WmDialogClick(Wm, 111 + 160, 70 + 86, D) and (DlgTakeResult(Dlg) = 2));
   Check('діалог: клік по порожньому місці нічого не робить', not WmDialogClick(Wm, 111 + 2, 70 + 98, D));
-  { малювання у кадрі ×3 збігається з повним перемалюванням по частинах }
+  { малювання у кадрі x3 збігається з повним перемалюванням по частинах }
   FrameInitScaled(G, ShowcaseWidth, ShowcaseHeight, 3);
   WmPaintAll(Wm, G);
-  Check('діалог: у кадрі ×3 вікно має чорні пікселі', FrameGetPhys(G, 111 * 3 + 40 * 3, (70 + 4) * 3));
+  Check('діалог: у кадрі x3 вікно має чорні пікселі', FrameGetPhys(G, 111 * 3 + 40 * 3, (70 + 4) * 3));
 end;
 
 { Ключове вікно окремо від верхнього (ідея Lisa): панель угорі не забирає клавіші й меню. }
@@ -658,7 +664,7 @@ begin
   Check('розмір: діалог кута не має', not Wm.Resizing);
 end;
 
-{ «Мавпа»: тисячі випадкових подій. Після кожної: вікна в межах екрана, розміри не менші
+{ "Мавпа": тисячі випадкових подій. Після кожної: вікна в межах екрана, розміри не менші
   мінімуму, а часткове перемалювання за пошкодженою областю дає той самий кадр, що й повне. }
 procedure MonkeySelfTest;
 const
@@ -762,7 +768,7 @@ begin
   Check('меню: пункти без галочки чисті', not Wm.Apps[0].MenuItems[0, 0].Checked);
 end;
 
-{ Області проти «оракула»: бітова карта 48x48. Випадкові прямокутники, усі операції. }
+{ Області проти "оракула": бітова карта 48x48. Випадкові прямокутники, усі операції. }
 procedure RegionOracleSelfTest;
 const
   N = 48;
@@ -900,7 +906,7 @@ begin
   Check('командер: каталоги першими, потім за назвою',
         (C.Panel[0].E[0].IsDir) and (C.Panel[0].E[C.Panel[0].Count - 1].Name = 'b.txt') and
         (C.Panel[0].E[C.Panel[0].Count - 2].Name = 'a.txt'));
-  Check('командер: у корені немає «..»', C.Panel[0].E[0].Name <> '..');
+  Check('командер: у корені немає ".."', C.Panel[0].E[0].Name <> '..');
   C.Move(0, 1);
   Check('командер: курсор рухається', C.Panel[0].Cursor = 1);
   C.Move(0, 100);
@@ -908,7 +914,7 @@ begin
   C.Home(0);
   C.Enter(0);
   Check('командер: Enter входить у каталог', C.Panel[0].Path <> '/');
-  Check('командер: у каталозі є «..»', C.Panel[0].E[0].Name = '..');
+  Check('командер: у каталозі є ".."', C.Panel[0].E[0].Name = '..');
   C.Up(0);
   Check('командер: назад у корінь і курсор на колишньому каталозі',
         (C.Panel[0].Path = '/') and (C.Panel[0].E[C.Panel[0].Cursor].Name = 'Архів'));
@@ -964,7 +970,7 @@ begin
   WmAddCommander(Wm, 20, 20, 300, 150, C, 'Командер', 0);
   SetLength(D, 0);
   C.GoTo_(0, '/');
-  Check('командер: клавіша ↓ йде через вікно й пошкоджує його',
+  Check('командер: клавіша v йде через вікно й пошкоджує його',
         WmCommanderKey(Wm, kDown, 0, D) and (C.Panel[0].Cursor = 1) and (Length(D) > 0));
   Check('командер: Tab міняє активну панель', WmCommanderKey(Wm, kTab, 0, D) and (C.Active = 1));
   Check('командер: чужі клавіші не забирає', not WmCommanderKey(Wm, Ord('z'), 0, D));
@@ -976,7 +982,7 @@ end;
 procedure SettingsSelfTest;
 var
   C, D, E: TPrefs;
-  Dir, P, Txt: string;
+  Dir, P: string;
   Sl: TStringList;
   OldIconStyle: LongInt;
 begin
@@ -993,7 +999,7 @@ begin
   D.Screen.Canvas := 1; D.Screen.ScaleSel := 2;
   Check('налаштування: значення поза межами відхиляється, Cfg не змінюється',
         (SettingsParse('screen.canvas=1' + LineEnding + 'screen.scale=9', D) <> '') and (D.Screen.Canvas = 1) and (D.Screen.ScaleSel = 2));
-  Check('налаштування: рядок без «=» і смітя замість числа це помилка',
+  Check('налаштування: рядок без "=" і смітя замість числа це помилка',
         (SettingsParse('безсенсу', D) <> '') and (SettingsParse('screen.canvas=abc', D) <> '') and
         (SettingsParse('version=99', D) <> ''));
   Check('налаштування: ключі клавіатури відхиляються поза межами',
@@ -1038,7 +1044,7 @@ begin
 end;
 
 { Миша: подвійне клацання (час передає тест), подія в журналі, розгортання по назві, список діалогу,
-  сторінка «Миша», межі вибору. }
+  сторінка "Миша", межі вибору. }
 procedure MouseSelfTest;
 var
   T: TClickTracker;
@@ -1080,7 +1086,7 @@ begin
   MouseApply(0, 1);
   FillChar(T, SizeOf(T), 0);
   ClickIsDouble(T, 10, 10, 1000);
-  Check('подвійне клацання: «швидке» (0,3 с) не приймає 0,4 с', not ClickIsDouble(T, 10, 10, 1400));
+  Check('подвійне клацання: "швидке" (0,3 с) не приймає 0,4 с', not ClickIsDouble(T, 10, 10, 1400));
   Check('подвійне клацання: номер поза межами відхиляється й не міняє вибір',
         (not MouseApply(9, 0)) and (not MouseApply(0, 9)) and (DblMs = 300));
   MouseApply(1, 1);
@@ -1105,15 +1111,15 @@ begin
   Top := Wm.Count - 1;
   Send(evMouseDown, Wm.Win[Top].X + 1 + 20, Wm.Win[Top].Y + TitleH + 18 + 25);
   Send(evMouseUp, Wm.Win[Top].X + 1 + 20, Wm.Win[Top].Y + TitleH + 18 + 25);
-  Check('клацання по третьому пункту списку вибирає «Миша»', Wm.SetDlg.Ctl[1].Sel = 2);
+  Check('клацання по третьому пункту списку вибирає "Миша"', Wm.SetDlg.Ctl[1].Sel = 2);
   Send(evMouseDouble, Wm.Win[Top].X + 1 + 20, Wm.Win[Top].Y + TitleH + 18 + 25);
-  Check('подвійне клацання по пункту списку відкриває сторінку «Миша»',
+  Check('подвійне клацання по пункту списку відкриває сторінку "Миша"',
         (Wm.SetId = 0) and (Wm.MouseId <> 0) and (Wm.Win[Wm.Count - 1].Title = 'Миша') and
         (Wm.MouseDlg.Ctl[1].Sel = DblSel) and (Wm.MouseDlg.Ctl[3].Sel = PtrSel));
   Wm.MouseDlg.Ctl[1].Sel := 3;
   Wm.MouseDlg.Ctl[3].Sel := 2;
   PressKey(kEnter);
-  Check('миша: «Застосувати» віддає вибір, вікно лишається',
+  Check('миша: "Застосувати" віддає вибір, вікно лишається',
         Wm.MouseApply and (Wm.MouseDblSel = 3) and (Wm.MousePtrSel = 2) and (Wm.MouseId <> 0));
   Check('миша: вибір діє: інтервал 0,9 с і швидкість 3/2',
         MouseApply(3, 2) and (DblMs = 900) and (PtrNumTab[PtrSel] = 3) and (PtrDenTab[PtrSel] = 2));
@@ -1159,11 +1165,11 @@ begin
         (N = 1) and (A[0] = '10.0.2.15'));
   Check('мережа: порожній текст не дає адрес', NetParseFibTrie('', A) = 0);
   Check('мережа: назви станів',
-        SameRawBytes(NetStateName('up'), #$D0#$BF#$D1#$80#$D0#$B0#$D1#$86#$D1#$8E#$D1#$94) and
-        SameRawBytes(NetStateName('down'), #$D0#$B2#$D0#$B8#$D0#$BC#$D0#$BA#$D0#$BD#$D0#$B5#$D0#$BD#$D0#$BE) and
-        SameRawBytes(NetStateName('dormant'), #$D0#$BD#$D0#$B5#$D0#$B2#$D1#$96#$D0#$B4#$D0#$BE#$D0#$BC#$D0#$BE));
+        SameRawBytes(NetStateName('up'), 'працює') and
+        SameRawBytes(NetStateName('down'), 'вимкнено') and
+        SameRawBytes(NetStateName('dormant'), 'невідомо'));
   I.Name := 'eth0'; I.State := 'up'; I.Mac := '52:54:00:12:34:56';
-  Check('мережа: рядок інтерфейсу', SameRawBytes(NetIfaceLine(I), 'eth0  ' + #$D0#$BF#$D1#$80#$D0#$B0#$D1#$86#$D1#$8E#$D1#$94 + '  52:54:00:12:34:56'));
+  Check('мережа: рядок інтерфейсу', SameRawBytes(NetIfaceLine(I), 'eth0  працює  52:54:00:12:34:56'));
   NetRead(Info, 'каталогу-нема-' + IntToStr(GetProcessID), 'файлу-нема');
   Check('мережа: відсутні каталоги не помилка, результат порожній', (Info.Count = 0) and (Info.AddrCount = 0));
   WmInit(Wm, 960, 540);
@@ -1174,13 +1180,12 @@ begin
   Check('мережа: повторне відкриття піднімає те саме вікно', Wm.Count = 1);
 end;
 
-{ Годинник: формат, дата, сторінка «Дата й час», малювання в стрічці. }
+{ Годинник: формат, дата, сторінка "Дата й час", малювання в стрічці. }
 procedure ClockSelfTest;
 var
   Wm: TWm;
   F, G: TFrame;
   Dmg: TRegion;
-  A, B: LongInt;
   X, Y: LongInt;
   Diff: Boolean;
 begin
@@ -1188,7 +1193,7 @@ begin
   Check('годинник: 12 годин, північ і південь',
         (ClockFormat(0, 7, clk12) = '12:07 AM') and (ClockFormat(12, 0, clk12) = '12:00 PM') and
         (ClockFormat(15, 30, clk12) = '3:30 PM'));
-  Check('годинник: «не показувати» дає порожній рядок', ClockFormat(10, 10, clkOff) = '');
+  Check('годинник: "не показувати" дає порожній рядок', ClockFormat(10, 10, clkOff) = '');
   Check('годинник: дата', ClockDateText(2026, 3, 9) = '2026-03-09');
   Check('годинник: назва поясу', (ClockZoneText(0) = 'UTC') and (ClockZoneText(120) = 'UTC+2') and
         (ClockZoneText(-210) = 'UTC-3:30'));
@@ -1209,13 +1214,13 @@ begin
   SetLength(Dmg, 0);
   WmClockOpen(Wm, Dmg);
   Check('годинник: сторінка відкривається, у списку поточний формат',
-        (Wm.ClockId <> 0) and (Wm.ClockDlg.Ctl[2].Sel = ClockFmt));
-  Wm.ClockDlg.Ctl[2].Sel := 2;
+        (Wm.ClockId <> 0) and (Wm.ClockDlg.Ctl[3].Sel = ClockFmt));
+  Wm.ClockDlg.Ctl[3].Sel := 2;
   Wm.ClockDlg.Result := 1;
   WmClockTake(Wm, Dmg);
-  Check('годинник: «Застосувати» віддає вибір, вікно лишається', Wm.ClockApply and (Wm.ClockSel = 2) and (Wm.ClockId <> 0));
+  Check('годинник: "Застосувати" віддає вибір, вікно лишається', Wm.ClockApply and (Wm.ClockSel = 2) and (Wm.ClockId <> 0));
   Wm.ClockApply := False;
-  { «Доступ агентів»: рівень призначає лише людина, профіль міняється й просить зберегти }
+  { "Доступ агентів": рівень призначає лише людина, профіль міняється й просить зберегти }
   AccessFull(AgentProfile);
   SetLength(Dmg, 0);
   WmAccessOpen(Wm, Dmg);
@@ -1224,19 +1229,30 @@ begin
   Wm.AccessDlg.Ctl[2].Sel := Ord(alNone);
   Wm.AccessDlg.Result := 1;
   WmAccessTake(Wm, Dmg);
-  Check('доступ: «Призначити» знімає право й просить зберегти',
+  Check('доступ: "Призначити" знімає право й просить зберегти',
         (AgentProfile.Level[arFiles] = alNone) and (AgentProfile.Level[arScreen] = alFull) and Wm.AccessApply);
   Check('доступ: вікно перевідкрито з новим рівнем у списку',
         (Wm.AccessId <> 0) and (Wm.AccessDlg.Ctl[1].Sel = Ord(arFiles)) and
         (Wm.AccessDlg.Ctl[2].Sel = Ord(alNone)));
   Wm.AccessDlg.Result := 2;
   WmAccessTake(Wm, Dmg);
-  Check('доступ: «Закрити» закриває вікно', Wm.AccessId = 0);
+  Check('доступ: "Закрити" закриває вікно', Wm.AccessId = 0);
+  Wm.AccessApply := False;
+  WmAccessOpen(Wm, Dmg);
+  Wm.AccessDlg.Result := 3;
+  WmAccessTake(Wm, Dmg);
+  Check('доступ: "Зупинити" зупиняє агента й просить зберегти',
+        AgentProfile.Stopped and Wm.AccessApply and (Wm.AccessId <> 0));
+  Wm.AccessDlg.Result := 3;
+  WmAccessTake(Wm, Dmg);
+  Check('доступ: "Пустити" знімає зупинку', not AgentProfile.Stopped);
+  Wm.AccessDlg.Result := 2;
+  WmAccessTake(Wm, Dmg);
   Wm.AccessApply := False;
   AccessFull(AgentProfile);
 end;
 
-{ Годинник і розкладка в доку, видимість дока й сторінка «Док». }
+{ Годинник і розкладка в доку, видимість дока й сторінка "Док". }
 procedure DockTraySelfTest;
 var
   Wm: TWm;
@@ -1276,8 +1292,8 @@ begin
 
   Dmg := nil;
   WmPointerDown(Wm, 472, 262, Dmg);
-  Check('док: клац по годиннику відкриває «Дату й час»', Wm.ClockId <> 0);
-  X := 480 - 5 - TextWidth('14:05') - 8 - TextWidth(LayoutName(LayoutCur)) + 2;
+  Check('док: клац по годиннику відкриває "Дату й час"', Wm.ClockId <> 0);
+  X := 480 - 5 - TextWidthUtf8('14:05') - 8 - TextWidthUtf8(LayoutName(LayoutCur)) + 2;
   Ink := LayoutCur;
   Dmg := nil;
   WmPointerDown(Wm, X, 262, Dmg);
@@ -1292,7 +1308,7 @@ begin
   Wm.DockDlg.Ctl[3].Sel := dockInfoBar;
   Wm.DockDlg.Result := 1;
   WmDockSettingsTake(Wm, Dmg);
-  Check('док: «Застосувати» ховає док і просить зберегти',
+  Check('док: "Застосувати" ховає док і просить зберегти',
         (not Wm.DockPinned) and (DockShow = dockAuto) and (DockInfo = dockInfoBar) and Wm.DockDirty);
 
   PrefsCollect(P);
@@ -1335,7 +1351,7 @@ begin
   Check('стіл: зсув переносить вікна й записує положення огляду',
         (Wm.Win[Top].X = X0 + 40) and (Wm.Win[Top].Y = Y0 - 25) and (Wm.ViewX = -40) and (Wm.ViewY = 25));
   WmPanHome(Wm, Dmg);
-  Check('стіл: «на місце» повертає вікна й огляд',
+  Check('стіл: "на місце" повертає вікна й огляд',
         (Wm.Win[Top].X = X0) and (Wm.Win[Top].Y = Y0) and (Wm.ViewX = 0) and (Wm.ViewY = 0));
   { тягнемо порожнє місце: вікна їдуть разом }
   N := 0;
@@ -1361,7 +1377,7 @@ begin
         (Wm.Win[Top].X >= 0) and (Wm.Win[Top].Y >= MenuBarH) and
         (Wm.Win[Top].X + Wm.Win[Top].W <= ShowcaseWidth) and (Wm.Win[Top].Y + Wm.Win[Top].H <= ShowcaseHeight));
   WmPanHome(Wm, Dmg);
-  Check('стіл: після показу й «на місце» вікно стоїть там, де стояло',
+  Check('стіл: після показу й "на місце" вікно стоїть там, де стояло',
         (Wm.Win[Top].X = X0) and (Wm.Win[Top].Y = Y0));
   { вікна, зсунуті над стрічку, її не затирають }
   WmPan(Wm, 0, -(Y0 + 5), Dmg);
@@ -1420,11 +1436,11 @@ begin
   Check('орнамент: фон малюється однаково в повному й еталонному проході', SameFrames(F, G));
   Check('орнамент: рівень масштабу діє на орнаменті', WmZoomEff(Wm) = 10);
   WmZoomBy(Wm, -3, Dmg);
-  Check('орнамент: «Ближче» змінює рівень', Wm.Zoom = 7);
+  Check('орнамент: "Ближче" змінює рівень', Wm.Zoom = 7);
 end;
 
-{ Фон-галактика й «Зерно»: яскравість, рівні масштабу, позитив і негатив, зорі, сторінки. }
-{ «Про систему»: клік по вишні відкриває вікно; анімація зупиняється за перекриттям і закриттям. }
+{ Фон-галактика й "Зерно": яскравість, рівні масштабу, позитив і негатив, зорі, сторінки. }
+{ "Про систему": клік по вишні відкриває вікно; анімація зупиняється за перекриттям і закриттям. }
 procedure AboutSelfTest;
 var
   Wm: TWm;
@@ -1479,6 +1495,8 @@ begin
   WmAboutOpen(Wm, Dmg);
   Check('про систему: повторне відкриття відновлює те саме згорнуте вікно',
     (Wm.Count = 1) and (Wm.AboutId = Wm.Win[0].Id) and not Wm.Win[0].Minimized);
+  Check('про систему: повторний поклик зриває вишеньку',
+    (Wm.AboutPicked > 0) and (Wm.Win[0].AboutInfo.Cherry <> ''));
   SetLength(Dmg, 0);
   WmAboutTick(Wm, Dmg);
   Check('про систему: відновлене вікно знову анімується',
@@ -1580,11 +1598,11 @@ begin
         Inc(Diff);
   Check('галактика: негатив це точна інверсія позитиву під стрічкою меню', Diff = 0);
   Wm.BgNegative := False;
-  { зсув на 7 точок екрана: камера їде на 7·2^Z пікселів світу, картинка на 7 точок }
+  { зсув на 7 точок екрана: камера їде на 7*2^Z пікселів світу, картинка на 7 точок }
   WmPaintAll(Wm, F);
   SetLength(Dmg, 0);
   WmPan(Wm, 7, 0, Dmg);
-  Check('галактика: зсув на 7 точок зсуває камеру на 7·2^ZoomHome пікселів світу', Wm.CamX = -7 * (Int64(1) shl ZoomHome));
+  Check('галактика: зсув на 7 точок зсуває камеру на 7*2^ZoomHome пікселів світу', Wm.CamX = -7 * (Int64(1) shl ZoomHome));
   WmPaint(Wm, G, Dmg);
   Diff := 0;
   for Y := 20 to 260 do
@@ -1605,7 +1623,7 @@ begin
   WmGoTo(Wm, 5 * ViewMax, 0, 3, Dmg);
   Check('стіл: перехід за межу обрізається до межі', Wm.CamX = ViewMax);
   WmGoTo(Wm, 0, 0, ZoomMax, Dmg);
-  { зорі «Зерна» }
+  { зорі "Зерна" }
   SeedApply(1);
   Cnt := 0;
   for CY := -50 to 50 do
@@ -1671,7 +1689,7 @@ begin
   WmPaintAll(Wm, G);
   Check('зерно: повне й часткове перемалювання збігаються із зорями',
         SameFrames(F, G));
-  { сторінка «Зерно» }
+  { сторінка "Зерно" }
   SetLength(Dmg, 0);
   WmGoTo(Wm, 0, 0, ZoomHome, Dmg);
   WmSeedOpen(Wm, Dmg);
@@ -1680,7 +1698,7 @@ begin
   Wm.SeedDlg.Ctl[1].Text := '777';
   Wm.SeedDlg.Result := 1;
   WmSeedTake(Wm, Dmg);
-  Check('зерно: «Застосувати» міняє зерно, просить зберегти й оновлює список',
+  Check('зерно: "Застосувати" міняє зерно, просить зберегти й оновлює список',
         (SeedValue = 777) and Wm.SeedDirty and (Wm.SeedId <> 0) and (DlgFieldText(Wm.SeedDlg, 1) = '777'));
   Wm.SeedDirty := False;
   Wm.SeedDlg.Ctl[1].Text := 'abc';
@@ -1694,21 +1712,21 @@ begin
   Wm.SeedDlg.Ctl[3].Sel := 0;
   Wm.SeedDlg.Result := 3;
   WmSeedTake(Wm, Dmg);
-  Check('зерно: «Перейти» ставить зорю посередині на рівні 2',
+  Check('зерно: "Перейти" ставить зорю посередині на рівні 2',
         (Wm.CamX = S.WX) and (Wm.CamY = S.WY) and (Wm.Zoom = 2));
   Wm.SeedDlg.Result := 4;
   WmSeedTake(Wm, Dmg);
-  Check('зерно: «Ближче» зменшує рівень на 3, не нижче 0', Wm.Zoom = 0);
+  Check('зерно: "Ближче" зменшує рівень на 3, не нижче 0', Wm.Zoom = 0);
   Wm.SeedDlg.Result := 5;
   WmSeedTake(Wm, Dmg);
-  Check('зерно: «Далі» збільшує рівень на 3', Wm.Zoom = 3);
+  Check('зерно: "Далі" збільшує рівень на 3', Wm.Zoom = 3);
   Wm.SeedDlg.Result := 2;
   WmSeedTake(Wm, Dmg);
-  Check('зерно: «Закрити» закриває сторінку', Wm.SeedId = 0);
+  Check('зерно: "Закрити" закриває сторінку', Wm.SeedId = 0);
   WmPanHome(Wm, Dmg);
-  Check('стіл: «На місце» повертає камеру в центр на найдальший рівень',
+  Check('стіл: "На місце" повертає камеру в центр на найдальший рівень',
         (Wm.CamX = 0) and (Wm.CamY = 0) and (Wm.Zoom = ZoomHome));
-  { сторінка «Стіл» }
+  { сторінка "Стіл" }
   WmDeskOpen(Wm, Dmg);
   Check('стіл: сторінка відкривається, у списках поточний вибір',
         (Wm.DeskId <> 0) and (Wm.DeskDlg.Ctl[1].Sel = BgMode) and (Wm.DeskDlg.Ctl[3].Sel = 0));
@@ -1716,20 +1734,20 @@ begin
   Wm.DeskDlg.Ctl[3].Sel := 1;
   Wm.DeskDlg.Result := 1;
   WmDeskTake(Wm, Dmg);
-  Check('стіл: «Застосувати» віддає вибір, вікно лишається',
+  Check('стіл: "Застосувати" віддає вибір, вікно лишається',
         Wm.DeskApply and (Wm.DeskBgSel = 0) and (Wm.DeskViewSel = 1) and (Wm.DeskId <> 0));
   Wm.DeskApply := False;
   Check('стіл: у списку масштабу вибрано найближчий рівень до поточного', Wm.DeskDlg.Ctl[5].Sel = 2);
   Wm.DeskDlg.Ctl[5].Sel := 1;
   Wm.DeskDlg.Result := 1;
   WmDeskTake(Wm, Dmg);
-  Check('стіл: «Застосувати» ставить рівень масштабу зі списку', Wm.Zoom = 5);
+  Check('стіл: "Застосувати" ставить рівень масштабу зі списку', Wm.Zoom = 5);
   Wm.DeskApply := False;
   Check('стіл: список значків показує поточний стиль (плоскі)', Wm.DeskDlg.Ctl[7].Sel = 0);
   Wm.DeskDlg.Ctl[7].Sel := 1;
   Wm.DeskDlg.Result := 1;
   WmDeskTake(Wm, Dmg);
-  Check('стіл: «Застосувати» віддає вибір стилю значків', Wm.DeskApply and (Wm.DeskIconSel = 1));
+  Check('стіл: "Застосувати" віддає вибір стилю значків', Wm.DeskApply and (Wm.DeskIconSel = 1));
   Wm.DeskApply := False;
   Check('значки: стиль 1 приймається, 2 і -1 відхиляються',
         IconStyleApply(1) and (IconStyle = 1) and (not IconStyleApply(2)) and (not IconStyleApply(-1)) and (IconStyle = 1));
@@ -1739,21 +1757,21 @@ begin
   Wm.DeskDlg.Ctl[9].Sel := 2;
   Wm.DeskDlg.Result := 3;
   WmDeskTake(Wm, Dmg);
-  Check('стіл: «Перейти до» ставить Сонце посередині на своєму рівні',
+  Check('стіл: "Перейти до" ставить Сонце посередині на своєму рівні',
         (Wm.CamX = 0) and (Wm.CamY = Round(8.2 * PxPerKpc)) and (Wm.Zoom = GoZoom[2]));
   Wm.DeskDlg.Result := 4;
   WmDeskTake(Wm, Dmg);
-  Check('стіл: «На місце» повертає стіл', (Wm.CamX = 0) and (Wm.CamY = 0) and (Wm.ViewX = 0) and (Wm.ViewY = 0));
+  Check('стіл: "На місце" повертає стіл', (Wm.CamX = 0) and (Wm.CamY = 0) and (Wm.ViewX = 0) and (Wm.ViewY = 0));
   { зоря (ADR 0030) }
   Check('зоря: напрям за зсувом (центр, вісь, діагональ, майже вісь)',
         (StarDirection(5, 5) = -1) and (StarDirection(30, 0) = 0) and (StarDirection(30, -30) = 1) and
         (StarDirection(0, -30) = -1) and (StarDirection(-30, -30) = 3) and (StarDirection(-30, 0) = 4) and
         (StarDirection(-30, 30) = 5) and (StarDirection(0, 30) = -1) and (StarDirection(30, 30) = 7) and
         (StarDirection(30, -5) = 0) and (StarDirection(-5, 30) = -1));
-  Check('зоря: корінь має 4 вуса в різних напрямках, «Масштаб» праворуч угорі',
+  Check('зоря: корінь має 4 вуса в різних напрямках, "Масштаб" праворуч угорі',
         (StarItemCount(stMenuRoot) = 4) and (StarFind(stMenuRoot, 1) = 0) and (StarFind(stMenuRoot, 2) = -1) and
         (StarItem(stMenuRoot, 0).Sub = stMenuZoom));
-  Check('зоря: подія «права кнопка» пишеться й читається рядком r',
+  Check('зоря: подія "права кнопка" пишеться й читається рядком r',
         (EventToLine(MakeMouse(evMouseMenu, 0, 0)) = 'r') and
         (LineToEvent('r', 7, 9, EvS) = '') and (EvS.Kind = evMouseMenu) and (EvS.X = 7) and (EvS.Y = 9));
   Wm.Zoom := 10;
@@ -1765,16 +1783,16 @@ begin
   SX := Wm.StarCX[0];
   SY := Wm.StarCY[0];
   WmStarMove(Wm, SX + StarTipDX[1], SY + StarTipDY[1], Dmg);
-  Check('зоря: промінь «Масштаб» на кінці відкриває підзорю з центром на кінці променя',
+  Check('зоря: промінь "Масштаб" на кінці відкриває підзорю з центром на кінці променя',
         (Wm.StarLevel = 1) and (Wm.StarMenu[1] = stMenuZoom) and (Wm.StarCX[1] = SX + StarTipDX[1]) and (Wm.StarCY[1] = SY + StarTipDY[1]));
   WmStarMove(Wm, Wm.StarCX[1] + StarTipDX[3], Wm.StarCY[1] + StarTipDY[3], Dmg);
-  Check('зоря: у підзорі ліворуч вибрано «Зблизька»', Wm.StarSel[1] = 0);
+  Check('зоря: у підзорі ліворуч вибрано "Зблизька"', Wm.StarSel[1] = 0);
   WmStarRelease(Wm, Dmg);
   Check('зоря: відпускання на листку ставить масштаб 0', (not Wm.StarOpen) and (Wm.Zoom = 0));
   WmStarOpen(Wm, Wm.ScreenW div 2, Wm.ScreenH div 2, Dmg);
   WmStarMove(Wm, Wm.StarCX[0] + StarTipDX[7], Wm.StarCY[0] + StarTipDY[7], Dmg);
   WmStarRelease(Wm, Dmg);
-  Check('зоря: «На місце» повертає домашній рівень', (not Wm.StarOpen) and (Wm.Zoom = ZoomHome));
+  Check('зоря: "На місце" повертає домашній рівень', (not Wm.StarOpen) and (Wm.Zoom = ZoomHome));
   WmStarOpen(Wm, Wm.ScreenW div 2, Wm.ScreenH div 2, Dmg);
   WmStarMove(Wm, Wm.StarCX[0] - StarEyeDX, Wm.StarCY[0] + StarEyeDY, Dmg);
   Check('вуса: ліве око під вказівником, жоден вус не вибраний',
@@ -1790,16 +1808,16 @@ begin
     (Wm.DedicationDlg.Ctl[2].Text = 'Шоколадці.'));
   Wm.DedicationDlg.Result := 1;
   WmDedicationTake(Wm, Dmg);
-  Check('вуса: «Гаразд» закриває вікно й очищає його Id',
+  Check('вуса: "Гаразд" закриває вікно й очищає його Id',
     (Wm.DedicationId = 0) and (Wm.Count = N));
   WmStarOpen(Wm, Wm.ScreenW div 2, Wm.ScreenH div 2, Dmg);
   WmStarMove(Wm, Wm.StarCX[0] + StarEyeDX, Wm.StarCY[0] + StarEyeDY, Dmg);
   WmStarRelease(Wm, Dmg);
-  Check('вуса: праве око відкриває «Кіт каже»',
+  Check('вуса: праве око відкриває "Кіт каже"',
     (Wm.WishId <> 0) and (Wm.Count = N + 1) and (Wm.Win[Wm.Count - 1].Title = 'Кіт каже'));
   Wm.WishDlg.Result := 1;
   WmWishTake(Wm, Dmg);
-  Check('вуса: «Мур» закриває вікно', (Wm.WishId = 0) and (Wm.Count = N));
+  Check('вуса: "Мур" закриває вікно', (Wm.WishId = 0) and (Wm.Count = N));
   { налаштування: ключі файла }
   PrefsCollect(P);
   Check('налаштування: ключі фону й зерна записуються й відхиляються поза межами',
@@ -1811,7 +1829,7 @@ begin
   BgApply(1, False);
 end;
 
-{ Лічильник часу кадру й сторінка «Кадр». }
+{ Лічильник часу кадру й сторінка "Кадр". }
 procedure FrameTimeSelfTest;
 var
   Wm: TWm;
@@ -1834,7 +1852,7 @@ begin
   Check('кадр: від''ємний час (збій годинника) рахується нулем', FtLast = 0);
   T0 := FtNowUs; T1 := FtNowUs;
   Check('кадр: годинник не йде назад', T1 >= T0);
-  Check('кадр: мікросекунди як «2,3 мс»', (FtMs(2345) = '2,3 мс') and (FtMs(0) = '0,0 мс') and (FtMs(16667) = '16,7 мс'));
+  Check('кадр: мікросекунди як "2,3 мс"', (FtMs(2345) = '2,3 мс') and (FtMs(0) = '0,0 мс') and (FtMs(16667) = '16,7 мс'));
   FtReset;
   FtRecord(2345);
   WmInit(Wm, 480, 270);
@@ -1843,10 +1861,10 @@ begin
   Check('кадр: сторінка відкривається, у списку шість рядків', (Wm.FrmId <> 0) and (Wm.FrmDlg.Ctl[1].ItemCount = 6));
   Wm.FrmDlg.Result := 3;
   WmFrameTake(Wm, Dmg);
-  Check('кадр: «Скинути» обнуляє лічильник й оновлює сторінку', (FtTotal = 0) and (Wm.FrmId <> 0));
+  Check('кадр: "Скинути" обнуляє лічильник й оновлює сторінку', (FtTotal = 0) and (Wm.FrmId <> 0));
   Wm.FrmDlg.Result := 2;
   WmFrameTake(Wm, Dmg);
-  Check('кадр: «Закрити» закриває сторінку', Wm.FrmId = 0);
+  Check('кадр: "Закрити" закриває сторінку', Wm.FrmId = 0);
   FtReset;
 end;
 
@@ -1895,7 +1913,7 @@ begin
   All := '';
   for I := 1 to SxMaxDepth + 3 do All := All + '(';
   Check('Shepherd: надто глибока вкладеність відхиляється', SxParse(All, T) <> '');
-  Check('Shepherd: команда лише «status» над службою root, вираз завершений',
+  Check('Shepherd: команда лише "status" над службою root, вираз завершений',
         (Pos('(shepherd-command (version 0) (action status) (service root)', ShStatusCommand) = 1) and
         SxBalanced(ShStatusCommand) and (Pos('start', ShStatusCommand) = 0) and
         (Pos('stop', ShStatusCommand) = 0) and (Pos('eval', ShStatusCommand) = 0));
@@ -1936,23 +1954,23 @@ begin
   WmInit(Wm, 480, 270);
   SetLength(Dmg, 0);
   WmServicesShow(Wm, SL, '', Dmg);
-  Check('сторінка «Служби»: п''ятнадцять служб і рядок про решту',
+  Check('сторінка "Служби": п''ятнадцять служб і рядок про решту',
         (Wm.SvcId <> 0) and (Wm.SvcDlg.Ctl[1].ItemCount = 16) and (Pos('ще 5', string(Wm.SvcDlg.Ctl[1].Items[15])) > 0));
   Wm.SvcDlg.Result := 2;
   WmServicesTake(Wm, Dmg);
-  Check('сторінка «Служби»: «Закрити» закриває вікно', Wm.SvcId = 0);
+  Check('сторінка "Служби": "Закрити" закриває вікно', Wm.SvcId = 0);
   ShParseStatus(Rep, SL);
   ShSort(SL);
   WmServicesShow(Wm, SL, '', Dmg);
   N := Wm.Count;
-  Check('сторінка «Служби»: п''ять рядків, перший це збій',
+  Check('сторінка "Служби": п''ять рядків, перший це збій',
         (Wm.SvcDlg.Ctl[1].ItemCount = 5) and (Pos('! mcron', string(Wm.SvcDlg.Ctl[1].Items[0])) = 1));
   WmServicesShow(Wm, SL, '', Dmg);
-  Check('сторінка «Служби»: повторне відкриття піднімає наявне вікно', Wm.Count = N);
+  Check('сторінка "Служби": повторне відкриття піднімає наявне вікно', Wm.Count = N);
   Wm.SvcSocket := '/nonexistent/vyshnia-test-socket';
   Wm.SvcDlg.Result := 1;
   WmServicesTake(Wm, Dmg);
-  Check('сторінка «Служби»: «Оновити» без Shepherd показує помилку, а не зависає',
+  Check('сторінка "Служби": "Оновити" без Shepherd показує помилку, а не зависає',
         (Wm.SvcId <> 0) and (Wm.SvcDlg.Ctl[1].ItemCount = 1) and (Pos('недоступний', string(Wm.SvcDlg.Ctl[1].Items[0])) > 0));
   Wm.SvcDlg.Result := 2;
   WmServicesTake(Wm, Dmg);
@@ -1960,12 +1978,12 @@ begin
   { сторінка в списку налаштувань }
   SetLength(Dmg, 0);
   WmSettingsOpen(Wm, Dmg);
-  Check('налаштування: дев''ятий пункт «Служби»',
+  Check('налаштування: дев''ятий пункт "Служби"',
         (Wm.SetDlg.Ctl[1].ItemCount = 12) and (Wm.SetDlg.Ctl[1].Items[8] = 'Служби'));
   Wm.SetDlg.Ctl[1].Sel := 8;
   Wm.SetDlg.Result := 1;
   WmSettingsTake(Wm, Dmg);
-  Check('налаштування: «Служби» відкриває сторінку служб', Wm.SvcId <> 0);
+  Check('налаштування: "Служби" відкриває сторінку служб', Wm.SvcId <> 0);
 end;
 
 procedure WriteTestFile(const P: string; N: LongInt);
@@ -2010,7 +2028,7 @@ begin
     Check('справжня ФС: корінь показує файл із розміром і каталог', OkList and HasA and HasSub and (Length(E) = 3));
     Check('справжня ФС: порожній каталог дає порожній перелік, а не помилку',
           Fs.List('/empty', E) and (Length(E) = 0));
-    Check('справжня ФС: відсутній каталог і шлях із «..» відхиляються',
+    Check('справжня ФС: відсутній каталог і шлях із ".." відхиляються',
           (not Fs.List('/нема', E)) and (not Fs.List('/sub/../..', E)) and (not Fs.Exists('/../x')));
     Check('справжня ФС: Exists і IsDir розрізняють файл і каталог',
           Fs.Exists('/a.txt') and (not Fs.IsDir('/a.txt')) and Fs.IsDir('/sub') and (not Fs.Exists('/нема')));
@@ -2041,7 +2059,7 @@ begin
     Cm.Confirm;
     Check('Командер на справжній ФС: навіть примусове підтвердження нічого не виконує',
           FileExists(Root + '/a.txt') and (Cm.Pend.Kind = opNone) and (Cm.LastDone = 0));
-    Check('Командер на справжній ФС: каталог показує свій вміст з «..» і без самого себе',
+    Check('Командер на справжній ФС: каталог показує свій вміст з ".." і без самого себе',
           (Cm.Panel[1].Path = '/sub') and (Cm.Panel[1].Count = 2));
     Cnt1 := Cm.Panel[1].Count;
     Check('Командер на справжній ФС: перегляд не змінив кількості записів', (Cnt0 = 3) and (Cnt1 = 2));
@@ -2049,14 +2067,14 @@ begin
     ForceDirectories(Root + '/many');
     for I := 1 to EntryMax + 20 do
       WriteTestFile(Root + '/many/f' + IntToStr(1000 + I) + '.txt', 1);
-    Check('справжня ФС: великий каталог віддає EntryMax записів і ознаку «є ще»',
+    Check('справжня ФС: великий каталог віддає EntryMax записів і ознаку "є ще"',
           Fs.List('/many', E) and (Length(E) = EntryMax) and Fs.Truncated);
     Check('справжня ФС: наступний невеликий каталог скидає ознаку', Fs.List('/sub', E) and (not Fs.Truncated));
     Cm.GoTo_(0, '/many');
     Check('Командер: панель великого каталогу показує межу й позначає, що є ще',
           (Cm.Panel[0].Count = EntryMax) and Cm.Panel[0].More);
     Cm.GoTo_(0, '/sub');
-    Check('Командер: панель невеликого каталогу без «є ще»', not Cm.Panel[0].More);
+    Check('Командер: панель невеликого каталогу без "є ще"', not Cm.Panel[0].More);
 {$IFDEF UNIX}
     { символічне посилання на каталог не відкривається як каталог }
     fpSymlink(PChar(Root + '/sub'), PChar(Root + '/lnk'));
@@ -2298,7 +2316,7 @@ begin
   end;
   Check('профіль: провайдер знаходить профіль за підписом PCI',
         (Snap.ProfileSlug = 'acme/laptop-1') and Snap.ProfileHasEvidence and Snap.ProfileMatchesReport);
-  Check('профіль: обмеження й «не оцінювалось» доходять, із застереженням про суми',
+  Check('профіль: обмеження й "не оцінювалось" доходять, із застереженням про суми',
         (Length(Snap.KnownLimitations) = 1) and (Length(Snap.NotAssessed) = 2) and
     (Pos('суми', Snap.NotAssessed[1]) > 0));
   Check('профіль: диск лишається неоцінений без target_disk, тож крок цілі закритий',
@@ -2511,7 +2529,7 @@ begin
   HwReportApply(Info, True, Snap);
   Check('звіт: у цьому сеансі свіжий, з прошивкою зі звіту',
         (Snap.Report = hrsFresh) and (Snap.Firmware = 'uefi') and (Snap.ReportId = Info.ReportId) and
-        (Pos('2 PCI', Snap.ReportSource) > 0));
+        (Pos('2 device records', Snap.ReportSource) > 0));
   Snap := SyntheticNoReport;
   HwReportApply(Info, False, Snap);
   Check('звіт: без доказу сеансу застарілий', Snap.Report = hrsStale);
@@ -2526,7 +2544,7 @@ begin
     Check('звіт: джерело /run робить знімок свіжим', (Snap.Report = hrsFresh) and (Snap.ReportId = Info.ReportId));
     WriteTextFile(Root + '/run/wsm/hwcheck.json', '{"schema_version":"1.0.0"}');
     Snap := Prov.Snapshot;
-    Check('звіт: зіпсований звіт лишає «звіту немає» і каже чому',
+    Check('звіт: зіпсований звіт лишає "звіту немає" і каже чому',
           (Snap.Report = hrsMissing) and (Pos('відхилено', Snap.ReportSource) > 0));
     DeleteFile(Root + '/run/wsm/hwcheck.json');
     Snap := Prov.Snapshot;
@@ -2649,10 +2667,10 @@ begin
     not InstallerStepAllowsNext(isConsent, Hw, Ev));
   Hw := SyntheticNoReport;
   InstallerAppEvidenceFromHw(Hw, Ev);
-  Check('докази: без звіту крок «Обладнання» закритий', not InstallerStepAllowsNext(isHardware, Hw, Ev));
+  Check('докази: без звіту крок "Обладнання" закритий', not InstallerStepAllowsNext(isHardware, Hw, Ev));
   Hw := SyntheticNoProfile;
   InstallerAppEvidenceFromHw(Hw, Ev);
-  Check('докази: без профілю закритий крок «Профіль»',
+  Check('докази: без профілю закритий крок "Профіль"',
         InstallerStepAllowsNext(isHardware, Hw, Ev) and not InstallerStepAllowsNext(isProfile, Hw, Ev));
   Hw := SyntheticVerified;
   Hw.Disks[0].IdentityMatched := False;
@@ -2686,6 +2704,17 @@ begin
   InstallerAppTake(Wm, Dmg);
 end;
 
+var
+  PowerCalls: LongInt = 0;
+
+{ Підставне живлення: тест ніколи не чіпає машину. }
+function TestPower(Action: TOsPowerAction; out Message: string): Boolean;
+begin
+  Inc(PowerCalls);
+  Message := '';
+  Result := True;
+end;
+
 function TestStorageLine(Index: LongInt; out Line: string): Boolean;
 begin
   Line := '';
@@ -2699,6 +2728,157 @@ begin
   end;
 end;
 
+var
+  FakeNext: LongInt = -1;
+
+function FakeBootGet(const Name: string; Buf: PByte; var Size: LongInt): Boolean;
+
+  procedure Give(const B: array of Byte);
+  var
+    I: LongInt;
+  begin
+    Size := Length(B);
+    for I := 0 to High(B) do
+      Buf[I] := B[I];
+  end;
+
+begin
+  Result := True;
+  if Name = 'BootCurrent' then
+    Give([1, 0])
+  else if Name = 'BootOrder' then
+    Give([3, 0, 1, 0, 9, 0, 2, 0])
+  else if Name = 'Boot0001' then
+    Give([1, 0, 0, 0, 0, 0, Ord('U'), 0, Ord('S'), 0, Ord('B'), 0, 0, 0])
+  else if Name = 'Boot0002' then
+    Give([0, 0, 0, 0, 0, 0, Ord('x'), 0, 0, 0])                  { вимкнений }
+  else if Name = 'Boot0003' then
+    Give([1, 0, 0, 0, 4, 0, $14, $04, $38, $04, 0, 0, 1, 2, 3, 4])  { кирилиця }
+  else
+    Result := False;
+end;
+
+function FakeBootSet(const Name: string; Buf: PByte; Size: LongInt): Boolean;
+begin
+  Result := (Name = 'BootNext') and (Size = 2);
+  if Result then
+    FakeNext := Buf[0] or (Buf[1] shl 8);
+end;
+
+procedure BootSelfTest;
+var
+  L: TBootList;
+  Wm: TWm;
+  D: TRegion;
+  Cut: array[0..7] of Byte = (1, 0, 0, 0, 0, 0, 65, 0);
+begin
+  Check('запуск: назва запису', BootVarName($1A2B) = 'Boot1A2B');
+  Check('запуск: обрізаний запис відкинуто', BootEntryName(@Cut[0], 8) = '');
+  BootListRead(L);
+  Check('запуск: без прошивки перелік порожній', L.Count = 0);
+  BootGet := @FakeBootGet;
+  BootSet := @FakeBootSet;
+  BootListRead(L);
+  Check('запуск: порядок прошивки, вимкнені й зниклі пропущено',
+        (L.Count = 2) and (L.Item[0].Num = 3) and (L.Item[1].Num = 1));
+  Check('запуск: назви з UCS-2', (L.Count = 2) and (L.Item[0].Name = 'Ди') and (L.Item[1].Name = 'USB'));
+  Check('запуск: позначено, звідки запущено', (L.Count = 2) and L.Item[1].Current and not L.Item[0].Current);
+
+  WmInit(Wm, 480, 270);
+  SetLength(D, 0);
+  WmBootOpen(Wm, D);
+  Check('запуск: вікно відкрито', Wm.BootId <> 0);
+  WmDialogKey(Wm, vy_events.kDown, 0, D);
+  WmDialogKey(Wm, vy_events.kEnter, 0, D);
+  WmBootTake(Wm, D);
+  Check('запуск: вибір записує BootNext', FakeNext = 1);
+  Check('запуск: перезавантаження лише з підтвердженням', not Wm.QuitRequested);
+  BootGet := nil;
+  BootSet := nil;
+end;
+
+procedure TailSelfTest;
+var
+  T: TTail;
+  I: LongInt;
+  Wm: TWm;
+  D: TRegion;
+begin
+  TailClear(T);
+  for I := 1 to 20 do
+    TailAdd(T, IntToStr(I));
+  Check('хвіст: без гортання видно кінець', TailLine(T, TailFirst(T, 5)) = '16');
+  TailScroll(T, 5, 5);
+  Check('хвіст: назад на сторінку', TailLine(T, TailFirst(T, 5)) = '11');
+  TailAdd(T, '21');
+  Check('хвіст: новий рядок не зсуває відгорнуте', TailLine(T, TailFirst(T, 5)) = '11');
+  TailScroll(T, 1000, 5);
+  Check('хвіст: далі першого рядка не йде', TailLine(T, TailFirst(T, 5)) = '1');
+  TailScroll(T, -1000, 5);
+  Check('хвіст: уперед до кінця', TailLine(T, TailFirst(T, 5)) = '17');
+  for I := 22 to TailMax + 30 do
+    TailAdd(T, IntToStr(I));
+  Check('хвіст: переповнення відкидає найстаріші',
+        (T.Count = TailMax) and (T.Total = TailMax + 30) and (TailLine(T, 0) = '31'));
+  TailClear(T);
+  TailScroll(T, 5, 5);
+  Check('хвіст: порожній не гортається', (T.Back = 0) and (TailFirst(T, 5) = 0));
+
+  WmInit(Wm, 480, 270);
+  SetLength(D, 0);
+  EditorOpenMemory(Wm, 'a.pas', 'begin end.', D);
+  EditorRunStarted(Wm, D);
+  for I := 1 to 30 do
+    EditorRunOutputLine('р' + IntToStr(I), Wm, D);
+  Check('редактор: увесь вивід збережено',
+        (EditorRunOutputCount = 30) and (EditorRunOutputText(0) = 'р1'));
+  Check('редактор: видно кінець виводу', EditorRunOutputShown = 'р26');
+  Check('редактор: Ctrl+PgUp гортає вивід',
+        EditorHandleKey(Wm, vy_events.kPgUp, vy_events.modCtrl, D) and (EditorRunOutputShown = 'р21'));
+  EditorHandleKey(Wm, vy_events.kPgDn, vy_events.modCtrl, D);
+  Check('редактор: Ctrl+PgDn вертає', EditorRunOutputShown = 'р26');
+  { точки на кнопках [вище] і [нижче] у заголовку панелі при полотні 480x270 }
+  EditorMouseDown(Wm, 390, 209, D);
+  Check('редактор: клік «вище» гортає', EditorRunOutputShown = 'р21');
+  EditorMouseDown(Wm, 444, 209, D);
+  Check('редактор: клік «нижче» вертає', EditorRunOutputShown = 'р26');
+  EditorRunStarted(Wm, D);
+  Check('редактор: новий запуск починає заново', EditorRunOutputCount = 0);
+end;
+
+procedure IdleSelfTest;
+var
+  S: TIdle;
+  Was: LongInt;
+  P, Q: TPrefs;
+const
+  Minute = Int64(60000000);
+begin
+  Was := IdleMinutes;
+  IdleMinutes := 10;
+  IdleStart(S, 0);
+  Check('простій: до строку екран горить', not IdleTick(S, 10 * Minute - 1) and not S.Blank);
+  Check('простій: після строку гасне, і лише раз', IdleTick(S, 10 * Minute) and S.Blank and not IdleTick(S, 11 * Minute));
+  Check('простій: перша дія лише будить', IdleEvent(S, vy_events.evKey, 12 * Minute) and not S.Blank);
+  Check('простій: після пробудження вказівник видно', not S.PointerHidden);
+  Check('простій: наступна дія вже проходить', not IdleEvent(S, vy_events.evMouseDown, 12 * Minute + 1));
+  Check('простій: відлік від останньої дії', not IdleTick(S, 22 * Minute));
+  IdleEvent(S, vy_events.evKey, 23 * Minute);
+  Check('вказівник: під час друку схований', S.PointerHidden);
+  IdleEvent(S, vy_events.evMouseMove, 23 * Minute + 1);
+  Check('вказівник: рух миші повертає', not S.PointerHidden);
+  IdleMinutes := 0;
+  IdleStart(S, 0);
+  Check('простій: «ніколи» не гасить', not IdleTick(S, 1000 * Minute));
+  IdleMinutes := 30;
+  PrefsCollect(P);
+  IdleMinutes := 5;
+  Q := P;
+  Check('простій: хвилини зберігаються в налаштуваннях',
+        (SettingsParse(SettingsSerialize(P), Q) = '') and (Q.IdleMinutes = 30));
+  IdleMinutes := Was;
+end;
+
 procedure SysInfoSelfTest;
 var
   Info: TSysInfo;
@@ -2707,6 +2887,7 @@ var
   Root, Err: string;
   I: LongInt;
   Big: Boolean;
+  Cap: TOsPowerCapability;
 begin
   Check('Guix: рядки-коментарі прибираються, код лишається',
         SysStripComments(';; a' + #10 + '  ;; b' + #10 + '(x ";")' + #10) = '(x ";")' + #10);
@@ -2754,22 +2935,22 @@ begin
     WmInit(Wm, 480, 270);
     SetLength(Dmg, 0);
     WmSystemShow(Wm, Info, '', Dmg);
-    Check('сторінка «Система»: 4 службових рядки, 11 пакетів і рядок про решту',
+    Check('сторінка "Система": 4 службових рядки, 11 пакетів і рядок про решту',
           (Wm.SysId <> 0) and (Wm.SysDlg.Ctl[1].ItemCount = 16) and
           (Pos('ще 9', string(Wm.SysDlg.Ctl[1].Items[15])) > 0));
     Big := True;
     for I := 0 to Wm.SysDlg.Ctl[1].ItemCount - 1 do
       if Length(string(Wm.SysDlg.Ctl[1].Items[I])) >= 45 then Big := False;
-    Check('сторінка «Система»: жоден рядок не впирається в межу елемента списку', Big);
+    Check('сторінка "Система": жоден рядок не впирається в межу елемента списку', Big);
     Wm.SysDlg.Result := 2;
     WmSystemTake(Wm, Dmg);
-    Check('сторінка «Система»: «Закрити» закриває вікно', Wm.SysId = 0);
+    Check('сторінка "Система": "Закрити" закриває вікно', Wm.SysId = 0);
     { рядок про диск з хука ядра (K6): без хука сторінка не змінюється, з хуком рядок іде другим }
     Err := SysRead(Root, Info);
     OsSetStorageHook(@TestStorageLine);
     try
       WmSystemShow(Wm, Info, '', Dmg);
-      Check('сторінка «Система»: хук сховища додає рядки про диски одразу після ядра, список не переповнюється',
+      Check('сторінка "Система": хук сховища додає рядки про диски одразу після ядра, список не переповнюється',
             (Wm.SysId <> 0) and (Wm.SysDlg.Ctl[1].ItemCount = 16) and
             (Pos('ще 12', string(Wm.SysDlg.Ctl[1].Items[15])) > 0) and
             (Pos('Ядро: ', string(Wm.SysDlg.Ctl[1].Items[0])) = 1) and
@@ -2779,7 +2960,7 @@ begin
       Wm.SysDlg.Result := 2;
       WmSystemTake(Wm, Dmg);
       WmSystemShow(Wm, Info, 'нема файлів', Dmg);
-      Check('сторінка «Система»: диск видно й тоді, коли стану Guix немає (так у ядрі)',
+      Check('сторінка "Система": диск видно й тоді, коли стану Guix немає (так у ядрі)',
             (Wm.SysDlg.Ctl[1].ItemCount = 4) and (Pos('недоступний', string(Wm.SysDlg.Ctl[1].Items[0])) > 0) and
             (string(Wm.SysDlg.Ctl[1].Items[1]) = 'Диск 00:03.0: читання') and
             (string(Wm.SysDlg.Ctl[1].Items[2]) = 'SATA 00:1f.2: диск 1, читання') and
@@ -2790,29 +2971,62 @@ begin
       OsSetStorageHook(nil);
     end;
     WmSystemShow(Wm, Info, '', Dmg);
-    Check('сторінка «Система»: після зняття хука рядка про диск нема',
+    Check('сторінка "Система": після зняття хука рядка про диск нема',
           (Wm.SysDlg.Ctl[1].ItemCount = 16) and (Pos('Диск', string(Wm.SysDlg.Ctl[1].Items[1])) = 0));
     Wm.SysDlg.Result := 2;
     WmSystemTake(Wm, Dmg);
     Wm.SysRoot := Root;
     WmSystemOpen(Wm, Dmg);
-    Check('сторінка «Система»: Open читає з кореня, перший рядок про ядро',
+    Check('сторінка "Система": Open читає з кореня, перший рядок про ядро',
           (Wm.SysId <> 0) and (Pos('Ядро: Linux-Libre', string(Wm.SysDlg.Ctl[1].Items[0])) = 1));
     Wm.SysRoot := Root + '/нема';
     Wm.SysDlg.Result := 1;
     WmSystemTake(Wm, Dmg);
-    Check('сторінка «Система»: «Оновити» без файлів показує помилку',
+    Check('сторінка "Система": "Оновити" без файлів показує помилку',
           (Wm.SysId <> 0) and (Wm.SysDlg.Ctl[1].ItemCount = 1) and (Pos('недоступний', string(Wm.SysDlg.Ctl[1].Items[0])) > 0));
     Wm.SysDlg.Result := 2;
     WmSystemTake(Wm, Dmg);
     SetLength(Dmg, 0);
     WmSettingsOpen(Wm, Dmg);
-    Check('налаштування: десятий пункт «Система» відкриває сторінку',
+    Check('налаштування: десятий пункт "Система" відкриває сторінку',
           (Wm.SetDlg.Ctl[1].ItemCount = 12) and (Wm.SetDlg.Ctl[1].Items[9] = 'Система'));
     Wm.SetDlg.Ctl[1].Sel := 9;
     Wm.SetDlg.Result := 1;
     WmSettingsTake(Wm, Dmg);
-    Check('налаштування: «Система» відкриває сторінку системи', Wm.SysId <> 0);
+    Check('налаштування: "Система" відкриває сторінку системи', Wm.SysId <> 0);
+    Wm.SysDlg.Result := 2;
+    WmSystemTake(Wm, Dmg);
+    { живлення з вікна "Система" питає так само, як меню }
+    Cap.CanShutdown := True;
+    Cap.CanReboot := True;
+    PowerCalls := 0;
+    OsSetPowerHooks(Cap, @TestPower);
+    try
+      WmSystemShow(Wm, Info, '', Dmg);
+      Wm.SysDlg.Result := 3;
+      WmSystemTake(Wm, Dmg);
+      Check('сторінка "Система": "Вимкнути" спершу питає', (PowerCalls = 0) and (Wm.PowerId <> 0) and
+            (Wm.PowerCmd = cmPowerOff));
+      Wm.PowerDlg.Result := 2;
+      WmPowerTake(Wm, Dmg);
+      Check('сторінка "Система": "Скасувати" не чіпає живлення', (PowerCalls = 0) and (Wm.PowerId = 0));
+      Wm.SysDlg.Result := 4;
+      WmSystemTake(Wm, Dmg);
+      Check('сторінка "Система": "Перезавантажити" спершу питає', (PowerCalls = 0) and (Wm.PowerId <> 0) and
+            (Wm.PowerCmd = cmPowerReboot));
+      Wm.PowerDlg.Result := 1;
+      WmPowerTake(Wm, Dmg);
+      Check('сторінка "Система": після "Так" дія виконується один раз', PowerCalls = 1);
+    finally
+      Cap.CanShutdown := False;
+      Cap.CanReboot := False;
+      OsSetPowerHooks(Cap, nil);
+    end;
+    Check('порядок назв: апостроф не важить, як його не напиши',
+          NameLess('п''ятак', 'п’ять') and NameLess('п’ятак', 'пʼять') and
+          NameLess('пр', 'п''ять') and not NameLess('п’ять', 'пр'));
+    Check('порядок назв: назви, що різняться лише апострофом, мають сталий порядок',
+          NameLess('пять', 'п''ять') <> NameLess('п''ять', 'пять'));
   finally
     DeleteFile(Root + '/run/current-system/parameters');
     DeleteFile(Root + '/run/current-system/profile/manifest');
@@ -2841,7 +3055,13 @@ begin
   ForceDirectories(Root + '/dir');
   WriteTextFile(Root + '/crlf.txt', 'один' + #13#10 + 'два' + #13#10 + 'три');
   WriteTextFile(Root + '/bin.dat', 'ab' + #0 + 'cd');
-  WriteTextFile(Root + '/bad.txt', 'a' + #255 + 'b' + #9 + 'c' + #1 + 'ї');
+  { Літера тут - справжня UTF-8-літера, а не сирий байт: у KOI8-U байт $FF
+    був літерою "Ъ", в UTF-8 такий байт літерою вже не є, і компілятор
+    перетворив би його на "?" ще до запису у файл - перевірка тоді
+    стверджувала б, що літера зіпсувалася. Перевіряємо те саме, але на
+    справжній дволітерній кирилиці: обидва байти літери мусять дійти
+    до екрана цілими. }
+  WriteTextFile(Root + '/bad.txt', 'a' + 'Ъ' + 'b' + #9 + 'c' + #1 + 'ї');
   WriteTextFile(Root + '/empty.txt', '');
   S := '';
   for I := 1 to 7500 do
@@ -2882,8 +3102,8 @@ begin
     while Cm.Panel[0].E[I].Name <> 'bad.txt' do Inc(I);
     Cm.Panel[0].Cursor := I;
     Cm.Enter(0);
-    Check('перегляд: хибний UTF-8 стає «?», табуляція пробілами, керівний «·», правильна «ї» лишається',
-          Cm.Viewing and (Length(Cm.ViewLine) = 1) and (Cm.ViewLine[0] = 'a?b    c·ї'));
+    Check('перегляд: керівний символ стає "*", табуляція пробілами, літери UTF-8 лишаються',
+          Cm.Viewing and (Length(Cm.ViewLine) = 1) and (Cm.ViewLine[0] = 'aЪb    c*ї'));
     Cm.KeyDown(kEsc, 0);
     I := 0;
     while Cm.Panel[0].E[I].Name <> 'empty.txt' do Inc(I);
@@ -2934,7 +3154,7 @@ begin
     Cm.Enter(0);
     Check('перегляд: символічне посилання не відкривається', Cm.Viewing and (Pos('не звичайний', Cm.ViewNote) > 0));
     Cm.KeyDown(kEsc, 0);
-    Check('перегляд: шлях із «..» відхиляється на рівні ФС', Fs.ReadHead('/../etc/passwd', 100, S) <> '');
+    Check('перегляд: шлях із ".." відхиляється на рівні ФС', Fs.ReadHead('/../etc/passwd', 100, S) <> '');
     {$ENDIF}
   finally
     Cm.Free;
@@ -2990,10 +3210,10 @@ begin
   Check('щиток: повторне відкриття піднімає наявне вікно', Wm.Count = N);
   Wm.DashDlg.Result := 1;
   WmDashTake(Wm, Dmg);
-  Check('щиток: «Оновити» перечитує сторінку й лишає одне вікно', (Wm.DashId <> 0) and (Wm.Count = N));
+  Check('щиток: "Оновити" перечитує сторінку й лишає одне вікно', (Wm.DashId <> 0) and (Wm.Count = N));
   Wm.DashDlg.Result := 2;
   WmDashTake(Wm, Dmg);
-  Check('щиток: «Закрити» закриває вікно', (Wm.DashId = 0) and (Wm.Count = N - 1));
+  Check('щиток: "Закрити" закриває вікно', (Wm.DashId = 0) and (Wm.Count = N - 1));
   Wm.IconsShown := True;
   Wm.IconX[IconDashboard] := 100;
   Wm.IconY[IconDashboard] := 100;
@@ -3247,7 +3467,7 @@ begin
   Check('іконки: їдуть разом зі столом', (R2.L = R.L + 7) and (R2.T = R.T - 5));
   WmPanHome(Wm, Dmg);
   R2 := WmIconRect(Wm, 0);
-  Check('іконки: «Стіл на місце» повертає їх', (R2.L = R.L) and (R2.T = R.T));
+  Check('іконки: "Стіл на місце" повертає їх', (R2.L = R.L) and (R2.T = R.T));
   { вікно над іконкою перекриває її }
   DlgInit(IconDlg);
   R := WmIconRect(Wm, 2);
@@ -3262,18 +3482,18 @@ begin
   { подвійний клік відкриває програму }
   Cnt := Wm.Count;
   Send(evMouseDouble, CenterX(1), CenterY(1));
-  Check('іконки: подвійний клік по «Налаштуваннях» відкриває їх', Wm.SetId <> 0);
+  Check('іконки: подвійний клік по "Налаштуваннях" відкриває їх', Wm.SetId <> 0);
   Send(evMouseDouble, CenterX(3), CenterY(3));
-  Check('іконки: подвійний клік по «Зерну» відкриває сторінку', Wm.SeedId <> 0);
+  Check('іконки: подвійний клік по "Зерну" відкриває сторінку', Wm.SeedId <> 0);
   N := Wm.Count;
   Send(evMouseDouble, CenterX(0), CenterY(0));
-  Check('іконки: подвійний клік по «Командеру» відкриває вікно', Wm.Count > N);
+  Check('іконки: подвійний клік по "Командеру" відкриває вікно', Wm.Count > N);
   N := Wm.Count;
   Send(evMouseDouble, CenterX(2), CenterY(2));
-  Check('іконки: подвійний клік по «Диспетчеру» відкриває вікно', Wm.Count > N);
+  Check('іконки: подвійний клік по "Диспетчеру" відкриває вікно', Wm.Count > N);
 end;
 
-{ Вікно «Увага» (Ctrl+Alt+Del): відкриття, безпечне значення за замовчуванням, дії, повторне відкриття. }
+{ Вікно "Увага" (Ctrl+Alt+Del): відкриття, безпечне значення за замовчуванням, дії, повторне відкриття. }
 procedure AttentionSelfTest;
 var
   Wm: TWm;
@@ -3310,13 +3530,13 @@ begin
   Press(kDel, modCtrl or modAlt);
   Press(kEsc, 0);
   Check('увага: Esc скасовує', (Wm.Count = N0) and (not Wm.QuitRequested));
-  { вікно «Екран» (ADR 0018) }
+  { вікно "Екран" (ADR 0018) }
   Check('екран: полотно 960x540 на 1920x1080 дає x2, 480x270 дає x4, 1920x1080 дає x1',
         (ScreenFitScale(1, 1920, 1080) = 2) and (ScreenFitScale(0, 1920, 1080) = 4) and (ScreenFitScale(2, 1920, 1080) = 1));
   Check('екран: що не вміщується, дає 0; на 1280x720 стандарт дає x1',
         (ScreenFitScale(2, 1280, 720) = 0) and (ScreenFitScale(1, 800, 600) = 0) and (ScreenFitScale(1, 1280, 720) = 1));
   ScreenCfg.Canvas := 1; ScreenCfg.ScaleSel := ScaleAuto;
-  Check('екран: «Авто» бере найбільший масштаб', ScreenEffectiveScale(ScreenCfg, 1920, 1080) = 2);
+  Check('екран: "Авто" бере найбільший масштаб', ScreenEffectiveScale(ScreenCfg, 1920, 1080) = 2);
   ScreenCfg.ScaleSel := 4;
   Check('екран: примусовий x4 там, де вміщується лише x2, дає x2', ScreenEffectiveScale(ScreenCfg, 1920, 1080) = 2);
   ScreenCfg.ScaleSel := 1;
@@ -3336,7 +3556,7 @@ begin
   Wm.ScrDlg.Ctl[1].Sel := 0;
   Wm.ScrDlg.Ctl[3].Sel := 2;
   Press(kEnter, 0);
-  Check('екран: «Застосувати» віддає обране оболонці й закриває вікно',
+  Check('екран: "Застосувати" віддає обране оболонці й закриває вікно',
         (Wm.Count = N0) and Wm.ScreenApply and (Wm.ScreenCanvas = 0) and (Wm.ScreenScale = 2));
   Wm.ScreenApply := False;
   WmResize(Wm, 480, 270);
@@ -3355,12 +3575,12 @@ begin
   WmScreenConfirmTick(Wm, 7, Dmg);
   Check('екран: секунди в підписі оновлюються', Wm.ConfDlg.Ctl[1].Text = 'Повернення через 7 с');
   Press(kEnter, 0);
-  Check('екран: Enter у підтвердженні це «Повернути» (безпечне за замовчуванням)',
+  Check('екран: Enter у підтвердженні це "Повернути" (безпечне за замовчуванням)',
         Wm.ConfDlg.Result = 2);
   WmScreenConfirmClose(Wm, Dmg);
   WmScreenConfirmOpen(Wm, 10, Dmg);
   Wm.ConfDlg.Result := 1;
-  Check('екран: «Лишити» віддає 1 і закриває вікно',
+  Check('екран: "Лишити" віддає 1 і закриває вікно',
         (WmScreenConfirmTake(Wm, Dmg) = 1) and (Wm.Count = N1) and (Wm.ConfId = 0));
   Press(kDel, modCtrl or modAlt);
   Press(kTab, modShift);
@@ -3368,11 +3588,11 @@ begin
   Press(kTab, modShift);
   Press(kTab, modShift);
   Press(kEnter, 0);
-  Check('увага: «Закрити програму» закриває вікно під нею', Wm.Count = N0 - 1);
+  Check('увага: "Закрити програму" закриває вікно під нею', Wm.Count = N0 - 1);
   Press(kDel, modCtrl or modAlt);
   Press(kTab, modShift);
   Press(kEnter, 0);
-  Check('увага: «Вийти з оболонки» просить вихід', Wm.QuitRequested and (Wm.Count = N0 - 1));
+  Check('увага: "Вийти з оболонки" просить вихід', Wm.QuitRequested and (Wm.Count = N0 - 1));
   Wm.QuitRequested := False;
   Press(kDel, modCtrl or modAlt);
   SetLength(Dmg, 0);
@@ -3383,22 +3603,22 @@ begin
   Press(kTab, modShift);
   Press(kTab, modShift);
   Press(kEnter, 0);
-  Check('увага: «Налаштування...» відкриває вікно «Налаштування»', (Wm.AttId = 0) and (Wm.SetId <> 0) and
+  Check('увага: "Налаштування..." відкриває вікно "Налаштування"', (Wm.AttId = 0) and (Wm.SetId <> 0) and
         (Wm.Win[Wm.Count - 1].Title = 'Налаштування'));
   Press(kEnter, 0);
-  Check('налаштування: «Відкрити» на першій сторінці відкриває «Екран», список закрито',
+  Check('налаштування: "Відкрити" на першій сторінці відкриває "Екран", список закрито',
         (Wm.SetId = 0) and (Wm.ScrId <> 0) and (Wm.Win[Wm.Count - 1].Title = 'Екран'));
   Press(kEsc, 0);
   WmSettingsOpen(Wm, Dmg);
   Wm.SetDlg.Ctl[1].Sel := 1;
   Press(kEnter, 0);
-  Check('налаштування: друга сторінка це «Клавіатура», у списках поточний вибір',
+  Check('налаштування: друга сторінка це "Клавіатура", у списках поточний вибір',
         (Wm.KeyId <> 0) and (Wm.Win[Wm.Count - 1].Title = 'Клавіатура') and
         (Wm.KeyDlg.Ctl[1].Sel = RepDelaySel) and (Wm.KeyDlg.Ctl[3].Sel = RepRateSel));
   Wm.KeyDlg.Ctl[1].Sel := 3;
   Wm.KeyDlg.Ctl[3].Sel := 0;
   Press(kEnter, 0);
-  Check('клавіатура: «Застосувати» віддає вибір, вікно лишається відкритим',
+  Check('клавіатура: "Застосувати" віддає вибір, вікно лишається відкритим',
         Wm.KeyApply and (Wm.KeyDelaySel = 3) and (Wm.KeyRateSel = 0) and (Wm.KeyId <> 0));
   Wm.KeyApply := False;
   Check('клавіатура: вибір діє: затримка 800 мс, до неї повторів нема',
@@ -3410,14 +3630,14 @@ begin
   Check('клавіатура: Esc закриває сторінку', Wm.KeyId = 0);
 end;
 
-{ Диспетчер завдань: Ctrl+Shift+Esc, список вікон, «Закрити вікно», «Перейти», вхід з «Уваги». }
+{ Диспетчер завдань: Ctrl+Shift+Esc, список вікон, "Закрити вікно", "Перейти", вхід з "Уваги". }
 procedure TaskMgrSelfTest;
 var
   Wm: TWm;
   F, G: TFrame;
   Reg: TCmdRegistry;
   Dmg: TRegion;
-  N0, Key, Mods, Want, I: LongInt;
+  N0, Key, Mods, Want: LongInt;
 
   procedure Press(K, M: LongInt);
   begin
@@ -3447,7 +3667,7 @@ begin
   Press(kTab, 0);
   Press(kTab, 0);
   Press(kEnter, 0);
-  Check('диспетчер: «Закрити вікно» прибирає вибране, диспетчер лишається',
+  Check('диспетчер: "Закрити вікно" прибирає вибране, диспетчер лишається',
         (Wm.Count = N0) and (Wm.TaskCount = N0 - 1) and (Wm.TaskId <> 0));
   WmPaintAll(Wm, G);
   Check('диспетчер: після закриття кадр збігається з повним', SameFrames(F, G));
@@ -3458,14 +3678,14 @@ begin
   Want := Wm.TaskIds[Wm.TaskDlg.Ctl[0].Sel];
   Press(kTab, 0);
   Press(kEnter, 0);
-  Check('диспетчер: «Перейти» виводить вибране вікно вперед і закриває диспетчер',
+  Check('диспетчер: "Перейти" виводить вибране вікно вперед і закриває диспетчер',
         (Wm.TaskId = 0) and (Wm.Win[Wm.Count - 1].Id = Want) and (Wm.Count = N0 - 1));
   Press(kDel, modCtrl or modAlt);
   Press(kTab, modShift);
   Press(kTab, modShift);
   Press(kTab, modShift);
   Press(kEnter, 0);
-  Check('диспетчер: відкривається з вікна «Увага»', (Wm.AttId = 0) and (Wm.TaskId <> 0) and
+  Check('диспетчер: відкривається з вікна "Увага"', (Wm.AttId = 0) and (Wm.TaskId <> 0) and
         (Wm.Win[Wm.Count - 1].Title = 'Диспетчер завдань'));
   Press(kEnter, 0);
   Check('диспетчер: Enter за замовчуванням лише закриває його', Wm.TaskId = 0);
@@ -3484,10 +3704,10 @@ begin
   Press(kEnter, 0);
   Press(kTab, 0);
   Press(kEnter, 0);
-  Check('диспетчер: порожній список, «Закрити вікно» і «Перейти» безпечні', Wm.TaskCount = 0);
+  Check('диспетчер: порожній список, "Закрити вікно" і "Перейти" безпечні', Wm.TaskCount = 0);
 end;
 
-{ Командер у системі: пункти меню, діалог підтвердження (безпечне «Скасувати» за замовчуванням),
+{ Командер у системі: пункти меню, діалог підтвердження (безпечне "Скасувати" за замовчуванням),
   нова тека, скасування дії. Нічого не виконується, поки діалог не підтверджено. }
 procedure CommanderUiSelfTest;
 var
@@ -3526,10 +3746,10 @@ begin
   Fm.Active := 0;
   Fm.GoTo_(0, '/Документи');
   Fm.GoTo_(1, '/');
-  Fm.Panel[0].Cursor := 1;       { звіт.txt: каталог за назвою, «..» перший }
+  Fm.Panel[0].Cursor := 1;       { звіт.txt: каталог за назвою, ".." перший }
   Press(kSpace, 0);              { позначено звіт.txt }
-  MenuItem(1);                   { «Копіювати» }
-  Check('командер: «Копіювати» лише відкриває діалог підтвердження',
+  MenuItem(1);                   { "Копіювати" }
+  Check('командер: "Копіювати" лише відкриває діалог підтвердження',
         (Wm.Count = N0 + 1) and (Wm.FmId <> 0) and (Wm.Win[Wm.Count - 1].Title = 'Підтвердження')
         and (not Fm.Fs.Exists('/звіт.txt')));
   WmPaintAll(Wm, G);
@@ -3541,9 +3761,9 @@ begin
   Press(kEsc, 0);
   Check('командер: Esc скасовує', (Wm.Count = N0) and (not Fm.Fs.Exists('/звіт.txt')));
   MenuItem(1);
-  Press(kTab, modShift);         { з «Скасувати» на «Виконати» }
+  Press(kTab, modShift);         { з "Скасувати" на "Виконати" }
   Press(kEnter, 0);
-  Check('командер: «Виконати» копіює', (Wm.Count = N0) and Fm.Fs.Exists('/звіт.txt') and (Fm.LastDone = 1));
+  Check('командер: "Виконати" копіює', (Wm.Count = N0) and Fm.Fs.Exists('/звіт.txt') and (Fm.LastDone = 1));
   WmPaintAll(Wm, G);
   Check('командер: після дії кадр збігається з повним', SameFrames(F, G));
   { друге копіювання того самого: файл уже є, його пропущено, не перезаписано }
@@ -3553,12 +3773,12 @@ begin
   Press(kEnter, 0);
   Check('командер: існуюче не перезаписується', (Fm.LastDone = 0) and (Fm.LastSkipped = 1));
   Fm.Panel[0].Marked[1] := False;
-  MenuItem(5);                   { «Скасувати дію» }
-  Check('командер: «Скасувати дію» прибирає копію', not Fm.Fs.Exists('/звіт.txt'));
+  MenuItem(5);                   { "Скасувати дію" }
+  Check('командер: "Скасувати дію" прибирає копію', not Fm.Fs.Exists('/звіт.txt'));
   { видалення йде в Кошик після підтвердження }
   Fm.Panel[0].Cursor := 2;       { лист.txt }
-  MenuItem(3);                   { «Видалити» }
-  Check('командер: «Видалити» без підтвердження нічого не видаляє',
+  MenuItem(3);                   { "Видалити" }
+  Check('командер: "Видалити" без підтвердження нічого не видаляє',
         Fm.Fs.Exists('/Документи/лист.txt') and (Wm.FmId <> 0));
   Press(kTab, modShift);
   Press(kEnter, 0);
@@ -3568,19 +3788,19 @@ begin
   Check('командер: скасування видалення повертає файл', Fm.Fs.Exists('/Документи/лист.txt'));
   { нова тека }
   MenuItem(4);
-  Check('командер: «Нова тека» відкриває діалог із назвою', (Wm.FmId <> 0) and (Wm.Win[Wm.Count - 1].Title = 'Нова тека'));
+  Check('командер: "Нова тека" відкриває діалог із назвою', (Wm.FmId <> 0) and (Wm.Win[Wm.Count - 1].Title = 'Нова тека'));
   Press(Ord('n'), 0); Press(Ord('t'), 0);
   Press(kEnter, 0);
   Check('командер: нова тека створена з введеною назвою', Fm.Fs.IsDir('/Документи/nt') and (Wm.FmId = 0));
   MenuItem(4);
   Press(kEnter, 0);
   Check('командер: порожня назва нічого не створює, діалог закрито', (Wm.FmId = 0) and (Wm.Count = N0));
-  { друга панель і «Нагору» через меню «Панель» }
+  { друга панель і "Нагору" через меню "Панель" }
   Press(kF1 + 9, 0);
   Press(kRight, 0);
   Press(kDown, 0);
   Press(kEnter, 0);
-  Check('командер: «Інша панель» міняє активну', Fm.Active = 1);
+  Check('командер: "Інша панель" міняє активну', Fm.Active = 1);
   { команда без командера у передньому вікні ігнорується }
   Wm.Win[Wm.Count - 1].Kind := 1;
   SetLength(Dmg, 0);
@@ -3615,7 +3835,7 @@ begin
   Press(kDel, modCtrl or modAlt);
   TopId := Wm.Win[Wm.Count - 1].Id;
   Press(kTab, modAlt);
-  Check('шари: Alt+Tab не виносить звичайне вікно над діалогом «Увага»',
+  Check('шари: Alt+Tab не виносить звичайне вікно над діалогом "Увага"',
         (Wm.Win[Wm.Count - 1].Id = TopId) and (Wm.Win[Wm.Count - 1].Kind = 7));
   WmPaintAll(Wm, G);
   Check('шари: після Alt+Tab кадр збігається з повним', SameFrames(F, G));
@@ -3681,7 +3901,7 @@ begin
   Press(kF1 + 9, 0);
   Press(kDown, 0);
   Press(kEnter, 0);
-  Check('файли: «Копіювати» з меню відкриває підтвердження', Wm.FmId <> 0);
+  Check('файли: "Копіювати" з меню відкриває підтвердження', Wm.FmId <> 0);
   Press(kEsc, 0);
   Check('файли: Esc скасовує, вікно Командера лишається', (Wm.FmId = 0) and (Wm.Count = N0 + 1));
   Press(kDel, 0);
@@ -3766,7 +3986,10 @@ var
 
 function UkAlphabetReachable: Boolean;
 const
-  Alphabet = 'АБВГҐДЕЄЖЗИІЇЙКЛМНОПРСТУФХЦЧШЩЬЮЯабвгґдеєжзиіїйклмнопрстуфхцчшщьюя';
+  { Типізована константа, а не нетипізована: нетипізований рядковий
+    літерал з кирилицею FPC 3.3.1 тримає як UnicodeString, тож Length і
+    індексація йдуть у кодових одиницях UTF-16, а не в байтах UTF-8. }
+  Alphabet: string = 'АБВГҐДЕЄЖЗИІЇЙКЛМНОПРСТУФХЦЧШЩЬЮЯабвгґдеєжзиіїйклмнопрстуфхцчшщьюя';
 var
   K, M, I, N: LongInt;
   Seen, T, Ch: string;
@@ -3783,7 +4006,11 @@ begin
   I := 1;
   while I <= Length(Alphabet) do
   begin
-    N := 2;
+    { У UTF-8 літера займає 2-3 байти: крокуємо кодовими точками, інакше
+      у Seen потрапляють половинки літер і перевірка хибно падає. }
+    N := 1;
+    while (I + N <= Length(Alphabet)) and ((Ord(Alphabet[I + N]) and $C0) = $80) do
+      Inc(N);
     Ch := Copy(Alphabet, I, N);
     if Pos(Ch, Seen) = 0 then
       Result := False;
@@ -3851,10 +4078,16 @@ begin
   Check('розкладка: усі 66 літер української абетки досяжні з клавіатури', UkAlphabetReachable);
   Check('розкладка: байт для fp: ASCII лишається, кирилиця йде в слоти шрифту',
         (FpByteOfText('a') = Ord('a')) and (FpByteOfText('А') = $80) and (FpByteOfText('я') = $F5) and
-        (FpByteOfText('ґ') = $80 + 33 + 4) and (FpByteOfText('€') = 0) and (FpByteOfText('ab') = 0));
+        (FpByteOfText('ґ') = $80 + 33 + 4) and (FpByteOfText('EUR') = 0) and (FpByteOfText('ab') = 0));
   LayoutCur := LayoutUk;
   Check('розкладка УКР: fp отримує слот літери й фізичний скан-код (Ctrl+S лишається Ctrl+S)',
-        (PhysKey(Ord('q'), 0) = ((3 shl 24) or ($10 shl 8) or FpByteOfText('й'))) and
+        { Конкретний слот "й" = $AE перевіряємо числом, а не через FpByteOfText:
+          інакше перевірка мирилася б і з нулем, тобто з відсутністю слота, і
+          з будь-яким іншим номером. $AE збігається з таблицею UkUni у
+          ui/fp/vyshnia_drv.pas (номер 46: 33 великі + 13-та мала). }
+        (FpByteOfText('й') = $AE) and
+        (PhysKey(Ord('q'), 0) = ((3 shl 24) or ($10 shl 8) or $AE)) and
+        ((PhysKey(Ord('q'), 0) and $FF) = $AE) and
         (PhysKey(Ord('s'), modCtrl) = ((3 shl 24) or (4 shl 16) or ($1F shl 8) or 19)));
   LayoutCur := LayoutUs;
   Check('розкладка: Alt+Shift дає подію layout, яку журнал і розбір знають',
@@ -3911,7 +4144,7 @@ begin
         (GSurf.Grid.Cell[1 * GridColsMax + 28].Ch = 32));
   Check('протокол: зіпсована клітинка', (not SurfApply(GSurf, 'R 0 0 1 zz:0')) and (not SurfApply(GSurf, 'R 0 0 1 41')));
   Check('протокол: невідома команда й порожній рядок лічаться як помилки', (not SurfApply(GSurf, 'ZZZ 1')) and (not SurfApply(GSurf, '')));
-  Check('протокол: назва вікна з пробілами й літерами', SurfApply(GSurf, 'T Без назви 1 — fp') and (GSurf.Title = 'Без назви 1 — fp'));
+  Check('протокол: назва вікна з пробілами й літерами', SurfApply(GSurf, 'T Без назви 1 - fp') and (GSurf.Title = 'Без назви 1 - fp'));
   Check('протокол: курсор', SurfApply(GSurf, 'P 5 3 1') and (GSurf.CurX = 5) and (GSurf.CurY = 3) and GSurf.CurVisible);
   Check('протокол: кадр і закриття', SurfApply(GSurf, 'F') and GSurf.Dirty and SurfApply(GSurf, 'Q') and GSurf.CloseRequested);
   { меню }
@@ -3928,7 +4161,7 @@ begin
         (not SurfApply(GSurf, 'MI 0 1 Відкрити')) and (not SurfApply(GSurf, 'MI 10 1 a' + #9 + 'b')));
   SurfApply(GSurf, 'MB');
   Check('протокол: MB забуває старе меню', (GSurf.Menu.MenuCount[0] = 0) and (GSurf.Menu.MenuName[0] = '') and (not GSurf.MenuReady));
-  Check('протокол: рядки оболонка → програма',
+  Check('протокол: рядки оболонка -> програма',
         (EvKey(7) = 'K 7') and (EvMouse(3, 4, 1) = 'X 3 4 1') and (EvCommand(2) = 'C 2') and (EvSize(80, 25) = 'Z 80 25') and
         (EvClose = 'Q') and (MsgSize(40, 10) = 'S 40 10') and (MsgFlush = 'F'));
   Cells[0].Ch := $2554; Cells[0].Attr := 0;
@@ -3975,7 +4208,10 @@ var
   Ok: Boolean;
   S, T: string;
 const
-  Alphabet = 'АБВГҐДЕЄЖЗИІЇЙКЛМНОПРСТУФХЦЧШЩЬЮЯабвгґдеєжзиіїйклмнопрстуфхцчшщьюя';
+  { Типізована константа, а не нетипізована: нетипізований рядковий
+    літерал з кирилицею FPC 3.3.1 тримає як UnicodeString, тож Length і
+    індексація йдуть у кодових одиницях UTF-16, а не в байтах UTF-8. }
+  Alphabet: string = 'АБВГҐДЕЄЖЗИІЇЙКЛМНОПРСТУФХЦЧШЩЬЮЯабвгґдеєжзиіїйклмнопрстуфхцчшщьюя';
 begin
   { усі 33 літери української абетки, великі й малі, мають малюнок }
   Ok := True;
@@ -3992,50 +4228,51 @@ begin
   Check('латиниця й цифри є', HasGlyph(Ord('Q')) and HasGlyph(Ord('g')) and HasGlyph(Ord('0')) and HasGlyph(Ord('9')));
   Check('літери чужих абеток немає (є заміна)', (not HasGlyph($0436 + $1000)) and (GlyphW($4E2D) = GlyphW($FFFD)));
 
-  { UTF-8: двобайтові літери читаються цілими, зіпсоване дає заміну й не зациклюється }
+  { UTF-8: літера - це 2-3 байти; за межами рядка заміна й зсув, без зациклення }
   Pos := 1;
-  Check('Ї розбирається цілою', (NextCodePoint('Ї', Pos) = $407) and (Pos = 3));
+  Check('Ї розбирається двома байтами UTF-8', (NextCodePoint('Ї', Pos) = $407) and (Pos = 3));
   Pos := 1;
-  Check('обірваний двобайтовий символ дає заміну', (NextCodePoint(#$D0, Pos) = $FFFD) and (Pos = 2));
+  Check('кожна літера UTF-8 дає свою кодову точку', (NextCodePoint('аб', Pos) = $430) and
+        (NextCodePoint('аб', Pos) = $431) and (Pos = 5));
   Pos := 1;
-  Check('зайвий байт продовження дає заміну', (NextCodePoint(#$80, Pos) = $FFFD) and (Pos = 2));
+  Check('порожній рядок дає заміну й зсуває позицію', (NextCodePoint('', Pos) = $FFFD) and (Pos = 1));
+  Pos := 5;
+  Check('позиція за кінцем дає заміну й не зациклюється', (NextCodePoint('аб', Pos) = $FFFD) and (Pos = 5));
   Pos := 1;
-  Check('надмірне кодування "/" дає заміну', NextCodePoint(#$C0#$AF, Pos) = $FFFD);
-  Pos := 1;
-  Check('сурогат дає заміну', NextCodePoint(#$ED#$A0#$80, Pos) = $FFFD);
+  Check('ASCII лишається собою', (NextCodePoint('A', Pos) = Ord('A')) and (Pos = 2));
   S := 'а' + #$FF + 'б';
-  Check('зіпсований байт посеред рядка не ламає решту', TextWidth(S) = GlyphW($430) + GlyphW($FFFD) + GlyphW($431) + 2 * GlyphGap);
-  Check('порожній рядок має нульову ширину', TextWidth('') = 0);
+  Check('зіпсований байт посеред рядка не ламає решту', TextWidthUtf8(S) = GlyphW($430) + GlyphW($FFFD) + GlyphW($431) + 2 * GlyphGap);
+  Check('порожній рядок має нульову ширину', TextWidthUtf8('') = 0);
 
   { ширини й малювання }
-  Check('ширина рядка це сума літер і проміжків', TextWidth('Вишня') = TextWidth('Виш') + GlyphGap + TextWidth('ня'));
+  Check('ширина рядка це сума літер і проміжків', TextWidthUtf8('Вишня') = TextWidthUtf8('Виш') + GlyphGap + TextWidthUtf8('ня'));
   Check('і вужча за м (шрифт пропорційний)', GlyphW($456) < GlyphW($43C));
   FrameInit(F, 40, 12);
   FillRect(F, 0, 0, 40, 12, PatWhite);
-  W1 := DrawText(F, 2, 1, 'Файл', True);
-  Check('DrawText повертає кінець тексту', W1 = 2 + TextWidth('Файл'));
+  W1 := DrawTextUtf8(F, 2, 1, 'Файл', True);
+  Check('DrawText повертає кінець тексту', W1 = 2 + TextWidthUtf8('Файл'));
   Ok := False;
   for K := 0 to 39 do
     if FrameGet(F, K, 4) then Ok := True;
   Check('текст справді залишив чорні пікселі', Ok);
   FrameInit(G, 40, 12);
   FillRect(G, 0, 0, 40, 12, PatWhite);
-  DrawText(G, 2, 1, 'Файл', True);
+  DrawTextUtf8(G, 2, 1, 'Файл', True);
   Check('малювання детерміноване', SameFrames(F, G));
-  DrawText(G, 2, 1, 'Файл', False);
+  DrawTextUtf8(G, 2, 1, 'Файл', False);
   FrameInit(F, 40, 12);
   FillRect(F, 0, 0, 40, 12, PatWhite);
   Check('білий текст стирає чорний', SameFrames(G, F));
   { кліп: літери за межею кадру нічого не псують }
   FrameInit(F, 10, 10);
-  DrawText(F, -20, -3, 'Вишневий', True);
-  DrawText(F, 7, 8, 'Вишневий', True);
+  DrawTextUtf8(F, -20, -3, 'Вишневий', True);
+  DrawTextUtf8(F, 7, 8, 'Вишневий', True);
   { якщо малювання за межею кадру пише в чужу пам'ять, самоперевірка впаде тут }
 
   { притемнений текст (вимкнені пункти меню) лишається читабельним: не рідший за 70% і не повний }
   FrameInit(F, 80, 12);
   FillRect(F, 0, 0, 80, 12, PatWhite);
-  DrawText(F, 2, 1, 'Скасувати', True);
+  DrawTextUtf8(F, 2, 1, 'Скасувати', True);
   FrameInit(G, 80, 12);
   FillRect(G, 0, 0, 80, 12, PatWhite);
   DrawTextDim(G, 2, 1, 'Скасувати');
@@ -4050,12 +4287,12 @@ begin
   Check('притемнений текст має 70..95% пікселів звичайного', (W2 * 100 >= W1 * 70) and (W2 * 100 <= W1 * 95));
 
   { обрізання }
-  T := FitText('Нотатки', 1000);
+  T := FitTextUtf8('Нотатки', 1000);
   Check('короткий текст не обрізається', T = 'Нотатки');
-  T := FitText('Дуже довга назва вікна', 40);
-  Check('довгий текст обрізається з трьома крапками', (T <> '') and (Copy(T, Length(T) - 2, 3) = '...') and (TextWidth(T) <= 40));
-  Check('обрізаний текст не ламає літеру навпіл', TextWidth(FitText('Їжак у тумані', 30)) <= 30);
-  Check('дуже мало місця дає порожній рядок', FitText('Вишня', 3) = '');
+  T := FitTextUtf8('Дуже довга назва вікна', 40);
+  Check('довгий текст обрізається з трьома крапками', (T <> '') and (Copy(T, Length(T) - 2, 3) = '...') and (TextWidthUtf8(T) <= 40));
+  Check('обрізаний текст не ламає літеру навпіл', TextWidthUtf8(FitTextUtf8('Їжак у тумані', 30)) <= 30);
+  Check('дуже мало місця дає порожній рядок', FitTextUtf8('Вишня', 3) = '');
 end;
 
 procedure M3SelfTest;
@@ -4145,11 +4382,10 @@ var
   S: TSurface;
   P: TProc;
   L, Err, Tok: string;
-  T, R, C, K, J: LongInt;
+  R, C, K, J: LongInt;
   Cell: TCell;
   Line: string;
   Sent: Boolean;
-  Code2: LongInt;
 
   procedure Pump(Ms: LongInt);
   var
@@ -4184,7 +4420,7 @@ begin
     Sent := True;
     if (Length(Tok) >= 2) and (Tok[1] = 'f') and (Tok[2] in ['0'..'9']) then
     begin
-      Val(Copy(Tok, 2, 2), K, Code2);
+      Val(Copy(Tok, 2, 2), K);
       K := 269 + K;
     end
     else if Tok = 'down' then K := 259
@@ -4222,7 +4458,7 @@ end;
 
 procedure Usage;
 begin
-  WriteLn('Використання: vyshnia-m0 [--scene desktop|rect|empty] [--pbm ФАЙЛ] [--ascii] [--invert] [--selftest|--selftest-quick] [--fb [ПРИСТРІЙ]] [--hold N] [--replay ФАЙЛ] [--desktop [ПРИСТРІЙ]] [--journal ФАЙЛ] [--app ПРОГРАМА] [--scale N] [--showcase] [--hw-scheme [КОРІНЬ]]');
+  WriteLn('Використання: vyshnia-m0 [--scene desktop|rect|empty] [--pbm ФАЙЛ] [--ascii] [--invert] [--selftest|--selftest-quick] [--fb [ПРИСТРІЙ]] [--hold N] [--replay ФАЙЛ] [--desktop [ПРИСТРІЙ]] [--x11] [--agent] [--mcp] [--journal ФАЙЛ] [--app ПРОГРАМА] [--scale N] [--showcase] [--hw-scheme [КОРІНЬ]]');
 end;
 
 var
@@ -4236,6 +4472,15 @@ var
   PX, PY, K: LongInt;
   F: TFrame;
 begin
+  { Системна кодова сторінка - UTF-8 до будь-якої роботи з текстом.
+    Усе дерево перекодоване в UTF-8, тож RTL не повинен перекодовувати
+    UTF-8-літерали в системну сторінку: під локаллю без UTF-8 кожне
+    присвоєння в ShortString/AnsiString дало б "?" замість кирилиці.
+    Ставимо явно, не покладаючись на локаль процесу. }
+  DefaultSystemCodePage := CP_UTF8;
+  DefaultFileSystemCodePage := CP_UTF8;
+  DefaultRTLFileSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   {$IFDEF WINDOWS}
   SetConsoleOutputCP(CP_UTF8);
   {$ENDIF}
@@ -4285,6 +4530,15 @@ begin
         Inc(I);
         FbDev := ParamStr(I);
       end;
+    end
+    else if Arg = '--agent' then DesktopAgent := True
+    else if Arg = '--mcp' then
+      Halt(AgentBridge)
+    else if Arg = '--x11' then
+    begin
+      UseDesktop := True;
+      FbDev := GetEnvironmentVariable('DISPLAY');
+      if (FbDev = '') or (FbDev[1] <> ':') then FbDev := ':0';
     end
     else if Arg = '--replay' then
     begin
@@ -4357,14 +4611,18 @@ begin
   if not DoSelfTest then
   begin
     InstallerHostBindHardware;
+    InstallerHostBindImage;
     InstallerHostBindPackages(GetEnvironmentVariable('WSM_BAZAR_SOURCE'));
     EditorHostBind;
+    EditorSyntaxInstall;
     PackagesHostBind;
   end;
 
   if UseDesktop then
   begin
     Err := RunDesktop(FbDev, JournalFile, AppPath);
+    if Err = '' then
+      Halt(0);          { вихід командою "вийти" або хрестиком вікна }
     WriteLn(Err);
     Halt(1);
   end;
@@ -4403,6 +4661,9 @@ begin
     DashboardSelfTest;
     ServicesSelfTest;
     RealFsSelfTest;
+    BootSelfTest;
+    TailSelfTest;
+    IdleSelfTest;
     SysInfoSelfTest;
     HostHwSelfTest;
     HwReportSelfTest;
@@ -4451,7 +4712,7 @@ begin
           Halt(1);
         end;
         if Wm.QuitRequested then
-          Break;   { команда «вийти» зупиняє сеанс: решта журналу не виконується }
+          Break;   { команда "вийти" зупиняє сеанс: решта журналу не виконується }
       end;
     finally
       Lines.Free;

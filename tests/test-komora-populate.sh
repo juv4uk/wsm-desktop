@@ -1,8 +1,8 @@
 #!/bin/sh
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
-# SPDX-FileCopyrightText: 2026 WSM Desktop authors
+# SPDX-FileCopyrightText: 2026 AHAPXICT
 #
-# ADR 0044, P2: wsm-komora populate записує «Комору» у розділ /bazar GPT-образу з реальних тек.
+# ADR 0044, P2: wsm-komora populate записує "Комору" у розділ /bazar GPT-образу з реальних тек.
 # Незалежна перевірка: розташування розділу з sfdisk (не з нашого коду), вміст читає shell-читач
 # (tests/komora-ref-reader.sh) із відступом розділу й порівнює з переліком, який shell сам складає
 # з вихідних тек (find/stat/sha256sum). ESP і таблиця GPT не мають змінитись. Пише лише у тимчасову теку.
@@ -93,7 +93,7 @@ hostlist() { # hostlist ТЕКА ПРЕФІКС
 
 sh "$REF" "$IMG" "$base" "$blocks" > "$WORK/shell.txt" 2> "$WORK/shell.err" \
   && ok "shell-читач відпрацював на розділі зі зміщенням $base" || { bad "shell-читач"; cat "$WORK/shell.err"; }
-cmp -s "$WORK/expected.txt" "$WORK/shell.txt" \
+sh "$ROOT/scripts/compare-text.sh" "$WORK/expected.txt" "$WORK/shell.txt" \
   && ok "том збігається з вихідними теками (незалежні шляхи: find/stat/sha256sum і shell-читач)" \
   || { bad "том не збігається з вихідними теками"; diff "$WORK/expected.txt" "$WORK/shell.txt" | head -8; }
 

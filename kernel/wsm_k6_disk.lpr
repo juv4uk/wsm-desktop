@@ -12,7 +12,7 @@
   Кадр кодує й розбирає той самий wsm_block, що й ядро: тест не має власної копії формату.
   Код виходу 0 лише коли перевірка справді пройшла.
 }
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 program wsm_k6_disk;
 
 uses
@@ -22,7 +22,8 @@ const
   DiskBytes = 1024 * 1024;
 
 var
-  Mem: array[0..WSM_BLOCK_SIZE - 1] of Byte;   { «диск» з одного блока для кодера кадру }
+  Mem: array[0..WSM_BLOCK_SIZE - 1] of Byte;   { сектор 0 для кодера кадру }
+  SecondSector: array[0..WSM_BLOCK_SIZE - 1] of Byte;
 
 function MemRead(Context: Pointer; Index: QWord; var Buffer: TBlockBuffer): Boolean;
 begin
@@ -60,10 +61,12 @@ var
   D: TBlockDevice;
   Payload: TBlockPayload;
   Text: string;
+  Lba1Text: string;
   Err: TBlockError;
   Done: LongInt;
 begin
   FillChar(Mem, SizeOf(Mem), 0);
+  FillChar(SecondSector,SizeOf(SecondSector),0);
   FillChar(Zero, SizeOf(Zero), 0);
   if Framed then
   begin
@@ -76,6 +79,8 @@ begin
       WriteLn('FAIL encode frame err=', Ord(Err));
       Halt(2);
     end;
+    Lba1Text:='WSM-K6 LBA1 INITIAL';
+    Move(Lba1Text[1],SecondSector[0],Length(Lba1Text));
   end
   else
     Move(PAnsiChar('NOT-A-WSM-DISK: do not overwrite')^, Mem[0], 32);
@@ -83,6 +88,11 @@ begin
   try
     F.WriteBuffer(Mem[0], SizeOf(Mem));
     Done := SizeOf(Mem);
+    if Framed then
+    begin
+      F.WriteBuffer(SecondSector[0],SizeOf(SecondSector));
+      Inc(Done,SizeOf(SecondSector));
+    end;
     while Done < DiskBytes do
     begin
       F.WriteBuffer(Zero[0], SizeOf(Zero) - (Done mod SizeOf(Zero)));

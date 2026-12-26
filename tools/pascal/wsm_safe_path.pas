@@ -9,12 +9,12 @@
 
 program wsm_safe_path;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
-  SysUtils, Classes;
+  SysUtils, Classes, cwstring;
 
-{ Повертає порожній рядок, якщо шлях безпечний, інакше — проблему. }
+{ Повертає порожній рядок, якщо шлях безпечний, інакше - проблему. }
 function SafePathProblem(const Raw, Label_: string): string;
 var
   Parts: TStringList;
@@ -26,7 +26,7 @@ begin
   if Raw = '' then
     Exit(Label_ + '/path is not a safe relative path: ''' + Raw + '''');
 
-  { Зворотний слеш і двокрапка — ознаки іншої платформи або диска. }
+  { Зворотний слеш і двокрапка - ознаки іншої платформи або диска. }
   for i := 1 to Length(Raw) do
     if (Raw[i] = '\') or (Raw[i] = ':') then
       Exit(Label_ + '/path is not a safe relative path: ''' + Raw + '''');

@@ -5,13 +5,14 @@
   оголошені ці процедури. Код виходу 1, якщо хоч одне посилання хибне. }
 program grammar_check;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils;
 
 const
   MaxBuffer = 1024 * 1024;
+  MaxQuestionMarkRun = 8;
 
 type
   TText = record
@@ -32,7 +33,7 @@ var
   DefCount: LongInt;
   Bad: LongInt;
 
-{ Шлях від кореня репозиторію або від tools/pascal — дивлячись, звідки
+{ Шлях від кореня репозиторію або від tools/pascal - дивлячись, звідки
   запустили. Makefile кличе чекер із tools/pascal, тому шлях мусить бути
   однаковий в обох випадках. }
 function ExistingPath(const Path: string): string;
@@ -103,7 +104,65 @@ begin
       Inc(Result);
 end;
 
-{ Посилання «`ParseX` (`kistochka_parser.pas:NNNN`)» у документі. }
+{ Довга серія '?' не є синтаксисом: це ознака, що кирилицю замінили
+  заповнювачами під час хибного перетворення кодування. }
+function HasQuestionMarkPlaceholder(const T: TText;
+  var MarkLine: LongInt): Boolean;
+var
+  I, RunStart, RunLength: LongInt;
+begin
+  Result := False;
+  MarkLine := 0;
+  RunStart := 0;
+  RunLength := 0;
+  for I := 0 to T.Len - 1 do
+  begin
+    if T.Data[I] = '?' then
+    begin
+      if RunLength = 0 then
+        RunStart := I;
+      Inc(RunLength);
+      if RunLength >= MaxQuestionMarkRun then
+      begin
+        MarkLine := LineAt(T, RunStart);
+        Result := True;
+        Exit;
+      end;
+    end
+    else
+      RunLength := 0;
+  end;
+end;
+
+{ Перевіряємо і поріг, і номер рядка на синтетичному фрагменті.
+  Для тимчасових байтів використовуємо буфер Parser до завантаження файлу. }
+procedure TestQuestionMarkGuard;
+var
+  I, MarkLine: LongInt;
+begin
+  Parser.Len := 9;
+  Parser.Data[0] := 'x';
+  Parser.Data[1] := #10;
+  for I := 2 to 8 do
+    Parser.Data[I] := '?';
+  if HasQuestionMarkPlaceholder(Parser, MarkLine) then
+  begin
+    WriteLn('FAIL: захист відхилив серію коротшу за поріг');
+    Halt(1);
+  end;
+
+  Parser.Len := 10;
+  for I := 2 to 9 do
+    Parser.Data[I] := '?';
+  if (not HasQuestionMarkPlaceholder(Parser, MarkLine)) or (MarkLine <> 2) then
+  begin
+    WriteLn('FAIL: захист не знайшов пошкоджений рядок');
+    Halt(1);
+  end;
+  Parser.Len := 0;
+end;
+
+{ Посилання "`ParseX` (`kistochka_parser.pas:NNNN`)" у документі. }
 procedure CollectRefs(const T: TText);
 var
   I, J: LongInt;
@@ -114,7 +173,7 @@ begin
   I := 0;
   while I < T.Len - 1 do
   begin
-    { ім'я в лапках: «`ParseX`» }
+    { ім'я в лапках: "`ParseX`" }
     if (At(T, I) = '`') and StartsAt(T, I + 1, 'Parse') then
     begin
       J := I + 1;
@@ -124,7 +183,7 @@ begin
         Name := Name + At(T, J);
         Inc(J);
       end;
-      { далі — «` (`kistochka_parser.pas:NNNN`)» }
+      { далі - "` (`kistochka_parser.pas:NNNN`)" }
       while (J < T.Len) and ((At(T, J) = '`') or (At(T, J) = ' ')) do
         Inc(J);
       if At(T, J) = '(' then
@@ -194,7 +253,7 @@ var
   K: LongInt;
 begin
   Result := -1;
-  { останнє оголошення — тіло процедури; попереднє може бути forward }
+  { останнє оголошення - тіло процедури; попереднє може бути forward }
   for K := 0 to DefCount - 1 do
     if Defs[K].Name = Name then
       Result := Defs[K].Line;
@@ -211,9 +270,16 @@ begin
 end;
 
 var
-  K, Real: LongInt;
+  K, Real, BadLine: LongInt;
 begin
   Load(ExistingPath('kistochka/GRAMMAR.md'), Grammar);
+  TestQuestionMarkGuard;
+  if HasQuestionMarkPlaceholder(Grammar, BadLine) then
+  begin
+    WriteLn('FAIL: GRAMMAR.md:', BadLine,
+      ' - серія з 8+ символів "?"; імовірне пошкодження кодування');
+    Halt(1);
+  end;
   Load(ExistingPath('kistochka/kistochka_parser.pas'), Parser);
   CollectRefs(Grammar);
   CollectDefs(Parser);
@@ -235,12 +301,12 @@ begin
     Real := DefLine(Refs[K].Name);
     if Real < 0 then
     begin
-      WriteLn('FAIL: ', Refs[K].Name, ' — у парсері такої процедури немає');
+      WriteLn('FAIL: ', Refs[K].Name, ' - у парсері такої процедури немає');
       Inc(Bad);
     end
     else if Real <> Refs[K].Line then
     begin
-      WriteLn('FAIL: ', Refs[K].Name, ' — документ каже :', Refs[K].Line,
+      WriteLn('FAIL: ', Refs[K].Name, ' - документ каже :', Refs[K].Line,
         ', а в коді :', Real);
       Inc(Bad);
     end;
@@ -249,7 +315,7 @@ begin
   for K := 0 to DefCount - 1 do
     if RefCountOf(Defs[K].Name) = 0 then
     begin
-      WriteLn('FAIL: ', Defs[K].Name, ' (:', Defs[K].Line, ') — немає в GRAMMAR.md');
+      WriteLn('FAIL: ', Defs[K].Name, ' (:', Defs[K].Line, ') - немає в GRAMMAR.md');
       Inc(Bad);
     end;
 

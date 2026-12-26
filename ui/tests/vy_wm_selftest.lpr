@@ -9,12 +9,15 @@
 
 program vy_wm_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
-  SysUtils, vy_region, vy_wm;
+  {$IFDEF UNIX}cwstring,{$ENDIF}
+  SysUtils, vy_region, vy_os, vy_wm, vy_wm_settings, vy_fm;
 
 var
+  DragFs: TMemFs;
+  DragFm: TCommander;
   Failures: Integer = 0;
   Checks: Integer = 0;
 
@@ -31,12 +34,32 @@ begin
 end;
 
 var
+  HwFakeLines: LongInt = 0;
+
+{ Підставне ядро для вікна "Залізо": стільки рядків, скільки скаже тест. }
+function HwFake(Index: LongInt; out Line: string): Boolean;
+begin
+  Result := Index < HwFakeLines;
+  if Result then
+    Line := 'рядок ' + IntToStr(Index);
+end;
+
+procedure HwPress(var Wm: TWm; Cmd: LongInt; var Damage: TRegion);
+begin
+  Wm.HwDlg.Result := Cmd;
+  WmHardwareTake(Wm, Damage);
+end;
+
+var
   Wm: TWm;
   Damage: TRegion;
   i, Added: LongInt;
   Ok: Boolean;
 
 begin
+  { Внутрішній текст - UTF-8 (літерали CP65001); локаль ранера дає CP_NONE. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   if (ParamCount = 0) or (ParamStr(1) <> '--selftest') then
   begin
     WriteLn('Використання: vy_wm_selftest --selftest');
@@ -45,9 +68,77 @@ begin
 
   WriteLn('== Порожній менеджер ==');
 
+  { Перетягування файла на другу панель Командера відкриває підтвердження. }
+  WmInit(Wm, 480, 270);
+  DragFs := TMemFs.Create;
+  DragFs.AddDir('/a');
+  DragFs.AddDir('/b');
+  DragFs.AddFile('/a/x.txt', 1);
+  DragFm := TCommander.Create(DragFs);
+  DragFm.GoTo_(0, '/a');
+  DragFm.GoTo_(1, '/b');
+  DragFm.Panel[0].Rows := 5;
+  Check('вікно Командера', WmAddCommander(Wm, 10, 20, 400, 200, DragFm, 'Файли', 0));
+  RgnClear(Damage);
+  { Вміст з x=11, y=30; другий рядок (x.txt після "..") з y=30+11+36. }
+  FmPointerDown(Wm, 20, 80, False, Damage);
+  Check('натиск вибирає рядок', (DragFm.Active = 0) and (DragFm.Panel[0].Cursor = 1));
+  FmPointerMove(Wm, 300, 150, Damage);
+  Check('законна ціль підсвічена', DragFm.HintPanel = 1);
+  FmPointerUp(Wm, 300, 150, Damage);
+  Check('відпускання питає підтвердження', (Wm.FmId <> 0) and (DragFm.Pend.Dst[0] = '/b/x.txt'));
+  Check('без підтвердження файл на місці', DragFs.Exists('/a/x.txt'));
+  Check('підсвітка знята', DragFm.HintPanel = -1);
   WmInit(Wm, 80, 30);
   Check('після ініціалізації вікон немає', Wm.Count = 0,
     Format('%d', [Wm.Count]));
+
+  WriteLn('== Вікно системних налаштувань ==');
+  WmInit(Wm, 480, 270);
+  Damage := nil;
+  WmSettingsOpen(Wm, Damage);
+  Check('вікно налаштувань відкривається', Wm.SetId <> 0);
+  Check('заголовок повідомлення відповідає режиму збірки',
+    Wm.SetDlg.Ctl[0].Text = WmSettingsTitleText, Wm.SetDlg.Ctl[0].Text);
+  Check('доступні всі сторінки налаштувань',
+    Wm.SetDlg.Ctl[1].ItemCount = 12,
+    Format('%d', [Wm.SetDlg.Ctl[1].ItemCount]));
+
+  WriteLn('== Вікно заліза ==');
+  WmInit(Wm, 480, 270);
+  Damage := nil;
+  OsSetHardwareHook(nil);
+  WmHardwareOpen(Wm, Damage);
+  Check('без ядра вікно відкривається й каже про це',
+    (Wm.HwId <> 0) and (Wm.HwDlg.Ctl[1].ItemCount = 1), Format('%d', [Wm.HwDlg.Ctl[1].ItemCount]));
+  HwPress(Wm, 2, Damage);
+  Check('Закрити прибирає вікно', (Wm.HwId = 0) and (Wm.Count = 0), Format('%d', [Wm.Count]));
+
+  HwFakeLines := 30;
+  OsSetHardwareHook(@HwFake);
+  Check('30 рядків це три сторінки', WmHardwarePages = 3, Format('%d', [WmHardwarePages]));
+  WmHardwareOpen(Wm, Damage);
+  Check('перша сторінка: 12 рядків з нульового',
+    (Wm.HwDlg.Ctl[1].ItemCount = 12) and (Wm.HwDlg.Ctl[1].Items[0] = 'рядок 0'),
+    Format('%d', [Wm.HwDlg.Ctl[1].ItemCount]));
+  HwPress(Wm, 7, Damage);
+  Check('Далі веде на другу', (Wm.HwPage = 1) and (Wm.HwDlg.Ctl[1].Items[0] = 'рядок 12') and
+    (Wm.Count = 1), Format('%d', [Wm.HwPage]));
+  HwPress(Wm, 7, Damage);
+  Check('третя сторінка: решта шість', Wm.HwDlg.Ctl[1].ItemCount = 6,
+    Format('%d', [Wm.HwDlg.Ctl[1].ItemCount]));
+  HwPress(Wm, 7, Damage);
+  Check('з останньої Далі вертає на першу', Wm.HwPage = 0, Format('%d', [Wm.HwPage]));
+  HwPress(Wm, 6, Damage);
+  Check('з першої Назад веде на останню', Wm.HwPage = 2, Format('%d', [Wm.HwPage]));
+  HwPress(Wm, 2, Damage);
+
+  WmSystemOpen(Wm, Damage);
+  Wm.SysDlg.Result := 5;
+  WmSystemTake(Wm, Damage);
+  Check('кнопка "Залізо" у вікні "Система" відкриває перелік з першої сторінки',
+    (Wm.HwId <> 0) and (Wm.HwPage = 0) and (Wm.SysId <> 0), Format('%d', [Wm.HwId]));
+  OsSetHardwareHook(nil);
 
   WriteLn('== Додавання ==');
 
@@ -80,7 +171,7 @@ begin
 
   WmInit(Wm, 80, 30);
   Ok := WmAdd(Wm, -5, -5, 10, 5, 0, 'мінус');
-  Check('відʼємні координати не валять програму', True);
+  Check('від''ємні координати не валять програму', True);
   WriteLn('  (інфо) WmAdd(-5,-5,10,5) = ', Ok);
 
   WriteLn('== Повторна ініціалізація ==');
@@ -93,7 +184,7 @@ begin
 
   { Порожній Диспетчер завдань має пояснити, що вікон немає, а не
     показувати порожню рамку. Заглушка не є вікном: TaskCount = 0,
-    тож «Закрити вікно» на ній нічого не робить. }
+    тож "Закрити вікно" на ній нічого не робить. }
   WriteLn('== Порожній диспетчер завдань ==');
   WmTaskOpen(Wm, Damage);
   Check('вікон немає', Wm.TaskCount = 0, '');

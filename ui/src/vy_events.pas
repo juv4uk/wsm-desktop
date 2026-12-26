@@ -15,7 +15,7 @@
 }
 unit vy_events;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -30,7 +30,7 @@ const
   modShift = 1;
   modCtrl = 2;
   modAlt = 4;
-  modSuper = 8;   { клавіша «вишня», коли її тримають разом з іншою }
+  modSuper = 8;   { клавіша "вишня", коли її тримають разом з іншою }
 
   { Ідентифікатори клавіш: літери й цифри це їхні коди ASCII (малі літери). }
   kBackspace = 8;
@@ -44,7 +44,7 @@ const
   kDown = 259;
   kHome = 260; kEnd = 261; kPgUp = 262; kPgDn = 263; kDel = 264; kIns = 265;
   kF1 = 270;   { kF1..kF12 = 270..281 }
-  kSuper = 290;   { клавіша «вишня» (Super, Meta) }
+  kSuper = 290;   { клавіша "вишня" (Super, Meta) }
   kLayout = 291;  { Alt+Shift, натиснуті й відпущені без іншої клавіші: наступна розкладка }
   { Розділові знаки (розкладка US): 300..310 }
   kMinus = 300; kEqual = 301; kLBracket = 302; kRBracket = 303; kSemicolon = 304;
@@ -57,14 +57,15 @@ const
   cmMenu = 3;
   cmDock = 4;
   cmQuit = 5;
-  cmAttention = 6;   { вікно «Увага»: Ctrl+Alt+Del }
+  cmAttention = 6;   { вікно "Увага": Ctrl+Alt+Del }
   cmTaskMgr = 7;     { диспетчер завдань: Ctrl+Shift+Esc }
   cmFiles = 8;       { файловий менеджер Командер: Super+E }
-  cmScreen = 9;      { вікно «Екран»: полотно й масштаб, без клавіші }
-  cmSettings = 10;   { вікно «Налаштування»: сторінки екрана й клавіатури, без клавіші }
+  cmScreen = 9;      { вікно "Екран": полотно й масштаб, без клавіші }
+  cmSettings = 10;   { вікно "Налаштування": сторінки екрана й клавіатури, без клавіші }
   cmHomeView = 11;   { повернути стіл на початкове місце (ADR 0020), без клавіші }
-  cmDashboard = 12;  { вікно «Щиток»: зведений стан системи, без клавіші }
-  cmCount = 13;
+  cmDashboard = 12;  { вікно "Щиток": зведений стан системи, без клавіші }
+  cmActionSearch = 13;  { пошук дій: Ctrl+Shift+P, реєстр команд задає клавішу }
+  cmCount = 14;
 
   QueueCap = 256;
 
@@ -106,7 +107,7 @@ function KeyRepeats(Key: LongInt): Boolean;
 const
   RepRateStart = 8;
   RepScaleMs = 1000;
-  { Вибір людини (вікно «Клавіатура»): затримка до першого повтору й найбільший темп. }
+  { Вибір людини (вікно "Клавіатура"): затримка до першого повтору й найбільший темп. }
   RepDelayCount = 4;
   RepDelayTab: array[0..RepDelayCount - 1] of LongInt = (250, 400, 600, 800);
   RepRateCount = 3;
@@ -116,7 +117,7 @@ var
   RepRateMax: LongInt = 40;
   RepDelaySel: LongInt = 1;
   RepRateSel: LongInt = 1;
-{ Миша (вікно «Налаштування → Миша»): інтервал подвійного клацання й швидкість вказівника. }
+{ Миша (вікно "Налаштування -> Миша"): інтервал подвійного клацання й швидкість вказівника. }
 const
   DblCount = 4;
   DblTab: array[0..DblCount - 1] of LongInt = (300, 500, 700, 900);
@@ -128,6 +129,11 @@ var
   DblMs: LongInt = 500;
   DblSel: LongInt = 1;
   PtrSel: LongInt = 1;
+  { Режим миші у віртуальній машині: 0 вільна (точно за мишею хоста), 1 захоплена
+    (відносні рухи, тоді діє швидкість). PtrModeSettable ставить власне ядро, коли
+    є з чого вибирати. }
+  PtrCaptured: LongInt = 0;
+  PtrModeSettable: Boolean = False;
 function MouseApply(DblSelNew, PtrSelNew: LongInt): Boolean;
 
 type

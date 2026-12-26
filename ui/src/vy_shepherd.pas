@@ -8,11 +8,11 @@
   і читає
     (reply (version 0) (result ((<служба> <служба> ...))) (error #f) (messages (...)))
   Тут: мала підмножина S-виразів без залежностей, складання команди, розбір відповіді в перелік
-  служб і виклик сокета. Нічого, крім «status», не надсилається; дій над службами тут нема.
+  служб і виклик сокета. Нічого, крім "status", не надсилається; дій над службами тут нема.
 }
 unit vy_shepherd;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -63,19 +63,19 @@ function SxNextOf(const T: TSxTree; Node: LongInt): LongInt;
 { Дитина списку Node, що сама список із першим атомом Key; -1, якщо нема. }
 function SxFindList(const T: TSxTree; Node: LongInt; const Key: string): LongInt;
 
-{ Текст команди «status» для служби root. }
+{ Текст команди "status" для служби root. }
 function ShStatusCommand: string;
-{ Розбирає відповідь Shepherd на «status». Повертає '' або опис помилки. }
+{ Розбирає відповідь Shepherd на "status". Повертає '' або опис помилки. }
 function ShParseStatus(const Reply: string; out L: TShList): string;
 { Коротка назва стану (рядок списку обмежений 47 байтами): працює, зупинена, збій, виконана, стартує, зупинка. }
 function ShStateName(const S: TShService): string;
-{ Один рядок списку: «+ vyshnia: працює». }
+{ Один рядок списку: "+ vyshnia: працює". }
 function ShLine(const S: TShService): string;
 { Порядок показу: спершу збої, далі проміжні стани, зупинені, а за ними працюючі, за назвою. }
 procedure ShSort(var L: TShList);
 { Звертається до сокета Path, надсилає Cmd, читає відповідь до завершення виразу. }
 function ShQuery(const Path, Cmd: string; out Reply: string): string;
-{ Усе разом: запит «status» і розбір. }
+{ Усе разом: запит "status" і розбір. }
 function ShStatus(const Path: string; out L: TShList): string;
 
 implementation

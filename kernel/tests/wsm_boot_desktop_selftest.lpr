@@ -1,10 +1,10 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 Vyshnia authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 { Самотест wsm.boot_desktop: коди повернення при малюванні столу з BootInfo.
-  Кадровий буфер — масив у пам'яті, відеокарти не торкаємось. }
+  Кадровий буфер - масив у пам'яті, відеокарти не торкаємось. }
 program wsm_boot_desktop_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, wsm.gop_surface, wsm.bootinfo, wsm.boot_desktop;
@@ -62,30 +62,30 @@ begin
   Ink.Red := 0; Ink.Green := 0; Ink.Blue := 0;
   Paper.Red := 255; Paper.Green := 255; Paper.Blue := 255;
 
-  { 1. Немає BootInfo — код 1. }
-  Check(WsmDrawDesktopFromBootInfo(nil, Ink, Paper) = 1, 'nil BootInfo → 1');
+  { 1. Немає BootInfo - код 1. }
+  Check(WsmDrawDesktopFromBootInfo(nil, Ink, Paper) = 1, 'nil BootInfo -> 1');
 
-  { 2. BootInfo без кадрового буфера — код 1. }
+  { 2. BootInfo без кадрового буфера - код 1. }
   FillChar(Info, SizeOf(Info), 0);
-  Check(WsmDrawDesktopFromBootInfo(@Info[0], Ink, Paper) = 1, 'без кадрового буфера → 1');
+  Check(WsmDrawDesktopFromBootInfo(@Info[0], Ink, Paper) = 1, 'без кадрового буфера -> 1');
 
-  { 3. Правильний BootInfo — стіл намальовано, код 0, буфер не порожній. }
+  { 3. Правильний BootInfo - стіл намальовано, код 0, буфер не порожній. }
   BuildGood;
   FillChar(Fb, SizeOf(Fb), 0);
   R := WsmDrawDesktopFromBootInfo(@Info[0], Ink, Paper);
-  Check(R = 0, 'правильний BootInfo → 0');
+  Check(R = 0, 'правильний BootInfo -> 0');
   Check(Fb[0] <> 0, 'кадровий буфер заповнено');
 
   { 4. Закороткий буфер відсікає вже читання BootInfo, тож код 1, а не 2:
     WsmBootInfoReadFramebuffer перевіряє геометрію раніше за поверхню. }
   BuildGood;
   PutU64($28, 16);
-  Check(WsmDrawDesktopFromBootInfo(@Info[0], Ink, Paper) = 1, 'закороткий буфер → 1');
+  Check(WsmDrawDesktopFromBootInfo(@Info[0], Ink, Paper) = 1, 'закороткий буфер -> 1');
 
-  { 5. Невідомий формат пікселя теж відсікає читання BootInfo — код 1. }
+  { 5. Невідомий формат пікселя теж відсікає читання BootInfo - код 1. }
   BuildGood;
   PutByte($40, 9);
-  Check(WsmDrawDesktopFromBootInfo(@Info[0], Ink, Paper) = 1, 'чужий формат → 1');
+  Check(WsmDrawDesktopFromBootInfo(@Info[0], Ink, Paper) = 1, 'чужий формат -> 1');
 
   WriteLn('wsm.boot_desktop selftest: ', Failures, ' збоїв');
   if Failures = 0 then

@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
   Каркас програми (ADR 0035). Програма оголошує назву, дії та як себе намалювати;
-  вікно, стрічку меню, клавіші й вуса дає система. Той самий код працює у «Вишні»
+  вікно, стрічку меню, клавіші й вуса дає система. Той самий код працює у "Вишні"
   на хості й у власному ядрі: файлів, SysUtils і динамічної пам'яті тут нема.
 
   Два види програм. Нова (AppDefine) не має нічого свого, крім дій і малювання.
@@ -12,7 +12,7 @@
 }
 unit vy_app;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -47,11 +47,16 @@ type
   TAppDraw = procedure(var G: TCellGrid);
   { True, якщо програма взяла клавішу (набір тексту, стрілки). Дії з меню сюди не входять. }
   TAppKey = function(Key, Mods: LongInt): Boolean;
+  { Єдиний обробник команд для наявного системного вікна. }
+  TAppCommandProc = procedure(var Wm: TWm; App, Cmd: LongInt;
+    var Damage: TRegion);
 
 
 { Нова програма: її номер або -1, якщо місця нема чи назва порожня. }
 function AppDefine(const Name: string; Cols, Rows: LongInt; Draw: TAppDraw): LongInt;
 procedure AppOnKey(P: LongInt; OnKey: TAppKey);
+{ Прив'язує callback до AppAdopt. Він не визначає, чи команду спожито: це вирішує диспетчер після пошуку команди й перевірки Крони. }
+procedure AppOnCommand(P: LongInt; Handler: TAppCommandProc);
 { Дія програми. Menu це заголовок у стрічці, Shortcut '' або затверджена комбінація
   (docs/UI-SHORTCUTS.md). False і пояснення в AppError, якщо оголошення негодяще. }
 function AppAction(P: LongInt; const Id, Menu, Caption, Shortcut: string; Run: TAppProc): Boolean;
@@ -108,6 +113,9 @@ function AppKronaReadAction(Index: LongInt; out Action: TActionSpec): Boolean;
 { Перевіряє команду AppAdopt через той самий диспетчер Крони перед передачею
   до наявного системного обробника у vy_run. }
 function AppCommandDispatch(P, Cmd: LongInt): Boolean;
+{ True означає, що команду AppAdopt розпізнано й спожито. Відома вимкнена команда також споживається, але callback не викликається. }
+function AppDispatchCommand(var Wm: TWm; P, Cmd: LongInt;
+  var Damage: TRegion): Boolean;
 { Дає зареєстрованій дії заголовок меню. Для власної дії програми потрібен Run;
   зовнішню дію виконує власник джерела Крони, тому Run для неї має бути nil.
   Повертає False і пояснення в AppError, якщо дія непридатна чи вже прив'язана. }
@@ -119,7 +127,7 @@ procedure AppBuildMenu(var Wm: TWm; P: LongInt);
 
   Включає AppDefine і AppAdopt. Повертає лише прив'язані до меню дії:
   незавершені декларації зовнішніх реєстраторів не є командами UI.
-  Порядок — за оцінкою; при рівних оцінках порядок слотів програм
+  Порядок - за оцінкою; при рівних оцінках порядок слотів програм
   і реєстру зберігається, тож результат стабільний між запусками. }
 function AppSearchActions(const Query: ShortString): TAppSearchResult;
 { Безпечне читання знайденої дії для UI: назва програми, специфікація й команда.
@@ -140,6 +148,9 @@ function AppKeyEvent(var Wm: TWm; Key, Mods: LongInt; var Damage: TRegion): Bool
   (docs/UI-SHORTCUTS.md). Шукає в реєстрах усіх програм дію групи 'system'
   з такою клавішею; повертає номер програми або -1. }
 function AppSystemShortcut(Key, Mods: LongInt; out ActionIndex: LongInt): LongInt;
+{ Єдина точка виконання системного сполучення з будь-якого вікна. }
+function AppHandleSystemShortcut(var Wm: TWm; Key, Mods: LongInt;
+  var Damage: TRegion): Boolean;
 { Права кнопка в активному вікні програми: вуса з її доступними діями. }
 function AppContextMenu(var Wm: TWm; X, Y: LongInt; var Damage: TRegion): Boolean;
 { Виконує команди програм каркасу з черги віконного менеджера. }
@@ -148,13 +159,14 @@ procedure AppDispatch(var Wm: TWm; var Damage: TRegion);
 implementation
 
 uses
-  vy_frame, vy_events, vy_cmd, vy_star, vy_actions_system, vy_actions_power_menu;
+  vy_frame, vy_events, vy_cmd, vy_star, vy_actions_system, vy_actions_power_menu,
+  vy_utf8;
 
 type
   TProgram = record
     Declared: Boolean;
     Kind: LongInt;
-    Name: string[31];
+    Name: string;
     Cmd: array[0..AppActionMax - 1] of LongInt;
     Separated: array[0..AppActionMax - 1] of Boolean;
     PendingSeparator: Boolean;
@@ -162,6 +174,7 @@ type
     Whiskers: LongInt;
     Draw: TAppDraw;
     OnKey: TAppKey;
+    OnCommand: TAppCommandProc;
     Grid: TCellGrid;
     Source: TActionSource;
     Sources: array[0..AppSourceMax - 1] of TActionSource;
@@ -271,8 +284,8 @@ var
 begin
   Result := -1;
   ActionIndex := -1;
-  for P := AppFirstUser to AppFirstUser + Count - 1 do
-    if ProgramActionShortcut(P, Key, Mods, True, I) then
+  for P := 0 to AppMax - 1 do
+    if Valid(P) and ProgramActionShortcut(P, Key, Mods, True, I) then
     begin
       ActionIndex := I;
       Exit(P);
@@ -410,7 +423,7 @@ begin
 end;
 
 { Кількість пунктів після реєстрації нової дії, включно з рисками.
-  «Файл» резервує риску й «Закрити вікно»; «Вікно» зарезервоване повністю. }
+  "Файл" резервує риску й "Закрити вікно"; "Вікно" зарезервоване повністю. }
 function MenuItemsAfterAppend(P: LongInt; const Menu: string): LongInt;
 var
   I, Seen: LongInt;
@@ -451,6 +464,7 @@ begin
   Programs[P].Name := Name;
   Programs[P].Draw := nil;
   Programs[P].OnKey := nil;
+  Programs[P].OnCommand := nil;
   Programs[P].PendingSeparator := False;
   Programs[P].Whiskers := 0;
   Programs[P].ActionCount := 0;
@@ -474,13 +488,31 @@ begin
   Result := True;
 end;
 
+{ Скільки ЛІТЕР у рядку UTF-8 (байтів у ньому буває вдвічі більше). }
+function Utf8CharCount(const S: string): LongInt;
+var
+  P: LongInt;
+begin
+  Result := 0;
+  P := 1;
+  while P <= Length(S) do
+  begin
+    NextUtf8CodePoint(RawByteString(S), P);
+    Inc(Result);
+  end;
+end;
+
 function AppAdopt(const Name: string; AppId, Kind: LongInt): LongInt;
 begin
   LastError := '';
-  if (Name = '') or (Length(Name) > 31) or (AppId < 0) or
+  { Межа - 31 ЛІТЕРА, а не 31 байт: у UTF-8 кирилична літера займає два
+    байти, і байтова межа вполовинила б довжину назви («Панель
+    налаштувань» - 18 літер, 35 байтів, і раніше її відкидало). Поле Name
+    тому більше не ShortString[31]: інакше воно мовчки різало б назву. }
+  if (Name = '') or (Utf8CharCount(Name) > 31) or (AppId < 0) or
      (AppId >= AppFirstUser) or Valid(AppId) then
   begin
-    LastError := 'потрібна назва до 31 байта й вільний системний номер';
+    LastError := 'потрібна назва до 31 літери й вільний системний номер';
     Exit(-1);
   end;
   if not Init(AppId, Kind, Name) then
@@ -515,6 +547,12 @@ begin
     Programs[P].OnKey := OnKey;
 end;
 
+procedure AppOnCommand(P: LongInt; Handler: TAppCommandProc);
+begin
+  if Valid(P) and not AppOwns(P) then
+    Programs[P].OnCommand := Handler;
+end;
+
 { Спільне оголошення; Cmd < 0 означає власний обробник Run. }
 function Declare(P: LongInt; const Id, Menu, Caption, Shortcut: string; Run: TAppProc;
   Cmd: LongInt): Boolean;
@@ -535,9 +573,9 @@ begin
     LastError := 'ідентифікатор дії перевищує 63 байти'
   else if (Menu <> 'Файл') and (not HasMenuTitle(P, Menu)) and
           (MenuTitleCount(P) >= MenuTitles - 2) then
-    LastError := 'забагато заголовків меню: максимум 8, крім «Файл» і «Вікно»'
+    LastError := 'забагато заголовків меню: максимум 8, крім "Файл" і "Вікно"'
   else if MenuItemsAfterAppend(P, Menu) > MenuItemMax then
-    LastError := 'меню «' + Menu + '» заповнене: максимум 16 пунктів з розділювачами'
+    LastError := 'меню "' + Menu + '" заповнене: максимум 16 пунктів з розділювачами'
   else if Programs[P].ActionCount >= AppActionMax then
     LastError := 'забагато дій в одній програмі';
   if LastError <> '' then
@@ -832,9 +870,9 @@ var
 begin
   Result := False;
   LastError := '';
-  if (not AppOwns(P)) or (Menu = '') or (Menu = 'Вікно') then
+  if (not Valid(P)) or (Menu = '') or (Menu = 'Вікно') then
   begin
-    LastError := 'прив’язці потрібні програма й власний заголовок меню';
+    LastError := 'прив''язці потрібне зареєстроване вікно й власний заголовок меню';
     Exit;
   end;
   if Length(Menu) > 31 then
@@ -870,18 +908,18 @@ begin
     тому зайняте місце видно по заголовку меню. }
   if Programs[P].Menu[I] <> '' then
   begin
-    LastError := 'дію вже прив’язано до меню: ' + Id;
+    LastError := 'дію вже прив''язано до меню: ' + Id;
     Exit;
   end;
   if (Menu <> 'Файл') and (not HasMenuTitle(P, Menu)) and
      (MenuTitleCount(P) >= MenuTitles - 2) then
   begin
-    LastError := 'забагато заголовків меню: максимум 8, крім «Файл» і «Вікно»';
+    LastError := 'забагато заголовків меню: максимум 8, крім "Файл" і "Вікно"';
     Exit;
   end;
   if MenuItemsAfterAppend(P, Menu) > MenuItemMax then
   begin
-    LastError := 'меню «' + Menu + '» заповнене: максимум 16 пунктів з розділювачами';
+    LastError := 'меню "' + Menu + '" заповнене: максимум 16 пунктів з розділювачами';
     Exit;
   end;
   Programs[P].Run[I] := Run;
@@ -893,12 +931,12 @@ begin
   Result := True;
 end;
 
-{ Стрічка: «Файл», далі заголовки програми в порядку оголошення, останнім «Вікно». }
+{ Стрічка: "Файл", далі заголовки програми в порядку оголошення, останнім "Вікно". }
 procedure AppBuildMenu(var Wm: TWm; P: LongInt);
 var
   Titles: array[0..MenuTitles - 1] of string[31];
   Action: TActionSpec;
-  N, I, M, App, Cmd, ShutdownIndex, RebootIndex: LongInt;
+  N, I, M, S, App, Cmd, ShutdownIndex, RebootIndex: LongInt;
   Hint: string;
   Capability: TPowerCapability;
   PowerError: TActionError;
@@ -958,15 +996,24 @@ begin
       LastError := 'системне меню: ' + PowerError;
   end;
 
-  if Wm.Apps[App].MenuCount[0] > 0 then
-    WmAppAddItem(Wm, App, 0, '-', '', MiSeparator);
-  WmAppAddItem(Wm, App, 0, 'Закрити вікно', 'Alt+F4', cmClose);
-  WmAppSetMenuName(Wm, App, N, 'Вікно');
-  WmAppAddItem(Wm, App, N, 'Розгорнути', 'Super+Up', cmZoom);
-  WmAppAddItem(Wm, App, N, 'Наступне вікно', 'Alt+Tab', cmNextWindow);
-  WmAppAddItem(Wm, App, N, '-', '', MiSeparator);
-  WmAppAddItem(Wm, App, N, 'Увага...', 'Ctrl+Alt+Del', cmAttention);
-  WmAppAddItem(Wm, App, N, 'Стіл на місце', '', cmHomeView);
+  { Стандартні пункти стрічки беруться з однієї таблиці vy_cmd (#1699):
+    підпис, підказка й команда - з того самого запису, що дає клавіші реєстру
+    та проєкцію в модель дій. Другої копії цих рядків тут немає. }
+  for I := 0 to StandardRibbonCount(StdRibbonFile) - 1 do
+  begin
+    S := StandardRibbonItem(StdRibbonFile, I);
+    if StandardAt(S).SeparatorBefore and (Wm.Apps[App].MenuCount[0] > 0) then
+      WmAppAddItem(Wm, App, 0, '-', '', MiSeparator);
+    WmAppAddItem(Wm, App, 0, StandardCaption(S), StandardHintText(S), StandardActionCode(S));
+  end;
+  WmAppSetMenuName(Wm, App, N, StdRibbonWindow);
+  for I := 0 to StandardRibbonCount(StdRibbonWindow) - 1 do
+  begin
+    S := StandardRibbonItem(StdRibbonWindow, I);
+    if StandardAt(S).SeparatorBefore then
+      WmAppAddItem(Wm, App, N, '-', '', MiSeparator);
+    WmAppAddItem(Wm, App, N, StandardCaption(S), StandardHintText(S), StandardActionCode(S));
+  end;
   Programs[P].Changed := False;
 end;
 
@@ -1022,30 +1069,44 @@ begin
   if (not Valid(P)) or (I < 0) or (I >= Programs[P].ActionCount) or
      not AppActionAt(P, I, Action) then
     Exit;
+  if (not AppOwns(P)) and Assigned(Programs[P].OnCommand) then
+    if AppDispatchCommand(Wm, P, Programs[P].Cmd[I], Damage) then
+      Exit;
   if Krona.Dispatch(Action.Source, Action.Identifier, acWindow,
     GlobalIndex) <> adrExecuted then
     Exit;
-  { Обробник викликається лише після перевірки власника, контексту й стану Кроною. }
+  { Жоден локальний або системний обробник не обходить перевірку Крони. }
   if Assigned(Programs[P].Run[I]) then
-    Programs[P].Run[I]();
-  Refresh(Wm, P, Damage);
+    Programs[P].Run[I]()
+  else if not AppOwns(P) then
+    WmPostAppCmd(Wm, P, Programs[P].Cmd[I]);
+  if AppOwns(P) then
+    Refresh(Wm, P, Damage);
+end;
+
+function AppHandleSystemShortcut(var Wm: TWm; Key, Mods: LongInt;
+  var Damage: TRegion): Boolean;
+var
+  App, ActionIndex: LongInt;
+begin
+  Result := False;
+  App := AppSystemShortcut(Key, Mods, ActionIndex);
+  if (App < 0) or (ActionIndex < 0) then
+    Exit;
+  { Знайдене системне скорочення поглинає клавішу навіть тоді,
+    коли Крона відхилила вимкнену дію: клавіша не йде до іншого вікна. }
+  RunAction(Wm, App, ActionIndex, Damage);
+  Result := True;
 end;
 
 function AppKeyEvent(var Wm: TWm; Key, Mods: LongInt; var Damage: TRegion): Boolean;
 var
-  P, I, G: LongInt;
+  P, I: LongInt;
 begin
   Result := False;
   P := ActiveApp(Wm);
   if not AppOwns(P) then
     Exit;
-  { Спершу системне сполучення: воно має перевагу над сполученням програми. }
-  G := AppSystemShortcut(Key, Mods, I);
-  if (G >= 0) and (I >= 0) then
-  begin
-    RunAction(Wm, G, I, Damage);
-    Exit(True);
-  end;
   if ProgramActionShortcut(P, Key, Mods, False, I) then
   begin
     RunAction(Wm, P, I, Damage);
@@ -1116,6 +1177,30 @@ begin
         Exit;
       Result := Krona.Dispatch(Action.Source, Action.Identifier,
         acWindow, GlobalIndex) = adrExecuted;
+      Exit;
+    end;
+end;
+
+function AppDispatchCommand(var Wm: TWm; P, Cmd: LongInt;
+  var Damage: TRegion): Boolean;
+var
+  I, GlobalIndex: LongInt;
+  Action: TActionSpec;
+begin
+  Result := False;
+  if not Valid(P) or AppOwns(P) or not Assigned(Programs[P].OnCommand) then
+    Exit;
+  for I := 0 to Programs[P].ActionCount - 1 do
+    if Programs[P].Cmd[I] = Cmd then
+    begin
+      { Розпізнану команду споживаємо навіть тоді, коли Крона відхиляє її стан. }
+      Result := True;
+      if not AppActionAt(P, I, Action) then
+        Exit;
+      if Krona.Dispatch(Action.Source, Action.Identifier, acWindow,
+        GlobalIndex) <> adrExecuted then
+        Exit;
+      Programs[P].OnCommand(Wm, P, Cmd, Damage);
       Exit;
     end;
 end;

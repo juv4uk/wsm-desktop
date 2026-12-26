@@ -5,7 +5,7 @@
 }
 unit vy_replay;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 

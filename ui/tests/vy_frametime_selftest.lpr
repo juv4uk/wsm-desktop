@@ -1,12 +1,13 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 { Самотест vy_frametime: межі бюджету, обгортання кільця, порожній стан.
-  Модуль не змінюється — лише перевіряється. }
+  Модуль не змінюється - лише перевіряється. }
 program vy_frametime_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
+  {$IFDEF UNIX}cwstring,{$ENDIF}
   SysUtils, vy_frametime;
 
 var
@@ -24,6 +25,9 @@ end;
 var
   I: LongInt;
 begin
+  { Внутрішній текст - UTF-8 (літерали CP65001); локаль ранера дає CP_NONE. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   Failures := 0;
 
   { 1. Порожній стан після скидання. }
@@ -35,13 +39,13 @@ begin
   Check(FtMax = 0, 'максимум на порожньому кільці нульовий');
   Check(FtOver = 0, 'перевищень на порожньому кільці немає');
 
-  { 2. Рівно бюджет — це ще не перевищення. }
+  { 2. Рівно бюджет - це ще не перевищення. }
   FtReset;
   FtRecord(FtBudgetUs);
   Check(FtOver = 0, 'рівно бюджет не є перевищенням');
   Check(FtLast = FtBudgetUs, 'останній кадр дорівнює записаному');
 
-  { 3. На одну мікросекунду більше — перевищення. }
+  { 3. На одну мікросекунду більше - перевищення. }
   FtReset;
   FtRecord(FtBudgetUs + 1);
   Check(FtOver = 1, 'бюджет+1 є перевищенням');
@@ -59,7 +63,7 @@ begin
     FtRecord(I);
   Check(FtCount = FtRing, 'кільце тримає рівно FtRing кадрів');
   Check(FtTotal = FtRing + 10, 'загальний лічильник рахує всі кадри');
-  Check(FtLast = FtRing + 10, 'останній кадр — останній записаний');
+  Check(FtLast = FtRing + 10, 'останній кадр - останній записаний');
 
   { 6. Нульовий кадр не ламає максимум. }
   FtReset;

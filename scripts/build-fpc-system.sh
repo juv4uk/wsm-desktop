@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# Байти, а не локаль: збіги рахуються однаково на будь-якій машині.
+LC_ALL=C; export LC_ALL
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
 # Build the active WSM layers without Guix: Pascal tools, host UI and UEFI kernel.
 #
@@ -64,7 +66,8 @@ make -C "$ROOT/ui" clean all \
 # Freestanding UEFI kernel and FAT image. Image assembly uses ordinary POSIX
 # binutils/filesystem tools; it does not invoke Guix or a second compiler.
 echo "FPC-SYSTEM 3/3: embedded UEFI kernel"
-FPC_COMPILER="$EMBEDDED_COMPILER" FPC_RTL="$EMBEDDED_RTL" \
+FPC_HOST_COMPILER="$(command -v "$FPC_BIN")" \
+  FPC_COMPILER="$EMBEDDED_COMPILER" FPC_RTL="$EMBEDDED_RTL" \
   bash "$ROOT/kernel/build-uefi-image.sh" "$OUT/kernel"
 [[ -s "$OUT/kernel/wsm-k0-uefi.img" ]] || fail "UEFI image was not built"
 

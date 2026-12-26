@@ -1,8 +1,8 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { Зсув після побітового and: (Bus and $FF) shl 16, як у wsm.pci. Лівий
-  операнд — вузол and без власного TypeId, тож Кісточка бере розрядність
+  операнд - вузол and без власного TypeId, тож Кісточка бере розрядність
   і знаковість із класу виразу, як FPC бере їх із типу операнда. }
-{$mode objfpc}{$H-}
+{$mode fpc}{$CODEPAGE UTF8}{$H-}
 program kernel_shift_after_and;
 var
   Bus, Dev, Address, Low, High: LongWord;

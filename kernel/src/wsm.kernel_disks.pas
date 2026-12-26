@@ -1,6 +1,6 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  K6: міст між реєстром дисків ядра (wsm_disk_list) і шаром ОС, з якого читає вікно «Диски».
+  K6: міст між реєстром дисків ядра (wsm_disk_list) і шаром ОС, з якого читає вікно ~Диски~.
 
   Хуки ставляться один раз на початку ядра. Реєстр наповнюють драйвери лише тоді, коли самі
   довели читання у віртуальній машині: на фізичній машині в режимі огляду реєстр порожній,
@@ -10,7 +10,7 @@
 }
 unit wsm.kernel_disks;
 
-{$mode objfpc}{$H+}{$J-}
+{$mode objfpc}{$H+}{$J-}{$CODEPAGE UTF8}
 
 interface
 
@@ -25,7 +25,8 @@ uses
   wsm_disk_list,
   vy_os,
   vy_os_types,
-  vy_disk_view;
+  vy_disk_view,
+  vy_faily_view;
 
 function OsInfo(Index: LongInt; out Name: string; out Sectors: QWord): Boolean;
 var
@@ -83,6 +84,33 @@ begin
       SayRow(Disk, DiskViewSectorNumber, Row);
 end;
 
+{ Що покаже вікно ~Диски~ в режимі файлів: томи FAT і корінь першого з них. }
+procedure SayFiles;
+var
+  Line: AnsiString;
+  Row, Pass: LongInt;
+begin
+  FailyReset;
+  for Pass := 0 to 1 do
+  begin
+    for Row := 0 to FailyRows - 1 do
+    begin
+      Line := FailyLine(Row);
+      if Line = '' then
+        Continue;
+      Say('WSM-K6 FILESWIN row=');
+      SayDec(Row);
+      Say(' text=');
+      Say(PAnsiChar(Line));
+      Say(#10);
+    end;
+    if not FailyCanOpen then
+      Break;
+    FailyOpen;
+  end;
+  FailyReset;
+end;
+
 procedure WsmKernelDisksReport;
 var
   N, I: LongInt;
@@ -112,7 +140,7 @@ begin
     Say(#10);
     { Сектор 0; потім перехід на сектор за межами диска, що має дати помилку у вікні, а не байти. }
     SayView(I);
-    { Сектор 1: на завантажувальному образі це GPT-заголовок «EFI PART», тобто реальні ненульові дані. }
+    { Сектор 1: на завантажувальному образі це GPT-заголовок ~EFI PART~, тобто реальні ненульові дані. }
     if Sectors > 1 then
     begin
       DiskViewMoveSector(1);
@@ -122,6 +150,7 @@ begin
     SayRow(I, Sectors, 3);
     DiskViewNextDisk;
   end;
+  SayFiles;
 end;
 
 end.

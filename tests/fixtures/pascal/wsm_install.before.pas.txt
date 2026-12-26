@@ -101,11 +101,11 @@ begin
       P.Parameters.Add(Args[I]);
     { Без poWaitOnExit: читаємо вивід ПОКИ процес працює. Інакше
       дочірній процес, що виведе більше за буфер каналу (~64 КБ),
-      заблокується на записі, а ми — на очікуванні його завершення.
+      заблокується на записі, а ми - на очікуванні його завершення.
       Інсталятор завис би без винятку й без коду виходу. }
     P.Options := [poUsePipes, poStderrToOutPut];
     { Без цієї перевірки відсутній сусідній інструмент давав
-      необроблений EProcess і код виходу 0 — тобто виглядав як успіх. }
+      необроблений EProcess і код виходу 0 - тобто виглядав як успіх. }
     if not FileExists(P.Executable) then
     begin
       Output := 'wsm-install: не знайдено інструмент ' + P.Executable;
@@ -219,7 +219,7 @@ begin
     WriteLn(StdErr, 'usage: wsm-install --report FILE [--mount-point DIR] ',
                     '[--system-file FILE] [--disk DEV --size BYTES ',
                     '--firmware uefi|bios --ack DEV]');
-    WriteLn(StdErr, 'wsm-install: --report обовʼязковий');
+    WriteLn(StdErr, 'wsm-install: --report обов'язковий');
     Halt(ExitUsage);
   end;
 
@@ -238,7 +238,7 @@ begin
   end;
 
   { --disk задано, але порожнім: раніше крок розмітки просто не додавався,
-    Overall лишався ok, і програма виходила з кодом 0 — хоча оператор
+    Overall лишався ok, і програма виходила з кодом 0 - хоча оператор
     просив розмітку. }
   if DiskGiven and (DiskPath = '') then
   begin
@@ -253,9 +253,9 @@ begin
      '--report', ReportPath], Output);
   Record_('preflight', PreflightCode, Output);
 
-  { Будь-який ненульовий код preflight означає «ставити не можна».
+  { Будь-який ненульовий код preflight означає "ставити не можна".
     Раніше зупиняли лише 1 і 6, а код 2 (usage), 3 (немає інструмента)
-    чи 7 (помилка інструмента) проходили далі — і програма спокійно
+    чи 7 (помилка інструмента) проходили далі - і програма спокійно
     доходила до розмітки на машині, куди ставити не можна. }
   if PreflightCode <> 0 then
   begin

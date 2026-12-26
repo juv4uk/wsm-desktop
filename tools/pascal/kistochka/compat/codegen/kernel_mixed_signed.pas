@@ -5,7 +5,7 @@ program kernel_mixed_signed;
   результат: QWord(10) + LongInt(-1) = 9, а не 2^64-1. Саме так
   ядро рахує зсуви й лічильники (wsm.memmap). }
 
-{$mode objfpc}{$H-}{$J-}
+{$mode fpc}{$CODEPAGE UTF8}{$H-}{$J-}
 
 var
   Q: QWord;

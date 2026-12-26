@@ -1,19 +1,20 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 { Самотест InstallerShellSelectedDiskIndex: який диск інсталятор
   вважає обраним.
 
   Це та функція, після якої складається план запису. Якщо вона
   поверне індекс, якого немає в списку дисків, наступний крок упаде
-  або — гірше — візьме чужий диск. Тому перевіряємо саме межі.
+  або - гірше - візьме чужий диск. Тому перевіряємо саме межі.
 
   Запуск: vy_install_shell_selftest --selftest }
 
 program vy_install_shell_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
+  {$IFDEF UNIX}cwstring,{$ENDIF}
   SysUtils, vy_region, vy_wm, vy_install, vy_install_hw, vy_install_shell,
   vy_install_app, vy_install_dlg, vy_app, vy_ctrl;
 
@@ -125,10 +126,10 @@ begin
   InstallerAppOpen(Wm, Damage);
 
   Check('AppAdopt реєструє Інсталятор як системну програму',
-    AppDeclared(AppInstaller) and (AppTitle(AppInstaller) = 'WSM — Інсталятор'));
+    AppDeclared(AppInstaller) and (AppTitle(AppInstaller) = 'WSM - Інсталятор'));
   Check('глобальний заголовок меню походить зі спільної моделі',
     Wm.Apps[AppInstaller].MenuName[1] = 'Інсталятор');
-  Check('п’ять дій оголошено через AppCommand',
+  Check('п''ять дій оголошено через AppCommand',
     Wm.Apps[AppInstaller].MenuCount[1] = InstallerCommandCount);
   Check('Назад і Далі видимі, але вимкнені без апаратного звіту',
     (InstallerMenuCommand(Wm, 'Назад') = MiDisabled) and
@@ -155,6 +156,9 @@ var
   I: Integer;
 
 begin
+  { Внутрішній текст - UTF-8 (літерали CP65001); локаль ранера дає CP_NONE. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   WantSelftest := False;
   for I := 1 to ParamCount do
     if ParamStr(I) = '--selftest' then

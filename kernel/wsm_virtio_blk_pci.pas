@@ -17,7 +17,7 @@
   Походження ідеї послідовності: juv4uk/wsm-os-lisp @ f5b78005d448d91bb3f1e3688e49cd47bc49ea88,
   src/runtime.s (M2 #82). Код тут новий на FPC, не перенесений.
 }
-{$mode objfpc}{$H+}{$Q-}{$R-}
+{$mode objfpc}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
 unit wsm_virtio_blk_pci;
 
 interface
@@ -43,6 +43,7 @@ const
   WSM_VCC_DRIVER_FEATURE=$0C;
   WSM_VCC_NUM_QUEUES=$12;
   WSM_VCC_DEVICE_STATUS=$14;
+  WSM_VCC_CONFIG_GENERATION=$15;
   WSM_VCC_QUEUE_SELECT=$16;
   WSM_VCC_QUEUE_SIZE=$18;
   WSM_VCC_QUEUE_ENABLE=$1C;
@@ -81,7 +82,8 @@ type
     vbpPciRead,vbpPciWrite,vbpPciNotEnabled,vbpMmio,vbpResetTimeout,
     vbpFeaturesRejected,vbpQueueMissing,vbpQueueTooSmall,vbpQueueSizeRefused,
     vbpNotifyOffset,vbpQueueEnableRefused,vbpDriverOkRefused,vbpNeedsReset,
-    vbpNotifyWrite,vbpBadQueue,vbpUnsupportedDevice);
+    vbpNotifyWrite,vbpBadQueue,vbpUnsupportedDevice,
+    vbpMissingDeviceConfig,vbpDeviceConfigRead,vbpConfigUnstable);
 
   TVirtioBlkPci=record
     Env:TVirtioBlkPciEnv;
@@ -89,6 +91,7 @@ type
     DeviceFeatures:QWord;
     DriverFeatures:QWord;
     NotifyAddress:QWord;
+    CapacitySectors:QWord;
     NotifyReady:Boolean;
     PciEnabled:Boolean;
     Status:LongWord;          { остання записана device_status }
@@ -151,6 +154,9 @@ begin
      (Transport.CommonCfg.Physical=0) or (Transport.NotifyCfg.Physical=0) or
      (Transport.NotifyCfg.Length<2) then
   begin Error:=vbpBadTransport; Drv.LastError:=Error; Exit; end;
+  if (Transport.DeviceCfg.Physical=0) or
+     (Transport.DeviceCfg.Length<WSM_PCI_DEVICE_CFG_MIN) then
+  begin Error:=vbpMissingDeviceConfig; Drv.LastError:=Error; Exit; end;
   if not Env.PciRead32(Env.Context,Transport.Bdf,WSM_PCI_COMMAND_OFFSET,Raw) then
   begin Error:=vbpPciRead; Drv.LastError:=Error; Exit; end;
   { Верхня половина слова це статус із write-1-to-clear: пишемо там нулі. }
@@ -185,11 +191,46 @@ begin
     Wr(D,WSM_VCC_DRIVER_FEATURE,4,LongWord(F shr 32));
 end;
 
-function Negotiate(Context:Pointer; out Version1,ReadOnly,
-  FlushSupported:Boolean):Boolean;
-var D:PVirtioBlkPci; Status,Back,I:LongWord; Accept:QWord;
+function ReadDeviceConfigDword(var D:TVirtioBlkPci; Offset:LongWord;
+  out Value:LongWord):Boolean;
 begin
-  Version1:=False; ReadOnly:=False; FlushSupported:=False; Result:=False;
+  Value:=0;
+  if Offset>D.Transport.DeviceCfg.Length then Exit(False);
+  if D.Transport.DeviceCfg.Length-Offset<4 then Exit(False);
+  if D.Transport.DeviceCfg.Physical>High(QWord)-QWord(Offset) then Exit(False);
+  Result:=D.Env.MmioRead(D.Env.Context,
+    D.Transport.DeviceCfg.Physical+Offset,4,Value);
+end;
+
+function ReadCapacity(var D:TVirtioBlkPci; out Capacity:QWord;
+  out Error:TVirtioBlkPciError):Boolean;
+var BeforeGen,AfterGen,LowPart,HighPart,I:LongWord;
+begin
+  Capacity:=0; Error:=vbpDeviceConfigRead; Result:=False;
+  I:=0;
+  while I<8 do
+  begin
+    if not Rd(D,WSM_VCC_CONFIG_GENERATION,1,BeforeGen) then Exit;
+    if not ReadDeviceConfigDword(D,0,LowPart) then Exit;
+    if not ReadDeviceConfigDword(D,4,HighPart) then Exit;
+    if not Rd(D,WSM_VCC_CONFIG_GENERATION,1,AfterGen) then Exit;
+    if BeforeGen=AfterGen then
+    begin
+      Capacity:=QWord(LowPart) or (QWord(HighPart) shl 32);
+      Error:=vbpNone; Result:=True; Exit;
+    end;
+    Inc(I);
+  end;
+  Error:=vbpConfigUnstable;
+end;
+
+function Negotiate(Context:Pointer; out Version1,ReadOnly,
+  FlushSupported:Boolean; out CapacitySectors:QWord):Boolean;
+var D:PVirtioBlkPci; Status,Back,I:LongWord; Accept:QWord;
+  CapacityError:TVirtioBlkPciError;
+begin
+  Version1:=False; ReadOnly:=False; FlushSupported:=False;
+  CapacitySectors:=0; Result:=False;
   if Context=nil then Exit;
   D:=PVirtioBlkPci(Context);
   if not D^.PciEnabled then begin Bad(D^,vbpPciNotEnabled); Exit; end;
@@ -232,6 +273,9 @@ begin
     Wr(D^,WSM_VCC_DEVICE_STATUS,1,Status or WSM_VIRTIO_STATUS_FAILED);
     Bad(D^,vbpFeaturesRejected); Exit;
   end;
+  if not ReadCapacity(D^,D^.CapacitySectors,CapacityError) then
+  begin Bad(D^,CapacityError); Exit; end;
+  CapacitySectors:=D^.CapacitySectors;
   D^.LastError:=vbpNone; Result:=True;
 end;
 
@@ -272,7 +316,7 @@ begin
   if not Wr(D^,WSM_VCC_QUEUE_ENABLE,2,1) then begin Bad(D^,vbpMmio); Exit; end;
   if not Rd(D^,WSM_VCC_QUEUE_ENABLE,2,V) then begin Bad(D^,vbpMmio); Exit; end;
   if V<>1 then begin Bad(D^,vbpQueueEnableRefused); Exit; end;
-  { п.8: DRIVER_OK, після чого пристрій «живий». }
+  { п.8: DRIVER_OK, після чого пристрій ~живий~. }
   if not Rd(D^,WSM_VCC_DEVICE_STATUS,1,V) then begin Bad(D^,vbpMmio); Exit; end;
   V:=V or WSM_VIRTIO_STATUS_DRIVER_OK;
   if not Wr(D^,WSM_VCC_DEVICE_STATUS,1,V) then begin Bad(D^,vbpMmio); Exit; end;

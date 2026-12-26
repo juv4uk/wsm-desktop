@@ -6,7 +6,7 @@
   викликає Build/Paint/Key/Click у межах власного lifecycle; малювання й
   маршрутизація вводу делегуються vy_ctrl безпосередньо.
 }
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 unit vy_install_view;
 
 interface
@@ -31,7 +31,10 @@ function InstallerViewKey(var View: TDialog; Key, Mods: LongInt): Boolean;
 function InstallerViewClick(var View: TDialog; X, Y: LongInt): Boolean;
 function InstallerViewSelfTest(out Failures, FrameFingerprint: string): Boolean;
 
-{ Обрізає рядок до MaxBytes, не розриваючи UTF-8 символ навпіл.
+{ Обрізає рядок до MaxBytes байтів, не розриваючи UTF-8-літеру. Внутрішній
+  текст - UTF-8, тому байтова межа НЕ збігається з межею літери: «Вікно» -
+  це 10 байтів, і обрізок на 5 байтах лишив би половину «к». Раніше тут
+  стояла KOI8-U-арифметика (байт = літера) під назвою Koi8UPrefix.
   Винесено в interface, бо це єдина частина візуальної частини
   інсталятора, яку можна перевірити без кадру. }
 function Utf8Prefix(const Value: string; MaxBytes: LongInt): string;
@@ -39,7 +42,7 @@ function Utf8Prefix(const Value: string; MaxBytes: LongInt): string;
 implementation
 
 uses
-  SysUtils,
+  vy_os,
   vy_events,
   vy_region,
   vy_text;
@@ -50,38 +53,38 @@ begin
 end;
 
 function Utf8Prefix(const Value: string; MaxBytes: LongInt): string;
-var
-  Count: LongInt;
 begin
-  Count := Length(Value);
-  if Count > MaxBytes then
-    Count := MaxBytes;
-  while (Count > 0) and (Count < Length(Value)) and
-        ((Ord(Value[Count + 1]) and $C0) = $80) do
-    Dec(Count);
-  Result := Copy(Value, 1, Count);
+  if MaxBytes <= 0 then
+    Exit('');
+  Result := Utf8SafeTruncate(Value, MaxBytes);
 end;
 
 function ViewLabel(const Value: string): string;
 begin
-  if Length(Value) <= 60 then
+  { Бюджет у байтах подвоєно разом із переходом на UTF-8: 120 байтів - це
+    ті самі ~60 літер, що й 60 байтів у KOI8-U. Інакше підпис обрізався б
+    удвічі раніше й показував "... - с..." замість "... - січний". }
+  if Length(Value) <= 120 then
     Result := Value
   else
-    Result := Utf8Prefix(Value, 57) + '...';
+    Result := Utf8Prefix(Value, 114) + '...';
 end;
 
+{ Шматок рядка до MaxBytes байтів, що НЕ рве UTF-8-літеру. Раніше тут
+  стояла KOI8-U-арифметика (байт = літера), і в UTF-8 шматок на 44 байти
+  лишав у рядку половину літери. Порожній шматок неможливий - інакше цикл
+  викликів не зсунувся б з місця, тому беремо хоча б одну літеру. }
 function NextUtf8Chunk(const Value: string; Start: LongInt;
   MaxBytes: LongInt; out Count: LongInt): string;
 begin
-  Count := Length(Value) - Start + 1;
-  if Count > MaxBytes then
-    Count := MaxBytes;
-  while (Count > 0) and (Start + Count <= Length(Value)) and
-        ((Ord(Value[Start + Count]) and $C0) = $80) do
-    Dec(Count);
-  if Count = 0 then
+  Result := Utf8SafeTruncate(Copy(Value, Start, Length(Value) - Start + 1),
+    MaxBytes);
+  Count := Length(Result);
+  if Count < 1 then
+  begin
     Count := 1;
-  Result := Copy(Value, Start, Count);
+    Result := Copy(Value, Start, 1);
+  end;
 end;
 
 procedure AddDetailItems(var View: TDialog; ListIndex: LongInt;
@@ -103,14 +106,14 @@ begin
     Finish := Start;
     while (Finish <= Length(Details)) and (Details[Finish] <> ';') do
       Inc(Finish);
-    Fact := Trim(Copy(Details, Start, Finish - Start));
+    Fact := OsTrim(Copy(Details, Start, Finish - Start));
     if Fact <> '' then
     begin
       ChunkLength := 0;
       while (ChunkLength < Length(Fact)) and
             (View.Ctl[ListIndex].ItemCount < ListMax) do
       begin
-        Chunk := NextUtf8Chunk(Fact, ChunkLength + 1, 44, ChunkSize);
+        Chunk := NextUtf8Chunk(Fact, ChunkLength + 1, 88, ChunkSize);
         DlgListAdd(View, ListIndex, Chunk);
         Inc(ChunkLength, ChunkSize);
       end;
@@ -133,7 +136,7 @@ begin
   else
     Prefix := 'застарів';
   Result := 'Звіт ' + Evidence.ReportId + ' / ' +
-    Evidence.ReportSchemaVersion + ' — ' + Prefix;
+    Evidence.ReportSchemaVersion + ' - ' + Prefix;
 end;
 
 function ProfileCaption(const Evidence: TInstallerEvidence): string;
@@ -142,12 +145,12 @@ var
 begin
   { Короткий стабільний ідентифікатор профілю має бути видимим першим;
     стан валідації не повинен витісняти його обрізанням підпису. }
-  Name := Trim(Evidence.ProfileSlug);
+  Name := OsTrim(Evidence.ProfileSlug);
   if Name = '' then
-    Name := Trim(Evidence.ProfileVendor + ' ' + Evidence.ProfileModel);
+    Name := OsTrim(Evidence.ProfileVendor + ' ' + Evidence.ProfileModel);
   if Name = '' then
     Name := 'не обрано';
-  Result := 'Профіль: ' + Name + ' — ' +
+  Result := 'Профіль: ' + Name + ' - ' +
     InstallerProfileStateText(Evidence.ProfileState);
 end;
 
@@ -156,7 +159,7 @@ procedure AddEvidenceGroup(var View: TDialog; ListIndex: LongInt;
 begin
   if View.Ctl[ListIndex].ItemCount >= ListMax then
     Exit;
-  DlgListAdd(View, ListIndex, Utf8Prefix(Category, 47));
+  DlgListAdd(View, ListIndex, Utf8Prefix(Category, 95));
   AddDetailItems(View, ListIndex, Details, EmptyText);
 end;
 
@@ -165,7 +168,7 @@ procedure AddMetadataValue(var View: TDialog; ListIndex: LongInt;
 begin
   if View.Ctl[ListIndex].ItemCount >= ListMax then
     Exit;
-  DlgListAdd(View, ListIndex, Utf8Prefix(Caption, 47));
+  DlgListAdd(View, ListIndex, Utf8Prefix(Caption, 95));
   AddDetailItems(View, ListIndex, Value, 'значення не передано');
 end;
 
@@ -178,7 +181,7 @@ begin
   View.CancelCmd := InstallerViewCommandCode(icCancel);
 
   DlgLabel(View, 0, 0,
-    ViewLabel('WSM — Інсталятор: ' + InstallerStepTitle(State.Current)));
+    ViewLabel('WSM - Інсталятор: ' + InstallerStepTitle(State.Current)));
   DlgLabel(View, 0, 10, ViewLabel(ReportCaption(State.Evidence)));
   DlgLabel(View, 0, 20, ViewLabel(ProfileCaption(State.Evidence)));
 
@@ -244,7 +247,7 @@ begin
         AddMetadataValue(View, ListIndex, 'Відбиток плану',
           State.Evidence.PlanDigest);
         if State.Evidence.ConsentStepIndex > 0 then
-          ConsentIndexText := IntToStr(State.Evidence.ConsentStepIndex)
+          ConsentIndexText := OsIntToStr(State.Evidence.ConsentStepIndex)
         else
           ConsentIndexText := 'не передано';
         ConsentPurpose := 'Крок згоди ' + ConsentIndexText + ': ' +
@@ -295,7 +298,7 @@ begin
   else if BackButton >= 0 then
     View.CancelCmd := InstallerViewCommandCode(icBack);
 
-  { Безпечний фокус: «Скасувати», а на останньому кроці — «Назад». }
+  { Безпечний фокус: "Скасувати", а на останньому кроці - "Назад". }
   if CancelButton >= 0 then
     View.Focus := CancelButton
   else if BackButton >= 0 then
@@ -321,7 +324,22 @@ begin
 end;
 
 const
-  InstallerGoldenFrameFingerprint = '492E9C17';
+  { Еталон кадру інсталятора. Оновлено вдруге - тепер під UTF-8.
+
+  Історія: спершу кадр міряв ширину байтами UTF-8 і рвав текст на півслові;
+  потім дерево перекодували в KOI8-U, де байт = літера, і рядки вкладалися
+  цілком (DE67435C). Після переходу дерева назад на UTF-8 байтові бюджети
+  знову стали вдвічі тіснішими за літери: "Звіт ... - свіжий" різався до
+  "... - свіж", список доказів рвався посеред слова, а підпис режиму
+  обривався на півлітері.
+
+  Тому бюджети піднято до колишньої місткості в ЛІТЕРАХ (Text 63->127,
+  Items 47->95, підпис 60->120 байтів, шматок деталей 44->88) і обрізка
+  скрізь іде через Utf8SafeTruncate. Кадр звірено піксельно: підписи
+  "Звіт ... - свіжий", "Профіль ... - докази перевірено", рядки доказів
+  "Інвентаризація PCI: виявлено" / "топологія USB: перелічено" видно
+  цілком, півлітер немає. }
+  InstallerGoldenFrameFingerprint = '7B1A6680';
 
 {$push}
 {$Q-}
@@ -340,7 +358,7 @@ begin
   Hash := (Hash xor Byte(Frame.Stride and $FF)) * LongWord(16777619);
   for I := 0 to High(Frame.Bits) do
     Hash := (Hash xor Frame.Bits[I]) * LongWord(16777619);
-  Result := IntToHex(Hash, 8);
+  Result := OsIntToHex(LongInt(Hash), 8);
 end;
 {$pop}
 
@@ -382,7 +400,7 @@ begin
   for I := 0 to View.Count - 1 do
     if View.Ctl[I].Kind = ckList then
       for J := 0 to View.Ctl[I].ItemCount - 1 do
-        Joined := Joined + Trim(View.Ctl[I].Items[J]);
+        Joined := Joined + OsTrim(View.Ctl[I].Items[J]);
   Result := Pos(Needle, Joined) > 0;
 end;
 
@@ -467,7 +485,7 @@ begin
   SafeFocus := View.Focus;
   ViewExpect((View.Ctl[SafeFocus].Kind = ckButton) and
     (View.Ctl[SafeFocus].Cmd = InstallerViewCommandCode(icCancel)), Failures,
-    'початковий фокус має бути на «Скасувати»');
+    'початковий фокус має бути на "Скасувати"');
 
   ViewExpect(InstallerViewKey(View, kTab, 0), Failures,
     'Tab має оброблятися системним набором контролів');
@@ -476,7 +494,7 @@ begin
   ViewExpect(InstallerViewKey(View, kTab, modShift), Failures,
     'Shift+Tab має оброблятися системним набором контролів');
   ViewExpect(View.Focus = SafeFocus, Failures,
-    'Shift+Tab має повернути фокус до «Скасувати»');
+    'Shift+Tab має повернути фокус до "Скасувати"');
 
   ViewExpect(InstallerViewClick(View, 5, 52), Failures,
     'клацання списку має оброблятися через vy_ctrl');
@@ -496,19 +514,19 @@ begin
        (View.Ctl[I].Cmd = InstallerViewCommandCode(icNext)) then
       NextButton := I;
   ViewExpect(NextButton >= 0, Failures,
-    'доступна дія «Далі» має бути системною кнопкою');
+    'доступна дія "Далі" має бути системною кнопкою');
   if NextButton >= 0 then
   begin
     View.Focus := NextButton;
     ViewExpect(InstallerViewKey(View, kEnter, 0), Failures,
       'Enter має активувати сфокусовану системну команду');
     ViewExpect(DlgTakeResult(View) = InstallerViewCommandCode(icNext), Failures,
-      'Enter має повернути системний ідентифікатор команди «Далі»');
+      'Enter має повернути системний ідентифікатор команди "Далі"');
   end;
   ViewExpect(InstallerViewKey(View, kEsc, 0), Failures,
     'Esc має викликати команду скасування системного діалогу');
   ViewExpect(DlgTakeResult(View) = InstallerViewCommandCode(icCancel), Failures,
-    'Esc має повертати той самий ідентифікатор, що й меню «Скасувати»');
+    'Esc має повертати той самий ідентифікатор, що й меню "Скасувати"');
 
   { Повний кадр і відсічене перемалювання мають збігатися побітово. }
   FrameInit(FullFrame, 380, 260);

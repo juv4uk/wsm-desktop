@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 {
   H3 hardware acceptance harness.
   - Probes the exact FPC executable instead of guessing its -Cp/-Op/-Cf options.
@@ -9,7 +9,7 @@
   - Reports raw samples, median, MAD and the observed ratio; no speedup claim is
     made for applications beyond this one deliberately narrow integer kernel.
 }
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 program wsm_cpu_bench;
 
@@ -17,8 +17,7 @@ uses
   SysUtils, Classes, bazar_cpu_isa, bazar_cpu_build, bazar_nar
 {$IFNDEF WSM_WASI}
   , Process, BaseUnix
-{$ENDIF}
-  ;
+{$ENDIF}, cwstring;
 
 const
   DefaultIterations = 100000000;
@@ -854,7 +853,7 @@ begin
       WriteLn('FAIL: baseline SSE2 child: ', ErrorText);
   end
   else
-    WriteLn('SKIP: runtime baseline — CPU ISA evidence unavailable');
+    WriteLn('SKIP: runtime baseline - CPU ISA evidence unavailable');
 
   if DetectCpuIsaLevel('/proc/cpuinfo', CpuLevel, CpuError) and (CpuLevel >= 3) then
   begin
@@ -869,7 +868,7 @@ begin
       WriteLn('FAIL: AVX2 v3 child: ', ErrorText);
   end
   else
-    WriteLn('SKIP: runtime v3 — common CPU ISA level is below v3 or unknown');
+    WriteLn('SKIP: runtime v3 - common CPU ISA level is below v3 or unknown');
 
   Inc(Total);
   if (BaselineProfile.HardwareLevel = 1) and

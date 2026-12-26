@@ -1,19 +1,19 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 Vyshnia authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 {
   Самотест граматики ID пакета (ui/src/vy_package_id.pas), pure FPC без LCL.
 
-  Закон: канонічний ID «ім'я-версія-7hex» приймається.
-  Мутанти: кожен відступ від граматики відхиляється — неповний або великий хеш,
+  Закон: канонічний ID "ім'я-версія-7hex" приймається.
+  Мутанти: кожен відступ від граматики відхиляється - неповний або великий хеш,
   відсутня версія, шлях, великі літери в імені, задовге ім'я чи версія.
   Тест не залежить від картки пакета: юніт без uses, тому й перевіряємо лише його.
 }
 program bazar_package_id_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
-  SysUtils, vy_package_id;
+  SysUtils, vy_package_id, cwstring, wsm_utf8_locale;
 
 var
   Passed: LongInt;
@@ -56,7 +56,7 @@ begin
     'назва довша за 63 символи відхиляється');
   Check(not PackageIdValid('hello-' + StringOfChar('b', 32) + '-0123456'),
     'версія довша за 31 символ відхиляється');
-  { Межа довжини: рівно PackageIdMax проходить, на один символ більше — ні. }
+  { Межа довжини: рівно PackageIdMax проходить, на один символ більше - ні. }
   Check(PackageIdValid(StringOfChar('a', 63) + '-1-0123456'),
     'ID рівно з 63-символьним іменем приймається');
   Check(not PackageIdValid(StringOfChar('a', 64) + '-1-0123456'),

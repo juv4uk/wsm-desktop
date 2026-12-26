@@ -3,7 +3,7 @@
 
 program type_casts;
 
-{$mode objfpc}{$H-}{$J-}
+{$mode fpc}{$CODEPAGE UTF8}{$H-}{$J-}
 
 
 var

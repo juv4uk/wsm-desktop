@@ -2,17 +2,17 @@
 {
   Геометричний контракт камери масштабованого простору.
 
-  Це ЛИШЕ перетворення координат. Ні вікон, ні малювання, ні полотна —
+  Це ЛИШЕ перетворення координат. Ні вікон, ні малювання, ні полотна -
   щоб контракт можна було перевірити селфтестом без інтерфейсу.
 
-  Детермінованість: усе ціле. Масштаб — Q16.16 (65536 = 1.0). Жодної
+  Детермінованість: усе ціле. Масштаб - Q16.16 (65536 = 1.0). Жодної
   рухомої коми: результат мусить бути однаковий на host і в ядрі.
 
   Fail-closed: некоректний масштаб або переповнення відхиляються, і
   стан НЕ змінюється частково.
 }
 unit vy_space;
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -20,7 +20,7 @@ const
   { Q16.16: 65536 = 1.0 }
   SpaceScaleOne = 65536;
 
-  { Межі масштабу: 1/16 .. 16x. Поза ними — відмова, не обрізання:
+  { Межі масштабу: 1/16 .. 16x. Поза ними - відмова, не обрізання:
     тихе обрізання сховало б помилку виклику. }
   SpaceScaleMin = 65536 div 16;
   SpaceScaleMax = 65536 * 16;
@@ -34,19 +34,19 @@ type
 { Чи припустимий масштаб. }
 function SpaceScaleValid(Scale: LongInt): Boolean;
 
-{ Створити камеру. False — якщо масштаб поза межами; тоді C не чіпаємо. }
+{ Створити камеру. False - якщо масштаб поза межами; тоді C не чіпаємо. }
 function SpaceMake(CamX, CamY, Scale: LongInt; out C: TCamera): Boolean;
 
-{ Світ → екран. False — якщо результат не вміщається в LongInt. }
+{ Світ -> екран. False - якщо результат не вміщається в LongInt. }
 function SpaceWorldToScreen(const C: TCamera; WX, WY: LongInt;
   out SX, SY: LongInt): Boolean;
 
-{ Екран → світ. False — якщо результат не вміщається в LongInt. }
+{ Екран -> світ. False - якщо результат не вміщається в LongInt. }
 function SpaceScreenToWorld(const C: TCamera; SX, SY: LongInt;
   out WX, WY: LongInt): Boolean;
 
 { Змінити масштаб так, щоб точка світу під екраном (SX, SY) лишилась
-  під ним самим. False — якщо масштаб некоректний або переповнення;
+  під ним самим. False - якщо масштаб некоректний або переповнення;
   тоді R = C, тобто жодної часткової зміни. }
 function SpaceZoomAt(const C: TCamera; SX, SY, NewScale: LongInt;
   out R: TCamera): Boolean;
@@ -110,7 +110,7 @@ var
   WX, WY: LongInt;
   CamX64, CamY64: Int64;
 begin
-  { Спершу — відмова без жодних змін. }
+  { Спершу - відмова без жодних змін. }
   R := C;
   if not SpaceScaleValid(NewScale) then
     Exit(False);

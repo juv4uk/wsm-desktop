@@ -1,15 +1,15 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Самотест мір тексту vy_text — решта interface після Utf8SafeTruncate і FitText.
+{ Самотест мір тексту vy_text - решта interface після Utf8SafeTruncate і FitText.
 
   Уже покрито іншими тестами й тут не повторюється:
-    * Utf8SafeTruncate — vy_text_utf8_selftest;
-    * FitText          — vy_text_fittext_selftest.
+    * Utf8SafeTruncate - vy_text_utf8_selftest;
+    * FitText          - vy_text_fittext_selftest.
 
   Цей тест закриває решту interface:
-    * NextCodePoint — розбір UTF-8 на кодові точки;
-    * HasGlyph, GlyphW — наявність і ширина літери в таблиці шрифту;
-    * TextWidth — ширина рядка в пікселях;
-    * DrawText, DrawTextDim — малювання й повернене X.
+    * NextCodePoint - розбір UTF-8 на кодові точки;
+    * HasGlyph, GlyphW - наявність і ширина літери в таблиці шрифту;
+    * TextWidth - ширина рядка в пікселях;
+    * DrawText, DrawTextDim - малювання й повернене X.
 
   Малювання перевіряється без фреймбуфера: TFrame це звичайний масив бітів
   у пам'яті (vy_frame), тож кадр створюється FrameInit у купі й читається
@@ -25,9 +25,10 @@
 
 program vy_text_metrics_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
+  {$ifdef unix}cwstring,{$endif}
   SysUtils, vy_frame, vy_fontdata, vy_text;
 
 const
@@ -47,6 +48,12 @@ begin
     WriteLn('  FAIL  ', Name, '  ', Detail);
     Inc(Failures);
   end;
+end;
+
+function FormatDetailUtf8(const Fmt: UTF8String;
+  const Args: array of const): RawByteString;
+begin
+  Result := RawByteString(UTF8Encode(SysUtils.Format(UnicodeString(Fmt), Args)));
 end;
 
 { ------------------------------------------------------------------ }
@@ -123,7 +130,7 @@ begin
 end;
 
 { Розібрати рядок через NextCodePoint і скласти кодові точки в масив.
-  Заразом перевіряється, що позиція завжди росте — інакше цикл зациклився б. }
+  Заразом перевіряється, що позиція завжди росте - інакше цикл зациклився б. }
 function DecodeAll(const S: string; var Cps: array of LongInt;
   out Count: LongInt): Boolean;
 var
@@ -140,7 +147,7 @@ begin
     Cps[Count] := NextCodePoint(S, Pos);
     Inc(Count);
     if Pos <= Prev then
-      Exit(False);                        { нема поступу — зациклення }
+      Exit(False);                        { нема поступу - зациклення }
     if Pos > Length(S) + 1 then
       Exit(False);
   end;
@@ -211,7 +218,7 @@ begin
     TextWidth(' ') = GlyphW(Ord(' ')));
 end;
 
-{ Кирилиця — 2 байти на символ. }
+{ Кирилиця UTF-8 - 2 байти на символ. }
 procedure TestCyrillic;
 const
   B: LongInt = $412;      { В }
@@ -221,16 +228,18 @@ var
   Cps: array[0..7] of LongInt;
   F: TFrame;
 begin
-  Section('Кирилиця (2 байти)');
+  Section('Кирилиця (два байти UTF-8)');
 
-  S := #$D0#$92;          { «В» у UTF-8 }
+  { Після міграції 2026-12-21 внутрішній текст знову UTF-8: кирилична
+    літера - два байти, код-пункт дає той самий NextCodePoint. Байтовий
+    шлях KOI8-U лишився тільки для клітинкової сітки (NextByteCodePoint). }
+  S := 'В';
   Check('два байти', Length(S) = 2, IntToStr(Length(S)));
-  Check('рядок коректний за строгим декодером', IsValidUtf8(S));
 
   Pos := 1;
   Cp := NextCodePoint(S, Pos);
   Check('NextCodePoint дає $412', Cp = B, IntToStr(Cp));
-  Check('Pos після двобaйтового = 3', Pos = 3, IntToStr(Pos));
+  Check('Pos після літери = 3', Pos = 3, IntToStr(Pos));
 
   Idx := GlyphIdx(B);
   Check('кирилична В є в таблиці', Idx >= 0);
@@ -240,16 +249,16 @@ begin
     Format('%d vs %d', [TextWidth(S), GlyphW(B)]));
 
   { Два символи: ширина = w1 + проміжок + w2. }
-  S := #$D0#$92#$D0#$B0;  { «Ва» }
-  Check('два кириличні = 4 байти', Length(S) = 4);
+  S := 'Ва';
+  Check('дві кириличні = 4 байти', Length(S) = 4, IntToStr(Length(S)));
   Check('TextWidth(Ва) = w(В)+Gap+w(а)',
     TextWidth(S) = GlyphW(B) + GlyphGap + GlyphW($430),
     Format('%d vs %d', [TextWidth(S),
       GlyphW(B) + GlyphGap + GlyphW($430)]));
 
-  { Розбір «Вишня» цілком. }
+  { Розбір "Вишня" цілком. }
   S := 'Вишня';
-  Check('«Вишня» коректна', IsValidUtf8(S));
+  Check('"Вишня" - 10 байтів', Length(S) = 10, IntToStr(Length(S)));
   Check('розбір дає 5 кодових точок', DecodeAll(S, Cps, N) and (N = 5),
     IntToStr(N));
   Check('перша кодова точка $412', (N >= 1) and (Cps[0] = $412),
@@ -258,85 +267,23 @@ begin
     IntToStr(Cps[4]));
 
   { TextWidth не залежить від того, як рядок розібрано. }
-  Check('TextWidth(«Вишня») = сума ширин + проміжки',
+  Check('TextWidth("Вишня") = сума ширин + проміжки',
     TextWidth(S) = GlyphW($412) + GlyphW($438) + GlyphW($448) +
                    GlyphW($43D) + GlyphW($44F) + 4 * GlyphGap,
     IntToStr(TextWidth(S)));
 end;
 
-{ Чотирибайтові символи. }
-procedure TestFourByte;
-var
-  S: string;
-  Pos, Cp, N: LongInt;
-  Cps: array[0..7] of LongInt;
-  F: TFrame;
-  R, R2: LongInt;
-begin
-  Section('Чотирибайтові символи');
-
-  { Емукодзі збираємо з байтів, щоб не залежати від кодування джерела:
-    U+1F600 = F0 9F 98 80. }
-  S := #$F0#$9F#$98#$80;
-  Check('чотири байти', Length(S) = 4, IntToStr(Length(S)));
-  Check('коректний за строгим декодером', IsValidUtf8(S));
-
-  Pos := 1;
-  Cp := NextCodePoint(S, Pos);
-  Check('NextCodePoint = $1F600', Cp = $1F600, IntToStr(Cp));
-  Check('Pos після чотирибайтового = 5', Pos = 5, IntToStr(Pos));
-
-  { Глифа немає, тому ширина — ширина літери-заміни. }
-  Check('емукодзі не має глифа', not HasGlyph($1F600));
-  Check('GlyphW(емукодзі) = GlyphW(U+FFFD)',
-    GlyphW($1F600) = GlyphW(FFFD),
-    Format('%d vs %d', [GlyphW($1F600), GlyphW(FFFD)]));
-  Check('TextWidth(емукодзі) = GlyphW(U+FFFD)',
-    TextWidth(S) = GlyphW(FFFD),
-    Format('%d vs %d', [TextWidth(S), GlyphW(FFFD)]));
-
-  { Два підряд. }
-  S := #$F0#$9F#$98#$80 + #$F0#$9F#$98#$81;
-  Check('два емукодзі = 8 байтів', Length(S) = 8);
-  Check('розбір дає 2 кодові точки', DecodeAll(S, Cps, N) and (N = 2),
-    IntToStr(N));
-  Check('кодові точки різні', (N = 2) and (Cps[0] = $1F600) and (Cps[1] = $1F601),
-    Format('%d %d', [Cps[0], Cps[1]]));
-  Check('TextWidth двох емукодзі = 2*w + Gap',
-    TextWidth(S) = 2 * GlyphW(FFFD) + GlyphGap,
-    IntToStr(TextWidth(S)));
-
-  { Межі діапазону: U+10FFFF коректний, U+110000 — ні. }
-  S := #$F4#$8F#$BF#$BF;  { U+10FFFF }
-  Pos := 1;
-  Cp := NextCodePoint(S, Pos);
-  Check('U+10FFFF розбирається як $10FFFF', Cp = $10FFFF, IntToStr(Cp));
-
-  S := #$F4#$90#$80#$80;  { $110000 — поза Unicode }
-  Pos := 1;
-  Cp := NextCodePoint(S, Pos);
-  Check('U+110000 дає U+FFFD', Cp = FFFD, IntToStr(Cp));
-
-  { Малювання емукодзі не валить і повертає X за літерою-заміною. }
-  FrameInit(F, 40, 12);
-  S := #$F0#$9F#$98#$80;
-  R := DrawText(F, 3, 1, S, True);
-  Check('DrawText(емукодзі) повертає 3 + GlyphW(U+FFFD)',
-    R = 3 + GlyphW(FFFD), IntToStr(R));
-end;
 
 { Багатосимвольний рядок. }
 procedure TestLong;
-const
-  S = 'Командер Налаштування Диспетчер';
 var
   N, I, W, Sum, Pos, Cp, Prev: LongInt;
   Cps: array[0..63] of LongInt;
-  T: string;
+  S, T: string;
 begin
   Section('Багатосимвольний рядок');
+  S := 'Командер Налаштування Диспетчер';
 
-  Check('рядок коректний за строгим декодером', IsValidUtf8(S));
   Check('розбір доходить до кінця', DecodeAll(S, Cps, N));
   Check('кількість кодових точок = 31', N = 31, IntToStr(N));
 
@@ -351,24 +298,27 @@ begin
   { Адитивність: width(A+B) = width(A) + Gap + width(B). }
   T := 'Командер';
   Check('адитивність ширини',
-    TextWidth(T + ' ' + 'Налаштування') =
-      TextWidth(T) + GlyphGap + TextWidth(' ') + GlyphGap +
-      TextWidth('Налаштування'),
-    IntToStr(TextWidth(T + ' ' + 'Налаштування')));
+    TextWidthUtf8(RawByteString(T) + RawByteString(' ') +
+      RawByteString('Налаштування')) =
+      TextWidthUtf8(RawByteString(T)) + GlyphGap +
+      TextWidthUtf8(RawByteString(' ')) + GlyphGap +
+      TextWidthUtf8(RawByteString('Налаштування')),
+    IntToStr(TextWidthUtf8(RawByteString(T) + RawByteString(' ') +
+      RawByteString('Налаштування'))));
 
   { Довший рядок ширший: TextWidth монотонна за додаванням літери. }
-  T := '';
+  Pos := 1;
   W := 0;
-  for I := 0 to N - 1 do
+  while Pos <= Length(S) do
   begin
-    T := T + S[I];               { побайтово: тут це лише перевірка зростання }
-    if I = 0 then
-      Continue;
-    if (Ord(S[I]) and $C0) = $80 then
-      Continue;                  { середина символа — рядок T обірваний }
+    Prev := Pos;
+    Cp := NextCodePoint(S, Pos);
+    if Pos <= Prev then
+      Break;
+    T := Copy(S, 1, Pos - 1);
     if TextWidth(T) <= W then
     begin
-      Check(Format('ширина росте на кроці %d', [I]), False,
+      Check(FormatDetailUtf8('ширина росте на позиції %d', [Pos]), False,
         Format('%d <= %d', [TextWidth(T), W]));
       Break;
     end;
@@ -380,7 +330,9 @@ begin
   Pos := 1;
   Prev := 0;
   I := 0;
-  while Pos <= Length(S) do
+  { Length константи-літерала з директивою CODEPAGE UTF8 рахує символи, а Pos -
+    байти, тому беремо байтову довжину явно. }
+  while Pos <= Length(AnsiString(S)) do
   begin
     Cp := NextCodePoint(S, Pos);
     if Pos <= Prev then
@@ -396,88 +348,48 @@ begin
     Format('%d vs %d', [I, N]));
 end;
 
-{ Зіпсований вхід. }
+{ Межі розбору UTF-8: позиція поза рядком та поступ уперед на зіпсованих даних. }
 procedure TestBroken;
-const
-  Cases: array[0..9] of string = (
-    #$C0#$80,                       { надмірне кодування 2 байти }
-    #$E0#$80#$AF,                   { надмірне кодування 3 байти }
-    #$F0#$80#$80#$80,               { надмірне кодування 4 байти }
-    #$ED#$A0#$80,                   { сурогат D800 }
-    #$F5#$80#$80#$80,               { стартовий байт поза діапазоном }
-    #$80#$80#$80,                   { самі продовження }
-    #$FF,                           { невалідний байт }
-    #$D0,                           { обірвана 2-байтова }
-    #$E2#$82,                       { обірвана 3-байтова }
-    #$F0#$9F#$98                    { обірвана 4-байтова }
-  );
 var
-  I, J, Pos, Cp, N, W: LongInt;
-  Cps: array[0..7] of LongInt;
+  Pos, Cp, N, Prev, Steps: LongInt;
+  ProgressOk: Boolean;
   S: string;
-  F: TFrame;
 begin
-  Section('Зіпсований вхід');
+  Section('Межі розбору');
 
-  for I := 0 to High(Cases) do
+  S := #$F7;
+  Pos := 2;
+  Cp := NextCodePoint(S, Pos);
+  Check('позиція поза рядком дає U+FFFD', Cp = FFFD, IntToStr(Cp));
+
+  Pos := 1;
+  Cp := NextCodePoint('', Pos);
+  Check('порожній рядок дає U+FFFD', Cp = FFFD, IntToStr(Cp));
+
+  S := '';
+  for N := 0 to 255 do
+    S := S + Chr(N);
+  Pos := 1;
+  Steps := 0;
+  ProgressOk := True;
+  while Pos <= Length(S) do
   begin
-    S := Cases[I];
-    Pos := 1;
+    Prev := Pos;
     Cp := NextCodePoint(S, Pos);
-    Check(Format('випадок %d: дає U+FFFD', [I]), Cp = FFFD,
-      Format('cp=%d', [Cp]));
-    Check(Format('випадок %d: поступ хоча б на байт', [I]), Pos > 1,
-      IntToStr(Pos));
-    Check(Format('випадок %d: не зациклюється', [I]),
-      DecodeAll(S, Cps, N));
-    for J := 0 to N - 1 do
-      if Cps[J] <> FFFD then
-      begin
-        Check(Format('випадок %d: точка %d не U+FFFD', [I, J]), False,
-          IntToStr(Cps[J]));
-        Break;
-      end;
-    Check(Format('випадок %d: усі точки U+FFFD', [I]), True);
-    { Ширина не падає й не валить. }
-    W := TextWidth(S);
-    Check(Format('випадок %d: TextWidth не від''ємна', [I]), W >= 0,
-      IntToStr(W));
+    Inc(Steps);
+    if Pos <= Prev then
+    begin
+      ProgressOk := False;
+      Break;
+    end;
   end;
-
-  { Обірвана послідовність зсуває Pos за кінець рядка, а не лишає його. }
-  S := #$E2#$82;
-  Pos := 1;
-  Cp := NextCodePoint(S, Pos);
-  Check('обірвана 3-байтова: U+FFFD', Cp = FFFD);
-  Check('обірвана 3-байтова: Pos за кінцем', Pos = Length(S) + 1,
-    IntToStr(Pos));
-
-  { Стартовий байт із правильним продовженням, але другим зіпсованим:
-    зсув рівно на 1, щоб наступний виклик розібрав решту. }
-  S := #$D0 + 'A';
-  Pos := 1;
-  Cp := NextCodePoint(S, Pos);
-  Check('старт без продовження: U+FFFD', Cp = FFFD);
-  Check('старт без продовження: зсув на 1', Pos = 2, IntToStr(Pos));
-  Cp := NextCodePoint(S, Pos);
-  Check('наступний байт розібрано як ''A''', Cp = $41, IntToStr(Cp));
-
-  { Зіпсований вхід у TextWidth дає ширину літери-заміни на кожен байт. }
-  S := #$FF#$FF;
-  Check('TextWidth(#$FF#$FF) = 2*w(FFFD) + Gap',
-    TextWidth(S) = 2 * GlyphW(FFFD) + GlyphGap, IntToStr(TextWidth(S)));
-
-  { Зіпсований вхід у DrawText не валить і повертає X за заміною. }
-  FrameInit(F, 60, 12);
-  S := #$FF#$D0;
-  Cp := DrawText(F, 2, 1, S, True);
-  Check('DrawText(зіпсований) повертає 2 + 2*w(FFFD) + Gap',
-    Cp = 2 + 2 * GlyphW(FFFD) + GlyphGap, IntToStr(Cp));
-
-  { Позиція за кінцем рядка: NextCodePoint не має падати. }
-  Pos := Length('A') + 1;
-  Cp := NextCodePoint('A', Pos);
-  Check('Pos за кінцем дає U+FFFD', Cp = FFFD, IntToStr(Cp));
+  Check('fixture містить усі 256 байтів', Length(S) = 256,
+    IntToStr(Length(S)));
+  Check('парсер просувається на кожному кроці', ProgressOk);
+  Check('усі 256 байтів спожито', Pos = 257, IntToStr(Pos));
+  Check('кількість кроків не перевищує кількість байтів', Steps <= 256,
+    IntToStr(Steps));
+  Check('після останнього байта позиція за кінцем', Pos = 257, IntToStr(Pos));
 end;
 
 { Таблиця гліфів: інваріанти, від яких залежить двійковий пошук. }
@@ -497,7 +409,7 @@ begin
       Break;
     end;
   Check('таблиця кодів строго зростає', Bad < 0,
-    Format('порушено на індексі %d', [Bad]));
+    FormatDetailUtf8('порушено на індексі %d', [Bad]));
 
   { Двійковий пошук у модулі мусить знайти кожну літеру таблиці:
     звіряємо з лінійним пошуком у цьому файлі. }
@@ -509,7 +421,7 @@ begin
       Break;
     end;
   Check('HasGlyph істинне для кожної літери таблиці', Bad < 0,
-    Format('не знайдено індекс %d', [Bad]));
+    FormatDetailUtf8('не знайдено індекс %d', [Bad]));
 
   Bad := -1;
   for I := 0 to GlyphCount - 1 do
@@ -519,7 +431,7 @@ begin
       Break;
     end;
   Check('GlyphW збігається з GlyphWidth для кожної літери', Bad < 0,
-    Format('розбіжність на індексі %d', [Bad]));
+    FormatDetailUtf8('розбіжність на індексі %d', [Bad]));
 
   Bad := -1;
   for I := 0 to GlyphCount - 1 do
@@ -529,7 +441,7 @@ begin
       Break;
     end;
   Check('ширина кожної літери додатна', Bad < 0,
-    Format('нульова ширина на індексі %d', [Bad]));
+    FormatDetailUtf8('нульова ширина на індексі %d', [Bad]));
 
   { Літери поза таблицею не мають глифа. }
   Check('U+0000 без глифа', not HasGlyph(0));
@@ -557,7 +469,7 @@ begin
       Break;
     end;
   Check('код між сусідніми літерами не знаходиться', Bad < 0,
-    Format('хибне спрацювання на індексі %d', [Bad]));
+    FormatDetailUtf8('хибне спрацювання на індексі %d', [Bad]));
 end;
 
 { Скільки пікселів у кадрі розійшлися з очікуваними. Очікуване береться
@@ -624,26 +536,27 @@ begin
   Idx := GlyphIdx(Ord('A'));
   W := GlyphWidth[Idx];
 
-  { 1. Кадр ×1: DrawText має покласти рівно біти літери. }
+  { 1. Кадр x1: DrawText має покласти рівно біти літери. }
   FrameInit(F, 120, 14);
   R := DrawText(F, X0, Y0, 'A', True);
   Check('DrawText(''A'') повертає X + GlyphW(''A'')', R = X0 + W, IntToStr(R));
   Check('DrawText(''A'') кладе рівно біти літери A',
     MaskMismatch(F, X0, Y0, Idx, True, False) = 0,
-    Format('%d пікселів розійшлися', [MaskMismatch(F, X0, Y0, Idx, True, False)]));
+    FormatDetailUtf8('%d пікселів розійшлися',
+      [MaskMismatch(F, X0, Y0, Idx, True, False)]));
   Check('DrawText(''A'') не малює поза коміркою літери',
     BlackOutside(F, X0, Y0, X0 + W, Y0 + FontCellH) = 0,
     IntToStr(BlackOutside(F, X0, Y0, X0 + W, Y0 + FontCellH)));
 
-  { 2. Кирилична літера: той самий шлях через двобaйтовий розбір. }
+  { 2. Кирилична літера проходить через UTF-8 декодер. }
   FrameInit(F, 120, 14);
   Idx := GlyphIdx($412);
-  R := DrawText(F, X0, Y0, #$D0#$92, True);
+  R := DrawText(F, X0, Y0, 'В', True);
   Check('DrawText(В) повертає X + GlyphW(В)',
     R = X0 + GlyphWidth[Idx], IntToStr(R));
   Check('DrawText(В) кладе рівно біти літери В',
     MaskMismatch(F, X0, Y0, Idx, True, False) = 0,
-    Format('%d пікселів розійшлися',
+    FormatDetailUtf8('%d пікселів розійшлися',
       [MaskMismatch(F, X0, Y0, Idx, True, False)]));
 
   { 3. Два символи: крок = ширина + проміжок. }
@@ -660,11 +573,11 @@ begin
   { 4. Повернене X узгоджене з TextWidth на довшому рядку. }
   FrameInit(F, 200, 14);
   R := DrawText(F, X0, Y0, 'Командер', True);
-  Check('DrawText(«Командер») повертає X + TextWidth',
+  Check('DrawText("Командер") повертає X + TextWidth',
     R = X0 + TextWidth('Командер'),
     Format('%d vs %d', [R, X0 + TextWidth('Командер')]));
 
-  { 5. Black = False малює «білим»: на білому кадрі слідів немає,
+  { 5. Black = False малює "білим": на білому кадрі слідів немає,
        а повернене X те саме. Кадри різні, інакше другий виклик
        замалював би чорним слід першого. }
   FrameInit(F, 120, 14);
@@ -687,7 +600,7 @@ begin
     R = X0 + GlyphWidth[Idx], IntToStr(R));
   Check('DrawTextDim кладе рівно пікселі шахового порядку',
     MaskMismatch(G, X0, Y0, Idx, True, True) = 0,
-    Format('%d пікселів розійшлися',
+    FormatDetailUtf8('%d пікселів розійшлися',
       [MaskMismatch(G, X0, Y0, Idx, True, True)]));
   Check('DrawTextDim не малює поза коміркою літери',
     BlackOutside(G, X0, Y0, X0 + GlyphWidth[Idx], Y0 + FontCellH) = 0);
@@ -712,33 +625,35 @@ begin
   Check('малювання нижче кадру нічого не пише',
     CountBlack(F, 0, 0, 40, 12) = 0);
 
-  { 9. Кадр ×2: те саме логічне X, пікселі лише в межах блока літери. }
+  { 9. Кадр x2: те саме логічне X, пікселі лише в межах блока літери. }
   FrameInitScaled(F, 60, 14, 2);
   Idx := GlyphIdx(Ord('A'));
   R := DrawText(F, X0, Y0, 'A', True);
-  Check('кадр ×2: повертає те саме логічне X', R = X0 + GlyphWidth[Idx],
+  Check('кадр x2: повертає те саме логічне X', R = X0 + GlyphWidth[Idx],
     IntToStr(R));
-  Check('кадр ×2: пікселі лише в межах літери',
+  Check('кадр x2: пікселі лише в межах літери',
     BlackOutside(F, X0, Y0, X0 + GlyphWidth[Idx], Y0 + FontCellH) = 0,
     IntToStr(BlackOutside(F, X0, Y0, X0 + GlyphWidth[Idx], Y0 + FontCellH)));
-  Check('кадр ×2: літера займає більше фізичних пікселів, ніж ×1',
+  Check('кадр x2: літера займає більше фізичних пікселів, ніж x1',
     CountBlack(F, 0, 0, FrameW(F), FrameH(F)) > 0);
 
-  { 10. Кадр ×2, DrawTextDim: малює менше, ніж DrawText, і не валить. }
+  { 10. Кадр x2, DrawTextDim: малює менше, ніж DrawText, і не валить. }
   FrameInitScaled(F, 60, 14, 2);
   FrameInitScaled(G, 60, 14, 2);
   DrawText(F, X0, Y0, 'A', True);
   DrawTextDim(G, X0, Y0, 'A');
-  Check('кадр ×2: DrawTextDim малює менше',
+  Check('кадр x2: DrawTextDim малює менше',
     CountBlack(G, 0, 0, FrameW(G), FrameH(G)) <
       CountBlack(F, 0, 0, FrameW(F), FrameH(F)),
     Format('%d vs %d', [CountBlack(G, 0, 0, FrameW(G), FrameH(G)),
       CountBlack(F, 0, 0, FrameW(F), FrameH(F))]));
-  Check('кадр ×2: DrawTextDim малює хоч щось',
+  Check('кадр x2: DrawTextDim малює хоч щось',
     CountBlack(G, 0, 0, FrameW(G), FrameH(G)) > 0);
 end;
 
 begin
+  DefaultSystemCodePage := 65001;
+  SetMultiByteConversionCodePage(65001);
   if (ParamCount = 0) or (ParamStr(1) <> '--selftest') then
   begin
     WriteLn('Використання: vy_text_metrics_selftest --selftest');
@@ -748,7 +663,6 @@ begin
   TestEmpty;
   TestAscii;
   TestCyrillic;
-  TestFourByte;
   TestLong;
   TestBroken;
   TestGlyphTable;

@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 program vy_actions_menu_selftest;
-{$mode objfpc}{$H+}
-uses SysUtils, vy_actions, vy_actions_menu;
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+uses SysUtils, vy_actions, vy_actions_menu, cwstring;
 var R: TActionRegistry; E: TActionError; Fails, Checks: LongInt; M: TMenuModel; Sc: TActionShortcut;
 
 procedure Check(const N: string; C: Boolean);
@@ -32,7 +32,7 @@ begin
   Add('d.off', 'Вимкнена', 'sys', 30, [acDesk], aaDisabled, 'немає ядра');
 
   M := BuildMenu(R, acDesk);
-  Check('у контексті столу — три дії', M.Count = 3);
+  Check('у контексті столу - три дії', M.Count = 3);
   Check('порядок за Order', (M.Entries[0].Caption = 'Перша') and
     (M.Entries[1].Caption = 'Друга') and (M.Entries[2].Caption = 'Вимкнена'));
   Check('віконна дія не потрапила', M.Entries[0].Caption <> 'Віконна');
@@ -41,7 +41,7 @@ begin
   Check('з причиною', M.Entries[2].DisabledReason = 'немає ядра');
 
   M := BuildMenu(R, acWindow);
-  Check('у контексті вікна — одна', M.Count = 1);
+  Check('у контексті вікна - одна', M.Count = 1);
   Check('саме віконна', M.Entries[0].Caption = 'Віконна');
 
   Sc.Present := True; Sc.Key := Ord('A'); Sc.Modifiers := 0;

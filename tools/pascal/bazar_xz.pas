@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 Vyshnia authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 {
   Розпаковка контейнера .xz (LZMA2) на чистому Free Pascal, без зовнішніх бібліотек.
 
@@ -16,7 +16,7 @@
 
   Ця розпаковка нічого не довіряє: автентичність дають NarHash і підпис narinfo вище за стеком.
 }
-{$mode objfpc}{$H+}{$Q-}{$R-}
+{$mode objfpc}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
 unit bazar_xz;
 
 interface

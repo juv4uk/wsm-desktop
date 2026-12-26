@@ -1,9 +1,9 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 { Самотест запису й перевірки GPT у файл-образі (#1653): вектори CRC32 і GUID,
   відтворюваність, відмови для пристроїв і некоректних записів, кожне окреме
   пошкодження структури має бути виявлене. }
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 program wsm_gpt_image_selftest;
 
@@ -11,8 +11,7 @@ uses
   SysUtils, Classes, wsm_gpt_image
 {$IFDEF UNIX}
   , BaseUnix
-{$ENDIF}
-  ;
+{$ENDIF}, cwstring;
 
 const
   MiB = Int64(1024) * 1024;

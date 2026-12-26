@@ -4,11 +4,11 @@
 
   TRealFs показує каталоги й файли під заданим коренем і НІЧОГО не
   змінює: MakeDir, Copy, Move, Remove завжди відмовляють. Це не
-  зручність, а межа безпеки — Командер не має права писати.
+  зручність, а межа безпеки - Командер не має права писати.
 
   Перевіряємо саме межу, а не косметику:
 
-    - ReadOnly істинний, а всі чотири змінювальні операції — False;
+    - ReadOnly істинний, а всі чотири змінювальні операції - False;
     - '..' у шляху відхиляється;
     - Exists/IsDir розрізняють файл, теку й відсутнє;
     - List повертає те, що ми створили;
@@ -19,7 +19,7 @@
 
 program vy_realfs_selftest;
 
-{$mode objfpc}{$H+}{$codepage UTF8}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   {$ifdef unix}cwstring,{$endif} SysUtils, Classes, vy_fm, vy_realfs;
@@ -108,9 +108,9 @@ begin
     Check('наявний файл існує', Fs.Exists('/a.txt'));
     Check('наявна тека існує', Fs.Exists('/sub'));
     Check('відсутнє не існує', not Fs.Exists('/nope.txt'));
-    Check('тека — це тека', Fs.IsDir('/sub'));
-    Check('файл — не тека', not Fs.IsDir('/a.txt'));
-    Check('корінь — це тека', Fs.IsDir('/'));
+    Check('тека - це тека', Fs.IsDir('/sub'));
+    Check('файл - не тека', not Fs.IsDir('/a.txt'));
+    Check('корінь - це тека', Fs.IsDir('/'));
   finally
     Fs.Free;
   end;
@@ -154,8 +154,8 @@ begin
     Check('ReadHead віддав початок', Copy(Text, 1, 5) = 'abcde', '"' + Text + '"');
 
     Err := Fs.ReadHead('/nope.txt', 5, Text);
-    Check('ReadHead відсутнього — помилка', Err <> '');
-    Check('ReadHead відсутнього — порожньо', Text = '');
+    Check('ReadHead відсутнього - помилка', Err <> '');
+    Check('ReadHead відсутнього - порожньо', Text = '');
   finally
     Fs.Free;
   end;
@@ -192,6 +192,9 @@ begin
 end;
 
 begin
+  { Внутрішній текст - UTF-8 (літерали CP65001); локаль ранера дає CP_NONE. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   WriteLn('vy_realfs: самоперевірка');
   Setup;
   TestReadOnly;

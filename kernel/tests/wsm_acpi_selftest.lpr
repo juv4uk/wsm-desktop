@@ -1,10 +1,10 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 Vyshnia authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 { Самотест wsm.acpi: розбір RSDP і RSDT зі штучної таблиці в пам'яті.
   Контрольні суми рахуються так само, як у специфікації ACPI. }
 program wsm_acpi_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, wsm.acpi;
@@ -99,14 +99,14 @@ var
 begin
   Failures := 0;
 
-  { 1. Нульова адреса й відсутнє відображення — відмова. }
-  Check(not WsmAcpiRead(0, @Map, S), 'адреса 0 → False');
-  Check(not WsmAcpiRead(RsdpAt, nil, S), 'немає Map → False');
+  { 1. Нульова адреса й відсутнє відображення - відмова. }
+  Check(not WsmAcpiRead(0, @Map, S), 'адреса 0 -> False');
+  Check(not WsmAcpiRead(RsdpAt, nil, S), 'немає Map -> False');
 
   { 2. Правильна таблиця: одна таблиця прийнята. }
   BuildGood;
   Ok := WsmAcpiRead(RsdpAt, @Map, S);
-  Check(Ok, 'правильний RSDP → True');
+  Check(Ok, 'правильний RSDP -> True');
   Check(S.Revision = 0, 'ревізія 0');
   Check(S.Tables = 1, 'одна таблиця прийнята');
   Check(S.BadTables = 0, 'жодної відкинутої');
@@ -115,18 +115,18 @@ begin
   BuildGood;
   PutByte(RsdpAt, Ord('X'));
   FixChecksum(RsdpAt, 20, 8);
-  Check(not WsmAcpiRead(RsdpAt, @Map, S), 'чужа сигнатура RSDP → False');
+  Check(not WsmAcpiRead(RsdpAt, @Map, S), 'чужа сигнатура RSDP -> False');
 
   { 4. Зіпсована контрольна сума RSDP. }
   BuildGood;
   PutByte(RsdpAt + 8, Byte(Buf[RsdpAt + 8] + 1));
-  Check(not WsmAcpiRead(RsdpAt, @Map, S), 'зламана сума RSDP → False');
+  Check(not WsmAcpiRead(RsdpAt, @Map, S), 'зламана сума RSDP -> False');
 
   { 5. Таблиця з поганою сумою відкидається, але розбір триває. }
   BuildGood;
   PutByte(FacpAt + 9, Byte(Buf[FacpAt + 9] + 1));
   Ok := WsmAcpiRead(RsdpAt, @Map, S);
-  Check(Ok, 'RSDP цілий → True навіть із поганою таблицею');
+  Check(Ok, 'RSDP цілий -> True навіть із поганою таблицею');
   Check(S.Tables = 0, 'погана таблиця не прийнята');
   Check(S.BadTables = 1, 'погана таблиця зарахована як відкинута');
 
@@ -134,7 +134,7 @@ begin
   BuildGood;
   PutU32(FacpAt + 4, 10);
   Ok := WsmAcpiRead(RsdpAt, @Map, S);
-  Check(Ok, 'RSDP цілий → True із закороткою таблицею');
+  Check(Ok, 'RSDP цілий -> True із закороткою таблицею');
   Check(S.Tables = 0, 'закоротка таблиця не прийнята');
 
   WriteLn('wsm.acpi selftest: ', Failures, ' збоїв');

@@ -1,8 +1,8 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { Агрегат, більший за 1 МБ. Межа MaxAggregate була 1048576, а арена
-  AST Кісточки — 1 572 864 байт (32768 вузлів по 48), тож
+  AST Кісточки - 1 572 864 байт (32768 вузлів по 48), тож
   kistochka_ast.pas не генерувався. Тепер межа 4 МБ. }
-{$mode objfpc}{$H-}
+{$mode fpc}{$CODEPAGE UTF8}{$H-}
 program kernel_big_aggregate;
 const
   Count = 32768;

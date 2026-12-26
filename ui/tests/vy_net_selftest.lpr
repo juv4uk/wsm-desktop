@@ -5,7 +5,7 @@
 }
 program vy_net_selftest;
 
-{$mode objfpc}{$H+}{$codepage UTF8}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   {$ifdef unix}cwstring,{$endif}
@@ -14,7 +14,10 @@ uses
 var
   Checks, Failures: LongInt;
 
-function SameUtf8Bytes(const Actual: string; const Expected: UTF8String): Boolean;
+{ Порівняння побайтово: обидва боки - KOI8-U. Параметр UTF8String тут
+  змушував компілятор перекодувати очікуваний літерал у UTF-8, і
+  підписи переставали збігатися. }
+function SameUtf8Bytes(const Actual: string; const Expected: string): Boolean;
 var
   I: LongInt;
 begin
@@ -106,25 +109,30 @@ procedure TestPresentation;
 var
   I: TNetIface;
 begin
-  Check('стан up має український підпис', SameUtf8Bytes(NetStateName('up'), UTF8String('працює')));
-  Check('стан down має український підпис', SameUtf8Bytes(NetStateName('down'), UTF8String('вимкнено')));
+  Check('стан up має український підпис', SameUtf8Bytes(NetStateName('up'), 'працює'));
+  Check('стан down має український підпис', SameUtf8Bytes(NetStateName('down'), 'вимкнено'));
   Check('невідомий і порожній стани не вгадуються',
-    SameUtf8Bytes(NetStateName('unknown'), UTF8String('невідомо')) and
-    SameUtf8Bytes(NetStateName(''), UTF8String('невідомо')));
+    SameUtf8Bytes(NetStateName('unknown'), 'невідомо') and
+    SameUtf8Bytes(NetStateName(''), 'невідомо'));
 
   FillChar(I, SizeOf(I), 0);
   I.Name := 'eth0';
   I.State := 'up';
   I.Mac := '52:54:00:12:34:56';
-  Check('рядок інтерфейсу містить ім’я, стан і MAC',
-    SameUtf8Bytes(NetIfaceLine(I), UTF8String('eth0  працює  52:54:00:12:34:56')));
+  Check('рядок інтерфейсу містить ім''я, стан і MAC',
+    SameUtf8Bytes(NetIfaceLine(I), 'eth0  працює  52:54:00:12:34:56'));
 
   I.Mac := '';
   Check('рядок без MAC не має зайвого розділювача',
-    SameUtf8Bytes(NetIfaceLine(I), UTF8String('eth0  працює')));
+    SameUtf8Bytes(NetIfaceLine(I), 'eth0  працює'));
 end;
 
 begin
+  { Внутрішній текст самотесту - UTF-8. Локаль ранера дає
+    CP_NONE, і рядки, зібрані в рантаймі, перекодовувались інакше за літерали.
+    Фіксуємо сторінку явно, щоб підписи збігалися побайтово. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   TestFibTrie;
   TestPresentation;
   if Failures = 0 then

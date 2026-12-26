@@ -14,12 +14,12 @@
     path(line,col) Fatal: текст
     path(line) Warning: текст
     Fatal: текст                     (без позиції)
-  Шлях може бути кириличним — працюємо з байтами, не з літерами. }
+  Шлях може бути кириличним - працюємо з байтами, не з літерами. }
 
 unit wsm_fpc_diagnostics;
 
-{$mode objfpc}{$H+}
-{$codepage utf8}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+
 
 interface
 
@@ -31,14 +31,14 @@ type
 
   TFpcDiag = record
     FileName: RawByteString;
-    Line: LongInt;      { 0 — позиції немає }
-    Column: LongInt;    { 0 — колонки немає }
+    Line: LongInt;      { 0 - позиції немає }
+    Column: LongInt;    { 0 - колонки немає }
     Kind: TDiagKind;
     Message: RawByteString;
   end;
 
-{ Розбирає один рядок виводу. False — рядок не є діагностикою
-  (наприклад, «Free Pascal Compiler version ...» або порожній). }
+{ Розбирає один рядок виводу. False - рядок не є діагностикою
+  (наприклад, "Free Pascal Compiler version ..." або порожній). }
 function ParseFpcLine(const S: RawByteString; out D: TFpcDiag): Boolean;
 
 function KindName(K: TDiagKind): RawByteString;
@@ -126,12 +126,12 @@ begin
       Exit(True);
     end;
 
-  { Випадок з позицією: шукаємо «(число» після імені файлу. }
+  { Випадок з позицією: шукаємо "(число" після імені файлу. }
   P := Pos('(', S);
   if P < 2 then Exit;
   D.FileName := Copy(S, 1, P - 1);
 
-  { після «(» має йти число }
+  { після "(" має йти число }
   Q := P + 1;
   Num := '';
   while (Q <= Length(S)) and (S[Q] in ['0'..'9']) do
@@ -173,7 +173,7 @@ begin
       Exit(True);
     end;
 
-  { Позиція є, виду немає — усе одно корисно. }
+  { Позиція є, виду немає - усе одно корисно. }
   D.Message := Copy(S, Q, MaxInt);
   Result := True;
 end;

@@ -1,17 +1,18 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 { Самотест vy_os_host: власна реалізація Format.
 
-  Це не обгортка над SysUtils — тут свій розбір '%s', '%d' і '%%'.
+  Це не обгортка над SysUtils - тут свій розбір '%s', '%d' і '%%'.
   Помилка в ньому не падає, а тихо псує текст, який бачить людина.
 
   Запуск: vy_os_host_selftest --selftest }
 
 program vy_os_host_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
+  {$IFDEF UNIX}cwstring,{$ENDIF}
   SysUtils, vy_os_host;
 
 var
@@ -49,6 +50,9 @@ begin
 end;
 
 procedure TestStrings;
+var
+  Utf8Arg: UTF8String;
+  WideArg: UnicodeString;
 begin
   Check('один рядок', ImplFormat('%s', ['x']) = 'x', ImplFormat('%s', ['x']));
   Check('два рядки', ImplFormat('%s-%s', ['a', 'b']) = 'a-b',
@@ -61,12 +65,12 @@ end;
 
 procedure TestInts;
 begin
-  Check('додатне число', ImplFormat('%d', [42]) = '42', ImplFormat('%d', [42]));
-  Check('нуль', ImplFormat('%d', [0]) = '0', ImplFormat('%d', [0]));
+  Check('додатне число', ImplFormat('%d', [ImplIntToStr(42)]) = '42', ImplFormat('%d', [ImplIntToStr(42)]));
+  Check('нуль', ImplFormat('%d', [ImplIntToStr(0)]) = '0', ImplFormat('%d', [ImplIntToStr(0)]));
   { Мінус мусить бути, а не загубитись. }
-  Check('від''ємне число', ImplFormat('%d', [-7]) = '-7', ImplFormat('%d', [-7]));
-  Check('число й рядок разом', ImplFormat('%d %s', [1, 'x']) = '1 x',
-    ImplFormat('%d %s', [1, 'x']));
+  Check('від''ємне число', ImplFormat('%d', [ImplIntToStr(-7)]) = '-7', ImplFormat('%d', [ImplIntToStr(-7)]));
+  Check('число й рядок разом', ImplFormat('%d %s', [ImplIntToStr(1), 'x']) = '1 x',
+    ImplFormat('%d %s', [ImplIntToStr(1), 'x']));
 end;
 
 procedure TestMissingArgs;
@@ -101,6 +105,9 @@ var
   I: Integer;
 
 begin
+  { Внутрішній текст - UTF-8 (літерали CP65001); локаль ранера дає CP_NONE. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   WantSelftest := False;
   for I := 1 to ParamCount do
     if ParamStr(I) = '--selftest' then

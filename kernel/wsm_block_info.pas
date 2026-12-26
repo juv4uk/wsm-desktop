@@ -1,18 +1,18 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  K6: що ядро довело про блочний пристрій, у вигляді, який бачить «Вишня».
+  K6: що ядро довело про блочний пристрій, у вигляді, який бачить ~Вишня~.
 
-  Чиста логіка без заліза: запис про результат проби й текст для вікна «Система».
+  Чиста логіка без заліза: запис про результат проби й текст для вікна ~Система~.
   Пробу пише wsm.kernel_virtio, текст читає vy_wm через хук шару ОС (OsSetStorageHook).
   Модуль у режимі довгих рядків (H+), бо хук віддає звичайний string, а ядрові модулі за
   замовчуванням працюють із коротким.
 
-  Текст не обіцяє більше, ніж доведено: «читання» лише якщо сектор 0 справді прочитано,
-  «запис» лише якщо запис і читання назад пройшли на scratch-диску.
+  Текст не обіцяє більше, ніж доведено: ~читання~ лише якщо сектор 0 справді прочитано,
+  ~запис~ лише якщо запис і читання назад пройшли на scratch-диску.
 }
 unit wsm_block_info;
 
-{$mode objfpc}{$H+}{$J-}
+{$mode objfpc}{$H+}{$J-}{$CODEPAGE UTF8}
 
 interface
 
@@ -29,14 +29,14 @@ type
   end;
 
 const
-  { Найдовший рядок, який вікно «Система» покаже без обрізання. }
+  { Найдовший рядок, який вікно ~Система~ покаже без обрізання. }
   WsmBlockLineMax = 44;
 
 var
   { Єдиний знімок. Пише проба ядра, читають вікна. До проби це нулі: bpsNotProbed. }
   WsmBlockInfo: TWsmKernelBlockInfo;
 
-{ Скидає знімок у «не пробували». }
+{ Скидає знімок у ~не пробували~. }
 procedure WsmBlockInfoReset;
 
 { Рядок для вікна. False, коли проби ще не було: вікно тоді нічого не показує. }
@@ -74,6 +74,30 @@ type
     ReadOk: Boolean;           { сектор 0 прочитано }
   end;
 
+type
+  { Чим скінчився запуск USB (xHCI). Заповнює wsm.kernel_xhci_hid. }
+  TWsmUsbOutcome = (uoNotRun, uoInspectOnly, uoDmaFail, uoMapFail, uoPciFail, uoStartFail, uoRunning);
+  { Чому драйвер відступив; urOther показує числа кроку й коду. }
+  TWsmUsbReason = (urOther, urNotReady, urHaltTimeout, urResetTimeout, urRunTimeout,
+    urDeaf, urRegisters, urScratchpad, urHandoff);
+
+  TWsmUsbInfo = record
+    Outcome: TWsmUsbOutcome;
+    Keyboards, Mice, PortFailures: LongInt;
+    Error, Code: LongInt;      { крок відмови драйвера й код завершення xHCI }
+    Reason: TWsmUsbReason;
+    StorageMiB: LongInt;       { прочитаний накопичувач; 0: нема }
+  end;
+
+var
+  WsmUsbInfo: TWsmUsbInfo;
+
+{ Рядок про USB для пробної збірки: людина на справжньому комп'ютері не має
+  журналу порту, тож екран це єдиний свідок. }
+function WsmUsbInfoLine(const Info: TWsmUsbInfo): string;
+{ Рядки про диски, а четвертим (номер 3) рядок про USB. }
+function WsmTrialStorageLine(Index: LongInt; out Line: string): Boolean;
+
 var
   WsmNvmeInfo: TWsmNvmeInfo;
 
@@ -84,7 +108,7 @@ const
   { Скільки рядків про сховище може віддати ядро вікну. }
   WsmStorageLines = 3;
 
-{ Рядок за номером для вікна «Система»: 0 VirtIO, 1 SATA, 2 NVMe. Підходить як TOsStorageHook. }
+{ Рядок за номером для вікна ~Система~: 0 VirtIO, 1 SATA, 2 NVMe. Підходить як TOsStorageHook. }
 function WsmStorageLine(Index: LongInt; out Line: string): Boolean;
 
 implementation
@@ -231,6 +255,53 @@ begin
   else
     Result := False;
   end;
+end;
+
+function UsbNum(V: LongInt): string;
+begin
+  if V < 0 then
+    V := 0;
+  if V >= 10 then
+    Result := UsbNum(V div 10) + Chr(Ord('0') + V mod 10)
+  else
+    Result := Chr(Ord('0') + V);
+end;
+
+function WsmUsbInfoLine(const Info: TWsmUsbInfo): string;
+begin
+  case Info.Outcome of
+    uoNotRun: Result := 'USB: xHCI не піднято';
+    uoInspectOnly: Result := 'USB: лише огляд';
+    uoDmaFail: Result := 'USB: збій на кроці DMA';
+    uoMapFail: Result := 'USB: збій на кроці MMIO';
+    uoPciFail: Result := 'USB: збій на кроці PCI';
+    uoStartFail:
+      case Info.Reason of
+        urNotReady: Result := 'USB: контролер не готовий';
+        urHaltTimeout: Result := 'USB: не зупинився вчасно';
+        urResetTimeout: Result := 'USB: не скинувся вчасно';
+        urRunTimeout: Result := 'USB: не запустився вчасно';
+        urDeaf: Result := 'USB: немає відповіді';
+        urRegisters: Result := 'USB: регістри недоступні';
+        urScratchpad: Result := 'USB: забагато scratchpad';
+        urHandoff: Result := 'USB: збій передавання BIOS';
+      else
+        Result := 'USB: відмова, код ' + UsbNum(Info.Error) + '/' + UsbNum(Info.Code);
+      end;
+  else
+    Result := 'USB: клав. ' + UsbNum(Info.Keyboards) + ', миші ' + UsbNum(Info.Mice) +
+      ', збоїв ' + UsbNum(Info.PortFailures);
+    if Info.StorageMiB > 0 then
+      Result := Result + ', накопичувач ' + UsbNum(Info.StorageMiB) + ' МіБ';
+  end;
+end;
+
+function WsmTrialStorageLine(Index: LongInt; out Line: string): Boolean;
+begin
+  if Index <> 3 then
+    Exit(WsmStorageLine(Index, Line));
+  Line := WsmUsbInfoLine(WsmUsbInfo);
+  Result := True;
 end;
 
 end.

@@ -11,7 +11,7 @@
 # Сценарії (кожен це окремий запуск ядра; образ ядра відкрито лише на читання, snapshot):
 #   active     образ ядра на вбудованому AHCI q35, scratch-диск зі кадром WSMB на NVMe. Режим
 #              active (гіпервізор видно): Identify, I/O-черги, читання сектора 0, кадр
-#              «WSM-K6 SCRATCH INITIAL» розпізнано, файл диска побайтово той самий.
+#              "WSM-K6 SCRATCH INITIAL" розпізнано, файл диска побайтово той самий.
 #   inventory  те саме, але `-cpu qemu64,-hypervisor`: ядро вважає машину фізичною. Лише огляд
 #              регістрів: жодного Identify, жодного читання. Це шлях, яким ядро піде на H170.
 #   foreign    диск без кадру WSMB: читання проходить, кадру немає, файл не змінився.
@@ -39,13 +39,45 @@ failures=0
 fail() { echo "FAIL $*"; failures=$((failures + 1)); }
 pass() { echo "PASS $*"; }
 
+# Пауза після кінцевого маркера: скільки чекати, поки ядро дійде до циклу подій.
+DRAIN="${K6_DRAIN:-30}"
+
+# Маркер проби — це середина сцени, а не її кінець: звіт вікна ~Диски~ і решта рядків
+# друкуються ПІСЛЯ нього. Фіксована пауза в 3 с обрізала їх під навантаженням TCG, і
+# перевірки падали не там, де вада. Кінцевий маркер у ядра вже є: WSM-K1 LOOP=READY —
+# його друкує останнім кожна сцена. Тому чекаємо його, а таймаут називаємо таймаутом,
+# а не купою хибних провалів.
+wait_for() {
+  local name="$1" pid="$2" log="$3" marker="$4" waited=0
+  until grep -aqE "$marker" "$log" 2>/dev/null; do
+    kill -0 "$pid" 2>/dev/null || break
+    sleep 1; waited=$((waited + 1))
+    [[ $waited -lt $LIMIT ]] || break
+  done
+  if ! grep -aqE "$marker" "$log" 2>/dev/null; then
+    fail "$name: kernel did not print '$marker' in ${LIMIT}s; the log is incomplete, so the checks below prove nothing"
+  fi
+  waited=0
+  until grep -aqF 'WSM-K1 LOOP=READY' "$log" 2>/dev/null; do
+    kill -0 "$pid" 2>/dev/null || break
+    sleep 1; waited=$((waited + 1))
+    if [[ $waited -ge $DRAIN ]]; then
+      echo "NOTE $name: no WSM-K1 LOOP=READY in ${DRAIN}s; keeping the short pause" >&2
+      break
+    fi
+  done
+  # Останні байти серіала: QEMU дописує файл не тієї ж миті, що ядро друкує рядок.
+  sleep 2
+}
+
 # run <сценарій> <файл-диска|-> <cpu> <додаткові параметри пристрою NVMe>
 run() {
   local name="$1" disk="$2" cpu="$3" nvme_opts="$4"
   local log="$OUT/$name.serial.txt" vars="$OUT/$name.vars.fd" pid
   cp "$OVMF_VARS" "$vars"
   : > "$log"
-  local args=(-machine q35 -accel tcg -cpu "$cpu" -m 1024 -display none -vga std
+  # Keep OVMF's static GOP mode table at Full HD via an 8-MiB VGA framebuffer.
+  local args=(-machine q35 -accel tcg -cpu "$cpu" -m 1024 -display none -vga none -device VGA,vgamem_mb=8,edid=on,xres=1920,yres=1080
     -drive "if=pflash,unit=0,format=raw,readonly=on,file=$OVMF_CODE"
     -drive "if=pflash,unit=1,format=raw,file=$vars"
     -drive "format=raw,file=$IMAGE,snapshot=on"
@@ -57,22 +89,25 @@ run() {
   printf '%q ' "$QEMU" "${args[@]}" > "$OUT/$name.qemu.command"
   "$QEMU" "${args[@]}" > "$OUT/$name.qemu.stdout" 2> "$OUT/$name.qemu.stderr" &
   pid=$!
-  local waited=0
-  until grep -aqE 'WSM-K6 NVME status=(done|absent|skip|fail)' "$log" 2>/dev/null; do
-    kill -0 "$pid" 2>/dev/null || break
-    sleep 1; waited=$((waited + 1))
-    [[ $waited -lt $LIMIT ]] || break
-  done
-  # Дати ядру дописати рядок і піднятися до циклу подій.
-  sleep 3
+  wait_for "$name" "$pid" "$log" 'WSM-K6 NVME status=(done|absent|skip|fail)'
   kill "$pid" 2>/dev/null || true
   wait "$pid" 2>/dev/null || true
   tr -d '\000' < "$log" > "$log.clean" && mv "$log.clean" "$log"
+  if grep -aqF 'WSM-K0 GOP width=1920 height=1080' "$log" &&
+     grep -aqF 'WSM-K0 GOP full_hd=pass' "$log"; then
+    pass "$name: exact Full HD GOP handoff"
+  else
+    fail "$name: exact Full HD GOP handoff is missing"
+  fi
 }
 
 has() { grep -aqE -- "$2" "$OUT/$1.serial.txt"; }
 need() { if has "$1" "$2"; then pass "$1: $3"; else fail "$1: $3 (pattern: $2)"; fi; }
 never() { if has "$1" "$2"; then fail "$1: $3 (unexpected: $2)"; else pass "$1: $3"; fi; }
+
+# Без цих рядків у журналі CI не видно, з яким кодом драйвер відмовив.
+show_driver_lines() { grep -a 'WSM-K6 NVME' "$OUT/$1.serial.txt" | head -n 12 || true; }
+
 
 # ---- active ----
 "$DISKTOOL" make "$OUT/active.disk"
@@ -81,6 +116,7 @@ run active "$OUT/active.disk" qemu64 ""
 need active 'WSM-K1 EXCEPTIONS=READY' 'kernel reached exception handlers before the probe'
 need active 'WSM-K6 NVME mode=active reason=hypervisor' 'hypervisor seen: active mode chosen'
 need active 'WSM-K6 NVME found pci=00:[0-9a-f]{2}\.0 bar=0x[0-9a-f]{16} vs=0x0001[0-9a-f]{4} mqes=[0-9]+ dstrd=[0-9]+ to=[0-9]+ css=1 page4k=1 en=[01] rdy=[01] cfs=0 controllers=1 readonly=1' 'NVMe found by class code, registers described'
+show_driver_lines active
 need active 'WSM-K6 NVME IDENTIFY=PASS nsid=1 sectors=2048 model=QEMU NVMe Ctrl' 'Identify controller and namespace; serial number not printed'
 never active 'WSM-K6 NVME .*k6nvme' 'the serial number is not printed'
 need active 'WSM-K6 NVME READ=PASS' 'sector 0 read through the I/O queue'

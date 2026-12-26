@@ -1,8 +1,8 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { Розклад ратчета підмножини по файлах.
 
-  Сам ратчет (wsm_pascal_subset) каже лише суму: «try 161, база 154».
-  Коли сума зростає, не видно, ХТО її додав — і доводиться шукати
+  Сам ратчет (wsm_pascal_subset) каже лише суму: "try 161, база 154".
+  Коли сума зростає, не видно, ХТО її додав - і доводиться шукати
   вручну. Цей інструмент показує внесок кожного файлу.
 
   Нічого не змінює й не вирішує: тільки числа.
@@ -11,10 +11,10 @@
 
 program wsm_subset_report;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
-  SysUtils, Classes;
+  SysUtils, Classes, cwstring;
 
 const
   Names: array[0..4] of string =

@@ -14,7 +14,7 @@
 }
 unit vy_frame;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -32,7 +32,7 @@ type
   end;
 
   { Візерунок 8x8: рядок = Y and 7, старший біт = X and 7 = 0. Прив'язаний до
-    глобальних координат, тому при зсуві вікна візерунок не «пливе». }
+    глобальних координат, тому при зсуві вікна візерунок не "пливе". }
   TPattern = array[0..7] of Byte;
 
 const
@@ -65,7 +65,7 @@ procedure HLine(var F: TFrame; X1, X2, Y: LongInt; Black: Boolean);
 procedure VLine(var F: TFrame; X, Y1, Y2: LongInt; Black: Boolean);
 { Те саме, що FrameSet, але без відсікання по області, лише по межах кадру: для фону, де відсікання вже враховано. }
 procedure FrameSetFast(var F: TFrame; X, Y: LongInt; Black: Boolean);
-{ Лінія між центрами логічних пікселів (X1,Y1) і (X2,Y2): у кадрі ×1 це піксельна пряма,
+{ Лінія між центрами логічних пікселів (X1,Y1) і (X2,Y2): у кадрі x1 це піксельна пряма,
   у великому кадрі тонкий штрих із округлими кінцями. }
 procedure LineF(var F: TFrame; X1, Y1, X2, Y2: LongInt; Black: Boolean);
 { Малює спрайт із рядків: '#' чорний, '.' білий, пробіл прозорий. }
@@ -73,8 +73,6 @@ procedure DrawSprite(var F: TFrame; X, Y: LongInt; const Rows: array of string);
 
 implementation
 
-uses
-  Math;
 
 procedure FrameInit(var F: TFrame; AWidth, AHeight: LongInt);
 begin
@@ -115,7 +113,9 @@ begin
   D.Height := S.Height;
   D.Stride := S.Stride;
   D.Scale := S.Scale;
-  D.Bits := Copy(S.Bits, 0, Length(S.Bits));
+  SetLength(D.Bits, Length(S.Bits));
+  if Length(S.Bits) > 0 then
+    Move(S.Bits[0], D.Bits[0], Length(S.Bits));
   D.ClipOn := False;
   SetLength(D.Clip, 0);
 end;
@@ -256,47 +256,83 @@ begin
     FrameSet(F, X, Y, Black);
 end;
 
+{ A / B з округленням до найближчого, половина до парного (як Round), лише цілими. }
+function RoundDiv(A, B: LongInt): LongInt;
+var
+  Q, R: LongInt;
+begin
+  Q := A div B;
+  R := (A - Q * B) * 2;
+  if R < 0 then
+    R := -R;
+  if (R > B) or ((R = B) and ((Q and 1) <> 0)) then
+    if A < 0 then
+      Dec(Q)
+    else
+      Inc(Q);
+  Result := Q;
+end;
+
+{ Без дробових чисел: координати в половинах точки, тож центри точок і кінці
+  відрізка цілі, а відстань порівнюється квадратами. Цей модуль збирає й
+  Кісточка. }
 procedure LineF(var F: TFrame; X1, Y1, X2, Y2: LongInt; Black: Boolean);
 var
-  N, I, PX, PY, X0, X9, Y0, Y9: LongInt;
-  R, AX, AY, DX, DY, L2, T, QX, QY: Double;
+  N, I, PX, PY, X0, X9, Y0, Y9, Thick: LongInt;
+  AX, AY, DX, DY, VX, VY: LongInt;
+  L2, Dot, Cross, Limit: Int64;
+  Inside: Boolean;
 begin
   if F.Scale <= 1 then
   begin
-    N := Abs(X2 - X1);
-    if Abs(Y2 - Y1) > N then
-      N := Abs(Y2 - Y1);
+    { без Abs: його Кісточка ще не знає }
+    N := X2 - X1;
+    if N < 0 then
+      N := -N;
+    if Y2 - Y1 > N then
+      N := Y2 - Y1;
+    if Y1 - Y2 > N then
+      N := Y1 - Y2;
     if N = 0 then
       FrameSet(F, X1, Y1, Black)
     else
       for I := 0 to N do
-        FrameSet(F, X1 + Round((X2 - X1) * I / N), Y1 + Round((Y2 - Y1) * I / N), Black);
+        FrameSet(F, X1 + RoundDiv((X2 - X1) * I, N), Y1 + RoundDiv((Y2 - Y1) * I, N), Black);
     Exit;
   end;
-  R := HairThick(F) / 2;
-  AX := (X1 + 0.5) * F.Scale;
-  AY := (Y1 + 0.5) * F.Scale;
-  DX := (X2 - X1) * F.Scale;
-  DY := (Y2 - Y1) * F.Scale;
-  L2 := DX * DX + DY * DY;
-  X0 := Trunc(AX + Min(0, DX) - R - 1);
-  X9 := Trunc(AX + Max(0, DX) + R + 1);
-  Y0 := Trunc(AY + Min(0, DY) - R - 1);
-  Y9 := Trunc(AY + Max(0, DY) + R + 1);
+  Thick := HairThick(F);
+  AX := (2 * X1 + 1) * F.Scale;
+  AY := (2 * Y1 + 1) * F.Scale;
+  DX := 2 * (X2 - X1) * F.Scale;
+  DY := 2 * (Y2 - Y1) * F.Scale;
+  L2 := Int64(DX) * DX + Int64(DY) * DY;
+  Limit := Int64(Thick) * Thick;
+  X0 := AX - Thick - 2;
+  X9 := AX + Thick + 2;
+  if DX < 0 then X0 := X0 + DX else X9 := X9 + DX;
+  Y0 := AY - Thick - 2;
+  Y9 := AY + Thick + 2;
+  if DY < 0 then Y0 := Y0 + DY else Y9 := Y9 + DY;
+  X0 := X0 div 2;
+  X9 := X9 div 2;
+  Y0 := Y0 div 2;
+  Y9 := Y9 div 2;
   for PY := Y0 to Y9 do
     for PX := X0 to X9 do
     begin
-      if L2 = 0 then
-        T := 0
+      VX := 2 * PX + 1 - AX;
+      VY := 2 * PY + 1 - AY;
+      Dot := Int64(VX) * DX + Int64(VY) * DY;
+      if Dot <= 0 then
+        Inside := Int64(VX) * VX + Int64(VY) * VY <= Limit
+      else if Dot >= L2 then
+        Inside := Int64(VX - DX) * (VX - DX) + Int64(VY - DY) * (VY - DY) <= Limit
       else
       begin
-        T := ((PX + 0.5 - AX) * DX + (PY + 0.5 - AY) * DY) / L2;
-        if T < 0 then T := 0;
-        if T > 1 then T := 1;
+        Cross := Int64(VX) * DY - Int64(VY) * DX;
+        Inside := Cross * Cross <= Limit * L2;
       end;
-      QX := AX + T * DX - (PX + 0.5);
-      QY := AY + T * DY - (PY + 0.5);
-      if QX * QX + QY * QY <= R * R then
+      if Inside then
         FrameSetPhys(F, PX, PY, Black);
     end;
 end;

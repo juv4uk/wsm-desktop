@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 {
   Read-only x86-64 ISA evidence for Bazar (wsm-cpu-isa/1 semantics).
 
@@ -7,7 +7,7 @@
   by the Linux kernel in /proc/cpuinfo. Missing or incomplete input is unknown,
   never an assumed baseline. No CPUID, MSR, Python, shell or external command.
 }
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 unit bazar_cpu_isa;
 

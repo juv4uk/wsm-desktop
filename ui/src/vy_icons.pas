@@ -6,8 +6,8 @@
 }
 unit vy_icons;
 
-{$mode objfpc}{$H+}
-{$codepage utf8}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+
 
 interface
 
@@ -21,7 +21,7 @@ const
   IconSettings = 1;
   IconTasks = 2;
   IconSeed = 3;
-  IconCherry = 6;   { вишня — айдентика WSM }
+  IconCherry = 6;   { вишня - айдентика WSM }
   IconDashboard = 4;
   IconInstaller = 5;
   IconStyleCount = 2;   { 0 плоскі, 1 змішаний: дизеринг лише на об'ємних формах }
@@ -38,7 +38,7 @@ function IconStyleApply(Style: LongInt): Boolean;
 function IconName(Icon: LongInt): string;
 { Малює іконку з лівим верхнім кутом (X, Y); Inverse міняє чорне й біле (вибрана). }
 procedure DrawIcon(var F: TFrame; X, Y, Icon: LongInt; Inverse: Boolean);
-{ Малює іконку з двох шарів — малюнок і маска силуету, як IconData у Lisa:
+{ Малює іконку з двох шарів - малюнок і маска силуету, як IconData у Lisa:
   піксель видно, лише якщо в масці '#'; '#' у малюнку чорний, '.' білий. }
 procedure DrawMaskedIcon(var F: TFrame; X, Y: LongInt;
   const Art, Mask: array of string; Inverse: Boolean);
@@ -83,7 +83,7 @@ var
   IconUserMixedEnabled: array[0..IconCount - 1] of Boolean;
   IconUserFlatRows: array[0..IconCount - 1, 0..IconSize - 1] of string[IconSize];
   IconUserMixedRows: array[0..IconCount - 1, 0..IconSize - 1] of string[IconSize];
-  { Значки теми: порожній рядок 0 означає «вбудований». }
+  { Значки теми: порожній рядок 0 означає "вбудований". }
   ThemeArt: array[0..IconCount - 1, 0..IconSize - 1] of string;
 
 {$I vy_icons_data.inc}

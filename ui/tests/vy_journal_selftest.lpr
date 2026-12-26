@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 program vy_journal_selftest;
-{$mode objfpc}{$H+}{$codepage utf8}
-uses vy_journal;
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+uses {$IFDEF UNIX}cwstring,{$ENDIF} vy_journal;
 var Fails, Checks: LongInt;
 
 procedure Check(const N: ShortString; C: Boolean);
@@ -58,9 +58,9 @@ var
   E: TJournalEvent;
 begin
   JournalInit(J);
-  Check('30 мс — ще не одиниця, нічого не пишемо',
+  Check('30 мс - ще не одиниця, нічого не пишемо',
     JournalElapsed(J, 30) and (J.Count = 0));
-  Check('ще 30 мс — залишок складається до однієї одиниці',
+  Check('ще 30 мс - залишок складається до однієї одиниці',
     JournalElapsed(J, 30) and (J.Count = 2));
   JournalRewind(J);
   Check('одна одиниця 50 мс', JournalNext(J, E) and (E.Kind = jkTime) and
@@ -108,7 +108,7 @@ begin
   JournalInit(J);
   J.Data[0] := $F0;
   J.Count := 1;
-  Check('невідомий код — журнал пошкоджено', not JournalNext(J, E));
+  Check('невідомий код - журнал пошкоджено', not JournalNext(J, E));
   JournalInit(J);
   J.Data[0] := $11;
   J.Count := 1;
@@ -165,7 +165,7 @@ begin
       if (EA.Key < 1) or (EA.Key > 127) then InRange := False;
     end;
   end;
-  Check('мавпа не виходить за екран і не повертає «кінець»', InRange);
+  Check('мавпа не виходить за екран і не повертає "кінець"', InRange);
   Check('мавпа не натискає заборонену клавішу', NoSkipped);
 
   MonkeyInit(A, 7, 10, 10);
@@ -182,7 +182,7 @@ begin
     if (EA.Kind = jkMouse) and ((EA.X <> 0) or (EA.Y <> 0)) then
       InRange := False;
   end;
-  Check('екран 1×1 тримає мавпу в нулі', InRange);
+  Check('екран 1x1 тримає мавпу в нулі', InRange);
 end;
 
 { Головне: що мавпа зробила, те журнал і відтворює. }
@@ -208,7 +208,7 @@ begin
     MonkeyNext(M, E);
     if not JournalAdd(J, E) then Break;
     Inc(N);
-    { Незмінену позицію миші журнал не пише — в еталон її теж не кладемо. }
+    { Незмінену позицію миші журнал не пише - в еталон її теж не кладемо. }
     if (E.Kind = jkMouse) and Have and (E.X = LastX) and (E.Y = LastY) then
       Continue;
     if E.Kind = jkMouse then
@@ -238,6 +238,9 @@ begin
 end;
 
 begin
+  { Внутрішній текст - UTF-8 (літерали CP65001); локаль ранера дає CP_NONE. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   Fails := 0; Checks := 0;
   WriteLn('== Журнал введення й мавпа ==');
   TestBasics;

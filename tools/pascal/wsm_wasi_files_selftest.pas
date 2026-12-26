@@ -1,85 +1,243 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-program wsm_wasi_files_selftest;
-{$mode objfpc}{$H+}
-uses SysUtils, Classes, vy_wasi, wsm_wasi_files;
-var F: TWasiFiles; H: TWasiHost; Fails, Checks: LongInt; Fd, N: LongInt;
-    D: AnsiString; Root: string; T: TStringList;
 
-procedure Check(const N: string; C: Boolean);
+program wsm_wasi_files_selftest;
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+uses
+  SysUtils, Classes, vy_wasm, vy_wasi, wsm_wasi_files;
+
+const
+  UkrainianUpper: array[0..32] of Word = (
+    $0410, $0411, $0412, $0413, $0490, $0414, $0415, $0404, $0416,
+    $0417, $0418, $0406, $0407, $0419, $041A, $041B, $041C, $041D,
+    $041E, $041F, $0420, $0421, $0422, $0423, $0424, $0425, $0426,
+    $0427, $0428, $0429, $042C, $042E, $042F);
+  UkrainianLower: array[0..32] of Word = (
+    $0430, $0431, $0432, $0433, $0491, $0434, $0435, $0454, $0436,
+    $0437, $0438, $0456, $0457, $0439, $043A, $043B, $043C, $043D,
+    $043E, $043F, $0440, $0441, $0442, $0443, $0444, $0445, $0446,
+    $0447, $0448, $0449, $044C, $044E, $044F);
+
+var
+  F: TWasiFiles;
+  H: TWasiHost;
+  Inst: TWasmInst;
+  Fails, Checks: LongInt;
+  Fd, N: LongInt;
+  D: RawByteString;
+  ReadRaw, NRead: AnsiString;
+  RawText: RawByteString;
+  Root, ErrText, FileName: string;
+  T: TStringList;
+  Stream: TFileStream;
+  Utf8Title: UTF8String;
+  OriginalTitle, DecodedTitle: UnicodeString;
+
+procedure Check(const Name: string; Condition: Boolean);
 begin
   Inc(Checks);
-  if C then WriteLn('  PASS  ', N)
-  else begin WriteLn('  FAIL  ', N); Inc(Fails); end;
+  if Condition then
+    WriteLn('PASS ', Name)
+  else
+  begin
+    Inc(Fails);
+    WriteLn('FAIL ', Name);
+  end;
+end;
+
+function BuildUkrainianTitle: UnicodeString;
+var
+  I, Offset: LongInt;
+begin
+  SetLength(Result, Length(UkrainianUpper) + 3 + Length(UkrainianLower));
+  for I := 0 to High(UkrainianUpper) do
+    Result[I + 1] := WideChar(UkrainianUpper[I]);
+  Offset := Length(UkrainianUpper) + 1;
+  Result[Offset] := ' ';
+  Result[Offset + 1] := '/';
+  Result[Offset + 2] := ' ';
+  Inc(Offset, 3);
+  for I := 0 to High(UkrainianLower) do
+    Result[Offset + I] := WideChar(UkrainianLower[I]);
+end;
+
+function Hx(const S: string): AnsiString;
+var
+  K, V, N: LongInt;
+  C: Char;
+begin
+  Result := '';
+  V := 0;
+  N := 0;
+  for K := 1 to Length(S) do
+  begin
+    C := S[K];
+    case C of
+      '0'..'9': V := V * 16 + Ord(C) - 48;
+      'A'..'F': V := V * 16 + Ord(C) - 55;
+      'a'..'f': V := V * 16 + Ord(C) - 87;
+    else
+      Continue;
+    end;
+    Inc(N);
+    if N = 2 then
+    begin
+      Result := Result + Char(V);
+      V := 0;
+      N := 0;
+    end;
+  end;
+end;
+
+function HexDwordLE(V: LongWord): string;
+var
+  K: LongInt;
+begin
+  Result := '';
+  for K := 0 to 3 do
+    Result := Result + IntToHex((V shr (K * 8)) and $FF, 2) + ' ';
+end;
+
+function DecodeLe32(const S: AnsiString): LongWord;
+begin
+  Result := 0;
+  if Length(S) <> 4 then Exit;
+  Result := LongWord(Byte(S[1])) or
+    (LongWord(Byte(S[2])) shl 8) or
+    (LongWord(Byte(S[3])) shl 16) or
+    (LongWord(Byte(S[4])) shl 24);
+end;
+
+function FileReadModule(TextLength: LongInt): AnsiString;
+const
+  WasiModule = '77 61 73 69 5F 73 6E 61 70 73 68 6F 74 5F ' +
+    '70 72 65 76 69 65 77 31 ';
+begin
+  { Guest _start calls fd_read(3, iov@0, 1, nread@16), then proc_exit(0).
+    The iovec points at guest memory 32 and requests the title length. }
+  Result :=
+    Hx('00 61 73 6D 01 00 00 00 ' +
+       '01 10 03 ' +
+       '60 04 7F 7F 7F 7F 01 7F ' +
+       '60 01 7F 00 ' +
+       '60 00 00 ' +
+       '02 45 02 ' +
+       '16 ' + WasiModule + '07 66 64 5F 72 65 61 64 00 00 ' +
+       '16 ' + WasiModule + '09 70 72 6F 63 5F 65 78 69 74 00 01 ' +
+       '03 02 01 02 ' +
+       '05 03 01 00 01 ' +
+       '07 13 02 06 5F 73 74 61 72 74 00 02 ' +
+       '06 6D 65 6D 6F 72 79 02 00 ' +
+       '0A 13 01 11 ' +
+       '00 ' +
+       '41 03 41 00 41 01 41 10 10 00 1A ' +
+       '41 00 10 01 0B ' +
+       '0B 0E 01 00 41 00 0B 08 20 00 00 00 ' +
+       HexDwordLE(LongWord(TextLength)));
 end;
 
 begin
-  Fails := 0; Checks := 0;
+  Fails := 0;
+  Checks := 0;
   Root := '/tmp/wsm-files-test';
   ForceDirectories(Root);
+
+  { The fixture is built from Unicode scalar values and stored as UTF-8. }
+  OriginalTitle := BuildUkrainianTitle;
+  Utf8Title := UTF8Encode(OriginalTitle);
+  Check('UTF-8 round-trips the alphabet', UTF8Decode(Utf8Title) = OriginalTitle);
+
+  FileName := IncludeTrailingPathDelimiter(Root) + 'ukrainian.txt';
+  Stream := TFileStream.Create(FileName, fmCreate);
+  try
+    Stream.WriteBuffer(Utf8Title[1], Length(Utf8Title));
+  finally
+    Stream.Free;
+  end;
+
+  { Execute guest WASM code: it reads the UTF-8 file through WASI fd_read. }
+  H := Default(TWasiHost);
+  Check('host grants file capability', WasiHostGrantDir(H, Root));
+  Fd := WasiFileOpen(H.Files, 'ukrainian.txt');
+  Check('guest file descriptor is open', Fd >= 3);
+  ErrText := WasiRun(FileReadModule(Length(Utf8Title)), [], 10000, Inst, H);
+  Check('WASM guest executes fd_read without trap', ErrText = '');
+  Check('WASM guest exits with code zero', H.Exited and (H.ExitCode = 0));
+  Check('fd_read reports the full symbol count',
+    WasmMemRead(Inst, 16, 4, NRead) and
+    (DecodeLe32(NRead) = LongWord(Length(Utf8Title))));
+
+  { Decode the bytes delivered to guest memory. }
+  Check('guest memory is readable after execution',
+    WasmMemRead(Inst, 32, Length(Utf8Title), ReadRaw));
+  RawText := ReadRaw;
+  SetCodePage(RawText, CP_UTF8, False);
+  DecodedTitle := UTF8Decode(RawText);
+  Check('guest sees the complete Ukrainian alphabet',
+    DecodedTitle = OriginalTitle);
+
+  Check('guest descriptor closes', WasiFileClose(H.Files, Fd) = 0);
+  WasiFilesCloseAll(H.Files);
+
+  { Preserve the existing file-table and sandbox behavior checks. }
   T := TStringList.Create;
-  T.Text := 'привіт' + #10;
+  T.Text := 'hello' + #10;
   T.SaveToFile(Root + '/a.txt');
   T.Free;
 
   WasiFilesInit(F, Root);
-  WriteLn('== Таблиця файлів WASI ==');
+  WriteLn('== WASI file table ==');
 
   Fd := WasiFileOpen(F, 'a.txt');
-  Check('відкритий дескриптор має відкритий запис', WasiFileIsOpen(F, Fd));
-  Check('відкриття дає дескриптор >= 3', Fd >= 3);
+  Check('open descriptor is active', WasiFileIsOpen(F, Fd));
+  Check('open returns descriptor at least three', Fd >= 3);
   N := WasiFileRead(F, Fd, 100, D);
-  Check('прочитано 13 байт', N = 13);
-  Check('вміст правильний', D = 'привіт' + #10);
-  Check('повторне читання — 0', WasiFileRead(F, Fd, 100, D) = 0);
-  Check('seek на 0', WasiFileSeek(F, Fd, 0, 0) = 0);
-  Check('після seek читається знову', WasiFileRead(F, Fd, 100, D) = 13);
-  Check('закриття', WasiFileClose(F, Fd) = 0);
-  Check('після закриття — помилка', WasiFileRead(F, Fd, 10, D) < 0);
-  Check('закритий дескриптор не є відкритим', not WasiFileIsOpen(F, Fd));
+  Check('read returns six bytes', N = 6);
+  Check('read returns expected text', D = 'hello' + #10);
+  Check('reading at EOF returns zero', WasiFileRead(F, Fd, 100, D) = 0);
+  Check('seek to zero succeeds', WasiFileSeek(F, Fd, 0, 0) = 0);
+  Check('read after seek returns data', WasiFileRead(F, Fd, 100, D) = 6);
+  Check('close succeeds', WasiFileClose(F, Fd) = 0);
+  Check('read after close fails', WasiFileRead(F, Fd, 10, D) < 0);
+  Check('closed descriptor is no longer open', not WasiFileIsOpen(F, Fd));
 
-  Check('вихід за корінь — відмова',
-    WasiFileOpen(F, '../etc/passwd') < 0);
-  Check('абсолютний — відмова', WasiFileOpen(F, '/etc/passwd') < 0);
-  Check('немає файлу — відмова', WasiFileOpen(F, 'nope.txt') < 0);
+  Check('path traversal is refused', WasiFileOpen(F, '../etc/passwd') < 0);
+  Check('absolute path is refused', WasiFileOpen(F, '/etc/passwd') < 0);
+  Check('missing file is refused', WasiFileOpen(F, 'nope.txt') < 0);
 
   WasiFilesCloseAll(F);
 
-  { неініціалізована таблиця не має нічого відкривати }
-  { Default() обнуляє коректно, зокрема керовані поля. FillChar тут
-    не годиться: він псує посилання на рядок, і падіння сталось би
-    при завершенні програми, а не в перевірці. }
+  { Default() clears managed fields before the table is reused. }
   F := Default(TWasiFiles);
-  Check('сміття в таблиці — відмова, не падіння',
-    WasiFileOpen(F, 'a.txt') < 0);
-  Check('читання зі сміття — відмова',
-    WasiFileRead(F, 3, 10, D) < 0);
+  Check('uninitialized table refuses open', WasiFileOpen(F, 'a.txt') < 0);
+  Check('uninitialized table refuses read', WasiFileRead(F, 3, 10, D) < 0);
 
-  { видача теки через хост }
   H := Default(TWasiHost);
-  Check('видача наявної теки', WasiHostGrantDir(H, Root));
-  Check('корінь встановлено', H.Files.Root = Root);
-  Check('видача не-теки — відмова', not WasiHostGrantDir(H, Root + '/nope'));
+  Check('host grants an existing directory', WasiHostGrantDir(H, Root));
+  Check('granted root is stored', H.Files.Root = Root);
+  Check('host refuses a missing directory',
+    not WasiHostGrantDir(H, Root + '/nope'));
 
-  { Запис шляху сам по собі не видає файлову capability. }
   H := Default(TWasiHost);
-  H.Files.Root := '/tmp/нема-такої-теки-xyz';
-  Check('неіснуючий корінь не відкриває path_open',
+  H.Files.Root := '/tmp/wsm-missing-root-xyz';
+  Check('missing root does not grant path_open',
     WasiResolve(@H, 'wasi_snapshot_preview1', 'path_open') < 0);
-  Check('неіснуючий корінь не відкриває fd_tell',
+  Check('missing root does not grant fd_tell',
     WasiResolve(@H, 'wasi_snapshot_preview1', 'fd_tell') < 0);
   H.Files.Root := Root;
-  Check('запис наявного кореня без ініціалізації не видає path_open',
+  Check('written root without init does not grant path_open',
     WasiResolve(@H, 'wasi_snapshot_preview1', 'path_open') < 0);
-  Check('запис наявного кореня без ініціалізації не видає fd_tell',
+  Check('written root without init does not grant fd_tell',
     WasiResolve(@H, 'wasi_snapshot_preview1', 'fd_tell') < 0);
-  Check('явна видача кореня ініціалізує capability', WasiHostGrantDir(H, Root));
-  Check('ініціалізований корінь визнається capability', WasiFilesHasRoot(H.Files));
-  Check('виданий корінь відкриває path_open',
+  Check('explicit grant initializes capability', WasiHostGrantDir(H, Root));
+  Check('initialized root is recognized', WasiFilesHasRoot(H.Files));
+  Check('granted root enables path_open',
     WasiResolve(@H, 'wasi_snapshot_preview1', 'path_open') >= 0);
-  Check('виданий корінь відкриває fd_tell',
+  Check('granted root enables fd_tell',
     WasiResolve(@H, 'wasi_snapshot_preview1', 'fd_tell') >= 0);
+
   WriteLn;
-  WriteLn(Format('Перевірок: %d, провалів: %d', [Checks, Fails]));
-  if Fails > 0 then begin WriteLn('РЕЗУЛЬТАТ: FAIL'); Halt(1); end;
-  WriteLn('РЕЗУЛЬТАТ: OK');
+  WriteLn(Format('Checks: %d; failures: %d', [Checks, Fails]));
+  if Fails <> 0 then
+    Halt(1);
+  WriteLn('RESULT: PASS');
 end.

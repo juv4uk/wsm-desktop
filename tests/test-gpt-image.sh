@@ -1,6 +1,11 @@
 #!/bin/sh
+# UTF-8, а не C: джерела в UTF-8,
+# тож C-локаль більше не захищає grep, а навпаки ламає вивід програм:
+# cwstring під LC_ALL=C транслітерує кирилицю в латинку, і grep не знаходить
+# українського тексту в діагностиці.
+LC_ALL=C.UTF-8; export LC_ALL
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
-# SPDX-FileCopyrightText: 2026 WSM Desktop authors
+# SPDX-FileCopyrightText: 2026 AHAPXICT
 #
 # #1653: GPT-образ, записаний wsm-gpt-image, повинен читатися НЕЗАЛЕЖНИМИ
 # інструментами (sfdisk, а за наявності й sgdisk), а не лише нашим перевіряльником.

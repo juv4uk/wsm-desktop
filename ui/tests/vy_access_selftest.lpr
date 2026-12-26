@@ -1,15 +1,16 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
-{ Самотест vy_access: профіль «агент власника» має все, звужується лише з інтерфейсу,
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
+{ Самотест vy_access: профіль "агент власника" має все, звужується лише з інтерфейсу,
   агент не змінює власний доступ, налаштування читаються суворо.
 
   Запуск: vy_access_selftest --selftest }
 
 program vy_access_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
+  {$IFDEF UNIX}cwstring,{$ENDIF}
   SysUtils, vy_access;
 
 var
@@ -39,13 +40,13 @@ begin
   for R := Low(TAgentRight) to High(TAgentRight) do
     if (AccessDecide(P, R, False) <> adAllow) or (AccessDecide(P, R, True) <> adAllow) then
       All := False;
-  Check('«агент власника»: усе дозволено, і читання, і запис', All);
+  Check('"агент власника": усе дозволено, і читання, і запис', All);
   AccessNone(P);
   All := True;
   for R := Low(TAgentRight) to High(TAgentRight) do
     if (AccessDecide(P, R, False) <> adDeny) or (AccessDecide(P, R, True) <> adDeny) then
       All := False;
-  Check('профіль «нічого»: усе заборонено', All);
+  Check('профіль "нічого": усе заборонено', All);
 end;
 
 procedure TestLevels;
@@ -114,6 +115,17 @@ begin
   Check('профіль після збереження й читання той самий', Same);
   Check('зберігається по рядку на право', Length(S) > 0);
 
+  AccessFull(P);
+  Check('агент не може сам себе пустити', not AccessStop(P, True, asAgent) and not P.Stopped);
+  AccessStop(P, True, asGui);
+  Check('зупинений агент не має жодного права',
+        AccessDecide(P, arScreen, False) = adDeny);
+  AccessFull(Q);
+  Check('вимикач переживає збереження',
+        AccessParse(AccessSerialize(P), Q, E) and Q.Stopped and (Q.Level[arScreen] = alFull), E);
+  Check('незрозумілий стан вимикача відхиляється',
+        not AccessParse('access.agent.stop=maybe' + #10, Q, E));
+
   AccessFull(Q);
   Check('чужі ключі налаштувань пропускаються',
         AccessParse('desk.background=1' + #10 + 'access.agent.net=none' + #10 + 'clock.format=0' + #10, Q, E) and
@@ -170,6 +182,9 @@ begin
 end;
 
 begin
+  { Внутрішній текст - UTF-8 (літерали CP65001); локаль ранера дає CP_NONE. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   if (ParamCount < 1) or (ParamStr(1) <> '--selftest') then
   begin
     WriteLn('vy_access_selftest --selftest');

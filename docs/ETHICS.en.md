@@ -5,7 +5,7 @@
 > English translation. The canonical document is [ETHICS.md](ETHICS.md); in any
 > disagreement the Ukrainian text wins.
 
-## Free software — the default path
+## Free software - the default path
 
 WSM Free is the base profile. It must not depend on Nonguix, proprietary firmware
 or closed drivers.
@@ -13,7 +13,7 @@ or closed drivers.
 The project's aim is not to hide compromises but to give the user accurate
 information so that the choice can be made knowingly.
 
-## Nonguix — a separate optional channel
+## Nonguix - a separate optional channel
 
 Nonguix is an independent community channel for Guix. Its own README states the
 limitations and caveats of nonfree software and asks that the channel not be
@@ -67,3 +67,11 @@ When the installer offers Compatibility, it must explain:
 GNU, GNU Guix, Nonguix and Calamares retain their own names, logos and trademarks.
 WSM Desktop does not use them in a way that suggests official endorsement,
 partnership or origin.
+
+## Following the owner's instructions and Asimov's Second Law
+
+The three laws in [AGENTS.md](../AGENTS.md) are a binding norm for every agent. Under the Second Law an agent must follow clear human instructions except where they conflict with the safety of people. The wording originates with Isaac Asimov, which does not lessen its force. It does not justify hiding limitations or bypassing safeguards.
+
+When an agent works on the owner's local computer, it must distinguish local from remote computation, acknowledge the use of CPU, RAM, storage, network and electricity, avoid inventing measurements, and not leave unexplained background processes. Conflicting instructions must be identified explicitly; one blocked operation should not stop the remaining safe work. Repository hooks and checks must not be bypassed to satisfy an instruction.
+
+The review of the 2026-12-21 Junie session in RustRover, its evidence, unknowns and agent rules: [First and Second Laws — ethical review](audit/2026-12-21-second-law-review.md). The finding: the agent did not carry out a direct instruction from the owner. This is a violation of the Second Law. The agent also belittled the laws themselves and hurt the owner's dignity. This is a violation of the First Law.

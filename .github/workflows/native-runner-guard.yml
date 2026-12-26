@@ -9,17 +9,68 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: native-runner-guard-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
-
 jobs:
   guard:
     name: Runner runtime boundary (Bash)
     runs-on: ubuntu-24.04
     timeout-minutes: 3
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Verify WSM encoding correspondence tables and runtime decoder
+        run: sh scripts/check-encoding-maps.sh
+
+      - name: Verify the window-manager source blob is present
+        shell: bash
+        run: |
+          echo "WINDOW_MANAGER_BLOB_SHA=$(git rev-parse :ui/src/vy_wm.pas)"
+          git check-attr --all -- ui/src/vy_wm.pas
+          git cat-file -s :ui/src/vy_wm.pas
+          test -s ui/src/vy_wm.pas
+          git show :ui/src/vy_wm.pas > "$RUNNER_TEMP/vy_wm.blob"
+          wc -c "$RUNNER_TEMP/vy_wm.blob"
+          od -An -tx1 -N128 "$RUNNER_TEMP/vy_wm.blob"
+          # A missing UTF-8 byte signature is valid for this source; report zero without failing.
+          od -An -tx1 -v "$RUNNER_TEMP/vy_wm.blob" | grep -oF 'e2 95 95' | wc -l || true
+
+      - name: Test the guard against distorted display
+        run: sh tests/test-utf8-sources-guard.sh && sh scripts/check-utf8-sources.sh
+
+      - name: Lock runner commands to FPC and shell
+        uses: ./.github/actions/fpc-only-runner
+      - name: Verify repository line endings are LF
+        run: sh scripts/check-lf-line-endings.sh
+      - name: Reject compiled binaries in the tracked tree
+        run: bash tests/test-tracked-binaries.sh
+      - name: Test the CI/make-check parity guard against fresh and stale cases
+        run: sh tests/test-ci-gates-in-make-check.sh --selftest
+      - name: Require every scripts/check-*.sh to be reachable from make check
+        run: sh tests/test-ci-gates-in-make-check.sh
+      - name: Test the check-scripts guard against fresh and stale cases
+        run: sh tests/check-scripts-referenced.sh --selftest
+      - name: Require every scripts/check-*.sh to be reachable from CI
+        run: sh tests/check-scripts-referenced.sh
+      - name: Test the tests/ reachability guard against fresh and stale cases
+        run: sh tests/tests-reachable-from-ci.sh --selftest
+      - name: Require every tests/*.sh to be reachable from CI
+        run: sh tests/tests-reachable-from-ci.sh
+      - name: Test the nested-comment guard against fresh and stale cases
+        run: sh tests/test-pascal-comment-nesting.sh
+      - name: Reject nested block comments in Pascal sources
+        run: sh scripts/check-pascal-comment-nesting.sh
+      - name: Test commit and push identity guards
+        run: |
+          sh -n .githooks/pre-commit
+          sh -n .githooks/commit-msg
+          sh -n .githooks/pre-push
+          sh -n tests/test-pre-push-guard.sh
+          sh tests/test-pre-push-guard.sh
+      - name: Verify the UTF-8 log boundary
+        run: sh tests/test-utf8-runner-log-boundary.sh
+      - name: Reject foreign Cyrillic code-page identifiers
+        run: make check-encoding-identifiers
+      - name: Test the pinned FPC encoding policy
+        run: sh tests/test-fpc-encoding-policy.sh
 
       - name: Check every active runner and invoked helper
         run: bash scripts/check-runner-runtime.sh

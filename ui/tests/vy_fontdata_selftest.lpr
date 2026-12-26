@@ -1,13 +1,13 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  Самоперевірка даних шрифту «Вишнева» (ui/src/vy_fontdata.pas).
+  Самоперевірка даних шрифту "Вишнева" (ui/src/vy_fontdata.pas).
 
   Файл згенерований ui/tools/gen_font.py, тож людина його не читає.
   Ця перевірка ловить саме те, що генератор може зламати мовчки:
 
     - масиви розійшлися з GlyphCount (додали гліф, забули константу);
     - коди перестали зростати (дубль або неправильний порядок);
-    - зникла українська літера — шрифт без неї не шрифт «Вишні»;
+    - зникла українська літера - шрифт без неї не шрифт "Вишні";
     - гліф став порожнім (недописаний рядок у джерелі);
     - ширина нульова (гліф невидимий).
 
@@ -16,7 +16,7 @@
 
 program vy_fontdata_selftest;
 
-{$mode objfpc}{$H+}{$codepage UTF8}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   {$ifdef unix}cwstring,{$endif}
@@ -65,6 +65,9 @@ var
   MinWidth, MaxWidth: LongInt;
 
 begin
+  { Внутрішній текст - UTF-8 (літерали CP65001); локаль ранера дає CP_NONE. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   { 1. Масиви збігаються з константою. }
   Check('GlyphCode має рівно GlyphCount елементів',
     Length(GlyphCode) = GlyphCount);
@@ -73,7 +76,7 @@ begin
   Check('GlyphBits має GlyphCount * FontCellH байтів',
     Length(GlyphBits) = GlyphCount * FontCellH);
 
-  { 2. Коди строго зростають — без дублів і без перестановок. }
+  { 2. Коди строго зростають - без дублів і без перестановок. }
   StrictlyIncreasing := True;
   for I := 1 to GlyphCount - 1 do
     if GlyphCode[I] <= GlyphCode[I - 1] then
@@ -87,7 +90,7 @@ begin
   Check('є українська ґ (U+0491)', HasCode($0491));
   Check('є апостроф-лапка (U+2019)', HasCode($2019));
 
-  { 4. Порожній гліф має бути рівно один — пробіл. }
+  { 4. Порожній гліф має бути рівно один - пробіл. }
   BlankCount := 0;
   SpaceIndex := -1;
   for I := 0 to GlyphCount - 1 do
@@ -99,7 +102,7 @@ begin
   end;
   Check('пробіл (U+0020) є в наборі', SpaceIndex >= 0);
   Check('порожній гліф рівно один', BlankCount = 1);
-  Check('порожній гліф — це пробіл',
+  Check('порожній гліф - це пробіл',
     (SpaceIndex >= 0) and GlyphIsBlank(SpaceIndex));
 
   { 5. Жоден видимий гліф не порожній. }

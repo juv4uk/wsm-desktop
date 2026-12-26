@@ -1,9 +1,9 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
   Протокол поверхні: як програма в окремому процесі (наприклад IDE fp) розмовляє з
-  оболонкою (#948, ADR 0012). Рядки тексту UTF-8, кінець рядка LF.
+  оболонкою (#948, ADR 0012). Рядки тексту KOI8-U, кінець рядка LF.
 
-  Програма → оболонка:
+  Програма -> оболонка:
     S ширина висота            розмір сітки в клітинках
     R рядок колонка n К:А ...  n клітинок: код Unicode (hex) і атрибути (hex)
     T текст                    назва вікна
@@ -17,7 +17,7 @@
     F                          кадр завершено: можна малювати
     Q                          програма завершується
 
-  Оболонка → програма (будуються функціями Ev...):
+  Оболонка -> програма (будуються функціями Ev...):
     K код                      клавіша (TKeyEvent FPC, десяткове)
     X колонка рядок кнопки     миша в клітинках; кнопки: біт 0 ліва, 1 права
     C команда                  вибрано пункт меню програми
@@ -28,9 +28,9 @@
 }
 unit vy_proto;
 
-{$mode objfpc}{$H+}
-{$codepage utf8}
-// {$codepage utf8} потрібен, бо Title і MenuTitle — ShortString. Без нього
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+
+// {$codepage utf8} потрібен, бо Title і MenuTitle - ShortString. Без нього
 // присвоєння UTF-8 рядка в ShortString перекодовує байти в системну кодову
 // сторінку, і під локаллю без UTF-8 кириличні назви вікон стають '?'.
 
@@ -56,7 +56,7 @@ procedure SurfInit(var S: TSurface; Cols, Rows: LongInt);
 { Застосовує один рядок протоколу; False, якщо рядок зіпсований. }
 function SurfApply(var S: TSurface; const Line: string): Boolean;
 
-{ Рядки оболонка → програма. }
+{ Рядки оболонка -> програма. }
 { Клавіша оболонки (vy_events) у фізичну подію TKeyEvent FPC: прапор 3 у старшому байті,
   стан Shift/Ctrl/Alt (1/4/8) у третьому, скан-код у другому, символ у молодшому. }
 function PhysKey(Key, Mods: LongInt): LongInt;
@@ -66,7 +66,7 @@ function EvCommand(Cmd: LongInt): string;
 function EvSize(Cols, Rows: LongInt): string;
 function EvClose: string;
 
-{ Рядки програма → оболонка (для драйверів і тестів). }
+{ Рядки програма -> оболонка (для драйверів і тестів). }
 function MsgSize(Cols, Rows: LongInt): string;
 function MsgCells(Row, Col: LongInt; const Cells: array of TCell): string;
 function MsgFlush: string;
@@ -252,7 +252,7 @@ begin
   Ch := 0;
   Scan := 0;
   Shift := 0;
-  { Ctrl+Alt+F1..F12 зарезервовані (консолей не перемикаємо): програмі не віддаємо, щоб це не стало F2 «зберегти» }
+  { Ctrl+Alt+F1..F12 зарезервовані (консолей не перемикаємо): програмі не віддаємо, щоб це не стало F2 "зберегти" }
   if (Mods and 2 <> 0) and (Mods and 4 <> 0) and (Key >= 270) and (Key <= 281) then
     Exit(0);
   { Super це шар системи: те, що вона не забрала, програмі не віддається }

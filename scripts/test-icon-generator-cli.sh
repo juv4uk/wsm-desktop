@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# Байти, а не локаль: збіги рахуються однаково на будь-якій машині.
+LC_ALL=C; export LC_ALL
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
 # CLI contract: --check is read-only, rejects stale/missing input, and --png writes.
 set -euo pipefail

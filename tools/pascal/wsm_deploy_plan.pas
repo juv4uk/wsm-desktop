@@ -1,21 +1,21 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Розгортання: план у команди bazar — БЕЗ виконання.
+{ Розгортання: план у команди bazar - БЕЗ виконання.
 
   Відповідник тієї частини guix_deploy.py, що складає команду. Тут
   нічого не запускається й не пишеться: програма лише друкує те, що
   треба буде виконати.
 
-  Це навмисно. Друкувати — можна перевірити. Виконувати — не можна
+  Це навмисно. Друкувати - можна перевірити. Виконувати - не можна
   перевірити без справжнього диска.
 
   Використання: wsm-deploy-plan ПЛАН.json }
 
 program wsm_deploy_plan;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
-  SysUtils, Classes, fpjson, jsonparser;
+  SysUtils, Classes, fpjson, jsonparser, cwstring;
 
 function GetS(D: TJSONData; const Path: string): string;
 var
@@ -46,7 +46,7 @@ begin
   try
     Lines := TStringList.Create;
     try
-      { Ті самі умови, що перевіряє validate_plan — але тут вони
+      { Ті самі умови, що перевіряє validate_plan - але тут вони
         вирішують, чи взагалі щось друкувати. }
       if GetS(P, 'plan_status') <> 'confirmation-ready' then
         Exit('відмова: план не готовий до підтвердження (plan_status=' +
@@ -56,7 +56,7 @@ begin
         Exit('відмова: план діагностичний, бракує вибору користувача');
 
       if GetS(P, 'plan_sha256') = '' then
-        Exit('відмова: план без plan_sha256 — не можна підтвердити');
+        Exit('відмова: план без plan_sha256 - не можна підтвердити');
 
       if GetB(P, 'execution.mutations_authorized') then
         Exit('відмова: план уже несе дозвіл на зміни');

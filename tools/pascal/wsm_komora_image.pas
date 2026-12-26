@@ -1,13 +1,13 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 {
-  «Комора» у GPT-образі (#1653, ADR 0044, P2): знаходить єдиний розділ «Linux filesystem
-  data» (так званий /bazar), форматує його в «Комору» з вихідних тек і читає назад.
+  "Комора" у GPT-образі (#1653, ADR 0044, P2): знаходить єдиний розділ "Linux filesystem
+  data" (так званий /bazar), форматує його в "Комору" з вихідних тек і читає назад.
   Працює лише зі звичайним файлом-образом, який створив wsm_gpt_image; шлях
   перевіряється так само, як там (пристрої відхиляються). Таблицю GPT не змінює, і це
   перевіряється після запису.
 }
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 unit wsm_komora_image;
 
 interface
@@ -71,7 +71,7 @@ begin
         Exit;
       if not KomoraVerify(F, Place.Base, Place.Blocks, Pkgs, Place.Generation, Err) then
       begin
-        Err := 'щойно записана «Комора» не пройшла перевірку: ' + Err;
+        Err := 'щойно записана "Комора" не пройшла перевірку: ' + Err;
         Exit;
       end;
     finally
@@ -86,7 +86,7 @@ begin
   end;
   if not GptVerifyImage(ImagePath, Summary, Err) then
   begin
-    Err := 'GPT пошкоджено після запису «Комори»: ' + Err;
+    Err := 'GPT пошкоджено після запису "Комори": ' + Err;
     Exit;
   end;
   Err := '';

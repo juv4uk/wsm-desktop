@@ -27,7 +27,7 @@
 }
 unit wsm.kernel_nvme;
 
-{$mode objfpc}{$J-}
+{$mode objfpc}{$J-}{$CODEPAGE UTF8}
 
 interface
 
@@ -69,6 +69,41 @@ procedure SayHex64(V: QWord);
 begin
   SayHex(LongWord(V shr 32), 8);
   SayHex(LongWord(V and $FFFFFFFF), 8);
+end;
+
+{ Друкує чужий запис завершення, якщо відмова саме neBadCompletion.
+  Без цього в лозі видно лише err=14 status=0 і неможливо назвати, чиє
+  завершення сіло в чергу: CID, SQID і сирі DW2/DW3 лишалися невидимими.
+  Нічого не змінює в рішенні драйвера — це тільки діагностика. }
+procedure SayBadCompletion(const D: TNvmeDisk; Err: TNvmeError);
+begin
+  if Err <> neBadCompletion then
+    Exit;
+  Say(' badcid=');
+  SayHex(D.BadCid, 4);
+  Say(' badsqid=');
+  SayHex(D.BadSqid, 4);
+  Say(' wantcid=');
+  SayHex(D.BadWantedCid, 4);
+  Say(' wantsqid=');
+  SayHex(D.BadWantedSqid, 4);
+  Say(' dw2=');
+  SayHex(D.BadDw2, 8);
+  Say(' dw3=');
+  SayHex(D.BadDw3, 8);
+end;
+
+{ Прибрані на межі сесії записи завершень: назвати їх треба в лозі, бо саме
+  вони раніше валили приймання без сліду (err=14 status=0). Мовчить, коли
+  черга починалася з чистого аркуша — тоді говорити нічого. }
+procedure SayStaleCq(const D: TNvmeDisk);
+begin
+  if D.StaleCq = 0 then
+    Exit;
+  Say(' stalecq=');
+  SayDec(D.StaleCq);
+  Say(' staledw3=');
+  SayHex(D.StaleDw3, 8);
 end;
 
 procedure SayBdf(Bus, Dev, Func: Byte);
@@ -147,7 +182,33 @@ begin
   Result := True;
 end;
 
-{ Вікно «Диски»: контролер відкривається на кожне читання й закривається, як у пробі. }
+{ Запізніле завершення попередньої сесії (прошивки чи нашої) сідає вже в нову
+  чергу: QEMU 8.2 не скасовує відправлені запити при скиданні контролера. Тоді
+  команда падає neBadCompletion, хоч пристрій справний. Перевірку CID/SQID це не
+  послаблює: пробуємо один раз із чистою чергою, друга така відмова - справжня.
+  Інші помилки не повторюються. }
+function OpenRetry(Page: PByte; Phys: QWord; out Err: TNvmeError): Boolean;
+begin
+  Result := WsmNvmeOpen(Ctrl, Page, Phys, PollBudget, Disk, Err);
+  if Result or (Err <> neBadCompletion) then
+    Exit;
+  Say('WSM-K6 NVME REOPEN stale=1'#10);
+  WsmNvmeClose(Disk);
+  Result := WsmNvmeOpen(Ctrl, Page, Phys, PollBudget, Disk, Err);
+end;
+
+function ReadRetry(Page: PByte; Phys: QWord; Lba: QWord; var Buffer: TBlockBuffer;
+  out Err: TNvmeError): Boolean;
+begin
+  Result := WsmNvmeReadSector(Disk, Lba, Buffer, Err);
+  if Result or (Err <> neBadCompletion) then
+    Exit;
+  Say('WSM-K6 NVME REREAD stale=1'#10);
+  WsmNvmeClose(Disk);
+  Result := OpenRetry(Page, Phys, Err) and WsmNvmeReadSector(Disk, Lba, Buffer, Err);
+end;
+
+{ Вікно ~Диски~: контролер відкривається на кожне читання й закривається, як у пробі. }
 function DiskRead(Context: PtrUInt; Lba: QWord; var Buffer: TBlockBuffer): Boolean;
 var
   Err: TNvmeError;
@@ -155,20 +216,34 @@ begin
   Result := False;
   if SavedPage = nil then
     Exit;
-  if not WsmNvmeOpen(Ctrl, SavedPage, SavedPhys, PollBudget, Disk, Err) then
+  if not OpenRetry(SavedPage, SavedPhys, Err) then
   begin
     Say('WSM-K6 NVME DISKREAD open=FAIL err=');
     SayDec(Ord(Err));
     Say(' status=');
     SayDec(Disk.LastStatus);
+    SayBadCompletion(Disk, Err);
     Say(#10);
     Exit;
   end;
-  Result := WsmNvmeReadSector(Disk, Lba, Buffer, Err);
+  if Disk.StaleCq > 0 then
+  begin
+    { Черга починалася не з чистого аркуша: назвімо це в лозі, щоб наступний
+      розбір не починався з err=14 без сліду. }
+    Say('WSM-K6 NVME REOPEN ok=1');
+    SayStaleCq(Disk);
+    Say(#10);
+  end;
+  Result := ReadRetry(SavedPage, SavedPhys, Lba, Buffer, Err);
   if not Result then
   begin
     Say('WSM-K6 NVME DISKREAD read=FAIL err=');
     SayDec(Ord(Err));
+    Say(' status=');
+    SayDec(Disk.LastStatus);
+    { Той самий розбір чужого запису, що й при відкритті: без нього
+      черговий err=14 у лозі знову не назве ні CID, ні SQID. }
+    SayBadCompletion(Disk, Err);
     Say(#10);
   end;
   WsmNvmeClose(Disk);
@@ -203,13 +278,14 @@ begin
     Say('WSM-K6 NVME status=fail stage=map-doorbells err=1'#10);
     Exit;
   end;
-  if not WsmNvmeOpen(Ctrl, ArenaPage, ArenaPhys, PollBudget, Disk, Err) then
+  if not OpenRetry(ArenaPage, ArenaPhys, Err) then
   begin
     WsmNvmeInfo.State := bpsFailed;
     Say('WSM-K6 NVME IDENTIFY=FAIL err=');
     SayDec(Ord(Err));
     Say(' status=');
     SayDec(Disk.LastStatus);
+    SayBadCompletion(Disk, Err);
     Say(#10);
     Exit;
   end;
@@ -219,9 +295,10 @@ begin
   SayDec(Disk.Sectors);
   Say(' model=');
   SayModel(Disk.Model);
+  SayStaleCq(Disk);
   Say(#10);
   FillChar(Raw, SizeOf(Raw), 0);
-  if not WsmNvmeReadSector(Disk, 0, Raw, Err) then
+  if not ReadRetry(ArenaPage, ArenaPhys, 0, Raw, Err) then
   begin
     Say('WSM-K6 NVME READ=FAIL err=');
     SayDec(Ord(Err));

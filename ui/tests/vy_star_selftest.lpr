@@ -4,7 +4,7 @@
   Модуль чистий: жодного малювання, файлів чи вводу-виводу. Перевіряємо саме
   те, на чому він може тихо зламатися:
 
-  - межа «мертвої» зони центру (радіус 12: рівно 12 це вже напрямок, 11 ні);
+  - межа "мертвої" зони центру (радіус 12: рівно 12 це вже напрямок, 11 ні);
   - пороги 22°, які відрізняють горизонтальний і вертикальний промінь від
     діагонального, з обох боків порога;
   - відсутність переповнення на великих зсувах (модуль рахує в Int64);
@@ -22,9 +22,10 @@
 
 program vy_star_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
+  {$IFDEF UNIX}cwstring,{$ENDIF}
   SysUtils, vy_star, vy_galaxy;
 
 var
@@ -61,7 +62,7 @@ begin
   Check(Name, Got = Want, PointText(DX, DY, Got) + ', треба ' + IntToStr(Want));
 end;
 
-{ Центр меню це «мертва» зона: у ній нічого не вибрано. Межа рівно 12. }
+{ Центр меню це "мертва" зона: у ній нічого не вибрано. Межа рівно 12. }
 procedure TestDeadZone;
 begin
   CheckDir('центр не має напрямку', 0, 0, -1);
@@ -142,7 +143,7 @@ begin
   Check('меню масштабу має стільки променів, скільки рівнів',
     StarItemCount(stMenuZoom) = StarZoomCount,
     IntToStr(StarItemCount(stMenuZoom)));
-  Check('меню «Перейти до» має стільки променів, скільки точок',
+  Check('меню "Перейти до" має стільки променів, скільки точок',
     StarItemCount(stMenuGo) = GoCount, IntToStr(StarItemCount(stMenuGo)));
   Check('меню не більше за кількість напрямків',
     StarItemCount(stMenuRoot) <= StarDirCount);
@@ -161,23 +162,23 @@ var
   It: TStarItem;
 begin
   It := StarItem(stMenuRoot, 0);
-  Check('корінь: «Масштаб» праворуч угорі відкриває підменю',
+  Check('корінь: "Масштаб" праворуч угорі відкриває підменю',
     (It.Dir = 1) and (It.Sub = stMenuZoom) and (It.Act = saNone),
     DirText(It.Dir) + ' sub=' + IntToStr(It.Sub));
-  Check('корінь: «Масштаб» має підпис', It.Text = 'Масштаб', It.Text);
+  Check('корінь: "Масштаб" має підпис', It.Text = 'Масштаб', It.Text);
 
   It := StarItem(stMenuRoot, 1);
-  Check('корінь: «Перейти до» на сході відкриває підменю',
+  Check('корінь: "Перейти до" на сході відкриває підменю',
     (It.Dir = 0) and (It.Sub = stMenuGo) and (It.Act = saNone),
     DirText(It.Dir) + ' sub=' + IntToStr(It.Sub));
 
   It := StarItem(stMenuRoot, 2);
-  Check('корінь: «На місце» праворуч унизу це дія, не підменю',
+  Check('корінь: "На місце" праворуч унизу це дія, не підменю',
     (It.Dir = 7) and (It.Sub = -1) and (It.Act = saHome),
     DirText(It.Dir) + ' act=' + IntToStr(It.Act));
 
   It := StarItem(stMenuRoot, 3);
-  Check('корінь: «Фон і вигляд» на заході це дія, не підменю',
+  Check('корінь: "Фон і вигляд" на заході це дія, не підменю',
     (It.Dir = 4) and (It.Sub = -1) and (It.Act = saDesk),
     DirText(It.Dir) + ' act=' + IntToStr(It.Act));
 
@@ -385,7 +386,7 @@ begin
         Dup := True;
   Check('напрямки різні', not Dup);
 
-  { Шостий вус — межа носика. }
+  { Шостий вус - межа носика. }
   StarAppClear;
   for K := 0 to StarAppMax + 2 do
     StarAppAdd('Дія ' + IntToStr(K), 200 + K);
@@ -458,14 +459,14 @@ begin
           Ok := False;
       end;
   end;
-  Check('поза межами — порожній пункт у кожному меню', Ok);
+  Check('поза межами - порожній пункт у кожному меню', Ok);
 
   { Невідоме меню теж не має нічого вигадувати. }
   It := StarItem(99, 0);
   Check('невідоме меню дає порожній пункт',
     (It.Text = '') and (It.Sub = -1) and (It.Dir = 0));
 
-  { А в межах — заповнений. }
+  { А в межах - заповнений. }
   It := StarItem(stMenuRoot, 0);
   Check('у межах пункт заповнений', It.Text <> '', It.Text);
 
@@ -503,7 +504,7 @@ begin
         Dup := True;
   Check('напрямки масштабу різні', not Dup);
 
-  { Те саме для «Перейти до». }
+  { Те саме для "Перейти до". }
   N := StarItemCount(stMenuGo);
   Check('меню переходу непорожнє', N > 0, IntToStr(N));
 
@@ -557,7 +558,7 @@ begin
     end;
   Check('кожен Sub вказує на наявне меню', Ok);
 
-  { Пункт із підменю не має водночас мати власну дію — інакше
+  { Пункт із підменю не має водночас мати власну дію - інакше
     незрозуміло, що станеться при натиску. }
   Ok := True;
   for M := 0 to High(Menus) do
@@ -583,7 +584,7 @@ end;
 
 procedure TestEye;
 begin
-  { Очі сидять на (±13, -20) з радіусом 8. Курсор у центрі — ока нема. }
+  { Очі сидять на (+-13, -20) з радіусом 8. Курсор у центрі - ока нема. }
   Check('центр не в оці', StarEye(0, 0) = 0, IntToStr(StarEye(0, 0)));
   Check('між очима ока нема', StarEye(0, -20) = 0, IntToStr(StarEye(0, -20)));
 
@@ -591,7 +592,7 @@ begin
   Check('ліве око', StarEye(-13, -20) = seLeft, IntToStr(StarEye(-13, -20)));
   Check('праве око', StarEye(13, -20) = seRight, IntToStr(StarEye(13, -20)));
 
-  { Межа ВХОДИТЬ: умова «> R*R», а не «>=». }
+  { Межа ВХОДИТЬ: умова "> R*R", а не ">=". }
   Check('рівно на межі лівого ока', StarEye(-13 + 8, -20) = seLeft,
     IntToStr(StarEye(-13 + 8, -20)));
   Check('за межею на один піксель', StarEye(-13 + 9, -20) = 0,
@@ -603,7 +604,7 @@ begin
   Check('за вертикальною межею', StarEye(-13, -20 - 9) = 0,
     IntToStr(StarEye(-13, -20 - 9)));
 
-  { Далеко від носика — жодного ока. }
+  { Далеко від носика - жодного ока. }
   Check('далеко', StarEye(200, 200) = 0, IntToStr(StarEye(200, 200)));
 end;
 var
@@ -611,6 +612,9 @@ var
   I: Integer;
 
 begin
+  { Внутрішній текст - UTF-8 (літерали CP65001); локаль ранера дає CP_NONE. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   WantSelftest := False;
   for I := 1 to ParamCount do
     if ParamStr(I) = '--selftest' then

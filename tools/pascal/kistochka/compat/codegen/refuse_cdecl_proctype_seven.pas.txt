@@ -1,9 +1,9 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { Кісточка має ВІДМОВИТИ: cdecl-процедурний тип із сімома параметрами.
-  System V кладе сьомий аргумент на стек, а Кісточка — інакше, тож
+  System V кладе сьомий аргумент на стек, а Кісточка - інакше, тож
   мовчазна згода дала б хибний виклик.
   Очікується: ceUnsupported на оголошенні типу. }
-{$mode objfpc}{$H-}
+{$mode fpc}{$H-}
 program refuse_cdecl_proctype_seven;
 
 type

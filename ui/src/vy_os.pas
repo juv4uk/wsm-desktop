@@ -5,35 +5,28 @@
   Модулі ui/src звикли до SysUtils і Classes. У вільному середовищі їх
   немає, тому все, що справді потрібне, зібрано тут під іменами з
   префіксом Os. Префікс не косметика: коли в тому самому `uses`
-  стоять і SysUtils, і vy_os, голе ім'я вибирає SysUtils — і шар
+  стоять і SysUtils, і vy_os, голе ім'я вибирає SysUtils - і шар
   непомітно перестає бути шаром.
 
   Обсяг узято не з голови, а з інвентаря docs/K3-DEPENDENCIES.md: поза
   System в ui/src лишається 16 імен, і 60% з них це OsIntToStr та
-  OsTrim. Тут саме вони, а не «все, що може знадобитись».
+  OsTrim. Тут саме вони, а не "все, що може знадобитись".
 
   Дві реалізації, одна API:
-    vy_os_host.pas    — Linux, тести, звичайна збірка;
-    vy_os_kernel.pas  — ядро (K0-K2), без SysUtils.
+    vy_os_host.pas    - Linux, тести, звичайна збірка;
+    vy_os_kernel.pas  - ядро (K0-K2), без SysUtils.
 
-  Вибір — дефініцією WSM_KERNEL, а не втіканням у модулі-споживачі.
+  Вибір - дефініцією WSM_KERNEL, а не втіканням у модулі-споживачі.
 }
 
 unit vy_os;
 
-{$mode objfpc}{$H+}{$codepage UTF8}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
 uses
   vy_os_types;
-
-const
-  { Мінімальний набір специфікаторів: в ui/src уживаються лише ці два.
-    Ширина й точність не підтримуються навмисно — їх ніхто не просив,
-    а мовчазна підтримка «на всяк випадок» це те, від чого шар має
-    захищати. }
-  OsFormatMaxArgs = 8;
 
 type
   TOsStringArray = array of string;
@@ -49,7 +42,7 @@ type
 
     Чому не клас: усе, що потрапляє в образ системи, мусить бути
     зрозуміле однопрохідному компілятору (ADR 0043). Клас тягне
-    VMT і відкладену генерацію; запис із процедурами — ні.
+    VMT і відкладену генерацію; запис із процедурами - ні.
 
     Поведінка та сама: порядок збережено, пошук двійковий,
     Add повертає індекс або -1, якщо рядок уже є. }
@@ -67,8 +60,8 @@ function OsSetText(const S: TOsStringSet): string;
 
 type
   { Замінник TFileStream. Інвентар показав увесь ужиток: Create з
-    fmOpenRead, потім .Size і .Read — тобто читання файла цілком.
-    Тому тут не потік із позицією й пошуком, а «відкрити й прочитати»:
+    fmOpenRead, потім .Size і .Read - тобто читання файла цілком.
+    Тому тут не потік із позицією й пошуком, а "відкрити й прочитати":
     рівно те, що потрібно, і нічого понад.
 
     У ядрі цього не буде до K5 (#1328): там файли це блоки й власна
@@ -88,9 +81,9 @@ type
 
 { Обнуляє запис. Обов'язково перед першим ужитком.
 
-  Пастка переходу клас→запис: екземпляр класу створюється
+  Пастка переходу клас->запис: екземпляр класу створюється
   обнуленим, а локальна змінна-запис містить сміття. Якщо там
-  випадково «відкрито», Close полізе закривати файл, якого не
+  випадково "відкрито", Close полізе закривати файл, якого не
   відкривали, і дістане EInOutError. }
 procedure OsFileInit(var F: TOsFile);
 function OsFileOpen(var F: TOsFile; const Path: string): TOsResult;
@@ -106,9 +99,14 @@ function OsTrimRight(const S: string): string;
 function OsLowerCase(const S: string): string;
 function OsUpperCase(const S: string): string;
 
-{ Підтримує лише %d і %s. На іншому специфікаторі лишає його як є,
-  щоб помилка була видима у виводі, а не ковталась. }
-function OsFormat(const Fmt: string; const Args: array of const): string;
+{ Підтримує лише %s і %d: на місце специфікатора стає відповідний
+  аргумент - готовий рядок (число виклик переказує через OsIntToStr).
+  На іншому специфікаторі лишає його як є, щоб помилка була видима у
+  виводі, а не ковталась.
+
+  Чому не FPC `array of const`: він тягне TVarRec, якого Кісточка не
+  знає; формат лише підставляє текст, тож вистачає масиву рядків. }
+function OsFormat(const Fmt: string; const Args: array of string): string;
 
 { Розбір цілого з поверненням запасу, коли не вийшло. Потрібен там, де
   раніше стояв StrToIntDef: виклик має право не знати, чи рядок число,
@@ -122,28 +120,28 @@ function OsIntToHex(Value: LongInt; Digits: LongInt): string;
 
 { Розбиває текст на рядки за #10, знімаючи #13.
 
-  Це НЕ TOsStringSet і не замінник TStringList «взагалі»: тут потрібен
-  саме порядок і повтори. На цьому вже можна було б спіткнутися —
+  Це НЕ TOsStringSet і не замінник TStringList "взагалі": тут потрібен
+  саме порядок і повтори. На цьому вже можна було б спіткнутися -
   vy_settings.SettingsParse читає файл налаштувань рядок за рядком, і
   множина пересортувала б їх та викинула б повторні ключі. }
 function OsSplitLines(const Text: string): TOsStringArray;
 
-{ Текстовий опис коду — щоб замінити E.Message там, де раніше ловили
+{ Текстовий опис коду - щоб замінити E.Message там, де раніше ловили
   виняток. У ядрі винятків немає, тож повідомлення мусить приходити з
   коду, а не з об'єкта винятку. }
 function OsResultText(R: TOsResult): string;
 
 { --- група 2: час --- }
 
-{ Мілісекунди від запуску. У ядрі — з PIT/TSC (K1, #1324).
+{ Мілісекунди від запуску. У ядрі - з PIT/TSC (K1, #1324).
   До того ядрова реалізація повертає 0 і ставить osNotSupported. }
-{ Джерело часу: хост бере системний, ядро — те, що підставили.
-  Якщо джерела немає, повертає False і нулі — це не помилка, а «годинника
-  ще не завели». }
+{ Джерело часу: хост бере системний, ядро - те, що підставили.
+  Якщо джерела немає, повертає False і нулі - це не помилка, а "годинника
+  ще не завели". }
 procedure OsSetClockHook(H: TOsClockHook);
 function OsClockNow(out Y, Mo, D, H, Mi, S: LongInt): Boolean;
 
-{ Рядок номер Index (0..OsStorageLines - 1) про диски для сторінки «Система». Без хука або коли хук
+{ Рядок номер Index (0..OsStorageLines - 1) про диски для сторінки "Система". Без хука або коли хук
   мовчить про цей номер, повертає False. }
 const
   OsStorageLines = 4;
@@ -151,7 +149,37 @@ const
 procedure OsSetStorageHook(H: TOsStorageHook);
 function OsStorageLine(Index: LongInt; out Line: string): Boolean;
 
-{ Диски для вікна «Диски». Лише читання. Без хуків (хост, фізична машина в режимі огляду) дисків нема,
+{ Те саме про прошивку машини (Intel ME). }
+const
+  OsFirmwareLines = 6;   { чотири рядки ME, мікрокод і VMX }
+
+procedure OsSetFirmwareHook(H: TOsStorageHook);
+function OsFirmwareLine(Index: LongInt; out Line: string): Boolean;
+
+{ Перелік заліза для вікна "Залізо": рядки з нуля, False за кінцем. Дає ядро. }
+procedure OsSetHardwareHook(H: TOsStorageHook);
+function OsHardwareLine(Index: LongInt; out Line: string): Boolean;
+
+{ Живлення: "Вимкнути" і "Перезавантажити". Можливість і виконавець
+  приходять із ядра: у хост-режимі хука немає, і обидві дії лишаються
+  видимими, але недоступними з причиною. }
+type
+  TOsPowerAction = (osPowerShutdown, osPowerReboot);
+
+  TOsPowerCapability = record
+    CanShutdown: Boolean;
+    CanReboot: Boolean;
+  end;
+
+  TOsPowerExecuteHook = function(Action: TOsPowerAction;
+    out Message: string): Boolean;
+
+procedure OsSetPowerHooks(const Capability: TOsPowerCapability;
+  Execute: TOsPowerExecuteHook);
+function OsPowerCapability: TOsPowerCapability;
+function OsPowerExecute(Action: TOsPowerAction; out Message: string): Boolean;
+
+{ Диски для вікна "Диски". Лише читання. Без хуків (хост, фізична машина в режимі огляду) дисків нема,
   а OsDiskRead повертає OsDiskOff, а не вигадує дані. }
 const
   OsDiskMax = 8;
@@ -178,25 +206,25 @@ function OsDeleteFile(const Path: string): TOsResult;
 function OsRenameFile(const Src, Dst: string): TOsResult;
 function OsForceDirs(const Path: string): TOsResult;
 
-{ Тека частини шляху. Порожній результат означає «у поточній теці» —
+{ Тека частини шляху. Порожній результат означає "у поточній теці" -
   так само, як ExtractFileDir у SysUtils. }
 function OsExtractFileDir(const Path: string): string;
 
 function OsExtractFileName(const Path: string): string;
 
 { Значення змінної оточення; порожній рядок, якщо її немає. У ядрі
-  оточення немає — повертає порожньо, і це не помилка. }
+  оточення немає - повертає порожньо, і це не помилка. }
 function OsGetEnv(const Name: string): string;
 
 { Додає '/' у кінець, якщо його там немає. Порожній шлях лишається
-  порожнім: додавати роздільник до нічого означало б зробити «корінь»
+  порожнім: додавати роздільник до нічого означало б зробити "корінь"
   з того, що коренем не є. }
 function OsIncludeTrailingPathDelimiter(const Path: string): string;
 
 { --- обхід теки --- }
 
 { Аналог FindFirst/FindNext/FindClose. Повертає osOk, поки є що
-  показати, і osNotFound, коли записи скінчились — тобто кінець це не
+  показати, і osNotFound, коли записи скінчились - тобто кінець це не
   помилка, і плутати їх не можна. }
 function OsFindFirst(const Pattern: string; Attr: LongInt;
   out Rec: TOsSearchRec): TOsResult;
@@ -221,7 +249,7 @@ uses
 { --- TOsStringSet --- }
 
 { Двійковий пошук у відсортованому масиві. Повертає True, якщо
-  знайдено; Index — або позиція знайденого, або місце вставки. }
+  знайдено; Index - або позиція знайденого, або місце вставки. }
 function OsSetFind(const S: TOsStringSet; const V: string;
   out Index: LongInt): Boolean;
 var
@@ -374,7 +402,7 @@ begin
   Result := ImplUpperCase(S);
 end;
 
-function OsFormat(const Fmt: string; const Args: array of const): string;
+function OsFormat(const Fmt: string; const Args: array of string): string;
 begin
   Result := ImplFormat(Fmt, Args);
 end;
@@ -411,7 +439,7 @@ begin
       Cur := Cur + Text[I];
   end;
   { Останній рядок без #10 теж рядок, але порожній хвіст після
-    останнього #10 рядком не є — інакше файл «a#10» давав би два рядки. }
+    останнього #10 рядком не є - інакше файл "a#10" давав би два рядки. }
   if Cur <> '' then
   begin
     if N >= Length(Result) then
@@ -446,6 +474,21 @@ end;
 
 var
   StorageHook: TOsStorageHook = nil;
+  FirmwareHook: TOsStorageHook = nil;
+
+procedure OsSetFirmwareHook(H: TOsStorageHook);
+begin
+  FirmwareHook := H;
+end;
+
+function OsFirmwareLine(Index: LongInt; out Line: string): Boolean;
+begin
+  Line := '';
+  Result := Assigned(FirmwareHook) and (Index >= 0) and (Index < OsFirmwareLines) and
+    FirmwareHook(Index, Line);
+  if not Result then
+    Line := '';
+end;
 
 procedure OsSetStorageHook(H: TOsStorageHook);
 begin
@@ -459,6 +502,50 @@ begin
     StorageHook(Index, Line);
   if not Result then
     Line := '';
+end;
+
+var
+  HardwareHook: TOsStorageHook = nil;
+
+procedure OsSetHardwareHook(H: TOsStorageHook);
+begin
+  HardwareHook := H;
+end;
+
+function OsHardwareLine(Index: LongInt; out Line: string): Boolean;
+begin
+  Line := '';
+  Result := Assigned(HardwareHook) and (Index >= 0) and HardwareHook(Index, Line);
+  if not Result then
+    Line := '';
+end;
+
+var
+  PowerCapability: TOsPowerCapability;
+  PowerExecuteHook: TOsPowerExecuteHook = nil;
+
+procedure OsSetPowerHooks(const Capability: TOsPowerCapability;
+  Execute: TOsPowerExecuteHook);
+begin
+  PowerCapability := Capability;
+  PowerExecuteHook := Execute;
+end;
+
+function OsPowerCapability: TOsPowerCapability;
+begin
+  Result := PowerCapability;
+end;
+
+function OsPowerExecute(Action: TOsPowerAction; out Message: string): Boolean;
+begin
+  Message := '';
+  if not Assigned(PowerExecuteHook) then
+  begin
+    Message := 'Ядро не завантажене';
+    Result := False;
+    Exit;
+  end;
+  Result := PowerExecuteHook(Action, Message);
 end;
 
 var

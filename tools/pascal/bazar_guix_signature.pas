@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 {
   Перевірка Guix narinfo Signature проти ЯВНО переданого каталогу довіри.
 
@@ -23,9 +23,9 @@
     VerifyGuixNarInfoSignature(NarInfoBytes, '/etc/wsm/bazar/trusted-keys',
                                Signer, ErrorText)
 
-  Файл ключа — звичайний Guix public-key S-expression (*.pub).
+  Файл ключа - звичайний Guix public-key S-expression ⟨*.pub).
 }
-{$mode objfpc}{$H+}{$Q-}{$R-}
+{$mode objfpc}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
 unit bazar_guix_signature;
 
 interface
@@ -43,9 +43,9 @@ function VerifyGuixNarInfoSignatureWithFingerprint(
   out SignerKeyName, SignerKeySha256, ErrorText: string
 ): Boolean;
 
-{ Чистий рядок — лише шістнадцяткові цифри, не порожній. }
+{ Чистий рядок - лише шістнадцяткові цифри, не порожній. }
 function IsHexText(const Value: RawByteString): Boolean;
-{ Поле підпису — недовірений метаданий рядок: без ';' і керуючих байтів. }
+{ Поле підпису - недовірений метаданий рядок: без ';' і керуючих байтів. }
 function IsSafeSignatureLabel(const Value: RawByteString): Boolean;
 
 { Create a fresh Guix-compatible Ed25519-curve ECDSA key pair with exclusive,
@@ -64,16 +64,23 @@ function SignGuixNarInfo(
   out ErrorText: string
 ): Boolean;
 
+{ Поле "(name БАЙТИ)" із S-expression як 64 шістнадцяткові цифри. Байти віддає
+  розбирач libgcrypt: надрукований ним текст не завжди має вигляд #hex# (друковані
+  байти він пише словом або рядком у лапках). Коротше за 32 байти значення
+  доповнюється нулями зліва; менше за MinBytes відхиляється. }
+function GcryptFieldHex(const SexpText, Name: RawByteString; MinBytes: Integer;
+  out Hex: RawByteString): Boolean;
+
 implementation
 
 uses
-  Classes, SysUtils, DynLibs, bazar_sha256, bazar_nar
+  Classes, SysUtils, DynLibs, bazar_sha256, bazar_nar, bazar_hex
 {$IFDEF UNIX}
   , BaseUnix
 {$ENDIF};
 
 { FPC 3.2.2 не має fpFsync у BaseUnix, а 3.3.1 має. Щоб юніт збирався
-  обома, кличе posix fsync напряму — він є в glibc і в musl. }
+  обома, кличе posix fsync напряму - він є в glibc і в musl. }
 function Fsync(FD: LongInt): LongInt; cdecl; external 'c' name 'fsync';
 
 type
@@ -86,8 +93,8 @@ type
   TGcryPkGenkey = function(RetKey: PPointer; Params: Pointer): LongWord; cdecl;
   TGcrySexpFindToken = function(List: Pointer; Token: PChar;
     TokenLength: SizeUInt): Pointer; cdecl;
-  TGcrySexpSprint = function(Sexp: Pointer; Format: LongInt;
-    Buffer: PChar; BufferLength: SizeUInt): SizeUInt; cdecl;
+  TGcrySexpNthData = function(List: Pointer; Number: LongInt;
+    DataLength: PSizeUInt): PByte; cdecl;
 
 function CountOccurrences(const Text, Needle: RawByteString): Integer;
 var
@@ -105,13 +112,9 @@ begin
 end;
 
 function IsHexText(const Value: RawByteString): Boolean;
-var
-  I: SizeInt;
 begin
-  Result := Value <> '';
-  for I := 1 to Length(Value) do
-    if not (Value[I] in ['0'..'9', 'a'..'f', 'A'..'F']) then
-      Exit(False);
+  { Обидва регістри, будь-яка довжина - як було. }
+  Result := IsHexAny(Value);
 end;
 
 function IsSafeSignatureLabel(const Value: RawByteString): Boolean;
@@ -633,14 +636,14 @@ function OpenGcryptSigner(out Lib: TLibHandle;
   out PkSignFn: TGcryPkSign;
   out PkGenkeyFn: TGcryPkGenkey;
   out SexpFindTokenFn: TGcrySexpFindToken;
-  out SexpSprintFn: TGcrySexpSprint;
+  out SexpNthDataFn: TGcrySexpNthData;
   out ErrorText: string): Boolean;
 begin
   Result := False;
   PkSignFn := nil;
   PkGenkeyFn := nil;
   SexpFindTokenFn := nil;
-  SexpSprintFn := nil;
+  SexpNthDataFn := nil;
   if not OpenGcrypt(Lib, CheckVersionFn, SexpNewFn, PkVerifyFn,
     SexpReleaseFn, ErrorText) then
     Exit;
@@ -649,55 +652,89 @@ begin
   PkGenkeyFn := TGcryPkGenkey(GetProcedureAddress(Lib, 'gcry_pk_genkey'));
   SexpFindTokenFn := TGcrySexpFindToken(
     GetProcedureAddress(Lib, 'gcry_sexp_find_token'));
-  SexpSprintFn := TGcrySexpSprint(
-    GetProcedureAddress(Lib, 'gcry_sexp_sprint'));
+  SexpNthDataFn := TGcrySexpNthData(
+    GetProcedureAddress(Lib, 'gcry_sexp_nth_data'));
 
   if (not Assigned(PkSignFn)) or (not Assigned(PkGenkeyFn)) or
-     (not Assigned(SexpFindTokenFn)) or (not Assigned(SexpSprintFn)) then
+     (not Assigned(SexpFindTokenFn)) or (not Assigned(SexpNthDataFn)) then
   begin
     UnloadLibrary(Lib);
     Lib := 0;
-    ErrorText := 'libgcrypt не має функцій Guix keygen/sign/S-expression export';
+    ErrorText := 'libgcrypt не має функцій Guix keygen/sign';
     Exit;
   end;
   Result := True;
 end;
 
-function SexpToText(Sexp: Pointer; SprintFn: TGcrySexpSprint;
-  out Text: RawByteString; out ErrorText: string): Boolean;
+function FieldHex(Root: Pointer; const Name: RawByteString; MinBytes: Integer;
+  FindTokenFn: TGcrySexpFindToken; NthDataFn: TGcrySexpNthData;
+  ReleaseFn: TGcrySexpRelease; out Hex: RawByteString): Boolean;
 var
-  Needed, Written: SizeUInt;
+  Field: Pointer;
+  Data: PByte;
+  Len: SizeUInt;
+  I: Integer;
 begin
+  Hex := '';
   Result := False;
-  Text := '';
-  ErrorText := '';
-  if Sexp = nil then
-  begin
-    ErrorText := 'порожній S-expression для експорту';
+  Field := FindTokenFn(Root, PChar(Name), Length(Name));
+  if Field = nil then
     Exit;
+  try
+    Len := 0;
+    Data := NthDataFn(Field, 1, @Len);
+    if (Data = nil) or (Len < SizeUInt(MinBytes)) or (Len > 32) then
+      Exit;
+    for I := 0 to Integer(Len) - 1 do
+      Hex := Hex + RawByteString(IntToHex(Data[I], 2));
+    while Length(Hex) < 64 do
+      Hex := '0' + Hex;
+    Result := True;
+  finally
+    ReleaseFn(Field);
   end;
-  Needed := SprintFn(Sexp, 3, nil, 0); { GCRYSEXP_FMT_ADVANCED }
-  if (Needed = 0) or (Needed > 65536) then
-  begin
-    ErrorText := 'libgcrypt повернув некоректний розмір S-expression';
+end;
+
+function GcryptFieldHex(const SexpText, Name: RawByteString; MinBytes: Integer;
+  out Hex: RawByteString): Boolean;
+var
+  Lib: TLibHandle;
+  CheckVersionFn: TGcryCheckVersion;
+  SexpNewFn: TGcrySexpNew;
+  PkVerifyFn: TGcryPkVerify;
+  SexpReleaseFn: TGcrySexpRelease;
+  PkSignFn: TGcryPkSign;
+  PkGenkeyFn: TGcryPkGenkey;
+  FindTokenFn: TGcrySexpFindToken;
+  NthDataFn: TGcrySexpNthData;
+  Sexp: Pointer;
+  ErrorText: string;
+begin
+  Hex := '';
+  Result := False;
+  if not OpenGcryptSigner(Lib, CheckVersionFn, SexpNewFn, PkVerifyFn,
+    SexpReleaseFn, PkSignFn, PkGenkeyFn, FindTokenFn, NthDataFn, ErrorText) then
     Exit;
+  try
+    if NewSexp(SexpText, SexpNewFn, Sexp) then
+    begin
+      Result := FieldHex(Sexp, Name, MinBytes, FindTokenFn, NthDataFn,
+        SexpReleaseFn, Hex);
+      SexpReleaseFn(Sexp);
+    end;
+  finally
+    UnloadLibrary(Lib);
   end;
-  SetLength(Text, Needed);
-  Written := SprintFn(Sexp, 3, PChar(Text), Needed);
-  if (Written = 0) or (Written > Needed) then
-  begin
-    Text := '';
-    ErrorText := 'libgcrypt не зміг серіалізувати S-expression';
-    Exit;
-  end;
-  if (Length(Text) > 0) and (Text[Length(Text)] = #0) then
-    SetLength(Text, Length(Text) - 1);
-  if Text = '' then
-  begin
-    ErrorText := 'libgcrypt експортував порожній S-expression';
-    Exit;
-  end;
-  Result := True;
+end;
+
+{ Той самий вигляд, що в libgcrypt і Guix, але байти завжди #hex#. }
+function KeyText(const Kind, QHex, DHex: RawByteString): RawByteString;
+begin
+  Result := '(' + Kind + ' ' + #10 + ' (ecc ' + #10 +
+    '  (curve Ed25519)' + #10 + '  (q #' + QHex + '#)' + #10;
+  if DHex <> '' then
+    Result := Result + '  (d #' + DHex + '#)' + #10;
+  Result := Result + '  )' + #10 + ' )' + #10;
 end;
 
 function ReadPrivateKeyFile(const Path: string;
@@ -956,35 +993,6 @@ begin
   Result := True;
 end;
 
-function HexFieldPadded64(const SexpText, Marker: RawByteString;
-  out HexValue: RawByteString): Boolean;
-var
-  P, Q: SizeInt;
-  Tail: RawByteString;
-begin
-  Result := False;
-  HexValue := '';
-  if CountOccurrences(SexpText, Marker) <> 1 then
-    Exit;
-  P := Pos(Marker, SexpText);
-  Inc(P, Length(Marker));
-  Tail := Copy(SexpText, P, Length(SexpText) - P + 1);
-  Q := Pos('#)', Tail);
-  if Q <= 1 then
-    Exit;
-  HexValue := Copy(Tail, 1, Q - 1);
-  if (Length(HexValue) = 0) or (Length(HexValue) > 64) or
-     not IsHexText(HexValue) then
-  begin
-    HexValue := '';
-    Exit;
-  end;
-  while Length(HexValue) < 64 do
-    HexValue := '0' + HexValue;
-  HexValue := UpperCase(HexValue);
-  Result := True;
-end;
-
 function Base64Encode(const Data: RawByteString): RawByteString;
 const
   Alphabet: RawByteString =
@@ -1097,7 +1105,7 @@ begin
     Exit;
   if not SplitSignatureValue(SignatureValue, KeyLabel, Encoded) then
   begin
-    ErrorText := 'Signature має формат 1;ім’я-ключа;base64';
+    ErrorText := 'Signature має формат 1;ім''я-ключа;base64';
     Exit;
   end;
   if not DecodeBase64(Encoded, SignatureSexp) then
@@ -1202,9 +1210,9 @@ var
   PkSignFn: TGcryPkSign;
   PkGenkeyFn: TGcryPkGenkey;
   FindTokenFn: TGcrySexpFindToken;
-  SprintFn: TGcrySexpSprint;
+  NthDataFn: TGcrySexpNthData;
   Params, PrivateSexp, PublicSexp, KeyData: Pointer;
-  ParamsText, PrivateText, PublicText, KeyQ: RawByteString;
+  ParamsText, PrivateText, PublicText, KeyQ, QHex, DHex: RawByteString;
   PathError: string;
 begin
   Result := False;
@@ -1218,7 +1226,7 @@ begin
   if (Trim(string(PrivateKeyPath)) = '') or
      (Trim(string(PublicKeyPath)) = '') then
   begin
-    ErrorText := 'шляхи приватного й публічного ключів обов’язкові';
+    ErrorText := 'шляхи приватного й публічного ключів обов''язкові';
     Exit;
   end;
   if ExpandFileName(string(PrivateKeyPath)) =
@@ -1240,7 +1248,7 @@ begin
   end;
 
   if not OpenGcryptSigner(Lib, CheckVersionFn, SexpNewFn, PkVerifyFn,
-    SexpReleaseFn, PkSignFn, PkGenkeyFn, FindTokenFn, SprintFn, ErrorText) then
+    SexpReleaseFn, PkSignFn, PkGenkeyFn, FindTokenFn, NthDataFn, ErrorText) then
     Exit;
   try
     ParamsText := '(genkey (ecc (curve Ed25519)))';
@@ -1262,9 +1270,16 @@ begin
       ErrorText := 'libgcrypt повернув неповну пару ключів';
       Exit;
     end;
-    if not SexpToText(PublicSexp, SprintFn, PublicText, ErrorText) or
-       not SexpToText(PrivateSexp, SprintFn, PrivateText, ErrorText) then
+    if not FieldHex(PublicSexp, 'q', 32, FindTokenFn, NthDataFn,
+         SexpReleaseFn, QHex) or
+       not FieldHex(PrivateSexp, 'd', 1, FindTokenFn, NthDataFn,
+         SexpReleaseFn, DHex) then
+    begin
+      ErrorText := 'libgcrypt повернув ключ без коректних q і d';
       Exit;
+    end;
+    PublicText := KeyText('public-key', QHex, '');
+    PrivateText := KeyText('private-key', QHex, DHex);
     if not ValidateTrustedPublicKey(PublicText, KeyQ, ErrorText) then
       Exit;
     if not ValidatePrivateKey(PrivateText, KeyQ, ErrorText) then
@@ -1305,7 +1320,7 @@ function SignGuixNarInfo(
 ): Boolean;
 var
   SignedBody, TransportTail, PrivateKeyText, KeyQ: RawByteString;
-  DigestHex, DataSexpText, SignatureSexpText, SignatureSexPExport: RawByteString;
+  DigestHex, DataSexpText, SignatureSexpText: RawByteString;
   RHex, SHex, Base64Value, PublicKeyText: RawByteString;
   Lib: TLibHandle;
   CheckVersionFn: TGcryCheckVersion;
@@ -1315,7 +1330,7 @@ var
   PkSignFn: TGcryPkSign;
   PkGenkeyFn: TGcryPkGenkey;
   FindTokenFn: TGcrySexpFindToken;
-  SprintFn: TGcrySexpSprint;
+  NthDataFn: TGcrySexpNthData;
   SecretKey, Data, Signature: Pointer;
   VerifyError: string;
 begin
@@ -1329,7 +1344,7 @@ begin
 
   if not IsSafeSignatureLabel(KeyLabel) then
   begin
-    ErrorText := 'ім’я ключа має бути непорожнім і не містити розділювачів/керуючих байтів';
+    ErrorText := 'ім''я ключа має бути непорожнім і не містити розділювачів/керуючих байтів';
     Exit;
   end;
   if not SplitUnsignedNarInfo(NarInfoBody, SignedBody, TransportTail, ErrorText) then
@@ -1340,7 +1355,7 @@ begin
     Exit;
 
   if not OpenGcryptSigner(Lib, CheckVersionFn, SexpNewFn, PkVerifyFn,
-    SexpReleaseFn, PkSignFn, PkGenkeyFn, FindTokenFn, SprintFn, ErrorText) then
+    SexpReleaseFn, PkSignFn, PkGenkeyFn, FindTokenFn, NthDataFn, ErrorText) then
     Exit;
   try
     if not NewSexp(PrivateKeyText, SexpNewFn, SecretKey) then
@@ -1367,10 +1382,10 @@ begin
       ErrorText := 'libgcrypt відмовився підписати narinfo цим ключем';
       Exit;
     end;
-    if not SexpToText(Signature, SprintFn, SignatureSexPExport, ErrorText) then
-      Exit;
-    if not HexFieldPadded64(SignatureSexPExport, '(r #', RHex) or
-       not HexFieldPadded64(SignatureSexPExport, '(s #', SHex) then
+    if not FieldHex(Signature, 'r', 1, FindTokenFn, NthDataFn,
+         SexpReleaseFn, RHex) or
+       not FieldHex(Signature, 's', 1, FindTokenFn, NthDataFn,
+         SexpReleaseFn, SHex) then
     begin
       ErrorText := 'libgcrypt повернув підпис без коректних ECDSA r/s';
       Exit;

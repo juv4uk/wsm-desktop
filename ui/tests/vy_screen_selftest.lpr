@@ -5,7 +5,7 @@
 }
 program vy_screen_selftest;
 
-{$mode objfpc}{$H+}{$codepage UTF8}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   {$ifdef unix}cwstring,{$endif}
@@ -35,8 +35,8 @@ end;
 
 procedure CheckText(const Name, Actual, Expected: string);
 begin
-  Check(Name + ' (отримано «' + Actual +
-    '», очікувалося «' + Expected + '»)', Actual = Expected);
+  Check(Name + ' (отримано "' + Actual +
+    '", очікувалося "' + Expected + '")', Actual = Expected);
 end;
 
 procedure CheckCanvasBoundaries(Canvas: LongInt);
@@ -69,6 +69,9 @@ var
   Cfg: TScreenCfg;
   I, DefaultCanvas: LongInt;
 begin
+  { Внутрішній текст - UTF-8 (літерали CP65001); локаль ранера дає CP_NONE. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   WriteLn('== Типова конфігурація ==');
   DefaultCanvas := ScreenDefaultCanvas;
   Check('типове полотно в межах CanvasCount',
@@ -137,19 +140,19 @@ begin
     ScreenEffectiveScale(Cfg, 1920, 1080), 0);
 
   WriteLn('== Зворотний відлік підтвердження ==');
-  CheckInt('рівно на дедлайні — час вичерпано',
+  CheckInt('рівно на дедлайні - час вичерпано',
     ScreenRevertSeconds(1000, 1000), 0);
-  CheckInt('після дедлайну — час вичерпано',
+  CheckInt('після дедлайну - час вичерпано',
     ScreenRevertSeconds(1001, 1000), 0);
   CheckInt('одна мілісекунда залишку округлюється вгору',
     ScreenRevertSeconds(1000, 1001), 1);
-  CheckInt('999 мілісекунд залишку — одна секунда',
+  CheckInt('999 мілісекунд залишку - одна секунда',
     ScreenRevertSeconds(1000, 1999), 1);
-  CheckInt('рівно 1000 мілісекунд — одна секунда',
+  CheckInt('рівно 1000 мілісекунд - одна секунда',
     ScreenRevertSeconds(1000, 2000), 1);
-  CheckInt('1001 мілісекунда — дві секунди',
+  CheckInt('1001 мілісекунда - дві секунди',
     ScreenRevertSeconds(1000, 2001), 2);
-  CheckInt('рівно дві секунди — дві секунди',
+  CheckInt('рівно дві секунди - дві секунди',
     ScreenRevertSeconds(1000, 3000), 2);
   CheckInt('понад дві секунди округлюється вгору',
     ScreenRevertSeconds(1000, 3001), 3);

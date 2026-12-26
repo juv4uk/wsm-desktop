@@ -3,18 +3,18 @@
 
   Модуль заповнює TDialog засобами vy_ctrl. Самостійного вікна,
   малювання, циклу подій, читання файлів і запуску команд тут немає.
-  Власник вікна — система «Вишня»; вона відкриває діалог через WmAddDialog.
+  Власник вікна - система "Вишня"; вона відкриває діалог через WmAddDialog.
 
   Довгі списки дисків обмежені сторінками по 14 рядків; сам список ніколи
   не перевищує системний ліміт 16 рядків по 47 байт.
 }
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 unit vy_install_dlg;
 
 interface
 
 uses
-  SysUtils, vy_ctrl, vy_install, vy_install_hw, vy_text, vy_wm;
+  SysUtils, vy_os, vy_ctrl, vy_install, vy_install_hw, vy_text, vy_wm;
 
 const
   InstCmdBack       = CmdAppBase + 24;
@@ -24,6 +24,8 @@ const
   InstCmdJournal    = CmdAppBase + 28;
   InstCmdDiskPrev   = CmdAppBase + 32;
   InstCmdDiskNext   = CmdAppBase + 33;
+  InstCmdImage      = CmdAppBase + 34; { записати образ системи у файл }
+  InstCmdDraft      = CmdAppBase + 35; { чернетка профілю цієї машини }
   InstPageRows      = 14;
 
 function InstallerBuildStep(var Dlg: TDialog; Step: TInstallerStep;
@@ -63,7 +65,7 @@ end;
 
 { Підпис не втрачає слів: елемент тримає лише 63 байти (близько 30 літер), тож довший текст
   переноситься на другий рядок (на 10 пікселів нижче) по останньому пробілу, а те, що не вмістилося
-  й там, скорочується з «...». Раніше довге повідомлення різалося мовчки, навіть посеред літери. }
+  й там, скорочується з "...". Раніше довге повідомлення різалося мовчки, навіть посеред літери. }
 procedure Lbl(var Dlg: TDialog; X, Y: LongInt; const S: string);
 const
   Per = 62;
@@ -73,7 +75,7 @@ var
 begin
   if Length(S) <= Per then
   begin
-    DlgLabel(Dlg, X, Y, FitText(S, TextMaxW + 4 - X));
+    DlgLabel(Dlg, X, Y, FitTextUtf8(S, TextMaxW + 4 - X));
     Exit;
   end;
   K := Per;
@@ -87,11 +89,11 @@ begin
   end;
   A := Copy(S, 1, K);
   B := Trim(Copy(S, K + 1, Length(S)));
-  DlgLabel(Dlg, X, Y, FitText(A, TextMaxW + 4 - X));
+  DlgLabel(Dlg, X, Y, FitTextUtf8(A, TextMaxW + 4 - X));
   if Length(B) > Per then
-    B := FitText(ShortText(B, Per - 3), TextMaxW + 4 - X) + '...';
+    B := FitTextUtf8(ShortText(B, Per - 3), TextMaxW + 4 - X) + '...';
   if B <> '' then
-    DlgLabel(Dlg, X, Y + 10, FitText(B, TextMaxW + 4 - X));
+    DlgLabel(Dlg, X, Y + 10, FitTextUtf8(B, TextMaxW + 4 - X));
 end;
 
 function InstallerReportEvidenceMatches(const Hw: THwSnapshot;
@@ -235,7 +237,7 @@ begin
         else if not InstallerProfileEvidenceMatches(Hw, Ev) then
           Result := 'Передані докази належать іншому апаратному профілю.'
         else if not Ev.ProfileSelected then
-          Result := 'Профіль не обрано — обладнання не оцінено для цього профілю.'
+          Result := 'Профіль не обрано - обладнання не оцінено для цього профілю.'
         else if Ev.ProfileState <> ipsValidated then
           Result := InstallerProfileStateText(Ev.ProfileState)
         else if not Ev.ProfileMatchesReport then
@@ -341,7 +343,7 @@ begin
   PageCount := InstallerDiskPageCount(Hw);
   if PageCount = 0 then
   begin
-    Lbl(Dlg, 4, Y, 'Диски: даних немає — не оцінено.');
+    Lbl(Dlg, 4, Y, 'Диски: даних немає - не оцінено.');
     Exit;
   end;
 
@@ -359,7 +361,7 @@ begin
     Dlg.Ctl[ListIndex].Sel := -1; { Немає початкової цілі без дії людини. }
   for I := First to Last do
   begin
-    { Рядок списку обмежений 47 байтами (кирилиця 2 байти): без «/dev/» і з короткими словами,
+    { Рядок списку обмежений 47 байтами (кирилиця 2 байти): без "/dev/" і з короткими словами,
       щоб стан ідентичності не обрізався. }
     Item := Hw.Disks[I].Name;
     if Copy(Item, 1, 5) = '/dev/' then
@@ -374,14 +376,13 @@ begin
     else
       Item := Item + ' не збігається';
     if I = Hw.SelectedDiskIndex then
-      Item := '✓ ' + Item;
+      Item := '+ ' + Item;
     DlgListAdd(Dlg, ListIndex, ShortText(Item, 47));
   end;
 
   if (Hw.SelectedDiskIndex >= First) and (Hw.SelectedDiskIndex <= Last) then
     Dlg.Ctl[ListIndex].Sel := Hw.SelectedDiskIndex - First;
-  Lbl(Dlg, 240, Y + 116, Format('Сторінка %d із %d',
-    [DiskPage + 1, PageCount]));
+  Lbl(Dlg, 240, Y + 116, 'Сторінка ' + OsIntToStr(DiskPage + 1) + ' із ' + OsIntToStr(PageCount));
   if DiskPage > 0 then
     DlgButton(Dlg, 4, Y + 130, 72, 'Попередні', InstCmdDiskPrev, False);
   if DiskPage + 1 < PageCount then
@@ -415,7 +416,15 @@ begin
     end;
   end;
 
-  { Попередній перегляд і журнал — окремі read-only команди. }
+  { Образ у новий файл не чіпає дисків, тому звіт про обладнання йому не потрібен. }
+  if (Step = isHardware) and Ev.ImageAvailable then
+  begin
+    DlgButton(Dlg, 222, 214, 150, 'Образ у файл', InstCmdImage, False);
+    if Ev.ImageStatus <> '' then
+      Lbl(Dlg, 4, 194, Ev.ImageStatus);
+  end;
+
+  { Попередній перегляд і журнал - окремі read-only команди. }
   if Ev.ReportPresent then
     DlgButton(Dlg, 108, 236, 78, 'Перегляд', InstCmdPreview, False);
   if Ev.JournalAvailable then
@@ -431,7 +440,7 @@ begin
   end
   else
   begin
-    { Підсумок не має команди «Скасувати»: Esc повертає до перегляду згоди. }
+    { Підсумок не має команди "Скасувати": Esc повертає до перегляду згоди. }
     Dlg.CancelCmd := InstCmdBack;
     if BackIndex >= 0 then
       Dlg.Focus := BackIndex;
@@ -449,7 +458,7 @@ begin
   if Hw.MemoryMiB <= 0 then
     Lbl(Dlg, 4, 26, 'Пам''ять: не оцінено')
   else
-    Lbl(Dlg, 4, 26, Format('Пам''ять: %d МіБ', [Hw.MemoryMiB]));
+    Lbl(Dlg, 4, 26, 'Пам''ять: ' + OsIntToStr(Hw.MemoryMiB) + ' МіБ');
   if Trim(Hw.Firmware) = '' then
     Lbl(Dlg, 4, 37, 'Прошивка: не оцінено')
   else
@@ -475,8 +484,28 @@ end;
 
 function BuildProfile(var Dlg: TDialog; const Hw: THwSnapshot;
   const Ev: TInstallerEvidence): LongInt;
+var
+  I: LongInt;
 begin
   Lbl(Dlg, 4, 4, 'Профіль');
+  if Hw.ProfileSlug = '' then
+  begin
+    Lbl(Dlg, 4, 20, 'Профілю цієї машини ще нема.');
+    DlgButton(Dlg, 4, 40, 150, 'Створити чернетку', InstCmdDraft, False);
+    Result := Dlg.Count;
+    Exit;
+  end;
+  if Hw.ProfileEvidenceSource = HwDraftSource then
+  begin
+    Lbl(Dlg, 4, 20, 'ЧЕРНЕТКА, НЕ ПЕРЕВІРЕНО');
+    Lbl(Dlg, 4, 36, ShortText(Ev.ProfileSlug, 60));
+    { вікно має обмежене число елементів: кнопки йдуть після переліку }
+    for I := 0 to High(Hw.NotAssessed) do
+      if I < 8 then
+        Lbl(Dlg, 4, 54 + I * 14, ShortText(Hw.NotAssessed[I], 60));
+    Result := Dlg.Count;
+    Exit;
+  end;
   Lbl(Dlg, 4, 18, 'Стан: ' + InstallerProfileStateText(Ev.ProfileState));
   Lbl(Dlg, 4, 32, ShortText('Профіль: ' + Ev.ProfileSlug, 100));
   Lbl(Dlg, 4, 46, ShortText('Відбиток джерела доказів: ' + Ev.ProfileSourceDigest, 100));
@@ -495,9 +524,8 @@ end;
 function BuildTarget(var Dlg: TDialog; const Hw: THwSnapshot;
   const Ev: TInstallerEvidence; DiskPage: LongInt): LongInt;
 begin
-  Lbl(Dlg, 4, 4, 'Ціль (диск) — лише перегляд');
-  Lbl(Dlg, 4, 18, Format('Придатних незнімних дисків: %d',
-    [HwUsableDiskCount(Hw)]));
+  Lbl(Dlg, 4, 4, 'Ціль (диск) - лише перегляд');
+  Lbl(Dlg, 4, 18, 'Придатних незнімних дисків: ' + OsIntToStr(HwUsableDiskCount(Hw)));
   if HwSelectedDiskAvailable(Hw) then
   begin
     Lbl(Dlg, 4, 32, ShortText('Обрано: ' +
@@ -540,8 +568,7 @@ begin
   Lbl(Dlg, 4, 4, 'Розмітка (перегляд)');
   Lbl(Dlg, 4, 18, 'План: ' + BoolToStr(Ev.PlanPreviewAvailable, 'передано', 'відсутній'));
   Lbl(Dlg, 4, 32, ShortText('Відбиток плану: ' + Ev.PlanDigest, 110));
-  Lbl(Dlg, 4, 46, Format('Обмеження: %d; не оцінено: %d',
-    [Ev.KnownLimitationsCount, Ev.NotAssessedCount]));
+  Lbl(Dlg, 4, 46, 'Обмеження: ' + OsIntToStr(Ev.KnownLimitationsCount) + '; не оцінено: ' + OsIntToStr(Ev.NotAssessedCount));
   Lbl(Dlg, 4, 62, ShortText(SelectedDiskSummary(Hw), 100));
   Y := 80;
   Rest := Ev.PlanSummary;
@@ -595,7 +622,7 @@ function BuildConsent(var Dlg: TDialog; const Hw: THwSnapshot;
   const Ev: TInstallerEvidence): LongInt;
 begin
   Lbl(Dlg, 4, 4, 'Згода (перегляд; не підтвердження)');
-  Lbl(Dlg, 4, 18, Format('Крок згоди: %d', [Ev.ConsentStepIndex]));
+  Lbl(Dlg, 4, 18, 'Крок згоди: ' + OsIntToStr(Ev.ConsentStepIndex));
   Lbl(Dlg, 4, 32, ShortText('Призначення: ' + Ev.ConsentStepPurpose, 110));
   Lbl(Dlg, 4, 46, ShortText('Відбиток плану: ' + Ev.PlanDigest, 110));
   Lbl(Dlg, 4, 60, ShortText('Відбиток кроку: ' + Ev.ConsentStepDigest, 110));
@@ -613,8 +640,7 @@ begin
   Lbl(Dlg, 4, 32, 'Профіль: ' + InstallerProfileStateText(Ev.ProfileState));
   Lbl(Dlg, 4, 46, ShortText('Відбиток плану: ' + Ev.PlanDigest, 110));
   Lbl(Dlg, 4, 60, ShortText('Відбиток згоди: ' + Ev.ConsentStepDigest, 110));
-  Lbl(Dlg, 4, 74, Format('Підтверджено: %d; обмеження: %d; не оцінено: %d',
-    [Ev.ConfirmedCount, Ev.KnownLimitationsCount, Ev.NotAssessedCount]));
+  Lbl(Dlg, 4, 74, 'Підтверджено: ' + OsIntToStr(Ev.ConfirmedCount) + '; обмеження: ' + OsIntToStr(Ev.KnownLimitationsCount) + '; не оцінено: ' + OsIntToStr(Ev.NotAssessedCount));
   Lbl(Dlg, 4, 96, ShortText(SelectedDiskSummary(Hw), 100));
   Lbl(Dlg, 4, 112, 'Запис на фізичний диск не виконується.');
   Lbl(Dlg, 4, 212, 'Джерела: звіт, докази, план, згода.');
@@ -740,7 +766,7 @@ begin
   DialogExpect(Machines[2].CpuModel = '', Failures,
     'без звіту процесор має бути не оцінений');
   DialogExpect(Machines[2].MemoryMiB = 0, Failures,
-    'без звіту обсяг пам’яті не має вигадуватися');
+    'без звіту обсяг пам''яті не має вигадуватися');
   DialogExpect(Machines[2].Firmware = '', Failures,
     'без звіту режим прошивки має бути не оцінений');
   DialogExpect(Length(Machines[2].Disks) = 0, Failures,
@@ -756,16 +782,16 @@ begin
     'екран обладнання показує невідомий режим прошивки як не оцінений');
   DialogExpect(DialogContains(Dlg, 'Схема та джерело: не оцінено'), Failures,
     'екран обладнання показує відсутнє походження report як не оцінене');
-  DialogExpect(DialogContains(Dlg, 'Диски: даних немає — не оцінено.'), Failures,
+  DialogExpect(DialogContains(Dlg, 'Диски: даних немає - не оцінено.'), Failures,
     'відсутні диски не подаються як успішно перевірені');
 
-  { Свіжий звіт без ID не може активувати «Далі». }
+  { Свіжий звіт без ID не може активувати "Далі". }
   Snapshot := Machines[0];
   Snapshot.ReportId := '';
   EvidenceForSnapshot(Snapshot, Evidence);
   InstallerBuildStep(Dlg, isHardware, Snapshot, Evidence);
   DialogExpect(not InstallerStepAllowsNext(isHardware, Snapshot, Evidence),
-    Failures, 'свіжий звіт без ідентифікатора блокує «Далі»');
+    Failures, 'свіжий звіт без ідентифікатора блокує "Далі"');
   DialogExpect(Pos('ідентифікатора',
     LowerCase(InstallerNextBlockReason(isHardware, Snapshot, Evidence))) > 0,
     Failures, 'відсутній ID звіту має окрему причину блокування');
@@ -798,7 +824,7 @@ begin
       if not InstallerStepAllowsNext(Step, Machines[MachineIndex], Evidence) then
       begin
         DialogExpect(InstallerNextBlockReason(Step, Machines[MachineIndex], Evidence) <> '',
-          Failures, Names[MachineIndex] + ': недоступне «Далі» має причину');
+          Failures, Names[MachineIndex] + ': недоступне "Далі" має причину');
         if Step <> isSummary then
           DialogExpect(DialogHasDisabledReason(Dlg),
             Failures, Names[MachineIndex] + ': причина вимкнення видима в діалозі');
@@ -813,7 +839,7 @@ begin
   DialogExpect(State.Current = isProfile, Failures,
     'після звіту без профілю поточним є крок профілю');
   DialogExpect(not InstallerCommandEnabled(State, icNext), Failures,
-    'без профілю «Далі» вимкнено');
+    'без профілю "Далі" вимкнено');
   DialogExpect(not InstallerHandleCommand(State, icNext), Failures,
     'без профілю перехід до цілі/згоди відхиляється');
   DialogExpect(State.Current = isProfile, Failures,
@@ -902,7 +928,7 @@ begin
   DialogExpect(DialogHasDisabledReason(Dlg), Failures,
     'перехід із невідомою ідентичністю явно вимкнений');
   DialogExpect(not Snapshot.Disks[0].IdentityEvaluated, Failures,
-    'невідомий стан знімка лишається «не оцінено», а не pass');
+    'невідомий стан знімка лишається "не оцінено", а не pass');
 
   EvidenceForSnapshot(Machines[0], Evidence);
   Evidence.SelectedDiskIndex := 1;
@@ -914,10 +940,10 @@ begin
     'Esc на підсумку повертає назад');
   DialogExpect((Dlg.Focus >= 0) and
     (Dlg.Ctl[Dlg.Focus].Cmd = InstCmdBack), Failures,
-    'фокус підсумку стоїть на безпечній команді «Назад»');
+    'фокус підсумку стоїть на безпечній команді "Назад"');
   for MachineIndex := 0 to Dlg.Count - 1 do
     DialogExpect(Dlg.Ctl[MachineIndex].Cmd <> InstCmdCancel, Failures,
-      'на підсумку немає нечинної команди «Скасувати»');
+      'на підсумку немає нечинної команди "Скасувати"');
 
   { Backend metadata must be bound to this exact report and profile. }
   EvidenceForSnapshot(Machines[0], Evidence);

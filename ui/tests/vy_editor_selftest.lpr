@@ -2,9 +2,10 @@
 { Подієвий самотест віконного редактора: клавіатура, виділення, скасування й збереження. }
 program vy_editor_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
+  {$IFDEF UNIX}cwstring,{$ENDIF}
   SysUtils, vy_region, vy_wm, vy_events, vy_editor, vy_editor_host, vy_editbuf, vy_editfile,
   vy_frame, vy_out;
 
@@ -45,8 +46,8 @@ begin
   Check(EditorTokenIsKeyword('ЗМІННІ'), 'кириличний І коректно зводиться до нижнього регістру');
   Check(EditorTokenIsKeyword('ФУНКЦІЯ'), 'українська функція розпізнається');
   Check(EditorTokenIsKeyword('КІНЕЦЬ'), 'кириличні великі літери коректно зводяться');
-  Check(EditorTokenIsKeyword('вниз'), 'перша частина фрази «вниз до» підсвічується');
-  Check(EditorTokenIsKeyword('йти'), 'перша частина фрази «йти до» підсвічується');
+  Check(EditorTokenIsKeyword('вниз'), 'перша частина фрази "вниз до" підсвічується');
+  Check(EditorTokenIsKeyword('йти'), 'перша частина фрази "йти до" підсвічується');
   Check(EditorTokenIsKeyword('ДО'), 'друга частина ALGO-фрази розпізнається');
   Check(not EditorTokenIsKeyword('початок_даних'),
     'підрядок українського ключового слова не підсвічується');
@@ -55,6 +56,9 @@ begin
 end;
 
 begin
+  { Внутрішній текст - UTF-8 (літерали CP65001); локаль ранера дає CP_NONE. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   Checks := 0;
   Failed := 0;
   TestPascalKeywordProjection;
@@ -62,7 +66,7 @@ begin
   SetLength(Damage, 0);
   EditorHostBind;
   Check(not EditorRequestOpen(Wm, '', Damage), 'порожній шлях відхиляється');
-  WmAdd(Wm, 12, 12, 80, 40, 3, 'Демо «Про систему»', AppEditor);
+  WmAdd(Wm, 12, 12, 80, 40, 3, 'Демо "Про систему"', AppEditor);
   Check(not EditorIsActive(Wm), 'інше вікно з AppEditor не є редактором');
 
   EditorOpenMemory(Wm, '', '', Damage);
@@ -75,8 +79,15 @@ begin
   WmPaintAll(Wm, F);
   if DirectoryExists('ui/build') then
     SnapshotPath := 'ui/build/editor-window.pbm'
+  else if DirectoryExists('build') then
+    SnapshotPath := 'build/editor-window.pbm'
   else
-    SnapshotPath := 'build/editor-window.pbm';
+  begin
+    WriteLn(StdErr, 'ЗАПУСК НЕ З КОРЕНЯ СХОВИЩА І НЕ З ui: немає ui', PathDelim,
+      'build і немає build.');
+    WriteLn(StdErr, 'Запусти з кореня сховища або з теки ui.');
+    Halt(2);
+  end;
   DeleteFile(SnapshotPath);
   Err := WritePbm(F, SnapshotPath);
   Check(Err = '', '1-бітний знімок вікна редактора створено');
@@ -102,7 +113,7 @@ begin
 
   { Скасування й повтор мають називати свій підсумок. Раніше результат
     EditUndo/EditRedo відкидався, і Ctrl+Z на порожній історії давав
-    повну тишу — людина не знала, чи натиснула взагалі. }
+    повну тишу - людина не знала, чи натиснула взагалі. }
   { Спустошуємо історію: доки скасування не скаже, що робити нічого. }
   for I := 1 to 20 do
     EditorCommand(Wm, EditorCmdUndo, Damage);
@@ -136,7 +147,7 @@ begin
   DeleteFile(Path);
 
   Check(EditorSupportsPath('src/unit.pas') and EditorSupportsPath('main.lpr') and
-        not EditorSupportsPath('notes.txt'), 'фільтр типів файлів');
+        EditorSupportsPath('notes.txt') and not EditorSupportsPath('notes.bin'), 'фільтр типів файлів');
   WriteLn('перевірок: ', Checks, ', помилок: ', Failed);
   if Failed > 0 then
     Halt(1);

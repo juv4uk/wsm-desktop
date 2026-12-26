@@ -1,4 +1,6 @@
 #!/bin/sh
+# Байти, а не локаль: збіги рахуються однаково на будь-якій машині.
+LC_ALL=C; export LC_ALL
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
 # Read-only report of channel bootstrap artefacts; never judges authentication.
 set -eu

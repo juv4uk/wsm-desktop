@@ -4,18 +4,20 @@
 # K6: приймальня AHCI (SATA) у QEMU. Завантажує справжній образ ядра (OVMF + TCG)
 # з тимчасовими дисками й перевіряє маркери серіалу та те, що файли дисків не змінились.
 #
-#   bash kernel/qemu-ahci.sh <wsm-k0-uefi.img> <каталог-артефактів> <шлях-до-wsm_k6_disk>
+#   bash kernel/qemu-ahci.sh <wsm-k0-uefi.img> <каталог-артефактів> <шлях-до-wsm_k6_disk> <шлях-до-wsm_komora_tool>
 #
 # Змінні: OVMF_CODE, OVMF_VARS (типово Debian/Ubuntu `ovmf`), QEMU (типово qemu-system-x86_64).
 #
 # Сценарії (кожен це окремий запуск ядра; образ ядра відкрито лише на читання, snapshot):
 #   active     q35 має вбудований AHCI. Образ ядра на порту 0, диск зі кадром WSMB на іншому порту.
 #              Режим active (гіпервізор видно): IDENTIFY і читання сектора 0 на кожному диску,
-#              кадр «WSM-K6 SCRATCH INITIAL» розпізнано, файл диска побайтово той самий.
+#              кадр "WSM-K6 SCRATCH INITIAL" розпізнано, файл диска побайтово той самий.
 #   inventory  те саме, але `-cpu qemu64,-hypervisor`: ядро вважає машину фізичною. Лише огляд
 #              регістрів: жодного IDENTIFY, жодного читання, жодних записів у регістри портів.
 #              Це шлях, яким ядро піде на справжньому H170.
 #   foreign    диск без кадру WSMB: читання проходить, кадру немає, файл не змінився.
+#   store      диск стану «Комори» на SATA, VirtIO немає: два запуски поспіль, лічильник
+#              запусків росте 1 -> 2 (WRITE DMA EXT і FLUSH CACHE EXT), диск змінився.
 #   absent     машина без AHCI (q35,sata=off, образ ядра на NVMe): status=absent, стіл піднявся.
 #
 # Це доводить поведінку емульованого контролера QEMU, а не фізичного заліза.
@@ -31,6 +33,8 @@ LIMIT="${K6_TIMEOUT:-120}"
 
 [[ -s "$IMAGE" ]] || { echo "K6-AHCI-QEMU-FAIL: no kernel image: $IMAGE" >&2; exit 1; }
 [[ -x "$DISKTOOL" ]] || { echo "K6-AHCI-QEMU-FAIL: no disk tool: $DISKTOOL" >&2; exit 1; }
+KOMORATOOL="${4:?usage: qemu-ahci.sh IMAGE OUTDIR DISKTOOL KOMORATOOL}"
+[[ -x "$KOMORATOOL" ]] || { echo "K6-AHCI-QEMU-FAIL: no komora tool: $KOMORATOOL" >&2; exit 1; }
 [[ -r "$OVMF_CODE" && -r "$OVMF_VARS" ]] || { echo "K6-AHCI-QEMU-FAIL: OVMF not found" >&2; exit 1; }
 mkdir -p "$OUT"
 failures=0
@@ -38,13 +42,45 @@ failures=0
 fail() { echo "FAIL $*"; failures=$((failures + 1)); }
 pass() { echo "PASS $*"; }
 
+# Пауза після кінцевого маркера: скільки чекати, поки ядро дійде до циклу подій.
+DRAIN="${K6_DRAIN:-30}"
+
+# Маркер проби — це середина сцени, а не її кінець: звіт вікна ~Диски~ і решта рядків
+# друкуються ПІСЛЯ нього. Фіксована пауза в 3 с обрізала їх під навантаженням TCG, і
+# перевірки падали не там, де вада. Кінцевий маркер у ядра вже є: WSM-K1 LOOP=READY —
+# його друкує останнім кожна сцена. Тому чекаємо його, а таймаут називаємо таймаутом,
+# а не купою хибних провалів.
+wait_for() {
+  local name="$1" pid="$2" log="$3" marker="$4" waited=0
+  until grep -aqE "$marker" "$log" 2>/dev/null; do
+    kill -0 "$pid" 2>/dev/null || break
+    sleep 1; waited=$((waited + 1))
+    [[ $waited -lt $LIMIT ]] || break
+  done
+  if ! grep -aqE "$marker" "$log" 2>/dev/null; then
+    fail "$name: kernel did not print '$marker' in ${LIMIT}s; the log is incomplete, so the checks below prove nothing"
+  fi
+  waited=0
+  until grep -aqF 'WSM-K1 LOOP=READY' "$log" 2>/dev/null; do
+    kill -0 "$pid" 2>/dev/null || break
+    sleep 1; waited=$((waited + 1))
+    if [[ $waited -ge $DRAIN ]]; then
+      echo "NOTE $name: no WSM-K1 LOOP=READY in ${DRAIN}s; keeping the short pause" >&2
+      break
+    fi
+  done
+  # Останні байти серіала: QEMU дописує файл не тієї ж миті, що ядро друкує рядок.
+  sleep 2
+}
+
 # run <сценарій> <файл-диска|-> <cpu> <machine> <boot: ahci|nvme>
 run() {
   local name="$1" disk="$2" cpu="$3" machine="$4" boot="$5"
   local log="$OUT/$name.serial.txt" vars="$OUT/$name.vars.fd" pid
   cp "$OVMF_VARS" "$vars"
   : > "$log"
-  local args=(-machine "$machine" -accel tcg -cpu "$cpu" -m 1024 -display none -vga std
+  # Keep OVMF's static GOP mode table at Full HD via an 8-MiB VGA framebuffer.
+  local args=(-machine "$machine" -accel tcg -cpu "$cpu" -m 1024 -display none -vga none -device VGA,vgamem_mb=8,edid=on,xres=1920,yres=1080
     -drive "if=pflash,unit=0,format=raw,readonly=on,file=$OVMF_CODE"
     -drive "if=pflash,unit=1,format=raw,file=$vars"
     -serial "file:$log" -no-reboot)
@@ -61,22 +97,22 @@ run() {
   printf '%q ' "$QEMU" "${args[@]}" > "$OUT/$name.qemu.command"
   "$QEMU" "${args[@]}" > "$OUT/$name.qemu.stdout" 2> "$OUT/$name.qemu.stderr" &
   pid=$!
-  local waited=0
-  until grep -aqE 'WSM-K6 AHCI status=(done|absent|skip|fail)' "$log" 2>/dev/null; do
-    kill -0 "$pid" 2>/dev/null || break
-    sleep 1; waited=$((waited + 1))
-    [[ $waited -lt $LIMIT ]] || break
-  done
-  # Дати ядру дописати рядок і піднятися до циклу подій.
-  sleep 3
+  wait_for "$name" "$pid" "$log" 'WSM-K6 AHCI status=(done|absent|skip|fail)'
   kill "$pid" 2>/dev/null || true
   wait "$pid" 2>/dev/null || true
   tr -d '\000' < "$log" > "$log.clean" && mv "$log.clean" "$log"
+  if grep -aqF 'WSM-K0 GOP width=1920 height=1080' "$log" &&
+     grep -aqF 'WSM-K0 GOP full_hd=pass' "$log"; then
+    pass "$name: exact Full HD GOP handoff"
+  else
+    fail "$name: exact Full HD GOP handoff is missing"
+  fi
 }
 
 has() { grep -aqE -- "$2" "$OUT/$1.serial.txt"; }
 need() { if has "$1" "$2"; then pass "$1: $3"; else fail "$1: $3 (pattern: $2)"; fi; }
 never() { if has "$1" "$2"; then fail "$1: $3 (unexpected: $2)"; else pass "$1: $3"; fi; }
+
 
 # ---- active ----
 "$DISKTOOL" make "$OUT/active.disk"
@@ -133,6 +169,28 @@ need foreign 'WSM-K6 AHCI port=2 FRAME=NONE' 'no WSMB frame reported'
 need foreign 'WSM-K6 AHCI status=done disks=2 read=2' 'disks read, no frame needed'
 cmp -s "$OUT/foreign.disk" "$OUT/foreign.disk.before" \
   && pass "foreign: disk file is byte-identical" || fail "foreign: disk file changed"
+
+# ---- store (налаштування й лічильник на SATA-диску) ----
+"$KOMORATOOL" make-state "$OUT/store.disk" 16
+cp "$OUT/store.disk" "$OUT/store.disk.before"
+run store1 "$OUT/store.disk" qemu64 q35 ahci
+need store1 'WSM-K5 KOMORA sata port=2 generation=[0-9]+ rings=[0-9]+' 'the store volume is found on the SATA disk'
+need store1 'WSM-K5 KOMORA boots=1' 'first boot is counted'
+need store1 'WSM-K5 FILES count=1' 'the first boot creates the home package'
+never store1 'KOMORA write=fail' 'the commit succeeded'
+never store1 'WSM-EXCEPTION' 'no CPU exception'
+cmp -s "$OUT/store.disk" "$OUT/store.disk.before" \
+  && fail "store1: disk file did not change" || pass "store1: the disk was written"
+run store2 "$OUT/store.disk" qemu64 q35 ahci
+need store2 'WSM-K5 KOMORA boots=2' 'the count survived a reboot'
+need store2 'WSM-K5 FILES count=1' 'the home file survived a reboot'
+never store2 'KOMORA write=fail' 'the second commit succeeded'
+# Фізична машина той самий диск не відкриває й не змінює.
+cp "$OUT/store.disk" "$OUT/store.disk.before"
+run store-physical "$OUT/store.disk" qemu64,-hypervisor q35 ahci
+never store-physical 'WSM-K5 KOMORA (sata|boots)' 'no store is opened on a physical machine'
+cmp -s "$OUT/store.disk" "$OUT/store.disk.before" \
+  && pass "store-physical: disk file is byte-identical" || fail "store-physical: disk file changed"
 
 # ---- absent ----
 run absent - qemu64 q35,sata=off nvme

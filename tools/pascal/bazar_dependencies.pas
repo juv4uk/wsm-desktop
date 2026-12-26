@@ -1,22 +1,22 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 Vyshnia authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 {
   Перевірка точних залежностей Bazar. Пакетний ID є ключем у сховищі;
   жодного пошуку сумісної версії чи підстановки за назвою немає.
 }
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 unit bazar_dependencies;
 
 interface
 
 { Перевіряє граф залежностей пакета.
-  PackageDir може бути staging-каталогом майбутнього пакета; PackageId — його
+  PackageDir може бути staging-каталогом майбутнього пакета; PackageId - його
   остаточний ім'я-версія-7hex ID. Root містить уже встановлені пакети.
   False супроводжується одним із Missing, Cycle або Problem. }
 function DependencyStatus(const PackageDir, PackageId, Root: string;
   out Missing, Cycle, Problem: string): Boolean;
 { Те саме, але кожна картка в графі мусить бути сумісна з апаратним класом CPU.
-  CpuLevel — TWsmCpuInfo.Level: 1..4. Застосовується і до кореня, і до кожної needs.N. }
+  CpuLevel - TWsmCpuInfo.Level: 1..4. Застосовується і до кореня, і до кожної needs.N. }
 function DependencyStatusForCpuLevel(const PackageDir, PackageId, Root: string;
   CpuLevel: Byte; out Missing, Cycle, Problem: string): Boolean;
 { True means the scan completed; Dependents lists exact installed IDs that
@@ -160,7 +160,7 @@ var
 
   procedure Visit(const Id, Dir: string; VerifyContentId: Boolean);
   var
-    CardPath, Text, Err, DepDir, ActualHash: string;
+    CardPath, DepDir, ActualHash: string;
     Card: TCard;
     I, StackIndex: Integer;
   begin
@@ -317,7 +317,7 @@ end;
 function FindInstalledDependents(const PackageId, Root: string;
   out Dependents, Problem: string): Boolean;
 var
-  RootPath, PackageDir, CardPath, Text, Err, Identity, ActualHash: string;
+  RootPath, PackageDir, CardPath, Identity, ActualHash: string;
   SR: TSearchRec;
   Card: TCard;
   I: Integer;
@@ -367,8 +367,8 @@ begin
           Exit;
         end;
 
-        { Спершу перевіряємо каталог як об'єкт сховища — навіть якщо package.card
-          видалили, це не повинно перетворювати пошкоджений пакет на «старий без картки». }
+        { Спершу перевіряємо каталог як об'єкт сховища - навіть якщо package.card
+          видалили, це не повинно перетворювати пошкоджений пакет на "старий без картки". }
         if (Length(SR.Name) <= 8) or
            (SR.Name[Length(SR.Name) - 7] <> '-') then
         begin

@@ -5,7 +5,7 @@ program kernel_record_result;
   повертається через прихований вказівник; тут його передано як ще
   один аргумент у рамці. Саме так лексер Кісточки робить MakeToken. }
 
-{$mode objfpc}{$H-}{$J-}
+{$mode fpc}{$CODEPAGE UTF8}{$H-}{$J-}
 
 type
   TToken = record
@@ -17,16 +17,16 @@ type
 
 function MakeToken(Kind, Offset, Length: LongInt; Number: QWord): TToken;
 begin
-  Result.Kind := Kind;
-  Result.Offset := Offset;
-  Result.Length := Length;
-  Result.Number := Number;
+  MakeToken.Kind := Kind;
+  MakeToken.Offset := Offset;
+  MakeToken.Length := Length;
+  MakeToken.Number := Number;
 end;
 
 { Результат-запис можна передати далі в іншу функцію. }
 function Doubled(Kind: LongInt): TToken;
 begin
-  Result := MakeToken(Kind, Kind * 2, Kind * 3, Kind * 4);
+  Doubled := MakeToken(Kind, Kind * 2, Kind * 3, Kind * 4);
 end;
 
 var

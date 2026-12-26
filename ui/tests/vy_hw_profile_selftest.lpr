@@ -1,15 +1,16 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 { Самотест vy_hw_profile: видобування PCI-ідентифікатора й відмови на хибному вході.
-  Перевіряються лише чисті функції — файлової системи не торкаємось.
+  Перевіряються лише чисті функції - файлової системи не торкаємось.
 
   Запуск: vy_hw_profile_selftest --selftest }
 
 program vy_hw_profile_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
+  {$IFDEF UNIX}cwstring,{$ENDIF}
   SysUtils, vy_install_hw, vy_hw_profile;
 
 var
@@ -127,8 +128,8 @@ var
   Info: THwProfileInfo;
   Snap: THwSnapshot;
 begin
-  { Без target_disk профіль не каже, який диск очікується — диски
-    лишаються неоціненими, а не «не збігаються». }
+  { Без target_disk профіль не каже, який диск очікується - диски
+    лишаються неоціненими, а не "не збігаються". }
   FillChar(Info, SizeOf(Info), 0);
   FillChar(Snap, SizeOf(Snap), 0);
   SetLength(Snap.Disks, 1);
@@ -152,7 +153,7 @@ begin
   HwProfileEvaluateDisks(Info, Snap);
   Check('крайні пробіли не заважають', Snap.Disks[0].IdentityMatched);
 
-  { Інший розмір — не той диск. }
+  { Інший розмір - не той диск. }
   Snap.Disks[0].SizeBytes := 1000204886016;
   HwProfileEvaluateDisks(Info, Snap);
   Check('інший розмір не збігається', not Snap.Disks[0].IdentityMatched);
@@ -170,6 +171,9 @@ var
   I: Integer;
 
 begin
+  { Внутрішній текст - UTF-8 (літерали CP65001); локаль ранера дає CP_NONE. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   WantSelftest := False;
   for I := 1 to ParamCount do
     if ParamStr(I) = '--selftest' then

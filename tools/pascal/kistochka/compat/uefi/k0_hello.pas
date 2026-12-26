@@ -3,7 +3,7 @@
   Перше ядро, зібране Кісточкою: EFI-застосунок, що пише рядок у налагоджувальну
   консоль QEMU (порт $E9) і виходить через isa-debug-exit (порт $F4).
 }
-{$mode objfpc}{$H-}
+{$mode fpc}{$CODEPAGE UTF8}{$H-}
 {$asmmode intel}
 program k0_hello;
 

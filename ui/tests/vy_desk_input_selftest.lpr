@@ -2,7 +2,7 @@
 { Перевіряє дію розкладки клавіатури через джерело Крони input.keyboard. }
 program vy_desk_input_selftest;
 
-{$mode objfpc}{$H+}{$codepage UTF8}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   cwstring, SysUtils, vy_actions, vy_actions_system, vy_app, vy_cmd,
@@ -52,6 +52,9 @@ begin
 end;
 
 begin
+  { Внутрішній текст - UTF-8 (літерали CP65001); локаль ранера дає CP_NONE. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   Checks := 0;
   Failures := 0;
   RgnClear(Damage);
@@ -66,7 +69,7 @@ begin
 
   ActionIndex := DeskActionIndex('keyboard.layout.next');
   Check('дію розкладки знайдено', ActionIndex >= 0);
-  Check('джерело дії — пристрій input.keyboard',
+  Check('джерело дії - пристрій input.keyboard',
     AppActionAt(App, ActionIndex, Action) and
     (Action.Source.Kind = askDevice) and
     (Action.Source.Identifier = 'input.keyboard'));

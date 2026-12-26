@@ -9,9 +9,10 @@
 
 program vy_ctrl_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
+  {$IFDEF UNIX}cwstring,{$ENDIF}
   SysUtils, vy_events, vy_ctrl, vy_frame, vy_text;
 
 var
@@ -52,7 +53,7 @@ begin
   DlgListAdd(D, L, 'другий');
   D.CancelCmd := 99;
 
-  { Tab ходить по фокусу, Shift+Tab — назад. }
+  { Tab ходить по фокусу, Shift+Tab - назад. }
   D.Focus := 0;
   DlgKey(D, kTab, 0);
   Check('Tab переводить фокус далі', D.Focus = 1, IntToStr(D.Focus));
@@ -70,7 +71,7 @@ begin
   Check('Esc без CancelCmd відхиляється', not DlgKey(D, kEsc, 0));
   Check('Esc без CancelCmd не змінює результат', D.Result = -1, IntToStr(D.Result));
 
-  { Ctrl і Alt перехоплюються вище — діалог їх не бачить. }
+  { Ctrl і Alt перехоплюються вище - діалог їх не бачить. }
   D.CancelCmd := 99;
   Check('Ctrl+клавіша ігнорується', not DlgKey(D, kEsc, modCtrl));
   Check('Alt+клавіша ігнорується', not DlgKey(D, kEsc, modAlt));
@@ -120,7 +121,7 @@ begin
   { Клік усередині списку активує кнопку за замовчуванням. }
   D.Result := -1;
   Check('подвійний клік по списку прийнято', DlgDouble(D, 5, 2));
-  Check('результат — команда кнопки за замовчуванням', D.Result = 5,
+  Check('результат - команда кнопки за замовчуванням', D.Result = 5,
     IntToStr(D.Result));
 
   { Без кнопки за замовчуванням подвійний клік нічого не дає. }
@@ -129,7 +130,7 @@ begin
   DlgListAdd(D, L, 'перший');
   DlgButton(D, 0, 20, 10, 'Гаразд', 5, False);
   D.Result := -1;
-  Check('без кнопки за замовчуванням — відмова', not DlgDouble(D, 5, 2));
+  Check('без кнопки за замовчуванням - відмова', not DlgDouble(D, 5, 2));
   Check('результат не змінився', D.Result = -1, IntToStr(D.Result));
 
   { Межа: правий край списку не входить у нього. }
@@ -264,11 +265,14 @@ begin
 
   { Рамка з'їдає два пікселі, і це не має зникати. }
   C.H := 100;
-  Check('висота 100 дає девʼять, а не десять', VisibleRows(C) = 9,
+  Check('висота 100 дає дев''ять, а не десять', VisibleRows(C) = 9,
     IntToStr(VisibleRows(C)));
 end;
 
 begin
+  { Внутрішній текст - UTF-8 (літерали CP65001); локаль ранера дає CP_NONE. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   if (ParamCount = 0) or (ParamStr(1) <> '--selftest') then
   begin
     WriteLn('Використання: vy_ctrl_selftest --selftest');

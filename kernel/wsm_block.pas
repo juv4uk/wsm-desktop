@@ -1,12 +1,12 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  K5 / WSM block framing v1 — freestanding FPC-зріз.
+  K5 / WSM block framing v1 - freestanding FPC-зріз.
 
   Походження специфікації:
     juv4uk/wsm-os-lisp @ f5b78005d448d91bb3f1e3688e49cd47bc49ea88
     docs/BLOCK-MECHANISM.md і docs/Q6B-VIRTUAL-DISK-DESIGN.md.
 
-  Реалізація тут — оригінальна FPC-адаптація контракту, а не перенесений
+  Реалізація тут - оригінальна FPC-адаптація контракту, а не перенесений
   код. Вона не використовує SysUtils, Classes чи динамічну пам'ять.
   Транспорт блока передається через явні callback-и; virtio/MMIO тут немає.
 
@@ -21,7 +21,7 @@
   FNV-1a виявляє випадкове пошкодження, але не є автентифікацією.
   Успішний flush не доводить power-loss durability.
 }
-{$mode objfpc}{$H+}{$Q-}{$R-}
+{$mode objfpc}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
 
 unit wsm_block;
 
@@ -160,7 +160,7 @@ begin
     Exit;
   end;
 
-  { Незаписаний сектор — окремий стан, а не порожній запис. }
+  { Незаписаний сектор - окремий стан, а не порожній запис. }
   if IsZeroBlock(Raw) then
   begin
     Error := beUnwritten;

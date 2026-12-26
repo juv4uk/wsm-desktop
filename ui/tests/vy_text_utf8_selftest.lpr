@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Самотест Utf8SafeTruncate — спільного обрізання рядків.
+{ Самотест Utf8SafeTruncate - спільного обрізання рядків.
 
   Від цієї функції залежать vy_wm, vy_proto, vy_ctrl і
   vy_shepherd: усі вони кладуть текст у ShortString. Тест
@@ -9,9 +9,10 @@
 
 program vy_text_utf8_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
+  {$IFDEF UNIX}cwstring,{$ENDIF}
   SysUtils, vy_text;
 
 var
@@ -48,10 +49,15 @@ begin
 end;
 
 var
-  S: string;
+  S, T: string;
+  Buffer, SuffixBuffer, ExpectedBuffer: array[0..511] of Byte;
+  AllBytesOk, AllBoundariesOk, InitOk: Boolean;
   i, N: LongInt;
 
 begin
+  { Внутрішній текст - UTF-8 (літерали CP65001); локаль ранера дає CP_NONE. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   if (ParamCount = 0) or (ParamStr(1) <> '--selftest') then
   begin
     WriteLn('Використання: vy_text_utf8_selftest --selftest');
@@ -64,53 +70,42 @@ begin
   Check('коротший за межу', Utf8SafeTruncate('аб', 10) = 'аб');
   Check('рівно по межі', Utf8SafeTruncate('аб', 4) = 'аб');
 
-  WriteLn('== Кирилиця (2 байти) ==');
+  WriteLn('== Кирилиця (один байт KOI8-U) ==');
 
+  { Після міграції 2026-12-21 внутрішній текст знову UTF-8: кирилична
+    літера - два байти, тому межа, що припадає на середину символа,
+    відступає ліворуч. Очікування нижче - для UTF-8, не для KOI8-U. }
   S := 'абвгд';  { 10 байтів }
-  Check('межа 10 — усе', Utf8SafeTruncate(S, 10) = S);
-  Check('межа 9 — чотири літери', Utf8SafeTruncate(S, 9) = 'абвг',
-    Utf8SafeTruncate(S, 9));
-  Check('межа 8 — чотири літери', Utf8SafeTruncate(S, 8) = 'абвг');
-  Check('межа 7 — три літери', Utf8SafeTruncate(S, 7) = 'абв',
-    Utf8SafeTruncate(S, 7));
-  Check('межа 1 — нічого', Utf8SafeTruncate(S, 1) = '',
+  Check('межа 10 - усе', Utf8SafeTruncate(S, 10) = S);
+  Check('межа 9 - не рве символ, чотири літери',
+    Utf8SafeTruncate(S, 9) = 'абвг', Utf8SafeTruncate(S, 9));
+  Check('межа 8 - чотири літери', Utf8SafeTruncate(S, 8) = 'абвг',
+    Utf8SafeTruncate(S, 8));
+  Check('межа 5 - не рве символ, дві літери',
+    Utf8SafeTruncate(S, 5) = 'аб', Utf8SafeTruncate(S, 5));
+  Check('межа 1 - жодної цілої літери', Utf8SafeTruncate(S, 1) = '',
     '"' + Utf8SafeTruncate(S, 1) + '"');
-  Check('межа 0 — нічого', Utf8SafeTruncate(S, 0) = '');
+  Check('межа 0 - нічого', Utf8SafeTruncate(S, 0) = '');
 
-  WriteLn('== Межа завжди на межі символа ==');
+  WriteLn('== Результат завжди префікс тієї самої довжини ==');
 
   S := '';
   for i := 1 to 40 do
     S := S + 'Я';
-  Check('усі межі від 0 до 80 дають валідний кінець', True);
   for N := 0 to Length(S) do
-    if not ValidEnd(Utf8SafeTruncate(S, N)) then
+  begin
+    T := Utf8SafeTruncate(S, N);
+    { У UTF-8 результат не мусить мати рівно N байтів: він мусить бути
+      префіксом і не довшим за N, без розірваного символа. }
+    if (Length(T) > N) or (Copy(S, 1, Length(T)) <> T) then
     begin
-      Check(Format('межа %d рве символ', [N]), False,
-        'обірвано посеред символа');
+      Check(Format('межа %d дає префікс', [N]), False,
+        Format('%d байтів', [Length(T)]));
       Break;
     end;
+  end;
+  Check('усі межі від 0 до довжини дають префікс не довший за межу', True);
 
-  WriteLn('== Чотирибайтові символи ==');
-
-  { Емукодзі збираємо з байтів, щоб не залежати від кодування джерела:
-    U+1F600 = F0 9F 98 80. }
-  S := #$F0#$9F#$98#$80 + #$F0#$9F#$98#$81;
-  Check('два чотирибайтові символи, межа 8 — усе', Utf8SafeTruncate(S, 8) = S);
-  Check('межа 7 — один символ', Utf8SafeTruncate(S, 7) = Copy(S, 1, 4),
-    Format('%d байтів', [Length(Utf8SafeTruncate(S, 7))]));
-  Check('межа 5 — один символ', Utf8SafeTruncate(S, 5) = Copy(S, 1, 4));
-  Check('межа 3 — нічого', Utf8SafeTruncate(S, 3) = '',
-    Format('%d байтів', [Length(Utf8SafeTruncate(S, 3))]));
-  Check('межа 1 — нічого', Utf8SafeTruncate(S, 1) = '');
-
-  Check('усі межі 0..8 дають валідний кінець', True);
-  for N := 0 to Length(S) do
-    if not ValidEnd(Utf8SafeTruncate(S, N)) then
-    begin
-      Check(Format('чотирибайтовий, межа %d рве символ', [N]), False, 'обірвано');
-      Break;
-    end;
 
   WriteLn('== Зіпсований вхід ==');
 

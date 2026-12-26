@@ -1,12 +1,12 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  Бібліотека системних піктограм WSM: оригінальні знаки 32×32, один біт,
+  Бібліотека системних піктограм WSM: оригінальні знаки 32x32, один біт,
   прозорі ділянки. Арт генерує ui/tools/gen_system_icons.py.
-  1 у 32-бітному рядку — чорний піксель, 0 — прозора ділянка.
+  1 у 32-бітному рядку - чорний піксель, 0 - прозора ділянка.
 }
 unit vy_system_icons;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 

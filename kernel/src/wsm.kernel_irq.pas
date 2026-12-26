@@ -7,7 +7,7 @@
 }
 unit wsm.kernel_irq;
 
-{$mode objfpc}{$J-}
+{$mode objfpc}{$J-}{$CODEPAGE UTF8}
 {$asmmode intel}
 
 interface
@@ -20,10 +20,20 @@ function WsmKernelIrqPopRaw(out Raw: LongInt): LongInt; cdecl;
 function WsmKernelIrqTicksRead: QWord; cdecl;
 function WsmKernelIrqRawDroppedRead: QWord; cdecl;
 
+{ Сторожовий таймер: озброїти, оновити позначку, зняти, спитати стан.
+  Перевірка живе в обробнику IRQ0, бо саме він є життєвим пульсом ядра. }
+procedure WsmKernelWatchdogArm(TimeoutTicks: QWord); cdecl;
+procedure WsmKernelWatchdogKick; cdecl;
+procedure WsmKernelWatchdogDisarm; cdecl;
+function WsmKernelWatchdogArmed: Boolean; cdecl;
+
 implementation
 
 uses
-  wsm.serial;
+  wsm.serial,
+  wsm.crashlog,
+  wsm.crash_screen,
+  wsm.watchdog;
 
 type
   TWsmIdtGate = packed record
@@ -114,18 +124,137 @@ asm
   ret
 end;
 
+var
+  { Сторожовий таймер. Нульовий дедлайн означає «не озброєний»; asm-обробник
+    IRQ0 читає саме цю змінну, тому вона мусить лишатися тут, поруч із тіками. }
+  WsmWatchdogDeadlineTick: QWord = WsmWatchdogDeadlineDisarmed;
+  WsmWatchdogTimeout: QWord = WsmWatchdogTimeoutTicks;
+
+  { Знімок кадру процесора. Його робить asm ДО вирівнювання стека: після
+    and rsp,-16 вказівник уже не той, і RIP з RSP звідти не дістати. }
+  WsmFaultRip: QWord = 0;
+  WsmFaultRsp: QWord = 0;
+  WsmFaultCr2: QWord = 0;
+  WsmFatalCrashRecord: TWsmCrashRecord;
+
+procedure WsmWatchdogPortWrite(Context: Pointer; Port: Word; Value: Byte); cdecl;
+begin
+  asm
+    mov dx, Port
+    mov al, Value
+    out dx, al
+  end;
+end;
+
+procedure WsmKernelWatchdogArm(TimeoutTicks: QWord); cdecl;
+begin
+  WsmWatchdogTimeout := TimeoutTicks;
+  WsmWatchdogDeadlineTick := WsmWatchdogNextDeadline(WsmIrqTicks, WsmWatchdogTimeout);
+end;
+
+procedure WsmKernelWatchdogKick; cdecl;
+begin
+  if WsmWatchdogDeadlineTick <> WsmWatchdogDeadlineDisarmed then
+    WsmWatchdogDeadlineTick := WsmWatchdogNextDeadline(WsmIrqTicks, WsmWatchdogTimeout);
+end;
+
+procedure WsmKernelWatchdogDisarm; cdecl;
+begin
+  WsmWatchdogDeadlineTick := WsmWatchdogDeadlineDisarmed;
+end;
+
+function WsmKernelWatchdogArmed: Boolean; cdecl;
+begin
+  Result := WsmWatchdogDeadlineTick <> WsmWatchdogDeadlineDisarmed;
+end;
+
+{ Сюди стрибає обробник IRQ0, коли цикл ядра замовк. Не повертається:
+  або машина пішла на перезапуск, або ядро зупиняється з доказом у serial. }
+procedure WsmWatchdogExpirePath; cdecl;
+begin
+  Say('WSM-WATCHDOG expired ticks=');
+  SayDec(WsmIrqTicks);
+  Say(' deadline=');
+  SayDec(WsmWatchdogDeadlineTick);
+  Say(#10);
+  { Маркер друкуємо ДО пульсу: reset спрацьовує одразу, і рядок після нього
+    вже нікуди не потрапляє. }
+  Say('WSM-WATCHDOG reset status=requested'#10);
+  if not WsmWatchdogResetMachine then
+    Say('WSM-WATCHDOG reset status=unavailable'#10);
+  while True do
+  begin
+    asm cli end;
+    asm hlt end;
+  end;
+end;
+
 procedure WsmExceptionReport(Vector: LongWord; ErrorCode: QWord); cdecl;
 begin
+  { Записуємо фіксований знімок до serial-виводу: fatal path не повертається. }
+  WsmCrashRecordCapture(WsmFatalCrashRecord, Vector, ErrorCode,
+    WsmFaultRip, WsmFaultRsp, WsmFaultCr2, WsmIrqTicks);
+
   Say('WSM-EXCEPTION vector=0x');
   SayHex(Vector, 8);
   Say(' error=0x');
   SayHex(LongWord(ErrorCode), 8);
   Say(#10);
+  { Окремими рядками, а не в тому самому: kernel/run-qemu.sh шукає перший
+    рядок дослівно (wait_marker), і він мусить лишитися незмінним. }
+  Say('WSM-EXCEPTION rip=0x');
+  SayHex64(WsmFaultRip, 16);
+  Say(#10);
+  Say('WSM-EXCEPTION rsp=0x');
+  SayHex64(WsmFaultRsp, 16);
+  Say(#10);
+  { CR2 - адреса, до якої не було доступу. Для #PF (вектор 14) це головне
+    число; для інших векторів воно лишає слід останньої такої відмови. }
+  Say('WSM-EXCEPTION cr2=0x');
+  SayHex64(WsmFaultCr2, 16);
+  Say(#10);
+
+  { Єдиний рядок-знімок для журналу; попередні WSM-EXCEPTION маркери не змінюємо. }
+  Say('WSM-CRASH version=1 vector=0x');
+  SayHex(WsmFatalCrashRecord.Vector, 8);
+  Say(' error=0x');
+  SayHex64(WsmFatalCrashRecord.ErrorCode, 16);
+  Say(' rip=0x');
+  SayHex64(WsmFatalCrashRecord.Rip, 16);
+  Say(' rsp=0x');
+  SayHex64(WsmFatalCrashRecord.Rsp, 16);
+  Say(' cr2=0x');
+  SayHex64(WsmFatalCrashRecord.Cr2, 16);
+  Say(' ticks=');
+  SayDec(WsmFatalCrashRecord.Ticks);
+  Say(' crc32=0x');
+  SayHex(WsmFatalCrashRecord.Checksum, 8);
+  if WsmCrashRecordValid(WsmFatalCrashRecord) then
+    Say(' valid=yes'#10)
+  else
+    Say(' valid=no'#10);
+
+  { Показати аварію на екрані, а не лише в serial: до цього кадр стола
+    застигав, і з екрана годі було сказати, що машина впала. Малюємо після
+    запису, щоб знімок екрана й serial-запис описували одну подію. }
+  if WsmCrashScreenPaint(Vector) = WsmCrashScreenPainted then
+    Say('WSM-CRASH SCREEN status=ok'#10)
+  else
+    Say('WSM-CRASH SCREEN status=unavailable'#10);
 end;
 
 procedure WsmExceptionFatal; assembler; nostackframe; public name 'wsm_exception_fatal';
 asm
   cli
+  // Кадр після входу в обробник: [rsp]=RIP, +8=CS, +16=RFLAGS, +24=RSP, +32=SS.
+  // Ядро працює лише в ring 0, тож кадр завжди п'ятислівний; для векторів із
+  // кодом помилки заглушка вже зробила add rsp,8, тому [rsp] і тут це RIP.
+  mov rax, qword ptr [rsp]
+  mov qword ptr [rip + WsmFaultRip], rax
+  mov rax, qword ptr [rsp + 24]
+  mov qword ptr [rip + WsmFaultRsp], rax
+  mov rax, cr2
+  mov qword ptr [rip + WsmFaultCr2], rax
   // CPU may interrupt at arbitrary stack depth. Fatal path never returns.
   and rsp, -16
   call WsmExceptionReport
@@ -412,6 +541,25 @@ asm
   out dx, al
   pop rdx
   pop rax
+  { Сторожовий таймер перевіряємо тут, у самому пульсі: якщо цикл ядра
+    замовк, іншого місця, яке це помітить, немає. rax і rdx зберігаємо
+    навколо перевірки: перервана програма про обробник нічого не знає, і
+    зіпсований rax коштує їй #PF на першому ж вказівнику. }
+  push rax
+  push rdx
+  mov rax, qword ptr [rip + WsmWatchdogDeadlineTick]
+  test rax, rax
+  jz @irq0_done
+  mov rdx, qword ptr [rip + WsmIrqTicks]
+  cmp rdx, rax
+  jb @irq0_done
+  { Прострочено: назад дороги немає, тож регістри вже не рятуємо. }
+  and rsp, -16
+  sub rsp, 8
+  jmp WsmWatchdogExpirePath
+@irq0_done:
+  pop rdx
+  pop rax
   iretq
 end;
 
@@ -514,6 +662,10 @@ var
   I: LongInt;
   Selector: Word;
 begin
+  { Перезапуск зі сторожового таймера йде тим самим шляхом, що й у
+    wsm.power: пульс 0xFE у порт 0x64. Тут він прив'язаний до asm-запису
+    порту, щоб wsm.watchdog лишався без залежності від заліза. }
+  WsmWatchdogBindReset(@WsmWatchdogPortWrite, nil);
   asm
     cli
     cld

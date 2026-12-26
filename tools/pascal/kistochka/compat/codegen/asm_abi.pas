@@ -1,6 +1,6 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { Асемблерні підпрограми з параметрами: System V (rdi, rsi, rdx, ...), результат у rax. }
-{$mode objfpc}{$H-}{$asmmode intel}
+{$mode fpc}{$CODEPAGE UTF8}{$H-}{$asmmode intel}
 program asm_abi;
 var G: LongInt;
 function AddOne(A: LongInt): LongInt; assembler; nostackframe;

@@ -1,11 +1,12 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ «Вишня на торті»: коли сюрпризи запускаються, коли ні, і що вони лише малюють.
+{ "Вишня на торті": коли сюрпризи запускаються, коли ні, і що вони лише малюють.
   --selftest запускає перевірки; --shots ТЕКА (або стара позиційна ТЕКА) пише PBM-знімки. }
 program vy_easter_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
+  {$IFDEF UNIX}cwstring,{$ENDIF}
   SysUtils, vy_frame, vy_region, vy_wm, vy_events, vy_cmd, vy_core, vy_scene, vy_layout,
   vy_settings, vy_out, vy_easter;
 
@@ -141,6 +142,9 @@ begin
 end;
 
 begin
+  { Внутрішній текст - UTF-8 (літерали CP65001); локаль ранера дає CP_NONE. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   Checks := 0;
   Fails := 0;
   if not ParseArgs then
@@ -175,7 +179,7 @@ begin
   EggType(E, EggLetter(0));
   EggType(E, EggLetter(1));
   EggType(E, EggLetter(0));
-  Check(E.AlphaPos = 1, '«а» посеред набору починає спочатку');
+  Check(E.AlphaPos = 1, '"а" посеред набору починає спочатку');
 
   { дати }
   EggFirstRun := 0;

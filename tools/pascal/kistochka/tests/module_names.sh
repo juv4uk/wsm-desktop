@@ -1,4 +1,9 @@
 #!/bin/sh
+# UTF-8, а не C: джерела в UTF-8,
+# тож C-локаль більше не захищає grep, а навпаки ламає вивід програм:
+# cwstring під LC_ALL=C транслітерує кирилицю в латинку, і grep не знаходить
+# українського тексту в діагностиці.
+LC_ALL=C.UTF-8; export LC_ALL
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
 # Перевіряє, що завантажувач зберігає крапки в основі імені файла модуля.
 set -eu
@@ -7,11 +12,16 @@ kistochka=${1:?вкажіть шлях до виконуваного файла 
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT HUP INT TERM
 
+# Непідтриманий тип тут - Single: дійсні числа лишаються поза підмножиною в
+# будь-якому режимі, і відмова приходить від генератора коду (AnsiString
+# більше не відмова - див. kernel_ansistring_literal). Саме відмова
+# генератора несе назву модуля в діагностиці, тож ім'я перевіряється як
+# раніше.
 for name in wsm wsm.memmap; do
   cat > "$work/$name.pas" <<'PASCAL'
 program ModuleName;
 var
-  S: string;
+  S: Single;
 begin
 end.
 PASCAL
@@ -27,10 +37,10 @@ PASCAL
   echo "PASS: назву $name.pas збережено як $name"
 done
 
-# Складене ім'я модуля — не відмова: так звуться всі модулі ядра і власні
+# Складене ім'я модуля - не відмова: так звуться всі модулі ядра і власні
 # модулі Кісточки. Крапка мусить дійти до пошуку файла, а не обрізатись.
 cat > "$work/wsm.memmap.pas" <<'PASCAL'
-{$mode objfpc}{$H-}
+{$mode fpc}{$H-}
 unit wsm.memmap;
 
 interface

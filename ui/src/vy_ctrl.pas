@@ -9,7 +9,7 @@
 }
 unit vy_ctrl;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -32,14 +32,20 @@ type
   TControl = record
     Kind: LongInt;
     X, Y, W, H: LongInt;
-    Text: string[63];        { підпис; для поля це його значення }
+    { 127 байтів, а не 63: у UTF-8 кирилична літера займає два байти, і
+      колишній бюджет обрізав підпис удвічі раніше ("... - свіж" замість
+      "... - свіжий"). }
+    Text: string[127];       { підпис; для поля це його значення }
     Checked: Boolean;
     IsDefault: Boolean;      { кнопка за замовчуванням: Enter натискає її }
     Cmd: LongInt;            { кнопка: що повертає натискання }
     Caret: LongInt;          { поле: позиція курсора в байтах }
     Sel, Top: LongInt;       { список: вибраний рядок і перший видимий }
     ItemCount: LongInt;
-    Items: array[0..ListMax - 1] of string[47];
+    { 95 байтів, а не 47: у UTF-8 кирилична літера займає два байти, і
+      колишній байтовий бюджет уполовинив би видимий рядок (47 байтів = 23
+      літери замість 47). }
+    Items: array[0..ListMax - 1] of string[95];
   end;
 
   TDialog = record
@@ -76,7 +82,7 @@ function DlgFieldText(const D: TDialog; Index: LongInt): string;
 function DlgListSel(const D: TDialog; Index: LongInt): LongInt;
 function DlgChecked(const D: TDialog; Index: LongInt): Boolean;
 function VisibleRows(const C: TControl): LongInt;
-{ Повертає видимий UTF-8-фрагмент навколо каретки (зсув каретки — у байтах). }
+{ Повертає видимий UTF-8-фрагмент навколо каретки (зсув каретки - у байтах). }
 procedure DlgFieldViewport(const C: TControl; out FirstByte, ByteCount, CaretX: LongInt);
 
 implementation
@@ -89,7 +95,7 @@ begin
   D.CancelCmd := -1;
 end;
 
-{ Не більше Max байтів і не обірваний посеред символу UTF-8 (інакше на екрані «□»). }
+{ Не більше Max байтів і не обірваний посеред символу UTF-8 (інакше на екрані "o"). }
 function AddCtl(var D: TDialog; Kind, X, Y, W, H: LongInt; const Text: string): LongInt;
 begin
   if D.Count >= CtlMax then
@@ -101,7 +107,10 @@ begin
   D.Ctl[Result].Y := Y;
   D.Ctl[Result].W := W;
   D.Ctl[Result].H := H;
-  D.Ctl[Result].Text := Utf8SafeTruncate(Text, 63);
+  { 127 байтів - стільки ж, скільки в полі Text. Раніше тут стояло 63
+    (KOI8-U: 63 літери); у UTF-8 це ті самі ~63 літери, бо кирилиця
+    займає два байти. }
+  D.Ctl[Result].Text := Utf8SafeTruncate(Text, 127);
   D.Ctl[Result].Cmd := -1;
   Inc(D.Count);
   if (Kind <> ckLabel) and (D.Focus < 0) then
@@ -110,7 +119,7 @@ end;
 
 function DlgLabel(var D: TDialog; X, Y: LongInt; const Text: string): LongInt;
 begin
-  Result := AddCtl(D, ckLabel, X, Y, TextWidth(Text), 9, Text);
+  Result := AddCtl(D, ckLabel, X, Y, TextWidthUtf8(Text), 9, Text);
 end;
 
 function DlgButton(var D: TDialog; X, Y, W: LongInt; const Text: string; Cmd: LongInt;
@@ -126,7 +135,7 @@ end;
 
 function DlgCheck(var D: TDialog; X, Y: LongInt; const Text: string; Checked: Boolean): LongInt;
 begin
-  Result := AddCtl(D, ckCheck, X, Y, 10 + TextWidth(Text), 9, Text);
+  Result := AddCtl(D, ckCheck, X, Y, 10 + TextWidthUtf8(Text), 9, Text);
   if Result >= 0 then
     D.Ctl[Result].Checked := Checked;
 end;
@@ -202,7 +211,7 @@ begin
   StartChar := CaretChar;
   while StartChar > 0 do
   begin
-    if TextWidth(Copy(C.Text, BytePos[StartChar - 1],
+    if TextWidthUtf8(Copy(C.Text, BytePos[StartChar - 1],
       BytePos[CaretChar] - BytePos[StartChar - 1])) > MaxW then
       Break;
     Dec(StartChar);
@@ -212,7 +221,7 @@ begin
   EndChar := CaretChar;
   while EndChar < CharCount do
   begin
-    if TextWidth(Copy(C.Text, BytePos[StartChar],
+    if TextWidthUtf8(Copy(C.Text, BytePos[StartChar],
       BytePos[EndChar + 1] - BytePos[StartChar])) > MaxW then
       Break;
     Inc(EndChar);
@@ -220,7 +229,7 @@ begin
 
   FirstByte := BytePos[StartChar];
   ByteCount := BytePos[EndChar] - FirstByte;
-  CaretX := TextWidth(Copy(C.Text, FirstByte, BytePos[CaretChar] - FirstByte));
+  CaretX := TextWidthUtf8(Copy(C.Text, FirstByte, BytePos[CaretChar] - FirstByte));
 end;
 
 { ---- малювання ---- }
@@ -235,14 +244,14 @@ begin
   FrameRect(F, X, Y, X + C.W, Y + C.H, True);
   if C.IsDefault then
     FrameRect(F, X - 1, Y - 1, X + C.W + 1, Y + C.H + 1, True);
-  TX := X + (C.W - TextWidth(C.Text)) div 2;
+  TX := X + (C.W - TextWidthUtf8(C.Text)) div 2;
   if Focused then
   begin
     FillRect(F, X + 1, Y + 1, X + C.W - 1, Y + C.H - 1, PatBlack);
-    DrawText(F, TX, Y + 2, C.Text, False);
+    DrawTextUtf8(F, TX, Y + 2, C.Text, False);
   end
   else
-    DrawText(F, TX, Y + 2, C.Text, True);
+    DrawTextUtf8(F, TX, Y + 2, C.Text, True);
 end;
 
 procedure PaintCheck(var F: TFrame; OX, OY: LongInt; const C: TControl; Focused: Boolean);
@@ -257,9 +266,9 @@ begin
     LineF(F, X + 1, Y + 2, X + 5, Y + 6, True);
     LineF(F, X + 5, Y + 2, X + 1, Y + 6, True);
   end;
-  DrawText(F, X + 10, Y, C.Text, True);
+  DrawTextUtf8(F, X + 10, Y, C.Text, True);
   if Focused then
-    HLine(F, X + 10, X + 10 + TextWidth(C.Text), Y + 8, True);
+    HLine(F, X + 10, X + 10 + TextWidthUtf8(C.Text), Y + 8, True);
 end;
 
 procedure PaintField(var F: TFrame; OX, OY: LongInt; const C: TControl; Focused: Boolean);
@@ -274,7 +283,7 @@ begin
     FrameRect(F, X - 1, Y - 1, X + C.W + 1, Y + C.H + 1, True);
   DlgFieldViewport(C, FirstByte, ByteCount, CaretX);
   if ByteCount > 0 then
-    DrawText(F, X + 3, Y + 2, Copy(C.Text, FirstByte, ByteCount), True);
+    DrawTextUtf8(F, X + 3, Y + 2, Copy(C.Text, FirstByte, ByteCount), True);
   if Focused then
   begin
     CX := X + 3 + CaretX;
@@ -305,16 +314,16 @@ begin
       if Focused then
       begin
         FillRect(F, X + 1, RowY, X + C.W - 1, RowY + ListRowH, PatBlack);
-        DrawText(F, X + 3, RowY + 1, FitText(C.Items[C.Top + I], C.W - 6), False);
+        DrawTextUtf8(F, X + 3, RowY + 1, FitTextUtf8(C.Items[C.Top + I], C.W - 6), False);
       end
       else
       begin
         FrameRect(F, X + 1, RowY, X + C.W - 1, RowY + ListRowH, True);
-        DrawText(F, X + 3, RowY + 1, FitText(C.Items[C.Top + I], C.W - 6), True);
+        DrawTextUtf8(F, X + 3, RowY + 1, FitTextUtf8(C.Items[C.Top + I], C.W - 6), True);
       end;
     end
     else
-      DrawText(F, X + 3, RowY + 1, FitText(C.Items[C.Top + I], C.W - 6), True);
+      DrawTextUtf8(F, X + 3, RowY + 1, FitTextUtf8(C.Items[C.Top + I], C.W - 6), True);
   end;
 end;
 
@@ -324,7 +333,7 @@ var
 begin
   for I := 0 to D.Count - 1 do
     case D.Ctl[I].Kind of
-      ckLabel: DrawText(F, OX + D.Ctl[I].X, OY + D.Ctl[I].Y, D.Ctl[I].Text, True);
+      ckLabel: DrawTextUtf8(F, OX + D.Ctl[I].X, OY + D.Ctl[I].Y, D.Ctl[I].Text, True);
       ckButton: PaintButton(F, OX, OY, D.Ctl[I], Active and (D.Focus = I));
       ckCheck: PaintCheck(F, OX, OY, D.Ctl[I], Active and (D.Focus = I));
       ckText: PaintField(F, OX, OY, D.Ctl[I], Active and (D.Focus = I));

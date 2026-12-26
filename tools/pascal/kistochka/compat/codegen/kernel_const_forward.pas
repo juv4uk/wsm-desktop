@@ -4,7 +4,7 @@ program kernel_const_forward;
 { const-параметр передається далі в іншу підпрограму. Саме так
   DirectiveIs у лексері Кісточки кличе At(L, I). }
 
-{$mode objfpc}{$H-}{$J-}
+{$mode fpc}{$CODEPAGE UTF8}{$H-}{$J-}
 
 type
   TLexer = record
@@ -19,7 +19,7 @@ end;
 
 function IsEnd(const L: TLexer; Pos_: LongInt): Boolean;
 begin
-  { L тут — const-параметр, і він іде далі в At. }
+  { L тут - const-параметр, і він іде далі в At. }
   IsEnd := At(L, Pos_) = Chr(L.Length);
 end;
 

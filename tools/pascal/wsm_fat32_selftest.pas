@@ -1,13 +1,13 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 { Самотест FAT32 для ESP (#1653): запис дерева, читання назад з SHA-256, довгі імена,
   відтворюваність, відмови й кожне окреме пошкодження структури. }
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 program wsm_fat32_selftest;
 
 uses
-  SysUtils, Classes, wsm_fat32, bazar_sha256;
+  SysUtils, Classes, wsm_fat32, bazar_sha256, cwstring;
 
 const
   Sectors = 70000;               { ~34 МіБ: 1 сектор у кластері, >= 65525 кластерів }

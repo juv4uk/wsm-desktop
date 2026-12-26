@@ -2,10 +2,10 @@
 { Регресійний тест інвентаря: лише каталоги з канонічним ID є пакетами. }
 program bazar_manager_list_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
-  SysUtils, bazar_manager;
+  SysUtils, bazar_manager, cwstring, wsm_utf8_locale;
 
 var
   Root, ValidDir, InvalidDir, HiddenDir, ErrorText: string;

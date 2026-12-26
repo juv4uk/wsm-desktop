@@ -1,10 +1,10 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { Break і Continue у while, for і repeat, зокрема у вкладених циклах.
   У FPC break виходить із найближчого циклу, а continue переходить до
-  наступної ітерації: у while — до перевірки умови, у for — до кроку
-  лічильника, у repeat — до перевірки умови в кінці тіла. Код виходу мусить
+  наступної ітерації: у while - до перевірки умови, у for - до кроку
+  лічильника, у repeat - до перевірки умови в кінці тіла. Код виходу мусить
   збігатися з Кісточкою. }
-{$mode objfpc}{$H-}
+{$mode fpc}{$CODEPAGE UTF8}{$H-}
 program kernel_break_continue;
 
 var
