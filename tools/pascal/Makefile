@@ -18,6 +18,9 @@ FPCFLAGS ?= -Mobjfpc -Sh -O2 -vewn
 # через системну сторінку й під LC_ALL=C дає '?' замість українського тексту,
 # а tests/module_pool_limit.sh шукає саме текст.
 KISTOCHKA_FPCFLAGS ?= -Mfpc -Sh -O2 -vewn -FcUTF8
+# Самотести й grammar-check Кісточки - теж FPC mode: джерела в {$mode fpc},
+# тож прапорці не вмикають ObjFPC.
+KISTOCHKA_TEST_FPCFLAGS ?= -Mfpc -Sh -O2 -vewn
 BAZAR_CACHE_INDEX ?=
 TARGETS = wsm-hwcheck wsm-classify wsm-partition wsm-profile wsm-preflight wsm-install bazar
 
@@ -541,21 +544,21 @@ kistochka-selftest: kistochka/kistochka.lpr kistochka/tests/source_buffer_lifeti
 	sh kistochka/tests/grammar-diagrams.sh
 	sh kistochka/tests/ast_names.sh
 	sh kistochka/tests/readme-codegen-refs.sh
-	$(FPC) $(FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -ogrammar-check kistochka/tests/grammar_check.lpr
+	$(FPC) $(KISTOCHKA_TEST_FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -ogrammar-check kistochka/tests/grammar_check.lpr
 	../../build/fpc/kistochka-test/grammar-check
-	$(FPC) $(FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -Fukistochka -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -okistochka-symbols-selftest kistochka/kistochka_symbols_selftest.pas
+	$(FPC) $(KISTOCHKA_TEST_FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -Fukistochka -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -okistochka-symbols-selftest kistochka/kistochka_symbols_selftest.pas
 	../../build/fpc/kistochka-test/kistochka-symbols-selftest
-	$(FPC) $(FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -Fukistochka -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -okistochka-resolver-selftest kistochka/kistochka_resolver_selftest.pas
+	$(FPC) $(KISTOCHKA_TEST_FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -Fukistochka -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -okistochka-resolver-selftest kistochka/kistochka_resolver_selftest.pas
 	../../build/fpc/kistochka-test/kistochka-resolver-selftest
-	$(FPC) $(FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -Fukistochka -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -okistochka-expression-selftest kistochka/kistochka_expression_selftest.pas
+	$(FPC) $(KISTOCHKA_TEST_FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -Fukistochka -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -okistochka-expression-selftest kistochka/kistochka_expression_selftest.pas
 	../../build/fpc/kistochka-test/kistochka-expression-selftest
-	$(FPC) $(FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -Cr -Fukistochka -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -okistochka-ast-selftest kistochka/kistochka_ast_selftest.pas
+	$(FPC) $(KISTOCHKA_TEST_FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -Cr -Fukistochka -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -okistochka-ast-selftest kistochka/kistochka_ast_selftest.pas
 	../../build/fpc/kistochka-test/kistochka-ast-selftest
-	$(FPC) $(FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -Fukistochka -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -okistochka-lexer-selftest kistochka/kistochka_lexer_selftest.pas
+	$(FPC) $(KISTOCHKA_TEST_FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -Fukistochka -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -okistochka-lexer-selftest kistochka/kistochka_lexer_selftest.pas
 	../../build/fpc/kistochka-test/kistochka-lexer-selftest
-	$(FPC) $(FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -Fukistochka -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -okistochka-codegen-reuse-selftest kistochka/kistochka_codegen_reuse_selftest.pas
+	$(FPC) $(KISTOCHKA_TEST_FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -Fukistochka -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -okistochka-codegen-reuse-selftest kistochka/kistochka_codegen_reuse_selftest.pas
 	../../build/fpc/kistochka-test/kistochka-codegen-reuse-selftest
-	$(FPC) $(FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -Fukistochka -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -okistochka-selftest kistochka/kistochka_selftest.pas
+	$(FPC) $(KISTOCHKA_TEST_FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -Fukistochka -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -okistochka-selftest kistochka/kistochka_selftest.pas
 	$(FPC) $(KISTOCHKA_FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -Fukistochka -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -okistochka kistochka/kistochka.lpr
 	sh kistochka/tests/module_pool_limit.sh ../../build/fpc/kistochka-test/kistochka $(FPC)
 	sh kistochka/tests/include_bounds.sh ../../build/fpc/kistochka-test/kistochka

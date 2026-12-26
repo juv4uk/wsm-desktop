@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{$mode objfpc}{$H-}{$CODEPAGE UTF8}
+{$mode fpc}{$H-}{$CODEPAGE UTF8}
 unit kistochka_att;
 
 { Асемблер AT&T: блок asm..end переписується в Intel-текст, який далі кодує

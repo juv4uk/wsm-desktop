@@ -16,7 +16,7 @@
   `cdecl` без результату, і вона стає на той самий слот 0. }
 program kistochka_codegen_reuse_selftest;
 
-{$mode objfpc}{$H-}{$J-}{$CODEPAGE UTF8}
+{$mode fpc}{$H-}{$J-}{$modeswitch out}{$modeswitch result}{$CODEPAGE UTF8}
 
 uses
   kistochka_ast, kistochka_parser, kistochka_codegen;
