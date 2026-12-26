@@ -4009,6 +4009,7 @@ procedure EmitAnsiFromShortString(Node: TAstNodeId); forward;
 procedure EmitAnsiFromPChar(Node, Arg: TAstNodeId); forward;
 procedure EmitStringOperandAddress(Node: TAstNodeId); forward;
 function AnsiOperandDesc(Node: TAstNodeId): LongInt; forward;
+function IsAnsiStringValue(Node: TAstNodeId): Boolean; forward;
 function AsmAddressNoCdecl(Node: TAstNodeId): Boolean; forward;
 
 procedure ExpressionForDesc(Node: TAstNodeId; D: LongInt);
@@ -5388,8 +5389,9 @@ begin
   Land(Done);
 end;
 
-{ AnsiString(X): X має бути вказівником на Char (PChar/PAnsiChar). Інший
-  тип - відмова, а не мовчазне трактування числа як адреси. }
+{ AnsiString(X): X має бути вказівником на Char (PChar/PAnsiChar) або вже
+  AnsiString-значенням. Інший тип - відмова, а не мовчазне трактування
+  числа як адреси. }
 function AnsiCastExpr(Node, Callee: TAstNodeId): TExpr;
 var
   Arg: TAstNodeId;
@@ -5399,6 +5401,18 @@ begin
   if (Arg < 0) or (Tree^.Nodes[Arg].NextSibling >= 0) then
   begin
     Fail(ceTypeMismatch, Node);
+    Exit;
+  end;
+  { AnsiString(S) і RawByteString(S), де S - уже AnsiString-значення: у FPC
+    це те саме значення (розкладка й вказівник ті самі, копії немає), тож
+    беремо операнд як є. Стіна: ui/src/vy_text.pas:88 -
+    `NextUtf8CodePoint(RawByteString(S), Pos)`; Кісточка відмовляла
+    ceTypeMismatch, бо чекала лише PChar. }
+  if IsAnsiStringValue(Arg) then
+  begin
+    Result := Expression(Arg);
+    if Failure = ceNone then
+      Result := ExprOfDesc(AnsiStringDesc(Node));
     Exit;
   end;
   EmitAnsiFromPChar(Node, Arg);
