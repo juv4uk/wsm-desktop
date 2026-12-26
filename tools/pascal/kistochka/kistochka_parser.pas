@@ -557,6 +557,73 @@ begin
   end;
 end;
 
+{ Чи в дужках, що починаються з поточної `(`, запис-стала: перший
+  елемент має вигляд `ім'я :`. Скануємо текст так само, як ParenHoldsComma:
+  на глибині 1 шукаємо перше, що не є пробілом, - якщо це ідентификатор,
+  а за ним (крізь пробіли) `:`, то це поле запису.
+  `(Code: $2500; L: 1)` - так, `(a + b)` і `(1, 2)` - ні. }
+function ParenHoldsFieldColon(const P: TParser): Boolean;
+var
+  I: LongInt;
+  C: Char;
+begin
+  ParenHoldsFieldColon := False;
+  if P.Current.Kind <> tkLParen then
+    Exit;
+  I := P.Current.Offset + 1;
+  while (I < P.Lexer.SourceLength) and (P.Lexer.Source[I] in [' ', #9, #10, #13]) do
+    Inc(I);
+  if I >= P.Lexer.SourceLength then
+    Exit;
+  C := P.Lexer.Source[I];
+  if not (C in ['A'..'Z', 'a'..'z', '_']) then
+    Exit;
+  while (I < P.Lexer.SourceLength) and
+        (P.Lexer.Source[I] in ['A'..'Z', 'a'..'z', '0'..'9', '_']) do
+    Inc(I);
+  while (I < P.Lexer.SourceLength) and (P.Lexer.Source[I] in [' ', #9, #10, #13]) do
+    Inc(I);
+  ParenHoldsFieldColon := (I < P.Lexer.SourceLength) and
+    (P.Lexer.Source[I] = ':');
+end;
+
+{ Елемент сталої-масиву: звичайний вираз або запис-стала
+  `(Поле: вираз; Поле: вираз)`.
+
+  Стіна: ui/src/vy_cells.pas:133 - `BoxDefs: array[0..43] of TBoxDef =
+  ((Code: $2500; L: 1; ...), ...)`. До цього дужки в сталій розумілися лише
+  як вираз або список елементів масиву, тож `Code:` після `(` давало
+  peUnexpectedToken.
+
+  Запис-стала - вузол akExpression, діти якого - пари akConstDeclaration:
+  ім'я поля й вираз значення. Розкладку запису знає кодогенератор, тож
+  парсер лише зберігає імена. }
+procedure ParseConstArrayElement(var P: TParser);
+var
+  NodeId, PreviousParent, FieldId, FieldPreviousParent: TAstNodeId;
+begin
+  if (P.Current.Kind = tkLParen) and ParenHoldsFieldColon(P) then
+  begin
+    AstEnter(P, akExpression, NodeId, PreviousParent);
+    Advance(P);
+    while not P.Failed and (P.Current.Kind = tkIdentifier) do
+    begin
+      AstEnter(P, akConstDeclaration, FieldId, FieldPreviousParent);
+      ExpectIdentifier(P);
+      Expect(P, tkColon);
+      ParseExpression(P);
+      AstLeave(P, FieldId, FieldPreviousParent);
+      { Крапка з комою після останнього поля не обов'язкова. }
+      if not Accept(P, tkSemicolon) then
+        Break;
+    end;
+    Expect(P, tkRParen);
+    AstLeave(P, NodeId, PreviousParent);
+  end
+  else
+    ParseExpression(P);
+end;
+
 procedure ParseConstSection(var P: TParser);
 var
   NodeId, PreviousParent, DeclId, DeclPreviousParent: TAstNodeId;
@@ -586,11 +653,11 @@ begin
     begin
       { Сталий масив: (e1, e2, ...) - кожен елемент окремим виразом після типу. }
       Advance(P);
-      ParseExpression(P);
+      ParseConstArrayElement(P);
       while not P.Failed and (P.Current.Kind = tkComma) do
       begin
         Advance(P);
-        ParseExpression(P);
+        ParseConstArrayElement(P);
       end;
       Expect(P, tkRParen);
     end
