@@ -7,7 +7,7 @@
 }
 unit wsm.frames;
 
-{$mode objfpc}{$J-}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$J-}{$CODEPAGE UTF8}
 
 interface
 

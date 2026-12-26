@@ -4,7 +4,7 @@
   перевіряється на хості. Кільце тримає останні WsmJournalCapacity записів, а
   лічильник пам'ятає, скільки їх було всього: втрата видна, а не мовчазна. }
 unit wsm.vmx_journal;
-{$mode objfpc}{$J-}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$J-}{$CODEPAGE UTF8}
 
 interface
 

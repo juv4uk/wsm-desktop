@@ -7,7 +7,7 @@
   Пише лише wsm_komora_commit (нове покоління, старі блоки не змінюються) і лише
   на том, що має пакет wsm.state. Дані з диска віддаються після перевірки SHA-256.
 }
-{$mode objfpc}{$H+}{$Q-}{$R-}{$POINTERMATH ON}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$Q-}{$R-}{$POINTERMATH ON}{$CODEPAGE UTF8}
 unit wsm.kernel_komora;
 
 interface

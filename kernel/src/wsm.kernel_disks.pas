@@ -10,7 +10,7 @@
 }
 unit wsm.kernel_disks;
 
-{$mode objfpc}{$H+}{$J-}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$J-}{$CODEPAGE UTF8}
 
 interface
 

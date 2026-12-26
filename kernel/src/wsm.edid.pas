@@ -5,7 +5,7 @@
   завантажувач. }
 unit wsm.edid;
 
-{$mode objfpc}
+{$mode fpc}{$modeswitch out}{$modeswitch result}
 {$CODEPAGE UTF8}
 
 interface

@@ -3,7 +3,7 @@
   K6: xHCI controller inventory. Тільки PCI config read і CAP MMIO read.
   Запуск контролера й USB-ввід роблять окремо wsm.kernel_xhci_hid (#1329).
 }
-{$mode objfpc}{$J-}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$J-}{$CODEPAGE UTF8}
 unit wsm.kernel_xhci;
 
 interface

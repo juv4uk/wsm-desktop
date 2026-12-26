@@ -10,7 +10,7 @@
   Джерела: дослідження власника у wsm-os (hardware/HECI-TRANSPORT-MODEL.md) і
   відкритий опис регістрів у coreboot (soc/intel/common/block/cse). }
 unit wsm.heci;
-{$mode objfpc}{$J-}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$J-}{$CODEPAGE UTF8}
 
 interface
 

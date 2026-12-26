@@ -7,7 +7,7 @@
   сторінка справді закрита. }
 unit wsm.kernel_vtd;
 
-{$mode objfpc}{$J-}{$CODEPAGE UTF8}{$ASMMODE INTEL}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$J-}{$CODEPAGE UTF8}{$ASMMODE INTEL}
 
 interface
 

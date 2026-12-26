@@ -11,7 +11,7 @@
     WSM-HECI version=11.8.50.3425
     WSM-HECI status=fail stage=... }
 unit wsm.kernel_heci;
-{$mode objfpc}{$ASMMODE INTEL}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$ASMMODE INTEL}{$H+}{$CODEPAGE UTF8}
 {$asmmode intel}
 
 interface

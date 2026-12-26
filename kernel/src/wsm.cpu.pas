@@ -18,7 +18,7 @@
 
   Без SysUtils, рядків і винятків: модуль придатний до freestanding-збірки ядра. }
 unit wsm.cpu;
-{$mode objfpc}{$J-}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$J-}{$CODEPAGE UTF8}
 {$asmmode intel}
 interface
 
