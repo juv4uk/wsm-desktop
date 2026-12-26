@@ -147,15 +147,15 @@ git ls-files -- '*.pas' '*.pp' '*.lpr' '*.dpr' '*.inc' | sort |
 ```
 
 Входження в коментарях і рядкових сталих не рахуються: вони не код. Знімок на
-`main@4bdb250` — `docs/compilers/fpc-mode-integer-inventory.tsv`: **761 входження у 118
+`main@f53ca60` — `docs/compilers/fpc-mode-integer-inventory.tsv`: **753 входження у 115
 файлах**; вивід збігається з ним побайтово.
 
 | Роль | Входжень | Цільовий тип | Ризик |
 |---|---:|---|---|
 | приведення `Integer(…)` | 33 | переглянути поштучно | високий |
 | результат функції | 109 | `LongInt` | низький |
-| параметр | 99 | `LongInt` (21 → `SizeInt`) | низький/середній |
-| оголошення | 509 | `LongInt` (18 → `SizeInt`) | низький/середній |
+| параметр | 97 | `LongInt` (21 → `SizeInt`) | низький/середній |
+| оголошення | 503 | `LongInt` (18 → `SizeInt`) | низький/середній |
 | елемент масиву | 11 | `LongInt` | низький |
 
 **Правило цільового типу** (від власника): `LongInt` — 32-бітний лічильник, код стану,
@@ -166,8 +166,8 @@ git ls-files -- '*.pas' '*.pp' '*.lpr' '*.dpr' '*.inc' | sort |
 **Де вже діє.** 65 входжень у 9 файлах уже під `{$mode fpc}`: `kernel/src` (58 —
 `wsm.kernel_komora.pas` 36, `wsm.desktop.pas` 15, `wsm.cpu.pas` 3, `wsm.entry.pas` 2,
 `wsm.kernel_virtio.pas` 1, `wsm.kernel_ahci.pas` 1), два самотести ядра (5), 2 у фікстурі
-Кісточки. Заміну `Integer` → `LongInt` у `kernel/src` несе відкритий #3422. Решта 696
-входжень — у файлах, які ще `{$mode objfpc}`: tools/pascal 557, ui/tests 113, ui/src 19,
+Кісточки. Заміну `Integer` → `LongInt` у `kernel/src` несе відкритий #3422. Решта 688
+входжень — у файлах, які ще `{$mode objfpc}`: tools/pascal 557, ui/tests 111, ui/src 13,
 tools/fpc-pe 7.
 
 **Приведення, що справді ріжуть ширший вираз** (20 рядків із 33; решта 13 — під

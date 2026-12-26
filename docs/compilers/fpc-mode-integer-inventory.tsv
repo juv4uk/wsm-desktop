@@ -627,8 +627,6 @@ tools/pascal/wsm_wasi_imports_check.pas	255	objfpc	оголошення	інде
 tools/pascal/wsm_wasi_imports_check.pas	312	objfpc	оголошення	індекс циклу	LongInt	низький
 tools/pascal/wsm_wasi_imports_check.pas	862	objfpc	оголошення	індекс циклу	LongInt	низький
 tools/pascal/wsm_wasi_imports_check.pas	868	objfpc	оголошення	лічильник	LongInt	низький
-ui/src/vy_access.pas	167	objfpc	оголошення	індекс циклу	LongInt	низький
-ui/src/vy_access.pas	224	objfpc	оголошення	лічильник	LongInt	низький
 ui/src/vy_card.pas	110	objfpc	оголошення	лічильник	LongInt	низький
 ui/src/vy_card.pas	123	objfpc	оголошення	індекс циклу	LongInt	низький
 ui/src/vy_card.pas	133	objfpc	параметр	лічильник	LongInt	низький
@@ -642,10 +640,6 @@ ui/src/vy_card.pas	337	objfpc	оголошення	індекс циклу	LongI
 ui/src/vy_card.pas	343	objfpc	масив	елемент масиву	LongInt	низький
 ui/src/vy_card.pas	667	objfpc	оголошення	лічильник	LongInt	низький
 ui/src/vy_install_selftest.lpr	64	objfpc	результат	код повернення	LongInt	низький
-ui/src/vy_package_id.pas	37	objfpc	параметр	лічильник	LongInt	низький
-ui/src/vy_package_id.pas	41	objfpc	параметр	лічильник	LongInt	низький
-ui/src/vy_package_id.pas	43	objfpc	оголошення	індекс циклу	LongInt	низький
-ui/src/vy_package_id.pas	54	objfpc	оголошення	лічильник	LongInt	низький
 ui/tests/vy_access_selftest.lpr	17	objfpc	оголошення	код стану/лічильник	LongInt	низький
 ui/tests/vy_access_selftest.lpr	18	objfpc	оголошення	код стану/лічильник	LongInt	низький
 ui/tests/vy_card_selftest.lpr	17	objfpc	оголошення	код стану/лічильник	LongInt	низький
@@ -742,8 +736,6 @@ ui/tests/vy_text_draw_selftest.lpr	19	objfpc	оголошення	код ста�
 ui/tests/vy_text_draw_selftest.lpr	20	objfpc	оголошення	код стану/лічильник	LongInt	низький
 ui/tests/vy_text_emoji_selftest.lpr	14	objfpc	оголошення	код стану/лічильник	LongInt	низький
 ui/tests/vy_text_emoji_selftest.lpr	15	objfpc	оголошення	код стану/лічильник	LongInt	низький
-ui/tests/vy_text_emoji_truncate_selftest.lpr	14	objfpc	оголошення	код стану/лічильник	LongInt	низький
-ui/tests/vy_text_emoji_truncate_selftest.lpr	15	objfpc	оголошення	код стану/лічильник	LongInt	низький
 ui/tests/vy_text_fittext_selftest.lpr	30	objfpc	оголошення	код стану/лічильник	LongInt	низький
 ui/tests/vy_text_fittext_selftest.lpr	31	objfpc	оголошення	код стану/лічильник	LongInt	низький
 ui/tests/vy_text_metrics_selftest.lpr	38	objfpc	оголошення	код стану/лічильник	LongInt	низький

@@ -1,5 +1,5 @@
 program wsm_integer_inventory;
-{$mode fpc}{$modeswitch result}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI
   SPDX-FileCopyrightText: 2026 AHAPXICT
@@ -22,10 +22,6 @@ program wsm_integer_inventory;
 
   Входження в коментарях (фігурні дужки, круглі з зірочкою, подвійна коса риска)
   і в рядкових сталих не рахуються: вони не код. Нічого не змінює. }
-
-{$mode fpc}
-{$modeswitch result}
-{$H+}
 
 uses SysUtils;
 
