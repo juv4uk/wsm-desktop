@@ -1,0 +1,31 @@
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
+{ Дірка в середині запису-сталої: `(Code: 1; W: 5)` для запису
+  Code, L, R, W.
+
+  FPC 3.2.2 відкидає це («Some fields coming before "W" were not
+  initialized»): у запис-сталій поля йдуть суміжним префіксом у порядку
+  оголошення, хвіст можна лишити нулями (`(Code: 30;)` FPC приймає), а
+  дірку в середині - ні.
+
+  Кісточка спершу перевіряла лише «індекс зростає» (`FieldIndex <=
+  LastField`), тож дірка проходила: поля L і R лишалися нулями, і виходила
+  програма, якої FPC не приймає. Тепер потрібен рівно наступний індекс -
+  розбір проходить (парсер типів не знає), кодогенератор відмовляє
+  ceTypeMismatch, як і належить.
+  Знайшло незалежне другочитання коміту. }
+{$mode fpc}
+program refuse_const_record_gap;
+
+type
+  TDef = record
+    Code: LongInt;
+    L, R: Byte;
+    W: Word;
+  end;
+
+const
+  Defs: array[0..0] of TDef = ((Code: 1; W: 5));
+
+begin
+  WriteLn(Defs[0].Code, ' ', Defs[0].W);
+end.
