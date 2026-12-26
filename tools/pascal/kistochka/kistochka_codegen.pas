@@ -12471,6 +12471,10 @@ begin
   ModulesVisible := Index + 1;
   Text := Modules[Index].Source;
   TextLength := Modules[Index].SourceLength;
+  { Кеш AttModeAt прив'язаний до покажчика тексту; скидаємо на кожен
+    модуль, щоб повторно використаний буфер не дав відповідь із чужого
+    тексту. }
+  AttResetCache;
   ModuleLongStrings := SourceDeclaresLongStrings(Text, TextLength);
   ModuleSwitchesResult := SourceSwitchesResult(Text, TextLength);
   Tree := Modules[Index].Arena;
