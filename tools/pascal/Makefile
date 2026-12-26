@@ -45,6 +45,13 @@ wsm-classify: wsm_classify.pas wsm_utf8_locale.pas
 wsm-partition: wsm_partition.pas wsm_utf8_locale.pas
 	$(FPC) $(FPCFLAGS) -owsm-partition wsm_partition.pas
 
+# Класифікація кожного Integer в активному Pascal-корпусі (issue #3414).
+# У {$mode fpc} Integer — 16 біт, у {$mode objfpc} — 32; компілятор мовчить.
+# Вхід — перелік відстежуваних файлів: git ls-files … | sort | ./wsm-integer-inventory
+# -FcUTF8: українські назви ролей і типів у виводі мусять бути UTF-8, а не '?'.
+wsm-integer-inventory: wsm_integer_inventory.pas
+	$(FPC) $(FPCFLAGS) -FcUTF8 -owsm-integer-inventory wsm_integer_inventory.pas
+
 bazar: bazar.pas bazar_build.pas bazar_selftest.pas bazar_cpu_build.pas bazar_cpu_isa.pas wsm_utf8_locale.pas bazar_nar.pas bazar_sha256.pas bazar_dependencies.pas bazar_narinfo.pas bazar_guix_signature.pas bazar_trust_store.pas bazar_trust.pas bazar_trust_bridge.pas bazar_manager.pas ../../ui/src/vy_card.pas
 	$(FPC) $(FPCFLAGS) -Fu../../ui/src -obazar bazar.pas
 bazar-sign: bazar_sign.pas bazar_guix_signature.pas bazar_narinfo.pas bazar_sha256.pas

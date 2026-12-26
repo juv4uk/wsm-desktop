@@ -1,0 +1,753 @@
+kernel/src/wsm.cpu.pas	132	fpc	параметр	індекс циклу	LongInt	низький
+kernel/src/wsm.cpu.pas	139	fpc	оголошення	індекс циклу	LongInt	низький
+kernel/src/wsm.cpu.pas	155	fpc	оголошення	індекс циклу	LongInt	низький
+kernel/src/wsm.desktop.pas	102	fpc	оголошення	код стану/лічильник	LongInt	низький
+kernel/src/wsm.desktop.pas	190	fpc	оголошення	розмір/зміщення	SizeInt	середній
+kernel/src/wsm.desktop.pas	215	fpc	оголошення	код стану/лічильник	LongInt	низький
+kernel/src/wsm.desktop.pas	225	fpc	оголошення	індекс циклу	LongInt	низький
+kernel/src/wsm.desktop.pas	236	fpc	оголошення	індекс циклу	LongInt	низький
+kernel/src/wsm.desktop.pas	245	fpc	параметр	лічильник	LongInt	низький
+kernel/src/wsm.desktop.pas	247	fpc	оголошення	індекс циклу	LongInt	низький
+kernel/src/wsm.desktop.pas	263	fpc	оголошення	індекс циклу	LongInt	низький
+kernel/src/wsm.desktop.pas	308	fpc	оголошення	код стану/лічильник	LongInt	низький
+kernel/src/wsm.desktop.pas	355	fpc	оголошення	індекс циклу	LongInt	низький
+kernel/src/wsm.desktop.pas	386	fpc	оголошення	індекс циклу	LongInt	низький
+kernel/src/wsm.desktop.pas	418	fpc	оголошення	лічильник	LongInt	низький
+kernel/src/wsm.desktop.pas	438	fpc	оголошення	індекс циклу	LongInt	низький
+kernel/src/wsm.desktop.pas	464	fpc	оголошення	індекс циклу	LongInt	низький
+kernel/src/wsm.desktop.pas	486	fpc	оголошення	індекс циклу	LongInt	низький
+kernel/src/wsm.entry.pas	75	fpc	оголошення	код стану/лічильник	LongInt	низький
+kernel/src/wsm.entry.pas	110	fpc	оголошення	код стану/лічильник	LongInt	низький
+kernel/src/wsm.kernel_ahci.pas	323	fpc	оголошення	код стану/лічильник	LongInt	низький
+kernel/src/wsm.kernel_komora.pas	56	fpc	результат	код повернення	LongInt	низький
+kernel/src/wsm.kernel_komora.pas	60	fpc	результат	код повернення	LongInt	низький
+kernel/src/wsm.kernel_komora.pas	64	fpc	результат	код повернення	LongInt	низький
+kernel/src/wsm.kernel_komora.pas	66	fpc	параметр	лічильник	LongInt	низький
+kernel/src/wsm.kernel_komora.pas	66	fpc	результат	код повернення	LongInt	низький
+kernel/src/wsm.kernel_komora.pas	68	fpc	результат	код повернення	LongInt	низький
+kernel/src/wsm.kernel_komora.pas	74	fpc	результат	код повернення	LongInt	низький
+kernel/src/wsm.kernel_komora.pas	80	fpc	результат	код повернення	LongInt	низький
+kernel/src/wsm.kernel_komora.pas	81	fpc	результат	код повернення	LongInt	низький
+kernel/src/wsm.kernel_komora.pas	84	fpc	результат	код повернення	LongInt	низький
+kernel/src/wsm.kernel_komora.pas	88	fpc	результат	код повернення	LongInt	низький
+kernel/src/wsm.kernel_komora.pas	91	fpc	результат	код повернення	LongInt	низький
+kernel/src/wsm.kernel_komora.pas	93	fpc	результат	код повернення	LongInt	низький
+kernel/src/wsm.kernel_komora.pas	287	fpc	результат	код повернення	LongInt	низький
+kernel/src/wsm.kernel_komora.pas	315	fpc	результат	код повернення	LongInt	низький
+kernel/src/wsm.kernel_komora.pas	353	fpc	результат	код повернення	LongInt	низький
+kernel/src/wsm.kernel_komora.pas	361	fpc	параметр	лічильник	LongInt	низький
+kernel/src/wsm.kernel_komora.pas	361	fpc	результат	код повернення	LongInt	низький
+kernel/src/wsm.kernel_komora.pas	369	fpc	результат	код повернення	LongInt	низький
+kernel/src/wsm.kernel_komora.pas	384	fpc	оголошення	лічильник	LongInt	низький
+kernel/src/wsm.kernel_komora.pas	396	fpc	оголошення	лічильник	LongInt	низький
+kernel/src/wsm.kernel_komora.pas	427	fpc	результат	код повернення	LongInt	низький
+kernel/src/wsm.kernel_komora.pas	429	fpc	оголошення	лічильник	LongInt	низький
+kernel/src/wsm.kernel_komora.pas	447	fpc	результат	код повернення	LongInt	низький
+kernel/src/wsm.kernel_komora.pas	449	fpc	оголошення	індекс циклу	LongInt	низький
+kernel/src/wsm.kernel_komora.pas	461	fpc	приведення	приведення	переглянути	високий
+kernel/src/wsm.kernel_komora.pas	473	fpc	результат	код повернення	LongInt	низький
+kernel/src/wsm.kernel_komora.pas	482	fpc	оголошення	індекс циклу	LongInt	низький
+kernel/src/wsm.kernel_komora.pas	522	fpc	результат	код повернення	LongInt	низький
+kernel/src/wsm.kernel_komora.pas	544	fpc	результат	код повернення	LongInt	низький
+kernel/src/wsm.kernel_komora.pas	554	fpc	результат	код повернення	LongInt	низький
+kernel/src/wsm.kernel_komora.pas	562	fpc	результат	код повернення	LongInt	низький
+kernel/src/wsm.kernel_komora.pas	573	fpc	результат	код повернення	LongInt	низький
+kernel/src/wsm.kernel_komora.pas	586	fpc	результат	код повернення	LongInt	низький
+kernel/src/wsm.kernel_komora.pas	598	fpc	результат	код повернення	LongInt	низький
+kernel/src/wsm.kernel_komora.pas	602	fpc	оголошення	лічильник	LongInt	низький
+kernel/src/wsm.kernel_virtio.pas	313	fpc	оголошення	код стану/лічильник	LongInt	низький
+kernel/wsm_ahci_selftest.lpr	326	fpc	оголошення	індекс циклу	LongInt	низький
+kernel/wsm_ahci_selftest.lpr	328	fpc	параметр	індекс циклу	LongInt	низький
+kernel/wsm_ahci_selftest.lpr	360	fpc	оголошення	індекс циклу	LongInt	низький
+kernel/wsm_nvme_selftest.lpr	599	fpc	параметр	розмір/зміщення	SizeInt	середній
+kernel/wsm_nvme_selftest.lpr	601	fpc	оголошення	індекс циклу	LongInt	низький
+tools/fpc-pe/wsm_pe_exports.lpr	50	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/fpc-pe/wsm_pe_exports.lpr	76	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/fpc-pe/wsm_pe_exports.lpr	128	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/fpc-pe/wsm_pe_exports.lpr	177	objfpc	приведення	приведення	переглянути	високий
+tools/fpc-pe/wsm_pe_exports.lpr	212	objfpc	приведення	приведення	переглянути	високий
+tools/fpc-pe/wsm_pe_exports.lpr	221	objfpc	приведення	приведення	переглянути	високий
+tools/fpc-pe/wsm_pe_exports.lpr	236	objfpc	приведення	приведення	переглянути	високий
+tools/pascal/apchxi.pas	273	objfpc	приведення	приведення	переглянути	високий
+tools/pascal/apchxi.pas	305	objfpc	приведення	приведення	переглянути	високий
+tools/pascal/apchxi.pas	323	objfpc	приведення	приведення	переглянути	високий
+tools/pascal/apchxi_selftest.pas	48	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/apchxi_selftest.pas	55	objfpc	масив	елемент масиву	LongInt	низький
+tools/pascal/apchxi_selftest.pas	164	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/bazar.pas	78	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/bazar.pas	94	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/bazar_cpu_build.pas	70	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/bazar_cpu_build.pas	157	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/bazar_cpu_build.pas	175	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/bazar_cpu_build.pas	187	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/bazar_cpu_build.pas	239	objfpc	параметр	лічильник	LongInt	низький
+tools/pascal/bazar_cpu_build.pas	242	objfpc	оголошення	лічильник	LongInt	низький
+tools/pascal/bazar_cpu_build.pas	270	objfpc	параметр	лічильник	LongInt	низький
+tools/pascal/bazar_cpu_build.pas	273	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/bazar_cpu_build.pas	312	objfpc	оголошення	лічильник	LongInt	низький
+tools/pascal/bazar_cpu_build.pas	377	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/bazar_cpu_build.pas	394	objfpc	оголошення	лічильник	LongInt	низький
+tools/pascal/bazar_cpu_isa.pas	54	objfpc	оголошення	лічильник	LongInt	низький
+tools/pascal/bazar_cpu_isa.pas	81	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/bazar_cpu_isa.pas	94	objfpc	оголошення	лічильник	LongInt	низький
+tools/pascal/bazar_dependencies.pas	147	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/bazar_dependencies.pas	165	objfpc	оголошення	лічильник	LongInt	низький
+tools/pascal/bazar_dependencies.pas	266	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/bazar_dependencies.pas	323	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/bazar_guix_signature.pas	71	objfpc	параметр	лічильник	LongInt	низький
+tools/pascal/bazar_guix_signature.pas	99	objfpc	результат	код повернення	LongInt	низький
+tools/pascal/bazar_guix_signature.pas	158	objfpc	результат	код повернення	LongInt	низький
+tools/pascal/bazar_guix_signature.pas	233	objfpc	оголошення	лічильник	LongInt	низький
+tools/pascal/bazar_guix_signature.pas	669	objfpc	параметр	лічильник	LongInt	низький
+tools/pascal/bazar_guix_signature.pas	676	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/bazar_guix_signature.pas	688	objfpc	приведення	приведення	переглянути	високий
+tools/pascal/bazar_guix_signature.pas	698	objfpc	параметр	лічильник	LongInt	низький
+tools/pascal/bazar_guix_signature.pas	899	objfpc	результат	код повернення	LongInt	низький
+tools/pascal/bazar_guix_signature.pas	1084	objfpc	оголошення	лічильник	LongInt	низький
+tools/pascal/bazar_hex.pas	33	objfpc	параметр	розмір/зміщення	SizeInt	середній
+tools/pascal/bazar_hex.pas	49	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/bazar_hex.pas	61	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/bazar_hex.pas	71	objfpc	параметр	розмір/зміщення	SizeInt	середній
+tools/pascal/bazar_hex.pas	73	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/bazar_hex_selftest.pas	16	objfpc	оголошення	код стану/лічильник	LongInt	низький
+tools/pascal/bazar_manager.pas	135	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/bazar_manager.pas	738	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/bazar_manifest.pas	60	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/bazar_manifest.pas	72	objfpc	результат	код повернення	LongInt	низький
+tools/pascal/bazar_manifest.pas	74	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/bazar_manifest.pas	98	objfpc	оголошення	лічильник	LongInt	низький
+tools/pascal/bazar_manifest.pas	120	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/bazar_manifest.pas	142	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/bazar_manifest.pas	154	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/bazar_manifest.pas	174	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/bazar_manifest.pas	222	objfpc	оголошення	лічильник	LongInt	низький
+tools/pascal/bazar_manifest.pas	396	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/bazar_manifest_selftest.pas	18	objfpc	оголошення	код стану/лічильник	LongInt	низький
+tools/pascal/bazar_manifest_selftest.pas	38	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/bazar_manifest_tool.pas	64	objfpc	оголошення	лічильник	LongInt	низький
+tools/pascal/bazar_manifest_tool.pas	87	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/bazar_manifest_tool.pas	105	objfpc	оголошення	лічильник	LongInt	низький
+tools/pascal/bazar_manifest_tool.pas	143	objfpc	оголошення	розмір/зміщення	SizeInt	середній
+tools/pascal/bazar_manifest_tool.pas	412	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/bazar_nar.pas	41	objfpc	результат	код повернення	LongInt	низький
+tools/pascal/bazar_nar.pas	63	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/bazar_nar.pas	76	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/bazar_nar.pas	78	objfpc	приведення	приведення	переглянути	високий
+tools/pascal/bazar_nar.pas	162	objfpc	результат	код повернення	LongInt	низький
+tools/pascal/bazar_nar.pas	193	objfpc	параметр	розмір/зміщення	SizeInt	середній
+tools/pascal/bazar_nar.pas	195	objfpc	оголошення	лічильник	LongInt	низький
+tools/pascal/bazar_nar.pas	217	objfpc	оголошення	лічильник	LongInt	низький
+tools/pascal/bazar_nar.pas	239	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/bazar_nar.pas	338	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/bazar_nar.pas	350	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/bazar_nar.pas	352	objfpc	приведення	приведення	переглянути	високий
+tools/pascal/bazar_nar.pas	370	objfpc	приведення	приведення	переглянути	високий
+tools/pascal/bazar_nar.pas	372	objfpc	приведення	приведення	переглянути	високий
+tools/pascal/bazar_nar.pas	372	objfpc	приведення	приведення	переглянути	високий
+tools/pascal/bazar_nar.pas	400	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/bazar_nar.pas	454	objfpc	приведення	приведення	переглянути	високий
+tools/pascal/bazar_nar.pas	597	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/bazar_nar.pas	666	objfpc	приведення	приведення	переглянути	високий
+tools/pascal/bazar_narinfo.pas	35	objfpc	результат	код повернення	LongInt	низький
+tools/pascal/bazar_narinfo.pas	49	objfpc	оголошення	лічильник	LongInt	низький
+tools/pascal/bazar_narinfo.pas	78	objfpc	оголошення	лічильник	LongInt	низький
+tools/pascal/bazar_selftest.pas	25	objfpc	оголошення	код стану/лічильник	LongInt	низький
+tools/pascal/bazar_selftest.pas	114	objfpc	параметр	розмір/зміщення	SizeInt	середній
+tools/pascal/bazar_selftest.pas	117	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/bazar_selftest.pas	132	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/bazar_selftest.pas	205	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/bazar_selftest.pas	423	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/bazar_selftest.pas	938	objfpc	оголошення	лічильник	LongInt	низький
+tools/pascal/bazar_selftest.pas	1850	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/bazar_selftest.pas	1863	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/bazar_selftest.pas	2130	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/bazar_sha256.pas	36	objfpc	параметр	індекс циклу	LongInt	низький
+tools/pascal/bazar_sha256.pas	44	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/bazar_sha256.pas	70	objfpc	параметр	індекс циклу	LongInt	низький
+tools/pascal/bazar_sha256.pas	70	objfpc	результат	код повернення	LongInt	низький
+tools/pascal/bazar_sha256.pas	72	objfpc	оголошення	лічильник	LongInt	низький
+tools/pascal/bazar_sha256.pas	94	objfpc	оголошення	лічильник	LongInt	низький
+tools/pascal/bazar_source_tool.pas	23	objfpc	параметр	код стану/лічильник	LongInt	низький
+tools/pascal/bazar_trust_store.pas	46	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/bazar_trust_store.pas	58	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/bazar_trust_store.pas	75	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/bazar_trust_store.pas	133	objfpc	оголошення	розмір/зміщення	SizeInt	середній
+tools/pascal/bazar_trust_store.pas	179	objfpc	приведення	приведення	переглянути	високий
+tools/pascal/bazar_trust_store.pas	306	objfpc	оголошення	лічильник	LongInt	низький
+tools/pascal/bazar_trust_store.pas	325	objfpc	оголошення	лічильник	LongInt	низький
+tools/pascal/bazar_trust_store.pas	497	objfpc	приведення	приведення	переглянути	високий
+tools/pascal/bazar_trust_store_selftest.pas	17	objfpc	оголошення	лічильник	LongInt	низький
+tools/pascal/bazar_trust_store_selftest.pas	42	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/kistochka/compat/codegen/kernel_ansistring_pchar_cast.pas	23	fpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/kistochka/compat/codegen/kernel_ansistring_pchar_cast.pas	25	fpc	параметр	індекс циклу	LongInt	низький
+tools/pascal/latunka.pas	308	objfpc	результат	код повернення	LongInt	низький
+tools/pascal/vyshnia_mcp.lpr	28	objfpc	оголошення	розмір/зміщення	SizeInt	середній
+tools/pascal/vyshnia_mcp.lpr	29	objfpc	оголошення	розмір/зміщення	SizeInt	середній
+tools/pascal/vyshnia_mcp.lpr	128	objfpc	параметр	індекс циклу	LongInt	низький
+tools/pascal/vyshnia_mcp.lpr	176	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/vyshnia_mcp.lpr	264	objfpc	параметр	лічильник	LongInt	низький
+tools/pascal/vyshnia_mcp.lpr	266	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/vyshnia_mcp.lpr	282	objfpc	параметр	розмір/зміщення	SizeInt	середній
+tools/pascal/vyshnia_mcp.lpr	284	objfpc	оголошення	лічильник	LongInt	низький
+tools/pascal/vyshnia_mcp.lpr	309	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/vyshnia_mcp.lpr	355	objfpc	оголошення	лічильник	LongInt	низький
+tools/pascal/vyshnia_mcp.lpr	374	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/vyshnia_mcp.lpr	415	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/vyshnia_mcp.lpr	547	objfpc	оголошення	код стану/лічильник	LongInt	низький
+tools/pascal/wsm_canonical_json.pas	25	objfpc	оголошення	код стану/лічильник	LongInt	низький
+tools/pascal/wsm_canonical_json.pas	26	objfpc	оголошення	код стану/лічильник	LongInt	низький
+tools/pascal/wsm_classify.pas	76	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/wsm_classify.pas	142	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/wsm_classify.pas	173	objfpc	параметр	лічильник	LongInt	низький
+tools/pascal/wsm_classify.pas	175	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/wsm_classify.pas	179	objfpc	оголошення	розмір/зміщення	SizeInt	середній
+tools/pascal/wsm_classify.pas	298	objfpc	оголошення	лічильник	LongInt	низький
+tools/pascal/wsm_classify.pas	299	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/wsm_cpu_bench.pas	57	objfpc	параметр	лічильник	LongInt	низький
+tools/pascal/wsm_cpu_bench.pas	61	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/wsm_cpu_bench.pas	109	objfpc	параметр	лічильник	LongInt	низький
+tools/pascal/wsm_cpu_bench.pas	126	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/wsm_cpu_bench.pas	142	objfpc	оголошення	лічильник	LongInt	низький
+tools/pascal/wsm_cpu_bench.pas	192	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/wsm_cpu_bench.pas	212	objfpc	оголошення	розмір/зміщення	SizeInt	середній
+tools/pascal/wsm_cpu_bench.pas	278	objfpc	оголошення	лічильник	LongInt	низький
+tools/pascal/wsm_cpu_bench.pas	377	objfpc	оголошення	лічильник	LongInt	низький
+tools/pascal/wsm_cpu_bench.pas	425	objfpc	оголошення	лічильник	LongInt	низький
+tools/pascal/wsm_cpu_bench.pas	427	objfpc	оголошення	лічильник	LongInt	низький
+tools/pascal/wsm_cpu_bench.pas	495	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/wsm_cpu_bench.pas	514	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/wsm_cpu_bench.pas	530	objfpc	параметр	лічильник	LongInt	низький
+tools/pascal/wsm_cpu_bench.pas	533	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/wsm_cpu_bench.pas	583	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/wsm_cpu_bench.pas	666	objfpc	оголошення	лічильник	LongInt	низький
+tools/pascal/wsm_cpu_bench.pas	715	objfpc	параметр	розмір/зміщення	SizeInt	середній
+tools/pascal/wsm_cpu_bench.pas	819	objfpc	оголошення	розмір/зміщення	SizeInt	середній
+tools/pascal/wsm_cpu_bench.pas	894	objfpc	параметр	лічильник	LongInt	низький
+tools/pascal/wsm_cpu_bench.pas	903	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/wsm_cpu_bench.pas	986	objfpc	оголошення	лічильник	LongInt	низький
+tools/pascal/wsm_cpu_bench.pas	988	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/wsm_cpu_bench_child.pas	67	objfpc	оголошення	лічильник	LongInt	низький
+tools/pascal/wsm_esp_image.pas	53	objfpc	оголошення	лічильник	LongInt	низький
+tools/pascal/wsm_fat32.pas	81	objfpc	оголошення	лічильник	LongInt	низький
+tools/pascal/wsm_fat32.pas	100	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/wsm_fat32.pas	113	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/wsm_fat32.pas	127	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/wsm_fat32.pas	149	objfpc	параметр	розмір/зміщення	SizeInt	середній
+tools/pascal/wsm_fat32.pas	152	objfpc	оголошення	лічильник	LongInt	низький
+tools/pascal/wsm_fat32.pas	188	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/wsm_fat32.pas	197	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/wsm_fat32.pas	228	objfpc	параметр	лічильник	LongInt	низький
+tools/pascal/wsm_fat32.pas	230	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/wsm_fat32.pas	234	objfpc	параметр	розмір/зміщення	SizeInt	середній
+tools/pascal/wsm_fat32.pas	236	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/wsm_fat32.pas	284	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/wsm_fat32.pas	291	objfpc	результат	код повернення	LongInt	низький
+tools/pascal/wsm_fat32.pas	301	objfpc	параметр	лічильник	LongInt	низький
+tools/pascal/wsm_fat32.pas	301	objfpc	результат	код повернення	LongInt	низький
+tools/pascal/wsm_fat32.pas	303	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/wsm_fat32.pas	313	objfpc	оголошення	розмір/зміщення	SizeInt	середній
+tools/pascal/wsm_fat32.pas	417	objfpc	параметр	лічильник	LongInt	низький
+tools/pascal/wsm_fat32.pas	417	objfpc	результат	код повернення	LongInt	низький
+tools/pascal/wsm_fat32.pas	419	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/wsm_fat32.pas	444	objfpc	оголошення	лічильник	LongInt	низький
+tools/pascal/wsm_fat32.pas	467	objfpc	параметр	розмір/зміщення	SizeInt	середній
+tools/pascal/wsm_fat32.pas	470	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/wsm_fat32.pas	485	objfpc	параметр	розмір/зміщення	SizeInt	середній
+tools/pascal/wsm_fat32.pas	485	objfpc	параметр	лічильник	LongInt	низький
+tools/pascal/wsm_fat32.pas	488	objfpc	масив	елемент масиву	LongInt	низький
+tools/pascal/wsm_fat32.pas	490	objfpc	оголошення	лічильник	LongInt	низький
+tools/pascal/wsm_fat32.pas	513	objfpc	параметр	індекс циклу	LongInt	низький
+tools/pascal/wsm_fat32.pas	585	objfpc	приведення	приведення	переглянути	високий
+tools/pascal/wsm_fat32.pas	585	objfpc	приведення	приведення	переглянути	високий
+tools/pascal/wsm_fat32.pas	789	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/wsm_fat32.pas	817	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/wsm_fat32.pas	847	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/wsm_fat32.pas	869	objfpc	параметр	розмір/зміщення	SizeInt	середній
+tools/pascal/wsm_fat32.pas	874	objfpc	оголошення	лічильник	LongInt	низький
+tools/pascal/wsm_fat32.pas	875	objfpc	оголошення	лічильник	LongInt	низький
+tools/pascal/wsm_fat32.pas	879	objfpc	оголошення	лічильник	LongInt	низький
+tools/pascal/wsm_fat32.pas	883	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/wsm_fat32.pas	1039	objfpc	приведення	приведення	переглянути	високий
+tools/pascal/wsm_fat32_selftest.pas	31	objfpc	параметр	розмір/зміщення	SizeInt	середній
+tools/pascal/wsm_fat32_selftest.pas	31	objfpc	параметр	лічильник	LongInt	низький
+tools/pascal/wsm_fat32_selftest.pas	35	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/wsm_fat32_selftest.pas	79	objfpc	параметр	лічильник	LongInt	низький
+tools/pascal/wsm_fat32_selftest.pas	79	objfpc	результат	код повернення	LongInt	низький
+tools/pascal/wsm_fat32_selftest.pas	81	objfpc	оголошення	лічильник	LongInt	низький
+tools/pascal/wsm_fat32_selftest.pas	106	objfpc	параметр	лічильник	LongInt	низький
+tools/pascal/wsm_fat32_selftest.pas	111	objfpc	параметр	лічильник	LongInt	низький
+tools/pascal/wsm_fat32_selftest.pas	116	objfpc	параметр	лічильник	LongInt	низький
+tools/pascal/wsm_fat32_selftest.pas	122	objfpc	параметр	лічильник	LongInt	низький
+tools/pascal/wsm_fat32_selftest.pas	124	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/wsm_fat32_selftest.pas	140	objfpc	оголошення	лічильник	LongInt	низький
+tools/pascal/wsm_fat32_selftest.pas	141	objfpc	оголошення	лічильник	LongInt	низький
+tools/pascal/wsm_fat32_selftest.pas	141	objfpc	приведення	приведення	переглянути	високий
+tools/pascal/wsm_fat32_selftest.pas	145	objfpc	оголошення	лічильник	LongInt	низький
+tools/pascal/wsm_fat32_selftest.pas	147	objfpc	приведення	приведення	переглянути	високий
+tools/pascal/wsm_fat32_selftest.pas	148	objfpc	приведення	приведення	переглянути	високий
+tools/pascal/wsm_fat32_selftest.pas	149	objfpc	приведення	приведення	переглянути	високий
+tools/pascal/wsm_fat32_selftest.pas	154	objfpc	оголошення	лічильник	LongInt	низький
+tools/pascal/wsm_fat32_selftest.pas	198	objfpc	приведення	приведення	переглянути	високий
+tools/pascal/wsm_fat32_selftest.pas	218	objfpc	оголошення	лічильник	LongInt	низький
+tools/pascal/wsm_fat32_selftest.pas	225	objfpc	оголошення	лічильник	LongInt	низький
+tools/pascal/wsm_fat32_selftest.pas	232	objfpc	оголошення	лічильник	LongInt	низький
+tools/pascal/wsm_fat32_selftest.pas	239	objfpc	оголошення	лічильник	LongInt	низький
+tools/pascal/wsm_fat32_selftest.pas	246	objfpc	оголошення	лічильник	LongInt	низький
+tools/pascal/wsm_fat32_selftest.pas	253	objfpc	оголошення	лічильник	LongInt	низький
+tools/pascal/wsm_fat32_selftest.pas	260	objfpc	оголошення	лічильник	LongInt	низький
+tools/pascal/wsm_fat32_selftest.pas	267	objfpc	оголошення	лічильник	LongInt	низький
+tools/pascal/wsm_fat32_selftest.pas	274	objfpc	оголошення	лічильник	LongInt	низький
+tools/pascal/wsm_fat32_selftest.pas	281	objfpc	оголошення	лічильник	LongInt	низький
+tools/pascal/wsm_fat32_selftest.pas	289	objfpc	оголошення	лічильник	LongInt	низький
+tools/pascal/wsm_fat32_selftest.pas	300	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/wsm_fat32_selftest.pas	406	objfpc	приведення	приведення	переглянути	високий
+tools/pascal/wsm_fat32_selftest.pas	407	objfpc	приведення	приведення	переглянути	високий
+tools/pascal/wsm_fpc_system_build_selftest.pas	65	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/wsm_fpc_system_build_selftest.pas	89	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/wsm_gpt_image.pas	72	objfpc	параметр	лічильник	LongInt	низький
+tools/pascal/wsm_gpt_image.pas	104	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/wsm_gpt_image.pas	137	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/wsm_gpt_image.pas	145	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/wsm_gpt_image.pas	153	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/wsm_gpt_image.pas	162	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/wsm_gpt_image.pas	169	objfpc	результат	код повернення	LongInt	низький
+tools/pascal/wsm_gpt_image.pas	184	objfpc	оголошення	лічильник	LongInt	низький
+tools/pascal/wsm_gpt_image.pas	215	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/wsm_gpt_image.pas	236	objfpc	оголошення	лічильник	LongInt	низький
+tools/pascal/wsm_gpt_image.pas	289	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/wsm_gpt_image.pas	299	objfpc	параметр	лічильник	LongInt	низький
+tools/pascal/wsm_gpt_image.pas	343	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/wsm_gpt_image.pas	410	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/wsm_gpt_image.pas	436	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/wsm_gpt_image.pas	562	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/wsm_gpt_image.pas	578	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/wsm_gpt_image_selftest.pas	37	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/wsm_gpt_image_selftest.pas	44	objfpc	параметр	розмір/зміщення	SizeInt	середній
+tools/pascal/wsm_gpt_image_selftest.pas	60	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/wsm_gpt_image_selftest.pas	126	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/wsm_gpt_image_tool.pas	23	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/wsm_gpt_image_tool.pas	36	objfpc	оголошення	код стану/лічильник	LongInt	низький
+tools/pascal/wsm_gpt_image_tool.pas	39	objfpc	оголошення	лічильник	LongInt	низький
+tools/pascal/wsm_hwcheck.pas	65	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/wsm_hwcheck.pas	317	objfpc	оголошення	розмір/зміщення	SizeInt	середній
+tools/pascal/wsm_install.pas	119	objfpc	оголошення	лічильник	LongInt	низький
+tools/pascal/wsm_install.pas	141	objfpc	оголошення	лічильник	LongInt	низький
+tools/pascal/wsm_install.pas	192	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/wsm_install.pas	207	objfpc	оголошення	код стану/лічильник	LongInt	низький
+tools/pascal/wsm_install.pas	213	objfpc	оголошення	лічильник	LongInt	низький
+tools/pascal/wsm_install.pas	223	objfpc	результат	код повернення	LongInt	низький
+tools/pascal/wsm_install.pas	226	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/wsm_install.pas	272	objfpc	параметр	код стану/лічильник	LongInt	низький
+tools/pascal/wsm_install.pas	284	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/wsm_install.pas	318	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/wsm_install.pas	380	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/wsm_install.pas	381	objfpc	оголошення	код стану/лічильник	LongInt	низький
+tools/pascal/wsm_install.pas	383	objfpc	оголошення	лічильник	LongInt	низький
+tools/pascal/wsm_install_selftest.pas	33	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/wsm_komora_build.pas	52	objfpc	оголошення	лічильник	LongInt	низький
+tools/pascal/wsm_komora_build.pas	53	objfpc	оголошення	лічильник	LongInt	низький
+tools/pascal/wsm_komora_build.pas	58	objfpc	оголошення	лічильник	LongInt	низький
+tools/pascal/wsm_komora_build.pas	67	objfpc	параметр	індекс циклу	LongInt	низький
+tools/pascal/wsm_komora_build.pas	96	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/wsm_komora_build.pas	127	objfpc	параметр	індекс циклу	LongInt	низький
+tools/pascal/wsm_komora_build.pas	137	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/wsm_komora_build.pas	146	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/wsm_komora_build.pas	161	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/wsm_komora_build.pas	266	objfpc	оголошення	розмір/зміщення	SizeInt	середній
+tools/pascal/wsm_komora_build.pas	325	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/wsm_komora_build.pas	445	objfpc	масив	елемент масиву	LongInt	низький
+tools/pascal/wsm_komora_build.pas	446	objfpc	оголошення	лічильник	LongInt	низький
+tools/pascal/wsm_komora_build.pas	524	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/wsm_komora_build.pas	552	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/wsm_komora_build.pas	559	objfpc	оголошення	лічильник	LongInt	низький
+tools/pascal/wsm_komora_cache.pas	58	objfpc	параметр	розмір/зміщення	SizeInt	середній
+tools/pascal/wsm_komora_commit.pas	66	objfpc	масив	елемент масиву	LongInt	низький
+tools/pascal/wsm_komora_commit.pas	67	objfpc	оголошення	розмір/зміщення	SizeInt	середній
+tools/pascal/wsm_komora_commit.pas	70	objfpc	оголошення	лічильник	LongInt	низький
+tools/pascal/wsm_komora_commit.pas	82	objfpc	параметр	лічильник	LongInt	низький
+tools/pascal/wsm_komora_commit.pas	83	objfpc	результат	код повернення	LongInt	низький
+tools/pascal/wsm_komora_commit.pas	88	objfpc	параметр	лічильник	LongInt	низький
+tools/pascal/wsm_komora_commit.pas	89	objfpc	результат	код повернення	LongInt	низький
+tools/pascal/wsm_komora_commit.pas	96	objfpc	результат	код повернення	LongInt	низький
+tools/pascal/wsm_komora_commit.pas	102	objfpc	результат	код повернення	LongInt	низький
+tools/pascal/wsm_komora_commit.pas	126	objfpc	результат	код повернення	LongInt	низький
+tools/pascal/wsm_komora_commit.pas	138	objfpc	параметр	лічильник	LongInt	низький
+tools/pascal/wsm_komora_commit.pas	152	objfpc	параметр	лічильник	LongInt	низький
+tools/pascal/wsm_komora_commit.pas	153	objfpc	результат	код повернення	LongInt	низький
+tools/pascal/wsm_komora_commit.pas	183	objfpc	результат	код повернення	LongInt	низький
+tools/pascal/wsm_komora_commit.pas	187	objfpc	оголошення	лічильник	LongInt	низький
+tools/pascal/wsm_komora_commit.pas	198	objfpc	приведення	приведення	переглянути	високий
+tools/pascal/wsm_komora_commit.pas	249	objfpc	результат	код повернення	LongInt	низький
+tools/pascal/wsm_komora_commit.pas	265	objfpc	параметр	код стану/лічильник	LongInt	низький
+tools/pascal/wsm_komora_commit.pas	267	objfpc	оголошення	розмір/зміщення	SizeInt	середній
+tools/pascal/wsm_komora_commit.pas	413	objfpc	параметр	лічильник	LongInt	низький
+tools/pascal/wsm_komora_commit.pas	413	objfpc	результат	код повернення	LongInt	низький
+tools/pascal/wsm_komora_commit.pas	415	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/wsm_komora_commit.pas	437	objfpc	результат	код повернення	LongInt	низький
+tools/pascal/wsm_komora_commit.pas	443	objfpc	оголошення	розмір/зміщення	SizeInt	середній
+tools/pascal/wsm_komora_commit.pas	489	objfpc	результат	код повернення	LongInt	низький
+tools/pascal/wsm_komora_commit.pas	493	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/wsm_komora_commit.pas	517	objfpc	параметр	лічильник	LongInt	низький
+tools/pascal/wsm_komora_commit.pas	518	objfpc	результат	код повернення	LongInt	низький
+tools/pascal/wsm_komora_commit.pas	523	objfpc	оголошення	лічильник	LongInt	низький
+tools/pascal/wsm_komora_commit.pas	526	objfpc	оголошення	лічильник	LongInt	низький
+tools/pascal/wsm_komora_commit.pas	685	objfpc	параметр	лічильник	LongInt	низький
+tools/pascal/wsm_komora_commit.pas	686	objfpc	результат	код повернення	LongInt	низький
+tools/pascal/wsm_komora_commit.pas	692	objfpc	параметр	лічильник	LongInt	низький
+tools/pascal/wsm_komora_commit.pas	693	objfpc	результат	код повернення	LongInt	низький
+tools/pascal/wsm_komora_commit.pas	704	objfpc	результат	код повернення	LongInt	низький
+tools/pascal/wsm_komora_commit.pas	747	objfpc	приведення	приведення	переглянути	високий
+tools/pascal/wsm_komora_commit.pas	792	objfpc	результат	код повернення	LongInt	низький
+tools/pascal/wsm_komora_commit.pas	804	objfpc	результат	код повернення	LongInt	низький
+tools/pascal/wsm_komora_commit.pas	827	objfpc	результат	код повернення	LongInt	низький
+tools/pascal/wsm_komora_commit.pas	873	objfpc	результат	код повернення	LongInt	низький
+tools/pascal/wsm_komora_commit.pas	892	objfpc	параметр	розмір/зміщення	SizeInt	середній
+tools/pascal/wsm_komora_commit.pas	893	objfpc	результат	код повернення	LongInt	низький
+tools/pascal/wsm_komora_commit.pas	930	objfpc	параметр	розмір/зміщення	SizeInt	середній
+tools/pascal/wsm_komora_commit.pas	930	objfpc	результат	код повернення	LongInt	низький
+tools/pascal/wsm_komora_commit.pas	976	objfpc	результат	код повернення	LongInt	низький
+tools/pascal/wsm_komora_commit.pas	978	objfpc	оголошення	лічильник	LongInt	низький
+tools/pascal/wsm_komora_commit.pas	1002	objfpc	результат	код повернення	LongInt	низький
+tools/pascal/wsm_komora_commit.pas	1006	objfpc	оголошення	лічильник	LongInt	низький
+tools/pascal/wsm_komora_commit_selftest.pas	15	objfpc	оголошення	лічильник	LongInt	низький
+tools/pascal/wsm_komora_commit_selftest.pas	20	objfpc	оголошення	лічильник	LongInt	низький
+tools/pascal/wsm_komora_commit_selftest.pas	21	objfpc	оголошення	лічильник	LongInt	низький
+tools/pascal/wsm_komora_commit_selftest.pas	24	objfpc	оголошення	лічильник	LongInt	низький
+tools/pascal/wsm_komora_commit_selftest.pas	32	objfpc	оголошення	код стану/лічильник	LongInt	низький
+tools/pascal/wsm_komora_commit_selftest.pas	33	objfpc	оголошення	код стану/лічильник	LongInt	низький
+tools/pascal/wsm_komora_commit_selftest.pas	88	objfpc	оголошення	лічильник	LongInt	низький
+tools/pascal/wsm_komora_commit_selftest.pas	93	objfpc	результат	код повернення	LongInt	низький
+tools/pascal/wsm_komora_commit_selftest.pas	109	objfpc	параметр	лічильник	LongInt	низький
+tools/pascal/wsm_komora_commit_selftest.pas	111	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/wsm_komora_commit_selftest.pas	133	objfpc	результат	код повернення	LongInt	низький
+tools/pascal/wsm_komora_commit_selftest.pas	194	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/wsm_komora_commit_selftest.pas	235	objfpc	оголошення	лічильник	LongInt	низький
+tools/pascal/wsm_komora_commit_selftest.pas	325	objfpc	оголошення	лічильник	LongInt	низький
+tools/pascal/wsm_komora_commit_selftest.pas	366	objfpc	масив	елемент масиву	LongInt	низький
+tools/pascal/wsm_komora_commit_selftest.pas	368	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/wsm_komora_commit_selftest.pas	432	objfpc	оголошення	лічильник	LongInt	низький
+tools/pascal/wsm_komora_commit_selftest.pas	475	objfpc	оголошення	лічильник	LongInt	низький
+tools/pascal/wsm_komora_commit_selftest.pas	478	objfpc	оголошення	лічильник	LongInt	низький
+tools/pascal/wsm_komora_commit_selftest.pas	511	objfpc	результат	код повернення	LongInt	низький
+tools/pascal/wsm_komora_commit_selftest.pas	523	objfpc	оголошення	лічильник	LongInt	низький
+tools/pascal/wsm_komora_commit_selftest.pas	528	objfpc	параметр	лічильник	LongInt	низький
+tools/pascal/wsm_komora_commit_selftest.pas	530	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/wsm_komora_commit_selftest.pas	610	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/wsm_komora_commit_selftest.pas	626	objfpc	приведення	приведення	переглянути	високий
+tools/pascal/wsm_komora_commit_selftest.pas	637	objfpc	оголошення	лічильник	LongInt	низький
+tools/pascal/wsm_komora_commit_selftest.pas	640	objfpc	оголошення	лічильник	LongInt	низький
+tools/pascal/wsm_komora_commit_selftest.pas	656	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/wsm_komora_commit_selftest.pas	680	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/wsm_komora_commit_selftest.pas	721	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/wsm_komora_commit_selftest.pas	763	objfpc	оголошення	лічильник	LongInt	низький
+tools/pascal/wsm_komora_fixture.pas	12	objfpc	параметр	індекс циклу	LongInt	низький
+tools/pascal/wsm_komora_fixture.pas	13	objfpc	параметр	індекс циклу	LongInt	низький
+tools/pascal/wsm_komora_fixture.pas	15	objfpc	параметр	індекс циклу	LongInt	низький
+tools/pascal/wsm_komora_fixture.pas	22	objfpc	параметр	індекс циклу	LongInt	низький
+tools/pascal/wsm_komora_fixture.pas	24	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/wsm_komora_fixture.pas	36	objfpc	параметр	індекс циклу	LongInt	низький
+tools/pascal/wsm_komora_fixture.pas	73	objfpc	параметр	індекс циклу	LongInt	низький
+tools/pascal/wsm_komora_image.pas	34	objfpc	оголошення	лічильник	LongInt	низький
+tools/pascal/wsm_komora_read.pas	77	objfpc	оголошення	лічильник	LongInt	низький
+tools/pascal/wsm_komora_read.pas	91	objfpc	результат	код повернення	LongInt	низький
+tools/pascal/wsm_komora_read.pas	94	objfpc	результат	код повернення	LongInt	низький
+tools/pascal/wsm_komora_read.pas	95	objfpc	результат	код повернення	LongInt	низький
+tools/pascal/wsm_komora_read.pas	97	objfpc	результат	код повернення	LongInt	низький
+tools/pascal/wsm_komora_read.pas	100	objfpc	результат	код повернення	LongInt	низький
+tools/pascal/wsm_komora_read.pas	101	objfpc	результат	код повернення	LongInt	низький
+tools/pascal/wsm_komora_read.pas	104	objfpc	параметр	лічильник	LongInt	низький
+tools/pascal/wsm_komora_read.pas	105	objfpc	результат	код повернення	LongInt	низький
+tools/pascal/wsm_komora_read.pas	107	objfpc	результат	код повернення	LongInt	низький
+tools/pascal/wsm_komora_read.pas	110	objfpc	параметр	лічильник	LongInt	низький
+tools/pascal/wsm_komora_read.pas	111	objfpc	результат	код повернення	LongInt	низький
+tools/pascal/wsm_komora_read.pas	115	objfpc	результат	код повернення	LongInt	низький
+tools/pascal/wsm_komora_read.pas	117	objfpc	результат	код повернення	LongInt	низький
+tools/pascal/wsm_komora_read.pas	120	objfpc	результат	код повернення	LongInt	низький
+tools/pascal/wsm_komora_read.pas	122	objfpc	параметр	код стану/лічильник	LongInt	низький
+tools/pascal/wsm_komora_read.pas	129	objfpc	параметр	код стану/лічильник	LongInt	низький
+tools/pascal/wsm_komora_read.pas	202	objfpc	результат	код повернення	LongInt	низький
+tools/pascal/wsm_komora_read.pas	285	objfpc	результат	код повернення	LongInt	низький
+tools/pascal/wsm_komora_read.pas	289	objfpc	оголошення	код стану/лічильник	LongInt	низький
+tools/pascal/wsm_komora_read.pas	407	objfpc	результат	код повернення	LongInt	низький
+tools/pascal/wsm_komora_read.pas	414	objfpc	оголошення	код стану/лічильник	LongInt	низький
+tools/pascal/wsm_komora_read.pas	457	objfpc	результат	код повернення	LongInt	низький
+tools/pascal/wsm_komora_read.pas	462	objfpc	оголошення	код стану/лічильник	LongInt	низький
+tools/pascal/wsm_komora_read.pas	510	objfpc	результат	код повернення	LongInt	низький
+tools/pascal/wsm_komora_read.pas	513	objfpc	оголошення	код стану/лічильник	LongInt	низький
+tools/pascal/wsm_komora_read.pas	558	objfpc	результат	код повернення	LongInt	низький
+tools/pascal/wsm_komora_read.pas	561	objfpc	оголошення	код стану/лічильник	LongInt	низький
+tools/pascal/wsm_komora_read.pas	605	objfpc	результат	код повернення	LongInt	низький
+tools/pascal/wsm_komora_read.pas	618	objfpc	результат	код повернення	LongInt	низький
+tools/pascal/wsm_komora_read.pas	621	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/wsm_komora_read.pas	646	objfpc	результат	код повернення	LongInt	низький
+tools/pascal/wsm_komora_read.pas	650	objfpc	оголошення	код стану/лічильник	LongInt	низький
+tools/pascal/wsm_komora_read.pas	669	objfpc	результат	код повернення	LongInt	низький
+tools/pascal/wsm_komora_read.pas	672	objfpc	оголошення	код стану/лічильник	LongInt	низький
+tools/pascal/wsm_komora_read.pas	692	objfpc	результат	код повернення	LongInt	низький
+tools/pascal/wsm_komora_read.pas	695	objfpc	оголошення	код стану/лічильник	LongInt	низький
+tools/pascal/wsm_komora_read.pas	708	objfpc	параметр	розмір/зміщення	SizeInt	середній
+tools/pascal/wsm_komora_read.pas	708	objfpc	результат	код повернення	LongInt	низький
+tools/pascal/wsm_komora_read.pas	710	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/wsm_komora_read.pas	758	objfpc	результат	код повернення	LongInt	низький
+tools/pascal/wsm_komora_read.pas	763	objfpc	оголошення	лічильник	LongInt	низький
+tools/pascal/wsm_komora_read.pas	764	objfpc	оголошення	код стану/лічильник	LongInt	низький
+tools/pascal/wsm_komora_read.pas	766	objfpc	оголошення	розмір/зміщення	SizeInt	середній
+tools/pascal/wsm_komora_read.pas	815	objfpc	результат	код повернення	LongInt	низький
+tools/pascal/wsm_komora_read.pas	818	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/wsm_komora_read.pas	819	objfpc	оголошення	код стану/лічильник	LongInt	низький
+tools/pascal/wsm_komora_read.pas	883	objfpc	параметр	лічильник	LongInt	низький
+tools/pascal/wsm_komora_read.pas	883	objfpc	параметр	лічильник	LongInt	низький
+tools/pascal/wsm_komora_read.pas	883	objfpc	результат	код повернення	LongInt	низький
+tools/pascal/wsm_komora_read.pas	885	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/wsm_komora_read.pas	908	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/wsm_komora_read.pas	931	objfpc	параметр	лічильник	LongInt	низький
+tools/pascal/wsm_komora_read.pas	933	objfpc	результат	код повернення	LongInt	низький
+tools/pascal/wsm_komora_read.pas	939	objfpc	оголошення	код стану/лічильник	LongInt	низький
+tools/pascal/wsm_komora_read.pas	1005	objfpc	параметр	лічильник	LongInt	низький
+tools/pascal/wsm_komora_read.pas	1006	objfpc	результат	код повернення	LongInt	низький
+tools/pascal/wsm_komora_read.pas	1027	objfpc	результат	код повернення	LongInt	низький
+tools/pascal/wsm_komora_read.pas	1042	objfpc	параметр	лічильник	LongInt	низький
+tools/pascal/wsm_komora_read.pas	1043	objfpc	результат	код повернення	LongInt	низький
+tools/pascal/wsm_komora_read.pas	1046	objfpc	оголошення	розмір/зміщення	SizeInt	середній
+tools/pascal/wsm_komora_read.pas	1047	objfpc	оголошення	код стану/лічильник	LongInt	низький
+tools/pascal/wsm_komora_selftest.pas	63	objfpc	параметр	код стану/лічильник	LongInt	низький
+tools/pascal/wsm_komora_selftest.pas	67	objfpc	оголошення	код стану/лічильник	LongInt	низький
+tools/pascal/wsm_komora_selftest.pas	109	objfpc	оголошення	код стану/лічильник	LongInt	низький
+tools/pascal/wsm_komora_selftest.pas	115	objfpc	параметр	лічильник	LongInt	низький
+tools/pascal/wsm_komora_selftest.pas	117	objfpc	масив	елемент масиву	LongInt	низький
+tools/pascal/wsm_komora_selftest.pas	118	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/wsm_komora_selftest.pas	147	objfpc	параметр	лічильник	LongInt	низький
+tools/pascal/wsm_komora_selftest.pas	149	objfpc	оголошення	лічильник	LongInt	низький
+tools/pascal/wsm_komora_selftest.pas	160	objfpc	параметр	індекс циклу	LongInt	низький
+tools/pascal/wsm_komora_selftest.pas	160	objfpc	параметр	код стану/лічильник	LongInt	низький
+tools/pascal/wsm_komora_selftest.pas	176	objfpc	оголошення	лічильник	LongInt	низький
+tools/pascal/wsm_komora_selftest.pas	193	objfpc	оголошення	код стану/лічильник	LongInt	низький
+tools/pascal/wsm_komora_selftest.pas	209	objfpc	оголошення	лічильник	LongInt	низький
+tools/pascal/wsm_komora_tool.pas	70	objfpc	результат	код повернення	LongInt	низький
+tools/pascal/wsm_komora_tool.pas	74	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/wsm_komora_tool.pas	77	objfpc	масив	елемент масиву	LongInt	низький
+tools/pascal/wsm_komora_tool.pas	78	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/wsm_komora_tool.pas	139	objfpc	результат	код повернення	LongInt	низький
+tools/pascal/wsm_komora_tool.pas	141	objfpc	оголошення	код стану/лічильник	LongInt	низький
+tools/pascal/wsm_komora_tool.pas	158	objfpc	результат	код повернення	LongInt	низький
+tools/pascal/wsm_komora_tool.pas	177	objfpc	результат	код повернення	LongInt	низький
+tools/pascal/wsm_komora_tool.pas	182	objfpc	оголошення	код стану/лічильник	LongInt	низький
+tools/pascal/wsm_komora_tool.pas	204	objfpc	оголошення	лічильник	LongInt	низький
+tools/pascal/wsm_komora_tool.pas	207	objfpc	оголошення	лічильник	LongInt	низький
+tools/pascal/wsm_komora_tool.pas	243	objfpc	результат	код повернення	LongInt	низький
+tools/pascal/wsm_komora_tool.pas	288	objfpc	оголошення	лічильник	LongInt	низький
+tools/pascal/wsm_komora_tool.pas	291	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/wsm_komora_types_selftest.pas	28	objfpc	параметр	індекс циклу	LongInt	низький
+tools/pascal/wsm_komora_types_selftest.pas	44	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/wsm_komora_types_selftest.pas	60	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/wsm_komora_walk.pas	13	objfpc	оголошення	лічильник	LongInt	низький
+tools/pascal/wsm_komora_walk.pas	16	objfpc	результат	код повернення	LongInt	низький
+tools/pascal/wsm_komora_walk.pas	49	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/wsm_komora_walk.pas	61	objfpc	результат	код повернення	LongInt	низький
+tools/pascal/wsm_komora_walk.pas	66	objfpc	оголошення	код стану/лічильник	LongInt	низький
+tools/pascal/wsm_komora_walk.pas	87	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/wsm_komora_walk.pas	88	objfpc	оголошення	код стану/лічильник	LongInt	низький
+tools/pascal/wsm_komora_walk.pas	153	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/wsm_komora_walk.pas	154	objfpc	оголошення	код стану/лічильник	LongInt	низький
+tools/pascal/wsm_komora_write.pas	69	objfpc	результат	код повернення	LongInt	низький
+tools/pascal/wsm_komora_write.pas	71	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/wsm_komora_write.pas	85	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/wsm_komora_write.pas	114	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/wsm_komora_write.pas	182	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/wsm_komora_write.pas	184	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/wsm_komora_write.pas	211	objfpc	параметр	розмір/зміщення	SizeInt	середній
+tools/pascal/wsm_komora_write.pas	214	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/wsm_komora_write.pas	220	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/wsm_komora_write.pas	292	objfpc	параметр	розмір/зміщення	SizeInt	середній
+tools/pascal/wsm_komora_write.pas	344	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/wsm_komora_write.pas	428	objfpc	оголошення	лічильник	LongInt	низький
+tools/pascal/wsm_komora_write.pas	495	objfpc	параметр	розмір/зміщення	SizeInt	середній
+tools/pascal/wsm_komora_write.pas	498	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/wsm_komora_write.pas	575	objfpc	оголошення	лічильник	LongInt	низький
+tools/pascal/wsm_komora_write.pas	633	objfpc	оголошення	лічильник	LongInt	низький
+tools/pascal/wsm_komora_write.pas	653	objfpc	масив	елемент масиву	LongInt	низький
+tools/pascal/wsm_komora_write.pas	654	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/wsm_komora_write.pas	665	objfpc	оголошення	лічильник	LongInt	низький
+tools/pascal/wsm_komora_write.pas	832	objfpc	оголошення	код стану/лічильник	LongInt	низький
+tools/pascal/wsm_komora_write.pas	834	objfpc	масив	елемент масиву	LongInt	низький
+tools/pascal/wsm_komora_write.pas	835	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/wsm_komora_write.pas	838	objfpc	оголошення	лічильник	LongInt	низький
+tools/pascal/wsm_komora_write_selftest.pas	47	objfpc	параметр	індекс циклу	LongInt	низький
+tools/pascal/wsm_komora_write_selftest.pas	49	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/wsm_komora_write_selftest.pas	108	objfpc	параметр	індекс циклу	LongInt	низький
+tools/pascal/wsm_komora_write_selftest.pas	120	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/wsm_komora_write_selftest.pas	123	objfpc	оголошення	лічильник	LongInt	низький
+tools/pascal/wsm_latynka.pas	181	objfpc	оголошення	код стану/лічильник	LongInt	низький
+tools/pascal/wsm_latynka.pas	182	objfpc	оголошення	код стану/лічильник	LongInt	низький
+tools/pascal/wsm_partition.pas	46	objfpc	оголошення	лічильник	LongInt	низький
+tools/pascal/wsm_partition.pas	47	objfpc	оголошення	лічильник	LongInt	низький
+tools/pascal/wsm_partition.pas	48	objfpc	оголошення	лічильник	LongInt	низький
+tools/pascal/wsm_partition.pas	91	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/wsm_partition.pas	404	objfpc	параметр	лічильник	LongInt	низький
+tools/pascal/wsm_partition.pas	407	objfpc	оголошення	лічильник	LongInt	низький
+tools/pascal/wsm_partition.pas	422	objfpc	оголошення	лічильник	LongInt	низький
+tools/pascal/wsm_partition.pas	449	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/wsm_partition.pas	497	objfpc	оголошення	лічильник	LongInt	низький
+tools/pascal/wsm_partition.pas	622	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/wsm_preflight.pas	53	objfpc	оголошення	лічильник	LongInt	низький
+tools/pascal/wsm_preflight.pas	80	objfpc	оголошення	розмір/зміщення	SizeInt	середній
+tools/pascal/wsm_preflight.pas	93	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/wsm_preflight.pas	248	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/wsm_preflight.pas	331	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/wsm_preflight.pas	384	objfpc	оголошення	лічильник	LongInt	низький
+tools/pascal/wsm_preflight.pas	548	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/wsm_profile.pas	65	objfpc	оголошення	лічильник	LongInt	низький
+tools/pascal/wsm_profile.pas	83	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/wsm_profile.pas	150	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/wsm_profile.pas	255	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/wsm_sha256.pas	44	objfpc	параметр	індекс циклу	LongInt	низький
+tools/pascal/wsm_sha256.pas	53	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/wsm_sha256.pas	138	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/wsm_sha256.pas	145	objfpc	приведення	приведення	переглянути	високий
+tools/pascal/wsm_sha256.pas	147	objfpc	приведення	приведення	переглянути	високий
+tools/pascal/wsm_sha256.pas	171	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/wsm_sha256_selftest.pas	23	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/wsm_sha256_selftest.pas	30	objfpc	параметр	індекс циклу	LongInt	низький
+tools/pascal/wsm_sha256_selftest.pas	47	objfpc	оголошення	лічильник	LongInt	низький
+tools/pascal/wsm_sha256_selftest.pas	48	objfpc	оголошення	лічильник	LongInt	низький
+tools/pascal/wsm_sha256_selftest.pas	51	objfpc	масив	елемент масиву	LongInt	низький
+tools/pascal/wsm_tui_fv.pas	52	objfpc	оголошення	лічильник	LongInt	низький
+tools/pascal/wsm_tui_fv.pas	57	objfpc	оголошення	лічильник	LongInt	низький
+tools/pascal/wsm_tui_fv.pas	79	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/wsm_tui_fv.pas	130	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/wsm_tui_fv.pas	143	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/wsm_tui_fv.pas	193	objfpc	параметр	код стану/лічильник	LongInt	низький
+tools/pascal/wsm_tui_fv.pas	197	objfpc	оголошення	розмір/зміщення	SizeInt	середній
+tools/pascal/wsm_tui_fv.pas	287	objfpc	оголошення	лічильник	LongInt	низький
+tools/pascal/wsm_tui_fv.pas	322	objfpc	оголошення	код стану/лічильник	LongInt	низький
+tools/pascal/wsm_tui_fv.pas	344	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/wsm_wasi_imports_check.pas	50	objfpc	оголошення	лічильник	LongInt	низький
+tools/pascal/wsm_wasi_imports_check.pas	237	objfpc	результат	код повернення	LongInt	низький
+tools/pascal/wsm_wasi_imports_check.pas	255	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/wsm_wasi_imports_check.pas	312	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/wsm_wasi_imports_check.pas	862	objfpc	оголошення	індекс циклу	LongInt	низький
+tools/pascal/wsm_wasi_imports_check.pas	868	objfpc	оголошення	лічильник	LongInt	низький
+ui/src/vy_card.pas	110	objfpc	оголошення	лічильник	LongInt	низький
+ui/src/vy_card.pas	123	objfpc	оголошення	індекс циклу	LongInt	низький
+ui/src/vy_card.pas	133	objfpc	параметр	лічильник	LongInt	низький
+ui/src/vy_card.pas	140	objfpc	оголошення	індекс циклу	LongInt	низький
+ui/src/vy_card.pas	150	objfpc	оголошення	індекс циклу	LongInt	низький
+ui/src/vy_card.pas	174	objfpc	оголошення	лічильник	LongInt	низький
+ui/src/vy_card.pas	184	objfpc	оголошення	лічильник	LongInt	низький
+ui/src/vy_card.pas	213	objfpc	оголошення	лічильник	LongInt	низький
+ui/src/vy_card.pas	262	objfpc	оголошення	лічильник	LongInt	низький
+ui/src/vy_card.pas	337	objfpc	оголошення	індекс циклу	LongInt	низький
+ui/src/vy_card.pas	343	objfpc	масив	елемент масиву	LongInt	низький
+ui/src/vy_card.pas	667	objfpc	оголошення	лічильник	LongInt	низький
+ui/src/vy_install_selftest.lpr	64	objfpc	результат	код повернення	LongInt	низький
+ui/tests/vy_access_selftest.lpr	17	objfpc	оголошення	код стану/лічильник	LongInt	низький
+ui/tests/vy_access_selftest.lpr	18	objfpc	оголошення	код стану/лічильник	LongInt	низький
+ui/tests/vy_card_selftest.lpr	17	objfpc	оголошення	код стану/лічильник	LongInt	низький
+ui/tests/vy_card_selftest.lpr	18	objfpc	оголошення	код стану/лічильник	LongInt	низький
+ui/tests/vy_card_selftest.lpr	346	objfpc	оголошення	індекс циклу	LongInt	низький
+ui/tests/vy_cells_selftest.lpr	15	objfpc	оголошення	код стану/лічильник	LongInt	низький
+ui/tests/vy_cells_selftest.lpr	16	objfpc	оголошення	код стану/лічильник	LongInt	низький
+ui/tests/vy_cells_selftest.lpr	120	objfpc	оголошення	індекс циклу	LongInt	низький
+ui/tests/vy_clock_selftest.lpr	17	objfpc	оголошення	код стану/лічильник	LongInt	низький
+ui/tests/vy_clock_selftest.lpr	18	objfpc	оголошення	код стану/лічильник	LongInt	низький
+ui/tests/vy_clock_selftest.lpr	136	objfpc	оголошення	індекс циклу	LongInt	низький
+ui/tests/vy_core_selftest.lpr	20	objfpc	оголошення	код стану/лічильник	LongInt	низький
+ui/tests/vy_core_selftest.lpr	21	objfpc	оголошення	код стану/лічильник	LongInt	низький
+ui/tests/vy_ctrl_selftest.lpr	19	objfpc	оголошення	код стану/лічильник	LongInt	низький
+ui/tests/vy_ctrl_selftest.lpr	20	objfpc	оголошення	код стану/лічильник	LongInt	низький
+ui/tests/vy_dock_selftest.lpr	20	objfpc	оголошення	код стану/лічильник	LongInt	низький
+ui/tests/vy_dock_selftest.lpr	21	objfpc	оголошення	код стану/лічильник	LongInt	низький
+ui/tests/vy_dock_selftest.lpr	95	objfpc	оголошення	індекс циклу	LongInt	низький
+ui/tests/vy_events_selftest.lpr	19	objfpc	оголошення	код стану/лічильник	LongInt	низький
+ui/tests/vy_events_selftest.lpr	20	objfpc	оголошення	код стану/лічильник	LongInt	низький
+ui/tests/vy_fb_selftest.lpr	22	objfpc	оголошення	код стану/лічильник	LongInt	низький
+ui/tests/vy_fb_selftest.lpr	23	objfpc	оголошення	код стану/лічильник	LongInt	низький
+ui/tests/vy_fm_memfs2_selftest.lpr	19	objfpc	оголошення	код стану/лічильник	LongInt	низький
+ui/tests/vy_fm_memfs2_selftest.lpr	20	objfpc	оголошення	код стану/лічильник	LongInt	низький
+ui/tests/vy_fm_memfs_selftest.lpr	19	objfpc	оголошення	код стану/лічильник	LongInt	низький
+ui/tests/vy_fm_memfs_selftest.lpr	20	objfpc	оголошення	код стану/лічильник	LongInt	низький
+ui/tests/vy_fm_selftest.lpr	18	objfpc	оголошення	код стану/лічильник	LongInt	низький
+ui/tests/vy_fm_selftest.lpr	19	objfpc	оголошення	код стану/лічильник	LongInt	низький
+ui/tests/vy_fontparse_selftest.lpr	20	objfpc	оголошення	код стану/лічильник	LongInt	низький
+ui/tests/vy_fontparse_selftest.lpr	21	objfpc	оголошення	код стану/лічильник	LongInt	низький
+ui/tests/vy_fontparse_selftest.lpr	116	objfpc	оголошення	індекс циклу	LongInt	низький
+ui/tests/vy_frame_selftest.lpr	19	objfpc	оголошення	код стану/лічильник	LongInt	низький
+ui/tests/vy_frame_selftest.lpr	20	objfpc	оголошення	код стану/лічильник	LongInt	низький
+ui/tests/vy_hw_profile_selftest.lpr	17	objfpc	оголошення	код стану/лічильник	LongInt	низький
+ui/tests/vy_hw_profile_selftest.lpr	18	objfpc	оголошення	код стану/лічильник	LongInt	низький
+ui/tests/vy_hw_profile_selftest.lpr	171	objfpc	оголошення	індекс циклу	LongInt	низький
+ui/tests/vy_hw_report_selftest.lpr	18	objfpc	оголошення	код стану/лічильник	LongInt	низький
+ui/tests/vy_hw_report_selftest.lpr	19	objfpc	оголошення	код стану/лічильник	LongInt	низький
+ui/tests/vy_hw_report_selftest.lpr	95	objfpc	оголошення	індекс циклу	LongInt	низький
+ui/tests/vy_hw_sysfs_selftest.lpr	19	objfpc	оголошення	код стану/лічильник	LongInt	низький
+ui/tests/vy_hw_sysfs_selftest.lpr	20	objfpc	оголошення	код стану/лічильник	LongInt	низький
+ui/tests/vy_hw_sysfs_selftest.lpr	162	objfpc	оголошення	індекс циклу	LongInt	низький
+ui/tests/vy_input_selftest.lpr	20	objfpc	оголошення	код стану/лічильник	LongInt	низький
+ui/tests/vy_input_selftest.lpr	21	objfpc	оголошення	код стану/лічильник	LongInt	низький
+ui/tests/vy_install_app_selftest.lpr	20	objfpc	оголошення	код стану/лічильник	LongInt	низький
+ui/tests/vy_install_app_selftest.lpr	21	objfpc	оголошення	код стану/лічильник	LongInt	низький
+ui/tests/vy_install_app_selftest.lpr	145	objfpc	оголошення	індекс циклу	LongInt	низький
+ui/tests/vy_install_evidence_selftest.lpr	21	objfpc	оголошення	код стану/лічильник	LongInt	низький
+ui/tests/vy_install_evidence_selftest.lpr	22	objfpc	оголошення	код стану/лічильник	LongInt	низький
+ui/tests/vy_install_evidence_selftest.lpr	121	objfpc	оголошення	індекс циклу	LongInt	низький
+ui/tests/vy_install_hw_selftest.lpr	19	objfpc	оголошення	код стану/лічильник	LongInt	низький
+ui/tests/vy_install_hw_selftest.lpr	20	objfpc	оголошення	код стану/лічильник	LongInt	низький
+ui/tests/vy_install_pkgs_host_selftest.lpr	18	objfpc	оголошення	код стану/лічильник	LongInt	низький
+ui/tests/vy_install_pkgs_host_selftest.lpr	19	objfpc	оголошення	код стану/лічильник	LongInt	низький
+ui/tests/vy_install_pkgs_selftest.lpr	17	objfpc	оголошення	код стану/лічильник	LongInt	низький
+ui/tests/vy_install_pkgs_selftest.lpr	18	objfpc	оголошення	код стану/лічильник	LongInt	низький
+ui/tests/vy_install_plan_selftest.lpr	19	objfpc	оголошення	код стану/лічильник	LongInt	низький
+ui/tests/vy_install_plan_selftest.lpr	20	objfpc	оголошення	код стану/лічильник	LongInt	низький
+ui/tests/vy_install_plan_selftest.lpr	73	objfpc	оголошення	індекс циклу	LongInt	низький
+ui/tests/vy_install_shell_selftest.lpr	22	objfpc	оголошення	код стану/лічильник	LongInt	низький
+ui/tests/vy_install_shell_selftest.lpr	23	objfpc	оголошення	код стану/лічильник	LongInt	низький
+ui/tests/vy_install_shell_selftest.lpr	156	objfpc	оголошення	індекс циклу	LongInt	низький
+ui/tests/vy_install_text_selftest.lpr	22	objfpc	оголошення	код стану/лічильник	LongInt	низький
+ui/tests/vy_install_text_selftest.lpr	23	objfpc	оголошення	код стану/лічильник	LongInt	низький
+ui/tests/vy_install_text_selftest.lpr	120	objfpc	оголошення	індекс циклу	LongInt	низький
+ui/tests/vy_install_view_selftest.lpr	20	objfpc	оголошення	код стану/лічильник	LongInt	низький
+ui/tests/vy_install_view_selftest.lpr	21	objfpc	оголошення	код стану/лічильник	LongInt	низький
+ui/tests/vy_install_view_selftest.lpr	181	objfpc	оголошення	індекс циклу	LongInt	низький
+ui/tests/vy_layout_selftest.lpr	18	objfpc	оголошення	код стану/лічильник	LongInt	низький
+ui/tests/vy_layout_selftest.lpr	19	objfpc	оголошення	код стану/лічильник	LongInt	низький
+ui/tests/vy_layout_selftest.lpr	119	objfpc	оголошення	індекс циклу	LongInt	низький
+ui/tests/vy_os_host_selftest.lpr	19	objfpc	оголошення	код стану/лічильник	LongInt	низький
+ui/tests/vy_os_host_selftest.lpr	20	objfpc	оголошення	код стану/лічильник	LongInt	низький
+ui/tests/vy_os_host_selftest.lpr	105	objfpc	оголошення	індекс циклу	LongInt	низький
+ui/tests/vy_proc_selftest.lpr	19	objfpc	оголошення	код стану/лічильник	LongInt	низький
+ui/tests/vy_proc_selftest.lpr	20	objfpc	оголошення	код стану/лічильник	LongInt	низький
+ui/tests/vy_region_selftest.lpr	18	objfpc	оголошення	код стану/лічильник	LongInt	низький
+ui/tests/vy_region_selftest.lpr	19	objfpc	оголошення	код стану/лічильник	LongInt	низький
+ui/tests/vy_region_selftest.lpr	160	objfpc	оголошення	індекс циклу	LongInt	низький
+ui/tests/vy_replay_selftest.lpr	19	objfpc	оголошення	код стану/лічильник	LongInt	низький
+ui/tests/vy_replay_selftest.lpr	20	objfpc	оголошення	код стану/лічильник	LongInt	низький
+ui/tests/vy_scene_selftest.lpr	19	objfpc	оголошення	код стану/лічильник	LongInt	низький
+ui/tests/vy_scene_selftest.lpr	20	objfpc	оголошення	код стану/лічильник	LongInt	низький
+ui/tests/vy_seed_selftest.lpr	19	objfpc	оголошення	код стану/лічильник	LongInt	низький
+ui/tests/vy_seed_selftest.lpr	20	objfpc	оголошення	код стану/лічильник	LongInt	низький
+ui/tests/vy_shepherd_selftest.lpr	19	objfpc	оголошення	код стану/лічильник	LongInt	низький
+ui/tests/vy_shepherd_selftest.lpr	20	objfpc	оголошення	код стану/лічильник	LongInt	низький
+ui/tests/vy_star_selftest.lpr	32	objfpc	оголошення	код стану/лічильник	LongInt	низький
+ui/tests/vy_star_selftest.lpr	33	objfpc	оголошення	код стану/лічильник	LongInt	низький
+ui/tests/vy_star_selftest.lpr	612	objfpc	оголошення	індекс циклу	LongInt	низький
+ui/tests/vy_sysinfo_selftest.lpr	18	objfpc	оголошення	код стану/лічильник	LongInt	низький
+ui/tests/vy_sysinfo_selftest.lpr	19	objfpc	оголошення	код стану/лічильник	LongInt	низький
+ui/tests/vy_text_draw_selftest.lpr	19	objfpc	оголошення	код стану/лічильник	LongInt	низький
+ui/tests/vy_text_draw_selftest.lpr	20	objfpc	оголошення	код стану/лічильник	LongInt	низький
+ui/tests/vy_text_emoji_selftest.lpr	14	objfpc	оголошення	код стану/лічильник	LongInt	низький
+ui/tests/vy_text_emoji_selftest.lpr	15	objfpc	оголошення	код стану/лічильник	LongInt	низький
+ui/tests/vy_text_fittext_selftest.lpr	30	objfpc	оголошення	код стану/лічильник	LongInt	низький
+ui/tests/vy_text_fittext_selftest.lpr	31	objfpc	оголошення	код стану/лічильник	LongInt	низький
+ui/tests/vy_text_metrics_selftest.lpr	38	objfpc	оголошення	код стану/лічильник	LongInt	низький
+ui/tests/vy_text_metrics_selftest.lpr	39	objfpc	оголошення	код стану/лічильник	LongInt	низький
+ui/tests/vy_text_utf8_selftest.lpr	19	objfpc	оголошення	код стану/лічильник	LongInt	низький
+ui/tests/vy_text_utf8_selftest.lpr	20	objfpc	оголошення	код стану/лічильник	LongInt	низький
+ui/tests/vy_wm_geom_selftest.lpr	19	objfpc	оголошення	код стану/лічильник	LongInt	низький
+ui/tests/vy_wm_geom_selftest.lpr	20	objfpc	оголошення	код стану/лічильник	LongInt	низький
+ui/tests/vy_wm_selftest.lpr	21	objfpc	оголошення	код стану/лічильник	LongInt	низький
+ui/tests/vy_wm_selftest.lpr	22	objfpc	оголошення	код стану/лічильник	LongInt	низький
+ui/tests/vy_wm_title_selftest.lpr	20	objfpc	оголошення	код стану/лічильник	LongInt	низький
+ui/tests/vy_wm_title_selftest.lpr	21	objfpc	оголошення	код стану/лічильник	LongInt	низький
+ui/tests/wsm_install_steps_selftest.lpr	20	objfpc	оголошення	код стану/лічильник	LongInt	низький
+ui/tests/wsm_install_steps_selftest.lpr	21	objfpc	оголошення	код стану/лічильник	LongInt	низький
+ui/tests/wsm_install_steps_selftest.lpr	124	objfpc	оголошення	індекс циклу	LongInt	низький
