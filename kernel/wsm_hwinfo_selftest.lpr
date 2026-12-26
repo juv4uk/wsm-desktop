@@ -2,7 +2,7 @@
 { Самотест рядків вікна ~Залізо~. Без заліза: факти підставні. }
 program wsm_hwinfo_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF}

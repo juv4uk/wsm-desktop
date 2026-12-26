@@ -15,7 +15,7 @@
   The critical section is deliberately non-reentrant. NMI handlers must not
   call PCI configuration helpers while this lock is held.
 }
-{$mode objfpc}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
 unit wsm_pci_x86_64;
 
 interface

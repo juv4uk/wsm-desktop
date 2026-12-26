@@ -2,7 +2,7 @@
 { Самотест тексту про диск для вікна ~Система~ (K6). Без заліза. }
 program wsm_block_info_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF}

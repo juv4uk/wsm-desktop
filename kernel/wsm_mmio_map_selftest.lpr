@@ -5,7 +5,7 @@
   для ОЗП, ідемпотентність, межі й переповнення. Справжнє відображення в живих таблицях
   ядра доводить лише QEMU-прогін (kernel/qemu-virtio-blk.sh).
 }
-{$mode objfpc}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
 program wsm_mmio_map_selftest;
 uses wsm_mmio_map;
 

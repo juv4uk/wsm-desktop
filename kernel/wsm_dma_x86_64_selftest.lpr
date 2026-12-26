@@ -1,6 +1,6 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { x86 DMA adapter binding checks; never reads CR3 or dereferences physical RAM. }
-{$mode objfpc}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
 program wsm_dma_x86_64_selftest;
 
 uses wsm_dma, wsm_dma_x86_64;
