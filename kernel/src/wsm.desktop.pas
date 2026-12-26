@@ -41,6 +41,7 @@ uses
   wsm.serial,
   wsm.time,
   wsm.kernel_komora,
+  vy_wm_types,
   vy_fm,
   SysUtils,
   vy_os,
