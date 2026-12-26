@@ -581,6 +581,10 @@ jobs:
           set -euo pipefail
           make -C tools/pascal kistochka-selftest
 
+      - name: RTL WideString callback runtime self-test (FPC 3.3.1)
+        if: always()
+        run: make -C tools/pascal wsm-rtlboot-wide-callbacks-selftest
+
       - name: Бенчмарк Кісточки на корпусі ядра (вимір, не перевірка)
         run: make -C tools/pascal kistochka-corpus-bench
 
