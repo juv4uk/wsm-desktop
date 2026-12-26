@@ -709,9 +709,10 @@ begin
   Session.LegacyVersion := '';
 end;
 
-{ Строгий розбір JSON без винятків: у FPC mode немає try, тож
-  коректність перевіряється до GetJSON. Граматика RFC 8259; глибину вже
-  обмежив JsonBoundsOk. }
+{ Строгий розбір JSON без винятків: у FPC mode немає try, тож коректність
+  перевіряється до GetJSON. Граматика RFC 8259. Окрім синтаксису, ловить те,
+  на чому GetJSON кидає виняток: дублі ключів (у тім числі після \u),
+  самотню високу половину сурогатної пари й наддовге число. }
 function JsonWellFormed(const S: string): Boolean;
 var
   P, N: LongInt;
@@ -722,11 +723,59 @@ var
       Inc(P);
   end;
 
-  function ParseString: Boolean;
+  function HexVal(C: Char): LongInt;
+  begin
+    case C of
+      '0'..'9': Result := Ord(C) - Ord('0');
+      'a'..'f': Result := Ord(C) - Ord('a') + 10;
+      'A'..'F': Result := Ord(C) - Ord('A') + 10;
+    else
+      Result := -1;
+    end;
+  end;
+
+  function ReadHex4(out Code: LongInt): Boolean;
   var
-    K: LongInt;
+    K, D: LongInt;
   begin
     Result := False;
+    Code := 0;
+    if P + 3 > N then
+      Exit;
+    for K := 0 to 3 do
+    begin
+      D := HexVal(S[P + K]);
+      if D < 0 then
+        Exit;
+      Code := Code * 16 + D;
+    end;
+    Inc(P, 4);
+    Result := True;
+  end;
+
+  procedure AppendCodePoint(var Text: string; Code: LongInt);
+  begin
+    if Code < $80 then
+      Text := Text + Chr(Code)
+    else if Code < $800 then
+      Text := Text + Chr($C0 or (Code shr 6)) + Chr($80 or (Code and $3F))
+    else if Code < $10000 then
+      Text := Text + Chr($E0 or (Code shr 12)) +
+        Chr($80 or ((Code shr 6) and $3F)) + Chr($80 or (Code and $3F))
+    else
+      Text := Text + Chr($F0 or (Code shr 18)) +
+        Chr($80 or ((Code shr 12) and $3F)) +
+        Chr($80 or ((Code shr 6) and $3F)) + Chr($80 or (Code and $3F));
+  end;
+
+  { Читає рядок у лапках у Text уже розкодованим: ключі порівнюються за
+    значенням, як їх порівнює GetJSON. }
+  function ParseString(out Text: string): Boolean;
+  var
+    Code, Low: LongInt;
+  begin
+    Result := False;
+    Text := '';
     if (P > N) or (S[P] <> '"') then
       Exit;
     Inc(P);
@@ -743,16 +792,36 @@ var
         if P > N then
           Exit;
         case S[P] of
-          '"', '\', '/', 'b', 'f', 'n', 'r', 't':
-            Inc(P);
+          '"': begin Text := Text + '"'; Inc(P); end;
+          '\': begin Text := Text + '\'; Inc(P); end;
+          '/': begin Text := Text + '/'; Inc(P); end;
+          'b': begin Text := Text + #8; Inc(P); end;
+          'f': begin Text := Text + #12; Inc(P); end;
+          'n': begin Text := Text + #10; Inc(P); end;
+          'r': begin Text := Text + #13; Inc(P); end;
+          't': begin Text := Text + #9; Inc(P); end;
           'u':
             begin
-              if P + 4 > N then
+              Inc(P);
+              if not ReadHex4(Code) then
                 Exit;
-              for K := P + 1 to P + 4 do
-                if not (S[K] in ['0'..'9', 'a'..'f', 'A'..'F']) then
+              if (Code >= $D800) and (Code <= $DBFF) then
+              begin
+                { Висока половина сурогата без пари валить GetJSON. }
+                if (P > N) or (S[P] <> '\') then
                   Exit;
-              Inc(P, 5);
+                Inc(P);
+                if (P > N) or (S[P] <> 'u') then
+                  Exit;
+                Inc(P);
+                if not ReadHex4(Low) then
+                  Exit;
+                if (Low < $DC00) or (Low > $DFFF) then
+                  Exit;
+                AppendCodePoint(Text, $10000 + ((Code - $D800) shl 10) + (Low - $DC00));
+              end
+              else
+                AppendCodePoint(Text, Code);
             end;
         else
           Exit;
@@ -761,13 +830,19 @@ var
       else if S[P] < ' ' then
         Exit
       else
+      begin
+        Text := Text + S[P];
         Inc(P);
+      end;
     end;
   end;
 
   function ParseNumber: Boolean;
+  var
+    Start: LongInt;
   begin
     Result := False;
+    Start := P;
     if (P <= N) and (S[P] = '-') then
       Inc(P);
     if P > N then
@@ -800,10 +875,16 @@ var
       while (P <= N) and (S[P] in ['0'..'9']) do
         Inc(P);
     end;
-    Result := True;
+    { GetJSON кидає "Number is not an integer or real number", коли токен
+      довший за ~260 символів; беремо 250 із запасом. }
+    Result := (P - Start) <= 250;
   end;
 
   function ParseValue: Boolean;
+  var
+    Key, Dummy: string;
+    Keys: array of string;
+    KeyCount, K: LongInt;
   begin
     Result := False;
     SkipWs;
@@ -814,6 +895,8 @@ var
         begin
           Inc(P);
           SkipWs;
+          KeyCount := 0;
+          Keys := nil;
           if (P <= N) and (S[P] = '}') then
           begin
             Inc(P);
@@ -822,8 +905,15 @@ var
           while True do
           begin
             SkipWs;
-            if not ParseString() then
+            if not ParseString(Key) then
               Exit;
+            { GetJSON кидає на дублі ключа, тож і ми відхиляємо. }
+            for K := 0 to KeyCount - 1 do
+              if Keys[K] = Key then
+                Exit;
+            SetLength(Keys, KeyCount + 1);
+            Keys[KeyCount] := Key;
+            Inc(KeyCount);
             SkipWs;
             if (P > N) or (S[P] <> ':') then
               Exit;
@@ -872,7 +962,7 @@ var
           end;
         end;
       '"':
-        Result := ParseString();
+        Result := ParseString(Dummy);
       't':
         begin
           Result := Copy(S, P, 4) = 'true';
@@ -899,7 +989,7 @@ var
 begin
   P := 1;
   N := Length(S);
-  Result := ParseValue;
+  Result := ParseValue();
   if Result then
   begin
     SkipWs;
