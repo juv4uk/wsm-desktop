@@ -3,7 +3,7 @@
 
 program kistochka_ast_selftest;
 
-{$mode objfpc}{$H-}{$J-}{$asmmode intel}{$CODEPAGE UTF8}
+{$mode fpc}{$H-}{$J-}{$modeswitch result}{$asmmode intel}{$CODEPAGE UTF8}
 
 { SysUtils тут не потрібен: єдине, що з нього брали - GetTickCount64.
   Замість нього - молодші 32 біти TSC через rdtsc. Різниця за модулем
