@@ -712,7 +712,7 @@ ui/tests/vy_boot_report_selftest.lpr	lpr	program	objfpc	ui/tests
 ui/tests/vy_card_selftest.lpr	lpr	program	objfpc	ui/tests
 ui/tests/vy_cells_selftest.lpr	lpr	program	objfpc	ui/tests
 ui/tests/vy_clock_selftest.lpr	lpr	program	objfpc	ui/tests
-ui/tests/vy_cmd_model_selftest.lpr	lpr	program	objfpc	ui/tests
+ui/tests/vy_cmd_model_selftest.lpr	lpr	program	fpc	ui/tests
 ui/tests/vy_cmd_selftest.lpr	lpr	program	objfpc	ui/tests
 ui/tests/vy_core_selftest.lpr	lpr	program	objfpc	ui/tests
 ui/tests/vy_ctrl_selftest.lpr	lpr	program	objfpc	ui/tests

@@ -9,7 +9,7 @@
   клавішею і є в моделі дій; наявні еталони без змін. }
 program vy_cmd_model_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}
 
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF}
@@ -42,15 +42,12 @@ begin
   Result := True;
   Assign(F, Name);
   Reset(F);
-  try
-    while not Eof(F) do
-    begin
-      ReadLn(F, Line);
-      Text2 := Text2 + Line + #10;
-    end;
-  finally
-    Close(F);
+  while not Eof(F) do
+  begin
+    ReadLn(F, Line);
+    Text2 := Text2 + Line + #10;
   end;
+  Close(F);
 end;
 
 var
