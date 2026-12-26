@@ -129,14 +129,14 @@ begin
   Result := (QWord(Hi) shl 32) or Lo;
 end;
 
-function Bit(V: LongWord; N: Integer): Boolean;
+function Bit(V: LongWord; N: LongInt): Boolean;
 begin
   Result := ((V shr N) and 1) <> 0;
 end;
 
 procedure PutVendor(var Info: TWsmCpuInfo; const L0: TWsmCpuidRegs);
 var
-  K: Integer;
+  K: LongInt;
 begin
   for K := 0 to 3 do
   begin
@@ -152,7 +152,7 @@ var
   F: TWsmCpuFeatures;
   AvxOk, Avx512Ok, HasL7, HasE1, HasE7: Boolean;
   BaseFam, ExtFam, BaseMod, ExtMod: LongWord;
-  K: Integer;
+  K: LongInt;
 begin
   for K := 0 to 11 do
     Info.Vendor[K] := #0;
