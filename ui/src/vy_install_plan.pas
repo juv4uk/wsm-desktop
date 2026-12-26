@@ -14,7 +14,7 @@
   Порядок відмов той самий, що в wsm_partition.pas: спершу найнебезпечніше. }
 unit vy_install_plan;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 
 interface
 
