@@ -7,7 +7,7 @@
 }
 unit vy_net;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -57,30 +57,29 @@ begin
     Addrs[I] := '';
   Result := 0;
   Last := '';
+  { Без try..finally: у FPC mode винятків немає (#3413), тож список
+    звільняється просто в кінці. }
   L := TStringList.Create;
-  try
-    L.Text := Text;
-    for I := 0 to L.Count - 1 do
+  L.Text := Text;
+  for I := 0 to L.Count - 1 do
+  begin
+    S := Trim(L[I]);
+    if Copy(S, 1, 4) = '|-- ' then
+      Last := Trim(Copy(S, 5, Length(S)))
+    else if (Pos('/32 host LOCAL', S) > 0) and (Last <> '') then
     begin
-      S := Trim(L[I]);
-      if Copy(S, 1, 4) = '|-- ' then
-        Last := Trim(Copy(S, 5, Length(S)))
-      else if (Pos('/32 host LOCAL', S) > 0) and (Last <> '') then
+      Dup := False;
+      for J := 0 to Result - 1 do
+        if Addrs[J] = Last then
+          Dup := True;
+      if (not Dup) and (Copy(Last, 1, 4) <> '127.') and (Result <= High(Addrs)) then
       begin
-        Dup := False;
-        for J := 0 to Result - 1 do
-          if Addrs[J] = Last then
-            Dup := True;
-        if (not Dup) and (Copy(Last, 1, 4) <> '127.') and (Result <= High(Addrs)) then
-        begin
-          Addrs[Result] := Last;
-          Inc(Result);
-        end;
+        Addrs[Result] := Last;
+        Inc(Result);
       end;
     end;
-  finally
-    L.Free;
   end;
+  L.Free;
 end;
 
 function NetStateName(const State: string): string;
@@ -120,24 +119,33 @@ begin
   Result := Trim(Result);
 end;
 
+{ Цілий файл як текст. Читання класичне, з IOResult: у FPC mode try..except
+  немає (#3413), а невідкритий файл і далі дає порожній рядок, як раніше.
+  Кожен рядок завершується LineEnding - так само, як TStringList.Text. }
 function ReadWhole(const Path: string): string;
 var
-  L: TStringList;
+  F: TextFile;
+  Line: string;
 begin
   Result := '';
   if not FileExists(Path) then
     Exit;
-  L := TStringList.Create;
-  try
-    try
-      L.LoadFromFile(Path);
-      Result := L.Text;
-    except
-      Result := '';
-    end;
-  finally
-    L.Free;
+  Assign(F, Path);
+  {$I-}
+  Reset(F);
+  {$I+}
+  if IOResult <> 0 then
+    Exit;
+  while not Eof(F) do
+  begin
+    {$I-}
+    ReadLn(F, Line);
+    {$I+}
+    if IOResult <> 0 then
+      Break;
+    Result := Result + Line + LineEnding;
   end;
+  Close(F);
 end;
 
 procedure NetRead(out Info: TNetInfo; const SysDir, FibFile: string);

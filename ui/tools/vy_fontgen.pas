@@ -51,7 +51,7 @@ begin
   S := '{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }'#10 +
     '{ ЗГЕНЕРОВАНО з ui/fonts/vyshneva.txt командою ui/tools/gen_font. Не правити вручну. }'#10 +
     'unit vy_fontdata;'#10#10 +
-    '{$mode objfpc}{$H+}{$CODEPAGE UTF8}'#10#10 +
+    '{$mode fpc}{$H+}{$CODEPAGE UTF8}'#10#10 +
     'interface'#10#10 +
     'const'#10 +
     '  FontCellH = ' + IntToStr(FontCell) + ';   { рядків у комірці; великі літери займають 0..6 }'#10 +
