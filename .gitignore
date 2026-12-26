@@ -18,6 +18,8 @@ __pycache__/
 /ui/src/*.o
 /ui/src/*.ppu
 /ui/src/*.exe
+# Збирається з ui/src/vy_install_selftest.lpr, у git не місце
+/ui/src/vy_install_selftest
 
 # Створюється кроком "Resolve the exact locked Guix profile" у fpc-trunk-build.yml.
 # Без цього рядка крок "Record exact WSM, Guix and FPC source inputs" падає на

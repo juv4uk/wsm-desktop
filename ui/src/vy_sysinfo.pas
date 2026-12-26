@@ -226,20 +226,24 @@ begin
   { Без try..except: TOsFile не кидає, а повертає код. У ядрі винятків
     немає, і покладатись на них тут означало б зробити модуль
     непридатним саме там, де він потрібен. }
-  
   OsFileInit(F);
   R := OsFileOpen(F, Path);
   if R <> osOk then
     Exit('не вдалося відкрити ' + OsExtractFileName(Path) + ': ' + OsResultText(R));
   N := F.Size;
   if (N <= 0) or (N > SyMaxText) then
+  begin
+    OsFileClose(F);
     Exit('файл ' + OsExtractFileName(Path) + ' порожній або завеликий');
+  end;
   R := OsFileReadAll(F, Text);
   if R <> osOk then
   begin
     Text := '';
+    OsFileClose(F);
     Exit('не вдалося прочитати ' + OsExtractFileName(Path) + ': ' + OsResultText(R));
   end;
+  OsFileClose(F);
 end;
 
 {$IFDEF UNIX}

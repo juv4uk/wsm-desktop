@@ -514,7 +514,7 @@ var
     end;
   end;
 
-  { Тіло переліку: Exit з нього лише вертає False, а впорядкування
+  { Тіло переліку: Exit вертає False (а Exit(True) — успіх), а впорядкування
     Entries робить FatList після нього — так у FPC mode без try/finally. }
   function Collect: Boolean;
   begin
