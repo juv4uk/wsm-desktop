@@ -48,7 +48,7 @@ end;
 
 function JsonEscape(const S: string): string;
 var
-  I: Integer;
+  I: LongInt;
   Ch: Char;
 begin
   Result := '';
@@ -74,7 +74,7 @@ end;
 
 function RvaToOffset(Rva: LongWord): Int64;
 var
-  I: Integer;
+  I: LongInt;
   Delta, Span: LongWord;
 begin
   for I := 0 to High(Sections) do
@@ -126,7 +126,7 @@ var
   ExpRva, ExpSize, EatRva, NamesRva, OrdsRva: LongWord;
   Base, NumRva, NumFuncs, NumNames, Idx: LongWord;
   NamesByIndex: array of string;
-  I: Integer;
+  I: LongInt;
   Rva: LongWord;
   Ordinal: QWord;
   Forwarder: string;
@@ -175,7 +175,7 @@ begin
 
   SetLength(Sections, NumSections);
   SecOff := OptOff + SizeOpt;
-  for I := 0 to Integer(NumSections) - 1 do
+  for I := 0 to LongInt(NumSections) - 1 do
   begin
     Off := SecOff + Int64(I) * 40;
     if Off + 40 > Image.Size then Fail('section table truncated');
@@ -210,7 +210,7 @@ begin
     EatOff := RvaToOffset(EatRva);
     if EatOff + Int64(NumFuncs) * 4 > Image.Size then Fail('export address table truncated');
     SetLength(NamesByIndex, NumFuncs);
-    for I := 0 to Integer(NumFuncs) - 1 do NamesByIndex[I] := '';
+    for I := 0 to LongInt(NumFuncs) - 1 do NamesByIndex[I] := '';
 
     if NumNames > 0 then
     begin
@@ -219,7 +219,7 @@ begin
       if (NamesOff + Int64(NumNames) * 4 > Image.Size) or
          (OrdsOff + Int64(NumNames) * 2 > Image.Size) then
         Fail('export name tables truncated');
-      for I := 0 to Integer(NumNames) - 1 do
+      for I := 0 to LongInt(NumNames) - 1 do
       begin
         NameOff := RvaToOffset(U32(NamesOff + Int64(I) * 4));
         Name := ReadCString(NameOff);
@@ -234,7 +234,7 @@ begin
           ',"bits":' + IntToStr(Bits) +
           ',"export_count":' + IntToStr(NumFuncs) + ',"exports":[';
   First := True;
-  for I := 0 to Integer(NumFuncs) - 1 do
+  for I := 0 to LongInt(NumFuncs) - 1 do
   begin
     Rva := U32(EatOff + Int64(I) * 4);
     Forwarder := '';
