@@ -68,7 +68,7 @@ function SignGuixNarInfo(
   розбирач libgcrypt: надрукований ним текст не завжди має вигляд #hex# (друковані
   байти він пише словом або рядком у лапках). Коротше за 32 байти значення
   доповнюється нулями зліва; менше за MinBytes відхиляється. }
-function GcryptFieldHex(const SexpText, Name: RawByteString; MinBytes: Integer;
+function GcryptFieldHex(const SexpText, Name: RawByteString; MinBytes: LongInt;
   out Hex: RawByteString): Boolean;
 
 implementation
@@ -96,7 +96,7 @@ type
   TGcrySexpNthData = function(List: Pointer; Number: LongInt;
     DataLength: PSizeUInt): PByte; cdecl;
 
-function CountOccurrences(const Text, Needle: RawByteString): Integer;
+function CountOccurrences(const Text, Needle: RawByteString): LongInt;
 var
   I, LastStart: SizeInt;
 begin
@@ -155,7 +155,7 @@ var
   I, OutAt, V0, V1, V2, V3: SizeInt;
   C0, C1, C2, C3: AnsiChar;
 
-  function ValueOf(C: AnsiChar): Integer;
+  function ValueOf(C: AnsiChar): LongInt;
   begin
     case C of
       'A'..'Z': Result := Ord(C) - Ord('A');
@@ -230,7 +230,7 @@ function HasRequiredSignedFields(const SignedBody: RawByteString;
 var
   StartAt, LineEnd, Colon: SizeInt;
   Line, Key, Value: RawByteString;
-  StorePathCount, NarHashCount, ReferencesCount: Integer;
+  StorePathCount, NarHashCount, ReferencesCount: LongInt;
 begin
   Result := False;
   ErrorText := '';
@@ -509,26 +509,18 @@ begin
   ErrorText := '';
   if not TrustedPathIsSafe(Path, False, ErrorText) then
     Exit;
-  try
-    F := TFileStream.Create(Path, fmOpenRead or fmShareDenyWrite);
-    try
-      if (F.Size <= 0) or (F.Size > 65536) then
-      begin
-        ErrorText := 'розмір public key має бути в межах 1..65536 байтів';
-        Exit;
-      end;
-      SetLength(Text, F.Size);
-      F.ReadBuffer(Text[1], Length(Text));
-    finally
-      F.Free;
-    end;
-  except
-    on E: Exception do
-    begin
-      ErrorText := 'не вдалося прочитати public key: ' + E.Message;
-      Exit;
-    end;
+  { У FPC mode немає try..except..finally (#3417): потік звільняється на
+    кожному шляху явно, а безпечність шляху вже перевірено вище. }
+  F := TFileStream.Create(Path, fmOpenRead or fmShareDenyWrite);
+  if (F.Size <= 0) or (F.Size > 65536) then
+  begin
+    ErrorText := 'розмір public key має бути в межах 1..65536 байтів';
+    F.Free;
+    Exit;
   end;
+  SetLength(Text, F.Size);
+  F.ReadBuffer(Text[1], Length(Text));
+  F.Free;
   Result := True;
 end;
 
@@ -666,36 +658,36 @@ begin
   Result := True;
 end;
 
-function FieldHex(Root: Pointer; const Name: RawByteString; MinBytes: Integer;
+function FieldHex(Root: Pointer; const Name: RawByteString; MinBytes: LongInt;
   FindTokenFn: TGcrySexpFindToken; NthDataFn: TGcrySexpNthData;
   ReleaseFn: TGcrySexpRelease; out Hex: RawByteString): Boolean;
 var
   Field: Pointer;
   Data: PByte;
   Len: SizeUInt;
-  I: Integer;
+  I: LongInt;
 begin
   Hex := '';
   Result := False;
   Field := FindTokenFn(Root, PChar(Name), Length(Name));
   if Field = nil then
     Exit;
-  try
-    Len := 0;
-    Data := NthDataFn(Field, 1, @Len);
-    if (Data = nil) or (Len < SizeUInt(MinBytes)) or (Len > 32) then
-      Exit;
-    for I := 0 to Integer(Len) - 1 do
+  { У FPC mode немає try..finally (#3417): поле звільняється після розбору
+    на кожному шляху. }
+  Len := 0;
+  Data := NthDataFn(Field, 1, @Len);
+  if (Data <> nil) and (Len >= SizeUInt(MinBytes)) and (Len <= 32) then
+  begin
+    for I := 0 to LongInt(Len) - 1 do
       Hex := Hex + RawByteString(IntToHex(Data[I], 2));
     while Length(Hex) < 64 do
       Hex := '0' + Hex;
     Result := True;
-  finally
-    ReleaseFn(Field);
   end;
+  ReleaseFn(Field);
 end;
 
-function GcryptFieldHex(const SexpText, Name: RawByteString; MinBytes: Integer;
+function GcryptFieldHex(const SexpText, Name: RawByteString; MinBytes: LongInt;
   out Hex: RawByteString): Boolean;
 var
   Lib: TLibHandle;
@@ -715,16 +707,13 @@ begin
   if not OpenGcryptSigner(Lib, CheckVersionFn, SexpNewFn, PkVerifyFn,
     SexpReleaseFn, PkSignFn, PkGenkeyFn, FindTokenFn, NthDataFn, ErrorText) then
     Exit;
-  try
-    if NewSexp(SexpText, SexpNewFn, Sexp) then
-    begin
-      Result := FieldHex(Sexp, Name, MinBytes, FindTokenFn, NthDataFn,
-        SexpReleaseFn, Hex);
-      SexpReleaseFn(Sexp);
-    end;
-  finally
-    UnloadLibrary(Lib);
+  if NewSexp(SexpText, SexpNewFn, Sexp) then
+  begin
+    Result := FieldHex(Sexp, Name, MinBytes, FindTokenFn, NthDataFn,
+      SexpReleaseFn, Hex);
+    SexpReleaseFn(Sexp);
   end;
+  UnloadLibrary(Lib);
 end;
 
 { Той самий вигляд, що в libgcrypt і Guix, але байти завжди #hex#. }
@@ -744,21 +733,14 @@ var
   FD, CountRead: LongInt;
   St: Stat;
   Offset: SizeInt;
-{$ENDIF}
-begin
-  Result := False;
-  KeyText := '';
-  ErrorText := '';
-{$IFDEF UNIX}
-  { Open first, then inspect the same descriptor: lstat(path)+open(path) would
-    permit a symlink replacement between the check and the read. }
-  FD := fpOpen(PChar(Path), O_RDONLY or O_NOFOLLOW or O_NONBLOCK);
-  if FD < 0 then
+  Ok: Boolean;
+
+  { Тіло винесено в Body: доти воно лежало в try..finally, який прибирав
+    ресурси на кожному виході. У FPC mode винятків немає (#3417), тож
+    те саме робить прибирання після виклику. }
+  function Body: Boolean;
   begin
-    ErrorText := 'не вдалося безпечно відкрити приватний ключ без symlink';
-    Exit;
-  end;
-  try
+    Result := False;
     if fpFStat(FD, St) <> 0 then
     begin
       ErrorText := 'не вдалося перевірити відкритий приватний ключ';
@@ -797,14 +779,30 @@ begin
       end;
       Inc(Offset, CountRead);
     end;
-  finally
-    fpClose(FD);
+    Result := True;
   end;
+{$ENDIF}
+
+begin
+  Result := False;
+  KeyText := '';
+  ErrorText := '';
+{$IFDEF UNIX}
+  { Open first, then inspect the same descriptor: lstat(path)+open(path) would
+    permit a symlink replacement between the check and the read. }
+  FD := fpOpen(PChar(Path), O_RDONLY or O_NOFOLLOW or O_NONBLOCK);
+  if FD < 0 then
+  begin
+    ErrorText := 'не вдалося безпечно відкрити приватний ключ без symlink';
+    Exit;
+  end;
+  Ok := Body;
+  fpClose(FD);
 {$ELSE}
   ErrorText := 'читання приватного signing key підтримується лише на POSIX';
   Exit;
 {$ENDIF}
-  Result := True;
+  Result := Ok;
 end;
 
 function ValidatePrivateKey(const KeyText: RawByteString;
@@ -843,6 +841,7 @@ var
   Offset: SizeInt;
   ParentPath: string;
   ParentSt: Stat;
+  Fail: string;
 {$ENDIF}
 begin
   Result := False;
@@ -864,29 +863,33 @@ begin
       string(Path);
     Exit;
   end;
-  try
-    Offset := 0;
-    while Offset < Length(Data) do
-    begin
-      Written := fpWrite(FD, @Data[Offset + 1], Length(Data) - Offset);
-      if Written <= 0 then
-        raise Exception.Create('помилка запису ключового файла');
+  { У FPC mode немає try..except і raise (#3417): відмова накопичується в
+    Fail, як раніше приходила винятком, і так само лишає ErrorText. }
+  Fail := '';
+  Offset := 0;
+  while (Fail = '') and (Offset < Length(Data)) do
+  begin
+    Written := fpWrite(FD, @Data[Offset + 1], Length(Data) - Offset);
+    if Written <= 0 then
+      Fail := 'помилка запису ключового файла'
+    else
       Inc(Offset, Written);
-    end;
-    if Fsync(FD) <> 0 then
-      raise Exception.Create('не вдалося синхронізувати ключовий файл');
-    if fpClose(FD) <> 0 then
-      raise Exception.Create('не вдалося закрити ключовий файл');
+  end;
+  if (Fail = '') and (Fsync(FD) <> 0) then
+    Fail := 'не вдалося синхронізувати ключовий файл';
+  if (Fail = '') and (fpClose(FD) <> 0) then
+    Fail := 'не вдалося закрити ключовий файл';
+  if Fail = '' then
+  begin
     FD := -1;
     { Path-based chmod is safe because the parent directory was lstat-checked
       and is not writable by group/others; O_EXCL created the final node. }
     if fpChmod(PChar(Path), FinalMode) <> 0 then
-      raise Exception.Create('не вдалося встановити безпечні права ключового файла');
-    Result := True;
-  except
-    on E: Exception do
-      ErrorText := E.Message;
+      Fail := 'не вдалося встановити безпечні права ключового файла'
+    else
+      Result := True;
   end;
+  ErrorText := Fail;
   if FD >= 0 then
     fpClose(FD);
   if not Result then
@@ -896,7 +899,7 @@ begin
 {$ENDIF}
 end;
 
-function CountFieldLines(const Text, FieldName: RawByteString): Integer;
+function CountFieldLines(const Text, FieldName: RawByteString): LongInt;
 var
   StartAt, LineEnd: SizeInt;
   Line: RawByteString;
@@ -1033,13 +1036,12 @@ function VerifyWithTrustedKey(const SignatureSexp, DataSexp,
   out ErrorText: string): Boolean;
 var
   Sig, Data, Key: Pointer;
-begin
-  Result := False;
-  ErrorText := '';
-  Sig := nil;
-  Data := nil;
-  Key := nil;
-  try
+  { Тіло винесено в Body: доти воно лежало в try..finally, який прибирав
+    ресурси на кожному виході. У FPC mode винятків немає (#3417), тож
+    те саме робить прибирання після виклику. }
+  function Body: Boolean;
+  begin
+    Result := False;
     if not NewSexp(SignatureSexp, SexpNewFn, Sig) then
     begin
       ErrorText := 'libgcrypt відхилив Signature S-expression';
@@ -1061,14 +1063,21 @@ begin
       Exit;
     end;
     Result := True;
-  finally
-    if Sig <> nil then
-      SexpReleaseFn(Sig);
-    if Data <> nil then
-      SexpReleaseFn(Data);
-    if Key <> nil then
-      SexpReleaseFn(Key);
   end;
+
+begin
+  Result := False;
+  ErrorText := '';
+  Sig := nil;
+  Data := nil;
+  Key := nil;
+  Result := Body;
+  if Sig <> nil then
+    SexpReleaseFn(Sig);
+  if Data <> nil then
+    SexpReleaseFn(Data);
+  if Key <> nil then
+    SexpReleaseFn(Key);
 end;
 
 function VerifyGuixNarInfoSignatureWithFingerprint(
@@ -1081,13 +1090,65 @@ var
   KeyText, TrustedQ, DataSexp: RawByteString;
   SearchMask, KeyPath: string;
   SR: TSearchRec;
-  FindCode: Integer;
+  FindCode: LongInt;
   Lib: TLibHandle;
   CheckVersionFn: TGcryCheckVersion;
   SexpNewFn: TGcrySexpNew;
   PkVerifyFn: TGcryPkVerify;
   SexpReleaseFn: TGcrySexpRelease;
   KeyError, VerifyError: string;
+  Found: LongInt;
+
+  { Пошук винесено в Search: доти він лежав у двох вкладених try..finally, які
+    закривали пошук і вивантажували libgcrypt на кожному виході. У FPC mode
+    винятків немає (#3417), тож те саме робить прибирання після виклику.
+    Повертає: 0 — ключ не знайдено, 1 — підпис підтверджено, 2 — відмова. }
+  function Search: LongInt;
+  begin
+    Result := 0;
+    repeat
+      if (SR.Attr and faDirectory) = 0 then
+      begin
+        KeyPath := IncludeTrailingPathDelimiter(string(TrustedKeysDir)) + SR.Name;
+        if not ReadSmallTextFile(KeyPath, KeyText, KeyError) then
+        begin
+          ErrorText := KeyError;
+          Result := 2;
+          Exit;
+        end;
+        if not ValidateTrustedPublicKey(KeyText, TrustedQ, KeyError) then
+        begin
+          ErrorText := KeyPath + ': ' + KeyError;
+          Result := 2;
+          Exit;
+        end;
+
+        { The key embedded in the untrusted signature is only a selector.
+          Trust comes exclusively from a public key already in TrustedKeysDir. }
+        if UpperCase(TrustedQ) = UpperCase(EmbeddedQ) then
+          if VerifyWithTrustedKey(SignatureSexp, DataSexp, KeyText,
+            SexpNewFn, PkVerifyFn, SexpReleaseFn, VerifyError) then
+          begin
+            { Fingerprint these exact bytes: KeyText is the same in-memory
+              public key that was validated and passed to libgcrypt. }
+            SignerKeySha256 := LowerCase(Sha256String(KeyText));
+            if Length(SignerKeySha256) <> 64 then
+            begin
+              SignerKeySha256 := '';
+              ErrorText := 'не вдалося обчислити SHA-256 перевіреного public key';
+              Result := 2;
+              Exit;
+            end;
+            SignerKeyName := ChangeFileExt(SR.Name, '');
+            ErrorText := '';
+            Result := 1;
+            Exit;
+          end;
+      end;
+      FindCode := FindNext(SR);
+    until FindCode <> 0;
+  end;
+
 begin
   Result := False;
   SignerKeyName := '';
@@ -1129,58 +1190,24 @@ begin
   if not OpenGcrypt(Lib, CheckVersionFn, SexpNewFn, PkVerifyFn,
                     SexpReleaseFn, ErrorText) then
     Exit;
-  try
-    SearchMask := IncludeTrailingPathDelimiter(string(TrustedKeysDir)) + '*.pub';
-    FindCode := FindFirst(SearchMask, faAnyFile, SR);
-    if FindCode <> 0 then
-    begin
-      ErrorText := 'у каталозі довіри немає public key (*.pub)';
-      Exit;
-    end;
-    try
-      repeat
-        if (SR.Attr and faDirectory) = 0 then
-        begin
-          KeyPath := IncludeTrailingPathDelimiter(string(TrustedKeysDir)) + SR.Name;
-          if not ReadSmallTextFile(KeyPath, KeyText, KeyError) then
-          begin
-            ErrorText := KeyError;
-            Exit;
-          end;
-          if not ValidateTrustedPublicKey(KeyText, TrustedQ, KeyError) then
-          begin
-            ErrorText := KeyPath + ': ' + KeyError;
-            Exit;
-          end;
-
-          { The key embedded in the untrusted signature is only a selector.
-            Trust comes exclusively from a public key already in TrustedKeysDir. }
-          if UpperCase(TrustedQ) = UpperCase(EmbeddedQ) then
-            if VerifyWithTrustedKey(SignatureSexp, DataSexp, KeyText,
-              SexpNewFn, PkVerifyFn, SexpReleaseFn, VerifyError) then
-            begin
-              { Fingerprint these exact bytes: KeyText is the same in-memory
-                public key that was validated and passed to libgcrypt. }
-              SignerKeySha256 := LowerCase(Sha256String(KeyText));
-              if Length(SignerKeySha256) <> 64 then
-              begin
-                SignerKeySha256 := '';
-                ErrorText := 'не вдалося обчислити SHA-256 перевіреного public key';
-                Exit;
-              end;
-              SignerKeyName := ChangeFileExt(SR.Name, '');
-              ErrorText := '';
-              Exit(True);
-            end;
-        end;
-        FindCode := FindNext(SR);
-      until FindCode <> 0;
-    finally
-      FindClose(SR);
-    end;
-  finally
+  SearchMask := IncludeTrailingPathDelimiter(string(TrustedKeysDir)) + '*.pub';
+  FindCode := FindFirst(SearchMask, faAnyFile, SR);
+  if FindCode <> 0 then
+  begin
+    ErrorText := 'у каталозі довіри немає public key (*.pub)';
     UnloadLibrary(Lib);
+    Exit;
   end;
+  Found := Search;
+  FindClose(SR);
+  UnloadLibrary(Lib);
+  if Found = 1 then
+  begin
+    Result := True;
+    Exit;
+  end;
+  if Found = 2 then
+    Exit;
 
   ErrorText := 'підпис не підтверджено жодним ключем із каталогу довіри';
 end;
@@ -1214,43 +1241,12 @@ var
   Params, PrivateSexp, PublicSexp, KeyData: Pointer;
   ParamsText, PrivateText, PublicText, KeyQ, QHex, DHex: RawByteString;
   PathError: string;
-begin
-  Result := False;
-  ErrorText := '';
-  Lib := 0;
-  Params := nil;
-  PrivateSexp := nil;
-  PublicSexp := nil;
-  KeyData := nil;
-
-  if (Trim(string(PrivateKeyPath)) = '') or
-     (Trim(string(PublicKeyPath)) = '') then
+  { Тіло винесено в Body: доти воно лежало в try..finally, який прибирав
+    ресурси на кожному виході. У FPC mode винятків немає (#3417), тож
+    те саме робить прибирання після виклику. }
+  function Body: Boolean;
   begin
-    ErrorText := 'шляхи приватного й публічного ключів обов''язкові';
-    Exit;
-  end;
-  if ExpandFileName(string(PrivateKeyPath)) =
-     ExpandFileName(string(PublicKeyPath)) then
-  begin
-    ErrorText := 'приватний і публічний ключі мають бути різними файлами';
-    Exit;
-  end;
-  if FileExists(string(PrivateKeyPath)) or FileExists(string(PublicKeyPath)) then
-  begin
-    ErrorText := 'ключ уже існує; генератор ніколи не перезаписує ключі';
-    Exit;
-  end;
-  if not DirectoryExists(ExtractFileDir(ExpandFileName(string(PrivateKeyPath)))) or
-     not DirectoryExists(ExtractFileDir(ExpandFileName(string(PublicKeyPath)))) then
-  begin
-    ErrorText := 'каталоги для ключів мають існувати заздалегідь';
-    Exit;
-  end;
-
-  if not OpenGcryptSigner(Lib, CheckVersionFn, SexpNewFn, PkVerifyFn,
-    SexpReleaseFn, PkSignFn, PkGenkeyFn, FindTokenFn, NthDataFn, ErrorText) then
-    Exit;
-  try
+    Result := False;
     ParamsText := '(genkey (ecc (curve Ed25519)))';
     if not NewSexp(ParamsText, SexpNewFn, Params) then
     begin
@@ -1299,18 +1295,55 @@ begin
       Exit;
     end;
     Result := True;
-  finally
-    if Params <> nil then
-      SexpReleaseFn(Params);
-    if PrivateSexp <> nil then
-      SexpReleaseFn(PrivateSexp);
-    if PublicSexp <> nil then
-      SexpReleaseFn(PublicSexp);
-    if KeyData <> nil then
-      SexpReleaseFn(KeyData);
-    if Lib <> 0 then
-      UnloadLibrary(Lib);
   end;
+
+begin
+  Result := False;
+  ErrorText := '';
+  Lib := 0;
+  Params := nil;
+  PrivateSexp := nil;
+  PublicSexp := nil;
+  KeyData := nil;
+
+  if (Trim(string(PrivateKeyPath)) = '') or
+     (Trim(string(PublicKeyPath)) = '') then
+  begin
+    ErrorText := 'шляхи приватного й публічного ключів обов''язкові';
+    Exit;
+  end;
+  if ExpandFileName(string(PrivateKeyPath)) =
+     ExpandFileName(string(PublicKeyPath)) then
+  begin
+    ErrorText := 'приватний і публічний ключі мають бути різними файлами';
+    Exit;
+  end;
+  if FileExists(string(PrivateKeyPath)) or FileExists(string(PublicKeyPath)) then
+  begin
+    ErrorText := 'ключ уже існує; генератор ніколи не перезаписує ключі';
+    Exit;
+  end;
+  if not DirectoryExists(ExtractFileDir(ExpandFileName(string(PrivateKeyPath)))) or
+     not DirectoryExists(ExtractFileDir(ExpandFileName(string(PublicKeyPath)))) then
+  begin
+    ErrorText := 'каталоги для ключів мають існувати заздалегідь';
+    Exit;
+  end;
+
+  if not OpenGcryptSigner(Lib, CheckVersionFn, SexpNewFn, PkVerifyFn,
+    SexpReleaseFn, PkSignFn, PkGenkeyFn, FindTokenFn, NthDataFn, ErrorText) then
+    Exit;
+  Result := Body;
+  if Params <> nil then
+    SexpReleaseFn(Params);
+  if PrivateSexp <> nil then
+    SexpReleaseFn(PrivateSexp);
+  if PublicSexp <> nil then
+    SexpReleaseFn(PublicSexp);
+  if KeyData <> nil then
+    SexpReleaseFn(KeyData);
+  if Lib <> 0 then
+    UnloadLibrary(Lib);
 end;
 
 function SignGuixNarInfo(
@@ -1333,31 +1366,12 @@ var
   NthDataFn: TGcrySexpNthData;
   SecretKey, Data, Signature: Pointer;
   VerifyError: string;
-begin
-  Result := False;
-  SignedNarInfo := '';
-  ErrorText := '';
-  Lib := 0;
-  SecretKey := nil;
-  Data := nil;
-  Signature := nil;
-
-  if not IsSafeSignatureLabel(KeyLabel) then
+  { Тіло винесено в Body: доти воно лежало в try..finally, який прибирав
+    ресурси на кожному виході. У FPC mode винятків немає (#3417), тож
+    те саме робить прибирання після виклику. }
+  function Body: Boolean;
   begin
-    ErrorText := 'ім''я ключа має бути непорожнім і не містити розділювачів/керуючих байтів';
-    Exit;
-  end;
-  if not SplitUnsignedNarInfo(NarInfoBody, SignedBody, TransportTail, ErrorText) then
-    Exit;
-  if not ReadPrivateKeyFile(string(PrivateKeyPath), PrivateKeyText, ErrorText) then
-    Exit;
-  if not ValidatePrivateKey(PrivateKeyText, KeyQ, ErrorText) then
-    Exit;
-
-  if not OpenGcryptSigner(Lib, CheckVersionFn, SexpNewFn, PkVerifyFn,
-    SexpReleaseFn, PkSignFn, PkGenkeyFn, FindTokenFn, NthDataFn, ErrorText) then
-    Exit;
-  try
+    Result := False;
     if not NewSexp(PrivateKeyText, SexpNewFn, SecretKey) then
     begin
       ErrorText := 'libgcrypt відхилив приватний ключ';
@@ -1440,15 +1454,40 @@ begin
       Exit;
     end;
     Result := True;
-  finally
-    if SecretKey <> nil then
-      SexpReleaseFn(SecretKey);
-    if Data <> nil then
-      SexpReleaseFn(Data);
-    if Signature <> nil then
-      SexpReleaseFn(Signature);
-    if Lib <> 0 then
-      UnloadLibrary(Lib);
   end;
+
+begin
+  Result := False;
+  SignedNarInfo := '';
+  ErrorText := '';
+  Lib := 0;
+  SecretKey := nil;
+  Data := nil;
+  Signature := nil;
+
+  if not IsSafeSignatureLabel(KeyLabel) then
+  begin
+    ErrorText := 'ім''я ключа має бути непорожнім і не містити розділювачів/керуючих байтів';
+    Exit;
+  end;
+  if not SplitUnsignedNarInfo(NarInfoBody, SignedBody, TransportTail, ErrorText) then
+    Exit;
+  if not ReadPrivateKeyFile(string(PrivateKeyPath), PrivateKeyText, ErrorText) then
+    Exit;
+  if not ValidatePrivateKey(PrivateKeyText, KeyQ, ErrorText) then
+    Exit;
+
+  if not OpenGcryptSigner(Lib, CheckVersionFn, SexpNewFn, PkVerifyFn,
+    SexpReleaseFn, PkSignFn, PkGenkeyFn, FindTokenFn, NthDataFn, ErrorText) then
+    Exit;
+  Result := Body;
+  if SecretKey <> nil then
+    SexpReleaseFn(SecretKey);
+  if Data <> nil then
+    SexpReleaseFn(Data);
+  if Signature <> nil then
+    SexpReleaseFn(Signature);
+  if Lib <> 0 then
+    UnloadLibrary(Lib);
 end;
 end.

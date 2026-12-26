@@ -9,7 +9,7 @@
   Принцип fail-closed: невідомий стан - не "довірений", а найнижчий
   рівень. Краще чесно сказати "не знаю", ніж показати зелене.
 }
-{$mode objfpc}{$H-}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$H-}{$CODEPAGE UTF8}
 unit bazar_trust;
 
 interface

@@ -5,7 +5,7 @@
   з `xz -dc FILE | sha256sum`). Нічого не пише, крім пам'яті. }
 program bazar_xz_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, Classes, bazar_xz, bazar_sha256, cwstring, wsm_utf8_locale;
@@ -43,15 +43,13 @@ var
   Src, Dst: TStringStream;
   W: QWord;
 begin
+  { У FPC mode немає try..finally (#3417): потоки звільняються явно. }
   Src := TStringStream.Create(Xz);
   Dst := TStringStream.Create('');
-  try
-    Result := XzDecode(Src, Dst, Max, W, Err);
-    Data := Dst.DataString;
-  finally
-    Src.Free;
-    Dst.Free;
-  end;
+  Result := XzDecode(Src, Dst, Max, W, Err);
+  Data := Dst.DataString;
+  Src.Free;
+  Dst.Free;
 end;
 
 procedure Fixtures_Run;
@@ -162,19 +160,16 @@ var
 begin
   F := TFileStream.Create(Path, fmOpenRead or fmShareDenyWrite);
   M := TMemoryStream.Create;
-  try
-    Ok := XzDecode(F, M, QWord(1) shl 33, W, Err);
-    if not Ok then
-    begin
-      WriteLn('помилка: ', Err);
-      Halt(1);
-    end;
-    M.Position := 0;
-    WriteLn('розпаковано ', W, ' байт, sha256 ', Sha256Stream(M));
-  finally
-    F.Free;
-    M.Free;
+  Ok := XzDecode(F, M, QWord(1) shl 33, W, Err);
+  if not Ok then
+  begin
+    WriteLn('помилка: ', Err);
+    Halt(1);
   end;
+  M.Position := 0;
+  WriteLn('розпаковано ', W, ' байт, sha256 ', Sha256Stream(M));
+  F.Free;
+  M.Free;
 end;
 
 procedure Container_Run;
