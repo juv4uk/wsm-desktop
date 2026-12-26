@@ -250,7 +250,6 @@ begin
     raise Exception.Create('narinfo має бути звичайним файлом: ' +
       ExtractFileName(FileName));
   Stream := TFileStream.Create(FileName, fmOpenRead or fmShareDenyNone);
-  try
     FileSize := Stream.Size;
     if (FileSize <= 0) or (FileSize > NarInfoMaxBytes) then
       raise Exception.Create('розмір narinfo має бути в межах 1..1 MiB: ' +
@@ -258,9 +257,7 @@ begin
     SetLength(Result, SizeInt(FileSize));
     if FileSize > 0 then
       Stream.ReadBuffer(Result[1], LongInt(FileSize));
-  finally
-    Stream.Free;
-  end;
+  Stream.Free;
   Result := NormalizeNewlines(Result);
 end;
 
@@ -269,12 +266,9 @@ var
   Stream: TFileStream;
 begin
   Stream := TFileStream.Create(FileName, fmCreate);
-  try
     if Length(Value) > 0 then
       Stream.WriteBuffer(Value[1], Length(Value));
-  finally
-    Stream.Free;
-  end;
+  Stream.Free;
 end;
 
 procedure CollectNarinfoFiles(const Directory: string; Files: TFileList);
@@ -287,7 +281,6 @@ begin
     IncludeTrailingPathDelimiter(Directory) + '*', faAnyFile, Search);
   if SearchResult <> 0 then
     Exit;
-  try
     repeat
       if (Search.Name <> '.') and (Search.Name <> '..') then
       begin
@@ -307,9 +300,7 @@ begin
       end;
       SearchResult := FindNext(Search);
     until SearchResult <> 0;
-  finally
-    FindClose(Search);
-  end;
+  FindClose(Search);
 end;
 
 procedure SortPaths(Files: TFileList);
@@ -338,7 +329,6 @@ begin
     Exit;
 
   Files := TFileList.Create;
-  try
     CollectNarinfoFiles(Source, Files);
     SortPaths(Files);
     for I := 0 to Files.Count - 1 do
@@ -360,9 +350,7 @@ begin
       WriteTextFile(TargetPath, AfterText);
       Inc(Result);
     end;
-  finally
-    Files.Free;
-  end;
+  Files.Free;
 end;
 
 procedure Check(const Condition: Boolean; const Description: string;
@@ -402,7 +390,6 @@ begin
     IncludeTrailingPathDelimiter(Directory) + '*', faAnyFile, Search);
   if SearchResult = 0 then
   begin
-    try
       repeat
         if (Search.Name <> '.') and (Search.Name <> '..') then
         begin
@@ -415,9 +402,7 @@ begin
         end;
         SearchResult := FindNext(Search);
       until SearchResult <> 0;
-    finally
-      FindClose(Search);
-    end;
+    FindClose(Search);
   end;
   RemoveDir(Directory);
 end;

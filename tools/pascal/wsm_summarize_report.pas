@@ -8,7 +8,7 @@
 
 program wsm_summarize_report;
 
-{$mode fpc}{$modeswitch result}{$modeswitch out}{$modeswitch exceptions}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, Classes, fpjson, jsonparser, cwstring;
@@ -36,9 +36,7 @@ var
   TestStr, Label_, Prov, Status: string;
 begin
   R := GetJSON(Text);
-  try
     Lines := TStringList.Create;
-    try
       Devices := R.FindPath('devices');
       Discovered := 0;
       Unknown := 0;
@@ -111,12 +109,8 @@ begin
       { TStringList.Text додає кінцевий перевід рядка - прибираємо. }
       while (Length(Result) > 0) and (Result[Length(Result)] = #10) do
         SetLength(Result, Length(Result) - 1);
-    finally
-      Lines.Free;
-    end;
-  finally
-    R.Free;
-  end;
+    Lines.Free;
+  R.Free;
 end;
 
 var
@@ -128,10 +122,7 @@ begin
     Halt(2);
   end;
   F := TStringList.Create;
-  try
     F.LoadFromFile(ParamStr(1));
     WriteLn(Summarize(F.Text));
-  finally
-    F.Free;
-  end;
+  F.Free;
 end.

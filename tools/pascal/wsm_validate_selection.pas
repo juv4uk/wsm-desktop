@@ -9,7 +9,7 @@
 
 program wsm_validate_selection;
 
-{$mode fpc}{$modeswitch result}{$modeswitch out}{$modeswitch exceptions}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, Classes, fpjson, jsonparser, cwstring;
@@ -136,7 +136,6 @@ begin
   for i := 2 to Length(V) do
     if not (V[i] in ['A'..'Z', 'a'..'z', '0'..'9', '_', '+', '-', '/']) then Exit(False);
   Parts := TStringList.Create;
-  try
     Parts.Delimiter := '/';
     Parts.StrictDelimiter := True;
     Parts.DelimitedText := V;
@@ -147,9 +146,7 @@ begin
       if not (Part[1] in ['A'..'Z', 'a'..'z', '0'..'9', '_', '+', '-']) then Exit(False);
     end;
     Result := True;
-  finally
-    Parts.Free;
-  end;
+  Parts.Free;
 end;
 
 procedure Validate(const Text: string);
@@ -158,7 +155,6 @@ var
   Sel: TJSONData;
 begin
   Sel := GetJSON(Text);
-  try
     S := GetS(Sel, 'disk');
     Require(IsDevice(S), 'selection.disk',
       'target disk ''' + S + ''' is not a plain /dev path');
@@ -192,9 +188,7 @@ begin
     S := GetS(Sel, 'timezone');
     Require(IsTimezone(S), 'selection.timezone',
       'timezone ''' + S + ''' is not a valid timezone name');
-  finally
-    Sel.Free;
-  end;
+  Sel.Free;
 end;
 
 var
@@ -206,11 +200,8 @@ begin
     Halt(2);
   end;
   F := TStringList.Create;
-  try
     F.LoadFromFile(ParamStr(1));
     Validate(F.Text);
-  finally
-    F.Free;
-  end;
+  F.Free;
   if FailCode = '' then WriteLn('OK') else WriteLn(FailCode + '|' + FailMsg);
 end.

@@ -210,7 +210,6 @@ begin
     Fail('import vector count exceeds the remaining section payload');
 
   NonFunctionImports := TStringList.Create;
-  try
     for I := 1 to Count do
     begin
       ModuleName := ReadName(Reader, Format('import %d module name', [I - 1]));
@@ -229,9 +228,7 @@ begin
     if NonFunctionImports.Count > 0 then
       Fail('non-function imports are not allowed by this P1 profile: ' +
         NonFunctionImports.CommaText);
-  finally
-    NonFunctionImports.Free;
-  end;
+  NonFunctionImports.Free;
 end;
 
 function SectionOrder(SectionId: Byte): LongInt;
@@ -395,15 +392,12 @@ var
 begin
   Result := TStringList.Create;
   Stream := TFileStream.Create(FileName, fmOpenRead or fmShareDenyNone);
-  try
     if Stream.Size > High(SizeInt) then
       Fail('WASM module is too large to inspect');
     SetLength(Data, Stream.Size);
     if Length(Data) > 0 then
       Stream.ReadBuffer(Data[0], Length(Data));
-  finally
-    Stream.Free;
-  end;
+  Stream.Free;
   try
     ParseWasm(Data, Result);
   except
@@ -419,17 +413,11 @@ var
   Data: TJSONData;
 begin
   Text := TStringList.Create;
-  try
     Text.LoadFromFile(FileName);
     Parser := TJSONParser.Create(Text.Text);
-    try
       Data := Parser.Parse;
-    finally
-      Parser.Free;
-    end;
-  finally
-    Text.Free;
-  end;
+    Parser.Free;
+  Text.Free;
   if ((Data = nil) or (Data.JSONType <> jtObject)) then
   begin
     Data.Free;
@@ -567,7 +555,6 @@ var
   BadNameText: RawByteString;
 begin
   Imports := TStringList.Create;
-  try
     Data := MakeEmptyModule;
     ParseWasm(Data, Imports);
     AssertSelfTest(Imports.Count = 0, 'module without Import Section is empty');
@@ -845,9 +832,7 @@ begin
       'rejects an impossible import count before iteration');
 
     WriteLn('wsm_wasi_imports_check selftest: PASS (parser boundary cases)');
-  finally
-    Imports.Free;
-  end;
+  Imports.Free;
 end;
 
 procedure PrintUsage;
@@ -922,22 +907,17 @@ begin
     try
       ErrorCode := 2;
       Root := LoadManifest(ManifestPath);
-      try
         Declared := DeclaredImports(Root, ModuleName);
-      finally
-        Root.Free;
-      end;
+      Root.Free;
     except
       Observed.Free;
       raise;
     end;
-    try
       Declared.Sorted := True;
       Declared.CaseSensitive := True;
       Declared.Duplicates := dupIgnore;
       Unexpected := TStringList.Create;
       Missing := TStringList.Create;
-      try
         Unexpected.Sorted := True;
         Unexpected.CaseSensitive := True;
         Unexpected.Duplicates := dupIgnore;
@@ -955,7 +935,6 @@ begin
         Ok := (Unexpected.Count = 0) and ((not Exact) or (Missing.Count = 0));
 
         OutputObject := TJSONObject.Create;
-        try
           OutputObject.Add('module', ModuleName);
 
           ObservedArray := TJSONArray.Create;
@@ -976,22 +955,16 @@ begin
           OutputObject.Add('ok', Ok);
           OutputObject.Add('exact', Exact);
           WriteLn(OutputObject.AsJSON);
-        finally
-          OutputObject.Free;
-        end;
+        OutputObject.Free;
 
         if Ok then
           ErrorCode := 0
         else
           ErrorCode := 1;
-      finally
-        Unexpected.Free;
-        Missing.Free;
-      end;
-    finally
-      Observed.Free;
-      Declared.Free;
-    end;
+      Unexpected.Free;
+      Missing.Free;
+    Observed.Free;
+    Declared.Free;
   except
     on E: Exception do
     begin

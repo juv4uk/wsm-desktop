@@ -129,14 +129,11 @@ begin
   for k := 0 to MAXK - 1 do Current[k] := 0;
 
   if FindFirst(IncludeTrailingPathDelimiter(ParamStr(1)) + '*.pas', faAnyFile, SR) = 0 then
-  try
     repeat
       if (SR.Attr and faDirectory) = 0 then
         CountInFile(IncludeTrailingPathDelimiter(ParamStr(1)) + SR.Name, Current);
     until FindNext(SR) <> 0;
-  finally
-    FindClose(SR);
-  end;
+  FindClose(SR);
 
   { Базовий перелік: рядки виду "string=1407". }
   for k := 0 to MAXK - 1 do Base[k] := 0;
@@ -144,7 +141,6 @@ begin
   DupKeys := 0;
   F := TStringList.Create;
   Parts := TStringList.Create;
-  try
     F.LoadFromFile(ParamStr(2));
     for i := 0 to F.Count - 1 do
     begin
@@ -169,9 +165,7 @@ begin
             Base[k] := StrToIntDef(Parts[1], 0);
           end;
     end;
-  finally
-    F.Free; Parts.Free;
-  end;
+  F.Free; Parts.Free;
 
   Grew := 0;
   for k := 0 to MAXK - 1 do
