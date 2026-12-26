@@ -527,11 +527,12 @@ kistochka-kernel-ratchet: kistochka/kistochka.lpr kistochka/kistochka_kernel_rep
 	sh kistochka/tests/kernel_coverage_ratchet.sh kistochka/tests/kernel-coverage-baseline.txt ../../build/fpc/kistochka-test/kernel-report.txt
 	sh kistochka/tests/kernel_coverage_ratchet_selftest.sh
 
+# This is an explicit FPC 3.3.1 workflow test; reject other RTL ABIs instead of silently skipping.
 wsm-rtlboot-wide-callbacks-selftest: wsm_rtlboot_wide_callbacks_selftest.pas tests/rtlboot-wide-callbacks/heapmgr.pas ../../kernel/src/wsm.rtlboot.pas ../../kernel/src/wsm.kheap.pas
 	@version=$($(FPC) -iV); \
 	if [ "$version" != "3.3.1" ]; then \
-	  echo "SKIP: RTL wide-callback self-test needs the pinned FPC 3.3.1 target ABI (found $version)"; \
-	  exit 0; \
+	  echo "ERROR: RTL wide-callback self-test needs pinned FPC 3.3.1 (found $version)" >&2; \
+	  exit 1; \
 	fi; \
 	mkdir -p ../../build/fpc/kistochka-test; \
 	$(FPC) $(FPCFLAGS) -Futests/rtlboot-wide-callbacks -Fu../../kernel/src -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -owide-callbacks wsm_rtlboot_wide_callbacks_selftest.pas; \
