@@ -5,7 +5,7 @@
   формат потребує другого шару й перезбирання генератора. }
 unit vy_icons_rhombic;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
