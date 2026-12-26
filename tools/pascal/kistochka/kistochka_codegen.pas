@@ -8,7 +8,7 @@
     Int64, Boolean, Char; const-секції з обчислюваними константами;
   - begin..end, присвоєння, if, while, for (to/downto), repeat, case із
     діапазонами та else, Halt, Exit, Inc, Dec;
-  - вирази: + - * div mod, and or xor not shl shr, порівняння, Ord, Chr;
+  - вирази: + - * div mod, and or xor not shl shr, порівняння, Ord, Chr, Odd;
   - процедури й функції з параметрами (за значенням, const, var), локальними
     змінними, Result і рекурсією.
 
@@ -7301,6 +7301,27 @@ begin
     Exit;
   end;
 
+  { Odd(X) - молодший біт цілого: true, якщо непарне. FPC бере знакові й
+    беззнакові цілі, а Char/Boolean/покажчик - ні ("expected Byte"); стіна
+    була в ui/src/vy_fat.pas:310: `if Odd(C) then` з C: LongWord. }
+  if BuiltinIs(Callee, 'odd') then
+  begin
+    E := Expression(Argument);
+    if Failure <> ceNone then
+      Exit;
+    if not (E.Cls in [ecS, ecU]) then
+    begin
+      Fail(ceTypeMismatch, Node);
+      Exit;
+    end;
+    Emit2($A8, $01);                      { test al, 1 }
+    Emit3($0F, $95, $C0);                 { setne al }
+    Emit3($0F, $B6, $C0);                 { movzx eax, al }
+    Result := ExprOfType(ttBoolean);
+    Result.IsConst := False;
+    Exit;
+  end;
+
   E := Expression(Argument);
   if Failure <> ceNone then
     Exit;
@@ -7904,7 +7925,8 @@ begin
           Result := EmitParamStr(Node, Callee)
         else if NameIs(Callee, 'ord') or NameIs(Callee, 'chr') or
            BuiltinIs(Callee, 'low') or BuiltinIs(Callee, 'high') or
-           BuiltinIs(Callee, 'length') or BuiltinIs(Callee, 'assigned') then
+           BuiltinIs(Callee, 'length') or BuiltinIs(Callee, 'assigned') or
+           BuiltinIs(Callee, 'odd') then
           Result := Intrinsic(Node, Callee)
         else if BuiltinIs(Callee, 'comparebyte') then
           Result := CompareByteExpr(Node, Callee)
