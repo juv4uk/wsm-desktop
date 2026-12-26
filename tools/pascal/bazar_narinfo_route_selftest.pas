@@ -4,7 +4,7 @@
   виводив за межі CacheRoot. }
 program bazar_narinfo_route_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, bazar_narinfo_route, cwstring, wsm_utf8_locale;

@@ -2,7 +2,7 @@
 { Службовий вхід для перевірок і CI; людині встановлення показує вікно інсталятора. }
 program wsm_install_system_tool;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   {$ifdef unix}cwstring,{$endif} SysUtils, wsm_install_system;

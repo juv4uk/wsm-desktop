@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 unit apchxi;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -270,7 +270,7 @@ begin
       if ((ACells[I] shr (6 - J)) and 1) <> 0 then
       begin
         ByteIndex := SizeInt(BitPosition div 8);
-        BitInByte := 7 - Integer(BitPosition mod 8);
+        BitInByte := 7 - LongInt(BitPosition mod 8);
         APacked[ByteIndex] := APacked[ByteIndex] or Byte(1 shl BitInByte);
       end;
     end;
@@ -302,7 +302,7 @@ begin
 
   if (ABitLength mod 8) <> 0 then
   begin
-    PadBits := 8 - Integer(ABitLength mod 8);
+    PadBits := 8 - LongInt(ABitLength mod 8);
     PadMask := Byte((1 shl PadBits) - 1);
     if (APacked[SizeInt(ByteCount) - 1] and PadMask) <> 0 then
       Exit(apchxiNonzeroPadding);
@@ -320,7 +320,7 @@ begin
     begin
       BitPosition := QWord(I) * 7 + QWord(J);
       ByteIndex := SizeInt(BitPosition div 8);
-      BitInByte := 7 - Integer(BitPosition mod 8);
+      BitInByte := 7 - LongInt(BitPosition mod 8);
       BitValue := (APacked[ByteIndex] shr BitInByte) and 1;
       Cell := Byte((Cell shl 1) or BitValue);
     end;
