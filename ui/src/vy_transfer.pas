@@ -19,7 +19,7 @@
   Працює над будь-якою TFs (справжньою чи TMemFs). Нічого не кидає. }
 unit vy_transfer;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 
 interface
 

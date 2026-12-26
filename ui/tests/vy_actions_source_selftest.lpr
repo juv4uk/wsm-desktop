@@ -2,7 +2,7 @@
 { Самотест походження дій: програми, ядро, драйвери та служби користуються одним реєстром. }
 program vy_actions_source_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 
 
 uses
