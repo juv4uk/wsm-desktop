@@ -35,8 +35,8 @@ const
   FFFD = $FFFD;
 
 var
-  Failures: Integer = 0;
-  Checks: Integer = 0;
+  Failures: LongInt = 0;
+  Checks: LongInt = 0;
 
 procedure Check(const Name: string; Ok: Boolean; const Detail: string = '');
 begin

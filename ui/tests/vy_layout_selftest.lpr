@@ -15,8 +15,8 @@ uses
   SysUtils, vy_events, vy_layout;
 
 var
-  Failures: Integer = 0;
-  Checks: Integer = 0;
+  Failures: LongInt = 0;
+  Checks: LongInt = 0;
 
 procedure Check(const Name: string; Ok: Boolean; const Detail: string = '');
 begin
@@ -116,7 +116,7 @@ end;
 
 var
   WantSelftest: Boolean;
-  I: Integer;
+  I: LongInt;
 
 { Межі: жодна експортована функція не має мовчки поводитись як
   валідний вхід. Саме ця форма двічі дала баг - LayoutName і KeyText

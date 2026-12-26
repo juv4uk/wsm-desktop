@@ -14,8 +14,8 @@ uses
   SysUtils, vy_clock;
 
 var
-  Failures: Integer = 0;
-  Checks: Integer = 0;
+  Failures: LongInt = 0;
+  Checks: LongInt = 0;
 
 procedure Check(const Name: string; Ok: Boolean; const Detail: string = '');
 begin
@@ -133,7 +133,7 @@ end;
 
 var
   WantSelftest: Boolean;
-  I: Integer;
+  I: LongInt;
 
 begin
   { Внутрішній текст - UTF-8 (літерали CP65001); локаль ранера дає CP_NONE. }
