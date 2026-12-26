@@ -185,7 +185,7 @@ var
 begin
   HashInit(Hasher);
   if Length(T) > 0 then
-    HashFeed(Hasher, T[1], Length(T));
+    HashFeed(Hasher, PByte(Pointer(T))^, Length(T));
   Result := HashDone(Hasher);
 end;
 
