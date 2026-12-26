@@ -279,6 +279,14 @@ jobs:
                 specialized+=("$source")
                 continue
                 ;;
+              tools/pascal/wsm_rtlboot_wide_callbacks_selftest.pas)
+                # Збирається й ганяється власною ціллю `wsm-rtlboot-wide-callbacks-selftest`:
+                # їй потрібна фікстура tests/rtlboot-wide-callbacks/heapmgr.pas у -Fu.
+                # Нативний FPC 3.3.1 не має RTL-модуля heapmgr, який тягне wsm.rtlboot,
+                # тож у загальному переліку ця програма падає «Can't find unit heapmgr».
+                specialized+=("$source")
+                continue
+                ;;
             esac
             # Корінь ядра й UEFI-завантажувач збираються лише вбудованим FPC: kernel/build-uefi-image.sh нижче.
             if [ "$source" = "kernel/src/wsm_kernel.lpr" ] || [ "$source" = "kernel/loader/wsm_loader.lpr" ]; then
@@ -580,6 +588,10 @@ jobs:
         run: |
           set -euo pipefail
           make -C tools/pascal kistochka-selftest
+
+      - name: RTL WideString callback runtime self-test (FPC 3.3.1)
+        if: always()
+        run: make -C tools/pascal wsm-rtlboot-wide-callbacks-selftest
 
       - name: Бенчмарк Кісточки на корпусі ядра (вимір, не перевірка)
         run: make -C tools/pascal kistochka-corpus-bench
