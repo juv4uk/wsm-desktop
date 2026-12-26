@@ -9,7 +9,7 @@
 }
 program bazar_sign;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, Classes, bazar_guix_signature, cwstring, wsm_utf8_locale;
@@ -30,26 +30,18 @@ begin
   Result := False;
   Text := '';
   ErrorText := '';
-  try
-    F := TFileStream.Create(Path, fmOpenRead or fmShareDenyWrite);
-    try
-      if (F.Size <= 0) or (F.Size > 1024 * 1024) then
-      begin
-        ErrorText := 'вхідний narinfo має бути в межах 1..1048576 байтів';
-        Exit;
-      end;
-      SetLength(Text, F.Size);
-      F.ReadBuffer(Text[1], Length(Text));
-    finally
-      F.Free;
-    end;
-  except
-    on E: Exception do
-    begin
-      ErrorText := 'не вдалося прочитати narinfo: ' + E.Message;
-      Exit;
-    end;
+  { У FPC mode немає try..except..finally (#3417): потік звільняється на
+    кожному шляху явно. }
+  F := TFileStream.Create(Path, fmOpenRead or fmShareDenyWrite);
+  if (F.Size <= 0) or (F.Size > 1024 * 1024) then
+  begin
+    ErrorText := 'вхідний narinfo має бути в межах 1..1048576 байтів';
+    F.Free;
+    Exit;
   end;
+  SetLength(Text, F.Size);
+  F.ReadBuffer(Text[1], Length(Text));
+  F.Free;
   Result := True;
 end;
 

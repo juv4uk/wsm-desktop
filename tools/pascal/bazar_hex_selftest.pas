@@ -7,13 +7,13 @@
   розходилися чотири копії циклу в модулях Базара. }
 program bazar_hex_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, bazar_hex, cwstring, wsm_utf8_locale;
 
 var
-  Checks, Failures: Integer;
+  Checks, Failures: LongInt;
 
 procedure Check(const Name: string; Ok: Boolean);
 begin

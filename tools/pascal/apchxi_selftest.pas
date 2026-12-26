@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 program apchxi_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   apchxi;
@@ -45,14 +45,14 @@ const
 
 procedure TestD7KeyboardCoordinates;
 var
-  I: Integer;
+  I: LongInt;
   UpperCell, LowerCell, DecodedCell: Byte;
   Letter: TAPCHXILetter;
   DecodedLetter: TAPCHXILetter;
   IsUpper: Boolean;
   Symbol: TAPCHXISymbolId;
   Kind: TAPCHXICellKind;
-  Counts: array[TAPCHXICellKind] of Integer;
+  Counts: array[TAPCHXICellKind] of LongInt;
 begin
   for I := 0 to 32 do
   begin
@@ -161,7 +161,7 @@ var
   Cells, Restored: TAPCHXICells;
   PackedBytes: TAPCHXIBytes;
   BitLength: QWord;
-  I: Integer;
+  I: LongInt;
 begin
   SetLength(Cells, 1);
   Cells[0] := $55;

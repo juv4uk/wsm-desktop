@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 unit latunka;
 
-{$mode objfpc}{$H+}
+{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}
 {$codepage utf8}
 
 interface
@@ -305,7 +305,7 @@ begin
   Result := NextUtf8(S, Pos, CodePoint);
 end;
 
-function HexValue(C: Char): Integer;
+function HexValue(C: Char): LongInt;
 begin
   if (C >= '0') and (C <= '9') then
     Result := Ord(C) - Ord('0')

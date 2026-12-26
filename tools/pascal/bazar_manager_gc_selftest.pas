@@ -2,7 +2,7 @@
 { Self-test for Bazar's deliberately non-destructive GC preview. }
 program bazar_manager_gc_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, BaseUnix, bazar_manager, cwstring, wsm_utf8_locale;
@@ -39,7 +39,8 @@ begin
     Halt(2);
   end;
 
-  try
+  { У FPC mode немає try..finally (#3417): прибирання в кінці тіла. }
+  begin
     { A valid root is reported, but GC remains disabled and read-only. }
     GcResult := BazarManagerGcPreview(StoreRoot, Report, ErrorText);
     Check('valid store root remains a non-destructive dry-run',
@@ -73,11 +74,10 @@ begin
 
     Check('the real store remains present after every preview',
       DirectoryExists(StoreRoot));
-  finally
-    if LinkCreated then
-      fpUnlink(PChar(LinkRoot));
-    RemoveDir(StoreRoot);
   end;
+  if LinkCreated then
+    fpUnlink(PChar(LinkRoot));
+  RemoveDir(StoreRoot);
 
   WriteLn;
   WriteLn('Bazar GC preview: ', Checks, ' checks, ', Failures, ' failures');

@@ -7,7 +7,7 @@
   by the Linux kernel in /proc/cpuinfo. Missing or incomplete input is unknown,
   never an assumed baseline. No CPUID, MSR, Python, shell or external command.
 }
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 
 unit bazar_cpu_isa;
 
@@ -51,7 +51,7 @@ const
 
 procedure AddTokens(const Raw: string; Dest: TStrings);
 var
-  I, StartAt: Integer;
+  I, StartAt: LongInt;
   Token: string;
   IsSeparator: Boolean;
 begin
@@ -78,7 +78,7 @@ end;
 
 function HasAll(const Flags: TStrings; const Required: array of string): Boolean;
 var
-  I: Integer;
+  I: LongInt;
 begin
   Result := True;
   for I := Low(Required) to High(Required) do
@@ -90,24 +90,26 @@ function DetectCpuIsaLevelFromText(const CpuInfoText: string;
   out Level: Byte; out ErrorText: string): Boolean;
 var
   Lines, CommonFlags, BlockFlags: TStringList;
-  Blocks: array of TCpuBlock;
-  BlockCount, ProcessorCount, I, ColonAt: Integer;
-  Line, Key, Value: string;
-  HasData, HasProcessor: Boolean;
-  CurrentFlags: string;
-begin
-  Level := 0;
-  ErrorText := '';
-  Result := False;
-  SetLength(Blocks, 0);
-  BlockCount := 0;
-  HasData := False;
-  HasProcessor := False;
-  CurrentFlags := '';
-  Lines := TStringList.Create;
-  CommonFlags := TStringList.Create;
-  BlockFlags := TStringList.Create;
-  try
+
+  { Тіло винесено в Body: доти воно лежало в try..finally, який звільняв три
+    списки на кожному виході. У FPC mode винятків немає (#3417), тож те саме
+    роблять три Free після виклику. }
+  function Body: Boolean;
+  var
+    Blocks: array of TCpuBlock;
+    BlockCount, ProcessorCount, I, ColonAt: LongInt;
+    Line, Key, Value: string;
+    HasData, HasProcessor: Boolean;
+    CurrentFlags: string;
+  begin
+    Level := 0;
+    ErrorText := '';
+    Result := False;
+    SetLength(Blocks, 0);
+    BlockCount := 0;
+    HasData := False;
+    HasProcessor := False;
+    CurrentFlags := '';
     Lines.Text := CpuInfoText;
 
     for I := 0 to Lines.Count do
@@ -216,11 +218,16 @@ begin
     if HasAll(CommonFlags, V4Features) then
       Level := 4;
     Result := True;
-  finally
-    BlockFlags.Free;
-    CommonFlags.Free;
-    Lines.Free;
   end;
+
+begin
+  Lines := TStringList.Create;
+  CommonFlags := TStringList.Create;
+  BlockFlags := TStringList.Create;
+  Result := Body;
+  BlockFlags.Free;
+  CommonFlags.Free;
+  Lines.Free;
 end;
 
 function DetectCpuIsaLevel(const CpuInfoPath: string;
@@ -233,21 +240,17 @@ begin
   Result := False;
 {$IFDEF LINUX}
 {$IFDEF CPUX86_64}
-  Lines := TStringList.Create;
-  try
-    try
-      Lines.LoadFromFile(CpuInfoPath);
-    except
-      on E: Exception do
-      begin
-        ErrorText := 'cpuinfo.unreadable: ' + E.Message;
-        Exit;
-      end;
-    end;
-    Result := DetectCpuIsaLevelFromText(Lines.Text, Level, ErrorText);
-  finally
-    Lines.Free;
+  { У FPC mode немає try..except..finally (#3417): відсутність файла
+    перевіряється до читання, а список звільняється явно. }
+  if not FileExists(CpuInfoPath) then
+  begin
+    ErrorText := 'cpuinfo.unreadable: файл не читається: ' + CpuInfoPath;
+    Exit;
   end;
+  Lines := TStringList.Create;
+  Lines.LoadFromFile(CpuInfoPath);
+  Result := DetectCpuIsaLevelFromText(Lines.Text, Level, ErrorText);
+  Lines.Free;
 {$ELSE}
   ErrorText := 'cpuinfo.architecture: автоматичне визначення підтримано лише x86-64';
 {$ENDIF}

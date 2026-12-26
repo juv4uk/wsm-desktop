@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 AHAPXICT }
 { wsm_komora_walk: обхід тому "Комори" через читач для тестів і хостового інструмента: перелік пакетів і вмісту у текстовому вигляді, що збігається з еталоном збирача (KbListing). }
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}
 unit wsm_komora_walk;
 
 interface
@@ -10,10 +10,10 @@ uses
   SysUtils, wsm_sha256, wsm_komora_types, wsm_komora_read, wsm_komora_build;
 
 var
-  WalkErr: Integer;
+  WalkErr: LongInt;
 
 function WalkIndex(var V: TKmVolume): RawByteString;
-function ReadAllHash(var V: TKmVolume; const X: TKmExtent; out H: TKmHash): Integer;
+function ReadAllHash(var V: TKmVolume; const X: TKmExtent; out H: TKmHash): LongInt;
 
 implementation
 
@@ -46,7 +46,7 @@ end;
 
 function EntName(const E: TKmDirEntry): RawByteString;
 var
-  I: Integer;
+  I: LongInt;
 begin
   SetLength(Result, E.NameLen);
   for I := 0 to E.NameLen - 1 do
@@ -58,12 +58,12 @@ begin
   Result := KbHex(H);
 end;
 
-function ReadAllHash(var V: TKmVolume; const X: TKmExtent; out H: TKmHash): Integer;
+function ReadAllHash(var V: TKmVolume; const X: TKmExtent; out H: TKmHash): LongInt;
 var
   C: TSha256Ctx;
   Buf: array[0..4999] of Byte;
   Pos, Got: QWord;
-  Rc: Integer;
+  Rc: LongInt;
 begin
   Sha256Init(C);
   Pos := 0;
@@ -84,8 +84,8 @@ end;
 function WalkDir(var V: TKmVolume; const Dir: TKmBlockPtr; const Prefix: RawByteString): RawByteString;
 var
   Ents: TEntArr;
-  I: Integer;
-  Rc: Integer;
+  I: LongInt;
+  Rc: LongInt;
   X: TKmExtent;
   H: TKmHash;
   Kind: RawByteString;
@@ -150,8 +150,8 @@ end;
 function WalkIndex(var V: TKmVolume): RawByteString;
 var
   Keys: TKeyArr;
-  I: Integer;
-  Rc: Integer;
+  I: LongInt;
+  Rc: LongInt;
 begin
   SetLength(Result, 0);
   SetLength(GKeys, 0);
