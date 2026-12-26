@@ -79,8 +79,15 @@ begin
   WmPaintAll(Wm, F);
   if DirectoryExists('ui/build') then
     SnapshotPath := 'ui/build/editor-window.pbm'
+  else if DirectoryExists('build') then
+    SnapshotPath := 'build/editor-window.pbm'
   else
-    SnapshotPath := 'build/editor-window.pbm';
+  begin
+    WriteLn(StdErr, 'ЗАПУСК НЕ З КОРЕНЯ СХОВИЩА І НЕ З ui: немає ui', PathDelim,
+      'build і немає build.');
+    WriteLn(StdErr, 'Запусти з кореня сховища або з теки ui.');
+    Halt(2);
+  end;
   DeleteFile(SnapshotPath);
   Err := WritePbm(F, SnapshotPath);
   Check(Err = '', '1-бітний знімок вікна редактора створено');

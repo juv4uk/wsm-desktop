@@ -13,7 +13,7 @@ unit vy_core;
 interface
 
 uses
-  vy_region, vy_wm, vy_events, vy_cmd, vy_scene, vy_layout, vy_icons, vy_fm, vy_install_app, vy_editor, vy_packages, vy_app, SysUtils;
+  vy_region, vy_wm, vy_wm_settings, vy_events, vy_cmd, vy_scene, vy_layout, vy_icons, vy_fm, vy_install_app, vy_editor, vy_packages, vy_app, SysUtils;
 
 { Виконує одну подію. Зібрані області для перемалювання додає в Damage. }
 procedure CoreHandle(var Wm: TWm; const Reg: TCmdRegistry; const E: TEvent; var Damage: TRegion);
@@ -91,6 +91,7 @@ begin
           WmMenuHover(Wm, E.X, E.Y, Damage);
           WmPointerMove(Wm, E.X, E.Y, Damage);
           EditorMouseMove(Wm, E.X, E.Y, Damage);
+        FmPointerMove(Wm, E.X, E.Y, Damage);
         end;
       end;
     evMouseMenu:
@@ -114,6 +115,7 @@ begin
         WmPointerDown(Wm, E.X, E.Y, Damage);
         WmDialogClick(Wm, E.X, E.Y, Damage);
         EditorMouseDown(Wm, E.X, E.Y, Damage);
+        FmPointerDown(Wm, E.X, E.Y, E.Kind = evMouseDouble, Damage);
         if E.Kind = evMouseDouble then
         begin
           WmPointerDouble(Wm, E.X, E.Y, Damage);
@@ -135,6 +137,7 @@ begin
     evMouseUp:
       begin
         EditorMouseUp;
+        FmPointerUp(Wm, E.X, E.Y, Damage);
         if Wm.StarOpen then
       begin
         WmStarRelease(Wm, Damage);
@@ -247,6 +250,7 @@ begin
   WmPowerTake(Wm, Damage);
   WmServicesTake(Wm, Damage);
   WmSystemTake(Wm, Damage);
+  WmBootTake(Wm, Damage);
   WmHardwareTake(Wm, Damage);
   WmDedicationTake(Wm, Damage);
   WmWishTake(Wm, Damage);

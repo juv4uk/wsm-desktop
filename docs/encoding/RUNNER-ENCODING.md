@@ -2,6 +2,8 @@
 
 # Кодування на раннерах: що лишається KOI8-U, а що ні
 
+> **Історія.** З 24.12.2026 система лише на Unicode ([ENCODING-STANDARD.md](ENCODING-STANDARD.md)); сказане нижче про KOI8-U більше не чинне.
+
 Документ-власник: [AGENTS.md](../../AGENTS.md). Міграція: PR #2852,
 гілка `i18n/utf8-everywhere`. Споріднене:
 [ENCODING-STANDARD.md](ENCODING-STANDARD.md),

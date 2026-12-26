@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { AnsiString у підмножині: незмінний рядок зі сталої.
 
-  Стіна самозбірки: `kistochka_koi8u_literals.pas` і
+  Стіна самозбірки: `kistochka_kernel_report.pas` і
   `kistochka_kernel_report.pas` оголошують `директиву H+`, і там `string` та
   `AnsiString` - керований рядок. Доти Кісточка відмовляла на самому типі
   (`ceUnsupported`), хоч FPC його приймає, - і через це не кодогенерувалися

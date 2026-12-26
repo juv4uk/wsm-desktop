@@ -1,7 +1,10 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 AHAPXICT }
 { Самотест vy_fontgen на справжньому джерелі шрифту ui/fonts/vyshneva.txt:
-  розбір не падає, літера-заміна є, пошук за кодом працює, рендер дає текст. }
+  розбір не падає, літера-заміна є, пошук за кодом працює, рендер дає текст.
+  Збирати з -Fuui/tools (або -Futools, якщо з ui): модуль vy_fontgen лежить
+  в ui/tools, а не в ui/src; без цього шляху fpc каже «Can't find unit
+  vy_fontgen». }
 program fontgen_selftest;
 
 {$mode objfpc}{$H+}{$CODEPAGE UTF8}

@@ -26,7 +26,7 @@ BAZAR_SRC = ../tools/pascal/bazar_manager.pas \
 
 SRC = $(wildcard src/*.pas src/*.inc) src/vyshnia_m0.lpr $(BAZAR_SRC)
 
-.PHONY: all run selftest wasi-selftest wasi-rights-selftest clean check-kernel-path
+.PHONY: all run selftest wasi-selftest wasi-rights-selftest wasm-bench clean check-kernel-path
 
 all: $(EXE)
 
@@ -60,6 +60,7 @@ selftest: build/install-text-selftest \
 	build/cmd-model-selftest \
 	build/scene-std-selftest \
 	build/diski-selftest \
+	build/faily-selftest \
 	build/os-lines-selftest \
 	$(EXE) \
 	build/install-selftest \
@@ -101,7 +102,6 @@ selftest: build/install-text-selftest \
 	build/action-search-window-selftest \
 	build/hwprofile-selftest \
 	build/hwsysfs-selftest \
-	build/koi8u-keys-selftest \
 	build/input-selftest \
 	build/fb-selftest \
 	build/x11-selftest \
@@ -126,6 +126,7 @@ selftest: build/install-text-selftest \
 	build/scene-std-selftest
 	build/services-selftest
 	build/diski-selftest --check expected/diski-window.pbm
+	build/faily-selftest --check expected/faily-window.pbm
 	build/packages-selftest --selftest
 	build/view-selftest --selftest
 	build/oshost-selftest --selftest
@@ -147,7 +148,6 @@ selftest: build/install-text-selftest \
 	build/hwprofile-selftest --selftest
 	build/hwsysfs-selftest --selftest
 	build/input-selftest --selftest
-	build/koi8u-keys-selftest
 	build/fb-selftest --selftest
 	build/x11-selftest
 	build/agent-selftest
@@ -195,10 +195,6 @@ build/x11-selftest: tests/vy_x11_selftest.lpr src/vy_x11.pas src/vy_input.pas sr
 build/agent-selftest: tests/vy_agent_selftest.lpr src/vy_agent_host.pas src/vy_mcp_host.pas
 	mkdir -p build
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/agent-selftest tests/vy_agent_selftest.lpr
-
-build/koi8u-keys-selftest: tests/vy_koi8u_keys_selftest.lpr src/vy_koi8u_keys.pas
-	mkdir -p build
-	$(FPC) $(FPCFLAGS) -Fu./src -obuild/koi8u-keys-selftest tests/vy_koi8u_keys_selftest.lpr
 
 build/input-selftest: tests/vy_input_selftest.lpr src/vy_input.pas
 	mkdir -p build
@@ -426,6 +422,18 @@ build/wasi-selftest: tests/vy_wasi_selftest.lpr src/vy_wasi.pas src/vy_wasm.pas 
 wasi-selftest: build/wasi-selftest
 	build/wasi-selftest --selftest
 
+# Вимірювальний інструмент рушія WASM (#2993): load / instantiate / execute /
+# WASI fd_write, контрольні суми проти нативних FPC-відповідників. Це не
+# самотест і не поріг часу: --check лише доводить, що два прогони поспіль
+# дають той самий відбиток (суми й паливо), тож CI ловить зміну поведінки,
+# а не швидкість машини.
+build/wasm-bench: tests/vy_wasm_bench.lpr src/vy_wasm.pas src/vy_wasi.pas ../tools/pascal/wsm_wasi_sandbox.pas ../tools/pascal/wsm_wasi_files.pas
+	mkdir -p build
+	$(FPC) $(FPCFLAGS) -Fu./src -Fu../tools/pascal -FUbuild -obuild/wasm-bench tests/vy_wasm_bench.lpr
+
+wasm-bench: build/wasm-bench
+	build/wasm-bench --check
+
 build/wasi-rights-selftest: tests/vy_wasi_rights_selftest.lpr src/vy_wasi.pas src/vy_card.pas src/vy_wasm.pas ../tools/pascal/wsm_wasi_sandbox.pas ../tools/pascal/wsm_wasi_files.pas
 	mkdir -p build
 	$(FPC) $(FPCFLAGS) -Fu./src -Fu../tools/pascal -FUbuild -obuild/wasi-rights-selftest tests/vy_wasi_rights_selftest.lpr
@@ -437,7 +445,10 @@ build/os-lines-selftest: tests/vy_os_lines_selftest.lpr src/vy_os.pas src/vy_os_
 	mkdir -p build
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/os-lines-selftest tests/vy_os_lines_selftest.lpr
 
-build/diski-selftest: tests/vy_diski_selftest.lpr src/vy_diski.pas src/vy_disk_view.pas src/vy_os.pas src/vy_os_types.pas
+build/faily-selftest: tests/vy_faily_selftest.lpr src/vy_diski.pas src/vy_disk_view.pas src/vy_faily_view.pas src/vy_fat.pas src/vy_os.pas src/vy_os_types.pas ../tools/pascal/wsm_fat32.pas
+	$(FPC) $(FPCFLAGS) -Fu./src -Fu../tools/pascal -FUbuild -obuild/faily-selftest tests/vy_faily_selftest.lpr
+
+build/diski-selftest: tests/vy_diski_selftest.lpr src/vy_diski.pas src/vy_disk_view.pas src/vy_faily_view.pas src/vy_fat.pas src/vy_os.pas src/vy_os_types.pas
 	$(FPC) $(FPCFLAGS) -Fu./src -Fu../tools/pascal -FUbuild -obuild/diski-selftest tests/vy_diski_selftest.lpr
 
 # Чи можна зібрати стіл Вішні в ядрі. FPC-перевірка не блокує збірку:

@@ -106,6 +106,8 @@ procedure EditorRunFinished(ExitCode: LongInt; Stopped: Boolean; var Wm: TWm; va
 function EditorRunIsBusy: Boolean;
 function EditorRunOutputCount: LongInt;
 function EditorRunOutputText(Index: LongInt): string;
+{ Перший видимий зараз рядок виводу. }
+function EditorRunOutputShown: string;
 function EditorStatusText: string;
 function EditorBuildIsBusy: Boolean;
 function EditorDiagnosticCount: LongInt;
@@ -115,7 +117,7 @@ procedure EditorNavigateTo(const Path: string; Line, Column: LongInt;
 implementation
 
 uses
-  vy_text, vy_app, vy_wirth;
+  vy_text, vy_app, vy_wirth, vy_tail;
 
 type
   TEditorSession = record
@@ -137,9 +139,7 @@ type
     BuildKistochka: Boolean;        { збирати Кісточкою, а не FPC }
     RunAfterBuild, RunRequested, RunBusy, RunStopRequested, ShowOutput: Boolean;
     RunPath: string;
-    { Останні рядки виводу програми: рівно стільки, скільки видно в панелі. }
-    Output: array[0..EditorDiagVisible - 1] of string;
-    OutputCount, OutputTotal: LongInt;
+    Output: TTail;          { вивід запущеної програми; тип з vy_tail }
     PendingGotoPath: string;
     PendingGotoLine, PendingGotoColumn: LongInt;
     { Вікно діаграми Вірта: власна сітка, бо панель діагностики
@@ -161,6 +161,26 @@ function Num(N: LongInt): string;
 begin
   Str(N, Result);
 end;
+
+const
+  PageUpAt = 15;   { відступ кнопок від правого краю, у клітинках }
+  PageDnAt = 8;
+
+function OutputHeader: string;
+var
+  First, Last, Old: LongInt;
+begin
+  Old := Session.Output.Total - Session.Output.Count;   { що вже не вмістилося }
+  First := TailFirst(Session.Output, EditorDiagVisible);
+  Last := First + EditorDiagVisible;
+  if Last > Session.Output.Count then
+    Last := Session.Output.Count;
+  if Session.Output.Count <= EditorDiagVisible then
+    Result := 'Вивід програми, рядків: ' + Num(Session.Output.Total)
+  else
+    Result := 'Вивід: ' + Num(Old + First + 1) + '-' + Num(Old + Last) + ' з ' + Num(Session.Output.Total);
+end;
+
 
 function LowerAscii(const S: string): string;
 var
@@ -771,8 +791,8 @@ end;
 
 procedure EditorRefresh(var Wm: TWm; var Damage: TRegion);
 var
-  I, Row, LineNo, Col, CurCol, CurRow, Idx, InBlock: LongInt;
-  SourceRows, PaneTop, VisibleCount, DiagIndex: LongInt;
+  I, Row, LineNo, CurCol, CurRow, Idx, InBlock: LongInt;
+  SourceRows, PaneTop, VisibleCount, DiagIndex, First: LongInt;
   DiagText, LevelText: string;
   S, Header, Info: string;
   Win: LongInt;
@@ -815,8 +835,7 @@ begin
   GridText(Session.Grid, 0, PaneTop, '────────────────────────────────', AttrDim);
   if Session.ShowOutput then
     GridText(Session.Grid, 0, PaneTop + 1,
-      FitTextCells('Вивід програми, рядків: ' + Num(Session.OutputTotal),
-        Session.Grid.Cols), AttrBold)
+      FitTextCells(OutputHeader, Session.Grid.Cols), AttrBold)
   else if (Session.DiagnosticCount = 0) and (Session.LiveLine > 0) then
     GridText(Session.Grid, 0, PaneTop + 1,
       FitTextCells('Кісточка, рядок ' + Num(Session.LiveLine) + ': ' + Session.LiveMessage,
@@ -827,9 +846,15 @@ begin
         Session.Grid.Cols), AttrBold);
   if Session.ShowOutput then
   begin
-    for I := 0 to Session.OutputCount - 1 do
+    First := TailFirst(Session.Output, EditorDiagVisible);
+    for I := 0 to EditorDiagVisible - 1 do
       GridText(Session.Grid, 0, PaneTop + 2 + I,
-        FitTextCells(Session.Output[I], Session.Grid.Cols), 0);
+        FitTextCells(TailLine(Session.Output, First + I), Session.Grid.Cols), 0);
+    if Session.Output.Count > EditorDiagVisible then
+    begin
+      GridText(Session.Grid, Session.Grid.Cols - PageUpAt, PaneTop + 1, '[вище]', AttrInverse);
+      GridText(Session.Grid, Session.Grid.Cols - PageDnAt, PaneTop + 1, '[нижче]', AttrInverse);
+    end;
     VisibleCount := 0;
   end
   else
@@ -1003,25 +1028,14 @@ procedure EditorRunStarted(var Wm: TWm; var Damage: TRegion);
 begin
   Session.RunBusy := True;
   Session.ShowOutput := True;
-  Session.OutputCount := 0;
-  Session.OutputTotal := 0;
+  TailClear(Session.Output);
   Session.Status := 'Програма працює';
   EditorRefresh(Wm, Damage);
 end;
 
 procedure EditorRunOutputLine(const Line: string; var Wm: TWm; var Damage: TRegion);
-var
-  I: LongInt;
 begin
-  if Session.OutputCount = EditorDiagVisible then
-  begin
-    for I := 1 to EditorDiagVisible - 1 do
-      Session.Output[I - 1] := Session.Output[I];
-    Dec(Session.OutputCount);
-  end;
-  Session.Output[Session.OutputCount] := Line;
-  Inc(Session.OutputCount);
-  Inc(Session.OutputTotal);
+  TailAdd(Session.Output, Line);
   EditorRefresh(Wm, Damage);
 end;
 
@@ -1041,14 +1055,17 @@ end;
 
 function EditorRunOutputCount: LongInt;
 begin
-  Result := Session.OutputTotal;
+  Result := Session.Output.Total;
 end;
 
 function EditorRunOutputText(Index: LongInt): string;
 begin
-  if (Index < 0) or (Index >= Session.OutputCount) then
-    Exit('');
-  Result := Session.Output[Index];
+  Result := TailLine(Session.Output, Index);
+end;
+
+function EditorRunOutputShown: string;
+begin
+  Result := TailLine(Session.Output, TailFirst(Session.Output, EditorDiagVisible));
 end;
 
 function EditorStatusText: string;
@@ -1408,6 +1425,12 @@ begin
   EditorRefresh(Wm, Damage);
 end;
 
+procedure ScrollOutput(var Wm: TWm; Delta: LongInt; var Damage: TRegion);
+begin
+  TailScroll(Session.Output, Delta, EditorDiagVisible);
+  EditorRefresh(Wm, Damage);
+end;
+
 function EditorHandleKey(var Wm: TWm; Key, Mods: LongInt; var Damage: TRegion): Boolean;
 var
   Extend: Boolean;
@@ -1417,6 +1440,14 @@ begin
   if not EditorIsActive(Wm) then
     Exit;
   Extend := (Mods and modShift) <> 0;
+  if Session.ShowOutput and ((Mods and modCtrl) <> 0) and ((Key = kPgUp) or (Key = kPgDn)) then
+  begin
+    if Key = kPgUp then
+      ScrollOutput(Wm, EditorDiagVisible, Damage)
+    else
+      ScrollOutput(Wm, -EditorDiagVisible, Damage);
+    Exit(True);
+  end;
   if (Mods and modCtrl) <> 0 then
   begin
     case Key of
@@ -1481,7 +1512,7 @@ end;
 procedure EditorMouseDown(var Wm: TWm; X, Y: LongInt; var Damage: TRegion);
 var
   P: TEditPos;
-  I, Row, PaneTop, VisibleCount, DiagIndex: LongInt;
+  I, Col, Row, PaneTop, VisibleCount, DiagIndex: LongInt;
   D: TFpcDiagnostic;
 begin
   if not EditorIsActive(Wm) then
@@ -1489,6 +1520,20 @@ begin
   I := WindowIndex(Wm);
   Row := (Y - (Wm.Win[I].Y + TitleH)) div CellH;
   PaneTop := EditorSourceRows + 1;
+  if Session.ShowOutput then
+  begin
+    { у панелі виводу клацають лише кнопки гортання }
+    Col := (X - (Wm.Win[I].X + 1)) div CellW;
+    if Row = PaneTop + 1 then
+    begin
+      if (Col >= Session.Grid.Cols - PageUpAt) and (Col < Session.Grid.Cols - PageUpAt + 6) then
+        ScrollOutput(Wm, EditorDiagVisible, Damage)
+      else if (Col >= Session.Grid.Cols - PageDnAt) and (Col < Session.Grid.Cols - PageDnAt + 7) then
+        ScrollOutput(Wm, -EditorDiagVisible, Damage);
+    end;
+    if Row >= PaneTop then
+      Exit;
+  end;
   VisibleCount := Session.DiagnosticCount;
   if VisibleCount > EditorDiagVisible then VisibleCount := EditorDiagVisible;
   if (VisibleCount > 0) and (Row >= PaneTop + 2) and

@@ -74,14 +74,21 @@ const
   { Скільки рівнів вкладеності підпрограм Кісточка розрізняє. Глибше -
     відмова, а не тихо хибна ланка. }
   KISTOCHKA_MAX_STATIC_DEPTH = 8;
+  { Скільки try..finally може бути вкладено: тіла "нарешті" потрібні
+    Exit-у, щоб виконати їх зсередини назовні. Глибше - відмова. }
+  KISTOCHKA_MAX_TRY_DEPTH = 32;
   { Арена тимчасових результатів: її розмір рахується під час генерації
     тіла, тож розмір рамки дописується в пролозі після тіла. Стеля тут -
     кількість місць виклику в ОДНІЙ підпрограмі, а не глибина рекурсії. }
   KISTOCHKA_MAX_TEMPS = 256;
   { Стеля арени в рамці: 256 ShortString-місць. Більше - відмова. }
   KISTOCHKA_MAX_TEMP_ARENA = 65536;
-  { Арена головної програми лежить у .bss, тож її розмір сталий. }
-  KISTOCHKA_MAIN_TEMP_ARENA = 4096;
+  { Арена головної програми лежить у .bss, тож її розмір сталий. Він мусить
+    бути не менший за стелю AllocTemp: інакше переповнення арени тихо писало
+    б у слоти .bss поруч (ExitCodeSlot, IoResultSlot, ArgvSlot). Було 4096 -
+    і kernel_shortstring_value_ansistring після розширення H+-конкатенації
+    почав виходити з кодом 55 замість 0. }
+  KISTOCHKA_MAIN_TEMP_ARENA = KISTOCHKA_MAX_TEMP_ARENA;
   { Купа для SetLength над AnsiString: bump-арена в .bss, пам'ять не
     звільняється (її власник - сам рядок, лічильник посилань -1, як у
     сталої). У файлі .bss нічого не займає. 64 МБ покривають звіт
@@ -171,7 +178,13 @@ const
   MaxPoolBytes = 65536;
   MaxPoolFixups = 1024;
   MaxInitThunks = 256;
+  { Скільки місць виходу можуть кликати блок фіналізації (по одному call на
+    кожен EmitExit у програмі з секціями finalization). }
+  MaxFinalCallFix = 1024;
   MaxCallFixups = 8192;
+  { Асемблер: поля disp32 для [rip + змінна] на Linux. Адреса .bss відома
+    лише після заголовка, тож поле дописується в кінці, як GlobalBaseFix. }
+  MaxAsmRipFixups = 1024;
   { Нетипізований файл `file`: усе тіло файла лежить у самій змінній -
     дескриптор (fd+1, 0 - закритий), розмір запису й буфер шляху. У FPC
     це FileRec у купі, а купи в підмножині немає. }
@@ -255,6 +268,10 @@ type
     { Результат-запис повертається через прихований вказівник }
     ResultByRef: Boolean;
     ByReference: array[0..KISTOCHKA_MAX_PARAMETERS - 1] of Boolean;
+    { Нетипізований var-параметр (`var X` без типу): приймається лише в
+      асемблерній підпрограмі, тож викликач передає адресу будь-якої
+      змінної, а перевірку типу на виклику вимкнено. }
+    ParamUntyped: array[0..KISTOCHKA_MAX_PARAMETERS - 1] of Boolean;
     { Параметр оголошено const: передати далі можна, писати - ні. }
     ParamReadOnly: array[0..KISTOCHKA_MAX_PARAMETERS - 1] of Boolean;
     ParameterDesc: array[0..KISTOCHKA_MAX_PARAMETERS - 1] of LongInt;
@@ -333,9 +350,25 @@ var
     рядок у FPC - це nil, а читати з nil довжину не можна, тож підставляємо
     цю саму сталу. }
   EmptyAnsiOffset: LongInt = -1;
+  { Опис TMemoryManager для цієї компіляції; -1 - ще не побудований.
+    Скидається в InitDescs, як і решта стану типів. }
+  MemoryManagerDescCache: LongInt = -1;
   { Ініціалізатори глобальних змінних: шматки коду, що викликаються на старті. }
   InitThunk: array[0..MaxInitThunks - 1] of LongInt;
   InitCount: LongInt;
+  { Секції initialization/finalization модулів: адреса thunk-блоку (код із
+    ret), -1 - секції немає. Ініціалізація йде в порядку модулів (залежності
+    першими), фіналізація - у зворотному. }
+  ModuleInitThunk, ModuleFinalThunk: array[0..KISTOCHKA_MAX_MODULES - 1] of LongInt;
+  { Виклики фіналізації в місцях виходу: поле rel32 дописується після того,
+    як усі модулі скомпільовано й відома адреса спільного блоку. }
+  FinalCallFix: array[0..MaxFinalCallFix - 1] of LongInt;
+  FinalCallFixCount: LongInt;
+  FinalizerThunk: LongInt;
+  HasFinalization: Boolean;
+  { Слот у .bss: блок фіналізації вже виконано (Halt усередині фіналізації
+    не запускає його вдруге). Лише Linux. }
+  FinalizedSlot: LongInt;
   { Виклики підпрограм, що ще не мають тіла (forward). }
   CallFixPosition, CallFixRoutine: array[0..MaxCallFixups - 1] of LongInt;
   CallFixCount: LongInt;
@@ -350,6 +383,10 @@ var
   { Модуль увімкнув довгі рядки (директива H+): тоді `string` - це AnsiString.
     Рахується раз на модуль, коли виставляється Text. }
   ModuleLongStrings: Boolean;
+  { Модуль увімкнув директиву `⟨$modeswitch result⟩`: тоді `Result` - ім'я
+    результату функції навіть у ⟨$mode fpc⟩, як у FPC. Рахується раз на
+    модуль, коли виставляється Text. }
+  ModuleSwitchesResult: Boolean;
   Tree: PAstArena;
   { Модуль, який зараз збирається: його власні імена видно першими. }
   CompilingModule: LongInt;
@@ -363,6 +400,15 @@ var
     Адреса відома лише після заголовка, тож поле дописується в кінці.
     -1 - полів немає (ціль UEFI або глобальних змінних не було). }
   GlobalBaseFix: LongInt;
+  { Асемблер: [rip + змінна] на Linux - справжня rip-відносна адреса.
+    RipFixPosition - місце поля disp32, RipFixDisp - зсув змінної від кінця
+    .bss (той самий, що дає r15-адресація). Обидва дописуються в кінці. }
+  RipFixPosition, RipFixDisp, RipFixEnd: array[0..MaxAsmRipFixups - 1] of LongInt;
+  RipFixCount: LongInt;
+  { Номер поля disp32, чия інструкція ще не скінчилася: кінець інструкції
+    (від нього рахується rip-зсув) відомий аж після її безпосереднього
+    операнда. -1 - таких полів немає. }
+  RipFixPending: LongInt;
   Failure: TCodeError;
   FailureOffset: LongInt;
   { Останній запис у пам'ять: де він скінчився в буфері і що саме записано.
@@ -386,6 +432,11 @@ var
   { Адреса помилки часу виконання - системна змінна FPC ErrorAddr
     (Pointer). Слот у .bss, як ArgvSlot; лише Linux. }
   ErrorAddrSlot: LongInt;
+  { Встановлений менеджер купи - TMemoryManager (104 байти) у .bss, як
+    ExitCodeSlot. Його читає GetMemoryManager і пише SetMemoryManager;
+    лише Linux. Власної купи-менеджера в образі Кісточки немає, тож слот
+    спершу нульовий. }
+  MemoryManagerSlot: LongInt;
   { Останній елемент - тимчасовий опис для виклику через змінну. Він
     лежить ПОЗА індексами справжніх підпрограм (0..RoutineCount-1).
     Раніше це був індекс KISTOCHKA_MAX_ROUTINES (256): щойно сумарна
@@ -415,9 +466,12 @@ var
   NestingLevel: LongInt;
   { -1 - головна програма. }
   Current: LongInt;
-  { Скільки try-тіл зараз генерується. `exit` усередині них вийшов би з
-    підпрограми, не виконавши блок "нарешті", тому там він - відмова. }
+  { Скільки try-тіл зараз генерується. `exit` усередині них виконує
+    блоки "нарешті" зсередини назовні, як FPC. }
   TryDepth: LongInt;
+  { Тіла блоків "нарешті" активних try..finally: Exit мусить виконати
+    їх, перш ніж повернутися. }
+  TryFinallyBody: array[0..KISTOCHKA_MAX_TRY_DEPTH - 1] of TAstNodeId;
   ResultSlot: LongInt;
   { Викликач уже поклав адресу призначення для результату-запису }
   ResultDestPending: Boolean;
@@ -621,6 +675,8 @@ begin
 end;
 
 procedure EmitExit;
+var
+  CallPos: LongInt;
 begin
   if Target = ctUefi then
   begin
@@ -631,6 +687,26 @@ begin
     Emit2($5E, $5F);             { pop rsi; pop rdi }
     Emit($C3);                   { ret }
     Exit;
+  end;
+  if HasFinalization then
+  begin
+    { Як FPC: код виходу (аргумент Halt, RunError, ExitCode чи 200 у пастці)
+      лягає в ExitCode, далі виконується фіналізація, яка може його змінити,
+      і аж тоді образ виходить із фінальним ExitCode. }
+    Emit3($49, $89, $87);        { mov [r15+ExitCodeSlot], rax }
+    EmitNumber(LongWord(ExitCodeSlot), 4);
+    if FinalCallFixCount >= MaxFinalCallFix then
+      Fail(ceTooLarge, -1)
+    else
+    begin
+      Emit($E8);                 { call спільного блоку фіналізації }
+      CallPos := Size;
+      EmitNumber(0, 4);
+      FinalCallFix[FinalCallFixCount] := CallPos;
+      Inc(FinalCallFixCount);
+    end;
+    Emit3($49, $8B, $87);        { mov rax, [r15+ExitCodeSlot] }
+    EmitNumber(LongWord(ExitCodeSlot), 4);
   end;
   Emit3($48, $89, $C7);          { mov rdi, rax }
   Emit($B8);                     { mov eax, 231 (exit_group) }
@@ -682,9 +758,19 @@ begin
 end;
 
 { Перше ім'я - за адресою в тексті будь-якого модуля, друге - зсув у тексті
-  поточного. }
+  поточного.
+  SameName - найгарячіша функція кодогенерації: FindOwnRoutine, FindGlobal,
+  FindLocal і пошук полів кличуть її в циклі по всьому списку, тож на одну
+  компіляцію припадає близько 100 тисяч викликів, а більшість з них одразу
+  відсіюється незбігом довжини. FPC 3.2.2 не вбудовував її сам, і кожен такий
+  виклик платив за call, пролог і епілог. Hint inline знімає саме виклик:
+  тіло, порядок перевірок і результат ті самі. Мікровимір GenerateElf на
+  kernel_routines_256 (2000 прогонів у процесі): 658 -> 590 мкс на
+  компіляцію (-10 %). CORPUS_BENCH full_total_median_ns - у межах шуму:
+  харнес додає ~0.5 мс на кожен виклик date, тож 10 % кодогенерації там
+  не видно. }
 function SameName(FirstAddress: PtrInt; FirstLength, SecondOffset,
-  SecondLength: LongInt): Boolean;
+  SecondLength: LongInt): Boolean; inline;
 var
   I: LongInt;
   First: PChar;
@@ -953,6 +1039,7 @@ var
   T: TTypeId;
 begin
   DescCount := Ord(High(TTypeId)) + 1;
+  MemoryManagerDescCache := -1;
   for T := Low(TTypeId) to High(TTypeId) do
   begin
     Descs[Ord(T)].Kind := dkScalar;
@@ -1247,7 +1334,7 @@ begin
     { FPC mode: будь-який вказівник сумісний з будь-яким іншим вказівником.
       Це не послаблення: вказівник завжди вісім байтів, тож образ той самий,
       а тип цілі задає ліва частина. Саме на цьому тримався
-      `PChar := @ByteArray[0]` у kistochka_koi8u_literals.pas: FPC приймав,
+      `PChar := @ByteArray[0]` у kistochka_kernel_report.pas: FPC приймав,
       Кісточка відмовляла ceTypeMismatch. }
     AssignableDesc := (E.Cls = ecP) and ((E.Desc = -1) or (E.Desc = D) or
       (Descs[D].Target = -1) or ((E.Desc >= 0) and
@@ -1506,6 +1593,16 @@ begin
     end;
 end;
 
+{ Чи можна вживати ім'я `Result` у тілі функції цього модуля. У FPC
+  `Result` є в ObjFPC/Delphi режимах, а в ⟨$mode fpc⟩ його немає, доки
+  модуль не ввімкне ⟨$modeswitch result⟩. Сама лише присутність
+  директиви в тексті - вже підстава: Кісточка не моделює позицію
+  директиви в тілі, а заголовок модуля стоїть до першої підпрограми. }
+function ResultNameAvailable: Boolean;
+begin
+  ResultNameAvailable := (not SourceUsesFpcMode) or ModuleSwitchesResult;
+end;
+
 { Чи вмикає текст модуля довгі рядки директивою H+. Тоді `string` - це
   AnsiString, а AnsiString поза підмножиною Кісточки. Без H+ (типово для
   FPC mode) те саме ім'я - ShortString[255], як у FPC.
@@ -1587,6 +1684,102 @@ begin
   end;
 end;
 
+{ Чи вмикає текст модуля директиву `⟨$modeswitch result⟩`. Сканування йде
+  повз коментарі, рядкові літерали й початок самої директиви - так само, як
+  у SourceDeclaresLongStrings: згадка в коментарі режим не міняє. Регістр
+  літер у директиві байдужий, як і в лексері. }
+function SourceSwitchesResult(Source: PChar; Length: LongInt): Boolean;
+const
+  Switch = '{$modeswitch result}';
+  SwitchLen = 20;
+var
+  I, J, Depth: LongInt;
+  Ch, SwitchCh: Char;
+  Match: Boolean;
+begin
+  SourceSwitchesResult := False;
+  if (Source = nil) or (Length < SwitchLen) then
+    Exit;
+  I := 0;
+  while I < Length do
+  begin
+    Ch := Source[I];
+    if Ch = '''' then
+    begin
+      Inc(I);
+      while I < Length do
+        if Source[I] = '''' then
+        begin
+          if (I + 1 < Length) and (Source[I + 1] = '''') then
+            Inc(I, 2)
+          else
+          begin
+            Inc(I);
+            Break;
+          end;
+        end
+        else
+          Inc(I);
+    end
+    else if (Ch = '/') and (I + 1 < Length) and (Source[I + 1] = '/') then
+    begin
+      while (I < Length) and (Source[I] <> #10) do
+        Inc(I);
+    end
+    else if (Ch = '(') and (I + 1 < Length) and (Source[I + 1] = '*') then
+    begin
+      Inc(I, 2);
+      Depth := 1;
+      while (I < Length) and (Depth > 0) do
+        if (Source[I] = '(') and (I + 1 < Length) and (Source[I + 1] = '*') then
+        begin
+          Inc(I, 2);
+          Inc(Depth);
+        end
+        else if (Source[I] = '*') and (I + 1 < Length) and (Source[I + 1] = ')') then
+        begin
+          Inc(I, 2);
+          Dec(Depth);
+        end
+        else
+          Inc(I);
+    end
+    else if Ch = '{' then
+    begin
+      if I + SwitchLen <= Length then
+      begin
+        Match := True;
+        for J := 0 to SwitchLen - 1 do
+        begin
+          Ch := Source[I + J];
+          if (Ch >= 'a') and (Ch <= 'z') then
+            Ch := Chr(Ord(Ch) - 32);
+          SwitchCh := Switch[J + 1];
+          if (SwitchCh >= 'a') and (SwitchCh <= 'z') then
+            SwitchCh := Chr(Ord(SwitchCh) - 32);
+          if Ch <> SwitchCh then
+          begin
+            Match := False;
+            Break;
+          end;
+        end;
+        if Match then
+        begin
+          SourceSwitchesResult := True;
+          Exit;
+        end;
+      end;
+      Inc(I);
+      while (I < Length) and (Source[I] <> '}') do
+        Inc(I);
+      if I < Length then
+        Inc(I);
+    end
+    else
+      Inc(I);
+  end;
+end;
+
 function FindSymbol(Node: TAstNodeId; out Symbol: TSymbol): Boolean;
 var
   Index, Offset, Length: LongInt;
@@ -1608,10 +1801,14 @@ begin
   { У тілі функції її власне ім'я - те саме, що Result: FPC дозволяє і
     `F := 1`, і `Descs[F] := ...` з читанням результату. Без цієї гілки
     читання імені в індексі відмовляло ceTypeMismatch. }
+  { WordIs - дешева перевірка імені, SourceUsesFpcMode - скан перших 256
+    байтів тексту на кожен виклик. Обидві функції чисті й не мають
+    побічних ефектів, тож переставлені операнди дають ту саму відповідь,
+    а скан тепер виконується лише для ідентифікатора з іменем result. }
   if InFunction and (Routines[Current].ResultDesc > 0) and
      (SameName(Routines[Current].Offset, Routines[Current].Length,
         Offset, Length) or
-      ((not SourceUsesFpcMode) and WordIs(Offset, Length, 'result'))) then
+      (WordIs(Offset, Length, 'result') and ResultNameAvailable)) then
   begin
     Symbol.Offset := PtrInt(Text) + Offset;
     Symbol.Length := Length;
@@ -2093,6 +2290,8 @@ end;
 
 function IsComparison(Op: LongInt): Boolean; forward;
 function IsSetLiteralNode(Node: TAstNodeId): Boolean; forward;
+function IsStringLiteralNode(Node: TAstNodeId): Boolean; forward;
+function LiteralLength(Node: TAstNodeId): LongInt; forward;
 
 { Тип позначення (designator) без емісії коду: ім'я, поле запису, елемент
   масиву, розіменування вказівника. Потрібен там, де тип треба знати до
@@ -2434,12 +2633,150 @@ end;
 
 function Expression(Node: TAstNodeId): TExpr; forward;
 function CompareByteExpr(Node, Callee: TAstNodeId): TExpr; forward;
+function AnsiCastExpr(Node, Callee: TAstNodeId): TExpr; forward;
+
+{ Чи Callee - приведення до AnsiString: AnsiString(X) або RawByteString(X).
+  Це перетворення значення, а не виклик підпрограми, тож Expression і
+  AnsiOperandDesc питають саме цю перевірку. }
+function IsAnsiCastName(Callee: TAstNodeId): Boolean;
+begin
+  IsAnsiCastName := (Callee >= 0) and
+    (Tree^.Nodes[Callee].Kind in [akIdentifier, akNamedType]) and
+    (NameIs(Callee, 'ansistring') or NameIs(Callee, 'rawbytestring'));
+end;
 
 { ---------- складені типи ---------- }
 
 function AlignUp(Value, Align: LongInt): LongInt;
 begin
   AlignUp := ((Value + Align - 1) div Align) * Align;
+end;
+
+{ TMemoryManager із System FPC 3.3.1, яким збирається ядро: запис на 104
+  байти, 13 полів (останнє, TryGetMem, у 3.2.2 ще нема). Він
+  оголошений у System, а не в дереві, тож опис будується з констант:
+  розкладка та сама, що в FPC (NeedLock 0, далі вісім покажчиків через 8
+  байтів). Перші шість покажчиків - функції купи з підписами (щоб
+  `MM.GetMem := @MmGetMem` перевірявся типом поля); InitThread, DoneThread
+  і RelocateHeap - процедури без параметрів; GetHeapStatus і
+  GetFPCHeapStatus - просто вказівники: їхні результати-записи
+  THeapStatus/TFPCHeapStatus поза підмножиною, а розкладка від цього не
+  залежить (8 байтів). Опис один на компіляцію (MemoryManagerDescCache),
+  як у скалярних типів. }
+function MemoryManagerDesc(Node: TAstNodeId): LongInt;
+var
+  D, I, Offset, MaxAlign: LongInt;
+  Names: array[0..12] of PChar;
+  Lens: array[0..12] of LongInt;
+  FieldDescs: array[0..12] of LongInt;
+  PtrDesc: LongInt;
+
+  function AddSig(IsFunc: Boolean; Count: LongInt; First, Second: LongInt;
+    FirstByRef: Boolean; ResultDesc: LongInt): LongInt;
+  begin
+    AddSig := -1;
+    if SigCount >= MaxSigs then
+    begin
+      Fail(ceTooLarge, Node);
+      Exit;
+    end;
+    AddSig := SigCount;
+    Inc(SigCount);
+    FillChar(SigRoutines[SigCount - 1], SizeOf(TRoutine), 0);
+    SigRoutines[SigCount - 1].Position := -1;
+    SigRoutines[SigCount - 1].ParameterCount := Count;
+    SigRoutines[SigCount - 1].NamedCount := Count;
+    if Count >= 1 then
+    begin
+      SigRoutines[SigCount - 1].ParameterDesc[0] := First;
+      SigRoutines[SigCount - 1].ByReference[0] := FirstByRef;
+    end;
+    if Count >= 2 then
+      SigRoutines[SigCount - 1].ParameterDesc[1] := Second;
+    if IsFunc then
+    begin
+      SigRoutines[SigCount - 1].IsFunction := True;
+      SigRoutines[SigCount - 1].ResultDesc := ResultDesc;
+      SigRoutines[SigCount - 1].ResultType := StoreType(ResultDesc);
+    end;
+  end;
+
+  function ProcField(S: LongInt): LongInt;
+  begin
+    ProcField := NewDesc(dkPointer, Node);
+    if ProcField >= 0 then
+    begin
+      Descs[ProcField].Size := 8;
+      Descs[ProcField].Align := 8;
+      Descs[ProcField].Sig := S;
+    end;
+  end;
+
+begin
+  if MemoryManagerDescCache >= 0 then
+    Exit(MemoryManagerDescCache);
+  D := NewDesc(dkRecord, Node);
+  if D < 0 then
+    Exit(-1);
+  PtrDesc := PointerTo(-1, Node);
+  if Failure <> ceNone then
+    Exit(-1);
+  Names[0] := 'NeedLock'; Lens[0] := 8;
+  Names[1] := 'GetMem'; Lens[1] := 6;
+  Names[2] := 'FreeMem'; Lens[2] := 7;
+  Names[3] := 'FreeMemSize'; Lens[3] := 11;
+  Names[4] := 'AllocMem'; Lens[4] := 8;
+  Names[5] := 'ReAllocMem'; Lens[5] := 10;
+  Names[6] := 'MemSize'; Lens[6] := 7;
+  Names[7] := 'InitThread'; Lens[7] := 10;
+  Names[8] := 'DoneThread'; Lens[8] := 10;
+  Names[9] := 'RelocateHeap'; Lens[9] := 12;
+  Names[10] := 'GetHeapStatus'; Lens[10] := 13;
+  Names[11] := 'GetFPCHeapStatus'; Lens[11] := 16;
+  Names[12] := 'TryGetMem'; Lens[12] := 9;
+  FieldDescs[0] := Ord(ttBoolean);
+  FieldDescs[1] := ProcField(AddSig(True, 1, Ord(ttQWord), -1, False, PtrDesc));
+  FieldDescs[2] := ProcField(AddSig(True, 1, PtrDesc, -1, False, Ord(ttQWord)));
+  FieldDescs[3] := ProcField(AddSig(True, 2, PtrDesc, Ord(ttQWord), False,
+    Ord(ttQWord)));
+  FieldDescs[4] := ProcField(AddSig(True, 1, Ord(ttQWord), -1, False, PtrDesc));
+  FieldDescs[5] := ProcField(AddSig(True, 2, PtrDesc, Ord(ttQWord), True,
+    PtrDesc));
+  FieldDescs[6] := ProcField(AddSig(True, 1, PtrDesc, -1, False, Ord(ttQWord)));
+  FieldDescs[7] := ProcField(AddSig(False, 0, -1, -1, False, 0));
+  FieldDescs[8] := ProcField(AddSig(False, 0, -1, -1, False, 0));
+  FieldDescs[9] := ProcField(AddSig(False, 0, -1, -1, False, 0));
+  FieldDescs[10] := PtrDesc;
+  FieldDescs[11] := PtrDesc;
+  FieldDescs[12] := ProcField(AddSig(True, 1, Ord(ttQWord), -1, False, PtrDesc));
+  if Failure <> ceNone then
+    Exit(-1);
+  Offset := 0;
+  MaxAlign := 1;
+  for I := 0 to 12 do
+  begin
+    if FieldCount >= MaxFields then
+    begin
+      Fail(ceTooLarge, Node);
+      Exit(-1);
+    end;
+    Offset := AlignUp(Offset, Descs[FieldDescs[I]].Align);
+    Fields[FieldCount].NameOffset := PtrInt(Names[I]);
+    Fields[FieldCount].NameLength := Lens[I];
+    Fields[FieldCount].Offset := Offset;
+    Fields[FieldCount].Desc := FieldDescs[I];
+    Fields[FieldCount].ReadOnly := False;
+    Inc(FieldCount);
+    Offset := Offset + Descs[FieldDescs[I]].Size;
+    if Descs[FieldDescs[I]].Align > MaxAlign then
+      MaxAlign := Descs[FieldDescs[I]].Align;
+  end;
+  Descs[D].FirstField := FieldCount - 13;
+  Descs[D].FieldCount := 13;
+  Descs[D].Align := MaxAlign;
+  Descs[D].Size := AlignUp(Offset, MaxAlign);
+  MemoryManagerDescCache := D;
+  MemoryManagerDesc := D;
 end;
 
 function NamedTypeDesc(Node: TAstNodeId): LongInt;
@@ -2493,6 +2830,11 @@ begin
     те саме ім'я означає AnsiString, тож там лишається відмова. }
   if WordIs(Offset, Length, 'ansistring') then
     Exit(AnsiStringDesc(Node));
+  { `RawByteString` - та сама розкладка AnsiString без кодової сторінки:
+    вказівник на дані й заголовок довжини. Кісточка кодової сторінки не
+    моделює взагалі, тож окремого типу не треба. }
+  if WordIs(Offset, Length, 'rawbytestring') then
+    Exit(AnsiStringDesc(Node));
   { `string` - ShortString[255] у режимі коротких рядків і AnsiString у H+.
     Довгі рядки тепер мають власний опис, тож відмова на директиві більше не
     потрібна; сама підмножина AnsiString описана біля PoolAddAnsiString. }
@@ -2506,6 +2848,10 @@ begin
     отримує саме ім'я `file`, а `of T` лишається за його межами. }
   if WordIs(Offset, Length, 'file') then
     Exit(FileDesc(Node));
+  { TMemoryManager - запис System FPC 3.2.2 (менеджер купи): стіна
+    kernel/src/wsm.kheap.pas:330 (`MM: TMemoryManager`). }
+  if WordIs(Offset, Length, 'tmemorymanager') then
+    Exit(MemoryManagerDesc(Node));
   Index := FindUserType(Offset, Length);
   if Index < 0 then
   begin
@@ -2528,7 +2874,9 @@ begin
      WordIs(Offset, Length, 'plongint') or WordIs(Offset, Length, 'pint64') or
      WordIs(Offset, Length, 'pansichar') or WordIs(Offset, Length, 'pchar') or
      WordIs(Offset, Length, 'shortstring') or
+     WordIs(Offset, Length, 'rawbytestring') or
      WordIs(Offset, Length, 'file') or
+     WordIs(Offset, Length, 'tmemorymanager') or
      (WordIs(Offset, Length, 'string') and not ModuleLongStrings) then
     Exit;
   if FindUserType(Offset, Length) >= 0 then
@@ -3654,13 +4002,19 @@ end;
 { Операнди AnsiString описані нижче, біля конкатенації; тут потрібні вже
   для присвоєння символа в string. }
 function IsCharOperandNode(Node: TAstNodeId): Boolean; forward;
+function IsStringOrCharValue(Node: TAstNodeId): Boolean; forward;
+function IsShortStringValue(Node: TAstNodeId): Boolean; forward;
 procedure EmitAnsiFromChar(Node: TAstNodeId); forward;
+procedure EmitAnsiFromShortString(Node: TAstNodeId); forward;
+procedure EmitAnsiFromPChar(Node, Arg: TAstNodeId); forward;
+procedure EmitStringOperandAddress(Node: TAstNodeId); forward;
+function AnsiOperandDesc(Node: TAstNodeId): LongInt; forward;
 function AsmAddressNoCdecl(Node: TAstNodeId): Boolean; forward;
 
 procedure ExpressionForDesc(Node: TAstNodeId; D: LongInt);
 var
   E, Folded: TExpr;
-  Offset: LongInt;
+  Offset, D2: LongInt;
   Inner: TAstNodeId;
 begin
   { Символьна стала там, де чекають PAnsiChar: #10 - рядок з одного знака. }
@@ -3697,6 +4051,26 @@ begin
     if IsCharOperandNode(Node) then
     begin
       EmitAnsiFromChar(Node);
+      Exit;
+    end;
+    { ShortString у AnsiString: FPC перетворює неявно - довжина стає
+      довжиною, байти копіюються. Без цієї гілки `S := Info.Brand` (поле
+      string[48] у kernel/wsm_hwinfo.pas) відмовляв ceTypeMismatch. }
+    D2 := AnsiOperandDesc(Node);
+    if (D2 >= 0) and Descs[D2].ShortStr then
+    begin
+      EmitAnsiFromShortString(Node);
+      Exit;
+    end;
+    { ShortString-значення без місця в пам'яті: результат функції, що
+      повертає ShortString (AnsiOperandDesc для нього -1, бо ResultByRef), і
+      конкатенація ShortString-значень (AnsiOperandDesc бере H+-гілку лише з
+      AnsiString-операндом). FPC перетворює таке значення в AnsiString
+      неявно. Без цієї гілки `Text := WsmHwDecName(..) + '.' + ...` у
+      kernel/src/wsm.kernel_heci.pas:126 відмовляв ceTypeMismatch. }
+    if (D2 < 0) and IsShortStringValue(Node) then
+    begin
+      EmitAnsiFromShortString(Node);
       Exit;
     end;
   end;
@@ -3759,7 +4133,7 @@ end;
   типу, без дужок; для const додатково приймається рядковий літерал, якщо
   параметр - ShortString. }
 procedure ReferenceArgument(Node: TAstNodeId; D: LongInt;
-  AllowReadOnly: Boolean);
+  AllowReadOnly, AnyType: Boolean);
 var
   ArgDesc, Callee, Routine: LongInt;
   Writable: Boolean;
@@ -3861,9 +4235,21 @@ begin
     передається тим самим словом, а розіменування йде за типом параметра.
     `var` лишається точно типовим - там місце змінюють, і підміна типу
     означала б запис не тієї ширини. }
+  { AnyType - нетипізований var-параметр асемблерної підпрограми: він
+    приймає адресу будь-якої змінної, як FPC. Запис у ній робить уже
+    асемблер, тож звіряти розкладку тут нема з чим. }
+  { ShortString будь-якої межі в const-параметр ShortString: FPC приймає
+    `string[40]` там, де формальний тип - `string` (ShortString[255]).
+    Розкладка блока та сама - байт [0] довжина, далі байти, - тож читачеві
+    різниця меж нічого не змінює. Стіна: kernel/src/wsm.kernel_nvme.pas:297,
+    `SayModel(Disk.Model)` (Disk.Model: string[40]), - Кісточка відмовляла
+    ceTypeMismatch. }
   if (Failure = ceNone) and
      ((ArgDesc <> D) or ((not Writable) and not AllowReadOnly)) and
-     not (AllowReadOnly and IsPointerDesc(ArgDesc) and IsPointerDesc(D)) then
+     not (AllowReadOnly and IsPointerDesc(ArgDesc) and IsPointerDesc(D)) and
+     not (AllowReadOnly and (ArgDesc >= 0) and (D >= 0) and
+          Descs[ArgDesc].ShortStr and Descs[D].ShortStr) and
+     not AnyType then
     Fail(ceTypeMismatch, Node);
 end;
 
@@ -3952,12 +4338,18 @@ end;
 
 procedure Invoke(Routine: LongInt; Argument, Node: TAstNodeId);
 var
-  Count, I, OpenCount, D: LongInt;
+  Count, I, OpenCount, D, Index, NilJump: LongInt;
   ArgNode: TAstNodeId;
   OpenLength: array[0..KISTOCHKA_MAX_PARAMETERS - 1] of Int64;
+  { Звідки взяти приховану довжину відкритого масиву: -1 - стала
+    OpenLength[I], інакше зміщення слота в рамці викликача. }
+  OpenSlot: array[0..KISTOCHKA_MAX_PARAMETERS - 1] of LongInt;
+  { Динамічний масив у відкритий параметр: вузол аргументу, з якого довжина
+    читається в заголовку вже після іменованих аргументів; -1 - не він. }
+  OpenNode: array[0..KISTOCHKA_MAX_PARAMETERS - 1] of TAstNodeId;
   Writable: Boolean;
   UseVia, UseViaValue, Hidden: Boolean;
-  Via: TSymbol;
+  Via, Symbol: TSymbol;
 begin
   UseVia := ViaActive;
   UseViaValue := ViaValueActive;
@@ -3984,16 +4376,61 @@ begin
       while (ArgNode >= 0) and (Tree^.Nodes[ArgNode].Kind = akExpression) do
         ArgNode := Tree^.Nodes[ArgNode].LastChild;
       Designator(ArgNode, D, Writable);
-      if (Failure = ceNone) and (Descs[D].Kind <> dkArray) then
-        Fail(ceTypeMismatch, Argument);
       if Failure <> ceNone then
         Exit;
-      OpenLength[OpenCount] := Descs[D].Hi - Descs[D].Lo + 1;
+      OpenSlot[OpenCount] := -1;
+      OpenNode[OpenCount] := -1;
+      if (D >= 0) and IsOpenArrayDesc[D] then
+      begin
+        { Відкритий масив, що сам прийшов параметром: `ImplFormat(Fmt, Args)`
+          з `Args: array of string`. У рамці лежить вказівник на дані, а
+          довжина - в окремому прихованому слоті тієї ж рамки. Тож
+          розіменовуємо слот і передаємо далі ту саму довжину: у вказівника
+          немає ні Hi, ні Lo, і стара перевірка dkArray відмовляла
+          ceTypeMismatch (стіна ui/src/vy_os.pas:407). }
+        FillChar(Symbol, SizeOf(Symbol), 0);
+        if (ArgNode >= 0) and (Tree^.Nodes[ArgNode].Kind = akIdentifier) and
+           FindSymbol(ArgNode, Symbol) and (Current >= 0) then
+          Index := Routines[Current].ParameterCount - 1 -
+            ((Symbol.Displacement - 16) div 8)
+        else
+          Index := -1;
+        if (Index < 0) or (Index >= Routines[Current].ParameterCount) or
+           (Routines[Current].HiddenOf[Index] < 0) then
+        begin
+          Fail(ceTypeMismatch, Argument);
+          Exit;
+        end;
+        EmitLoadAtRax(ttInt64);          { mov rax, [rax]: вказівник на дані }
+        OpenSlot[OpenCount] := 16 + 8 * (Routines[Current].ParameterCount - 1 -
+          Routines[Current].HiddenOf[Index]);
+        OpenLength[OpenCount] := 0;
+      end
+      else if (D >= 0) and IsDynArrayDesc[D] then
+      begin
+        { Динамічний масив у відкритий параметр (`SeenCode(..., AFrom, ...)`
+          з `AFrom: array of LongInt`): у слоті лежить вказівник на дані, а
+          довжина - в заголовку [ptr-8] (nil - 0). Вказівник віддаємо зараз,
+          довжину дочитаємо після всіх іменованих аргументів. }
+        EmitLoadAtRax(ttInt64);
+        OpenNode[OpenCount] := ArgNode;
+        OpenLength[OpenCount] := 0;
+      end
+      else
+      begin
+        if Descs[D].Kind <> dkArray then
+        begin
+          Fail(ceTypeMismatch, Argument);
+          Exit;
+        end;
+        OpenLength[OpenCount] := Descs[D].Hi - Descs[D].Lo + 1;
+      end;
       Inc(OpenCount);
     end
     else if Routines[Routine].ByReference[Count] then
       ReferenceArgument(Argument, Routines[Routine].ParameterDesc[Count],
-        Routines[Routine].ParamReadOnly[Count])
+        Routines[Routine].ParamReadOnly[Count],
+        Routines[Routine].ParamUntyped[Count])
     else
       ExpressionForDesc(Argument, Routines[Routine].ParameterDesc[Count]);
     Emit($50);                           { push rax }
@@ -4004,7 +4441,21 @@ begin
     Fail(ceTypeMismatch, Node);
   for I := 0 to OpenCount - 1 do
   begin
-    LoadImmediate(0, OpenLength[I]);
+    if OpenNode[I] >= 0 then
+    begin
+      Designator(OpenNode[I], D, Writable);
+      if Failure <> ceNone then
+        Exit;
+      EmitLoadAtRax(ttInt64);            { mov rax, [rax]: вказівник на дані }
+      Emit3($48, $85, $C0);              { test rax, rax }
+      NilJump := Jump($0F, $84);         { je: nil - довжина 0 }
+      Emit4($48, $8B, $40, $F8);         { mov rax, [rax-8] }
+      Land(NilJump);
+    end
+    else if OpenSlot[I] >= 0 then
+      EmitLoad(ttInt64, plFrame, OpenSlot[I], 0)
+    else
+      LoadImmediate(0, OpenLength[I]);
     Emit($50);                           { push rax: прихована довжина }
   end;
   if Routines[Routine].IsAsm then
@@ -4097,11 +4548,26 @@ begin
       if not FindSymbol(Name, Symbol) or Symbol.IsConst then
         Exit;
       D := Symbol.Desc;
-      if (D < 0) or (Descs[D].Kind <> dkRecord) then
+      if (D < 0) or not (Descs[D].Kind in [dkRecord, dkPointer]) then
+        Exit;
+      { `C^.Field(...)`: основа - вказівник на запис, тож спершу
+        розіменовуємо його. Без `^` ланцюжок вказівника не приймаємо. }
+      if (Descs[D].Kind = dkPointer) and (TokenAfter(Name) <> tkCaret) then
         Exit;
       EmitAddress(Symbol.Place, Symbol.Displacement, Symbol.Level);
       Writable := not (Symbol.ReadOnly or
         IsLoopVariable(Symbol.Place, Symbol.Displacement));
+      if Descs[D].Kind = dkPointer then
+      begin
+        StepDeref(D, Name);
+        if Failure <> ceNone then
+          Exit;
+        if (D < 0) or (Descs[D].Kind <> dkRecord) then
+        begin
+          Fail(ceTypeMismatch, Name);
+          Exit;
+        end;
+      end;
       Field := Tree^.Nodes[Name].NextSibling;
       while (Field >= 0) and (Tree^.Nodes[Field].Kind = akIdentifier) do
       begin
@@ -4575,7 +5041,6 @@ end;
 function ByRefCallResultDesc(Node: TAstNodeId): LongInt; forward;
 
 { Операнди конкатенації AnsiString описані нижче, біля порівнянь. }
-function AnsiOperandDesc(Node: TAstNodeId): LongInt; forward;
 function IsAnsiOperand(Node: TAstNodeId): Boolean; forward;
 function EmitAnsiOperand(Node: TAstNodeId): Boolean; forward;
 
@@ -4622,6 +5087,19 @@ begin
         if (Tree^.Nodes[Inner].Kind = akCallExpression) and
            (Tree^.Nodes[Inner].FirstChild >= 0) and
            NameIs(Tree^.Nodes[Inner].FirstChild, 'chr') then
+        begin
+          IsCharOperandNode := True;
+          Exit;
+        end;
+        { Приведення до Char: `Char(Ch)` - теж значення Char. Парсер дає його
+          як виклик із akNamedType у першому вузлі, тож CalledRoutine такого
+          "виклику" не знаходить і операнд лишався невидимим: конкатенація
+          `D.Model + Char(Ch)` у kernel/wsm_nvme.pas:565 відмовляла
+          ceTypeMismatch, хоч FPC приймає. }
+        if (Tree^.Nodes[Inner].Kind = akCallExpression) and
+           (Tree^.Nodes[Inner].FirstChild >= 0) and
+           (Tree^.Nodes[Tree^.Nodes[Inner].FirstChild].Kind = akNamedType) and
+           (TypeOfNode(Tree^.Nodes[Inner].FirstChild) = ttChar) then
         begin
           IsCharOperandNode := True;
           Exit;
@@ -4683,7 +5161,58 @@ begin
                 (Symbol.Desc >= 0) then
           IsStringOperandNode := Descs[Symbol.Desc].ShortStr;
       end;
+    akFieldExpression, akIndexExpression, akDereferenceExpression:
+      begin
+        { Поле запису, елемент масиву, розіменований вказівник: опис без
+          емісії коду. Доти конкатенація й присвоєння ShortString знали лише
+          голе ім'я, тож `Rec.S + '!'` відмовляв ceTypeMismatch. }
+        D := AnsiOperandDesc(Inner);
+        IsStringOperandNode := (D >= 0) and Descs[D].ShortStr;
+      end;
   end;
+end;
+
+{ Рядкове ЗНАЧЕННЯ для конкатенації в режимі коротких рядків: рядковий
+  операнд, символ-значення або їхня конкатенація через `+`. У H- режимі FPC
+  приймає `C + 'b'`, `C + C` і `C` у ShortString, а IsStringOperandNode
+  символ не бачить. Літерали-символи сюди не потрапляють: їх уже покриває
+  IsStringOperandNode. }
+function IsStringOrCharValue(Node: TAstNodeId): Boolean;
+var
+  Inner: TAstNodeId;
+begin
+  if IsStringOperandNode(Node) or IsCharOperandNode(Node) then
+    Exit(True);
+  Inner := Node;
+  while (Inner >= 0) and (Tree^.Nodes[Inner].Kind = akExpression) do
+    Inner := Tree^.Nodes[Inner].LastChild;
+  IsStringOrCharValue := (Inner >= 0) and
+    (Tree^.Nodes[Inner].Kind = akBinaryExpression) and
+    (Tree^.Nodes[Inner].OperatorCode = Ord(tkPlus)) and
+    IsStringOrCharValue(Tree^.Nodes[Inner].FirstChild) and
+    IsStringOrCharValue(Tree^.Nodes[Inner].LastChild);
+end;
+
+{ Значення типу ShortString: рядковий операнд ShortString (змінна, поле,
+  виклик, що повертає ShortString) або конкатенація, у якій хоч один
+  операнд - такий рядок. Char поруч із ним FPC додає до ShortString, а от
+  сама лише пара Char у режимі H+ - це вже AnsiString (її веде гілка
+  EmitAnsiConcat), тож її сюди не беремо. }
+function IsShortStringValue(Node: TAstNodeId): Boolean;
+var
+  Inner: TAstNodeId;
+begin
+  if IsStringOperandNode(Node) then
+    Exit(True);
+  Inner := Node;
+  while (Inner >= 0) and (Tree^.Nodes[Inner].Kind = akExpression) do
+    Inner := Tree^.Nodes[Inner].LastChild;
+  IsShortStringValue := (Inner >= 0) and
+    (Tree^.Nodes[Inner].Kind = akBinaryExpression) and
+    (Tree^.Nodes[Inner].OperatorCode = Ord(tkPlus)) and
+    IsStringOrCharValue(Inner) and
+    (IsStringOperandNode(Tree^.Nodes[Inner].FirstChild) or
+     IsStringOperandNode(Tree^.Nodes[Inner].LastChild));
 end;
 
 { Результат конкатенації: адреса блока ShortString[255] в арені. Клас -
@@ -4733,6 +5262,150 @@ begin
   Emit(24);
 end;
 
+{ rax := вказівник на дані AnsiString, зробленого зі значення ShortString.
+  Розкладка та сама, що в EmitAnsiFromChar і в конкатенації: заголовок 24
+  байти, розмір елемента 1, лічильник посилань -1 (статичний блок) і 64-бітна
+  довжина. Джерело - блок ShortString: байт [0] довжина, байти з [1].
+  Блок береться з тимчасової арени рамки, тож два перетворення в одному
+  виразі не залежать одне від одного. }
+procedure EmitAnsiFromShortString(Node: TAstNodeId);
+const
+  { 24 заголовок + 255 байтів найдовшого ShortString + термінатор. }
+  AnsiFromShortBlock = 288;
+var
+  D, Offset: LongInt;
+  Writable: Boolean;
+  Inner: TAstNodeId;
+begin
+  LastStoreEnd := -1;
+  Inner := Node;
+  while (Inner >= 0) and (Tree^.Nodes[Inner].Kind = akExpression) do
+    Inner := Tree^.Nodes[Inner].LastChild;
+  if (Inner >= 0) and IsDesignatorNode(Inner) then
+  begin
+    { Змінна або поле запису: Designator кладе адресу блока ShortString у rax. }
+    Designator(Inner, D, Writable);
+    if (Failure = ceNone) and ((D < 0) or not Descs[D].ShortStr) then
+      Fail(ceTypeMismatch, Inner);
+  end
+  else
+    EmitStringOperandAddress(Node);
+  if Failure <> ceNone then
+    Exit;
+  Emit3($0F, $B6, $08);                  { movzx ecx, byte [rax]: довжина }
+  Emit3($48, $FF, $C0);                  { inc rax: байти після довжини }
+  Emit($50);                             { push rax: джерело байтів }
+  Emit($51);                             { push rcx: довжина }
+  Offset := AllocTemp(AnsiFromShortBlock);
+  if Offset < 0 then
+  begin
+    Fail(ceTooLarge, Node);
+    Exit;
+  end;
+  EmitTempAddress(Offset);               { rax: заголовок }
+  Emit3($48, $C7, $00);                  { mov qword [rax], 0 }
+  EmitNumber(0, 4);
+  Emit4($C6, $40, $02, $01);             { mov byte [rax+2], 1 }
+  Emit4($48, $C7, $40, $08);             { mov qword [rax+8], -1 }
+  EmitNumber($FFFFFFFF, 4);
+  Emit($59);                             { pop rcx: довжина }
+  Emit4($48, $89, $48, $10);             { mov [rax+16], rcx }
+  Emit($5E);                             { pop rsi: джерело байтів }
+  Emit3($48, $89, $C7);                  { mov rdi, rax }
+  Emit3($48, $83, $C7);                  { add rdi, 24 }
+  Emit(24);
+  Emit2($F3, $A4);                       { rep movsb }
+  Emit3($C6, $07, $00);                  { mov byte [rdi], 0: термінатор }
+  Emit3($48, $83, $C0);                  { add rax, 24: назовні - дані }
+  Emit(24);
+end;
+
+{ rax := вказівник на дані AnsiString, зробленого з PChar/PAnsiChar:
+  AnsiString(P). FPC копіює байти до першого нуля (nil дає порожній рядок).
+  Блок той самий, що в конкатенації та Copy: заголовок 24 байти, розмір
+  елемента 1, лічильник посилань -1, 64-бітна довжина, дані й термінатор.
+  Довше за 231 байт обрізаємо, як Copy і конкатенація. }
+procedure EmitAnsiFromPChar(Node, Arg: TAstNodeId);
+const
+  AnsiPCharBlock = 256;
+  AnsiPCharDataMax = AnsiPCharBlock - 25;
+var
+  E: TExpr;
+  Offset, Loop, Zero, Limit, Done, NilJump: LongInt;
+begin
+  LastStoreEnd := -1;
+  E := Expression(Arg);
+  if Failure <> ceNone then
+    Exit;
+  if (E.Cls <> ecP) or (E.Desc < 0) or not IsPointerDesc(E.Desc) or
+     (Descs[E.Desc].Target <> Ord(ttChar)) then
+  begin
+    Fail(ceTypeMismatch, Arg);
+    Exit;
+  end;
+  Emit3($48, $85, $C0);                  { test rax, rax }
+  NilJump := Jump($0F, $84);             { je: nil - порожній рядок }
+  Emit3($48, $89, $C6);                  { mov rsi, rax: джерело }
+  Emit2($31, $C9);                       { xor ecx, ecx: довжина }
+  Loop := Size;
+  Emit3($8A, $04, $0E);                  { mov al, [rsi+rcx] }
+  Emit2($84, $C0);                       { test al, al }
+  Zero := Jump($0F, $84);                { je Zero: кінець рядка }
+  Emit3($48, $81, $F9);                  { cmp rcx, DataMax }
+  EmitNumber(AnsiPCharDataMax, 4);
+  Limit := Jump($0F, $83);               { jae Limit: далі обрізаємо }
+  Emit3($48, $FF, $C1);                  { inc rcx }
+  JumpBack($E9, 0, Loop);
+  Land(Zero);
+  Land(Limit);
+  Offset := AllocTemp(AnsiPCharBlock);
+  if Offset < 0 then
+  begin
+    Fail(ceTooLarge, Node);
+    Exit;
+  end;
+  Emit($51);                             { push rcx: довжина }
+  EmitTempAddress(Offset);               { rax: заголовок блока }
+  Emit3($48, $C7, $00);                  { mov qword [rax], 0 }
+  EmitNumber(0, 4);
+  Emit4($C6, $40, $02, $01);             { mov byte [rax+2], 1: розмір елемента }
+  Emit4($48, $C7, $40, $08);             { mov qword [rax+8], -1: посилань -1 }
+  EmitNumber($FFFFFFFF, 4);
+  Emit($59);                             { pop rcx: довжина }
+  Emit4($48, $89, $48, $10);             { mov [rax+16], rcx: довжина }
+  Emit3($48, $89, $C7);                  { mov rdi, rax }
+  Emit3($48, $83, $C7);                  { add rdi, 24: дані }
+  Emit(24);
+  Emit2($F3, $A4);                       { rep movsb }
+  Emit3($C6, $07, $00);                  { mov byte [rdi], 0: термінатор }
+  Emit3($48, $83, $C0);                  { add rax, 24: назовні - дані }
+  Emit(24);
+  Done := Jump($E9, 0);
+  Land(NilJump);
+  Offset := AnsiEmptyOffset(Node);
+  if Failure = ceNone then
+    LoadPoolAddress(Offset, Node);
+  Land(Done);
+end;
+
+{ AnsiString(X): X має бути вказівником на Char (PChar/PAnsiChar). Інший
+  тип - відмова, а не мовчазне трактування числа як адреси. }
+function AnsiCastExpr(Node, Callee: TAstNodeId): TExpr;
+var
+  Arg: TAstNodeId;
+begin
+  Result := ExprOfType(ttNone);
+  Arg := Tree^.Nodes[Callee].NextSibling;
+  if (Arg < 0) or (Tree^.Nodes[Arg].NextSibling >= 0) then
+  begin
+    Fail(ceTypeMismatch, Node);
+    Exit;
+  end;
+  EmitAnsiFromPChar(Node, Arg);
+  if Failure = ceNone then
+    Result := ExprOfDesc(AnsiStringDesc(Node));
+end;
+
 { Операнд конкатенації AnsiString: rax - вказівник на дані, r8 - довжина
   (qword із заголовка, [rax-8]). Символ-значення кладемо в однослітовий
   тимчасовий байт: далі його копіює той самий цикл, що й рядок. }
@@ -4760,6 +5433,21 @@ begin
     Emit3($40, $88, $38);                { mov [rax], dil }
     Emit2($41, $B8);                     { mov r8d, 1: довжина }
     EmitNumber(1, 4);
+    Exit;
+  end;
+  { ShortString-значення поруч з AnsiString: FPC перетворює його неявно,
+    тож робимо блок AnsiString тим самим EmitAnsiFromShortString, що й
+    присвоєння `S := Sh`. Без цієї гілки `Result := Result + Hex(B, 2) + ' '`
+    у ui/src/vy_disk_view.pas:374 відмовляв ceTypeMismatch, хоч FPC друкує
+    рядок. AnsiOperandDesc для виклику-ShortString віддає -1, для змінної -
+    опис ShortString, тож питаємо IsShortStringValue, а не D. }
+  if not IsAnsiOperand(Node) and not IsCharOperandNode(Node) and
+     IsShortStringValue(Node) then
+  begin
+    EmitAnsiFromShortString(Node);
+    if Failure <> ceNone then
+      Exit;
+    Emit4($4C, $8B, $40, $F8);           { mov r8, [rax-8]: довжина }
     Exit;
   end;
   if not EmitAnsiOperand(Node) then
@@ -4876,6 +5564,31 @@ begin
     Fail(ceUnsupported, Node);
     Exit;
   end;
+  { Символ-значення як операнд конкатенації ShortString: FPC робить із
+    нього рядок з одного знака. Char-змінна, поле запису, елемент масиву
+    Char, виклик, що повертає Char, і Chr(...) не мають блока ShortString
+    у памʼяті, тож кладемо значення в тимчасовий блок арени: [0] = 1,
+    [1] = байт. Літерал-символ сюди не доходить - його бере пул. }
+  if (Tree^.Nodes[Inner].Kind <> akCharacterLiteral) and
+     IsCharOperandNode(Inner) then
+  begin
+    E := Expression(Inner);
+    if Failure <> ceNone then
+      Exit;
+    Emit($50);                           { push rax: знак }
+    Offset := AllocTemp(4);
+    if Offset < 0 then
+    begin
+      Fail(ceTooLarge, Inner);
+      Exit;
+    end;
+    EmitTempAddress(Offset);             { rax: блок ShortString }
+    Emit($5F);                           { pop rdi: знак }
+    Emit3($C6, $00, $01);                { mov byte [rax], 1: довжина }
+    Emit4($40, $88, $78, $01);           { mov [rax+1], dil: знак }
+    Emit4($C6, $40, $02, $00);           { mov byte [rax+2], 0 }
+    Exit;
+  end;
   case Tree^.Nodes[Inner].Kind of
     akStringLiteral:
       begin
@@ -4930,14 +5643,29 @@ begin
           E := Expression(Inner);
           Exit;
         end;
-        if not FindSymbol(Inner, Symbol) or Symbol.IsConst or
-           (Symbol.Desc < 0) or not Descs[Symbol.Desc].ShortStr then
+        if Tree^.Nodes[Inner].Kind = akIdentifier then
+        begin
+          if not FindSymbol(Inner, Symbol) or Symbol.IsConst or
+             (Symbol.Desc < 0) or not Descs[Symbol.Desc].ShortStr then
+          begin
+            Fail(ceTypeMismatch, Inner);
+            Exit;
+          end;
+          Designator(Inner, D, Writable);
+          if (Failure = ceNone) and not Descs[D].ShortStr then
+            Fail(ceTypeMismatch, Inner);
+          Exit;
+        end;
+        { Поле запису, елемент масиву чи розіменований вказівник: адресу
+          блока дає Designator, як і для глобальної змінної. Доти ця гілка
+          шукала лише ім'я (FindSymbol), тож `Rec.S + '!'` відмовляв. }
+        if not IsDesignatorNode(Inner) then
         begin
           Fail(ceTypeMismatch, Inner);
           Exit;
         end;
         Designator(Inner, D, Writable);
-        if (Failure = ceNone) and not Descs[D].ShortStr then
+        if (Failure = ceNone) and ((D < 0) or not Descs[D].ShortStr) then
           Fail(ceTypeMismatch, Inner);
       end;
   end;
@@ -5057,6 +5785,38 @@ begin
   Land(LoopEnd);
 end;
 
+{ rax: вказівник на дані AnsiString (довжина в заголовку, [rax-8]),
+  rcx: адреса призначення ShortString. Копіюємо з обрізанням до місткості
+  призначення - так FPC робить при присвоєнні довгого рядка вужчій змінній. }
+procedure EmitAnsiToShortStringDest(Capacity: LongInt);
+var
+  Ok, Loop, LoopEnd: LongInt;
+begin
+  LastStoreEnd := -1;
+  Emit3($48, $89, $C6);                  { mov rsi, rax: джерело }
+  Emit3($48, $89, $CF);                  { mov rdi, rcx: призначення }
+  Emit4($48, $8B, $56, $F8);             { mov rdx, [rsi-8]: довжина }
+  Emit3($48, $81, $FA);                  { cmp rdx, місткість }
+  EmitNumber(Capacity, 4);
+  Ok := Jump($0F, $86);                  { jbe: довжина вже в межах }
+  Emit($BA);                             { mov edx, місткість }
+  EmitNumber(Capacity, 4);
+  Land(Ok);
+  Emit2($88, $17);                       { mov [rdi], dl: довжина }
+  Emit3($48, $FF, $C7);                  { inc rdi: байти призначення }
+  Emit3($4D, $31, $C0);                  { xor r8, r8 }
+  Loop := Size;
+  Emit3($49, $39, $D0);                  { cmp r8, rdx }
+  LoopEnd := Jump($0F, $83);             { jae }
+  Emit2($8A, $06);                       { mov al, [rsi] }
+  Emit2($88, $07);                       { mov [rdi], al }
+  Emit3($48, $FF, $C6);                  { inc rsi }
+  Emit3($48, $FF, $C7);                  { inc rdi }
+  Emit3($49, $FF, $C0);                  { inc r8 }
+  JumpBack($E9, 0, Loop);
+  Land(LoopEnd);
+end;
+
 { Порівняння рядків: `S = T`, `S <> 'abcd'`, `'ab' < 'ac'`.
 
   До цього місця Кісточка відмовляла ceTypeMismatch: літерал - це адреса з
@@ -5071,7 +5831,7 @@ end;
   для нього потрібен буфер, а не адреса місця. }
 function IsStringOperand(Node: TAstNodeId): Boolean;
 var
-  Symbol: TSymbol;
+  D: LongInt;
 begin
   IsStringOperand := False;
   while (Node >= 0) and (Tree^.Nodes[Node].Kind = akExpression) do
@@ -5082,12 +5842,20 @@ begin
      (Tree^.Nodes[Node].Kind = akCharacterLiteral) or
      ((Tree^.Nodes[Node].Kind = akBinaryExpression) and
       IsStringConcatNode(Node)) then
-    IsStringOperand := True
-  else if Tree^.Nodes[Node].Kind = akIdentifier then
   begin
-    FillChar(Symbol, SizeOf(Symbol), 0);
-    IsStringOperand := FindSymbol(Node, Symbol) and (not Symbol.IsConst) and
-      (Symbol.Desc >= 0) and Descs[Symbol.Desc].ShortStr;
+    IsStringOperand := True;
+    Exit;
+  end;
+  { Десигнатор будь-якого вигляду: поле запису, елемент масиву,
+    розіменований вказівник. Опис беремо без емісії коду, як у
+    AnsiOperandDesc. Доти тут зналося лише голе ім'я, тож порівняння
+    `Rec.S <> 'текст'` (ShortString-поле) не потрапляло в StringCompare і
+    відмовляло ceTypeMismatch, хоч `S := Rec.S` і `Length(Rec.S)`
+    працювали. }
+  if IsDesignatorNode(Node) then
+  begin
+    D := AnsiOperandDesc(Node);
+    IsStringOperand := (D >= 0) and Descs[D].ShortStr;
   end;
 end;
 
@@ -5128,6 +5896,22 @@ begin
   EmitStringOperand := (D >= 0) and Descs[D].ShortStr;
 end;
 
+{ Операнд H+-конкатенації: AnsiString-значення, символ або ShortString-значення. }
+function IsAnsiConcatOperand(Node: TAstNodeId): Boolean;
+begin
+  IsAnsiConcatOperand := IsAnsiOperand(Node) or IsCharOperandNode(Node) or
+    IsShortStringValue(Node);
+end;
+
+{ Чи дає `+` у режимі H+ AnsiString: хоч один операнд AnsiString або обидва
+  Char; пари ShortString+Char і ShortString+ShortString лишаються ShortString. }
+function IsAnsiConcatPair(Left, Right: TAstNodeId): Boolean;
+begin
+  IsAnsiConcatPair := IsAnsiConcatOperand(Left) and IsAnsiConcatOperand(Right) and
+    (IsAnsiOperand(Left) or IsAnsiOperand(Right) or
+     (IsCharOperandNode(Left) and IsCharOperandNode(Right)));
+end;
+
 { Опис операнда без емісії коду: -2 - рядковий літерал, >= 0 - дескриптор
   місця або результату функції, -1 - ні те, ні те.
 
@@ -5150,6 +5934,7 @@ end;
   у байтове порівняння й доходив до `cmp` над двома адресами - тихо "різні"
   для однакових рядків. Це знайшов незалежний розгляд коду, і саме цей
   випадок тепер покритий фікстурою kernel_ansistring_compare_forms. }
+
 function AnsiOperandDesc(Node: TAstNodeId): LongInt;
 var
   Symbol: TSymbol;
@@ -5165,20 +5950,14 @@ begin
      (Tree^.Nodes[Node].Kind = akCharacterLiteral) then
     Exit(-2);
   { Конкатенація в режимі H+ - теж значення AnsiString: інакше `S + T = U`
-    і три доданки не потрапляли б у рядковий шлях. }
+    і три доданки не потрапляли б у рядковий шлях. Пари, що в FPC дають
+    ShortString (ShortString+Char, ShortString+ShortString), лишаються поза
+    цим шляхом. }
   if ModuleLongStrings and (Tree^.Nodes[Node].Kind = akBinaryExpression) and
-     (Tree^.Nodes[Node].OperatorCode = Ord(tkPlus)) then
-  begin
-    D := AnsiOperandDesc(Tree^.Nodes[Node].FirstChild);
-    if (D <> -2) and not IsAnsiDesc(D) and
-       not IsCharOperandNode(Tree^.Nodes[Node].FirstChild) then
-      Exit;
-    D := AnsiOperandDesc(Tree^.Nodes[Node].LastChild);
-    if (D = -2) or IsAnsiDesc(D) or
-       IsCharOperandNode(Tree^.Nodes[Node].LastChild) then
-      Exit(AnsiStringDesc(Node));
-    Exit;
-  end;
+     (Tree^.Nodes[Node].OperatorCode = Ord(tkPlus)) and
+     IsAnsiConcatPair(Tree^.Nodes[Node].FirstChild,
+       Tree^.Nodes[Node].LastChild) then
+    Exit(AnsiStringDesc(Node));
   case Tree^.Nodes[Node].Kind of
     akIndexExpression:
       begin
@@ -5239,6 +6018,10 @@ begin
     Callee := Tree^.Nodes[Node].FirstChild
   else
     Exit;
+  { AnsiString(P) - значення AnsiString: без цього `AnsiString(P) = 'x'`
+    і `AnsiString(P) + 'y'` не потрапляли б у рядковий шлях. }
+  if IsAnsiCastName(Callee) then
+    Exit(AnsiStringDesc(Node));
   { Copy(...) у режимі H+ - теж значення AnsiString: без цього
     `Copy(S, 1, 3) = 'abc'` не потрапляв у байтове порівняння й доходив до
     запобіжника в Binary - ceTypeMismatch, хоч FPC приймає. }
@@ -5611,8 +6394,13 @@ begin
   if IsComparison(Op) and IsStringOperand(Left) and IsStringOperand(Right) then
     Exit(StringCompare(Node, Op));
 
-  { Конкатенація літералів - це рядок, а не арифметика: адреса з пулу. }
-  if (Op = Ord(tkPlus)) and IsStringConcatNode(Node) then
+  { Конкатенація літералів - це рядок, а не арифметика: адреса з пулу.
+    Лише в режимі коротких рядків (H-): у H+ `'ab' + 'cd'` - це AnsiString,
+    і його робить гілка нижче. Доти ця гілка стояла першою й повертала
+    вказівник на PChar-літерал, тож `S := 'ab' + 'cd'` для string чи
+    ShortString відмовляв ceTypeMismatch, хоч `S := A + B` працював. }
+  if (Op = Ord(tkPlus)) and (not ModuleLongStrings) and
+     IsStringConcatNode(Node) then
   begin
     PoolOffset := PoolAddLiteral(Node);
     if Failure = ceNone then
@@ -5622,12 +6410,17 @@ begin
   end;
 
   { Конкатенація AnsiString у режимі довгих рядків (H+): `Char + Char`,
-    `S + ':'`, `S + T`. Без неї `Hex2 := HexNibble(..) + HexNibble(..)` у
-    `kernel/wsm_block_info.pas` відмовляв ceTypeMismatch на присвоєнні
-    ShortString у AnsiString, а `DecByte` і `Bdf` - на трьох доданках. }
+    `S + ':'`, `S + T`, `S + ShortString-значення`. Без неї
+    `Hex2 := HexNibble(..) + HexNibble(..)` у `kernel/wsm_block_info.pas`
+    відмовляв ceTypeMismatch на присвоєнні ShortString у AnsiString, а
+    `DecByte` і `Bdf` - на трьох доданках.
+
+    FPC у H+ дає AnsiString, коли хоч один операнд AnsiString (літерал,
+    змінна), або коли обидва - Char. Пари ShortString + Char і
+    ShortString + ShortString лишаються ShortString, тож їх сюди не беремо:
+    умова нижче - саме ця межа, а не "будь-яка пара рядкових". }
   if (Op = Ord(tkPlus)) and ModuleLongStrings and
-     (IsAnsiOperand(Left) or IsCharOperandNode(Left)) and
-     (IsAnsiOperand(Right) or IsCharOperandNode(Right)) then
+     IsAnsiConcatPair(Left, Right) then
   begin
     EmitAnsiConcat(Node);
     if Failure = ceNone then
@@ -5636,10 +6429,12 @@ begin
   end;
 
   { Конкатенація рядкових значень (змінна, параметр, літерал, результат
-    виклику): результат - новий блок ShortString[255] в арені. Перевіряємо
-    ДО Expression: літерал там дає адресу в пулі без байта довжини. }
-  if (Op = Ord(tkPlus)) and IsStringOperandNode(Left) and
-     IsStringOperandNode(Right) then
+    виклику, а також символ-значення): результат - новий блок ShortString[255]
+    в арені. Перевіряємо ДО Expression: літерал там дає адресу в пулі без
+    байта довжини. Символ бере участь у H- режимі: `HexDigitChar(..) + ':'`
+    у `wsm.kernel_hw.pas` давав ceTypeMismatch, хоч FPC друкує рядок. }
+  if (Op = Ord(tkPlus)) and IsStringOrCharValue(Left) and
+     IsStringOrCharValue(Right) then
   begin
     EmitConcat(Node);
     if Failure = ceNone then
@@ -6167,7 +6962,7 @@ var
   E: TExpr;
   Symbol: TSymbol;
   D, D2, Index, Disp, NilJump: LongInt;
-  Writable, AnsiStr: Boolean;
+  Writable, HeaderLen, DynArr: Boolean;
 begin
   Result := ConstExprOf(ecS, 0);
   Result.IsConst := False;
@@ -6207,7 +7002,9 @@ begin
         begin
           LoadImmediate(2, 1);
           Emit3($48, $29, $D0);          { sub rax, rdx: High = Length - 1 }
-        end;
+        end
+        else
+          Emit2($31, $C0);               { xor eax, eax: Low завжди 0 }
         Result := ExprOfType(ttLongInt);
         Result.IsConst := False;
         Exit;
@@ -6223,13 +7020,30 @@ begin
       Result.IsConst := False;
       Exit;
     end;
-    { High(R) для динамічного масиву: довжина в заголовку [ptr-8], nil - 0. }
-    if (D >= 0) and IsDynArrayDesc[D] then
+    { High(X)/Low(X) для динамічного масиву: довжина в заголовку [ptr-8],
+      nil - 0. X - змінна (дескриптор символу в D) або вираз, який Expression
+      лишає в rax: поле запису (`High(S.Items)`) чи елемент масиву
+      (`High(A[K].Items)`). Далі обидва шляхи однакові: rax - вказівник на
+      дані. }
+    DynArr := (D >= 0) and IsDynArrayDesc[D];
+    if DynArr then
     begin
       Designator(Inner, D2, Writable);
       if Failure <> ceNone then
         Exit;
       EmitLoadAtRax(ttInt64);            { mov rax, [rax]: вказівник на дані }
+    end
+    else if (Inner >= 0) and
+            (Tree^.Nodes[Inner].Kind in [akFieldExpression, akIndexExpression,
+              akDereferenceExpression]) then
+    begin
+      E := Expression(Inner);
+      if Failure <> ceNone then
+        Exit;
+      DynArr := (E.Cls = ecP) and (E.Desc >= 0) and IsDynArrayDesc[E.Desc];
+    end;
+    if DynArr then
+    begin
       Emit3($48, $85, $C0);              { test rax, rax }
       NilJump := Jump($0F, $84);         { je: nil - довжина 0 }
       Emit4($48, $8B, $40, $F8);         { mov rax, [rax-8] }
@@ -6238,7 +7052,9 @@ begin
       begin
         LoadImmediate(2, 1);
         Emit3($48, $29, $D0);            { sub rax, rdx: High = Length - 1 }
-      end;
+      end
+      else
+        Emit2($31, $C0);                 { xor eax, eax: Low завжди 0 }
       Result := ExprOfType(ttLongInt);
       Result.IsConst := False;
       Exit;
@@ -6276,11 +7092,15 @@ begin
     Exit;
   end;
 
-  { Length(ShortString): байт довжини лежить першим, як у FPC. Expression на
-    масиві відмовляє, тож адресу бере Designator, а з неї - один байт.
-    Друге місце - елемент масиву, `Length(M[K])`: Designator уже вміє
-    індексувати й повертає дескриптор елемента, тож окремого шляху для
-    індексу не треба - лише та сама перевірка на ShortString. }
+  { Length: довжина ShortString - байт [0] блока, довжина AnsiString і
+    динамічного масиву - заголовок [ptr-8] за вказівником на дані (nil - 0).
+    Джерело вказівника буває чотирьох видів: змінна-символ (akIdentifier),
+    елемент масиву (`Length(M[K])`, akIndexExpression), поле запису чи
+    розіменований вказівник (`Length(R.Name)`, `Length(P^.Items)`,
+    akFieldExpression/akDereferenceExpression) і будь-що інше, що
+    Expression лишає в rax (результат виклику, конкатенація). HeaderLen
+    означає "довжина вже в rax із заголовка"; байт [0] читає лише
+    ShortString. }
   if NameIs(Callee, 'length') then
   begin
     Inner := Argument;
@@ -6288,36 +7108,41 @@ begin
       Inner := Tree^.Nodes[Inner].LastChild;
     D := -1;
     FillChar(Symbol, SizeOf(Symbol), 0);
-    AnsiStr := False;
+    HeaderLen := False;
     if (Inner >= 0) and (Tree^.Nodes[Inner].Kind = akIdentifier) and
        FindSymbol(Inner, Symbol) then
     begin
       D := Symbol.Desc;
-      AnsiStr := (D >= 0) and IsAnsiDesc(D);
-      { Динамічний масив: довжина в заголовку за вказівником, nil - 0. }
-      if (D >= 0) and IsDynArrayDesc[D] then
+      { Відкритий масив, що прийшов параметром (`Length(A)` у `Sum(const A:
+        array of LongInt)`): довжина лежить у прихованому слоті рамки, а не в
+        заголовку за вказівником, тож її читає та сама гілка, що й у
+        `High(A)` - лише без `- 1`. }
+      if (D >= 0) and IsOpenArrayDesc[D] and (Current >= 0) then
       begin
-        Designator(Inner, D2, Writable);
-        if Failure <> ceNone then
+        Index := Routines[Current].ParameterCount - 1 -
+          ((Symbol.Displacement - 16) div 8);
+        if (Index >= 0) and (Index < Routines[Current].ParameterCount) and
+           (Routines[Current].HiddenOf[Index] >= 0) then
+        begin
+          Disp := 16 + 8 * (Routines[Current].ParameterCount - 1 -
+            Routines[Current].HiddenOf[Index]);
+          EmitLoad(ttInt64, plFrame, Disp, 0);
+          Result := ExprOfType(ttLongInt);
+          Result.IsConst := False;
           Exit;
-        EmitLoadAtRax(ttInt64);          { mov rax, [rax]: вказівник на дані }
-        Emit3($48, $85, $C0);            { test rax, rax }
-        NilJump := Jump($0F, $84);       { je: nil - порожній }
-        Emit4($48, $8B, $40, $F8);       { mov rax, [rax-8] }
-        Land(NilJump);
-        Result := ExprOfType(ttLongInt);
-        Result.IsConst := False;
-        Exit;
+        end;
       end;
-      if (D < 0) or (not Descs[D].ShortStr and not AnsiStr) then
+      HeaderLen := (D >= 0) and (IsAnsiDesc(D) or IsDynArrayDesc[D]);
+      if (D < 0) or (not Descs[D].ShortStr and not HeaderLen) then
       begin
         Fail(ceUnsupported, Node);
         Exit;
       end;
       Designator(Inner, D2, Writable);
-      { AnsiString: спершу вказівник на дані, потім довжина з заголовка.
-        nil у FPC - це порожній рядок, тож довжина 0. }
-      if AnsiStr and (Failure = ceNone) then
+      { AnsiString і динамічний масив: спершу вказівник на дані, потім
+        довжина з заголовка. nil у FPC - це порожній рядок (порожній
+        масив), тож довжина 0. }
+      if HeaderLen and (Failure = ceNone) then
       begin
         EmitLoadAtRax(ttInt64);              { mov rax, [rax] }
         Emit3($48, $85, $C0);                { test rax, rax }
@@ -6331,13 +7156,13 @@ begin
       Designator(Inner, D2, Writable);
       if Failure <> ceNone then
         Exit;
-      { Елемент масиву AnsiString (`Length(A[K])`): Designator лишає в rax
-        адресу місця, де лежить вказівник на дані, тож довжина - у заголовку
-        за ним, як у змінної. Без цієї гілки такий Length відмовляв
-        ceUnsupported, хоч той самий Length над змінною працював. }
-      if (D2 >= 0) and IsAnsiDesc(D2) then
+      { Елемент масиву (`Length(A[K])`): Designator лишає в rax адресу місця,
+        де лежить вказівник на дані, тож довжина - у заголовку за ним, як у
+        змінної. Без цієї гілки такий Length відмовляв ceUnsupported, хоч
+        той самий Length над змінною працював. }
+      if (D2 >= 0) and (IsAnsiDesc(D2) or IsDynArrayDesc[D2]) then
       begin
-        AnsiStr := True;
+        HeaderLen := True;
         EmitLoadAtRax(ttInt64);              { mov rax, [rax] }
         Emit3($48, $85, $C0);                { test rax, rax }
         NilJump := Jump($0F, $84);           { je NilJump }
@@ -6350,16 +7175,45 @@ begin
         Exit;
       end;
     end
+    else if (Inner >= 0) and
+       (Tree^.Nodes[Inner].Kind in [akFieldExpression, akDereferenceExpression]) then
+    begin
+      { Поле запису й розіменований вказівник: `Length(R.Name)`,
+        `Length(P^.Name)`. Символу в такого вузла немає (FindSymbol його не
+        бачить), а Expression на полі-рядку не дає ні ecP, ні ShortString,
+        тож раніше Length поля відмовляв ceTypeMismatch (стіна
+        kernel/wsm_ahci.pas:679 `Length(D.Model)`). Дескриптор поля дає
+        DesignatorDesc, адресу - Designator, а далі все те саме, що для
+        змінної: байт [0] у ShortString, заголовок [ptr-8] в AnsiString і
+        в динамічного масиву. }
+      D := DesignatorDesc(Inner);
+      HeaderLen := (D >= 0) and (IsAnsiDesc(D) or IsDynArrayDesc[D]);
+      if (D < 0) or (not Descs[D].ShortStr and not HeaderLen) then
+      begin
+        Fail(ceUnsupported, Node);
+        Exit;
+      end;
+      Designator(Inner, D2, Writable);
+      if HeaderLen and (Failure = ceNone) then
+      begin
+        EmitLoadAtRax(ttInt64);              { mov rax, [rax] }
+        Emit3($48, $85, $C0);                { test rax, rax }
+        NilJump := Jump($0F, $84);           { je NilJump }
+        Emit4($48, $8B, $40, $F8);           { mov rax, [rax-8] }
+        Land(NilJump);
+      end;
+    end
     else
     begin
-      { Результат виклику або конкатенації: Expression уже лишає в rax
+      { Результат виклику, конкатенація: Expression уже лишає в rax
         вказівник на дані, тож довжина - у заголовку, як у змінної. }
       E := Expression(Inner);
       if Failure <> ceNone then
         Exit;
-      if (E.Cls = ecP) and (E.Desc >= 0) and IsAnsiDesc(E.Desc) then
+      if (E.Cls = ecP) and (E.Desc >= 0) and
+         (IsAnsiDesc(E.Desc) or IsDynArrayDesc[E.Desc]) then
       begin
-        AnsiStr := True;
+        HeaderLen := True;
         Emit3($48, $85, $C0);              { test rax, rax }
         NilJump := Jump($0F, $84);         { je NilJump: nil - порожній }
         Emit4($48, $8B, $40, $F8);         { mov rax, [rax-8] }
@@ -6371,8 +7225,9 @@ begin
         Exit;
       end;
     end;
-    { AnsiString уже має довжину в rax - байт [0] читає лише ShortString. }
-    if (Failure = ceNone) and not AnsiStr then
+    { AnsiString і динамічний масив уже мають довжину в rax - байт [0]
+      читає лише ShortString. }
+    if (Failure = ceNone) and not HeaderLen then
       Emit3($0F, $B6, $00);              { movzx eax, byte [rax] }
     Result := ExprOfType(ttLongInt);
     Result.IsConst := False;
@@ -6410,7 +7265,13 @@ begin
   end
   else
   begin
-    if E.Cls <> ecS then
+    { Chr приймає знакове й беззнакове ціле, як FPC: результат - молодший
+      байт (Chr(QWord(300)) - це ',', Chr(Int64(-1)) - 255). Раніше гілка
+      вимагала лише ecS, і `Chr(Ord('0') + V mod 10)` з V: QWord у
+      wsm_hwinfo.pas відмовляв ceTypeMismatch. Boolean і Char Chr у FPC
+      3.2.2 не бере ("expected Byte"), тож вони й тут - ceTypeMismatch;
+      покажчик теж. }
+    if not (E.Cls in [ecS, ecU]) then
       Fail(ceTypeMismatch, Node);
     Emit3($0F, $B6, $C0);                { movzx eax, al }
     Result := ExprOfType(ttChar);
@@ -7000,6 +7861,8 @@ begin
           Result := Intrinsic(Node, Callee)
         else if BuiltinIs(Callee, 'comparebyte') then
           Result := CompareByteExpr(Node, Callee)
+        else if IsAnsiCastName(Callee) then
+          Result := AnsiCastExpr(Node, Callee)
         else if IsCastTarget(TypeByName(Tree^.Nodes[Callee].StartOffset,
           NodeLength(Callee))) or
           { Власний перелік: ім'я є в UserTypes і його вид - dkEnum. }
@@ -7591,6 +8454,7 @@ procedure SetLengthDynArray(Node, Arg1, Arg2, ArgDesc: LongInt);
 var
   E: TExpr;
   SkipNeg, SkipOld, SkipOldDone, SkipMin, OverflowJump, DoneJump: LongInt;
+  EmptyJump, ExitJump: LongInt;
   ElemSize: LongInt;
 begin
   ElemSize := Descs[Descs[ArgDesc].Target].Size;
@@ -7608,10 +8472,21 @@ begin
   Emit($59);                             { pop rcx: адреса слота }
   Emit3($48, $85, $C0);                  { test rax, rax }
   SkipNeg := Jump($0F, $89);             { jns: довжина >= 0 }
-  Emit2($31, $C0);                       { xor eax, eax }
+  { Від'ємна довжина динамічного масиву - Runtime error 201 (ERangeError),
+    як у FPC: SetLength(A, -1) там не затискається до нуля, а завершує
+    програму кодом 201. Для рядків (AnsiString/ShortString) FPC, навпаки,
+    дає порожній рядок - ці гілки лишаються зі своїм затиском. }
+  Emit($B8);                             { mov eax, 201 }
+  EmitNumber(201, 4);
+  EmitExit;
   Land(SkipNeg);
   Emit3($48, $89, $C6);                  { mov rsi, rax: нова довжина }
   Emit3($48, $89, $CF);                  { mov rdi, rcx: адреса слота }
+  { Порожній масив: FPC після SetLength(A, 0) звільняє блок і лишає в
+    слоті nil, тож `A = nil` істинне. Арена блок не звільняє, але вказівник
+    мусить стати nil: інакше перевірка на nil розходиться з FPC. }
+  Emit3($48, $85, $F6);                  { test rsi, rsi }
+  EmptyJump := Jump($0F, $84);           { jz: довжина 0 - у слот nil }
   Emit3($48, $8B, $07);                  { mov rax, [rdi]: старий вказівник }
   Emit3($49, $89, $C2);                  { mov r10, rax }
   Emit3($48, $85, $C0);                  { test rax, rax }
@@ -7677,6 +8552,11 @@ begin
   EmitNumber(1, 4);
   EmitExit;
   Land(DoneJump);
+  ExitJump := Jump($E9, 0);
+  Land(EmptyJump);
+  Emit3($48, $C7, $07);                  { mov qword [rdi], 0: nil }
+  EmitNumber(0, 4);
+  Land(ExitJump);
   LastStoreEnd := -1;
 end;
 
@@ -7700,6 +8580,37 @@ begin
   end;
 end;
 
+{ SetLength(S, N) над ShortString: у FPC довжина - байт [0] блока, тож
+  нового блока не треба. N < 0 дає 0, N більший за місткість обрізається до
+  неї; байти за новою довжиною не чіпаємо - FPC їх теж не занулює. }
+procedure SetLengthShortString(Node, Arg2: TAstNodeId; Capacity: LongInt);
+var
+  E: TExpr;
+  NotNeg, NotBig: LongInt;
+begin
+  Emit($50);                             { push rax: адреса блока ShortString }
+  E := Expression(Arg2);
+  if Failure <> ceNone then
+    Exit;
+  if not ClassIsInt(E.Cls) then
+  begin
+    Fail(ceTypeMismatch, Arg2);
+    Exit;
+  end;
+  Emit3($48, $85, $C0);                  { test rax, rax }
+  NotNeg := Jump($0F, $89);              { jns: довжина >= 0 }
+  Emit3($48, $31, $C0);                  { xor rax, rax }
+  Land(NotNeg);
+  Emit2($48, $3D);                       { cmp rax, місткість }
+  EmitNumber(Capacity, 4);
+  NotBig := Jump($0F, $8E);              { jle: в межах місткості }
+  Emit($B8);                             { mov eax, місткість }
+  EmitNumber(Capacity, 4);
+  Land(NotBig);
+  Emit($59);                             { pop rcx: адреса блока }
+  Emit2($88, $01);                       { mov [rcx], al: довжина }
+  LastStoreEnd := -1;
+end;
 procedure SetLengthStatement(Node, Argument: TAstNodeId);
 var
   Arg1, Arg2, ArgInner, ArgDesc: LongInt;
@@ -7738,6 +8649,15 @@ begin
       Fail(ceUnsupported, Arg1)
     else
       SetLengthDynArray(Node, Arg1, Arg2, ArgDesc);
+    Exit;
+  end;
+  if (ArgDesc >= 0) and Descs[ArgDesc].ShortStr then
+  begin
+    { ShortString: довжина - байт [0], місткість беремо з опису. }
+    if not Writable then
+      Fail(ceUnsupported, Arg1)
+    else
+      SetLengthShortString(Node, Arg2, Descs[ArgDesc].Hi);
     Exit;
   end;
   if (ArgDesc < 0) or not IsAnsiDesc(ArgDesc) then
@@ -8192,6 +9112,62 @@ begin
   Land(Done);
 end;
 
+{ GetMemoryManager(var M: TMemoryManager) і SetMemoryManager(const M:
+  TMemoryManager): переносить 104-байтовий запис між змінною й слотом
+  MemoryManagerSlot у .bss. GetMemoryManager (Store = True) пише в
+  змінну, SetMemoryManager - зі змінної в слот. Власної купи-менеджера
+  в образі Кісточки немає (виділення - статична арена), тож слот спершу
+  нульовий: GetMemoryManager одразу після SetMemoryManager повертає той
+  самий запис, як FPC, але ненульових покажчиків функцій FPC не дає.
+  Лише Linux: у UEFI-цілі відмова, як для ExitCode. }
+procedure MemoryManagerCall(Node, Argument: TAstNodeId; Store: Boolean);
+var
+  ArgInner, ArgDesc: LongInt;
+  Writable: Boolean;
+begin
+  if Target <> ctLinux then
+  begin
+    Fail(ceUnsupported, Node);
+    Exit;
+  end;
+  if (Argument < 0) or (Tree^.Nodes[Argument].NextSibling >= 0) then
+  begin
+    Fail(ceUnsupported, Node);
+    Exit;
+  end;
+  ArgInner := Argument;
+  while (ArgInner >= 0) and (Tree^.Nodes[ArgInner].Kind = akExpression) do
+    ArgInner := Tree^.Nodes[ArgInner].LastChild;
+  Designator(ArgInner, ArgDesc, Writable);
+  if Failure <> ceNone then
+    Exit;
+  if (ArgDesc < 0) or (ArgDesc <> MemoryManagerDescCache) then
+  begin
+    Fail(ceTypeMismatch, Argument);
+    Exit;
+  end;
+  if Store then
+  begin
+    if not Writable then
+    begin
+      Fail(ceUnsupported, Argument);
+      Exit;
+    end;
+    Emit3($48, $89, $C7);                { mov rdi, rax: призначення }
+    Emit3($49, $8D, $B7);                { lea rsi, [r15+slot] }
+    EmitNumber(LongWord(MemoryManagerSlot), 4);
+  end
+  else
+  begin
+    Emit3($48, $89, $C6);                { mov rsi, rax: джерело }
+    Emit3($49, $8D, $BF);                { lea rdi, [r15+slot] }
+    EmitNumber(LongWord(MemoryManagerSlot), 4);
+  end;
+  Emit3($48, $C7, $C1);                  { mov rcx, 104 }
+  EmitNumber(104, 4);
+  Emit2($F3, $A4);                       { rep movsb }
+end;
+
 procedure Call(Node: TAstNodeId);
 var
   Callee, Argument, Arg1, Arg2, Arg3, ArgInner, ValueNode: TAstNodeId;
@@ -8201,6 +9177,7 @@ var
   BackwardJump, DoneJump: LongInt;
   LastPart: TAstNodeId;
   ChainSym: TSymbol;
+  TryLevel, SavedTryDepth: LongInt;
 begin
   Callee := Tree^.Nodes[Node].FirstChild;
   if Callee < 0 then
@@ -8218,7 +9195,10 @@ begin
      (Tree^.Nodes[Callee].NextSibling >= 0) and
      (Tree^.Nodes[Tree^.Nodes[Callee].NextSibling].Kind = akIdentifier) and
      FindSymbol(Callee, ChainSym) and not ChainSym.IsConst and
-     (ChainSym.Desc >= 0) and (Descs[ChainSym.Desc].Kind = dkRecord) then
+     (ChainSym.Desc >= 0) and
+     ((Descs[ChainSym.Desc].Kind = dkRecord) or
+      ((Descs[ChainSym.Desc].Kind = dkPointer) and
+       (TokenAfter(Callee) = tkCaret))) then
     while (Tree^.Nodes[LastPart].NextSibling >= 0) and
           (Tree^.Nodes[Tree^.Nodes[LastPart].NextSibling].Kind = akIdentifier) do
       LastPart := Tree^.Nodes[LastPart].NextSibling;
@@ -8373,13 +9353,6 @@ begin
   end
   else if NameIs(Callee, 'exit') then
   begin
-    if TryDepth > 0 then
-    begin
-      { FPC виконує блок "нарешті" перед виходом; наша кодогенерація поки
-        не вміє цього, тому мовчки пропускати блок не будемо. }
-      Fail(ceUnsupported, Node);
-      Exit;
-    end;
     if Argument >= 0 then
     begin
       if (not InFunction) or (Tree^.Nodes[Argument].NextSibling >= 0) then
@@ -8463,11 +9436,38 @@ begin
         if Failure <> ceNone then
           Exit;
       end
+      else if Descs[Routines[Current].ResultDesc].ShortStr then
+      begin
+        { Exit(S) і Exit('літерал') для результату-ShortString: блок
+          копіюється в буфер викликача (прихований вказівник у
+          [rbp+16+8*ParameterCount]), як це робить присвоєння ShortString -
+          з обрізанням до місткості типу результату. Доти цей шлях ішов у
+          ExpressionForDesc, який на ShortString-значенні відмовляв
+          ceTypeMismatch (стіна ui/src/vy_disk_view.pas:89 `Exit('0')`). }
+        EmitAddress(plReference, 16 + 8 * Routines[Current].ParameterCount, 0);
+        Emit($50);                     { push rax: буфер результату }
+        EmitStringOperandAddress(ValueNode);
+        if Failure = ceNone then
+        begin
+          Emit($59);                   { pop rcx: адреса призначення }
+          EmitShortStringCopyToDest(Descs[Routines[Current].ResultDesc].Hi);
+        end;
+      end
       else
       begin
         ExpressionForDesc(Argument, Routines[Current].ResultDesc);
         EmitStore(StoreType(Routines[Current].ResultDesc), plFrame, ResultSlot, 0);
       end;
+    end;
+    { Exit зсередини try..finally виконує блоки "нарешті" зсередини
+      назовні, як FPC, і лише тоді повертається. Значення результату вже
+      записане вище: зміна Result у "нарешті" теж потрапить у результат. }
+    for TryLevel := TryDepth - 1 downto 0 do
+    begin
+      SavedTryDepth := TryDepth;
+      TryDepth := TryLevel;
+      Statement(TryFinallyBody[TryLevel]);
+      TryDepth := SavedTryDepth;
     end;
     if Current >= 0 then
       EmitReturn
@@ -8498,6 +9498,12 @@ begin
   else if (NameIs(Callee, 'write') or NameIs(Callee, 'writeln')) and
           (CalledRoutine(Callee) < 0) then
     WriteStatement(Node, Callee, Argument)
+  else if NameIs(Callee, 'getmemorymanager') and
+          (CalledRoutine(Callee) < 0) then
+    MemoryManagerCall(Node, Argument, True)
+  else if NameIs(Callee, 'setmemorymanager') and
+          (CalledRoutine(Callee) < 0) then
+    MemoryManagerCall(Node, Argument, False)
   else
   begin
     Routine := IndirectRoutine(Callee);
@@ -8887,12 +9893,44 @@ begin
       EmitCopyToDest(ValueNode, D);
       Exit;
     end;
+    { AnsiString у ShortString: FPC перетворює неявно й обрізає до місткості
+      призначення. Без цієї гілки `WsmHwInfo.Brand := WsmHwBrandText(Regs)`
+      (string[48] := string) у kernel/src/wsm.hwreport.pas відмовляв
+      ceTypeMismatch. }
+    if Descs[D].ShortStr and IsAnsiOperand(ValueNode) then
+    begin
+      Emit($50);                         { push адреси призначення }
+      if not EmitAnsiOperand(ValueNode) then
+      begin
+        if Failure = ceNone then
+          Fail(ceTypeMismatch, ValueNode);
+        Exit;
+      end;
+      Emit($59);                         { pop rcx: адреса призначення }
+      EmitAnsiToShortStringDest(Descs[D].Hi);
+      Exit;
+    end;
+    { Символ у ShortString-призначення (`S := C`): FPC робить рядок із
+      одного знака. Шлях дизаріїв нижче порівнює дескриптори й відмовляв
+      би ceTypeMismatch, бо в Char інший дескриптор. }
+    if Descs[D].ShortStr and IsCharOperandNode(ValueNode) and
+       not IsStringOperandNode(ValueNode) then
+    begin
+      Emit($50);                         { push адреси призначення }
+      EmitStringOperandAddress(ValueNode);
+      if Failure <> ceNone then
+        Exit;
+      Emit($59);                         { pop rcx: адреса призначення }
+      EmitShortStringCopyToDest(Descs[D].Hi);
+      Exit;
+    end;
     if not IsDesignatorNode(ValueNode) then
     begin
-      { Рядкова конкатенація в ShortString-призначення. Адреса призначення
-        вже в rax, тож зберігаємо її, обчислюємо блок-джерело і копіюємо
-        байти з обрізанням до місткості призначення - так робить FPC. }
-      if Descs[D].ShortStr and IsStringOperandNode(ValueNode) then
+      { Рядкова конкатенація або символ у ShortString-призначення. Адреса
+        призначення вже в rax, тож зберігаємо її, обчислюємо блок-джерело і
+        копіюємо байти з обрізанням до місткості призначення - так робить FPC.
+        Символ-значення (C, C + C, C + 'b') FPC теж приймає в H- режимі. }
+      if Descs[D].ShortStr and IsStringOrCharValue(ValueNode) then
       begin
         Emit($50);                       { push адреси призначення }
         EmitStringOperandAddress(ValueNode);
@@ -9421,6 +10459,12 @@ begin
           Fail(ceUnsupported, Node);
           Exit;
         end;
+        if TryDepth >= KISTOCHKA_MAX_TRY_DEPTH then
+        begin
+          Fail(ceTooLarge, Node);
+          Exit;
+        end;
+        TryFinallyBody[TryDepth] := Second;
         Inc(TryDepth);
         Statement(First);
         Dec(TryDepth);
@@ -9482,8 +10526,8 @@ begin
   if Reserved(Node) or (FindLocal(Offset, Length) >= 0) or
      SameName(Routines[Current].Offset, Routines[Current].Length,
        Offset, Length) or
-     ((not SourceUsesFpcMode) and InFunction and
-       WordIs(Offset, Length, 'result')) then
+     (InFunction and WordIs(Offset, Length, 'result') and
+       ResultNameAvailable) then
     Fail(ceDuplicateName, Node)
   else if LocalCount >= KISTOCHKA_MAX_LOCALS then
     Fail(ceTooLarge, Node)
@@ -9574,8 +10618,13 @@ begin
       Fail(ceUnsupported, Declaration);
       Exit;
     end;
-    if (InitNode >= 0) and ((Descs[D].Kind = dkArray) or
-       (Descs[D].Kind = dkRecord)) then
+    { Записи, сталі масиви й динамічні масиви ініціалізатором не заповнюються.
+      Обмежений рядок (`string[N]`, ShortString) - заповнюється: його блок
+      рівно 256 байтів, а присвоєння ShortString уже вміє копіювати літерал,
+      тож стартовий thunk робить те саме, що FPC робить із .data. Стіна:
+      ui/src/vy_disk_view.pas:75 `Input: string[DiskViewInputMax] = ''`. }
+    if (InitNode >= 0) and ((Descs[D].Kind = dkRecord) or
+       ((Descs[D].Kind = dkArray) and not Descs[D].ShortStr)) then
     begin
       Fail(ceUnsupported, Declaration);
       Exit;
@@ -9620,9 +10669,28 @@ begin
           end;
           Skip := Jump($E9, 0);
           Start := Size;
-          ExpressionForDesc(InitNode, D);
-          if Failure = ceNone then
-            StoreTo(Symbol);
+          if Descs[D].ShortStr then
+          begin
+            { Обмежений рядок (`Input: string[16] = ''`): адреса глобальної в
+              rax, далі те саме, що робить присвоєння ShortString у
+              AssignGeneral - блок-джерело з пулу й копія з обрізанням до
+              місткості типу. ExpressionForDesc тут відмовляв ceTypeMismatch:
+              він знає AnsiString-літерал, а не ShortString. }
+            EmitAddress(Symbol.Place, Symbol.Displacement, Symbol.Level);
+            Emit($50);                     { push rax: адреса призначення }
+            EmitStringOperandAddress(InitNode);
+            if Failure = ceNone then
+            begin
+              Emit($59);                   { pop rcx: адреса призначення }
+              EmitShortStringCopyToDest(Descs[D].Hi);
+            end;
+          end
+          else
+          begin
+            ExpressionForDesc(InitNode, D);
+            if Failure = ceNone then
+              StoreTo(Symbol);
+          end;
           Emit($C3);                     { ret }
           Land(Skip);
           InitThunk[InitCount] := Start;
@@ -9730,7 +10798,7 @@ var
   Item: TAstNodeId;
   ElemDesc, Count, I, Skip, Start, Slots, Offset, StrNode: LongInt;
   StoreType: TTypeId;
-  StrElements, AnsiElements, Ok: Boolean;
+  StrElements, AnsiElements, CharString, Ok: Boolean;
 begin
   ElemDesc := Descs[D].Elem;
   Count := Descs[D].Hi - Descs[D].Lo + 1;
@@ -9757,7 +10825,19 @@ begin
   end;
   { Кількість елементів має збігатися з довжиною масиву. }
   Item := Tree^.Nodes[TypeNode].NextSibling;
+  { `array[..] of Char = 'abc'`: увесь масив одним рядком потрібної довжини. }
+  CharString := (StoreType = ttChar) and (Count > 1) and (Count <= 255) and
+    (Item >= 0) and (Tree^.Nodes[Item].NextSibling < 0) and
+    IsStringLiteralNode(Item);
   I := 0;
+  if CharString then
+  begin
+    while Tree^.Nodes[Item].Kind = akExpression do
+      Item := Tree^.Nodes[Item].LastChild;
+    I := LiteralLength(Item);
+    StrNode := Item;
+    Item := -1;
+  end;
   while Item >= 0 do
   begin
     Inc(I);
@@ -9805,6 +10885,21 @@ begin
   Start := Size;
   Item := Tree^.Nodes[TypeNode].NextSibling;
   I := 0;
+  if CharString then
+  begin
+    { блок ShortString у пулі, байти після довжини копіюються підряд }
+    EmitAddress(plGlobal, Symbol.Displacement, 0);
+    Emit3($48, $89, $C7);                { mov rdi, rax }
+    Offset := PoolAddShortString(StrNode, 255);
+    if Failure = ceNone then
+      LoadPoolAddress(Offset, StrNode);
+    Emit3($48, $89, $C6);                { mov rsi, rax }
+    Emit3($48, $FF, $C6);                { inc rsi }
+    Emit($B9);
+    EmitNumber(Count, 4);
+    Emit2($F3, $A4);                     { rep movsb }
+    Item := -1;
+  end;
   while (Item >= 0) and (Failure = ceNone) do
   begin
     { Попередній прохід уже довів сталість кожного елемента. }
@@ -10237,6 +11332,7 @@ var
   D: LongInt;
   IsForwardDecl: Boolean;
   IsCdecl: Boolean;
+  ParamIsUntyped: Boolean;
   ForwardOffset, ForwardLength: LongInt;
 begin
   DeclareRoutineHeader := -1;
@@ -10314,6 +11410,14 @@ begin
   Routines[Current].ResultType := ttNone;
   Routines[Current].ResultDesc := 0;
   Routines[Current].ParameterCount := 0;
+  { Таблиця Routines між модулями й між викликами GenerateElfModules не
+    чиститься, а ResultByRef ставила лише гілка функції. Процедура в слоті,
+    де раніше лежала функція з результатом-записом (або ShortString) з
+    іншого модуля, успадковувала True і відмовляла ceUnsupported на
+    перевірці cdecl - хоч у неї немає результату взагалі. Саме так звіт
+    корпусу показував `wsm.kernel_irq.pas:27` ceUnsupported для
+    `wsm.kernel_input.pas` після `wsm.kernel_hw.pas`. }
+  Routines[Current].ResultByRef := False;
   { stdcall і export лишаються відмовою: це інший ABI або манґлінг імен.
     cdecl розбираємо нижче, коли вже відомий підпис. }
   IsCdecl := (Tree^.Nodes[Node].Value and KISTOCHKA_ROUTINE_CDECL) <> 0;
@@ -10368,20 +11472,32 @@ begin
   Child := Tree^.Nodes[Name].NextSibling;
   while (Child >= 0) and (Tree^.Nodes[Child].Kind = akParameter) do
   begin
-    if Tree^.Nodes[Child].Value = KISTOCHKA_PARAM_UNTYPED then
-    begin
-      Fail(ceUnsupported, Child);       { нетипізований параметр }
-      Exit;
-    end;
+    ParamIsUntyped := Tree^.Nodes[Child].Value = KISTOCHKA_PARAM_UNTYPED;
     Operation := Tree^.Nodes[Child].OperatorCode;
     { out діє як var: передача за посиланням, без перевірки початкового значення. }
     if Operation = Ord(tkOut) then
       Operation := Ord(tkVar);
     TypeNode := Tree^.Nodes[Child].LastChild;
-    { Відкритий масив у параметрі: будь-який режим (значення, const, var,
-      out) означає те саме, що й у FPC - передається вказівник на дані
-      викликача, тож окремої семантики немає. }
-    if (Tree^.Nodes[TypeNode].Kind = akArrayType) and
+    if ParamIsUntyped then
+    begin
+      { Нетипізований var-параметр приймаємо лише в асемблерній підпрограмі:
+        там ім'я параметра - регістр, а тип не потрібен, бо викликач передає
+        саму адресу в регістрі System V (FPC 3.2.2: `mov rax, rdi` повертає
+        @X). У звичайній підпрограмі нетипізований параметр - і далі
+        відмова: його тіло мусило б знати розкладку. }
+      if (not HasAsmBody(Node)) or (Operation <> Ord(tkVar)) then
+      begin
+        Fail(ceUnsupported, Child);
+        Exit;
+      end;
+      D := PointerTo(-1, Child);
+      if D < 0 then
+        Exit;
+      { У нетипізованого параметра остання дитина - саме ім'я, а не тип, тож
+        цикл імен нижче мусить дійти до кінця списку, а не до LastChild. }
+      TypeNode := -1;
+    end
+    else if (Tree^.Nodes[TypeNode].Kind = akArrayType) and
        (Tree^.Nodes[TypeNode].Value = KISTOCHKA_ARRAY_OPEN) then
     begin
       D := OpenArrayDesc(TypeNode);
@@ -10413,11 +11529,13 @@ begin
         Fail(ceTooLarge, Part);
         Exit;
       end;
-      Routines[Current].ByReference[Count] :=
+      Routines[Current].ByReference[Count] := ParamIsUntyped or
         (Operation = Ord(tkVar)) or
         ((Operation = Ord(tkConst)) and
          (Descs[D].Kind in [dkArray, dkRecord]));
-      Routines[Current].ParamReadOnly[Count] := Operation = Ord(tkConst);
+      Routines[Current].ParamUntyped[Count] := ParamIsUntyped;
+      Routines[Current].ParamReadOnly[Count] :=
+        (not ParamIsUntyped) and (Operation = Ord(tkConst));
       Routines[Current].ParameterDesc[Count] := D;
       Inc(Routines[Current].ParameterCount);
       Part := Tree^.Nodes[Part].NextSibling;
@@ -10448,6 +11566,7 @@ begin
   for I := Count to Count + Open - 1 do
   begin
     Routines[Current].ByReference[I] := False;
+    Routines[Current].ParamUntyped[I] := False;
     Routines[Current].ParamReadOnly[I] := True;
     Routines[Current].ParameterDesc[I] := Ord(ttLongInt);
   end;
@@ -10627,6 +11746,20 @@ begin
   begin
     Operation := Tree^.Nodes[Part].OperatorCode;
     TypeNode := Tree^.Nodes[Part].LastChild;
+    if Tree^.Nodes[Part].Value = KISTOCHKA_PARAM_UNTYPED then
+    begin
+      { Нетипізований var-параметр асемблерної підпрограми: у тілі лише
+        регістри, тож локального символу немає, а лічильник параметрів
+        мусить збігатися з заголовком. }
+      Body := Tree^.Nodes[Part].FirstChild;
+      while Body >= 0 do
+      begin
+        Inc(Count);
+        Body := Tree^.Nodes[Body].NextSibling;
+      end;
+      Part := Tree^.Nodes[Part].NextSibling;
+      Continue;
+    end;
     if (Tree^.Nodes[TypeNode].Kind = akArrayType) and
        (Tree^.Nodes[TypeNode].Value = KISTOCHKA_ARRAY_OPEN) then
       D := OpenArrayDesc(TypeNode)
@@ -10738,11 +11871,13 @@ begin
     if Routines[Current].ParameterCount > 6 then
       Fail(ceUnsupported, Node);
     for I := 0 to Routines[Current].ParameterCount - 1 do
-      { var/out під cdecl - це вказівник у тому самому регістрі System V. }
-      if not (Routines[Current].ByReference[I] and Routines[Current].IsCdecl) and
-         (Routines[Current].ByReference[I] or
-          not (Descs[Routines[Current].ParameterDesc[I]].Kind in
-               [dkScalar, dkEnum, dkPointer])) then
+      { var/out (і нетипізований var) - це вказівник у тому самому регістрі
+        System V: викликач кладе адресу, як FPC (`InvEptSingle(var
+        Descriptor)` у wsm.vmx.pas). Решта - скаляри, переліки й вказівники
+        за значенням. }
+      if not Routines[Current].ByReference[I] and
+         not (Descs[Routines[Current].ParameterDesc[I]].Kind in
+              [dkScalar, dkEnum, dkPointer]) then
         Fail(ceUnsupported, Node);
     if FrameSlots > Ord(Routines[Current].IsFunction) then
       Fail(ceUnsupported, Node);
@@ -11025,7 +12160,7 @@ end;
 
 procedure WriteHeader;
 var
-  Total, Bss, BssStart: LongInt;
+  Total, Bss, BssStart, I: LongInt;
 begin
   if Target = ctUefi then
   begin
@@ -11077,6 +12212,12 @@ begin
   { Адреса кінця .bss у mov r15, imm64 - тепер, коли розмір образу відомий. }
   if GlobalBaseFix >= 0 then
     Patch64(GlobalBaseFix, QWord(LoadAddress + BssStart + QWord(Bss)));
+  { [rip + змінна] в асемблері: disp32 = адреса змінної - адреса наступної
+    інструкції (RipFixEnd). Адреса змінної = LoadAddress + BssStart + Bss +
+    зсув, наступної інструкції = LoadAddress + RipFixEnd; LoadAddress
+    скорочується. }
+  for I := 0 to RipFixCount - 1 do
+    Patch(RipFixPosition[I], BssStart + Bss + RipFixDisp[I] - RipFixEnd[I]);
   if Failure = ceNone then
     WriteElfSymbolSections(Total);
 end;
@@ -11203,6 +12344,67 @@ begin
   end;
 end;
 
+{ Скомпілювати секцію initialization або finalization модуля як окремий
+  thunk: код із ret, який викликають на старті (init, у порядку модулів) або
+  на виході (final, у зворотному порядку). Секція - послідовність операторів
+  рівня модуля, тож Current = -1 і тимчасова арена в .bss, як у головної
+  програми. }
+procedure EmitModuleSection(Section, ModuleIndex: LongInt;
+  IsInitialization: Boolean);
+var
+  Skip, Start: LongInt;
+  SavedCurrent, SavedLocalCount, SavedNesting, SavedResultSlot: LongInt;
+  SavedLoopCount, SavedLoopNest, SavedBreakCount, SavedContinueCount: LongInt;
+  SavedTryDepth, SavedTempUsed, SavedTempFixCount: LongInt;
+  SavedTempInFrame: Boolean;
+begin
+  Skip := Jump($E9, 0);
+  Start := Size;
+  SavedCurrent := Current;
+  SavedLocalCount := LocalCount;
+  SavedNesting := NestingLevel;
+  SavedResultSlot := ResultSlot;
+  SavedLoopCount := LoopCount;
+  SavedLoopNest := LoopNest;
+  SavedBreakCount := BreakCount;
+  SavedContinueCount := ContinueCount;
+  SavedTryDepth := TryDepth;
+  SavedTempInFrame := TempArenaInFrame;
+  SavedTempUsed := TempUsed;
+  SavedTempFixCount := TempFixCount;
+  Current := -1;
+  LocalCount := 0;
+  NestingLevel := 0;
+  ResultSlot := 0;
+  LoopCount := 0;
+  LoopNest := 0;
+  BreakCount := 0;
+  ContinueCount := 0;
+  TryDepth := 0;
+  TempArenaInFrame := False;
+  TempUsed := 0;
+  TempFixCount := 0;
+  Statement(Section);
+  Emit($C3);                             { ret }
+  Current := SavedCurrent;
+  LocalCount := SavedLocalCount;
+  NestingLevel := SavedNesting;
+  ResultSlot := SavedResultSlot;
+  LoopCount := SavedLoopCount;
+  LoopNest := SavedLoopNest;
+  BreakCount := SavedBreakCount;
+  ContinueCount := SavedContinueCount;
+  TryDepth := SavedTryDepth;
+  TempArenaInFrame := SavedTempInFrame;
+  TempUsed := SavedTempUsed;
+  TempFixCount := SavedTempFixCount;
+  Land(Skip);
+  if IsInitialization then
+    ModuleInitThunk[ModuleIndex] := Start
+  else
+    ModuleFinalThunk[ModuleIndex] := Start;
+end;
+
 procedure CompileModule(var Modules: TModuleList; Index, Count: LongInt;
   out Body: TAstNodeId);
 var
@@ -11223,6 +12425,7 @@ begin
   Text := Modules[Index].Source;
   TextLength := Modules[Index].SourceLength;
   ModuleLongStrings := SourceDeclaresLongStrings(Text, TextLength);
+  ModuleSwitchesResult := SourceSwitchesResult(Text, TextLength);
   Tree := Modules[Index].Arena;
   Root := Modules[Index].Root;
   ProgramName := -1;
@@ -11296,6 +12499,17 @@ begin
       akCompoundStatement:
         if IsProgram then
           Body := Child
+        else if Tree^.Nodes[Child].Value = KISTOCHKA_SECTION_INITIALIZATION then
+          EmitModuleSection(Child, Index, True)
+        else if Tree^.Nodes[Child].Value = KISTOCHKA_SECTION_FINALIZATION then
+        begin
+          { У UEFI-цілі фіналізація не реалізована: краще відмова, ніж
+            тихо пропустити секцію. }
+          if Target = ctUefi then
+            Fail(ceUnsupported, Child)
+          else
+            EmitModuleSection(Child, Index, False);
+        end
         else
           Fail(ceUnsupported, Child);
     else
@@ -11305,12 +12519,42 @@ begin
   end;
 end;
 
+{ Чи є хоч в одному модулі секція finalization. Потрібно до генерації коду:
+  від цього залежить, чи вставляти виклик фіналізації в місця виходу (і чи
+  взагалі виділяти слот-сторож). Коли секцій немає, образ не змінюється. }
+function ModulesHaveFinalization(const Modules: TModuleList;
+  Count: LongInt): Boolean;
+var
+  M: LongInt;
+  Arena: PAstArena;
+  Child: TAstNodeId;
+begin
+  ModulesHaveFinalization := False;
+  for M := 0 to Count - 1 do
+  begin
+    Arena := Modules[M].Arena;
+    if (Arena = nil) or (Modules[M].Root < 0) then
+      Continue;
+    Child := Arena^.Nodes[Modules[M].Root].FirstChild;
+    while Child >= 0 do
+    begin
+      if (Arena^.Nodes[Child].Kind = akCompoundStatement) and
+         (Arena^.Nodes[Child].Value = KISTOCHKA_SECTION_FINALIZATION) then
+      begin
+        ModulesHaveFinalization := True;
+        Exit;
+      end;
+      Child := Arena^.Nodes[Child].NextSibling;
+    end;
+  end;
+end;
+
 function GenerateElfModules(var Modules: TModuleList; Count: LongInt;
   var Image: TImage; out ImageLength: LongInt; out Error: TCodeError;
   out ErrorOffset, ErrorModule: LongInt): Boolean;
 var
   Body, Main: TAstNodeId;
-  M, ToMain: LongInt;
+  M, ToMain, DoneJump: LongInt;
 begin
   Buffer := @Image;
   if Target = ctUefi then
@@ -11329,6 +12573,19 @@ begin
   IoResultSlot := 0;
   ExitCodeSlot := 0;
   ErrorAddrSlot := 0;
+  MemoryManagerSlot := 0;
+  FinalizedSlot := 0;
+  FinalCallFixCount := 0;
+  FinalizerThunk := -1;
+  for M := 0 to KISTOCHKA_MAX_MODULES - 1 do
+  begin
+    ModuleInitThunk[M] := -1;
+    ModuleFinalThunk[M] := -1;
+  end;
+  if (Count >= 1) and (Count <= KISTOCHKA_MAX_MODULES) then
+    HasFinalization := ModulesHaveFinalization(Modules, Count)
+  else
+    HasFinalization := False;
   if Target = ctLinux then
   begin
     Inc(GlobalSlots);
@@ -11339,6 +12596,16 @@ begin
     ExitCodeSlot := -8 * GlobalSlots;
     Inc(GlobalSlots);
     ErrorAddrSlot := -8 * GlobalSlots;
+    { TMemoryManager: 104 байти = 13 слотів по 8; база - найнижча адреса. }
+    Inc(GlobalSlots, 13);
+    MemoryManagerSlot := -8 * GlobalSlots;
+    if HasFinalization then
+    begin
+      { Сторож: блок фіналізації виконується один раз, навіть якщо Halt
+        усередині фіналізації знову веде в EmitExit. }
+      Inc(GlobalSlots);
+      FinalizedSlot := -8 * GlobalSlots;
+    end;
     { Арена тимчасових результатів головної програми: рамки в неї немає,
       тож вона живе в .bss поруч із глобальними змінними. }
     Inc(GlobalSlots, KISTOCHKA_MAIN_TEMP_ARENA div 8);
@@ -11365,6 +12632,8 @@ begin
   PoolFixCount := 0;
   InitCount := 0;
   CallFixCount := 0;
+  RipFixCount := 0;
+  RipFixPending := -1;
   FillChar(IsOpenArrayDesc, SizeOf(IsOpenArrayDesc), 0);
   FillChar(IsDynArrayDesc, SizeOf(IsDynArrayDesc), 0);
   InitDescs;
@@ -11391,6 +12660,26 @@ begin
     if M = Count - 1 then
       Main := Body;
     Inc(M);
+  end;
+
+  if (Failure = ceNone) and HasFinalization then
+  begin
+    { Спільний блок фіналізації: один раз виконує секції finalization усіх
+      модулів у зворотному порядку (головна програма секцій не має).
+      Викликається з місць виходу через call, адреси яких дописуються нижче. }
+    FinalizerThunk := Size;
+    Emit3($49, $83, $BF);              { cmp qword [r15+FinalizedSlot], 0 }
+    EmitNumber(LongWord(FinalizedSlot), 4);
+    Emit(0);
+    DoneJump := Jump($0F, $85);        { jne done }
+    Emit3($49, $C7, $87);              { mov qword [r15+FinalizedSlot], 1 }
+    EmitNumber(LongWord(FinalizedSlot), 4);
+    EmitNumber(1, 4);
+    for M := Count - 2 downto 0 do
+      if ModuleFinalThunk[M] >= 0 then
+        JumpBack($E8, 0, ModuleFinalThunk[M]);
+    Emit($C3);                         { ret }
+    Land(DoneJump);
   end;
 
   if (Failure = ceNone) and (Main < 0) then
@@ -11427,6 +12716,10 @@ begin
     end;
     for M := 0 to InitCount - 1 do
       JumpBack($E8, 0, InitThunk[M]);    { call ініціалізатора }
+    { Секції initialization модулів - у порядку залежностей (uses першим). }
+    for M := 0 to Count - 2 do
+      if ModuleInitThunk[M] >= 0 then
+        JumpBack($E8, 0, ModuleInitThunk[M]);
     { Головна програма не має рамки, тож її арена - у .bss. }
     TempArenaInFrame := False;
     TempUsed := 0;
@@ -11439,6 +12732,9 @@ begin
     else
       Emit2($31, $C0);
     EmitExit;
+    if HasFinalization then
+      for M := 0 to FinalCallFixCount - 1 do
+        Patch(FinalCallFix[M], FinalizerThunk - (FinalCallFix[M] + 4));
     FlushPool;
     { forward без тіла: виклики лишилися б без адреси. }
     { Виклик без адреси: forward або заголовок, чиє тіло не з'явилось. }

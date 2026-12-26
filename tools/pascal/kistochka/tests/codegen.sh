@@ -1,7 +1,7 @@
 #!/bin/sh
 # Сценарій порівнює результати побайтно: grep, sed, od і cmp працюють у C locale.
 # Самі програми запускаються в локалі, яку вимагає їхня явна {$CODEPAGE ...}
-# директива: для UTF-8 це C.UTF-8, для KOI8-U сумісних fixture - C.
+# директива: для UTF-8 це C.UTF-8, інакше C.
 LC_ALL=C; export LC_ALL
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
 # Звірка генератора коду Кісточки з FPC: та сама програма, той самий код виходу.
@@ -11,15 +11,11 @@ kistochka=$1; fpc=$2; fixtures=$3; shift 3
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
-# Модулі-фікстури теж кажуть {$codepage KOI8U}. Стандартний FPC 3.2.2 не знає
-# ні назви KOI8U, ні прапорця -Fm (карта кодової сторінки є лише у 3.3.1),
-# тож для його прогону директиву в копії прибираємо: байти він читає як є, і
-# жодного перекодування не робить. Джерело в репозиторії лишається з назвою.
 if [ -d "$fixtures/modules" ]; then
   mkdir -p "$work/modules"
   for m in "$fixtures"/modules/*.pas "$fixtures"/modules/*.pas.txt; do
     [ -f "$m" ] || continue
-    LC_ALL=C sed -e 's/{$codepage KOI8-U}//' -e 's/{$codepage KOI8U}//' -e 's/{$codepage 21866}//' "$m" > "$work/modules/$(basename "$m")"
+    cp "$m" "$work/modules/"
   done
 fi
 passed=0
@@ -134,17 +130,7 @@ for source in "$fixtures"/*.pas "$fixtures"/*.pas.txt "$fixtures"/modules/*.pas 
       ;;
     *)
       t0=$(now_ms)
-      # Джерело каже своє кодування прямо: {$codepage KOI8U}. Стандартний
-      # FPC 3.2.2 цієї назви не знає (і прапорця -Fm не має), тож у копії для
-      # його прогону директиву прибираємо: байти він читає як є, без
-      # перекодування. Джерело лишається правдивим для людей, Кісточки й 3.3.1.
       fpc_src=$source
-      # Написань два: KOI8-U (чинне для FPC) і KOI8U (історичне). Прибираємо
-      # обидва - 3.2.2 не знає жодного, а байти він читає як є.
-      if LC_ALL=C grep -q -e '{$codepage KOI8-U}' -e '{$codepage KOI8U}' -e '{$codepage 21866}' "$source"; then
-        fpc_src=$work/$name.fpc.pas
-        LC_ALL=C sed -e 's/{$codepage KOI8-U}//' -e 's/{$codepage KOI8U}//' -e 's/{$codepage 21866}//' "$source" > "$fpc_src"
-      fi
       # The explicit source code page controls compile-time ShortString conversion too.
       # Under LC_ALL=C, FPC 3.2.2 bakes UTF-8 Unicode literals into ShortString as '?'.
       runtime_locale=C
@@ -194,32 +180,45 @@ for source in "$fixtures"/*.pas "$fixtures"/*.pas.txt "$fixtures"/modules/*.pas 
       # In LC_ALL=C, FPC 3.2.2 converts Unicode ShortString arguments to '?',
       # while Kistochka correctly keeps the UTF-8 bytes. Keep shell byte tools in
       # C locale, but run both executables in C.UTF-8 for explicitly UTF-8 sources.
+      #
+      # Кожна програма виконується у власній свіжій теці: усе, що вона створить
+      # у робочій теці, належить саме цьому прогону й не тече в дерево. Створені
+      # файли потім звіряються між FPC і Кісточкою — тим самим правилом, що й
+      # stdout.
+      fpc_run=$work/$name.fpc.run
+      k_run=$work/$name.k.run
+      mkdir -p "$fpc_run" "$k_run"
+
+      # Запуск одного бінарника в його теці: stdout і stderr у файли, код виходу
+      # повертається як код функції.
+      run_fixture() {
+        run_bin=$1; run_tag=$2; shift 2
+        run_rc=0
+        ( cd "$work/$name.$run_tag.run" && LC_ALL=$runtime_locale "$run_bin" "$@" ) \
+          >"$work/$name.$run_tag.out" 2>"$work/$name.$run_tag.err" || run_rc=$?
+        return "$run_rc"
+      }
+
       case $name in
         kernel_paramcount)
-          expected=0; LC_ALL=$runtime_locale "$work/$name.fpc" alpha beta >"$work/$name.fpc.out" 2>/dev/null || expected=$?
-          actual=0; LC_ALL=$runtime_locale "$work/$name.k" alpha beta >"$work/$name.k.out" 2>/dev/null || actual=$?
+          expected=0; run_fixture "$work/$name.fpc" fpc alpha beta || expected=$?
+          actual=0; run_fixture "$work/$name.k" k alpha beta || actual=$?
           ;;
         kernel_paramstr)
           # Ті самі аргументи обом бінарникам: три короткі, 231-байтовий
           # (рівно межа блока ParamStr) і порожній.
           paramstr_long=$(printf '%0231d' 0)
-          expected=0; LC_ALL=$runtime_locale "$work/$name.fpc" alpha beta gamma "$paramstr_long" '' >"$work/$name.fpc.out" 2>/dev/null || expected=$?
-          actual=0; LC_ALL=$runtime_locale "$work/$name.k" alpha beta gamma "$paramstr_long" '' >"$work/$name.k.out" 2>/dev/null || actual=$?
-          ;;
-        kernel_stderr_writeln)
-          # WriteLn(StdErr, ...) пише в дескриптор 2: stderr тримаємо окремо й
-          # звіряємо, а не відкидаємо в /dev/null, як решта фікстур.
-          expected=0; LC_ALL=$runtime_locale "$work/$name.fpc" >"$work/$name.fpc.out" 2>"$work/$name.fpc.err" || expected=$?
-          actual=0; LC_ALL=$runtime_locale "$work/$name.k" >"$work/$name.k.out" 2>"$work/$name.k.err" || actual=$?
+          expected=0; run_fixture "$work/$name.fpc" fpc alpha beta gamma "$paramstr_long" '' || expected=$?
+          actual=0; run_fixture "$work/$name.k" k alpha beta gamma "$paramstr_long" '' || actual=$?
           ;;
         *)
-          expected=0; LC_ALL=$runtime_locale "$work/$name.fpc" >"$work/$name.fpc.out" 2>/dev/null || expected=$?
-          actual=0; LC_ALL=$runtime_locale "$work/$name.k" >"$work/$name.k.out" 2>/dev/null || actual=$?
+          expected=0; run_fixture "$work/$name.fpc" fpc || expected=$?
+          actual=0; run_fixture "$work/$name.k" k || actual=$?
           ;;
       esac
       [ "$expected" = "$actual" ] || {
         echo "FAIL: $name - FPC повернув $expected, Кісточка $actual"
-        if [ "$name" = kernel_koi8u_literal ]; then
+        if [ "$name" = kernel_utf8_literal ]; then
           # З'ясувати, чи FPC втрачає вказівник на UTF-8 літерал через повторне
           # використання теки .ppu, чи через правила PAnsiChar/кодову сторінку.
           probe_dir=$work/pchar-oracle
@@ -290,6 +289,14 @@ PASCAL
       fi
       case $name in
         kernel_stderr_writeln)
+          # WriteLn(StdErr, ...) пише в дескриптор 2: stderr тримаємо окремо й
+          # звіряємо, а не відкидаємо, як решта фікстур.
+          #
+          # Для решти фікстур stderr не звіряється свідомо: FPC сам друкує
+          # «Runtime error 200 at $…» у дескриптор 2, коли програма падає
+          # (divide_by_zero, kernel_runerror, kernel_erroraddr), а Кісточка
+          # мовчить і повертає той самий код виходу. Це діагностика рантайму
+          # FPC, а не вивід програми.
           if ! cmp -s "$work/$name.fpc.err" "$work/$name.k.err"; then
             echo "FAIL: $name - вивід у stderr різниться"
             echo "  FPC:      $(od -c "$work/$name.fpc.err" | head -5)"
@@ -300,6 +307,21 @@ PASCAL
           [ -s "$work/$name.k.out" ] || { echo "FAIL: $name - stdout порожній, StdOut не перевірено"; exit 1; }
           ;;
       esac
+      # Створені програмою файли: той самий перелік і ті самі байти.
+      fpc_created=$(cd "$fpc_run" && find . -type f | LC_ALL=C sort)
+      k_created=$(cd "$k_run" && find . -type f | LC_ALL=C sort)
+      if [ "$fpc_created" != "$k_created" ]; then
+        echo "FAIL: $name - набір створених файлів різниться"
+        echo "  FPC:      $(printf '%s' "$fpc_created" | tr '\n' ' ')"
+        echo "  Кісточка: $(printf '%s' "$k_created" | tr '\n' ' ')"
+        exit 1
+      fi
+      for created in $fpc_created; do
+        if ! cmp -s "$fpc_run/$created" "$k_run/$created"; then
+          echo "FAIL: $name - вміст створеного файла $created різниться"
+          exit 1
+        fi
+      done
       fpc_bytes=$(wc -c <"$work/$name.fpc")
       k_bytes=$(wc -c <"$work/$name.k")
       case $name in

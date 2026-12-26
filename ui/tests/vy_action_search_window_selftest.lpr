@@ -148,10 +148,17 @@ begin
     Path := 'ui/build/action-search-window.pbm';
     GoldenPath := 'ui/expected/action-search-window.pbm.sha256';
   end
-  else
+  else if DirectoryExists('build') and DirectoryExists('expected') then
   begin
     Path := 'build/action-search-window.pbm';
     GoldenPath := 'expected/action-search-window.pbm.sha256';
+  end
+  else
+  begin
+    WriteLn(StdErr, 'ЗАПУСК НЕ З КОРЕНЯ СХОВИЩА І НЕ З ui: немає ui', PathDelim,
+      'build і немає build+expected.');
+    WriteLn(StdErr, 'Запусти з кореня сховища або з теки ui.');
+    Halt(2);
   end;
 
   ErrorText := '';

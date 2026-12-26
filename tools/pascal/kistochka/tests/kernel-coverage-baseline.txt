@@ -1,0 +1,65 @@
+# Ратчет покриття корпусу ядра Кісточкою.
+#
+# Корпус - той самий, що й у kistochka-kernel-report:
+#   ../../kernel/src ../../kernel ../../ui/src ../../tools/pascal
+#
+# Правило: модуль із рядком "codegen PASS" нижче більше не втрачає PASS;
+# числа parse і codegen у шапці можуть лише зростати. Зменшення - FAIL
+# (tests/kernel_coverage_ratchet.sh). Додавати нові PASS - вільно: скрипт
+# сам підказує рядок.
+#
+# 25.12.2026 (ніч): wbinvd і `array[..] of Char = '...'`; vy_frame, vy_text без
+#   дробових чисел; wsm.kernel_vtd дає codegen PASS; parse 49/51, codegen 36/51.
+#
+# 25.12.2026 (вечір): wsm.kernel_heci.pas дає codegen PASS - ShortString-значення
+#   (результат функції, конкатенація з Char) неявно перетворюється в AnsiString;
+#   parse 46/47, codegen 33/47.
+#
+# 25.12.2026: wsm.kernel_hw.pas (після #3337) і wsm.kernel_nvme.pas
+#   (приведення Char у конкатенації + обмежений ShortString у const-параметр)
+#   дають codegen PASS; parse 46/47, codegen 32/47.
+#
+# Заведено 24.12.2026: злиття PR 3276 і PR 3278 лишило дубль TKmIndexFrame,
+# wsm.kernel_komora і wsm.kernel_virtio втратили PASS, а codegen упав
+# 27/46 -> 26/46. Звіт тоді ніхто не читав, бо він вимір, а не перевірка.
+parse 49/51
+codegen 37/51
+
+codegen PASS wsm.acpi.pas
+codegen PASS wsm.bootinfo.pas
+codegen PASS wsm.cpu.pas
+codegen PASS wsm.crash_screen.pas
+codegen PASS wsm.crashlog.pas
+codegen PASS wsm.edid.pas
+codegen PASS wsm.ept.pas
+codegen PASS wsm.frames.pas
+codegen PASS wsm.gop_surface.pas
+codegen PASS wsm.heap.pas
+codegen PASS wsm.heci.pas
+codegen PASS wsm.hwreport.pas
+codegen PASS wsm.input.pas
+codegen PASS wsm.kernel_heci.pas
+codegen PASS wsm.kernel_hw.pas
+codegen PASS wsm.kernel_irq.pas
+codegen PASS wsm.kernel_komora.pas
+codegen PASS wsm.kernel_nvme.pas
+codegen PASS wsm.kernel_power.pas
+codegen PASS wsm.kheap.pas
+codegen PASS wsm.memmap.pas
+codegen PASS wsm.mmio_decode.pas
+codegen PASS wsm.paging.pas
+codegen PASS wsm.pci.pas
+codegen PASS wsm.power.pas
+codegen PASS wsm.power_x86_64.pas
+codegen PASS wsm.rtc.pas
+codegen PASS wsm.runtime.pas
+codegen PASS wsm.serial.pas
+codegen PASS wsm.time.pas
+codegen PASS wsm.usb_hid.pas
+codegen PASS wsm.usb_hid_input.pas
+codegen PASS wsm.vmmouse.pas
+codegen PASS wsm.vmx_journal.pas
+codegen PASS wsm.watchdog.pas
+codegen PASS wsm.vtd.pas
+codegen PASS wsm.mmio_decode.pas
+codegen PASS wsm.kernel_vtd.pas

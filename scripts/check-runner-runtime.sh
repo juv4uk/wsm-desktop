@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
-# Байти, а не локаль: джерела й документи - KOI8-U, і grep у UTF-8
-# локалі вважав би їх двійковими (docs/encoding/KOI8U-MIGRATION-MAP.md).
+# Байти, а не локаль: збіги рахуються однаково на будь-якій машині.
 LC_ALL=C; export LC_ALL
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
 # Захищає hosted runners від повернення мовних runtime-залежностей.
@@ -150,10 +149,9 @@ for file in \
   .github/actions/fpc/action.yml \
   .github/actions/fpc-only-runner/action.yml \
   scripts/lock-fpc-only-runner.sh \
-  scripts/configure-koi8u-runner-logs.sh \
-  tests/test-koi8u-runner-log-boundary.sh \
+  scripts/configure-utf8-runner-logs.sh \
+  tests/test-utf8-runner-log-boundary.sh \
   scripts/check-lf-line-endings.sh \
-  scripts/check-koi8u-tree.sh \
   kernel/build-uefi-image.sh \
   kernel/run-qemu.sh \
   scripts/build-bazar-cache.sh \
