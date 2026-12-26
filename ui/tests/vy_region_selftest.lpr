@@ -8,7 +8,7 @@
 
 program vy_region_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF}
@@ -18,7 +18,7 @@ var
   Failures: LongInt = 0;
   Checks: LongInt = 0;
 
-procedure Check(const Name: string; Ok: Boolean; const Detail: string = '');
+procedure Check(const Name: string; Ok: Boolean; const Detail: string);
 begin
   Inc(Checks);
   if Ok then
@@ -49,22 +49,22 @@ var
   A, B, C: TRect;
 begin
   { Обірваний вхід: нульова ширина або висота не є прямокутником. }
-  Check('нульова ширина порожня', RectIsEmpty(MakeRect(5, 0, 5, 10)));
-  Check('нульова висота порожня', RectIsEmpty(MakeRect(0, 7, 10, 7)));
-  Check('від''ємна ширина порожня', RectIsEmpty(MakeRect(10, 0, 5, 10)));
-  Check('від''ємна висота порожня', RectIsEmpty(MakeRect(0, 10, 10, 5)));
+  Check('нульова ширина порожня', RectIsEmpty(MakeRect(5, 0, 5, 10)), '');
+  Check('нульова висота порожня', RectIsEmpty(MakeRect(0, 7, 10, 7)), '');
+  Check('від''ємна ширина порожня', RectIsEmpty(MakeRect(10, 0, 5, 10)), '');
+  Check('від''ємна висота порожня', RectIsEmpty(MakeRect(0, 10, 10, 5)), '');
 
   { Прямокутник напіввідкритий: правий і нижній краї не входять. }
   A := MakeRect(0, 0, 10, 10);
-  Check('лівий верхній входить', RectContains(A, 0, 0));
-  Check('правий край не входить', not RectContains(A, 10, 5));
-  Check('нижній край не входить', not RectContains(A, 5, 10));
-  Check('останній піксель входить', RectContains(A, 9, 9));
+  Check('лівий верхній входить', RectContains(A, 0, 0), '');
+  Check('правий край не входить', not RectContains(A, 10, 5), '');
+  Check('нижній край не входить', not RectContains(A, 5, 10), '');
+  Check('останній піксель входить', RectContains(A, 9, 9), '');
 
   { Від''ємні координати: область може виходити за початок екрана. }
   A := MakeRect(-5, -5, 5, 5);
-  Check('від''ємні координати входять', RectContains(A, -5, -5));
-  Check('нуль у від''ємній області входить', RectContains(A, 0, 0));
+  Check('від''ємні координати входять', RectContains(A, -5, -5), '');
+  Check('нуль у від''ємній області входить', RectContains(A, 0, 0), '');
 
   { Перетин прямокутників, що не торкаються, порожній. }
   A := MakeRect(0, 0, 10, 10);
@@ -90,8 +90,8 @@ var
   A: TRect;
 begin
   RgnClear(R);
-  Check('порожня область порожня', RgnIsEmpty(R));
-  Check('площа порожньої нульова', RgnArea(R) = 0);
+  Check('порожня область порожня', RgnIsEmpty(R), '');
+  Check('площа порожньої нульова', RgnArea(R) = 0, '');
   A := RgnBounds(R);
   Check('межі порожньої нульові',
     (A.L = 0) and (A.T = 0) and (A.R = 0) and (A.B = 0), RectText(A));
@@ -99,8 +99,8 @@ begin
   { Додавання прямокутника. }
   RgnAddRect(R, MakeRect(0, 0, 10, 10));
   Check('площа 100', RgnArea(R) = 100, IntToStr(RgnArea(R)));
-  Check('точка всередині', RgnContains(R, 5, 5));
-  Check('точка зовні', not RgnContains(R, 15, 5));
+  Check('точка всередині', RgnContains(R, 5, 5), '');
+  Check('точка зовні', not RgnContains(R, 15, 5), '');
 
   { Повторне додавання того самого не дублює пікселів. }
   RgnAddRect(R, MakeRect(0, 0, 10, 10));
@@ -115,8 +115,8 @@ begin
   RgnAddRect(R, MakeRect(0, 0, 10, 10));
   RgnSubtractRect(R, MakeRect(4, 4, 6, 6));
   Check('віднімання відрізу', RgnArea(R) = 96, IntToStr(RgnArea(R)));
-  Check('дірка не належить', not RgnContains(R, 4, 4));
-  Check('край належить', RgnContains(R, 3, 3));
+  Check('дірка не належить', not RgnContains(R, 4, 4), '');
+  Check('край належить', RgnContains(R, 3, 3), '');
 
   { Віднімання цілого лишає порожню область. }
   RgnSubtractRect(R, MakeRect(-100, -100, 100, 100));
@@ -126,7 +126,7 @@ begin
   RgnClear(R);
   RgnAddRect(R, MakeRect(0, 0, 10, 10));
   RgnOffset(R, 5, 7);
-  Check('зсув рухає область', RgnContains(R, 5, 7) and not RgnContains(R, 0, 0));
+  Check('зсув рухає область', RgnContains(R, 5, 7) and not RgnContains(R, 0, 0), '');
   A := RgnBounds(R);
   Check('межі після зсуву',
     (A.L = 5) and (A.T = 7) and (A.R = 15) and (A.B = 17), RectText(A));
@@ -152,7 +152,7 @@ begin
   RgnAddRect(S, MakeRect(0, 0, 5, 10));
   RgnSubtractRegion(R, S);
   Check('віднімання області', RgnArea(R) = 125, IntToStr(RgnArea(R)));
-  Check('відрізана частина не належить', not RgnContains(R, 2, 2));
+  Check('відрізана частина не належить', not RgnContains(R, 2, 2), '');
 end;
 
 var

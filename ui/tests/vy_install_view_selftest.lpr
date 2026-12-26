@@ -10,7 +10,7 @@
 
 program vy_install_view_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF}
@@ -20,7 +20,7 @@ var
   Failures: LongInt = 0;
   Checks: LongInt = 0;
 
-procedure Check(const Name: string; Ok: Boolean; const Detail: string = '');
+procedure Check(const Name: string; Ok: Boolean; const Detail: string);
 begin
   Inc(Checks);
   if Ok then
@@ -37,7 +37,7 @@ begin
   Check('короткий ASCII без змін', Utf8Prefix('abc', 10) = 'abc',
     Utf8Prefix('abc', 10));
   Check('рівно по межі', Utf8Prefix('abc', 3) = 'abc', Utf8Prefix('abc', 3));
-  Check('порожній рядок', Utf8Prefix('', 5) = '');
+  Check('порожній рядок', Utf8Prefix('', 5) = '', '');
   Check('нуль байтів', Utf8Prefix('abc', 0) = '', Utf8Prefix('abc', 0));
 end;
 
@@ -71,7 +71,7 @@ begin
   for K := 0 to Length(S) do
     if Copy(S, 1, Length(Utf8Prefix(S, K))) <> Utf8Prefix(S, K) then
       Ok := False;
-  Check('за будь-якої межі результат це префікс', Ok);
+  Check('за будь-якої межі результат це префікс', Ok, '');
 end;
 
 procedure TestNeverGrows;
@@ -86,7 +86,7 @@ begin
   for K := 0 to Length(S) + 5 do
     if Length(Utf8Prefix(S, K)) > K then
       Ok := False;
-  Check('результат не довший за межу', Ok);
+  Check('результат не довший за межу', Ok, '');
 end;
 
 
@@ -112,7 +112,7 @@ begin
   for I := 0 to 4 do
     if Codes[I] < InstallerViewCommandBase then
       Ok := False;
-  Check('усі коди вище за базу вікна', Ok);
+  Check('усі коди вище за базу вікна', Ok, '');
 
   { Коди унікальні: два різні пункти не можуть робити одне й те саме. }
   Ok := True;
@@ -120,7 +120,7 @@ begin
     for J := I + 1 to 4 do
       if Codes[I] = Codes[J] then
         Ok := False;
-  Check('коди різні', Ok);
+  Check('коди різні', Ok, '');
 
   { Порядок оголошення зберігається - інакше кнопки переплутаються
     місцями без жодної помилки компіляції. }
@@ -128,7 +128,7 @@ begin
   for I := 1 to 4 do
     if Codes[I] <> Codes[I - 1] + 1 then
       Ok := False;
-  Check('коди йдуть підряд у порядку оголошення', Ok);
+  Check('коди йдуть підряд у порядку оголошення', Ok, '');
 end;
 
 procedure TestBuild;
@@ -164,7 +164,7 @@ begin
     if (View.Ctl[I].Kind = ckLabel) and
        (Pos(InstallerStepTitle(isHardware), View.Ctl[I].Text) > 0) then
       TitleSeen := True;
-  Check('заголовок називає крок', TitleSeen);
+  Check('заголовок називає крок', TitleSeen, '');
 
   { Інший крок - інший заголовок. }
   State.Current := isSummary;
@@ -174,7 +174,7 @@ begin
     if (View.Ctl[I].Kind = ckLabel) and
        (Pos(InstallerStepTitle(isSummary), View.Ctl[I].Text) > 0) then
       TitleSeen := True;
-  Check('заголовок змінюється з кроком', TitleSeen);
+  Check('заголовок змінюється з кроком', TitleSeen, '');
 end;
 var
   WantSelftest: Boolean;

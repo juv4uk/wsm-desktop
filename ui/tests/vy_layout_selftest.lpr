@@ -8,7 +8,7 @@
 
 program vy_layout_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF}
@@ -18,7 +18,7 @@ var
   Failures: LongInt = 0;
   Checks: LongInt = 0;
 
-procedure Check(const Name: string; Ok: Boolean; const Detail: string = '');
+procedure Check(const Name: string; Ok: Boolean; const Detail: string);
 begin
   Inc(Checks);
   if Ok then
@@ -92,9 +92,9 @@ begin
     KeyText(LayoutUk, Ord('a'), modShift));
 
   { Клавіші без друку. }
-  Check('Tab нічого не друкує', KeyText(LayoutUs, kTab, 0) = '');
-  Check('стрілка нічого не друкує', KeyText(LayoutUs, kLeft, 0) = '');
-  Check('F1 нічого не друкує', KeyText(LayoutUs, kF1, 0) = '');
+  Check('Tab нічого не друкує', KeyText(LayoutUs, kTab, 0) = '', '');
+  Check('стрілка нічого не друкує', KeyText(LayoutUs, kLeft, 0) = '', '');
+  Check('F1 нічого не друкує', KeyText(LayoutUs, kF1, 0) = '', '');
 end;
 
 procedure TestFpByte;
@@ -123,7 +123,7 @@ var
   на невідомій розкладці повертали 'ENG' і латинські літери. }
 procedure TestBoundaries;
 const
-  BadLayouts: array[0..5] of LongInt = (-3, -1, 2, 3, 99, MaxInt);
+  BadLayouts: array[0..5] of LongInt = (-3, -1, 2, 3, 99, High(LongInt));
 var
   I, J: LongInt;
   Name: string;

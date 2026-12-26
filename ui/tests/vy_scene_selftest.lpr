@@ -9,7 +9,7 @@
 
 program vy_scene_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF}
@@ -19,7 +19,7 @@ var
   Failures: LongInt = 0;
   Checks: LongInt = 0;
 
-procedure Check(const Name: string; Ok: Boolean; const Detail: string = '');
+procedure Check(const Name: string; Ok: Boolean; const Detail: string);
 begin
   Inc(Checks);
   if Ok then
@@ -59,7 +59,7 @@ begin
   begin
     FrameInit(F, 1, 1);
     Ok := BuildScene(Names[i], F);
-    Check('сцена "' + Names[i] + '" будується', Ok);
+    Check('сцена "' + Names[i] + '" будується', Ok, '');
     Check('сцена "' + Names[i] + '" дає кадр', (F.Width > 0) and (F.Height > 0),
       Format('%dx%d', [F.Width, F.Height]));
   end;
@@ -67,16 +67,16 @@ begin
   WriteLn('== Хибні назви ==');
 
   FrameInit(F, 1, 1);
-  Check('порожня назва відхиляється', not BuildScene('', F));
-  Check('невідома назва відхиляється', not BuildScene('такої-сцени-нема', F));
-  Check('назва з пробілом відхиляється', not BuildScene(' empty', F));
-  Check('назва з хвостовим пробілом відхиляється', not BuildScene('empty ', F));
+  Check('порожня назва відхиляється', not BuildScene('', F), '');
+  Check('невідома назва відхиляється', not BuildScene('такої-сцени-нема', F), '');
+  Check('назва з пробілом відхиляється', not BuildScene(' empty', F), '');
+  Check('назва з хвостовим пробілом відхиляється', not BuildScene('empty ', F), '');
 
   WriteLn('== Регістр ==');
 
   FrameInit(F, 1, 1);
   Ok := BuildScene('EMPTY', F);
-  Check('великі літери не ламають програму', True);
+  Check('великі літери не ламають програму', True, '');
   WriteLn('  (інфо) BuildScene(''EMPTY'') = ', Ok);
 
   WriteLn('== Повторні виклики ==');
@@ -85,8 +85,8 @@ begin
   BuildScene('empty', F);
   BuildScene('rect', F);
   BuildScene('showcase', F);
-  Check('три різні сцени поспіль не валять програму', True);
-  Check('після трьох сцен кадр не порожній', (F.Width > 0) and (F.Height > 0));
+  Check('три різні сцени поспіль не валять програму', True, '');
+  Check('після трьох сцен кадр не порожній', (F.Width > 0) and (F.Height > 0), '');
 
   WriteLn;
   WriteLn(Format('Перевірок: %d, провалів: %d', [Checks, Failures]));

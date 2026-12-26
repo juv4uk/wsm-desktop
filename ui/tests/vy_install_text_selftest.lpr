@@ -12,7 +12,7 @@
 
 program vy_install_text_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF}
@@ -22,7 +22,7 @@ var
   Failures: LongInt = 0;
   Checks: LongInt = 0;
 
-procedure Check(const Name: string; Ok: Boolean; const Detail: string = '');
+procedure Check(const Name: string; Ok: Boolean; const Detail: string);
 begin
   Inc(Checks);
   if Ok then
@@ -59,7 +59,7 @@ begin
     if (Seen[I] = '') or (Seen[I] = 'невідомий стан профілю') then
       Bad := True;
   end;
-  Check('кожен стан профілю має власний текст', not Bad);
+  Check('кожен стан профілю має власний текст', not Bad, '');
 
   { Жодні два стани не мають читатись однаково: інакше людина не
     відрізнить "немає доказів" від "докази невалідні". }
@@ -68,7 +68,7 @@ begin
     for J := I + 1 to High(ProfileStates) do
       if Seen[I] = Seen[J] then
         Dup := True;
-  Check('тексти станів різняться', not Dup);
+  Check('тексти станів різняться', not Dup, '');
 end;
 
 procedure TestSteps;
@@ -89,8 +89,8 @@ begin
     for J := I + 1 to High(Steps) do
       if Seen[I] = Seen[J] then
         Dup := True;
-  Check('кожен крок має власний заголовок', not Bad);
-  Check('заголовки кроків різняться', not Dup);
+  Check('кожен крок має власний заголовок', not Bad, '');
+  Check('заголовки кроків різняться', not Dup, '');
 end;
 
 procedure TestCommands;
@@ -111,8 +111,8 @@ begin
     for J := I + 1 to High(Commands) do
       if Seen[I] = Seen[J] then
         Dup := True;
-  Check('кожна команда має власний підпис', not Bad);
-  Check('підписи команд різняться', not Dup);
+  Check('кожна команда має власний підпис', not Bad, '');
+  Check('підписи команд різняться', not Dup, '');
 end;
 
 var

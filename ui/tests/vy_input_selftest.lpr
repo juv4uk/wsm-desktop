@@ -10,7 +10,7 @@
 
 program vy_input_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF}
@@ -20,7 +20,7 @@ var
   Failures: LongInt = 0;
   Checks: LongInt = 0;
 
-procedure Check(const Name: string; Ok: Boolean; const Detail: string = '');
+procedure Check(const Name: string; Ok: Boolean; const Detail: string);
 begin
   Inc(Checks);
   if Ok then
@@ -58,21 +58,21 @@ begin
   WriteLn('== Стабільність ==');
 
   Check('той самий код дає той самий результат',
-    LinuxKeyToKey(CodeA) = LinuxKeyToKey(CodeA));
+    LinuxKeyToKey(CodeA) = LinuxKeyToKey(CodeA), '');
   Check('і для Escape теж',
-    LinuxKeyToKey(CodeEsc) = LinuxKeyToKey(CodeEsc));
+    LinuxKeyToKey(CodeEsc) = LinuxKeyToKey(CodeEsc), '');
 
   WriteLn('== Сміття на вході ==');
 
-  Check('код 0 не валить програму', LinuxKeyToKey(0) = LinuxKeyToKey(0));
+  Check('код 0 не валить програму', LinuxKeyToKey(0) = LinuxKeyToKey(0), '');
   Check('від''ємний код не валить програму',
-    LinuxKeyToKey(-1) = LinuxKeyToKey(-1));
+    LinuxKeyToKey(-1) = LinuxKeyToKey(-1), '');
   Check('великий код не валить програму',
-    LinuxKeyToKey(1000000) = LinuxKeyToKey(1000000));
+    LinuxKeyToKey(1000000) = LinuxKeyToKey(1000000), '');
   Check('модифікатор для 0 не валить програму',
-    LinuxModifier(0) = LinuxModifier(0));
+    LinuxModifier(0) = LinuxModifier(0), '');
   Check('модифікатор для -1 не валить програму',
-    LinuxModifier(-1) = LinuxModifier(-1));
+    LinuxModifier(-1) = LinuxModifier(-1), '');
 
   WriteLn('== Різні клавіші не зливаються ==');
 
@@ -87,7 +87,7 @@ begin
   for i := 0 to High(Seen) - 1 do
     if Seen[i] = Seen[i + 1] then
       Same := True;
-  Check('сусідні коди дають різні клавіші', not Same);
+  Check('сусідні коди дають різні клавіші', not Same, '');
 
   WriteLn('== Модифікатори ==');
 
