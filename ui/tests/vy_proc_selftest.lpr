@@ -9,17 +9,17 @@
 
 program vy_proc_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF}
   SysUtils, vy_proc;
 
 var
-  Failures: Integer = 0;
-  Checks: Integer = 0;
+  Failures: LongInt = 0;
+  Checks: LongInt = 0;
 
-procedure Check(const Name: string; Ok: Boolean; const Detail: string = '');
+procedure Check(const Name: string; Ok: Boolean; const Detail: string);
 begin
   Inc(Checks);
   if Ok then
@@ -61,27 +61,27 @@ begin
 
   FillChar(P, SizeOf(P), 0);
   Got := ProcLine(P, Line);
-  Check('читання незапущеного не дає рядка', not Got);
+  Check('читання незапущеного не дає рядка', not Got, '');
   Check('рядок лишається порожнім', Line = '', '"' + Line + '"');
 
   FillChar(P, SizeOf(P), 0);
   ProcPoll(P);
-  Check('опитування незапущеного не валить програму', True);
+  Check('опитування незапущеного не валить програму', True, '');
 
   FillChar(P, SizeOf(P), 0);
   ProcSend(P, 'текст');
-  Check('надсилання незапущеному не валить програму', True);
+  Check('надсилання незапущеному не валить програму', True, '');
 
   FillChar(P, SizeOf(P), 0);
   ProcStop(P);
-  Check('зупинка незапущеного не валить програму', True);
+  Check('зупинка незапущеного не валить програму', True, '');
 
   WriteLn('== Повторна зупинка ==');
 
   FillChar(P, SizeOf(P), 0);
   ProcStop(P);
   ProcStop(P);
-  Check('дві зупинки поспіль не валять програму', True);
+  Check('дві зупинки поспіль не валять програму', True, '');
 
   WriteLn;
   WriteLn(Format('Перевірок: %d, провалів: %d', [Checks, Failures]));

@@ -9,17 +9,17 @@
 
 program vy_text_draw_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF}
   SysUtils, vy_frame, vy_text;
 
 var
-  Failures: Integer = 0;
-  Checks: Integer = 0;
+  Failures: LongInt = 0;
+  Checks: LongInt = 0;
 
-procedure Check(const Name: string; Ok: Boolean; const Detail: string = '');
+procedure Check(const Name: string; Ok: Boolean; const Detail: string);
 begin
   Inc(Checks);
   if Ok then
@@ -50,7 +50,7 @@ begin
   FrameInit(F, 40, 12);
   R := DrawText(F, 5, 2, '', True);
   Check('порожній рядок повертає X', R = 5, Format('%d', [R]));
-  Check('порожній рядок не малює пікселів', not FrameGet(F, 4, 2));
+  Check('порожній рядок не малює пікселів', not FrameGet(F, 4, 2), '');
 
   FrameInit(F, 40, 12);
   R := DrawText(F, 0, 0, '', True);

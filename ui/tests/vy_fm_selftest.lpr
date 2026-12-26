@@ -8,17 +8,17 @@
 
 program vy_fm_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF}
   SysUtils, vy_fm;
 
 var
-  Failures: Integer = 0;
-  Checks: Integer = 0;
+  Failures: LongInt = 0;
+  Checks: LongInt = 0;
 
-procedure Check(const Name: string; Ok: Boolean; const Detail: string = '');
+procedure Check(const Name: string; Ok: Boolean; const Detail: string);
 begin
   Inc(Checks);
   if Ok then
@@ -69,7 +69,7 @@ begin
   C.GoTo_(0, '/a');
   for I := 1 to High(Want) do
     Check(Want[I - 1] + ' перед ' + Want[I],
-      (Row(C, 0, Want[I - 1]) >= 0) and (Row(C, 0, Want[I - 1]) < Row(C, 0, Want[I])));
+      (Row(C, 0, Want[I - 1]) >= 0) and (Row(C, 0, Want[I - 1]) < Row(C, 0, Want[I])), '');
   C.Free;
 end;
 
@@ -90,20 +90,20 @@ begin
   C.GoTo_(1, '/b');
   C.Panel[0].Rows := 10;
   Check('клік ліворуч по другому рядку',
-    C.Hit(400, 200, 5, 11 + 36, SP, SI) and (SP = 0) and (SI = 1));
+    C.Hit(400, 200, 5, 11 + 36, SP, SI) and (SP = 0) and (SI = 1), '');
   Check('клік праворуч по заголовку - панель без рядка',
-    C.Hit(400, 200, 300, 3, SP, SI) and (SP = 1) and (SI = -1));
-  Check('поза вмістом - мимо', not C.Hit(400, 200, -1, 5, SP, SI));
-  Check('файл на другу панель можна', C.CanDrop(0, Row(C, 0, 'x.txt'), 1, -1));
-  Check('файл на теку поруч можна', C.CanDrop(0, Row(C, 0, 'x.txt'), 0, Row(C, 0, 'sub')));
-  Check('файл у власну теку - нема дії', not C.CanDrop(0, Row(C, 0, 'x.txt'), 0, -1));
-  Check('тека сама в себе не кладеться', not C.CanDrop(0, Row(C, 0, 'sub'), 0, Row(C, 0, 'sub')));
-  Check('".." не тягнеться', not C.CanDrop(0, Row(C, 0, '..'), 1, -1));
-  Check('запит переміщення', C.RequestDrop(0, Row(C, 0, 'x.txt'), 0, Row(C, 0, 'sub')));
+    C.Hit(400, 200, 300, 3, SP, SI) and (SP = 1) and (SI = -1), '');
+  Check('поза вмістом - мимо', not C.Hit(400, 200, -1, 5, SP, SI), '');
+  Check('файл на другу панель можна', C.CanDrop(0, Row(C, 0, 'x.txt'), 1, -1), '');
+  Check('файл на теку поруч можна', C.CanDrop(0, Row(C, 0, 'x.txt'), 0, Row(C, 0, 'sub')), '');
+  Check('файл у власну теку - нема дії', not C.CanDrop(0, Row(C, 0, 'x.txt'), 0, -1), '');
+  Check('тека сама в себе не кладеться', not C.CanDrop(0, Row(C, 0, 'sub'), 0, Row(C, 0, 'sub')), '');
+  Check('".." не тягнеться', not C.CanDrop(0, Row(C, 0, '..'), 1, -1), '');
+  Check('запит переміщення', C.RequestDrop(0, Row(C, 0, 'x.txt'), 0, Row(C, 0, 'sub')), '');
   CheckEq('куди переміщуємо', C.Pend.Dst[0], '/a/sub/x.txt');
-  Check('до підтвердження файл на місці', Fs.Exists('/a/x.txt'));
+  Check('до підтвердження файл на місці', Fs.Exists('/a/x.txt'), '');
   C.Confirm;
-  Check('після підтвердження переміщено', Fs.Exists('/a/sub/x.txt') and not Fs.Exists('/a/x.txt'));
+  Check('після підтвердження переміщено', Fs.Exists('/a/sub/x.txt') and not Fs.Exists('/a/x.txt'), '');
   C.Free;
   Fs.Free;
 end;
@@ -124,7 +124,7 @@ begin
   CheckEq('порожня тека', JoinPath('', 'x'), '/x');
   CheckEq('порожнє ім''я', JoinPath('/a', ''), '/a/');
   Check('подвійного слеша немає на простому вході',
-    Pos('//', JoinPath('/a', 'x')) = 0);
+    Pos('//', JoinPath('/a', 'x')) = 0, '');
 
   WriteLn('== ParentPath ==');
   CheckEq('батько глибокого шляху', ParentPath('/a/b'), '/a');
@@ -132,7 +132,7 @@ begin
   CheckEq('батько кореня', ParentPath('/'), '/');
   CheckEq('батько порожнього', ParentPath(''), '/');
   Check('батько завжди починається з слеша',
-    (ParentPath('/a/b') = '/a') and (ParentPath('/x/y/z') = '/x/y'));
+    (ParentPath('/a/b') = '/a') and (ParentPath('/x/y/z') = '/x/y'), '');
 
   WriteLn('== BaseName ==');
   CheckEq('ім''я з глибокого шляху', BaseName('/a/b'), 'b');
@@ -156,35 +156,35 @@ begin
   CheckEq('тека з хвостовим слешем', JoinPath('a/', 'x'), 'a/x');
   CheckEq('тека з двома слешами', JoinPath('a//', 'x'), 'a/x');
   CheckEq('корінь зі слешем', JoinPath('//', 'x'), '/x');
-  Check('подвійного слеша немає', Pos('//', JoinPath('a/', 'x')) = 0);
+  Check('подвійного слеша немає', Pos('//', JoinPath('a/', 'x')) = 0, '');
 
   { Підсумок останньої дії: раніше його не було зовсім, і невдача
     виглядала як "нічого не сталося". }
   Check('порожній підсумок, коли дій не було',
-    FmStatusLineOf('', 0, 0) = '');
+    FmStatusLineOf('', 0, 0) = '', '');
   Check('успіх без пропусків',
-    FmStatusLineOf('', 3, 0) = 'виконано 3');
+    FmStatusLineOf('', 3, 0) = 'виконано 3', '');
   Check('успіх із пропусками',
-    FmStatusLineOf('', 2, 1) = 'виконано 2, пропущено 1');
+    FmStatusLineOf('', 2, 1) = 'виконано 2, пропущено 1', '');
   Check('лише пропуски',
-    FmStatusLineOf('', 0, 4) = 'виконано 0, пропущено 4');
+    FmStatusLineOf('', 0, 4) = 'виконано 0, пропущено 4', '');
   Check('повідомлення перемагає лічильники',
-    FmStatusLineOf('не вдалося: бракує місця', 5, 2) = 'не вдалося: бракує місця');
+    FmStatusLineOf('не вдалося: бракує місця', 5, 2) = 'не вдалося: бракує місця', '');
   Check('нейтральне повідомлення показується як є',
-    FmStatusLineOf('немає що скасовувати', 0, 0) = 'немає що скасовувати');
+    FmStatusLineOf('немає що скасовувати', 0, 0) = 'немає що скасовувати', '');
 
   { Порожня тека має казати "порожня", а не "0 ел.". ".." - це запис
     батьківської теки, а не вміст, тож тека з самим лише ".." порожня. }
   P.Count := 0;
-  Check('порожня тека: нуль записів', PanelIsEmpty(P));
+  Check('порожня тека: нуль записів', PanelIsEmpty(P), '');
   SetLength(P.E, 2);
   P.Count := 1;
   P.E[0].Name := '..';
-  Check('тека з самим лише ".." порожня', PanelIsEmpty(P));
+  Check('тека з самим лише ".." порожня', PanelIsEmpty(P), '');
   P.E[0].Name := 'лист.txt';
-  Check('тека з файлом не порожня', not PanelIsEmpty(P));
+  Check('тека з файлом не порожня', not PanelIsEmpty(P), '');
   P.Count := 2;
-  Check('тека з двома записами не порожня', not PanelIsEmpty(P));
+  Check('тека з двома записами не порожня', not PanelIsEmpty(P), '');
   CheckEq('порожнє ім''я з хвостовим слешем', JoinPath('a/', ''), 'a/');
 
   TestDrop;

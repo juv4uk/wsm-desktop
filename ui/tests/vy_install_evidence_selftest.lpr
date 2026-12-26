@@ -11,17 +11,17 @@
 
 program vy_install_evidence_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF}
   SysUtils, vy_install;
 
 var
-  Failures: Integer = 0;
-  Checks: Integer = 0;
+  Failures: LongInt = 0;
+  Checks: LongInt = 0;
 
-procedure Check(const Name: string; Ok: Boolean; const Detail: string = '');
+procedure Check(const Name: string; Ok: Boolean; const Detail: string);
 begin
   Inc(Checks);
   if Ok then
@@ -49,7 +49,7 @@ var
 begin
   FullEvidence(E);
   Check('повний набір доказів дозволяє далі',
-    InstallerEvidenceAllowsDownstream(E));
+    InstallerEvidenceAllowsDownstream(E), '');
 end;
 
 procedure TestEachBlocks;
@@ -58,21 +58,21 @@ var
 begin
   { По одному - щоб було видно, ЯКА умова перестала діяти. }
   FullEvidence(E); E.ReportPresent := False;
-  Check('без звіту - не можна', not InstallerEvidenceAllowsDownstream(E));
+  Check('без звіту - не можна', not InstallerEvidenceAllowsDownstream(E), '');
 
   FullEvidence(E); E.ReportFresh := False;
-  Check('застарілий звіт - не можна', not InstallerEvidenceAllowsDownstream(E));
+  Check('застарілий звіт - не можна', not InstallerEvidenceAllowsDownstream(E), '');
 
   FullEvidence(E); E.ProfileSelected := False;
-  Check('профіль не обрано - не можна', not InstallerEvidenceAllowsDownstream(E));
+  Check('профіль не обрано - не можна', not InstallerEvidenceAllowsDownstream(E), '');
 
   FullEvidence(E); E.ProfileState := ipsUnmatched;
   Check('профіль не збігається - не можна',
-    not InstallerEvidenceAllowsDownstream(E));
+    not InstallerEvidenceAllowsDownstream(E), '');
 
   FullEvidence(E); E.ProfileMatchesReport := False;
   Check('звіт не підтверджує профіль - не можна',
-    not InstallerEvidenceAllowsDownstream(E));
+    not InstallerEvidenceAllowsDownstream(E), '');
 end;
 
 procedure TestProfileStateMustBeValidated;
@@ -95,7 +95,7 @@ begin
     if InstallerEvidenceAllowsDownstream(E) then
       Ok := False;
   end;
-  Check('жоден інший стан профілю не відкриває браму', Ok);
+  Check('жоден інший стан профілю не відкриває браму', Ok, '');
 end;
 
 procedure TestRefresh;
@@ -105,20 +105,20 @@ begin
   FillChar(S, SizeOf(S), 0);
   FullEvidence(S.Evidence);
   InstallerRefresh(S);
-  Check('повні докази не обмежують', not S.EvidenceRestricted);
+  Check('повні докази не обмежують', not S.EvidenceRestricted, '');
   { Попередній перегляд лишається єдиним режимом: APPLY тут не живе. }
-  Check('режим - лише перегляд', S.PreviewOnly);
+  Check('режим - лише перегляд', S.PreviewOnly, '');
 
   FillChar(S, SizeOf(S), 0);
   FullEvidence(S.Evidence);
   S.Evidence.ReportFresh := False;
   InstallerRefresh(S);
-  Check('застарілий звіт обмежує', S.EvidenceRestricted);
+  Check('застарілий звіт обмежує', S.EvidenceRestricted, '');
 end;
 
 var
   WantSelftest: Boolean;
-  I: Integer;
+  I: LongInt;
 
 begin
   { Внутрішній текст - UTF-8 (літерали CP65001); локаль ранера дає CP_NONE. }

@@ -10,17 +10,17 @@
 
 program vy_dock_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF}
   SysUtils, vy_dock;
 
 var
-  Failures: Integer = 0;
-  Checks: Integer = 0;
+  Failures: LongInt = 0;
+  Checks: LongInt = 0;
 
-procedure Check(const Name: string; Ok: Boolean; const Detail: string = '');
+procedure Check(const Name: string; Ok: Boolean; const Detail: string);
 begin
   Inc(Checks);
   if Ok then
@@ -45,13 +45,13 @@ begin
   DockApply(1, 0, 0);
   Check('прийнято 1 і 0', (DockShow = 1) and (DockInfo = 0),
     Format('%d/%d', [DockShow, DockInfo]));
-  Check('нуль у Layout вимикає показ', not DockLayoutShow);
+  Check('нуль у Layout вимикає показ', not DockLayoutShow, '');
 
   Reset;
   DockApply(0, 1, 1);
   Check('прийнято 0 і 1', (DockShow = 0) and (DockInfo = 1),
     Format('%d/%d', [DockShow, DockInfo]));
-  Check('ненульовий Layout вмикає показ', DockLayoutShow);
+  Check('ненульовий Layout вмикає показ', DockLayoutShow, '');
 end;
 
 procedure TestRejects;
@@ -83,16 +83,16 @@ begin
     це теж наказ вимкнути. }
   Reset;
   DockApply(-1, -1, 0);
-  Check('Layout діє навіть коли інші відхилено', not DockLayoutShow);
+  Check('Layout діє навіть коли інші відхилено', not DockLayoutShow, '');
 
   Reset;
   DockApply(99, 99, 7);
-  Check('ненульовий Layout діє', DockLayoutShow);
+  Check('ненульовий Layout діє', DockLayoutShow, '');
 end;
 
 var
   WantSelftest: Boolean;
-  I: Integer;
+  I: LongInt;
 
 begin
   { Внутрішній текст - UTF-8 (літерали CP65001); локаль ранера дає CP_NONE. }

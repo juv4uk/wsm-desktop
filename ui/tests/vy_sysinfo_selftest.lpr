@@ -8,17 +8,17 @@
 
 program vy_sysinfo_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF}
   SysUtils, vy_sysinfo;
 
 var
-  Failures: Integer = 0;
-  Checks: Integer = 0;
+  Failures: LongInt = 0;
+  Checks: LongInt = 0;
 
-procedure Check(const Name: string; Ok: Boolean; const Detail: string = '');
+procedure Check(const Name: string; Ok: Boolean; const Detail: string);
 begin
   Inc(Checks);
   if Ok then
@@ -64,14 +64,14 @@ begin
 
   Check('звичайний лінк', SysGenNumber('system-123-link') = 123,
     Format('%d', [SysGenNumber('system-123-link')]));
-  Check('одиниця', SysGenNumber('system-1-link') = 1);
-  Check('нуль', SysGenNumber('system-0-link') = 0);
-  Check('без префікса відхиляється', SysGenNumber('123-link') = -1);
-  Check('без суфікса відхиляється', SysGenNumber('system-123') = -1);
-  Check('порожній рядок відхиляється', SysGenNumber('') = -1);
-  Check('лише префікс і суфікс відхиляється', SysGenNumber('system--link') = -1);
-  Check('нечислове відхиляється', SysGenNumber('system-abc-link') = -1);
-  Check('сміття відхиляється', SysGenNumber('сміття') = -1);
+  Check('одиниця', SysGenNumber('system-1-link') = 1, '');
+  Check('нуль', SysGenNumber('system-0-link') = 0, '');
+  Check('без префікса відхиляється', SysGenNumber('123-link') = -1, '');
+  Check('без суфікса відхиляється', SysGenNumber('system-123') = -1, '');
+  Check('порожній рядок відхиляється', SysGenNumber('') = -1, '');
+  Check('лише префікс і суфікс відхиляється', SysGenNumber('system--link') = -1, '');
+  Check('нечислове відхиляється', SysGenNumber('system-abc-link') = -1, '');
+  Check('сміття відхиляється', SysGenNumber('сміття') = -1, '');
 
   WriteLn('== Назва ядра ==');
 

@@ -4,17 +4,17 @@
 
 program vy_text_emoji_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF}
   SysUtils, vy_text, vy_utf8;
 
 var
-  Failures: Integer = 0;
-  Checks: Integer = 0;
+  Failures: LongInt = 0;
+  Checks: LongInt = 0;
 
-procedure Check(const Name: string; Ok: Boolean; const Detail: string = '');
+procedure Check(const Name: string; Ok: Boolean; const Detail: string);
 begin
   Inc(Checks);
   if Ok then
@@ -67,7 +67,7 @@ begin
   Check('UTF-8 fixture explicitly marked CP65001',
     (StringCodePage(Grin) = 65001) and
     (StringCodePage(Party) = 65001) and
-    (StringCodePage(Heart) = 65001));
+    (StringCodePage(Heart) = 65001), '');
 
   WriteLn('== UTF-8 supplementary and BMP code points ==');
 
@@ -86,8 +86,8 @@ begin
 
   WriteLn('== Missing glyphs still have a safe width ==');
 
-  Check('U+1F600 has no bitmap glyph', not HasGlyph($1F600));
-  Check('U+1F389 has no bitmap glyph', not HasGlyph($1F389));
+  Check('U+1F600 has no bitmap glyph', not HasGlyph($1F600), '');
+  Check('U+1F389 has no bitmap glyph', not HasGlyph($1F389), '');
 
   W1 := Utf8Width(Grin);
   W2 := Utf8Width(Grin + Grin);
@@ -109,7 +109,7 @@ begin
       [Utf8Width(Utf8Mixed) - Utf8Width(Utf8Cyrillic), W2 - W1]));
 
   Check('TextWidthUtf8 follows explicit UTF-8 API',
-    TextWidthUtf8(Utf8Mixed) = Utf8Width(Utf8Mixed));
+    TextWidthUtf8(Utf8Mixed) = Utf8Width(Utf8Mixed), '');
 
   WriteLn('== Truncated and malformed UTF-8 ==');
 
