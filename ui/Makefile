@@ -181,7 +181,7 @@ selftest: build/install-text-selftest \
 	build/wirth-selftest
 	build/action-search-window-selftest --selftest
 
-build/hwreport-selftest: tests/vy_hw_report_selftest.lpr src/vy_hw_report.pas ../tests/fixtures/hardware/denys-gx3211-observed.json
+build/hwreport-selftest: tests/vy_hw_report_selftest.lpr src/vy_hw_report.pas src/vy_mcp_host.pas ../tests/fixtures/hardware/denys-gx3211-observed.json
 	mkdir -p build
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/hwreport-selftest tests/vy_hw_report_selftest.lpr
 build/fb-selftest: tests/vy_fb_selftest.lpr src/vy_fb.pas
