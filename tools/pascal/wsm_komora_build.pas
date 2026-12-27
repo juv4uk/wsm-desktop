@@ -50,13 +50,13 @@ type
     Image: array of Byte;
     Total: QWord;
     NextFree: QWord;
-    IndexFanout: Integer;     { записів у вузлі індексу, 2..42 }
-    LabelMask: Integer;       { які мітки пишемо: біти 0..3 }
+    IndexFanout: LongInt;     { записів у вузлі індексу, 2..42 }
+    LabelMask: LongInt;       { які мітки пишемо: біти 0..3 }
     Seed: AnsiString;
     { Навмисні порушення формату, щоб перевіряти відхилення читачем (лише для тестів):
       1 теки без сортування; 2 індекс за спаданням ключів; 4 кільця без запису поточного
       покоління (з 2-го коміту); 5 дубль запису кілець; 6 Birth вказівників на 1 більший. }
-    Evil: Integer;
+    Evil: LongInt;
     procedure Init(ATotalBlocks: QWord);
     procedure AddPackage(const Key: TKmHash; Root: PKbNode);
     { Записати нове покоління з усіма пакетами, доданими досі. }
@@ -69,7 +69,7 @@ function KbNodeNew(AKind: Byte; const AName: RawByteString): PKbNode;
 procedure KbNodeFree(N: PKbNode);
 
 { Ключ пакета з числа (для тестів). }
-function KbKey(N: Integer): TKmHash;
+function KbKey(N: LongInt): TKmHash;
 { Еталонний перелік дерева: рядок на вузол "шлях тип режим розмір sha256". }
 function KbListing(Root: PKbNode; const Prefix: RawByteString): RawByteString;
 { Дописати байти без перекодування (див. AppendBytes у реалізації). }
@@ -100,7 +100,7 @@ end;
 
 procedure TKbNode.Done;
 var
-  I: Integer;
+  I: LongInt;
 begin
   for I := 0 to High(Kids) do
     KbNodeFree(Kids[I]);
@@ -145,7 +145,7 @@ begin
   Kids[High(Kids)] := AddSymlink;
 end;
 
-function KbKey(N: Integer): TKmHash;
+function KbKey(N: LongInt): TKmHash;
 var
   S: AnsiString;
 begin
@@ -155,7 +155,7 @@ end;
 
 function KbHex(const H: TKmHash): string;
 var
-  I: Integer;
+  I: LongInt;
 begin
   KbHex := '';
   for I := 0 to 31 do
@@ -164,7 +164,7 @@ end;
 
 function ByteLess(const A, B: RawByteString): Boolean;
 var
-  I, M: Integer;
+  I, M: LongInt;
 begin
   M := Length(A);
   if Length(B) < M then M := Length(B);
@@ -179,7 +179,7 @@ type
   TArr = array of PKbNode;
 var
   Order: TArr;
-  I, J: Integer;
+  I, J: LongInt;
   T: PKbNode;
   H: TKmHash;
   KindName: RawByteString;
@@ -291,7 +291,7 @@ var
   Cur: array of TKmHash;
   Next: array of TKmHash;
   Lvl: array of array of TKmHash;
-  I, J, Cnt: Integer;
+  I, J, Cnt: LongInt;
   TotalTree: QWord;
   At: QWord;
 begin
@@ -350,7 +350,7 @@ end;
 function TKomoraBuilder.WriteNode(N: PKbNode; Gen: QWord; var Mode: Byte): TKmBlockPtr;
 var
   Order: array of PKbNode;
-  I, J: Integer;
+  I, J: LongInt;
   T: PKbNode;
   Ent: array of TKmDirEntry;
   Mdc: Byte;
@@ -470,8 +470,8 @@ type
   TEnt = record Key: TKmHash; Ptr: TKmBlockPtr; end;
 var
   Cur, Nxt: array of TEnt;
-  Order: array of Integer;
-  I, J, K, Take: Integer;
+  Order: array of LongInt;
+  I, J, K, Take: LongInt;
   Hd: TKmIndexHeader;
   Blk: AnsiString;
   Ent: TKmIndexEntry;
@@ -549,7 +549,7 @@ var
   Root: TKmHash;
   Th: TKmTableHeader;
   At: QWord;
-  I: Integer;
+  I: LongInt;
 begin
   SetLength(Data, Length(FRings) * KmRingRecordSize);
   for I := 0 to High(FRings) do
@@ -577,14 +577,14 @@ end;
 
 procedure TKomoraBuilder.Commit(const RingName: AnsiString);
 var
-  I: Integer;
+  I: LongInt;
   Mode: Byte;
   Gen: QWord;
   Slot: TKmSlot;
   Idx, Rg: TKmBlockPtr;
   R: TKmRingRecord;
   Id: TKmHash;
-  Pos, Lab: Integer;
+  Pos, Lab: LongInt;
   Base: QWord;
   S: AnsiString;
 begin

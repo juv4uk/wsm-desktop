@@ -36,11 +36,11 @@ type
   THasher = record
     H: TState;
     Tail: TBytes64;
-    TailLen: Integer;
+    TailLen: LongInt;
     Total: QWord;
   end;
 
-function Ror(X: LongWord; N: Integer): LongWord;
+function Ror(X: LongWord; N: LongInt): LongWord;
 begin
   Ror := (X shr N) or (X shl (32 - N));
 end;
@@ -48,7 +48,7 @@ end;
 procedure Block(var H: TState; const B: TBytes64);
 var
   W: array[0..63] of LongWord;
-  I: Integer;
+  I: LongInt;
   A, Bb, C, D, E, F, G, Hh, S0, S1, T1, T2: LongWord;
 begin
   for I := 0 to 15 do
@@ -74,9 +74,9 @@ begin
 end;
 
 { Читає рівно N байтів, якщо вони є; повертає, скільки прочитано (менше лише в кінці потоку). }
-function ReadFull(S: TStream; var Buf; N: Integer): Integer;
+function ReadFull(S: TStream; var Buf; N: LongInt): LongInt;
 var
-  Got, R: Integer;
+  Got, R: LongInt;
   P: PByte;
 begin
   Got := 0;
@@ -129,7 +129,7 @@ function HashDone(var S: THasher): string;
 const
   Hex = '0123456789abcdef';
 var
-  I, J, TailLen: Integer;
+  I, J, TailLen: LongInt;
   Bits: QWord;
   B: TBytes64;
   Pad: array[0..127] of Byte;
@@ -167,7 +167,7 @@ function Sha256Stream(S: TStream): AnsiString;
 var
   Hasher: THasher;
   B: TBytes64;
-  N: Integer;
+  N: LongInt;
 begin
   HashInit(Hasher);
   repeat
