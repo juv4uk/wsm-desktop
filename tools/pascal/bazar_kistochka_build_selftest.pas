@@ -8,9 +8,46 @@ uses
 
 var
   Checks, Failures: LongInt;
-  Log, ErrorText, CompilerPath, WorkDir, SourceDir, OutputDir: string;
+  Log, ErrorText, CompilerPath, WorkDir, SourceDir, OutputDir,
+    UefiFile, UefiSource: string;
   Source: TStringList;
   ExitCode: LongInt;
+
+function IsPeImage(const Path: string): Boolean;
+var
+  F: TFileStream;
+  DosMagic: array[0..1] of Char;
+  PeMagic: array[0..3] of Char;
+  PeOffset: LongWord;
+begin
+  IsPeImage := False;
+  if not FileExists(Path) then
+    Exit;
+  F := TFileStream.Create(Path, fmOpenRead or fmShareDenyWrite);
+  if F.Size < 64 then
+  begin
+    F.Free;
+    Exit;
+  end;
+  F.ReadBuffer(DosMagic, SizeOf(DosMagic));
+  if (DosMagic[0] <> 'M') or (DosMagic[1] <> 'Z') then
+  begin
+    F.Free;
+    Exit;
+  end;
+  F.Position := $3c;
+  F.ReadBuffer(PeOffset, SizeOf(PeOffset));
+  if (QWord(PeOffset) > QWord(F.Size - 4)) then
+  begin
+    F.Free;
+    Exit;
+  end;
+  F.Position := PeOffset;
+  F.ReadBuffer(PeMagic, SizeOf(PeMagic));
+  F.Free;
+  IsPeImage := (PeMagic[0] = 'P') and (PeMagic[1] = 'E') and
+    (PeMagic[2] = #0) and (PeMagic[3] = #0);
+end;
 
 procedure Check(const Name: string; Condition: Boolean);
 begin
@@ -90,6 +127,29 @@ begin
     end
     else
       Check('WSM_KERNEL створив виконуваний kernel-пакет', False);
+
+    UefiSource := SourceDir + PathDelim + 'uefi.pas';
+    UefiFile := OutputDir + PathDelim + 'uefi.efi';
+    Source := TStringList.Create;
+    Source.Text :=
+      '{$mode fpc}' + LineEnding +
+      'program bazar_kistochka_uefi;' + LineEnding +
+      'begin' + LineEnding +
+      'end.';
+    Source.SaveToFile(UefiSource);
+    Source.Free;
+    Check('UEFI target helper rejects unknown target',
+      not CompileKistochkaProjectWithDefinesForTarget(CompilerPath,
+        SourceDir, 'uefi.pas', OutputDir, 'bad-target', '', 'embedded',
+        Log, ErrorText));
+    Check('UEFI target збирає PE32+ через той самий helper',
+      CompileKistochkaProjectWithDefinesForTarget(CompilerPath,
+        SourceDir, 'uefi.pas', OutputDir, 'uefi.efi', '', 'uefi',
+        Log, ErrorText));
+    Check('UEFI output містить MZ і PE signatures',
+      IsPeImage(UefiFile));
+    DeleteFile(UefiFile);
+    DeleteFile(UefiSource);
 
     Check('backend збирає той самий пакет без define',
       CompileKistochkaProjectWithDefines(CompilerPath, SourceDir, 'kernel.pas',
