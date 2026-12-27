@@ -513,7 +513,6 @@ tools/pascal/kistochka/tests/repeat_report/a_nested_scope.pas	pas	program	fpc	to
 tools/pascal/kistochka/tests/repeat_report/b_forward_above.pas	pas	program	fpc	tools/pascal
 tools/pascal/latunka.pas	pas	unit	fpc	tools/pascal
 tools/pascal/latunka_selftest.pas	pas	program	fpc	tools/pascal
-tools/pascal/tests/rtlboot-wide-callbacks/heapmgr.pas	pas	unit	fpc	tools/pascal
 tools/pascal/utf8_codepage_directive_selftest.lpr	lpr	program	fpc	tools/pascal
 tools/pascal/vyshnia_mcp.lpr	lpr	program	fpc	tools/pascal
 tools/pascal/wsm_app_contract.pas	pas	program	fpc	tools/pascal
