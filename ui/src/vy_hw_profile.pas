@@ -164,8 +164,9 @@ begin
 
     if ObjStr(Root, 'schema') <> 'wsm-profile-evidence/2' then
       begin
+        P := ObjStr(Root, 'schema');
         Data.Free;
-        Exit('непідтримувана схема доказів "' + ObjStr(Root, 'schema') + '" (потрібна wsm-profile-evidence/2)');
+        Exit('непідтримувана схема доказів "' + P + '" (потрібна wsm-profile-evidence/2)');
       end;
     D := Root.Find('profile');
     if (D = nil) or (D.JSONType <> jtObject) then
