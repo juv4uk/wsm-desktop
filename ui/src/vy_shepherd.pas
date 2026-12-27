@@ -81,7 +81,9 @@ implementation
 
 uses
   vy_text
-  {$IFDEF UNIX}, BaseUnix, Sockets{$ENDIF};
+  {$IFDEF UNIX}
+    {$IFNDEF WSM_KERNEL}, BaseUnix, Sockets{$ENDIF}
+  {$ENDIF};
 
 function IsSpace(C: Char): Boolean;
 begin
@@ -474,6 +476,7 @@ end;
 
 function ShQuery(const Path, Cmd: string; var Reply: string): string;
 {$IFDEF UNIX}
+{$IFNDEF WSM_KERNEL}
 var
   Sock, N: LongInt;
   Addr: TUnixSockAddr;
@@ -525,6 +528,12 @@ begin
     ShQuery := 'відповідь Shepherd обірвано або не надійшла вчасно';
   fpClose(Sock);
 end;
+{$ELSE}
+begin
+  Reply := '';
+  ShQuery := 'зв''язок із Shepherd у ядрі недоступний';
+end;
+{$ENDIF}
 {$ELSE}
 begin
   Reply := '';
