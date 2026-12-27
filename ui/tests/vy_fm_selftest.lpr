@@ -65,11 +65,22 @@ begin
   MemFsInit(Fs);
   FF := MemFsAsFs(Fs);
   MemFsAddDir(Fs, '/a');
+  MemFsAddDir(Fs, '/empty');
   for I := 0 to High(Mix) do
     MemFsAddFile(Fs, '/a/' + Want[Mix[I]], 1);
   CommanderInit(C, FF);
   CheckEq('ліва панель починається з кореня', C.Panel[0].Path, '/');
+  CommanderGoTo(C, 0, '/empty');
+  CheckEq('порожня тека не має шляху курсора', CommanderCursorPath(C, 0), '');
   CommanderGoTo(C, 0, '/a');
+  CheckEq('батьківський запис не має шляху файла', CommanderCursorPath(C, 0), '');
+  I := Row(C, 0, 'яблуко');
+  Check('файл у панелі знайдено для шляху курсора', I >= 0, '');
+  if I >= 0 then
+  begin
+    C.Panel[0].Cursor := I;
+    CheckEq('шлях курсора містить теку й ім''я', CommanderCursorPath(C, 0), '/a/яблуко');
+  end;
   Check('не-коренева тека має батьківський запис',
     (C.Panel[0].Count > 0) and (C.Panel[0].E[0].Name = '..'), '');
   CommanderUp(C, 0);
