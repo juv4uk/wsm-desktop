@@ -804,7 +804,7 @@ var
   ConfigEntries: TSystemConfigEntries;
   HasConfigCount, HasConfigDigest: Boolean;
   HwKeyCount, HwPairs, HwOrdinal: LongInt;
-  HwBlock, HwDigest, HwDigestText, HwLine, CanonLine: string;
+  HwBlock, HwDigest, HwDigestText, CanonLine: string;
   HwLines, CanonLines: TManifestStringArray;
   Hw: TSystemHw;
   HasHwDigest, HwCpuSeen, HwScreenSeen, HwMemorySeen, HwBoardSeen: Boolean;
