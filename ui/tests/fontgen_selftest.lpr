@@ -7,7 +7,7 @@
   vy_fontgen». }
 program fontgen_selftest;
 
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$modeswitch exceptions}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF}
@@ -25,24 +25,19 @@ begin
   end;
 end;
 
-function ReadAll(const Path: string; out Text: string): Boolean;
+function ReadAll(const Path: string; var Text: string): Boolean;
 var
   L: TStringList;
 begin
-  Result := False;
+  ReadAll := False;
   Text := '';
+  if not FileExists(Path) then
+    Exit;
   L := TStringList.Create;
-  try
-    try
-      L.LoadFromFile(Path);
-      Text := L.Text;
-      Result := True;
-    except
-      Result := False;
-    end;
-  finally
-    L.Free;
-  end;
+  L.LoadFromFile(Path);
+  Text := L.Text;
+  L.Free;
+  ReadAll := True;
 end;
 
 const
