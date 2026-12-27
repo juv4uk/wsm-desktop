@@ -145,9 +145,13 @@ digest і токеном згоди.
 1. **Інсталятор** - `bazar_install_plan.pas` уже описує план установки з
    маніфеста, `bazar system image` уже кличе його й writer із CLI; у вікно
    інсталятора й `InstallPlanMayApply` ще не під'єднано, і пакетів в образі нема.
-2. **Збірка з декларації до образу** - `bazar system build` уже пише кеш і
-   `system.manifest`, покоління активуються (`bazar system profile`); лишається
-   з'єднати це з `bazar system image` одним ланцюгом.
+2. **Збірка з декларації до образу** - ланцюг перевірено наскрізь двома
+   командами: `bazar system build ДЕКЛАРАЦІЯ --root СХОВИЩЕ --out КЕШ
+   --generation 1` (кеш і `system.manifest` із блоками `hw.*`/`config.*`/
+   `interface.*`) → `bazar system image КЕШ ОБРАЗ … --plan-only` (план, digest,
+   токен згоди) → той самий виклик із `--consent sha256:…` і `--loader`/
+   `--kernel` → образ: GPT-заголовок на місці, файл розріджений (13 000 МіБ
+   образу - 2.2 МіБ на диску). Лишається одна команда замість двох.
 3. **Залізо в декларації (ADR 0050, крок 1)** - блок `hardware.*` у `system.wsm`
    вже є (`hardware.cpu-level`, `hardware.screen`, `hardware.memory-mib`,
    `hardware.board`, пари `device.N`/`driver.N`), і його вже перенесено в
