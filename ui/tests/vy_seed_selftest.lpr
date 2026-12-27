@@ -43,6 +43,7 @@ var
   N1, N2, N3: LongInt;
   i: LongInt;
   Same: Boolean;
+  LineStar: TStar;
 begin
   { Внутрішній текст - UTF-8 (літерали CP65001); локаль ранера дає CP_NONE. }
   DefaultSystemCodePage := CP_UTF8;
@@ -99,6 +100,13 @@ begin
   Check('буфер з одного елемента не падає', (N2 >= 0) and (N2 <= 1), '');
 
   WriteLn('== Відстань ==');
+
+  LineStar.WX := 0;
+  LineStar.WY := 0;
+  LineStar.Name := 'Sirius';
+  LineStar.Cls := 'G';
+  Check('рядок зірки зберігає формат і UTF-8',
+    SeedLine(LineStar, 0, 0) = 'Sirius G  0,0 '#$D0#$BF#$D0#$BA, '');
 
   SeedApply(1);
   N1 := SeedCellStars(0, 0, A);

@@ -239,11 +239,20 @@ end;
 function SeedLine(const S: TStar; X, Y: Int64): string;
 var
   D: LongInt;
+  Cls: Char;
   NameText: string;
 begin
   D := SeedDistPc10(S, X, Y);
   NameText := S.Name;
-  SeedLine := NameText + ' ' + S.Cls + '  ' + OsIntToStr(D div 10) + ',' + OsIntToStr(D mod 10) + ' пк';
+  SeedLine := NameText;
+  Cls := S.Cls;
+  SeedLine := SeedLine + ' ';
+  SeedLine := SeedLine + Cls;
+  SeedLine := SeedLine + '  ';
+  SeedLine := SeedLine + OsIntToStr(D div 10);
+  SeedLine := SeedLine + ',';
+  SeedLine := SeedLine + OsIntToStr(D mod 10);
+  SeedLine := SeedLine + ' '#$D0#$BF#$D0#$BA;
 end;
 
 end.
