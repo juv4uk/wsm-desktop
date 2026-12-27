@@ -617,6 +617,56 @@ begin
     (Manifest.PackageIds[0] = Id));
   if not Ok then
     WriteLn(StdErr, 'маніфест реальної збірки Кісточкою: ', Err);
+
+  { UEFI — окрема ціль коду, не ISA-рівень CPU. Bazar має передати -Tuefi
+    саме компілятору Кісточка, а NAR — зафіксувати target-os=uefi. }
+  Dir := MakeSmokeSource(True, True);
+  WriteText(Dir + PathDelim + 'smoke.lpr',
+    'program smoke;' + #10 + 'begin' + #10 + 'end.' + #10);
+  DeclPath := Work + PathDelim + 'decl-real-kistochka-uefi.txt';
+  WriteText(DeclPath, SmokeDecl(Dir,
+    'compiler.1=kistochka' + #10 + 'target.1=uefi' + #10));
+  Root := NewDir('root-uefi');
+  OutDir := NewDir('cache-uefi');
+  Err := '';
+  Ok := BazarSystemBuild(DeclPath, Root, OutDir, '', CompilerPath, 0, 1,
+    0, False, Err);
+  Check('справжня Кісточка: target.1=uefi збирається через Bazar', Ok);
+  if not Ok then
+    WriteLn(StdErr, 'реальна UEFI-збірка Кісточкою: ', Err);
+  if Ok then
+  begin
+    Id := SmokeStoreId(Root);
+    Check('UEFI-збірка: пакет має точний store ID', (Id <> '') and (Id <> '!'));
+    if (Id <> '') and (Id <> '!') then
+    begin
+      ExePath := IncludeTrailingPathDelimiter(Root) + Id + PathDelim + 'smoke';
+      OutputText := ReadText(ExePath);
+      Check('UEFI-збірка: пакет має PE32+ MZ-заголовок',
+        (Length(OutputText) >= 2) and (Copy(OutputText, 1, 2) = 'MZ'));
+      BuildMetaText := ReadText(IncludeTrailingPathDelimiter(Root) + Id +
+        PathDelim + 'bazar-build.meta');
+      Check('UEFI target записаний у build metadata',
+        (Pos('target-os=uefi' + #10, BuildMetaText) > 0) and
+        (Pos('backend-path=', BuildMetaText) = 0) and
+        (Pos('backend-sha256=', BuildMetaText) = 0));
+      Check('UEFI-збірка: NAR, narinfo, index і system.manifest записані',
+        FileExists(OutDir + PathDelim + 'nar' + PathDelim + Id + '.nar') and
+        (NarInfoCount(OutDir) = 1) and
+        FileExists(OutDir + PathDelim + 'index.txt') and
+        FileExists(OutDir + PathDelim + 'system.manifest'));
+      ManifestText := ReadText(OutDir + PathDelim + 'system.manifest');
+      IndexText := ReadText(OutDir + PathDelim + 'index.txt');
+      Err := '';
+      Ok := BazarSystemManifestParse(ManifestText, IndexText, Manifest, Err);
+      Check('UEFI-збірка: маніфест покоління посилається на UEFI-пакет',
+        Ok and (Manifest.Generation = 1) and
+        (Length(Manifest.PackageIds) = 1) and
+        (Manifest.PackageIds[0] = Id));
+      if not Ok then
+        WriteLn(StdErr, 'UEFI-маніфест реальної збірки Кісточкою: ', Err);
+    end;
+  end;
 end;
 
 var
