@@ -4,7 +4,7 @@
   bounded input та захист від CR/LF injection. }
 program bazar_narinfo_render_selftest;
 
-{$mode fpc}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, bazar_narinfo, bazar_narinfo_render, cwstring, wsm_utf8_locale;
@@ -33,7 +33,7 @@ end;
 function RenderZstd(const FileHash, NarHash: string;
   FileSize, NarSize: QWord; const References: array of string): string;
 begin
-  Result := NarInfoRender(StoreA, 'nar/zstd/abc', 'zstd',
+  RenderZstd := NarInfoRender(StoreA, 'nar/zstd/abc', 'zstd',
     FileHash, NarHash, FileSize, NarSize, References);
 end;
 

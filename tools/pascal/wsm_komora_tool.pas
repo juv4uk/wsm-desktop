@@ -17,7 +17,7 @@
                                (створеного wsm-gpt-image) з тек пакетів і прочитати назад;
                                КЛЮЧ це 64 hex-літери. Друкує komora.base, komora.blocks.
 }
-{$mode fpc}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 program wsm_komora_tool;
 
 uses
@@ -52,14 +52,14 @@ end;
 
 function FileRead(Ctx: Pointer; Block: QWord; Buf: Pointer): Boolean;
 begin
-  Result := False;
+  FileRead := False;
   GFile.Position := Block * KmBlockSize;
-  Result := GFile.Read(Buf^, KmBlockSize) = KmBlockSize;
+  FileRead := GFile.Read(Buf^, KmBlockSize) = KmBlockSize;
 end;
 
 function PathRefused(const P: string): Boolean;
 begin
-  Result := (Pos('/dev/', P) = 1) or (Pos('/proc/', P) = 1) or (Pos('/sys/', P) = 1) or
+  PathRefused := (Pos('/dev/', P) = 1) or (Pos('/proc/', P) = 1) or (Pos('/sys/', P) = 1) or
     (Pos('\\.\', P) = 1) or (Pos('//./', P) = 1) or (P = '');
 end;
 
@@ -126,7 +126,7 @@ begin
   end;
   WriteLn('komora.generation=', B.Generation);
   WriteLn('komora.blocks=', B.Total);
-  Result := 0;
+  CmdMake := 0;
 end;
 
 function CmdOpen(const Path: string; var V: TKmVolume): LongInt;
@@ -145,7 +145,7 @@ begin
     WriteLn(StdErr, 'komora: не відкрито: ', KmErrorName(Rc));
     Exit(1);
   end;
-  Result := 0;
+  CmdOpen := 0;
 end;
 
 function CmdList(const Path: string): LongInt;
@@ -153,8 +153,8 @@ var
   V: TKmVolume;
   Text: RawByteString;
 begin
-  Result := CmdOpen(Path, V);
-  if Result <> 0 then Exit;
+  CmdList := CmdOpen(Path, V);
+  if CmdList <> 0 then Exit;
   WalkErr := KmOk;
   Text := WalkIndex(V);
   if WalkErr <> KmOk then
@@ -174,8 +174,8 @@ var
   R: TKmRingRecord;
   Rc: LongInt;
 begin
-  Result := CmdOpen(Path, V);
-  if Result <> 0 then Exit;
+  CmdRings := CmdOpen(Path, V);
+  if CmdRings <> 0 then Exit;
   Rc := KmRingCount(V, Cnt);
   if Rc <> KmOk then
   begin
@@ -228,7 +228,7 @@ begin
   WriteLn('komora.blocks=', Place.Blocks);
   WriteLn('komora.generation=', Place.Generation);
   WriteLn('komora.packages=', Length(Pkgs));
-  Result := 0;
+  CmdPopulate := 0;
 end;
 
 { Порожній стан системи: пакет wsm.state з файлом boots=0; розмір тому в МіБ
@@ -275,7 +275,7 @@ begin
   S.Free;
   DeleteFile(Dir + '/boots');
   RemoveDir(Dir);
-  Result := 0;
+  CmdMakeState := 0;
 end;
 
 function CmdPopulateCache: LongInt;
@@ -307,7 +307,7 @@ begin
   WriteLn('komora.blocks=', Place.Blocks);
   WriteLn('komora.generation=', Place.Generation);
   WriteLn('komora.packages=', Length(Names));
-  Result := 0;
+  CmdPopulateCache := 0;
 end;
 
 begin

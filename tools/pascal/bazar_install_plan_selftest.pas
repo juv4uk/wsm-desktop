@@ -3,7 +3,7 @@
 { План установки (#1652): детермінізм, відмови, згода, порядок фаз. Нічого не відкриває й не пише. }
 program bazar_install_plan_selftest;
 
-{$mode fpc}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, bazar_install_plan, bazar_sha256, cwstring, wsm_utf8_locale;
@@ -28,25 +28,25 @@ var
   H: string;
 begin
   H := Sha256String(Name + Seed);
-  Result.Sha256 := H;
-  Result.Id := Name + '-' + Copy(H, 1, 7);
-  Result.Size := Size;
+  Pkg.Sha256 := H;
+  Pkg.Id := Name + '-' + Copy(H, 1, 7);
+  Pkg.Size := Size;
 end;
 
 function Good: TPlanInput;
 begin
-  Result.TargetPath := '/tmp/wsm-test.img';
-  Result.TargetIdentity := 'image-uuid:7f3a0c1e';
-  Result.TargetSizeBytes := Int64(20) * 1024 * 1024 * 1024;
-  Result.Firmware := 'uefi';
-  Result.CpuLevel := 2;
-  Result.HwReportConfirmed := True;
-  Result.ManifestGeneration := 3;
-  Result.ManifestSha256 := Sha256String('manifest');
-  Result.PackageCount := 3;
-  Result.Packages[0] := Pkg('bazar-0.1.0', 'a', 5000000);
-  Result.Packages[1] := Pkg('vyshnia-0.1.0', 'b', 7000000);
-  Result.Packages[2] := Pkg('kernel-0.1.0', 'c', 3000000);
+  Good.TargetPath := '/tmp/wsm-test.img';
+  Good.TargetIdentity := 'image-uuid:7f3a0c1e';
+  Good.TargetSizeBytes := Int64(20) * 1024 * 1024 * 1024;
+  Good.Firmware := 'uefi';
+  Good.CpuLevel := 2;
+  Good.HwReportConfirmed := True;
+  Good.ManifestGeneration := 3;
+  Good.ManifestSha256 := Sha256String('manifest');
+  Good.PackageCount := 3;
+  Good.Packages[0] := Pkg('bazar-0.1.0', 'a', 5000000);
+  Good.Packages[1] := Pkg('vyshnia-0.1.0', 'b', 7000000);
+  Good.Packages[2] := Pkg('kernel-0.1.0', 'c', 3000000);
 end;
 
 function Refused(const In_: TPlanInput; const Needle: string): Boolean;
@@ -54,9 +54,9 @@ var
   P: TInstallPlan;
   Err: string;
 begin
-  Result := (not InstallPlanBuild(In_, P, Err)) and (Err <> '') and (P.Text = '') and
+  Refused := (not InstallPlanBuild(In_, P, Err)) and (Err <> '') and (P.Text = '') and
     (P.Digest = '') and (Pos(Needle, Err) > 0);
-  if not Result then
+  if not Refused then
     WriteLn('      очікувано "', Needle, '", отримано "', Err, '"');
 end;
 

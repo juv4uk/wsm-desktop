@@ -1,6 +1,6 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 AHAPXICT }
-{$mode fpc}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 program bazar_manifest_selftest;
 
 uses
@@ -37,7 +37,7 @@ function FindNarInfo(const Value: TBazarManifest;
 var
   I: LongInt;
 begin
-  Result := '';
+  FindNarInfo := '';
   for I := 0 to Value.PackageCount - 1 do
     if Value.Packages[I].Id = PackageId then
       Exit(Value.Packages[I].NarInfo);
