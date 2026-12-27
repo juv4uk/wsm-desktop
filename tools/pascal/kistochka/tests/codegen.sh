@@ -37,6 +37,17 @@ for source in "$fixtures"/*.pas "$fixtures"/*.pas.txt "$fixtures"/modules/*.pas 
       grep -qiE '^[[:space:]]*program[[:space:]]' "$source" || continue ;;
   esac
   name=$(basename "$source" .txt); name=${name%.pas}
+  case $name in
+    kernel_val_overflow)
+      # Переповнення Val: FPC 3.3.1 дає Code := позиція цифри і V := 0, а 3.2.2
+      # загортає й мовчить. Фікстура має сенс лише з еталоном 3.3.1, тож на
+      # іншому еталоні вона пропускається з причиною, а не ховається.
+      fpc_iv=$("$fpc" -iV 2>/dev/null || true)
+      if [ "$fpc_iv" != "3.3.1" ]; then
+        echo "SKIP: $name — еталон FPC ${fpc_iv:-невідомий} загортає переповнення Val (як 3.2.2); фікстура лише для 3.3.1"
+        continue
+      fi ;;
+  esac
   # Кожна FPC-фікстура має власні PPU/object-файли: спільний -FU каталог
   # дозволяв попереднім програмам впливати на наступну еталонну збірку.
   fpc_units=$work/$name.units
