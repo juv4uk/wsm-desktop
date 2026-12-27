@@ -24,21 +24,34 @@ type
     FpuTarget: string;          { -Cf }
   end;
 
+{ Обмежений CSV Pascal conditional symbols; без shell options. }
+function BuildDefinesValid(const DefinesCsv: string): Boolean;
+function BuildDefinesCount(const DefinesCsv: string): LongInt;
+function BuildDefineAt(const DefinesCsv: string; Index: LongInt): string;
+
 function SelectFpcBuildProfile(const CpuOptions, FpuOptions: string;
   HardwareLevel: Byte; var Profile: TFpcBuildProfile;
   var ErrorText: string): Boolean;
 
-function FpcBuildCacheKey(const PackageStem, SourceHash, FpcVersion,
+function FpcBuildCacheKeyWithDefines(const PackageStem, SourceHash,
+  FpcVersion, TargetCPU, TargetOS: string; const Profile: TFpcBuildProfile;
+  const DefinesCsv: string; var Key: string; var ErrorText: string): Boolean;
+function FpcBuildCacheKeyWithDefines(const PackageStem, SourceHash, FpcVersion,
   TargetCPU, TargetOS: string; const Profile: TFpcBuildProfile;
-  var Key: string; var ErrorText: string): Boolean;
+  const DefinesCsv: string; var Key: string; var ErrorText: string): Boolean;
 
 { Запитує саме вказаний FPC: -ic, -if та -iW. }
 function ProbeFpc(const CompilerPath: string; var CpuOptions, FpuOptions,
   FpcVersion, TargetCPU, TargetOS, ErrorText: string): Boolean;
 
 { Компілює один кореневий проєкт у виділені теки output/units без shell. }
-function CompileFpcProject(const CompilerPath, SourceDir, ProjectFile,
-  OutputDir, UnitDir, OutputName: string; const Profile: TFpcBuildProfile;
+function CompileFpcProjectWithDefines(const CompilerPath, SourceDir,
+  ProjectFile, OutputDir, UnitDir, OutputName: string;
+  const Profile: TFpcBuildProfile; const DefinesCsv: string;
+  KeepAssembler: Boolean; var CompilerLog, ErrorText: string): Boolean;
+function CompileFpcProjectWithDefines(const CompilerPath, SourceDir,
+  ProjectFile, OutputDir, UnitDir, OutputName: string;
+  const Profile: TFpcBuildProfile; const DefinesCsv: string;
   KeepAssembler: Boolean; var CompilerLog, ErrorText: string): Boolean;
 
 { Запустити програму з аргументами (без shell) і зібрати її вивід: stdout і
@@ -55,6 +68,83 @@ uses
   , Process
 {$ENDIF}
   ;
+
+function BuildDefinesValid(const DefinesCsv: string): Boolean;
+var
+  StartAt, StopAt, I, J, Count: LongInt;
+  Symbol: string;
+  Seen: array[0..15] of string;
+begin
+  BuildDefinesValid := False;
+  if DefinesCsv = '' then
+    Exit(True);
+  if Length(DefinesCsv) > 1024 then
+    Exit;
+  StartAt := 1;
+  Count := 0;
+  while StartAt <= Length(DefinesCsv) do
+  begin
+    StopAt := StartAt;
+    while (StopAt <= Length(DefinesCsv)) and (DefinesCsv[StopAt] <> ',') do
+      Inc(StopAt);
+    Symbol := Copy(DefinesCsv, StartAt, StopAt - StartAt);
+    if (Symbol = '') or (Length(Symbol) > 63) or (Count >= 16) then
+      Exit;
+    if not (Symbol[1] in ['A'..'Z', 'a'..'z', '_']) then
+      Exit;
+    for I := 2 to Length(Symbol) do
+      if not (Symbol[I] in ['A'..'Z', 'a'..'z', '0'..'9', '_']) then
+        Exit;
+    for J := 0 to Count - 1 do
+      if SameText(Seen[J], Symbol) then
+        Exit;
+    Seen[Count] := Symbol;
+    Inc(Count);
+    if StopAt > Length(DefinesCsv) then
+      Break;
+    if StopAt = Length(DefinesCsv) then
+      Exit;
+    StartAt := StopAt + 1;
+  end;
+  BuildDefinesValid := Count > 0;
+end;
+
+function BuildDefinesCount(const DefinesCsv: string): LongInt;
+var
+  I: LongInt;
+begin
+  BuildDefinesCount := 0;
+  if DefinesCsv = '' then
+    Exit;
+  BuildDefinesCount := 1;
+  for I := 1 to Length(DefinesCsv) do
+    if DefinesCsv[I] = ',' then
+      Inc(BuildDefinesCount);
+end;
+
+function BuildDefineAt(const DefinesCsv: string; Index: LongInt): string;
+var
+  StartAt, StopAt, Current: LongInt;
+begin
+  BuildDefineAt := '';
+  if (Index < 0) or (Index >= BuildDefinesCount(DefinesCsv)) then
+    Exit;
+  StartAt := 1;
+  Current := 0;
+  while StartAt <= Length(DefinesCsv) do
+  begin
+    StopAt := StartAt;
+    while (StopAt <= Length(DefinesCsv)) and (DefinesCsv[StopAt] <> ',') do
+      Inc(StopAt);
+    if Current = Index then
+    begin
+      BuildDefineAt := Copy(DefinesCsv, StartAt, StopAt - StartAt);
+      Exit;
+    end;
+    Inc(Current);
+    StartAt := StopAt + 1;
+  end;
+end;
 
 function IsTokenChar(C: Char): Boolean;
 begin
@@ -212,7 +302,7 @@ var
 begin
   Key := '';
   ErrorText := '';
-  FpcBuildCacheKey := False;
+  FpcBuildCacheKeyWithDefines := False;
   if not IsSafeStem(PackageStem) then
   begin
     ErrorText := 'недопустиме ім''я пакета для cache key';
@@ -245,8 +335,14 @@ begin
     ErrorText := 'недопустима ціль компілятора у build profile';
     Exit;
   end;
+  if not BuildDefinesValid(DefinesCsv) then
+  begin
+    ErrorText := 'недопустимий список Pascal compile defines';
+    Exit;
+  end;
 
-  Material := 'bazar-fpc-build-v1' + #10 +
+  if DefinesCsv = '' then
+    Material := 'bazar-fpc-build-v1' + #10 +
     PackageStem + #10 +
     LowerCase(SourceHash) + #10 +
     FpcVersion + #10 +
@@ -256,9 +352,30 @@ begin
     Profile.CpuTarget + #10 +
     Profile.OptimizationTarget + #10 +
     Profile.FpuTarget + #10 +
-    '-Mfpc -Sh -O2';
+    '-Mfpc -Sh -O2'
+  else
+    Material := 'bazar-fpc-build-v2' + #10 +
+      PackageStem + #10 +
+      LowerCase(SourceHash) + #10 +
+      FpcVersion + #10 +
+      TargetCPU + #10 +
+      TargetOS + #10 +
+      'v' + IntToStr(Profile.HardwareLevel) + #10 +
+      Profile.CpuTarget + #10 +
+      Profile.OptimizationTarget + #10 +
+      Profile.FpuTarget + #10 +
+      'defines=' + DefinesCsv + #10 +
+      '-Mfpc -Sh -O2';
   Key := 'v' + IntToStr(Profile.HardwareLevel) + '-' + Sha256String(Material);
-  FpcBuildCacheKey := True;
+  FpcBuildCacheKeyWithDefines := True;
+end;
+
+function FpcBuildCacheKey(const PackageStem, SourceHash, FpcVersion,
+  TargetCPU, TargetOS: string; const Profile: TFpcBuildProfile;
+  var Key: string; var ErrorText: string): Boolean;
+begin
+  FpcBuildCacheKey := FpcBuildCacheKeyWithDefines(PackageStem, SourceHash,
+    FpcVersion, TargetCPU, TargetOS, Profile, '', Key, ErrorText);
 end;
 
 {$IFNDEF WSM_WASI}
@@ -430,9 +547,9 @@ function CompileFpcProject(const CompilerPath, SourceDir, ProjectFile,
 var
   P: TProcess;
   SourcePath, FullSourceDir, FullOutputDir, FullUnitDir, BuiltFile: string;
-  ExitCode: LongInt;
+  ExitCode, I: LongInt;
 begin
-  CompileFpcProject := False;
+  CompileFpcProjectWithDefines := False;
   CompilerLog := '';
   ErrorText := '';
   if (Profile.HardwareLevel < 1) or (Profile.HardwareLevel > 4) or
@@ -440,6 +557,11 @@ begin
      (Profile.FpuTarget = '') then
   begin
     ErrorText := 'неповний профіль компіляції';
+    Exit;
+  end;
+  if not BuildDefinesValid(DefinesCsv) then
+  begin
+    ErrorText := 'недопустимий список Pascal compile defines';
     Exit;
   end;
   if not SafeBuildFileName(ProjectFile) then
@@ -514,6 +636,8 @@ begin
   P.Parameters.Add('-Cp' + Profile.CpuTarget);
   P.Parameters.Add('-Op' + Profile.OptimizationTarget);
   P.Parameters.Add('-Cf' + Profile.FpuTarget);
+  for I := 0 to BuildDefinesCount(DefinesCsv) - 1 do
+    P.Parameters.Add('-d' + BuildDefineAt(DefinesCsv, I));
   P.Parameters.Add('-FE' + FullOutputDir);
   P.Parameters.Add('-FU' + FullUnitDir);
   P.Parameters.Add('-Fu' + FullSourceDir);
@@ -546,8 +670,18 @@ begin
     ErrorText := 'FPC повідомив про успіх, але не створив звичайний файл: ' + BuiltFile;
     Exit;
   end;
-  CompileFpcProject := True;
+  CompileFpcProjectWithDefines := True;
 end;
+
+function CompileFpcProject(const CompilerPath, SourceDir, ProjectFile,
+  OutputDir, UnitDir, OutputName: string; const Profile: TFpcBuildProfile;
+  KeepAssembler: Boolean; var CompilerLog, ErrorText: string): Boolean;
+begin
+  CompileFpcProject := CompileFpcProjectWithDefines(CompilerPath, SourceDir,
+    ProjectFile, OutputDir, UnitDir, OutputName, Profile, '', KeepAssembler,
+    CompilerLog, ErrorText);
+end;
+
 function RunCapture(const ExePath, WorkingDir: string;
   const Parameters: array of string; var OutputText: string;
   var ExitCode: LongInt; var ErrorText: string): Boolean;
@@ -598,13 +732,23 @@ begin
   ProbeFpc := False;
 end;
 
-function CompileFpcProject(const CompilerPath, SourceDir, ProjectFile,
-  OutputDir, UnitDir, OutputName: string; const Profile: TFpcBuildProfile;
+function CompileFpcProjectWithDefines(const CompilerPath, SourceDir,
+  ProjectFile, OutputDir, UnitDir, OutputName: string;
+  const Profile: TFpcBuildProfile; const DefinesCsv: string;
   KeepAssembler: Boolean; var CompilerLog, ErrorText: string): Boolean;
 begin
   CompilerLog := '';
   ErrorText := 'локальна компіляція недоступна у WASI-оточенні';
-  CompileFpcProject := False;
+  CompileFpcProjectWithDefines := False;
+end;
+
+function CompileFpcProject(const CompilerPath, SourceDir, ProjectFile,
+  OutputDir, UnitDir, OutputName: string; const Profile: TFpcBuildProfile;
+  KeepAssembler: Boolean; var CompilerLog, ErrorText: string): Boolean;
+begin
+  CompileFpcProject := CompileFpcProjectWithDefines(CompilerPath, SourceDir,
+    ProjectFile, OutputDir, UnitDir, OutputName, Profile, '', KeepAssembler,
+    CompilerLog, ErrorText);
 end;
 {$ENDIF}
 
