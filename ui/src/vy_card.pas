@@ -234,7 +234,11 @@ var
 begin
   ParseSystem := False;
   V := 0;
-  P := Pos('.', S);
+  P := 1;
+  while (P <= Length(S)) and (S[P] <> '.') do
+    Inc(P);
+  if P > Length(S) then
+    P := 0;
   if P = 0 then
   begin
     if not ParseUInt(S, 999, Major) then
