@@ -332,8 +332,6 @@ ui/src/vy_x11.pas
 ui/src/vyshnia_m0.lpr
 ui/src/wsm_install_steps.pas
 ui/tests/fb_render_selftest.lpr
-ui/tests/fontgen_selftest.lpr
-ui/tests/golden_selftest.lpr
 ui/tests/hw_modules_selftest.lpr
 ui/tests/icons_override_selftest.lpr
 ui/tests/keyboard_field_replay_selftest.lpr
@@ -362,21 +360,18 @@ ui/tests/vy_ctrl_selftest.lpr
 ui/tests/vy_desk_app_selftest.lpr
 ui/tests/vy_desk_input_selftest.lpr
 ui/tests/vy_desk_packages_selftest.lpr
-ui/tests/vy_diski_selftest.lpr
 ui/tests/vy_dock_selftest.lpr
 ui/tests/vy_drag_selftest.lpr
 ui/tests/vy_drop_selftest.lpr
 ui/tests/vy_easter_selftest.lpr
 ui/tests/vy_editbuf_selftest.lpr
 ui/tests/vy_editor_actions_selftest.lpr
-ui/tests/vy_editor_build_selftest.lpr
 ui/tests/vy_editor_close_selftest.lpr
 ui/tests/vy_editor_diag_goto_selftest.lpr
 ui/tests/vy_editor_selftest.lpr
 ui/tests/vy_editor_syntax_selftest.lpr
 ui/tests/vy_events_selftest.lpr
 ui/tests/vy_exact_selftest.lpr
-ui/tests/vy_faily_selftest.lpr
 ui/tests/vy_fb_selftest.lpr
 ui/tests/vy_fittext_cells_selftest.lpr
 ui/tests/vy_fm_memfs2_selftest.lpr
@@ -410,9 +405,6 @@ ui/tests/vy_kernel_dependency_compile.lpr
 ui/tests/vy_krona_selftest.lpr
 ui/tests/vy_layout_selftest.lpr
 ui/tests/vy_lens_selftest.lpr
-ui/tests/vy_mcp_selftest.lpr
-ui/tests/vy_mcp_server_host.lpr
-ui/tests/vy_mcp_socket_check.lpr
 ui/tests/vy_net_selftest.lpr
 ui/tests/vy_ornament_selftest.lpr
 ui/tests/vy_os_host_selftest.lpr
@@ -430,7 +422,6 @@ ui/tests/vy_realfs_selftest.lpr
 ui/tests/vy_region_selftest.lpr
 ui/tests/vy_replay_selftest.lpr
 ui/tests/vy_scene_selftest.lpr
-ui/tests/vy_scene_std_selftest.lpr
 ui/tests/vy_screen_selftest.lpr
 ui/tests/vy_seed_selftest.lpr
 ui/tests/vy_services_selftest.lpr
@@ -448,7 +439,6 @@ ui/tests/vy_text_fittext_selftest.lpr
 ui/tests/vy_text_metrics_selftest.lpr
 ui/tests/vy_text_selftest.lpr
 ui/tests/vy_text_utf8_selftest.lpr
-ui/tests/vy_theme_selftest.lpr
 ui/tests/vy_transfer_selftest.lpr
 ui/tests/vy_trash_selftest.lpr
 ui/tests/vy_wasi_rights_selftest.lpr

@@ -2,7 +2,7 @@
 { Інтеграційний самотест FPC: процес не блокує UI, вивід парситься, процес скасовується. }
 program vy_editor_build_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$modeswitch exceptions}{$H+}{$CODEPAGE UTF8}
 
 uses
   vy_wm_types,

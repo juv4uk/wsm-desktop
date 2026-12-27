@@ -4,7 +4,7 @@
   хуки, а не справжні диски. }
 program vy_diski_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$modeswitch exceptions}{$H+}{$CODEPAGE UTF8}
 
 
 uses
