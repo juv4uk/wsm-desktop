@@ -186,7 +186,12 @@ begin
         Fill(StarItem, GoDir[K], GoNames[K], saGo + K, -1);
     stMenuApp:
       if (K >= 0) and (K < AppItemCount) then
-        StarItem := AppItems[K];
+      begin
+        StarItem.Dir := AppItems[K].Dir;
+        StarItem.Text := AppItems[K].Text;
+        StarItem.Act := AppItems[K].Act;
+        StarItem.Sub := AppItems[K].Sub;
+      end;
   end;
 end;
 

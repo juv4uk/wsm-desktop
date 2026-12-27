@@ -354,9 +354,12 @@ end;
 
 
 procedure TestAppMenu;
+const
+  ExpectedDir: array[0..StarAppMax - 1] of LongInt = (1, 0, 7, 3, 4, 5);
 var
   K: LongInt;
   It: TStarItem;
+  ExpectedText: string;
   Dirs: array[0..5] of LongInt;
   Dup: Boolean;
   I, J: LongInt;
@@ -392,6 +395,19 @@ begin
     StarAppAdd('Дія ' + IntToStr(K), 200 + K);
   Check('більше шести не приймається', StarItemCount(stMenuApp) = StarAppMax,
     IntToStr(StarItemCount(stMenuApp)));
+  for K := 0 to StarAppMax - 1 do
+  begin
+    It := StarItem(stMenuApp, K);
+    ExpectedText := 'Дія ' + IntToStr(K);
+    Check('програма ' + IntToStr(K) + ': збережено текст',
+      It.Text = ExpectedText, It.Text);
+    Check('програма ' + IntToStr(K) + ': збережено дію',
+      It.Act = 200 + K, IntToStr(It.Act));
+    Check('програма ' + IntToStr(K) + ': збережено напрямок',
+      It.Dir = ExpectedDir[K], IntToStr(It.Dir));
+    Check('програма ' + IntToStr(K) + ': збережено відсутність підменю',
+      It.Sub = -1, IntToStr(It.Sub));
+  end;
 
   StarAppClear;
   Check('очищення скидає меню', StarItemCount(stMenuApp) = 0,
