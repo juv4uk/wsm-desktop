@@ -8,93 +8,151 @@ uses
 var
   Name: ShortString;
   Expected: array[1..24] of Byte;
-
-procedure CheckName(const Value: ShortString; ExpectedLength, FailureCode: LongInt);
-var
   I: LongInt;
-begin
-  if Length(Value) <> ExpectedLength then
-    Halt(FailureCode);
-  for I := 1 to ExpectedLength do
-    if Ord(Value[I]) <> Expected[I] then
-      Halt(FailureCode);
-end;
 
 begin
   IconName(0, Name);
-  Expected[1] := $D0; Expected[2] := $9A;
-  Expected[3] := $D0; Expected[4] := $BE;
-  Expected[5] := $D0; Expected[6] := $BC;
-  Expected[7] := $D0; Expected[8] := $B0;
-  Expected[9] := $D0; Expected[10] := $BD;
-  Expected[11] := $D0; Expected[12] := $B4;
-  Expected[13] := $D0; Expected[14] := $B5;
-  Expected[15] := $D1; Expected[16] := $80;
-  CheckName(Name, 16, 1);
+  Expected[1] := 208;
+  Expected[2] := 154;
+  Expected[3] := 208;
+  Expected[4] := 190;
+  Expected[5] := 208;
+  Expected[6] := 188;
+  Expected[7] := 208;
+  Expected[8] := 176;
+  Expected[9] := 208;
+  Expected[10] := 189;
+  Expected[11] := 208;
+  Expected[12] := 180;
+  Expected[13] := 208;
+  Expected[14] := 181;
+  Expected[15] := 209;
+  Expected[16] := 128;
+  if Length(Name) <> 16 then Halt(1);
+  for I := 1 to 16 do
+    if Ord(Name[I]) <> Expected[I] then Halt(1);
 
   IconName(1, Name);
-  Expected[1] := $D0; Expected[2] := $9D;
-  Expected[3] := $D0; Expected[4] := $B0;
-  Expected[5] := $D0; Expected[6] := $BB;
-  Expected[7] := $D0; Expected[8] := $B0;
-  Expected[9] := $D1; Expected[10] := $88;
-  Expected[11] := $D1; Expected[12] := $82;
-  Expected[13] := $D1; Expected[14] := $83;
-  Expected[15] := $D0; Expected[16] := $B2;
-  Expected[17] := $D0; Expected[18] := $B0;
-  Expected[19] := $D0; Expected[20] := $BD;
-  Expected[21] := $D0; Expected[22] := $BD;
-  Expected[23] := $D1; Expected[24] := $8F;
-  CheckName(Name, 24, 2);
+  Expected[1] := 208;
+  Expected[2] := 157;
+  Expected[3] := 208;
+  Expected[4] := 176;
+  Expected[5] := 208;
+  Expected[6] := 187;
+  Expected[7] := 208;
+  Expected[8] := 176;
+  Expected[9] := 209;
+  Expected[10] := 136;
+  Expected[11] := 209;
+  Expected[12] := 130;
+  Expected[13] := 209;
+  Expected[14] := 131;
+  Expected[15] := 208;
+  Expected[16] := 178;
+  Expected[17] := 208;
+  Expected[18] := 176;
+  Expected[19] := 208;
+  Expected[20] := 189;
+  Expected[21] := 208;
+  Expected[22] := 189;
+  Expected[23] := 209;
+  Expected[24] := 143;
+  if Length(Name) <> 24 then Halt(2);
+  for I := 1 to 24 do
+    if Ord(Name[I]) <> Expected[I] then Halt(2);
 
   IconName(2, Name);
-  Expected[1] := $D0; Expected[2] := $94;
-  Expected[3] := $D0; Expected[4] := $B8;
-  Expected[5] := $D1; Expected[6] := $81;
-  Expected[7] := $D0; Expected[8] := $BF;
-  Expected[9] := $D0; Expected[10] := $B5;
-  Expected[11] := $D1; Expected[12] := $82;
-  Expected[13] := $D1; Expected[14] := $87;
-  Expected[15] := $D0; Expected[16] := $B5;
-  Expected[17] := $D1; Expected[18] := $80;
-  CheckName(Name, 18, 3);
+  Expected[1] := 208;
+  Expected[2] := 148;
+  Expected[3] := 208;
+  Expected[4] := 184;
+  Expected[5] := 209;
+  Expected[6] := 129;
+  Expected[7] := 208;
+  Expected[8] := 191;
+  Expected[9] := 208;
+  Expected[10] := 181;
+  Expected[11] := 209;
+  Expected[12] := 130;
+  Expected[13] := 209;
+  Expected[14] := 135;
+  Expected[15] := 208;
+  Expected[16] := 181;
+  Expected[17] := 209;
+  Expected[18] := 128;
+  if Length(Name) <> 18 then Halt(3);
+  for I := 1 to 18 do
+    if Ord(Name[I]) <> Expected[I] then Halt(3);
 
   IconName(3, Name);
-  Expected[1] := $D0; Expected[2] := $97;
-  Expected[3] := $D0; Expected[4] := $B5;
-  Expected[5] := $D1; Expected[6] := $80;
-  Expected[7] := $D0; Expected[8] := $BD;
-  Expected[9] := $D0; Expected[10] := $BE;
-  CheckName(Name, 10, 4);
+  Expected[1] := 208;
+  Expected[2] := 151;
+  Expected[3] := 208;
+  Expected[4] := 181;
+  Expected[5] := 209;
+  Expected[6] := 128;
+  Expected[7] := 208;
+  Expected[8] := 189;
+  Expected[9] := 208;
+  Expected[10] := 190;
+  if Length(Name) <> 10 then Halt(4);
+  for I := 1 to 10 do
+    if Ord(Name[I]) <> Expected[I] then Halt(4);
 
   IconName(4, Name);
-  Expected[1] := $D0; Expected[2] := $A9;
-  Expected[3] := $D0; Expected[4] := $B8;
-  Expected[5] := $D1; Expected[6] := $82;
-  Expected[7] := $D0; Expected[8] := $BE;
-  Expected[9] := $D0; Expected[10] := $BA;
-  CheckName(Name, 10, 5);
+  Expected[1] := 208;
+  Expected[2] := 169;
+  Expected[3] := 208;
+  Expected[4] := 184;
+  Expected[5] := 209;
+  Expected[6] := 130;
+  Expected[7] := 208;
+  Expected[8] := 190;
+  Expected[9] := 208;
+  Expected[10] := 186;
+  if Length(Name) <> 10 then Halt(5);
+  for I := 1 to 10 do
+    if Ord(Name[I]) <> Expected[I] then Halt(5);
 
   IconName(5, Name);
-  Expected[1] := $D0; Expected[2] := $86;
-  Expected[3] := $D0; Expected[4] := $BD;
-  Expected[5] := $D1; Expected[6] := $81;
-  Expected[7] := $D1; Expected[8] := $82;
-  Expected[9] := $D0; Expected[10] := $B0;
-  Expected[11] := $D0; Expected[12] := $BB;
-  Expected[13] := $D1; Expected[14] := $8F;
-  Expected[15] := $D1; Expected[16] := $82;
-  Expected[17] := $D0; Expected[18] := $BE;
-  Expected[19] := $D1; Expected[20] := $80;
-  CheckName(Name, 20, 6);
+  Expected[1] := 208;
+  Expected[2] := 134;
+  Expected[3] := 208;
+  Expected[4] := 189;
+  Expected[5] := 209;
+  Expected[6] := 129;
+  Expected[7] := 209;
+  Expected[8] := 130;
+  Expected[9] := 208;
+  Expected[10] := 176;
+  Expected[11] := 208;
+  Expected[12] := 187;
+  Expected[13] := 209;
+  Expected[14] := 143;
+  Expected[15] := 209;
+  Expected[16] := 130;
+  Expected[17] := 208;
+  Expected[18] := 190;
+  Expected[19] := 209;
+  Expected[20] := 128;
+  if Length(Name) <> 20 then Halt(6);
+  for I := 1 to 20 do
+    if Ord(Name[I]) <> Expected[I] then Halt(6);
 
   IconName(6, Name);
-  Expected[1] := $D0; Expected[2] := $92;
-  Expected[3] := $D0; Expected[4] := $B8;
-  Expected[5] := $D1; Expected[6] := $88;
-  Expected[7] := $D0; Expected[8] := $BD;
-  Expected[9] := $D1; Expected[10] := $8F;
-  CheckName(Name, 10, 7);
+  Expected[1] := 208;
+  Expected[2] := 146;
+  Expected[3] := 208;
+  Expected[4] := 184;
+  Expected[5] := 209;
+  Expected[6] := 136;
+  Expected[7] := 208;
+  Expected[8] := 189;
+  Expected[9] := 209;
+  Expected[10] := 143;
+  if Length(Name) <> 10 then Halt(7);
+  for I := 1 to 10 do
+    if Ord(Name[I]) <> Expected[I] then Halt(7);
 
   IconName(7, Name);
   if Length(Name) <> 0 then
