@@ -2,7 +2,7 @@
 { Подієвий самотест віконного редактора: клавіатура, виділення, скасування й збереження. }
 program vy_editor_selftest;
 
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   vy_wm_types,

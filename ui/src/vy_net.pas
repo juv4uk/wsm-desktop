@@ -7,7 +7,7 @@
 }
 unit vy_net;
 
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -33,20 +33,20 @@ type
   end;
 
 { Локальні адреси IPv4 з тексту fib_trie (без 127.*), без повторів; повертає їх кількість. }
-function NetParseFibTrie(const Text: string; out Addrs: array of string): LongInt;
+function NetParseFibTrie(const Text: string; var Addrs: array of string): LongInt;
 { Українська назва стану ядра: up -> "працює", down -> "вимкнено", решта -> "невідомо". }
 function NetStateName(const State: string): string;
 { Один рядок списку: "eth0  працює  52:54:00:12:34:56". }
 function NetIfaceLine(const I: TNetIface): string;
 { Читає стан з /sys і /proc. Без Linux (немає каталогів) повертає порожній результат. }
-procedure NetRead(out Info: TNetInfo; const SysDir, FibFile: string);
+procedure NetRead(var Info: TNetInfo; const SysDir, FibFile: string);
 
 implementation
 
 uses
   SysUtils, Classes;
 
-function NetParseFibTrie(const Text: string; out Addrs: array of string): LongInt;
+function NetParseFibTrie(const Text: string; var Addrs: array of string): LongInt;
 var
   L: TStringList;
   I, J: LongInt;
@@ -55,7 +55,7 @@ var
 begin
   for I := Low(Addrs) to High(Addrs) do
     Addrs[I] := '';
-  Result := 0;
+  NetParseFibTrie := 0;
   Last := '';
   { Без try..finally: у FPC mode винятків немає (#3413), тож список
     звільняється просто в кінці. }
@@ -69,13 +69,13 @@ begin
     else if (Pos('/32 host LOCAL', S) > 0) and (Last <> '') then
     begin
       Dup := False;
-      for J := 0 to Result - 1 do
+      for J := 0 to NetParseFibTrie - 1 do
         if Addrs[J] = Last then
           Dup := True;
-      if (not Dup) and (Copy(Last, 1, 4) <> '127.') and (Result <= High(Addrs)) then
+      if (not Dup) and (Copy(Last, 1, 4) <> '127.') and (NetParseFibTrie <= High(Addrs)) then
       begin
-        Addrs[Result] := Last;
-        Inc(Result);
+        Addrs[NetParseFibTrie] := Last;
+        Inc(NetParseFibTrie);
       end;
     end;
   end;
@@ -85,25 +85,25 @@ end;
 function NetStateName(const State: string): string;
 begin
   if State = 'up' then
-    Result := 'працює'
+    NetStateName := 'працює'
   else if State = 'down' then
-    Result := 'вимкнено'
+    NetStateName := 'вимкнено'
   else
-    Result := 'невідомо';
+    NetStateName := 'невідомо';
 end;
 
 function NetIfaceLine(const I: TNetIface): string;
 begin
-  Result := string(I.Name) + '  ' + NetStateName(I.State);
+  NetIfaceLine := string(I.Name) + '  ' + NetStateName(I.State);
   if I.Mac <> '' then
-    Result := Result + '  ' + string(I.Mac);
+    NetIfaceLine := NetIfaceLine + '  ' + string(I.Mac);
 end;
 
 function ReadFirstLine(const Path: string): string;
 var
   F: TextFile;
 begin
-  Result := '';
+  ReadFirstLine := '';
   Assign(F, Path);
   {$I-}
   Reset(F);
@@ -111,12 +111,12 @@ begin
   if IOResult <> 0 then
     Exit;
   {$I-}
-  ReadLn(F, Result);
+  ReadLn(F, ReadFirstLine);
   {$I+}
   if IOResult <> 0 then
-    Result := '';
+    ReadFirstLine := '';
   Close(F);
-  Result := Trim(Result);
+  ReadFirstLine := Trim(ReadFirstLine);
 end;
 
 { Цілий файл як текст. Читання класичне, з IOResult: у FPC mode try..except
@@ -127,7 +127,7 @@ var
   F: TextFile;
   Line: string;
 begin
-  Result := '';
+  ReadWhole := '';
   if not FileExists(Path) then
     Exit;
   Assign(F, Path);
@@ -143,12 +143,12 @@ begin
     {$I+}
     if IOResult <> 0 then
       Break;
-    Result := Result + Line + LineEnding;
+    ReadWhole := ReadWhole + Line + LineEnding;
   end;
   Close(F);
 end;
 
-procedure NetRead(out Info: TNetInfo; const SysDir, FibFile: string);
+procedure NetRead(var Info: TNetInfo; const SysDir, FibFile: string);
 var
   SR: TSearchRec;
   Dir: string;

@@ -2,7 +2,7 @@
 { VT-d без заліза: DMAR, таблиці перекладу з дірками, запис відмови. }
 program wsm_vtd_selftest;
 
-{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   wsm.vtd;
