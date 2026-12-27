@@ -340,7 +340,7 @@ end;
 
 procedure TestCompiler;
 var
-  Fpc, ResolvedFpc, FpcHash, FpcHashAgain: string;
+  Fpc, ResolvedFpc, ResolvedAgain, FpcHash, FpcHashAgain: string;
   Cpus, Fpus, Ver, Tcpu, Tos, Err, Log, Work, Src, Outd, Unitd: string;
   C2, F2, V2, T2, O2, RunOutput: string;
   CompilerFixture, CompilerLink, FixtureHash, FixtureHashAfter: string;
@@ -367,8 +367,8 @@ begin
     'fingerprint реального FPC: ' + Err);
   Check((ResolvedFpc <> '') and (Length(FpcHash) = 64),
     'fingerprint FPC має повний шлях і SHA-256');
-  Check(FpcCompilerFingerprint(ResolvedFpc, ResolvedFpc, FpcHashAgain, Err) and
-    (FpcHashAgain = FpcHash),
+  Check(FpcCompilerFingerprint(ResolvedFpc, ResolvedAgain, FpcHashAgain, Err) and
+    (ResolvedAgain = ResolvedFpc) and (FpcHashAgain = FpcHash),
     'повторний fingerprint того самого executable стабільний');
   if ResolvedFpc <> '' then
     Fpc := ResolvedFpc;
