@@ -28,11 +28,6 @@ type
     { Спробуй-нарешті стоять у кінці переліку, щоб порядкові значення
       наявних лексем не зсувалися. }
     tkTry, tkFinally,
-    { `property` у записі advancedrecords: оголошення read-only властивості.
-      Раніше слово було tkForbidden; тепер це власна лексема, а заборона
-      переїхала на ті форми, які справді не підтримані (getter-функція,
-      `write`, `index`, `default`) - їх відхиляє парсер. }
-    tkProperty,
     { Дійсний літерал: 0.3, 1.5, 1.6e-3, 1E9. Значення не обчислюється
       (NumberValue - ціле QWord), парсер будує вузол akRealLiteral, а
       кодогенератор відмовляє ceUnsupported: Double він ще не вміє. }
@@ -1368,7 +1363,6 @@ begin
         7: if WordIsAt(L, StartAt, WordLength, 7, 'program') then KeywordKind := tkProgram
           else if WordIsAt(L, StartAt, WordLength, 7, 'pointer') then KeywordKind := tkPointer
           else if WordIsAt(L, StartAt, WordLength, 7, 'ptruint') then KeywordKind := tkPtrUInt;
-        8: if WordIsAt(L, StartAt, WordLength, 8, 'property') then KeywordKind := tkProperty;
         9: if WordIsAt(L, StartAt, WordLength, 9, 'procedure') then KeywordKind := tkProcedure;
       end;
     'q': if WordIsAt(L, StartAt, WordLength, 5, 'qword') then KeywordKind := tkQWord;
