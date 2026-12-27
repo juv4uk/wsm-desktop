@@ -62,7 +62,7 @@ function ClockNowZoneText: string;
 implementation
 
 uses
-  vy_os_types, vy_os{$IFDEF UNIX}, ctypes{$ENDIF};
+  vy_os{$IFDEF UNIX}, ctypes{$ENDIF};
 
 {$IFDEF UNIX}
 type

@@ -35,7 +35,7 @@ unit vy_wasm;
 interface
 
 uses
-  vy_wasm_types, vy_wasm_load, vy_wasm_exec;
+  vy_wasm_types, vy_wasm_exec;
 
 { Створює екземпляр: резолвить імпорти, виділяє пам'ять, виконує start. '' = добре. }
 function WasmInstantiate(const M: TWasmModule; var I: TWasmInst; Resolve: TWasmResolve;

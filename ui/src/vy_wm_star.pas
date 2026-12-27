@@ -13,7 +13,7 @@ unit vy_wm_star;
 interface
 
 uses
-  vy_wm_types, vy_region, vy_frame, vy_text, vy_cells, vy_star, vy_galaxy, vy_star_art;
+  vy_wm_types, vy_region, vy_frame, vy_text, vy_star, vy_galaxy, vy_star_art;
 
 { Масштаб, яким справді малюється: у візерунку завжди 0. }
 function WmZoomEff(const Wm: TWm): LongInt;

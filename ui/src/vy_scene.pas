@@ -14,9 +14,8 @@ unit vy_scene;
 interface
 
 uses
-  vy_wm_types,
-  vy_frame, vy_region, vy_text, vy_events, vy_cells, vy_ctrl, vy_fm, vy_fm_fs, vy_realfs, vy_app, vy_programs,
-  vy_cmd, vy_wm_menu, vy_wm_dock, vy_wm_commander, vy_wm_paint, vy_wm_core;
+  vy_wm_types, vy_frame, vy_region, vy_text, vy_cells, vy_ctrl, vy_fm, vy_fm_fs, vy_realfs,
+  vy_app, vy_programs, vy_cmd, vy_wm_menu, vy_wm_dock, vy_wm_commander, vy_wm_paint, vy_wm_core;
 
 const
   SceneWidth = 120;

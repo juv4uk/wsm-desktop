@@ -15,7 +15,7 @@ unit vy_wm_menu;
 interface
 
 uses
-  vy_wm_types, vy_region, vy_frame, vy_text, vy_cells, vy_os, vy_wm_core;
+  vy_wm_types, vy_region, vy_frame, vy_text, vy_os, vy_wm_core;
 
 { Додає пункт до меню Menu (0..MenuTitles-1); False, якщо немає місця. }
 { Меню програм (глобальне меню). Програма App задає назву й заголовки/пункти свого меню;

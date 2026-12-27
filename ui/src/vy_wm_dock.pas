@@ -14,7 +14,7 @@ unit vy_wm_dock;
 interface
 
 uses
-  vy_wm_types, vy_region, vy_frame, vy_text, vy_cells, vy_dock, vy_layout, vy_wm_core;
+  vy_wm_types, vy_region, vy_frame, vy_text, vy_dock, vy_layout, vy_wm_core;
 
 function DockRect(const Wm: TWm): TRect;
 { Чи стоять годинник і розкладка в доку: лише в закріпленому, щоб не стрибали зі спливним. }

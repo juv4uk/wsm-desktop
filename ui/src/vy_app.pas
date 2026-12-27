@@ -159,8 +159,7 @@ procedure AppDispatch(var Wm: TWm; var Damage: TRegion);
 implementation
 
 uses
-  vy_frame, vy_events, vy_cmd, vy_star, vy_actions_system, vy_actions_power_menu,
-  vy_utf8;
+  vy_events, vy_cmd, vy_star, vy_actions_system, vy_actions_power_menu, vy_utf8;
 
 type
   TProgram = record

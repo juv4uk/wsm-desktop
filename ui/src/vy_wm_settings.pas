@@ -58,8 +58,8 @@ function WmScreenConfirmTake(var Wm: TWm; var Damage: TRegion): LongInt;
 implementation
 
 uses
-  vy_os, vy_frame, vy_ctrl, vy_screen, vy_clock, vy_layout, vy_events, vy_access, vy_galaxy, vy_star,
-  vy_dock, vy_icons, vy_idle{$IFNDEF WSM_KERNEL}, vy_net{$ENDIF}, vy_bootlist;
+  vy_os, vy_ctrl, vy_screen, vy_clock, vy_events, vy_access, vy_galaxy, vy_star, vy_dock,
+  vy_icons, vy_idle{$IFNDEF WSM_KERNEL}, vy_net{$ENDIF}, vy_bootlist;
 
 var
   BootShown: TBootList;     { перелік, який зараз на екрані }
