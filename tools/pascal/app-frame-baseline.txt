@@ -27,5 +27,6 @@ vy_wm_desk
 vy_wm_dock
 vy_wm_menu
 vy_wm_settings
+vy_wm_paint
 vy_wm_star
 vy_x11

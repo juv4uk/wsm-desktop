@@ -11,7 +11,7 @@ interface
 
 uses
   vy_wm_types,
-  vy_region, vy_frame, vy_wm;
+  vy_region, vy_frame, vy_wm, vy_wm_paint;
 
 { Виконує один рядок журналу. Повертає '' або текст помилки. Перемальовує F по областях.
   PX, PY це поточна точка вказівника (для d і u). }

@@ -8,7 +8,7 @@ unit wsm.kernel_input;
 interface
 
 uses
-  wsm.input;
+  wsm.input, vy_wm_paint;
 
 function WsmKernelInputInit(BootInfo: Pointer): LongInt; cdecl;
 function WsmKernelInputPoll(var Event: TWsmInputEvent): LongInt; cdecl;
