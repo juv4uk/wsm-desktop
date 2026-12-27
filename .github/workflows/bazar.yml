@@ -140,6 +140,9 @@ jobs:
       - name: System config self-test (declaration, config-digest, active generation)
         run: make -C tools/pascal bazar-system-config-selftest
 
+      - name: System profile self-test (profile of the active generation)
+        run: make -C tools/pascal bazar-system-profile-selftest
+
       - name: Kistochka build backend self-test
         run: make -C tools/pascal bazar-kistochka-build-selftest
 
