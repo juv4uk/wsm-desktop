@@ -30,7 +30,7 @@
     vy_wasm_bench --check      два прогони поспіль; DIGEST мусить збігтися
                                (перевірка відтворюваності, без порога часу)
 }
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 program vy_wasm_bench;
 
 uses
@@ -123,7 +123,7 @@ var
   K, V, N: LongInt;
   C: Char;
 begin
-  Result := '';
+  Hx := '';
   V := 0;
   N := 0;
   for K := 1 to Length(S) do
@@ -139,7 +139,7 @@ begin
     Inc(N);
     if N = 2 then
     begin
-      Result := Result + Char(V);
+      Hx := Hx + Char(V);
       V := 0;
       N := 0;
     end;
@@ -163,7 +163,7 @@ end;
   десятки мілісекунд, а не один тик. }
 function NowMs: QWord;
 begin
-  Result := GetTickCount64;
+  NowMs := GetTickCount64;
 end;
 
 { --- нативні відповідники: те саме алгоритмом тією самою мовою --- }
@@ -176,7 +176,7 @@ begin
   Acc := 0;
   for I := 0 to N - 1 do
     Acc := Acc + LongWord(I);
-  Result := Acc;
+  NativeSum := Acc;
 end;
 
 var
@@ -193,12 +193,12 @@ begin
     NativeMem[I] := LongWord(I) * 3 + 1;
     Acc := Acc + NativeMem[I];
   end;
-  Result := Acc;
+  NativeMemSum := Acc;
 end;
 
 function NativeInc(X: LongWord): LongWord; inline;
 begin
-  Result := X + 1;
+  NativeInc := X + 1;
 end;
 
 function NativeCalls(N: LongInt): LongWord;
@@ -209,7 +209,7 @@ begin
   Acc := 0;
   for I := 0 to N - 1 do
     Acc := NativeInc(Acc);
-  Result := Acc;
+  NativeCalls := Acc;
 end;
 
 { --- один вимір --- }
@@ -243,17 +243,17 @@ begin
 end;
 
 { Завантажує модуль і створює екземпляр; '' = добре. }
-function Boot(const Hex: string; out M: TWasmModule; out Inst: TWasmInst;
-  out H: TWasiHost): string;
+function Boot(const Hex: string; var M: TWasmModule; var Inst: TWasmInst;
+  var H: TWasiHost): string;
 var
   Bytes: AnsiString;
 begin
   Bytes := Hx(Hex);
-  Result := WasmLoad(Bytes, M);
-  if Result <> '' then Exit;
+  Boot := WasmLoad(Bytes, M);
+  if Boot <> '' then Exit;
   H := Default(TWasiHost);
   Inst := Default(TWasmInst);
-  Result := WasmInstantiate(M, Inst, @WasiResolve, @WasiCall, @H, FuelBudget, 0);
+  Boot := WasmInstantiate(M, Inst, @WasiResolve, @WasiCall, @H, FuelBudget, 0);
 end;
 
 procedure BenchArith;
@@ -458,9 +458,9 @@ function DigestText: string;
 var
   I: LongInt;
 begin
-  Result := '';
+  DigestText := '';
   for I := 0 to CaseCount - 1 do
-    Result := Result + Cases[I].Name + ' ' + IntToStr(Cases[I].Checksum) + ' ' +
+    DigestText := DigestText + Cases[I].Name + ' ' + IntToStr(Cases[I].Checksum) + ' ' +
       IntToStr(Cases[I].Fuel) + ';';
 end;
 
