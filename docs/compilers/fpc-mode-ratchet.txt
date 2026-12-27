@@ -228,7 +228,6 @@ ui/src/vy_actions_power_menu.pas
 ui/src/vy_actions_search.pas
 ui/src/vy_actions_system.pas
 ui/src/vy_agent_host.pas
-ui/src/vy_app.pas
 ui/src/vy_audit.pas
 ui/src/vy_backdrop.pas
 ui/src/vy_blit.pas
@@ -239,7 +238,6 @@ ui/src/vy_cells.pas
 ui/src/vy_cherry.pas
 ui/src/vy_clock.pas
 ui/src/vy_cmd.pas
-ui/src/vy_core.pas
 ui/src/vy_ctrl.pas
 ui/src/vy_desk_app.pas
 ui/src/vy_desk_packages.pas
@@ -251,7 +249,6 @@ ui/src/vy_drop.pas
 ui/src/vy_easter.pas
 ui/src/vy_editbuf.pas
 ui/src/vy_editfile.pas
-ui/src/vy_editor.pas
 ui/src/vy_editor_host.pas
 ui/src/vy_editor_syntax.pas
 ui/src/vy_events.pas
@@ -275,7 +272,6 @@ ui/src/vy_icons_rhombic.pas
 ui/src/vy_idle.pas
 ui/src/vy_input.pas
 ui/src/vy_install.pas
-ui/src/vy_install_app.pas
 ui/src/vy_install_dlg.pas
 ui/src/vy_install_host.pas
 ui/src/vy_install_hw.pas
@@ -302,7 +298,6 @@ ui/src/vy_os_kernel.pas
 ui/src/vy_os_types.pas
 ui/src/vy_out.pas
 ui/src/vy_package_id.pas
-ui/src/vy_packages.pas
 ui/src/vy_packages_host.pas
 ui/src/vy_place.pas
 ui/src/vy_ppm.pas
@@ -313,7 +308,6 @@ ui/src/vy_realfs.pas
 ui/src/vy_region.pas
 ui/src/vy_replay.pas
 ui/src/vy_run.pas
-ui/src/vy_scene.pas
 ui/src/vy_screen.pas
 ui/src/vy_seed.pas
 ui/src/vy_services_app.pas
@@ -335,7 +329,6 @@ ui/src/vy_wasi.pas
 ui/src/vy_wasm.pas
 ui/src/vy_wirth.pas
 ui/src/vy_wm.pas
-ui/src/vy_wm_settings.pas
 ui/src/vy_x11.pas
 ui/src/vyshnia_m0.lpr
 ui/src/wsm_install_steps.pas
