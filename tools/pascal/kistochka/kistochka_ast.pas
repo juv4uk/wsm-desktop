@@ -139,6 +139,7 @@ type
     Nodes: array[0..KISTOCHKA_AST_MAX_NODES - 1] of TAstNode;
     Count: LongInt;
     SourceLength: LongInt;
+    FpcMode: Boolean;       { режим модуля, визначений лексером у його заголовку }
     Error: TAstError;
   end;
 
@@ -179,6 +180,7 @@ begin
     "порожній вузол" ніколи не був контрактом цього модуля. }
   Arena.Count := 0;
   Arena.SourceLength := SourceLength;
+  Arena.FpcMode := True;
   Arena.Error := aeNone;
 
   if SourceLength < 0 then
