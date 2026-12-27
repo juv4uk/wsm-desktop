@@ -52,13 +52,10 @@ var
 function WsmHwBrandText(const Regs: array of LongWord): string;
 
 { Що це за пристрій, за кодом класу PCI. Невідомий клас дає ~пристрій~. }
-function WsmHwPciKind(ClassCode, SubClass, ProgIf: Byte): string;
 
 { Виробник за кодом; порожньо, якщо коду нема в переліку. }
-function WsmHwPciVendor(Vendor: Word): string;
 
 { Що ~Вишня~ вміє з пристроєм; порожньо для службових пристроїв (мости). }
-function WsmHwPciSupport(const Dev: TWsmHwPci): string;
 
 { Виробник модуля пам'яті: SMBIOS часто дає лише код JEDEC (~859B~). Відомі коди стають
   назвою, решта лишається як є. }

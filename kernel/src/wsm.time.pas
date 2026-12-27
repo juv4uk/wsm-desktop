@@ -38,7 +38,6 @@ function WsmTicksToMs(Ticks: QWord): QWord;
 { Запам'ятати, котра година була на такті Ticks. LocalClock: годинник плати
   йде в місцевому часі (так його пише Windows), а не в UTC. }
 procedure WsmTimeStart(const Rtc: TWsmCivil; LocalClock: Boolean; Ticks: QWord);
-function WsmTimeKnown: Boolean;
 function WsmTimeUtc(Ticks: QWord): Int64;
 function WsmTimeLocal(Ticks: QWord; var C: TWsmCivil; var OffsetMin: LongInt): Boolean;
 

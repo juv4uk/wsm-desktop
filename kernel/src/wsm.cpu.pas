@@ -81,7 +81,6 @@ const
 { Читання заліза: вбудований асемблер FPC. Виконуються лише на x86-64. }
 procedure WsmCpuid(Leaf, Sub: LongWord; var R: TWsmCpuidRegs);
 { XCR0. Викликати лише коли OSXSAVE встановлено, інакше процесор видає #UD. }
-function WsmXgetbv0: QWord;
 
 { Збирає факти про процесор з реального заліза. }
 procedure WsmCpuDetect(var Info: TWsmCpuInfo);

@@ -16,7 +16,6 @@ uses
   SysUtils, Classes, wsm_gpt_image, wsm_fat32;
 
 { Ідентифікатор тому FAT з seed: однакові входи дають однаковий том. }
-function EspVolumeId(const Seed: string): LongWord;
 
 function EspPopulate(const ImagePath, Seed: string; const Sources: TFatSources;
   var Err: string): Boolean;

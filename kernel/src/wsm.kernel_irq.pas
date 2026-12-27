@@ -18,14 +18,11 @@ function WsmKernelIrqTimerSelfTest: LongInt; cdecl;
 function WsmKernelPs2Init: LongInt; cdecl;
 function WsmKernelIrqPopRaw(var Raw: LongInt): LongInt; cdecl;
 function WsmKernelIrqTicksRead: QWord; cdecl;
-function WsmKernelIrqRawDroppedRead: QWord; cdecl;
 
 { Сторожовий таймер: озброїти, оновити позначку, зняти, спитати стан.
   Перевірка живе в обробнику IRQ0, бо саме він є життєвим пульсом ядра. }
 procedure WsmKernelWatchdogArm(TimeoutTicks: QWord); cdecl;
 procedure WsmKernelWatchdogKick; cdecl;
-procedure WsmKernelWatchdogDisarm; cdecl;
-function WsmKernelWatchdogArmed: Boolean; cdecl;
 
 implementation
 

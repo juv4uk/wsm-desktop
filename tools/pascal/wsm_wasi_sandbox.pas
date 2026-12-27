@@ -29,7 +29,6 @@ type
 function ResolveInRoot(const Root, Requested: string;
   var Resolved: string; var Why: TSandboxResult): Boolean;
 
-function SandboxReasonName(R: TSandboxResult): string;
 
 implementation
 

@@ -31,7 +31,6 @@ function WsmKernelPowerCapability: TOsPowerCapability;
 function WsmKernelPowerExecute(Action: TOsPowerAction; var Message: string): Boolean;
 
 { Скільки команд уже видано. Приймання звіряє, що запит дійшов до заліза. }
-function WsmKernelPowerRuns: LongInt;
 
 { Один рядок можливості для журналу завантаження. }
 procedure WsmKernelPowerReport;

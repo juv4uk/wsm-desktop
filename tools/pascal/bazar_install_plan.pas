@@ -79,7 +79,6 @@ function InstallPlanMayApply(const Plan: TInstallPlan; Phase: TPlanPhase;
   const CurrentIdentity, Token, ShownDigest: string; var ErrorText: string): Boolean;
 
 { Ціль-образ можна тільки як звичайний файл: чи схожий шлях на пристрій. }
-function InstallPlanPathIsDevice(const Path: string): Boolean;
 
 implementation
 
