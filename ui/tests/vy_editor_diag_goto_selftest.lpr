@@ -11,7 +11,7 @@ program vy_editor_diag_goto_selftest;
 uses
   vy_wm_types,
   {$IFDEF UNIX}cwstring,{$ENDIF}
-  SysUtils, vy_region, vy_wm, vy_events, vy_editor, vy_editor_host, vy_editbuf, vy_frame, vy_wm_core;
+  SysUtils, vy_region, vy_events, vy_editor, vy_editor_host, vy_editbuf, vy_frame, vy_wm_core;
 
 const
   Source =

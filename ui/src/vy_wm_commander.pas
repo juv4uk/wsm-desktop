@@ -39,8 +39,6 @@ procedure FmPointerUp(var Wm: TWm; X, Y: LongInt; var Damage: TRegion);
 
 implementation
 
-uses
-  vy_wm;
 
 { Дії Командера оголошено в каркасі (ADR 0035): стрічка меню й вуса з одного місця. }
 procedure CommanderAppCommand(var Wm: TWm; App, Cmd: LongInt;

@@ -39,17 +39,21 @@ function KeyTop(const Wm: TWm): LongInt;
 procedure WmSetNoKey(var Wm: TWm; Id: LongInt; Value: Boolean; var Damage: TRegion);
 function WinIndexById(const Wm: TWm; Id: LongInt): LongInt;
 function WinTitleRect(const Win: TWindow): TRect;
+{ Ними користуються модулі вікон (vy_wm_settings). }
+function MenuBarRect(const Wm: TWm): TRect;
+{ Після зміни розкладки: стрічка меню з індикатором перемальовується. }
+procedure WmLayoutDamage(const Wm: TWm; var Damage: TRegion);
 
 implementation
 
 uses
-  vy_wm, vy_os, vy_frame, vy_text, vy_fm, vy_events, vy_cmd,
+  vy_os, vy_frame, vy_text, vy_fm, vy_events, vy_cmd,
   vy_layout, vy_screen, vy_clock, vy_galaxy, vy_star, vy_ornament, vy_seed,
   vy_frametime, vy_icons, vy_sysinfo, vy_access, vy_easter, vy_theme,
   vy_desk_packages, vy_dock, vy_cherry, vy_star_art, vy_backdrop, vy_wm_menu,
   vy_wm_dock, vy_wm_star, vy_wm_paint, vy_wm_windows, vy_wm_desk,
-  vy_action_search_window, {$IFNDEF WSM_KERNEL}vy_shepherd,{$ENDIF}
-  {$IFNDEF WSM_KERNEL}vy_net{$ENDIF};
+  {$IFNDEF WSM_KERNEL}vy_shepherd, vy_net,{$ENDIF}
+  vy_action_search_window;
 
 procedure WmInit(var Wm: TWm; AWidth, AHeight: LongInt);
 var
@@ -302,5 +306,18 @@ begin
     if Wm.Win[I].Id = Id then
       Exit(I);
 end;
+
+function MenuBarRect(const Wm: TWm): TRect;
+begin
+  MenuBarRect := MakeRect(0, 0, Wm.ScreenW, MenuBarH);
+end;
+
+procedure WmLayoutDamage(const Wm: TWm; var Damage: TRegion);
+begin
+  RgnAddRect(Damage, MenuBarRect(Wm));
+  if Wm.DockOpen then
+    RgnAddRect(Damage, DockRect(Wm));
+end;
+
 
 end.

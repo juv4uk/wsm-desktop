@@ -14,7 +14,7 @@ unit vy_wm_windows;
 interface
 
 uses
-  vy_wm_types, vy_region, vy_wm_core;
+  vy_wm_types, vy_region, vy_ctrl, vy_wm_core;
 
 { Вікно програми App (останнє зверху): його номер або -1. }
 function WmFindApp(const Wm: TWm; App: LongInt): LongInt;
@@ -34,11 +34,26 @@ procedure ToggleMax(var Wm: TWm; var Damage: TRegion);
 procedure Raise_(var Wm: TWm; Idx: LongInt; var Damage: TRegion);
 procedure RemoveWindow(var Wm: TWm; Idx: LongInt; var Damage: TRegion);
 procedure RestoreWindow(var Wm: TWm; Idx: LongInt; var Damage: TRegion);
+{ Поставити вето на закриття вікна. nil - зняти. }
+procedure WmSetCloseGuard(Guard: TCloseGuard);
+{ Чи дозволено закрити вікно Idx. Порожній гачок - дозволено. }
+function CloseAllowed(var Wm: TWm; Idx: LongInt;
+  var Damage: TRegion): Boolean;
+{ Відкриває діалогове вікно по центру екрана; Id - його Id, якщо відкрилось. }
+procedure OpenDlgWindow(var Wm: TWm; W, H: LongInt; Dlg: PDialog; const Title: string;
+  var Id: LongInt; var Damage: TRegion);
+{ Піднімає вікно, якщо воно вже відкрите; True, якщо піднято. }
+function RaiseIfOpen(var Wm: TWm; Id: LongInt; var Damage: TRegion): Boolean;
+procedure WmCloseTop(var Wm: TWm; var Damage: TRegion);
+procedure WmZoomTop(var Wm: TWm; var Damage: TRegion);
+{ Найдальше видиме вікно стає переднім. }
+procedure WmNextWindow(var Wm: TWm; var Damage: TRegion);
+procedure WmMinimizeTop(var Wm: TWm; var Damage: TRegion);
 
 implementation
 
 uses
-  vy_wm, vy_app, vy_cmd, vy_events, vy_frame, vy_text, vy_cells, vy_wm_menu, vy_wm_dock,
+  vy_app, vy_cmd, vy_events, vy_frame, vy_text, vy_cells, vy_wm_menu, vy_wm_dock,
   vy_wm_commander, vy_wm_paint, vy_wm_star, vy_layout;
 
 procedure Raise_(var Wm: TWm; Idx: LongInt; var Damage: TRegion);
@@ -238,5 +253,81 @@ begin
   RgnAddRect(Damage, WinExtent(Wm.Win[Top]));
   RgnAddRect(Damage, MenuBarRect(Wm));
 end;
+
+{ Змінна юніта, а не поле TWm: WmInit ініціалізує поля поштучно
+  й не робить FillChar, тож поле-покажчик у свіжому TWm було б
+  сміттям - і перший же хрестик стрибнув би на випадкову адресу. }
+var CloseGuard: TCloseGuard = nil;
+
+procedure WmSetCloseGuard(Guard: TCloseGuard);
+begin
+  CloseGuard := Guard;
+end;
+
+function CloseAllowed(var Wm: TWm; Idx: LongInt;
+  var Damage: TRegion): Boolean;
+begin
+  CloseAllowed := (not Assigned(CloseGuard)) or CloseGuard(Wm, Idx, Damage);
+end;
+
+procedure OpenDlgWindow(var Wm: TWm; W, H: LongInt; Dlg: PDialog; const Title: string;
+  var Id: LongInt; var Damage: TRegion);
+begin
+  if WmAddDialog(Wm, (Wm.ScreenW - W - 2) div 2, (Wm.ScreenH - H - 12) div 2, W, H, Dlg, Title, 0) then
+  begin
+    Id := Wm.Win[Wm.Count - 1].Id;
+    RgnAddRect(Damage, WinExtent(Wm.Win[Wm.Count - 1]));
+    RgnAddRect(Damage, MenuBarRect(Wm));
+    if Wm.DockOpen then
+      RgnAddRect(Damage, DockRect(Wm));
+    if Wm.Count > 1 then
+      RgnAddRect(Damage, WinTitleRect(Wm.Win[Wm.Count - 2]));
+    WmMenuSync(Wm, Damage);
+  end;
+end;
+
+function RaiseIfOpen(var Wm: TWm; Id: LongInt; var Damage: TRegion): Boolean;
+var
+  I: LongInt;
+begin
+  I := WinIndexById(Wm, Id);
+  RaiseIfOpen := I >= 0;
+  if not RaiseIfOpen then
+    Exit;
+  if Wm.Win[I].Minimized then
+    RestoreWindow(Wm, I, Damage)
+  else
+    Raise_(Wm, I, Damage);
+end;
+
+procedure WmCloseTop(var Wm: TWm; var Damage: TRegion);
+begin
+  if ActiveTop(Wm) >= 0 then
+    RemoveWindow(Wm, Wm.Count - 1, Damage);
+end;
+
+procedure WmZoomTop(var Wm: TWm; var Damage: TRegion);
+begin
+  if ActiveTop(Wm) >= 0 then
+    ToggleMax(Wm, Damage);
+end;
+
+{ Найдальше видиме вікно стає переднім: виклики обходять незгорнуті вікна по колу. }
+procedure WmNextWindow(var Wm: TWm; var Damage: TRegion);
+var
+  First: LongInt;
+begin
+  First := 0;
+  while (First < Wm.Count) and Wm.Win[First].Minimized do
+    Inc(First);
+  if Wm.Count - First > 1 then
+    Raise_(Wm, First, Damage);
+end;
+
+procedure WmMinimizeTop(var Wm: TWm; var Damage: TRegion);
+begin
+  MinimizeTop(Wm, Damage);
+end;
+
 
 end.

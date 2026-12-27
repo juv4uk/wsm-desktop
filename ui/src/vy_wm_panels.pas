@@ -25,7 +25,7 @@ procedure WmFrameTake(var Wm: TWm; var Damage: TRegion);
 implementation
 
 uses
-  vy_wm, vy_ctrl, vy_os, vy_frametime, vy_seed, vy_galaxy;
+  vy_ctrl, vy_os, vy_frametime, vy_seed, vy_galaxy;
 
 procedure WmFrameOpen(var Wm: TWm; var Damage: TRegion);
 const

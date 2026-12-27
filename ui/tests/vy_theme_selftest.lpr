@@ -8,7 +8,7 @@ program vy_theme_selftest;
 uses
   vy_wm_types,
   {$IFDEF UNIX}cwstring,{$ENDIF}
-  SysUtils, Classes, vy_frame, vy_text, vy_icons, vy_settings, vy_wm, vy_scene, vy_theme, vy_galaxy, vy_wm_paint, vy_wm_core;
+  SysUtils, Classes, vy_frame, vy_text, vy_icons, vy_settings, vy_scene, vy_theme, vy_galaxy, vy_wm_paint, vy_wm_core;
 
 var
   Checks, Fails: LongInt;

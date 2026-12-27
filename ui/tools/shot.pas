@@ -6,7 +6,7 @@ program shot;
 
 uses
   vy_wm_types,
-  SysUtils, vy_region, vy_frame, vy_out, vy_wm, vy_wm_pages, vy_wm_settings, cwstring, vy_wm_paint, vy_wm_core;
+  SysUtils, vy_region, vy_frame, vy_out, vy_wm_pages, vy_wm_settings, cwstring, vy_wm_paint, vy_wm_core;
 
 var
   Wm: TWm;

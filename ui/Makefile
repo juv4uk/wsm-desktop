@@ -544,6 +544,6 @@ build/install-text-selftest: tests/vy_install_text_selftest.lpr src/vy_install.p
 	mkdir -p build
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/install-text-selftest tests/vy_install_text_selftest.lpr
 
-build/action-search-window-selftest: tests/vy_action_search_window_selftest.lpr src/vy_action_search_window.pas src/vy_wm.pas src/vy_core.pas src/vy_app.pas src/vy_actions_search.pas
+build/action-search-window-selftest: tests/vy_action_search_window_selftest.lpr src/vy_action_search_window.pas src/vy_wm_core.pas src/vy_wm_windows.pas src/vy_wm_events.pas src/vy_wm_syswin.pas src/vy_core.pas src/vy_app.pas src/vy_actions_search.pas
 	mkdir -p build
 	$(FPC) $(FPCFLAGS) -Fu./src -Fu../tools/pascal -obuild/action-search-window-selftest tests/vy_action_search_window_selftest.lpr

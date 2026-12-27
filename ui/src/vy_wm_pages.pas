@@ -38,7 +38,7 @@ procedure WmDashTake(var Wm: TWm; var Damage: TRegion);
 implementation
 
 uses
-  vy_wm, vy_wm_settings, vy_wm_about, vy_ctrl, vy_os, vy_frametime, vy_seed,
+  vy_wm_settings, vy_wm_about, vy_ctrl, vy_os, vy_frametime, vy_seed,
   vy_bootlist{$IFNDEF WSM_KERNEL}, vy_net{$ENDIF};
 
 

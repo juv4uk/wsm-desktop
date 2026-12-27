@@ -20,7 +20,7 @@ interface
 
 uses
   vy_wm_types,
-  vy_frame, vy_wm, vy_events, vy_region, vy_wm_menu, vy_wm_windows;
+  vy_frame, vy_events, vy_region, vy_wm_menu, vy_wm_windows;
 
 function AgentSocketPath: string;
 { Відкриває сокет. '' або текст помилки. }

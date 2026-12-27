@@ -310,6 +310,7 @@ tools/pascal/kistochka/compat/codegen/kernel_nested_capture_result_slot.pas	pas	
 tools/pascal/kistochka/compat/codegen/kernel_nested_capture_value_param.pas	pas	program	fpc	tools/pascal
 tools/pascal/kistochka/compat/codegen/kernel_nested_outer_varparam.pas	pas	program	fpc	tools/pascal
 tools/pascal/kistochka/compat/codegen/kernel_nested_routine.pas	pas	program	fpc	tools/pascal
+tools/pascal/kistochka/compat/codegen/kernel_nested_shadows_unit_global.pas	pas	program	fpc	tools/pascal
 tools/pascal/kistochka/compat/codegen/kernel_not_narrow.pas	pas	program	objfpc	tools/pascal
 tools/pascal/kistochka/compat/codegen/kernel_octal.pas	pas	program	fpc	tools/pascal
 tools/pascal/kistochka/compat/codegen/kernel_odd.pas	pas	program	fpc	tools/pascal
@@ -418,11 +419,13 @@ tools/pascal/kistochka/compat/codegen/modules/kmod_qualified.pas	pas	unit	fpc	to
 tools/pascal/kistochka/compat/codegen/modules/kmod_result_switch.pas	pas	unit	fpc	tools/pascal
 tools/pascal/kistochka/compat/codegen/modules/kmod_scope_a.pas	pas	unit	fpc	tools/pascal
 tools/pascal/kistochka/compat/codegen/modules/kmod_scope_b.pas	pas	unit	fpc	tools/pascal
+tools/pascal/kistochka/compat/codegen/modules/kmod_sector_global.pas	pas	unit	fpc	tools/pascal
 tools/pascal/kistochka/compat/codegen/modules/kmod_transitive_leaf.pas	pas	unit	fpc	tools/pascal
 tools/pascal/kistochka/compat/codegen/modules/kmod_transitive_mid.pas	pas	unit	fpc	tools/pascal
 tools/pascal/kistochka/compat/codegen/modules/modules_basic.pas	pas	program	fpc	tools/pascal
 tools/pascal/kistochka/compat/codegen/named_constants.pas	pas	program	fpc	tools/pascal
 tools/pascal/kistochka/compat/codegen/nested_calls.pas	pas	program	fpc	tools/pascal
+tools/pascal/kistochka/compat/codegen/parse_ms_abi_proctype.pas	pas	program	fpc	tools/pascal
 tools/pascal/kistochka/compat/codegen/pointers.pas	pas	program	fpc	tools/pascal
 tools/pascal/kistochka/compat/codegen/procedures.pas	pas	program	fpc	tools/pascal
 tools/pascal/kistochka/compat/codegen/records.pas	pas	program	fpc	tools/pascal
@@ -693,9 +696,9 @@ ui/src/vy_utf8.pas	pas	unit	fpc	ui/src
 ui/src/vy_wasi.pas	pas	unit	fpc	ui/src
 ui/src/vy_wasm.pas	pas	unit	fpc	ui/src
 ui/src/vy_wirth.pas	pas	unit	fpc	ui/src
-ui/src/vy_wm.pas	pas	unit	fpc	ui/src
 ui/src/vy_wm_about.pas	pas	unit	fpc	ui/src
 ui/src/vy_wm_commander.pas	pas	unit	fpc	ui/src
+ui/src/vy_wm_core.pas	pas	unit	fpc	ui/src
 ui/src/vy_wm_desk.pas	pas	unit	fpc	ui/src
 ui/src/vy_wm_dock.pas	pas	unit	fpc	ui/src
 ui/src/vy_wm_events.pas	pas	unit	fpc	ui/src

@@ -38,7 +38,7 @@ interface
 
 uses
   vy_wm_types,
-  vy_cells, vy_wm, vy_layout;
+  vy_cells, vy_layout;
 
 type
   TSurface = record

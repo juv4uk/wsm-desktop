@@ -57,7 +57,7 @@ uses
   vy_clock,
   vy_frame,
   vy_region,
-  vy_wm, vy_wm_pages, vy_wm_settings,
+  vy_wm_pages, vy_wm_settings,
   vy_scene,
   vy_events,
   vy_cmd,

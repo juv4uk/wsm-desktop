@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 program vy_actions_system_selftest;
 {$mode fpc}{$H+}{$CODEPAGE UTF8}
-uses vy_wm_types, {$IFDEF UNIX}cwstring,{$ENDIF} SysUtils, vy_actions, vy_actions_system, vy_wm, vy_app, vy_cells,
+uses vy_wm_types, {$IFDEF UNIX}cwstring,{$ENDIF} SysUtils, vy_actions, vy_actions_system, vy_app, vy_cells,
   vy_actions_power_menu, vy_wm_core;
 var Fails, Checks: LongInt; R: TActionRegistry; E: TActionError;
     Cap: TPowerCapability;

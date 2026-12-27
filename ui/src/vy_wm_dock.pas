@@ -36,8 +36,7 @@ procedure WmDockApply(var Wm: TWm; var Damage: TRegion);
 
 implementation
 
-uses
-  vy_wm;   { ActiveTop, WinExtent, WmLayoutDamage }
+   { ActiveTop, WinExtent, WmLayoutDamage }
 
 function DockRect(const Wm: TWm): TRect;
 begin

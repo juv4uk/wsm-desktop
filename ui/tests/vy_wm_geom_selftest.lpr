@@ -14,7 +14,7 @@ program vy_wm_geom_selftest;
 uses
   vy_wm_types,
   {$IFDEF UNIX}cwstring,{$ENDIF}
-  SysUtils, vy_wm, vy_wm_core;
+  SysUtils, vy_wm_core;
 
 var
   Failures: LongInt = 0;

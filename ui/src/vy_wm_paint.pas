@@ -42,8 +42,6 @@ procedure DrawCursor(var F: TFrame; X, Y: LongInt);
 
 implementation
 
-uses
-  vy_wm;
 
 { ---- малювання ---- }
 

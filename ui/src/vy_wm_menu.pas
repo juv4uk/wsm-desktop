@@ -69,8 +69,7 @@ procedure WmAppCheckItem(var Wm: TWm; App, Menu, Item: LongInt; Checked: Boolean
 
 implementation
 
-uses
-  vy_wm;   { MenuBarRect }
+   { MenuBarRect }
 
 function WmAppSetName(var Wm: TWm; App: LongInt; const Name: string): Boolean;
 begin

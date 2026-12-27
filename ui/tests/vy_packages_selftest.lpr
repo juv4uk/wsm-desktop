@@ -7,8 +7,8 @@ program vy_packages_selftest;
 uses
   vy_wm_types,
   {$IFDEF UNIX}cwstring,{$ENDIF}
-  SysUtils, vy_actions, vy_app, vy_region, vy_frame, vy_scene, vy_wm, vy_ctrl,
-  vy_packages, vy_wm_menu, vy_wm_core;
+  SysUtils, vy_actions, vy_app, vy_region, vy_frame, vy_scene, vy_ctrl,
+  vy_packages, vy_wm_menu, vy_wm_core, vy_wm_windows;
 
 var
   Checks, Failures: LongInt;

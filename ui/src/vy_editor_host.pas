@@ -20,7 +20,7 @@ implementation
 uses
   vy_wm_types,
   Classes, Process, SysUtils,
-  vy_editor, vy_editfile, vy_wm, vy_region;
+  vy_editor, vy_editfile, vy_region;
 
 var
   BuildProcess: TProcess = nil;

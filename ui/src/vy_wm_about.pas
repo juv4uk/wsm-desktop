@@ -45,7 +45,7 @@ procedure WmWishTake(var Wm: TWm; var Damage: TRegion);
 implementation
 
 uses
-  vy_wm, vy_ctrl, vy_layout, vy_frametime, vy_os;
+  vy_ctrl, vy_layout, vy_frametime, vy_os;
 
 function FormatUptime(Sec: Int64): string;
 const

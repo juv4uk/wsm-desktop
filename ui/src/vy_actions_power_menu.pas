@@ -12,7 +12,7 @@ interface
 
 uses
   vy_wm_types,
-  vy_wm, vy_actions, vy_actions_system, vy_wm_menu;
+  vy_actions, vy_actions_system, vy_wm_menu;
 
 { Додає системні пункти в "Файл". Спочатку перевіряє всю місткість і модель,
   тому при відмові меню залишається незміненим. }

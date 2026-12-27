@@ -8,7 +8,7 @@ program vy_packages_host_selftest;
 uses
   vy_wm_types,
   {$IFDEF UNIX}cwstring,{$ENDIF}
-  SysUtils, vy_region, vy_frame, vy_scene, vy_wm, vy_ctrl,
+  SysUtils, vy_region, vy_frame, vy_scene, vy_ctrl,
   vy_packages, vy_packages_host;
 
 var

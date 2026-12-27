@@ -42,8 +42,6 @@ procedure DrawDeskPackages(var F: TFrame; const Wm: TWm);
 
 implementation
 
-uses
-  vy_wm;
 
 { Початкове місце: колонка біля правого краю. }
 procedure WmIconsHome(var Wm: TWm);

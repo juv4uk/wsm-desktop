@@ -38,7 +38,6 @@ uses
   wsm.serial,
   wsm.vmmouse,
   vy_frame,
-  vy_wm,
   vy_events;
 
 const
@@ -167,8 +166,8 @@ begin
   for Y := 0 to CursorBox - 1 do
     for X := 0 to CursorBox - 1 do
       FrameSet(GCursorOnBlack, X, Y, True);
-  vy_wm.DrawCursor(GCursorOnWhite, 1, 1);
-  vy_wm.DrawCursor(GCursorOnBlack, 1, 1);
+  vy_wm_paint.DrawCursor(GCursorOnWhite, 1, 1);
+  vy_wm_paint.DrawCursor(GCursorOnBlack, 1, 1);
 end;
 
 function CursorInk(X, Y: LongInt): Boolean;

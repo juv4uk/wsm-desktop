@@ -8,7 +8,7 @@ program vy_app_system_shortcut_selftest;
 uses
   vy_wm_types,
   {$IFDEF UNIX}cwstring,{$ENDIF}
-  SysUtils, vy_actions, vy_cells, vy_region, vy_events, vy_wm, vy_cmd,
+  SysUtils, vy_actions, vy_cells, vy_region, vy_events, vy_cmd,
   vy_core, vy_app, vy_wm_core;
 
 const

@@ -15,8 +15,7 @@ uses
   vy_wm_types,
   vy_ctrl,
   vy_frame,
-  vy_install,
-  vy_wm;
+  vy_install;
 
 const
   InstallerViewCommandBase = CmdAppBase + 24;

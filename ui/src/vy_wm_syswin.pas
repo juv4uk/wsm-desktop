@@ -39,8 +39,6 @@ function WmActionSearchTake(var Wm: TWm; var Damage: TRegion;
 
 implementation
 
-uses
-  vy_wm;
 
 procedure TaskFill(var Wm: TWm);
 var

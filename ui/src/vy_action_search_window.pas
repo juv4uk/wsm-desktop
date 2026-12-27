@@ -19,7 +19,7 @@ interface
 
 uses
   vy_wm_types,
-  vy_ctrl, vy_wm;
+  vy_ctrl;
 
 const
   { Номери елементів діалогу, який будує ActionSearchBuildDialog:
