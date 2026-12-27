@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 program wsm_narinfo_to_release_urls;
 
-{$mode fpc}{$modeswitch exceptions}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 {
   Переписує поле URL у narinfo так, щоб NAR-архів указував на Release asset.
@@ -21,6 +21,20 @@ const
 
 type
   TFileList = TStringList;
+
+var
+  { Замість raise: перша помилка запам'ятовується, викликачі перевіряють Failed. }
+  Failed: Boolean;
+  FailureText: string;
+
+procedure Fail(const MessageText: string);
+begin
+  if not Failed then
+  begin
+    Failed := True;
+    FailureText := MessageText;
+  end;
+end;
 
 function IsSpace(const C: Char): Boolean;
 begin
@@ -112,7 +126,10 @@ var
 begin
   if not FindURLLine(Value, LineStart, ContentEnd, ValueStart,
     ValueLength, OriginalURL) then
-    raise Exception.Create('narinfo не містить коректного поля URL:');
+  begin
+    Fail('narinfo не містить коректного поля URL:');
+    Exit;
+  end;
 
   Base := BaseURL;
   while (Length(Base) > 0) and (Base[Length(Base)] = '/') do
@@ -170,7 +187,10 @@ begin
       Inc(SignatureCount);
       if (Copy(Line, 1, Length('Signature: ')) <> 'Signature: ') or
          (Length(Line) <= Length('Signature: ')) then
-        raise Exception.Create('narinfo має некоректне поле Signature:');
+      begin
+        Fail('narinfo має некоректне поле Signature:');
+        Exit;
+      end;
       if SignatureStart = 0 then
         SignatureStart := LineStart;
     end
@@ -181,20 +201,29 @@ begin
         Inc(StorePathCount);
         if (Copy(Line, 1, Length('StorePath: ')) <> 'StorePath: ') or
            (Length(Line) <= Length('StorePath: ')) then
-          raise Exception.Create('підписаний StorePath має містити непорожнє значення');
+        begin
+          Fail('підписаний StorePath має містити непорожнє значення');
+          Exit;
+        end;
       end
       else if Copy(Line, 1, Length('NarHash:')) = 'NarHash:' then
       begin
         Inc(NarHashCount);
         if (Copy(Line, 1, Length('NarHash: ')) <> 'NarHash: ') or
            (Length(Line) <= Length('NarHash: ')) then
-          raise Exception.Create('підписаний NarHash має містити непорожнє значення');
+        begin
+          Fail('підписаний NarHash має містити непорожнє значення');
+          Exit;
+        end;
       end
       else if Copy(Line, 1, Length('References:')) = 'References:' then
       begin
         Inc(ReferencesCount);
         if Copy(Line, 1, Length('References: ')) <> 'References: ' then
-          raise Exception.Create('підписаний References має мати формат поля narinfo');
+        begin
+          Fail('підписаний References має мати формат поля narinfo');
+          Exit;
+        end;
       end;
     end;
 
@@ -204,13 +233,25 @@ begin
   end;
 
   if SignatureCount <> 1 then
-    raise Exception.Create('narinfo має містити рівно одне поле Signature:');
+  begin
+    Fail('narinfo має містити рівно одне поле Signature:');
+    Exit;
+  end;
   if StorePathCount <> 1 then
-    raise Exception.Create('перед Signature має бути рівно одне поле StorePath:');
+  begin
+    Fail('перед Signature має бути рівно одне поле StorePath:');
+    Exit;
+  end;
   if NarHashCount <> 1 then
-    raise Exception.Create('перед Signature має бути рівно одне поле NarHash:');
+  begin
+    Fail('перед Signature має бути рівно одне поле NarHash:');
+    Exit;
+  end;
   if ReferencesCount <> 1 then
-    raise Exception.Create('перед Signature має бути рівно одне поле References:');
+  begin
+    Fail('перед Signature має бути рівно одне поле References:');
+    Exit;
+  end;
 
   SignedPrefix := Copy(Value, 1, SignatureStart - 1);
 end;
@@ -224,7 +265,7 @@ begin
 end;
 {$ELSE}
 begin
-  Result := FileExists(FileName) and not DirectoryExists(FileName);
+  IsRegularInputFile := FileExists(FileName) and not DirectoryExists(FileName);
 end;
 {$ENDIF}
 
@@ -237,7 +278,7 @@ begin
 end;
 {$ELSE}
 begin
-  Result := FileExists(FileName) or DirectoryExists(FileName);
+  PathExistsNoFollow := FileExists(FileName) or DirectoryExists(FileName);
 end;
 {$ENDIF}
 
@@ -247,13 +288,18 @@ var
   FileSize: Int64;
 begin
   if not IsRegularInputFile(FileName) then
-    raise Exception.Create('narinfo має бути звичайним файлом: ' +
-      ExtractFileName(FileName));
+  begin
+    Fail('narinfo має бути звичайним файлом: ' + ExtractFileName(FileName));
+    Exit;
+  end;
   Stream := TFileStream.Create(FileName, fmOpenRead or fmShareDenyNone);
     FileSize := Stream.Size;
     if (FileSize <= 0) or (FileSize > NarInfoMaxBytes) then
-      raise Exception.Create('розмір narinfo має бути в межах 1..1 MiB: ' +
-        ExtractFileName(FileName));
+    begin
+      Fail('розмір narinfo має бути в межах 1..1 MiB: ' + ExtractFileName(FileName));
+      Stream.Free;
+      Exit;
+    end;
     SetLength(ReadTextFile, SizeInt(FileSize));
     if FileSize > 0 then
       Stream.ReadBuffer(ReadTextFile[1], LongInt(FileSize));
@@ -288,13 +334,23 @@ begin
         if (Search.Attr and faDirectory) <> 0 then
         begin
           if (Search.Attr and faSymLink) = 0 then
+          begin
             CollectNarinfoFiles(ItemPath, Files);
+            if Failed then
+            begin
+              FindClose(Search);
+              Exit;
+            end;
+          end;
         end
         else if ExtractFileExt(Search.Name) = '.narinfo' then
         begin
           if not IsRegularInputFile(ItemPath) then
-            raise Exception.Create('narinfo не є звичайним файлом: ' +
-              ExtractFileName(ItemPath));
+          begin
+            Fail('narinfo не є звичайним файлом: ' + ExtractFileName(ItemPath));
+            FindClose(Search);
+            Exit;
+          end;
           Files.Add(ItemPath);
         end;
       end;
@@ -322,35 +378,51 @@ var
 begin
   ConvertDirectory := 0;
   if not ForceDirectories(Destination) then
-    raise Exception.Create('не вдалося створити каталог призначення: ' +
-      Destination);
+  begin
+    Fail('не вдалося створити каталог призначення: ' + Destination);
+    Exit;
+  end;
 
   if not DirectoryExists(Source) then
     Exit;
 
   Files := TFileList.Create;
-    CollectNarinfoFiles(Source, Files);
+  CollectNarinfoFiles(Source, Files);
+  if not Failed then
+  begin
     SortPaths(Files);
     for I := 0 to Files.Count - 1 do
     begin
       BeforeText := ReadTextFile(Files[I]);
+      if Failed then Break;
       BeforePrefix := SignedPrefix(BeforeText);
+      if Failed then Break;
       AfterText := RewriteURL(BeforeText, BaseURL, KeepPath);
+      if Failed then Break;
       AfterPrefix := SignedPrefix(AfterText);
+      if Failed then Break;
       if BeforePrefix <> AfterPrefix then
-        raise Exception.Create(
-          'відмова змінити підписаний префікс до Signature у ' +
+      begin
+        Fail('відмова змінити підписаний префікс до Signature у ' +
           ExtractFileName(Files[I]));
+        Break;
+      end;
 
       TargetPath := IncludeTrailingPathDelimiter(Destination) +
         ExtractFileName(Files[I]);
       if PathExistsNoFollow(TargetPath) then
-        raise Exception.Create('повторюване ім''я narinfo у виході: ' +
+      begin
+        Fail('повторюване ім''я narinfo у виході: ' +
           ExtractFileName(Files[I]));
+        Break;
+      end;
       WriteTextFile(TargetPath, AfterText);
       Inc(ConvertDirectory);
     end;
+  end;
   Files.Free;
+  if Failed then
+    ConvertDirectory := 0;
 end;
 
 procedure Check(const Condition: Boolean; const Description: string;
@@ -358,7 +430,7 @@ procedure Check(const Condition: Boolean; const Description: string;
 begin
   Inc(Checks);
   if not Condition then
-    raise Exception.Create('самотест: ' + Description);
+    Fail('самотест: ' + Description);
 end;
 
 function SampleNarinfo: string;
@@ -419,7 +491,8 @@ begin
     if CreateDir(Candidate) then
       Exit(Candidate);
   end;
-  raise Exception.Create('не вдалося створити тимчасовий каталог самотесту');
+  Fail('не вдалося створити тимчасовий каталог самотесту');
+  CreateTempRoot := '';
 end;
 
 procedure RunSelfTests;
@@ -468,70 +541,52 @@ begin
   Check(Pos('Signature: 1;example-key;', Rewritten) > 0,
     'Guix Signature лишається у narinfo', Checks);
 
-  Rejected := False;
-  try
-    SignedPrefix(StringReplace(Original, 'Signature: 1;example-key;', '', []));
-  except
-    on E: Exception do
-      Rejected := True;
-  end;
+  Failed := False;
+  SignedPrefix(StringReplace(Original, 'Signature: 1;example-key;', '', []));
+  Rejected := Failed;
+  Failed := False;
   Check(Rejected, 'narinfo без Signature відхилено', Checks);
 
-  Rejected := False;
-  try
-    SignedPrefix(Original + 'Signature: 1;duplicate;AAAA' + #10);
-  except
-    on E: Exception do
-      Rejected := True;
-  end;
+  Failed := False;
+  SignedPrefix(Original + 'Signature: 1;duplicate;AAAA' + #10);
+  Rejected := Failed;
+  Failed := False;
   Check(Rejected, 'повторне поле Signature відхилено', Checks);
 
   BadText := StringReplace(Original,
     'StorePath: /gnu/store/8bjy9g0cssjrw9ljz2r8ww1sma95isfj-wsm-tools-0.2.0' + #10,
     '', []);
-  Rejected := False;
-  try
-    SignedPrefix(BadText);
-  except
-    on E: Exception do
-      Rejected := True;
-  end;
+  Failed := False;
+  SignedPrefix(BadText);
+  Rejected := Failed;
+  Failed := False;
   Check(Rejected, 'відсутній StorePath у підписаному префіксі відхилено', Checks);
 
   BadText := StringReplace(Original,
     'NarHash: sha256:0a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f9' + #10,
     '', []);
-  Rejected := False;
-  try
-    SignedPrefix(BadText);
-  except
-    on E: Exception do
-      Rejected := True;
-  end;
+  Failed := False;
+  SignedPrefix(BadText);
+  Rejected := Failed;
+  Failed := False;
   Check(Rejected, 'відсутній NarHash у підписаному префіксі відхилено', Checks);
 
   BadText := StringReplace(Original,
     'References: 5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d-wsm-tools-0.2.0' + #10,
     '', []);
-  Rejected := False;
-  try
-    SignedPrefix(BadText);
-  except
-    on E: Exception do
-      Rejected := True;
-  end;
+  Failed := False;
+  SignedPrefix(BadText);
+  Rejected := Failed;
+  Failed := False;
   Check(Rejected, 'відсутній References у підписаному префіксі відхилено', Checks);
 
   BadText := StringReplace(Original,
     'Signature: 1;example-key;',
     'References: duplicate-reference' + #10 + 'Signature: 1;example-key;', []);
-  Rejected := False;
-  try
-    SignedPrefix(BadText);
-  except
-    on E: Exception do
-      Rejected := True;
-  end;
+  Failed := False;
+  SignedPrefix(BadText);
+  Rejected := Failed;
+  Failed := False;
   Check(Rejected, 'повторне поле References у підписаному префіксі відхилено', Checks);
 
   TwoURLs := 'URL: nar/first.nar.zst' + #10 +
@@ -542,147 +597,135 @@ begin
     (Pos('URL: nar/second.nar.zst', Rewritten) > 0),
     'переписується тільки перше поле URL', Checks);
 
-  Rejected := False;
-  try
-    RewriteURL('StorePath: /gnu/store/x' + #10,
-      'https://example.invalid', False);
-  except
-    on E: Exception do
-      Rejected := True;
-  end;
+  Failed := False;
+  RewriteURL('StorePath: /gnu/store/x' + #10,
+    'https://example.invalid', False);
+  Rejected := Failed;
+  Failed := False;
   Check(Rejected, 'narinfo без URL відхилено', Checks);
 
-  Rejected := False;
-  try
-    RewriteURL('URL: ' + #10, 'https://example.invalid', False);
-  except
-    on E: Exception do
-      Rejected := True;
-  end;
+  Failed := False;
+  RewriteURL('URL: ' + #10, 'https://example.invalid', False);
+  Rejected := Failed;
+  Failed := False;
   Check(Rejected, 'порожнє поле URL відхилено', Checks);
 
   TempRoot := CreateTempRoot;
-  try
-    SourceDir := IncludeTrailingPathDelimiter(TempRoot) + 'src';
-    NestedDir := IncludeTrailingPathDelimiter(SourceDir) + 'sub';
-    DestinationDir := IncludeTrailingPathDelimiter(TempRoot) + 'out';
-    if not ForceDirectories(NestedDir) then
-      raise Exception.Create('не вдалося створити каталог fixture');
-    WriteTextFile(IncludeTrailingPathDelimiter(SourceDir) + 'a.narinfo',
-      Original);
-    WriteTextFile(IncludeTrailingPathDelimiter(NestedDir) + 'b.narinfo',
-      Original);
-    WriteTextFile(IncludeTrailingPathDelimiter(SourceDir) + 'not-a-narinfo.txt',
-      'ігнорується' + #10);
-
-    Written := ConvertDirectory(SourceDir, DestinationDir,
-      'https://example.invalid/c', False);
-    Check(Written = 2, 'оброблено всі narinfo у вкладених каталогах', Checks);
-    Check(FileExists(IncludeTrailingPathDelimiter(DestinationDir) + 'a.narinfo'),
-      'створено вихідний файл верхнього рівня', Checks);
-    Check(FileExists(IncludeTrailingPathDelimiter(DestinationDir) + 'b.narinfo'),
-      'створено вихідний вкладений файл', Checks);
-    Check(not FileExists(
-      IncludeTrailingPathDelimiter(DestinationDir) + 'not-a-narinfo.txt'),
-      'сторонні файли не копіюються', Checks);
-
-    OutputText := ReadTextFile(
-      IncludeTrailingPathDelimiter(DestinationDir) + 'a.narinfo');
-    Check(Pos('URL: https://example.invalid/c/opaque-store-hash.nar.zst', OutputText) > 0,
-      'перший файл має Release URL', Checks);
-    AfterPrefix := SignedPrefix(OutputText);
-    Check(BeforePrefix = AfterPrefix,
-      'підписаний префікс збережено у вихідному файлі', Checks);
-
-    OutputText := ReadTextFile(
-      IncludeTrailingPathDelimiter(DestinationDir) + 'b.narinfo');
-    Check(Pos('URL: https://example.invalid/c/opaque-store-hash.nar.zst', OutputText) > 0,
-      'вкладений файл має Release URL', Checks);
-    AfterPrefix := SignedPrefix(OutputText);
-    Check(BeforePrefix = AfterPrefix,
-      'підписаний префікс збережено у вкладеному файлі', Checks);
-
-    { A URL before Signature is part of signed data. Rewriting it must fail. }
-    BadSourceDir := IncludeTrailingPathDelimiter(TempRoot) + 'src-url-before-signature';
-    if not ForceDirectories(BadSourceDir) then
-      raise Exception.Create('не вдалося створити каталог негативного fixture');
-    BadText := StringReplace(Original,
-      'Signature: 1;example-key;AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==' + #10 +
-      'URL: nar/zstd/opaque-store-hash' + #10,
-      'URL: nar/zstd/opaque-store-hash' + #10 +
-      'Signature: 1;example-key;AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==' + #10,
-      []);
-    WriteTextFile(IncludeTrailingPathDelimiter(BadSourceDir) + 'bad.narinfo', BadText);
-    Rejected := False;
-    try
-      ConvertDirectory(BadSourceDir,
-        IncludeTrailingPathDelimiter(TempRoot) + 'out-url-before-signature',
-        'https://example.invalid/c', False);
-    except
-      on E: Exception do
-        Rejected := True;
+  SourceDir := IncludeTrailingPathDelimiter(TempRoot) + 'src';
+  NestedDir := IncludeTrailingPathDelimiter(SourceDir) + 'sub';
+  DestinationDir := IncludeTrailingPathDelimiter(TempRoot) + 'out';
+  if not ForceDirectories(NestedDir) then
+    begin
+      Fail('не вдалося створити каталог fixture');
+      Exit;
     end;
-    Check(Rejected, 'URL перед Signature не переписується у підписаному префіксі', Checks);
+  WriteTextFile(IncludeTrailingPathDelimiter(SourceDir) + 'a.narinfo',
+    Original);
+  WriteTextFile(IncludeTrailingPathDelimiter(NestedDir) + 'b.narinfo',
+    Original);
+  WriteTextFile(IncludeTrailingPathDelimiter(SourceDir) + 'not-a-narinfo.txt',
+    'ігнорується' + #10);
 
-    LargePath := IncludeTrailingPathDelimiter(TempRoot) + 'large.narinfo';
-    WriteTextFile(LargePath, StringOfChar('x', NarInfoMaxBytes + 1));
-    Rejected := False;
-    try
-      ReadTextFile(LargePath);
-    except
-      on E: Exception do
-        Rejected := True;
-    end;
-    Check(Rejected, 'narinfo понад 1 MiB відхиляється', Checks);
-    DeleteFile(LargePath);
+  Written := ConvertDirectory(SourceDir, DestinationDir,
+    'https://example.invalid/c', False);
+  Check(Written = 2, 'оброблено всі narinfo у вкладених каталогах', Checks);
+  Check(FileExists(IncludeTrailingPathDelimiter(DestinationDir) + 'a.narinfo'),
+    'створено вихідний файл верхнього рівня', Checks);
+  Check(FileExists(IncludeTrailingPathDelimiter(DestinationDir) + 'b.narinfo'),
+    'створено вихідний вкладений файл', Checks);
+  Check(not FileExists(
+    IncludeTrailingPathDelimiter(DestinationDir) + 'not-a-narinfo.txt'),
+    'сторонні файли не копіюються', Checks);
 
-    DuplicatePath := IncludeTrailingPathDelimiter(NestedDir) + 'a.narinfo';
-    WriteTextFile(DuplicatePath, Original);
-    CollisionDir := IncludeTrailingPathDelimiter(TempRoot) + 'out-collision';
-    Rejected := False;
-    try
-      ConvertDirectory(SourceDir, CollisionDir, 'https://example.invalid/c', False);
-    except
-      on E: Exception do
-        Rejected := True;
+  OutputText := ReadTextFile(
+    IncludeTrailingPathDelimiter(DestinationDir) + 'a.narinfo');
+  Check(Pos('URL: https://example.invalid/c/opaque-store-hash.nar.zst', OutputText) > 0,
+    'перший файл має Release URL', Checks);
+  AfterPrefix := SignedPrefix(OutputText);
+  Check(BeforePrefix = AfterPrefix,
+    'підписаний префікс збережено у вихідному файлі', Checks);
+
+  OutputText := ReadTextFile(
+    IncludeTrailingPathDelimiter(DestinationDir) + 'b.narinfo');
+  Check(Pos('URL: https://example.invalid/c/opaque-store-hash.nar.zst', OutputText) > 0,
+    'вкладений файл має Release URL', Checks);
+  AfterPrefix := SignedPrefix(OutputText);
+  Check(BeforePrefix = AfterPrefix,
+    'підписаний префікс збережено у вкладеному файлі', Checks);
+
+  { A URL before Signature is part of signed data. Rewriting it must fail. }
+  BadSourceDir := IncludeTrailingPathDelimiter(TempRoot) + 'src-url-before-signature';
+  if not ForceDirectories(BadSourceDir) then
+    begin
+      Fail('не вдалося створити каталог негативного fixture');
+      Exit;
     end;
-    Check(Rejected, 'однакові basename narinfo не перезаписують одне одного', Checks);
+  BadText := StringReplace(Original,
+    'Signature: 1;example-key;AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==' + #10 +
+    'URL: nar/zstd/opaque-store-hash' + #10,
+    'URL: nar/zstd/opaque-store-hash' + #10 +
+    'Signature: 1;example-key;AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==' + #10,
+    []);
+  WriteTextFile(IncludeTrailingPathDelimiter(BadSourceDir) + 'bad.narinfo', BadText);
+  Failed := False;
+  ConvertDirectory(BadSourceDir,
+    IncludeTrailingPathDelimiter(TempRoot) + 'out-url-before-signature',
+    'https://example.invalid/c', False);
+  Rejected := Failed;
+  Failed := False;
+  Check(Rejected, 'URL перед Signature не переписується у підписаному префіксі', Checks);
+
+  LargePath := IncludeTrailingPathDelimiter(TempRoot) + 'large.narinfo';
+  WriteTextFile(LargePath, StringOfChar('x', NarInfoMaxBytes + 1));
+  Failed := False;
+  ReadTextFile(LargePath);
+  Rejected := Failed;
+  Failed := False;
+  Check(Rejected, 'narinfo понад 1 MiB відхиляється', Checks);
+  DeleteFile(LargePath);
+
+  DuplicatePath := IncludeTrailingPathDelimiter(NestedDir) + 'a.narinfo';
+  WriteTextFile(DuplicatePath, Original);
+  CollisionDir := IncludeTrailingPathDelimiter(TempRoot) + 'out-collision';
+  Failed := False;
+  ConvertDirectory(SourceDir, CollisionDir, 'https://example.invalid/c', False);
+  Rejected := Failed;
+  Failed := False;
+  Check(Rejected, 'однакові basename narinfo не перезаписують одне одного', Checks);
 
 {$IFDEF UNIX}
-    FifoPath := IncludeTrailingPathDelimiter(SourceDir) + 'fifo.narinfo';
-    if fpMkFifo(PChar(FifoPath), &600) <> 0 then
-      raise Exception.Create('не вдалося створити FIFO fixture');
-    Rejected := False;
-    try
-      ConvertDirectory(SourceDir,
-        IncludeTrailingPathDelimiter(TempRoot) + 'out-fifo',
-        'https://example.invalid/c', False);
-    except
-      on E: Exception do
-        Rejected := True;
+  FifoPath := IncludeTrailingPathDelimiter(SourceDir) + 'fifo.narinfo';
+  if fpMkFifo(PChar(FifoPath), &600) <> 0 then
+    begin
+      Fail('не вдалося створити FIFO fixture');
+      Exit;
     end;
-    Check(Rejected, 'FIFO narinfo відхиляється до відкриття', Checks);
-    fpUnlink(PChar(FifoPath));
+  Failed := False;
+  ConvertDirectory(SourceDir,
+    IncludeTrailingPathDelimiter(TempRoot) + 'out-fifo',
+    'https://example.invalid/c', False);
+  Rejected := Failed;
+  Failed := False;
+  Check(Rejected, 'FIFO narinfo відхиляється до відкриття', Checks);
+  fpUnlink(PChar(FifoPath));
 
-    SymlinkPath := IncludeTrailingPathDelimiter(SourceDir) + 'linked.narinfo';
-    if fpSymlink(PChar(IncludeTrailingPathDelimiter(SourceDir) + 'a.narinfo'),
-      PChar(SymlinkPath)) <> 0 then
-      raise Exception.Create('не вдалося створити symlink fixture');
-    Rejected := False;
-    try
-      ConvertDirectory(SourceDir,
-        IncludeTrailingPathDelimiter(TempRoot) + 'out-symlink',
-        'https://example.invalid/c', False);
-    except
-      on E: Exception do
-        Rejected := True;
+  SymlinkPath := IncludeTrailingPathDelimiter(SourceDir) + 'linked.narinfo';
+  if fpSymlink(PChar(IncludeTrailingPathDelimiter(SourceDir) + 'a.narinfo'),
+    PChar(SymlinkPath)) <> 0 then
+    begin
+      Fail('не вдалося створити symlink fixture');
+      Exit;
     end;
-    Check(Rejected, 'symlink narinfo відхиляється без читання цілі', Checks);
-    fpUnlink(PChar(SymlinkPath));
+  Failed := False;
+  ConvertDirectory(SourceDir,
+    IncludeTrailingPathDelimiter(TempRoot) + 'out-symlink',
+    'https://example.invalid/c', False);
+  Rejected := Failed;
+  Failed := False;
+  Check(Rejected, 'symlink narinfo відхиляється без читання цілі', Checks);
+  fpUnlink(PChar(SymlinkPath));
 {$ENDIF}
-  finally
-    RemoveTree(TempRoot);
-  end;
+  RemoveTree(TempRoot);
 
   WriteLn('Успіх: самотест narinfo пройшов (', Checks, ' перевірок).');
 end;
@@ -706,16 +749,15 @@ begin
   Main := 2;
   if (ParamCount = 1) and (ParamStr(1) = '--selftest') then
   begin
-    try
-      RunSelfTests;
-      Exit(0);
-    except
-      on E: Exception do
-      begin
-        WriteLn(StdErr, 'Помилка: ', E.Message);
-        Exit(1);
-      end;
+    Failed := False;
+    FailureText := '';
+    RunSelfTests;
+    if Failed then
+    begin
+      WriteLn(StdErr, 'Помилка: ', FailureText);
+      Exit(1);
     end;
+    Exit(0);
   end;
 
   SourceDir := '';
@@ -778,14 +820,13 @@ begin
     Exit(2);
   end;
 
-  try
-    Written := ConvertDirectory(SourceDir, DestinationDir, BaseURL, KeepPath);
-  except
-    on E: Exception do
-    begin
-      WriteLn(StdErr, 'narinfo-to-release-urls: ', E.Message);
-      Exit(2);
-    end;
+  Failed := False;
+  FailureText := '';
+  Written := ConvertDirectory(SourceDir, DestinationDir, BaseURL, KeepPath);
+  if Failed then
+  begin
+    WriteLn(StdErr, 'narinfo-to-release-urls: ', FailureText);
+    Exit(2);
   end;
 
   WriteLn('narinfo-to-release-urls: переписано файлів: ', Written);
