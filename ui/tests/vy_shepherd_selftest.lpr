@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Самотест vy_shepherd: збалансованість і розбір S-виразів.
+{ Самотест спільного парсера S-виразів, який використовує vy_shepherd і vy_sysinfo.
 
   Модуль не мав перевірок. Покрито дужковий баланс і розбір
   S-виразів на хибних входах: незакриті, зайві, вкладені,
@@ -13,7 +13,7 @@ program vy_shepherd_selftest;
 
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF}
-  SysUtils, vy_shepherd;
+  SysUtils, vy_sexpr;
 
 var
   Failures: LongInt = 0;
