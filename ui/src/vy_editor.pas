@@ -9,6 +9,10 @@
 
   Підсвічування - малий незалежний лексер Pascal. Код FPC pscanner не копіюється:
   його інтерфейс тягне SysUtils/Classes/Types і не підходить для ядрового графа.
+
+  Панель виводу (збирання, запуск, діагностики) живе в vy_editor_output, вікно
+  діаграми Вірта - в vy_editor_diagram. Публічні EditorBuild*/EditorRun*
+  лишилися тут тонкими обгортками, тож виклики з інших юнітів не змінилися.
 }
 unit vy_editor;
 
@@ -17,7 +21,7 @@ unit vy_editor;
 interface
 
 uses
-  vy_wm_types, vy_editor_lex,
+  vy_wm_types, vy_editor_lex, vy_editor_output,
   vy_region, vy_events, vy_cells, vy_editbuf, vy_layout, vy_fpc_diag, vy_wm_menu, vy_wm_windows, vy_wm_core;
 
 const
@@ -42,9 +46,11 @@ const
   EditorCmdSyntax = CmdAppBase + 23;     { "Кісточка -> Перевірити синтаксис" }
   { Більший файл під час набору не перевіряємо: розбір іде після кожної зміни. }
   EditorLiveCheckMax = 256 * 1024;
-  EditorDiagMax = 64;
+  { Межі панелі виводу оголошені в vy_editor_output; тут - те саме ім'я,
+    щоб публічний інтерфейс редактора не змінився. }
+  EditorDiagMax = vy_editor_output.EditorDiagMax;
   EditorDiagPaneRows = 8;
-  EditorDiagVisible = 5;
+  EditorDiagVisible = vy_editor_output.EditorDiagVisible;
 
 type
   PEditBuf = ^TEditBuf;
@@ -117,14 +123,16 @@ procedure EditorNavigateTo(const Path: string; Line, Column: LongInt;
 implementation
 
 uses
-  vy_text, vy_app, vy_wirth, vy_tail;
+  vy_text, vy_app, vy_tail, vy_editor_diagram;
 
 type
+  { Стан панелі виводу - збирання, запуск, діагностики, рядок стану - живе в
+    vy_editor_output.EditorOutput; вікно діаграми Вірта - в
+    vy_editor_diagram. Тут лишається те, що належить самому редакторові. }
   TEditorSession = record
     Buffer: TEditBuf;
     Grid: TCellGrid;
     Path: string;
-    Status: string;
     Clipboard: string;
     FindText: string;
     TopLine, LeftColumn: LongInt;
@@ -132,20 +140,8 @@ type
     IORequested: Boolean;
     IOKind: TEditorIOKind;
     IOPath: string;
-    Diagnostics: array[0..EditorDiagMax - 1] of TFpcDiagnostic;
-    DiagnosticCount, SelectedDiagnostic: LongInt;
-    BuildBusy, BuildAfterSave, BuildRequested, BuildCancelRequested: Boolean;
-    BuildPath: string;
-    BuildKistochka: Boolean;        { збирати Кісточкою, а не FPC }
-    RunAfterBuild, RunRequested, RunBusy, RunStopRequested, ShowOutput: Boolean;
-    RunPath: string;
-    Output: TTail;          { вивід запущеної програми; тип з vy_tail }
     PendingGotoPath: string;
     PendingGotoLine, PendingGotoColumn: LongInt;
-    { Вікно діаграми Вірта: власна сітка, бо панель діагностики
-      типізована під TFpcDiagnostic і діаграму туди не покладеш. }
-    DiagramGrid: TCellGrid;
-    DiagramShown: Boolean;
     { Останній перевірений текст і відповідь на нього; LiveLine = 0 без зауважень. }
     LiveSource, LiveMessage: string;
     LiveLine, LiveColumn: LongInt;
@@ -157,29 +153,9 @@ var
   NewPath: TEditorNewPath = nil;
   SyntaxCheck: TEditorSyntaxCheck = nil;
 
-function Num(N: LongInt): string;
-begin
-  Str(N, Num);
-end;
-
 const
   PageUpAt = 15;   { відступ кнопок від правого краю, у клітинках }
   PageDnAt = 8;
-
-function OutputHeader: string;
-var
-  First, Last, Old: LongInt;
-begin
-  Old := Session.Output.Total - Session.Output.Count;   { що вже не вмістилося }
-  First := TailFirst(Session.Output, EditorDiagVisible);
-  Last := First + EditorDiagVisible;
-  if Last > Session.Output.Count then
-    Last := Session.Output.Count;
-  if Session.Output.Count <= EditorDiagVisible then
-    OutputHeader := 'Вивід програми, рядків: ' + Num(Session.Output.Total)
-  else
-    OutputHeader := 'Вивід: ' + Num(Old + First + 1) + '-' + Num(Old + Last) + ' з ' + Num(Session.Output.Total);
-end;
 
 
 function PathBase(const S: string): string;
@@ -292,7 +268,7 @@ begin
     WmMenuSync(Wm, Damage);
   end
   else
-    Session.Status := 'Немає місця для нового вікна';
+    EditorOutput.Status := 'Немає місця для нового вікна';
 end;
 
 function EditorSourceRows: LongInt;
@@ -329,7 +305,7 @@ begin
   EditorCloseAllowedFor := True;
   if (Idx >= 0) and (Idx = WindowIndex(Wm)) and EditModified(Session.Buffer) then
   begin
-    Session.Status := 'Незбережені зміни - збережіть файл перед закриттям';
+    EditorOutput.Status := 'Незбережені зміни - збережіть файл перед закриттям';
     EditorRefresh(Wm, Damage);
     EditorCloseAllowedFor := False;
   end;
@@ -559,7 +535,7 @@ begin
   CanUndo := Session.Buffer.OpCount > 0;
   CanRedo := Session.Buffer.RedoCount > 0;
   CanSave := EditModified(Session.Buffer);
-  Busy := Session.BuildBusy;
+  Busy := EditorOutput.BuildBusy;
   AppEnable(AppEditor, 'editor.undo', CanUndo, 'нічого скасовувати');
   AppEnable(AppEditor, 'editor.redo', CanRedo, 'нічого повторювати');
   AppEnable(AppEditor, 'editor.save', CanSave, 'немає незбережених змін');
@@ -639,19 +615,19 @@ var
   Message: string;
 begin
   if SyntaxCheck = nil then
-    Session.Status := 'Кісточка не під''єднана'
+    EditorOutput.Status := 'Кісточка не під''єднана'
   else if not SyntaxApplies then
-    Session.Status := 'Кісточка перевіряє лише Pascal'
+    EditorOutput.Status := 'Кісточка перевіряє лише Pascal'
   else if Length(EditGetText(Session.Buffer)) > EditorLiveCheckMax then
-    Session.Status := 'Кісточка: файл завеликий'
+    EditorOutput.Status := 'Кісточка: файл завеликий'
   else if EditorSyntaxProblem(Line, Column, Message) then
   begin
-    Session.Status := 'Кісточка: ' + Message;
+    EditorOutput.Status := 'Кісточка: ' + Message;
     EditMoveTo(Session.Buffer, EditPos(Line - 1, Column - 1), False);
     EditorEnsureVisible;
   end
   else
-    Session.Status := 'Кісточка: синтаксис прийнято';
+    EditorOutput.Status := 'Кісточка: синтаксис прийнято';
   EditorRefresh(Wm, Damage);
 end;
 
@@ -699,24 +675,24 @@ begin
   { Стисла панель діагностик FPC; вибір повідомлення веде до рядка й стовпця. }
   PaneTop := SourceRows + 1;
   GridText(Session.Grid, 0, PaneTop, '────────────────────────────────', AttrDim);
-  if Session.ShowOutput then
+  if EditorOutput.ShowOutput then
     GridText(Session.Grid, 0, PaneTop + 1,
       FitTextCells(OutputHeader, Session.Grid.Cols), AttrBold)
-  else if (Session.DiagnosticCount = 0) and (Session.LiveLine > 0) then
+  else if (EditorOutput.DiagnosticCount = 0) and (Session.LiveLine > 0) then
     GridText(Session.Grid, 0, PaneTop + 1,
       FitTextCells('Кісточка, рядок ' + Num(Session.LiveLine) + ': ' + Session.LiveMessage,
         Session.Grid.Cols), AttrBold)
   else
     GridText(Session.Grid, 0, PaneTop + 1,
-      FitTextCells('Збирання, діагностик: ' + Num(Session.DiagnosticCount),
+      FitTextCells('Збирання, діагностик: ' + Num(EditorOutput.DiagnosticCount),
         Session.Grid.Cols), AttrBold);
-  if Session.ShowOutput then
+  if EditorOutput.ShowOutput then
   begin
-    First := TailFirst(Session.Output, EditorDiagVisible);
+    First := TailFirst(EditorOutput.Output, EditorDiagVisible);
     for I := 0 to EditorDiagVisible - 1 do
       GridText(Session.Grid, 0, PaneTop + 2 + I,
-        FitTextCells(TailLine(Session.Output, First + I), Session.Grid.Cols), 0);
-    if Session.Output.Count > EditorDiagVisible then
+        FitTextCells(TailLine(EditorOutput.Output, First + I), Session.Grid.Cols), 0);
+    if EditorOutput.Output.Count > EditorDiagVisible then
     begin
       GridText(Session.Grid, Session.Grid.Cols - PageUpAt, PaneTop + 1, '[вище]', AttrInverse);
       GridText(Session.Grid, Session.Grid.Cols - PageDnAt, PaneTop + 1, '[нижче]', AttrInverse);
@@ -724,25 +700,25 @@ begin
     VisibleCount := 0;
   end
   else
-  VisibleCount := Session.DiagnosticCount;
+  VisibleCount := EditorOutput.DiagnosticCount;
   if VisibleCount > EditorDiagVisible then VisibleCount := EditorDiagVisible;
   for I := 0 to EditorDiagVisible - 1 do
   begin
     Row := PaneTop + 2 + I;
     if I >= VisibleCount then Continue;
-    DiagIndex := Session.DiagnosticCount - VisibleCount + I;
-    case Session.Diagnostics[DiagIndex].Kind of
+    DiagIndex := EditorOutput.DiagnosticCount - VisibleCount + I;
+    case EditorOutput.Diagnostics[DiagIndex].Kind of
       fdkError: LevelText := 'ПОМИЛКА';
       fdkFatal: LevelText := 'FATAL';
       fdkWarning: LevelText := 'УВАГА';
       fdkNote: LevelText := 'НОТАТКА';
       fdkHint: LevelText := 'ПІДКАЗКА';
     end;
-    DiagText := LevelText + ' ' + Num(Session.Diagnostics[DiagIndex].Line) + ':' +
-      Num(Session.Diagnostics[DiagIndex].Column) + ' ' + Session.Diagnostics[DiagIndex].MessageText;
-    if DiagIndex = Session.SelectedDiagnostic then
+    DiagText := LevelText + ' ' + Num(EditorOutput.Diagnostics[DiagIndex].Line) + ':' +
+      Num(EditorOutput.Diagnostics[DiagIndex].Column) + ' ' + EditorOutput.Diagnostics[DiagIndex].MessageText;
+    if DiagIndex = EditorOutput.SelectedDiagnostic then
       GridText(Session.Grid, 0, Row, FitTextCells(DiagText, Session.Grid.Cols), AttrInverse)
-    else if Session.Diagnostics[DiagIndex].Kind in [fdkError, fdkFatal] then
+    else if EditorOutput.Diagnostics[DiagIndex].Kind in [fdkError, fdkFatal] then
       GridText(Session.Grid, 0, Row, FitTextCells(DiagText, Session.Grid.Cols), AttrBold)
     else
       GridText(Session.Grid, 0, Row, FitTextCells(DiagText, Session.Grid.Cols), AttrDim);
@@ -756,8 +732,8 @@ begin
     Num(EditColumn(Session.Buffer, Session.Buffer.Cursor) + 1);
   if EditModified(Session.Buffer) then
     Info := Info + '  *';
-  if Session.Status <> '' then
-    Info := Session.Status + '  |  ' + Info;
+  if EditorOutput.Status <> '' then
+    Info := EditorOutput.Status + '  |  ' + Info;
   GridText(Session.Grid, 0, Session.Grid.Rows - 1, FitTextCells(Info, Session.Grid.Cols), 0);
   { Курсор - інверсна клітинка; якщо стоїть у кінці рядка, показуємо порожню клітинку. }
   CursorLine := Session.Buffer.Cursor.Line;
@@ -803,150 +779,97 @@ begin
     IOHandler(Wm, Damage);
 end;
 
+{ Публічний API лишається тут: його кличуть vy_editor_host і селфтести.
+  Роботу робить vy_editor_output; обгортки лише пересилають виклик.
+  Ті самі імена, що й у vy_editor_output, тому виклик - з іменем юніта. }
 function EditorTakeBuildRequest(var Path: string): Boolean;
 begin
-  EditorTakeBuildRequest := Session.BuildRequested;
-  Path := Session.BuildPath;
-  Session.BuildRequested := False;
-  if EditorTakeBuildRequest then Session.BuildPath := '';
+  EditorTakeBuildRequest := vy_editor_output.EditorTakeBuildRequest(Path);
 end;
 
 function EditorBuildUsesKistochka: Boolean;
 begin
-  EditorBuildUsesKistochka := Session.BuildKistochka;
+  EditorBuildUsesKistochka := vy_editor_output.EditorBuildUsesKistochka;
 end;
 
 function EditorTakeBuildCancel: Boolean;
 begin
-  EditorTakeBuildCancel := Session.BuildCancelRequested;
-  Session.BuildCancelRequested := False;
-  { Скасувати можна ще до старту процесу: наприклад, поки F9 чекає автозбереження. }
-  if EditorTakeBuildCancel and not Session.BuildBusy then
-  begin
-    Session.BuildRequested := False;
-    Session.BuildAfterSave := False;
-    Session.BuildPath := '';
-  end;
+  EditorTakeBuildCancel := vy_editor_output.EditorTakeBuildCancel;
 end;
 
 procedure EditorBuildStarted(var Wm: TWm; var Damage: TRegion);
 begin
-  Session.BuildBusy := True;
-  Session.ShowOutput := False;
-  Session.DiagnosticCount := 0;
-  Session.SelectedDiagnostic := -1;
-  if Session.BuildKistochka then
-    Session.Status := 'Кісточка: збирання виконується'
-  else
-    Session.Status := 'FPC: збирання виконується';
-  EditorRefresh(Wm, Damage);
+  vy_editor_output.EditorBuildStarted(Wm, Damage);
 end;
 
 procedure EditorBuildOutputLine(const Line: string; var Wm: TWm; var Damage: TRegion);
-var
-  D: TFpcDiagnostic;
-  I: LongInt;
 begin
-  if not FpcDiagnosticParseLine(Line, D) then Exit;
-  if Session.DiagnosticCount = EditorDiagMax then
-  begin
-    for I := 1 to EditorDiagMax - 1 do
-      Session.Diagnostics[I - 1] := Session.Diagnostics[I];
-    Dec(Session.DiagnosticCount);
-    if Session.SelectedDiagnostic >= 0 then Dec(Session.SelectedDiagnostic);
-  end;
-  Session.Diagnostics[Session.DiagnosticCount] := D;
-  Inc(Session.DiagnosticCount);
-  EditorRefresh(Wm, Damage);
+  vy_editor_output.EditorBuildOutputLine(Line, Wm, Damage);
 end;
 
-procedure EditorBuildFinished(ExitCode: LongInt; Cancelled: Boolean;
-  var Wm: TWm; var Damage: TRegion);
+procedure EditorBuildFinished(ExitCode: LongInt; Cancelled: Boolean; var Wm: TWm; var Damage: TRegion);
 begin
-  Session.BuildBusy := False;
-  if Cancelled then Session.Status := 'Збирання скасовано'
-  else if ExitCode = 0 then Session.Status := 'Збирання завершено: успіх'
-  else Session.Status := 'Збирання завершено з кодом ' + Num(ExitCode);
-  if Session.RunAfterBuild and (ExitCode = 0) and not Cancelled then
-  begin
-    Session.RunPath := Session.Path;
-    Session.RunRequested := True;
-    Session.Status := 'Запускаю...';
-  end;
-  Session.RunAfterBuild := False;
-  EditorRefresh(Wm, Damage);
+  vy_editor_output.EditorBuildFinished(ExitCode, Cancelled, Wm, Damage, Session.Path);
 end;
 
 function EditorTakeRunRequest(var SourcePath: string): Boolean;
 begin
-  EditorTakeRunRequest := Session.RunRequested;
-  SourcePath := Session.RunPath;
-  Session.RunRequested := False;
+  EditorTakeRunRequest := vy_editor_output.EditorTakeRunRequest(SourcePath);
 end;
 
 function EditorTakeRunStop: Boolean;
 begin
-  EditorTakeRunStop := Session.RunStopRequested;
-  Session.RunStopRequested := False;
+  EditorTakeRunStop := vy_editor_output.EditorTakeRunStop;
 end;
 
 procedure EditorRunStarted(var Wm: TWm; var Damage: TRegion);
 begin
-  Session.RunBusy := True;
-  Session.ShowOutput := True;
-  TailClear(Session.Output);
-  Session.Status := 'Програма працює';
-  EditorRefresh(Wm, Damage);
+  vy_editor_output.EditorRunStarted(Wm, Damage);
 end;
 
 procedure EditorRunOutputLine(const Line: string; var Wm: TWm; var Damage: TRegion);
 begin
-  TailAdd(Session.Output, Line);
-  EditorRefresh(Wm, Damage);
+  vy_editor_output.EditorRunOutputLine(Line, Wm, Damage);
 end;
 
-procedure EditorRunFinished(ExitCode: LongInt; Stopped: Boolean;
-  var Wm: TWm; var Damage: TRegion);
+procedure EditorRunFinished(ExitCode: LongInt; Stopped: Boolean; var Wm: TWm; var Damage: TRegion);
 begin
-  Session.RunBusy := False;
-  if Stopped then Session.Status := 'Програму зупинено'
-  else Session.Status := 'Програма завершилася з кодом ' + Num(ExitCode);
-  EditorRefresh(Wm, Damage);
+  vy_editor_output.EditorRunFinished(ExitCode, Stopped, Wm, Damage);
 end;
 
 function EditorRunIsBusy: Boolean;
 begin
-  EditorRunIsBusy := Session.RunBusy;
+  EditorRunIsBusy := vy_editor_output.EditorRunIsBusy;
 end;
 
 function EditorRunOutputCount: LongInt;
 begin
-  EditorRunOutputCount := Session.Output.Total;
+  EditorRunOutputCount := vy_editor_output.EditorRunOutputCount;
 end;
 
 function EditorRunOutputText(Index: LongInt): string;
 begin
-  EditorRunOutputText := TailLine(Session.Output, Index);
+  EditorRunOutputText := vy_editor_output.EditorRunOutputText(Index);
 end;
 
 function EditorRunOutputShown: string;
 begin
-  EditorRunOutputShown := TailLine(Session.Output, TailFirst(Session.Output, EditorDiagVisible));
+  EditorRunOutputShown := vy_editor_output.EditorRunOutputShown;
 end;
 
 function EditorStatusText: string;
 begin
-  EditorStatusText := Session.Status;
+  EditorStatusText := vy_editor_output.EditorStatusText;
 end;
 
 function EditorBuildIsBusy: Boolean;
 begin
-  EditorBuildIsBusy := Session.BuildBusy;
+  EditorBuildIsBusy := vy_editor_output.EditorBuildIsBusy;
 end;
 
 function EditorDiagnosticCount: LongInt;
 begin
-  EditorDiagnosticCount := Session.DiagnosticCount;
+  EditorDiagnosticCount := vy_editor_output.EditorDiagnosticCount;
 end;
 
 procedure EditorNavigateTo(const Path: string; Line, Column: LongInt;
@@ -961,7 +884,7 @@ begin
   begin
     if EditModified(Session.Buffer) then
     begin
-      Session.Status := 'Спершу збережіть змінений файл';
+      EditorOutput.Status := 'Спершу збережіть змінений файл';
       EditorRefresh(Wm, Damage);
       Exit;
     end;
@@ -981,7 +904,7 @@ begin
   Session.PendingGotoColumn := Column;
   EditorApplyPendingGoto;
   EditorEnsureVisible;
-  Session.Status := '';
+  EditorOutput.Status := '';
   EditorRefresh(Wm, Damage);
 end;
 
@@ -1003,7 +926,7 @@ procedure EditorCompleteIO(var Wm: TWm; Kind: TEditorIOKind; const Path, ErrorTe
   var Damage: TRegion);
 begin
   if ErrorText <> '' then
-    Session.Status := ErrorText
+    EditorOutput.Status := ErrorText
   else
   begin
     if Kind = eioOpen then
@@ -1011,11 +934,11 @@ begin
       Session.Path := Path;
       Session.TopLine := 0;
       Session.LeftColumn := 0;
-      Session.Status := 'Файл відкрито';
+      EditorOutput.Status := 'Файл відкрито';
       EditorApplyPendingGoto;
     end
     else if Kind = eioSave then
-      Session.Status := 'Збережено';
+      EditorOutput.Status := 'Збережено';
   end;
   if (Kind = eioOpen) and (ErrorText <> '') then
   begin
@@ -1023,13 +946,13 @@ begin
     Session.PendingGotoLine := 0;
     Session.PendingGotoColumn := 0;
   end;
-  if (Kind = eioSave) and Session.BuildAfterSave then
+  if (Kind = eioSave) and EditorOutput.BuildAfterSave then
   begin
-    Session.BuildAfterSave := False;
+    EditorOutput.BuildAfterSave := False;
     if ErrorText = '' then
     begin
-      Session.BuildPath := Path;
-      Session.BuildRequested := True;
+      EditorOutput.BuildPath := Path;
+      EditorOutput.BuildRequested := True;
     end;
   end;
   EditorRefresh(Wm, Damage);
@@ -1057,7 +980,7 @@ begin
   end;
   if EditModified(Session.Buffer) then
   begin
-    Session.Status := 'Спершу збережіть змінений файл';
+    EditorOutput.Status := 'Спершу збережіть змінений файл';
     EditorRefresh(Wm, Damage);
     Exit(False);
   end;
@@ -1068,7 +991,7 @@ begin
   end;
   EnsureWindow(Wm, Damage);
   QueueIO(eioOpen, Path);
-  Session.Status := 'Відкриваю файл...';
+  EditorOutput.Status := 'Відкриваю файл...';
   EditorRefresh(Wm, Damage);
   EditorRequestOpen := True;
 end;
@@ -1079,7 +1002,7 @@ begin
     Session.Path := NewPath();
   if Session.Path = '' then
   begin
-    Session.Status := 'Файл ще не має шляху: відкрийте його з Командера';
+    EditorOutput.Status := 'Файл ще не має шляху: відкрийте його з Командера';
     Exit;
   end;
   QueueIO(eioSave, Session.Path);
@@ -1089,98 +1012,12 @@ procedure EditorOpenMemory(var Wm: TWm; const Name, Content: string; var Damage:
 begin
   EditSetText(Session.Buffer, Content);
   Session.Path := Name;
-  Session.Status := '';
+  EditorOutput.Status := '';
   Session.TopLine := 0;
   Session.LeftColumn := 0;
   Session.Ready := True;
   EnsureWindow(Wm, Damage);
   EditorRefresh(Wm, Damage);
-end;
-
-{ Слово під курсором: літери, цифри й підкреслення. }
-function EditorWordAtCursor: string;
-var
-  LineText, Word: string;
-  LineNo, Col, I, First, Last, Count: LongInt;
-begin
-  EditorWordAtCursor := '';
-  Count := EditLineCount(Session.Buffer);
-  LineNo := Session.Buffer.Cursor.Line;
-  if (Count < 1) or (LineNo < 1) or (LineNo > Count) then
-    Exit;
-  LineText := EditLineText(Session.Buffer, LineNo);
-  if LineText = '' then
-    Exit;
-  Col := Session.Buffer.Cursor.Col;
-  if Col < 1 then
-    Col := 1;
-  if Col > Length(LineText) then
-    Col := Length(LineText);
-  First := Col;
-  while (First > 1) and (LineText[First - 1] > ' ') do
-    Dec(First);
-  Last := Col;
-  while (Last < Length(LineText)) and (LineText[Last + 1] > ' ') do
-    Inc(Last);
-  Word := '';
-  for I := First to Last do
-    if (LineText[I] >= 'A') or (LineText[I] = '_') or (LineText[I] >= 'a') then
-      Word := Word + LineText[I];
-  EditorWordAtCursor := Word;
-end;
-
-{ Показує діаграму Вірта для слова під курсором в окремому вікні.
-  Панель діагностики не годиться: вона типізована під TFpcDiagnostic. }
-procedure EditorShowDiagram(var Wm: TWm; var Damage: TRegion);
-var
-  Word, Rule, Diagram: string;
-  Table: TWirthTable;
-  Lines: array[0..2] of string;
-  I, Row, Limit: LongInt;
-begin
-  Word := EditorWordAtCursor;
-  if Word = '' then
-  begin
-    Session.Status := 'Поставте курсор на слово мови';
-    Exit;
-  end;
-  Rule := WirthRuleForKeyword(Word);
-  if Rule = '' then
-  begin
-    Session.Status := '"' + Word + '" не має діаграми';
-    Exit;
-  end;
-  WirthInit(Table);
-  Diagram := WirthFind(Table, Rule);
-  if Diagram = '' then
-  begin
-    Session.Status := 'Діаграми для "' + Rule + '" немає';
-    Exit;
-  end;
-  Lines[0] := Word + ' -> ' + Rule;
-  Lines[1] := WirthRuleText(Rule, '');
-  Lines[2] := Diagram;
-  if not Session.DiagramShown then
-  begin
-    GridInit(Session.DiagramGrid, 78, 12);
-    Session.DiagramShown := True;
-    WmAddSurface(Wm, 6, 6, @Session.DiagramGrid, 'Діаграма Вірта', AppEditor);
-  end;
-  GridClear(Session.DiagramGrid);
-  Limit := Session.DiagramGrid.Rows;
-  if Limit > 3 then
-    Limit := 3;
-  for I := 0 to Limit - 1 do
-  begin
-    Row := I;
-    if Lines[I] = '' then
-      Continue;
-    if I = 0 then
-      GridText(Session.DiagramGrid, 0, Row, FitTextCells(Lines[I], Session.DiagramGrid.Cols), AttrBold)
-    else
-      GridText(Session.DiagramGrid, 0, Row, FitTextCells(Lines[I], Session.DiagramGrid.Cols), AttrDim);
-  end;
-  Session.Status := 'Діаграма: ' + Rule;
 end;
 
 procedure EditorCommand(var Wm: TWm; Cmd: LongInt; var Damage: TRegion);
@@ -1193,75 +1030,75 @@ begin
   case Normal of
     EditorCmdNew:
       if EditModified(Session.Buffer) then
-        Session.Status := 'Спершу збережіть змінений файл'
+        EditorOutput.Status := 'Спершу збережіть змінений файл'
       else
       begin
         EditInit(Session.Buffer);
         Session.Path := '';
-        Session.Status := 'Новий файл';
+        EditorOutput.Status := 'Новий файл';
         Session.TopLine := 0;
         Session.LeftColumn := 0;
         Session.Ready := True;
       end;
     EditorCmdOpen:
-      Session.Status := 'Відкрийте Pascal-файл у Командері';
+      EditorOutput.Status := 'Відкрийте Pascal-файл у Командері';
     EditorCmdSyntax:
       EditorGotoSyntaxProblem(Wm, Damage);
     EditorCmdDiagram:
-      EditorShowDiagram(Wm, Damage);
+      EditorShowDiagram(Wm, Damage, EditorOutput.Status);
     EditorCmdSave: EditorRequestSave;
     EditorCmdBuild, EditorCmdRun, EditorCmdBuildK, EditorCmdRunK:
-      if Session.BuildBusy or Session.BuildAfterSave or Session.BuildRequested then
-        Session.Status := 'Збирання вже виконується'
-      else if Session.RunBusy or Session.RunRequested then
-        Session.Status := 'Спершу зупиніть програму'
+      if EditorOutput.BuildBusy or EditorOutput.BuildAfterSave or EditorOutput.BuildRequested then
+        EditorOutput.Status := 'Збирання вже виконується'
+      else if EditorOutput.RunBusy or EditorOutput.RunRequested then
+        EditorOutput.Status := 'Спершу зупиніть програму'
       else if Session.Path = '' then
-        Session.Status := 'Спершу збережіть файл'
+        EditorOutput.Status := 'Спершу збережіть файл'
       else if EditModified(Session.Buffer) then
       begin
-        Session.BuildKistochka := (Cmd = EditorCmdBuildK) or (Cmd = EditorCmdRunK);
-        Session.RunAfterBuild := (Cmd = EditorCmdRun) or (Cmd = EditorCmdRunK);
-        Session.BuildAfterSave := True;
+        EditorOutput.BuildKistochka := (Cmd = EditorCmdBuildK) or (Cmd = EditorCmdRunK);
+        EditorOutput.RunAfterBuild := (Cmd = EditorCmdRun) or (Cmd = EditorCmdRunK);
+        EditorOutput.BuildAfterSave := True;
         QueueIO(eioSave, Session.Path);
-        Session.Status := 'Зберігаю перед збиранням...';
+        EditorOutput.Status := 'Зберігаю перед збиранням...';
       end
       else
       begin
-        Session.BuildKistochka := (Cmd = EditorCmdBuildK) or (Cmd = EditorCmdRunK);
-        Session.RunAfterBuild := (Cmd = EditorCmdRun) or (Cmd = EditorCmdRunK);
-        Session.BuildPath := Session.Path;
-        Session.BuildRequested := True;
-        if Session.BuildKistochka then
-          Session.Status := 'Готую збирання Кісточкою...'
+        EditorOutput.BuildKistochka := (Cmd = EditorCmdBuildK) or (Cmd = EditorCmdRunK);
+        EditorOutput.RunAfterBuild := (Cmd = EditorCmdRun) or (Cmd = EditorCmdRunK);
+        EditorOutput.BuildPath := Session.Path;
+        EditorOutput.BuildRequested := True;
+        if EditorOutput.BuildKistochka then
+          EditorOutput.Status := 'Готую збирання Кісточкою...'
         else
-          Session.Status := 'Готую запуск FPC...';
+          EditorOutput.Status := 'Готую запуск FPC...';
       end;
     EditorCmdCancelBuild:
-      if Session.RunBusy or Session.RunRequested then
+      if EditorOutput.RunBusy or EditorOutput.RunRequested then
       begin
-        Session.RunStopRequested := True;
-        Session.RunRequested := False;
+        EditorOutput.RunStopRequested := True;
+        EditorOutput.RunRequested := False;
       end
-      else if Session.BuildBusy or Session.BuildAfterSave or Session.BuildRequested then
+      else if EditorOutput.BuildBusy or EditorOutput.BuildAfterSave or EditorOutput.BuildRequested then
       begin
-        Session.BuildCancelRequested := True;
-        Session.RunAfterBuild := False;
-        if not Session.BuildBusy then Session.Status := 'Скасування запиту на збирання...';
+        EditorOutput.BuildCancelRequested := True;
+        EditorOutput.RunAfterBuild := False;
+        if not EditorOutput.BuildBusy then EditorOutput.Status := 'Скасування запиту на збирання...';
       end
-      else Session.Status := 'Збирання не виконується';
+      else EditorOutput.Status := 'Збирання не виконується';
     { EditUndo/EditRedo повертають False, коли робити нічого. Результат
       раніше відкидався, і Ctrl+Z на порожній історії давав повну тишу.
       Сусідні команди в цьому ж case статус пишуть - тепер і ці. }
     EditorCmdUndo:
       if EditUndo(Session.Buffer) then
-        Session.Status := 'Скасовано'
+        EditorOutput.Status := 'Скасовано'
       else
-        Session.Status := 'Скасовувати нічого';
+        EditorOutput.Status := 'Скасовувати нічого';
     EditorCmdRedo:
       if EditRedo(Session.Buffer) then
-        Session.Status := 'Повторено'
+        EditorOutput.Status := 'Повторено'
       else
-        Session.Status := 'Повторювати нічого';
+        EditorOutput.Status := 'Повторювати нічого';
     EditorCmdCut:
       begin
         if EditHasSelection(Session.Buffer) then
@@ -1282,9 +1119,9 @@ begin
         if EditHasSelection(Session.Buffer) then
           Session.FindText := EditSelectedText(Session.Buffer);
         if Session.FindText = '' then
-          Session.Status := 'Виділіть текст і натисніть Ctrl+F'
+          EditorOutput.Status := 'Виділіть текст і натисніть Ctrl+F'
         else if not EditFind(Session.Buffer, Session.FindText, False, False) then
-          Session.Status := 'Не знайдено: ' + Session.FindText;
+          EditorOutput.Status := 'Не знайдено: ' + Session.FindText;
       end;
   end;
   EditorEnsureVisible;
@@ -1293,7 +1130,7 @@ end;
 
 procedure ScrollOutput(var Wm: TWm; Delta: LongInt; var Damage: TRegion);
 begin
-  TailScroll(Session.Output, Delta, EditorDiagVisible);
+  TailScroll(EditorOutput.Output, Delta, EditorDiagVisible);
   EditorRefresh(Wm, Damage);
 end;
 
@@ -1306,7 +1143,7 @@ begin
   if not EditorIsActive(Wm) then
     Exit;
   Extend := (Mods and modShift) <> 0;
-  if Session.ShowOutput and ((Mods and modCtrl) <> 0) and ((Key = kPgUp) or (Key = kPgDn)) then
+  if EditorOutput.ShowOutput and ((Mods and modCtrl) <> 0) and ((Key = kPgUp) or (Key = kPgDn)) then
   begin
     if Key = kPgUp then
       ScrollOutput(Wm, EditorDiagVisible, Damage)
@@ -1349,7 +1186,7 @@ begin
       end;
     end;
   EditorHandleKey := True;
-  Session.Status := '';
+  EditorOutput.Status := '';
   EditorEnsureVisible;
   EditorRefresh(Wm, Damage);
 end;
@@ -1386,7 +1223,7 @@ begin
   I := WindowIndex(Wm);
   Row := (Y - (Wm.Win[I].Y + TitleH)) div CellH;
   PaneTop := EditorSourceRows + 1;
-  if Session.ShowOutput then
+  if EditorOutput.ShowOutput then
   begin
     { у панелі виводу клацають лише кнопки гортання }
     Col := (X - (Wm.Win[I].X + 1)) div CellW;
@@ -1400,16 +1237,16 @@ begin
     if Row >= PaneTop then
       Exit;
   end;
-  VisibleCount := Session.DiagnosticCount;
+  VisibleCount := EditorOutput.DiagnosticCount;
   if VisibleCount > EditorDiagVisible then VisibleCount := EditorDiagVisible;
   if (VisibleCount > 0) and (Row >= PaneTop + 2) and
      (Row < PaneTop + 2 + VisibleCount) then
   begin
-    DiagIndex := Session.DiagnosticCount - VisibleCount + Row - (PaneTop + 2);
-    if (DiagIndex >= 0) and (DiagIndex < Session.DiagnosticCount) then
+    DiagIndex := EditorOutput.DiagnosticCount - VisibleCount + Row - (PaneTop + 2);
+    if (DiagIndex >= 0) and (DiagIndex < EditorOutput.DiagnosticCount) then
     begin
-      Session.SelectedDiagnostic := DiagIndex;
-      D := Session.Diagnostics[DiagIndex];
+      EditorOutput.SelectedDiagnostic := DiagIndex;
+      D := EditorOutput.Diagnostics[DiagIndex];
       EditorNavigateTo(D.FileName, D.Line, D.Column, Wm, Damage);
       EditorRefresh(Wm, Damage);
     end;
@@ -1419,7 +1256,7 @@ begin
   begin
     EditMoveTo(Session.Buffer, P, False);
     Session.Selecting := True;
-    Session.Status := '';
+    EditorOutput.Status := '';
     EditorRefresh(Wm, Damage);
   end;
 end;

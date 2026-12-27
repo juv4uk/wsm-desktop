@@ -474,7 +474,8 @@ build/wsm-kernel-path-check: ../tools/pascal/wsm_kernel_path_check.pas
 	mkdir -p build
 	$(FPC) $(FPCFLAGS) -FUbuild -FEbuild -obuild/wsm-kernel-path-check ../tools/pascal/wsm_kernel_path_check.pas
 
-build/editor-selftest: tests/vy_editor_selftest.lpr src/vy_editor.pas src/vy_editor_lex.pas src/vy_editor_host.pas
+build/editor-selftest: tests/vy_editor_selftest.lpr src/vy_editor.pas src/vy_editor_lex.pas src/vy_editor_host.pas \
+	src/vy_editor_diagram.pas src/vy_editor_output.pas
 	mkdir -p build
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/editor-selftest tests/vy_editor_selftest.lpr
 
@@ -486,7 +487,8 @@ build/fpc-diag-selftest: tests/vy_fpc_diag_selftest.lpr src/vy_fpc_diag.pas
 	mkdir -p build
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/fpc-diag-selftest tests/vy_fpc_diag_selftest.lpr
 
-build/editor-build-selftest: tests/vy_editor_build_selftest.lpr src/vy_editor.pas src/vy_editor_lex.pas src/vy_editor_host.pas src/vy_fpc_diag.pas
+build/editor-build-selftest: tests/vy_editor_build_selftest.lpr src/vy_editor.pas src/vy_editor_lex.pas src/vy_editor_host.pas src/vy_fpc_diag.pas \
+	src/vy_editor_diagram.pas src/vy_editor_output.pas
 	mkdir -p build
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/editor-build-selftest tests/vy_editor_build_selftest.lpr
 

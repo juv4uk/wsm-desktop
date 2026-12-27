@@ -57,13 +57,17 @@ vy_disk_view.pasWarningImplicit string type conversion from "TDiskNum" to "Uni
 vy_disk_view.pasWarningImplicit string type conversion with potential data loss from "UnicodeString" to "AnsiString"	3
 vy_easter.pasWarningImplicit string type conversion from "AnsiString" to "UnicodeString"	1
 vy_easter.pasWarningImplicit string type conversion with potential data loss from "UnicodeString" to "AnsiString"	1
-vy_editor.pasWarningImplicit string type conversion from "AnsiString" to "UnicodeString"	13
-vy_editor.pasWarningImplicit string type conversion from "AnsiString(65001)" to "UnicodeString"	1
-vy_editor.pasWarningImplicit string type conversion with potential data loss from "UnicodeString" to "AnsiString"	11
+vy_editor.pasWarningImplicit string type conversion from "AnsiString" to "UnicodeString"	5
+vy_editor.pasWarningImplicit string type conversion with potential data loss from "UnicodeString" to "AnsiString"	4
+vy_editor_diagram.pasWarningImplicit string type conversion from "AnsiString" to "UnicodeString"	2
+vy_editor_diagram.pasWarningImplicit string type conversion from "AnsiString(65001)" to "UnicodeString"	1
+vy_editor_diagram.pasWarningImplicit string type conversion with potential data loss from "UnicodeString" to "AnsiString"	3
 vy_editor_host.pasWarningImplicit string type conversion from "AnsiString" to "UnicodeString"	3
 vy_editor_host.pasWarningImplicit string type conversion from "AnsiString(65001)" to "UnicodeString"	3
 vy_editor_host.pasWarningImplicit string type conversion with potential data loss from "UnicodeString" to "AnsiString"	5
 vy_editor_lex.pasWarningImplicit string type conversion from "AnsiString" to "UnicodeString"	28
+vy_editor_output.pasWarningImplicit string type conversion from "AnsiString" to "UnicodeString"	6
+vy_editor_output.pasWarningImplicit string type conversion with potential data loss from "UnicodeString" to "AnsiString"	4
 vy_events.pasWarningImplicit string type conversion from "AnsiString" to "UnicodeString"	4
 vy_events.pasWarningImplicit string type conversion with potential data loss from "UnicodeString" to "AnsiString"	4
 vy_faily_view.pasWarningCase statement does not handle all possible cases	1
@@ -205,6 +209,6 @@ wsm_install_system.pasWarningImplicit string type conversion with potential da
 wsm_komora_image.pasWarningImplicit string type conversion from "AnsiString" to "UnicodeString"	3
 wsm_komora_image.pasWarningImplicit string type conversion with potential data loss from "UnicodeString" to "AnsiString"	3
 wsm_komora_write.pasNoteCall to subroutine "function fpLstat(path:PAnsiChar;var Info:stat):System.LongInt;" marked as inline is not inlined	1
-wsm_komora_write.pasWarningImplicit string type conversion from "AnsiString" to "UnicodeString"	28
-wsm_komora_write.pasWarningImplicit string type conversion with potential data loss from "UnicodeString" to "AnsiString"	24
+wsm_komora_write.pasWarningImplicit string type conversion from "AnsiString" to "UnicodeString"	26
+wsm_komora_write.pasWarningImplicit string type conversion with potential data loss from "UnicodeString" to "AnsiString"	22
 wsm_komora_write.pasWarningSymbol "faSymLink" is not portable	1
