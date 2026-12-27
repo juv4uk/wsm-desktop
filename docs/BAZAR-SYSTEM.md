@@ -26,7 +26,7 @@ Bazar стає менеджером системи за моделлю Guix: с�
 | Маніфест покоління | `bazar_system_manifest.pas` | `bazar system manifest ІНДЕКС --generation N [--previous M]` |
 | Покоління на диску | `bazar_system_generation.pas` | `bazar system switch/rollback/current КАТАЛОГ` |
 | Активація покоління | `bazar_system_profile.pas` | `bazar system profile КАТАЛОГ СХОВИЩЕ ПРОФІЛЬ` — ПРОФІЛЬ → ПРОФІЛЬ-<N> із симлінками на пакети |
-| Збірка системи з декларації | `bazar_system_decl.pas`, `bazar_system_build.pas` | `bazar system build ДЕКЛАРАЦІЯ --root СХОВИЩЕ --out КЕШ` (усі пакети з джерел → nar/, narinfo, index.txt, system.manifest; компілятор пакета - `compiler.N=fpc|kistochka`) |
+| Збірка системи з декларації | `bazar_system_decl.pas`, `bazar_system_build.pas` | `bazar system build ДЕКЛАРАЦІЯ --root СХОВИЩЕ --out КЕШ` збирає пакети, для яких задано повні рецепти `source.N/project.N`; `target.N` і `define.N` налаштовують ціль та варіант конкретного пакета. Поточний `bazar/system.wsm` поки описує склад покоління, а не повну самозбірку. |
 | Образ із покоління | `bazar_system_image.pas` | `bazar system image КЕШ ОБРАЗ ...` (план, згода, запис) |
 | Типові налаштування покоління | `bazar_system_config.pas` | `bazar system manifest ІНДЕКС --config ФАЙЛ`, `bazar system config КАТАЛОГ` (лише маніфест, `settings.conf` не чіпається) |
 | Звірка маніфеста з індексом | `bazar_system_manifest.pas` | `bazar system verify МАНІФЕСТ ІНДЕКС` — друкує покоління й кількість пакетів, відмова на розбіжності |
@@ -65,6 +65,36 @@ bazar system rollback /var/lib/bazar/system      # назад на previous= з 
 розділяє cache key та NAR metadata через `target-os=uefi`. FPC поки підтримує
 лише Linux. Кісточка вміє лише базову x86-64 (v1): пакет із нею при вищому
 рівні відмовляє з причиною.
+
+## Повнота рецептів поточної системи
+
+Поточний `bazar/system.wsm` задає шість ID пакетів і налаштування покоління,
+але ще не задає для них повний набір `source.N/project.N/compiler.N/target.N`.
+Тому цей файл зараз є декларацією бажаного складу покоління, а не
+clean-room рецептом, з якого Базар сам відтворює всю Вишню.
+
+Шість пакетів мають різні реальні входи; їх не можна чесно звести до
+однакового `source.N + project.N` без розширення опису рецептів:
+
+| Пакет | Підтверджені входи в репозиторії | Що ще потрібно для рецепта Базара |
+|---|---|---|
+| `bazar` | `tools/pascal/bazar.pas` та модулі з `tools/pascal` | Повний список unit roots і склад пакета зібрати декларативно; окремої package card у корені цього source tree немає. |
+| `fpc` | `tools/pascal/fpc-trunk.lock`, pinned source commit, `scripts/build-fpc-package.sh` | Описати відтворюване bootstrap-збирання, встановлення дерева compiler/RTL та пакування; це не один Pascal project. |
+| `hodynnyk` | `ui/packages/hodynnyk/package.card`, `icon.txt` | Це data-only пакет; сама картка прямо не оголошує `run`, бо `clock.wasm` ще відсутній. Не вигадувати executable recipe. |
+| `kernel` | `kernel/package/package.card`, `kernel/build-uefi-image.sh`, `kernel/package-bazar.sh` | Спершу формується UEFI image і state disk; потім обидва артефакти кладуться у NAR. Потрібен задекларований image-build крок і його повний input closure. |
+| `vyshneva-theme` | `ui/packages/vyshneva-theme/{font.txt,theme.conf,icons/}`, `package.card.in` | Data-only дерево; остаточна картка генерується з точним ID залежності від пакета Вишні. |
+| `vyshnia` | `ui/src/vyshnia_m0.lpr` і модулі з `ui/src`, `ui/tools`, `tools/pascal`, `tools/pascal/kistochka` | Потрібен повний список unit roots, compiler identity та selftest як частина одного відтворюваного рецепта. |
+
+Поточний `scripts/build-bazar-cache.sh` підтверджує ці окремі кроки, але сам
+ще виконує складання дерева пакетів поза `bazar system build`. Переносити
+його поведінку до декларативного Базара треба як типізовані, хешовані входи
+та кроки побудови — не як довільні shell-рядки в декларації.
+
+Приймальний критерій повної самозбірки: чистий запуск із зафіксованих
+джерел/інструментів будує кожен пакет покоління, а кожен вхід, builder,
+compiler/backend, target, define і dependency бере участь у cache identity.
+Поки це не виконано, наявність шести `package.N` у `system.wsm` не означає,
+що система самовідтворюється.
 
 ### Compile defines пакета
 
