@@ -29,6 +29,8 @@ Bazar стає менеджером системи за моделлю Guix: с�
 | Збірка системи з декларації | `bazar_system_decl.pas`, `bazar_system_build.pas` | `bazar system build ДЕКЛАРАЦІЯ --root СХОВИЩЕ --out КЕШ` (усі пакети з джерел → nar/, narinfo, index.txt, system.manifest; компілятор пакета - `compiler.N=fpc|kistochka`) |
 | Образ із покоління | `bazar_system_image.pas` | `bazar system image КЕШ ОБРАЗ ...` (план, згода, запис) |
 | Типові налаштування покоління | `bazar_system_config.pas` | `bazar system manifest ІНДЕКС --config ФАЙЛ`, `bazar system config КАТАЛОГ` (лише маніфест, `settings.conf` не чіпається) |
+| Звірка маніфеста з індексом | `bazar_system_manifest.pas` | `bazar system verify МАНІФЕСТ ІНДЕКС` — друкує покоління й кількість пакетів, відмова на розбіжності |
+| Звірка декларації із залізом (ADR 0050) | `bazar_system_hw.pas` | `bazar system verify-hw ДЕКЛАРАЦІЯ [--cpuinfo ФАЙЛ]` — ціль збірки не вища за підтверджений клас машини |
 
 ### Покоління
 
@@ -92,9 +94,14 @@ bazar system image КЕШ ОБРАЗ --identity РЯДОК --firmware uefi|bios 
 1. **Інсталятор** - `bazar_install_plan.pas` уже описує план установки з
    маніфеста, `bazar system image` уже кличе його й writer із CLI; у вікно
    інсталятора й `InstallPlanMayApply` ще не під'єднано, і пакетів в образі нема.
-3. **Збірка з декларації до образу** - `bazar system build` уже пише кеш і
-   `system.manifest`; лишається з'єднати його з `bazar system image` і
-   поколіннями на диску.
+2. **Збірка з декларації до образу** - `bazar system build` уже пише кеш і
+   `system.manifest`, покоління активуються (`bazar system profile`); лишається
+   з'єднати це з `bazar system image` одним ланцюгом.
+3. **Залізо в декларації (ADR 0050, крок 1)** - `hardware.*` у `system.wsm` і
+   перенос блоку в `system.manifest`; поки є лише `system.cpu-level` і звірка
+   `bazar system verify-hw`.
+4. **Інтерфейс у декларації (ADR 0050, крок 4)** - `interface.*` → перелік дій
+   для Крони й типові значення інтерфейсу в поколінні.
 
 ## Порядок роботи
 
