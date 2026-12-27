@@ -132,6 +132,16 @@ begin
   KeyRaises := KeyOf(Stem, Hash, Ver, Cpu, Os, P) = '';
 end;
 
+function KeyOfWithDefines(const Stem, Hash, Ver, Cpu, Os: string;
+  const P: TFpcBuildProfile; const DefinesCsv: string): string;
+var
+  Err: string;
+begin
+  if not FpcBuildCacheKeyWithDefines(Stem, Hash, Ver, Cpu, Os, P,
+    DefinesCsv, KeyOfWithDefines, Err) then
+    KeyOfWithDefines := '';
+end;
+
 procedure TestCacheKey;
 var
   P, Q: TFpcBuildProfile;
@@ -152,6 +162,26 @@ begin
     'ключ детермінований');
   Check(Base = KeyOf('hodynnyk-1.0', UpperCase(HASH), '3.2.2+dfsg-32', 'x86_64',
     'linux', P), 'регістр хешу джерела не змінює ключ');
+  Check(Base = KeyOfWithDefines('hodynnyk-1.0', HASH, '3.2.2+dfsg-32',
+    'x86_64', 'linux', P, ''),
+    'порожні defines зберігають старий cache key');
+  K := KeyOfWithDefines('kernel-0.1', HASH, '3.2.2+dfsg-32',
+    'x86_64', 'linux', P, 'WSM_KERNEL');
+  Check((K <> '') and (K <> KeyOf('kernel-0.1', HASH, '3.2.2+dfsg-32',
+    'x86_64', 'linux', P)), 'WSM_KERNEL змінює cache key');
+  Check(KeyOfWithDefines('kernel-0.1', HASH, '3.2.2+dfsg-32',
+    'x86_64', 'linux', P, 'WSM_BOOT') <> K,
+    'інший набір defines має інший cache key');
+  Check(KeyOfWithDefines('kernel-0.1', HASH, '3.2.2+dfsg-32',
+    'x86_64', 'linux', P, 'WSM_KERNEL,WSM_KERNEL') = '',
+    'дубльований define не допускається');
+  Check(KeyOfWithDefines('kernel-0.1', HASH, '3.2.2+dfsg-32',
+    'x86_64', 'linux', P, 'WSM_KERNEL;rm') = '',
+    'shell-подібний define не допускається');
+  Check(BuildDefinesValid('WSM_KERNEL,WSM_BOOT') and
+    (BuildDefinesCount('WSM_KERNEL,WSM_BOOT') = 2) and
+    (BuildDefineAt('WSM_KERNEL,WSM_BOOT', 1) = 'WSM_BOOT'),
+    'compile defines розбираються на окремі ідентифікатори');
 
   { Кожен вхід змінює ключ. }
   K := KeyOf('hodynnyk-1.1', HASH, '3.2.2+dfsg-32', 'x86_64', 'linux', P);
