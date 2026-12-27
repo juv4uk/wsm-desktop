@@ -25,7 +25,7 @@ jobs:
     permissions:
       actions: read
       contents: write
-    if: ${{ (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_sha == github.sha) }}
+    if: ${{ (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success') }}
     name: Перевірити точний ISO/QEMU доказ і створити Draft Release
     runs-on: ubuntu-24.04
     timeout-minutes: 12
@@ -110,15 +110,21 @@ jobs:
             exit 1
           }
 
-          # GITHUB_TOKEN cannot receive Workflows: write. GitHub requires that
-          # permission when a release targets an older commit whose .github/workflows
-          # differs from the current default branch. Publish only the exact main tip.
+          # GITHUB_TOKEN cannot receive Workflows: write. Historical targets are
+          # safe only when their .github/workflows tree matches the current default branch.
           compare_json="$(gh api "repos/$GITHUB_REPOSITORY/compare/$source_commit...main")"
           compare_status="$(jq -r '.status // empty' <<< "$compare_json")"
-          [[ "$compare_status" == "identical" ]] || {
-            echo "::error::Джерельний коміт не є поточною вершиною main. Старіший коміт із відмінними .github/workflows потребує Workflows: write, якого GITHUB_TOKEN не має. Дочекайся успішної збірки поточного main; новий секрет не потрібен."
+          [[ "$compare_status" == "ahead" || "$compare_status" == "identical" ]] || {
+            echo "::error::Джерельний коміт не є предком поточного main"
             exit 1
           }
+          workflow_change_count="$(jq '[.files[]? | select(.filename | startswith(".github/workflows/"))] | length' <<< "$compare_json")"
+          if (( workflow_change_count > 0 )); then
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::ISO зібрано з $source_commit, але після цього змінилися файли .github/workflows/. GITHUB_TOKEN не має Workflows: write, тому застарілий workflow не буде позначений тегом. Дочекайся нової успішної збірки; секрет не потрібен."
+            exit 0
+          fi
+          echo "publish=true" >> "$GITHUB_OUTPUT"
 
           jobs_json="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN_ID/jobs?per_page=100")"
           build_job="$(jq -c '[.jobs[]? | select(.name == "Compile Pascal programs with FPC 3.3.1")][0] // empty' <<< "$jobs_json")"
@@ -232,6 +238,7 @@ jobs:
           echo "Пройшли FPC build і незалежний OVMF/QEMU acceptance для $source_commit"
 
       - name: Завантажити ISO artifact з точного CI-прогону
+        if: steps.source.outputs.publish == 'true'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: ${{ steps.source.outputs.iso_artifact_name }}
@@ -240,6 +247,7 @@ jobs:
           path: ${{ runner.temp }}/wsm-fpc-iso
 
       - name: Завантажити QEMU evidence з того самого CI-прогону
+        if: steps.source.outputs.publish == 'true'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: ${{ steps.source.outputs.qemu_artifact_name }}
@@ -248,6 +256,7 @@ jobs:
           path: ${{ runner.temp }}/wsm-qemu-iso-evidence
 
       - name: Перевірити ISO, provenance, QEMU та framebuffer докази
+        if: steps.source.outputs.publish == 'true'
         id: artifact
         env:
           SOURCE_COMMIT: ${{ steps.source.outputs.source_commit }}
@@ -339,6 +348,7 @@ jobs:
           printf 'iso_size_bytes=%s\n' "$actual_size" >> "$GITHUB_OUTPUT"
 
       - name: Підготувати прозорі нотатки та докази для чернетки
+        if: steps.source.outputs.publish == 'true'
         id: assets
         env:
           SOURCE_COMMIT: ${{ steps.source.outputs.source_commit }}
@@ -411,6 +421,7 @@ jobs:
           echo "notes_file=$notes" >> "$GITHUB_OUTPUT"
 
       - name: Перевірити вбудований GITHUB_TOKEN для цього репозиторію
+        if: steps.source.outputs.publish == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPOSITORY: ${{ github.repository }}
@@ -428,6 +439,7 @@ jobs:
           echo "RELEASE-TOKEN-REPOSITORY-PASS repository=$repository_full_name"
 
       - name: Створити лише чернетку prerelease
+        if: steps.source.outputs.publish == 'true'
         env:
           # Вбудований GITHUB_TOKEN створює точний тег і чернетку; зовнішні секрети не потрібні.
           GH_TOKEN: ${{ github.token }}
@@ -442,12 +454,18 @@ jobs:
           TRIAL_ASSET_NAME: ${{ steps.source.outputs.trial_asset_name }}
         run: |
           set -euo pipefail
-          # Re-check immediately before tagging: the build must still be main HEAD.
-          current_main_sha="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq '.object.sha')"
-          [[ "$current_main_sha" == "$SOURCE_COMMIT" ]] || {
-            echo "::error::main просунувся після перевірки. Цей застарілий ISO не тегуємо; дочекайся збірки нової вершини main."
+          # Re-check immediately before tagging: only a changed workflow tree requires a fresh build.
+          latest_compare="$(gh api "repos/$GITHUB_REPOSITORY/compare/$SOURCE_COMMIT...main")"
+          latest_compare_status="$(jq -r '.status // empty' <<< "$latest_compare")"
+          [[ "$latest_compare_status" == "ahead" || "$latest_compare_status" == "identical" ]] || {
+            echo "::error::Джерельний коміт більше не є предком main; тегування скасовано."
             exit 1
           }
+          latest_workflow_changes="$(jq '[.files[]? | select(.filename | startswith(".github/workflows/"))] | length' <<< "$latest_compare")"
+          if (( latest_workflow_changes > 0 )); then
+            echo "::notice::Після попередньої перевірки змінилися workflow-файли. Тегування скасовано; дочекайся збірки нового workflow."
+            exit 0
+          fi
 
           # Reuse an existing tag, or create it at the exact verified source commit.
           # Keep the create response: a second read can race with ref visibility.

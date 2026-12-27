@@ -70,8 +70,8 @@ grep -Fq "github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/
   echo "DRAFT_RELEASE_CONTRACT_FAIL: manual dispatch must remain limited to main" >&2
   exit 1
 }
-grep -Fq "github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_sha == github.sha)" "$RELEASE" || {
-  echo "DRAFT_RELEASE_CONTRACT_FAIL: automatic release must only publish the current main HEAD" >&2
+grep -Fq "github.event.workflow_run.conclusion == 'success')" "$RELEASE" || {
+  echo "DRAFT_RELEASE_CONTRACT_FAIL: automatic release must require successful FPC run" >&2
   exit 1
 }
 if grep -Fq "github.event.workflow_run.conclusion == 'cancelled'" "$RELEASE"; then
@@ -152,23 +152,24 @@ grep -Fq 'Settings → Actions → General → Workflow permissions' "$PACKAGE" 
 }
 
 grep -Fq 'id: freshness' "$PACKAGE"
-grep -Fq '[[ "$GITHUB_SHA" == "$main_sha" ]]' "$PACKAGE" || {
-  echo "DRAFT_RELEASE_CONTRACT_FAIL: stale FPC package builds must never publish" >&2
+grep -Fq 'workflow_change_count="$(jq' "$PACKAGE"
+grep -Fq 'filename | startswith(".github/workflows/")' "$PACKAGE" || {
+  echo "DRAFT_RELEASE_CONTRACT_FAIL: FPC package must detect changes under .github/workflows/" >&2
   exit 1
 }
 [[ "$(grep -Fc "if: steps.freshness.outputs.publish == 'true'" "$PACKAGE")" -eq 2 ]] || {
   echo "DRAFT_RELEASE_CONTRACT_FAIL: FPC freshness gate must guard token check and release" >&2
   exit 1
 }
-grep -Fq '[[ "$compare_status" == "identical" ]]' "$RELEASE" || {
-  echo "DRAFT_RELEASE_CONTRACT_FAIL: draft release must target the exact current main HEAD" >&2
+grep -Fq 'filename | startswith(".github/workflows/")' "$RELEASE" || {
+  echo "DRAFT_RELEASE_CONTRACT_FAIL: release must detect workflow-tree differences from main" >&2
   exit 1
 }
-if grep -Fq '[[ "$compare_status" == "ahead" || "$compare_status" == "identical" ]]' "$RELEASE"; then
-  echo "DRAFT_RELEASE_CONTRACT_FAIL: historical release targets need Workflows: write and must be rejected" >&2
+grep -Fq 'echo "publish=false" >> "$GITHUB_OUTPUT"' "$RELEASE"
+[[ "$(grep -Fc 'if: steps.source.outputs.publish == '''true'''' "$RELEASE")" -eq 6 ]] || {
+  echo "DRAFT_RELEASE_CONTRACT_FAIL: all publication steps must be skipped for stale workflow trees" >&2
   exit 1
-fi
-grep -Fq 'current_main_sha="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main"' "$RELEASE"
+}
 
 # Validate the ref returned by tag creation directly, without a second read.
 grep -Fq 'tag_json="$(gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs"' "$RELEASE" || {
