@@ -18,7 +18,7 @@ var
 
 function MakeCaption(const Prefix: UTF8String): UTF8String;
 begin
-  MakeCaption := Prefix + ' — Вишня';
+  MakeCaption := Prefix + UTF8String(' — Вишня');
 end;
 
 procedure CopyCaption(const Source: UTF8String; var Dest: UTF8String);
@@ -32,7 +32,7 @@ begin
 
   if Length(Caption) <> 27 then
     Halt(1);
-  if Caption <> 'Привіт — Вишня' then
+  if Caption <> UTF8String('Привіт — Вишня') then
     Halt(2);
   if Ord(Caption[1]) <> $D0 then
     Halt(3);
