@@ -1022,7 +1022,7 @@ begin
       юнітів, хоч драйвер не збирався. }
     CollectDirectory(Directory);
     ListSort(FileItems, FileCount);
-    Write('== '#$D0#$9F#$D0#$BE#$D0#$BA#$D1#$80#$D0#$B8#$D1#$82#$D1#$82#$D1#$8F' '#$D0#$9A#$D1#$96#$D1#$81#$D1#$82#$D0#$BE#$D1#$87#$D0#$BA#$B8' [');
+    Write('== kernel coverage [');
     if Target = ctUefi then
       Write('PE32+/UEFI')
     else
