@@ -57,12 +57,13 @@ vy_disk_view.pasWarningImplicit string type conversion from "TDiskNum" to "Uni
 vy_disk_view.pasWarningImplicit string type conversion with potential data loss from "UnicodeString" to "AnsiString"	3
 vy_easter.pasWarningImplicit string type conversion from "AnsiString" to "UnicodeString"	1
 vy_easter.pasWarningImplicit string type conversion with potential data loss from "UnicodeString" to "AnsiString"	1
-vy_editor.pasWarningImplicit string type conversion from "AnsiString" to "UnicodeString"	41
+vy_editor.pasWarningImplicit string type conversion from "AnsiString" to "UnicodeString"	13
 vy_editor.pasWarningImplicit string type conversion from "AnsiString(65001)" to "UnicodeString"	1
 vy_editor.pasWarningImplicit string type conversion with potential data loss from "UnicodeString" to "AnsiString"	11
 vy_editor_host.pasWarningImplicit string type conversion from "AnsiString" to "UnicodeString"	3
 vy_editor_host.pasWarningImplicit string type conversion from "AnsiString(65001)" to "UnicodeString"	3
 vy_editor_host.pasWarningImplicit string type conversion with potential data loss from "UnicodeString" to "AnsiString"	5
+vy_editor_lex.pasWarningImplicit string type conversion from "AnsiString" to "UnicodeString"	28
 vy_events.pasWarningImplicit string type conversion from "AnsiString" to "UnicodeString"	4
 vy_events.pasWarningImplicit string type conversion with potential data loss from "UnicodeString" to "AnsiString"	4
 vy_faily_view.pasWarningCase statement does not handle all possible cases	1
