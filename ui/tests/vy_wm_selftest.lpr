@@ -149,7 +149,7 @@ begin
   WriteLn('== Додавання ==');
 
   WmInit(Wm, 80, 30);
-  Check('перше вікно додається', WmAdd(Wm, 1, 1, 20, 10, 0, 'Тест'));
+  Check('перше вікно додається', WmAdd(Wm, 1, 1, 20, 10, 0, 'Тест', 0));
   Check('лічильник стався 1', Wm.Count = 1, Format('%d', [Wm.Count]));
   Check('заголовок збережено', Wm.Win[Wm.Count - 1].Title = 'Тест',
     Wm.Win[Wm.Count - 1].Title);
@@ -159,31 +159,31 @@ begin
   WmInit(Wm, 80, 30);
   Added := 0;
   for i := 1 to WinMax + 8 do
-    if WmAdd(Wm, 0, 0, 10, 5, 0, 'В' + IntToStr(i)) then
+    if WmAdd(Wm, 0, 0, 10, 5, 0, 'В' + IntToStr(i), 0) then
       Inc(Added);
   Check('додано рівно WinMax вікон', Added = WinMax,
     Format('%d замість %d', [Added, WinMax]));
   Check('лічильник не перевищує WinMax', Wm.Count <= WinMax,
     Format('%d', [Wm.Count]));
   Check('понад межу вікно не додається',
-    not WmAdd(Wm, 0, 0, 10, 5, 0, 'зайве'));
+    not WmAdd(Wm, 0, 0, 10, 5, 0, 'зайве', 0));
 
   WriteLn('== Вироджена геометрія ==');
 
   WmInit(Wm, 80, 30);
-  Ok := WmAdd(Wm, 0, 0, 0, 0, 0, 'нуль');
+  Ok := WmAdd(Wm, 0, 0, 0, 0, 0, 'нуль', 0);
   Check('нульовий розмір не валить програму', True);
   WriteLn('  (інфо) WmAdd(0,0,0,0) = ', Ok);
 
   WmInit(Wm, 80, 30);
-  Ok := WmAdd(Wm, -5, -5, 10, 5, 0, 'мінус');
+  Ok := WmAdd(Wm, -5, -5, 10, 5, 0, 'мінус', 0);
   Check('від''ємні координати не валять програму', True);
   WriteLn('  (інфо) WmAdd(-5,-5,10,5) = ', Ok);
 
   WriteLn('== Повторна ініціалізація ==');
 
   WmInit(Wm, 80, 30);
-  WmAdd(Wm, 0, 0, 10, 5, 0, 'а');
+  WmAdd(Wm, 0, 0, 10, 5, 0, 'а', 0);
   WmInit(Wm, 40, 20);
   Check('повторна ініціалізація очищає вікна', Wm.Count = 0,
     Format('%d', [Wm.Count]));
