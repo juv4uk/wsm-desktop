@@ -88,7 +88,6 @@ implementation
 { Єдиний стандартний опис формується функцією StandardAt. }
 
 const
-  AppSpecCountconst
   AppSpecCount = 16;
   AppSpecs: array[0..AppSpecCount - 1] of string = ('ctrl+n', 'ctrl+o', 'ctrl+s', 'ctrl+shift+s', 'ctrl+p',
     'ctrl+z', 'ctrl+y', 'ctrl+x', 'ctrl+c', 'ctrl+v', 'ctrl+a', 'ctrl+f', 'f3', 'ctrl+h', 'f9', 'ctrl+f9');
