@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ У чистому {$mode fpc} параметр out не є частиною профілю без modeswitch.
+{ У чистому FPC mode параметр out не є частиною профілю без перемикачів.
   У системному джерелі використовуємо var; ця фікстура має бути відхилена під час розбору
   і самим FPC, і frontend-ом Кісточки. }
 program reject_fpc_out_without_switch;
