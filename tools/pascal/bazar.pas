@@ -56,7 +56,8 @@ program bazar;
 
 uses
   SysUtils, Classes, bazar_nar, bazar_dependencies, bazar_narinfo, bazar_manager,
-  bazar_build, bazar_selftest, vy_card, cwstring, wsm_utf8_locale;
+  bazar_build, bazar_system_manifest, bazar_selftest, vy_card, cwstring,
+  wsm_utf8_locale;
 
 { Помилка: у режимі fpc винятків немає, тож друкуємо повідомлення й виходимо. }
 procedure Fail(const Msg: string);
@@ -76,6 +77,7 @@ begin
   WriteLn(StdErr, 'bazar unpack ФАЙЛ.nar ПАПКА | bazar gc --dry-run [--root ПАПКА]');
   WriteLn(StdErr, 'bazar test | bazar narinfo-test');
   WriteLn(StdErr, 'bazar hash nix-base32 SHA256HEX');
+  WriteLn(StdErr, 'bazar system manifest ІНДЕКС --generation N [--previous M]');
   Halt(2);
 end;
 
@@ -109,6 +111,11 @@ var
   FpcPath, SourceDir, ProjectFile, HostNote: string;
   HasFpc, HasSource, HasProject, BuiltLocally, HostConfirmed: Boolean;
   BuiltLevel: Byte;
+  HasGeneration: Boolean;
+  GenerationText, PreviousText, SystemIndexPath: string;
+  SystemManifestText, SystemError: string;
+  Gen, PrevGen: QWord;
+  IndexFile: TStringList;
 begin
   if ParamCount < 1 then
     Usage;
@@ -201,6 +208,11 @@ begin
         Fail('після --archive немає шляху до NAR');
       if HasArchive and (ParamStr(1) <> 'check') then
         Usage;
+      HasGeneration := Args.IndexOf('--generation') >= 0;
+      GenerationText := TakeOption('--generation', Args);
+      PreviousText := TakeOption('--previous', Args);
+      if (HasGeneration or (PreviousText <> '')) and (ParamStr(1) <> 'system') then
+        Usage;
       if ParamStr(1) = 'test' then
         SelfTest
       else if (ParamStr(1) = 'narinfo-test') and (Args.Count = 0) then
@@ -265,6 +277,31 @@ begin
         end;
         if SignerKeyName <> '' then
           WriteLn('підписав: ', SignerKeyName);
+      end
+      else if (ParamStr(1) = 'system') and (Args.Count = 2) and
+              (Args[0] = 'manifest') then
+      begin
+        if not HasGeneration then
+          Fail('bazar system manifest потребує --generation N');
+        if not TryStrToQWord(GenerationText, Gen) then
+          Fail('--generation має бути цілим числом');
+        PrevGen := 0;
+        if PreviousText <> '' then
+          if not TryStrToQWord(PreviousText, PrevGen) then
+            Fail('--previous має бути цілим числом');
+        SystemIndexPath := Args[1];
+        if not FileExists(SystemIndexPath) then
+          Fail('немає індексу bazar-cache: ' + SystemIndexPath);
+        IndexFile := TStringList.Create;
+        IndexFile.LoadFromFile(SystemIndexPath);
+        if not BazarSystemManifestBuild(IndexFile.Text, Gen, PrevGen,
+          PreviousText <> '', SystemManifestText, SystemError) then
+        begin
+          IndexFile.Free;
+          Fail(SystemError);
+        end;
+        IndexFile.Free;
+        Write(SystemManifestText);
       end
       else if (ParamStr(1) = 'trust') and (Args.Count = 1) then
       begin
