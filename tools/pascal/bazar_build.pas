@@ -99,14 +99,20 @@ begin
   CopyBuildResult := True;
 end;
 
-function BuildMetadata(const SourceHash, FpcVersion, CompilerSha256,
-  TargetCPU, TargetOS: string; const Profile: TFpcBuildProfile;
-  const DefinesCsv, CacheKey: string): string;
+function BuildMetadata(const SourceHash, FpcVersion, CompilerPath,
+  CompilerSha256, BackendPath, BackendSha256, TargetCPU, TargetOS: string;
+  const Profile: TFpcBuildProfile; const DefinesCsv, CacheKey: string): string;
 begin
-  BuildMetadata := 'format=bazar-fpc-build/3' + #10 +
+  BuildMetadata := 'format=bazar-fpc-build/4' + #10 +
     'source-sha256=' + LowerCase(SourceHash) + #10 +
     'fpc-version=' + FpcVersion + #10 +
-    'compiler-sha256=' + LowerCase(CompilerSha256) + #10 +
+    'compiler-path=' + CompilerPath + #10 +
+    'compiler-sha256=' + LowerCase(CompilerSha256) + #10;
+  if BackendPath <> '' then
+    BuildMetadata := BuildMetadata +
+      'backend-path=' + BackendPath + #10 +
+      'backend-sha256=' + LowerCase(BackendSha256) + #10;
+  BuildMetadata := BuildMetadata +
     'target-cpu=' + TargetCPU + #10 +
     'target-os=' + TargetOS + #10 +
     'hw=v' + IntToStr(Profile.HardwareLevel) + #10 +
@@ -206,8 +212,9 @@ function BuildPackageWithDefines(const SourceDir, ProjectFile, Root: string;
   DefinesCsv: string; var BuiltLevel: Byte; var ErrorText: string): Boolean;
 var
   FullSourceDir, CardText, IconText, Err, CpuOptions, FpuOptions: string;
-  FpcPath, ResolvedCompilerPath, CompilerSha256, FpcVersion,
-    TargetCPU, TargetOS, SourceHash, PackageStem, CacheKey, CacheDir: string;
+  FpcPath, ResolvedCompilerPath, CompilerSha256, BackendPath,
+    BackendSha256, FpcVersion, TargetCPU, TargetOS, SourceHash,
+    PackageStem, CacheKey, CacheDir: string;
   CacheFile, ExpectedMeta, Stage, OutputDir, UnitDir, BuiltFile, LogText: string;
   Card: TCard;
   Icon: TCardIcon;
@@ -372,9 +379,16 @@ begin
     ErrorText := 'не вдалося визначити fingerprint компілятора: ' + Err;
     Exit;
   end;
-  { Подальші probe і build мають використовувати саме той файл, чий digest
-    увійшов у ключ кешу, а не повторно шукати однойменний executable у PATH. }
+  { Подальша збірка використовує той самий driver, який було хешовано. }
   FpcPath := ResolvedCompilerPath;
+  BackendPath := '';
+  BackendSha256 := '';
+  if not UseKistochka then
+    if not FpcBackendFingerprint(FpcPath, BackendPath, BackendSha256, Err) then
+    begin
+      ErrorText := 'не вдалося визначити fingerprint FPC backend: ' + Err;
+      Exit;
+    end;
 
   SourceHash := NarHash(FullSourceDir, Err);
   if Err <> '' then
@@ -390,13 +404,14 @@ begin
     Exit;
   end;
   if not FpcBuildCacheKeyWithCompilerAndDefines(PackageStem, SourceHash,
-    FpcVersion, CompilerSha256, TargetCPU, TargetOS, Profile, DefinesCsv,
-    CacheKey, Err) then
+    FpcVersion, ResolvedCompilerPath, CompilerSha256, BackendPath,
+    BackendSha256, TargetCPU, TargetOS, Profile, DefinesCsv, CacheKey, Err) then
   begin
     ErrorText := Err;
     Exit;
   end;
-  ExpectedMeta := BuildMetadata(SourceHash, FpcVersion, CompilerSha256,
+  ExpectedMeta := BuildMetadata(SourceHash, FpcVersion,
+    ResolvedCompilerPath, CompilerSha256, BackendPath, BackendSha256,
     TargetCPU, TargetOS, Profile, DefinesCsv, CacheKey);
   CacheDir := IncludeTrailingPathDelimiter(ExpandFileName(Root)) + '.build-cache';
   if IsLink(CacheDir) or
