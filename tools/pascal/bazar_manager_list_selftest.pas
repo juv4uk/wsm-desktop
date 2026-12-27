@@ -2,7 +2,7 @@
 { Регресійний тест інвентаря: лише каталоги з канонічним ID є пакетами. }
 program bazar_manager_list_selftest;
 
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, bazar_manager, cwstring, wsm_utf8_locale;
@@ -35,7 +35,10 @@ begin
     Candidate := IncludeTrailingPathDelimiter(GetTempDir(False)) +
       'bazar-manager-list-' + IntToStr(GetTickCount64) + '-' + IntToStr(I);
     if CreateDir(Candidate) then
-      Exit(Candidate);
+    begin
+      MakeTempRoot := Candidate;
+      Exit;
+    end;
   end;
   WriteLn(StdErr, 'FAIL: cannot create Bazar inventory selftest directory');
   Halt(2);

@@ -40,7 +40,7 @@ begin
   FindNarInfo := '';
   for I := 0 to Value.PackageCount - 1 do
     if Value.Packages[I].Id = PackageId then
-      Exit(Value.Packages[I].NarInfo);
+      begin FindNarInfo := Value.Packages[I].NarInfo; Exit; end;
 end;
 
 begin

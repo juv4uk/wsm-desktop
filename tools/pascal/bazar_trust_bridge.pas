@@ -64,7 +64,7 @@ begin
             (NarInfoText[I + J - 1] = Field[J]) do
         Inc(J);
       if J > Length(Field) then
-        Exit(True);
+        begin HasSignatureField := True; Exit; end;
     end;
     Inc(I);
   end;
@@ -75,11 +75,11 @@ begin
   if not Present then
   begin
     if Verified then
-      Exit(ssInvalid);
-    Exit(ssAbsent);
+      begin SignatureStateOf := ssInvalid; Exit; end;
+    SignatureStateOf := ssAbsent; Exit;
   end;
   if Verified then
-    Exit(ssValidKnown);
+    begin SignatureStateOf := ssValidKnown; Exit; end;
   SignatureStateOf := ssInvalid;
 end;
 

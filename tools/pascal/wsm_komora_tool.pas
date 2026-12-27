@@ -76,12 +76,12 @@ begin
   if PathRefused(Path) then
   begin
     WriteLn(StdErr, 'komora: відмова: шлях не є файлом-образом');
-    Exit(2);
+    CmdMake := 2; Exit;
   end;
   if FileExists(Path) then
   begin
     WriteLn(StdErr, 'komora: відмова: файл уже існує');
-    Exit(2);
+    CmdMake := 2; Exit;
   end;
   B := TKomoraBuilder.Create(ImageBlocks);
   B.IndexFanout := 3;
@@ -136,14 +136,14 @@ begin
   if PathRefused(Path) or (not FileExists(Path)) then
   begin
     WriteLn(StdErr, 'komora: нема файла-образу');
-    Exit(2);
+    CmdOpen := 2; Exit;
   end;
   GFile := TFileStream.Create(Path, fmOpenRead or fmShareDenyWrite);
   Rc := KmOpen(V, @FileRead, nil, GFile.Size div KmBlockSize);
   if Rc <> KmOk then
   begin
     WriteLn(StdErr, 'komora: не відкрито: ', KmErrorName(Rc));
-    Exit(1);
+    CmdOpen := 1; Exit;
   end;
   CmdOpen := 0;
 end;
@@ -160,7 +160,7 @@ begin
   if WalkErr <> KmOk then
   begin
     WriteLn(StdErr, 'komora: помилка читання: ', KmErrorName(WalkErr));
-    Exit(1);
+    CmdList := 1; Exit;
   end;
   WriteRaw(Text);
   WriteLn('komora.generation=', V.Slot.Generation);
@@ -180,7 +180,7 @@ begin
   if Rc <> KmOk then
   begin
     WriteLn(StdErr, 'komora: кільця: ', KmErrorName(Rc));
-    Exit(1);
+    CmdRings := 1; Exit;
   end;
   for I := 0 to Cnt - 1 do
   begin
@@ -188,7 +188,7 @@ begin
     if Rc <> KmOk then
     begin
       WriteLn(StdErr, 'komora: кільце: ', KmErrorName(Rc));
-      Exit(1);
+      CmdRings := 1; Exit;
     end;
     WriteLn('ring ', R.Generation, ' ', PChar(@R.Name[0]));
   end;
@@ -204,7 +204,7 @@ begin
   if ParamCount < 3 then
   begin
     WriteLn(StdErr, 'використання: wsm-komora populate ОБРАЗ SEED КЛЮЧ:ТЕКА...');
-    Exit(2);
+    CmdPopulate := 2; Exit;
   end;
   SetLength(Pkgs, 0);
   for I := 4 to ParamCount do
@@ -215,14 +215,14 @@ begin
     if (P <> 65) or (not KomoraKeyFromHex(Copy(Arg, 1, 64), Pkgs[High(Pkgs)].Key)) then
     begin
       WriteLn(StdErr, 'komora: очікується КЛЮЧ(64 hex):ТЕКА, отримано: ', Arg);
-      Exit(2);
+      CmdPopulate := 2; Exit;
     end;
     Pkgs[High(Pkgs)].Dir := Copy(Arg, 66, Length(Arg));
   end;
   if not KomoraPopulate(ParamStr(2), ParamStr(3), Pkgs, Place, Err) then
   begin
     WriteLn(StdErr, 'komora: ', Err);
-    Exit(1);
+    CmdPopulate := 1; Exit;
   end;
   WriteLn('komora.base=', Place.Base);
   WriteLn('komora.blocks=', Place.Blocks);
@@ -248,7 +248,7 @@ begin
     if (not TryStrToInt(ParamStr(3), Blocks)) or (Blocks < 4) or (Blocks > 1024) then
     begin
       WriteLn(StdErr, 'використання: wsm-komora make-state ОБРАЗ [МіБ 4..1024]');
-      Exit(2);
+      CmdMakeState := 2; Exit;
     end;
     Blocks := Blocks * (1048576 div KmBlockSize);
   end;
@@ -270,7 +270,7 @@ begin
     S.Free;
     DeleteFile(Dir + '/boots');
     RemoveDir(Dir);
-    Exit(1);
+    CmdMakeState := 1; Exit;
   end;
   S.Free;
   DeleteFile(Dir + '/boots');
@@ -288,7 +288,7 @@ begin
   if (ParamCount < 5) or (not TryStrToInt(ParamStr(5), Level)) or (Level < 1) or (Level > 4) then
   begin
     WriteLn(StdErr, 'використання: wsm-komora populate-cache ОБРАЗ SEED КЕШ РІВЕНЬ(1..4) [ID...]');
-    Exit(2);
+    CmdPopulateCache := 2; Exit;
   end;
   SetLength(Ids, 0);
   for I := 6 to ParamCount do
@@ -299,7 +299,7 @@ begin
   if not KomoraPopulateFromCache(ParamStr(2), ParamStr(3), ParamStr(4), Level, Ids, Place, Names, Err) then
   begin
     WriteLn(StdErr, 'komora: ', Err);
-    Exit(1);
+    CmdPopulateCache := 1; Exit;
   end;
   for I := 0 to High(Names) do
     WriteLn('komora.package=', Names[I]);

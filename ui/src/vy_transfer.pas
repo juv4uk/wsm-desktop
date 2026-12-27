@@ -19,7 +19,7 @@
   Працює над будь-якою TFs (справжньою чи TMemFs). Нічого не кидає. }
 unit vy_transfer;
 
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -77,7 +77,7 @@ const
 
 function IsInside(const Inner, Outer: string): Boolean;
 begin
-  Result := (Inner = Outer) or
+  IsInside := (Inner = Outer) or
     ((Length(Inner) > Length(Outer)) and
      (Copy(Inner, 1, Length(Outer) + 1) = Outer + '/')) or
     (Outer = '/');
@@ -88,35 +88,35 @@ var
   E: TEntryArray;
   I: LongInt;
 begin
-  Result := True;
+  RemoveDepth := True;
   if not Fs.Exists(P) then
     Exit;
   if Fs.IsDir(P) then
   begin
     if Depth >= MaxTreeDepth then
-      Exit(False);
+      begin RemoveDepth := False; Exit; end;
     if not Fs.List(P, E) then
-      Exit(False);
+      begin RemoveDepth := False; Exit; end;
     for I := 0 to High(E) do
       if (E[I].Name <> '..') and (E[I].Name <> '.') then
         if not RemoveDepth(Fs, JoinPath(P, E[I].Name), Depth + 1) then
-          Result := False;
+          RemoveDepth := False;
   end;
   if not Fs.Remove(P) then
-    Result := False;
+    RemoveDepth := False;
 end;
 
 function RemoveTree(Fs: TFs; const P: string): Boolean;
 begin
-  Result := RemoveDepth(Fs, P, 0);
+  RemoveTree := RemoveDepth(Fs, P, 0);
 end;
 
 function Report(R: TTransferResult; Done, Failed, Left: LongInt): TTransferReport;
 begin
-  Result.Result := R;
-  Result.Done := Done;
-  Result.Failed := Failed;
-  Result.Leftovers := Left;
+  Report.Result := R;
+  Report.Done := Done;
+  Report.Failed := Failed;
+  Report.Leftovers := Left;
 end;
 
 function TransferItems(Fs: TFs; const Sources: TTransferPaths; Count: LongInt;
@@ -128,28 +128,28 @@ var
   Cleaned, Leftover, Moved: Boolean;
 begin
   if (Count <= 0) or (Count > TRANSFER_MAX_ITEMS) then
-    Exit(Report(trNothingToDo, 0, -1, 0));
+    begin TransferItems := Report(trNothingToDo, 0, -1, 0); Exit; end;
   if Fs.ReadOnly then
-    Exit(Report(trReadOnly, 0, -1, 0));
+    begin TransferItems := Report(trReadOnly, 0, -1, 0); Exit; end;
   if (not Fs.Exists(DstDir)) or (not Fs.IsDir(DstDir)) then
-    Exit(Report(trTargetMissing, 0, -1, 0));
+    begin TransferItems := Report(trTargetMissing, 0, -1, 0); Exit; end;
 
   { 1. План: ніщо не змінюється. }
   for I := 0 to Count - 1 do
   begin
     if not Fs.Exists(Sources[I]) then
-      Exit(Report(trSourceMissing, 0, I, 0));
+      begin TransferItems := Report(trSourceMissing, 0, I, 0); Exit; end;
     Dst[I] := JoinPath(DstDir, BaseName(Sources[I]));
     if Fs.IsDir(Sources[I]) and IsInside(DstDir, Sources[I]) then
-      Exit(Report(trIntoSelf, 0, I, 0));
+      begin TransferItems := Report(trIntoSelf, 0, I, 0); Exit; end;
     if Fs.Exists(Dst[I]) then
-      Exit(Report(trTargetExists, 0, I, 0));
+      begin TransferItems := Report(trTargetExists, 0, I, 0); Exit; end;
     for J := 0 to I - 1 do
       if Dst[J] = Dst[I] then
-        Exit(Report(trDuplicateName, 0, I, 0));
+        begin TransferItems := Report(trDuplicateName, 0, I, 0); Exit; end;
   end;
   if (NeededBytes > 0) and (NeededBytes > FreeBytes) then
-    Exit(Report(trNoSpace, 0, -1, 0));
+    begin TransferItems := Report(trNoSpace, 0, -1, 0); Exit; end;
 
   { 2-3. Копіювання (чи перейменування) з відкотом. }
   Done := 0;
@@ -172,8 +172,8 @@ begin
           if not Fs.Move(Dst[J], Sources[J]) then
             Inc(Left);
         if Left > 0 then
-          Exit(Report(trRollbackIncomplete, Done, I, Left));
-        Exit(Report(trCopyFailed, 0, I, 0));
+          begin TransferItems := Report(trRollbackIncomplete, Done, I, Left); Exit; end;
+        TransferItems := Report(trCopyFailed, 0, I, 0); Exit;
       end;
       { Прибираємо у зворотному порядку те, що створили; частково створений
         сам предмет теж: до операції його не було. }
@@ -185,8 +185,8 @@ begin
           Inc(Left);
       end;
       if Left > 0 then
-        Exit(Report(trRollbackIncomplete, Done, I, Left));
-      Exit(Report(trCopyFailed, 0, I, 0));
+        begin TransferItems := Report(trRollbackIncomplete, Done, I, Left); Exit; end;
+      TransferItems := Report(trCopyFailed, 0, I, 0); Exit;
     end;
     Inc(Done);
   end;
@@ -201,27 +201,27 @@ begin
         Inc(Left);
     end;
   if Left > 0 then
-    Exit(Report(trCommittedLeftovers, Done, -1, Left));
-  Result := Report(trOk, Done, -1, 0);
+    begin TransferItems := Report(trCommittedLeftovers, Done, -1, Left); Exit; end;
+  TransferItems := Report(trOk, Done, -1, 0);
 end;
 
 function TransferResultName(R: TTransferResult): string;
 begin
   case R of
-    trOk: Result := 'виконано';
-    trNothingToDo: Result := 'нічого переносити';
-    trReadOnly: Result := 'система лише для читання';
-    trSourceMissing: Result := 'вихідного предмета нема';
-    trTargetMissing: Result := 'цільового каталогу нема';
-    trTargetExists: Result := 'у цілі вже є предмет із таким іменем';
-    trDuplicateName: Result := 'два предмети мають однакове ім''я';
-    trIntoSelf: Result := 'каталог не можна покласти в себе';
-    trNoSpace: Result := 'бракує місця';
-    trCopyFailed: Result := 'збій копіювання, зроблене прибрано';
-    trRollbackIncomplete: Result := 'збій копіювання, частину зробленого прибрати не вдалося';
-    trCommittedLeftovers: Result := 'перенесено, але частину джерел прибрати не вдалося';
+    trOk: TransferResultName := 'виконано';
+    trNothingToDo: TransferResultName := 'нічого переносити';
+    trReadOnly: TransferResultName := 'система лише для читання';
+    trSourceMissing: TransferResultName := 'вихідного предмета нема';
+    trTargetMissing: TransferResultName := 'цільового каталогу нема';
+    trTargetExists: TransferResultName := 'у цілі вже є предмет із таким іменем';
+    trDuplicateName: TransferResultName := 'два предмети мають однакове ім''я';
+    trIntoSelf: TransferResultName := 'каталог не можна покласти в себе';
+    trNoSpace: TransferResultName := 'бракує місця';
+    trCopyFailed: TransferResultName := 'збій копіювання, зроблене прибрано';
+    trRollbackIncomplete: TransferResultName := 'збій копіювання, частину зробленого прибрати не вдалося';
+    trCommittedLeftovers: TransferResultName := 'перенесено, але частину джерел прибрати не вдалося';
   else
-    Result := 'невідомий результат';
+    TransferResultName := 'невідомий результат';
   end;
 end;
 
