@@ -9,7 +9,7 @@
 }
 program bazar_sign;
 
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, Classes, bazar_guix_signature, cwstring, wsm_utf8_locale;
@@ -22,12 +22,12 @@ begin
   WriteLn(StdErr, '  bazar-sign --help');
 end;
 
-function ReadNarInfo(const Path: string; out Text: RawByteString;
-  out ErrorText: string): Boolean;
+function ReadNarInfo(const Path: string; var Text: RawByteString;
+  var ErrorText: string): Boolean;
 var
   F: TFileStream;
 begin
-  Result := False;
+  ReadNarInfo := False;
   Text := '';
   ErrorText := '';
   { У FPC mode немає try..except..finally (#3417): потік звільняється на
@@ -42,13 +42,13 @@ begin
   SetLength(Text, F.Size);
   F.ReadBuffer(Text[1], Length(Text));
   F.Free;
-  Result := True;
+  ReadNarInfo := True;
 end;
 
 function RequiredValue(const ArgName: string; var I: LongInt;
-  out Value: string; out ErrorText: string): Boolean;
+  var Value: string; var ErrorText: string): Boolean;
 begin
-  Result := False;
+  RequiredValue := False;
   Value := '';
   if I >= ParamCount then
   begin
@@ -62,7 +62,7 @@ begin
     ErrorText := 'порожнє значення для ' + ArgName;
     Exit;
   end;
-  Result := True;
+  RequiredValue := True;
 end;
 
 function RunKeygen: LongInt;
@@ -70,7 +70,7 @@ var
   PrivatePath, PublicPath, ErrorText: string;
   I: LongInt;
 begin
-  Result := 2;
+  RunKeygen := 2;
   PrivatePath := '';
   PublicPath := '';
   I := 2;
@@ -122,7 +122,7 @@ begin
   end;
 
   WriteLn(StdErr, 'bazar-sign: створено Guix signing key pair');
-  Result := 0;
+  RunKeygen := 0;
 end;
 
 function RunSign: LongInt;
@@ -131,7 +131,7 @@ var
   InputText, SignedText: RawByteString;
   I: LongInt;
 begin
-  Result := 2;
+  RunSign := 2;
   KeyPath := '';
   KeyLabel := '';
   InputPath := '';
@@ -204,7 +204,7 @@ begin
   { The narinfo is public metadata. Keep stdout byte-exact: the final LF is
     already part of SignedText and an additional WriteLn would change bytes. }
   Write(SignedText);
-  Result := 0;
+  RunSign := 0;
 end;
 
 begin

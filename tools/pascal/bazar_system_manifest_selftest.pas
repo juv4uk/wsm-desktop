@@ -1,6 +1,6 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { Self-tests for the Bazar system generation manifest. }
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 program bazar_system_manifest_selftest;
 
 uses
@@ -31,11 +31,11 @@ begin
   end;
 end;
 
-function ReadTextFile(const Path: string; out Text: string): Boolean;
+function ReadTextFile(const Path: string; var Text: string): Boolean;
 var
   Stream: TFileStream;
 begin
-  Result := False;
+  ReadTextFile := False;
   Text := '';
   if (Path = '') or not FileExists(Path) then
     Exit;
@@ -50,7 +50,7 @@ begin
   if Stream.Size > 0 then
     Stream.ReadBuffer(Text[1], Stream.Size);
   Stream.Free;
-  Result := True;
+  ReadTextFile := True;
 end;
 
 function ReplaceOnce(const Source, OldValue, NewValue: string): string;
@@ -60,7 +60,7 @@ begin
   At := Pos(OldValue, Source);
   if At = 0 then
     Exit(Source);
-  Result := Copy(Source, 1, At - 1) + NewValue +
+  ReplaceOnce := Copy(Source, 1, At - 1) + NewValue +
     Copy(Source, At + Length(OldValue), MaxInt);
 end;
 
@@ -69,7 +69,7 @@ var
   Parsed: TSystemManifest;
   Problem: string;
 begin
-  Result := not BazarSystemManifestParse(Text, IndexText, Parsed, Problem);
+  ParseRejects := not BazarSystemManifestParse(Text, IndexText, Parsed, Problem);
 end;
 
 begin

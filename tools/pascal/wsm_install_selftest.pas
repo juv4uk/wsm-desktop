@@ -11,7 +11,7 @@
 
 program wsm_install_selftest;
 
-{$mode fpc}{$modeswitch result}{$modeswitch out}{$modeswitch exceptions}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch exceptions}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, Process, cwstring;
@@ -27,7 +27,7 @@ begin
   else begin WriteLn('  FAIL  ', Name, '  ', Detail); Inc(Fails); end;
 end;
 
-function RunInstall(const Args: array of string; out Code: LongInt): Boolean;
+function RunInstall(const Args: array of string; var Code: LongInt): Boolean;
 var
   P: TProcess;
   I: LongInt;
@@ -45,12 +45,12 @@ begin
       Code := P.ExitStatus;
       if Code > 255 then
         Code := Code shr 8;
-      Result := True;
+      RunInstall := True;
     except
       on E: Exception do
       begin
         Code := -1;
-        Result := False;
+        RunInstall := False;
       end;
     end;
   finally
