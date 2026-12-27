@@ -160,8 +160,7 @@ begin
 
     for I := 0 to IconCount - 1 do
     begin
-      Where := 'іконка ' + IntToStr(I) + ' "' + IconName(I) + '" (' +
-        StyleLabel(Style) + ')';
+      Where := 'іконка ' + IntToStr(I) + ' (' + StyleLabel(Style) + ')';
 
       FrameInit(F, IconSize, IconSize);
       DrawIcon(F, 0, 0, I, False);
@@ -188,8 +187,8 @@ begin
     for I := 0 to IconCount - 1 do
       for J := I + 1 to IconCount - 1 do
         Check(Sigs[Style, I] <> Sigs[Style, J],
-          'іконки ' + IntToStr(I) + ' "' + IconName(I) + '" та ' + IntToStr(J) +
-          ' "' + IconName(J) + '" мають однакову бітмаску (' + StyleLabel(Style) + ')');
+          'іконки ' + IntToStr(I) + ' та ' + IntToStr(J) +
+          ' мають однакову бітмаску (' + StyleLabel(Style) + ')');
   end;
 
   Check(IconStyleApply(0), 'стиль повернено до плоского');
