@@ -143,7 +143,7 @@ tools/pascal/bazar_cpu_isa.pas	pas	unit	objfpc	tools/pascal
 tools/pascal/bazar_cpu_isa_selftest.pas	pas	program	objfpc	tools/pascal
 tools/pascal/bazar_dependencies.pas	pas	unit	objfpc	tools/pascal
 tools/pascal/bazar_dependencies_selftest.pas	pas	program	objfpc	tools/pascal
-tools/pascal/bazar_guix_signature.pas	pas	unit	objfpc	tools/pascal
+tools/pascal/bazar_guix_signature.pas	pas	unit	fpc	tools/pascal
 tools/pascal/bazar_guix_signature_selftest.pas	pas	program	objfpc	tools/pascal
 tools/pascal/bazar_guix_signature_sign_selftest.pas	pas	program	objfpc	tools/pascal
 tools/pascal/bazar_hex.pas	pas	unit	objfpc	tools/pascal
@@ -595,7 +595,7 @@ ui/src/vy_drop.pas	pas	unit	objfpc	ui/src
 ui/src/vy_easter.pas	pas	unit	objfpc	ui/src
 ui/src/vy_editbuf.pas	pas	unit	objfpc	ui/src
 ui/src/vy_editfile.pas	pas	unit	objfpc	ui/src
-ui/src/vy_editor.pas	pas	unit	objfpc	ui/src
+ui/src/vy_editor.pas	pas	unit	fpc	ui/src
 ui/src/vy_editor_host.pas	pas	unit	objfpc	ui/src
 ui/src/vy_editor_syntax.pas	pas	unit	fpc	ui/src
 ui/src/vy_events.pas	pas	unit	objfpc	ui/src
