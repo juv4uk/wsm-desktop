@@ -14,7 +14,7 @@
 
 program wsm_selftest_coverage;
 
-{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, Classes, cwstring;
@@ -33,7 +33,7 @@ var
   S: TFileStream;
   Raw: RawByteString;
 begin
-  Result := '';
+  ReadAll := '';
   if not FileExists(Path) then
     Exit;
   S := TFileStream.Create(Path, fmOpenRead or fmShareDenyNone);
@@ -41,7 +41,7 @@ begin
     if S.Size > 0 then
       S.ReadBuffer(Raw[1], S.Size);
   S.Free;
-  Result := string(Raw);
+  ReadAll := string(Raw);
 end;
 
 { Міняє підкреслення на дефіс: vy_seed -> vy-seed. }
@@ -51,7 +51,7 @@ function FindFrom(const Sub, S: string; Start: LongInt): LongInt;
 var
   I: LongInt;
 begin
-  Result := 0;
+  FindFrom := 0;
   if Start < 1 then Start := 1;
   for I := Start to Length(S) - Length(Sub) + 1 do
     if Copy(S, I, Length(Sub)) = Sub then Exit(I);
@@ -60,7 +60,7 @@ end;
 { Зворотний бік: імена у списку workflow, для яких тесту НЕМАЄ.
   Прямий бік (тест без підключення) ловився й раніше, а зворотний - ні.
   Через це vy_actions_system висів у списку, не маючи жодного тесту. }
-function NamesWithoutTests(const Wf: string; out List: string): LongInt;
+function NamesWithoutTests(const Wf: string; var List: string): LongInt;
 var
   P, Q, I: LongInt;
   Blk, Name: string;
@@ -68,7 +68,7 @@ var
   D: LongInt;
   Info: TSearchRec;
 begin
-  Result := 0;
+  NamesWithoutTests := 0;
   List := '';
   P := Pos('for t in', Wf);
   while P > 0 do
@@ -98,7 +98,7 @@ begin
         begin
           WriteLn('  У СПИСКУ БЕЗ ТЕСТУ: ', Name);
           List := List + ' ' + Name;
-          Inc(Result);
+          Inc(NamesWithoutTests);
         end;
       end;
     end;
@@ -119,7 +119,7 @@ var
   Seen: array of string;
   Repeated: Boolean;
 begin
-  Result := 0;
+  DuplicateNames := 0;
   SetLength(Seen, 0);
   P := Pos('for t in', Wf);
   while P > 0 do
@@ -145,7 +145,7 @@ begin
         if Repeated then
         begin
           WriteLn('  ПОВТОР У СПИСКУ: ', Name);
-          Inc(Result);
+          Inc(DuplicateNames);
         end
         else
         begin
@@ -162,22 +162,22 @@ function Dashed(const S: string): string;
 var
   i: LongInt;
 begin
-  Result := S;
-  for i := 1 to Length(Result) do
-    if Result[i] = '_' then
-      Result[i] := '-';
+  Dashed := S;
+  for i := 1 to Length(Dashed) do
+    if Dashed[i] = '_' then
+      Dashed[i] := '-';
 end;
 
 function LeadingSpaces(const S: string): LongInt;
 begin
-  Result := 0;
-  while (Result < Length(S)) and (S[Result + 1] = ' ') do
-    Inc(Result);
+  LeadingSpaces := 0;
+  while (LeadingSpaces < Length(S)) and (S[LeadingSpaces + 1] = ' ') do
+    Inc(LeadingSpaces);
 end;
 
 function IsShellComment(const S: string): Boolean;
 begin
-  Result := (Length(S) > 0) and (S[1] = '#');
+  IsShellComment := (Length(S) > 0) and (S[1] = '#');
 end;
 
 { Перевіряємо командні рядки, а не коментарі або випадкові збіги тексту. }
@@ -186,7 +186,7 @@ var
   LineAt, LineEnd: LongInt;
   LineText: string;
 begin
-  Result := False;
+  HasShellLine := False;
   LineAt := 1;
   while LineAt <= Length(Block) do
   begin
@@ -218,7 +218,7 @@ var
   LineAt, LineEnd, LoopBodyAt, LoopEnd: LongInt;
   LineText, LoopBody: string;
 begin
-  Result := False;
+  RunBlockCoversVyTestGlob := False;
   LineAt := 1;
   LoopBodyAt := 0;
   LoopEnd := 0;
@@ -275,7 +275,7 @@ begin
     Exit;
 
   LoopBody := Copy(RunBlock, LoopBodyAt, LoopEnd - LoopBodyAt);
-  Result :=
+  RunBlockCoversVyTestGlob :=
     HasShellLine(LoopBody, 'name=$(basename "$t" .lpr)', '') and
     HasShellLine(LoopBody, 'if ! fpc -Mobjfpc',
       '-o"ui/build/all/$name" "$t"') and
@@ -290,7 +290,7 @@ var
   LineAt, LineEnd, RunIndent: LongInt;
   RawLine, LineText, RunBlock: string;
 begin
-  Result := False;
+  WorkflowCoversVyTestGlob := False;
   LineAt := 1;
   while LineAt <= Length(WorkflowText) do
   begin

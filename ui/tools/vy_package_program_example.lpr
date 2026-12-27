@@ -11,7 +11,7 @@
   Запускати з кореня репозиторію: шлях до картки відносний.
 }
 program vy_package_program_example;
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, cwstring, vy_card, vy_actions, vy_actions_package;
@@ -37,13 +37,13 @@ end;
 { Без try..finally: у FPC mode винятків немає (#3413). Файл відкривається
   класичним Assign/Reset і закривається після циклу; TextFile у FPC mode
   називається Text. }
-function ReadText(const Name: string; out Text: string): Boolean;
+function ReadText(const Name: string; var Text: string): Boolean;
 var
   F: Text;
   Line: string;
 begin
   Text := '';
-  Result := False;
+  ReadText := False;
   if not FileExists(Name) then
     Exit;
   Assign(F, Name);
@@ -54,7 +54,7 @@ begin
     Text := Text + Line + #10;
   end;
   Close(F);
-  Result := True;
+  ReadText := True;
 end;
 
 var
