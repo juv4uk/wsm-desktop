@@ -32,7 +32,7 @@
 }
 program wsm_preflight;
 
-{$mode fpc}{$modeswitch result}{$modeswitch exceptions}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, Classes, BaseUnix, cwstring;
@@ -93,21 +93,21 @@ var
   I: LongInt;
   C: Char;
 begin
-  Result := '';
+  JsonEscape := '';
   for I := 1 to Length(Value) do
   begin
     C := Value[I];
     case C of
-      '"': Result := Result + '\"';
-      '\': Result := Result + '\\';
-      #9:  Result := Result + '\t';
-      #10: Result := Result + '\n';
-      #13: Result := Result + '\r';
+      '"': JsonEscape := JsonEscape + '\"';
+      '\': JsonEscape := JsonEscape + '\\';
+      #9:  JsonEscape := JsonEscape + '\t';
+      #10: JsonEscape := JsonEscape + '\n';
+      #13: JsonEscape := JsonEscape + '\r';
     else
       if C < #32 then
-        Result := Result + ' '
+        JsonEscape := JsonEscape + ' '
       else
-        Result := Result + C;
+        JsonEscape := JsonEscape + C;
     end;
   end;
 end;
@@ -121,13 +121,13 @@ function Which(const Program_: string): string;
 var
   SearchPath, Item, Rest, Candidate: string;
 begin
-  Result := '';
+  Which := '';
   if Program_ = '' then
     Exit;
   if Program_[1] = '/' then
   begin
     if FileExists(Program_) then
-      Result := Program_;
+      Which := Program_;
     Exit;
   end;
 
@@ -150,7 +150,7 @@ begin
     Candidate := IncludeTrailingPathDelimiter(Item) + Program_;
     if FileExists(Candidate) then
     begin
-      Result := Candidate;
+      Which := Candidate;
       Exit;
     end;
   end;
@@ -165,13 +165,13 @@ var
   Candidate: string;
   Info: TSearchRec;
 begin
-  Result := '';
+  Which := '';
   if (Program_ = '') then
     Exit;
   if Program_[1] = '/' then
   begin
     if FileExists(Program_) and (FpAccess(Program_, X_OK) = 0) then
-      Result := Program_;
+      Which := Program_;
     Exit;
   end;
 
@@ -194,7 +194,7 @@ begin
     Candidate := IncludeTrailingPathDelimiter(Item) + Program_;
     if FileExists(Candidate) and (FpAccess(Candidate, X_OK) = 0) then
     begin
-      Result := Candidate;
+      Which := Candidate;
       Exit;
     end;
   end;
@@ -221,7 +221,7 @@ function IsMountPoint(const Path: string): Boolean;
 var
   Rest, Line: string;
 begin
-  Result := False;
+  IsMountPoint := False;
   if Path = '' then
     Exit;
   Rest := Facts.Mounts;
@@ -248,30 +248,25 @@ var
   I: LongInt;
   Line, Target: string;
 begin
-  Result := False;
+  IsMountPoint := False;
+  if not FileExists('/proc/mounts') then
+    Exit;
   Mounts := TStringList.Create;
-  try
-    try
-      Mounts.LoadFromFile('/proc/mounts');
-    except
-      Exit;
-    end;
-    for I := 0 to Mounts.Count - 1 do
-    begin
-      Line := Mounts[I];
-      { /proc/mounts: device target fstype options dump pass }
-      if Pos(' ', Line) = 0 then
-        Continue;
-      Line := Trim(Copy(Line, Pos(' ', Line) + 1, Length(Line)));
-      if Pos(' ', Line) = 0 then
-        Continue;
-      Target := Copy(Line, 1, Pos(' ', Line) - 1);
-      if Target = Path then
-        Exit(True);
-    end;
-  finally
-    Mounts.Free;
+  Mounts.LoadFromFile('/proc/mounts');
+  for I := 0 to Mounts.Count - 1 do
+  begin
+    Line := Mounts[I];
+    { /proc/mounts: device target fstype options dump pass }
+    if Pos(' ', Line) = 0 then
+      Continue;
+    Line := Trim(Copy(Line, Pos(' ', Line) + 1, Length(Line)));
+    if Pos(' ', Line) = 0 then
+      Continue;
+    Target := Copy(Line, 1, Pos(' ', Line) - 1);
+    if Target = Path then
+      IsMountPoint := True;
   end;
+  Mounts.Free;
 end;
 {$endif}
 
@@ -331,28 +326,26 @@ var
   I: LongInt;
   Line: string;
 begin
+  if not FileExists('/proc/cpuinfo') then
+  begin
+    Add('isa', 'not-run', '/proc/cpuinfo is not readable; the instruction set is unverified');
+    Exit;
+  end;
   CpuInfo := TStringList.Create;
-  try
-    try
-      CpuInfo.LoadFromFile('/proc/cpuinfo');
-    except
-      Add('isa', 'not-run', '/proc/cpuinfo is not readable; the instruction set is unverified');
+  CpuInfo.LoadFromFile('/proc/cpuinfo');
+  for I := 0 to CpuInfo.Count - 1 do
+  begin
+    Line := CpuInfo[I];
+    if (Pos('lm', Line) > 0) and (Pos('flags', Line) > 0) then
+    begin
+      Add('isa', 'pass', 'x86_64 long mode is reported by /proc/cpuinfo');
+      CpuInfo.Free;
       Exit;
     end;
-    for I := 0 to CpuInfo.Count - 1 do
-    begin
-      Line := CpuInfo[I];
-      if (Pos('lm', Line) > 0) and (Pos('flags', Line) > 0) then
-      begin
-        Add('isa', 'pass', 'x86_64 long mode is reported by /proc/cpuinfo');
-        Exit;
-      end;
-    end;
-    Add('isa', 'not-run',
-        'no long-mode flag was found; this reader does not decide 32-bit support');
-  finally
-    CpuInfo.Free;
   end;
+  Add('isa', 'not-run',
+      'no long-mode flag was found; this reader does not decide 32-bit support');
+  CpuInfo.Free;
 end;
 {$endif}
 
@@ -488,9 +481,9 @@ var
   function LastStatus: string;
   begin
     if Count = 0 then
-      Result := ''
+      LastStatus := ''
     else
-      Result := Criteria[Count - 1].Status;
+      LastStatus := Criteria[Count - 1].Status;
   end;
 
 begin
@@ -538,7 +531,7 @@ begin
   Check(LastStatus = 'not-run', 'без lm перевірка isa лишається not-run');
 
   WriteLn('wsm_preflight selftest: ', Fails, ' збоїв');
-  Result := Fails;
+  RunSelfTest := Fails;
 end;
 {$endif}
 {$endif}
