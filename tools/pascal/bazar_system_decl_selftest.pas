@@ -273,6 +273,18 @@ begin
   Check('некоректний Pascal-ідентифікатор відхиляється',
     ParseRejects(ReplaceOnce(RecipeText, 'WSM_KERNEL,WSM_BOOT',
       'WSM_KERNEL,9BOOT'), ErrorText));
+  Check('CPU64 не можна підробити через define.N',
+    ParseRejects(ReplaceOnce(RecipeText, 'WSM_KERNEL,WSM_BOOT',
+      'WSM_KERNEL,CPU64'), ErrorText));
+  Check('ENDIAN_LITTLE не можна підробити через define.N',
+    ParseRejects(ReplaceOnce(RecipeText, 'WSM_KERNEL,WSM_BOOT',
+      'WSM_KERNEL,ENDIAN_LITTLE'), ErrorText));
+  Check('UNIX не можна підробити через define.N',
+    ParseRejects(ReplaceOnce(RecipeText, 'WSM_KERNEL,WSM_BOOT',
+      'WSM_KERNEL,UNIX'), ErrorText));
+  Check('WIN64 не можна підробити через define.N',
+    ParseRejects(ReplaceOnce(RecipeText, 'WSM_KERNEL,WSM_BOOT',
+      'WSM_KERNEL,WIN64'), ErrorText));
   Check('повторний define у списку відхиляється',
     ParseRejects(ReplaceOnce(RecipeText, 'WSM_KERNEL,WSM_BOOT',
       'WSM_KERNEL,WSM_KERNEL'), ErrorText));
