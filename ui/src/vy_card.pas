@@ -292,10 +292,65 @@ begin
 end;
 
 { Розбір ключа "window.N.поле", "menu.N.title", "menu.N.item.M".
-  Внутрішній код: 0 - невідомий, 1 - needs.N, 2 - window.title,
-  3 - window.size, 4 - window.resize, 5 - window.desk-icon,
-  6 - menu.title, 7 - menu.item. Byte замість локального enum: ці вісім
-  міток не мають ставати глобальними символами всього dependency closure. }
+  Короткі фіксовані слова звіряємо за байтами, без рядкових сталих у пулі.
+  Коди: 1 needs., 2 window., 3 menu., 4 title, 5 size, 6 resize,
+  7 desk-icon, 8 item. }
+function MatchKeyText(const S: string; Kind: LongInt): Boolean;
+begin
+  MatchKeyText := False;
+  case Kind of
+    1:
+      begin
+        if Length(S) <> 6 then Exit;
+        MatchKeyText := (S[1] = 'n') and (S[2] = 'e') and (S[3] = 'e') and
+          (S[4] = 'd') and (S[5] = 's') and (S[6] = '.');
+      end;
+    2:
+      begin
+        if Length(S) <> 7 then Exit;
+        MatchKeyText := (S[1] = 'w') and (S[2] = 'i') and (S[3] = 'n') and
+          (S[4] = 'd') and (S[5] = 'o') and (S[6] = 'w') and (S[7] = '.');
+      end;
+    3:
+      begin
+        if Length(S) <> 5 then Exit;
+        MatchKeyText := (S[1] = 'm') and (S[2] = 'e') and (S[3] = 'n') and
+          (S[4] = 'u') and (S[5] = '.');
+      end;
+    4:
+      begin
+        if Length(S) <> 5 then Exit;
+        MatchKeyText := (S[1] = 't') and (S[2] = 'i') and (S[3] = 't') and
+          (S[4] = 'l') and (S[5] = 'e');
+      end;
+    5:
+      begin
+        if Length(S) <> 4 then Exit;
+        MatchKeyText := (S[1] = 's') and (S[2] = 'i') and (S[3] = 'z') and
+          (S[4] = 'e');
+      end;
+    6:
+      begin
+        if Length(S) <> 6 then Exit;
+        MatchKeyText := (S[1] = 'r') and (S[2] = 'e') and (S[3] = 's') and
+          (S[4] = 'i') and (S[5] = 'z') and (S[6] = 'e');
+      end;
+    7:
+      begin
+        if Length(S) <> 9 then Exit;
+        MatchKeyText := (S[1] = 'd') and (S[2] = 'e') and (S[3] = 's') and
+          (S[4] = 'k') and (S[5] = '-') and (S[6] = 'i') and
+          (S[7] = 'c') and (S[8] = 'o') and (S[9] = 'n');
+      end;
+    8:
+      begin
+        if Length(S) < 5 then Exit;
+        MatchKeyText := (S[1] = 'i') and (S[2] = 't') and (S[3] = 'e') and
+          (S[4] = 'm') and (S[5] = '.');
+      end;
+  end;
+end;
+
 function ClassifyKey(const Key: string; var N, M: LongInt): Byte;
 var
   Rest, Part: string;
@@ -304,55 +359,39 @@ begin
   ClassifyKey := 0;
   N := 0;
   M := 0;
-  if Length(Key) >= 6 then
-  if (Key[1] = 'n') and (Key[2] = 'e') and (Key[3] = 'e') and
-     (Key[4] = 'd') and (Key[5] = 's') and (Key[6] = '.') then
+  if MatchKeyText(Key, 1) then
   begin
     Part := Copy(Key, 7, Length(Key));
     if (Part <> '') and ((Length(Part) = 1) or (Part[1] <> '0')) and
        ParseUInt(Part, CardNeedMax, N) then
       ClassifyKey := 1;
   end
-  else if Length(Key) >= 7 then
-  if (Key[1] = 'w') and (Key[2] = 'i') and (Key[3] = 'n') and
-     (Key[4] = 'd') and (Key[5] = 'o') and (Key[6] = 'w') and
-     (Key[7] = '.') then
+  else if MatchKeyText(Key, 2) then
   begin
     Rest := Copy(Key, 8, Length(Key));
     P := Pos('.', Rest);
     if (P = 0) or (not ParseUInt(Copy(Rest, 1, P - 1), 99, N)) then
       Exit;
     Part := Copy(Rest, P + 1, Length(Rest));
-    if (Length(Part) = 5) and (Part[1] = 't') and (Part[2] = 'i') and
-       (Part[3] = 't') and (Part[4] = 'l') and (Part[5] = 'e') then
+    if MatchKeyText(Part, 4) then
       ClassifyKey := 2
-    else if (Length(Part) = 4) and (Part[1] = 's') and (Part[2] = 'i') and
-            (Part[3] = 'z') and (Part[4] = 'e') then
+    else if MatchKeyText(Part, 5) then
       ClassifyKey := 3
-    else if (Length(Part) = 6) and (Part[1] = 'r') and (Part[2] = 'e') and
-            (Part[3] = 's') and (Part[4] = 'i') and (Part[5] = 'z') and
-            (Part[6] = 'e') then
+    else if MatchKeyText(Part, 6) then
       ClassifyKey := 4
-    else if (Length(Part) = 9) and (Part[1] = 'd') and (Part[2] = 'e') and
-            (Part[3] = 's') and (Part[4] = 'k') and (Part[5] = '-') and
-            (Part[6] = 'i') and (Part[7] = 'c') and (Part[8] = 'o') and
-            (Part[9] = 'n') then
+    else if MatchKeyText(Part, 7) then
       ClassifyKey := 5;
   end
-  else if Length(Key) >= 5 then
-  if (Key[1] = 'm') and (Key[2] = 'e') and (Key[3] = 'n') and
-     (Key[4] = 'u') and (Key[5] = '.') then
+  else if MatchKeyText(Key, 3) then
   begin
     Rest := Copy(Key, 6, Length(Key));
     P := Pos('.', Rest);
     if (P = 0) or (not ParseUInt(Copy(Rest, 1, P - 1), 99, N)) then
       Exit;
     Part := Copy(Rest, P + 1, Length(Rest));
-    if (Length(Part) = 5) and (Part[1] = 't') and (Part[2] = 'i') and
-       (Part[3] = 't') and (Part[4] = 'l') and (Part[5] = 'e') then
+    if MatchKeyText(Part, 4) then
       ClassifyKey := 6
-    else if (Length(Part) >= 5) and (Part[1] = 'i') and (Part[2] = 't') and
-            (Part[3] = 'e') and (Part[4] = 'm') and (Part[5] = '.') then
+    else if MatchKeyText(Part, 8) then
       if ParseUInt(Copy(Part, 6, Length(Part)), 99, M) then
         ClassifyKey := 7;
   end;
