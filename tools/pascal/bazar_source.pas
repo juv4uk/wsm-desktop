@@ -88,6 +88,27 @@ implementation
 uses
   SysUtils, Classes, bazar_nar, bazar_sha256, bazar_narinfo, bazar_manager, bazar_xz, vy_card;
 
+{ bazar_manager тепер повертає Boolean + Err і не кидає винятків. Ці тонкі
+  обгортки лишають виклики в цьому файлі такими самими: відмова знову стає
+  ENar з тим самим текстом. }
+
+procedure InspectNarCandidateOrRaise(const NarFile: string; out Card: TCard;
+  out HasCard: Boolean; out ArchiveHash: string);
+var
+  Err: string;
+begin
+  if not InspectNarCandidate(NarFile, Card, HasCard, ArchiveHash, Err) then
+    raise ENar.Create(Err);
+end;
+
+procedure RemoveInstalledOrRaise(const PackageId, Root: string);
+var
+  Err: string;
+begin
+  if not RemoveInstalled(PackageId, Root, Err) then
+    raise ENar.Create(Err);
+end;
+
 const
   SmallFileMax = 1024 * 1024;
   NarSizeMax = Int64(4) * 1024 * 1024 * 1024;  { межа розпакованого NAR з narinfo }
@@ -518,7 +539,7 @@ begin
   { Картка: id-версія, апаратний клас і точні залежності. Розпаковка іде в тимчасову теку,
     не в сховище. }
   try
-    InspectNarCandidate(P.NarPath, Card, HasCard, Tmp);
+    InspectNarCandidateOrRaise(P.NarPath, Card, HasCard, Tmp);
   except
     on E: Exception do
     begin
@@ -839,7 +860,7 @@ var
 begin
   for I := Upto - 1 downto 0 do
     try
-      RemoveInstalled(Source.Packages[I].Id, Root);
+      RemoveInstalledOrRaise(Source.Packages[I].Id, Root);
     except
       { Знімаємо скільки вдасться; підсумок покаже, чи сховище порожнє. }
     end;

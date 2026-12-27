@@ -244,11 +244,16 @@ begin
             Root, Hash, TrustedKeysDir, RequireSignature, CpuLevel, FpcPath,
             Dest, SignerKeyName, SelectedLevel, BuiltLocally);
         end
-        else if InstallNarWithHardware(Args[0], Root, Hash, Dest, NarInfoPath,
-          TrustedKeysDir, RequireSignature, SignerKeyName, CpuLevel, '') then
-          WriteLn('встановлено: ', Dest)
         else
-          WriteLn('уже встановлено: ', Dest);
+        begin
+          if InstallNarWithHardware(Args[0], Root, Hash, Dest, NarInfoPath,
+            TrustedKeysDir, RequireSignature, SignerKeyName, CpuLevel, '', Problem) then
+            WriteLn('встановлено: ', Dest)
+          else if Problem <> '' then
+            Fail(Problem)
+          else
+            WriteLn('уже встановлено: ', Dest);
+        end;
         if SignerKeyName <> '' then
           WriteLn('підписав: ', SignerKeyName);
       end
@@ -272,13 +277,16 @@ begin
         PackageId := ExtractFileName(ExcludeTrailingPathDelimiter(ExpandFileName(Args[0])));
         if HasArchive then
         begin
-          RequirePackageMatchesArchive(Args[0], Archive);
+          if not RequirePackageMatchesArchive(Args[0], Archive, Problem) then
+            Fail(Problem);
           WriteLn('повний SHA-256 збігається з архівом');
         end
-        else
-          RequirePackageContentId(Args[0], PackageId);
-        if CheckCard(Args[0], Dest) then
+        else if not RequirePackageContentId(Args[0], PackageId, Problem) then
+          Fail(Problem);
+        if CheckCard(Args[0], Dest, Problem) then
           WriteLn('картка дійсна: ', Dest)
+        else if Problem <> '' then
+          Fail(Problem)
         else
           WriteLn('картки нема (пакет без значка й вікон)');
         if not DependencyStatus(Args[0], PackageId, Root, Missing, Cycle, Problem) then
@@ -292,19 +300,31 @@ begin
         WriteLn('залежності задоволено');
       end
       else if (ParamStr(1) = 'list') and (Args.Count = 0) then
-        ListBazar(Root, HasTrust)
+      begin
+        if not ListBazar(Root, HasTrust, Problem) then
+          Fail(Problem);
+      end
       else if (ParamStr(1) = 'remove') and (Args.Count = 1) then
       begin
-        RemoveInstalled(Args[0], Root);
+        if not RemoveInstalled(Args[0], Root, Problem) then
+          Fail(Problem);
         WriteLn('видалено: ', Args[0]);
       end
       else if (ParamStr(1) = 'pack') and (Args.Count = 2) then
-        PackNarSafely(Args[0], Args[1])
+      begin
+        if not PackNarSafely(Args[0], Args[1], Problem) then
+          Fail(Problem);
+      end
       else if (ParamStr(1) = 'unpack') and (Args.Count = 2) then
       begin
-        RequireRegularInputFile(Args[0], 'архів для unpack');
+        if not RequireRegularInputFile(Args[0], 'архів для unpack', Problem) then
+          Fail(Problem);
         F := TFileStream.Create(Args[0], fmOpenRead or fmShareDenyWrite);
-        UnpackNarSafely(F, Args[1]);
+        if not UnpackNarSafely(F, Args[1], Problem) then
+        begin
+          F.Free;
+          Fail(Problem);
+        end;
         F.Free;
       end
       else

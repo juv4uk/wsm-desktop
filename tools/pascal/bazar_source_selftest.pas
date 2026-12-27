@@ -98,7 +98,7 @@ type
 procedure MakePackage(const Src, Name: string; const CardTail: string;
   const Refs: array of string; WithCard: Boolean; var Id, InfoName: string);
 var
-  Pkg, Tmp, NarTmp, Hex: string;
+  Pkg, Tmp, NarTmp, Hex, Err: string;
   F: TFileStream;
   Size: QWord;
   Info: string;
@@ -114,7 +114,11 @@ begin
     WriteText(Pkg + PathDelim + 'readme.txt', 'без картки' + Salt);
   WriteText(Pkg + PathDelim + 'icon.txt', IconText);
   Tmp := Work + PathDelim + 'nar' + IntToStr(Counter) + '.nar';
-  PackNarSafely(Pkg, Tmp);
+  if not PackNarSafely(Pkg, Tmp, Err) then
+  begin
+    WriteLn(StdErr, 'не вдалося запакувати NAR: ', Err);
+    Halt(1);
+  end;
   F := TFileStream.Create(Tmp, fmOpenRead or fmShareDenyWrite);
   Size := QWord(F.Size);
   Hex := Sha256Stream(F);

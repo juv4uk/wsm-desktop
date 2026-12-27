@@ -28,6 +28,80 @@ uses
   SysUtils, Classes{$IFDEF UNIX}, BaseUnix{$ENDIF}, bazar_nar, bazar_cpu_build,
   bazar_cpu_isa, bazar_manager, vy_card;
 
+{ bazar_manager тепер повертає Boolean + Err і не кидає винятків. Ці тонкі
+  обгортки лишають виклики в цьому файлі такими самими: відмова знову стає
+  ENar з тим самим текстом. }
+
+procedure InspectNarCandidateOrRaise(const NarFile: string; out Card: TCard;
+  out HasCard: Boolean; out ArchiveHash: string);
+var
+  Err: string;
+begin
+  if not InspectNarCandidate(NarFile, Card, HasCard, ArchiveHash, Err) then
+    raise ENar.Create(Err);
+end;
+
+function CreateStageDirOrRaise(const Parent, Prefix: string): string;
+var
+  Err: string;
+begin
+  CreateStageDirOrRaise := CreateStageDir(Parent, Prefix, Err);
+  if Err <> '' then
+    raise ENar.Create(Err);
+end;
+
+function CheckCardOrRaise(const Dir: string; out Title: string): Boolean;
+var
+  Err: string;
+begin
+  CheckCardOrRaise := CheckCard(Dir, Title, Err);
+  if Err <> '' then
+    raise ENar.Create(Err);
+end;
+
+function ReadWholeOrRaise(const Path: string; out Text: string): Boolean;
+var
+  Err: string;
+begin
+  ReadWholeOrRaise := ReadWhole(Path, Text, Err);
+  if Err <> '' then
+    raise ENar.Create(Err);
+end;
+
+procedure PackNarSafelyOrRaise(const SourceDir, ArchivePath: string);
+var
+  Err: string;
+begin
+  if not PackNarSafely(SourceDir, ArchivePath, Err) then
+    raise ENar.Create(Err);
+end;
+
+function InstallNarWithHardwareOrRaise(const NarFile, Root, WantHash: string;
+  out Dest: string; const NarInfoPath, TrustedKeysDir: string;
+  RequireSignature: Boolean; out SignerKeyName: string; CpuLevel: Byte;
+  const PackageStemOverride: string): Boolean;
+var
+  Err: string;
+begin
+  InstallNarWithHardwareOrRaise := InstallNarWithHardware(NarFile, Root,
+    WantHash, Dest, NarInfoPath, TrustedKeysDir, RequireSignature,
+    SignerKeyName, CpuLevel, PackageStemOverride, Err);
+  if Err <> '' then
+    raise ENar.Create(Err);
+end;
+
+function SelectBestVariantOrRaise(const VariantsDir, PackageStem: string;
+  CpuLevel: Byte; out SelectedFile, SelectedHash: string;
+  out SelectedLevel: Byte; out Reason: string): Boolean;
+var
+  Err: string;
+begin
+  SelectBestVariantOrRaise := SelectBestVariant(VariantsDir, PackageStem,
+    CpuLevel, SelectedFile, SelectedHash, SelectedLevel, Reason, Err);
+  if Err <> '' then
+    raise ENar.Create(Err);
+end;
+
 const
   HashChars = bazar_manager.HashChars;
 
@@ -120,7 +194,7 @@ var
 begin
   if IsLink(CacheFile) or not IsRegularFile(CacheFile) then
     raise ENar.Create('build cache має бути звичайним NAR-файлом: ' + CacheFile);
-  InspectNarCandidate(CacheFile, Card, HasCard, Hash);
+  InspectNarCandidateOrRaise(CacheFile, Card, HasCard, Hash);
   if not HasCard then
     raise ENar.Create('build cache NAR не має package.card: ' + CacheFile);
   if Card.Id + '-' + Card.Version <> PackageStem then
@@ -131,7 +205,7 @@ begin
   if Card.Run = '' then
     raise ENar.Create('build cache package.card не має run');
 
-  Stage := CreateStageDir(GetTempDir, '.bazar-build-verify-');
+  Stage := CreateStageDirOrRaise(GetTempDir, '.bazar-build-verify-');
   Payload := IncludeTrailingPathDelimiter(Stage) + 'payload';
   try
     F := TFileStream.Create(CacheFile, fmOpenRead or fmShareDenyWrite);
@@ -141,9 +215,9 @@ begin
     finally
       F.Free;
     end;
-    if not CheckCard(Payload, Heading) then
+    if not CheckCardOrRaise(Payload, Heading) then
       raise ENar.Create('build cache пакет утратив package.card');
-    if not ReadWhole(IncludeTrailingPathDelimiter(Payload) +
+    if not ReadWholeOrRaise(IncludeTrailingPathDelimiter(Payload) +
       'bazar-build.meta', MetaText) then
       raise ENar.Create('build cache не має bazar-build.meta');
     if MetaText <> ExpectedMeta then
@@ -178,7 +252,7 @@ begin
   if (FullSourceDir = '') or IsLink(FullSourceDir) or
      not DirectoryExists(FullSourceDir) then
     raise ENar.Create('теку вихідних кодів не знайдено або це symlink: ' + SourceDir);
-  if not ReadWhole(IncludeTrailingPathDelimiter(FullSourceDir) +
+  if not ReadWholeOrRaise(IncludeTrailingPathDelimiter(FullSourceDir) +
     'package.card', CardText) then
     raise ENar.Create('локальна збірка потребує package.card');
   if not CardParse(CardText, Card, Err) then
@@ -206,7 +280,7 @@ begin
       ' не збігається з вибраною ціллю ' + CardHardwareLevelName(CpuLevel));
   if Card.Run = '' then
     raise ENar.Create('package.card має оголосити run=ІМ''Я_ВИКОНУВАНОГО_ФАЙЛА');
-  if not ReadWhole(IncludeTrailingPathDelimiter(FullSourceDir) + Card.Icon,
+  if not ReadWholeOrRaise(IncludeTrailingPathDelimiter(FullSourceDir) + Card.Icon,
     IconText) then
     raise ENar.Create('package.card: немає файла значка ' + Card.Icon);
   if not CardIconParse(IconText, Icon, Err) then
@@ -259,7 +333,7 @@ begin
   begin
     ValidateBuildCacheFile(CacheFile, ExpectedMeta, PackageStem, CpuLevel);
     WriteLn('кеш: ', CacheKey);
-    Installed := InstallNarWithHardware(CacheFile, Root, '', Dest, '', '', False,
+    Installed := InstallNarWithHardwareOrRaise(CacheFile, Root, '', Dest, '', '', False,
       SignerKeyName, CpuLevel, PackageStem);
     if Installed then
       WriteLn('встановлено з кешу: ', Dest)
@@ -268,7 +342,7 @@ begin
     Exit;
   end;
 
-  Stage := CreateStageDir(GetTempDir, '.bazar-build-');
+  Stage := CreateStageDirOrRaise(GetTempDir, '.bazar-build-');
   OutputDir := IncludeTrailingPathDelimiter(Stage) + 'bin';
   UnitDir := IncludeTrailingPathDelimiter(Stage) + 'units';
   BuiltFile := IncludeTrailingPathDelimiter(OutputDir) + Card.Run;
@@ -286,7 +360,7 @@ begin
     WriteFile(IncludeTrailingPathDelimiter(FullSourceDir) +
       'bazar-build.meta', ExpectedMeta);
     MetaAdded := True;
-    PackNarSafely(FullSourceDir, CacheFile);
+    PackNarSafelyOrRaise(FullSourceDir, CacheFile);
   finally
     if MetaAdded then
       DeleteFile(IncludeTrailingPathDelimiter(FullSourceDir) + 'bazar-build.meta');
@@ -303,7 +377,7 @@ begin
     Profile.FpuTarget, ')');
   WriteLn('source SHA-256: ', SourceHash);
   WriteLn('cache key: ', CacheKey);
-  Installed := InstallNarWithHardware(CacheFile, Root, '', Dest, '', '', False,
+  Installed := InstallNarWithHardwareOrRaise(CacheFile, Root, '', Dest, '', '', False,
     SignerKeyName, CpuLevel, PackageStem);
   if Installed then
     WriteLn('встановлено: ', Dest)
@@ -337,7 +411,7 @@ begin
   HasVariant := False;
   Reason := 'теки готових варіантів немає';
   if HasVariantDirectory then
-    HasVariant := SelectBestVariant(VariantsDir, PackageStem, CpuLevel,
+    HasVariant := SelectBestVariantOrRaise(VariantsDir, PackageStem, CpuLevel,
       SelectedFile, SelectedHash, SelectedLevel, Reason);
 
   if not HasVariant then
@@ -369,7 +443,7 @@ begin
   if (WantHash <> '') and
      (Copy(SelectedHash, 1, Length(WantHash)) <> LowerCase(WantHash)) then
     raise ENar.Create('вибраний варіант не відповідає --hash');
-  if InstallNarWithHardware(SelectedFile, Root, SelectedHash, Dest,
+  if InstallNarWithHardwareOrRaise(SelectedFile, Root, SelectedHash, Dest,
     SelectedNarInfo, TrustedKeysDir, RequireSignature, SignerKeyName,
     CpuLevel, PackageStem) then
     WriteLn('встановлено: ', Dest)

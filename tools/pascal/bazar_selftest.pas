@@ -44,6 +44,141 @@ begin
 end;
 
 
+{ bazar_manager тепер повертає Boolean + Err і не кидає винятків. Ці тонкі
+  обгортки лишають виклики в цьому файлі такими самими: відмова знову стає
+  ENar з тим самим текстом. }
+
+function CheckCardOrRaise(const Dir: string; out Title: string): Boolean;
+var
+  Err: string;
+begin
+  CheckCardOrRaise := CheckCard(Dir, Title, Err);
+  if Err <> '' then
+    raise ENar.Create(Err);
+end;
+
+procedure PackNarSafelyOrRaise(const SourceDir, ArchivePath: string);
+var
+  Err: string;
+begin
+  if not PackNarSafely(SourceDir, ArchivePath, Err) then
+    raise ENar.Create(Err);
+end;
+
+procedure UnpackNarSafelyOrRaise(S: TStream; const DestPath: string);
+var
+  Err: string;
+begin
+  if not UnpackNarSafely(S, DestPath, Err) then
+    raise ENar.Create(Err);
+end;
+
+function InstallNarOrRaise(const NarFile, Root, WantHash: string;
+  out Dest: string): Boolean;
+var
+  Err: string;
+begin
+  InstallNarOrRaise := InstallNar(NarFile, Root, WantHash, Dest, Err);
+  if Err <> '' then
+    raise ENar.Create(Err);
+end;
+
+function InstallNarWithTrustOrRaise(const NarFile, Root, WantHash: string;
+  out Dest: string; const NarInfoPath, TrustedKeysDir: string;
+  RequireSignature: Boolean; out SignerKeyName: string): Boolean;
+var
+  Err: string;
+begin
+  InstallNarWithTrustOrRaise := InstallNarWithTrust(NarFile, Root, WantHash,
+    Dest, NarInfoPath, TrustedKeysDir, RequireSignature, SignerKeyName, Err);
+  if Err <> '' then
+    raise ENar.Create(Err);
+end;
+
+function InstallNarWithHardwareOrRaise(const NarFile, Root, WantHash: string;
+  out Dest: string; const NarInfoPath, TrustedKeysDir: string;
+  RequireSignature: Boolean; out SignerKeyName: string; CpuLevel: Byte;
+  const PackageStemOverride: string): Boolean;
+var
+  Err: string;
+begin
+  InstallNarWithHardwareOrRaise := InstallNarWithHardware(NarFile, Root,
+    WantHash, Dest, NarInfoPath, TrustedKeysDir, RequireSignature,
+    SignerKeyName, CpuLevel, PackageStemOverride, Err);
+  if Err <> '' then
+    raise ENar.Create(Err);
+end;
+
+function ReadWholeOrRaise(const Path: string; out Text: string): Boolean;
+var
+  Err: string;
+begin
+  ReadWholeOrRaise := ReadWhole(Path, Text, Err);
+  if Err <> '' then
+    raise ENar.Create(Err);
+end;
+
+procedure RequirePackageContentIdOrRaise(const Dir, PackageId: string);
+var
+  Err: string;
+begin
+  if not RequirePackageContentId(Dir, PackageId, Err) then
+    raise ENar.Create(Err);
+end;
+
+procedure RemoveInstalledOrRaise(const PackageId, Root: string);
+var
+  Err: string;
+begin
+  if not RemoveInstalled(PackageId, Root, Err) then
+    raise ENar.Create(Err);
+end;
+
+procedure RequirePackageMatchesArchiveOrRaise(const Dir, ArchiveFile: string);
+var
+  Err: string;
+begin
+  if not RequirePackageMatchesArchive(Dir, ArchiveFile, Err) then
+    raise ENar.Create(Err);
+end;
+
+procedure RequireRegularInputFileOrRaise(const Path, Purpose: string);
+var
+  Err: string;
+begin
+  if not RequireRegularInputFile(Path, Purpose, Err) then
+    raise ENar.Create(Err);
+end;
+
+procedure ListBazarOrRaise(const Root: string; ShowTrust: Boolean);
+var
+  Err: string;
+begin
+  if not ListBazar(Root, ShowTrust, Err) then
+    raise ENar.Create(Err);
+end;
+
+procedure InspectNarCandidateOrRaise(const NarFile: string; out Card: TCard;
+  out HasCard: Boolean; out ArchiveHash: string);
+var
+  Err: string;
+begin
+  if not InspectNarCandidate(NarFile, Card, HasCard, ArchiveHash, Err) then
+    raise ENar.Create(Err);
+end;
+
+function SelectBestVariantOrRaise(const VariantsDir, PackageStem: string;
+  CpuLevel: Byte; out SelectedFile, SelectedHash: string;
+  out SelectedLevel: Byte; out Reason: string): Boolean;
+var
+  Err: string;
+begin
+  SelectBestVariantOrRaise := SelectBestVariant(VariantsDir, PackageStem,
+    CpuLevel, SelectedFile, SelectedHash, SelectedLevel, Reason, Err);
+  if Err <> '' then
+    raise ENar.Create(Err);
+end;
+
 const
   HashChars = bazar_manager.HashChars;
 
@@ -167,7 +302,7 @@ begin
     raise ENar.Create('не вдалося створити FIFO package.card для self-test');
   Refused := False;
   try
-    CheckCard(Dir, Title);
+    CheckCardOrRaise(Dir, Title);
   except
     on ENar do
       Refused := True;
@@ -191,7 +326,7 @@ begin
     raise ENar.Create('не вдалося створити FIFO значка для self-test');
   Refused := False;
   try
-    CheckCard(Dir, Title);
+    CheckCardOrRaise(Dir, Title);
   except
     on ENar do
       Refused := True;
@@ -212,7 +347,7 @@ begin
     raise ENar.Create('не вдалося створити FIFO програми для self-test');
   Refused := False;
   try
-    CheckCard(Dir, Title);
+    CheckCardOrRaise(Dir, Title);
   except
     on ENar do
       Refused := True;
@@ -256,11 +391,11 @@ begin
     M.Free;
   end;
 
-  { PackNarSafely не публікує частковий NAR і прибирає власний stage. }
+  { PackNarSafelyOrRaise не публікує частковий NAR і прибирає власний stage. }
   Dest := Root + PathDelim + 'nar-pack-depth.nar';
   Refused := False;
   try
-    PackNarSafely(PackRoot, Dest);
+    PackNarSafelyOrRaise(PackRoot, Dest);
   except
     on ENar do
       Refused := True;
@@ -382,7 +517,7 @@ begin
     Dest := Root + PathDelim + 'nar-depth-limit';
     Refused := False;
     try
-      UnpackNarSafely(M, Dest);
+      UnpackNarSafelyOrRaise(M, Dest);
     except
       on ENar do
         Refused := True;
@@ -421,7 +556,7 @@ begin
     Dest := Root + PathDelim + 'nar-node-limit';
     Refused := False;
     try
-      UnpackNarSafely(M, Dest);
+      UnpackNarSafelyOrRaise(M, Dest);
     except
       on ENar do
         Refused := True;
@@ -666,7 +801,7 @@ begin
         (Problem <> ''));
   Refused := False;
   try
-    CheckCard(FifoCardDir, Problem);
+    CheckCardOrRaise(FifoCardDir, Problem);
   except
     on ENar do
       Refused := True;
@@ -675,7 +810,7 @@ begin
 
   Refused := False;
   try
-    CheckCard(FifoIconDir, Problem);
+    CheckCardOrRaise(FifoIconDir, Problem);
   except
     on ENar do
       Refused := True;
@@ -684,7 +819,7 @@ begin
 
   Refused := False;
   try
-    CheckCard(FifoRunDir, Problem);
+    CheckCardOrRaise(FifoRunDir, Problem);
   except
     on ENar do
       Refused := True;
@@ -777,7 +912,7 @@ begin
   Refused := False;
   Dest := '';
   try
-    InstallNar(Archive, InstallRoot, '', Dest);
+    InstallNarOrRaise(Archive, InstallRoot, '', Dest);
   except
     on ENar do
       Refused := True;
@@ -803,7 +938,7 @@ begin
   Refused := False;
   Dest := '';
   try
-    InstallNar(Archive, InstallRoot, '', Dest);
+    InstallNarOrRaise(Archive, InstallRoot, '', Dest);
   except
     on ENar do
       Refused := True;
@@ -829,7 +964,7 @@ begin
     F.Free;
   end;
   DepId := 'dep-2.0-' + Copy(Hash, 1, HashChars);
-  Fresh := InstallNar(Archive, InstallRoot, '', Dest);
+  Fresh := InstallNarOrRaise(Archive, InstallRoot, '', Dest);
 
   Src := Root + PathDelim + 'requires-1.0';
   ForceDirectories(Src);
@@ -845,7 +980,7 @@ begin
   finally
     F.Free;
   end;
-  Fresh := InstallNar(Archive, InstallRoot, '', Dest);
+  Fresh := InstallNarOrRaise(Archive, InstallRoot, '', Dest);
   Check('install: пакет із наявною точною залежністю встановлюється',
         Fresh and DirectoryExists(Dest));
   RequiresId := ExtractFileName(ExcludeTrailingPathDelimiter(Dest));
@@ -855,13 +990,13 @@ begin
   { check не має довіряти зміненій package.card навіть тоді, коли вона синтаксично дійсна.
     Інакше після встановлення можна прибрати needs і приховати залежність. }
   CardPath := Dest + PathDelim + 'package.card';
-  if not ReadWhole(CardPath, OriginalCard) then
+  if not ReadWholeOrRaise(CardPath, OriginalCard) then
     raise ENar.Create('не вдалося прочитати тестову картку залежного пакета');
-  RequirePackageContentId(Dest, RequiresId);
+  RequirePackageContentIdOrRaise(Dest, RequiresId);
   WriteFile(CardPath, StringReplace(OriginalCard, 'needs.1=' + DepId + #10, '', []));
   Refused := False;
   try
-    RequirePackageContentId(Dest, RequiresId);
+    RequirePackageContentIdOrRaise(Dest, RequiresId);
   except
     on ENar do
       Refused := True;
@@ -871,7 +1006,7 @@ begin
   { Зворотний індекс не має довіряти підміненій картці споживача. }
   Refused := False;
   try
-    RemoveInstalled(DepId, InstallRoot);
+    RemoveInstalledOrRaise(DepId, InstallRoot);
   except
     on ENar do
       Refused := True;
@@ -886,7 +1021,7 @@ begin
     raise ENar.Create('не вдалося прибрати тестову package.card');
   Refused := False;
   try
-    RemoveInstalled(DepId, InstallRoot);
+    RemoveInstalledOrRaise(DepId, InstallRoot);
   except
     on ENar do
       Refused := True;
@@ -915,7 +1050,7 @@ begin
         (Pos('хеш вмісту', Problem) > 0));
   Refused := False;
   try
-    InstallNar(Archive, InstallRoot, '', Dest);
+    InstallNarOrRaise(Archive, InstallRoot, '', Dest);
   except
     on ENar do
       Refused := True;
@@ -930,7 +1065,7 @@ begin
   { Не можна видалити залежність, поки її потребує встановлений пакет. }
   Refused := False;
   try
-    RemoveInstalled(DepId, InstallRoot);
+    RemoveInstalledOrRaise(DepId, InstallRoot);
   except
     on ENar do
       Refused := True;
@@ -938,9 +1073,9 @@ begin
   Check('remove: залежність захищено від видалення', Refused and DirectoryExists(DepDir));
 
   { Спочатку видаляємо споживача, а тоді стає можливим видалити залежність. }
-  RemoveInstalled(RequiresId, InstallRoot);
+  RemoveInstalledOrRaise(RequiresId, InstallRoot);
   Check('remove: залежний пакет видалено', not DirectoryExists(Dest));
-  RemoveInstalled(DepId, InstallRoot);
+  RemoveInstalledOrRaise(DepId, InstallRoot);
   Check('remove: більше не потрібна залежність видалена', not DirectoryExists(DepDir));
 
   RemoveTree(Root);
@@ -984,7 +1119,7 @@ begin
   NarF := Root + PathDelim + 'hello-1.0.nar';
   PackOut := Root + PathDelim + 'packed.nar';
   PackStage := Root + PathDelim + '.bazar-pack-' + IntToStr(GetProcessID);
-  PackNarSafely(Src, PackOut);
+  PackNarSafelyOrRaise(Src, PackOut);
 
 {$IFDEF UNIX}
   { install must reject archive path indirection/special nodes before opening. }
@@ -994,7 +1129,7 @@ begin
   RejectedRoot := Root + PathDelim + 'install-symlink-archive';
   Refused := False;
   try
-    InstallNarWithTrust(ArchiveLink, RejectedRoot, '', Dest, '', '', False, Full);
+    InstallNarWithTrustOrRaise(ArchiveLink, RejectedRoot, '', Dest, '', '', False, Full);
   except
     on ENar do
       Refused := True;
@@ -1004,7 +1139,7 @@ begin
 
   Refused := False;
   try
-    RequirePackageMatchesArchive(Src, ArchiveLink);
+    RequirePackageMatchesArchiveOrRaise(Src, ArchiveLink);
   except
     on ENar do
       Refused := True;
@@ -1018,7 +1153,7 @@ begin
   RejectedRoot := Root + PathDelim + 'install-fifo-archive';
   Refused := False;
   try
-    InstallNarWithTrust(ArchiveFifo, RejectedRoot, '', Dest, '', '', False, Full);
+    InstallNarWithTrustOrRaise(ArchiveFifo, RejectedRoot, '', Dest, '', '', False, Full);
   except
     on ENar do
       Refused := True;
@@ -1028,7 +1163,7 @@ begin
 
   Refused := False;
   try
-    RequirePackageMatchesArchive(Src, ArchiveFifo);
+    RequirePackageMatchesArchiveOrRaise(Src, ArchiveFifo);
   except
     on ENar do
       Refused := True;
@@ -1062,7 +1197,7 @@ begin
   WriteFile(PackExisting, 'preserve-existing-archive');
   Refused := False;
   try
-    PackNarSafely(Src, PackExisting);
+    PackNarSafelyOrRaise(Src, PackExisting);
   except
     on ENar do
       Refused := True;
@@ -1073,7 +1208,7 @@ begin
   PackOut := Root + PathDelim + 'failed.nar';
   Refused := False;
   try
-    PackNarSafely(Root + PathDelim + 'missing-source', PackOut);
+    PackNarSafelyOrRaise(Root + PathDelim + 'missing-source', PackOut);
   except
     on ENar do
       Refused := True;
@@ -1094,11 +1229,11 @@ begin
     F.Free;
   end;
   LongRoot := Root + PathDelim + 'long-store';
-  Fresh := InstallNar(LongArchive, LongRoot, '', LongDest);
+  Fresh := InstallNarOrRaise(LongArchive, LongRoot, '', LongDest);
   Check('install: ID рівно 103 символи приймається й має спільну граматику',
         Fresh and (Length(ExtractFileName(LongDest)) = CardPackageIdMax) and
         CardPackageIdValid(ExtractFileName(LongDest)) and DirectoryExists(LongDest));
-  RemoveInstalled(ExtractFileName(LongDest), LongRoot);
+  RemoveInstalledOrRaise(ExtractFileName(LongDest), LongRoot);
   Check('remove: пакет граничної довжини залишається видалимим', not DirectoryExists(LongDest));
 
   { Один зайвий байт у basename робив би ID неканонічним та невидалимим. }
@@ -1117,7 +1252,7 @@ begin
   TooLongDest := '';
   Refused := False;
   try
-    InstallNar(TooLongArchive, TooLongRoot, '', TooLongDest);
+    InstallNarOrRaise(TooLongArchive, TooLongRoot, '', TooLongDest);
   except
     on ENar do
       Refused := True;
@@ -1143,7 +1278,7 @@ begin
     ForeignStage := BazarRoot + PathDelim + '.bazar-stage-' + IntToStr(GetProcessID);
     ForceDirectories(ForeignStage);
     WriteFile(ForeignStage + PathDelim + 'keep', 'must survive');
-    Fresh := InstallNar(NarF, BazarRoot, '', Dest);
+    Fresh := InstallNarOrRaise(NarF, BazarRoot, '', Dest);
     Full := Sha256String(PackToString(Src));
     Check('install: зайнятий staging-ID не очищає чужий каталог',
           FileExists(ForeignStage + PathDelim + 'keep'));
@@ -1227,7 +1362,7 @@ begin
 
     Refused := False;
     try
-      ListBazar(IncludeTrailingPathDelimiter(StoreRootLink), False);
+      ListBazarOrRaise(IncludeTrailingPathDelimiter(StoreRootLink), False);
     except
       on ENar do
         Refused := True;
@@ -1237,7 +1372,7 @@ begin
     RejectedRoot := '';
     Refused := False;
     try
-      InstallNar(NarF, IncludeTrailingPathDelimiter(StoreRootLink), '', RejectedRoot);
+      InstallNarOrRaise(NarF, IncludeTrailingPathDelimiter(StoreRootLink), '', RejectedRoot);
     except
       on ENar do
         Refused := True;
@@ -1248,7 +1383,7 @@ begin
     StoreError := '';
     Refused := False;
     try
-      RemoveInstalled(StorePackageId, IncludeTrailingPathDelimiter(StoreRootLink));
+      RemoveInstalledOrRaise(StorePackageId, IncludeTrailingPathDelimiter(StoreRootLink));
     except
       on ENar do
         Refused := True;
@@ -1274,7 +1409,7 @@ begin
 
     Refused := False;
     try
-      ListBazar(StoreAlias, False);
+      ListBazarOrRaise(StoreAlias, False);
     except
       on ENar do
         Refused := True;
@@ -1284,7 +1419,7 @@ begin
     RejectedRoot := '';
     Refused := False;
     try
-      InstallNar(NarF, StoreAlias, '', RejectedRoot);
+      InstallNarOrRaise(NarF, StoreAlias, '', RejectedRoot);
     except
       on ENar do
         Refused := True;
@@ -1310,7 +1445,7 @@ begin
 
     Refused := False;
     try
-      RemoveInstalled(StorePackageId, StoreAlias);
+      RemoveInstalledOrRaise(StorePackageId, StoreAlias);
     except
       on ENar do
         Refused := True;
@@ -1322,10 +1457,10 @@ begin
 {$ENDIF}
 
     Check('install: повторне встановлення нічого не міняє',
-          (not InstallNar(NarF, Root + PathDelim + 'bazar', Copy(Full, 1, 12), Dest2)) and (Dest2 = Dest));
+          (not InstallNarOrRaise(NarF, Root + PathDelim + 'bazar', Copy(Full, 1, 12), Dest2)) and (Dest2 = Dest));
     Refused := False;
     try
-      RequirePackageMatchesArchive(Dest, NarF);
+      RequirePackageMatchesArchiveOrRaise(Dest, NarF);
     except
       on ENar do
         Refused := True;
@@ -1340,7 +1475,7 @@ begin
 
     Refused := False;
     try
-      RequirePackageMatchesArchive(Dest, FifoPath);
+      RequirePackageMatchesArchiveOrRaise(Dest, FifoPath);
     except
       on ENar do
         Refused := True;
@@ -1349,7 +1484,7 @@ begin
 
     Refused := False;
     try
-      RequireRegularInputFile(FifoPath, 'архів для unpack');
+      RequireRegularInputFileOrRaise(FifoPath, 'архів для unpack');
     except
       on ENar do
         Refused := True;
@@ -1362,7 +1497,7 @@ begin
     WriteFile(Dest + PathDelim + 'README', 'modified after installation');
     Refused := False;
     try
-      RequirePackageMatchesArchive(Dest, NarF);
+      RequirePackageMatchesArchiveOrRaise(Dest, NarF);
     except
       on ENar do
         Refused := True;
@@ -1370,7 +1505,7 @@ begin
     Check('check --archive: повний SHA-256 виявляє змінений вміст', Refused);
     Refused := False;
     try
-      InstallNar(NarF, Root + PathDelim + 'bazar', '', Dest2);
+      InstallNarOrRaise(NarF, Root + PathDelim + 'bazar', '', Dest2);
     except
       on ENar do
         Refused := True;
@@ -1383,7 +1518,7 @@ begin
 
     Refused := False;
     try
-      InstallNar(NarF, Root + PathDelim + 'bazar2', 'deadbeef', Dest2);
+      InstallNarOrRaise(NarF, Root + PathDelim + 'bazar2', 'deadbeef', Dest2);
     except
       on ENar do
         Refused := True;
@@ -1394,7 +1529,7 @@ begin
     WriteFile(Root + PathDelim + 'broken.nar', Copy(PackToString(Src), 1, 100));
     Refused := False;
     try
-      InstallNar(Root + PathDelim + 'broken.nar', Root + PathDelim + 'bazar3', '', Dest2);
+      InstallNarOrRaise(Root + PathDelim + 'broken.nar', Root + PathDelim + 'bazar3', '', Dest2);
     except
       on ENar do
         Refused := True;
@@ -1406,7 +1541,7 @@ begin
     AtomicOut := Root + PathDelim + 'atomic-unpack';
     F := TFileStream.Create(NarF, fmOpenRead or fmShareDenyWrite);
     try
-      UnpackNarSafely(F, AtomicOut);
+      UnpackNarSafelyOrRaise(F, AtomicOut);
     finally
       F.Free;
     end;
@@ -1422,7 +1557,7 @@ begin
     Refused := False;
     try
       try
-        UnpackNarSafely(F, AtomicOut);
+        UnpackNarSafelyOrRaise(F, AtomicOut);
       except
         on ENar do
           Refused := True;
@@ -1446,7 +1581,7 @@ begin
     Refused := False;
     try
       try
-        UnpackNarSafely(F, AtomicOut);
+        UnpackNarSafelyOrRaise(F, AtomicOut);
       except
         on ENar do
           Refused := True;
@@ -1487,7 +1622,7 @@ begin
     try
       Refused := False;
       try
-        UnpackNarSafely(F, Outside);
+        UnpackNarSafelyOrRaise(F, Outside);
       except
         on ENar do
           Refused := True;
@@ -1500,7 +1635,7 @@ begin
 
     Refused := False;
     try
-      InstallNar(Root + PathDelim + '..bad.nar', Root + PathDelim + 'bazar4', '', Dest2);
+      InstallNarOrRaise(Root + PathDelim + '..bad.nar', Root + PathDelim + 'bazar4', '', Dest2);
     except
       on ENar do
         Refused := True;
@@ -1522,7 +1657,7 @@ begin
     end;
     Refused := False;
     try
-      InstallNar(NarF, Root + PathDelim + 'bazar5', '', Dest2);
+      InstallNarOrRaise(NarF, Root + PathDelim + 'bazar5', '', Dest2);
     except
       on ENar do
         Refused := True;
@@ -1539,7 +1674,7 @@ begin
     end;
     Refused := False;
     try
-      InstallNar(NarF, Root + PathDelim + 'bazar5', '', Dest2);
+      InstallNarOrRaise(NarF, Root + PathDelim + 'bazar5', '', Dest2);
     except
       on ENar do
         Refused := True;
@@ -1560,10 +1695,10 @@ begin
       F.Free;
     end;
     Check('install: пакет з дійсною карткою й значком ставиться',
-          InstallNar(NarF, Root + PathDelim + 'bazar5', '', Dest2) and
+          InstallNarOrRaise(NarF, Root + PathDelim + 'bazar5', '', Dest2) and
           FileExists(Dest2 + PathDelim + 'package.card'));
     Check('check: дійсна картка дає заголовок "Картка 1.0"',
-          CheckCard(Dest2, Heading) and (Heading = 'Картка 1.0'));
+          CheckCardOrRaise(Dest2, Heading) and (Heading = 'Картка 1.0'));
 
     { Метадані не повинні виводити читача за межі пакета через symlink. }
     Heading := '';
@@ -1588,7 +1723,7 @@ begin
     end;
     Refused := False;
     try
-      InstallNar(NarF, Root + PathDelim + 'bazar5', '', Dest2);
+      InstallNarOrRaise(NarF, Root + PathDelim + 'bazar5', '', Dest2);
     except
       on ENar do
         Refused := True;
@@ -1614,7 +1749,7 @@ begin
     end;
     Refused := False;
     try
-      InstallNar(NarF, Root + PathDelim + 'bazar5', '', Dest2);
+      InstallNarOrRaise(NarF, Root + PathDelim + 'bazar5', '', Dest2);
     except
       on ENar do
         Refused := True;
@@ -1642,7 +1777,7 @@ begin
     end;
     Refused := False;
     try
-      InstallNar(NarF, Root + PathDelim + 'bazar5', '', Dest2);
+      InstallNarOrRaise(NarF, Root + PathDelim + 'bazar5', '', Dest2);
     except
       on ENar do
         Refused := True;
@@ -1658,7 +1793,7 @@ begin
       'card=1' + #10 + '#' + StringOfChar('x', MaxPackageMetadataBytes + 1) + #10);
     Refused := False;
     try
-      CheckCard(Src, Heading);
+      CheckCardOrRaise(Src, Heading);
     except
       on ENar do
         Refused := True;
@@ -1670,7 +1805,7 @@ begin
           IsLink(Dest + PathDelim + 'outside-link'));
 {$ENDIF}
     { Видаляємо лише пакет за його точним ім'ям-хешем. }
-    RemoveInstalled(ExtractFileName(Dest), BazarRoot);
+    RemoveInstalledOrRaise(ExtractFileName(Dest), BazarRoot);
     Check('remove: каталог пакета видалено, корінь сховища збережено',
           (not DirectoryExists(Dest)) and DirectoryExists(BazarRoot));
 {$IFDEF UNIX}
@@ -1680,7 +1815,7 @@ begin
 {$ENDIF}
     Refused := False;
     try
-      RemoveInstalled('../outside', BazarRoot);
+      RemoveInstalledOrRaise('../outside', BazarRoot);
     except
       on ENar do
         Refused := True;
@@ -1689,7 +1824,7 @@ begin
 
     Refused := False;
     try
-      RemoveInstalled('hello-0123456', BazarRoot);
+      RemoveInstalledOrRaise('hello-0123456', BazarRoot);
     except
       on ENar do
         Refused := True;
@@ -1698,7 +1833,7 @@ begin
 
     Refused := False;
     try
-      RemoveInstalled('hello-1.0-fffffff', BazarRoot);
+      RemoveInstalledOrRaise('hello-1.0-fffffff', BazarRoot);
     except
       on ENar do
         Refused := True;
@@ -1772,7 +1907,7 @@ begin
 
   InstallRoot := Root + PathDelim + 'install-good';
   Check('install: unsigned narinfo дозволений лише коли Signature не вимагається',
-    InstallNarWithTrust(Archive, InstallRoot, '', Dest, InfoPath, '', False,
+    InstallNarWithTrustOrRaise(Archive, InstallRoot, '', Dest, InfoPath, '', False,
       SignerKeyName) and DirectoryExists(Dest));
 
   BadInfo := StringReplace(InfoText, 'NarHash: sha256:' + NixHash,
@@ -1780,7 +1915,7 @@ begin
   WriteFile(InfoPath, BadInfo);
   Refused := False;
   try
-    InstallNarWithTrust(Archive, Root + PathDelim + 'install-bad-hash',
+    InstallNarWithTrustOrRaise(Archive, Root + PathDelim + 'install-bad-hash',
       '', Dest, InfoPath, '', False, SignerKeyName);
   except
     on ENar do
@@ -1794,7 +1929,7 @@ begin
   WriteFile(InfoPath, BadInfo);
   Refused := False;
   try
-    InstallNarWithTrust(Archive, Root + PathDelim + 'install-bad-size',
+    InstallNarWithTrustOrRaise(Archive, Root + PathDelim + 'install-bad-size',
       '', Dest, InfoPath, '', False, SignerKeyName);
   except
     on ENar do
@@ -1810,7 +1945,7 @@ begin
   WriteFile(InfoPath, InfoText);
   Refused := False;
   try
-    InstallNarWithTrust(Archive, Root + PathDelim + 'install-signature-required',
+    InstallNarWithTrustOrRaise(Archive, Root + PathDelim + 'install-signature-required',
       '', Dest, InfoPath, TrustedRoot, True, SignerKeyName);
   except
     on ENar do
@@ -1822,7 +1957,7 @@ begin
   WriteFile(InfoPath, InfoText + 'Signature: 1;untrusted;AA==' + #10);
   Refused := False;
   try
-    InstallNarWithTrust(Archive, Root + PathDelim + 'install-untrusted-signature',
+    InstallNarWithTrustOrRaise(Archive, Root + PathDelim + 'install-untrusted-signature',
       '', Dest, InfoPath, '', False, SignerKeyName);
   except
     on ENar do
@@ -1833,7 +1968,7 @@ begin
 
   Refused := False;
   try
-    InstallNarWithTrust(Archive, Root + PathDelim + 'install-invalid-signature',
+    InstallNarWithTrustOrRaise(Archive, Root + PathDelim + 'install-invalid-signature',
       '', Dest, InfoPath, TrustedRoot, False, SignerKeyName);
   except
     on ENar do
@@ -1962,29 +2097,29 @@ begin
     BuildVariant('v1', AmbiguousV1ASource, AmbiguousV1AFile);
     BuildVariant('v1', AmbiguousV1BSource, AmbiguousV1BFile);
 
-    InspectNarCandidate(V1File, Card, HasCard, V1Hash);
-    InspectNarCandidate(V3File, Card, HasCard, V3Hash);
+    InspectNarCandidateOrRaise(V1File, Card, HasCard, V1Hash);
+    InspectNarCandidateOrRaise(V3File, Card, HasCard, V3Hash);
     Check('NAR-хеш змінюється разом з апаратним класом', V1Hash <> V3Hash);
 
     CheckWithReason('CPU v2 вибирає v1 серед v1/v3',
-      SelectBestVariant(Variants, 'hello-1.0', 2,
+      SelectBestVariantOrRaise(Variants, 'hello-1.0', 2,
         SelectedFile, SelectedHash, SelectedLevel, Reason) and
       (ExtractFileName(SelectedFile) = 'candidate-v1.nar') and
       (SelectedLevel = 1), Reason);
     CheckWithReason('CPU v3 вибирає v3 серед v1/v3',
-      SelectBestVariant(Variants, 'hello-1.0', 3,
+      SelectBestVariantOrRaise(Variants, 'hello-1.0', 3,
         SelectedFile, SelectedHash, SelectedLevel, Reason) and
       (ExtractFileName(SelectedFile) = 'candidate-v3.nar') and
       (SelectedLevel = 3), Reason);
     CheckWithReason('CPU v4 вибирає найкращий наявний v3, а не шукає v4',
-      SelectBestVariant(Variants, 'hello-1.0', 4,
+      SelectBestVariantOrRaise(Variants, 'hello-1.0', 4,
         SelectedFile, SelectedHash, SelectedLevel, Reason) and
       (ExtractFileName(SelectedFile) = 'candidate-v3.nar') and
       (SelectedLevel = 3), Reason);
     { Ambiguity is a deliberate ENar rejection; capture it as a passing assertion. }
     Refused := False;
     try
-      SelectBestVariant(Ambiguous, 'hello-1.0', 3,
+      SelectBestVariantOrRaise(Ambiguous, 'hello-1.0', 3,
         SelectedFile, SelectedHash, SelectedLevel, Reason);
     except
       on E: ENar do
@@ -1996,13 +2131,13 @@ begin
     CheckWithReason('різні нижчі варіанти одного hw-класу теж відхиляються',
       Refused and (Pos('неоднозначні варіанти', Reason) > 0), Reason);
     Check('лише v4 на CPU v3 відхиляється з конкретною причиною',
-      (not SelectBestVariant(OnlyV4, 'hello-1.0', 3,
+      (not SelectBestVariantOrRaise(OnlyV4, 'hello-1.0', 3,
         SelectedFile, SelectedHash, SelectedLevel, Reason)) and
       (Pos('x86-64-v4', Reason) > 0));
     StoreV4 := Root + PathDelim + 'store-v3';
     Refused := False;
     try
-      InstallNarWithHardware(V4File, StoreV4, '', Dest, '', '', False,
+      InstallNarWithHardwareOrRaise(V4File, StoreV4, '', Dest, '', '', False,
         SignerKeyName, 3, 'hello-1.0');
     except
       on ENar do
@@ -2011,14 +2146,14 @@ begin
     Check('install не публікує v4 на CPU v3',
       Refused and not DirectoryExists(StoreV4));
 
-    if SelectBestVariant(Variants, 'hello-1.0', 3,
+    if SelectBestVariantOrRaise(Variants, 'hello-1.0', 3,
       SelectedFile, SelectedHash, SelectedLevel, Reason) then
     begin
       { Metadata for a variant is bound to the selected NAR basename, not
         to the package stem or another CPU level. }
       SelectedNarInfo := ChangeFileExt(SelectedFile, '.narinfo');
       WriteVariantNarInfo(SelectedFile, SelectedHash, SelectedNarInfo);
-      Fresh := InstallNarWithHardware(SelectedFile, Root + PathDelim + 'store',
+      Fresh := InstallNarWithHardwareOrRaise(SelectedFile, Root + PathDelim + 'store',
         SelectedHash, Dest, SelectedNarInfo, '', False, SignerKeyName, 3, 'hello-1.0');
       Check('install приймає sidecar narinfo із точними hash і size',
         Fresh and DirectoryExists(Dest) and
@@ -2029,7 +2164,7 @@ begin
       WriteVariantNarInfo(SelectedFile, V1Hash, SelectedNarInfo);
       Refused := False;
       try
-        InstallNarWithHardware(SelectedFile, BadNarInfoStore, SelectedHash,
+        InstallNarWithHardwareOrRaise(SelectedFile, BadNarInfoStore, SelectedHash,
           RejectedDest, SelectedNarInfo, '', False, SignerKeyName, 3, 'hello-1.0');
       except
         on ENar do
@@ -2043,7 +2178,7 @@ begin
       WriteVariantNarInfo(SelectedFile, SelectedHash, SelectedNarInfo);
       WriteFile(SelectedNarInfo, ReadFileText(SelectedNarInfo) +
         'URL: nar/Signature: fake' + #10);
-      Fresh := InstallNarWithHardware(SelectedFile, FalsePositiveSignatureStore,
+      Fresh := InstallNarWithHardwareOrRaise(SelectedFile, FalsePositiveSignatureStore,
         SelectedHash, RejectedDest, SelectedNarInfo, '', False,
         SignerKeyName, 3, 'hello-1.0');
       Check('install не вважає Signature: усередині URL полем підпису',
@@ -2056,7 +2191,7 @@ begin
       DeleteFile(SelectedNarInfo);
       Refused := False;
       try
-        InstallNarWithHardware(SelectedFile, MissingSignatureStore, SelectedHash,
+        InstallNarWithHardwareOrRaise(SelectedFile, MissingSignatureStore, SelectedHash,
           RejectedDest, '', TrustedRoot, True, SignerKeyName, 3, 'hello-1.0');
       except
         on ENar do
@@ -2069,7 +2204,7 @@ begin
       MissingSignatureStore := Root + PathDelim + 'store-unsigned-sidecar';
       Refused := False;
       try
-        InstallNarWithHardware(SelectedFile, MissingSignatureStore, SelectedHash,
+        InstallNarWithHardwareOrRaise(SelectedFile, MissingSignatureStore, SelectedHash,
           RejectedDest, SelectedNarInfo, TrustedRoot, True, SignerKeyName, 3, 'hello-1.0');
       except
         on ENar do
@@ -2078,8 +2213,8 @@ begin
       Check('install --require-signature відхиляє sidecar без Signature',
         Refused and not DirectoryExists(MissingSignatureStore));
       CheckWithReason('встановлена package.card зберігає апаратний клас v3',
-        CheckCard(Dest, Heading) and
-        ReadWhole(IncludeTrailingPathDelimiter(Dest) + 'package.card', CardText) and
+        CheckCardOrRaise(Dest, Heading) and
+        ReadWholeOrRaise(IncludeTrailingPathDelimiter(Dest) + 'package.card', CardText) and
         CardParse(CardText, Card, Err) and (Card.HardwareLevel = 3), Err);
 
       { Перевіряємо не лише вибір кореневого пакета: вже встановлена залежність
@@ -2120,7 +2255,7 @@ begin
 
       Refused := False;
       try
-        InstallNarWithHardware(AppArchive, Store, '', AppDest, '', '', False,
+        InstallNarWithHardwareOrRaise(AppArchive, Store, '', AppDest, '', '', False,
           SignerKeyName, 2, 'client-1.0');
       except
         on ENar do
@@ -2129,7 +2264,7 @@ begin
       Check('install не публікує батьківський пакет із несумісною v3-залежністю',
         Refused and (AppDest <> '') and not DirectoryExists(AppDest));
 
-      Fresh := InstallNarWithHardware(AppArchive, Store, '', AppDest, '', '', False,
+      Fresh := InstallNarWithHardwareOrRaise(AppArchive, Store, '', AppDest, '', '', False,
         SignerKeyName, 3, 'client-1.0');
       Check('install публікує батьківський пакет, коли його v3-залежність сумісна',
         Fresh and DirectoryExists(AppDest));

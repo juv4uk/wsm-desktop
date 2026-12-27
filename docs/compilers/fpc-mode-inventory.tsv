@@ -134,7 +134,7 @@ kernel/wsm_xhci_selftest.lpr	lpr	program	fpc	kernel
 tools/fpc-pe/wsm_pe_exports.lpr	lpr	program	fpc	tools/fpc-pe
 tools/pascal/apchxi.pas	pas	unit	fpc	tools/pascal
 tools/pascal/apchxi_selftest.pas	pas	program	fpc	tools/pascal
-tools/pascal/bazar.pas	pas	program	objfpc	tools/pascal
+tools/pascal/bazar.pas	pas	program	fpc	tools/pascal
 tools/pascal/bazar_build.pas	pas	unit	objfpc	tools/pascal
 tools/pascal/bazar_cache.pas	pas	program	fpc	tools/pascal
 tools/pascal/bazar_cpu_build.pas	pas	unit	fpc	tools/pascal
@@ -150,7 +150,7 @@ tools/pascal/bazar_hex.pas	pas	unit	fpc	tools/pascal
 tools/pascal/bazar_hex_selftest.pas	pas	program	fpc	tools/pascal
 tools/pascal/bazar_install_plan.pas	pas	unit	fpc	tools/pascal
 tools/pascal/bazar_install_plan_selftest.pas	pas	program	fpc	tools/pascal
-tools/pascal/bazar_manager.pas	pas	unit	objfpc	tools/pascal
+tools/pascal/bazar_manager.pas	pas	unit	fpc	tools/pascal
 tools/pascal/bazar_manager_gc_selftest.pas	pas	program	fpc	tools/pascal
 tools/pascal/bazar_manager_list_selftest.pas	pas	program	fpc	tools/pascal
 tools/pascal/bazar_manifest.pas	pas	unit	fpc	tools/pascal
@@ -178,7 +178,7 @@ tools/pascal/bazar_trust.pas	pas	unit	fpc	tools/pascal
 tools/pascal/bazar_trust_bridge.pas	pas	unit	fpc	tools/pascal
 tools/pascal/bazar_trust_bridge_selftest.pas	pas	program	fpc	tools/pascal
 tools/pascal/bazar_trust_selftest.pas	pas	program	fpc	tools/pascal
-tools/pascal/bazar_trust_store.pas	pas	unit	objfpc	tools/pascal
+tools/pascal/bazar_trust_store.pas	pas	unit	fpc	tools/pascal
 tools/pascal/bazar_trust_store_selftest.pas	pas	program	fpc	tools/pascal
 tools/pascal/bazar_xz.pas	pas	unit	objfpc	tools/pascal
 tools/pascal/bazar_xz_fixtures.inc	inc	include	none	tools/pascal
@@ -205,6 +205,7 @@ tools/pascal/kistochka/compat/codegen/kernel_ansistring_compare_forms.pas	pas	pr
 tools/pascal/kistochka/compat/codegen/kernel_ansistring_concat_short_mode.pas	pas	program	objfpc	tools/pascal
 tools/pascal/kistochka/compat/codegen/kernel_ansistring_copy.pas	pas	program	objfpc	tools/pascal
 tools/pascal/kistochka/compat/codegen/kernel_ansistring_element_address.pas	pas	program	objfpc	tools/pascal
+tools/pascal/kistochka/compat/codegen/kernel_ansistring_index_write.pas	pas	program	fpc	tools/pascal
 tools/pascal/kistochka/compat/codegen/kernel_ansistring_literal.pas	pas	program	objfpc	tools/pascal
 tools/pascal/kistochka/compat/codegen/kernel_ansistring_pchar_cast.pas	pas	program	fpc	tools/pascal
 tools/pascal/kistochka/compat/codegen/kernel_ansistring_setlength.pas	pas	program	objfpc	tools/pascal
@@ -348,6 +349,7 @@ tools/pascal/kistochka/compat/codegen/kernel_qualified_global.pas	pas	program	fp
 tools/pascal/kistochka/compat/codegen/kernel_range_overflow_directives.pas	pas	program	fpc	tools/pascal
 tools/pascal/kistochka/compat/codegen/kernel_rawbytestring.pas	pas	program	objfpc	tools/pascal
 tools/pascal/kistochka/compat/codegen/kernel_rawbytestring_cast_ansistring.pas	pas	program	objfpc	tools/pascal
+tools/pascal/kistochka/compat/codegen/kernel_record_by_value_param.pas	pas	program	fpc	tools/pascal
 tools/pascal/kistochka/compat/codegen/kernel_record_indexed_assign.pas	pas	program	fpc	tools/pascal
 tools/pascal/kistochka/compat/codegen/kernel_record_property.pas	pas	program	objfpc	tools/pascal
 tools/pascal/kistochka/compat/codegen/kernel_record_result.pas	pas	program	fpc	tools/pascal
@@ -490,7 +492,7 @@ tools/pascal/latunka.pas	pas	unit	fpc	tools/pascal
 tools/pascal/latunka_selftest.pas	pas	program	fpc	tools/pascal
 tools/pascal/tests/rtlboot-wide-callbacks/heapmgr.pas	pas	unit	fpc	tools/pascal
 tools/pascal/utf8_codepage_directive_selftest.lpr	lpr	program	fpc	tools/pascal
-tools/pascal/vyshnia_mcp.lpr	lpr	program	objfpc	tools/pascal
+tools/pascal/vyshnia_mcp.lpr	lpr	program	fpc	tools/pascal
 tools/pascal/wsm_app_contract.pas	pas	program	fpc	tools/pascal
 tools/pascal/wsm_artifact_hash.pas	pas	program	fpc	tools/pascal
 tools/pascal/wsm_branch_freshness.pas	pas	program	fpc	tools/pascal
