@@ -26,8 +26,8 @@ type
     constructor Create;
     procedure AddDir(const P: string);
     procedure AddFile(const P: string; const Data: RawByteString);
-    function ReadHead(const P: string; Max: LongInt; var Text: string): string; override;
-    function List(const Dir: string; var E: TEntryArray): Boolean; override;
+    function ReadHead(const P: string; Max: LongInt; out Text: string): string; override;
+    function List(const Dir: string; out E: TEntryArray): Boolean; override;
     function Exists(const P: string): Boolean; override;
     function IsDir(const P: string): Boolean; override;
     function MakeDir(const P: string): Boolean; override;
@@ -68,8 +68,8 @@ function ShortUtf8Equals(const Actual: ShortString;
 var
   I: LongInt;
 begin
-  ShortUtf8Equals := Length(Actual) = Length(Expected);
-  if not ShortUtf8Equals then
+  Result := Length(Actual) = Length(Expected);
+  if not Result then
     Exit;
   for I := 1 to Length(Actual) do
     if Ord(Actual[I]) <> Ord(Expected[I]) then
@@ -90,7 +90,7 @@ begin
   for I := 0 to High(Nodes) do
     if Nodes[I].Path = P then
       Exit(I);
-  Find := -1;
+  Result := -1;
 end;
 
 procedure TTestFs.AddDir(const P: string);
@@ -121,7 +121,7 @@ begin
   Nodes[N].Data := Data;
 end;
 
-function TTestFs.ReadHead(const P: string; Max: LongInt; var Text: string): string;
+function TTestFs.ReadHead(const P: string; Max: LongInt; out Text: string): string;
 var
   N: LongInt;
 begin
@@ -136,16 +136,16 @@ begin
     Exit('неправильний розмір');
   if Length(Text) > Max then
     SetLength(Text, Max);
-  ReadHead := '';
+  Result := '';
 end;
 
-function TTestFs.List(const Dir: string; var E: TEntryArray): Boolean;
+function TTestFs.List(const Dir: string; out E: TEntryArray): Boolean;
 var
   I, N: LongInt;
 begin
   SetLength(E, 0);
-  List := (Find(Dir) >= 0) and IsDir(Dir);
-  if not List then
+  Result := (Find(Dir) >= 0) and IsDir(Dir);
+  if not Result then
     Exit;
   for I := 0 to High(Nodes) do
     if (Nodes[I].Path <> Dir) and (ParentPath(Nodes[I].Path) = Dir) then
@@ -163,7 +163,7 @@ end;
 
 function TTestFs.Exists(const P: string): Boolean;
 begin
-  Exists := Find(P) >= 0;
+  Result := Find(P) >= 0;
 end;
 
 function TTestFs.IsDir(const P: string): Boolean;
@@ -171,27 +171,27 @@ var
   N: LongInt;
 begin
   N := Find(P);
-  IsDir := (N >= 0) and Nodes[N].Directory;
+  Result := (N >= 0) and Nodes[N].Directory;
 end;
 
 function TTestFs.MakeDir(const P: string): Boolean;
 begin
-  MakeDir := False;
+  Result := False;
 end;
 
 function TTestFs.Copy(const Src, Dst: string): Boolean;
 begin
-  Copy := False;
+  Result := False;
 end;
 
 function TTestFs.Move(const Src, Dst: string): Boolean;
 begin
-  Move := False;
+  Result := False;
 end;
 
 function TTestFs.Remove(const P: string): Boolean;
 begin
-  Remove := False;
+  Result := False;
 end;
 
 function MakeIcon: string;
@@ -199,7 +199,7 @@ var
   Y, X: LongInt;
   Row: string;
 begin
-  MakeIcon := '';
+  Result := '';
   for Y := 0 to CardIconSize - 1 do
   begin
     Row := '';
@@ -208,13 +208,13 @@ begin
         Row := Row + '#'
       else
         Row := Row + '.';
-    MakeIcon := MakeIcon + Row + #10;
+    Result := Result + Row + #10;
   end;
 end;
 
 function MakeCard(const Id: string; Resize: string = 'no'): string;
 begin
-  MakeCard := string(
+  Result := string(
     UTF8String('card=1' + #10) +
     UTF8String('id=') + UTF8String(Id) + UTF8String(#10) +
     UTF8String('version=1.0' + #10) +
@@ -257,12 +257,12 @@ begin
 end;
 
 function ReadSourceText(const Path: string; MaxBytes: LongInt;
-  var Text: string): Boolean;
+  out Text: string): Boolean;
 var
   Stream: TFileStream;
   Size: LongInt;
 begin
-  ReadSourceText := False;
+  Result := False;
   Text := '';
   try
     Stream := TFileStream.Create(Path, fmOpenRead or fmShareDenyWrite);
@@ -276,10 +276,10 @@ begin
     finally
       Stream.Free;
     end;
-    ReadSourceText := True;
+    Result := True;
   except
     Text := '';
-    ReadSourceText := False;
+    Result := False;
   end;
 end;
 
@@ -289,7 +289,7 @@ var
   I, EqPos: LongInt;
   Line: string;
 begin
-  CardHasExplicitSetting := False;
+  Result := False;
   Lines := TStringList.Create;
   try
     Lines.Text := Text;

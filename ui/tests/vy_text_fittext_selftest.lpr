@@ -138,7 +138,7 @@ begin
     Exit;
   for I := 1 to Length(B) do
     if A[I] <> B[I] then
-      Exit(False);
+      begin BytePrefix := False; Exit; end;
   BytePrefix := True;
 end;
 

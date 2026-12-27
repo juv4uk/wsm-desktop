@@ -52,7 +52,7 @@ begin
   if Cmd.Action < 0 then
   begin
     Error := 'невідома стандартна команда';
-    Exit(False);
+    StandardActionSpec := False; Exit;
   end;
   Spec.Identifier := DeskActionPrefix + Cmd.Id;
   Spec.Source.Kind := askUnowned;
@@ -65,7 +65,7 @@ begin
     if not ParseBinding(Cmd.Spec, Key, Mods) then
     begin
       Error := 'некоректна клавіша стандартної команди ' + Cmd.Id + ': ' + Cmd.Spec;
-      Exit(False);
+      StandardActionSpec := False; Exit;
     end;
     Spec.Shortcut.Present := True;
     Spec.Shortcut.Key := Key;
@@ -92,13 +92,13 @@ var
 begin
   Error := '';
   if not ActionSourceCreate(askKernel, DeskActionSourceId, Source, Error) then
-    Exit(False);
+    begin RegisterStandardActions := False; Exit; end;
   for I := 0 to StandardCount - 1 do
   begin
     if not StandardActionSpec(I, Spec, Error) then
-      Exit(False);
+      begin RegisterStandardActions := False; Exit; end;
     if not ActionRegistryRegisterFromSource(Registry, Source, Spec, Error) then
-      Exit(False);
+      begin RegisterStandardActions := False; Exit; end;
   end;
   RegisterStandardActions := True;
 end;
@@ -113,7 +113,7 @@ begin
        (Registry.Items[I].Shortcut.Key = Key) and
        (Registry.Items[I].Shortcut.Modifiers = Mods) and
        (Pos(DeskActionPrefix, Registry.Items[I].Identifier) = 1) then
-      Exit(I);
+      begin StandardActionFind := I; Exit; end;
   StandardActionFind := -1;
 end;
 

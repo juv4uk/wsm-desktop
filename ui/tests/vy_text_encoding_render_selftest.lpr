@@ -144,7 +144,7 @@ var
 begin
   for I := 0 to GlyphCount - 1 do
     if GlyphCode[I] = Code then
-      Exit(I);
+      begin FindFontGlyph := I; Exit; end;
   FindFontGlyph := -1;
 end;
 
@@ -154,7 +154,7 @@ var
 begin
   for I := 0 to UkrainianLetterCount - 1 do
     if UkrainianCodePoints[I] = Code then
-      Exit(I);
+      begin FindExpectedGlyph := I; Exit; end;
   FindExpectedGlyph := -1;
 end;
 

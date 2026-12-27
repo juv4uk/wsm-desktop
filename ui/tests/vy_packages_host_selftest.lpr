@@ -38,7 +38,7 @@ begin
   for I := 0 to AWindow.Count - 1 do
     if (AWindow.Win[I].Dlg <> nil) and
        (AWindow.Win[I].Title = 'Менеджер пакетів Bazar') then
-      Exit(AWindow.Win[I].Dlg);
+      begin Dialog := AWindow.Win[I].Dlg; Exit; end;
 end;
 
 function Click(var AWindow: TWm; X, Y: LongInt): Boolean;

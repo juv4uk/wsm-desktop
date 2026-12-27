@@ -278,7 +278,6 @@ ui/src/vy_install_pkgs.pas
 ui/src/vy_install_pkgs_host.pas
 ui/src/vy_install_plan.pas
 ui/src/vy_install_selftest.lpr
-ui/src/vy_install_shell.pas
 ui/src/vy_install_view.pas
 ui/src/vy_journal.pas
 ui/src/vy_krona.pas
@@ -305,7 +304,6 @@ ui/src/vy_proto.pas
 ui/src/vy_realfs.pas
 ui/src/vy_region.pas
 ui/src/vy_replay.pas
-ui/src/vy_run.pas
 ui/src/vy_screen.pas
 ui/src/vy_seed.pas
 ui/src/vy_services_app.pas

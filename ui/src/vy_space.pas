@@ -61,7 +61,7 @@ end;
 function SpaceMake(CamX, CamY, Scale: LongInt; var C: TCamera): Boolean;
 begin
   if not SpaceScaleValid(Scale) then
-    Exit(False);
+    begin SpaceMake := False; Exit; end;
   C.CamX := CamX;
   C.CamY := CamY;
   C.Scale := Scale;
@@ -83,7 +83,7 @@ begin
   else DY := -((-DY + SpaceScaleOne div 2) div SpaceScaleOne);
   if (DX < Low(LongInt)) or (DX > High(LongInt)) or
      (DY < Low(LongInt)) or (DY > High(LongInt)) then
-    Exit(False);
+    begin SpaceWorldToScreen := False; Exit; end;
   SX := LongInt(DX);
   SY := LongInt(DY);
   SpaceWorldToScreen := True;
@@ -98,7 +98,7 @@ begin
   WY64 := Int64(C.CamY) + (Int64(SY) * SpaceScaleOne) div Int64(C.Scale);
   if (WX64 < Low(LongInt)) or (WX64 > High(LongInt)) or
      (WY64 < Low(LongInt)) or (WY64 > High(LongInt)) then
-    Exit(False);
+    begin SpaceScreenToWorld := False; Exit; end;
   WX := LongInt(WX64);
   WY := LongInt(WY64);
   SpaceScreenToWorld := True;
@@ -113,15 +113,15 @@ begin
   { Спершу - відмова без жодних змін. }
   R := C;
   if not SpaceScaleValid(NewScale) then
-    Exit(False);
+    begin SpaceZoomAt := False; Exit; end;
   if not SpaceScreenToWorld(C, SX, SY, WX, WY) then
-    Exit(False);
+    begin SpaceZoomAt := False; Exit; end;
   { Хочемо: (WX - CamX') * NewScale / One = SX }
   CamX64 := Int64(WX) - (Int64(SX) * SpaceScaleOne) div Int64(NewScale);
   CamY64 := Int64(WY) - (Int64(SY) * SpaceScaleOne) div Int64(NewScale);
   if (CamX64 < Low(LongInt)) or (CamX64 > High(LongInt)) or
      (CamY64 < Low(LongInt)) or (CamY64 > High(LongInt)) then
-    Exit(False);
+    begin SpaceZoomAt := False; Exit; end;
   R.CamX := LongInt(CamX64);
   R.CamY := LongInt(CamY64);
   R.Scale := NewScale;

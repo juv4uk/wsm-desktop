@@ -5,7 +5,7 @@
   оголошені ці процедури. Код виходу 1, якщо хоч одне посилання хибне. }
 program grammar_check;
 
-{$mode fpc}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils;
@@ -70,27 +70,27 @@ end;
 function At(const T: TText; I: LongInt): Char;
 begin
   if (I >= 0) and (I < T.Len) then
-    Result := T.Data[I]
+    At := T.Data[I]
   else
-    Result := #0;
+    At := #0;
 end;
 
 function StartsAt(const T: TText; I: LongInt; const S: string): Boolean;
 var
   K: LongInt;
 begin
-  Result := True;
+  StartsAt := True;
   for K := 1 to Length(S) do
     if At(T, I + K - 1) <> S[K] then
     begin
-      Result := False;
+      StartsAt := False;
       Exit;
     end;
 end;
 
 function IsIdentChar(C: Char): Boolean;
 begin
-  Result := ((C >= 'A') and (C <= 'Z')) or ((C >= 'a') and (C <= 'z')) or
+  IsIdentChar := ((C >= 'A') and (C <= 'Z')) or ((C >= 'a') and (C <= 'z')) or
             ((C >= '0') and (C <= '9')) or (C = '_');
 end;
 
@@ -98,10 +98,10 @@ function LineAt(const T: TText; Pos: LongInt): LongInt;
 var
   I: LongInt;
 begin
-  Result := 1;
+  LineAt := 1;
   for I := 0 to Pos - 1 do
     if T.Data[I] = #10 then
-      Inc(Result);
+      Inc(LineAt);
 end;
 
 { Довга серія '?' не є синтаксисом: це ознака, що кирилицю замінили
@@ -111,7 +111,7 @@ function HasQuestionMarkPlaceholder(const T: TText;
 var
   I, RunStart, RunLength: LongInt;
 begin
-  Result := False;
+  HasQuestionMarkPlaceholder := False;
   MarkLine := 0;
   RunStart := 0;
   RunLength := 0;
@@ -125,7 +125,7 @@ begin
       if RunLength >= MaxQuestionMarkRun then
       begin
         MarkLine := LineAt(T, RunStart);
-        Result := True;
+        HasQuestionMarkPlaceholder := True;
         Exit;
       end;
     end
@@ -252,21 +252,21 @@ function DefLine(const Name: ShortString): LongInt;
 var
   K: LongInt;
 begin
-  Result := -1;
+  DefLine := -1;
   { останнє оголошення - тіло процедури; попереднє може бути forward }
   for K := 0 to DefCount - 1 do
     if Defs[K].Name = Name then
-      Result := Defs[K].Line;
+      DefLine := Defs[K].Line;
 end;
 
 function RefCountOf(const Name: ShortString): LongInt;
 var
   K: LongInt;
 begin
-  Result := 0;
+  RefCountOf := 0;
   for K := 0 to RefCount - 1 do
     if Refs[K].Name = Name then
-      Inc(Result);
+      Inc(RefCountOf);
 end;
 
 var

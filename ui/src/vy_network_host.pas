@@ -29,7 +29,7 @@ begin
      (Source.AddrCount < 0) or (Source.AddrCount > NetworkInterfacesMax) then
   begin
     ErrorText := 'Хост повернув некоректну кількість мережевих записів.';
-    Exit(False);
+    HostRead := False; Exit;
   end;
   Snapshot.Count := Source.Count;
   Snapshot.AddrCount := Source.AddrCount;

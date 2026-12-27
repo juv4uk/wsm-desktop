@@ -46,7 +46,7 @@ begin
   Row := -1;
   for I := 0 to C.Panel[N].Count - 1 do
     if C.Panel[N].E[I].Name = Name then
-      Exit(I);
+      begin Row := I; Exit; end;
 end;
 
 procedure TestOrder;

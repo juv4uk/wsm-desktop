@@ -56,7 +56,7 @@ implementation
 function PlaceMake(X, Y, W, H: LongInt; var R: TPlaceRect): Boolean;
 begin
   if (W <= 0) or (H <= 0) then
-    Exit(False);
+    begin PlaceMake := False; Exit; end;
   R.X := X;
   R.Y := Y;
   R.W := W;
@@ -113,14 +113,14 @@ var
 begin
   Index := -1;
   if (Rects = nil) or (Count <= 0) then
-    Exit(False);
+    begin PlaceHitScreen := False; Exit; end;
   if not SpaceScreenToWorld(C, SX, SY, WX, WY) then
-    Exit(False);
+    begin PlaceHitScreen := False; Exit; end;
   for I := Count - 1 downto 0 do
     if PlaceContains(Rects[I], WX, WY) then
     begin
       Index := I;
-      Exit(True);
+      PlaceHitScreen := True; Exit;
     end;
   PlaceHitScreen := False;
 end;

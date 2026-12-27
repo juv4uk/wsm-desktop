@@ -3,7 +3,7 @@
 
 program kistochka_expression_selftest;
 
-{$mode fpc}{$H-}{$J-}{$modeswitch result}{$CODEPAGE UTF8}
+{$mode fpc}{$H-}{$J-}{$CODEPAGE UTF8}
 
 uses
   kistochka_lexer, kistochka_ast, kistochka_expression_parser;
@@ -29,14 +29,14 @@ end;
 
 function TextLength(Text: PChar): LongInt;
 begin
-  Result := 0;
-  while Text[Result] <> #0 do
-    Inc(Result);
+  TextLength := 0;
+  while Text[TextLength] <> #0 do
+    Inc(TextLength);
 end;
 
 function Parse(Text: PChar): Boolean;
 begin
-  Result := ParseExpressionAst(Text, TextLength(Text), Arena, Root, Error);
+  Parse := ParseExpressionAst(Text, TextLength(Text), Arena, Root, Error);
 end;
 
 procedure TestPrecedence;

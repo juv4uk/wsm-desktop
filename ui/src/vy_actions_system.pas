@@ -108,12 +108,12 @@ var
 begin
   Error := '';
   if not BuildSystemActionSpecs(Capability, Specs, Error) then
-    Exit(False);
+    begin RegisterSystemActions := False; Exit; end;
   if not ActionSourceCreate(askKernel, SystemActionSourceId, Source, Error) then
-    Exit(False);
+    begin RegisterSystemActions := False; Exit; end;
   for I := Low(Specs) to High(Specs) do
     if not ActionRegistryRegisterFromSource(Registry, Source, Specs[I], Error) then
-      Exit(False);
+      begin RegisterSystemActions := False; Exit; end;
   RegisterSystemActions := True;
 end;
 

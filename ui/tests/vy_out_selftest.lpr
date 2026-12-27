@@ -83,10 +83,10 @@ var
   I: LongInt;
 begin
   if Length(A) <> Length(B) then
-    Exit(False);
+    begin BytesEqual := False; Exit; end;
   for I := 1 to Length(A) do
     if Byte(A[I]) <> Byte(B[I]) then
-      Exit(False);
+      begin BytesEqual := False; Exit; end;
   BytesEqual := True;
 end;
 

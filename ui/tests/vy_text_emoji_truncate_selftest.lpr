@@ -34,7 +34,7 @@ begin
   while P <= Length(S) do
   begin
     Cp := NextUtf8CodePoint(S, P);
-    if Cp = $FFFD then Exit(False);
+    if Cp = $FFFD then begin ValidUtf8 := False; Exit; end;
   end;
   ValidUtf8 := True;
 end;

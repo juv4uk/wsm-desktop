@@ -42,7 +42,10 @@ var
 begin
   for I := 0 to GlyphCount - 1 do
     if GlyphCode[I] = Code then
-      Exit(True);
+    begin
+      HasCode := True;
+      Exit;
+    end;
   HasCode := False;
 end;
 
@@ -53,7 +56,10 @@ var
 begin
   for R := 0 to FontCellH - 1 do
     if GlyphBits[Index * FontCellH + R] <> 0 then
-      Exit(False);
+    begin
+      GlyphIsBlank := False;
+      Exit;
+    end;
   GlyphIsBlank := True;
 end;
 

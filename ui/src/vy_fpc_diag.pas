@@ -46,10 +46,10 @@ begin
   if not ParsePositive then Exit;
   for I := 1 to Length(S) do
   begin
-    if not (S[I] in ['0'..'9']) then Exit(False);
+    if not (S[I] in ['0'..'9']) then begin ParsePositive := False; Exit; end;
     Digit := Ord(S[I]) - Ord('0');
-    if Value > High(LongInt) div 10 then Exit(False);
-    if (Value = High(LongInt) div 10) and (Digit > High(LongInt) mod 10) then Exit(False);
+    if Value > High(LongInt) div 10 then begin ParsePositive := False; Exit; end;
+    if (Value = High(LongInt) div 10) and (Digit > High(LongInt) mod 10) then begin ParsePositive := False; Exit; end;
     Value := Value * 10 + Digit;
   end;
   ParsePositive := Value > 0;
@@ -84,7 +84,7 @@ begin
   else if W = 'warning' then Kind := fdkWarning
   else if W = 'note' then Kind := fdkNote
   else if W = 'hint' then Kind := fdkHint
-  else Exit(False);
+  else begin ParseKind := False; Exit; end;
   ParseKind := True;
 end;
 
@@ -139,7 +139,7 @@ begin
         if Candidate <> '' then
         begin
           Item.FileName := Candidate;
-          Exit(True);
+          FpcDiagnosticParseLine := True; Exit;
         end;
       end;
     end;

@@ -94,9 +94,9 @@ begin
   if Fs.IsDir(P) then
   begin
     if Depth >= MaxTreeDepth then
-      Exit(False);
+      begin RemoveDepth := False; Exit; end;
     if not Fs.List(P, E) then
-      Exit(False);
+      begin RemoveDepth := False; Exit; end;
     for I := 0 to High(E) do
       if (E[I].Name <> '..') and (E[I].Name <> '.') then
         if not RemoveDepth(Fs, JoinPath(P, E[I].Name), Depth + 1) then
@@ -128,28 +128,28 @@ var
   Cleaned, Leftover, Moved: Boolean;
 begin
   if (Count <= 0) or (Count > TRANSFER_MAX_ITEMS) then
-    Exit(Report(trNothingToDo, 0, -1, 0));
+    begin TransferItems := Report(trNothingToDo, 0, -1, 0); Exit; end;
   if Fs.ReadOnly then
-    Exit(Report(trReadOnly, 0, -1, 0));
+    begin TransferItems := Report(trReadOnly, 0, -1, 0); Exit; end;
   if (not Fs.Exists(DstDir)) or (not Fs.IsDir(DstDir)) then
-    Exit(Report(trTargetMissing, 0, -1, 0));
+    begin TransferItems := Report(trTargetMissing, 0, -1, 0); Exit; end;
 
   { 1. План: ніщо не змінюється. }
   for I := 0 to Count - 1 do
   begin
     if not Fs.Exists(Sources[I]) then
-      Exit(Report(trSourceMissing, 0, I, 0));
+      begin TransferItems := Report(trSourceMissing, 0, I, 0); Exit; end;
     Dst[I] := JoinPath(DstDir, BaseName(Sources[I]));
     if Fs.IsDir(Sources[I]) and IsInside(DstDir, Sources[I]) then
-      Exit(Report(trIntoSelf, 0, I, 0));
+      begin TransferItems := Report(trIntoSelf, 0, I, 0); Exit; end;
     if Fs.Exists(Dst[I]) then
-      Exit(Report(trTargetExists, 0, I, 0));
+      begin TransferItems := Report(trTargetExists, 0, I, 0); Exit; end;
     for J := 0 to I - 1 do
       if Dst[J] = Dst[I] then
-        Exit(Report(trDuplicateName, 0, I, 0));
+        begin TransferItems := Report(trDuplicateName, 0, I, 0); Exit; end;
   end;
   if (NeededBytes > 0) and (NeededBytes > FreeBytes) then
-    Exit(Report(trNoSpace, 0, -1, 0));
+    begin TransferItems := Report(trNoSpace, 0, -1, 0); Exit; end;
 
   { 2-3. Копіювання (чи перейменування) з відкотом. }
   Done := 0;
@@ -172,8 +172,8 @@ begin
           if not Fs.Move(Dst[J], Sources[J]) then
             Inc(Left);
         if Left > 0 then
-          Exit(Report(trRollbackIncomplete, Done, I, Left));
-        Exit(Report(trCopyFailed, 0, I, 0));
+          begin TransferItems := Report(trRollbackIncomplete, Done, I, Left); Exit; end;
+        TransferItems := Report(trCopyFailed, 0, I, 0); Exit;
       end;
       { Прибираємо у зворотному порядку те, що створили; частково створений
         сам предмет теж: до операції його не було. }
@@ -185,8 +185,8 @@ begin
           Inc(Left);
       end;
       if Left > 0 then
-        Exit(Report(trRollbackIncomplete, Done, I, Left));
-      Exit(Report(trCopyFailed, 0, I, 0));
+        begin TransferItems := Report(trRollbackIncomplete, Done, I, Left); Exit; end;
+      TransferItems := Report(trCopyFailed, 0, I, 0); Exit;
     end;
     Inc(Done);
   end;
@@ -201,7 +201,7 @@ begin
         Inc(Left);
     end;
   if Left > 0 then
-    Exit(Report(trCommittedLeftovers, Done, -1, Left));
+    begin TransferItems := Report(trCommittedLeftovers, Done, -1, Left); Exit; end;
   TransferItems := Report(trOk, Done, -1, 0);
 end;
 

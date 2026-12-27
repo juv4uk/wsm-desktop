@@ -43,7 +43,7 @@ begin
   for M := 0 to 9 do
     for I := 0 to Wm.Apps[A].MenuCount[M] - 1 do
       if Wm.Apps[A].MenuItems[M, I].Text = Text then
-        Exit(Wm.Apps[A].MenuItems[M, I].Cmd);
+        begin MenuCmd := Wm.Apps[A].MenuItems[M, I].Cmd; Exit; end;
 end;
 
 procedure Nothing;

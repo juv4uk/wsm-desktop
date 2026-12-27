@@ -53,7 +53,7 @@ var
 begin
   for I := 0 to High(G) do
     if G[I].Code = Code then
-      Exit(I);
+      begin FontFind := I; Exit; end;
   FontFind := -1;
 end;
 
@@ -102,7 +102,7 @@ begin
   OnlyDots := S <> '';
   for I := 1 to Length(S) do
     if not (S[I] in ['#', '.']) then
-      Exit(False);
+      begin OnlyDots := False; Exit; end;
 end;
 
 function SeenCode(const G: TGlyphs; const A: array of LongInt; N, ACode: LongInt): Boolean;
@@ -112,7 +112,7 @@ begin
   SeenCode := FontFind(G, ACode) >= 0;
   for I := 0 to N - 1 do
     if A[I] = ACode then
-      Exit(True);
+      begin SeenCode := True; Exit; end;
 end;
 
 function FontParse(const Text: string; var Error: string): TGlyphs;
@@ -143,7 +143,7 @@ begin
     if (Length(T) = 4) and (T[2] = '=') and ParseCode(T[0], Code) and ParseCode(T[3], Target) then
     begin
       if SeenCode(FontParse, AFrom, NA, Code) then
-        begin Error := 'U+' + OsIntToHex(Code, 4) + ' задано двічі'; Exit(nil); end;
+        begin Error := 'U+' + OsIntToHex(Code, 4) + ' задано двічі'; FontParse := nil; Exit; end;
       SetLength(AFrom, NA + 1);
       SetLength(ATo, NA + 1);
       AFrom[NA] := Code;
@@ -154,11 +154,11 @@ begin
     Y := 0;
     if not (((Length(T) = 2) or ((Length(T) = 3) and (Copy(T[2], 1, 2) = 'y=') and
         (Length(T[2]) > 2) and (OsStrToIntDef(Copy(T[2], 3, 9), -1) >= 0))) and ParseCode(T[0], Code)) then
-      begin Error := 'рядок ' + OsIntToStr(I) + ': не заголовок літери: ' + Raw; Exit(nil); end;
+      begin Error := 'рядок ' + OsIntToStr(I) + ': не заголовок літери: ' + Raw; FontParse := nil; Exit; end;
     if Length(T) = 3 then
       Y := OsStrToIntDef(Copy(T[2], 3, 9), 0);
     if SeenCode(FontParse, AFrom, NA, Code) then
-      begin Error := 'U+' + OsIntToHex(Code, 4) + ' задано двічі'; Exit(nil); end;
+      begin Error := 'U+' + OsIntToHex(Code, 4) + ' задано двічі'; FontParse := nil; Exit; end;
     SetLength(Rows, 0);
     while (I < Length(Lines)) and OnlyDots(OsTrim(Lines[I])) do
     begin
@@ -167,15 +167,15 @@ begin
       Inc(I);
     end;
     if Length(Rows) = 0 then
-      begin Error := 'U+' + OsIntToHex(Code, 4) + ': немає рядків'; Exit(nil); end;
+      begin Error := 'U+' + OsIntToHex(Code, 4) + ': немає рядків'; FontParse := nil; Exit; end;
     Width := Length(Rows[0]);
     for K := 0 to High(Rows) do
       if Length(Rows[K]) <> Width then
-        begin Error := 'U+' + OsIntToHex(Code, 4) + ': рядки різної довжини'; Exit(nil); end;
+        begin Error := 'U+' + OsIntToHex(Code, 4) + ': рядки різної довжини'; FontParse := nil; Exit; end;
     if (Width < 1) or (Width > FontMaxW) then
-      begin Error := 'U+' + OsIntToHex(Code, 4) + ': ширина ' + OsIntToStr(Width) + ' поза 1..' + OsIntToStr(FontMaxW); Exit(nil); end;
+      begin Error := 'U+' + OsIntToHex(Code, 4) + ': ширина ' + OsIntToStr(Width) + ' поза 1..' + OsIntToStr(FontMaxW); FontParse := nil; Exit; end;
     if Y + Length(Rows) > FontCell then
-      begin Error := 'U+' + OsIntToHex(Code, 4) + ': виходить за ' + OsIntToStr(FontCell) + ' рядків комірки'; Exit(nil); end;
+      begin Error := 'U+' + OsIntToHex(Code, 4) + ': виходить за ' + OsIntToStr(FontCell) + ' рядків комірки'; FontParse := nil; Exit; end;
     FillChar(G, SizeOf(G), 0);
     G.Code := Code;
     G.Width := Width;
@@ -193,7 +193,7 @@ begin
   begin
     At := FontFind(FontParse, ATo[J]);
     if At < 0 then
-      begin Error := 'U+' + OsIntToHex(AFrom[J], 4) + ': псевдонім на відсутню U+' + OsIntToHex(ATo[J], 4); Exit(nil); end;
+      begin Error := 'U+' + OsIntToHex(AFrom[J], 4) + ': псевдонім на відсутню U+' + OsIntToHex(ATo[J], 4); FontParse := nil; Exit; end;
     G := FontParse[At];
     G.Code := AFrom[J];
     SetLength(FontParse, Length(FontParse) + 1);

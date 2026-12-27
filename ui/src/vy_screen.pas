@@ -100,7 +100,7 @@ end;
 function ScreenRevertSeconds(NowMs, DeadlineMs: Int64): LongInt;
 begin
   if NowMs >= DeadlineMs then
-    Exit(0);
+    begin ScreenRevertSeconds := 0; Exit; end;
   ScreenRevertSeconds := (DeadlineMs - NowMs + 999) div 1000;
 end;
 

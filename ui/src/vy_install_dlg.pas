@@ -31,7 +31,10 @@ const
 
 function InstallerBuildStep(var Dlg: TDialog; Step: TInstallerStep;
   const Hw: THwSnapshot; const Ev: TInstallerEvidence;
-  DiskPage: LongInt): LongInt;
+  DiskPage: LongInt): LongInt; overload;
+{ Типове значення DiskPage = 0 у fpc-режимі неможливе - окремий overload. }
+function InstallerBuildStep(var Dlg: TDialog; Step: TInstallerStep;
+  const Hw: THwSnapshot; const Ev: TInstallerEvidence): LongInt; overload;
 
 function InstallerStepAllowsNext(Step: TInstallerStep;
   const Hw: THwSnapshot; const Ev: TInstallerEvidence): Boolean;
@@ -650,7 +653,7 @@ end;
 
 function InstallerBuildStep(var Dlg: TDialog; Step: TInstallerStep;
   const Hw: THwSnapshot; const Ev: TInstallerEvidence;
-  DiskPage: LongInt): LongInt;
+  DiskPage: LongInt): LongInt; overload;
 begin
   DlgInit(Dlg);
   case Step of
@@ -665,6 +668,12 @@ begin
   end;
   AddActionButtons(Dlg, Step, Hw, Ev);
   InstallerBuildStep := Dlg.Count;
+end;
+
+function InstallerBuildStep(var Dlg: TDialog; Step: TInstallerStep;
+  const Hw: THwSnapshot; const Ev: TInstallerEvidence): LongInt; overload;
+begin
+  InstallerBuildStep := InstallerBuildStep(Dlg, Step, Hw, Ev, 0);
 end;
 
 procedure DialogFailure(var Failures: string; const S: string);
@@ -774,7 +783,7 @@ begin
     'без звіту список дисків не має містити синтетичні значення');
 
   EvidenceForSnapshot(Machines[2], Evidence);
-  InstallerBuildStep(Dlg, isHardware, Machines[2], Evidence, 0);
+  InstallerBuildStep(Dlg, isHardware, Machines[2], Evidence);
   DialogExpect(DialogContains(Dlg, 'Процесор: не оцінено'), Failures,
     'екран обладнання показує невідомий процесор як не оцінений');
   DialogExpect(DialogContains(Dlg, 'Пам''ять: не оцінено'), Failures,
@@ -790,7 +799,7 @@ begin
   Snapshot := Machines[0];
   Snapshot.ReportId := '';
   EvidenceForSnapshot(Snapshot, Evidence);
-  InstallerBuildStep(Dlg, isHardware, Snapshot, Evidence, 0);
+  InstallerBuildStep(Dlg, isHardware, Snapshot, Evidence);
   DialogExpect(not InstallerStepAllowsNext(isHardware, Snapshot, Evidence),
     Failures, 'свіжий звіт без ідентифікатора блокує "Далі"');
   DialogExpect(Pos('ідентифікатора',
@@ -804,7 +813,7 @@ begin
     EvidenceForSnapshot(Machines[MachineIndex], Evidence);
     for Step := Low(TInstallerStep) to High(TInstallerStep) do
     begin
-      InstallerBuildStep(Dlg, Step, Machines[MachineIndex], Evidence, 0);
+      InstallerBuildStep(Dlg, Step, Machines[MachineIndex], Evidence);
       DialogExpect(Dlg.Count > 0, Failures,
         Names[MachineIndex] + ': діалог кожного кроку має вміст');
       DialogExpect(Dlg.Count <= CtlMax, Failures,
@@ -887,7 +896,7 @@ begin
   Snapshot := Machines[0];
   Snapshot.SelectedDiskIndex := -1;
   EvidenceForSnapshot(Snapshot, Evidence);
-  InstallerBuildStep(Dlg, isTarget, Snapshot, Evidence, 0);
+  InstallerBuildStep(Dlg, isTarget, Snapshot, Evidence);
   DialogExpect(InstallerDialogSelectedDiskIndex(Dlg, 0) = -1, Failures,
     'ціль не обирається автоматично до дії користувача');
   DialogExpect(not InstallerStepAllowsNext(isTarget, Snapshot, Evidence), Failures,
@@ -895,7 +904,7 @@ begin
 
   EvidenceForSnapshot(Machines[0], Evidence);
   Evidence.SelectedDiskIndex := 1;
-  InstallerBuildStep(Dlg, isTarget, Machines[0], Evidence, 0);
+  InstallerBuildStep(Dlg, isTarget, Machines[0], Evidence);
   DialogExpect(not InstallerStepAllowsNext(isTarget, Machines[0], Evidence),
     Failures, 'старий доказ не дозволяє перейти до цілі з іншим індексом');
   DialogExpect(InstallerNextBlockReason(isTarget, Machines[0], Evidence) <> '',
@@ -925,7 +934,7 @@ begin
     'невідома ідентичність не може вважатися pass');
   DialogExpect(InstallerNextBlockReason(isTarget, Snapshot, Evidence) <> '',
     Failures, 'невідома ідентичність має окрему причину блокування');
-  InstallerBuildStep(Dlg, isTarget, Snapshot, Evidence, 0);
+  InstallerBuildStep(Dlg, isTarget, Snapshot, Evidence);
   DialogExpect(DialogHasDisabledReason(Dlg), Failures,
     'перехід із невідомою ідентичністю явно вимкнений');
   DialogExpect(not Snapshot.Disks[0].IdentityEvaluated, Failures,
@@ -936,7 +945,7 @@ begin
   DialogExpect(not InstallerStepAllowsNext(isTarget, Machines[0], Evidence), Failures,
     'evidence іншого диска відхиляється для поточної цілі');
 
-  InstallerBuildStep(Dlg, isSummary, Machines[0], Evidence, 0);
+  InstallerBuildStep(Dlg, isSummary, Machines[0], Evidence);
   DialogExpect(Dlg.CancelCmd = InstCmdBack, Failures,
     'Esc на підсумку повертає назад');
   DialogExpect((Dlg.Focus >= 0) and
@@ -954,7 +963,7 @@ begin
   DialogExpect(Pos('іншому звіту', InstallerNextBlockReason(
     isHardware, Machines[0], Evidence)) > 0, Failures,
     'невідповідність report ID має пояснену причину');
-  InstallerBuildStep(Dlg, isHardware, Machines[0], Evidence, 0);
+  InstallerBuildStep(Dlg, isHardware, Machines[0], Evidence);
   DialogExpect(DialogHasDisabledReason(Dlg), Failures,
     'невідповідність report ID видно в діалозі');
 
@@ -973,7 +982,7 @@ begin
   DialogExpect(Pos('іншому апаратному профілю', InstallerNextBlockReason(
     isProfile, Machines[0], Evidence)) > 0, Failures,
     'невідповідність profile slug має пояснену причину');
-  InstallerBuildStep(Dlg, isProfile, Machines[0], Evidence, 0);
+  InstallerBuildStep(Dlg, isProfile, Machines[0], Evidence);
   DialogExpect(DialogHasDisabledReason(Dlg), Failures,
     'невідповідність profile slug видно в діалозі');
 

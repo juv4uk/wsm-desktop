@@ -78,9 +78,9 @@ var
 begin
   R := D;
   if not PlaceHitScreen(C, Rects, Count, SX, SY, Idx) then
-    Exit(False);
+    begin DragBegin := False; Exit; end;
   if not SpaceScreenToWorld(C, SX, SY, WX, WY) then
-    Exit(False);
+    begin DragBegin := False; Exit; end;
   R.State := dsDragging;
   R.Index := Idx;
   R.Origin := Rects[Idx];
@@ -96,9 +96,9 @@ var
 begin
   Moved := D.Origin;
   if D.State <> dsDragging then
-    Exit(False);
+    begin DragMoveTo := False; Exit; end;
   if not SpaceScreenToWorld(C, SX, SY, WX, WY) then
-    Exit(False);
+    begin DragMoveTo := False; Exit; end;
   Moved := PlaceMoveTo(D.Origin, WX - D.GrabDX, WY - D.GrabDY);
   DragMoveTo := True;
 end;
@@ -108,7 +108,7 @@ function DragMoveClamped(const C: TCamera; const D: TDrag;
 begin
   Moved := D.Origin;
   if not DragMoveTo(C, D, SX, SY, Moved) then
-    Exit(False);
+    begin DragMoveClamped := False; Exit; end;
   Moved := PlaceClamp(Moved, Bounds);
   DragMoveClamped := True;
 end;

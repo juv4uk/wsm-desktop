@@ -31,7 +31,7 @@ begin
   for Y := 0 to A.Height - 1 do
     for X := 0 to A.Width - 1 do
       if FrameGetPhys(A, X, Y) <> FrameGetPhys(B, X, Y) then
-        Exit(False);
+        begin Same := False; Exit; end;
   Same := True;
 end;
 

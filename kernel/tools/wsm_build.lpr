@@ -11,7 +11,7 @@
 }
 program wsm_build;
 
-{$mode fpc}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF} SysUtils, process;
@@ -56,9 +56,9 @@ end;
 
 function Env(const Name, Fallback: string): string;
 begin
-  Result := GetEnvironmentVariable(Name);
-  if Result = '' then
-    Result := Fallback;
+  Env := GetEnvironmentVariable(Name);
+  if Env = '' then
+    Env := Fallback;
 end;
 
 { Прибирає попередній результат, щоб старий файл не видали за новий. }
@@ -92,7 +92,7 @@ var
     if FindFirst(Dir + '/link*.res', faAnyFile, Found) = 0 then
     begin
       repeat
-        Result := Dir + '/' + Found.Name;
+        LinkResponse := Dir + '/' + Found.Name;
         Inc(Count);
       until FindNext(Found) <> 0;
       FindClose(Found);
@@ -100,7 +100,7 @@ var
   end;
 
 begin
-  Result := '';
+  LinkResponse := '';
   Count := 0;
   Look(DirA);
   Look(DirB);

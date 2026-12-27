@@ -89,16 +89,16 @@ begin
   QueryPerformanceCounter(C);
   if Fq <= 0 then
     Exit(0);
-  Result := (C div Fq) * 1000000 + ((C mod Fq) * 1000000) div Fq;
+  FtNowUs := (C div Fq) * 1000000 + ((C mod Fq) * 1000000) div Fq;
 end;
   {$ELSE}
 begin
   { Ні UNIX, ні Windows - це ядро (-Tembedded): годинник дає FtSetClock.
     Без нього повертаємо 0, а не вигадуємо число, і не тягнемо Windows API. }
   if Assigned(HostClock) then
-    Result := HostClock()
+    FtNowUs := HostClock()
   else
-    Result := 0;
+    FtNowUs := 0;
 end;
   {$ENDIF}
 {$ENDIF}
