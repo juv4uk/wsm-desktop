@@ -8,7 +8,7 @@
 }
 unit vy_run;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -321,11 +321,8 @@ begin
   SetLength(Damage, 0);
   WmDockApply(Wm, Damage);
   PackageFs := TRealFs.Create('');
-  try
-    WmDeskPackagesLoad(Wm, PackageFs, '/bazar');
-  finally
-    PackageFs.Free;
-  end;
+  WmDeskPackagesLoad(Wm, PackageFs, '/bazar');
+  PackageFs.Free;
   if Wm.DeskPackages.Rejected > 0 then
     WriteLn('пакетів із хибними картками або значками пропущено: ',
       Wm.DeskPackages.Rejected);
