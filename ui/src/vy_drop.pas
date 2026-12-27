@@ -16,7 +16,7 @@
 
 unit vy_drop;
 
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -55,7 +55,7 @@ type
   end;
 
 { Контекст для одного предмета: усе нейтральне. }
-procedure DropContextInit(out Context: TDropContext);
+procedure DropContextInit(var Context: TDropContext);
 
 { Чому кидок неможливий (dwOk - можливий). }
 function DropWhy(Source, Target: TObjectKind;
@@ -79,17 +79,17 @@ begin
     резервну відповідь і для пошкодженого значення enum. }
   KindOrdinal := Ord(K);
   case KindOrdinal of
-    Ord(okFile): Result := 'файл';
-    Ord(okFolder): Result := 'тека';
-    Ord(okPackage): Result := 'пакет';
-    Ord(okProgram): Result := 'програма';
-    Ord(okDevice): Result := 'пристрій';
-    Ord(okDisk): Result := 'диск';
-    Ord(okTrash): Result := 'кошик';
+    Ord(okFile): ObjectKindName := 'файл';
+    Ord(okFolder): ObjectKindName := 'тека';
+    Ord(okPackage): ObjectKindName := 'пакет';
+    Ord(okProgram): ObjectKindName := 'програма';
+    Ord(okDevice): ObjectKindName := 'пристрій';
+    Ord(okDisk): ObjectKindName := 'диск';
+    Ord(okTrash): ObjectKindName := 'кошик';
   else
     { Невідомий вид не маскуємо порожнім рядком: підказка під курсором
       мусить чесно сказати, що об'єкт невідомий. }
-    Result := 'невідомий об''єкт';
+    ObjectKindName := 'невідомий об''єкт';
   end;
 end;
 
@@ -138,10 +138,10 @@ begin
   if Target = okDevice then Exit(dvDeny);
 
   { Файл, пакет, програма як ціль - не приймають нічого. }
-  Result := dvDeny;
+  DropVerdict := dvDeny;
 end;
 
-procedure DropContextInit(out Context: TDropContext);
+procedure DropContextInit(var Context: TDropContext);
 begin
   Context.SourceCount := 1;
   Context.HasDisk := False;
@@ -166,7 +166,7 @@ begin
   if (Target <> okTrash) and (Context.NeededBlocks > 0) and
      (Context.NeededBlocks > Context.FreeBlocks) then
     Exit(dwNoSpace);
-  Result := dwOk;
+  DropWhy := dwOk;
 end;
 
 function DropVerdictIn(Source, Target: TObjectKind;
@@ -174,7 +174,7 @@ function DropVerdictIn(Source, Target: TObjectKind;
 begin
   if DropWhy(Source, Target, Context) <> dwOk then
     Exit(dvDeny);
-  Result := DropVerdict(Source, Target);
+  DropVerdictIn := DropVerdict(Source, Target);
 end;
 
 function DropReason(Source, Target: TObjectKind): string;
@@ -183,18 +183,18 @@ begin
     dvAllow:
       begin
         if (Target = okDisk) and (Source = okPackage) then
-          Result := 'встановити пакет на диск'
+          DropReason := 'встановити пакет на диск'
         else if (Target = okProgram) and (Source = okFile) then
-          Result := 'відкрити файл програмою'
+          DropReason := 'відкрити файл програмою'
         else
-          Result := UTF8String('покласти ') + ObjectKindName(Source) +
+          DropReason := UTF8String('покласти ') + ObjectKindName(Source) +
             UTF8String(' у ') + ObjectKindName(Target);
       end;
     dvNeedsConfirm:
-      Result := UTF8String('видалити ') + ObjectKindName(Source) +
+      DropReason := UTF8String('видалити ') + ObjectKindName(Source) +
         UTF8String(' - це незворотно');
     dvDeny:
-      Result := ObjectKindName(Source) + UTF8String(' не можна покласти на ') +
+      DropReason := ObjectKindName(Source) + UTF8String(' не можна покласти на ') +
         ObjectKindName(Target);
   end;
 end;

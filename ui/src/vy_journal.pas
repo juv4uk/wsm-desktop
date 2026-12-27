@@ -21,7 +21,7 @@
   абсолютно, далі лише зміни. }
 unit vy_journal;
 
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -51,7 +51,7 @@ type
     PendingMs: LongInt;  { час, що ще не потрапив у журнал (залишок до одиниці) }
   end;
 
-procedure JournalInit(out J: TJournal);
+procedure JournalInit(var J: TJournal);
 
 { Запис. Повертають False і ставлять Overflow, якщо місця не стало; тоді
   жодного напівзапису не лишається. }
@@ -64,7 +64,7 @@ function JournalElapsed(var J: TJournal; Ms: LongInt): Boolean;
 
 { Читання з початку. }
 procedure JournalRewind(var J: TJournal);
-function JournalNext(var J: TJournal; out Event: TJournalEvent): Boolean;
+function JournalNext(var J: TJournal; var Event: TJournalEvent): Boolean;
 
 { ---- Мавпа ---- }
 
@@ -78,7 +78,7 @@ type
     Skip: array[0..MONKEY_MAX_SKIP - 1] of LongInt;
   end;
 
-procedure MonkeyInit(out M: TMonkey; Seed: LongWord; Width, Height: LongInt);
+procedure MonkeyInit(var M: TMonkey; Seed: LongWord; Width, Height: LongInt);
 
 { Код клавіші, якої мавпа ніколи не натискає (руйнівні дії: видалення,
   форматування). Повертає False, якщо список уже повний. }
@@ -86,14 +86,14 @@ function MonkeySkipKey(var M: TMonkey; Code: LongInt): Boolean;
 
 { Наступна випадкова подія. Ніколи не повертає jkEnd. Клавіші беруться з
   діапазону 1..127 без заборонених. }
-procedure MonkeyNext(var M: TMonkey; out Event: TJournalEvent);
+procedure MonkeyNext(var M: TMonkey; var Event: TJournalEvent);
 
 { Записати у журнал подію (будь-якого виду); False при переповненні. }
 function JournalAdd(var J: TJournal; const Event: TJournalEvent): Boolean;
 
 implementation
 
-procedure JournalInit(out J: TJournal);
+procedure JournalInit(var J: TJournal);
 begin
   J.Count := 0;
   J.Cursor := 0;
@@ -111,7 +111,7 @@ begin
     J.Overflow := True;
     Exit(False);
   end;
-  Result := True;
+  Reserve := True;
 end;
 
 procedure Put(var J: TJournal; B: LongInt);
@@ -126,7 +126,7 @@ begin
     Exit(False);
   if Down then Put(J, $11) else Put(J, $10);
   Put(J, Code);
-  Result := True;
+  JournalKey := True;
 end;
 
 function JournalMouse(var J: TJournal; X, Y: LongInt): Boolean;
@@ -155,14 +155,14 @@ begin
   J.LastX := X;
   J.LastY := Y;
   J.HaveMouse := True;
-  Result := True;
+  JournalMouse := True;
 end;
 
 function JournalButton(var J: TJournal; Down: Boolean): Boolean;
 begin
   if not Reserve(J, 1) then Exit(False);
   if Down then Put(J, $41) else Put(J, $40);
-  Result := True;
+  JournalButton := True;
 end;
 
 function JournalElapsed(var J: TJournal; Ms: LongInt): Boolean;
@@ -189,18 +189,18 @@ begin
     Dec(Units, Chunk);
     J.PendingMs := J.PendingMs - Chunk * JOURNAL_TIME_UNIT_MS;
   end;
-  Result := True;
+  JournalElapsed := True;
 end;
 
 function JournalAdd(var J: TJournal; const Event: TJournalEvent): Boolean;
 begin
   case Event.Kind of
-    jkKey: Result := JournalKey(J, Event.Key, Event.Down);
-    jkMouse: Result := JournalMouse(J, Event.X, Event.Y);
-    jkButton: Result := JournalButton(J, Event.Down);
-    jkTime: Result := JournalElapsed(J, Event.Units * JOURNAL_TIME_UNIT_MS);
+    jkKey: JournalAdd := JournalKey(J, Event.Key, Event.Down);
+    jkMouse: JournalAdd := JournalMouse(J, Event.X, Event.Y);
+    jkButton: JournalAdd := JournalButton(J, Event.Down);
+    jkTime: JournalAdd := JournalElapsed(J, Event.Units * JOURNAL_TIME_UNIT_MS);
   else
-    Result := False;
+    JournalAdd := False;
   end;
 end;
 
@@ -212,7 +212,7 @@ begin
   J.LastY := 0;
 end;
 
-function JournalNext(var J: TJournal; out Event: TJournalEvent): Boolean;
+function JournalNext(var J: TJournal; var Event: TJournalEvent): Boolean;
 var
   Op, Kind, Param: LongInt;
   Have: LongInt;
@@ -223,7 +223,7 @@ begin
   Event.X := 0;
   Event.Y := 0;
   Event.Units := 0;
-  Result := False;
+  JournalNext := False;
   if J.Cursor >= J.Count then Exit;
   Op := J.Data[J.Cursor];
   Kind := Op shr 4;
@@ -286,7 +286,7 @@ begin
   else
     Exit;                              { невідомий код: журнал пошкоджено }
   end;
-  Result := True;
+  JournalNext := True;
 end;
 
 { ---- Мавпа ---- }
@@ -295,10 +295,10 @@ function MonkeyRandom(var M: TMonkey; Limit: LongInt): LongInt;
 begin
   { Лінійний конгруентний генератор: просто, повторюваний, без залежностей. }
   M.State := M.State * 1664525 + 1013904223;
-  Result := LongInt((M.State shr 8) mod LongWord(Limit));
+  MonkeyRandom := LongInt((M.State shr 8) mod LongWord(Limit));
 end;
 
-procedure MonkeyInit(out M: TMonkey; Seed: LongWord; Width, Height: LongInt);
+procedure MonkeyInit(var M: TMonkey; Seed: LongWord; Width, Height: LongInt);
 begin
   M.State := Seed;
   if Width < 1 then Width := 1;
@@ -316,20 +316,20 @@ begin
   if M.SkipCount >= MONKEY_MAX_SKIP then Exit(False);
   M.Skip[M.SkipCount] := Code;
   Inc(M.SkipCount);
-  Result := True;
+  MonkeySkipKey := True;
 end;
 
 function Skipped(const M: TMonkey; Code: LongInt): Boolean;
 var
   I: LongInt;
 begin
-  Result := False;
+  Skipped := False;
   for I := 0 to M.SkipCount - 1 do
     if M.Skip[I] = Code then
       Exit(True);
 end;
 
-procedure MonkeyNext(var M: TMonkey; out Event: TJournalEvent);
+procedure MonkeyNext(var M: TMonkey; var Event: TJournalEvent);
 var
   Roll, Code, Tries: LongInt;
 begin
