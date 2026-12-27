@@ -14,8 +14,8 @@ unit vy_wm_commander;
 interface
 
 uses
-  vy_wm_types, vy_region, vy_frame, vy_text, vy_cells, vy_ctrl, vy_fm, vy_cmd,
-  vy_app, vy_wm_menu, vy_wm_dock, vy_wm_windows, vy_wm_core;
+  vy_wm_types, vy_region, vy_text, vy_ctrl, vy_fm, vy_cmd, vy_app, vy_wm_menu, vy_wm_dock,
+  vy_wm_windows, vy_wm_core;
 
 { Вікно Вишні Командера (Kind 8): розмір змінюється, панелі підлаштовуються. }
 function WmAddCommander(var Wm: TWm; X, Y, W, H: LongInt; Fm: PCommander; const Title: string; AppId: LongInt): Boolean;

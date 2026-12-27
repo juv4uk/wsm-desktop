@@ -47,12 +47,9 @@ procedure WmLayoutDamage(const Wm: TWm; var Damage: TRegion);
 implementation
 
 uses
-  vy_os, vy_frame, vy_text, vy_fm, vy_events, vy_cmd,
-  vy_layout, vy_screen, vy_clock, vy_galaxy, vy_star, vy_ornament, vy_seed,
-  vy_frametime, vy_icons, vy_sysinfo, vy_access, vy_easter, vy_theme,
-  vy_desk_packages, vy_dock, vy_cherry, vy_star_art, vy_backdrop, vy_wm_menu,
-  vy_wm_dock, vy_wm_star, vy_wm_paint, vy_wm_windows, vy_wm_desk,
-  {$IFNDEF WSM_KERNEL}vy_shepherd, vy_net,{$ENDIF}
+  vy_os, vy_text, vy_fm, vy_events, vy_cmd, vy_clock, vy_galaxy, vy_frametime, vy_easter,
+  vy_desk_packages, vy_wm_menu, vy_wm_dock, vy_wm_desk, {$IFNDEF WSM_KERNEL}vy_shepherd, vy_net,
+  {$ENDIF}
   vy_action_search_window;
 
 procedure WmInit(var Wm: TWm; AWidth, AHeight: LongInt);

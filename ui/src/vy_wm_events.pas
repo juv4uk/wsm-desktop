@@ -32,9 +32,8 @@ procedure WmPointerUp(var Wm: TWm);
 implementation
 
 uses
-  vy_frame, vy_text, vy_cells, vy_ctrl, vy_events, vy_cmd, vy_layout,
-  vy_dock, vy_fm, vy_icons, vy_wm_menu, vy_wm_dock, vy_wm_desk, vy_wm_commander,
-  vy_wm_star, vy_wm_paint, vy_wm_about, vy_wm_syswin, vy_wm_settings, vy_app;
+  vy_ctrl, vy_events, vy_cmd, vy_layout, vy_fm, vy_wm_dock, vy_wm_desk, vy_wm_star, vy_wm_paint,
+  vy_wm_about, vy_wm_settings, vy_app;
 
 procedure WmPointerDouble(var Wm: TWm; X, Y: LongInt; var Damage: TRegion);
 const

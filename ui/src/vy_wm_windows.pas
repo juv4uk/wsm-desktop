@@ -53,8 +53,7 @@ procedure WmMinimizeTop(var Wm: TWm; var Damage: TRegion);
 implementation
 
 uses
-  vy_app, vy_cmd, vy_events, vy_frame, vy_text, vy_cells, vy_wm_menu, vy_wm_dock,
-  vy_wm_commander, vy_wm_paint, vy_wm_star, vy_layout;
+  vy_app, vy_cmd, vy_events, vy_wm_menu, vy_wm_dock;
 
 procedure Raise_(var Wm: TWm; Idx: LongInt; var Damage: TRegion);
 var
