@@ -13,7 +13,7 @@
 
 unit vy_os_host;
 
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -33,7 +33,7 @@ function ImplIntToHex(Value: LongInt; Digits: LongInt): string;
 
 
 procedure ImplSetClockHook(H: TOsClockHook);
-function ImplClockNow(out Y, Mo, D, H, Mi, S: LongInt): Boolean;
+function ImplClockNow(var Y, Mo, D, H, Mi, S: LongInt): Boolean;
 function ImplTicks: Int64;
 function ImplTicksResult: TOsResult;
 procedure ImplSleep(Ms: LongInt);
@@ -47,16 +47,16 @@ function ImplExtractFileName(const Path: string): string;
 function ImplGetEnv(const Name: string): string;
 function ImplIncludeTrailingPathDelimiter(const Path: string): string;
 function ImplFindFirst(const Pattern: string; Attr: LongInt;
-  out Rec: TOsSearchRec): TOsResult;
+  var Rec: TOsSearchRec): TOsResult;
 function ImplFindNext(var Rec: TOsSearchRec): TOsResult;
 procedure ImplFindClose(var Rec: TOsSearchRec);
 
 
 function ImplRenameFile(const Src, Dst: string): TOsResult;
 
-function ImplFileOpen(var H: File; const Path: string; out Size: Int64): TOsResult;
-function ImplFileReadAll(var H: File; Size: Int64; out Data: string): TOsResult;
-function ImplFileReadUpTo(var H: File; Size, Max: Int64; out Data: string): TOsResult;
+function ImplFileOpen(var H: File; const Path: string; var Size: Int64): TOsResult;
+function ImplFileReadAll(var H: File; Size: Int64; var Data: string): TOsResult;
+function ImplFileReadUpTo(var H: File; Size, Max: Int64; var Data: string): TOsResult;
 procedure ImplFileClose(var H: File);
 
 
@@ -71,37 +71,37 @@ var
 
 function ImplIntToStr(Value: LongInt): string;
 begin
-  Result := SysUtils.IntToStr(Value);
+  ImplIntToStr := SysUtils.IntToStr(Value);
 end;
 
 function ImplIntToStr64(Value: Int64): string;
 begin
-  Result := SysUtils.IntToStr(Value);
+  ImplIntToStr64 := SysUtils.IntToStr(Value);
 end;
 
 function ImplTrim(const S: string): string;
 begin
-  Result := SysUtils.Trim(S);
+  ImplTrim := SysUtils.Trim(S);
 end;
 
 function ImplTrimLeft(const S: string): string;
 begin
-  Result := SysUtils.TrimLeft(S);
+  ImplTrimLeft := SysUtils.TrimLeft(S);
 end;
 
 function ImplTrimRight(const S: string): string;
 begin
-  Result := SysUtils.TrimRight(S);
+  ImplTrimRight := SysUtils.TrimRight(S);
 end;
 
 function ImplLowerCase(const S: string): string;
 begin
-  Result := SysUtils.LowerCase(S);
+  ImplLowerCase := SysUtils.LowerCase(S);
 end;
 
 function ImplUpperCase(const S: string): string;
 begin
-  Result := SysUtils.UpperCase(S);
+  ImplUpperCase := SysUtils.UpperCase(S);
 end;
 
 { Не делегує SysUtils.Format навмисно: SysUtils кидає виняток на
@@ -126,7 +126,7 @@ var
   I, A: LongInt;
   C: Char;
 begin
-  Result := '';
+  ImplFormat := '';
   A := 0;
   I := 1;
   while I <= Length(Fmt) do
@@ -137,7 +137,7 @@ begin
       Inc(I);
       C := Fmt[I];
       if C = '%' then
-        Result := Result + '%'
+        ImplFormat := ImplFormat + '%'
       else if (C = 's') or (C = 'd') then
       begin
         { Аргумент - уже готовий рядок: число виклик переказує через
@@ -146,34 +146,34 @@ begin
           vtInteger, vtInt64, vtQWord) - їх дав FPC `array of const`. }
         if A <= High(Args) then
         begin
-          Result := Result + Args[A];
+          ImplFormat := ImplFormat + Args[A];
           Inc(A);
         end
         else
-          Result := Result + '%' + C;
+          ImplFormat := ImplFormat + '%' + C;
       end
       else
-        Result := Result + '%' + C;
+        ImplFormat := ImplFormat + '%' + C;
     end
     else
-      AppendByte(Result, Ord(C));
+      AppendByte(ImplFormat, Ord(C));
     Inc(I);
   end;
 end;
 
 function ImplStrToIntDef(const S: string; Def: LongInt): LongInt;
 begin
-  Result := SysUtils.StrToIntDef(S, Def);
+  ImplStrToIntDef := SysUtils.StrToIntDef(S, Def);
 end;
 
 function ImplTicks: Int64;
 begin
-  Result := SysUtils.GetTickCount64;
+  ImplTicks := SysUtils.GetTickCount64;
 end;
 
 function ImplTicksResult: TOsResult;
 begin
-  Result := osOk;
+  ImplTicksResult := osOk;
 end;
 
 procedure ImplSleep(Ms: LongInt);
@@ -184,65 +184,65 @@ end;
 function ImplFileExists(const Path: string): TOsResult;
 begin
   if SysUtils.FileExists(Path) then
-    Result := osOk
+    ImplFileExists := osOk
   else
-    Result := osNotFound;
+    ImplFileExists := osNotFound;
 end;
 
 function ImplDirExists(const Path: string): TOsResult;
 begin
   if SysUtils.DirectoryExists(Path) then
-    Result := osOk
+    ImplDirExists := osOk
   else
-    Result := osNotFound;
+    ImplDirExists := osNotFound;
 end;
 
 function ImplDeleteFile(const Path: string): TOsResult;
 begin
   if not SysUtils.FileExists(Path) then
-    Exit(osNotFound);
+    begin ImplDeleteFile := osNotFound; Exit; end;
   if SysUtils.DeleteFile(Path) then
-    Result := osOk
+    ImplDeleteFile := osOk
   else
-    Result := osFailed;
+    ImplDeleteFile := osFailed;
 end;
 
 function ImplForceDirs(const Path: string): TOsResult;
 begin
   if Path = '' then
-    Exit(osFailed);
+    begin ImplForceDirs := osFailed; Exit; end;
   if SysUtils.DirectoryExists(Path) then
-    Exit(osOk);
+    begin ImplForceDirs := osOk; Exit; end;
   if SysUtils.ForceDirectories(Path) then
-    Result := osOk
+    ImplForceDirs := osOk
   else
-    Result := osFailed;
+    ImplForceDirs := osFailed;
 end;
 
-function ImplFileOpen(var H: File; const Path: string; out Size: Int64): TOsResult;
+function ImplFileOpen(var H: File; const Path: string; var Size: Int64): TOsResult;
 begin
   Size := 0;
   if not SysUtils.FileExists(Path) then
-    Exit(osNotFound);
+    begin ImplFileOpen := osNotFound; Exit; end;
   Assign(H, Path);
   {$I-}
   Reset(H, 1);
   {$I+}
   if IOResult <> 0 then
-    Exit(osFailed);
+    begin ImplFileOpen := osFailed; Exit; end;
   Size := FileSize(H);
-  Result := osOk;
+  ImplFileOpen := osOk;
 end;
 
-function ImplFileReadAll(var H: File; Size: Int64; out Data: string): TOsResult;
+function ImplFileReadAll(var H: File; Size: Int64; var Data: string): TOsResult;
 var
   N: LongInt;
 begin
   Data := '';
   if Size <= 0 then
-    Exit(osOk);
+    begin ImplFileReadAll := osOk; Exit; end;
   if Size > High(LongInt) then
-    Exit(osFailed);
+    begin ImplFileReadAll := osFailed; Exit; end;
   SetLength(Data, Size);
   { Читання мусить бути повторюваним: без перемотування другий
     виклик читав би з місця, де спинився перший. }
@@ -253,11 +253,11 @@ begin
   if IOResult <> 0 then
   begin
     Data := '';
-    Exit(osFailed);
+    ImplFileReadAll := osFailed; Exit;
   end;
   if N <> Size then
     SetLength(Data, N);
-  Result := osOk;
+  ImplFileReadAll := osOk;
 end;
 
 procedure ImplFileClose(var H: File);
@@ -273,21 +273,21 @@ end;
 function ImplRenameFile(const Src, Dst: string): TOsResult;
 begin
   if not SysUtils.FileExists(Src) then
-    Exit(osNotFound);
+    begin ImplRenameFile := osNotFound; Exit; end;
   if SysUtils.RenameFile(Src, Dst) then
-    Result := osOk
+    ImplRenameFile := osOk
   else
-    Result := osFailed;
+    ImplRenameFile := osFailed;
 end;
 
-function ImplFileReadUpTo(var H: File; Size, Max: Int64; out Data: string): TOsResult;
+function ImplFileReadUpTo(var H: File; Size, Max: Int64; var Data: string): TOsResult;
 var
   Want: Int64;
   N: LongInt;
 begin
   Data := '';
   if Size <= 0 then
-    Exit(osOk);
+    begin ImplFileReadUpTo := osOk; Exit; end;
   { Want мусить бути Int64: Max приходить як High(Int64), і присвоєння
     його LongInt-у дало б -1, тобто "прочитати нуль байтів". Це вже
     ловилось тестом ReadUpTo(over size). }
@@ -295,7 +295,7 @@ begin
   if Want > Size then
     Want := Size;
   if Want <= 0 then
-    Exit(osOk);
+    begin ImplFileReadUpTo := osOk; Exit; end;
   SetLength(Data, Want);
   { Читання мусить бути повторюваним: без перемотування другий
     виклик читав би з місця, де спинився перший. }
@@ -306,11 +306,11 @@ begin
   if IOResult <> 0 then
   begin
     Data := '';
-    Exit(osFailed);
+    ImplFileReadUpTo := osFailed; Exit;
   end;
   if N <> Want then
     SetLength(Data, N);
-  Result := osOk;
+  ImplFileReadUpTo := osOk;
 end;
 
 function ImplExtractFileName(const Path: string): string;
@@ -319,19 +319,19 @@ var
 begin
   for I := Length(Path) downto 1 do
     if (Path[I] = '/') or (Path[I] = '\') then
-      Exit(Copy(Path, I + 1, Length(Path) - I));
-  Result := Path;
+      begin ImplExtractFileName := Copy(Path, I + 1, Length(Path) - I); Exit; end;
+  ImplExtractFileName := Path;
 end;
 
 function ImplExtractFileDir(const Path: string): string;
 var
   I: LongInt;
 begin
-  Result := '';
+  ImplExtractFileDir := '';
   for I := Length(Path) downto 1 do
     if (Path[I] = '/') or (Path[I] = '\') then
     begin
-      Result := Copy(Path, 1, I - 1);
+      ImplExtractFileDir := Copy(Path, 1, I - 1);
       Exit;
     end;
 end;
@@ -353,7 +353,7 @@ var
   FindUsed: array[0..OsFindSlots - 1] of Boolean;
 
 function ImplFindFirst(const Pattern: string; Attr: LongInt;
-  out Rec: TOsSearchRec): TOsResult;
+  var Rec: TOsSearchRec): TOsResult;
 var
   I, R: LongInt;
 begin
@@ -366,15 +366,15 @@ begin
     begin
       R := SysUtils.FindFirst(Pattern, Attr, FindRecs[I]);
       if R <> 0 then
-        Exit(osNotFound);
+        begin ImplFindFirst := osNotFound; Exit; end;
       FindUsed[I] := True;
       Rec.Name := FindRecs[I].Name;
       Rec.Size := FindRecs[I].Size;
       Rec.Attr := FindRecs[I].Attr;
       Rec.Handle := I;
-      Exit(osOk);
+      ImplFindFirst := osOk; Exit;
     end;
-  Result := osFailed;
+  ImplFindFirst := osFailed;
 end;
 
 function ImplFindNext(var Rec: TOsSearchRec): TOsResult;
@@ -383,14 +383,14 @@ var
 begin
   if (Rec.Handle < 0) or (Rec.Handle >= OsFindSlots) or
      (not FindUsed[Rec.Handle]) then
-    Exit(osFailed);
+    begin ImplFindNext := osFailed; Exit; end;
   R := SysUtils.FindNext(FindRecs[Rec.Handle]);
   if R <> 0 then
-    Exit(osNotFound);
+    begin ImplFindNext := osNotFound; Exit; end;
   Rec.Name := FindRecs[Rec.Handle].Name;
   Rec.Size := FindRecs[Rec.Handle].Size;
   Rec.Attr := FindRecs[Rec.Handle].Attr;
-  Result := osOk;
+  ImplFindNext := osOk;
 end;
 
 procedure ImplFindClose(var Rec: TOsSearchRec);
@@ -406,22 +406,22 @@ end;
 
 function ImplIntToHex(Value: LongInt; Digits: LongInt): string;
 begin
-  Result := SysUtils.IntToHex(Value, Digits);
+  ImplIntToHex := SysUtils.IntToHex(Value, Digits);
 end;
 
 function ImplGetEnv(const Name: string): string;
 begin
-  Result := SysUtils.GetEnvironmentVariable(Name);
+  ImplGetEnv := SysUtils.GetEnvironmentVariable(Name);
 end;
 
 function ImplIncludeTrailingPathDelimiter(const Path: string): string;
 begin
   if Path = '' then
-    Exit('');
+    begin ImplIncludeTrailingPathDelimiter := ''; Exit; end;
   if (Path[Length(Path)] = '/') or (Path[Length(Path)] = '\\') then
-    Result := Path
+    ImplIncludeTrailingPathDelimiter := Path
   else
-    Result := Path + '/';
+    ImplIncludeTrailingPathDelimiter := Path + '/';
 end;
 
 procedure ImplSetClockHook(H: TOsClockHook);
@@ -431,16 +431,16 @@ begin
   ClockHook := H;
 end;
 
-function ImplClockNow(out Y, Mo, D, H, Mi, S: LongInt): Boolean;
+function ImplClockNow(var Y, Mo, D, H, Mi, S: LongInt): Boolean;
 var
   YY, MM, DD, HH, NN, SS, MS: Word;
 begin
   if Assigned(ClockHook) then
-    Exit(ClockHook(Y, Mo, D, H, Mi, S));
+    begin ImplClockNow := ClockHook(Y, Mo, D, H, Mi, S); Exit; end;
   DecodeDate(SysUtils.Now, YY, MM, DD);
   DecodeTime(SysUtils.Now, HH, NN, SS, MS);
   Y := YY; Mo := MM; D := DD; H := HH; Mi := NN; S := SS;
-  Result := True;
+  ImplClockNow := True;
 end;
 
 end.

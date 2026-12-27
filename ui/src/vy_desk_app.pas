@@ -14,7 +14,7 @@
 }
 unit vy_desk_app;
 
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -41,7 +41,7 @@ function DeskApp: LongInt;
 { Дії в реєстрі застосунку: обидві системні, вимкнені не зникають. }
 function DeskActionCount: LongInt;
 function DeskActionIndex(const Id: string): LongInt;
-function DeskAction(const Id: string; out Action: TActionSpec): Boolean;
+function DeskAction(const Id: string; var Action: TActionSpec): Boolean;
 { Номер останньої доступної дії, яку людина натиснула; -1 якщо жодної. }
 function DeskLastRequest: LongInt;
 { Повідомлення останньої спроби живлення, включно з відмовою виконавця. }
@@ -114,7 +114,7 @@ begin
     Result := 0;
 end;
 
-function DeskAction(const Id: string; out Action: TActionSpec): Boolean;
+function DeskAction(const Id: string; var Action: TActionSpec): Boolean;
 var
   I: LongInt;
 begin

@@ -21,7 +21,7 @@
   FNV-1a виявляє випадкове пошкодження, але не є автентифікацією.
   Успішний flush не доводить power-loss durability.
 }
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
 
 unit wsm_block;
 
@@ -71,12 +71,12 @@ type
   end;
 
 function WsmBlockRead(const Device: TBlockDevice; Index: QWord;
-  var Payload: TBlockPayload; out PayloadLength: LongWord;
-  out Error: TBlockError): Boolean;
+  var Payload: TBlockPayload; var PayloadLength: LongWord;
+  var Error: TBlockError): Boolean;
 
 function WsmBlockWrite(const Device: TBlockDevice; Index: QWord;
   const Payload: TBlockPayload; PayloadLength: LongWord;
-  out Error: TBlockError): Boolean;
+  var Error: TBlockError): Boolean;
 
 implementation
 
@@ -126,8 +126,8 @@ begin
 end;
 
 function WsmBlockRead(const Device: TBlockDevice; Index: QWord;
-  var Payload: TBlockPayload; out PayloadLength: LongWord;
-  out Error: TBlockError): Boolean;
+  var Payload: TBlockPayload; var PayloadLength: LongWord;
+  var Error: TBlockError): Boolean;
 var
   Raw: TBlockBuffer;
   I, StoredLength: LongWord;
@@ -214,7 +214,7 @@ end;
 
 function WsmBlockWrite(const Device: TBlockDevice; Index: QWord;
   const Payload: TBlockPayload; PayloadLength: LongWord;
-  out Error: TBlockError): Boolean;
+  var Error: TBlockError): Boolean;
 var
   Raw: TBlockBuffer;
   Checksum: LongWord;

@@ -8,7 +8,7 @@ uses
   vy_wm_types,
   cwstring, SysUtils, vy_region, vy_frame, vy_cells, vy_cmd, vy_wm,
   vy_scene, vy_app, vy_actions, vy_programs, vy_desk_app, vy_services_app,
-  vy_network_app;
+  vy_network_app, vy_wm_menu;
 
 var
   Wm: TWm;
@@ -34,8 +34,8 @@ begin
   GridClear(G);
 end;
 
-function MockRead(out Snapshot: TServicesSnapshot;
-  out ErrorText: string): Boolean;
+function MockRead(var Snapshot: TServicesSnapshot;
+  var ErrorText: string): Boolean;
 begin
   Inc(MockCalls);
   Snapshot := Default(TServicesSnapshot);

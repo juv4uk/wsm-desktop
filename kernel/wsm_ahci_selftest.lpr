@@ -11,7 +11,7 @@
 }
 program wsm_ahci_selftest;
 
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
 
 uses
   SysUtils, wsm_block, wsm_ahci;
@@ -186,7 +186,7 @@ begin
   Pt^.Ci := 0;
 end;
 
-function MRead(Context: Pointer; Physical: QWord; Width: Byte; out Value: LongWord): Boolean; cdecl;
+function MRead(Context: Pointer; Physical: QWord; Width: Byte; var Value: LongWord): Boolean; cdecl;
 var
   Mo: PModel;
   Off: QWord;

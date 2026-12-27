@@ -24,7 +24,7 @@
   викликач, тому все перевіряється на хості з імітацією контролера.
   Специфікація: xHCI 1.2, розділи 4 (операції), 5 (регістри), 6 (структури).
 }
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H-}{$J-}{$Q-}{$R-}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$H-}{$J-}{$Q-}{$R-}{$CODEPAGE UTF8}
 unit wsm_xhci_hid;
 
 interface
@@ -209,7 +209,7 @@ function WsmXhciHidStart(var H: TXhciHid; const Env: TXhciHidEnv;
   const Controller: TXhciController; const Pages: TXhciPages): Boolean;
 
 { Один звіт, якщо він прийшов. Не чекає: порожнє кільце подій це False. }
-function WsmXhciHidPoll(var H: TXhciHid; out Report: TXhciReport): Boolean;
+function WsmXhciHidPoll(var H: TXhciHid; var Report: TXhciReport): Boolean;
 
 { Читає один сектор (512 байтів) накопичувача в Dest. False, якщо накопичувача нема, сектор
   за межами чи читання не вдалося. Нічого не пише. }
@@ -367,7 +367,7 @@ begin
   Result := False;
 end;
 
-function Rd(var H: TXhciHid; Offset: QWord; out Value: LongWord): Boolean;
+function Rd(var H: TXhciHid; Offset: QWord; var Value: LongWord): Boolean;
 begin
   Value := 0;
   Result := H.Env.MmioRead(H.Env.Context, H.Cap.Base + Offset, 4, Value);
@@ -378,7 +378,7 @@ begin
   Result := H.Env.MmioWrite(H.Env.Context, H.Cap.Base + Offset, 4, Value);
 end;
 
-function RdOp(var H: TXhciHid; Offset: LongWord; out Value: LongWord): Boolean;
+function RdOp(var H: TXhciHid; Offset: LongWord; var Value: LongWord): Boolean;
 begin
   Result := Rd(H, QWord(H.Cap.CapLength) + Offset, Value);
 end;
@@ -434,7 +434,7 @@ begin
   Result := False;
 end;
 
-procedure RingInit(out Ring: TXhciRing; const Page: TXhciPage);
+procedure RingInit(var Ring: TXhciRing; const Page: TXhciPage);
 begin
   Ring.Page := Page;
   Ring.Index := 0;
@@ -478,7 +478,7 @@ begin
 end;
 
 { Бере одну подію з кільця, якщо вона є, і повідомляє контролеру нову позицію. }
-function NextEvent(var H: TXhciHid; out Trb: TTrb): Boolean;
+function NextEvent(var H: TXhciHid; var Trb: TTrb): Boolean;
 var
   P: PDWords;
 begin
@@ -532,7 +532,7 @@ end;
   передачі за слотом і ендпоінтом. Інші події (зміни портів, запізнілі відповіді після
   таймауту) пропускає, щоб чужу не зарахувати собі. }
 function WaitEvent(var H: TXhciHid; Kind: LongWord; CommandTrb: QWord; Slot, Dci: LongWord;
-  out Trb: TTrb): Boolean;
+  var Trb: TTrb): Boolean;
 var
   I: LongWord;
 begin
@@ -560,7 +560,7 @@ begin
 end;
 
 function Command(var H: TXhciHid; Kind: LongWord; Pointer_: QWord; Slot: LongWord;
-  out SlotOut: LongWord): Boolean;
+  var SlotOut: LongWord): Boolean;
 var
   Trb: TTrb;
   At_: QWord;
@@ -678,7 +678,7 @@ begin
 end;
 
 { Скидання порту. USB3-порт уже ввімкнений після підключення. }
-function ResetPort(var H: TXhciHid; Port: LongWord; out Speed: Byte): Boolean;
+function ResetPort(var H: TXhciHid; Port: LongWord; var Speed: Byte): Boolean;
 var
   Offset, V, I: LongWord;
 begin
@@ -713,7 +713,7 @@ end;
 
 { Усі boot-інтерфейси з interrupt IN: у приймача клавіатури з мишею їх два. Повертає, скільки
   знайдено, не більше XhciMaxHid. }
-function FindBootInterfaces(P: PByte; Total: LongWord; out List: TBootList): LongInt;
+function FindBootInterfaces(P: PByte; Total: LongWord; var List: TBootList): LongInt;
 var
   Off, Len, DescType: LongWord;
   Current, Iface, Address: Byte;
@@ -769,8 +769,8 @@ end;
 
 { Інтерфейс накопичувача: клас 8, підклас 6 (SCSI), протокол $50 (Bulk-Only)
   і пара bulk-ендпоінтів. }
-function FindStorageInterface(P: PByte; Total: LongWord; out AddrIn, AddrOut: Byte;
-  out PacketIn, PacketOut: Word): Boolean;
+function FindStorageInterface(P: PByte; Total: LongWord; var AddrIn, AddrOut: Byte;
+  var PacketIn, PacketOut: Word): Boolean;
 var
   Off, Len: LongWord;
   Ours: Boolean;
@@ -811,8 +811,8 @@ end;
 
 { Дає увімкненому пристрою адресу й читає його конфігурацію в Buffer. }
 function DescribeDevice(var H: TXhciHid; Slot: LongWord; const Path: TXhciPath;
-  const Output, Ep0Page, Input, Buffer: TXhciPage; out Total: LongWord;
-  out Config, DevClass: Byte): Boolean;
+  const Output, Ep0Page, Input, Buffer: TXhciPage; var Total: LongWord;
+  var Config, DevClass: Byte): Boolean;
 var
   SlotCtx: PDWords;
   Mps, Dummy: LongWord;
@@ -875,7 +875,7 @@ begin
   Result := True;
 end;
 
-function HubPortStatus(var H: TXhciHid; Index, Port: LongWord; out Status, Change: Word): Boolean;
+function HubPortStatus(var H: TXhciHid; Index, Port: LongWord; var Status, Change: Word): Boolean;
 var
   P: PByte;
 begin
@@ -899,7 +899,7 @@ begin
 end;
 
 { Скидання порту хаба: після нього пристрій чекає адресу, а швидкість відома. }
-function HubResetPort(var H: TXhciHid; Index, Port: LongWord; out Speed: Byte): Boolean;
+function HubResetPort(var H: TXhciHid; Index, Port: LongWord; var Speed: Byte): Boolean;
 var
   Status, Change: Word;
   I: LongInt;
@@ -935,7 +935,7 @@ end;
 { Налаштовує хаб: конфігурація, його дескриптор і біти хаба в контексті слота. Порти вмикає
   й обходить ScanHub. }
 function ConfigureHub(var H: TXhciHid; Slot: LongWord; const Path: TXhciPath; Config: Byte;
-  const Output, Input, Buffer: TXhciPage; out PowerMs: LongWord): Boolean;
+  const Output, Input, Buffer: TXhciPage; var PowerMs: LongWord): Boolean;
 var
   Hub: ^TXhciHub;
   Ctl, SlotCtx: PDWords;
@@ -1004,7 +1004,7 @@ end;
   налаштовано (у Devices, починаючи з DeviceCount). Нуль і не хаб без помилки означає «пристрій
   є, але він не boot-клавіатура, не миша й не хаб». }
 function ConfigureDevice(var H: TXhciHid; Slot: LongWord; const Path: TXhciPath;
-  out HidCount: LongInt; out IsHub: Boolean; out PowerMs: LongWord): Boolean;
+  var HidCount: LongInt; var IsHub: Boolean; var PowerMs: LongWord): Boolean;
 var
   D: ^TXhciHidDevice;
   Base: LongWord;
@@ -1391,7 +1391,7 @@ end;
 { Команда SCSI за протоколом Bulk-Only: обгортка (31 байт), дані всередину,
   статус (13 байт). Status 0 це успіх. }
 function ScsiIn(var H: TXhciHid; const Cdb: array of Byte; DataLen: LongWord;
-  out Status: Byte): Boolean;
+  var Status: Byte): Boolean;
 const
   CswAt = 64;
   DataAt = 1024;
@@ -1784,7 +1784,7 @@ begin
   end;
 end;
 
-function WsmXhciHidPoll(var H: TXhciHid; out Report: TXhciReport): Boolean;
+function WsmXhciHidPoll(var H: TXhciHid; var Report: TXhciReport): Boolean;
 var
   Trb: TTrb;
   I, Seen: LongInt;

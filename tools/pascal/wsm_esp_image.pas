@@ -6,7 +6,7 @@
   вихідним. Працює лише зі звичайним файлом-образом, який щойно створив
   wsm_gpt_image (шлях перевіряється так само, як там: пристрої відхиляються).
 }
-{$mode fpc}{$modeswitch result}{$modeswitch out}{$modeswitch exceptions}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$modeswitch exceptions}{$H+}{$CODEPAGE UTF8}
 
 unit wsm_esp_image;
 
@@ -19,7 +19,7 @@ uses
 function EspVolumeId(const Seed: string): LongWord;
 
 function EspPopulate(const ImagePath, Seed: string; const Sources: TFatSources;
-  out Err: string): Boolean;
+  var Err: string): Boolean;
 
 implementation
 
@@ -47,7 +47,7 @@ begin
 end;
 
 function EspPopulate(const ImagePath, Seed: string; const Sources: TFatSources;
-  out Err: string): Boolean;
+  var Err: string): Boolean;
 var
   Summary: TGptSummary;
   I, J, EspIndex: LongInt;

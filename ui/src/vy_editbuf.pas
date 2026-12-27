@@ -11,7 +11,7 @@
 }
 unit vy_editbuf;
 
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -49,7 +49,7 @@ type
     Sealed: Boolean;                  { наступний набір не зливати з попереднім }
   end;
 
-procedure EditInit(out B: TEditBuf);
+procedure EditInit(var B: TEditBuf);
 { Замінює весь вміст; історію скидає. }
 procedure EditSetText(var B: TEditBuf; const Text: string);
 function EditGetText(const B: TEditBuf): string;
@@ -374,7 +374,7 @@ end;
 
 { ---- вміст ---- }
 
-procedure EditInit(out B: TEditBuf);
+procedure EditInit(var B: TEditBuf);
 begin
   B := Default(TEditBuf);
   SetLength(B.Lines, 1);
@@ -421,7 +421,7 @@ begin
   B.WantCol := -1;
 end;
 
-procedure SelectionBounds(const B: TEditBuf; out A, C: TEditPos);
+procedure SelectionBounds(const B: TEditBuf; var A, C: TEditPos);
 begin
   if Before(B.Anchor, B.Cursor) then
   begin

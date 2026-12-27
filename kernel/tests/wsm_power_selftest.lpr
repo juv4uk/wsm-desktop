@@ -2,7 +2,7 @@
 { Deterministic hosted tests for ACPI S5 discovery and x86 power command framing. }
 program wsm_power_selftest;
 
-{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, wsm.acpi, wsm.power, wsm.power_x86_64;
@@ -179,7 +179,7 @@ begin
   Result := True;
 end;
 
-function ReadPowerInfo(out Info: TWsmAcpiPowerInfo): Boolean;
+function ReadPowerInfo(var Info: TWsmAcpiPowerInfo): Boolean;
 var
   Summary: TWsmAcpiSummary;
 begin

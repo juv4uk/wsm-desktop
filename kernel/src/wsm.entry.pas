@@ -7,7 +7,7 @@
 }
 unit wsm.entry;
 
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$J-}{$CODEPAGE UTF8}
+{$mode fpc}{$J-}{$CODEPAGE UTF8}
 {$asmmode intel}
 
 interface
@@ -82,11 +82,11 @@ begin
   begin
     Entry := PQWord(PtrUInt(Offset + (Entry and QWord($000FFFFFFFFFF000))))^;
     if (Entry and 1) = 0 then
-      Exit(False);
+      begin NullPageMapped := False; Exit; end;
     if (Level < 4) and (Level > 1) and ((Entry and $80) <> 0) then
       Break;                                     { велика сторінка покриває нуль }
   end;
-  Result := True;
+  NullPageMapped := True;
 end;
 
 procedure ReportNullPage;
@@ -104,7 +104,7 @@ end;
 { Права сторінки з адресою Addr за чинними таблицями: запис дозволений лише
   коли дозволений на кожному рівні, виконання заборонене, коли заборонене хоч
   на одному. False: сторінка не відображена. }
-function PageRights(Addr, Offset: QWord; out CanWrite, NoExec: Boolean): Boolean;
+function PageRights(Addr, Offset: QWord; var CanWrite, NoExec: Boolean): Boolean;
 var
   Entry: QWord;
   Level: LongInt;
@@ -120,24 +120,24 @@ begin
     Entry := PQWord(PtrUInt(Offset + (Entry and QWord($000FFFFFFFFFF000)) +
       ((Addr shr (12 + 9 * (Level - 1))) and 511) * 8))^;
     if (Entry and 1) = 0 then
-      Exit(False);
+      begin PageRights := False; Exit; end;
     CanWrite := CanWrite and ((Entry and 2) <> 0);
     NoExec := NoExec or ((Entry shr 63) <> 0);
     if (Level < 4) and (Level > 1) and ((Entry and $80) <> 0) then
       Break;
   end;
-  Result := True;
+  PageRights := True;
 end;
 
 { Код не переписується, дані не виконуються, і це діє й на саме ядро (CR0.WP). }
 { Рядки вікна ~Система~ про прошивку: два про ME, третій про пробу VMX. }
-function FirmwareLine(Index: LongInt; out Line: AnsiString): Boolean;
+function FirmwareLine(Index: LongInt; var Line: AnsiString): Boolean;
 begin
 {$IFDEF WSM_HYPERVISOR}
   if Index = 5 then
-    Exit(WsmVmxLine(Line));
+    begin FirmwareLine := WsmVmxLine(Line); Exit; end;
 {$ENDIF}
-  Result := WsmHeciLine(Index, Line);
+  FirmwareLine := WsmHeciLine(Index, Line);
 end;
 
 procedure ReportWriteXorExecute;
@@ -175,12 +175,12 @@ begin
 end;
 
 { Міст ~шар -> час ядра~: vy_clock питає через OsClockNow. }
-function KernelClock(out Y, Mo, D, H, Mi, S: LongInt): Boolean;
+function KernelClock(var Y, Mo, D, H, Mi, S: LongInt): Boolean;
 var
   C: TWsmCivil;
   Offset: LongInt;
 begin
-  Result := WsmTimeLocal(WsmKernelIrqTicksRead, C, Offset);
+  KernelClock := WsmTimeLocal(WsmKernelIrqTicksRead, C, Offset);
   Y := C.Year; Mo := C.Month; D := C.Day; H := C.Hour; Mi := C.Min; S := C.Sec;
 end;
 
@@ -188,8 +188,8 @@ function KernelZoneOffset: LongInt;
 var
   C: TWsmCivil;
 begin
-  if not WsmTimeLocal(WsmKernelIrqTicksRead, C, Result) then
-    Result := 0;
+  if not WsmTimeLocal(WsmKernelIrqTicksRead, C, KernelZoneOffset) then
+    KernelZoneOffset := 0;
 end;
 
 procedure KMain; cdecl;

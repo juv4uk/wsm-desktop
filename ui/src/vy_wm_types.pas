@@ -114,7 +114,7 @@ type
     AppId: LongInt;     { чия програма: від неї береться меню, поки вікно активне }
     Grid: PCellGrid;    { Kind 6: сітка клітинок програми; належить програмі, не вікну }
     Dlg: PDialog;       { Kind 7: діалог з елементів керування; належить тому, хто його створив }
-    Fm: TCommander;     { Kind 8: Вишня Командер; належить тому, хто його створив }
+    Fm: PCommander;     { Kind 8: Вишня Командер; належить тому, хто його створив }
     AboutInfo: TAboutInfo;
     AnimFrame: LongInt; { Kind 9: кадр анімації "Про систему" }
   end;
@@ -244,7 +244,7 @@ type
     ActionSearch: TActionSearchModel;
     FmId: LongInt;        { Id діалогу Командера (підтвердження або нова тека) або 0 }
     FmDlg: TDialog;
-    FmTarget: TCommander; { чий це діалог }
+    FmTarget: PCommander; { чий це діалог }
     FmDragId: LongInt;    { вікно Командера, з якого тягнуть; 0 - не тягнуть }
     FmDragPanel, FmDragIdx, FmDragX, FmDragY: LongInt;
     FmMode: LongInt;      { 1 підтвердження дії, 2 назва нової теки }
