@@ -12,7 +12,7 @@
 }
 unit vy_shepherd;
 
-{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -57,7 +57,7 @@ type
   Зайва закривна теж завершує читання; відхиляє її SxParse. }
 function SxBalanced(const S: string): Boolean;
 { Розбирає S у дерево. Повертає '' або опис помилки. }
-function SxParse(const S: string; out T: TSxTree): string;
+function SxParse(const S: string; var T: TSxTree): string;
 function SxChild(const T: TSxTree; Node: LongInt): LongInt;
 function SxNextOf(const T: TSxTree; Node: LongInt): LongInt;
 { Дитина списку Node, що сама список із першим атомом Key; -1, якщо нема. }
@@ -66,7 +66,7 @@ function SxFindList(const T: TSxTree; Node: LongInt; const Key: string): LongInt
 { Текст команди "status" для служби root. }
 function ShStatusCommand: string;
 { Розбирає відповідь Shepherd на "status". Повертає '' або опис помилки. }
-function ShParseStatus(const Reply: string; out L: TShList): string;
+function ShParseStatus(const Reply: string; var L: TShList): string;
 { Коротка назва стану (рядок списку обмежений 47 байтами): працює, зупинена, збій, виконана, стартує, зупинка. }
 function ShStateName(const S: TShService): string;
 { Один рядок списку: "+ vyshnia: працює". }
@@ -74,9 +74,9 @@ function ShLine(const S: TShService): string;
 { Порядок показу: спершу збої, далі проміжні стани, зупинені, а за ними працюючі, за назвою. }
 procedure ShSort(var L: TShList);
 { Звертається до сокета Path, надсилає Cmd, читає відповідь до завершення виразу. }
-function ShQuery(const Path, Cmd: string; out Reply: string): string;
+function ShQuery(const Path, Cmd: string; var Reply: string): string;
 { Усе разом: запит "status" і розбір. }
-function ShStatus(const Path: string; out L: TShList): string;
+function ShStatus(const Path: string; var L: TShList): string;
 
 implementation
 
@@ -86,7 +86,7 @@ uses
 
 function IsSpace(C: Char): Boolean;
 begin
-  Result := C in [#9, #10, #13, ' '];
+  IsSpace := C in [#9, #10, #13, ' '];
 end;
 
 function SxBalanced(const S: string): Boolean;
@@ -119,10 +119,10 @@ begin
       end;
     Inc(I);
   end;
-  Result := Seen and (Depth <= 0) and (not InStr);
+  SxBalanced := Seen and (Depth <= 0) and (not InStr);
 end;
 
-function SxParse(const S: string; out T: TSxTree): string;
+function SxParse(const S: string; var T: TSxTree): string;
 var
   P, Depth, Cur: LongInt;
   Par, Last: array[0..SxMaxDepth] of LongInt;
@@ -138,17 +138,17 @@ var
     T.N[T.Count].Text := AText;
     T.N[T.Count].First := -1;
     T.N[T.Count].Next := -1;
-    Result := T.Count;
+    NewNode := T.Count;
     Inc(T.Count);
     if Last[Depth] < 0 then
-      T.N[Par[Depth]].First := Result
+      T.N[Par[Depth]].First := NewNode
     else
-      T.N[Last[Depth]].Next := Result;
-    Last[Depth] := Result;
+      T.N[Last[Depth]].Next := NewNode;
+    Last[Depth] := NewNode;
   end;
 
 begin
-  Result := '';
+  SxParse := '';
   T.Count := 0;
   SetLength(T.N, 0);
   if Length(S) > SxMaxText then
@@ -234,14 +234,14 @@ function SxChild(const T: TSxTree; Node: LongInt): LongInt;
 begin
   if (Node < 0) or (Node >= T.Count) then
     Exit(-1);
-  Result := T.N[Node].First;
+  SxChild := T.N[Node].First;
 end;
 
 function SxNextOf(const T: TSxTree; Node: LongInt): LongInt;
 begin
   if (Node < 0) or (Node >= T.Count) then
     Exit(-1);
-  Result := T.N[Node].Next;
+  SxNextOf := T.N[Node].Next;
 end;
 
 function SxFindList(const T: TSxTree; Node: LongInt; const Key: string): LongInt;
@@ -259,12 +259,12 @@ begin
     end;
     C := SxNextOf(T, C);
   end;
-  Result := -1;
+  SxFindList := -1;
 end;
 
 function ShStatusCommand: string;
 begin
-  Result := '(shepherd-command (version 0) (action status) (service root) (arguments ()) (directory "/"))' + #10;
+  ShStatusCommand := '(shepherd-command (version 0) (action status) (service root) (arguments ()) (directory "/"))' + #10;
 end;
 
 { Значення за ключем: (key X ...) повертає вузол X. }
@@ -275,20 +275,20 @@ begin
   L := SxFindList(T, Node, Key);
   if L < 0 then
     Exit(-1);
-  Result := SxNextOf(T, SxChild(T, L));
+  ValueOf := SxNextOf(T, SxChild(T, L));
 end;
 
 function CountKids(const T: TSxTree; Node: LongInt): LongInt;
 var
   C: LongInt;
 begin
-  Result := 0;
+  CountKids := 0;
   if (Node < 0) or (T.N[Node].Kind <> SxList) then
     Exit;
   C := SxChild(T, Node);
   while C >= 0 do
   begin
-    Inc(Result);
+    Inc(CountKids);
     C := SxNextOf(T, C);
   end;
 end;
@@ -299,7 +299,7 @@ var
   C: LongInt;
   R: string;
 begin
-  Result := '';
+  LastText := '';
   if Node < 0 then
     Exit;
   if T.N[Node].Kind <> SxList then
@@ -309,21 +309,21 @@ begin
   begin
     R := LastText(T, C);
     if R <> '' then
-      Result := R;
+      LastText := R;
     C := SxNextOf(T, C);
   end;
 end;
 
 function IsTrue(const T: TSxTree; Node: LongInt): Boolean;
 begin
-  Result := (Node >= 0) and (T.N[Node].Kind = SxAtom) and (T.N[Node].Text = '#t');
+  IsTrue := (Node >= 0) and (T.N[Node].Kind = SxAtom) and (T.N[Node].Text = '#t');
 end;
 
 function Flatten(const T: TSxTree; Node: LongInt; Max: LongInt): string;
 var
   C: LongInt;
 begin
-  Result := '';
+  Flatten := '';
   if (Node < 0) or (Max <= 0) then
     Exit;
   if T.N[Node].Kind <> SxList then
@@ -331,21 +331,21 @@ begin
   C := SxChild(T, Node);
   while (C >= 0) and (Max > 0) do
   begin
-    if Result <> '' then
-      Result := Result + ' ';
-    Result := Result + Flatten(T, C, Max - 1);
+    if Flatten <> '' then
+      Flatten := Flatten + ' ';
+    Flatten := Flatten + Flatten(T, C, Max - 1);
     Dec(Max);
     C := SxNextOf(T, C);
   end;
 end;
 
-function ShParseStatus(const Reply: string; out L: TShList): string;
+function ShParseStatus(const Reply: string; var L: TShList): string;
 var
   T: TSxTree;
   Rep, Res, Lst, Svc, V, P, E: LongInt;
   Err: string;
 begin
-  Result := '';
+  ShParseStatus := '';
   L.Count := 0;
   L.Total := 0;
   Err := SxParse(Reply, T);
@@ -411,36 +411,36 @@ end;
 function ShStateName(const S: TShService): string;
 begin
   if S.Status = 'running' then
-    Result := 'працює'
+    ShStateName := 'працює'
   else if S.Status = 'starting' then
-    Result := 'стартує'
+    ShStateName := 'стартує'
   else if S.Status = 'stopping' then
-    Result := 'зупинка'
+    ShStateName := 'зупинка'
   else if S.Status = 'stopped' then
   begin
     if S.Failures > 0 then
-      Result := 'збій'
+      ShStateName := 'збій'
     else if S.OneShot then
-      Result := 'виконана'
+      ShStateName := 'виконана'
     else
-      Result := 'зупинена';
+      ShStateName := 'зупинена';
   end
   else
-    Result := 'невідомо';
+    ShStateName := 'невідомо';
 end;
 
 function Rank(const S: TShService): LongInt;
 begin
   if (S.Status = 'stopped') and (S.Failures > 0) then
-    Result := 0
+    Rank := 0
   else if (S.Status = 'starting') or (S.Status = 'stopping') then
-    Result := 1
+    Rank := 1
   else if (S.Status = 'stopped') and (not S.OneShot) then
-    Result := 2
+    Rank := 2
   else if S.Status = 'running' then
-    Result := 4
+    Rank := 4
   else
-    Result := 3;
+    Rank := 3;
 end;
 
 function ShLine(const S: TShService): string;
@@ -454,7 +454,7 @@ begin
   else
     Mark := '- ';
   end;
-  Result := Mark + Copy(string(S.Name), 1, 26) + ': ' + ShStateName(S);
+  ShLine := Mark + Copy(string(S.Name), 1, 26) + ': ' + ShStateName(S);
 end;
 
 procedure ShSort(var L: TShList);
@@ -476,7 +476,7 @@ begin
   end;
 end;
 
-function ShQuery(const Path, Cmd: string; out Reply: string): string;
+function ShQuery(const Path, Cmd: string; var Reply: string): string;
 {$IFDEF UNIX}
 var
   Sock, N: LongInt;
@@ -496,7 +496,7 @@ var
 
 begin
   Reply := '';
-  Result := '';
+  ShQuery := '';
   if Length(Path) >= SizeOf(Addr.path) then
     Exit('шлях до сокета надто довгий');
   Sock := fpSocket(AF_UNIX, SOCK_STREAM, 0);
@@ -526,27 +526,27 @@ begin
       Break;
   end;
   if not SxBalanced(Reply) then
-    Result := 'відповідь Shepherd обірвано або не надійшла вчасно';
+    ShQuery := 'відповідь Shepherd обірвано або не надійшла вчасно';
   fpClose(Sock);
 end;
 {$ELSE}
 begin
   Reply := '';
-  Result := 'зв''язок із Shepherd є лише в Linux';
+  ShQuery := 'зв''язок із Shepherd є лише в Linux';
 end;
 {$ENDIF}
 
-function ShStatus(const Path: string; out L: TShList): string;
+function ShStatus(const Path: string; var L: TShList): string;
 var
   Reply: string;
 begin
   L.Count := 0;
   L.Total := 0;
-  Result := ShQuery(Path, ShStatusCommand, Reply);
-  if Result <> '' then
+  ShStatus := ShQuery(Path, ShStatusCommand, Reply);
+  if ShStatus <> '' then
     Exit;
-  Result := ShParseStatus(Reply, L);
-  if Result = '' then
+  ShStatus := ShParseStatus(Reply, L);
+  if ShStatus = '' then
     ShSort(L);
 end;
 

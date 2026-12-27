@@ -18,7 +18,7 @@
 }
 unit vy_mcp_host;
 
-{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -45,7 +45,7 @@ var
   McpAuditPath: string;
 
 { Завантажує профіль: лише ENOENT означає профіль власника; усі помилки fail-closed. }
-function McpLoadAccessProfile(const Path: string; out Profile: TAccessProfile; out Err: string): Boolean;
+function McpLoadAccessProfile(const Path: string; var Profile: TAccessProfile; var Err: string): Boolean;
 
 type
   PAccessProfile = ^TAccessProfile;
@@ -73,7 +73,7 @@ var
   InString, Escaped: Boolean;
   Stack: array[0..McpMaxJsonDepth - 1] of Char;
 begin
-  Result := False;
+  JsonBoundsOk := False;
   if (Length(S) = 0) or (Length(S) > McpMaxMessageBytes) then
     Exit;
   Depth := 0;
@@ -111,40 +111,40 @@ begin
           end;
       end;
   end;
-  Result := (Depth = 0) and not InString and not Escaped;
+  JsonBoundsOk := (Depth = 0) and not InString and not Escaped;
 end;
 
 function NodeString(Obj: TJSONObject; const Name: string): string;
 var
   Data: TJSONData;
 begin
-  Result := '';
+  NodeString := '';
   if Obj = nil then
     Exit;
   Data := Obj.Find(Name);
   if (Data <> nil) and (Data.JSONType = jtString) then
-    Result := Data.AsString;
+    NodeString := Data.AsString;
 end;
 
 function CloneNode(const Data: TJSONData): TJSONData;
 begin
   if Data = nil then
-    Result := TJSONNull.Create
+    CloneNode := TJSONNull.Create
   else
-    Result := GetJSON(Data.AsJSON);
+    CloneNode := GetJSON(Data.AsJSON);
 end;
 
 function CopyId(const Id: TJSONData): TJSONData;
 begin
   if Id = nil then
-    Result := TJSONNull.Create
+    CopyId := TJSONNull.Create
   else
-    Result := CloneNode(Id);
+    CopyId := CloneNode(Id);
 end;
 
 function IdValid(const Id: TJSONData): Boolean;
 begin
-  Result := (Id = nil) or (Id.JSONType in [jtString, jtNumber, jtNull]);
+  IdValid := (Id = nil) or (Id.JSONType in [jtString, jtNumber, jtNull]);
 end;
 
 function ErrorReply(const Id: TJSONData; Code: LongInt; const MessageText: string;
@@ -165,7 +165,7 @@ begin
   end;
   Root.Add('error', Err);
   Err := nil;
-  Result := Root.AsJSON;
+  ErrorReply := Root.AsJSON;
   Data.Free;
   Err.Free;
   Root.Free;
@@ -199,7 +199,7 @@ begin
   Root.Add('id', CopyId(Id));
   Root.Add('result', Data);
   Data := nil;
-  Result := Root.AsJSON;
+  ResultReply := Root.AsJSON;
   Data.Free;
   Root.Free;
 end;
@@ -216,7 +216,7 @@ begin
   Data.Add('supported', Versions);
   Versions := nil;
   Data.Add('requested', Requested);
-  Result := ErrorReply(Id, -32022, 'Unsupported protocol version', Data);
+  UnsupportedVersion := ErrorReply(Id, -32022, 'Unsupported protocol version', Data);
   Data := nil;
   Versions.Free;
   Data.Free;
@@ -224,9 +224,9 @@ end;
 
 function NewServerInfo: TJSONObject;
 begin
-  Result := TJSONObject.Create;
-  Result.Add('name', 'wsm-vyshnia-mcp');
-  Result.Add('version', '0.1.0');
+  NewServerInfo := TJSONObject.Create;
+  NewServerInfo.Add('name', 'wsm-vyshnia-mcp');
+  NewServerInfo.Add('version', '0.1.0');
 end;
 
 function DiscoverResult: TJSONObject;
@@ -234,35 +234,35 @@ var
   Caps, Tools, Meta, Info: TJSONObject;
   VersionArray: TJSONArray;
 begin
-  Result := TJSONObject.Create;
+  DiscoverResult := TJSONObject.Create;
   Caps := nil;
   Tools := nil;
   Meta := nil;
   Info := nil;
   VersionArray := nil;
-    Result.Add('resultType', 'complete');
-    Result.Add('ttlMs', 0);
-    Result.Add('cacheScope', 'private');
+    DiscoverResult.Add('resultType', 'complete');
+    DiscoverResult.Add('ttlMs', 0);
+    DiscoverResult.Add('cacheScope', 'private');
 
     VersionArray := TJSONArray.Create;
     VersionArray.Add(McpProtocolCurrent);
-    Result.Add('supportedVersions', VersionArray);
+    DiscoverResult.Add('supportedVersions', VersionArray);
     VersionArray := nil;
 
     Caps := TJSONObject.Create;
     Tools := TJSONObject.Create;
     Caps.Add('tools', Tools);
     Tools := nil;
-    Result.Add('capabilities', Caps);
+    DiscoverResult.Add('capabilities', Caps);
     Caps := nil;
 
     Meta := TJSONObject.Create;
     Info := NewServerInfo;
     Meta.Add('io.modelcontextprotocol/serverInfo', Info);
     Info := nil;
-    Result.Add('_meta', Meta);
+    DiscoverResult.Add('_meta', Meta);
     Meta := nil;
-    Result.Add('instructions',
+    DiscoverResult.Add('instructions',
       'Контракт MCP для host-перевірок; services.status повертає unavailable до появи нативного реєстру служб.');
   Caps.Free;
   Tools.Free;
@@ -275,15 +275,15 @@ function LegacyInitializeResult(const Version: string): TJSONObject;
 var
   Caps, Tools: TJSONObject;
 begin
-  Result := TJSONObject.Create;
+  LegacyInitializeResult := TJSONObject.Create;
   Caps := TJSONObject.Create;
   Tools := TJSONObject.Create;
-    Result.Add('protocolVersion', Version);
+    LegacyInitializeResult.Add('protocolVersion', Version);
     Caps.Add('tools', Tools);
     Tools := nil;
-    Result.Add('capabilities', Caps);
+    LegacyInitializeResult.Add('capabilities', Caps);
     Caps := nil;
-    Result.Add('serverInfo', NewServerInfo);
+    LegacyInitializeResult.Add('serverInfo', NewServerInfo);
   Caps.Free;
   Tools.Free;
 end;
@@ -304,13 +304,13 @@ begin
   Tool.Add('description', 'Повертає стан служб лише через нативний реєстр; доки його не реалізовано, повертає unavailable.');
   Tool.Add('inputSchema', Schema);
   Schema := nil;
-  Result := Tool;
+  ServiceStatusToolDefinition := Tool;
   Properties.Free;
   Schema.Free;
 end;
 
 function McpLoadAccessProfile(const Path: string;
-  out Profile: TAccessProfile; out Err: string): Boolean;
+  var Profile: TAccessProfile; var Err: string): Boolean;
 var
   FD, ReadCount, Offset, ErrorCode: LongInt;
   St: Stat;
@@ -321,14 +321,14 @@ var
   begin
     AccessNone(Profile);
     Err := MessageText;
-    Result := False;
+    Reject := False;
   end;
 
   { Читає відкритий FD у Text. Без try..finally: у FPC mode винятків немає,
     тож дескриптор закриває викликач після повернення. }
   function Probe: Boolean;
   begin
-    Result := False;
+    Probe := False;
     if fpFStat(FD, St) <> 0 then
     begin
       ErrorCode := fpGetErrno;
@@ -373,13 +373,13 @@ var
     end;
     if ReadCount > 0 then
       Exit(Reject('файл налаштувань виріс понад межу 65536 байтів'));
-    Result := True;
+    Probe := True;
   end;
 
 begin
   AccessFull(Profile);
   Err := '';
-  Result := False;
+  McpLoadAccessProfile := False;
 
   if Path = '' then
     Exit(Reject('порожній шлях профілю доступу'));
@@ -408,10 +408,10 @@ begin
     AccessNone(Profile);
     Exit(False);
   end;
-  Result := True;
+  McpLoadAccessProfile := True;
 end;
 
-function LoadAgentAccess(out Profile: TAccessProfile; out Err: string): Boolean;
+function LoadAgentAccess(var Profile: TAccessProfile; var Err: string): Boolean;
 var
   Path: string;
 begin
@@ -426,7 +426,7 @@ begin
     Path := GetEnvironmentVariable('VY_SETTINGS');
   if Path = '' then
     Path := '/var/lib/vyshnia/settings.conf';
-  Result := McpLoadAccessProfile(Path, Profile, Err);
+  LoadAgentAccess := McpLoadAccessProfile(Path, Profile, Err);
 end;
 
 function ToolTextResult(const Text: string; IsError: Boolean;
@@ -435,16 +435,16 @@ var
   Content: TJSONArray;
   Entry: TJSONObject;
 begin
-  Result := TJSONObject.Create;
+  ToolTextResult := TJSONObject.Create;
   Content := TJSONArray.Create;
   Entry := TJSONObject.Create;
   Entry.Add('type', 'text');
   Entry.Add('text', Text);
   Content.Add(Entry);
-  Result.Add('content', Content);
-  Result.Add('isError', IsError);
+  ToolTextResult.Add('content', Content);
+  ToolTextResult.Add('isError', IsError);
   if Structured <> nil then
-    Result.Add('structuredContent', Structured);
+    ToolTextResult.Add('structuredContent', Structured);
 end;
 
 function ToolErrorResult(const Code, MessageText: string): TJSONObject;
@@ -453,50 +453,50 @@ var
 begin
   Structured := TJSONObject.Create;
   Structured.Add('code', Code);
-  Result := ToolTextResult(MessageText, True, Structured);
+  ToolErrorResult := ToolTextResult(MessageText, True, Structured);
 end;
 
 function ToolsListResult(Legacy: Boolean): TJSONObject;
 var
   Tools: TJSONArray;
 begin
-  Result := TJSONObject.Create;
+  ToolsListResult := TJSONObject.Create;
   if not Legacy then
   begin
-    Result.Add('resultType', 'complete');
-    Result.Add('ttlMs', 0);
-    Result.Add('cacheScope', 'private');
+    ToolsListResult.Add('resultType', 'complete');
+    ToolsListResult.Add('ttlMs', 0);
+    ToolsListResult.Add('cacheScope', 'private');
   end;
   Tools := TJSONArray.Create;
   Tools.Add(ServiceStatusToolDefinition);
   if Assigned(McpLiveList) then
     McpLiveList(Tools);
-  Result.Add('tools', Tools);
+  ToolsListResult.Add('tools', Tools);
 end;
 
 function FindMeta(Params: TJSONObject): TJSONObject;
 var
   Data: TJSONData;
 begin
-  Result := nil;
+  FindMeta := nil;
   if Params = nil then
     Exit;
   Data := Params.Find('_meta');
   if (Data <> nil) and (Data.JSONType = jtObject) then
-    Result := TJSONObject(Data);
+    FindMeta := TJSONObject(Data);
 end;
 
 function MetaVersion(Meta: TJSONObject): string;
 begin
-  Result := NodeString(Meta, 'io.modelcontextprotocol/protocolVersion');
+  MetaVersion := NodeString(Meta, 'io.modelcontextprotocol/protocolVersion');
 end;
 
-function ValidateModernMeta(Meta: TJSONObject; out Version, ErrorText: string): Boolean;
+function ValidateModernMeta(Meta: TJSONObject; var Version, ErrorText: string): Boolean;
 var
   ClientInfoData, ClientCapsData: TJSONData;
   ClientInfo: TJSONObject;
 begin
-  Result := False;
+  ValidateModernMeta := False;
   Version := '';
   ErrorText := '';
   if Meta = nil then
@@ -536,26 +536,26 @@ begin
     Exit;
   end;
 
-  Result := True;
+  ValidateModernMeta := True;
 end;
 
 function ModernAllowed(Params: TJSONObject; const Session: TMcpSession;
-  out IsLegacy: Boolean; out ErrorText: string): string;
+  var IsLegacy: Boolean; var ErrorText: string): string;
 var
   Meta: TJSONObject;
 begin
-  Result := '';
+  ModernAllowed := '';
   IsLegacy := False;
   ErrorText := '';
   Meta := FindMeta(Params);
   { Старі клієнти кладуть у _meta своє (progressToken): без protocolVersion це legacy. }
   if (Meta <> nil) and not (Session.LegacyInitialized and (MetaVersion(Meta) = '')) then
   begin
-    if not ValidateModernMeta(Meta, Result, ErrorText) then
+    if not ValidateModernMeta(Meta, ModernAllowed, ErrorText) then
       Exit;
-    if Result <> McpProtocolCurrent then
+    if ModernAllowed <> McpProtocolCurrent then
     begin
-      ErrorText := 'unsupported:' + Result;
+      ErrorText := 'unsupported:' + ModernAllowed;
       Exit;
     end;
     Exit;
@@ -564,7 +564,7 @@ begin
   if Session.LegacyInitialized then
   begin
     IsLegacy := True;
-    Result := Session.LegacyVersion;
+    ModernAllowed := Session.LegacyVersion;
     Exit;
   end;
   ErrorText := 'request requires params._meta or a legacy initialize handshake';
@@ -572,7 +572,7 @@ end;
 
 { Виконує один виклик. Code - те, що піде в журнал. }
 function RunTool(const Id: TJSONData; const ToolName: string; Params: TJSONObject;
-  Modern: Boolean; out Code: string): string;
+  Modern: Boolean; var Code: string): string;
 var
   ArgumentsData: TJSONData;
   AccessError: string;
@@ -584,7 +584,7 @@ var
   function Refuse(const RefuseCode, MessageText: string): string;
   begin
     Code := RefuseCode;
-    Result := ResultReply(Id, ToolErrorResult(RefuseCode, MessageText), Modern);
+    Refuse := ResultReply(Id, ToolErrorResult(RefuseCode, MessageText), Modern);
   end;
 
 begin
@@ -647,7 +647,7 @@ begin
   end;
   { До появи нативного реєстру служб не звертаємося до Shepherd,
     systemd чи зовнішнього менеджера служб. }
-  Result := Refuse('unavailable',
+  RunTool := Refuse('unavailable',
     'Стан служб недоступний: нативний реєстр служб ще не реалізований.');
 end;
 
@@ -695,11 +695,11 @@ begin
       Exit(ResultReply(Id, ToolErrorResult('audit_unavailable',
         'Намір не записано в журнал, тому дії немає: ' + Err), Modern));
   end;
-  Result := RunTool(Id, ToolName, Params, Modern, Code);
+  AuditedToolCall := RunTool(Id, ToolName, Params, Modern, Code);
   Entry.ResultJson := '{"code":"' + Code + '"}';
   Err := AuditAppend(Path, Entry);
   if Err <> '' then
-    Result := ResultReply(Id, ToolErrorResult('audit_unavailable',
+    AuditedToolCall := ResultReply(Id, ToolErrorResult('audit_unavailable',
       'Виклик не записано в журнал, тому відповіді немає: ' + Err), Modern);
 end;
 
@@ -726,19 +726,19 @@ var
   function HexVal(C: Char): LongInt;
   begin
     case C of
-      '0'..'9': Result := Ord(C) - Ord('0');
-      'a'..'f': Result := Ord(C) - Ord('a') + 10;
-      'A'..'F': Result := Ord(C) - Ord('A') + 10;
+      '0'..'9': HexVal := Ord(C) - Ord('0');
+      'a'..'f': HexVal := Ord(C) - Ord('a') + 10;
+      'A'..'F': HexVal := Ord(C) - Ord('A') + 10;
     else
-      Result := -1;
+      HexVal := -1;
     end;
   end;
 
-  function ReadHex4(out Code: LongInt): Boolean;
+  function ReadHex4(var Code: LongInt): Boolean;
   var
     K, D: LongInt;
   begin
-    Result := False;
+    ReadHex4 := False;
     Code := 0;
     if P + 3 > N then
       Exit;
@@ -750,7 +750,7 @@ var
       Code := Code * 16 + D;
     end;
     Inc(P, 4);
-    Result := True;
+    ReadHex4 := True;
   end;
 
   procedure AppendCodePoint(var Text: string; Code: LongInt);
@@ -770,11 +770,11 @@ var
 
   { Читає рядок у лапках у Text уже розкодованим: ключі порівнюються за
     значенням, як їх порівнює GetJSON. }
-  function ParseString(out Text: string): Boolean;
+  function ParseString(var Text: string): Boolean;
   var
     Code, Low: LongInt;
   begin
-    Result := False;
+    ParseString := False;
     Text := '';
     if (P > N) or (S[P] <> '"') then
       Exit;
@@ -841,7 +841,7 @@ var
   var
     Start: LongInt;
   begin
-    Result := False;
+    ParseNumber := False;
     Start := P;
     if (P <= N) and (S[P] = '-') then
       Inc(P);
@@ -877,7 +877,7 @@ var
     end;
     { GetJSON кидає "Number is not an integer or real number", коли токен
       довший за ~260 символів; беремо 250 із запасом. }
-    Result := (P - Start) <= 250;
+    ParseNumber := (P - Start) <= 250;
   end;
 
   function ParseValue: Boolean;
@@ -886,7 +886,7 @@ var
     Keys: array of string;
     KeyCount, K: LongInt;
   begin
-    Result := False;
+    ParseValue := False;
     SkipWs;
     if P > N then
       Exit;
@@ -962,38 +962,38 @@ var
           end;
         end;
       '"':
-        Result := ParseString(Dummy);
+        ParseValue := ParseString(Dummy);
       't':
         begin
-          Result := Copy(S, P, 4) = 'true';
-          if Result then
+          ParseValue := Copy(S, P, 4) = 'true';
+          if ParseValue then
             Inc(P, 4);
         end;
       'f':
         begin
-          Result := Copy(S, P, 5) = 'false';
-          if Result then
+          ParseValue := Copy(S, P, 5) = 'false';
+          if ParseValue then
             Inc(P, 5);
         end;
       'n':
         begin
-          Result := Copy(S, P, 4) = 'null';
-          if Result then
+          ParseValue := Copy(S, P, 4) = 'null';
+          if ParseValue then
             Inc(P, 4);
         end;
     else
-      Result := ParseNumber();
+      ParseValue := ParseNumber();
     end;
   end;
 
 begin
   P := 1;
   N := Length(S);
-  Result := ParseValue();
-  if Result then
+  JsonWellFormed := ParseValue();
+  if JsonWellFormed then
   begin
     SkipWs;
-    Result := P > N;
+    JsonWellFormed := P > N;
   end;
 end;
 
@@ -1119,7 +1119,7 @@ function McpHandle(const Message: string; var Session: TMcpSession): string;
 var
   Parsed: TJSONData;
 begin
-  Result := '';
+  McpHandle := '';
   if not JsonBoundsOk(Message) then
     Exit(ErrorReply(nil, -32700, 'Parse error: message size or nesting limit exceeded', nil));
   if not JsonWellFormed(Message) then
@@ -1130,7 +1130,7 @@ begin
     Parsed.Free;
     Exit(ErrorReply(nil, -32600, 'Invalid Request: expected JSON object', nil));
   end;
-  Result := McpDispatch(Message, Session, Parsed);
+  McpHandle := McpDispatch(Message, Session, Parsed);
   Parsed.Free;
 end;
 

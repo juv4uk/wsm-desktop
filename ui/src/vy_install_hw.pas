@@ -14,7 +14,7 @@
 
 unit vy_install_hw;
 
-{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -119,7 +119,7 @@ implementation
 
 function HwStaticSnapshot(var Context: THwProviderContext): THwSnapshot;
 begin
-  Result := Context.StaticSnapshot;
+  HwStaticSnapshot := Context.StaticSnapshot;
 end;
 
 procedure HwProviderInitStatic(var Provider: THwProvider; const A: THwSnapshot);
@@ -135,98 +135,98 @@ begin
   begin
     { Те саме, що раніше робив викликач для nil-провайдера: порожній знімок
       із чесним станом «звіту немає», а не падіння. }
-    Result := Default(THwSnapshot);
-    Result.Report := hrsMissing;
-    Result.SelectedDiskIndex := -1;
+    HwProviderSnapshot := Default(THwSnapshot);
+    HwProviderSnapshot.Report := hrsMissing;
+    HwProviderSnapshot.SelectedDiskIndex := -1;
     Exit;
   end;
-  Result := Provider.ReadSnapshot(Provider.Context);
+  HwProviderSnapshot := Provider.ReadSnapshot(Provider.Context);
 end;
 
 function SyntheticVerified: THwSnapshot;
 begin
-  Result.Report := hrsFresh;
-  Result.ReportId := 'synthetic-report-verified';
-  Result.SchemaVersion := '1';
-  Result.ReportSource := 'synthetic: wsm-hwcheck';
-  Result.CpuModel := 'Synthetic x86-64';
-  Result.MemoryMiB := 8192;
-  Result.Firmware := 'uefi';
-  SetLength(Result.Disks, 1);
-  Result.Disks[0].Name := '/dev/sda';
-  Result.Disks[0].SizeBytes := 137438953472;
-  Result.Disks[0].Model := 'Synthetic SSD';
-  Result.Disks[0].Removable := False;
-  Result.Disks[0].IdentityEvaluated := True;
-  Result.Disks[0].IdentityMatched := True;
-  Result.SelectedDiskIndex := 0;
-  Result.ProfileSlug := 'synthetic/verified';
-  Result.ProfileEvidenceSource := 'synthetic: evidence.json';
-  Result.ProfileHasEvidence := True;
-  Result.ProfileMatchesReport := True;
-  Result.KnownLimitations := nil;
-  Result.NotAssessed := nil;
+  SyntheticVerified.Report := hrsFresh;
+  SyntheticVerified.ReportId := 'synthetic-report-verified';
+  SyntheticVerified.SchemaVersion := '1';
+  SyntheticVerified.ReportSource := 'synthetic: wsm-hwcheck';
+  SyntheticVerified.CpuModel := 'Synthetic x86-64';
+  SyntheticVerified.MemoryMiB := 8192;
+  SyntheticVerified.Firmware := 'uefi';
+  SetLength(SyntheticVerified.Disks, 1);
+  SyntheticVerified.Disks[0].Name := '/dev/sda';
+  SyntheticVerified.Disks[0].SizeBytes := 137438953472;
+  SyntheticVerified.Disks[0].Model := 'Synthetic SSD';
+  SyntheticVerified.Disks[0].Removable := False;
+  SyntheticVerified.Disks[0].IdentityEvaluated := True;
+  SyntheticVerified.Disks[0].IdentityMatched := True;
+  SyntheticVerified.SelectedDiskIndex := 0;
+  SyntheticVerified.ProfileSlug := 'synthetic/verified';
+  SyntheticVerified.ProfileEvidenceSource := 'synthetic: evidence.json';
+  SyntheticVerified.ProfileHasEvidence := True;
+  SyntheticVerified.ProfileMatchesReport := True;
+  SyntheticVerified.KnownLimitations := nil;
+  SyntheticVerified.NotAssessed := nil;
 end;
 
 function SyntheticNoProfile: THwSnapshot;
 begin
-  Result := SyntheticVerified;
-  Result.SelectedDiskIndex := -1;
-  Result.ProfileSlug := '';
-  Result.ProfileEvidenceSource := '';
-  Result.ProfileHasEvidence := False;
-  Result.ProfileMatchesReport := False;
+  SyntheticNoProfile := SyntheticVerified;
+  SyntheticNoProfile.SelectedDiskIndex := -1;
+  SyntheticNoProfile.ProfileSlug := '';
+  SyntheticNoProfile.ProfileEvidenceSource := '';
+  SyntheticNoProfile.ProfileHasEvidence := False;
+  SyntheticNoProfile.ProfileMatchesReport := False;
 end;
 
 function SyntheticNoReport: THwSnapshot;
 begin
-  Result := SyntheticVerified;
-  Result.SelectedDiskIndex := -1;
+  SyntheticNoReport := SyntheticVerified;
+  SyntheticNoReport.SelectedDiskIndex := -1;
 
   { Без wsm-hwcheck немає авторитетного inventory snapshot.
     Невідомі CPU/RAM/firmware/disks - "не оцінено", а не успішна інвентаризація. }
-  Result.Report := hrsMissing;
-  Result.ReportId := '';
-  Result.SchemaVersion := '';
-  Result.ReportSource := '';
-  Result.CpuModel := '';
-  Result.MemoryMiB := 0;
-  Result.Firmware := '';
-  SetLength(Result.Disks, 0);
+  SyntheticNoReport.Report := hrsMissing;
+  SyntheticNoReport.ReportId := '';
+  SyntheticNoReport.SchemaVersion := '';
+  SyntheticNoReport.ReportSource := '';
+  SyntheticNoReport.CpuModel := '';
+  SyntheticNoReport.MemoryMiB := 0;
+  SyntheticNoReport.Firmware := '';
+  SetLength(SyntheticNoReport.Disks, 0);
 
-  Result.ProfileSlug := '';
-  Result.ProfileEvidenceSource := '';
-  Result.ProfileHasEvidence := False;
-  Result.ProfileMatchesReport := False;
-  Result.KnownLimitations := nil;
-  Result.NotAssessed := nil;
+  SyntheticNoReport.ProfileSlug := '';
+  SyntheticNoReport.ProfileEvidenceSource := '';
+  SyntheticNoReport.ProfileHasEvidence := False;
+  SyntheticNoReport.ProfileMatchesReport := False;
+  SyntheticNoReport.KnownLimitations := nil;
+  SyntheticNoReport.NotAssessed := nil;
 end;
 
 function SyntheticIdentityMismatch: THwSnapshot;
 begin
-  Result := SyntheticVerified;
-  Result.Disks[0].IdentityMatched := False;
-  Result.KnownLimitations := nil;
-  SetLength(Result.KnownLimitations, 1);
-  Result.KnownLimitations[0] := 'Ідентичність диска не збігається з профілем';
+  SyntheticIdentityMismatch := SyntheticVerified;
+  SyntheticIdentityMismatch.Disks[0].IdentityMatched := False;
+  SyntheticIdentityMismatch.KnownLimitations := nil;
+  SetLength(SyntheticIdentityMismatch.KnownLimitations, 1);
+  SyntheticIdentityMismatch.KnownLimitations[0] := 'Ідентичність диска не збігається з профілем';
 end;
 
 function HwAllowsProfile(const A: THwSnapshot): Boolean;
 begin
-  Result := (A.Report = hrsFresh) and (A.ReportId <> '');
+  HwAllowsProfile := (A.Report = hrsFresh) and (A.ReportId <> '');
 end;
 
 function HwBlockReason(const A: THwSnapshot): string;
 begin
-  Result := '';
+  HwBlockReason := '';
   case A.Report of
     hrsMissing:
-      Result := 'Звіту wsm-hwcheck немає - обладнання не оцінено.';
+      HwBlockReason := 'Звіту wsm-hwcheck немає - обладнання не оцінено.';
     hrsStale:
-      Result := 'Звіт wsm-hwcheck застарілий - потрібен новий.';
+      HwBlockReason := 'Звіт wsm-hwcheck застарілий - потрібен новий.';
     hrsFresh:
       if A.ReportId = '' then
-        Result := 'Звіт без ідентифікатора - прийняти не можна.';
+        HwBlockReason := 'Звіт без ідентифікатора - прийняти не можна.';
   end;
 end;
 
@@ -234,20 +234,20 @@ function HwUsableDiskCount(const A: THwSnapshot): LongInt;
 var
   i: LongInt;
 begin
-  Result := 0;
+  HwUsableDiskCount := 0;
   for i := 0 to High(A.Disks) do
     if A.Disks[i].IdentityEvaluated and A.Disks[i].IdentityMatched
       and (not A.Disks[i].Removable) then
-      Inc(Result);
+      Inc(HwUsableDiskCount);
 end;
 
 function HwSelectedDiskAvailable(const A: THwSnapshot): Boolean;
 begin
-  Result := (A.SelectedDiskIndex >= 0)
+  HwSelectedDiskAvailable := (A.SelectedDiskIndex >= 0)
     and (A.SelectedDiskIndex <= High(A.Disks));
-  if not Result then
+  if not HwSelectedDiskAvailable then
     Exit;
-  Result := A.Disks[A.SelectedDiskIndex].IdentityEvaluated
+  HwSelectedDiskAvailable := A.Disks[A.SelectedDiskIndex].IdentityEvaluated
     and A.Disks[A.SelectedDiskIndex].IdentityMatched
     and (not A.Disks[A.SelectedDiskIndex].Removable);
 end;
