@@ -92,6 +92,13 @@ begin
   Check(Sha256String(ARepeat(128)) =
         '6836cf13bac400e9105071cd6af47084dfacad4e5e302c94bfed24e013afb73e', 'SHA-256 128 "a"');
 
+  { Довжина понад 32767: у режимі fpc Integer 16-бітний, тож лічильник
+    довжини мусить бути LongInt — інакше 32768 обрізається до -32768 і
+    Sha256String повертає хеш порожнього рядка. }
+  Check(Sha256String(StringOfChar('a', 40000)) =
+        '72a2f8d2643328a2e03dcb1b66fdc6610b95ba3019d88d8849ce060d0be634ce',
+        'SHA-256 40000 "a"');
+
   M := TMemoryStream.Create;
   try
     M.WriteBuffer(PChar(ARepeat(128))^, 128);
