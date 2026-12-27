@@ -8,7 +8,7 @@
 }
 program golden_selftest;
 
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$modeswitch exceptions}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF}
@@ -43,13 +43,10 @@ begin
   if not FileExists(Path) then
     Exit;
   F := TFileStream.Create(Path, fmOpenRead or fmShareDenyNone);
-  try
-    SetLength(Result, F.Size);
-    if F.Size > 0 then
-      F.ReadBuffer(Result[1], F.Size);
-  finally
-    F.Free;
-  end;
+  SetLength(Result, F.Size);
+  if F.Size > 0 then
+    F.ReadBuffer(Result[1], F.Size);
+  F.Free;
 end;
 
 procedure WriteAll(const Path, Data: string);
@@ -57,12 +54,9 @@ var
   F: TFileStream;
 begin
   F := TFileStream.Create(Path, fmCreate);
-  try
-    if Length(Data) > 0 then
-      F.WriteBuffer(Data[1], Length(Data));
-  finally
-    F.Free;
-  end;
+  if Length(Data) > 0 then
+    F.WriteBuffer(Data[1], Length(Data));
+  F.Free;
 end;
 
 { Запускає Вишню; повертає код виходу, а stdout кладе в Output. }
@@ -76,37 +70,34 @@ var
 begin
   P := TProcess.Create(nil);
   S := TMemoryStream.Create;
-  try
-    P.Executable := Exe;
-    for I := 0 to High(Args) do
-      P.Parameters.Add(Args[I]);
-    P.CurrentDirectory := Tmp;
-    P.Options := [poUsePipes, poStderrToOutput];
-    P.Execute;
-    repeat
-      N := P.Output.Read(Buf, SizeOf(Buf));
-      if N > 0 then
-        S.WriteBuffer(Buf, N);
-    until N <= 0;
-    P.WaitOnExit;
-    { 3.2.2: код у ExitStatus, а ExitCode дає 0; 3.3.1: ExitStatus це сирий стан wait. }
-    {$IF FPC_FULLVERSION >= 30300}
-    Result := P.ExitCode;
-    if (Result = 0) and (P.ExitStatus <> 0) then
-      Result := -1;
-    {$ELSE}
-    Result := P.ExitStatus;
-    {$ENDIF}
-    SetLength(Output, S.Size);
-    if S.Size > 0 then
-    begin
-      S.Position := 0;
-      S.ReadBuffer(Output[1], S.Size);
-    end;
-  finally
-    S.Free;
-    P.Free;
+  P.Executable := Exe;
+  for I := 0 to High(Args) do
+    P.Parameters.Add(Args[I]);
+  P.CurrentDirectory := Tmp;
+  P.Options := [poUsePipes, poStderrToOutput];
+  P.Execute;
+  repeat
+    N := P.Output.Read(Buf, SizeOf(Buf));
+    if N > 0 then
+      S.WriteBuffer(Buf, N);
+  until N <= 0;
+  P.WaitOnExit;
+  { 3.2.2: код у ExitStatus, а ExitCode дає 0; 3.3.1: ExitStatus це сирий стан wait. }
+  {$IF FPC_FULLVERSION >= 30300}
+  Result := P.ExitCode;
+  if (Result = 0) and (P.ExitStatus <> 0) then
+    Result := -1;
+  {$ELSE}
+  Result := P.ExitStatus;
+  {$ENDIF}
+  SetLength(Output, S.Size);
+  if S.Size > 0 then
+  begin
+    S.Position := 0;
+    S.ReadBuffer(Output[1], S.Size);
   end;
+  S.Free;
+  P.Free;
 end;
 
 function Code(const Args: array of string): LongInt;
