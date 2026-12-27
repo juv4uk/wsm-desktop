@@ -63,11 +63,20 @@ begin
   RgnAddRect(Damage, MakeRect(0, MenuBarH, Wm.ScreenW, Wm.ScreenH));
 end;
 
+function MilliKpcToPixels(Value: LongInt): Int64;
+var
+  Magnitude: Int64;
+begin
+  Magnitude := Abs(Int64(Value)) * PxPerKpc;
+  MilliKpcToPixels := (Magnitude + 500) div 1000;
+  if Value < 0 then
+    MilliKpcToPixels := -MilliKpcToPixels;
+end;
+
 procedure WmGoToKpc(var Wm: TWm; Right, Up: LongInt; Z: LongInt; var Damage: TRegion);
 begin
-  { Right і Up передаються в тисячних кілопарсека. }
-  WmGoTo(Wm, (Int64(Right) * PxPerKpc) div 1000,
-    -((Int64(Up) * PxPerKpc) div 1000), Z, Damage);
+  { Right і Up передаються в тисячних кілопарсека; округлення — до пікселя. }
+  WmGoTo(Wm, MilliKpcToPixels(Right), -MilliKpcToPixels(Up), Z, Damage);
 end;
 
 procedure WmZoomBy(var Wm: TWm; Delta: LongInt; var Damage: TRegion);
