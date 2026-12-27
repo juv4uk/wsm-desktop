@@ -113,31 +113,34 @@ begin
     Exit;
   if Manifest.Generation <> Generation then
   begin
-    ErrorText := 'номер active generation не збігається з маніфестом';
+    ErrorText := AnsiString('номер active generation не збігається з маніфестом');
     Exit;
   end;
 
-  Summary := 'Покоління: ' + IntToStr(Int64(Generation)) +
-    '; пакетів: ' + IntToStr(Length(Manifest.PackageIds));
+  Summary := AnsiString('Покоління: ') +
+    AnsiString(IntToStr(Int64(Generation))) +
+    AnsiString('; пакетів: ') +
+    AnsiString(IntToStr(Length(Manifest.PackageIds)));
   if Manifest.HasHw then
   begin
-    Summary := Summary + '; CPU: v' + IntToStr(Manifest.Hw.CpuLevel);
+    Summary := Summary + AnsiString('; CPU: v') +
+      AnsiString(IntToStr(Manifest.Hw.CpuLevel));
     if Manifest.Hw.MemoryMib > 0 then
-      Summary := Summary + '; пам''ять: не менше ' +
-        IntToStr(Manifest.Hw.MemoryMib) + ' MiB';
+      Summary := Summary + AnsiString('; пам''ять: не менше ') +
+        AnsiString(IntToStr(Manifest.Hw.MemoryMib)) + AnsiString(' MiB');
     if Manifest.Hw.Screen <> '' then
-      Summary := Summary + '; екран: ' + Manifest.Hw.Screen;
-    Summary := Summary + '; драйверів: ' +
-      IntToStr(Length(Manifest.Hw.Drivers));
+      Summary := Summary + AnsiString('; екран: ') + AnsiString(Manifest.Hw.Screen);
+    Summary := Summary + AnsiString('; драйверів: ') +
+      AnsiString(IntToStr(Length(Manifest.Hw.Drivers)));
   end
   else
-    Summary := Summary + '; апаратний профіль не оголошено';
+    Summary := Summary + AnsiString('; апаратний профіль не оголошено');
 
   if Manifest.HasInterface then
-    Summary := Summary + '; оголошено дій інтерфейсу: ' +
-      IntToStr(Length(Manifest.InterfaceEntries))
+    Summary := Summary + AnsiString('; оголошено дій інтерфейсу: ') +
+      AnsiString(IntToStr(Length(Manifest.InterfaceEntries)))
   else
-    Summary := Summary + '; інтерфейсний блок відсутній';
+    Summary := Summary + AnsiString('; інтерфейсний блок відсутній');
 
   HostSystemCurrent := True;
 end;
