@@ -297,10 +297,11 @@ end;
 procedure TestCompiler;
 var
   Fpc, Cpus, Fpus, Ver, Tcpu, Tos, Err, Log, Work, Src, Outd, Unitd: string;
-  C2, F2, V2, T2, O2: string;
+  C2, F2, V2, T2, O2, RunOutput: string;
   P: TFpcBuildProfile;
   Level: Byte;
   Built: string;
+  ExitCode: LongInt;
 begin
   Fpc := FindFpc;
   if Fpc = '' then
@@ -342,12 +343,36 @@ begin
   ForceDirectories(Src);
   WriteFile(Src + PathDelim + 'ok.pas', 'program ok; begin Halt(0); end.');
   WriteFile(Src + PathDelim + 'bad.pas', 'program bad; begin нема_такого; end.');
+  WriteFile(Src + PathDelim + 'define.lpr',
+    '{$mode fpc}' + LineEnding +
+    'program define_test;' + LineEnding +
+    'begin' + LineEnding +
+    '{$ifdef WSM_KERNEL}' + LineEnding +
+    '  WriteLn(''KERNEL'');' + LineEnding +
+    '{$else}' + LineEnding +
+    '  WriteLn(''HOST'');' + LineEnding +
+    '{$endif}' + LineEnding +
+    'end.');
   { Коректна програма під хибним розширенням: відмовити має саме розширення. }
   WriteFile(Src + PathDelim + 'note.txt', 'program note; begin end.');
   Check(CompileFpcProject(Fpc, Src, 'ok.pas', Outd, Unitd, 'okbin', P, False,
     Log, Err), 'компіляція ok.pas: ' + Err);
   Built := Outd + PathDelim + 'okbin';
   Check(FileExists(Built), 'результат створено: ' + Built);
+
+  Check(CompileFpcProjectWithDefines(Fpc, Src, 'define.lpr', Outd, Unitd,
+    'kernelbin', P, 'WSM_KERNEL', False, Log, Err),
+    'FPC приймає WSM_KERNEL як окремий define: ' + Err);
+  Check(RunCapture(Outd + PathDelim + 'kernelbin', Outd, [], RunOutput,
+    ExitCode, Err) and (ExitCode = 0) and (Trim(RunOutput) = 'KERNEL'),
+    'WSM_KERNEL реально обирає kernel branch: ' + RunOutput);
+  Check(CompileFpcProjectWithDefines(Fpc, Src, 'define.lpr', Outd, Unitd,
+    'hostbin', P, '', False, Log, Err),
+    'FPC збирає той самий source без define: ' + Err);
+  Check(RunCapture(Outd + PathDelim + 'hostbin', Outd, [], RunOutput,
+    ExitCode, Err) and (ExitCode = 0) and (Trim(RunOutput) = 'HOST'),
+    'без define залишається host branch: ' + RunOutput);
+
   Check(not CompileFpcProject(Fpc, Src, 'ok.pas', Outd, Unitd, 'okbin', P, False,
     Log, Err), 'повторна компіляція не перезаписує');
   Check(Pos('уже існує', Err) > 0, 'причина: уже існує: ' + Err);
