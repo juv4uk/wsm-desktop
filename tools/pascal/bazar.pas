@@ -73,6 +73,7 @@ begin
   WriteLn(StdErr, 'bazar install --variants ТЕКА ІМ''Я-ВЕРСІЯ [--cpu-level v1..v4] [--source ДЖЕРЕЛА --project ПРОЄКТ.pas] [--fpc КОМПІЛЯТОР] [--root ПАПКА]');
   WriteLn(StdErr, 'bazar build ТЕКА_ДЖЕРЕЛ ПРОЄКТ.pas [--cpu-level v1..v4] [--fpc КОМПІЛЯТОР] [--root ПАПКА]');
   WriteLn(StdErr, 'без --cpu-level береться спільний підтверджений ISA хоста, інакше v1; build: ціль визначає package.card');
+  WriteLn(StdErr, '--fpc може вказати на Кісточку (kistochka): тоді збірка базова x86-64 (v1), профілю FPC немає');
   WriteLn(StdErr, 'bazar list [--trust] [--root ПАПКА] | bazar remove ІМ''Я-ВЕРСІЯ-7HEX [--root ПАПКА]');
   WriteLn(StdErr, 'bazar check ПАПКА [--archive ПАКЕТ.nar] | bazar pack ПАПКА ФАЙЛ.nar');
   WriteLn(StdErr, 'bazar unpack ФАЙЛ.nar ПАПКА | bazar gc --dry-run [--root ПАПКА]');

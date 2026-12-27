@@ -131,6 +131,9 @@ jobs:
       - name: System generations self-test (save, switch, rollback)
         run: make -C tools/pascal bazar-system-generation-selftest
 
+      - name: Kistochka build backend self-test
+        run: make -C tools/pascal bazar-kistochka-build-selftest
+
       - name: Run Bazar end-to-end self-test
         env:
           # Без компілятора перевірки локальної збірки не мають мовчки пропускатись.

@@ -27,7 +27,7 @@ implementation
 
 uses
   SysUtils, Classes{$IFDEF UNIX}, BaseUnix{$ENDIF}, bazar_nar, bazar_cpu_build,
-  bazar_cpu_isa, bazar_manager, vy_card;
+  bazar_kistochka_build, bazar_cpu_isa, bazar_manager, vy_card;
 
 const
   HashChars = bazar_manager.HashChars;
@@ -207,7 +207,7 @@ var
   Card: TCard;
   Icon: TCardIcon;
   Profile: TFpcBuildProfile;
-  HasCache, BinaryAdded, MetaAdded: Boolean;
+  HasCache, BinaryAdded, MetaAdded, UseKistochka: Boolean;
   Dest, SignerKeyName: string;
   DetectedCpuLevel: Byte;
   Confirmed: Boolean;
@@ -321,13 +321,35 @@ begin
     FpcPath := GetEnvironmentVariable('FPC');
   if FpcPath = '' then
     FpcPath := 'fpc';
-  if not ProbeFpc(FpcPath, CpuOptions, FpuOptions, FpcVersion,
+  { Кісточка (tools/pascal/kistochka) - власний компілятор FPC-підмножини:
+    той самий вихід (ELF), але профілю FPC у неї немає, тож збірка завжди
+    базова x86-64 (v1). Пакування, кеш і сховище лишаються тими самими. }
+  UseKistochka := IsKistochkaCompiler(FpcPath);
+  if UseKistochka then
+  begin
+    if CpuLevel <> 1 then
+    begin
+      ErrorText := 'Кісточка збирає лише базовий x86-64 (v1), а ціль v' +
+        IntToStr(CpuLevel);
+      Exit;
+    end;
+    FpcVersion := 'kistochka';
+    TargetCPU := 'x86_64';
+    TargetOS := 'linux';
+    FillChar(Profile, SizeOf(Profile), 0);
+    Profile.HardwareLevel := 1;
+    Profile.CpuTarget := 'kistochka';
+    Profile.OptimizationTarget := 'kistochka';
+    Profile.FpuTarget := 'kistochka';
+    WriteLn('компілятор: Кісточка (базова x86-64, v1)');
+  end
+  else if not ProbeFpc(FpcPath, CpuOptions, FpuOptions, FpcVersion,
     TargetCPU, TargetOS, Err) then
   begin
     ErrorText := 'не вдалося опитати FPC: ' + Err;
     Exit;
-  end;
-  if not SelectFpcBuildProfile(CpuOptions, FpuOptions, CpuLevel,
+  end
+  else if not SelectFpcBuildProfile(CpuOptions, FpuOptions, CpuLevel,
     Profile, Err) then
   begin
     ErrorText := 'FPC не підтримує потрібний апаратний профіль: ' + Err;
@@ -400,7 +422,17 @@ begin
   BuiltFile := IncludeTrailingPathDelimiter(OutputDir) + Card.Run;
   BinaryAdded := False;
   MetaAdded := False;
-  if not CompileFpcProject(FpcPath, FullSourceDir, ProjectFile,
+  if UseKistochka then
+  begin
+    if not CompileKistochkaProject(FpcPath, FullSourceDir, ProjectFile,
+      OutputDir, Card.Run, LogText, Err) then
+    begin
+      RemoveTree(Stage);
+      ErrorText := 'збірка Кісточкою завершилася помилкою: ' + Err;
+      Exit;
+    end;
+  end
+  else if not CompileFpcProject(FpcPath, FullSourceDir, ProjectFile,
     OutputDir, UnitDir, Card.Run, Profile, False, LogText, Err) then
   begin
     RemoveTree(Stage);

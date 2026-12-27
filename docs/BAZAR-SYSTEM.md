@@ -19,6 +19,7 @@ Bazar стає менеджером системи за моделлю Guix: с�
 | Сховище пакетів `ім'я-версія-хеш` | `tools/pascal/bazar_manager.pas` | install/remove/list/check/gc --dry-run |
 | NAR, narinfo, підписи й довіра | `bazar_nar.pas`, `bazar_narinfo*.pas`, `bazar_trust*.pas` | працює, звіряється з guix |
 | Збірка пакета з джерел | `bazar_build.pas`, `bazar_cpu_build.pas` | `bazar build ДЖЕРЕЛА ПРОЄКТ.pas` (FPC, кеш за вмістом) |
+| Кісточка як бекенд збірки | `bazar_kistochka_build.pas` | `bazar build ... --fpc ПУТЬ/kistochka` (базова x86-64, v1) |
 | Індекс bazar-cache | `bazar/index.txt` у гілці `bazar-cache` | `bazar install`, `bazar system manifest` |
 | Маніфест покоління | `bazar_system_manifest.pas` | `bazar system manifest ІНДЕКС --generation N [--previous M]` |
 | Покоління на диску | `bazar_system_generation.pas` | `bazar system switch/rollback/current КАТАЛОГ` |
@@ -48,14 +49,11 @@ bazar system rollback /var/lib/bazar/system      # назад на previous= з 
 
 1. **`bazar system build`** - зібрати всі пакети маніфеста з джерел у
    сховище (зараз `bazar build` збирає один пакет).
-2. **Кісточка як бекенд збірки** - `bazar build --kistochka ПРОЄКТ.pas`
-   (Кісточка: `kistochka -o OUT [-Tlinux] [-Fu ТЕКА]... ФАЙЛ.pas`; у
-   Bazar її ще немає).
-3. **Активація покоління** - профіль із симлінками на пакети покоління
+2. **Активація покоління** - профіль із симлінками на пакети покоління
    (як `guix system switch` робить `/run/current-system`).
-4. **Інсталятор** - `bazar_install_plan.pas` уже описує план установки з
+3. **Інсталятор** - `bazar_install_plan.pas` уже описує план установки з
    маніфеста, але до поколінь і CLI не під'єднаний.
-5. **Налаштування** - декларативний опис (сервіси, користувачі, мова)
+4. **Налаштування** - декларативний опис (сервіси, користувачі, мова)
    у тому самому маніфесті покоління.
 
 ## Порядок роботи

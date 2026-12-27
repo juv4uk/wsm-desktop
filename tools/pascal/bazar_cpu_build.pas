@@ -41,6 +41,12 @@ function CompileFpcProject(const CompilerPath, SourceDir, ProjectFile,
   OutputDir, UnitDir, OutputName: string; const Profile: TFpcBuildProfile;
   KeepAssembler: Boolean; var CompilerLog, ErrorText: string): Boolean;
 
+{ Запустити програму з аргументами (без shell) і зібрати її вивід: stdout і
+  stderr разом, код виходу в ExitCode. Спільне для FPC і Кісточки. }
+function RunCapture(const ExePath, WorkingDir: string;
+  const Parameters: array of string; var OutputText: string;
+  var ExitCode: LongInt; var ErrorText: string): Boolean;
+
 implementation
 
 uses
@@ -542,7 +548,44 @@ begin
   end;
   CompileFpcProject := True;
 end;
+function RunCapture(const ExePath, WorkingDir: string;
+  const Parameters: array of string; var OutputText: string;
+  var ExitCode: LongInt; var ErrorText: string): Boolean;
+var
+  P: TProcess;
+  I: LongInt;
+begin
+  RunCapture := False;
+  OutputText := '';
+  ErrorText := '';
+  ExitCode := -1;
+  if ExePath = '' then
+  begin
+    ErrorText := 'не задано шлях до програми';
+    Exit;
+  end;
+  P := TProcess.Create(nil);
+  P.Executable := ExePath;
+  if WorkingDir <> '' then
+    P.CurrentDirectory := WorkingDir;
+  for I := 0 to Length(Parameters) - 1 do
+    P.Parameters.Add(Parameters[I]);
+  P.Options := [poUsePipes];
+  RunCapture := RunProcessAndCapture(P, OutputText, ExitCode, ErrorText);
+  P.Free;
+end;
+
 {$ELSE}
+function RunCapture(const ExePath, WorkingDir: string;
+  const Parameters: array of string; var OutputText: string;
+  var ExitCode: LongInt; var ErrorText: string): Boolean;
+begin
+  OutputText := '';
+  ExitCode := -1;
+  ErrorText := 'локальна компіляція недоступна у WASI-оточенні';
+  RunCapture := False;
+end;
+
 function ProbeFpc(const CompilerPath: string; var CpuOptions, FpuOptions,
   FpcVersion, TargetCPU, TargetOS, ErrorText: string): Boolean;
 begin
