@@ -446,7 +446,7 @@ jobs:
         run: |
           fpc -Mfpc -Sh -O2 -vewn -FUui/build -Fuui/src -Futools/pascal \
               -oui/build/packages-host-selftest ui/tests/vy_packages_host_selftest.lpr
-          ui/build/packages-host-selftest
+          ui/build/packages-host-selftest --selftest
 
       - name: Frame time self-test
         run: |
