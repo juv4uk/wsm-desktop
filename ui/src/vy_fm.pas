@@ -1081,7 +1081,7 @@ begin
     RowY := Y + 11 + I * RowH;
     S := P.E[Idx].Name;
     if P.E[Idx].IsDir then
-      S := S + OS_PATH_DELIM;
+      S := S + AnsiChar(OS_PATH_DELIM);
     if P.Marked[Idx] then
       S := '* ' + S;
     if P.E[Idx].IsDir then
