@@ -7869,7 +7869,11 @@ begin
     E := Expression(Argument);
     if Failure <> ceNone then
       Exit;
-    if not (E.Cls in [ecS, ecU]) then
+    { QWord у FPC 3.3.1 неоднозначний: "Can't determine which overloaded
+      function to call" (LongWord, Byte, Word і знакові цілі приймаються).
+      Кісточка відмовляє так само, а не приймає програму, яку FPC не збирає;
+      дзеркало refuse_abs_qword. }
+    if not (E.Cls in [ecS, ecU]) or ((E.Cls = ecU) and (E.Bits >= 64)) then
     begin
       Fail(ceTypeMismatch, Node);
       Exit;
