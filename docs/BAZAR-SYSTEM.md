@@ -31,6 +31,7 @@ Bazar стає менеджером системи за моделлю Guix: с�
 | Типові налаштування покоління | `bazar_system_config.pas` | `bazar system manifest ІНДЕКС --config ФАЙЛ`, `bazar system config КАТАЛОГ` (лише маніфест, `settings.conf` не чіпається) |
 | Звірка маніфеста з індексом | `bazar_system_manifest.pas` | `bazar system verify МАНІФЕСТ ІНДЕКС` — друкує покоління й кількість пакетів, відмова на розбіжності |
 | Звірка декларації із залізом (ADR 0050) | `bazar_system_hw.pas` | `bazar system verify-hw ДЕКЛАРАЦІЯ [--cpuinfo ФАЙЛ]` — ціль збірки не вища за підтверджений клас машини |
+| Інтерфейс у декларації (ADR 0050, п.4) | `bazar_system_decl.pas` | `interface.desktop`, `interface.app.N`, `interface.action.N`, `interface.theme`, `interface.language`; `bazar system interface ДЕКЛАРАЦІЯ` друкує оголошений набір для Крони |
 
 ### Покоління
 
@@ -65,6 +66,26 @@ bazar system rollback /var/lib/bazar/system      # назад на previous= з 
 bazar system build bazar/system.wsm --root /bazar --out КЕШ \
       --fpc /usr/bin/fpc --kistochka tools/pascal/kistochka
 ```
+
+## Інтерфейс у декларації
+
+Ядро — це інтерфейс, тож Базар курує й ним декларативно (ADR 0050, п.4).
+Необов'язковий блок у кінці `bazar/system.wsm` (після `boot.kernel`):
+
+```
+interface.desktop=vyshnia
+interface.app.1=hodynnyk
+interface.action.1=vy_settings:clock
+interface.theme=vyshneva
+interface.language=uk
+```
+
+`interface.app.N` і `interface.action.N` нумеруються підряд від 1; ім'я з
+`[A-Za-z0-9._:-/]`, без повторів; невідомий ключ, діра в нумерації чи
+неканонічний порядок — відмова з причиною. Декларація без блоку лишається
+байт-у-байт старою. `bazar system interface ДЕКЛАРАЦІЯ` друкує оголошений
+набір (`desktop`, `app.N`, `action.N`, `theme`, `language`) — це той перелік,
+який Крона отримує від покоління; нічого не пише.
 
 ## Образ із покоління
 

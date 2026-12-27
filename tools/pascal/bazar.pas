@@ -110,6 +110,7 @@ begin
   WriteLn(StdErr, 'bazar system switch КАТАЛОГ --generation N | rollback КАТАЛОГ | current КАТАЛОГ');
   WriteLn(StdErr, 'bazar system verify МАНІФЕСТ ІНДЕКС');
   WriteLn(StdErr, 'bazar system verify-hw ДЕКЛАРАЦІЯ [--cpuinfo ФАЙЛ] — ціль збірки не вища за підтверджений клас машини');
+  WriteLn(StdErr, 'bazar system interface ДЕКЛАРАЦІЯ — оголошений інтерфейс: desktop, app.N, action.N, theme, language');
   WriteLn(StdErr, 'bazar system profile КАТАЛОГ СХОВИЩЕ ПРОФІЛЬ — активувати покоління: симлінки на пакети');
   WriteLn(StdErr, 'bazar system build ДЕКЛАРАЦІЯ --root СХОВИЩЕ --out КЕШ [--generation N] [--previous M] [--fpc КОМПІЛЯТОР] [--kistochka КОМПІЛЯТОР] [--cpu-level v1..v4]');
   WriteLn(StdErr, '  compiler.N=kistochka у декларації бере --kistochka (або --fpc, якщо він указує на Кісточку)');
@@ -543,6 +544,32 @@ begin
         Write(ConfigDefaultsText);
         WriteLn(StdErr, 'типові налаштування покоління ', Gen, ', digest ',
           SystemConfig.Digest);
+      end
+      else if (ParamStr(1) = 'system') and (Args.Count = 2) and
+              (Args[0] = 'interface') then
+      begin
+        { Оголошений інтерфейс із декларації (ADR 0050, п.4): ядро — це
+          інтерфейс, тож Базар подає Кроні той набір, що оголошено. Нічого не
+          пише і нічого не реєструє: лише друк того, що сказала декларація. }
+        if not FileExists(Args[1]) then
+          Fail('немає декларації системи: ' + Args[1]);
+        DeclFile := TStringList.Create;
+        DeclFile.LoadFromFile(Args[1]);
+        if not BazarSystemDeclParse(DeclFile.Text, SysDecl, SystemError) then
+        begin
+          DeclFile.Free;
+          Fail(SystemError);
+        end;
+        DeclFile.Free;
+        WriteLn('desktop=', SysDecl.InterfaceDesktop);
+        WriteLn('app.count=', Length(SysDecl.InterfaceApps));
+        for I := 0 to Length(SysDecl.InterfaceApps) - 1 do
+          WriteLn('app.', I + 1, '=', SysDecl.InterfaceApps[I]);
+        WriteLn('action.count=', Length(SysDecl.InterfaceActions));
+        for I := 0 to Length(SysDecl.InterfaceActions) - 1 do
+          WriteLn('action.', I + 1, '=', SysDecl.InterfaceActions[I]);
+        WriteLn('theme=', SysDecl.InterfaceTheme);
+        WriteLn('language=', SysDecl.InterfaceLanguage);
       end
       else if (ParamStr(1) = 'system') and (Args.Count = 3) and
               (Args[0] = 'verify') then

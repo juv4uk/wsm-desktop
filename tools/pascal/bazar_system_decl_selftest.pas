@@ -19,8 +19,8 @@ uses
 var
   Checks, Failures: LongInt;
   DeclPath, SampleText, ErrorText, Text1, Text2, BadText: string;
-  HwText, HwText2: string;
-  Decl, Again, HwDecl: TSystemDecl;
+  HwText, HwText2, DeclWithInterface: string;
+  Decl, Again, HwDecl, Fresh: TSystemDecl;
 
 procedure Check(const Name: string; Condition: Boolean);
 begin
@@ -99,11 +99,22 @@ begin
      (Length(A.HwDevices) <> Length(B.HwDevices)) or
      (Length(A.HwDrivers) <> Length(B.HwDrivers)) or
      (A.BootLoader <> B.BootLoader) or (A.BootKernel <> B.BootKernel) or
+     (A.InterfaceDesktop <> B.InterfaceDesktop) or
+     (A.InterfaceTheme <> B.InterfaceTheme) or
+     (A.InterfaceLanguage <> B.InterfaceLanguage) or
      (Length(A.PackageIds) <> Length(B.PackageIds)) or
      (Length(A.Services) <> Length(B.Services)) or
      (Length(A.SettingKeys) <> Length(B.SettingKeys)) or
-     (Length(A.SettingValues) <> Length(B.SettingValues)) then
+     (Length(A.SettingValues) <> Length(B.SettingValues)) or
+     (Length(A.InterfaceApps) <> Length(B.InterfaceApps)) or
+     (Length(A.InterfaceActions) <> Length(B.InterfaceActions)) then
     Exit;
+  for I := 0 to Length(A.InterfaceApps) - 1 do
+    if A.InterfaceApps[I] <> B.InterfaceApps[I] then
+      Exit;
+  for I := 0 to Length(A.InterfaceActions) - 1 do
+    if A.InterfaceActions[I] <> B.InterfaceActions[I] then
+      Exit;
   for I := 0 to Length(A.PackageIds) - 1 do
     if A.PackageIds[I] <> B.PackageIds[I] then
       Exit;
@@ -461,6 +472,60 @@ begin
     BazarSystemDeclParse(ReplaceOnce(Text1, 'boot.loader=',
       'hardware.screen=1920x1080' + #10 + 'boot.loader='), HwDecl,
       ErrorText));
+
+  { --- інтерфейс у декларації (ADR 0050, п.4) --- }
+  DeclWithInterface := SampleText +
+    'interface.desktop=vyshnia' + #10 +
+    'interface.app.1=hodynnyk' + #10 +
+    'interface.app.2=fm' + #10 +
+    'interface.action.1=vy_settings:clock' + #10 +
+    'interface.action.2=vy_fm:open' + #10 +
+    'interface.theme=vyshneva' + #10 +
+    'interface.language=uk' + #10;
+  Check('декларація з interface.* розбирається',
+    BazarSystemDeclParse(DeclWithInterface, Fresh, ErrorText));
+  Check('interface.desktop=vyshnia', Fresh.InterfaceDesktop = 'vyshnia');
+  Check('дві програми і дві дії',
+    (Length(Fresh.InterfaceApps) = 2) and (Length(Fresh.InterfaceActions) = 2));
+  Check('interface.action.1=vy_settings:clock',
+    (Length(Fresh.InterfaceActions) > 0) and
+    (Fresh.InterfaceActions[0] = 'vy_settings:clock'));
+  Check('interface.theme=vyshneva', Fresh.InterfaceTheme = 'vyshneva');
+  Check('interface.language=uk', Fresh.InterfaceLanguage = 'uk');
+  Check('запис декларації з interface.* дає ті самі ключі',
+    BazarSystemDeclSerialize(Fresh, Text2, ErrorText) and
+    (Pos('interface.desktop=vyshnia' + #10, Text2) > 0) and
+    (Pos('interface.app.2=fm' + #10, Text2) > 0) and
+    (Pos('interface.action.1=vy_settings:clock' + #10, Text2) > 0) and
+    (Pos('interface.language=uk' + #10, Text2) > 0) and
+    (Pos('interface.desktop=', Text2) > Pos('boot.kernel=', Text2)));
+  Check('розбір після запису дає ту саму декларацію з interface.*',
+    BazarSystemDeclParse(Text2, Again, ErrorText) and SameDecl(Fresh, Again));
+  Check('декларація без interface.* не пише жодного interface.*',
+    BazarSystemDeclParse(SampleText, Again, ErrorText) and
+    BazarSystemDeclSerialize(Again, Text1, ErrorText) and
+    (Pos('interface.', Text1) = 0));
+
+  Check('невідомий ключ interface.menu.1 відхиляється',
+    ParseRejects(SampleText + 'interface.menu.1=clock' + #10, ErrorText));
+  Check('діра в нумерації interface.action.N відхиляється',
+    ParseRejects(SampleText + 'interface.action.2=vy_fm:open' + #10,
+      ErrorText));
+  Check('повторна програма interface.app.N відхиляється',
+    ParseRejects(SampleText + 'interface.app.1=fm' + #10 +
+      'interface.app.2=fm' + #10, ErrorText));
+  Check('пробіл в імені interface.app.N відхиляється',
+    ParseRejects(SampleText + 'interface.app.1=my app' + #10, ErrorText));
+  Check('interface.* перед boot.kernel відхиляється',
+    ParseRejects(ReplaceOnce(SampleText, 'boot.loader=BOOTX64.EFI' + #10,
+      'interface.theme=vyshneva' + #10 + 'boot.loader=BOOTX64.EFI' + #10),
+      ErrorText));
+  Again := Fresh;
+  SetLength(Again.InterfaceActions, 2);
+  Again.InterfaceActions[0] := 'vy_fm:open';
+  Again.InterfaceActions[1] := 'vy_fm:open';
+  Check('запис відхиляє повторну дію interface.action.N',
+    not BazarSystemDeclSerialize(Again, Text2, ErrorText));
 
   WriteLn;
   WriteLn('Декларація системи Базара: ', Checks, ' перевірок, ', Failures,

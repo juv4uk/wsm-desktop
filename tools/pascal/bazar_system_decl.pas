@@ -24,6 +24,11 @@
     driver.N=<пакет>                   (необов'язково, по порядку, разом із device.N)
     boot.loader=<файл>
     boot.kernel=<файл>
+    interface.desktop=<ім'я>           (необов'язково, ADR 0050, п.4)
+    interface.app.N=<ім'я>             (необов'язково, по порядку)
+    interface.action.N=<ім'я дії>      (необов'язково, по порядку)
+    interface.theme=<ім'я>
+    interface.language=<код>
 
   Модуль лише читає й пише текст: не звертається до Комори, не збирає
   пакетів, не перемикає поколінь. Перевірка package ID спирається на
@@ -69,6 +74,13 @@ type
     HwDrivers: TSystemStringArray;
     BootLoader: string;
     BootKernel: string;
+    { Інтерфейс (ADR 0050, п.4): ядро — це інтерфейс, тож Базар курує й
+      ним декларативно. Усі поля необов'язкові: порожньо - як було. }
+    InterfaceDesktop: string;
+    InterfaceApps: TSystemStringArray;
+    InterfaceActions: TSystemStringArray;
+    InterfaceTheme: string;
+    InterfaceLanguage: string;
   end;
 
 { Розібрати текст декларації. Усі правила формату перевіряються тут:
@@ -102,6 +114,7 @@ const
   HwMaxHeight = 16384;
   HwMinMemoryMib = 64;
   HwMaxMemoryMib = 1048576;
+  DeclMaxInterface = 1024;
 
   { Ранги канонічного порядку: менший ранг мусить іти раніше. }
   KindDeclaration = 0;
@@ -123,6 +136,11 @@ const
   KindHwDriver = 16;
   KindBootLoader = 17;
   KindBootKernel = 18;
+  KindInterfaceDesktop = 19;
+  KindInterfaceApp = 20;
+  KindInterfaceAction = 21;
+  KindInterfaceTheme = 22;
+  KindInterfaceLanguage = 23;
   KindUnknown = -1;
 
 function NextLine(const Text: string; var Position: SizeInt;
@@ -169,6 +187,14 @@ end;
 function IsServiceNameChar(C: Char): Boolean;
 begin
   IsServiceNameChar := (C in ['a'..'z', 'A'..'Z', '0'..'9', '.', '_', '-']);
+end;
+
+{ Ім'я в interface.*: те саме, плюс ':' і '/' - дія часто має вигляд
+  'vy_settings:clock' або 'pkg/driver'. }
+function IsInterfaceNameChar(C: Char): Boolean;
+begin
+  IsInterfaceNameChar := (C in ['a'..'z', 'A'..'Z', '0'..'9', '.', '_', '-', ':',
+    '/']);
 end;
 
 function IndexOfString(const Value: string;
@@ -232,6 +258,26 @@ begin
     KeyKind := KindBootLoader
   else if Key = 'boot.kernel' then
     KeyKind := KindBootKernel
+  else if Key = 'interface.desktop' then
+    KeyKind := KindInterfaceDesktop
+  else if Key = 'interface.theme' then
+    KeyKind := KindInterfaceTheme
+  else if Key = 'interface.language' then
+    KeyKind := KindInterfaceLanguage
+  else if Copy(Key, 1, 14) = 'interface.app.' then
+  begin
+    KeyKind := KindInterfaceApp;
+    Suffix := Copy(Key, 15, MaxInt);
+    if not ParseSmallPositive(Suffix, DeclMaxInterface, Ordinal) then
+      Ordinal := 0;
+  end
+  else if Copy(Key, 1, 17) = 'interface.action.' then
+  begin
+    KeyKind := KindInterfaceAction;
+    Suffix := Copy(Key, 18, MaxInt);
+    if not ParseSmallPositive(Suffix, DeclMaxInterface, Ordinal) then
+      Ordinal := 0;
+  end
   else if Copy(Key, 1, 8) = 'package.' then
   begin
     KeyKind := KindPackage;
@@ -379,6 +425,20 @@ begin
       IsHwNameValid := False;
       Exit;
     end;
+end;
+
+{ Ім'я в interface.*: непорожнє, з дозволених символів, не довше 128. }
+function InterfaceNameValid(const Value: string): Boolean;
+var
+  I: SizeInt;
+begin
+  InterfaceNameValid := False;
+  if (Value = '') or (Length(Value) > 128) then
+    Exit;
+  for I := 1 to Length(Value) do
+    if not IsInterfaceNameChar(Value[I]) then
+      Exit;
+  InterfaceNameValid := True;
 end;
 
 { Спільна перевірка вже розібраної декларації: нею користуються і
@@ -609,6 +669,73 @@ begin
     Exit;
   end;
 
+  { Інтерфейс (ADR 0050, п.4): імена не порожні, з дозволених символів,
+    без повторів; довжина обох списків у межах DeclMaxInterface. }
+  if HasControl(Decl.InterfaceDesktop) or HasControl(Decl.InterfaceTheme) or
+     HasControl(Decl.InterfaceLanguage) then
+  begin
+    ErrorText := 'interface.* містить керівний символ';
+    Exit;
+  end;
+  if (Decl.InterfaceDesktop <> '') and not InterfaceNameValid(Decl.InterfaceDesktop) then
+  begin
+    ErrorText := 'недопустиме ім''я interface.desktop: ' + Decl.InterfaceDesktop;
+    Exit;
+  end;
+  if (Decl.InterfaceTheme <> '') and not InterfaceNameValid(Decl.InterfaceTheme) then
+  begin
+    ErrorText := 'недопустиме ім''я interface.theme: ' + Decl.InterfaceTheme;
+    Exit;
+  end;
+  if (Decl.InterfaceLanguage <> '') and
+     not InterfaceNameValid(Decl.InterfaceLanguage) then
+  begin
+    ErrorText := 'недопустимий код interface.language: ' + Decl.InterfaceLanguage;
+    Exit;
+  end;
+  if Length(Decl.InterfaceApps) > DeclMaxInterface then
+  begin
+    ErrorText := 'декларація містить забагато interface.app.N';
+    Exit;
+  end;
+  if Length(Decl.InterfaceActions) > DeclMaxInterface then
+  begin
+    ErrorText := 'декларація містить забагато interface.action.N';
+    Exit;
+  end;
+  for I := 0 to Length(Decl.InterfaceApps) - 1 do
+  begin
+    if not InterfaceNameValid(Decl.InterfaceApps[I]) then
+    begin
+      ErrorText := 'недопустиме ім''я interface.app.' + IntToStr(I + 1) +
+        ': ' + Decl.InterfaceApps[I];
+      Exit;
+    end;
+    for J := 0 to I - 1 do
+      if Decl.InterfaceApps[J] = Decl.InterfaceApps[I] then
+      begin
+        ErrorText := 'повторна програма interface.app.N: ' +
+          Decl.InterfaceApps[I];
+        Exit;
+      end;
+  end;
+  for I := 0 to Length(Decl.InterfaceActions) - 1 do
+  begin
+    if not InterfaceNameValid(Decl.InterfaceActions[I]) then
+    begin
+      ErrorText := 'недопустиме ім''я interface.action.' + IntToStr(I + 1) +
+        ': ' + Decl.InterfaceActions[I];
+      Exit;
+    end;
+    for J := 0 to I - 1 do
+      if Decl.InterfaceActions[J] = Decl.InterfaceActions[I] then
+      begin
+        ErrorText := 'повторна дія interface.action.N: ' +
+          Decl.InterfaceActions[I];
+        Exit;
+      end;
+  end;
+
   ValidateDecl := True;
 end;
 
@@ -645,6 +772,11 @@ begin
   SetLength(Decl.HwDrivers, 0);
   Decl.BootLoader := '';
   Decl.BootKernel := '';
+  Decl.InterfaceDesktop := '';
+  SetLength(Decl.InterfaceApps, 0);
+  SetLength(Decl.InterfaceActions, 0);
+  Decl.InterfaceTheme := '';
+  Decl.InterfaceLanguage := '';
 
   if (Text = '') or (Length(Text) > DeclMaxBytes) then
   begin
@@ -946,6 +1078,46 @@ begin
           Decl.CpuLevel := CpuValue;
           HasCpuLevel := True;
         end;
+      KindInterfaceApp, KindInterfaceAction:
+        begin
+          { Нумерація app.N і action.N іде підряд від 1, кожна своя. }
+          if Kind <> LastKind then
+            LastOrdinal := 0;
+          if Ordinal = 0 then
+          begin
+            ErrorText := 'недопустимий номер ' + Key;
+            Exit;
+          end;
+          if Ordinal <> LastOrdinal + 1 then
+          begin
+            ErrorText := 'неканонічний порядок ' + Key + ': очікувався номер ' +
+              IntToStr(LastOrdinal + 1);
+            Exit;
+          end;
+          if Ordinal > DeclMaxInterface then
+          begin
+            ErrorText := 'забагато interface.app.N або interface.action.N: ' +
+              Key;
+            Exit;
+          end;
+          LastOrdinal := Ordinal;
+          if Kind = KindInterfaceApp then
+          begin
+            SetLength(Decl.InterfaceApps, Length(Decl.InterfaceApps) + 1);
+            Decl.InterfaceApps[High(Decl.InterfaceApps)] := Value;
+          end
+          else
+          begin
+            SetLength(Decl.InterfaceActions, Length(Decl.InterfaceActions) + 1);
+            Decl.InterfaceActions[High(Decl.InterfaceActions)] := Value;
+          end;
+        end;
+      KindInterfaceDesktop:
+        Decl.InterfaceDesktop := Value;
+      KindInterfaceTheme:
+        Decl.InterfaceTheme := Value;
+      KindInterfaceLanguage:
+        Decl.InterfaceLanguage := Value;
       KindBootLoader:
         begin
           Decl.BootLoader := Value;
@@ -965,7 +1137,7 @@ begin
     SetLength(Keys, Length(Keys) + 1);
     Keys[High(Keys)] := Key;
     if Length(Keys) > DeclMaxPackages + DeclMaxServices + DeclMaxSettings +
-      DeclMaxDevices * 2 + 16 then
+      DeclMaxDevices * 2 + 2 * DeclMaxInterface + 16 then
     begin
       ErrorText := 'декларація містить забагато полів';
       Exit;
@@ -1120,6 +1292,18 @@ begin
   end;
   Text := Text + 'boot.loader=' + Decl.BootLoader + #10 +
     'boot.kernel=' + Decl.BootKernel + #10;
+  if Decl.InterfaceDesktop <> '' then
+    Text := Text + 'interface.desktop=' + Decl.InterfaceDesktop + #10;
+  for I := 0 to Length(Decl.InterfaceApps) - 1 do
+    Text := Text + 'interface.app.' + IntToStr(I + 1) + '=' +
+      Decl.InterfaceApps[I] + #10;
+  for I := 0 to Length(Decl.InterfaceActions) - 1 do
+    Text := Text + 'interface.action.' + IntToStr(I + 1) + '=' +
+      Decl.InterfaceActions[I] + #10;
+  if Decl.InterfaceTheme <> '' then
+    Text := Text + 'interface.theme=' + Decl.InterfaceTheme + #10;
+  if Decl.InterfaceLanguage <> '' then
+    Text := Text + 'interface.language=' + Decl.InterfaceLanguage + #10;
 
   if Length(Text) > DeclMaxBytes then
   begin
