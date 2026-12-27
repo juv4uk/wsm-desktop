@@ -428,7 +428,7 @@ begin
     end
     else
       WriteLn('вже встановлено: ', Dest);
-    BuildPackage := True;
+    BuildPackageWithDefines := True;
     Exit;
   end;
 
