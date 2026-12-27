@@ -4445,6 +4445,38 @@ begin
   end;
 end;
 
+{ Нетипізована стала-ShortString (`const Tag = '...'`) як аргумент
+  `PAnsiChar`: FPC перетворює її неявно - вказівник на перший знак блока,
+  тобто адреса блока + 1 (байт довжини пропускається). Змінну ShortString
+  FPC там НЕ приймає (`Incompatible types: got "ShortString" expected
+  "PChar"`), тож гілка лише для символу-сталої: у такої сталі
+  (DeclareConstShortString) ReadOnly і місце plGlobal, а не IsConst. Стіна -
+  kernel/src/wsm.kernel_virtio.pas:173 `StartsWith(Payload, Len, ScratchTag)`
+  з `ScratchTag = 'WSM-K6 SCRATCH'` у {$mode fpc} без H+; у H+ така сама
+  стала - AnsiString, і її веде інший шлях. }
+function ShortStringConstAsPChar(Node: TAstNodeId; D: LongInt): Boolean;
+var
+  Inner: TAstNodeId;
+  Symbol: TSymbol;
+begin
+  ShortStringConstAsPChar := False;
+  if (D < 0) or not IsPointerDesc(D) or (Descs[D].Target <> Ord(ttChar)) then
+    Exit;
+  Inner := Node;
+  while (Inner >= 0) and (Tree^.Nodes[Inner].Kind = akExpression) do
+    Inner := Tree^.Nodes[Inner].LastChild;
+  if (Inner < 0) or (Tree^.Nodes[Inner].Kind <> akIdentifier) then
+    Exit;
+  if not FindSymbol(Inner, Symbol) then
+    Exit;
+  if (not Symbol.ReadOnly) or (Symbol.Place <> plGlobal) or
+     (Symbol.Desc < 0) or not Descs[Symbol.Desc].ShortStr then
+    Exit;
+  EmitAddress(Symbol.Place, Symbol.Displacement, Symbol.Level);
+  Emit3($48, $FF, $C0);                  { inc rax: за байт довжини }
+  ShortStringConstAsPChar := True;
+end;
+
 procedure Invoke(Routine: LongInt; Argument, Node: TAstNodeId);
 var
   Count, I, OpenCount, D, Index, NilJump: LongInt;
@@ -4540,7 +4572,8 @@ begin
       ReferenceArgument(Argument, Routines[Routine].ParameterDesc[Count],
         Routines[Routine].ParamReadOnly[Count],
         Routines[Routine].ParamUntyped[Count])
-    else
+    else if not ShortStringConstAsPChar(Argument,
+      Routines[Routine].ParameterDesc[Count]) then
       ExpressionForDesc(Argument, Routines[Routine].ParameterDesc[Count]);
     Emit($50);                           { push rax }
     Inc(Count);
