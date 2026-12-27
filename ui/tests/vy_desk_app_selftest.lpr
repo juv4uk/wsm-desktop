@@ -71,7 +71,7 @@ begin
   Result.CanReboot := Reboot;
 end;
 
-function FakePowerExecute(Action: TOsPowerAction; out Message: string): Boolean;
+function FakePowerExecute(Action: TOsPowerAction; var Message: string): Boolean;
 begin
   Inc(FakePowerCalls);
   FakePowerAction := Action;

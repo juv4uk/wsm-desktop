@@ -96,7 +96,7 @@ var
   журналу порту, тож екран це єдиний свідок. }
 function WsmUsbInfoLine(const Info: TWsmUsbInfo): string;
 { Рядки про диски, а четвертим (номер 3) рядок про USB. }
-function WsmTrialStorageLine(Index: LongInt; out Line: string): Boolean;
+function WsmTrialStorageLine(Index: LongInt; var Line: string): Boolean;
 
 var
   WsmNvmeInfo: TWsmNvmeInfo;
@@ -109,7 +109,7 @@ const
   WsmStorageLines = 3;
 
 { Рядок за номером для вікна ~Система~: 0 VirtIO, 1 SATA, 2 NVMe. Підходить як TOsStorageHook. }
-function WsmStorageLine(Index: LongInt; out Line: string): Boolean;
+function WsmStorageLine(Index: LongInt; var Line: string): Boolean;
 
 implementation
 
@@ -245,7 +245,7 @@ begin
   end;
 end;
 
-function WsmStorageLine(Index: LongInt; out Line: string): Boolean;
+function WsmStorageLine(Index: LongInt; var Line: string): Boolean;
 begin
   Line := '';
   case Index of
@@ -296,7 +296,7 @@ begin
   end;
 end;
 
-function WsmTrialStorageLine(Index: LongInt; out Line: string): Boolean;
+function WsmTrialStorageLine(Index: LongInt; var Line: string): Boolean;
 begin
   if Index <> 3 then
     Exit(WsmStorageLine(Index, Line));
