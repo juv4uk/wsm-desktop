@@ -7,7 +7,7 @@
 
 program vy_install_pkgs_host_selftest;
 
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$modeswitch exceptions}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   {$ifdef unix}cwstring,{$endif}
@@ -44,12 +44,9 @@ begin
   ForceDirectories(ExtractFileDir(Path));
   Bytes := UTF8Encode(Text);
   F := TFileStream.Create(Path, fmCreate);
-  try
-    if Bytes <> '' then
-      F.WriteBuffer(Bytes[1], Length(Bytes));
-  finally
-    F.Free;
-  end;
+  if Bytes <> '' then
+    F.WriteBuffer(Bytes[1], Length(Bytes));
+  F.Free;
 end;
 
 procedure RemoveTree(const Dir: string);
@@ -73,7 +70,7 @@ begin
 end;
 
 { Пакет без стиснення: вміст довільний, огляд його не розбирає. }
-procedure MakePkg(const Dir, Name, Body: string; out Id, InfoName: string);
+procedure MakePkg(const Dir, Name, Body: string; var Id, InfoName: string);
 var
   Hex, Info: string;
 begin
@@ -82,12 +79,15 @@ begin
   WriteText(Dir + PathDelim + 'nar' + PathDelim + Id + '.nar', Body);
   Info := NarInfoRender('/bazar/' + Id, 'nar/' + Id + '.nar', 'none', Hex, Hex, Length(Body), Length(Body), []);
   if Info = '' then
-    raise Exception.Create('NarInfoRender відмовив');
+  begin
+    InfoName := '';
+    Exit;
+  end;
   InfoName := Copy(NarInfoHashNixBase32(Hex), 1, 32) + '.narinfo';
   WriteText(Dir + PathDelim + InfoName, Info);
 end;
 
-function MakeCache(const Dir: string; Generation: Int64; out IdA, IdB: string): Boolean;
+function MakeCache(const Dir: string; Generation: Int64; var IdA, IdB: string): Boolean;
 var
   InfoA, InfoB, Index, Text, Err: string;
   Sel: array of string;
@@ -95,14 +95,19 @@ var
 begin
   MakePkg(Dir, 'alpha', StringOfChar('a', 3000), IdA, InfoA);
   MakePkg(Dir, 'beta', StringOfChar('b', 5000000), IdB, InfoB);
+  if (InfoA = '') or (InfoB = '') then
+  begin
+    MakeCache := False;
+    Exit;
+  end;
   Index := IdA + ' ' + InfoA + #10 + IdB + ' ' + InfoB + #10;
   WriteText(Dir + PathDelim + 'index.txt', Index);
   SetLength(Sel, 2);
   Sel[0] := IdA;
   Sel[1] := IdB;
-  Result := BazarManifestFromIndex(Index, Generation, 'none', Sel, M, Err) and
+  MakeCache := BazarManifestFromIndex(Index, Generation, 'none', Sel, M, Err) and
     BazarManifestRender(M, Text, Err);
-  if Result then
+  if MakeCache then
     WriteText(Dir + PathDelim + 'system.manifest', Text);
 end;
 
@@ -186,13 +191,10 @@ begin
   Work := GetTempDir(False) + 'vy_pkgs_host_' + IntToStr(GetProcessID);
   RemoveTree(Work);
   ForceDirectories(Work);
-  try
-    TestGood;
-    TestBroken;
-  finally
-    InstallerAppSetPackageSource(nil);
-    RemoveTree(Work);
-  end;
+  TestGood;
+  TestBroken;
+  InstallerAppSetPackageSource(nil);
+  RemoveTree(Work);
   WriteLn(Checks, ' checks, ', Failures, ' failures');
   if Failures <> 0 then
     Halt(1);
