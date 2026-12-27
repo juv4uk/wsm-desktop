@@ -128,6 +128,9 @@ jobs:
       - name: Verify deterministic system manifest against bazar-cache
         run: make -C tools/pascal bazar-system-manifest-selftest BAZAR_CACHE_INDEX=../../bazar/index.txt
 
+      - name: System declaration parser self-test (system.wsm)
+        run: make -C tools/pascal bazar-system-decl-selftest
+
       - name: System generations self-test (save, switch, rollback)
         run: make -C tools/pascal bazar-system-generation-selftest
 

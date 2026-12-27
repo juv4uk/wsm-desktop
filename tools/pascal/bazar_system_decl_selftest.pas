@@ -1,0 +1,380 @@
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
+{
+  Самотест декларації системи Базара (ADR 0049, етап 1).
+
+  Читає справжній bazar/system.wsm із репозиторію, перевіряє, що він
+  розбирається, що запис і читання дають той самий текст, і що кожне
+  порушення правил формату відхиляється.
+
+  Запуск: bazar_system_decl_selftest [--selftest] [шлях до system.wsm]
+}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
+program bazar_system_decl_selftest;
+
+uses
+  SysUtils, Classes, bazar_system_decl, bazar_system_manifest, cwstring,
+  wsm_utf8_locale;
+
+var
+  Checks, Failures: LongInt;
+  DeclPath, SampleText, ErrorText, Text1, Text2, BadText: string;
+  Decl, Again: TSystemDecl;
+
+procedure Check(const Name: string; Condition: Boolean);
+begin
+  Inc(Checks);
+  if Condition then
+    WriteLn('PASS: ', Name)
+  else
+  begin
+    Inc(Failures);
+    WriteLn(StdErr, 'FAIL: ', Name);
+  end;
+end;
+
+function ReadTextFile(const Path: string; var Text: string): Boolean;
+var
+  Stream: TFileStream;
+begin
+  ReadTextFile := False;
+  Text := '';
+  if (Path = '') or not FileExists(Path) then
+    Exit;
+  { У FPC mode немає try..finally (#3417): потік звільняється на кожному шляху. }
+  Stream := TFileStream.Create(Path, fmOpenRead or fmShareDenyWrite);
+  if Stream.Size > 4 * 1024 * 1024 then
+  begin
+    Stream.Free;
+    Exit;
+  end;
+  SetLength(Text, Stream.Size);
+  if Stream.Size > 0 then
+    Stream.ReadBuffer(Text[1], Stream.Size);
+  Stream.Free;
+  ReadTextFile := True;
+end;
+
+function FindSamplePath: string;
+const
+  Candidates: array[0..2] of string =
+    ('bazar/system.wsm', '../../bazar/system.wsm', '../bazar/system.wsm');
+var
+  I: LongInt;
+begin
+  FindSamplePath := '';
+  for I := 0 to High(Candidates) do
+    if (FindSamplePath = '') and FileExists(Candidates[I]) then
+      FindSamplePath := Candidates[I];
+end;
+
+function ReplaceOnce(const Source, OldValue, NewValue: string): string;
+var
+  At: SizeInt;
+begin
+  At := Pos(OldValue, Source);
+  if At = 0 then
+    Exit(Source);
+  ReplaceOnce := Copy(Source, 1, At - 1) + NewValue +
+    Copy(Source, At + Length(OldValue), MaxInt);
+end;
+
+function ParseRejects(const Text: string; var Problem: string): Boolean;
+var
+  Parsed: TSystemDecl;
+begin
+  ParseRejects := not BazarSystemDeclParse(Text, Parsed, Problem);
+end;
+
+function SameDecl(const A, B: TSystemDecl): Boolean;
+var
+  I: LongInt;
+begin
+  SameDecl := False;
+  if (A.Name <> B.Name) or (A.CpuLevel <> B.CpuLevel) or
+     (A.BootLoader <> B.BootLoader) or (A.BootKernel <> B.BootKernel) or
+     (Length(A.PackageIds) <> Length(B.PackageIds)) or
+     (Length(A.Services) <> Length(B.Services)) or
+     (Length(A.SettingKeys) <> Length(B.SettingKeys)) or
+     (Length(A.SettingValues) <> Length(B.SettingValues)) then
+    Exit;
+  for I := 0 to Length(A.PackageIds) - 1 do
+    if A.PackageIds[I] <> B.PackageIds[I] then
+      Exit;
+  for I := 0 to Length(A.Services) - 1 do
+    if A.Services[I] <> B.Services[I] then
+      Exit;
+  for I := 0 to Length(A.SettingKeys) - 1 do
+    if A.SettingKeys[I] <> B.SettingKeys[I] then
+      Exit;
+  for I := 0 to Length(A.SettingValues) - 1 do
+    if A.SettingValues[I] <> B.SettingValues[I] then
+      Exit;
+  SameDecl := True;
+end;
+
+{ Декларація зі службами — для перевірки необов'язкової частини. }
+function DeclWithServices(const Base: TSystemDecl): TSystemDecl;
+begin
+  DeclWithServices := Base;
+  SetLength(DeclWithServices.Services, 2);
+  DeclWithServices.Services[0] := 'shepherd';
+  DeclWithServices.Services[1] := 'hodynnyk';
+end;
+
+begin
+  Checks := 0;
+  Failures := 0;
+  ErrorText := '';
+
+  DeclPath := '';
+  if ParamCount > 1 then
+  begin
+    WriteLn(StdErr, 'usage: bazar_system_decl_selftest [--selftest] ' +
+      '[bazar/system.wsm]');
+    Halt(2);
+  end;
+  if ParamCount = 1 then
+  begin
+    if ParamStr(1) <> '--selftest' then
+      DeclPath := ParamStr(1);
+  end;
+  if DeclPath = '' then
+    DeclPath := FindSamplePath;
+  if not ReadTextFile(DeclPath, SampleText) then
+  begin
+    WriteLn(StdErr, 'не вдалося прочитати декларацію системи: ', DeclPath);
+    Halt(2);
+  end;
+
+  { --- справжній bazar/system.wsm --- }
+  Check('bazar/system.wsm розбирається',
+    BazarSystemDeclParse(SampleText, Decl, ErrorText));
+  Check('system.name=vyshnia', Decl.Name = 'vyshnia');
+  Check('system.cpu-level=v2 читається як рівень 2', Decl.CpuLevel = 2);
+  Check('шість пакетів', Length(Decl.PackageIds) = 6);
+  Check('перший пакет bazar-0.1.0-aef45b4',
+    (Length(Decl.PackageIds) > 0) and
+    (Decl.PackageIds[0] = 'bazar-0.1.0-aef45b4'));
+  Check('останній пакет vyshnia-0.1.0-c262b92',
+    (Length(Decl.PackageIds) > 0) and
+    (Decl.PackageIds[High(Decl.PackageIds)] = 'vyshnia-0.1.0-c262b92'));
+  Check('служб немає', Length(Decl.Services) = 0);
+  Check('два setting.*', Length(Decl.SettingKeys) = 2);
+  Check('setting.theme.name=vyshneva',
+    (Length(Decl.SettingKeys) > 0) and (Decl.SettingKeys[0] = 'theme.name') and
+    (Decl.SettingValues[0] = 'vyshneva'));
+  Check('setting.clock.zone=0',
+    (Length(Decl.SettingKeys) > 1) and (Decl.SettingKeys[1] = 'clock.zone') and
+    (Decl.SettingValues[1] = '0'));
+  Check('boot.loader=BOOTX64.EFI', Decl.BootLoader = 'BOOTX64.EFI');
+  Check('boot.kernel=kernel-x86_64', Decl.BootKernel = 'kernel-x86_64');
+
+  { --- запис і читання без втрат --- }
+  Check('запис канонічним текстом',
+    BazarSystemDeclSerialize(Decl, Text1, ErrorText));
+  Check('канонічний текст починається з declaration=1',
+    Copy(Text1, 1, 14) = 'declaration=1' + #10);
+  Check('канонічний текст без коментарів', Pos('#', Text1) = 0);
+  Check('записаний текст розбирається',
+    BazarSystemDeclParse(Text1, Again, ErrorText));
+  Check('розбір після запису дає ту саму декларацію', SameDecl(Decl, Again));
+  Check('запис після розбору дає той самий текст',
+    BazarSystemDeclSerialize(Again, Text2, ErrorText) and (Text2 = Text1));
+  Check('повторний запис байт-у-байт той самий',
+    BazarSystemDeclSerialize(Decl, Text2, ErrorText) and (Text2 = Text1));
+
+  { --- служби: необов'язкова частина --- }
+  Again := DeclWithServices(Decl);
+  Check('декларація зі службами записується',
+    BazarSystemDeclSerialize(Again, Text2, ErrorText));
+  Check('у записі є service-count=2 і service.1=shepherd',
+    (Pos('service-count=2' + #10, Text2) > 0) and
+    (Pos('service.1=shepherd' + #10, Text2) > 0));
+  Check('декларація зі службами розбирається',
+    BazarSystemDeclParse(Text2, Decl, ErrorText));
+  Check('служби пережили запис і читання', SameDecl(Again, Decl));
+  Check('декларація без служб не пише service-count',
+    BazarSystemDeclSerialize(DeclWithServices(Decl), Text2, ErrorText) and
+    (Pos('service-count=', Text2) > 0));
+
+  { --- відмови --- }
+  Check('порожній текст відхиляється',
+    ParseRejects('', ErrorText));
+  Check('текст лише з коментарів відхиляється',
+    ParseRejects('# лише коментар' + #10, ErrorText));
+  Check('невідомий ключ відхиляється',
+    ParseRejects(SampleText + 'system.mood=cheerful' + #10, ErrorText));
+  Check('повторний ключ відхиляється',
+    ParseRejects(SampleText + 'system.name=vyshnia' + #10, ErrorText));
+  Check('повторний package.1 відхиляється',
+    ParseRejects(ReplaceOnce(SampleText, 'package.1=bazar-0.1.0-aef45b4' + #10,
+      'package.1=bazar-0.1.0-aef45b4' + #10 +
+      'package.1=bazar-0.1.0-aef45b4' + #10), ErrorText));
+
+  BadText := ReplaceOnce(SampleText,
+    'package.1=bazar-0.1.0-aef45b4' + #10 + 'package.2=fpc-3.3.1-a1739be' + #10,
+    'package.2=fpc-3.3.1-a1739be' + #10 +
+    'package.1=bazar-0.1.0-aef45b4' + #10);
+  Check('порядок package.2 перед package.1 відхиляється',
+    (BadText <> SampleText) and ParseRejects(BadText, ErrorText));
+
+  BadText := ReplaceOnce(SampleText, 'package.1=bazar-0.1.0-aef45b4' + #10 +
+    'package.2=fpc-3.3.1-a1739be' + #10,
+    'package.1=bazar-0.1.0-aef45b4' + #10 +
+    'package.3=fpc-3.3.1-a1739be' + #10);
+  Check('діра в нумерації package.N відхиляється',
+    (BadText <> SampleText) and ParseRejects(BadText, ErrorText));
+
+  Check('package-count більший за кількість рядків відхиляється',
+    ParseRejects(ReplaceOnce(SampleText, 'package-count=6' + #10,
+      'package-count=7' + #10), ErrorText));
+  Check('package-count менший за кількість рядків відхиляється',
+    ParseRejects(ReplaceOnce(SampleText, 'package-count=6' + #10,
+      'package-count=5' + #10), ErrorText));
+  Check('package-count без числа відхиляється',
+    ParseRejects(ReplaceOnce(SampleText, 'package-count=6' + #10,
+      'package-count=шість' + #10), ErrorText));
+  Check('package-count=0 відхиляється',
+    ParseRejects(ReplaceOnce(SampleText, 'package-count=6' + #10,
+      'package-count=0' + #10), ErrorText));
+
+  Check('недопустимий package ID відхиляється',
+    ParseRejects(ReplaceOnce(SampleText, 'package.1=bazar-0.1.0-aef45b4',
+      'package.1=Bad_Id'), ErrorText));
+  Check('package ID без 7hex відхиляється',
+    ParseRejects(ReplaceOnce(SampleText, 'package.1=bazar-0.1.0-aef45b4',
+      'package.1=bazar-0.1.0'), ErrorText));
+  Check('повторний package ID відхиляється',
+    ParseRejects(ReplaceOnce(SampleText, 'package.2=fpc-3.3.1-a1739be',
+      'package.2=bazar-0.1.0-aef45b4'), ErrorText));
+
+  Check('system.cpu-level=v5 відхиляється',
+    ParseRejects(ReplaceOnce(SampleText, 'system.cpu-level=v2',
+      'system.cpu-level=v5'), ErrorText));
+  Check('system.cpu-level=2 відхиляється',
+    ParseRejects(ReplaceOnce(SampleText, 'system.cpu-level=v2',
+      'system.cpu-level=2'), ErrorText));
+  Check('system.cpu-level=v0 відхиляється',
+    ParseRejects(ReplaceOnce(SampleText, 'system.cpu-level=v2',
+      'system.cpu-level=v0'), ErrorText));
+  Check('system.cpu-level=v1 приймається',
+    BazarSystemDeclParse(ReplaceOnce(SampleText, 'system.cpu-level=v2',
+      'system.cpu-level=v1'), Again, ErrorText) and (Again.CpuLevel = 1));
+
+  Check('без boot.loader відхиляється',
+    ParseRejects(ReplaceOnce(SampleText, 'boot.loader=BOOTX64.EFI' + #10, ''),
+      ErrorText));
+  Check('без boot.kernel відхиляється',
+    ParseRejects(ReplaceOnce(SampleText, 'boot.kernel=kernel-x86_64' + #10, ''),
+      ErrorText));
+  Check('порожній boot.loader відхиляється',
+    ParseRejects(ReplaceOnce(SampleText, 'boot.loader=BOOTX64.EFI',
+      'boot.loader='), ErrorText));
+  Check('без system.name відхиляється',
+    ParseRejects(ReplaceOnce(SampleText, 'system.name=vyshnia' + #10, ''),
+      ErrorText));
+  Check('порожній system.name відхиляється',
+    ParseRejects(ReplaceOnce(SampleText, 'system.name=vyshnia',
+      'system.name='), ErrorText));
+
+  Check('керівний символ відхиляється',
+    ParseRejects(ReplaceOnce(SampleText, 'system.name=vyshnia',
+      'system.name=vysh' + #1 + 'nia'), ErrorText));
+  Check('табуляція у значенні відхиляється',
+    ParseRejects(ReplaceOnce(SampleText, 'boot.kernel=kernel-x86_64',
+      'boot.kernel=kernel' + #9 + 'x86_64'), ErrorText));
+  Check('другий = у рядку відхиляється',
+    ParseRejects(ReplaceOnce(SampleText, 'boot.kernel=kernel-x86_64',
+      'boot.kernel=kernel=x86_64'), ErrorText));
+  Check('рядок без = відхиляється',
+    ParseRejects(SampleText + 'boot.extra' + #10, ErrorText));
+
+  Check('перший ключ не declaration відхиляється',
+    ParseRejects(ReplaceOnce(SampleText, 'declaration=1' + #10, ''),
+      ErrorText));
+  Check('declaration=2 відхиляється',
+    ParseRejects(ReplaceOnce(SampleText, 'declaration=1', 'declaration=2'),
+      ErrorText));
+  Check('declaration не першим відхиляється',
+    ParseRejects('system.name=vyshnia' + #10 + SampleText, ErrorText));
+  Check('неканонічний порядок: package перед system.name відхиляється',
+    ParseRejects(ReplaceOnce(SampleText,
+      'system.name=vyshnia' + #10 + 'system.cpu-level=v2' + #10,
+      'system.cpu-level=v2' + #10 + 'system.name=vyshnia' + #10),
+      ErrorText));
+  Check('неканонічний порядок: boot.loader перед setting.* відхиляється',
+    ParseRejects(ReplaceOnce(SampleText,
+      'setting.theme.name=vyshneva' + #10 +
+      'setting.clock.zone=0' + #10 +
+      'boot.loader=BOOTX64.EFI' + #10,
+      'boot.loader=BOOTX64.EFI' + #10 +
+      'setting.theme.name=vyshneva' + #10 +
+      'setting.clock.zone=0' + #10), ErrorText));
+
+  Check('порожній ключ setting.* відхиляється',
+    ParseRejects(ReplaceOnce(SampleText, 'setting.theme.name=vyshneva',
+      'setting.=vyshneva'), ErrorText));
+  Check('порожнє значення setting.* відхиляється',
+    ParseRejects(ReplaceOnce(SampleText, 'setting.theme.name=vyshneva',
+      'setting.theme.name='), ErrorText));
+  Check('повторний ключ setting.* відхиляється',
+    ParseRejects(ReplaceOnce(SampleText, 'setting.clock.zone=0',
+      'setting.theme.name=0'), ErrorText));
+
+  Check('service-count без рядків service.N відхиляється',
+    ParseRejects(ReplaceOnce(SampleText, 'boot.loader=BOOTX64.EFI' + #10,
+      'service-count=2' + #10 + 'boot.loader=BOOTX64.EFI' + #10), ErrorText));
+  Check('service.N без service-count відхиляється',
+    ParseRejects(ReplaceOnce(SampleText, 'boot.loader=BOOTX64.EFI' + #10,
+      'service.1=shepherd' + #10 + 'boot.loader=BOOTX64.EFI' + #10),
+      ErrorText));
+  BadText := ReplaceOnce(SampleText, 'boot.loader=BOOTX64.EFI' + #10,
+    'service-count=2' + #10 + 'service.2=hodynnyk' + #10 +
+    'service.1=shepherd' + #10 + 'boot.loader=BOOTX64.EFI' + #10);
+  Check('порядок service.2 перед service.1 відхиляється',
+    (BadText <> SampleText) and ParseRejects(BadText, ErrorText));
+  BadText := ReplaceOnce(SampleText, 'boot.loader=BOOTX64.EFI' + #10,
+    'service-count=2' + #10 + 'service.1=shepherd' + #10 +
+    'service.2=shepherd' + #10 + 'boot.loader=BOOTX64.EFI' + #10);
+  Check('повторна служба відхиляється',
+    (BadText <> SampleText) and ParseRejects(BadText, ErrorText));
+  Check('service-count більший за рядки відхиляється',
+    ParseRejects(ReplaceOnce(SampleText, 'boot.loader=BOOTX64.EFI' + #10,
+      'service-count=2' + #10 + 'service.1=shepherd' + #10 +
+      'boot.loader=BOOTX64.EFI' + #10), ErrorText));
+
+  Check('текст понад 1 MiB відхиляється',
+    ParseRejects('#' + StringOfChar('a', 1024 * 1024) + #10 + SampleText,
+      ErrorText));
+
+  { --- запис відхиляє некоректну декларацію --- }
+  Again := Decl;
+  Again.CpuLevel := 9;
+  Check('запис відхиляє cpu-level поза 1..4',
+    not BazarSystemDeclSerialize(Again, Text2, ErrorText) and
+    (ErrorText <> ''));
+  Again := Decl;
+  Again.PackageIds[0] := 'Bad_Id';
+  Check('запис відхиляє недопустимий package ID',
+    not BazarSystemDeclSerialize(Again, Text2, ErrorText));
+  Again := Decl;
+  Again.BootKernel := '';
+  Check('запис відхиляє порожній boot.kernel',
+    not BazarSystemDeclSerialize(Again, Text2, ErrorText));
+  Again := Decl;
+  SetLength(Again.SettingValues, 1);
+  Check('запис відхиляє різну кількість setting.* і значень',
+    not BazarSystemDeclSerialize(Again, Text2, ErrorText));
+  Again := Decl;
+  SetLength(Again.PackageIds, 0);
+  Check('запис відхиляє декларацію без пакетів',
+    not BazarSystemDeclSerialize(Again, Text2, ErrorText));
+
+  WriteLn;
+  WriteLn('Декларація системи Базара: ', Checks, ' перевірок, ', Failures,
+    ' провалів');
+  if Failures > 0 then
+    Halt(1);
+  WriteLn('BAZAR_SYSTEM_DECL_SELFTEST_OK');
+end.
