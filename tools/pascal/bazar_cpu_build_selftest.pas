@@ -184,6 +184,15 @@ begin
   Check(KeyOfWithDefines('kernel-0.1', HASH, '3.2.2+dfsg-32',
     'x86_64', 'linux', P, 'ENDIAN_LITTLE') = '',
     'ENDIAN_LITTLE не можна підробити через -d');
+  Check(KeyOfWithDefines('kernel-0.1', HASH, '3.2.2+dfsg-32',
+    'x86_64', 'linux', P, 'WSM_CPU_V4') = '',
+    'WSM_CPU_V4 не можна підробити через -d');
+  Check(KeyOfWithDefines('kernel-0.1', HASH, '3.2.2+dfsg-32',
+    'x86_64', 'linux', P, 'WSM_TARGET_UEFI') = '',
+    'WSM_TARGET_UEFI не можна підробити через -d');
+  Check(KeyOfWithDefines('kernel-0.1', HASH, '3.2.2+dfsg-32',
+    'x86_64', 'linux', P, 'WSM_ABI_SYSV') = '',
+    'WSM_ABI_SYSV не можна підробити через -d');
   Check(BuildDefinesValid('WSM_KERNEL,WSM_BOOT') and
     (BuildDefinesCount('WSM_KERNEL,WSM_BOOT') = 2) and
     (BuildDefineAt('WSM_KERNEL,WSM_BOOT', 1) = 'WSM_BOOT'),
