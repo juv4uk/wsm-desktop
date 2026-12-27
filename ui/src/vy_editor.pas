@@ -26,30 +26,21 @@ uses
 
 const
   AppEditor = 3;
-  EditorGutter = 5;
-  EditorCmdNew = CmdAppBase + 1;
   EditorCmdOpen = CmdAppBase + 2;
-  EditorCmdSave = CmdAppBase + 3;
   EditorCmdUndo = CmdAppBase + 4;
   EditorCmdRedo = CmdAppBase + 5;
-  EditorCmdCut = CmdAppBase + 6;
   EditorCmdCopy = CmdAppBase + 7;
   EditorCmdPaste = CmdAppBase + 8;
   EditorCmdSelectAll = CmdAppBase + 9;
-  EditorCmdFindNext = CmdAppBase + 10;
   EditorCmdBuild = CmdAppBase + 11;
   EditorCmdCancelBuild = CmdAppBase + 12;
   EditorCmdRun = CmdAppBase + 13;
   EditorCmdBuildK = CmdAppBase + 20;     { "Кісточка -> Зібрати" }
-  EditorCmdDiagram = CmdAppBase + 22;    { "Вигляд -> Діаграма Вірта" }
   EditorCmdRunK = CmdAppBase + 21;       { "Кісточка -> Зібрати й запустити" }
-  EditorCmdSyntax = CmdAppBase + 23;     { "Кісточка -> Перевірити синтаксис" }
   { Більший файл під час набору не перевіряємо: розбір іде після кожної зміни. }
-  EditorLiveCheckMax = 256 * 1024;
   { Межі панелі виводу оголошені в vy_editor_output; тут - те саме ім'я,
     щоб публічний інтерфейс редактора не змінився. }
   EditorDiagMax = vy_editor_output.EditorDiagMax;
-  EditorDiagPaneRows = 8;
   EditorDiagVisible = vy_editor_output.EditorDiagVisible;
 
 type
@@ -156,6 +147,16 @@ var
 const
   PageUpAt = 15;   { відступ кнопок від правого краю, у клітинках }
   PageDnAt = 8;
+  { Перенесено з interface (#3390, менша видима поверхня): вживаються лише тут. }
+  EditorGutter = 5;
+  EditorCmdNew = CmdAppBase + 1;
+  EditorCmdSave = CmdAppBase + 3;
+  EditorCmdCut = CmdAppBase + 6;
+  EditorCmdFindNext = CmdAppBase + 10;
+  EditorCmdDiagram = CmdAppBase + 22;
+  EditorCmdSyntax = CmdAppBase + 23;
+  EditorLiveCheckMax = 256 * 1024;
+  EditorDiagPaneRows = 8;
 
 
 function PathBase(const S: string): string;
