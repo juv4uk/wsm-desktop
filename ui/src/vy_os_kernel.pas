@@ -92,10 +92,10 @@ end;
 function ImplIntToStr64(Value: Int64): string;
 var
   Buf: array[0..23] of Char;
+  ResultText: string[23];
   N, I: LongInt;
   Neg: Boolean;
   U: QWord;
-  P: PChar;
 begin
   if Value < 0 then
   begin
@@ -120,13 +120,13 @@ begin
     Inc(N);
   end;
 
-  { Байти рядка пишемо через PChar: запис в елемент AnsiString Кісточка
-    відмовляє (блок у пулі спільний), а PChar(ImplIntToStr64) після SetLength
-    вказує на власний, щойно виділений блок. }
-  SetLength(ImplIntToStr64, N);
-  P := PChar(ImplIntToStr64);
+  { Довжина відома наперед і не перевищує 20 байтів. Будуємо
+    короткий рядок у локальному записі; на межі API FPC перетворює його
+    в AnsiString. Жодного динамічного виділення тут не потрібно. }
+  ResultText[0] := Chr(N);
   for I := 0 to N - 1 do
-    P[I] := Buf[N - 1 - I];
+    ResultText[I + 1] := Buf[N - 1 - I];
+  ImplIntToStr64 := ResultText;
 end;
 
 function ImplIntToStr(Value: LongInt): string;
@@ -413,10 +413,15 @@ end;
 function ImplIntToHex(Value: LongInt; Digits: LongInt): string;
 var
   Buf: array[0..15] of Char;
-  N: LongInt;
+  ResultText: string[16];
+  N, I: LongInt;
   U: LongWord;
-  P: PChar;
 begin
+  { Межа буфера відома: 16 символів. }
+  if Digits < 1 then
+    Digits := 1;
+  if Digits > 16 then
+    Digits := 16;
   U := LongWord(Value);
   N := 0;
   repeat
@@ -424,10 +429,10 @@ begin
     U := U shr 4;
     Inc(N);
   until (U = 0) and (N >= Digits);
-  SetLength(ImplIntToHex, N);
-  P := PChar(ImplIntToHex);
-  for N := 0 to Length(ImplIntToHex) - 1 do
-    P[N] := Buf[Length(ImplIntToHex) - 1 - N];
+  ResultText[0] := Chr(N);
+  for I := 0 to N - 1 do
+    ResultText[I + 1] := Buf[N - 1 - I];
+  ImplIntToHex := ResultText;
 end;
 
 function ImplGetEnv(const Name: string): string;
