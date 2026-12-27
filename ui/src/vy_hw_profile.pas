@@ -165,6 +165,7 @@ begin
     P := ObjStr(Root, 'schema');
     if P <> 'wsm-profile-evidence/2' then
       begin
+        P := ObjStr(Root, 'schema');
         Data.Free;
         Exit('непідтримувана схема доказів "' + P + '" (потрібна wsm-profile-evidence/2)');
       end;

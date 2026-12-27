@@ -85,4 +85,3 @@ tools/pascal/vyshnia_mcp.lpr
 tools/pascal/wsm_gen_icons.pas
 tools/pascal/wsm_komora_build.pas
 tools/pascal/wsm_komora_write.pas
-ui/src/vyshnia_m0.lpr

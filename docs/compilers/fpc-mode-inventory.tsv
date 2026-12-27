@@ -705,7 +705,7 @@ ui/src/vy_wm_star.pas	pas	unit	fpc	ui/src
 ui/src/vy_wm_syswin.pas	pas	unit	fpc	ui/src
 ui/src/vy_wm_types.pas	pas	unit	fpc	ui/src
 ui/src/vy_x11.pas	pas	unit	fpc	ui/src
-ui/src/vyshnia_m0.lpr	lpr	program	objfpc	ui/src
+ui/src/vyshnia_m0.lpr	lpr	program	fpc	ui/src
 ui/src/wsm_install_steps.pas	pas	unit	fpc	ui/src
 ui/tests/fb_render_selftest.lpr	lpr	program	fpc	ui/tests
 ui/tests/fontgen_selftest.lpr	lpr	program	fpc	ui/tests

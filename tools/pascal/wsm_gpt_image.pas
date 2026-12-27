@@ -18,7 +18,7 @@
   Відтворюваність: усі GUID виводяться з SHA-256 від (Seed, роль), тому ті самі
   входи дають побайтово той самий образ.
 }
-{$mode fpc}{$modeswitch result}{$modeswitch out}{$modeswitch exceptions}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 unit wsm_gpt_image;
 
@@ -70,22 +70,22 @@ function GptDerivedGuid(const Seed, Role: string): string;
 
 { ESP на першому МіБ і розділ /bazar від кінця ESP до останнього корисного LBA. }
 function GptDefaultLayout(SizeBytes: Int64; EspMib: LongInt; const Seed: string;
-  out Entries: TGptEntries; out Err: string): Boolean;
+  var Entries: TGptEntries; var Err: string): Boolean;
 
 { Перевіряє записи без запису на диск. }
 function GptValidateEntries(TotalSectors: QWord; const Entries: TGptEntries;
-  out Err: string): Boolean;
+  var Err: string): Boolean;
 
 { Сирий складальник таблиць без перевірки записів (для самотесту й writer-а).
   Head = перші 34 сектори, Tail = останні 33. }
 procedure GptBuildTables(TotalSectors: QWord; const DiskGuid: string;
-  const Entries: TGptEntries; out Head, Tail: TBytes);
+  const Entries: TGptEntries; var Head, Tail: TBytes);
 
 function GptWriteImage(const Path: string; SizeBytes: Int64; const Seed: string;
-  const Entries: TGptEntries; out Err: string): Boolean;
+  const Entries: TGptEntries; var Err: string): Boolean;
 
-function GptVerifyImage(const Path: string; out Summary: TGptSummary;
-  out Err: string): Boolean;
+function GptVerifyImage(const Path: string; var Summary: TGptSummary;
+  var Err: string): Boolean;
 
 implementation
 
@@ -120,10 +120,10 @@ function GptCrc32(const Data: TBytes; Offset, Count: SizeInt): LongWord;
 var
   I: SizeInt;
 begin
-  Result := LongWord($FFFFFFFF);
+  GptCrc32 := LongWord($FFFFFFFF);
   for I := Offset to Offset + Count - 1 do
-    Result := CrcTable[(Result xor Data[I]) and $FF] xor (Result shr 8);
-  Result := Result xor LongWord($FFFFFFFF);
+    GptCrc32 := CrcTable[(GptCrc32 xor Data[I]) and $FF] xor (GptCrc32 shr 8);
+  GptCrc32 := GptCrc32 xor LongWord($FFFFFFFF);
 end;
 
 procedure PutLE16(var B: TBytes; Pos: SizeInt; V: Word);
@@ -152,39 +152,39 @@ function GetLE32(const B: TBytes; Pos: SizeInt): LongWord;
 var
   I: LongInt;
 begin
-  Result := 0;
+  GetLE32 := 0;
   for I := 3 downto 0 do
-    Result := (Result shl 8) or B[Pos + I];
+    GetLE32 := (GetLE32 shl 8) or B[Pos + I];
 end;
 
 function GetLE64(const B: TBytes; Pos: SizeInt): QWord;
 var
   I: LongInt;
 begin
-  Result := 0;
+  GetLE64 := 0;
   for I := 7 downto 0 do
-    Result := (Result shl 8) or B[Pos + I];
+    GetLE64 := (GetLE64 shl 8) or B[Pos + I];
 end;
 
 function HexVal(C: Char): LongInt;
 begin
   case C of
-    '0'..'9': Result := Ord(C) - Ord('0');
-    'A'..'F': Result := Ord(C) - Ord('A') + 10;
-    'a'..'f': Result := Ord(C) - Ord('a') + 10;
+    '0'..'9': HexVal := Ord(C) - Ord('0');
+    'A'..'F': HexVal := Ord(C) - Ord('A') + 10;
+    'a'..'f': HexVal := Ord(C) - Ord('a') + 10;
   else
-    Result := -1;
+    HexVal := -1;
   end;
 end;
 
 { Текстовий GUID -> 16 байтів на диску (три перші групи little-endian). }
-function GuidToBytes(const S: string; out G: TBytes): Boolean;
+function GuidToBytes(const S: string; var G: TBytes): Boolean;
 var
   Flat: string;
   I, Hi, Lo: LongInt;
   Plain: array[0..15] of Byte;
 begin
-  Result := False;
+  GuidToBytes := False;
   SetLength(G, 16);
   if (Length(S) <> 36) or (S[9] <> '-') or (S[14] <> '-') or (S[19] <> '-') or
      (S[24] <> '-') then
@@ -204,7 +204,7 @@ begin
   G[6] := Plain[7]; G[7] := Plain[6];
   for I := 8 to 15 do
     G[I] := Plain[I];
-  Result := True;
+  GuidToBytes := True;
 end;
 
 function BytesToGuid(const B: TBytes; Pos: SizeInt): string;
@@ -215,19 +215,19 @@ var
   I: LongInt;
   V: Byte;
 begin
-  Result := '';
+  BytesToGuid := '';
   for I := 0 to 15 do
   begin
     V := B[Pos + Order[I]];
-    Result := Result + Hex[(V shr 4) + 1] + Hex[(V and $F) + 1];
+    BytesToGuid := BytesToGuid + Hex[(V shr 4) + 1] + Hex[(V and $F) + 1];
     if I in [3, 5, 7, 9] then
-      Result := Result + '-';
+      BytesToGuid := BytesToGuid + '-';
   end;
 end;
 
 function IsZeroGuid(const S: string): Boolean;
 begin
-  Result := S = '00000000-0000-0000-0000-000000000000';
+  IsZeroGuid := S = '00000000-0000-0000-0000-000000000000';
 end;
 
 function GptDerivedGuid(const Seed, Role: string): string;
@@ -238,7 +238,7 @@ begin
   H := UpperCase(Sha256String('wsm-gpt-guid-v1|' + Seed + '|' + Role));
   { версія 4 у 13-й цифрі, варіант 10xx у 17-й }
   Variant := (HexVal(H[17]) and 3) or 8;
-  Result := Copy(H, 1, 8) + '-' + Copy(H, 9, 4) + '-4' + Copy(H, 14, 3) + '-' +
+  GptDerivedGuid := Copy(H, 1, 8) + '-' + Copy(H, 9, 4) + '-4' + Copy(H, 14, 3) + '-' +
     Copy('0123456789ABCDEF', Variant + 1, 1) + Copy(H, 18, 3) + '-' +
     Copy(H, 21, 12);
 end;
@@ -247,14 +247,14 @@ function GptPathRefusal(const Path: string): string;
 var
   L: string;
 begin
-  Result := '';
+  GptPathRefusal := '';
   if Path = '' then
-    Exit('порожній шлях');
+    begin GptPathRefusal := 'порожній шлях'; Exit; end;
   L := LowerCase(StringReplace(Path, '\', '/', [rfReplaceAll]));
   if (Copy(L, 1, 5) = '/dev/') or (L = '/dev') or (Copy(L, 1, 6) = '/proc/') or
      (Copy(L, 1, 5) = '/sys/') or (Copy(L, 1, 4) = '//./') or
      (Copy(L, 1, 4) = '//?/') then
-    Exit('шлях веде до пристрою або службової ФС: пишемо лише у звичайні файли-образи');
+    begin GptPathRefusal := 'шлях веде до пристрою або службової ФС: пишемо лише у звичайні файли-образи'; Exit; end;
 end;
 
 { Існує будь-що під цим іменем (звичайний файл, тека, зв'язок, битий зв'язок). }
@@ -263,11 +263,11 @@ function PathOccupied(const Path: string): Boolean;
 var
   St: Stat;
 begin
-  Result := fpLStat(PChar(Path), St) = 0;
+  PathOccupied := fpLStat(PChar(Path), St) = 0;
 end;
 {$ELSE}
 begin
-  Result := FileExists(Path) or DirectoryExists(Path);
+  PathOccupied := FileExists(Path) or DirectoryExists(Path);
 end;
 {$ENDIF}
 
@@ -276,11 +276,11 @@ function IsRegularFile(const Path: string): Boolean;
 var
   St: Stat;
 begin
-  Result := (fpLStat(PChar(Path), St) = 0) and fpS_ISREG(St.st_mode);
+  IsRegularFile := (fpLStat(PChar(Path), St) = 0) and fpS_ISREG(St.st_mode);
 end;
 {$ELSE}
 begin
-  Result := FileExists(Path) and not DirectoryExists(Path);
+  IsRegularFile := FileExists(Path) and not DirectoryExists(Path);
 end;
 {$ENDIF}
 
@@ -288,20 +288,20 @@ function ValidName(const S: string): Boolean;
 var
   I: LongInt;
 begin
-  Result := (Length(S) >= 1) and (Length(S) <= GptMaxNameChars);
-  if not Result then
+  ValidName := (Length(S) >= 1) and (Length(S) <= GptMaxNameChars);
+  if not ValidName then
     Exit;
   for I := 1 to Length(S) do
     if (Ord(S[I]) < 32) or (Ord(S[I]) > 126) then
-      Exit(False);
+      begin ValidName := False; Exit; end;
 end;
 
 function GptDefaultLayout(SizeBytes: Int64; EspMib: LongInt; const Seed: string;
-  out Entries: TGptEntries; out Err: string): Boolean;
+  var Entries: TGptEntries; var Err: string): Boolean;
 var
   Total, EspSectors, BazarFirst: QWord;
 begin
-  Result := False;
+  GptDefaultLayout := False;
   Err := '';
   SetLength(Entries, 0);
   if (SizeBytes < GptMinImageBytes) or (SizeBytes > GptMaxImageBytes) or
@@ -334,17 +334,17 @@ begin
   Entries[1].FirstLba := BazarFirst;
   Entries[1].LastLba := Total - GptTailSectors - 1;
   Entries[1].Name := 'wsm-bazar';
-  Result := True;
+  GptDefaultLayout := True;
 end;
 
 function GptValidateEntries(TotalSectors: QWord; const Entries: TGptEntries;
-  out Err: string): Boolean;
+  var Err: string): Boolean;
 var
   I, J: LongInt;
   FirstUsable, LastUsable: QWord;
   G: TBytes;
 begin
-  Result := False;
+  GptValidateEntries := False;
   Err := '';
   if TotalSectors < GptHeadSectors + GptTailSectors + 1 then
   begin
@@ -401,7 +401,7 @@ begin
       end;
     end;
   end;
-  Result := True;
+  GptValidateEntries := True;
 end;
 
 procedure RenderHeader(var Buf: TBytes; Base: SizeInt; MyLba, AltLba, FirstUsable,
@@ -430,7 +430,7 @@ begin
 end;
 
 procedure GptBuildTables(TotalSectors: QWord; const DiskGuid: string;
-  const Entries: TGptEntries; out Head, Tail: TBytes);
+  const Entries: TGptEntries; var Head, Tail: TBytes);
 var
   Table, G, DG: TBytes;
   I, K: LongInt;
@@ -489,15 +489,15 @@ begin
 end;
 
 function GptWriteImage(const Path: string; SizeBytes: Int64; const Seed: string;
-  const Entries: TGptEntries; out Err: string): Boolean;
+  const Entries: TGptEntries; var Err: string): Boolean;
 var
   Partial, Dir: string;
   Total: QWord;
   Head, Tail: TBytes;
-  F: TFileStream;
-  Done: Boolean;
+  Handle: LongInt;
+  Written, Done: Boolean;
 begin
-  Result := False;
+  GptWriteImage := False;
   Err := GptPathRefusal(Path);
   if Err <> '' then
     Exit;
@@ -524,35 +524,36 @@ begin
   end;
 
   GptBuildTables(Total, GptDerivedGuid(Seed, 'disk'), Entries, Head, Tail);
+  { Без try/except: FileCreate/FileWrite/FileSeek/FileClose повертають код
+    замість винятку, тож помилка запису стає звичайною гілкою Err. Той самий
+    порядок дій і той самий прибиральний крок: невдалий .partial видаляється. }
   Done := False;
-  F := nil;
-  try
-    try
-      F := TFileStream.Create(Partial, fmCreate);
-      F.WriteBuffer(Head[0], Length(Head));
-      F.Seek(SizeBytes - Length(Tail), soBeginning);
-      F.WriteBuffer(Tail[0], Length(Tail));
-      F.Free;
-      F := nil;
-      if not IsRegularFile(Partial) then
-        raise Exception.Create('створений файл не є звичайним');
-      if not RenameFile(Partial, Path) then
-        raise Exception.Create('не вдалося перейменувати ' + Partial);
+  Handle := FileCreate(Partial);
+  if Handle < 0 then
+    Err := 'запис образу: не вдалося створити ' + Partial
+  else
+  begin
+    Written := (FileWrite(Handle, Head[0], Length(Head)) = Length(Head)) and
+      (FileSeek(Handle, SizeBytes - Length(Tail), fsFromBeginning) =
+        SizeBytes - Length(Tail)) and
+      (FileWrite(Handle, Tail[0], Length(Tail)) = Length(Tail));
+    FileClose(Handle);
+    if not Written then
+      Err := 'запис образу: помилка запису ' + Partial
+    else if not IsRegularFile(Partial) then
+      Err := 'запис образу: створений файл не є звичайним'
+    else if not RenameFile(Partial, Path) then
+      Err := 'запис образу: не вдалося перейменувати ' + Partial
+    else
       Done := True;
-    except
-      on E: Exception do
-        Err := 'запис образу: ' + E.Message;
-    end;
-  finally
-    F.Free;
-    if (not Done) and FileExists(Partial) then
-      DeleteFile(Partial);
   end;
-  Result := Done;
+  if (not Done) and FileExists(Partial) then
+    DeleteFile(Partial);
+  GptWriteImage := Done;
 end;
 
-function GptVerifyImage(const Path: string; out Summary: TGptSummary;
-  out Err: string): Boolean;
+function GptVerifyImage(const Path: string; var Summary: TGptSummary;
+  var Err: string): Boolean;
 var
   F: TFileStream;
   Size: Int64;
@@ -568,7 +569,7 @@ var
   function Fail(const Msg: string): Boolean;
   begin
     Err := Msg;
-    Result := False;
+    Fail := False;
   end;
 
   function CheckHeader(const B: TBytes; Base: SizeInt; ExpectMy, ExpectAlt,
@@ -577,38 +578,38 @@ var
     Copy0: TBytes;
     J: LongInt;
   begin
-    Result := False;
+    CheckHeader := False;
     if not ((B[Base] = Ord('E')) and (B[Base + 1] = Ord('F')) and (B[Base + 2] = Ord('I')) and
        (B[Base + 3] = Ord(' ')) and (B[Base + 4] = Ord('P')) and (B[Base + 5] = Ord('A')) and
        (B[Base + 6] = Ord('R')) and (B[Base + 7] = Ord('T'))) then
-      Exit(Fail(What + ': немає підпису EFI PART'));
+      begin CheckHeader := Fail(What + ': немає підпису EFI PART'); Exit; end;
     if GetLE32(B, Base + 8) <> $00010000 then
-      Exit(Fail(What + ': непідтримувана ревізія'));
+      begin CheckHeader := Fail(What + ': непідтримувана ревізія'); Exit; end;
     if GetLE32(B, Base + 12) <> 92 then
-      Exit(Fail(What + ': розмір заголовка не 92'));
+      begin CheckHeader := Fail(What + ': розмір заголовка не 92'); Exit; end;
     SetLength(Copy0, 92);
     for J := 0 to 91 do
       Copy0[J] := B[Base + J];
     Stored := GetLE32(Copy0, 16);
     PutLE32(Copy0, 16, 0);
     if GptCrc32(Copy0, 0, 92) <> Stored then
-      Exit(Fail(What + ': CRC заголовка не збігається'));
+      begin CheckHeader := Fail(What + ': CRC заголовка не збігається'); Exit; end;
     if GetLE32(B, Base + 20) <> 0 then
-      Exit(Fail(What + ': зарезервоване поле не нульове'));
+      begin CheckHeader := Fail(What + ': зарезервоване поле не нульове'); Exit; end;
     if (GetLE64(B, Base + 24) <> ExpectMy) or (GetLE64(B, Base + 32) <> ExpectAlt) then
-      Exit(Fail(What + ': MyLBA/AlternateLBA не відповідають розміру образу'));
+      begin CheckHeader := Fail(What + ': MyLBA/AlternateLBA не відповідають розміру образу'); Exit; end;
     if (GetLE64(B, Base + 40) <> GptHeadSectors) or
        (GetLE64(B, Base + 48) <> Total - GptTailSectors - 1) then
-      Exit(Fail(What + ': корисна область не відповідає розміру образу'));
+      begin CheckHeader := Fail(What + ': корисна область не відповідає розміру образу'); Exit; end;
     if GetLE64(B, Base + 72) <> ExpectEntries then
-      Exit(Fail(What + ': PartitionEntryLBA не на очікуваному місці'));
+      begin CheckHeader := Fail(What + ': PartitionEntryLBA не на очікуваному місці'); Exit; end;
     if (GetLE32(B, Base + 80) <> GptEntryCount) or (GetLE32(B, Base + 84) <> GptEntrySize) then
-      Exit(Fail(What + ': нестандартні число або розмір записів'));
-    Result := True;
+      begin CheckHeader := Fail(What + ': нестандартні число або розмір записів'); Exit; end;
+    CheckHeader := True;
   end;
 
 begin
-  Result := False;
+  GptVerifyImage := False;
   Err := GptPathRefusal(Path);
   Summary.DiskGuid := '';
   Summary.TotalSectors := 0;
@@ -621,38 +622,39 @@ begin
     Exit;
   end;
   F := TFileStream.Create(Path, fmOpenRead or fmShareDenyNone);
-  try
-    Size := F.Size;
-    if (Size < (GptHeadSectors + GptTailSectors + 1) * GptSectorSize) or
-       ((Size mod GptSectorSize) <> 0) then
-      Exit(Fail('розмір образу некратний 512 або закороткий'));
-    Total := QWord(Size) div GptSectorSize;
-    SetLength(Head, GptHeadSectors * GptSectorSize);
-    SetLength(Tail, GptTailSectors * GptSectorSize);
-    F.ReadBuffer(Head[0], Length(Head));
-    F.Seek(Size - Length(Tail), soBeginning);
-    F.ReadBuffer(Tail[0], Length(Tail));
-  finally
+  Size := F.Size;
+  if (Size < (GptHeadSectors + GptTailSectors + 1) * GptSectorSize) or
+     ((Size mod GptSectorSize) <> 0) then
+  begin
     F.Free;
+    GptVerifyImage := Fail('розмір образу некратний 512 або закороткий');
+    Exit;
   end;
+  Total := QWord(Size) div GptSectorSize;
+  SetLength(Head, GptHeadSectors * GptSectorSize);
+  SetLength(Tail, GptTailSectors * GptSectorSize);
+  F.ReadBuffer(Head[0], Length(Head));
+  F.Seek(Size - Length(Tail), soBeginning);
+  F.ReadBuffer(Tail[0], Length(Tail));
+  F.Free;
   Summary.TotalSectors := Total;
 
   if (Head[510] <> $55) or (Head[511] <> $AA) then
-    Exit(Fail('захисний MBR: немає підпису 55AA'));
+    begin GptVerifyImage := Fail('захисний MBR: немає підпису 55AA'); Exit; end;
   if (Head[446 + 4] <> $EE) or (GetLE32(Head, 446 + 8) <> 1) then
-    Exit(Fail('захисний MBR: перший запис не типу EE з LBA 1'));
+    begin GptVerifyImage := Fail('захисний MBR: перший запис не типу EE з LBA 1'); Exit; end;
   if Total - 1 > $FFFFFFFF then
     Calc := $FFFFFFFF
   else
     Calc := LongWord(Total - 1);
   if GetLE32(Head, 446 + 12) <> Calc then
-    Exit(Fail('захисний MBR: розмір не покриває диск'));
+    begin GptVerifyImage := Fail('захисний MBR: розмір не покриває диск'); Exit; end;
   for I := 446 + 16 to 509 do
     if Head[I] <> 0 then
-      Exit(Fail('захисний MBR: зайві розділи'));
+      begin GptVerifyImage := Fail('захисний MBR: зайві розділи'); Exit; end;
   for I := 0 to 445 do
     if Head[I] <> 0 then
-      Exit(Fail('захисний MBR: ненульовий завантажувальний код'));
+      begin GptVerifyImage := Fail('захисний MBR: ненульовий завантажувальний код'); Exit; end;
 
   if not CheckHeader(Head, GptSectorSize, 1, Total - 1, 2, 'основний заголовок') then
     Exit;
@@ -668,12 +670,12 @@ begin
     BTable[I] := Tail[I];
   end;
   if GptCrc32(Table, 0, Length(Table)) <> GetLE32(Head, GptSectorSize + 88) then
-    Exit(Fail('основна таблиця: CRC не збігається'));
+    begin GptVerifyImage := Fail('основна таблиця: CRC не збігається'); Exit; end;
   if GptCrc32(BTable, 0, Length(BTable)) <> GetLE32(Tail, GptTableSectors * GptSectorSize + 88) then
-    Exit(Fail('резервна таблиця: CRC не збігається'));
+    begin GptVerifyImage := Fail('резервна таблиця: CRC не збігається'); Exit; end;
   for I := 0 to Length(Table) - 1 do
     if Table[I] <> BTable[I] then
-      Exit(Fail('основна й резервна таблиці різні'));
+      begin GptVerifyImage := Fail('основна й резервна таблиці різні'); Exit; end;
   SetLength(Hdr, 16);
   SetLength(BHdr, 16);
   for I := 0 to 15 do
@@ -681,13 +683,13 @@ begin
     Hdr[I] := Head[GptSectorSize + 56 + I];
     BHdr[I] := Tail[GptTableSectors * GptSectorSize + 56 + I];
     if Hdr[I] <> BHdr[I] then
-      Exit(Fail('GUID диска в основному й резервному заголовках різні'));
+      begin GptVerifyImage := Fail('GUID диска в основному й резервному заголовках різні'); Exit; end;
   end;
   Summary.DiskGuid := BytesToGuid(Hdr, 0);
   Summary.FirstUsable := GptHeadSectors;
   Summary.LastUsable := Total - GptTailSectors - 1;
   if IsZeroGuid(Summary.DiskGuid) then
-    Exit(Fail('GUID диска нульовий'));
+    begin GptVerifyImage := Fail('GUID диска нульовий'); Exit; end;
 
   for I := 0 to GptEntryCount - 1 do
   begin
@@ -700,7 +702,7 @@ begin
     begin
       for K := 0 to GptEntrySize - 1 do
         if Table[Off + K] <> 0 then
-          Exit(Fail(Format('запис %d: порожній тип, але ненульові дані', [I + 1])));
+          begin GptVerifyImage := Fail(Format('запис %d: порожній тип, але ненульові дані', [I + 1])); Exit; end;
       Continue;
     end;
     E.TypeGuid := BytesToGuid(Table, Off);
@@ -722,26 +724,26 @@ begin
     Summary.Entries[High(Summary.Entries)] := E;
   end;
   if Length(Summary.Entries) = 0 then
-    Exit(Fail('таблиця не містить розділів'));
+    begin GptVerifyImage := Fail('таблиця не містить розділів'); Exit; end;
   for I := 0 to High(Summary.Entries) do
   begin
     E := Summary.Entries[I];
     if IsZeroGuid(E.UniqueGuid) then
-      Exit(Fail(Format('запис %d: нульовий унікальний GUID', [I + 1])));
+      begin GptVerifyImage := Fail(Format('запис %d: нульовий унікальний GUID', [I + 1])); Exit; end;
     if (E.FirstLba < Summary.FirstUsable) or (E.LastLba > Summary.LastUsable) or
        (E.LastLba < E.FirstLba) then
-      Exit(Fail(Format('запис %d: межі поза корисною областю', [I + 1])));
+      begin GptVerifyImage := Fail(Format('запис %d: межі поза корисною областю', [I + 1])); Exit; end;
     for K := 0 to I - 1 do
     begin
       if SameText(E.UniqueGuid, Summary.Entries[K].UniqueGuid) then
-        Exit(Fail(Format('записи %d і %d мають однаковий унікальний GUID', [K + 1, I + 1])));
+        begin GptVerifyImage := Fail(Format('записи %d і %d мають однаковий унікальний GUID', [K + 1, I + 1])); Exit; end;
       if (E.FirstLba <= Summary.Entries[K].LastLba) and
          (Summary.Entries[K].FirstLba <= E.LastLba) then
-        Exit(Fail(Format('записи %d і %d перекриваються', [K + 1, I + 1])));
+        begin GptVerifyImage := Fail(Format('записи %d і %d перекриваються', [K + 1, I + 1])); Exit; end;
     end;
   end;
   Err := '';
-  Result := True;
+  GptVerifyImage := True;
 end;
 
 begin
