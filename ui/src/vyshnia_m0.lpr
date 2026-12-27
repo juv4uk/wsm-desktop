@@ -23,7 +23,7 @@
 }
 program vyshnia_m0;
 
-{$mode objfpc}{$H+}{$X+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 { Модулі поза текою програми. Редактор передає цей шлях компілятору для всіх
   модулів, тож Вишню можна зібрати з її ж редактора клавішею F9. }
 {$UNITPATH ../../tools/pascal}
@@ -46,13 +46,13 @@ function SameRawBytes(const Actual, Expected: RawByteString): Boolean;
 var
   I: LongInt;
 begin
-  Result := False;
+  SameRawBytes := False;
   if Length(Actual) <> Length(Expected) then
     Exit;
   for I := 1 to Length(Actual) do
     if Ord(Actual[I]) <> Ord(Expected[I]) then
       Exit;
-  Result := True;
+  SameRawBytes := True;
 end;
 
 procedure Check(const Name: string; Cond: Boolean);
@@ -70,11 +70,11 @@ function CountBlack(const F: TFrame): LongInt;
 var
   X, Y: LongInt;
 begin
-  Result := 0;
+  CountBlack := 0;
   for Y := 0 to F.Height - 1 do
     for X := 0 to F.Width - 1 do
       if FrameGet(F, X, Y) then
-        Inc(Result);
+        Inc(CountBlack);
 end;
 
 procedure SelfTest;
@@ -148,11 +148,14 @@ function SameFrames(const A, B: TFrame): Boolean;
 var
   I: LongInt;
 begin
-  Result := (A.Width = B.Width) and (A.Height = B.Height) and (Length(A.Bits) = Length(B.Bits));
-  if Result then
+  SameFrames := (A.Width = B.Width) and (A.Height = B.Height) and (Length(A.Bits) = Length(B.Bits));
+  if SameFrames then
     for I := 0 to High(A.Bits) do
       if A.Bits[I] <> B.Bits[I] then
-        Exit(False);
+        begin
+          SameFrames := False;
+          Exit;
+        end;
 end;
 
 { Виконує сценарій і перевіряє: малювання по областях == повне малювання. }
@@ -160,7 +163,7 @@ var
   ShowMode: Boolean = False;   { RunScript на кадрі показу 480x270 замість малого }
 
 function RunScript(const Name: string; const Script: array of string;
-  out Wm: TWm; out Final: TFrame): Boolean;
+  var Wm: TWm; var Final: TFrame): Boolean;
 var
   Ref: TFrame;
   K, PX, PY: LongInt;
@@ -177,13 +180,16 @@ begin
     if Err <> '' then
     begin
       WriteLn('  ', Err);
-      Exit(False);
+      begin
+        RunScript := False;
+        Exit;
+      end;
     end;
   end;
   FrameInit(Ref, Final.Width, Final.Height);
   WmPaintReference(Wm, Ref);
-  Result := SameFrames(Final, Ref);
-  Check('регіональне малювання == повне: ' + Name, Result);
+  RunScript := SameFrames(Final, Ref);
+  Check('регіональне малювання == повне: ' + Name, RunScript);
 end;
 
 procedure WmSelfTest;
@@ -406,7 +412,7 @@ var
   R: TRect;
   function P(A: LongInt): string;
   begin
-    Result := IntToStr(A);
+    P := IntToStr(A);
   end;
 begin
   ShowMode := True;
@@ -685,7 +691,7 @@ var
   function Rnd(N: LongInt): LongInt;
   begin
     Seed := Seed * 1664525 + 1013904223;
-    Result := LongInt((Seed shr 8) mod LongWord(N));
+    Rnd := LongInt((Seed shr 8) mod LongWord(N));
   end;
 
 begin
@@ -783,7 +789,7 @@ var
   function Rnd(M: LongInt): LongInt;
   begin
     Seed := Seed * 1664525 + 1013904223;
-    Result := LongInt((Seed shr 8) mod LongWord(M));
+    Rnd := LongInt((Seed shr 8) mod LongWord(M));
   end;
 
   function RandRect: TRect;
@@ -791,7 +797,7 @@ var
     L, T: LongInt;
   begin
     L := Rnd(N); T := Rnd(N);
-    Result := MakeRect(L, T, L + 1 + Rnd(N - L), T + 1 + Rnd(N - T));
+    RandRect := MakeRect(L, T, L + 1 + Rnd(N - L), T + 1 + Rnd(N - T));
   end;
 
   procedure Fill(var R: TRegion; var M: array of Boolean; Cnt: LongInt);
@@ -815,11 +821,14 @@ var
   var
     I, J: LongInt;
   begin
-    Result := True;
+    Disjoint := True;
     for I := 0 to High(R) do
       for J := I + 1 to High(R) do
         if not RectIsEmpty(RectIntersect(R[I], R[J])) then
-          Exit(False);
+          begin
+            Disjoint := False;
+            Exit;
+          end;
   end;
 
   function Same(const R: TRegion; const M: array of Boolean; Op: LongInt): Boolean;
@@ -827,7 +836,7 @@ var
     XX, YY: LongInt;
     Want: Boolean;
   begin
-    Result := True;
+    Same := True;
     for YY := 0 to N - 1 do
       for XX := 0 to N - 1 do
       begin
@@ -839,7 +848,10 @@ var
         else Want := M[YY * N + XX];
         end;
         if RgnContains(R, XX, YY) <> Want then
-          Exit(False);
+          begin
+            Same := False;
+            Exit;
+          end;
       end;
   end;
 
@@ -1031,12 +1043,9 @@ begin
   Check('налаштування: повторний запис замінює файл', (SettingsSave(P, C) = '') and (SettingsLoad(P, D) = '') and
         (D.Screen.Canvas = 2) and (D.Screen.ScaleSel = 1));
   Sl := TStringList.Create;
-  try
-    Sl.Text := 'screen.canvas=7';
-    Sl.SaveToFile(P);
-  finally
-    Sl.Free;
-  end;
+  Sl.Text := 'screen.canvas=7';
+  Sl.SaveToFile(P);
+  Sl.Free;
   Check('налаштування: пошкоджений файл повідомляє помилку', SettingsLoad(P, D) <> '');
   Check('налаштування: пошкоджений файл перед заміною копіюється в .bad',
         (SettingsSave(P, C) = '') and FileExists(P + '.bad') and (SettingsLoad(P, D) = ''));
@@ -1266,11 +1275,11 @@ var
   var
     PX, PY: LongInt;
   begin
-    Result := 0;
+    RowInk := 0;
     for PY := Y0 to Y1 do
       for PX := 420 to 479 do
         if FrameGet(F, PX, PY) then
-          Inc(Result);
+          Inc(RowInk);
   end;
 
 begin
@@ -1880,7 +1889,7 @@ var
 begin
   if Failing then Fl := '(1234.5 5678.25)' else Fl := '()';
   if OneShot then Os := '#t' else Os := '#f';
-  Result := '(service (version 0) (provides (' + Name + ')) (requires (user-processes udev)) (respawn? #f) ' +
+  SampleService := '(service (version 0) (provides (' + Name + ')) (requires (user-processes udev)) (respawn? #f) ' +
     '(docstring "Служба \"' + Name + '\".") (enabled? #t) (running ' + Status + ') (conflicts ()) ' +
     '(last-respawns ()) (status-changes ((running . 1234.5))) (startup-failures ' + Fl + ') (status ' + Status + ') ' +
     '(one-shot? ' + Os + ') (transient? #f) (respawn-limit (5 . 7)) (respawn-delay 0.1) (actions (stop)) ' +
@@ -1890,7 +1899,7 @@ end;
 
 function SampleReply(const Services: string): string;
 begin
-  Result := '(reply (version 0) (result ((' + Services + '))) (error #f) (messages ()))';
+  SampleReply := '(reply (version 0) (result ((' + Services + '))) (error #f) (messages ()))';
 end;
 
 procedure ServicesSelfTest;
@@ -2019,92 +2028,89 @@ begin
   RealFsInit(Fs, Root);
   FF := RealFsAsFs(Fs);
   CommanderInit(Cm, FF);
-  try
-    OkList := FsList(FF, '/', E);
-    HasA := False;
-    HasSub := False;
-    for I := 0 to High(E) do
-    begin
-      if (E[I].Name = 'a.txt') and (not E[I].IsDir) and (E[I].Size = 5) then HasA := True;
-      if (E[I].Name = 'sub') and E[I].IsDir then HasSub := True;
-    end;
-    Check('справжня ФС: корінь показує файл із розміром і каталог', OkList and HasA and HasSub and (Length(E) = 3));
-    Check('справжня ФС: порожній каталог дає порожній перелік, а не помилку',
-          FsList(FF, '/empty', E) and (Length(E) = 0));
-    Check('справжня ФС: відсутній каталог і шлях із ".." відхиляються',
-          (not FsList(FF, '/нема', E)) and (not FsList(FF, '/sub/../..', E)) and (not FsExists(FF, '/../x')));
-    Check('справжня ФС: Exists і IsDir розрізняють файл і каталог',
-          FsExists(FF, '/a.txt') and (not FsIsDir(FF, '/a.txt')) and FsIsDir(FF, '/sub') and (not FsExists(FF, '/нема')));
-    Check('справжня ФС: система лише для читання', FsReadOnly(FF));
-    Check('справжня ФС: створення, копіювання, переміщення й видалення відмовляють',
-          (not FsMakeDir(FF, '/нова')) and (not FsCopy(FF, '/a.txt', '/c.txt')) and
-          (not FsMove(FF, '/a.txt', '/d.txt')) and (not FsRemove(FF, '/a.txt')));
-    Check('справжня ФС: після спроб на диску нічого не змінилось',
-          FileExists(Root + '/a.txt') and (not FileExists(Root + '/c.txt')) and
-          (not FileExists(Root + '/d.txt')) and (not DirectoryExists(Root + '/нова')));
-    { Командер над нею }
-    Check('Командер на справжній ФС: панель показує вміст, каталог першим',
-          (Cm.Panel[0].Count = 3) and Cm.Panel[0].E[0].IsDir);
-    Cnt0 := Cm.Panel[0].Count;
-    Cm.Panel[0].Cursor := 1;
-    Cm.Panel[0].Marked[1] := True;
-    CommanderSwitchPanel(Cm);
-    CommanderGoTo(Cm, 1, '/sub');
-    CommanderSwitchPanel(Cm);
-    Check('Командер на справжній ФС: копіювання не пропонується',
-          (not CommanderRequestCopy(Cm)) and (Cm.Pend.Kind = opNone));
-    Check('Командер на справжній ФС: переміщення, видалення й нова тека не пропонуються',
-          (not CommanderRequestMove(Cm)) and (not CommanderRequestDelete(Cm)) and (not CommanderRequestMkDir(Cm, 'нова')) and
-          (Cm.Pend.Kind = opNone));
-    Cm.Pend.Kind := opDelete;
-    Cm.Pend.N := 1;
-    Cm.Pend.Src[0] := '/a.txt';
-    CommanderConfirm(Cm);
-    Check('Командер на справжній ФС: навіть примусове підтвердження нічого не виконує',
-          FileExists(Root + '/a.txt') and (Cm.Pend.Kind = opNone) and (Cm.LastDone = 0));
-    Check('Командер на справжній ФС: каталог показує свій вміст з ".." і без самого себе',
-          (Cm.Panel[1].Path = '/sub') and (Cm.Panel[1].Count = 2));
-    Cnt1 := Cm.Panel[1].Count;
-    Check('Командер на справжній ФС: перегляд не змінив кількості записів', (Cnt0 = 3) and (Cnt1 = 2));
-    { каталог з понад EntryMax записами }
-    ForceDirectories(Root + '/many');
-    for I := 1 to EntryMax + 20 do
-      WriteTestFile(Root + '/many/f' + IntToStr(1000 + I) + '.txt', 1);
-    Check('справжня ФС: великий каталог віддає EntryMax записів і ознаку "є ще"',
-          FsList(FF, '/many', E) and (Length(E) = EntryMax) and FsTruncated(FF));
-    Check('справжня ФС: наступний невеликий каталог скидає ознаку', FsList(FF, '/sub', E) and (not FsTruncated(FF)));
-    CommanderGoTo(Cm, 0, '/many');
-    Check('Командер: панель великого каталогу показує межу й позначає, що є ще',
-          (Cm.Panel[0].Count = EntryMax) and Cm.Panel[0].More);
-    CommanderGoTo(Cm, 0, '/sub');
-    Check('Командер: панель невеликого каталогу без "є ще"', not Cm.Panel[0].More);
-{$IFDEF UNIX}
-    { символічне посилання на каталог не відкривається як каталог }
-    fpSymlink(PChar(Root + '/sub'), PChar(Root + '/lnk'));
-{$IFDEF UNIX}
-    fpSymlink(PChar(Root + '/sub'), PChar(Root + '/lnk'));
-{$ENDIF}
-    LnkOk := False;
-    if FsList(FF, '/', E) then
-      for K := 0 to High(E) do
-        if (E[K].Name = 'lnk') and (not E[K].IsDir) then LnkOk := True;
-{$IFDEF UNIX}
-    Check('справжня ФС: посилання на каталог показується як файл, а не каталог', LnkOk and FsIsDir(FF, '/sub'));
-{$ENDIF}
-{$ENDIF}
-    { демонстраційна ФС лишається змінюваною }
-    Check('демонстраційна ФС не лише для читання', not FsReadOnly(SampleCommander^.Fs));
-  finally
-    for I := 1 to EntryMax + 20 do
-      DeleteFile(Root + '/many/f' + IntToStr(1000 + I) + '.txt');
-    RemoveDir(Root + '/many');
-    DeleteFile(Root + '/lnk');
-    DeleteFile(Root + '/a.txt');
-    DeleteFile(Root + '/sub/b.txt');
-    RemoveDir(Root + '/sub');
-    RemoveDir(Root + '/empty');
-    RemoveDir(Root);
+  OkList := FsList(FF, '/', E);
+  HasA := False;
+  HasSub := False;
+  for I := 0 to High(E) do
+  begin
+    if (E[I].Name = 'a.txt') and (not E[I].IsDir) and (E[I].Size = 5) then HasA := True;
+    if (E[I].Name = 'sub') and E[I].IsDir then HasSub := True;
   end;
+  Check('справжня ФС: корінь показує файл із розміром і каталог', OkList and HasA and HasSub and (Length(E) = 3));
+  Check('справжня ФС: порожній каталог дає порожній перелік, а не помилку',
+        FsList(FF, '/empty', E) and (Length(E) = 0));
+  Check('справжня ФС: відсутній каталог і шлях із ".." відхиляються',
+        (not FsList(FF, '/нема', E)) and (not FsList(FF, '/sub/../..', E)) and (not FsExists(FF, '/../x')));
+  Check('справжня ФС: Exists і IsDir розрізняють файл і каталог',
+        FsExists(FF, '/a.txt') and (not FsIsDir(FF, '/a.txt')) and FsIsDir(FF, '/sub') and (not FsExists(FF, '/нема')));
+  Check('справжня ФС: система лише для читання', FsReadOnly(FF));
+  Check('справжня ФС: створення, копіювання, переміщення й видалення відмовляють',
+        (not FsMakeDir(FF, '/нова')) and (not FsCopy(FF, '/a.txt', '/c.txt')) and
+        (not FsMove(FF, '/a.txt', '/d.txt')) and (not FsRemove(FF, '/a.txt')));
+  Check('справжня ФС: після спроб на диску нічого не змінилось',
+        FileExists(Root + '/a.txt') and (not FileExists(Root + '/c.txt')) and
+        (not FileExists(Root + '/d.txt')) and (not DirectoryExists(Root + '/нова')));
+  { Командер над нею }
+  Check('Командер на справжній ФС: панель показує вміст, каталог першим',
+        (Cm.Panel[0].Count = 3) and Cm.Panel[0].E[0].IsDir);
+  Cnt0 := Cm.Panel[0].Count;
+  Cm.Panel[0].Cursor := 1;
+  Cm.Panel[0].Marked[1] := True;
+  CommanderSwitchPanel(Cm);
+  CommanderGoTo(Cm, 1, '/sub');
+  CommanderSwitchPanel(Cm);
+  Check('Командер на справжній ФС: копіювання не пропонується',
+        (not CommanderRequestCopy(Cm)) and (Cm.Pend.Kind = opNone));
+  Check('Командер на справжній ФС: переміщення, видалення й нова тека не пропонуються',
+        (not CommanderRequestMove(Cm)) and (not CommanderRequestDelete(Cm)) and (not CommanderRequestMkDir(Cm, 'нова')) and
+        (Cm.Pend.Kind = opNone));
+  Cm.Pend.Kind := opDelete;
+  Cm.Pend.N := 1;
+  Cm.Pend.Src[0] := '/a.txt';
+  CommanderConfirm(Cm);
+  Check('Командер на справжній ФС: навіть примусове підтвердження нічого не виконує',
+        FileExists(Root + '/a.txt') and (Cm.Pend.Kind = opNone) and (Cm.LastDone = 0));
+  Check('Командер на справжній ФС: каталог показує свій вміст з ".." і без самого себе',
+        (Cm.Panel[1].Path = '/sub') and (Cm.Panel[1].Count = 2));
+  Cnt1 := Cm.Panel[1].Count;
+  Check('Командер на справжній ФС: перегляд не змінив кількості записів', (Cnt0 = 3) and (Cnt1 = 2));
+  { каталог з понад EntryMax записами }
+  ForceDirectories(Root + '/many');
+  for I := 1 to EntryMax + 20 do
+    WriteTestFile(Root + '/many/f' + IntToStr(1000 + I) + '.txt', 1);
+  Check('справжня ФС: великий каталог віддає EntryMax записів і ознаку "є ще"',
+        FsList(FF, '/many', E) and (Length(E) = EntryMax) and FsTruncated(FF));
+  Check('справжня ФС: наступний невеликий каталог скидає ознаку', FsList(FF, '/sub', E) and (not FsTruncated(FF)));
+  CommanderGoTo(Cm, 0, '/many');
+  Check('Командер: панель великого каталогу показує межу й позначає, що є ще',
+        (Cm.Panel[0].Count = EntryMax) and Cm.Panel[0].More);
+  CommanderGoTo(Cm, 0, '/sub');
+  Check('Командер: панель невеликого каталогу без "є ще"', not Cm.Panel[0].More);
+{$IFDEF UNIX}
+  { символічне посилання на каталог не відкривається як каталог }
+  fpSymlink(PChar(Root + '/sub'), PChar(Root + '/lnk'));
+{$IFDEF UNIX}
+  fpSymlink(PChar(Root + '/sub'), PChar(Root + '/lnk'));
+{$ENDIF}
+  LnkOk := False;
+  if FsList(FF, '/', E) then
+    for K := 0 to High(E) do
+      if (E[K].Name = 'lnk') and (not E[K].IsDir) then LnkOk := True;
+{$IFDEF UNIX}
+  Check('справжня ФС: посилання на каталог показується як файл, а не каталог', LnkOk and FsIsDir(FF, '/sub'));
+{$ENDIF}
+{$ENDIF}
+  { демонстраційна ФС лишається змінюваною }
+  Check('демонстраційна ФС не лише для читання', not FsReadOnly(SampleCommander^.Fs));
+  for I := 1 to EntryMax + 20 do
+    DeleteFile(Root + '/many/f' + IntToStr(1000 + I) + '.txt');
+  RemoveDir(Root + '/many');
+  DeleteFile(Root + '/lnk');
+  DeleteFile(Root + '/a.txt');
+  DeleteFile(Root + '/sub/b.txt');
+  RemoveDir(Root + '/sub');
+  RemoveDir(Root + '/empty');
+  RemoveDir(Root);
 end;
 
 procedure WriteTextFile(const P: string; const S: string);
@@ -2112,12 +2118,9 @@ var
   F: TFileStream;
 begin
   F := TFileStream.Create(P, fmCreate);
-  try
-    if Length(S) > 0 then
-      F.WriteBuffer(S[1], Length(S));
-  finally
-    F.Free;
-  end;
+  if Length(S) > 0 then
+    F.WriteBuffer(S[1], Length(S));
+  F.Free;
 end;
 
 const
@@ -2132,13 +2135,13 @@ function SampleManifest(N: LongInt; const Ver: string): string;
 var
   I: LongInt;
 begin
-  Result := ';; This file was automatically generated and is for internal use only.' + #10 +
+  SampleManifest := ';; This file was automatically generated and is for internal use only.' + #10 +
     ';; It cannot be passed to the ''--manifest'' option.' + #10 + #10 +
     '(manifest' + #10 + '  (version ' + Ver + ')' + #10 + '  (packages' + #10 + '    (';
   for I := 1 to N do
-    Result := Result + '("pkg' + IntToStr(100 + I) + '" "1.' + IntToStr(I) + '" "out" "/gnu/store/abc-pkg' +
+    SampleManifest := SampleManifest + '("pkg' + IntToStr(100 + I) + '" "1.' + IntToStr(I) + '" "out" "/gnu/store/abc-pkg' +
       IntToStr(100 + I) + '" (search-paths (("PATH" ("bin") ":" directory #f))))' + #10 + '     ';
-  Result := Result + ')))';
+  SampleManifest := SampleManifest + ')))';
 end;
 
 procedure HostHwSelfTest;
@@ -2222,18 +2225,17 @@ var
 
   function Mut(const From, To_: string): string;
   begin
-    Result := HwProfileCheck(StringReplace(Good, From, To_, []), Info);
+    Mut := HwProfileCheck(StringReplace(Good, From, To_, []), Info);
   end;
 
   procedure Put(const Path, Body: string);
+  var
+    L: TStringList;
   begin
-    with TStringList.Create do
-    try
-      Add(Body);
-      SaveToFile(Path);
-    finally
-      Free;
-    end;
+    L := TStringList.Create;
+    L.Add(Body);
+    L.SaveToFile(Path);
+    L.Free;
   end;
 
 begin
@@ -2372,15 +2374,16 @@ var
   Text, Dir, Root: string;
   I: LongInt;
   Has: Boolean;
+  Sl: TStringList;
 
   function Has_(const Name: string): Boolean;
   var
     K: LongInt;
   begin
-    Result := False;
+    Has_ := False;
     for K := 0 to High(Mods) do
       if Mods[K] = Name then
-        Result := True;
+        Has_ := True;
   end;
 
 begin
@@ -2421,14 +2424,11 @@ begin
   ForceDirectories(Root + '/sys/bus/pci/devices/0000:00:1f.2');
   ForceDirectories(Root + '/sys/bus/usb/devices/1-1');
   ForceDirectories(Root + '/run/booted-system/kernel/lib/modules/7.3.5-gnu');
-  with TStringList.Create do
-  try
-    Text := M[0]; Add(Text); SaveToFile(Root + '/sys/bus/pci/devices/0000:00:1f.2/modalias');
-    Clear; Add(M[4]); SaveToFile(Root + '/sys/bus/usb/devices/1-1/modalias');
-    Clear; Add(Aliases); SaveToFile(Root + '/run/booted-system/kernel/lib/modules/7.3.5-gnu/modules.alias');
-  finally
-    Free;
-  end;
+  Sl := TStringList.Create;
+  Sl.Text := M[0]; Sl.Add(Text); Sl.SaveToFile(Root + '/sys/bus/pci/devices/0000:00:1f.2/modalias');
+  Sl.Clear; Sl.Add(M[4]); Sl.SaveToFile(Root + '/sys/bus/usb/devices/1-1/modalias');
+  Sl.Clear; Sl.Add(Aliases); Sl.SaveToFile(Root + '/run/booted-system/kernel/lib/modules/7.3.5-gnu/modules.alias');
+  Sl.Free;
   Mods := HwCollectModaliases(Root);
   Check('залізо: modalias читаються з pci і usb', Length(Mods) = 2);
   Check('залізо: база модулів знаходиться в системі, що завантажилась',
@@ -2475,7 +2475,7 @@ var
 
   function Bad(const From, To_: string): string;
   begin
-    Result := HwReportCheck(StringReplace(Good, From, To_, []), Info);
+    Bad := HwReportCheck(StringReplace(Good, From, To_, []), Info);
   end;
 
 begin
@@ -2535,14 +2535,13 @@ var
   Prov: THwProvider;
 
   procedure Put(const Path, Body: string);
+  var
+    L: TStringList;
   begin
-    with TStringList.Create do
-    try
-      Add(Body);
-      SaveToFile(Path);
-    finally
-      Free;
-    end;
+    L := TStringList.Create;
+    L.Add(Body);
+    L.SaveToFile(Path);
+    L.Free;
   end;
 
 begin
@@ -2677,19 +2676,19 @@ function TestPower(Action: TOsPowerAction; var Message: string): Boolean;
 begin
   Inc(PowerCalls);
   Message := '';
-  Result := True;
+  TestPower := True;
 end;
 
 function TestStorageLine(Index: LongInt; var Line: string): Boolean;
 begin
   Line := '';
-  Result := True;
+  TestStorageLine := True;
   case Index of
     0: Line := 'Диск 00:03.0: читання';
     1: Line := 'SATA 00:1f.2: диск 1, читання';
     2: Line := 'NVMe 00:04.0: диск, читання';
   else
-    Result := False;
+    TestStorageLine := False;
   end;
 end;
 
@@ -2708,7 +2707,7 @@ function FakeBootGet(const Name: string; Buf: PByte; var Size: LongInt): Boolean
   end;
 
 begin
-  Result := True;
+  FakeBootGet := True;
   if Name = 'BootCurrent' then
     Give([1, 0])
   else if Name = 'BootOrder' then
@@ -2720,13 +2719,13 @@ begin
   else if Name = 'Boot0003' then
     Give([1, 0, 0, 0, 4, 0, $14, $04, $38, $04, 0, 0, 1, 2, 3, 4])  { кирилиця }
   else
-    Result := False;
+    FakeBootGet := False;
 end;
 
 function FakeBootSet(const Name: string; Buf: PByte; Size: LongInt): Boolean;
 begin
-  Result := (Name = 'BootNext') and (Size = 2);
-  if Result then
+  FakeBootSet := (Name = 'BootNext') and (Size = 2);
+  if FakeBootSet then
     FakeNext := Buf[0] or (Buf[1] shl 8);
 end;
 
@@ -2888,124 +2887,115 @@ begin
   WriteTextFile(Root + '/var/guix/profiles/system-1-link', 'x');
   WriteTextFile(Root + '/var/guix/profiles/system-3-link', 'x');
   WriteTextFile(Root + '/var/guix/profiles/other', 'x');
-  try
-    Err := SysRead(Root, Info);
-    Check('Guix: SysRead читає файли з кореня', (Err = '') and (Info.PkgTotal = 20) and (Info.Kernel = 'Linux-Libre 7.3.5'));
-    Check('Guix: покоління рахуються за назвою, інші файли ігноруються',
-          (Info.GenCount = 2) and (Info.Gen = 3));
-    Check('Guix: без файлів SysRead повертає помилку, а не падає',
-          SysRead(Root + '/нема', Info) <> '');
-    Err := SysRead(Root, Info);
-    { сторінка }
-    WmInit(Wm, 480, 270);
-    SetLength(Dmg, 0);
-    WmSystemShow(Wm, Info, '', Dmg);
-    Check('сторінка "Система": 4 службових рядки, 11 пакетів і рядок про решту',
-          (Wm.SysId <> 0) and (Wm.SysDlg.Ctl[1].ItemCount = 16) and
-          (Pos('ще 9', string(Wm.SysDlg.Ctl[1].Items[15])) > 0));
-    Big := True;
-    for I := 0 to Wm.SysDlg.Ctl[1].ItemCount - 1 do
-      if Length(string(Wm.SysDlg.Ctl[1].Items[I])) >= 45 then Big := False;
-    Check('сторінка "Система": жоден рядок не впирається в межу елемента списку', Big);
-    Wm.SysDlg.Result := 2;
-    WmSystemTake(Wm, Dmg);
-    Check('сторінка "Система": "Закрити" закриває вікно', Wm.SysId = 0);
-    { рядок про диск з хука ядра (K6): без хука сторінка не змінюється, з хуком рядок іде другим }
-    Err := SysRead(Root, Info);
-    OsSetStorageHook(@TestStorageLine);
-    try
-      WmSystemShow(Wm, Info, '', Dmg);
-      Check('сторінка "Система": хук сховища додає рядки про диски одразу після ядра, список не переповнюється',
-            (Wm.SysId <> 0) and (Wm.SysDlg.Ctl[1].ItemCount = 16) and
-            (Pos('ще 12', string(Wm.SysDlg.Ctl[1].Items[15])) > 0) and
-            (Pos('Ядро: ', string(Wm.SysDlg.Ctl[1].Items[0])) = 1) and
-            (string(Wm.SysDlg.Ctl[1].Items[1]) = 'Диск 00:03.0: читання') and
-            (string(Wm.SysDlg.Ctl[1].Items[2]) = 'SATA 00:1f.2: диск 1, читання') and
-            (string(Wm.SysDlg.Ctl[1].Items[3]) = 'NVMe 00:04.0: диск, читання'));
-      Wm.SysDlg.Result := 2;
-      WmSystemTake(Wm, Dmg);
-      WmSystemShow(Wm, Info, 'нема файлів', Dmg);
-      Check('сторінка "Система": диск видно й тоді, коли стану Guix немає (так у ядрі)',
-            (Wm.SysDlg.Ctl[1].ItemCount = 4) and (Pos('недоступний', string(Wm.SysDlg.Ctl[1].Items[0])) > 0) and
-            (string(Wm.SysDlg.Ctl[1].Items[1]) = 'Диск 00:03.0: читання') and
-            (string(Wm.SysDlg.Ctl[1].Items[2]) = 'SATA 00:1f.2: диск 1, читання') and
-            (string(Wm.SysDlg.Ctl[1].Items[3]) = 'NVMe 00:04.0: диск, читання'));
-      Wm.SysDlg.Result := 2;
-      WmSystemTake(Wm, Dmg);
-    finally
-      OsSetStorageHook(nil);
-    end;
-    WmSystemShow(Wm, Info, '', Dmg);
-    Check('сторінка "Система": після зняття хука рядка про диск нема',
-          (Wm.SysDlg.Ctl[1].ItemCount = 16) and (Pos('Диск', string(Wm.SysDlg.Ctl[1].Items[1])) = 0));
-    Wm.SysDlg.Result := 2;
-    WmSystemTake(Wm, Dmg);
-    Wm.SysRoot := Root;
-    WmSystemOpen(Wm, Dmg);
-    Check('сторінка "Система": Open читає з кореня, перший рядок про ядро',
-          (Wm.SysId <> 0) and (Pos('Ядро: Linux-Libre', string(Wm.SysDlg.Ctl[1].Items[0])) = 1));
-    Wm.SysRoot := Root + '/нема';
-    Wm.SysDlg.Result := 1;
-    WmSystemTake(Wm, Dmg);
-    Check('сторінка "Система": "Оновити" без файлів показує помилку',
-          (Wm.SysId <> 0) and (Wm.SysDlg.Ctl[1].ItemCount = 1) and (Pos('недоступний', string(Wm.SysDlg.Ctl[1].Items[0])) > 0));
-    Wm.SysDlg.Result := 2;
-    WmSystemTake(Wm, Dmg);
-    SetLength(Dmg, 0);
-    WmSettingsOpen(Wm, Dmg);
-    Check('налаштування: десятий пункт "Система" відкриває сторінку',
-          (Wm.SetDlg.Ctl[1].ItemCount = 12) and (Wm.SetDlg.Ctl[1].Items[9] = 'Система'));
-    Wm.SetDlg.Ctl[1].Sel := 9;
-    Wm.SetDlg.Result := 1;
-    WmSettingsTake(Wm, Dmg);
-    Check('налаштування: "Система" відкриває сторінку системи', Wm.SysId <> 0);
-    Wm.SysDlg.Result := 2;
-    WmSystemTake(Wm, Dmg);
-    { живлення з вікна "Система" питає так само, як меню }
-    Cap.CanShutdown := True;
-    Cap.CanReboot := True;
-    PowerCalls := 0;
-    OsSetPowerHooks(Cap, @TestPower);
-    try
-      WmSystemShow(Wm, Info, '', Dmg);
-      Wm.SysDlg.Result := 3;
-      WmSystemTake(Wm, Dmg);
-      Check('сторінка "Система": "Вимкнути" спершу питає', (PowerCalls = 0) and (Wm.PowerId <> 0) and
-            (Wm.PowerCmd = cmPowerOff));
-      Wm.PowerDlg.Result := 2;
-      WmPowerTake(Wm, Dmg);
-      Check('сторінка "Система": "Скасувати" не чіпає живлення', (PowerCalls = 0) and (Wm.PowerId = 0));
-      Wm.SysDlg.Result := 4;
-      WmSystemTake(Wm, Dmg);
-      Check('сторінка "Система": "Перезавантажити" спершу питає', (PowerCalls = 0) and (Wm.PowerId <> 0) and
-            (Wm.PowerCmd = cmPowerReboot));
-      Wm.PowerDlg.Result := 1;
-      WmPowerTake(Wm, Dmg);
-      Check('сторінка "Система": після "Так" дія виконується один раз', PowerCalls = 1);
-    finally
-      Cap.CanShutdown := False;
-      Cap.CanReboot := False;
-      OsSetPowerHooks(Cap, nil);
-    end;
-    Check('порядок назв: апостроф не важить, як його не напиши',
-          NameLess('п''ятак', 'п’ять') and NameLess('п’ятак', 'пʼять') and
-          NameLess('пр', 'п''ять') and not NameLess('п’ять', 'пр'));
-    Check('порядок назв: назви, що різняться лише апострофом, мають сталий порядок',
-          NameLess('пять', 'п''ять') <> NameLess('п''ять', 'пять'));
-  finally
-    DeleteFile(Root + '/run/current-system/parameters');
-    DeleteFile(Root + '/run/current-system/profile/manifest');
-    DeleteFile(Root + '/var/guix/profiles/system-1-link');
-    DeleteFile(Root + '/var/guix/profiles/system-3-link');
-    DeleteFile(Root + '/var/guix/profiles/other');
-    RemoveDir(Root + '/run/current-system/profile');
-    RemoveDir(Root + '/run/current-system');
-    RemoveDir(Root + '/run');
-    RemoveDir(Root + '/var/guix/profiles');
-    RemoveDir(Root + '/var/guix');
-    RemoveDir(Root + '/var');
-    RemoveDir(Root);
-  end;
+  Err := SysRead(Root, Info);
+  Check('Guix: SysRead читає файли з кореня', (Err = '') and (Info.PkgTotal = 20) and (Info.Kernel = 'Linux-Libre 7.3.5'));
+  Check('Guix: покоління рахуються за назвою, інші файли ігноруються',
+        (Info.GenCount = 2) and (Info.Gen = 3));
+  Check('Guix: без файлів SysRead повертає помилку, а не падає',
+        SysRead(Root + '/нема', Info) <> '');
+  Err := SysRead(Root, Info);
+  { сторінка }
+  WmInit(Wm, 480, 270);
+  SetLength(Dmg, 0);
+  WmSystemShow(Wm, Info, '', Dmg);
+  Check('сторінка "Система": 4 службових рядки, 11 пакетів і рядок про решту',
+        (Wm.SysId <> 0) and (Wm.SysDlg.Ctl[1].ItemCount = 16) and
+        (Pos('ще 9', string(Wm.SysDlg.Ctl[1].Items[15])) > 0));
+  Big := True;
+  for I := 0 to Wm.SysDlg.Ctl[1].ItemCount - 1 do
+    if Length(string(Wm.SysDlg.Ctl[1].Items[I])) >= 45 then Big := False;
+  Check('сторінка "Система": жоден рядок не впирається в межу елемента списку', Big);
+  Wm.SysDlg.Result := 2;
+  WmSystemTake(Wm, Dmg);
+  Check('сторінка "Система": "Закрити" закриває вікно', Wm.SysId = 0);
+  { рядок про диск з хука ядра (K6): без хука сторінка не змінюється, з хуком рядок іде другим }
+  Err := SysRead(Root, Info);
+  OsSetStorageHook(@TestStorageLine);
+  WmSystemShow(Wm, Info, '', Dmg);
+  Check('сторінка "Система": хук сховища додає рядки про диски одразу після ядра, список не переповнюється',
+        (Wm.SysId <> 0) and (Wm.SysDlg.Ctl[1].ItemCount = 16) and
+        (Pos('ще 12', string(Wm.SysDlg.Ctl[1].Items[15])) > 0) and
+        (Pos('Ядро: ', string(Wm.SysDlg.Ctl[1].Items[0])) = 1) and
+        (string(Wm.SysDlg.Ctl[1].Items[1]) = 'Диск 00:03.0: читання') and
+        (string(Wm.SysDlg.Ctl[1].Items[2]) = 'SATA 00:1f.2: диск 1, читання') and
+        (string(Wm.SysDlg.Ctl[1].Items[3]) = 'NVMe 00:04.0: диск, читання'));
+  Wm.SysDlg.Result := 2;
+  WmSystemTake(Wm, Dmg);
+  WmSystemShow(Wm, Info, 'нема файлів', Dmg);
+  Check('сторінка "Система": диск видно й тоді, коли стану Guix немає (так у ядрі)',
+        (Wm.SysDlg.Ctl[1].ItemCount = 4) and (Pos('недоступний', string(Wm.SysDlg.Ctl[1].Items[0])) > 0) and
+        (string(Wm.SysDlg.Ctl[1].Items[1]) = 'Диск 00:03.0: читання') and
+        (string(Wm.SysDlg.Ctl[1].Items[2]) = 'SATA 00:1f.2: диск 1, читання') and
+        (string(Wm.SysDlg.Ctl[1].Items[3]) = 'NVMe 00:04.0: диск, читання'));
+  Wm.SysDlg.Result := 2;
+  WmSystemTake(Wm, Dmg);
+  OsSetStorageHook(nil);
+  WmSystemShow(Wm, Info, '', Dmg);
+  Check('сторінка "Система": після зняття хука рядка про диск нема',
+        (Wm.SysDlg.Ctl[1].ItemCount = 16) and (Pos('Диск', string(Wm.SysDlg.Ctl[1].Items[1])) = 0));
+  Wm.SysDlg.Result := 2;
+  WmSystemTake(Wm, Dmg);
+  Wm.SysRoot := Root;
+  WmSystemOpen(Wm, Dmg);
+  Check('сторінка "Система": Open читає з кореня, перший рядок про ядро',
+        (Wm.SysId <> 0) and (Pos('Ядро: Linux-Libre', string(Wm.SysDlg.Ctl[1].Items[0])) = 1));
+  Wm.SysRoot := Root + '/нема';
+  Wm.SysDlg.Result := 1;
+  WmSystemTake(Wm, Dmg);
+  Check('сторінка "Система": "Оновити" без файлів показує помилку',
+        (Wm.SysId <> 0) and (Wm.SysDlg.Ctl[1].ItemCount = 1) and (Pos('недоступний', string(Wm.SysDlg.Ctl[1].Items[0])) > 0));
+  Wm.SysDlg.Result := 2;
+  WmSystemTake(Wm, Dmg);
+  SetLength(Dmg, 0);
+  WmSettingsOpen(Wm, Dmg);
+  Check('налаштування: десятий пункт "Система" відкриває сторінку',
+        (Wm.SetDlg.Ctl[1].ItemCount = 12) and (Wm.SetDlg.Ctl[1].Items[9] = 'Система'));
+  Wm.SetDlg.Ctl[1].Sel := 9;
+  Wm.SetDlg.Result := 1;
+  WmSettingsTake(Wm, Dmg);
+  Check('налаштування: "Система" відкриває сторінку системи', Wm.SysId <> 0);
+  Wm.SysDlg.Result := 2;
+  WmSystemTake(Wm, Dmg);
+  { живлення з вікна "Система" питає так само, як меню }
+  Cap.CanShutdown := True;
+  Cap.CanReboot := True;
+  PowerCalls := 0;
+  OsSetPowerHooks(Cap, @TestPower);
+  WmSystemShow(Wm, Info, '', Dmg);
+  Wm.SysDlg.Result := 3;
+  WmSystemTake(Wm, Dmg);
+  Check('сторінка "Система": "Вимкнути" спершу питає', (PowerCalls = 0) and (Wm.PowerId <> 0) and
+        (Wm.PowerCmd = cmPowerOff));
+  Wm.PowerDlg.Result := 2;
+  WmPowerTake(Wm, Dmg);
+  Check('сторінка "Система": "Скасувати" не чіпає живлення', (PowerCalls = 0) and (Wm.PowerId = 0));
+  Wm.SysDlg.Result := 4;
+  WmSystemTake(Wm, Dmg);
+  Check('сторінка "Система": "Перезавантажити" спершу питає', (PowerCalls = 0) and (Wm.PowerId <> 0) and
+        (Wm.PowerCmd = cmPowerReboot));
+  Wm.PowerDlg.Result := 1;
+  WmPowerTake(Wm, Dmg);
+  Check('сторінка "Система": після "Так" дія виконується один раз', PowerCalls = 1);
+  Cap.CanShutdown := False;
+  Cap.CanReboot := False;
+  OsSetPowerHooks(Cap, nil);
+  Check('порядок назв: апостроф не важить, як його не напиши',
+        NameLess('п''ятак', 'п’ять') and NameLess('п’ятак', 'пʼять') and
+        NameLess('пр', 'п''ять') and not NameLess('п’ять', 'пр'));
+  Check('порядок назв: назви, що різняться лише апострофом, мають сталий порядок',
+        NameLess('пять', 'п''ять') <> NameLess('п''ять', 'пять'));
+  DeleteFile(Root + '/run/current-system/parameters');
+  DeleteFile(Root + '/run/current-system/profile/manifest');
+  DeleteFile(Root + '/var/guix/profiles/system-1-link');
+  DeleteFile(Root + '/var/guix/profiles/system-3-link');
+  DeleteFile(Root + '/var/guix/profiles/other');
+  RemoveDir(Root + '/run/current-system/profile');
+  RemoveDir(Root + '/run/current-system');
+  RemoveDir(Root + '/run');
+  RemoveDir(Root + '/var/guix/profiles');
+  RemoveDir(Root + '/var/guix');
+  RemoveDir(Root + '/var');
+  RemoveDir(Root);
 end;
 
 procedure ViewerSelfTest;
@@ -3040,97 +3030,94 @@ begin
   RealFsInit(Fs, Root);
   FF := RealFsAsFs(Fs);
   CommanderInit(Cm, FF);
-  try
-    CommanderGoTo(Cm, 0, '/');
-    { курсор на файл за назвою }
-    I := 0;
-    while (I < Cm.Panel[0].Count) and (Cm.Panel[0].E[I].Name <> 'crlf.txt') do Inc(I);
-    Cm.Panel[0].Cursor := I;
-    CommanderEnter(Cm, 0);
-    Check('перегляд: Enter на файлі відкриває перегляд, CRLF прибрано',
-          Cm.Viewing and (Length(Cm.ViewLine) = 3) and (Cm.ViewLine[0] = 'один') and
-          (Cm.ViewLine[2] = 'три') and (Cm.ViewNote = '') and (Cm.ViewTitle = 'crlf.txt'));
-    CommanderKeyDown(Cm, kEsc, 0);
-    Check('перегляд: Esc повертає панелі, перелік цілий', (not Cm.Viewing) and (Cm.Panel[0].Count = 7));
-    I := 0;
-    while Cm.Panel[0].E[I].Name <> 'dir' do Inc(I);
-    Cm.Panel[0].Cursor := I;
-    CommanderEnter(Cm, 0);
-    Check('перегляд: Enter на каталозі, як і раніше, заходить у нього', (not Cm.Viewing) and (Cm.Panel[0].Path = '/dir'));
-    CommanderUp(Cm, 0);
-    I := 0;
-    while Cm.Panel[0].E[I].Name <> 'bin.dat' do Inc(I);
-    Cm.Panel[0].Cursor := I;
-    CommanderEnter(Cm, 0);
-    Check('перегляд: двійковий файл не показується, є примітка',
-          Cm.Viewing and (Length(Cm.ViewLine) = 0) and (Pos('двійков', Cm.ViewNote) > 0));
-    CommanderKeyDown(Cm, kBackspace, 0);
-    I := 0;
-    while Cm.Panel[0].E[I].Name <> 'bad.txt' do Inc(I);
-    Cm.Panel[0].Cursor := I;
-    CommanderEnter(Cm, 0);
-    Check('перегляд: керівний символ стає "*", табуляція пробілами, літери UTF-8 лишаються',
-          Cm.Viewing and (Length(Cm.ViewLine) = 1) and (Cm.ViewLine[0] = 'aЪb    c*ї'));
-    CommanderKeyDown(Cm, kEsc, 0);
-    I := 0;
-    while Cm.Panel[0].E[I].Name <> 'empty.txt' do Inc(I);
-    Cm.Panel[0].Cursor := I;
-    CommanderEnter(Cm, 0);
-    Check('перегляд: порожній файл відкривається без рядків', Cm.Viewing and (Length(Cm.ViewLine) = 0));
-    CommanderKeyDown(Cm, kEsc, 0);
-    I := 0;
-    while Cm.Panel[0].E[I].Name <> 'big.txt' do Inc(I);
-    Cm.Panel[0].Cursor := I;
-    CommanderEnter(Cm, 0);
-    Check('перегляд: великий файл обрізається до межі рядків і має примітку',
-          Cm.Viewing and (Length(Cm.ViewLine) = ViewLines) and (Pos('початок', Cm.ViewNote) > 0));
-    CommanderKeyDown(Cm, kEsc, 0);
-    I := 0;
-    while Cm.Panel[0].E[I].Name <> 'thirty.txt' do Inc(I);
-    Cm.Panel[0].Cursor := I;
-    CommanderEnter(Cm, 0);
-    Cm.ViewRows := 10;
-    CommanderKeyDown(Cm, kDown, 0);
-    Check('перегляд: стрілка вниз прокручує на рядок', Cm.ViewTop = 1);
-    CommanderKeyDown(Cm, kPgDn, 0);
-    Check('перегляд: PgDn на сторінку без одного рядка', Cm.ViewTop = 10);
-    CommanderKeyDown(Cm, kEnd, 0);
-    Check('перегляд: End до кінця (30 - 10 = 20), далі не їде', Cm.ViewTop = 20);
-    CommanderKeyDown(Cm, kDown, 0);
-    Check('перегляд: нижче кінця не прокручується', Cm.ViewTop = 20);
-    CommanderKeyDown(Cm, kHome, 0);
-    CommanderKeyDown(Cm, kUp, 0);
-    Check('перегляд: Home і вгору не виходять за початок', Cm.ViewTop = 0);
-    Check('перегляд: сторонні клавіші не змінюють перегляд і не діють на панелі',
-          (not CommanderKeyDown(Cm, kTab, 0)) and Cm.Viewing and (Cm.Active = 0));
-    CommanderKeyDown(Cm, kEsc, 0);
-    {$IFDEF UNIX}
-    fpSymlink(PChar(Root + '/crlf.txt'), PChar(Root + '/lnk'));
-    fpMkfifo(PChar(Root + '/pipe'), &600);
-    CommanderGoTo(Cm, 0, '/');
-    I := 0;
-    while Cm.Panel[0].E[I].Name <> 'pipe' do Inc(I);
-    Cm.Panel[0].Cursor := I;
-    CommanderEnter(Cm, 0);
-    Check('перегляд: канал (FIFO) не відкривається й не зависає',
-          Cm.Viewing and (Length(Cm.ViewLine) = 0) and (Pos('не звичайний', Cm.ViewNote) > 0));
-    CommanderKeyDown(Cm, kEsc, 0);
-    I := 0;
-    while Cm.Panel[0].E[I].Name <> 'lnk' do Inc(I);
-    Cm.Panel[0].Cursor := I;
-    CommanderEnter(Cm, 0);
-    Check('перегляд: символічне посилання не відкривається', Cm.Viewing and (Pos('не звичайний', Cm.ViewNote) > 0));
-    CommanderKeyDown(Cm, kEsc, 0);
-    Check('перегляд: шлях із ".." відхиляється на рівні ФС', FsReadHead(FF, '/../etc/passwd', 100, S) <> '');
-    {$ENDIF}
-  finally
-        DeleteFile(Root + '/lnk');
-    DeleteFile(Root + '/pipe');
-    for S in ['crlf.txt', 'bin.dat', 'bad.txt', 'empty.txt', 'big.txt', 'thirty.txt'] do
-      DeleteFile(Root + '/' + S);
-    RemoveDir(Root + '/dir');
-    RemoveDir(Root);
-  end;
+  CommanderGoTo(Cm, 0, '/');
+  { курсор на файл за назвою }
+  I := 0;
+  while (I < Cm.Panel[0].Count) and (Cm.Panel[0].E[I].Name <> 'crlf.txt') do Inc(I);
+  Cm.Panel[0].Cursor := I;
+  CommanderEnter(Cm, 0);
+  Check('перегляд: Enter на файлі відкриває перегляд, CRLF прибрано',
+        Cm.Viewing and (Length(Cm.ViewLine) = 3) and (Cm.ViewLine[0] = 'один') and
+        (Cm.ViewLine[2] = 'три') and (Cm.ViewNote = '') and (Cm.ViewTitle = 'crlf.txt'));
+  CommanderKeyDown(Cm, kEsc, 0);
+  Check('перегляд: Esc повертає панелі, перелік цілий', (not Cm.Viewing) and (Cm.Panel[0].Count = 7));
+  I := 0;
+  while Cm.Panel[0].E[I].Name <> 'dir' do Inc(I);
+  Cm.Panel[0].Cursor := I;
+  CommanderEnter(Cm, 0);
+  Check('перегляд: Enter на каталозі, як і раніше, заходить у нього', (not Cm.Viewing) and (Cm.Panel[0].Path = '/dir'));
+  CommanderUp(Cm, 0);
+  I := 0;
+  while Cm.Panel[0].E[I].Name <> 'bin.dat' do Inc(I);
+  Cm.Panel[0].Cursor := I;
+  CommanderEnter(Cm, 0);
+  Check('перегляд: двійковий файл не показується, є примітка',
+        Cm.Viewing and (Length(Cm.ViewLine) = 0) and (Pos('двійков', Cm.ViewNote) > 0));
+  CommanderKeyDown(Cm, kBackspace, 0);
+  I := 0;
+  while Cm.Panel[0].E[I].Name <> 'bad.txt' do Inc(I);
+  Cm.Panel[0].Cursor := I;
+  CommanderEnter(Cm, 0);
+  Check('перегляд: керівний символ стає "*", табуляція пробілами, літери UTF-8 лишаються',
+        Cm.Viewing and (Length(Cm.ViewLine) = 1) and (Cm.ViewLine[0] = 'aЪb    c*ї'));
+  CommanderKeyDown(Cm, kEsc, 0);
+  I := 0;
+  while Cm.Panel[0].E[I].Name <> 'empty.txt' do Inc(I);
+  Cm.Panel[0].Cursor := I;
+  CommanderEnter(Cm, 0);
+  Check('перегляд: порожній файл відкривається без рядків', Cm.Viewing and (Length(Cm.ViewLine) = 0));
+  CommanderKeyDown(Cm, kEsc, 0);
+  I := 0;
+  while Cm.Panel[0].E[I].Name <> 'big.txt' do Inc(I);
+  Cm.Panel[0].Cursor := I;
+  CommanderEnter(Cm, 0);
+  Check('перегляд: великий файл обрізається до межі рядків і має примітку',
+        Cm.Viewing and (Length(Cm.ViewLine) = ViewLines) and (Pos('початок', Cm.ViewNote) > 0));
+  CommanderKeyDown(Cm, kEsc, 0);
+  I := 0;
+  while Cm.Panel[0].E[I].Name <> 'thirty.txt' do Inc(I);
+  Cm.Panel[0].Cursor := I;
+  CommanderEnter(Cm, 0);
+  Cm.ViewRows := 10;
+  CommanderKeyDown(Cm, kDown, 0);
+  Check('перегляд: стрілка вниз прокручує на рядок', Cm.ViewTop = 1);
+  CommanderKeyDown(Cm, kPgDn, 0);
+  Check('перегляд: PgDn на сторінку без одного рядка', Cm.ViewTop = 10);
+  CommanderKeyDown(Cm, kEnd, 0);
+  Check('перегляд: End до кінця (30 - 10 = 20), далі не їде', Cm.ViewTop = 20);
+  CommanderKeyDown(Cm, kDown, 0);
+  Check('перегляд: нижче кінця не прокручується', Cm.ViewTop = 20);
+  CommanderKeyDown(Cm, kHome, 0);
+  CommanderKeyDown(Cm, kUp, 0);
+  Check('перегляд: Home і вгору не виходять за початок', Cm.ViewTop = 0);
+  Check('перегляд: сторонні клавіші не змінюють перегляд і не діють на панелі',
+        (not CommanderKeyDown(Cm, kTab, 0)) and Cm.Viewing and (Cm.Active = 0));
+  CommanderKeyDown(Cm, kEsc, 0);
+  {$IFDEF UNIX}
+  fpSymlink(PChar(Root + '/crlf.txt'), PChar(Root + '/lnk'));
+  fpMkfifo(PChar(Root + '/pipe'), &600);
+  CommanderGoTo(Cm, 0, '/');
+  I := 0;
+  while Cm.Panel[0].E[I].Name <> 'pipe' do Inc(I);
+  Cm.Panel[0].Cursor := I;
+  CommanderEnter(Cm, 0);
+  Check('перегляд: канал (FIFO) не відкривається й не зависає',
+        Cm.Viewing and (Length(Cm.ViewLine) = 0) and (Pos('не звичайний', Cm.ViewNote) > 0));
+  CommanderKeyDown(Cm, kEsc, 0);
+  I := 0;
+  while Cm.Panel[0].E[I].Name <> 'lnk' do Inc(I);
+  Cm.Panel[0].Cursor := I;
+  CommanderEnter(Cm, 0);
+  Check('перегляд: символічне посилання не відкривається', Cm.Viewing and (Pos('не звичайний', Cm.ViewNote) > 0));
+  CommanderKeyDown(Cm, kEsc, 0);
+  Check('перегляд: шлях із ".." відхиляється на рівні ФС', FsReadHead(FF, '/../etc/passwd', 100, S) <> '');
+  {$ENDIF}
+      DeleteFile(Root + '/lnk');
+  DeleteFile(Root + '/pipe');
+  for S in ['crlf.txt', 'bin.dat', 'bad.txt', 'empty.txt', 'big.txt', 'thirty.txt'] do
+    DeleteFile(Root + '/' + S);
+  RemoveDir(Root + '/dir');
+  RemoveDir(Root);
   MemFsInit(MFs);
   MF := MemFsAsFs(MFs);
   MemFsAddFile(MFs, '/a.txt', 10);
@@ -3308,23 +3295,23 @@ var
 
   function CenterX(K: LongInt): LongInt;
   begin
-    Result := (WmIconRect(Wm, K).L + WmIconRect(Wm, K).R) div 2;
+    CenterX := (WmIconRect(Wm, K).L + WmIconRect(Wm, K).R) div 2;
   end;
 
   function CenterY(K: LongInt): LongInt;
   begin
-    Result := WmIconRect(Wm, K).T + 12;
+    CenterY := WmIconRect(Wm, K).T + 12;
   end;
 
   function BlackPixels(const Frame: TFrame): LongInt;
   var
     PX, PY: LongInt;
   begin
-    Result := 0;
+    BlackPixels := 0;
     for PY := 0 to FrameH(Frame) - 1 do
       for PX := 0 to FrameW(Frame) - 1 do
         if FrameGet(Frame, PX, PY) then
-          Inc(Result);
+          Inc(BlackPixels);
   end;
 
 begin
@@ -3886,11 +3873,11 @@ var
     C.Attr := Attr;
     FrameInit(F, CellW, CellH);
     DrawCell(F, 0, 0, C);
-    Result := True;
+    Art := True;
     for Py := 0 to CellH - 1 do
       for Px := 0 to CellW - 1 do
         if FrameGet(F, Px, Py) <> (Rows[Py][Px + 1] = '#') then
-          Result := False;
+          Art := False;
   end;
 
 begin
@@ -3963,7 +3950,7 @@ begin
       if (T <> '') and (Pos(T, Seen) = 0) then
         Seen := Seen + T;
     end;
-  Result := True;
+  UkAlphabetReachable := True;
   I := 1;
   while I <= Length(Alphabet) do
   begin
@@ -3974,7 +3961,7 @@ begin
       Inc(N);
     Ch := Copy(Alphabet, I, N);
     if Pos(Ch, Seen) = 0 then
-      Result := False;
+      UkAlphabetReachable := False;
     Inc(I, N);
   end;
 end;
@@ -3983,13 +3970,13 @@ function RepeatNeverDecreases: Boolean;
 var
   T, Prev, Cur: LongInt;
 begin
-  Result := True;
+  RepeatNeverDecreases := True;
   Prev := 0;
   for T := 0 to 6000 do
   begin
     Cur := RepeatCount(T);
     if Cur < Prev then
-      Result := False;
+      RepeatNeverDecreases := False;
     Prev := Cur;
   end;
 end;
@@ -4662,22 +4649,20 @@ begin
       BuildDesktop(Wm, F);
     PX := 0; PY := 0;
     Lines := TStringList.Create;
-    try
-      Lines.LoadFromFile(ReplayPath);
-      for K := 0 to Lines.Count - 1 do
+    Lines.LoadFromFile(ReplayPath);
+    for K := 0 to Lines.Count - 1 do
+    begin
+      Err := ReplayLine(Wm, F, PX, PY, Lines[K]);
+      if Err <> '' then
       begin
-        Err := ReplayLine(Wm, F, PX, PY, Lines[K]);
-        if Err <> '' then
-        begin
-          WriteLn(Err);
-          Halt(1);
-        end;
-        if Wm.QuitRequested then
-          Break;   { команда "вийти" зупиняє сеанс: решта журналу не виконується }
+        WriteLn(Err);
+        Lines.Free;
+        Halt(1);
       end;
-    finally
-      Lines.Free;
+      if Wm.QuitRequested then
+        Break;   { команда "вийти" зупиняє сеанс: решта журналу не виконується }
     end;
+    Lines.Free;
   end
   else if not BuildScene(SceneName, F) then
   begin
