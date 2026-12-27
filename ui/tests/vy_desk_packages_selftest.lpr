@@ -106,7 +106,7 @@ begin
 end;
 
 function TestFsReadHead(const T: TTestFs; const P: string; Max: LongInt;
-  out Text: string): string;
+  var Text: string): string;
 var
   N: LongInt;
 begin
@@ -133,7 +133,7 @@ begin
 end;
 
 function TestFsList(const T: TTestFs; const Dir: string;
-  out E: TEntryArray): Boolean;
+  var E: TEntryArray): Boolean;
 var
   I, N: LongInt;
 begin
@@ -182,13 +182,13 @@ end;
 
 { Поля таблиці TFs: лише передають контекст далі. }
 function TestFsReadHeadProc(Ctx: TFsContext; const P: string; Max: LongInt;
-  out Text: string): string;
+  var Text: string): string;
 begin
   Result := TestFsReadHead(PTestFs(Ctx)^, P, Max, Text);
 end;
 
 function TestFsListProc(Ctx: TFsContext; const Dir: string;
-  out E: TEntryArray): Boolean;
+  var E: TEntryArray): Boolean;
 begin
   Result := TestFsList(PTestFs(Ctx)^, Dir, E);
 end;
@@ -282,7 +282,7 @@ begin
 end;
 
 function ReadSourceText(const Path: string; MaxBytes: LongInt;
-  out Text: string): Boolean;
+  var Text: string): Boolean;
 var
   Stream: TFileStream;
   Size: LongInt;
