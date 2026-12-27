@@ -184,12 +184,12 @@ begin T:=V; MmioWr:=Mmio(PFake(C),P,W,True,T);
           end;
           WSM_VIRTIO_FLUSH: begin S8(Page,WSM_VIRTIO_STATUS,0); Inc(PFake(C)^.Flushes); end;
         else S8(Page,WSM_VIRTIO_STATUS,1);
+        end;
         T:=G16(Page,WSM_VIRTIO_USED+2);
         S32(Page,WSM_VIRTIO_USED+4+(T mod WSM_VIRTIO_QUEUE_SIZE)*8,0);
         S32(Page,WSM_VIRTIO_USED+8+(T mod WSM_VIRTIO_QUEUE_SIZE)*8,WSM_BLOCK_SIZE+1);
         S16(Page,WSM_VIRTIO_USED+2,Word(T+1));
       end;
-    end;
 end;
 procedure Fence(C:Pointer); begin if C<>nil then Inc(PFake(C)^.Fences); end;
 
