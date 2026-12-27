@@ -99,11 +99,12 @@ begin
   S.Total := 0;
 end;
 
-{ Догоджує довільні шматки байтів; повний 64-байтовий блок одразу йде в Block. }
-procedure HashFeed(var S: THasher; const Data; Len: Integer);
+{ Догоджує довільні шматки байтів; повний 64-байтовий блок одразу йде в Block.
+  Len — LongInt, не Integer: у режимі fpc Integer 16-бітний (SmallInt). }
+procedure HashFeed(var S: THasher; const Data; Len: LongInt);
 var
   P: PByte;
-  Take: Integer;
+  Take: LongInt;
 begin
   P := @Data;
   Inc(S.Total, Len);
@@ -183,7 +184,7 @@ function Sha256String(const T: AnsiString): AnsiString;
 var
   Hasher: THasher;
   P: PByte;
-  Remaining, Chunk: Integer;
+  Remaining, Chunk: LongInt;   { не Integer: у режимі fpc він 16-бітний і ріже довжину }
 begin
   HashInit(Hasher);
   P := PByte(Pointer(T));
