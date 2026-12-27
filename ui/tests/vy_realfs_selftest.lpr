@@ -64,54 +64,59 @@ end;
 procedure TestReadOnly;
 var
   Fs: TRealFs;
+  FF: TFs;
 begin
-  Fs := TRealFs.Create(Root);
-  Check('система позначена як read-only', Fs.ReadOnly, '');
-  Check('MakeDir відмовляє', not Fs.MakeDir('/newdir'), '');
-  Check('Copy відмовляє', not Fs.Copy('/a.txt', '/b.txt'), '');
-  Check('Move відмовляє', not Fs.Move('/a.txt', '/c.txt'), '');
-  Check('Remove відмовляє', not Fs.Remove('/a.txt'), '');
+  RealFsInit(Fs, Root);
+  FF := RealFsAsFs(Fs);
+  Check('система позначена як read-only', FsReadOnly(FF), '');
+  Check('MakeDir відмовляє', not FsMakeDir(FF, '/newdir'), '');
+  Check('Copy відмовляє', not FsCopy(FF, '/a.txt', '/b.txt'), '');
+  Check('Move відмовляє', not FsMove(FF, '/a.txt', '/c.txt'), '');
+  Check('Remove відмовляє', not FsRemove(FF, '/a.txt'), '');
   Check('після відмов файл на місці', FileExists(Root + '/a.txt'), '');
   Check('після відмов теки немає', not DirectoryExists(Root + '/newdir'), '');
-  Fs.Free;
 end;
 
 procedure TestTraversal;
 var
   Fs: TRealFs;
+  FF: TFs;
   Text: string;
 begin
-  Fs := TRealFs.Create(Root);
+  RealFsInit(Fs, Root);
+  FF := RealFsAsFs(Fs);
   Check('шлях з .. відхиляється',
-    Fs.ReadHead('/../etc/passwd', 16, Text) <> '', '');
+    FsReadHead(FF, '/../etc/passwd', 16, Text) <> '', '');
   Check('шлях з .. нічого не прочитав', Text = '', '');
   Check('.. у середині теж відхиляється',
-    Fs.ReadHead('/sub/../../a.txt', 16, Text) <> '', '');
-  Fs.Free;
+    FsReadHead(FF, '/sub/../../a.txt', 16, Text) <> '', '');
 end;
 
 procedure TestKinds;
 var
   Fs: TRealFs;
+  FF: TFs;
 begin
-  Fs := TRealFs.Create(Root);
-  Check('наявний файл існує', Fs.Exists('/a.txt'), '');
-  Check('наявна тека існує', Fs.Exists('/sub'), '');
-  Check('відсутнє не існує', not Fs.Exists('/nope.txt'), '');
-  Check('тека - це тека', Fs.IsDir('/sub'), '');
-  Check('файл - не тека', not Fs.IsDir('/a.txt'), '');
-  Check('корінь - це тека', Fs.IsDir('/'), '');
-  Fs.Free;
+  RealFsInit(Fs, Root);
+  FF := RealFsAsFs(Fs);
+  Check('наявний файл існує', FsExists(FF, '/a.txt'), '');
+  Check('наявна тека існує', FsExists(FF, '/sub'), '');
+  Check('відсутнє не існує', not FsExists(FF, '/nope.txt'), '');
+  Check('тека - це тека', FsIsDir(FF, '/sub'), '');
+  Check('файл - не тека', not FsIsDir(FF, '/a.txt'), '');
+  Check('корінь - це тека', FsIsDir(FF, '/'), '');
 end;
 
 procedure TestList;
 var
   Fs: TRealFs;
+  FF: TFs;
   E: TEntryArray;
   Idx: LongInt;
 begin
-  Fs := TRealFs.Create(Root);
-  Check('List кореня вдається', Fs.List('/', E), IntToStr(Length(E)));
+  RealFsInit(Fs, Root);
+  FF := RealFsAsFs(Fs);
+  Check('List кореня вдається', FsList(FF, '/', E), IntToStr(Length(E)));
   Check('у корені є a.txt', HasEntry(E, 'a.txt') >= 0, '');
   Check('у корені є тека sub', HasEntry(E, 'sub') >= 0, '');
 
@@ -122,25 +127,25 @@ begin
   if Idx >= 0 then
     Check('sub позначений текою', E[Idx].IsDir, '');
 
-  Check('List неіснуючої теки не вдається', not Fs.List('/nope', E), '');
-  Fs.Free;
+  Check('List неіснуючої теки не вдається', not FsList(FF, '/nope', E), '');
 end;
 
 procedure TestReadHead;
 var
   Fs: TRealFs;
+  FF: TFs;
   Text, Err: string;
 begin
-  Fs := TRealFs.Create(Root);
-  Err := Fs.ReadHead('/a.txt', 5, Text);
+  RealFsInit(Fs, Root);
+  FF := RealFsAsFs(Fs);
+  Err := FsReadHead(FF, '/a.txt', 5, Text);
   Check('ReadHead без помилки', Err = '', Err);
   Check('ReadHead віддав не більше Max', Length(Text) <= 5, IntToStr(Length(Text)));
   Check('ReadHead віддав початок', Copy(Text, 1, 5) = 'abcde', '"' + Text + '"');
 
-  Err := Fs.ReadHead('/nope.txt', 5, Text);
+  Err := FsReadHead(FF, '/nope.txt', 5, Text);
   Check('ReadHead відсутнього - помилка', Err <> '', '');
   Check('ReadHead відсутнього - порожньо', Text = '', '');
-  Fs.Free;
 end;
 
 { Своє рекурсивне прибирання: FileUtil це Lazarus, а нам досить SysUtils. }

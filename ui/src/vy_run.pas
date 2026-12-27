@@ -82,7 +82,7 @@ var
   AppOn, AppBtn: Boolean;
   LastCol, LastRow, LastBtn: LongInt;
   AppErr: string;
-  EditorFm: TCommander;
+  EditorFm: PCommander;
   EditorFmTitle: string;
 
   { Вікно програми зараз зверху й жодне меню не відкрите: клавіші й мишка йдуть їй. }
@@ -320,9 +320,8 @@ begin
   Wm.IconsShown := True;
   SetLength(Damage, 0);
   WmDockApply(Wm, Damage);
-  PackageFs := TRealFs.Create('');
-  WmDeskPackagesLoad(Wm, PackageFs, '/bazar');
-  PackageFs.Free;
+  RealFsInit(PackageFs, '');
+  WmDeskPackagesLoad(Wm, RealFsAsFs(PackageFs), '/bazar');
   if Wm.DeskPackages.Rejected > 0 then
     WriteLn('пакетів із хибними картками або значками пропущено: ',
       Wm.DeskPackages.Rejected);
