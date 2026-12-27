@@ -191,6 +191,16 @@ begin
   Check('setting.clock.zone=0',
     (Length(Decl.SettingKeys) > 1) and (Decl.SettingKeys[1] = 'clock.zone') and
     (Decl.SettingValues[1] = '0'));
+  Check('interface.desktop=vyshnia',
+    Decl.InterfaceDesktop = 'vyshnia');
+  Check('interface.app.1=hodynnyk',
+    (Length(Decl.InterfaceApps) = 1) and
+    (Decl.InterfaceApps[0] = 'hodynnyk'));
+  Check('interface.action.1=vy_settings:clock',
+    (Length(Decl.InterfaceActions) = 1) and
+    (Decl.InterfaceActions[0] = 'vy_settings:clock'));
+  Check('interface.theme=vyshneva', Decl.InterfaceTheme = 'vyshneva');
+  Check('interface.language=uk', Decl.InterfaceLanguage = 'uk');
   Check('boot.loader=BOOTX64.EFI', Decl.BootLoader = 'BOOTX64.EFI');
   Check('boot.kernel=kernel-x86_64', Decl.BootKernel = 'kernel-x86_64');
 
