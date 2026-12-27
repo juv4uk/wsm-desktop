@@ -126,7 +126,8 @@ begin
      (A.InterfaceTheme <> B.InterfaceTheme) or
      (A.InterfaceLanguage <> B.InterfaceLanguage) or
      (Length(A.PackageIds) <> Length(B.PackageIds)) or
-      (Length(A.BuildDefines) <> Length(B.BuildDefines)) or
+     (Length(A.CodeTargets) <> Length(B.CodeTargets)) or
+     (Length(A.BuildDefines) <> Length(B.BuildDefines)) or
      (Length(A.Services) <> Length(B.Services)) or
      (Length(A.SettingKeys) <> Length(B.SettingKeys)) or
      (Length(A.SettingValues) <> Length(B.SettingValues)) or
@@ -141,6 +142,9 @@ begin
       Exit;
   for I := 0 to Length(A.PackageIds) - 1 do
     if A.PackageIds[I] <> B.PackageIds[I] then
+      Exit;
+  for I := 0 to Length(A.CodeTargets) - 1 do
+    if A.CodeTargets[I] <> B.CodeTargets[I] then
       Exit;
   for I := 0 to Length(A.BuildDefines) - 1 do
     if A.BuildDefines[I] <> B.BuildDefines[I] then
@@ -254,11 +258,36 @@ begin
   for I := 1 to Length(Decl.PackageIds) do
     RecipeBlock := RecipeBlock + 'project.' + IntToStr(I) + '=pkg' +
       IntToStr(I) + '.lpr' + #10;
+  for I := 1 to Length(Decl.PackageIds) do
+    if I = 4 then
+      RecipeBlock := RecipeBlock + 'compiler.' + IntToStr(I) + '=kistochka' + #10
+    else
+      RecipeBlock := RecipeBlock + 'compiler.' + IntToStr(I) + '=fpc' + #10;
+  RecipeBlock := RecipeBlock + 'target.4=uefi' + #10;
   RecipeBlock := RecipeBlock + 'define.4=WSM_KERNEL,WSM_BOOT' + #10;
   RecipeText := ReplaceOnce(BaseText, 'setting.theme.name=',
     RecipeBlock + 'setting.theme.name=');
   Check('рецепт із define.N розбирається',
     BazarSystemDeclParse(RecipeText, RecipeDecl, ErrorText));
+  Check('target.4=uefi адресує лише четвертий пакет',
+    (Length(RecipeDecl.CodeTargets) = Length(Decl.PackageIds)) and
+    (RecipeDecl.CodeTargets[0] = '') and
+    (RecipeDecl.CodeTargets[1] = '') and
+    (RecipeDecl.CodeTargets[2] = '') and
+    (RecipeDecl.CodeTargets[3] = 'uefi') and
+    (RecipeDecl.CodeTargets[4] = '') and
+    (RecipeDecl.CodeTargets[5] = ''));
+  Check('target.N переживає канонічний запис і читання',
+    BazarSystemDeclSerialize(RecipeDecl, Text2, ErrorText) and
+    (Pos('target.4=uefi' + #10, Text2) > 0) and
+    BazarSystemDeclParse(Text2, RecipeAgain, ErrorText) and
+    SameDecl(RecipeDecl, RecipeAgain));
+  Check('UEFI без Кісточки відхиляється',
+    ParseRejects(ReplaceOnce(RecipeText, 'compiler.4=kistochka',
+      'compiler.4=fpc'), ErrorText));
+  Check('невідома target.N відхиляється',
+    ParseRejects(ReplaceOnce(RecipeText, 'target.4=uefi', 'target.4=embedded'),
+      ErrorText));
   Check('define.4 адресує лише четвертий пакет',
     (Length(RecipeDecl.BuildDefines) = Length(Decl.PackageIds)) and
     (RecipeDecl.BuildDefines[0] = '') and (RecipeDecl.BuildDefines[1] = '') and
