@@ -5,7 +5,7 @@
   кличе їх. }
 unit vy_wm_settings;
 
-{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -768,7 +768,7 @@ end;
 
 function ConfText(Seconds: LongInt): string;
 begin
-  Result := 'Повернення через ' + OsIntToStr(Seconds) + ' с';
+  ConfText := 'Повернення через ' + OsIntToStr(Seconds) + ' с';
 end;
 
 procedure WmScreenConfirmOpen(var Wm: TWm; Seconds: LongInt; var Damage: TRegion);
@@ -818,17 +818,17 @@ end;
 
 function WmScreenConfirmTake(var Wm: TWm; var Damage: TRegion): LongInt;
 begin
-  Result := -1;
+  WmScreenConfirmTake := -1;
   if WinIndexById(Wm, Wm.ConfId) < 0 then
   begin
     Wm.ConfId := 0;
     Exit;
   end;
-  Result := DlgTakeResult(Wm.ConfDlg);
-  if Result >= 0 then
+  WmScreenConfirmTake := DlgTakeResult(Wm.ConfDlg);
+  if WmScreenConfirmTake >= 0 then
     WmScreenConfirmClose(Wm, Damage)
   else
-    Result := -1;
+    WmScreenConfirmTake := -1;
 end;
 
 end.
