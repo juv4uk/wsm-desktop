@@ -15,7 +15,8 @@ procedure PackagesHostBind;
 implementation
 
 uses
-  SysUtils, vy_packages, bazar_manager, vy_card;
+  SysUtils, vy_packages, bazar_manager, vy_card,
+  bazar_system_generation, bazar_system_manifest;
 
 function HostList(const Root: string; var Items: TPackagesItems;
   var Truncated: Boolean; var ErrorText: string): Boolean;
@@ -95,9 +96,55 @@ begin
   HostGcPreview := BazarManagerGcPreview(Root, Report, ErrorText);
 end;
 
+function HostSystemCurrent(const SystemDir: string;
+  var Summary, ErrorText: string): Boolean;
+var
+  Generation: QWord;
+  ManifestText: string;
+  Manifest: TSystemManifest;
+begin
+  HostSystemCurrent := False;
+  Summary := '';
+  ErrorText := '';
+  if not BazarSystemGenerationCurrent(SystemDir, Generation,
+      ManifestText, ErrorText) then
+    Exit;
+  if not BazarSystemManifestRead(ManifestText, Manifest, ErrorText) then
+    Exit;
+  if Manifest.Generation <> Generation then
+  begin
+    ErrorText := 'номер active generation не збігається з маніфестом';
+    Exit;
+  end;
+
+  Summary := 'Покоління: ' + IntToStr(Int64(Generation)) +
+    '; пакетів: ' + IntToStr(Length(Manifest.PackageIds));
+  if Manifest.HasHw then
+  begin
+    Summary := Summary + '; CPU: v' + IntToStr(Manifest.Hw.CpuLevel);
+    if Manifest.Hw.MemoryMib > 0 then
+      Summary := Summary + '; пам''ять: не менше ' +
+        IntToStr(Manifest.Hw.MemoryMib) + ' MiB';
+    if Manifest.Hw.Screen <> '' then
+      Summary := Summary + '; екран: ' + Manifest.Hw.Screen;
+    Summary := Summary + '; драйверів: ' +
+      IntToStr(Length(Manifest.Hw.Drivers));
+  end
+  else
+    Summary := Summary + '; апаратний профіль не оголошено';
+
+  if Manifest.HasInterface then
+    Summary := Summary + '; оголошено дій інтерфейсу: ' +
+      IntToStr(Length(Manifest.InterfaceEntries))
+  else
+    Summary := Summary + '; інтерфейсний блок відсутній';
+
+  HostSystemCurrent := True;
+end;
+
 procedure PackagesHostBind;
 var
-  Root: string;
+  Root, SystemDir: string;
 begin
   Root := GetEnvironmentVariable('BAZAR_ROOT');
   if Root = '' then
@@ -105,6 +152,12 @@ begin
   PackagesSetRoot(Root);
   PackagesSetHandlers(@HostList, @HostInstall, @HostRemove,
     @HostVerify, @HostGcPreview);
+
+  SystemDir := GetEnvironmentVariable('BAZAR_SYSTEM_DIR');
+  if SystemDir = '' then
+    SystemDir := '/var/lib/bazar/system';
+  PackagesSetSystemDir(SystemDir);
+  PackagesSetSystemCurrentHandler(@HostSystemCurrent);
 end;
 
 end.
