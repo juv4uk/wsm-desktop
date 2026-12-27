@@ -713,9 +713,9 @@ fixture-ом; невідомий codepage - негативним.
    не було: `Copy(S, 2, 2) <> 'bc'` відмовляв `ceTypeMismatch`. Фікстури
    `kernel_shortstring_insert`, `kernel_shortstring_delete`,
    `kernel_shortstring_copy_expr`, `kernel_system_qualified`. Корпус ядра:
-   parse 52/52, codegen 43/52; стіна семи модулів тепер
-   `ui/src/vy_fm.pas:724` (`TTrashMode(C.TrashMode)` - приведення цілого до
-   переліку), а `vy_drop.pas:25` і `vy_fm_name.pas:147` - `ceTooLarge`.
+   parse 52/52, codegen 43/52. Стіна п'яти модулів тепер
+   `ui/src/vy_galaxy.pas:64` - `uses Math` (дійсні числа й `Double`), а
+   `vy_drop.pas:25` і `vy_fm_name.pas:147` - `ceTooLarge`.
 
    **`Abs` і односимвольний елемент сталої-масиву рядків (27.12.2026, #2204):**
    стіна `ui/src/vy_events.pas:357` - `(Abs(X - T.X) <= DblSlop)` у
