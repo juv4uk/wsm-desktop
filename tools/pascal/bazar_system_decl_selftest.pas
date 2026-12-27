@@ -288,6 +288,14 @@ begin
   Check('невідома target.N відхиляється',
     ParseRejects(ReplaceOnce(RecipeText, 'target.4=uefi', 'target.4=embedded'),
       ErrorText));
+  BazarSystemDeclParse(RecipeText, RecipeAgain, ErrorText);
+  RecipeAgain.CodeTargets[3] := 'embedded';
+  Check('серіалізатор відхиляє невідому ціль у структурі',
+    not BazarSystemDeclSerialize(RecipeAgain, Text2, ErrorText));
+  BazarSystemDeclParse(RecipeText, RecipeAgain, ErrorText);
+  SetLength(RecipeAgain.CodeTargets, 1);
+  Check('серіалізатор відхиляє неповний масив target.N',
+    not BazarSystemDeclSerialize(RecipeAgain, Text2, ErrorText));
   Check('define.4 адресує лише четвертий пакет',
     (Length(RecipeDecl.BuildDefines) = Length(Decl.PackageIds)) and
     (RecipeDecl.BuildDefines[0] = '') and (RecipeDecl.BuildDefines[1] = '') and
