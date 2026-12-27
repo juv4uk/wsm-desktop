@@ -231,7 +231,7 @@ factor          = "not" factor | "@" designator | designator
 
 Межі навмисно скінченні й перевіряються до виходу за буфер:
 - файл джерела - не більше 1 MiB;
-- AST - не більше 70656 вузлів на модуль (≈3-4 вузли на рядок: ~8 тисяч рядків; було 4096 і ~1000 рядків - стеля самозбірки; виміряно на ядрі: 3,8 вузла на рядок у wsm.pci, 4,2 у wsm.kheap, 2,0 у wsm.kernel_irq);
+- AST - не більше 81920 вузлів на модуль (≈3-4 вузли на рядок: ~8 тисяч рядків; було 4096 і ~1000 рядків - стеля самозбірки; виміряно на ядрі: 3,8 вузла на рядок у wsm.pci, 4,2 у wsm.kheap, 2,0 у wsm.kernel_irq);
 - таблиця символів - не більше 2048 символів і 128 областей;
 - модулів - не більше 16: пул арен драйвера - типізований масив рівно з
   `ArenaPoolModules` (16) арен, по одній на розібраний модуль; 15 модулів плюс
@@ -712,6 +712,16 @@ fixture-ом; невідомий codepage - негативним.
    parse 52/52, codegen 43/52. Стіна п'яти модулів тепер
    `ui/src/vy_galaxy.pas:64` - `uses Math` (дійсні числа й `Double`), а
    `vy_drop.pas:25` і `vy_fm_name.pas:147` - `ceTooLarge`.
+
+   **Точний знімок kernel corpus з CI, 27.12.2026 16:21 UTC (`main`):** parse 52/52,
+   codegen 43/52; дев'ять `NOT_YET` не є помилками розбору:
+   - `wsm.boot_desktop`, `wsm.desktop`, `wsm.kernel_input`, `wsm.scene_bridge` -
+     спільний ланцюг `vy_galaxy.pas:64` (`Math`/`Double`; далі `BaseUnix`, `ctypes`, `Sockets`);
+   - `wsm.entry` - `ceTooLarge` у `vy_fm_name.pas:147` (замкнений набір залежностей також містить `Math`, `ctypes`);
+   - `wsm.kernel_xhci`, `wsm.kernel_xhci_hid` - `ceTooLarge` у `vy_drop.pas:25` (у ланцюгу є `Math`, `BaseUnix`, для HID ще `ctypes`);
+   - `wsm.rtlboot` і `wsm_kernel.lpr` - відсутній у дереві `heapmgr`.
+   Отже, наступний крок - замкнути або прибрати зайві залежності цих модулів, а не
+   додавати весь `Math`/host RTL у ядро компілятора.
 
    **`Abs` і односимвольний елемент сталої-масиву рядків (27.12.2026, #2204):**
    стіна `ui/src/vy_events.pas:357` - `(Abs(X - T.X) <= DblSlop)` у
