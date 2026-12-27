@@ -143,6 +143,9 @@ jobs:
       - name: System hardware declaration self-test (ADR 0050)
         run: make -C tools/pascal bazar-system-hw-selftest
 
+      - name: System build self-test (declaration → cache, FPC і Кісточка)
+        run: make -C tools/pascal bazar-system-build-selftest
+
       - name: Run Bazar end-to-end self-test
         env:
           # Без компілятора перевірки локальної збірки не мають мовчки пропускатись.

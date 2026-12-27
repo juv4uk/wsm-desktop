@@ -21,11 +21,11 @@ Bazar стає менеджером системи за моделлю Guix: с�
 | Сховище пакетів `ім'я-версія-хеш` | `tools/pascal/bazar_manager.pas` | install/remove/list/check/gc --dry-run |
 | NAR, narinfo, підписи й довіра | `bazar_nar.pas`, `bazar_narinfo*.pas`, `bazar_trust*.pas` | працює, звіряється з guix |
 | Збірка пакета з джерел | `bazar_build.pas`, `bazar_cpu_build.pas` | `bazar build ДЖЕРЕЛА ПРОЄКТ.pas` (FPC, кеш за вмістом) |
-| Кісточка як бекенд збірки | `bazar_kistochka_build.pas` | `bazar build ... --fpc ПУТЬ/kistochka` (базова x86-64, v1) |
+| Кісточка як бекенд збірки | `bazar_kistochka_build.pas` | `bazar build ... --fpc ПУТЬ/kistochka`, а в системі `compiler.N=kistochka` + `bazar system build ... --kistochka ПУТЬ` (базова x86-64, v1) |
 | Індекс bazar-cache | `bazar/index.txt` у гілці `bazar-cache` | `bazar install`, `bazar system manifest` |
 | Маніфест покоління | `bazar_system_manifest.pas` | `bazar system manifest ІНДЕКС --generation N [--previous M]` |
 | Покоління на диску | `bazar_system_generation.pas` | `bazar system switch/rollback/current КАТАЛОГ` |
-| Збірка системи з декларації | `bazar_system_decl.pas`, `bazar_system_build.pas` | `bazar system build ДЕКЛАРАЦІЯ --root СХОВИЩЕ --out КЕШ` (усі пакети з джерел → nar/, narinfo, index.txt, system.manifest) |
+| Збірка системи з декларації | `bazar_system_decl.pas`, `bazar_system_build.pas` | `bazar system build ДЕКЛАРАЦІЯ --root СХОВИЩЕ --out КЕШ` (усі пакети з джерел → nar/, narinfo, index.txt, system.manifest; компілятор пакета - `compiler.N=fpc|kistochka`) |
 | Образ із покоління | `bazar_system_image.pas` | `bazar system image КЕШ ОБРАЗ ...` (план, згода, запис) |
 | Типові налаштування покоління | `bazar_system_config.pas` | `bazar system manifest ІНДЕКС --config ФАЙЛ`, `bazar system config КАТАЛОГ` (лише маніфест, `settings.conf` не чіпається) |
 
@@ -49,6 +49,19 @@ bazar system rollback /var/lib/bazar/system      # назад на previous= з 
 через тимчасовий файл і перейменування. Відкат веде на `previous=` з
 маніфеста активного покоління; з першого покоління відкотитись нема куди -
 відмова.
+
+## Компілятор пакета з декларації
+
+`compiler.N=kistochka` збирає пакет N Кісточкою, решта - FPC (усталено).
+Шлях до Кісточки дає `--kistochka ПУТЬ/КОМПІЛЯТОР` (або `--fpc`, якщо він указує
+на файл із ім'ям `kistochka*`). Без шляху - відмова до першої збірки, а не тиха
+підміна FPC. Кісточка вміє лише базову x86-64 (v1): пакет із нею при вищому
+рівні відмовляє з причиною.
+
+```sh
+bazar system build bazar/system.wsm --root /bazar --out КЕШ \
+      --fpc /usr/bin/fpc --kistochka tools/pascal/kistochka
+```
 
 ## Образ із покоління
 

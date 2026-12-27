@@ -16,6 +16,11 @@
 
   Порядок пакетів береться з декларації: вона явна, залежності стоять раніше
   за залежних (див. bazar_system_decl).
+
+  Компілятор пакета - з декларації: compiler.N=fpc (усталено) бере RequestedFpc
+  (або FPC зі змінної чи PATH), compiler.N=kistochka - KistochkaPath. Кісточка
+  вміє лише базову x86-64 (v1), тож пакет із нею при вищому рівні відмовляє з
+  причиною, а не збирається потай під інший рівень.
 }
 {$mode fpc}{$H+}{$CODEPAGE UTF8}
 unit bazar_system_build;
@@ -27,8 +32,10 @@ interface
   Generation. CpuLevel = 0 означає "не задано": береться system.cpu-level з
   декларації, а коли його немає - апаратний клас із package.card (як bazar
   build без --cpu-level). RequestedFpc = '' бере FPC зі змінної FPC або з PATH.
+  KistochkaPath - шлях до Кісточки для пакетів із compiler.N=kistochka.
   Відмова - False + ErrorText; успіх - True і повний кеш в OutDir. }
-function BazarSystemBuild(const DeclPath, Root, OutDir, RequestedFpc: string;
+function BazarSystemBuild(const DeclPath, Root, OutDir, RequestedFpc,
+  KistochkaPath: string;
   CpuLevel: Byte; Generation, PreviousGeneration: QWord; HasPrevious: Boolean;
   var ErrorText: string): Boolean;
 
@@ -142,7 +149,7 @@ end;
 { Перевірка джерела пакета до збірки: тека існує, package.card розбирається і
   належить саме оголошеному імені-версії. False + ErrorText, коли ні. }
 function ValidateSource(const Decl: TSystemDecl; Index: LongInt;
-  var ErrorText: string): Boolean;
+  const KistochkaPath: string; var ErrorText: string): Boolean;
 var
   Card: TCard;
   CardText, Err, Stem, Prefix: string;
@@ -151,10 +158,12 @@ begin
   ErrorText := '';
   Stem := DeclStemOf(Decl.PackageIds[Index]);
   Prefix := 'package.' + IntToStr(Index + 1) + ' (' + Stem + '): ';
-  if DeclCompilerOf(Decl, Index) = 'kistochka' then
+  { compiler.N=kistochka без шляху до Кісточки - відмова до першої збірки:
+    тихо підставити FPC замість оголошеного компілятора не можна. }
+  if (DeclCompilerOf(Decl, Index) = 'kistochka') and (KistochkaPath = '') then
   begin
-    ErrorText := Prefix + 'компілятор kistochka ще не вміє збирати пакет ' +
-      '(ADR 0049, крок 3); лишається fpc';
+    ErrorText := Prefix + 'compiler.' + IntToStr(Index + 1) +
+      '=kistochka потребує --kistochka КОМПІЛЯТОР';
     Exit;
   end;
   if IsLink(Decl.SourceDirs[Index]) or
@@ -185,12 +194,14 @@ begin
   ValidateSource := True;
 end;
 
-function BazarSystemBuild(const DeclPath, Root, OutDir, RequestedFpc: string;
+function BazarSystemBuild(const DeclPath, Root, OutDir, RequestedFpc,
+  KistochkaPath: string;
   CpuLevel: Byte; Generation, PreviousGeneration: QWord; HasPrevious: Boolean;
   var ErrorText: string): Boolean;
 var
   DeclText, CardText, Err, IndexText, ManifestText, NarInfoText: string;
   InfoName, NarPath, CacheDir, Stem, Dir, Id, NarHex, Suffix: string;
+  PackageCompiler: string;
   Decl: TSystemDecl;
   Built: array of TBuiltPackage;
   I: LongInt;
@@ -238,7 +249,7 @@ begin
     Exit;
   end;
   for I := 0 to Length(Decl.PackageIds) - 1 do
-    if not ValidateSource(Decl, I, Err) then
+    if not ValidateSource(Decl, I, KistochkaPath, Err) then
     begin
       ErrorText := Err;
       Exit;
@@ -252,8 +263,16 @@ begin
   for I := 0 to Length(Decl.PackageIds) - 1 do
   begin
     Stem := DeclStemOf(Decl.PackageIds[I]);
+    { Компілятор пакета з декларації: kistochka - Кісточка, решта - FPC. }
+    if DeclCompilerOf(Decl, I) = 'kistochka' then
+    begin
+      PackageCompiler := KistochkaPath;
+      WriteLn('пакет ', Stem, ': компілятор Кісточка');
+    end
+    else
+      PackageCompiler := RequestedFpc;
     if not BuildPackage(Decl.SourceDirs[I],
-      Decl.ProjectFiles[I], Root, EffectiveCpuLevel, 0, RequestedFpc,
+      Decl.ProjectFiles[I], Root, EffectiveCpuLevel, 0, PackageCompiler,
       Stem, BuiltLevel, Err) then
     begin
       ErrorText := 'збірка пакета ' + Stem + ': ' + Err;

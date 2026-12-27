@@ -67,7 +67,7 @@ uses
   bazar_build, bazar_system_manifest, bazar_system_generation,
   bazar_system_config,
   bazar_system_build, bazar_install_plan, bazar_system_image,
-  bazar_system_decl, bazar_system_hw,
+  bazar_system_decl, bazar_system_hw, bazar_kistochka_build,
   bazar_selftest, vy_card, cwstring,
   wsm_utf8_locale;
 
@@ -101,7 +101,8 @@ begin
   WriteLn(StdErr, 'bazar system switch КАТАЛОГ --generation N | rollback КАТАЛОГ | current КАТАЛОГ');
   WriteLn(StdErr, 'bazar system verify МАНІФЕСТ ІНДЕКС');
   WriteLn(StdErr, 'bazar system verify-hw ДЕКЛАРАЦІЯ [--cpuinfo ФАЙЛ] — ціль збірки не вища за підтверджений клас машини');
-  WriteLn(StdErr, 'bazar system build ДЕКЛАРАЦІЯ --root СХОВИЩЕ --out КЕШ [--generation N] [--previous M] [--fpc КОМПІЛЯТОР] [--cpu-level v1..v4]');
+  WriteLn(StdErr, 'bazar system build ДЕКЛАРАЦІЯ --root СХОВИЩЕ --out КЕШ [--generation N] [--previous M] [--fpc КОМПІЛЯТОР] [--kistochka КОМПІЛЯТОР] [--cpu-level v1..v4]');
+  WriteLn(StdErr, '  compiler.N=kistochka у декларації бере --kistochka (або --fpc, якщо він указує на Кісточку)');
   WriteLn(StdErr, 'bazar system image КЕШ ОБРАЗ --identity РЯДОК --firmware uefi|bios --cpu-level v1..v4 --hw-confirmed --disk-mib N');
   WriteLn(StdErr, '  [--plan-only] | [--consent ДАЙДЖЕСТ --loader ПУТЬ --kernel ПУТЬ]: план і образ із system.manifest');
   Halt(2);
@@ -136,6 +137,8 @@ var
   HasCpuLevel, HasVariants, HasTrust, HasDryRun, HasHash, HasRoot: Boolean;
   FpcPath, SourceDir, ProjectFile, HostNote: string;
   HasFpc, HasSource, HasProject, BuiltLocally, HostConfirmed: Boolean;
+  KistochkaPath: string;
+  HasKistochka: Boolean;
   BuiltLevel: Byte;
   HasGeneration: Boolean;
   GenerationText, PreviousText, SystemIndexPath, SystemDirText: string;
@@ -193,6 +196,10 @@ begin
       FpcPath := TakeOption('--fpc', Args);
       if HasFpc and (FpcPath = '') then
         Fail('після --fpc немає шляху до компілятора');
+      HasKistochka := Args.IndexOf('--kistochka') >= 0;
+      KistochkaPath := TakeOption('--kistochka', Args);
+      if HasKistochka and (KistochkaPath = '') then
+        Fail('після --kistochka немає шляху до компілятора');
       HasOut := Args.IndexOf('--out') >= 0;
       OutDir := TakeOption('--out', Args);
       CpuInfoPath := TakeOption('--cpuinfo', Args);
@@ -601,9 +608,13 @@ begin
           SystemCpuLevel := CpuLevel
         else
           SystemCpuLevel := 0;
+        { --kistochka не задано, а --fpc вказує на Кісточку - беремо його. }
+        if (KistochkaPath = '') and (FpcPath <> '') and
+           IsKistochkaCompiler(FpcPath) then
+          KistochkaPath := FpcPath;
         SystemError := '';
-        if not BazarSystemBuild(Args[1], Root, OutDir, FpcPath, SystemCpuLevel,
-          Gen, PrevGen, PreviousText <> '', SystemError) then
+        if not BazarSystemBuild(Args[1], Root, OutDir, FpcPath, KistochkaPath,
+          SystemCpuLevel, Gen, PrevGen, PreviousText <> '', SystemError) then
           Fail(SystemError);
         WriteLn('кеш: ', IncludeTrailingPathDelimiter(OutDir));
         WriteLn('покоління: ', Gen);

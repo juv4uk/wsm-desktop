@@ -10,13 +10,18 @@
   українською причиною.
 
   Друга частина - відмови драйвера без компілятора: немає теки джерел,
-  немає package.card, kistochka, generation=0, а невдала збірка не лишає
-  нічого в теці кешу.
+  немає package.card, compiler.1=kistochka без --kistochka, generation=0,
+  а невдала збірка не лишає нічого в теці кешу.
 
   Третя частина - справжня збірка крихітного пакета FPC у тимчасовій теці:
   перевіряє nar/, narinfo, index.txt і system.manifest, повторну збірку
   (байт-ідентичний маніфест) і те, що bazar-source приймає цю теку кешу.
   Без FPC ця частина друкує SKIP; WSM_REQUIRE_FPC=1 робить це помилкою.
+
+  Четверта частина - пакет із compiler.1=kistochka збирається Кісточкою:
+  замість справжнього компілятора підставляється скрипт-близнюк із тим самим
+  контрактом (-o ВИХІД -Tlinux -Fu ТЕКА ФАЙЛ.pas), тож перевіряється саме
+  вибір компілятора за декларацією, а не вміння Кісточки.
   Нічого поза TMP самотест не чіпає.
 }
 program bazar_system_build_selftest;
@@ -149,7 +154,7 @@ begin
   DeclPath := Work + PathDelim + 'decl-missing-src.txt';
   WriteText(DeclPath, SmokeDecl(Work + PathDelim + 'nema-takoi-teky', ''));
   Err := '';
-  Ok := BazarSystemBuild(DeclPath, Root, OutDir, '', 0, 1, 0, False, Err);
+  Ok := BazarSystemBuild(DeclPath, Root, OutDir, '', '', 0, 1, 0, False, Err);
   Check('немає теки джерел: відмова', (not Ok) and (Pos('теку джерел', Err) > 0));
   Check('немає теки джерел: кеш не створено', not DirectoryExists(OutDir));
 
@@ -159,21 +164,23 @@ begin
   DeclPath := Work + PathDelim + 'decl-no-card.txt';
   WriteText(DeclPath, SmokeDecl(Dir, ''));
   Err := '';
-  Ok := BazarSystemBuild(DeclPath, NewDir('root'), OutDir, '', 0, 1, 0, False, Err);
+  Ok := BazarSystemBuild(DeclPath, NewDir('root'), OutDir, '', '', 0, 1, 0, False, Err);
   Check('пакет без package.card: відмова',
     (not Ok) and (Pos('package.card', Err) > 0));
   Check('пакет без package.card: кеш не створено', not DirectoryExists(OutDir));
 
-  { Компілятор kistochka поки не вміє збирати пакет (ADR 0049, крок 3). }
+  { compiler.1=kistochka без шляху до Кісточки - відмова до збірки:
+    тихо взяти FPC замість оголошеного компілятора не можна. }
   Dir := MakeSmokeSource(True, True);
   OutDir := NewDir('cache');
   DeclPath := Work + PathDelim + 'decl-kistochka.txt';
   WriteText(DeclPath, SmokeDecl(Dir, 'compiler.1=kistochka'#10));
   Err := '';
-  Ok := BazarSystemBuild(DeclPath, NewDir('root'), OutDir, '', 0, 1, 0, False, Err);
-  Check('compiler.1=kistochka: відмова з причиною',
-    (not Ok) and (Pos('kistochka', Err) > 0) and (Pos('fpc', Err) > 0));
-  Check('compiler.1=kistochka: кеш не створено', not DirectoryExists(OutDir));
+  Ok := BazarSystemBuild(DeclPath, NewDir('root'), OutDir, '', '', 0, 1, 0, False, Err);
+  Check('compiler.1=kistochka без --kistochka: відмова з причиною',
+    (not Ok) and (Pos('--kistochka', Err) > 0));
+  Check('compiler.1=kistochka без --kistochka: кеш не створено',
+    not DirectoryExists(OutDir));
 
   { Покоління 0 не існує. }
   Dir := MakeSmokeSource(True, True);
@@ -181,7 +188,7 @@ begin
   DeclPath := Work + PathDelim + 'decl-gen0.txt';
   WriteText(DeclPath, SmokeDecl(Dir, ''));
   Err := '';
-  Ok := BazarSystemBuild(DeclPath, NewDir('root'), OutDir, '', 0, 0, 0, False, Err);
+  Ok := BazarSystemBuild(DeclPath, NewDir('root'), OutDir, '', '', 0, 0, 0, False, Err);
   Check('generation=0: відмова', (not Ok) and (Pos('generation', Err) > 0));
   Check('generation=0: кеш не створено', not DirectoryExists(OutDir));
 
@@ -189,7 +196,7 @@ begin
   OutDir := NewDir('cache');
   Err := '';
   Ok := BazarSystemBuild(Work + PathDelim + 'nema-decl.txt', NewDir('root'),
-    OutDir, '', 0, 1, 0, False, Err);
+    OutDir, '', '', 0, 1, 0, False, Err);
   Check('немає декларації: відмова', (not Ok) and (Err <> ''));
   Check('немає декларації: кеш не створено', not DirectoryExists(OutDir));
 
@@ -200,7 +207,7 @@ begin
   DeclPath := Work + PathDelim + 'decl-no-project.txt';
   WriteText(DeclPath, SmokeDecl(Dir, ''));
   Err := '';
-  Ok := BazarSystemBuild(DeclPath, NewDir('root'), OutDir, '', 0, 1, 0, False, Err);
+  Ok := BazarSystemBuild(DeclPath, NewDir('root'), OutDir, '', '', 0, 1, 0, False, Err);
   Check('невдала збірка: відмова', (not Ok) and (Err <> ''));
   Check('невдала збірка: кешу немає', not DirectoryExists(OutDir));
   Check('невдала збірка: маніфеста немає',
@@ -214,7 +221,7 @@ begin
     'source.1=' + Dir + #10'project.1=smoke.lpr'#10 +
     'boot.loader=BOOTX64.EFI'#10'boot.kernel=kernel-x86_64'#10);
   Err := '';
-  Ok := BazarSystemBuild(DeclPath, NewDir('root'), OutDir, '', 0, 1, 0, False, Err);
+  Ok := BazarSystemBuild(DeclPath, NewDir('root'), OutDir, '', '', 0, 1, 0, False, Err);
   Check('погана декларація: відмова з "декларація"',
     (not Ok) and (Pos('декларація', Err) > 0));
   Check('погана декларація: кеш не створено', not DirectoryExists(OutDir));
@@ -342,7 +349,7 @@ begin
   Root := NewDir('root');
   OutDir := NewDir('cache');
   Err := '';
-  Ok := BazarSystemBuild(DeclPath, Root, OutDir, FpcPath, 0, 1, 0, False, Err);
+  Ok := BazarSystemBuild(DeclPath, Root, OutDir, FpcPath, '', 0, 1, 0, False, Err);
   Check('справжня збірка: успіх', Ok);
   if not Ok then
   begin
@@ -377,8 +384,8 @@ begin
   { Друга збірка тієї самої декларації в інше сховище й інший кеш дає ті самі
     байти маніфеста й індексу (ADR 0049: одна декларація - один маніфест). }
   Err := '';
-  Ok := BazarSystemBuild(DeclPath, NewDir('root'), NewDir('cache'), FpcPath, 0,
-    1, 0, False, Err);
+  Ok := BazarSystemBuild(DeclPath, NewDir('root'), NewDir('cache'), FpcPath,
+    '', 0, 1, 0, False, Err);
   Check('повторна збірка: успіх', Ok);
   if not Ok then
     WriteLn(StdErr, 'повторна збірка: ', Err);
@@ -407,6 +414,66 @@ begin
   end;
 end;
 
+{ ---- збірка пакета Кісточкою за декларацією ---- }
+
+const
+  FakeKistochkaScript =
+    '#!/bin/sh'#10 +
+    'out=""'#10 +
+    'while [ $# -gt 0 ]; do'#10 +
+    '  if [ "$1" = "-o" ]; then out="$2"; shift 2; else shift; fi'#10 +
+    'done'#10 +
+    '[ -n "$out" ] || exit 2'#10 +
+    'printf ''fake-kistochka-binary\n'' > "$out"'#10 +
+    'exit 0'#10;
+
+{ Скрипт-близнюк Кісточки: той самий контракт аргументів, ніякої
+  компіляції. Виконуваність - лише на UNIX. }
+function MakeFakeKistochka: string;
+var
+  Path: string;
+begin
+  Path := Work + PathDelim + 'kistochka-fake';
+  WriteText(Path, FakeKistochkaScript);
+{$IFDEF UNIX}
+  fpChmod(Path, &755);
+{$ENDIF}
+  MakeFakeKistochka := Path;
+end;
+
+procedure TestKistochkaBuild;
+var
+  Dir, DeclPath, Root, OutDir, Err, Id, Fake, Output: string;
+  Ok: Boolean;
+begin
+  Fake := MakeFakeKistochka;
+  Dir := MakeSmokeSource(True, True);
+  DeclPath := Work + PathDelim + 'decl-kistochka-build.txt';
+  WriteText(DeclPath, SmokeDecl(Dir, 'compiler.1=kistochka'#10));
+  Root := NewDir('root');
+  OutDir := NewDir('cache');
+  Err := '';
+  Ok := BazarSystemBuild(DeclPath, Root, OutDir, '', Fake, 0, 1, 0, False,
+    Err);
+  Check('compiler.1=kistochka з Кісточкою: успіх', Ok);
+  if not Ok then
+  begin
+    WriteLn(StdErr, 'збірка Кісточкою: ', Err);
+    Exit;
+  end;
+  Id := SmokeStoreId(Root);
+  Check('Кісточка: у сховищі рівно один каталог smoke-1.0-<7hex>',
+    (Id <> '') and (Id <> '!'));
+  if (Id = '') or (Id = '!') then
+    Exit;
+  Output := ReadText(Root + PathDelim + Id + PathDelim + 'smoke');
+  Check('Кісточка: збірка пішла саме в Кісточку (її вихід у пакеті)',
+    Pos('fake-kistochka-binary', Output) > 0);
+  Check('Кісточка: narinfo і маніфест у кеші',
+    (NarInfoCount(OutDir) = 1) and
+    FileExists(OutDir + PathDelim + 'system.manifest'));
+end;
+
 var
   FpcPath: string;
 begin
@@ -427,7 +494,10 @@ begin
       WriteLn('SKIP  FPC не знайдено: справжню збірку пропущено');
   end
   else
+  begin
     TestRealBuild(FpcPath);
+    TestKistochkaBuild;
+  end;
 
   RemoveTree(Work);
   WriteLn('перевірок: ', Total, ', невдач: ', Failed);
