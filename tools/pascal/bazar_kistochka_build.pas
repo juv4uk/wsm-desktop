@@ -56,7 +56,7 @@ var
   Parameters: array of string;
   ExitCode, I, DefineCount: LongInt;
 begin
-  CompileKistochkaProjectWithDefines := False;
+  CompileKistochkaProjectWithDefinesForTarget := False;
   CompilerLog := '';
   ErrorText := '';
   if (CodeTarget <> 'linux') and (CodeTarget <> 'uefi') then
