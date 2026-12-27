@@ -23,7 +23,7 @@ interface
 
 uses
   {$IFDEF UNIX}BaseUnix,{$ENDIF}
-  vy_os_types, vy_os, vy_fm;
+  vy_os_types, vy_os, vy_fm, vy_fm_fs;
 
 { Каталог без проходу по посиланнях: lstat, а не stat. Винесено в
   interface, бо це єдина перевірка, яку самотест може зробити без

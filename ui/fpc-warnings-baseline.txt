@@ -71,11 +71,13 @@ vy_faily_view.pasWarningImplicit string type conversion with potential data lo
 vy_fb.pasWarningImplicit string type conversion from "AnsiString" to "UnicodeString"	2
 vy_fb.pasWarningImplicit string type conversion with potential data loss from "UnicodeString" to "AnsiString"	1
 vy_fm.pasWarningCase statement does not handle all possible cases	2
-vy_fm.pasWarningImplicit string type conversion from "AnsiString" to "UnicodeString"	11
+vy_fm.pasWarningImplicit string type conversion from "AnsiString" to "UnicodeString"	10
 vy_fm.pasWarningImplicit string type conversion from "TFmShort" to "UnicodeString"	1
-vy_fm.pasWarningImplicit string type conversion with potential data loss from "UnicodeString" to "AnsiString"	5
+vy_fm.pasWarningImplicit string type conversion with potential data loss from "UnicodeString" to "AnsiString"	4
 vy_fm.pasWarningImplicit string type conversion with potential data loss from "UnicodeString" to "RawByteString"	1
 vy_fm.pasWarningImplicit string type conversion with potential data loss from "UnicodeString" to "TFmShort"	3
+vy_fm_fs.pasWarningImplicit string type conversion from "AnsiString" to "UnicodeString"	1
+vy_fm_fs.pasWarningImplicit string type conversion with potential data loss from "UnicodeString" to "AnsiString"	1
 vy_fontparse.pasWarningImplicit string type conversion from "AnsiString" to "UnicodeString"	6
 vy_fontparse.pasWarningImplicit string type conversion from "AnsiString(65001)" to "UnicodeString"	7
 vy_fontparse.pasWarningImplicit string type conversion with potential data loss from "UnicodeString" to "AnsiString"	8

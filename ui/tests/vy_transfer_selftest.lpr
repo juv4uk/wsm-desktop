@@ -9,7 +9,7 @@ program vy_transfer_selftest;
 
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF}
-  SysUtils, vy_fm, vy_transfer;
+  SysUtils, vy_fm, vy_fm_fs, vy_transfer;
 
 type
   { Система з уколами збоїв: N-те копіювання "ламається" після того, як

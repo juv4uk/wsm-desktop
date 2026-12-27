@@ -22,7 +22,7 @@ program vy_realfs_selftest;
 {$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
-  {$ifdef unix}cwstring,{$endif} SysUtils, Classes, vy_fm, vy_realfs;
+  {$ifdef unix}cwstring,{$endif} SysUtils, Classes, vy_fm, vy_fm_fs, vy_realfs;
 
 var
   Failures: LongInt = 0;

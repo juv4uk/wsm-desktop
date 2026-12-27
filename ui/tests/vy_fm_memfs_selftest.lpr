@@ -13,7 +13,7 @@ program vy_fm_memfs_selftest;
 
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF}
-  SysUtils, vy_fm;
+  SysUtils, vy_fm, vy_fm_fs;
 
 var
   Failures: LongInt = 0;

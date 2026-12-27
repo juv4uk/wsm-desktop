@@ -42,7 +42,7 @@ uses
   wsm.time,
   wsm.kernel_komora,
   vy_wm_types,
-  vy_fm,
+  vy_fm, vy_fm_fs,
   SysUtils,
   vy_os,
   vy_install_hw,

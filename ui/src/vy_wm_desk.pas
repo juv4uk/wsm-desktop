@@ -14,7 +14,7 @@ unit vy_wm_desk;
 interface
 
 uses
-  vy_wm_types, vy_region, vy_frame, vy_text, vy_ctrl, vy_icons, vy_desk_packages, vy_fm,
+  vy_wm_types, vy_region, vy_frame, vy_text, vy_ctrl, vy_icons, vy_desk_packages, vy_fm, vy_fm_fs,
   vy_wm_menu, vy_cmd, vy_events, vy_wm_windows, vy_wm_core;
 
 const

@@ -23,7 +23,7 @@ unit vy_trash;
 interface
 
 uses
-  vy_fm;
+  vy_fm, vy_fm_fs;
 
 const
   TRASH_MAX_ENTRIES = 256;

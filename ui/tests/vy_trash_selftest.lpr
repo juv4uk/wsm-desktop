@@ -9,7 +9,7 @@ program vy_trash_selftest;
 
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF}
-  SysUtils, vy_fm, vy_trash;
+  SysUtils, vy_fm, vy_fm_fs, vy_trash;
 
 var
   Failures: LongInt = 0;
