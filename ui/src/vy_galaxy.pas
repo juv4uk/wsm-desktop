@@ -29,6 +29,9 @@ var
   BgNegative: Boolean = False;
 
 function BgApply(Mode: LongInt; Negative: Boolean): Boolean;
+{ Координата клітинки для від'ємних значень також округлюється вниз:
+  це арифметичний зсув праворуч, незалежний від вбудованого SarInt64. }
+function GalaxyCellCoordinate(Value: Int64; Shift: LongInt): Int64;
 { Right і Up — координати у Q16 кілопарсеках; результат — 0..1600. }
 function GalaxyLum(Right, Up: Int64): LongInt;
 { Щільність зерна з базовим диском; результат — 0..1600. }
