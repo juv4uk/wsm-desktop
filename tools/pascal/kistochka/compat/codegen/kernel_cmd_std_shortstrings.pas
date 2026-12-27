@@ -172,12 +172,8 @@ begin
       Write('0');
     WriteLn;
   end;
-  { Вимірюємо байтову довжину UTF-8, не порівнюючи різні мітки codepage:
-    повний вміст усіх підписів уже звіряється побайтно через stdout. }
-  if Length(StandardCaption(0)) <> 25 then
-    Halt(1);
-  if Length(StandardCaption(7)) <> 33 then
-    Halt(2);
+  { Вміст усіх підписів та назв меню звіряється побайтно через stdout
+    з еталонною збіркою; довжину UTF-8 окремо не рахуємо. }
   if StandardCaption(CommandCount) <> '' then
     Halt(3);
 end.
