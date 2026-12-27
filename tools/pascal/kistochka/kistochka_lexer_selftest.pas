@@ -22,7 +22,7 @@ const
   // Q- і R- гасяться: Кісточка не емітить ні перевірок переповнення, ні
   // перевірок діапазону, тож вимкнений стан - це рівно те, що вона робить.
   QuietChecksSource: PChar = '{$Q-}{$R-}A';
-  OutModeSwitchSource: PChar = 'A';
+  OutModeSwitchSource: PChar = '{$modeswitch out}A';
   ResultModeSwitchSource: PChar = '{$modeswitch result}A';
   // Імена - лише ASCII; з директив кодування приймається тільки UTF8.
   HighByteSource: PChar = #$D0#$9F;
@@ -172,7 +172,7 @@ begin
   { FPC mode keeps these features explicit instead of inheriting ObjFPC defaults. }
   LexerInit(L, OutModeSwitchSource, 18);
   Token := LexerNext(L);
-  Check(' is admitted explicitly',
+  Check('{$modeswitch out} is admitted explicitly',
     (Token.Kind = tkIdentifier) and (L.Error = leNone) and
     (Token.Offset = 17) and (Token.Length = 1));
 

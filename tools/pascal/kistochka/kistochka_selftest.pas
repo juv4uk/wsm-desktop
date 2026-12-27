@@ -237,7 +237,7 @@ const
   GoodFpcMode: PChar =
     '{$mode fpc} program FpcMode; begin end.';
   GoodFpcModeSwitches: PChar =
-    '{$mode fpc}{$modeswitch result} program FpcModeSwitches; begin end.';
+    '{$mode fpc}{$modeswitch out}{$modeswitch result} program FpcModeSwitches; begin end.';
 
   LegacyObjFpcMode: PChar =
     '{$mode objfpc} program ObjFpcMode; begin end.';
