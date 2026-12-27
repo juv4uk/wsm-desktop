@@ -1980,6 +1980,10 @@ begin
   P.Current.Column := 1;
   P.Current.NumberValue := 0;
   Advance(P);
+  { Перший токен уже пройшов початкові директиви: режим фіксуємо в AST один
+    раз, не змушуючи кодогенератор шукати його в сирому тексті. }
+  if (P.Ast <> nil) then
+    P.Ast^.FpcMode := P.Lexer.FpcMode;
 
   if not P.Failed then
   begin
