@@ -17,7 +17,7 @@
 }
 unit vy_wm;
 
-{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -52,7 +52,7 @@ procedure WmTaskTake(var Wm: TWm; var Damage: TRegion);
 procedure WmActionSearchOpen(var Wm: TWm; var Damage: TRegion);
 { Забирає вибір пошуку: True повертає App і Command для черги програми або RunAction. }
 function WmActionSearchTake(var Wm: TWm; var Damage: TRegion;
-  out App, Command: LongInt): Boolean;
+  var App, Command: LongInt): Boolean;
 { Меню Вишні Командера для програми App: "Файл" (копіювати, перемістити, видалити, нова тека,
   скасувати дію) і "Панель". Скорочень не призначає: їх узгодить власник. }
 procedure WmCommanderMenu(var Wm: TWm; App: LongInt);
@@ -93,7 +93,7 @@ procedure WmDemoScene(var Wm: TWm);
 
 function WinExtent(const Win: TWindow): TRect;   { описаний прямокутник разом із тінню }
 { Точний слід вікна: тіло й L-подібна тінь (три прямокутники без перетину). }
-procedure WinFootprint(const Win: TWindow; out Parts: TRegion);
+procedure WinFootprint(const Win: TWindow; var Parts: TRegion);
 function WmTopAt(const Wm: TWm; X, Y: LongInt): LongInt;
 
 { Малювання. Damage це область, яку треба перемалювати. }
@@ -352,13 +352,13 @@ begin
   Wm.Win[Wm.Count].NoKey := False;
   Inc(Wm.NextId);
   Inc(Wm.Count);
-  Result := True;
+  WmAdd := True;
 end;
 
 function WmAddSurface(var Wm: TWm; X, Y: LongInt; Grid: PCellGrid; const Title: string; AppId: LongInt): Boolean;
 begin
-  Result := WmAdd(Wm, X, Y, GridPixelW(Grid^) + 2, TitleH + GridPixelH(Grid^) + 1, 6, Title, AppId);
-  if Result then
+  WmAddSurface := WmAdd(Wm, X, Y, GridPixelW(Grid^) + 2, TitleH + GridPixelH(Grid^) + 1, 6, Title, AppId);
+  if WmAddSurface then
     Wm.Win[Wm.Count - 1].Grid := Grid;
 end;
 
@@ -372,12 +372,12 @@ end;
 function WinExtent(const Win: TWindow): TRect;
 begin
   if Win.Maxed then
-    Result := MakeRect(Win.X, Win.Y, Win.X + Win.W, Win.Y + Win.H)
+    WinExtent := MakeRect(Win.X, Win.Y, Win.X + Win.W, Win.Y + Win.H)
   else
-    Result := MakeRect(Win.X, Win.Y, Win.X + Win.W + ShadowPx, Win.Y + Win.H + ShadowPx);
+    WinExtent := MakeRect(Win.X, Win.Y, Win.X + Win.W + ShadowPx, Win.Y + Win.H + ShadowPx);
 end;
 
-procedure WinFootprint(const Win: TWindow; out Parts: TRegion);
+procedure WinFootprint(const Win: TWindow; var Parts: TRegion);
 begin
   if Win.Maxed then
   begin
@@ -393,12 +393,12 @@ end;
 
 function WinRect(const Win: TWindow): TRect;
 begin
-  Result := MakeRect(Win.X, Win.Y, Win.X + Win.W, Win.Y + Win.H);
+  WinRect := MakeRect(Win.X, Win.Y, Win.X + Win.W, Win.Y + Win.H);
 end;
 
 function WinTitleRect(const Win: TWindow): TRect;
 begin
-  Result := MakeRect(Win.X, Win.Y, Win.X + Win.W, Win.Y + TitleH);
+  WinTitleRect := MakeRect(Win.X, Win.Y, Win.X + Win.W, Win.Y + TitleH);
 end;
 
 function WmTopAt(const Wm: TWm; X, Y: LongInt): LongInt;
@@ -408,15 +408,15 @@ begin
   for I := Wm.Count - 1 downto 0 do
     if (not Wm.Win[I].Minimized) and RectContains(WinRect(Wm.Win[I]), X, Y) then
       Exit(I);
-  Result := -1;
+  WmTopAt := -1;
 end;
 
 function ActiveTop(const Wm: TWm): LongInt;
 begin
   if (Wm.Count > 0) and (not Wm.Win[Wm.Count - 1].Minimized) then
-    Result := Wm.Count - 1
+    ActiveTop := Wm.Count - 1
   else
-    Result := -1;
+    ActiveTop := -1;
 end;
 
 function KeyTop(const Wm: TWm): LongInt;
@@ -426,7 +426,7 @@ begin
   for I := Wm.Count - 1 downto 0 do
     if (not Wm.Win[I].Minimized) and (not Wm.Win[I].NoKey) then
       Exit(I);
-  Result := -1;
+  KeyTop := -1;
 end;
 
 procedure WmSetNoKey(var Wm: TWm; Id: LongInt; Value: Boolean; var Damage: TRegion);
@@ -560,7 +560,7 @@ end;
 { Розмір міняється у вікон без власної геометрії вмісту (діалог і сітка клітинок мають свою). }
 function CanResize(const Win: TWindow): Boolean;
 begin
-  Result := (not Win.Maxed) and (Win.Kind <> 6) and (Win.Kind <> 7) and (Win.Kind <> 9);
+  CanResize := (not Win.Maxed) and (Win.Kind <> 6) and (Win.Kind <> 7) and (Win.Kind <> 9);
 end;
 
 procedure DrawWindow(var F: TFrame; const Win: TWindow; Active: Boolean);
@@ -609,8 +609,8 @@ end;
 
 function WmAddDialog(var Wm: TWm; X, Y, W, H: LongInt; Dlg: PDialog; const Title: string; AppId: LongInt): Boolean;
 begin
-  Result := WmAdd(Wm, X, Y, W + 2, TitleH + H + 1, 7, Title, AppId);
-  if Result then
+  WmAddDialog := WmAdd(Wm, X, Y, W + 2, TitleH + H + 1, 7, Title, AppId);
+  if WmAddDialog then
     Wm.Win[Wm.Count - 1].Dlg := Dlg;
 end;
 
@@ -619,7 +619,7 @@ function WinIndexById(const Wm: TWm; Id: LongInt): LongInt;
 var
   I: LongInt;
 begin
-  Result := -1;
+  WinIndexById := -1;
   if Id = 0 then
     Exit;
   for I := 0 to Wm.Count - 1 do
@@ -666,7 +666,7 @@ function AttIndex(const Wm: TWm): LongInt;
 var
   I: LongInt;
 begin
-  Result := -1;
+  AttIndex := -1;
   if Wm.AttId = 0 then
     Exit;
   for I := 0 to Wm.Count - 1 do
@@ -714,15 +714,15 @@ function WmAttentionTake(var Wm: TWm; var Damage: TRegion): LongInt;
 var
   I: LongInt;
 begin
-  Result := -1;
+  WmAttentionTake := -1;
   I := AttIndex(Wm);
   if I < 0 then
   begin
     Wm.AttId := 0;
     Exit;
   end;
-  Result := DlgTakeResult(Wm.AttDlg);
-  if Result >= 0 then
+  WmAttentionTake := DlgTakeResult(Wm.AttDlg);
+  if WmAttentionTake >= 0 then
   begin
     RemoveWindow(Wm, I, Damage);
     Wm.AttId := 0;
@@ -751,8 +751,8 @@ var
   I: LongInt;
 begin
   I := WinIndexById(Wm, Id);
-  Result := I >= 0;
-  if not Result then
+  RaiseIfOpen := I >= 0;
+  if not RaiseIfOpen then
     Exit;
   if Wm.Win[I].Minimized then
     RestoreWindow(Wm, I, Damage)
@@ -763,7 +763,7 @@ end;
 { Чи живе вікно-власник дії. Пошук не знає про TWm: відповідь дає віконний менеджер. }
 function ActionSearchOwnerLive(App: LongInt; Context: Pointer): Boolean;
 begin
-  Result := WmFindApp(TWmPtr(Context)^, App) >= 0;
+  ActionSearchOwnerLive := WmFindApp(TWmPtr(Context)^, App) >= 0;
 end;
 
 { Наповнює список вікна з моделі. Force = True показує стан при відкритті. }
@@ -793,12 +793,12 @@ begin
   if AppOwns(App) then
   begin
     if WmFindApp(Wm, App) < 0 then
-      Result := AppOpen(Wm, App, Damage)
+      WmActionSearchOwner := AppOpen(Wm, App, Damage)
     else
-      Result := WmRaiseApp(Wm, App, Damage);
+      WmActionSearchOwner := WmRaiseApp(Wm, App, Damage);
     Exit;
   end;
-  Result := WmFindApp(Wm, App) >= 0;
+  WmActionSearchOwner := WmFindApp(Wm, App) >= 0;
 end;
 
 procedure WmActionSearchOpen(var Wm: TWm; var Damage: TRegion);
@@ -817,11 +817,11 @@ begin
 end;
 
 function WmActionSearchTake(var Wm: TWm; var Damage: TRegion;
-  out App, Command: LongInt): Boolean;
+  var App, Command: LongInt): Boolean;
 var
   I, Sel: LongInt;
 begin
-  Result := False;
+  WmActionSearchTake := False;
   App := -1;
   Command := -1;
   I := WinIndexById(Wm, Wm.ActionSearchId);
@@ -852,7 +852,7 @@ begin
           Command := -1;
           Exit;
         end;
-        Result := True;
+        WmActionSearchTake := True;
       end;
     2:
       begin
@@ -866,9 +866,9 @@ end;
 function WmZoomEff(const Wm: TWm): LongInt;
 begin
   if (Wm.BgMode = bgGalaxy) or (Wm.BgMode = bgOrnament) then
-    Result := Wm.Zoom
+    WmZoomEff := Wm.Zoom
   else
-    Result := 0;
+    WmZoomEff := 0;
 end;
 
 procedure WmGoTo(var Wm: TWm; WX, WY: Int64; Z: LongInt; var Damage: TRegion);
@@ -1101,7 +1101,7 @@ function FmCommanderIndex(const Wm: TWm; Fm: PCommander): LongInt;
 var
   I: LongInt;
 begin
-  Result := -1;
+  FmCommanderIndex := -1;
   for I := Wm.Count - 1 downto 0 do
     if (Wm.Win[I].Kind = 8) and (Wm.Win[I].Fm = Fm) then
       Exit(I);
@@ -1109,21 +1109,21 @@ end;
 
 function FmNum(N: LongInt): string;
 begin
-  Str(N, Result);
+  Str(N, FmNum);
 end;
 
 function FmShort(const S: string): string;
 begin
   { 24 байти - це 12 кириличних літер; різати на байті не можна. }
-  Result := Utf8SafeTruncate(S, 24);
+  FmShort := Utf8SafeTruncate(S, 24);
 end;
 
 function FmOpenDialog(var Wm: TWm; Fm: PCommander; Mode, W, H: LongInt; const Title: string;
   var Damage: TRegion): Boolean;
 begin
-  Result := WmAddDialog(Wm, (Wm.ScreenW - W - 2) div 2, (Wm.ScreenH - H - 8) div 2, W, H,
+  FmOpenDialog := WmAddDialog(Wm, (Wm.ScreenW - W - 2) div 2, (Wm.ScreenH - H - 8) div 2, W, H,
                         @Wm.FmDlg, Title, 0);
-  if not Result then
+  if not FmOpenDialog then
     Exit;
   Wm.FmId := Wm.Win[Wm.Count - 1].Id;
   Wm.FmTarget := Fm;
@@ -1184,7 +1184,7 @@ begin
 end;
 
 { Куди в Командері вікна I влучив вказівник. }
-function FmHit(const Wm: TWm; I, X, Y: LongInt; out P, Idx: LongInt): Boolean;
+function FmHit(const Wm: TWm; I, X, Y: LongInt; var P, Idx: LongInt): Boolean;
 var
   Base: LongInt;
 begin
@@ -1192,7 +1192,7 @@ begin
     Base := Wm.Win[I].Y
   else
     Base := Wm.Win[I].Y + TitleH;
-  Result := CommanderHit(Wm.Win[I].Fm^, Wm.Win[I].W - 2, Wm.Win[I].Y + Wm.Win[I].H - Base - 1,
+  FmHit := CommanderHit(Wm.Win[I].Fm^, Wm.Win[I].W - 2, Wm.Win[I].Y + Wm.Win[I].H - Base - 1,
     X - Wm.Win[I].X - 1, Y - Base, P, Idx);
 end;
 
@@ -1384,8 +1384,8 @@ end;
 
 function WmAddCommander(var Wm: TWm; X, Y, W, H: LongInt; Fm: PCommander; const Title: string; AppId: LongInt): Boolean;
 begin
-  Result := WmAdd(Wm, X, Y, W, H, 8, Title, AppId);
-  if Result then
+  WmAddCommander := WmAdd(Wm, X, Y, W, H, 8, Title, AppId);
+  if WmAddCommander then
     Wm.Win[Wm.Count - 1].Fm := Fm;
 end;
 
@@ -1393,12 +1393,12 @@ function WmCommanderKey(var Wm: TWm; Key, Mods: LongInt; var Damage: TRegion): B
 var
   Top: LongInt;
 begin
-  Result := False;
+  WmCommanderKey := False;
   Top := KeyTop(Wm);
   if (Top < 0) or (Wm.Win[Top].Fm = nil) then
     Exit;
-  Result := CommanderKeyDown(Wm.Win[Top].Fm^, Key, Mods);
-  if Result then
+  WmCommanderKey := CommanderKeyDown(Wm.Win[Top].Fm^, Key, Mods);
+  if WmCommanderKey then
     RgnAddRect(Damage, WinExtent(Wm.Win[Top]));
 end;
 
@@ -1406,12 +1406,12 @@ function WmDialogKey(var Wm: TWm; Key, Mods: LongInt; var Damage: TRegion): Bool
 var
   Top: LongInt;
 begin
-  Result := False;
+  WmDialogKey := False;
   Top := KeyTop(Wm);
   if (Top < 0) or (Wm.Win[Top].Dlg = nil) then
     Exit;
-  Result := DlgKey(Wm.Win[Top].Dlg^, Key, Mods);
-  if Result then
+  WmDialogKey := DlgKey(Wm.Win[Top].Dlg^, Key, Mods);
+  if WmDialogKey then
     RgnAddRect(Damage, WinExtent(Wm.Win[Top]));
 end;
 
@@ -1419,7 +1419,7 @@ function WmDialogClick(var Wm: TWm; X, Y: LongInt; var Damage: TRegion): Boolean
 var
   Top, OX, OY: LongInt;
 begin
-  Result := False;
+  WmDialogClick := False;
   Top := ActiveTop(Wm);
   if (Top < 0) or (Wm.Win[Top].Dlg = nil) then
     Exit;
@@ -1433,8 +1433,8 @@ begin
     OX := Wm.Win[Top].X + 1;
     OY := Wm.Win[Top].Y + TitleH;
   end;
-  Result := DlgClick(Wm.Win[Top].Dlg^, X - OX, Y - OY);
-  if Result then
+  WmDialogClick := DlgClick(Wm.Win[Top].Dlg^, X - OX, Y - OY);
+  if WmDialogClick then
     RgnAddRect(Damage, WinExtent(Wm.Win[Top]));
 end;
 
@@ -1471,7 +1471,7 @@ var
 begin
   X0 := Wm.IconX[I] - Wm.ViewX;      { іконки їдуть разом зі столом }
   Y0 := Wm.IconY[I] - Wm.ViewY;
-  Result := MakeRect(X0, Y0, X0 + IconCellW, Y0 + IconCellH - 2);
+  WmIconRect := MakeRect(X0, Y0, X0 + IconCellW, Y0 + IconCellH - 2);
 end;
 
 procedure WmDeskPackagesLoad(var Wm: TWm; Fs: TFs; const Root: string);
@@ -1485,7 +1485,7 @@ function DeskPackageSlot(const Wm: TWm; Index: LongInt): LongInt;
 var
   I, Slot: LongInt;
 begin
-  Result := -1;
+  DeskPackageSlot := -1;
   if (Index < 0) or (Index >= Wm.DeskPackages.Count) then
     Exit;
   Slot := 0;
@@ -1502,7 +1502,7 @@ function WmDeskPackageRect(const Wm: TWm; I: LongInt): TRect;
 var
   Slot, Rows, X0, Y0: LongInt;
 begin
-  Result := MakeRect(0, 0, 0, 0);
+  WmDeskPackageRect := MakeRect(0, 0, 0, 0);
   Slot := DeskPackageSlot(Wm, I);
   if Slot < 0 then
     Exit;
@@ -1511,14 +1511,14 @@ begin
     Rows := 1;
   X0 := 4 + (Slot div Rows) * IconCellW - Wm.ViewX;
   Y0 := MenuBarH + 8 + (Slot mod Rows) * IconCellH - Wm.ViewY;
-  Result := MakeRect(X0, Y0, X0 + IconCellW, Y0 + IconCellH - 2);
+  WmDeskPackageRect := MakeRect(X0, Y0, X0 + IconCellW, Y0 + IconCellH - 2);
 end;
 
 function WmDeskPackageAt(const Wm: TWm; X, Y: LongInt): LongInt;
 var
   I: LongInt;
 begin
-  Result := -1;
+  WmDeskPackageAt := -1;
   if (not Wm.IconsShown) or (Y < MenuBarH) or (Y >= Wm.ScreenH - DockH) then
     Exit;
   if WmTopAt(Wm, X, Y) >= 0 then
@@ -1552,7 +1552,7 @@ begin
   N := MaxBytes;
   while (N > 0) and ((Ord(S[N + 1]) and $C0) = $80) do
     Dec(N);
-  Result := Copy(S, 1, N);
+  DeskPackageUtf8Short := Copy(S, 1, N);
 end;
 
 procedure WmDeskPackageOpen(var Wm: TWm; I: LongInt; var Damage: TRegion);
@@ -1661,7 +1661,7 @@ function WmIconAt(const Wm: TWm; X, Y: LongInt): LongInt;
 var
   I: LongInt;
 begin
-  Result := -1;
+  WmIconAt := -1;
   if (not Wm.IconsShown) or (Y < MenuBarH) or (Y >= Wm.ScreenH - DockH) then
     Exit;
   if WmTopAt(Wm, X, Y) >= 0 then
@@ -1716,7 +1716,7 @@ var
   I, PackageIndex: LongInt;
   R, PackageRect: TRect;
 begin
-  Result := False;
+  IconOverlaps := False;
   for I := 0 to IconCount - 1 do
     if I <> Skip then
     begin
@@ -1869,12 +1869,12 @@ end;
 
 function BackView(const Wm: TWm): TBackView;
 begin
-  Result.CX := Wm.ScreenW div 2;
-  Result.CY := MenuBarH + (Wm.ScreenH - MenuBarH) div 2;
-  Result.Z := WmZoomEff(Wm);
-  Result.GX0 := SarInt64(Wm.CamX, Result.Z);
-  Result.GY0 := SarInt64(Wm.CamY, Result.Z);
-  Result.Negative := Wm.BgNegative;
+  BackView.CX := Wm.ScreenW div 2;
+  BackView.CY := MenuBarH + (Wm.ScreenH - MenuBarH) div 2;
+  BackView.Z := WmZoomEff(Wm);
+  BackView.GX0 := SarInt64(Wm.CamX, BackView.Z);
+  BackView.GY0 := SarInt64(Wm.CamY, BackView.Z);
+  BackView.Negative := Wm.BgNegative;
 end;
 
 procedure DrawDesktop(var F: TFrame; const Wm: TWm);
@@ -2009,7 +2009,7 @@ end;
 
 { Док лежить над усім: решту малюємо поза ним, сам док окремо. }
 { Кінець вуса Dir від носика CX, CY. }
-procedure StarTip(CX, CY, Dir: LongInt; out TX, TY: LongInt);
+procedure StarTip(CX, CY, Dir: LongInt; var TX, TY: LongInt);
 begin
   TX := CX + StarTipDX[Dir];
   TY := CY + StarTipDY[Dir];
@@ -2350,7 +2350,7 @@ end;
 
 function MenuBarRect(const Wm: TWm): TRect;
 begin
-  Result := MakeRect(0, 0, Wm.ScreenW, MenuBarH);
+  MenuBarRect := MakeRect(0, 0, Wm.ScreenW, MenuBarH);
 end;
 
 
@@ -2420,7 +2420,7 @@ function WmAppKeyCommand(const Wm: TWm; App, Key, Mods: LongInt): LongInt;
 var
   M, I, K, Md: LongInt;
 begin
-  Result := -1;
+  WmAppKeyCommand := -1;
   if (App < 0) or (App >= AppMax) or (not AppSpecApproved(Key, Mods)) then
     Exit;
   for M := 0 to MenuTitles - 1 do
@@ -2430,7 +2430,7 @@ begin
       begin
         if Wm.Apps[App].MenuItems[M, I].Cmd >= CmdAppBase then
           Exit(Wm.Apps[App].MenuItems[M, I].Cmd - CmdAppBase);
-        Result := -2;
+        WmAppKeyCommand := -2;
       end;
 end;
 
@@ -2441,7 +2441,7 @@ begin
   for I := Wm.Count - 1 downto 0 do
     if Wm.Win[I].AppId = App then
       Exit(I);
-  Result := -1;
+  WmFindApp := -1;
 end;
 
 function WmRaiseApp(var Wm: TWm; App: LongInt; var Damage: TRegion): Boolean;
@@ -2449,8 +2449,8 @@ var
   I: LongInt;
 begin
   I := WmFindApp(Wm, App);
-  Result := I >= 0;
-  if Result then
+  WmRaiseApp := I >= 0;
+  if WmRaiseApp then
     Raise_(Wm, I, Damage);
 end;
 
@@ -2461,8 +2461,8 @@ var
   I: LongInt;
 begin
   I := WinIndexById(Wm, WindowId);
-  Result := I >= 0;
-  if not Result then
+  WmRaiseWindow := I >= 0;
+  if not WmRaiseWindow then
     Exit;
   if Wm.Win[I].Minimized then
     RestoreWindow(Wm, I, Damage)
@@ -2865,7 +2865,7 @@ end;
 function CloseAllowed(var Wm: TWm; Idx: LongInt;
   var Damage: TRegion): Boolean;
 begin
-  Result := (not Assigned(CloseGuard)) or CloseGuard(Wm, Idx, Damage);
+  CloseAllowed := (not Assigned(CloseGuard)) or CloseGuard(Wm, Idx, Damage);
 end;
 
 procedure WmCloseTop(var Wm: TWm; var Damage: TRegion);
