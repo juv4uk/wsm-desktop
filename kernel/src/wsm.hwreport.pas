@@ -81,7 +81,7 @@ var
   I: LongInt;
 begin
   WsmCpuDetect(Info);
-  SetLength(WsmHwInfo.Vendor, 12);
+  WsmHwInfo.Vendor[0] := #12;  { string[12]: довжина — перший байт }
   for I := 0 to 11 do
     WsmHwInfo.Vendor[I + 1] := Info.Vendor[I];
   WsmHwInfo.Family := Info.Family;
