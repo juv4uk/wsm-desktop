@@ -5,7 +5,7 @@
 }
 unit wsm.runtime;
 
-{$mode fpc}{$modeswitch result}{$J-}{$CODEPAGE UTF8}
+{$mode fpc}{$J-}{$CODEPAGE UTF8}
 {$asmmode intel}
 
 interface
