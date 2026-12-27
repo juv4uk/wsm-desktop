@@ -20,6 +20,10 @@ function BuildPackage(const SourceDir, ProjectFile, Root: string;
 function BuildPackageWithDefines(const SourceDir, ProjectFile, Root: string;
   CpuLevel, CpuCeiling: Byte; const RequestedFpc, ExpectedPackageStem,
   DefinesCsv: string; var BuiltLevel: Byte; var ErrorText: string): Boolean;
+function BuildPackageWithDefinesForTarget(const SourceDir, ProjectFile,
+  Root: string; CpuLevel, CpuCeiling: Byte;
+  const RequestedFpc, ExpectedPackageStem, DefinesCsv, CodeTarget: string;
+  var BuiltLevel: Byte; var ErrorText: string): Boolean;
 function InstallVariantOrBuild(const VariantsDir, PackageStem,
   SourceDir, ProjectFile, Root, WantHash, TrustedKeysDir: string;
   RequireSignature: Boolean; CpuLevel: Byte; const RequestedFpc: string;
@@ -207,9 +211,10 @@ begin
   ValidateBuildCacheFile := True;
 end;
 
-function BuildPackageWithDefines(const SourceDir, ProjectFile, Root: string;
-  CpuLevel, CpuCeiling: Byte; const RequestedFpc, ExpectedPackageStem,
-  DefinesCsv: string; var BuiltLevel: Byte; var ErrorText: string): Boolean;
+function BuildPackageWithDefinesForTarget(const SourceDir, ProjectFile,
+  Root: string; CpuLevel, CpuCeiling: Byte;
+  const RequestedFpc, ExpectedPackageStem, DefinesCsv, CodeTarget: string;
+  var BuiltLevel: Byte; var ErrorText: string): Boolean;
 var
   FullSourceDir, CardText, IconText, Err, CpuOptions, FpuOptions: string;
   FpcPath, ResolvedCompilerPath, CompilerSha256, BackendPath,
@@ -228,6 +233,11 @@ begin
   BuildPackageWithDefines := False;
   ErrorText := '';
   BuiltLevel := 0;
+  if (CodeTarget <> 'linux') and (CodeTarget <> 'uefi') then
+  begin
+    ErrorText := 'ціль компіляції має бути linux або uefi';
+    Exit;
+  end;
   if not BuildDefinesValid(DefinesCsv) then
   begin
     ErrorText := 'недопустимий список Pascal compile defines';
@@ -342,6 +352,11 @@ begin
     той самий вихід (ELF), але профілю FPC у неї немає, тож збірка завжди
     базова x86-64 (v1). Пакування, кеш і сховище лишаються тими самими. }
   UseKistochka := IsKistochkaCompiler(FpcPath);
+  if (not UseKistochka) and (CodeTarget <> 'linux') then
+  begin
+    ErrorText := 'FPC recipe поки підтримує лише linux target';
+    Exit;
+  end;
   if UseKistochka then
   begin
     if CpuLevel <> 1 then
@@ -352,7 +367,7 @@ begin
     end;
     FpcVersion := 'kistochka';
     TargetCPU := 'x86_64';
-    TargetOS := 'linux';
+    TargetOS := CodeTarget;
     FillChar(Profile, SizeOf(Profile), 0);
     Profile.HardwareLevel := 1;
     Profile.CpuTarget := 'kistochka';
@@ -460,8 +475,9 @@ begin
   MetaAdded := False;
   if UseKistochka then
   begin
-    if not CompileKistochkaProjectWithDefines(FpcPath, FullSourceDir,
-      ProjectFile, OutputDir, Card.Run, DefinesCsv, LogText, Err) then
+    if not CompileKistochkaProjectWithDefinesForTarget(FpcPath,
+      FullSourceDir, ProjectFile, OutputDir, Card.Run, DefinesCsv, CodeTarget,
+      LogText, Err) then
     begin
       RemoveTree(Stage);
       ErrorText := 'збірка Кісточкою завершилася помилкою: ' + Err;
@@ -522,7 +538,16 @@ begin
   end
   else
     WriteLn('вже встановлено: ', Dest);
-  BuildPackageWithDefines := True;
+  BuildPackageWithDefinesForTarget := True;
+end;
+
+function BuildPackageWithDefines(const SourceDir, ProjectFile, Root: string;
+  CpuLevel, CpuCeiling: Byte; const RequestedFpc, ExpectedPackageStem,
+  DefinesCsv: string; var BuiltLevel: Byte; var ErrorText: string): Boolean;
+begin
+  BuildPackageWithDefines := BuildPackageWithDefinesForTarget(SourceDir,
+    ProjectFile, Root, CpuLevel, CpuCeiling, RequestedFpc, ExpectedPackageStem,
+    DefinesCsv, 'linux', BuiltLevel, ErrorText);
 end;
 
 function BuildPackage(const SourceDir, ProjectFile, Root: string;
