@@ -6527,6 +6527,83 @@ begin
   EmitAnsiOperand := Failure = ceNone;
 end;
 
+{ Pos(Sub, S): номер першого входження Sub у S (з 1), 0 - не знайдено.
+  Обидва операнди - AnsiString-значення (літерал, змінна, вираз): вказівник
+  на дані дає EmitAnsiOperand, довжину - заголовок [ptr-8]. Порожній Sub
+  дає 0 (так у FPC 3.2.2), Sub довший за S - 0.
+  Стіна: ui/src/vy_faily_view.pas:370 `Pos(#0, Data)`. }
+function PosExpr(Node, Callee: TAstNodeId): TExpr;
+var
+  Sub, Str: TAstNodeId;
+  Loop, Inner, NextI, Done, Empty, NotFit, Finish, Finish2, Finish3: LongInt;
+begin
+  PosExpr := ExprOfType(ttLongInt);
+  PosExpr.IsConst := False;
+  Sub := Tree^.Nodes[Callee].NextSibling;
+  Str := -1;
+  if Sub >= 0 then
+    Str := Tree^.Nodes[Sub].NextSibling;
+  if (Sub < 0) or (Str < 0) or (Tree^.Nodes[Str].NextSibling >= 0) then
+  begin
+    Fail(ceUnsupported, Node);
+    Exit;
+  end;
+  if not EmitAnsiOperand(Sub) then
+  begin
+    Fail(ceTypeMismatch, Sub);
+    Exit;
+  end;
+  Emit($50);                             { push rax: Sub }
+  if not EmitAnsiOperand(Str) then
+  begin
+    Fail(ceTypeMismatch, Str);
+    Exit;
+  end;
+  Emit3($48, $89, $C6);                  { mov rsi, rax: S }
+  Emit($58);                             { pop rax: Sub }
+  Emit4($48, $8B, $48, $F8);             { mov rcx, [rax-8]: Length(Sub) }
+  Emit4($48, $8B, $56, $F8);             { mov rdx, [rsi-8]: Length(S) }
+  Emit3($48, $89, $C7);                  { mov rdi, rax: Sub }
+  Emit3($48, $85, $C9);                  { test rcx, rcx }
+  Empty := Jump($0F, $84);               { jz Empty: порожній Sub -> 0 }
+  Emit3($49, $89, $D3);                  { mov r11, rdx }
+  Emit3($49, $29, $CB);                  { sub r11, rcx: межа i }
+  Emit3($4D, $85, $DB);                  { test r11, r11 }
+  NotFit := Jump($0F, $88);              { js NotFit: Sub довший за S }
+  Emit3($45, $31, $C0);                  { xor r8d, r8d: i }
+  Loop := Size;
+  Emit3($4D, $39, $D8);                  { cmp r8, r11 }
+  NextI := Jump($0F, $87);               { ja NextI: кінець -> 0 }
+  Emit3($4C, $89, $C2);                  { mov rdx, r8 }
+  Emit3($48, $01, $F2);                  { add rdx, rsi: p = S + i }
+  Emit3($45, $31, $C9);                  { xor r9d, r9d: j }
+  Inner := Size;
+  Emit4($46, $0F, $B6, $14); Emit($0A);  { movzx r10d, byte [rdx+r9] }
+  Emit4($42, $0F, $B6, $04); Emit($0F);  { movzx eax, byte [rdi+r9] }
+  Emit3($41, $39, $C2);                  { cmp r10d, eax }
+  Done := Jump($0F, $85);                { jne Done: не збіглось }
+  Emit3($49, $FF, $C1);                  { inc r9 }
+  Emit3($49, $39, $C9);                  { cmp r9, rcx }
+  JumpBack($0F, $82, Inner);             { jb Inner }
+  Emit4($49, $8D, $40, 1);               { lea rax, [r8+1]: знайдено }
+  Finish := Jump($E9, 0);
+  Land(Done);
+  Emit3($49, $FF, $C0);                  { inc r8 }
+  JumpBack($E9, 0, Loop);
+  Land(NextI);
+  Emit2($31, $C0);                       { xor eax, eax: не знайдено }
+  Finish2 := Jump($E9, 0);
+  Land(NotFit);
+  Emit2($31, $C0);                       { xor eax, eax: Sub довший }
+  Finish3 := Jump($E9, 0);
+  Land(Empty);
+  Emit2($31, $C0);                       { xor eax, eax: порожній Sub -> 0,
+                                           як у FPC 3.2.2 }
+  Land(Finish);
+  Land(Finish2);
+  Land(Finish3);
+end;
+
 { Порівняння двох AnsiString-операндів: та сама семантика, що в FPC - спершу
   спільний префікс побайтово (беззнаково), потім довжина. Довжини лежать у
   заголовку ([rax-8]), байти - за вказівником, тож зсуви на одиницю менші,
@@ -8205,6 +8282,8 @@ begin
             Exit;
           end;
         end
+        else if BuiltinIs(Callee, 'pos') then
+          Expression := PosExpr(Node, Callee)
         else if BuiltinIs(Callee, 'paramstr') then
           Expression := EmitParamStr(Node, Callee)
         else if NameIs(Callee, 'ord') or NameIs(Callee, 'chr') or
