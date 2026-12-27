@@ -52,7 +52,7 @@ procedure EggInit(var E: TEgg);
 { Клацання по вишні у стрічці меню; True, якщо сьомим запустився сюрприз. }
 function EggCherryClick(var E: TEgg; NowMs: Int64): Boolean;
 { Набраний символ (UTF-8, '' для клавіш без тексту); True, коли абетку набрано до кінця. }
-function EggType(var E: TEgg; const Ch: string): Boolean;
+function EggType(var E: TEgg; const Ch: UTF8String): Boolean;
 { Дата сьогодні. Запам'ятовує перший запуск і запускає цвітіння чи торт раз на день.
   True, якщо треба зберегти налаштування. }
 function EggDate(var E: TEgg; Year, Month, Day: LongInt): Boolean;
@@ -66,7 +66,7 @@ procedure EggDraw(var F: TFrame; const E: TEgg; Top: LongInt);
 { Рядок під годинником 9 березня. }
 procedure EggDrawGarden(var F: TFrame; Top: LongInt);
 { Літера абетки за номером 0..32, мала. }
-function EggLetter(I: LongInt): string;
+function EggLetter(I: LongInt): UTF8String;
 
 implementation
 
@@ -76,10 +76,10 @@ uses
 const
   { Усі українські літери тут двобайтові в UTF-8: спершу малі, потім великі.
     Один рядок замінює 66 окремих рядкових елементів і їхні fixup-и. }
-  UkrainianAlphabet =
+  UkrainianAlphabet: UTF8String =
     'абвгґдеєжзиіїйклмнопрстуфхцчшщьюяАБВГҐДЕЄЖЗИІЇЙКЛМНОПРСТУФХЦЧШЩЬЮЯ';
 
-function EggLetter(I: LongInt): string;
+function EggLetter(I: LongInt): UTF8String;
 begin
   if (I < 0) or (I >= AlphabetCount) then
     Exit('');
@@ -116,7 +116,7 @@ begin
   end;
 end;
 
-function EggType(var E: TEgg; const Ch: string): Boolean;
+function EggType(var E: TEgg; const Ch: UTF8String): Boolean;
 var
   P, LetterIndex: LongInt;
 begin
@@ -360,7 +360,7 @@ begin
 end;
 
 { Рядок літер удвічі більшими пікселями: спершу в окремий кадр, потім переносимо крапки. }
-procedure BigText(var F: TFrame; CX, Y: LongInt; const S: string);
+procedure BigText(var F: TFrame; CX, Y: LongInt; const S: UTF8String);
 var
   T: TFrame;
   W, PX, PY, DX, DY: LongInt;
@@ -381,7 +381,7 @@ end;
 procedure DrawLetters(var F: TFrame; Frame, Top: LongInt);
 var
   X, Y, CX, I, Shown: LongInt;
-  Row: array[0..2] of string;
+  Row: array[0..2] of UTF8String;
 begin
   Card(F, 186, 100, Top, X, Y);
   CX := X + 93;

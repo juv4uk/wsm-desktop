@@ -442,7 +442,7 @@ begin
         if EggCherryClick(Wm.Egg, NowMs) then
           EggDamage(Wm, Damage);
     evKey:
-      if EggType(Wm.Egg, KeyText(LayoutCur, E.Key, E.Mods)) then
+      if EggType(Wm.Egg, UTF8String(KeyText(LayoutCur, E.Key, E.Mods))) then
         EggDamage(Wm, Damage);
   end;
 end;

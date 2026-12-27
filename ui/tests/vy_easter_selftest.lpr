@@ -44,7 +44,7 @@ var
   I, Count: LongInt;
   Prefs, Back: TPrefs;
   Dir: string;
-const UpperAlphabet = 'АБВГҐДЕЄЖЗИІЇЙКЛМНОПРСТУФХЦЧШЩЬЮЯ';
+const UpperAlphabet: UTF8String = 'АБВГҐДЕЄЖЗИІЇЙКЛМНОПРСТУФХЦЧШЩЬЮЯ';
 
 function ParseArgs: Boolean;
 var
