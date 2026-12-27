@@ -615,21 +615,18 @@ begin
     for G := 0 to 1 do
     begin
       Set_ := Group[G];
+      { Одна плоска таблиця: Кісточці не потрібен двовимірний
+        масив рядків, а рядок іконки має індекс K*N+I. }
       AddLine(Lines, '  ' + GroupName[G] + ': array[0..'
-        + IntToStr(IconCount - 1) + ', 0..' + IntToStr(N - 1)
-        + '] of string[' + IntToStr(N) + '] = (');
+        + IntToStr(IconCount * N - 1) + '] of string[' + IntToStr(N) + '] = (');
       for K := 0 to IconCount - 1 do
       begin
-        AddLine(Lines, '    ( { ' + Set_[K].Name + ' }');
+        AddLine(Lines, '    { ' + Set_[K].Name + ' }');
         for I := 0 to N - 1 do
-          if I < N - 1 then
-            AddLine(Lines, '      ''' + Set_[K].Rows[I] + ''',')
+          if (K = IconCount - 1) and (I = N - 1) then
+            AddLine(Lines, '      ''' + Set_[K].Rows[I] + '''')
           else
-            AddLine(Lines, '      ''' + Set_[K].Rows[I] + '''');
-        if K < IconCount - 1 then
-          AddLine(Lines, '    ),')
-        else
-          AddLine(Lines, '    )');
+            AddLine(Lines, '      ''' + Set_[K].Rows[I] + ''',');
       end;
       AddLine(Lines, '  );');
     end;
