@@ -181,37 +181,37 @@ factor ──┬─ "not" ──> factor ─────────────
 
 | продукція | процедура | рядок |
 |---|---|---|
-| `Program` | `ParseProgram` | 1919 |
-| `Unit` | `ParseUnit` | 1934 |
+| `Program` | `ParseProgram` | 1935 |
+| `Unit` | `ParseUnit` | 1950 |
 | `Uses` | `ParseUses` | 209 |
 | `QualifiedName` | `ParseQualifiedName` | 199 |
-| `Declarations` | `ParseDeclarations` | 1351 |
-| `ConstSection` | `ParseConstSection` | 633 |
-| `TypeSection` | `ParseTypeSection` | 678 |
-| `VarSection` | `ParseVarSection` | 720 |
-| `Routine` | `ParseRoutine` | 1142 |
-| `Parameters` | `ParseParameters` | 755 |
+| `Declarations` | `ParseDeclarations` | 1367 |
+| `ConstSection` | `ParseConstSection` | 649 |
+| `TypeSection` | `ParseTypeSection` | 694 |
+| `VarSection` | `ParseVarSection` | 736 |
+| `Routine` | `ParseRoutine` | 1158 |
+| `Parameters` | `ParseParameters` | 771 |
 | `TypeSpec` | `ParseTypeSpec` | 347 |
 | `RecordFields` | `ParseRecordFields` | 307 |
 | `ArrayBounds` | `ParseArrayBounds` | 236 |
 | `IdentifierList` | `ParseIdentifierList` | 222 |
-| `Compound` | `ParseCompound` | 1119 |
-| `StatementSequence` | `ParseStatementSequence` | 1663 |
-| `Statement` | `ParseStatement` | 1905 |
-| `StatementBody` | `ParseStatementBody` | 1752 |
-| `Expression` | `ParseExpression` | 1598 |
-| `SimpleExpression` | `ParseSimpleExpression` | 1564 |
-| `Term` | `ParseTerm` | 1550 |
-| `Factor` | `ParseFactor` | 1536 |
-| `FactorBody` | `ParseFactorBody` | 1432 |
-| `Designator` | `ParseDesignator` | 1411 |
-| `Selectors` | `ParseSelectors` | 1384 |
-| `CallArguments` | `ParseCallArguments` | 1417 |
-| `CaseStatement` | `ParseCaseStatement` | 1706 |
-| `CaseLabel` | `ParseCaseLabel` | 1696 |
-| `AssemblerStatement` | `ParseAssemblerStatement` | 950 |
-| `AsmOperand` | `ParseAsmOperand` | 916 |
-| `AsmMemoryOperand` | `ParseAsmMemoryOperand` | 878 |
+| `Compound` | `ParseCompound` | 1135 |
+| `StatementSequence` | `ParseStatementSequence` | 1679 |
+| `Statement` | `ParseStatement` | 1921 |
+| `StatementBody` | `ParseStatementBody` | 1768 |
+| `Expression` | `ParseExpression` | 1614 |
+| `SimpleExpression` | `ParseSimpleExpression` | 1580 |
+| `Term` | `ParseTerm` | 1566 |
+| `Factor` | `ParseFactor` | 1552 |
+| `FactorBody` | `ParseFactorBody` | 1448 |
+| `Designator` | `ParseDesignator` | 1427 |
+| `Selectors` | `ParseSelectors` | 1400 |
+| `CallArguments` | `ParseCallArguments` | 1433 |
+| `CaseStatement` | `ParseCaseStatement` | 1722 |
+| `CaseLabel` | `ParseCaseLabel` | 1712 |
+| `AssemblerStatement` | `ParseAssemblerStatement` | 966 |
+| `AsmOperand` | `ParseAsmOperand` | 932 |
+| `AsmMemoryOperand` | `ParseAsmMemoryOperand` | 894 |
 
 ## Що ці діаграми не обіцяють
 

@@ -626,6 +626,22 @@ begin
     Expect(P, tkRParen);
     AstLeave(P, NodeId, PreviousParent);
   end
+  else if (P.Current.Kind = tkLParen) and ParenHoldsComma(P) then
+  begin
+    { Вкладений сталий масив: ((0, 32, ...), (...)) - багатовимірна стала.
+      Вузол той самий akExpression, що й у зовнішнього масиву, тож
+      розкладку знає кодогенератор. }
+    AstEnter(P, akExpression, NodeId, PreviousParent);
+    Advance(P);
+    ParseConstArrayElement(P);
+    while not P.Failed and (P.Current.Kind = tkComma) do
+    begin
+      Advance(P);
+      ParseConstArrayElement(P);
+    end;
+    Expect(P, tkRParen);
+    AstLeave(P, NodeId, PreviousParent);
+  end
   else
     ParseExpression(P);
 end;
