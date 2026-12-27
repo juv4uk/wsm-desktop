@@ -2626,14 +2626,15 @@ function Expression(Node: TAstNodeId): TExpr; forward;
 function CompareByteExpr(Node, Callee: TAstNodeId): TExpr; forward;
 function AnsiCastExpr(Node, Callee: TAstNodeId): TExpr; forward;
 
-{ Чи Callee - приведення до AnsiString: AnsiString(X) або RawByteString(X).
-  Це перетворення значення, а не виклик підпрограми, тож Expression і
-  AnsiOperandDesc питають саме цю перевірку. }
+{ Чи Callee - приведення до AnsiString: AnsiString(X), RawByteString(X)
+  або UTF8String(X). UTF8String має той самий рядковий ABI; автоматичного
+  перетворення кодової сторінки ця підмножина не виконує. }
 function IsAnsiCastName(Callee: TAstNodeId): Boolean;
 begin
   IsAnsiCastName := (Callee >= 0) and
     (Tree^.Nodes[Callee].Kind in [akIdentifier, akNamedType]) and
-    (NameIs(Callee, 'ansistring') or NameIs(Callee, 'rawbytestring'));
+    (NameIs(Callee, 'ansistring') or NameIs(Callee, 'rawbytestring') or
+     NameIs(Callee, 'utf8string'));
 end;
 
 { ---------- складені типи ---------- }
@@ -2819,7 +2820,8 @@ begin
     Exit(ShortStringDesc(Node, 255));
   { `string` - це ShortString[255] у режимі коротких рядків. У режимі H+
     те саме ім'я означає AnsiString, тож там лишається відмова. }
-  if WordIs(Offset, Length, 'ansistring') then
+  if WordIs(Offset, Length, 'ansistring') or
+     WordIs(Offset, Length, 'utf8string') then
     Exit(AnsiStringDesc(Node));
   { `RawByteString` - та сама розкладка AnsiString без кодової сторінки:
     вказівник на дані й заголовок довжини. Кісточка кодової сторінки не
@@ -2870,6 +2872,7 @@ begin
      WordIs(Offset, Length, 'pansichar') or WordIs(Offset, Length, 'pchar') or
      WordIs(Offset, Length, 'shortstring') or
      WordIs(Offset, Length, 'rawbytestring') or
+     WordIs(Offset, Length, 'utf8string') or
      WordIs(Offset, Length, 'utf8string') or
      WordIs(Offset, Length, 'file') or
      WordIs(Offset, Length, 'tmemorymanager') or
