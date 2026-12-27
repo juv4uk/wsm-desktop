@@ -2,7 +2,7 @@
 { SPDX-FileCopyrightText: 2026 AHAPXICT }
 { Самотест FAT32 для ESP (#1653): запис дерева, читання назад з SHA-256, довгі імена,
   відтворюваність, відмови й кожне окреме пошкодження структури. }
-{$mode fpc}{$modeswitch result}{$modeswitch out}{$modeswitch exceptions}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$modeswitch exceptions}{$H+}{$CODEPAGE UTF8}
 
 program wsm_fat32_selftest;
 
