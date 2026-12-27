@@ -4163,6 +4163,9 @@ function IsAnsiOperand(Node: TAstNodeId): Boolean; forward;
 function EmitAnsiOperand(Node: TAstNodeId): Boolean; forward;
 function IsAnsiStringValue(Node: TAstNodeId): Boolean; forward;
 procedure EmitAnsiToShortStringDest(Capacity: LongInt); forward;
+procedure EmitCopyShortStringValue(Node: TAstNodeId); forward;
+function CopySourceIsShortString(Node: TAstNodeId): Boolean; forward;
+function IsCopyCall(Node: TAstNodeId): Boolean; forward;
 
 procedure ExpressionForDesc(Node: TAstNodeId; D: LongInt);
 var
@@ -5490,7 +5493,8 @@ begin
     akCallExpression:
       begin
         D := ByRefCallResultDesc(Inner);
-        IsStringOperandNode := (D >= 0) and Descs[D].ShortStr;
+        IsStringOperandNode := ((D >= 0) and Descs[D].ShortStr) or
+          (IsCopyCall(Inner) and CopySourceIsShortString(Inner));
       end;
     akIdentifier:
       begin
@@ -5980,6 +5984,15 @@ begin
       end;
     akCallExpression:
       begin
+        { Copy(S, Index, Count) над ShortString як значення: блок із
+          тимчасової арени. Доти це працювало лише як присвоєння
+          (`X := Copy(...)`), а `Tw(Copy(C.Text, ...))` у ui/src/vy_ctrl.pas:214
+          відмовляв ceUnsupported. }
+        if IsCopyCall(Inner) and CopySourceIsShortString(Inner) then
+        begin
+          EmitCopyShortStringValue(Inner);
+          Exit;
+        end;
         D := ByRefCallResultDesc(Inner);
         if (D < 0) or not Descs[D].ShortStr then
         begin
@@ -8186,6 +8199,120 @@ begin
   Land(Done);
 end;
 
+{ Чи джерело Copy(S, ...) - ShortString-значення (змінна, поле, виклик,
+  конкатенація). AnsiString і динамічний масив мають свої гілки. }
+function CopySourceIsShortString(Node: TAstNodeId): Boolean;
+var
+  Source: TAstNodeId;
+  D: LongInt;
+begin
+  CopySourceIsShortString := False;
+  if not IsCopyCall(Node) then
+    Exit;
+  Source := Tree^.Nodes[Tree^.Nodes[Node].FirstChild].NextSibling;
+  if Source < 0 then
+    Exit;
+  D := AnsiOperandDesc(Source);
+  if (D >= 0) and Descs[D].ShortStr then
+    Exit(True);
+  CopySourceIsShortString := IsStringOperandNode(Source);
+end;
+
+{ Copy(S, Index, Count) над ShortString як ЗНАЧЕННЯ: блок ShortString[255]
+  із тимчасової арени, адреса в rax. EmitCopyToDest пише прямо в місце
+  призначення й знає лише джерело-ім'я; тут джерело - будь-який
+  ShortString-операнд (EmitStringOperandAddress), а результат іде в
+  аргумент чи вираз: `TextWidthUtf8(Copy(C.Text, ...))` у
+  ui/src/vy_ctrl.pas:214. Семантика - та сама, що в EmitCopyToDest. }
+procedure EmitCopyShortStringValue(Node: TAstNodeId);
+var
+  Callee, Source, IndexNode, CountNode: TAstNodeId;
+  Offset, ClampIndex, ClampCount, ClampCapacity, Empty, None, Done: LongInt;
+  E: TExpr;
+begin
+  Callee := Tree^.Nodes[Node].FirstChild;
+  Source := Tree^.Nodes[Callee].NextSibling;
+  IndexNode := -1;
+  CountNode := -1;
+  if Source >= 0 then
+    IndexNode := Tree^.Nodes[Source].NextSibling;
+  if IndexNode >= 0 then
+    CountNode := Tree^.Nodes[IndexNode].NextSibling;
+  if (CountNode < 0) or (Tree^.Nodes[CountNode].NextSibling >= 0) then
+  begin
+    Fail(ceTypeMismatch, Node);
+    Exit;
+  end;
+  EmitStringOperandAddress(Source);
+  if Failure <> ceNone then
+    Exit;
+  Emit($50);                             { push rax: джерело }
+  E := Expression(IndexNode);
+  if Failure <> ceNone then
+    Exit;
+  if not ClassIsInt(E.Cls) then
+  begin
+    Fail(ceTypeMismatch, IndexNode);
+    Exit;
+  end;
+  Emit($50);                             { push rax: Index }
+  E := Expression(CountNode);
+  if Failure <> ceNone then
+    Exit;
+  if not ClassIsInt(E.Cls) then
+  begin
+    Fail(ceTypeMismatch, CountNode);
+    Exit;
+  end;
+  Emit($50);                             { push rax: Count }
+  Offset := AllocTemp(256);
+  if Offset < 0 then
+  begin
+    Fail(ceTooLarge, Node);
+    Exit;
+  end;
+  EmitTempAddress(Offset);               { rax: призначення }
+  Emit($50);                             { push rax: призначення }
+  Emit($5F);                             { pop rdi: призначення }
+  Emit($5A);                             { pop rdx: Count }
+  Emit($59);                             { pop rcx: Index }
+  Emit($5E);                             { pop rsi: джерело }
+  Emit3($0F, $B6, $06);                  { movzx eax, byte [rsi]: Length(S) }
+  Emit4($48, $83, $F9, $01);             { cmp rcx, 1 }
+  ClampIndex := Jump($0F, $8D);          { jge: Index уже >= 1 }
+  Emit($B9); EmitNumber(1, 4);           { mov ecx, 1 }
+  Land(ClampIndex);
+  Emit3($49, $89, $C0);                  { mov r8, rax }
+  Emit3($49, $29, $C8);                  { sub r8, rcx }
+  Emit3($49, $FF, $C0);                  { inc r8: Length - Index + 1 }
+  Empty := Jump($0F, $8E);               { jle: за кінцем рядка }
+  Emit3($4C, $39, $C2);                  { cmp rdx, r8 }
+  ClampCount := Jump($0F, $8E);          { jle: Count менший за лишок }
+  Emit3($4C, $89, $C2);                  { mov rdx, r8 }
+  Land(ClampCount);
+  Emit3($48, $81, $FA);                  { cmp rdx, 255 }
+  EmitNumber(255, 4);
+  ClampCapacity := Jump($0F, $8E);       { jle: уже вміщується }
+  Emit($BA);                             { mov edx, 255 }
+  EmitNumber(255, 4);
+  Land(ClampCapacity);
+  Emit3($48, $85, $D2);                  { test rdx, rdx }
+  None := Jump($0F, $8E);                { jle: Count <= 0 }
+  Emit2($88, $17);                       { mov [rdi], dl: довжина }
+  Emit4($48, $8D, $34, $0E);             { lea rsi, [rsi+rcx] }
+  Emit3($48, $FF, $C7);                  { inc rdi }
+  Emit3($48, $89, $D1);                  { mov rcx, rdx }
+  Emit2($F3, $A4);                       { rep movsb }
+  Done := Jump($E9, 0);
+  Land(Empty);
+  Land(None);
+  Emit3($C6, $07, $00);                  { mov byte [rdi], 0: '' }
+  Land(Done);
+  if Failure <> ceNone then
+    Exit;
+  EmitTempAddress(Offset);               { rax: адреса блока результату }
+end;
+
 { Опис динамічного масиву-операнда Copy: -1, якщо це не динамічний масив. }
 function DynArrayOperandDesc(Node: TAstNodeId): LongInt;
 var
@@ -8486,6 +8613,14 @@ begin
           end
           else if DynArrayOperandDesc(Tree^.Nodes[Callee].NextSibling) >= 0 then
             Expression := DynArrayCopy(Node, Callee)
+          else if CopySourceIsShortString(Node) then
+          begin
+            { Copy(ShortString, ...) як значення: блок ShortString[255] із
+              тимчасової арени, адреса в rax. }
+            EmitStringOperandAddress(Node);
+            if Failure = ceNone then
+              Expression := StringValueExpr(Node);
+          end
           else
           begin
             Fail(ceUnsupported, Node);
