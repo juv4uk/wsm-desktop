@@ -149,6 +149,10 @@ function GenerateElf(Source: PChar; SourceLength: LongInt;
   var ImageLength: LongInt; var Error: TCodeError;
   var ErrorOffset: LongInt): Boolean;
 
+{ Лише для звіту kernel corpus: перша точка ceTooLarge + поточні лічильники. }
+var
+  KISTOCHKA_CODEGEN_TRACE: Boolean = False;
+
 implementation
 
 uses
@@ -557,6 +561,25 @@ begin
     FailureOffset := Tree^.Nodes[Node].StartOffset
   else
     FailureOffset := 0;
+  if KISTOCHKA_CODEGEN_TRACE and (Code = ceTooLarge) then
+    WriteLn('KISTOCHKA_CODEGEN_LIMITS module=', CompilingModule,
+      ' node=', Node, ' offset=', FailureOffset,
+      ' globals=', GlobalCount, '/', KISTOCHKA_MAX_VARIABLES,
+      ' global-slots=', GlobalSlots,
+      ' pool=', PoolLength, '/', MaxPoolBytes,
+      ' pool-fixups=', PoolFixCount, '/', MaxPoolFixups,
+      ' desc=', DescCount, '/', MaxDescs,
+      ' fields=', FieldCount, '/', MaxFields,
+      ' user-types=', UserTypeCount, '/', MaxUserTypes,
+      ' signatures=', SigCount, '/', MaxSigs,
+      ' routines=', RoutineCount, '/', KISTOCHKA_MAX_TOTAL_ROUTINES,
+      ' locals=', LocalCount, '/', KISTOCHKA_MAX_LOCALS,
+      ' image=', Size, '/', KISTOCHKA_MAX_IMAGE,
+      ' temp=', TempUsed, '/', KISTOCHKA_MAX_TEMP_ARENA,
+      ' temp-fixups=', TempFixCount, '/', KISTOCHKA_MAX_TEMPS,
+      ' init=', InitCount, '/', MaxInitThunks,
+      ' calls=', CallFixCount, '/', MaxCallFixups,
+      ' rip-fixups=', RipFixCount, '/', MaxAsmRipFixups);
 end;
 
 { ---------- байти ---------- }
