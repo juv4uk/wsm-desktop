@@ -166,7 +166,7 @@ grep -Fq 'filename | startswith(".github/workflows/")' "$RELEASE" || {
   exit 1
 }
 grep -Fq 'echo "publish=false" >> "$GITHUB_OUTPUT"' "$RELEASE"
-[[ "$(grep -Fc 'if: steps.source.outputs.publish == '''true'''' "$RELEASE")" -eq 6 ]] || {
+[[ "$(grep -Fc "if: steps.source.outputs.publish == 'true'" "$RELEASE")" -eq 6 ]] || {
   echo "DRAFT_RELEASE_CONTRACT_FAIL: all publication steps must be skipped for stale workflow trees" >&2
   exit 1
 }
