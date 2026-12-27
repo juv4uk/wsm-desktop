@@ -131,6 +131,9 @@ jobs:
       - name: System declaration parser self-test (system.wsm)
         run: make -C tools/pascal bazar-system-decl-selftest
 
+      - name: Hardware profile self-test (hardware.manifest)
+        run: make -C tools/pascal bazar-hardware-selftest
+
       - name: System generations self-test (save, switch, rollback)
         run: make -C tools/pascal bazar-system-generation-selftest
 

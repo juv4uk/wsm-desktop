@@ -77,6 +77,7 @@ uses
   bazar_system_config,
   bazar_system_build, bazar_install_plan, bazar_system_image,
   bazar_system_decl, bazar_system_hw, bazar_kistochka_build,
+  bazar_hardware,
   bazar_selftest, vy_card, cwstring,
   wsm_utf8_locale;
 
@@ -112,6 +113,8 @@ begin
   WriteLn(StdErr, 'bazar system verify-hw ДЕКЛАРАЦІЯ [--cpuinfo ФАЙЛ] — ціль збірки не вища за підтверджений клас машини');
   WriteLn(StdErr, 'bazar system interface ДЕКЛАРАЦІЯ — оголошений інтерфейс: desktop, app.N, action.N, theme, language');
   WriteLn(StdErr, 'bazar system profile КАТАЛОГ СХОВИЩЕ ПРОФІЛЬ — активувати покоління: симлінки на пакети');
+  WriteLn(StdErr, 'bazar hardware probe [--root ПАПКА] [--hwreport ФАЙЛ]: профіль заліза у hardware.manifest');
+  WriteLn(StdErr, '  --hwreport бере факти PCI зі збереженого звіту ядра (рядки WSM-HW pci); без нього — /sys');
   WriteLn(StdErr, 'bazar system build ДЕКЛАРАЦІЯ --root СХОВИЩЕ --out КЕШ [--generation N] [--previous M] [--fpc КОМПІЛЯТОР] [--kistochka КОМПІЛЯТОР] [--cpu-level v1..v4]');
   WriteLn(StdErr, '  compiler.N=kistochka у декларації бере --kistochka (або --fpc, якщо він указує на Кісточку)');
   WriteLn(StdErr, 'bazar system image КЕШ ОБРАЗ --identity РЯДОК --firmware uefi|bios --cpu-level v1..v4 --hw-confirmed --disk-mib N');
@@ -165,6 +168,10 @@ var
   CpuInfoPath, CpuInfoText: string;
   DeclFile, CpuInfoFile: TStringList;
   SysDecl: TSystemDecl;
+  HardwareSources: THardwareSources;
+  HwProfile: THardwareProfile;
+  HwReportPath, HardwarePath: string;
+  HasHwReport: Boolean;
   ConfirmedLevel: Byte;
   SystemCpuLevel: Byte;
   FirmwareText, IdentityText, DiskMibText, ConsentText: string;
@@ -214,6 +221,12 @@ begin
       HasOut := Args.IndexOf('--out') >= 0;
       OutDir := TakeOption('--out', Args);
       CpuInfoPath := TakeOption('--cpuinfo', Args);
+      HasHwReport := Args.IndexOf('--hwreport') >= 0;
+      HwReportPath := TakeOption('--hwreport', Args);
+      if HasHwReport and (HwReportPath = '') then
+        Fail('після --hwreport немає шляху до звіту ядра');
+      if HasHwReport and (ParamStr(1) <> 'hardware') then
+        Usage;
       if HasOut and (OutDir = '') then
         Fail('після --out немає шляху до кешу');
       if HasOut and not IsSystemBuild then
@@ -735,6 +748,29 @@ begin
           Fail(Problem);
         end;
         F.Free;
+      end
+      else if (ParamStr(1) = 'hardware') and (Args.Count = 1) and
+              (Args[0] = 'probe') then
+      begin
+        { Факти машини (ADR 0050, крок 1; #3531): рівень ISA з /proc/cpuinfo, прошивка
+          з /sys/firmware, PCI зі звіту ядра або /sys, докази з /etc/wsm. Чого машина
+          не сказала, того в профілі немає: ані вгаданих, ані усталених рядків. }
+        HardwareSources.CpuInfoPath := '';
+        HardwareSources.KernelReportPath := '';
+        HardwareSources.SysRoot := '';
+        if HasHwReport then
+          HardwareSources.KernelReportPath := HwReportPath;
+        if not HardwareProfileProbe(HardwareSources, HwProfile, SystemError) then
+          Fail(SystemError);
+        if not HardwareProfileSerialize(HwProfile, SystemManifestText,
+          SystemError) then
+          Fail(SystemError);
+        Write(SystemManifestText);
+        HardwarePath := IncludeTrailingPathDelimiter(Root) +
+          HardwareManifestName;
+        if not HardwareProfileWrite(HardwarePath, HwProfile, SystemError) then
+          Fail(SystemError);
+        WriteLn(StdErr, 'профіль заліза записано: ', HardwarePath);
       end
       else
         Usage;
