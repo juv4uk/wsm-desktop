@@ -19,8 +19,8 @@ uses
 var
   Checks, Failures: LongInt;
   DeclPath, SampleText, BaseText, ErrorText, Text1, Text2, BadText: string;
-  HwText, HwText2, DeclWithInterface: string;
-  Decl, Again, HwDecl, Fresh: TSystemDecl;
+  HwText, HwText2, DeclWithInterface, RecipeText, RecipeBlock: string;
+  Decl, Again, HwDecl, Fresh, RecipeDecl, RecipeAgain: TSystemDecl;
   HwOut: TSystemHw;
 
 procedure Check(const Name: string; Condition: Boolean);
@@ -125,6 +125,7 @@ begin
      (A.InterfaceTheme <> B.InterfaceTheme) or
      (A.InterfaceLanguage <> B.InterfaceLanguage) or
      (Length(A.PackageIds) <> Length(B.PackageIds)) or
+      (Length(A.BuildDefines) <> Length(B.BuildDefines)) or
      (Length(A.Services) <> Length(B.Services)) or
      (Length(A.SettingKeys) <> Length(B.SettingKeys)) or
      (Length(A.SettingValues) <> Length(B.SettingValues)) or
@@ -139,6 +140,9 @@ begin
       Exit;
   for I := 0 to Length(A.PackageIds) - 1 do
     if A.PackageIds[I] <> B.PackageIds[I] then
+      Exit;
+  for I := 0 to Length(A.BuildDefines) - 1 do
+    if A.BuildDefines[I] <> B.BuildDefines[I] then
       Exit;
   for I := 0 to Length(A.Services) - 1 do
     if A.Services[I] <> B.Services[I] then
@@ -240,6 +244,51 @@ begin
     BazarSystemDeclSerialize(Again, Text2, ErrorText) and (Text2 = Text1));
   Check('повторний запис байт-у-байт той самий',
     BazarSystemDeclSerialize(Decl, Text2, ErrorText) and (Text2 = Text1));
+
+  { --- компіляційні символи: лише Pascal-ідентифікатори конкретного пакета --- }
+  RecipeBlock := '';
+  for I := 1 to Length(Decl.PackageIds) do
+    RecipeBlock := RecipeBlock + 'source.' + IntToStr(I) + '=src' +
+      IntToStr(I) + #10;
+  for I := 1 to Length(Decl.PackageIds) do
+    RecipeBlock := RecipeBlock + 'project.' + IntToStr(I) + '=pkg' +
+      IntToStr(I) + '.lpr' + #10;
+  RecipeBlock := RecipeBlock + 'define.4=WSM_KERNEL,WSM_BOOT' + #10;
+  RecipeText := ReplaceOnce(BaseText, 'setting.theme.name=',
+    RecipeBlock + 'setting.theme.name=');
+  Check('рецепт із define.N розбирається',
+    BazarSystemDeclParse(RecipeText, RecipeDecl, ErrorText));
+  Check('define.4 адресує лише четвертий пакет',
+    (Length(RecipeDecl.BuildDefines) = Length(Decl.PackageIds)) and
+    (RecipeDecl.BuildDefines[0] = '') and (RecipeDecl.BuildDefines[1] = '') and
+    (RecipeDecl.BuildDefines[2] = '') and
+    (RecipeDecl.BuildDefines[3] = 'WSM_KERNEL,WSM_BOOT') and
+    (RecipeDecl.BuildDefines[4] = '') and (RecipeDecl.BuildDefines[5] = ''));
+  Check('define.N переживає канонічний запис і читання',
+    BazarSystemDeclSerialize(RecipeDecl, Text2, ErrorText) and
+    (Pos('define.4=WSM_KERNEL,WSM_BOOT' + #10, Text2) > 0) and
+    BazarSystemDeclParse(Text2, RecipeAgain, ErrorText) and
+    SameDecl(RecipeDecl, RecipeAgain));
+  Check('некоректний Pascal-ідентифікатор відхиляється',
+    ParseRejects(ReplaceOnce(RecipeText, 'WSM_KERNEL,WSM_BOOT',
+      'WSM_KERNEL,9BOOT'), ErrorText));
+  Check('повторний define у списку відхиляється',
+    ParseRejects(ReplaceOnce(RecipeText, 'WSM_KERNEL,WSM_BOOT',
+      'WSM_KERNEL,WSM_KERNEL'), ErrorText));
+  Check('порожній останній елемент define відхиляється',
+    ParseRejects(ReplaceOnce(RecipeText, 'WSM_KERNEL,WSM_BOOT',
+      'WSM_KERNEL,'), ErrorText));
+  Check('define.N поза package-count відхиляється',
+    ParseRejects(ReplaceOnce(RecipeText, 'define.4=WSM_KERNEL,WSM_BOOT',
+      'define.7=WSM_KERNEL,WSM_BOOT'), ErrorText));
+  Check('define.N без source/project рецепта відхиляється',
+    ParseRejects(ReplaceOnce(BaseText, 'setting.theme.name=',
+      'define.4=WSM_KERNEL' + #10 + 'setting.theme.name='), ErrorText));
+  Check('define.N із незростаючим номером відхиляється',
+    ParseRejects(ReplaceOnce(RecipeText,
+      'define.4=WSM_KERNEL,WSM_BOOT' + #10,
+      'define.4=WSM_KERNEL,WSM_BOOT' + #10 + 'define.2=WSM_KERNEL' + #10),
+      ErrorText));
 
   { --- служби: необов'язкова частина --- }
   Again := DeclWithServices(Decl);
