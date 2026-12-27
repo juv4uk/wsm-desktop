@@ -3,7 +3,7 @@
   але сам його uses програма не бачить. }
 unit kmod_delete_user;
 
-{$mode fpc}{$H+}
+{$mode fpc}{$CODEPAGE UTF8}{$H+}
 
 interface
 

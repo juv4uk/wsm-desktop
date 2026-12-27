@@ -48,7 +48,7 @@ fail=0
 count=0
 while IFS= read -r row; do
   count=$((count + 1))
-  refs=$(printf '%s' "$row" | grep -oE '#[0-9]+' | tr -d '#' || true)
+  refs=$(printf '%s' "$row" | sed 's/`[^`]*`//g' | grep -oE '#[0-9]+' | tr -d '#' || true)
   if [ -z "$refs" ]; then
     echo "FAIL: рядок без жодного посилання: $row"
     fail=1

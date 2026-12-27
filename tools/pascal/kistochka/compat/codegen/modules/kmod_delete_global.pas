@@ -5,7 +5,7 @@
   (фікстура kernel_intrinsic_shadow_other_module). }
 unit kmod_delete_global;
 
-{$mode fpc}{$H+}
+{$mode fpc}{$CODEPAGE UTF8}{$H+}
 
 interface
 
