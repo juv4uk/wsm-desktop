@@ -57,7 +57,7 @@ begin
   begin
     if InStr then
     begin
-      if S[I] = '\\' then
+      if S[I] = #92 then
         Inc(I)
       else if S[I] = '"' then
         InStr := False;
@@ -146,7 +146,7 @@ begin
       Inc(P);
       while (P <= Length(S)) and (S[P] <> '"') do
       begin
-        if (S[P] = '\\') and (P < Length(S)) then
+        if (S[P] = #92) and (P < Length(S)) then
         begin
           Inc(P);
           case S[P] of
