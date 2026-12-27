@@ -10,7 +10,7 @@
   Головне правило: лінза НЕ ЗМІНЮЄ об'єкт. Вона лише показує. Лінза,
   яка може змінити, - це небезпечна кнопка під виглядом скла.
 }
-{$mode objfpc}{$H-}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$H-}{$CODEPAGE UTF8}
 unit vy_lens;
 
 interface

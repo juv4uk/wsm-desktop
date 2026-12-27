@@ -19,7 +19,7 @@
 
 program vy_blit_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 
 uses
   {$ifdef unix}cwstring,{$endif}
@@ -29,7 +29,7 @@ var
   Failures: LongInt = 0;
   Checks: LongInt = 0;
 
-procedure Check(const Name: string; Ok: Boolean; const Detail: string = '');
+procedure Check(const Name: string; Ok: Boolean; const Detail: string);
 begin
   Inc(Checks);
   if Ok then
@@ -209,7 +209,7 @@ begin
   { Stride більший - рахується з ним. }
   Check('needed honours stride', BlitBytesNeeded(4, 2, 10, 2) = 18,
     IntToStr(BlitBytesNeeded(4, 2, 10, 2)));
-  Check('needed zero on empty', BlitBytesNeeded(0, 2, 4, 4) = 0);
+  Check('needed zero on empty', BlitBytesNeeded(0, 2, 4, 4) = 0, '');
 end;
 
 begin

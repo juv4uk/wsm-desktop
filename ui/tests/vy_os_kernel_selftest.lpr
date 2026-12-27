@@ -23,7 +23,7 @@
 
 program vy_os_kernel_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 
 uses
   { cwstring: без нього рядкові літерали стають UnicodeString, а шар

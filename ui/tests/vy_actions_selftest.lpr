@@ -5,7 +5,7 @@
   не кличе обробник дії, доступність якої не aaEnabled. }
 program vy_actions_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF}

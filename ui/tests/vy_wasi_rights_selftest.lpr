@@ -7,7 +7,7 @@
   тільки тоді, коли це дозволила картка. Негативні випадки важливіші за
   позитивний: мовчазна згода тут була б дірою.
 }
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 program vy_wasi_rights_selftest;
 
 uses
@@ -107,14 +107,11 @@ begin
   H := Default(TWasiHost);
   Dir := IncludeTrailingPathDelimiter(GetTempDir) + 'wsm-wasi-rights-' + IntToStr(GetProcessID);
   ForceDirectories(Dir);
-  try
-    Card := CardWithFiles('own-folder');
-    Check('files=own-folder видає теку пакета', WasiHostApplyCard(H, Card, Dir));
-    Check('files=own-folder відкриває path_open', ResolvesPathOpen(H));
-    Check('видана тека не породжує відмови', H.Refusal = '');
-  finally
-    RemoveDir(Dir);
-  end;
+  Card := CardWithFiles('own-folder');
+  Check('files=own-folder видає теку пакета', WasiHostApplyCard(H, Card, Dir));
+  Check('files=own-folder відкриває path_open', ResolvesPathOpen(H));
+  Check('видана тека не породжує відмови', H.Refusal = '');
+  RemoveDir(Dir);
 end;
 
 procedure TestMissingFolder;

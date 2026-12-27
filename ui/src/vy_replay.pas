@@ -5,11 +5,12 @@
 }
 unit vy_replay;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 
 interface
 
 uses
+  vy_wm_types,
   vy_region, vy_frame, vy_wm;
 
 { Виконує один рядок журналу. Повертає '' або текст помилки. Перемальовує F по областях.

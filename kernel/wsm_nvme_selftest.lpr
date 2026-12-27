@@ -596,9 +596,9 @@ begin
   Inc(PModel(Context)^.Fences);
 end;
 
-procedure SetStr(P: PByte; const S: string; Len: Integer);
+procedure SetStr(P: PByte; const S: string; Len: LongInt);
 var
-  I: Integer;
+  I: LongInt;
 begin
   for I := 0 to Len - 1 do
     if I < Length(S) then P[I] := Ord(S[I + 1]) else P[I] := 32;

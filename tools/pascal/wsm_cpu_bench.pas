@@ -9,7 +9,7 @@
   - Reports raw samples, median, MAD and the observed ratio; no speedup claim is
     made for applications beyond this one deliberately narrow integer kernel.
 }
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$modeswitch out}{$modeswitch exceptions}{$H+}{$CODEPAGE UTF8}
 
 program wsm_cpu_bench;
 
@@ -54,11 +54,11 @@ end;
 
 {$IFNDEF WSM_WASI}
 function RunProcess(const Executable, WorkingDir: string; Parameters: TStrings;
-  out OutputText, ErrorText: string; out ExitCode: Integer): Boolean;
+  out OutputText, ErrorText: string; out ExitCode: LongInt): Boolean;
 var
   P: TProcess;
   StdOutText, StdErrText: string;
-  LoopResult, I: Integer;
+  LoopResult, I: LongInt;
 begin
   Result := False;
   OutputText := '';
@@ -106,7 +106,7 @@ begin
 end;
 {$ELSE}
 function RunProcess(const Executable, WorkingDir: string; Parameters: TStrings;
-  out OutputText, ErrorText: string; out ExitCode: Integer): Boolean;
+  out OutputText, ErrorText: string; out ExitCode: LongInt): Boolean;
 begin
   OutputText := '';
   ErrorText := 'запуск дочірніх процесів недоступний у WASI';
@@ -123,7 +123,7 @@ end;
 function FindSourceDir: string;
 var
   Candidates: array[0..2] of string;
-  I: Integer;
+  I: LongInt;
 begin
   Candidates[0] := GetCurrentDir;
   Candidates[1] := ExpandFileName('tools/pascal');
@@ -139,7 +139,7 @@ end;
 function ReadCpuModel(out Model: string; out ErrorText: string): Boolean;
 var
   Lines: TStringList;
-  I, ColonAt: Integer;
+  I, ColonAt: LongInt;
   Key, Value: string;
 begin
   Result := False;
@@ -189,7 +189,7 @@ const
   Suffixes: array[0..2] of string = ('.s', '.asm', '.as');
 var
   Directories: array[0..2] of string;
-  I, J: Integer;
+  I, J: LongInt;
   Candidate: string;
 begin
   Result := '';
@@ -209,7 +209,7 @@ end;
 function DirectoryEntries(const Directory: string): string;
 var
   SR: TSearchRec;
-  Count: Integer;
+  Count: LongInt;
 begin
   Result := '';
   Count := 0;
@@ -275,7 +275,7 @@ var
   Parameters: TStringList;
   UnitDir, SourcePath, OutputText, ProcessError, BinaryName: string;
   FoundListing, ListingExt: string;
-  ExitCode: Integer;
+  ExitCode: LongInt;
 begin
   Result := False;
   ErrorText := '';
@@ -374,7 +374,7 @@ end;
 function Disassemble(const Artifact: TBenchArtifact; out Dump, ErrorText: string): Boolean;
 var
   Parameters: TStringList;
-  ExitCode: Integer;
+  ExitCode: LongInt;
 begin
   Parameters := TStringList.Create;
   try
@@ -422,9 +422,9 @@ function RunChildSample(const BinaryPath, VariantName: string;
 var
   Parameters, Fields: TStringList;
   OutputText, ProcessError, Line: string;
-  ExitCode, ParseCode: Integer;
+  ExitCode, ParseCode: LongInt;
   Parsed: Int64;
-  ExpectedLanes: Integer;
+  ExpectedLanes: LongInt;
 begin
   Result := False;
   ElapsedMs := 0;
@@ -492,7 +492,7 @@ end;
 
 procedure SortDoubles(var Values: TDoubleArray);
 var
-  I, J: Integer;
+  I, J: LongInt;
   Current: Double;
 begin
   for I := 1 to High(Values) do
@@ -511,7 +511,7 @@ end;
 function Median(const Values: TDoubleArray): Double;
 var
   Sorted: TDoubleArray;
-  I, N: Integer;
+  I, N: LongInt;
 begin
   N := Length(Values);
   if N = 0 then
@@ -527,10 +527,10 @@ begin
 end;
 
 function Summarize(const Elapsed: TUInt64Array; Iterations: LongWord;
-  LaneCount: Integer): TBenchStats;
+  LaneCount: LongInt): TBenchStats;
 var
   Rates, Deviations: TDoubleArray;
-  I: Integer;
+  I: LongInt;
   Center, Difference: Double;
 begin
   if Length(Elapsed) = 0 then
@@ -580,7 +580,7 @@ procedure WriteAcceptanceReport(const ReportPath, CpuModel, FpcVersion,
   const BaselineStats, V3Stats: TBenchStats);
 var
   Lines: TStringList;
-  I: Integer;
+  I: LongInt;
   Ratio: Double;
 begin
   Ratio := V3Stats.Median / BaselineStats.Median;
@@ -663,7 +663,7 @@ procedure PrepareArtifacts(const CompilerPath, SourceDir, OutputDir: string;
   out Baseline, V3: TBenchArtifact);
 var
   CpuOptions, FpuOptions, ErrorText, Dump, ProcessError: string;
-  ExitCode: Integer;
+  ExitCode: LongInt;
 begin
   if not ProbeFpc(CompilerPath, CpuOptions, FpuOptions,
     FpcVersion, TargetCPU, TargetOS, ErrorText) then
@@ -712,7 +712,7 @@ begin
 end;
 
 { Чисті функції: статистика й вердикти дизасемблера. Без компілятора й без запуску. }
-procedure RunPureSelfTest(var Passed, Total: Integer);
+procedure RunPureSelfTest(var Passed, Total: LongInt);
 var
   Stats: TBenchStats;
   Odd, Even, Empty: TDoubleArray;
@@ -816,7 +816,7 @@ var
   BaselineProfile, V3Profile: TFpcBuildProfile;
   Baseline, V3: TBenchArtifact;
   Elapsed: QWord;
-  Passed, Total: Integer;
+  Passed, Total: LongInt;
   CpuError: string;
 begin
   Passed := 0;
@@ -891,7 +891,7 @@ begin
 end;
 
 procedure RunAcceptance(const CompilerPath, SourceDir, OutputDir: string;
-  Samples: Integer; Iterations: LongWord);
+  Samples: LongInt; Iterations: LongWord);
 var
   FpcVersion, TargetCPU, TargetOS, CpuModel, ErrorText: string;
   CpuLevel: Byte;
@@ -900,7 +900,7 @@ var
   BaselineTimes, V3Times: TUInt64Array;
   BaselineStats, V3Stats: TBenchStats;
   Elapsed: QWord;
-  I: Integer;
+  I: LongInt;
   ReportPath: string;
 begin
   if not ReadCpuModel(CpuModel, ErrorText) then
@@ -983,9 +983,9 @@ end;
 
 var
   Mode, CompilerPath, SourceDir, OutputDir: string;
-  Samples: Integer;
+  Samples: LongInt;
   Iterations: Int64;
-  ParseError, I: Integer;
+  ParseError, I: LongInt;
 begin
   if ParamCount < 1 then
   begin

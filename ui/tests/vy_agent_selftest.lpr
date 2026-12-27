@@ -4,9 +4,10 @@ program vy_agent_selftest;
 { Агент на живому столі: сокет, кадр, події, захист прав і вимикач. Стіл замінено
   порожнім TWm і кадром: цикл vy_run тут відтворюють AgentPoll та AgentPop. }
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 
 uses
+  vy_wm_types,
   {$IFDEF UNIX}cwstring, BaseUnix, Sockets,{$ENDIF}
   SysUtils, vy_frame, vy_wm, vy_events, vy_access, vy_mcp_host, vy_agent_host;
 

@@ -11,7 +11,7 @@
   Підпис не вимагається (так само, як в `bazar-source deploy`): довіру до підписанта цей модуль не
   встановлює (NOT_VERIFIED).
 }
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 unit wsm_komora_cache;
 
 interface
@@ -39,23 +39,18 @@ var
 begin
   Result := False;
   Text := '';
-  try
-    F := TFileStream.Create(Path, fmOpenRead or fmShareDenyWrite);
-    try
-      SetLength(Text, F.Size);
-      if F.Size > 0 then
-        F.ReadBuffer(Text[1], F.Size);
-    finally
-      F.Free;
-    end;
-    Result := True;
-  except
-    Result := False;
-  end;
+  if not FileExists(Path) then
+    Exit;
+  F := TFileStream.Create(Path, fmOpenRead or fmShareDenyWrite);
+  SetLength(Text, F.Size);
+  if F.Size > 0 then
+    F.ReadBuffer(Text[1], F.Size);
+  F.Free;
+  Result := True;
 end;
 
 { Видаляє дерево, не йдучи за символьними посиланнями; права доповнює, щоб вдалося зняти. }
-procedure RemoveTree(const Dir: string; Depth: Integer);
+procedure RemoveTree(const Dir: string; Depth: LongInt);
 var
   Sr: TSearchRec;
   P: string;
@@ -90,13 +85,11 @@ var
   Pkgs: TKwPackages;
   I, Installed: LongInt;
   Sel: array of string;
-  Have: Boolean;
 begin
   Result := False;
   FillChar(Place, SizeOf(Place), 0);
   SetLength(Names, 0);
   Err := '';
-  Have := False;
   Cache := IncludeTrailingPathDelimiter(CacheDir);
   if (CpuLevel < 1) or (CpuLevel > 4) then
   begin
@@ -142,38 +135,42 @@ begin
     Err := 'не вдалося створити тимчасову теку ' + Work;
     Exit;
   end;
-  try
-    if not BazarSourceVerify(CacheDir, Manifest, CpuLevel, Scratch, Source, Err) then
-    begin
-      Err := 'перевірка кешу: ' + Err;
-      Exit;
-    end;
-    Have := True;
-    if not BazarSourceDeploy(Source, Store, '', False, CpuLevel, Installed, Err) then
-    begin
-      Err := 'розгортання пакетів: ' + Err;
-      Exit;
-    end;
-    SetLength(Pkgs, Source.Count);
-    SetLength(Names, Source.Count);
-    for I := 0 to Source.Count - 1 do
-    begin
-      if not KomoraKeyFromHex(Source.Packages[I].NarSha256, Pkgs[I].Key) then
-      begin
-        Err := 'NarHash пакета ' + Source.Packages[I].Id + ' не є 64 hex-літерами';
-        Exit;
-      end;
-      Pkgs[I].Dir := Store + PathDelim + Source.Packages[I].Id;
-      Names[I] := Source.Packages[I].Id;
-    end;
-    if not KomoraPopulate(ImagePath, Seed, Pkgs, Place, Err) then
-      Exit;
-    Result := True;
-  finally
-    if Have then
-      BazarSourceCleanup(Source);
+  if not BazarSourceVerify(CacheDir, Manifest, CpuLevel, Scratch, Source, Err) then
+  begin
+    Err := 'перевірка кешу: ' + Err;
     RemoveTree(Work, 0);
+    Exit;
   end;
+  if not BazarSourceDeploy(Source, Store, '', False, CpuLevel, Installed, Err) then
+  begin
+    Err := 'розгортання пакетів: ' + Err;
+    BazarSourceCleanup(Source);
+    RemoveTree(Work, 0);
+    Exit;
+  end;
+  SetLength(Pkgs, Source.Count);
+  SetLength(Names, Source.Count);
+  for I := 0 to Source.Count - 1 do
+  begin
+    if not KomoraKeyFromHex(Source.Packages[I].NarSha256, Pkgs[I].Key) then
+    begin
+      Err := 'NarHash пакета ' + Source.Packages[I].Id + ' не є 64 hex-літерами';
+      BazarSourceCleanup(Source);
+      RemoveTree(Work, 0);
+      Exit;
+    end;
+    Pkgs[I].Dir := Store + PathDelim + Source.Packages[I].Id;
+    Names[I] := Source.Packages[I].Id;
+  end;
+  if not KomoraPopulate(ImagePath, Seed, Pkgs, Place, Err) then
+  begin
+    BazarSourceCleanup(Source);
+    RemoveTree(Work, 0);
+    Exit;
+  end;
+  BazarSourceCleanup(Source);
+  RemoveTree(Work, 0);
+  Result := True;
 end;
 
 end.

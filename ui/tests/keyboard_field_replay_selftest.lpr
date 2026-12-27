@@ -6,9 +6,10 @@
 }
 program keyboard_field_replay_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 
 uses
+  vy_wm_types,
   {$IFDEF UNIX}cwstring,{$ENDIF}
   SysUtils, vy_region, vy_frame, vy_wm, vy_replay, vy_ctrl, vy_layout, vy_input, vy_events;
 

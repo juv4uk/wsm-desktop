@@ -31,7 +31,7 @@
   листок індексу), пам'ятаються останні 32 покоління. Вилучення теж займає нові
   блоки; місце повертає лише KmCompact.
 }
-{$mode objfpc}{$H+}{$Q-}{$R-}{$POINTERMATH ON}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$Q-}{$R-}{$POINTERMATH ON}{$CODEPAGE UTF8}
 unit wsm_komora_commit;
 
 interface
@@ -63,11 +63,11 @@ type
     Ptrs: array[0..KmIndexCapacity - 1] of TKmBlockPtr;
     Rings: array[0..KmCommitMaxRings - 1] of TKmRingRecord;
     Tree: array[0..KmMaxTreeLevels - 1] of TKmBlock;
-    TreeCount: array[0..KmMaxTreeLevels - 1] of Integer;
-    Count: Integer;
+    TreeCount: array[0..KmMaxTreeLevels - 1] of LongInt;
+    Count: LongInt;
     TooMany: Boolean;
     Entries: array[0..KmCommitMaxEntries - 1] of TKmDirEntry;
-    EntryCount: Integer;
+    EntryCount: LongInt;
     TooManyEntries: Boolean;
     { Блок теки на кожному рівні вкладеності: лише для ущільнення. }
     Dirs: array[0..KmMaxPathDepth] of TKmBlock;
@@ -79,27 +79,27 @@ type
 
 { V має бути відкритий KmOpen. Після KmOk том V треба відкрити знову. }
 function KmPutFile(var V: TKmVolume; WriteBlock: TKmWriteBlockFn; Flush: TKmFlushFn;
-  const Key: TKmHash; Name: PByte; NameLen: Integer; Data: Pointer; Len: LongWord;
-  var Work: TKmCommitWork): Integer;
+  const Key: TKmHash; Name: PByte; NameLen: LongInt; Data: Pointer; Len: LongWord;
+  var Work: TKmCommitWork): LongInt;
 
 { Вилучає файл із пакета новим поколінням. KmErrNotFound, якщо пакета чи файла
   нема. Старе покоління лишається доступним відкатом. }
 function KmRemoveFile(var V: TKmVolume; WriteBlock: TKmWriteBlockFn; Flush: TKmFlushFn;
-  const Key: TKmHash; Name: PByte; NameLen: Integer;
-  var Work: TKmCommitWork): Integer;
+  const Key: TKmHash; Name: PByte; NameLen: LongInt;
+  var Work: TKmCommitWork): LongInt;
 
 { Відкат на покоління кільця TargetRing: публікує нове покоління з тим самим
   коренем індексу, тож старий вміст стає чинним і після перезавантаження.
   TargetRing = RingCount - 1 дає ту саму вміст під новим поколінням (redo).
   V має бути відкритий KmOpen. Після KmOk том V треба відкрити знову. }
 function KmRollback(var V: TKmVolume; WriteBlock: TKmWriteBlockFn; Flush: TKmFlushFn;
-  TargetRing: QWord; var Work: TKmCommitWork): Integer;
+  TargetRing: QWord; var Work: TKmCommitWork): LongInt;
 
 { Ущільнення. Після KmOk том V треба відкрити знову. AtStart = False означає,
   що копію покладено в кінець (початок був зайнятий) і ще один виклик перенесе
   її на початок. KmErrLimit: вільного шматка під копію нема, нічого не змінено. }
 function KmCompact(var V: TKmVolume; WriteBlock: TKmWriteBlockFn; Flush: TKmFlushFn;
-  var Work: TKmCommitWork; out AtStart: Boolean): Integer;
+  var Work: TKmCommitWork; out AtStart: Boolean): LongInt;
 
 implementation
 
@@ -123,7 +123,7 @@ end;
 
 { Записати Work.Block у наступний вільний блок. }
 function AppendBlock(WriteBlock: TKmWriteBlockFn; Ctx: Pointer;
-  var NextFree, Limit: QWord; var Work: TKmCommitWork; out Where: QWord): Integer;
+  var NextFree, Limit: QWord; var Work: TKmCommitWork; out Where: QWord): LongInt;
 begin
   if NextFree >= Limit then
     Exit(KmErrLimit);
@@ -135,7 +135,7 @@ begin
 end;
 
 { Початок мітки L: 0 і 1 на початку тому, 2 і 3 у кінці. }
-function LabelStart(TotalBlocks: QWord; L: Integer): QWord;
+function LabelStart(TotalBlocks: QWord; L: LongInt): QWord;
 begin
   case L of
     0: Result := 0;
@@ -149,8 +149,8 @@ end;
 { Дописати таблицю кілець: спершу блок записів, потім блок заголовка.
   Flush тут не робиться — його робить той, хто публікує слоти. }
 function PublishRings(WriteBlock: TKmWriteBlockFn; Ctx: Pointer;
-  var NextFree, Limit: QWord; Gen: QWord; R: Integer; var Work: TKmCommitWork;
-  out RingsPtr: TKmBlockPtr): Integer;
+  var NextFree, Limit: QWord; Gen: QWord; R: LongInt; var Work: TKmCommitWork;
+  out RingsPtr: TKmBlockPtr): LongInt;
 var
   TableHead: TKmTableHeader;
 begin
@@ -180,11 +180,11 @@ end;
   flush. Порядок живе тут один раз, а не в двох копіях. }
 function PublishSlots(var V: TKmVolume; WriteBlock: TKmWriteBlockFn; Flush: TKmFlushFn;
   Gen, NextFree: QWord; const IndexPtr, RingsPtr: TKmBlockPtr;
-  var Work: TKmCommitWork): Integer;
+  var Work: TKmCommitWork): LongInt;
 var
   Slot: TKmSlot;
   SlotBlock, Base: QWord;
-  At, Label_: Integer;
+  At, Label_: LongInt;
 begin
   if not Flush(V.Ctx) then
     Exit(KmErrIo);
@@ -195,7 +195,7 @@ begin
   Slot.RingsRoot := RingsPtr;
   Sha256Buf(@Slot, 480, Slot.Hash);
   SlotBlock := (Gen mod KmSlotsPerLabel) div KmSlotsPerBlock;
-  At := Integer(Gen mod KmSlotsPerBlock) * KmSlotSize;
+  At := LongInt(Gen mod KmSlotsPerBlock) * KmSlotSize;
   for Label_ := 0 to 3 do
   begin
     Base := LabelStart(V.Slot.TotalBlocks, Label_) + SlotBlock;
@@ -246,7 +246,7 @@ end;
   AppendBlock; публікація слота лишається за KmPutFile. }
 function WriteMerkleFile(var V: TKmVolume; WriteBlock: TKmWriteBlockFn;
   var NextFree, Limit: QWord; Gen: QWord; Data: Pointer; Len: QWord;
-  var Work: TKmCommitWork; out FilePtr: TKmBlockPtr): Integer;
+  var Work: TKmCommitWork; out FilePtr: TKmBlockPtr): LongInt;
 var
   N, Start: array[0..KmMaxTreeLevels - 1] of QWord;
   Filled: array[0..KmMaxTreeLevels - 1] of QWord;
@@ -262,9 +262,9 @@ var
 
   { Покласти хеш на рівень: заповнити блок, а коли він повний або це останній
     хеш рівня — записати його й підняти його хеш на рівень вище. }
-  procedure Push(Level: Integer; const Hash: TKmHash);
+  procedure Push(Level: LongInt; const Hash: TKmHash);
   var
-    Count: Integer;
+    Count: LongInt;
     BlockHash: TKmHash;
     At: QWord;
   begin
@@ -410,9 +410,9 @@ begin
 end;
 
 { -1, 0 чи 1: порядок імен у теці, той самий, що перевіряє читач. }
-function EntryOrder(const E: TKmDirEntry; Name: PByte; NameLen: Integer): Integer;
+function EntryOrder(const E: TKmDirEntry; Name: PByte; NameLen: LongInt): LongInt;
 var
-  I, M: Integer;
+  I, M: LongInt;
 begin
   M := E.NameLen;
   if NameLen < M then
@@ -434,13 +434,13 @@ end;
 
 { Тека з Work.Entries: заголовок і записи по 256 байтів у суміжних блоках. }
 function WriteDir(var V: TKmVolume; WriteBlock: TKmWriteBlockFn; var NextFree: QWord;
-  Limit, Gen: QWord; var Work: TKmCommitWork; out DirPtr: TKmBlockPtr): Integer;
+  Limit, Gen: QWord; var Work: TKmCommitWork; out DirPtr: TKmBlockPtr): LongInt;
 const
   PerBlock = KmBlockSize div KmDirEntrySize;
 var
   DirHead: TKmDirHeader;
   Hash: TSha256Ctx;
-  Slot, InBlock, Total: Integer;
+  Slot, InBlock, Total: LongInt;
   Offset, Left, Take: QWord;
 begin
   FillChar(DirPtr, SizeOf(DirPtr), 0);
@@ -486,11 +486,11 @@ end;
 
 { Листок індексу з Work.Keys і Work.Ptrs. }
 function WriteIndex(var V: TKmVolume; WriteBlock: TKmWriteBlockFn; var NextFree: QWord;
-  Limit, Gen: QWord; var Work: TKmCommitWork; out IndexPtr: TKmBlockPtr): Integer;
+  Limit, Gen: QWord; var Work: TKmCommitWork; out IndexPtr: TKmBlockPtr): LongInt;
 var
   IndexHead: TKmIndexHeader;
   IndexEntry: TKmIndexEntry;
-  J, N: Integer;
+  J, N: LongInt;
 begin
   N := Work.Count;
   FillChar(IndexHead, SizeOf(IndexHead), 0);
@@ -514,16 +514,16 @@ end;
 
 { Спільне для запису й вилучення: нове покоління пакета Key. }
 function CommitFile(var V: TKmVolume; WriteBlock: TKmWriteBlockFn; Flush: TKmFlushFn;
-  const Key: TKmHash; Name: PByte; NameLen: Integer; Data: Pointer; Len: LongWord;
-  Remove: Boolean; var Work: TKmCommitWork): Integer;
+  const Key: TKmHash; Name: PByte; NameLen: LongInt; Data: Pointer; Len: LongWord;
+  Remove: Boolean; var Work: TKmCommitWork): LongInt;
 var
   Gen, NextFree, Limit, RingCount, First, I: QWord;
   FileHead: TKmFileHeader;
   Entry: TKmDirEntry;
-  Pos_: Integer;
+  Pos_: LongInt;
   Exists_: Boolean;
   FilePtr, DirPtr, IndexPtr, RingsPtr: TKmBlockPtr;
-  At, J, R: Integer;
+  At, J, R: LongInt;
 
 begin
   if (not Assigned(WriteBlock)) or (not Assigned(Flush)) or (Name = nil) or
@@ -682,15 +682,15 @@ begin
 end;
 
 function KmPutFile(var V: TKmVolume; WriteBlock: TKmWriteBlockFn; Flush: TKmFlushFn;
-  const Key: TKmHash; Name: PByte; NameLen: Integer; Data: Pointer; Len: LongWord;
-  var Work: TKmCommitWork): Integer;
+  const Key: TKmHash; Name: PByte; NameLen: LongInt; Data: Pointer; Len: LongWord;
+  var Work: TKmCommitWork): LongInt;
 begin
   Result := CommitFile(V, WriteBlock, Flush, Key, Name, NameLen, Data, Len, False, Work);
 end;
 
 function KmRemoveFile(var V: TKmVolume; WriteBlock: TKmWriteBlockFn; Flush: TKmFlushFn;
-  const Key: TKmHash; Name: PByte; NameLen: Integer;
-  var Work: TKmCommitWork): Integer;
+  const Key: TKmHash; Name: PByte; NameLen: LongInt;
+  var Work: TKmCommitWork): LongInt;
 begin
   Result := CommitFile(V, WriteBlock, Flush, Key, Name, NameLen, nil, 0, True, Work);
 end;
@@ -701,7 +701,7 @@ const
   KmRollbackRingName = 'rollback';
 
 function KmRollback(var V: TKmVolume; WriteBlock: TKmWriteBlockFn; Flush: TKmFlushFn;
-  TargetRing: QWord; var Work: TKmCommitWork): Integer;
+  TargetRing: QWord; var Work: TKmCommitWork): LongInt;
 var
   Gen, NextFree, Limit, RingCount, First, I, R: QWord;
   Target, Rec: TKmRingRecord;
@@ -744,7 +744,7 @@ begin
   Work.Rings[R] := Rec;
   Inc(R);
 
-  Result := PublishRings(WriteBlock, V.Ctx, NextFree, Limit, Gen, Integer(R), Work, RingsPtr);
+  Result := PublishRings(WriteBlock, V.Ctx, NextFree, Limit, Gen, LongInt(R), Work, RingsPtr);
   if Result <> KmOk then
     Exit;
   Result := PublishSlots(V, WriteBlock, Flush, Gen, NextFree, Target.IndexRoot, RingsPtr, Work);
@@ -789,7 +789,7 @@ end;
 
 { Прочитати заголовок файла в Work.Block. }
 function ReadHead(var V: TKmVolume; const P: TKmBlockPtr; var Work: TKmCommitWork;
-  out Head: TKmFileHeader): Integer;
+  out Head: TKmFileHeader): LongInt;
 begin
   if not V.ReadBlock(V.Ctx, P.Offset, @Work.Block) then
     Exit(KmErrIo);
@@ -801,7 +801,7 @@ end;
 
 { Переписати DataBlocks блоків поспіль через Work.Tree[0]. }
 function CopyBlocks(var V: TKmVolume; WriteBlock: TKmWriteBlockFn; From, Blocks: QWord;
-  var NextFree, Limit: QWord; var Work: TKmCommitWork; out Where: QWord): Integer;
+  var NextFree, Limit: QWord; var Work: TKmCommitWork; out Where: QWord): LongInt;
 var
   I: QWord;
 begin
@@ -824,7 +824,7 @@ end;
 
 { Копія одного файла; хеші не міняються, бо вміст той самий. }
 function CopyObject(var V: TKmVolume; WriteBlock: TKmWriteBlockFn; var P: TKmBlockPtr;
-  var NextFree, Limit: QWord; var Work: TKmCommitWork): Integer;
+  var NextFree, Limit: QWord; var Work: TKmCommitWork): LongInt;
 var
   Head: TKmFileHeader;
   Tree, DataAt, TreeAt, HeadAt: QWord;
@@ -870,7 +870,7 @@ end;
 
 { Файл або символьне посилання: заголовок, а за великого вмісту дані й дерево. }
 function MeasureObject(var V: TKmVolume; const P: TKmBlockPtr; var Work: TKmCommitWork;
-  var Live: TKmLive): Integer;
+  var Live: TKmLive): LongInt;
 var
   Head: TKmFileHeader;
   Tree: QWord;
@@ -889,8 +889,8 @@ end;
 
 { Тека з усім, що під нею. KmDirEach спершу перевіряє її цілком (хеш, записи,
   вказівники); далі записи беруться з буфера свого рівня. }
-function MeasureTree(var V: TKmVolume; const Dir: TKmBlockPtr; Depth: Integer;
-  var Work: TKmCommitWork; var Live: TKmLive): Integer;
+function MeasureTree(var V: TKmVolume; const Dir: TKmBlockPtr; Depth: LongInt;
+  var Work: TKmCommitWork; var Live: TKmLive): LongInt;
 var
   I, Count, Slot: QWord;
   E: PKmEntry;
@@ -927,7 +927,7 @@ end;
 { Копія теки з усім вмістом. Місце під саму теку займається наперед, діти
   лягають за нею, а блоки теки пишуться вже з новими вказівниками. }
 function CopyTree(var V: TKmVolume; WriteBlock: TKmWriteBlockFn; var Dir: TKmBlockPtr;
-  Depth: Integer; Gen: QWord; var NextFree, Limit: QWord; var Work: TKmCommitWork): Integer;
+  Depth: LongInt; Gen: QWord; var NextFree, Limit: QWord; var Work: TKmCommitWork): LongInt;
 var
   Hash: TSha256Ctx;
   Blocks, Bi, Slot, Total, Where, Left, Take: QWord;
@@ -973,9 +973,9 @@ begin
   Result := KmOk;
 end;
 
-function MeasureLive(var V: TKmVolume; var Work: TKmCommitWork; out Live: TKmLive): Integer;
+function MeasureLive(var V: TKmVolume; var Work: TKmCommitWork; out Live: TKmLive): LongInt;
 var
-  At: Integer;
+  At: LongInt;
 begin
   Live.Need := 0;
   Live.Lowest := High(QWord);
@@ -999,11 +999,11 @@ begin
 end;
 
 function KmCompact(var V: TKmVolume; WriteBlock: TKmWriteBlockFn; Flush: TKmFlushFn;
-  var Work: TKmCommitWork; out AtStart: Boolean): Integer;
+  var Work: TKmCommitWork; out AtStart: Boolean): LongInt;
 var
   Live: TKmLive;
   Gen, NextFree, Limit: QWord;
-  At: Integer;
+  At: LongInt;
   IndexPtr, RingsPtr: TKmBlockPtr;
 begin
   AtStart := False;

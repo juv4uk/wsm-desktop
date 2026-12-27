@@ -105,6 +105,7 @@ CI, а рядок треба прибрати.
 | секції модуля `initialization`/`finalization`: init виконуються на старті в порядку залежностей, final — у зворотному порядку на нормальному виході, `Exit` і `Halt` (як у FPC); у UEFI-цілі finalization відмовляє | #2197 |
 | `@` елемента AnsiString: `@Name[1]` для `const`-параметра й `@S[I]` для змінної — адреса байта за вказівником рядка; запис у байт (`S[1] := 'x'`) лишається відмовою | #2204 |
 | `Chr` над знаковим і беззнаковим цілим, як FPC: результат — молодший байт (`Chr(300)` = `,`, `Chr(-1)` = 255); `Boolean`, `Char` і покажчик — відмова, як у FPC 3.2.2. Дзеркало `wsm_hwinfo.pas:74`, фікстура `kernel_chr_ordinal` | #2204 |
+| `Odd(X)` над знаковим і беззнаковим цілим (Byte..QWord, ShortInt..Int64): молодший біт, `Boolean`; `Char`, `Boolean` і покажчик — відмова, як у FPC 3.2.2. Дзеркало `ui/src/vy_fat.pas:310` `if Odd(C) then`, фікстура `kernel_odd` | #2204 |
 | `TMemoryManager` із System FPC 3.3.1 (запис 104 байти, 13 полів, з `TryGetMem`) і `GetMemoryManager`/`SetMemoryManager`: слот на 104 байти в `.bss`, запис переноситься 96-байтовою копією; покажчики функцій у слоті спершу нульові (власної купи-менеджера в образі немає), `GetMemoryManager` після `SetMemoryManager` повертає той самий запис. Дзеркало `kernel/src/wsm.kheap.pas:330`, фікстура `kernel_memorymanager` | #2204 |
 | `SetLength(A, 0)` над динамічним масивом лишає в слоті `nil`, як FPC (`A = nil` істинне, `High = -1`); зростання після нуля дає свіжий занулений елемент; фікстура `kernel_dynarray_setlength_zero` | #3318 |
 | `SetLength(A, -1)` над динамічним масивом — код виходу 201, як у FPC (ERangeError); рядки з від'ємною довжиною лишаються порожніми (`Length = 0`), як у FPC; фікстура `kernel_dynarray_setlength_negative` | #3318 |
@@ -117,6 +118,7 @@ CI, а рядок треба прибрати.
 | запис у r15 (`mov r15, qword ptr [reg + зсув]`, `mov r15, imm`) у суцільному asm-тілі (`assembler; nostackframe`), де генератор довкола тіла нічого не пише, крім `ret`; `[rip + Змінна]` на Linux - справжня rip-відносна адреса .bss, а не `[r15 + зсув]`, тож r15 можна віддати під регістр гостя. Дзеркало `kernel/src/wsm.vmx.pas` `RunGuest` (`mov r15, qword ptr [rax + 120]` :262) і `GuestCode` (`mov r15, $5A00000F` :332); у звичайній підпрограмі запис у r15 і rbp і далі відмовлено (`refuse_asm_r15_frame`, `refuse_asm_frame_register`); фікстура `kernel_asm_r15_write` | #2204 |
 | `Char(Ch)` (приведення до `Char`) як операнд конкатенації рядків: парсер дає його як виклик із `akNamedType` у першому вузлі. Дзеркало `kernel/wsm_nvme.pas:565` `D.Model + Char(Ch)`, фікстура `kernel_char_cast_concat` | #2204 |
 | обмежений `ShortString` (`string[40]`, `string[12]`) як аргумент `const`-параметра `ShortString` будь-якої межі, і навпаки: блок той самий, різниця лише в оголошеній межі. Дзеркало `kernel/src/wsm.kernel_nvme.pas:297` `SayModel(Disk.Model)`, фікстура `kernel_bounded_shortstring_const_arg` | #2204 |
+| конкатенація `ShortString` (і `AnsiString`-значення, обрізане до межі) як аргумент `const`-параметра `ShortString`: блок-результат іде адресою, як у FPC; у H- межа формального типу такий тимчасовий `ShortString` не ріже, а `AnsiString`-значення ріже. Дзеркало `kernel/src/wsm.kernel_ahci.pas:264` `WsmDiskAdd(NamePrefix + ' порт ' + WsmHwDecName(Port), ...)`, фікстура `kernel_shortstring_concat_const_arg` | #2204 |
 
 **Межі множин:** backend підтримує лише множини з переліченим базовим типом
 до 32 значень. Множини зі скалярною основою (зокрема `set of Byte` та
@@ -284,7 +286,7 @@ CLI читає файл у фіксований буфер. Код заверш�
 
 ## Докази сумісності
 
-CI збирає ядро Кісточки закріпленим Free Pascal 3.3.1 у режимі FPC; codegen також використовує режим FPC з явними modeswitch out/result. Окремі самотести й суміснісні фікстури компілюються у власних явно оголошених режимах.
+CI збирає ядро Кісточки закріпленим Free Pascal 3.3.1 у режимі FPC; codegen також використовує режим FPC з явними modeswitch out/result. Самотести Кісточки й `tests/grammar_check.lpr` теж у `{$mode fpc}` (із `{$modeswitch result}`, а самотест повторного використання codegen — ще й `{$modeswitch out}`), і `Makefile` збирає їх із `-Mfpc` (`KISTOCHKA_TEST_FPCFLAGS`). Суміснісні фікстури `compat/objfpc/` лишаються у власному режимі ObjFPC: вони й перевіряють його підтримку.
 
 Невеликий differential-корпус у `compat/` перевіряє арифметику, керування потоком, виклики підпрограм і приведення типів: Кісточка приймає ці джерела, FPC компілює їх, а створені тестові програми виконуються. Fixture `packed_types.pas` перевіряє packed-масив і запис: Кісточка приймає синтаксис, а FPC компілює й виконує програму. Окремий fixture `excluded_single.pas` FPC приймає, але Кісточка має відхилити (дійсні числа поза підмножиною). CI перевіряє незмінені файли `kernel/src` без вирізання директив і виводить
 фактичне покриття. Зокрема, UTF-8 codepage-декларація перевіряється позитивним

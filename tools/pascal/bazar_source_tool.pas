@@ -13,14 +13,14 @@
   ТЕКА має index.txt, <nix32>.narinfo і nar/. SCRATCH це наявна тека для розпакованих NAR
   (поза ТЕКОЮ). РІВЕНЬ 1..4 це клас машини. Код виходу 0 лише якщо все перевірено.
 }
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 program bazar_source_tool;
 
 uses
   {$ifdef unix}cwstring,{$endif}
   SysUtils, Classes, bazar_manifest, bazar_source, wsm_utf8_locale;
 
-procedure Fail(const Msg: string; Code: Integer);
+procedure Fail(const Msg: string; Code: LongInt);
 begin
   WriteLn(StdErr, 'bazar-source: ', Msg);
   Halt(Code);
@@ -30,14 +30,12 @@ function ReadAll(const Path: string): string;
 var
   F: TFileStream;
 begin
+  { У FPC mode немає try..finally (#3417): потік звільняється явно. }
   F := TFileStream.Create(Path, fmOpenRead or fmShareDenyWrite);
-  try
-    SetLength(Result, F.Size);
-    if F.Size > 0 then
-      F.ReadBuffer(Result[1], F.Size);
-  finally
-    F.Free;
-  end;
+  SetLength(Result, F.Size);
+  if F.Size > 0 then
+    F.ReadBuffer(Result[1], F.Size);
+  F.Free;
 end;
 
 var

@@ -3,7 +3,7 @@
 { План установки (#1652): детермінізм, відмови, згода, порядок фаз. Нічого не відкриває й не пише. }
 program bazar_install_plan_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, bazar_install_plan, bazar_sha256, cwstring, wsm_utf8_locale;

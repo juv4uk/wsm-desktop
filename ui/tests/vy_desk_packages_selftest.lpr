@@ -6,6 +6,7 @@ program vy_desk_packages_selftest;
 {$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
+  vy_wm_types,
   {$IFDEF UNIX}cwstring,{$ENDIF}
   Classes, SysUtils, vy_fm, vy_card, vy_frame, vy_region, vy_wm, vy_icons,
   vy_cmd, vy_events, vy_core, vy_ctrl, vy_desk_packages;

@@ -14,6 +14,7 @@ unit vy_install_dlg;
 interface
 
 uses
+  vy_wm_types,
   SysUtils, vy_os, vy_ctrl, vy_install, vy_install_hw, vy_text, vy_wm;
 
 const

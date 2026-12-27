@@ -2,7 +2,7 @@
 { Самотест діаграм Вірта: чи справді будуються, а не зшиті з рядків. }
 program vy_wirth_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF}

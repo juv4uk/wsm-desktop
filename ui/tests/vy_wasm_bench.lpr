@@ -30,7 +30,7 @@
     vy_wasm_bench --check      два прогони поспіль; DIGEST мусить збігтися
                                (перевірка відтворюваності, без порога часу)
 }
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 program vy_wasm_bench;
 
 uses

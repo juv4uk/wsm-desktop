@@ -7,17 +7,17 @@
 
 program vy_hw_profile_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF}
   SysUtils, vy_install_hw, vy_hw_profile;
 
 var
-  Failures: Integer = 0;
-  Checks: Integer = 0;
+  Failures: LongInt = 0;
+  Checks: LongInt = 0;
 
-procedure Check(const Name: string; Ok: Boolean; const Detail: string = '');
+procedure Check(const Name: string; Ok: Boolean; const Detail: string);
 begin
   Inc(Checks);
   if Ok then
@@ -44,17 +44,17 @@ end;
 
 procedure TestPciIdRejected;
 begin
-  Check('порожній рядок', HwPciIdOf('') = '');
-  Check('не PCI', HwPciIdOf('usb:v1D6Bp0002') = '');
-  Check('інша шина', HwPciIdOf('acpi:PNP0C0A') = '');
-  Check('короткий рядок', HwPciIdOf('pci:v00001000') = '');
-  Check('без v на 5-й позиції', HwPciIdOf('pci:x00001000d00002000') = '');
-  Check('без d на 14-й позиції', HwPciIdOf('pci:v00001000x00002000') = '');
-  Check('не hex у вендорі', HwPciIdOf('pci:vZZZZZZZZd00002000') = '');
-  Check('не hex у пристрої', HwPciIdOf('pci:v00001000dZZZZZZZZ') = '');
+  Check('порожній рядок', HwPciIdOf('') = '', '');
+  Check('не PCI', HwPciIdOf('usb:v1D6Bp0002') = '', '');
+  Check('інша шина', HwPciIdOf('acpi:PNP0C0A') = '', '');
+  Check('короткий рядок', HwPciIdOf('pci:v00001000') = '', '');
+  Check('без v на 5-й позиції', HwPciIdOf('pci:x00001000d00002000') = '', '');
+  Check('без d на 14-й позиції', HwPciIdOf('pci:v00001000x00002000') = '', '');
+  Check('не hex у вендорі', HwPciIdOf('pci:vZZZZZZZZd00002000') = '', '');
+  Check('не hex у пристрої', HwPciIdOf('pci:v00001000dZZZZZZZZ') = '', '');
   { Ядро пише 8 цифр, але старші чотири мусять бути нулями. }
-  Check('ненульові старші цифри вендора', HwPciIdOf('pci:v12341000d00002000') = '');
-  Check('ненульові старші цифри пристрою', HwPciIdOf('pci:v00001000d12342000') = '');
+  Check('ненульові старші цифри вендора', HwPciIdOf('pci:v12341000d00002000') = '', '');
+  Check('ненульові старші цифри пристрою', HwPciIdOf('pci:v00001000d12342000') = '', '');
 end;
 
 procedure TestProfileRejected;
@@ -87,7 +87,7 @@ begin
   SetLength(Mods, 1);
   Mods[0] := 'pci:v00008086d000015B8sv00000000sd00000000bc02sc00i00';
   Check('профіль без PCI-ідентифікаторів не збігається',
-    not HwProfileMatches(Info, Mods));
+    not HwProfileMatches(Info, Mods), '');
 
   { MatchAny: досить одного збігу. }
   SetLength(Ids, 2);
@@ -95,13 +95,13 @@ begin
   Ids[1] := '10de:1c03';
   Info.PciIds := Ids;
   Info.MatchAny := True;
-  Check('any: перший із двох збігається', HwProfileMatches(Info, Mods));
+  Check('any: перший із двох збігається', HwProfileMatches(Info, Mods), '');
 
   SetLength(Ids, 1);
   Ids[0] := '10de:1c03';
   Info.PciIds := Ids;
   Info.MatchAny := True;
-  Check('any: жоден не збігається', not HwProfileMatches(Info, Mods));
+  Check('any: жоден не збігається', not HwProfileMatches(Info, Mods), '');
 
   { MatchAll: мусять збігтися всі. }
   SetLength(Ids, 2);
@@ -109,17 +109,17 @@ begin
   Ids[1] := '10de:1c03';
   Info.PciIds := Ids;
   Info.MatchAny := False;
-  Check('all: не всі збіглися', not HwProfileMatches(Info, Mods));
+  Check('all: не всі збіглися', not HwProfileMatches(Info, Mods), '');
 
   SetLength(Ids, 1);
   Ids[0] := '8086:15b8';
   Info.PciIds := Ids;
   Info.MatchAny := False;
-  Check('all: єдиний збігається', HwProfileMatches(Info, Mods));
+  Check('all: єдиний збігається', HwProfileMatches(Info, Mods), '');
 
   { Порожній список пристроїв не має давати збіг навіть для all. }
   Mods := nil;
-  Check('без пристроїв збігу немає', not HwProfileMatches(Info, Mods));
+  Check('без пристроїв збігу немає', not HwProfileMatches(Info, Mods), '');
 end;
 
 
@@ -136,39 +136,39 @@ begin
   Snap.Disks[0].Model := 'Samsung SSD 860';
   Snap.Disks[0].SizeBytes := 500107862016;
   HwProfileEvaluateDisks(Info, Snap);
-  Check('без target_disk диск не оцінено', not Snap.Disks[0].IdentityEvaluated);
-  Check('без target_disk збігу немає', not Snap.Disks[0].IdentityMatched);
+  Check('без target_disk диск не оцінено', not Snap.Disks[0].IdentityEvaluated, '');
+  Check('без target_disk збігу немає', not Snap.Disks[0].IdentityMatched, '');
 
   { З target_disk і точним збігом. }
   Info.HasTargetDisk := True;
   Info.DiskModel := 'samsung ssd 860';
   Info.DiskSize := 500107862016;
   HwProfileEvaluateDisks(Info, Snap);
-  Check('з target_disk диск оцінено', Snap.Disks[0].IdentityEvaluated);
+  Check('з target_disk диск оцінено', Snap.Disks[0].IdentityEvaluated, '');
   Check('модель без урахування регістру збігається',
-    Snap.Disks[0].IdentityMatched);
+    Snap.Disks[0].IdentityMatched, '');
 
   { Крайні пробіли не мають ламати збіг. }
   Snap.Disks[0].Model := '  Samsung SSD 860  ';
   HwProfileEvaluateDisks(Info, Snap);
-  Check('крайні пробіли не заважають', Snap.Disks[0].IdentityMatched);
+  Check('крайні пробіли не заважають', Snap.Disks[0].IdentityMatched, '');
 
   { Інший розмір - не той диск. }
   Snap.Disks[0].SizeBytes := 1000204886016;
   HwProfileEvaluateDisks(Info, Snap);
-  Check('інший розмір не збігається', not Snap.Disks[0].IdentityMatched);
-  Check('але оцінка все одно була', Snap.Disks[0].IdentityEvaluated);
+  Check('інший розмір не збігається', not Snap.Disks[0].IdentityMatched, '');
+  Check('але оцінка все одно була', Snap.Disks[0].IdentityEvaluated, '');
 
   { Знімний диск не збігається ніколи, навіть якщо модель і розмір ті самі. }
   Snap.Disks[0].SizeBytes := 500107862016;
   Snap.Disks[0].Removable := True;
   HwProfileEvaluateDisks(Info, Snap);
-  Check('знімний диск не збігається', not Snap.Disks[0].IdentityMatched);
+  Check('знімний диск не збігається', not Snap.Disks[0].IdentityMatched, '');
 end;
 
 var
   WantSelftest: Boolean;
-  I: Integer;
+  I: LongInt;
 
 begin
   { Внутрішній текст - UTF-8 (літерали CP65001); локаль ранера дає CP_NONE. }

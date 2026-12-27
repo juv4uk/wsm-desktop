@@ -6,12 +6,13 @@
   викликає Build/Paint/Key/Click у межах власного lifecycle; малювання й
   маршрутизація вводу делегуються vy_ctrl безпосередньо.
 }
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}
 unit vy_install_view;
 
 interface
 
 uses
+  vy_wm_types,
   vy_ctrl,
   vy_frame,
   vy_install,

@@ -9,7 +9,7 @@
   build бере лише ID зі списку вибору, звіряє їх з index.txt та перевіряє
   narinfo і SHA-256 NAR.xz. Попередній маніфест задає generation+1 і SHA-256.
 }
-{$mode objfpc}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
 program bazar_manifest_tool;
 
 uses
@@ -36,32 +36,24 @@ begin
     ErrorText := 'не звичайний файл або відсутній: ' + Path;
     Exit;
   end;
-  try
-    F := TFileStream.Create(Path, fmOpenRead or fmShareDenyWrite);
-    try
-      if (F.Size <= 0) or (F.Size > InputMaxBytes) then
-      begin
-        ErrorText := 'розмір файла має бути в межах 1..1 MiB: ' + Path;
-        Exit;
-      end;
-      SetLength(Text, F.Size);
-      F.ReadBuffer(Text[1], F.Size);
-    finally
-      F.Free;
-    end;
-  except
-    on E: Exception do
-    begin
-      ErrorText := 'не вдалося прочитати ' + Path + ': ' + E.Message;
-      Exit;
-    end;
+  { У FPC mode немає try..except..finally (#3417): потік звільняється на
+    кожному шляху явно. }
+  F := TFileStream.Create(Path, fmOpenRead or fmShareDenyWrite);
+  if (F.Size <= 0) or (F.Size > InputMaxBytes) then
+  begin
+    ErrorText := 'розмір файла має бути в межах 1..1 MiB: ' + Path;
+    F.Free;
+    Exit;
   end;
+  SetLength(Text, F.Size);
+  F.ReadBuffer(Text[1], F.Size);
+  F.Free;
   Result := True;
 end;
 
 function ParseQWord(const S: string; out Value: QWord): Boolean;
 var
-  I, Digit: Integer;
+  I, Digit: LongInt;
 begin
   Result := False;
   Value := 0;
@@ -84,7 +76,7 @@ function ValidNixHash(const Value: string): Boolean;
 const
   Alphabet = '0123456789abcdfghijklmnpqrsvwxyz';
 var
-  I: Integer;
+  I: LongInt;
 begin
   Result := (Length(Value) = 59) and (Copy(Value, 1, 7) = 'sha256:');
   if not Result then
@@ -102,7 +94,7 @@ const
   HexDigits = '0123456789abcdef';
 var
   Bytes: array[0..31] of Byte;
-  I, J, N, BitPos, BitIndex, Digit: Integer;
+  I, J, N, BitPos, BitIndex, Digit: LongInt;
 begin
   Result := False;
   Hex := '';
@@ -140,7 +132,7 @@ function UniqueNarInfoField(const Text, FieldName: string;
 var
   StartAt, LineEnd: SizeInt;
   Line, Prefix: string;
-  Count: Integer;
+  Count: LongInt;
 begin
   Result := False;
   Value := '';
@@ -184,21 +176,10 @@ begin
     ErrorText := 'архів не є звичайним файлом: ' + Path;
     Exit;
   end;
-  try
-    F := TFileStream.Create(Path, fmOpenRead or fmShareDenyWrite);
-    try
-      Size := QWord(F.Size);
-      Hex := Sha256Stream(F);
-    finally
-      F.Free;
-    end;
-  except
-    on E: Exception do
-    begin
-      ErrorText := 'не вдалося хешувати ' + Path + ': ' + E.Message;
-      Exit;
-    end;
-  end;
+  F := TFileStream.Create(Path, fmOpenRead or fmShareDenyWrite);
+  Size := QWord(F.Size);
+  Hex := Sha256Stream(F);
+  F.Free;
   Result := True;
 end;
 
@@ -317,34 +298,21 @@ begin
     ErrorText := 'тимчасовий файл уже існує: ' + TempPath;
     Exit;
   end;
-  try
-    F := TFileStream.Create(TempPath, fmCreate);
-    try
-      if Text <> '' then
-        F.WriteBuffer(Text[1], Length(Text));
-    finally
-      F.Free;
-    end;
-    if PathExistsNoFollow(Path) then
-    begin
-      DeleteFile(TempPath);
-      ErrorText := 'вихідний файл з''явився під час запису: ' + Path;
-      Exit;
-    end;
-    if not RenameFile(TempPath, Path) then
-    begin
-      DeleteFile(TempPath);
-      ErrorText := 'не вдалося атомарно опублікувати маніфест: ' + Path;
-      Exit;
-    end;
-  except
-    on E: Exception do
-    begin
-      if FileExists(TempPath) then
-        DeleteFile(TempPath);
-      ErrorText := 'не вдалося записати маніфест: ' + E.Message;
-      Exit;
-    end;
+  F := TFileStream.Create(TempPath, fmCreate);
+  if Text <> '' then
+    F.WriteBuffer(Text[1], Length(Text));
+  F.Free;
+  if PathExistsNoFollow(Path) then
+  begin
+    DeleteFile(TempPath);
+    ErrorText := 'вихідний файл з''явився під час запису: ' + Path;
+    Exit;
+  end;
+  if not RenameFile(TempPath, Path) then
+  begin
+    DeleteFile(TempPath);
+    ErrorText := 'не вдалося атомарно опублікувати маніфест: ' + Path;
+    Exit;
   end;
   Result := True;
 end;
@@ -409,7 +377,7 @@ var
   Manifest, PreviousManifest: TBazarManifest;
   SelectedList: TStringList;
   SelectedPackages: array of string;
-  I: Integer;
+  I: LongInt;
 begin
   if (ParamCount < 4) or (ParamCount > 5) then
     Fail('вжиток: bazar-manifest build ТЕКА-КЕШУ СПИСОК-ВИБОРУ ВИХІДНИЙ-МАНІФЕСТ [ПОПЕРЕДНІЙ-МАНІФЕСТ]');

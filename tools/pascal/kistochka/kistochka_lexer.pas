@@ -978,29 +978,41 @@ begin
         SetLexError(L, leCompilerDirective)
       else
       begin
-        if DirectiveIs(L, '{$Z1}') then
-          L.EnumSizeOne := True;
-        { Стеля вирівнювання полів запису. 8 і DEFAULT - природне
-          вирівнювання, яким Кісточка й так розкладає записи (PackRecords
-          = 0); 1/2/4 обмежують вирівнювання поля цією стелею. }
-        if DirectiveIs(L, '{$PACKRECORDS 1}') then
-          L.PackRecords := 1
-        else if DirectiveIs(L, '{$PACKRECORDS 2}') then
-          L.PackRecords := 2
-        else if DirectiveIs(L, '{$PACKRECORDS 4}') then
-          L.PackRecords := 4
-        else if DirectiveIs(L, '{$PACKRECORDS 8}') or
-          DirectiveIs(L, '{$PACKRECORDS DEFAULT}') then
-          L.PackRecords := 0;
-        if IsIntelAsmModeDirective(L) then
+        { Усі директиви нижче починаються з фігурної дужки й знака $,
+          тож для звичайного коментаря (другий байт не $) жодна з них
+          збігтися не може. Раніше цей ланцюжок DirectiveIs виконувався
+          на кожен фігурний коментар корпусу: кожен виклик збігався на
+          відкривній дужці, а відсіювався аж на другому байті - ціною
+          At з трьома перевірками й AsciiUpper на байт. Тепер перевірка
+          другого байта стоїть один раз. Для директив гілка та сама, що
+          й була: жодне слово, жоден порядок перевірок і жоден стан L не
+          змінилися. }
+        if At(L, 1) = '$' then
         begin
-          L.AsmModeIntel := True;
-          L.AsmModeAtt := False;
-        end
-        else if DirectiveIs(L, '{$asmmode att}') then
-        begin
-          L.AsmModeIntel := False;
-          L.AsmModeAtt := True;
+          if DirectiveIs(L, '{$Z1}') then
+            L.EnumSizeOne := True;
+          { Стеля вирівнювання полів запису. 8 і DEFAULT - природне
+            вирівнювання, яким Кісточка й так розкладає записи (PackRecords
+            = 0); 1/2/4 обмежують вирівнювання поля цією стелею. }
+          if DirectiveIs(L, '{$PACKRECORDS 1}') then
+            L.PackRecords := 1
+          else if DirectiveIs(L, '{$PACKRECORDS 2}') then
+            L.PackRecords := 2
+          else if DirectiveIs(L, '{$PACKRECORDS 4}') then
+            L.PackRecords := 4
+          else if DirectiveIs(L, '{$PACKRECORDS 8}') or
+            DirectiveIs(L, '{$PACKRECORDS DEFAULT}') then
+            L.PackRecords := 0;
+          if IsIntelAsmModeDirective(L) then
+          begin
+            L.AsmModeIntel := True;
+            L.AsmModeAtt := False;
+          end
+          else if DirectiveIs(L, '{$asmmode att}') then
+          begin
+            L.AsmModeIntel := False;
+            L.AsmModeAtt := True;
+          end;
         end;
         Advance(L);
         { Як у FPC, фігурні коментарі можуть містити вкладені рівні. }

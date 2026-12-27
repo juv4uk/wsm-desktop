@@ -4,7 +4,7 @@
   bazar_sha256: SHA-256 на чистому FPC (FIPS 180-4), без залежностей.
   Потрібен, щоб назва пакета в /bazar містила хеш його архіву.
 }
-{$mode objfpc}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
 unit bazar_sha256;
 
 interface
@@ -13,8 +13,8 @@ uses
   Classes;
 
 { Хеш потоку від поточної позиції до кінця: 64 малі hex-літери. }
-function Sha256Stream(S: TStream): string;
-function Sha256String(const T: string): string;
+function Sha256Stream(S: TStream): AnsiString;
+function Sha256String(const T: AnsiString): AnsiString;
 
 implementation
 
@@ -32,6 +32,13 @@ const
 type
   TState = array[0..7] of LongWord;
   TBytes64 = array[0..63] of Byte;
+  { Стан хешування: 8 слів, неповний блок (0..63 байти) і повна довжина в байтах. }
+  THasher = record
+    H: TState;
+    Tail: TBytes64;
+    TailLen: Integer;
+    Total: QWord;
+  end;
 
 function Ror(X: LongWord; N: Integer): LongWord;
 begin
@@ -84,69 +91,113 @@ begin
   Result := Got;
 end;
 
-function Sha256Stream(S: TStream): string;
+procedure HashInit(var S: THasher);
+begin
+  S.H[0] := $6a09e667; S.H[1] := $bb67ae85; S.H[2] := $3c6ef372; S.H[3] := $a54ff53a;
+  S.H[4] := $510e527f; S.H[5] := $9b05688c; S.H[6] := $1f83d9ab; S.H[7] := $5be0cd19;
+  S.TailLen := 0;
+  S.Total := 0;
+end;
+
+{ Догоджує довільні шматки байтів; повний 64-байтовий блок одразу йде в Block. }
+procedure HashFeed(var S: THasher; const Data; Len: Integer);
+var
+  P: PByte;
+  Take: Integer;
+begin
+  P := @Data;
+  Inc(S.Total, Len);
+  while Len > 0 do
+  begin
+    Take := 64 - S.TailLen;
+    if Take > Len then
+      Take := Len;
+    Move(P^, S.Tail[S.TailLen], Take);
+    Inc(S.TailLen, Take);
+    Inc(P, Take);
+    Dec(Len, Take);
+    if S.TailLen = 64 then
+    begin
+      Block(S.H, S.Tail);
+      S.TailLen := 0;
+    end;
+  end;
+end;
+
+function HashDone(var S: THasher): string;
 const
   Hex = '0123456789abcdef';
 var
-  H: TState;
+  I, J, TailLen: Integer;
+  Bits: QWord;
   B: TBytes64;
-  Tail: array[0..127] of Byte;
-  N, I, J, TailLen: Integer;
-  Total, Bits: QWord;
+  Pad: array[0..127] of Byte;
 begin
-  H[0] := $6a09e667; H[1] := $bb67ae85; H[2] := $3c6ef372; H[3] := $a54ff53a;
-  H[4] := $510e527f; H[5] := $9b05688c; H[6] := $1f83d9ab; H[7] := $5be0cd19;
-  Total := 0;
-  repeat
-    N := ReadFull(S, B, 64);
-    Inc(Total, N);
-    if N = 64 then
-      Block(H, B)
-    else
-      Break;
-  until False;
   { доповнення: байт 0x80, нулі до 56 (mod 64), довжина в бітах big-endian на 8 байтів }
-  Move(B, Tail[0], N);
-  TailLen := N;
-  Tail[TailLen] := $80;
+  Move(S.Tail[0], Pad[0], S.TailLen);
+  TailLen := S.TailLen;
+  Pad[TailLen] := $80;
   Inc(TailLen);
   while (TailLen mod 64) <> 56 do
   begin
-    Tail[TailLen] := 0;
+    Pad[TailLen] := 0;
     Inc(TailLen);
   end;
-  Bits := Total * 8;
+  Bits := S.Total * 8;
   for I := 7 downto 0 do
   begin
-    Tail[TailLen] := (Bits shr (I * 8)) and $FF;
+    Pad[TailLen] := (Bits shr (I * 8)) and $FF;
     Inc(TailLen);
   end;
   I := 0;
   while I < TailLen do
   begin
-    Move(Tail[I], B[0], 64);
-    Block(H, B);
+    Move(Pad[I], B[0], 64);
+    Block(S.H, B);
     Inc(I, 64);
   end;
   Result := '';
   for I := 0 to 7 do
     for J := 7 downto 0 do
-      Result := Result + Hex[((H[I] shr (J * 4)) and $F) + 1];
+      Result := Result + Hex[((S.H[I] shr (J * 4)) and $F) + 1];
 end;
 
-function Sha256String(const T: string): string;
+function Sha256Stream(S: TStream): AnsiString;
 var
-  M: TMemoryStream;
+  Hasher: THasher;
+  B: TBytes64;
+  N: Integer;
 begin
-  M := TMemoryStream.Create;
-  try
-    if Length(T) > 0 then
-      M.WriteBuffer(T[1], Length(T));
-    M.Position := 0;
-    Result := Sha256Stream(M);
-  finally
-    M.Free;
+  HashInit(Hasher);
+  repeat
+    N := ReadFull(S, B, 64);
+    if N > 0 then
+      HashFeed(Hasher, B, N);
+  until N < 64;
+  Result := HashDone(Hasher);
+end;
+
+{ Рядок хешується прямо зі своїх байтів: раніше тут був TMemoryStream і
+  try/finally, яких FPC mode не має. }
+function Sha256String(const T: AnsiString): AnsiString;
+var
+  Hasher: THasher;
+  P: PByte;
+  Remaining, Chunk: Integer;
+begin
+  HashInit(Hasher);
+  P := PByte(Pointer(T));
+  Remaining := Length(T);
+  while Remaining > 0 do
+  begin
+    Chunk := Remaining;
+    if Chunk > 64 then
+      Chunk := 64;
+    HashFeed(Hasher, P^, Chunk);
+    Inc(P, Chunk);
+    Dec(Remaining, Chunk);
   end;
+  Result := HashDone(Hasher);
 end;
 
 end.

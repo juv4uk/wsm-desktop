@@ -18,7 +18,7 @@
   Модуль не складає команд запису й не відкриває жодного пристрою. Writer (#1653) мусить
   викликати InstallPlanMayApply перед будь-яким записом; запис дозволено лише у звичайні файли-образи.
 }
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}
 unit bazar_install_plan;
 
 interface

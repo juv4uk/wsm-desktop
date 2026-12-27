@@ -7,7 +7,7 @@
   not activate a generation, write to a store, or perform rollback. Every
   package ID must be present in the supplied bazar-cache index.
 }
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}
 unit bazar_system_manifest;
 
 interface

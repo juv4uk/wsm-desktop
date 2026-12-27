@@ -2,7 +2,7 @@
 { Генератор української проєкції IDE Free Pascal. }
 program wsm_gen_uk_ide;
 
-{$mode objfpc}{$H+}{$codepage utf8}
+{$mode fpc}{$modeswitch result}{$modeswitch out}{$modeswitch exceptions}{$H+}{$codepage utf8}
 
 uses
   SysUtils, Classes, cwstring;

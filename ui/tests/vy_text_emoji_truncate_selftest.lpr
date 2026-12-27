@@ -5,14 +5,14 @@
 
 program vy_text_emoji_truncate_selftest;
 
-{$mode objfpc}{$H+}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}
 
 uses
   SysUtils, vy_text, vy_utf8;
 
 var
-  Failures: Integer = 0;
-  Checks: Integer = 0;
+  Failures: LongInt = 0;
+  Checks: LongInt = 0;
 
 procedure Check(const Name: string; Ok: Boolean);
 begin

@@ -10,7 +10,7 @@
 }
 program bazar_package_id_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, vy_package_id, cwstring, wsm_utf8_locale;
@@ -20,8 +20,12 @@ var
 
 procedure Check(Condition: Boolean; const Name: string);
 begin
+  { У FPC mode немає raise (#3417): відмова це той самий FAIL і код 1. }
   if not Condition then
-    raise Exception.Create('FAIL: ' + Name);
+  begin
+    WriteLn('FAIL: ', Name);
+    Halt(1);
+  end;
   Inc(Passed);
   WriteLn('PASS: ', Name);
 end;

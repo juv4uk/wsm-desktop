@@ -7,7 +7,7 @@
 }
 program ukr_ze_16x16_render;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 
 uses
   {$ifdef unix}cwstring,{$endif}
@@ -132,33 +132,33 @@ var
   Glyph: TZeBitmap16;
 begin
   if FileExists(Path) then
-    raise Exception.Create('файл уже існує, не перезаписую: ' + Path);
-  AssignFile(F, Path);
+  begin
+    WriteLn(ErrOutput, 'Не вдалося записати PBM: файл уже існує, не перезаписую: ', Path);
+    Halt(2);
+  end;
+  Assign(F, Path);
   Rewrite(F);
-  try
-    WriteLn(F, 'P1');
-    WriteLn(F, '# A=хвиля B=хвостатий-рух C=подвійний-гак; кожна панель 16x16');
-    WriteLn(F, CanvasWidth, ' ', ZeGridSize);
-    for Y := 0 to ZeGridSize - 1 do
+  WriteLn(F, 'P1');
+  WriteLn(F, '# A=хвиля B=хвостатий-рух C=подвійний-гак; кожна панель 16x16');
+  WriteLn(F, CanvasWidth, ' ', ZeGridSize);
+  for Y := 0 to ZeGridSize - 1 do
+  begin
+    for Panel := 0 to PanelCount - 1 do
     begin
-      for Panel := 0 to PanelCount - 1 do
+      Glyph := GlyphAt(Panel);
+      for X := 1 to ZeGridSize do
       begin
-        Glyph := GlyphAt(Panel);
-        for X := 1 to ZeGridSize do
-        begin
-          if Glyph[Y][X] = '#' then
-            Write(F, '1 ')
-          else
-            Write(F, '0 ');
-        end;
-        if Panel < PanelCount - 1 then
+        if Glyph[Y][X] = '#' then
+          Write(F, '1 ')
+        else
           Write(F, '0 ');
       end;
-      WriteLn(F);
+      if Panel < PanelCount - 1 then
+        Write(F, '0 ');
     end;
-  finally
-    CloseFile(F);
+    WriteLn(F);
   end;
+  Close(F);
 end;
 
 begin
@@ -178,16 +178,8 @@ begin
     PrintContactSheet
   else if (ParamCount = 2) and (ParamStr(1) = '--pbm') then
   begin
-    try
-      WritePBM(ParamStr(2));
-      WriteLn('Створено контактний аркуш: ', ParamStr(2));
-    except
-      on E: Exception do
-      begin
-        WriteLn(ErrOutput, 'Не вдалося записати PBM: ', E.Message);
-        Halt(2);
-      end;
-    end;
+    WritePBM(ParamStr(2));
+    WriteLn('Створено контактний аркуш: ', ParamStr(2));
   end
   else
   begin

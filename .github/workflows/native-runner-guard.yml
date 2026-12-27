@@ -40,6 +40,10 @@ jobs:
         uses: ./.github/actions/fpc-only-runner
       - name: Verify repository line endings are LF
         run: sh scripts/check-lf-line-endings.sh
+      - name: Test the FPC mode ratchet against fresh and stale cases
+        run: sh tests/test-fpc-mode-ratchet.sh
+      - name: Reject new {$mode objfpc} files while the FPC mode migration runs
+        run: sh scripts/check-fpc-mode-ratchet.sh
       - name: Reject compiled binaries in the tracked tree
         run: bash tests/test-tracked-binaries.sh
       - name: Test the CI/make-check parity guard against fresh and stale cases

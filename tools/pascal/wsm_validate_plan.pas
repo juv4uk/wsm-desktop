@@ -9,7 +9,7 @@
 
 program wsm_validate_plan;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}
 
 
 uses
@@ -145,7 +145,6 @@ begin
   FailCode := '';
   FailMsg := '';
   Plan := GetJSON(Text);
-  try
     Require((Plan.JSONType = jtObject) and
       (GetS(Plan, 'plan_version') = PLAN_VERSION),
       'plan.version', 'unsupported plan version; expected 0.1.0');
@@ -244,12 +243,9 @@ begin
 
     { Оригінал: sha256(canonical_json(plan без plan_sha256)). }
     Copy := Plan.Clone;
-    try
       TJSONObject(Copy).Delete('plan_sha256');
       Expected := Sha256String(CanonicalJson(Copy.AsJSON));
-    finally
-      Copy.Free;
-    end;
+    Copy.Free;
     Require(GetS(Plan, 'plan_sha256') = Expected, 'plan.digest_mismatch',
       'plan contents do not match plan_sha256; refusing stale or modified plan data');
 
@@ -289,9 +285,7 @@ begin
       IsLowerHexSha256(ReportShaData.AsString),
       'plan.report_sha256',
       'source_report.sha256 must be exactly 64 lowercase hexadecimal characters');
-  finally
-    Plan.Free;
-  end;
+  Plan.Free;
 end;
 
 
@@ -315,13 +309,10 @@ begin
   PlanText := PlanText + '}';
 
   Plan := GetJSON(PlanText);
-  try
     Digest := Sha256String(CanonicalJson(Plan.AsJSON));
     TJSONObject(Plan).Add('plan_sha256', Digest);
     Result := Plan.AsJSON;
-  finally
-    Plan.Free;
-  end;
+  Plan.Free;
 end;
 
 procedure CheckPlanCode(const Name, SourceReportJSON, ExpectedCode: string);
@@ -416,12 +407,9 @@ begin
     Halt(2);
   end;
   F := TStringList.Create;
-  try
     F.LoadFromFile(ParamStr(1));
     Validate(F.Text);
-  finally
-    F.Free;
-  end;
+  F.Free;
   if FailCode = '' then
     WriteLn('OK')
   else

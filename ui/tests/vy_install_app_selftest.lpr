@@ -10,17 +10,17 @@
 
 program vy_install_app_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF}
   SysUtils, vy_install, vy_install_hw, vy_install_app;
 
 var
-  Failures: Integer = 0;
-  Checks: Integer = 0;
+  Failures: LongInt = 0;
+  Checks: LongInt = 0;
 
-procedure Check(const Name: string; Ok: Boolean; const Detail: string = '');
+procedure Check(const Name: string; Ok: Boolean; const Detail: string);
 begin
   Inc(Checks);
   if Ok then
@@ -47,18 +47,18 @@ begin
   Hw := FreshSnap;
   Hw.Report := hrsMissing;
   InstallerAppEvidenceFromHw(Hw, Ev);
-  Check('немає звіту - не показано', not Ev.ReportPresent);
-  Check('немає звіту - не свіжий', not Ev.ReportFresh);
+  Check('немає звіту - не показано', not Ev.ReportPresent, '');
+  Check('немає звіту - не свіжий', not Ev.ReportFresh, '');
 
   Hw.Report := hrsStale;
   InstallerAppEvidenceFromHw(Hw, Ev);
-  Check('застарілий звіт - показано', Ev.ReportPresent);
-  Check('застарілий звіт - не свіжий', not Ev.ReportFresh);
+  Check('застарілий звіт - показано', Ev.ReportPresent, '');
+  Check('застарілий звіт - не свіжий', not Ev.ReportFresh, '');
 
   Hw.Report := hrsFresh;
   InstallerAppEvidenceFromHw(Hw, Ev);
-  Check('свіжий звіт - показано', Ev.ReportPresent);
-  Check('свіжий звіт - свіжий', Ev.ReportFresh);
+  Check('свіжий звіт - показано', Ev.ReportPresent, '');
+  Check('свіжий звіт - свіжий', Ev.ReportFresh, '');
 end;
 
 procedure TestReportFields;
@@ -85,7 +85,7 @@ begin
   Hw := FreshSnap;
   Hw.Report := hrsFresh;
   InstallerAppEvidenceFromHw(Hw, Ev);
-  Check('без профілю не обрано', not Ev.ProfileSelected);
+  Check('без профілю не обрано', not Ev.ProfileSelected, '');
   Check('без профілю стан ipsNoProfile', Ev.ProfileState = ipsNoProfile,
     IntToStr(Ord(Ev.ProfileState)));
 
@@ -93,7 +93,7 @@ begin
   Hw.ProfileSlug := 'h170';
   Hw.ProfileHasEvidence := False;
   InstallerAppEvidenceFromHw(Hw, Ev);
-  Check('профіль обрано', Ev.ProfileSelected);
+  Check('профіль обрано', Ev.ProfileSelected, '');
   Check('без доказів стан ipsEvidenceMissing',
     Ev.ProfileState = ipsEvidenceMissing, IntToStr(Ord(Ev.ProfileState)));
 
@@ -109,7 +109,7 @@ begin
   InstallerAppEvidenceFromHw(Hw, Ev);
   Check('збігається стан ipsValidated', Ev.ProfileState = ipsValidated,
     IntToStr(Ord(Ev.ProfileState)));
-  Check('прапорець збігу перенесено', Ev.ProfileMatchesReport);
+  Check('прапорець збігу перенесено', Ev.ProfileMatchesReport, '');
 end;
 
 procedure TestDiskAndPlan;
@@ -123,8 +123,8 @@ begin
   InstallerAppEvidenceFromHw(Hw, Ev);
   Check('без диска індекс -1', Ev.SelectedDiskIndex = -1,
     IntToStr(Ev.SelectedDiskIndex));
-  Check('без диска ідентичності немає', not Ev.TargetIdentityCaptured);
-  Check('план не показано', not Ev.PlanPreviewAvailable);
+  Check('без диска ідентичності немає', not Ev.TargetIdentityCaptured, '');
+  Check('план не показано', not Ev.PlanPreviewAvailable, '');
 end;
 
 procedure TestEmptySnapIsSafe;
@@ -135,14 +135,14 @@ begin
   { Порожній знімок не має вигадувати доказів. }
   FillChar(Hw, SizeOf(Hw), 0);
   InstallerAppEvidenceFromHw(Hw, Ev);
-  Check('порожній знімок не дає свіжого звіту', not Ev.ReportFresh);
-  Check('порожній знімок не дає профілю', not Ev.ProfileSelected);
-  Check('порожній знімок не дає плану', not Ev.PlanPreviewAvailable);
+  Check('порожній знімок не дає свіжого звіту', not Ev.ReportFresh, '');
+  Check('порожній знімок не дає профілю', not Ev.ProfileSelected, '');
+  Check('порожній знімок не дає плану', not Ev.PlanPreviewAvailable, '');
 end;
 
 var
   WantSelftest: Boolean;
-  I: Integer;
+  I: LongInt;
 
 begin
   { Внутрішній текст - UTF-8 (літерали CP65001); локаль ранера дає CP_NONE. }

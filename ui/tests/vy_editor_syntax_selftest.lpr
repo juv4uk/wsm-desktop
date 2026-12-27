@@ -2,7 +2,7 @@
 { Самотест: Листочок показує, де Кісточка спіткнулася, під час набору. }
 program vy_editor_syntax_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 
 uses
   vy_editor, vy_editor_syntax, vy_editbuf;
