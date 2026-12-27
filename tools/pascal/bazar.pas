@@ -223,10 +223,16 @@ begin
       else if (ParamStr(1) = 'build') and (Args.Count = 2) then
       begin
         { Без --cpu-level ціль збірки задає package.card (BuildPackage). }
+        Problem := '';
         if HasCpuLevel then
-          BuildPackage(Args[0], Args[1], Root, CpuLevel, 0, FpcPath, '', BuiltLevel)
-        else
-          BuildPackage(Args[0], Args[1], Root, 0, 0, FpcPath, '', BuiltLevel);
+        begin
+          if not BuildPackage(Args[0], Args[1], Root, CpuLevel, 0, FpcPath, '',
+            BuiltLevel, Problem) then
+            Fail(Problem);
+        end
+        else if not BuildPackage(Args[0], Args[1], Root, 0, 0, FpcPath, '',
+          BuiltLevel, Problem) then
+          Fail(Problem);
       end
       else if (ParamStr(1) = 'install') and (Args.Count = 1) then
       begin
@@ -240,9 +246,12 @@ begin
         end;
         if HasVariants then
         begin
-          InstallVariantOrBuild(VariantsDir, Args[0], SourceDir, ProjectFile,
-            Root, Hash, TrustedKeysDir, RequireSignature, CpuLevel, FpcPath,
-            Dest, SignerKeyName, SelectedLevel, BuiltLocally);
+          Problem := '';
+          if not InstallVariantOrBuild(VariantsDir, Args[0], SourceDir,
+            ProjectFile, Root, Hash, TrustedKeysDir, RequireSignature, CpuLevel,
+            FpcPath, Dest, SignerKeyName, SelectedLevel, BuiltLocally,
+            Problem) then
+            Fail(Problem);
         end
         else
         begin

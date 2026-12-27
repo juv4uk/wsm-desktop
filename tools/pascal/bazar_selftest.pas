@@ -2398,19 +2398,20 @@ begin
 
     BuildOk := False;
     CacheOk := False;
-    try
-      InstallVariantOrBuild(VariantsDir, 'cpu-build-smoke-1.0',
-        PackageDir, 'smoke.lpr', StoreDir, '', '', False, 1, 'fpc',
-        Dest, SignerKeyName, SelectedLevel, BuiltLocally);
-      BuildOk := BuiltLocally and (SelectedLevel = 1);
-      InstallVariantOrBuild(VariantsDir, 'cpu-build-smoke-1.0',
-        PackageDir, 'smoke.lpr', StoreDir, '', '', False, 1, 'fpc',
-        Dest, SignerKeyName, SelectedLevel, BuiltLocally);
-      CacheOk := BuiltLocally and (SelectedLevel = 1);
-    except
-      on E: Exception do
-        WriteLn('      local build fallback integration: ', E.Message);
-    end;
+    Err := '';
+    if InstallVariantOrBuild(VariantsDir, 'cpu-build-smoke-1.0',
+      PackageDir, 'smoke.lpr', StoreDir, '', '', False, 1, 'fpc',
+      Dest, SignerKeyName, SelectedLevel, BuiltLocally, Err) then
+      BuildOk := BuiltLocally and (SelectedLevel = 1)
+    else
+      WriteLn('      local build fallback integration: ', Err);
+    Err := '';
+    if InstallVariantOrBuild(VariantsDir, 'cpu-build-smoke-1.0',
+      PackageDir, 'smoke.lpr', StoreDir, '', '', False, 1, 'fpc',
+      Dest, SignerKeyName, SelectedLevel, BuiltLocally, Err) then
+      CacheOk := BuiltLocally and (SelectedLevel = 1)
+    else
+      WriteLn('      local build fallback integration: ', Err);
     Check('Bazar install --variants: коли готового варіанта немає, збирає з джерел',
       BuildOk);
     Check('Bazar install --variants: повторний fallback повторно використовує кеш',
@@ -2420,14 +2421,11 @@ begin
     WriteFile(IncludeTrailingPathDelimiter(PackageDir) + 'package.card',
       StringReplace(CardText, 'hw=v1', 'hw=v3', []));
     CeilingRefused := False;
-    try
-      InstallVariantOrBuild(VariantsDir, 'cpu-build-smoke-1.0',
-        PackageDir, 'smoke.lpr', StoreDir, '', '', False, 2, 'fpc',
-        Dest, SignerKeyName, SelectedLevel, BuiltLocally);
-    except
-      on E: Exception do
-        CeilingRefused := True;
-    end;
+    Err := '';
+    if not InstallVariantOrBuild(VariantsDir, 'cpu-build-smoke-1.0',
+      PackageDir, 'smoke.lpr', StoreDir, '', '', False, 2, 'fpc',
+      Dest, SignerKeyName, SelectedLevel, BuiltLocally, Err) then
+      CeilingRefused := True;
     Check('локальна збірка не обходить ручну стелю v2 для package.card hw=v3',
       CeilingRefused and (not BuiltLocally));
 
