@@ -97,7 +97,7 @@ var
     if Closed then
       Inc(Pos);     { ']' }
     { An unterminated or empty character class is malformed, never a match. }
-    HwFnMatch := Closed and HasItem and (Hit <> Neg);
+    SetMatch := Closed and HasItem and (Hit <> Neg);
   end;
 
 var

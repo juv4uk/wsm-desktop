@@ -65,9 +65,9 @@ end;
 var
   St: Stat;
 begin
-  SandboxReasonName := False;
+  IsSymlink := False;
   if fpLStat(Path, St) = 0 then
-    SandboxReasonName := (St.st_mode and S_IFMT) = S_IFLNK;
+    IsSymlink := (St.st_mode and S_IFMT) = S_IFLNK;
 end;
 {$endif}
 
