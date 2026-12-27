@@ -24,6 +24,9 @@ function CompileKistochkaProject(const CompilerPath, SourceDir, ProjectFile,
 function CompileKistochkaProjectWithDefines(const CompilerPath, SourceDir,
   ProjectFile, OutputDir, OutputName, DefinesCsv: string;
   var CompilerLog, ErrorText: string): Boolean;
+function CompileKistochkaProjectWithDefinesForTarget(const CompilerPath,
+  SourceDir, ProjectFile, OutputDir, OutputName, DefinesCsv, CodeTarget: string;
+  var CompilerLog, ErrorText: string): Boolean;
 
 implementation
 
@@ -45,8 +48,8 @@ begin
     (S <> '.') and (S <> '..');
 end;
 
-function CompileKistochkaProjectWithDefines(const CompilerPath,
-  SourceDir, ProjectFile, OutputDir, OutputName, DefinesCsv: string;
+function CompileKistochkaProjectWithDefinesForTarget(const CompilerPath,
+  SourceDir, ProjectFile, OutputDir, OutputName, DefinesCsv, CodeTarget: string;
   var CompilerLog, ErrorText: string): Boolean;
 var
   SourcePath, FullSourceDir, FullOutputDir, BuiltFile, Ext: string;
@@ -56,6 +59,11 @@ begin
   CompileKistochkaProjectWithDefines := False;
   CompilerLog := '';
   ErrorText := '';
+  if (CodeTarget <> 'linux') and (CodeTarget <> 'uefi') then
+  begin
+    ErrorText := 'ціль Кісточки має бути linux або uefi';
+    Exit;
+  end;
   if not BuildDefinesValid(DefinesCsv) then
   begin
     ErrorText := 'недопустимий список Pascal compile defines';
@@ -117,7 +125,7 @@ begin
   SetLength(Parameters, 6 + DefineCount);
   Parameters[0] := '-o';
   Parameters[1] := BuiltFile;
-  Parameters[2] := '-Tlinux';
+  Parameters[2] := '-T' + CodeTarget;
   Parameters[3] := '-Fu';
   Parameters[4] := FullSourceDir;
   for I := 0 to DefineCount - 1 do
@@ -144,7 +152,16 @@ begin
       BuiltFile;
     Exit;
   end;
-  CompileKistochkaProjectWithDefines := True;
+  CompileKistochkaProjectWithDefinesForTarget := True;
+end;
+
+function CompileKistochkaProjectWithDefines(const CompilerPath, SourceDir,
+  ProjectFile, OutputDir, OutputName, DefinesCsv: string;
+  var CompilerLog, ErrorText: string): Boolean;
+begin
+  CompileKistochkaProjectWithDefines := CompileKistochkaProjectWithDefinesForTarget(
+    CompilerPath, SourceDir, ProjectFile, OutputDir, OutputName, DefinesCsv,
+    'linux', CompilerLog, ErrorText);
 end;
 
 function CompileKistochkaProject(const CompilerPath, SourceDir, ProjectFile,
