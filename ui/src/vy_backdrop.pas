@@ -59,8 +59,8 @@ begin
       N := SeedCellStars(X, Y, Cell);
       for K := 0 to N - 1 do
       begin
-        SX := CX + LongInt(SarInt64(Cell[K].WX, Z) - GX0);
-        SY := CY + LongInt(SarInt64(Cell[K].WY, Z) - GY0);
+        SX := CX + LongInt(GalaxyCellCoordinate(Cell[K].WX, Z) - GX0);
+        SY := CY + LongInt(GalaxyCellCoordinate(Cell[K].WY, Z) - GY0);
         FrameSet(F, SX, SY, Ink);
         if Z <= 11 then
         begin
@@ -158,8 +158,8 @@ begin
         end
         else
         begin
-          OX := SarInt64(OX, HomeZ - Z);
-          OY := SarInt64(OY, HomeZ - Z);
+          OX := GalaxyCellCoordinate(OX, HomeZ - Z);
+          OY := GalaxyCellCoordinate(OY, HomeZ - Z);
         end;
         T := OrnamentTritWorld(OX, OY);
         Lit := (T = OrnWhite) or ((T = OrnRed) and (((X + Y) and 1) = 1));
