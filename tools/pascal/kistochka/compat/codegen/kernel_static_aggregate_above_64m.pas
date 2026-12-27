@@ -21,7 +21,7 @@ type
     Kind, StartOffset, EndOffset, Parent, FirstChild, LastChild,
     NextSibling: LongInt;
     Value: QWord;
-    OperatorCode, ResolvedSymbolId, ExportNameOffset, ExportNameLength: LongInt;
+    OperatorCode, Reserved, ExportNameOffset, ExportNameLength: LongInt;
   end;
   TArena = record
     Nodes: array[0..NodesPerArena - 1] of TNode;
