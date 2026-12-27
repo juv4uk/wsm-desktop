@@ -157,14 +157,18 @@ vy_wm_commander.pasWarningImplicit string type conversion with potential data 
 vy_wm_desk.pasWarningImplicit string type conversion from "AnsiString" to "UnicodeString"	3
 vy_wm_desk.pasWarningImplicit string type conversion with potential data loss from "UnicodeString" to "AnsiString"	3
 vy_wm_menu.pasWarningImplicit string type conversion from "TMenuItem.ShortString[63]" to "UnicodeString"	2
+vy_wm_network.pasWarningImplicit string type conversion from "AnsiString" to "UnicodeString"	1
+vy_wm_network.pasWarningImplicit string type conversion with potential data loss from "UnicodeString" to "AnsiString"	1
 vy_wm_pages.pasWarningImplicit string type conversion from "AnsiString" to "UnicodeString"	25
 vy_wm_pages.pasWarningImplicit string type conversion with potential data loss from "UnicodeString" to "AnsiString"	18
 vy_wm_paint.pasWarningImplicit string type conversion from "TAboutInfo.ShortString[15]" to "UnicodeString"	2
 vy_wm_paint.pasWarningImplicit string type conversion from "TAboutInfo.ShortString[31]" to "UnicodeString"	1
 vy_wm_paint.pasWarningImplicit string type conversion from "TAboutInfo.ShortString[7]" to "UnicodeString"	2
 vy_wm_paint.pasWarningImplicit string type conversion with potential data loss from "UnicodeString" to "RawByteString"	5
-vy_wm_settings.pasWarningImplicit string type conversion from "AnsiString" to "UnicodeString"	9
-vy_wm_settings.pasWarningImplicit string type conversion with potential data loss from "UnicodeString" to "AnsiString"	5
+vy_wm_screen.pasWarningImplicit string type conversion from "AnsiString" to "UnicodeString"	2
+vy_wm_screen.pasWarningImplicit string type conversion with potential data loss from "UnicodeString" to "AnsiString"	2
+vy_wm_settings.pasWarningImplicit string type conversion from "AnsiString" to "UnicodeString"	6
+vy_wm_settings.pasWarningImplicit string type conversion with potential data loss from "UnicodeString" to "AnsiString"	2
 vy_wm_settings.pasWarningImplicit string type conversion with potential data loss from "UnicodeString" to "TControl.ShortString[127]"	2
 vy_wm_syswin.pasWarningImplicit string type conversion from "AnsiString" to "UnicodeString"	1
 vy_wm_syswin.pasWarningImplicit string type conversion with potential data loss from "UnicodeString" to "AnsiString"	1
