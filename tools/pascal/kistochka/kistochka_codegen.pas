@@ -14430,6 +14430,8 @@ end;
 procedure SetCodeTarget(Target: TCodeTarget);
 begin
   kistochka_codegen.Target := Target;
+  { Умовні символи вихідного Pascal описують ціль, а не Linux-хост Кісточки. }
+  LexerSetTargetUnix(Target = ctLinux);
 end;
 
 function GenerateElf(Source: PChar; SourceLength: LongInt;
