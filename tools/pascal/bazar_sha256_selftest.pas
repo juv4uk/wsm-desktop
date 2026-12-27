@@ -103,6 +103,12 @@ begin
   Check(FromStream =
         '6836cf13bac400e9105071cd6af47084dfacad4e5e302c94bfed24e013afb73e', 'потік 128 "a"');
 
+  { 8. Рядок довший за 65535 байтів: у {$mode fpc} Integer 16-бітний, тож
+    лічильник довжини різав хвіст (70 000 -> 4 464) і дайджест був не той. }
+  Check(Sha256String(StringOfChar('a', 70000)) =
+        '66915c0872933db504e7578828dd85b7e74a4e0a061f9756793b89c4151bd4b5',
+        'SHA-256 70000 "a"');
+
   WriteLn('bazar_sha256 selftest: ', Failures, ' збоїв');
   if Failures = 0 then
     WriteLn('усі перевірки пройдено');

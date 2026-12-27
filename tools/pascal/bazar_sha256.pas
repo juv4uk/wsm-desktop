@@ -36,11 +36,11 @@ type
   THasher = record
     H: TState;
     Tail: TBytes64;
-    TailLen: Integer;
+    TailLen: LongInt;
     Total: QWord;
   end;
 
-function Ror(X: LongWord; N: Integer): LongWord;
+function Ror(X: LongWord; N: LongInt): LongWord;
 begin
   Result := (X shr N) or (X shl (32 - N));
 end;
@@ -48,7 +48,7 @@ end;
 procedure Block(var H: TState; const B: TBytes64);
 var
   W: array[0..63] of LongWord;
-  I: Integer;
+  I: LongInt;
   A, Bb, C, D, E, F, G, Hh, S0, S1, T1, T2: LongWord;
 begin
   for I := 0 to 15 do
@@ -74,9 +74,9 @@ begin
 end;
 
 { Читає рівно N байтів, якщо вони є; повертає, скільки прочитано (менше лише в кінці потоку). }
-function ReadFull(S: TStream; var Buf; N: Integer): Integer;
+function ReadFull(S: TStream; var Buf; N: LongInt): LongInt;
 var
-  Got, R: Integer;
+  Got, R: LongInt;
   P: PByte;
 begin
   Got := 0;
@@ -100,10 +100,10 @@ begin
 end;
 
 { Догоджує довільні шматки байтів; повний 64-байтовий блок одразу йде в Block. }
-procedure HashFeed(var S: THasher; const Data; Len: Integer);
+procedure HashFeed(var S: THasher; const Data; Len: LongInt);
 var
   P: PByte;
-  Take: Integer;
+  Take: LongInt;
 begin
   P := @Data;
   Inc(S.Total, Len);
@@ -128,7 +128,7 @@ function HashDone(var S: THasher): string;
 const
   Hex = '0123456789abcdef';
 var
-  I, J, TailLen: Integer;
+  I, J, TailLen: LongInt;
   Bits: QWord;
   B: TBytes64;
   Pad: array[0..127] of Byte;
@@ -166,7 +166,7 @@ function Sha256Stream(S: TStream): AnsiString;
 var
   Hasher: THasher;
   B: TBytes64;
-  N: Integer;
+  N: LongInt;
 begin
   HashInit(Hasher);
   repeat
@@ -178,12 +178,14 @@ begin
 end;
 
 { Рядок хешується прямо зі своїх байтів: раніше тут був TMemoryStream і
-  try/finally, яких FPC mode не має. }
+  try/finally, яких FPC mode не має.
+  Лічильники — LongInt: у {$mode fpc} Integer 16-бітний, і довжина рядка
+  понад 65535 тихо різалася (5 000 000 -> 19 264) — хеш виходив не той. }
 function Sha256String(const T: AnsiString): AnsiString;
 var
   Hasher: THasher;
   P: PByte;
-  Remaining, Chunk: Integer;
+  Remaining, Chunk: LongInt;
 begin
   HashInit(Hasher);
   P := PByte(Pointer(T));
