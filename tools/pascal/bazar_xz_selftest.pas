@@ -8,7 +8,7 @@ program bazar_xz_selftest;
 {$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
-  SysUtils, Classes, bazar_xz, bazar_sha256, cwstring, wsm_utf8_locale;
+  SysUtils, Classes, bazar_xz, bazar_crc, bazar_sha256, cwstring, wsm_utf8_locale;
 
 {$I bazar_xz_fixtures.inc}
 

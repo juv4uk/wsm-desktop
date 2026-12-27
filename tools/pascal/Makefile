@@ -82,15 +82,15 @@ bazar-manifest-selftest: bazar_manifest_selftest.pas bazar_manifest.pas ../../ui
 bazar-package-id-selftest: bazar_package_id_selftest.pas ../../ui/src/vy_package_id.pas
 	$(FPC) $(FPCFLAGS) -Fu../../ui/src -obazar-package-id-selftest bazar_package_id_selftest.pas
 	./bazar-package-id-selftest
-bazar-source-selftest: bazar_source_selftest.pas bazar_source.pas bazar_xz.pas bazar_manifest.pas bazar_manager.pas bazar_nar.pas bazar_sha256.pas bazar_dependencies.pas bazar_narinfo.pas bazar_narinfo_render.pas bazar_guix_signature.pas bazar_trust_store.pas bazar_trust.pas bazar_trust_bridge.pas ../../ui/src/vy_card.pas
+bazar-source-selftest: bazar_source_selftest.pas bazar_source.pas bazar_xz.pas bazar_crc.pas bazar_manifest.pas bazar_manager.pas bazar_nar.pas bazar_sha256.pas bazar_dependencies.pas bazar_narinfo.pas bazar_narinfo_render.pas bazar_guix_signature.pas bazar_trust_store.pas bazar_trust.pas bazar_trust_bridge.pas ../../ui/src/vy_card.pas
 	$(FPC) $(FPCFLAGS) -Fu../../ui/src -obazar-source-selftest bazar_source_selftest.pas
 	./bazar-source-selftest
 
-bazar-xz-selftest: bazar_xz_selftest.pas bazar_xz.pas bazar_xz_fixtures.inc bazar_sha256.pas
+bazar-xz-selftest: bazar_xz_selftest.pas bazar_xz.pas bazar_crc.pas bazar_xz_fixtures.inc bazar_sha256.pas
 	$(FPC) $(FPCFLAGS) -obazar-xz-selftest bazar_xz_selftest.pas
 	./bazar-xz-selftest
 
-bazar-source: bazar_source_tool.pas bazar_source.pas bazar_xz.pas bazar_manifest.pas bazar_manager.pas bazar_nar.pas bazar_sha256.pas bazar_dependencies.pas bazar_narinfo.pas bazar_guix_signature.pas bazar_trust_store.pas bazar_trust.pas bazar_trust_bridge.pas ../../ui/src/vy_card.pas
+bazar-source: bazar_source_tool.pas bazar_source.pas bazar_xz.pas bazar_crc.pas bazar_manifest.pas bazar_manager.pas bazar_nar.pas bazar_sha256.pas bazar_dependencies.pas bazar_narinfo.pas bazar_guix_signature.pas bazar_trust_store.pas bazar_trust.pas bazar_trust_bridge.pas ../../ui/src/vy_card.pas
 	$(FPC) $(FPCFLAGS) -Fu../../ui/src -obazar-source bazar_source_tool.pas
 
 # Збірка системи з декларації (ADR 0049, крок 1): декларація -> усі пакети з
@@ -117,7 +117,7 @@ wsm-komora-selftest: wsm_komora_selftest.pas wsm_komora_read.pas wsm_komora_buil
 	$(FPC) $(FPCFLAGS) -owsm-komora-selftest wsm_komora_selftest.pas
 	./wsm-komora-selftest
 
-wsm-komora: wsm_komora_tool.pas wsm_komora_read.pas wsm_komora_build.pas wsm_komora_walk.pas wsm_komora_fixture.pas wsm_komora_write.pas wsm_komora_image.pas wsm_komora_types.pas wsm_sha256.pas wsm_gpt_image.pas wsm_komora_cache.pas bazar_source.pas bazar_xz.pas bazar_manifest.pas bazar_manager.pas bazar_nar.pas bazar_sha256.pas bazar_dependencies.pas bazar_narinfo.pas bazar_guix_signature.pas bazar_trust_store.pas bazar_trust.pas bazar_trust_bridge.pas ../../ui/src/vy_card.pas
+wsm-komora: wsm_komora_tool.pas wsm_komora_read.pas wsm_komora_build.pas wsm_komora_walk.pas wsm_komora_fixture.pas wsm_komora_write.pas wsm_komora_image.pas wsm_komora_types.pas wsm_sha256.pas wsm_gpt_image.pas wsm_komora_cache.pas bazar_source.pas bazar_xz.pas bazar_crc.pas bazar_manifest.pas bazar_manager.pas bazar_nar.pas bazar_sha256.pas bazar_dependencies.pas bazar_narinfo.pas bazar_guix_signature.pas bazar_trust_store.pas bazar_trust.pas bazar_trust_bridge.pas ../../ui/src/vy_card.pas
 	$(FPC) $(FPCFLAGS) -Fu../../ui/src -owsm-komora wsm_komora_tool.pas
 
 wsm-komora-write-selftest: wsm_komora_write_selftest.pas wsm_komora_read.pas wsm_komora_build.pas wsm_komora_walk.pas wsm_komora_fixture.pas wsm_komora_write.pas wsm_komora_image.pas wsm_komora_types.pas wsm_sha256.pas wsm_gpt_image.pas

@@ -141,11 +141,14 @@ tools/pascal/bazar_cpu_build.pas	pas	unit	fpc	tools/pascal
 tools/pascal/bazar_cpu_build_selftest.pas	pas	program	fpc	tools/pascal
 tools/pascal/bazar_cpu_isa.pas	pas	unit	fpc	tools/pascal
 tools/pascal/bazar_cpu_isa_selftest.pas	pas	program	fpc	tools/pascal
+tools/pascal/bazar_crc.pas	pas	unit	fpc	tools/pascal
 tools/pascal/bazar_dependencies.pas	pas	unit	fpc	tools/pascal
 tools/pascal/bazar_dependencies_selftest.pas	pas	program	fpc	tools/pascal
 tools/pascal/bazar_guix_signature.pas	pas	unit	fpc	tools/pascal
 tools/pascal/bazar_guix_signature_selftest.pas	pas	program	fpc	tools/pascal
 tools/pascal/bazar_guix_signature_sign_selftest.pas	pas	program	fpc	tools/pascal
+tools/pascal/bazar_hardware.pas	pas	unit	fpc	tools/pascal
+tools/pascal/bazar_hardware_selftest.pas	pas	program	fpc	tools/pascal
 tools/pascal/bazar_hex.pas	pas	unit	fpc	tools/pascal
 tools/pascal/bazar_hex_selftest.pas	pas	program	fpc	tools/pascal
 tools/pascal/bazar_install_plan.pas	pas	unit	fpc	tools/pascal
