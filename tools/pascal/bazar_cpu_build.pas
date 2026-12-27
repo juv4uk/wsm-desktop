@@ -39,6 +39,15 @@ function FpcBuildCacheKey(const PackageStem, SourceHash, FpcVersion,
 function FpcBuildCacheKeyWithDefines(const PackageStem, SourceHash,
   FpcVersion, TargetCPU, TargetOS: string; const Profile: TFpcBuildProfile;
   const DefinesCsv: string; var Key: string; var ErrorText: string): Boolean;
+{ Новий ключ враховує SHA-256 точного виконуваного файла компілятора. }
+function FpcBuildCacheKeyWithCompilerAndDefines(const PackageStem, SourceHash,
+  FpcVersion, CompilerSha256, TargetCPU, TargetOS: string;
+  const Profile: TFpcBuildProfile; const DefinesCsv: string;
+  var Key: string; var ErrorText: string): Boolean;
+
+{ Fingerprint точного executable; symlink та не-звичайний файл відхиляються. }
+function FpcCompilerFingerprint(const CompilerPath: string;
+  var ResolvedPath, Digest, ErrorText: string): Boolean;
 
 { Запитує саме вказаний FPC: -ic, -if та -iW. }
 function ProbeFpc(const CompilerPath: string; var CpuOptions, FpuOptions,
@@ -381,6 +390,76 @@ begin
   FpcBuildCacheKeyWithDefines := True;
 end;
 
+function FpcBuildCacheKeyWithCompilerAndDefines(const PackageStem,
+  SourceHash, FpcVersion, CompilerSha256, TargetCPU, TargetOS: string;
+  const Profile: TFpcBuildProfile; const DefinesCsv: string;
+  var Key: string; var ErrorText: string): Boolean;
+var
+  Material: string;
+begin
+  Key := '';
+  ErrorText := '';
+  FpcBuildCacheKeyWithCompilerAndDefines := False;
+  if not IsSafeStem(PackageStem) then
+  begin
+    ErrorText := 'недопустиме ім''я пакета для cache key';
+    Exit;
+  end;
+  if not IsHexDigest(SourceHash) then
+  begin
+    ErrorText := 'source SHA-256 має містити рівно 64 hex-літери';
+    Exit;
+  end;
+  if not IsSafeVersion(FpcVersion) then
+  begin
+    ErrorText := 'недопустима версія FPC для cache key';
+    Exit;
+  end;
+  if not IsHexDigest(CompilerSha256) then
+  begin
+    ErrorText := 'compiler SHA-256 має містити рівно 64 hex-літери';
+    Exit;
+  end;
+  if not IsSafeAtom(TargetCPU) or not IsSafeAtom(TargetOS) then
+  begin
+    ErrorText := 'недопустима цільова платформа FPC для cache key';
+    Exit;
+  end;
+  if (Profile.HardwareLevel < 1) or (Profile.HardwareLevel > 4) then
+  begin
+    ErrorText := 'недопустимий апаратний рівень у build profile';
+    Exit;
+  end;
+  if not IsSafeAtom(Profile.CpuTarget) or
+     not IsSafeAtom(Profile.OptimizationTarget) or
+     not IsSafeAtom(Profile.FpuTarget) then
+  begin
+    ErrorText := 'недопустима ціль компілятора у build profile';
+    Exit;
+  end;
+  if not BuildDefinesValid(DefinesCsv) then
+  begin
+    ErrorText := 'недопустимий список Pascal compile defines';
+    Exit;
+  end;
+
+  Material := 'bazar-fpc-build-v3' + #10 +
+    PackageStem + #10 +
+    LowerCase(SourceHash) + #10 +
+    FpcVersion + #10 +
+    'compiler-sha256=' + LowerCase(CompilerSha256) + #10 +
+    TargetCPU + #10 +
+    TargetOS + #10 +
+    'v' + IntToStr(Profile.HardwareLevel) + #10 +
+    Profile.CpuTarget + #10 +
+    Profile.OptimizationTarget + #10 +
+    Profile.FpuTarget + #10 +
+    'defines=' + DefinesCsv + #10 +
+    '-Mfpc -Sh -O2';
+  Key := 'v' + IntToStr(Profile.HardwareLevel) + '-' + Sha256String(Material);
+  FpcBuildCacheKeyWithCompilerAndDefines := True;
+end;
+
 function FpcBuildCacheKey(const PackageStem, SourceHash, FpcVersion,
   TargetCPU, TargetOS: string; const Profile: TFpcBuildProfile;
   var Key: string; var ErrorText: string): Boolean;
@@ -404,6 +483,48 @@ begin
     Exit;
   end;
   ResolveExe := FileSearch(Name, GetEnvironmentVariable('PATH'));
+end;
+
+function FpcCompilerFingerprint(const CompilerPath: string;
+  var ResolvedPath, Digest, ErrorText: string): Boolean;
+var
+  F: TFileStream;
+begin
+  ResolvedPath := '';
+  Digest := '';
+  ErrorText := '';
+  FpcCompilerFingerprint := False;
+  ResolvedPath := ResolveExe(CompilerPath);
+  if ResolvedPath = '' then
+  begin
+    ErrorText := 'не знайдено виконуваний файл компілятора: ' + CompilerPath;
+    Exit;
+  end;
+  if IsLink(ResolvedPath) then
+  begin
+    ErrorText := 'компілятор не може бути символьним посиланням: ' + ResolvedPath;
+    Exit;
+  end;
+  if not IsRegularFile(ResolvedPath) then
+  begin
+    ErrorText := 'компілятор має бути звичайним файлом: ' + ResolvedPath;
+    Exit;
+  end;
+  if not IsExec(ResolvedPath) then
+  begin
+    ErrorText := 'файл компілятора не має права виконання: ' + ResolvedPath;
+    Exit;
+  end;
+  F := TFileStream.Create(ResolvedPath, fmOpenRead or fmShareDenyWrite);
+  Digest := LowerCase(Sha256Stream(F));
+  F.Free;
+  if not IsHexDigest(Digest) then
+  begin
+    Digest := '';
+    ErrorText := 'не вдалося обчислити SHA-256 файла компілятора';
+    Exit;
+  end;
+  FpcCompilerFingerprint := True;
 end;
 
 { TProcess.RunCommandLoop drains stdout and stderr while the child runs.
@@ -461,7 +582,7 @@ begin
     Exit;
   end;
   P := TProcess.Create(nil);
-  P.Executable := CompilerPath;
+  P.Executable := ResolveExe(CompilerPath);
   if WorkingDir <> '' then
     P.CurrentDirectory := WorkingDir;
   if Query <> '' then
@@ -722,6 +843,15 @@ begin
 end;
 
 {$ELSE}
+function FpcCompilerFingerprint(const CompilerPath: string;
+  var ResolvedPath, Digest, ErrorText: string): Boolean;
+begin
+  ResolvedPath := '';
+  Digest := '';
+  ErrorText := 'fingerprint компілятора недоступний у WASI-оточенні';
+  FpcCompilerFingerprint := False;
+end;
+
 function RunCapture(const ExePath, WorkingDir: string;
   const Parameters: array of string; var OutputText: string;
   var ExitCode: LongInt; var ErrorText: string): Boolean;
