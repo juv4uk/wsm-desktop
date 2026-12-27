@@ -11,7 +11,7 @@ unit wsm.desktop;
 interface
 
 uses
-  wsm.input;
+  wsm.input, vy_wm_menu;
 
 procedure WsmDesktopInputReady;
 
