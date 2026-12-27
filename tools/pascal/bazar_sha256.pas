@@ -4,7 +4,7 @@
   bazar_sha256: SHA-256 на чистому FPC (FIPS 180-4), без залежностей.
   Потрібен, щоб назва пакета в /bazar містила хеш його архіву.
 }
-{$mode fpc}{$modeswitch result}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
 unit bazar_sha256;
 
 interface
@@ -42,7 +42,7 @@ type
 
 function Ror(X: LongWord; N: Integer): LongWord;
 begin
-  Result := (X shr N) or (X shl (32 - N));
+  Ror := (X shr N) or (X shl (32 - N));
 end;
 
 procedure Block(var H: TState; const B: TBytes64);
@@ -88,7 +88,7 @@ begin
       Break;
     Inc(Got, R);
   end;
-  Result := Got;
+  ReadFull := Got;
 end;
 
 procedure HashInit(var S: THasher);
@@ -157,10 +157,10 @@ begin
     Block(S.H, B);
     Inc(I, 64);
   end;
-  Result := '';
+  HashDone := '';
   for I := 0 to 7 do
     for J := 7 downto 0 do
-      Result := Result + Hex[((S.H[I] shr (J * 4)) and $F) + 1];
+      HashDone := HashDone + Hex[((S.H[I] shr (J * 4)) and $F) + 1];
 end;
 
 function Sha256Stream(S: TStream): AnsiString;
@@ -175,7 +175,7 @@ begin
     if N > 0 then
       HashFeed(Hasher, B, N);
   until N < 64;
-  Result := HashDone(Hasher);
+  Sha256Stream := HashDone(Hasher);
 end;
 
 { Рядок хешується прямо зі своїх байтів: раніше тут був TMemoryStream і
@@ -198,7 +198,7 @@ begin
     Inc(P, Chunk);
     Dec(Remaining, Chunk);
   end;
-  Result := HashDone(Hasher);
+  Sha256String := HashDone(Hasher);
 end;
 
 end.

@@ -3,7 +3,7 @@
 
 program kistochka_ast_selftest;
 
-{$mode fpc}{$H-}{$J-}{$modeswitch result}{$asmmode intel}{$CODEPAGE UTF8}
+{$mode fpc}{$H-}{$J-}{$asmmode intel}{$CODEPAGE UTF8}
 
 { SysUtils тут не потрібен: єдине, що з нього брали - GetTickCount64.
   Замість нього - молодші 32 біти TSC через rdtsc. Різниця за модулем
@@ -56,7 +56,7 @@ begin
   Delta := Int64(Finished) - Int64(Started);
   if Delta < 0 then
     Delta := Delta + $100000000;
-  Result := LongWord(Delta);
+  TicksSince := LongWord(Delta);
 end;
 
 procedure TestTicksSince;
@@ -77,7 +77,7 @@ var
   Started, InitElapsed, ValidateElapsed: LongWord;
   I: LongInt;
 begin
-  Result := 1;
+  BenchmarkArena := 1;
   Started := Ticks;
   for I := 1 to InitIterations do
     AstInit(Arena, 0);
@@ -102,7 +102,7 @@ begin
     ' validate_total_tsc=', ValidateElapsed,
     ' nodes=', Arena.Count,
     ' timer=rdtsc');
-  Result := 0;
+  BenchmarkArena := 0;
 end;
 
 procedure TestTreeAndSpans;

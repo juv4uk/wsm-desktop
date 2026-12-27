@@ -6,7 +6,7 @@
 }
 unit vy_desk_packages;
 
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -40,7 +40,7 @@ type
   стає елементом. Пошкоджені картки пропускаються; жоден пакет не запускається. }
 
 function DeskPackageHasDeskIcon(const P: TDeskPackage): Boolean;
-procedure DeskPackagesLoad(Fs: TFs; const Root: string; out Packages: TDeskPackages);
+procedure DeskPackagesLoad(Fs: TFs; const Root: string; var Packages: TDeskPackages);
 
 { Малює 32x32 значок картки. FrameSet сам відсікає пікселі за межами кадру. }
 procedure DeskPackageDrawIcon(var F: TFrame; const P: TDeskPackage;
@@ -52,12 +52,12 @@ function SafeDirectoryName(const S: string): Boolean;
 var
   I: LongInt;
 begin
-  Result := (S <> '') and (S <> '.') and (S <> '..') and (Length(S) <= 255);
-  if not Result then
+  SafeDirectoryName := (S <> '') and (S <> '.') and (S <> '..') and (Length(S) <= 255);
+  if not SafeDirectoryName then
     Exit;
   for I := 1 to Length(S) do
     if (S[I] < ' ') or (S[I] = '/') or (Ord(S[I]) = 92) then
-      Exit(False);
+      begin SafeDirectoryName := False; Exit; end;
 end;
 
 procedure SortEntries(var E: TEntryArray);
@@ -86,8 +86,8 @@ var
 begin
   for I := 0 to Packages.Count - 1 do
     if Packages.Items[I].Card.Id = Id then
-      Exit(True);
-  Result := False;
+      begin HasPackageId := True; Exit; end;
+  HasPackageId := False;
 end;
 
 function DeskPackageHasDeskIcon(const P: TDeskPackage): Boolean;
@@ -96,11 +96,11 @@ var
 begin
   for I := 0 to P.Card.WinCount - 1 do
     if P.Card.Win[I].DeskIcon then
-      Exit(True);
-  Result := False;
+      begin DeskPackageHasDeskIcon := True; Exit; end;
+  DeskPackageHasDeskIcon := False;
 end;
 
-procedure DeskPackagesLoad(Fs: TFs; const Root: string; out Packages: TDeskPackages);
+procedure DeskPackagesLoad(Fs: TFs; const Root: string; var Packages: TDeskPackages);
 var
   Entries: TEntryArray;
   I: LongInt;

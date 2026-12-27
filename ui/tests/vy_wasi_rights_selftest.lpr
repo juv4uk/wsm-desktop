@@ -7,7 +7,7 @@
   тільки тоді, коли це дозволила картка. Негативні випадки важливіші за
   позитивний: мовчазна згода тут була б дірою.
 }
-{$mode fpc}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 program vy_wasi_rights_selftest;
 
 uses
@@ -31,17 +31,17 @@ end;
 
 function CardWithFiles(const Value: string): TCard;
 begin
-  Result := Default(TCard);
-  Result.Rights[crScreen] := 'own-window';
-  Result.Rights[crKeyboard] := 'when-focused';
-  Result.Rights[crClock] := 'none';
-  Result.Rights[crFiles] := Value;
-  Result.Rights[crNet] := 'none';
+  CardWithFiles := Default(TCard);
+  CardWithFiles.Rights[crScreen] := 'own-window';
+  CardWithFiles.Rights[crKeyboard] := 'when-focused';
+  CardWithFiles.Rights[crClock] := 'none';
+  CardWithFiles.Rights[crFiles] := Value;
+  CardWithFiles.Rights[crNet] := 'none';
 end;
 
 function ResolvesPathOpen(const H: TWasiHost): Boolean;
 begin
-  Result := WasiResolve(@H, 'wasi_snapshot_preview1', 'path_open') >= 0;
+  ResolvesPathOpen := WasiResolve(@H, 'wasi_snapshot_preview1', 'path_open') >= 0;
 end;
 
 const

@@ -6,7 +6,7 @@
 }
 unit vy_editfile;
 
-{$mode fpc}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -35,7 +35,7 @@ var
   St: Stat;
   {$ENDIF}
 begin
-  Result := '';
+  EditLoadFile := '';
   {$IFDEF UNIX}
   { канал чи пристрій замість файла підвісив би систему }
   if (FpStat(Path, St) <> 0) or not FpS_ISREG(St.st_mode) then
@@ -135,7 +135,7 @@ begin
     Exit(AnsiString('не вдалось замінити ') + Target);
   end;
   EditMarkSaved(B);
-  Result := '';
+  EditSaveFile := '';
 end;
 
 end.
