@@ -47,7 +47,6 @@ tools/pascal/kistochka/compat/codegen/kernel_proctype_field_call_stmt.pas
 tools/pascal/kistochka/compat/codegen/kernel_proctype_field_deref.pas
 tools/pascal/kistochka/compat/codegen/kernel_rawbytestring.pas
 tools/pascal/kistochka/compat/codegen/kernel_rawbytestring_cast_ansistring.pas
-tools/pascal/kistochka/compat/codegen/kernel_record_property.pas
 tools/pascal/kistochka/compat/codegen/kernel_record_result_argument.pas
 tools/pascal/kistochka/compat/codegen/kernel_shortstring_ansistring_assign.pas
 tools/pascal/kistochka/compat/codegen/kernel_shortstring_char.pas
@@ -63,7 +62,6 @@ tools/pascal/kistochka/compat/codegen/kernel_shortstring_value_ansistring.pas
 tools/pascal/kistochka/compat/codegen/kernel_sizeof_field.pas
 tools/pascal/kistochka/compat/codegen/refuse_codegen_assigned_non_pointer.pas
 tools/pascal/kistochka/compat/codegen/refuse_codegen_default_record_mismatch.pas
-tools/pascal/kistochka/compat/codegen/refuse_record_property_write.pas
 tools/pascal/kistochka/compat/codegen/reject_string_length_over_255.pas
 tools/pascal/kistochka/compat/codegen/reject_string_length_zero.pas
 tools/pascal/kistochka/compat/objfpc/kernel_try_finally.pas
