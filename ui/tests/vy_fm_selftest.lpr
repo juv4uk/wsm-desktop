@@ -12,7 +12,7 @@ program vy_fm_selftest;
 
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF}
-  SysUtils, vy_fm, vy_fm_fs;
+  SysUtils, vy_fm, vy_fm_fs, vy_fm_name, vy_system_icons;
 
 var
   Failures: LongInt = 0;
@@ -72,6 +72,78 @@ begin
   for I := 1 to High(Want) do
     Check(Want[I - 1] + ' перед ' + Want[I],
       (Row(C, 0, Want[I - 1]) >= 0) and (Row(C, 0, Want[I - 1]) < Row(C, 0, Want[I])), '');
+end;
+
+
+procedure TestIcons;
+const
+  ImageExtensions: array[0..12] of string = (
+    '.png', '.jpg', '.jpeg', '.gif', '.bmp', '.webp', '.svg',
+    '.pbm', '.tif', '.tiff', '.ico', '.avif', '.heic');
+  AudioExtensions: array[0..12] of string = (
+    '.wav', '.mp3', '.flac', '.ogg', '.opus', '.m4a', '.mid',
+    '.aac', '.aif', '.aiff', '.wma', '.ape', '.amr');
+  VideoExtensions: array[0..11] of string = (
+    '.mp4', '.mkv', '.webm', '.avi', '.mov', '.mpeg',
+    '.mpg', '.m4v', '.3gp', '.3g2', '.wmv', '.flv');
+  ArchiveExtensions: array[0..20] of string = (
+    '.zip', '.tar', '.gz', '.xz', '.7z', '.rar', '.bz2',
+    '.zst', '.tgz', '.tbz', '.tbz2', '.txz', '.lz', '.lzma',
+    '.lz4', '.br', '.deb', '.rpm', '.pkg', '.apk', '.appimage');
+  StorageExtensions: array[0..5] of string = (
+    '.iso', '.img', '.dmg', '.vhd', '.vhdx', '.qcow2');
+var
+  E: TEntry;
+  I: LongInt;
+begin
+  WriteLn('== Значки записів ==');
+  E := Default(TEntry);
+  E.IsDir := True;
+  E.Name := '..';
+  Check('батьківський каталог має значок повернення',
+    CommanderEntryIcon(E) = SystemIconBack, '');
+  E.Name := 'folder';
+  Check('каталог має значок теки',
+    CommanderEntryIcon(E) = SystemIconFolder, '');
+
+  E.IsDir := False;
+  for I := 0 to High(ImageExtensions) do
+  begin
+    E.Name := 'item' + ImageExtensions[I];
+    Check('значок зображення ' + ImageExtensions[I],
+      CommanderEntryIcon(E) = SystemIconImage, '');
+  end;
+  for I := 0 to High(AudioExtensions) do
+  begin
+    E.Name := 'item' + AudioExtensions[I];
+    Check('значок аудіо ' + AudioExtensions[I],
+      CommanderEntryIcon(E) = SystemIconAudio, '');
+  end;
+  for I := 0 to High(VideoExtensions) do
+  begin
+    E.Name := 'item' + VideoExtensions[I];
+    Check('значок відео ' + VideoExtensions[I],
+      CommanderEntryIcon(E) = SystemIconVideo, '');
+  end;
+  for I := 0 to High(ArchiveExtensions) do
+  begin
+    E.Name := 'item' + ArchiveExtensions[I];
+    Check('значок архіву ' + ArchiveExtensions[I],
+      CommanderEntryIcon(E) = SystemIconArchive, '');
+  end;
+  for I := 0 to High(StorageExtensions) do
+  begin
+    E.Name := 'item' + StorageExtensions[I];
+    Check('значок носія ' + StorageExtensions[I],
+      CommanderEntryIcon(E) = SystemIconStorage, '');
+  end;
+
+  E.Name := 'item.PNG';
+  Check('розширення не зважає на регістр',
+    CommanderEntryIcon(E) = SystemIconImage, '');
+  E.Name := 'README';
+  Check('невідомий тип лишається документом',
+    CommanderEntryIcon(E) = SystemIconDocument, '');
 end;
 
 procedure TestDrop;
@@ -190,6 +262,7 @@ begin
 
   TestDrop;
   TestOrder;
+  TestIcons;
 
   WriteLn('== Межові випадки (інфо, без провалу) ==');
   WriteLn('  (інфо) ParentPath(''a/b'')     = "', ParentPath('a/b'), '"');
