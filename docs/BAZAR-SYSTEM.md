@@ -84,9 +84,29 @@ interface.language=uk
 `interface.app.N` і `interface.action.N` нумеруються підряд від 1; ім'я з
 `[A-Za-z0-9._:-/]`, без повторів; невідомий ключ, діра в нумерації чи
 неканонічний порядок — відмова з причиною. Декларація без блоку лишається
-байт-у-байт старою. `bazar system interface ДЕКЛАРАЦІЯ` друкує оголошений
-набір (`desktop`, `app.N`, `action.N`, `theme`, `language`) — це той перелік,
-який Крона отримує від покоління; нічого не пише.
+байт-у-байт старою.
+
+`bazar system build` кладе оголошений набір у покоління (`system.manifest`) тим
+самим способом, що й типові налаштування: канонічний блок і digest.
+
+```
+interface.count=7
+interface.1=desktop=vyshnia
+interface.2=app.1=hodynnyk
+interface.4=action.1=vy_settings:clock
+interface.5=theme=vyshneva
+interface.6=language=uk
+interface-digest=sha256:...
+```
+
+Канонічний порядок записів: `desktop`, `app.N`, `action.N`, `theme`, `language`.
+Підмінений `interface-digest`, діра в номерах чи неканонічний блок — відмова
+при розборі маніфеста. Маніфест без `interface.*` лишається байт-у-байт старим.
+
+`bazar system interface ДЕКЛАРАЦІЯ|КАТАЛОГ` друкує набір: із файла декларації
+або з маніфеста активного покоління каталогу поколінь (`current` +
+`generations/<N>`). Нічого не пише — це той перелік, який Крона отримує від
+покоління.
 
 ## Образ із покоління
 

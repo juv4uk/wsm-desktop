@@ -43,7 +43,8 @@ implementation
 
 uses
   SysUtils, Classes, bazar_system_decl, bazar_system_manifest, bazar_build,
-  bazar_manager, bazar_nar, bazar_narinfo, bazar_narinfo_render, vy_card;
+  bazar_manager, bazar_nar, bazar_narinfo, bazar_narinfo_render, vy_card,
+  bazar_system_config, bazar_system_interface;
 
 const
   { Скільки hex у скороченому хеші ID пакета - як у bazar install. }
@@ -218,6 +219,9 @@ var
   DeclText, CardText, Err, IndexText, ManifestText, NarInfoText: string;
   InfoName, NarPath, CacheDir, Stem, Dir, Id, NarHex, Suffix: string;
   PackageCompiler: string;
+  InterfaceApps, InterfaceActions: TSystemInterfaceNames;
+  InterfaceEntries: TSystemInterfaceEntries;
+  EmptyConfig: TSystemConfig;
   Decl: TSystemDecl;
   Built: array of TBuiltPackage;
   I: LongInt;
@@ -270,6 +274,25 @@ begin
       ErrorText := Err;
       Exit;
     end;
+  { Інтерфейс покоління (ADR 0050, п.4): оголошений набір із декларації. }
+  SetLength(InterfaceApps, Length(Decl.InterfaceApps));
+  for I := 0 to Length(Decl.InterfaceApps) - 1 do
+    InterfaceApps[I] := Decl.InterfaceApps[I];
+  SetLength(InterfaceActions, Length(Decl.InterfaceActions));
+  for I := 0 to Length(Decl.InterfaceActions) - 1 do
+    InterfaceActions[I] := Decl.InterfaceActions[I];
+  if not BazarSystemInterfaceMake(Decl.InterfaceDesktop, InterfaceApps,
+    InterfaceActions, Decl.InterfaceTheme, Decl.InterfaceLanguage,
+    InterfaceEntries, Err) then
+  begin
+    ErrorText := 'інтерфейс: ' + Err;
+    Exit;
+  end;
+  EmptyConfig.HasConfig := False;
+  SetLength(EmptyConfig.Entries, 0);
+  EmptyConfig.BlockText := '';
+  EmptyConfig.Digest := '';
+
   EffectiveCpuLevel := CpuLevel;
   if EffectiveCpuLevel = 0 then
     EffectiveCpuLevel := Decl.CpuLevel;
@@ -362,8 +385,9 @@ begin
   end;
 
   WriteFile(CacheDir + 'index.txt', IndexText);
-  if not BazarSystemManifestBuild(IndexText, Generation, PreviousGeneration,
-    HasPrevious, ManifestText, Err) then
+  if not BazarSystemManifestBuildInterface(IndexText, EmptyConfig,
+    InterfaceEntries, Generation, PreviousGeneration, HasPrevious,
+    ManifestText, Err) then
   begin
     ErrorText := 'system.manifest: ' + Err;
     Exit;

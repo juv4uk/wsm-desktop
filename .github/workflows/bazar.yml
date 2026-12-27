@@ -143,6 +143,9 @@ jobs:
       - name: Kistochka build backend self-test
         run: make -C tools/pascal bazar-kistochka-build-selftest
 
+      - name: System interface block self-test (ADR 0050, interface.* у поколінні)
+        run: make -C tools/pascal bazar-system-interface-selftest
+
       - name: System hardware declaration self-test (ADR 0050)
         run: make -C tools/pascal bazar-system-hw-selftest
 

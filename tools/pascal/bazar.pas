@@ -70,6 +70,7 @@ uses
   bazar_system_build, bazar_install_plan, bazar_system_image,
   bazar_system_decl, bazar_system_hw, bazar_kistochka_build,
   bazar_hardware,
+  bazar_system_interface,
   bazar_selftest, vy_card, cwstring,
   wsm_utf8_locale;
 
@@ -103,7 +104,7 @@ begin
   WriteLn(StdErr, 'bazar system switch КАТАЛОГ --generation N | rollback КАТАЛОГ | current КАТАЛОГ');
   WriteLn(StdErr, 'bazar system verify МАНІФЕСТ ІНДЕКС');
   WriteLn(StdErr, 'bazar system verify-hw ДЕКЛАРАЦІЯ [--cpuinfo ФАЙЛ] [--meminfo ФАЙЛ] — ціль і пам''ять не вищі за факти машини');
-  WriteLn(StdErr, 'bazar system interface ДЕКЛАРАЦІЯ — оголошений інтерфейс: desktop, app.N, action.N, theme, language');
+  WriteLn(StdErr, 'bazar system interface ДЕКЛАРАЦІЯ|КАТАЛОГ — оголошений інтерфейс: desktop, app.N, action.N, theme, language');
   WriteLn(StdErr, 'bazar system profile КАТАЛОГ СХОВИЩЕ ПРОФІЛЬ — активувати покоління: симлінки на пакети');
   WriteLn(StdErr, 'bazar hardware probe [--root ПАПКА] [--hwreport ФАЙЛ]: профіль заліза у hardware.manifest');
   WriteLn(StdErr, '  --hwreport бере факти PCI зі збереженого звіту ядра (рядки WSM-HW pci); без нього — /sys');
@@ -165,6 +166,8 @@ var
   HwProfile: THardwareProfile;
   HwReportPath, HardwarePath: string;
   HasHwReport: Boolean;
+  InterfaceEntries: TSystemInterfaceEntries;
+  InterfaceI: LongInt;
   ConfirmedLevel: Byte;
   SystemCpuLevel: Byte;
   FirmwareText, IdentityText, DiskMibText, ConsentText: string;
@@ -558,25 +561,39 @@ begin
         { Оголошений інтерфейс із декларації (ADR 0050, п.4): ядро — це
           інтерфейс, тож Базар подає Кроні той набір, що оголошено. Нічого не
           пише і нічого не реєструє: лише друк того, що сказала декларація. }
-        if not FileExists(Args[1]) then
-          Fail('немає декларації системи: ' + Args[1]);
-        DeclFile := TStringList.Create;
-        DeclFile.LoadFromFile(Args[1]);
-        if not BazarSystemDeclParse(DeclFile.Text, SysDecl, SystemError) then
+        if DirectoryExists(Args[1]) then
         begin
+          { Каталог поколінь: набір із маніфеста активного покоління. }
+          if not BazarSystemGenerationCurrent(Args[1], Gen,
+            SystemManifestText, SystemError) then
+            Fail(SystemError);
+          if not BazarSystemInterfaceFromManifest(SystemManifestText,
+            InterfaceEntries, SystemError) then
+            Fail(SystemError);
+          WriteLn(StdErr, 'покоління ', Gen);
+        end
+        else
+        begin
+          { Файл декларації: набір просто з неї. }
+          if not FileExists(Args[1]) then
+            Fail('немає декларації системи: ' + Args[1]);
+          DeclFile := TStringList.Create;
+          DeclFile.LoadFromFile(Args[1]);
+          if not BazarSystemDeclParse(DeclFile.Text, SysDecl, SystemError) then
+          begin
+            DeclFile.Free;
+            Fail(SystemError);
+          end;
           DeclFile.Free;
-          Fail(SystemError);
+          if not BazarSystemInterfaceMake(SysDecl.InterfaceDesktop,
+            SysDecl.InterfaceApps, SysDecl.InterfaceActions,
+            SysDecl.InterfaceTheme, SysDecl.InterfaceLanguage,
+            InterfaceEntries, SystemError) then
+            Fail(SystemError);
         end;
-        DeclFile.Free;
-        WriteLn('desktop=', SysDecl.InterfaceDesktop);
-        WriteLn('app.count=', Length(SysDecl.InterfaceApps));
-        for I := 0 to Length(SysDecl.InterfaceApps) - 1 do
-          WriteLn('app.', I + 1, '=', SysDecl.InterfaceApps[I]);
-        WriteLn('action.count=', Length(SysDecl.InterfaceActions));
-        for I := 0 to Length(SysDecl.InterfaceActions) - 1 do
-          WriteLn('action.', I + 1, '=', SysDecl.InterfaceActions[I]);
-        WriteLn('theme=', SysDecl.InterfaceTheme);
-        WriteLn('language=', SysDecl.InterfaceLanguage);
+        for InterfaceI := 0 to Length(InterfaceEntries) - 1 do
+          WriteLn(InterfaceEntries[InterfaceI].Key, '=',
+            InterfaceEntries[InterfaceI].Value);
       end
       else if (ParamStr(1) = 'system') and (Args.Count = 3) and
               (Args[0] = 'verify') then

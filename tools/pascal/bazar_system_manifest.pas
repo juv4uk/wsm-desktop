@@ -13,7 +13,7 @@ unit bazar_system_manifest;
 interface
 
 uses
-  bazar_system_config;
+  bazar_system_config, bazar_system_interface;
 
 type
   TSystemPackageIds = array of string;
@@ -47,6 +47,11 @@ type
       ключа hw.*, і тоді він байт-ідентичний старому. }
     HasHw: Boolean;
     Hw: TSystemHw;
+    { Інтерфейс покоління (ADR 0050, п.4): оголошений набір для Крони.
+      HasInterface=False - ключів interface.* у маніфесті немає. }
+    HasInterface: Boolean;
+    InterfaceEntries: TSystemInterfaceEntries;
+    InterfaceDigest: string;
   end;
 
 { Parse the two-column index.txt published on the bazar-cache branch. }
@@ -65,6 +70,15 @@ function BazarSystemManifestBuild(const CacheIndexText: string;
 function BazarSystemManifestBuildConfig(const CacheIndexText: string;
   const Config: TSystemConfig; Generation, PreviousGeneration: QWord;
   HasPrevious: Boolean; var ManifestText, ErrorText: string): Boolean;
+
+{ Те саме, але з блоком інтерфейсу (ADR 0050, п.4): оголошений набір
+  desktop/app.N/action.N/theme/language їде в покоління. Порожні записи
+  дають маніфест без ключів interface.*. }
+function BazarSystemManifestBuildInterface(const CacheIndexText: string;
+  const Config: TSystemConfig;
+  const InterfaceEntries: TSystemInterfaceEntries;
+  Generation, PreviousGeneration: QWord; HasPrevious: Boolean;
+  var ManifestText, ErrorText: string): Boolean;
 
 { Parse a manifest and require every package ID to be admitted by CacheIndexText.
   Маніфест без ключів config.* лишається допустимим; блок config.N
@@ -397,6 +411,7 @@ function BazarSystemManifestSerialize(const Manifest: TSystemManifest;
 var
   I, J: LongInt;
   ConfigBlock, ConfigDigest, HwBlock, HwDigest: string;
+  InterfaceBlock, InterfaceDigest: string;
 begin
   BazarSystemManifestSerialize := False;
   ManifestText := '';
@@ -506,6 +521,28 @@ begin
     Exit;
   end;
 
+  { Блок інтерфейсу: або є весь із digest, або його немає зовсім. }
+  InterfaceBlock := '';
+  InterfaceDigest := '';
+  if Manifest.HasInterface then
+  begin
+    if not BazarSystemInterfaceBlockBuild(Manifest.InterfaceEntries,
+      InterfaceBlock, ErrorText) then
+      Exit;
+    InterfaceDigest := BazarSystemInterfaceBlockDigest(InterfaceBlock);
+    if Manifest.InterfaceDigest <> InterfaceDigest then
+    begin
+      ErrorText := 'interface-digest не відповідає блоку interface';
+      Exit;
+    end;
+  end
+  else if (Length(Manifest.InterfaceEntries) <> 0) or
+          (Manifest.InterfaceDigest <> '') then
+  begin
+    ErrorText := 'інтерфейс є, але HasInterface=False';
+    Exit;
+  end;
+
   ManifestText := 'manifest=' + ManifestFormatVersion + #10 +
     'source=' + ManifestSource + #10 +
     'generation=' + IntToStr(Int64(Manifest.Generation)) + #10;
@@ -524,6 +561,9 @@ begin
       'config-digest=' + ConfigDigest + #10;
   if Manifest.HasHw then
     ManifestText := ManifestText + HwBlock + 'hw-digest=' + HwDigest + #10;
+  if Manifest.HasInterface then
+    ManifestText := ManifestText + InterfaceBlock +
+      'interface-digest=' + InterfaceDigest + #10;
   BazarSystemManifestSerialize := True;
 end;
 
@@ -559,6 +599,9 @@ begin
   SetLength(Manifest.Hw.Drivers, 0);
   Manifest.Hw.BlockText := '';
   Manifest.Hw.Digest := '';
+  Manifest.HasInterface := False;
+  SetLength(Manifest.InterfaceEntries, 0);
+  Manifest.InterfaceDigest := '';
   BazarSystemManifestBuild := BazarSystemManifestSerialize(Manifest, AllowedIds,
     ManifestText, ErrorText);
 end;
@@ -597,7 +640,69 @@ begin
   SetLength(Manifest.Hw.Drivers, 0);
   Manifest.Hw.BlockText := '';
   Manifest.Hw.Digest := '';
+  Manifest.HasInterface := False;
+  SetLength(Manifest.InterfaceEntries, 0);
+  Manifest.InterfaceDigest := '';
   BazarSystemManifestBuildConfig := BazarSystemManifestSerialize(Manifest,
+    AllowedIds, ManifestText, ErrorText);
+end;
+
+function BazarSystemManifestBuildInterface(const CacheIndexText: string;
+  const Config: TSystemConfig;
+  const InterfaceEntries: TSystemInterfaceEntries;
+  Generation, PreviousGeneration: QWord; HasPrevious: Boolean;
+  var ManifestText, ErrorText: string): Boolean;
+var
+  AllowedIds: TSystemPackageIds;
+  Manifest: TSystemManifest;
+  I: LongInt;
+  Block, Digest: string;
+begin
+  BazarSystemManifestBuildInterface := False;
+  ManifestText := '';
+  ErrorText := '';
+  if not BazarCacheIndexParse(CacheIndexText, AllowedIds, ErrorText) then
+    Exit;
+
+  Manifest.Generation := Generation;
+  Manifest.HasPrevious := HasPrevious;
+  Manifest.PreviousGeneration := PreviousGeneration;
+  SetLength(Manifest.PackageIds, Length(AllowedIds));
+  for I := 0 to Length(AllowedIds) - 1 do
+    Manifest.PackageIds[I] := AllowedIds[I];
+  Manifest.HasConfig := Config.HasConfig;
+  SetLength(Manifest.ConfigEntries, Length(Config.Entries));
+  for I := 0 to Length(Config.Entries) - 1 do
+    Manifest.ConfigEntries[I] := Config.Entries[I];
+  Manifest.ConfigDigest := Config.Digest;
+  Manifest.HasHw := False;
+  Manifest.Hw.CpuLevel := 0;
+  Manifest.Hw.Screen := '';
+  Manifest.Hw.MemoryMib := 0;
+  Manifest.Hw.Board := '';
+  SetLength(Manifest.Hw.Devices, 0);
+  SetLength(Manifest.Hw.Drivers, 0);
+  Manifest.Hw.BlockText := '';
+  Manifest.Hw.Digest := '';
+  if Length(InterfaceEntries) = 0 then
+  begin
+    Manifest.HasInterface := False;
+    SetLength(Manifest.InterfaceEntries, 0);
+    Manifest.InterfaceDigest := '';
+  end
+  else
+  begin
+    if not BazarSystemInterfaceBlockBuild(InterfaceEntries, Block, ErrorText)
+    then
+      Exit;
+    Digest := BazarSystemInterfaceBlockDigest(Block);
+    Manifest.HasInterface := True;
+    SetLength(Manifest.InterfaceEntries, Length(InterfaceEntries));
+    for I := 0 to Length(InterfaceEntries) - 1 do
+      Manifest.InterfaceEntries[I] := InterfaceEntries[I];
+    Manifest.InterfaceDigest := Digest;
+  end;
+  BazarSystemManifestBuildInterface := BazarSystemManifestSerialize(Manifest,
     AllowedIds, ManifestText, ErrorText);
 end;
 
@@ -618,7 +723,24 @@ begin
   IsConfigNumberKey := True;
 end;
 
-{ Ключ маніфесту: малі латинські, цифри, крапка; дефіс лише в config-digest. }
+{ Ключ interface.N: префікс interface. і номер 1..InterfaceMaxEntries*2+3. }
+function IsInterfaceNumberKey(const Key: string): Boolean;
+var
+  Suffix: string;
+  Ordinal: LongInt;
+begin
+  IsInterfaceNumberKey := False;
+  if Copy(Key, 1, 10) <> 'interface.' then
+    Exit;
+  Suffix := Copy(Key, 11, MaxInt);
+  if (Suffix = '') or ((Length(Suffix) > 1) and (Suffix[1] = '0')) then
+    Exit;
+  if not ParseSmallPositive(Suffix, InterfaceMaxEntries * 2 + 3, Ordinal) then
+    Exit;
+  IsInterfaceNumberKey := True;
+end;
+
+{ Ключ маніфесту: малі латинські, цифри, крапка; дефіс лише в digest. }
 function IsManifestKeyValid(const Key: string): Boolean;
 var
   I: LongInt;
@@ -630,7 +752,8 @@ begin
     if not IsManifestKeyChar(Key[I]) and
        not ((Key[I] = '-') and
             ((Key = 'config-digest') or (Key = 'hw-digest') or
-             (Copy(Key, 1, 3) = 'hw.'))) then
+             (Copy(Key, 1, 3) = 'hw.') or
+             (Key = 'interface-digest'))) then
       Exit;
   IsManifestKeyValid := True;
 end;
@@ -660,6 +783,13 @@ var
   HwSeen: TBooleanArray;
   HwDriverSeen: TBooleanArray;
   CpuValue: Byte;
+  InterfaceValues: TManifestStringArray;
+  InterfaceSeen: TBooleanArray;
+  InterfaceCount, InterfaceOrdinal: LongInt;
+  InterfaceCountText, InterfaceDigestText: string;
+  InterfaceBlock, InterfaceDigest: string;
+  InterfaceEntries: TSystemInterfaceEntries;
+  HasInterfaceCount, HasInterfaceDigest: Boolean;
 begin
   BazarSystemManifestParse := False;
   ErrorText := '';
@@ -679,6 +809,9 @@ begin
   SetLength(Manifest.Hw.Drivers, 0);
   Manifest.Hw.BlockText := '';
   Manifest.Hw.Digest := '';
+  Manifest.HasInterface := False;
+  SetLength(Manifest.InterfaceEntries, 0);
+  Manifest.InterfaceDigest := '';
 
   if not BazarCacheIndexParse(CacheIndexText, AllowedIds, ErrorText) then
     Exit;
@@ -711,7 +844,8 @@ begin
     Key := Copy(Line, 1, EqualAt - 1);
     Value := Copy(Line, EqualAt + 1, MaxInt);
     { config.N=ключ=значення має другу '='; решта ключів - ні. }
-    if (Pos('=', Value) > 0) and not IsConfigNumberKey(Key) then
+    if (Pos('=', Value) > 0) and not IsConfigNumberKey(Key) and
+       not IsInterfaceNumberKey(Key) then
     begin
       ErrorText := 'рядок маніфесту має формат ключ=значення';
       Exit;
@@ -721,7 +855,7 @@ begin
       ErrorText := 'маніфест містить недопустимий ключ: ' + Key;
       Exit;
     end;
-    if not IsConfigNumberKey(Key) then
+    if not IsConfigNumberKey(Key) and not IsInterfaceNumberKey(Key) then
       for I := 1 to Length(Value) do
         if not IsManifestValueChar(Value[I]) then
         begin
@@ -737,7 +871,8 @@ begin
     SetLength(Values, Length(Values) + 1);
     Keys[High(Keys)] := Key;
     Values[High(Values)] := Copy(Line, EqualAt + 1, MaxInt);
-    if Length(Keys) > ManifestMaxPackages + ConfigMaxEntries + 7 then
+    if Length(Keys) > ManifestMaxPackages + ConfigMaxEntries +
+       InterfaceMaxEntries * 2 + 12 then
     begin
       ErrorText := 'маніфест містить забагато полів';
       Exit;
@@ -819,9 +954,34 @@ begin
     if (Copy(Keys[I], 1, 3) = 'hw.') or (Keys[I] = 'hw-digest') then
       Inc(HwKeyCount);
   ExpectedKeys := ExpectedKeys + HwKeyCount;
+
+  { Блок інтерфейсу необов'язковий: або обидва ключі, або жодного. }
+  HasInterfaceCount := FindField(Keys, Values, 'interface.count',
+    InterfaceCountText);
+  HasInterfaceDigest := FindField(Keys, Values, 'interface-digest',
+    InterfaceDigestText);
+  if HasInterfaceCount <> HasInterfaceDigest then
+  begin
+    ErrorText := 'маніфест має містити interface.count і interface-digest разом';
+    Exit;
+  end;
+  InterfaceCount := 0;
+  if HasInterfaceCount then
+  begin
+    if not ParseSmallPositive(InterfaceCountText, InterfaceMaxEntries * 2 + 3,
+      InterfaceCount) then
+    begin
+      ErrorText := 'interface.count має бути числом від 1 до ' +
+        IntToStr(InterfaceMaxEntries * 2 + 3);
+      Exit;
+    end;
+    ExpectedKeys := ExpectedKeys + InterfaceCount + 2;
+  end;
   if Length(Keys) <> ExpectedKeys then
   begin
-    if HasConfigCount then
+    if HasInterfaceCount then
+      ErrorText := 'кількість полів package.N, config.N і interface.N не відповідає лічильникам'
+    else if HasConfigCount then
       ErrorText := 'кількість полів package.N і config.N не відповідає лічильникам'
     else
       ErrorText := 'кількість полів package.N не відповідає package.count';
@@ -839,17 +999,49 @@ begin
     ConfigValues[I] := '';
     ConfigSeen[I] := False;
   end;
+  SetLength(InterfaceValues, InterfaceCount + 1);
+  SetLength(InterfaceSeen, InterfaceCount + 1);
+  for I := 0 to InterfaceCount do
+  begin
+    InterfaceValues[I] := '';
+    InterfaceSeen[I] := False;
+  end;
 
   FieldCount := 0;
   ConfigOrdinal := 0;
+  InterfaceOrdinal := 0;
   for I := 0 to Length(Keys) - 1 do
   begin
     if (Keys[I] = 'manifest') or (Keys[I] = 'source') or
        (Keys[I] = 'generation') or (Keys[I] = 'previous') or
        (Keys[I] = 'package.count') or (Keys[I] = 'config.count') or
        (Keys[I] = 'config-digest') or (Keys[I] = 'hw-digest') or
-       (Copy(Keys[I], 1, 3) = 'hw.') then
+       (Copy(Keys[I], 1, 3) = 'hw.') or
+       (Keys[I] = 'interface.count') or
+       (Keys[I] = 'interface-digest') then
       Continue;
+    if Copy(Keys[I], 1, 10) = 'interface.' then
+    begin
+      Suffix := Copy(Keys[I], 11, MaxInt);
+      if (Suffix = '') or
+         ((Length(Suffix) > 1) and (Suffix[1] = '0')) or
+         not ParseSmallPositive(Suffix, InterfaceMaxEntries * 2 + 3,
+           Ordinal) then
+      begin
+        ErrorText := 'недопустимий номер interface.N: ' + Keys[I];
+        Exit;
+      end;
+      if InterfaceSeen[Ordinal] then
+      begin
+        ErrorText := 'маніфест містить повторний номер interface.N: ' +
+          Keys[I];
+        Exit;
+      end;
+      InterfaceSeen[Ordinal] := True;
+      InterfaceValues[Ordinal] := Values[I];
+      Inc(InterfaceOrdinal);
+      Continue;
+    end;
     if Copy(Keys[I], 1, 7) = 'config.' then
     begin
       Suffix := Copy(Keys[I], 8, MaxInt);
@@ -1143,6 +1335,41 @@ begin
     Hw.Digest := HwDigest;
     Manifest.HasHw := True;
     Manifest.Hw := Hw;
+  end;
+
+  { Блок інтерфейсу: канонічний текст, його sha256 і звірка digest. }
+  if HasInterfaceCount then
+  begin
+    if InterfaceOrdinal <> InterfaceCount then
+    begin
+      ErrorText := 'у interface.N є діра або зайвий запис';
+      Exit;
+    end;
+    InterfaceBlock := 'interface.count=' + IntToStr(InterfaceCount) + #10;
+    for I := 1 to InterfaceCount do
+    begin
+      if not InterfaceSeen[I] then
+      begin
+        ErrorText := 'у interface.N пропущено номер ' + IntToStr(I);
+        Exit;
+      end;
+      InterfaceBlock := InterfaceBlock + 'interface.' + IntToStr(I) + '=' +
+        InterfaceValues[I] + #10;
+    end;
+    if not BazarSystemInterfaceBlockParse(InterfaceBlock, InterfaceEntries,
+      ErrorText) then
+      Exit;
+    InterfaceDigest := BazarSystemInterfaceBlockDigest(InterfaceBlock);
+    if InterfaceDigestText <> InterfaceDigest then
+    begin
+      ErrorText := 'interface-digest не відповідає блоку interface';
+      Exit;
+    end;
+    Manifest.HasInterface := True;
+    SetLength(Manifest.InterfaceEntries, Length(InterfaceEntries));
+    for I := 0 to Length(InterfaceEntries) - 1 do
+      Manifest.InterfaceEntries[I] := InterfaceEntries[I];
+    Manifest.InterfaceDigest := InterfaceDigest;
   end;
 
   for I := 0 to PackageCount - 1 do
