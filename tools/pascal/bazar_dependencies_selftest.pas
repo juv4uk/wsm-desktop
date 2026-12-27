@@ -4,7 +4,7 @@
   порожній, завеликий і UTF-8 package.card. Працює лише в тимчасовому каталозі. }
 program bazar_dependencies_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, Classes, bazar_dependencies, vy_card,
@@ -35,23 +35,20 @@ var
   Left: Int64;
   Chunk: LongInt;
 begin
-  Result := False;
+  WriteBytes := False;
   FillChar(Buf, SizeOf(Buf), Ord(Fill));
   F := TFileStream.Create(Path, fmCreate);
-  try
-    Left := N;
-    while Left > 0 do
-    begin
-      Chunk := SizeOf(Buf);
-      if Left < Chunk then
-        Chunk := Left;
-      F.WriteBuffer(Buf[0], Chunk);
-      Dec(Left, Chunk);
-    end;
-    Result := True;
-  finally
-    F.Free;
+  Left := N;
+  while Left > 0 do
+  begin
+    Chunk := SizeOf(Buf);
+    if Left < Chunk then
+      Chunk := Left;
+    F.WriteBuffer(Buf[0], Chunk);
+    Dec(Left, Chunk);
   end;
+  F.Free;
+  WriteBytes := True;
 end;
 
 procedure WriteUtf8PackageCard(const Path: string);
@@ -73,13 +70,10 @@ begin
   for I := 0 to High(CardTitle) do
     Title[I + 1] := AnsiChar(CardTitle[I]);
   F := TFileStream.Create(Path, fmCreate);
-  try
-    F.WriteBuffer(Prefix[1], Length(Prefix));
-    F.WriteBuffer(Title[1], Length(Title));
-    F.WriteBuffer(Suffix[1], Length(Suffix));
-  finally
-    F.Free;
-  end;
+  F.WriteBuffer(Prefix[1], Length(Prefix));
+  F.WriteBuffer(Title[1], Length(Title));
+  F.WriteBuffer(Suffix[1], Length(Suffix));
+  F.Free;
 end;
 
 procedure TestUtf8PackageCard(const Path: string);
@@ -122,9 +116,8 @@ end;
 
 var
   Dir, Missing, Small, Empty, Huge, CardPath: string;
-  Text: string;
+  Text, Err: string;
   R: Boolean;
-  Raised: Boolean;
 begin
   Failures := 0;
 
@@ -155,16 +148,12 @@ begin
   Check(R, 'порожній файл -> True');
   Check(Text = '', 'порожній файл -> порожній текст');
 
-  { 4. Завеликий файл: виняток, а не тихе обрізання. }
+  { 4. Завеликий файл: False і причина, а не тихе обрізання. }
   WriteBytes(Huge, 1024 * 1024 + 1, 'y');
-  Raised := False;
-  try
-    ReadWhole(Huge, Text);
-  except
-    on E: Exception do
-      Raised := True;
-  end;
-  Check(Raised, 'файл понад 1 MiB -> виняток');
+  R := ReadWholeErr(Huge, Text, Err);
+  Check(not R, 'файл понад 1 MiB -> False');
+  Check(Pos('завелика', Err) > 0, 'файл понад 1 MiB -> причина в Err');
+  Check(Text = '', 'файл понад 1 MiB -> порожній текст');
 
   CardPath := Dir + PathDelim + 'package.card';
   TestUtf8PackageCard(CardPath);

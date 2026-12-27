@@ -2,8 +2,6 @@ tools/pascal/bazar.pas
 tools/pascal/bazar_build.pas
 tools/pascal/bazar_cpu_build.pas
 tools/pascal/bazar_cpu_build_selftest.pas
-tools/pascal/bazar_dependencies.pas
-tools/pascal/bazar_dependencies_selftest.pas
 tools/pascal/bazar_manager.pas
 tools/pascal/bazar_nar.pas
 tools/pascal/bazar_nar_selftest.pas
