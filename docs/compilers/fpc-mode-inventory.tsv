@@ -737,7 +737,7 @@ ui/tests/vy_core_selftest.lpr	lpr	program	fpc	ui/tests
 ui/tests/vy_ctrl_selftest.lpr	lpr	program	fpc	ui/tests
 ui/tests/vy_desk_app_selftest.lpr	lpr	program	fpc	ui/tests
 ui/tests/vy_desk_input_selftest.lpr	lpr	program	fpc	ui/tests
-ui/tests/vy_desk_packages_selftest.lpr	lpr	program	objfpc	ui/tests
+ui/tests/vy_desk_packages_selftest.lpr	lpr	program	fpc	ui/tests
 ui/tests/vy_diski_selftest.lpr	lpr	program	fpc	ui/tests
 ui/tests/vy_dock_selftest.lpr	lpr	program	fpc	ui/tests
 ui/tests/vy_drag_selftest.lpr	lpr	program	fpc	ui/tests
