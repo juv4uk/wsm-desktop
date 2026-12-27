@@ -1190,14 +1190,60 @@ begin
   OutIsModifier := (I < L.SourceLength) and (L.Source[I] in [',', ':', ')', ';']);
 end;
 
+const
+  { Маска довжин ключових слів на першу літеру: біт (довжина - 1).
+    KeywordKind кличеться на кожен ідентифікатор (37 023 на прохід
+    kernel/src). Ланцюжок `case First of` -> `case WordLength of` - це два
+    непрямі переходи таблиці, а ідентифікатор, у якого пари (перша літера,
+    довжина) немає серед ключових слів, відсіюється лише після них.
+    Маска перевіряє цю пару одним прямим тестом і повертає tkIdentifier без
+    обох стрибків. Набір пар знято з гілок case нижче: для кожної пари, яку
+    маска пропустила, виконується той самий case, а для решти він і раніше
+    давав tkIdentifier. Довжини поза 1..16 (ключові слова - 2..14) і перша
+    літера поза a..x і раніше не збігалися ні з однією гілкою. }
+  KeywordLengthMask: array['a'..'x'] of Word = (
+    (1 shl 2) or (1 shl 4) or (1 shl 9),
+    (1 shl 3) or (1 shl 4) or (1 shl 6),
+    (1 shl 3) or (1 shl 4) or (1 shl 10),
+    (1 shl 1) or (1 shl 2) or (1 shl 5) or (1 shl 6) or (1 shl 9),
+    (1 shl 2) or (1 shl 3) or (1 shl 5),
+    (1 shl 2) or (1 shl 4) or (1 shl 6) or (1 shl 7),
+    (1 shl 6),
+    (1 shl 5) or (1 shl 6),
+    (1 shl 1) or (1 shl 4) or (1 shl 8) or (1 shl 13),
+    0,
+    0,
+    (1 shl 6) or (1 shl 7),
+    (1 shl 2),
+    (1 shl 2),
+    (1 shl 1) or (1 shl 2) or (1 shl 5) or (1 shl 7),
+    (1 shl 5) or (1 shl 6) or (1 shl 7) or (1 shl 8),
+    (1 shl 4),
+    (1 shl 4) or (1 shl 5),
+    (1 shl 2) or (1 shl 5) or (1 shl 6) or (1 shl 7) or (1 shl 9),
+    (1 shl 1) or (1 shl 2) or (1 shl 3),
+    (1 shl 3) or (1 shl 4) or (1 shl 12),
+    (1 shl 2) or (1 shl 6),
+    (1 shl 3) or (1 shl 4) or (1 shl 9),
+    (1 shl 2)
+  );
+
 function KeywordKind(const L: TLexer; StartAt, WordLength: LongInt): TTokenKind;
 var
   First: Char;
+  Mask: Word;
 begin
   KeywordKind := tkIdentifier;
   First := L.Source[StartAt];
   if (First >= 'A') and (First <= 'Z') then
     First := Chr(Ord(First) + 32);
+  if (First < 'a') or (First > 'x') then
+    Exit;
+  if (WordLength < 1) or (WordLength > 16) then
+    Exit;
+  Mask := KeywordLengthMask[First];
+  if (Mask and (Word(1) shl (WordLength - 1))) = 0 then
+    Exit;
   { Розгалуження за першою літерою: ланцюжок із 80 WordIsAt викликався на
     кожен ідентифікатор цілком, і сама лише відмова за першою літерою
     коштувала близько 210 мкс на файл корпусу. Друге розгалуження - за
