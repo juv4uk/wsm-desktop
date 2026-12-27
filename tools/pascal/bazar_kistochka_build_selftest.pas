@@ -13,14 +13,15 @@ var
   Source: TStringList;
   ExitCode: LongInt;
 
-function IsPeImage(const Path: string): Boolean;
+function IsPe32PlusImage(const Path: string): Boolean;
 var
   F: TFileStream;
   DosMagic: array[0..1] of Char;
   PeMagic: array[0..3] of Char;
   PeOffset: LongWord;
+  Machine, OptionalMagic: Word;
 begin
-  IsPeImage := False;
+  IsPe32PlusImage := False;
   if not FileExists(Path) then
     Exit;
   F := TFileStream.Create(Path, fmOpenRead or fmShareDenyWrite);
@@ -44,9 +45,18 @@ begin
   end;
   F.Position := PeOffset;
   F.ReadBuffer(PeMagic, SizeOf(PeMagic));
+  if (PeMagic[0] <> 'P') or (PeMagic[1] <> 'E') or
+     (PeMagic[2] <> #0) or (PeMagic[3] <> #0) then
+  begin
+    F.Free;
+    Exit;
+  end;
+  F.Position := PeOffset + 4;
+  F.ReadBuffer(Machine, SizeOf(Machine));
+  F.Position := PeOffset + 24;
+  F.ReadBuffer(OptionalMagic, SizeOf(OptionalMagic));
   F.Free;
-  IsPeImage := (PeMagic[0] = 'P') and (PeMagic[1] = 'E') and
-    (PeMagic[2] = #0) and (PeMagic[3] = #0);
+  IsPe32PlusImage := (Machine = $8664) and (OptionalMagic = $020b);
 end;
 
 procedure Check(const Name: string; Condition: Boolean);
@@ -146,8 +156,8 @@ begin
       CompileKistochkaProjectWithDefinesForTarget(CompilerPath,
         SourceDir, 'uefi.pas', OutputDir, 'uefi.efi', '', 'uefi',
         Log, ErrorText));
-    Check('UEFI output містить MZ і PE signatures',
-      IsPeImage(UefiFile));
+    Check('UEFI output — x86-64 PE32+',
+      IsPe32PlusImage(UefiFile));
     DeleteFile(UefiFile);
     DeleteFile(UefiSource);
 
