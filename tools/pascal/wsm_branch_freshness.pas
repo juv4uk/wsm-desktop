@@ -1,10 +1,14 @@
 (* SPDX-License-Identifier: LicenseRef-VOLNOSTI *)
 program wsm_branch_freshness;
 
-{$mode fpc}{$modeswitch result}{$modeswitch exceptions}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   Classes, SysUtils, Process, cwstring;
+
+var
+  { Остання помилка git: у {$mode fpc} немає винятків, тож RunGit пише її сюди. }
+  GitError: string;
 
 function RunGit(const Root: string; const Args: array of string): string;
 var
@@ -13,55 +17,64 @@ var
   Data: RawByteString;
   CommandText: string;
 begin
+  GitError := '';
   P := TProcess.Create(nil);
-    P.Executable := 'git';
-    P.CurrentDirectory := Root;
-    for I := 0 to High(Args) do
-      P.Parameters.Add(Args[I]);
-    P.Options := [poUsePipes, poWaitOnExit, poStderrToOutPut];
-    P.Execute;
-    N := P.Output.NumBytesAvailable;
-    SetLength(Data, N);
-    if N > 0 then
-      P.Output.Read(Data[1], N);
-    if P.ExitStatus <> 0 then
-    begin
-      CommandText := Trim(string(Data));
-      if CommandText = '' then
-        CommandText := 'git exited with status ' + IntToStr(P.ExitStatus);
-      raise Exception.Create(CommandText);
-    end;
-    Result := string(Data);
+  P.Executable := 'git';
+  P.CurrentDirectory := Root;
+  for I := 0 to High(Args) do
+    P.Parameters.Add(Args[I]);
+  P.Options := [poUsePipes, poWaitOnExit, poStderrToOutPut];
+  P.Execute;
+  N := P.Output.NumBytesAvailable;
+  SetLength(Data, N);
+  if N > 0 then
+    P.Output.Read(Data[1], N);
+  if P.ExitStatus <> 0 then
+  begin
+    CommandText := Trim(string(Data));
+    if CommandText = '' then
+      CommandText := 'git exited with status ' + IntToStr(P.ExitStatus);
+    GitError := CommandText;
+  end;
+  RunGit := string(Data);
   P.Free;
 end;
 
 function CommitCount(const Root, Range: string): LongInt;
 var
   Output: string;
+  Count: LongInt;
 begin
+  CommitCount := -1;
   Output := Trim(RunGit(Root, ['rev-list', '--count', Range]));
-  if (Output = '') or (not TryStrToInt(Output, Result)) or (Result < 0) then
-    raise EConvertError.Create('git rev-list returned an invalid commit count: ' + Output);
+  if GitError <> '' then
+    Exit;
+  if (Output = '') or (not TryStrToInt(Output, Count)) or (Count < 0) then
+  begin
+    GitError := 'git rev-list returned an invalid commit count: ' + Output;
+    Exit;
+  end;
+  CommitCount := Count;
 end;
 
 function BehindCount(const Root, Base, Head: string): LongInt;
 begin
-  Result := CommitCount(Root, Head + '..' + Base);
+  BehindCount := CommitCount(Root, Head + '..' + Base);
 end;
 
 function AheadCount(const Root, Base, Head: string): LongInt;
 begin
-  Result := CommitCount(Root, Base + '..' + Head);
+  AheadCount := CommitCount(Root, Base + '..' + Head);
 end;
 
 function Verdict(Behind, Ahead, SoftLimit: LongInt): string;
 begin
   if Behind = 0 then
-    Result := 'up to date with the base branch'
+    Verdict := 'up to date with the base branch'
   else if Behind <= SoftLimit then
-    Result := IntToStr(Behind) + ' commits behind: rebase before marking ready'
+    Verdict := IntToStr(Behind) + ' commits behind: rebase before marking ready'
   else
-    Result := IntToStr(Behind) + ' commits behind: this branch predates ' +
+    Verdict := IntToStr(Behind) + ' commits behind: this branch predates ' +
       IntToStr(Behind) + ' commits of the base and will conflict. Rebase onto the base and re-run the suite before asking for review';
 end;
 
@@ -71,7 +84,7 @@ var
   Output, ErrorOutput: string;
   ExitStatus, RunError: LongInt;
 begin
-  Result := False;
+  HelpInvocationWorks := False;
   P := TProcess.Create(nil);
     P.Executable := ExpandFileName(ParamStr(0));
     P.Parameters.Add(Option);
@@ -79,7 +92,7 @@ begin
       заборонений: дочірній процес може заповнити pipe і чекати читача. }
     P.Options := [poUsePipes];
     RunError := P.RunCommandLoop(Output, ErrorOutput, ExitStatus);
-    Result := (RunError = 0) and (ExitStatus = 0) and
+    HelpInvocationWorks := (RunError = 0) and (ExitStatus = 0) and
       (Pos('Використання', Output) > 0);
   P.Free;
 end;
@@ -134,85 +147,77 @@ function MakeTestRepository: string;
 var
   I: LongInt;
 begin
-  Result := IncludeTrailingPathDelimiter(GetTempDir(False)) +
+  MakeTestRepository := IncludeTrailingPathDelimiter(GetTempDir(False)) +
     'wsm-branch-freshness-' + IntToStr(GetTickCount64) + '-' + IntToStr(Random(1000000));
-  if not ForceDirectories(Result) then
-    raise Exception.Create('cannot create temporary repository');
-  RunGit(Result, ['init', '-q', '-b', 'main']);
-  WriteTextFile(IncludeTrailingPathDelimiter(Result) + 'initial.txt', 'initial' + LineEnding);
-  RunGit(Result, ['add', 'initial.txt']);
-  RunGit(Result, ['-c', 'user.name=WSM Selftest', '-c',
+  if not ForceDirectories(MakeTestRepository) then
+  begin
+    GitError := 'cannot create temporary repository';
+    MakeTestRepository := '';
+    Exit;
+  end;
+  RunGit(MakeTestRepository, ['init', '-q', '-b', 'main']);
+  WriteTextFile(IncludeTrailingPathDelimiter(MakeTestRepository) + 'initial.txt', 'initial' + LineEnding);
+  RunGit(MakeTestRepository, ['add', 'initial.txt']);
+  RunGit(MakeTestRepository, ['-c', 'user.name=WSM Selftest', '-c',
     'user.email=wsm-selftest@example.invalid', 'commit', '-q', '-m', 'initial']);
-  RunGit(Result, ['branch', 'topic']);
+  RunGit(MakeTestRepository, ['branch', 'topic']);
   for I := 1 to 3 do
   begin
-    WriteTextFile(IncludeTrailingPathDelimiter(Result) + 'main-' + IntToStr(I) + '.txt',
+    WriteTextFile(IncludeTrailingPathDelimiter(MakeTestRepository) + 'main-' + IntToStr(I) + '.txt',
       IntToStr(I) + LineEnding);
-    RunGit(Result, ['add', 'main-' + IntToStr(I) + '.txt']);
-    RunGit(Result, ['-c', 'user.name=WSM Selftest', '-c',
+    RunGit(MakeTestRepository, ['add', 'main-' + IntToStr(I) + '.txt']);
+    RunGit(MakeTestRepository, ['-c', 'user.name=WSM Selftest', '-c',
       'user.email=wsm-selftest@example.invalid', 'commit', '-q', '-m', 'main ' + IntToStr(I)]);
   end;
-  RunGit(Result, ['checkout', '-q', 'topic']);
-  WriteTextFile(IncludeTrailingPathDelimiter(Result) + 'topic.txt', 'topic' + LineEnding);
-  RunGit(Result, ['add', 'topic.txt']);
-  RunGit(Result, ['-c', 'user.name=WSM Selftest', '-c',
+  RunGit(MakeTestRepository, ['checkout', '-q', 'topic']);
+  WriteTextFile(IncludeTrailingPathDelimiter(MakeTestRepository) + 'topic.txt', 'topic' + LineEnding);
+  RunGit(MakeTestRepository, ['add', 'topic.txt']);
+  RunGit(MakeTestRepository, ['-c', 'user.name=WSM Selftest', '-c',
     'user.email=wsm-selftest@example.invalid', 'commit', '-q', '-m', 'topic']);
-  RunGit(Result, ['checkout', '-q', 'main']);
+  RunGit(MakeTestRepository, ['checkout', '-q', 'main']);
 end;
 
 function SelfTest: LongInt;
 var
   Root: string;
   Total, Failures: LongInt;
-  Raised: Boolean;
 begin
   Total := 0;
   Failures := 0;
   Randomize;
   WriteLn('WSM branch freshness - FPC self-test');
-  try
-    Check('нульове відставання', Pos('up to date', Verdict(0, 5, 20)) > 0, Total, Failures);
-    Check('відставання в межах порогу',
-      Pos('rebase before', Verdict(5, 1, 20)) > 0, Total, Failures);
-    Check('точно на м''якій межі',
-      Pos('rebase before', Verdict(20, 0, 20)) > 0, Total, Failures);
-    Check('відставання понад поріг',
-      Pos('will conflict', Verdict(21, 0, 20)) > 0, Total, Failures);
-    Check('довідка через --help', HelpInvocationWorks('--help'), Total, Failures);
-    Check('коротка довідка через -h', HelpInvocationWorks('-h'), Total, Failures);
+  Check('нульове відставання', Pos('up to date', Verdict(0, 5, 20)) > 0, Total, Failures);
+  Check('відставання в межах порогу',
+    Pos('rebase before', Verdict(5, 1, 20)) > 0, Total, Failures);
+  Check('точно на м''якій межі',
+    Pos('rebase before', Verdict(20, 0, 20)) > 0, Total, Failures);
+  Check('відставання понад поріг',
+    Pos('will conflict', Verdict(21, 0, 20)) > 0, Total, Failures);
+  Check('довідка через --help', HelpInvocationWorks('--help'), Total, Failures);
+  Check('коротка довідка через -h', HelpInvocationWorks('-h'), Total, Failures);
 
-    Root := MakeTestRepository;
-    try
-      Check('три коміти позаду', BehindCount(Root, 'main', 'topic') = 3, Total, Failures);
-      Check('один коміт попереду', AheadCount(Root, 'main', 'topic') = 1, Total, Failures);
-      Raised := False;
-      try
-        BehindCount(Root, 'no-such-base', 'topic');
-      except
-        on E: Exception do
-          Raised := True;
-      end;
-      Check('відсутня базова гілка відхиляється', Raised, Total, Failures);
-    finally
-      RemoveTree(Root);
-    end;
-  except
-    on E: Exception do
-    begin
-      Inc(Failures);
-      Inc(Total);
-      WriteLn(StdErr, '  FAIL: виняток самотесту: ', E.Message);
-    end;
+  Root := MakeTestRepository;
+  Check('тимчасовий репозиторій створено', Root <> '', Total, Failures);
+  if Root = '' then
+  begin
+    WriteLn(StdErr, 'FAIL: ', Failures, ' з ', Total, ' перевірок');
+    SelfTest := 1;
+    Exit;
   end;
+  Check('три коміти позаду', BehindCount(Root, 'main', 'topic') = 3, Total, Failures);
+  Check('один коміт попереду', AheadCount(Root, 'main', 'topic') = 1, Total, Failures);
+  Check('відсутня базова гілка відхиляється',
+    BehindCount(Root, 'no-such-base', 'topic') < 0, Total, Failures);
+  RemoveTree(Root);
   if Failures = 0 then
   begin
     WriteLn('PASS: ', Total, ' перевірок');
-    Result := 0;
+    SelfTest := 0;
   end
   else
   begin
     WriteLn(StdErr, 'FAIL: ', Failures, ' з ', Total, ' перевірок');
-    Result := 1;
+    SelfTest := 1;
   end;
 end;
 
@@ -293,19 +298,17 @@ begin
     Usage;
     Exit(0);
   end;
-  try
-    Behind := BehindCount(Root, Base, Head);
+  Behind := BehindCount(Root, Base, Head);
+  if GitError = '' then
     Ahead := AheadCount(Root, Base, Head);
-    WriteLn('check-branch-freshness: ', Ahead, ' ahead, ', Behind, ' behind ', Base);
-    WriteLn('check-branch-freshness: ', Verdict(Behind, Ahead, SoftLimit));
-    Result := 0;
-  except
-    on E: Exception do
-    begin
-      WriteLn(StdErr, 'check-branch-freshness: cannot measure drift: ', E.Message);
-      Result := 2;
-    end;
+  if GitError <> '' then
+  begin
+    WriteLn(StdErr, 'check-branch-freshness: cannot measure drift: ', GitError);
+    Exit(2);
   end;
+  WriteLn('check-branch-freshness: ', Ahead, ' ahead, ', Behind, ' behind ', Base);
+  WriteLn('check-branch-freshness: ', Verdict(Behind, Ahead, SoftLimit));
+  Main := 0;
 end;
 
 begin
