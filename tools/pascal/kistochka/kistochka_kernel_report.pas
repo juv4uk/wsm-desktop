@@ -967,7 +967,8 @@ begin
 
   DirectoryIndex := 1;
   Target := ctLinux;
-  if ParamStr(1) = '--uefi' then
+  Directory := ParamStr(1);
+  if Directory = '--uefi' then
   begin
     Target := ctUefi;
     DirectoryIndex := 2;
