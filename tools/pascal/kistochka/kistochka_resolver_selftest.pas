@@ -3,7 +3,7 @@
 
 program kistochka_resolver_selftest;
 
-{$mode fpc}{$H-}{$J-}{$modeswitch result}{$CODEPAGE UTF8}
+{$mode fpc}{$H-}{$J-}{$CODEPAGE UTF8}
 
 uses
   kistochka_ast, kistochka_parser, kistochka_symbols,
@@ -118,7 +118,7 @@ end;
 function FindNameOffset(Name: PChar): LongInt;
 var I,J,L:LongInt; C1,C2:Char; Match:Boolean;
 begin
-  Result:=-1;L:=0;
+  FindNameOffset:=-1;L:=0;
   while Name[L]<>#0 do Inc(L);
   if (L=0) or (L>SourceLength) then Exit;
   for I:=0 to SourceLength-L do begin
@@ -129,7 +129,7 @@ begin
       if (C2>='A') and (C2<='Z') then C2:=Chr(Ord(C2)+32);
       if C1<>C2 then begin Match:=False;Break end;
     end;
-    if Match then Exit(I);
+    if Match then begin FindNameOffset := I; Exit; end;
   end;
 end;
 
@@ -138,40 +138,40 @@ var Offset,L:LongInt;
 begin
   Offset:=FindNameOffset(Name);L:=0;
   while Name[L]<>#0 do Inc(L);
-  if Offset<0 then Exit(KISTOCHKA_NO_SYMBOL);
-  Result:=SymbolsLookup(Table,ScopeId,Offset,L);
+  if Offset<0 then begin LookupName := KISTOCHKA_NO_SYMBOL; Exit; end;
+  LookupName:=SymbolsLookup(Table,ScopeId,Offset,L);
 end;
 
 
 function FindIdentifierNodeAt(Offset: LongInt): TAstNodeId;
 var I:LongInt;
 begin
-  Result:=KISTOCHKA_AST_NO_NODE;
+  FindIdentifierNodeAt:=KISTOCHKA_AST_NO_NODE;
   for I:=0 to Arena.Count-1 do
     if (Arena.Nodes[I].Kind=akIdentifier) and
        (Arena.Nodes[I].StartOffset=Offset) then
-      Exit(I);
+      begin FindIdentifierNodeAt := I; Exit; end;
 end;
 
 function ParseCurrentSource: Boolean;
 begin
-  Result := ParseSourceWithAst(@SourceBuffer[0], SourceLength,
+  ParseCurrentSource := ParseSourceWithAst(@SourceBuffer[0], SourceLength,
     Arena, RootId, ParseError);
 end;
 
 function AllIdentifierBindingsUnresolved: Boolean;
 var I:LongInt;
 begin
-  Result:=True;
+  AllIdentifierBindingsUnresolved:=True;
   for I:=0 to Arena.Count-1 do
     if (Arena.Nodes[I].Kind=akIdentifier) and
        (Arena.Nodes[I].ResolvedSymbolId<>KISTOCHKA_AST_NO_RESOLVED_SYMBOL) then
-      Exit(False);
+      begin AllIdentifierBindingsUnresolved := False; Exit; end;
 end;
 
 function ResolveCurrentSource: Boolean;
 begin
-  Result := BuildSymbolTableFromAst(Arena, @SourceBuffer[0],
+  ResolveCurrentSource := BuildSymbolTableFromAst(Arena, @SourceBuffer[0],
     SourceLength, Table, RootScope, ResolveError);
 end;
 

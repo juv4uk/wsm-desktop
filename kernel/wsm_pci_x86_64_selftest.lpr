@@ -1,6 +1,6 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { x86-64 PCI I/O binding self-test; privileged routines are linked, never called. }
-{$mode fpc}{$modeswitch result}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
 program wsm_pci_x86_64_selftest;
 
 uses wsm_pci_mech1, wsm_pci_x86_64;
@@ -14,11 +14,11 @@ begin
   RightBytes:=@B;
   for I:=0 to SizeOf(TPciMechanism1Context)-1 do
   begin
-    if LeftBytes^<>RightBytes^ then Exit(False);
+    if LeftBytes^<>RightBytes^ then begin SameContext := False; Exit; end;
     Inc(LeftBytes);
     Inc(RightBytes);
   end;
-  Result:=True;
+  SameContext:=True;
 end;
 
 var
