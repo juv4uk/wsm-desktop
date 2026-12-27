@@ -109,7 +109,22 @@ jobs:
         with:
           name: fpc-3.3.1-package
           path: dist
+      - name: Перевірити актуальність зібраного пакета
+        id: freshness
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          main_sha="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq '.object.sha')"
+          if [[ "$GITHUB_SHA" == "$main_sha" ]]; then
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+            echo "PACKAGE-PUBLISH-FRESHNESS-PASS sha=$GITHUB_SHA"
+          else
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Пакет зібраний для застарілого коміту $GITHUB_SHA; main уже на $main_sha. Публікацію пропущено, новий прогін main створить актуальний пакет."
+          fi
       - name: Перевірити вбудований GITHUB_TOKEN для FPC-релізу
+        if: steps.freshness.outputs.publish == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPOSITORY: ${{ github.repository }}
@@ -127,6 +142,7 @@ jobs:
           echo "FPC-PUBLISH-TOKEN-REPOSITORY-PASS repository=$repository_full_name"
 
       - name: Release once per source commit
+        if: steps.freshness.outputs.publish == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

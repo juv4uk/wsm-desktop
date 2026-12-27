@@ -25,7 +25,7 @@ jobs:
     permissions:
       actions: read
       contents: write
-    if: ${{ (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success') }}
+    if: ${{ (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_sha == github.sha) }}
     name: Перевірити точний ISO/QEMU доказ і створити Draft Release
     runs-on: ubuntu-24.04
     timeout-minutes: 12
@@ -110,12 +110,13 @@ jobs:
             exit 1
           }
 
-          # Пізніший push у main не повинен знецінювати доказ для попереднього
-          # коміту, якщо цей коміт досі входить до main.
+          # GITHUB_TOKEN cannot receive Workflows: write. GitHub requires that
+          # permission when a release targets an older commit whose .github/workflows
+          # differs from the current default branch. Publish only the exact main tip.
           compare_json="$(gh api "repos/$GITHUB_REPOSITORY/compare/$source_commit...main")"
           compare_status="$(jq -r '.status // empty' <<< "$compare_json")"
-          [[ "$compare_status" == "ahead" || "$compare_status" == "identical" ]] || {
-            echo "::error::Джерельний коміт більше не є предком поточного main"
+          [[ "$compare_status" == "identical" ]] || {
+            echo "::error::Джерельний коміт не є поточною вершиною main. Старіший коміт із відмінними .github/workflows потребує Workflows: write, якого GITHUB_TOKEN не має. Дочекайся успішної збірки поточного main; новий секрет не потрібен."
             exit 1
           }
 
@@ -441,6 +442,13 @@ jobs:
           TRIAL_ASSET_NAME: ${{ steps.source.outputs.trial_asset_name }}
         run: |
           set -euo pipefail
+          # Re-check immediately before tagging: the build must still be main HEAD.
+          current_main_sha="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq '.object.sha')"
+          [[ "$current_main_sha" == "$SOURCE_COMMIT" ]] || {
+            echo "::error::main просунувся після перевірки. Цей застарілий ISO не тегуємо; дочекайся збірки нової вершини main."
+            exit 1
+          }
+
           # Reuse an existing tag, or create it at the exact verified source commit.
           # Keep the create response: a second read can race with ref visibility.
           if ! tag_json="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$RELEASE_TAG" 2>/dev/null)"; then

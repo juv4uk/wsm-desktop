@@ -122,8 +122,10 @@
 - Початковий workflow до запровадження зовнішнього секрету вже мав `contents: write` і використовував `secrets.WSM_RELEASE_TOKEN || github.token`. Запуск №52099929611 відхилив запис тегу з `GITHUB_TOKEN` з HTTP 403.
 - Після цього коміт `d56b5a9` зробив зовнішній секрет обов'язковим. Наступні запуски №52148645672 та №52148783890 зупинилися ще на перевірці відсутнього `WSM_OWNER_GITHUB_TOKEN`; до операції створення тегу вони не дійшли.
 - Отже, спільний секрет не був наявним механізмом, який можна було просто повторно використати. Посилання на нього в Bazar cache та package-complexity були необов'язковими: ці процеси попереджали й пропускали публікацію за відсутності секрету.
-- **Підтверджено:** workflow у запуску №52099929611 мав `contents: write`, але GitHub відхилив `POST /git/refs` для `GITHUB_TOKEN` з HTTP 403. Це доводить, що ефективних прав токена або дозволу на створення саме цього ref не вистачило. **Не встановлено:** який саме механізм відхилив запит — налаштування Workflow permissions, політика власника/репозиторію, класичний захист тегів або інше обмеження. Самого рядка 403 без відповіді з деталями для цього недостатньо.
-- За документацією GitHub, для `POST /git/refs` достатньо `Contents: write`; `Workflows: write` не є обов'язковою другою вимогою. Див. [Create a reference](https://docs.github.com/en/rest/git/refs#create-a-reference) та [Workflow permissions](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#permissions).
+- **Підтверджено:** запуск №52149851273 використав `GITHUB_TOKEN` з job-level `contents: write`, але `POST /git/refs` знову повернув `Resource not accessible by integration` (HTTP 403). Він намагався поставити тег на source commit `8184bcc`, тоді як `main` уже був далі. GitHub Compare API підтвердив, що між `8184bcc` та поточним `main` змінилися саме `.github/workflows/fpc-draft-release.yml` і `.github/workflows/fpc-package.yml`.
+- **Підтверджена першопричина:** це не відсутній Actions secret і не просто нестача `contents: write`. Для старішого цільового коміту, який додає або змінює файли `.github/workflows/` порівняно з default branch, GitHub вимагає дозвіл змінювати workflows. Документація Create a release прямо вказує, що потрібен Workflows write, а `GITHUB_TOKEN` не може отримати такий дозвіл. Це відповідає фактичному HTTP 403 у запуску №52149851273.
+- Висновок щодо конкретного запуску підтверджений diff між source commit і default branch; загальні правила захищених тегів не були причиною, яку ми встановили.
+- Документація GitHub для [створення релізу](https://docs.github.com/en/rest/releases/releases#create-a-release) прямо каже: коли цільовий коміт додає або змінює `.github/workflows/` відносно default branch, токен повинен мати право змінювати workflows; `GITHUB_TOKEN` не може бути наділений цим правом.
 
 ## 7. Виправлення та запобіжники
 
@@ -136,13 +138,13 @@
 - контрактний тест забороняє повернення таких зовнішніх секретних залежностей;
 - перевірки вихідного SHA, ISO, SHA-256, QEMU та відповідності тегу вихідному коміту збережені.
 
-**Що ще потрібно перевірити:** workflow уже має job-level `Contents: write`, але треба підтвердити фактичний результат запуску з вбудованим `GITHUB_TOKEN`. GitHub API показав активне правило `main-only branch creation` типу `branch`; це не є правилом захисту тегів. Перевірити `Actions → General → Workflow permissions` і всі інші обмеження через доступні GitHub-операції не вдалося. Поки новий запуск не доведе, що тег і чернетку створено, інцидент не можна вважати технічно закритим. Новий PAT чи Actions secret створювати не потрібно.
+**Виправлення без нового секрету:** реліз можна створювати лише для коміту, який на момент запуску є точною вершиною `main`. Для workflow_run автоматичний job запускається лише коли `workflow_run.head_sha == github.sha`; ручний запуск також вимагає `compare status == identical`. Безпосередньо перед створенням тегу `main` перевіряється ще раз. Аналогічний freshness gate додано до FPC package publisher. Застарілий прогін пропускається і чекає на збірку нової вершини `main`. **Ще потрібно:** успішний FPC build для актуального `main` і успішна чернетка з тегом на тому самому SHA. До цього інцидент не закритий.
 
 Запобіжні правила:
 
 1. Не вимагати окремого PAT/Actions secret, коли операція може виконуватися вбудованим `GITHUB_TOKEN`.
 2. Давати write-права лише тому job, який справді створює тег або реліз; іншим job залишати read-only права.
-3. Для створення тегу вимагати `Contents: write`; не вигадувати обов'язкову вимогу `Workflows: write` для операції `POST /git/refs`. Якщо запит дає 403, не називати конкретну політику причиною без її перевірки.
+3. Якщо `GITHUB_TOKEN` використовується без `Workflows: write`, дозволяти реліз лише для поточної вершини default branch; застарілі збірки не повинні ставити теги на коміти з відмінними `.github/workflows/`.
 4. Якщо GitHub повертає 403, вказати точне налаштування прав `GITHUB_TOKEN`, а не просити людину створювати новий секрет.
 5. Не змінювати тег, джерельний коміт або ISO SHA-256 заради обходу проблеми прав.
 6. Після зміни налаштувань вимагати успішний запуск, створену чернетку, точний source commit і контрольні суми.
@@ -154,13 +156,14 @@
 - [Закон України «Про захист персональних даних» №2297-VI](https://zakon.rada.gov.ua/laws/show/2297-17#Text), зокрема стаття 8.
 - [Картка законопроєкту №15379](https://itd.rada.gov.ua/billinfo/Bills/Card/70271) — предмет і поточний стан проходження.
 - [Регламент ЄС 2024/1689 (AI Act), актуальна консолідована редакція](https://eur-lex.europa.eu/legal-content/EN/ALL/?uri=CELEX:32024R1689), зокрема статті 2 та 113.
-- [GitHub REST API: Create a reference](https://docs.github.com/en/rest/git/refs#create-a-reference) — для створення ref достатньо Contents: write.
+- [GitHub REST API: Create a release](https://docs.github.com/en/rest/releases/releases#create-a-release) — Workflows write потрібен, коли target commit змінює `.github/workflows/` порівняно з default branch; `GITHUB_TOKEN` не може його отримати.
 - [GitHub Actions: workflow permissions](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#permissions) — налаштування прав вбудованого GITHUB_TOKEN.
 - [AGENTS.md — три закони та процедура аудиту порушень](../../AGENTS.md).
 - [Ранковий невдалий релізний запуск №52099929611](https://github.com/juv4uk/wsm-desktop/actions/runs/52099929611).
 - [Коміт d56b5a9 — введення обов'язкового WSM_RELEASE_TOKEN](https://github.com/juv4uk/wsm-desktop/commit/d56b5a9570341cebe83f3fa7907ef86afc92a04b).
 - [Коміт 6c73b4d — повернення до спільного WSM_OWNER_GITHUB_TOKEN](https://github.com/juv4uk/wsm-desktop/commit/6c73b4db74a4f38caa3b3e8adcc838eb44b344c2).
-- [FPC build №52147142195 після виправлення](https://github.com/juv4uk/wsm-desktop/actions/runs/52147142195).
+- [Повторний запуск №52149851273: HTTP 403 на старішому коміті з відмінними workflow-файлами](https://github.com/juv4uk/wsm-desktop/actions/runs/52149851273).
+- [GitHub Compare: source 8184bcc проти main 0ddccbf](https://github.com/juv4uk/wsm-desktop/compare/8184bcc5c8f96cdd63fc62300539620224c13e41...0ddccbf89d0ebef24abf0788c44c7b2cdc2ed7f5) — підтверджує зміни в обох релізних workflow.
 - [bazar-cache.yml](../../.github/workflows/bazar-cache.yml) і [package-complexity.yml](../../.github/workflows/package-complexity.yml) — інші місця використання спільного секрету власника.
 - Повідомлення про відсутній `WSM_RELEASE_TOKEN`, надане власником у розмові; його ID запуску не був у фрагменті журналу.
 
