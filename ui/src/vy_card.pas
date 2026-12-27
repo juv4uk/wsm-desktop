@@ -301,19 +301,19 @@ begin
   case Kind of
     1:
       begin
-        if Length(S) <> 6 then Exit;
+        if Length(S) < 6 then Exit;
         MatchKeyText := (S[1] = 'n') and (S[2] = 'e') and (S[3] = 'e') and
           (S[4] = 'd') and (S[5] = 's') and (S[6] = '.');
       end;
     2:
       begin
-        if Length(S) <> 7 then Exit;
+        if Length(S) < 7 then Exit;
         MatchKeyText := (S[1] = 'w') and (S[2] = 'i') and (S[3] = 'n') and
           (S[4] = 'd') and (S[5] = 'o') and (S[6] = 'w') and (S[7] = '.');
       end;
     3:
       begin
-        if Length(S) <> 5 then Exit;
+        if Length(S) < 5 then Exit;
         MatchKeyText := (S[1] = 'm') and (S[2] = 'e') and (S[3] = 'n') and
           (S[4] = 'u') and (S[5] = '.');
       end;
