@@ -143,33 +143,32 @@ begin
   SetLength(O.Sections, N);
   NamesAt := U(O.Data, Table + U(O.Data, $3E, 2) * 64 + 24, 8);
   for I := 0 to N - 1 do
-    with O.Sections[I] do
     begin
       At := Table + QWord(I) * 64;
-      Name := Text(O.Data, NamesAt + U(O.Data, At, 4));
-      Kind := U(O.Data, At + 4, 4);
-      Flags := U(O.Data, At + 8, 8);
-      Offset := U(O.Data, At + 24, 8);
-      Size := U(O.Data, At + 32, 8);
-      Link := U(O.Data, At + 40, 4);
-      Info := U(O.Data, At + 44, 4);
-      Align := U(O.Data, At + 48, 8);
-      Rela := -1;
-      Output := -1;
-      Live := False;
-      if Kind = ShtGroup then
+      O.Sections[I].Name := Text(O.Data, NamesAt + U(O.Data, At, 4));
+      O.Sections[I].Kind := U(O.Data, At + 4, 4);
+      O.Sections[I].Flags := U(O.Data, At + 8, 8);
+      O.Sections[I].Offset := U(O.Data, At + 24, 8);
+      O.Sections[I].Size := U(O.Data, At + 32, 8);
+      O.Sections[I].Link := U(O.Data, At + 40, 4);
+      O.Sections[I].Info := U(O.Data, At + 44, 4);
+      O.Sections[I].Align := U(O.Data, At + 48, 8);
+      O.Sections[I].Rela := -1;
+      O.Sections[I].Output := -1;
+      O.Sections[I].Live := False;
+      if O.Sections[I].Kind = ShtGroup then
         Fail('групи секцій не підтримано: ' + O.Path);
-      if (Flags and ShfAlloc) <> 0 then
+      if (O.Sections[I].Flags and ShfAlloc) <> 0 then
       begin
-        if (Name = '.text') or (Pos('.text.', Name) = 1) then Output := OutText
-        else if (Name = '.rodata') or (Pos('.rodata.', Name) = 1) then Output := OutRodata
-        else if (Name = '.data') or (Pos('.data.', Name) = 1) then Output := OutData
-        else if (Name = '.bss') or (Pos('.bss.', Name) = 1) then Output := OutBss
+        if (O.Sections[I].Name = '.text') or (Pos('.text.', O.Sections[I].Name) = 1) then O.Sections[I].Output := OutText
+        else if (O.Sections[I].Name = '.rodata') or (Pos('.rodata.', O.Sections[I].Name) = 1) then O.Sections[I].Output := OutRodata
+        else if (O.Sections[I].Name = '.data') or (Pos('.data.', O.Sections[I].Name) = 1) then O.Sections[I].Output := OutData
+        else if (O.Sections[I].Name = '.bss') or (Pos('.bss.', O.Sections[I].Name) = 1) then O.Sections[I].Output := OutBss
         { решту виділюваних секцій кладемо за прапорцями }
-        else if (Flags and ShfExec) <> 0 then Output := OutText
-        else if Kind = ShtNobits then Output := OutBss
-        else if (Flags and ShfWrite) <> 0 then Output := OutData
-        else Output := OutRodata;
+        else if (O.Sections[I].Flags and ShfExec) <> 0 then O.Sections[I].Output := OutText
+        else if O.Sections[I].Kind = ShtNobits then O.Sections[I].Output := OutBss
+        else if (O.Sections[I].Flags and ShfWrite) <> 0 then O.Sections[I].Output := OutData
+        else O.Sections[I].Output := OutRodata;
       end;
     end;
   for I := 0 to N - 1 do
@@ -182,18 +181,17 @@ begin
       Count := O.Sections[I].Size div 24;
       SetLength(O.Symbols, Count);
       for At := 0 to Count - 1 do
-        with O.Symbols[At] do
         begin
           Table := O.Sections[I].Offset + At * 24;
-          Name := Text(O.Data, Strings + U(O.Data, Table, 4));
-          Bind := U(O.Data, Table + 4, 1) shr 4;
-          Kind := U(O.Data, Table + 4, 1) and $F;
-          Section := U(O.Data, Table + 6, 2);
-          Value := U(O.Data, Table + 8, 8);
-          if Bind > 1 then
-            Fail('слабкий або особливий символ ' + Name + ': ' + O.Path);
-          if Section = ShnCommon then
-            Fail('COMMON не підтримано: ' + Name);
+          O.Symbols[At].Name := Text(O.Data, Strings + U(O.Data, Table, 4));
+          O.Symbols[At].Bind := U(O.Data, Table + 4, 1) shr 4;
+          O.Symbols[At].Kind := U(O.Data, Table + 4, 1) and $F;
+          O.Symbols[At].Section := U(O.Data, Table + 6, 2);
+          O.Symbols[At].Value := U(O.Data, Table + 8, 8);
+          if O.Symbols[At].Bind > 1 then
+            Fail('слабкий або особливий символ ' + O.Symbols[At].Name + ': ' + O.Path);
+          if O.Symbols[At].Section = ShnCommon then
+            Fail('COMMON не підтримано: ' + O.Symbols[At].Name);
         end;
     end;
 end;
@@ -235,12 +233,11 @@ begin
   Globals.Sorted := True;
   for O := 0 to High(Objects) do
     for S := 1 to High(Objects[O].Symbols) do
-      with Objects[O].Symbols[S] do
-        if (Bind = 1) and (Section <> 0) then
+        if (Objects[O].Symbols[S].Bind = 1) and (Objects[O].Symbols[S].Section <> 0) then
         begin
-          if Globals.Find(Name, At) then
-            Fail('двічі визначено ' + Name);
-          Globals.AddObject(Name, TObject(PtrUInt((QWord(O) shl 32) or QWord(S))));
+          if Globals.Find(Objects[O].Symbols[S].Name, At) then
+            Fail('двічі визначено ' + Objects[O].Symbols[S].Name);
+          Globals.AddObject(Objects[O].Symbols[S].Name, TObject(PtrUInt((QWord(O) shl 32) or QWord(S))));
         end;
 end;
 
@@ -269,11 +266,10 @@ procedure Mark(O, Sec: LongInt);
 begin
   if (Sec <= 0) or (Sec > High(Objects[O].Sections)) then
     Exit;
-  with Objects[O].Sections[Sec] do
   begin
-    if Live or (Output < 0) then
+    if Objects[O].Sections[Sec].Live or (Objects[O].Sections[Sec].Output < 0) then
       Exit;
-    Live := True;
+    Objects[O].Sections[Sec].Live := True;
   end;
   if WorkCount >= Length(WorkObj) then
   begin
@@ -336,12 +332,11 @@ begin
     OutAddr[K] := Here;
     for O := 0 to High(Objects) do
       for S := 0 to High(Objects[O].Sections) do
-        with Objects[O].Sections[S] do
-          if Live and (Output = K) then
+          if Objects[O].Sections[S].Live and (Objects[O].Sections[S].Output = K) then
           begin
-            Here := AlignUp(Here, Align);
-            Address := Here;
-            Inc(Here, Size);
+            Here := AlignUp(Here, Objects[O].Sections[S].Align);
+            Objects[O].Sections[S].Address := Here;
+            Inc(Here, Objects[O].Sections[S].Size);
           end;
     OutSize[K] := Here - OutAddr[K];
   end;
@@ -352,14 +347,13 @@ var
   DefObj, DefSym: LongInt;
 begin
   Resolve(O, S, DefObj, DefSym);
-  with Objects[DefObj].Symbols[DefSym] do
   begin
-    if Section = ShnAbs then
-      Exit(Value);
-    if (Section > High(Objects[DefObj].Sections)) or
-       (not Objects[DefObj].Sections[Section].Live) then
-      Fail('символ у відкинутій секції: ' + Name);
-    SymbolAddress := Objects[DefObj].Sections[Section].Address + Value;
+    if Objects[DefObj].Symbols[DefSym].Section = ShnAbs then
+      Exit(Objects[DefObj].Symbols[DefSym].Value);
+    if (Objects[DefObj].Symbols[DefSym].Section > High(Objects[DefObj].Sections)) or
+       (not Objects[DefObj].Sections[Objects[DefObj].Symbols[DefSym].Section].Live) then
+      Fail('символ у відкинутій секції: ' + Objects[DefObj].Symbols[DefSym].Name);
+    SymbolAddress := Objects[DefObj].Sections[Objects[DefObj].Symbols[DefSym].Section].Address + Objects[DefObj].Symbols[DefSym].Value;
   end;
 end;
 
@@ -530,12 +524,11 @@ begin
     FillChar(Image[FileOff[OutText]], OutSize[OutText], $CC);
   for O := 0 to High(Objects) do
     for S := 0 to High(Objects[O].Sections) do
-      with Objects[O].Sections[S] do
-        if Live and (Output <> OutBss) and (Kind <> ShtNobits) and (Size > 0) then
+        if Objects[O].Sections[S].Live and (Objects[O].Sections[S].Output <> OutBss) and (Objects[O].Sections[S].Kind <> ShtNobits) and (Objects[O].Sections[S].Size > 0) then
         begin
-          if (Offset + Size > QWord(Length(Objects[O].Data))) then
+          if (Objects[O].Sections[S].Offset + Objects[O].Sections[S].Size > QWord(Length(Objects[O].Data))) then
             Fail('секція за межами файла: ' + Objects[O].Path);
-          Move(Objects[O].Data[Offset], Image[FileOff[Output] + (Address - OutAddr[Output])], Size);
+          Move(Objects[O].Data[Objects[O].Sections[S].Offset], Image[FileOff[Objects[O].Sections[S].Output] + (Objects[O].Sections[S].Address - OutAddr[Objects[O].Sections[S].Output])], Objects[O].Sections[S].Size);
         end;
   for O := 0 to High(Objects) do
     for S := 0 to High(Objects[O].Sections) do
@@ -549,17 +542,16 @@ begin
   begin
     O := QWord(PtrUInt(Pointer(Globals.Objects[At]))) shr 32;
     S := QWord(PtrUInt(Pointer(Globals.Objects[At]))) and $FFFFFFFF;
-    with Objects[O].Symbols[S] do
     begin
-      if (Section = ShnAbs) or (Section > High(Objects[O].Sections)) then
+      if (Objects[O].Symbols[S].Section = ShnAbs) or (Objects[O].Symbols[S].Section > High(Objects[O].Sections)) then
         Continue;
-      if not Objects[O].Sections[Section].Live then
+      if not Objects[O].Sections[Objects[O].Symbols[S].Section].Live then
         Continue;
       Entry_ := SymOff + Here * 24;
-      Put(Entry_, AddName(Str, Name), 4);
-      Put(Entry_ + 4, $10 or Kind, 1);
-      Put(Entry_ + 6, 1 + Objects[O].Sections[Section].Output, 2);
-      Put(Entry_ + 8, Objects[O].Sections[Section].Address + Value, 8);
+      Put(Entry_, AddName(Str, Objects[O].Symbols[S].Name), 4);
+      Put(Entry_ + 4, $10 or Objects[O].Symbols[S].Kind, 1);
+      Put(Entry_ + 6, 1 + Objects[O].Sections[Objects[O].Symbols[S].Section].Output, 2);
+      Put(Entry_ + 8, Objects[O].Sections[Objects[O].Symbols[S].Section].Address + Objects[O].Symbols[S].Value, 8);
       Inc(Here);
     end;
   end;
@@ -704,9 +696,8 @@ begin
   FillChar(Image[0], OutSize[OutText], $CC);
   for O := 0 to High(Objects) do
     for S := 0 to High(Objects[O].Sections) do
-      with Objects[O].Sections[S] do
-        if Live and (Output <> OutBss) and (Kind <> ShtNobits) and (Size > 0) then
-          Move(Objects[O].Data[Offset], Image[FileOff[Output] + (Address - OutAddr[Output])], Size);
+        if Objects[O].Sections[S].Live and (Objects[O].Sections[S].Output <> OutBss) and (Objects[O].Sections[S].Kind <> ShtNobits) and (Objects[O].Sections[S].Size > 0) then
+          Move(Objects[O].Data[Objects[O].Sections[S].Offset], Image[FileOff[Objects[O].Sections[S].Output] + (Objects[O].Sections[S].Address - OutAddr[Objects[O].Sections[S].Output])], Objects[O].Sections[S].Size);
   for O := 0 to High(Objects) do
     for S := 0 to High(Objects[O].Sections) do
       if Objects[O].Sections[S].Live then
