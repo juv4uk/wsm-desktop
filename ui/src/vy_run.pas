@@ -25,7 +25,7 @@ implementation
 uses
   vy_wm_about, vy_wm_types,
   SysUtils, vy_region, vy_frame, vy_fb, vy_input, vy_wm, vy_wm_settings, vy_idle, vy_scene, vy_events, vy_cmd, vy_core, vy_app, vy_editor, vy_packages, vy_fm,
-  vy_cells, vy_proto, vy_proc, vy_screen, vy_settings, vy_clock, vy_galaxy, vy_seed, vy_icons, vy_frametime, vy_install_app, vy_easter, vy_theme, vy_realfs, vy_x11, vy_agent_host;
+  vy_cells, vy_proto, vy_proc, vy_screen, vy_settings, vy_clock, vy_galaxy, vy_seed, vy_icons, vy_frametime, vy_install_app, vy_easter, vy_theme, vy_realfs, vy_x11, vy_agent_host, vy_wm_menu;
 
 const
   AppFp = 4;           { номер програми в TWm.Apps }
@@ -82,7 +82,7 @@ var
   AppOn, AppBtn: Boolean;
   LastCol, LastRow, LastBtn: LongInt;
   AppErr: string;
-  EditorFm: TCommander;
+  EditorFm: PCommander;
   EditorFmTitle: string;
 
   { Вікно програми зараз зверху й жодне меню не відкрите: клавіші й мишка йдуть їй. }
@@ -320,9 +320,8 @@ begin
   Wm.IconsShown := True;
   SetLength(Damage, 0);
   WmDockApply(Wm, Damage);
-  PackageFs := TRealFs.Create('');
-  WmDeskPackagesLoad(Wm, PackageFs, '/bazar');
-  PackageFs.Free;
+  RealFsInit(PackageFs, '');
+  WmDeskPackagesLoad(Wm, RealFsAsFs(PackageFs), '/bazar');
   if Wm.DeskPackages.Rejected > 0 then
     WriteLn('пакетів із хибними картками або значками пропущено: ',
       Wm.DeskPackages.Rejected);

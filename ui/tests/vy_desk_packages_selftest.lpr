@@ -18,23 +18,13 @@ type
     Data: RawByteString;
   end;
 
-  TTestFs = class(TFs)
-  private
+  { Підставна файлова система для перевірок: запис-стан і таблиця процедур.
+    Колишній підклас TTestFs тепер запис, а кожна операція - явна процедура. }
+  TTestFs = record
     Nodes: array of TTestNode;
-    function Find(const P: string): LongInt;
-  public
-    constructor Create;
-    procedure AddDir(const P: string);
-    procedure AddFile(const P: string; const Data: RawByteString);
-    function ReadHead(const P: string; Max: LongInt; out Text: string): string; override;
-    function List(const Dir: string; out E: TEntryArray): Boolean; override;
-    function Exists(const P: string): Boolean; override;
-    function IsDir(const P: string): Boolean; override;
-    function MakeDir(const P: string): Boolean; override;
-    function Copy(const Src, Dst: string): Boolean; override;
-    function Move(const Src, Dst: string): Boolean; override;
-    function Remove(const P: string): Boolean; override;
+    Fs: TFs;                   { таблиця процедур: Ctx вказує на цей запис }
   end;
+  PTestFs = ^TTestFs;
 
 var
   Checks, Failures: LongInt;
@@ -76,62 +66,57 @@ begin
       Exit(False);
 end;
 
-constructor TTestFs.Create;
-begin
-  inherited Create;
-  SetLength(Nodes, 0);
-  AddDir('/');
-end;
-
-function TTestFs.Find(const P: string): LongInt;
+function TestFsFind(const T: TTestFs; const P: string): LongInt;
 var
   I: LongInt;
 begin
-  for I := 0 to High(Nodes) do
-    if Nodes[I].Path = P then
+  for I := 0 to High(T.Nodes) do
+    if T.Nodes[I].Path = P then
       Exit(I);
   Result := -1;
 end;
 
-procedure TTestFs.AddDir(const P: string);
+procedure TestFsAddDir(var T: TTestFs; const P: string);
 var
   N: LongInt;
 begin
-  if Find(P) >= 0 then
+  if TestFsFind(T, P) >= 0 then
     Exit;
-  N := Length(Nodes);
-  SetLength(Nodes, N + 1);
-  Nodes[N].Path := P;
-  Nodes[N].Directory := True;
-  Nodes[N].Data := '';
+  N := Length(T.Nodes);
+  SetLength(T.Nodes, N + 1);
+  T.Nodes[N].Path := P;
+  T.Nodes[N].Directory := True;
+  T.Nodes[N].Data := '';
 end;
 
-procedure TTestFs.AddFile(const P: string; const Data: RawByteString);
+procedure TestFsAddFile(var T: TTestFs; const P: string;
+  const Data: RawByteString);
 var
   N: LongInt;
 begin
-  N := Find(P);
+  N := TestFsFind(T, P);
   if N < 0 then
   begin
-    N := Length(Nodes);
-    SetLength(Nodes, N + 1);
+    N := Length(T.Nodes);
+    SetLength(T.Nodes, N + 1);
   end;
-  Nodes[N].Path := P;
-  Nodes[N].Directory := False;
-  Nodes[N].Data := Data;
+  T.Nodes[N].Path := P;
+  T.Nodes[N].Directory := False;
+  T.Nodes[N].Data := Data;
 end;
 
-function TTestFs.ReadHead(const P: string; Max: LongInt; out Text: string): string;
+function TestFsReadHead(const T: TTestFs; const P: string; Max: LongInt;
+  out Text: string): string;
 var
   N: LongInt;
 begin
   Text := '';
-  N := Find(P);
+  N := TestFsFind(T, P);
   if N < 0 then
     Exit('немає такого файла');
-  if Nodes[N].Directory then
+  if T.Nodes[N].Directory then
     Exit('це каталог');
-  Text := string(Nodes[N].Data);
+  Text := string(T.Nodes[N].Data);
   if (Max < 0) then
     Exit('неправильний розмір');
   if Length(Text) > Max then
@@ -139,59 +124,99 @@ begin
   Result := '';
 end;
 
-function TTestFs.List(const Dir: string; out E: TEntryArray): Boolean;
+function TestFsIsDir(const T: TTestFs; const P: string): Boolean;
+var
+  N: LongInt;
+begin
+  N := TestFsFind(T, P);
+  Result := (N >= 0) and T.Nodes[N].Directory;
+end;
+
+function TestFsList(const T: TTestFs; const Dir: string;
+  out E: TEntryArray): Boolean;
 var
   I, N: LongInt;
 begin
   SetLength(E, 0);
-  Result := (Find(Dir) >= 0) and IsDir(Dir);
+  Result := (TestFsFind(T, Dir) >= 0) and TestFsIsDir(T, Dir);
   if not Result then
     Exit;
-  for I := 0 to High(Nodes) do
-    if (Nodes[I].Path <> Dir) and (ParentPath(Nodes[I].Path) = Dir) then
+  for I := 0 to High(T.Nodes) do
+    if (T.Nodes[I].Path <> Dir) and (ParentPath(T.Nodes[I].Path) = Dir) then
     begin
       N := Length(E);
       SetLength(E, N + 1);
-      E[N].Name := BaseName(Nodes[I].Path);
-      E[N].IsDir := Nodes[I].Directory;
-      if Nodes[I].Directory then
+      E[N].Name := BaseName(T.Nodes[I].Path);
+      E[N].IsDir := T.Nodes[I].Directory;
+      if T.Nodes[I].Directory then
         E[N].Size := 0
       else
-        E[N].Size := Length(Nodes[I].Data);
+        E[N].Size := Length(T.Nodes[I].Data);
     end;
 end;
 
-function TTestFs.Exists(const P: string): Boolean;
+function TestFsExists(const T: TTestFs; const P: string): Boolean;
 begin
-  Result := Find(P) >= 0;
+  Result := TestFsFind(T, P) >= 0;
 end;
 
-function TTestFs.IsDir(const P: string): Boolean;
-var
-  N: LongInt;
-begin
-  N := Find(P);
-  Result := (N >= 0) and Nodes[N].Directory;
-end;
-
-function TTestFs.MakeDir(const P: string): Boolean;
+function TestFsMakeDir(Ctx: TFsContext; const P: string): Boolean;
 begin
   Result := False;
 end;
 
-function TTestFs.Copy(const Src, Dst: string): Boolean;
+function TestFsCopy(Ctx: TFsContext; const Src, Dst: string): Boolean;
 begin
   Result := False;
 end;
 
-function TTestFs.Move(const Src, Dst: string): Boolean;
+function TestFsMove(Ctx: TFsContext; const Src, Dst: string): Boolean;
 begin
   Result := False;
 end;
 
-function TTestFs.Remove(const P: string): Boolean;
+function TestFsRemove(Ctx: TFsContext; const P: string): Boolean;
 begin
   Result := False;
+end;
+
+{ Поля таблиці TFs: лише передають контекст далі. }
+function TestFsReadHeadProc(Ctx: TFsContext; const P: string; Max: LongInt;
+  out Text: string): string;
+begin
+  Result := TestFsReadHead(PTestFs(Ctx)^, P, Max, Text);
+end;
+
+function TestFsListProc(Ctx: TFsContext; const Dir: string;
+  out E: TEntryArray): Boolean;
+begin
+  Result := TestFsList(PTestFs(Ctx)^, Dir, E);
+end;
+
+function TestFsExistsProc(Ctx: TFsContext; const P: string): Boolean;
+begin
+  Result := TestFsExists(PTestFs(Ctx)^, P);
+end;
+
+function TestFsIsDirProc(Ctx: TFsContext; const P: string): Boolean;
+begin
+  Result := TestFsIsDir(PTestFs(Ctx)^, P);
+end;
+
+procedure TestFsInit(out T: TTestFs);
+begin
+  FillChar(T, SizeOf(T), 0);
+  SetLength(T.Nodes, 0);
+  T.Fs.Ctx := @T;
+  T.Fs.ReadHead := @TestFsReadHeadProc;
+  T.Fs.List := @TestFsListProc;
+  T.Fs.Exists := @TestFsExistsProc;
+  T.Fs.IsDir := @TestFsIsDirProc;
+  T.Fs.MakeDir := @TestFsMakeDir;
+  T.Fs.Copy := @TestFsCopy;
+  T.Fs.Move := @TestFsMove;
+  T.Fs.Remove := @TestFsRemove;
+  TestFsAddDir(T, '/');
 end;
 
 function MakeIcon: string;
@@ -232,7 +257,7 @@ begin
     UTF8String('menu.1.item.3=Закрити|Ctrl+W|window.close' + #10));
 end;
 
-procedure Populate(Fs: TTestFs);
+procedure Populate(var Fs: TTestFs);
 var
   Card, Duplicate, Broken, BrokenRun: string;
 begin
@@ -241,19 +266,19 @@ begin
   Broken := StringReplace(MakeCard('broken-app'), 'icon=icon.txt', 'icon=missing.txt', []);
   BrokenRun := StringReplace(MakeCard('broken-run'), 'system=0.1',
     'system=0.1' + #10 + 'run=missing.wasm', []);
-  Fs.AddDir('/bazar');
-  Fs.AddDir('/bazar/0-valid');
-  Fs.AddFile('/bazar/0-valid/package.card', Card);
-  Fs.AddFile('/bazar/0-valid/icon.txt', MakeIcon);
-  Fs.AddDir('/bazar/1-duplicate');
-  Fs.AddFile('/bazar/1-duplicate/package.card', Duplicate);
-  Fs.AddFile('/bazar/1-duplicate/icon.txt', MakeIcon);
-  Fs.AddDir('/bazar/2-broken-run');
-  Fs.AddFile('/bazar/2-broken-run/package.card', BrokenRun);
-  Fs.AddFile('/bazar/2-broken-run/icon.txt', MakeIcon);
-  Fs.AddDir('/bazar/3-broken-icon');
-  Fs.AddFile('/bazar/3-broken-icon/package.card', Broken);
-  Fs.AddDir('/bazar/4-not-a-package');
+  TestFsAddDir(Fs, '/bazar');
+  TestFsAddDir(Fs, '/bazar/0-valid');
+  TestFsAddFile(Fs, '/bazar/0-valid/package.card', Card);
+  TestFsAddFile(Fs, '/bazar/0-valid/icon.txt', MakeIcon);
+  TestFsAddDir(Fs, '/bazar/1-duplicate');
+  TestFsAddFile(Fs, '/bazar/1-duplicate/package.card', Duplicate);
+  TestFsAddFile(Fs, '/bazar/1-duplicate/icon.txt', MakeIcon);
+  TestFsAddDir(Fs, '/bazar/2-broken-run');
+  TestFsAddFile(Fs, '/bazar/2-broken-run/package.card', BrokenRun);
+  TestFsAddFile(Fs, '/bazar/2-broken-run/icon.txt', MakeIcon);
+  TestFsAddDir(Fs, '/bazar/3-broken-icon');
+  TestFsAddFile(Fs, '/bazar/3-broken-icon/package.card', Broken);
+  TestFsAddDir(Fs, '/bazar/4-not-a-package');
 end;
 
 function ReadSourceText(const Path: string; MaxBytes: LongInt;
@@ -514,99 +539,94 @@ begin
   Checks := 0;
   Failures := 0;
   CheckRepositoryPackageCards;
-  Fs := TTestFs.Create;
-  try
-    Populate(Fs);
-    WriteLn('== Читання карток ==');
-    DeskPackagesLoad(Fs, '/bazar', Packages);
-    Check('одна коректна картка завантажена', Packages.Count = 1);
-    Check('дублікат ID, відсутній виконуваний файл і значок відхилені', Packages.Rejected = 3);
-    Check('підкаталог без картки не вважається пакетом', Packages.Count = 1);
-    Check('картка позначає значок на столі', DeskPackageHasDeskIcon(Packages.Items[0]));
-    Check('картка має опис меню', (Packages.Items[0].Card.MenuCount = 1) and
-      (Packages.Items[0].Card.Menu[0].Count = 3));
-    Check('параметр resize=yes зберігається парсером',
-      CardParse(MakeCard('resize-test', 'yes'), ParsedCard, Err) and
-      ParsedCard.Win[0].Resize);
-    DeskPackagesLoad(Fs, '../bazar', Packages);
-    Check('відносний корінь не читається', Packages.Count = 0);
+  TestFsInit(Fs);
+  Populate(Fs);
+  WriteLn('== Читання карток ==');
+  DeskPackagesLoad(Fs.Fs, '/bazar', Packages);
+  Check('одна коректна картка завантажена', Packages.Count = 1);
+  Check('дублікат ID, відсутній виконуваний файл і значок відхилені', Packages.Rejected = 3);
+  Check('підкаталог без картки не вважається пакетом', Packages.Count = 1);
+  Check('картка позначає значок на столі', DeskPackageHasDeskIcon(Packages.Items[0]));
+  Check('картка має опис меню', (Packages.Items[0].Card.MenuCount = 1) and
+    (Packages.Items[0].Card.Menu[0].Count = 3));
+  Check('параметр resize=yes зберігається парсером',
+    CardParse(MakeCard('resize-test', 'yes'), ParsedCard, Err) and
+    ParsedCard.Win[0].Resize);
+  DeskPackagesLoad(Fs.Fs, '../bazar', Packages);
+  Check('відносний корінь не читається', Packages.Count = 0);
 
-    WriteLn('== Формат значка ==');
-    Check('32x32 значок проходить перевірку',
-      CardIconParse(MakeIcon, Icon, Err));
-    Check('пошкоджений значок відхиляється',
-      not CardIconParse('#' + #10, Icon, Err));
-    DeskPackagesLoad(Fs, '/bazar', Packages);
-    FrameInit(F, 40, 40);
-    DeskPackageDrawIcon(F, Packages.Items[0], 2, 3, False);
-    Check('перший піксель значка чорний', FrameGet(F, 2, 3));
-    Check('порожній піксель значка білий', not FrameGet(F, 3, 3));
-    DeskPackageDrawIcon(F, Packages.Items[0], 2, 3, True);
-    Check('інверсія виділеного значка', not FrameGet(F, 2, 3));
+  WriteLn('== Формат значка ==');
+  Check('32x32 значок проходить перевірку',
+    CardIconParse(MakeIcon, Icon, Err));
+  Check('пошкоджений значок відхиляється',
+    not CardIconParse('#' + #10, Icon, Err));
+  DeskPackagesLoad(Fs.Fs, '/bazar', Packages);
+  FrameInit(F, 40, 40);
+  DeskPackageDrawIcon(F, Packages.Items[0], 2, 3, False);
+  Check('перший піксель значка чорний', FrameGet(F, 2, 3));
+  Check('порожній піксель значка білий', not FrameGet(F, 3, 3));
+  DeskPackageDrawIcon(F, Packages.Items[0], 2, 3, True);
+  Check('інверсія виділеного значка', not FrameGet(F, 2, 3));
 
-    WriteLn('== Стіл і вікно пакета ==');
-    WmInit(Wm, 480, 270);
-    Wm.IconsShown := True;
-    WmDeskPackagesLoad(Wm, Fs, '/bazar');
-    Check('менеджер столу отримав пакет', Wm.DeskPackages.Count = 1);
-    Pkg := WmDeskPackageAt(Wm, 5, 20);
-    Check('пакет має клітинку на столі', Pkg = 0);
-    SetLength(Damage, 0);
-    WmDeskPackageSelect(Wm, 0, Damage);
-    Check('клік виділяє пакет', Wm.DeskPackageSel = 0);
+  WriteLn('== Стіл і вікно пакета ==');
+  WmInit(Wm, 480, 270);
+  Wm.IconsShown := True;
+  WmDeskPackagesLoad(Wm, Fs.Fs, '/bazar');
+  Check('менеджер столу отримав пакет', Wm.DeskPackages.Count = 1);
+  Pkg := WmDeskPackageAt(Wm, 5, 20);
+  Check('пакет має клітинку на столі', Pkg = 0);
+  SetLength(Damage, 0);
+  WmDeskPackageSelect(Wm, 0, Damage);
+  Check('клік виділяє пакет', Wm.DeskPackageSel = 0);
 
-    FrameInit(F, 480, 270);
-    WmPaintAll(Wm, F);
-    Check('виділений значок інвертує перший піксель',
-      not FrameGet(F, WmDeskPackageRect(Wm, 0).L + 26, WmDeskPackageRect(Wm, 0).T));
+  FrameInit(F, 480, 270);
+  WmPaintAll(Wm, F);
+  Check('виділений значок інвертує перший піксель',
+    not FrameGet(F, WmDeskPackageRect(Wm, 0).L + 26, WmDeskPackageRect(Wm, 0).T));
 
-    RegInit(Reg);
-    RegisterStandard(Reg);
-    Ev := MakeMouse(evMouseMove, 400, 200);
-    CoreHandle(Wm, Reg, Ev, Damage);
-    Check('звичайна подія не відкриває неініціалізований діалог',
-      WmFindApp(Wm, AppDeskPackage) < 0);
-    Ev := MakeMouse(evMouseDouble, 5, 20);
-    CoreHandle(Wm, Reg, Ev, Damage);
-    Check('подвійний клік відкриває вікно пакета',
-      WmFindApp(Wm, AppDeskPackage) >= 0);
-    Check('вікно взяло заголовок із картки',
-      (Wm.Count > 0) and
-      ShortUtf8Equals(Wm.Win[Wm.Count - 1].Title, 'Вікно Годинника'));
-    Check('розмір вікна взято з картки',
-      (Wm.Count > 0) and (Wm.Win[Wm.Count - 1].W = 122) and
-      (Wm.Win[Wm.Count - 1].H = 131));
-    Check('пункти меню взято з картки',
-      ShortUtf8Equals(Wm.Apps[AppDeskPackage].MenuName[0], 'Годинник') and
-      (Wm.Apps[AppDeskPackage].MenuCount[0] = 3));
-    Check('команда не запускається без WASM-виконавця',
-      Wm.Apps[AppDeskPackage].MenuItems[0, 0].Cmd = MiDisabled);
-    Check('розділювач меню збережено',
-      Wm.Apps[AppDeskPackage].MenuItems[0, 1].Cmd = MiSeparator);
-    Check('системна команда window.close працює без WASM',
-      Wm.Apps[AppDeskPackage].MenuItems[0, 2].Cmd = cmClose);
+  RegInit(Reg);
+  RegisterStandard(Reg);
+  Ev := MakeMouse(evMouseMove, 400, 200);
+  CoreHandle(Wm, Reg, Ev, Damage);
+  Check('звичайна подія не відкриває неініціалізований діалог',
+    WmFindApp(Wm, AppDeskPackage) < 0);
+  Ev := MakeMouse(evMouseDouble, 5, 20);
+  CoreHandle(Wm, Reg, Ev, Damage);
+  Check('подвійний клік відкриває вікно пакета',
+    WmFindApp(Wm, AppDeskPackage) >= 0);
+  Check('вікно взяло заголовок із картки',
+    (Wm.Count > 0) and
+    ShortUtf8Equals(Wm.Win[Wm.Count - 1].Title, 'Вікно Годинника'));
+  Check('розмір вікна взято з картки',
+    (Wm.Count > 0) and (Wm.Win[Wm.Count - 1].W = 122) and
+    (Wm.Win[Wm.Count - 1].H = 131));
+  Check('пункти меню взято з картки',
+    ShortUtf8Equals(Wm.Apps[AppDeskPackage].MenuName[0], 'Годинник') and
+    (Wm.Apps[AppDeskPackage].MenuCount[0] = 3));
+  Check('команда не запускається без WASM-виконавця',
+    Wm.Apps[AppDeskPackage].MenuItems[0, 0].Cmd = MiDisabled);
+  Check('розділювач меню збережено',
+    Wm.Apps[AppDeskPackage].MenuItems[0, 1].Cmd = MiSeparator);
+  Check('системна команда window.close працює без WASM',
+    Wm.Apps[AppDeskPackage].MenuItems[0, 2].Cmd = cmClose);
 
-    if (Wm.Count > 0) and (Wm.Win[Wm.Count - 1].Dlg <> nil) then
-    begin
-      DlgClick(Wm.DeskPackageDlg, 12, 101);
-      WmDeskPackageTake(Wm, Damage);
-    end;
-    Check('кнопка "Закрити" прибирає картку',
-      WmFindApp(Wm, AppDeskPackage) < 0);
-
-    Wm.DeskPackages.Items[0].Card.Win[0].Resize := True;
-    WmDeskPackageOpen(Wm, 0, Damage);
-    Check('resize=yes створює вікно з можливістю зміни розміру',
-      (Wm.Count > 0) and (Wm.Win[Wm.Count - 1].Kind = 10));
-    Check('розширюване вікно зберігає діалогові елементи',
-      (Wm.Count > 0) and (Wm.Win[Wm.Count - 1].Dlg <> nil));
+  if (Wm.Count > 0) and (Wm.Win[Wm.Count - 1].Dlg <> nil) then
+  begin
     DlgClick(Wm.DeskPackageDlg, 12, 101);
     WmDeskPackageTake(Wm, Damage);
-    Check('розширюване вікно теж закривається', WmFindApp(Wm, AppDeskPackage) < 0);
-
-  finally
-    Fs.Free;
   end;
+  Check('кнопка "Закрити" прибирає картку',
+    WmFindApp(Wm, AppDeskPackage) < 0);
+
+  Wm.DeskPackages.Items[0].Card.Win[0].Resize := True;
+  WmDeskPackageOpen(Wm, 0, Damage);
+  Check('resize=yes створює вікно з можливістю зміни розміру',
+    (Wm.Count > 0) and (Wm.Win[Wm.Count - 1].Kind = 10));
+  Check('розширюване вікно зберігає діалогові елементи',
+    (Wm.Count > 0) and (Wm.Win[Wm.Count - 1].Dlg <> nil));
+  DlgClick(Wm.DeskPackageDlg, 12, 101);
+  WmDeskPackageTake(Wm, Damage);
+  Check('розширюване вікно теж закривається', WmFindApp(Wm, AppDeskPackage) < 0);
 
   WriteLn;
   WriteLn(Format('Перевірок: %d, провалів: %d', [Checks, Failures]));
