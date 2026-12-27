@@ -14,7 +14,7 @@ program vy_wm_selftest;
 uses
   vy_wm_types,
   {$IFDEF UNIX}cwstring,{$ENDIF}
-  SysUtils, vy_region, vy_os, vy_wm, vy_wm_pages, vy_wm_settings, vy_fm;
+  SysUtils, vy_region, vy_os, vy_wm, vy_wm_pages, vy_wm_settings, vy_fm, vy_wm_commander;
 
 var
   DragFs: TMemFs;

@@ -4,7 +4,7 @@
   хуки, а не справжні диски. }
 program vy_diski_selftest;
 
-{$mode fpc}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 
 uses
@@ -43,8 +43,8 @@ function Info(Index: LongInt; var Name: string; var Sectors: QWord): Boolean;
 begin
   Name := '';
   Sectors := 0;
-  Result := (Index >= 0) and (Index < HookCount);
-  if not Result then
+  Info := (Index >= 0) and (Index < HookCount);
+  if not Info then
     Exit;
   if Index = 0 then
   begin
@@ -66,7 +66,10 @@ begin
   LastIndex := Index;
   LastLba := Lba;
   if (Index = 1) and (Lba = FailLba) then
-    Exit(OsDiskFail);
+    begin
+      ReadHook := OsDiskFail;
+      Exit;
+    end;
   for I := 0 to 511 do
     Data[I] := Byte((Lba * 7 + QWord(I) + QWord(Index) * 100) and $FF);
   { Підпис, щоб було що читати: ASCII у перших байтах. }
@@ -74,7 +77,7 @@ begin
   begin
     Data[0] := Ord('W'); Data[1] := Ord('S'); Data[2] := Ord('M'); Data[3] := Ord('B');
   end;
-  Result := OsDiskOk;
+  ReadHook := OsDiskOk;
 end;
 
 procedure Send(const E: TEvent);
@@ -86,12 +89,15 @@ function MenuCmd(const Text: string): LongInt;
 var
   M, I, A: LongInt;
 begin
-  Result := -100;
+  MenuCmd := -100;
   A := ActiveApp(Wm);
   for M := 0 to 9 do
     for I := 0 to Wm.Apps[A].MenuCount[M] - 1 do
       if Wm.Apps[A].MenuItems[M, I].Text = Text then
-        Exit(Wm.Apps[A].MenuItems[M, I].Cmd);
+        begin
+          MenuCmd := Wm.Apps[A].MenuItems[M, I].Cmd;
+          Exit;
+        end;
 end;
 
 { Чи збігаються два файли побайтово. }
@@ -102,7 +108,7 @@ var
   NA, NB: LongInt;
   Same: Boolean;
 begin
-  Result := False;
+  SameFile := False;
   if (not FileExists(A)) or (not FileExists(B)) then
     Exit;
   FA := TFileStream.Create(A, fmOpenRead or fmShareDenyNone);
@@ -117,7 +123,7 @@ begin
     else if NA = 0 then
       Break;
   end;
-  Result := Same;
+  SameFile := Same;
   FA.Free;
   FB.Free;
 end;
