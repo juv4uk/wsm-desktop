@@ -34,7 +34,7 @@ procedure InstallerAppEvidenceFromPackages(Source: TPkgSource; var Ev: TInstalle
 procedure InstallerAppEvidenceCurrent(const Hw: THwSnapshot; var Ev: TInstallerEvidence);
 
 { Host володіє provider-ом і має тримати його живим; nil означає, що інвентаризації немає. }
-procedure InstallerAppSetHardwareProvider(Provider: THwProvider);
+procedure InstallerAppSetHardwareProvider(const Provider: THwProvider);
 
 type
   { Те саме без об'єкта (для ядра): знімок питають у мить відкриття. }
@@ -64,7 +64,7 @@ var
   Sess: TInstallerShellSession;
   Ready: Boolean = False;
   EvKey: string = '';
-  AppHwProvider: THwProvider = nil;
+  AppHwProvider: THwProvider;
   AppHwSource: TInstallerHwSource = nil;
   AppPkgSource: TPkgSource = nil;
   AppImageWriter: TInstallerImageWriter = nil;
@@ -76,7 +76,7 @@ begin
   ImageStatus := '';
 end;
 
-procedure InstallerAppSetHardwareProvider(Provider: THwProvider);
+procedure InstallerAppSetHardwareProvider(const Provider: THwProvider);
 begin
   AppHwProvider := Provider;
 end;

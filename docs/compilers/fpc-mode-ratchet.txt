@@ -275,7 +275,6 @@ ui/src/vy_input.pas
 ui/src/vy_install.pas
 ui/src/vy_install_app.pas
 ui/src/vy_install_host.pas
-ui/src/vy_install_hw.pas
 ui/src/vy_install_image_host.pas
 ui/src/vy_install_pkgs.pas
 ui/src/vy_install_pkgs_host.pas

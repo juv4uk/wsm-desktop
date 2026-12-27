@@ -126,10 +126,9 @@ begin
 
   WriteLn('== Провайдер ==');
 
-  Prov := TStaticHwProvider.Create(SyntheticVerified);
-  Hw := Prov.Snapshot;
+  HwProviderInitStatic(Prov, SyntheticVerified);
+  Hw := HwProviderSnapshot(Prov);
   Check('провайдер віддає знімок', Hw.ReportId <> '', '');
-  Prov.Free;
 
   WriteLn('== Правило "без доказів - лише перегляд" ==');
 

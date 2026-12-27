@@ -110,7 +110,7 @@ const
     'MemFree:         50000 kB' + LineEnding;
 var
   Root: string;
-  Provider: THostHwProvider;
+  Provider: THwProvider;
   Snap: THwSnapshot;
 begin
   Root := GetTempFileName(GetTempDir(False), 'hws');
@@ -120,7 +120,7 @@ begin
     Exit;
   end;
   DeleteFile(Root);
-  Provider := nil;
+  Provider.ReadSnapshot := nil;
   try
     Check('створено /proc fixture', ForceDirectories(Root + '/proc'));
     Check('створено /sys/block fixture', ForceDirectories(Root + '/sys/block'));
@@ -133,8 +133,8 @@ begin
 
     WriteTextFile(Root + '/proc/cpuinfo', CskyCpuInfo);
     WriteTextFile(Root + '/proc/meminfo', MemInfo);
-    Provider := THostHwProvider.Create(Root);
-    Snap := Provider.Snapshot;
+    HwProviderInitHost(Provider, Root);
+    Snap := HwProviderSnapshot(Provider);
     Check('C-SKY CPU: модель відокремлено від коду в дужках',
       Snap.CpuModel = 'CK610MA', Snap.CpuModel);
     Check('C-SKY CPU: hostname gx6602 не прийнято за модель',
@@ -143,16 +143,15 @@ begin
       Snap.MemoryMiB = 131, IntToStr(Snap.MemoryMiB));
 
     WriteTextFile(Root + '/proc/cpuinfo', X86CpuInfo);
-    Snap := Provider.Snapshot;
+    Snap := HwProviderSnapshot(Provider);
     Check('x86: model name має пріоритет над fallback CPU',
       Snap.CpuModel = 'Intel(R) Core(TM) i5-6400 CPU @ 2.70GHz', Snap.CpuModel);
 
     WriteTextFile(Root + '/proc/cpuinfo', UnrelatedCpuInfo);
-    Snap := Provider.Snapshot;
+    Snap := HwProviderSnapshot(Provider);
     Check('CPU architecture не помилково читається як модель',
       Snap.CpuModel = '', Snap.CpuModel);
   finally
-    Provider.Free;
     RemoveHwFixture(Root);
   end;
 end;

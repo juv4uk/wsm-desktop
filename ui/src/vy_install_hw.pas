@@ -1,8 +1,8 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { Джерело даних про обладнання для інсталятора.
 
-  Модель окремо від джерела, як TFs у Командері: абстрактний
-  THwProvider і конкретні реалізації. Інсталятор не читає файлів,
+  Модель окремо від джерела, як TFs у Командері: запис
+  THwProvider із процедурою-зчитувачем і конкретні реалізації. Інсталятор не читає файлів,
   не запускає wsm-hwcheck і не парсить JSON - він бере готовий
   знімок (THwSnapshot) і показує його.
 
@@ -14,7 +14,7 @@
 
 unit vy_install_hw;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -67,21 +67,28 @@ type
     NotAssessed: THwTextArray;
   end;
 
-  { Абстрактне джерело знімка. }
-  THwProvider = class
-  public
-    function Snapshot: THwSnapshot; virtual; abstract;
+  { Джерело знімка - запис із процедурою-зчитувачем, а не клас (ADR 0043):
+    Кісточка не вміє VMT, а інсталятору потрібен лише один виклик.
+    Порожній ReadSnapshot - це «джерела немає»: інсталятор показує
+    чесний стан «звіт відсутній». }
+  THwProviderContext = record
+    StaticSnapshot: THwSnapshot;
+    Root: string;
   end;
 
-  { Джерело з готовим знімком: для тестів і для системи, яка вже
-    все зібрала. }
-  TStaticHwProvider = class(THwProvider)
-  private
-    FSnapshot: THwSnapshot;
-  public
-    constructor Create(const A: THwSnapshot);
-    function Snapshot: THwSnapshot; override;
+  THwSnapshotProc = function(var Context: THwProviderContext): THwSnapshot;
+
+  THwProvider = record
+    Context: THwProviderContext;
+    ReadSnapshot: THwSnapshotProc;
   end;
+
+{ Джерело з готовим знімком: для тестів і для системи, яка вже
+  все зібрала. }
+procedure HwProviderInitStatic(var Provider: THwProvider; const A: THwSnapshot);
+
+{ Знімок від джерела; без джерела - порожній знімок із чесним станом. }
+function HwProviderSnapshot(var Provider: THwProvider): THwSnapshot;
 
 { Синтетичні машини для перевірок. Кожна - окремий випадок, який
   інсталятор мусить обробити правильно. }
@@ -110,15 +117,30 @@ function HwSelectedDiskAvailable(const A: THwSnapshot): Boolean;
 
 implementation
 
-constructor TStaticHwProvider.Create(const A: THwSnapshot);
+function HwStaticSnapshot(var Context: THwProviderContext): THwSnapshot;
 begin
-  inherited Create;
-  FSnapshot := A;
+  Result := Context.StaticSnapshot;
 end;
 
-function TStaticHwProvider.Snapshot: THwSnapshot;
+procedure HwProviderInitStatic(var Provider: THwProvider; const A: THwSnapshot);
 begin
-  Result := FSnapshot;
+  Provider.Context.StaticSnapshot := A;
+  Provider.Context.Root := '';
+  Provider.ReadSnapshot := @HwStaticSnapshot;
+end;
+
+function HwProviderSnapshot(var Provider: THwProvider): THwSnapshot;
+begin
+  if Provider.ReadSnapshot = nil then
+  begin
+    { Те саме, що раніше робив викликач для nil-провайдера: порожній знімок
+      із чесним станом «звіту немає», а не падіння. }
+    Result := Default(THwSnapshot);
+    Result.Report := hrsMissing;
+    Result.SelectedDiskIndex := -1;
+    Exit;
+  end;
+  Result := Provider.ReadSnapshot(Provider.Context);
 end;
 
 function SyntheticVerified: THwSnapshot;
