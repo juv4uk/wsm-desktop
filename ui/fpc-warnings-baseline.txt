@@ -172,22 +172,22 @@ vy_x11.pasWarningFunction result variable of a managed type does not seem to b
 vy_x11.pasWarningImplicit string type conversion from "AnsiString" to "UnicodeString"	1
 vy_x11.pasWarningImplicit string type conversion with potential data loss from "UnicodeString" to "AnsiString"	1
 vy_x11.pasWarningSymbol "FpGetEnv" is deprecated	2
-vyshnia_m0.lprWarningImplicit string type conversion from "AnsiString" to "UnicodeString"	48
-vyshnia_m0.lprWarningImplicit string type conversion from "AnsiString" to "WideString"	7
-vyshnia_m0.lprWarningImplicit string type conversion from "AnsiString(65001)" to "UnicodeString"	1
-vyshnia_m0.lprWarningImplicit string type conversion from "ShortString[31]" to "UnicodeString"	8
-vyshnia_m0.lprWarningImplicit string type conversion from "ShortString[95]" to "UnicodeString"	2
-vyshnia_m0.lprWarningImplicit string type conversion from "TAboutInfo.ShortString[31]" to "UnicodeString"	1
-vyshnia_m0.lprWarningImplicit string type conversion from "TAboutInfo.ShortString[7]" to "UnicodeString"	1
-vyshnia_m0.lprWarningImplicit string type conversion from "TControl.ShortString[127]" to "UnicodeString"	5
-vyshnia_m0.lprWarningImplicit string type conversion from "TMenuItem.ShortString[31]" to "UnicodeString"	1
-vyshnia_m0.lprWarningImplicit string type conversion from "TMenuItem.ShortString[63]" to "UnicodeString"	6
-vyshnia_m0.lprWarningImplicit string type conversion from "TShService.ShortString[63]" to "UnicodeString"	1
-vyshnia_m0.lprWarningImplicit string type conversion from "TSurface.ShortString[127]" to "UnicodeString"	1
-vyshnia_m0.lprWarningImplicit string type conversion from "TWindow.ShortString[127]" to "UnicodeString"	15
-vyshnia_m0.lprWarningImplicit string type conversion with potential data loss from "UnicodeString" to "AnsiString"	7
-vyshnia_m0.lprWarningImplicit string type conversion with potential data loss from "WideString" to "AnsiString"	1
-vyshnia_m0.lprWarningLocal variable "Text" of a managed type does not seem to be initialized	1
+vyshnia_selftests.pasWarningImplicit string type conversion from "AnsiString" to "UnicodeString"	48
+vyshnia_selftests.pasWarningImplicit string type conversion from "AnsiString" to "WideString"	7
+vyshnia_selftests.pasWarningImplicit string type conversion from "AnsiString(65001)" to "UnicodeString"	1
+vyshnia_selftests.pasWarningImplicit string type conversion from "ShortString[31]" to "UnicodeString"	8
+vyshnia_selftests.pasWarningImplicit string type conversion from "ShortString[95]" to "UnicodeString"	2
+vyshnia_selftests.pasWarningImplicit string type conversion from "TAboutInfo.ShortString[31]" to "UnicodeString"	1
+vyshnia_selftests.pasWarningImplicit string type conversion from "TAboutInfo.ShortString[7]" to "UnicodeString"	1
+vyshnia_selftests.pasWarningImplicit string type conversion from "TControl.ShortString[127]" to "UnicodeString"	5
+vyshnia_selftests.pasWarningImplicit string type conversion from "TMenuItem.ShortString[31]" to "UnicodeString"	1
+vyshnia_selftests.pasWarningImplicit string type conversion from "TMenuItem.ShortString[63]" to "UnicodeString"	6
+vyshnia_selftests.pasWarningImplicit string type conversion from "TShService.ShortString[63]" to "UnicodeString"	1
+vyshnia_selftests.pasWarningImplicit string type conversion from "TSurface.ShortString[127]" to "UnicodeString"	1
+vyshnia_selftests.pasWarningImplicit string type conversion from "TWindow.ShortString[127]" to "UnicodeString"	15
+vyshnia_selftests.pasWarningImplicit string type conversion with potential data loss from "UnicodeString" to "AnsiString"	7
+vyshnia_selftests.pasWarningImplicit string type conversion with potential data loss from "WideString" to "AnsiString"	1
+vyshnia_selftests.pasWarningLocal variable "Text" of a managed type does not seem to be initialized	1
 wsm_esp_image.pasWarningImplicit string type conversion from "AnsiString" to "UnicodeString"	4
 wsm_esp_image.pasWarningImplicit string type conversion with potential data loss from "UnicodeString" to "AnsiString"	4
 wsm_fat32.pasWarningImplicit string type conversion from "AnsiString" to "UnicodeString"	40
