@@ -6,7 +6,7 @@
 
   Стіна: kernel/src/wsm.kernel_virtio.pas:173
   `StartsWith(Payload, Len, ScratchTag)` зі `ScratchTag = 'WSM-K6 SCRATCH'`
-  у {$mode fpc} без H+: Invoke кликав ExpressionForDesc, і ceTypeMismatch
+  у режимі fpc без H+: Invoke кликав ExpressionForDesc, і ceTypeMismatch
   спиняв модуль.
 
   Що перевіряється:

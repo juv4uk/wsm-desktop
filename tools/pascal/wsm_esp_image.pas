@@ -85,7 +85,8 @@ begin
 
   if not FileExists(ImagePath) then
   begin
-    Err := 'ESP: не вдалося відкрити ' + ImagePath;
+    Err := 'ESP: не вдалося відкрити ';
+    Err := Err + ImagePath;
     Exit;
   end;
   F := TFileStream.Create(ImagePath, fmOpenReadWrite or fmShareDenyWrite);

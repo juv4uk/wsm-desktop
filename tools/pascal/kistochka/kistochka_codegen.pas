@@ -4452,7 +4452,7 @@ end;
   "PChar"`), тож гілка лише для символу-сталої: у такої сталі
   (DeclareConstShortString) ReadOnly і місце plGlobal, а не IsConst. Стіна -
   kernel/src/wsm.kernel_virtio.pas:173 `StartsWith(Payload, Len, ScratchTag)`
-  з `ScratchTag = 'WSM-K6 SCRATCH'` у {$mode fpc} без H+; у H+ така сама
+  з `ScratchTag = 'WSM-K6 SCRATCH'` у режимі fpc без H+; у H+ така сама
   стала - AnsiString, і її веде інший шлях. }
 function ShortStringConstAsPChar(Node: TAstNodeId; D: LongInt): Boolean;
 var

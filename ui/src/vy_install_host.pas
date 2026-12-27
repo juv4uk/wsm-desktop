@@ -26,7 +26,7 @@ var
 procedure InstallerHostBindHardware;
 begin
   if Provider.ReadSnapshot = nil then
-    HwProviderInitHost(Provider);
+    HwProviderInitHost(Provider, '');
   InstallerAppSetHardwareProvider(Provider);
 end;
 
