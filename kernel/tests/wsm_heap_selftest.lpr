@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 program wsm_heap_selftest;
 
-{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$J-}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$J-}{$CODEPAGE UTF8}
 
 uses
   wsm.heap;

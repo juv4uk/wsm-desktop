@@ -3,7 +3,7 @@
   Заліза не торкається — запис у порт іде в підставний приймач. }
 program wsm_watchdog_selftest;
 
-{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, wsm.watchdog;

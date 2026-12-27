@@ -83,7 +83,7 @@ var
 begin
   CountInFile := True;
   if not FileExists(Path) then
-    Exit(False);
+    begin CountInFile := False; Exit; end;
   F := TStringList.Create;
   F.LoadFromFile(Path);
   for i := 0 to F.Count - 1 do

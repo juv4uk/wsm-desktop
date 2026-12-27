@@ -26,7 +26,7 @@ var
   C: TJSONData;
 begin
   C := D.FindPath(Path);
-  if (C = nil) or (C.JSONType = jtNull) then Exit('');
+  if (C = nil) or (C.JSONType = jtNull) then begin GetS := ''; Exit; end;
   GetS := C.AsString;
 end;
 
@@ -36,9 +36,9 @@ var
   i: LongInt;
 begin
   C := D.FindPath('criticality');
-  if (C = nil) or (C.JSONType <> jtArray) then Exit(False);
+  if (C = nil) or (C.JSONType <> jtArray) then begin IsCriticality := False; Exit; end;
   for i := 0 to C.Count - 1 do
-    if C.Items[i].AsString = Role then Exit(True);
+    if C.Items[i].AsString = Role then begin IsCriticality := True; Exit; end;
   IsCriticality := False;
 end;
 
@@ -47,7 +47,7 @@ var
   i: LongInt;
 begin
   for i := 0 to High(CRITICAL_REQUIRED) do
-    if IsCriticality(D, CRITICAL_REQUIRED[i]) then Exit(True);
+    if IsCriticality(D, CRITICAL_REQUIRED[i]) then begin HasCriticalRequired := True; Exit; end;
   HasCriticalRequired := False;
 end;
 

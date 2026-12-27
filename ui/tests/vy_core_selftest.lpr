@@ -84,7 +84,7 @@ begin
   WriteLn('== Подія з вікном ==');
 
   WmInit(Wm, 80, 30);
-  WmAdd(Wm, 2, 2, 20, 10, 0, 'Вікно');
+  WmAdd(Wm, 2, 2, 20, 10, 0, 'Вікно', 0);
   Before := Wm.Count;
   SetLength(Damage, 0);
   E := MakeMouse(0, 5, 5);

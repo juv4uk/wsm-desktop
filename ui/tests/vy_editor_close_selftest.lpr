@@ -6,7 +6,7 @@
   втрачала роботу, не отримавши жодного попередження. }
 program vy_editor_close_selftest;
 
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   vy_wm_types,

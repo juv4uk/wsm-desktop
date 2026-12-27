@@ -32,7 +32,7 @@ begin
   MenuHasTitle := False;
   for I := 0 to MenuTitles - 1 do
     if Wm.Apps[App].MenuName[I] = Title then
-      Exit(True);
+      begin MenuHasTitle := True; Exit; end;
 end;
 
 function MenuCommand(const Caption: string): LongInt;
@@ -43,7 +43,7 @@ begin
   for M := 0 to MenuTitles - 1 do
     for I := 0 to Wm.Apps[App].MenuCount[M] - 1 do
       if Wm.Apps[App].MenuItems[M, I].Text = Caption then
-        Exit(Wm.Apps[App].MenuItems[M, I].Cmd);
+        begin MenuCommand := Wm.Apps[App].MenuItems[M, I].Cmd; Exit; end;
 end;
 
 procedure DispatchLayout;

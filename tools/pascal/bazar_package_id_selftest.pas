@@ -10,7 +10,7 @@
 }
 program bazar_package_id_selftest;
 
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, vy_package_id, cwstring, wsm_utf8_locale;
