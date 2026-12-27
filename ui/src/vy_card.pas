@@ -280,16 +280,17 @@ begin
   Str(N, Num);
 end;
 
-{ Розбір ключа "window.N.поле", "menu.N.title", "menu.N.item.M". Повертає тип і числа. }
-type
-  TKeyKind = (kkNone, kkNeed, kkWinTitle, kkWinSize, kkWinResize, kkWinDesk, kkMenuTitle, kkMenuItem);
-
-function ClassifyKey(const Key: string; var N, M: LongInt): TKeyKind;
+{ Розбір ключа "window.N.поле", "menu.N.title", "menu.N.item.M".
+  Внутрішній код: 0 - невідомий, 1 - needs.N, 2 - window.title,
+  3 - window.size, 4 - window.resize, 5 - window.desk-icon,
+  6 - menu.title, 7 - menu.item. Byte замість локального enum: ці вісім
+  міток не мають ставати глобальними символами всього dependency closure. }
+function ClassifyKey(const Key: string; var N, M: LongInt): Byte;
 var
   Rest, Part: string;
   P: LongInt;
 begin
-  ClassifyKey := kkNone;
+  ClassifyKey := 0;
   N := 0;
   M := 0;
   if Copy(Key, 1, 6) = 'needs.' then
@@ -297,7 +298,7 @@ begin
     Part := Copy(Key, 7, Length(Key));
     if (Part <> '') and ((Length(Part) = 1) or (Part[1] <> '0')) and
        ParseUInt(Part, CardNeedMax, N) then
-      ClassifyKey := kkNeed;
+      ClassifyKey := 1;
   end
   else if Copy(Key, 1, 7) = 'window.' then
   begin
@@ -306,10 +307,10 @@ begin
     if (P = 0) or (not ParseUInt(Copy(Rest, 1, P - 1), 99, N)) then
       Exit;
     Part := Copy(Rest, P + 1, Length(Rest));
-    if Part = 'title' then ClassifyKey := kkWinTitle
-    else if Part = 'size' then ClassifyKey := kkWinSize
-    else if Part = 'resize' then ClassifyKey := kkWinResize
-    else if Part = 'desk-icon' then ClassifyKey := kkWinDesk;
+    if Part = 'title' then ClassifyKey := 2
+    else if Part = 'size' then ClassifyKey := 3
+    else if Part = 'resize' then ClassifyKey := 4
+    else if Part = 'desk-icon' then ClassifyKey := 5;
   end
   else if Copy(Key, 1, 5) = 'menu.' then
   begin
@@ -319,10 +320,10 @@ begin
       Exit;
     Part := Copy(Rest, P + 1, Length(Rest));
     if Part = 'title' then
-      ClassifyKey := kkMenuTitle
+      ClassifyKey := 6
     else if Copy(Part, 1, 5) = 'item.' then
       if ParseUInt(Copy(Part, 6, Length(Part)), 99, M) then
-        ClassifyKey := kkMenuItem;
+        ClassifyKey := 7;
   end;
 end;
 
@@ -376,7 +377,7 @@ var
   B: Boolean;
   It: TCardItem;
   Req: array[0..6] of string;
-  K: TKeyKind;
+  K: Byte;
 
   procedure Fail(const Msg: string);
   begin
@@ -531,12 +532,12 @@ begin
     else
     begin
       K := ClassifyKey(Key, N, M);
-      if K = kkNone then
+      if K = 0 then
       begin
         Fail('невідомий ключ "' + Key + '"');
         Exit;
       end;
-      if K = kkNeed then
+      if K = 1 then
       begin
         if Card.FormatVersion <> 2 then
         begin
@@ -563,29 +564,29 @@ begin
         Card.Needs[N - 1] := Val;
         NeedHas[N] := True;
       end
-      else if K in [kkWinTitle, kkWinSize, kkWinResize, kkWinDesk] then
+      else if K in [2, 3, 4, 5] then
       begin
         if (N < 1) or (N > CardWinMax) then begin Fail('вікно: номер 1..' + Num(CardWinMax)); Exit; end;
         case K of
-          kkWinTitle:
+          2:
             begin
               if (Val = '') or (Length(Val) > 63) then begin Fail('window.title: від 1 до 63 байтів'); Exit; end;
               Card.Win[N - 1].Title := Val;
               WinHas[N] := WinHas[N] or 1;
             end;
-          kkWinSize:
+          3:
             begin
               if not ParseSize(Val, W, H) then begin Fail('window.size: ШИРИНАxВИСОТА, 16..4096'); Exit; end;
               Card.Win[N - 1].W := W;
               Card.Win[N - 1].H := H;
               WinHas[N] := WinHas[N] or 2;
             end;
-          kkWinResize:
+          4:
             begin
               if not ParseYesNo(Val, B) then begin Fail('window.resize: yes або no'); Exit; end;
               Card.Win[N - 1].Resize := B;
             end;
-          kkWinDesk:
+          5:
             begin
               if not ParseYesNo(Val, B) then begin Fail('window.desk-icon: yes або no'); Exit; end;
               Card.Win[N - 1].DeskIcon := B;
@@ -596,7 +597,7 @@ begin
       else
       begin
         if (N < 1) or (N > CardMenuMax) then begin Fail('меню: номер 1..' + Num(CardMenuMax)); Exit; end;
-        if K = kkMenuTitle then
+        if K = 6 then
         begin
           if (Val = '') or (Length(Val) > 31) then begin Fail('menu.title: від 1 до 31 байта'); Exit; end;
           Card.Menu[N - 1].Title := Val;
