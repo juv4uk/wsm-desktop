@@ -675,7 +675,7 @@ begin
   C.Pend.Kind := opNone;
   if FsReadOnly(C.Fs) then
     Exit;
-  if (Name = '') or (Pos(FmRootPath, Name) > 0) or (Name = '..') then
+  if (Name = '') or (Pos(FmRootPath, Name) > 0) or (Name = FmParentEntryName) then
     Exit;
   C.Pend.N := 1;
   C.Pend.Src[0] := '';
