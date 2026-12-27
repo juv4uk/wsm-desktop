@@ -11,6 +11,7 @@ uses
 
 const
   ProgramSource: PChar =
+    '{$mode fpc}' + #10 +
     'program Demo;' + #10 +
     'const Limit = 10;' + #10 +
     'type TCount = LongInt;' + #10 +
@@ -21,7 +22,7 @@ const
     'var Local: LongInt;' + #10 +
     'begin Local := Counter; end;' + #10 +
     'function ReadValue: LongInt;' + #10 +
-    'begin Result := Counter; end;' + #10 +
+    'begin ReadValue := Counter; end;' + #10 +
     'begin Counter := Limit; end.';
 
   DuplicateSource: PChar =

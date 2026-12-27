@@ -25,9 +25,11 @@ const
   // Q- і R- гасяться: Кісточка не емітить ні перевірок переповнення, ні
   // перевірок діапазону, тож вимкнений стан - це рівно те, що вона робить.
   QuietChecksSource: PChar = '{$Q-}{$R-}A';
-  AdvancedRecordsSwitchSource: PChar = '{$modeswitch advancedrecords}A';
-  OutModeSwitchSource: PChar = '{$modeswitch out}A';
-  ResultModeSwitchSource: PChar = '{$modeswitch result}A';
+  AdvancedRecordsSwitchSource: PChar = '{$mode fpc}{$modeswitch advancedrecords}A';
+  OutModeSwitchSource: PChar = '{$mode fpc}{$modeswitch out}A';
+  ResultModeSwitchSource: PChar = '{$mode fpc}{$modeswitch result}A';
+  FpcOutIdentifierSource: PChar = '{$mode fpc}(out Name: LongInt)';
+  ObjFpcOutModifierSource: PChar = '{$mode objfpc}(out Name: LongInt)';
   // Імена - лише ASCII; з директив кодування приймається тільки UTF8.
   HighByteSource: PChar = #$D0#$9F;
   Utf8CodePageSource: PChar = '{$codepage UTF8}A';
@@ -195,20 +197,34 @@ var
   Token: TToken;
 begin
   { Вимкнені перевірки - no-op, ідентифікатор за ними читається далі. }
-  LexerInit(L, OutModeSwitchSource, 18);
+  LexerInit(L, OutModeSwitchSource, 29);
   Token := LexerNext(L);
   Check('{$modeswitch out} is rejected in the source profile',
     (Token.Kind = tkInvalid) and (L.Error = leCompilerDirective));
 
-  LexerInit(L, ResultModeSwitchSource, 21);
+  LexerInit(L, ResultModeSwitchSource, 32);
   Token := LexerNext(L);
   Check('{$modeswitch result} is rejected in the source profile',
     (Token.Kind = tkInvalid) and (L.Error = leCompilerDirective));
 
-  LexerInit(L, AdvancedRecordsSwitchSource, 30);
+  LexerInit(L, AdvancedRecordsSwitchSource, 41);
   Token := LexerNext(L);
   Check('{$modeswitch advancedrecords} is rejected in the source profile',
     (Token.Kind = tkInvalid) and (L.Error = leCompilerDirective));
+
+  LexerInit(L, FpcOutIdentifierSource, 30);
+  Token := LexerNext(L);
+  Token := LexerNext(L);
+  Check('у чистому FPC out є звичайним ідентифікатором',
+    (Token.Kind = tkIdentifier) and (Token.Offset = 12) and
+    (Token.Length = 3) and (L.Error = leNone));
+
+  LexerInit(L, ObjFpcOutModifierSource, 33);
+  Token := LexerNext(L);
+  Token := LexerNext(L);
+  Check('явний ObjFPC зберігає модифікатор out',
+    (Token.Kind = tkOut) and (Token.Offset = 15) and
+    (Token.Length = 3) and (L.Error = leNone));
 
   LexerInit(L, QuietChecksSource, 11);
   Token := LexerNext(L);

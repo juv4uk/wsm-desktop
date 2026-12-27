@@ -66,6 +66,7 @@ type
     ErrorColumn: LongInt;
     AsmModeIntel: Boolean;
     AsmModeAtt: Boolean;
+    FpcMode: Boolean;           { -Mfpc за замовчуванням; ObjFPC лише явно }
     IfDepth: LongInt;          { відкриті умовні рівні }
     IfActive: array[0..15] of Boolean;  { чи взято гілку на цьому рівні }
     IfElseSeen: array[0..15] of Boolean; { чи вже був ELSE на цьому рівні }
@@ -161,6 +162,7 @@ begin
   L.ErrorColumn := 1;
   L.AsmModeIntel := False;
   L.AsmModeAtt := False;
+  L.FpcMode := True;
   L.EnumSizeOne := False;
   L.PackRecords := 0;
   L.IfDepth := 0;
@@ -1006,6 +1008,10 @@ begin
           змінилися. }
         if At(L, 1) = '$' then
         begin
+          if DirectiveIs(L, '{$mode fpc}') then
+            L.FpcMode := True
+          else if DirectiveIs(L, '{$mode objfpc}') then
+            L.FpcMode := False;
           if DirectiveIs(L, '{$Z1}') then
             L.EnumSizeOne := True;
           { Стеля вирівнювання полів запису. 8 і DEFAULT - природне
@@ -1190,6 +1196,8 @@ var
 
 begin
   OutIsModifier := False;
+  if L.FpcMode then
+    Exit;
   I := StartAt - 1;
   while (I >= 0) and (L.Source[I] <= ' ') do
     Dec(I);
