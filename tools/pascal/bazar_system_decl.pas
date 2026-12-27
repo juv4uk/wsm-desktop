@@ -13,6 +13,12 @@
     system.cpu-level=v1..v4
     package-count=N
     package.1=... package.N=...        (по порядку, без дір)
+    source.N=<тека>                    (рецепт: на кожен пакет)
+    project.N=<файл>                   (рецепт: на кожен пакет)
+    compiler.N=fpc|kistochka           (необов'язково; усталено fpc)
+    target.N=linux|uefi                (необов'язково; усталено linux,
+                                        uefi — лише з kistochka)
+    define.N=<символи через кому>      (необов'язково; по пакетах)
     service-count=K                    (необов'язково)
     service.1=... service.K=...        (необов'язково, по порядку)
     setting.<ключ>=<значення>          (необов'язково, порядок вільний)
@@ -516,6 +522,12 @@ begin
       ErrorText := 'compiler.N має бути на кожен пакет декларації';
       Exit;
     end;
+    if (Length(Decl.CodeTargets) <> 0) and
+       (Length(Decl.CodeTargets) <> Length(Decl.PackageIds)) then
+    begin
+      ErrorText := 'target.N має адресувати пакети рецепта';
+      Exit;
+    end;
     if (Length(Decl.BuildDefines) <> 0) and
        (Length(Decl.BuildDefines) <> Length(Decl.PackageIds)) then
     begin
@@ -535,6 +547,14 @@ begin
       begin
         ErrorText := 'compiler.' + IntToStr(I + 1) +
           ' має бути fpc або kistochka, а не ' + Decl.Compilers[I];
+        Exit;
+      end;
+      if (Length(Decl.CodeTargets) <> 0) and
+         (Decl.CodeTargets[I] <> '') and
+         (Decl.CodeTargets[I] <> 'linux') and
+         (Decl.CodeTargets[I] <> 'uefi') then
+      begin
+        ErrorText := 'target.' + IntToStr(I + 1) + ' має бути linux або uefi';
         Exit;
       end;
       if (Length(Decl.CodeTargets) <> 0) and
