@@ -18,7 +18,7 @@ on:
 
 permissions:
   actions: read
-  contents: write
+  contents: read
 
 jobs:
   draft-release:
@@ -406,12 +406,29 @@ jobs:
           echo "assets_dir=$assets" >> "$GITHUB_OUTPUT"
           echo "notes_file=$notes" >> "$GITHUB_OUTPUT"
 
+      - name: Перевірити токен публікації та його власника
+        env:
+          GH_TOKEN: ${{ secrets.WSM_RELEASE_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [[ -z "${GH_TOKEN:-}" ]]; then
+            echo "::error::Не налаштовано Actions secret WSM_RELEASE_TOKEN. Чернетку не створено."
+            echo "::error::Додай fine-grained token власника juv4uk, обмежений сховищем juv4uk/wsm-desktop."
+            echo "::error::Потрібні дозволи сховища: Contents: read/write і Workflows: read/write."
+            exit 1
+          fi
+
+          token_login="$(gh api user --jq .login)"
+          [[ "$token_login" == "juv4uk" ]] || {
+            echo "::error::Токен публікації належить '$token_login', а має належати juv4uk."
+            exit 1
+          }
+          echo "RELEASE-TOKEN-OWNER-PASS login=$token_login"
+
       - name: Створити лише чернетку prerelease
         env:
-          # GITHUB_TOKEN needs repository-level Actions "Read and write" permission.
-          # WSM_RELEASE_TOKEN is the fallback when that repository setting is read-only.
-          GH_TOKEN: ${{ secrets.WSM_RELEASE_TOKEN || github.token }}
-          RELEASE_TOKEN_SOURCE: ${{ secrets.WSM_RELEASE_TOKEN != '' && 'secret' || 'github-token' }}
+          # Токен власника створює точний тег і чернетку. GITHUB_TOKEN тут не використовується.
+          GH_TOKEN: ${{ secrets.WSM_RELEASE_TOKEN }}
           RELEASE_TAG: ${{ steps.source.outputs.release_tag }}
           RELEASE_TITLE: ${{ steps.source.outputs.release_title }}
           SOURCE_COMMIT: ${{ steps.source.outputs.source_commit }}
@@ -426,9 +443,13 @@ jobs:
           # Reuse an existing tag, or create it at the exact verified source commit.
           # Keep the create response: a second read can race with ref visibility.
           if ! tag_json="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$RELEASE_TAG" 2>/dev/null)"; then
-            tag_json="$(gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" \
+            if ! tag_json="$(gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" \
               -f "ref=refs/tags/$RELEASE_TAG" \
-              -f "sha=$SOURCE_COMMIT")"
+              -f "sha=$SOURCE_COMMIT" 2>&1)"; then
+              echo "::error::Не вдалося створити тег $RELEASE_TAG. Для старішого коміту з відмінними workflow-файлами потрібні Contents: read/write та Workflows: read/write."
+              printf '%s\n' "$tag_json" >&2
+              exit 1
+            fi
           fi
 
           # Resolve lightweight and annotated tags to their final commit.
@@ -460,11 +481,7 @@ jobs:
             --notes-file "$NOTES_FILE" \
             --draft \
             --prerelease; then
-            if [[ "$RELEASE_TOKEN_SOURCE" == "github-token" ]]; then
-              echo "::error::GitHub відхилив створення Release через GITHUB_TOKEN (403). У Settings → Actions → General увімкни Read and write permissions або додай Actions secret WSM_RELEASE_TOKEN із Contents: read/write."
-            else
-              echo "::error::WSM_RELEASE_TOKEN не має Contents: read/write для створення Release і завантаження артефактів."
-            fi
+            echo "::error::Не вдалося створити чернетку через WSM_RELEASE_TOKEN. Перевір, що токен належить juv4uk і має Contents: read/write для juv4uk/wsm-desktop."
             exit 1
           fi
 
