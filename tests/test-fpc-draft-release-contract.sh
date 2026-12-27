@@ -109,19 +109,41 @@ done
 grep -Fq -- '--draft' "$RELEASE"
 grep -Fq -- '--prerelease' "$RELEASE"
 
-# Release creation needs a token that can write repository contents/releases.
-grep -Fq 'secrets.WSM_RELEASE_TOKEN || github.token' "$RELEASE" || {
-  echo "DRAFT_RELEASE_CONTRACT_FAIL: release creation must support a write-enabled fallback token" >&2
+# The workflow token is read-only. Publishing uses a repository-scoped token
+# owned by juv4uk; never silently fall back to GITHUB_TOKEN.
+grep -Fq 'permissions:' "$RELEASE"
+grep -Fq '  actions: read' "$RELEASE"
+grep -Fq '  contents: read' "$RELEASE"
+if grep -Fq '  contents: write' "$RELEASE"; then
+  echo "DRAFT_RELEASE_CONTRACT_FAIL: GITHUB_TOKEN must not receive contents: write" >&2
+  exit 1
+fi
+grep -Fq 'GH_TOKEN: ${{ secrets.WSM_RELEASE_TOKEN }}' "$RELEASE" || {
+  echo "DRAFT_RELEASE_CONTRACT_FAIL: publishing must use WSM_RELEASE_TOKEN directly" >&2
   exit 1
 }
-grep -Fq 'RELEASE_TOKEN_SOURCE:' "$RELEASE" || {
-  echo "DRAFT_RELEASE_CONTRACT_FAIL: release-token source must be identified for actionable 403 diagnostics" >&2
+if grep -Fq 'secrets.WSM_RELEASE_TOKEN || github.token' "$RELEASE"; then
+  echo "DRAFT_RELEASE_CONTRACT_FAIL: publishing must never fall back to GITHUB_TOKEN" >&2
+  exit 1
+fi
+if grep -Fq 'RELEASE_TOKEN_SOURCE:' "$RELEASE"; then
+  echo "DRAFT_RELEASE_CONTRACT_FAIL: old token-source fallback logic must be removed" >&2
+  exit 1
+fi
+grep -Fq 'Не налаштовано Actions secret WSM_RELEASE_TOKEN' "$RELEASE" || {
+  echo "DRAFT_RELEASE_CONTRACT_FAIL: missing publishing secret must fail with a clear message" >&2
   exit 1
 }
-grep -Fq 'Read and write permissions' "$RELEASE" || {
-  echo "DRAFT_RELEASE_CONTRACT_FAIL: explain how to grant GITHUB_TOKEN release permission" >&2
+grep -Fq 'token_login="$(gh api user --jq .login)"' "$RELEASE" || {
+  echo "DRAFT_RELEASE_CONTRACT_FAIL: publishing token owner must be verified" >&2
   exit 1
 }
+grep -Fq '[[ "$token_login" == "juv4uk" ]]' "$RELEASE" || {
+  echo "DRAFT_RELEASE_CONTRACT_FAIL: publishing token must belong to juv4uk" >&2
+  exit 1
+}
+grep -Fq 'Contents: read/write' "$RELEASE"
+grep -Fq 'Workflows: read/write' "$RELEASE"
 
 # Validate the ref returned by tag creation directly, without a second read.
 grep -Fq 'tag_json="$(gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs"' "$RELEASE" || {
@@ -197,4 +219,4 @@ grep -Fq 'USB_TRIAL_IMAGE:' "$BUILD" || {
   exit 1
 }
 
-echo "DRAFT_RELEASE_CONTRACT_PASS: exact FPC + QEMU artifact contract and release-token path"
+echo "DRAFT_RELEASE_CONTRACT_PASS: exact FPC + QEMU artifact contract and owner-token path"
