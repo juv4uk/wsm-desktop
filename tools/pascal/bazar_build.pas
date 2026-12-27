@@ -239,8 +239,9 @@ begin
   if (ExpectedPackageStem <> '') and (PackageStem <> ExpectedPackageStem) then
     raise ENar.Create('джерела належать ' + PackageStem +
       ', очікувався ' + ExpectedPackageStem);
-  CacheKey := FpcBuildCacheKey(PackageStem, SourceHash, FpcVersion,
-    TargetCPU, TargetOS, Profile);
+  if not FpcBuildCacheKey(PackageStem, SourceHash, FpcVersion,
+    TargetCPU, TargetOS, Profile, CacheKey, Err) then
+    raise ENar.Create(Err);
   ExpectedMeta := BuildMetadata(SourceHash, FpcVersion, TargetCPU,
     TargetOS, Profile, CacheKey);
   CacheDir := IncludeTrailingPathDelimiter(ExpandFileName(Root)) + '.build-cache';
