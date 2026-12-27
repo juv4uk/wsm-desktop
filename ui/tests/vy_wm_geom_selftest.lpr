@@ -9,17 +9,18 @@
 
 program vy_wm_geom_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
+  vy_wm_types,
   {$IFDEF UNIX}cwstring,{$ENDIF}
   SysUtils, vy_wm;
 
 var
-  Failures: Integer = 0;
-  Checks: Integer = 0;
+  Failures: LongInt = 0;
+  Checks: LongInt = 0;
 
-procedure Check(const Name: string; Ok: Boolean; const Detail: string = '');
+procedure Check(const Name: string; Ok: Boolean; const Detail: string); overload;
 begin
   Inc(Checks);
   if Ok then
@@ -29,6 +30,11 @@ begin
     WriteLn('  FAIL  ', Name, '  ', Detail);
     Inc(Failures);
   end;
+end;
+
+procedure Check(const Name: string; Ok: Boolean); overload;
+begin
+  Check(Name, Ok, '');
 end;
 
 var
@@ -49,7 +55,7 @@ begin
   WriteLn('== Геометрія одного вікна ==');
 
   WmInit(Wm, 80, 30);
-  Check('вікно додано', WmAdd(Wm, 2, 3, 20, 10, 0, 'Тест'));
+  Check('вікно додано', WmAdd(Wm, 2, 3, 20, 10, 0, 'Тест', 0));
   i := Wm.Count - 1;
   Check('X збережено', Wm.Win[i].X = 2, Format('%d', [Wm.Win[i].X]));
   Check('Y збережено', Wm.Win[i].Y = 3, Format('%d', [Wm.Win[i].Y]));
@@ -61,8 +67,8 @@ begin
   WriteLn('== Два вікна не плутаються ==');
 
   WmInit(Wm, 80, 30);
-  WmAdd(Wm, 1, 1, 10, 5, 0, 'перше');
-  WmAdd(Wm, 40, 20, 30, 8, 0, 'друге');
+  WmAdd(Wm, 1, 1, 10, 5, 0, 'перше', 0);
+  WmAdd(Wm, 40, 20, 30, 8, 0, 'друге', 0);
   A := 0;
   B := 1;
   Check('перше зберегло свою геометрію',
@@ -79,7 +85,7 @@ begin
   for i := 1 to 400 do
     Long := Long + 'Я';
   Check('вікно з довгим заголовком додається',
-    WmAdd(Wm, 0, 0, 10, 5, 0, Long));
+    WmAdd(Wm, 0, 0, 10, 5, 0, Long, 0));
   Check('заголовок обрізано, а не обірвано посеред байта',
     Length(Wm.Win[Wm.Count - 1].Title) <= 127,
     Format('%d', [Length(Wm.Win[Wm.Count - 1].Title)]));
@@ -87,7 +93,7 @@ begin
   WriteLn('== Геометрія за межами екрана ==');
 
   WmInit(Wm, 80, 30);
-  Check('вікно ширше за екран додається', WmAdd(Wm, 0, 0, 200, 100, 0, 'широке'));
+  Check('вікно ширше за екран додається', WmAdd(Wm, 0, 0, 200, 100, 0, 'широке', 0));
   i := Wm.Count - 1;
   WriteLn('  (інфо) W=200 на екрані 80 -> W=', Wm.Win[i].W);
 

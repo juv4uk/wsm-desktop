@@ -14,7 +14,7 @@
 
 unit vy_boot_report;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -46,45 +46,45 @@ implementation
 function DecideOnFailure(Stage: ShortString;
   Criticality: TBootCriticality): TBootDecision;
 begin
-  Result.Message := '';
+  DecideOnFailure.Message := '';
   if Criticality = bcEssential then
   begin
-    Result.Verdict := bvHalt;
-    Result.Message := 'СТОП: ' + Stage;
+    DecideOnFailure.Verdict := bvHalt;
+    DecideOnFailure.Message := 'СТОП: ' + Stage;
   end
   else
   begin
-    Result.Verdict := bvWarnAndContinue;
-    Result.Message := 'увага: ' + Stage;
+    DecideOnFailure.Verdict := bvWarnAndContinue;
+    DecideOnFailure.Message := 'увага: ' + Stage;
   end;
 end;
 
 function DecideOnSummary(EssentialFailed, DegradableFailed: LongInt):
   TBootDecision;
 begin
-  Result.Message := '';
+  DecideOnSummary.Message := '';
   if EssentialFailed > 0 then
   begin
-    Result.Verdict := bvHalt;
-    Result.Message := 'СТОП: критичних збоїв ';
+    DecideOnSummary.Verdict := bvHalt;
+    DecideOnSummary.Message := 'СТОП: критичних збоїв ';
     { без Format: у ядрі його немає, і він же падає на кирилиці }
     if EssentialFailed < 10 then
-      Result.Message := Result.Message + Chr(Ord('0') + EssentialFailed)
+      DecideOnSummary.Message := DecideOnSummary.Message + Chr(Ord('0') + EssentialFailed)
     else
-      Result.Message := Result.Message + '>9';
+      DecideOnSummary.Message := DecideOnSummary.Message + '>9';
   end
   else if DegradableFailed > 0 then
   begin
-    Result.Verdict := bvWarnAndContinue;
-    Result.Message := 'увага: часткових збоїв';
+    DecideOnSummary.Verdict := bvWarnAndContinue;
+    DecideOnSummary.Message := 'увага: часткових збоїв';
   end
   else
-    Result.Verdict := bvContinue;
+    DecideOnSummary.Verdict := bvContinue;
 end;
 
 function DecisionHasTrace(const D: TBootDecision): Boolean;
 begin
-  Result := D.Message <> '';
+  DecisionHasTrace := D.Message <> '';
 end;
 
 end.

@@ -12,7 +12,7 @@
   `IsHexLen` - ще й точна довжина. }
 unit bazar_hex;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -30,7 +30,7 @@ function IsHexLower(const S: string): Boolean;
 { Те саме, але приймає обидва регістри. }
 function IsHexAny(const S: string): Boolean;
 { Непорожній шістнадцятковий текст рівно з Len символів. }
-function IsHexLen(const S: string; Len: Integer; AllowUpper: Boolean): Boolean;
+function IsHexLen(const S: string; Len: LongInt; AllowUpper: Boolean): Boolean;
 { Один символ - шістнадцяткова цифра. }
 function IsHexDigit(C: Char; AllowUpper: Boolean): Boolean;
 
@@ -39,17 +39,17 @@ implementation
 function IsHexDigit(C: Char; AllowUpper: Boolean): Boolean;
 begin
   if AllowUpper then
-    Result := C in HexAny
+    IsHexDigit := C in HexAny
   else
-    Result := C in HexLower;
+    IsHexDigit := C in HexLower;
 end;
 
 function IsHexLower(const S: string): Boolean;
 var
-  I: Integer;
+  I: LongInt;
 begin
-  Result := S <> '';
-  if not Result then
+  IsHexLower := S <> '';
+  if not IsHexLower then
     Exit;
   for I := 1 to Length(S) do
     if not (S[I] in HexLower) then
@@ -58,22 +58,22 @@ end;
 
 function IsHexAny(const S: string): Boolean;
 var
-  I: Integer;
+  I: LongInt;
 begin
-  Result := S <> '';
-  if not Result then
+  IsHexAny := S <> '';
+  if not IsHexAny then
     Exit;
   for I := 1 to Length(S) do
     if not (S[I] in HexAny) then
       Exit(False);
 end;
 
-function IsHexLen(const S: string; Len: Integer; AllowUpper: Boolean): Boolean;
+function IsHexLen(const S: string; Len: LongInt; AllowUpper: Boolean): Boolean;
 var
-  I: Integer;
+  I: LongInt;
 begin
-  Result := Length(S) = Len;
-  if not Result then
+  IsHexLen := Length(S) = Len;
+  if not IsHexLen then
     Exit;
   for I := 1 to Length(S) do
     if not IsHexDigit(S[I], AllowUpper) then

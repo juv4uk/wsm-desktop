@@ -5,9 +5,10 @@
   "Зупинити" поза збиранням. Перевіряємо саме стан у моделі дій, а не напис. }
 program vy_editor_actions_selftest;
 
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
+  vy_wm_types,
   {$IFDEF UNIX}cwstring,{$ENDIF}
   SysUtils, vy_region, vy_wm, vy_events, vy_editor, vy_editor_host, vy_editbuf,
   vy_frame, vy_app, vy_actions;
@@ -35,11 +36,11 @@ var
   R: TActionRegistry;
   I: LongInt;
 begin
-  Result := False;
+  Enabled := False;
   if not AppActionSnapshot(AppEditor, R) then
     Exit;
   I := ActionRegistryFindId(R, Id);
-  Result := (I >= 0) and (R.Items[I].Availability = aaEnabled);
+  Enabled := (I >= 0) and (R.Items[I].Availability = aaEnabled);
 end;
 
 begin

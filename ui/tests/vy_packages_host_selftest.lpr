@@ -3,9 +3,10 @@
 
 program vy_packages_host_selftest;
 
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
+  vy_wm_types,
   {$IFDEF UNIX}cwstring,{$ENDIF}
   SysUtils, vy_region, vy_frame, vy_scene, vy_wm, vy_ctrl,
   vy_packages, vy_packages_host;
@@ -33,23 +34,23 @@ function Dialog(var AWindow: TWm): PDialog;
 var
   I: LongInt;
 begin
-  Result := nil;
+  Dialog := nil;
   for I := 0 to AWindow.Count - 1 do
     if (AWindow.Win[I].Dlg <> nil) and
        (AWindow.Win[I].Title = 'Менеджер пакетів Bazar') then
-      Exit(AWindow.Win[I].Dlg);
+      begin Dialog := AWindow.Win[I].Dlg; Exit; end;
 end;
 
 function Click(var AWindow: TWm; X, Y: LongInt): Boolean;
 begin
   D := Dialog(AWindow);
-  Result := (D <> nil) and DlgClick(D^, X, Y);
+  Click := (D <> nil) and DlgClick(D^, X, Y);
 end;
 
 function StatusContains(var AWindow: TWm; const Needle: string): Boolean;
 begin
   D := Dialog(AWindow);
-  Result := (D <> nil) and
+  StatusContains := (D <> nil) and
     ((Pos(Needle, D^.Ctl[13].Text) > 0) or
      (Pos(Needle, D^.Ctl[14].Text) > 0));
 end;

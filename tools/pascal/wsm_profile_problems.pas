@@ -15,7 +15,7 @@
 
 program wsm_profile_problems;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch exceptions}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, Classes, fpjson, jsonparser, cwstring;
@@ -29,7 +29,7 @@ var
 begin
   C := D.FindPath(Path);
   if (C = nil) or (C.JSONType = jtNull) then Exit('');
-  Result := C.AsString;
+  GetS := C.AsString;
 end;
 
 { Той самий контракт, що й у wsm_safe_path: порожній рядок = безпечно. }
@@ -38,7 +38,7 @@ var
   Parts: TStringList;
   i: LongInt;
 begin
-  Result := '';
+  SafePathProblem := '';
   if Raw = '' then Exit(Label_ + '/path is not a safe relative path: empty');
   for i := 1 to Length(Raw) do
     if (Raw[i] = '\') or (Raw[i] = ':') then

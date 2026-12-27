@@ -14,7 +14,7 @@
 
 program wsm_selftest_coverage;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, Classes, cwstring;
@@ -37,13 +37,10 @@ begin
   if not FileExists(Path) then
     Exit;
   S := TFileStream.Create(Path, fmOpenRead or fmShareDenyNone);
-  try
     SetLength(Raw, S.Size);
     if S.Size > 0 then
       S.ReadBuffer(Raw[1], S.Size);
-  finally
-    S.Free;
-  end;
+  S.Free;
   Result := string(Raw);
 end;
 
@@ -500,7 +497,6 @@ begin
   for D := Low(TestDirs) to High(TestDirs) do
   begin
     rc := FindFirst(TestDirs[D] + '/*' + Suffix, faAnyFile, Info);
-    try
       while rc = 0 do
       begin
         if (Info.Name <> '.') and (Info.Name <> '..') then
@@ -520,9 +516,7 @@ begin
         end;
         rc := FindNext(Info);
       end;
-    finally
-      FindClose(Info);
-    end;
+    FindClose(Info);
   end;
 
   { Дубль у списку запуску: нешкідливий сам по собі, але означає,

@@ -5,11 +5,12 @@
 }
 unit vy_replay;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
 uses
+  vy_wm_types,
   vy_region, vy_frame, vy_wm;
 
 { Виконує один рядок журналу. Повертає '' або текст помилки. Перемальовує F по областях.
@@ -28,8 +29,8 @@ var
   Reg: TCmdRegistry;
   Damage: TRegion;
 begin
-  Result := LineToEvent(Line, PX, PY, E);
-  if (Result <> '') or (E.Kind < 0) then
+  ReplayLine := LineToEvent(Line, PX, PY, E);
+  if (ReplayLine <> '') or (E.Kind < 0) then
     Exit;
   RegInit(Reg);
   RegisterStandard(Reg);

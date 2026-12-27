@@ -126,7 +126,7 @@ jobs:
           done
           # Верстат значків: експорт, власні матриці, перевірка й повернення.
           wb=ui/build/icons/icon_workbench
-          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build/icons -o$wb ui/tools/icon_workbench.pas
+          fpc -Mfpc -Sh -O2 -vewn -FUui/build/icons -o$wb ui/tools/icon_workbench.pas
           $wb --selftest
           $wb --editor-html ui/build/icons/editor.html
           $wb --pixels-csv ui/build/icons/pixels.csv
@@ -281,7 +281,7 @@ jobs:
               -oui/build/golden-selftest ui/tests/golden_selftest.lpr
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
               -oui/build/keyboard-selftest ui/tests/keyboard_field_replay_selftest.lpr
-          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/tools \
+          fpc -Mfpc -Sh -O2 -vewn -FUui/build -Fuui/tools \
               -oui/build/font-selftest ui/tools/font_selftest.lpr
           ui/build/golden-selftest ui/build/vyshnia-m0 ui ui/build/golden-tmp
           ui/build/keyboard-selftest

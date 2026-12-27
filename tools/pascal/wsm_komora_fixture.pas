@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 AHAPXICT }
 { wsm_komora_fixture: тестові дерева пакетів для "Комори" (самотест і хостовий інструмент). }
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 unit wsm_komora_fixture;
 
 interface
@@ -9,34 +9,34 @@ interface
 uses
   wsm_komora_types, wsm_komora_build;
 
-function Pseudo(Seed, N: Integer): AnsiString;
-function Rep(C: Char; N: Integer): AnsiString;
+function Pseudo(Seed, N: LongInt): AnsiString;
+function Rep(C: Char; N: LongInt): AnsiString;
 function BuildFirstTree: TKbNode;
-function BuildSmallTree(N: Integer): TKbNode;
+function BuildSmallTree(N: LongInt): TKbNode;
 
 implementation
 
 uses
   SysUtils;
 
-function Pseudo(Seed, N: Integer): AnsiString;
+function Pseudo(Seed, N: LongInt): AnsiString;
 var
-  I: Integer;
+  I: LongInt;
   X: LongWord;
 begin
-  SetLength(Result, N);
+  SetLength(Pseudo, N);
   X := LongWord(Seed) * 2654435761 + 12345;
   for I := 1 to N do
   begin
     X := X * 1664525 + 1013904223;
-    Result[I] := Chr(X shr 24);
+    Pseudo[I] := Chr(X shr 24);
   end;
 end;
 
-function Rep(C: Char; N: Integer): AnsiString;
+function Rep(C: Char; N: LongInt): AnsiString;
 begin
-  SetLength(Result, N);
-  if N > 0 then FillChar(Result[1], N, Ord(C));
+  SetLength(Rep, N);
+  if N > 0 then FillChar(Rep[1], N, Ord(C));
 end;
 
 function BuildFirstTree: TKbNode;
@@ -67,17 +67,17 @@ begin
   PByte(@Koi8Name[4])^ := $CC;
   R.AddFile(Koi8Name, 'koi8u-name', False);
   R.AddDir('sub').AddDir('deep').AddDir('er').AddFile('file', 'deep', False);
-  Result := R;
+  BuildFirstTree := R;
 end;
 
-function BuildSmallTree(N: Integer): TKbNode;
+function BuildSmallTree(N: LongInt): TKbNode;
 var
   R: TKbNode;
 begin
   R := TKbNode.Create(KmKindDir, '');
   R.AddFile('f' + IntToStr(N), 'content ' + IntToStr(N), N mod 2 = 0);
   R.AddDir('d').AddFile('x', Pseudo(N, 100 + N * 37), False);
-  Result := R;
+  BuildSmallTree := R;
 end;
 
 

@@ -10,6 +10,7 @@ program vy_scene_std_selftest;
 
 
 uses
+  vy_wm_types,
   SysUtils, vy_wm, vy_events, vy_frame, vy_app, vy_scene, vy_cmd;
 
 const

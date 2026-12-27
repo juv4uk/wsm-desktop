@@ -8,12 +8,13 @@
   Довгі списки дисків обмежені сторінками по 14 рядків; сам список ніколи
   не перевищує системний ліміт 16 рядків по 47 байт.
 }
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}
 unit vy_install_dlg;
 
 interface
 
 uses
+  vy_wm_types,
   SysUtils, vy_os, vy_ctrl, vy_install, vy_install_hw, vy_text, vy_wm;
 
 const
@@ -30,7 +31,10 @@ const
 
 function InstallerBuildStep(var Dlg: TDialog; Step: TInstallerStep;
   const Hw: THwSnapshot; const Ev: TInstallerEvidence;
-  DiskPage: LongInt = 0): LongInt;
+  DiskPage: LongInt): LongInt; overload;
+{ Типове значення DiskPage = 0 у fpc-режимі неможливе - окремий overload. }
+function InstallerBuildStep(var Dlg: TDialog; Step: TInstallerStep;
+  const Hw: THwSnapshot; const Ev: TInstallerEvidence): LongInt; overload;
 
 function InstallerStepAllowsNext(Step: TInstallerStep;
   const Hw: THwSnapshot; const Ev: TInstallerEvidence): Boolean;
@@ -649,7 +653,7 @@ end;
 
 function InstallerBuildStep(var Dlg: TDialog; Step: TInstallerStep;
   const Hw: THwSnapshot; const Ev: TInstallerEvidence;
-  DiskPage: LongInt): LongInt;
+  DiskPage: LongInt): LongInt; overload;
 begin
   DlgInit(Dlg);
   case Step of
@@ -664,6 +668,12 @@ begin
   end;
   AddActionButtons(Dlg, Step, Hw, Ev);
   Result := Dlg.Count;
+end;
+
+function InstallerBuildStep(var Dlg: TDialog; Step: TInstallerStep;
+  const Hw: THwSnapshot; const Ev: TInstallerEvidence): LongInt; overload;
+begin
+  Result := InstallerBuildStep(Dlg, Step, Hw, Ev, 0);
 end;
 
 procedure DialogFailure(var Failures: string; const S: string);
@@ -977,15 +987,12 @@ begin
     'невідповідність profile slug видно в діалозі');
 
   Provider := TStaticHwProvider.Create(Machines[0]);
-  try
-    Snapshot := Provider.Snapshot;
-    DialogExpect(Snapshot.Report = hrsFresh, Failures,
-      'абстрактний provider повертає готовий знімок без файлового читання');
-    DialogExpect(Snapshot.ReportId = Machines[0].ReportId, Failures,
-      'provider зберігає report ID');
-  finally
-    Provider.Free;
-  end;
+  Snapshot := Provider.Snapshot;
+  DialogExpect(Snapshot.Report = hrsFresh, Failures,
+    'абстрактний provider повертає готовий знімок без файлового читання');
+  DialogExpect(Snapshot.ReportId = Machines[0].ReportId, Failures,
+    'provider зберігає report ID');
+  Provider.Free;
 
   Result := Failures = '';
 end;

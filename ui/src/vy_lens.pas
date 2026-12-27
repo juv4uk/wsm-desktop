@@ -10,7 +10,7 @@
   Головне правило: лінза НЕ ЗМІНЮЄ об'єкт. Вона лише показує. Лінза,
   яка може змінити, - це небезпечна кнопка під виглядом скла.
 }
-{$mode objfpc}{$H-}{$CODEPAGE UTF8}
+{$mode fpc}{$H-}{$CODEPAGE UTF8}
 unit vy_lens;
 
 interface
@@ -75,41 +75,41 @@ implementation
 function LensFor(Subject: TLensSubject): TLensKind;
 begin
   case Subject of
-    lsPackage:  Result := lkTrust;
-    lsDevice:   Result := lkHardware;
-    lsProgram:  Result := lkProgram;
+    lsPackage:  LensFor := lkTrust;
+    lsDevice:   LensFor := lkHardware;
+    lsProgram:  LensFor := lkProgram;
     { Документ показує себе сам: вміст і є його суть. }
-    lsDocument: Result := lkNone;
-    lsNothing:  Result := lkNone;
+    lsDocument: LensFor := lkNone;
+    lsNothing:  LensFor := lkNone;
   else
     { Невідомий об'єкт - не вгадуємо. }
-    Result := lkNone;
+    LensFor := lkNone;
   end;
 end;
 
 function LensInfo(Subject: TLensSubject): TLensInfo;
 begin
-  Result.Kind := LensFor(Subject);
-  Result.ReadOnly := True;
-  case Result.Kind of
-    lkTrust:    Result.Title := 'довіра';
-    lkHardware: Result.Title := 'залізо';
-    lkProgram:  Result.Title := 'програма';
+  LensInfo.Kind := LensFor(Subject);
+  LensInfo.ReadOnly := True;
+  case LensInfo.Kind of
+    lkTrust:    LensInfo.Title := 'довіра';
+    lkHardware: LensInfo.Title := 'залізо';
+    lkProgram:  LensInfo.Title := 'програма';
   else
-    Result.Title := '';
+    LensInfo.Title := '';
   end;
 end;
 
 function LensShows(Subject: TLensSubject): Boolean;
 begin
-  Result := LensFor(Subject) <> lkNone;
+  LensShows := LensFor(Subject) <> lkNone;
 end;
 
 function LensWithValue(Subject: TLensSubject;
   const Value: TLensValue): TLensInfo;
 begin
-  Result := LensInfo(Subject);
-  Result.Value := Value;
+  LensWithValue := LensInfo(Subject);
+  LensWithValue.Value := Value;
 end;
 
 end.

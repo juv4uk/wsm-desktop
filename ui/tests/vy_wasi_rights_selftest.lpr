@@ -7,7 +7,7 @@
   тільки тоді, коли це дозволила картка. Негативні випадки важливіші за
   позитивний: мовчазна згода тут була б дірою.
 }
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 program vy_wasi_rights_selftest;
 
 uses
@@ -31,17 +31,17 @@ end;
 
 function CardWithFiles(const Value: string): TCard;
 begin
-  Result := Default(TCard);
-  Result.Rights[crScreen] := 'own-window';
-  Result.Rights[crKeyboard] := 'when-focused';
-  Result.Rights[crClock] := 'none';
-  Result.Rights[crFiles] := Value;
-  Result.Rights[crNet] := 'none';
+  CardWithFiles := Default(TCard);
+  CardWithFiles.Rights[crScreen] := 'own-window';
+  CardWithFiles.Rights[crKeyboard] := 'when-focused';
+  CardWithFiles.Rights[crClock] := 'none';
+  CardWithFiles.Rights[crFiles] := Value;
+  CardWithFiles.Rights[crNet] := 'none';
 end;
 
 function ResolvesPathOpen(const H: TWasiHost): Boolean;
 begin
-  Result := WasiResolve(@H, 'wasi_snapshot_preview1', 'path_open') >= 0;
+  ResolvesPathOpen := WasiResolve(@H, 'wasi_snapshot_preview1', 'path_open') >= 0;
 end;
 
 const
@@ -107,14 +107,11 @@ begin
   H := Default(TWasiHost);
   Dir := IncludeTrailingPathDelimiter(GetTempDir) + 'wsm-wasi-rights-' + IntToStr(GetProcessID);
   ForceDirectories(Dir);
-  try
-    Card := CardWithFiles('own-folder');
-    Check('files=own-folder видає теку пакета', WasiHostApplyCard(H, Card, Dir));
-    Check('files=own-folder відкриває path_open', ResolvesPathOpen(H));
-    Check('видана тека не породжує відмови', H.Refusal = '');
-  finally
-    RemoveDir(Dir);
-  end;
+  Card := CardWithFiles('own-folder');
+  Check('files=own-folder видає теку пакета', WasiHostApplyCard(H, Card, Dir));
+  Check('files=own-folder відкриває path_open', ResolvesPathOpen(H));
+  Check('видана тека не породжує відмови', H.Refusal = '');
+  RemoveDir(Dir);
 end;
 
 procedure TestMissingFolder;

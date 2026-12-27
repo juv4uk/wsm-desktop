@@ -18,7 +18,7 @@
 }
 program wsm_partition;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$modeswitch out}{$modeswitch exceptions}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, Classes
@@ -43,9 +43,9 @@ type
   end;
 
   TPartition = record
-    Number: Integer;
-    StartMib: Integer;
-    EndMib: Integer;      { 0 means "to the end of the disk" }
+    Number: LongInt;
+    StartMib: LongInt;
+    EndMib: LongInt;      { 0 means "to the end of the disk" }
     TypeCode: string;
     Name: string;
     Role: string;
@@ -88,7 +88,7 @@ end;
 function IsWholeBlockDevice(const Path: string): Boolean;
 var
   Base: string;
-  I: Integer;
+  I: LongInt;
   Digits: Boolean;
 begin
   Result := False;
@@ -401,10 +401,10 @@ begin
   end;
 end;
 
-procedure AddPart(var Layout: TLayout; Number, StartMib, EndMib: Integer;
+procedure AddPart(var Layout: TLayout; Number, StartMib, EndMib: LongInt;
   const TypeCode, Name, Role: string);
 var
-  Index: Integer;
+  Index: LongInt;
 begin
   Index := Length(Layout.Parts);
   SetLength(Layout.Parts, Index + 1);
@@ -419,7 +419,7 @@ end;
 function BuildPlan(const Disk: TDisk; const Firmware, Acknowledgement: string;
   ExpectedSize: Int64): TLayout;
 var
-  Cursor: Integer;
+  Cursor: LongInt;
 begin
   ValidateTarget(Disk, Acknowledgement, Firmware, ExpectedSize);
 
@@ -446,7 +446,7 @@ end;
 
 procedure EmitLayout(const Layout: TLayout);
 var
-  I: Integer;
+  I: LongInt;
   EndText: string;
 begin
   Write('{"firmware":"', Layout.Firmware, '"');
@@ -494,7 +494,7 @@ procedure ParseStdinOptions(const Line: string;
                             var ExpectedSize: Int64);
 var
   Tokens: TStringList;
-  Index: Integer;
+  Index: LongInt;
   Name, Value: string;
 begin
   Tokens := TStringList.Create;
@@ -619,7 +619,7 @@ var
   Disk: TDisk;
   Firmware, Acknowledgement, Arg, ArgList: string;
   ExpectedSize: Int64;
-  I: Integer;
+  I: LongInt;
   Layout: TLayout;
 begin
 {$ifndef WSM_WASI}

@@ -13,7 +13,7 @@
 
 unit vy_actions_menu;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -55,14 +55,14 @@ implementation
 
 function ShortcutToText(const S: TActionShortcut): TActionShortcutText;
 begin
-  Result := '';
+  ShortcutToText := '';
   if not S.Present then Exit;
-  if (S.Modifiers and ActionModCtrl) <> 0 then Result := Result + 'Ctrl+';
-  if (S.Modifiers and ActionModAlt) <> 0 then Result := Result + 'Alt+';
-  if (S.Modifiers and ActionModShift) <> 0 then Result := Result + 'Shift+';
-  if (S.Modifiers and ActionModSuper) <> 0 then Result := Result + 'Super+';
+  if (S.Modifiers and ActionModCtrl) <> 0 then ShortcutToText := ShortcutToText + 'Ctrl+';
+  if (S.Modifiers and ActionModAlt) <> 0 then ShortcutToText := ShortcutToText + 'Alt+';
+  if (S.Modifiers and ActionModShift) <> 0 then ShortcutToText := ShortcutToText + 'Shift+';
+  if (S.Modifiers and ActionModSuper) <> 0 then ShortcutToText := ShortcutToText + 'Super+';
   if S.Key > 0 then
-    Result := Result + Chr(S.Key);
+    ShortcutToText := ShortcutToText + Chr(S.Key);
 end;
 
 function BuildMenu(const Registry: TActionRegistry;
@@ -72,18 +72,18 @@ var
   Tmp: TMenuEntry;
   E: TMenuEntry;
 begin
-  Result.Count := 0;
-  Result.Truncated := False;
-  Result.Dropped := 0;
+  BuildMenu.Count := 0;
+  BuildMenu.Truncated := False;
+  BuildMenu.Dropped := 0;
   for I := 0 to Registry.Count - 1 do
   begin
     if not (Context in Registry.Items[I].Contexts) then Continue;
-    if Result.Count >= MenuMax then
+    if BuildMenu.Count >= MenuMax then
     begin
       { Рахуємо ВСЕ, що відсіяли, а не лише перший: інакше число
         применшує втрату. }
-      Result.Truncated := True;
-      Inc(Result.Dropped);
+      BuildMenu.Truncated := True;
+      Inc(BuildMenu.Dropped);
       Continue;
     end;
 
@@ -96,19 +96,19 @@ begin
     E.DisabledReason := Registry.Items[I].DisabledReason;
     E.ShortcutText := ShortcutToText(Registry.Items[I].Shortcut);
 
-    Result.Entries[Result.Count] := E;
-    Inc(Result.Count);
+    BuildMenu.Entries[BuildMenu.Count] := E;
+    Inc(BuildMenu.Count);
   end;
 
   { Вставками за Order, стабільно. }
-  N := Result.Count;
+  N := BuildMenu.Count;
   for I := 1 to N - 1 do
     for J := I downto 1 do
-      if Result.Entries[J].Order < Result.Entries[J - 1].Order then
+      if BuildMenu.Entries[J].Order < BuildMenu.Entries[J - 1].Order then
       begin
-        Tmp := Result.Entries[J];
-        Result.Entries[J] := Result.Entries[J - 1];
-        Result.Entries[J - 1] := Tmp;
+        Tmp := BuildMenu.Entries[J];
+        BuildMenu.Entries[J] := BuildMenu.Entries[J - 1];
+        BuildMenu.Entries[J - 1] := Tmp;
       end
       else
         Break;

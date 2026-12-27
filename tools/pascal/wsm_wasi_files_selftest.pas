@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 
 program wsm_wasi_files_selftest;
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 uses
   SysUtils, Classes, vy_wasm, vy_wasi, wsm_wasi_files;
 
@@ -48,16 +48,16 @@ function BuildUkrainianTitle: UnicodeString;
 var
   I, Offset: LongInt;
 begin
-  SetLength(Result, Length(UkrainianUpper) + 3 + Length(UkrainianLower));
+  SetLength(BuildUkrainianTitle, Length(UkrainianUpper) + 3 + Length(UkrainianLower));
   for I := 0 to High(UkrainianUpper) do
-    Result[I + 1] := WideChar(UkrainianUpper[I]);
+    BuildUkrainianTitle[I + 1] := WideChar(UkrainianUpper[I]);
   Offset := Length(UkrainianUpper) + 1;
-  Result[Offset] := ' ';
-  Result[Offset + 1] := '/';
-  Result[Offset + 2] := ' ';
+  BuildUkrainianTitle[Offset] := ' ';
+  BuildUkrainianTitle[Offset + 1] := '/';
+  BuildUkrainianTitle[Offset + 2] := ' ';
   Inc(Offset, 3);
   for I := 0 to High(UkrainianLower) do
-    Result[Offset + I] := WideChar(UkrainianLower[I]);
+    BuildUkrainianTitle[Offset + I] := WideChar(UkrainianLower[I]);
 end;
 
 function Hx(const S: string): AnsiString;
@@ -65,7 +65,7 @@ var
   K, V, N: LongInt;
   C: Char;
 begin
-  Result := '';
+  Hx := '';
   V := 0;
   N := 0;
   for K := 1 to Length(S) do
@@ -81,7 +81,7 @@ begin
     Inc(N);
     if N = 2 then
     begin
-      Result := Result + Char(V);
+      Hx := Hx + Char(V);
       V := 0;
       N := 0;
     end;
@@ -92,16 +92,16 @@ function HexDwordLE(V: LongWord): string;
 var
   K: LongInt;
 begin
-  Result := '';
+  HexDwordLE := '';
   for K := 0 to 3 do
-    Result := Result + IntToHex((V shr (K * 8)) and $FF, 2) + ' ';
+    HexDwordLE := HexDwordLE + IntToHex((V shr (K * 8)) and $FF, 2) + ' ';
 end;
 
 function DecodeLe32(const S: AnsiString): LongWord;
 begin
-  Result := 0;
+  DecodeLe32 := 0;
   if Length(S) <> 4 then Exit;
-  Result := LongWord(Byte(S[1])) or
+  DecodeLe32 := LongWord(Byte(S[1])) or
     (LongWord(Byte(S[2])) shl 8) or
     (LongWord(Byte(S[3])) shl 16) or
     (LongWord(Byte(S[4])) shl 24);
@@ -114,7 +114,7 @@ const
 begin
   { Guest _start calls fd_read(3, iov@0, 1, nread@16), then proc_exit(0).
     The iovec points at guest memory 32 and requests the title length. }
-  Result :=
+  FileReadModule :=
     Hx('00 61 73 6D 01 00 00 00 ' +
        '01 10 03 ' +
        '60 04 7F 7F 7F 7F 01 7F ' +
@@ -148,11 +148,8 @@ begin
 
   FileName := IncludeTrailingPathDelimiter(Root) + 'ukrainian.txt';
   Stream := TFileStream.Create(FileName, fmCreate);
-  try
     Stream.WriteBuffer(Utf8Title[1], Length(Utf8Title));
-  finally
-    Stream.Free;
-  end;
+  Stream.Free;
 
   { Execute guest WASM code: it reads the UTF-8 file through WASI fd_read. }
   H := Default(TWasiHost);

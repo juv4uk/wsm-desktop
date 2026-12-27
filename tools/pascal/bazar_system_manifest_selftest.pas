@@ -1,6 +1,6 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { Self-tests for the Bazar system generation manifest. }
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 program bazar_system_manifest_selftest;
 
 uses
@@ -39,17 +39,18 @@ begin
   Text := '';
   if (Path = '') or not FileExists(Path) then
     Exit;
+  { У FPC mode немає try..finally (#3417): потік звільняється на кожному шляху. }
   Stream := TFileStream.Create(Path, fmOpenRead or fmShareDenyWrite);
-  try
-    if Stream.Size > 1024 * 1024 then
-      Exit;
-    SetLength(Text, Stream.Size);
-    if Stream.Size > 0 then
-      Stream.ReadBuffer(Text[1], Stream.Size);
-    Result := True;
-  finally
+  if Stream.Size > 1024 * 1024 then
+  begin
     Stream.Free;
+    Exit;
   end;
+  SetLength(Text, Stream.Size);
+  if Stream.Size > 0 then
+    Stream.ReadBuffer(Text[1], Stream.Size);
+  Stream.Free;
+  Result := True;
 end;
 
 function ReplaceOnce(const Source, OldValue, NewValue: string): string;

@@ -12,11 +12,12 @@
 }
 unit vy_app;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}
 
 interface
 
 uses
+  vy_wm_types,
   vy_actions_search,
   vy_region, vy_cells, vy_actions, vy_action_dispatch, vy_krona, vy_wm;
 

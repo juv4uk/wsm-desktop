@@ -10,7 +10,7 @@
   FAIL-CLOSED у кожному переході: якщо факт невідомий, рівень не
   підвищується.
 }
-{$mode objfpc}{$H-}{$CODEPAGE UTF8}
+{$mode fpc}{$H-}{$CODEPAGE UTF8}
 unit bazar_trust_bridge;
 
 interface
@@ -49,7 +49,7 @@ const
 var
   I, J, N: LongInt;
 begin
-  Result := False;
+  HasSignatureField := False;
   N := Length(NarInfoText);
   if N < Length(Field) then
     Exit;
@@ -64,7 +64,7 @@ begin
             (NarInfoText[I + J - 1] = Field[J]) do
         Inc(J);
       if J > Length(Field) then
-        Exit(True);
+        begin HasSignatureField := True; Exit; end;
     end;
     Inc(I);
   end;
@@ -75,18 +75,18 @@ begin
   if not Present then
   begin
     if Verified then
-      Exit(ssInvalid);
-    Exit(ssAbsent);
+      begin SignatureStateOf := ssInvalid; Exit; end;
+    SignatureStateOf := ssAbsent; Exit;
   end;
   if Verified then
-    Exit(ssValidKnown);
-  Result := ssInvalid;
+    begin SignatureStateOf := ssValidKnown; Exit; end;
+  SignatureStateOf := ssInvalid;
 end;
 
 function TrustOfNarInfo(const NarInfoText: RawByteString;
   Verified: Boolean): TTrustLevel;
 begin
-  Result := TrustOf(SignatureStateOf(Verified, HasSignatureField(NarInfoText)));
+  TrustOfNarInfo := TrustOf(SignatureStateOf(Verified, HasSignatureField(NarInfoText)));
 end;
 
 end.

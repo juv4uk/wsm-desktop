@@ -4,7 +4,7 @@
   Два опубліковані вектори - порожній рядок і "abc" - плюс інваріанти. }
 program bazar_narinfo_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, bazar_narinfo, cwstring, wsm_utf8_locale;
@@ -34,10 +34,10 @@ function OnlyNixChars(const S: string): Boolean;
 var
   I: LongInt;
 begin
-  Result := Length(S) > 0;
+  OnlyNixChars := Length(S) > 0;
   for I := 1 to Length(S) do
     if Pos(S[I], Nix32Alphabet) = 0 then
-      Result := False;
+      OnlyNixChars := False;
 end;
 
 var

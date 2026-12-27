@@ -5,11 +5,12 @@
   кличе їх. }
 unit vy_wm_settings;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
 uses
+  vy_wm_about, vy_wm_pages, vy_wm_panels, vy_wm_types,
   vy_region, vy_wm;
 
 { Вікно "Налаштування" (Lisa: усе в одному місці): список сторінок "Екран" і "Клавіатура". "Відкрити"
@@ -767,7 +768,7 @@ end;
 
 function ConfText(Seconds: LongInt): string;
 begin
-  Result := 'Повернення через ' + OsIntToStr(Seconds) + ' с';
+  ConfText := 'Повернення через ' + OsIntToStr(Seconds) + ' с';
 end;
 
 procedure WmScreenConfirmOpen(var Wm: TWm; Seconds: LongInt; var Damage: TRegion);
@@ -817,17 +818,17 @@ end;
 
 function WmScreenConfirmTake(var Wm: TWm; var Damage: TRegion): LongInt;
 begin
-  Result := -1;
+  WmScreenConfirmTake := -1;
   if WinIndexById(Wm, Wm.ConfId) < 0 then
   begin
     Wm.ConfId := 0;
     Exit;
   end;
-  Result := DlgTakeResult(Wm.ConfDlg);
-  if Result >= 0 then
+  WmScreenConfirmTake := DlgTakeResult(Wm.ConfDlg);
+  if WmScreenConfirmTake >= 0 then
     WmScreenConfirmClose(Wm, Damage)
   else
-    Result := -1;
+    WmScreenConfirmTake := -1;
 end;
 
 end.

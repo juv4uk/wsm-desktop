@@ -28,7 +28,7 @@
 }
 unit vy_proto;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}
 
 // {$codepage utf8} потрібен, бо Title і MenuTitle - ShortString. Без нього
 // присвоєння UTF-8 рядка в ShortString перекодовує байти в системну кодову
@@ -37,6 +37,7 @@ unit vy_proto;
 interface
 
 uses
+  vy_wm_types,
   vy_cells, vy_wm, vy_layout;
 
 type

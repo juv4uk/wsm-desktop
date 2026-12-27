@@ -5,7 +5,7 @@
   не кличе обробник дії, доступність якої не aaEnabled. }
 program vy_actions_selftest;
 
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF}
@@ -41,25 +41,25 @@ function BuildAction(
   Contexts: TActionContexts
 ): TActionSpec;
 begin
-  Result := Default(TActionSpec);
-  Result.Identifier := Identifier;
-  Result.Caption := Caption;
-  Result.Group := Group;
-  Result.Order := Order;
-  Result.Contexts := Contexts;
-  Result.Availability := aaEnabled;
-  Result.Shortcut.Present := HasShortcut;
+  BuildAction := Default(TActionSpec);
+  BuildAction.Identifier := Identifier;
+  BuildAction.Caption := Caption;
+  BuildAction.Group := Group;
+  BuildAction.Order := Order;
+  BuildAction.Contexts := Contexts;
+  BuildAction.Availability := aaEnabled;
+  BuildAction.Shortcut.Present := HasShortcut;
   if HasShortcut then
   begin
-    Result.Shortcut.Key := Key;
-    Result.Shortcut.Modifiers := Modifiers;
+    BuildAction.Shortcut.Key := Key;
+    BuildAction.Shortcut.Modifiers := Modifiers;
   end;
 end;
 
 function ExecuteDispatch(OwnerContext, Index: LongInt): Boolean;
 begin
   Inc(Calls);
-  Result := True;
+  ExecuteDispatch := True;
 end;
 
 begin

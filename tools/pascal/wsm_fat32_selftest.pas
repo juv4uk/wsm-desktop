@@ -2,7 +2,7 @@
 { SPDX-FileCopyrightText: 2026 AHAPXICT }
 { Самотест FAT32 для ESP (#1653): запис дерева, читання назад з SHA-256, довгі імена,
   відтворюваність, відмови й кожне окреме пошкодження структури. }
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$modeswitch out}{$modeswitch exceptions}{$H+}{$CODEPAGE UTF8}
 
 program wsm_fat32_selftest;
 
@@ -28,11 +28,11 @@ begin
   end;
 end;
 
-procedure MakeFile(const Path: string; Size: Integer; Seed: Integer);
+procedure MakeFile(const Path: string; Size: LongInt; Seed: LongInt);
 var
   F: TFileStream;
   B: TBytes;
-  I: Integer;
+  I: LongInt;
 begin
   SetLength(B, Size);
   for I := 0 to Size - 1 do
@@ -76,9 +76,9 @@ begin
   Result := (A.Size = B.Size) and CompareMem(A.Memory, B.Memory, A.Size);
 end;
 
-function Find(M: TMemoryStream; const Pattern: string; Skip: Integer): Integer;
+function Find(M: TMemoryStream; const Pattern: string; Skip: LongInt): LongInt;
 var
-  I, J, Seen: Integer;
+  I, J, Seen: LongInt;
   P: PByte;
   Ok: Boolean;
 begin
@@ -103,25 +103,25 @@ begin
   end;
 end;
 
-procedure Poke(M: TMemoryStream; At: Integer; Value: Byte);
+procedure Poke(M: TMemoryStream; At: LongInt; Value: Byte);
 begin
   PByte(M.Memory)[At] := Value;
 end;
 
-function Peek(M: TMemoryStream; At: Integer): Byte;
+function Peek(M: TMemoryStream; At: LongInt): Byte;
 begin
   Result := PByte(M.Memory)[At];
 end;
 
-function Rd32(M: TMemoryStream; At: Integer): LongWord;
+function Rd32(M: TMemoryStream; At: LongInt): LongWord;
 begin
   Result := Peek(M, At) or (LongWord(Peek(M, At + 1)) shl 8) or
     (LongWord(Peek(M, At + 2)) shl 16) or (LongWord(Peek(M, At + 3)) shl 24);
 end;
 
-procedure Wr32(M: TMemoryStream; At: Integer; V: LongWord);
+procedure Wr32(M: TMemoryStream; At: LongInt; V: LongWord);
 var
-  I: Integer;
+  I: LongInt;
 begin
   for I := 0 to 3 do
     Poke(M, At + I, (V shr (8 * I)) and $FF);
@@ -137,21 +137,21 @@ var
   Vid: LongWord;
   Err: string;
 
-function FatStart: Integer; begin Result := 32 * 512; end;
-function FatSize: Integer; begin Result := Integer(Rd32(Good, 36)); end;
+function FatStart: LongInt; begin Result := 32 * 512; end;
+function FatSize: LongInt; begin Result := LongInt(Rd32(Good, 36)); end;
 
 procedure SetFat(M: TMemoryStream; Cluster, Value: LongWord);
 var
-  Fs: Integer;
+  Fs: LongInt;
 begin
-  Fs := Integer(Rd32(M, 36));
-  Wr32(M, FatStart + Integer(Cluster) * 4, Value);
-  Wr32(M, FatStart + Fs * 512 + Integer(Cluster) * 4, Value);
+  Fs := LongInt(Rd32(M, 36));
+  Wr32(M, FatStart + LongInt(Cluster) * 4, Value);
+  Wr32(M, FatStart + Fs * 512 + LongInt(Cluster) * 4, Value);
 end;
 
 function FirstClusterOf(M: TMemoryStream; const Short: string): LongWord;
 var
-  At: Integer;
+  At: LongInt;
 begin
   At := Find(M, Short, 0);
   Result := (LongWord(Peek(M, At + 20)) or (LongWord(Peek(M, At + 21)) shl 8)) shl 16 or
@@ -195,7 +195,7 @@ procedure D_fsinfoTrail(M: TMemoryStream); begin Poke(M, 512 + 510, 0); end;
 procedure D_fsinfoFree(M: TMemoryStream); begin Wr32(M, 512 + 488, 12345); end;
 procedure D_fat2(M: TMemoryStream);
 begin
-  Poke(M, FatStart + Integer(Rd32(M, 36)) * 512 + 4 * 40, 1);
+  Poke(M, FatStart + LongInt(Rd32(M, 36)) * 512 + 4 * 40, 1);
 end;
 procedure D_fat0(M: TMemoryStream); begin SetFat(M, 0, $0FFFFFF0); end;
 procedure D_fat1(M: TMemoryStream); begin SetFat(M, 1, 0); end;
@@ -215,70 +215,70 @@ end;
 procedure D_leak(M: TMemoryStream); begin SetFat(M, Sectors - 2000, $0FFFFFFF); end;
 procedure D_lfnsum(M: TMemoryStream);
 var
-  At: Integer;
+  At: LongInt;
 begin
   At := Find(M, 'KERNEL~1   ', 0);
   Poke(M, At - 32 + 13, Peek(M, At - 32 + 13) xor 1);
 end;
 procedure D_lfnseq(M: TMemoryStream);
 var
-  At: Integer;
+  At: LongInt;
 begin
   At := Find(M, 'KERNEL~1   ', 0);
   Poke(M, At - 32, $45);
 end;
 procedure D_lfnorphan(M: TMemoryStream);
 var
-  At: Integer;
+  At: LongInt;
 begin
   At := Find(M, 'KERNEL~1   ', 0);
   Poke(M, At, $E5);
 end;
 procedure D_size(M: TMemoryStream);
 var
-  At: Integer;
+  At: LongInt;
 begin
   At := Find(M, 'KERNEL~1   ', 0);
   Wr32(M, At + 28, Rd32(M, At + 28) + 2000);
 end;
 procedure D_sizeSmall(M: TMemoryStream);
 var
-  At: Integer;
+  At: LongInt;
 begin
   At := Find(M, 'KERNEL~1   ', 0);
   Wr32(M, At + 28, 10);
 end;
 procedure D_dotdot(M: TMemoryStream);
 var
-  At: Integer;
+  At: LongInt;
 begin
   At := Find(M, '..         ', 0);
   Poke(M, At + 26, 77);
 end;
 procedure D_dot(M: TMemoryStream);
 var
-  At: Integer;
+  At: LongInt;
 begin
   At := Find(M, '.          ', 0);
   Poke(M, At + 26, 77);
 end;
 procedure D_dirsize(M: TMemoryStream);
 var
-  At: Integer;
+  At: LongInt;
 begin
   At := Find(M, 'EFI        ', 0);
   Wr32(M, At + 28, 4096);
 end;
 procedure D_emptycl(M: TMemoryStream);
 var
-  At: Integer;
+  At: LongInt;
 begin
   At := Find(M, 'EMPTY   DAT', 0);
   Poke(M, At + 26, 9);
 end;
 procedure D_afterend(M: TMemoryStream);
 var
-  At: Integer;
+  At: LongInt;
 begin
   { запис, що йде після кінцевого нуля в кластері кореня }
   At := Find(M, 'EMPTY   DAT', 0);
@@ -286,7 +286,7 @@ begin
 end;
 procedure D_rootAsFile(M: TMemoryStream);
 var
-  At: Integer;
+  At: LongInt;
 begin
   At := Find(M, 'EFI        ', 0);
   Poke(M, At + 26, 2);
@@ -297,7 +297,7 @@ var
   Boot, Kernel, Readme, Long1, Empty, Big: string;
   Srcs, Bad: TFatSources;
   Vol, Vol2, Vol3: TMemoryStream;
-  I: Integer;
+  I: LongInt;
   Paths: string;
   Found: Boolean;
   VolId: LongWord;
@@ -403,8 +403,8 @@ begin
   I := Find(Vol, 'KERNEL~1   ', 0);
   Check('запис поверх сміття читається назад', FatVerify(Vol, 0, Sectors, Listing, Vid, Err));
   Check('хвіст кластера файла нульовий',
-    Peek(Vol, (32 + Integer(Rd32(Vol, 36)) * 2 +
-      Integer(FirstClusterOf(Vol, 'KERNEL~1   ')) - 2 + 196) * 512 - 1) = 0);
+    Peek(Vol, (32 + LongInt(Rd32(Vol, 36)) * 2 +
+      LongInt(FirstClusterOf(Vol, 'KERNEL~1   ')) - 2 + 196) * 512 - 1) = 0);
   Vol.Free;
 
   { --- відтворюваність --- }

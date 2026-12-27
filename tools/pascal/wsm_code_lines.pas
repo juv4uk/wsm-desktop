@@ -4,7 +4,7 @@
   Вжиток: wsm_code_lines ФАЙЛ...  Друкує одне число, суму по всіх файлах. }
 program wsm_code_lines;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 type
   TState = (sCode, sBrace, sParen);
@@ -23,7 +23,7 @@ var
 
   function Pair(A, B: Char): Boolean;
   begin
-    Result := (I < N) and (Line[I] = A) and (Line[I + 1] = B);
+    Pair := (I < N) and (Line[I] = A) and (Line[I + 1] = B);
   end;
 
 begin
