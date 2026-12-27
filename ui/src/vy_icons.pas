@@ -118,9 +118,9 @@ begin
   else if (IconStyle = 1) and IconUserMixedEnabled[Icon] then
     ArtChar := IconUserMixedRows[Icon, R][C + 1]
   else if (IconStyle = 1) and IconUsesVolumeDither(Icon) then
-    ArtChar := IconArtDither[Icon, R][C + 1]
+    ArtChar := IconArtDither[Icon * IconSize + R][C + 1]
   else
-    ArtChar := IconArt[Icon, R][C + 1];
+    ArtChar := IconArt[Icon * IconSize + R][C + 1];
 end;
 
 function IconThemeSet(Icon: LongInt; const Rows: array of string): Boolean;
