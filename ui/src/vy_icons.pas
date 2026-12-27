@@ -35,7 +35,6 @@ var
 { Ставить стиль; повертає False (стиль не змінено), якщо поза 0..IconStyleCount - 1. }
 function IconStyleApply(Style: LongInt): Boolean;
 
-function IconName(Icon: LongInt): ShortString;
 { Малює іконку з лівим верхнім кутом (X, Y); Inverse міняє чорне й біле (вибрана). }
 procedure DrawIcon(var F: TFrame; X, Y, Icon: LongInt; Inverse: Boolean);
 { Малює іконку з двох шарів - малюнок і маска силуету, як IconData у Lisa:
@@ -87,25 +86,6 @@ var
   ThemeArt: array[0..IconCount * IconSize * IconSize - 1] of Char;
 
 {$I vy_icons_data.inc}
-
-function IconName(Icon: LongInt): ShortString;
-begin
-  IconName := '';
-  if Icon = IconCommander then
-    IconName := 'Командер'
-  else if Icon = IconSettings then
-    IconName := 'Налаштування'
-  else if Icon = IconTasks then
-    IconName := 'Диспетчер'
-  else if Icon = IconSeed then
-    IconName := 'Зерно'
-  else if Icon = IconDashboard then
-    IconName := 'Щиток'
-  else if Icon = IconInstaller then
-    IconName := 'Інсталятор'
-  else if Icon = IconCherry then
-    IconName := 'Вишня';
-end;
 
 function IconStyleApply(Style: LongInt): Boolean;
 begin
