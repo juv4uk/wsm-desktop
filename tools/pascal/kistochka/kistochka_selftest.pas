@@ -246,6 +246,8 @@ const
     '{$mode fpc} program FpcMode; begin end.';
   LegacyObjFpcMode: PChar =
     '{$mode objfpc} program ObjFpcMode; begin end.';
+  LegacyObjFpcModeAfterHeader: PChar =
+    'program ObjFpcModeAfterHeader; {$mode objfpc} begin end.';
   GoodCodepage: PChar =
     '{$codepage UTF8} program Utf8; begin end.';
 
@@ -1392,6 +1394,11 @@ begin
   LoadFixture(LegacyObjFpcMode);
   Ok := ParseSourceWithAst(@Fixture[0], FixtureLength, AstArena, AstRoot, Error);
   AstCheck('reused AST arena switches from FPC to ObjFPC',
+    Ok and (not AstArena.FpcMode));
+
+  LoadFixture(LegacyObjFpcModeAfterHeader);
+  Ok := ParseSourceWithAst(@Fixture[0], FixtureLength, AstArena, AstRoot, Error);
+  AstCheck('AST records ObjFPC mode after the program header',
     Ok and (not AstArena.FpcMode));
 
   LoadFixture(GoodFpcMode);
