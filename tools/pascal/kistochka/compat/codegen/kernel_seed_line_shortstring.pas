@@ -1,0 +1,40 @@
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
+{ Точна форма SeedLine: поле ShortString, клас Char і AnsiString-фрагменти
+  в одному ланцюгу. string(S.Name) не потрібен: FPC неявно розширює
+  ShortString у контексті H+ конкатенації. }
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
+program kernel_seed_line_shortstring;
+
+type
+  TStar = record
+    Name: string[32];
+    Cls: Char;
+  end;
+
+function OsIntToStr(Value: LongInt): string;
+begin
+  if Value = 12 then
+    OsIntToStr := '12'
+  else if Value = 3 then
+    OsIntToStr := '3'
+  else
+    OsIntToStr := '?';
+end;
+
+function SeedLine(const S: TStar; Distance: LongInt): string;
+begin
+  SeedLine := S.Name + ' ' + S.Cls + '  ' +
+    OsIntToStr(Distance div 10) + ',' +
+    OsIntToStr(Distance mod 10) + ' пк';
+end;
+
+var
+  Star: TStar;
+  Line: string;
+begin
+  Star.Name := 'Sirius';
+  Star.Cls := 'G';
+  Line := SeedLine(Star, 123);
+  if Line <> 'Sirius G  12,3 пк' then Halt(1);
+  WriteLn(Line);
+end.
