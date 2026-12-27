@@ -65,6 +65,7 @@ program bazar;
 uses
   SysUtils, Classes, bazar_nar, bazar_dependencies, bazar_narinfo, bazar_manager,
   bazar_build, bazar_system_manifest, bazar_system_generation,
+  bazar_system_config,
   bazar_system_build, bazar_install_plan, bazar_system_image,
   bazar_selftest, vy_card, cwstring,
   wsm_utf8_locale;
@@ -94,7 +95,8 @@ begin
   WriteLn(StdErr, 'bazar unpack ФАЙЛ.nar ПАПКА | bazar gc --dry-run [--root ПАПКА]');
   WriteLn(StdErr, 'bazar test | bazar narinfo-test');
   WriteLn(StdErr, 'bazar hash nix-base32 SHA256HEX');
-  WriteLn(StdErr, 'bazar system manifest ІНДЕКС --generation N [--previous M] [--system-dir КАТАЛОГ]');
+  WriteLn(StdErr, 'bazar system manifest ІНДЕКС --generation N [--previous M] [--system-dir КАТАЛОГ] [--config ФАЙЛ]');
+  WriteLn(StdErr, 'bazar system config КАТАЛОГ (типові налаштування активного покоління)');
   WriteLn(StdErr, 'bazar system switch КАТАЛОГ --generation N | rollback КАТАЛОГ | current КАТАЛОГ');
   WriteLn(StdErr, 'bazar system verify МАНІФЕСТ ІНДЕКС');
   WriteLn(StdErr, 'bazar system build ДЕКЛАРАЦІЯ --root СХОВИЩЕ --out КЕШ [--generation N] [--previous M] [--fpc КОМПІЛЯТОР] [--cpu-level v1..v4]');
@@ -136,6 +138,9 @@ var
   HasGeneration: Boolean;
   GenerationText, PreviousText, SystemIndexPath, SystemDirText: string;
   SystemManifestText, SystemError: string;
+  HasConfig: Boolean;
+  ConfigPath, ConfigDeclarationText, ConfigDefaultsText: string;
+  SystemConfig: TSystemConfig;
   Gen, PrevGen: QWord;
   IndexFile, ManifestFile: TStringList;
   SysManifest: TSystemManifest;
@@ -255,8 +260,12 @@ begin
       GenerationText := TakeOption('--generation', Args);
       PreviousText := TakeOption('--previous', Args);
       SystemDirText := TakeOption('--system-dir', Args);
-      if (HasGeneration or (PreviousText <> '') or (SystemDirText <> '')) and
-         (ParamStr(1) <> 'system') then
+      HasConfig := Args.IndexOf('--config') >= 0;
+      ConfigPath := TakeOption('--config', Args);
+      if HasConfig and (ConfigPath = '') then
+        Fail('після --config немає шляху до файла');
+      if (HasGeneration or (PreviousText <> '') or (SystemDirText <> '') or
+          HasConfig) and (ParamStr(1) <> 'system') then
         Usage;
       { Опції образу системи: лише для system image. }
       HasFirmware := Args.IndexOf('--firmware') >= 0;
@@ -424,8 +433,32 @@ begin
           Fail('немає індексу bazar-cache: ' + SystemIndexPath);
         IndexFile := TStringList.Create;
         IndexFile.LoadFromFile(SystemIndexPath);
-        if not BazarSystemManifestBuild(IndexFile.Text, Gen, PrevGen,
-          PreviousText <> '', SystemManifestText, SystemError) then
+        { Декларація налаштувань - лише типові значення в маніфесті; стан
+          служби /var/lib/vyshnia/settings.conf вона не чіпає (ADR 0018). }
+        SystemConfig.HasConfig := False;
+        SetLength(SystemConfig.Entries, 0);
+        SystemConfig.BlockText := '';
+        SystemConfig.Digest := '';
+        if HasConfig then
+        begin
+          if not FileExists(ConfigPath) then
+          begin
+            IndexFile.Free;
+            Fail('немає декларації налаштувань: ' + ConfigPath);
+          end;
+          ManifestFile := TStringList.Create;
+          ManifestFile.LoadFromFile(ConfigPath);
+          ConfigDeclarationText := ManifestFile.Text;
+          ManifestFile.Free;
+          if not BazarSystemConfigParseDeclaration(ConfigDeclarationText,
+            SystemConfig, SystemError) then
+          begin
+            IndexFile.Free;
+            Fail(SystemError);
+          end;
+        end;
+        if not BazarSystemManifestBuildConfig(IndexFile.Text, SystemConfig, Gen,
+          PrevGen, PreviousText <> '', SystemManifestText, SystemError) then
         begin
           IndexFile.Free;
           Fail(SystemError);
@@ -466,6 +499,26 @@ begin
           Fail(SystemError);
         Write('generation=', Gen, #10);
         Write(SystemManifestText);
+      end
+      else if (ParamStr(1) = 'system') and (Args.Count = 2) and
+              (Args[0] = 'config') then
+      begin
+        { Лише друк типових значень із маніфеста активного покоління: нічого
+          не пишемо, /var/lib/vyshnia/settings.conf не чіпаємо (ADR 0018). }
+        if not BazarSystemGenerationCurrent(Args[1], Gen, SystemManifestText,
+          SystemError) then
+          Fail(SystemError);
+        if not BazarSystemConfigFromManifest(SystemManifestText, SystemConfig,
+          SystemError) then
+          Fail(SystemError);
+        if not SystemConfig.HasConfig then
+          Fail('покоління ' + IntToStr(Gen) + ' не містить налаштувань');
+        if not BazarSystemConfigRender(SystemConfig, ConfigDefaultsText,
+          SystemError) then
+          Fail(SystemError);
+        Write(ConfigDefaultsText);
+        WriteLn(StdErr, 'типові налаштування покоління ', Gen, ', digest ',
+          SystemConfig.Digest);
       end
       else if (ParamStr(1) = 'system') and (Args.Count = 3) and
               (Args[0] = 'verify') then

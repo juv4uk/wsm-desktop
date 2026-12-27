@@ -12,6 +12,9 @@ unit bazar_system_manifest;
 
 interface
 
+uses
+  bazar_system_config;
+
 type
   TSystemPackageIds = array of string;
 
@@ -20,6 +23,11 @@ type
     HasPrevious: Boolean;
     PreviousGeneration: QWord;
     PackageIds: TSystemPackageIds;
+    { Типові налаштування (ADR 0049, п.7). HasConfig=False - у маніфесті
+      немає жодного ключа config.*, і тоді він байт-ідентичний старому. }
+    HasConfig: Boolean;
+    ConfigEntries: TSystemConfigEntries;
+    ConfigDigest: string;      { 'sha256:' + 64 hex від канонічного блоку }
   end;
 
 { Parse the two-column index.txt published on the bazar-cache branch. }
@@ -33,7 +41,15 @@ function BazarSystemManifestBuild(const CacheIndexText: string;
   Generation, PreviousGeneration: QWord; HasPrevious: Boolean;
   var ManifestText, ErrorText: string): Boolean;
 
-{ Parse a manifest and require every package ID to be admitted by CacheIndexText. }
+{ Те саме, що BazarSystemManifestBuild, але з блоком налаштувань із
+  декларації. Config.HasConfig=False дає маніфест без ключів config.*. }
+function BazarSystemManifestBuildConfig(const CacheIndexText: string;
+  const Config: TSystemConfig; Generation, PreviousGeneration: QWord;
+  HasPrevious: Boolean; var ManifestText, ErrorText: string): Boolean;
+
+{ Parse a manifest and require every package ID to be admitted by CacheIndexText.
+  Маніфест без ключів config.* лишається допустимим; блок config.N
+  перевіряється на канонічність і на збіг config-digest. }
 function BazarSystemManifestParse(const ManifestText, CacheIndexText: string;
   var Manifest: TSystemManifest; var ErrorText: string): Boolean;
 
@@ -246,6 +262,7 @@ function BazarSystemManifestSerialize(const Manifest: TSystemManifest;
   ErrorText: string): Boolean;
 var
   I, J: LongInt;
+  ConfigBlock, ConfigDigest: string;
 begin
   BazarSystemManifestSerialize := False;
   ManifestText := '';
@@ -308,6 +325,29 @@ begin
       end;
   end;
 
+  { Блок налаштувань або є весь, або його немає зовсім; digest мусить
+    збігатися з канонічним текстом блоку. }
+  ConfigBlock := '';
+  ConfigDigest := '';
+  if Manifest.HasConfig then
+  begin
+    if not BazarSystemConfigBlockBuild(Manifest.ConfigEntries, ConfigBlock,
+      ErrorText) then
+      Exit;
+    ConfigDigest := BazarSystemConfigBlockDigest(ConfigBlock);
+    if Manifest.ConfigDigest <> ConfigDigest then
+    begin
+      ErrorText := 'config-digest не відповідає блоку config';
+      Exit;
+    end;
+  end
+  else if (Length(Manifest.ConfigEntries) <> 0) or
+          (Manifest.ConfigDigest <> '') then
+  begin
+    ErrorText := 'налаштування є, але HasConfig=False';
+    Exit;
+  end;
+
   ManifestText := 'manifest=' + ManifestFormatVersion + #10 +
     'source=' + ManifestSource + #10 +
     'generation=' + IntToStr(Int64(Manifest.Generation)) + #10;
@@ -321,6 +361,9 @@ begin
   for I := 0 to Length(Manifest.PackageIds) - 1 do
     ManifestText := ManifestText + 'package.' + IntToStr(I + 1) +
       '=' + Manifest.PackageIds[I] + #10;
+  if Manifest.HasConfig then
+    ManifestText := ManifestText + ConfigBlock +
+      'config-digest=' + ConfigDigest + #10;
   BazarSystemManifestSerialize := True;
 end;
 
@@ -344,22 +387,91 @@ begin
   SetLength(Manifest.PackageIds, Length(AllowedIds));
   for I := 0 to Length(AllowedIds) - 1 do
     Manifest.PackageIds[I] := AllowedIds[I];
+  Manifest.HasConfig := False;
+  SetLength(Manifest.ConfigEntries, 0);
+  Manifest.ConfigDigest := '';
   BazarSystemManifestBuild := BazarSystemManifestSerialize(Manifest, AllowedIds,
     ManifestText, ErrorText);
+end;
+
+function BazarSystemManifestBuildConfig(const CacheIndexText: string;
+  const Config: TSystemConfig; Generation, PreviousGeneration: QWord;
+  HasPrevious: Boolean; var ManifestText, ErrorText: string): Boolean;
+var
+  AllowedIds: TSystemPackageIds;
+  Manifest: TSystemManifest;
+  I: LongInt;
+begin
+  BazarSystemManifestBuildConfig := False;
+  ManifestText := '';
+  ErrorText := '';
+  if not BazarCacheIndexParse(CacheIndexText, AllowedIds, ErrorText) then
+    Exit;
+
+  Manifest.Generation := Generation;
+  Manifest.HasPrevious := HasPrevious;
+  Manifest.PreviousGeneration := PreviousGeneration;
+  SetLength(Manifest.PackageIds, Length(AllowedIds));
+  for I := 0 to Length(AllowedIds) - 1 do
+    Manifest.PackageIds[I] := AllowedIds[I];
+  Manifest.HasConfig := Config.HasConfig;
+  SetLength(Manifest.ConfigEntries, Length(Config.Entries));
+  for I := 0 to Length(Config.Entries) - 1 do
+    Manifest.ConfigEntries[I] := Config.Entries[I];
+  Manifest.ConfigDigest := Config.Digest;
+  BazarSystemManifestBuildConfig := BazarSystemManifestSerialize(Manifest,
+    AllowedIds, ManifestText, ErrorText);
+end;
+
+{ Ключ config.N: сім префікса config. і номер 1..ConfigMaxEntries. }
+function IsConfigNumberKey(const Key: string): Boolean;
+var
+  Suffix: string;
+  Ordinal: LongInt;
+begin
+  IsConfigNumberKey := False;
+  if Copy(Key, 1, 7) <> 'config.' then
+    Exit;
+  Suffix := Copy(Key, 8, MaxInt);
+  if (Suffix = '') or ((Length(Suffix) > 1) and (Suffix[1] = '0')) then
+    Exit;
+  if not ParseSmallPositive(Suffix, ConfigMaxEntries, Ordinal) then
+    Exit;
+  IsConfigNumberKey := True;
+end;
+
+{ Ключ маніфесту: малі латинські, цифри, крапка; дефіс лише в config-digest. }
+function IsManifestKeyValid(const Key: string): Boolean;
+var
+  I: LongInt;
+begin
+  IsManifestKeyValid := False;
+  if Key = '' then
+    Exit;
+  for I := 1 to Length(Key) do
+    if not IsManifestKeyChar(Key[I]) and
+       not ((Key = 'config-digest') and (Key[I] = '-')) then
+      Exit;
+  IsManifestKeyValid := True;
 end;
 
 function BazarSystemManifestParse(const ManifestText, CacheIndexText: string;
   var Manifest: TSystemManifest; var ErrorText: string): Boolean;
 var
   AllowedIds: TSystemPackageIds;
-  Keys, Values: TManifestStringArray;
-  PackageSeen: TBooleanArray;
+  Keys, Values, ConfigValues: TManifestStringArray;
+  PackageSeen, ConfigSeen: TBooleanArray;
   Position, EqualAt: SizeInt;
-  I, J, PackageCount, Ordinal: LongInt;
+  I, J, PackageCount, Ordinal, ConfigCount, ConfigOrdinal: LongInt;
+  ExpectedKeys: LongInt;
   Line, Key, Value, Suffix: string;
   FieldCount: LongInt;
   Parsed: QWord;
   GenerationText, PreviousText: string;
+  ConfigCountText, ConfigDigestText: string;
+  ConfigBlock, ConfigDigest: string;
+  ConfigEntries: TSystemConfigEntries;
+  HasConfigCount, HasConfigDigest: Boolean;
 begin
   BazarSystemManifestParse := False;
   ErrorText := '';
@@ -367,6 +479,9 @@ begin
   Manifest.HasPrevious := False;
   Manifest.PreviousGeneration := 0;
   SetLength(Manifest.PackageIds, 0);
+  Manifest.HasConfig := False;
+  SetLength(Manifest.ConfigEntries, 0);
+  Manifest.ConfigDigest := '';
 
   if not BazarCacheIndexParse(CacheIndexText, AllowedIds, ErrorText) then
     Exit;
@@ -391,26 +506,31 @@ begin
       Exit;
     end;
     EqualAt := Pos('=', Line);
-    if (EqualAt <= 1) or (EqualAt >= Length(Line)) or
-       (Pos('=', Copy(Line, EqualAt + 1, MaxInt)) > 0) then
+    if (EqualAt <= 1) or (EqualAt >= Length(Line)) then
     begin
       ErrorText := 'рядок маніфесту має формат ключ=значення';
       Exit;
     end;
     Key := Copy(Line, 1, EqualAt - 1);
     Value := Copy(Line, EqualAt + 1, MaxInt);
-    for I := 1 to Length(Key) do
-      if not IsManifestKeyChar(Key[I]) then
-      begin
-        ErrorText := 'маніфест містить недопустимий ключ: ' + Key;
-        Exit;
-      end;
-    for I := 1 to Length(Value) do
-      if not IsManifestValueChar(Value[I]) then
-      begin
-        ErrorText := 'маніфест містить недопустиме значення для ' + Key;
-        Exit;
-      end;
+    { config.N=ключ=значення має другу '='; решта ключів - ні. }
+    if (Pos('=', Value) > 0) and not IsConfigNumberKey(Key) then
+    begin
+      ErrorText := 'рядок маніфесту має формат ключ=значення';
+      Exit;
+    end;
+    if not IsManifestKeyValid(Key) then
+    begin
+      ErrorText := 'маніфест містить недопустимий ключ: ' + Key;
+      Exit;
+    end;
+    if not IsConfigNumberKey(Key) then
+      for I := 1 to Length(Value) do
+        if not IsManifestValueChar(Value[I]) then
+        begin
+          ErrorText := 'маніфест містить недопустиме значення для ' + Key;
+          Exit;
+        end;
     if FindField(Keys, Values, Key, Value) then
     begin
       ErrorText := 'маніфест містить повторний ключ: ' + Key;
@@ -420,7 +540,7 @@ begin
     SetLength(Values, Length(Values) + 1);
     Keys[High(Keys)] := Key;
     Values[High(Values)] := Copy(Line, EqualAt + 1, MaxInt);
-    if Length(Keys) > ManifestMaxPackages + 5 then
+    if Length(Keys) > ManifestMaxPackages + ConfigMaxEntries + 7 then
     begin
       ErrorText := 'маніфест містить забагато полів';
       Exit;
@@ -475,9 +595,34 @@ begin
     ErrorText := 'package.count має бути числом від 1 до 4096';
     Exit;
   end;
-  if Length(Keys) <> PackageCount + 5 then
+
+  { Блок налаштувань необов'язковий: або обидва ключі, або жодного. }
+  HasConfigCount := FindField(Keys, Values, 'config.count', ConfigCountText);
+  HasConfigDigest := FindField(Keys, Values, 'config-digest', ConfigDigestText);
+  if HasConfigCount <> HasConfigDigest then
   begin
-    ErrorText := 'кількість полів package.N не відповідає package.count';
+    ErrorText := 'маніфест має містити config.count і config-digest разом';
+    Exit;
+  end;
+  ConfigCount := 0;
+  ExpectedKeys := PackageCount + 5;
+  if HasConfigCount then
+  begin
+    if not ParseSmallPositive(ConfigCountText, ConfigMaxEntries, ConfigCount)
+    then
+    begin
+      ErrorText := 'config.count має бути числом від 1 до ' +
+        IntToStr(ConfigMaxEntries);
+      Exit;
+    end;
+    ExpectedKeys := ExpectedKeys + ConfigCount + 2;
+  end;
+  if Length(Keys) <> ExpectedKeys then
+  begin
+    if HasConfigCount then
+      ErrorText := 'кількість полів package.N і config.N не відповідає лічильникам'
+    else
+      ErrorText := 'кількість полів package.N не відповідає package.count';
     Exit;
   end;
 
@@ -485,14 +630,43 @@ begin
   SetLength(Manifest.PackageIds, PackageCount);
   for I := 0 to PackageCount do
     PackageSeen[I] := False;
+  SetLength(ConfigValues, ConfigCount + 1);
+  SetLength(ConfigSeen, ConfigCount + 1);
+  for I := 0 to ConfigCount do
+  begin
+    ConfigValues[I] := '';
+    ConfigSeen[I] := False;
+  end;
 
   FieldCount := 0;
+  ConfigOrdinal := 0;
   for I := 0 to Length(Keys) - 1 do
   begin
     if (Keys[I] = 'manifest') or (Keys[I] = 'source') or
        (Keys[I] = 'generation') or (Keys[I] = 'previous') or
-       (Keys[I] = 'package.count') then
+       (Keys[I] = 'package.count') or (Keys[I] = 'config.count') or
+       (Keys[I] = 'config-digest') then
       Continue;
+    if Copy(Keys[I], 1, 7) = 'config.' then
+    begin
+      Suffix := Copy(Keys[I], 8, MaxInt);
+      if (Suffix = '') or
+         ((Length(Suffix) > 1) and (Suffix[1] = '0')) or
+         not ParseSmallPositive(Suffix, ConfigCount, Ordinal) then
+      begin
+        ErrorText := 'недопустимий номер config.N: ' + Keys[I];
+        Exit;
+      end;
+      if ConfigSeen[Ordinal] then
+      begin
+        ErrorText := 'маніфест містить повторний номер config.N: ' + Keys[I];
+        Exit;
+      end;
+      ConfigSeen[Ordinal] := True;
+      ConfigValues[Ordinal] := Values[I];
+      Inc(ConfigOrdinal);
+      Continue;
+    end;
     if Copy(Keys[I], 1, 8) <> 'package.' then
     begin
       ErrorText := 'невідомий ключ маніфесту: ' + Keys[I];
@@ -527,6 +701,41 @@ begin
       ErrorText := 'у package.N пропущено номер ' + IntToStr(I);
       Exit;
     end;
+
+  { Блок налаштувань: канонічний текст, його sha256 і звірка digest. }
+  if HasConfigCount then
+  begin
+    if ConfigOrdinal <> ConfigCount then
+    begin
+      ErrorText := 'у config.N є діра або зайвий запис';
+      Exit;
+    end;
+    ConfigBlock := 'config.count=' + IntToStr(ConfigCount) + #10;
+    for I := 1 to ConfigCount do
+    begin
+      if not ConfigSeen[I] then
+      begin
+        ErrorText := 'у config.N пропущено номер ' + IntToStr(I);
+        Exit;
+      end;
+      ConfigBlock := ConfigBlock + 'config.' + IntToStr(I) + '=' +
+        ConfigValues[I] + #10;
+    end;
+    if not BazarSystemConfigBlockParse(ConfigBlock, ConfigEntries, ErrorText)
+    then
+      Exit;
+    ConfigDigest := BazarSystemConfigBlockDigest(ConfigBlock);
+    if ConfigDigestText <> ConfigDigest then
+    begin
+      ErrorText := 'config-digest не відповідає блоку config';
+      Exit;
+    end;
+    Manifest.HasConfig := True;
+    SetLength(Manifest.ConfigEntries, Length(ConfigEntries));
+    for I := 0 to Length(ConfigEntries) - 1 do
+      Manifest.ConfigEntries[I] := ConfigEntries[I];
+    Manifest.ConfigDigest := ConfigDigest;
+  end;
 
   for I := 0 to PackageCount - 1 do
   begin
