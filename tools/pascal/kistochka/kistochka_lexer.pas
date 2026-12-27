@@ -82,6 +82,8 @@ procedure LexerNextTo(var L: TLexer; var T: TToken);
   власний лексер на кожен вираз, а символи в FPC спільні для всіх. }
 procedure LexerAddDefine(const Name: ShortString);
 procedure LexerResetDefines;
+{ UNIX - ознака цілі компіляції, не хоста, на якому працює сама Кісточка. }
+procedure LexerSetTargetUnix(Defined: Boolean);
 
 implementation
 
@@ -91,6 +93,7 @@ const
 var
   DefineCount: LongInt;
   DefineNames: array[0..KISTOCHKA_MAX_DEFINES - 1] of ShortString;
+  TargetUnix: Boolean = True;
 
 procedure AppendDefineChar(var Target: ShortString; Value: Char);
 var
@@ -106,6 +109,11 @@ end;
 procedure LexerResetDefines;
 begin
   DefineCount := 0;
+end;
+
+procedure LexerSetTargetUnix(Defined: Boolean);
+begin
+  TargetUnix := Defined;
 end;
 
 procedure LexerAddDefine(const Name: ShortString);
@@ -532,6 +540,10 @@ var
 begin
   for I := Low(Known) to High(Known) do
   begin
+    { Решта Known - властивості підтримуваної ISA/endianness.
+      UNIX залежить від вибраної цілі, не від ОС-хоста компілятора. }
+    if (I = High(Known)) and not TargetUnix then
+      Continue;
     J := 0;
     while (Known[I][J] <> #0) and (NameStart + J < L.SourceLength) and
           (AsciiUpper(L.Source[NameStart + J]) = Known[I][J]) do
