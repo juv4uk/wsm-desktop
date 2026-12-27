@@ -168,24 +168,22 @@ begin T:=V; MmioWr:=Mmio(PFake(C),P,W,True,T);
   if MmioWr and (P>=NOTIFY) and (P<NOTIFY+NOTIFY_LEN) then
     if PFake(C)^.Complete and (PFake(C)^.QEnable=1) then
     begin
-      with PFake(C)^ do begin
         Lba:=G64(Page,WSM_VIRTIO_HEADER+8);
         case G32(Page,WSM_VIRTIO_HEADER) of
           WSM_VIRTIO_IN: begin
-            if Lba<16 then Move(Sectors[LongInt(Lba)][0],(Page+WSM_VIRTIO_DATA)^,WSM_BLOCK_SIZE)
-            else if Lba=DeviceCapacity-1 then Move(LastSector[0],(Page+WSM_VIRTIO_DATA)^,WSM_BLOCK_SIZE)
+            if Lba<16 then Move(PFake(C)^.Sectors[LongInt(Lba)][0],(Page+WSM_VIRTIO_DATA)^,WSM_BLOCK_SIZE)
+            else if Lba=PFake(C)^.DeviceCapacity-1 then Move(PFake(C)^.LastSector[0],(Page+WSM_VIRTIO_DATA)^,WSM_BLOCK_SIZE)
             else begin S8(Page,WSM_VIRTIO_STATUS,1); Lba:=High(QWord); end;
             if Lba<>High(QWord) then S8(Page,WSM_VIRTIO_STATUS,0);
           end;
           WSM_VIRTIO_OUT: begin
-            if Lba<16 then Move((Page+WSM_VIRTIO_DATA)^,Sectors[LongInt(Lba)][0],WSM_BLOCK_SIZE)
-            else if Lba=DeviceCapacity-1 then Move((Page+WSM_VIRTIO_DATA)^,LastSector[0],WSM_BLOCK_SIZE)
+            if Lba<16 then Move((Page+WSM_VIRTIO_DATA)^,PFake(C)^.Sectors[LongInt(Lba)][0],WSM_BLOCK_SIZE)
+            else if Lba=PFake(C)^.DeviceCapacity-1 then Move((Page+WSM_VIRTIO_DATA)^,PFake(C)^.LastSector[0],WSM_BLOCK_SIZE)
             else begin S8(Page,WSM_VIRTIO_STATUS,1); Lba:=High(QWord); end;
-            if Lba<>High(QWord) then begin S8(Page,WSM_VIRTIO_STATUS,0); Inc(Writes); end;
+            if Lba<>High(QWord) then begin S8(Page,WSM_VIRTIO_STATUS,0); Inc(PFake(C)^.Writes); end;
           end;
-          WSM_VIRTIO_FLUSH: begin S8(Page,WSM_VIRTIO_STATUS,0); Inc(Flushes); end;
+          WSM_VIRTIO_FLUSH: begin S8(Page,WSM_VIRTIO_STATUS,0); Inc(PFake(C)^.Flushes); end;
         else S8(Page,WSM_VIRTIO_STATUS,1);
-        end;
         T:=G16(Page,WSM_VIRTIO_USED+2);
         S32(Page,WSM_VIRTIO_USED+4+(T mod WSM_VIRTIO_QUEUE_SIZE)*8,0);
         S32(Page,WSM_VIRTIO_USED+8+(T mod WSM_VIRTIO_QUEUE_SIZE)*8,WSM_BLOCK_SIZE+1);

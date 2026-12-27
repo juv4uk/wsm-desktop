@@ -379,26 +379,23 @@ begin
       Inc(L.Total);
       if L.Count < ShMax then
       begin
-        with L.Item[L.Count] do
-        begin
-          V := ValueOf(T, Svc, 'provides');
-          P := SxChild(T, V);
-          if (V >= 0) and (P >= 0) then
-            Name := Utf8SafeTruncate(T.N[P].Text, 31)
-          else
-            Name := '?';
-          V := ValueOf(T, Svc, 'status');
-          if (V >= 0) and (T.N[V].Kind = SxAtom) then
-            Status := Copy(T.N[V].Text, 1, 15)
-          else
-            Status := '?';
-          Respawn := IsTrue(T, ValueOf(T, Svc, 'respawn?'));
-          OneShot := IsTrue(T, ValueOf(T, Svc, 'one-shot?'));
-          Enabled := IsTrue(T, ValueOf(T, Svc, 'enabled?'));
-          Transient := IsTrue(T, ValueOf(T, Svc, 'transient?'));
-          Failures := CountKids(T, ValueOf(T, Svc, 'startup-failures'));
-          Msg := Utf8SafeTruncate(LastText(T, ValueOf(T, Svc, 'recent-messages')), 63);
-        end;
+        V := ValueOf(T, Svc, 'provides');
+        P := SxChild(T, V);
+        if (V >= 0) and (P >= 0) then
+          L.Item[L.Count].Name := Utf8SafeTruncate(T.N[P].Text, 31)
+        else
+          L.Item[L.Count].Name := '?';
+        V := ValueOf(T, Svc, 'status');
+        if (V >= 0) and (T.N[V].Kind = SxAtom) then
+          L.Item[L.Count].Status := Copy(T.N[V].Text, 1, 15)
+        else
+          L.Item[L.Count].Status := '?';
+        L.Item[L.Count].Respawn := IsTrue(T, ValueOf(T, Svc, 'respawn?'));
+        L.Item[L.Count].OneShot := IsTrue(T, ValueOf(T, Svc, 'one-shot?'));
+        L.Item[L.Count].Enabled := IsTrue(T, ValueOf(T, Svc, 'enabled?'));
+        L.Item[L.Count].Transient := IsTrue(T, ValueOf(T, Svc, 'transient?'));
+        L.Item[L.Count].Failures := CountKids(T, ValueOf(T, Svc, 'startup-failures'));
+        L.Item[L.Count].Msg := Utf8SafeTruncate(LastText(T, ValueOf(T, Svc, 'recent-messages')), 63);
         Inc(L.Count);
       end;
     end;
