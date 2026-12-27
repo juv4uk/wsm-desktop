@@ -4,7 +4,7 @@
 
 program kistochka_lexer_selftest;
 
-{$mode fpc}{$H-}{$J-}{$modeswitch result}{$CODEPAGE UTF8}
+{$mode fpc}{$H-}{$J-}{$CODEPAGE UTF8}
 
 uses
   kistochka_lexer;
@@ -67,19 +67,19 @@ end;
 function ExpectToken(var L: TLexer; const Name: PChar;
   Kind: TTokenKind; Offset, TokenLength, Line, Column: LongInt): TToken;
 begin
-  Result := LexerNext(L);
-  Check(Name, (Result.Kind = Kind) and
-    (Result.Offset = Offset) and (Result.Length = TokenLength) and
-    (Result.Line = Line) and (Result.Column = Column));
-  if (Result.Kind <> Kind) or (Result.Offset <> Offset) or
-     (Result.Length <> TokenLength) or (Result.Line <> Line) or
-     (Result.Column <> Column) then
+  ExpectToken := LexerNext(L);
+  Check(Name, (ExpectToken.Kind = Kind) and
+    (ExpectToken.Offset = Offset) and (ExpectToken.Length = TokenLength) and
+    (ExpectToken.Line = Line) and (ExpectToken.Column = Column));
+  if (ExpectToken.Kind <> Kind) or (ExpectToken.Offset <> Offset) or
+     (ExpectToken.Length <> TokenLength) or (ExpectToken.Line <> Line) or
+     (ExpectToken.Column <> Column) then
   begin
     Write('  очікувалось kind/offset/length/line/column = ');
     Write(Ord(Kind), '/', Offset, '/', TokenLength, '/', Line, '/', Column);
     Write('; отримано ');
-    Write(Ord(Result.Kind), '/', Result.Offset, '/', Result.Length, '/',
-      Result.Line, '/', Result.Column);
+    Write(Ord(ExpectToken.Kind), '/', ExpectToken.Offset, '/', ExpectToken.Length, '/',
+      ExpectToken.Line, '/', ExpectToken.Column);
     WriteLn;
   end;
 end;
