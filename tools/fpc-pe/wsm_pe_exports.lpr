@@ -2,7 +2,7 @@
 { Read-only PE header/export-table reader. No code from the image is executed. }
 program wsm_pe_exports;
 
-{$mode fpc}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, Classes;
@@ -32,7 +32,7 @@ begin
   if (Off < 0) or (Off + 2 > Image.Size) then Fail('u16 out of bounds');
   Image.Position := Off;
   Image.ReadBuffer(B, 2);
-  Result := Word(B[0]) or (Word(B[1]) shl 8);
+  U16 := Word(B[0]) or (Word(B[1]) shl 8);
 end;
 
 function U32(Off: Int64): LongWord;
@@ -42,7 +42,7 @@ begin
   if (Off < 0) or (Off + 4 > Image.Size) then Fail('u32 out of bounds');
   Image.Position := Off;
   Image.ReadBuffer(B, 4);
-  Result := LongWord(B[0]) or (LongWord(B[1]) shl 8) or
+  U32 := LongWord(B[0]) or (LongWord(B[1]) shl 8) or
             (LongWord(B[2]) shl 16) or (LongWord(B[3]) shl 24);
 end;
 
@@ -51,23 +51,23 @@ var
   I: LongInt;
   Ch: Char;
 begin
-  Result := '';
+  JsonEscape := '';
   for I := 1 to Length(S) do
   begin
     Ch := S[I];
     case Ch of
-      '"': Result := Result + '\"';
-      '\': Result := Result + '\\';
-      #8:  Result := Result + '\b';
-      #9:  Result := Result + '\t';
-      #10: Result := Result + '\n';
-      #12: Result := Result + '\f';
-      #13: Result := Result + '\r';
+      '"': JsonEscape := JsonEscape + '\"';
+      '\': JsonEscape := JsonEscape + '\\';
+      #8:  JsonEscape := JsonEscape + '\b';
+      #9:  JsonEscape := JsonEscape + '\t';
+      #10: JsonEscape := JsonEscape + '\n';
+      #12: JsonEscape := JsonEscape + '\f';
+      #13: JsonEscape := JsonEscape + '\r';
     else
       if Ord(Ch) < 32 then
-        Result := Result + '\u00' + IntToHex(Ord(Ch), 2)
+        JsonEscape := JsonEscape + '\u00' + IntToHex(Ord(Ch), 2)
       else
-        Result := Result + Ch;
+        JsonEscape := JsonEscape + Ch;
     end;
   end;
 end;
@@ -86,28 +86,28 @@ begin
       if Span = 0 then Span := Sections[I].RawSize;
       if (Delta < Span) and (Delta < Sections[I].RawSize) then
       begin
-        Result := Int64(Sections[I].RawOffset) + Delta;
-        if Result < Image.Size then Exit;
+        RvaToOffset := Int64(Sections[I].RawOffset) + Delta;
+        if RvaToOffset < Image.Size then Exit;
       end;
     end;
   end;
   Fail('rva not mapped to file data');
-  Result := -1;
+  RvaToOffset := -1;
 end;
 
 function ReadCString(Off: Int64): string;
 var
   C: Byte;
 begin
-  Result := '';
+  ReadCString := '';
   if (Off < 0) or (Off >= Image.Size) then Fail('string offset out of bounds');
   while Off < Image.Size do
   begin
     Image.Position := Off;
     Image.ReadBuffer(C, 1);
     if C = 0 then Exit;
-    if Length(Result) >= 4096 then Fail('string too long');
-    Result := Result + Chr(C);
+    if Length(ReadCString) >= 4096 then Fail('string too long');
+    ReadCString := ReadCString + Chr(C);
     Inc(Off);
   end;
   Fail('unterminated string');
@@ -115,7 +115,7 @@ end;
 
 function JsonString(const S: string): string;
 begin
-  Result := '"' + JsonEscape(S) + '"';
+  JsonString := '"' + JsonEscape(S) + '"';
 end;
 
 var
