@@ -25,7 +25,7 @@
 
   Файл ключа - звичайний Guix public-key S-expression ⟨*.pub).
 }
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
 unit bazar_guix_signature;
 
 interface
@@ -33,14 +33,14 @@ interface
 
 function VerifyGuixNarInfoSignature(
   const NarInfoText, TrustedKeysDir: RawByteString;
-  out SignerKeyName, ErrorText: string
+  var SignerKeyName, ErrorText: string
 ): Boolean;
 
 { Same verification, returning the SHA-256 of the exact trusted key bytes that
   libgcrypt actually used. Avoids reopening the key path after verification. }
 function VerifyGuixNarInfoSignatureWithFingerprint(
   const NarInfoText, TrustedKeysDir: RawByteString;
-  out SignerKeyName, SignerKeySha256, ErrorText: string
+  var SignerKeyName, SignerKeySha256, ErrorText: string
 ): Boolean;
 
 { Чистий рядок - лише шістнадцяткові цифри, не порожній. }
@@ -52,7 +52,7 @@ function IsSafeSignatureLabel(const Value: RawByteString): Boolean;
   owner-only private-key creation. Existing paths are never overwritten. }
 function GenerateGuixSigningKeyPair(
   const PrivateKeyPath, PublicKeyPath: RawByteString;
-  out ErrorText: string
+  var ErrorText: string
 ): Boolean;
 
 { Sign the signed prefix of an unsigned narinfo body, then insert Signature:
@@ -60,8 +60,8 @@ function GenerateGuixSigningKeyPair(
   must be a regular owner-controlled file with no group/other permissions. }
 function SignGuixNarInfo(
   const NarInfoBody, PrivateKeyPath, KeyLabel: RawByteString;
-  out SignedNarInfo: RawByteString;
-  out ErrorText: string
+  var SignedNarInfo: RawByteString;
+  var ErrorText: string
 ): Boolean;
 
 { Поле "(name БАЙТИ)" із S-expression як 64 шістнадцяткові цифри. Байти віддає
@@ -69,7 +69,7 @@ function SignGuixNarInfo(
   байти він пише словом або рядком у лапках). Коротше за 32 байти значення
   доповнюється нулями зліва; менше за MinBytes відхиляється. }
 function GcryptFieldHex(const SexpText, Name: RawByteString; MinBytes: LongInt;
-  out Hex: RawByteString): Boolean;
+  var Hex: RawByteString): Boolean;
 
 implementation
 
@@ -100,7 +100,7 @@ function CountOccurrences(const Text, Needle: RawByteString): LongInt;
 var
   I, LastStart: SizeInt;
 begin
-  Result := 0;
+  CountOccurrences := 0;
   if (Text = '') or (Needle = '') or (Length(Needle) > Length(Text)) then
     Exit;
   { Linear scan: metadata is untrusted and capped at 1 MiB; avoid repeated
@@ -108,13 +108,13 @@ begin
   LastStart := Length(Text) - Length(Needle) + 1;
   for I := 1 to LastStart do
     if CompareMem(@Text[I], @Needle[1], Length(Needle)) then
-      Inc(Result);
+      Inc(CountOccurrences);
 end;
 
 function IsHexText(const Value: RawByteString): Boolean;
 begin
   { Обидва регістри, будь-яка довжина - як було. }
-  Result := IsHexAny(Value);
+  IsHexText := IsHexAny(Value);
 end;
 
 function IsSafeSignatureLabel(const Value: RawByteString): Boolean;
@@ -123,20 +123,20 @@ var
 begin
   { The field is untrusted metadata, not an identity. Permit ordinary UTF-8
     labels but reject separators and control bytes that break field parsing. }
-  Result := Value <> '';
+  IsSafeSignatureLabel := Value <> '';
   for I := 1 to Length(Value) do
     if (Value[I] = ';') or (Ord(Value[I]) < 33) or (Ord(Value[I]) = 127) then
-      Exit(False);
+      begin IsSafeSignatureLabel := False; Exit; end;
 end;
 
 function HexField(const SexpText, Marker: RawByteString;
-  out HexValue: RawByteString): Boolean;
+  var HexValue: RawByteString): Boolean;
 var
   P, Q: SizeInt;
   Tail: RawByteString;
 begin
   HexValue := '';
-  Result := False;
+  HexField := False;
   if CountOccurrences(SexpText, Marker) <> 1 then
     Exit;
   P := Pos(Marker, SexpText);
@@ -146,11 +146,11 @@ begin
   if Q <= 1 then
     Exit;
   HexValue := Copy(Tail, 1, Q - 1);
-  Result := (Length(HexValue) = 64) and IsHexText(HexValue);
+  HexField := (Length(HexValue) = 64) and IsHexText(HexValue);
 end;
 
 function DecodeBase64(const Encoded: RawByteString;
-  out Decoded: RawByteString): Boolean;
+  var Decoded: RawByteString): Boolean;
 var
   I, OutAt, V0, V1, V2, V3: SizeInt;
   C0, C1, C2, C3: AnsiChar;
@@ -158,19 +158,19 @@ var
   function ValueOf(C: AnsiChar): LongInt;
   begin
     case C of
-      'A'..'Z': Result := Ord(C) - Ord('A');
-      'a'..'z': Result := Ord(C) - Ord('a') + 26;
-      '0'..'9': Result := Ord(C) - Ord('0') + 52;
-      '+': Result := 62;
-      '/': Result := 63;
+      'A'..'Z': ValueOf := Ord(C) - Ord('A');
+      'a'..'z': ValueOf := Ord(C) - Ord('a') + 26;
+      '0'..'9': ValueOf := Ord(C) - Ord('0') + 52;
+      '+': ValueOf := 62;
+      '/': ValueOf := 63;
     else
-      Result := -1;
+      ValueOf := -1;
     end;
   end;
 
 begin
   Decoded := '';
-  Result := False;
+  DecodeBase64 := False;
   if (Encoded = '') or ((Length(Encoded) mod 4) <> 0) then
     Exit;
   SetLength(Decoded, (Length(Encoded) div 4) * 3);
@@ -222,17 +222,17 @@ begin
     Inc(I, 4);
   end;
   SetLength(Decoded, OutAt - 1);
-  Result := True;
+  DecodeBase64 := True;
 end;
 
 function HasRequiredSignedFields(const SignedBody: RawByteString;
-  out ErrorText: string): Boolean;
+  var ErrorText: string): Boolean;
 var
   StartAt, LineEnd, Colon: SizeInt;
   Line, Key, Value: RawByteString;
   StorePathCount, NarHashCount, ReferencesCount: LongInt;
 begin
-  Result := False;
+  HasRequiredSignedFields := False;
   ErrorText := '';
   StorePathCount := 0;
   NarHashCount := 0;
@@ -308,17 +308,17 @@ begin
     ErrorText := 'перед Signature має бути рівно одне поле References';
     Exit;
   end;
-  Result := True;
+  HasRequiredSignedFields := True;
 end;
 
 function SplitNarInfoSignature(const NarInfo: RawByteString;
-  out SignedBody, SignatureValue: RawByteString;
-  out ErrorText: string): Boolean;
+  var SignedBody, SignatureValue: RawByteString;
+  var ErrorText: string): Boolean;
 var
   I, LineStart, LineEnd: SizeInt;
   Line: RawByteString;
 begin
-  Result := False;
+  SplitNarInfoSignature := False;
   SignedBody := '';
   SignatureValue := '';
   ErrorText := '';
@@ -376,15 +376,15 @@ begin
     ErrorText := 'порожнє поле Signature';
     Exit;
   end;
-  Result := True;
+  SplitNarInfoSignature := True;
 end;
 
 function SplitSignatureValue(const Value: RawByteString;
-  out KeyLabel, EncodedSexp: RawByteString): Boolean;
+  var KeyLabel, EncodedSexp: RawByteString): Boolean;
 var
   P1, P2: SizeInt;
 begin
-  Result := False;
+  SplitSignatureValue := False;
   KeyLabel := '';
   EncodedSexp := '';
   P1 := Pos(';', Value);
@@ -398,27 +398,27 @@ begin
     Exit;
   KeyLabel := Copy(Value, P1 + 1, P2 - P1 - 1);
   EncodedSexp := Copy(Value, P2 + 1, Length(Value) - P2);
-  Result := IsSafeSignatureLabel(KeyLabel) and (EncodedSexp <> '');
+  SplitSignatureValue := IsSafeSignatureLabel(KeyLabel) and (EncodedSexp <> '');
 end;
 
 function IsAsciiSexp(const Text: RawByteString): Boolean;
 var
   I: SizeInt;
 begin
-  Result := Text <> '';
+  IsAsciiSexp := Text <> '';
   for I := 1 to Length(Text) do
     if (Ord(Text[I]) > 126) or
        ((Ord(Text[I]) < 32) and not (Text[I] in [#9, #10, #13])) then
-      Exit(False);
+      begin IsAsciiSexp := False; Exit; end;
 end;
 
 function ValidateSignatureSexp(const SexpText: RawByteString;
-  out EmbeddedKeyQ, DigestHex: RawByteString;
-  out ErrorText: string): Boolean;
+  var EmbeddedKeyQ, DigestHex: RawByteString;
+  var ErrorText: string): Boolean;
 var
   RHex, SHex: RawByteString;
 begin
-  Result := False;
+  ValidateSignatureSexp := False;
   EmbeddedKeyQ := '';
   DigestHex := '';
   ErrorText := '';
@@ -451,17 +451,17 @@ begin
     Exit;
   end;
 
-  Result := True;
+  ValidateSignatureSexp := True;
 end;
 
 function TrustedPathIsSafe(const Path: string; ExpectDirectory: Boolean;
-  out ErrorText: string): Boolean;
+  var ErrorText: string): Boolean;
 {$IFDEF UNIX}
 var
   St: Stat;
 {$ENDIF}
 begin
-  Result := False;
+  TrustedPathIsSafe := False;
   ErrorText := '';
   if ExpectDirectory then
   begin
@@ -496,15 +496,15 @@ begin
     Exit;
   end;
 {$ENDIF}
-  Result := True;
+  TrustedPathIsSafe := True;
 end;
 
 function ReadSmallTextFile(const Path: string;
-  out Text: RawByteString; out ErrorText: string): Boolean;
+  var Text: RawByteString; var ErrorText: string): Boolean;
 var
   F: TFileStream;
 begin
-  Result := False;
+  ReadSmallTextFile := False;
   Text := '';
   ErrorText := '';
   if not TrustedPathIsSafe(Path, False, ErrorText) then
@@ -521,13 +521,13 @@ begin
   SetLength(Text, F.Size);
   F.ReadBuffer(Text[1], Length(Text));
   F.Free;
-  Result := True;
+  ReadSmallTextFile := True;
 end;
 
 function ValidateTrustedPublicKey(const KeyText: RawByteString;
-  out KeyQ: RawByteString; out ErrorText: string): Boolean;
+  var KeyQ: RawByteString; var ErrorText: string): Boolean;
 begin
-  Result := False;
+  ValidateTrustedPublicKey := False;
   KeyQ := '';
   ErrorText := '';
   if not IsAsciiSexp(KeyText) or
@@ -544,17 +544,17 @@ begin
     ErrorText := 'у довіреному public key некоректне поле q';
     Exit;
   end;
-  Result := True;
+  ValidateTrustedPublicKey := True;
 end;
 
-function OpenGcrypt(out Lib: TLibHandle;
-  out CheckVersionFn: TGcryCheckVersion;
-  out SexpNewFn: TGcrySexpNew;
-  out PkVerifyFn: TGcryPkVerify;
-  out SexpReleaseFn: TGcrySexpRelease;
-  out ErrorText: string): Boolean;
+function OpenGcrypt(var Lib: TLibHandle;
+  var CheckVersionFn: TGcryCheckVersion;
+  var SexpNewFn: TGcrySexpNew;
+  var PkVerifyFn: TGcryPkVerify;
+  var SexpReleaseFn: TGcrySexpRelease;
+  var ErrorText: string): Boolean;
 begin
-  Result := False;
+  OpenGcrypt := False;
   Lib := 0;
   CheckVersionFn := nil;
   SexpNewFn := nil;
@@ -608,30 +608,30 @@ begin
     ErrorText := 'libgcrypt не пройшов перевірку сумісності';
     Exit;
   end;
-  Result := True;
+  OpenGcrypt := True;
 end;
 
 function NewSexp(const Text: RawByteString; NewFn: TGcrySexpNew;
-  out Sexp: Pointer): Boolean;
+  var Sexp: Pointer): Boolean;
 begin
   Sexp := nil;
-  Result := (Text <> '') and
+  NewSexp := (Text <> '') and
     (NewFn(@Sexp, Pointer(PChar(Text)), SizeUInt(Length(Text)), 1) = 0) and
     (Sexp <> nil);
 end;
 
-function OpenGcryptSigner(out Lib: TLibHandle;
-  out CheckVersionFn: TGcryCheckVersion;
-  out SexpNewFn: TGcrySexpNew;
-  out PkVerifyFn: TGcryPkVerify;
-  out SexpReleaseFn: TGcrySexpRelease;
-  out PkSignFn: TGcryPkSign;
-  out PkGenkeyFn: TGcryPkGenkey;
-  out SexpFindTokenFn: TGcrySexpFindToken;
-  out SexpNthDataFn: TGcrySexpNthData;
-  out ErrorText: string): Boolean;
+function OpenGcryptSigner(var Lib: TLibHandle;
+  var CheckVersionFn: TGcryCheckVersion;
+  var SexpNewFn: TGcrySexpNew;
+  var PkVerifyFn: TGcryPkVerify;
+  var SexpReleaseFn: TGcrySexpRelease;
+  var PkSignFn: TGcryPkSign;
+  var PkGenkeyFn: TGcryPkGenkey;
+  var SexpFindTokenFn: TGcrySexpFindToken;
+  var SexpNthDataFn: TGcrySexpNthData;
+  var ErrorText: string): Boolean;
 begin
-  Result := False;
+  OpenGcryptSigner := False;
   PkSignFn := nil;
   PkGenkeyFn := nil;
   SexpFindTokenFn := nil;
@@ -655,12 +655,12 @@ begin
     ErrorText := 'libgcrypt не має функцій Guix keygen/sign';
     Exit;
   end;
-  Result := True;
+  OpenGcryptSigner := True;
 end;
 
 function FieldHex(Root: Pointer; const Name: RawByteString; MinBytes: LongInt;
   FindTokenFn: TGcrySexpFindToken; NthDataFn: TGcrySexpNthData;
-  ReleaseFn: TGcrySexpRelease; out Hex: RawByteString): Boolean;
+  ReleaseFn: TGcrySexpRelease; var Hex: RawByteString): Boolean;
 var
   Field: Pointer;
   Data: PByte;
@@ -668,7 +668,7 @@ var
   I: LongInt;
 begin
   Hex := '';
-  Result := False;
+  FieldHex := False;
   Field := FindTokenFn(Root, PChar(Name), Length(Name));
   if Field = nil then
     Exit;
@@ -682,13 +682,13 @@ begin
       Hex := Hex + RawByteString(IntToHex(Data[I], 2));
     while Length(Hex) < 64 do
       Hex := '0' + Hex;
-    Result := True;
+    FieldHex := True;
   end;
   ReleaseFn(Field);
 end;
 
 function GcryptFieldHex(const SexpText, Name: RawByteString; MinBytes: LongInt;
-  out Hex: RawByteString): Boolean;
+  var Hex: RawByteString): Boolean;
 var
   Lib: TLibHandle;
   CheckVersionFn: TGcryCheckVersion;
@@ -703,13 +703,13 @@ var
   ErrorText: string;
 begin
   Hex := '';
-  Result := False;
+  GcryptFieldHex := False;
   if not OpenGcryptSigner(Lib, CheckVersionFn, SexpNewFn, PkVerifyFn,
     SexpReleaseFn, PkSignFn, PkGenkeyFn, FindTokenFn, NthDataFn, ErrorText) then
     Exit;
   if NewSexp(SexpText, SexpNewFn, Sexp) then
   begin
-    Result := FieldHex(Sexp, Name, MinBytes, FindTokenFn, NthDataFn,
+    GcryptFieldHex := FieldHex(Sexp, Name, MinBytes, FindTokenFn, NthDataFn,
       SexpReleaseFn, Hex);
     SexpReleaseFn(Sexp);
   end;
@@ -719,15 +719,15 @@ end;
 { Той самий вигляд, що в libgcrypt і Guix, але байти завжди #hex#. }
 function KeyText(const Kind, QHex, DHex: RawByteString): RawByteString;
 begin
-  Result := '(' + Kind + ' ' + #10 + ' (ecc ' + #10 +
+  KeyText := '(' + Kind + ' ' + #10 + ' (ecc ' + #10 +
     '  (curve Ed25519)' + #10 + '  (q #' + QHex + '#)' + #10;
   if DHex <> '' then
-    Result := Result + '  (d #' + DHex + '#)' + #10;
-  Result := Result + '  )' + #10 + ' )' + #10;
+    KeyText := KeyText + '  (d #' + DHex + '#)' + #10;
+  KeyText := KeyText + '  )' + #10 + ' )' + #10;
 end;
 
 function ReadPrivateKeyFile(const Path: string;
-  out KeyText: RawByteString; out ErrorText: string): Boolean;
+  var KeyText: RawByteString; var ErrorText: string): Boolean;
 {$IFDEF UNIX}
 var
   FD, CountRead: LongInt;
@@ -740,7 +740,7 @@ var
     те саме робить прибирання після виклику. }
   function Body: Boolean;
   begin
-    Result := False;
+    Body := False;
     if fpFStat(FD, St) <> 0 then
     begin
       ErrorText := 'не вдалося перевірити відкритий приватний ключ';
@@ -779,12 +779,12 @@ var
       end;
       Inc(Offset, CountRead);
     end;
-    Result := True;
+    Body := True;
   end;
 {$ENDIF}
 
 begin
-  Result := False;
+  ReadPrivateKeyFile := False;
   KeyText := '';
   ErrorText := '';
 {$IFDEF UNIX}
@@ -802,15 +802,15 @@ begin
   ErrorText := 'читання приватного signing key підтримується лише на POSIX';
   Exit;
 {$ENDIF}
-  Result := Ok;
+  ReadPrivateKeyFile := Ok;
 end;
 
 function ValidatePrivateKey(const KeyText: RawByteString;
-  out KeyQ: RawByteString; out ErrorText: string): Boolean;
+  var KeyQ: RawByteString; var ErrorText: string): Boolean;
 var
   SecretD: RawByteString;
 begin
-  Result := False;
+  ValidatePrivateKey := False;
   KeyQ := '';
   SecretD := '';
   ErrorText := '';
@@ -830,11 +830,11 @@ begin
     ErrorText := 'приватний ключ має некоректні 32-байтові q або d';
     Exit;
   end;
-  Result := True;
+  ValidatePrivateKey := True;
 end;
 
 function WriteExclusiveFile(const Path: RawByteString; const Data: RawByteString;
-  CreateMode, FinalMode: Cardinal; out ErrorText: string): Boolean;
+  CreateMode, FinalMode: Cardinal; var ErrorText: string): Boolean;
 {$IFDEF UNIX}
 var
   FD, Written: LongInt;
@@ -844,7 +844,7 @@ var
   Fail: string;
 {$ENDIF}
 begin
-  Result := False;
+  WriteExclusiveFile := False;
   ErrorText := '';
 {$IFDEF UNIX}
   ParentPath := ExtractFileDir(ExpandFileName(string(Path)));
@@ -887,12 +887,12 @@ begin
     if fpChmod(PChar(Path), FinalMode) <> 0 then
       Fail := 'не вдалося встановити безпечні права ключового файла'
     else
-      Result := True;
+      WriteExclusiveFile := True;
   end;
   ErrorText := Fail;
   if FD >= 0 then
     fpClose(FD);
-  if not Result then
+  if not WriteExclusiveFile then
     fpUnlink(PChar(Path));
 {$ELSE}
   ErrorText := 'створення Guix signing key підтримується лише на POSIX';
@@ -904,7 +904,7 @@ var
   StartAt, LineEnd: SizeInt;
   Line: RawByteString;
 begin
-  Result := 0;
+  CountFieldLines := 0;
   StartAt := 1;
   while StartAt <= Length(Text) do
   begin
@@ -913,7 +913,7 @@ begin
       Inc(LineEnd);
     Line := Copy(Text, StartAt, LineEnd - StartAt);
     if Copy(Line, 1, Length(FieldName) + 1) = FieldName + ':' then
-      Inc(Result);
+      Inc(CountFieldLines);
     if LineEnd > Length(Text) then
       Break;
     StartAt := LineEnd + 1;
@@ -921,13 +921,13 @@ begin
 end;
 
 function SplitUnsignedNarInfo(const NarInfoBody: RawByteString;
-  out SignedBody, TransportTail: RawByteString;
-  out ErrorText: string): Boolean;
+  var SignedBody, TransportTail: RawByteString;
+  var ErrorText: string): Boolean;
 var
   StartAt, LineEnd, RefEnd: SizeInt;
   Line: RawByteString;
 begin
-  Result := False;
+  SplitUnsignedNarInfo := False;
   SignedBody := '';
   TransportTail := '';
   ErrorText := '';
@@ -993,7 +993,7 @@ begin
     ErrorText := 'після References потрібні рівно по одному URL, Compression, FileHash і FileSize';
     Exit;
   end;
-  Result := True;
+  SplitUnsignedNarInfo := True;
 end;
 
 function Base64Encode(const Data: RawByteString): RawByteString;
@@ -1003,7 +1003,7 @@ const
 var
   I, N, A, B, C: SizeInt;
 begin
-  Result := '';
+  Base64Encode := '';
   I := 1;
   while I <= Length(Data) do
   begin
@@ -1016,16 +1016,16 @@ begin
     if N > 2 then
       C := Ord(Data[I + 2]);
 
-    Result := Result + Alphabet[(A shr 2) + 1] +
+    Base64Encode := Base64Encode + Alphabet[(A shr 2) + 1] +
       Alphabet[(((A and 3) shl 4) or (B shr 4)) + 1];
     if N > 1 then
-      Result := Result + Alphabet[(((B and 15) shl 2) or (C shr 6)) + 1]
+      Base64Encode := Base64Encode + Alphabet[(((B and 15) shl 2) or (C shr 6)) + 1]
     else
-      Result := Result + '=';
+      Base64Encode := Base64Encode + '=';
     if N > 2 then
-      Result := Result + Alphabet[(C and 63) + 1]
+      Base64Encode := Base64Encode + Alphabet[(C and 63) + 1]
     else
-      Result := Result + '=';
+      Base64Encode := Base64Encode + '=';
     Inc(I, 3);
   end;
 end;
@@ -1033,7 +1033,7 @@ end;
 function VerifyWithTrustedKey(const SignatureSexp, DataSexp,
   PublicKeyText: RawByteString; SexpNewFn: TGcrySexpNew;
   PkVerifyFn: TGcryPkVerify; SexpReleaseFn: TGcrySexpRelease;
-  out ErrorText: string): Boolean;
+  var ErrorText: string): Boolean;
 var
   Sig, Data, Key: Pointer;
   { Тіло винесено в Body: доти воно лежало в try..finally, який прибирав
@@ -1041,7 +1041,7 @@ var
     те саме робить прибирання після виклику. }
   function Body: Boolean;
   begin
-    Result := False;
+    Body := False;
     if not NewSexp(SignatureSexp, SexpNewFn, Sig) then
     begin
       ErrorText := 'libgcrypt відхилив Signature S-expression';
@@ -1062,16 +1062,16 @@ var
       ErrorText := 'libgcrypt: підпис не відповідає довіреному ключу';
       Exit;
     end;
-    Result := True;
+    Body := True;
   end;
 
 begin
-  Result := False;
+  VerifyWithTrustedKey := False;
   ErrorText := '';
   Sig := nil;
   Data := nil;
   Key := nil;
-  Result := Body;
+  VerifyWithTrustedKey := Body;
   if Sig <> nil then
     SexpReleaseFn(Sig);
   if Data <> nil then
@@ -1082,7 +1082,7 @@ end;
 
 function VerifyGuixNarInfoSignatureWithFingerprint(
   const NarInfoText, TrustedKeysDir: RawByteString;
-  out SignerKeyName, SignerKeySha256, ErrorText: string
+  var SignerKeyName, SignerKeySha256, ErrorText: string
 ): Boolean;
 var
   SignedBody, SignatureValue, KeyLabel, Encoded, SignatureSexp: RawByteString;
@@ -1105,7 +1105,7 @@ var
     Повертає: 0 — ключ не знайдено, 1 — підпис підтверджено, 2 — відмова. }
   function Search: LongInt;
   begin
-    Result := 0;
+    Search := 0;
     repeat
       if (SR.Attr and faDirectory) = 0 then
       begin
@@ -1113,13 +1113,13 @@ var
         if not ReadSmallTextFile(KeyPath, KeyText, KeyError) then
         begin
           ErrorText := KeyError;
-          Result := 2;
+          Search := 2;
           Exit;
         end;
         if not ValidateTrustedPublicKey(KeyText, TrustedQ, KeyError) then
         begin
           ErrorText := KeyPath + ': ' + KeyError;
-          Result := 2;
+          Search := 2;
           Exit;
         end;
 
@@ -1136,12 +1136,12 @@ var
             begin
               SignerKeySha256 := '';
               ErrorText := 'не вдалося обчислити SHA-256 перевіреного public key';
-              Result := 2;
+              Search := 2;
               Exit;
             end;
             SignerKeyName := ChangeFileExt(SR.Name, '');
             ErrorText := '';
-            Result := 1;
+            Search := 1;
             Exit;
           end;
       end;
@@ -1150,7 +1150,7 @@ var
   end;
 
 begin
-  Result := False;
+  VerifyGuixNarInfoSignatureWithFingerprint := False;
   SignerKeyName := '';
   SignerKeySha256 := '';
   ErrorText := '';
@@ -1203,7 +1203,7 @@ begin
   UnloadLibrary(Lib);
   if Found = 1 then
   begin
-    Result := True;
+    VerifyGuixNarInfoSignatureWithFingerprint := True;
     Exit;
   end;
   if Found = 2 then
@@ -1214,19 +1214,19 @@ end;
 
 function VerifyGuixNarInfoSignature(
   const NarInfoText, TrustedKeysDir: RawByteString;
-  out SignerKeyName, ErrorText: string
+  var SignerKeyName, ErrorText: string
 ): Boolean;
 var
   IgnoredFingerprint: string;
 begin
-  Result := VerifyGuixNarInfoSignatureWithFingerprint(
+  VerifyGuixNarInfoSignature := VerifyGuixNarInfoSignatureWithFingerprint(
     NarInfoText, TrustedKeysDir, SignerKeyName, IgnoredFingerprint, ErrorText);
 end;
 
 
 function GenerateGuixSigningKeyPair(
   const PrivateKeyPath, PublicKeyPath: RawByteString;
-  out ErrorText: string
+  var ErrorText: string
 ): Boolean;
 var
   Lib: TLibHandle;
@@ -1246,7 +1246,7 @@ var
     те саме робить прибирання після виклику. }
   function Body: Boolean;
   begin
-    Result := False;
+    Body := False;
     ParamsText := '(genkey (ecc (curve Ed25519)))';
     if not NewSexp(ParamsText, SexpNewFn, Params) then
     begin
@@ -1294,11 +1294,11 @@ var
       ErrorText := 'публічний ключ: ' + PathError;
       Exit;
     end;
-    Result := True;
+    Body := True;
   end;
 
 begin
-  Result := False;
+  GenerateGuixSigningKeyPair := False;
   ErrorText := '';
   Lib := 0;
   Params := nil;
@@ -1333,7 +1333,7 @@ begin
   if not OpenGcryptSigner(Lib, CheckVersionFn, SexpNewFn, PkVerifyFn,
     SexpReleaseFn, PkSignFn, PkGenkeyFn, FindTokenFn, NthDataFn, ErrorText) then
     Exit;
-  Result := Body;
+  GenerateGuixSigningKeyPair := Body;
   if Params <> nil then
     SexpReleaseFn(Params);
   if PrivateSexp <> nil then
@@ -1348,8 +1348,8 @@ end;
 
 function SignGuixNarInfo(
   const NarInfoBody, PrivateKeyPath, KeyLabel: RawByteString;
-  out SignedNarInfo: RawByteString;
-  out ErrorText: string
+  var SignedNarInfo: RawByteString;
+  var ErrorText: string
 ): Boolean;
 var
   SignedBody, TransportTail, PrivateKeyText, KeyQ: RawByteString;
@@ -1371,7 +1371,7 @@ var
     те саме робить прибирання після виклику. }
   function Body: Boolean;
   begin
-    Result := False;
+    Body := False;
     if not NewSexp(PrivateKeyText, SexpNewFn, SecretKey) then
     begin
       ErrorText := 'libgcrypt відхилив приватний ключ';
@@ -1453,11 +1453,11 @@ var
       ErrorText := 'підписаний narinfo перевищує 1 MiB';
       Exit;
     end;
-    Result := True;
+    Body := True;
   end;
 
 begin
-  Result := False;
+  SignGuixNarInfo := False;
   SignedNarInfo := '';
   ErrorText := '';
   Lib := 0;
@@ -1480,7 +1480,7 @@ begin
   if not OpenGcryptSigner(Lib, CheckVersionFn, SexpNewFn, PkVerifyFn,
     SexpReleaseFn, PkSignFn, PkGenkeyFn, FindTokenFn, NthDataFn, ErrorText) then
     Exit;
-  Result := Body;
+  SignGuixNarInfo := Body;
   if SecretKey <> nil then
     SexpReleaseFn(SecretKey);
   if Data <> nil then

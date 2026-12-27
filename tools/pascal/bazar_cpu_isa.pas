@@ -83,7 +83,7 @@ begin
   HasAll := True;
   for I := Low(Required) to High(Required) do
     if Flags.IndexOf(Required[I]) < 0 then
-      Exit(False);
+      begin HasAll := False; Exit; end;
 end;
 
 function DetectCpuIsaLevelFromText(const CpuInfoText: string;
@@ -210,11 +210,11 @@ var
     if HasAll(CommonFlags, V2Features) then
       Level := 2
     else
-      Exit(True);
+      begin Body := True; Exit; end;
     if HasAll(CommonFlags, V3Features) then
       Level := 3
     else
-      Exit(True);
+      begin Body := True; Exit; end;
     if HasAll(CommonFlags, V4Features) then
       Level := 4;
     Body := True;

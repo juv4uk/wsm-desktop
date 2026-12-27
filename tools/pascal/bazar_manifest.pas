@@ -9,7 +9,7 @@
   Маніфест зберігає точні ID пакетів і відповідні narinfo. Він не встановлює
   довіру до підписанта: походження й перевірка NAR лишаються обов'язком Bazar.
 }
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
 unit bazar_manifest;
 
 interface
@@ -34,15 +34,15 @@ type
   але не встановлення. Вибір має містити точні, унікальні ID. }
 function BazarManifestFromIndex(const IndexText: string; Generation: Int64;
   const Previous: string; const SelectedPackages: array of string;
-  out Manifest: TBazarManifest; out ErrorText: string): Boolean;
+  var Manifest: TBazarManifest; var ErrorText: string): Boolean;
 
 { Серіалізує лише канонічний маніфест із відсортованими пакетами. }
 function BazarManifestRender(const Manifest: TBazarManifest;
-  out Text, ErrorText: string): Boolean;
+  var Text, ErrorText: string): Boolean;
 
 { Приймає лише канонічний manifest=1 з безперервними індексами та точними ID. }
-function BazarManifestParse(const Text: string; out Manifest: TBazarManifest;
-  out ErrorText: string): Boolean;
+function BazarManifestParse(const Text: string; var Manifest: TBazarManifest;
+  var ErrorText: string): Boolean;
 
 implementation
 
@@ -55,7 +55,7 @@ const
   ManifestMaxBytes = 1024 * 1024;
   Nix32Alphabet = '0123456789abcdfghijklmnpqrsvwxyz';
 
-procedure ClearManifest(out Manifest: TBazarManifest);
+procedure ClearManifest(var Manifest: TBazarManifest);
 var
   I: LongInt;
 begin
@@ -80,24 +80,24 @@ begin
     if Ord(A[I]) <> Ord(B[I]) then
     begin
       if Ord(A[I]) < Ord(B[I]) then
-        Exit(-1)
+        begin ByteCompare := -1; Exit; end
       else
-        Exit(1);
+        begin ByteCompare := 1; Exit; end;
     end;
   if Length(A) < Length(B) then
-    Result := -1
+    ByteCompare := -1
   else if Length(A) > Length(B) then
-    Result := 1
+    ByteCompare := 1
   else
-    Result := 0;
+    ByteCompare := 0;
 end;
 
 function ParseDecimal(const S: string; MaxValue: Int64;
-  out Value: Int64): Boolean;
+  var Value: Int64): Boolean;
 var
   I, Digit: LongInt;
 begin
-  Result := False;
+  ParseDecimal := False;
   Value := 0;
   if (S = '') or (Length(S) > 19) or
      ((Length(S) > 1) and (S[1] = '0')) then
@@ -112,41 +112,41 @@ begin
       Exit;
     Value := Value * 10 + Digit;
   end;
-  Result := Value > 0;
+  ParseDecimal := Value > 0;
 end;
 
 function IsSha256Hex(const S: string): Boolean;
 var
   I: LongInt;
 begin
-  Result := Length(S) = 64;
-  if not Result then
+  IsSha256Hex := Length(S) = 64;
+  if not IsSha256Hex then
     Exit;
   for I := 1 to Length(S) do
     if not (S[I] in ['0'..'9', 'a'..'f']) then
-      Exit(False);
+      begin IsSha256Hex := False; Exit; end;
 end;
 
 function ValidGenerationLink(Generation: Int64; const Previous: string): Boolean;
 begin
   if Generation < 1 then
-    Exit(False);
+    begin ValidGenerationLink := False; Exit; end;
   if Generation = 1 then
-    Result := Previous = 'none'
+    ValidGenerationLink := Previous = 'none'
   else
-    Result := IsSha256Hex(Previous);
+    ValidGenerationLink := IsSha256Hex(Previous);
 end;
 
 function ValidNarInfoName(const Name: string): Boolean;
 var
   I: LongInt;
 begin
-  Result := (Length(Name) = 40) and (Copy(Name, 33, 8) = '.narinfo');
-  if not Result then
+  ValidNarInfoName := (Length(Name) = 40) and (Copy(Name, 33, 8) = '.narinfo');
+  if not ValidNarInfoName then
     Exit;
   for I := 1 to 32 do
     if Pos(Name[I], Nix32Alphabet) = 0 then
-      Exit(False);
+      begin ValidNarInfoName := False; Exit; end;
 end;
 
 procedure SortPackages(var Manifest: TBazarManifest);
@@ -169,11 +169,11 @@ begin
 end;
 
 function ValidatePackageOrder(const Manifest: TBazarManifest;
-  out ErrorText: string): Boolean;
+  var ErrorText: string): Boolean;
 var
   I, J: LongInt;
 begin
-  Result := False;
+  ValidatePackageOrder := False;
   ErrorText := '';
   if (Manifest.PackageCount < 1) or
      (Manifest.PackageCount > BazarManifestPackageMax) then
@@ -210,12 +210,12 @@ begin
         Exit;
       end;
   end;
-  Result := True;
+  ValidatePackageOrder := True;
 end;
 
 function BazarManifestFromIndex(const IndexText: string; Generation: Int64;
   const Previous: string; const SelectedPackages: array of string;
-  out Manifest: TBazarManifest; out ErrorText: string): Boolean;
+  var Manifest: TBazarManifest; var ErrorText: string): Boolean;
 var
   StartAt, LineEnd, Separator, LineNo, I, J, CacheCount: SizeInt;
   Line, Id, InfoName: string;
@@ -225,7 +225,7 @@ var
 begin
   ClearManifest(Manifest);
   ErrorText := '';
-  Result := False;
+  BazarManifestFromIndex := False;
 
   if Length(IndexText) > ManifestMaxBytes then
   begin
@@ -387,17 +387,17 @@ begin
         Break;
       end;
   end;
-  Result := ValidatePackageOrder(Manifest, ErrorText);
+  BazarManifestFromIndex := ValidatePackageOrder(Manifest, ErrorText);
 end;
 
 function BazarManifestRender(const Manifest: TBazarManifest;
-  out Text, ErrorText: string): Boolean;
+  var Text, ErrorText: string): Boolean;
 var
   I: LongInt;
 begin
   Text := '';
   ErrorText := '';
-  Result := False;
+  BazarManifestRender := False;
   if not ValidGenerationLink(Manifest.Generation, Manifest.Previous) then
   begin
     ErrorText := 'generation/previous не утворюють коректного ланцюга';
@@ -417,11 +417,11 @@ begin
     Text := Text + 'narinfo.' + IntToStr(I + 1) + '=' +
       Manifest.Packages[I].NarInfo + #10;
   end;
-  Result := True;
+  BazarManifestRender := True;
 end;
 
-function BazarManifestParse(const Text: string; out Manifest: TBazarManifest;
-  out ErrorText: string): Boolean;
+function BazarManifestParse(const Text: string; var Manifest: TBazarManifest;
+  var ErrorText: string): Boolean;
 var
   SeenKeys: TStringList;
 
@@ -436,7 +436,7 @@ var
     GenerationValue, CountValue, IndexValue: Int64;
     HaveGeneration, HavePrevious, HaveCount, First: Boolean;
   begin
-    Result := False;
+    Body := False;
     FillChar(SeenPackages, SizeOf(SeenPackages), 0);
     SeenKeys.CaseSensitive := True;
     First := True;
@@ -636,13 +636,13 @@ var
       ErrorText := 'маніфест не є канонічним: потрібні сталі порядок, LF та завершальний перенос рядка';
       Exit;
     end;
-    Result := True;
+    Body := True;
   end;
 
 begin
   ClearManifest(Manifest);
   ErrorText := '';
-  Result := False;
+  BazarManifestParse := False;
   if (Text = '') or (Length(Text) > ManifestMaxBytes) then
   begin
     ErrorText := 'маніфест має бути непорожнім і не більшим за 1 MiB';
@@ -650,7 +650,7 @@ begin
   end;
 
   SeenKeys := TStringList.Create;
-  Result := Body;
+  BazarManifestParse := Body;
   SeenKeys.Free;
 end;
 
