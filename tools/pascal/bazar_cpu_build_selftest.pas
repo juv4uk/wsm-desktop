@@ -119,20 +119,17 @@ end;
 
 function KeyOf(const Stem, Hash, Ver, Cpu, Os: string;
   const P: TFpcBuildProfile): string;
+var
+  Err: string;
 begin
-  Result := FpcBuildCacheKey(Stem, Hash, Ver, Cpu, Os, P);
+  if not FpcBuildCacheKey(Stem, Hash, Ver, Cpu, Os, P, KeyOf, Err) then
+    KeyOf := '';
 end;
 
 function KeyRaises(const Stem, Hash, Ver, Cpu, Os: string;
   const P: TFpcBuildProfile): Boolean;
 begin
-  Result := False;
-  try
-    KeyOf(Stem, Hash, Ver, Cpu, Os, P);
-  except
-    on Exception do
-      Result := True;
-  end;
+  KeyRaises := KeyOf(Stem, Hash, Ver, Cpu, Os, P) = '';
 end;
 
 procedure TestCacheKey;

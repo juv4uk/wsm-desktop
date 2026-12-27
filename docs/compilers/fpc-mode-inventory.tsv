@@ -137,7 +137,7 @@ tools/pascal/apchxi_selftest.pas	pas	program	fpc	tools/pascal
 tools/pascal/bazar.pas	pas	program	objfpc	tools/pascal
 tools/pascal/bazar_build.pas	pas	unit	objfpc	tools/pascal
 tools/pascal/bazar_cache.pas	pas	program	fpc	tools/pascal
-tools/pascal/bazar_cpu_build.pas	pas	unit	objfpc	tools/pascal
+tools/pascal/bazar_cpu_build.pas	pas	unit	fpc	tools/pascal
 tools/pascal/bazar_cpu_build_selftest.pas	pas	program	objfpc	tools/pascal
 tools/pascal/bazar_cpu_isa.pas	pas	unit	fpc	tools/pascal
 tools/pascal/bazar_cpu_isa_selftest.pas	pas	program	fpc	tools/pascal
@@ -699,6 +699,7 @@ ui/src/vy_wm_desk.pas	pas	unit	fpc	ui/src
 ui/src/vy_wm_dock.pas	pas	unit	fpc	ui/src
 ui/src/vy_wm_menu.pas	pas	unit	fpc	ui/src
 ui/src/vy_wm_pages.pas	pas	unit	fpc	ui/src
+ui/src/vy_wm_paint.pas	pas	unit	fpc	ui/src
 ui/src/vy_wm_panels.pas	pas	unit	fpc	ui/src
 ui/src/vy_wm_settings.pas	pas	unit	fpc	ui/src
 ui/src/vy_wm_star.pas	pas	unit	fpc	ui/src

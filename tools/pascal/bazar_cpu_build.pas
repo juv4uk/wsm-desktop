@@ -7,7 +7,7 @@
   списками fpc -ic та fpc -if. Cache key включає source SHA-256, версію
   компілятора та точний вибраний профіль.
 }
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 unit bazar_cpu_build;
 
@@ -25,20 +25,21 @@ type
   end;
 
 function SelectFpcBuildProfile(const CpuOptions, FpuOptions: string;
-  HardwareLevel: Byte; out Profile: TFpcBuildProfile;
-  out ErrorText: string): Boolean;
+  HardwareLevel: Byte; var Profile: TFpcBuildProfile;
+  var ErrorText: string): Boolean;
 
 function FpcBuildCacheKey(const PackageStem, SourceHash, FpcVersion,
-  TargetCPU, TargetOS: string; const Profile: TFpcBuildProfile): string;
+  TargetCPU, TargetOS: string; const Profile: TFpcBuildProfile;
+  var Key: string; var ErrorText: string): Boolean;
 
 { Запитує саме вказаний FPC: -ic, -if та -iW. }
-function ProbeFpc(const CompilerPath: string; out CpuOptions, FpuOptions,
+function ProbeFpc(const CompilerPath: string; var CpuOptions, FpuOptions,
   FpcVersion, TargetCPU, TargetOS, ErrorText: string): Boolean;
 
 { Компілює один кореневий проєкт у виділені теки output/units без shell. }
 function CompileFpcProject(const CompilerPath, SourceDir, ProjectFile,
   OutputDir, UnitDir, OutputName: string; const Profile: TFpcBuildProfile;
-  KeepAssembler: Boolean; out CompilerLog, ErrorText: string): Boolean;
+  KeepAssembler: Boolean; var CompilerLog, ErrorText: string): Boolean;
 
 implementation
 
@@ -51,7 +52,7 @@ uses
 
 function IsTokenChar(C: Char): Boolean;
 begin
-  Result := (C in ['A'..'Z', 'a'..'z', '0'..'9', '-', '_']);
+  IsTokenChar := (C in ['A'..'Z', 'a'..'z', '0'..'9', '-', '_']);
 end;
 
 function TokenIsOption(const Token, Wanted: string): Boolean;
@@ -62,15 +63,15 @@ begin
   if (Copy(T, 1, 3) = '-CP') or (Copy(T, 1, 3) = '-CF') or
      (Copy(T, 1, 3) = '-OP') then
     Delete(T, 1, 3);
-  Result := T = UpperCase(Wanted);
+  TokenIsOption := T = UpperCase(Wanted);
 end;
 
 function OptionListed(const Output, Wanted: string): Boolean;
 var
-  I: Integer;
+  I: LongInt;
   Token: string;
 begin
-  Result := False;
+  OptionListed := False;
   Token := '';
   for I := 1 to Length(Output) + 1 do
   begin
@@ -87,11 +88,11 @@ end;
 
 function ProfileTargets(const CpuOptions, FpuOptions: string;
   HardwareLevel: Byte; const CpuName, FpuName: string;
-  out Profile: TFpcBuildProfile): Boolean;
+  var Profile: TFpcBuildProfile): Boolean;
 begin
-  Result := OptionListed(CpuOptions, CpuName) and
+  ProfileTargets := OptionListed(CpuOptions, CpuName) and
             OptionListed(FpuOptions, FpuName);
-  if not Result then
+  if not ProfileTargets then
     Exit;
   Profile.HardwareLevel := HardwareLevel;
   Profile.CpuTarget := CpuName;
@@ -100,14 +101,14 @@ begin
 end;
 
 function SelectFpcBuildProfile(const CpuOptions, FpuOptions: string;
-  HardwareLevel: Byte; out Profile: TFpcBuildProfile;
-  out ErrorText: string): Boolean;
+  HardwareLevel: Byte; var Profile: TFpcBuildProfile;
+  var ErrorText: string): Boolean;
 var
   StandardName, LegacyCpu, LegacyFpu: string;
 begin
   FillChar(Profile, SizeOf(Profile), 0);
   ErrorText := '';
-  Result := False;
+  SelectFpcBuildProfile := False;
   if (HardwareLevel < 1) or (HardwareLevel > 4) then
   begin
     ErrorText := 'апаратний рівень має бути v1..v4';
@@ -154,10 +155,10 @@ end;
 
 function IsSafeStem(const S: string): Boolean;
 var
-  I: Integer;
+  I: LongInt;
 begin
-  Result := (S <> '') and (Length(S) <= 127) and (S[1] <> '.');
-  if not Result then
+  IsSafeStem := (S <> '') and (Length(S) <= 127) and (S[1] <> '.');
+  if not IsSafeStem then
     Exit;
   for I := 1 to Length(S) do
     if not (S[I] in ['a'..'z', 'A'..'Z', '0'..'9', '.', '_', '+', '-']) then
@@ -167,15 +168,15 @@ end;
 function IsHexDigest(const S: string): Boolean;
 begin
   { Обидва регістри, рівно 64 символи - як було. }
-  Result := IsHexLen(S, HexDigestLen, True);
+  IsHexDigest := IsHexLen(S, HexDigestLen, True);
 end;
 
 function IsSafeAtom(const S: string): Boolean;
 var
-  I: Integer;
+  I: LongInt;
 begin
-  Result := (S <> '') and (Length(S) <= 32);
-  if not Result then
+  IsSafeAtom := (S <> '') and (Length(S) <= 32);
+  if not IsSafeAtom then
     Exit;
   for I := 1 to Length(S) do
     if not (S[I] in ['a'..'z', 'A'..'Z', '0'..'9', '-', '_']) then
@@ -184,13 +185,13 @@ end;
 
 function IsSafeVersion(const S: string): Boolean;
 var
-  I: Integer;
+  I: LongInt;
 begin
   { FPC -iW returns a descriptive identity, for example
     "3.2.2+dfsg-32 [2024/01/05] for x86_64". It is hashed into the key,
     not used as a path; reject only empty, oversized or control-bearing data. }
-  Result := (S <> '') and (Length(S) <= 128);
-  if not Result then
+  IsSafeVersion := (S <> '') and (Length(S) <= 128);
+  if not IsSafeVersion then
     Exit;
   for I := 1 to Length(S) do
     if (Ord(S[I]) < 32) or (Ord(S[I]) = 127) then
@@ -198,24 +199,46 @@ begin
 end;
 
 function FpcBuildCacheKey(const PackageStem, SourceHash, FpcVersion,
-  TargetCPU, TargetOS: string; const Profile: TFpcBuildProfile): string;
+  TargetCPU, TargetOS: string; const Profile: TFpcBuildProfile;
+  var Key: string; var ErrorText: string): Boolean;
 var
   Material: string;
 begin
+  Key := '';
+  ErrorText := '';
+  FpcBuildCacheKey := False;
   if not IsSafeStem(PackageStem) then
-    raise Exception.Create('недопустиме ім''я пакета для cache key');
+  begin
+    ErrorText := 'недопустиме ім''я пакета для cache key';
+    Exit;
+  end;
   if not IsHexDigest(SourceHash) then
-    raise Exception.Create('source SHA-256 має містити рівно 64 hex-літери');
+  begin
+    ErrorText := 'source SHA-256 має містити рівно 64 hex-літери';
+    Exit;
+  end;
   if not IsSafeVersion(FpcVersion) then
-    raise Exception.Create('недопустима версія FPC для cache key');
+  begin
+    ErrorText := 'недопустима версія FPC для cache key';
+    Exit;
+  end;
   if not IsSafeAtom(TargetCPU) or not IsSafeAtom(TargetOS) then
-    raise Exception.Create('недопустима цільова платформа FPC для cache key');
+  begin
+    ErrorText := 'недопустима цільова платформа FPC для cache key';
+    Exit;
+  end;
   if (Profile.HardwareLevel < 1) or (Profile.HardwareLevel > 4) then
-    raise Exception.Create('недопустимий апаратний рівень у build profile');
+  begin
+    ErrorText := 'недопустимий апаратний рівень у build profile';
+    Exit;
+  end;
   if not IsSafeAtom(Profile.CpuTarget) or
      not IsSafeAtom(Profile.OptimizationTarget) or
      not IsSafeAtom(Profile.FpuTarget) then
-    raise Exception.Create('недопустима ціль компілятора у build profile');
+  begin
+    ErrorText := 'недопустима ціль компілятора у build profile';
+    Exit;
+  end;
 
   Material := 'bazar-fpc-build-v1' + #10 +
     PackageStem + #10 +
@@ -228,18 +251,34 @@ begin
     Profile.OptimizationTarget + #10 +
     Profile.FpuTarget + #10 +
     '-Mobjfpc -Sh -O2';
-  Result := 'v' + IntToStr(Profile.HardwareLevel) + '-' +
-    Sha256String(Material);
+  Key := 'v' + IntToStr(Profile.HardwareLevel) + '-' + Sha256String(Material);
+  FpcBuildCacheKey := True;
 end;
 
 {$IFNDEF WSM_WASI}
+{ Повний шлях до виконуваного файла: голе ім'я шукаємо в PATH. }
+function ResolveExe(const Name: string): string;
+begin
+  if Name = '' then
+    Exit('');
+  if Pos(PathDelim, Name) > 0 then
+  begin
+    if FileExists(Name) then
+      ResolveExe := Name
+    else
+      ResolveExe := '';
+    Exit;
+  end;
+  ResolveExe := FileSearch(Name, GetEnvironmentVariable('PATH'));
+end;
+
 { TProcess.RunCommandLoop drains stdout and stderr while the child runs.
   Waiting first can deadlock when the bounded OS pipe buffer fills. }
-function RunProcessAndCapture(P: TProcess; out OutputText: string;
-  out ExitCode: Integer; out ErrorText: string): Boolean;
+function RunProcessAndCapture(P: TProcess; var OutputText: string;
+  var ExitCode: LongInt; var ErrorText: string): Boolean;
 var
   StandardOutput, StandardError: string;
-  LoopResult: Integer;
+  LoopResult: LongInt;
 begin
   OutputText := '';
   ErrorText := '';
@@ -253,8 +292,8 @@ begin
       OutputText := OutputText + LineEnding;
     OutputText := OutputText + StandardError;
   end;
-  Result := (LoopResult = 0) and (ExitCode = 0);
-  if not Result then
+  RunProcessAndCapture := (LoopResult = 0) and (ExitCode = 0);
+  if not RunProcessAndCapture then
   begin
     if LoopResult <> 0 then
       ErrorText := 'TProcess.RunCommandLoop не зміг зібрати вивід процесу'
@@ -266,13 +305,13 @@ begin
 end;
 
 function RunFpc(const CompilerPath, WorkingDir, Query: string;
-  const Parameters: array of string; out OutputText: string;
-  out ExitCode: Integer; out ErrorText: string): Boolean;
+  const Parameters: array of string; var OutputText: string;
+  var ExitCode: LongInt; var ErrorText: string): Boolean;
 var
   P: TProcess;
-  I: Integer;
+  I: LongInt;
 begin
-  Result := False;
+  RunFpc := False;
   OutputText := '';
   ErrorText := '';
   ExitCode := -1;
@@ -281,35 +320,29 @@ begin
     ErrorText := 'не задано шлях до FPC';
     Exit;
   end;
-  P := TProcess.Create(nil);
-  try
-    P.Executable := CompilerPath;
-    if WorkingDir <> '' then
-      P.CurrentDirectory := WorkingDir;
-    if Query <> '' then
-      P.Parameters.Add(Query);
-    for I := Low(Parameters) to High(Parameters) do
-      P.Parameters.Add(Parameters[I]);
-    P.Options := [poUsePipes];
-    try
-      Result := RunProcessAndCapture(P, OutputText, ExitCode, ErrorText);
-    except
-      on E: Exception do
-      begin
-        ErrorText := E.Message;
-        ExitCode := -1;
-        Result := False;
-      end;
-    end;
-  finally
-    P.Free;
+  if ResolveExe(CompilerPath) = '' then
+  begin
+    ErrorText := 'не знайдено виконуваного файла компілятора';
+    ErrorText := ErrorText + ': ' + CompilerPath;
+    Exit;
   end;
+  P := TProcess.Create(nil);
+  P.Executable := CompilerPath;
+  if WorkingDir <> '' then
+    P.CurrentDirectory := WorkingDir;
+  if Query <> '' then
+    P.Parameters.Add(Query);
+  for I := Low(Parameters) to High(Parameters) do
+    P.Parameters.Add(Parameters[I]);
+  P.Options := [poUsePipes];
+  RunFpc := RunProcessAndCapture(P, OutputText, ExitCode, ErrorText);
+  P.Free;
 end;
 
-function ProbeFpc(const CompilerPath: string; out CpuOptions, FpuOptions,
+function ProbeFpc(const CompilerPath: string; var CpuOptions, FpuOptions,
   FpcVersion, TargetCPU, TargetOS, ErrorText: string): Boolean;
 var
-  ExitCode: Integer;
+  ExitCode: LongInt;
   OutputText: string;
 begin
   CpuOptions := '';
@@ -318,7 +351,7 @@ begin
   TargetCPU := '';
   TargetOS := '';
   ErrorText := '';
-  Result := False;
+  ProbeFpc := False;
 
   if not RunFpc(CompilerPath, '', '-ic', [], OutputText, ExitCode, ErrorText) then
   begin
@@ -369,16 +402,16 @@ begin
     ErrorText := 'fpc -iTO повернув недопустиму target OS';
     Exit;
   end;
-  Result := True;
+  ProbeFpc := True;
 end;
 
 function SafeBuildFileName(const S: string): Boolean;
 var
-  I: Integer;
+  I: LongInt;
 begin
-  Result := (S <> '') and (Length(S) <= 127) and
+  SafeBuildFileName := (S <> '') and (Length(S) <= 127) and
     (S <> '.') and (S <> '..') and (ExtractFileName(S) = S);
-  if not Result then
+  if not SafeBuildFileName then
     Exit;
   for I := 1 to Length(S) do
     if not (S[I] in ['a'..'z', 'A'..'Z', '0'..'9', '.', '_', '+', '-']) then
@@ -387,13 +420,13 @@ end;
 
 function CompileFpcProject(const CompilerPath, SourceDir, ProjectFile,
   OutputDir, UnitDir, OutputName: string; const Profile: TFpcBuildProfile;
-  KeepAssembler: Boolean; out CompilerLog, ErrorText: string): Boolean;
+  KeepAssembler: Boolean; var CompilerLog, ErrorText: string): Boolean;
 var
   P: TProcess;
   SourcePath, FullSourceDir, FullOutputDir, FullUnitDir, BuiltFile: string;
-  ExitCode: Integer;
+  ExitCode: LongInt;
 begin
-  Result := False;
+  CompileFpcProject := False;
   CompilerLog := '';
   ErrorText := '';
   if (Profile.HardwareLevel < 1) or (Profile.HardwareLevel > 4) or
@@ -458,46 +491,42 @@ begin
     Exit;
   end;
 
-  P := TProcess.Create(nil);
-  try
-    P.Executable := CompilerPath;
-    P.CurrentDirectory := FullSourceDir;
-    P.Parameters.Add('-B');
-    P.Parameters.Add('-Mobjfpc');
-    P.Parameters.Add('-Sh');
-    P.Parameters.Add('-O2');
-    P.Parameters.Add('-vewn');
-    P.Parameters.Add('-Cp' + Profile.CpuTarget);
-    P.Parameters.Add('-Op' + Profile.OptimizationTarget);
-    P.Parameters.Add('-Cf' + Profile.FpuTarget);
-    P.Parameters.Add('-FE' + FullOutputDir);
-    P.Parameters.Add('-FU' + FullUnitDir);
-    P.Parameters.Add('-Fu' + FullSourceDir);
-    if KeepAssembler then
-    begin
-      P.Parameters.Add('-a');
-      P.Parameters.Add('-al');
-    end;
-    P.Parameters.Add('-o' + OutputName);
-    P.Parameters.Add(ProjectFile);
-    P.Options := [poUsePipes];
-    try
-      if not RunProcessAndCapture(P, CompilerLog, ExitCode, ErrorText) then
-      begin
-        if ErrorText = '' then
-          ErrorText := Trim(CompilerLog);
-        Exit;
-      end;
-    except
-      on E: Exception do
-      begin
-        ErrorText := E.Message;
-        Exit;
-      end;
-    end;
-  finally
-    P.Free;
+  if ResolveExe(CompilerPath) = '' then
+  begin
+    ErrorText := 'не знайдено виконуваного файла компілятора';
+    ErrorText := ErrorText + ': ' + CompilerPath;
+    Exit;
   end;
+  P := TProcess.Create(nil);
+  P.Executable := CompilerPath;
+  P.CurrentDirectory := FullSourceDir;
+  P.Parameters.Add('-B');
+  P.Parameters.Add('-Mobjfpc');
+  P.Parameters.Add('-Sh');
+  P.Parameters.Add('-O2');
+  P.Parameters.Add('-vewn');
+  P.Parameters.Add('-Cp' + Profile.CpuTarget);
+  P.Parameters.Add('-Op' + Profile.OptimizationTarget);
+  P.Parameters.Add('-Cf' + Profile.FpuTarget);
+  P.Parameters.Add('-FE' + FullOutputDir);
+  P.Parameters.Add('-FU' + FullUnitDir);
+  P.Parameters.Add('-Fu' + FullSourceDir);
+  if KeepAssembler then
+  begin
+    P.Parameters.Add('-a');
+    P.Parameters.Add('-al');
+  end;
+  P.Parameters.Add('-o' + OutputName);
+  P.Parameters.Add(ProjectFile);
+  P.Options := [poUsePipes];
+  if not RunProcessAndCapture(P, CompilerLog, ExitCode, ErrorText) then
+  begin
+    if ErrorText = '' then
+      ErrorText := Trim(CompilerLog);
+    P.Free;
+    Exit;
+  end;
+  P.Free;
 
   if ExitCode <> 0 then
   begin
@@ -511,10 +540,10 @@ begin
     ErrorText := 'FPC повідомив про успіх, але не створив звичайний файл: ' + BuiltFile;
     Exit;
   end;
-  Result := True;
+  CompileFpcProject := True;
 end;
 {$ELSE}
-function ProbeFpc(const CompilerPath: string; out CpuOptions, FpuOptions,
+function ProbeFpc(const CompilerPath: string; var CpuOptions, FpuOptions,
   FpcVersion, TargetCPU, TargetOS, ErrorText: string): Boolean;
 begin
   CpuOptions := '';
@@ -523,16 +552,16 @@ begin
   TargetCPU := '';
   TargetOS := '';
   ErrorText := 'локальна компіляція недоступна у WASI-оточенні';
-  Result := False;
+  ProbeFpc := False;
 end;
 
 function CompileFpcProject(const CompilerPath, SourceDir, ProjectFile,
   OutputDir, UnitDir, OutputName: string; const Profile: TFpcBuildProfile;
-  KeepAssembler: Boolean; out CompilerLog, ErrorText: string): Boolean;
+  KeepAssembler: Boolean; var CompilerLog, ErrorText: string): Boolean;
 begin
   CompilerLog := '';
   ErrorText := 'локальна компіляція недоступна у WASI-оточенні';
-  Result := False;
+  CompileFpcProject := False;
 end;
 {$ENDIF}
 
