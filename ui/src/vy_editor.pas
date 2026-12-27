@@ -18,7 +18,7 @@ interface
 
 uses
   vy_wm_types,
-  vy_region, vy_wm, vy_events, vy_cells, vy_editbuf, vy_layout, vy_fpc_diag, vy_wm_menu;
+  vy_region, vy_wm, vy_events, vy_cells, vy_editbuf, vy_layout, vy_fpc_diag;
 
 const
   AppEditor = 3;
