@@ -63,7 +63,7 @@ var
 function McpHandle(const Message: string; var Session: TMcpSession): string;
 
 { Строгий розбір JSON без винятків (RFC 8259): перевіряє текст до GetJSON,
-  щоб у {$mode fpc} не ловити виняток. }
+  щоб у режимі fpc не ловити виняток. }
 function JsonWellFormed(const S: string): Boolean;
 
 implementation

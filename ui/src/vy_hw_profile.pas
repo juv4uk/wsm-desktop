@@ -162,10 +162,11 @@ begin
       end;
     Root := TJSONObject(Data);
 
-    if ObjStr(Root, 'schema') <> 'wsm-profile-evidence/2' then
+    P := ObjStr(Root, 'schema');
+    if P <> 'wsm-profile-evidence/2' then
       begin
         Data.Free;
-        Exit('непідтримувана схема доказів "' + ObjStr(Root, 'schema') + '" (потрібна wsm-profile-evidence/2)');
+        Exit('непідтримувана схема доказів "' + P + '" (потрібна wsm-profile-evidence/2)');
       end;
     D := Root.Find('profile');
     if (D = nil) or (D.JSONType <> jtObject) then
