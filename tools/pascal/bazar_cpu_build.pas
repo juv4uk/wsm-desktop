@@ -608,11 +608,35 @@ begin
   FpcCompilerFingerprint := True;
 end;
 {$ELSE}
+var
+  F: TFileStream;
 begin
   ResolvedPath := '';
   Digest := '';
-  ErrorText := 'fingerprint компілятора доступний лише для звичайного локального файла';
+  ErrorText := '';
   FpcCompilerFingerprint := False;
+  ResolvedPath := ResolveExe(CompilerPath);
+  if ResolvedPath = '' then
+  begin
+    ErrorText := 'не знайдено виконуваний файл компілятора: ' + CompilerPath;
+    Exit;
+  end;
+  ResolvedPath := ExpandFileName(ResolvedPath);
+  if not IsRegularFile(ResolvedPath) then
+  begin
+    ErrorText := 'компілятор має бути звичайним файлом: ' + ResolvedPath;
+    Exit;
+  end;
+  F := TFileStream.Create(ResolvedPath, fmOpenRead or fmShareDenyWrite);
+  Digest := LowerCase(Sha256Stream(F));
+  F.Free;
+  if not IsHexDigest(Digest) then
+  begin
+    Digest := '';
+    ErrorText := 'не вдалося обчислити SHA-256 файла компілятора';
+    Exit;
+  end;
+  FpcCompilerFingerprint := True;
 end;
 {$ENDIF}
 
