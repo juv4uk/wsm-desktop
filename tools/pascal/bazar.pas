@@ -13,6 +13,14 @@
     bazar pack   ПАПКА ФАЙЛ.nar                          запакувати папку
     bazar unpack ФАЙЛ.nar ПАПКА                          розпакувати в нову папку
     bazar test                                           самоперевірка у тимчасовій папці
+    bazar system image КЕШ ОБРАЗ --identity РЯДОК --firmware uefi|bios --cpu-level v1..v4
+                  --hw-confirmed --disk-mib N [--plan-only | --consent ДАЙДЖЕСТ --loader ПУТЬ --kernel ПУТЬ]
+                                                         план і образ із system.manifest
+
+  system image бере пакети лише з system.manifest у теці кешу (ADR 0049, #3530), а не зі
+  свого списку. З --plan-only друкує план, digest і токен згоди й нічого не пише; з --consent
+  будує той самий план, звіряє згоду і пише образ (wsm_install_system). Наявний файл, пристрій,
+  хибний digest, пакет без narinfo - відмова з причиною і жодного запису.
 
   Пакет ставиться в ПАПКА/ім'я-версія-хеш, де ім'я-версія це ім'я файла без .nar, а хеш це
   перші 7 hex SHA-256 архіву (як скорочений хеш у git). Той самий архів завжди дає ту саму
@@ -57,7 +65,8 @@ program bazar;
 uses
   SysUtils, Classes, bazar_nar, bazar_dependencies, bazar_narinfo, bazar_manager,
   bazar_build, bazar_system_manifest, bazar_system_generation,
-  bazar_system_build, bazar_selftest, vy_card, cwstring,
+  bazar_system_build, bazar_install_plan, bazar_system_image,
+  bazar_selftest, vy_card, cwstring,
   wsm_utf8_locale;
 
 { Помилка: у режимі fpc винятків немає, тож друкуємо повідомлення й виходимо. }
@@ -65,6 +74,12 @@ procedure Fail(const Msg: string);
 begin
   WriteLn(StdErr, 'bazar: ', Msg);
   Halt(1);
+end;
+
+{ Крок запису образу: writer повідомляє назву кроку перед його виконанням. }
+procedure ImageStep(const Step: string);
+begin
+  WriteLn(StdErr, 'образ: ', Step);
 end;
 
 procedure Usage;
@@ -83,6 +98,8 @@ begin
   WriteLn(StdErr, 'bazar system switch КАТАЛОГ --generation N | rollback КАТАЛОГ | current КАТАЛОГ');
   WriteLn(StdErr, 'bazar system verify МАНІФЕСТ ІНДЕКС');
   WriteLn(StdErr, 'bazar system build ДЕКЛАРАЦІЯ --root СХОВИЩЕ --out КЕШ [--generation N] [--previous M] [--fpc КОМПІЛЯТОР] [--cpu-level v1..v4]');
+  WriteLn(StdErr, 'bazar system image КЕШ ОБРАЗ --identity РЯДОК --firmware uefi|bios --cpu-level v1..v4 --hw-confirmed --disk-mib N');
+  WriteLn(StdErr, '  [--plan-only] | [--consent ДАЙДЖЕСТ --loader ПУТЬ --kernel ПУТЬ]: план і образ із system.manifest');
   Halt(2);
 end;
 
@@ -125,6 +142,13 @@ var
   OutDir: string;
   HasOut, IsSystemBuild: Boolean;
   SystemCpuLevel: Byte;
+  FirmwareText, IdentityText, DiskMibText, ConsentText: string;
+  ImageLoaderPath, ImageKernelPath: string;
+  HasFirmware, HasIdentity, HasDiskMib, HasConsent, HasLoader, HasKernel: Boolean;
+  HasHwConfirmed, HasPlanOnly: Boolean;
+  DiskMib: LongInt;
+  ImageTarget: TSystemImageTarget;
+  ImagePlan: TInstallPlan;
 begin
   if ParamCount < 1 then
     Usage;
@@ -206,8 +230,8 @@ begin
       if (HasNarInfo or HasTrustedKeys or RequireSignature or HasVariants) and
          (ParamStr(1) <> 'install') then
         Usage;
-      if HasCpuLevel and not ((ParamStr(1) = 'install') or
-         (ParamStr(1) = 'build') or IsSystemBuild) then
+      if HasCpuLevel and not ((ParamStr(1) = 'install') or (ParamStr(1) = 'build') or IsSystemBuild or
+         ((ParamStr(1) = 'system') and (Args.IndexOf('image') >= 0))) then
         Usage;
       if HasFpc and not ((ParamStr(1) = 'build') or
          ((ParamStr(1) = 'install') and HasVariants) or IsSystemBuild) then
@@ -233,6 +257,41 @@ begin
       SystemDirText := TakeOption('--system-dir', Args);
       if (HasGeneration or (PreviousText <> '') or (SystemDirText <> '')) and
          (ParamStr(1) <> 'system') then
+        Usage;
+      { Опції образу системи: лише для system image. }
+      HasFirmware := Args.IndexOf('--firmware') >= 0;
+      FirmwareText := TakeOption('--firmware', Args);
+      if HasFirmware and (FirmwareText = '') then
+        Fail('після --firmware немає значення');
+      HasIdentity := Args.IndexOf('--identity') >= 0;
+      IdentityText := TakeOption('--identity', Args);
+      if HasIdentity and (IdentityText = '') then
+        Fail('після --identity немає значення');
+      HasDiskMib := Args.IndexOf('--disk-mib') >= 0;
+      DiskMibText := TakeOption('--disk-mib', Args);
+      if HasDiskMib and (DiskMibText = '') then
+        Fail('після --disk-mib немає числа');
+      HasConsent := Args.IndexOf('--consent') >= 0;
+      ConsentText := TakeOption('--consent', Args);
+      if HasConsent and (ConsentText = '') then
+        Fail('після --consent немає дайджеста');
+      HasLoader := Args.IndexOf('--loader') >= 0;
+      ImageLoaderPath := TakeOption('--loader', Args);
+      if HasLoader and (ImageLoaderPath = '') then
+        Fail('після --loader немає шляху');
+      HasKernel := Args.IndexOf('--kernel') >= 0;
+      ImageKernelPath := TakeOption('--kernel', Args);
+      if HasKernel and (ImageKernelPath = '') then
+        Fail('після --kernel немає шляху');
+      HasHwConfirmed := Args.IndexOf('--hw-confirmed') >= 0;
+      if HasHwConfirmed then
+        Args.Delete(Args.IndexOf('--hw-confirmed'));
+      HasPlanOnly := Args.IndexOf('--plan-only') >= 0;
+      if HasPlanOnly then
+        Args.Delete(Args.IndexOf('--plan-only'));
+      if (HasFirmware or HasIdentity or HasDiskMib or HasConsent or HasLoader or
+          HasKernel or HasHwConfirmed or HasPlanOnly) and
+         not ((ParamStr(1) = 'system') and (Args.IndexOf('image') >= 0)) then
         Usage;
       if ParamStr(1) = 'test' then
         SelfTest
@@ -299,6 +358,56 @@ begin
         if SignerKeyName <> '' then
           WriteLn('підписав: ', SignerKeyName);
       end
+      else if (ParamStr(1) = 'system') and (Args.Count = 3) and
+              (Args[0] = 'image') then
+      begin
+        { Усі факти про ціль - явні: жодного припущення про прошивку, клас чи розмір. }
+        if not HasIdentity then
+          Fail('bazar system image потребує --identity: підтверджений факт про ціль');
+        if not HasFirmware then
+          Fail('bazar system image потребує --firmware uefi|bios');
+        if not ((FirmwareText = 'uefi') or (FirmwareText = 'bios')) then
+          Fail('--firmware має бути uefi або bios');
+        if not HasCpuLevel then
+          Fail('bazar system image потребує --cpu-level v1..v4');
+        if not HasHwConfirmed then
+          Fail('bazar system image потребує --hw-confirmed: апаратний звіт підтверджено');
+        if not HasDiskMib then
+          Fail('bazar system image потребує --disk-mib N');
+        if not TryStrToInt(DiskMibText, DiskMib) or (DiskMib < 1) then
+          Fail('--disk-mib має бути додатним цілим числом');
+        if HasPlanOnly and (HasConsent or HasLoader or HasKernel) then
+          Fail('--plan-only нічого не пише: --consent, --loader і --kernel тут не потрібні');
+
+        ImageTarget.Path := Args[2];
+        ImageTarget.Identity := IdentityText;
+        ImageTarget.DiskMib := DiskMib;
+        ImageTarget.Firmware := FirmwareText;
+        ImageTarget.CpuLevel := CpuLevel;
+        ImageTarget.HwReportConfirmed := True;
+
+        if not BazarSystemImagePlan(Args[1], ImageTarget, ImagePlan, SystemError) then
+          Fail(SystemError);
+        Write(ImagePlan.Text);
+        WriteLn('план: ', ImagePlan.Digest);
+        WriteLn('згода: ', BazarSystemImageConsent(ImagePlan, ImageTarget));
+
+        if not HasPlanOnly then
+        begin
+          if not HasConsent then
+            Fail('запис образу потребує --consent ДАЙДЖЕСТ (або --plan-only)');
+          if not (HasLoader and HasKernel) then
+            Fail('запис образу потребує --loader і --kernel');
+          if not BazarSystemImageApply(Args[1], ImageTarget, ConsentText,
+            ImageLoaderPath, ImageKernelPath, @ImageStep, SystemError) then
+            Fail(SystemError);
+          WriteLn('образ записано: ', ImageTarget.Path);
+        end;
+      end
+      else if (ParamStr(1) = 'system') and (Args.Count = 2) and
+              (Args[0] = 'image') then
+        Fail('bazar system image потребує ОБРАЗ: план містить target.path, тож шлях цілі ' +
+          'входить у digest і потрібен уже на кроці плану')
       else if (ParamStr(1) = 'system') and (Args.Count = 2) and
               (Args[0] = 'manifest') then
       begin

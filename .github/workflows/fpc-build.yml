@@ -169,6 +169,10 @@ jobs:
       - name: Bazar install plan self-test
         run: make -C tools/pascal bazar-install-plan-selftest bazar-hex-selftest
 
+      # ADR 0049, крок 2 (#3530): план і образ із system.manifest. Пише лише у TMP.
+      - name: Bazar system image self-test
+        run: make -C tools/pascal bazar-system-image-selftest
+
       # Дві цілі існували, але жоден workflow їх не кликав: apchxi-selftest —
       # сотні перевірок української розкладки, kistochka-ddc-selftest — п'ять
       # випадків перевірки DDC. Обидві проходять; тепер це доказ, а не текст

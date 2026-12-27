@@ -24,6 +24,7 @@ Bazar стає менеджером системи за моделлю Guix: с�
 | Маніфест покоління | `bazar_system_manifest.pas` | `bazar system manifest ІНДЕКС --generation N [--previous M]` |
 | Покоління на диску | `bazar_system_generation.pas` | `bazar system switch/rollback/current КАТАЛОГ` |
 | Збірка системи з декларації | `bazar_system_decl.pas`, `bazar_system_build.pas` | `bazar system build ДЕКЛАРАЦІЯ --root СХОВИЩЕ --out КЕШ` (усі пакети з джерел → nar/, narinfo, index.txt, system.manifest) |
+| Образ із покоління | `bazar_system_image.pas` | `bazar system image КЕШ ОБРАЗ ...` (план, згода, запис) |
 
 ### Покоління
 
@@ -46,12 +47,36 @@ bazar system rollback /var/lib/bazar/system      # назад на previous= з 
 маніфеста активного покоління; з першого покоління відкотитись нема куди -
 відмова.
 
+## Образ із покоління
+
+`bazar system image` не має свого списку пакетів: він читає `system.manifest` і `index.txt` з теки кешу
+і складає з них канонічний план (`bazar_install_plan`), а потім пише образ (`wsm_install_system`).
+Два кроки, як у фазах плану:
+
+```sh
+# 1. План: друкує текст плану, його digest і токен згоди. Нічого не пише.
+bazar system image КЕШ ОБРАЗ --identity РЯДОК --firmware uefi|bios \
+      --cpu-level v1..v4 --hw-confirmed --disk-mib N --plan-only
+
+# 2. Запис: той самий план ще раз, згода на digest (або токен) і аж потім образ.
+bazar system image КЕШ ОБРАЗ --identity РЯДОК --firmware uefi|bios \
+      --cpu-level v1..v4 --hw-confirmed --disk-mib N \
+      --consent ДАЙДЖЕСТ --loader BOOTX64.EFI --kernel kernel-x86_64
+```
+
+`--consent` приймає або `sha256:...` з першого кроку, або 64 hex токена згоди. Зміна будь-якого
+байта маніфеста, пакета в кеші чи ідентичності цілі змінює digest - стара згода не діє.
+Наявний файл, блоковий пристрій, пакет без narinfo, ID не зі свого NarHash - відмова з
+причиною, нічого не записано. `NarHash`/`NarSize` беруться з narinfo; сам NAR.xz не читається,
+а пакети в образ writer не кладе - в образ ідуть завантажувач, ядро й порожній стан.
+
 ## Чого ще немає
 
 1. **Активація покоління** - профіль із симлінками на пакети покоління
    (як `guix system switch` робить `/run/current-system`).
 2. **Інсталятор** - `bazar_install_plan.pas` уже описує план установки з
-   маніфеста, але до поколінь і CLI не під'єднаний.
+   маніфеста, `bazar system image` уже кличе його й writer із CLI; у вікно
+   інсталятора й `InstallPlanMayApply` ще не під'єднано, і пакетів в образі нема.
 3. **Налаштування** - декларативний опис (сервіси, користувачі, мова)
    у тому самому маніфесті покоління.
 4. **Збірка з декларації до образу** - `bazar system build` уже пише кеш і
