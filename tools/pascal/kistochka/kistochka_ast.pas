@@ -30,6 +30,9 @@ const
   KISTOCHKA_ROUTINE_EXPORT = 8;       { public/export name '...': символ для лінкера }
   KISTOCHKA_ROUTINE_PUBLIC_NAME = 64; { public name '...': явне ELF-ім'я }
   KISTOCHKA_ROUTINE_ALIAS = 128;      { [public, alias: '...']: друге ім'я символа }
+  { ms_abi_default / ms_abi_cdecl: конвенція Microsoft x64. Парсер приймає й
+    позначає, кодогенератор відмовляє (ABI ще не реалізовано). }
+  KISTOCHKA_ROUTINE_MS_ABI = 256;
   { Value вузла akCompoundStatement у модулі: яка це секція. }
   KISTOCHKA_SECTION_INITIALIZATION = 1;
   KISTOCHKA_SECTION_FINALIZATION = 2;

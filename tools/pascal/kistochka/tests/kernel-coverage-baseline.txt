@@ -8,6 +8,10 @@
 # (tests/kernel_coverage_ratchet.sh). Додавати нові PASS - вільно: скрипт
 # сам підказує рядок.
 #
+# 27.12.2026 (пізніше): wsm.efivars.pas розбирається - парсер приймає
+#   конвенцію ms_abi_default у процедурному типі, кодогенератор відмовляє
+#   ceUnsupported; parse 52/52, codegen 41/52.
+#
 # 27.12.2026: wsm.kernel_virtio.pas дає codegen PASS - нетипізована стала-
 #   ShortString як аргумент PAnsiChar (StartsWith(..., ScratchTag)) і
 #   PQWord = ^QWord після відкритого масиву; parse 51/52, codegen 41/52.
@@ -38,7 +42,7 @@
 # Заведено 24.12.2026: злиття PR 3276 і PR 3278 лишило дубль TKmIndexFrame,
 # wsm.kernel_komora і wsm.kernel_virtio втратили PASS, а codegen упав
 # 27/46 -> 26/46. Звіт тоді ніхто не читав, бо він вимір, а не перевірка.
-parse 51/52
+parse 52/52
 codegen 41/52
 
 codegen PASS wsm.acpi.pas

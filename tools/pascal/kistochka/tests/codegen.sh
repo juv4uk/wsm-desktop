@@ -58,8 +58,12 @@ for source in "$fixtures"/*.pas "$fixtures"/*.pas.txt "$fixtures"/modules/*.pas 
         { cat "$work/$name.parse.log"; echo "FAIL: Кісточка відхилила синтаксичний fixture $name"; exit 1; }
       "$kistochka" --ast "$source" >"$work/$name.ast.log" 2>&1 ||
         { cat "$work/$name.ast.log"; echo "FAIL: Кісточка не побудувала AST для $name"; exit 1; }
-      grep -q 'akNamedType .*value=95' "$work/$name.ast.log" ||
-        { cat "$work/$name.ast.log"; echo "FAIL: AST не зберіг довжину bounded string у $name"; exit 1; }
+      case $name in
+        parse_bounded_string*)
+          grep -q 'akNamedType .*value=95' "$work/$name.ast.log" ||
+            { cat "$work/$name.ast.log"; echo "FAIL: AST не зберіг довжину bounded string у $name"; exit 1; }
+          ;;
+      esac
       "$work/$name.fpc" || { echo "FAIL: FPC fixture $name завершився помилкою"; exit 1; }
       if "$kistochka" -o "$work/$name.k" "$source" >"$work/$name.codegen.log" 2>&1; then
         echo "FAIL: backend згенерував ELF для frontend-only fixture $name"; exit 1

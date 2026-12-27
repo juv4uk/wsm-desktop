@@ -485,10 +485,16 @@ begin
           Тіло не генерується, тож директива лише позначає підпис -
           межу сумісності перевіряє ProceduralDesc. }
         if (P.Ast <> nil) and (NodeId <> KISTOCHKA_AST_NO_NODE) and
-           AsmTokenIsWord(P, P.Current, 'cdecl') then
+           (AsmTokenIsWord(P, P.Current, 'cdecl') or
+            AsmTokenIsWord(P, P.Current, 'ms_abi_default') or
+            AsmTokenIsWord(P, P.Current, 'ms_abi_cdecl')) then
         begin
-          P.Ast^.Nodes[NodeId].Value :=
-            P.Ast^.Nodes[NodeId].Value or KISTOCHKA_ROUTINE_CDECL;
+          if AsmTokenIsWord(P, P.Current, 'cdecl') then
+            P.Ast^.Nodes[NodeId].Value :=
+              P.Ast^.Nodes[NodeId].Value or KISTOCHKA_ROUTINE_CDECL
+          else
+            P.Ast^.Nodes[NodeId].Value :=
+              P.Ast^.Nodes[NodeId].Value or KISTOCHKA_ROUTINE_MS_ABI;
           Advance(P);
         end;
       end;
@@ -690,12 +696,19 @@ begin
       як пише FPC. Позначаємо вузол типу; межу сумісності перевіряє
       ProceduralDesc. }
     if (not P.Failed) and (P.Ast <> nil) and
-       AsmTokenIsWord(P, P.Current, 'cdecl') and
+       (AsmTokenIsWord(P, P.Current, 'cdecl') or
+        AsmTokenIsWord(P, P.Current, 'ms_abi_default') or
+        AsmTokenIsWord(P, P.Current, 'ms_abi_cdecl')) and
        (P.Ast^.Nodes[DeclId].LastChild >= 0) then
     begin
-      P.Ast^.Nodes[P.Ast^.Nodes[DeclId].LastChild].Value :=
-        P.Ast^.Nodes[P.Ast^.Nodes[DeclId].LastChild].Value or
-        KISTOCHKA_ROUTINE_CDECL;
+      if AsmTokenIsWord(P, P.Current, 'cdecl') then
+        P.Ast^.Nodes[P.Ast^.Nodes[DeclId].LastChild].Value :=
+          P.Ast^.Nodes[P.Ast^.Nodes[DeclId].LastChild].Value or
+          KISTOCHKA_ROUTINE_CDECL
+      else
+        P.Ast^.Nodes[P.Ast^.Nodes[DeclId].LastChild].Value :=
+          P.Ast^.Nodes[P.Ast^.Nodes[DeclId].LastChild].Value or
+          KISTOCHKA_ROUTINE_MS_ABI;
       Advance(P);
       Expect(P, tkSemicolon);
     end;
@@ -1163,6 +1176,8 @@ begin
   while not P.Failed and
     (AsmTokenIsWord(P, P.Current, 'cdecl') or
      AsmTokenIsWord(P, P.Current, 'stdcall') or
+     AsmTokenIsWord(P, P.Current, 'ms_abi_default') or
+     AsmTokenIsWord(P, P.Current, 'ms_abi_cdecl') or
      AsmTokenIsWord(P, P.Current, 'inline') or
      AsmTokenIsWord(P, P.Current, 'public') or
      AsmTokenIsWord(P, P.Current, 'export') or
@@ -1302,6 +1317,10 @@ begin
       else if AsmTokenIsWord(P, P.Current, 'stdcall') then
         P.Ast^.Nodes[NodeId].Value :=
           P.Ast^.Nodes[NodeId].Value or KISTOCHKA_ROUTINE_STDCALL
+      else if AsmTokenIsWord(P, P.Current, 'ms_abi_default') or
+              AsmTokenIsWord(P, P.Current, 'ms_abi_cdecl') then
+        P.Ast^.Nodes[NodeId].Value :=
+          P.Ast^.Nodes[NodeId].Value or KISTOCHKA_ROUTINE_MS_ABI
       else
         P.Ast^.Nodes[NodeId].Value :=
           P.Ast^.Nodes[NodeId].Value or KISTOCHKA_ROUTINE_INLINE;
