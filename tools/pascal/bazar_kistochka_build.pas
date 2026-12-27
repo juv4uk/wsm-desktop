@@ -21,6 +21,9 @@ function IsKistochkaCompiler(const CompilerPath: string): Boolean;
   Виходом має бути звичайний файл ВИХІД у OutputDir. }
 function CompileKistochkaProject(const CompilerPath, SourceDir, ProjectFile,
   OutputDir, OutputName: string; var CompilerLog, ErrorText: string): Boolean;
+function CompileKistochkaProjectWithDefines(const CompilerPath, SourceDir,
+  ProjectFile, OutputDir, OutputName, DefinesCsv: string;
+  var CompilerLog, ErrorText: string): Boolean;
 
 implementation
 
@@ -42,15 +45,22 @@ begin
     (S <> '.') and (S <> '..');
 end;
 
-function CompileKistochkaProject(const CompilerPath, SourceDir, ProjectFile,
-  OutputDir, OutputName: string; var CompilerLog, ErrorText: string): Boolean;
+function CompileKistochkaProjectWithDefines(const CompilerPath,
+  SourceDir, ProjectFile, OutputDir, OutputName, DefinesCsv: string;
+  var CompilerLog, ErrorText: string): Boolean;
 var
   SourcePath, FullSourceDir, FullOutputDir, BuiltFile, Ext: string;
-  ExitCode: LongInt;
+  Parameters: array of string;
+  ExitCode, I, DefineCount: LongInt;
 begin
-  CompileKistochkaProject := False;
+  CompileKistochkaProjectWithDefines := False;
   CompilerLog := '';
   ErrorText := '';
+  if not BuildDefinesValid(DefinesCsv) then
+  begin
+    ErrorText := 'недопустимий список Pascal compile defines';
+    Exit;
+  end;
   if not SafeName(ProjectFile) then
   begin
     ErrorText := 'проєкт має бути файлом у корені пакета, без шляху';
@@ -103,8 +113,17 @@ begin
     Exit;
   end;
 
-  if not RunCapture(CompilerPath, FullSourceDir,
-    ['-o', BuiltFile, '-Tlinux', '-Fu', FullSourceDir, ProjectFile],
+  DefineCount := BuildDefinesCount(DefinesCsv);
+  SetLength(Parameters, 6 + DefineCount);
+  Parameters[0] := '-o';
+  Parameters[1] := BuiltFile;
+  Parameters[2] := '-Tlinux';
+  Parameters[3] := '-Fu';
+  Parameters[4] := FullSourceDir;
+  for I := 0 to DefineCount - 1 do
+    Parameters[5 + I] := '-d' + BuildDefineAt(DefinesCsv, I);
+  Parameters[5 + DefineCount] := ProjectFile;
+  if not RunCapture(CompilerPath, FullSourceDir, Parameters,
     CompilerLog, ExitCode, ErrorText) then
   begin
     if ErrorText = '' then
@@ -125,7 +144,14 @@ begin
       BuiltFile;
     Exit;
   end;
-  CompileKistochkaProject := True;
+  CompileKistochkaProjectWithDefines := True;
+end;
+
+function CompileKistochkaProject(const CompilerPath, SourceDir, ProjectFile,
+  OutputDir, OutputName: string; var CompilerLog, ErrorText: string): Boolean;
+begin
+  CompileKistochkaProject := CompileKistochkaProjectWithDefines(CompilerPath,
+    SourceDir, ProjectFile, OutputDir, OutputName, '', CompilerLog, ErrorText);
 end;
 
 end.
