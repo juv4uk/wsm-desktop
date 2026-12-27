@@ -301,11 +301,6 @@ begin
   ReadAndReport;
 end;
 
-procedure WsmKernelBlockInfoGet(var Info: TWsmKernelBlockInfo);
-begin
-  Info := WsmBlockInfo;
-end;
-
 procedure WsmKernelKomoraProbe;
 var
   Generation, Rings: QWord;

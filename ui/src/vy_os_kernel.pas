@@ -189,48 +189,6 @@ begin
       P[I] := Chr(Ord(P[I]) - 32);
 end;
 
-procedure AppendUtf8CodePoint(var Dest: string; CodePoint: LongInt);
-var
-  Bytes: array[0..3] of AnsiChar;
-  Count, Start, I: LongInt;
-  P: PChar;
-begin
-  if (CodePoint < 0) or (CodePoint > $10FFFF) or
-     ((CodePoint >= $D800) and (CodePoint <= $DFFF)) then
-    CodePoint := $FFFD;
-  if CodePoint <= $7F then
-  begin
-    Count := 1;
-    Bytes[0] := AnsiChar(CodePoint);
-  end
-  else if CodePoint <= $7FF then
-  begin
-    Count := 2;
-    Bytes[0] := AnsiChar($C0 or (CodePoint shr 6));
-    Bytes[1] := AnsiChar($80 or (CodePoint and $3F));
-  end
-  else if CodePoint <= $FFFF then
-  begin
-    Count := 3;
-    Bytes[0] := AnsiChar($E0 or (CodePoint shr 12));
-    Bytes[1] := AnsiChar($80 or ((CodePoint shr 6) and $3F));
-    Bytes[2] := AnsiChar($80 or (CodePoint and $3F));
-  end
-  else
-  begin
-    Count := 4;
-    Bytes[0] := AnsiChar($F0 or (CodePoint shr 18));
-    Bytes[1] := AnsiChar($80 or ((CodePoint shr 12) and $3F));
-    Bytes[2] := AnsiChar($80 or ((CodePoint shr 6) and $3F));
-    Bytes[3] := AnsiChar($80 or (CodePoint and $3F));
-  end;
-  Start := Length(Dest);
-  SetLength(Dest, Start + Count);
-  P := PChar(Dest);
-  for I := 0 to Count - 1 do
-    P[Start + I] := Bytes[I];
-end;
-
 function ImplFormat(const Fmt: string; const Args: array of string): string;
 var
   I, A: LongInt;

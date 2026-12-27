@@ -155,11 +155,6 @@ begin
     WsmWatchdogDeadlineTick := WsmWatchdogNextDeadline(WsmIrqTicks, WsmWatchdogTimeout);
 end;
 
-procedure WsmKernelWatchdogDisarm; cdecl;
-begin
-  WsmWatchdogDeadlineTick := WsmWatchdogDeadlineDisarmed;
-end;
-
 function WsmKernelWatchdogArmed: Boolean; cdecl;
 begin
   WsmKernelWatchdogArmed := WsmWatchdogDeadlineTick <> WsmWatchdogDeadlineDisarmed;
