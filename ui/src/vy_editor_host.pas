@@ -6,7 +6,7 @@
 }
 unit vy_editor_host;
 
-{$mode fpc}{$modeswitch result}{$modeswitch exceptions}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -193,22 +193,19 @@ var
   S, Dir: string;
 begin
   Lines := TStringList.Create;
-  try
-    Lines.LoadFromFile(SourcePath);
-    for I := 0 to Lines.Count - 1 do
-    begin
-      if I >= 80 then Break;
-      S := Trim(Lines[I]);
-      P := Pos('{$UNITPATH ', S);
-      Q := Pos('}', S);
-      if (P <> 1) or (Q <= 12) then Continue;
-      Dir := Trim(Copy(S, 12, Q - 12));
-      Params.Add('-Fu' + ExpandFileName(
-        IncludeTrailingPathDelimiter(ExtractFileDir(SourcePath)) + Dir));
-    end;
-  finally
-    Lines.Free;
+  Lines.LoadFromFile(SourcePath);
+  for I := 0 to Lines.Count - 1 do
+  begin
+    if I >= 80 then Break;
+    S := Trim(Lines[I]);
+    P := Pos('{$UNITPATH ', S);
+    Q := Pos('}', S);
+    if (P <> 1) or (Q <= 12) then Continue;
+    Dir := Trim(Copy(S, 12, Q - 12));
+    Params.Add('-Fu' + ExpandFileName(
+      IncludeTrailingPathDelimiter(ExtractFileDir(SourcePath)) + Dir));
   end;
+  Lines.Free;
 end;
 
 procedure StartBuild(const Path: string; var Wm: TWm; var Damage: TRegion);
@@ -250,8 +247,16 @@ begin
     end;
   end;
 
+  if not FileExists(CompilerPath) then
+  begin
+    EditorBuildOutputLine(SourcePath + '(1,1) Error: не вдалося запустити FPC: нема ' +
+      CompilerPath, Wm, Damage);
+    EditorBuildFinished(127, False, Wm, Damage);
+    Exit;
+  end;
+
   BuildProcess := TProcess.Create(nil);
-  try
+  begin
     BuildProcess.Executable := CompilerPath;
     BuildProcess.CurrentDirectory := ExtractFileDir(SourcePath);
     BuildProcess.Options := [poUsePipes, poStderrToOutPut];
@@ -281,14 +286,6 @@ begin
     BuildWasCancelled := False;
     BuildProcess.Execute;       { без poWaitOnExit: UI продовжує свій цикл }
     EditorBuildStarted(Wm, Damage);
-  except
-    on E: Exception do
-    begin
-      FreeAndNil(BuildProcess);
-      EditorBuildOutputLine(SourcePath + '(1,1) Error: не вдалося запустити FPC: ' + E.Message,
-        Wm, Damage);
-      EditorBuildFinished(127, False, Wm, Damage);
-    end;
   end;
 end;
 
@@ -346,7 +343,7 @@ begin
     Exit;
   end;
   RunProcess := TProcess.Create(nil);
-  try
+  begin
     RunProcess.Executable := Path;
     RunProcess.CurrentDirectory := ExtractFileDir(ExpandFileName(SourcePath));
     RunProcess.Options := [poUsePipes, poStderrToOutPut];
@@ -355,13 +352,6 @@ begin
     RunProcess.Execute;
     { Вводу нема: програма, що читає, одразу бачить кінець файла. }
     RunProcess.CloseInput;
-  except
-    on E: Exception do
-    begin
-      FreeAndNil(RunProcess);
-      EditorRunOutputLine('Не вдалося запустити: ' + E.Message, Wm, Damage);
-      EditorRunFinished(127, False, Wm, Damage);
-    end;
   end;
 end;
 
