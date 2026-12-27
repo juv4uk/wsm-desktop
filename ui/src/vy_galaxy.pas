@@ -1,20 +1,9 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  Фон столу: наша галактика (ADR 0021, 0022). Малюється формулою для кожної точки світу, без
-  картинок. Стіл завширшки 2*10^9 пікселів і це вся галактика: край диска (15,5 кпк) лежить
-  на межі столу, а центр у початку світу, посередині початкового екрана. Отже один піксель
-  "зблизька" це близько 3,2 а.о. (1 кпк = 64 516 129 пікселів). Щоб бачити будову, є рівні
-  масштабу: Z від 0 (1:1) до 21, де одна точка екрана це 2^Z пікселів світу, і галактика
-  займає близько тисячі точок.
-
-  Це наближений малюнок за відомими параметрами, а не знімок. Взято (огляд Bland-Hawthorn і
-  Gerhard 2016 та пізніші роботи): Сонце за 8,2 кпк від центру, півдовжина перемички близько
-  5 кпк під кутом близько 30° до напрямку Сонце-центр, довжина масштабу диска близько 2,5 кпк.
-  Кут нахилу рукавів (12°) і напрямок їхньої накрутки наближені. Магелланові Хмари (близько 50
-  і 63 кпк) лежать за межею столу й не намальовані.
-
-  Орієнтація: вид згори з північного полюса Галактики, Сонце внизу, центр вище, обертання за
-  годинниковою стрілкою, рукави відстають.
+  Цілочисельна модель галактики для штатного інтерфейсу.
+  Координати GalaxyLum/GalaxySeedDensity — Q16 кілопарсеки;
+  яскравість — тисячні частки, туман — Q16. Жодної Math або FPU.
+  Це детермінована модель для малювання, не астрономічний вимір.
 }
 unit vy_galaxy;
 
@@ -23,57 +12,223 @@ unit vy_galaxy;
 interface
 
 const
-  PxPerKpc = 64516129;     { пікселів світу в кілопарсеку: край диска (15,5 кпк) це 10^9 }
-  ViewMax = 1100000000;    { далі центру огляду не пускаємо: трохи за краєм диска }
-  ZoomMax = 21;            { найдальший рівень: галактика ≈ 1000 точок }
-  ZoomHome = 10;           { домашній рівень: одна точка екрана це 1024 пікселі світу }
+  PxPerKpc = 64516129;
+  ViewMax = 1100000000;
+  ZoomMax = 21;
+  ZoomHome = 10;
+  GalaxyCoordOne = 65536;         { Q16: одиниця дорівнює 1 кпк }
+  GalaxyLumMax = 1600;            { тисячні частки яскравості }
   bgPattern = 0;
   bgGalaxy = 1;
-  bgOrnament = 2;      { орнамент SENS (vy_ornament) }
-  bgCalm = 3;          { світле тло з рідкими крапками }
+  bgOrnament = 2;
+  bgCalm = 3;
   BgModeCount = 4;
-  GalaxyLumMax: Double = 1.6; { representable ceiling of GalaxyLum }
 
 var
-  BgMode: LongInt = bgPattern; { що малювати за столом; типове як на екрані власного ядра }
+  BgMode: LongInt = bgPattern;
   BgNegative: Boolean = False;
 
 function BgApply(Mode: LongInt; Negative: Boolean): Boolean;
-
-{ Яскравість точки (0..1,6) у кілопарсеках від центру: Right вправо на екрані, Up вгору. }
-function GalaxyLum(Right, Up: Double): Double;
-{ Частка світла, що зливається в розмите сяйво на рівні Z: зблизька зорі видно окремо,
-  а розмитого світла нема; віддалік навпаки. 0..1. }
-function GalaxyFog(Z: LongInt): Double;
-{ Чи світиться точка екрана (GX, GY: номер клітинки сітки рівня Z, світ це GX*2^Z):
-  розмите сяйво впорядкованим дизерингом і рідкі зорі далекого поля. }
+{ Right і Up — координати у Q16 кілопарсеках; результат — 0..1600. }
+function GalaxyLum(Right, Up: Int64): LongInt;
+{ Щільність для зерна з урахуванням основи диска; результат — 0..1600. }
+function GalaxySeedDensity(Right, Up: Int64): LongInt;
+{ Частка туману у Q16: 0 на близькому масштабі, 65536 здалеку. }
+function GalaxyFog(Z: LongInt): LongInt;
 function GalaxyLitAt(GX, GY: Int64; Z: LongInt): Boolean;
 
-{ Точки для "Перейти до": куди дивитись (вправо й вгору, кпк) і з яким масштабом. }
+{ Координати для «Перейти до» у тисячних кілопарсека. }
 const
   GoCount = 3;
   GoNames: array[0..GoCount - 1] of string = (
     'Центр галактики', 'Край галактики (праворуч)', 'Положення Сонця');
-  GoRight: array[0..GoCount - 1] of Double = (0, 15.5, 0);
-  GoUp: array[0..GoCount - 1] of Double = (0, 0, -8.2);
+  GoRight: array[0..GoCount - 1] of LongInt = (0, 15500, 0);
+  GoUp: array[0..GoCount - 1] of LongInt = (0, 0, -8200);
   GoZoom: array[0..GoCount - 1] of LongInt = (21, 21, 13);
 
 implementation
 
-uses
-  Math;
-
 const
-  BarAngle = 30 * Pi / 180;       { кут перемички до напрямку Сонце-центр }
-  Pitch = 12 * Pi / 180;          { нахил рукавів: наближено }
-  BarHalf = 5.0;
-  DiskScale = 2.5;
-  DiskEdge = 15.5;
+  Q16 = Int64(65536);
+  PiQ16 = Int64(205887);
+  HalfPiQ16 = Int64(102944);
+  TauQ16 = Int64(411775);
+  Ln2Q16 = Int64(45426);
+  Sin30Q16 = Int64(32768);
+  Cos30Q16 = Int64(56756);
+  Cot12Q16 = Int64(308327);
   Bayer: array[0..7, 0..7] of Byte = (
     (0, 32, 8, 40, 2, 34, 10, 42), (48, 16, 56, 24, 50, 18, 58, 26),
     (12, 44, 4, 36, 14, 46, 6, 38), (60, 28, 52, 20, 62, 30, 54, 22),
     (3, 35, 11, 43, 1, 33, 9, 41), (51, 19, 59, 27, 49, 17, 57, 25),
     (15, 47, 7, 39, 13, 45, 5, 37), (63, 31, 55, 23, 61, 29, 53, 21));
+
+function MulQ16(A, B: Int64): Int64; inline;
+begin
+  MulQ16 := (A * B) div Q16;
+end;
+
+function Abs64(Value: Int64): Int64; inline;
+begin
+  if Value < 0 then
+    Abs64 := -Value
+  else
+    Abs64 := Value;
+end;
+
+function IntegerSqrt(Value: QWord): QWord;
+var
+  Bit, Root: QWord;
+begin
+  Root := 0;
+  Bit := QWord(1) shl 62;
+  while Bit > Value do
+    Bit := Bit shr 2;
+  while Bit <> 0 do
+  begin
+    if Value >= Root + Bit then
+    begin
+      Value := Value - Root - Bit;
+      Root := (Root shr 1) + Bit;
+    end
+    else
+      Root := Root shr 1;
+    Bit := Bit shr 2;
+  end;
+  IntegerSqrt := Root;
+end;
+
+function ExpNegQ16(X: Int64): Int64;
+var
+  T, T2, T3, T4, T5, V: Int64;
+  I: LongInt;
+begin
+  if X <= 0 then
+    Exit(Q16);
+  if X >= 16 * Q16 then
+    Exit(0);
+
+  { exp(-X) = exp(-X/16)^16. Для малої частки достатньо ряду до п'ятого
+    степеня; чотири квадрати лишають усе в межах Q16. }
+  T := X div 16;
+  T2 := MulQ16(T, T);
+  T3 := MulQ16(T2, T);
+  T4 := MulQ16(T3, T);
+  T5 := MulQ16(T4, T);
+  V := Q16 - T + T2 div 2 - T3 div 6 + T4 div 24 - T5 div 120;
+  if V < 0 then
+    V := 0;
+  for I := 1 to 4 do
+    V := MulQ16(V, V);
+  ExpNegQ16 := V;
+end;
+
+function SmoothQ16(A, B, X: Int64): Int64;
+var
+  T, T2: Int64;
+begin
+  if X <= A then
+    Exit(0);
+  if X >= B then
+    Exit(Q16);
+  T := ((X - A) * Q16) div (B - A);
+  T2 := MulQ16(T, T);
+  SmoothQ16 := MulQ16(T2, 3 * Q16 - 2 * T);
+end;
+
+function LnQ16(Value: Int64): Int64;
+var
+  N, Fraction, Log2Value: Int64;
+  Exponent, I: LongInt;
+begin
+  if Value <= 0 then
+    Exit(-32 * Q16);
+  N := Value;
+  Exponent := 0;
+  while N < Q16 do
+  begin
+    N := N shl 1;
+    Dec(Exponent);
+  end;
+  while N >= 2 * Q16 do
+  begin
+    N := N shr 1;
+    Inc(Exponent);
+  end;
+  Fraction := 0;
+  for I := 1 to 16 do
+  begin
+    N := MulQ16(N, N);
+    if N >= 2 * Q16 then
+    begin
+      N := N shr 1;
+      Fraction := Fraction or (Int64(1) shl (16 - I));
+    end;
+  end;
+  Log2Value := Int64(Exponent) * Q16 + Fraction;
+  LnQ16 := MulQ16(Log2Value, Ln2Q16);
+end;
+
+function AtanUnitQ16(Ratio: Int64): Int64;
+var
+  Correction: Int64;
+begin
+  if Ratio <= 0 then
+    Exit(0);
+  if Ratio >= Q16 then
+    Exit(HalfPiQ16 div 2);
+  { Наближення atan(x) на [0,1], монотонне й без ділення на нуль. }
+  Correction := 17891 + MulQ16(17891, Q16 - Ratio);
+  AtanUnitQ16 := MulQ16(Ratio, 51472 + Correction);
+end;
+
+function Atan2Q16(Y, X: Int64): Int64;
+var
+  AX, AY, A: Int64;
+begin
+  AX := Abs64(X);
+  AY := Abs64(Y);
+  if (AX = 0) and (AY = 0) then
+    Exit(0);
+  if AX = 0 then
+  begin
+    if Y > 0 then Exit(HalfPiQ16);
+    Exit(-HalfPiQ16);
+  end;
+  if AY = 0 then
+  begin
+    if X < 0 then Exit(PiQ16);
+    Exit(0);
+  end;
+  if AX >= AY then
+    A := AtanUnitQ16((AY * Q16) div AX)
+  else
+    A := HalfPiQ16 - AtanUnitQ16((AX * Q16) div AY);
+  if X < 0 then
+    A := PiQ16 - A;
+  if Y < 0 then
+    A := -A;
+  Atan2Q16 := A;
+end;
+
+function CosQ16(Angle: Int64): Int64;
+var
+  X, X2, X4, X6, X8: Int64;
+begin
+  Angle := Angle mod TauQ16;
+  if Angle > PiQ16 then
+    Dec(Angle, TauQ16)
+  else if Angle < -PiQ16 then
+    Inc(Angle, TauQ16);
+  X := Angle;
+  X2 := MulQ16(X, X);
+  X4 := MulQ16(X2, X2);
+  X6 := MulQ16(X4, X2);
+  X8 := MulQ16(X4, X4);
+  CosQ16 := Q16 - X2 div 2 + X4 div 24 - X6 div 720 + X8 div 40320;
+  if CosQ16 > Q16 then CosQ16 := Q16;
+  if CosQ16 < -Q16 then CosQ16 := -Q16;
+end;
 
 function BgApply(Mode: LongInt; Negative: Boolean): Boolean;
 begin
@@ -85,44 +240,68 @@ begin
   end;
 end;
 
-function Smooth(A, B, X: Double): Double;
+function GalaxyLum(Right, Up: Int64): LongInt;
 var
-  T: Double;
+  U, V, R2, R, A, B, AScaled, BScaled: Int64;
+  Bulge, Bar, Disk, Arm, Cut, Factor, Psi, Theta, Phase, Exponent: Int64;
+  AngleArm: Int64;
 begin
-  T := (X - A) / (B - A);
-  if T < 0 then T := 0;
-  if T > 1 then T := 1;
-  Smooth := T * T * (3 - 2 * T);
-end;
-
-function GalaxyLum(Right, Up: Double): Double;
-var
-  U, V, R, Th, A, B, Psi, Arm, Cut, Bulge, Bar, Disk: Double;
-begin
-  { система галактики: U від Сонця до центру (вгору), V у напрямку обертання (вліво) }
   U := Up;
   V := -Right;
-  R := Sqrt(U * U + V * V);
-  Bulge := 1.25 * Exp(-(R * R) / (2 * 1.1 * 1.1));
-  { перемичка: вісь від ближнього кінця (U<0, V>0) до дальнього }
-  A := U * (-Cos(BarAngle)) + V * Sin(BarAngle);
-  B := -U * Sin(BarAngle) + V * (-Cos(BarAngle));
-  Bar := 0.95 * Exp(-(Power(Abs(A) / (BarHalf * 0.85), 3.0) + Sqr(B / 0.8)));
-  { рукави: чотири, логарифмічна спіраль, починаються біля кінців перемички }
-  Th := ArcTan2(V, U);
-  if R < 0.01 then
-    Arm := 0
-  else
+  R2 := MulQ16(U, U) + MulQ16(V, V);
+  R := IntegerSqrt(QWord(R2));
+
+  { Центральне ядро. }
+  Exponent := (R2 * Q16) div 158597;  { 2 * 1.1^2 }
+  Bulge := MulQ16(81920, ExpNegQ16(Exponent));  { 1.25 }
+
+  { Перемичка під кутом 30 градусів. }
+  A := -MulQ16(U, Cos30Q16) + MulQ16(V, Sin30Q16);
+  B := -MulQ16(U, Sin30Q16) - MulQ16(V, Cos30Q16);
+  AScaled := (Abs64(A) * Q16) div 278528; { 4.25 кпк }
+  BScaled := (Abs64(B) * Q16) div 52429;  { 0.8 кпк }
+  Exponent := MulQ16(MulQ16(AScaled, AScaled), AScaled) +
+    MulQ16(BScaled, BScaled);
+  Bar := MulQ16(62259, ExpNegQ16(Exponent)); { 0.95 }
+
+  { Чотири логарифмічні рукави з цілочисельним atan/ln/cos. }
+  Arm := 0;
+  if R > 655 then
   begin
-    Psi := Ln(R / 4.0) / Tan(Pitch);
-    Arm := Max(0.0, (1 + Cos(4 * (Th - Psi) + 4.31)) / 2);   { округлення може дати -1e-17 }
-    Arm := Power(Arm, 2.2) * Smooth(3.2, 5.6, R);
+    Theta := Atan2Q16(V, U);
+    Psi := MulQ16(LnQ16((R * Q16) div (4 * Q16)), Cot12Q16);
+    Phase := 4 * (Theta - Psi) + 282460; { фаза 4.31 радіана }
+    AngleArm := (Q16 + CosQ16(Phase)) div 2;
+    if AngleArm < 0 then
+      AngleArm := 0;
+    Arm := MulQ16(AngleArm, AngleArm);
+    Arm := MulQ16(Arm, SmoothQ16(209715, 367002, R)); { 3.2..5.6 кпк }
   end;
-  Cut := 1 - Smooth(DiskEdge - 1.2, DiskEdge + 0.6, R);
-  Disk := 1.0 * Exp(-R / DiskScale) * (0.07 + 1.35 * Arm) * Cut;
-  GalaxyLum := Bulge + Bar + Disk;
+
+  Cut := Q16 - SmoothQ16((143 * Q16) div 10, (161 * Q16) div 10, R);
+  Factor := 4588 + MulQ16(88474, Arm); { 0.07 + 1.35 * Arm }
+  Disk := MulQ16(MulQ16(ExpNegQ16((R * Q16) div 163840), Factor), Cut);
+  GalaxyLum := LongInt((Bulge + Bar + Disk) * 1000 div Q16);
   if GalaxyLum > GalaxyLumMax then
     GalaxyLum := GalaxyLumMax;
+end;
+
+function GalaxySeedDensity(Right, Up: Int64): LongInt;
+var
+  R2, R, Base, LumQ: Int64;
+begin
+  R2 := MulQ16(Right, Right) + MulQ16(Up, Up);
+  R := IntegerSqrt(QWord(R2));
+  Base := MulQ16(39322, ExpNegQ16((R * Q16) div 163840)); { 0.6 * exp(-R/2.5) }
+  LumQ := (Int64(GalaxyLum(Right, Up)) * Q16) div 1000 + Base;
+  if LumQ > (GalaxyLumMax * Q16 div 1000) then
+    LumQ := GalaxyLumMax * Q16 div 1000;
+  GalaxySeedDensity := LongInt(LumQ * 1000 div Q16);
+end;
+
+function GalaxyFog(Z: LongInt): LongInt;
+begin
+  GalaxyFog := LongInt(SmoothQ16(6 * Q16, 16 * Q16, Int64(Z) * Q16));
 end;
 
 function Hash(X, Y: Int64): LongWord;
@@ -135,27 +314,31 @@ begin
   Hash := LongWord(H and $FFFFFFFF);
 end;
 
-function GalaxyFog(Z: LongInt): Double;
-begin
-  GalaxyFog := Smooth(6, 16, Z);
-end;
-
 function GalaxyLitAt(GX, GY: Int64; Z: LongInt): Boolean;
 var
-  Lum, Thr, P, Dif: Double;
-  W, WX, WY: Int64;
+  W, WX, WY, Right, Up: Int64;
+  Lum, Dif, Threshold, Probability: Int64;
 begin
+  GalaxyLitAt := False;
+  if Z < 0 then
+    Z := 0
+  else if Z > ZoomMax then
+    Z := ZoomMax;
   W := Int64(1) shl Z;
   WX := GX * W;
   WY := GY * W;
-  Lum := GalaxyLum(WX / PxPerKpc, -WY / PxPerKpc);
-  Dif := Power(Max(0.0, Lum), 1.05) * GalaxyFog(Z);
-  Thr := (Bayer[GY and 7, GX and 7] + 0.5) / 64;
-  GalaxyLitAt := Dif > Thr;
-  { рідкі зорі далекого поля: лише віддалік, там вони зливаються з тлом }
-  P := Smooth(13, 18, Z) * (0.0025 + 0.03 * Dif);
-  if (Hash(GX + Z * 7919, GY) and $FFFFFF) < P * 16777216.0 then
-    GalaxyLitAt := not (Dif > 0.97);
+  Right := (WX * Q16) div PxPerKpc;
+  Up := -(WY * Q16) div PxPerKpc;
+  Lum := GalaxyLum(Right, Up);
+  Dif := MulQ16((Lum * Q16) div 1000, GalaxyFog(Z));
+  Threshold := (Int64(Bayer[GY and 7, GX and 7]) * 2 + 1) * 512;
+  GalaxyLitAt := Dif > Threshold;
+
+  { Поодинокі далекі зорі: імовірність 0.0025 + 0.03 * Dif. }
+  Probability := MulQ16(SmoothQ16(13 * Q16, 18 * Q16, Int64(Z) * Q16),
+    164 + MulQ16(1966, Dif));
+  if (QWord(Hash(GX + Z * 7919, GY) and $FFFFFF) < QWord(Probability) * 256) then
+    GalaxyLitAt := Dif <= 63570;
 end;
 
 end.
