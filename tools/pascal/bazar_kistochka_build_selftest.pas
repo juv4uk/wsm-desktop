@@ -65,21 +65,18 @@ begin
       ForceDirectories(SourceDir) and ForceDirectories(OutputDir));
 
     Source := TStringList.Create;
-    try
-      Source.Text :=
-        '{$mode fpc}' + LineEnding +
-        'program bazar_kistochka_define;' + LineEnding +
-        'begin' + LineEnding +
-        '{$ifdef WSM_KERNEL}' + LineEnding +
-        '  WriteLn(''KERNEL'');' + LineEnding +
-        '{$else}' + LineEnding +
-        '  WriteLn(''HOST'');' + LineEnding +
-        '{$endif}' + LineEnding +
-        'end.';
-      Source.SaveToFile(SourceDir + PathDelim + 'kernel.pas');
-    finally
-      Source.Free;
-    end;
+    Source.Text :=
+      '{$mode fpc}' + LineEnding +
+      'program bazar_kistochka_define;' + LineEnding +
+      'begin' + LineEnding +
+      '{$ifdef WSM_KERNEL}' + LineEnding +
+      '  WriteLn(''KERNEL'');' + LineEnding +
+      '{$else}' + LineEnding +
+      '  WriteLn(''HOST'');' + LineEnding +
+      '{$endif}' + LineEnding +
+      'end.';
+    Source.SaveToFile(SourceDir + PathDelim + 'kernel.pas');
+    Source.Free;
 
     Check('backend збирає пакетний проєкт із WSM_KERNEL',
       CompileKistochkaProjectWithDefines(CompilerPath, SourceDir, 'kernel.pas',
