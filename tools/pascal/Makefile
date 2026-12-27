@@ -619,7 +619,7 @@ wsm-rtlboot-wide-callbacks-selftest: wsm_rtlboot_wide_callbacks_selftest.pas tes
 	$(FPC) $(FPCFLAGS) -Futests/rtlboot-wide-callbacks -Fu../../kernel/src -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -owide-callbacks wsm_rtlboot_wide_callbacks_selftest.pas
 	../../build/fpc/kistochka-test/wide-callbacks
 
-kistochka-selftest: kistochka/kistochka.lpr kistochka/tests/source_buffer_lifetime.sh $(wildcard kistochka/*.pas kistochka/*.inc kistochka/compat/*.pas)
+kistochka-selftest: kistochka/kistochka.lpr kistochka/tests/source_buffer_lifetime.sh kistochka/tests/compile_defines.sh kistochka/compat/codegen/kernel_wsm_define.pas $(wildcard kistochka/*.pas kistochka/*.inc kistochka/compat/*.pas)
 	mkdir -p ../../build/fpc/kistochka-test
 	sh kistochka/tests/grammar-diagrams.sh
 	sh kistochka/tests/ast_names.sh
@@ -640,6 +640,7 @@ kistochka-selftest: kistochka/kistochka.lpr kistochka/tests/source_buffer_lifeti
 	sh kistochka/tests/include_bounds.sh ../../build/fpc/kistochka-test/kistochka
 	sh kistochka/tests/source_buffer_lifetime.sh ../../build/fpc/kistochka-test/kistochka $(FPC)
 	sh kistochka/tests/selfparse.sh ../../build/fpc/kistochka-test/kistochka kistochka/kistochka.lpr
+	sh kistochka/tests/compile_defines.sh ../../build/fpc/kistochka-test/kistochka $(FPC) kistochka/compat/codegen/kernel_wsm_define.pas
 	../../build/fpc/kistochka-test/kistochka-selftest
 	@set -eu; \
 	test_dir=$$(mktemp -d); trap 'rm -rf "$$test_dir"' EXIT; \
