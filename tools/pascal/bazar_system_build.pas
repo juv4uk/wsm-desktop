@@ -219,7 +219,7 @@ var
   DeclText, CardText, Err, IndexText, ManifestText, NarInfoText: string;
   Hw: TSystemHw;
   InfoName, NarPath, CacheDir, Stem, Dir, Id, NarHex, Suffix: string;
-  PackageCompiler: string;
+  PackageCompiler, PackageDefines: string;
   InterfaceApps, InterfaceActions: TSystemInterfaceNames;
   InterfaceEntries: TSystemInterfaceEntries;
   EmptyConfig: TSystemConfig;
@@ -311,9 +311,12 @@ begin
     end
     else
       PackageCompiler := RequestedFpc;
-    if not BuildPackage(Decl.SourceDirs[I],
+    PackageDefines := '';
+    if Length(Decl.BuildDefines) <> 0 then
+      PackageDefines := Decl.BuildDefines[I];
+    if not BuildPackageWithDefines(Decl.SourceDirs[I],
       Decl.ProjectFiles[I], Root, EffectiveCpuLevel, 0, PackageCompiler,
-      Stem, BuiltLevel, Err) then
+      Stem, PackageDefines, BuiltLevel, Err) then
     begin
       ErrorText := 'збірка пакета ' + Stem + ': ' + Err;
       Exit;
