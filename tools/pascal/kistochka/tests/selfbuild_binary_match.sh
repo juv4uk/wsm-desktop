@@ -74,25 +74,7 @@ for dir in "$source_dir" "$fixtures"; do
     exit 1
   fi
   # Порожній каталог - саме та тиха відмова, яку ця перевірка ловить.
-  if ! awk '
-    {
-      marker = 0
-      target = 0
-      parsed = -1
-      total = -1
-      for (i = 1; i <= NF; i++) {
-        if ($i == "KISTOCHKA_KERNEL_COVERAGE") marker = 1
-        if ($i == "target=linux") target = 1
-        if ($i ~ /^parse=[0-9]+\/[0-9]+$/) {
-          split($i, value, /[=\/]/)
-          parsed = value[2] + 0
-          total = value[3] + 0
-        }
-      }
-      if (marker && target && parsed > 0 && total > 0) found = 1
-    }
-    END { exit !found }
-  ' "$tmp_dir/$name.self.out"; then
+  if ! grep -Eq 'KISTOCHKA_KERNEL_COVERAGE[[:space:]]+target=linux[[:space:]]+parse=[1-9][0-9]*/[1-9][0-9]*([[:space:]]|$)' "$tmp_dir/$name.self.out"; then
     cat "$tmp_dir/$name.self.out"
     echo "FAIL: двійник на теці $name не розібрав жодного файлу" >&2
     exit 1
