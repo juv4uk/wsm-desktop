@@ -5,7 +5,7 @@
 }
 unit vy_replay;
 
-{$mode fpc}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -29,8 +29,8 @@ var
   Reg: TCmdRegistry;
   Damage: TRegion;
 begin
-  Result := LineToEvent(Line, PX, PY, E);
-  if (Result <> '') or (E.Kind < 0) then
+  ReplayLine := LineToEvent(Line, PX, PY, E);
+  if (ReplayLine <> '') or (E.Kind < 0) then
     Exit;
   RegInit(Reg);
   RegisterStandard(Reg);
