@@ -86,8 +86,7 @@ fi
 # не про поведінку.
 stage0_dir=$(CDPATH= cd -- "$(dirname -- "$compiler")" && pwd)
 selftest_ok=0
-for src in kistochka_symbols_selftest kistochka_resolver_selftest \
-    kistochka_expression_selftest kistochka_ast_selftest \
+for src in kistochka_expression_selftest kistochka_ast_selftest \
     kistochka_lexer_selftest kistochka_selftest; do
   binary=$(printf '%s' "$src" | tr '_' '-')
   if ! ( cd "$source_dir" && "$tmp_dir/stage1" --diag -o "$tmp_dir/$binary" -Fu . "$src.pas" ); then

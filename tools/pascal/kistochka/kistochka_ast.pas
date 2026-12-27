@@ -49,7 +49,6 @@ const
   { Value вузла akArrayType: єдиний тип-індекс `array[TEnum] of T`.
     Межі виміру беруться з діапазону значень переліку. }
   KISTOCHKA_ARRAY_INDEX_TYPE = 2;
-  KISTOCHKA_AST_NO_RESOLVED_SYMBOL = -1;
 
 type
   TAstNodeId = LongInt;
@@ -118,9 +117,8 @@ type
     aeCorruptTree
   );
 
-  { Поля впорядковані за вирівнюванням: спершу QWord, далі LongInt, потім
-    два Word у кінці. Так запис займає 48 байтів замість 56 (16 арен по
-    65536 вузлів - це 50 МіБ замість 56). Імена й сенс полів ті самі. }
+  { Поля впорядковані за вирівнюванням: QWord, LongInt, а наприкінці Kind
+    та два Word. Розмір запису - 48 байтів з урахуванням кінцевого вирівнювання. }
   TAstNode = record
     Value: QWord;
     StartOffset: LongInt;
@@ -129,8 +127,6 @@ type
     FirstChild: TAstNodeId;
     LastChild: TAstNodeId;
     NextSibling: TAstNodeId;
-    { Semantic binding for identifier leaves; -1 = unresolved, -2 = intrinsic. }
-    ResolvedSymbolId: LongInt;
     { Source span of the string literal in `public name '...'`, or -1/0. }
     ExportNameOffset: LongInt;
     Kind: TAstNodeKind;
@@ -226,7 +222,6 @@ begin
   Node^.NextSibling := KISTOCHKA_AST_NO_NODE;
   Node^.Value := Value;
   Node^.OperatorCode := Word(OperatorCode);
-  Node^.ResolvedSymbolId := KISTOCHKA_AST_NO_RESOLVED_SYMBOL;
   Node^.ExportNameOffset := -1;
   Node^.ExportNameLength := 0;
 

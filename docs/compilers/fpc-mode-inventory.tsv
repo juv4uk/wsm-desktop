@@ -506,11 +506,7 @@ tools/pascal/kistochka/kistochka_kernel_report.pas	pas	unit	fpc	tools/pascal
 tools/pascal/kistochka/kistochka_lexer.pas	pas	unit	fpc	tools/pascal
 tools/pascal/kistochka/kistochka_lexer_selftest.pas	pas	program	fpc	tools/pascal
 tools/pascal/kistochka/kistochka_parser.pas	pas	unit	fpc	tools/pascal
-tools/pascal/kistochka/kistochka_resolver.pas	pas	unit	fpc	tools/pascal
-tools/pascal/kistochka/kistochka_resolver_selftest.pas	pas	program	fpc	tools/pascal
 tools/pascal/kistochka/kistochka_selftest.pas	pas	program	fpc	tools/pascal
-tools/pascal/kistochka/kistochka_symbols.pas	pas	unit	fpc	tools/pascal
-tools/pascal/kistochka/kistochka_symbols_selftest.pas	pas	program	fpc	tools/pascal
 tools/pascal/kistochka/tests/grammar_check.lpr	lpr	program	fpc	tools/pascal
 tools/pascal/kistochka/tests/repeat_report/a_nested_scope.pas	pas	program	fpc	tools/pascal
 tools/pascal/kistochka/tests/repeat_report/b_forward_above.pas	pas	program	fpc	tools/pascal

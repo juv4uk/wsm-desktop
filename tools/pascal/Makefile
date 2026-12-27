@@ -626,10 +626,6 @@ kistochka-selftest: kistochka/kistochka.lpr kistochka/tests/source_buffer_lifeti
 	sh kistochka/tests/readme-codegen-refs.sh
 	$(FPC) $(KISTOCHKA_TEST_FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -ogrammar-check kistochka/tests/grammar_check.lpr
 	../../build/fpc/kistochka-test/grammar-check
-	$(FPC) $(KISTOCHKA_TEST_FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -Fukistochka -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -okistochka-symbols-selftest kistochka/kistochka_symbols_selftest.pas
-	../../build/fpc/kistochka-test/kistochka-symbols-selftest
-	$(FPC) $(KISTOCHKA_TEST_FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -Fukistochka -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -okistochka-resolver-selftest kistochka/kistochka_resolver_selftest.pas
-	../../build/fpc/kistochka-test/kistochka-resolver-selftest
 	$(FPC) $(KISTOCHKA_TEST_FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -Fukistochka -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -okistochka-expression-selftest kistochka/kistochka_expression_selftest.pas
 	../../build/fpc/kistochka-test/kistochka-expression-selftest
 	$(FPC) $(KISTOCHKA_TEST_FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -Cr -Fukistochka -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -okistochka-ast-selftest kistochka/kistochka_ast_selftest.pas
