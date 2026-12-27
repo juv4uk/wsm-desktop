@@ -48,7 +48,7 @@
   призначення не перезаписується, пакет спершу розпаковується в тимчасову папку поруч і лише
   потім перейменовується на місце, тож напіврозпакованого пакета в сховищі не буває.
 }
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 program bazar;
 
 { Тут лише команди. Встановлення й сховище - bazar_manager, збірка з джерел -
@@ -57,6 +57,13 @@ program bazar;
 uses
   SysUtils, Classes, bazar_nar, bazar_dependencies, bazar_narinfo, bazar_manager,
   bazar_build, bazar_selftest, vy_card, cwstring, wsm_utf8_locale;
+
+{ Помилка: у режимі fpc винятків немає, тож друкуємо повідомлення й виходимо. }
+procedure Fail(const Msg: string);
+begin
+  WriteLn(StdErr, 'bazar: ', Msg);
+  Halt(1);
+end;
 
 procedure Usage;
 begin
@@ -77,13 +84,13 @@ function TakeOption(const Key: string; var Args: TStringList): string;
 var
   I: Integer;
 begin
-  Result := '';
+  TakeOption := '';
   I := Args.IndexOf(Key);
   if I < 0 then
     Exit;
   if I + 1 >= Args.Count then
-    raise ENar.Create('після ' + Key + ' немає значення');
-  Result := Args[I + 1];
+    Fail('після ' + Key + ' немає значення');
+  TakeOption := Args[I + 1];
   Args.Delete(I + 1);
   Args.Delete(I);
 end;
@@ -106,17 +113,15 @@ begin
   if ParamCount < 1 then
     Usage;
   Args := TStringList.Create;
-  try
     for I := 2 to ParamCount do
       Args.Add(ParamStr(I));
-    try
       Root := GetEnvironmentVariable('BAZAR_ROOT');
       if Root = '' then
         Root := '/bazar';
       HasRoot := Args.IndexOf('--root') >= 0;
       Root := TakeOption('--root', Args);
       if HasRoot and (Root = '') then
-        raise ENar.Create('після --root немає шляху');
+        Fail('після --root немає шляху');
       if not HasRoot then
       begin
         Root := GetEnvironmentVariable('BAZAR_ROOT');
@@ -129,33 +134,33 @@ begin
       CpuLevelText := TakeOption('--cpu-level', Args);
       CpuLevel := 1;
       if HasCpuLevel and not CardHardwareLevelParse(CpuLevelText, CpuLevel) then
-        raise ENar.Create('--cpu-level має бути v1, v2, v3 або v4');
+        Fail('--cpu-level має бути v1, v2, v3 або v4');
       HasFpc := Args.IndexOf('--fpc') >= 0;
       FpcPath := TakeOption('--fpc', Args);
       if HasFpc and (FpcPath = '') then
-        raise ENar.Create('після --fpc немає шляху до компілятора');
+        Fail('після --fpc немає шляху до компілятора');
       HasSource := Args.IndexOf('--source') >= 0;
       SourceDir := TakeOption('--source', Args);
       HasProject := Args.IndexOf('--project') >= 0;
       ProjectFile := TakeOption('--project', Args);
       if HasSource and (SourceDir = '') then
-        raise ENar.Create('після --source немає шляху до теки');
+        Fail('після --source немає шляху до теки');
       if HasProject and (ProjectFile = '') then
-        raise ENar.Create('після --project немає файла проєкту');
+        Fail('після --project немає файла проєкту');
       if HasSource <> HasProject then
-        raise ENar.Create('--source і --project потрібно вказати разом');
+        Fail('--source і --project потрібно вказати разом');
       HasVariants := Args.IndexOf('--variants') >= 0;
       VariantsDir := TakeOption('--variants', Args);
       if HasVariants and (VariantsDir = '') then
-        raise ENar.Create('після --variants немає шляху до теки');
+        Fail('після --variants немає шляху до теки');
       HasNarInfo := Args.IndexOf('--narinfo') >= 0;
       NarInfoPath := TakeOption('--narinfo', Args);
       if HasNarInfo and (NarInfoPath = '') then
-        raise ENar.Create('після --narinfo немає шляху до файла');
+        Fail('після --narinfo немає шляху до файла');
       HasTrustedKeys := Args.IndexOf('--trusted-keys') >= 0;
       TrustedKeysDir := TakeOption('--trusted-keys', Args);
       if HasTrustedKeys and (TrustedKeysDir = '') then
-        raise ENar.Create('після --trusted-keys немає шляху до теки');
+        Fail('після --trusted-keys немає шляху до теки');
       RequireSignature := Args.IndexOf('--require-signature') >= 0;
       if RequireSignature then
         Args.Delete(Args.IndexOf('--require-signature'));
@@ -172,7 +177,7 @@ begin
       if HasHash and (ParamStr(1) <> 'install') then
         Usage;
       if (ParamStr(1) = 'gc') and not HasDryRun then
-        raise ENar.Create('bazar gc дозволено лише з --dry-run; видалення пакетів не підтримується');
+        Fail('bazar gc дозволено лише з --dry-run; видалення пакетів не підтримується');
       if (HasNarInfo or HasTrustedKeys or RequireSignature or HasVariants) and
          (ParamStr(1) <> 'install') then
         Usage;
@@ -185,15 +190,15 @@ begin
          not ((ParamStr(1) = 'install') and HasVariants) then
         Usage;
       if HasVariants and HasNarInfo then
-        raise ENar.Create('для --variants покладіть відповідний файл .narinfo поруч із кожним .nar');
+        Fail('для --variants покладіть відповідний файл .narinfo поруч із кожним .nar');
       if HasTrustedKeys and not (HasNarInfo or HasVariants) then
-        raise ENar.Create('--trusted-keys потребує --narinfo або --variants з файлами .narinfo');
+        Fail('--trusted-keys потребує --narinfo або --variants з файлами .narinfo');
       if RequireSignature and (not (HasNarInfo or HasVariants) or not HasTrustedKeys) then
-        raise ENar.Create('--require-signature потребує narinfo та --trusted-keys');
+        Fail('--require-signature потребує narinfo та --trusted-keys');
       HasArchive := Args.IndexOf('--archive') >= 0;
       Archive := TakeOption('--archive', Args);
       if HasArchive and (Archive = '') then
-        raise ENar.Create('після --archive немає шляху до NAR');
+        Fail('після --archive немає шляху до NAR');
       if HasArchive and (ParamStr(1) <> 'check') then
         Usage;
       if ParamStr(1) = 'test' then
@@ -205,14 +210,14 @@ begin
       begin
         Nix32Hash := NarInfoHashNixBase32(Args[1]);
         if Nix32Hash = '' then
-          raise ENar.Create('SHA-256 має бути рівно 64 hex-символи');
+          Fail('SHA-256 має бути рівно 64 hex-символи');
         WriteLn(Nix32Hash);
       end
       else if (ParamStr(1) = 'gc') and HasDryRun and (Args.Count = 0) then
       begin
         if (not BazarManagerGcPreview(Root, GcReport, GcError)) and
            (GcError <> '') then
-          raise ENar.Create(GcError);
+          Fail(GcError);
         WriteLn(GcReport);
       end
       else if (ParamStr(1) = 'build') and (Args.Count = 2) then
@@ -254,8 +259,8 @@ begin
           SignerKeyFingerprint, Problem) then
         begin
           if Problem <> '' then
-            raise ENar.Create('trust receipt недійсний: ' + Problem);
-          raise ENar.Create('пакет не має збереженого результату перевірки підпису');
+            Fail('trust receipt недійсний: ' + Problem);
+          Fail('пакет не має збереженого результату перевірки підпису');
         end;
         WriteLn('підписав: ', SignerKeyName);
         WriteLn('відбиток ключа SHA-256: ', SignerKeyFingerprint);
@@ -263,7 +268,7 @@ begin
       else if (ParamStr(1) = 'check') and (Args.Count = 1) then
       begin
         if IsLink(Args[0]) or not DirectoryExists(Args[0]) then
-          raise ENar.Create('каталог пакета не знайдено або це символьне посилання: ' + Args[0]);
+          Fail('каталог пакета не знайдено або це символьне посилання: ' + Args[0]);
         PackageId := ExtractFileName(ExcludeTrailingPathDelimiter(ExpandFileName(Args[0])));
         if HasArchive then
         begin
@@ -279,10 +284,10 @@ begin
         if not DependencyStatus(Args[0], PackageId, Root, Missing, Cycle, Problem) then
         begin
           if Problem <> '' then
-            raise ENar.Create('не вдалося перевірити залежності: ' + Problem);
+            Fail('не вдалося перевірити залежності: ' + Problem);
           if Cycle <> '' then
-            raise ENar.Create('циклічні залежності: ' + Cycle);
-          raise ENar.Create('бракує залежностей: ' + Missing);
+            Fail('циклічні залежності: ' + Cycle);
+          Fail('бракує залежностей: ' + Missing);
         end;
         WriteLn('залежності задоволено');
       end
@@ -299,22 +304,10 @@ begin
       begin
         RequireRegularInputFile(Args[0], 'архів для unpack');
         F := TFileStream.Create(Args[0], fmOpenRead or fmShareDenyWrite);
-        try
-          UnpackNarSafely(F, Args[1]);
-        finally
-          F.Free;
-        end;
+        UnpackNarSafely(F, Args[1]);
+        F.Free;
       end
       else
         Usage;
-    except
-      on E: Exception do
-      begin
-        WriteLn(StdErr, 'bazar: ', E.Message);
-        Halt(1);
-      end;
-    end;
-  finally
-    Args.Free;
-  end;
+  Args.Free;
 end.

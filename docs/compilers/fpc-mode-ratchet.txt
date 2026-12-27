@@ -1,4 +1,3 @@
-tools/pascal/bazar.pas
 tools/pascal/bazar_build.pas
 tools/pascal/bazar_manager.pas
 tools/pascal/bazar_selftest.pas
