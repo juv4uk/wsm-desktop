@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 AHAPXICT }
 { wsm_komora_fixture: тестові дерева пакетів для "Комори" (самотест і хостовий інструмент). }
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 unit wsm_komora_fixture;
 
 interface
@@ -9,19 +9,19 @@ interface
 uses
   wsm_komora_types, wsm_komora_build;
 
-function Pseudo(Seed, N: Integer): AnsiString;
-function Rep(C: Char; N: Integer): AnsiString;
+function Pseudo(Seed, N: LongInt): AnsiString;
+function Rep(C: Char; N: LongInt): AnsiString;
 function BuildFirstTree: TKbNode;
-function BuildSmallTree(N: Integer): TKbNode;
+function BuildSmallTree(N: LongInt): TKbNode;
 
 implementation
 
 uses
   SysUtils;
 
-function Pseudo(Seed, N: Integer): AnsiString;
+function Pseudo(Seed, N: LongInt): AnsiString;
 var
-  I: Integer;
+  I: LongInt;
   X: LongWord;
 begin
   SetLength(Result, N);
@@ -33,7 +33,7 @@ begin
   end;
 end;
 
-function Rep(C: Char; N: Integer): AnsiString;
+function Rep(C: Char; N: LongInt): AnsiString;
 begin
   SetLength(Result, N);
   if N > 0 then FillChar(Result[1], N, Ord(C));
@@ -70,7 +70,7 @@ begin
   Result := R;
 end;
 
-function BuildSmallTree(N: Integer): TKbNode;
+function BuildSmallTree(N: LongInt): TKbNode;
 var
   R: TKbNode;
 begin

@@ -4,7 +4,7 @@
   Два опубліковані вектори - порожній рядок і "abc" - плюс інваріанти. }
 program bazar_narinfo_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, bazar_narinfo, cwstring, wsm_utf8_locale;

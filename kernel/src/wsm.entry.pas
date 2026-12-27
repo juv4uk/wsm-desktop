@@ -72,7 +72,7 @@ end;
 function NullPageMapped(Offset: QWord): Boolean;
 var
   Entry: QWord;
-  Level: Integer;
+  Level: LongInt;
 begin
   asm
     mov rax, cr3
@@ -107,7 +107,7 @@ end;
 function PageRights(Addr, Offset: QWord; out CanWrite, NoExec: Boolean): Boolean;
 var
   Entry: QWord;
-  Level: Integer;
+  Level: LongInt;
 begin
   asm
     mov rax, cr3

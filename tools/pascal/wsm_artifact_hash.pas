@@ -13,7 +13,7 @@
 
 program wsm_artifact_hash;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$modeswitch out}{$modeswitch exceptions}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, Classes, BaseUnix, fpjson, jsonparser, bazar_sha256, cwstring;

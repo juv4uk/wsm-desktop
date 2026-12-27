@@ -12,7 +12,7 @@
 }
 program wsm_boot_image;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, Classes, wsm_gpt_image;
@@ -150,15 +150,12 @@ var
   F: TFileStream;
 begin
   F := TFileStream.Create(Path, fmOpenRead or fmShareDenyWrite);
-  try
-    if (F.Size < 1) or (F.Size > Int64(Clusters) * ClusterBytes) then
-      Fail('недопустимий розмір: ' + Path);
-    Size := F.Size;
-    Result := Chain(Size);
-    F.ReadBuffer(Esp[ClusterAt(Result)], Size);
-  finally
-    F.Free;
-  end;
+  if (F.Size < 1) or (F.Size > Int64(Clusters) * ClusterBytes) then
+    Fail('недопустимий розмір: ' + Path);
+  Size := F.Size;
+  Result := Chain(Size);
+  F.ReadBuffer(Esp[ClusterAt(Result)], Size);
+  F.Free;
 end;
 
 procedure BuildEsp(const Loader, Kernel: string);
@@ -209,11 +206,8 @@ var
   Entries: TGptEntries;
 begin
   F := TFileStream.Create(EspPath, fmCreate);
-  try
-    F.WriteBuffer(Esp[0], Length(Esp));
-  finally
-    F.Free;
-  end;
+  F.WriteBuffer(Esp[0], Length(Esp));
+  F.Free;
   SetLength(Entries, 1);
   Entries[0].TypeGuid := GuidEsp;
   Entries[0].UniqueGuid := EspGuid;
@@ -222,17 +216,14 @@ begin
   Entries[0].Name := 'EFI System';
   GptBuildTables(ImageSectors, DiskGuid, Entries, Head, Tail);
   F := TFileStream.Create(ImagePath, fmCreate);
-  try
-    F.Size := Int64(ImageSectors) * Sector;
-    F.Position := 0;
-    F.WriteBuffer(Head[0], Length(Head));
-    F.Position := Int64(EspFirst) * Sector;
-    F.WriteBuffer(Esp[0], Length(Esp));
-    F.Position := Int64(ImageSectors) * Sector - Length(Tail);
-    F.WriteBuffer(Tail[0], Length(Tail));
-  finally
-    F.Free;
-  end;
+  F.Size := Int64(ImageSectors) * Sector;
+  F.Position := 0;
+  F.WriteBuffer(Head[0], Length(Head));
+  F.Position := Int64(EspFirst) * Sector;
+  F.WriteBuffer(Esp[0], Length(Esp));
+  F.Position := Int64(ImageSectors) * Sector - Length(Tail);
+  F.WriteBuffer(Tail[0], Length(Tail));
+  F.Free;
 end;
 
 begin

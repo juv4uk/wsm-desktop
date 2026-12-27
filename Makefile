@@ -17,7 +17,7 @@ fpc-system:
 	FPC="$(FPC)" FPC_COMPILER="$(FPC_COMPILER)" FPC_RTL="$(FPC_RTL)" \
 		bash scripts/build-fpc-system.sh "$(FPC_SYSTEM_OUT)"
 
-check:check-kernel-clock check-apt-sources check-branch-freshness check-narinfo check-fpc-package check-wasi-workflow check-github-action-pins check-gates-wired check-wasi-smoke check-wasi-imports check-ui-m0 check-ui-font check-ui-net check-os-layer check-kernel-path check-encoding-identifiers check-fpc-encoding-policy check-encoding-maps check-utf8-sources check-encoding-tree check-lf-line-endings check-comment-nesting check-python-budget check-os-boundary check-channel-auth check-ecosystem-pins check-tests-reachable check-fpc-warnings
+check:check-kernel-clock check-apt-sources check-branch-freshness check-narinfo check-fpc-package check-wasi-workflow check-github-action-pins check-gates-wired check-wasi-smoke check-wasi-imports check-ui-m0 check-ui-font check-ui-net check-os-layer check-kernel-path check-encoding-identifiers check-fpc-encoding-policy check-fpc-mode-ratchet check-encoding-maps check-utf8-sources check-encoding-tree check-lf-line-endings check-comment-nesting check-python-budget check-os-boundary check-channel-auth check-ecosystem-pins check-tests-reachable check-fpc-warnings
 
 # Досяжність тестів: `tests/` не покривав жоден сторож. Три сусіди тримають
 # свої ділянки (make-selftest-executed — цілі *-selftest, ui-selftest-referenced
@@ -72,6 +72,12 @@ check-encoding-maps:
 
 check-utf8-sources:
 	sh scripts/check-utf8-sources.sh
+
+# Ратчет FPC mode (#3413): перелік файлів у {$mode objfpc} може лише коротшати.
+# База — docs/compilers/fpc-mode-ratchet.txt; перевів файл — прибери його з бази.
+check-fpc-mode-ratchet:
+	sh scripts/check-fpc-mode-ratchet.sh
+	sh tests/test-fpc-mode-ratchet.sh
 
 check-encoding-tree:
 	sh tests/test-encoding-tree-scan.sh
@@ -260,7 +266,7 @@ check-ui-m0:
 	ui/build/frametime-selftest
 	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -oui/build/settings-selftest ui/tests/vy_settings_selftest.lpr
 	ui/build/settings-selftest
-	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/tools -Fuui/src -oui/build/font-selftest ui/tools/font_selftest.lpr
+	fpc -Mfpc -Sh -O2 -vewn -FUui/build -Fuui/tools -Fuui/src -oui/build/font-selftest ui/tools/font_selftest.lpr
 	ui/build/font-selftest .
 	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -Fuui/tools -oui/build/vy-fontgen-selftest ui/tests/fontgen_selftest.lpr
 	ui/build/vy-fontgen-selftest
@@ -317,7 +323,7 @@ check-ui-m0:
 
 check-ui-font:
 	mkdir -p ui/build
-	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/tools -Fuui/src -oui/build/font-selftest ui/tools/font_selftest.lpr
+	fpc -Mfpc -Sh -O2 -vewn -FUui/build -Fuui/tools -Fuui/src -oui/build/font-selftest ui/tools/font_selftest.lpr
 	ui/build/font-selftest .
 
 check-ui-net:

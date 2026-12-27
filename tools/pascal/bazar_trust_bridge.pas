@@ -10,7 +10,7 @@
   FAIL-CLOSED у кожному переході: якщо факт невідомий, рівень не
   підвищується.
 }
-{$mode objfpc}{$H-}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$H-}{$CODEPAGE UTF8}
 unit bazar_trust_bridge;
 
 interface

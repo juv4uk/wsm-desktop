@@ -1,6 +1,6 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 AHAPXICT }
-{$mode objfpc}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
 program bazar_trust_store_selftest;
 
 uses
@@ -14,12 +14,16 @@ const
 var
   Root, TrustDir, ReceiptPath, Signer, Fingerprint, ErrorText: string;
   PackageDir, DirPackageId, DirHash: string;
-  Passed: Integer;
+  Passed: LongInt;
 
 procedure Check(Condition: Boolean; const Name: string);
 begin
+  { У FPC mode немає raise (#3417): відмова це той самий FAIL і код 1. }
   if not Condition then
-    raise Exception.Create('FAIL: ' + Name);
+  begin
+    WriteLn('FAIL: ', Name);
+    Halt(1);
+  end;
   Inc(Passed);
   WriteLn('PASS: ', Name);
 end;
@@ -29,17 +33,14 @@ var
   F: TFileStream;
 begin
   F := TFileStream.Create(Path, fmCreate);
-  try
-    if Value <> '' then
-      F.WriteBuffer(Value[1], Length(Value));
-  finally
-    F.Free;
-  end;
+  if Value <> '' then
+    F.WriteBuffer(Value[1], Length(Value));
+  F.Free;
 end;
 
 function MakeTempRoot: string;
 var
-  I: Integer;
+  I: LongInt;
   Candidate: string;
 begin
   for I := 0 to 99 do
@@ -49,7 +50,9 @@ begin
     if CreateDir(Candidate) then
       Exit(Candidate);
   end;
-  raise Exception.Create('cannot create trust-store selftest directory');
+  WriteLn(StdErr, 'FAIL: cannot create trust-store selftest directory');
+  Halt(2);
+  MakeTempRoot := '';
 end;
 
 begin
@@ -57,7 +60,8 @@ begin
   Root := MakeTempRoot;
   TrustDir := IncludeTrailingPathDelimiter(Root) + '.bazar' + PathDelim + 'trust';
   ReceiptPath := IncludeTrailingPathDelimiter(TrustDir) + PackageId + '.trust';
-  try
+  { У FPC mode немає try..finally (#3417): прибирання в кінці тіла. }
+  begin
     Check(PackageTrustSignerNameValid('owner-release'),
       'trusted key name accepts a simple basename');
     Check(not PackageTrustSignerNameValid('../outside'),
@@ -85,7 +89,10 @@ begin
 
     PackageDir := IncludeTrailingPathDelimiter(Root) + 'tree-package';
     if not ForceDirectories(PackageDir) then
-      raise Exception.Create('cannot create package directory fixture');
+    begin
+      WriteLn(StdErr, 'FAIL: cannot create package directory fixture');
+      Halt(2);
+    end;
     WriteText(IncludeTrailingPathDelimiter(PackageDir) + 'payload.txt', 'signed bytes' + #10);
     DirHash := NarHash(PackageDir);
     DirPackageId := 'tree-1.0-' + Copy(DirHash, 1, 7);
@@ -137,7 +144,10 @@ begin
     DeleteFile(ReceiptPath + '.target');
 
     if fpMkFifo(PChar(ReceiptPath), &600) <> 0 then
-      raise Exception.Create('cannot create FIFO receipt fixture');
+    begin
+      WriteLn(StdErr, 'FAIL: cannot create FIFO receipt fixture');
+      Halt(2);
+    end;
     Check(not ReadPackageTrustReceipt(Root, PackageId, PackageHash,
       Signer, Fingerprint, ErrorText) and (ErrorText <> '') and
       (Signer = '') and (Fingerprint = ''),
@@ -154,14 +164,13 @@ begin
       'tampered receipt fields are rejected');
 
     WriteLn('OK: ', Passed, ' Bazar trust-store checks');
-  finally
-    DeleteFile(ReceiptPath);
-    DeleteFile(ReceiptPath + '.target');
-{$IFDEF UNIX}
-    fpUnlink(PChar(ReceiptPath));
-{$ENDIF}
-    RemoveDir(TrustDir);
-    RemoveDir(IncludeTrailingPathDelimiter(Root) + '.bazar');
-    RemoveDir(Root);
   end;
+  DeleteFile(ReceiptPath);
+  DeleteFile(ReceiptPath + '.target');
+{$IFDEF UNIX}
+  fpUnlink(PChar(ReceiptPath));
+{$ENDIF}
+  RemoveDir(TrustDir);
+  RemoveDir(IncludeTrailingPathDelimiter(Root) + '.bazar');
+  RemoveDir(Root);
 end.

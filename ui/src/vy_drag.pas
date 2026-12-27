@@ -10,7 +10,7 @@
   захоплення - і саме це найпомітніша вада перетягування.
 }
 unit vy_drag;
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 
 interface
 

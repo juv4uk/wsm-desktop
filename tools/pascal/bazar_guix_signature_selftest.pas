@@ -4,7 +4,7 @@
   безпечний підпис. Сам перевірювач підпису не запускається. }
 program bazar_guix_signature_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, bazar_guix_signature, cwstring, wsm_utf8_locale;

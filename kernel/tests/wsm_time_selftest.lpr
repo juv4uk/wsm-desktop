@@ -2,7 +2,7 @@
 { Самотест wsm.time: календар, київський пояс, хід за тактами. }
 program wsm_time_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, DateUtils, wsm.time;

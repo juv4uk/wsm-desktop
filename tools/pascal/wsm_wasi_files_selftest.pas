@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 
 program wsm_wasi_files_selftest;
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}
 uses
   SysUtils, Classes, vy_wasm, vy_wasi, wsm_wasi_files;
 
@@ -148,11 +148,8 @@ begin
 
   FileName := IncludeTrailingPathDelimiter(Root) + 'ukrainian.txt';
   Stream := TFileStream.Create(FileName, fmCreate);
-  try
     Stream.WriteBuffer(Utf8Title[1], Length(Utf8Title));
-  finally
-    Stream.Free;
-  end;
+  Stream.Free;
 
   { Execute guest WASM code: it reads the UTF-8 file through WASI fd_read. }
   H := Default(TWasiHost);

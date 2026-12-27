@@ -10,7 +10,7 @@
   KOMORA_FUZZ_STRIDE=n задає крок фаззу (типово 12; 1 = кожен байт; перші 256 байтів кожного блока завжди повністю).
   Окрім того: збій читання на кожній позиції, торн-коміт, конфлікт слотів, межі.
 }
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 program wsm_komora_selftest;
 
 uses
@@ -60,11 +60,11 @@ begin
 end;
 
 { Повний обхід: відкрити, пройти всі кільця й для кожного обійти індекс. }
-function FullWalk(var V: TKmVolume; BlocksTotal: QWord; out Err: Integer): string;
+function FullWalk(var V: TKmVolume; BlocksTotal: QWord; out Err: LongInt): string;
 var
   Cnt, I: QWord;
   R: TKmRingRecord;
-  Rc: Integer;
+  Rc: LongInt;
 begin
   Result := '';
   WalkErr := KmOk;
@@ -106,16 +106,16 @@ type
   TPkgRef = record
     Key: TKmHash;
     Tree: TKbNode;
-    Gen: Integer;
+    Gen: LongInt;
   end;
 
 var
   Refs: array of TPkgRef;
 
-procedure Reference(Upto: Integer; out Text: string);
+procedure Reference(Upto: LongInt; out Text: string);
 var
-  Order: array of Integer;
-  I, J, K: Integer;
+  Order: array of LongInt;
+  I, J, K: LongInt;
 begin
   Text := '';
   SetLength(Order, 0);
@@ -144,9 +144,9 @@ end;
 var
   GenCommits: array of string;   { ім'я кільця кожного покоління }
 
-function ExpectedFull(Gens: Integer): string;
+function ExpectedFull(Gens: LongInt): string;
 var
-  G: Integer;
+  G: LongInt;
   T: string;
 begin
   Result := 'gen ' + IntToStr(Gens) + #10;
@@ -157,7 +157,7 @@ begin
   end;
 end;
 
-procedure AddPkg(B: TKomoraBuilder; N: Integer; Tree: TKbNode; Gen: Integer);
+procedure AddPkg(B: TKomoraBuilder; N: LongInt; Tree: TKbNode; Gen: LongInt);
 begin
   SetLength(Refs, Length(Refs) + 1);
   Refs[High(Refs)].Key := KbKey(N);
@@ -173,7 +173,7 @@ begin
   GenCommits[High(GenCommits)] := Name;
 end;
 
-function StrideFromEnv: Integer;
+function StrideFromEnv: LongInt;
 var
   S: string;
 begin
@@ -190,7 +190,7 @@ end;
 var
   B: TKomoraBuilder;
   V: TKmVolume;
-  Rc, I, Err: Integer;
+  Rc, I, Err: LongInt;
   Text, Want, RefHash: string;
   Cnt: QWord;
   R: TKmRingRecord;
@@ -206,7 +206,7 @@ var
   Used, Blk, Off: QWord;
   Saved: Byte;
   Clk: QWord;
-  Lab: Integer;
+  Lab: LongInt;
   Base: QWord;
   Slot2: TKmSlot;
   Raw: PByte;

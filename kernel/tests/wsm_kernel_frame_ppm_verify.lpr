@@ -5,7 +5,7 @@
 }
 program wsm_kernel_frame_ppm_verify;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}
 
 uses
   Classes,
@@ -13,6 +13,16 @@ uses
 
 type
   TByteArray = array of Byte;
+
+var
+  LastError: string;
+
+{ У FPC mode винятків немає: кожна відмова повертає False і кладе причину сюди. }
+function Fail(const Message_: string): Boolean;
+begin
+  LastError := Message_;
+  Result := False;
+end;
 
 function ReadByte(Stream: TStream; out Value: Byte): Boolean;
 begin
@@ -49,7 +59,10 @@ begin
     end;
   end;
   if not Found then
-    raise Exception.Create('unexpected end of image header');
+  begin
+    LastError := 'unexpected end of image header';
+    Exit;
+  end;
   repeat
     Result := Result + Chr(C);
     if not ReadByte(Stream, C) then
@@ -69,70 +82,99 @@ begin
   until False;
 end;
 
-procedure ReadPpm(const Path: string; out Width, Height: LongInt; out Pixels: TByteArray);
+function ReadPpm(const Path: string; out Width, Height: LongInt; out Pixels: TByteArray): Boolean;
 var
   Stream: TFileStream;
   Magic, W, H, MaxValue: string;
   PayloadSize: QWord;
 begin
+  LastError := '';
   Stream := TFileStream.Create(Path, fmOpenRead or fmShareDenyWrite);
-  try
-    Magic := ReadToken(Stream);
-    W := ReadToken(Stream);
-    H := ReadToken(Stream);
-    MaxValue := ReadToken(Stream);
-    if Magic <> 'P6' then
-      raise Exception.Create('screenshot is not binary P6 PPM');
-    Width := StrToInt(W);
-    Height := StrToInt(H);
-    if (Width < 1) or (Height < 1) or (Width > 16384) or (Height > 16384) then
-      raise Exception.Create('screenshot dimensions are outside the K0 range');
-    if MaxValue <> '255' then
-      raise Exception.Create('PPM max channel value must be 255');
-    PayloadSize := QWord(Width) * QWord(Height) * 3;
-    if (PayloadSize > QWord(High(SizeInt))) or
-       (QWord(Stream.Size - Stream.Position) <> PayloadSize) then
-      raise Exception.Create('PPM payload length does not match dimensions');
-    SetLength(Pixels, SizeInt(PayloadSize));
-    if Length(Pixels) > 0 then
-      Stream.ReadBuffer(Pixels[0], Length(Pixels));
-  finally
+  Magic := ReadToken(Stream);
+  W := ReadToken(Stream);
+  H := ReadToken(Stream);
+  MaxValue := ReadToken(Stream);
+  if LastError <> '' then
+  begin
     Stream.Free;
+    Exit(False);
   end;
+  if Magic <> 'P6' then
+  begin
+    Stream.Free;
+    Exit(Fail('screenshot is not binary P6 PPM'));
+  end;
+  Width := StrToInt(W);
+  Height := StrToInt(H);
+  if (Width < 1) or (Height < 1) or (Width > 16384) or (Height > 16384) then
+  begin
+    Stream.Free;
+    Exit(Fail('screenshot dimensions are outside the K0 range'));
+  end;
+  if MaxValue <> '255' then
+  begin
+    Stream.Free;
+    Exit(Fail('PPM max channel value must be 255'));
+  end;
+  PayloadSize := QWord(Width) * QWord(Height) * 3;
+  if (PayloadSize > QWord(High(SizeInt))) or
+     (QWord(Stream.Size - Stream.Position) <> PayloadSize) then
+  begin
+    Stream.Free;
+    Exit(Fail('PPM payload length does not match dimensions'));
+  end;
+  SetLength(Pixels, SizeInt(PayloadSize));
+  if Length(Pixels) > 0 then
+    Stream.ReadBuffer(Pixels[0], Length(Pixels));
+  Stream.Free;
+  Result := True;
 end;
 
-procedure ReadPbm(const Path: string; out Width, Height: LongInt; out Bits: TByteArray);
+function ReadPbm(const Path: string; out Width, Height: LongInt; out Bits: TByteArray): Boolean;
 var
   Stream: TFileStream;
   Magic, W, H: string;
   PayloadSize: QWord;
 begin
+  LastError := '';
   Stream := TFileStream.Create(Path, fmOpenRead or fmShareDenyWrite);
-  try
-    Magic := ReadToken(Stream);
-    W := ReadToken(Stream);
-    H := ReadToken(Stream);
-    if Magic <> 'P4' then
-      raise Exception.Create('golden is not binary P4 PBM');
-    Width := StrToInt(W);
-    Height := StrToInt(H);
-    { Логічний кадр 960x540 або фізичний Full HD (кадр ядра x2). }
-    if not (((Width = 960) and (Height = 540)) or ((Width = 1920) and (Height = 1080))) then
-      raise Exception.Create('golden dimensions must be 960x540 or 1920x1080');
-    PayloadSize := QWord((Width + 7) div 8) * QWord(Height);
-    if QWord(Stream.Size - Stream.Position) <> PayloadSize then
-      raise Exception.Create('PBM payload length does not match dimensions');
-    SetLength(Bits, SizeInt(PayloadSize));
-    if Length(Bits) > 0 then
-      Stream.ReadBuffer(Bits[0], Length(Bits));
-  finally
+  Magic := ReadToken(Stream);
+  W := ReadToken(Stream);
+  H := ReadToken(Stream);
+  if LastError <> '' then
+  begin
     Stream.Free;
+    Exit(False);
   end;
+  if Magic <> 'P4' then
+  begin
+    Stream.Free;
+    Exit(Fail('golden is not binary P4 PBM'));
+  end;
+  Width := StrToInt(W);
+  Height := StrToInt(H);
+  { Логічний кадр 960x540 або фізичний Full HD (кадр ядра x2). }
+  if not (((Width = 960) and (Height = 540)) or ((Width = 1920) and (Height = 1080))) then
+  begin
+    Stream.Free;
+    Exit(Fail('golden dimensions must be 960x540 or 1920x1080'));
+  end;
+  PayloadSize := QWord((Width + 7) div 8) * QWord(Height);
+  if QWord(Stream.Size - Stream.Position) <> PayloadSize then
+  begin
+    Stream.Free;
+    Exit(Fail('PBM payload length does not match dimensions'));
+  end;
+  SetLength(Bits, SizeInt(PayloadSize));
+  if Length(Bits) > 0 then
+    Stream.ReadBuffer(Bits[0], Length(Bits));
+  Stream.Free;
+  Result := True;
 end;
 
-procedure VerifyBuffers(const Ppm, Pbm: TByteArray;
+function VerifyBuffers(const Ppm, Pbm: TByteArray;
   ScreenW, ScreenH, GoldenW, GoldenH: LongInt;
-  out Scale: LongInt; out ComparedBlack, ComparedWhite, OutsideWhite: QWord);
+  out Scale: LongInt; out ComparedBlack, ComparedWhite, OutsideWhite: QWord): Boolean;
 var
   FitX, FitY, DrawW, DrawH, OriginX, OriginY: LongInt;
   X, Y, RelX, RelY, GX, GY: LongInt;
@@ -140,16 +182,17 @@ var
   ExpectedBlack: Boolean;
   R, G, B: Byte;
 begin
+  LastError := '';
   if (ScreenW < 1) or (ScreenH < 1) or (GoldenW < 1) or (GoldenH < 1) then
-    raise Exception.Create('image dimensions must be positive');
+    Exit(Fail('image dimensions must be positive'));
   PpmSize := QWord(ScreenW) * QWord(ScreenH) * 3;
   PbmSize := QWord((GoldenW + 7) div 8) * QWord(GoldenH);
   if (PpmSize > QWord(High(SizeInt))) or (QWord(Length(Ppm)) <> PpmSize) then
-    raise Exception.Create('PPM pixel buffer length does not match dimensions');
+    Exit(Fail('PPM pixel buffer length does not match dimensions'));
   if QWord(Length(Pbm)) <> PbmSize then
-    raise Exception.Create('PBM bit buffer length does not match dimensions');
+    Exit(Fail('PBM bit buffer length does not match dimensions'));
   if (ScreenW < GoldenW) or (ScreenH < GoldenH) then
-    raise Exception.Create('QEMU GOP mode is smaller than the logical golden frame');
+    Exit(Fail('QEMU GOP mode is smaller than the logical golden frame'));
 
   FitX := ScreenW div GoldenW;
   FitY := ScreenH div GoldenH;
@@ -160,7 +203,7 @@ begin
   if Scale > 4 then
     Scale := 4;
   if (Scale < 1) or (Scale > 4) then
-    raise Exception.Create('logical golden frame does not fit at an integer scale from 1 to 4');
+    Exit(Fail('logical golden frame does not fit at an integer scale from 1 to 4'));
   DrawW := GoldenW * Scale;
   DrawH := GoldenH * Scale;
   OriginX := (ScreenW - DrawW) div 2;
@@ -189,42 +232,47 @@ begin
         if ExpectedBlack then
         begin
           if (R <> 0) or (G <> 0) or (B <> 0) then
-            raise Exception.CreateFmt('golden mismatch at logical (%d,%d), screen (%d,%d): expected black RGB, got (%d,%d,%d)',
-              [GX, GY, X, Y, R, G, B]);
+            Exit(Fail(Format('golden mismatch at logical (%d,%d), screen (%d,%d): expected black RGB, got (%d,%d,%d)',
+              [GX, GY, X, Y, R, G, B])));
           Inc(ComparedBlack);
         end
         else
         begin
           if (R <> 255) or (G <> 255) or (B <> 255) then
-            raise Exception.CreateFmt('golden mismatch at logical (%d,%d), screen (%d,%d): expected white RGB, got (%d,%d,%d)',
-              [GX, GY, X, Y, R, G, B]);
+            Exit(Fail(Format('golden mismatch at logical (%d,%d), screen (%d,%d): expected white RGB, got (%d,%d,%d)',
+              [GX, GY, X, Y, R, G, B])));
           Inc(ComparedWhite);
         end;
       end
       else
       begin
         if (R <> 255) or (G <> 255) or (B <> 255) then
-          raise Exception.CreateFmt('non-white GOP border pixel at screen (%d,%d)', [X, Y]);
+          Exit(Fail(Format('non-white GOP border pixel at screen (%d,%d)', [X, Y])));
         Inc(OutsideWhite);
       end;
     end;
+  Result := True;
 end;
 
-procedure Verify(const PpmPath, PbmPath: string);
+function Verify(const PpmPath, PbmPath: string): Boolean;
 var
   Ppm, Pbm: TByteArray;
   ScreenW, ScreenH, GoldenW, GoldenH, Scale: LongInt;
   ComparedBlack, ComparedWhite, OutsideWhite: QWord;
 begin
-  ReadPpm(PpmPath, ScreenW, ScreenH, Ppm);
-  ReadPbm(PbmPath, GoldenW, GoldenH, Pbm);
-  VerifyBuffers(Ppm, Pbm, ScreenW, ScreenH, GoldenW, GoldenH, Scale,
-    ComparedBlack, ComparedWhite, OutsideWhite);
+  if not ReadPpm(PpmPath, ScreenW, ScreenH, Ppm) then
+    Exit(False);
+  if not ReadPbm(PbmPath, GoldenW, GoldenH, Pbm) then
+    Exit(False);
+  if not VerifyBuffers(Ppm, Pbm, ScreenW, ScreenH, GoldenW, GoldenH, Scale,
+    ComparedBlack, ComparedWhite, OutsideWhite) then
+    Exit(False);
   WriteLn('K0_GOLDEN_COMPARE=PASS source=', PbmPath,
     ' golden=', GoldenW, 'x', GoldenH,
     ' screen=', ScreenW, 'x', ScreenH, ' scale=', Scale,
     ' black=', ComparedBlack, ' white=', ComparedWhite,
     ' outside-white=', OutsideWhite);
+  Result := True;
 end;
 
 procedure SetPpmPixel(var Pixels: TByteArray; Width, X, Y: LongInt; Black: Boolean);
@@ -265,13 +313,13 @@ begin
     end;
 end;
 
-procedure SelfTest;
+function SelfTest: Boolean;
 var
   Bits, Ppm: TByteArray;
   ScreenW, ScreenH, Scale, WantedScale: LongInt;
   ComparedBlack, ComparedWhite, OutsideWhite: QWord;
-  FailedAsExpected: Boolean;
 begin
+  LastError := '';
   { Tiny 4x2 PBM: rows 0101 and 1010, MSB first. }
   SetLength(Bits, 2);
   Bits[0] := $50;
@@ -279,40 +327,31 @@ begin
   for WantedScale := 1 to 4 do
   begin
     BuildScaledFixture(Bits, 4, 2, WantedScale, Ppm, ScreenW, ScreenH);
-    VerifyBuffers(Ppm, Bits, ScreenW, ScreenH, 4, 2, Scale,
-      ComparedBlack, ComparedWhite, OutsideWhite);
+    if not VerifyBuffers(Ppm, Bits, ScreenW, ScreenH, 4, 2, Scale,
+      ComparedBlack, ComparedWhite, OutsideWhite) then
+      Exit(False);
     if Scale <> WantedScale then
-      raise Exception.CreateFmt('selftest scale mismatch: wanted %d, got %d',
-        [WantedScale, Scale]);
+      Exit(Fail(Format('selftest scale mismatch: wanted %d, got %d',
+        [WantedScale, Scale])));
   end;
 
   { A one-pixel corruption in the white top-left logical cell must fail. }
   BuildScaledFixture(Bits, 4, 2, 2, Ppm, ScreenW, ScreenH);
   SetPpmPixel(Ppm, ScreenW, 1, 1, True);
-  FailedAsExpected := False;
-  try
-    VerifyBuffers(Ppm, Bits, ScreenW, ScreenH, 4, 2, Scale,
-      ComparedBlack, ComparedWhite, OutsideWhite);
-  except
-    on E: Exception do
-      FailedAsExpected := True;
-  end;
-  if not FailedAsExpected then
-    raise Exception.Create('selftest accepted a corrupted framebuffer pixel');
+  if VerifyBuffers(Ppm, Bits, ScreenW, ScreenH, 4, 2, Scale,
+    ComparedBlack, ComparedWhite, OutsideWhite) then
+    Exit(Fail('selftest accepted a corrupted framebuffer pixel'));
   WriteLn('K0_FRAME_VERIFY_SELFTEST=PASS scales=1,2,3,4 corrupted-pixel=REJECTED');
+  Result := True;
 end;
 
 begin
   if (ParamCount = 1) and (ParamStr(1) = '--selftest') then
   begin
-    try
-      SelfTest;
-    except
-      on E: Exception do
-      begin
-        WriteLn(StdErr, 'K0_FRAME_VERIFY_SELFTEST=FAIL ', E.Message);
-        Halt(1);
-      end;
+    if not SelfTest then
+    begin
+      WriteLn(StdErr, 'K0_FRAME_VERIFY_SELFTEST=FAIL ', LastError);
+      Halt(1);
     end;
     Halt(0);
   end;
@@ -321,13 +360,9 @@ begin
     WriteLn(ErrOutput, 'usage: wsm_kernel_frame_ppm_verify <screenshot.ppm> <golden.pbm>');
     Halt(2);
   end;
-  try
-    Verify(ParamStr(1), ParamStr(2));
-  except
-    on E: Exception do
-    begin
-      WriteLn(StdErr, 'K0_GOLDEN_COMPARE=FAIL ', E.Message);
-      Halt(1);
-    end;
+  if not Verify(ParamStr(1), ParamStr(2)) then
+  begin
+    WriteLn(StdErr, 'K0_GOLDEN_COMPARE=FAIL ', LastError);
+    Halt(1);
   end;
 end.

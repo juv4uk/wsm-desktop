@@ -2,7 +2,7 @@
 { EPT на хості: тотожність, типи пам'яті, сторожова сторінка. }
 program wsm_ept_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}
 
 uses
   wsm.ept;

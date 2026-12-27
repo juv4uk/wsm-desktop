@@ -43,7 +43,7 @@
 }
 program wsm_profile;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$modeswitch out}{$modeswitch exceptions}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, Classes, fpjson, jsonparser
@@ -62,7 +62,7 @@ type
 
 var
   Problems: TStringArray;
-  ProblemCount: Integer = 0;
+  ProblemCount: LongInt = 0;
 
 procedure AddProblem(const Text: string);
 begin
@@ -80,7 +80,7 @@ end;
 
 function JsonEscape(const Value: string): string;
 var
-  I: Integer;
+  I: LongInt;
   C: Char;
 begin
   Result := '';
@@ -147,7 +147,7 @@ var
   Version: string;
   Source: TJSONObject;
   Artifacts, Functions: TJSONArray;
-  I, J: Integer;
+  I, J: LongInt;
   Item: TJSONObject;
   Seen: TStringList;
   DeclaredPath, Issue: string;
@@ -169,7 +169,8 @@ begin
 
   { Path safety first: the actionable reason is a filesystem one, not a shape one. }
   if Document.IndexOfName('profile_source') >= 0 then
-    if Document.Find('profile_source') is TJSONObject then
+    if (Document.Find('profile_source') <> nil) and
+       (Document.Find('profile_source').JSONType = jtObject) then
     begin
       Source := TJSONObject(Document.Find('profile_source'));
       Issue := PathProblem(Str(Source, 'path'), 'profile_source');
@@ -183,12 +184,13 @@ begin
     Seen.Duplicates := dupIgnore;
 
     if Document.IndexOfName('artifacts') >= 0 then
-      if Document.Find('artifacts') is TJSONArray then
+      if (Document.Find('artifacts') <> nil) and
+         (Document.Find('artifacts').JSONType = jtArray) then
       begin
         Artifacts := TJSONArray(Document.Find('artifacts'));
         for I := 0 to Artifacts.Count - 1 do
         begin
-          if not (Artifacts.Items[I] is TJSONObject) then
+          if ((Artifacts.Items[I] = nil) or (Artifacts.Items[I].JSONType <> jtObject)) then
             Continue;
           Item := TJSONObject(Artifacts.Items[I]);
           DeclaredPath := Str(Item, 'path');
@@ -223,12 +225,13 @@ begin
 
   AnyPass := False;
   if Document.IndexOfName('verified_functions') >= 0 then
-    if Document.Find('verified_functions') is TJSONArray then
+    if (Document.Find('verified_functions') <> nil) and
+       (Document.Find('verified_functions').JSONType = jtArray) then
     begin
       Functions := TJSONArray(Document.Find('verified_functions'));
       for J := 0 to Functions.Count - 1 do
       begin
-        if not (Functions.Items[J] is TJSONObject) then
+        if ((Functions.Items[J] = nil) or (Functions.Items[J].JSONType <> jtObject)) then
           Continue;
         Item := TJSONObject(Functions.Items[J]);
         if Str(Item, 'status') = 'pass' then
@@ -252,7 +255,7 @@ var
   Parser: TJSONParser;
   Root: TJSONObject;
   Ok: Boolean;
-  I: Integer;
+  I: LongInt;
 begin
   {$ifndef WSM_WASI}
   { Нативне збирання: рівно один аргумент - шлях пакета, як і раніше. У
@@ -294,7 +297,7 @@ begin
     try
       try
         Parser := TJSONParser.Create(Text.Text);
-        if not (Parser.Parse is TJSONObject) then
+        if ((Parser.Parse = nil) or (Parser.Parse.JSONType <> jtObject)) then
         begin
           WriteLn(StdErr, 'wsm-profile: evidence is not a JSON object');
           Halt(4);

@@ -4,7 +4,7 @@
   карти пам'яті перевіряється арифметично, сам масив не читається. }
 program wsm_bootinfo_contract_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, wsm.bootinfo.contract;

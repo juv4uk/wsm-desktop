@@ -4,7 +4,7 @@
   Самотест рушія WebAssembly (vy_wasm, ADR 0016/0032 K4). Модулі зібрано вручну в байтах,
   щоб тест не залежав від жодного компілятора. Запуск: vy_wasm_selftest --selftest
 }
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 program vy_wasm_selftest;
 
 uses

@@ -4,7 +4,7 @@
   кількість пікселів і чорнило в трьох смугах. Замінює awk у раннері. }
 program wsm_pbm_check;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, Classes, cwstring;
@@ -39,16 +39,13 @@ begin
   end;
 
   Lines := TStringList.Create;
-  try
-    try
-      Lines.LoadFromFile(ParamStr(1));
-    except
-      on E: Exception do
-      begin
-        WriteLn(StdErr, 'FAIL: не вдалося прочитати ', ParamStr(1), ': ', E.Message);
-        Halt(1);
-      end;
-    end;
+  if not FileExists(ParamStr(1)) then
+  begin
+    WriteLn(StdErr, 'FAIL: не вдалося прочитати ', ParamStr(1));
+    Lines.Free;
+    Halt(1);
+  end;
+  Lines.LoadFromFile(ParamStr(1));
 
     N := 0;
     W := 0;
@@ -134,9 +131,7 @@ begin
       Fail('пікселів ' + IntToStr(Cells));
     if (Ink[0] <> WantInk[0]) or (Ink[1] <> WantInk[1]) or (Ink[2] <> WantInk[2]) then
       Fail(Format('чорнило %d,%d,%d', [Ink[0], Ink[1], Ink[2]]));
-  finally
-    Lines.Free;
-  end;
+  Lines.Free;
 
   if Fails = 0 then
     WriteLn(Format('ZE_16X16_PBM_OK чорнило %d,%d,%d', [Ink[0], Ink[1], Ink[2]]))
