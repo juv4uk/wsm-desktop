@@ -57,7 +57,7 @@ procedure InstallerAppTake(var Wm: TWm; var Damage: TRegion);
 implementation
 
 uses
-  SysUtils, vy_actions, vy_app, vy_install_dlg, vy_install_shell,
+  SysUtils, vy_actions, vy_app, vy_install_dlg, vy_install_rules, vy_install_shell,
   vy_install_plan, vy_install_view;
 
 var

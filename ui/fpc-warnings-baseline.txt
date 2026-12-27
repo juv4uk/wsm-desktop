@@ -107,7 +107,7 @@ vy_install_app.pasWarningImplicit string type conversion from "AnsiString" to 
 vy_install_app.pasWarningUnreachable code	1
 vy_install_dlg.pasWarningImplicit string type conversion from "AnsiString" to "UnicodeString"	47
 vy_install_dlg.pasWarningImplicit string type conversion with potential data loss from "UnicodeString" to "AnsiString"	39
-vy_install_dlg.pasWarningUnreachable code	3
+vy_install_dlg.pasWarningUnreachable code	1
 vy_install_hw.pasWarningImplicit string type conversion from "AnsiString" to "UnicodeString"	4
 vy_install_hw.pasWarningImplicit string type conversion with potential data loss from "UnicodeString" to "AnsiString"	3
 vy_install_image_host.pasWarningImplicit string type conversion from "AnsiString" to "UnicodeString"	2
@@ -120,6 +120,7 @@ vy_install_pkgs.pasWarningImplicit string type conversion with potential data 
 vy_install_pkgs.pasWarningImplicit string type conversion with potential data loss from "UnicodeString" to "TPkgText"	4
 vy_install_plan.pasWarningImplicit string type conversion from "AnsiString" to "UnicodeString"	4
 vy_install_plan.pasWarningImplicit string type conversion with potential data loss from "UnicodeString" to "AnsiString"	7
+vy_install_rules.pasWarningUnreachable code	2
 vy_install_view.pasWarningImplicit string type conversion from "AnsiString" to "UnicodeString"	10
 vy_install_view.pasWarningImplicit string type conversion with potential data loss from "UnicodeString" to "AnsiString"	6
 vy_lichylnyk.pasWarningImplicit string type conversion from "ShortString[15]" to "UnicodeString"	1

@@ -403,7 +403,7 @@ check-os-layer:
 check-os-layer-guard:
 	@sh $(dir $(lastword $(MAKEFILE_LIST)))../tests/test-os-boundary.sh
 
-build/install-pkgs-selftest: tests/vy_install_pkgs_selftest.lpr src/vy_install_pkgs.pas src/vy_install_app.pas src/vy_install_dlg.pas
+build/install-pkgs-selftest: tests/vy_install_pkgs_selftest.lpr src/vy_install_pkgs.pas src/vy_install_app.pas src/vy_install_dlg.pas src/vy_install_rules.pas
 	mkdir -p build
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/install-pkgs-selftest tests/vy_install_pkgs_selftest.lpr
 

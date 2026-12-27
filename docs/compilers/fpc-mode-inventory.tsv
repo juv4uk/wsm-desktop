@@ -150,6 +150,8 @@ tools/pascal/bazar_hex.pas	pas	unit	fpc	tools/pascal
 tools/pascal/bazar_hex_selftest.pas	pas	program	fpc	tools/pascal
 tools/pascal/bazar_install_plan.pas	pas	unit	fpc	tools/pascal
 tools/pascal/bazar_install_plan_selftest.pas	pas	program	fpc	tools/pascal
+tools/pascal/bazar_kistochka_build.pas	pas	unit	fpc	tools/pascal
+tools/pascal/bazar_kistochka_build_selftest.pas	pas	program	fpc	tools/pascal
 tools/pascal/bazar_manager.pas	pas	unit	fpc	tools/pascal
 tools/pascal/bazar_manager_gc_selftest.pas	pas	program	fpc	tools/pascal
 tools/pascal/bazar_manager_list_selftest.pas	pas	program	fpc	tools/pascal
@@ -172,6 +174,8 @@ tools/pascal/bazar_sign.pas	pas	program	fpc	tools/pascal
 tools/pascal/bazar_source.pas	pas	unit	fpc	tools/pascal
 tools/pascal/bazar_source_selftest.pas	pas	program	fpc	tools/pascal
 tools/pascal/bazar_source_tool.pas	pas	program	fpc	tools/pascal
+tools/pascal/bazar_system_generation.pas	pas	unit	fpc	tools/pascal
+tools/pascal/bazar_system_generation_selftest.pas	pas	program	fpc	tools/pascal
 tools/pascal/bazar_system_manifest.pas	pas	unit	fpc	tools/pascal
 tools/pascal/bazar_system_manifest_selftest.pas	pas	program	fpc	tools/pascal
 tools/pascal/bazar_trust.pas	pas	unit	fpc	tools/pascal
@@ -409,6 +413,7 @@ tools/pascal/kistochka/compat/codegen/kernel_uses_transitive.pas	pas	program	fpc
 tools/pascal/kistochka/compat/codegen/kernel_utf8_byte_output.pas	pas	program	fpc	tools/pascal
 tools/pascal/kistochka/compat/codegen/kernel_utf8_literal.pas	pas	program	fpc	tools/pascal
 tools/pascal/kistochka/compat/codegen/kernel_utf8_runtime.pas	pas	program	fpc	tools/pascal
+tools/pascal/kistochka/compat/codegen/kernel_val_integer.pas	pas	program	fpc	tools/pascal
 tools/pascal/kistochka/compat/codegen/kernel_write_stdout.pas	pas	program	fpc	tools/pascal
 tools/pascal/kistochka/compat/codegen/kernel_writeln_boolean.pas	pas	program	fpc	tools/pascal
 tools/pascal/kistochka/compat/codegen/kernel_writeln_pchar.pas	pas	program	fpc	tools/pascal
@@ -620,8 +625,10 @@ ui/src/vy_easter.pas	pas	unit	fpc	ui/src
 ui/src/vy_editbuf.pas	pas	unit	fpc	ui/src
 ui/src/vy_editfile.pas	pas	unit	fpc	ui/src
 ui/src/vy_editor.pas	pas	unit	fpc	ui/src
+ui/src/vy_editor_diagram.pas	pas	unit	fpc	ui/src
 ui/src/vy_editor_host.pas	pas	unit	fpc	ui/src
 ui/src/vy_editor_lex.pas	pas	unit	fpc	ui/src
+ui/src/vy_editor_output.pas	pas	unit	fpc	ui/src
 ui/src/vy_editor_syntax.pas	pas	unit	fpc	ui/src
 ui/src/vy_events.pas	pas	unit	fpc	ui/src
 ui/src/vy_exact.pas	pas	unit	fpc	ui/src
@@ -655,6 +662,7 @@ ui/src/vy_install_image_host.pas	pas	unit	fpc	ui/src
 ui/src/vy_install_pkgs.pas	pas	unit	fpc	ui/src
 ui/src/vy_install_pkgs_host.pas	pas	unit	fpc	ui/src
 ui/src/vy_install_plan.pas	pas	unit	fpc	ui/src
+ui/src/vy_install_rules.pas	pas	unit	fpc	ui/src
 ui/src/vy_install_selftest.lpr	lpr	program	fpc	ui/src
 ui/src/vy_install_shell.pas	pas	unit	fpc	ui/src
 ui/src/vy_install_view.pas	pas	unit	fpc	ui/src
@@ -664,6 +672,7 @@ ui/src/vy_layout.pas	pas	unit	fpc	ui/src
 ui/src/vy_lens.pas	pas	unit	fpc	ui/src
 ui/src/vy_lichylnyk.pas	pas	unit	fpc	ui/src
 ui/src/vy_mcp_host.pas	pas	unit	fpc	ui/src
+ui/src/vy_mcp_json.pas	pas	unit	fpc	ui/src
 ui/src/vy_net.pas	pas	unit	fpc	ui/src
 ui/src/vy_network_app.pas	pas	unit	fpc	ui/src
 ui/src/vy_network_host.pas	pas	unit	fpc	ui/src
@@ -712,15 +721,18 @@ ui/src/vy_wasm_load.pas	pas	unit	fpc	ui/src
 ui/src/vy_wasm_types.pas	pas	unit	fpc	ui/src
 ui/src/vy_wirth.pas	pas	unit	fpc	ui/src
 ui/src/vy_wm_about.pas	pas	unit	fpc	ui/src
+ui/src/vy_wm_access.pas	pas	unit	fpc	ui/src
 ui/src/vy_wm_commander.pas	pas	unit	fpc	ui/src
 ui/src/vy_wm_core.pas	pas	unit	fpc	ui/src
 ui/src/vy_wm_desk.pas	pas	unit	fpc	ui/src
 ui/src/vy_wm_dock.pas	pas	unit	fpc	ui/src
 ui/src/vy_wm_events.pas	pas	unit	fpc	ui/src
 ui/src/vy_wm_menu.pas	pas	unit	fpc	ui/src
+ui/src/vy_wm_network.pas	pas	unit	fpc	ui/src
 ui/src/vy_wm_pages.pas	pas	unit	fpc	ui/src
 ui/src/vy_wm_paint.pas	pas	unit	fpc	ui/src
 ui/src/vy_wm_panels.pas	pas	unit	fpc	ui/src
+ui/src/vy_wm_screen.pas	pas	unit	fpc	ui/src
 ui/src/vy_wm_settings.pas	pas	unit	fpc	ui/src
 ui/src/vy_wm_star.pas	pas	unit	fpc	ui/src
 ui/src/vy_wm_syswin.pas	pas	unit	fpc	ui/src
