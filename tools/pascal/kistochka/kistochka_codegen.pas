@@ -1138,9 +1138,19 @@ function PointerTo(Target: LongInt; Node: TAstNodeId): LongInt;
 var
   I: LongInt;
 begin
+  { Відкритий масив `array of T` - теж вказівник на T (dkPointer,
+    Target = T, Sig = -1), але з позначкою IsOpenArrayDesc: виклик мусить
+    додати приховану довжину. Без цієї перевірки `PQWord = ^QWord`, що
+    оголошений ПІСЛЯ рутини з `array of QWord`, діставав той самий опис,
+    і звичайний параметр `P: PQWord` починали передавати як відкритий
+    масив: аргумент-приведення `PQWord(...)` ішов у Designator і падав
+    ceUnsupported. Стіна - kernel/src/wsm.kernel_virtio.pas: у його
+    замиканні wsm_komora_commit (там `array of QWord` у TreeGeometry)
+    стоїть перед wsm.kernel_hw (`PQWord` у wsm_mmio_map), і
+    wsm.kernel_hw.pas:165 відмовляв, хоч сам по собі збирався. }
   for I := 0 to DescCount - 1 do
     if (Descs[I].Kind = dkPointer) and (Descs[I].Target = Target) and
-       (Descs[I].Sig < 0) then
+       (Descs[I].Sig < 0) and (not IsOpenArrayDesc[I]) then
       Exit(I);
   PointerTo := NewDesc(dkPointer, Node);
   if PointerTo >= 0 then
@@ -5745,6 +5755,22 @@ begin
       end;
     else
       begin
+        { Ім'я власного результату-ShortString (`F` у тілі function F: ShortString):
+          FindSymbol уже знає його як місце за прихованим вказівником
+          [rbp+16+8*ParameterCount]. ByRefCallResultDesc теж повертає опис
+          результату, бо CalledRoutine знаходить поточну рутину на ім'я, тож
+          без цієї перевірки операнд ішов гілкою «виклик без дужок», а
+          Expression на ShortString-результаті відмовляв ceTypeMismatch.
+          Стіна - wsm.kernel_hw.pas:250, WsmHwDecName := Chr(...) + WsmHwDecName. }
+        if (Tree^.Nodes[Inner].Kind = akIdentifier) and
+           FindSymbol(Inner, Symbol) and (not Symbol.IsConst) and
+           (Symbol.Desc >= 0) and Descs[Symbol.Desc].ShortStr then
+        begin
+          Designator(Inner, D, Writable);
+          if (Failure = ceNone) and not Descs[D].ShortStr then
+            Fail(ceTypeMismatch, Inner);
+          Exit;
+        end;
         D := ByRefCallResultDesc(Inner);
         if (D >= 0) and Descs[D].ShortStr then
         begin

@@ -2,7 +2,7 @@
 { Наскрізний тест глобального пошуку дій: українська клавіатура -> реєстр -> Core. }
 program vy_action_search_window_selftest;
 
-{$mode fpc}{$modeswitch result}{$modeswitch exceptions}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   vy_wm_types,
@@ -52,7 +52,7 @@ function MenuHasCaption(App, Menu: LongInt; const Caption: string;
 var
   I: LongInt;
 begin
-  Result := False;
+  MenuHasCaption := False;
   if (App < 0) or (App >= AppMax) or
      (Menu < 0) or (Menu >= MenuTitles) then
     Exit;
@@ -83,15 +83,12 @@ function FileSha256(const Path: string): string;
 var
   S: TFileStream;
 begin
-  Result := '';
+  FileSha256 := '';
   if not FileExists(Path) then
     Exit;
   S := TFileStream.Create(Path, fmOpenRead or fmShareDenyNone);
-  try
-    Result := Sha256Stream(S);
-  finally
-    S.Free;
-  end;
+  FileSha256 := Sha256Stream(S);
+  S.Free;
 end;
 
 function ReadGoldenSha256(const Path: string): string;
@@ -100,22 +97,19 @@ var
   Line: string;
   SpaceAt: LongInt;
 begin
-  Result := '';
+  ReadGoldenSha256 := '';
   if not FileExists(Path) then
     Exit;
   Assign(F, Path);
   Reset(F);
-  try
-    if not Eof(F) then
-      ReadLn(F, Line);
-  finally
-    Close(F);
-  end;
+  if not Eof(F) then
+    ReadLn(F, Line);
+  Close(F);
   SpaceAt := Pos(' ', Line);
   if SpaceAt > 0 then
-    Result := Copy(Line, 1, SpaceAt - 1)
+    ReadGoldenSha256 := Copy(Line, 1, SpaceAt - 1)
   else
-    Result := Trim(Line);
+    ReadGoldenSha256 := Trim(Line);
 end;
 
 { Знімає лише прямокутник справжнього вікна, а не все полотно стола. }
@@ -182,7 +176,7 @@ end;
 
 function ListRow(Row: LongInt): string;
 begin
-  Result := Wm.ActionSearchDlg.Ctl[ActionSearchListControl].Items[Row];
+  ListRow := Wm.ActionSearchDlg.Ctl[ActionSearchListControl].Items[Row];
 end;
 
 begin

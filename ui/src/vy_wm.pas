@@ -33,10 +33,6 @@ function WmAdd(var Wm: TWm; X, Y, W, H, Kind: LongInt; const Title: string;
 function WmAddSurface(var Wm: TWm; X, Y: LongInt; Grid: PCellGrid; const Title: string; AppId: LongInt): Boolean;
 { Вікно-діалог (Kind 7): W і H це розмір вмісту. Елементи керування малює й обробляє vy_ctrl. }
 function WmAddDialog(var Wm: TWm; X, Y, W, H: LongInt; Dlg: PDialog; const Title: string; AppId: LongInt): Boolean;
-{ Вікно Вишні Командера (Kind 8): розмір змінюється, панелі підлаштовуються. }
-function WmAddCommander(var Wm: TWm; X, Y, W, H: LongInt; Fm: PCommander; const Title: string; AppId: LongInt): Boolean;
-{ Клавіша активному Командеру; True, якщо він її обробив. }
-function WmCommanderKey(var Wm: TWm; Key, Mods: LongInt; var Damage: TRegion): Boolean;
 { Вікно "Увага" (Ctrl+Alt+Del): системне, поверх усього. Дії: 1 закрити активну програму,
   2 вийти з оболонки, 3 скасувати. Повторне відкриття лише піднімає наявне. }
 { Диспетчер завдань (Ctrl+Shift+Esc, або з вікна "Увага"): системне вікно зі списком відкритих
@@ -53,27 +49,9 @@ procedure WmActionSearchOpen(var Wm: TWm; var Damage: TRegion);
 { Забирає вибір пошуку: True повертає App і Command для черги програми або RunAction. }
 function WmActionSearchTake(var Wm: TWm; var Damage: TRegion;
   var App, Command: LongInt): Boolean;
-{ Меню Вишні Командера для програми App: "Файл" (копіювати, перемістити, видалити, нова тека,
-  скасувати дію) і "Панель". Скорочень не призначає: їх узгодить власник. }
-procedure WmCommanderMenu(var Wm: TWm; App: LongInt);
-{ Відкриває вікно Командера для Fm (або піднімає наявне) і ставить його меню. }
-procedure WmOpenCommander(var Wm: TWm; Fm: PCommander; const Title: string; var Damage: TRegion);
-{ Виконує команду cmFmXxx над Командером у передньому вікні. Дії, що змінюють файли, лише
-  відкривають діалог підтвердження; нічого не виконується без нього. }
-procedure WmCommanderCmd(var Wm: TWm; Cmd: LongInt; var Damage: TRegion);
-{ Забирає відповідь діалогу Командера; викликається після кожної події. }
-procedure WmFmTake(var Wm: TWm; var Damage: TRegion);
 procedure WmAttentionOpen(var Wm: TWm; var Damage: TRegion);
 { Сторінка "Миша": інтервал подвійного клацання й швидкість вказівника. }
 { Сторінка "Мережа" (ADR 0019): лише читання, "Оновити" перечитує стан. }
-{ Переносить стіл так, щоб точка (Right, Up) у кілопарсеках від центру галактики опинилась посередині екрана. }
-procedure WmGoToKpc(var Wm: TWm; Right, Up: Double; Z: LongInt; var Damage: TRegion);
-{ Центр огляду в точку (WX, WY) світу на рівні Z. }
-procedure WmGoTo(var Wm: TWm; WX, WY: Int64; Z: LongInt; var Damage: TRegion);
-{ Рівень масштабу змінено на Delta кроків (обмежено 0..ZoomMax); у візерунку не діє. }
-procedure WmZoomBy(var Wm: TWm; Delta: LongInt; var Damage: TRegion);
-{ Масштаб, яким справді малюється: у візерунку завжди 0. }
-function WmZoomEff(const Wm: TWm): LongInt;
 { Подвійне клацання: на назві вікна (поза кнопками) розгортає або повертає вікно, на списку діалогу
   натискає кнопку за замовчуванням. Перше натискання пари оброблено як звичайне. }
 procedure WmPointerDouble(var Wm: TWm; X, Y: LongInt; var Damage: TRegion);
@@ -117,11 +95,6 @@ procedure WmIconsStore(var Wm: TWm);
 function WmIconRect(const Wm: TWm; I: LongInt): TRect;
 { Яка іконка під точкою (X, Y); -1, якщо там нічого або зверху вікно, стрічка чи док. }
 function WmIconAt(const Wm: TWm; X, Y: LongInt): LongInt;
-{ Миша у Командері: клік вибирає, подвійний клік відчиняє теку, перетягування
-  на теку чи другу панель просить перемістити (з підтвердженням). }
-procedure FmPointerDown(var Wm: TWm; X, Y: LongInt; Double: Boolean; var Damage: TRegion);
-procedure FmPointerMove(var Wm: TWm; X, Y: LongInt; var Damage: TRegion);
-procedure FmPointerUp(var Wm: TWm; X, Y: LongInt; var Damage: TRegion);
 { Картки встановлених пакетів із /bazar; лише читання. }
 procedure WmDeskPackagesLoad(var Wm: TWm; Fs: TFs; const Root: string);
 function WmDeskPackageRect(const Wm: TWm; I: LongInt): TRect;
@@ -131,17 +104,6 @@ procedure WmDeskPackageOpen(var Wm: TWm; I: LongInt; var Damage: TRegion);
 procedure WmDeskPackageTake(var Wm: TWm; var Damage: TRegion);
 procedure WmIconSelect(var Wm: TWm; I: LongInt; var Damage: TRegion);
 procedure WmIconDrop(var Wm: TWm; var Damage: TRegion);
-{ Безкінечний стіл (ADR 0020): зсуває всі вікна на (DX, DY), тобто вікно огляду на (-DX, -DY).
-  Розгорнуті вікна лишаються на місці (вони завжди заповнюють екран). }
-procedure WmPan(var Wm: TWm; DX, DY: LongInt; var Damage: TRegion);
-{ Повертає стіл на початкове місце. }
-procedure WmPanHome(var Wm: TWm; var Damage: TRegion);
-{ Зоря (ADR 0030): відкрити в X, Y, рух підсвічує промінь, відпускання виконує вибір. }
-procedure WmStarOpen(var Wm: TWm; X, Y: LongInt; var Damage: TRegion);
-procedure WmStarMove(var Wm: TWm; X, Y: LongInt; var Damage: TRegion);
-procedure WmStarRelease(var Wm: TWm; var Damage: TRegion);
-{ Якщо вікно Idx не лежить повністю на екрані, переносить стіл так, щоб воно опинилось посередині. }
-procedure WmReveal(var Wm: TWm; Idx: LongInt; var Damage: TRegion);
 
 { Клавіатурні дії (стандартні команди, M2). Нічого не роблять, якщо вікон немає. }
 { Поставити вето на закриття вікна. nil - зняти. }
@@ -192,7 +154,7 @@ function WinTitleRect(const Win: TWindow): TRect;
 implementation
 
 uses
-  vy_wm_about, vy_wm_pages, vy_wm_menu, vy_wm_dock,
+  vy_wm_about, vy_wm_pages, vy_wm_menu, vy_wm_dock, vy_wm_star, vy_wm_commander,
   vy_app,   { взаємне використання лише в реалізації: оголошення дій Командера }
   vy_action_search_window,
   vy_wm_settings, vy_bootlist;  { логіка вікна "Знайти дію": адаптер над моделлю дій }
@@ -863,47 +825,6 @@ begin
   end;
 end;
 
-function WmZoomEff(const Wm: TWm): LongInt;
-begin
-  if (Wm.BgMode = bgGalaxy) or (Wm.BgMode = bgOrnament) then
-    WmZoomEff := Wm.Zoom
-  else
-    WmZoomEff := 0;
-end;
-
-procedure WmGoTo(var Wm: TWm; WX, WY: Int64; Z: LongInt; var Damage: TRegion);
-begin
-  if Z < 0 then Z := 0;
-  if Z > ZoomMax then Z := ZoomMax;
-  if WX > ViewMax then WX := ViewMax;
-  if WX < -ViewMax then WX := -ViewMax;
-  if WY > ViewMax then WY := ViewMax;
-  if WY < -ViewMax then WY := -ViewMax;
-  Wm.CamX := WX;
-  Wm.CamY := WY;
-  Wm.Zoom := Z;
-  RgnAddRect(Damage, MakeRect(0, MenuBarH, Wm.ScreenW, Wm.ScreenH));
-end;
-
-procedure WmGoToKpc(var Wm: TWm; Right, Up: Double; Z: LongInt; var Damage: TRegion);
-begin
-  WmGoTo(Wm, Round(Right * PxPerKpc), -Round(Up * PxPerKpc), Z, Damage);
-end;
-
-procedure WmZoomBy(var Wm: TWm; Delta: LongInt; var Damage: TRegion);
-var
-  Z: LongInt;
-begin
-  if (Wm.BgMode <> bgGalaxy) and (Wm.BgMode <> bgOrnament) then
-    Exit;
-  Z := Wm.Zoom + Delta;
-  if Z < 0 then Z := 0;
-  if Z > ZoomMax then Z := ZoomMax;
-  if Z = Wm.Zoom then
-    Exit;
-  Wm.Zoom := Z;
-  RgnAddRect(Damage, MakeRect(0, MenuBarH, Wm.ScreenW, Wm.ScreenH));
-end;
 
 procedure WmPointerDouble(var Wm: TWm; X, Y: LongInt; var Damage: TRegion);
 const
@@ -1060,347 +981,6 @@ begin
   end;
 end;
 
-{ Дії Командера оголошено в каркасі (ADR 0035): стрічка меню й вуса з одного місця. }
-procedure CommanderAppCommand(var Wm: TWm; App, Cmd: LongInt;
-  var Damage: TRegion);
-begin
-  if App = AppCommander then
-    WmCommanderCmd(Wm, Cmd, Damage);
-end;
-
-procedure DeclareCommander(App: LongInt);
-begin
-  if AppDeclared(App) or (AppAdopt('Командер', App, 8) < 0) then
-    Exit;
-  AppCommand(App, 'fm.copy', 'Файл', 'Копіювати', '', cmFmCopy);
-  AppCommand(App, 'fm.move', 'Файл', 'Перемістити', '', cmFmMove);
-  AppCommand(App, 'fm.delete', 'Файл', 'Видалити', '', cmFmDelete);
-  AppCommand(App, 'fm.mkdir', 'Файл', 'Нова тека...', '', cmFmMkDir);
-  AppCommand(App, 'fm.undo', 'Файл', 'Скасувати дію', '', cmFmUndo);
-  AppCommand(App, 'fm.empty-trash', 'Файл', 'Спорожнити Кошик...', '', cmFmEmptyTrash);
-  AppCommand(App, 'fm.swap', 'Панель', 'Інша панель', '', cmFmSwap);
-  AppCommand(App, 'fm.up', 'Панель', 'Нагору', '', cmFmUp);
-  if App = AppCommander then
-    AppOnCommand(App, @CommanderAppCommand);
-  AppWhisker(App, 'fm.copy');
-  AppWhisker(App, 'fm.move');
-  AppWhisker(App, 'fm.delete');
-  AppWhisker(App, 'fm.mkdir');
-  AppWhisker(App, 'fm.up');
-end;
-
-procedure WmCommanderMenu(var Wm: TWm; App: LongInt);
-begin
-  if Wm.Apps[App].MenuCount[0] > 0 then
-    Exit;                        { меню вже поставлено }
-  DeclareCommander(App);
-  AppBuildMenu(Wm, App);
-end;
-
-function FmCommanderIndex(const Wm: TWm; Fm: PCommander): LongInt;
-var
-  I: LongInt;
-begin
-  FmCommanderIndex := -1;
-  for I := Wm.Count - 1 downto 0 do
-    if (Wm.Win[I].Kind = 8) and (Wm.Win[I].Fm = Fm) then
-      Exit(I);
-end;
-
-function FmNum(N: LongInt): string;
-begin
-  Str(N, FmNum);
-end;
-
-function FmShort(const S: string): string;
-begin
-  { 24 байти - це 12 кириличних літер; різати на байті не можна. }
-  FmShort := Utf8SafeTruncate(S, 24);
-end;
-
-function FmOpenDialog(var Wm: TWm; Fm: PCommander; Mode, W, H: LongInt; const Title: string;
-  var Damage: TRegion): Boolean;
-begin
-  FmOpenDialog := WmAddDialog(Wm, (Wm.ScreenW - W - 2) div 2, (Wm.ScreenH - H - 8) div 2, W, H,
-                        @Wm.FmDlg, Title, 0);
-  if not FmOpenDialog then
-    Exit;
-  Wm.FmId := Wm.Win[Wm.Count - 1].Id;
-  Wm.FmTarget := Fm;
-  Wm.FmMode := Mode;
-  RgnAddRect(Damage, WinExtent(Wm.Win[Wm.Count - 1]));
-  RgnAddRect(Damage, MenuBarRect(Wm));
-  if Wm.DockOpen then
-    RgnAddRect(Damage, DockRect(Wm));
-  if Wm.Count > 1 then
-    RgnAddRect(Damage, WinTitleRect(Wm.Win[Wm.Count - 2]));
-  WmMenuSync(Wm, Damage);
-end;
-
-procedure FmConfirmDialog(var Wm: TWm; Fm: PCommander; var Damage: TRegion);
-var
-  Cancel: LongInt;
-  Verb, Where: string;
-begin
-  case Fm^.Pend.Kind of
-    { Тека призначення береться з самої дії: при перетягуванні вона не
-      обов'язково тека другої панелі. У кореня нема імені - показуємо шлях. }
-    opCopy, opMove:
-      begin
-        if Fm^.Pend.Kind = opCopy then
-          Verb := 'Копіювати'
-        else
-          Verb := 'Перемістити';
-        Where := ParentPath(Fm^.Pend.Dst[0]);
-        if Where <> '/' then
-          Where := FmShort(BaseName(Where));
-        Where := 'У каталог: ' + Where;
-      end;
-    opDelete: begin Verb := 'Видалити'; Where := 'Вони підуть у Кошик'; end;
-    opEmptyTrash: begin Verb := 'Спорожнити Кошик'; Where := 'Назавжди, скасувати не можна'; end;
-  else
-    Exit;
-  end;
-  DlgInit(Wm.FmDlg);
-  Wm.FmDlg.CancelCmd := 2;
-  if Fm^.Pend.Kind = opEmptyTrash then
-    DlgLabel(Wm.FmDlg, 8, 6, Verb + ': ' + FmNum(Fm^.TrashCount) + ' елем.?')
-  else
-    DlgLabel(Wm.FmDlg, 8, 6, Verb + ': ' + FmNum(Fm^.Pend.N) + ' елем.?');
-  DlgLabel(Wm.FmDlg, 8, 18, Where);
-  if Fm^.Pend.Conflicts > 0 then
-    DlgLabel(Wm.FmDlg, 8, 30, 'Уже існують, пропущу: ' + FmNum(Fm^.Pend.Conflicts))
-  else if Fm^.Pend.Kind = opDelete then
-    DlgLabel(Wm.FmDlg, 8, 30, 'Дію можна скасувати')
-  else if Fm^.Pend.Kind = opEmptyTrash then
-    DlgLabel(Wm.FmDlg, 8, 30, 'Видалене зникне остаточно')
-  else
-    DlgLabel(Wm.FmDlg, 8, 30, 'Існуюче не перезаписується');
-  DlgButton(Wm.FmDlg, 20, 46, 60, 'Виконати', 1, False);
-  Cancel := DlgButton(Wm.FmDlg, 88, 46, 60, 'Скасувати', 2, True);
-  Wm.FmDlg.Focus := Cancel;      { безпечне значення за замовчуванням }
-  if not FmOpenDialog(Wm, Fm, 1, 168, 64, 'Підтвердження', Damage) then
-    CommanderCancel(Fm^);
-end;
-
-{ Куди в Командері вікна I влучив вказівник. }
-function FmHit(const Wm: TWm; I, X, Y: LongInt; var P, Idx: LongInt): Boolean;
-var
-  Base: LongInt;
-begin
-  if Wm.Win[I].Maxed then
-    Base := Wm.Win[I].Y
-  else
-    Base := Wm.Win[I].Y + TitleH;
-  FmHit := CommanderHit(Wm.Win[I].Fm^, Wm.Win[I].W - 2, Wm.Win[I].Y + Wm.Win[I].H - Base - 1,
-    X - Wm.Win[I].X - 1, Y - Base, P, Idx);
-end;
-
-procedure FmPointerDown(var Wm: TWm; X, Y: LongInt; Double: Boolean; var Damage: TRegion);
-var
-  I, P, Idx: LongInt;
-  Fm: PCommander;
-begin
-  Wm.FmDragId := 0;
-  if (Wm.FmId <> 0) or Wm.Dragging or Wm.Resizing then
-    Exit;
-  I := WmTopAt(Wm, X, Y);
-  if (I < 0) or (Wm.Win[I].Kind <> 8) or (Wm.Win[I].Fm = nil) or
-     not FmHit(Wm, I, X, Y, P, Idx) then
-    Exit;
-  Fm := Wm.Win[I].Fm;
-  Fm^.Active := P;
-  if Idx >= 0 then
-  begin
-    Fm^.Panel[P].Cursor := Idx;
-    if Double then
-      CommanderEnter(Fm^, P)
-    else
-    begin
-      Wm.FmDragId := Wm.Win[I].Id;
-      Wm.FmDragPanel := P;
-      Wm.FmDragIdx := Idx;
-      Wm.FmDragX := X;
-      Wm.FmDragY := Y;
-    end;
-  end;
-  RgnAddRect(Damage, WinExtent(Wm.Win[I]));
-end;
-
-procedure FmPointerMove(var Wm: TWm; X, Y: LongInt; var Damage: TRegion);
-var
-  I, P, Idx: LongInt;
-  Fm: PCommander;
-begin
-  if Wm.FmDragId = 0 then
-    Exit;
-  I := WinIndexById(Wm, Wm.FmDragId);
-  if (I < 0) or ((Abs(X - Wm.FmDragX) < 4) and (Abs(Y - Wm.FmDragY) < 4)) then
-    Exit;
-  Fm := Wm.Win[I].Fm;
-  if not (FmHit(Wm, I, X, Y, P, Idx) and
-          CommanderCanDrop(Fm^, Wm.FmDragPanel, Wm.FmDragIdx, P, Idx)) then
-    P := -1;
-  if (P = Fm^.HintPanel) and (Idx = Fm^.HintIdx) then
-    Exit;
-  Fm^.HintPanel := P;
-  Fm^.HintIdx := Idx;
-  RgnAddRect(Damage, WinExtent(Wm.Win[I]));
-end;
-
-procedure FmPointerUp(var Wm: TWm; X, Y: LongInt; var Damage: TRegion);
-var
-  I, P, Idx: LongInt;
-  Fm: PCommander;
-begin
-  if Wm.FmDragId = 0 then
-    Exit;
-  I := WinIndexById(Wm, Wm.FmDragId);
-  Wm.FmDragId := 0;
-  if I < 0 then
-    Exit;
-  Fm := Wm.Win[I].Fm;
-  Fm^.HintPanel := -1;
-  RgnAddRect(Damage, WinExtent(Wm.Win[I]));
-  if ((Abs(X - Wm.FmDragX) >= 4) or (Abs(Y - Wm.FmDragY) >= 4)) and
-     FmHit(Wm, I, X, Y, P, Idx) and
-     CommanderRequestDrop(Fm^, Wm.FmDragPanel, Wm.FmDragIdx, P, Idx) then
-    FmConfirmDialog(Wm, Fm, Damage);
-end;
-
-procedure WmCommanderCmd(var Wm: TWm; Cmd: LongInt; var Damage: TRegion);
-var
-  I: LongInt;
-  Fm: PCommander;
-  Ok: Boolean;
-begin
-  if Wm.FmId <> 0 then
-    Exit;                        { діалог уже відкритий }
-  I := KeyTop(Wm);
-  if (I < 0) or (Wm.Win[I].Kind <> 8) then
-    Exit;
-  Fm := Wm.Win[I].Fm;
-  if Fm = nil then
-    Exit;
-  Ok := True;
-  case Cmd of
-    cmFmCopy: if CommanderRequestCopy(Fm^) then FmConfirmDialog(Wm, Fm, Damage);
-    cmFmMove: if CommanderRequestMove(Fm^) then FmConfirmDialog(Wm, Fm, Damage);
-    cmFmDelete: if CommanderRequestDelete(Fm^) then FmConfirmDialog(Wm, Fm, Damage);
-    cmFmEmptyTrash: if CommanderRequestEmptyTrash(Fm^) then FmConfirmDialog(Wm, Fm, Damage);
-    cmFmMkDir:
-      begin
-        DlgInit(Wm.FmDlg);
-        Wm.FmDlg.CancelCmd := 2;
-        DlgLabel(Wm.FmDlg, 8, 6, 'Назва нової теки:');
-        DlgField(Wm.FmDlg, 8, 18, 152, '');
-        DlgButton(Wm.FmDlg, 20, 36, 60, 'Створити', 1, True);
-        DlgButton(Wm.FmDlg, 88, 36, 60, 'Скасувати', 2, False);
-        Wm.FmDlg.Focus := 1;
-        FmOpenDialog(Wm, Fm, 2, 168, 54, 'Нова тека', Damage);
-      end;
-    cmFmUndo:
-      { Undo повертає Boolean із самого початку - просто ніхто не дивився.
-        Коли скасовувати нічого, команда мовчала, і це виглядало як
-        "нічого не сталося". Тепер кажемо про це в смузі підсумку. }
-      if not CommanderUndo(Fm^) then
-        Fm^.LastFailText := 'немає що скасовувати'
-      else
-        Fm^.LastFailText := '';
-    cmFmSwap: CommanderSwitchPanel(Fm^);
-    cmFmUp: CommanderUp(Fm^, Fm^.Active);
-  else
-    Ok := False;
-  end;
-  if Ok then
-  begin
-    I := FmCommanderIndex(Wm, Fm);
-    if I >= 0 then
-      RgnAddRect(Damage, WinExtent(Wm.Win[I]));
-  end;
-end;
-
-procedure WmFmTake(var Wm: TWm; var Damage: TRegion);
-var
-  I, R: LongInt;
-  Fm: PCommander;
-begin
-  if Wm.FmId = 0 then
-    Exit;
-  I := WinIndexById(Wm, Wm.FmId);
-  if I < 0 then
-  begin
-    Wm.FmId := 0;
-    Exit;
-  end;
-  R := DlgTakeResult(Wm.FmDlg);
-  if R < 0 then
-    Exit;
-  Fm := Wm.FmTarget;
-  if R = 1 then
-  begin
-    if Wm.FmMode = 1 then
-      CommanderConfirm(Fm^)
-    else if Wm.FmMode = 2 then
-      if CommanderRequestMkDir(Fm^, DlgFieldText(Wm.FmDlg, 1)) then
-        CommanderConfirm(Fm^);                     { сама назва в діалозі є підтвердженням }
-  end
-  else
-    CommanderCancel(Fm^);
-  RemoveWindow(Wm, I, Damage);
-  Wm.FmId := 0;
-  Wm.FmTarget := nil;
-  I := FmCommanderIndex(Wm, Fm);
-  if I >= 0 then
-    RgnAddRect(Damage, WinExtent(Wm.Win[I]));
-end;
-
-procedure WmOpenCommander(var Wm: TWm; Fm: PCommander; const Title: string; var Damage: TRegion);
-var
-  I: LongInt;
-begin
-  I := FmCommanderIndex(Wm, Fm);
-  if I >= 0 then
-  begin
-    if Wm.Win[I].Minimized then
-      RestoreWindow(Wm, I, Damage)
-    else
-      Raise_(Wm, I, Damage);
-    Exit;
-  end;
-  WmCommanderMenu(Wm, AppCommander);
-  if WmAddCommander(Wm, 30, 24, 400, 200, Fm, Title, AppCommander) then
-  begin
-    RgnAddRect(Damage, WinExtent(Wm.Win[Wm.Count - 1]));
-    RgnAddRect(Damage, MenuBarRect(Wm));
-    if Wm.DockOpen then
-      RgnAddRect(Damage, DockRect(Wm));
-    if Wm.Count > 1 then
-      RgnAddRect(Damage, WinTitleRect(Wm.Win[Wm.Count - 2]));
-    WmMenuSync(Wm, Damage);
-    WmMenuReload(Wm);
-  end;
-end;
-
-function WmAddCommander(var Wm: TWm; X, Y, W, H: LongInt; Fm: PCommander; const Title: string; AppId: LongInt): Boolean;
-begin
-  WmAddCommander := WmAdd(Wm, X, Y, W, H, 8, Title, AppId);
-  if WmAddCommander then
-    Wm.Win[Wm.Count - 1].Fm := Fm;
-end;
-
-function WmCommanderKey(var Wm: TWm; Key, Mods: LongInt; var Damage: TRegion): Boolean;
-var
-  Top: LongInt;
-begin
-  WmCommanderKey := False;
-  Top := KeyTop(Wm);
-  if (Top < 0) or (Wm.Win[Top].Fm = nil) then
-    Exit;
-  WmCommanderKey := CommanderKeyDown(Wm.Win[Top].Fm^, Key, Mods);
-  if WmCommanderKey then
-    RgnAddRect(Damage, WinExtent(Wm.Win[Top]));
-end;
 
 function WmDialogKey(var Wm: TWm; Key, Mods: LongInt; var Damage: TRegion): Boolean;
 var
@@ -2009,55 +1589,6 @@ end;
 
 { Док лежить над усім: решту малюємо поза ним, сам док окремо. }
 { Кінець вуса Dir від носика CX, CY. }
-procedure StarTip(CX, CY, Dir: LongInt; var TX, TY: LongInt);
-begin
-  TX := CX + StarTipDX[Dir];
-  TY := CY + StarTipDY[Dir];
-end;
-
-procedure DrawStar(var F: TFrame; const Wm: TWm);
-var
-  L, K, N, TX, TY, W, X1, Y1, X2, Y2: LongInt;
-  It: TStarItem;
-  Selected: Boolean;
-begin
-  if not Wm.StarOpen then
-    Exit;
-  { Видно лише вуса поточного рівня: попередні тільки заважали б читати. }
-  L := Wm.StarLevel;
-  N := StarItemCount(Wm.StarMenu[L]);
-  for K := 0 to N - 1 do
-  begin
-    It := StarItem(Wm.StarMenu[L], K);
-    StarTip(Wm.StarCX[L], Wm.StarCY[L], It.Dir, TX, TY);
-    Selected := Wm.StarSel[L] = K;
-    DrawWhisker(F, Wm.StarCX[L], Wm.StarCY[L], TX, TY, Selected);
-    W := TextWidthUtf8(It.Text) + 8;
-    if TX > Wm.StarCX[L] then X1 := TX else X1 := TX - W;
-    Y1 := TY - 7;
-    X2 := X1 + W;
-    Y2 := Y1 + 13;
-    if X1 < 0 then begin X2 := X2 - X1; X1 := 0; end;
-    if X2 >= Wm.ScreenW then begin X1 := X1 - (X2 - Wm.ScreenW + 1); X2 := Wm.ScreenW - 1; end;
-    if Y1 < MenuBarH then begin Y2 := Y2 + MenuBarH - Y1; Y1 := MenuBarH; end;
-    if Selected then
-    begin
-      FillRect(F, X1, Y1, X2, Y2, PatBlack);
-      DrawTextUtf8(F, X1 + 4, Y1 + 3, It.Text, False);
-    end
-    else
-    begin
-      FillRect(F, X1, Y1, X2, Y2, PatWhite);
-      DrawTextUtf8(F, X1 + 4, Y1 + 3, It.Text, True);
-    end;
-  end;
-  DrawNose(F, Wm.StarCX[L], Wm.StarCY[L]);
-  if L = 0 then
-  begin
-    DrawEye(F, Wm.StarCX[0] - StarEyeDX, Wm.StarCY[0] + StarEyeDY, Wm.StarEyeOn = seLeft);
-    DrawEye(F, Wm.StarCX[0] + StarEyeDX, Wm.StarCY[0] + StarEyeDY, Wm.StarEyeOn = seRight);
-  end;
-end;
 
 procedure PaintBase(const Wm: TWm; var F: TFrame; const Damage: TRegion);
 var
@@ -2118,119 +1649,6 @@ begin
   SetLength(F.Clip, 0);
 end;
 
-
-procedure StarDamage(var Wm: TWm; var Damage: TRegion);
-begin
-  RgnAddRect(Damage, MakeRect(0, MenuBarH, Wm.ScreenW, Wm.ScreenH));
-end;
-
-procedure WmStarOpen(var Wm: TWm; X, Y: LongInt; var Damage: TRegion);
-const
-  MarginX = 64;    { вус має вміститися цілим }
-  MarginY = 36;
-begin
-  if (Y < MenuBarH) or Wm.StarOpen then
-    Exit;
-  Wm.Panning := False;
-  if X < MarginX then X := MarginX;
-  if X > Wm.ScreenW - MarginX then X := Wm.ScreenW - MarginX;
-  if Y < MenuBarH + MarginY then Y := MenuBarH + MarginY;
-  if Y > Wm.ScreenH - MarginY then Y := Wm.ScreenH - MarginY;
-  Wm.StarOpen := True;
-  Wm.StarLevel := 0;
-  Wm.StarCX[0] := X;
-  Wm.StarCY[0] := Y;
-  Wm.StarMenu[0] := stMenuRoot;
-  Wm.StarSel[0] := -1;
-  Wm.StarEyeOn := 0;
-  StarDamage(Wm, Damage);
-end;
-
-procedure WmStarMove(var Wm: TWm; X, Y: LongInt; var Damage: TRegion);
-var
-  L, D, K, TX, TY: LongInt;
-  It: TStarItem;
-  Old: LongInt;
-begin
-  if not Wm.StarOpen then
-    Exit;
-  L := Wm.StarLevel;
-  Old := Wm.StarSel[L];
-  if L = 0 then
-  begin
-    { очі лежать між вусами, тож перевіряються раніше за напрямок }
-    K := StarEye(X - Wm.StarCX[0], Y - Wm.StarCY[0]);
-    if K <> Wm.StarEyeOn then
-    begin
-      Wm.StarEyeOn := K;
-      StarDamage(Wm, Damage);
-    end;
-    if K <> 0 then
-    begin
-      Wm.StarSel[0] := -1;
-      if Old >= 0 then
-        StarDamage(Wm, Damage);
-      Exit;
-    end;
-  end;
-  D := StarDirection(X - Wm.StarCX[L], Y - Wm.StarCY[L]);
-  if D < 0 then
-    K := -1
-  else
-    K := StarFind(Wm.StarMenu[L], D);
-  Wm.StarSel[L] := K;
-  if K >= 0 then
-  begin
-    It := StarItem(Wm.StarMenu[L], K);
-    StarTip(Wm.StarCX[L], Wm.StarCY[L], It.Dir, TX, TY);
-    { дійшли до кінця вуса з підменю або пройшли далі: на цьому кінці виростають нові вуса;
-      рух розглядаємо вже в них, тож різкий кидок курсора теж вибирає пункт підменю }
-    if (It.Sub >= 0) and (L < 2) and (Abs(X - Wm.StarCX[L]) >= StarReach) then
-    begin
-      Wm.StarLevel := L + 1;
-      Wm.StarCX[L + 1] := TX;
-      Wm.StarCY[L + 1] := TY;
-      Wm.StarMenu[L + 1] := It.Sub;
-      Wm.StarSel[L + 1] := -1;
-      StarDamage(Wm, Damage);
-      WmStarMove(Wm, X, Y, Damage);
-      Exit;
-    end;
-  end;
-  if K <> Old then
-    StarDamage(Wm, Damage);
-end;
-
-procedure WmStarRelease(var Wm: TWm; var Damage: TRegion);
-var
-  L, K, Act: LongInt;
-begin
-  if not Wm.StarOpen then
-    Exit;
-  L := Wm.StarLevel;
-  K := Wm.StarSel[L];
-  Act := saNone;
-  if K >= 0 then
-    Act := StarItem(Wm.StarMenu[L], K).Act;
-  Wm.StarOpen := False;
-  Wm.StarLevel := 0;
-  StarDamage(Wm, Damage);
-  if (L = 0) and (Wm.StarEyeOn = seLeft) then
-    WmDedicationOpen(Wm, Damage)
-  else if (L = 0) and (Wm.StarEyeOn = seRight) then
-    WmWishOpen(Wm, Damage);
-  Wm.StarEyeOn := 0;
-  if (Act >= saZoom) and (Act < saZoom + StarZoomCount) then
-    Wm.Zoom := StarZoomLevel[Act - saZoom]
-  else if (Act >= saGo) and (Act < saGo + GoCount) then
-    WmGoToKpc(Wm, GoRight[Act - saGo], GoUp[Act - saGo], GoZoom[Act - saGo], Damage)
-  else if Act = saHome then
-    WmPanHome(Wm, Damage)
-  else if Act = saDesk then
-    WmDeskOpen(Wm, Damage)
-  else if Act >= saApp then
-    Wm.StarCmd := Act - saApp;
-end;
 
 procedure WmPaintAll(const Wm: TWm; var F: TFrame);
 var
@@ -2786,75 +2204,6 @@ begin
   Wm.Panning := False;
 end;
 
-const
-  ViewLimit = 1000000000;    { далі зсуву не робимо: цілі числа мають запас }
-
-procedure PanWindows(var Wm: TWm; DX, DY: LongInt; var Damage: TRegion);
-var
-  I: LongInt;
-begin
-  if (DX = 0) and (DY = 0) then
-    Exit;
-  if (Abs(Int64(Wm.ViewX) - DX) > ViewLimit) or (Abs(Int64(Wm.ViewY) - DY) > ViewLimit) then
-    Exit;
-  Wm.ViewX := Wm.ViewX - DX;
-  Wm.ViewY := Wm.ViewY - DY;
-  for I := 0 to Wm.Count - 1 do
-  begin
-    if Wm.Win[I].Dlg <> nil then
-      Continue;                        { системні діалоги лишаються на екрані }
-    if not Wm.Win[I].Maxed then
-    begin
-      Wm.Win[I].X := Wm.Win[I].X + DX;
-      Wm.Win[I].Y := Wm.Win[I].Y + DY;
-    end;
-    Wm.Win[I].SX := Wm.Win[I].SX + DX;     { збережена геометрія до розгортання теж їде зі столом }
-    Wm.Win[I].SY := Wm.Win[I].SY + DY;
-  end;
-  RgnAddRect(Damage, MakeRect(0, MenuBarH, Wm.ScreenW, Wm.ScreenH));
-end;
-
-procedure WmPan(var Wm: TWm; DX, DY: LongInt; var Damage: TRegion);
-var
-  Z: LongInt;
-  NX, NY: Int64;
-begin
-  if (DX = 0) and (DY = 0) then
-    Exit;
-  { камера їде на DX точок екрана, а точка екрана це 2^Z пікселів світу }
-  Z := WmZoomEff(Wm);
-  NX := Wm.CamX - Int64(DX) * (Int64(1) shl Z);
-  NY := Wm.CamY - Int64(DY) * (Int64(1) shl Z);
-  if (Abs(NX) > ViewMax) or (Abs(NY) > ViewMax) then
-    Exit;
-  if (Abs(Int64(Wm.ViewX) - DX) > ViewLimit) or (Abs(Int64(Wm.ViewY) - DY) > ViewLimit) then
-    Exit;
-  Wm.CamX := NX;
-  Wm.CamY := NY;
-  PanWindows(Wm, DX, DY, Damage);
-end;
-
-procedure WmPanHome(var Wm: TWm; var Damage: TRegion);
-begin
-  PanWindows(Wm, Wm.ViewX, Wm.ViewY, Damage);
-  WmGoTo(Wm, 0, 0, ZoomHome, Damage);
-end;
-
-procedure WmReveal(var Wm: TWm; Idx: LongInt; var Damage: TRegion);
-var
-  W: TWindow;
-  DX, DY: LongInt;
-begin
-  W := Wm.Win[Idx];
-  if W.Maxed or W.Minimized then
-    Exit;
-  if (W.X >= 0) and (W.Y >= MenuBarH) and (W.X + W.W + ShadowPx <= Wm.ScreenW) and
-     (W.Y + W.H + ShadowPx <= Wm.ScreenH) then
-    Exit;
-  DX := (Wm.ScreenW - W.W) div 2 - W.X;
-  DY := MenuBarH + (Wm.ScreenH - MenuBarH - W.H) div 2 - W.Y;
-  PanWindows(Wm, DX, DY, Damage);
-end;
 
 procedure WmSetCloseGuard(Guard: TCloseGuard);
 begin

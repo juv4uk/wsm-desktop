@@ -4,7 +4,7 @@
   у ui/src/vy_icons_data.inc. Жодних пікселів вручну не дублюємо. }
 program wsm_gen_vyshneva_theme;
 
-{$mode fpc}{$modeswitch result}{$modeswitch out}{$modeswitch exceptions}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, Classes, cwstring;
@@ -29,13 +29,10 @@ var
   Stream: TFileStream;
 begin
   Stream := TFileStream.Create(Path, fmOpenRead or fmShareDenyWrite);
-  try
-    SetLength(Result, Stream.Size);
-    if Stream.Size > 0 then
-      Stream.ReadBuffer(Result[1], Stream.Size);
-  finally
-    Stream.Free;
-  end;
+  SetLength(ReadRaw, Stream.Size);
+  if Stream.Size > 0 then
+    Stream.ReadBuffer(ReadRaw[1], Stream.Size);
+  Stream.Free;
 end;
 
 procedure WriteRaw(const Path, Data: string);
@@ -44,22 +41,19 @@ var
 begin
   ForceDirectories(ExtractFileDir(Path));
   Stream := TFileStream.Create(Path, fmCreate);
-  try
-    if Data <> '' then
-      Stream.WriteBuffer(Data[1], Length(Data));
-  finally
-    Stream.Free;
-  end;
+  if Data <> '' then
+    Stream.WriteBuffer(Data[1], Length(Data));
+  Stream.Free;
 end;
 
-function ExtractQuoted(const Line: string; out Value: string): Boolean;
+function ExtractQuoted(const Line: string; var Value: string): Boolean;
 var
   FirstQuote, LastQuote: LongInt;
 begin
   FirstQuote := Pos(#39, Line);
   LastQuote := LastDelimiter(#39, Line);
-  Result := (FirstQuote > 0) and (LastQuote > FirstQuote);
-  if Result then
+  ExtractQuoted := (FirstQuote > 0) and (LastQuote > FirstQuote);
+  if ExtractQuoted then
     Value := Copy(Line, FirstQuote + 1, LastQuote - FirstQuote - 1)
   else
     Value := '';
@@ -71,7 +65,7 @@ begin
   Halt(1);
 end;
 
-procedure ReadCanonicalIcons(out Icons: TIconSet);
+procedure ReadCanonicalIcons(var Icons: TIconSet);
 var
   Source: TStringList;
   StartAt, StopAt, Cursor, I, GroupIndex, RowIndex: LongInt;
@@ -79,66 +73,63 @@ var
   GroupName, Row: string;
 begin
   Source := TStringList.Create;
-  try
-    Source.LoadFromFile(IconSource);
-    StartAt := -1;
-    StopAt := -1;
-    for I := 0 to Source.Count - 1 do
+  Source.LoadFromFile(IconSource);
+  StartAt := -1;
+  StopAt := -1;
+  for I := 0 to Source.Count - 1 do
+  begin
+    if Pos('IconArt: array', Source[I]) > 0 then
+      StartAt := I
+    else if (StartAt >= 0) and (Pos('IconArtDither: array', Source[I]) > 0) then
     begin
-      if Pos('IconArt: array', Source[I]) > 0 then
-        StartAt := I
-      else if (StartAt >= 0) and (Pos('IconArtDither: array', Source[I]) > 0) then
-      begin
-        StopAt := I;
-        Break;
-      end;
+      StopAt := I;
+      Break;
     end;
-    if (StartAt < 0) or (StopAt <= StartAt) then
-      Fail('у vy_icons_data.inc не знайдено межі IconArt');
-
-    Cursor := StartAt + 1;
-    GroupIndex := 0;
-    while Cursor < StopAt do
-    begin
-      OpenBrace := Pos('{', Source[Cursor]);
-      CloseBrace := Pos('}', Source[Cursor]);
-      if (OpenBrace > 0) and (CloseBrace > OpenBrace) then
-      begin
-        GroupName := Trim(Copy(Source[Cursor], OpenBrace + 1,
-          CloseBrace - OpenBrace - 1));
-        if GroupIndex >= IconCount then
-          Fail('у IconArt більше семи значків');
-        if GroupName <> ExpectedNames[GroupIndex] then
-          Fail('значок #' + IntToStr(GroupIndex) + ': очікувався ' +
-            ExpectedNames[GroupIndex] + ', отримано ' + GroupName);
-        Inc(Cursor);
-        for RowIndex := 0 to IconSize - 1 do
-        begin
-          while (Cursor < StopAt) and not ExtractQuoted(Source[Cursor], Row) do
-            Inc(Cursor);
-          if Cursor >= StopAt then
-            Fail('неповна матриця ' + GroupName);
-          if Length(Row) <> IconSize then
-            Fail(GroupName + ': рядок ' + IntToStr(RowIndex + 1) +
-              ' має не 32 символи');
-          for I := 1 to Length(Row) do
-            if not (Row[I] in ['#', '.', ' ']) then
-              Fail(GroupName + ': заборонений піксель у рядку ' +
-                IntToStr(RowIndex + 1));
-          Icons[GroupIndex][RowIndex] := Row;
-          Inc(Cursor);
-        end;
-        Inc(GroupIndex);
-      end
-      else
-        Inc(Cursor);
-    end;
-    if GroupIndex <> IconCount then
-      Fail('IconArt містить ' + IntToStr(GroupIndex) +
-        ' значків замість ' + IntToStr(IconCount));
-  finally
-    Source.Free;
   end;
+  if (StartAt < 0) or (StopAt <= StartAt) then
+    Fail('у vy_icons_data.inc не знайдено межі IconArt');
+
+  Cursor := StartAt + 1;
+  GroupIndex := 0;
+  while Cursor < StopAt do
+  begin
+    OpenBrace := Pos('{', Source[Cursor]);
+    CloseBrace := Pos('}', Source[Cursor]);
+    if (OpenBrace > 0) and (CloseBrace > OpenBrace) then
+    begin
+      GroupName := Trim(Copy(Source[Cursor], OpenBrace + 1,
+        CloseBrace - OpenBrace - 1));
+      if GroupIndex >= IconCount then
+        Fail('у IconArt більше семи значків');
+      if GroupName <> ExpectedNames[GroupIndex] then
+        Fail('значок #' + IntToStr(GroupIndex) + ': очікувався ' +
+          ExpectedNames[GroupIndex] + ', отримано ' + GroupName);
+      Inc(Cursor);
+      for RowIndex := 0 to IconSize - 1 do
+      begin
+        while (Cursor < StopAt) and not ExtractQuoted(Source[Cursor], Row) do
+          Inc(Cursor);
+        if Cursor >= StopAt then
+          Fail('неповна матриця ' + GroupName);
+        if Length(Row) <> IconSize then
+          Fail(GroupName + ': рядок ' + IntToStr(RowIndex + 1) +
+            ' має не 32 символи');
+        for I := 1 to Length(Row) do
+          if not (Row[I] in ['#', '.', ' ']) then
+            Fail(GroupName + ': заборонений піксель у рядку ' +
+              IntToStr(RowIndex + 1));
+        Icons[GroupIndex][RowIndex] := Row;
+        Inc(Cursor);
+      end;
+      Inc(GroupIndex);
+    end
+    else
+      Inc(Cursor);
+  end;
+  if GroupIndex <> IconCount then
+    Fail('IconArt містить ' + IntToStr(GroupIndex) +
+      ' значків замість ' + IntToStr(IconCount));
+  Source.Free;
 end;
 
 procedure EmitFile(const RelativePath, Expected: string; CheckOnly: Boolean;

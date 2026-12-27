@@ -19,7 +19,7 @@ interface
 uses
   vy_wm_types,
   vy_actions_search,
-  vy_region, vy_cells, vy_actions, vy_action_dispatch, vy_krona, vy_wm, vy_wm_menu;
+  vy_region, vy_cells, vy_actions, vy_action_dispatch, vy_krona, vy_wm, vy_wm_menu, vy_wm_star;
 
 const
   AppFirstUser = 8;      { номери програм у TWm.Apps: перші вісім зайняті системою }

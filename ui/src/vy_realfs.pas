@@ -17,7 +17,7 @@
 }
 unit vy_realfs;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -53,12 +53,15 @@ var
   St: Stat;
 begin
   if fpLStat(PChar(Path), St) <> 0 then
-    Exit(False);
-  Result := fpS_ISDIR(St.st_mode);
+  begin
+    RealIsDir := False;
+    Exit;
+  end;
+  RealIsDir := fpS_ISDIR(St.st_mode);
 end;
 {$ELSE}
 begin
-  Result := (Attr and OS_FA_DIRECTORY) <> 0;
+  RealIsDir := (Attr and OS_FA_DIRECTORY) <> 0;
 end;
 {$ENDIF}
 
@@ -74,10 +77,10 @@ function RealPath(const Root, P: string): string;
 begin
   if P = '/' then
   begin
-    if Root = '' then Result := '/' else Result := Root + '/';
+    if Root = '' then RealPath := '/' else RealPath := Root + '/';
   end
   else
-    Result := Root + P;
+    RealPath := Root + P;
 end;
 
 function RealFsList(var R: TRealFs; const Dir: string;
@@ -89,7 +92,7 @@ var
 begin
   SetLength(E, 0);
   R.Trunc := False;
-  Result := False;
+  RealFsList := False;
   if Pos('..', Dir) > 0 then
     Exit;
   N := 0;
@@ -100,10 +103,10 @@ begin
   begin
     { каталог без жодного запису або недоступний }
     OsFindClose(SR);
-    Result := OsDirExists(RealPath(R.Root, Dir)) = osOk;
+    RealFsList := OsDirExists(RealPath(R.Root, Dir)) = osOk;
     Exit;
   end;
-  Result := True;
+  RealFsList := True;
   repeat
     if (SR.Name <> '.') and (SR.Name <> '..') and (N >= EntryMax) then
       R.Trunc := True
@@ -122,14 +125,14 @@ end;
 
 function RealFsExists(const R: TRealFs; const P: string): Boolean;
 begin
-  Result := (Pos('..', P) = 0) and
+  RealFsExists := (Pos('..', P) = 0) and
     ((OsFileExists(RealPath(R.Root, P)) = osOk) or
      (OsDirExists(RealPath(R.Root, P)) = osOk));
 end;
 
 function RealFsIsDir(const R: TRealFs; const P: string): Boolean;
 begin
-  Result := (Pos('..', P) = 0) and RealIsDir(RealPath(R.Root, P), OS_FA_DIRECTORY)
+  RealFsIsDir := (Pos('..', P) = 0) and RealIsDir(RealPath(R.Root, P), OS_FA_DIRECTORY)
     and (OsDirExists(RealPath(R.Root, P)) = osOk);
 end;
 
@@ -143,58 +146,72 @@ var
   Full: string;
 begin
   Text := '';
-  Result := '';
+  RealFsReadHead := '';
   if Pos('..', P) > 0 then
-    Exit('шлях не дозволено');
+  begin
+    RealFsReadHead := 'шлях не дозволено';
+    Exit;
+  end;
   Full := RealPath(R.Root, P);
   { лише звичайні файли: ні посилання, ні пристрої, ні канали, ні сокети (щоб не зависнути) }
   if fpLStat(PChar(Full), @St) <> 0 then
-    Exit('немає такого файла');
+  begin
+    RealFsReadHead := 'немає такого файла';
+    Exit;
+  end;
   if not fpS_ISREG(St.st_mode) then
-    Exit('не звичайний файл, не показується');
+  begin
+    RealFsReadHead := 'не звичайний файл, не показується';
+    Exit;
+  end;
   Fd := fpOpen(PChar(Full), O_RDONLY or O_NONBLOCK);
   if Fd < 0 then
-    Exit('немає доступу');
-  try
-    SetLength(Text, Max);
-    N := fpRead(Fd, Text[1], Max);
-    if N < 0 then
-    begin
-      Text := '';
-      Exit('не вдалося прочитати');
-    end;
-    SetLength(Text, N);
-  finally
-    fpClose(Fd);
+  begin
+    RealFsReadHead := 'немає доступу';
+    Exit;
   end;
+  SetLength(Text, Max);
+  N := fpRead(Fd, Text[1], Max);
+  if N < 0 then
+  begin
+    Text := '';
+    fpClose(Fd);
+    RealFsReadHead := 'не вдалося прочитати';
+    Exit;
+  end;
+  SetLength(Text, N);
+  fpClose(Fd);
 end;
 {$ELSE}
 var
   F: TOsFile;
 begin
   Text := '';
-  Result := '';
+  RealFsReadHead := '';
   if Pos('..', P) > 0 then
-    Exit('шлях не дозволено');
+  begin
+    RealFsReadHead := 'шлях не дозволено';
+    Exit;
+  end;
   if OsFileExists(RealPath(R.Root, P)) <> osOk then
-    Exit('не звичайний файл, не показується');
+  begin
+    RealFsReadHead := 'не звичайний файл, не показується';
+    Exit;
+  end;
   { ReadUpTo, а не ReadAll із обрізанням: ReadHead показує лише
     початок, і для великого файла ReadAll виділив би його весь. }
 
-  try
-    OsFileInit(F);
-    if OsFileOpen(F, RealPath(R.Root, P)) <> osOk then
-    begin
-      Text := '';
-      Exit('немає доступу');
-    end;
-    if OsFileReadUpTo(F, Max, Text) <> osOk then
-    begin
-      Text := '';
-      Result := 'немає доступу';
-    end;
-  finally
-
+  OsFileInit(F);
+  if OsFileOpen(F, RealPath(R.Root, P)) <> osOk then
+  begin
+    Text := '';
+    RealFsReadHead := 'немає доступу';
+    Exit;
+  end;
+  if OsFileReadUpTo(F, Max, Text) <> osOk then
+  begin
+    Text := '';
+    RealFsReadHead := 'немає доступу';
   end;
 end;
 {$ENDIF}
@@ -204,62 +221,62 @@ end;
 function RealFsReadOnlyProc(Ctx: TFsContext): Boolean;
 begin
   { Справжня система лише для читання: жодна дія не дозволена. }
-  Result := True;
+  RealFsReadOnlyProc := True;
 end;
 
 function RealFsTruncatedProc(Ctx: TFsContext): Boolean;
 begin
-  Result := PRealFs(Ctx)^.Trunc;
+  RealFsTruncatedProc := PRealFs(Ctx)^.Trunc;
 end;
 
 function RealFsReadHeadProc(Ctx: TFsContext; const P: string; Max: LongInt;
   var Text: string): string;
 begin
-  Result := RealFsReadHead(PRealFs(Ctx)^, P, Max, Text);
+  RealFsReadHeadProc := RealFsReadHead(PRealFs(Ctx)^, P, Max, Text);
 end;
 
 function RealFsListProc(Ctx: TFsContext; const Dir: string;
   var E: TEntryArray): Boolean;
 begin
-  Result := RealFsList(PRealFs(Ctx)^, Dir, E);
+  RealFsListProc := RealFsList(PRealFs(Ctx)^, Dir, E);
 end;
 
 function RealFsExistsProc(Ctx: TFsContext; const P: string): Boolean;
 begin
-  Result := RealFsExists(PRealFs(Ctx)^, P);
+  RealFsExistsProc := RealFsExists(PRealFs(Ctx)^, P);
 end;
 
 function RealFsIsDirProc(Ctx: TFsContext; const P: string): Boolean;
 begin
-  Result := RealFsIsDir(PRealFs(Ctx)^, P);
+  RealFsIsDirProc := RealFsIsDir(PRealFs(Ctx)^, P);
 end;
 
 function RealFsNeverProc(Ctx: TFsContext; const P: string): Boolean;
 begin
   { MakeDir і Remove справжньої системи завжди відмовляють. }
-  Result := False;
+  RealFsNeverProc := False;
 end;
 
 function RealFsNeverPairProc(Ctx: TFsContext; const Src, Dst: string): Boolean;
 begin
   { Copy і Move справжньої системи завжди відмовляють. }
-  Result := False;
+  RealFsNeverPairProc := False;
 end;
 
 function RealFsAsFs(var R: TRealFs): TFs;
 begin
-  Result.Ctx := @R;
-  Result.ReadOnly := @RealFsReadOnlyProc;
-  Result.Truncated := @RealFsTruncatedProc;
-  Result.ReadHead := @RealFsReadHeadProc;
-  Result.List := @RealFsListProc;
-  Result.Exists := @RealFsExistsProc;
-  Result.IsDir := @RealFsIsDirProc;
-  Result.MakeDir := @RealFsNeverProc;
-  Result.Copy := @RealFsNeverPairProc;
-  Result.Move := @RealFsNeverPairProc;
-  Result.Remove := @RealFsNeverProc;
-  Result.FreeBytes := nil;      { вільного місця не знає }
+  RealFsAsFs.Ctx := @R;
+  RealFsAsFs.ReadOnly := @RealFsReadOnlyProc;
+  RealFsAsFs.Truncated := @RealFsTruncatedProc;
+  RealFsAsFs.ReadHead := @RealFsReadHeadProc;
+  RealFsAsFs.List := @RealFsListProc;
+  RealFsAsFs.Exists := @RealFsExistsProc;
+  RealFsAsFs.IsDir := @RealFsIsDirProc;
+  RealFsAsFs.MakeDir := @RealFsNeverProc;
+  RealFsAsFs.Copy := @RealFsNeverPairProc;
+  RealFsAsFs.Move := @RealFsNeverPairProc;
+  RealFsAsFs.Remove := @RealFsNeverProc;
+  RealFsAsFs.FreeBytes := nil;      { вільного місця не знає }
 end;
 
 end.

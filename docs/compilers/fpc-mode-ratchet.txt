@@ -87,8 +87,5 @@ tools/pascal/wsm_install_system.pas
 tools/pascal/wsm_komora_build.pas
 tools/pascal/wsm_komora_write.pas
 ui/src/vy_hw_sysfs.pas
-ui/src/vy_realfs.pas
 ui/src/vyshnia_m0.lpr
 ui/tests/vy_desk_packages_selftest.lpr
-ui/tests/vy_transfer_selftest.lpr
-ui/tests/vy_trash_selftest.lpr
