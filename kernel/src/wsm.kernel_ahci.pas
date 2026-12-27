@@ -188,7 +188,7 @@ var
   Err: TAhciError;
 begin
   if Disk.Opened and (Disk.Port = StorePort) and (not Disk.Failed) then
-    Exit(True);
+    begin StoreOpen := True; Exit; end;
   if Disk.Opened then
     WsmAhciPortClose(Disk);
   StoreOpen := (SavedPage <> nil) and
