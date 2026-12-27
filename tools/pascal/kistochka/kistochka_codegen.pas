@@ -2396,6 +2396,22 @@ begin
   end;
 end;
 
+{ Кодові сторінки FPC (System): CP_UTF8, CP_NONE, CP_ACP, CP_ASCII - сталі
+  TSystemCodePage. Без них `SetCodePage(R, CP_UTF8, False)` у
+  ui/src/vy_fat.pas:350 відмовляв ceUnknownName. }
+function CodePageConst(Node: TAstNodeId; var E: TExpr): Boolean;
+var
+  Offset, Length: LongInt;
+begin
+  CodePageConst := True;
+  NameSpan(Node, Offset, Length);
+  if WordIs(Offset, Length, 'cp_utf8') then E := ConstExprOf(ecS, 65001)
+  else if WordIs(Offset, Length, 'cp_none') then E := ConstExprOf(ecS, 65535)
+  else if WordIs(Offset, Length, 'cp_ascii') then E := ConstExprOf(ecS, 20127)
+  else if WordIs(Offset, Length, 'cp_acp') then E := ConstExprOf(ecS, 0)
+  else CodePageConst := False;
+end;
+
 function TryConst(Node: TAstNodeId; var E: TExpr): Boolean;
 var
   Operand, Callee, Argument: TAstNodeId;
@@ -2522,7 +2538,9 @@ begin
       begin
         E := Symbol.ConstExpr;
         TryConst := True;
-      end;
+      end
+      else if CodePageConst(Node, E) then
+        TryConst := True;
 
     akUnaryExpression:
       begin
@@ -9417,6 +9435,41 @@ begin
   Emit2($F3, $A4);                       { rep movsb }
 end;
 
+{ SetCodePage(S, CP, Convert): у FPC лише мітить кодову сторінку в заголовку
+  рядка. У Кісточки її заголовка немає (лише довжина), тож Convert = False
+  нічого не робить, а Convert = True (перекодування байтів) - відмова.
+  Перший аргумент мусить бути AnsiString-значенням, інакше ceTypeMismatch,
+  як у FPC. Стіна: ui/src/vy_fat.pas:350. }
+procedure SetCodePageStatement(Node, Argument: TAstNodeId);
+var
+  A1, A2, A3: TAstNodeId;
+  E: TExpr;
+  D: LongInt;
+begin
+  A1 := Argument;
+  if A1 >= 0 then
+    A2 := Tree^.Nodes[A1].NextSibling
+  else
+    A2 := -1;
+  if A2 >= 0 then
+    A3 := Tree^.Nodes[A2].NextSibling
+  else
+    A3 := -1;
+  if (A3 < 0) or (Tree^.Nodes[A3].NextSibling >= 0) then
+  begin
+    Fail(ceUnsupported, Node);
+    Exit;
+  end;
+  D := AnsiOperandDesc(A1);
+  if (D < 0) or not IsAnsiDesc(D) then
+  begin
+    Fail(ceTypeMismatch, A1);
+    Exit;
+  end;
+  if (not TryConst(A3, E)) or (E.Cls <> ecB) or (E.Value <> 0) then
+    Fail(ceUnsupported, Node);
+end;
+
 procedure Call(Node: TAstNodeId);
 var
   Callee, Argument, Arg1, Arg2, Arg3, ArgInner, ValueNode: TAstNodeId;
@@ -9475,6 +9528,8 @@ begin
   end
   else if BuiltinIs(Callee, 'setlength') then
     SetLengthStatement(Node, Argument)
+  else if BuiltinIs(Callee, 'setcodepage') then
+    SetCodePageStatement(Node, Argument)
   else if BuiltinIs(Callee, 'fillchar') then
   begin
     { FillChar(X, Count, Value): X - за посиланням, решта - значення.

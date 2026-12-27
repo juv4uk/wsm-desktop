@@ -123,6 +123,7 @@ CI, а рядок треба прибрати.
 | `PQWord = ^QWord`, оголошений ПІСЛЯ рутини з відкритим масивом `array of QWord`: `PointerTo` більше не бере опис відкритого масиву (`IsOpenArrayDesc`) як звичайний вказівник, тож `Put(@Q)` і `Put(PQWord(PtrUInt(@Q)))` передають вказівник, а не приховану довжину. Дзеркало `kernel/src/wsm.kernel_virtio.pas` → `wsm.kernel_hw.pas:165` `WsmMmioWindowInit(..., PQWord(...), ...)`, фікстура `kernel_pointer_after_open_array` | #2204 |
 | нетипізована стала-`ShortString` (`const Tag = '...'`) як аргумент `PAnsiChar`: FPC перетворює неявно — вказівник на перший знак блока (адреса + 1); змінну `ShortString` у такий параметр FPC не приймає (`refuse_shortstring_var_pchar_arg`). Дзеркало `kernel/src/wsm.kernel_virtio.pas:173` `StartsWith(Payload, Len, ScratchTag)`, фікстура `kernel_shortstring_const_pchar_arg` | #2204 |
 | приведення `AnsiChar(X)` як символ-значення в конкатенації рядків (`S := S + AnsiChar(Code)`, ланцюг `AnsiChar(...) + AnsiChar(...)`, `Ord(AnsiChar($E9))`): парсер дає його викликом зі звичайним ідентифікатором, і `IsCharOperandNode` тепер бачить ім'я-тип `ttChar`. Дзеркало `ui/src/vy_fat.pas:333` `AppendUtf8`, фікстура `kernel_ansichar_cast_concat` | #2204 |
+| `SetCodePage(S, CP, False)` для `RawByteString` і сталі кодової сторінки FPC `CP_UTF8` (65001), `CP_NONE` (65535), `CP_ACP` (0), `CP_ASCII` (20127): у Кісточки заголовка кодової сторінки немає, тож `Convert = False` нічого не робить, а `Convert = True` відмовляє (`refuse_setcodepage_convert`). Дзеркало `ui/src/vy_fat.pas:350`, фікстура `kernel_setcodepage` | #2204 |
 
 **Межі множин:** backend підтримує лише множини з переліченим базовим типом
 до 32 значень. Множини зі скалярною основою (зокрема `set of Byte` та
@@ -217,7 +218,7 @@ ELF backend має лише власний вузький пошук змінн�
 
 Межі навмисно скінченні й перевіряються до виходу за буфер:
 - файл джерела - не більше 1 MiB;
-- AST - не більше 65536 вузлів на модуль (≈3-4 вузли на рядок: ~8 тисяч рядків; було 4096 і ~1000 рядків - стеля самозбірки; виміряно на ядрі: 3,8 вузла на рядок у wsm.pci, 4,2 у wsm.kheap, 2,0 у wsm.kernel_irq);
+- AST - не більше 66560 вузлів на модуль (≈3-4 вузли на рядок: ~8 тисяч рядків; було 4096 і ~1000 рядків - стеля самозбірки; виміряно на ядрі: 3,8 вузла на рядок у wsm.pci, 4,2 у wsm.kheap, 2,0 у wsm.kernel_irq);
 - таблиця символів - не більше 2048 символів і 128 областей;
 - модулів - не більше 16: пул арен драйвера - типізований масив рівно з
   `ArenaPoolModules` (16) арен, по одній на розібраний модуль; 15 модулів плюс

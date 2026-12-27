@@ -15,7 +15,11 @@ unit kistochka_ast;
 interface
 
 const
-  KISTOCHKA_AST_MAX_NODES = 65536;
+  { 27.12.2026: 65536 -> 66560. kistochka_codegen.pas (найбільший модуль,
+    після розширення SetCodePage і CP_* стало 65785 вузлів) упирався в
+    стару межу; +1024 вузли це 32 арени * 1024 * 48 Б ~ 1.5 МБ сталої
+    пам'яті. }
+  KISTOCHKA_AST_MAX_NODES = 66560;
   KISTOCHKA_AST_NO_NODE = -1;
   { Модифікатори підпрограми (біти у Value вузла akRoutineDeclaration). }
   KISTOCHKA_ROUTINE_CDECL = 1;
