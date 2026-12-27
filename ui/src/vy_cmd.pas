@@ -274,8 +274,10 @@ begin
   Upper := True;
   for I := 1 to Length(Cmd.Spec) do
   begin
-    if Upper then StandardHintText := StandardHintText + UpCase(Cmd.Spec[I])
-    else StandardHintText := StandardHintText + Cmd.Spec[I];
+    if Upper and (Cmd.Spec[I] >= 'a') and (Cmd.Spec[I] <= 'z') then
+      StandardHintText := StandardHintText + Chr(Ord(Cmd.Spec[I]) - Ord('a') + Ord('A'))
+    else
+      StandardHintText := StandardHintText + Cmd.Spec[I];
     Upper := Cmd.Spec[I] = '+';
   end;
 end;
