@@ -584,9 +584,12 @@ begin
 
   BuildMetaText := ReadText(IncludeTrailingPathDelimiter(Root) + Id +
     PathDelim + 'bazar-build.meta');
-  Check('справжня Кісточка: NAR закріплює fingerprint компілятора й define',
-    (Pos('format=bazar-fpc-build/3'#10, BuildMetaText) > 0) and
+  Check('справжня Кісточка: NAR закріплює executable path, digest і define',
+    (Pos('format=bazar-fpc-build/4'#10, BuildMetaText) > 0) and
+    (Pos('compiler-path=', BuildMetaText) > 0) and
     (Pos('compiler-sha256=', BuildMetaText) > 0) and
+    (Pos('backend-path=', BuildMetaText) = 0) and
+    (Pos('backend-sha256=', BuildMetaText) = 0) and
     (Pos('defines=WSM_KERNEL'#10, BuildMetaText) > 0));
 
   Check('справжня Кісточка: NAR, narinfo, index і system.manifest записані',
