@@ -65,7 +65,7 @@ bazar system rollback /var/lib/bazar/system      # назад на previous= з 
 
 ### Compile defines пакета
 
-Необов'язковий `define.N=WSM_ІМ'Я[,WSM_ІМ'Я...]` задає conditional symbols тільки
+Необов'язковий `define.N=WSM_SYMBOL[,WSM_OTHER_SYMBOL...]` задає conditional symbols тільки
 для пакета N. Він має посилатися на існуючий пакет із `source.N` та `project.N`;
 порожній чи неіснуючий recipe не може прийняти define. Допускається до 16
 унікальних Pascal-ідентифікаторів із префіксом `WSM_`, кожен передається
