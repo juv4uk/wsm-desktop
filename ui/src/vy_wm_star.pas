@@ -20,7 +20,7 @@ function WmZoomEff(const Wm: TWm): LongInt;
 { Центр огляду в точку (WX, WY) світу на рівні Z. }
 procedure WmGoTo(var Wm: TWm; WX, WY: Int64; Z: LongInt; var Damage: TRegion);
 { Переносить стіл так, щоб точка (Right, Up) у кілопарсеках від центру галактики опинилась посередині екрана. }
-procedure WmGoToKpc(var Wm: TWm; Right, Up: Double; Z: LongInt; var Damage: TRegion);
+procedure WmGoToKpc(var Wm: TWm; Right, Up: LongInt; Z: LongInt; var Damage: TRegion);
 { Рівень масштабу змінено на Delta кроків (обмежено 0..ZoomMax); у візерунку не діє. }
 procedure WmZoomBy(var Wm: TWm; Delta: LongInt; var Damage: TRegion);
 { Безкінечний стіл (ADR 0020): зсуває всі вікна на (DX, DY), тобто вікно огляду на (-DX, -DY).
@@ -63,9 +63,11 @@ begin
   RgnAddRect(Damage, MakeRect(0, MenuBarH, Wm.ScreenW, Wm.ScreenH));
 end;
 
-procedure WmGoToKpc(var Wm: TWm; Right, Up: Double; Z: LongInt; var Damage: TRegion);
+procedure WmGoToKpc(var Wm: TWm; Right, Up: LongInt; Z: LongInt; var Damage: TRegion);
 begin
-  WmGoTo(Wm, Round(Right * PxPerKpc), -Round(Up * PxPerKpc), Z, Damage);
+  { Right і Up передаються в тисячних кілопарсека. }
+  WmGoTo(Wm, (Int64(Right) * PxPerKpc) div 1000,
+    -((Int64(Up) * PxPerKpc) div 1000), Z, Damage);
 end;
 
 procedure WmZoomBy(var Wm: TWm; Delta: LongInt; var Damage: TRegion);
