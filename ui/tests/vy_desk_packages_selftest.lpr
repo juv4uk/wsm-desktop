@@ -228,7 +228,7 @@ begin
   T.Fs.Exists := @TestFsExistsProc;
   T.Fs.IsDir := @TestFsIsDirProc;
   T.Fs.MakeDir := @TestFsMakeDir;
-  T.Fs.Copy := @TestFsCopy;
+  T.Fs.CopyEntry := @TestFsCopy;
   T.Fs.Move := @TestFsMove;
   T.Fs.Remove := @TestFsRemove;
   TestFsAddDir(T, '/');

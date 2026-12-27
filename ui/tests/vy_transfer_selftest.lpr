@@ -75,7 +75,7 @@ begin
   F.Fs := MemFsAsFs(F.M);
   F.Fs.Ctx := @F;                 { контекст - цей запис, а не M }
   F.Fs.ReadOnly := @FaultReadOnly;
-  F.Fs.Copy := @FaultCopy;
+  F.Fs.CopyEntry := @FaultCopy;
   F.Fs.Remove := @FaultRemove;
   F.FailCopyAt := 0;
 end;
