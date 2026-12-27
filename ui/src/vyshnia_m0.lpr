@@ -34,7 +34,7 @@ uses
   {$IFDEF WINDOWS}Windows,{$ENDIF}
   {$IFDEF UNIX}BaseUnix, cwstring,{$ENDIF}
   SysUtils, Classes, vy_os_types, vy_os, vy_region, vy_frame, vy_out, vy_scene, vy_fb, vy_wm, vy_wm_settings, vy_bootlist, vy_idle, vy_tail, vy_editor, vy_replay, vy_agent_host, vy_run,
-  vy_events, vy_access, vy_cmd, vy_input, vy_text, vy_cells, vy_proto, vy_proc, vy_ctrl, vy_core, vy_fm, vy_layout, vy_screen, vy_settings, vy_net, vy_clock, vy_galaxy, vy_star, vy_ornament, vy_seed, vy_frametime, vy_icons, vy_shepherd, vy_realfs, vy_sysinfo, vy_install_app, vy_install_host, vy_install_pkgs_host, vy_install_image_host, vy_editor_host, vy_editor_syntax, vy_packages_host, vy_install_hw, vy_hw_sysfs, vy_hw_report, vy_hw_modules, vy_hw_profile, vy_install_dlg, vy_install, vy_install_plan, vy_dock;
+  vy_events, vy_access, vy_cmd, vy_input, vy_text, vy_cells, vy_proto, vy_proc, vy_ctrl, vy_core, vy_fm, vy_layout, vy_screen, vy_settings, vy_net, vy_clock, vy_galaxy, vy_star, vy_ornament, vy_seed, vy_frametime, vy_icons, vy_shepherd, vy_realfs, vy_sysinfo, vy_install_app, vy_install_host, vy_install_pkgs_host, vy_install_image_host, vy_editor_host, vy_editor_syntax, vy_packages_host, vy_install_hw, vy_hw_sysfs, vy_hw_report, vy_hw_modules, vy_hw_profile, vy_install_dlg, vy_install, vy_install_plan, vy_dock, vy_wm_menu, vy_wm_dock;
 
 var
   Failures: LongInt = 0;
@@ -893,90 +893,90 @@ end;
 procedure CommanderSelfTest;
 var
   Fs: TMemFs;
+  FF: TFs;
   C: TCommander;
   E: TEntryArray;
   I: LongInt;
   Wm: TWm;
   D: TRegion;
 begin
-  Fs := TMemFs.Create;
-  Fs.AddDir('/Документи'); Fs.AddFile('/Документи/лист.txt', 120);
-  Fs.AddDir('/Малюнки'); Fs.AddFile('/Малюнки/вишня.pbm', 4000);
-  Fs.AddFile('/a.txt', 10); Fs.AddFile('/b.txt', 20); Fs.AddDir('/Архів');
-  C := TCommander.Create(Fs);
+  MemFsInit(Fs);
+  FF := MemFsAsFs(Fs);
+  MemFsAddDir(Fs, '/Документи'); MemFsAddFile(Fs, '/Документи/лист.txt', 120);
+  MemFsAddDir(Fs, '/Малюнки'); MemFsAddFile(Fs, '/Малюнки/вишня.pbm', 4000);
+  MemFsAddFile(Fs, '/a.txt', 10); MemFsAddFile(Fs, '/b.txt', 20); MemFsAddDir(Fs, '/Архів');
+  CommanderInit(C, FF);
   Check('командер: каталоги першими, потім за назвою',
         (C.Panel[0].E[0].IsDir) and (C.Panel[0].E[C.Panel[0].Count - 1].Name = 'b.txt') and
         (C.Panel[0].E[C.Panel[0].Count - 2].Name = 'a.txt'));
   Check('командер: у корені немає ".."', C.Panel[0].E[0].Name <> '..');
-  C.Move(0, 1);
+  CommanderMove(C, 0, 1);
   Check('командер: курсор рухається', C.Panel[0].Cursor = 1);
-  C.Move(0, 100);
+  CommanderMove(C, 0, 100);
   Check('командер: курсор не виходить за кінець', C.Panel[0].Cursor = C.Panel[0].Count - 1);
-  C.Home(0);
-  C.Enter(0);
+  CommanderHome(C, 0);
+  CommanderEnter(C, 0);
   Check('командер: Enter входить у каталог', C.Panel[0].Path <> '/');
   Check('командер: у каталозі є ".."', C.Panel[0].E[0].Name = '..');
-  C.Up(0);
+  CommanderUp(C, 0);
   Check('командер: назад у корінь і курсор на колишньому каталозі',
         (C.Panel[0].Path = '/') and (C.Panel[0].E[C.Panel[0].Cursor].Name = 'Архів'));
   { копіювання з лівої на праву }
-  C.GoTo_(0, '/'); C.GoTo_(1, '/Архів');
+  CommanderGoTo(C, 0, '/'); CommanderGoTo(C, 1, '/Архів');
   C.Panel[0].Cursor := 0;
   for I := 0 to C.Panel[0].Count - 1 do
     if C.Panel[0].E[I].Name = 'a.txt' then C.Panel[0].Cursor := I;
-  Check('командер: запит копіювання збирає один елемент', C.RequestCopy and (C.Pend.N = 1) and (C.Pend.Conflicts = 0));
-  Check('командер: до підтвердження нічого не скопійовано', not Fs.Exists('/Архів/a.txt'));
-  C.Confirm;
-  Check('командер: після підтвердження файл скопійовано', Fs.Exists('/Архів/a.txt') and Fs.Exists('/a.txt'));
+  Check('командер: запит копіювання збирає один елемент', CommanderRequestCopy(C) and (C.Pend.N = 1) and (C.Pend.Conflicts = 0));
+  Check('командер: до підтвердження нічого не скопійовано', not FsExists(FF, '/Архів/a.txt'));
+  CommanderConfirm(C);
+  Check('командер: після підтвердження файл скопійовано', FsExists(FF, '/Архів/a.txt') and FsExists(FF, '/a.txt'));
   { конфлікт: існуюче не перезаписується }
-  Check('командер: повторне копіювання знаходить конфлікт', C.RequestCopy and (C.Pend.Conflicts = 1));
-  C.Confirm;
+  Check('командер: повторне копіювання знаходить конфлікт', CommanderRequestCopy(C) and (C.Pend.Conflicts = 1));
+  CommanderConfirm(C);
   Check('командер: конфлікт пропущено, нічого не перезаписано', (C.LastSkipped = 1) and (C.LastDone = 0));
   { скасування запиту }
-  C.RequestCopy; C.Cancel;
+  CommanderRequestCopy(C); CommanderCancel(C);
   Check('командер: скасований запит нічого не лишає', C.Pend.Kind = opNone);
   { видалення йде в Кошик }
-  Check('командер: запит видалення', C.RequestDelete);
-  C.Confirm;
-  Check('командер: файл у Кошику, а не стертий', (not Fs.Exists('/a.txt')) and Fs.Exists('/Кошик/a.txt'));
-  Check('командер: скасування повертає видалене', C.Undo and Fs.Exists('/a.txt') and (not Fs.Exists('/Кошик/a.txt')));
+  Check('командер: запит видалення', CommanderRequestDelete(C));
+  CommanderConfirm(C);
+  Check('командер: файл у Кошику, а не стертий', (not FsExists(FF, '/a.txt')) and FsExists(FF, '/Кошик/a.txt'));
+  Check('командер: скасування повертає видалене', CommanderUndo(C) and FsExists(FF, '/a.txt') and (not FsExists(FF, '/Кошик/a.txt')));
   { відмітка пробілом і переміщення двох }
-  C.GoTo_(0, '/'); C.Active := 0;
+  CommanderGoTo(C, 0, '/'); C.Active := 0;
   C.Panel[0].Cursor := 0;
   for I := 0 to C.Panel[0].Count - 1 do
     if C.Panel[0].E[I].Name = 'b.txt' then C.Panel[0].Cursor := I;
-  C.KeyDown(kSpace, 0);
+  CommanderKeyDown(C, kSpace, 0);
   Check('командер: пробіл позначає елемент', C.Panel[0].Marked[C.Panel[0].Count - 1]);
   C.Panel[0].Cursor := 0;
   for I := 0 to C.Panel[0].Count - 1 do
     if C.Panel[0].E[I].Name = 'a.txt' then C.Panel[0].Cursor := I;
-  C.KeyDown(kSpace, 0);
+  CommanderKeyDown(C, kSpace, 0);
   Check('командер: запит переміщення бере позначені',
-        C.RequestMove and (C.Pend.N = 2));
-  C.Confirm;
-  Check('командер: файли переміщено', Fs.Exists('/Архів/b.txt') and (not Fs.Exists('/b.txt')));
-  Check('командер: скасування переміщення повертає обидва', C.Undo and Fs.Exists('/b.txt') and Fs.Exists('/a.txt'));
+        CommanderRequestMove(C) and (C.Pend.N = 2));
+  CommanderConfirm(C);
+  Check('командер: файли переміщено', FsExists(FF, '/Архів/b.txt') and (not FsExists(FF, '/b.txt')));
+  Check('командер: скасування переміщення повертає обидва', CommanderUndo(C) and FsExists(FF, '/b.txt') and FsExists(FF, '/a.txt'));
   { створення каталогу }
-  Check('командер: некоректна назва відхилена', (not C.RequestMkDir('')) and (not C.RequestMkDir('a/b')));
-  Check('командер: запит нового каталогу', C.RequestMkDir('Новий'));
-  C.Confirm;
-  Check('командер: каталог створено', Fs.IsDir('/Новий'));
-  C.Undo;
-  Check('командер: скасування прибирає каталог', not Fs.Exists('/Новий'));
+  Check('командер: некоректна назва відхилена', (not CommanderRequestMkDir(C, '')) and (not CommanderRequestMkDir(C, 'a/b')));
+  Check('командер: запит нового каталогу', CommanderRequestMkDir(C, 'Новий'));
+  CommanderConfirm(C);
+  Check('командер: каталог створено', FsIsDir(FF, '/Новий'));
+  CommanderUndo(C);
+  Check('командер: скасування прибирає каталог', not FsExists(FF, '/Новий'));
   { каталог не копіюється в самого себе }
-  Check('командер: тека не копіюється у власну підтеку', not Fs.Copy('/Документи', '/Документи/копія'));
-  Check('командер: Fs.List віддає вміст', Fs.List('/Документи', E) and (Length(E) = 1));
+  Check('командер: тека не копіюється у власну підтеку', not FsCopy(FF, '/Документи', '/Документи/копія'));
+  Check('командер: Fs.List віддає вміст', FsList(FF, '/Документи', E) and (Length(E) = 1));
   { клавіші через вікно системи }
   WmInit(Wm, 480, 270);
-  WmAddCommander(Wm, 20, 20, 300, 150, C, 'Командер', 0);
+  WmAddCommander(Wm, 20, 20, 300, 150, @C, 'Командер', 0);
   SetLength(D, 0);
-  C.GoTo_(0, '/');
+  CommanderGoTo(C, 0, '/');
   Check('командер: клавіша v йде через вікно й пошкоджує його',
         WmCommanderKey(Wm, kDown, 0, D) and (C.Panel[0].Cursor = 1) and (Length(D) > 0));
   Check('командер: Tab міняє активну панель', WmCommanderKey(Wm, kTab, 0, D) and (C.Active = 1));
   Check('командер: чужі клавіші не забирає', not WmCommanderKey(Wm, Ord('z'), 0, D));
-  C.Free;
-  Fs.Free;
 end;
 
 { Налаштування системи (ADR 0018): формат, помилки, атомарний запис, збереження пошкодженого файла. }
@@ -2003,6 +2003,7 @@ procedure RealFsSelfTest;
 var
   Root: string;
   Fs: TRealFs;
+  FF: TFs;
   E: TEntryArray;
   Cm: TCommander;
   Cnt0, Cnt1: LongInt;
@@ -2015,10 +2016,11 @@ begin
   ForceDirectories(Root + '/empty');
   WriteTestFile(Root + '/a.txt', 5);
   WriteTestFile(Root + '/sub/b.txt', 7);
-  Fs := TRealFs.Create(Root);
-  Cm := TCommander.Create(Fs);
+  RealFsInit(Fs, Root);
+  FF := RealFsAsFs(Fs);
+  CommanderInit(Cm, FF);
   try
-    OkList := Fs.List('/', E);
+    OkList := FsList(FF, '/', E);
     HasA := False;
     HasSub := False;
     for I := 0 to High(E) do
@@ -2028,15 +2030,15 @@ begin
     end;
     Check('справжня ФС: корінь показує файл із розміром і каталог', OkList and HasA and HasSub and (Length(E) = 3));
     Check('справжня ФС: порожній каталог дає порожній перелік, а не помилку',
-          Fs.List('/empty', E) and (Length(E) = 0));
+          FsList(FF, '/empty', E) and (Length(E) = 0));
     Check('справжня ФС: відсутній каталог і шлях із ".." відхиляються',
-          (not Fs.List('/нема', E)) and (not Fs.List('/sub/../..', E)) and (not Fs.Exists('/../x')));
+          (not FsList(FF, '/нема', E)) and (not FsList(FF, '/sub/../..', E)) and (not FsExists(FF, '/../x')));
     Check('справжня ФС: Exists і IsDir розрізняють файл і каталог',
-          Fs.Exists('/a.txt') and (not Fs.IsDir('/a.txt')) and Fs.IsDir('/sub') and (not Fs.Exists('/нема')));
-    Check('справжня ФС: система лише для читання', Fs.ReadOnly);
+          FsExists(FF, '/a.txt') and (not FsIsDir(FF, '/a.txt')) and FsIsDir(FF, '/sub') and (not FsExists(FF, '/нема')));
+    Check('справжня ФС: система лише для читання', FsReadOnly(FF));
     Check('справжня ФС: створення, копіювання, переміщення й видалення відмовляють',
-          (not Fs.MakeDir('/нова')) and (not Fs.Copy('/a.txt', '/c.txt')) and
-          (not Fs.Move('/a.txt', '/d.txt')) and (not Fs.Remove('/a.txt')));
+          (not FsMakeDir(FF, '/нова')) and (not FsCopy(FF, '/a.txt', '/c.txt')) and
+          (not FsMove(FF, '/a.txt', '/d.txt')) and (not FsRemove(FF, '/a.txt')));
     Check('справжня ФС: після спроб на диску нічого не змінилось',
           FileExists(Root + '/a.txt') and (not FileExists(Root + '/c.txt')) and
           (not FileExists(Root + '/d.txt')) and (not DirectoryExists(Root + '/нова')));
@@ -2046,18 +2048,18 @@ begin
     Cnt0 := Cm.Panel[0].Count;
     Cm.Panel[0].Cursor := 1;
     Cm.Panel[0].Marked[1] := True;
-    Cm.SwitchPanel;
-    Cm.GoTo_(1, '/sub');
-    Cm.SwitchPanel;
+    CommanderSwitchPanel(Cm);
+    CommanderGoTo(Cm, 1, '/sub');
+    CommanderSwitchPanel(Cm);
     Check('Командер на справжній ФС: копіювання не пропонується',
-          (not Cm.RequestCopy) and (Cm.Pend.Kind = opNone));
+          (not CommanderRequestCopy(Cm)) and (Cm.Pend.Kind = opNone));
     Check('Командер на справжній ФС: переміщення, видалення й нова тека не пропонуються',
-          (not Cm.RequestMove) and (not Cm.RequestDelete) and (not Cm.RequestMkDir('нова')) and
+          (not CommanderRequestMove(Cm)) and (not CommanderRequestDelete(Cm)) and (not CommanderRequestMkDir(Cm, 'нова')) and
           (Cm.Pend.Kind = opNone));
     Cm.Pend.Kind := opDelete;
     Cm.Pend.N := 1;
     Cm.Pend.Src[0] := '/a.txt';
-    Cm.Confirm;
+    CommanderConfirm(Cm);
     Check('Командер на справжній ФС: навіть примусове підтвердження нічого не виконує',
           FileExists(Root + '/a.txt') and (Cm.Pend.Kind = opNone) and (Cm.LastDone = 0));
     Check('Командер на справжній ФС: каталог показує свій вміст з ".." і без самого себе',
@@ -2069,12 +2071,12 @@ begin
     for I := 1 to EntryMax + 20 do
       WriteTestFile(Root + '/many/f' + IntToStr(1000 + I) + '.txt', 1);
     Check('справжня ФС: великий каталог віддає EntryMax записів і ознаку "є ще"',
-          Fs.List('/many', E) and (Length(E) = EntryMax) and Fs.Truncated);
-    Check('справжня ФС: наступний невеликий каталог скидає ознаку', Fs.List('/sub', E) and (not Fs.Truncated));
-    Cm.GoTo_(0, '/many');
+          FsList(FF, '/many', E) and (Length(E) = EntryMax) and FsTruncated(FF));
+    Check('справжня ФС: наступний невеликий каталог скидає ознаку', FsList(FF, '/sub', E) and (not FsTruncated(FF)));
+    CommanderGoTo(Cm, 0, '/many');
     Check('Командер: панель великого каталогу показує межу й позначає, що є ще',
           (Cm.Panel[0].Count = EntryMax) and Cm.Panel[0].More);
-    Cm.GoTo_(0, '/sub');
+    CommanderGoTo(Cm, 0, '/sub');
     Check('Командер: панель невеликого каталогу без "є ще"', not Cm.Panel[0].More);
 {$IFDEF UNIX}
     { символічне посилання на каталог не відкривається як каталог }
@@ -2083,18 +2085,16 @@ begin
     fpSymlink(PChar(Root + '/sub'), PChar(Root + '/lnk'));
 {$ENDIF}
     LnkOk := False;
-    if Fs.List('/', E) then
+    if FsList(FF, '/', E) then
       for K := 0 to High(E) do
         if (E[K].Name = 'lnk') and (not E[K].IsDir) then LnkOk := True;
 {$IFDEF UNIX}
-    Check('справжня ФС: посилання на каталог показується як файл, а не каталог', LnkOk and Fs.IsDir('/sub'));
+    Check('справжня ФС: посилання на каталог показується як файл, а не каталог', LnkOk and FsIsDir(FF, '/sub'));
 {$ENDIF}
 {$ENDIF}
     { демонстраційна ФС лишається змінюваною }
-    Check('демонстраційна ФС не лише для читання', not SampleCommander.Fs.ReadOnly);
+    Check('демонстраційна ФС не лише для читання', not FsReadOnly(SampleCommander^.Fs));
   finally
-    Cm.Free;
-    Fs.Free;
     for I := 1 to EntryMax + 20 do
       DeleteFile(Root + '/many/f' + IntToStr(1000 + I) + '.txt');
     RemoveDir(Root + '/many');
@@ -2709,14 +2709,14 @@ var
   PowerCalls: LongInt = 0;
 
 { Підставне живлення: тест ніколи не чіпає машину. }
-function TestPower(Action: TOsPowerAction; out Message: string): Boolean;
+function TestPower(Action: TOsPowerAction; var Message: string): Boolean;
 begin
   Inc(PowerCalls);
   Message := '';
   Result := True;
 end;
 
-function TestStorageLine(Index: LongInt; out Line: string): Boolean;
+function TestStorageLine(Index: LongInt; var Line: string): Boolean;
 begin
   Line := '';
   Result := True;
@@ -3048,6 +3048,7 @@ procedure ViewerSelfTest;
 var
   Root, S: string;
   Fs: TRealFs;
+  FF, MF: TFs;
   Cm, Dm: TCommander;
   MFs: TMemFs;
   I: LongInt;
@@ -3072,113 +3073,108 @@ begin
   for I := 1 to 30 do
     S := S + 'рядок ' + IntToStr(I) + #10;
   WriteTextFile(Root + '/thirty.txt', S);
-  Fs := TRealFs.Create(Root);
-  Cm := TCommander.Create(Fs);
+  RealFsInit(Fs, Root);
+  FF := RealFsAsFs(Fs);
+  CommanderInit(Cm, FF);
   try
-    Cm.GoTo_(0, '/');
+    CommanderGoTo(Cm, 0, '/');
     { курсор на файл за назвою }
     I := 0;
     while (I < Cm.Panel[0].Count) and (Cm.Panel[0].E[I].Name <> 'crlf.txt') do Inc(I);
     Cm.Panel[0].Cursor := I;
-    Cm.Enter(0);
+    CommanderEnter(Cm, 0);
     Check('перегляд: Enter на файлі відкриває перегляд, CRLF прибрано',
           Cm.Viewing and (Length(Cm.ViewLine) = 3) and (Cm.ViewLine[0] = 'один') and
           (Cm.ViewLine[2] = 'три') and (Cm.ViewNote = '') and (Cm.ViewTitle = 'crlf.txt'));
-    Cm.KeyDown(kEsc, 0);
+    CommanderKeyDown(Cm, kEsc, 0);
     Check('перегляд: Esc повертає панелі, перелік цілий', (not Cm.Viewing) and (Cm.Panel[0].Count = 7));
     I := 0;
     while Cm.Panel[0].E[I].Name <> 'dir' do Inc(I);
     Cm.Panel[0].Cursor := I;
-    Cm.Enter(0);
+    CommanderEnter(Cm, 0);
     Check('перегляд: Enter на каталозі, як і раніше, заходить у нього', (not Cm.Viewing) and (Cm.Panel[0].Path = '/dir'));
-    Cm.Up(0);
+    CommanderUp(Cm, 0);
     I := 0;
     while Cm.Panel[0].E[I].Name <> 'bin.dat' do Inc(I);
     Cm.Panel[0].Cursor := I;
-    Cm.Enter(0);
+    CommanderEnter(Cm, 0);
     Check('перегляд: двійковий файл не показується, є примітка',
           Cm.Viewing and (Length(Cm.ViewLine) = 0) and (Pos('двійков', Cm.ViewNote) > 0));
-    Cm.KeyDown(kBackspace, 0);
+    CommanderKeyDown(Cm, kBackspace, 0);
     I := 0;
     while Cm.Panel[0].E[I].Name <> 'bad.txt' do Inc(I);
     Cm.Panel[0].Cursor := I;
-    Cm.Enter(0);
+    CommanderEnter(Cm, 0);
     Check('перегляд: керівний символ стає "*", табуляція пробілами, літери UTF-8 лишаються',
           Cm.Viewing and (Length(Cm.ViewLine) = 1) and (Cm.ViewLine[0] = 'aЪb    c*ї'));
-    Cm.KeyDown(kEsc, 0);
+    CommanderKeyDown(Cm, kEsc, 0);
     I := 0;
     while Cm.Panel[0].E[I].Name <> 'empty.txt' do Inc(I);
     Cm.Panel[0].Cursor := I;
-    Cm.Enter(0);
+    CommanderEnter(Cm, 0);
     Check('перегляд: порожній файл відкривається без рядків', Cm.Viewing and (Length(Cm.ViewLine) = 0));
-    Cm.KeyDown(kEsc, 0);
+    CommanderKeyDown(Cm, kEsc, 0);
     I := 0;
     while Cm.Panel[0].E[I].Name <> 'big.txt' do Inc(I);
     Cm.Panel[0].Cursor := I;
-    Cm.Enter(0);
+    CommanderEnter(Cm, 0);
     Check('перегляд: великий файл обрізається до межі рядків і має примітку',
           Cm.Viewing and (Length(Cm.ViewLine) = ViewLines) and (Pos('початок', Cm.ViewNote) > 0));
-    Cm.KeyDown(kEsc, 0);
+    CommanderKeyDown(Cm, kEsc, 0);
     I := 0;
     while Cm.Panel[0].E[I].Name <> 'thirty.txt' do Inc(I);
     Cm.Panel[0].Cursor := I;
-    Cm.Enter(0);
+    CommanderEnter(Cm, 0);
     Cm.ViewRows := 10;
-    Cm.KeyDown(kDown, 0);
+    CommanderKeyDown(Cm, kDown, 0);
     Check('перегляд: стрілка вниз прокручує на рядок', Cm.ViewTop = 1);
-    Cm.KeyDown(kPgDn, 0);
+    CommanderKeyDown(Cm, kPgDn, 0);
     Check('перегляд: PgDn на сторінку без одного рядка', Cm.ViewTop = 10);
-    Cm.KeyDown(kEnd, 0);
+    CommanderKeyDown(Cm, kEnd, 0);
     Check('перегляд: End до кінця (30 - 10 = 20), далі не їде', Cm.ViewTop = 20);
-    Cm.KeyDown(kDown, 0);
+    CommanderKeyDown(Cm, kDown, 0);
     Check('перегляд: нижче кінця не прокручується', Cm.ViewTop = 20);
-    Cm.KeyDown(kHome, 0);
-    Cm.KeyDown(kUp, 0);
+    CommanderKeyDown(Cm, kHome, 0);
+    CommanderKeyDown(Cm, kUp, 0);
     Check('перегляд: Home і вгору не виходять за початок', Cm.ViewTop = 0);
     Check('перегляд: сторонні клавіші не змінюють перегляд і не діють на панелі',
-          (not Cm.KeyDown(kTab, 0)) and Cm.Viewing and (Cm.Active = 0));
-    Cm.KeyDown(kEsc, 0);
+          (not CommanderKeyDown(Cm, kTab, 0)) and Cm.Viewing and (Cm.Active = 0));
+    CommanderKeyDown(Cm, kEsc, 0);
     {$IFDEF UNIX}
     fpSymlink(PChar(Root + '/crlf.txt'), PChar(Root + '/lnk'));
     fpMkfifo(PChar(Root + '/pipe'), &600);
-    Cm.GoTo_(0, '/');
+    CommanderGoTo(Cm, 0, '/');
     I := 0;
     while Cm.Panel[0].E[I].Name <> 'pipe' do Inc(I);
     Cm.Panel[0].Cursor := I;
-    Cm.Enter(0);
+    CommanderEnter(Cm, 0);
     Check('перегляд: канал (FIFO) не відкривається й не зависає',
           Cm.Viewing and (Length(Cm.ViewLine) = 0) and (Pos('не звичайний', Cm.ViewNote) > 0));
-    Cm.KeyDown(kEsc, 0);
+    CommanderKeyDown(Cm, kEsc, 0);
     I := 0;
     while Cm.Panel[0].E[I].Name <> 'lnk' do Inc(I);
     Cm.Panel[0].Cursor := I;
-    Cm.Enter(0);
+    CommanderEnter(Cm, 0);
     Check('перегляд: символічне посилання не відкривається', Cm.Viewing and (Pos('не звичайний', Cm.ViewNote) > 0));
-    Cm.KeyDown(kEsc, 0);
-    Check('перегляд: шлях із ".." відхиляється на рівні ФС', Fs.ReadHead('/../etc/passwd', 100, S) <> '');
+    CommanderKeyDown(Cm, kEsc, 0);
+    Check('перегляд: шлях із ".." відхиляється на рівні ФС', FsReadHead(FF, '/../etc/passwd', 100, S) <> '');
     {$ENDIF}
   finally
-    Cm.Free;
-    Fs.Free;
-    DeleteFile(Root + '/lnk');
+        DeleteFile(Root + '/lnk');
     DeleteFile(Root + '/pipe');
     for S in ['crlf.txt', 'bin.dat', 'bad.txt', 'empty.txt', 'big.txt', 'thirty.txt'] do
       DeleteFile(Root + '/' + S);
     RemoveDir(Root + '/dir');
     RemoveDir(Root);
   end;
-  MFs := TMemFs.Create;
-  MFs.AddFile('/a.txt', 10);
-  Dm := TCommander.Create(MFs);
-  try
-    Dm.GoTo_(0, '/');
-    Dm.Panel[0].Cursor := 0;
-    Dm.Enter(0);
-    Check('перегляд: у демо-файлах у пам''яті теж відкривається', Dm.Viewing and (Length(Dm.ViewLine) = 3));
-  finally
-    Dm.Free;
-    MFs.Free;
-  end;
+  MemFsInit(MFs);
+  MF := MemFsAsFs(MFs);
+  MemFsAddFile(MFs, '/a.txt', 10);
+  CommanderInit(Dm, MF);
+  CommanderGoTo(Dm, 0, '/');
+  Dm.Panel[0].Cursor := 0;
+  CommanderEnter(Dm, 0);
+  Check('перегляд: у демо-файлах у пам''яті теж відкривається', Dm.Viewing and (Length(Dm.ViewLine) = 3));
 end;
 
 procedure DashboardSelfTest;
@@ -3716,7 +3712,7 @@ var
   F, G: TFrame;
   Reg: TCmdRegistry;
   Dmg: TRegion;
-  Fm: TCommander;
+  Fm: PCommander;
   N0: LongInt;
 
   procedure Press(K, M: LongInt);
@@ -3744,55 +3740,55 @@ begin
   RegisterStandard(Reg);
   Fm := Wm.Win[Wm.Count - 1].Fm;
   N0 := Wm.Count;
-  Fm.Active := 0;
-  Fm.GoTo_(0, '/Документи');
-  Fm.GoTo_(1, '/');
-  Fm.Panel[0].Cursor := 1;       { звіт.txt: каталог за назвою, ".." перший }
+  Fm^.Active := 0;
+  CommanderGoTo(Fm^, 0, '/Документи');
+  CommanderGoTo(Fm^, 1, '/');
+  Fm^.Panel[0].Cursor := 1;       { звіт.txt: каталог за назвою, ".." перший }
   Press(kSpace, 0);              { позначено звіт.txt }
   MenuItem(1);                   { "Копіювати" }
   Check('командер: "Копіювати" лише відкриває діалог підтвердження',
         (Wm.Count = N0 + 1) and (Wm.FmId <> 0) and (Wm.Win[Wm.Count - 1].Title = 'Підтвердження')
-        and (not Fm.Fs.Exists('/звіт.txt')));
+        and (not FsExists(Fm^.Fs, '/звіт.txt')));
   WmPaintAll(Wm, G);
   Check('командер: діалог: часткове перемалювання збігається з повним', SameFrames(F, G));
   Press(kEnter, 0);
   Check('командер: Enter за замовчуванням скасовує, нічого не скопійовано',
-        (Wm.Count = N0) and (Wm.FmId = 0) and (not Fm.Fs.Exists('/звіт.txt')) and (Fm.Pend.Kind = opNone));
+        (Wm.Count = N0) and (Wm.FmId = 0) and (not FsExists(Fm^.Fs, '/звіт.txt')) and (Fm^.Pend.Kind = opNone));
   MenuItem(1);
   Press(kEsc, 0);
-  Check('командер: Esc скасовує', (Wm.Count = N0) and (not Fm.Fs.Exists('/звіт.txt')));
+  Check('командер: Esc скасовує', (Wm.Count = N0) and (not FsExists(Fm^.Fs, '/звіт.txt')));
   MenuItem(1);
   Press(kTab, modShift);         { з "Скасувати" на "Виконати" }
   Press(kEnter, 0);
-  Check('командер: "Виконати" копіює', (Wm.Count = N0) and Fm.Fs.Exists('/звіт.txt') and (Fm.LastDone = 1));
+  Check('командер: "Виконати" копіює', (Wm.Count = N0) and FsExists(Fm^.Fs, '/звіт.txt') and (Fm^.LastDone = 1));
   WmPaintAll(Wm, G);
   Check('командер: після дії кадр збігається з повним', SameFrames(F, G));
   { друге копіювання того самого: файл уже є, його пропущено, не перезаписано }
-  Fm.Panel[0].Marked[1] := True;
+  Fm^.Panel[0].Marked[1] := True;
   MenuItem(1);
   Press(kTab, modShift);
   Press(kEnter, 0);
-  Check('командер: існуюче не перезаписується', (Fm.LastDone = 0) and (Fm.LastSkipped = 1));
-  Fm.Panel[0].Marked[1] := False;
+  Check('командер: існуюче не перезаписується', (Fm^.LastDone = 0) and (Fm^.LastSkipped = 1));
+  Fm^.Panel[0].Marked[1] := False;
   MenuItem(5);                   { "Скасувати дію" }
-  Check('командер: "Скасувати дію" прибирає копію', not Fm.Fs.Exists('/звіт.txt'));
+  Check('командер: "Скасувати дію" прибирає копію', not FsExists(Fm^.Fs, '/звіт.txt'));
   { видалення йде в Кошик після підтвердження }
-  Fm.Panel[0].Cursor := 2;       { лист.txt }
+  Fm^.Panel[0].Cursor := 2;       { лист.txt }
   MenuItem(3);                   { "Видалити" }
   Check('командер: "Видалити" без підтвердження нічого не видаляє',
-        Fm.Fs.Exists('/Документи/лист.txt') and (Wm.FmId <> 0));
+        FsExists(Fm^.Fs, '/Документи/лист.txt') and (Wm.FmId <> 0));
   Press(kTab, modShift);
   Press(kEnter, 0);
   Check('командер: підтверджене видалення переносить у Кошик',
-        (not Fm.Fs.Exists('/Документи/лист.txt')) and (Fm.LastDone = 1));
+        (not FsExists(Fm^.Fs, '/Документи/лист.txt')) and (Fm^.LastDone = 1));
   MenuItem(5);
-  Check('командер: скасування видалення повертає файл', Fm.Fs.Exists('/Документи/лист.txt'));
+  Check('командер: скасування видалення повертає файл', FsExists(Fm^.Fs, '/Документи/лист.txt'));
   { нова тека }
   MenuItem(4);
   Check('командер: "Нова тека" відкриває діалог із назвою', (Wm.FmId <> 0) and (Wm.Win[Wm.Count - 1].Title = 'Нова тека'));
   Press(Ord('n'), 0); Press(Ord('t'), 0);
   Press(kEnter, 0);
-  Check('командер: нова тека створена з введеною назвою', Fm.Fs.IsDir('/Документи/nt') and (Wm.FmId = 0));
+  Check('командер: нова тека створена з введеною назвою', FsIsDir(Fm^.Fs, '/Документи/nt') and (Wm.FmId = 0));
   MenuItem(4);
   Press(kEnter, 0);
   Check('командер: порожня назва нічого не створює, діалог закрито', (Wm.FmId = 0) and (Wm.Count = N0));
@@ -3801,7 +3797,7 @@ begin
   Press(kRight, 0);
   Press(kDown, 0);
   Press(kEnter, 0);
-  Check('командер: "Інша панель" міняє активну', Fm.Active = 1);
+  Check('командер: "Інша панель" міняє активну', Fm^.Active = 1);
   { команда без командера у передньому вікні ігнорується }
   Wm.Win[Wm.Count - 1].Kind := 1;
   SetLength(Dmg, 0);

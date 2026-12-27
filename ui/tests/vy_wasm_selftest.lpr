@@ -70,7 +70,7 @@ begin
 end;
 
 function HostCall(Ctx: Pointer; Inst: Pointer; HostId: LongInt; Args: PQWord;
-  NArgs: LongInt; out Res: QWord): TWasmTrap;
+  NArgs: LongInt; var Res: QWord): TWasmTrap;
 begin
   Inc(HostCalls);
   Res := 0;

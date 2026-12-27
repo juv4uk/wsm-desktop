@@ -13,7 +13,7 @@
 }
 unit vy_install_pkgs;
 
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -74,15 +74,15 @@ end;
 
 function IntText(V: Int64): TPkgSize;
 begin
-  Str(V, Result);
+  Str(V, IntText);
 end;
 
 function IdOk(const Id: TPkgId): Boolean;
 var
   I: LongInt;
 begin
-  Result := (Length(Id) >= 9) and (Length(Id) <= 99);
-  if not Result then
+  IdOk := (Length(Id) >= 9) and (Length(Id) <= 99);
+  if not IdOk then
     Exit;
   for I := 1 to Length(Id) do
     if not (Id[I] in ['a'..'z', 'A'..'Z', '0'..'9', '.', '_', '+', '-']) then
@@ -94,7 +94,7 @@ function WhyInvalid(const R: TPkgReport): TPkgText;
 var
   I, J: LongInt;
 begin
-  Result := '';
+  WhyInvalid := '';
   if (R.Count < 1) or (R.Count > PkgItemMax) then
     Exit('у звіті про пакети хибна кількість: ' + IntText(R.Count));
   if R.Generation < 1 then
@@ -141,13 +141,13 @@ begin
   if Bytes < 0 then
     Bytes := 0;
   if Bytes >= Gi then
-    Result := IntText((Bytes + Gi - 1) div Gi) + ' ГіБ'
+    PkgSizeText := IntText((Bytes + Gi - 1) div Gi) + ' ГіБ'
   else if Bytes >= Mi then
-    Result := IntText((Bytes + Mi - 1) div Mi) + ' МіБ'
+    PkgSizeText := IntText((Bytes + Mi - 1) div Mi) + ' МіБ'
   else if Bytes >= Ki then
-    Result := IntText((Bytes + Ki - 1) div Ki) + ' КіБ'
+    PkgSizeText := IntText((Bytes + Ki - 1) div Ki) + ' КіБ'
   else
-    Result := IntText(Bytes) + ' Б';
+    PkgSizeText := IntText(Bytes) + ' Б';
 end;
 
 function PkgSummaryText(const R: TPkgReport; MaxLines: LongInt): string;
@@ -155,13 +155,13 @@ var
   I, Shown: LongInt;
   Total: Int64;
 begin
-  Result := '';
+  PkgSummaryText := '';
   if (not R.Available) or (WhyInvalid(R) <> '') then
     Exit;
   Total := 0;
   for I := 0 to R.Count - 1 do
     Inc(Total, R.Items[I].Size);
-  Result := 'Покоління ' + IntText(R.Generation) + ': пакетів ' + IntText(R.Count) +
+  PkgSummaryText := 'Покоління ' + IntText(R.Generation) + ': пакетів ' + IntText(R.Count) +
     ', разом ' + PkgSizeText(Total);
   if MaxLines < 1 then
     Exit;
@@ -169,9 +169,9 @@ begin
   if Shown > MaxLines then
     Shown := MaxLines;
   for I := 0 to Shown - 1 do
-    Result := Result + #10 + R.Items[I].Id + '  ' + PkgSizeText(R.Items[I].Size);
+    PkgSummaryText := PkgSummaryText + #10 + R.Items[I].Id + '  ' + PkgSizeText(R.Items[I].Size);
   if Shown < R.Count then
-    Result := Result + #10 + '...ще ' + IntText(R.Count - Shown);
+    PkgSummaryText := PkgSummaryText + #10 + '...ще ' + IntText(R.Count - Shown);
 end;
 
 end.

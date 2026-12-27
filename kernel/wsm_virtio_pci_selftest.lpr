@@ -1,6 +1,6 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { K5 VirtIO PCI discovery self-test over synthetic configuration space. }
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
 program wsm_virtio_pci_selftest;
 uses wsm_virtio_pci;
 const BUS_COUNT=2; DEVICE_COUNT=32; FUNCTION_COUNT=8; DWORD_COUNT=64;
@@ -25,7 +25,7 @@ procedure SetDword(var F:TFakePci; Bus,Dev,Func:Byte; Offset:Word; Value:LongWor
 begin F.Config[Bus,Dev,Func,Offset div 4]:=Value; end;
 
 function ReadConfig(Context:Pointer; const Bdf:TPCIBdf; Offset:Word;
-  out Value:LongWord):Boolean; cdecl;
+  var Value:LongWord):Boolean; cdecl;
 var F:PFakePci;
 begin
   Value:=0; Result:=False; F:=PFakePci(Context); if F=nil then Exit;

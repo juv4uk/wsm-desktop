@@ -1,7 +1,7 @@
 (* SPDX-License-Identifier: LicenseRef-VOLNOSTI *)
 program wsm_branch_freshness;
 
-{$mode fpc}{$modeswitch result}{$modeswitch out}{$modeswitch exceptions}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$modeswitch exceptions}{$H+}{$CODEPAGE UTF8}
 
 uses
   Classes, SysUtils, Process, cwstring;

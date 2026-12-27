@@ -15,7 +15,7 @@
 }
 program wsm_nvme_selftest;
 
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
 
 uses
   SysUtils, wsm_block, wsm_nvme;
@@ -458,7 +458,7 @@ begin
   Mo.IHead := 0; Mo.ICqTail := 0; Mo.ICqPhase := 1; Mo.ICqHeadSeen := 0;
 end;
 
-function MRead(Context: Pointer; Physical: QWord; Width: Byte; out Value: LongWord): Boolean; cdecl;
+function MRead(Context: Pointer; Physical: QWord; Width: Byte; var Value: LongWord): Boolean; cdecl;
 var
   Mo: PModel;
   Off: QWord;

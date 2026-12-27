@@ -95,12 +95,12 @@ var
   I: LongInt;
 begin
   Result := 0;
-  if not Fs.Exists(P) then
+  if not FsExists(Fs, P) then
     Exit;
-  if not Fs.IsDir(P) then
+  if not FsIsDir(Fs, P) then
   begin
     { Розмір файла дає лише List батька. }
-    if Fs.List(ParentPath(P), E) then
+    if FsList(Fs, ParentPath(P), E) then
       for I := 0 to High(E) do
         if E[I].Name = BaseName(P) then
           Exit(E[I].Size);
@@ -108,7 +108,7 @@ begin
   end;
   if Depth >= MaxDepth then
     Exit;
-  if not Fs.List(P, E) then
+  if not FsList(Fs, P, E) then
     Exit;
   for I := 0 to High(E) do
     if (E[I].Name <> '..') and (E[I].Name <> '.') then
@@ -133,9 +133,9 @@ begin
   L.N := 0;
   L.More := False;
   Result := False;
-  if (not Fs.Exists(TrashDir)) or (not Fs.IsDir(TrashDir)) then
+  if (not FsExists(Fs, TrashDir)) or (not FsIsDir(Fs, TrashDir)) then
     Exit;
-  if not Fs.List(TrashDir, E) then
+  if not FsList(Fs, TrashDir, E) then
     Exit;
   Result := True;
   for I := 0 to High(E) do
@@ -278,7 +278,7 @@ begin
   Result := 0;
   FreedBytes := 0;
   Failed := 0;
-  if Fs.ReadOnly then
+  if FsReadOnly(Fs) then
     Exit;
   if not TrashScan(Fs, TrashDir, L) then
     Exit;

@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 program wsm_narinfo_to_release_urls;
 
-{$mode fpc}{$modeswitch result}{$modeswitch out}{$modeswitch exceptions}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch exceptions}{$H+}{$CODEPAGE UTF8}
 
 {
   Переписує поле URL у narinfo так, щоб NAR-архів указував на Release asset.
@@ -24,36 +24,36 @@ type
 
 function IsSpace(const C: Char): Boolean;
 begin
-  Result := C in [#9, #10, #11, #12, #13, ' '];
+  IsSpace := C in [#9, #10, #11, #12, #13, ' '];
 end;
 
 function NormalizeNewlines(const Value: string): string;
 var
   I: SizeInt;
 begin
-  Result := '';
+  NormalizeNewlines := '';
   I := 1;
   while I <= Length(Value) do
   begin
     if Value[I] = #13 then
     begin
-      Result := Result + #10;
+      NormalizeNewlines := NormalizeNewlines + #10;
       if (I < Length(Value)) and (Value[I + 1] = #10) then
         Inc(I);
     end
     else
-      Result := Result + Value[I];
+      NormalizeNewlines := NormalizeNewlines + Value[I];
     Inc(I);
   end;
 end;
 
-function FindURLLine(const Value: string; out LineStart, ContentEnd,
-  ValueStart, ValueLength: SizeInt; out OriginalURL: string): Boolean;
+function FindURLLine(const Value: string; var LineStart, ContentEnd,
+  ValueStart, ValueLength: SizeInt; var OriginalURL: string): Boolean;
 var
   LineEnd, P, ValueEnd, I: SizeInt;
   Valid: Boolean;
 begin
-  Result := False;
+  FindURLLine := False;
   LineStart := 0;
   ContentEnd := 0;
   ValueStart := 0;
@@ -134,7 +134,7 @@ begin
   end;
 
   Target := Base + '/' + Suffix;
-  Result := Copy(Value, 1, LineStart - 1) + 'URL: ' + Target +
+  RewriteURL := Copy(Value, 1, LineStart - 1) + 'URL: ' + Target +
     Copy(Value, ContentEnd + 1, MaxInt);
 end;
 
@@ -144,7 +144,7 @@ var
   SignatureCount, StorePathCount, NarHashCount, ReferencesCount: SizeInt;
   Line: string;
 begin
-  Result := '';
+  SignedPrefix := '';
   SignatureStart := 0;
   SignatureCount := 0;
   StorePathCount := 0;
@@ -212,7 +212,7 @@ begin
   if ReferencesCount <> 1 then
     raise Exception.Create('перед Signature має бути рівно одне поле References:');
 
-  Result := Copy(Value, 1, SignatureStart - 1);
+  SignedPrefix := Copy(Value, 1, SignatureStart - 1);
 end;
 
 function IsRegularInputFile(const FileName: string): Boolean;
@@ -220,7 +220,7 @@ function IsRegularInputFile(const FileName: string): Boolean;
 var
   St: Stat;
 begin
-  Result := (fpLStat(FileName, St) = 0) and fpS_ISREG(St.st_mode);
+  IsRegularInputFile := (fpLStat(FileName, St) = 0) and fpS_ISREG(St.st_mode);
 end;
 {$ELSE}
 begin
@@ -233,7 +233,7 @@ function PathExistsNoFollow(const FileName: string): Boolean;
 var
   St: Stat;
 begin
-  Result := fpLStat(FileName, St) = 0;
+  PathExistsNoFollow := fpLStat(FileName, St) = 0;
 end;
 {$ELSE}
 begin
@@ -254,11 +254,11 @@ begin
     if (FileSize <= 0) or (FileSize > NarInfoMaxBytes) then
       raise Exception.Create('розмір narinfo має бути в межах 1..1 MiB: ' +
         ExtractFileName(FileName));
-    SetLength(Result, SizeInt(FileSize));
+    SetLength(ReadTextFile, SizeInt(FileSize));
     if FileSize > 0 then
-      Stream.ReadBuffer(Result[1], LongInt(FileSize));
+      Stream.ReadBuffer(ReadTextFile[1], LongInt(FileSize));
   Stream.Free;
-  Result := NormalizeNewlines(Result);
+  ReadTextFile := NormalizeNewlines(ReadTextFile);
 end;
 
 procedure WriteTextFile(const FileName, Value: string);
@@ -320,7 +320,7 @@ var
   I: LongInt;
   BeforeText, AfterText, BeforePrefix, AfterPrefix, TargetPath: string;
 begin
-  Result := 0;
+  ConvertDirectory := 0;
   if not ForceDirectories(Destination) then
     raise Exception.Create('не вдалося створити каталог призначення: ' +
       Destination);
@@ -348,7 +348,7 @@ begin
         raise Exception.Create('повторюване ім''я narinfo у виході: ' +
           ExtractFileName(Files[I]));
       WriteTextFile(TargetPath, AfterText);
-      Inc(Result);
+      Inc(ConvertDirectory);
     end;
   Files.Free;
 end;
@@ -363,7 +363,7 @@ end;
 
 function SampleNarinfo: string;
 begin
-  Result :=
+  SampleNarinfo :=
     'StorePath: /gnu/store/8bjy9g0cssjrw9ljz2r8ww1sma95isfj-wsm-tools-0.2.0' + #10 +
     'NarHash: sha256:0a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f9' + #10 +
     'NarSize: 8388608' + #10 +
@@ -703,7 +703,7 @@ var
   I, Written: LongInt;
   Argument: string;
 begin
-  Result := 2;
+  Main := 2;
   if (ParamCount = 1) and (ParamStr(1) = '--selftest') then
   begin
     try
@@ -789,7 +789,7 @@ begin
   end;
 
   WriteLn('narinfo-to-release-urls: переписано файлів: ', Written);
-  Result := 0;
+  Main := 0;
 end;
 
 begin

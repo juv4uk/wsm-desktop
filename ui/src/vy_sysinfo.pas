@@ -12,7 +12,7 @@
 }
 unit vy_sysinfo;
 
-{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -53,7 +53,7 @@ function SysParseManifest(const Text: string; var Info: TSysInfo): string;
 function SysGenNumber(const LinkName: string): LongInt;
 { Усе разом із кореня Root. Повертає '' або опис першої помилки (частина полів може бути
   заповнена). }
-function SysRead(const Root: string; out Info: TSysInfo): string;
+function SysRead(const Root: string; var Info: TSysInfo): string;
 
 implementation
 
@@ -212,7 +212,7 @@ begin
   Result := N;
 end;
 
-function ReadText(const Path: string; out Text: string): string;
+function ReadText(const Path: string; var Text: string): string;
 var
   F: TOsFile;
   N: Int64;
@@ -259,7 +259,7 @@ begin
 end;
 {$ENDIF}
 
-function SysRead(const Root: string; out Info: TSysInfo): string;
+function SysRead(const Root: string; var Info: TSysInfo): string;
 var
   Text, E1, E2: string;
   SR: TOsSearchRec;

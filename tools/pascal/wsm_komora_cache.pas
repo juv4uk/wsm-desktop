@@ -11,7 +11,7 @@
   Підпис не вимагається (так само, як в `bazar-source deploy`): довіру до підписанта цей модуль не
   встановлює (NOT_VERIFIED).
 }
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 unit wsm_komora_cache;
 
 interface
@@ -25,19 +25,19 @@ type
 { Ids порожній: усі пакети покоління з CacheDir/system.manifest. Інакше лише ці точні ID з index.txt.
   CpuLevel 1..4 (x86-64-v1..v4). Packages повертає те, що записано (ключ і ID) для звіту. }
 function KomoraPopulateFromCache(const ImagePath, Seed, CacheDir: string; CpuLevel: Byte;
-  const Ids: TCacheIds; out Place: TKomoraPlace; out Names: TCacheIds;
-  out Err: string): Boolean;
+  const Ids: TCacheIds; var Place: TKomoraPlace; var Names: TCacheIds;
+  var Err: string): Boolean;
 
 implementation
 
 uses
   SysUtils, Classes, BaseUnix, bazar_manifest, bazar_source;
 
-function ReadAll(const Path: string; out Text: string): Boolean;
+function ReadAll(const Path: string; var Text: string): Boolean;
 var
   F: TFileStream;
 begin
-  Result := False;
+  ReadAll := False;
   Text := '';
   if not FileExists(Path) then
     Exit;
@@ -46,7 +46,7 @@ begin
   if F.Size > 0 then
     F.ReadBuffer(Text[1], F.Size);
   F.Free;
-  Result := True;
+  ReadAll := True;
 end;
 
 { Видаляє дерево, не йдучи за символьними посиланнями; права доповнює, щоб вдалося зняти. }
@@ -76,8 +76,8 @@ begin
 end;
 
 function KomoraPopulateFromCache(const ImagePath, Seed, CacheDir: string; CpuLevel: Byte;
-  const Ids: TCacheIds; out Place: TKomoraPlace; out Names: TCacheIds;
-  out Err: string): Boolean;
+  const Ids: TCacheIds; var Place: TKomoraPlace; var Names: TCacheIds;
+  var Err: string): Boolean;
 var
   Manifest: TBazarManifest;
   Source: TBazarSource;
@@ -86,7 +86,7 @@ var
   I, Installed: LongInt;
   Sel: array of string;
 begin
-  Result := False;
+  KomoraPopulateFromCache := False;
   FillChar(Place, SizeOf(Place), 0);
   SetLength(Names, 0);
   Err := '';
@@ -170,7 +170,7 @@ begin
   end;
   BazarSourceCleanup(Source);
   RemoveTree(Work, 0);
-  Result := True;
+  KomoraPopulateFromCache := True;
 end;
 
 end.

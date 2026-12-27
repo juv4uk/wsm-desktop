@@ -4,10 +4,36 @@ name: UI core
 # фреймбуфер та evdev не збираються на Windows і мають перевірятися
 # реальним Free Pascal до збирання системного образу.
 
+# Шляхи: UI-ядро збирається й перевіряється лише тоді, коли змінилось те, що
+# воно читає. Документи й інші теки повного FPC-прогону не варті; загальні
+# інваріанти дерева (кодування, ратчети, досяжність) тримає native-runner-guard,
+# і він лишається без фільтра.
 on:
   push:
     branches: [main]
+    paths:
+      - "ui/**"
+      - "kernel/**"
+      - "tools/pascal/**"
+      - "scripts/**"
+      - "tests/**"
+      - "Makefile"
+      - "ui/Makefile"
+      - "tools/pascal/Makefile"
+      - ".github/workflows/ui-core.yml"
+      - ".github/actions/**"
   pull_request:
+    paths:
+      - "ui/**"
+      - "kernel/**"
+      - "tools/pascal/**"
+      - "scripts/**"
+      - "tests/**"
+      - "Makefile"
+      - "ui/Makefile"
+      - "tools/pascal/Makefile"
+      - ".github/workflows/ui-core.yml"
+      - ".github/actions/**"
 
 permissions:
   contents: read

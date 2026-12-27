@@ -1,6 +1,6 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { K5 VirtIO split-queue self-test: fake transport, bounded failures, WSMB bridge. }
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
 program wsm_virtio_blk_selftest;
 uses wsm_block,wsm_dma,wsm_virtio_blk;
 const BUDGET=8;
@@ -40,8 +40,8 @@ begin PutByte(P,O,Byte(V)); PutByte(P,O+1,Byte(V shr 8)); end;
 procedure Put32(P:PByte;O:LongWord;V:LongWord);
 begin Put16(P,O,Word(V)); Put16(P,O+2,Word(V shr 16)); end;
 
-function Negotiate(C:Pointer;out V1,RO,Flush:Boolean;
-  out CapacitySectors:QWord):Boolean;
+function Negotiate(C:Pointer;var V1,RO,Flush:Boolean;
+  var CapacitySectors:QWord):Boolean;
 var F:PFake;
 begin F:=PFake(C); CapacitySectors:=0; Result:=False; if F=nil then Exit;
  if F^.NegotiationFails then Exit;
@@ -84,7 +84,7 @@ begin
 end;
 
 function ReadDmaTable(Context:Pointer; PhysicalAddress:QWord;
-  out Value:QWord):Boolean; cdecl;
+  var Value:QWord):Boolean; cdecl;
 var T:PFakeDmaTables; Index:LongWord;
 begin
  Value:=0; Result:=False;

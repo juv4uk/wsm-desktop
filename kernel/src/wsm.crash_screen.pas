@@ -14,7 +14,7 @@
 }
 unit wsm.crash_screen;
 
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$J-}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$J-}{$CODEPAGE UTF8}
 
 interface
 
@@ -50,7 +50,7 @@ function WsmCrashScreenBound: Boolean;
 { Геометрія екрана аварії. Чиста функція: жодного доступу до відеопам'яті,
   тому її перевіряє самотест на будь-якому розмірі екрана. }
 procedure WsmCrashScreenLayout(W, H: LongInt;
-  out Band, Margin, BlockWidth, Gap, StripTop, StripHeight: LongInt);
+  var Band, Margin, BlockWidth, Gap, StripTop, StripHeight: LongInt);
 
 { Малює екран аварії для вказаного вектора. Повертає статус із const-ів вище;
   коли поверхня не прив'язана, не чіпає нічого (fail-closed). }
@@ -87,7 +87,7 @@ begin
 end;
 
 procedure WsmCrashScreenLayout(W, H: LongInt;
-  out Band, Margin, BlockWidth, Gap, StripTop, StripHeight: LongInt);
+  var Band, Margin, BlockWidth, Gap, StripTop, StripHeight: LongInt);
 begin
   Band := H div 8;
   if Band < 8 then

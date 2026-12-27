@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 AHAPXICT }
 { wsm_komora_walk: обхід тому "Комори" через читач для тестів і хостового інструмента: перелік пакетів і вмісту у текстовому вигляді, що збігається з еталоном збирача (KbListing). }
-{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 unit wsm_komora_walk;
 
 interface
@@ -13,7 +13,7 @@ var
   WalkErr: LongInt;
 
 function WalkIndex(var V: TKmVolume): RawByteString;
-function ReadAllHash(var V: TKmVolume; const X: TKmExtent; out H: TKmHash): LongInt;
+function ReadAllHash(var V: TKmVolume; const X: TKmExtent; var H: TKmHash): LongInt;
 
 implementation
 
@@ -33,7 +33,7 @@ function CollectEntry(Ctx: Pointer; const E: TKmDirEntry): Boolean;
 begin
   SetLength(GEnts, Length(GEnts) + 1);
   GEnts[High(GEnts)] := E;
-  Result := True;
+  CollectEntry := True;
 end;
 
 function CollectKey(Ctx: Pointer; const Key: TKmHash; const P: TKmBlockPtr): Boolean;
@@ -41,24 +41,24 @@ begin
   SetLength(GKeys, Length(GKeys) + 1);
   GKeys[High(GKeys)].Key := Key;
   GKeys[High(GKeys)].Ptr := P;
-  Result := True;
+  CollectKey := True;
 end;
 
 function EntName(const E: TKmDirEntry): RawByteString;
 var
   I: LongInt;
 begin
-  SetLength(Result, E.NameLen);
+  SetLength(EntName, E.NameLen);
   for I := 0 to E.NameLen - 1 do
-    PByte(@Result[I + 1])^ := E.Name[I];
+    PByte(@EntName[I + 1])^ := E.Name[I];
 end;
 
 function HexOf(const H: TSha256Digest): string;
 begin
-  Result := KbHex(H);
+  HexOf := KbHex(H);
 end;
 
-function ReadAllHash(var V: TKmVolume; const X: TKmExtent; out H: TKmHash): LongInt;
+function ReadAllHash(var V: TKmVolume; const X: TKmExtent; var H: TKmHash): LongInt;
 var
   C: TSha256Ctx;
   Buf: array[0..4999] of Byte;
@@ -78,7 +78,7 @@ begin
     Pos := Pos + Got;
   end;
   Sha256Final(C, H);
-  Result := KmOk;
+  ReadAllHash := KmOk;
 end;
 
 function WalkDir(var V: TKmVolume; const Dir: TKmBlockPtr; const Prefix: RawByteString): RawByteString;
@@ -91,7 +91,7 @@ var
   Kind: RawByteString;
   Nm, ChildPrefix: RawByteString;
 begin
-  SetLength(Result, 0);
+  SetLength(WalkDir, 0);
   SetLength(GEnts, 0);
   Rc := KmDirEach(V, Dir, @CollectEntry, nil);
   if Rc <> KmOk then
@@ -108,11 +108,11 @@ begin
     case Ents[I].Kind of
       KmKindDir:
         begin
-          AppendBytes(Result, Nm);
-          AppendBytes(Result, ' dir 0 0 -'#10);
+          AppendBytes(WalkDir, Nm);
+          AppendBytes(WalkDir, ' dir 0 0 -'#10);
           ChildPrefix := Nm;
           AppendBytes(ChildPrefix, '/');
-          AppendBytes(Result, WalkDir(V, Ents[I].Child, ChildPrefix));
+          AppendBytes(WalkDir, WalkDir(V, Ents[I].Child, ChildPrefix));
           if WalkErr <> KmOk then Exit;
         end;
       KmKindFile, KmKindSymlink:
@@ -126,16 +126,16 @@ begin
             Exit;
           end;
           if Ents[I].Kind = KmKindFile then Kind := 'file' else Kind := 'link';
-          AppendBytes(Result, Nm);
-          AppendBytes(Result, ' ');
-          AppendBytes(Result, Kind);
-          AppendBytes(Result, ' ');
-          AppendBytes(Result, IntToStr(Ents[I].Mode));
-          AppendBytes(Result, ' ');
-          AppendBytes(Result, IntToStr(X.Size));
-          AppendBytes(Result, ' ');
-          AppendBytes(Result, KbHex(H));
-          AppendBytes(Result, #10);
+          AppendBytes(WalkDir, Nm);
+          AppendBytes(WalkDir, ' ');
+          AppendBytes(WalkDir, Kind);
+          AppendBytes(WalkDir, ' ');
+          AppendBytes(WalkDir, IntToStr(Ents[I].Mode));
+          AppendBytes(WalkDir, ' ');
+          AppendBytes(WalkDir, IntToStr(X.Size));
+          AppendBytes(WalkDir, ' ');
+          AppendBytes(WalkDir, KbHex(H));
+          AppendBytes(WalkDir, #10);
         end;
     else
       begin
@@ -153,7 +153,7 @@ var
   I: LongInt;
   Rc: LongInt;
 begin
-  SetLength(Result, 0);
+  SetLength(WalkIndex, 0);
   SetLength(GKeys, 0);
   Rc := KmIndexEach(V, @CollectKey, nil);
   if Rc <> KmOk then
@@ -165,10 +165,10 @@ begin
   GKeys := nil;
   for I := 0 to High(Keys) do
   begin
-    AppendBytes(Result, 'pkg ');
-    AppendBytes(Result, KbHex(Keys[I].Key));
-    AppendBytes(Result, #10);
-    AppendBytes(Result, WalkDir(V, Keys[I].Ptr, ''));
+    AppendBytes(WalkIndex, 'pkg ');
+    AppendBytes(WalkIndex, KbHex(Keys[I].Key));
+    AppendBytes(WalkIndex, #10);
+    AppendBytes(WalkIndex, WalkDir(V, Keys[I].Ptr, ''));
     if WalkErr <> KmOk then Exit;
   end;
 end;

@@ -7,7 +7,7 @@
   IRQ-safe, SMP-wide critical section. The complete address/data pair is
   serialized so another CPU or interrupt cannot replace the CF8 latch.
 }
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
 unit wsm_pci_mech1;
 
 interface
@@ -21,7 +21,7 @@ const
 
 type
   TPCIMech1PortRead32=function(Context:Pointer; Port:Word;
-    out Value:LongWord):Boolean; cdecl;
+    var Value:LongWord):Boolean; cdecl;
   TPCIMech1PortWrite32=function(Context:Pointer; Port:Word;
     Value:LongWord):Boolean; cdecl;
   TPCIMech1EnterCritical=function(Context:Pointer):Boolean; cdecl;
@@ -43,27 +43,27 @@ type
     pmeDataWriteFailed);
 
 function WsmPciMechanism1Address(const Bdf:TPCIBdf; Offset:Word;
-  out Address:LongWord; out Error:TPciMechanism1Error):Boolean;
+  var Address:LongWord; var Error:TPciMechanism1Error):Boolean;
 
 { These two functions match wsm_virtio_pci.TPCIPortRead32 and can be passed
   directly to WsmVirtioPciDiscover. Context points to TPciMechanism1Context. }
 function WsmPciMechanism1Read32(Context:Pointer; const Bdf:TPCIBdf;
-  Offset:Word; out Value:LongWord):Boolean; cdecl;
+  Offset:Word; var Value:LongWord):Boolean; cdecl;
 function WsmPciMechanism1Write32(Context:Pointer; const Bdf:TPCIBdf;
   Offset:Word; Value:LongWord):Boolean; cdecl;
 
 { Extended forms expose the exact failure stage to platform bring-up code. }
 function WsmPciMechanism1Read32Ex(Context:Pointer; const Bdf:TPCIBdf;
-  Offset:Word; out Value:LongWord;
-  out Error:TPciMechanism1Error):Boolean;
+  Offset:Word; var Value:LongWord;
+  var Error:TPciMechanism1Error):Boolean;
 function WsmPciMechanism1Write32Ex(Context:Pointer; const Bdf:TPCIBdf;
   Offset:Word; Value:LongWord;
-  out Error:TPciMechanism1Error):Boolean;
+  var Error:TPciMechanism1Error):Boolean;
 
 implementation
 
 function WsmPciMechanism1Address(const Bdf:TPCIBdf; Offset:Word;
-  out Address:LongWord; out Error:TPciMechanism1Error):Boolean;
+  var Address:LongWord; var Error:TPciMechanism1Error):Boolean;
 begin
   Address:=0;
   Error:=pmeNone;
@@ -82,7 +82,7 @@ begin
 end;
 
 function Prepare(Context:Pointer; NeedRead,NeedWrite:Boolean;
-  out C:PPciMechanism1Context; out Error:TPciMechanism1Error):Boolean;
+  var C:PPciMechanism1Context; var Error:TPciMechanism1Error):Boolean;
 begin
   C:=nil;
   Error:=pmeNone;
@@ -97,8 +97,8 @@ begin
 end;
 
 function WsmPciMechanism1Read32Ex(Context:Pointer; const Bdf:TPCIBdf;
-  Offset:Word; out Value:LongWord;
-  out Error:TPciMechanism1Error):Boolean;
+  Offset:Word; var Value:LongWord;
+  var Error:TPciMechanism1Error):Boolean;
 var C:PPciMechanism1Context; Address:LongWord;
 begin
   Value:=0;
@@ -125,7 +125,7 @@ end;
 
 function WsmPciMechanism1Write32Ex(Context:Pointer; const Bdf:TPCIBdf;
   Offset:Word; Value:LongWord;
-  out Error:TPciMechanism1Error):Boolean;
+  var Error:TPciMechanism1Error):Boolean;
 var C:PPciMechanism1Context; Address:LongWord;
 begin
   Result:=False;
@@ -148,7 +148,7 @@ begin
 end;
 
 function WsmPciMechanism1Read32(Context:Pointer; const Bdf:TPCIBdf;
-  Offset:Word; out Value:LongWord):Boolean; cdecl;
+  Offset:Word; var Value:LongWord):Boolean; cdecl;
 var Error:TPciMechanism1Error;
 begin
   Result:=WsmPciMechanism1Read32Ex(Context,Bdf,Offset,Value,Error);

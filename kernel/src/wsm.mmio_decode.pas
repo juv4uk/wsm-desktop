@@ -6,7 +6,7 @@
   Чистий модуль: байти дає той, хто викликає. }
 unit wsm.mmio_decode;
 
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$J-}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$J-}{$CODEPAGE UTF8}
 
 interface
 
@@ -41,7 +41,7 @@ var
   Wide16, HasRex, HasImm: Boolean;
   ImmBytes, I: LongInt;
 
-  function Take(out B: Byte): Boolean;
+  function Take(var B: Byte): Boolean;
   begin
     Result := At < Count;
     if Result then
