@@ -1623,31 +1623,11 @@ end;
 
 { Ім'я у змінну чи сталу: локальна, змінна обвідної підпрограми, QualifiedTarget,
   потім глобальна. }
-{ The current source unit controls QualifiedTarget semantics. Files with no explicit
-  mode retain the legacy ObjFPC behavior until their own migration. }
+{ Режим модуля встановлено парсером у AST після початкових директив.
+  Backend не сканує вихідний текст і не здогадується про режим. }
 function SourceUsesFpcMode: Boolean;
-var
-  I, Limit: LongInt;
 begin
-  SourceUsesFpcMode := False;
-  if (Text = nil) or (TextLength < 11) then
-    Exit;
-  Limit := TextLength;
-  if Limit > 256 then
-    Limit := 256;
-  for I := 0 to Limit - 11 do
-    if (Text[I] = '{') and (Text[I + 1] = '$') and
-       (Text[I + 2] = 'm') and
-       (Text[I + 3] = 'o') and
-       (Text[I + 4] = 'd') and
-       (Text[I + 5] = 'e') and (Text[I + 6] = ' ') and
-       (Text[I + 7] = 'f') and
-       (Text[I + 8] = 'p') and
-       (Text[I + 9] = 'c') and (Text[I + 10] = '}') then
-    begin
-      SourceUsesFpcMode := True;
-      Exit;
-    end;
+  SourceUsesFpcMode := (Tree <> nil) and Tree^.FpcMode;
 end;
 
 { У чистому FPC mode неявного імені Result немає; результат задається ім'ям функції. }
