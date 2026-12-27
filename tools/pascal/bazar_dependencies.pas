@@ -49,8 +49,8 @@ begin
     PackageNarHash := False;
     Exit;
   end;
-  Hash := NarHash(Dir);
-  PackageNarHash := True;
+  Hash := NarHash(Dir, Err);
+  PackageNarHash := Err = '';
 end;
 
 function ReadWholeErr(const Path: string; var Text, Err: string): Boolean;

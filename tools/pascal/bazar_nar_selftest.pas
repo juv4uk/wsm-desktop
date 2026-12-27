@@ -18,7 +18,7 @@ var
   B: TByteArray;
   I: LongInt;
   AllZero, Refused: Boolean;
-  TooLarge: string;
+  TooLarge, PutErr: string;
 
 procedure Check(const Cond: Boolean; const What: string);
 begin
@@ -32,11 +32,12 @@ end;
 function Encoded(const T: string): TByteArray;
 var
   M: TMemoryStream;
+  PutErr: string;
 begin
   Result := nil;
   M := TMemoryStream.Create;
   try
-    PutStr(M, T);
+    PutStr(M, T, PutErr);
     SetLength(Result, M.Size);
     if M.Size > 0 then
     begin
@@ -143,6 +144,7 @@ var
   Archive: TMemoryStream;
   Index: LongInt;
   ReadText: UnicodeString;
+  HashErr, NarErr: string;
 begin
   { This exercises the real file-system and NAR runtime with UTF-8 file names
     and contents: the archive must keep every byte. }
@@ -177,16 +179,18 @@ begin
     for Index := High(Names) downto 0 do
       CreateTextFile(RootB, Names[Index], Payload);
 
-    HashA := NarHash(RootA);
-    HashB := NarHash(RootB);
+    HashA := NarHash(RootA, HashErr);
+    HashB := NarHash(RootB, HashErr);
     Check((HashA <> '') and (HashA = HashB),
       'NAR runtime gives the same archive hash for opposite filename creation orders');
 
     Archive := TMemoryStream.Create;
     try
-      NarPack(RootA, Archive);
+      if not NarPack(RootA, Archive, NarErr) then
+        raise Exception.Create('NarPack: ' + NarErr);
       Archive.Position := 0;
-      NarUnpack(Archive, UnpackedRoot);
+      if not NarUnpack(Archive, UnpackedRoot, NarErr) then
+        raise Exception.Create('NarUnpack: ' + NarErr);
     finally
       Archive.Free;
     end;
@@ -215,27 +219,16 @@ const
 var
   I: LongInt;
   Refused: Boolean;
+  NameErr: string;
 begin
   for I := 0 to High(Accepted) do
   begin
-    Refused := False;
-    try
-      CheckName(Accepted[I]);
-    except
-      on ENar do
-        Refused := True;
-    end;
+    Refused := not CheckName(Accepted[I], NameErr);
     Check(not Refused, 'CheckName приймає дозволене ім''я «' + Accepted[I] + '»');
   end;
   for I := 0 to High(Rejected) do
   begin
-    Refused := False;
-    try
-      CheckName(Rejected[I]);
-    except
-      on ENar do
-        Refused := True;
-    end;
+    Refused := not CheckName(Rejected[I], NameErr);
     Check(Refused, 'CheckName відхиляє недопустиме ім''я, вирок ' + IntToStr(I));
   end;
 end;
@@ -254,7 +247,7 @@ begin
 
   Stream := TMemoryStream.Create;
   try
-    PutStr(Stream, StringOfChar('x', NarMaxToken));
+    PutStr(Stream, StringOfChar('x', NarMaxToken), PutErr);
     Check(Stream.Size = Int64(8) + NarMaxToken,
       'PutStr приймає рівно 1 MiB без додаткового padding');
   finally
@@ -264,13 +257,7 @@ begin
   TooLarge := StringOfChar('x', NarMaxToken + 1);
   Stream := TMemoryStream.Create;
   try
-    Refused := False;
-    try
-      PutStr(Stream, TooLarge);
-    except
-      on ENar do
-        Refused := True;
-    end;
+    Refused := not PutStr(Stream, TooLarge, PutErr);
     Check(Refused, 'PutStr відхиляє токен понад 1 MiB');
     Check(Stream.Size = 0, 'відхилений токен не залишає часткового запису');
   finally

@@ -80,6 +80,23 @@ function BazarManagerGcPreview(const Root: string; out Report,
 
 implementation
 
+{ bazar_nar тепер повертає Boolean + Err; цей модуль ще на objfpc і кидає ENar. }
+procedure NarUnpackOrRaise(S: TStream; const Dir: string);
+var
+  Err: string;
+begin
+  if not NarUnpack(S, Dir, Err) then
+    raise ENar.Create(Err);
+end;
+
+procedure NarPackOrRaise(const Dir: string; S: TStream);
+var
+  Err: string;
+begin
+  if not NarPack(Dir, S, Err) then
+    raise ENar.Create(Err);
+end;
+
 { Normalize the package-store path before any operation which can read, write
   or delete package data. A trailing separator must not hide a symlink root. }
 procedure RequireNoSymlinkPathComponents(const Path, Purpose: string);
@@ -184,10 +201,14 @@ begin
 end;
 
 function InstalledNarHash(const Dir: string): string;
+var
+  HashErr: string;
 begin
   if IsLink(Dir) or not DirectoryExists(Dir) then
     raise ENar.Create('шлях встановлення не є звичайним каталогом пакета: ' + Dir);
-  Result := NarHash(Dir);
+  Result := NarHash(Dir, HashErr);
+  if HashErr <> '' then
+    raise ENar.Create(HashErr);
 end;
 
 { Не довіряємо картці пакета, доки сам каталог не довів відповідність своєму ID. }
@@ -361,7 +382,7 @@ begin
     F.Position := 0;
     Stage := CreateStageDir(GetTempDir, '.bazar-inspect-');
     Payload := IncludeTrailingPathDelimiter(Stage) + 'payload';
-    NarUnpack(F, Payload);
+    NarUnpackOrRaise(F, Payload);
     if IsLink(Payload) or not DirectoryExists(Payload) then
       raise ENar.Create('варіант NAR не містить звичайного каталогу');
     TreeHash := InstalledNarHash(Payload);
@@ -604,7 +625,7 @@ begin
     Tmp := IncludeTrailingPathDelimiter(TmpRoot) + 'payload';
     F.Position := 0;
     try
-      NarUnpack(F, Tmp);
+      NarUnpackOrRaise(F, Tmp);
       ExistingHash := InstalledNarHash(Tmp);
       if ExistingHash <> Hash then
         raise ENar.Create('розпаковане дерево не збігається з SHA-256 вхідного NAR');
@@ -680,7 +701,7 @@ begin
     S.Position := 0;
     ArchiveHash := Sha256Stream(S);
     S.Position := 0;
-    NarUnpack(S, Payload);
+    NarUnpackOrRaise(S, Payload);
     if IsLink(Payload) or not DirectoryExists(Payload) then
       raise ENar.Create('архів не містить звичайного каталогу верхнього рівня');
     UnpackedHash := InstalledNarHash(Payload);
@@ -718,7 +739,7 @@ begin
   try
     F := TFileStream.Create(Payload, fmCreate);
     try
-      NarPack(SourceDir, F);
+      NarPackOrRaise(SourceDir, F);
     finally
       F.Free;
     end;

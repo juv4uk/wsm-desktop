@@ -115,7 +115,7 @@ procedure ValidateBuildCacheFile(const CacheFile, ExpectedMeta,
 var
   Card: TCard;
   HasCard: Boolean;
-  Hash, Stage, Payload, MetaText, Heading: string;
+  Hash, Stage, Payload, MetaText, Heading, NarErr: string;
   F: TFileStream;
 begin
   if IsLink(CacheFile) or not IsRegularFile(CacheFile) then
@@ -136,7 +136,8 @@ begin
   try
     F := TFileStream.Create(CacheFile, fmOpenRead or fmShareDenyWrite);
     try
-      NarUnpack(F, Payload);
+      if not NarUnpack(F, Payload, NarErr) then
+        raise ENar.Create(NarErr);
     finally
       F.Free;
     end;
@@ -234,7 +235,9 @@ begin
     Profile, Err) then
     raise ENar.Create('FPC не підтримує потрібний апаратний профіль: ' + Err);
 
-  SourceHash := NarHash(FullSourceDir);
+  SourceHash := NarHash(FullSourceDir, Err);
+  if Err <> '' then
+    raise ENar.Create(Err);
   PackageStem := Card.Id + '-' + Card.Version;
   if (ExpectedPackageStem <> '') and (PackageStem <> ExpectedPackageStem) then
     raise ENar.Create('джерела належать ' + PackageStem +

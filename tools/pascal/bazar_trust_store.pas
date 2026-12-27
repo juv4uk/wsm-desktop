@@ -568,14 +568,11 @@ begin
     ErrorText := 'встановлений пакет не є звичайним каталогом';
     Exit;
   end;
-  try
-    ActualHash := NarHash(PackageDir);
-  except
-    on E: Exception do
-    begin
-      ErrorText := 'не вдалося обчислити NAR-хеш пакета: ' + E.Message;
-      Exit;
-    end;
+  ActualHash := NarHash(PackageDir, ErrorText);
+  if ErrorText <> '' then
+  begin
+    ErrorText := 'не вдалося обчислити NAR-хеш пакета: ' + ErrorText;
+    Exit;
   end;
   Result := ReadPackageTrustReceipt(BazarRoot, PackageId, ActualHash,
     SignerKeyName, SignerKeySha256, ErrorText);

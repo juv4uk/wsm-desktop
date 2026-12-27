@@ -97,7 +97,7 @@ begin
       Halt(2);
     end;
     WriteText(IncludeTrailingPathDelimiter(PackageDir) + 'payload.txt', 'signed bytes' + #10);
-    DirHash := NarHash(PackageDir);
+    DirHash := NarHash(PackageDir, ErrorText);
     DirPackageId := 'tree-1.0-' + Copy(DirHash, 1, 7);
     Check(not ReadPackageTrustReceiptForDir(Root, DirPackageId, PackageDir,
       Signer, Fingerprint, ErrorText) and (ErrorText = ''),

@@ -18,6 +18,32 @@ uses
   bazar_cpu_build, bazar_dependencies, bazar_narinfo, bazar_guix_signature,
   bazar_trust_store, bazar_manager, bazar_build, vy_card;
 
+{ bazar_nar тепер повертає Boolean + Err; самотест кидає ENar, як і раніше. }
+procedure NarPackOrRaise(const Dir: string; S: TStream);
+var
+  Err: string;
+begin
+  if not NarPack(Dir, S, Err) then
+    raise ENar.Create(Err);
+end;
+
+procedure NarUnpackOrRaise(S: TStream; const Dir: string);
+var
+  Err: string;
+begin
+  if not NarUnpack(S, Dir, Err) then
+    raise ENar.Create(Err);
+end;
+
+procedure PutStrOrRaise(S: TStream; const T: string);
+var
+  Err: string;
+begin
+  if not PutStr(S, T, Err) then
+    raise ENar.Create(Err);
+end;
+
+
 const
   HashChars = bazar_manager.HashChars;
 
@@ -67,7 +93,7 @@ var
 begin
   M := TMemoryStream.Create;
   try
-    NarPack(Dir, M);
+    NarPackOrRaise(Dir, M);
     SetLength(Result, M.Size);
     if M.Size > 0 then
       Move(M.Memory^, Result[1], M.Size);
@@ -87,7 +113,7 @@ begin
       M.WriteBuffer(Data[1], Length(Data));
     M.Position := 0;
     try
-      NarUnpack(M, Dir);
+      NarUnpackOrRaise(M, Dir);
     except
       on ENar do
         Result := False;
@@ -103,7 +129,7 @@ var
 begin
   M := TMemoryStream.Create;
   try
-    PutStr(M, T);
+    PutStrOrRaise(M, T);
     SetLength(Result, M.Size);
     Move(M.Memory^, Result[1], M.Size);
   finally
@@ -219,7 +245,7 @@ begin
   try
     Refused := False;
     try
-      NarPack(PackRoot, M);
+      NarPackOrRaise(PackRoot, M);
     except
       on ENar do
         Refused := True;
@@ -255,7 +281,7 @@ begin
   try
     Refused := False;
     try
-      NarPack(SpecialRoot, M);
+      NarPackOrRaise(SpecialRoot, M);
     except
       on ENar do
         Refused := True;
@@ -274,7 +300,7 @@ begin
   try
     Refused := False;
     try
-      NarPack(SpecialRoot, M);
+      NarPackOrRaise(SpecialRoot, M);
     except
       on ENar do
         Refused := True;
@@ -297,7 +323,7 @@ begin
     try
       Refused := False;
       try
-        NarPack(LockedRoot, M);
+        NarPackOrRaise(LockedRoot, M);
       except
         on ENar do
           Refused := True;
@@ -320,7 +346,7 @@ begin
   Data := StringOfChar('x', NarMaxToken);
   F := TFileStream.Create(TokenPath, fmCreate);
   try
-    PutStr(F, Data);
+    PutStrOrRaise(F, Data);
     Check('NAR put: службовий рядок рівно 1 MiB приймається',
           F.Size = NarMaxToken + 8);
   finally
@@ -335,7 +361,7 @@ begin
   try
     Refused := False;
     try
-      PutStr(F, Data);
+      PutStrOrRaise(F, Data);
     except
       on ENar do
         Refused := True;
@@ -369,28 +395,28 @@ begin
 
   M := TMemoryStream.Create;
   try
-    PutStr(M, Magic);
-    PutStr(M, '(');
-    PutStr(M, 'type');
-    PutStr(M, 'directory');
+    PutStrOrRaise(M, Magic);
+    PutStrOrRaise(M, '(');
+    PutStrOrRaise(M, 'type');
+    PutStrOrRaise(M, 'directory');
     for I := 1 to NarMaxNodes do
     begin
       Name := IntToStr(I);
       while Length(Name) < 8 do
         Name := '0' + Name;
       Name := 'n' + Name;
-      PutStr(M, 'entry');
-      PutStr(M, '(');
-      PutStr(M, 'name');
-      PutStr(M, Name);
-      PutStr(M, 'node');
-      PutStr(M, '(');
-      PutStr(M, 'type');
-      PutStr(M, 'directory');
-      PutStr(M, ')');
-      PutStr(M, ')');
+      PutStrOrRaise(M, 'entry');
+      PutStrOrRaise(M, '(');
+      PutStrOrRaise(M, 'name');
+      PutStrOrRaise(M, Name);
+      PutStrOrRaise(M, 'node');
+      PutStrOrRaise(M, '(');
+      PutStrOrRaise(M, 'type');
+      PutStrOrRaise(M, 'directory');
+      PutStrOrRaise(M, ')');
+      PutStrOrRaise(M, ')');
     end;
-    PutStr(M, ')');
+    PutStrOrRaise(M, ')');
     M.Position := 0;
     Dest := Root + PathDelim + 'nar-node-limit';
     Refused := False;
@@ -457,7 +483,7 @@ begin
   Archive := Root + PathDelim + 'dep-content.nar';
   F := TFileStream.Create(Archive, fmCreate);
   try
-    NarPack(DepSource, F);
+    NarPackOrRaise(DepSource, F);
   finally
     F.Free;
   end;
@@ -489,7 +515,7 @@ begin
   Archive := Root + PathDelim + 'identity-mismatch.nar';
   F := TFileStream.Create(Archive, fmCreate);
   try
-    NarPack(MismatchSource, F);
+    NarPackOrRaise(MismatchSource, F);
   finally
     F.Free;
   end;
@@ -525,7 +551,7 @@ begin
   Archive := Root + PathDelim + 'invalid-icon-content.nar';
   F := TFileStream.Create(Archive, fmCreate);
   try
-    NarPack(InvalidIconSource, F);
+    NarPackOrRaise(InvalidIconSource, F);
   finally
     F.Free;
   end;
@@ -558,7 +584,7 @@ begin
   Archive := Root + PathDelim + 'invalid-run-content.nar';
   F := TFileStream.Create(Archive, fmCreate);
   try
-    NarPack(InvalidRunSource, F);
+    NarPackOrRaise(InvalidRunSource, F);
   finally
     F.Free;
   end;
@@ -686,7 +712,7 @@ begin
   Archive := Root + PathDelim + 'transit-content.nar';
   F := TFileStream.Create(Archive, fmCreate);
   try
-    NarPack(TransitSource, F);
+    NarPackOrRaise(TransitSource, F);
   finally
     F.Free;
   end;
@@ -743,7 +769,7 @@ begin
   Archive := Root + PathDelim + 'blocked-1.0.nar';
   F := TFileStream.Create(Archive, fmCreate);
   try
-    NarPack(Src, F);
+    NarPackOrRaise(Src, F);
   finally
     F.Free;
   end;
@@ -770,7 +796,7 @@ begin
   Archive := Root + PathDelim + 'spoofed-1.0.nar';
   F := TFileStream.Create(Archive, fmCreate);
   try
-    NarPack(Src, F);
+    NarPackOrRaise(Src, F);
   finally
     F.Free;
   end;
@@ -792,7 +818,7 @@ begin
   Archive := Root + PathDelim + 'dep-2.0.nar';
   F := TFileStream.Create(Archive, fmCreate);
   try
-    NarPack(Src, F);
+    NarPackOrRaise(Src, F);
   finally
     F.Free;
   end;
@@ -815,7 +841,7 @@ begin
   Archive := Root + PathDelim + 'requires-1.0.nar';
   F := TFileStream.Create(Archive, fmCreate);
   try
-    NarPack(Src, F);
+    NarPackOrRaise(Src, F);
   finally
     F.Free;
   end;
@@ -923,7 +949,7 @@ end;
 procedure InstallSelfTest;
 var
   Root, Src, ReorderedSrc, NarF, Dest, Dest2, Full, BazarRoot, Outside, ForeignStage, AtomicOut, AtomicStage, Heading: string;
-  PackOut, PackExisting, PackStage, PackedHash, ExpectedHash: string;
+  PackOut, PackExisting, PackStage, PackedHash, ExpectedHash, HashErr: string;
   LongSource, LongArchive, LongName, LongRoot, LongDest: string;
   TooLongSource, TooLongArchive, TooLongName, TooLongRoot, TooLongDest: string;
   NulTarget, ArchiveLink, ArchiveFifo, RejectedRoot, FifoPath: string;
@@ -1021,7 +1047,7 @@ begin
   Check('pack: опублікований архів повний і байт-у-байт детермінований',
         (PackedHash = ExpectedHash) and (not DirectoryExists(PackStage)));
   Check('NAR hash: потоковий SHA-256 збігається з еталонними байтами',
-        NarHash(Src) = ExpectedHash);
+        NarHash(Src, HashErr) = ExpectedHash);
 
   { Однакове дерево, створене в іншому порядку, має ті самі NAR-байти. }
   ReorderedSrc := Root + PathDelim + 'hello-reordered';
@@ -1063,7 +1089,7 @@ begin
   LongArchive := Root + PathDelim + LongName + '.nar';
   F := TFileStream.Create(LongArchive, fmCreate);
   try
-    NarPack(LongSource, F);
+    NarPackOrRaise(LongSource, F);
   finally
     F.Free;
   end;
@@ -1083,7 +1109,7 @@ begin
   TooLongArchive := Root + PathDelim + TooLongName + '.nar';
   F := TFileStream.Create(TooLongArchive, fmCreate);
   try
-    NarPack(TooLongSource, F);
+    NarPackOrRaise(TooLongSource, F);
   finally
     F.Free;
   end;
@@ -1107,7 +1133,7 @@ begin
 {$ENDIF}
   F := TFileStream.Create(NarF, fmCreate);
   try
-    NarPack(Src, F);
+    NarPackOrRaise(Src, F);
   finally
     F.Free;
   end;
@@ -1442,7 +1468,7 @@ begin
     Refused := False;
     try
       try
-        NarUnpack(F, AtomicOut);
+        NarUnpackOrRaise(F, AtomicOut);
       except
         on ENar do
           Refused := True;
@@ -1490,7 +1516,7 @@ begin
     NarF := Root + PathDelim + 'card-1.0.nar';
     F := TFileStream.Create(NarF, fmCreate);
     try
-      NarPack(Src, F);
+      NarPackOrRaise(Src, F);
     finally
       F.Free;
     end;
@@ -1507,7 +1533,7 @@ begin
     WriteFile(Src + PathDelim + 'icon.txt', StringOfChar('.', 32) + #10);   { один рядок замість 32 }
     F := TFileStream.Create(NarF, fmCreate);
     try
-      NarPack(Src, F);
+      NarPackOrRaise(Src, F);
     finally
       F.Free;
     end;
@@ -1529,7 +1555,7 @@ begin
     WriteFile(Src + PathDelim + 'icon.txt', Heading);
     F := TFileStream.Create(NarF, fmCreate);
     try
-      NarPack(Src, F);
+      NarPackOrRaise(Src, F);
     finally
       F.Free;
     end;
@@ -1556,7 +1582,7 @@ begin
     NarF := Root + PathDelim + 'card-link-1.0.nar';
     F := TFileStream.Create(NarF, fmCreate);
     try
-      NarPack(Src, F);
+      NarPackOrRaise(Src, F);
     finally
       F.Free;
     end;
@@ -1582,7 +1608,7 @@ begin
     NarF := Root + PathDelim + 'icon-link-1.0.nar';
     F := TFileStream.Create(NarF, fmCreate);
     try
-      NarPack(Src, F);
+      NarPackOrRaise(Src, F);
     finally
       F.Free;
     end;
@@ -1610,7 +1636,7 @@ begin
     NarF := Root + PathDelim + 'run-link-1.0.nar';
     F := TFileStream.Create(NarF, fmCreate);
     try
-      NarPack(Src, F);
+      NarPackOrRaise(Src, F);
     finally
       F.Free;
     end;
@@ -1700,7 +1726,7 @@ begin
   Archive := Root + PathDelim + 'signature-gate-1.0.nar';
   F := TFileStream.Create(Archive, fmCreate);
   try
-    NarPack(SourceDir, F);
+    NarPackOrRaise(SourceDir, F);
   finally
     F.Free;
   end;
@@ -1882,7 +1908,7 @@ var
       ExtractFileName(ArchiveFile));
     G := TFileStream.Create(ArchiveFile, fmCreate);
     try
-      NarPack(SourceDir, G);
+      NarPackOrRaise(SourceDir, G);
     finally
       G.Free;
     end;
@@ -2079,7 +2105,7 @@ begin
       WriteFile(IncludeTrailingPathDelimiter(AppSource) + 'icon.txt', AppIconText);
       F := TFileStream.Create(AppArchive, fmCreate);
       try
-        NarPack(AppSource, F);
+        NarPackOrRaise(AppSource, F);
       finally
         F.Free;
       end;
