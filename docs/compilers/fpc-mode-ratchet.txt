@@ -335,9 +335,7 @@ ui/tests/fb_render_selftest.lpr
 ui/tests/hw_modules_selftest.lpr
 ui/tests/icons_override_selftest.lpr
 ui/tests/keyboard_field_replay_selftest.lpr
-ui/tests/vy_access_selftest.lpr
 ui/tests/vy_action_dispatch_selftest.lpr
-ui/tests/vy_action_search_window_selftest.lpr
 ui/tests/vy_actions_menu_selftest.lpr
 ui/tests/vy_actions_search_selftest.lpr
 ui/tests/vy_actions_selftest.lpr
@@ -350,7 +348,6 @@ ui/tests/vy_app_system_shortcut_selftest.lpr
 ui/tests/vy_audit_selftest.lpr
 ui/tests/vy_blit_selftest.lpr
 ui/tests/vy_boot_report_selftest.lpr
-ui/tests/vy_card_selftest.lpr
 ui/tests/vy_cells_selftest.lpr
 ui/tests/vy_clock_selftest.lpr
 ui/tests/vy_cmd_model_selftest.lpr
@@ -384,8 +381,6 @@ ui/tests/vy_frame_selftest.lpr
 ui/tests/vy_frametime_selftest.lpr
 ui/tests/vy_galaxy_selftest.lpr
 ui/tests/vy_hw_profile_selftest.lpr
-ui/tests/vy_hw_report_selftest.lpr
-ui/tests/vy_hw_sysfs_selftest.lpr
 ui/tests/vy_icons_mask_selftest.lpr
 ui/tests/vy_icons_rhombic_selftest.lpr
 ui/tests/vy_icons_sanity_selftest.lpr
@@ -394,7 +389,6 @@ ui/tests/vy_input_selftest.lpr
 ui/tests/vy_install_app_selftest.lpr
 ui/tests/vy_install_evidence_selftest.lpr
 ui/tests/vy_install_hw_selftest.lpr
-ui/tests/vy_install_pkgs_host_selftest.lpr
 ui/tests/vy_install_pkgs_selftest.lpr
 ui/tests/vy_install_plan_selftest.lpr
 ui/tests/vy_install_shell_selftest.lpr
@@ -410,7 +404,6 @@ ui/tests/vy_ornament_selftest.lpr
 ui/tests/vy_os_host_selftest.lpr
 ui/tests/vy_os_kernel_selftest.lpr
 ui/tests/vy_os_lines_selftest.lpr
-ui/tests/vy_os_selftest.lpr
 ui/tests/vy_out_selftest.lpr
 ui/tests/vy_packages_host_selftest.lpr
 ui/tests/vy_packages_selftest.lpr

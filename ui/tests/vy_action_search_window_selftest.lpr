@@ -2,7 +2,7 @@
 { Наскрізний тест глобального пошуку дій: українська клавіатура -> реєстр -> Core. }
 program vy_action_search_window_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$modeswitch exceptions}{$H+}{$CODEPAGE UTF8}
 
 uses
   vy_wm_types,
@@ -103,13 +103,13 @@ begin
   Result := '';
   if not FileExists(Path) then
     Exit;
-  AssignFile(F, Path);
+  Assign(F, Path);
   Reset(F);
   try
     if not Eof(F) then
       ReadLn(F, Line);
   finally
-    CloseFile(F);
+    Close(F);
   end;
   SpaceAt := Pos(' ', Line);
   if SpaceAt > 0 then
