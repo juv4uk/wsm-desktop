@@ -12,7 +12,7 @@
   перевіряє самотест на цільовому компіляторі. Умовної компіляції в модулі немає:
   самотест перевіряє фактичне LE-подання полів у native-збірці; нова ціль має запускати його окремо.
 }
-{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 {$packrecords 1}
 
 unit wsm_komora_types;

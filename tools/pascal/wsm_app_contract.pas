@@ -13,23 +13,52 @@
 
 program wsm_app_contract;
 
-{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, Classes, cwstring;
+
+function IsUnitChar(C: Char): Boolean;
+begin
+  IsUnitChar := C in ['A'..'Z', 'a'..'z', '0'..'9', '_'];
+end;
+
+{ Чи згадує рядок саме юніт vy_frame. Назва мусить кінчатися межею слова:
+  vy_frametime малює через решітку, а не повз неї, і його сюди не рахуємо. }
+function LineUsesFrame(const S: string): Boolean;
+var
+  P, E: LongInt;
+  Rest: string;
+begin
+  LineUsesFrame := False;
+  Rest := S;
+  P := Pos('vy_frame', Rest);
+  while P > 0 do
+  begin
+    E := P + Length('vy_frame');
+    if ((P = 1) or not IsUnitChar(Rest[P - 1])) and
+       ((E > Length(Rest)) or not IsUnitChar(Rest[E])) then
+    begin
+      LineUsesFrame := True;
+      Exit;
+    end;
+    Rest := Copy(Rest, P + 1, MaxInt);
+    P := Pos('vy_frame', Rest);
+  end;
+end;
 
 function UsesFrame(const Path: string): Boolean;
 var
   F: TStringList;
   i: LongInt;
 begin
-  Result := False;
+  UsesFrame := False;
   F := TStringList.Create;
     F.LoadFromFile(Path);
     for i := 0 to F.Count - 1 do
-      if Pos('vy_frame', F[i]) > 0 then
+      if LineUsesFrame(F[i]) then
       begin
-        Result := True;
+        UsesFrame := True;
         Break;
       end;
   F.Free;

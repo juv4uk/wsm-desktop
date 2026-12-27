@@ -2,7 +2,7 @@
 { SPDX-FileCopyrightText: 2026 AHAPXICT }
 program wsm_edid_selftest;
 
-{$mode fpc}{$modeswitch result}{$modeswitch out}
+{$mode fpc}
 {$CODEPAGE UTF8}
 
 uses

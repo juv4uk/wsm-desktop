@@ -9,7 +9,7 @@
   Батьківський wsm_cpu_bench збирає обидва варіанти з перевіреними -Cp/-Op/-Cf,
   зберігає -al та objdump і запускає v3 лише після перевірки спільного ISA CPU.
 }
-{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 {$asmmode intel}
 
 program wsm_cpu_bench_child;
@@ -43,7 +43,7 @@ asm
   vpsubd ymm4, ymm4, ymm1
   dec ecx
   jnz @1
-  vmovd @Result, xmm0
+  vmovd eax, xmm0
   vzeroupper
 {$ELSE}
   pxor xmm0, xmm0
@@ -58,7 +58,7 @@ asm
   psubd xmm4, xmm1
   dec ecx
   jnz @1
-  movd @Result, xmm0
+  movd eax, xmm0
 {$ENDIF}
 end;
 

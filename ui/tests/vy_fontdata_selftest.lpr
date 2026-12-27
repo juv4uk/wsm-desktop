@@ -16,7 +16,7 @@
 
 program vy_fontdata_selftest;
 
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   {$ifdef unix}cwstring,{$endif}
@@ -42,7 +42,10 @@ var
 begin
   for I := 0 to GlyphCount - 1 do
     if GlyphCode[I] = Code then
-      Exit(True);
+    begin
+      HasCode := True;
+      Exit;
+    end;
   HasCode := False;
 end;
 
@@ -53,7 +56,10 @@ var
 begin
   for R := 0 to FontCellH - 1 do
     if GlyphBits[Index * FontCellH + R] <> 0 then
-      Exit(False);
+    begin
+      GlyphIsBlank := False;
+      Exit;
+    end;
   GlyphIsBlank := True;
 end;
 

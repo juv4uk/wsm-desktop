@@ -8,7 +8,7 @@
 
 program vy_region_selftest;
 
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF}
@@ -32,16 +32,16 @@ end;
 
 function RectText(const A: TRect): string;
 begin
-  Result := Format('[%d,%d,%d,%d]', [A.L, A.T, A.R, A.B]);
+  RectText := Format('[%d,%d,%d,%d]', [A.L, A.T, A.R, A.B]);
 end;
 
 function RgnText(const R: TRegion): string;
 var
   I: LongInt;
 begin
-  Result := '';
+  RgnText := '';
   for I := 0 to High(R) do
-    Result := Result + Format('[%d,%d,%d,%d]', [R[I].L, R[I].T, R[I].R, R[I].B]);
+    RgnText := RgnText + Format('[%d,%d,%d,%d]', [R[I].L, R[I].T, R[I].R, R[I].B]);
 end;
 
 procedure TestRects;

@@ -7,7 +7,7 @@
 
 unit wsm_sens_package_model;
 
-{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 
 interface
@@ -40,13 +40,13 @@ function MakePackage(const AName: string; const AVersion: array of LongInt;
 var
   I: LongInt;
 begin
-  Result.Name := AName;
-  SetLength(Result.Version, Length(AVersion));
+  MakePackage.Name := AName;
+  SetLength(MakePackage.Version, Length(AVersion));
   for I := 0 to High(AVersion) do
-    Result.Version[I] := AVersion[I];
-  SetLength(Result.Dependencies, Length(ADependencies));
+    MakePackage.Version[I] := AVersion[I];
+  SetLength(MakePackage.Dependencies, Length(ADependencies));
   for I := 0 to High(ADependencies) do
-    Result.Dependencies[I] := ADependencies[I];
+    MakePackage.Dependencies[I] := ADependencies[I];
 end;
 
 function MakeInstalled(const AName: string;
@@ -54,10 +54,10 @@ function MakeInstalled(const AName: string;
 var
   I: LongInt;
 begin
-  Result.Name := AName;
-  SetLength(Result.Version, Length(AVersion));
+  MakeInstalled.Name := AName;
+  SetLength(MakeInstalled.Version, Length(AVersion));
   for I := 0 to High(AVersion) do
-    Result.Version[I] := AVersion[I];
+    MakeInstalled.Version[I] := AVersion[I];
 end;
 
 procedure AppendString(var Items: TStringArray; const Value: string);
@@ -82,8 +82,8 @@ var
 begin
   for I := 0 to High(Items) do
     if Items[I] = Value then
-      Exit(True);
-  Result := False;
+      begin ContainsString := True; Exit; end;
+  ContainsString := False;
 end;
 
 function PositionOf(const Items: TStringArray; const Value: string): LongInt;
@@ -92,8 +92,8 @@ var
 begin
   for I := 0 to High(Items) do
     if Items[I] = Value then
-      Exit(I);
-  Result := -1;
+      begin PositionOf := I; Exit; end;
+  PositionOf := -1;
 end;
 
 function HasDuplicates(const Items: TStringArray): Boolean;
@@ -103,8 +103,8 @@ begin
   for I := 0 to High(Items) do
     for J := I + 1 to High(Items) do
       if Items[I] = Items[J] then
-        Exit(True);
-  Result := False;
+        begin HasDuplicates := True; Exit; end;
+  HasDuplicates := False;
 end;
 
 function FindPackage(const Catalog: TPackageArray;
@@ -114,8 +114,8 @@ var
 begin
   for I := 0 to High(Catalog) do
     if Catalog[I].Name = Name then
-      Exit(I);
-  Result := -1;
+      begin FindPackage := I; Exit; end;
+  FindPackage := -1;
 end;
 
 procedure Visit(const Catalog: TPackageArray; const Name: string;
@@ -140,11 +140,11 @@ function InstallOrder(const Catalog: TPackageArray;
 var
   Visited: TStringArray;
 begin
-  Result := nil;
+  InstallOrder := nil;
   if FindPackage(Catalog, Name) < 0 then
     Exit;
   Visited := nil;
-  Visit(Catalog, Name, Visited, Result);
+  Visit(Catalog, Name, Visited, InstallOrder);
 end;
 
 function TransitiveDependencies(const Catalog: TPackageArray;
@@ -153,11 +153,11 @@ var
   FullOrder: TStringArray;
   I: LongInt;
 begin
-  Result := nil;
+  TransitiveDependencies := nil;
   FullOrder := InstallOrder(Catalog, Name);
   for I := 0 to High(FullOrder) do
     if FullOrder[I] <> Name then
-      AppendString(Result, FullOrder[I]);
+      AppendString(TransitiveDependencies, FullOrder[I]);
 end;
 
 function HasCycleVisit(const Catalog: TPackageArray; const Name: string;
@@ -166,13 +166,13 @@ var
   PackageIndex, I: LongInt;
 begin
   if ContainsString(Stack, Name) then
-    Exit(True);
+    begin HasCycleVisit := True; Exit; end;
   if ContainsString(Done, Name) then
-    Exit(False);
+    begin HasCycleVisit := False; Exit; end;
 
   PackageIndex := FindPackage(Catalog, Name);
   if PackageIndex < 0 then
-    Exit(False);
+    begin HasCycleVisit := False; Exit; end;
 
   AppendString(Stack, Name);
   for I := 0 to High(Catalog[PackageIndex].Dependencies) do
@@ -180,12 +180,12 @@ begin
       Stack, Done) then
     begin
       RemoveLast(Stack);
-      Exit(True);
+      HasCycleVisit := True; Exit;
     end;
 
   RemoveLast(Stack);
   AppendString(Done, Name);
-  Result := False;
+  HasCycleVisit := False;
 end;
 
 function HasCycle(const Catalog: TPackageArray; const Name: string): Boolean;
@@ -194,7 +194,7 @@ var
 begin
   Stack := nil;
   Done := nil;
-  Result := HasCycleVisit(Catalog, Name, Stack, Done);
+  HasCycle := HasCycleVisit(Catalog, Name, Stack, Done);
 end;
 
 function CompareVersions(const A, B: array of LongInt): LongInt;
@@ -209,21 +209,21 @@ begin
   for I := 0 to CommonLength - 1 do
   begin
     if A[I] < B[I] then
-      Exit(-1);
+      begin CompareVersions := -1; Exit; end;
     if A[I] > B[I] then
-      Exit(1);
+      begin CompareVersions := 1; Exit; end;
   end;
 
   if Length(A) < Length(B) then
-    Exit(-1);
+    begin CompareVersions := -1; Exit; end;
   if Length(A) > Length(B) then
-    Exit(1);
-  Result := 0;
+    begin CompareVersions := 1; Exit; end;
+  CompareVersions := 0;
 end;
 
 function VersionIsOlder(const A, B: array of LongInt): Boolean;
 begin
-  Result := CompareVersions(A, B) < 0;
+  VersionIsOlder := CompareVersions(A, B) < 0;
 end;
 
 function PlanInstall(const Catalog: TPackageArray;
@@ -232,11 +232,11 @@ var
   FullOrder: TStringArray;
   I: LongInt;
 begin
-  Result := nil;
+  PlanInstall := nil;
   FullOrder := InstallOrder(Catalog, Name);
   for I := 0 to High(FullOrder) do
     if not ContainsString(Installed, FullOrder[I]) then
-      AppendString(Result, FullOrder[I]);
+      AppendString(PlanInstall, FullOrder[I]);
 end;
 
 function FindInstalled(const Installed: TInstalledPackages;
@@ -246,8 +246,8 @@ var
 begin
   for I := 0 to High(Installed) do
     if Installed[I].Name = Name then
-      Exit(I);
-  Result := -1;
+      begin FindInstalled := I; Exit; end;
+  FindInstalled := -1;
 end;
 
 function UpgradePlan(const Catalog: TPackageArray;
@@ -256,7 +256,7 @@ var
   FullOrder: TStringArray;
   PackageIndex, InstalledIndex, I: LongInt;
 begin
-  Result := nil;
+  UpgradePlan := nil;
   FullOrder := InstallOrder(Catalog, Name);
   for I := 0 to High(FullOrder) do
   begin
@@ -265,7 +265,7 @@ begin
     if (PackageIndex >= 0) and (InstalledIndex >= 0) and
        VersionIsOlder(Installed[InstalledIndex].Version,
          Catalog[PackageIndex].Version) then
-      AppendString(Result, FullOrder[I]);
+      AppendString(UpgradePlan, FullOrder[I]);
   end;
 end;
 
@@ -275,11 +275,11 @@ var
   RequiredOrder: TStringArray;
   I: LongInt;
 begin
-  Result := nil;
+  OrphanPackages := nil;
   RequiredOrder := InstallOrder(Catalog, Needed);
   for I := 0 to High(Installed) do
     if not ContainsString(RequiredOrder, Installed[I]) then
-      AppendString(Result, Installed[I]);
+      AppendString(OrphanPackages, Installed[I]);
 end;
 
 function RunSelfTest: LongInt;
@@ -397,7 +397,7 @@ begin
 
   WriteLn('SENS package-model reference: checks=', Checks,
     ', failures=', Failures);
-  Result := Failures;
+  RunSelfTest := Failures;
 end;
 
 end.

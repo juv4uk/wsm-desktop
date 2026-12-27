@@ -11,7 +11,7 @@
 
 program vy_install_evidence_selftest;
 
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF}
@@ -33,7 +33,7 @@ begin
   end;
 end;
 
-procedure FullEvidence(out E: TInstallerEvidence);
+procedure FullEvidence(var E: TInstallerEvidence);
 begin
   FillChar(E, SizeOf(E), 0);
   E.ReportPresent := True;
