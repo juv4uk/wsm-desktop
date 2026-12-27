@@ -9029,10 +9029,14 @@ begin
     EmitWriteNewLine(Node);
 end;
 
-{ Val(S, V, Code): розібрати ціле число з рядка. FPC: пропускає провідні
-  пробіли, знак +/-, префікс $ або 0x для шістнадцяткових; переповнення не
-  помічає (значення загортається). На першому нецифровому символі
-  Code := його позиція (з 1) і V := 0; інакше Code := 0.
+{ Val(S, V, Code): розібрати ціле число з рядка. FPC 3.3.1: пропускає
+  провідні пробіли, знак +/-, префікс $ або 0x для шістнадцяткових. Вихід за
+  межі цілі - Code := позиція цифри, що переповнила (з 1), і V := 0; шістнадцяткове
+  значення загортається в розрядність цілі ($FFFFFFFF у LongInt дає -1), а за
+  розрядність - така сама відмова з позицією. Беззнаковій цілі '-' не можна:
+  Code := позиція знака, V := 0. На першому нецифровому символі Code := його
+  позиція (з 1) і V := 0; інакше Code := 0. 64-бітні цілі - відмова backend-у:
+  накопичення в 64 бітах не ловить вихід за 2^63 без окремої арифметики.
   Стіна: ui/src/vy_events.pas:277 `Val(Copy(N, 2, Length(N)), F, Code)`. }
 procedure ValStatement(Node, Argument: TAstNodeId);
 var
@@ -9044,6 +9048,10 @@ var
   JDigits3, JDigits4, JDigits5, JDigits6, JDigits7, JDigits8, JDigits9,
   JDigits10, JDigits11, JDigitsDone1, JDigitsDone2, JDigitsDone3,
   JDigitsDone4, JDigitsDone5, JHaveDigit, JNoNeg, JError, JDone: LongInt;
+  JOverflow, JUnsignedSign, JHexCmp, JPosLimit, JNegDone, JNotHex: LongInt;
+  TargetType: TTypeId;
+  Signed: Boolean;
+  PosLimit, NegLimit, HexLimit: QWord;
 begin
   SArg := Argument;
   VArg := -1;
@@ -9076,6 +9084,27 @@ begin
     Fail(ceUnsupported, CArg);
     Exit;
   end;
+  { Межі цілі з її типу: додатна - TypeMax, від'ємна - |TypeMin| для знакових,
+    для беззнакових межа та сама, а '-' уже відмова на місці знака. Шістнадцяткові
+    обмежені беззнаковим максимумом розрядності: так FPC загортає $FFFFFFFF у -1. }
+  TargetType := StoreType(VSym.Desc);
+  Signed := TargetType in [ttShortInt, ttSmallInt, ttLongInt];
+  case TargetType of
+    ttByte, ttChar, ttShortInt: HexLimit := 255;
+    ttWord, ttSmallInt: HexLimit := 65535;
+    ttLongWord, ttLongInt: HexLimit := 4294967295;
+  else
+    begin
+      Fail(ceUnsupported, VArg);
+      Exit;
+    end;
+  end;
+  PosLimit := QWord(TypeMax(TargetType));
+  if Signed then
+    NegLimit := QWord(-TypeMin(TargetType))
+  else
+    NegLimit := PosLimit;
+  JUnsignedSign := -1;
   if not EmitAnsiOperand(SArg) then
   begin
     Fail(ceTypeMismatch, SArg);
@@ -9100,6 +9129,8 @@ begin
   Emit4($44, $0F, $B6, $14); Emit($30);  { movzx r10d, byte [rax+rsi] }
   Emit4($41, $83, $FA, 45);              { cmp r10d, '-' }
   JCheckPlus := Jump($0F, $85);          { jne CheckPlus }
+  if not Signed then
+    JUnsignedSign := Jump($E9, 0);       { беззнакова ціль: '-' - відмова на місці знака }
   Emit3($41, $BB, 1); EmitNumber(0, 3);  { mov r11d, 1 }
   Emit3($48, $FF, $C6);                  { inc rsi }
   JSign1 := Jump($E9, 0);                { jmp Base }
@@ -9159,6 +9190,23 @@ begin
   Land(JHaveDigit);
   Emit4($49, $0F, $AF, $F8);             { imul rdi, r8 }
   Emit3($48, $01, $D7);                  { add rdi, rdx }
+  { Переповнення: r10 - межа для цієї основи й знака; вихід за неї - відмова
+    з позицією поточної цифри (rsi+1), як у FPC. }
+  Emit4($41, $83, $F8, 16);              { cmp r8d, 16 }
+  JNotHex := Jump($0F, $85);             { jne Decimal }
+  Emit2($49, $BA); EmitNumber(HexLimit, 8);   { mov r10, межа шістнадцяткових }
+  JHexCmp := Jump($E9, 0);
+  Land(JNotHex);
+  Emit3($45, $85, $DB);                  { test r11d, r11d }
+  JPosLimit := Jump($0F, $84);           { jz: додатне }
+  Emit2($49, $BA); EmitNumber(NegLimit, 8);   { mov r10, межа від'ємного }
+  JNegDone := Jump($E9, 0);
+  Land(JPosLimit);
+  Emit2($49, $BA); EmitNumber(PosLimit, 8);   { mov r10, межа додатного }
+  Land(JNegDone);
+  Land(JHexCmp);
+  Emit3($4C, $39, $D7);                  { cmp rdi, r10 }
+  JOverflow := Jump($0F, $87);           { ja: переповнення }
   Emit3($49, $FF, $C1);                  { inc r9 }
   Emit3($48, $FF, $C6);                  { inc rsi }
   JumpBack($E9, 0, LDigitLoop);
@@ -9181,6 +9229,9 @@ begin
   JDone := Jump($E9, 0);
   Land(JDigits8);
   Land(JDigits9);
+  Land(JOverflow);
+  if JUnsignedSign >= 0 then
+    Land(JUnsignedSign);
   Emit4($48, $8D, $46, 1);               { lea rax, [rsi+1]: позиція з 1 }
   Emit($50);                             { push rax }
   Emit2($31, $C0);                       { xor eax, eax: V := 0 }
