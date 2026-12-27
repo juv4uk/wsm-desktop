@@ -609,6 +609,7 @@ kistochka-kernel-ratchet: kistochka/kistochka.lpr kistochka/kistochka_kernel_rep
 	$(FPC) $(FPCFLAGS) -Mfpc $(KISTOCHKA_SIZE_FLAGS) -Fukistochka -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -okistochka-kernel-report kistochka/kistochka_kernel_report.pas
 	../../build/fpc/kistochka-test/kistochka-kernel-report ../../kernel/src ../../kernel ../../ui/src ../../tools/pascal > ../../build/fpc/kistochka-test/kernel-report.txt
 	sh kistochka/tests/kernel_coverage_ratchet.sh kistochka/tests/kernel-coverage-baseline.txt ../../build/fpc/kistochka-test/kernel-report.txt
+	KISTOCHKA_COVERAGE_MIN_PARSE=- KISTOCHKA_COVERAGE_MIN_CODEGEN=- ../../build/fpc/kistochka-test/kistochka-kernel-report --uefi ../../kernel/src ../../kernel ../../ui/src ../../tools/pascal | tee ../../build/fpc/kistochka-test/kernel-report-uefi.txt
 	sh kistochka/tests/kernel_coverage_ratchet_selftest.sh
 
 wsm-rtlboot-wide-callbacks-selftest: wsm_rtlboot_wide_callbacks_selftest.pas ../../kernel/src/wsm.rtlboot.pas ../../kernel/src/wsm.kheap.pas
