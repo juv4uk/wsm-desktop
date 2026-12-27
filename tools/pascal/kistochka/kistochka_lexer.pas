@@ -371,20 +371,39 @@ end;
 
 function IsSupportedDirective(const L: TLexer): Boolean;
 const
+  UnitPathPrefix: PChar = '{$UNITPATH ';
   { PACKRECORDS 8 і DEFAULT збігаються з природним вирівнюванням, яким
     Кісточка й так розкладає записи; інші значення відхиляються. }
-  Allowed: array[0..22] of PChar =
+  Allowed: array[0..24] of PChar =
     ('{$mode fpc}', '{$mode objfpc}', '{$H+}', '{$H-}', '{$J+}', '{$J-}', '{$Z1}',
      '{$codepage UTF8}', '{$asmmode intel}', '{$asmmode att}',
      '{$I-}', '{$I+}', '{$Q-}', '{$R-}',
      '{$modeswitch advancedrecords}', '{$modeswitch out}',
      '{$modeswitch result}', '{$pointermath on}',
      '{$PACKRECORDS 8}', '{$PACKRECORDS DEFAULT}',
-     '{$PACKRECORDS 1}', '{$PACKRECORDS 2}', '{$PACKRECORDS 4}');
+     '{$PACKRECORDS 1}', '{$PACKRECORDS 2}', '{$PACKRECORDS 4}',
+     { Зберегти й відновити перемикачі компіляції: Кісточка перемикачів не
+       тримає (перевірок часу виконання немає), тож обидві директиви - no-op.
+       Без них ui/src/vy_settings.pas ({{$push}}{{$Q-}}{{$R-}}) не читався. }
+     '{$push}', '{$pop}');
 var
   I, J: LongInt;
 begin
   if IsCodepageDirective(L) then
+  begin
+    IsSupportedDirective := True;
+    Exit;
+  end;
+  { {$UNITPATH ...}: шлях пошуку юнітів. Кісточка бере теки лише з -Fu, тож
+    директива нічого не змінює; приймаємо, щоб файл читався (vyshnia_selftests). }
+  J := 0;
+  while UnitPathPrefix[J] <> #0 do
+  begin
+    if AsciiUpper(At(L, J)) <> AsciiUpper(UnitPathPrefix[J]) then
+      Break;
+    Inc(J);
+  end;
+  if UnitPathPrefix[J] = #0 then
   begin
     IsSupportedDirective := True;
     Exit;

@@ -8,6 +8,14 @@
 # (tests/kernel_coverage_ratchet.sh). Додавати нові PASS - вільно: скрипт
 # сам підказує рядок.
 #
+# 27.12.2026 (ще пізніше): лексер приймає {$push}, {$pop} і {$UNITPATH ...}
+#   (обидві - no-op: перемикачів компіляції Кісточка не тримає, теки беруться
+#   лише з -Fu). Розбираються ui/src/vy_settings.pas і vy_install_view.pas;
+#   vyshnia_selftests пішов далі (до 2730). Звіт: ceUnsupported 0 -> 7,
+#   ceUnknownName 9 -> 2, стіна з DEP_BLOCKED vy_krona переїхала на
+#   vy_ctrl.pas:214 ceUnsupported (виклик TextWidthUtf8(Copy(...))).
+#   parse 52/52, codegen 43/52.
+#
 # 27.12.2026 (пізніше): три стіни знято, «не розібрано» 24 -> 6.
 #   KISTOCHKA_MAX_MODULES 32 -> 64 (звіт бачить глибші залежності);
 #   KISTOCHKA_AST_MAX_NODES 70656 -> 81920 (ui/src/vy_ornament.pas, найбільший
