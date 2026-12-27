@@ -118,17 +118,17 @@ begin
     BazarSystemInterfaceMake('vyshnia', Apps, Actions, 'vyshneva', 'uk',
       Entries, Err));
   Check('маніфест з інтерфейсом будується',
-    BazarSystemManifestBuildInterface(FixtureIndex, EmptyConfig, Entries,
+    BazarSystemManifestBuildInterface(FixtureIndex, EmptyConfig, BazarSystemHwNone, Entries,
       1, 0, False, ManifestText, Err));
   Check('маніфест містить interface.count і interface-digest',
     (Pos('interface.count=7' + #10, ManifestText) > 0) and
     (Pos('interface-digest=sha256:', ManifestText) > 0));
   Check('маніфест без інтерфейсу не має ключів interface.*',
-    BazarSystemManifestBuildInterface(FixtureIndex, EmptyConfig, nil,
+    BazarSystemManifestBuildInterface(FixtureIndex, EmptyConfig, BazarSystemHwNone, nil,
       1, 0, False, ManifestText, Err) and
     (Pos('interface.', ManifestText) = 0));
   Check('маніфест з інтерфейсом будується ще раз',
-    BazarSystemManifestBuildInterface(FixtureIndex, EmptyConfig, Entries,
+    BazarSystemManifestBuildInterface(FixtureIndex, EmptyConfig, BazarSystemHwNone, Entries,
       1, 0, False, ManifestText, Err));
   Check('маніфест з інтерфейсом розбирається',
     BazarSystemManifestParse(ManifestText, FixtureIndex, Manifest, Err));

@@ -398,6 +398,31 @@ begin
     (Manifest.Generation = 1) and (not Manifest.HasPrevious) and
     (Length(Manifest.PackageIds) = 1) and (Manifest.PackageIds[0] = Id));
 
+  { Залізо декларації лягає в маніфест блоком hw.* (ADR 0050, крок 1). }
+  Dir := MakeSmokeSource(True, True);
+  DeclPath := Work + PathDelim + 'decl-hw.txt';
+  WriteText(DeclPath, 'declaration=1'#10 + 'system.name=smoke'#10 +
+    'system.cpu-level=v1'#10 + 'package-count=1'#10 + 'package.1=smoke-1.0'#10 +
+    'source.1=' + Dir + #10 + 'project.1=smoke.lpr'#10 +
+    'hardware.screen=1024x768'#10 +
+    'boot.loader=BOOTX64.EFI'#10 + 'boot.kernel=kernel-x86_64'#10);
+  Root := NewDir('root');
+  OutDir := NewDir('cache');
+  Err := '';
+  Ok := BazarSystemBuild(DeclPath, Root, OutDir, FpcPath, '', 0, 1, 0, False, Err);
+  Check('збірка з блоком заліза: успіх', Ok);
+  if Ok then
+  begin
+    ManifestText := ReadText(OutDir + PathDelim + 'system.manifest');
+    Check('маніфест містить hw.screen і hw-digest',
+      (Pos('hw.screen=1024x768'#10, ManifestText) > 0) and
+      (Pos('hw-digest=sha256:', ManifestText) > 0));
+    Check('маніфест із залізом розбирається з цим index.txt',
+      BazarSystemManifestParse(ManifestText,
+        ReadText(OutDir + PathDelim + 'index.txt'), Manifest, Err) and
+      Manifest.HasHw and (Manifest.Hw.Screen = '1024x768'));
+  end;
+
   { Друга збірка тієї самої декларації в інше сховище й інший кеш дає ті самі
     байти маніфеста й індексу (ADR 0049: одна декларація - один маніфест). }
   Err := '';

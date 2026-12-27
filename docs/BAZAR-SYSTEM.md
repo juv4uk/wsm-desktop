@@ -155,8 +155,9 @@ digest і токеном згоди.
    `hw.memory-mib`, `hw.board`, `hw.device.N`, `hw.driver.N` і `hw-digest`
    (`sha256:` від канонічного блоку; `BazarSystemHwBlockBuild`,
    `BazarSystemHwBlockDigest`, `BazarSystemHwFromDecl`); граматика значень
-   одна на декларацію й маніфест - `bazar_system_hwfmt.pas`. Лишається
-   покликати перенос із `bazar system build`, щоб покоління само писало блок.
+   одна на декларацію й маніфест - `bazar_system_hwfmt.pas`. `bazar system
+   build` уже переносить блок у маніфест: покоління саме пише `hw.*` і
+   `hw-digest`.
 4. **Інтерфейс у декларації (ADR 0050, крок 4)** - `interface.*` → перелік дій
    для Крони й типові значення інтерфейсу в поколінні.
 

@@ -492,7 +492,8 @@ begin
             Fail(SystemError);
           end;
         end;
-        if not BazarSystemManifestBuildConfig(IndexFile.Text, SystemConfig, Gen,
+        if not BazarSystemManifestBuildConfig(IndexFile.Text, SystemConfig,
+          BazarSystemHwNone, Gen,
           PrevGen, PreviousText <> '', SystemManifestText, SystemError) then
         begin
           IndexFile.Free;

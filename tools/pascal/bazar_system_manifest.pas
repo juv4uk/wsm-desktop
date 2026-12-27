@@ -68,14 +68,15 @@ function BazarSystemManifestBuild(const CacheIndexText: string;
 { Те саме, що BazarSystemManifestBuild, але з блоком налаштувань із
   декларації. Config.HasConfig=False дає маніфест без ключів config.*. }
 function BazarSystemManifestBuildConfig(const CacheIndexText: string;
-  const Config: TSystemConfig; Generation, PreviousGeneration: QWord;
+  const Config: TSystemConfig; const Hw: TSystemHw;
+  Generation, PreviousGeneration: QWord;
   HasPrevious: Boolean; var ManifestText, ErrorText: string): Boolean;
 
 { Те саме, але з блоком інтерфейсу (ADR 0050, п.4): оголошений набір
   desktop/app.N/action.N/theme/language їде в покоління. Порожні записи
   дають маніфест без ключів interface.*. }
 function BazarSystemManifestBuildInterface(const CacheIndexText: string;
-  const Config: TSystemConfig;
+  const Config: TSystemConfig; const Hw: TSystemHw;
   const InterfaceEntries: TSystemInterfaceEntries;
   Generation, PreviousGeneration: QWord; HasPrevious: Boolean;
   var ManifestText, ErrorText: string): Boolean;
@@ -92,6 +93,10 @@ function BazarSystemManifestParse(const ManifestText, CacheIndexText: string;
   лише маніфест покоління (активація покоління, bazar_system_profile). }
 function BazarSystemManifestRead(const ManifestText: string;
   var Manifest: TSystemManifest; var ErrorText: string): Boolean;
+
+{ Порожній блок заліза: маніфест без жодного ключа hw.* (старі маніфести
+  лишаються байт-у-байт тими самими). }
+function BazarSystemHwNone: TSystemHw;
 
 { Зібрати канонічний блок заліза: hw.count (коли є пари), hw.cpu-level,
   hw.screen, hw.memory-mib, hw.board, hw.device.N, hw.driver.N. Відмова на
@@ -307,6 +312,18 @@ begin
     Exit;
   end;
   BazarCacheIndexParse := True;
+end;
+
+function BazarSystemHwNone: TSystemHw;
+begin
+  BazarSystemHwNone.CpuLevel := 0;
+  BazarSystemHwNone.Screen := '';
+  BazarSystemHwNone.MemoryMib := 0;
+  BazarSystemHwNone.Board := '';
+  SetLength(BazarSystemHwNone.Devices, 0);
+  SetLength(BazarSystemHwNone.Drivers, 0);
+  BazarSystemHwNone.BlockText := '';
+  BazarSystemHwNone.Digest := '';
 end;
 
 function BazarSystemHwBlockDigest(const BlockText: string): string;
@@ -607,7 +624,8 @@ begin
 end;
 
 function BazarSystemManifestBuildConfig(const CacheIndexText: string;
-  const Config: TSystemConfig; Generation, PreviousGeneration: QWord;
+  const Config: TSystemConfig; const Hw: TSystemHw;
+  Generation, PreviousGeneration: QWord;
   HasPrevious: Boolean; var ManifestText, ErrorText: string): Boolean;
 var
   AllowedIds: TSystemPackageIds;
@@ -631,15 +649,20 @@ begin
   for I := 0 to Length(Config.Entries) - 1 do
     Manifest.ConfigEntries[I] := Config.Entries[I];
   Manifest.ConfigDigest := Config.Digest;
-  Manifest.HasHw := False;
-  Manifest.Hw.CpuLevel := 0;
-  Manifest.Hw.Screen := '';
-  Manifest.Hw.MemoryMib := 0;
-  Manifest.Hw.Board := '';
-  SetLength(Manifest.Hw.Devices, 0);
-  SetLength(Manifest.Hw.Drivers, 0);
-  Manifest.Hw.BlockText := '';
-  Manifest.Hw.Digest := '';
+  { Залізо з декларації (ADR 0050): порожній TSystemHw - маніфест без hw.*. }
+  Manifest.HasHw := Hw.BlockText <> '';
+  Manifest.Hw.CpuLevel := Hw.CpuLevel;
+  Manifest.Hw.Screen := Hw.Screen;
+  Manifest.Hw.MemoryMib := Hw.MemoryMib;
+  Manifest.Hw.Board := Hw.Board;
+  SetLength(Manifest.Hw.Devices, Length(Hw.Devices));
+  for I := 0 to Length(Hw.Devices) - 1 do
+    Manifest.Hw.Devices[I] := Hw.Devices[I];
+  SetLength(Manifest.Hw.Drivers, Length(Hw.Drivers));
+  for I := 0 to Length(Hw.Drivers) - 1 do
+    Manifest.Hw.Drivers[I] := Hw.Drivers[I];
+  Manifest.Hw.BlockText := Hw.BlockText;
+  Manifest.Hw.Digest := Hw.Digest;
   Manifest.HasInterface := False;
   SetLength(Manifest.InterfaceEntries, 0);
   Manifest.InterfaceDigest := '';
@@ -648,7 +671,7 @@ begin
 end;
 
 function BazarSystemManifestBuildInterface(const CacheIndexText: string;
-  const Config: TSystemConfig;
+  const Config: TSystemConfig; const Hw: TSystemHw;
   const InterfaceEntries: TSystemInterfaceEntries;
   Generation, PreviousGeneration: QWord; HasPrevious: Boolean;
   var ManifestText, ErrorText: string): Boolean;
@@ -675,15 +698,20 @@ begin
   for I := 0 to Length(Config.Entries) - 1 do
     Manifest.ConfigEntries[I] := Config.Entries[I];
   Manifest.ConfigDigest := Config.Digest;
-  Manifest.HasHw := False;
-  Manifest.Hw.CpuLevel := 0;
-  Manifest.Hw.Screen := '';
-  Manifest.Hw.MemoryMib := 0;
-  Manifest.Hw.Board := '';
-  SetLength(Manifest.Hw.Devices, 0);
-  SetLength(Manifest.Hw.Drivers, 0);
-  Manifest.Hw.BlockText := '';
-  Manifest.Hw.Digest := '';
+  { Залізо з декларації (ADR 0050): порожній TSystemHw - маніфест без hw.*. }
+  Manifest.HasHw := Hw.BlockText <> '';
+  Manifest.Hw.CpuLevel := Hw.CpuLevel;
+  Manifest.Hw.Screen := Hw.Screen;
+  Manifest.Hw.MemoryMib := Hw.MemoryMib;
+  Manifest.Hw.Board := Hw.Board;
+  SetLength(Manifest.Hw.Devices, Length(Hw.Devices));
+  for I := 0 to Length(Hw.Devices) - 1 do
+    Manifest.Hw.Devices[I] := Hw.Devices[I];
+  SetLength(Manifest.Hw.Drivers, Length(Hw.Drivers));
+  for I := 0 to Length(Hw.Drivers) - 1 do
+    Manifest.Hw.Drivers[I] := Hw.Drivers[I];
+  Manifest.Hw.BlockText := Hw.BlockText;
+  Manifest.Hw.Digest := Hw.Digest;
   if Length(InterfaceEntries) = 0 then
   begin
     Manifest.HasInterface := False;

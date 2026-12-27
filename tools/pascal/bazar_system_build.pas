@@ -217,6 +217,7 @@ function BazarSystemBuild(const DeclPath, Root, OutDir, RequestedFpc,
   var ErrorText: string): Boolean;
 var
   DeclText, CardText, Err, IndexText, ManifestText, NarInfoText: string;
+  Hw: TSystemHw;
   InfoName, NarPath, CacheDir, Stem, Dir, Id, NarHex, Suffix: string;
   PackageCompiler: string;
   InterfaceApps, InterfaceActions: TSystemInterfaceNames;
@@ -385,7 +386,24 @@ begin
   end;
 
   WriteFile(CacheDir + 'index.txt', IndexText);
-  if not BazarSystemManifestBuildInterface(IndexText, EmptyConfig,
+  { Залізо з декларації - в маніфест (ADR 0050 крок 1): блок hw.* із
+    hw-digest. Порожній TSystemHw дає маніфест без hw.*, як і раніше.
+    Налаштування (config.*) сюди не переносяться: їхня декларація - окремий
+    файл із граматикою language/service/user/screen (bazar system manifest
+    --config), а setting.* у system.wsm - ключі vy_settings. }
+  Hw := BazarSystemHwNone;
+  if BazarSystemHwFromDecl(Decl, Hw) then
+  begin
+    if not BazarSystemHwBlockBuild(Hw, Hw.BlockText, Err) then
+    begin
+      ErrorText := 'залізо декларації: ' + Err;
+      Exit;
+    end;
+    Hw.Digest := BazarSystemHwBlockDigest(Hw.BlockText);
+  end
+  else
+    Hw := BazarSystemHwNone;
+  if not BazarSystemManifestBuildInterface(IndexText, EmptyConfig, Hw,
     InterfaceEntries, Generation, PreviousGeneration, HasPrevious,
     ManifestText, Err) then
   begin

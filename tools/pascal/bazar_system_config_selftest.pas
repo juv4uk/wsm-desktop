@@ -231,8 +231,8 @@ begin
     BazarSystemManifestSerialize(Manifest, PackageIds, RebuiltText,
       ErrorText) and (RebuiltText = ManifestText));
   Check('налаштування в маніфест: збірка',
-    BazarSystemManifestBuildConfig(FixtureIndex, Config, 2, 1, True,
-      WithConfigText, ErrorText));
+    BazarSystemManifestBuildConfig(FixtureIndex, Config, BazarSystemHwNone,
+      2, 1, True, WithConfigText, ErrorText));
   Check('блок config і config-digest дописані після package.N',
     (Pos('package.4=fpc-3.3.1-a1739be' + #10 + 'config.count=5' + #10,
       WithConfigText) > 0) and
