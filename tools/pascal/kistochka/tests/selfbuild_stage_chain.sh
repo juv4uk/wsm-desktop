@@ -129,7 +129,7 @@ if [ ! -x "$fpc_report" ]; then
 fi
 if ! (
   cd "$source_dir"
-  "$tmp_dir/stage1" --diag -o "$tmp_dir/kernel-report-stage1" -Fu . \\
+  "$tmp_dir/stage1" --diag -o "$tmp_dir/kernel-report-stage1" -Fu . \
     kistochka_kernel_report.pas
 ) >"$tmp_dir/kernel-report-build.log" 2>&1; then
   echo 'FAIL: Stage 1 не зібрав kistochka_kernel_report.pas' >&2
@@ -143,13 +143,13 @@ if [ ! -s "$tmp_dir/kernel-report-stage1" ]; then
 fi
 chmod +x "$tmp_dir/kernel-report-stage1"
 
-KISTOCHKA_COVERAGE_MIN_PARSE=- KISTOCHKA_COVERAGE_MIN_CODEGEN=- \\
-  "$fpc_report" "$repo_root/kernel/src" "$repo_root/kernel" \\
-  "$repo_root/ui/src" "$repo_root/tools/pascal" \\
+KISTOCHKA_COVERAGE_MIN_PARSE=- KISTOCHKA_COVERAGE_MIN_CODEGEN=- \
+  "$fpc_report" "$repo_root/kernel/src" "$repo_root/kernel" \
+  "$repo_root/ui/src" "$repo_root/tools/pascal" \
   >"$tmp_dir/kernel-report-fpc.out" 2>&1
-KISTOCHKA_COVERAGE_MIN_PARSE=- KISTOCHKA_COVERAGE_MIN_CODEGEN=- \\
-  "$tmp_dir/kernel-report-stage1" "$repo_root/kernel/src" "$repo_root/kernel" \\
-  "$repo_root/ui/src" "$repo_root/tools/pascal" \\
+KISTOCHKA_COVERAGE_MIN_PARSE=- KISTOCHKA_COVERAGE_MIN_CODEGEN=- \
+  "$tmp_dir/kernel-report-stage1" "$repo_root/kernel/src" "$repo_root/kernel" \
+  "$repo_root/ui/src" "$repo_root/tools/pascal" \
   >"$tmp_dir/kernel-report-stage1.out" 2>&1
 if ! cmp -s "$tmp_dir/kernel-report-fpc.out" "$tmp_dir/kernel-report-stage1.out"; then
   echo 'FAIL: kernel report, зібраний Stage 1, відрізняється від FPC-built report' >&2
