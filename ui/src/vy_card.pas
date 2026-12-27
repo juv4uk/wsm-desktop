@@ -230,22 +230,46 @@ end;
 { "0.1" або "2": мажор.мінор, кожне 0..999; результат мажор*1000+мінор. }
 function ParseSystem(const S: string; var V: LongInt): Boolean;
 var
-  P, Major, Minor: LongInt;
+  I, PartLength, Major, Minor: LongInt;
+  InMinor: Boolean;
+  Digit: LongInt;
 begin
   ParseSystem := False;
   V := 0;
-  P := 1;
-  while (P <= Length(S)) and (S[P] <> '.') do
-    Inc(P);
-  if P > Length(S) then
-    P := 0;
-  if P = 0 then
+  Major := 0;
+  Minor := 0;
+  PartLength := 0;
+  InMinor := False;
+  for I := 1 to Length(S) do
   begin
-    if not ParseUInt(S, 999, Major) then
-      Exit;
-    Minor := 0;
-  end
-  else if (not ParseUInt(Copy(S, 1, P - 1), 999, Major)) or (not ParseUInt(Copy(S, P + 1, Length(S)), 999, Minor)) then
+    if S[I] = '.' then
+    begin
+      if InMinor or (PartLength = 0) then
+        Exit;
+      InMinor := True;
+      PartLength := 0;
+    end
+    else
+    begin
+      if (S[I] < '0') or (S[I] > '9') or (PartLength >= 5) then
+        Exit;
+      Inc(PartLength);
+      Digit := Ord(S[I]) - 48;
+      if InMinor then
+      begin
+        Minor := Minor * 10 + Digit;
+        if Minor > 999 then
+          Exit;
+      end
+      else
+      begin
+        Major := Major * 10 + Digit;
+        if Major > 999 then
+          Exit;
+      end;
+    end;
+  end;
+  if PartLength = 0 then
     Exit;
   V := Major * 1000 + Minor;
   ParseSystem := True;
