@@ -178,7 +178,7 @@ begin
   if Ratio >= Q16 then
     Exit(HalfPiQ16 div 2);
   { Наближення atan(x) на [0,1], монотонне й без ділення на нуль. }
-  Correction := 17891 + MulQ16(17891, Q16 - Ratio);
+  Correction := MulQ16(17891, Q16 - Ratio);
   AtanUnitQ16 := MulQ16(Ratio, 51472 + Correction);
 end;
 
