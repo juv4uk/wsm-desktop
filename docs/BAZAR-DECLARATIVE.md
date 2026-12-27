@@ -4,7 +4,8 @@
 
 > Стан 2026-12-27. Задум і чесний зліпок: що вже є в дереві, а що ще
 > треба зробити. Доповнює [BAZAR-SYSTEM.md](BAZAR-SYSTEM.md) (покоління й
-> збірка).
+> збірка). Канонічне рішення напряму — [ADR 0050](decisions/0050-bazar-hardware-and-interface.md)
+> (статус `proposed`, змінює власник); тут — ширший огляд.
 
 ## Модель
 
@@ -145,6 +146,9 @@ CPU, пакети; фази observe → plan → consent → apply → verify). 
 
 ## Кроки
 
+0. (готово) `bazar system verify-hw ДЕКЛАРАЦІЯ [--cpuinfo ФАЙЛ]` —
+   заявлений `system.cpu-level` не вищий за підтверджений клас машини
+   (`bazar_system_hw.pas`, самотест `bazar-system-hw-selftest`).
 1. `bazar system build` — зібрати з джерел усі пакети маніфеста в сховище
    (Кісточкою або FPC; кроки вже є).
 2. `system.card`: залізо + пакети + налаштування → маніфест покоління.

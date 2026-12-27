@@ -261,6 +261,11 @@ bazar-system-decl-selftest: bazar_system_decl_selftest.pas bazar_system_decl.pas
 	$(FPC) $(FPCFLAGS) -Fu../../ui/src -obazar-system-decl-selftest bazar_system_decl_selftest.pas
 	./bazar-system-decl-selftest
 
+# Залізо в декларації (ADR 0050): заявлений рівень CPU проти класу машини.
+bazar-system-hw-selftest: bazar_system_hw_selftest.pas bazar_system_hw.pas bazar_cpu_isa.pas
+	$(FPC) $(FPCFLAGS) -obazar-system-hw-selftest bazar_system_hw_selftest.pas
+	./bazar-system-hw-selftest
+
 # Кісточка як бекенд збірки Bazar: розпізнавання компілятора й відмови.
 bazar-kistochka-build-selftest: bazar_kistochka_build_selftest.pas bazar_kistochka_build.pas bazar_cpu_build.pas
 	$(FPC) $(FPCFLAGS) -obazar-kistochka-build-selftest bazar_kistochka_build_selftest.pas

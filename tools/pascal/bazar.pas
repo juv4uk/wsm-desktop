@@ -67,6 +67,7 @@ uses
   bazar_build, bazar_system_manifest, bazar_system_generation,
   bazar_system_config,
   bazar_system_build, bazar_install_plan, bazar_system_image,
+  bazar_system_decl, bazar_system_hw,
   bazar_selftest, vy_card, cwstring,
   wsm_utf8_locale;
 
@@ -99,6 +100,7 @@ begin
   WriteLn(StdErr, 'bazar system config КАТАЛОГ (типові налаштування активного покоління)');
   WriteLn(StdErr, 'bazar system switch КАТАЛОГ --generation N | rollback КАТАЛОГ | current КАТАЛОГ');
   WriteLn(StdErr, 'bazar system verify МАНІФЕСТ ІНДЕКС');
+  WriteLn(StdErr, 'bazar system verify-hw ДЕКЛАРАЦІЯ [--cpuinfo ФАЙЛ] — ціль збірки не вища за підтверджений клас машини');
   WriteLn(StdErr, 'bazar system build ДЕКЛАРАЦІЯ --root СХОВИЩЕ --out КЕШ [--generation N] [--previous M] [--fpc КОМПІЛЯТОР] [--cpu-level v1..v4]');
   WriteLn(StdErr, 'bazar system image КЕШ ОБРАЗ --identity РЯДОК --firmware uefi|bios --cpu-level v1..v4 --hw-confirmed --disk-mib N');
   WriteLn(StdErr, '  [--plan-only] | [--consent ДАЙДЖЕСТ --loader ПУТЬ --kernel ПУТЬ]: план і образ із system.manifest');
@@ -146,6 +148,10 @@ var
   SysManifest: TSystemManifest;
   OutDir: string;
   HasOut, IsSystemBuild: Boolean;
+  CpuInfoPath, CpuInfoText: string;
+  DeclFile, CpuInfoFile: TStringList;
+  SysDecl: TSystemDecl;
+  ConfirmedLevel: Byte;
   SystemCpuLevel: Byte;
   FirmwareText, IdentityText, DiskMibText, ConsentText: string;
   ImageLoaderPath, ImageKernelPath: string;
@@ -189,6 +195,7 @@ begin
         Fail('після --fpc немає шляху до компілятора');
       HasOut := Args.IndexOf('--out') >= 0;
       OutDir := TakeOption('--out', Args);
+      CpuInfoPath := TakeOption('--cpuinfo', Args);
       if HasOut and (OutDir = '') then
         Fail('після --out немає шляху до кешу');
       if HasOut and not IsSystemBuild then
@@ -547,6 +554,35 @@ begin
         else
           WriteLn('previous=none');
         WriteLn('package.count=', Length(SysManifest.PackageIds));
+      end
+      else if (ParamStr(1) = 'system') and (Args.Count = 2) and
+              (Args[0] = 'verify-hw') then
+      begin
+        { Залізо в декларації (ADR 0050): заявлений рівень CPU не може бути
+          вищим за підтверджений клас машини. }
+        if not FileExists(Args[1]) then
+          Fail('немає декларації системи: ' + Args[1]);
+        DeclFile := TStringList.Create;
+        DeclFile.LoadFromFile(Args[1]);
+        if not BazarSystemDeclParse(DeclFile.Text, SysDecl, SystemError) then
+        begin
+          DeclFile.Free;
+          Fail(SystemError);
+        end;
+        DeclFile.Free;
+        if CpuInfoPath = '' then
+          CpuInfoPath := '/proc/cpuinfo';
+        if not FileExists(CpuInfoPath) then
+          Fail('немає файла фактів про залізо: ' + CpuInfoPath);
+        CpuInfoFile := TStringList.Create;
+        CpuInfoFile.LoadFromFile(CpuInfoPath);
+        CpuInfoText := CpuInfoFile.Text;
+        CpuInfoFile.Free;
+        if not BazarSystemHwCheck(SysDecl.CpuLevel, CpuInfoText,
+          ConfirmedLevel, SystemError) then
+          Fail(SystemError);
+        WriteLn('ціль збірки: x86-64-v', SysDecl.CpuLevel,
+          '; підтверджений клас машини: x86-64-v', ConfirmedLevel);
       end
       else if IsSystemBuild and (Args.Count = 2) and (Args[0] = 'build') then
       begin
