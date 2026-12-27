@@ -2418,6 +2418,24 @@ begin
   else CodePageConst := False;
 end;
 
+{ Цілі сталі FPC з System (у {$mode fpc}): MaxInt 32767 (так у FPC на всіх
+  платформах), MaxSmallInt 32767, MaxLongInt 2147483647. Стіна:
+  ui/src/vy_faily_view.pas:220 `FailyMove(-MaxInt div 2)`. }
+function IntConstIdent(Node: TAstNodeId; var E: TExpr): Boolean;
+var
+  Offset, Length: LongInt;
+begin
+  IntConstIdent := True;
+  NameSpan(Node, Offset, Length);
+  if WordIs(Offset, Length, 'maxint') or
+     WordIs(Offset, Length, 'maxsmallint') then
+    E := ConstExprOf(ecS, 32767)
+  else if WordIs(Offset, Length, 'maxlongint') then
+    E := ConstExprOf(ecS, 2147483647)
+  else
+    IntConstIdent := False;
+end;
+
 function TryConst(Node: TAstNodeId; var E: TExpr): Boolean;
 var
   Operand, Callee, Argument: TAstNodeId;
@@ -2546,6 +2564,8 @@ begin
         TryConst := True;
       end
       else if CodePageConst(Node, E) then
+        TryConst := True
+      else if IntConstIdent(Node, E) then
         TryConst := True;
 
     akUnaryExpression:

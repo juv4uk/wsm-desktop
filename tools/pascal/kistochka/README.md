@@ -129,6 +129,7 @@ CI, а рядок треба прибрати.
 | запис в елемент `AnsiString` (`S[i] := x`) і `Move(src, S[i], n)` — copy-on-write: якщо лічильник посилань блока не 1 (стала пулу чи спільний блок), рядок копіюється в купу `SetLength`, новий вказівник кладеться в слот; свіжі блоки `SetLength` мають лічильник 1. Дзеркало `ui/src/vy_fat.pas:614` `Move(B[0], Data[Got + 1], Part)`, фікстура `kernel_ansistring_index_write` | #2204 |
 | запис-параметр за значенням (`procedure P(E: TRec)`): викликач копіює запис у тимчасовий блок рамки й передає адресу (`ValueRecordArgument`), тіло читає запис через вказівник (`plReference`), тож зміни в підпрограмі викликач не бачить. Дзеркало `ui/src/vy_faily_view.pas:260` `OpenFolder(E: TFatEntry)`, фікстура `kernel_record_by_value_param` | #2204 |
 | `Str(V, S)` для цілих у `AnsiString`: десятковий запис числа в рядок (цифри в буфері на стеку, далі новий блок купи `SetLength` з лічильником 1; мінус для знакових типів). Ширини й `ShortString`-цілі немає — відмова. Дзеркало `ui/src/vy_faily_view.pas:91` `Str(V, Num)`, фікстура `kernel_str_integer` | #2204 |
+| цілі сталі System у режимі fpc: `MaxInt` 32767, `MaxSmallInt` 32767, `MaxLongInt` 2147483647 (`IntConstIdent` у `TryConst`). Дзеркало `ui/src/vy_faily_view.pas:220` `FailyMove(-MaxInt div 2)`, фікстура `kernel_maxint_constants` | #2204 |
 
 **Межі множин:** backend підтримує лише множини з переліченим базовим типом
 до 32 значень. Множини зі скалярною основою (зокрема `set of Byte` та
