@@ -63,6 +63,30 @@ bazar system rollback /var/lib/bazar/system      # назад на previous= з 
 підміна FPC. Кісточка вміє лише базову x86-64 (v1): пакет із нею при вищому
 рівні відмовляє з причиною.
 
+### Compile defines пакета
+
+Необов'язковий `define.N=WSM_ІМ'Я[,WSM_ІМ'Я...]` задає conditional symbols тільки
+для пакета N. Він має посилатися на існуючий пакет із `source.N` та `project.N`;
+порожній чи неіснуючий recipe не може прийняти define. Допускається до 16
+унікальних Pascal-ідентифікаторів із префіксом `WSM_`, кожен передається
+компілятору окремим аргументом `-dІМ'Я`. Це параметри політики/варіанта пакета,
+а не спосіб описати апаратні факти.
+
+Простори CPU, ISA, ABI, endian і ОС зарезервовано за перевіреним компілятором
+та target profile. Тому `CPU64`, `ENDIAN_LITTLE`, `UNIX`, `WIN64`,
+`WSM_CPU_*`, `WSM_TARGET_*`, `WSM_ABI_*`, `WSM_ENDIAN_*`, `WSM_OS_*` та
+`WSM_ARCH_*` не можна підставити через `define.N`. Зокрема, `WSM_KERNEL`
+не доводить ISA або ABI: це лише вибір kernel-гілки вихідного пакета.
+
+Непорожній список define включено до cache key та `bazar-build.meta` (format 2),
+які пакуються в NAR; інший список не може використати чужий build-cache entry.
+Для декларацій без `define.N` збережено старі cache key і metadata (format 1).
+
+```ini
+compiler.4=kistochka
+define.4=WSM_KERNEL,WSM_USB_PHYSICAL
+```
+
 ```sh
 bazar system build bazar/system.wsm --root /bazar --out КЕШ \
       --fpc /usr/bin/fpc --kistochka tools/pascal/kistochka
