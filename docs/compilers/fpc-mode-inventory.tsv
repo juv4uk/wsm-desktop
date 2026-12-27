@@ -622,7 +622,7 @@ ui/src/vy_galaxy.pas	pas	unit	fpc	ui/src
 ui/src/vy_hw_modules.pas	pas	unit	fpc	ui/src
 ui/src/vy_hw_profile.pas	pas	unit	fpc	ui/src
 ui/src/vy_hw_report.pas	pas	unit	fpc	ui/src
-ui/src/vy_hw_sysfs.pas	pas	unit	objfpc	ui/src
+ui/src/vy_hw_sysfs.pas	pas	unit	fpc	ui/src
 ui/src/vy_icons.pas	pas	unit	fpc	ui/src
 ui/src/vy_icons_data.inc	inc	include	none	ui/src
 ui/src/vy_icons_overrides.inc	inc	include	none	ui/src

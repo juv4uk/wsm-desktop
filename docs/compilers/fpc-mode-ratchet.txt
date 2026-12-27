@@ -86,6 +86,5 @@ tools/pascal/vyshnia_mcp.lpr
 tools/pascal/wsm_gen_icons.pas
 tools/pascal/wsm_komora_build.pas
 tools/pascal/wsm_komora_write.pas
-ui/src/vy_hw_sysfs.pas
 ui/src/vyshnia_m0.lpr
 ui/tests/vy_desk_packages_selftest.lpr
