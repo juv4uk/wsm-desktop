@@ -41,15 +41,18 @@ function FpcBuildCacheKeyWithDefines(const PackageStem, SourceHash,
   const DefinesCsv: string; var Key: string; var ErrorText: string): Boolean;
 { Новий ключ враховує SHA-256 точного виконуваного файла компілятора. }
 function FpcBuildCacheKeyWithCompilerAndDefines(const PackageStem, SourceHash,
-  FpcVersion, CompilerSha256, TargetCPU, TargetOS: string;
-  const Profile: TFpcBuildProfile; const DefinesCsv: string;
-  var Key: string; var ErrorText: string): Boolean;
+  FpcVersion, CompilerPath, CompilerSha256, BackendPath, BackendSha256,
+  TargetCPU, TargetOS: string; const Profile: TFpcBuildProfile;
+  const DefinesCsv: string; var Key: string; var ErrorText: string): Boolean;
 
 { Fingerprint кінцевого executable: безпечне розв'язання ланцюга symlink,
   після чого обов'язково звичайний виконуваний файл. Цикл/зламане посилання
   або не-звичайна ціль відхиляються. }
 function FpcCompilerFingerprint(const CompilerPath: string;
   var ResolvedPath, Digest, ErrorText: string): Boolean;
+{ Знімає саме default backend, який вибирає FPC driver через -PB. }
+function FpcBackendFingerprint(const CompilerPath: string;
+  var BackendPath, Digest, ErrorText: string): Boolean;
 
 { Запитує саме вказаний FPC: -ic, -if та -iW. }
 function ProbeFpc(const CompilerPath: string; var CpuOptions, FpuOptions,
@@ -319,6 +322,21 @@ begin
       Exit(False);
 end;
 
+function IsSafeExecutablePath(const S: string; AllowEmpty: Boolean): Boolean;
+var
+  I: LongInt;
+begin
+  IsSafeExecutablePath := AllowEmpty and (S = '');
+  if IsSafeExecutablePath then
+    Exit;
+  if (S = '') or (Length(S) > 4096) then
+    Exit(False);
+  for I := 1 to Length(S) do
+    if (Ord(S[I]) < 32) or (Ord(S[I]) = 127) then
+      Exit(False);
+  IsSafeExecutablePath := True;
+end;
+
 function FpcBuildCacheKeyWithDefines(const PackageStem, SourceHash,
   FpcVersion, TargetCPU, TargetOS: string; const Profile: TFpcBuildProfile;
   const DefinesCsv: string; var Key: string; var ErrorText: string): Boolean;
@@ -396,7 +414,8 @@ begin
 end;
 
 function FpcBuildCacheKeyWithCompilerAndDefines(const PackageStem,
-  SourceHash, FpcVersion, CompilerSha256, TargetCPU, TargetOS: string;
+  SourceHash, FpcVersion, CompilerPath, CompilerSha256, BackendPath,
+  BackendSha256, TargetCPU, TargetOS: string;
   const Profile: TFpcBuildProfile; const DefinesCsv: string;
   var Key: string; var ErrorText: string): Boolean;
 var
@@ -420,9 +439,25 @@ begin
     ErrorText := 'недопустима версія FPC для cache key';
     Exit;
   end;
-  if not IsHexDigest(CompilerSha256) then
+  if not IsSafeExecutablePath(CompilerPath, False) or
+     not IsHexDigest(CompilerSha256) then
   begin
-    ErrorText := 'compiler SHA-256 має містити рівно 64 hex-літери';
+    ErrorText := 'compiler path або SHA-256 недопустимий';
+    Exit;
+  end;
+  if not IsSafeExecutablePath(BackendPath, True) then
+  begin
+    ErrorText := 'backend path має недопустимі символи або довжину';
+    Exit;
+  end;
+  if (BackendPath = '') <> (BackendSha256 = '') then
+  begin
+    ErrorText := 'backend path і SHA-256 мають задаватися разом';
+    Exit;
+  end;
+  if (BackendPath <> '') and not IsHexDigest(BackendSha256) then
+  begin
+    ErrorText := 'backend SHA-256 має містити рівно 64 hex-літери';
     Exit;
   end;
   if not IsSafeAtom(TargetCPU) or not IsSafeAtom(TargetOS) then
@@ -448,11 +483,14 @@ begin
     Exit;
   end;
 
-  Material := 'bazar-fpc-build-v3' + #10 +
+  Material := 'bazar-fpc-build-v4' + #10 +
     PackageStem + #10 +
     LowerCase(SourceHash) + #10 +
     FpcVersion + #10 +
+    'compiler-path=' + CompilerPath + #10 +
     'compiler-sha256=' + LowerCase(CompilerSha256) + #10 +
+    'backend-path=' + BackendPath + #10 +
+    'backend-sha256=' + LowerCase(BackendSha256) + #10 +
     TargetCPU + #10 +
     TargetOS + #10 +
     'v' + IntToStr(Profile.HardwareLevel) + #10 +
