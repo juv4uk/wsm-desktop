@@ -36,7 +36,6 @@ tools/pascal/bazar_narinfo_selftest.pas
 tools/pascal/bazar_package_id_selftest.pas
 tools/pascal/bazar_selftest.pas
 tools/pascal/bazar_sha256.pas
-tools/pascal/bazar_sha256_selftest.pas
 tools/pascal/bazar_sign.pas
 tools/pascal/bazar_source.pas
 tools/pascal/bazar_source_selftest.pas
