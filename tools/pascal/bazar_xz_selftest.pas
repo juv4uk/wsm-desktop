@@ -5,7 +5,7 @@
   з `xz -dc FILE | sha256sum`). Нічого не пише, крім пам'яті. }
 program bazar_xz_selftest;
 
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, Classes, bazar_xz, bazar_sha256, cwstring, wsm_utf8_locale;
@@ -33,12 +33,12 @@ function FromHex(const H: string): string;
 var
   I: LongInt;
 begin
-  SetLength(Result, Length(H) div 2);
-  for I := 0 to Length(Result) - 1 do
-    Result[I + 1] := Char(StrToInt('$' + Copy(H, I * 2 + 1, 2)));
+  SetLength(FromHex, Length(H) div 2);
+  for I := 0 to Length(FromHex) - 1 do
+    FromHex[I + 1] := Char(StrToInt('$' + Copy(H, I * 2 + 1, 2)));
 end;
 
-function Decode(const Xz: string; Max: QWord; out Data, Err: string): Boolean;
+function Decode(const Xz: string; Max: QWord; var Data, Err: string): Boolean;
 var
   Src, Dst: TStringStream;
   W: QWord;
@@ -46,7 +46,7 @@ begin
   { У FPC mode немає try..finally (#3417): потоки звільняються явно. }
   Src := TStringStream.Create(Xz);
   Dst := TStringStream.Create('');
-  Result := XzDecode(Src, Dst, Max, W, Err);
+  Decode := XzDecode(Src, Dst, Max, W, Err);
   Data := Dst.DataString;
   Src.Free;
   Dst.Free;
@@ -79,7 +79,7 @@ begin
   for I := 0 to FixtureCount - 1 do
     if Fixtures(I).Name = N then
       Exit(I);
-  Result := -1;
+  IndexOfName := -1;
 end;
 
 procedure Negative_Run;

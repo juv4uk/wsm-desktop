@@ -6,7 +6,7 @@
   вихідним. Працює лише зі звичайним файлом-образом, який щойно створив
   wsm_gpt_image (шлях перевіряється так само, як там: пристрої відхиляються).
 }
-{$mode fpc}{$modeswitch result}{$modeswitch exceptions}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch exceptions}{$H+}{$CODEPAGE UTF8}
 
 unit wsm_esp_image;
 
@@ -31,7 +31,7 @@ var
   H: string;
 begin
   H := Sha256String('wsm-fat-volid-v1|' + Seed);
-  Result := LongWord(StrToInt64('$' + Copy(H, 1, 8)));
+  EspVolumeId := LongWord(StrToInt64('$' + Copy(H, 1, 8)));
 end;
 
 function FileHash(const Path: string): string;
@@ -40,7 +40,7 @@ var
 begin
   F := TFileStream.Create(Path, fmOpenRead or fmShareDenyNone);
   try
-    Result := Sha256Stream(F);
+    FileHash := Sha256Stream(F);
   finally
     F.Free;
   end;
@@ -58,7 +58,7 @@ var
   Vid: LongWord;
   Hit: Boolean;
 begin
-  Result := False;
+  EspPopulate := False;
   Err := GptPathRefusal(ImagePath);
   if Err <> '' then
     Exit;
@@ -135,7 +135,7 @@ begin
     Exit;
   end;
   Err := '';
-  Result := True;
+  EspPopulate := True;
 end;
 
 end.
