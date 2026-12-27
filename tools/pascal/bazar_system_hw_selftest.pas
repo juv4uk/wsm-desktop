@@ -14,6 +14,7 @@ const
 var
   Checks, Failures: LongInt;
   Confirmed: Byte;
+  MemMib: LongInt;
   ErrorText: string;
 
 procedure Check(const Name: string; Condition: Boolean);
@@ -58,6 +59,18 @@ begin
   Check('без lm - клас не підтверджено',
     not BazarSystemHwCheck(1, Block('sse2'), Confirmed, ErrorText) and
     (Confirmed = 0));
+
+  Check('MemTotal із meminfo читається',
+    BazarSystemMemTotal('MemTotal:       16384000 kB' + #10 + 'MemFree: 1 kB' +
+      #10, MemMib, ErrorText) and (MemMib = 16000));
+  Check('пам''яті машини досить',
+    BazarSystemMemCheck(8192, 'MemTotal:       16384000 kB' + #10, MemMib,
+      ErrorText) and (MemMib = 16000));
+  Check('пам''яті машини мало',
+    not BazarSystemMemCheck(32768, 'MemTotal:       16384000 kB' + #10, MemMib,
+      ErrorText));
+  Check('meminfo без MemTotal - відмова',
+    not BazarSystemMemCheck(1024, 'MemFree: 1 kB' + #10, MemMib, ErrorText));
 
   if Failures > 0 then
   begin

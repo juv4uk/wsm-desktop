@@ -110,7 +110,7 @@ begin
   WriteLn(StdErr, 'bazar system config КАТАЛОГ (типові налаштування активного покоління)');
   WriteLn(StdErr, 'bazar system switch КАТАЛОГ --generation N | rollback КАТАЛОГ | current КАТАЛОГ');
   WriteLn(StdErr, 'bazar system verify МАНІФЕСТ ІНДЕКС');
-  WriteLn(StdErr, 'bazar system verify-hw ДЕКЛАРАЦІЯ [--cpuinfo ФАЙЛ] — ціль збірки не вища за підтверджений клас машини');
+  WriteLn(StdErr, 'bazar system verify-hw ДЕКЛАРАЦІЯ [--cpuinfo ФАЙЛ] [--meminfo ФАЙЛ] — ціль і пам''ять не вищі за факти машини');
   WriteLn(StdErr, 'bazar system interface ДЕКЛАРАЦІЯ — оголошений інтерфейс: desktop, app.N, action.N, theme, language');
   WriteLn(StdErr, 'bazar system profile КАТАЛОГ СХОВИЩЕ ПРОФІЛЬ — активувати покоління: симлінки на пакети');
   WriteLn(StdErr, 'bazar hardware probe [--root ПАПКА] [--hwreport ФАЙЛ]: профіль заліза у hardware.manifest');
@@ -165,8 +165,9 @@ var
   SysManifest: TSystemManifest;
   OutDir: string;
   HasOut, IsSystemBuild: Boolean;
-  CpuInfoPath, CpuInfoText: string;
-  DeclFile, CpuInfoFile: TStringList;
+  CpuInfoPath, CpuInfoText, MemInfoPath, MemInfoText: string;
+  TotalMib: LongInt;
+  DeclFile, CpuInfoFile, MemInfoFile: TStringList;
   SysDecl: TSystemDecl;
   HardwareSources: THardwareSources;
   HwProfile: THardwareProfile;
@@ -227,6 +228,7 @@ begin
         Fail('після --hwreport немає шляху до звіту ядра');
       if HasHwReport and (ParamStr(1) <> 'hardware') then
         Usage;
+      MemInfoPath := TakeOption('--meminfo', Args);
       if HasOut and (OutDir = '') then
         Fail('після --out немає шляху до кешу');
       if HasOut and not IsSystemBuild then
@@ -640,6 +642,22 @@ begin
           Fail(SystemError);
         WriteLn('ціль збірки: x86-64-v', SysDecl.CpuLevel,
           '; підтверджений клас машини: x86-64-v', ConfirmedLevel);
+        if SysDecl.HwMemoryMib > 0 then
+        begin
+          if MemInfoPath = '' then
+            MemInfoPath := '/proc/meminfo';
+          if not FileExists(MemInfoPath) then
+            Fail('немає файла фактів про пам''ять: ' + MemInfoPath);
+          MemInfoFile := TStringList.Create;
+          MemInfoFile.LoadFromFile(MemInfoPath);
+          MemInfoText := MemInfoFile.Text;
+          MemInfoFile.Free;
+          if not BazarSystemMemCheck(SysDecl.HwMemoryMib, MemInfoText,
+            TotalMib, SystemError) then
+            Fail(SystemError);
+          WriteLn('пам''ять: оголошено ', SysDecl.HwMemoryMib,
+            ' МіБ, машина має ', TotalMib, ' МіБ');
+        end;
       end
       else if (ParamStr(1) = 'system') and (Args.Count = 4) and
               (Args[0] = 'profile') then
