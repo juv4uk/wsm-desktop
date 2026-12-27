@@ -6,7 +6,7 @@
   редактор не стрибає в інший файл і чесно каже, що спершу треба зберегти. }
 program vy_editor_diag_goto_selftest;
 
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   vy_wm_types,
@@ -44,12 +44,12 @@ end;
 
 function CursorLine: LongInt;
 begin
-  Result := EditorBuffer^.Cursor.Line;
+  CursorLine := EditorBuffer^.Cursor.Line;
 end;
 
 function CursorCol: LongInt;
 begin
-  Result := EditorBuffer^.Cursor.Col;
+  CursorCol := EditorBuffer^.Cursor.Col;
 end;
 
 begin

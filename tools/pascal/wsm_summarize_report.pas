@@ -8,7 +8,7 @@
 
 program wsm_summarize_report;
 
-{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, Classes, fpjson, jsonparser, cwstring;
@@ -19,13 +19,13 @@ var
 begin
   C := D.FindPath(Path);
   if (C = nil) or (C.JSONType = jtNull) then
-    Exit('');
-  Result := C.AsString;
+    begin S := ''; Exit; end;
+  S := C.AsString;
 end;
 
 function Dflt(const V, Fallback: string): string;
 begin
-  if V = '' then Result := Fallback else Result := V;
+  if V = '' then Dflt := Fallback else Dflt := V;
 end;
 
 function Summarize(const Text: string): string;
@@ -105,10 +105,10 @@ begin
         Lines.Add('Report warnings: ' + TestStr);
       end;
 
-      Result := Lines.Text;
+      Summarize := Lines.Text;
       { TStringList.Text додає кінцевий перевід рядка - прибираємо. }
-      while (Length(Result) > 0) and (Result[Length(Result)] = #10) do
-        SetLength(Result, Length(Result) - 1);
+      while (Length(Summarize) > 0) and (Summarize[Length(Summarize)] = #10) do
+        SetLength(Summarize, Length(Summarize) - 1);
     Lines.Free;
   R.Free;
 end;

@@ -11,7 +11,7 @@ unit wsm_utf8_locale;
   залежали від LANG/LC_ALL. Підключати в uses кожній хост-програмі, яка
   пише або порівнює текст. }
 
-{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -26,7 +26,7 @@ uses
 
 function Utf8LocaleIsPinned: Boolean;
 begin
-  Result := (DefaultSystemCodePage = CP_UTF8);
+  Utf8LocaleIsPinned := (DefaultSystemCodePage = CP_UTF8);
 end;
 
 initialization

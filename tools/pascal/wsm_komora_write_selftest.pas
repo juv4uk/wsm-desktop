@@ -7,7 +7,7 @@
   Base; відмови (канал FIFO, ім'я 188 байтів, файл ≥ 4 ГіБ, замалий розділ, дубль
   ключа, нема теки, глибина); зіпсований образ не проходить перевірку.
 }
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 program wsm_komora_write_selftest;
 
 uses
@@ -46,12 +46,12 @@ var
   I: LongInt;
   X: LongWord;
 begin
-  SetLength(Result, N);
+  SetLength(Pseudo, N);
   X := LongWord(Seed) * 2654435761 + 12345;
   for I := 1 to N do
   begin
     X := X * 1664525 + 1013904223;
-    Result[I] := Chr(X shr 24);
+    Pseudo[I] := Chr(X shr 24);
   end;
 end;
 
@@ -104,7 +104,7 @@ end;
 
 function Key(N: LongInt): TKmHash;
 begin
-  Result := KbKey(N);
+  Key := KbKey(N);
 end;
 
 var

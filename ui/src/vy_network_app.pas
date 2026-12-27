@@ -31,8 +31,8 @@ type
     Addr: array[0..NetworkInterfacesMax - 1] of string[15];
   end;
 
-  TNetworkReader = function(out Snapshot: TNetworkSnapshot;
-    out ErrorText: string): Boolean;
+  TNetworkReader = function(var Snapshot: TNetworkSnapshot;
+    var ErrorText: string): Boolean;
 
 procedure NetworkSetReader(Reader: TNetworkReader);
 function NetworkRegister: LongInt;

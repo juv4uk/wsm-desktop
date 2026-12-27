@@ -4,7 +4,7 @@ program vy_agent_selftest;
 { Агент на живому столі: сокет, кадр, події, захист прав і вимикач. Стіл замінено
   порожнім TWm і кадром: цикл vy_run тут відтворюють AgentPoll та AgentPop. }
 
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   vy_wm_types,
@@ -48,7 +48,7 @@ begin
   S := UTF8Encode(UnicodeString('{"jsonrpc":"2.0","id":' + IntToStr(Id) +
     ',"method":"' + Method + '","params":' + Params + '}' + #10));
   fpWrite(Sock, S[1], Length(S));
-  Result := '';
+  Rpc := '';
   for Turn := 1 to 200 do
   begin
     AgentPoll(Wm, F);
@@ -59,15 +59,15 @@ begin
     N := fpRead(Sock, Buf, SizeOf(Buf));
     if N <= 0 then Break;
     SetString(Part, PAnsiChar(@Buf[0]), N);
-    Result := Result + string(Part);
-    if Pos(#10, Result) > 0 then Break;
+    Rpc := Rpc + string(Part);
+    if Pos(#10, Rpc) > 0 then Break;
   end;
 end;
 
 { Як Claude Code: після initialize кладе в _meta лише своє. }
 function Call(const Name, Args: string): string;
 begin
-  Result := Rpc('tools/call', '{"name":"' + Name + '","arguments":' + Args +
+  Call := Rpc('tools/call', '{"name":"' + Name + '","arguments":' + Args +
     ',"_meta":{"progressToken":1}}');
 end;
 
@@ -75,8 +75,8 @@ function Drain: LongInt;
 var
   E: TEvent;
 begin
-  Result := 0;
-  while AgentPop(Wm, E) do Inc(Result);
+  Drain := 0;
+  while AgentPop(Wm, E) do Inc(Drain);
 end;
 
 procedure Run;

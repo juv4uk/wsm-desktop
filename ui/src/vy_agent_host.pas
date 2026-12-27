@@ -566,7 +566,7 @@ begin
     if Cmd < 0 then Exit(Answer('такої дії нема; дивіться actions.list', True));
     Op := 5;
     OpCmd := Cmd;
-    Exit(Answer('прийнято'));
+    Exit(Answer('прийнято', False));
   end;
   for I := 0 to AppActionCount(P) - 1 do
   begin
@@ -580,7 +580,7 @@ begin
       Op := 1;
       OpApp := P;
       OpCmd := Cmd;
-      Exit(Answer('прийнято'));
+      Exit(Answer('прийнято', False));
     end;
   end;
   ActionsRun := Answer('такої дії нема; дивіться actions.list', True);
@@ -608,7 +608,7 @@ begin
           Exit(Answer('x і y мають лишати вікно на екрані, нижче стрічки меню', True));
         end;
       end;
-      Exit(Answer('прийнято'));
+      Exit(Answer('прийнято', False));
     end;
   WindowOp := Answer('нема вікна з таким id; дивіться windows.list', True);
 end;

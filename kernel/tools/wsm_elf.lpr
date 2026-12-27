@@ -10,7 +10,7 @@
 }
 program wsm_elf;
 
-{$mode fpc}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, Classes;
@@ -49,9 +49,9 @@ var
   I: LongInt;
 begin
   Need(At, Bytes);
-  Result := 0;
+  U := 0;
   for I := Bytes - 1 downto 0 do
-    Result := (Result shl 8) or Data[At + I];
+    U := (U shl 8) or Data[At + I];
 end;
 
 function Text(At: QWord): string;
@@ -66,7 +66,7 @@ begin
     Inc(At);
     Need(At, 1);
   end;
-  Result := string(S);
+  Text := string(S);
 end;
 
 procedure Load(const Path: string);
@@ -164,7 +164,7 @@ var
   Name: string;
   Tables: LongInt;
 begin
-  Result := False;
+  Scan := False;
   Tables := 0;
   for I := 0 to High(Sections) do
   begin
@@ -187,13 +187,13 @@ begin
         if (Index = 0) and (Name <> '') then
         begin
           WriteLn(Name);
-          Result := True;
+          Scan := True;
         end;
       end
       else if (Name = Defines) and (Bind = 1) and (Index > 0) and
         (Index <= LongWord(High(Sections))) and
         ((Sections[Index].Flags and ShfExec) <> 0) then
-        Result := True;
+        Scan := True;
       Inc(N);
     end;
   end;

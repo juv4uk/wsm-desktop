@@ -10,7 +10,7 @@
 
 program vy_wm_title_selftest;
 
-{$mode fpc}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   vy_wm_types,
@@ -43,7 +43,7 @@ function EndsMidChar(const S: string): Boolean;
 var
   N, i: LongInt;
 begin
-  Result := False;
+  EndsMidChar := False;
   N := Length(S);
   if N = 0 then
     Exit;
@@ -53,7 +53,7 @@ begin
   i := N;
   while (i > 0) and ((Ord(S[i]) and $C0) = $80) do
     Dec(i);
-  Result := i = 0;
+  EndsMidChar := i = 0;
 end;
 
 var
@@ -74,7 +74,7 @@ begin
   WriteLn('== Короткий заголовок не чіпається ==');
 
   WmInit(Wm, 80, 30);
-  WmAdd(Wm, 0, 0, 10, 5, 0, 'Стіл');
+  WmAdd(Wm, 0, 0, 10, 5, 0, 'Стіл', 0);
   Check('короткий кириличний заголовок цілий',
     Wm.Win[Wm.Count - 1].Title = 'Стіл', Wm.Win[Wm.Count - 1].Title);
 
@@ -84,7 +84,7 @@ begin
   Long := '';
   for i := 1 to 100 do
     Long := Long + 'Я';
-  WmAdd(Wm, 0, 0, 10, 5, 0, Long);
+  WmAdd(Wm, 0, 0, 10, 5, 0, Long, 0);
   Check('заголовок обрізано до 127 байтів',
     Length(Wm.Win[Wm.Count - 1].Title) <= 127,
     Format('%d', [Length(Wm.Win[Wm.Count - 1].Title)]));
@@ -101,14 +101,14 @@ begin
   Long := '';
   for i := 1 to 60 do
     Long := Long + 'aЯ';
-  WmAdd(Wm, 0, 0, 10, 5, 0, Long);
+  WmAdd(Wm, 0, 0, 10, 5, 0, Long, 0);
   Check('мішаний заголовок не рветься посеред символа',
     not EndsMidChar(Wm.Win[Wm.Count - 1].Title));
 
   WriteLn('== Порожній заголовок ==');
 
   WmInit(Wm, 80, 30);
-  WmAdd(Wm, 0, 0, 10, 5, 0, '');
+  WmAdd(Wm, 0, 0, 10, 5, 0, '', 0);
   Check('порожній заголовок лишається порожнім',
     Wm.Win[Wm.Count - 1].Title = '');
 
