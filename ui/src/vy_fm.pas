@@ -720,10 +720,15 @@ end;
 
 function PolicyOf(const C: TCommander): TTrashPolicy;
 begin
-  if (C.TrashMode >= 0) and (C.TrashMode <= Ord(High(TTrashMode))) then
-    PolicyOf.Mode := TTrashMode(C.TrashMode)
-  else
-    PolicyOf.Mode := tpWhenFull;
+  { Було TTrashMode(C.TrashMode): Кісточка ще не приводить число до
+    перелічення, тож розкладаємо порівняннями - поведінка та сама (#2204). }
+  PolicyOf.Mode := tpWhenFull;
+  if C.TrashMode = Ord(tpKeep) then
+    PolicyOf.Mode := tpKeep
+  else if C.TrashMode = Ord(tpWhenFull) then
+    PolicyOf.Mode := tpWhenFull
+  else if C.TrashMode = Ord(tpLimit) then
+    PolicyOf.Mode := tpLimit;
   PolicyOf.MaxBytes := Int64(C.TrashMaxMB) * 1024 * 1024;
   PolicyOf.MaxItems := C.TrashMaxItems;
 end;
