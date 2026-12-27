@@ -153,6 +153,11 @@ jobs:
         run: make -C tools/pascal bazar-system-hw-selftest
 
       - name: System build self-test (declaration → cache, FPC і Кісточка)
+        env:
+          # Справжня Кісточка вже зібрана в попередньому kistochka-selftest.
+          # Bazar має не лише вибрати compiler.N=kistochka, а зібрати й запустити пакет.
+          WSM_KISTOCHKA: ${{ github.workspace }}/build/fpc/kistochka-test/kistochka
+          WSM_REQUIRE_KISTOCHKA: "1"
         run: make -C tools/pascal bazar-system-build-selftest
 
       - name: Driver package self-test (ADR 0050 — драйвер окремим пакетом)
