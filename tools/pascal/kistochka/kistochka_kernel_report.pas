@@ -1006,6 +1006,9 @@ begin
   { Тимчасово вимірюємо першу реальну межу ceTooLarge, без зміни її ліміту. }
   KISTOCHKA_CODEGEN_TRACE := True;
   LexerAddDefine('WSM_KERNEL');
+  { ELF - це формат виходу, не ОС ядра. Реальне ядро збирається з -Tembedded,
+    де FPC не визначає UNIX; не вмикаємо host-гілки лише через ctLinux. }
+  LexerSetTargetUnix(False);
   ParseOk := 0;
   ParseBad := 0;
   CodegenOk := 0;
