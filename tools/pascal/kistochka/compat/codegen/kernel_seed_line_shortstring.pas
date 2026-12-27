@@ -22,10 +22,18 @@ begin
 end;
 
 function SeedLine(const S: TStar; Distance: LongInt): string;
+var
+  Cls: Char;
 begin
-  SeedLine := S.Name + ' ' + S.Cls + '  ' +
-    OsIntToStr(Distance div 10) + ',' +
-    OsIntToStr(Distance mod 10) + ' пк';
+  SeedLine := S.Name;
+  Cls := S.Cls;
+  SeedLine := SeedLine + ' ';
+  SeedLine := SeedLine + Cls;
+  SeedLine := SeedLine + '  ';
+  SeedLine := SeedLine + OsIntToStr(Distance div 10);
+  SeedLine := SeedLine + ',';
+  SeedLine := SeedLine + OsIntToStr(Distance mod 10);
+  SeedLine := SeedLine + ' пк';
 end;
 
 var
