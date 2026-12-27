@@ -80,6 +80,7 @@ begin
   WriteLn(StdErr, 'bazar hash nix-base32 SHA256HEX');
   WriteLn(StdErr, 'bazar system manifest ІНДЕКС --generation N [--previous M] [--system-dir КАТАЛОГ]');
   WriteLn(StdErr, 'bazar system switch КАТАЛОГ --generation N | rollback КАТАЛОГ | current КАТАЛОГ');
+  WriteLn(StdErr, 'bazar system verify МАНІФЕСТ ІНДЕКС');
   Halt(2);
 end;
 
@@ -117,7 +118,8 @@ var
   GenerationText, PreviousText, SystemIndexPath, SystemDirText: string;
   SystemManifestText, SystemError: string;
   Gen, PrevGen: QWord;
-  IndexFile: TStringList;
+  IndexFile, ManifestFile: TStringList;
+  SysManifest: TSystemManifest;
 begin
   if ParamCount < 1 then
     Usage;
@@ -340,6 +342,34 @@ begin
           Fail(SystemError);
         Write('generation=', Gen, #10);
         Write(SystemManifestText);
+      end
+      else if (ParamStr(1) = 'system') and (Args.Count = 3) and
+              (Args[0] = 'verify') then
+      begin
+        if not FileExists(Args[1]) then
+          Fail('немає маніфесту системи: ' + Args[1]);
+        if not FileExists(Args[2]) then
+          Fail('немає індексу bazar-cache: ' + Args[2]);
+        ManifestFile := TStringList.Create;
+        IndexFile := TStringList.Create;
+        ManifestFile.LoadFromFile(Args[1]);
+        IndexFile.LoadFromFile(Args[2]);
+        if not BazarSystemManifestParse(ManifestFile.Text, IndexFile.Text,
+          SysManifest, SystemError) then
+        begin
+          ManifestFile.Free;
+          IndexFile.Free;
+          Fail(SystemError);
+        end;
+        ManifestFile.Free;
+        IndexFile.Free;
+        WriteLn('manifest=1');
+        WriteLn('generation=', SysManifest.Generation);
+        if SysManifest.HasPrevious then
+          WriteLn('previous=', SysManifest.PreviousGeneration)
+        else
+          WriteLn('previous=none');
+        WriteLn('package.count=', Length(SysManifest.PackageIds));
       end
       else if (ParamStr(1) = 'trust') and (Args.Count = 1) then
       begin
