@@ -1200,8 +1200,11 @@ const
     обох стрибків. Набір пар знято з гілок case нижче: для кожної пари, яку
     маска пропустила, виконується той самий case, а для решти він і раніше
     давав tkIdentifier. Довжини поза 1..16 (ключові слова - 2..14) і перша
-    літера поза a..x і раніше не збігалися ні з однією гілкою. }
-  KeywordLengthMask: array['a'..'x'] of Word = (
+    літера поза a..x і раніше не збігалися ні з однією гілкою.
+    Індекс масиву 0..23, а не 'a'..'x': типову сталу з діапазоном-Char
+    Кісточка сама не кодує (ceUnsupported), тож маска мусіла лишитися
+    в її підмножині - інакше самозбірка Кісточки падає на цьому рядку. }
+  KeywordLengthMask: array[0..23] of Word = (
     (1 shl 2) or (1 shl 4) or (1 shl 9),
     (1 shl 3) or (1 shl 4) or (1 shl 6),
     (1 shl 3) or (1 shl 4) or (1 shl 10),
@@ -1241,7 +1244,7 @@ begin
     Exit;
   if (WordLength < 1) or (WordLength > 16) then
     Exit;
-  Mask := KeywordLengthMask[First];
+  Mask := KeywordLengthMask[Ord(First) - Ord('a')];
   if (Mask and (Word(1) shl (WordLength - 1))) = 0 then
     Exit;
   { Розгалуження за першою літерою: ланцюжок із 80 WordIsAt викликався на
