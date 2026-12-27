@@ -1247,7 +1247,9 @@ begin
 
     SetLength(Keys, Length(Keys) + 1);
     Keys[High(Keys)] := Key;
-    if Length(Keys) > DeclMaxPackages * 2 + DeclMaxServices + DeclMaxSettings +
+    { Пакетні ключі: package.N, source.N, project.N, compiler.N,
+      target.N та define.N. Кожна категорія має власну межу DeclMaxPackages. }
+    if Length(Keys) > DeclMaxPackages * 6 + DeclMaxServices + DeclMaxSettings +
       DeclMaxDevices * 2 + 2 * DeclMaxInterface + 16 then
     begin
       ErrorText := 'декларація містить забагато полів';
