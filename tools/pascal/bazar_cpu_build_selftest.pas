@@ -343,7 +343,9 @@ var
   Fpc, ResolvedFpc, ResolvedAgain, FpcHash, FpcHashAgain: string;
   Cpus, Fpus, Ver, Tcpu, Tos, Err, Log, Work, Src, Outd, Unitd: string;
   C2, F2, V2, T2, O2, RunOutput: string;
-  CompilerFixture, CompilerLink, FixtureHash, FixtureHashAfter: string;
+  CompilerFixture, CompilerLink, CompilerDirectoryLink, CompilerCycleA,
+    CompilerCycleB, FixtureResolved, FixtureHash, FixtureHashAfter,
+    FixtureHashFromLink: string;
   P: TFpcBuildProfile;
   Level: Byte;
   Built: string;
@@ -412,9 +414,29 @@ begin
   CompilerLink := Work + PathDelim + 'fingerprint-link';
   Check(fpSymlink(PChar(CompilerFixture), PChar(CompilerLink)) = 0,
     'створено symlink fixture');
-  Check(not FpcCompilerFingerprint(CompilerLink, ResolvedFpc, FixtureHash, Err) and
-    (Err <> ''),
-    'symlink executable відхиляється із причиною');
+  Check(FpcCompilerFingerprint(CompilerLink, FixtureResolved,
+    FixtureHashFromLink, Err),
+    'symlink до звичайного executable розв''язується: ' + Err);
+  Check((FixtureResolved = ExpandFileName(CompilerFixture)) and
+    (FixtureHashFromLink = FixtureHashAfter),
+    'symlink fingerprint закріплює кінцевий файл, а не посилання');
+
+  CompilerDirectoryLink := Work + PathDelim + 'fingerprint-directory-link';
+  Check(fpSymlink(PChar(Work), PChar(CompilerDirectoryLink)) = 0,
+    'створено symlink на каталог');
+  Check(not FpcCompilerFingerprint(CompilerDirectoryLink,
+    FixtureResolved, FixtureHash, Err) and (Err <> ''),
+    'посилання на каталог відхиляється');
+
+  CompilerCycleA := Work + PathDelim + 'fingerprint-cycle-a';
+  CompilerCycleB := Work + PathDelim + 'fingerprint-cycle-b';
+  Check(fpSymlink(PChar(CompilerCycleB), PChar(CompilerCycleA)) = 0,
+    'створено першу ланку symlink cycle');
+  Check(fpSymlink(PChar(CompilerCycleA), PChar(CompilerCycleB)) = 0,
+    'створено другу ланку symlink cycle');
+  Check(not FpcCompilerFingerprint(CompilerCycleA,
+    FixtureResolved, FixtureHash, Err) and (Err <> ''),
+    'цикл symlink компілятора відхиляється');
 {$ENDIF}
   WriteFile(Src + PathDelim + 'ok.pas', 'program ok; begin Halt(0); end.');
   WriteFile(Src + PathDelim + 'bad.pas', 'program bad; begin нема_такого; end.');
