@@ -269,10 +269,10 @@ begin
     { Власний namespace не дає підробляти target evidence підпрефіксами. }
     if (UpperCase(Copy(Symbol, 1, 8)) = 'WSM_CPU_') or
        (UpperCase(Copy(Symbol, 1, 11)) = 'WSM_TARGET_') or
-       (UpperCase(Copy(Symbol, 1, 9)) = 'WSM_ABI_') or
+       (UpperCase(Copy(Symbol, 1, 8)) = 'WSM_ABI_') or
        (UpperCase(Copy(Symbol, 1, 11)) = 'WSM_ENDIAN_') or
        (UpperCase(Copy(Symbol, 1, 7)) = 'WSM_OS_') or
-       (UpperCase(Copy(Symbol, 1, 10)) = 'WSM_ARCH_') then
+       (UpperCase(Copy(Symbol, 1, 9)) = 'WSM_ARCH_') then
       Exit;
     if not (Symbol[1] in ['A'..'Z', 'a'..'z', '_']) then
       Exit;
