@@ -104,6 +104,9 @@ jobs:
       - name: Kistochka ObjFPC subset differential tests
         run: make -C tools/pascal kistochka-selftest
 
+      - name: Kistochka kernel source coverage ratchet
+        run: make -C tools/pascal kistochka-kernel-ratchet
+
       - name: Komora format types self-test (FPC 3.2.2)
         run: make -C tools/pascal wsm-komora-types-selftest
 
