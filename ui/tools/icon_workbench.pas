@@ -286,7 +286,7 @@ begin
 
     OpenBrace := Pos('{', LineText);
     CloseBrace := Pos('}', LineText);
-    if (Pos('(', LineText) > 0) and (OpenBrace > 0) and (CloseBrace > OpenBrace) then
+    if (OpenBrace > 0) and (CloseBrace > OpenBrace) then
     begin
       Inc(IconIndex);
       RowIndex := 0;
