@@ -76,6 +76,5 @@ tools/pascal/kistochka/compat/objfpc/objfpc_ansistring_concat.pas
 tools/pascal/kistochka/compat/objfpc/objfpc_ansistring_literal.pas
 tools/pascal/kistochka/compat/objfpc/procvar_const_record.pas
 tools/pascal/vyshnia_mcp.lpr
-tools/pascal/wsm_gen_icons.pas
 tools/pascal/wsm_komora_build.pas
 tools/pascal/wsm_komora_write.pas

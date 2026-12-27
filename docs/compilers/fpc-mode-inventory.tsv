@@ -510,7 +510,7 @@ tools/pascal/wsm_fat32_selftest.pas	pas	program	fpc	tools/pascal
 tools/pascal/wsm_fpc_diagnostics.pas	pas	unit	fpc	tools/pascal
 tools/pascal/wsm_fpc_diagnostics_selftest.pas	pas	program	fpc	tools/pascal
 tools/pascal/wsm_fpc_system_build_selftest.pas	pas	program	fpc	tools/pascal
-tools/pascal/wsm_gen_icons.pas	pas	program	objfpc	tools/pascal
+tools/pascal/wsm_gen_icons.pas	pas	program	fpc	tools/pascal
 tools/pascal/wsm_gen_icons_golden.inc	inc	include	none	tools/pascal
 tools/pascal/wsm_gen_uk_ide.pas	pas	program	fpc	tools/pascal
 tools/pascal/wsm_gen_vyshneva_theme.pas	pas	program	fpc	tools/pascal
