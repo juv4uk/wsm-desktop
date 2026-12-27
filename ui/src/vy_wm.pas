@@ -17,7 +17,7 @@
 }
 unit vy_wm;
 
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -27,8 +27,10 @@ uses
 
 
 procedure WmInit(var Wm: TWm; AWidth, AHeight: LongInt);
-function WmAdd(var Wm: TWm; X, Y, W, H, Kind: LongInt; const Title: string; AppId: LongInt): Boolean; overload;
-function WmAdd(var Wm: TWm; X, Y, W, H, Kind: LongInt; const Title: string): Boolean; overload;
+function WmAdd(var Wm: TWm; X, Y, W, H, Kind: LongInt; const Title: string;
+  AppId: LongInt): Boolean; overload;
+function WmAdd(var Wm: TWm; X, Y, W, H, Kind: LongInt;
+  const Title: string): Boolean; overload;
 function WmAdd(var Wm: TWm; X, Y, W, H, Kind: LongInt): Boolean; overload;
 { Вікно з сіткою клітинок (Kind 6): розмір береться з сітки. }
 function WmAddSurface(var Wm: TWm; X, Y: LongInt; Grid: PCellGrid; const Title: string; AppId: LongInt): Boolean;
@@ -414,7 +416,8 @@ begin
   FillChar(Wm.Apps, SizeOf(Wm.Apps), 0);
 end;
 
-function WmAdd(var Wm: TWm; X, Y, W, H, Kind: LongInt; const Title: string; AppId: LongInt): Boolean; overload;
+function WmAdd(var Wm: TWm; X, Y, W, H, Kind: LongInt; const Title: string;
+  AppId: LongInt): Boolean; overload;
 begin
   if Wm.Count >= WinMax then
     Exit(False);
@@ -439,7 +442,10 @@ begin
   Result := True;
 end;
 
-function WmAdd(var Wm: TWm; X, Y, W, H, Kind: LongInt; const Title: string): Boolean; overload;
+{ Типові значення параметрів - окремими overload-ами: у fpc-режимі
+  типових значень немає, а виклики без них лишаються як були. }
+function WmAdd(var Wm: TWm; X, Y, W, H, Kind: LongInt;
+  const Title: string): Boolean; overload;
 begin
   Result := WmAdd(Wm, X, Y, W, H, Kind, Title, 0);
 end;

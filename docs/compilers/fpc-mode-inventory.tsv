@@ -622,7 +622,7 @@ ui/src/vy_idle.pas	pas	unit	objfpc	ui/src
 ui/src/vy_input.pas	pas	unit	objfpc	ui/src
 ui/src/vy_install.pas	pas	unit	objfpc	ui/src
 ui/src/vy_install_app.pas	pas	unit	fpc	ui/src
-ui/src/vy_install_dlg.pas	pas	unit	objfpc	ui/src
+ui/src/vy_install_dlg.pas	pas	unit	fpc	ui/src
 ui/src/vy_install_host.pas	pas	unit	fpc	ui/src
 ui/src/vy_install_hw.pas	pas	unit	objfpc	ui/src
 ui/src/vy_install_image_host.pas	pas	unit	fpc	ui/src
@@ -630,7 +630,7 @@ ui/src/vy_install_pkgs.pas	pas	unit	objfpc	ui/src
 ui/src/vy_install_pkgs_host.pas	pas	unit	objfpc	ui/src
 ui/src/vy_install_plan.pas	pas	unit	objfpc	ui/src
 ui/src/vy_install_selftest.lpr	lpr	program	objfpc	ui/src
-ui/src/vy_install_shell.pas	pas	unit	objfpc	ui/src
+ui/src/vy_install_shell.pas	pas	unit	fpc	ui/src
 ui/src/vy_install_view.pas	pas	unit	objfpc	ui/src
 ui/src/vy_journal.pas	pas	unit	objfpc	ui/src
 ui/src/vy_krona.pas	pas	unit	objfpc	ui/src
@@ -659,7 +659,7 @@ ui/src/vy_proto.pas	pas	unit	objfpc	ui/src
 ui/src/vy_realfs.pas	pas	unit	objfpc	ui/src
 ui/src/vy_region.pas	pas	unit	objfpc	ui/src
 ui/src/vy_replay.pas	pas	unit	objfpc	ui/src
-ui/src/vy_run.pas	pas	unit	objfpc	ui/src
+ui/src/vy_run.pas	pas	unit	fpc	ui/src
 ui/src/vy_scene.pas	pas	unit	fpc	ui/src
 ui/src/vy_screen.pas	pas	unit	objfpc	ui/src
 ui/src/vy_seed.pas	pas	unit	objfpc	ui/src
