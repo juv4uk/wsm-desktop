@@ -21,7 +21,7 @@ uses
 
 const
   CellShift = 16;                  { клітинка 2^16 пікселів світу }
-  PxPerPc = 64516.129;             { пікселів світу в парсеку (1 кпк = 64 516 129) }
+  PxPerPc = 64516;                { цілих пікселів світу в парсеку }
   SeedMax = 2147483647;
   NearMax = 8;
 
@@ -49,7 +49,7 @@ function SeedLine(const S: TStar; X, Y: Int64): string;
 implementation
 
 uses
-  Math, vy_os;
+  vy_os;
 
 const
   SylCap: array[0..19] of string = (
@@ -111,26 +111,53 @@ begin
   end;
 end;
 
+function IntegerSqrt(Value: QWord): QWord;
+var
+  Bit, Root: QWord;
+begin
+  Root := 0;
+  Bit := QWord(1) shl 62;
+  while Bit > Value do
+    Bit := Bit shr 2;
+  while Bit <> 0 do
+  begin
+    if Value >= Root + Bit then
+    begin
+      Value := Value - Root - Bit;
+      Root := (Root shr 1) + Bit;
+    end
+    else
+      Root := Root shr 1;
+    Bit := Bit shr 2;
+  end;
+  IntegerSqrt := Root;
+end;
+
 function SeedCellStars(CX, CY: Int64; var Out: array of TStar): LongInt;
 var
-  Lam, Right, Up, Rk: Double;
+  WorldX, WorldY, Right, Up, RadiusSquared, Radius: Int64;
+  Lam, Fraction: LongInt;
   N, K: LongInt;
   H, G: QWord;
   Mask: Int64;
 begin
   SeedCellStars := 0;
-  Right := ((CX shl CellShift) + (Int64(1) shl (CellShift - 1))) / PxPerKpc;
-  Up := -(((CY shl CellShift) + (Int64(1) shl (CellShift - 1))) / PxPerKpc);
-  Rk := Sqrt(Right * Right + Up * Up);
-  if Rk > 15.5 then
+  WorldX := (CX shl CellShift) + (Int64(1) shl (CellShift - 1));
+  WorldY := (CY shl CellShift) + (Int64(1) shl (CellShift - 1));
+  Right := (WorldX * GalaxyCoordOne) div PxPerKpc;
+  Up := -((WorldY * GalaxyCoordOne) div PxPerKpc);
+  RadiusSquared := MulDiv64(Right, Right, GalaxyCoordOne) +
+    MulDiv64(Up, Up, GalaxyCoordOne);
+  Radius := IntegerSqrt(QWord(RadiusSquared));
+  if Radius > (15500 * GalaxyCoordOne div 1000) then
     Exit;                          { за краєм диска зір нема }
-  { яскравість фону плюс основа диска: між рукавами зорі теж є, лише рідші }
-  Lam := GalaxyLum(Right, Up) + 0.6 * Exp(-Rk / 2.5);
-  if Lam > 1.6 then
-    Lam := 1.6;
+
+  { Яскравість у тисячних: ціла частина задає N, решта — ймовірність ще однієї зорі. }
+  Lam := GalaxySeedDensity(Right, Up);
   H := Mix(SeedValue, CX, CY, 1);
-  N := Trunc(Lam);
-  if (H and $FFFF) < Frac(Lam) * 65536.0 then
+  N := Lam div 1000;
+  Fraction := Lam mod 1000;
+  if (H and $FFFF) < QWord(Fraction) * 65536 div 1000 then
     Inc(N);
   if N > 2 then
     N := 2;
@@ -148,13 +175,18 @@ begin
   end;
 end;
 
-function Dist2(const S: TStar; X, Y: Int64): Double;
+function MulDiv64(A, B, Divisor: Int64): Int64;
+begin
+  MulDiv64 := (A * B) div Divisor;
+end;
+
+function Dist2(const S: TStar; X, Y: Int64): QWord;
 var
-  DX, DY: Double;
+  DX, DY: Int64;
 begin
   DX := S.WX - X;
   DY := S.WY - Y;
-  Dist2 := DX * DX + DY * DY;
+  Dist2 := QWord(DX * DX + DY * DY);
 end;
 
 function SeedNearest(X, Y: Int64; var Out: array of TStar): LongInt;
@@ -200,8 +232,11 @@ begin
 end;
 
 function SeedDistPc10(const S: TStar; X, Y: Int64): LongInt;
+var
+  Pixels: QWord;
 begin
-  SeedDistPc10 := Round(Sqrt(Dist2(S, X, Y)) / PxPerPc * 10);
+  Pixels := IntegerSqrt(Dist2(S, X, Y));
+  SeedDistPc10 := LongInt((Pixels * 10 + PxPerPc div 2) div PxPerPc);
 end;
 
 function SeedLine(const S: TStar; X, Y: Int64): string;
