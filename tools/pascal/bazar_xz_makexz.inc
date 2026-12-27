@@ -6,13 +6,16 @@
 function Le(V: QWord; N: LongInt): string;
 var
   I: LongInt;
+  Buf: string;
 begin
-  SetLength(Le, N);
+  { Кісточка не присвоює елемент імені функції: спершу місцева змінна. }
+  SetLength(Buf, N);
   for I := 1 to N do
   begin
-    Le[I] := Char(V and $FF);
+    Buf[I] := Char(V and $FF);
     V := V shr 8;
   end;
+  Le := Buf;
 end;
 
 function Varint(V: QWord): string;

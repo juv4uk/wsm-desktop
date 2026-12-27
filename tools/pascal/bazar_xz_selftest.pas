@@ -32,10 +32,13 @@ end;
 function FromHex(const H: string): string;
 var
   I: LongInt;
+  Buf: string;
 begin
-  SetLength(FromHex, Length(H) div 2);
-  for I := 0 to Length(FromHex) - 1 do
-    FromHex[I + 1] := Char(StrToInt('$' + Copy(H, I * 2 + 1, 2)));
+  { Кісточка не присвоює елемент імені функції: спершу місцева змінна. }
+  SetLength(Buf, Length(H) div 2);
+  for I := 0 to Length(Buf) - 1 do
+    Buf[I + 1] := Char(StrToInt('$' + Copy(H, I * 2 + 1, 2)));
+  FromHex := Buf;
 end;
 
 function Decode(const Xz: string; Max: QWord; var Data, Err: string): Boolean;
