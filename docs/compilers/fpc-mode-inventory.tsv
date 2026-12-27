@@ -711,6 +711,7 @@ ui/src/vy_screen.pas	pas	unit	fpc	ui/src
 ui/src/vy_seed.pas	pas	unit	fpc	ui/src
 ui/src/vy_services_app.pas	pas	unit	fpc	ui/src
 ui/src/vy_services_host.pas	pas	unit	fpc	ui/src
+ui/src/vy_sexpr.pas	pas	unit	fpc	ui/src
 ui/src/vy_settings.pas	pas	unit	fpc	ui/src
 ui/src/vy_shepherd.pas	pas	unit	fpc	ui/src
 ui/src/vy_space.pas	pas	unit	fpc	ui/src
