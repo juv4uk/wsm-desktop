@@ -148,11 +148,14 @@ end;
 function Lower(const S: TWsmSmbiosText): TWsmSmbiosText;
 var
   I: LongInt;
+  Buf: TWsmSmbiosText;
 begin
-  Lower := S;
-  for I := 1 to Length(Lower) do
-    if (Lower[I] >= 'A') and (Lower[I] <= 'Z') then
-      Lower[I] := Chr(Ord(Lower[I]) + 32);
+  { Кісточка не присвоює елемент імені функції: спершу місцева змінна. }
+  Buf := S;
+  for I := 1 to Length(Buf) do
+    if (Buf[I] >= 'A') and (Buf[I] <= 'Z') then
+      Buf[I] := Chr(Ord(Buf[I]) + 32);
+  Lower := Buf;
 end;
 
 { Заглушки, які виробники лишають замість справжньої назви. }
@@ -183,8 +186,10 @@ var
   N: LongInt;
   Ch: Byte;
   Space: Boolean;
+  Buf: TWsmSmbiosText;
 begin
-  Text := '';
+  { Кісточка не присвоює елемент імені функції: спершу місцева змінна. }
+  Buf := '';
   if Index = 0 then
     Exit;
   P := S.Strings;
@@ -205,23 +210,24 @@ begin
     Inc(P);
     if Ch = 32 then
     begin
-      Space := Text <> '';
+      Space := Buf <> '';
       Continue;
     end;
     if (Ch < 32) or (Ch > 126) then
       Continue;
-    if Space and (Length(Text) < High(Text)) then
-      Text := Text + ' ';
+    if Space and (Length(Buf) < High(Buf)) then
+      Buf := Buf + ' ';
     Space := False;
-    if Length(Text) < High(Text) then
+    if Length(Buf) < High(Buf) then
     begin
       { Кісточка не клеїть рядок із Chr(): спершу місце, тоді сам символ. }
-      Text := Text + ' ';
-      Text[Length(Text)] := Chr(Ch);
+      Buf := Buf + ' ';
+      Buf[Length(Buf)] := Chr(Ch);
     end;
   end;
-  if Placeholder(Text) then
-    Text := '';
+  if Placeholder(Buf) then
+    Buf := '';
+  Text := Buf;
 end;
 
 function ByteAt(const S: TStruct; Offset: LongWord): Byte;

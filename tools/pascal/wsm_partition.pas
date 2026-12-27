@@ -257,27 +257,30 @@ function DecimalAddSmall(const Value: string; Addend: QWord): string;
 var
   I: LongInt;
   Carry, Sum: QWord;
+  Buf: string;
 begin
-  DecimalAddSmall := Value;
-  I := Length(DecimalAddSmall);
+  { Кісточка не присвоює елемент імені функції: спершу місцева змінна. }
+  Buf := Value;
+  I := Length(Buf);
   Carry := Addend;
   while (I > 0) and (Carry <> 0) do
   begin
-    Sum := QWord(Ord(DecimalAddSmall[I]) - Ord('0')) + (Carry mod 10);
+    Sum := QWord(Ord(Buf[I]) - Ord('0')) + (Carry mod 10);
     Carry := Carry div 10;
     if Sum >= 10 then
     begin
       Sum := Sum - 10;
       Inc(Carry);
     end;
-    DecimalAddSmall[I] := Chr(Ord('0') + LongInt(Sum));
+    Buf[I] := Chr(Ord('0') + LongInt(Sum));
     Dec(I);
   end;
   while Carry <> 0 do
   begin
-    DecimalAddSmall := Chr(Ord('0') + LongInt(Carry mod 10)) + DecimalAddSmall;
+    Buf := Chr(Ord('0') + LongInt(Carry mod 10)) + Buf;
     Carry := Carry div 10;
   end;
+  DecimalAddSmall := Buf;
 end;
 
 { Округлення невід'ємного дробу лише перед показом.
