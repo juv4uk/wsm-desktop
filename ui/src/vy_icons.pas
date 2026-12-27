@@ -83,8 +83,9 @@ var
   IconUserMixedEnabled: array[0..IconCount - 1] of Boolean;
   IconUserFlatRows: array[0..IconCount - 1, 0..IconSize - 1] of string[IconSize];
   IconUserMixedRows: array[0..IconCount - 1, 0..IconSize - 1] of string[IconSize];
-  { Значки теми: порожній рядок 0 означає "вбудований". }
-  ThemeArt: array[0..IconCount - 1, 0..IconSize - 1] of string;
+  { Матриця теми має фіксовані рядки; окрема ознака відрізняє її від вбудованої. }
+  ThemeArtEnabled: array[0..IconCount - 1] of Boolean;
+  ThemeArt: array[0..IconCount - 1, 0..IconSize - 1] of string[IconSize];
 
 {$I vy_icons_data.inc}
 
@@ -122,7 +123,7 @@ end;
 function ArtChar(Icon, R, C: LongInt): Char;
 begin
   { Порядок: значок теми, тоді власна матриця з верстата, тоді вбудований. }
-  if ThemeArt[Icon, R] <> '' then
+  if ThemeArtEnabled[Icon] then
     ArtChar := ThemeArt[Icon, R][C + 1]
   else if (IconStyle = 0) and IconUserFlatEnabled[Icon] then
     ArtChar := IconUserFlatRows[Icon, R][C + 1]
@@ -151,16 +152,16 @@ begin
   end;
   for R := 0 to IconSize - 1 do
     ThemeArt[Icon, R] := Rows[R];
+  ThemeArtEnabled[Icon] := True;
   IconThemeSet := True;
 end;
 
 procedure IconThemeClear;
 var
-  I, R: LongInt;
+  I: LongInt;
 begin
   for I := 0 to IconCount - 1 do
-    for R := 0 to IconSize - 1 do
-      ThemeArt[I, R] := '';
+    ThemeArtEnabled[I] := False;
 end;
 
 procedure DrawIcon(var F: TFrame; X, Y, Icon: LongInt; Inverse: Boolean);
