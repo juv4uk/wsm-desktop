@@ -757,10 +757,14 @@ end;
 function SourcesBytes(const C: TCommander): Int64;
 var
   I: LongInt;
+  Fs: TFs;
 begin
+  { Поле const-параметра запису, передане за значенням, Кісточка ще не
+    приймає (ceTypeMismatch) - тож спершу в локальну змінну (#2204). }
+  Fs := C.Fs;
   SourcesBytes := 0;
   for I := 0 to C.Pend.N - 1 do
-    SourcesBytes := SourcesBytes + TreeBytes(C.Fs, C.Pend.Src[I]);
+    SourcesBytes := SourcesBytes + TreeBytes(Fs, C.Pend.Src[I]);
 end;
 
 { Копіювання й перенесення виконуються разом "все або нічого" (vy_transfer):
