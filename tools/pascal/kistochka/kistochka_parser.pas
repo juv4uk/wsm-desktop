@@ -1513,7 +1513,7 @@ begin
           SetFailure(P, peUnexpectedToken);
       end;
 
-    tkInteger, tkCharacter, tkString, tkTrue, tkFalse, tkNil:
+    tkInteger, tkReal, tkCharacter, tkString, tkTrue, tkFalse, tkNil:
       begin
         Advance(P);
         while (P.Current.Kind = tkString) or (P.Current.Kind = tkCharacter) do

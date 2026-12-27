@@ -99,7 +99,11 @@ type
     akContinueStatement,
     { `property Name: Type read Field;` у записі. Нащадки: ім'я властивості
       (akIdentifier), тип, ім'я поля-основи (akIdentifier). }
-    akPropertyDeclaration
+    akPropertyDeclaration,
+    { Дійсний літерал: 0.3, 1.5, 1.6e-3, 1E9. Діапазон тексту - як у
+      akIntegerLiteral, значення в Value не зберігається: Double Кісточка
+      ще не знає, тож кодогенератор відмовляє ceUnsupported. }
+    akRealLiteral
   );
 
   TAstError = (

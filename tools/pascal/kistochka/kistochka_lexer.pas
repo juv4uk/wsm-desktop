@@ -32,7 +32,11 @@ type
       Раніше слово було tkForbidden; тепер це власна лексема, а заборона
       переїхала на ті форми, які справді не підтримані (getter-функція,
       `write`, `index`, `default`) - їх відхиляє парсер. }
-    tkProperty
+    tkProperty,
+    { Дійсний літерал: 0.3, 1.5, 1.6e-3, 1E9. Значення не обчислюється
+      (NumberValue - ціле QWord), парсер будує вузол akRealLiteral, а
+      кодогенератор відмовляє ceUnsupported: Double він ще не вміє. }
+    tkReal
   );
 
   TLexError = (
@@ -1624,6 +1628,89 @@ begin
     T.Kind := tkInvalid;
 end;
 
+{ Чи починається в позиції курсора дійсний літерал. Дивимося лише на
+  текст, лексер не рухаємо.
+
+  Дійсне - це цифри, крапка й цифра після неї (0.3, 1.5) або цифри й
+  експонента (1E9, 1.6e-3). Двокрапка тут ні до чого: `0..N` - це
+  ціле, далі tkRange, бо за крапкою стоїть друга крапка, а не цифра.
+  `1.` теж лишається цілим: FPC читає його як 1 і крапку, тож і ми.
+
+  h-суфікс перевіряється першим: `70h` і `1E9h` - шістнадцяткові цілі,
+  хоч і містять `e`/`E`. Прогін шістнадцяткових цифр до `h`/`H` рівно
+  повторює те, що ReadInteger робить у Probe. }
+function RealLiteralAt(const L: TLexer): Boolean;
+var
+  I: LongInt;
+begin
+  RealLiteralAt := False;
+  if (L.Offset < 0) or (L.Offset >= L.SourceLength) or
+     not IsDigit(L.Source[L.Offset]) then
+    Exit;
+  { 70h, 0C0h, 1E9h: шістнадцяткове ціле з h-суфіксом, не дійсне. }
+  I := L.Offset;
+  while (I < L.SourceLength) and IsHexDigit(L.Source[I]) do
+    Inc(I);
+  if (I < L.SourceLength) and ((L.Source[I] = 'h') or (L.Source[I] = 'H')) then
+    Exit;
+  I := L.Offset;
+  while (I < L.SourceLength) and IsDigit(L.Source[I]) do
+    Inc(I);
+  { Крапка з цифрою: 0.3. Крапка без цифри - це `1.` або `0..N`. }
+  if (I + 1 < L.SourceLength) and (L.Source[I] = '.') and
+     IsDigit(L.Source[I + 1]) then
+  begin
+    RealLiteralAt := True;
+    Exit;
+  end;
+  { Експонента без крапки: 1E9, 1e+9, 1.6e-3. }
+  if (I < L.SourceLength) and ((L.Source[I] = 'e') or (L.Source[I] = 'E')) then
+  begin
+    Inc(I);
+    if (I < L.SourceLength) and ((L.Source[I] = '+') or (L.Source[I] = '-')) then
+      Inc(I);
+    if (I < L.SourceLength) and IsDigit(L.Source[I]) then
+      RealLiteralAt := True;
+  end;
+end;
+
+{ Дійсний літерал: цифри, крапка з цифрами, необов'язкова експонента.
+  Значення не обчислюється - TToken.NumberValue ціле, а Double Кісточка
+  ще не знає; токен, як і рядковий літерал, лише позначає діапазон
+  тексту, а кодогенератор відмовляє ceUnsupported. }
+procedure ReadReal(var L: TLexer; var T: TToken);
+var
+  StartAt, StartLine, StartColumn: LongInt;
+begin
+  StartAt := L.Offset;
+  StartLine := L.Line;
+  StartColumn := L.Column;
+  while (L.Offset < L.SourceLength) and IsDigit(At(L, 0)) do
+    Advance(L);
+  if (At(L, 0) = '.') and IsDigit(At(L, 1)) then
+  begin
+    Advance(L);
+    while (L.Offset < L.SourceLength) and IsDigit(At(L, 0)) do
+      Advance(L);
+  end;
+  { Експонента належить літералу лише тоді, коли за нею справді цифри:
+    `0.3e` без цифр лишається дійсним `0.3` і окремою лексемою `e`,
+    як і в FPC, де така форма - помилка. }
+  if (At(L, 0) = 'e') or (At(L, 0) = 'E') then
+  begin
+    if IsDigit(At(L, 1)) or
+       (((At(L, 1) = '+') or (At(L, 1) = '-')) and IsDigit(At(L, 2))) then
+    begin
+      Advance(L);
+      if (At(L, 0) = '+') or (At(L, 0) = '-') then
+        Advance(L);
+      while (L.Offset < L.SourceLength) and IsDigit(At(L, 0)) do
+        Advance(L);
+    end;
+  end;
+  MakeToken(L, tkReal, StartAt, StartLine, StartColumn, T);
+end;
+
 { Скільки символів у літералі, що починається з лапки у позиції Start (подвоєна
   лапка це один символ); -1, якщо рядок обірвано до закритої лапки. }
 function QuotedLength(const L: TLexer; Start: LongInt): LongInt;
@@ -1838,7 +1925,10 @@ begin
   end;
   if IsDigit(C) or (C = '$') or (C = '&') then
   begin
-    ReadInteger(L, T);
+    if RealLiteralAt(L) then
+      ReadReal(L, T)
+    else
+      ReadInteger(L, T);
     Exit;
   end;
   if C = '''' then

@@ -271,6 +271,18 @@ const
   BadRealDivision: PChar =
     'program Bad; var A, B: LongInt; begin A := B / 2; end.';
 
+  { Дійсні літерали розбираються: у виразі, в нетипізованій і типізованій
+    сталій, у масиві сталої, з експонентою. Кодогенератор відмовляє
+    ceUnsupported - Double у ньому немає. }
+  GoodRealLiterals: PChar =
+    'program GoodReals;' + #10 +
+    'const C: Double = 1.6;' + #10 +
+    '  E = 1E9;' + #10 +
+    '  F: Double = 1.6e-3;' + #10 +
+    '  Pt: array[0..1] of Double = (0, 1.5);' + #10 +
+    'var X: Double;' + #10 +
+    'begin X := X * 0.3; end.';
+
   BadTrailingSetComma: PChar =
     'program BadTrailingSetComma;' + #10 +
     'var A: LongInt;' + #10 +
@@ -1425,6 +1437,7 @@ begin
   { `/` розбирається як оператор терма; цілочисельний кодогенератор
     відмовляє його окремо (compat/codegen/refuse_real_division.pas.txt). }
   TestAccepted('real division parses, codegen refuses it', BadRealDivision);
+  TestAccepted('real literals parse, codegen refuses them', GoodRealLiterals);
   TestRejected('unsupported token in statement position is rejected',
     BadStatementKind, peExpectedStatement);
   TestLocation;

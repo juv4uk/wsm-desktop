@@ -2539,6 +2539,12 @@ begin
         TryConst := True;
       end;
 
+    { Дійсного літерала кодогенератор не знає: Double у ньому немає
+      взагалі. Згортати його в ціле було б мовчазною помилкою, тож
+      відмова - тут, однакова для виразу, сталої й масиву сталої. }
+    akRealLiteral:
+      Fail(ceUnsupported, Node);
+
     akCharacterLiteral:
       begin
         E := ConstExprOf(ecC, Int64(Tree^.Nodes[Node].Value));
@@ -8428,6 +8434,11 @@ begin
 
     akBinaryExpression:
       Expression := Binary(Node, Operation);
+
+    { Дійсний літерал: Double не підтримано, тож відмова. Сюди не
+      доходить, коли TryConst уже відмовив: Expression тоді вийшов вище. }
+    akRealLiteral:
+      Fail(ceUnsupported, Node);
 
     akFieldExpression, akIndexExpression, akDereferenceExpression:
       begin

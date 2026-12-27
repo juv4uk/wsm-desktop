@@ -14,6 +14,9 @@ const
     '+ - * / = <> < <= > >= := : , ; . .. ( ) [ ] ^ @';
   NumberAndCharacterSource: PChar = '42 $FF ''Q''';
   HexSuffixSource: PChar = '70h 0C0h';
+  { Дійсні літерали, h-суфікс і діапазон поруч: `1E9h` - ціле
+    шістнадцяткове, `0..7` - ціле й tkRange, не дійсне. }
+  RealLiteralSource: PChar = '0.3 1E9 1.6e-3 1E9h 0..7';
   PositionSource: PChar = 'A' + #13#10 + 'B';
   BadSource: PChar = '?';
   OverflowSource: PChar = '18446744073709551616';
@@ -131,6 +134,28 @@ begin
   Token := ExpectToken(L, 'hex suffix literal 0C0h', tkInteger, 4, 4, 1, 5);
   Check('0C0h is hexadecimal 192', Token.NumberValue = 192);
   Token := ExpectToken(L, 'EOF after suffix hexadecimal literals', tkEof, 8, 0, 1, 9);
+end;
+
+{ Дійсний літерал - окрема лексема tkReal; h-суфікс і `..` лишаються
+  тим, чим були: шістнадцятковим цілим і діапазоном. }
+procedure TestRealLiterals;
+var
+  L: TLexer;
+  Token: TToken;
+begin
+  LexerInit(L, RealLiteralSource, 24);
+  Token := ExpectToken(L, 'дійсне 0.3', tkReal, 0, 3, 1, 1);
+  Check('0.3 не має цілого значення', Token.NumberValue = 0);
+  Token := ExpectToken(L, 'дійсне 1E9', tkReal, 4, 3, 1, 5);
+  Token := ExpectToken(L, 'дійсне 1.6e-3', tkReal, 8, 6, 1, 9);
+  Token := ExpectToken(L, '1E9h лишається шістнадцятковим цілим',
+    tkInteger, 15, 4, 1, 16);
+  Check('1E9h = $1E9', Token.NumberValue = 489);
+  Token := ExpectToken(L, '0 у 0..7 лишається цілим', tkInteger, 20, 1, 1, 21);
+  Token := ExpectToken(L, '.. у 0..7 лишається діапазоном', tkRange, 21, 2, 1, 22);
+  Token := ExpectToken(L, '7 у 0..7 лишається цілим', tkInteger, 23, 1, 1, 24);
+  Token := ExpectToken(L, 'після дійсних літералів настає EOF',
+    tkEof, 24, 0, 1, 25);
 end;
 
 procedure TestPositions;
@@ -381,6 +406,7 @@ begin
   TestOperators;
   TestNumbersAndCharacter;
   TestHexSuffix;
+  TestRealLiterals;
   TestPositions;
   TestInvalidInput;
   TestDirectives;
