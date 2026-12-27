@@ -16,7 +16,7 @@
 
   Ця розпаковка нічого не довіряє: автентичність дають NarHash і підпис narinfo вище за стеком.
 }
-{$mode objfpc}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
 unit bazar_xz;
 
 interface
@@ -29,8 +29,8 @@ const
 
 { Input читається від поточної позиції до кінця потоку. Written: скільки байтів записано в Output
   (при помилці лишається те, що встиг записати: викликач відкидає результат). }
-function XzDecode(Input, Output: TStream; MaxOutput: QWord; out Written: QWord;
-  out ErrorText: string): Boolean;
+function XzDecode(Input, Output: TStream; MaxOutput: QWord; var Written: QWord;
+  var ErrorText: string): Boolean;
 
 { Контрольні суми контейнера, винесені для самотесту. }
 function XzCrc32(const Data; Size: SizeInt; Init: LongWord): LongWord;
@@ -40,9 +40,6 @@ implementation
 
 uses
   SysUtils;
-
-type
-  EXz = class(Exception);
 
 var
   Crc32Table: array[0..255] of LongWord;
@@ -90,7 +87,7 @@ begin
   P := @Data;
   for I := 0 to Size - 1 do
     C := Crc32Table[(C xor P[I]) and $FF] xor (C shr 8);
-  Result := not C;
+  XzCrc32 := not C;
 end;
 
 function XzCrc64(const Data; Size: SizeInt; Init: QWord): QWord;
@@ -104,7 +101,7 @@ begin
   P := @Data;
   for I := 0 to Size - 1 do
     C := Crc64Table[(C xor P[I]) and $FF] xor (C shr 8);
-  Result := not C;
+  XzCrc64 := not C;
 end;
 
 const
@@ -129,8 +126,10 @@ type
     High: array[0..255] of Word;
   end;
 
-  TXzDecoder = class
+  TXzDecoder = object
   private
+    FFailed: Boolean;
+    FFailMsg: string;
     FIn, FOut: TStream;
     FInBuf: array[0..InBufSize - 1] of Byte;
     FInPos, FInLen: LongInt;
@@ -189,25 +188,39 @@ type
     procedure LzmaChunk(UncSize: LongWord);
     procedure Lzma2Stream;
     procedure DecodeBlock(BlockStart: QWord; HeaderByte: Byte;
-      out Unpadded, Uncomp: QWord);
+      var Unpadded, Uncomp: QWord);
   public
-    constructor Create(AIn, AOut: TStream; AMax: QWord);
+    procedure Init(AIn, AOut: TStream; AMax: QWord);
+    procedure Done;
     procedure Run;
     property Written: QWord read FWritten;
+    property Failed: Boolean read FFailed;
+    property FailMsg: string read FFailMsg;
   end;
 
-constructor TXzDecoder.Create(AIn, AOut: TStream; AMax: QWord);
+procedure TXzDecoder.Init(AIn, AOut: TStream; AMax: QWord);
 begin
-  inherited Create;
+  FFailed := False;
+  FFailMsg := '';
   FIn := AIn;
   FOut := AOut;
   FMaxOutput := AMax;
   InitTables;
 end;
 
+procedure TXzDecoder.Done;
+begin
+  FDict := nil;
+  FLit := nil;
+end;
+
 procedure TXzDecoder.Fail(const Msg: string);
 begin
-  raise EXz.Create(Msg);
+  if not FFailed then
+  begin
+    FFailed := True;
+    FFailMsg := Msg;
+  end;
 end;
 
 function TXzDecoder.ReadByte: Byte;
@@ -219,14 +232,22 @@ begin
     if FInLen <= 0 then
     begin
       FInLen := 0;
-      Fail('несподіваний кінець xz-потоку');
+      begin
+        Fail('несподіваний кінець xz-потоку');
+        Exit;
+      end;
     end;
   end;
-  Result := FInBuf[FInPos];
+  if FFailed then
+  begin
+    ReadByte := 0;
+    Exit;
+  end;
+  ReadByte := FInBuf[FInPos];
   Inc(FInPos);
   Inc(FInTotal);
   if FCrcOn then
-    FCrc := XzCrc32(Result, 1, FCrc);
+    FCrc := XzCrc32(ReadByte, 1, FCrc);
 end;
 
 procedure TXzDecoder.ReadBytes(var Buf; N: LongInt);
@@ -234,6 +255,8 @@ var
   I: LongInt;
   P: PByte;
 begin
+  if FFailed then
+    Exit;
   P := @Buf;
   for I := 0 to N - 1 do
     P[I] := ReadByte;
@@ -244,23 +267,33 @@ var
   I: LongInt;
   B: Byte;
 begin
-  Result := 0;
+  ReadVarint := 0;
+  if FFailed then
+    Exit;
   for I := 0 to 8 do
   begin
     B := ReadByte;
-    Result := Result or (QWord(B and $7F) shl (7 * I));
+    ReadVarint := ReadVarint or (QWord(B and $7F) shl (7 * I));
     if (B and $80) = 0 then
     begin
       if (B = 0) and (I > 0) then
-        Fail('неканонічне число в xz');
+        begin
+          Fail('неканонічне число в xz');
+          Exit;
+        end;
       Exit;
     end;
   end;
-  Fail('завелике число в xz');
+  begin
+    Fail('завелике число в xz');
+    Exit;
+  end;
 end;
 
 procedure TXzDecoder.FlushOut;
 begin
+  if FFailed then
+    Exit;
   if FOutLen = 0 then
     Exit;
   case FCheckType of
@@ -273,8 +306,13 @@ end;
 
 procedure TXzDecoder.Emit(B: Byte);
 begin
+  if FFailed then
+    Exit;
   if FWritten >= FMaxOutput then
-    Fail('вивід перевищує дозволений розмір (' + IntToStr(FMaxOutput) + ' байт)');
+    begin
+      Fail('вивід перевищує дозволений розмір (' + IntToStr(FMaxOutput) + ' байт)');
+      Exit;
+    end;
   FDict[FDictPos] := B;
   Inc(FDictPos);
   if FDictPos >= FDictAlloc then
@@ -299,17 +337,30 @@ function TXzDecoder.DictByte(Distance: LongWord): Byte;
 var
   P: Int64;
 begin
+  if FFailed then
+  begin
+    DictByte := 0;
+    Exit;
+  end;
   P := Int64(FDictPos) - 1 - Int64(Distance);
   while P < 0 do
     Inc(P, FDictAlloc);
-  Result := FDict[P];
+  DictByte := FDict[P];
 end;
 
 function TXzDecoder.RcByte: Byte;
 begin
+  if FFailed then
+  begin
+    RcByte := 0;
+    Exit;
+  end;
   if FChunkPos >= FChunkLen then
-    Fail('LZMA-чанк читає за межі своїх даних');
-  Result := FChunk[FChunkPos];
+    begin
+      Fail('LZMA-чанк читає за межі своїх даних');
+      Exit;
+    end;
+  RcByte := FChunk[FChunkPos];
   Inc(FChunkPos);
 end;
 
@@ -317,20 +368,33 @@ procedure TXzDecoder.RcInit;
 var
   I: LongInt;
 begin
+  if FFailed then
+    Exit;
   if FChunkLen < 5 then
-    Fail('LZMA-чанк коротший за 5 байтів');
+    begin
+      Fail('LZMA-чанк коротший за 5 байтів');
+      Exit;
+    end;
   if RcByte <> 0 then
-    Fail('перший байт діапазонного кодера не нуль');
+    begin
+      Fail('перший байт діапазонного кодера не нуль');
+      Exit;
+    end;
   FCode := 0;
   for I := 1 to 4 do
     FCode := (FCode shl 8) or RcByte;
   FRange := LongWord($FFFFFFFF);
   if FCode = FRange then
-    Fail('хибний початок діапазонного кодера');
+    begin
+      Fail('хибний початок діапазонного кодера');
+      Exit;
+    end;
 end;
 
 procedure TXzDecoder.RcNormalize;
 begin
+  if FFailed then
+    Exit;
   if FRange < RcTop then
   begin
     FRange := FRange shl 8;
@@ -342,20 +406,25 @@ function TXzDecoder.RcBit(var Prob: Word): LongInt;
 var
   Bound: LongWord;
 begin
+  if FFailed then
+  begin
+    RcBit := 0;
+    Exit;
+  end;
   RcNormalize;
   Bound := (FRange shr 11) * Prob;
   if FCode < Bound then
   begin
     FRange := Bound;
     Prob := Prob + ((2048 - Prob) shr 5);
-    Result := 0;
+    RcBit := 0;
   end
   else
   begin
     FRange := FRange - Bound;
     FCode := FCode - Bound;
     Prob := Prob - (Prob shr 5);
-    Result := 1;
+    RcBit := 1;
   end;
 end;
 
@@ -363,7 +432,9 @@ function TXzDecoder.RcDirect(NumBits: LongInt): LongWord;
 var
   I: LongInt;
 begin
-  Result := 0;
+  RcDirect := 0;
+  if FFailed then
+    Exit;
   for I := 1 to NumBits do
   begin
     RcNormalize;
@@ -371,10 +442,10 @@ begin
     if FCode >= FRange then
     begin
       FCode := FCode - FRange;
-      Result := (Result shl 1) or 1;
+      RcDirect := (RcDirect shl 1) or 1;
     end
     else
-      Result := Result shl 1;
+      RcDirect := RcDirect shl 1;
   end;
 end;
 
@@ -384,11 +455,16 @@ var
   P: PWord;
   M, I: LongWord;
 begin
+  if FFailed then
+  begin
+    RcTree := 0;
+    Exit;
+  end;
   P := @Probs;
   M := 1;
   for I := 1 to NumBits do
     M := (M shl 1) or LongWord(RcBit(P[M]));
-  Result := M - (LongWord(1) shl NumBits);
+  RcTree := M - (LongWord(1) shl NumBits);
 end;
 
 function TXzDecoder.RcRevTree(var Probs: Word; NumBits: LongInt): LongWord;
@@ -397,6 +473,11 @@ var
   M, Sym: LongWord;
   I, B: LongInt;
 begin
+  if FFailed then
+  begin
+    RcRevTree := 0;
+    Exit;
+  end;
   P := @Probs;
   M := 1;
   Sym := 0;
@@ -406,7 +487,7 @@ begin
     M := (M shl 1) or LongWord(B);
     Sym := Sym or (LongWord(B) shl I);
   end;
-  Result := Sym;
+  RcRevTree := Sym;
 end;
 
 procedure TXzDecoder.InitLen(var L: TLenProbs);
@@ -427,11 +508,22 @@ end;
 
 function TXzDecoder.DecodeLen(var L: TLenProbs; PosState: LongInt): LongWord;
 begin
+  if FFailed then
+  begin
+    DecodeLen := 0;
+    Exit;
+  end;
   if RcBit(L.Choice) = 0 then
-    Exit(RcTree(L.Low[PosState, 0], LenLowBits));
+  begin
+    DecodeLen := RcTree(L.Low[PosState, 0], LenLowBits);
+    Exit;
+  end;
   if RcBit(L.Choice2) = 0 then
-    Exit(8 + RcTree(L.Mid[PosState, 0], LenMidBits));
-  Result := 16 + RcTree(L.High[0], LenHighBits);
+  begin
+    DecodeLen := 8 + RcTree(L.Mid[PosState, 0], LenMidBits);
+    Exit;
+  end;
+  DecodeLen := 16 + RcTree(L.High[0], LenHighBits);
 end;
 
 procedure TXzDecoder.ResetState;
@@ -481,6 +573,8 @@ begin
   LpMask := (LongWord(1) shl FLp) - 1;
   while Remaining > 0 do
   begin
+    if FFailed then
+      Exit;
     PosState := LongInt(FProcessed and PosMask);
     if RcBit(FIsMatch[FState, PosState]) = 0 then
     begin
@@ -551,13 +645,19 @@ begin
         end;
       end;
       if Dist = LongWord($FFFFFFFF) then
-        Fail('маркер кінця LZMA недопустимий у LZMA2');
+        begin
+          Fail('маркер кінця LZMA недопустимий у LZMA2');
+          Exit;
+        end;
       FRep0 := Dist;
     end
     else
     begin
       if FProcessed = 0 then
-        Fail('повтор перед першим байтом словника');
+        begin
+          Fail('повтор перед першим байтом словника');
+          Exit;
+        end;
       if RcBit(FIsRepG0[FState]) = 0 then
       begin
         if RcBit(FIsRep0Long[FState, PosState]) = 0 then
@@ -567,7 +667,10 @@ begin
           else
             FState := 11;
           if QWord(FRep0) + 1 > FProcessed then
-            Fail('відстань повтору за межами словника');
+            begin
+              Fail('відстань повтору за межами словника');
+              Exit;
+            end;
           Emit(DictByte(FRep0));
           Dec(Remaining);
           Continue;
@@ -603,18 +706,30 @@ begin
     if FDictSize < Limit then
       Limit := FDictSize;
     if QWord(FRep0) + 1 > Limit then
-      Fail('відстань збігу за межами словника');
+      begin
+        Fail('відстань збігу за межами словника');
+        Exit;
+      end;
     if Len > Remaining then
-      Fail('збіг виходить за межі LZMA-чанка');
+      begin
+        Fail('збіг виходить за межі LZMA-чанка');
+        Exit;
+      end;
     for I := 1 to LongInt(Len) do
       Emit(DictByte(FRep0));
     Dec(Remaining, Len);
   end;
   RcNormalize;
   if FCode <> 0 then
-    Fail('LZMA-чанк закінчився з ненульовим кодом (пошкоджені дані)');
+    begin
+      Fail('LZMA-чанк закінчився з ненульовим кодом (пошкоджені дані)');
+      Exit;
+    end;
   if FChunkPos <> FChunkLen then
-    Fail('LZMA-чанк не використав усі свої байти');
+    begin
+      Fail('LZMA-чанк не використав усі свої байти');
+      Exit;
+    end;
 end;
 
 procedure TXzDecoder.Lzma2Stream;
@@ -626,6 +741,8 @@ begin
   FNeedDictReset := True;
   FNeedProps := True;
   repeat
+    if FFailed then
+      Exit;
     Control := ReadByte;
     if Control = 0 then
       Exit;
@@ -641,7 +758,10 @@ begin
       FNeedProps := True;
     end
     else if FNeedDictReset then
-      Fail('перший чанк LZMA2 не скидає словник');
+      begin
+        Fail('перший чанк LZMA2 не скидає словник');
+        Exit;
+      end;
 
     if Control >= $80 then
     begin
@@ -652,43 +772,66 @@ begin
       begin
         Props := ReadByte;
         if Props > (4 * 5 + 4) * 9 + 8 then
-          Fail('хибні властивості LZMA');
+          begin
+            Fail('хибні властивості LZMA');
+            Exit;
+          end;
         FLc := Props mod 9;
         Props := Props div 9;
         FLp := Props mod 5;
         FPb := Props div 5;
         if FLc + FLp > 4 then
-          Fail('lc+lp понад 4 не підтримується в LZMA2');
+          begin
+            Fail('lc+lp понад 4 не підтримується в LZMA2');
+            Exit;
+          end;
         SetLength(FLit, SizeInt($300) shl (FLc + FLp));
         FNeedProps := False;
         ResetState;
       end
       else if FNeedProps then
-        Fail('LZMA-чанк без властивостей')
+        begin
+          Fail('LZMA-чанк без властивостей');
+          Exit;
+        end
       else if Control >= $A0 then
         ResetState;
       if CompSize > 65536 then
-        Fail('чанк завеликий');
+        begin
+          Fail('чанк завеликий');
+          Exit;
+        end;
       FChunkLen := LongInt(CompSize);
       FChunkPos := 0;
       ReadBytes(FChunk, FChunkLen);
       RcInit;
+      if FFailed then
+        Exit;
       LzmaChunk(UncSize);
+      if FFailed then
+        Exit;
     end
     else
     begin
       if Control > 2 then
-        Fail('хибний керувальний байт LZMA2');
+        begin
+          Fail('хибний керувальний байт LZMA2');
+          Exit;
+        end;
       B1 := ReadByte; B2 := ReadByte;
+      if FFailed then
+        Exit;
       UncSize := ((LongWord(B1) shl 8) or B2) + 1;
       for I := 1 to LongInt(UncSize) do
         Emit(ReadByte);
+      if FFailed then
+        Exit;
     end;
   until False;
 end;
 
 procedure TXzDecoder.DecodeBlock(BlockStart: QWord; HeaderByte: Byte;
-  out Unpadded, Uncomp: QWord);
+  var Unpadded, Uncomp: QWord);
 var
   HeaderSize, I: LongInt;
   H: array[0..1023] of Byte;
@@ -706,9 +849,17 @@ var
 
   function HByte: Byte;
   begin
+    if FFailed then
+    begin
+      HByte := 0;
+      Exit;
+    end;
     if Pos >= HeaderSize - 4 then
-      Fail('заголовок блоку xz обірваний');
-    Result := H[Pos];
+      begin
+        Fail('заголовок блоку xz обірваний');
+        Exit;
+      end;
+    HByte := H[Pos];
     Inc(Pos);
   end;
 
@@ -717,15 +868,20 @@ var
     K: LongInt;
     B: Byte;
   begin
-    Result := 0;
+    HVarint := 0;
+    if FFailed then
+      Exit;
     for K := 0 to 8 do
     begin
       B := HByte;
-      Result := Result or (QWord(B and $7F) shl (7 * K));
+      HVarint := HVarint or (QWord(B and $7F) shl (7 * K));
       if (B and $80) = 0 then
         Exit;
     end;
-    Fail('завелике число в заголовку блоку');
+    begin
+      Fail('завелике число в заголовку блоку');
+      Exit;
+    end;
   end;
 
 begin
@@ -733,14 +889,22 @@ begin
   H[0] := HeaderByte;
   for I := 1 to HeaderSize - 1 do
     H[I] := ReadByte;
+  if FFailed then
+    Exit;
   Crc := QWord(H[HeaderSize - 4]) or (QWord(H[HeaderSize - 3]) shl 8) or
     (QWord(H[HeaderSize - 2]) shl 16) or (QWord(H[HeaderSize - 1]) shl 24);
   if XzCrc32(H, HeaderSize - 4, 0) <> LongWord(Crc) then
-    Fail('CRC32 заголовка блоку не збігається');
+    begin
+      Fail('CRC32 заголовка блоку не збігається');
+      Exit;
+    end;
   Pos := 1;
   Flags := HByte;
   if (Flags and $3C) <> 0 then
-    Fail('зарезервовані біти заголовка блоку ненульові');
+    begin
+      Fail('зарезервовані біти заголовка блоку ненульові');
+      Exit;
+    end;
   FilterCount := (Flags and 3) + 1;
   HaveComp := (Flags and $40) <> 0;
   HaveUnc := (Flags and $80) <> 0;
@@ -751,25 +915,43 @@ begin
   if HaveUnc then
     DeclUnc := HVarint;
   if FilterCount <> 1 then
-    Fail('підтримано лише один фільтр (LZMA2), у блоці ' + IntToStr(FilterCount));
+    begin
+      Fail('підтримано лише один фільтр (LZMA2), у блоці ' + IntToStr(FilterCount));
+      Exit;
+    end;
   FilterId := HVarint;
   if FilterId <> $21 then
-    Fail('фільтр xz ' + IntToStr(FilterId) + ' не підтримано (лише LZMA2)');
+    begin
+      Fail('фільтр xz ' + IntToStr(FilterId) + ' не підтримано (лише LZMA2)');
+      Exit;
+    end;
   PropSize := HVarint;
   if PropSize <> 1 then
-    Fail('хибні властивості LZMA2');
+    begin
+      Fail('хибні властивості LZMA2');
+      Exit;
+    end;
   DictByteProp := HByte;
   if DictByteProp > 40 then
-    Fail('хибний розмір словника LZMA2');
+    begin
+      Fail('хибний розмір словника LZMA2');
+      Exit;
+    end;
   if DictByteProp = 40 then
     FDictSize := QWord($FFFFFFFF)
   else
     FDictSize := QWord(2 or (DictByteProp and 1)) shl ((DictByteProp shr 1) + 11);
   if FDictSize > XzDictMax then
-    Fail('словник ' + IntToStr(FDictSize) + ' байт завеликий (межа ' + IntToStr(XzDictMax) + ')');
+    begin
+      Fail('словник ' + IntToStr(FDictSize) + ' байт завеликий (межа ' + IntToStr(XzDictMax) + ')');
+      Exit;
+    end;
   while Pos < HeaderSize - 4 do
     if HByte <> 0 then
-      Fail('ненульове вирівнювання в заголовку блоку');
+      begin
+        Fail('ненульове вирівнювання в заголовку блоку');
+        Exit;
+      end;
 
   { Кільце словника: не більше, ніж може бути виведено. }
   if FDictSize < FMaxOutput then
@@ -787,14 +969,21 @@ begin
   FBlockOut := 0;
   StartData := FInTotal;
   Lzma2Stream;
+  if FFailed then
+    Exit;
   FlushOut;
   Uncomp := FBlockOut;
 
+  if FFailed then
+    Exit;
   I := 0;
   while ((FInTotal - BlockStart) and 3) <> 0 do
   begin
     if ReadByte <> 0 then
-      Fail('ненульове вирівнювання після блоку');
+      begin
+        Fail('ненульове вирівнювання після блоку');
+        Exit;
+      end;
     Inc(I);
   end;
   CheckSize := 0;
@@ -805,13 +994,21 @@ begin
   end;
   Unpadded := (FInTotal - BlockStart) + CheckSize - QWord(I);
   if HaveComp and (DeclComp <> (FInTotal - QWord(I) - StartData)) then
-    Fail('заявлений стиснений розмір блоку не збігається');
+    begin
+      Fail('заявлений стиснений розмір блоку не збігається');
+      Exit;
+    end;
   if HaveUnc and (DeclUnc <> Uncomp) then
-    Fail('заявлений нестиснений розмір блоку не збігається');
+    begin
+      Fail('заявлений нестиснений розмір блоку не збігається');
+      Exit;
+    end;
   if CheckSize > 0 then
   begin
     for J := 0 to LongInt(CheckSize) - 1 do
       Stored[J] := ReadByte;
+    if FFailed then
+      Exit;
     Got := 0;
     for J := LongInt(CheckSize) - 1 downto 0 do
       Got := (Got shl 8) or Stored[J];
@@ -820,10 +1017,16 @@ begin
     if FCheckType = 1 then
     begin
       if QWord(Calc32) <> Got then
-        Fail('CRC32 блоку не збігається: дані пошкоджені');
+        begin
+          Fail('CRC32 блоку не збігається: дані пошкоджені');
+          Exit;
+        end;
     end
     else if Calc64 <> Got then
-      Fail('CRC64 блоку не збігається: дані пошкоджені');
+      begin
+        Fail('CRC64 блоку не збігається: дані пошкоджені');
+        Exit;
+      end;
   end;
 end;
 
@@ -843,28 +1046,48 @@ begin
   FInPos := 0; FInLen := 0; FInTotal := 0;
   FOutLen := 0; FWritten := 0;
   ReadBytes(Hdr, 12);
+  if FFailed then
+    Exit;
   if (Hdr[0] <> $FD) or (Hdr[1] <> $37) or (Hdr[2] <> $7A) or (Hdr[3] <> $58) or
      (Hdr[4] <> $5A) or (Hdr[5] <> 0) then
-    Fail('це не xz: хибний підпис');
+    begin
+      Fail('це не xz: хибний підпис');
+      Exit;
+    end;
   Flags[0] := Hdr[6];
   Flags[1] := Hdr[7];
   if (Flags[0] <> 0) or ((Flags[1] and $F0) <> 0) then
-    Fail('зарезервовані біти заголовка потоку ненульові');
+    begin
+      Fail('зарезервовані біти заголовка потоку ненульові');
+      Exit;
+    end;
   Crc := LongWord(Hdr[8]) or (LongWord(Hdr[9]) shl 8) or (LongWord(Hdr[10]) shl 16) or
     (LongWord(Hdr[11]) shl 24);
   if XzCrc32(Hdr[6], 2, 0) <> Crc then
-    Fail('CRC32 заголовка потоку не збігається');
+    begin
+      Fail('CRC32 заголовка потоку не збігається');
+      Exit;
+    end;
   FCheckType := Flags[1] and $0F;
   if not (FCheckType in [0, 1, 4]) then
-    Fail('перевірка xz типу ' + IntToStr(FCheckType) + ' не підтримана (лише none, CRC32, CRC64)');
+    begin
+      Fail('перевірка xz типу ' + IntToStr(FCheckType) + ' не підтримана (лише none, CRC32, CRC64)');
+      Exit;
+    end;
 
   Count := 0;
   SetLength(Recs, 0);
   repeat
+    if FFailed then
+      Exit;
     B := ReadByte;
+    if FFailed then
+      Exit;
     if B = 0 then
       Break;
     DecodeBlock(FInTotal - 1, B, Unpadded, Uncomp);
+    if FFailed then
+      Exit;
     SetLength(Recs, Count + 1);
     Recs[Count].U := Unpadded;
     Recs[Count].N := Uncomp;
@@ -876,63 +1099,93 @@ begin
   FCrcOn := True;
   FCrc := XzCrc32(B, 1, 0);
   NumRec := ReadVarint;
+  if FFailed then
+    Exit;
   if NumRec <> QWord(Count) then
-    Fail('індекс xz описує ' + IntToStr(NumRec) + ' блоків, прочитано ' + IntToStr(Count));
+    begin
+      Fail('індекс xz описує ' + IntToStr(NumRec) + ' блоків, прочитано ' + IntToStr(Count));
+      Exit;
+    end;
   for I := 0 to Count - 1 do
   begin
     RecU := ReadVarint;
     RecUn := ReadVarint;
+    if FFailed then
+      Exit;
     if (RecU <> Recs[I].U) or (RecUn <> Recs[I].N) then
-      Fail('запис індексу не збігається з блоком ' + IntToStr(I + 1));
+      begin
+        Fail('запис індексу не збігається з блоком ' + IntToStr(I + 1));
+        Exit;
+      end;
   end;
   while ((FInTotal - IndexStart) and 3) <> 0 do
     if ReadByte <> 0 then
-      Fail('ненульове вирівнювання індексу');
+      begin
+        Fail('ненульове вирівнювання індексу');
+        Exit;
+      end;
   Crc := FCrc;
   FCrcOn := False;
   ReadBytes(Footer, 4);
+  if FFailed then
+    Exit;
   if (LongWord(Footer[0]) or (LongWord(Footer[1]) shl 8) or (LongWord(Footer[2]) shl 16) or
       (LongWord(Footer[3]) shl 24)) <> Crc then
-    Fail('CRC32 індексу не збігається');
+    begin
+      Fail('CRC32 індексу не збігається');
+      Exit;
+    end;
   IndexSize := FInTotal - IndexStart;
   ReadBytes(Footer, 12);
+  if FFailed then
+    Exit;
   if XzCrc32(Footer[4], 6, 0) <> (LongWord(Footer[0]) or (LongWord(Footer[1]) shl 8) or
       (LongWord(Footer[2]) shl 16) or (LongWord(Footer[3]) shl 24)) then
-    Fail('CRC32 підвалу не збігається');
+    begin
+      Fail('CRC32 підвалу не збігається');
+      Exit;
+    end;
   Backward := QWord(Footer[4]) or (QWord(Footer[5]) shl 8) or (QWord(Footer[6]) shl 16) or
     (QWord(Footer[7]) shl 24);
   if IndexSize <> (Backward + 1) * 4 then
-    Fail('розмір індексу в підвалі не збігається');
+    begin
+      Fail('розмір індексу в підвалі не збігається');
+      Exit;
+    end;
   if (Footer[8] <> Flags[0]) or (Footer[9] <> Flags[1]) then
-    Fail('прапорці підвалу не збігаються із заголовком');
+    begin
+      Fail('прапорці підвалу не збігаються із заголовком');
+      Exit;
+    end;
   if (Footer[10] <> $59) or (Footer[11] <> $5A) then
-    Fail('хибний кінцевий підпис xz');
+    begin
+      Fail('хибний кінцевий підпис xz');
+      Exit;
+    end;
   if (FInPos < FInLen) or (FIn.Read(B, 1) <> 0) then
-    Fail('після xz-потоку є зайві байти');
+    begin
+      Fail('після xz-потоку є зайві байти');
+      Exit;
+    end;
   FlushOut;
 end;
 
-function XzDecode(Input, Output: TStream; MaxOutput: QWord; out Written: QWord;
-  out ErrorText: string): Boolean;
+function XzDecode(Input, Output: TStream; MaxOutput: QWord; var Written: QWord;
+  var ErrorText: string): Boolean;
 var
   D: TXzDecoder;
 begin
-  Result := False;
+  XzDecode := False;
   ErrorText := '';
   Written := 0;
-  D := TXzDecoder.Create(Input, Output, MaxOutput);
-  try
-    try
-      D.Run;
-      Result := True;
-    except
-      on E: Exception do
-        ErrorText := E.Message;
-    end;
-    Written := D.Written;
-  finally
-    D.Free;
-  end;
+  D.Init(Input, Output, MaxOutput);
+  D.Run;
+  Written := D.Written;
+  if D.Failed then
+    ErrorText := D.FailMsg
+  else
+    XzDecode := True;
+  D.Done;
 end;
 
 end.
