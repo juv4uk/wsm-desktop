@@ -106,20 +106,24 @@ type
     aeCorruptTree
   );
 
+  { Поля впорядковані за вирівнюванням: спершу QWord, далі LongInt, потім
+    два Word у кінці. Так запис займає 48 байтів замість 56 (16 арен по
+    65536 вузлів - це 50 МіБ замість 56). Імена й сенс полів ті самі. }
   TAstNode = record
-    Kind: TAstNodeKind;
+    Value: QWord;
     StartOffset: LongInt;
     EndOffset: LongInt;
     Parent: TAstNodeId;
     FirstChild: TAstNodeId;
     LastChild: TAstNodeId;
     NextSibling: TAstNodeId;
-    Value: QWord;
-    OperatorCode: LongInt;
     { Semantic binding for identifier leaves; -1 = unresolved, -2 = intrinsic. }
     ResolvedSymbolId: LongInt;
     { Source span of the string literal in `public name '...'`, or -1/0. }
-    ExportNameOffset, ExportNameLength: LongInt;
+    ExportNameOffset: LongInt;
+    Kind: TAstNodeKind;
+    OperatorCode: Word;      { код оператора-токена; менший за 65536 }
+    ExportNameLength: Word;
   end;
 
   PAstArena = ^TAstArena;
@@ -209,7 +213,7 @@ begin
   Node^.LastChild := KISTOCHKA_AST_NO_NODE;
   Node^.NextSibling := KISTOCHKA_AST_NO_NODE;
   Node^.Value := Value;
-  Node^.OperatorCode := OperatorCode;
+  Node^.OperatorCode := Word(OperatorCode);
   Node^.ResolvedSymbolId := KISTOCHKA_AST_NO_RESOLVED_SYMBOL;
   Node^.ExportNameOffset := -1;
   Node^.ExportNameLength := 0;
