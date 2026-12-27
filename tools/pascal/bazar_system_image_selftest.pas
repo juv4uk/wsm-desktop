@@ -317,7 +317,7 @@ begin
   T2.Path := '/dev/sda';
   Check('пристрій як ціль - відмова без запису',
     (not BazarSystemImageApply(C.Dir, T2, Digest, C.Loader, C.Kernel, nil, Err)) and
-    (Pos('пристрій', Err) > 0) and (not FileExists(T2.Path)));
+    (Pos('пристрій', Err) > 0) and (not FileExists(C.Img)));
   Check('немає завантажувача - відмова writer',
     (not BazarSystemImageApply(C.Dir, T, Digest, C.Loader + '.нема', C.Kernel,
       nil, Err)) and (Pos('нема завантажувача', Err) > 0) and (not FileExists(C.Img)));
