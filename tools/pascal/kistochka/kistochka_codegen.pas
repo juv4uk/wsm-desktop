@@ -2418,7 +2418,7 @@ begin
   else CodePageConst := False;
 end;
 
-{ Цілі сталі FPC з System (у {$mode fpc}): MaxInt 32767 (так у FPC на всіх
+{ Цілі сталі FPC з System (у режимі fpc): MaxInt 32767 (так у FPC на всіх
   платформах), MaxSmallInt 32767, MaxLongInt 2147483647. Стіна:
   ui/src/vy_faily_view.pas:220 `FailyMove(-MaxInt div 2)`. }
 function IntConstIdent(Node: TAstNodeId; var E: TExpr): Boolean;
