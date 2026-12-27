@@ -2,7 +2,7 @@
 { Походження: juv4uk/wsm-os-lisp@f5b78005d448d91bb3f1e3688e49cd47bc49ea88, src/wsm.gop_surface.pas; зміни: походження та підключення до K0. }
 unit wsm.gop_surface;
 
-{$mode fpc}{$modeswitch result}{$H-}{$J-}{$CODEPAGE UTF8}
+{$mode fpc}{$H-}{$J-}{$CODEPAGE UTF8}
 
 {
   Borrowed view of the UEFI GOP linear framebuffer.
@@ -97,10 +97,10 @@ implementation
 
 function WsmGopIntegerScale(const Surface: TWsmGopSurface; W, H: LongInt): LongInt;
 begin
-  Result := 1;
-  while (Result < 4) and (QWord(W) * QWord(Result + 1) <= Surface.Width) and
-        (QWord(H) * QWord(Result + 1) <= Surface.Height) do
-    Inc(Result);
+  WsmGopIntegerScale := 1;
+  while (WsmGopIntegerScale < 4) and (QWord(W) * QWord(WsmGopIntegerScale + 1) <= Surface.Width) and
+        (QWord(H) * QWord(WsmGopIntegerScale + 1) <= Surface.Height) do
+    Inc(WsmGopIntegerScale);
 end;
 
 { Обнулення без RTL: у freestanding-збірці FillChar не вбудовується й не лінкується. }
@@ -163,33 +163,33 @@ begin
   WsmZeroBytes(@Surface, SizeOf(Surface));
 
   if BufferStart = nil then
-    Exit(WSM_GOP_STATUS_NULL_BUFFER);
+    begin WsmGopSurfaceInit := WSM_GOP_STATUS_NULL_BUFFER; Exit; end;
 
   if (Width = 0) or (Height = 0) or (Stride < Width) or
      (Width > QWord(High(LongInt))) or
      (Height > QWord(High(LongInt))) then
-    Exit(WSM_GOP_STATUS_BAD_GEOMETRY);
+    begin WsmGopSurfaceInit := WSM_GOP_STATUS_BAD_GEOMETRY; Exit; end;
 
   if ((BytesPerPixel <> 3) and (BytesPerPixel <> 4)) or
      ((PixelFormat <> WSM_GOP_PIXEL_RGB) and
       (PixelFormat <> WSM_GOP_PIXEL_BGR)) then
-    Exit(WSM_GOP_STATUS_UNSUPPORTED_FORMAT);
+    begin WsmGopSurfaceInit := WSM_GOP_STATUS_UNSUPPORTED_FORMAT; Exit; end;
 
   if Stride > High(QWord) div QWord(BytesPerPixel) then
-    Exit(WSM_GOP_STATUS_ADDRESS_OVERFLOW);
+    begin WsmGopSurfaceInit := WSM_GOP_STATUS_ADDRESS_OVERFLOW; Exit; end;
   RowBytes := Stride * QWord(BytesPerPixel);
 
   if Height > High(QWord) div RowBytes then
-    Exit(WSM_GOP_STATUS_ADDRESS_OVERFLOW);
+    begin WsmGopSurfaceInit := WSM_GOP_STATUS_ADDRESS_OVERFLOW; Exit; end;
   RequiredBytes := RowBytes * Height;
 
   if ByteLength < RequiredBytes then
-    Exit(WSM_GOP_STATUS_SHORT_BUFFER);
+    begin WsmGopSurfaceInit := WSM_GOP_STATUS_SHORT_BUFFER; Exit; end;
 
   BaseAddress := QWord(PtrUInt(BufferStart));
   if (RequiredBytes > QWord(High(PtrUInt))) or
      (BaseAddress > QWord(High(PtrUInt)) - RequiredBytes) then
-    Exit(WSM_GOP_STATUS_ADDRESS_OVERFLOW);
+    begin WsmGopSurfaceInit := WSM_GOP_STATUS_ADDRESS_OVERFLOW; Exit; end;
 
   Surface.Base := PByte(BufferStart);
   Surface.ByteLength := ByteLength;
@@ -203,7 +203,7 @@ begin
   Surface.ClipRight := LongInt(Width);
   Surface.ClipBottom := LongInt(Height);
   Surface.Ready := 1;
-  Result := WSM_GOP_STATUS_OK;
+  WsmGopSurfaceInit := WSM_GOP_STATUS_OK;
 end;
 
 procedure WsmGopSurfaceSetClip(
@@ -254,7 +254,7 @@ function WsmGopSurfacePutPixel(
   const Color: TWsmGopColor
 ): Boolean;
 begin
-  Result := False;
+  WsmGopSurfacePutPixel := False;
   if Surface.Ready <> 1 then
     Exit;
   if (X < Surface.ClipLeft) or (X >= Surface.ClipRight) or
@@ -262,7 +262,7 @@ begin
     Exit;
 
   StorePixel(Surface, X, Y, Color);
-  Result := True;
+  WsmGopSurfacePutPixel := True;
 end;
 
 type
@@ -317,7 +317,7 @@ var
   end;
 
 begin
-  Result := 0;
+  WsmGopSurfaceBlitMono := 0;
   if (Surface.Ready <> 1) or (Bits = nil) then
     Exit;
   if (Y < Surface.ClipTop) or (Y >= Surface.ClipBottom) then
@@ -330,7 +330,7 @@ begin
     X2 := Surface.ClipRight - DstX;
   if X2 <= X1 then
     Exit;
-  Result := QWord(X2 - X1);
+  WsmGopSurfaceBlitMono := QWord(X2 - X1);
 
   X := X1;
   if Surface.BytesPerPixel = 4 then
@@ -372,7 +372,7 @@ var
   Value: LongWord;
   Dest: PLongWord;
 begin
-  Result := 0;
+  WsmGopSurfaceFillSpan := 0;
   if Surface.Ready <> 1 then
     Exit;
   if (Y < Surface.ClipTop) or (Y >= Surface.ClipBottom) then
@@ -403,7 +403,7 @@ begin
   else
     for X := X1 to X2 - 1 do
       StorePixel(Surface, X, Y, Color);
-  Result := QWord(X2 - X1);
+  WsmGopSurfaceFillSpan := QWord(X2 - X1);
 end;
 
 function WsmGopSurfaceFillRect(
@@ -414,7 +414,7 @@ function WsmGopSurfaceFillRect(
 var
   Y: LongInt;
 begin
-  Result := 0;
+  WsmGopSurfaceFillRect := 0;
   if Surface.Ready <> 1 then
     Exit;
 
@@ -426,7 +426,7 @@ begin
     Exit;
 
   for Y := Y1 to Y2 - 1 do
-    Inc(Result, WsmGopSurfaceFillSpan(Surface, X1, X2, Y, Color));
+    Inc(WsmGopSurfaceFillRect, WsmGopSurfaceFillSpan(Surface, X1, X2, Y, Color));
 end;
 
 end.

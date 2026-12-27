@@ -17,7 +17,7 @@
   відхиляють усю картку. Нові можливості потребують нової версії card.
   Права: усе, чого в картці нема, заборонено; кожне право має скінченний перелік значень.
 }
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 unit vy_card;
 
 interface
@@ -70,17 +70,17 @@ type
   TCardIcon = array[0..CardIconSize - 1] of string;
 
 { Розбирає й перевіряє картку. False: Err каже, що й на якому рядку. }
-function CardParse(const Text: string; out Card: TCard; out Err: string): Boolean;
+function CardParse(const Text: string; var Card: TCard; var Err: string): Boolean;
 { Єдина граматика ID пакета name-version-7hex для карток і Bazar.
   Тонка обгортка над vy_package_id.PackageIdValid: публічний API картки не змінюється. }
 function CardPackageIdValid(const Id: string): Boolean;
 { Перетворює апаратний клас картки v1..v4 у рівень WsmCpuLevel (1..4). }
-function CardHardwareLevelParse(const Value: string; out Level: Byte): Boolean;
+function CardHardwareLevelParse(const Value: string; var Level: Byte): Boolean;
 function CardHardwareLevelName(Level: Byte): string;
 { Назва права в картці: screen, keyboard, clock, files, net. }
 function CardRightName(R: TCardRight): string;
 { Значок: рівно 32 рядки по 32 символи, # чорне, . біле. }
-function CardIconParse(const Text: string; out Icon: TCardIcon; out Err: string): Boolean;
+function CardIconParse(const Text: string; var Icon: TCardIcon; var Err: string): Boolean;
 { Дозволене значення права (для діалогу "що просить програма"). }
 function CardRightAllowed(R: TCardRight; const Value: string): Boolean;
 
@@ -91,17 +91,17 @@ const
 
 function CardRightName(R: TCardRight): string;
 begin
-  Result := RightNames[R];
+  CardRightName := RightNames[R];
 end;
 
 function CardRightAllowed(R: TCardRight; const Value: string): Boolean;
 begin
   case R of
-    crScreen: Result := (Value = 'none') or (Value = 'own-window');
-    crKeyboard: Result := (Value = 'none') or (Value = 'when-focused');
-    crClock: Result := (Value = 'none') or (Value = 'read');
-    crFiles: Result := (Value = 'none') or (Value = 'own-folder') or (Value = 'ask');
-    crNet: Result := (Value = 'none') or (Value = 'ask');
+    crScreen: CardRightAllowed := (Value = 'none') or (Value = 'own-window');
+    crKeyboard: CardRightAllowed := (Value = 'none') or (Value = 'when-focused');
+    crClock: CardRightAllowed := (Value = 'none') or (Value = 'read');
+    crFiles: CardRightAllowed := (Value = 'none') or (Value = 'own-folder') or (Value = 'ask');
+    crNet: CardRightAllowed := (Value = 'none') or (Value = 'ask');
   end;
 end;
 
@@ -115,43 +115,43 @@ begin
     Inc(A);
   while (B >= A) and (S[B] in [' ', #9, #13]) do
     Dec(B);
-  Result := Copy(S, A, B - A + 1);
+  Trim := Copy(S, A, B - A + 1);
 end;
 
 function HasControl(const S: string): Boolean;
 var
   I: LongInt;
 begin
-  Result := False;
+  HasControl := False;
   for I := 1 to Length(S) do
     if S[I] < ' ' then
-      Result := True;
+      HasControl := True;
 end;
 
 { Лише літери a-z, цифри та ._+- ; не з крапки; розумної довжини.
   Правило одне для картки й для ID пакета, тому тіло живе у vy_package_id. }
 function SimpleName(const S: string; MaxLen: LongInt; Upper: Boolean): Boolean;
 begin
-  Result := PackageSegmentValid(S, MaxLen, Upper);
+  SimpleName := PackageSegmentValid(S, MaxLen, Upper);
 end;
 
 function FileName(const S: string): Boolean;
 var
   I: LongInt;
 begin
-  Result := (S <> '') and (Length(S) <= 63) and (S[1] <> '.') and (not HasControl(S));
+  FileName := (S <> '') and (Length(S) <= 63) and (S[1] <> '.') and (not HasControl(S));
   for I := 1 to Length(S) do
     if S[I] in ['/', '\', ':'] then
-      Result := False;
+      FileName := False;
 end;
 
-function ParseUInt(const S: string; Max: LongInt; out V: LongInt): Boolean;
+function ParseUInt(const S: string; Max: LongInt; var V: LongInt): Boolean;
 var
   I: LongInt;
 begin
-  Result := (S <> '') and (Length(S) <= 5);
+  ParseUInt := (S <> '') and (Length(S) <= 5);
   V := 0;
-  if not Result then
+  if not ParseUInt then
     Exit;
   for I := 1 to Length(S) do
   begin
@@ -159,31 +159,31 @@ begin
       Exit(False);
     V := V * 10 + (Ord(S[I]) - 48);
   end;
-  Result := V <= Max;
+  ParseUInt := V <= Max;
 end;
 
-function ParseYesNo(const S: string; out V: Boolean): Boolean;
+function ParseYesNo(const S: string; var V: Boolean): Boolean;
 begin
-  Result := (S = 'yes') or (S = 'no');
+  ParseYesNo := (S = 'yes') or (S = 'no');
   V := S = 'yes';
 end;
 
 { "12x34": обидва числа в межах екрана 16..4096. }
-function ParseSize(const S: string; out W, H: LongInt): Boolean;
+function ParseSize(const S: string; var W, H: LongInt): Boolean;
 var
   P: LongInt;
 begin
   P := Pos('x', S);
-  Result := (P > 1) and ParseUInt(Copy(S, 1, P - 1), 4096, W) and ParseUInt(Copy(S, P + 1, 20), 4096, H) and
+  ParseSize := (P > 1) and ParseUInt(Copy(S, 1, P - 1), 4096, W) and ParseUInt(Copy(S, P + 1, 20), 4096, H) and
             (W >= 16) and (H >= 16);
 end;
 
 { "текст|скорочення|команда": рівно три частини. }
-function ParseItem(const S: string; out It: TCardItem): Boolean;
+function ParseItem(const S: string; var It: TCardItem): Boolean;
 var
   P1, P2: LongInt;
 begin
-  Result := False;
+  ParseItem := False;
   It.Text := '';
   It.Hint := '';
   It.Command := '';
@@ -203,7 +203,7 @@ begin
   It.Text := Copy(S, 1, P1 - 1);
   It.Hint := Copy(S, P1 + 1, P2 - P1 - 1);
   It.Command := Copy(S, P2 + 1, Length(S));
-  Result := (It.Text <> '') and (Length(It.Text) <= 63) and (Length(It.Hint) <= 31) and
+  ParseItem := (It.Text <> '') and (Length(It.Text) <= 63) and (Length(It.Hint) <= 31) and
             (Pos('|', It.Command) = 0) and SimpleName(It.Command, 31, False) and (not HasControl(It.Text)) and
             (not HasControl(It.Hint));
 end;
@@ -213,7 +213,7 @@ var
   I, Start: LongInt;
   Part: string;
 begin
-  Result := True;
+  ParseOpens := True;
   if S = '' then
     Exit;
   Start := 1;
@@ -228,11 +228,11 @@ begin
 end;
 
 { "0.1" або "2": мажор.мінор, кожне 0..999; результат мажор*1000+мінор. }
-function ParseSystem(const S: string; out V: LongInt): Boolean;
+function ParseSystem(const S: string; var V: LongInt): Boolean;
 var
   P, Major, Minor: LongInt;
 begin
-  Result := False;
+  ParseSystem := False;
   V := 0;
   P := Pos('.', S);
   if P = 0 then
@@ -244,24 +244,24 @@ begin
   else if (not ParseUInt(Copy(S, 1, P - 1), 999, Major)) or (not ParseUInt(Copy(S, P + 1, Length(S)), 999, Minor)) then
     Exit;
   V := Major * 1000 + Minor;
-  Result := True;
+  ParseSystem := True;
 end;
 
 function Num(N: LongInt): string;
 begin
-  Str(N, Result);
+  Str(N, Num);
 end;
 
 { Розбір ключа "window.N.поле", "menu.N.title", "menu.N.item.M". Повертає тип і числа. }
 type
   TKeyKind = (kkNone, kkNeed, kkWinTitle, kkWinSize, kkWinResize, kkWinDesk, kkMenuTitle, kkMenuItem);
 
-function ClassifyKey(const Key: string; out N, M: LongInt): TKeyKind;
+function ClassifyKey(const Key: string; var N, M: LongInt): TKeyKind;
 var
   Rest, Part: string;
   P: LongInt;
 begin
-  Result := kkNone;
+  ClassifyKey := kkNone;
   N := 0;
   M := 0;
   if Copy(Key, 1, 6) = 'needs.' then
@@ -269,7 +269,7 @@ begin
     Part := Copy(Key, 7, Length(Key));
     if (Part <> '') and ((Length(Part) = 1) or (Part[1] <> '0')) and
        ParseUInt(Part, CardNeedMax, N) then
-      Result := kkNeed;
+      ClassifyKey := kkNeed;
   end
   else if Copy(Key, 1, 7) = 'window.' then
   begin
@@ -278,10 +278,10 @@ begin
     if (P = 0) or (not ParseUInt(Copy(Rest, 1, P - 1), 99, N)) then
       Exit;
     Part := Copy(Rest, P + 1, Length(Rest));
-    if Part = 'title' then Result := kkWinTitle
-    else if Part = 'size' then Result := kkWinSize
-    else if Part = 'resize' then Result := kkWinResize
-    else if Part = 'desk-icon' then Result := kkWinDesk;
+    if Part = 'title' then ClassifyKey := kkWinTitle
+    else if Part = 'size' then ClassifyKey := kkWinSize
+    else if Part = 'resize' then ClassifyKey := kkWinResize
+    else if Part = 'desk-icon' then ClassifyKey := kkWinDesk;
   end
   else if Copy(Key, 1, 5) = 'menu.' then
   begin
@@ -291,10 +291,10 @@ begin
       Exit;
     Part := Copy(Rest, P + 1, Length(Rest));
     if Part = 'title' then
-      Result := kkMenuTitle
+      ClassifyKey := kkMenuTitle
     else if Copy(Part, 1, 5) = 'item.' then
       if ParseUInt(Copy(Part, 6, Length(Part)), 99, M) then
-        Result := kkMenuItem;
+        ClassifyKey := kkMenuItem;
   end;
 end;
 
@@ -302,17 +302,17 @@ end;
   користується CardParse для needs.N, щоб не дублювати правило. }
 function ValidInstallId(const Id: string): Boolean;
 begin
-  Result := PackageIdValid(Id);
+  ValidInstallId := PackageIdValid(Id);
 end;
 
 function CardPackageIdValid(const Id: string): Boolean;
 begin
-  Result := PackageIdValid(Id);
+  CardPackageIdValid := PackageIdValid(Id);
 end;
 
-function CardHardwareLevelParse(const Value: string; out Level: Byte): Boolean;
+function CardHardwareLevelParse(const Value: string; var Level: Byte): Boolean;
 begin
-  Result := False;
+  CardHardwareLevelParse := False;
   Level := 0;
   if Length(Value) <> 2 then
     Exit;
@@ -321,18 +321,18 @@ begin
   if not (Value[2] in ['1'..'4']) then
     Exit;
   Level := Ord(Value[2]) - Ord('0');
-  Result := True;
+  CardHardwareLevelParse := True;
 end;
 
 function CardHardwareLevelName(Level: Byte): string;
 begin
   if (Level < 1) or (Level > 4) then
-    Result := 'невідомий'
+    CardHardwareLevelName := 'невідомий'
   else
-    Result := 'x86-64-v' + Chr(Ord('0') + Level);
+    CardHardwareLevelName := 'x86-64-v' + Chr(Ord('0') + Level);
 end;
 
-function CardParse(const Text: string; out Card: TCard; out Err: string): Boolean;
+function CardParse(const Text: string; var Card: TCard; var Err: string): Boolean;
 var
   Pos0, LineNo, I, J, EqPos, N, M: LongInt;
   Line, Key, Val: string;
@@ -356,7 +356,7 @@ var
   end;
 
 begin
-  Result := False;
+  CardParse := False;
   Err := '';
   Card.Id := ''; Card.Version := ''; Card.Title := ''; Card.Licence := ''; Card.Icon := '';
   Card.Run := ''; Card.Opens := ''; Card.System := -1; Card.WinCount := 0; Card.MenuCount := 0;
@@ -659,15 +659,15 @@ begin
       Card.Menu[I - 1].Count := N;
     end;
   end;
-  Result := True;
+  CardParse := True;
 end;
 
-function CardIconParse(const Text: string; out Icon: TCardIcon; out Err: string): Boolean;
+function CardIconParse(const Text: string; var Icon: TCardIcon; var Err: string): Boolean;
 var
   Pos0, I, Row: LongInt;
   Line: string;
 begin
-  Result := False;
+  CardIconParse := False;
   Err := '';
   for I := 0 to CardIconSize - 1 do
     Icon[I] := '';
@@ -710,7 +710,7 @@ begin
     Err := 'у значку ' + Num(Row) + ' рядків замість ' + Num(CardIconSize);
     Exit;
   end;
-  Result := True;
+  CardIconParse := True;
 end;
 
 end.

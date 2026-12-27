@@ -2,7 +2,7 @@
 { Поведінковий самотест вікна Bazar: усі дії викликаються реальними DlgClick. }
 program vy_packages_selftest;
 
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   vy_wm_types,
@@ -30,8 +30,8 @@ begin
   end;
 end;
 
-function FakeList(const Root: string; out Items: TPackagesItems;
-  out Truncated: Boolean; out ErrorText: string): Boolean;
+function FakeList(const Root: string; var Items: TPackagesItems;
+  var Truncated: Boolean; var ErrorText: string): Boolean;
 begin
   Inc(ListCalls);
   LastRoot := Root;
@@ -44,22 +44,22 @@ begin
   Items[1].Summary := 'Другий запис для перевірки вибору';
   Truncated := False;
   ErrorText := '';
-  Result := True;
+  FakeList := True;
 end;
 
-function FakeEmptyList(const Root: string; out Items: TPackagesItems;
-  out Truncated: Boolean; out ErrorText: string): Boolean;
+function FakeEmptyList(const Root: string; var Items: TPackagesItems;
+  var Truncated: Boolean; var ErrorText: string): Boolean;
 begin
   Inc(ListCalls);
   LastRoot := Root;
   SetLength(Items, 0);
   Truncated := False;
   ErrorText := '';
-  Result := True;
+  FakeEmptyList := True;
 end;
 
-function FakeManyList(const Root: string; out Items: TPackagesItems;
-  out Truncated: Boolean; out ErrorText: string): Boolean;
+function FakeManyList(const Root: string; var Items: TPackagesItems;
+  var Truncated: Boolean; var ErrorText: string): Boolean;
 var
   I: LongInt;
 begin
@@ -74,11 +74,11 @@ begin
   end;
   Truncated := False;
   ErrorText := '';
-  Result := True;
+  FakeManyList := True;
 end;
 
 function FakeInstall(const Root, NarPath: string;
-  out PackageId, SignerName, ErrorText: string): TPackagesResult;
+  var PackageId, SignerName, ErrorText: string): TPackagesResult;
 begin
   Inc(InstallCalls);
   LastRoot := Root;
@@ -88,7 +88,7 @@ begin
   begin
     SignerName := '';
     ErrorText := FakeInstallError;
-    Result := prsFailed;
+    FakeInstall := prsFailed;
     Exit;
   end;
   if FakeInstallTrusted then
@@ -96,11 +96,11 @@ begin
   else
     SignerName := '';
   ErrorText := '';
-  Result := prsChanged;
+  FakeInstall := prsChanged;
 end;
 
 function FakeRemove(const Root, PackageId: string;
-  out ErrorText: string): Boolean;
+  var ErrorText: string): Boolean;
 begin
   Inc(RemoveCalls);
   LastRoot := Root;
@@ -109,11 +109,11 @@ begin
     ErrorText := 'імітаційна відмова вилучення'
   else
     ErrorText := '';
-  Result := not FailRemove;
+  FakeRemove := not FailRemove;
 end;
 
 function FakeVerify(const Root, PackageId, ArchivePath: string;
-  out Summary, SignerName, SignerFingerprint, ErrorText: string): Boolean;
+  var Summary, SignerName, SignerFingerprint, ErrorText: string): Boolean;
 begin
   Inc(VerifyCalls);
   LastRoot := Root;
@@ -123,23 +123,23 @@ begin
   SignerName := 'test-signer';
   SignerFingerprint := StringOfChar('a', 64);
   ErrorText := '';
-  Result := True;
+  FakeVerify := True;
 end;
 
-function FakeGc(const Root: string; out Report, ErrorText: string): Boolean;
+function FakeGc(const Root: string; var Report, ErrorText: string): Boolean;
 begin
   Inc(GcCalls);
   LastRoot := Root;
   Report := 'GC вимкнено: кореневі пакети не визначені.';
   ErrorText := '';
-  Result := False;
+  FakeGc := False;
 end;
 
 function Dialog(var Wm: TWm): PDialog;
 var
   I: LongInt;
 begin
-  Result := nil;
+  Dialog := nil;
   for I := 0 to Wm.Count - 1 do
     if Wm.Win[I].Dlg <> nil then
       if Wm.Win[I].Title = 'Менеджер пакетів Bazar' then
@@ -151,7 +151,7 @@ var
   D: PDialog;
 begin
   D := Dialog(Wm);
-  Result := (D <> nil) and DlgClick(D^, X, Y);
+  Click := (D <> nil) and DlgClick(D^, X, Y);
 end;
 
 function StatusContains(var Wm: TWm; const Needle: string): Boolean;
@@ -159,7 +159,7 @@ var
   D: PDialog;
 begin
   D := Dialog(Wm);
-  Result := (D <> nil) and
+  StatusContains := (D <> nil) and
     ((Pos(Needle, D^.Ctl[13].Text) > 0) or
      (Pos(Needle, D^.Ctl[14].Text) > 0));
 end;
@@ -168,7 +168,7 @@ function AppMenuHasCommand(const Wm: TWm; Cmd: LongInt): Boolean;
 var
   MenuIndex, ItemIndex: LongInt;
 begin
-  Result := False;
+  AppMenuHasCommand := False;
   for MenuIndex := 0 to MenuTitles - 1 do
     for ItemIndex := 0 to Wm.Apps[AppPackages].MenuCount[MenuIndex] - 1 do
       if Wm.Apps[AppPackages].MenuItems[MenuIndex, ItemIndex].Cmd = Cmd then
@@ -180,7 +180,7 @@ function AppMenuHasDisabledCaption(const Wm: TWm;
 var
   MenuIndex, ItemIndex: LongInt;
 begin
-  Result := False;
+  AppMenuHasDisabledCaption := False;
   for MenuIndex := 0 to MenuTitles - 1 do
     for ItemIndex := 0 to Wm.Apps[AppPackages].MenuCount[MenuIndex] - 1 do
       if (Wm.Apps[AppPackages].MenuItems[MenuIndex, ItemIndex].Text = Caption) and
@@ -195,7 +195,7 @@ var
   ProgramName: ShortString;
   Action: TActionSpec;
 begin
-  Result := False;
+  AppSearchHasAction := False;
   Search := AppSearchActions(Query);
   for I := 0 to Search.Count - 1 do
     if AppSearchActionInfo(Search.Hits[I], ProgramName, Action, Command) and

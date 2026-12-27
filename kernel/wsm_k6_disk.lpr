@@ -12,7 +12,7 @@
   Кадр кодує й розбирає той самий wsm_block, що й ядро: тест не має власної копії формату.
   Код виходу 0 лише коли перевірка справді пройшла.
 }
-{$mode fpc}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 program wsm_k6_disk;
 
 uses
@@ -27,21 +27,21 @@ var
 
 function MemRead(Context: Pointer; Index: QWord; var Buffer: TBlockBuffer): Boolean;
 begin
-  Result := Index = 0;
-  if Result then
+  MemRead := Index = 0;
+  if MemRead then
     Move(Mem[0], Buffer[0], WSM_BLOCK_SIZE);
 end;
 
 function MemWrite(Context: Pointer; Index: QWord; const Buffer: TBlockBuffer): Boolean;
 begin
-  Result := Index = 0;
-  if Result then
+  MemWrite := Index = 0;
+  if MemWrite then
     Move(Buffer[0], Mem[0], WSM_BLOCK_SIZE);
 end;
 
 function MemFlush(Context: Pointer): Boolean;
 begin
-  Result := True;
+  MemFlush := True;
 end;
 
 procedure MemDevice(var D: TBlockDevice);
@@ -121,11 +121,11 @@ function ReadSector(const Name: string; var Buf; Count: LongInt): Boolean;
 var
   F: LongInt;
 begin
-  Result := False;
+  ReadSector := False;
   F := FileOpen(Name, fmOpenRead or fmShareDenyNone);
   if F < 0 then
     Exit;
-  Result := FileRead(F, Buf, Count) = Count;
+  ReadSector := FileRead(F, Buf, Count) = Count;
   FileClose(F);
 end;
 

@@ -14,7 +14,7 @@
 }
 unit wsm_install_steps;
 
-{$mode fpc}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -77,9 +77,9 @@ implementation
 function ModeFor(ProfileFound, ProfileHasEvidence: Boolean): TMode;
 begin
   if ProfileFound and ProfileHasEvidence then
-    Result := moFull
+    ModeFor := moFull
   else
-    Result := moPreview;
+    ModeFor := moPreview;
 end;
 
 procedure AddCmd(var S: TStep; const Id: string; Enabled: Boolean;
@@ -144,7 +144,7 @@ begin
   AddStep(M, 'Перевірка', evNotAssessed);
   AddCmd(M.Steps[6], icJournal, True, '');
 
-  Result := M;
+  BuildModel := M;
 end;
 
 function FindCommand(const Model: TStepModel; StepIndex: LongInt;
@@ -152,7 +152,7 @@ function FindCommand(const Model: TStepModel; StepIndex: LongInt;
 var
   I: LongInt;
 begin
-  Result := -1;
+  FindCommand := -1;
   if (StepIndex < 0) or (StepIndex >= Model.Count) then
     Exit;
   for I := 0 to Model.Steps[StepIndex].CommandCount - 1 do
@@ -166,7 +166,7 @@ var
   I: LongInt;
 begin
   I := FindCommand(Model, StepIndex, CmdId);
-  Result := (I >= 0) and Model.Steps[StepIndex].Command[I].Enabled;
+  CanRun := (I >= 0) and Model.Steps[StepIndex].Command[I].Enabled;
 end;
 
 end.

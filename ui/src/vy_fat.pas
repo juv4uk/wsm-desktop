@@ -11,7 +11,7 @@
 }
 unit vy_fat;
 
-{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}{$Q-}{$R-}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}{$Q-}{$R-}
 
 interface
 
@@ -53,11 +53,11 @@ procedure FatFindVolumes(Read: TFatRead; Disk: LongInt; DiskSectors: QWord;
 { Вміст теки; Cluster = 0 це корінь. False: сектор не прочитано або структура зіпсована.
   Truncated: записів більше за FatMaxEntries. }
 function FatList(Read: TFatRead; const V: TFatVolume; Cluster: LongWord;
-  out Entries: TFatEntries; out Truncated: Boolean): Boolean;
+  var Entries: TFatEntries; var Truncated: Boolean): Boolean;
 
 { Перші Max байтів файла. False, якщо їх не вдалося прочитати. }
 function FatReadHead(Read: TFatRead; const V: TFatVolume; const E: TFatEntry; Max: LongInt;
-  out Data: RawByteString): Boolean;
+  var Data: RawByteString): Boolean;
 
 implementation
 
@@ -75,33 +75,33 @@ type
 
 function W16(const B: TFatBlock; At: LongInt): LongWord;
 begin
-  Result := B[At] or (LongWord(B[At + 1]) shl 8);
+  W16 := B[At] or (LongWord(B[At + 1]) shl 8);
 end;
 
 function D32(const B: TFatBlock; At: LongInt): LongWord;
 begin
-  Result := W16(B, At) or (W16(B, At + 2) shl 16);
+  D32 := W16(B, At) or (W16(B, At + 2) shl 16);
 end;
 
 function Q64(const B: TFatBlock; At: LongInt): QWord;
 begin
-  Result := D32(B, At) or (QWord(D32(B, At + 4)) shl 32);
+  Q64 := D32(B, At) or (QWord(D32(B, At + 4)) shl 32);
 end;
 
 function Signed55AA(const B: TFatBlock): Boolean;
 begin
-  Result := (B[510] = $55) and (B[511] = $AA);
+  Signed55AA := (B[510] = $55) and (B[511] = $AA);
 end;
 
 { Розбирає завантажувальний сектор тому. Limit: скільки секторів від Start є на диску. }
 function FatOpen(Read: TFatRead; Disk: LongInt; Start, Limit: QWord;
-  out V: TFatVolume): Boolean;
+  var V: TFatVolume): Boolean;
 var
   B: TFatBlock;
   PerCluster, Reserved, Fats, RootEntries, Fat16, Total: LongWord;
   FatSectors, RootSectors, DataStart, Need: QWord;
 begin
-  Result := False;
+  FatOpen := False;
   FillChar(V, SizeOf(V), 0);
   if (Limit = 0) or (not Read(Disk, Start, B)) then
     Exit;
@@ -158,7 +158,7 @@ begin
   Need := (QWord(V.Clusters) + 2) * LongWord(V.Bits);
   if FatSectors * SectorBytes * 8 < Need then
     Exit;
-  Result := True;
+  FatOpen := True;
 end;
 
 procedure Add(var Volumes: TFatVolumes; const V: TFatVolume; Partition: LongInt);
@@ -252,20 +252,20 @@ end;
 
 function ValidCluster(const V: TFatVolume; C: LongWord): Boolean;
 begin
-  Result := (C >= 2) and (C < V.Clusters + 2);
+  ValidCluster := (C >= 2) and (C < V.Clusters + 2);
 end;
 
 function ClusterLba(const V: TFatVolume; C: LongWord): QWord;
 begin
-  Result := V.Start + V.DataStart + QWord(C - 2) * V.PerCluster;
+  ClusterLba := V.Start + V.DataStart + QWord(C - 2) * V.PerCluster;
 end;
 
 function FatByte(Read: TFatRead; const V: TFatVolume; var Cache: TFatCache; Offset: QWord;
-  out Value: Byte): Boolean;
+  var Value: Byte): Boolean;
 var
   Lba: QWord;
 begin
-  Result := False;
+  FatByte := False;
   Value := 0;
   if Offset div SectorBytes >= V.FatSectors then
     Exit;
@@ -278,19 +278,19 @@ begin
       Exit;
   end;
   Value := Cache.Data[Offset mod SectorBytes];
-  Result := True;
+  FatByte := True;
 end;
 
 { Наступний кластер ланцюжка; Next = 0 це кінець. False: не прочитано або запис негодящий. }
 function NextCluster(Read: TFatRead; const V: TFatVolume; var Cache: TFatCache; C: LongWord;
-  out Next: LongWord): Boolean;
+  var Next: LongWord): Boolean;
 var
   Offset: QWord;
   Raw, Last: LongWord;
   I, Width: LongInt;
   B: Byte;
 begin
-  Result := False;
+  NextCluster := False;
   Next := 0;
   case V.Bits of
     12: begin Offset := QWord(C) + C div 2; Width := 2; Last := $FF8; end;
@@ -321,7 +321,7 @@ begin
   if (not ValidCluster(V, Raw)) or (Raw = C) then
     Exit;
   Next := Raw;
-  Result := True;
+  NextCluster := True;
 end;
 
 procedure AppendUtf8(var S: RawByteString; Code: LongWord);
@@ -348,7 +348,7 @@ var
 begin
   R := S;
   SetCodePage(R, CP_UTF8, False);
-  Result := R;
+  AsText := R;
 end;
 
 type
@@ -412,16 +412,16 @@ begin
     AppendUtf8(S, C);
     Inc(I);
   end;
-  Result := AsText(S);
+  LfnName := AsText(S);
 end;
 
 function ShortSum(const B: TFatBlock; At: LongInt): Byte;
 var
   I: LongInt;
 begin
-  Result := 0;
+  ShortSum := 0;
   for I := 0 to 10 do
-    Result := Byte(((Result and 1) shl 7) + (Result shr 1) + B[At + I]);
+    ShortSum := Byte(((ShortSum and 1) shl 7) + (ShortSum shr 1) + B[At + I]);
 end;
 
 function ShortName(const B: TFatBlock; At: LongInt): string;
@@ -433,7 +433,7 @@ var
     I, Last: LongInt;
     C: Byte;
   begin
-    Result := '';
+    Part := '';
     Last := From + Len - 1;
     while (Last >= From) and (B[At + Last] = $20) do
       Dec(Last);
@@ -444,7 +444,7 @@ var
         C := Ord('?')
       else if Lower and (C >= Ord('A')) and (C <= Ord('Z')) then
         C := C + 32;
-      Result := Result + AnsiChar(C);
+      Part := Part + AnsiChar(C);
     end;
   end;
 
@@ -453,11 +453,11 @@ begin
   Ext := Part(8, 3, (B[At + 12] and $10) <> 0);
   if Ext <> '' then
     S := S + '.' + Ext;
-  Result := AsText(S);
+  ShortName := AsText(S);
 end;
 
 function FatList(Read: TFatRead; const V: TFatVolume; Cluster: LongWord;
-  out Entries: TFatEntries; out Truncated: Boolean): Boolean;
+  var Entries: TFatEntries; var Truncated: Boolean): Boolean;
 var
   L: TLfn;
   Count: LongInt;
@@ -520,7 +520,7 @@ var
     Cache: TFatCache;
     C, Next, S, Sectors: LongWord;
   begin
-    Result := False;
+    Scan := False;
     Cache.Valid := False;
     if (Cluster = 0) and (V.Bits <> 32) then
     begin
@@ -562,28 +562,28 @@ var
         Break;
       C := Next;
     end;
-    Result := True;
+    Scan := True;
   end;
 
 begin
-  Result := False;
+  FatList := False;
   Truncated := False;
   SetLength(Entries, FatMaxEntries);
   Count := 0;
   Done := False;
   L.Next := -1;
-  Result := Scan;
+  FatList := Scan;
   SetLength(Entries, Count);
 end;
 
 function FatReadHead(Read: TFatRead; const V: TFatVolume; const E: TFatEntry; Max: LongInt;
-  out Data: RawByteString): Boolean;
+  var Data: RawByteString): Boolean;
 var
   B: TFatBlock;
   Cache: TFatCache;
   Want, Got, Part, C, Next, S, Steps: LongWord;
 begin
-  Result := False;
+  FatReadHead := False;
   Data := '';
   if E.IsDir or (Max < 0) then
     Exit;
@@ -622,8 +622,8 @@ begin
     C := Next;
     Inc(Steps);
   end;
-  Result := Got = Want;
-  if not Result then
+  FatReadHead := Got = Want;
+  if not FatReadHead then
     Data := '';
 end;
 

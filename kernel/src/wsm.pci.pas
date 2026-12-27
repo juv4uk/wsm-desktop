@@ -6,7 +6,7 @@
 }
 unit wsm.pci;
 
-{$mode fpc}{$modeswitch result}{$J-}{$CODEPAGE UTF8}
+{$mode fpc}{$J-}{$CODEPAGE UTF8}
 {$asmmode intel}
 
 interface
@@ -39,7 +39,7 @@ implementation
 
 function WsmPciAddress(Bus, Dev, Func, Offset: LongWord): LongWord;
 begin
-  Result := LongWord($80000000) or ((Bus and $FF) shl 16) or ((Dev and $1F) shl 11) or
+  WsmPciAddress := LongWord($80000000) or ((Bus and $FF) shl 16) or ((Dev and $1F) shl 11) or
     ((Func and 7) shl 8) or (Offset and $FC);
 end;
 
@@ -69,13 +69,13 @@ begin
     in eax, dx
     mov V, eax
   end ['RAX', 'RDX'];
-  Result := V;
+  In32 := V;
 end;
 
 function WsmPciPortRead32(Bus, Dev, Func, Offset: LongWord): LongWord;
 begin
   Out32($CF8, WsmPciAddress(Bus, Dev, Func, Offset));
-  Result := In32($CFC);
+  WsmPciPortRead32 := In32($CFC);
 end;
 
 procedure WsmPciPortWrite32(Bus, Dev, Func, Offset, Value: LongWord);

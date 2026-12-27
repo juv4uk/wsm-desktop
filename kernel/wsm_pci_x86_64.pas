@@ -15,7 +15,7 @@
   The critical section is deliberately non-reentrant. NMI handlers must not
   call PCI configuration helpers while this lock is held.
 }
-{$mode fpc}{$modeswitch result}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
 unit wsm_pci_x86_64;
 
 interface
@@ -117,7 +117,7 @@ end;
 function WsmPciMechanism1BindX86(var Context:TPciMechanism1Context;
   SharedLock:PLongWord; CpuState:PPciX86CriticalState):Boolean;
 begin
-  Result:=False;
+  WsmPciMechanism1BindX86:=False;
   if (SharedLock=nil) or (CpuState=nil) then Exit;
   if (PtrUInt(SharedLock) and 3)<>0 then Exit;
   if (PtrUInt(CpuState) and 7)<>0 then Exit;
@@ -131,7 +131,7 @@ begin
   Context.WritePort32:=@WsmPciX86WritePort32;
   Context.EnterCritical:=@WsmPciX86EnterCritical;
   Context.LeaveCritical:=@WsmPciX86LeaveCritical;
-  Result:=True;
+  WsmPciMechanism1BindX86:=True;
 end;
 
 end.

@@ -16,7 +16,7 @@
 
 program wsm_fpc_system_build_selftest;
 
-{$mode fpc}{$modeswitch result}{$modeswitch exceptions}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses SysUtils, Classes, wsm_sens_package_model, cwstring;
 
@@ -39,23 +39,20 @@ function ReadWhole(const Path: string): string;
 var
   F: TFileStream;
 begin
-  Result := '';
+  ReadWhole := '';
   if not FileExists(Path) then Exit;
   F := TFileStream.Create(Path, fmOpenRead or fmShareDenyNone);
-  try
-    if F.Size > 0 then
-    begin
-      SetLength(Result, F.Size);
-      F.ReadBuffer(Result[1], F.Size);
-    end;
-  finally
-    F.Free;
+  if F.Size > 0 then
+  begin
+    SetLength(ReadWhole, F.Size);
+    F.ReadBuffer(ReadWhole[1], F.Size);
   end;
+  F.Free;
 end;
 
 function Has(const Hay, Needle: string): Boolean;
 begin
-  Result := Pos(Needle, Hay) > 0;
+  Has := Pos(Needle, Hay) > 0;
 end;
 
 { Чи є рядок, що починається (після пробілів) з guix або python. }
@@ -65,21 +62,28 @@ var
   I: LongInt;
   S, W: string;
 begin
-  Result := False;
+  HasForbiddenCall := False;
   Lines := TStringList.Create;
-  try
-    Lines.Text := Text;
-    for I := 0 to Lines.Count - 1 do
+  Lines.Text := Text;
+  for I := 0 to Lines.Count - 1 do
+  begin
+    S := TrimLeft(Lines[I]);
+    if S = '' then Continue;
+    W := LowerCase(Copy(S, 1, 7));
+    if (W = 'guix') or (W = 'python') then
     begin
-      S := TrimLeft(Lines[I]);
-      if S = '' then Continue;
-      W := LowerCase(Copy(S, 1, 7));
-      if (W = 'guix') or (W = 'python') then Exit(True);
-      if LowerCase(Copy(S, 1, 6)) = 'python' then Exit(True);
+      Lines.Free;
+      HasForbiddenCall := True;
+      Exit;
     end;
-  finally
-    Lines.Free;
+    if LowerCase(Copy(S, 1, 6)) = 'python' then
+    begin
+      Lines.Free;
+      HasForbiddenCall := True;
+      Exit;
+    end;
   end;
+  Lines.Free;
 end;
 
 { Чи містить рядок .PHONY ціль fpc-system. }
@@ -89,19 +93,21 @@ var
   I: LongInt;
   S: string;
 begin
-  Result := False;
+  PhonyHasTarget := False;
   Lines := TStringList.Create;
-  try
-    Lines.Text := Makefile;
-    for I := 0 to Lines.Count - 1 do
+  Lines.Text := Makefile;
+  for I := 0 to Lines.Count - 1 do
+  begin
+    S := Lines[I];
+    if Copy(S, 1, 7) <> '.PHONY:' then Continue;
+    if Pos(Target, S) > 0 then
     begin
-      S := Lines[I];
-      if Copy(S, 1, 7) <> '.PHONY:' then Continue;
-      if Pos(Target, S) > 0 then Exit(True);
+      Lines.Free;
+      PhonyHasTarget := True;
+      Exit;
     end;
-  finally
-    Lines.Free;
   end;
+  Lines.Free;
 end;
 
 var
