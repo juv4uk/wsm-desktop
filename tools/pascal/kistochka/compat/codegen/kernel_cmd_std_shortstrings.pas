@@ -19,33 +19,33 @@ type
 
 const
   Std: array[0..CommandCount - 1] of TStandardCommand = (
-    (Id: 'close'; Spec: 'alt+f4'; Caption: 'Закрити вікно'; Action: 1;
+    (Id: 'close'; Spec: 'alt+f4'; Caption: 'Закрити вікно'; Action: 0;
      RibbonMenu: 'Файл'; Order: 100; SeparatorBefore: True),
-    (Id: 'zoom'; Spec: 'super+up'; Caption: 'Розгорнути'; Action: 2;
+    (Id: 'zoom'; Spec: 'super+up'; Caption: 'Розгорнути'; Action: 1;
      RibbonMenu: 'Вікно'; Order: 10; SeparatorBefore: False),
-    (Id: 'next-window'; Spec: 'alt+tab'; Caption: 'Наступне вікно'; Action: 3;
+    (Id: 'next-window'; Spec: 'alt+tab'; Caption: 'Наступне вікно'; Action: 2;
      RibbonMenu: 'Вікно'; Order: 20; SeparatorBefore: False),
-    (Id: 'menu'; Spec: 'f10'; Caption: 'Меню'; Action: 4;
+    (Id: 'menu'; Spec: 'f10'; Caption: 'Меню'; Action: 3;
      RibbonMenu: ''; Order: 0; SeparatorBefore: False),
-    (Id: 'dock'; Spec: 'super'; Caption: 'Док'; Action: 5;
+    (Id: 'dock'; Spec: 'super'; Caption: 'Док'; Action: 4;
      RibbonMenu: ''; Order: 0; SeparatorBefore: False),
-    (Id: 'quit'; Spec: ''; Caption: 'Вийти'; Action: 6;
+    (Id: 'quit'; Spec: ''; Caption: 'Вийти'; Action: 5;
      RibbonMenu: ''; Order: 0; SeparatorBefore: False),
-    (Id: 'attention'; Spec: 'ctrl+alt+del'; Caption: 'Увага...'; Action: 7;
+    (Id: 'attention'; Spec: 'ctrl+alt+del'; Caption: 'Увага...'; Action: 6;
      RibbonMenu: 'Вікно'; Order: 30; SeparatorBefore: True),
-    (Id: 'task-manager'; Spec: 'ctrl+shift+esc'; Caption: 'Диспетчер завдань'; Action: 8;
+    (Id: 'task-manager'; Spec: 'ctrl+shift+esc'; Caption: 'Диспетчер завдань'; Action: 7;
      RibbonMenu: ''; Order: 0; SeparatorBefore: False),
-    (Id: 'files'; Spec: 'super+e'; Caption: 'Командер'; Action: 9;
+    (Id: 'files'; Spec: 'super+e'; Caption: 'Командер'; Action: 8;
      RibbonMenu: ''; Order: 0; SeparatorBefore: False),
-    (Id: 'screen'; Spec: ''; Caption: 'Екран'; Action: 10;
+    (Id: 'screen'; Spec: ''; Caption: 'Екран'; Action: 9;
      RibbonMenu: ''; Order: 0; SeparatorBefore: False),
-    (Id: 'settings'; Spec: ''; Caption: 'Налаштування'; Action: 11;
+    (Id: 'settings'; Spec: ''; Caption: 'Налаштування'; Action: 10;
      RibbonMenu: ''; Order: 0; SeparatorBefore: False),
-    (Id: 'home-view'; Spec: ''; Caption: 'Стіл на місце'; Action: 12;
+    (Id: 'home-view'; Spec: ''; Caption: 'Стіл на місце'; Action: 11;
      RibbonMenu: 'Вікно'; Order: 40; SeparatorBefore: False),
-    (Id: 'dashboard'; Spec: ''; Caption: 'Щиток'; Action: 13;
+    (Id: 'dashboard'; Spec: ''; Caption: 'Щиток'; Action: 12;
      RibbonMenu: ''; Order: 0; SeparatorBefore: False),
-    (Id: 'action-search'; Spec: 'ctrl+shift+p'; Caption: 'Знайти дію...'; Action: 14;
+    (Id: 'action-search'; Spec: 'ctrl+shift+p'; Caption: 'Знайти дію...'; Action: 13;
      RibbonMenu: 'Вікно'; Order: 50; SeparatorBefore: False)
   );
 
