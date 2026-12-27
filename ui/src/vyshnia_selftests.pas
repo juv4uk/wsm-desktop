@@ -3137,7 +3137,7 @@ begin
   Check('щиток: час роботи словами',
         (FormatUptime(7) = '7 с') and (FormatUptime(252) = '4 хв 12 с') and
         (FormatUptime(11100) = '3 год 5 хв') and (FormatUptime(-5) = '0 с'));
-  Check('щиток: п''ята іконка має назву й малюнок', (IconName(IconDashboard) = 'Щиток') and (IconInkCount(IconDashboard) > 100));
+  Check('щиток: п''ята іконка має назву й малюнок', (IconName(IconDashboard) = ShortString('Щиток')) and (IconInkCount(IconDashboard) > 100));
   RegInit(Reg);
   RegisterStandard(Reg);
   WmInit(Wm, 480, 270);
@@ -3316,8 +3316,8 @@ begin
   OldStyle := IconStyle;
   Ok := True;
   for I := 0 to IconCount - 1 do
-    if (IconInkCount(I) < 100) or (IconName(I) = '') then Ok := False;
-  Check('іконки: кожна має назву й малюнок', Ok and (IconName(IconCount) = ''));
+    if (IconInkCount(I) < 100) or (Length(IconName(I)) = 0) then Ok := False;
+  Check('іконки: кожна має назву й малюнок', Ok and (Length(IconName(IconCount)) = 0));
 
   { Обидва набори мають реально малюватися, а не лише перемикатися в налаштуваннях. }
   Ok := True;
