@@ -8770,6 +8770,128 @@ begin
     EmitWriteNewLine(Node);
 end;
 
+{ Str(V, S): десятковий запис числа в AnsiString-змінну. Цифри будуються
+  в буфері на стеку (як у WriteLn), потім копіюються в новий блок купи
+  SetLength (заголовок 24 байти, лічильник посилань 1, довжина, дані й
+  нуль) - так само, як робить SetLength(S, N). Від'ємне число отримує
+  мінус. Ширини (третій аргумент) і ShortString-цілі поки немає - відмова.
+  Стіна: ui/src/vy_faily_view.pas:91 `Str(V, Num)`. }
+procedure StrStatement(Node, Argument: TAstNodeId);
+var
+  Arg1, Arg2, Inner: TAstNodeId;
+  TargetDesc: LongInt;
+  Writable: Boolean;
+  E: TExpr;
+  Digits, Positive, NoSign, Overflow, DoneJump: LongInt;
+begin
+  Arg1 := Argument;
+  Arg2 := -1;
+  if Arg1 >= 0 then
+    Arg2 := Tree^.Nodes[Arg1].NextSibling;
+  if (Arg1 < 0) or (Arg2 < 0) or (Tree^.Nodes[Arg2].NextSibling >= 0) then
+  begin
+    Fail(ceUnsupported, Node);
+    Exit;
+  end;
+  if not EnsureHeapArena(Node) then
+    Exit;
+  Inner := Arg2;
+  while (Inner >= 0) and (Tree^.Nodes[Inner].Kind = akExpression) do
+    Inner := Tree^.Nodes[Inner].LastChild;
+  if (Inner < 0) or not IsDesignatorNode(Inner) then
+  begin
+    Fail(ceTypeMismatch, Arg2);
+    Exit;
+  end;
+  Designator(Inner, TargetDesc, Writable);
+  if Failure <> ceNone then
+    Exit;
+  if (TargetDesc < 0) or not IsAnsiDesc(TargetDesc) or not Writable then
+  begin
+    Fail(ceUnsupported, Arg2);
+    Exit;
+  end;
+  Emit($50);                             { push rax: адреса слота цілі }
+  E := Expression(Arg1);
+  if Failure <> ceNone then
+    Exit;
+  if not ClassIsInt(E.Cls) then
+  begin
+    Fail(ceTypeMismatch, Arg1);
+    Exit;
+  end;
+  ExtendRaxTo(E.TypeId);
+  Emit4($48, $83, $EC, 40);              { sub rsp, 40: буфер цифр }
+  Emit4($4C, $8D, $4C, $24); Emit(40);   { lea r9, [rsp+40] - кінець }
+  Emit3($4D, $89, $C8);                  { mov r8, r9 }
+  Emit3($45, $31, $DB);                  { xor r11d, r11d: знак не потрібен }
+  if E.Cls = ecS then
+  begin
+    Emit3($48, $85, $C0);                { test rax, rax }
+    Positive := Jump($0F, $89);          { jns: додатне }
+    Emit3($48, $F7, $D8);                { neg rax }
+    Emit2($41, $BB); EmitNumber(1, 4);   { mov r11d, 1 }
+    Land(Positive);
+  end;
+  Emit3($48, $C7, $C1); EmitNumber(10, 4);   { mov rcx, 10 }
+  Digits := Size;
+  Emit2($31, $D2);                       { xor edx, edx }
+  Emit3($48, $F7, $F1);                  { div rcx: rax - частка, rdx - остача }
+  Emit3($80, $C2, 48);                   { add dl, '0' }
+  Emit3($49, $FF, $C9);                  { dec r9 }
+  Emit3($41, $88, $11);                  { mov [r9], dl }
+  Emit3($48, $85, $C0);                  { test rax, rax }
+  JumpBack($0F, $85, Digits);            { jnz: ще є цифри }
+  Emit3($45, $85, $DB);                  { test r11d, r11d }
+  NoSign := Jump($0F, $84);              { jz: мінус не потрібен }
+  Emit3($49, $FF, $C9);                  { dec r9 }
+  Emit4($41, $C6, $01, 45);              { mov byte [r9], '-' }
+  Land(NoSign);
+  { rdi = початок цифр, rsi = довжина (r8 - r9). }
+  Emit3($4C, $89, $CF);                  { mov rdi, r9 }
+  Emit3($4C, $89, $C6);                  { mov rsi, r8 }
+  Emit3($48, $29, $FE);                  { sub rsi, rdi }
+  Emit3($48, $89, $F0);                  { mov rax, rsi }
+  Emit4($48, $83, $C0, 25);              { add rax, 25: 24 + довжина + нуль }
+  Emit4($48, $83, $C0, 7);               { add rax, 7 }
+  Emit4($48, $83, $E0, $F8);             { and rax, -8 }
+  Emit3($48, $89, $C2);                  { mov rdx, rax: розмір блока }
+  EmitLoad(ttInt64, plGlobal, HeapUsedSlot, 0);  { rax := зайнято }
+  Emit3($49, $89, $C0);                  { mov r8, rax }
+  Emit3($49, $89, $D1);                  { mov r9, rdx }
+  Emit3($4D, $01, $C1);                  { add r9, r8 }
+  Emit3($49, $81, $F9);                  { cmp r9, imm32 }
+  EmitNumber(KISTOCHKA_HEAP_ARENA, 4);
+  Overflow := Jump($0F, $87);            { ja: купа скінчилась }
+  Emit3($4D, $89, $8F);                  { mov [r15+HeapUsedSlot], r9 }
+  EmitNumber(LongWord(HeapUsedSlot), 4);
+  EmitAddress(plGlobal, HeapArenaDisp, 0);  { lea rax, [r15+база] }
+  Emit3($4C, $01, $C0);                  { add rax, r8: заголовок }
+  Emit3($48, $C7, $00);                  { mov qword [rax], 0 }
+  EmitNumber(0, 4);
+  Emit4($C6, $40, $02, 1);               { mov byte [rax+2], 1 }
+  Emit4($48, $C7, $40, $08);             { mov qword [rax+8], 1 }
+  EmitNumber(1, 4);
+  Emit4($48, $89, $70, $10);             { mov [rax+16], rsi: довжина }
+  Emit4($48, $8D, $50, $18);             { lea rdx, [rax+24]: дані }
+  Emit3($48, $89, $F1);                  { mov rcx, rsi: довжина }
+  Emit3($48, $89, $FE);                  { mov rsi, rdi: джерело }
+  Emit3($48, $89, $D7);                  { mov rdi, rdx: призначення }
+  Emit($51);                             { push rcx: довжина }
+  Emit2($F3, $A4);                       { rep movsb }
+  Emit($59);                             { pop rcx }
+  Emit4($C6, $04, $0A, 0);               { mov byte [rdx+rcx], 0 }
+  Emit4($48, $83, $C4, 40);              { add rsp, 40: прибрати буфер }
+  Emit($58);                             { pop rax: адреса слота цілі }
+  Emit3($48, $89, $10);                  { mov [rax], rdx: новий вказівник }
+  DoneJump := Jump($E9, 0);
+  Land(Overflow);
+  Emit($B8);                             { mov eax, 1 }
+  EmitNumber(1, 4);
+  EmitExit;
+  Land(DoneJump);
+end;
+
 { SetLength(S, N) над AnsiString. FPC виділяє новий блок і лишає старі
   байти в перших min(стара, нова) позиціях. Тут блок береться з bump-купи
   в .bss (KISTOCHKA_HEAP_ARENA): заголовок 24 байти, як у сталої з пулу
@@ -9938,6 +10060,8 @@ begin
   else if (NameIs(Callee, 'write') or NameIs(Callee, 'writeln')) and
           (CalledRoutine(Callee) < 0) then
     WriteStatement(Node, Callee, Argument)
+  else if NameIs(Callee, 'str') and (CalledRoutine(Callee) < 0) then
+    StrStatement(Node, Argument)
   else if NameIs(Callee, 'getmemorymanager') and
           (CalledRoutine(Callee) < 0) then
     MemoryManagerCall(Node, Argument, True)
