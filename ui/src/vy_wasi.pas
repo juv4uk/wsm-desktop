@@ -19,7 +19,7 @@
 
   Без SysUtils і винятків, як і vy_wasm.
 }
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 {$Q-}{$R-}
 unit vy_wasi;
 
@@ -72,10 +72,10 @@ function WasiHostGrantDir(var H: TWasiHost; const Dir: string): Boolean;
 { Резолвер і виклик для WasmInstantiate; Ctx = @TWasiHost. }
 function WasiResolve(Ctx: Pointer; const ModName, Name: string): LongInt;
 function WasiStdinRead(var H: TWasiHost; Count: LongInt;
-  out Data: RawByteString): LongInt;
+  var Data: RawByteString): LongInt;
 
 function WasiCall(Ctx: Pointer; Inst: Pointer; HostId: LongInt; Args: PQWord;
-  NArgs: LongInt; out Res: QWord): TWasmTrap;
+  NArgs: LongInt; var Res: QWord): TWasmTrap;
 
 { Завантажує, створює екземпляр і виконує _start. '' = дійшло до кінця або proc_exit;
   інакше текст причини (завантаження, імпорт не видано, trap). Код виходу в H.ExitCode. }
@@ -89,7 +89,7 @@ uses
 
 function WasiHostAllows(const H: TWasiHost; R: TCardRight): Boolean;
 begin
-  Result := H.HasCard and (H.Card.Rights[R] <> 'none') and
+  WasiHostAllows := H.HasCard and (H.Card.Rights[R] <> 'none') and
     (H.Card.Rights[R] <> '');
 end;
 
@@ -98,7 +98,7 @@ function WasiHostApplyCard(var H: TWasiHost; const Card: TCard;
 var
   Right: string;
 begin
-  Result := False;
+  WasiHostApplyCard := False;
   H.Card := Card;
   H.HasCard := True;
   H.Refusal := '';
@@ -107,7 +107,8 @@ begin
   if Right = 'own-folder' then
   begin
     if WasiHostGrantDir(H, PackageDir) then
-      Exit(True);
+      WasiHostApplyCard := True;
+      Exit;
     H.Refusal := 'files=missing-dir тека пакета недоступна';
     Exit;
   end;
@@ -121,8 +122,8 @@ end;
 
 function WasiHostGrantDir(var H: TWasiHost; const Dir: string): Boolean;
 begin
-  Result := DirectoryExists(Dir);
-  if Result then
+  WasiHostGrantDir := DirectoryExists(Dir);
+  if WasiHostGrantDir then
     WasiFilesInit(H.Files, Dir);
 end;
 
@@ -152,40 +153,43 @@ const
   ErrNoSpc = 28;
 
 function WasiStdinRead(var H: TWasiHost; Count: LongInt;
-  out Data: RawByteString): LongInt;
+  var Data: RawByteString): LongInt;
 var
   Remaining: LongInt;
 begin
   Data := '';
   if Count <= 0 then
-    Exit(0);
+    WasiStdinRead := 0;
+    Exit;
   if (H.StdinPos < 0) or (H.StdinPos > Length(H.StdinBytes)) then
-    Exit(-ErrBadF);
+    WasiStdinRead := -ErrBadF;
+    Exit;
   Remaining := Length(H.StdinBytes) - H.StdinPos;
   if Count > Remaining then
     Count := Remaining;
   if Count <= 0 then
-    Exit(0);
+    WasiStdinRead := 0;
+    Exit;
   Data := Copy(H.StdinBytes, H.StdinPos + 1, Count);
   Inc(H.StdinPos, Count);
-  Result := Length(Data);
+  WasiStdinRead := Length(Data);
 end;
 
 function WasiResolve(Ctx: Pointer; const ModName, Name: string): LongInt;
 begin
-  Result := -1;
+  WasiResolve := -1;
   if ModName <> 'wasi_snapshot_preview1' then
     Exit;
   if Name = 'args_sizes_get' then
-    Result := IdArgsSizes
+    WasiResolve := IdArgsSizes
   else if Name = 'args_get' then
-    Result := IdArgsGet
+    WasiResolve := IdArgsGet
   else if Name = 'fd_write' then
-    Result := IdFdWrite
+    WasiResolve := IdFdWrite
   else if Name = 'proc_exit' then
-    Result := IdProcExit
+    WasiResolve := IdProcExit
   else if Name = 'fd_read' then
-    Result := IdFdRead
+    WasiResolve := IdFdRead
   { Файлові виклики видаються ЛИШЕ коли картка дала теку. Без preopen
     path_open і далі не резолвиться - це та сама межа, що й раніше,
     просто тепер вона залежить від картки, а не від жорсткого списку. }
@@ -194,7 +198,7 @@ begin
     сміття - і файлові виклики резолвились би з безглуздим коренем.
     Тому вимагаємо, щоб Root був справжньою текою. }
   else if Name = 'fd_fdstat_get' then
-    Result := IdFdFdstatGet
+    WasiResolve := IdFdFdstatGet
   { Ці шість викликів FPC-івський RTL імпортує, коли модуль зібрано
     зовнішнім wasm-ld: внутрішній лінкер вирізав ці шматки разом з
     імпортами, а wasm-ld тягне їх цілком. Розв'язуємо їх, але нічого не
@@ -202,46 +206,46 @@ begin
     розміру - ErrBadF. Так модуль запускається, а межа пісочниці не
     рухається. }
   else if Name = 'environ_sizes_get' then
-    Result := IdEnvironSizes
+    WasiResolve := IdEnvironSizes
   else if Name = 'environ_get' then
-    Result := IdEnvironGet
+    WasiResolve := IdEnvironGet
   else if Name = 'clock_time_get' then
-    Result := IdClockTimeGet
+    WasiResolve := IdClockTimeGet
   else if Name = 'fd_prestat_get' then
-    Result := IdFdPrestatGet
+    WasiResolve := IdFdPrestatGet
   else if Name = 'fd_prestat_dir_name' then
-    Result := IdFdPrestatDirName
+    WasiResolve := IdFdPrestatDirName
   else if Name = 'fd_filestat_set_size' then
-    Result := IdFdFilestatSetSize
+    WasiResolve := IdFdFilestatSetSize
   else if (Ctx <> nil) and WasiFilesHasRoot(PHost(Ctx)^.Files) and (Name = 'fd_tell') then
-    Result := IdFdTell
+    WasiResolve := IdFdTell
   else if (Ctx <> nil) and WasiFilesHasRoot(PHost(Ctx)^.Files) and (Name = 'path_open') then
-    Result := IdPathOpen
+    WasiResolve := IdPathOpen
   else if (Ctx <> nil) and WasiFilesHasRoot(PHost(Ctx)^.Files) and (Name = 'fd_close') then
-    Result := IdFdClose
+    WasiResolve := IdFdClose
   else if (Ctx <> nil) and WasiFilesHasRoot(PHost(Ctx)^.Files) and (Name = 'fd_seek') then
-    Result := IdFdSeek;
+    WasiResolve := IdFdSeek;
 end;
 
 function Le32(V: LongWord): AnsiString;
 begin
-  Result := Char(V and $FF) + Char((V shr 8) and $FF) + Char((V shr 16) and $FF) +
+  Le32 := Char(V and $FF) + Char((V shr 8) and $FF) + Char((V shr 16) and $FF) +
     Char((V shr 24) and $FF);
 end;
 
 function RdLe32(const S: AnsiString): LongWord;
 begin
-  Result := LongWord(Byte(S[1])) or (LongWord(Byte(S[2])) shl 8) or
+  RdLe32 := LongWord(Byte(S[1])) or (LongWord(Byte(S[2])) shl 8) or
     (LongWord(Byte(S[3])) shl 16) or (LongWord(Byte(S[4])) shl 24);
 end;
 
 function Le64(V: QWord): AnsiString;
 begin
-  Result := Le32(LongWord(V)) + Le32(LongWord(V shr 32));
+  Le64 := Le32(LongWord(V)) + Le32(LongWord(V shr 32));
 end;
 
 function WasiCall(Ctx: Pointer; Inst: Pointer; HostId: LongInt; Args: PQWord;
-  NArgs: LongInt; out Res: QWord): TWasmTrap;
+  NArgs: LongInt; var Res: QWord): TWasmTrap;
 type
   PHost = ^TWasiHost;
 var
@@ -257,7 +261,7 @@ var
   NewPosition: Int64;
 begin
   Res := 0;
-  Result := wtNone;
+  WasiCall := wtNone;
   H := PHost(Ctx);
   I := PWasmInst(Inst);
   SetLength(A, NArgs);
@@ -267,15 +271,17 @@ begin
     IdProcExit:
       begin
         if NArgs <> 1 then
-          Exit(wtHost);
+          WasiCall := wtHost;
+          Exit;
         H^.ExitCode := LongInt(A[0]);
         H^.Exited := True;
-        Result := wtHost;
+        WasiCall := wtHost;
       end;
     IdArgsSizes:
       begin
         if NArgs <> 2 then
-          Exit(wtHost);
+          WasiCall := wtHost;
+          Exit;
         Cnt := Length(H^.Args);
         Sz := 0;
         for K := 0 to High(H^.Args) do
@@ -289,7 +295,8 @@ begin
     IdArgsGet:
       begin
         if NArgs <> 2 then
-          Exit(wtHost);
+          WasiCall := wtHost;
+          Exit;
         P := A[0];
         Q := A[1];
         Res := 0;
@@ -307,7 +314,7 @@ begin
       end;
     IdPathOpen:
       begin
-        if NArgs <> 9 then Exit(wtHost);
+        if NArgs <> 9 then begin WasiCall := wtHost; Exit; end;
         if not WasmMemRead(I^, LongInt(A[2]), LongInt(A[3]), Raw) then
         begin Res := ErrFault; Exit; end;
         K := WasiFileOpen(H^.Files, Raw);
@@ -318,7 +325,7 @@ begin
       end;
     IdFdRead:
       begin
-        if NArgs <> 4 then Exit(wtHost);
+        if NArgs <> 4 then begin WasiCall := wtHost; Exit; end;
         if A[2] > 1024 then
         begin Res := ErrFault; Exit; end;
         Total := 0;
@@ -348,13 +355,13 @@ begin
       end;
     IdFdClose:
       begin
-        if NArgs <> 1 then Exit(wtHost);
+        if NArgs <> 1 then begin WasiCall := wtHost; Exit; end;
         K := WasiFileClose(H^.Files, LongInt(A[0]));
         if K < 0 then Res := LongWord(-K) else Res := 0;
       end;
     IdFdSeek:
       begin
-        if NArgs <> 4 then Exit(wtHost);
+        if NArgs <> 4 then begin WasiCall := wtHost; Exit; end;
         { Preview 1: offset - це i64 за значенням, а newoffset - адреса
           восьми байтів у пам'яті гостя. Перевіряємо адресу до зміни
           позиції, щоб хибний вказівник не мав побічного ефекту. }
@@ -371,7 +378,7 @@ begin
       end;
     IdFdTell:
       begin
-        if NArgs <> 2 then Exit(wtHost);
+        if NArgs <> 2 then begin WasiCall := wtHost; Exit; end;
         if A[0] > QWord(High(LongInt)) then
         begin Res := ErrBadF; Exit; end;
         if A[1] > QWord(High(LongInt)) then
@@ -386,7 +393,7 @@ begin
       end;
     IdFdFdstatGet:
       begin
-        if NArgs <> 2 then Exit(wtHost);
+        if NArgs <> 2 then begin WasiCall := wtHost; Exit; end;
         if A[0] > QWord(High(LongInt)) then
         begin Res := ErrBadF; Exit; end;
         if A[0] = 0 then
@@ -408,7 +415,7 @@ begin
       end;
     IdEnvironSizes:
       begin
-        if NArgs <> 2 then Exit(wtHost);
+        if NArgs <> 2 then begin WasiCall := wtHost; Exit; end;
         if WasmMemWrite(I^, LongInt(A[0]), Le32(0)) and
            WasmMemWrite(I^, LongInt(A[1]), Le32(0)) then
           Res := 0
@@ -418,7 +425,7 @@ begin
     IdEnvironGet:
       begin
         { Змінних середовища немає, тож писати в пам'ять гостя нічого. }
-        if NArgs <> 2 then Exit(wtHost);
+        if NArgs <> 2 then begin WasiCall := wtHost; Exit; end;
         Res := 0;
       end;
     IdClockTimeGet:
@@ -428,7 +435,7 @@ begin
           час і приховував, що права немає. Справжнього джерела часу в хості ще
           немає, тому з правом лишається стала 0 - і це окрема робота, а не
           мовчазна підміна. }
-        if NArgs <> 3 then Exit(wtHost);
+        if NArgs <> 3 then begin WasiCall := wtHost; Exit; end;
         if not WasiHostAllows(H^, crClock) then
           Res := ErrAcces
         else if WasmMemWrite(I^, LongInt(A[2]), Le64(0)) then
@@ -439,24 +446,25 @@ begin
     IdFdPrestatGet:
       begin
         { preopen не видано: кожен fd понад 2 - не тека. }
-        if NArgs <> 2 then Exit(wtHost);
+        if NArgs <> 2 then begin WasiCall := wtHost; Exit; end;
         Res := ErrBadF;
       end;
     IdFdPrestatDirName:
       begin
-        if NArgs <> 3 then Exit(wtHost);
+        if NArgs <> 3 then begin WasiCall := wtHost; Exit; end;
         Res := ErrBadF;
       end;
     IdFdFilestatSetSize:
       begin
         { Розмір не обрізаємо: файлів не видано, а потоки розміру не мають. }
-        if NArgs <> 2 then Exit(wtHost);
+        if NArgs <> 2 then begin WasiCall := wtHost; Exit; end;
         Res := ErrBadF;
       end;
     IdFdWrite:
       begin
         if NArgs <> 4 then
-          Exit(wtHost);
+          WasiCall := wtHost;
+          Exit;
         if (A[0] <> 1) and (A[0] <> 2) then
         begin
           Res := ErrBadF;
@@ -508,7 +516,7 @@ begin
           Res := ErrFault;
       end;
   else
-    Result := wtHost;
+    WasiCall := wtHost;
   end;
 end;
 
@@ -530,26 +538,27 @@ begin
   H.ExitCode := 0;
   H.Exited := False;
   H.StdinPos := 0;
-  Result := WasmLoad(Bytes, M);
-  if Result <> '' then
+  WasiRun := WasmLoad(Bytes, M);
+  if WasiRun <> '' then
     Exit;
-  Result := WasmInstantiate(M, Inst, @WasiResolve, @WasiCall, @H, Fuel, 0);
-  if Result <> '' then
+  WasiRun := WasmInstantiate(M, Inst, @WasiResolve, @WasiCall, @H, Fuel, 0);
+  if WasiRun <> '' then
   begin
     if H.Exited then
-      Result := '';
+      WasiRun := '';
     Exit;
   end;
   Fn := WasmFindExport(M, '_start');
   if Fn < 0 then
-    Exit('немає експорту _start');
+    WasiRun := 'немає експорту _start';
+    Exit;
   T := WasmInvoke(Inst, Fn, [], R, Has);
   if H.Exited then
-    Result := ''
+    WasiRun := ''
   else if T <> wtNone then
-    Result := WasmTrapText(T)
+    WasiRun := WasmTrapText(T)
   else
-    Result := '';
+    WasiRun := '';
 end;
 
 end.
