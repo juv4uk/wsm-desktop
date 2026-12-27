@@ -341,7 +341,6 @@ ui/tests/vy_core_selftest.lpr
 ui/tests/vy_ctrl_selftest.lpr
 ui/tests/vy_desk_app_selftest.lpr
 ui/tests/vy_desk_input_selftest.lpr
-ui/tests/vy_desk_packages_selftest.lpr
 ui/tests/vy_dock_selftest.lpr
 ui/tests/vy_drag_selftest.lpr
 ui/tests/vy_drop_selftest.lpr

@@ -3,7 +3,7 @@
 
 program vy_desk_packages_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   vy_wm_types,
@@ -58,12 +58,15 @@ function ShortUtf8Equals(const Actual: ShortString;
 var
   I: LongInt;
 begin
-  Result := Length(Actual) = Length(Expected);
-  if not Result then
+  ShortUtf8Equals := Length(Actual) = Length(Expected);
+  if not ShortUtf8Equals then
     Exit;
   for I := 1 to Length(Actual) do
     if Ord(Actual[I]) <> Ord(Expected[I]) then
-      Exit(False);
+    begin
+      ShortUtf8Equals := False;
+      Exit;
+    end;
 end;
 
 function TestFsFind(const T: TTestFs; const P: string): LongInt;
@@ -72,8 +75,11 @@ var
 begin
   for I := 0 to High(T.Nodes) do
     if T.Nodes[I].Path = P then
-      Exit(I);
-  Result := -1;
+    begin
+      TestFsFind := I;
+      Exit;
+    end;
+  TestFsFind := -1;
 end;
 
 procedure TestFsAddDir(var T: TTestFs; const P: string);
@@ -113,15 +119,24 @@ begin
   Text := '';
   N := TestFsFind(T, P);
   if N < 0 then
-    Exit('немає такого файла');
+  begin
+    TestFsReadHead := 'немає такого файла';
+    Exit;
+  end;
   if T.Nodes[N].Directory then
-    Exit('це каталог');
+  begin
+    TestFsReadHead := 'це каталог';
+    Exit;
+  end;
   Text := string(T.Nodes[N].Data);
   if (Max < 0) then
-    Exit('неправильний розмір');
+  begin
+    TestFsReadHead := 'неправильний розмір';
+    Exit;
+  end;
   if Length(Text) > Max then
     SetLength(Text, Max);
-  Result := '';
+  TestFsReadHead := '';
 end;
 
 function TestFsIsDir(const T: TTestFs; const P: string): Boolean;
@@ -129,7 +144,7 @@ var
   N: LongInt;
 begin
   N := TestFsFind(T, P);
-  Result := (N >= 0) and T.Nodes[N].Directory;
+  TestFsIsDir := (N >= 0) and T.Nodes[N].Directory;
 end;
 
 function TestFsList(const T: TTestFs; const Dir: string;
@@ -138,8 +153,8 @@ var
   I, N: LongInt;
 begin
   SetLength(E, 0);
-  Result := (TestFsFind(T, Dir) >= 0) and TestFsIsDir(T, Dir);
-  if not Result then
+  TestFsList := (TestFsFind(T, Dir) >= 0) and TestFsIsDir(T, Dir);
+  if not TestFsList then
     Exit;
   for I := 0 to High(T.Nodes) do
     if (T.Nodes[I].Path <> Dir) and (ParentPath(T.Nodes[I].Path) = Dir) then
@@ -157,53 +172,53 @@ end;
 
 function TestFsExists(const T: TTestFs; const P: string): Boolean;
 begin
-  Result := TestFsFind(T, P) >= 0;
+  TestFsExists := TestFsFind(T, P) >= 0;
 end;
 
 function TestFsMakeDir(Ctx: TFsContext; const P: string): Boolean;
 begin
-  Result := False;
+  TestFsMakeDir := False;
 end;
 
 function TestFsCopy(Ctx: TFsContext; const Src, Dst: string): Boolean;
 begin
-  Result := False;
+  TestFsCopy := False;
 end;
 
 function TestFsMove(Ctx: TFsContext; const Src, Dst: string): Boolean;
 begin
-  Result := False;
+  TestFsMove := False;
 end;
 
 function TestFsRemove(Ctx: TFsContext; const P: string): Boolean;
 begin
-  Result := False;
+  TestFsRemove := False;
 end;
 
 { Поля таблиці TFs: лише передають контекст далі. }
 function TestFsReadHeadProc(Ctx: TFsContext; const P: string; Max: LongInt;
   var Text: string): string;
 begin
-  Result := TestFsReadHead(PTestFs(Ctx)^, P, Max, Text);
+  TestFsReadHeadProc := TestFsReadHead(PTestFs(Ctx)^, P, Max, Text);
 end;
 
 function TestFsListProc(Ctx: TFsContext; const Dir: string;
   var E: TEntryArray): Boolean;
 begin
-  Result := TestFsList(PTestFs(Ctx)^, Dir, E);
+  TestFsListProc := TestFsList(PTestFs(Ctx)^, Dir, E);
 end;
 
 function TestFsExistsProc(Ctx: TFsContext; const P: string): Boolean;
 begin
-  Result := TestFsExists(PTestFs(Ctx)^, P);
+  TestFsExistsProc := TestFsExists(PTestFs(Ctx)^, P);
 end;
 
 function TestFsIsDirProc(Ctx: TFsContext; const P: string): Boolean;
 begin
-  Result := TestFsIsDir(PTestFs(Ctx)^, P);
+  TestFsIsDirProc := TestFsIsDir(PTestFs(Ctx)^, P);
 end;
 
-procedure TestFsInit(out T: TTestFs);
+procedure TestFsInit(var T: TTestFs);
 begin
   FillChar(T, SizeOf(T), 0);
   SetLength(T.Nodes, 0);
@@ -224,7 +239,7 @@ var
   Y, X: LongInt;
   Row: string;
 begin
-  Result := '';
+  MakeIcon := '';
   for Y := 0 to CardIconSize - 1 do
   begin
     Row := '';
@@ -233,13 +248,13 @@ begin
         Row := Row + '#'
       else
         Row := Row + '.';
-    Result := Result + Row + #10;
+    MakeIcon := MakeIcon + Row + #10;
   end;
 end;
 
-function MakeCard(const Id: string; Resize: string = 'no'): string;
+function MakeCard(const Id, Resize: string): string; overload;
 begin
-  Result := string(
+  MakeCard := string(
     UTF8String('card=1' + #10) +
     UTF8String('id=') + UTF8String(Id) + UTF8String(#10) +
     UTF8String('version=1.0' + #10) +
@@ -255,6 +270,11 @@ begin
     UTF8String('menu.1.item.1=Запустити|Ctrl+O|open' + #10) +
     UTF8String('menu.1.item.2=-' + #10) +
     UTF8String('menu.1.item.3=Закрити|Ctrl+W|window.close' + #10));
+end;
+
+function MakeCard(const Id: string): string; overload;
+begin
+  MakeCard := MakeCard(Id, 'no');
 end;
 
 procedure Populate(var Fs: TTestFs);
@@ -284,28 +304,57 @@ end;
 function ReadSourceText(const Path: string; MaxBytes: LongInt;
   var Text: string): Boolean;
 var
-  Stream: TFileStream;
-  Size: LongInt;
+  H: File;
+  Size, Done: LongInt;
 begin
-  Result := False;
+  { Без exceptions: відкриття, розмір і читання - через IOResult, як у
+    MakeProbeFile в vy_os_selftest. }
+  ReadSourceText := False;
   Text := '';
-  try
-    Stream := TFileStream.Create(Path, fmOpenRead or fmShareDenyWrite);
-    try
-      if Stream.Size > MaxBytes then
-        Exit;
-      Size := LongInt(Stream.Size);
-      SetLength(Text, Size);
-      if Size > 0 then
-        Stream.ReadBuffer(Text[1], Size);
-    finally
-      Stream.Free;
-    end;
-    Result := True;
-  except
-    Text := '';
-    Result := False;
+  Assign(H, Path);
+  FileMode := fmOpenRead or fmShareDenyWrite;
+  {$I-}
+  Reset(H, 1);
+  {$I+}
+  if IOResult <> 0 then
+    Exit;
+  {$I-}
+  Size := FileSize(H);
+  {$I+}
+  if (IOResult <> 0) or (Size < 0) or (Size > MaxBytes) then
+  begin
+    {$I-}
+    Close(H);
+    {$I+}
+    IOResult;
+    Exit;
   end;
+  SetLength(Text, Size);
+  Done := 0;
+  if Size > 0 then
+  begin
+    {$I-}
+    BlockRead(H, Text[1], Size, Done);
+    {$I+}
+    if (IOResult <> 0) or (Done <> Size) then
+    begin
+      {$I-}
+      Close(H);
+      {$I+}
+      IOResult;
+      Text := '';
+      Exit;
+    end;
+  end;
+  {$I-}
+  Close(H);
+  {$I+}
+  if IOResult <> 0 then
+  begin
+    Text := '';
+    Exit;
+  end;
+  ReadSourceText := True;
 end;
 
 function CardHasExplicitSetting(const Text, Key, Expected: string): Boolean;
@@ -314,25 +363,25 @@ var
   I, EqPos: LongInt;
   Line: string;
 begin
-  Result := False;
+  CardHasExplicitSetting := False;
   Lines := TStringList.Create;
-  try
-    Lines.Text := Text;
-    for I := 0 to Lines.Count - 1 do
+  Lines.Text := Text;
+  for I := 0 to Lines.Count - 1 do
+  begin
+    Line := Trim(Lines[I]);
+    if (Line = '') or (Line[1] = '#') then
+      Continue;
+    EqPos := Pos('=', Line);
+    if (EqPos < 2) then
+      Continue;
+    if (Trim(Copy(Line, 1, EqPos - 1)) = Key) and
+       (Trim(Copy(Line, EqPos + 1, Length(Line))) = Expected) then
     begin
-      Line := Trim(Lines[I]);
-      if (Line = '') or (Line[1] = '#') then
-        Continue;
-      EqPos := Pos('=', Line);
-      if (EqPos < 2) then
-        Continue;
-      if (Trim(Copy(Line, 1, EqPos - 1)) = Key) and
-         (Trim(Copy(Line, EqPos + 1, Length(Line))) = Expected) then
-        Exit(True);
+      CardHasExplicitSetting := True;
+      Break;
     end;
-  finally
-    Lines.Free;
   end;
+  Lines.Free;
 end;
 
 procedure CheckRepositoryCard(const LabelText: UTF8String;
