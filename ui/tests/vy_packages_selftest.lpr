@@ -509,7 +509,7 @@ begin
   Check('Крона відхиляє вимкнений перегляд покоління',
     not AppCommandDispatch(AppPackages, PackagesCmdSystemCurrent));
   Check('кнопка покоління без host callback показує відмову',
-    Click(Wm, 280, 168));
+    Click(Wm, 10, 168));
   PackagesTake(Wm, Damage);
   Check('вимкнений перегляд не викликає callback', SystemCalls = 1);
   Check('відмова перегляду пояснюється в самому вікні',
