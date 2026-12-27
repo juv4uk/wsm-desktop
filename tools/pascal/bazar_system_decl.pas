@@ -273,6 +273,8 @@ begin
     Inc(Count);
     if StopAt > Length(Value) then
       Break;
+    if StopAt = Length(Value) then
+      Exit;
     StartAt := StopAt + 1;
   end;
   BuildDefineListValid := Count > 0;
