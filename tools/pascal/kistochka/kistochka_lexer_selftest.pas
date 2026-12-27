@@ -25,6 +25,7 @@ const
   // Q- і R- гасяться: Кісточка не емітить ні перевірок переповнення, ні
   // перевірок діапазону, тож вимкнений стан - це рівно те, що вона робить.
   QuietChecksSource: PChar = '{$Q-}{$R-}A';
+  AdvancedRecordsSwitchSource: PChar = '{$modeswitch advancedrecords}A';
   OutModeSwitchSource: PChar = '{$modeswitch out}A';
   ResultModeSwitchSource: PChar = '{$modeswitch result}A';
   // Імена - лише ASCII; з директив кодування приймається тільки UTF8.
@@ -194,18 +195,20 @@ var
   Token: TToken;
 begin
   { Вимкнені перевірки - no-op, ідентифікатор за ними читається далі. }
-  { FPC mode keeps these features explicit instead of inheriting ObjFPC defaults. }
   LexerInit(L, OutModeSwitchSource, 18);
   Token := LexerNext(L);
-  Check('{$modeswitch out} is admitted explicitly',
-    (Token.Kind = tkIdentifier) and (L.Error = leNone) and
-    (Token.Offset = 17) and (Token.Length = 1));
+  Check('{$modeswitch out} is rejected in the source profile',
+    (Token.Kind = tkInvalid) and (L.Error = leCompilerDirective));
 
   LexerInit(L, ResultModeSwitchSource, 21);
   Token := LexerNext(L);
-  Check('{$modeswitch result} is admitted explicitly',
-    (Token.Kind = tkIdentifier) and (L.Error = leNone) and
-    (Token.Offset = 20) and (Token.Length = 1));
+  Check('{$modeswitch result} is rejected in the source profile',
+    (Token.Kind = tkInvalid) and (L.Error = leCompilerDirective));
+
+  LexerInit(L, AdvancedRecordsSwitchSource, 30);
+  Token := LexerNext(L);
+  Check('{$modeswitch advancedrecords} is rejected in the source profile',
+    (Token.Kind = tkInvalid) and (L.Error = leCompilerDirective));
 
   LexerInit(L, QuietChecksSource, 11);
   Token := LexerNext(L);
