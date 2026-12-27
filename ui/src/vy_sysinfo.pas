@@ -16,6 +16,9 @@ unit vy_sysinfo;
 
 interface
 
+uses
+  vy_shepherd;
+
 const
   SyMaxText = 262144;     { довший файл вважається хибним }
   SyMaxPkgs = 128;        { пакетів у переліку }
