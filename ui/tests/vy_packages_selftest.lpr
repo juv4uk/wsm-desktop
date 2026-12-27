@@ -509,7 +509,7 @@ begin
   Check('Крона відхиляє вимкнений перегляд покоління',
     not AppCommandDispatch(AppPackages, PackagesCmdSystemCurrent));
   Check('кнопка покоління без host callback показує відмову',
-    Click(Wm, 10, 168));
+    Click(Wm, 280, 168));
   PackagesTake(Wm, Damage);
   Check('вимкнений перегляд не викликає callback', SystemCalls = 1);
   Check('відмова перегляду пояснюється в самому вікні',
@@ -547,7 +547,7 @@ begin
   Check('порожнє сховище показує окремий empty state',
     (D <> nil) and (D^.Ctl[1].ItemCount = 0) and
     StatusContains(Wm, 'У сховищі ще немає пакетів'));
-  Check('діалог порожнього сховища можна закрити', Click(Wm, 10, 168));
+  Check('діалог порожнього сховища можна закрити', Click(Wm, 280, 168));
   PackagesTake(Wm, Damage);
   Check('діалог порожнього сховища закрито',
     (Dialog(Wm) = nil) and (Wm.Count = 0));
@@ -565,7 +565,7 @@ begin
     (D <> nil) and (Pos('pkg-15-', D^.Ctl[1].Items[15]) > 0));
   Check('обрізання списку явно пояснюється користувачу',
     StatusContains(Wm, 'Показано перші 16 записів'));
-  Check('діалог обрізаного списку можна закрити', Click(Wm, 10, 168));
+  Check('діалог обрізаного списку можна закрити', Click(Wm, 280, 168));
   PackagesTake(Wm, Damage);
   Check('діалог обрізаного списку закрито',
     (Dialog(Wm) = nil) and (Wm.Count = 0));
@@ -581,7 +581,7 @@ begin
     (D <> nil) and (Pos('...', D^.Ctl[0].Text) > 0));
   Check('host отримує повний корінь, а не візуальне скорочення',
     LastRoot = '/' + StringOfChar('x', 100));
-  Check('діалог довгого кореня можна закрити', Click(Wm, 10, 168));
+  Check('діалог довгого кореня можна закрити', Click(Wm, 280, 168));
   PackagesTake(Wm, Damage);
   Check('діалог довгого кореня закрито',
     (Dialog(Wm) = nil) and (Wm.Count = 0));
