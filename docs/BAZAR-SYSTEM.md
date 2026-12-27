@@ -21,7 +21,7 @@ Bazar стає менеджером системи за моделлю Guix: с�
 | Сховище пакетів `ім'я-версія-хеш` | `tools/pascal/bazar_manager.pas` | install/remove/list/check/gc --dry-run |
 | NAR, narinfo, підписи й довіра | `bazar_nar.pas`, `bazar_narinfo*.pas`, `bazar_trust*.pas` | працює, звіряється з guix |
 | Збірка пакета з джерел | `bazar_build.pas`, `bazar_cpu_build.pas` | `bazar build ДЖЕРЕЛА ПРОЄКТ.pas` (FPC, кеш за вмістом) |
-| Кісточка як бекенд збірки | `bazar_kistochka_build.pas` | `bazar build ... --fpc ПУТЬ/kistochka`, а в системі `compiler.N=kistochka` + `bazar system build ... --kistochka ПУТЬ` (базова x86-64, v1) |
+| Кісточка як бекенд збірки | `bazar_kistochka_build.pas` | `compiler.N=kistochka`; `target.N=linux|uefi` (для UEFI лише Кісточка; базова x86-64, v1) |
 | Індекс bazar-cache | `bazar/index.txt` у гілці `bazar-cache` | `bazar install`, `bazar system manifest` |
 | Маніфест покоління | `bazar_system_manifest.pas` | `bazar system manifest ІНДЕКС --generation N [--previous M]` |
 | Покоління на диску | `bazar_system_generation.pas` | `bazar system switch/rollback/current КАТАЛОГ` |
@@ -60,7 +60,10 @@ bazar system rollback /var/lib/bazar/system      # назад на previous= з 
 `compiler.N=kistochka` збирає пакет N Кісточкою, решта - FPC (усталено).
 Шлях до Кісточки дає `--kistochka ПУТЬ/КОМПІЛЯТОР` (або `--fpc`, якщо він указує
 на файл із ім'ям `kistochka*`). Без шляху - відмова до першої збірки, а не тиха
-підміна FPC. Кісточка вміє лише базову x86-64 (v1): пакет із нею при вищому
+підміна FPC. `target.N` за замовчуванням дорівнює `linux`; `target.N=uefi`
+підтримується лише для `compiler.N=kistochka`, передається як `-Tuefi` і
+розділяє cache key та NAR metadata через `target-os=uefi`. FPC поки підтримує
+лише Linux. Кісточка вміє лише базову x86-64 (v1): пакет із нею при вищому
 рівні відмовляє з причиною.
 
 ### Compile defines пакета
