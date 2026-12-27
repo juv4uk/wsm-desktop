@@ -41,7 +41,7 @@ end;
 
 var
   M: TMemoryStream;
-  FromStream: string;
+  FromStream, Big: string;
 begin
   Failures := 0;
 
@@ -102,6 +102,30 @@ begin
   end;
   Check(FromStream =
         '6836cf13bac400e9105071cd6af47084dfacad4e5e302c94bfed24e013afb73e', 'потік 128 "a"');
+
+  { 8. Рядок довший за 65535 байтів. У режимі fpc Integer 16-бітний, тож
+    лічильник довжини на Integer різав рядок до Length mod 65536 (і #3426
+    так зламав огляд пакетів у ui: beta на 5 МБ хешувалася як 19264 байти).
+    Вектори — SHA-256 рядка з n літер "a", пораховані незалежно. }
+  Big := StringOfChar('a', 65536);
+  Check(Sha256String(Big) =
+        'bf718b6f653bebc184e1479f1935b8da974d701b893afcf49e701f3e2f9f9c5a', 'SHA-256 65536 "a"');
+  Big := StringOfChar('a', 70000);
+  Check(Sha256String(Big) =
+        '66915c0872933db504e7578828dd85b7e74a4e0a061f9756793b89c4151bd4b5', 'SHA-256 70000 "a"');
+  Big := StringOfChar('a', 100000);
+  Check(Sha256String(Big) =
+        '6d1cf22d7cc09b085dfc25ee1a1f3ae0265804c607bc2074ad253bcc82fd81ee', 'SHA-256 100000 "a"');
+
+  M := TMemoryStream.Create;
+  try
+    M.WriteBuffer(PChar(Big)^, Length(Big));
+    M.Position := 0;
+    FromStream := Sha256Stream(M);
+  finally
+    M.Free;
+  end;
+  Check(FromStream = Sha256String(Big), 'рядок і потік на 100000 "a" дають те саме');
 
   WriteLn('bazar_sha256 selftest: ', Failures, ' збоїв');
   if Failures = 0 then
