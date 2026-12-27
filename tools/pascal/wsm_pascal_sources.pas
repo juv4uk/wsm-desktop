@@ -289,7 +289,7 @@ var
   end;
 
 const
-  GoodHead = '{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }'#10'{$mode fpc}{$modeswitch result}{$modeswitch exceptions}{$H+}'#10'{$CODEPAGE UTF8}'#10'unit vy_ok;'#10;
+  GoodHead = '{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }'#10'{$mode fpc}{$H+}'#10'{$CODEPAGE UTF8}'#10'unit vy_ok;'#10;
 
 begin
   Failures := 0;
@@ -298,7 +298,7 @@ begin
   Check(Count('vy_ok.pas', GoodHead) = 0, 'правильний файл не має проблем');
 
   { 2. Немає SPDX. }
-  Check(Count('vy_ok.pas', '{$mode fpc}{$modeswitch result}{$modeswitch exceptions}{$H+}'#10'{$CODEPAGE UTF8}'#10'unit vy_ok;'#10) = 1,
+  Check(Count('vy_ok.pas', '{$mode fpc}{$H+}'#10'{$CODEPAGE UTF8}'#10'unit vy_ok;'#10) = 1,
         'без SPDX - одна проблема');
 
   { 2a. Коментар не має вдавати оголошення. Рядок "Unit ..." усередині
@@ -307,14 +307,14 @@ begin
   Check(Count('vy_ok.pas',
         '{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }'#10 +
         '{'#10'  Unit перевіряється разом із програмою'#10'}'#10 +
-        '{$mode fpc}{$modeswitch result}{$modeswitch exceptions}{$H+}'#10'{$CODEPAGE UTF8}'#10'program vy_ok;'#10) = 0,
+        '{$mode fpc}{$H+}'#10'{$CODEPAGE UTF8}'#10'program vy_ok;'#10) = 0,
         'слово Unit у коментарі не вважається оголошенням');
 
   { 2b. "⟨*.pub)" усередині ⟨ ⟩ - це текст, а не другий коментар. }
   Check(Count('vy_ok.pas',
         '{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }'#10 +
         '{ Ключ - звичайний (*.pub) файл. }'#10 +
-        '{$mode fpc}{$modeswitch result}{$modeswitch exceptions}{$H+}'#10'{$CODEPAGE UTF8}'#10'unit vy_ok;'#10) = 0,
+        '{$mode fpc}{$H+}'#10'{$CODEPAGE UTF8}'#10'unit vy_ok;'#10) = 0,
         'дужка зірочки всередині фігурного коментаря не збиває глибину');
 
   { 3. SPDX за межами перших десяти рядків не зараховується. }
@@ -328,19 +328,19 @@ begin
   { 4a. A source file without a codepage declaration is rejected. }
   Check(Count('vy_ok.pas',
         '{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }'#10 +
-        '{$mode fpc}{$modeswitch result}{$modeswitch exceptions}{$H+}'#10'unit vy_ok;'#10) = 1,
+        '{$mode fpc}{$H+}'#10'unit vy_ok;'#10) = 1,
         'missing codepage reports one problem');
 
   { 4b. UTF-8 has an explicit source declaration. }
   Check(Count('vy_ok.pas',
         '{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }'#10 +
-        '{$mode fpc}{$modeswitch result}{$modeswitch exceptions}{$H+}'#10'{$codepage UTF8}'#10'unit vy_ok;'#10) = 0,
+        '{$mode fpc}{$H+}'#10'{$codepage UTF8}'#10'unit vy_ok;'#10) = 0,
         'UTF8 codepage declaration is accepted');
 
   { 4c. Legacy single-byte source declarations are no longer accepted. }
   Check(Count('vy_ok.pas',
         '{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }'#10 +
-        '{$mode fpc}{$modeswitch result}{$modeswitch exceptions}{$H+}'#10'{$codepage 21866}'#10'unit vy_ok;'#10) = 1,
+        '{$mode fpc}{$H+}'#10'{$codepage 21866}'#10'unit vy_ok;'#10) = 1,
         'numeric single-byte codepage declaration is rejected');
 
   { 5. Немає оголошення. }
