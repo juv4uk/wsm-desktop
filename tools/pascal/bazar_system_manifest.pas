@@ -250,7 +250,6 @@ function BazarCacheIndexParse(const Text: string;
 var
   Position, Separator: SizeInt;
   Line, PackageId, NarInfoName: string;
-  I: LongInt;
 begin
   BazarCacheIndexParse := False;
   SetLength(PackageIds, 0);
