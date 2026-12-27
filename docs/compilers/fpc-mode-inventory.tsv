@@ -143,7 +143,7 @@ tools/pascal/bazar_cpu_isa.pas	pas	unit	objfpc	tools/pascal
 tools/pascal/bazar_cpu_isa_selftest.pas	pas	program	objfpc	tools/pascal
 tools/pascal/bazar_dependencies.pas	pas	unit	objfpc	tools/pascal
 tools/pascal/bazar_dependencies_selftest.pas	pas	program	objfpc	tools/pascal
-tools/pascal/bazar_guix_signature.pas	pas	unit	objfpc	tools/pascal
+tools/pascal/bazar_guix_signature.pas	pas	unit	fpc	tools/pascal
 tools/pascal/bazar_guix_signature_selftest.pas	pas	program	objfpc	tools/pascal
 tools/pascal/bazar_guix_signature_sign_selftest.pas	pas	program	objfpc	tools/pascal
 tools/pascal/bazar_hex.pas	pas	unit	objfpc	tools/pascal
@@ -570,8 +570,8 @@ ui/src/vy_actions_package.pas	pas	unit	objfpc	ui/src
 ui/src/vy_actions_power_menu.pas	pas	unit	objfpc	ui/src
 ui/src/vy_actions_search.pas	pas	unit	objfpc	ui/src
 ui/src/vy_actions_system.pas	pas	unit	objfpc	ui/src
-ui/src/vy_agent_host.pas	pas	unit	objfpc	ui/src
-ui/src/vy_app.pas	pas	unit	objfpc	ui/src
+ui/src/vy_agent_host.pas	pas	unit	fpc	ui/src
+ui/src/vy_app.pas	pas	unit	fpc	ui/src
 ui/src/vy_audit.pas	pas	unit	objfpc	ui/src
 ui/src/vy_backdrop.pas	pas	unit	objfpc	ui/src
 ui/src/vy_blit.pas	pas	unit	objfpc	ui/src
@@ -582,7 +582,7 @@ ui/src/vy_cells.pas	pas	unit	objfpc	ui/src
 ui/src/vy_cherry.pas	pas	unit	objfpc	ui/src
 ui/src/vy_clock.pas	pas	unit	objfpc	ui/src
 ui/src/vy_cmd.pas	pas	unit	objfpc	ui/src
-ui/src/vy_core.pas	pas	unit	objfpc	ui/src
+ui/src/vy_core.pas	pas	unit	fpc	ui/src
 ui/src/vy_cp437.inc	inc	include	none	ui/src
 ui/src/vy_ctrl.pas	pas	unit	objfpc	ui/src
 ui/src/vy_desk_app.pas	pas	unit	objfpc	ui/src
@@ -595,7 +595,7 @@ ui/src/vy_drop.pas	pas	unit	objfpc	ui/src
 ui/src/vy_easter.pas	pas	unit	objfpc	ui/src
 ui/src/vy_editbuf.pas	pas	unit	objfpc	ui/src
 ui/src/vy_editfile.pas	pas	unit	objfpc	ui/src
-ui/src/vy_editor.pas	pas	unit	objfpc	ui/src
+ui/src/vy_editor.pas	pas	unit	fpc	ui/src
 ui/src/vy_editor_host.pas	pas	unit	objfpc	ui/src
 ui/src/vy_editor_syntax.pas	pas	unit	fpc	ui/src
 ui/src/vy_events.pas	pas	unit	objfpc	ui/src
@@ -621,8 +621,8 @@ ui/src/vy_icons_rhombic.pas	pas	unit	fpc	ui/src
 ui/src/vy_idle.pas	pas	unit	objfpc	ui/src
 ui/src/vy_input.pas	pas	unit	objfpc	ui/src
 ui/src/vy_install.pas	pas	unit	objfpc	ui/src
-ui/src/vy_install_app.pas	pas	unit	objfpc	ui/src
-ui/src/vy_install_dlg.pas	pas	unit	objfpc	ui/src
+ui/src/vy_install_app.pas	pas	unit	fpc	ui/src
+ui/src/vy_install_dlg.pas	pas	unit	fpc	ui/src
 ui/src/vy_install_host.pas	pas	unit	fpc	ui/src
 ui/src/vy_install_hw.pas	pas	unit	objfpc	ui/src
 ui/src/vy_install_image_host.pas	pas	unit	fpc	ui/src
@@ -630,7 +630,7 @@ ui/src/vy_install_pkgs.pas	pas	unit	objfpc	ui/src
 ui/src/vy_install_pkgs_host.pas	pas	unit	objfpc	ui/src
 ui/src/vy_install_plan.pas	pas	unit	objfpc	ui/src
 ui/src/vy_install_selftest.lpr	lpr	program	objfpc	ui/src
-ui/src/vy_install_shell.pas	pas	unit	objfpc	ui/src
+ui/src/vy_install_shell.pas	pas	unit	fpc	ui/src
 ui/src/vy_install_view.pas	pas	unit	objfpc	ui/src
 ui/src/vy_journal.pas	pas	unit	objfpc	ui/src
 ui/src/vy_krona.pas	pas	unit	objfpc	ui/src
@@ -649,7 +649,7 @@ ui/src/vy_os_kernel.pas	pas	unit	objfpc	ui/src
 ui/src/vy_os_types.pas	pas	unit	objfpc	ui/src
 ui/src/vy_out.pas	pas	unit	fpc	ui/src
 ui/src/vy_package_id.pas	pas	unit	objfpc	ui/src
-ui/src/vy_packages.pas	pas	unit	objfpc	ui/src
+ui/src/vy_packages.pas	pas	unit	fpc	ui/src
 ui/src/vy_packages_host.pas	pas	unit	objfpc	ui/src
 ui/src/vy_place.pas	pas	unit	objfpc	ui/src
 ui/src/vy_ppm.pas	pas	unit	objfpc	ui/src
@@ -659,8 +659,8 @@ ui/src/vy_proto.pas	pas	unit	objfpc	ui/src
 ui/src/vy_realfs.pas	pas	unit	objfpc	ui/src
 ui/src/vy_region.pas	pas	unit	objfpc	ui/src
 ui/src/vy_replay.pas	pas	unit	objfpc	ui/src
-ui/src/vy_run.pas	pas	unit	objfpc	ui/src
-ui/src/vy_scene.pas	pas	unit	objfpc	ui/src
+ui/src/vy_run.pas	pas	unit	fpc	ui/src
+ui/src/vy_scene.pas	pas	unit	fpc	ui/src
 ui/src/vy_screen.pas	pas	unit	objfpc	ui/src
 ui/src/vy_seed.pas	pas	unit	objfpc	ui/src
 ui/src/vy_services_app.pas	pas	unit	objfpc	ui/src
@@ -682,8 +682,8 @@ ui/src/vy_utf8.pas	pas	unit	objfpc	ui/src
 ui/src/vy_wasi.pas	pas	unit	objfpc	ui/src
 ui/src/vy_wasm.pas	pas	unit	objfpc	ui/src
 ui/src/vy_wirth.pas	pas	unit	objfpc	ui/src
-ui/src/vy_wm.pas	pas	unit	objfpc	ui/src
-ui/src/vy_wm_settings.pas	pas	unit	objfpc	ui/src
+ui/src/vy_wm.pas	pas	unit	fpc	ui/src
+ui/src/vy_wm_settings.pas	pas	unit	fpc	ui/src
 ui/src/vy_wm_types.pas	pas	unit	fpc	ui/src
 ui/src/vy_x11.pas	pas	unit	objfpc	ui/src
 ui/src/vyshnia_m0.lpr	lpr	program	objfpc	ui/src
