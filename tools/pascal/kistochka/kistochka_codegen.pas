@@ -6345,6 +6345,9 @@ begin
     end;
     Exit;
   end;
+  { StringOfChar(C, N) - значення AnsiString (блок із купи SetLength). }
+  if BuiltinIs(Callee, 'stringofchar') then
+    Exit(AnsiStringDesc(Node));
   { Ім'я функції без дужок або виклик: беремо опис результату. }
   Routine := CalledRoutine(Callee);
   if (Routine >= 0) and (not Routines[Routine].ResultByRef) then
@@ -6602,6 +6605,91 @@ begin
   Land(Finish);
   Land(Finish2);
   Land(Finish3);
+end;
+
+function EnsureHeapArena(Node: TAstNodeId): Boolean; forward;
+
+{ StringOfChar(C, N): рядок із N однакових символів C. Блок береться з
+  купи SetLength (заголовок 24 байти, лічильник посилань 1, довжина, дані
+  й нуль), дані заливаються `rep stosb`. Від'ємне N дає порожній рядок.
+  Стіна: ui/src/vy_faily_view.pas:492 `StringOfChar(' ', Gap)`. }
+function StringOfCharExpr(Node, Callee: TAstNodeId): TExpr;
+var
+  CharArg, CountArg: TAstNodeId;
+  E: TExpr;
+  NotNeg, Overflow, Finish: LongInt;
+begin
+  StringOfCharExpr := ExprOfDesc(AnsiStringDesc(Node));
+  StringOfCharExpr.IsConst := False;
+  CharArg := Tree^.Nodes[Callee].NextSibling;
+  CountArg := -1;
+  if CharArg >= 0 then
+    CountArg := Tree^.Nodes[CharArg].NextSibling;
+  if (CharArg < 0) or (CountArg < 0) or
+     (Tree^.Nodes[CountArg].NextSibling >= 0) then
+  begin
+    Fail(ceUnsupported, Node);
+    Exit;
+  end;
+  if not EnsureHeapArena(Node) then
+    Exit;
+  E := Expression(CharArg);
+  if Failure <> ceNone then
+    Exit;
+  if E.Cls <> ecC then
+  begin
+    Fail(ceTypeMismatch, CharArg);
+    Exit;
+  end;
+  Emit($50);                             { push rax: символ }
+  E := Expression(CountArg);
+  if Failure <> ceNone then
+    Exit;
+  if not ClassIsInt(E.Cls) then
+  begin
+    Fail(ceTypeMismatch, CountArg);
+    Exit;
+  end;
+  ExtendRaxTo(E.TypeId);
+  Emit3($48, $89, $C6);                  { mov rsi, rax: N }
+  Emit3($48, $85, $F6);                  { test rsi, rsi }
+  NotNeg := Jump($0F, $89);              { jns: N >= 0 }
+  Emit3($48, $31, $F6);                  { xor rsi, rsi: від'ємне -> 0 }
+  Land(NotNeg);
+  Emit3($48, $89, $F2);                  { mov rdx, rsi }
+  Emit4($48, $83, $C2, 25);              { add rdx, 25: 24 + довжина + нуль }
+  Emit4($48, $83, $C2, 7);               { add rdx, 7 }
+  Emit4($48, $83, $E2, $F8);             { and rdx, -8 }
+  EmitLoad(ttInt64, plGlobal, HeapUsedSlot, 0);  { rax := зайнято }
+  Emit3($49, $89, $C0);                  { mov r8, rax }
+  Emit3($49, $89, $D1);                  { mov r9, rdx }
+  Emit3($4D, $01, $C1);                  { add r9, r8 }
+  Emit3($49, $81, $F9);                  { cmp r9, imm32 }
+  EmitNumber(KISTOCHKA_HEAP_ARENA, 4);
+  Overflow := Jump($0F, $87);            { ja: купа скінчилась }
+  Emit3($4D, $89, $8F);                  { mov [r15+HeapUsedSlot], r9 }
+  EmitNumber(LongWord(HeapUsedSlot), 4);
+  EmitAddress(plGlobal, HeapArenaDisp, 0);  { lea rax, [r15+база] }
+  Emit3($4C, $01, $C0);                  { add rax, r8: заголовок }
+  Emit3($48, $C7, $00);                  { mov qword [rax], 0 }
+  EmitNumber(0, 4);
+  Emit4($C6, $40, $02, 1);               { mov byte [rax+2], 1 }
+  Emit4($48, $C7, $40, $08);             { mov qword [rax+8], 1 }
+  EmitNumber(1, 4);
+  Emit4($48, $89, $70, $10);             { mov [rax+16], rsi: довжина }
+  Emit4($48, $8D, $78, $18);             { lea rdi, [rax+24]: дані }
+  Emit3($48, $89, $FA);                  { mov rdx, rdi: запам'ятати дані }
+  Emit($58);                             { pop rax: символ }
+  Emit3($48, $89, $F1);                  { mov rcx, rsi: скільки }
+  Emit2($F3, $AA);                       { rep stosb }
+  Emit3($C6, $07, 0);                    { mov byte [rdi], 0: термінатор }
+  Emit3($48, $89, $D0);                  { mov rax, rdx: дані }
+  Finish := Jump($E9, 0);
+  Land(Overflow);
+  Emit($B8);                             { mov eax, 1 }
+  EmitNumber(1, 4);
+  EmitExit;
+  Land(Finish);
 end;
 
 { Порівняння двох AnsiString-операндів: та сама семантика, що в FPC - спершу
@@ -7974,8 +8062,6 @@ begin
   Land(Done);
 end;
 
-function EnsureHeapArena(Node: TAstNodeId): Boolean; forward;
-
 { Опис динамічного масиву-операнда Copy: -1, якщо це не динамічний масив. }
 function DynArrayOperandDesc(Node: TAstNodeId): LongInt;
 var
@@ -8284,6 +8370,8 @@ begin
         end
         else if BuiltinIs(Callee, 'pos') then
           Expression := PosExpr(Node, Callee)
+        else if BuiltinIs(Callee, 'stringofchar') then
+          Expression := StringOfCharExpr(Node, Callee)
         else if BuiltinIs(Callee, 'paramstr') then
           Expression := EmitParamStr(Node, Callee)
         else if NameIs(Callee, 'ord') or NameIs(Callee, 'chr') or

@@ -8,6 +8,10 @@
 # (tests/kernel_coverage_ratchet.sh). Додавати нові PASS - вільно: скрипт
 # сам підказує рядок.
 #
+# 27.12.2026 (ще пізніше): wsm.kernel_disks.pas дає codegen PASS - Pos,
+#   StringOfChar і Delete над AnsiString, copy-on-write запису в елемент
+#   рядка, запис-параметр за значенням; parse 52/52, codegen 42/52.
+#
 # 27.12.2026 (пізніше): wsm.efivars.pas розбирається - парсер приймає
 #   конвенцію ms_abi_default у процедурному типі, кодогенератор відмовляє
 #   ceUnsupported; parse 52/52, codegen 41/52.
@@ -43,7 +47,7 @@
 # wsm.kernel_komora і wsm.kernel_virtio втратили PASS, а codegen упав
 # 27/46 -> 26/46. Звіт тоді ніхто не читав, бо він вимір, а не перевірка.
 parse 52/52
-codegen 41/52
+codegen 42/52
 
 codegen PASS wsm.acpi.pas
 codegen PASS wsm.bootinfo.contract.pas
@@ -67,6 +71,7 @@ codegen PASS wsm.kernel_komora.pas
 codegen PASS wsm.kernel_nvme.pas
 codegen PASS wsm.kernel_power.pas
 codegen PASS wsm.kernel_virtio.pas
+codegen PASS wsm.kernel_disks.pas
 codegen PASS wsm.kheap.pas
 codegen PASS wsm.memmap.pas
 codegen PASS wsm.mmio_decode.pas
