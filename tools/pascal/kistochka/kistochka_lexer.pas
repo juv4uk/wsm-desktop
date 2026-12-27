@@ -373,7 +373,7 @@ const
     ('{$mode fpc}', '{$mode objfpc}', '{$H+}', '{$H-}', '{$J+}', '{$J-}', '{$Z1}',
      '{$codepage UTF8}', '{$asmmode intel}', '{$asmmode att}',
      '{$I-}', '{$I+}', '{$Q-}', '{$R-}',
-     '{$modeswitch advancedrecords}', '{$modeswitch out}',
+     '{$modeswitch advancedrecords}', '',
      '{$modeswitch result}', '{$pointermath on}',
      '{$PACKRECORDS 8}', '{$PACKRECORDS DEFAULT}',
      '{$PACKRECORDS 1}', '{$PACKRECORDS 2}', '{$PACKRECORDS 4}');

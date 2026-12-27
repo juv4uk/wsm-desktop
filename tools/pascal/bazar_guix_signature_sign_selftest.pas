@@ -3,7 +3,7 @@
 { Інтеграційний самотест FPC keygen/sign Guix narinfo через libgcrypt. }
 program bazar_guix_signature_sign_selftest;
 
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, bazar_guix_signature, bazar_narinfo

@@ -2,7 +2,7 @@
 { Read-only PE header/export-table reader. No code from the image is executed. }
 program wsm_pe_exports;
 
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, Classes;
