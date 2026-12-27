@@ -218,8 +218,13 @@ var
 begin
   if Wm.BgMode = bgGalaxy then
     DrawGalaxy(F, BackView(Wm))
+{$IFNDEF WSM_KERNEL}
   else if Wm.BgMode = bgOrnament then
     DrawOrnament(F, BackView(Wm))
+{$ELSE}
+  else if Wm.BgMode = bgOrnament then
+    FillRect(F, 0, 0, FrameW(F), FrameH(F), CalmPattern)
+{$ENDIF}
   else if Wm.BgMode = bgCalm then
     FillRect(F, 0, 0, FrameW(F), FrameH(F), CalmPattern)
   else
