@@ -180,6 +180,8 @@ tools/pascal/bazar_system_decl.pas	pas	unit	fpc	tools/pascal
 tools/pascal/bazar_system_decl_selftest.pas	pas	program	fpc	tools/pascal
 tools/pascal/bazar_system_generation.pas	pas	unit	fpc	tools/pascal
 tools/pascal/bazar_system_generation_selftest.pas	pas	program	fpc	tools/pascal
+tools/pascal/bazar_system_image.pas	pas	unit	fpc	tools/pascal
+tools/pascal/bazar_system_image_selftest.pas	pas	program	fpc	tools/pascal
 tools/pascal/bazar_system_manifest.pas	pas	unit	fpc	tools/pascal
 tools/pascal/bazar_system_manifest_selftest.pas	pas	program	fpc	tools/pascal
 tools/pascal/bazar_trust.pas	pas	unit	fpc	tools/pascal

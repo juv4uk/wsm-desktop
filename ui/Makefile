@@ -192,7 +192,7 @@ build/x11-selftest: tests/vy_x11_selftest.lpr src/vy_x11.pas src/vy_input.pas sr
 	mkdir -p build
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/x11-selftest tests/vy_x11_selftest.lpr
 
-build/agent-selftest: tests/vy_agent_selftest.lpr src/vy_agent_host.pas src/vy_mcp_host.pas
+build/agent-selftest: tests/vy_agent_selftest.lpr src/vy_agent_host.pas src/vy_frame_png.pas src/vy_mcp_host.pas
 	mkdir -p build
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/agent-selftest tests/vy_agent_selftest.lpr
 
