@@ -24,7 +24,7 @@
 }
 program vy_actions_audit_selftest;
 
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, vy_actions, vy_actions_desk, vy_actions_package, vy_card,
@@ -85,32 +85,32 @@ end;
 function SourceName(const Source: TActionSource): ShortString;
 begin
   case Source.Kind of
-    askApplication: Result := 'app';
-    askKernel: Result := 'kernel';
-    askDevice: Result := 'device';
-    askService: Result := 'service';
+    askApplication: SourceName := 'app';
+    askKernel: SourceName := 'kernel';
+    askDevice: SourceName := 'device';
+    askService: SourceName := 'service';
   else
-    Result := 'unowned';
+    SourceName := 'unowned';
   end;
   if Source.Identifier <> '' then
-    Result := Result + ':' + Source.Identifier;
+    SourceName := SourceName + ':' + Source.Identifier;
 end;
 
 { Той самий ідентифікатор у двох різних джерелах - мовчазна підміна дії. }
 function CrossSourceIdentifierClashes(const Subject: TActionRegistry;
-  const Where: array of ShortString; out FirstClash: string): LongInt;
+  const Where: array of ShortString; var FirstClash: string): LongInt;
 var
   I, J: LongInt;
   Left, Right: ShortString;
 begin
-  Result := 0;
+  CrossSourceIdentifierClashes := 0;
   FirstClash := '';
   for I := 0 to Subject.Count - 1 do
     for J := I + 1 to Subject.Count - 1 do
       if (Subject.Items[I].Identifier = Subject.Items[J].Identifier) and
          not ActionSourceEqual(Subject.Items[I].Source, Subject.Items[J].Source) then
       begin
-        Inc(Result);
+        Inc(CrossSourceIdentifierClashes);
         if FirstClash = '' then
         begin
           Left := '';
@@ -127,11 +127,11 @@ end;
 { Те саме сполучення в двох дій - людина натискає одну клавішу й отримує
   невідомо що. }
 function ShortcutClashes(const Subject: TActionRegistry;
-  out FirstClash: string): LongInt;
+  var FirstClash: string): LongInt;
 var
   I, J: LongInt;
 begin
-  Result := 0;
+  ShortcutClashes := 0;
   FirstClash := '';
   for I := 0 to Subject.Count - 1 do
     for J := I + 1 to Subject.Count - 1 do
@@ -139,7 +139,7 @@ begin
          (Subject.Items[I].Shortcut.Key = Subject.Items[J].Shortcut.Key) and
          (Subject.Items[I].Shortcut.Modifiers = Subject.Items[J].Shortcut.Modifiers) then
       begin
-        Inc(Result);
+        Inc(ShortcutClashes);
         if FirstClash = '' then
           FirstClash := Subject.Items[I].Identifier + ' / ' +
             Subject.Items[J].Identifier;
@@ -151,10 +151,10 @@ function CountStandardInModel: LongInt;
 var
   I: LongInt;
 begin
-  Result := 0;
+  CountStandardInModel := 0;
   for I := 0 to StandardCount - 1 do
     if ActionRegistryFindId(Registry, DeskActionPrefix + StandardId(I)) >= 0 then
-      Inc(Result);
+      Inc(CountStandardInModel);
 end;
 
 { --- Докази, що детектори не порожні -------------------------------------
@@ -164,15 +164,15 @@ end;
 
 function MakeSpec(const Identifier: string; Key, Mods: LongInt): TActionSpec;
 begin
-  Result := Default(TActionSpec);
-  Result.Identifier := Identifier;
-  Result.Caption := 'audit ' + Identifier;
-  Result.Group := 'audit';
-  Result.Contexts := [acWindow];
-  Result.Availability := aaEnabled;
-  Result.Shortcut.Present := Key > 0;
-  Result.Shortcut.Key := Key;
-  Result.Shortcut.Modifiers := Mods;
+  MakeSpec := Default(TActionSpec);
+  MakeSpec.Identifier := Identifier;
+  MakeSpec.Caption := 'audit ' + Identifier;
+  MakeSpec.Group := 'audit';
+  MakeSpec.Contexts := [acWindow];
+  MakeSpec.Availability := aaEnabled;
+  MakeSpec.Shortcut.Present := Key > 0;
+  MakeSpec.Shortcut.Key := Key;
+  MakeSpec.Shortcut.Modifiers := Mods;
 end;
 
 { Два різні джерела можуть узяти один ідентифікатор: модель це дозволяє, і саме
@@ -185,7 +185,7 @@ var
   Clashes: LongInt;
   FirstClash: string;
 begin
-  Result := False;
+  DetectorFindsCrossSourceClash := False;
   ActionRegistryInit(Subject);
   if not ActionSourceCreate(askApplication, 'audit-left', Left, Error) then
     Exit;
@@ -198,7 +198,7 @@ begin
     MakeSpec('audit.shared', 0, 0), Error) then
     Exit;
   Clashes := CrossSourceIdentifierClashes(Subject, ['left', 'right'], FirstClash);
-  Result := Clashes = 1;
+  DetectorFindsCrossSourceClash := Clashes = 1;
 end;
 
 { Два двійники за сполученням реєстратор не пропустить, тому детектор
@@ -210,25 +210,25 @@ var
   Clashes: LongInt;
   FirstClash: string;
 begin
-  Result := False;
+  DetectorFindsShortcutClash := False;
   ActionRegistryInit(Subject);
   Subject.Items[0] := MakeSpec('audit.first', 65, ActionModCtrl);
   Subject.Items[1] := MakeSpec('audit.second', 65, ActionModCtrl);
   Subject.Count := 2;
   Clashes := ShortcutClashes(Subject, FirstClash);
-  Result := Clashes = 1;
+  DetectorFindsShortcutClash := Clashes = 1;
 end;
 
 { --- Збирання справжніх дій ---------------------------------------------- }
 
 function MergeIntoAudit(const Source: TActionRegistry; const Who: string;
-  out Added: LongInt): Boolean;
+  var Added: LongInt): Boolean;
 var
   I: LongInt;
   Error: TActionError;
 begin
   Added := 0;
-  Result := True;
+  MergeIntoAudit := True;
   for I := 0 to Source.Count - 1 do
   begin
     if not ActionRegistryRegisterFromSource(Registry, Source.Items[I].Source,
@@ -242,25 +242,25 @@ begin
   end;
 end;
 
-function AddProgramActions(App: LongInt; out Added: LongInt): Boolean;
+function AddProgramActions(App: LongInt; var Added: LongInt): Boolean;
 var
   Snapshot: TActionRegistry;
 begin
   Added := 0;
-  Result := AppActionSnapshot(App, Snapshot);
-  if not Result then
+  AddProgramActions := AppActionSnapshot(App, Snapshot);
+  if not AddProgramActions then
     Exit;
-  Result := MergeIntoAudit(Snapshot, AppTitle(App), Added);
+  AddProgramActions := MergeIntoAudit(Snapshot, AppTitle(App), Added);
 end;
 
 { Текст картки без класів: картка маленька, рядкового читання досить. }
-function ReadTextFile(const Path: string; out Text: string): Boolean;
+function ReadTextFile(const Path: string; var Text: string): Boolean;
 var
   F: Text;
   Line: string;
 begin
   Text := '';
-  Result := False;
+  ReadTextFile := False;
   {$I-} Assign(F, Path); Reset(F); {$I+}
   if IOResult <> 0 then
     Exit;
@@ -270,7 +270,7 @@ begin
     Text := Text + Line + #10;
   end;
   Close(F);
-  Result := True;
+  ReadTextFile := True;
 end;
 
 { Корінь репозиторію: найближча тека вгору, у якій лежить модель дій.
@@ -279,7 +279,7 @@ function FindRepoRoot: string;
 var
   Dir, Parent: string;
 begin
-  Result := '';
+  FindRepoRoot := '';
   Dir := GetCurrentDir;
   while Dir <> '' do
   begin
@@ -295,7 +295,7 @@ end;
 { Дії встановлених пакетів: справжні картки з дерева, а не вигадані.
   Truncated стає True, коли реєстр упирається в стелю: це не конфлікт, і
   мовчати про нього не можна - інакше «0 конфліктів» означало б «не дивились». }
-function AddPackageCards(out Added, Cards: LongInt; out Truncated: Boolean): Boolean;
+function AddPackageCards(var Added, Cards: LongInt; var Truncated: Boolean): Boolean;
 var
   Info: TSearchRec;
   Card: TCard;
@@ -306,7 +306,7 @@ begin
   Added := 0;
   Cards := 0;
   Truncated := False;
-  Result := True;
+  AddPackageCards := True;
   Root := FindRepoRoot;
   if Root = '' then
   begin
@@ -330,7 +330,7 @@ begin
     if not CardParse(Text, Card, Error) then
     begin
       SayJoin(['  картка ', Info.Name, ' не розібрана: ', Error]);
-      Result := False;
+      AddPackageCards := False;
       Continue;
     end;
     Inc(Cards);
@@ -342,7 +342,7 @@ begin
       for I := Before to Registry.Count - 1 do
         Origin[I] := 'pkg:' + string(Card.Id);
       SayJoin(['  картка ', Info.Name, ' відкинута: ', PackageError]);
-      Result := False;
+      AddPackageCards := False;
       Continue;
     end;
     for I := Before to Registry.Count - 1 do

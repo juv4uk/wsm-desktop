@@ -16,7 +16,7 @@ interface
 uses
   vy_wm_types,
   vy_frame, vy_region, vy_wm, vy_text, vy_events, vy_cells, vy_ctrl, vy_fm, vy_realfs, vy_app, vy_programs,
-  vy_cmd;
+  vy_cmd, vy_wm_menu, vy_wm_dock;
 
 const
   SceneWidth = 120;
@@ -29,8 +29,9 @@ var
     Хостові перевірки й сцени лишаються на демонстраційних файлах. Ставить vy_run. }
   FilesReal: Boolean = False;
   { Файли з диска для команди "files", коли є власне джерело (ядро: том «Комори»).
-    Ставить той, хто його створив; тоді FilesReal і демо не вживаються. }
-  FilesSource: TFs = nil;
+    Ставить той, хто його створив; тоді FilesReal і демо не вживаються.
+    Порожній запис (Ctx = nil) означає "джерела нема". }
+  FilesSource: TFs;
   { Масштаб кадрів сцен: 1 для еталонів, більше для перегляду у справжніх пікселях. }
   SceneScale: LongInt = 1;
 
@@ -50,11 +51,12 @@ procedure BuildDialogScene(var Wm: TWm; var F: TFrame; var Dlg: TDialog);
 { Вишня Командер на файловій системі в пам'яті. }
 procedure BuildCommanderScene(var Wm: TWm; var F: TFrame);
 { Демонстраційний Командер на файловій системі в пам'яті; створюється один раз.
-  Справжньої файлової системи в образі ще немає. }
-function SampleCommander: TCommander;
+  Справжньої файлової системи в образі ще немає. Повертається покажчик на
+  спільний запис, щоб його стан не розходився з копіями. }
+function SampleCommander: PCommander;
 { Командер для команди "files": справжня файлова система лише для читання, якщо
   FilesReal, інакше демонстраційна. Title отримує заголовок вікна. }
-function FilesCommander(out Title: string): TCommander;
+function FilesCommander(out Title: string): PCommander;
 
 implementation
 
@@ -66,40 +68,47 @@ var
   SceneFs: TMemFs;
   SceneFm: TCommander;
 
-function SampleCommander: TCommander;
+function SampleCommander: PCommander;
 begin
-  if SceneFs = nil then
+  { Порожній Fs.Ctx означає, що Командер ще не створено. }
+  if SceneFm.Fs.Ctx = nil then
   begin
-    SceneFs := TMemFs.Create;
-    SceneFs.AddDir('/Документи'); SceneFs.AddFile('/Документи/лист.txt', 1200);
-    SceneFs.AddFile('/Документи/звіт.txt', 56000);
-    SceneFs.AddDir('/Малюнки'); SceneFs.AddFile('/Малюнки/вишня.pbm', 4000);
-    SceneFs.AddDir('/Музика'); SceneFs.AddDir('/Архів');
-    SceneFs.AddFile('/readme.txt', 800); SceneFs.AddFile('/vyshnia.img', 3200000);
-    SceneFm := TCommander.Create(SceneFs);
-    SceneFm.GoTo_(1, '/Документи');
+    MemFsInit(SceneFs);
+    MemFsAddDir(SceneFs, '/Документи'); MemFsAddFile(SceneFs, '/Документи/лист.txt', 1200);
+    MemFsAddFile(SceneFs, '/Документи/звіт.txt', 56000);
+    MemFsAddDir(SceneFs, '/Малюнки'); MemFsAddFile(SceneFs, '/Малюнки/вишня.pbm', 4000);
+    MemFsAddDir(SceneFs, '/Музика'); MemFsAddDir(SceneFs, '/Архів');
+    MemFsAddFile(SceneFs, '/readme.txt', 800); MemFsAddFile(SceneFs, '/vyshnia.img', 3200000);
+    CommanderInit(SceneFm, MemFsAsFs(SceneFs));
+    CommanderGoTo(SceneFm, 1, '/Документи');
   end;
-  Result := SceneFm;
+  Result := @SceneFm;
 end;
 
 var
   RealFm, DiskFm: TCommander;
+  { Запис справжньої файлової системи: контекст для таблиці процедур RealFm,
+    тому живе стільки ж, скільки й сам Командер. }
+  SceneRealFs: TRealFs;
 
-function FilesCommander(out Title: string): TCommander;
+function FilesCommander(out Title: string): PCommander;
 begin
-  if FilesSource <> nil then
+  if FilesSource.Ctx <> nil then
   begin
-    if DiskFm = nil then
-      DiskFm := TCommander.Create(FilesSource);
+    if DiskFm.Fs.Ctx = nil then
+      CommanderInit(DiskFm, FilesSource);
     Title := 'Вишня Командер (файли на диску)';
-    Result := DiskFm;
+    Result := @DiskFm;
   end
   else if FilesReal then
   begin
-    if RealFm = nil then
-      RealFm := TCommander.Create(TRealFs.Create('/'));
+    if RealFm.Fs.Ctx = nil then
+    begin
+      RealFsInit(SceneRealFs, '/');
+      CommanderInit(RealFm, RealFsAsFs(SceneRealFs));
+    end;
     Title := 'Вишня Командер (файли, лише читання)';
-    Result := RealFm;
+    Result := @RealFm;
   end
   else
   begin
@@ -114,7 +123,7 @@ begin
   FrameInitScaled(F, ShowcaseWidth, ShowcaseHeight, SceneScale);
   WmInit(Wm, ShowcaseWidth, ShowcaseHeight);
   WmCommanderMenu(Wm, 0);
-  WmAddCommander(Wm, 30, 24, 400, 200, SceneFm, 'Вишня Командер', 0);
+  WmAddCommander(Wm, 30, 24, 400, 200, @SceneFm, 'Вишня Командер', 0);
   WmMenuReload(Wm);
   WmPaintAll(Wm, F);
 end;
@@ -354,8 +363,8 @@ begin
   if Name = 'commander-confirm' then
   begin
     BuildCommanderScene(Wm, F);
-    SceneFm.GoTo_(0, '/Документи');
-    SceneFm.GoTo_(1, '/');
+    CommanderGoTo(SceneFm, 0, '/Документи');
+    CommanderGoTo(SceneFm, 1, '/');
     SceneFm.Active := 0;
     SceneFm.Panel[0].Marked[1] := True;
     SceneFm.Panel[0].Marked[2] := True;

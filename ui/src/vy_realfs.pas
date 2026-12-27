@@ -10,6 +10,10 @@
   Символічні посилання не відкриваються як каталоги (щоб не ходити по колу й
   не виходити з кореня), вони показуються як файли. Каталог із понад EntryMax
   записами віддає лише перші EntryMax.
+
+  Класів тут немає (ADR 0043, #2209): стан - запис TRealFs, а таблицю процедур
+  TFs для нього дає RealFsAsFs(R). Кожна процедура отримує контекст (адресу
+  цього запису) явно першим параметром, без прихованого Self.
 }
 unit vy_realfs;
 
@@ -27,24 +31,17 @@ uses
 function RealIsDir(const Path: string; Attr: LongInt): Boolean;
 
 type
-  TRealFs = class(TFs)
-  private
-    FTrunc: Boolean;
-    FRoot: string;     { без кінцевого роздільника; порожній рядок це корінь системи }
-    function RealPath(const P: string): string;
-  public
-    constructor Create(const ARoot: string);
-    function ReadOnly: Boolean; override;
-    function Truncated: Boolean; override;
-    function ReadHead(const P: string; Max: LongInt; out Text: string): string; override;
-    function List(const Dir: string; out E: TEntryArray): Boolean; override;
-    function Exists(const P: string): Boolean; override;
-    function IsDir(const P: string): Boolean; override;
-    function MakeDir(const P: string): Boolean; override;
-    function Copy(const Src, Dst: string): Boolean; override;
-    function Move(const Src, Dst: string): Boolean; override;
-    function Remove(const P: string): Boolean; override;
+  TRealFs = record
+    Trunc: Boolean;    { останній List віддав не всі записи }
+    Root: string;      { без кінцевого роздільника; порожній рядок це корінь системи }
   end;
+  PRealFs = ^TRealFs;
+
+{ Створює джерело над коренем ARoot (колишній TRealFs.Create). }
+procedure RealFsInit(var R: TRealFs; const ARoot: string);
+
+{ Таблиця процедур для цього запису (Ctx = @R). }
+function RealFsAsFs(var R: TRealFs): TFs;
 
 implementation
 
@@ -65,60 +62,51 @@ begin
 end;
 {$ENDIF}
 
-constructor TRealFs.Create(const ARoot: string);
+procedure RealFsInit(var R: TRealFs; const ARoot: string);
 begin
-  inherited Create;
-  FRoot := ARoot;
-  while (Length(FRoot) > 0) and (FRoot[Length(FRoot)] in ['/', '\']) do
-    SetLength(FRoot, Length(FRoot) - 1);
+  R.Trunc := False;
+  R.Root := ARoot;
+  while (Length(R.Root) > 0) and (R.Root[Length(R.Root)] in ['/', '\']) do
+    SetLength(R.Root, Length(R.Root) - 1);
 end;
 
-function TRealFs.ReadOnly: Boolean;
-begin
-  Result := True;
-end;
-
-function TRealFs.Truncated: Boolean;
-begin
-  Result := FTrunc;
-end;
-
-function TRealFs.RealPath(const P: string): string;
+function RealPath(const Root, P: string): string;
 begin
   if P = '/' then
   begin
-    if FRoot = '' then Result := '/' else Result := FRoot + '/';
+    if Root = '' then Result := '/' else Result := Root + '/';
   end
   else
-    Result := FRoot + P;
+    Result := Root + P;
 end;
 
-function TRealFs.List(const Dir: string; out E: TEntryArray): Boolean;
+function RealFsList(var R: TRealFs; const Dir: string;
+  out E: TEntryArray): Boolean;
 var
   SR: TOsSearchRec;
   N: LongInt;
   Base: string;
 begin
   SetLength(E, 0);
-  FTrunc := False;
+  R.Trunc := False;
   Result := False;
   if Pos('..', Dir) > 0 then
     Exit;
   N := 0;
-  Base := RealPath(Dir);
+  Base := RealPath(R.Root, Dir);
   if Base[Length(Base)] <> '/' then
     Base := Base + '/';      { без цього "sub*" знайшло б сам каталог sub }
   if OsFindFirst(Base + '*', OS_FA_ANY, SR) <> osOk then
   begin
     { каталог без жодного запису або недоступний }
     OsFindClose(SR);
-    Result := OsDirExists(RealPath(Dir)) = osOk;
+    Result := OsDirExists(RealPath(R.Root, Dir)) = osOk;
     Exit;
   end;
   Result := True;
   repeat
     if (SR.Name <> '.') and (SR.Name <> '..') and (N >= EntryMax) then
-      FTrunc := True
+      R.Trunc := True
     else if (SR.Name <> '.') and (SR.Name <> '..') then
     begin
       SetLength(E, N + 1);
@@ -132,13 +120,21 @@ begin
   OsFindClose(SR);
 end;
 
-function TRealFs.Exists(const P: string): Boolean;
+function RealFsExists(const R: TRealFs; const P: string): Boolean;
 begin
   Result := (Pos('..', P) = 0) and
-    ((OsFileExists(RealPath(P)) = osOk) or (OsDirExists(RealPath(P)) = osOk));
+    ((OsFileExists(RealPath(R.Root, P)) = osOk) or
+     (OsDirExists(RealPath(R.Root, P)) = osOk));
 end;
 
-function TRealFs.ReadHead(const P: string; Max: LongInt; out Text: string): string;
+function RealFsIsDir(const R: TRealFs; const P: string): Boolean;
+begin
+  Result := (Pos('..', P) = 0) and RealIsDir(RealPath(R.Root, P), OS_FA_DIRECTORY)
+    and (OsDirExists(RealPath(R.Root, P)) = osOk);
+end;
+
+function RealFsReadHead(var R: TRealFs; const P: string; Max: LongInt;
+  out Text: string): string;
 {$IFDEF UNIX}
 var
   St: Stat;
@@ -150,7 +146,7 @@ begin
   Result := '';
   if Pos('..', P) > 0 then
     Exit('шлях не дозволено');
-  Full := RealPath(P);
+  Full := RealPath(R.Root, P);
   { лише звичайні файли: ні посилання, ні пристрої, ні канали, ні сокети (щоб не зависнути) }
   if fpLStat(PChar(Full), @St) <> 0 then
     Exit('немає такого файла');
@@ -180,14 +176,14 @@ begin
   Result := '';
   if Pos('..', P) > 0 then
     Exit('шлях не дозволено');
-  if OsFileExists(RealPath(P)) <> osOk then
+  if OsFileExists(RealPath(R.Root, P)) <> osOk then
     Exit('не звичайний файл, не показується');
   { ReadUpTo, а не ReadAll із обрізанням: ReadHead показує лише
     початок, і для великого файла ReadAll виділив би його весь. }
-  
+
   try
     OsFileInit(F);
-    if OsFileOpen(F, RealPath(P)) <> osOk then
+    if OsFileOpen(F, RealPath(R.Root, P)) <> osOk then
     begin
       Text := '';
       Exit('немає доступу');
@@ -198,35 +194,72 @@ begin
       Result := 'немає доступу';
     end;
   finally
-    
+
   end;
 end;
 {$ENDIF}
 
-function TRealFs.IsDir(const P: string): Boolean;
+{ Поля таблиці TFs для TRealFs: лише передають контекст далі. }
+
+function RealFsReadOnlyProc(Ctx: TFsContext): Boolean;
 begin
-  Result := (Pos('..', P) = 0) and RealIsDir(RealPath(P), OS_FA_DIRECTORY)
-    and (OsDirExists(RealPath(P)) = osOk);
+  { Справжня система лише для читання: жодна дія не дозволена. }
+  Result := True;
 end;
 
-function TRealFs.MakeDir(const P: string): Boolean;
+function RealFsTruncatedProc(Ctx: TFsContext): Boolean;
 begin
+  Result := PRealFs(Ctx)^.Trunc;
+end;
+
+function RealFsReadHeadProc(Ctx: TFsContext; const P: string; Max: LongInt;
+  out Text: string): string;
+begin
+  Result := RealFsReadHead(PRealFs(Ctx)^, P, Max, Text);
+end;
+
+function RealFsListProc(Ctx: TFsContext; const Dir: string;
+  out E: TEntryArray): Boolean;
+begin
+  Result := RealFsList(PRealFs(Ctx)^, Dir, E);
+end;
+
+function RealFsExistsProc(Ctx: TFsContext; const P: string): Boolean;
+begin
+  Result := RealFsExists(PRealFs(Ctx)^, P);
+end;
+
+function RealFsIsDirProc(Ctx: TFsContext; const P: string): Boolean;
+begin
+  Result := RealFsIsDir(PRealFs(Ctx)^, P);
+end;
+
+function RealFsNeverProc(Ctx: TFsContext; const P: string): Boolean;
+begin
+  { MakeDir і Remove справжньої системи завжди відмовляють. }
   Result := False;
 end;
 
-function TRealFs.Copy(const Src, Dst: string): Boolean;
+function RealFsNeverPairProc(Ctx: TFsContext; const Src, Dst: string): Boolean;
 begin
+  { Copy і Move справжньої системи завжди відмовляють. }
   Result := False;
 end;
 
-function TRealFs.Move(const Src, Dst: string): Boolean;
+function RealFsAsFs(var R: TRealFs): TFs;
 begin
-  Result := False;
-end;
-
-function TRealFs.Remove(const P: string): Boolean;
-begin
-  Result := False;
+  Result.Ctx := @R;
+  Result.ReadOnly := @RealFsReadOnlyProc;
+  Result.Truncated := @RealFsTruncatedProc;
+  Result.ReadHead := @RealFsReadHeadProc;
+  Result.List := @RealFsListProc;
+  Result.Exists := @RealFsExistsProc;
+  Result.IsDir := @RealFsIsDirProc;
+  Result.MakeDir := @RealFsNeverProc;
+  Result.Copy := @RealFsNeverPairProc;
+  Result.Move := @RealFsNeverPairProc;
+  Result.Remove := @RealFsNeverProc;
+  Result.FreeBytes := nil;      { вільного місця не знає }
 end;
 
 end.
