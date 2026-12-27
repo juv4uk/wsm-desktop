@@ -1,7 +1,11 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { Точна форма SeedLine: поле ShortString, клас Char і AnsiString-фрагменти
   в одному ланцюгу. string(S.Name) не потрібен: FPC неявно розширює
-  ShortString у контексті H+ конкатенації. }
+  ShortString у контексті H+ конкатенації.
+
+  Український суфікс задано UTF-8 байтами явно: FPC 3.2.2 може замінювати
+  кириличний літерал на '?' під час перетворення рядків, тому фікстура не
+  повинна залежати від версії FPC замість перевірки розширення ShortString. }
 {$mode fpc}{$H+}{$CODEPAGE UTF8}
 program kernel_seed_line_shortstring;
 
@@ -35,7 +39,7 @@ begin
   SeedLine := SeedLine + OsIntToStr(Distance div 10);
   SeedLine := SeedLine + ',';
   SeedLine := SeedLine + OsIntToStr(Distance mod 10);
-  SeedLine := SeedLine + ' пк';
+  SeedLine := SeedLine + ' '#$D0#$BF#$D0#$BA;
 end;
 
 var
