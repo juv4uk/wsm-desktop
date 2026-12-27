@@ -45,7 +45,9 @@ function FpcBuildCacheKeyWithCompilerAndDefines(const PackageStem, SourceHash,
   const Profile: TFpcBuildProfile; const DefinesCsv: string;
   var Key: string; var ErrorText: string): Boolean;
 
-{ Fingerprint точного executable; symlink та не-звичайний файл відхиляються. }
+{ Fingerprint кінцевого executable: безпечне розв'язання ланцюга symlink,
+  після чого обов'язково звичайний виконуваний файл. Цикл/зламане посилання
+  або не-звичайна ціль відхиляються. }
 function FpcCompilerFingerprint(const CompilerPath: string;
   var ResolvedPath, Digest, ErrorText: string): Boolean;
 
@@ -72,6 +74,9 @@ implementation
 
 uses
   bazar_hex, bazar_sha256, bazar_nar
+{$IFDEF UNIX}
+  , BaseUnix
+{$ENDIF}
 {$IFNDEF WSM_WASI}
   , Process
 {$ENDIF}
@@ -487,8 +492,12 @@ end;
 
 function FpcCompilerFingerprint(const CompilerPath: string;
   var ResolvedPath, Digest, ErrorText: string): Boolean;
+{$IFDEF UNIX}
 var
   F: TFileStream;
+  Buffer: array[0..4095] of Char;
+  LinkTarget, NextPath: string;
+  LinkLength, I: LongInt;
 begin
   ResolvedPath := '';
   Digest := '';
@@ -500,9 +509,43 @@ begin
     ErrorText := 'не знайдено виконуваний файл компілятора: ' + CompilerPath;
     Exit;
   end;
+  ResolvedPath := ExpandFileName(ResolvedPath);
+
+  { /usr/bin/fpc зазвичай є посиланням на пакетний executable. Хешувати
+    треба саме кінцевий файл, тому розв'язуємо кожне посилання явно. }
+  for I := 1 to 16 do
+  begin
+    if not IsLink(ResolvedPath) then
+      Break;
+    FillChar(Buffer, SizeOf(Buffer), 0);
+    LinkLength := fpReadLink(PChar(ResolvedPath), @Buffer[0],
+      SizeOf(Buffer) - 1);
+    if LinkLength <= 0 then
+    begin
+      ErrorText := 'не вдалося прочитати symlink компілятора: ' + ResolvedPath;
+      Exit;
+    end;
+    SetString(LinkTarget, PChar(@Buffer[0]), LinkLength);
+    if LinkTarget = '' then
+    begin
+      ErrorText := 'symlink компілятора має порожню ціль: ' + ResolvedPath;
+      Exit;
+    end;
+    if LinkTarget[1] = PathDelim then
+      NextPath := LinkTarget
+    else
+      NextPath := ExtractFileDir(ResolvedPath) + PathDelim + LinkTarget;
+    NextPath := ExpandFileName(NextPath);
+    if NextPath = ResolvedPath then
+    begin
+      ErrorText := 'цикл symlink у шляху компілятора: ' + ResolvedPath;
+      Exit;
+    end;
+    ResolvedPath := NextPath;
+  end;
   if IsLink(ResolvedPath) then
   begin
-    ErrorText := 'компілятор не може бути символьним посиланням: ' + ResolvedPath;
+    ErrorText := 'ланцюг symlink компілятора перевищує 16 переходів';
     Exit;
   end;
   if not IsRegularFile(ResolvedPath) then
@@ -526,6 +569,14 @@ begin
   end;
   FpcCompilerFingerprint := True;
 end;
+{$ELSE}
+begin
+  ResolvedPath := '';
+  Digest := '';
+  ErrorText := 'fingerprint компілятора доступний лише для звичайного локального файла';
+  FpcCompilerFingerprint := False;
+end;
+{$ENDIF}
 
 { TProcess.RunCommandLoop drains stdout and stderr while the child runs.
   Waiting first can deadlock when the bounded OS pipe buffer fills. }
