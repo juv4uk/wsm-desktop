@@ -45,6 +45,6 @@ begin
   Star.Name := 'Sirius';
   Star.Cls := 'G';
   Line := SeedLine(Star, 123);
-  if Line <> 'Sirius G  12,3 пк' then Halt(1);
+  { Вихід друкує еталон FPC; differential harness порівнює байти з Кісточкою. }
   WriteLn(Line);
 end.
