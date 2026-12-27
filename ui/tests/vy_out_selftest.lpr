@@ -16,7 +16,7 @@
 
 program vy_out_selftest;
 
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   {$ifdef unix}cwstring,{$endif} SysUtils, vy_frame, vy_out;
@@ -39,7 +39,7 @@ end;
 
 function TempPath(const Suffix: string): string;
 begin
-  Result := GetTempDir(False) + 'vy_out_selftest_' + Suffix;
+  TempPath := GetTempDir(False) + 'vy_out_selftest_' + Suffix;
 end;
 
 function ReadAll(const Path: string): RawByteString;
@@ -47,7 +47,7 @@ var
   Handle: File;
   Size: LongInt;
 begin
-  Result := '';
+  ReadAll := '';
   Assign(Handle, Path);
   {$I-}
   Reset(Handle, 1);
@@ -57,8 +57,8 @@ begin
   Size := FileSize(Handle);
   if Size > 0 then
   begin
-    SetLength(Result, Size);
-    BlockRead(Handle, Result[1], Size);
+    SetLength(ReadAll, Size);
+    BlockRead(Handle, ReadAll[1], Size);
   end;
   Close(Handle);
 end;
@@ -87,7 +87,7 @@ begin
   for I := 1 to Length(A) do
     if Byte(A[I]) <> Byte(B[I]) then
       Exit(False);
-  Result := True;
+  BytesEqual := True;
 end;
 
 procedure TestFreshWrite;

@@ -3,7 +3,7 @@
 { Самотест переваги системних сполучень (#1699). }
 program vy_app_system_shortcut_selftest;
 
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   vy_wm_types,
@@ -39,7 +39,7 @@ procedure BlankDraw(var G: TCellGrid); begin end;
 function ExecuteAdoptSource(OwnerContext, ActionIndex: LongInt): Boolean;
 begin
   Inc(ExecutorCalls);
-  Result := OwnerContext = AdoptApp;
+  ExecuteAdoptSource := OwnerContext = AdoptApp;
 end;
 
 procedure HandleAdoptCommand(var WindowManager: TWm; App, Cmd: LongInt;

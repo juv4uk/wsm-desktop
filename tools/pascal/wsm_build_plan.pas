@@ -9,7 +9,7 @@
 
 program wsm_build_plan;
 
-{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, Classes, fpjson, jsonparser, wsm_canonical, bazar_sha256, cwstring;
@@ -27,7 +27,7 @@ var
 begin
   C := D.FindPath(Path);
   if (C = nil) or (C.JSONType = jtNull) then Exit('');
-  Result := C.AsString;
+  GetS := C.AsString;
 end;
 
 function IsCriticality(D: TJSONData; const Role: string): Boolean;
@@ -39,7 +39,7 @@ begin
   if (C = nil) or (C.JSONType <> jtArray) then Exit(False);
   for i := 0 to C.Count - 1 do
     if C.Items[i].AsString = Role then Exit(True);
-  Result := False;
+  IsCriticality := False;
 end;
 
 function HasCriticalRequired(D: TJSONData): Boolean;
@@ -48,7 +48,7 @@ var
 begin
   for i := 0 to High(CRITICAL_REQUIRED) do
     if IsCriticality(D, CRITICAL_REQUIRED[i]) then Exit(True);
-  Result := False;
+  HasCriticalRequired := False;
 end;
 
 procedure AddUnique(List: TStringList; const S: string);
@@ -258,7 +258,7 @@ begin
     Plan.Add('execution', Exec);
 
     Plan.Add('plan_sha256', Sha256String(CanonicalJson(Plan.AsJSON)));
-    Result := Plan;
+    BuildPlan := Plan;
   Report.Free;
 end;
 

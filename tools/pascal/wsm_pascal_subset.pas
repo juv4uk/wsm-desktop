@@ -14,7 +14,7 @@
 
 program wsm_pascal_subset;
 
-{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, Classes, cwstring;
@@ -34,7 +34,7 @@ var
   Before, After: Char;
   Ok: Boolean;
 begin
-  Result := 0;
+  CountWord := 0;
   if Word = '' then Exit;
   P := Pos(Word, Text);
   while P > 0 do
@@ -51,7 +51,7 @@ begin
       After := Text[I];
       if After in ['a'..'z', 'A'..'Z', '0'..'9', '_'] then Ok := False;
     end;
-    if Ok then Inc(Result);
+    if Ok then Inc(CountWord);
     P := Pos(Word, Text, P + 1);
   end;
 end;
@@ -64,12 +64,12 @@ function CountBoundedString(const Text: string): LongInt;
 var
   P, I: LongInt;
 begin
-  Result := 0;
+  CountBoundedString := 0;
   P := Pos('string[', Text);
   while P > 0 do
   begin
     if (P = 1) or not (Text[P - 1] in ['a'..'z', 'A'..'Z', '0'..'9', '_']) then
-      Inc(Result);
+      Inc(CountBoundedString);
     I := P + 7;
     P := Pos('string[', Text, I);
   end;
@@ -81,7 +81,7 @@ var
   i, k: LongInt;
   Line, Low_: string;
 begin
-  Result := True;
+  CountInFile := True;
   if not FileExists(Path) then
     Exit(False);
   F := TStringList.Create;

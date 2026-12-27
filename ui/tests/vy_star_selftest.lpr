@@ -22,7 +22,7 @@
 
 program vy_star_selftest;
 
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF}
@@ -46,12 +46,12 @@ end;
 
 function DirText(D: LongInt): string;
 begin
-  Result := 'напрямок=' + IntToStr(D);
+  DirText := 'напрямок=' + IntToStr(D);
 end;
 
 function PointText(DX, DY, Got: LongInt): string;
 begin
-  Result := Format('(%d,%d) -> %d', [DX, DY, Got]);
+  PointText := Format('(%d,%d) -> %d', [DX, DY, Got]);
 end;
 
 procedure CheckDir(const Name: string; DX, DY, Want: LongInt);

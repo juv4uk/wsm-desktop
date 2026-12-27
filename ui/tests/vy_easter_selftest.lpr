@@ -3,7 +3,7 @@
   --selftest запускає перевірки; --shots ТЕКА (або стара позиційна ТЕКА) пише PBM-знімки. }
 program vy_easter_selftest;
 
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   vy_wm_types,
@@ -32,7 +32,7 @@ begin
     for X := 0 to A.Width - 1 do
       if FrameGetPhys(A, X, Y) <> FrameGetPhys(B, X, Y) then
         Exit(False);
-  Result := True;
+  Same := True;
 end;
 
 var
@@ -50,7 +50,7 @@ var
   ArgI: LongInt;
   Arg: string;
 begin
-  Result := False;
+  ParseArgs := False;
   Dir := '';
   ArgI := 1;
   while ArgI <= ParamCount do
@@ -113,7 +113,7 @@ begin
     end;
     Dir := ExcludeTrailingPathDelimiter(ExpandFileName(Dir));
   end;
-  Result := True;
+  ParseArgs := True;
 end;
 
 procedure Click(X, Y: LongInt; NowMs: Int64);

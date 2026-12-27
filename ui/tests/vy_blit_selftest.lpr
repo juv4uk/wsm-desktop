@@ -19,7 +19,7 @@
 
 program vy_blit_selftest;
 
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   {$ifdef unix}cwstring,{$endif}
@@ -43,7 +43,7 @@ end;
 
 function HexByte(B: Byte): string;
 begin
-  Result := IntToHex(B, 2);
+  HexByte := IntToHex(B, 2);
 end;
 
 { Рядок байтів у шістнадцятковому вигляді - щоб бачити порядок каналів,
@@ -52,9 +52,9 @@ function RowHex(P: PByte; N: LongInt): string;
 var
   I: LongInt;
 begin
-  Result := '';
+  RowHex := '';
   for I := 0 to N - 1 do
-    Result := Result + HexByte(P[I]);
+    RowHex := RowHex + HexByte(P[I]);
 end;
 
 procedure TestByteOrder;
