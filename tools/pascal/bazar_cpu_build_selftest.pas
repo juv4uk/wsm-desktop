@@ -15,7 +15,7 @@
 }
 program bazar_cpu_build_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, Classes, bazar_cpu_build, bazar_sha256, cwstring, wsm_utf8_locale;
@@ -43,9 +43,9 @@ begin
 end;
 
 function Select(const Cpus, Fpus: string; Level: Byte;
-  out P: TFpcBuildProfile; out Err: string): Boolean;
+  var P: TFpcBuildProfile; var Err: string): Boolean;
 begin
-  Result := SelectFpcBuildProfile(Cpus, Fpus, Level, P, Err);
+  Select := SelectFpcBuildProfile(Cpus, Fpus, Level, P, Err);
 end;
 
 procedure ExpectProfile(const Name, Cpus, Fpus: string; Level: Byte;
@@ -113,7 +113,7 @@ function ProfileV3: TFpcBuildProfile;
 var
   Err: string;
 begin
-  if not Select(CPUS_322, FPUS_322, 3, Result, Err) then
+  if not Select(CPUS_322, FPUS_322, 3, ProfileV3, Err) then
     Halt(2);
 end;
 
@@ -224,12 +224,12 @@ end;
 
 function FindFpc: string;
 begin
-  Result := GetEnvironmentVariable('FPC');
-  if Result = '' then
-    Result := 'fpc';
+  FindFpc := GetEnvironmentVariable('FPC');
+  if FindFpc = '' then
+    FindFpc := 'fpc';
   { Просте ім'я (як у make: FPC=fpc) шукаємо в PATH, бо TProcess шлях не шукає. }
-  if ExtractFilePath(Result) = '' then
-    Result := ExeSearch(Result + {$IFDEF WINDOWS}'.exe'{$ELSE}''{$ENDIF},
+  if ExtractFilePath(FindFpc) = '' then
+    FindFpc := ExeSearch(FindFpc + {$IFDEF WINDOWS}'.exe'{$ELSE}''{$ENDIF},
       GetEnvironmentVariable('PATH'));
 end;
 
@@ -238,12 +238,9 @@ var
   S: TStringList;
 begin
   S := TStringList.Create;
-  try
-    S.Text := Text;
-    S.SaveToFile(Path);
-  finally
-    S.Free;
-  end;
+  S.Text := Text;
+  S.SaveToFile(Path);
+  S.Free;
 end;
 
 { Знімає звичайні файли теки (без рекурсії й без символьних посилань). }
@@ -311,52 +308,49 @@ begin
   WriteFile(Src + PathDelim + 'bad.pas', 'program bad; begin нема_такого; end.');
   { Коректна програма під хибним розширенням: відмовити має саме розширення. }
   WriteFile(Src + PathDelim + 'note.txt', 'program note; begin end.');
-  try
-    Check(CompileFpcProject(Fpc, Src, 'ok.pas', Outd, Unitd, 'okbin', P, False,
-      Log, Err), 'компіляція ok.pas: ' + Err);
-    Built := Outd + PathDelim + 'okbin';
-    Check(FileExists(Built), 'результат створено: ' + Built);
-    Check(not CompileFpcProject(Fpc, Src, 'ok.pas', Outd, Unitd, 'okbin', P, False,
-      Log, Err), 'повторна компіляція не перезаписує');
-    Check(Pos('уже існує', Err) > 0, 'причина: уже існує: ' + Err);
-    Check(CompileFpcProject(Fpc, Src, 'ok.pas', Outd, Unitd, 'okasm', P, True,
-      Log, Err), 'компіляція з -a -al: ' + Err);
-    Check(not CompileFpcProject(Fpc, Src, 'bad.pas', Outd, Unitd, 'badbin', P,
-      False, Log, Err), 'помилка в джерелі відхиляється');
-    Check(Err <> '', 'помилка компілятора має текст');
-    Check(not FileExists(Outd + PathDelim + 'badbin'), 'після помилки результату нема');
+  Check(CompileFpcProject(Fpc, Src, 'ok.pas', Outd, Unitd, 'okbin', P, False,
+    Log, Err), 'компіляція ok.pas: ' + Err);
+  Built := Outd + PathDelim + 'okbin';
+  Check(FileExists(Built), 'результат створено: ' + Built);
+  Check(not CompileFpcProject(Fpc, Src, 'ok.pas', Outd, Unitd, 'okbin', P, False,
+    Log, Err), 'повторна компіляція не перезаписує');
+  Check(Pos('уже існує', Err) > 0, 'причина: уже існує: ' + Err);
+  Check(CompileFpcProject(Fpc, Src, 'ok.pas', Outd, Unitd, 'okasm', P, True,
+    Log, Err), 'компіляція з -a -al: ' + Err);
+  Check(not CompileFpcProject(Fpc, Src, 'bad.pas', Outd, Unitd, 'badbin', P,
+    False, Log, Err), 'помилка в джерелі відхиляється');
+  Check(Err <> '', 'помилка компілятора має текст');
+  Check(not FileExists(Outd + PathDelim + 'badbin'), 'після помилки результату нема');
 
-    { Відмови до запуску компілятора. }
-    Check(not CompileFpcProject(Fpc, Src, 'sub' + PathDelim + 'ok.pas', Outd,
-      Unitd, 'x1', P, False, Log, Err), 'проєкт зі шляхом відхиляється');
-    Check(not CompileFpcProject(Fpc, Src, '..' + PathDelim + 'ok.pas', Outd,
-      Unitd, 'x2', P, False, Log, Err), 'проєкт з .. відхиляється');
-    Check(not CompileFpcProject(Fpc, Src, 'ok.pas', Outd, Unitd,
-      '..' + PathDelim + 'x', P, False, Log, Err), 'вихід зі шляхом відхиляється');
-    Check(not CompileFpcProject(Fpc, Src, 'note.txt', Outd, Unitd, 'x3', P, False,
-      Log, Err), 'розширення .txt відхиляється');
-    Check(not CompileFpcProject(Fpc, Src, 'нема.pas', Outd, Unitd, 'x4', P, False,
-      Log, Err), 'відсутній проєкт відхиляється');
-    Check(not CompileFpcProject(Fpc, Src, 'ok.pas', Src, Unitd, 'x5', P, False,
-      Log, Err), 'вихід у теку джерел відхиляється');
-    Check(not CompileFpcProject(Fpc, Src, 'ok.pas', Outd, Src, 'x6', P, False,
-      Log, Err), 'unit-тека = тека джерел відхиляється');
-    Check(not CompileFpcProject(Fpc, Work + PathDelim + 'нема', 'ok.pas', Outd,
-      Unitd, 'x7', P, False, Log, Err), 'відсутня тека джерел відхиляється');
-    FillChar(P, SizeOf(P), 0);
-    Check(not CompileFpcProject(Fpc, Src, 'ok.pas', Outd, Unitd, 'x8', P, False,
-      Log, Err), 'порожній профіль відхиляється');
-  finally
-    { Прибираємо лише те, що створили. }
-    { Тека створена цим процесом (перевірено вище), тож знімаємо її вміст. }
-    DeleteDirContents(Unitd);
-    DeleteDirContents(Outd);
-    DeleteDirContents(Src);
-    RemoveDir(Unitd);
-    RemoveDir(Outd);
-    RemoveDir(Src);
-    RemoveDir(Work);
-  end;
+  { Відмови до запуску компілятора. }
+  Check(not CompileFpcProject(Fpc, Src, 'sub' + PathDelim + 'ok.pas', Outd,
+    Unitd, 'x1', P, False, Log, Err), 'проєкт зі шляхом відхиляється');
+  Check(not CompileFpcProject(Fpc, Src, '..' + PathDelim + 'ok.pas', Outd,
+    Unitd, 'x2', P, False, Log, Err), 'проєкт з .. відхиляється');
+  Check(not CompileFpcProject(Fpc, Src, 'ok.pas', Outd, Unitd,
+    '..' + PathDelim + 'x', P, False, Log, Err), 'вихід зі шляхом відхиляється');
+  Check(not CompileFpcProject(Fpc, Src, 'note.txt', Outd, Unitd, 'x3', P, False,
+    Log, Err), 'розширення .txt відхиляється');
+  Check(not CompileFpcProject(Fpc, Src, 'нема.pas', Outd, Unitd, 'x4', P, False,
+    Log, Err), 'відсутній проєкт відхиляється');
+  Check(not CompileFpcProject(Fpc, Src, 'ok.pas', Src, Unitd, 'x5', P, False,
+    Log, Err), 'вихід у теку джерел відхиляється');
+  Check(not CompileFpcProject(Fpc, Src, 'ok.pas', Outd, Src, 'x6', P, False,
+    Log, Err), 'unit-тека = тека джерел відхиляється');
+  Check(not CompileFpcProject(Fpc, Work + PathDelim + 'нема', 'ok.pas', Outd,
+    Unitd, 'x7', P, False, Log, Err), 'відсутня тека джерел відхиляється');
+  FillChar(P, SizeOf(P), 0);
+  Check(not CompileFpcProject(Fpc, Src, 'ok.pas', Outd, Unitd, 'x8', P, False,
+    Log, Err), 'порожній профіль відхиляється');
+  { Прибираємо лише те, що створили. }
+  { Тека створена цим процесом (перевірено вище), тож знімаємо її вміст. }
+  DeleteDirContents(Unitd);
+  DeleteDirContents(Outd);
+  DeleteDirContents(Src);
+  RemoveDir(Unitd);
+  RemoveDir(Outd);
+  RemoveDir(Src);
+  RemoveDir(Work);
 end;
 
 begin
