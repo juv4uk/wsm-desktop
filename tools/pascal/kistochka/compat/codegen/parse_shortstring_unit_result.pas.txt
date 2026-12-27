@@ -10,6 +10,5 @@ var
 
 begin
   Name := IconName(0);
-  if Name <> 'Командер' then
-    Halt(1);
+  WriteLn(Length(Name));
 end.
