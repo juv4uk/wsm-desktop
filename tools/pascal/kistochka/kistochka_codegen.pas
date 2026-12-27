@@ -3050,8 +3050,8 @@ end;
 
 function RecordDesc(Node: TAstNodeId): LongInt;
 var
-  Declaration, TypeNode, Name, Backing: TAstNodeId;
-  FieldDesc, D, Offset, MaxAlign, I, First, BackingDesc: LongInt;
+  Declaration, TypeNode, Name: TAstNodeId;
+  FieldDesc, D, Offset, MaxAlign, I, First: LongInt;
   Pack, FieldAlign: LongInt;
   NameOffset, NameLength: LongInt;
 begin
@@ -3070,73 +3070,6 @@ begin
   Declaration := Tree^.Nodes[Node].FirstChild;
   while (Declaration >= 0) and (Failure = ceNone) do
   begin
-    { `property Name: Type read Field;` - read-only аліас поля того самого
-      запису. Власного місця в розкладці властивість не займає: Offset не
-      просувається, Size і Align не змінюються, тому ABI запису той самий,
-      що у FPC. Читання `X.Name` дає той самий зсув, що `X.Field`, а запис
-      через неї відхиляється (ReadOnly у TField). }
-    if Tree^.Nodes[Declaration].Kind = akPropertyDeclaration then
-    begin
-      Name := Tree^.Nodes[Declaration].FirstChild;
-      Backing := Tree^.Nodes[Declaration].LastChild;
-      if (Name < 0) or (Backing < 0) or (Name = Backing) then
-      begin
-        Fail(ceUnsupported, Declaration);
-        Exit;
-      end;
-      TypeNode := Tree^.Nodes[Name].NextSibling;
-      if (TypeNode < 0) or (TypeNode = Backing) then
-      begin
-        Fail(ceUnsupported, Declaration);
-        Exit;
-      end;
-      FieldDesc := ResolveType(TypeNode);
-      if Failure <> ceNone then
-        Exit;
-      NameSpan(Backing, NameOffset, NameLength);
-      BackingDesc := -1;
-      I := First;
-      while (I < FieldCount) and (BackingDesc < 0) do
-      begin
-        if SameName(Fields[I].NameOffset, Fields[I].NameLength, NameOffset,
-          NameLength) then
-          BackingDesc := I;
-        Inc(I);
-      end;
-      if BackingDesc < 0 then
-      begin
-        Fail(ceUnknownName, Backing);
-        Exit;
-      end;
-      { Тип властивості мусить бути рівно типом основи: інакше читання
-        повертало б інший тип, ніж оголошено. }
-      if Fields[BackingDesc].Desc <> FieldDesc then
-      begin
-        Fail(ceTypeMismatch, TypeNode);
-        Exit;
-      end;
-      if FieldCount >= MaxFields then
-      begin
-        Fail(ceTooLarge, Declaration);
-        Exit;
-      end;
-      NameSpan(Name, NameOffset, NameLength);
-      for I := First to FieldCount - 1 do
-        if SameName(Fields[I].NameOffset, Fields[I].NameLength, NameOffset,
-          NameLength) then
-        begin
-          Fail(ceDuplicateName, Name);
-          Exit;
-        end;
-      Fields[FieldCount].NameOffset := PtrInt(Text) + NameOffset;
-      Fields[FieldCount].NameLength := NameLength;
-      Fields[FieldCount].Offset := Fields[BackingDesc].Offset;
-      Fields[FieldCount].Desc := FieldDesc;
-      Fields[FieldCount].ReadOnly := True;
-      Inc(FieldCount);
-      Declaration := Tree^.Nodes[Declaration].NextSibling;
-      Continue;
-    end;
     if Tree^.Nodes[Declaration].Kind <> akVariableDeclaration then
     begin
       Fail(ceUnsupported, Declaration);
@@ -3176,7 +3109,6 @@ begin
       Fields[FieldCount].NameLength := NameLength;
       Fields[FieldCount].Offset := Offset;
       Fields[FieldCount].Desc := FieldDesc;
-      Fields[FieldCount].ReadOnly := False;
       Inc(FieldCount);
       Offset := Offset + Descs[FieldDesc].Size;
       if Descs[FieldDesc].Align > MaxAlign then
@@ -3513,10 +3445,6 @@ begin
   for I := Descs[D].FirstField to Descs[D].FirstField + Descs[D].FieldCount - 1 do
     if SameName(Fields[I].NameOffset, Fields[I].NameLength, Offset, Length) then
     begin
-      { Властивість читає поле, але не дає його змінити: запис через неї
-        відхиляє той, хто бачить Writable = False. }
-      if Fields[I].ReadOnly then
-        Writable := False;
       if Fields[I].Offset > 0 then
       begin
         Emit2($48, $05);                 { add rax, imm32 }
