@@ -1669,7 +1669,7 @@ begin
     for I := 0 to N - 1 do
     begin
       if (Length(Cell[I].Name) < 4) or (Pos(Cell[I].Cls, 'OBAFGKM') = 0) then Ok := False;
-      if (SarInt64(Cell[I].WX, CellShift) <> CX) or (SarInt64(Cell[I].WY, CellShift) <> 2) then Ok := False;
+      if (GalaxyCellCoordinate(Cell[I].WX, CellShift) <> CX) or (GalaxyCellCoordinate(Cell[I].WY, CellShift) <> 2) then Ok := False;
     end;
   end;
   Check('зерно: у зорі назва, клас із O B A F G K M й місце в своїй клітинці', Ok);
