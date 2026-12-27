@@ -44,9 +44,13 @@ const
     'system=0.1' + #10;
 
 function Parse(const T: string; var C: TCard): string;
+var
+  E: string;
 begin
-  if CardParse(T, C, Parse) then
-    Parse := '';
+  if CardParse(T, C, E) then
+    Parse := ''
+  else
+    Parse := E;
 end;
 
 function Rejects(const T: string): Boolean;

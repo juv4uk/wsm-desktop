@@ -355,7 +355,6 @@ var
   RootPath, PackageDir, CardPath, Identity, ActualHash, HashErr: string;
   SR: TSearchRec;
   Card: TCard;
-  I: LongInt;
   DependentsList: TStringList;
 
   { Тіло переліку без try..finally FindClose: True — перелік завершено. }
