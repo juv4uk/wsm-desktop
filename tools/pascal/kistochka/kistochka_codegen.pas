@@ -402,10 +402,6 @@ var
   { Модуль увімкнув довгі рядки (директива H+): тоді `string` - це AnsiString.
     Рахується раз на модуль, коли виставляється Text. }
   ModuleLongStrings: Boolean;
-  { Модуль увімкнув директиву `⟨$modeswitch result⟩`: тоді `GenerateElf` - ім'я
-    результату функції навіть у ⟨$mode fpc⟩, як у FPC. Рахується раз на
-    модуль, коли виставляється Text. }
-  ModuleSwitchesResult: Boolean;
   Tree: PAstArena;
   { Модуль, який зараз збирається: його власні імена видно першими. }
   CompilingModule: LongInt;
@@ -1654,14 +1650,10 @@ begin
     end;
 end;
 
-{ Чи можна вживати ім'я `SourceUsesFpcMode` у тілі функції цього модуля. У FPC
-  `SourceUsesFpcMode` є в ObjFPC/Delphi режимах, а в ⟨$mode fpc⟩ його немає, доки
-  модуль не ввімкне ⟨$modeswitch result⟩. Сама лише присутність
-  директиви в тексті - вже підстава: Кісточка не моделює позицію
-  директиви в тілі, а заголовок модуля стоїть до першої підпрограми. }
+{ У чистому FPC mode неявного імені Result немає; результат задається ім'ям функції. }
 function ResultNameAvailable: Boolean;
 begin
-  ResultNameAvailable := (not SourceUsesFpcMode) or ModuleSwitchesResult;
+  ResultNameAvailable := not SourceUsesFpcMode;
 end;
 
 { Чи вмикає текст модуля довгі рядки директивою H+. Тоді `string` - це
@@ -1733,102 +1725,6 @@ begin
       begin
         SourceDeclaresLongStrings := True;
         Exit;
-      end;
-      Inc(I);
-      while (I < Length) and (Source[I] <> '}') do
-        Inc(I);
-      if I < Length then
-        Inc(I);
-    end
-    else
-      Inc(I);
-  end;
-end;
-
-{ Чи вмикає текст модуля директиву `⟨$modeswitch result⟩`. Сканування йде
-  повз коментарі, рядкові літерали й початок самої директиви - так само, як
-  у SourceDeclaresLongStrings: згадка в коментарі режим не міняє. Регістр
-  літер у директиві байдужий, як і в лексері. }
-function SourceSwitchesResult(Source: PChar; Length: LongInt): Boolean;
-const
-  Switch = '{$modeswitch result}';
-  SwitchLen = 20;
-var
-  I, J, Depth: LongInt;
-  Ch, SwitchCh: Char;
-  Match: Boolean;
-begin
-  SourceSwitchesResult := False;
-  if (Source = nil) or (Length < SwitchLen) then
-    Exit;
-  I := 0;
-  while I < Length do
-  begin
-    Ch := Source[I];
-    if Ch = '''' then
-    begin
-      Inc(I);
-      while I < Length do
-        if Source[I] = '''' then
-        begin
-          if (I + 1 < Length) and (Source[I + 1] = '''') then
-            Inc(I, 2)
-          else
-          begin
-            Inc(I);
-            Break;
-          end;
-        end
-        else
-          Inc(I);
-    end
-    else if (Ch = '/') and (I + 1 < Length) and (Source[I + 1] = '/') then
-    begin
-      while (I < Length) and (Source[I] <> #10) do
-        Inc(I);
-    end
-    else if (Ch = '(') and (I + 1 < Length) and (Source[I + 1] = '*') then
-    begin
-      Inc(I, 2);
-      Depth := 1;
-      while (I < Length) and (Depth > 0) do
-        if (Source[I] = '(') and (I + 1 < Length) and (Source[I + 1] = '*') then
-        begin
-          Inc(I, 2);
-          Inc(Depth);
-        end
-        else if (Source[I] = '*') and (I + 1 < Length) and (Source[I + 1] = ')') then
-        begin
-          Inc(I, 2);
-          Dec(Depth);
-        end
-        else
-          Inc(I);
-    end
-    else if Ch = '{' then
-    begin
-      if I + SwitchLen <= Length then
-      begin
-        Match := True;
-        for J := 0 to SwitchLen - 1 do
-        begin
-          Ch := Source[I + J];
-          if (Ch >= 'a') and (Ch <= 'z') then
-            Ch := Chr(Ord(Ch) - 32);
-          SwitchCh := Switch[J + 1];
-          if (SwitchCh >= 'a') and (SwitchCh <= 'z') then
-            SwitchCh := Chr(Ord(SwitchCh) - 32);
-          if Ch <> SwitchCh then
-          begin
-            Match := False;
-            Break;
-          end;
-        end;
-        if Match then
-        begin
-          SourceSwitchesResult := True;
-          Exit;
-        end;
       end;
       Inc(I);
       while (I < Length) and (Source[I] <> '}') do
@@ -3415,7 +3311,14 @@ begin
     end;
     Operation := Tree^.Nodes[Child].OperatorCode;
     if Operation = Ord(tkOut) then
+    begin
+      if SourceUsesFpcMode then
+      begin
+        Fail(ceUnsupported, Child);
+        Exit;
+      end;
       Operation := Ord(tkVar);
+    end;
     TypeNode := Tree^.Nodes[Child].LastChild;
     D := ResolveType(TypeNode);
     { const-запис і const-масив у підписі - це теж посилання: FPC передає
@@ -13244,7 +13147,14 @@ begin
     Operation := Tree^.Nodes[Child].OperatorCode;
     { out діє як var: передача за посиланням, без перевірки початкового значення. }
     if Operation = Ord(tkOut) then
+    begin
+      if SourceUsesFpcMode then
+      begin
+        Fail(ceUnsupported, Child);
+        Exit;
+      end;
       Operation := Ord(tkVar);
+    end;
     TypeNode := Tree^.Nodes[Child].LastChild;
     if ParamIsUntyped then
     begin
@@ -14225,7 +14135,6 @@ begin
     тексту. }
   AttResetCache;
   ModuleLongStrings := SourceDeclaresLongStrings(Text, TextLength);
-  ModuleSwitchesResult := SourceSwitchesResult(Text, TextLength);
   Tree := Modules[Index].Arena;
   Root := Modules[Index].Root;
   ProgramName := -1;
