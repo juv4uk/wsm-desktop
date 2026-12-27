@@ -5,7 +5,7 @@
   кличе їх. }
 unit vy_wm_settings;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}
 
 interface
 

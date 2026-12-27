@@ -2,7 +2,7 @@
 { Пряме подання інсталятора в системі "Вишня".
   Модуль лише використовує наявні vy_wm і vy_ctrl як бібліотеки. Цикл подій,
   перемикання активного app і доставка черги залишаються власністю оболонки. }
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}
 unit vy_install_shell;
 
 interface
@@ -404,22 +404,19 @@ begin
   RgnClear(Damage);
   InstallerShellInit(Session, Evidence);
   Provider := TStaticHwProvider.Create(Snapshot);
-  try
-    InstallerShellSetHardwareFromProvider(Session, Provider);
-    ShellExpect(InstallerShellAttach(Wm, Session, 1, Damage), Failures,
-      'звіт без ID має пройти через штатне підключення модуля');
-    if Session.Attached then
-    begin
-      ShellExpect(Wm.Apps[1].MenuCount[0] = 0, Failures,
-        'оболонка не дублює глобальну модель меню');
-      ShellExpect(not InstallerShellDispatchAppCommand(Wm, Session,
-        Session.AppId, CommandCode(icNext), Damage), Failures,
-        'черга команд не обходить gate звіту без ID');
-      InstallerShellDetach(Wm, Session, Damage);
-    end;
-  finally
-    Provider.Free;
+  InstallerShellSetHardwareFromProvider(Session, Provider);
+  ShellExpect(InstallerShellAttach(Wm, Session, 1, Damage), Failures,
+    'звіт без ID має пройти через штатне підключення модуля');
+  if Session.Attached then
+  begin
+    ShellExpect(Wm.Apps[1].MenuCount[0] = 0, Failures,
+      'оболонка не дублює глобальну модель меню');
+    ShellExpect(not InstallerShellDispatchAppCommand(Wm, Session,
+      Session.AppId, CommandCode(icNext), Damage), Failures,
+      'черга команд не обходить gate звіту без ID');
+    InstallerShellDetach(Wm, Session, Damage);
   end;
+  Provider.Free;
 
   ResetEvidence(Evidence);
 
@@ -444,11 +441,8 @@ begin
   RgnClear(Damage);
   InstallerShellInit(Session, Evidence);
   Provider := TStaticHwProvider.Create(SyntheticNoProfile);
-  try
-    InstallerShellSetHardwareFromProvider(Session, Provider);
-  finally
-    Provider.Free;
-  end;
+  InstallerShellSetHardwareFromProvider(Session, Provider);
+  Provider.Free;
 
   ShellExpect(InstallerShellAttach(Wm, Session, 1, Damage), Failures,
     'installer must attach via the system window manager');
@@ -511,37 +505,34 @@ begin
   Evidence.ConsentStepPurpose := 'fixture review';
   Evidence.ConsentStepDigest := 'fixture:step';
   Provider := TStaticHwProvider.Create(SyntheticIdentityMismatch);
-  try
-    WmInit(Wm, 640, 480);
-    RgnClear(Damage);
-    InstallerShellInit(Session, Evidence);
-    InstallerShellSetHardwareFromProvider(Session, Provider);
-    ShellExpect(InstallerShellAttach(Wm, Session, 2, Damage), Failures,
-      'mismatch fixture must attach through the provider');
-    if Session.Attached then
-    begin
-      ShellExpect(InstallerShellDispatchAppCommand(Wm, Session, Session.AppId,
-        CommandCode(icNext), Damage), Failures,
-        'hardware step can open the profile step with a fresh report');
-      ShellExpect(InstallerShellDispatchAppCommand(Wm, Session, Session.AppId,
-        CommandCode(icNext), Damage), Failures,
-        'validated profile can open the target step');
-      ShellExpect(Session.State.Current = isTarget, Failures,
-        'flow must stop at target before disk identity is accepted');
-      ShellExpect(InstallerViewClick(Session.Dialog, 10, 80), Failures,
-        'target list must accept a mouse selection through vy_ctrl');
-      ShellExpect(InstallerShellSelectedDiskIndex(Session) = 0, Failures,
-        'system host can read the selected disk index for backend verification');
-      ShellExpect(not InstallerShellDispatchAppCommand(Wm, Session,
-        Session.AppId, CommandCode(icNext), Damage), Failures,
-        'queued Next must be refused while the selected disk identity mismatches');
-      ShellExpect(Session.State.Current = isTarget, Failures,
-        'failed target identity gate must preserve the target step');
-      InstallerShellDetach(Wm, Session, Damage);
-    end;
-  finally
-    Provider.Free;
+  WmInit(Wm, 640, 480);
+  RgnClear(Damage);
+  InstallerShellInit(Session, Evidence);
+  InstallerShellSetHardwareFromProvider(Session, Provider);
+  ShellExpect(InstallerShellAttach(Wm, Session, 2, Damage), Failures,
+    'mismatch fixture must attach through the provider');
+  if Session.Attached then
+  begin
+    ShellExpect(InstallerShellDispatchAppCommand(Wm, Session, Session.AppId,
+      CommandCode(icNext), Damage), Failures,
+      'hardware step can open the profile step with a fresh report');
+    ShellExpect(InstallerShellDispatchAppCommand(Wm, Session, Session.AppId,
+      CommandCode(icNext), Damage), Failures,
+      'validated profile can open the target step');
+    ShellExpect(Session.State.Current = isTarget, Failures,
+      'flow must stop at target before disk identity is accepted');
+    ShellExpect(InstallerViewClick(Session.Dialog, 10, 80), Failures,
+      'target list must accept a mouse selection through vy_ctrl');
+    ShellExpect(InstallerShellSelectedDiskIndex(Session) = 0, Failures,
+      'system host can read the selected disk index for backend verification');
+    ShellExpect(not InstallerShellDispatchAppCommand(Wm, Session,
+      Session.AppId, CommandCode(icNext), Damage), Failures,
+      'queued Next must be refused while the selected disk identity mismatches');
+    ShellExpect(Session.State.Current = isTarget, Failures,
+      'failed target identity gate must preserve the target step');
+    InstallerShellDetach(Wm, Session, Damage);
   end;
+  Provider.Free;
 
   Result := Failures = '';
 end;

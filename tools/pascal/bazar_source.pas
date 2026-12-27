@@ -574,12 +574,6 @@ end;
 
 function SurveyRun(const Dir: string; const Manifest: TBazarManifest;
   var Ids: TBazarSurveyIds; var Sizes: TBazarSurveySizes; out ErrorText: string): Boolean;
-const
-  { Типізовані сталі, а не голі літерали: інакше FPC зводить доданок до
-    UnicodeString і попереджає про неявне перетворення. }
-  HashHead: string = ': FileHash narinfo не збігається з файлом передачі (narinfo ';
-  HashMid: string = ', файл sha256:';
-  HashTail: string = ')';
 var
   D, IndexText, InfoText, InfoName, Err, Id, Ext, Hex: string;
   F: TFields;
@@ -650,8 +644,8 @@ begin
     end;
     if 'sha256:' + Copy(NarInfoHashNixBase32(Hex), 1, 52) <> F.FileHash then
     begin
-      ErrorText := Id + HashHead + F.FileHash + HashMid +
-        Copy(NarInfoHashNixBase32(Hex), 1, 52) + HashTail;
+      ErrorText := Id + AnsiString(': FileHash narinfo не збігається з файлом передачі (narinfo ') +
+        F.FileHash + AnsiString(', файл sha256:') + Copy(NarInfoHashNixBase32(Hex), 1, 52) + ')';
       Exit;
     end;
     if IntToStr(XSize) <> F.FileSize then
