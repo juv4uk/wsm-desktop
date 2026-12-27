@@ -14,7 +14,7 @@
   незалежні.
 
   Порівнюється весь stdout побайтово й код виходу. }
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 program kernel_shortstring_copy_value;
 
 type
