@@ -241,15 +241,18 @@ begin
 end;
 
 function WsmHwDecName(N: LongWord): ShortString;
+var
+  Buf: ShortString;
 begin
   if N = 0 then
     Exit('0');
-  WsmHwDecName := '';
+  Buf := '';
   while N > 0 do
   begin
-    WsmHwDecName := Chr(Ord('0') + N mod 10) + WsmHwDecName;
+    Buf := Chr(Ord('0') + N mod 10) + Buf;
     N := N div 10;
   end;
+  WsmHwDecName := Buf;
 end;
 
 end.
