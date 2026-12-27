@@ -4980,6 +4980,43 @@ begin
   BuiltinIs := NameIs(Node, Spelling) and (CalledRoutine(Node) < 0);
 end;
 
+{ `System.X` у позиції виклику: вузол-ім'я X, якщо Callee - поле `System.X`,
+  інакше -1. У FPC `System.Copy(...)` і `Copy(...)` - та сама вбудована
+  функція; стіна - ui/src/vy_fm_fs.pas:345
+  `System.Copy(Dst, 1, Length(Src) + 1) = Src + '/'`. }
+function SystemNameNode(Callee: TAstNodeId): TAstNodeId;
+var
+  Offset, Length: LongInt;
+  Base: TAstNodeId;
+begin
+  SystemNameNode := -1;
+  if (Callee < 0) or (Tree^.Nodes[Callee].Kind <> akFieldExpression) then
+    Exit;
+  Base := Tree^.Nodes[Callee].FirstChild;
+  if (Base < 0) or (Tree^.Nodes[Base].Kind <> akIdentifier) then
+    Exit;
+  NameSpan(Base, Offset, Length);
+  if not WordIs(Offset, Length, 'system') then
+    Exit;
+  if Tree^.Nodes[Callee].LastChild <> Tree^.Nodes[Base].NextSibling then
+    Exit;
+  SystemNameNode := Tree^.Nodes[Callee].LastChild;
+end;
+
+{ Вбудована функція на ім'я, зокрема записана через `System.`. }
+function BuiltinNameIs(Callee: TAstNodeId; Spelling: PChar): Boolean;
+var
+  Inner: TAstNodeId;
+begin
+  BuiltinNameIs := BuiltinIs(Callee, Spelling);
+  if BuiltinNameIs then
+    Exit;
+  Inner := SystemNameNode(Callee);
+  if Inner < 0 then
+    Exit;
+  BuiltinNameIs := BuiltinIs(Inner, Spelling);
+end;
+
 procedure DivideByZeroTrap;
 var
   SkipTrap: LongInt;
@@ -6235,6 +6272,14 @@ begin
     `Rec.S <> 'текст'` (ShortString-поле) не потрапляло в StringCompare і
     відмовляло ceTypeMismatch, хоч `S := Rec.S` і `Length(Rec.S)`
     працювали. }
+  { Copy(ShortString, ...) як значення: блок ShortString[255] в арені.
+    Без цієї гілки порівняння `Copy(S, 2, 2) <> 'bc'` не потрапляло в
+    StringCompare і відмовляло ceTypeMismatch. }
+  if IsCopyCall(Node) and CopySourceIsShortString(Node) then
+  begin
+    IsStringOperand := True;
+    Exit;
+  end;
   if IsDesignatorNode(Node) then
   begin
     D := AnsiOperandDesc(Node);
@@ -6268,6 +6313,14 @@ begin
     if Failure <> ceNone then
       Exit;
     LoadPoolAddress(Offset, Inner);
+    EmitStringOperand := Failure = ceNone;
+    Exit;
+  end;
+  { Copy(ShortString, ...): адресу блока-результату дає
+    EmitCopyShortStringValue. }
+  if IsCopyCall(Inner) and CopySourceIsShortString(Inner) then
+  begin
+    EmitCopyShortStringValue(Inner);
     EmitStringOperand := Failure = ceNone;
     Exit;
   end;
@@ -6430,7 +6483,7 @@ begin
   { Copy(...) у режимі H+ - теж значення AnsiString: без цього
     `Copy(S, 1, 3) = 'abc'` не потрапляв у байтове порівняння й доходив до
     запобіжника в Binary - ceTypeMismatch, хоч FPC приймає. }
-  if BuiltinIs(Callee, 'copy') then
+  if BuiltinNameIs(Callee, 'copy') then
   begin
     Child := Tree^.Nodes[Callee].NextSibling;
     if Child >= 0 then
@@ -6442,7 +6495,7 @@ begin
     Exit;
   end;
   { StringOfChar(C, N) - значення AnsiString (блок із купи SetLength). }
-  if BuiltinIs(Callee, 'stringofchar') then
+  if BuiltinNameIs(Callee, 'stringofchar') then
     Exit(AnsiStringDesc(Node));
   { Ім'я функції без дужок або виклик: беремо опис результату. }
   Routine := CalledRoutine(Callee);
@@ -6507,7 +6560,7 @@ begin
     Length(S) - Index + 1, а без Count копіюється все до кінця рядка. }
   if (Tree^.Nodes[Inner].Kind = akCallExpression) and
      (Tree^.Nodes[Inner].FirstChild >= 0) and
-     BuiltinIs(Tree^.Nodes[Inner].FirstChild, 'copy') then
+     BuiltinNameIs(Tree^.Nodes[Inner].FirstChild, 'copy') then
   begin
     EmitAnsiOperand := False;
     Callee := Tree^.Nodes[Inner].FirstChild;
@@ -7532,10 +7585,16 @@ var
   Symbol: TSymbol;
   D, D2, Index, Disp, NilJump: LongInt;
   Writable, HeaderLen, DynArr: Boolean;
+  NameNode: TAstNodeId;
 begin
   Intrinsic := ConstExprOf(ecS, 0);
   Intrinsic.IsConst := False;
   Argument := Tree^.Nodes[Callee].NextSibling;
+  { `System.Length(S)` тощо: ім'я вбудованої читаємо з поля System.X, а
+    аргумент - з NextSibling вузла Callee (у поля це вже перший аргумент). }
+  NameNode := Callee;
+  if SystemNameNode(Callee) >= 0 then
+    NameNode := SystemNameNode(Callee);
   if (Argument < 0) or (Tree^.Nodes[Argument].NextSibling >= 0) then
   begin
     Fail(ceTypeMismatch, Node);
@@ -7545,7 +7604,7 @@ begin
     (символ має TypeId = ttNone і не є вказівником), тому межі беремо
     з дескриптора символу, як SizeOf бере Size. Значення кладемо в rax
     самі: контракт Intrinsic - "значення вже в rax". }
-  if NameIs(Callee, 'low') or NameIs(Callee, 'high') then
+  if NameIs(NameNode, 'low') or NameIs(NameNode, 'high') then
   begin
     Inner := Argument;
     while (Inner >= 0) and (Tree^.Nodes[Inner].Kind = akExpression) do
@@ -7567,7 +7626,7 @@ begin
         Disp := 16 + 8 * (Routines[Current].ParameterCount - 1 -
           Routines[Current].HiddenOf[Index]);
         EmitLoad(ttInt64, plFrame, Disp, 0);
-        if NameIs(Callee, 'high') then
+        if NameIs(NameNode, 'high') then
         begin
           LoadImmediate(2, 1);
           Emit3($48, $29, $D0);          { sub rax, rdx: High = Length - 1 }
@@ -7581,7 +7640,7 @@ begin
     end;
     if (D >= 0) and (Descs[D].Kind = dkArray) then
     begin
-      if NameIs(Callee, 'high') then
+      if NameIs(NameNode, 'high') then
         LoadImmediate(0, Descs[D].Hi)
       else
         LoadImmediate(0, Descs[D].Lo);
@@ -7602,7 +7661,7 @@ begin
       D := AnsiOperandDesc(Inner);
       if (D >= 0) and (Descs[D].Kind = dkArray) and not IsDynArrayDesc[D] then
       begin
-        if NameIs(Callee, 'high') then
+        if NameIs(NameNode, 'high') then
           LoadImmediate(0, Descs[D].Hi)
         else
           LoadImmediate(0, Descs[D].Lo);
@@ -7640,7 +7699,7 @@ begin
       NilJump := Jump($0F, $84);         { je: nil - довжина 0 }
       Emit4($48, $8B, $40, $F8);         { mov rax, [rax-8] }
       Land(NilJump);
-      if NameIs(Callee, 'high') then
+      if NameIs(NameNode, 'high') then
       begin
         LoadImmediate(2, 1);
         Emit3($48, $29, $D0);            { sub rax, rdx: High = Length - 1 }
@@ -7670,7 +7729,7 @@ begin
         Fail(ceTypeMismatch, Inner);
         Exit;
       end;
-      if NameIs(Callee, 'high') then
+      if NameIs(NameNode, 'high') then
         LoadImmediate(0, TypeLimit(D, True))
       else
         LoadImmediate(0, TypeLimit(D, False));
@@ -7693,7 +7752,7 @@ begin
     Expression лишає в rax (результат виклику, конкатенація). HeaderLen
     означає "довжина вже в rax із заголовка"; байт [0] читає лише
     ShortString. }
-  if NameIs(Callee, 'length') then
+  if NameIs(NameNode, 'length') then
   begin
     Inner := Argument;
     while (Inner >= 0) and (Tree^.Nodes[Inner].Kind = akExpression) do
@@ -7828,7 +7887,7 @@ begin
 
   { Assigned для звичайних і процедурних вказівників: true тоді й лише тоді,
     коли значення не nil. Method pointers тут не представлені backend-ом. }
-  if NameIs(Callee, 'assigned') then
+  if NameIs(NameNode, 'assigned') then
   begin
     E := Expression(Argument);
     if Failure <> ceNone then
@@ -7849,7 +7908,7 @@ begin
   { Odd(X) - молодший біт цілого: true, якщо непарне. FPC бере знакові й
     беззнакові цілі, а Char/Boolean/покажчик - ні ("expected Byte"); стіна
     була в ui/src/vy_fat.pas:310: `if Odd(C) then` з C: LongWord. }
-  if BuiltinIs(Callee, 'odd') then
+  if BuiltinNameIs(Callee, 'odd') then
   begin
     E := Expression(Argument);
     if Failure <> ceNone then
@@ -7877,7 +7936,7 @@ begin
     (звіт писав "немає в дереві: Math"), і через це не кодогенерувалося
     п'ять модулів - wsm.boot_desktop, wsm.desktop, wsm.entry,
     wsm.kernel_input і wsm.scene_bridge. }
-  if BuiltinIs(Callee, 'abs') then
+  if BuiltinNameIs(Callee, 'abs') then
   begin
     E := Expression(Argument);
     if Failure <> ceNone then
@@ -7911,7 +7970,7 @@ begin
   E := Expression(Argument);
   if Failure <> ceNone then
     Exit;
-  if NameIs(Callee, 'ord') then
+  if NameIs(NameNode, 'ord') then
   begin
     if (E.Cls = ecU) and not IsEnumerationDesc(E.Desc) then
       Fail(ceUnsupported, Node);
@@ -8087,7 +8146,7 @@ end;
 function IsCopyCall(Node: TAstNodeId): Boolean;
 begin
   IsCopyCall := (Node >= 0) and (Tree^.Nodes[Node].Kind = akCallExpression) and
-    BuiltinIs(Tree^.Nodes[Node].FirstChild, 'copy');
+    BuiltinNameIs(Tree^.Nodes[Node].FirstChild, 'copy');
 end;
 
 { Copy(S, Index, Count) пише ПРЯМО в місце призначення: на вході rax -
@@ -8593,7 +8652,7 @@ begin
     akCallExpression:
       begin
         Callee := Tree^.Nodes[Node].FirstChild;
-        if BuiltinIs(Callee, 'copy') then
+        if BuiltinNameIs(Callee, 'copy') then
         begin
           { Copy для AnsiString обчислюється в будь-якому виразі: блок
             результату береться з тимчасової арени, а не з місця
@@ -8627,18 +8686,18 @@ begin
             Exit;
           end;
         end
-        else if BuiltinIs(Callee, 'pos') then
+        else if BuiltinNameIs(Callee, 'pos') then
           Expression := PosExpr(Node, Callee)
-        else if BuiltinIs(Callee, 'stringofchar') then
+        else if BuiltinNameIs(Callee, 'stringofchar') then
           Expression := StringOfCharExpr(Node, Callee)
-        else if BuiltinIs(Callee, 'paramstr') then
+        else if BuiltinNameIs(Callee, 'paramstr') then
           Expression := EmitParamStr(Node, Callee)
         else if NameIs(Callee, 'ord') or NameIs(Callee, 'chr') or
-           BuiltinIs(Callee, 'low') or BuiltinIs(Callee, 'high') or
-           BuiltinIs(Callee, 'length') or BuiltinIs(Callee, 'assigned') or
-           BuiltinIs(Callee, 'odd') or BuiltinIs(Callee, 'abs') then
+           BuiltinNameIs(Callee, 'low') or BuiltinNameIs(Callee, 'high') or
+           BuiltinNameIs(Callee, 'length') or BuiltinNameIs(Callee, 'assigned') or
+           BuiltinNameIs(Callee, 'odd') or BuiltinNameIs(Callee, 'abs') then
           Expression := Intrinsic(Node, Callee)
-        else if BuiltinIs(Callee, 'comparebyte') then
+        else if BuiltinNameIs(Callee, 'comparebyte') then
           Expression := CompareByteExpr(Node, Callee)
         else if IsAnsiCastName(Callee) then
           Expression := AnsiCastExpr(Node, Callee)
@@ -9562,6 +9621,235 @@ end;
   (EmitUniqueAnsiSlot): стала пулу чи спільний блок копіюється в купу,
   тож `T := S; Delete(T, ...)` не зачіпає S. Далі зсув байтів усередині
   блоку (rep movsb), нова довжина в заголовку [ptr-8] і нуль у кінці. }
+{ Insert(T, S, Index) для ShortString-призначення. FPC вставляє рядок T у S
+  перед позицією Index (з 1): Index < 1 зводиться до 1, Index > Length(S) -
+  до Length(S) + 1 (тобто дописує в кінець), довжина обрізається до місткості
+  S (string[127] приймає не більше 127 байтів). T - будь-яке рядкове
+  значення ShortString (літерал, змінна, поле, Copy, конкатенація) або
+  символ: його блок дає EmitStringOperandAddress.
+
+  Стіна - ui/src/vy_ctrl.pas:393 `Insert(T, C.Text, C.Caret + 1)`, поле
+  C.Text: string[127]. }
+procedure InsertStatement(Node, Argument: TAstNodeId);
+var
+  Arg1, Arg2, Arg3, Inner: TAstNodeId;
+  TargetDesc, Cap, ClampLo, ClampHi, DoneFit, DoneEmpty, TailLoop, TailDone,
+  CopyDone, TmpOff: LongInt;
+  Writable: Boolean;
+  E: TExpr;
+begin
+  Arg1 := Argument;
+  Arg2 := -1;
+  Arg3 := -1;
+  if Arg1 >= 0 then
+    Arg2 := Tree^.Nodes[Arg1].NextSibling;
+  if Arg2 >= 0 then
+    Arg3 := Tree^.Nodes[Arg2].NextSibling;
+  if (Arg1 < 0) or (Arg2 < 0) or (Arg3 < 0) or
+     (Tree^.Nodes[Arg3].NextSibling >= 0) then
+  begin
+    Fail(ceUnsupported, Node);
+    Exit;
+  end;
+  Inner := Arg2;
+  while (Inner >= 0) and (Tree^.Nodes[Inner].Kind = akExpression) do
+    Inner := Tree^.Nodes[Inner].LastChild;
+  if (Inner < 0) or not IsDesignatorNode(Inner) then
+  begin
+    Fail(ceTypeMismatch, Arg2);
+    Exit;
+  end;
+  Designator(Inner, TargetDesc, Writable);
+  if Failure <> ceNone then
+    Exit;
+  if (TargetDesc < 0) or not Descs[TargetDesc].ShortStr or not Writable then
+  begin
+    Fail(ceUnsupported, Arg2);
+    Exit;
+  end;
+  Cap := Descs[TargetDesc].Hi;
+  Emit($50);                             { push rax: адреса призначення }
+  { Джерело T: рядкове значення ShortString - блок дає
+    EmitStringOperandAddress; AnsiString (у режимі H+ `T: string`) FPC теж
+    приймає - тоді робимо з нього тимчасовий блок ShortString[255] у арені
+    (довжина з заголовка [ptr-8], обрізана до 255). }
+  if IsAnsiOperand(Arg1) then
+  begin
+    if not EmitAnsiOperand(Arg1) then
+    begin
+      if Failure = ceNone then
+        Fail(ceTypeMismatch, Arg1);
+      Exit;
+    end;
+    Emit($50);                           { push rax: дані AnsiString }
+    TmpOff := AllocTemp(256);
+    if TmpOff < 0 then
+    begin
+      Fail(ceTooLarge, Arg1);
+      Exit;
+    end;
+    Emit($5E);                           { pop rsi: дані AnsiString }
+    Emit4($48, $8B, $4E, $F8);           { mov rcx, [rsi-8]: довжина }
+    Emit3($48, $81, $F9);                { cmp rcx, 255 }
+    EmitNumber(255, 4);
+    ClampLo := Jump($0F, $8E);           { jle: довжина вже <= 255 }
+    Emit($B9); EmitNumber(255, 4);       { mov ecx, 255 }
+    Land(ClampLo);
+    Emit($51);                           { push rcx: довжина }
+    EmitTempAddress(TmpOff);             { rax: блок ShortString }
+    Emit3($48, $89, $C7);                { mov rdi, rax: блок }
+    Emit($59);                           { pop rcx: довжина }
+    Emit2($88, $0F);                     { mov [rdi], cl: довжина блока }
+    Emit3($48, $FF, $C7);                { inc rdi: байти після довжини }
+    Emit2($F3, $A4);                     { rep movsb: байти AnsiString }
+    EmitTempAddress(TmpOff);             { rax: блок ShortString }
+  end
+  else
+  begin
+    EmitStringOperandAddress(Arg1);      { rax: блок джерела T }
+    if Failure <> ceNone then
+      Exit;
+  end;
+  Emit($50);                             { push rax: джерело }
+  E := Expression(Arg3);
+  if Failure <> ceNone then
+    Exit;
+  if not ClassIsInt(E.Cls) then
+  begin
+    Fail(ceTypeMismatch, Arg3);
+    Exit;
+  end;
+  ExtendRaxTo(E.TypeId);
+  Emit3($48, $89, $C1);                  { mov rcx, rax: Index (не на стеку) }
+  Emit($5E);                             { pop rsi: джерело T }
+  Emit($5F);                             { pop rdi: призначення S }
+  Emit3($0F, $B6, $07);                  { movzx eax, byte [rdi]: Length(S) }
+  Emit3($0F, $B6, $16);                  { movzx edx, byte [rsi]: Length(T) }
+  Emit4($48, $83, $F9, 1);               { cmp rcx, 1 }
+  ClampLo := Jump($0F, $8D);             { jge: Index уже >= 1 }
+  Emit($B9); EmitNumber(1, 4);           { mov ecx, 1 }
+  Land(ClampLo);
+  Emit3($49, $89, $C1);                  { mov r9, rax }
+  Emit3($49, $FF, $C1);                  { inc r9: Length(S) + 1 }
+  Emit3($4C, $39, $C9);                  { cmp rcx, r9 }
+  ClampHi := Jump($0F, $8E);             { jle: Index у межах }
+  Emit3($4C, $89, $C9);                  { mov rcx, r9: у кінець }
+  Land(ClampHi);
+  Emit3($49, $C7, $C0);                  { mov r8, місткість S }
+  EmitNumber(Cap, 4);
+  Emit3($49, $29, $C0);                  { sub r8, rax: скільки місця лишилось }
+  Emit3($4C, $39, $C2);                  { cmp rdx, r8 }
+  DoneFit := Jump($0F, $8E);             { jle: увесь T уміщається }
+  Emit3($4C, $89, $C2);                  { mov rdx, r8: обрізати T }
+  Land(DoneFit);
+  Emit3($48, $85, $D2);                  { test rdx, rdx }
+  DoneEmpty := Jump($0F, $8E);           { jle: місця немає - нічого }
+  { Хвіст S[Index..Length(S)] зсувається праворуч на Length(T), від кінця. }
+  Emit3($49, $89, $C3);                  { mov r11, rax }
+  Emit3($49, $29, $CB);                  { sub r11, rcx }
+  Emit3($49, $FF, $C3);                  { inc r11: Length(S) - Index + 1 }
+  TailDone := Jump($0F, $8E);            { jle: хвоста немає }
+  Emit4($4C, $8D, $04, $07);             { lea r8, [rdi + rax]: останній байт S }
+  Emit4($4D, $8D, $0C, $10);             { lea r9, [r8 + rdx] }
+  TailLoop := Size;
+  Emit4($45, $0F, $B6, $10);             { movzx r10d, byte [r8] }
+  Emit3($45, $88, $11);                  { mov [r9], r10b }
+  Emit3($49, $FF, $C8);                  { dec r8 }
+  Emit3($49, $FF, $C9);                  { dec r9 }
+  Emit3($49, $FF, $CB);                  { dec r11 }
+  JumpBack($0F, $85, TailLoop);          { jnz TailLoop }
+  Land(TailDone);
+  { Байти T у позицію Index: [rdi+Index] <- [rsi+1], Length(T) байтів. }
+  Emit4($4C, $8D, $04, $0F);             { lea r8, [rdi + rcx] }
+  Emit4($4C, $8D, $4E, $01);             { lea r9, [rsi + 1] }
+  Emit3($49, $89, $D3);                  { mov r11, rdx }
+  CopyDone := Size;
+  Emit4($45, $0F, $B6, $11);             { movzx r10d, byte [r9] }
+  Emit3($45, $88, $10);                  { mov [r8], r10b }
+  Emit3($49, $FF, $C0);                  { inc r8 }
+  Emit3($49, $FF, $C1);                  { inc r9 }
+  Emit3($49, $FF, $CB);                  { dec r11 }
+  JumpBack($0F, $85, CopyDone);          { jnz CopyLoop }
+  { Нова довжина. }
+  Emit3($48, $01, $D0);                  { add rax, rdx }
+  Emit2($88, $07);                       { mov [rdi], al }
+  Land(DoneEmpty);
+end;
+
+{ Delete(S, Index, Count) для ShortString-призначення (на вході rax - адреса
+  блока S, її вже поклав Designator). FPC: Index < 1 зводиться до 1, Index
+  за кінцем або Count <= 0 - нічого, Count обрізається до Length(S) - Index
+  + 1; хвіст зсувається ліворуч, довжина зменшується.
+
+  Стіна - ui/src/vy_ctrl.pas:406 `Delete(C.Text, P, C.Caret - P + 1)`:
+  Delete знав лише AnsiString і відмовляв ceUnsupported на string[127]. }
+procedure DeleteShortString(Node, Arg2, Arg3: TAstNodeId);
+var
+  E: TExpr;
+  DoneHigh, DoneCnt, DoneClamp, ClampIdx, TailDone: LongInt;
+begin
+  Emit($50);                             { push rax: адреса блока S }
+  E := Expression(Arg2);
+  if Failure <> ceNone then
+    Exit;
+  if not ClassIsInt(E.Cls) then
+  begin
+    Fail(ceTypeMismatch, Arg2);
+    Exit;
+  end;
+  ExtendRaxTo(E.TypeId);
+  Emit($50);                             { push rax: Index }
+  E := Expression(Arg3);
+  if Failure <> ceNone then
+    Exit;
+  if not ClassIsInt(E.Cls) then
+  begin
+    Fail(ceTypeMismatch, Arg3);
+    Exit;
+  end;
+  ExtendRaxTo(E.TypeId);
+  Emit3($48, $89, $C2);                  { mov rdx, rax: Count }
+  Emit($5E);                             { pop rsi: Index }
+  Emit($5F);                             { pop rdi: блок S }
+  Emit3($0F, $B6, $07);                  { movzx eax, byte [rdi]: Length(S) }
+  Emit4($48, $83, $FE, 1);               { cmp rsi, 1 }
+  ClampIdx := Jump($0F, $8C);            { jl: Index < 1 - нічого (як FPC) }
+  { (перевірено на FPC 3.2.2: Delete('hello world', 0, 2) лишає рядок) }
+  Emit3($48, $39, $C6);                  { cmp rsi, rax }
+  DoneHigh := Jump($0F, $8F);            { jg: Index за кінцем - нічого }
+  Emit3($48, $85, $D2);                  { test rdx, rdx }
+  DoneCnt := Jump($0F, $8E);             { jle: Count <= 0 - нічого }
+  Emit3($48, $89, $C1);                  { mov rcx, rax }
+  Emit3($48, $29, $F1);                  { sub rcx, rsi }
+  Emit3($48, $FF, $C1);                  { inc rcx: лишилось від Index }
+  Emit3($48, $39, $CA);                  { cmp rdx, rcx }
+  DoneClamp := Jump($0F, $8E);           { jle: Count у межах }
+  Emit3($48, $89, $CA);                  { mov rdx, rcx }
+  Land(DoneClamp);
+  { Нова довжина й блок S у r10/r11: хвіст може бути порожній, а довжину
+    все одно треба записати. }
+  Emit3($49, $89, $C3);                  { mov r11, rax }
+  Emit3($49, $29, $D3);                  { sub r11, rdx: нова довжина }
+  Emit3($49, $89, $FA);                  { mov r10, rdi: блок S }
+  { Скільки байтів зсунути: Length - Index - Count + 1. }
+  Emit3($48, $89, $C1);                  { mov rcx, rax }
+  Emit3($48, $29, $F1);                  { sub rcx, rsi }
+  Emit3($48, $29, $D1);                  { sub rcx, rdx }
+  Emit3($48, $FF, $C1);                  { inc rcx }
+  TailDone := Jump($0F, $8E);            { jle: хвоста немає }
+  Emit4($4C, $8D, $04, $37);             { lea r8, [rdi + rsi]: dst }
+  Emit4($4C, $8D, $0C, $37);             { lea r9, [rdi + rsi] }
+  Emit3($49, $01, $D1);                  { add r9, rdx: src }
+  Emit3($4C, $89, $C7);                  { mov rdi, r8 }
+  Emit3($4C, $89, $CE);                  { mov rsi, r9 }
+  Emit2($F3, $A4);                       { rep movsb }
+  Land(TailDone);
+  Emit3($45, $88, $1A);                  { mov [r10], r11b: нова довжина }
+  Land(DoneCnt);
+  Land(DoneHigh);
+  Land(ClampIdx);
+end;
+
 procedure DeleteStatement(Node, Argument: TAstNodeId);
 var
   Arg1, Arg2, Arg3, Inner: TAstNodeId;
@@ -9596,6 +9884,11 @@ begin
   Designator(Inner, TargetDesc, Writable);
   if Failure <> ceNone then
     Exit;
+  if (TargetDesc >= 0) and Descs[TargetDesc].ShortStr and Writable then
+  begin
+    DeleteShortString(Node, Arg2, Arg3);
+    Exit;
+  end;
   if (TargetDesc < 0) or not IsAnsiDesc(TargetDesc) or not Writable then
   begin
     Fail(ceUnsupported, Arg1);
@@ -10556,11 +10849,11 @@ begin
     end;
     EmitExit;
   end
-  else if BuiltinIs(Callee, 'setlength') then
+  else if BuiltinNameIs(Callee, 'setlength') then
     SetLengthStatement(Node, Argument)
-  else if BuiltinIs(Callee, 'setcodepage') then
+  else if BuiltinNameIs(Callee, 'setcodepage') then
     SetCodePageStatement(Node, Argument)
-  else if BuiltinIs(Callee, 'fillchar') then
+  else if BuiltinNameIs(Callee, 'fillchar') then
   begin
     { FillChar(X, Count, Value): X - за посиланням, решта - значення.
       rep stosb: rdi - адреса, rcx - лічильник, al - значення. }
@@ -10838,8 +11131,10 @@ begin
     StrStatement(Node, Argument)
   else if NameIs(Callee, 'val') and (CalledRoutine(Callee) < 0) then
     ValStatement(Node, Argument)
-  else if BuiltinIs(Callee, 'delete') then
+  else if BuiltinNameIs(Callee, 'delete') then
     DeleteStatement(Node, Argument)
+  else if BuiltinNameIs(Callee, 'insert') then
+    InsertStatement(Node, Argument)
   else if NameIs(Callee, 'getmemorymanager') and
           (CalledRoutine(Callee) < 0) then
     MemoryManagerCall(Node, Argument, True)

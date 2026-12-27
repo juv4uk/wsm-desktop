@@ -137,6 +137,10 @@ CI, а рядок треба прибрати.
 | `Abs(X)` для цілих: знакові - дзеркало двійкового доповнення зі звуженням до типу (`Abs(Low(LongInt))` лишається `Low(LongInt)`, як у FPC), беззнакові - самі біти; `Char`/`Boolean`/покажчик - відмова, і `QWord` теж (у FPC 3.3.1 неоднозначний вибір перевантаження). Дзеркало `ui/src/vy_events.pas:357` `(Abs(X - T.X) <= DblSlop)`, фікстури `kernel_abs`, `refuse_abs_char`, `refuse_abs_qword` | #2204 |
 | Односимвольний літерал як елемент сталої `array[..] of ShortString` чи `array[..] of string` (режим H+): лексер дає `akCharacterLiteral`, а не `akStringLiteral`, і елемент став рядком довжини 1. Дзеркало `ui/src/vy_layout.pas:47` `const UkPunctPlain: array[0..10] of string = ('-', '=', ...)`, фікстура `kernel_const_string_char_elem` | #2204 |
 | `Copy(S, Index, Count)` над `ShortString` як значення (не присвоєння): блок `ShortString[255]` із тимчасової арени (`EmitCopyShortStringValue`), джерело - будь-який `ShortString`-операнд (змінна, поле, виклик, конкатенація); `Index < 1` зводиться до 1, `Count` за лишком обрізається, `Index` за кінцем і `Count <= 0` дають порожній рядок. Дзеркало `ui/src/vy_ctrl.pas:214` `TextWidthUtf8(Copy(C.Text, ...))`, фікстура `kernel_shortstring_copy_value` (відмова `refuse_copy_in_expression` знята) | #2204 |
+| `Insert(T, S, Index)` для `ShortString`-призначення (змінна й поле запису): `Index < 1` зводиться до 1, `Index > Length(S)` дописує в кінець, довжина обрізається до місткості `string[N]`; джерело `T` — рядкове значення `ShortString`, символ або `AnsiString` (у H+). Дзеркало `ui/src/vy_ctrl.pas:393` `Insert(T, C.Text, C.Caret + 1)`, фікстура `kernel_shortstring_insert` | #2204 |
+| `Delete(S, Index, Count)` для `ShortString`-призначення: `Index < 1`, `Index > Length(S)` або `Count <= 0` — нічого (як FPC 3.2.2), `Count` обрізається до лишку, хвіст зсувається ліворуч. Дзеркало `ui/src/vy_ctrl.pas:406` `Delete(C.Text, P, C.Caret - P + 1)`, фікстура `kernel_shortstring_delete` | #2204 |
+| `Copy(ShortString, …)` у порівнянні: `IsStringOperand` і `EmitStringOperand` бачать його як рядкове значення (доти `Copy(S, 2, 2) <> 'bc'` відмовляв `ceTypeMismatch`). Фікстура `kernel_shortstring_copy_expr` | #2204 |
+| Вбудовані, записані через `System.` (`System.Copy`, `System.Length`, `System.Delete`, …): ім'я береться з поля `System.X`, аргументи — з дітей вузла виклику. Дзеркало `ui/src/vy_fm_fs.pas:345` `System.Copy(Dst, 1, Length(Src) + 1) = Src + '/'`, фікстура `kernel_system_qualified` | #2204 |
 
 **Межі множин:** backend підтримує лише множини з переліченим базовим типом
 до 32 значень. Множини зі скалярною основою (зокрема `set of Byte` та
@@ -690,6 +694,28 @@ fixture-ом; невідомий codepage - негативним.
    порожній рядок. Результат - повноцінний `AnsiString`: працює в присвоєнні,
    `Length`, порівнянні й конкатенації. Фікстура `kernel_ansistring_pchar_cast`.
    Саме цю форму вживає `kernel/src/wsm.vmx.pas:1295` - `Step := AnsiString(FailStep)`.
+
+   **`Insert`/`Delete` для `ShortString` і вбудовані через `System.` (27.12.2026, #2204):**
+   наступні стіни після `Copy(ShortString, ...)` як виразу - `Insert` у
+   `ui/src/vy_ctrl.pas:393` (`Insert(T, C.Text, C.Caret + 1)`, поле
+   `string[127]`, `T: string`), `Delete` у `:406` (`Delete(C.Text, P,
+   C.Caret - P + 1)`) і `System.Copy` у `ui/src/vy_fm_fs.pas:345`
+   (`System.Copy(Dst, 1, Length(Src) + 1) = Src + '/'`). Тепер:
+   `Insert(T, S, Index)` пише прямо в `ShortString`-призначення (індекс < 1
+   зводиться до 1, за кінцем - дописує, довжина обрізається до місткості;
+   `T` буває `ShortString`-значенням, символом або `AnsiString`, останній
+   перетворюється в тимчасовий блок `ShortString[255]`); `Delete(S, Index,
+   Count)` для `ShortString` - `Index < 1`, `Index > Length(S)` чи `Count <= 0`
+   нічого не роблять (як FPC 3.2.2), `Count` обрізається до лишку; вбудовані
+   читаються й через `System.` (`BuiltinNameIs`, `SystemNameNode`, у
+   `Intrinsic` ім'я - `NameNode`). Заразом `Copy(ShortString, ...)` тепер
+   бере участь у порівнянні (`IsStringOperand`, `EmitStringOperand`), чого
+   не було: `Copy(S, 2, 2) <> 'bc'` відмовляв `ceTypeMismatch`. Фікстури
+   `kernel_shortstring_insert`, `kernel_shortstring_delete`,
+   `kernel_shortstring_copy_expr`, `kernel_system_qualified`. Корпус ядра:
+   parse 52/52, codegen 43/52; стіна семи модулів тепер
+   `ui/src/vy_fm.pas:724` (`TTrashMode(C.TrashMode)` - приведення цілого до
+   переліку), а `vy_drop.pas:25` і `vy_fm_name.pas:147` - `ceTooLarge`.
 
    **`Abs` і односимвольний елемент сталої-масиву рядків (27.12.2026, #2204):**
    стіна `ui/src/vy_events.pas:357` - `(Abs(X - T.X) <= DblSlop)` у
