@@ -33,11 +33,11 @@ function SelectFpcBuildProfile(const CpuOptions, FpuOptions: string;
   HardwareLevel: Byte; var Profile: TFpcBuildProfile;
   var ErrorText: string): Boolean;
 
+function FpcBuildCacheKey(const PackageStem, SourceHash, FpcVersion,
+  TargetCPU, TargetOS: string; const Profile: TFpcBuildProfile;
+  var Key: string; var ErrorText: string): Boolean;
 function FpcBuildCacheKeyWithDefines(const PackageStem, SourceHash,
   FpcVersion, TargetCPU, TargetOS: string; const Profile: TFpcBuildProfile;
-  const DefinesCsv: string; var Key: string; var ErrorText: string): Boolean;
-function FpcBuildCacheKeyWithDefines(const PackageStem, SourceHash, FpcVersion,
-  TargetCPU, TargetOS: string; const Profile: TFpcBuildProfile;
   const DefinesCsv: string; var Key: string; var ErrorText: string): Boolean;
 
 { Запитує саме вказаний FPC: -ic, -if та -iW. }
@@ -45,9 +45,8 @@ function ProbeFpc(const CompilerPath: string; var CpuOptions, FpuOptions,
   FpcVersion, TargetCPU, TargetOS, ErrorText: string): Boolean;
 
 { Компілює один кореневий проєкт у виділені теки output/units без shell. }
-function CompileFpcProjectWithDefines(const CompilerPath, SourceDir,
-  ProjectFile, OutputDir, UnitDir, OutputName: string;
-  const Profile: TFpcBuildProfile; const DefinesCsv: string;
+function CompileFpcProject(const CompilerPath, SourceDir, ProjectFile,
+  OutputDir, UnitDir, OutputName: string; const Profile: TFpcBuildProfile;
   KeepAssembler: Boolean; var CompilerLog, ErrorText: string): Boolean;
 function CompileFpcProjectWithDefines(const CompilerPath, SourceDir,
   ProjectFile, OutputDir, UnitDir, OutputName: string;
@@ -294,9 +293,9 @@ begin
       Exit(False);
 end;
 
-function FpcBuildCacheKey(const PackageStem, SourceHash, FpcVersion,
-  TargetCPU, TargetOS: string; const Profile: TFpcBuildProfile;
-  var Key: string; var ErrorText: string): Boolean;
+function FpcBuildCacheKeyWithDefines(const PackageStem, SourceHash,
+  FpcVersion, TargetCPU, TargetOS: string; const Profile: TFpcBuildProfile;
+  const DefinesCsv: string; var Key: string; var ErrorText: string): Boolean;
 var
   Material: string;
 begin
@@ -541,8 +540,9 @@ begin
       Exit(False);
 end;
 
-function CompileFpcProject(const CompilerPath, SourceDir, ProjectFile,
-  OutputDir, UnitDir, OutputName: string; const Profile: TFpcBuildProfile;
+function CompileFpcProjectWithDefines(const CompilerPath, SourceDir,
+  ProjectFile, OutputDir, UnitDir, OutputName: string;
+  const Profile: TFpcBuildProfile; const DefinesCsv: string;
   KeepAssembler: Boolean; var CompilerLog, ErrorText: string): Boolean;
 var
   P: TProcess;
