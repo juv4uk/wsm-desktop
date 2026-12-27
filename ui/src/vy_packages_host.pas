@@ -44,6 +44,7 @@ var
   State: TBazarOperationState;
   RequireSignature: Boolean;
 begin
+  HostInstall := prsFailed;
   PackageId := '';
   SignerName := '';
   ErrorText := '';
@@ -57,7 +58,8 @@ begin
   if (CpuText <> '') and not CardHardwareLevelParse(CpuText, CpuLevel) then
   begin
     ErrorText := 'BAZAR_CPU_LEVEL має бути v1, v2, v3 або v4';
-    Exit(prsFailed);
+    HostInstall := prsFailed;
+    Exit;
   end;
   State := BazarManagerInstall(NarPath, Root, '', NarInfoPath, TrustedKeysDir,
     RequireSignature, CpuLevel, '', Dest, SignerName, ErrorText);
