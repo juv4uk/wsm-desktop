@@ -717,26 +717,25 @@ end;
 procedure CompactionTree;
 var
   B: TKomoraBuilder;
-  R, D: TKbNode;
+  R, D: PKbNode;
   I: LongInt;
   Before: RawByteString;
   Used: QWord;
 begin
-  B := TKomoraBuilder.Create(DiskBlocks);
-  R := TKbNode.Create(KmKindDir, '');
-  D := R.AddDir('bin');
-  D.AddFile('run', Content(9000, 3), True);
-  D.AddDir('deep').AddDir('er').AddFile('file', 'deep', False);
-  R.AddSymlink('link', 'bin/run');
-  D := R.AddDir('many');
+  B.Init(DiskBlocks);
+  R := KbNodeNew(KmKindDir, '');
+  D := R^.AddDir('bin');
+  D^.AddFile('run', Content(9000, 3), True);
+  D^.AddDir('deep')^.AddDir('er')^.AddFile('file', 'deep', False);
+  R^.AddSymlink('link', 'bin/run');
+  D := R^.AddDir('many');
   for I := 100 to 179 do
-    D.AddFile('f' + IntToStr(I), IntToStr(I), False);
-  R.AddDir('none');
+    D^.AddFile('f' + IntToStr(I), IntToStr(I), False);
+  R^.AddDir('none');
   B.AddPackage(Key('tree'), R);
   B.Commit('tree');
   SetLength(Disk.Data, Length(B.Image));
   Move(B.Image[0], Disk.Data[0], Length(B.Image));
-  B.Free;
   Disk.Writes := 0;
   Disk.CutAt := -1;
   Disk.Torn := False;

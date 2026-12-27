@@ -69,7 +69,7 @@ var
   F: TFileStream;
   I: LongInt;
   Keys: array of TKmHash;
-  Trees: array of TKbNode;
+  Trees: array of PKbNode;
   Order: array of LongInt;
   J, K: LongInt;
 begin
@@ -83,7 +83,7 @@ begin
     WriteLn(StdErr, 'komora: відмова: файл уже існує');
     CmdMake := 2; Exit;
   end;
-  B := TKomoraBuilder.Create(ImageBlocks);
+  B.Init(ImageBlocks);
   B.IndexFanout := 3;
   SetLength(Keys, 8);
   SetLength(Trees, 8);

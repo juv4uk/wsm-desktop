@@ -526,7 +526,7 @@ tools/pascal/wsm_install_system.pas	pas	unit	fpc	tools/pascal
 tools/pascal/wsm_install_system_tool.pas	pas	program	fpc	tools/pascal
 tools/pascal/wsm_integer_inventory.pas	pas	program	fpc	tools/pascal
 tools/pascal/wsm_kernel_path_check.pas	pas	program	fpc	tools/pascal
-tools/pascal/wsm_komora_build.pas	pas	unit	objfpc	tools/pascal
+tools/pascal/wsm_komora_build.pas	pas	unit	fpc	tools/pascal
 tools/pascal/wsm_komora_cache.pas	pas	unit	fpc	tools/pascal
 tools/pascal/wsm_komora_commit.pas	pas	unit	fpc	tools/pascal
 tools/pascal/wsm_komora_commit_selftest.pas	pas	program	fpc	tools/pascal
