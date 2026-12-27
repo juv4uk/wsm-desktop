@@ -283,6 +283,13 @@ const
     'var X: Double;' + #10 +
     'begin X := X * 0.3; end.';
 
+  { Двовимірна стала-масив: вкладені дужки ((...), (...)). Стіна
+    ui/src/vy_galaxy.pas:73 (Bayer: array[0..7, 0..7] of Byte). }
+  GoodNestedConstArray: PChar =
+    'program GoodNestedArray;' + #10 +
+    'const Bayer: array[0..1, 0..1] of Byte = ((0, 32), (48, 16));' + #10 +
+    'begin end.';
+
   BadTrailingSetComma: PChar =
     'program BadTrailingSetComma;' + #10 +
     'var A: LongInt;' + #10 +
@@ -1438,6 +1445,7 @@ begin
     відмовляє його окремо (compat/codegen/refuse_real_division.pas.txt). }
   TestAccepted('real division parses, codegen refuses it', BadRealDivision);
   TestAccepted('real literals parse, codegen refuses them', GoodRealLiterals);
+  TestAccepted('nested const array parses', GoodNestedConstArray);
   TestRejected('unsupported token in statement position is rejected',
     BadStatementKind, peExpectedStatement);
   TestLocation;
