@@ -8,7 +8,7 @@ uses
   vy_wm_types,
   cwstring, Classes, SysUtils, vy_region, vy_frame, vy_cells, vy_wm, vy_events,
   vy_cmd, vy_core, vy_scene, vy_app, vy_actions, vy_layout,
-  vy_action_search_window, vy_out, bazar_sha256, vy_wm_menu, vy_wm_paint;
+  vy_action_search_window, vy_out, bazar_sha256, vy_wm_menu, vy_wm_paint, vy_wm_windows;
 
 var
   Wm: TWm;

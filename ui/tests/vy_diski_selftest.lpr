@@ -11,7 +11,7 @@ uses
   vy_wm_types,
   cwstring, SysUtils, Classes, vy_region, vy_frame, vy_cells, vy_events, vy_cmd, vy_core,
   vy_wm, vy_scene, vy_app, vy_actions, vy_os, vy_os_types, vy_disk_view,
-  vy_diski, vy_out, vy_wm_menu, vy_wm_paint;
+  vy_diski, vy_out, vy_wm_menu, vy_wm_paint, vy_wm_windows;
 
 const
   Sectors0 = 3;

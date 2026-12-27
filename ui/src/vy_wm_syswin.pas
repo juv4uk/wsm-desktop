@@ -15,7 +15,7 @@ unit vy_wm_syswin;
 interface
 
 uses
-  vy_wm_types, vy_region, vy_ctrl, vy_action_search_window, vy_app, vy_wm_menu, vy_wm_dock;
+  vy_wm_types, vy_region, vy_ctrl, vy_action_search_window, vy_app, vy_wm_menu, vy_wm_dock, vy_wm_windows;
 
 { Вікно "Увага" (Ctrl+Alt+Del): системне, поверх усього. Дії: 1 закрити активну програму,
   2 вийти з оболонки, 3 скасувати. Повторне відкриття лише піднімає наявне. }

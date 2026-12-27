@@ -13,7 +13,7 @@ unit vy_wm_panels;
 interface
 
 uses
-  vy_wm_types, vy_region, vy_wm_star;
+  vy_wm_types, vy_region, vy_wm_star, vy_wm_windows;
 
 { Сторінка "Зерно": зерно світу, найближчі зорі, перейти до зорі, ближче й далі. }
 procedure WmSeedOpen(var Wm: TWm; var Damage: TRegion);

@@ -8,7 +8,7 @@ uses
   vy_wm_types,
   {$IFDEF UNIX}cwstring,{$ENDIF}
   SysUtils, vy_region, vy_wm, vy_events, vy_editor, vy_editor_host, vy_editbuf, vy_editfile,
-  vy_frame, vy_out, vy_wm_paint;
+  vy_frame, vy_out, vy_wm_paint, vy_wm_windows;
 
 var
   Checks, Failed: LongInt;

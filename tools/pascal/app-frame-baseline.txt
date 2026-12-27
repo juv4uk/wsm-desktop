@@ -30,4 +30,5 @@ vy_wm_menu
 vy_wm_settings
 vy_wm_paint
 vy_wm_star
+vy_wm_windows
 vy_x11

@@ -15,7 +15,7 @@ uses
   vy_install_hw,
   vy_install_view,
   vy_region,
-  vy_wm, vy_wm_menu;
+  vy_wm, vy_wm_menu, vy_wm_windows;
 
 const
   InstallerShellDialogWidth = 380;

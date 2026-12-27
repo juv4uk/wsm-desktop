@@ -16,7 +16,7 @@ interface
 
 uses
   vy_wm_types,
-  vy_region, vy_wm, vy_install, vy_install_hw, vy_install_pkgs, vy_wm_menu;
+  vy_region, vy_wm, vy_install, vy_install_hw, vy_install_pkgs, vy_wm_menu, vy_wm_windows;
 
 const
   AppInstaller = 6;   { номер програми в TWm.Apps }
