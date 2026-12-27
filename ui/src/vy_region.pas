@@ -72,7 +72,7 @@ end;
 
 procedure RgnClear(var R: TRegion);
 begin
-  SetLength(R, 0);
+  R := nil;
 end;
 
 procedure Push(var R: TRegion; const A: TRect);
@@ -89,7 +89,7 @@ var
   I: LongInt;
   Q, X: TRect;
 begin
-  SetLength(Out, 0);
+  Out := nil;
   for I := 0 to High(R) do
   begin
     Q := R[I];
@@ -128,7 +128,7 @@ var
   Out: TRegion;
   I: LongInt;
 begin
-  SetLength(Out, 0);
+  Out := nil;
   for I := 0 to High(R) do
     Push(Out, RectIntersect(R[I], A));
   R := Out;
@@ -198,7 +198,7 @@ var
   Out, Piece: TRegion;
   I, J: LongInt;
 begin
-  SetLength(Out, 0);
+  Out := nil;
   { тестувати описаний прямокутник S швидко відсікає непотрібне }
   for J := 0 to High(S) do
   begin
