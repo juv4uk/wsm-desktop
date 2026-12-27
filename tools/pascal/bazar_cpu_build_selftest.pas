@@ -143,13 +143,15 @@ begin
     KeyOfWithDefines := '';
 end;
 
-function KeyOfWithCompiler(const Stem, Hash, Ver, CompilerHash, Cpu, Os: string;
+function KeyOfWithCompiler(const Stem, Hash, Ver, CompilerPath,
+  CompilerHash, BackendPath, BackendHash, Cpu, Os: string;
   const P: TFpcBuildProfile; const DefinesCsv: string): string;
 var
   Err: string;
 begin
   if not FpcBuildCacheKeyWithCompilerAndDefines(Stem, Hash, Ver,
-    CompilerHash, Cpu, Os, P, DefinesCsv, KeyOfWithCompiler, Err) then
+    CompilerPath, CompilerHash, BackendPath, BackendHash, Cpu, Os,
+    P, DefinesCsv, KeyOfWithCompiler, Err) then
     KeyOfWithCompiler := '';
 end;
 
@@ -220,17 +222,46 @@ begin
 
   CompilerHash := StringOfChar('a', 64);
   ChangedCompilerHash := StringOfChar('b', 64);
-  K := KeyOfWithCompiler('kernel-0.1', HASH, 'kistochka', CompilerHash,
+  K := KeyOfWithCompiler('kernel-0.1', HASH, 'kistochka',
+    '/opt/kistochka/bin/kistochka', CompilerHash, '', '',
     'x86_64', 'linux', P, 'WSM_KERNEL');
-  Check(K <> '', 'compiler SHA-256 приймається');
-  Check(K = KeyOfWithCompiler('kernel-0.1', HASH, 'kistochka', CompilerHash,
+  Check(K <> '', 'compiler SHA-256 приймається без окремого backend');
+  Check(K = KeyOfWithCompiler('kernel-0.1', HASH, 'kistochka',
+    '/opt/kistochka/bin/kistochka', CompilerHash, '', '',
     'x86_64', 'linux', P, 'WSM_KERNEL'),
-    'той самий compiler SHA-256 дає стабільний ключ');
+    'той самий compiler path і SHA-256 дають стабільний ключ');
   Check(KeyOfWithCompiler('kernel-0.1', HASH, 'kistochka',
-    ChangedCompilerHash, 'x86_64', 'linux', P, 'WSM_KERNEL') <> K,
+    '/opt/kistochka/bin/kistochka', ChangedCompilerHash, '', '',
+    'x86_64', 'linux', P, 'WSM_KERNEL') <> K,
     'зміна compiler SHA-256 змінює ключ пакета');
   Check(KeyOfWithCompiler('kernel-0.1', HASH, 'kistochka',
-    Copy(CompilerHash, 1, 63), 'x86_64', 'linux', P, 'WSM_KERNEL') = '',
+    '/opt/kistochka/bin/kistochka-v2', CompilerHash, '', '',
+    'x86_64', 'linux', P, 'WSM_KERNEL') <> K,
+    'зміна resolved compiler path змінює ключ пакета');
+
+  K := KeyOfWithCompiler('kernel-0.1', HASH, '3.2.2',
+    '/opt/fpc/bin/fpc', CompilerHash, '/opt/fpc/lib/ppcx64', ChangedCompilerHash,
+    'x86_64', 'linux', P, '');
+  Check(K <> '', 'FPC frontend і backend приймають окремі fingerprint');
+  Check(K = KeyOfWithCompiler('kernel-0.1', HASH, '3.2.2',
+    '/opt/fpc/bin/fpc', CompilerHash, '/opt/fpc/lib/ppcx64', ChangedCompilerHash,
+    'x86_64', 'linux', P, ''),
+    'той самий backend path і SHA-256 дають стабільний ключ');
+  Check(KeyOfWithCompiler('kernel-0.1', HASH, '3.2.2',
+    '/opt/fpc/bin/fpc', CompilerHash, '/opt/fpc/lib/ppcx64', CompilerHash,
+    'x86_64', 'linux', P, '') <> K,
+    'зміна лише backend SHA-256 змінює ключ пакета');
+  Check(KeyOfWithCompiler('kernel-0.1', HASH, '3.2.2',
+    '/opt/fpc/bin/fpc', CompilerHash, '/opt/fpc/lib/ppcx64-v2', ChangedCompilerHash,
+    'x86_64', 'linux', P, '') <> K,
+    'зміна лише backend path змінює ключ пакета');
+  Check(KeyOfWithCompiler('kernel-0.1', HASH, '3.2.2',
+    '/opt/fpc/bin/fpc', CompilerHash, '', ChangedCompilerHash,
+    'x86_64', 'linux', P, '') = '',
+    'backend digest без backend path відхиляється');
+  Check(KeyOfWithCompiler('kernel-0.1', HASH, 'kistochka',
+    '/opt/kistochka/bin/kistochka', Copy(CompilerHash, 1, 63), '', '',
+    'x86_64', 'linux', P, 'WSM_KERNEL') = '',
     'неповний compiler SHA-256 відхиляється');
 
   { Кожен вхід змінює ключ. }
@@ -341,6 +372,7 @@ end;
 procedure TestCompiler;
 var
   Fpc, ResolvedFpc, ResolvedAgain, FpcHash, FpcHashAgain: string;
+  BackendPath, BackendHash, BackendAgain, BackendHashAgain: string;
   Cpus, Fpus, Ver, Tcpu, Tos, Err, Log, Work, Src, Outd, Unitd: string;
   C2, F2, V2, T2, O2, RunOutput: string;
   CompilerFixture, CompilerLink, CompilerDirectoryLink, CompilerCycleA,
@@ -366,14 +398,21 @@ begin
   Check(Ver <> '', 'ProbeFpc: версія непорожня');
   Check(Tos <> '', 'ProbeFpc: ОС непорожня');
   Check(FpcCompilerFingerprint(Fpc, ResolvedFpc, FpcHash, Err),
-    'fingerprint реального FPC: ' + Err);
+    'fingerprint реального FPC driver: ' + Err);
   Check((ResolvedFpc <> '') and (Length(FpcHash) = 64),
-    'fingerprint FPC має повний шлях і SHA-256');
+    'fingerprint FPC driver має повний шлях і SHA-256');
   Check(FpcCompilerFingerprint(ResolvedFpc, ResolvedAgain, FpcHashAgain, Err) and
     (ResolvedAgain = ResolvedFpc) and (FpcHashAgain = FpcHash),
-    'повторний fingerprint того самого executable стабільний');
+    'повторний fingerprint того самого FPC driver стабільний');
   if ResolvedFpc <> '' then
     Fpc := ResolvedFpc;
+  Check(FpcBackendFingerprint(Fpc, BackendPath, BackendHash, Err),
+    'fingerprint вибраного FPC backend через -PB: ' + Err);
+  Check((BackendPath <> '') and (Length(BackendHash) = 64),
+    'FPC backend має повний шлях і SHA-256');
+  Check(FpcBackendFingerprint(Fpc, BackendAgain, BackendHashAgain, Err) and
+    (BackendAgain = BackendPath) and (BackendHashAgain = BackendHash),
+    'повторний fingerprint FPC backend стабільний');
   { Відмови пишуть у власні змінні, щоб не затерти результат справжнього проби. }
   Check(not ProbeFpc(Fpc + '-такого-нема', C2, F2, V2, T2, O2, Err),
     'ProbeFpc: відсутній компілятор відхиляється');
