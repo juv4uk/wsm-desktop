@@ -1,8 +1,8 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Контракт таблиці команд: та сама форма полів, що й у vy_cmd.StandardAt.
-  Українські написи задані однією суміжною UTF-8 константою з байтових кодів:
-  це зберігає точні байти production-рядків і не залежить від конвертації
-  Unicode-літералів FPC 3.2.2 у короткі рядки. }
+{ Перевірка спрощеного StandardAt: один запис формується за індексом.
+  ASCII-ідентифікатор і клавіша залишаються короткими рядками; українські
+  підписи та назви меню — UTF-8 AnsiString, як у виробничому vy_cmd.
+  Не повертаємося до статичного масиву записів із керованими рядками. }
 {$mode fpc}{$H+}{$CODEPAGE UTF8}
 program kernel_cmd_std_shortstrings;
 
@@ -20,61 +20,124 @@ type
     SeparatorBefore: Boolean;
   end;
 
-const
-  Std: array[0..CommandCount - 1] of TStandardCommand = (
-    (Id: 'close'; Spec: 'alt+f4'; Caption: #$D0#$97#$D0#$B0#$D0#$BA#$D1#$80#$D0#$B8#$D1#$82#$D0#$B8#$20#$D0#$B2#$D1#$96#$D0#$BA#$D0#$BD#$D0#$BE; Action: 0;
-     RibbonMenu: #$D0#$A4#$D0#$B0#$D0#$B9#$D0#$BB; Order: 100;
-     SeparatorBefore: True),
-    (Id: 'zoom'; Spec: 'super+up'; Caption: #$D0#$A0#$D0#$BE#$D0#$B7#$D0#$B3#$D0#$BE#$D1#$80#$D0#$BD#$D1#$83#$D1#$82#$D0#$B8; Action: 1;
-     RibbonMenu: #$D0#$92#$D1#$96#$D0#$BA#$D0#$BD#$D0#$BE; Order: 10;
-     SeparatorBefore: False),
-    (Id: 'next-window'; Spec: 'alt+tab'; Caption: #$D0#$9D#$D0#$B0#$D1#$81#$D1#$82#$D1#$83#$D0#$BF#$D0#$BD#$D0#$B5#$20#$D0#$B2#$D1#$96#$D0#$BA#$D0#$BD#$D0#$BE; Action: 2;
-     RibbonMenu: #$D0#$92#$D1#$96#$D0#$BA#$D0#$BD#$D0#$BE; Order: 20;
-     SeparatorBefore: False),
-    (Id: 'menu'; Spec: 'f10'; Caption: #$D0#$9C#$D0#$B5#$D0#$BD#$D1#$8E; Action: 3;
-     RibbonMenu: ''; Order: 0;
-     SeparatorBefore: False),
-    (Id: 'dock'; Spec: 'super'; Caption: #$D0#$94#$D0#$BE#$D0#$BA; Action: 4;
-     RibbonMenu: ''; Order: 0;
-     SeparatorBefore: False),
-    (Id: 'quit'; Spec: ''; Caption: #$D0#$92#$D0#$B8#$D0#$B9#$D1#$82#$D0#$B8; Action: 5;
-     RibbonMenu: ''; Order: 0;
-     SeparatorBefore: False),
-    (Id: 'attention'; Spec: 'ctrl+alt+del'; Caption: #$D0#$A3#$D0#$B2#$D0#$B0#$D0#$B3#$D0#$B0#$2E#$2E#$2E; Action: 6;
-     RibbonMenu: #$D0#$92#$D1#$96#$D0#$BA#$D0#$BD#$D0#$BE; Order: 30;
-     SeparatorBefore: True),
-    (Id: 'task-manager'; Spec: 'ctrl+shift+esc'; Caption: #$D0#$94#$D0#$B8#$D1#$81#$D0#$BF#$D0#$B5#$D1#$82#$D1#$87#$D0#$B5#$D1#$80#$20#$D0#$B7#$D0#$B0#$D0#$B2#$D0#$B4#$D0#$B0#$D0#$BD#$D1#$8C; Action: 7;
-     RibbonMenu: ''; Order: 0;
-     SeparatorBefore: False),
-    (Id: 'files'; Spec: 'super+e'; Caption: #$D0#$9A#$D0#$BE#$D0#$BC#$D0#$B0#$D0#$BD#$D0#$B4#$D0#$B5#$D1#$80; Action: 8;
-     RibbonMenu: ''; Order: 0;
-     SeparatorBefore: False),
-    (Id: 'screen'; Spec: ''; Caption: #$D0#$95#$D0#$BA#$D1#$80#$D0#$B0#$D0#$BD; Action: 9;
-     RibbonMenu: ''; Order: 0;
-     SeparatorBefore: False),
-    (Id: 'settings'; Spec: ''; Caption: #$D0#$9D#$D0#$B0#$D0#$BB#$D0#$B0#$D1#$88#$D1#$82#$D1#$83#$D0#$B2#$D0#$B0#$D0#$BD#$D0#$BD#$D1#$8F; Action: 10;
-     RibbonMenu: ''; Order: 0;
-     SeparatorBefore: False),
-    (Id: 'home-view'; Spec: ''; Caption: #$D0#$A1#$D1#$82#$D1#$96#$D0#$BB#$20#$D0#$BD#$D0#$B0#$20#$D0#$BC#$D1#$96#$D1#$81#$D1#$86#$D0#$B5; Action: 11;
-     RibbonMenu: #$D0#$92#$D1#$96#$D0#$BA#$D0#$BD#$D0#$BE; Order: 40;
-     SeparatorBefore: False),
-    (Id: 'dashboard'; Spec: ''; Caption: #$D0#$A9#$D0#$B8#$D1#$82#$D0#$BE#$D0#$BA; Action: 12;
-     RibbonMenu: ''; Order: 0;
-     SeparatorBefore: False),
-    (Id: 'action-search'; Spec: 'ctrl+shift+p'; Caption: #$D0#$97#$D0#$BD#$D0#$B0#$D0#$B9#$D1#$82#$D0#$B8#$20#$D0#$B4#$D1#$96#$D1#$8E#$2E#$2E#$2E; Action: 13;
-     RibbonMenu: #$D0#$92#$D1#$96#$D0#$BA#$D0#$BD#$D0#$BE; Order: 50;
-     SeparatorBefore: False)
-  );
-
 function StandardAt(Index: LongInt): TStandardCommand;
 begin
-  if (Index < 0) or (Index >= CommandCount) then
-  begin
-    StandardAt := Std[0];
-    StandardAt.Action := -1;
-    Exit;
+  StandardAt.Id := '';
+  StandardAt.Spec := '';
+  StandardAt.Caption := '';
+  StandardAt.Action := -1;
+  StandardAt.RibbonMenu := '';
+  StandardAt.Order := 0;
+  StandardAt.SeparatorBefore := False;
+  case Index of
+    0:
+      begin
+        StandardAt.Id := 'close';
+        StandardAt.Spec := 'alt+f4';
+        StandardAt.Caption := 'Закрити вікно';
+        StandardAt.Action := 0;
+        StandardAt.RibbonMenu := 'Файл';
+        StandardAt.Order := 100;
+        StandardAt.SeparatorBefore := True;
+      end;
+    1:
+      begin
+        StandardAt.Id := 'zoom';
+        StandardAt.Spec := 'super+up';
+        StandardAt.Caption := 'Розгорнути';
+        StandardAt.Action := 1;
+        StandardAt.RibbonMenu := 'Вікно';
+        StandardAt.Order := 10;
+      end;
+    2:
+      begin
+        StandardAt.Id := 'next-window';
+        StandardAt.Spec := 'alt+tab';
+        StandardAt.Caption := 'Наступне вікно';
+        StandardAt.Action := 2;
+        StandardAt.RibbonMenu := 'Вікно';
+        StandardAt.Order := 20;
+      end;
+    3:
+      begin
+        StandardAt.Id := 'menu';
+        StandardAt.Spec := 'f10';
+        StandardAt.Caption := 'Меню';
+        StandardAt.Action := 3;
+      end;
+    4:
+      begin
+        StandardAt.Id := 'dock';
+        StandardAt.Spec := 'super';
+        StandardAt.Caption := 'Док';
+        StandardAt.Action := 4;
+      end;
+    5:
+      begin
+        StandardAt.Id := 'quit';
+        StandardAt.Caption := 'Вийти';
+        StandardAt.Action := 5;
+      end;
+    6:
+      begin
+        StandardAt.Id := 'attention';
+        StandardAt.Spec := 'ctrl+alt+del';
+        StandardAt.Caption := 'Увага...';
+        StandardAt.Action := 6;
+        StandardAt.RibbonMenu := 'Вікно';
+        StandardAt.Order := 30;
+        StandardAt.SeparatorBefore := True;
+      end;
+    7:
+      begin
+        StandardAt.Id := 'task-manager';
+        StandardAt.Spec := 'ctrl+shift+esc';
+        StandardAt.Caption := 'Диспетчер завдань';
+        StandardAt.Action := 7;
+      end;
+    8:
+      begin
+        StandardAt.Id := 'files';
+        StandardAt.Spec := 'super+e';
+        StandardAt.Caption := 'Командер';
+        StandardAt.Action := 8;
+      end;
+    9:
+      begin
+        StandardAt.Id := 'screen';
+        StandardAt.Caption := 'Екран';
+        StandardAt.Action := 9;
+      end;
+    10:
+      begin
+        StandardAt.Id := 'settings';
+        StandardAt.Caption := 'Налаштування';
+        StandardAt.Action := 10;
+      end;
+    11:
+      begin
+        StandardAt.Id := 'home-view';
+        StandardAt.Caption := 'Стіл на місце';
+        StandardAt.Action := 11;
+        StandardAt.RibbonMenu := 'Вікно';
+        StandardAt.Order := 40;
+      end;
+    12:
+      begin
+        StandardAt.Id := 'dashboard';
+        StandardAt.Caption := 'Щиток';
+        StandardAt.Action := 12;
+      end;
+    13:
+      begin
+        StandardAt.Id := 'action-search';
+        StandardAt.Spec := 'ctrl+shift+p';
+        StandardAt.Caption := 'Знайти дію...';
+        StandardAt.Action := 13;
+        StandardAt.RibbonMenu := 'Вікно';
+        StandardAt.Order := 50;
+      end;
   end;
-  StandardAt := Std[Index];
 end;
 
 function StandardCaption(Index: LongInt): string;
@@ -82,7 +145,10 @@ var
   C: TStandardCommand;
 begin
   if (Index < 0) or (Index >= CommandCount) then
-    Exit('');
+  begin
+    StandardCaption := '';
+    Exit;
+  end;
   C := StandardAt(Index);
   StandardCaption := C.Caption;
 end;
@@ -106,9 +172,9 @@ begin
       Write('0');
     WriteLn;
   end;
-  if StandardCaption(0) <> #$D0#$97#$D0#$B0#$D0#$BA#$D1#$80#$D0#$B8#$D1#$82#$D0#$B8#$20#$D0#$B2#$D1#$96#$D0#$BA#$D0#$BD#$D0#$BE then
+  if StandardCaption(0) <> 'Закрити вікно' then
     Halt(1);
-  if StandardCaption(7) <> #$D0#$94#$D0#$B8#$D1#$81#$D0#$BF#$D0#$B5#$D1#$82#$D1#$87#$D0#$B5#$D1#$80#$20#$D0#$B7#$D0#$B0#$D0#$B2#$D0#$B4#$D0#$B0#$D0#$BD#$D1#$8C then
+  if StandardCaption(7) <> 'Диспетчер завдань' then
     Halt(2);
   if StandardCaption(CommandCount) <> '' then
     Halt(3);
