@@ -9,7 +9,7 @@
 }
 program bazar_cpu_isa_selftest;
 
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, Classes, bazar_cpu_isa, cwstring, wsm_utf8_locale;
@@ -38,19 +38,19 @@ end;
 { Один блок /proc/cpuinfo. }
 function Block(Num: LongInt; const Flags: string): string;
 begin
-  Result := 'processor'#9': ' + IntToStr(Num) + #10 +
+  Block := 'processor'#9': ' + IntToStr(Num) + #10 +
     'vendor_id'#9': GenuineIntel'#10 +
     'flags'#9#9': ' + Flags + #10#10;
 end;
 
-function LevelOf(const Text: string; out Err: string): LongInt;
+function LevelOf(const Text: string; var Err: string): LongInt;
 var
   L: Byte;
 begin
   if DetectCpuIsaLevelFromText(Text, L, Err) then
-    Result := L
+    LevelOf := L
   else
-    Result := -1;
+    LevelOf := -1;
 end;
 
 procedure ExpectLevel(const Name, Text: string; Want: LongInt);

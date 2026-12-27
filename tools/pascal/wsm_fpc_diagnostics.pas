@@ -18,7 +18,7 @@
 
 unit wsm_fpc_diagnostics;
 
-{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 
 interface
@@ -39,7 +39,7 @@ type
 
 { Розбирає один рядок виводу. False - рядок не є діагностикою
   (наприклад, "Free Pascal Compiler version ..." або порожній). }
-function ParseFpcLine(const S: RawByteString; out D: TFpcDiag): Boolean;
+function ParseFpcLine(const S: RawByteString; var D: TFpcDiag): Boolean;
 
 function KindName(K: TDiagKind): RawByteString;
 
@@ -47,24 +47,24 @@ function KindName(K: TDiagKind): RawByteString;
   Потрібно, щоб після зворотного відображення позиції показати
   людині координати ЇЇ файлу, а не згенерованого. }
 procedure OffsetToLineColumn(const Source: RawByteString;
-  Offset: SizeInt; out Line, Column: LongInt);
+  Offset: SizeInt; var Line, Column: LongInt);
 
 implementation
 
 function KindName(K: TDiagKind): RawByteString;
 begin
   case K of
-    dkError: Result := 'Error';
-    dkFatal: Result := 'Fatal';
-    dkWarning: Result := 'Warning';
-    dkNote: Result := 'Note';
-    dkHint: Result := 'Hint';
-    else Result := 'Unknown';
+    dkError: KindName := 'Error';
+    dkFatal: KindName := 'Fatal';
+    dkWarning: KindName := 'Warning';
+    dkNote: KindName := 'Note';
+    dkHint: KindName := 'Hint';
+    else KindName := 'Unknown';
   end;
 end;
 
 procedure OffsetToLineColumn(const Source: RawByteString;
-  Offset: SizeInt; out Line, Column: LongInt);
+  Offset: SizeInt; var Line, Column: LongInt);
 var
   I: SizeInt;
 begin
@@ -86,11 +86,11 @@ end;
 
 function StartsWithWord(const S, W: RawByteString; P: SizeInt): Boolean;
 begin
-  Result := (P >= 1) and (P + Length(W) - 1 <= Length(S)) and
+  StartsWithWord := (P >= 1) and (P + Length(W) - 1 <= Length(S)) and
             (Copy(S, P, Length(W)) = W);
 end;
 
-function ParseFpcLine(const S: RawByteString; out D: TFpcDiag): Boolean;
+function ParseFpcLine(const S: RawByteString; var D: TFpcDiag): Boolean;
 var
   P, Q, I: SizeInt;
   Num: RawByteString;
@@ -102,7 +102,7 @@ begin
   D.Column := 0;
   D.Kind := dkUnknown;
   D.Message := '';
-  Result := False;
+  ParseFpcLine := False;
   if S = '' then Exit;
 
   Kinds[0] := 'Fatal: ';
@@ -123,7 +123,7 @@ begin
         4: D.Kind := dkHint;
       end;
       D.Message := Copy(S, Length(Kinds[K]) + 1, MaxInt);
-      Exit(True);
+      ParseFpcLine := True; Exit;
     end;
 
   { Випадок з позицією: шукаємо "(число" після імені файлу. }
@@ -170,12 +170,12 @@ begin
         4: D.Kind := dkHint;
       end;
       D.Message := Copy(S, Q + Length(Kinds[K]), MaxInt);
-      Exit(True);
+      ParseFpcLine := True; Exit;
     end;
 
   { Позиція є, виду немає - усе одно корисно. }
   D.Message := Copy(S, Q, MaxInt);
-  Result := True;
+  ParseFpcLine := True;
 end;
 
 end.
