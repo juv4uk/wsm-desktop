@@ -334,6 +334,10 @@ begin
   Check('невідоме право відхиляється', Rejects(Base + 'rights.camera=yes' + #10));
   Check('недозволене значення права відхиляється', Rejects(Base + 'rights.net=full' + #10));
   Check('право без обмеження на мережу відхиляється', Rejects(Base + 'rights.net=any' + #10));
+  Check('CardRightAllowed: none забороняє всі п’ять прав',
+        CardRightAllowed(crScreen, 'none') and CardRightAllowed(crKeyboard, 'none') and
+        CardRightAllowed(crClock, 'none') and CardRightAllowed(crFiles, 'none') and
+        CardRightAllowed(crNet, 'none'));
   Check('CardRightAllowed знає перелік',
         CardRightAllowed(crFiles, 'own-folder') and (not CardRightAllowed(crClock, 'write')) and
         (CardRightName(crNet) = 'net'));

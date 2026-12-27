@@ -94,14 +94,25 @@ begin
   CardRightName := RightNames[R];
 end;
 
+function IsNoRight(const Value: string): Boolean;
+begin
+  IsNoRight := False;
+  if Length(Value) <> 4 then
+    Exit;
+  IsNoRight := (Value[1] = 'n') and (Value[2] = 'o') and
+    (Value[3] = 'n') and (Value[4] = 'e');
+end;
+
 function CardRightAllowed(R: TCardRight; const Value: string): Boolean;
 begin
+  if IsNoRight(Value) then
+    Exit(True);
   case R of
-    crScreen: CardRightAllowed := (Value = 'none') or (Value = 'own-window');
-    crKeyboard: CardRightAllowed := (Value = 'none') or (Value = 'when-focused');
-    crClock: CardRightAllowed := (Value = 'none') or (Value = 'read');
-    crFiles: CardRightAllowed := (Value = 'none') or (Value = 'own-folder') or (Value = 'ask');
-    crNet: CardRightAllowed := (Value = 'none') or (Value = 'ask');
+    crScreen: CardRightAllowed := Value = 'own-window';
+    crKeyboard: CardRightAllowed := Value = 'when-focused';
+    crClock: CardRightAllowed := Value = 'read';
+    crFiles: CardRightAllowed := (Value = 'own-folder') or (Value = 'ask');
+    crNet: CardRightAllowed := Value = 'ask';
   end;
 end;
 
@@ -293,35 +304,55 @@ begin
   ClassifyKey := 0;
   N := 0;
   M := 0;
-  if Copy(Key, 1, 6) = 'needs.' then
+  if Length(Key) >= 6 then
+  if (Key[1] = 'n') and (Key[2] = 'e') and (Key[3] = 'e') and
+     (Key[4] = 'd') and (Key[5] = 's') and (Key[6] = '.') then
   begin
     Part := Copy(Key, 7, Length(Key));
     if (Part <> '') and ((Length(Part) = 1) or (Part[1] <> '0')) and
        ParseUInt(Part, CardNeedMax, N) then
       ClassifyKey := 1;
   end
-  else if Copy(Key, 1, 7) = 'window.' then
+  else if Length(Key) >= 7 then
+  if (Key[1] = 'w') and (Key[2] = 'i') and (Key[3] = 'n') and
+     (Key[4] = 'd') and (Key[5] = 'o') and (Key[6] = 'w') and
+     (Key[7] = '.') then
   begin
     Rest := Copy(Key, 8, Length(Key));
     P := Pos('.', Rest);
     if (P = 0) or (not ParseUInt(Copy(Rest, 1, P - 1), 99, N)) then
       Exit;
     Part := Copy(Rest, P + 1, Length(Rest));
-    if Part = 'title' then ClassifyKey := 2
-    else if Part = 'size' then ClassifyKey := 3
-    else if Part = 'resize' then ClassifyKey := 4
-    else if Part = 'desk-icon' then ClassifyKey := 5;
+    if (Length(Part) = 5) and (Part[1] = 't') and (Part[2] = 'i') and
+       (Part[3] = 't') and (Part[4] = 'l') and (Part[5] = 'e') then
+      ClassifyKey := 2
+    else if (Length(Part) = 4) and (Part[1] = 's') and (Part[2] = 'i') and
+            (Part[3] = 'z') and (Part[4] = 'e') then
+      ClassifyKey := 3
+    else if (Length(Part) = 6) and (Part[1] = 'r') and (Part[2] = 'e') and
+            (Part[3] = 's') and (Part[4] = 'i') and (Part[5] = 'z') and
+            (Part[6] = 'e') then
+      ClassifyKey := 4
+    else if (Length(Part) = 9) and (Part[1] = 'd') and (Part[2] = 'e') and
+            (Part[3] = 's') and (Part[4] = 'k') and (Part[5] = '-') and
+            (Part[6] = 'i') and (Part[7] = 'c') and (Part[8] = 'o') and
+            (Part[9] = 'n') then
+      ClassifyKey := 5;
   end
-  else if Copy(Key, 1, 5) = 'menu.' then
+  else if Length(Key) >= 5 then
+  if (Key[1] = 'm') and (Key[2] = 'e') and (Key[3] = 'n') and
+     (Key[4] = 'u') and (Key[5] = '.') then
   begin
     Rest := Copy(Key, 6, Length(Key));
     P := Pos('.', Rest);
     if (P = 0) or (not ParseUInt(Copy(Rest, 1, P - 1), 99, N)) then
       Exit;
     Part := Copy(Rest, P + 1, Length(Rest));
-    if Part = 'title' then
+    if (Length(Part) = 5) and (Part[1] = 't') and (Part[2] = 'i') and
+       (Part[3] = 't') and (Part[4] = 'l') and (Part[5] = 'e') then
       ClassifyKey := 6
-    else if Copy(Part, 1, 5) = 'item.' then
+    else if (Length(Part) >= 5) and (Part[1] = 'i') and (Part[2] = 't') and
+            (Part[3] = 'e') and (Part[4] = 'm') and (Part[5] = '.') then
       if ParseUInt(Copy(Part, 6, Length(Part)), 99, M) then
         ClassifyKey := 7;
   end;
