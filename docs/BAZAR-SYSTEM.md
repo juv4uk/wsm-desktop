@@ -97,9 +97,10 @@ bazar system image КЕШ ОБРАЗ --identity РЯДОК --firmware uefi|bios 
 2. **Збірка з декларації до образу** - `bazar system build` уже пише кеш і
    `system.manifest`, покоління активуються (`bazar system profile`); лишається
    з'єднати це з `bazar system image` одним ланцюгом.
-3. **Залізо в декларації (ADR 0050, крок 1)** - `hardware.*` у `system.wsm` і
-   перенос блоку в `system.manifest`; поки є лише `system.cpu-level` і звірка
-   `bazar system verify-hw`.
+3. **Залізо в декларації (ADR 0050, крок 1)** - блок `hardware.*` у `system.wsm`
+   вже є (`hardware.cpu-level`, `hardware.screen`, `hardware.memory-mib`,
+   `hardware.board`, пари `device.N`/`driver.N`); лишається перенести його в
+   `system.manifest` із digest.
 4. **Інтерфейс у декларації (ADR 0050, крок 4)** - `interface.*` → перелік дій
    для Крони й типові значення інтерфейсу в поколінні.
 
