@@ -131,6 +131,7 @@ CI, а рядок треба прибрати.
 | `Str(V, S)` для цілих у `AnsiString`: десятковий запис числа в рядок (цифри в буфері на стеку, далі новий блок купи `SetLength` з лічильником 1; мінус для знакових типів). Ширини й `ShortString`-цілі немає — відмова. Дзеркало `ui/src/vy_faily_view.pas:91` `Str(V, Num)`, фікстура `kernel_str_integer` | #2204 |
 | `Delete(S, Index, Count)` над `AnsiString`: прибирає `Count` знаків від 1-базового `Index`; `Index < 1` чи `Index > Length(S)` і `Count <= 0` — нічого, `Count` понад хвіст обрізається. Перед записом copy-on-write (`EmitUniqueAnsiSlot`), далі зсув байтів `rep movsb` і нова довжина в заголовку. Дзеркало `ui/src/vy_faily_view.pas:354` `Delete(Rest, 1, Length(Head))`, фікстура `kernel_delete_string` | #2204 |
 | цілі сталі System у режимі fpc: `MaxInt` 32767, `MaxSmallInt` 32767, `MaxLongInt` 2147483647 (`IntConstIdent` у `TryConst`). Дзеркало `ui/src/vy_faily_view.pas:220` `FailyMove(-MaxInt div 2)`, фікстура `kernel_maxint_constants` | #2204 |
+| `Pos(Sub, S)` для `AnsiString`: номер першого входження (з 1), 0 — не знайдено; порожній `Sub` дає 0 (як у FPC 3.2.2), `Sub` довший за `S` — 0. Дзеркало `ui/src/vy_faily_view.pas:370` `Pos(#0, Data)`, фікстура `kernel_pos_string` | #2204 |
 
 **Межі множин:** backend підтримує лише множини з переліченим базовим типом
 до 32 значень. Множини зі скалярною основою (зокрема `set of Byte` та

@@ -281,7 +281,7 @@ begin
 
   Parameters := TStringList.Create;
   Parameters.Add('-B');
-    Parameters.Add('-Mobjfpc');
+    Parameters.Add('-Mfpc');
     Parameters.Add('-Sh');
     Parameters.Add('-O2');
     Parameters.Add('-vewn');

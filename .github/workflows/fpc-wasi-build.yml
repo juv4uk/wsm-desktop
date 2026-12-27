@@ -59,15 +59,15 @@ jobs:
           sudo apt-get install -y --no-install-recommends fp-compiler fp-units-fcl jq binutils curl xz-utils git make gcc file lld wabt
           fpc -iV
           mkdir -p build/fpc
-          fpc -Mobjfpc -Sh -O2 -vewn -FUbuild/fpc -FEbuild/fpc \
+          fpc -Mfpc -Sh -O2 -vewn -FUbuild/fpc -FEbuild/fpc \
             -obuild/fpc/wsm_wasi_imports_check \
             tools/pascal/wsm_wasi_imports_check.pas
           build/fpc/wsm_wasi_imports_check --selftest
-          fpc -Mobjfpc -Sh -O2 -vewn -Fuui/src -Futools/pascal \
+          fpc -Mfpc -Sh -O2 -vewn -Fuui/src -Futools/pascal \
             -FUbuild/fpc -FEbuild/fpc -obuild/fpc/vy_wasi_selftest \
             ui/tests/vy_wasi_selftest.lpr
           build/fpc/vy_wasi_selftest --selftest
-          fpc -Mobjfpc -Sh -O2 -vewn -Fuui/src -Futools/pascal \
+          fpc -Mfpc -Sh -O2 -vewn -Fuui/src -Futools/pascal \
             -FUbuild/fpc -FEbuild/fpc -obuild/fpc/wsm_wasi_run \
             tools/pascal/wsm_wasi_run.pas
           build/fpc/wsm_wasi_run --help
@@ -194,7 +194,7 @@ jobs:
           compile_fcl_base_unit() {
             local unit_source="$1"
             echo "::group::FCL base $unit_source"
-            "$PPCROSS" -Twasip1 -Pwasm32 -Mobjfpc -Sh -Ur -Xs -CX -O2 -n \
+            "$PPCROSS" -Twasip1 -Pwasm32 -Mfpc -Sh -Ur -Xs -CX -O2 -n \
               -Fu"$rtl_units" -Fu"$rtl_objpas_units" \
               -Fi"$fcl_base_source" -FU"$fcl_base_units" \
               "$fcl_base_source/$unit_source"
@@ -206,7 +206,7 @@ jobs:
           compile_json_unit() {
             local unit_source="$1"
             echo "::group::FCL JSON $unit_source"
-            "$PPCROSS" -Twasip1 -Pwasm32 -Mobjfpc -Sh -Ur -Xs -CX -O2 -n \
+            "$PPCROSS" -Twasip1 -Pwasm32 -Mfpc -Sh -Ur -Xs -CX -O2 -n \
               -Fu"$rtl_units" -Fu"$rtl_objpas_units" \
               -Fu"$fcl_base_units" -Fu"$json_units" \
               -Fi"$json_source" -FU"$json_units" \
@@ -265,7 +265,7 @@ jobs:
               "-Fu$FPC_RTL_OBJPAS_UNITDIR" "-Fu$FPC_FCL_BASE_UNITDIR" "-Fu$FPC_JSON_UNITDIR")
             # Keep the FPC RTL capability surface minimal: wasm-ld must discard
             # unreferenced smartlink sections, not merely receive the object files.
-            unit_args+=("-Twasip1" "-Pwasm32" "-Mobjfpc" "-Sh" "-Xe" "-XX" "-O2" "-dWSM_WASI"
+            unit_args+=("-Twasip1" "-Pwasm32" "-Mfpc" "-Sh" "-Xe" "-XX" "-O2" "-dWSM_WASI"
               "-k--gc-sections" "-FEbuild/wasi" "-FUbuild/wasi" "tools/pascal/$program.pas")
             # PPCROSS is a native ELF cross compiler built from the pinned
             # FPC source above; wsm_wasi_run is reserved for the resulting guest
@@ -303,7 +303,7 @@ jobs:
           # Скільки float-тіл справді досяжні від _start та експортів: без
           # цього числа не видно, чи float на шляху виконання, чи лише в
           # мертвих гілках RTL. Чекер збирається один раз, а не на кожен модуль.
-          fpc -Mobjfpc -Sh -O2 -vewn -FUbuild/fpc-float -obuild/fpc/wsm_wasi_float_check \
+          fpc -Mfpc -Sh -O2 -vewn -FUbuild/fpc-float -obuild/fpc/wsm_wasi_float_check \
             tools/pascal/wsm_wasi_float_check.pas
           for program in wsm_partition wsm_classify wsm_profile wsm_install; do
             module="build/wasi/$program.wasm"

@@ -16,7 +16,7 @@ command -v "$fpc_bin" >/dev/null 2>&1 || {
   exit 0
 }
 
-"$fpc_bin" -Mobjfpc -Sh -O2 -vewn -FU"$work" -o"$work/float-check" \
+"$fpc_bin" -Mfpc -Sh -O2 -vewn -FU"$work" -o"$work/float-check" \
   "$root/tools/pascal/wsm_wasi_float_check.pas" >"$work/fpc.log" || {
   cat "$work/fpc.log" >&2
   echo "WASI_FLOAT_CHECK_TEST_FAIL: інструмент не компілюється" >&2

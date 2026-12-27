@@ -1,8 +1,9 @@
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
 #
-# FPC is invoked with -Mobjfpc and -Sh so the unit's {$mode objfpc}{$H+}
-# directives are honoured; without -Sh the H+ (ANSI strings) is ignored and
-# the JSON builder silently truncates on the first byte above 127.
+# FPC is invoked with -Mfpc and -Sh; джерела самі тримають {$mode fpc}{$H+}
+# (objfpc лишився тільки у фікстурах kistochka/compat), а -Sh тримає H+
+# (ANSI strings) для файлів без директиви: без нього JSON-складач тихо
+# обрізає на першому байті понад 127.
 #
 # Two targets, one source tree:
 #   make          native binaries (x86_64-linux) - what the installer ships
@@ -12,7 +13,7 @@
 # FPC 3.2.2 does not provide this cross compiler; this is a toolchain requirement.
 
 FPC ?= fpc
-FPCFLAGS ?= -Mobjfpc -Sh -O2 -vewn
+FPCFLAGS ?= -Mfpc -Sh -O2 -vewn
 # -FcUTF8: кодова сторінка AnsiString-літералів. Кісточка тримає 24
 # повідомлення в PAnsiChar-сталях; без цього прапорця FPC 3.2.2 зашиває їх
 # через системну сторінку й під LC_ALL=C дає '?' замість українського тексту,
@@ -33,7 +34,7 @@ WASIFPC ?= ppcrosswasm32
 # argv branch, the module would import args_get, and wasi-capabilities.json would
 # describe a configuration nothing produces. The native target passes no -d, so it
 # keeps argv[1].
-WASIFLAGS ?= -Twasip1 -Pwasm32 -Mobjfpc -Sh -Xe -XX -k--gc-sections -O2 -vewn -dWSM_WASI
+WASIFLAGS ?= -Twasip1 -Pwasm32 -Mfpc -Sh -Xe -XX -k--gc-sections -O2 -vewn -dWSM_WASI
 WASITARGETS = $(TARGETS:%=%.wasm)
 NARINFO_BINARY = ../../build/fpc/wsm-narinfo-to-release-urls
 

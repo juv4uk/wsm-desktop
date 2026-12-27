@@ -25,8 +25,8 @@ uses
 var
   Port: Word = 4445;
   Qmp: TInetSocket = nil;
-  Width: Integer = 0;
-  Height: Integer = 0;
+  Width: LongInt = 0;
+  Height: LongInt = 0;
   Failed: Boolean = False;
   FailureText: string = '';
 
@@ -191,7 +191,7 @@ begin
   QmpCall('{"execute":"input-send-event","arguments":{"events":[' + Events + ']}}');
 end;
 
-procedure MoveTo(X, Y: Integer);
+procedure MoveTo(X, Y: LongInt);
 begin
   if Failed then
     Exit;
@@ -255,7 +255,7 @@ procedure Chord(const Text: string);
 var
   Parts: TStringList;
   Codes: array of string;
-  I: Integer;
+  I: LongInt;
 begin
   if Failed then
     Exit;
@@ -348,9 +348,9 @@ begin
 end;
 
 { Один символ UTF-8 з позиції P; P пересувається за нього. }
-function NextChar(const S: string; var P: Integer): string;
+function NextChar(const S: string; var P: LongInt): string;
 var
-  N: Integer;
+  N: LongInt;
 begin
   case Byte(S[P]) of
     $C0..$DF: N := 2;
@@ -366,9 +366,9 @@ end;
 { Увесь текст у клавіші. Невідомий символ - помилка ще до першого натискання,
   щоб у полі не лишалась половина рядка. }
 procedure PlanText(const Text: string; Start: LongInt; var Plan: array of TStroke;
-  var Count: Integer);
+  var Count: LongInt);
 var
-  P, Cur: Integer;
+  P, Cur: LongInt;
   Ch: string;
 begin
   P := 1;
@@ -396,7 +396,7 @@ const
 procedure TypeText(const Text: string; Start: LongInt);
 var
   Plan: array of TStroke;
-  Count, I: Integer;
+  Count, I: LongInt;
   Cur: LongInt;
 begin
   if Length(Text) > MaxText * 4 then
@@ -453,7 +453,7 @@ end;
 procedure AddSettledScreen(Content: TJSONArray);
 var
   Before, Now_: string;
-  Tries: Integer;
+  Tries: LongInt;
 begin
   if Failed then
     Exit;
@@ -478,7 +478,7 @@ end;
 procedure Pointer_(Args: TJSONObject);
 var
   Action, Which: string;
-  X, Y, ToX, ToY, I: Integer;
+  X, Y, ToX, ToY, I: LongInt;
 begin
   Action := Args.Get('action', 'click');
   Which := Args.Get('button', 'left');
@@ -531,7 +531,7 @@ end;
 function CallTool(const Name: string; Args: TJSONObject): TJSONArray;
 var
   Keys: TJSONArray;
-  I: Integer;
+  I: LongInt;
   Current: string;
   Content: TJSONArray;
 begin
@@ -682,7 +682,7 @@ const
   Sample = 'Привіт, Вишне! ҐґЄєІіЇї '' ~ Hello [x] {y} <z> 0123456789 №';
 var
   Plan: array[0..199] of TStroke;
-  Count, P, I, Failures: Integer;
+  Count, P, I, Failures: LongInt;
   Ch: string;
   S: TStroke;
 

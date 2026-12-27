@@ -43,7 +43,7 @@ const
 
 function IsSafeToken(const S: string): Boolean;
 var
-  I: Integer;
+  I: LongInt;
 begin
   IsSafeToken := (S <> '') and (Length(S) <= 128) and (S <> '.') and (S <> '..');
   if not IsSafeToken then
@@ -55,7 +55,7 @@ end;
 
 function IsLowerHex64(const S: string): Boolean;
 var
-  I: Integer;
+  I: LongInt;
 begin
   IsLowerHex64 := Length(S) = 64;
   if not IsLowerHex64 then
@@ -72,7 +72,7 @@ end;
 
 function PackageIdValid(const PackageId: string): Boolean;
 var
-  P, I: Integer;
+  P, I: LongInt;
 begin
   PackageIdValid := IsSafeToken(PackageId);
   if not PackageIdValid then
@@ -130,7 +130,7 @@ var
   FD: LongInt;
   St: Stat;
   ReceiptSize: QWord;
-  Offset: Integer;
+  Offset: LongInt;
   ReadCount: TSSize;
 begin
   ReadReceiptFileNoFollow := False;
@@ -181,7 +181,7 @@ begin
     Exit;
   end;
 
-  SetLength(Text, Integer(ReceiptSize));
+  SetLength(Text, LongInt(ReceiptSize));
   Offset := 0;
   while QWord(Offset) < ReceiptSize do
   begin
@@ -308,7 +308,7 @@ end;
 
 function NextLine(var Text: string; var Line: string): Boolean;
 var
-  P: Integer;
+  P: LongInt;
 begin
   NextLine := False;
   Line := '';
@@ -327,7 +327,7 @@ function WritePackageTrustReceipt(const BazarRoot, PackageId, NarSha256,
 var
   TrustDir, ReceiptPath, TempPath, ReceiptText: string;
   TrustOwner: QWord;
-  I, Offset, Written: Integer;
+  I, Offset, Written: LongInt;
   FD: LongInt;
 {$IFDEF UNIX}
   St: Stat;
@@ -493,7 +493,7 @@ begin
     F.Free;
     Exit;
   end;
-  SetLength(Text, Integer(ReceiptSize));
+  SetLength(Text, LongInt(ReceiptSize));
   if ReceiptSize > 0 then
     F.ReadBuffer(Text[1], ReceiptSize);
   F.Free;

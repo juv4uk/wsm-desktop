@@ -55,11 +55,11 @@ jobs:
       - name: Compile protocol self-test, server and socket client
         run: |
           mkdir -p ui/build
-          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+          fpc -Mfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
               -oui/build/vy-mcp-selftest ui/tests/vy_mcp_selftest.lpr
-          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+          fpc -Mfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
               -oui/build/vy-mcp-server ui/tests/vy_mcp_server_host.lpr
-          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build \
+          fpc -Mfpc -Sh -O2 -vewn -FUui/build \
               -oui/build/vy-mcp-socket-check ui/tests/vy_mcp_socket_check.lpr
 
       - name: Run modern and legacy protocol tests

@@ -82,7 +82,7 @@ end;
 { Дістає значення ключа --name з параметрів і забирає його; повертає значення або порожній рядок. }
 function TakeOption(const Key: string; var Args: TStringList): string;
 var
-  I: Integer;
+  I: LongInt;
 begin
   TakeOption := '';
   I := Args.IndexOf(Key);
@@ -98,7 +98,7 @@ end;
 var
   F: TFileStream;
   Args: TStringList;
-  I: Integer;
+  I: LongInt;
   Root, Hash, Nix32Hash, Archive, Dest, Missing, Cycle, Problem, PackageId: string;
   GcReport, GcError: string;
   NarInfoPath, TrustedKeysDir, SignerKeyName, SignerKeyFingerprint: string;

@@ -65,7 +65,7 @@ Native FPC можна отримати через уже наявний `scripts
 ```sh
 scripts/bootstrap-local-fpc.sh --work-dir build/local-fpc
 . build/local-fpc/env.sh
-cd tools/pascal && fpc -Mobjfpc -Sh -o/tmp/wsm-hwcheck wsm_hwcheck.pas
+cd tools/pascal && fpc -Mfpc -Sh -o/tmp/wsm-hwcheck wsm_hwcheck.pas
 /tmp/wsm-hwcheck
 ```
 

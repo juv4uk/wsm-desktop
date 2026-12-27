@@ -93,8 +93,8 @@ PATH="$data2inc_bridge:$bootstrap_utils:$PATH" make -C "$src" all FPC="$(command
 # крихітному модулі. Без патчу вище цей крок падає з "Unknown codepage".
 probe_dir="$work/koi8u-probe"
 mkdir -p "$probe_dir"
-printf 'unit koi8uprobe;\n{$mode objfpc}{$H+}\ninterface\nconst S = \x27\xf0\xd2\xc9\xd7\xa6\xd4\x27;\nimplementation\nend.\n' > "$probe_dir/koi8uprobe.pas"
-"$src/compiler/ppcx64" -Mobjfpc -Sh -FcKOI8-U \
+printf 'unit koi8uprobe;\n{$mode fpc}{$H+}\ninterface\nconst S = \x27\xf0\xd2\xc9\xd7\xa6\xd4\x27;\nimplementation\nend.\n' > "$probe_dir/koi8uprobe.pas"
+"$src/compiler/ppcx64" -Mfpc -Sh -FcKOI8-U \
   -Fu"$src/rtl/units/x86_64-linux" -FU"$probe_dir" -FE"$probe_dir" \
   "$probe_dir/koi8uprobe.pas" > "$work/koi8u-probe.log" 2>&1 || {
   tail -20 "$work/koi8u-probe.log" >&2

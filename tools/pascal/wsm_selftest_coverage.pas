@@ -277,7 +277,7 @@ begin
   LoopBody := Copy(RunBlock, LoopBodyAt, LoopEnd - LoopBodyAt);
   RunBlockCoversVyTestGlob :=
     HasShellLine(LoopBody, 'name=$(basename "$t" .lpr)', '') and
-    HasShellLine(LoopBody, 'if ! fpc -Mobjfpc',
+    HasShellLine(LoopBody, 'if ! fpc -Mfpc',
       '-o"ui/build/all/$name" "$t"') and
     HasShellLine(LoopBody, 'if ! timeout 60 "ui/build/all/$name"',
       'timeout 60 "ui/build/all/$name"');
@@ -360,7 +360,7 @@ const
     'run: |' + LineEnding +
     '  for t in ui/tests/vy_*_selftest.lpr; do' + LineEnding +
     '    name=$(basename "$t" .lpr)' + LineEnding +
-    '    if ! fpc -Mobjfpc -o"ui/build/all/$name" "$t"; then' + LineEnding +
+    '    if ! fpc -Mfpc -o"ui/build/all/$name" "$t"; then' + LineEnding +
     '      exit 1' + LineEnding +
     '    fi' + LineEnding +
     '    if ! timeout 60 "ui/build/all/$name" --selftest; then' + LineEnding +
@@ -371,7 +371,7 @@ const
     'run: |' + LineEnding +
     '  for t in ui/tests/vy_*_selftest.lpr; do' + LineEnding +
     '    name=$(basename "$t" .lpr)' + LineEnding +
-    '    if ! fpc -Mobjfpc -o"ui/build/all/$name" "$t"; then' + LineEnding +
+    '    if ! fpc -Mfpc -o"ui/build/all/$name" "$t"; then' + LineEnding +
     '      exit 1' + LineEnding +
     '    fi' + LineEnding +
     '  done' + LineEnding;
@@ -379,7 +379,7 @@ const
     'run: |' + LineEnding +
     '  for t in ui/tests/vy_*_selftest.lpr; do' + LineEnding +
     '    name=$(basename "$t" .lpr)' + LineEnding +
-    '    if ! fpc -Mobjfpc -o"ui/build/all/$name" "$t"; then' + LineEnding +
+    '    if ! fpc -Mfpc -o"ui/build/all/$name" "$t"; then' + LineEnding +
     '      exit 1' + LineEnding +
     '    fi' + LineEnding +
     '  done' + LineEnding +
@@ -388,20 +388,20 @@ const
     'run: |' + LineEnding +
     '  for t in ui/tests/vy_*_selftest.lpr; do' + LineEnding +
     '    name=$(basename "$t" .lpr)' + LineEnding +
-    '    # if ! fpc -Mobjfpc -o"ui/build/all/$name" "$t"; then' + LineEnding +
+    '    # if ! fpc -Mfpc -o"ui/build/all/$name" "$t"; then' + LineEnding +
     '    # if ! timeout 60 "ui/build/all/$name" --selftest; then' + LineEnding +
     '  done' + LineEnding;
   CommentedHeader =
     'run: |' + LineEnding +
     '  # for t in ui/tests/vy_*_selftest.lpr; do' + LineEnding +
-    '  if ! fpc -Mobjfpc -o"ui/build/all/$name" "$t"; then' + LineEnding +
+    '  if ! fpc -Mfpc -o"ui/build/all/$name" "$t"; then' + LineEnding +
     '  if ! timeout 60 "ui/build/all/$name" --selftest' + LineEnding +
     '  done' + LineEnding;
   SplitRunBlocks =
     'run: |' + LineEnding +
     '  for t in ui/tests/vy_*_selftest.lpr; do' + LineEnding +
     '    name=$(basename "$t" .lpr)' + LineEnding +
-    '    if ! fpc -Mobjfpc -o"ui/build/all/$name" "$t"; then' + LineEnding +
+    '    if ! fpc -Mfpc -o"ui/build/all/$name" "$t"; then' + LineEnding +
     '    fi' + LineEnding +
     '  done' + LineEnding +
     'run: |' + LineEnding +
@@ -484,7 +484,7 @@ begin
   end;
 
   { Досяжність перевіряємо по обох workflows: основний список і окремий
-    workflow для самотестів, які не збираються з -Mobjfpc. }
+    workflow для самотестів, які не збираються з -Mfpc. }
   WfAll := Wf + LineEnding + ReadAll(ExtraWorkflow);
 
   HasUiTestGlob := WorkflowCoversVyTestGlob(Wf);
