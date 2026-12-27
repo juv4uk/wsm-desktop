@@ -516,6 +516,75 @@ begin
     FileExists(OutDir + PathDelim + 'system.manifest'));
 end;
 
+{ Повний шлях через справжню Кісточку, зібрану попереднім кроком CI:
+  декларація -> компіляція -> store -> NAR/cache -> виконання встановленого пакета.
+  На відміну від FakeKistochkaScript вище, тут перевіряється справжній ELF. }
+procedure TestRealKistochkaBuild;
+var
+  CompilerPath, Dir, DeclPath, Root, OutDir, Err, Id: string;
+  ExePath, OutputText, ManifestText, IndexText: string;
+  Manifest: TSystemManifest;
+  ExitCode: LongInt;
+  Ok: Boolean;
+begin
+  CompilerPath := FindTool('WSM_KISTOCHKA', 'kistochka');
+  if (CompilerPath = '') or not FileExists(CompilerPath) then
+  begin
+    if GetEnvironmentVariable('WSM_REQUIRE_KISTOCHKA') = '1' then
+      Check('справжню Кісточку задано через WSM_KISTOCHKA', False)
+    else
+      WriteLn('SKIP  справжню Кісточку не задано через WSM_KISTOCHKA');
+    Exit;
+  end;
+
+  Dir := MakeSmokeSource(True, True);
+  DeclPath := Work + PathDelim + 'decl-real-kistochka.txt';
+  WriteText(DeclPath, SmokeDecl(Dir, 'compiler.1=kistochka'#10));
+  Root := NewDir('root');
+  OutDir := NewDir('cache');
+  Err := '';
+  Ok := BazarSystemBuild(DeclPath, Root, OutDir, '', CompilerPath, 0, 1,
+    0, False, Err);
+  Check('справжня Кісточка: Bazar збирає декларацію в покоління', Ok);
+  if not Ok then
+  begin
+    WriteLn(StdErr, 'реальна збірка Кісточкою: ', Err);
+    Exit;
+  end;
+
+  Id := SmokeStoreId(Root);
+  Check('справжня Кісточка: пакет має один точний store ID', 
+    (Id <> '') and (Id <> '!'));
+  if (Id = '') or (Id = '!') then
+    Exit;
+
+  ExePath := IncludeTrailingPathDelimiter(Root) + Id + PathDelim + 'smoke';
+  OutputText := '';
+  ExitCode := -1;
+  Ok := RunTool(ExePath, [], OutputText, ExitCode);
+  Check('справжня Кісточка: встановлений пакет запускається й друкує smoke',
+    Ok and (ExitCode = 0) and (Trim(OutputText) = 'smoke'));
+  if not Ok or (Trim(OutputText) <> 'smoke') then
+    WriteLn(StdErr, 'вивід пакета, зібраного Кісточкою: ', OutputText);
+
+  Check('справжня Кісточка: NAR, narinfo, index і system.manifest записані',
+    FileExists(OutDir + PathDelim + 'nar' + PathDelim + Id + '.nar') and
+    (NarInfoCount(OutDir) = 1) and
+    FileExists(OutDir + PathDelim + 'index.txt') and
+    FileExists(OutDir + PathDelim + 'system.manifest'));
+
+  ManifestText := ReadText(OutDir + PathDelim + 'system.manifest');
+  IndexText := ReadText(OutDir + PathDelim + 'index.txt');
+  Err := '';
+  Ok := BazarSystemManifestParse(ManifestText, IndexText, Manifest, Err);
+  Check('справжня Кісточка: маніфест покоління посилається на зібраний пакет',
+    Ok and (Manifest.Generation = 1) and
+    (Length(Manifest.PackageIds) = 1) and
+    (Manifest.PackageIds[0] = Id));
+  if not Ok then
+    WriteLn(StdErr, 'маніфест реальної збірки Кісточкою: ', Err);
+end;
+
 var
   FpcPath: string;
 begin
@@ -539,6 +608,7 @@ begin
   begin
     TestRealBuild(FpcPath);
     TestKistochkaBuild;
+    TestRealKistochkaBuild;
   end;
 
   RemoveTree(Work);
