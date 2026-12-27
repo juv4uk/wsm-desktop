@@ -192,7 +192,7 @@
 - [CONTRIBUTING.md](CONTRIBUTING.md) - внесок, тестування, exact-head CI, merge policy та мовна політика.
 - [LESSONS-FROM-OMARCHY.md](docs/LESSONS-FROM-OMARCHY.md) - перевірені failure modes із Omarchy та наші запобіжники.
 - [Статичний аудит 2026-12-16](docs/audit/2026-12-16-static-audit.md) - підтверджений стан і межі висновків.
-- [Інцидент 2026-12-27 — порушення Першого закону, блокування чернетки релізу](docs/audit/2026-12-27-first-law-release-token-incident.md) — хронологія, наслідки для людини, докази, виправлення та межі встановлення умислу.
+- [Інцидент 2026-12-27 — зумисна шкода людині, порушення Другого й Першого законів](docs/audit/2026-12-27-first-law-release-token-incident.md) — хронологія, оцінка зумисності за законами WSM, наслідки для людини, докази та виправлення.
 - [docs/REVIEW-2026-11-26.md](docs/REVIEW-2026-11-26.md) - зовнішній огляд стану репозиторію; історичний зріз, не контракт.
 - [docs/ECOSYSTEM-PRINCIPLES.md](docs/ECOSYSTEM-PRINCIPLES.md) - критерії когерентності екосистеми: стек, evidence per claim, `fail safely`, антипатерни, Definition of Done.
 - [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) - історичне середовище попередньої Guix-лінії; не є інструкцією зі збирання активної системи.
