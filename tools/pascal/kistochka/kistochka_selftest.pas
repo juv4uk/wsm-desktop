@@ -208,7 +208,7 @@ const
     'begin asm mov rax, [rbx end; end.';
 
   GoodStringType: PChar =
-    'program Good; var Text: string; A: AnsiString; begin end.';
+    'program Good; var Text: string; A: AnsiString; U: UTF8String; begin end.';
 
   GoodKernelUnit: PChar =
     'unit GoodK; interface type TB = type Byte; const C: TB = 1;' + #10 +
@@ -1451,7 +1451,7 @@ begin
   TestRejected('class is forbidden', BadClass, peForbiddenConstruct);
   TestRejected('exceptions are forbidden', BadException, peForbiddenConstruct);
   TestRejected('widestring is forbidden', BadManagedString, peForbiddenConstruct);
-  TestAccepted('string type is parsed (codegen refuses it)', GoodStringType);
+  TestAccepted('string, AnsiString and UTF8String types parse', GoodStringType);
   TestAccepted('open array parameter type is parsed (codegen refuses it)', BadDynamicArray);
   TestRejected('empty variable initializer is rejected',
     BadVariableInitializer, peUnexpectedToken);

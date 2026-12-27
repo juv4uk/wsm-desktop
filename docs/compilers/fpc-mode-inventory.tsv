@@ -426,6 +426,7 @@ tools/pascal/kistochka/compat/codegen/kernel_uses_transitive.pas	pas	program	fpc
 tools/pascal/kistochka/compat/codegen/kernel_utf8_byte_output.pas	pas	program	fpc	tools/pascal
 tools/pascal/kistochka/compat/codegen/kernel_utf8_literal.pas	pas	program	fpc	tools/pascal
 tools/pascal/kistochka/compat/codegen/kernel_utf8_runtime.pas	pas	program	fpc	tools/pascal
+tools/pascal/kistochka/compat/codegen/kernel_utf8string.pas	pas	program	fpc	tools/pascal
 tools/pascal/kistochka/compat/codegen/kernel_val_integer.pas	pas	program	fpc	tools/pascal
 tools/pascal/kistochka/compat/codegen/kernel_write_stdout.pas	pas	program	fpc	tools/pascal
 tools/pascal/kistochka/compat/codegen/kernel_writeln_boolean.pas	pas	program	fpc	tools/pascal

@@ -1250,7 +1250,7 @@ const
     (1 shl 4) or (1 shl 5),
     (1 shl 2) or (1 shl 5) or (1 shl 6) or (1 shl 7) or (1 shl 9),
     (1 shl 1) or (1 shl 2) or (1 shl 3),
-    (1 shl 3) or (1 shl 4) or (1 shl 12),
+    (1 shl 3) or (1 shl 4) or (1 shl 9) or (1 shl 12),
     (1 shl 2) or (1 shl 6),
     (1 shl 3) or (1 shl 4) or (1 shl 9),
     (1 shl 2)
@@ -1403,6 +1403,7 @@ begin
         4: if WordIsAt(L, StartAt, WordLength, 4, 'unit') then KeywordKind := tkUnit
           else if WordIsAt(L, StartAt, WordLength, 4, 'uses') then KeywordKind := tkUses;
         5: if WordIsAt(L, StartAt, WordLength, 5, 'until') then KeywordKind := tkUntil;
+        10: if WordIsAt(L, StartAt, WordLength, 10, 'utf8string') then KeywordKind := tkStringType;
         13: if WordIsAt(L, StartAt, WordLength, 13, 'unicodestring') then KeywordKind := tkStringType;
       end;
     'v':

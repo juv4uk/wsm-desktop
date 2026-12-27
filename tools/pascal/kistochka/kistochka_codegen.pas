@@ -2826,6 +2826,10 @@ begin
     моделює взагалі, тож окремого типу не треба. }
   if WordIs(Offset, Length, 'rawbytestring') then
     Exit(AnsiStringDesc(Node));
+  { UTF8String - стандартний AnsiString(65001): той самий x86-64 ABI.
+    Профіль зберігає UTF-8 байти, runtime-перекодування не виконується. }
+  if WordIs(Offset, Length, 'utf8string') then
+    Exit(AnsiStringDesc(Node));
   { `string` - ShortString[255] у режимі коротких рядків і AnsiString у H+.
     Довгі рядки тепер мають власний опис, тож відмова на директиві більше не
     потрібна; сама підмножина AnsiString описана біля PoolAddAnsiString. }
@@ -2866,6 +2870,7 @@ begin
      WordIs(Offset, Length, 'pansichar') or WordIs(Offset, Length, 'pchar') or
      WordIs(Offset, Length, 'shortstring') or
      WordIs(Offset, Length, 'rawbytestring') or
+     WordIs(Offset, Length, 'utf8string') or
      WordIs(Offset, Length, 'file') or
      WordIs(Offset, Length, 'tmemorymanager') or
      (WordIs(Offset, Length, 'string') and not ModuleLongStrings) then
