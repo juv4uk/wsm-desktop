@@ -99,33 +99,22 @@ begin
   CopyBuildResult := True;
 end;
 
-function BuildMetadata(const SourceHash, FpcVersion, TargetCPU,
-  TargetOS: string; const Profile: TFpcBuildProfile;
+function BuildMetadata(const SourceHash, FpcVersion, CompilerSha256,
+  TargetCPU, TargetOS: string; const Profile: TFpcBuildProfile;
   const DefinesCsv, CacheKey: string): string;
 begin
-  if DefinesCsv = '' then
-    BuildMetadata := 'format=bazar-fpc-build/1' + #10 +
-      'source-sha256=' + LowerCase(SourceHash) + #10 +
-      'fpc-version=' + FpcVersion + #10 +
-      'target-cpu=' + TargetCPU + #10 +
-      'target-os=' + TargetOS + #10 +
-      'hw=v' + IntToStr(Profile.HardwareLevel) + #10 +
-      'cpu=' + Profile.CpuTarget + #10 +
-      'op=' + Profile.OptimizationTarget + #10 +
-      'fpu=' + Profile.FpuTarget + #10 +
-      'cache-key=' + CacheKey + #10
-  else
-    BuildMetadata := 'format=bazar-fpc-build/2' + #10 +
-      'source-sha256=' + LowerCase(SourceHash) + #10 +
-      'fpc-version=' + FpcVersion + #10 +
-      'target-cpu=' + TargetCPU + #10 +
-      'target-os=' + TargetOS + #10 +
-      'hw=v' + IntToStr(Profile.HardwareLevel) + #10 +
-      'cpu=' + Profile.CpuTarget + #10 +
-      'op=' + Profile.OptimizationTarget + #10 +
-      'fpu=' + Profile.FpuTarget + #10 +
-      'defines=' + DefinesCsv + #10 +
-      'cache-key=' + CacheKey + #10;
+  BuildMetadata := 'format=bazar-fpc-build/3' + #10 +
+    'source-sha256=' + LowerCase(SourceHash) + #10 +
+    'fpc-version=' + FpcVersion + #10 +
+    'compiler-sha256=' + LowerCase(CompilerSha256) + #10 +
+    'target-cpu=' + TargetCPU + #10 +
+    'target-os=' + TargetOS + #10 +
+    'hw=v' + IntToStr(Profile.HardwareLevel) + #10 +
+    'cpu=' + Profile.CpuTarget + #10 +
+    'op=' + Profile.OptimizationTarget + #10 +
+    'fpu=' + Profile.FpuTarget + #10 +
+    'defines=' + DefinesCsv + #10 +
+    'cache-key=' + CacheKey + #10;
 end;
 
 function ValidateBuildCacheFile(const CacheFile, ExpectedMeta,
@@ -217,8 +206,8 @@ function BuildPackageWithDefines(const SourceDir, ProjectFile, Root: string;
   DefinesCsv: string; var BuiltLevel: Byte; var ErrorText: string): Boolean;
 var
   FullSourceDir, CardText, IconText, Err, CpuOptions, FpuOptions: string;
-  FpcPath, FpcVersion, TargetCPU, TargetOS, SourceHash, PackageStem,
-    CacheKey, CacheDir: string;
+  FpcPath, ResolvedCompilerPath, CompilerSha256, FpcVersion,
+    TargetCPU, TargetOS, SourceHash, PackageStem, CacheKey, CacheDir: string;
   CacheFile, ExpectedMeta, Stage, OutputDir, UnitDir, BuiltFile, LogText: string;
   Card: TCard;
   Icon: TCardIcon;
@@ -377,6 +366,16 @@ begin
     Exit;
   end;
 
+  if not FpcCompilerFingerprint(FpcPath, ResolvedCompilerPath,
+    CompilerSha256, Err) then
+  begin
+    ErrorText := 'не вдалося визначити fingerprint компілятора: ' + Err;
+    Exit;
+  end;
+  { Подальші probe і build мають використовувати саме той файл, чий digest
+    увійшов у ключ кешу, а не повторно шукати однойменний executable у PATH. }
+  FpcPath := ResolvedCompilerPath;
+
   SourceHash := NarHash(FullSourceDir, Err);
   if Err <> '' then
   begin
@@ -390,14 +389,15 @@ begin
       ', очікувався ' + ExpectedPackageStem;
     Exit;
   end;
-  if not FpcBuildCacheKeyWithDefines(PackageStem, SourceHash, FpcVersion,
-    TargetCPU, TargetOS, Profile, DefinesCsv, CacheKey, Err) then
+  if not FpcBuildCacheKeyWithCompilerAndDefines(PackageStem, SourceHash,
+    FpcVersion, CompilerSha256, TargetCPU, TargetOS, Profile, DefinesCsv,
+    CacheKey, Err) then
   begin
     ErrorText := Err;
     Exit;
   end;
-  ExpectedMeta := BuildMetadata(SourceHash, FpcVersion, TargetCPU,
-    TargetOS, Profile, DefinesCsv, CacheKey);
+  ExpectedMeta := BuildMetadata(SourceHash, FpcVersion, CompilerSha256,
+    TargetCPU, TargetOS, Profile, DefinesCsv, CacheKey);
   CacheDir := IncludeTrailingPathDelimiter(ExpandFileName(Root)) + '.build-cache';
   if IsLink(CacheDir) or
      ((FileExists(CacheDir)) and not DirectoryExists(CacheDir)) then
