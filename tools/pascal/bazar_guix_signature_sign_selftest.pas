@@ -3,7 +3,7 @@
 { Інтеграційний самотест FPC keygen/sign Guix narinfo через libgcrypt. }
 program bazar_guix_signature_sign_selftest;
 
-{$mode fpc}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, bazar_guix_signature, bazar_narinfo
@@ -43,7 +43,7 @@ var
   HashNix32: string;
 begin
   HashNix32 := NarInfoHashNixBase32(EmptySha256);
-  Result :=
+  BuildNarInfo :=
     'StorePath: ' + StorePath + #10 +
     'NarHash: sha256:' + HashNix32 + #10 +
     'NarSize: 0' + #10 +

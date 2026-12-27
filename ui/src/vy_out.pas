@@ -7,7 +7,7 @@
 }
 unit vy_out;
 
-{$mode fpc}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -46,7 +46,7 @@ begin
   if Length(F.Bits) > 0 then
     BlockWrite(Handle, F.Bits[0], Length(F.Bits));
   Close(Handle);
-  Result := '';
+  WritePbm := '';
 end;
 
 procedure PrintFrame(const F: TFrame; Ascii, LightTerminal: Boolean);

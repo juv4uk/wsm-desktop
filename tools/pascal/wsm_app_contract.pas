@@ -13,14 +13,14 @@
 
 program wsm_app_contract;
 
-{$mode fpc}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, Classes, cwstring;
 
 function IsUnitChar(C: Char): Boolean;
 begin
-  Result := C in ['A'..'Z', 'a'..'z', '0'..'9', '_'];
+  IsUnitChar := C in ['A'..'Z', 'a'..'z', '0'..'9', '_'];
 end;
 
 { Чи згадує рядок саме юніт vy_frame. Назва мусить кінчатися межею слова:
@@ -30,7 +30,7 @@ var
   P, E: LongInt;
   Rest: string;
 begin
-  Result := False;
+  LineUsesFrame := False;
   Rest := S;
   P := Pos('vy_frame', Rest);
   while P > 0 do
@@ -39,7 +39,7 @@ begin
     if ((P = 1) or not IsUnitChar(Rest[P - 1])) and
        ((E > Length(Rest)) or not IsUnitChar(Rest[E])) then
     begin
-      Result := True;
+      LineUsesFrame := True;
       Exit;
     end;
     Rest := Copy(Rest, P + 1, MaxInt);
@@ -52,13 +52,13 @@ var
   F: TStringList;
   i: LongInt;
 begin
-  Result := False;
+  UsesFrame := False;
   F := TStringList.Create;
     F.LoadFromFile(Path);
     for i := 0 to F.Count - 1 do
       if LineUsesFrame(F[i]) then
       begin
-        Result := True;
+        UsesFrame := True;
         Break;
       end;
   F.Free;

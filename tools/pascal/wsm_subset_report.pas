@@ -11,7 +11,7 @@
 
 program wsm_subset_report;
 
-{$mode fpc}{$modeswitch result}{$modeswitch exceptions}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch exceptions}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, Classes, cwstring;
@@ -28,7 +28,7 @@ var
   Before, After: Char;
   Ok: Boolean;
 begin
-  Result := 0;
+  CountWord := 0;
   P := Pos(Word, Text);
   while P > 0 do
   begin
@@ -44,7 +44,7 @@ begin
       After := Text[I];
       if After in ['a'..'z', 'A'..'Z', '0'..'9', '_'] then Ok := False;
     end;
-    if Ok then Inc(Result);
+    if Ok then Inc(CountWord);
     P := Pos(Word, Text, P + 1);
   end;
 end;

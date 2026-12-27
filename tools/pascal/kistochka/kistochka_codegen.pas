@@ -10974,7 +10974,15 @@ begin
   Field := Tree^.Nodes[Node].FirstChild;
   if Field < 0 then
     Exit;
-  LastField := -1;
+  { Перше поле запису може мати будь-який індекс у спільній таблиці
+    Fields: перед ним уже лежать поля інших записів. Раніше LastField
+    стартував з -1, і для запису з FirstField > 0 перевірка «рівно
+    наступний» відкидала навіть правильний суміжний префікс. Через це
+    `const BoxDefs: array[0..43] of TBoxDef = ((Code: $2500; ...), ...)` у
+    vy_cells.pas давав ceTypeMismatch, і Кісточка не збирала жодного
+    модуля, що тягне vy_cells. Тепер відлік від FirstField цього запису:
+    індекс першого поля - рівно FirstField, далі +1. }
+  LastField := Descs[ElemDesc].FirstField - 1;
   while Field >= 0 do
   begin
     if Tree^.Nodes[Field].Kind <> akConstDeclaration then
