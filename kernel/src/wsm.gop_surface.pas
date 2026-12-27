@@ -163,33 +163,33 @@ begin
   WsmZeroBytes(@Surface, SizeOf(Surface));
 
   if BufferStart = nil then
-    Exit(WSM_GOP_STATUS_NULL_BUFFER);
+    begin WsmGopSurfaceInit := WSM_GOP_STATUS_NULL_BUFFER; Exit; end;
 
   if (Width = 0) or (Height = 0) or (Stride < Width) or
      (Width > QWord(High(LongInt))) or
      (Height > QWord(High(LongInt))) then
-    Exit(WSM_GOP_STATUS_BAD_GEOMETRY);
+    begin WsmGopSurfaceInit := WSM_GOP_STATUS_BAD_GEOMETRY; Exit; end;
 
   if ((BytesPerPixel <> 3) and (BytesPerPixel <> 4)) or
      ((PixelFormat <> WSM_GOP_PIXEL_RGB) and
       (PixelFormat <> WSM_GOP_PIXEL_BGR)) then
-    Exit(WSM_GOP_STATUS_UNSUPPORTED_FORMAT);
+    begin WsmGopSurfaceInit := WSM_GOP_STATUS_UNSUPPORTED_FORMAT; Exit; end;
 
   if Stride > High(QWord) div QWord(BytesPerPixel) then
-    Exit(WSM_GOP_STATUS_ADDRESS_OVERFLOW);
+    begin WsmGopSurfaceInit := WSM_GOP_STATUS_ADDRESS_OVERFLOW; Exit; end;
   RowBytes := Stride * QWord(BytesPerPixel);
 
   if Height > High(QWord) div RowBytes then
-    Exit(WSM_GOP_STATUS_ADDRESS_OVERFLOW);
+    begin WsmGopSurfaceInit := WSM_GOP_STATUS_ADDRESS_OVERFLOW; Exit; end;
   RequiredBytes := RowBytes * Height;
 
   if ByteLength < RequiredBytes then
-    Exit(WSM_GOP_STATUS_SHORT_BUFFER);
+    begin WsmGopSurfaceInit := WSM_GOP_STATUS_SHORT_BUFFER; Exit; end;
 
   BaseAddress := QWord(PtrUInt(BufferStart));
   if (RequiredBytes > QWord(High(PtrUInt))) or
      (BaseAddress > QWord(High(PtrUInt)) - RequiredBytes) then
-    Exit(WSM_GOP_STATUS_ADDRESS_OVERFLOW);
+    begin WsmGopSurfaceInit := WSM_GOP_STATUS_ADDRESS_OVERFLOW; Exit; end;
 
   Surface.Base := PByte(BufferStart);
   Surface.ByteLength := ByteLength;
