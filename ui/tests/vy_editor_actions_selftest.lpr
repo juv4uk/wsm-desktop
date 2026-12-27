@@ -11,7 +11,7 @@ uses
   vy_wm_types,
   {$IFDEF UNIX}cwstring,{$ENDIF}
   SysUtils, vy_region, vy_wm, vy_events, vy_editor, vy_editor_host, vy_editbuf,
-  vy_frame, vy_app, vy_actions;
+  vy_frame, vy_app, vy_actions, vy_wm_core;
 
 var
   Checks, Failed: LongInt;

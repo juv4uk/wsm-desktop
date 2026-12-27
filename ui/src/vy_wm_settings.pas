@@ -11,7 +11,7 @@ interface
 
 uses
   vy_wm_about, vy_wm_pages, vy_wm_panels, vy_wm_types,
-  vy_region, vy_wm, vy_wm_menu, vy_wm_dock, vy_wm_star, vy_wm_windows;
+  vy_region, vy_wm, vy_wm_menu, vy_wm_dock, vy_wm_star, vy_wm_windows, vy_wm_core;
 
 { Вікно "Налаштування" (Lisa: усе в одному місці): список сторінок "Екран" і "Клавіатура". "Відкрити"
   відкриває обрану сторінку. Нові сторінки додаються сюди ж. }

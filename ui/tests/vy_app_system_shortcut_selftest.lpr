@@ -9,7 +9,7 @@ uses
   vy_wm_types,
   {$IFDEF UNIX}cwstring,{$ENDIF}
   SysUtils, vy_actions, vy_cells, vy_region, vy_events, vy_wm, vy_cmd,
-  vy_core, vy_app;
+  vy_core, vy_app, vy_wm_core;
 
 const
   KeyF10 = 68;

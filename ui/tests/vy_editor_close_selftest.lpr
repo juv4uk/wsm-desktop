@@ -11,7 +11,7 @@ program vy_editor_close_selftest;
 uses
   vy_wm_types,
   {$IFDEF UNIX}cwstring,{$ENDIF}
-  SysUtils, vy_region, vy_wm, vy_editor, vy_editor_host, vy_editbuf, vy_out, vy_wm_events;
+  SysUtils, vy_region, vy_wm, vy_editor, vy_editor_host, vy_editbuf, vy_out, vy_wm_events, vy_wm_core;
 
 var
   Checks, Failed: LongInt;

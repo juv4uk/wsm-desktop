@@ -7,7 +7,7 @@ program vy_desk_input_selftest;
 uses
   vy_wm_types,
   cwstring, SysUtils, vy_actions, vy_actions_system, vy_app, vy_cmd,
-  vy_wm, vy_region, vy_desk_app, vy_layout, vy_wm_menu;
+  vy_wm, vy_region, vy_desk_app, vy_layout, vy_wm_menu, vy_wm_core;
 
 var
   Wm: TWm;

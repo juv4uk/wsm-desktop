@@ -14,7 +14,7 @@ unit vy_wm_windows;
 interface
 
 uses
-  vy_wm_types, vy_region;
+  vy_wm_types, vy_region, vy_wm_core;
 
 { Вікно програми App (останнє зверху): його номер або -1. }
 function WmFindApp(const Wm: TWm; App: LongInt): LongInt;

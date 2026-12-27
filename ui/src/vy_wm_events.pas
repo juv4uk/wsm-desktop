@@ -13,7 +13,7 @@ unit vy_wm_events;
 interface
 
 uses
-  vy_wm_types, vy_region, vy_wm_windows;
+  vy_wm_types, vy_region, vy_wm_windows, vy_wm_core;
 
 { Подвійне клацання: на назві вікна (поза кнопками) розгортає або повертає вікно, на списку діалогу
   натискає кнопку за замовчуванням. Перше натискання пари оброблено як звичайне. }

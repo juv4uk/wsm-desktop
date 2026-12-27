@@ -17,7 +17,7 @@ interface
 uses
   vy_wm_types, vy_region, vy_frame, vy_text, vy_cells, vy_backdrop, vy_theme,
   vy_easter, vy_events, vy_galaxy, vy_cherry, vy_layout, vy_wm_desk, vy_wm_dock,
-  vy_wm_menu, vy_wm_star, vy_wm_commander, vy_ctrl, vy_dock, vy_fm, vy_wm_about;
+  vy_wm_menu, vy_wm_star, vy_wm_commander, vy_ctrl, vy_dock, vy_fm, vy_wm_about, vy_wm_core;
 
 { Малювання вікна: кнопки, вміст, рамка, тінь. }
 procedure DrawButtons(var F: TFrame; Right, Top: LongInt);

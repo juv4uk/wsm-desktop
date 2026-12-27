@@ -15,7 +15,7 @@ program vy_core_selftest;
 uses
   vy_wm_types,
   {$IFDEF UNIX}cwstring,{$ENDIF}
-  SysUtils, vy_wm, vy_cmd, vy_events, vy_region, vy_core;
+  SysUtils, vy_wm, vy_cmd, vy_events, vy_region, vy_core, vy_wm_core;
 
 var
   Failures: LongInt = 0;

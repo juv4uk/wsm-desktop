@@ -14,7 +14,7 @@ unit vy_wm_pages;
 interface
 
 uses
-  vy_wm_types, vy_region, vy_sysinfo{$IFNDEF WSM_KERNEL}, vy_shepherd{$ENDIF}, vy_wm_windows;
+  vy_wm_types, vy_region, vy_sysinfo{$IFNDEF WSM_KERNEL}, vy_shepherd{$ENDIF}, vy_wm_windows, vy_wm_core;
 
 
 { Сторінка "Служби" (ADR 0026): стан служб Shepherd, лише читання. Show приймає готовий перелік
