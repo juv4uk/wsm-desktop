@@ -18,7 +18,7 @@
 
 unit vy_blit;
 
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -60,7 +60,7 @@ begin
   RowBytes := Width * BytesPerPixel;
   if Stride < RowBytes then
     Stride := RowBytes;
-  Result := Int64(Stride) * Int64(Height - 1) + RowBytes;
+  BlitBytesNeeded := Int64(Stride) * Int64(Height - 1) + RowBytes;
 end;
 
 { Записує один піксель. Байти йдуть від молодшого: так GOP у UEFI
@@ -84,7 +84,7 @@ var
   Dst: PByte;
   Color: LongInt;
 begin
-  Result := 0;
+  BlitFrame := 0;
   if (T.Data = nil) or (T.BytesPerPixel <= 0) then
     Exit;
 
@@ -111,7 +111,7 @@ begin
       else
         Color := T.Bg;
       PutPixel(Dst + Int64(X) * Int64(T.BytesPerPixel), T.BytesPerPixel, Color);
-      Inc(Result);
+      Inc(BlitFrame);
     end;
   end;
 end;

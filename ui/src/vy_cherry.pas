@@ -3,7 +3,7 @@
 { Вишенька стрічки меню. Малюнок не знає про вікна. }
 unit vy_cherry;
 
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -41,7 +41,7 @@ var
 
   function Bez(A, B, C, Tt: Double): Double;
   begin
-    Result := (1 - Tt) * (1 - Tt) * A + 2 * (1 - Tt) * Tt * B + Tt * Tt * C;
+    Bez := (1 - Tt) * (1 - Tt) * A + 2 * (1 - Tt) * Tt * B + Tt * Tt * C;
   end;
 
   { найближча точка кривої: відстань і параметр }

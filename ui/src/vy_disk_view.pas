@@ -10,7 +10,7 @@
 }
 unit vy_disk_view;
 
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -96,27 +96,27 @@ begin
     S := Chr(Ord('0') + D) + S;
     V := V div 10;
   end;
-  Result := S;
+  U64 := S;
 end;
 
 function HexDigit(N: LongInt): Char;
 begin
-  if N < 10 then Result := Chr(Ord('0') + N)
-  else Result := Chr(Ord('A') + N - 10);
+  if N < 10 then HexDigit := Chr(Ord('0') + N)
+  else HexDigit := Chr(Ord('A') + N - 10);
 end;
 
 function Hex(V: LongInt; Digits: LongInt): TDiskNum;
 var
   I: LongInt;
 begin
-  Result := '';
+  Hex := '';
   for I := Digits - 1 downto 0 do
-    Result := Result + HexDigit((V shr (4 * I)) and 15);
+    Hex := Hex + HexDigit((V shr (4 * I)) and 15);
 end;
 
 function Count: LongInt;
 begin
-  Result := OsDiskCount;
+  Count := OsDiskCount;
 end;
 
 function SectorsOfDisk: QWord;
@@ -124,7 +124,7 @@ var
   Name: string;
   N: QWord;
 begin
-  if OsDiskInfo(Disk, Name, N) then Result := N else Result := 0;
+  if OsDiskInfo(Disk, Name, N) then SectorsOfDisk := N else SectorsOfDisk := 0;
 end;
 
 procedure Load;
@@ -177,7 +177,7 @@ end;
 
 function DiskViewHasDisk: Boolean;
 begin
-  Result := Count > 0;
+  DiskViewHasDisk := Count > 0;
 end;
 
 procedure DiskViewNextDisk;
@@ -192,7 +192,7 @@ end;
 
 function DiskViewIsFirst: Boolean;
 begin
-  Result := (Lba = 0) and (Half = 0);
+  DiskViewIsFirst := (Lba = 0) and (Half = 0);
 end;
 
 function DiskViewIsLast: Boolean;
@@ -200,7 +200,7 @@ var
   N: QWord;
 begin
   N := SectorsOfDisk;
-  Result := (N = 0) or ((Lba = N - 1) and (Half = 1));
+  DiskViewIsLast := (N = 0) or ((Lba = N - 1) and (Half = 1));
 end;
 
 procedure DiskViewMoveSector(Delta: Int64);
@@ -315,22 +315,22 @@ end;
 
 function DiskViewHasInput: Boolean;
 begin
-  Result := Input <> '';
+  DiskViewHasInput := Input <> '';
 end;
 
 function DiskViewDiskIndex: LongInt;
 begin
-  Result := Disk;
+  DiskViewDiskIndex := Disk;
 end;
 
 function DiskViewSectorNumber: QWord;
 begin
-  Result := Lba;
+  DiskViewSectorNumber := Lba;
 end;
 
 function DiskViewHalfIndex: LongInt;
 begin
-  Result := Half;
+  DiskViewHalfIndex := Half;
 end;
 
 function DiskViewStatus: LongInt;
@@ -340,23 +340,23 @@ begin
     читання ховає її під «Диск не прочитався; байтів нема», і людина бачить
     збій там, де вікно насправді відмовило (K6 NVMe, вікно «Диски»). }
   if Notice = OsDiskRange then
-    Result := OsDiskRange
+    DiskViewStatus := OsDiskRange
   else if Status <> OsDiskOk then
-    Result := Status
+    DiskViewStatus := Status
   else
-    Result := Notice;
+    DiskViewStatus := Notice;
 end;
 
 function StatusText(Code: LongInt): string;
 begin
   case Code of
-    OsDiskOk: Result := '';
-    OsDiskNone: Result := 'Такого диска нема';
-    OsDiskRange: Result := 'Сектор за межами диска';
-    OsDiskFail: Result := 'Диск не прочитався; байтів нема';
-    OsDiskOff: Result := 'Читання дисків у цій збірці недоступне';
+    OsDiskOk: StatusText := '';
+    OsDiskNone: StatusText := 'Такого диска нема';
+    OsDiskRange: StatusText := 'Сектор за межами диска';
+    OsDiskFail: StatusText := 'Диск не прочитався; байтів нема';
+    OsDiskOff: StatusText := 'Читання дисків у цій збірці недоступне';
   else
-    Result := 'Невідома помилка читання';
+    StatusText := 'Невідома помилка читання';
   end;
 end;
 
@@ -366,15 +366,15 @@ var
   Ascii: string;
 begin
   Base := Half * 256 + RowIndex * 16;
-  Result := Hex(Base, 4) + ': ';
+  ByteRow := Hex(Base, 4) + ': ';
   Ascii := '';
   for I := 0 to 15 do
   begin
     B := Sector[Base + I];
-    Result := Result + Hex(B, 2) + ' ';
+    ByteRow := ByteRow + Hex(B, 2) + ' ';
     if (B >= 32) and (B < 127) then Ascii := Ascii + Chr(B) else Ascii := Ascii + '.';
   end;
-  Result := Result + '|' + Ascii + '|';
+  ByteRow := ByteRow + '|' + Ascii + '|';
 end;
 
 procedure DiskViewRefresh;
@@ -388,16 +388,16 @@ var
   Name: string;
   Sectors: QWord;
 begin
-  Result := '';
+  DiskViewLine := '';
   if (Row < 0) or (Row >= DiskViewRows) then
     Exit;
   if Count = 0 then
   begin
     case Row of
-      0: Result := 'Дисків для читання нема';
-      1: Result := 'Читання дає лише ядро у віртуальній машині.';
-      2: Result := 'На фізичній машині ядро лише оглядає регістри:';
-      3: Result := 'див. рядки про диски на сторінці "Система".';
+      0: DiskViewLine := 'Дисків для читання нема';
+      1: DiskViewLine := 'Читання дає лише ядро у віртуальній машині.';
+      2: DiskViewLine := 'На фізичній машині ядро лише оглядає регістри:';
+      3: DiskViewLine := 'див. рядки про диски на сторінці "Система".';
     end;
     Exit;
   end;
@@ -406,15 +406,15 @@ begin
   Ensure;
   OsDiskInfo(Disk, Name, Sectors);
   case Row of
-    0: Result := 'Диск ' + U64(Disk + 1) + ' з ' + U64(Count) + ': ' + Name;
-    1: Result := 'Сектор ' + U64(Lba) + ' з ' + U64(Sectors) + ', байти ' +
+    0: DiskViewLine := 'Диск ' + U64(Disk + 1) + ' з ' + U64(Count) + ': ' + Name;
+    1: DiskViewLine := 'Сектор ' + U64(Lba) + ' з ' + U64(Sectors) + ', байти ' +
          Hex(Half * 256, 4) + '-' + Hex(Half * 256 + 255, 4);
-    2: if Input <> '' then Result := 'Перейти до сектора: ' + Input + '_'
-       else Result := 'Цифри й Enter: перейти до сектора. Enter без цифр: файли';
-    3: Result := StatusText(DiskViewStatus);
+    2: if Input <> '' then DiskViewLine := 'Перейти до сектора: ' + Input + '_'
+       else DiskViewLine := 'Цифри й Enter: перейти до сектора. Enter без цифр: файли';
+    3: DiskViewLine := StatusText(DiskViewStatus);
     DiskViewFirstByteRow..DiskViewFirstByteRow + DiskViewByteRows - 1:
-      if Status = OsDiskOk then Result := ByteRow(Row - DiskViewFirstByteRow);
-    DiskViewRows - 1: Result := 'Tab: диск  Ліво/право: сектор  Вгору/вниз: половина  PgUp/PgDn: 16';
+      if Status = OsDiskOk then DiskViewLine := ByteRow(Row - DiskViewFirstByteRow);
+    DiskViewRows - 1: DiskViewLine := 'Tab: диск  Ліво/право: сектор  Вгору/вниз: половина  PgUp/PgDn: 16';
   end;
 end;
 

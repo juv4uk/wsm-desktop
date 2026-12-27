@@ -18,7 +18,7 @@
 }
 unit vy_galaxy;
 
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -77,8 +77,8 @@ const
 
 function BgApply(Mode: LongInt; Negative: Boolean): Boolean;
 begin
-  Result := (Mode >= 0) and (Mode < BgModeCount);
-  if Result then
+  BgApply := (Mode >= 0) and (Mode < BgModeCount);
+  if BgApply then
   begin
     BgMode := Mode;
     BgNegative := Negative;
@@ -92,7 +92,7 @@ begin
   T := (X - A) / (B - A);
   if T < 0 then T := 0;
   if T > 1 then T := 1;
-  Result := T * T * (3 - 2 * T);
+  Smooth := T * T * (3 - 2 * T);
 end;
 
 function GalaxyLum(Right, Up: Double): Double;
@@ -120,9 +120,9 @@ begin
   end;
   Cut := 1 - Smooth(DiskEdge - 1.2, DiskEdge + 0.6, R);
   Disk := 1.0 * Exp(-R / DiskScale) * (0.07 + 1.35 * Arm) * Cut;
-  Result := Bulge + Bar + Disk;
-  if Result > GalaxyLumMax then
-    Result := GalaxyLumMax;
+  GalaxyLum := Bulge + Bar + Disk;
+  if GalaxyLum > GalaxyLumMax then
+    GalaxyLum := GalaxyLumMax;
 end;
 
 function Hash(X, Y: Int64): LongWord;
@@ -132,12 +132,12 @@ begin
   H := QWord(X) * QWord($9E3779B97F4A7C15) xor QWord(Y) * QWord($C2B2AE3D27D4EB4F);
   H := (H xor (H shr 29)) * QWord($BF58476D1CE4E5B9);
   H := (H xor (H shr 32));
-  Result := LongWord(H and $FFFFFFFF);
+  Hash := LongWord(H and $FFFFFFFF);
 end;
 
 function GalaxyFog(Z: LongInt): Double;
 begin
-  Result := Smooth(6, 16, Z);
+  GalaxyFog := Smooth(6, 16, Z);
 end;
 
 function GalaxyLitAt(GX, GY: Int64; Z: LongInt): Boolean;
@@ -151,11 +151,11 @@ begin
   Lum := GalaxyLum(WX / PxPerKpc, -WY / PxPerKpc);
   Dif := Power(Max(0.0, Lum), 1.05) * GalaxyFog(Z);
   Thr := (Bayer[GY and 7, GX and 7] + 0.5) / 64;
-  Result := Dif > Thr;
+  GalaxyLitAt := Dif > Thr;
   { рідкі зорі далекого поля: лише віддалік, там вони зливаються з тлом }
   P := Smooth(13, 18, Z) * (0.0025 + 0.03 * Dif);
   if (Hash(GX + Z * 7919, GY) and $FFFFFF) < P * 16777216.0 then
-    Result := not (Dif > 0.97);
+    GalaxyLitAt := not (Dif > 0.97);
 end;
 
 end.
