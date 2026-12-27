@@ -672,7 +672,10 @@ kistochka-selftest: kistochka/kistochka.lpr kistochka/tests/source_buffer_lifeti
 	# зашиває літерал 'Україна' у PAnsiChar порожнім (kernel_utf8_literal чекає
 	# непорожній), а Кісточка тримає байти. Знімати, коли фікстури стануть
 	# незалежними від цієї вади компілятора.
-	sh kistochka/tests/codegen.sh ../../build/fpc/kistochka-test/kistochka $(FPC) kistochka/compat/codegen $(FPCFLAGS) -Mobjfpc
+	# FPC бере ПЕРШИЙ -M з командного рядка (перевірено: -Mfpc … -Mobjfpc і
+	# -Mfpc … -Mfpc дають fpc mode і той самий провал), тому -Mobjfpc стоїть
+	# перед $(FPCFLAGS), де є -Mfpc.
+	sh kistochka/tests/codegen.sh ../../build/fpc/kistochka-test/kistochka $(FPC) kistochka/compat/codegen -Mobjfpc $(FPCFLAGS)
 	sh kistochka/tests/codegen.sh ../../build/fpc/kistochka-test/kistochka $(FPC) kistochka/compat/objfpc $(FPCFLAGS)
 	sh kistochka/tests/module_names.sh ../../build/fpc/kistochka-test/kistochka
 	sh kistochka/tests/asm_forms.sh ../../build/fpc/kistochka-test/kistochka kistochka/compat/uefi
