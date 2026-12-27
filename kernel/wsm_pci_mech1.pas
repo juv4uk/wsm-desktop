@@ -7,7 +7,7 @@
   IRQ-safe, SMP-wide critical section. The complete address/data pair is
   serialized so another CPU or interrupt cannot replace the CF8 latch.
 }
-{$mode fpc}{$modeswitch result}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
 unit wsm_pci_mech1;
 
 interface
@@ -78,7 +78,7 @@ begin
     (LongWord(Bdf.Bus) shl 16) or
     (LongWord(Bdf.Device) shl 11) or
     (LongWord(Bdf.Func) shl 8) or LongWord(Offset);
-  Result:=True;
+  WsmPciMechanism1Address:=True;
 end;
 
 function Prepare(Context:Pointer; NeedRead,NeedWrite:Boolean;
@@ -93,7 +93,7 @@ begin
     (NeedRead and not Assigned(C^.ReadPort32)) or
     (NeedWrite and not Assigned(C^.WritePort32)) then
   begin Error:=pmeMissingCallback; Exit(False); end;
-  Result:=True;
+  Prepare:=True;
 end;
 
 function WsmPciMechanism1Read32Ex(Context:Pointer; const Bdf:TPCIBdf;
@@ -102,7 +102,7 @@ function WsmPciMechanism1Read32Ex(Context:Pointer; const Bdf:TPCIBdf;
 var C:PPciMechanism1Context; Address:LongWord;
 begin
   Value:=0;
-  Result:=False;
+  WsmPciMechanism1Read32Ex:=False;
   if not Prepare(Context,True,True,C,Error) then Exit;
   if not WsmPciMechanism1Address(Bdf,Offset,Address,Error) then Exit;
   if not C^.EnterCritical(C^.CriticalContext) then
@@ -118,7 +118,7 @@ begin
   else
   begin
     Error:=pmeNone;
-    Result:=True;
+    WsmPciMechanism1Read32Ex:=True;
   end;
   C^.LeaveCritical(C^.CriticalContext);
 end;
@@ -128,7 +128,7 @@ function WsmPciMechanism1Write32Ex(Context:Pointer; const Bdf:TPCIBdf;
   var Error:TPciMechanism1Error):Boolean;
 var C:PPciMechanism1Context; Address:LongWord;
 begin
-  Result:=False;
+  WsmPciMechanism1Write32Ex:=False;
   if not Prepare(Context,False,True,C,Error) then Exit;
   if not WsmPciMechanism1Address(Bdf,Offset,Address,Error) then Exit;
   if not C^.EnterCritical(C^.CriticalContext) then
@@ -142,7 +142,7 @@ begin
   else
   begin
     Error:=pmeNone;
-    Result:=True;
+    WsmPciMechanism1Write32Ex:=True;
   end;
   C^.LeaveCritical(C^.CriticalContext);
 end;
@@ -151,14 +151,14 @@ function WsmPciMechanism1Read32(Context:Pointer; const Bdf:TPCIBdf;
   Offset:Word; var Value:LongWord):Boolean; cdecl;
 var Error:TPciMechanism1Error;
 begin
-  Result:=WsmPciMechanism1Read32Ex(Context,Bdf,Offset,Value,Error);
+  WsmPciMechanism1Read32:=WsmPciMechanism1Read32Ex(Context,Bdf,Offset,Value,Error);
 end;
 
 function WsmPciMechanism1Write32(Context:Pointer; const Bdf:TPCIBdf;
   Offset:Word; Value:LongWord):Boolean; cdecl;
 var Error:TPciMechanism1Error;
 begin
-  Result:=WsmPciMechanism1Write32Ex(Context,Bdf,Offset,Value,Error);
+  WsmPciMechanism1Write32:=WsmPciMechanism1Write32Ex(Context,Bdf,Offset,Value,Error);
 end;
 
 end.
