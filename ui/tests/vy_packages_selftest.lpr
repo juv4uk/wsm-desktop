@@ -532,7 +532,7 @@ begin
     InstallCalls = BeforeDisabledInstallCalls);
   Check('кнопка показує централізоване пояснення відмови',
     StatusContains(Wm, 'Дія недоступна.'));
-  Check('діалог без host backend можна закрити', Click(Wm, 10, 168));
+  Check('діалог без host backend можна закрити', Click(Wm, 280, 168));
   PackagesTake(Wm, Damage);
   Check('діалог без host backend закрито',
     (Dialog(Wm) = nil) and (Wm.Count = 0));
