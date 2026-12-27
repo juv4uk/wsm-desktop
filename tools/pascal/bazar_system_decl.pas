@@ -52,12 +52,13 @@ type
     Name: string;
     CpuLevel: Byte;
     PackageIds: TSystemPackageIds;
-    { Рецепт збірки з джерел: source.N (тека), project.N (файл проєкту) і
-      compiler.N (fpc або kistochka). Усі три або порожні (декларація лише
-      описує набір, нічого не збирає), або мають по запису на кожен пакет. }
+    { Рецепт збірки з джерел: source.N, project.N, compiler.N і target.N.
+      target.N=linux|uefi; uefi наразі дозволено лише для Кісточки.
+      Compiler/target можуть бути відсутні: усталені fpc/linux. }
     SourceDirs: TSystemStringArray;
     ProjectFiles: TSystemStringArray;
     Compilers: TSystemStringArray;
+    CodeTargets: TSystemStringArray;
     { Необов'язкові Pascal compile defines для пакета N. Кожен елемент —
       канонічний CSV ідентифікаторів; порожній елемент означає без -d. }
     BuildDefines: TSystemStringArray;
@@ -128,23 +129,24 @@ const
   KindSource = 5;
   KindProject = 6;
   KindCompiler = 7;
-  KindDefine = 8;
-  KindServiceCount = 9;
-  KindService = 10;
-  KindSetting = 11;
-  KindHwCpuLevel = 12;
-  KindHwScreen = 13;
-  KindHwMemory = 14;
-  KindHwBoard = 15;
-  KindHwDevice = 16;
-  KindHwDriver = 17;
-  KindBootLoader = 18;
-  KindBootKernel = 19;
-  KindInterfaceDesktop = 20;
-  KindInterfaceApp = 21;
-  KindInterfaceAction = 22;
-  KindInterfaceTheme = 23;
-  KindInterfaceLanguage = 24;
+  KindTarget = 8;
+  KindDefine = 9;
+  KindServiceCount = 10;
+  KindService = 11;
+  KindSetting = 12;
+  KindHwCpuLevel = 13;
+  KindHwScreen = 14;
+  KindHwMemory = 15;
+  KindHwBoard = 16;
+  KindHwDevice = 17;
+  KindHwDriver = 18;
+  KindBootLoader = 19;
+  KindBootKernel = 20;
+  KindInterfaceDesktop = 21;
+  KindInterfaceApp = 22;
+  KindInterfaceAction = 23;
+  KindInterfaceTheme = 24;
+  KindInterfaceLanguage = 25;
   KindUnknown = -1;
 
 function NextLine(const Text: string; var Position: SizeInt;
@@ -363,6 +365,13 @@ begin
     if not ParseSmallPositive(Suffix, DeclMaxPackages, Ordinal) then
       Ordinal := 0;
   end
+  else if Copy(Key, 1, 7) = 'target.' then
+  begin
+    KeyKind := KindTarget;
+    Suffix := Copy(Key, 8, MaxInt);
+    if not ParseSmallPositive(Suffix, DeclMaxPackages, Ordinal) then
+      Ordinal := 0;
+  end
   else if Copy(Key, 1, 7) = 'define.' then
   begin
     KeyKind := KindDefine;
@@ -492,7 +501,8 @@ begin
   { Рецепт збірки: або порожній (декларація нічого не збирає), або source і
     project на кожен пакет. compiler.N - fpc (усталено) або kistochka. }
   if (Length(Decl.SourceDirs) <> 0) or (Length(Decl.ProjectFiles) <> 0) or
-     (Length(Decl.Compilers) <> 0) or (Length(Decl.BuildDefines) <> 0) then
+     (Length(Decl.Compilers) <> 0) or (Length(Decl.CodeTargets) <> 0) or
+     (Length(Decl.BuildDefines) <> 0) then
   begin
     if (Length(Decl.SourceDirs) <> Length(Decl.PackageIds)) or
        (Length(Decl.ProjectFiles) <> Length(Decl.PackageIds)) then
@@ -525,6 +535,14 @@ begin
       begin
         ErrorText := 'compiler.' + IntToStr(I + 1) +
           ' має бути fpc або kistochka, а не ' + Decl.Compilers[I];
+        Exit;
+      end;
+      if (Length(Decl.CodeTargets) <> 0) and
+         (Decl.CodeTargets[I] = 'uefi') and
+         ((Length(Decl.Compilers) = 0) or (Decl.Compilers[I] <> 'kistochka')) then
+      begin
+        ErrorText := 'target.' + IntToStr(I + 1) +
+          '=uefi наразі підтримує лише compiler=kistochka';
         Exit;
       end;
       if (Length(Decl.BuildDefines) <> 0) and
@@ -771,6 +789,7 @@ begin
   SetLength(Decl.SourceDirs, 0);
   SetLength(Decl.ProjectFiles, 0);
   SetLength(Decl.Compilers, 0);
+  SetLength(Decl.CodeTargets, 0);
   SetLength(Decl.BuildDefines, 0);
   SetLength(Decl.Services, 0);
   SetLength(Decl.SettingKeys, 0);
@@ -937,6 +956,36 @@ begin
             SetLength(Decl.Compilers, Length(Decl.Compilers) + 1);
             Decl.Compilers[High(Decl.Compilers)] := Value;
           end;
+        end;
+      KindTarget:
+        begin
+          { target.N може бути розрідженим: відсутній індекс означає linux. }
+          if Kind <> LastKind then
+            LastOrdinal := 0;
+          if (Ordinal = 0) or (PackageCount = 0) or
+             (Ordinal > PackageCount) then
+          begin
+            ErrorText := 'target.N виходить за межі package-count: ' + Key;
+            Exit;
+          end;
+          if Ordinal <= LastOrdinal then
+          begin
+            ErrorText := 'target.N мають бути впорядковані за номером пакета';
+            Exit;
+          end;
+          if (Value <> 'linux') and (Value <> 'uefi') then
+          begin
+            ErrorText := 'target.N має бути linux або uefi, а не ' + Value;
+            Exit;
+          end;
+          if Length(Decl.CodeTargets) = 0 then
+          begin
+            SetLength(Decl.CodeTargets, PackageCount);
+            for I := 0 to PackageCount - 1 do
+              Decl.CodeTargets[I] := '';
+          end;
+          Decl.CodeTargets[Ordinal - 1] := Value;
+          LastOrdinal := Ordinal;
         end;
       KindDefine:
         begin
@@ -1178,7 +1227,7 @@ begin
 
     SetLength(Keys, Length(Keys) + 1);
     Keys[High(Keys)] := Key;
-    if Length(Keys) > DeclMaxPackages + DeclMaxServices + DeclMaxSettings +
+    if Length(Keys) > DeclMaxPackages * 2 + DeclMaxServices + DeclMaxSettings +
       DeclMaxDevices * 2 + 2 * DeclMaxInterface + 16 then
     begin
       ErrorText := 'декларація містить забагато полів';
@@ -1248,6 +1297,12 @@ begin
      (Length(Decl.Compilers) <> PackageCount) then
   begin
     ErrorText := 'кількість рядків compiler.N не відповідає package-count';
+    Exit;
+  end;
+  if (Length(Decl.CodeTargets) <> 0) and
+     (Length(Decl.CodeTargets) <> PackageCount) then
+  begin
+    ErrorText := 'внутрішній масив target.N не відповідає package-count';
     Exit;
   end;
   if (Length(Decl.BuildDefines) <> 0) and
@@ -1339,6 +1394,11 @@ begin
         if Decl.Compilers[I] <> '' then
           Text := Text + 'compiler.' + IntToStr(I + 1) + '=' +
             Decl.Compilers[I] + #10;
+    if Length(Decl.CodeTargets) > 0 then
+      for I := 0 to Length(Decl.CodeTargets) - 1 do
+        if Decl.CodeTargets[I] <> '' then
+          Text := Text + 'target.' + IntToStr(I + 1) + '=' +
+            Decl.CodeTargets[I] + #10;
     if Length(Decl.BuildDefines) > 0 then
       for I := 0 to Length(Decl.BuildDefines) - 1 do
         if Decl.BuildDefines[I] <> '' then
