@@ -17,6 +17,14 @@ bazar_narinfo.pasWarningImplicit string type conversion with potential data lo
 bazar_source.pasWarningImplicit string type conversion from "AnsiString" to "UnicodeString"	52
 bazar_source.pasWarningImplicit string type conversion with potential data loss from "UnicodeString" to "AnsiString"	37
 bazar_trust.pasWarningUnreachable code	1
+bazar_system_config.pasWarningImplicit string type conversion from "AnsiString" to "UnicodeString"	21
+bazar_system_config.pasWarningImplicit string type conversion with potential data loss from "UnicodeString" to "AnsiString"	18
+bazar_system_generation.pasWarningImplicit string type conversion from "AnsiString" to "UnicodeString"	15
+bazar_system_generation.pasWarningImplicit string type conversion with potential data loss from "UnicodeString" to "AnsiString"	12
+bazar_system_interface.pasWarningImplicit string type conversion from "AnsiString" to "UnicodeString"	18
+bazar_system_interface.pasWarningImplicit string type conversion with potential data loss from "UnicodeString" to "AnsiString"	17
+bazar_system_manifest.pasWarningImplicit string type conversion from "AnsiString" to "UnicodeString"	45
+bazar_system_manifest.pasWarningImplicit string type conversion with potential data loss from "UnicodeString" to "AnsiString"	42
 bazar_trust_store.pasNoteCall to subroutine "function FpOpen(path:PAnsiChar;flags:LongInt):System.LongInt;" marked as inline is not inlined	1
 bazar_trust_store.pasNoteCall to subroutine "function fpLstat(path:PAnsiChar;var Info:stat):System.LongInt;" marked as inline is not inlined	2
 bazar_trust_store.pasWarningImplicit string type conversion from "AnsiString" to "UnicodeString"	19
