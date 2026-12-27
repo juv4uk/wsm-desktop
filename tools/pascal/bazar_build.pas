@@ -230,7 +230,7 @@ var
   Confirmed: Boolean;
   HostNote: string;
 begin
-  BuildPackageWithDefines := False;
+  BuildPackageWithDefinesForTarget := False;
   ErrorText := '';
   BuiltLevel := 0;
   if (CodeTarget <> 'linux') and (CodeTarget <> 'uefi') then
