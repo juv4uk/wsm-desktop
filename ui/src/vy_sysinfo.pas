@@ -16,9 +16,6 @@ unit vy_sysinfo;
 
 interface
 
-uses
-  vy_shepherd;
-
 const
   SyMaxText = 262144;     { довший файл вважається хибним }
   SyMaxPkgs = 128;        { пакетів у переліку }
@@ -58,8 +55,7 @@ function SysRead(const Root: string; var Info: TSysInfo): string;
 implementation
 
 uses
-  vy_os_types, vy_os
-  {$IFDEF UNIX}, BaseUnix{$ENDIF};
+  vy_os_types, vy_os;
 
 function SysStripComments(const S: string): string;
 var
@@ -247,6 +243,7 @@ begin
 end;
 
 {$IFDEF UNIX}
+{$IFNDEF WSM_KERNEL}
 function LinkTarget(const Path: string): string;
 var
   Buf: array[0..1023] of Char;
@@ -257,6 +254,7 @@ begin
   if N > 0 then
     SetString(LinkTarget, PChar(@Buf[0]), N);
 end;
+{$ENDIF}
 {$ENDIF}
 
 function SysRead(const Root: string; var Info: TSysInfo): string;
@@ -293,6 +291,14 @@ begin
     until OsFindNext(SR) <> osOk;
     OsFindClose(SR);
   end;
+  {$IFDEF WSM_KERNEL}
+  { У ядрі не читаємо host symlink-и; невідомий стан чесніший за припущення. }
+  Cur := '';
+  Boot := '';
+  if Max >= 0 then
+    Info.Gen := Max;
+  Info.Booted := 0;
+  {$ELSE}
   {$IFDEF UNIX}
   G := SysGenNumber(LinkTarget(Root + '/var/guix/profiles/system'));
   if G >= 0 then
@@ -308,6 +314,7 @@ begin
   Boot := '';
   if Max >= 0 then
     Info.Gen := Max;
+  {$ENDIF}
   {$ENDIF}
   if E1 <> '' then
     SysRead := E1
