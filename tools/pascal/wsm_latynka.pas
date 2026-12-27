@@ -10,7 +10,7 @@
 
 program wsm_latynka;
 
-{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$codepage UTF8}
+{$mode fpc}{$H+}{$codepage UTF8}
 
 uses
   SysUtils, cwstring;
@@ -98,8 +98,8 @@ var
   i: LongInt;
 begin
   for i := 0 to N - 1 do
-    if M[i].Cyr = C then Exit(i);
-  Result := -1;
+    if M[i].Cyr = C then begin FindCyr := i; Exit; end;
+  FindCyr := -1;
 end;
 
 function ToLatin(const S: string; SystemB: Boolean): string;
@@ -107,7 +107,7 @@ var
   i: LongInt;
   k: LongInt;
 begin
-  Result := '';
+  ToLatin := '';
   i := 1;
   while i <= Length(S) do
   begin
@@ -117,13 +117,13 @@ begin
       k := FindCyr(Copy(S, i, 2));
       if k >= 0 then
       begin
-        if SystemB then Result := Result + M[k].LatB
-        else Result := Result + M[k].LatA;
+        if SystemB then ToLatin := ToLatin + M[k].LatB
+        else ToLatin := ToLatin + M[k].LatA;
         Inc(i, 2);
         Continue;
       end;
     end;
-    Result := Result + S[i];
+    ToLatin := ToLatin + S[i];
     Inc(i);
   end;
 end;
@@ -134,7 +134,7 @@ var
   i, j, Best, BestLen: LongInt;
   Cand, Lat: string;
 begin
-  Result := '';
+  ToCyrillic := '';
   i := 1;
   while i <= Length(S) do
   begin
@@ -161,17 +161,17 @@ begin
         if not (S[i + 1] in ['b', 'c', 'd', 'f', 'g', 'h', 'j', 'k', 'l',
                             'm', 'n', 'p', 'q', 'r', 's', 't', 'v', 'w',
                             'x', 'z']) then
-          Result := Result + 'й'
+          ToCyrillic := ToCyrillic + 'й'
         else
-          Result := Result + 'ь';
+          ToCyrillic := ToCyrillic + 'ь';
       end
       else
-        Result := Result + M[Best].Cyr;
+        ToCyrillic := ToCyrillic + M[Best].Cyr;
       Inc(i, BestLen);
     end
     else
     begin
-      Result := Result + S[i];
+      ToCyrillic := ToCyrillic + S[i];
       Inc(i);
     end;
   end;

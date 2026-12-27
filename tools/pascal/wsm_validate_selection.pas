@@ -9,7 +9,7 @@
 
 program wsm_validate_selection;
 
-{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, Classes, fpjson, jsonparser, cwstring;
@@ -32,8 +32,8 @@ var
   C: TJSONData;
 begin
   C := D.FindPath(Name);
-  if (C = nil) or (C.JSONType = jtNull) then Exit('');
-  Result := C.AsString;
+  if (C = nil) or (C.JSONType = jtNull) then begin GetS := ''; Exit; end;
+  GetS := C.AsString;
 end;
 
 { /dev/[a-zA-Z0-9][a-zA-Z0-9._-]* }
@@ -42,19 +42,19 @@ var
   i: LongInt;
   C: Char;
 begin
-  if Copy(V, 1, 5) <> '/dev/' then Exit(False);
-  if Length(V) < 6 then Exit(False);
+  if Copy(V, 1, 5) <> '/dev/' then begin IsDevice := False; Exit; end;
+  if Length(V) < 6 then begin IsDevice := False; Exit; end;
   for i := 6 to Length(V) do
   begin
     C := V[i];
     if i = 6 then
     begin
-      if not (C in ['a'..'z', 'A'..'Z', '0'..'9']) then Exit(False);
+      if not (C in ['a'..'z', 'A'..'Z', '0'..'9']) then begin IsDevice := False; Exit; end;
     end
     else if not (C in ['a'..'z', 'A'..'Z', '0'..'9', '.', '_', '-']) then
-      Exit(False);
+      begin IsDevice := False; Exit; end;
   end;
-  Result := True;
+  IsDevice := True;
 end;
 
 { ^[a-z0-9]([a-z0-9-]⟨0,61⟩[a-z0-9])?$ }
@@ -63,21 +63,21 @@ var
   i: LongInt;
   C: Char;
 begin
-  if (Length(V) < 1) or (Length(V) > 63) then Exit(False);
+  if (Length(V) < 1) or (Length(V) > 63) then begin IsHostname := False; Exit; end;
   for i := 1 to Length(V) do
   begin
     C := V[i];
     if i = 1 then
     begin
-      if not (C in ['a'..'z', '0'..'9']) then Exit(False);
+      if not (C in ['a'..'z', '0'..'9']) then begin IsHostname := False; Exit; end;
     end
     else if i = Length(V) then
     begin
-      if not (C in ['a'..'z', '0'..'9']) then Exit(False);
+      if not (C in ['a'..'z', '0'..'9']) then begin IsHostname := False; Exit; end;
     end
-    else if not (C in ['a'..'z', '0'..'9', '-']) then Exit(False);
+    else if not (C in ['a'..'z', '0'..'9', '-']) then begin IsHostname := False; Exit; end;
   end;
-  Result := True;
+  IsHostname := True;
 end;
 
 { ^[a-z_][a-z0-9_-]⟨0,31⟩$ }
@@ -85,11 +85,11 @@ function IsAccount(const V: string): Boolean;
 var
   i: LongInt;
 begin
-  if (Length(V) < 1) or (Length(V) > 32) then Exit(False);
-  if not (V[1] in ['a'..'z', '_']) then Exit(False);
+  if (Length(V) < 1) or (Length(V) > 32) then begin IsAccount := False; Exit; end;
+  if not (V[1] in ['a'..'z', '_']) then begin IsAccount := False; Exit; end;
   for i := 2 to Length(V) do
-    if not (V[i] in ['a'..'z', '0'..'9', '_', '-']) then Exit(False);
-  Result := True;
+    if not (V[i] in ['a'..'z', '0'..'9', '_', '-']) then begin IsAccount := False; Exit; end;
+  IsAccount := True;
 end;
 
 { ^[A-Za-z0-9._-]⟨1,16⟩$ }
@@ -97,10 +97,10 @@ function IsLabel(const V: string): Boolean;
 var
   i: LongInt;
 begin
-  if (Length(V) < 1) or (Length(V) > 16) then Exit(False);
+  if (Length(V) < 1) or (Length(V) > 16) then begin IsLabel := False; Exit; end;
   for i := 1 to Length(V) do
-    if not (V[i] in ['A'..'Z', 'a'..'z', '0'..'9', '.', '_', '-']) then Exit(False);
-  Result := True;
+    if not (V[i] in ['A'..'Z', 'a'..'z', '0'..'9', '.', '_', '-']) then begin IsLabel := False; Exit; end;
+  IsLabel := True;
 end;
 
 { ^[a-z]⟨2,3⟩_[A-Z]⟨2⟩\.[A-Za-z0-9-]+$ }
@@ -109,20 +109,20 @@ var
   P, i, LangLen, RegionAt: LongInt;
 begin
   P := Pos('_', V);
-  if P < 3 then Exit(False);
+  if P < 3 then begin IsLocale := False; Exit; end;
   LangLen := P - 1;
-  if (LangLen < 2) or (LangLen > 3) then Exit(False);
+  if (LangLen < 2) or (LangLen > 3) then begin IsLocale := False; Exit; end;
   for i := 1 to LangLen do
-    if not (V[i] in ['a'..'z']) then Exit(False);
+    if not (V[i] in ['a'..'z']) then begin IsLocale := False; Exit; end;
   RegionAt := P + 1;
-  if Length(V) < RegionAt + 2 then Exit(False);
+  if Length(V) < RegionAt + 2 then begin IsLocale := False; Exit; end;
   for i := RegionAt to RegionAt + 1 do
-    if not (V[i] in ['A'..'Z']) then Exit(False);
-  if (Length(V) < RegionAt + 3) or (V[RegionAt + 2] <> '.') then Exit(False);
-  if Length(V) = RegionAt + 2 then Exit(False);
+    if not (V[i] in ['A'..'Z']) then begin IsLocale := False; Exit; end;
+  if (Length(V) < RegionAt + 3) or (V[RegionAt + 2] <> '.') then begin IsLocale := False; Exit; end;
+  if Length(V) = RegionAt + 2 then begin IsLocale := False; Exit; end;
   for i := RegionAt + 3 to Length(V) do
-    if not (V[i] in ['A'..'Z', 'a'..'z', '0'..'9', '-']) then Exit(False);
-  Result := True;
+    if not (V[i] in ['A'..'Z', 'a'..'z', '0'..'9', '-']) then begin IsLocale := False; Exit; end;
+  IsLocale := True;
 end;
 
 { ^[A-Za-z][A-Za-z0-9_+-]*(/[A-Za-z0-9_+-]+)*$ і жодна частка не "." чи ".." }
@@ -132,9 +132,9 @@ var
   Part: string;
   Parts: TStringList;
 begin
-  if (Length(V) < 1) or not (V[1] in ['A'..'Z', 'a'..'z']) then Exit(False);
+  if (Length(V) < 1) or not (V[1] in ['A'..'Z', 'a'..'z']) then begin IsTimezone := False; Exit; end;
   for i := 2 to Length(V) do
-    if not (V[i] in ['A'..'Z', 'a'..'z', '0'..'9', '_', '+', '-', '/']) then Exit(False);
+    if not (V[i] in ['A'..'Z', 'a'..'z', '0'..'9', '_', '+', '-', '/']) then begin IsTimezone := False; Exit; end;
   Parts := TStringList.Create;
     Parts.Delimiter := '/';
     Parts.StrictDelimiter := True;
@@ -142,10 +142,10 @@ begin
     for i := 0 to Parts.Count - 1 do
     begin
       Part := Parts[i];
-      if (Part = '') or (Part = '.') or (Part = '..') then Exit(False);
-      if not (Part[1] in ['A'..'Z', 'a'..'z', '0'..'9', '_', '+', '-']) then Exit(False);
+      if (Part = '') or (Part = '.') or (Part = '..') then begin IsTimezone := False; Exit; end;
+      if not (Part[1] in ['A'..'Z', 'a'..'z', '0'..'9', '_', '+', '-']) then begin IsTimezone := False; Exit; end;
     end;
-    Result := True;
+    IsTimezone := True;
   Parts.Free;
 end;
 

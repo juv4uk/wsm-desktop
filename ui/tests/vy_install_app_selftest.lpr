@@ -10,7 +10,7 @@
 
 program vy_install_app_selftest;
 
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF}
@@ -34,9 +34,9 @@ end;
 
 function FreshSnap: THwSnapshot;
 begin
-  FillChar(Result, SizeOf(Result), 0);
-  Result.Report := hrsMissing;
-  Result.SelectedDiskIndex := -1;
+  FillChar(FreshSnap, SizeOf(FreshSnap), 0);
+  FreshSnap.Report := hrsMissing;
+  FreshSnap.SelectedDiskIndex := -1;
 end;
 
 procedure TestReportStates;

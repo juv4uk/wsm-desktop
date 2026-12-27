@@ -70,8 +70,8 @@ begin
   AppDispatch(Wm, Damage);
 end;
 
-function MockNetworkRead(out Snapshot: TNetworkSnapshot;
-  out ErrorText: string): Boolean;
+function MockNetworkRead(var Snapshot: TNetworkSnapshot;
+  var ErrorText: string): Boolean;
 begin
   Inc(NetworkCalls);
   Snapshot := Default(TNetworkSnapshot);
