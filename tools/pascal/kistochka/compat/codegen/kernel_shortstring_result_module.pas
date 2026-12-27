@@ -10,25 +10,25 @@ var
 
 begin
   Name := IconName(0);
-  if Name <> ShortString('Командер') then
+  if Name <> 'Командер' then
     Halt(1);
   Name := IconName(1);
-  if Name <> ShortString('Налаштування') then
+  if Name <> 'Налаштування' then
     Halt(2);
   Name := IconName(2);
-  if Name <> ShortString('Диспетчер') then
+  if Name <> 'Диспетчер' then
     Halt(3);
   Name := IconName(3);
-  if Name <> ShortString('Зерно') then
+  if Name <> 'Зерно' then
     Halt(4);
   Name := IconName(4);
-  if Name <> ShortString('Щиток') then
+  if Name <> 'Щиток' then
     Halt(5);
   Name := IconName(5);
-  if Name <> ShortString('Інсталятор') then
+  if Name <> 'Інсталятор' then
     Halt(6);
   Name := IconName(6);
-  if Name <> ShortString('Вишня') then
+  if Name <> 'Вишня' then
     Halt(7);
   Name := IconName(7);
   if Length(Name) <> 0 then
