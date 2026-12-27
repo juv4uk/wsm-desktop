@@ -626,23 +626,25 @@ function RelocTable: TBytes;
 var
   I, J, K, Used: LongInt;
   PageRva: QWord;
+  { Кісточка не присвоює елемент імені функції: спершу місцева змінна. }
+  Buf: TBytes;
 
   procedure Add(V: QWord; Bytes: LongInt);
   var
     N: LongInt;
   begin
-    if Used + Bytes > Length(RelocTable) then
-      SetLength(RelocTable, (Used + Bytes) * 2);
+    if Used + Bytes > Length(Buf) then
+      SetLength(Buf, (Used + Bytes) * 2);
     for N := 0 to Bytes - 1 do
     begin
-      RelocTable[Used] := V and $FF;
+      Buf[Used] := V and $FF;
       V := V shr 8;
       Inc(Used);
     end;
   end;
 
 begin
-  RelocTable := nil;
+  Buf := nil;
   Used := 0;
   if FixupCount > 1 then
     SortFixups(0, FixupCount - 1);
@@ -666,7 +668,8 @@ begin
   begin
     Add(Page, 4); Add(12, 4); Add(0, 4);
   end;
-  SetLength(RelocTable, Used);
+  SetLength(Buf, Used);
+  RelocTable := Buf;
 end;
 
 procedure WritePe(const Path: string);
