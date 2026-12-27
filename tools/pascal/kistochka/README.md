@@ -119,6 +119,7 @@ CI, а рядок треба прибрати.
 | `Char(Ch)` (приведення до `Char`) як операнд конкатенації рядків: парсер дає його як виклик із `akNamedType` у першому вузлі. Дзеркало `kernel/wsm_nvme.pas:565` `D.Model + Char(Ch)`, фікстура `kernel_char_cast_concat` | #2204 |
 | обмежений `ShortString` (`string[40]`, `string[12]`) як аргумент `const`-параметра `ShortString` будь-якої межі, і навпаки: блок той самий, різниця лише в оголошеній межі. Дзеркало `kernel/src/wsm.kernel_nvme.pas:297` `SayModel(Disk.Model)`, фікстура `kernel_bounded_shortstring_const_arg` | #2204 |
 | конкатенація `ShortString` (і `AnsiString`-значення, обрізане до межі) як аргумент `const`-параметра `ShortString`: блок-результат іде адресою, як у FPC; у H- межа формального типу такий тимчасовий `ShortString` не ріже, а `AnsiString`-значення ріже. Дзеркало `kernel/src/wsm.kernel_ahci.pas:264` `WsmDiskAdd(NamePrefix + ' порт ' + WsmHwDecName(Port), ...)`, фікстура `kernel_shortstring_concat_const_arg` | #2204 |
+| ім'я власного результату-`ShortString` (`F` у тілі `function F: ShortString`) як операнд конкатенації: `F := Chr(...) + F`, `F + C`, `F + 'літерал'`, а також читання `S := F` і `Length(F)`; `EmitStringOperandAddress` бере його через `FindSymbol` (місце за прихованим вказівником), а не гілкою «виклик без дужок». Дзеркало `kernel/src/wsm.kernel_hw.pas:250` `WsmHwDecName`, фікстура `kernel_shortstring_result_name_concat` | #2204 |
 
 **Межі множин:** backend підтримує лише множини з переліченим базовим типом
 до 32 значень. Множини зі скалярною основою (зокрема `set of Byte` та
