@@ -40,7 +40,7 @@ function InstallerDiskPageCount(const Hw: THwSnapshot): LongInt;
 implementation
 
 uses
-  SysUtils;
+  vy_os;
 
 function InstallerReportEvidenceMatches(const Hw: THwSnapshot;
   const Ev: TInstallerEvidence): Boolean;
@@ -48,8 +48,8 @@ begin
   { Це звірення provenance, не повторна валідація report.
     Backend result має стосуватися того самого report і schema, що й snapshot. }
   InstallerReportEvidenceMatches :=
-    (Trim(Hw.ReportId) <> '') and
-    (Trim(Ev.ReportId) <> '') and
+    (OsTrim(Hw.ReportId) <> '') and
+    (OsTrim(Ev.ReportId) <> '') and
     (Ev.ReportPresent = (Hw.Report <> hrsMissing)) and
     (Ev.ReportFresh = (Hw.Report = hrsFresh)) and
     (Ev.ReportId = Hw.ReportId) and
@@ -61,7 +61,7 @@ function InstallerProfileEvidenceMatches(const Hw: THwSnapshot;
 begin
   { Уникнути застосування валідованого evidence іншого профілю. }
   InstallerProfileEvidenceMatches :=
-    (Ev.ProfileSelected = (Trim(Hw.ProfileSlug) <> '')) and
+    (Ev.ProfileSelected = (OsTrim(Hw.ProfileSlug) <> '')) and
     (Ev.ProfileSlug = Hw.ProfileSlug) and
     (Ev.ProfileMatchesReport = Hw.ProfileMatchesReport);
 end;
@@ -129,15 +129,15 @@ begin
         and InstallerProfileEvidenceMatches(Hw, Ev)
         and InstallerEvidenceAllowsDownstream(Ev)
         and TargetReady and Ev.PlanPreviewAvailable
-        and (Trim(Ev.PlanDigest) <> '');
+        and (OsTrim(Ev.PlanDigest) <> '');
     isConsent:
       InstallerStepAllowsNext := InstallerReportEvidenceMatches(Hw, Ev)
         and InstallerProfileEvidenceMatches(Hw, Ev)
         and InstallerEvidenceAllowsDownstream(Ev)
         and TargetReady and Ev.PlanPreviewAvailable
-        and (Trim(Ev.PlanDigest) <> '')
-        and (Trim(Ev.ConsentStepPurpose) <> '')
-        and (Trim(Ev.ConsentStepDigest) <> '');
+        and (OsTrim(Ev.PlanDigest) <> '')
+        and (OsTrim(Ev.ConsentStepPurpose) <> '')
+        and (OsTrim(Ev.ConsentStepDigest) <> '');
     isSummary:
       InstallerStepAllowsNext := False;
   else
@@ -159,9 +159,9 @@ begin
           InstallerNextBlockReason := 'Звіт wsm-hwcheck відсутній.'
         else if Hw.Report <> hrsFresh then
           InstallerNextBlockReason := 'Звіт wsm-hwcheck застарів або не пройшов перевірку.'
-        else if Trim(Hw.ReportId) = '' then
+        else if OsTrim(Hw.ReportId) = '' then
           InstallerNextBlockReason := 'Звіт wsm-hwcheck не має ідентифікатора.'
-        else if Trim(Ev.ReportId) = '' then
+        else if OsTrim(Ev.ReportId) = '' then
           InstallerNextBlockReason := 'Система перевірки не передала ідентифікатор звіту.'
         else if Ev.ReportId <> Hw.ReportId then
           InstallerNextBlockReason := 'Передані докази належать іншому звіту.'
@@ -209,11 +209,11 @@ begin
       begin
         if not InstallerSelectedDiskEvidenceReady(Hw, Ev) then
           InstallerNextBlockReason := InstallerSelectedDiskBlockReason(Hw, Ev)
-        else if Trim(Ev.PlanDigest) = '' then
+        else if OsTrim(Ev.PlanDigest) = '' then
           InstallerNextBlockReason := 'Немає відбитка плану.'
-        else if Trim(Ev.ConsentStepPurpose) = '' then
+        else if OsTrim(Ev.ConsentStepPurpose) = '' then
           InstallerNextBlockReason := 'Немає призначення кроку згоди.'
-        else if Trim(Ev.ConsentStepDigest) = '' then
+        else if OsTrim(Ev.ConsentStepDigest) = '' then
           InstallerNextBlockReason := 'Немає відбитка конкретного кроку згоди.'
         else
           InstallerNextBlockReason := 'Передумови огляду згоди не підтверджено.';
