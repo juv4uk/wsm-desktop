@@ -11,7 +11,7 @@
 
 program vy_install_shell_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}
 
 uses
   vy_wm_types,
@@ -20,10 +20,10 @@ uses
   vy_install_app, vy_install_dlg, vy_app, vy_ctrl;
 
 var
-  Failures: Integer = 0;
-  Checks: Integer = 0;
+  Failures: LongInt = 0;
+  Checks: LongInt = 0;
 
-procedure Check(const Name: string; Ok: Boolean; const Detail: string = '');
+procedure Check(const Name: string; Ok: Boolean; const Detail: string); overload;
 begin
   Inc(Checks);
   if Ok then
@@ -33,6 +33,11 @@ begin
     WriteLn('  FAIL  ', Name, '  ', Detail);
     Inc(Failures);
   end;
+end;
+
+procedure Check(const Name: string; Ok: Boolean); overload;
+begin
+  Check(Name, Ok, '');
 end;
 
 { Сесія з двома дисками й списком на два рядки. }
@@ -154,7 +159,7 @@ end;
 
 var
   WantSelftest: Boolean;
-  I: Integer;
+  I: LongInt;
 
 begin
   { Внутрішній текст - UTF-8 (літерали CP65001); локаль ранера дає CP_NONE. }

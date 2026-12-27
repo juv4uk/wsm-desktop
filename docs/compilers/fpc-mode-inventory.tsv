@@ -715,7 +715,7 @@ ui/tests/vy_cells_selftest.lpr	lpr	program	fpc	ui/tests
 ui/tests/vy_clock_selftest.lpr	lpr	program	fpc	ui/tests
 ui/tests/vy_cmd_model_selftest.lpr	lpr	program	fpc	ui/tests
 ui/tests/vy_cmd_selftest.lpr	lpr	program	objfpc	ui/tests
-ui/tests/vy_core_selftest.lpr	lpr	program	objfpc	ui/tests
+ui/tests/vy_core_selftest.lpr	lpr	program	fpc	ui/tests
 ui/tests/vy_ctrl_selftest.lpr	lpr	program	fpc	ui/tests
 ui/tests/vy_desk_app_selftest.lpr	lpr	program	objfpc	ui/tests
 ui/tests/vy_desk_input_selftest.lpr	lpr	program	objfpc	ui/tests
@@ -760,7 +760,7 @@ ui/tests/vy_install_hw_selftest.lpr	lpr	program	fpc	ui/tests
 ui/tests/vy_install_pkgs_host_selftest.lpr	lpr	program	objfpc	ui/tests
 ui/tests/vy_install_pkgs_selftest.lpr	lpr	program	fpc	ui/tests
 ui/tests/vy_install_plan_selftest.lpr	lpr	program	fpc	ui/tests
-ui/tests/vy_install_shell_selftest.lpr	lpr	program	objfpc	ui/tests
+ui/tests/vy_install_shell_selftest.lpr	lpr	program	fpc	ui/tests
 ui/tests/vy_install_text_selftest.lpr	lpr	program	fpc	ui/tests
 ui/tests/vy_install_view_selftest.lpr	lpr	program	fpc	ui/tests
 ui/tests/vy_journal_selftest.lpr	lpr	program	objfpc	ui/tests
@@ -783,10 +783,10 @@ ui/tests/vy_packages_selftest.lpr	lpr	program	objfpc	ui/tests
 ui/tests/vy_place_selftest.lpr	lpr	program	objfpc	ui/tests
 ui/tests/vy_ppm_selftest.lpr	lpr	program	fpc	ui/tests
 ui/tests/vy_proc_selftest.lpr	lpr	program	fpc	ui/tests
-ui/tests/vy_proto_selftest.lpr	lpr	program	objfpc	ui/tests
+ui/tests/vy_proto_selftest.lpr	lpr	program	fpc	ui/tests
 ui/tests/vy_realfs_selftest.lpr	lpr	program	fpc	ui/tests
 ui/tests/vy_region_selftest.lpr	lpr	program	fpc	ui/tests
-ui/tests/vy_replay_selftest.lpr	lpr	program	objfpc	ui/tests
+ui/tests/vy_replay_selftest.lpr	lpr	program	fpc	ui/tests
 ui/tests/vy_scene_selftest.lpr	lpr	program	fpc	ui/tests
 ui/tests/vy_scene_std_selftest.lpr	lpr	program	objfpc	ui/tests
 ui/tests/vy_screen_selftest.lpr	lpr	program	objfpc	ui/tests
@@ -803,7 +803,7 @@ ui/tests/vy_text_emoji_selftest.lpr	lpr	program	fpc	ui/tests
 ui/tests/vy_text_emoji_truncate_selftest.lpr	lpr	program	objfpc	ui/tests
 ui/tests/vy_text_encoding_render_selftest.lpr	lpr	program	objfpc	ui/tests
 ui/tests/vy_text_fittext_selftest.lpr	lpr	program	fpc	ui/tests
-ui/tests/vy_text_metrics_selftest.lpr	lpr	program	objfpc	ui/tests
+ui/tests/vy_text_metrics_selftest.lpr	lpr	program	fpc	ui/tests
 ui/tests/vy_text_selftest.lpr	lpr	program	objfpc	ui/tests
 ui/tests/vy_text_utf8_selftest.lpr	lpr	program	fpc	ui/tests
 ui/tests/vy_theme_selftest.lpr	lpr	program	objfpc	ui/tests
@@ -814,9 +814,9 @@ ui/tests/vy_wasi_selftest.lpr	lpr	program	fpc	ui/tests
 ui/tests/vy_wasm_bench.lpr	lpr	program	objfpc	ui/tests
 ui/tests/vy_wasm_selftest.lpr	lpr	program	objfpc	ui/tests
 ui/tests/vy_wirth_selftest.lpr	lpr	program	objfpc	ui/tests
-ui/tests/vy_wm_geom_selftest.lpr	lpr	program	objfpc	ui/tests
-ui/tests/vy_wm_selftest.lpr	lpr	program	objfpc	ui/tests
-ui/tests/vy_wm_title_selftest.lpr	lpr	program	objfpc	ui/tests
+ui/tests/vy_wm_geom_selftest.lpr	lpr	program	fpc	ui/tests
+ui/tests/vy_wm_selftest.lpr	lpr	program	fpc	ui/tests
+ui/tests/vy_wm_title_selftest.lpr	lpr	program	fpc	ui/tests
 ui/tests/vy_x11_selftest.lpr	lpr	program	objfpc	ui/tests
 ui/tests/wsm_install_steps_selftest.lpr	lpr	program	fpc	ui/tests
 ui/tools/font_selftest.lpr	lpr	program	fpc	ui/tools
