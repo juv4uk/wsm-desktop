@@ -349,8 +349,9 @@ begin
   if FpcPath = '' then
     FpcPath := 'fpc';
   { Кісточка (tools/pascal/kistochka) - власний компілятор FPC-підмножини:
-    той самий вихід (ELF), але профілю FPC у неї немає, тож збірка завжди
-    базова x86-64 (v1). Пакування, кеш і сховище лишаються тими самими. }
+    Linux дає ELF, UEFI - PE32+. Профілю FPC у неї немає, тож CPU лишається
+    базовим x86-64 (v1); ціль коду задається окремо через CodeTarget.
+    Пакування, кеш і сховище лишаються тими самими. }
   UseKistochka := IsKistochkaCompiler(FpcPath);
   if (not UseKistochka) and (CodeTarget <> 'linux') then
   begin
