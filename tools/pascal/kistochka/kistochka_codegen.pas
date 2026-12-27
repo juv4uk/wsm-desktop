@@ -8912,6 +8912,117 @@ begin
   Land(DoneJump);
 end;
 
+{ Delete(S, Index, Count) над AnsiString: прибирає Count знаків,
+  починаючи з 1-базового Index. Семантика FPC 3.2.2: Index < 1 або
+  Index > Length(S) - нічого; Count <= 0 - нічого; Count більший за
+  Length(S) - Index + 1 обрізається до нього. Спершу copy-on-write
+  (EmitUniqueAnsiSlot): стала пулу чи спільний блок копіюється в купу,
+  тож `T := S; Delete(T, ...)` не зачіпає S. Далі зсув байтів усередині
+  блоку (rep movsb), нова довжина в заголовку [ptr-8] і нуль у кінці. }
+procedure DeleteStatement(Node, Argument: TAstNodeId);
+var
+  Arg1, Arg2, Arg3, Inner: TAstNodeId;
+  TargetDesc: LongInt;
+  Writable: Boolean;
+  E: TExpr;
+  DoneNil, DoneLow, DoneHigh, DoneCnt, SkipClamp: LongInt;
+begin
+  Arg1 := Argument;
+  Arg2 := -1;
+  Arg3 := -1;
+  if Arg1 >= 0 then
+    Arg2 := Tree^.Nodes[Arg1].NextSibling;
+  if Arg2 >= 0 then
+    Arg3 := Tree^.Nodes[Arg2].NextSibling;
+  if (Arg1 < 0) or (Arg2 < 0) or (Arg3 < 0) or
+     (Tree^.Nodes[Arg3].NextSibling >= 0) then
+  begin
+    Fail(ceUnsupported, Node);
+    Exit;
+  end;
+  if not EnsureHeapArena(Node) then
+    Exit;
+  Inner := Arg1;
+  while (Inner >= 0) and (Tree^.Nodes[Inner].Kind = akExpression) do
+    Inner := Tree^.Nodes[Inner].LastChild;
+  if (Inner < 0) or not IsDesignatorNode(Inner) then
+  begin
+    Fail(ceTypeMismatch, Arg1);
+    Exit;
+  end;
+  Designator(Inner, TargetDesc, Writable);
+  if Failure <> ceNone then
+    Exit;
+  if (TargetDesc < 0) or not IsAnsiDesc(TargetDesc) or not Writable then
+  begin
+    Fail(ceUnsupported, Arg1);
+    Exit;
+  end;
+  EmitUniqueAnsiSlot(Node);
+  if Failure <> ceNone then
+    Exit;
+  Emit($50);                             { push rax: адреса слота }
+  E := Expression(Arg2);
+  if Failure <> ceNone then
+    Exit;
+  if not ClassIsInt(E.Cls) then
+  begin
+    Fail(ceTypeMismatch, Arg2);
+    Exit;
+  end;
+  ExtendRaxTo(E.TypeId);
+  Emit($50);                             { push rax: Index }
+  E := Expression(Arg3);
+  if Failure <> ceNone then
+    Exit;
+  if not ClassIsInt(E.Cls) then
+  begin
+    Fail(ceTypeMismatch, Arg3);
+    Exit;
+  end;
+  ExtendRaxTo(E.TypeId);
+  Emit3($48, $89, $C1);                  { mov rcx, rax: Count }
+  Emit($5E);                             { pop rsi: Index }
+  Emit($5F);                             { pop rdi: адреса слота }
+  Emit3($48, $8B, $17);                  { mov rdx, [rdi]: вказівник на дані }
+  Emit3($48, $85, $D2);                  { test rdx, rdx }
+  DoneNil := Jump($0F, $84);             { jz: nil - нічого }
+  Emit4($4C, $8B, $42, $F8);             { mov r8, [rdx-8]: довжина }
+  Emit4($48, $83, $FE, 1);               { cmp rsi, 1 }
+  DoneLow := Jump($0F, $8C);             { jl: Index < 1 }
+  Emit3($4C, $39, $C6);                  { cmp rsi, r8 }
+  DoneHigh := Jump($0F, $8F);            { jg: Index > довжина }
+  Emit3($48, $85, $C9);                  { test rcx, rcx }
+  DoneCnt := Jump($0F, $8E);             { jle: Count <= 0 }
+  Emit3($4C, $89, $C0);                  { mov rax, r8 }
+  Emit3($48, $29, $F0);                  { sub rax, rsi }
+  Emit4($48, $83, $C0, 1);               { add rax, 1: найбільший Count }
+  Emit3($48, $39, $C1);                  { cmp rcx, rax }
+  SkipClamp := Jump($0F, $8E);           { jle: Count у межах }
+  Emit3($48, $89, $C1);                  { mov rcx, rax }
+  Land(SkipClamp);
+  Emit3($4D, $89, $C1);                  { mov r9, r8 }
+  Emit3($49, $29, $C9);                  { sub r9, rcx: нова довжина }
+  Emit3($4C, $89, $C8);                  { mov rax, r9 }
+  Emit3($48, $29, $F0);                  { sub rax, rsi }
+  Emit4($48, $83, $C0, 1);               { add rax, 1: скільки копіювати }
+  Emit3($48, $89, $D7);                  { mov rdi, rdx }
+  Emit3($48, $01, $F7);                  { add rdi, rsi }
+  Emit3($48, $FF, $CF);                  { dec rdi: S[Index] }
+  Emit3($48, $89, $FE);                  { mov rsi, rdi }
+  Emit3($48, $01, $CE);                  { add rsi, rcx: S[Index+Count] }
+  Emit3($48, $89, $C1);                  { mov rcx, rax }
+  Emit2($F3, $A4);                       { rep movsb }
+  Emit4($4C, $89, $4A, $F8);             { mov [rdx-8], r9: нова довжина }
+  Emit4($42, $C6, $04, $0A);             { mov byte [rdx+r9], 0 }
+  Emit(0);
+  Land(DoneNil);
+  Land(DoneLow);
+  Land(DoneHigh);
+  Land(DoneCnt);
+  LastStoreEnd := -1;
+end;
+
 { SetLength(S, N) над AnsiString. FPC виділяє новий блок і лишає старі
   байти в перших min(стара, нова) позиціях. Тут блок береться з bump-купи
   в .bss (KISTOCHKA_HEAP_ARENA): заголовок 24 байти, як у сталої з пулу
@@ -10082,6 +10193,8 @@ begin
     WriteStatement(Node, Callee, Argument)
   else if NameIs(Callee, 'str') and (CalledRoutine(Callee) < 0) then
     StrStatement(Node, Argument)
+  else if BuiltinIs(Callee, 'delete') then
+    DeleteStatement(Node, Argument)
   else if NameIs(Callee, 'getmemorymanager') and
           (CalledRoutine(Callee) < 0) then
     MemoryManagerCall(Node, Argument, True)
