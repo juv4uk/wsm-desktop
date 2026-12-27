@@ -551,7 +551,7 @@ begin
   Check('пробіл в імені interface.app.N відхиляється',
     ParseRejects(BaseText + 'interface.app.1=my app' + #10, ErrorText));
   Check('interface.* перед boot.kernel відхиляється',
-    ParseRejects(ReplaceOnce(SampleText, 'boot.loader=BOOTX64.EFI' + #10,
+    ParseRejects(ReplaceOnce(BaseText, 'boot.loader=BOOTX64.EFI' + #10,
       'interface.theme=vyshneva' + #10 + 'boot.loader=BOOTX64.EFI' + #10),
       ErrorText));
   Again := Fresh;
