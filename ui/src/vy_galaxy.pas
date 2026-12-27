@@ -66,6 +66,23 @@ const
   DiskStartR2Q16 = (143 * 143 * Q16) div 100; { 14.3^2 }
   DiskEndR2Q16 = (161 * 161 * Q16) div 100;   { 16.1^2 }
 
+function GalaxyCellCoordinate(Value: Int64; Shift: LongInt): Int64;
+begin
+  if Shift <= 0 then
+    Exit(Value);
+  if Shift >= 64 then
+  begin
+    if Value < 0 then
+      Exit(-1)
+    else
+      Exit(0);
+  end;
+  if Value < 0 then
+    GalaxyCellCoordinate := not ((not Value) shr Shift)
+  else
+    GalaxyCellCoordinate := Value shr Shift;
+end;
+
 function MulQ16(A, B: Int64): Int64; inline;
 begin
   MulQ16 := (A * B) div Q16;
