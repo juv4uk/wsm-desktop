@@ -272,6 +272,15 @@ bazar-system-interface-selftest: bazar_system_interface_selftest.pas bazar_syste
 	$(FPC) $(FPCFLAGS) -Fu../../ui/src -obazar-system-interface-selftest bazar_system_interface_selftest.pas
 	./bazar-system-interface-selftest
 
+# Драйвер як окремий пакет покоління (ADR 0050, крок 4; #3531): декларація з
+# device.N/driver.N збирає драйвер із його теки в сховище та кеш, зламаний
+# драйвер і справжній drivers/xhci (модулі в дереві ядра) відмовляють із
+# причиною. Самотест справді кличе FPC.
+.PHONY: bazar-driver-package-selftest
+bazar-driver-package-selftest: bazar_driver_package_selftest.pas bazar_system_build.pas bazar_system_decl.pas bazar_system_manifest.pas bazar_system_interface.pas bazar_system_hwfmt.pas bazar_build.pas bazar_cpu_build.pas bazar_cpu_isa.pas bazar_manager.pas bazar_nar.pas bazar_sha256.pas bazar_dependencies.pas bazar_narinfo.pas bazar_narinfo_render.pas bazar_guix_signature.pas bazar_trust_store.pas bazar_trust.pas bazar_trust_bridge.pas wsm_utf8_locale.pas ../../ui/src/vy_card.pas ../../ui/src/vy_package_id.pas
+	$(FPC) $(FPCFLAGS) -Fu../../ui/src -obazar-driver-package-selftest bazar_driver_package_selftest.pas
+	WSM_REQUIRE_FPC=1 FPC=$(FPC) ./bazar-driver-package-selftest
+
 # Залізо в декларації (ADR 0050): заявлений рівень CPU проти класу машини.
 bazar-system-hw-selftest: bazar_system_hw_selftest.pas bazar_system_hw.pas bazar_cpu_isa.pas
 	$(FPC) $(FPCFLAGS) -obazar-system-hw-selftest bazar_system_hw_selftest.pas
