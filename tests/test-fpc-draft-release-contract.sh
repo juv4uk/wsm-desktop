@@ -110,61 +110,44 @@ done
 grep -Fq -- '--draft' "$RELEASE"
 grep -Fq -- '--prerelease' "$RELEASE"
 
-# The workflow token is read-only. Publishing reuses the shared repository owner token
-# already used by Bazar cache and package-complexity; never fall back to GITHUB_TOKEN.
-grep -Fq 'permissions:' "$RELEASE"
-grep -Fq '  actions: read' "$RELEASE"
-grep -Fq '  contents: read' "$RELEASE"
-if grep -Fq '  contents: write' "$RELEASE"; then
-  echo "DRAFT_RELEASE_CONTRACT_FAIL: GITHUB_TOKEN must not receive contents: write" >&2
-  exit 1
-fi
-grep -Fq 'GH_TOKEN: ${{ secrets.WSM_OWNER_GITHUB_TOKEN }}' "$RELEASE" || {
-  echo "DRAFT_RELEASE_CONTRACT_FAIL: publishing must use the shared WSM_OWNER_GITHUB_TOKEN directly" >&2
+# Draft releases use the automatically issued, repository-scoped GITHUB_TOKEN.
+# The only write permission is Contents, limited to the publishing job.
+grep -Fq '      actions: read' "$RELEASE"
+grep -Fq '      contents: write' "$RELEASE"
+grep -Fq 'GH_TOKEN: ${{ github.token }}' "$RELEASE" || {
+  echo "DRAFT_RELEASE_CONTRACT_FAIL: draft release must use the built-in GITHUB_TOKEN" >&2
   exit 1
 }
-if grep -Fq 'WSM_RELEASE_TOKEN' "$RELEASE"; then
-  echo "DRAFT_RELEASE_CONTRACT_FAIL: do not introduce a separate WSM_RELEASE_TOKEN; reuse WSM_OWNER_GITHUB_TOKEN" >&2
+if grep -Eq 'secrets\.WSM_(OWNER_GITHUB|RELEASE)_TOKEN' "$RELEASE"; then
+  echo "DRAFT_RELEASE_CONTRACT_FAIL: draft release must not depend on an external token secret" >&2
   exit 1
 fi
-if grep -Fq 'secrets.WSM_OWNER_GITHUB_TOKEN || github.token' "$RELEASE"; then
-  echo "DRAFT_RELEASE_CONTRACT_FAIL: publishing must never fall back to GITHUB_TOKEN" >&2
+if grep -Fq 'token_login=' "$RELEASE"; then
+  echo "DRAFT_RELEASE_CONTRACT_FAIL: GITHUB_TOKEN authenticates as the GitHub Actions app, not as the owner" >&2
   exit 1
 fi
-if grep -Fq 'RELEASE_TOKEN_SOURCE:' "$RELEASE"; then
-  echo "DRAFT_RELEASE_CONTRACT_FAIL: old token-source fallback logic must be removed" >&2
-  exit 1
-fi
-grep -Fq 'Не налаштовано спільний Actions secret WSM_OWNER_GITHUB_TOKEN' "$RELEASE" || {
-  echo "DRAFT_RELEASE_CONTRACT_FAIL: missing publishing secret must fail with a clear message" >&2
+grep -Fq 'Settings → Actions → General → Workflow permissions' "$RELEASE" || {
+  echo "DRAFT_RELEASE_CONTRACT_FAIL: HTTP 403 must explain the repository GITHUB_TOKEN write setting" >&2
   exit 1
 }
-grep -Fq 'token_login="$(gh api user --jq .login)"' "$RELEASE" || {
-  echo "DRAFT_RELEASE_CONTRACT_FAIL: publishing token owner must be verified" >&2
-  exit 1
-}
-grep -Fq '[[ "$token_login" == "juv4uk" ]]' "$RELEASE" || {
-  echo "DRAFT_RELEASE_CONTRACT_FAIL: publishing token must belong to juv4uk" >&2
-  exit 1
-}
-grep -Fq 'Contents: read/write' "$RELEASE"
-grep -Fq 'Workflows: read/write' "$RELEASE"
+grep -Fq 'GITHUB_TOKEN' "$RELEASE"
 
-# The FPC package publisher uses the same single owner credential.
-grep -Fq 'GH_TOKEN: ${{ secrets.WSM_OWNER_GITHUB_TOKEN }}' "$PACKAGE" || {
-  echo "DRAFT_RELEASE_CONTRACT_FAIL: FPC package must reuse WSM_OWNER_GITHUB_TOKEN" >&2
+# The FPC package publisher uses the same built-in GITHUB_TOKEN, not a PAT secret.
+grep -Fq '      contents: write' "$PACKAGE"
+grep -Fq 'GH_TOKEN: ${{ github.token }}' "$PACKAGE" || {
+  echo "DRAFT_RELEASE_CONTRACT_FAIL: FPC package must use the built-in GITHUB_TOKEN" >&2
   exit 1
 }
-if grep -Fq 'WSM_RELEASE_TOKEN' "$PACKAGE"; then
-  echo "DRAFT_RELEASE_CONTRACT_FAIL: a separate FPC release token is forbidden" >&2
+if grep -Eq 'secrets\.WSM_(OWNER_GITHUB|RELEASE)_TOKEN' "$PACKAGE"; then
+  echo "DRAFT_RELEASE_CONTRACT_FAIL: FPC package must not depend on an external token secret" >&2
   exit 1
 fi
-grep -Fq 'token_login="$(gh api user --jq .login)"' "$PACKAGE" || {
-  echo "DRAFT_RELEASE_CONTRACT_FAIL: FPC publisher must verify token owner" >&2
+if grep -Fq 'token_login=' "$PACKAGE"; then
+  echo "DRAFT_RELEASE_CONTRACT_FAIL: FPC package must not require a personal-token owner login" >&2
   exit 1
-}
-grep -Fq '[[ "$token_login" == "juv4uk" ]]' "$PACKAGE" || {
-  echo "DRAFT_RELEASE_CONTRACT_FAIL: FPC token must belong to juv4uk" >&2
+fi
+grep -Fq 'Settings → Actions → General → Workflow permissions' "$PACKAGE" || {
+  echo "DRAFT_RELEASE_CONTRACT_FAIL: FPC publisher must explain the repository GITHUB_TOKEN write setting" >&2
   exit 1
 }
 

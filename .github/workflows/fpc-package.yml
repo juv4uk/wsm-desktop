@@ -109,26 +109,26 @@ jobs:
         with:
           name: fpc-3.3.1-package
           path: dist
-      - name: Перевірити токен власника для FPC-релізу
+      - name: Перевірити вбудований GITHUB_TOKEN для FPC-релізу
         env:
-          GH_TOKEN: ${{ secrets.WSM_OWNER_GITHUB_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPOSITORY: ${{ github.repository }}
         run: |
           set -euo pipefail
-          if [[ -z "${GH_TOKEN:-}" ]]; then
-            echo "::error::Не налаштовано спільний Actions secret WSM_OWNER_GITHUB_TOKEN. FPC-реліз не створено."
-            echo "::error::Використовуй спільний fine-grained token власника juv4uk: WSM_OWNER_GITHUB_TOKEN з Contents: read/write і Workflows: read/write. Не створюй окремий секрет для FPC."
-            exit 1
-          fi
-          token_login="$(gh api user --jq .login)"
-          [[ "$token_login" == "juv4uk" ]] || {
-            echo "::error::Токен публікації належить '$token_login', а має належати juv4uk."
+          [[ "$GH_REPOSITORY" == "juv4uk/wsm-desktop" ]] || {
+            echo "::error::Неприпустимий репозиторій для FPC-публікації: $GH_REPOSITORY"
             exit 1
           }
-          echo "RELEASE-TOKEN-OWNER-PASS login=$token_login"
+          repository_full_name="$(gh api "repos/$GH_REPOSITORY" --jq .full_name)"
+          [[ "${repository_full_name,,}" == "juv4uk/wsm-desktop" ]] || {
+            echo "::error::GITHUB_TOKEN отримав доступ не до очікуваного репозиторію: $repository_full_name"
+            exit 1
+          }
+          echo "FPC-PUBLISH-TOKEN-REPOSITORY-PASS repository=$repository_full_name"
 
       - name: Release once per source commit
         env:
-          GH_TOKEN: ${{ secrets.WSM_OWNER_GITHUB_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           version=$(sed -n 's/^version=//p' tools/pascal/fpc-trunk.lock)
@@ -141,9 +141,12 @@ jobs:
             echo "Release $tag already exists for this exact WSM source commit."
             exit 0
           fi
-          gh release create "$tag" dist/bazar dist/fpc-3.3.1.nar.xz dist/fpc-source-*.tar.xz dist/SHA256SUMS \
+          if ! gh release create "$tag" dist/bazar dist/fpc-3.3.1.nar.xz dist/fpc-source-*.tar.xz dist/SHA256SUMS \
             --target "$GITHUB_SHA" --latest=false --title "Наш пакет FPC ${version} (${commit:0:7})" \
-            --notes "Free Pascal ${version} із коміту $commit, зібраний раннером і запакований bazar. Free Pascal зберігає власні ліцензії (share/licenses/fpc у пакеті); сирці додані. bazar — ВОЛЬНОСТІ."
+            --notes "Free Pascal ${version} із коміту $commit, зібраний раннером і запакований bazar. Free Pascal зберігає власні ліцензії (share/licenses/fpc у пакеті); сирці додані. bazar — ВОЛЬНОСТІ."; then
+            echo "::error::GitHub відхилив FPC-реліз через GITHUB_TOKEN. Перевір Settings → Actions → General → Workflow permissions: Read and write permissions (Contents: write). Додатковий секрет або PAT не потрібен."
+            exit 1
+          fi
 
       - name: Summarize publication failure
         if: failure()

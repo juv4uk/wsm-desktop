@@ -22,6 +22,9 @@ permissions:
 
 jobs:
   draft-release:
+    permissions:
+      actions: read
+      contents: write
     if: ${{ (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success') }}
     name: Перевірити точний ISO/QEMU доказ і створити Draft Release
     runs-on: ubuntu-24.04
@@ -406,29 +409,27 @@ jobs:
           echo "assets_dir=$assets" >> "$GITHUB_OUTPUT"
           echo "notes_file=$notes" >> "$GITHUB_OUTPUT"
 
-      - name: Перевірити спільний токен власника для публікації
+      - name: Перевірити вбудований GITHUB_TOKEN для цього репозиторію
         env:
-          GH_TOKEN: ${{ secrets.WSM_OWNER_GITHUB_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPOSITORY: ${{ github.repository }}
         run: |
           set -euo pipefail
-          if [[ -z "${GH_TOKEN:-}" ]]; then
-            echo "::error::Не налаштовано спільний Actions secret WSM_OWNER_GITHUB_TOKEN. Чернетку не створено."
-            echo "::error::Не створюй окремий токен для релізу: використовуй спільний WSM_OWNER_GITHUB_TOKEN, як в інших workflow репозиторію."
-            echo "::error::Для тегування старішого коміту з відмінними workflow-файлами потрібні Contents: read/write і Workflows: read/write."
-            exit 1
-          fi
-
-          token_login="$(gh api user --jq .login)"
-          [[ "$token_login" == "juv4uk" ]] || {
-            echo "::error::Токен публікації належить '$token_login', а має належати juv4uk."
+          [[ "$GH_REPOSITORY" == "juv4uk/wsm-desktop" ]] || {
+            echo "::error::Неприпустимий репозиторій для створення чернетки: $GH_REPOSITORY"
             exit 1
           }
-          echo "RELEASE-TOKEN-OWNER-PASS login=$token_login"
+          repository_full_name="$(gh api "repos/$GH_REPOSITORY" --jq .full_name)"
+          [[ "${repository_full_name,,}" == "juv4uk/wsm-desktop" ]] || {
+            echo "::error::GITHUB_TOKEN отримав доступ не до очікуваного репозиторію: $repository_full_name"
+            exit 1
+          }
+          echo "RELEASE-TOKEN-REPOSITORY-PASS repository=$repository_full_name"
 
       - name: Створити лише чернетку prerelease
         env:
           # Токен власника створює точний тег і чернетку. GITHUB_TOKEN тут не використовується.
-          GH_TOKEN: ${{ secrets.WSM_OWNER_GITHUB_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ steps.source.outputs.release_tag }}
           RELEASE_TITLE: ${{ steps.source.outputs.release_title }}
           SOURCE_COMMIT: ${{ steps.source.outputs.source_commit }}
@@ -446,7 +447,7 @@ jobs:
             if ! tag_json="$(gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" \
               -f "ref=refs/tags/$RELEASE_TAG" \
               -f "sha=$SOURCE_COMMIT" 2>&1)"; then
-              echo "::error::Не вдалося створити точний тег $RELEASE_TAG через WSM_OWNER_GITHUB_TOKEN. Перевір Contents: read/write та Workflows: read/write для juv4uk/wsm-desktop."
+              echo "::error::GitHub відхилив створення тегу через GITHUB_TOKEN. У Settings → Actions → General → Workflow permissions увімкни Read and write permissions (Contents: write). Додатковий секрет або PAT не потрібен. Якщо вже ввімкнено — перевір обмеження політики репозиторію чи власника."
               printf '%s\n' "$tag_json" >&2
               exit 1
             fi
@@ -481,7 +482,7 @@ jobs:
             --notes-file "$NOTES_FILE" \
             --draft \
             --prerelease; then
-            echo "::error::Не вдалося створити чернетку через WSM_OWNER_GITHUB_TOKEN. Перевір Contents: read/write для juv4uk/wsm-desktop."
+            echo "::error::GitHub відхилив створення чернетки через GITHUB_TOKEN. Перевір Settings → Actions → General → Workflow permissions: Read and write permissions (Contents: write). Додатковий секрет або PAT не потрібен."
             exit 1
           fi
 
