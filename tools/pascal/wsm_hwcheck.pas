@@ -12,7 +12,7 @@
 }
 program wsm_hwcheck;
 
-{$mode fpc}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, Classes, BaseUnix, DateUtils, cwstring;
@@ -42,7 +42,7 @@ var
   F: TextFile;
   Line: string;
 begin
-  Result := '';
+  ReadTrimmed := '';
   if not FileExists(Path) then
     Exit;
   Assign(F, Path);
@@ -52,7 +52,7 @@ begin
   if not Eof(F) then
   begin
     ReadLn(F, Line);
-    Result := Trim(Line);
+    ReadTrimmed := Trim(Line);
   end;
   Close(F);
 end;
@@ -62,23 +62,23 @@ var
   I: LongInt;
   C: Char;
 begin
-  Result := '';
+  JsonEscape := '';
   for I := 1 to Length(Value) do
   begin
     C := Value[I];
     case C of
-      '"': Result := Result + '\"';
-      '\': Result := Result + '\\';
-      #8:  Result := Result + '\b';
-      #9:  Result := Result + '\t';
-      #10: Result := Result + '\n';
-      #12: Result := Result + '\f';
-      #13: Result := Result + '\r';
+      '"': JsonEscape := JsonEscape + '\"';
+      '\': JsonEscape := JsonEscape + '\\';
+      #8:  JsonEscape := JsonEscape + '\b';
+      #9:  JsonEscape := JsonEscape + '\t';
+      #10: JsonEscape := JsonEscape + '\n';
+      #12: JsonEscape := JsonEscape + '\f';
+      #13: JsonEscape := JsonEscape + '\r';
     else
       if C < #32 then
-        Result := Result + Format('\u%.4x', [Ord(C)])
+        JsonEscape := JsonEscape + Format('\u%.4x', [Ord(C)])
       else
-        Result := Result + C;
+        JsonEscape := JsonEscape + C;
     end;
   end;
 end;
@@ -93,17 +93,17 @@ begin
     Base := Copy(Base, 3, Length(Base) - 2);
   { Назви з enum схеми 1.0.0 (так само, як у Python-колекторі). }
   if Copy(Base, 1, 2) = '03' then
-    Result := 'gpu'
+    CategoryOf := 'gpu'
   else if Copy(Base, 1, 2) = '02' then
-    Result := 'network'
+    CategoryOf := 'network'
   else if Copy(Base, 1, 2) = '04' then
-    Result := 'audio'
+    CategoryOf := 'audio'
   else if Copy(Base, 1, 2) = '01' then
-    Result := 'storage-controller'
+    CategoryOf := 'storage-controller'
   else if Copy(Base, 1, 4) = '0c03' then
-    Result := 'usb-controller'
+    CategoryOf := 'usb-controller'
   else
-    Result := 'other';
+    CategoryOf := 'other';
 end;
 
 { Basename of a sysfs symlink, or '' when the link is absent.
@@ -121,13 +121,13 @@ var
   Buffer: array[0..1023] of Char;
   Count: SizeInt;
 begin
-  Result := '';
+  ReadLinkName := '';
   FillChar(Buffer, SizeOf(Buffer), 0);
   Count := fpReadLink(PChar(LinkPath), @Buffer[0], SizeOf(Buffer) - 1);
   if Count <= 0 then
     Exit;
   Buffer[Count] := #0;
-  Result := StrPas(@Buffer[0]);
+  ReadLinkName := StrPas(@Buffer[0]);
 end;
 
 function DriverOf(const DevicePath: string): string;
@@ -137,9 +137,9 @@ begin
   { A bound device has a `driver' symlink; its basename is the module name. }
   Link := ReadLinkName(DevicePath + '/driver');
   if Link = '' then
-    Result := ''
+    DriverOf := ''
   else
-    Result := ExtractFileName(Link);
+    DriverOf := ExtractFileName(Link);
 end;
 
 procedure EmitDevice(const DevicePath: string; var First: Boolean);
@@ -200,31 +200,31 @@ end;
   перевірку споживача. Нічого не вгадується: що не відомо, те "unknown". }
 function ArchitectureName: string;
 begin
-  Result := 'unknown';
+  ArchitectureName := 'unknown';
 {$IFDEF CPUX86_64}
-  Result := 'x86_64';
+  ArchitectureName := 'x86_64';
 {$endif}
 {$IFDEF CPUAARCH64}
-  Result := 'aarch64';
+  ArchitectureName := 'aarch64';
 {$endif}
 {$IFDEF CPUI386}
-  Result := 'i686';
+  ArchitectureName := 'i686';
 {$endif}
 end;
 
 function BootModeName: string;
 begin
   if DirectoryExists('/sys/firmware/efi') then
-    Result := 'uefi'
+    BootModeName := 'uefi'
   else if DirectoryExists('/sys/firmware') then
-    Result := 'bios'
+    BootModeName := 'bios'
   else
-    Result := 'unknown';
+    BootModeName := 'unknown';
 end;
 
 function ReportIdNow: string;
 begin
-  Result := 'hwcheck-' + FormatDateTime('yyyymmddhhnnss', LocalTimeToUniversal(Now)) +
+  ReportIdNow := 'hwcheck-' + FormatDateTime('yyyymmddhhnnss', LocalTimeToUniversal(Now)) +
     '-' + IntToStr(fpGetPid);
 end;
 
@@ -304,7 +304,7 @@ begin
     WriteLn('wsm-hwcheck selftest: 0 збоїв, усі перевірки пройдено')
   else
     WriteLn('wsm-hwcheck selftest: ', Fails, ' збоїв');
-  Result := Fails;
+  RunSelfTest := Fails;
 end;
 
 var
