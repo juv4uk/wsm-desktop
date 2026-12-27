@@ -134,6 +134,8 @@ CI, а рядок треба прибрати.
 | `Pos(Sub, S)` для `AnsiString`: номер першого входження (з 1), 0 — не знайдено; порожній `Sub` дає 0 (як у FPC 3.2.2), `Sub` довший за `S` — 0. Дзеркало `ui/src/vy_faily_view.pas:370` `Pos(#0, Data)`, фікстура `kernel_pos_string` | #2204 |
 | `StringOfChar(C, N)` для `AnsiString`: рядок із N однакових символів (блок купи `SetLength`, дані `rep stosb`, від'ємне N — порожній рядок). Дзеркало `ui/src/vy_faily_view.pas:492` `StringOfChar(' ', Gap)`, фікстура `kernel_stringofchar` | #2204 |
 | `Val(S, V, Code)` для цілих: пропускає провідні пробіли, знак +/-, префікс `$` чи `0x`; вихід за межі цілі — `Code` дорівнює позиції цифри, що переповнила (з 1), і `V := 0`, як у FPC 3.3.1; шістнадцяткове значення загортається в розрядність цілі (`$FFFFFFFF` у LongInt дає -1), а за розрядність — така сама відмова з позицією; беззнаковій цілі `-` не можна (`Code` — позиція знака); на нецифровому символі `Code` — його позиція (з 1) і `V := 0`, інакше `Code := 0`. 64-бітні цілі — відмова backend-у. Дзеркало `ui/src/vy_events.pas:277` `Val(Copy(N, 2, Length(N)), F, Code)`, фікстура `kernel_val_integer` | #2204 |
+| `Abs(X)` для цілих: знакові - дзеркало двійкового доповнення зі звуженням до типу (`Abs(Low(LongInt))` лишається `Low(LongInt)`, як у FPC), беззнакові - самі біти; `Char`/`Boolean`/покажчик - відмова. Дзеркало `ui/src/vy_events.pas:357` `(Abs(X - T.X) <= DblSlop)`, фікстури `kernel_abs`, `refuse_abs_char` | #2204 |
+| Односимвольний літерал як елемент сталої `array[..] of ShortString` чи `array[..] of string` (режим H+): лексер дає `akCharacterLiteral`, а не `akStringLiteral`, і елемент став рядком довжини 1. Дзеркало `ui/src/vy_layout.pas:47` `const UkPunctPlain: array[0..10] of string = ('-', '=', ...)`, фікстура `kernel_const_string_char_elem` | #2204 |
 
 **Межі множин:** backend підтримує лише множини з переліченим базовим типом
 до 32 значень. Множини зі скалярною основою (зокрема `set of Byte` та
@@ -687,6 +689,27 @@ fixture-ом; невідомий codepage - негативним.
    порожній рядок. Результат - повноцінний `AnsiString`: працює в присвоєнні,
    `Length`, порівнянні й конкатенації. Фікстура `kernel_ansistring_pchar_cast`.
    Саме цю форму вживає `kernel/src/wsm.vmx.pas:1295` - `Step := AnsiString(FailStep)`.
+
+   **`Abs` і односимвольний елемент сталої-масиву рядків (27.12.2026, #2204):**
+   стіна `ui/src/vy_events.pas:357` - `(Abs(X - T.X) <= DblSlop)` у
+   `ClickIsDouble` - давала `ceUnknownName` (звіт писав «немає в дереві:
+   `Math`»), і через неї стояли п'ять модулів ядра: `wsm.boot_desktop`,
+   `wsm.desktop`, `wsm.entry`, `wsm.kernel_input`, `wsm.scene_bridge`.
+   `Abs` тепер вбудована (`Intrinsic`, як `Odd`): знаковий операнд -
+   `mov rdx, rax` / `sar rdx, 63` / `xor rax, rdx` / `sub rax, rdx` плюс
+   звуження-розширення до типу (`Abs(Low(LongInt))` = `Low(LongInt)`, як у
+   FPC), беззнаковий - самі біти; `Char`/`Boolean`/покажчик - `ceTypeMismatch`
+   (`refuse_abs_char`). Фікстура `kernel_abs` звіряє з FPC і код виходу, і
+   stdout. Наступна стіна того самого ланцюга - `ui/src/vy_layout.pas:47`:
+   `const UkPunctPlain: array[0..10] of string = ('-', '=', ...)`.
+   Розкладка сталої-масиву рядків уже була (пул AnsiString), але
+   `IsShortStringLiteralElement` приймав лише `akStringLiteral`, тож
+   односимвольний `'-'` (`akCharacterLiteral`) валив увесь файл
+   `ceTypeMismatch`. Тепер обидва види - рядок довжини 1, як у FPC.
+   Фікстура `kernel_const_string_char_elem`. Обидві зміни разом зсунули стіну
+   цих п'яти модулів до `ui/src/vy_ctrl.pas:214` - `Copy` обмеженого
+   `ShortString` як аргумент виразу (`TextWidthUtf8(Copy(C.Text, ...))`),
+   це вже окрема межа; корпус ядра лишається parse 52/52, codegen 43/52.
 
    **Елемент масиву `Char` як операнд конкатенації (24.12.2026, #2204).**
    `S := S + Buf[I]` над `array of Char`, `PChar[I]` і `AnsiString[I]` тепер

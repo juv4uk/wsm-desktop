@@ -7838,6 +7838,43 @@ begin
     Exit;
   end;
 
+  { Abs(X) - модуль цілого. FPC бере знакові й беззнакові цілі (Char,
+    Boolean і покажчик - ні, як і Odd). Для беззнакового значення модуль -
+    це самі біти; для знакового - дзеркало двійкового доповнення:
+    mov rdx, rax / sar rdx, 63 / xor rax, rdx / sub rax, rdx. Значення в
+    rax уже розширене зі знаком, тож маска знака 63-бітним sar - це весь
+    старший біт. Стіна була в ui/src/vy_events.pas:357,
+    `(Abs(X - T.X) <= DblSlop)`: Кісточка відмовляла ceUnknownName
+    (звіт писав "немає в дереві: Math"), і через це не кодогенерувалося
+    п'ять модулів - wsm.boot_desktop, wsm.desktop, wsm.entry,
+    wsm.kernel_input і wsm.scene_bridge. }
+  if BuiltinIs(Callee, 'abs') then
+  begin
+    E := Expression(Argument);
+    if Failure <> ceNone then
+      Exit;
+    if not (E.Cls in [ecS, ecU]) then
+    begin
+      Fail(ceTypeMismatch, Node);
+      Exit;
+    end;
+    if E.Cls = ecS then
+    begin
+      Emit3($48, $89, $C2);              { mov rdx, rax }
+      Emit4($48, $C1, $FA, $3F);         { sar rdx, 63 - маска знака }
+      Emit3($48, $31, $D0);              { xor rax, rdx }
+      Emit3($48, $29, $D0);              { sub rax, rdx }
+      { Abs(Low(LongInt)) не вміщається в тип: FPC лишає ті самі 32 біти
+        (Low(LongInt) = -2147483648), тож звужуємо й розширюємо назад зі
+        знаком - інакше порівняння 64-бітним rax бачило б 2147483648. }
+      if E.TypeId <> ttNone then
+        ExtendRaxTo(E.TypeId);
+    end;
+    Intrinsic := E;
+    Intrinsic.IsConst := False;
+    Exit;
+  end;
+
   E := Expression(Argument);
   if Failure <> ceNone then
     Exit;
@@ -8444,7 +8481,7 @@ begin
         else if NameIs(Callee, 'ord') or NameIs(Callee, 'chr') or
            BuiltinIs(Callee, 'low') or BuiltinIs(Callee, 'high') or
            BuiltinIs(Callee, 'length') or BuiltinIs(Callee, 'assigned') or
-           BuiltinIs(Callee, 'odd') then
+           BuiltinIs(Callee, 'odd') or BuiltinIs(Callee, 'abs') then
           Expression := Intrinsic(Node, Callee)
         else if BuiltinIs(Callee, 'comparebyte') then
           Expression := CompareByteExpr(Node, Callee)
@@ -11932,14 +11969,25 @@ begin
     (Node >= 0) and (Tree^.Nodes[Node].Kind = akStringLiteral);
 end;
 
-{ Елемент сталої `array[..] of ShortString`: дозволений лише рядковий
-  літерал. Розкладку 256 байтів рахує пул (PoolAddShortString), тож перевірка
-  тут така сама, як у параметра `const ShortString`. }
+{ Елемент сталої `array[..] of ShortString` чи `array[..] of string` у
+  режимі H+: дозволений лише рядковий літерал. Розкладку рахує пул
+  (PoolAddShortString / PoolAddAnsiString), тож перевірка тут така сама, як
+  у параметра `const ShortString`.
+
+  Односимвольний літерал лексер віддає як akCharacterLiteral (як і в
+  `const L = 'A'`), а не akStringLiteral. У позиції рядкового елемента FPC
+  бере його як рядок довжини 1 - так само, як у `const ShortString`-аргументі
+  (`kernel_shortstring_char_literal_arg`). Без цієї гілки
+  `const UkPunctPlain: array[0..10] of string = ('-', '=', ...)` у
+  ui/src/vy_layout.pas:47 давав ceTypeMismatch, і через нього стояли п'ять
+  модулів ядра (wsm.boot_desktop, wsm.desktop, wsm.entry, wsm.kernel_input,
+  wsm.scene_bridge). }
 function IsShortStringLiteralElement(Node: TAstNodeId): Boolean;
 begin
   while (Node >= 0) and (Tree^.Nodes[Node].Kind = akExpression) do
     Node := Tree^.Nodes[Node].LastChild;
-  IsShortStringLiteralElement := (Node >= 0) and (Tree^.Nodes[Node].Kind = akStringLiteral);
+  IsShortStringLiteralElement := (Node >= 0) and
+    (Tree^.Nodes[Node].Kind in [akStringLiteral, akCharacterLiteral]);
 end;
 
 { Поле запису за вузлом-іменем: індекс у Fields або -1.
