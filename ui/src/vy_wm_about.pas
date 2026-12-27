@@ -53,12 +53,13 @@ const
     UnicodeString і попереджає про неявне перетворення. }
   HourTail: string = ' год ';
   MinTail: string = ' хв ';
+  MinEnd: string = ' хв';
   SecTail: string = ' с';
 begin
   if Sec < 0 then
     Sec := 0;
   if Sec >= 3600 then
-    Result := OsIntToStr(Sec div 3600) + HourTail + OsIntToStr((Sec mod 3600) div 60) + MinTail
+    Result := OsIntToStr(Sec div 3600) + HourTail + OsIntToStr((Sec mod 3600) div 60) + MinEnd
   else if Sec >= 60 then
     Result := OsIntToStr(Sec div 60) + MinTail + OsIntToStr(Sec mod 60) + SecTail
   else
