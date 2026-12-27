@@ -41,16 +41,16 @@ begin
   H := 2166136261;
   for I := 1 to Length(SourcePath) do
     H := LongWord((QWord(H xor Ord(SourcePath[I])) * 16777619) and $FFFFFFFF);
-  Result := IncludeTrailingPathDelimiter(GetTempDir(False)) + 'vyshnia-build-' +
+  BuildOutputDir := IncludeTrailingPathDelimiter(GetTempDir(False)) + 'vyshnia-build-' +
     LowerCase(IntToHex(Int64(H), 8));
 end;
 
 function BuiltProgramPath(const SourcePath: string): string;
 begin
-  Result := IncludeTrailingPathDelimiter(BuildOutputDir(SourcePath)) +
+  BuiltProgramPath := IncludeTrailingPathDelimiter(BuildOutputDir(SourcePath)) +
     ChangeFileExt(ExtractFileName(SourcePath), '');
   {$IFDEF WINDOWS}
-  Result := Result + '.exe';
+  BuiltProgramPath := BuiltProgramPath + '.exe';
   {$ENDIF}
 end;
 
@@ -69,7 +69,7 @@ var
   Paths, Part, Candidate: string;
   StartAt, P: LongInt;
 begin
-  Result := '';
+  SearchPathFor := '';
   Paths := GetEnvironmentVariable('PATH');
   StartAt := 1;
   while StartAt <= Length(Paths) + 1 do
@@ -105,11 +105,11 @@ begin
     end
     else
     begin
-      Result := SearchPathFor(Candidate);
-      if Result <> '' then Exit;
+      FindFpc := SearchPathFor(Candidate);
+      if FindFpc <> '' then Exit;
     end;
   end;
-  Result := SearchPathFor('fpc');
+  FindFpc := SearchPathFor('fpc');
 end;
 
 { Кісточка: WSM_KISTOCHKA, потім PATH, потім збірка в дереві проєкту
@@ -128,17 +128,17 @@ begin
     end
     else
     begin
-      Result := SearchPathFor(Candidate);
-      if Result <> '' then Exit;
+      FindKistochka := SearchPathFor(Candidate);
+      if FindKistochka <> '' then Exit;
     end;
   end;
-  Result := SearchPathFor('kistochka');
-  if Result <> '' then Exit;
+  FindKistochka := SearchPathFor('kistochka');
+  if FindKistochka <> '' then Exit;
   Candidate := ExpandFileName('tools/pascal/kistochka/kistochka');
   if FileExists(Candidate) then Exit(Candidate);
   Candidate := ExtractFilePath(ParamStr(0)) + 'kistochka';
   if FileExists(Candidate) then Exit(Candidate);
-  Result := '';
+  FindKistochka := '';
 end;
 
 procedure FlushBuildLine(var Wm: TWm; var Damage: TRegion; var LinesProcessed: LongInt);

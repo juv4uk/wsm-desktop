@@ -14,7 +14,7 @@
 }
 unit vy_agent_host;
 
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -30,7 +30,7 @@ function AgentListen: string;
 procedure AgentPoll(const Wm: TWm; const F: TFrame);
 { Наступна подія агента. Викликати раз на оберт циклу, щоб захист вікна прав
   перевірявся між подіями. }
-function AgentPop(const Wm: TWm; out E: TEvent): Boolean;
+function AgentPop(const Wm: TWm; var E: TEvent): Boolean;
 { Виконує відкладену дію агента над столом (команда програми, вікно). True, якщо
   стіл змінився. Викликати в циклі поряд з AgentPop. }
 function AgentApply(var Wm: TWm; var Damage: TRegion): Boolean;
@@ -52,33 +52,33 @@ uses
 
 function Be32(V: LongWord): RawByteString;
 begin
-  SetLength(Result, 4);
-  Result[1] := AnsiChar(V shr 24);
-  Result[2] := AnsiChar((V shr 16) and $FF);
-  Result[3] := AnsiChar((V shr 8) and $FF);
-  Result[4] := AnsiChar(V and $FF);
+  SetLength(Be32, 4);
+  Be32[1] := AnsiChar(V shr 24);
+  Be32[2] := AnsiChar((V shr 16) and $FF);
+  Be32[3] := AnsiChar((V shr 8) and $FF);
+  Be32[4] := AnsiChar(V and $FF);
 end;
 
 function Crc32(const S: RawByteString): LongWord;
 var
   I, K: LongInt;
 begin
-  Result := $FFFFFFFF;
+  Crc32 := $FFFFFFFF;
   for I := 1 to Length(S) do
   begin
-    Result := Result xor Ord(S[I]);
+    Crc32 := Crc32 xor Ord(S[I]);
     for K := 1 to 8 do
-      if (Result and 1) <> 0 then
-        Result := (Result shr 1) xor $EDB88320
+      if (Crc32 and 1) <> 0 then
+        Crc32 := (Crc32 shr 1) xor $EDB88320
       else
-        Result := Result shr 1;
+        Crc32 := Crc32 shr 1;
   end;
-  Result := Result xor $FFFFFFFF;
+  Crc32 := Crc32 xor $FFFFFFFF;
 end;
 
 function Chunk(const Kind, Data: RawByteString): RawByteString;
 begin
-  Result := Be32(Length(Data)) + Kind + Data + Be32(Crc32(Kind + Data));
+  Chunk := Be32(Length(Data)) + Kind + Data + Be32(Crc32(Kind + Data));
 end;
 
 function FramePng(const F: TFrame): RawByteString;
@@ -122,9 +122,9 @@ begin
   Head := Be32(W) + Be32(H) + #1#3#0#0#0;       { 1 біт, палітра }
   Pal := AnsiChar(PaperR) + AnsiChar(PaperG) + AnsiChar(PaperB) +
     AnsiChar(InkR) + AnsiChar(InkG) + AnsiChar(InkB);
-  SetLength(Result, 8);
-  Move(Magic, Result[1], 8);
-  Result := Result + Chunk('IHDR', Head) + Chunk('PLTE', Pal) + Chunk('IDAT', Z) +
+  SetLength(FramePng, 8);
+  Move(Magic, FramePng[1], 8);
+  FramePng := FramePng + Chunk('IHDR', Head) + Chunk('PLTE', Pal) + Chunk('IDAT', Z) +
     Chunk('IEND', '');
 end;
 
@@ -132,26 +132,26 @@ end;
 
 function AgentSocketPath: string;
 begin
-  Result := '';
+  AgentSocketPath := '';
 end;
 
 function AgentListen: string;
 begin
-  Result := 'агент на живому столі є лише на Linux';
+  AgentListen := 'агент на живому столі є лише на Linux';
 end;
 
 procedure AgentPoll(const Wm: TWm; const F: TFrame);
 begin
 end;
 
-function AgentPop(const Wm: TWm; out E: TEvent): Boolean;
+function AgentPop(const Wm: TWm; var E: TEvent): Boolean;
 begin
-  Result := False;
+  AgentPop := False;
 end;
 
 function AgentApply(var Wm: TWm; var Damage: TRegion): Boolean;
 begin
-  Result := False;
+  AgentApply := False;
 end;
 
 procedure AgentProtect(const Path: string);
@@ -164,7 +164,7 @@ end;
 
 function AgentBridge: LongInt;
 begin
-  Result := 1;
+  AgentBridge := 1;
 end;
 
 {$ELSE}
@@ -195,17 +195,17 @@ function AgentSocketPath: string;
 var
   N: string;
 begin
-  Result := string(fpGetEnv('VY_AGENT_SOCKET'));
-  if Result <> '' then Exit;
+  AgentSocketPath := string(fpGetEnv('VY_AGENT_SOCKET'));
+  if AgentSocketPath <> '' then Exit;
   Str(fpGetUid, N);
-  Result := '/tmp/vyshnia-agent-' + N + '/agent.sock';
+  AgentSocketPath := '/tmp/vyshnia-agent-' + N + '/agent.sock';
 end;
 
 function AccessWindowOpen(const Wm: TWm): Boolean;
 var
   I: LongInt;
 begin
-  Result := False;
+  AccessWindowOpen := False;
   if Wm.AccessId = 0 then Exit;
   for I := 0 to Wm.Count - 1 do
     if Wm.Win[I].Id = Wm.AccessId then Exit(True);
@@ -217,9 +217,9 @@ begin
   Pending[High(Pending)] := E;
 end;
 
-function AgentPop(const Wm: TWm; out E: TEvent): Boolean;
+function AgentPop(const Wm: TWm; var E: TEvent): Boolean;
 begin
-  Result := False;
+  AgentPop := False;
   if PendingAt >= Length(Pending) then Exit;
   { Людина зупинила агента або відкрила права: черга відкидається. }
   if AgentProfile.Stopped or AccessWindowOpen(Wm) then
@@ -235,17 +235,17 @@ begin
     SetLength(Pending, 0);
     PendingAt := 0;
   end;
-  Result := True;
+  AgentPop := True;
 end;
 
 { ---- інструменти ---- }
 
 function ToolSchema(const Name, Description, Properties: string): TJSONObject;
 begin
-  Result := TJSONObject.Create;
-  Result.Add('name', Name);
-  Result.Add('description', Description);
-  Result.Add('inputSchema', GetJSON(UTF8Encode(UnicodeString(
+  ToolSchema := TJSONObject.Create;
+  ToolSchema.Add('name', Name);
+  ToolSchema.Add('description', Description);
+  ToolSchema.Add('inputSchema', GetJSON(UTF8Encode(UnicodeString(
     '{"type":"object","additionalProperties":false,"properties":{' + Properties + '}}'))));
 end;
 
@@ -284,17 +284,17 @@ var
   I, O, N, V: LongInt;
 begin
   N := Length(S);
-  SetLength(Result, ((N + 2) div 3) * 4);
+  SetLength(Base64, ((N + 2) div 3) * 4);
   I := 1; O := 1;
   while I <= N do
   begin
     V := Ord(S[I]) shl 16;
     if I + 1 <= N then V := V or (Ord(S[I + 1]) shl 8);
     if I + 2 <= N then V := V or Ord(S[I + 2]);
-    Result[O] := A[(V shr 18) + 1];
-    Result[O + 1] := A[((V shr 12) and 63) + 1];
-    if I + 1 <= N then Result[O + 2] := A[((V shr 6) and 63) + 1] else Result[O + 2] := '=';
-    if I + 2 <= N then Result[O + 3] := A[(V and 63) + 1] else Result[O + 3] := '=';
+    Base64[O] := A[(V shr 18) + 1];
+    Base64[O + 1] := A[((V shr 12) and 63) + 1];
+    if I + 1 <= N then Base64[O + 2] := A[((V shr 6) and 63) + 1] else Base64[O + 2] := '=';
+    if I + 2 <= N then Base64[O + 3] := A[(V and 63) + 1] else Base64[O + 3] := '=';
     Inc(I, 3);
     Inc(O, 4);
   end;
@@ -302,9 +302,9 @@ end;
 
 function TextItem(const Text: string): TJSONObject;
 begin
-  Result := TJSONObject.Create;
-  Result.Add('type', 'text');
-  Result.Add('text', Text);
+  TextItem := TJSONObject.Create;
+  TextItem.Add('type', 'text');
+  TextItem.Add('text', Text);
 end;
 
 function Answer(const Text: string; IsError: Boolean): TJSONObject; overload;
@@ -313,14 +313,14 @@ var
 begin
   Content := TJSONArray.Create;
   Content.Add(TextItem(Text));
-  Result := TJSONObject.Create;
-  Result.Add('content', Content);
-  Result.Add('isError', IsError);
+  Answer := TJSONObject.Create;
+  Answer.Add('content', Content);
+  Answer.Add('isError', IsError);
 end;
 
 function Answer(const Text: string): TJSONObject; overload;
 begin
-  Result := Answer(Text, False);
+  Answer := Answer(Text, False);
 end;
 
 function ScreenRead: TJSONObject;
@@ -338,14 +338,14 @@ begin
   Content := TJSONArray.Create;
   Content.Add(Image);
   Content.Add(TextItem('кадр ' + W + 'x' + H));
-  Result := TJSONObject.Create;
-  Result.Add('content', Content);
-  Result.Add('isError', False);
+  ScreenRead := TJSONObject.Create;
+  ScreenRead.Add('content', Content);
+  ScreenRead.Add('isError', False);
 end;
 
 function Num(N: LongInt): string;
 begin
-  Str(N, Result);
+  Str(N, Num);
 end;
 
 function WindowsList: TJSONObject;
@@ -366,7 +366,7 @@ begin
     Out_ := Out_ + Line + LineEnding;
   end;
   if Out_ = '' then Out_ := 'вікон немає';
-  Result := Answer(Out_);
+  WindowsList := Answer(Out_);
 end;
 
 function Pointing(Args: TJSONObject): TJSONObject;
@@ -402,7 +402,7 @@ begin
     Push(MakeMouse(evMouseMenu, X, Y));
     Push(MakeMouse(evMouseUp, X, Y));
   end;
-  Result := Answer('прийнято');
+  Pointing := Answer('прийнято');
 end;
 
 function Keys(Args: TJSONObject): TJSONObject;
@@ -455,7 +455,7 @@ begin
   end;
   if Length(Events) = 0 then Exit(Answer('нема чого натискати', True));
   for I := 0 to High(Events) do Push(Events[I]);
-  Result := Answer('прийнято');
+  Keys := Answer('прийнято');
 end;
 
 { ---- дії, вікна, текст, файли ---- }
@@ -466,7 +466,7 @@ const
 { Рядок системи (UTF-8) як шлях ОС. }
 function OsPath(const S: string): AnsiString;
 begin
-  Result := UTF8Encode(UnicodeString(S));
+  OsPath := UTF8Encode(UnicodeString(S));
 end;
 
 procedure AgentProtect(const Path: string);
@@ -480,7 +480,7 @@ var
 begin
   if B = '' then Exit(False);
   if A = B then Exit(True);
-  Result := (fpStat(OsPath(A), Sa) = 0) and (fpStat(OsPath(B), Sb) = 0) and
+  SameFile := (fpStat(OsPath(A), Sa) = 0) and (fpStat(OsPath(B), Sb) = 0) and
     (Sa.st_dev = Sb.st_dev) and (Sa.st_ino = Sb.st_ino);
 end;
 
@@ -535,7 +535,7 @@ begin
         ' | ' + string(A.Caption) + State + LineEnding;
     end;
   if Out_ = '' then Out_ := 'дій немає';
-  Result := Answer(Out_);
+  ActionsList := Answer(Out_);
 end;
 
 function ActionsRun(Args: TJSONObject): TJSONObject;
@@ -583,7 +583,7 @@ begin
       Exit(Answer('прийнято'));
     end;
   end;
-  Result := Answer('такої дії нема; дивіться actions.list', True);
+  ActionsRun := Answer('такої дії нема; дивіться actions.list', True);
 end;
 
 function WindowOp(Kind: LongInt; Args: TJSONObject): TJSONObject;
@@ -610,20 +610,20 @@ begin
       end;
       Exit(Answer('прийнято'));
     end;
-  Result := Answer('нема вікна з таким id; дивіться windows.list', True);
+  WindowOp := Answer('нема вікна з таким id; дивіться windows.list', True);
 end;
 
 function AgentApply(var Wm: TWm; var Damage: TRegion): Boolean;
 var
   I, Kind: LongInt;
 begin
-  Result := False;
+  AgentApply := False;
   if Op = 0 then Exit;
   Kind := Op;
   Op := 0;
   { Та сама межа, що й для введення: зупинений агент чи відкриті права - нічого. }
   if AgentProfile.Stopped or AccessWindowOpen(Wm) then Exit;
-  Result := True;
+  AgentApply := True;
   if Kind = 5 then
     RunAction(Wm, OpCmd, Damage)
   else if Kind = 1 then
@@ -704,7 +704,7 @@ begin
       end;
   end;
   if Out_ = '' then Out_ := 'тексту на столі немає';
-  Result := Answer(Out_);
+  ScreenText := Answer(Out_);
 end;
 
 function PackagesList: TJSONObject;
@@ -716,7 +716,7 @@ begin
   for I := 0 to CurWm^.DeskPackages.Count - 1 do
     Out_ := Out_ + CurWm^.DeskPackages.Items[I].Directory + LineEnding;
   if Out_ = '' then Out_ := 'перевірених карток пакетів немає';
-  Result := Answer(Out_);
+  PackagesList := Answer(Out_);
 end;
 
 function FilesList(const Path: string): TJSONObject;
@@ -751,7 +751,7 @@ begin
   until False;
   fpCloseDir(Dir^);
   if Out_ = '' then Out_ := 'тека порожня';
-  Result := Answer(Out_);
+  FilesList := Answer(Out_);
 end;
 
 function FilesRead(const Path: string): TJSONObject;
@@ -777,7 +777,7 @@ begin
   SetLength(S, At);
   if Pos(#0, S) > 0 then Exit(Answer('двійковий файл', True));
   SetCodePage(S, CP_UTF8, False);
-  Result := Answer(string(S));
+  FilesRead := Answer(string(S));
 end;
 
 function FilesWrite(const Path, Text: string): TJSONObject;
@@ -800,7 +800,7 @@ begin
   end;
   fpClose(H);
   if At < Length(S) then Exit(Answer('записано не все', True));
-  Result := Answer('записано');
+  FilesWrite := Answer('записано');
 end;
 
 function FilesDelete(const Path: string): TJSONObject;
@@ -817,7 +817,7 @@ begin
   else
     Bad := fpUnlink(OsPath(Path)) <> 0;
   if Bad then Exit(Answer('не видалено (тека не порожня або нема прав)', True));
-  Result := Answer('видалено');
+  FilesDelete := Answer('видалено');
 end;
 
 function Files(const Name: string; Args: TJSONObject): TJSONObject;
@@ -830,7 +830,7 @@ begin
   if Name = 'files.list' then Exit(FilesList(Path));
   if Name = 'files.read' then Exit(FilesRead(Path));
   if Name = 'files.delete' then Exit(FilesDelete(Path));
-  Result := FilesWrite(Path, Args.Get('text', ''));
+  Files := FilesWrite(Path, Args.Get('text', ''));
 end;
 
 function CallTool(const Name: string; Args: TJSONObject): TJSONObject;
@@ -863,19 +863,19 @@ begin
     if Name = 'input.pointer' then Exit(Pointing(Args));
     Exit(Keys(Args));
   end;
-  Result := nil;
+  CallTool := nil;
 end;
 
 { ---- сокет ---- }
 
-function MakeAddr(const Path: string; out A: TUnixAddr): Boolean;
+function MakeAddr(const Path: string; var A: TUnixAddr): Boolean;
 var
   P: AnsiString;
 begin
   FillChar(A, SizeOf(A), 0);
   P := UTF8Encode(UnicodeString(Path));
-  Result := (P <> '') and (Length(P) < SizeOf(A.Path));
-  if not Result then Exit;
+  MakeAddr := (P <> '') and (Length(P) < SizeOf(A.Path));
+  if not MakeAddr then Exit;
   A.Family := AF_UNIX;
   Move(P[1], A.Path[0], Length(P));
 end;
@@ -924,7 +924,7 @@ begin
   McpLiveProfile := @AgentProfile;
   McpLiveList := @ListTools;
   McpLiveCall := @CallTool;
-  Result := '';
+  AgentListen := '';
 end;
 
 function Readable(Fd: LongInt): Boolean;
@@ -934,7 +934,7 @@ begin
   P.fd := Fd;
   P.events := POLLIN;
   P.revents := 0;
-  Result := fpPoll(@P, 1, 0) > 0;
+  Readable := fpPoll(@P, 1, 0) > 0;
 end;
 
 procedure DropClient;
@@ -960,7 +960,7 @@ begin
     if N <= 0 then Exit(False);
     Inc(At, N);
   end;
-  Result := True;
+  SendAll := True;
 end;
 
 procedure AgentPoll(const Wm: TWm; const F: TFrame);
@@ -1042,11 +1042,11 @@ var
       if W <= 0 then Exit(False);
       Inc(At, W);
     end;
-    Result := True;
+    Copy_ := True;
   end;
 
 begin
-  Result := 1;
+  AgentBridge := 1;
   Sock := fpSocket(AF_UNIX, SOCK_STREAM, 0);
   if (Sock < 0) or not MakeAddr(AgentSocketPath, A) or
      (fpConnect(Sock, PSockAddr(@A), SizeOf(A)) <> 0) then
@@ -1069,7 +1069,7 @@ begin
     end;
   until False;
   fpClose(Sock);
-  Result := 0;
+  AgentBridge := 0;
 end;
 
 {$ENDIF}
