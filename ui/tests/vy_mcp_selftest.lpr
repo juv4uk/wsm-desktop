@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 program vy_mcp_selftest;
 
-{$mode fpc}{$modeswitch result}{$modeswitch exceptions}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, BaseUnix, fpjson, jsonparser, vy_access, vy_mcp_host, cwstring;
@@ -25,14 +25,14 @@ function ParseReply(const Text: string): TJSONObject;
 var
   Data: TJSONData;
 begin
-  Result := nil;
+  ParseReply := nil;
   Data := GetJSON(Text);
   if (Data = nil) or (Data.JSONType <> jtObject) then
   begin
     Data.Free;
     Exit;
   end;
-  Result := TJSONObject(Data);
+  ParseReply := TJSONObject(Data);
 end;
 
 function ErrorCode(const Text: string): LongInt;
@@ -40,22 +40,19 @@ var
   Root, Err: TJSONObject;
   Data: TJSONData;
 begin
-  Result := 0;
+  ErrorCode := 0;
   Root := ParseReply(Text);
   if Root = nil then
     Exit;
-  try
-    Data := Root.Find('error');
-    if (Data <> nil) and (Data.JSONType = jtObject) then
-    begin
-      Err := TJSONObject(Data);
-      Data := Err.Find('code');
-      if Data <> nil then
-        Result := Data.AsInteger;
-    end;
-  finally
-    Root.Free;
+  Data := Root.Find('error');
+  if (Data <> nil) and (Data.JSONType = jtObject) then
+  begin
+    Err := TJSONObject(Data);
+    Data := Err.Find('code');
+    if Data <> nil then
+      ErrorCode := Data.AsInteger;
   end;
+  Root.Free;
 end;
 
 procedure TestAccessProfileFileHandling;
@@ -133,7 +130,7 @@ var
 begin
   fpUnlink(PChar(Path));
   FD := fpOpen(PChar(Path), O_WRONLY or O_CREAT or O_EXCL, &600);
-  Result := (FD >= 0) and (fpWrite(FD, @Text[1], Length(Text)) = Length(Text));
+  WriteText := (FD >= 0) and (fpWrite(FD, @Text[1], Length(Text)) = Length(Text));
   if FD >= 0 then
     fpClose(FD);
 end;
@@ -144,7 +141,7 @@ var
   Buf: array[0..4095] of Char;
   Part: string;
 begin
-  Result := '';
+  ReadText := '';
   FD := fpOpen(PChar(Path), O_RDONLY);
   if FD < 0 then
     Exit;
@@ -153,7 +150,7 @@ begin
     if N > 0 then
     begin
       SetString(Part, PChar(@Buf[0]), N);
-      Result := Result + Part;
+      ReadText := ReadText + Part;
     end;
   until N <= 0;
   fpClose(FD);

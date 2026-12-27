@@ -3,7 +3,7 @@
   зламана лишає вбудовану й пояснює чому. }
 program vy_theme_selftest;
 
-{$mode fpc}{$modeswitch result}{$modeswitch exceptions}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   vy_wm_types,
@@ -32,12 +32,9 @@ begin
   Path := Root + SetDirSeparators(Rel);
   ForceDirectories(ExtractFileDir(Path));
   F := TFileStream.Create(Path, fmCreate);
-  try
-    if Text <> '' then
-      F.WriteBuffer(Text[1], Length(Text));
-  finally
-    F.Free;
-  end;
+  if Text <> '' then
+    F.WriteBuffer(Text[1], Length(Text));
+  F.Free;
 end;
 
 procedure Remove(const Dir: string);
@@ -69,22 +66,22 @@ begin
   DrawText(F, 0, 0, 'ABC абв', True);
   for I := 0 to IconCount - 1 do
     DrawIcon(F, I * 34, 20, I, False);
-  SetLength(Result, F.Width * F.Height);
+  SetLength(Sample, F.Width * F.Height);
   for Y := 0 to F.Height - 1 do
     for X := 0 to F.Width - 1 do
       if FrameGetPhys(F, X, Y) then
-        Result[Y * F.Width + X + 1] := '#'
+        Sample[Y * F.Width + X + 1] := '#'
       else
-        Result[Y * F.Width + X + 1] := '.';
+        Sample[Y * F.Width + X + 1] := '.';
 end;
 
 function IconText(const Row: string): string;
 var
   I: LongInt;
 begin
-  Result := '';
+  IconText := '';
   for I := 1 to IconSize do
-    Result := Result + Row + LineEnding;
+    IconText := IconText + Row + LineEnding;
 end;
 
 var

@@ -8,7 +8,7 @@
 
 program vy_hw_report_selftest;
 
-{$mode fpc}{$modeswitch result}{$modeswitch exceptions}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF}
@@ -101,12 +101,12 @@ var
 
 function FindCskyFixture: string;
 begin
-  Result := '../tests/fixtures/hardware/denys-gx3211-observed.json';
-  if FileExists(Result) then
+  FindCskyFixture := '../tests/fixtures/hardware/denys-gx3211-observed.json';
+  if FileExists(FindCskyFixture) then
     Exit;
-  Result := 'tests/fixtures/hardware/denys-gx3211-observed.json';
-  if not FileExists(Result) then
-    Result := '';
+  FindCskyFixture := 'tests/fixtures/hardware/denys-gx3211-observed.json';
+  if not FileExists(FindCskyFixture) then
+    FindCskyFixture := '';
 end;
 
 procedure TestCskyFixture;
@@ -122,31 +122,32 @@ begin
     Exit;
 
   Fixture := TStringList.Create;
-  try
-    Fixture.LoadFromFile(Path);
-    Err := HwReportCheck(Fixture.Text, Info);
-    Check('C-SKY fixture schema 1.1.0 приймається', Err = '');
-    if Err <> '' then
-      Exit;
-
-    Check('C-SKY architecture збережено', Info.Architecture = 'csky');
-    Check('CK610 kernel release збережено',
-      Info.KernelRelease = '2.6.27.55');
-    Check('невідомий boot mode лишається unknown',
-      Info.BootMode = 'unknown');
-    Check('невідома virtualization лишається unknown',
-      Info.Virtualization = 'unknown');
-    Check('fixture містить п’ять device records', Info.DeviceCount = 5);
-
-    FillChar(Snap, SizeOf(Snap), 0);
-    HwReportApply(Info, False, Snap);
-    Check('offline fixture не видається за звіт поточної сесії',
-      Snap.Report = hrsStale);
-    Check('джерело звіту не припускає PCI-шину',
-      Snap.ReportSource = 'hardware report, 5 device records');
-  finally
+  Fixture.LoadFromFile(Path);
+  Err := HwReportCheck(Fixture.Text, Info);
+  Check('C-SKY fixture schema 1.1.0 приймається', Err = '');
+  if Err <> '' then
+  begin
     Fixture.Free;
+    Exit;
   end;
+
+  Check('C-SKY architecture збережено', Info.Architecture = 'csky');
+  Check('CK610 kernel release збережено',
+    Info.KernelRelease = '2.6.27.55');
+  Check('невідомий boot mode лишається unknown',
+    Info.BootMode = 'unknown');
+  Check('невідома virtualization лишається unknown',
+    Info.Virtualization = 'unknown');
+  Check('fixture містить п’ять device records', Info.DeviceCount = 5);
+
+  FillChar(Snap, SizeOf(Snap), 0);
+  HwReportApply(Info, False, Snap);
+  Check('offline fixture не видається за звіт поточної сесії',
+    Snap.Report = hrsStale);
+  Check('джерело звіту не припускає PCI-шину',
+    Snap.ReportSource = 'hardware report, 5 device records');
+
+  Fixture.Free;
 end;
 
 procedure TestApply;
