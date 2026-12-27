@@ -285,6 +285,19 @@ begin
   Check('WIN64 не можна підробити через define.N',
     ParseRejects(ReplaceOnce(RecipeText, 'WSM_KERNEL,WSM_BOOT',
       'WSM_KERNEL,WIN64'), ErrorText));
+  Check('WSM_CPU_V4 не можна підробити через define.N',
+    ParseRejects(ReplaceOnce(RecipeText, 'WSM_KERNEL,WSM_BOOT',
+      'WSM_KERNEL,WSM_CPU_V4'), ErrorText));
+  Check('WSM_TARGET_UEFI не можна підробити через define.N',
+    ParseRejects(ReplaceOnce(RecipeText, 'WSM_KERNEL,WSM_BOOT',
+      'WSM_KERNEL,WSM_TARGET_UEFI'), ErrorText));
+  Check('WSM_ABI_SYSV не можна підробити через define.N',
+    ParseRejects(ReplaceOnce(RecipeText, 'WSM_KERNEL,WSM_BOOT',
+      'WSM_KERNEL,WSM_ABI_SYSV'), ErrorText));
+  Check('прикладний WSM_HYPERVISOR дозволено',
+    BazarSystemDeclParse(
+      ReplaceOnce(RecipeText, 'WSM_KERNEL,WSM_BOOT',
+        'WSM_KERNEL,WSM_HYPERVISOR'), RecipeAgain, ErrorText));
   Check('повторний define у списку відхиляється',
     ParseRejects(ReplaceOnce(RecipeText, 'WSM_KERNEL,WSM_BOOT',
       'WSM_KERNEL,WSM_KERNEL'), ErrorText));
