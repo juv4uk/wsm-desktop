@@ -21,7 +21,7 @@
   Запис лише в Root (сховище); тека-джерело читається й не змінюється. Фізичні диски не чіпаються:
   Root задає той, хто викликає.
 }
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 unit bazar_source;
 
 interface
@@ -57,8 +57,8 @@ type
   нестиснений NAR (<id>.nar); тека має існувати, не бути символічним посиланням і не лежати в теці
   джерела. Для Compression: none може бути порожньою. }
 function BazarSourceVerify(const Dir: string; const Manifest: TBazarManifest;
-  CpuLevel: Byte; const ScratchDir: string; out Source: TBazarSource;
-  out ErrorText: string): Boolean;
+  CpuLevel: Byte; const ScratchDir: string; var Source: TBazarSource;
+  var ErrorText: string): Boolean;
 
 { Знімає розпаковані NAR зі scratch-теки. Саму теку не чіпає: нею володіє викликач. }
 procedure BazarSourceCleanup(const Source: TBazarSource);
@@ -72,42 +72,21 @@ type
   TBazarSurveySizes = array of Int64;
 
 function BazarSourceSurvey(const Dir: string; const Manifest: TBazarManifest;
-  out Ids: TBazarSurveyIds; out Sizes: TBazarSurveySizes; out ErrorText: string): Boolean;
+  var Ids: TBazarSurveyIds; var Sizes: TBazarSurveySizes; var ErrorText: string): Boolean;
 
 { Огляд покоління з ТЕКА/system.manifest: те саме, що BazarSourceSurvey, плюс номер покоління. }
-function BazarSourceSurveyDir(const Dir: string; out Generation: Int64;
-  out Ids: TBazarSurveyIds; out Sizes: TBazarSurveySizes; out ErrorText: string): Boolean;
+function BazarSourceSurveyDir(const Dir: string; var Generation: Int64;
+  var Ids: TBazarSurveyIds; var Sizes: TBazarSurveySizes; var ErrorText: string): Boolean;
 
 { Розгортає Source у порожнє сховище Root. Installed це кількість встановлених пакетів. }
 function BazarSourceDeploy(const Source: TBazarSource; const Root, TrustedKeysDir: string;
-  RequireSignature: Boolean; CpuLevel: Byte; out Installed: LongInt;
-  out ErrorText: string): Boolean;
+  RequireSignature: Boolean; CpuLevel: Byte; var Installed: LongInt;
+  var ErrorText: string): Boolean;
 
 implementation
 
 uses
   SysUtils, Classes, bazar_nar, bazar_sha256, bazar_narinfo, bazar_manager, bazar_xz, vy_card;
-
-{ bazar_manager тепер повертає Boolean + Err і не кидає винятків. Ці тонкі
-  обгортки лишають виклики в цьому файлі такими самими: відмова знову стає
-  ENar з тим самим текстом. }
-
-procedure InspectNarCandidateOrRaise(const NarFile: string; out Card: TCard;
-  out HasCard: Boolean; out ArchiveHash: string);
-var
-  Err: string;
-begin
-  if not InspectNarCandidate(NarFile, Card, HasCard, ArchiveHash, Err) then
-    raise ENar.Create(Err);
-end;
-
-procedure RemoveInstalledOrRaise(const PackageId, Root: string);
-var
-  Err: string;
-begin
-  if not RemoveInstalled(PackageId, Root, Err) then
-    raise ENar.Create(Err);
-end;
 
 const
   SmallFileMax = 1024 * 1024;
@@ -121,11 +100,11 @@ type
     Seen: LongInt;
   end;
 
-function ReadSmall(const Path: string; out Text, ErrorText: string): Boolean;
+function ReadSmall(const Path: string; var Text, ErrorText: string): Boolean;
 var
   F: TFileStream;
 begin
-  Result := False;
+  ReadSmall := False;
   Text := '';
   ErrorText := '';
   if IsLink(Path) or (not IsRegularFile(Path)) then
@@ -133,35 +112,25 @@ begin
     ErrorText := 'немає звичайного файла: ' + Path;
     Exit;
   end;
-  try
-    F := TFileStream.Create(Path, fmOpenRead or fmShareDenyWrite);
-    try
-      if (F.Size <= 0) or (F.Size > SmallFileMax) then
-      begin
-        ErrorText := 'розмір файла поза межами 1..1 MiB: ' + Path;
-        Exit;
-      end;
-      SetLength(Text, F.Size);
-      F.ReadBuffer(Text[1], F.Size);
-    finally
-      F.Free;
-    end;
-  except
-    on E: Exception do
-    begin
-      ErrorText := 'не вдалося прочитати ' + Path + ': ' + E.Message;
-      Exit;
-    end;
+  F := TFileStream.Create(Path, fmOpenRead or fmShareDenyWrite);
+  if (F.Size <= 0) or (F.Size > SmallFileMax) then
+  begin
+    F.Free;
+    ErrorText := 'розмір файла поза межами 1..1 MiB: ' + Path;
+    Exit;
   end;
-  Result := True;
+  SetLength(Text, F.Size);
+  F.ReadBuffer(Text[1], F.Size);
+  F.Free;
+  ReadSmall := True;
 end;
 
-function NextLine(const Text: string; var Pos: SizeInt; out Line: string): Boolean;
+function NextLine(const Text: string; var Pos: SizeInt; var Line: string): Boolean;
 var
   E: SizeInt;
 begin
-  Result := Pos <= Length(Text);
-  if not Result then
+  NextLine := Pos <= Length(Text);
+  if not NextLine then
     Exit;
   E := Pos;
   while (E <= Length(Text)) and (Text[E] <> #10) do
@@ -171,14 +140,14 @@ begin
 end;
 
 { index.txt: "id <nix32>.narinfo". Повертає ім'я narinfo для id; повтор id це неоднозначність. }
-function IndexLookup(const IndexText, Id: string; out InfoName, ErrorText: string): Boolean;
+function IndexLookup(const IndexText, Id: string; var InfoName, ErrorText: string): Boolean;
 var
   Pos: SizeInt;
   Line: string;
   Sp: SizeInt;
   Found: LongInt;
 begin
-  Result := False;
+  IndexLookup := False;
   InfoName := '';
   ErrorText := '';
   Pos := 1;
@@ -197,10 +166,10 @@ begin
   else if Found > 1 then
     ErrorText := 'index.txt містить пакет ' + Id + ' кілька разів'
   else
-    Result := True;
+    IndexLookup := True;
 end;
 
-function ParseFields(const Text: string; out F: TFields; out ErrorText: string): Boolean;
+function ParseFields(const Text: string; var F: TFields; var ErrorText: string): Boolean;
 var
   Pos: SizeInt;
   Line, Key, Val: string;
@@ -210,8 +179,8 @@ var
 
   function Take(var Dest: string; Bit: LongInt): Boolean;
   begin
-    Result := (Mask and Bit) = 0;
-    if Result then
+    Take := (Mask and Bit) = 0;
+    if Take then
     begin
       Mask := Mask or Bit;
       Dest := Val;
@@ -221,7 +190,7 @@ var
   end;
 
 begin
-  Result := False;
+  ParseFields := False;
   ErrorText := '';
   Dup := False;
   F.StorePath := '';
@@ -273,21 +242,21 @@ begin
   end;
   if (Mask and 128) = 0 then
     F.References := '';
-  Result := True;
+  ParseFields := True;
 end;
 
 function SafeUrl(const Url, Id, Ext: string): Boolean;
 begin
   { Лише nar/<id>.nar або nar/<id>.nar.xz: жодних обходів каталогів і сторонніх імен. }
-  Result := Url = 'nar/' + Id + Ext;
+  SafeUrl := Url = 'nar/' + Id + Ext;
 end;
 
-function Sha256OfFile(const Path: string; out Hex: string; out Size: QWord;
-  out ErrorText: string): Boolean;
+function Sha256OfFile(const Path: string; var Hex: string; var Size: QWord;
+  var ErrorText: string): Boolean;
 var
   F: TFileStream;
 begin
-  Result := False;
+  Sha256OfFile := False;
   Hex := '';
   Size := 0;
   ErrorText := '';
@@ -296,22 +265,11 @@ begin
     ErrorText := 'NAR відсутній або це не звичайний файл: ' + Path;
     Exit;
   end;
-  try
-    F := TFileStream.Create(Path, fmOpenRead or fmShareDenyWrite);
-    try
-      Size := QWord(F.Size);
-      Hex := Sha256Stream(F);
-    finally
-      F.Free;
-    end;
-  except
-    on E: Exception do
-    begin
-      ErrorText := 'не вдалося прочитати NAR ' + Path + ': ' + E.Message;
-      Exit;
-    end;
-  end;
-  Result := True;
+  F := TFileStream.Create(Path, fmOpenRead or fmShareDenyWrite);
+  Size := QWord(F.Size);
+  Hex := Sha256Stream(F);
+  F.Free;
+  Sha256OfFile := True;
 end;
 
 function IndexOfId(const Manifest: TBazarManifest; const Id: string): LongInt;
@@ -321,17 +279,17 @@ begin
   for I := 0 to Manifest.PackageCount - 1 do
     if Manifest.Packages[I].Id = Id then
       Exit(I);
-  Result := -1;
+  IndexOfId := -1;
 end;
 
 { Розбирає References ("id id id") і перевіряє, що кожне посилання є в манифесті (або це сам пакет). }
 function CheckReferences(const Refs, Own: string; const Manifest: TBazarManifest;
-  out ErrorText: string): Boolean;
+  var ErrorText: string): Boolean;
 var
   Pos, E: SizeInt;
   Item: string;
 begin
-  Result := False;
+  CheckReferences := False;
   ErrorText := '';
   Pos := 1;
   while Pos <= Length(Refs) do
@@ -347,14 +305,14 @@ begin
       Exit;
     end;
   end;
-  Result := True;
+  CheckReferences := True;
 end;
 
 { Розпаковує передачу .xz у Scratch/<id>.nar. Усі межі беруться з narinfo, який ще не довірений:
   NarSize обмежений NarSizeMax і є жорсткою межею виводу (захист від бомби), точний розмір виводу
   мусить збігтися з NarSize, а FileHash/FileSize мусять відповідати справжньому .xz-файлу. }
 function UnpackXz(const XzPath, Scratch, Id: string; const F: TFields;
-  var P: TBazarSourcePackage; out ErrorText: string): Boolean;
+  var P: TBazarSourcePackage; var ErrorText: string): Boolean;
 var
   XHex, Target, DecErr: string;
   XSize, W: QWord;
@@ -362,7 +320,7 @@ var
   Src, Dst: TFileStream;
   Ok: Boolean;
 begin
-  Result := False;
+  UnpackXz := False;
   ErrorText := '';
   if Scratch = '' then
   begin
@@ -397,26 +355,11 @@ begin
   end;
   P.NarPath := Target;
   P.Temp := True;
-  Ok := False;
-  try
-    Src := TFileStream.Create(XzPath, fmOpenRead or fmShareDenyWrite);
-    try
-      Dst := TFileStream.Create(Target, fmCreate);
-      try
-        Ok := XzDecode(Src, Dst, QWord(NarSize), W, DecErr);
-      finally
-        Dst.Free;
-      end;
-    finally
-      Src.Free;
-    end;
-  except
-    on E: Exception do
-    begin
-      Ok := False;
-      DecErr := E.Message;
-    end;
-  end;
+  Src := TFileStream.Create(XzPath, fmOpenRead or fmShareDenyWrite);
+  Dst := TFileStream.Create(Target, fmCreate);
+  Ok := XzDecode(Src, Dst, QWord(NarSize), W, DecErr);
+  Dst.Free;
+  Src.Free;
   if not Ok then
   begin
     ErrorText := 'розпаковка xz: ' + DecErr;
@@ -427,12 +370,12 @@ begin
     ErrorText := 'розпаковано ' + IntToStr(W) + ' байт, NarSize каже ' + IntToStr(NarSize);
     Exit;
   end;
-  Result := True;
+  UnpackXz := True;
 end;
 
 function VerifyOne(const Dir, IndexText, ScratchDir: string; const Manifest: TBazarManifest;
-  I: LongInt; CpuLevel: Byte; var P: TBazarSourcePackage; out NeedIds: TStringList;
-  out ErrorText: string): Boolean;
+  I: LongInt; CpuLevel: Byte; var P: TBazarSourcePackage; var NeedIds: TStringList;
+  var ErrorText: string): Boolean;
 var
   Id, InfoName, InfoText, Err, Hex, Ext: string;
   F: TFields;
@@ -442,7 +385,7 @@ var
   Tmp, Nix: string;
   J: LongInt;
 begin
-  Result := False;
+  VerifyOne := False;
   NeedIds := nil;
   Id := Manifest.Packages[I].Id;
   P.Id := Id;
@@ -538,14 +481,10 @@ begin
 
   { Картка: id-версія, апаратний клас і точні залежності. Розпаковка іде в тимчасову теку,
     не в сховище. }
-  try
-    InspectNarCandidateOrRaise(P.NarPath, Card, HasCard, Tmp);
-  except
-    on E: Exception do
-    begin
-      ErrorText := Id + ': NAR не пройшов інспекцію: ' + E.Message;
-      Exit;
-    end;
+  if not InspectNarCandidate(P.NarPath, Card, HasCard, Tmp, Err) then
+  begin
+    ErrorText := Id + ': NAR не пройшов інспекцію: ' + Err;
+    Exit;
   end;
   if Tmp <> Hex then
   begin
@@ -564,7 +503,7 @@ begin
       ErrorText := Id + ': пакет без package.card потребує scratch-теки для встановлення';
       Exit;
     end;
-    Result := True;
+    VerifyOne := True;
     Exit;
   end;
   if Card.Id + '-' + Card.Version <> P.Stem then
@@ -590,11 +529,11 @@ begin
     end;
     NeedIds.Add(Card.Needs[J]);
   end;
-  Result := True;
+  VerifyOne := True;
 end;
 
 function SurveyRun(const Dir: string; const Manifest: TBazarManifest;
-  var Ids: TBazarSurveyIds; var Sizes: TBazarSurveySizes; out ErrorText: string): Boolean;
+  var Ids: TBazarSurveyIds; var Sizes: TBazarSurveySizes; var ErrorText: string): Boolean;
 var
   D, IndexText, InfoText, InfoName, Err, Id, Ext, Hex: string;
   F: TFields;
@@ -602,7 +541,7 @@ var
   NarSize: Int64;
   XSize: QWord;
 begin
-  Result := False;
+  SurveyRun := False;
   ErrorText := '';
   SetLength(Ids, 0);
   SetLength(Sizes, 0);
@@ -677,27 +616,27 @@ begin
     Ids[I] := Id;
     Sizes[I] := NarSize;
   end;
-  Result := True;
+  SurveyRun := True;
 end;
 
 function BazarSourceSurvey(const Dir: string; const Manifest: TBazarManifest;
-  out Ids: TBazarSurveyIds; out Sizes: TBazarSurveySizes; out ErrorText: string): Boolean;
+  var Ids: TBazarSurveyIds; var Sizes: TBazarSurveySizes; var ErrorText: string): Boolean;
 begin
-  Result := SurveyRun(Dir, Manifest, Ids, Sizes, ErrorText);
-  if not Result then
+  BazarSourceSurvey := SurveyRun(Dir, Manifest, Ids, Sizes, ErrorText);
+  if not BazarSourceSurvey then
   begin
     SetLength(Ids, 0);
     SetLength(Sizes, 0);
   end;
 end;
 
-function BazarSourceSurveyDir(const Dir: string; out Generation: Int64;
-  out Ids: TBazarSurveyIds; out Sizes: TBazarSurveySizes; out ErrorText: string): Boolean;
+function BazarSourceSurveyDir(const Dir: string; var Generation: Int64;
+  var Ids: TBazarSurveyIds; var Sizes: TBazarSurveySizes; var ErrorText: string): Boolean;
 var
   Text, Err: string;
   Manifest: TBazarManifest;
 begin
-  Result := False;
+  BazarSourceSurveyDir := False;
   Generation := 0;
   SetLength(Ids, 0);
   SetLength(Sizes, 0);
@@ -714,7 +653,7 @@ begin
   if not BazarSourceSurvey(Dir, Manifest, Ids, Sizes, ErrorText) then
     Exit;
   Generation := Manifest.Generation;
-  Result := True;
+  BazarSourceSurveyDir := True;
 end;
 
 function SamePathOrInside(const Inner, Outer: string): Boolean;
@@ -723,22 +662,22 @@ var
 begin
   A := IncludeTrailingPathDelimiter(ExpandFileName(Inner));
   B := IncludeTrailingPathDelimiter(ExpandFileName(Outer));
-  Result := (Length(A) >= Length(B)) and (Copy(A, 1, Length(B)) = B);
+  SamePathOrInside := (Length(A) >= Length(B)) and (Copy(A, 1, Length(B)) = B);
 end;
 
 function BazarSourceVerify(const Dir: string; const Manifest: TBazarManifest;
-  CpuLevel: Byte; const ScratchDir: string; out Source: TBazarSource;
-  out ErrorText: string): Boolean;
+  CpuLevel: Byte; const ScratchDir: string; var Source: TBazarSource;
+  var ErrorText: string): Boolean;
 var
   D, S, IndexText: string;
   I, J, K, Placed, Slot: LongInt;
   Per: array of TBazarSourcePackage;
   Needs: array of TStringList;
   Done: array of Boolean;
-  Ready: Boolean;
+  Ready, Ok: Boolean;
   Err: string;
 begin
-  Result := False;
+  BazarSourceVerify := False;
   ErrorText := '';
   Source.Dir := '';
   Source.Scratch := '';
@@ -790,58 +729,63 @@ begin
   SetLength(Done, Manifest.PackageCount);
   for I := 0 to Manifest.PackageCount - 1 do
     Needs[I] := nil;
-  try
-    for I := 0 to Manifest.PackageCount - 1 do
-      if not VerifyOne(D, IndexText, S, Manifest, I, CpuLevel, Per[I], Needs[I], ErrorText) then
-        Exit;
-
-    { Порядок розгортання: на кожному кроці перший за манифестом пакет, чиї залежності вже стоять. }
-    Placed := 0;
-    while Placed < Manifest.PackageCount do
+  Ok := True;
+  for I := 0 to Manifest.PackageCount - 1 do
+    if not VerifyOne(D, IndexText, S, Manifest, I, CpuLevel, Per[I], Needs[I], ErrorText) then
     begin
-      Slot := -1;
-      for I := 0 to Manifest.PackageCount - 1 do
+      Ok := False;
+      Break;
+    end;
+
+  { Порядок розгортання: на кожному кроці перший за манифестом пакет, чиї залежності вже стоять. }
+  Placed := 0;
+  while Ok and (Placed < Manifest.PackageCount) do
+  begin
+    Slot := -1;
+    for I := 0 to Manifest.PackageCount - 1 do
+    begin
+      if Done[I] then
+        Continue;
+      Ready := True;
+      for J := 0 to Needs[I].Count - 1 do
       begin
-        if Done[I] then
-          Continue;
-        Ready := True;
-        for J := 0 to Needs[I].Count - 1 do
+        K := IndexOfId(Manifest, Needs[I][J]);
+        if (K < 0) or ((not Done[K]) and (K <> I)) then
         begin
-          K := IndexOfId(Manifest, Needs[I][J]);
-          if (K < 0) or ((not Done[K]) and (K <> I)) then
-          begin
-            Ready := False;
-            Break;
-          end;
-        end;
-        if Ready then
-        begin
-          Slot := I;
+          Ready := False;
           Break;
         end;
       end;
-      if Slot < 0 then
+      if Ready then
       begin
-        ErrorText := 'залежності пакетів утворюють цикл';
-        Exit;
+        Slot := I;
+        Break;
       end;
-      Done[Slot] := True;
-      Source.Packages[Placed] := Per[Slot];
-      Inc(Placed);
     end;
+    if Slot < 0 then
+    begin
+      ErrorText := 'залежності пакетів утворюють цикл';
+      Ok := False;
+      Break;
+    end;
+    Done[Slot] := True;
+    Source.Packages[Placed] := Per[Slot];
+    Inc(Placed);
+  end;
+  if Ok then
+  begin
     Source.Dir := D;
     Source.Scratch := S;
     Source.Count := Placed;
-    Result := True;
-  finally
-    { Невдача знімає все розпаковане: після відмови у scratch нічого не лишається. }
-    if not Result then
-      for I := 0 to High(Per) do
-        if Per[I].Temp and (Per[I].NarPath <> '') and FileExists(Per[I].NarPath) then
-          DeleteFile(Per[I].NarPath);
-    for I := 0 to High(Needs) do
-      Needs[I].Free;
+    BazarSourceVerify := True;
   end;
+  { Невдача знімає все розпаковане: після відмови у scratch нічого не лишається. }
+  if not BazarSourceVerify then
+    for I := 0 to High(Per) do
+      if Per[I].Temp and (Per[I].NarPath <> '') and FileExists(Per[I].NarPath) then
+        DeleteFile(Per[I].NarPath);
+  for I := 0 to High(Needs) do
+    Needs[I].Free;
 end;
 
 procedure BazarSourceCleanup(const Source: TBazarSource);
@@ -857,23 +801,22 @@ end;
 procedure Rollback(const Source: TBazarSource; Upto: LongInt; const Root: string);
 var
   I: LongInt;
+  Err: string;
 begin
   for I := Upto - 1 downto 0 do
-    try
-      RemoveInstalledOrRaise(Source.Packages[I].Id, Root);
-    except
-      { Знімаємо скільки вдасться; підсумок покаже, чи сховище порожнє. }
-    end;
+    { Знімаємо скільки вдасться; підсумок покаже, чи сховище порожнє. }
+    if not RemoveInstalled(Source.Packages[I].Id, Root, Err) then
+      ;
 end;
 
 { Кладе NAR пакета без картки у <scratch>/stage/<ім'я-версія>.nar. Тимчасовий NAR переноситься,
   NAR із джерела копіюється: джерело не змінюється. }
-function StageNar(const Source: TBazarSource; I: LongInt; out Staged, ErrorText: string): Boolean;
+function StageNar(const Source: TBazarSource; I: LongInt; var Staged, ErrorText: string): Boolean;
 var
   Dir: string;
   Src, Dst: TFileStream;
 begin
-  Result := False;
+  StageNar := False;
   Staged := '';
   ErrorText := '';
   if Source.Scratch = '' then
@@ -895,47 +838,30 @@ begin
     Staged := '';
     Exit;
   end;
-  try
-    if Source.Packages[I].Temp then
+  if Source.Packages[I].Temp then
+  begin
+    if not RenameFile(Source.Packages[I].NarPath, Staged) then
     begin
-      if not RenameFile(Source.Packages[I].NarPath, Staged) then
-      begin
-        ErrorText := 'не вдалося перенести розпакований NAR у stage';
-        Staged := '';
-        Exit;
-      end;
-    end
-    else
-    begin
-      Src := TFileStream.Create(Source.Packages[I].NarPath, fmOpenRead or fmShareDenyWrite);
-      try
-        Dst := TFileStream.Create(Staged, fmCreate);
-        try
-          Dst.CopyFrom(Src, 0);
-        finally
-          Dst.Free;
-        end;
-      finally
-        Src.Free;
-      end;
-    end;
-  except
-    on E: Exception do
-    begin
-      ErrorText := 'stage: ' + E.Message;
-      if FileExists(Staged) then
-        DeleteFile(Staged);
+      ErrorText := 'не вдалося перенести розпакований NAR у stage';
       Staged := '';
       Exit;
     end;
+  end
+  else
+  begin
+    Src := TFileStream.Create(Source.Packages[I].NarPath, fmOpenRead or fmShareDenyWrite);
+    Dst := TFileStream.Create(Staged, fmCreate);
+    Dst.CopyFrom(Src, 0);
+    Dst.Free;
+    Src.Free;
   end;
-  Result := True;
+  StageNar := True;
 end;
 
 function BazarSourceDeploy(
 const Source: TBazarSource; const Root, TrustedKeysDir: string;
-  RequireSignature: Boolean; CpuLevel: Byte; out Installed: LongInt;
-  out ErrorText: string): Boolean;
+  RequireSignature: Boolean; CpuLevel: Byte; var Installed: LongInt;
+  var ErrorText: string): Boolean;
 var
   Items: TBazarInstalledPackages;
   Truncated: Boolean;
@@ -945,7 +871,7 @@ var
   State: TBazarOperationState;
   Found: Boolean;
 begin
-  Result := False;
+  BazarSourceDeploy := False;
   Installed := 0;
   ErrorText := '';
   if (Source.Count < 1) or (Source.Dir = '') then
@@ -1046,7 +972,7 @@ begin
     end;
   end;
   Installed := Source.Count;
-  Result := True;
+  BazarSourceDeploy := True;
 end;
 
 end.

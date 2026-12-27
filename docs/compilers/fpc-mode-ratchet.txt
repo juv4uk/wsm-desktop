@@ -1,6 +1,5 @@
 tools/pascal/bazar_build.pas
 tools/pascal/bazar_selftest.pas
-tools/pascal/bazar_source.pas
 tools/pascal/bazar_xz.pas
 tools/pascal/kistochka/compat/codegen/kernel_ansi_literal_concat.pas
 tools/pascal/kistochka/compat/codegen/kernel_ansistring_char_concat.pas
