@@ -16,7 +16,7 @@ unit vy_wm_about;
 interface
 
 uses
-  vy_wm_types, vy_region, vy_wm_menu;
+  vy_wm_types, vy_region, vy_wm_menu, vy_wm_dock;
 
 const
   AboutW = 232;

@@ -60,7 +60,7 @@ end;
 
 { --- диски ----------------------------------------------------------- }
 
-function Info(Index: LongInt; out Name: string; out Sectors: QWord): Boolean;
+function Info(Index: LongInt; var Name: string; var Sectors: QWord): Boolean;
 begin
   Name := '';
   Sectors := 0;

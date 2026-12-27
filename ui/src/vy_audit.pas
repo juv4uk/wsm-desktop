@@ -12,7 +12,7 @@
 }
 unit vy_audit;
 
-{$mode fpc}{$modeswitch result}{$modeswitch out}{$modeswitch exceptions}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$modeswitch exceptions}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -30,7 +30,7 @@ type
   end;
 
 { Перевіряє межі, розбирає JSON і повертає копію з маскуванням секретних полів. }
-function AuditSanitizeJson(const Source: string; out Sanitized: string): string;
+function AuditSanitizeJson(const Source: string; var Sanitized: string): string;
 
 { Додає один JSONL-запис. Порожній результат означає: запис і fsync успішні. }
 function AuditAppend(const Path: string; const Entry: TAuditEntry): string;
@@ -143,7 +143,7 @@ begin
   end;
 end;
 
-function AuditSanitizeJson(const Source: string; out Sanitized: string): string;
+function AuditSanitizeJson(const Source: string; var Sanitized: string): string;
 var
   Parsed, Clean: TJSONData;
 begin

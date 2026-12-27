@@ -22,7 +22,7 @@
 }
 program wsm_link;
 
-{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}{$POINTERMATH ON}
+{$mode fpc}{$modeswitch result}{$H+}{$CODEPAGE UTF8}{$POINTERMATH ON}
 
 uses
   SysUtils, Classes;
@@ -245,7 +245,7 @@ begin
 end;
 
 { Де визначено символ, на який посилається запис S об'єкта O. }
-procedure Resolve(O, S: LongInt; out DefObj, DefSym: LongInt);
+procedure Resolve(O, S: LongInt; var DefObj, DefSym: LongInt);
 var
   At: LongInt;
   Packed_: QWord;

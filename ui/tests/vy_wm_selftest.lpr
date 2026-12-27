@@ -44,7 +44,7 @@ var
   HwFakeLines: LongInt = 0;
 
 { Підставне ядро для вікна "Залізо": стільки рядків, скільки скаже тест. }
-function HwFake(Index: LongInt; out Line: string): Boolean;
+function HwFake(Index: LongInt; var Line: string): Boolean;
 begin
   Result := Index < HwFakeLines;
   if Result then

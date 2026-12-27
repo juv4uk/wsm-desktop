@@ -13,7 +13,7 @@
 
 unit wsm_wasi_files;
 
-{$mode fpc}{$modeswitch result}{$modeswitch out}{$modeswitch exceptions}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$modeswitch exceptions}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -56,7 +56,7 @@ function WasiFileOpen(var F: TWasiFiles; const Requested: string): LongInt;
 { Читає не більше Count байт як незмінений байтовий потік (без codepage conversion).
   Повертає кількість або -errno. }
 function WasiFileRead(var F: TWasiFiles; Fd: LongInt; Count: LongInt;
-  out Data: RawByteString): LongInt;
+  var Data: RawByteString): LongInt;
 
 { Зсуває позицію. Повертає 0 або -errno. }
 function WasiFileSeek(var F: TWasiFiles; Fd: LongInt; Offset: Int64;
@@ -64,7 +64,7 @@ function WasiFileSeek(var F: TWasiFiles; Fd: LongInt; Offset: Int64;
 
 { Повертає поточну позицію відкритого файла. 0 або -errno. }
 function WasiFilePosition(var F: TWasiFiles; Fd: LongInt;
-  out Position: Int64): LongInt;
+  var Position: Int64): LongInt;
 
 { Перевіряє ініціалізований корінь файлової capability. }
 function WasiFilesHasRoot(const F: TWasiFiles): Boolean;
@@ -139,7 +139,7 @@ begin
 end;
 
 function WasiFileRead(var F: TWasiFiles; Fd: LongInt; Count: LongInt;
-  out Data: RawByteString): LongInt;
+  var Data: RawByteString): LongInt;
 begin
   Data := '';
   if F.Magic <> WasiFilesMagic then Exit(-ErrBadf);
@@ -175,7 +175,7 @@ begin
 end;
 
 function WasiFilePosition(var F: TWasiFiles; Fd: LongInt;
-  out Position: Int64): LongInt;
+  var Position: Int64): LongInt;
 begin
   Position := 0;
   if F.Magic <> WasiFilesMagic then Exit(-ErrBadf);

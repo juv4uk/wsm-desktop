@@ -7,7 +7,7 @@
 }
 unit wsm.power;
 
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$J-}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$J-}{$CODEPAGE UTF8}
 
 interface
 
@@ -24,9 +24,9 @@ const
   WSM_POWER_SCI_EN = $0001;
 
 type
-  TWsmPowerRead8 = function(Context: Pointer; Port: Word; out Value: Byte): Boolean; cdecl;
+  TWsmPowerRead8 = function(Context: Pointer; Port: Word; var Value: Byte): Boolean; cdecl;
   TWsmPowerWrite8 = function(Context: Pointer; Port: Word; Value: Byte): Boolean; cdecl;
-  TWsmPowerRead16 = function(Context: Pointer; Port: Word; out Value: Word): Boolean; cdecl;
+  TWsmPowerRead16 = function(Context: Pointer; Port: Word; var Value: Word): Boolean; cdecl;
   TWsmPowerWrite16 = function(Context: Pointer; Port: Word; Value: Word): Boolean; cdecl;
 
   TWsmPowerIo = record
@@ -40,9 +40,9 @@ type
   TWsmPowerError = string[95];
 
 function WsmPowerShutdown(const Info: TWsmAcpiPowerInfo; const Io: TWsmPowerIo;
-  out Error: TWsmPowerError): Boolean;
+  var Error: TWsmPowerError): Boolean;
 function WsmPowerReboot(const Info: TWsmAcpiPowerInfo; const Io: TWsmPowerIo;
-  out Error: TWsmPowerError): Boolean;
+  var Error: TWsmPowerError): Boolean;
 
 implementation
 
@@ -53,7 +53,7 @@ begin
 end;
 
 function WsmPowerShutdown(const Info: TWsmAcpiPowerInfo; const Io: TWsmPowerIo;
-  out Error: TWsmPowerError): Boolean;
+  var Error: TWsmPowerError): Boolean;
 var
   CurrentA, CurrentB, NewA, NewB: Word;
 begin
@@ -117,7 +117,7 @@ begin
 end;
 
 function WsmPowerReboot(const Info: TWsmAcpiPowerInfo; const Io: TWsmPowerIo;
-  out Error: TWsmPowerError): Boolean;
+  var Error: TWsmPowerError): Boolean;
 var
   Status: Byte;
   I: LongWord;

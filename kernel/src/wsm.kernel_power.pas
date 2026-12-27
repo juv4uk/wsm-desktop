@@ -28,7 +28,7 @@ function WsmKernelPowerInit(const Acpi: TWsmAcpiPowerInfo): Boolean;
 function WsmKernelPowerCapability: TOsPowerCapability;
 
 { Виконавець у формі хука vy_os: стіл кличе його, а не порти напряму. }
-function WsmKernelPowerExecute(Action: TOsPowerAction; out Message: string): Boolean;
+function WsmKernelPowerExecute(Action: TOsPowerAction; var Message: string): Boolean;
 
 { Скільки команд уже видано. Приймання звіряє, що запит дійшов до заліза. }
 function WsmKernelPowerRuns: LongInt;
@@ -73,7 +73,7 @@ begin
   Result.CanReboot := Bound;
 end;
 
-function WsmKernelPowerExecute(Action: TOsPowerAction; out Message: string): Boolean;
+function WsmKernelPowerExecute(Action: TOsPowerAction; var Message: string): Boolean;
 var
   Error: TWsmPowerError;
 begin

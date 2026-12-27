@@ -12,7 +12,7 @@
 }
 program wsm_boot_image;
 
-{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, Classes, wsm_gpt_image;
@@ -145,7 +145,7 @@ begin
 end;
 
 { Прочитати файл хоста в нові кластери. }
-function AddFile(const Path: string; out Size: LongWord): LongWord;
+function AddFile(const Path: string; var Size: LongWord): LongWord;
 var
   F: TFileStream;
 begin

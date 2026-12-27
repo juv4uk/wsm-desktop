@@ -7,7 +7,7 @@
   reader callback. The x86 adapter is responsible for proving that each
   physical page-table entry range is safe to read through the boot direct map.
 }
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$Q-}{$R-}{$modeswitch advancedrecords}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$H+}{$Q-}{$R-}{$modeswitch advancedrecords}{$CODEPAGE UTF8}
 unit wsm_dma;
 
 interface
@@ -25,7 +25,7 @@ type
     deZeroPhysicalAddress,deBadPhysicalAlignment,deNonContiguous);
 
   TDmaReadPhysical64=function(Context:Pointer; PhysicalAddress:QWord;
-    out Value:QWord):Boolean; cdecl;
+    var Value:QWord):Boolean; cdecl;
 
   TDmaPageProof=record
   private
@@ -40,16 +40,16 @@ type
     property Valid:Boolean read FValid;
   end;
 
-function WsmDmaCheckedAdd(A,B:QWord; out Sum:QWord):Boolean;
+function WsmDmaCheckedAdd(A,B:QWord; var Sum:QWord):Boolean;
 function WsmDmaIsCanonical48(Address:QWord):Boolean;
 
 function WsmDmaTranslateVirtual(Cr3,VirtualAddress:QWord;
   Context:Pointer; ReadPhysical64:TDmaReadPhysical64;
-  out PhysicalAddress:QWord; out Error:TDmaError):Boolean;
+  var PhysicalAddress:QWord; var Error:TDmaError):Boolean;
 
 function WsmDmaProveSinglePage(VirtualBase,Cr3:QWord;
   Context:Pointer; ReadPhysical64:TDmaReadPhysical64;
-  out Proof:TDmaPageProof; out Error:TDmaError):Boolean;
+  var Proof:TDmaPageProof; var Error:TDmaError):Boolean;
 
 implementation
 
@@ -59,7 +59,7 @@ const
   WSM_1G_RESERVED=QWord($000000003FFFE000);
   WSM_2M_RESERVED=QWord($00000000001FE000);
 
-function WsmDmaCheckedAdd(A,B:QWord; out Sum:QWord):Boolean;
+function WsmDmaCheckedAdd(A,B:QWord; var Sum:QWord):Boolean;
 begin
   Sum:=0;
   if A>High(QWord)-B then Exit(False);
@@ -78,8 +78,8 @@ begin
 end;
 
 function ReadTableEntry(Context:Pointer; Reader:TDmaReadPhysical64;
-  TablePhysical:QWord; Index:LongWord; out Entry:QWord;
-  out Error:TDmaError):Boolean;
+  TablePhysical:QWord; Index:LongWord; var Entry:QWord;
+  var Error:TDmaError):Boolean;
 var Offset,EntryPhysical:QWord;
 begin
   Entry:=0;
@@ -96,8 +96,8 @@ begin
   Result:=True;
 end;
 
-function NextTable(Entry:QWord; out TablePhysical:QWord;
-  out Error:TDmaError):Boolean;
+function NextTable(Entry:QWord; var TablePhysical:QWord;
+  var Error:TDmaError):Boolean;
 begin
   TablePhysical:=Entry and WSM_DMA_PAGE_MASK;
   if (TablePhysical=0) or ((TablePhysical and QWord($FFF))<>0) then
@@ -107,7 +107,7 @@ begin
 end;
 
 function ResolveLeaf(Entry,FrameMask,PageOffset:QWord;
-  out PhysicalAddress:QWord; out Error:TDmaError):Boolean;
+  var PhysicalAddress:QWord; var Error:TDmaError):Boolean;
 begin
   PhysicalAddress:=0;
   if not WsmDmaCheckedAdd(Entry and FrameMask,PageOffset,
@@ -119,7 +119,7 @@ end;
 
 function WsmDmaTranslateVirtual(Cr3,VirtualAddress:QWord;
   Context:Pointer; ReadPhysical64:TDmaReadPhysical64;
-  out PhysicalAddress:QWord; out Error:TDmaError):Boolean;
+  var PhysicalAddress:QWord; var Error:TDmaError):Boolean;
 var
   Pml4, Pdpt, Pd:QWord;
   Entry:QWord;
@@ -187,7 +187,7 @@ end;
 
 function WsmDmaProveSinglePage(VirtualBase,Cr3:QWord;
   Context:Pointer; ReadPhysical64:TDmaReadPhysical64;
-  out Proof:TDmaPageProof; out Error:TDmaError):Boolean;
+  var Proof:TDmaPageProof; var Error:TDmaError):Boolean;
 var
   VirtualLast,PhysicalLast,ExpectedLast:QWord;
 begin
