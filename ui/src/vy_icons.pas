@@ -89,9 +89,13 @@ var
 
 function IconStyleApply(Style: LongInt): Boolean;
 begin
-  IconStyleApply := (Style >= 0) and (Style < IconStyleCount);
-  if IconStyleApply then
-    IconStyle := Style;
+  IconStyleApply := False;
+  if Style < 0 then
+    Exit;
+  if Style >= IconStyleCount then
+    Exit;
+  IconStyle := Style;
+  IconStyleApply := True;
 end;
 
 function IconUsesVolumeDither(Icon: LongInt): Boolean;
