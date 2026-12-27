@@ -2,7 +2,7 @@
 { Самотест діаграм Вірта: чи справді будуються, а не зшиті з рядків. }
 program vy_wirth_selftest;
 
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF}
@@ -24,7 +24,7 @@ end;
 
 function HasText(const Haystack, Needle: string): Boolean;
 begin
-  Result := Pos(Needle, Haystack) > 0;
+  HasText := Pos(Needle, Haystack) > 0;
 end;
 
 var
