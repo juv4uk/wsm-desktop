@@ -495,6 +495,9 @@ var
     (0 - ще не заведена, тоді її й не видно в образі). }
   HeapUsedSlot: LongInt;
   HeapArenaDisp: LongInt;
+  { Наступний Designator обчислює ціль запису: тоді елемент AnsiString
+    робить copy-on-write перед записом. }
+  DesignatorWrite: Boolean;
   { Адреси тимчасових буферів у рамці: зсув рахується лише після тіла,
     коли відомий розмір арени, тож поля disp32 дописуються тоді ж. }
   TempFixPosition: array[0..KISTOCHKA_MAX_TEMPS - 1] of LongInt;
@@ -3639,6 +3642,8 @@ begin
   D := Descs[D].Target;
 end;
 
+procedure EmitUniqueAnsiSlot(Node: TAstNodeId); forward;
+
 { Лишає в rax адресу місця; D - його тип, Writable - чи можна писати. }
 { Потрібні Designator-у для індексу від приведення `PChar(X)[I]`;
   самі означення - нижче, біля CastExpression. }
@@ -3718,9 +3723,17 @@ begin
         while (Child >= 0) and (Failure = ceNone) do
         begin
           if IsAnsiDesc(D) then
-            { Байти AnsiString лежать у сталій пулу: писати в них не можна,
-              інакше `S[1] := 'x'` змінив би саму сталу. }
-            Writable := False
+          begin
+            { Запис у елемент AnsiString: спершу copy-on-write, якщо блок
+              спільний (стала пулу). rax - адреса слота рядка. }
+            if DesignatorWrite then
+            begin
+              EmitUniqueAnsiSlot(Node);
+              Writable := True;
+            end
+            else
+              Writable := False;
+          end
           else if IsPointerDesc(D) then
             Writable := True;            { P[i] пише у вказану пам'ять }
           StepIndex(D, Child);
@@ -8866,6 +8879,72 @@ begin
   end;
 end;
 
+{ Copy-on-write перед записом в елемент AnsiString (`S[i] := x`,
+  `Move(..., S[i], n)`). rax на вході й виході - адреса слота змінної
+  AnsiString. Якщо блок рядка не унікальний (лічильник посилань [ptr-16]
+  не 1 - стала пулу чи інший спільний блок), копіюємо його в купу
+  SetLength і кладемо новий вказівник у слот: писати в сталу пулу не
+  можна, вона спільна. Свіжі блоки SetLength мають лічильник 1, тож
+  звичайний шлях копії не робить. }
+procedure EmitUniqueAnsiSlot(Node: TAstNodeId);
+var
+  SkipNil, SkipUnique, Overflow, DoneJump, Done2: LongInt;
+begin
+  if not EnsureHeapArena(Node) then
+    Exit;
+  Emit($50);                             { push rax: адреса слота }
+  Emit3($48, $8B, $38);                  { mov rdi, [rax]: дані рядка }
+  Emit3($48, $85, $FF);                  { test rdi, rdi }
+  SkipNil := Jump($0F, $84);             { jz: nil }
+  Emit4($48, $83, $7F, $F0);             { cmp qword [rdi-16], 1 }
+  Emit(1);
+  SkipUnique := Jump($0F, $84);          { je: блок унікальний }
+  Emit4($48, $8B, $4F, $F8);             { mov rcx, [rdi-8]: довжина }
+  Emit3($48, $89, $CA);                  { mov rdx, rcx }
+  Emit4($48, $83, $C2, 25);              { add rdx, 25 }
+  Emit4($48, $83, $C2, 7);               { add rdx, 7 }
+  Emit4($48, $83, $E2, $F8);             { and rdx, -8 }
+  EmitLoad(ttInt64, plGlobal, HeapUsedSlot, 0);  { rax := зайнято }
+  Emit3($49, $89, $C0);                  { mov r8, rax }
+  Emit3($49, $89, $D1);                  { mov r9, rdx }
+  Emit3($4D, $01, $C1);                  { add r9, r8 }
+  Emit3($49, $81, $F9);                  { cmp r9, imm32 }
+  EmitNumber(KISTOCHKA_HEAP_ARENA, 4);
+  Overflow := Jump($0F, $87);            { ja: купа скінчилась }
+  Emit3($4D, $89, $8F);                  { mov [r15+HeapUsedSlot], r9 }
+  EmitNumber(LongWord(HeapUsedSlot), 4);
+  EmitAddress(plGlobal, HeapArenaDisp, 0);  { lea rax, [r15+база] }
+  Emit3($4C, $01, $C0);                  { add rax, r8: заголовок }
+  Emit3($48, $C7, $00);                  { mov qword [rax], 0 }
+  EmitNumber(0, 4);
+  Emit4($C6, $40, $02, 1);               { mov byte [rax+2], 1 }
+  Emit4($48, $C7, $40, $08);             { mov qword [rax+8], 1: унікальний }
+  EmitNumber(1, 4);
+  Emit4($48, $89, $48, $10);             { mov [rax+16], rcx: довжина }
+  Emit4($48, $8D, $50, $18);             { lea rdx, [rax+24]: дані }
+  Emit($52);                             { push rdx: нові дані }
+  Emit3($48, $89, $FE);                  { mov rsi, rdi: джерело }
+  Emit3($48, $89, $D7);                  { mov rdi, rdx: призначення }
+  Emit($51);                             { push rcx: довжина }
+  Emit2($F3, $A4);                       { rep movsb }
+  Emit($59);                             { pop rcx }
+  Emit($5A);                             { pop rdx: нові дані }
+  Emit4($C6, $04, $0A, 0);               { mov byte [rdx+rcx], 0 }
+  Emit($58);                             { pop rax: адреса слота }
+  Emit3($48, $89, $10);                  { mov [rax], rdx: новий вказівник }
+  DoneJump := Jump($E9, 0);
+  Land(SkipNil);
+  Land(SkipUnique);
+  Emit($58);                             { pop rax: адреса слота }
+  Done2 := Jump($E9, 0);
+  Land(Overflow);
+  Emit($B8);                             { mov eax, 1 }
+  EmitNumber(1, 4);
+  EmitExit;
+  Land(DoneJump);
+  Land(Done2);
+end;
+
 { SetLength(S, N) над ShortString: у FPC довжина - байт [0] блока, тож
   нового блока не треба. N < 0 дає 0, N більший за місткість обрізається до
   неї; байти за новою довжиною не чіпаємо - FPC їх теж не занулює. }
@@ -9002,8 +9081,10 @@ begin
   Emit3($48, $C7, $00);                  { mov qword [rax], 0 }
   EmitNumber(0, 4);
   Emit4($C6, $40, $02, $01);             { mov byte [rax+2], 1 }
-  Emit4($48, $C7, $40, $08);             { mov qword [rax+8], -1 }
-  EmitNumber($FFFFFFFF, 4);
+  Emit4($48, $C7, $40, $08);             { mov qword [rax+8], 1: свіжий блок
+                                           унікальний, тож copy-on-write
+                                           його не копіює }
+  EmitNumber(1, 4);
   Emit4($48, $89, $70, $10);             { mov [rax+16], rsi: довжина }
   Emit4($48, $8D, $50, $18);             { lea rdx, [rax+24]: дані }
   { Скопіювати min(стара, нова) байтів. }
@@ -9643,7 +9724,9 @@ begin
       Expression(Tree^.Nodes[Arg2].FirstChild)
     else
     begin
+      DesignatorWrite := True;
       Designator(Arg2, ArgDesc, ArgWritable);   { призначення: адреса }
+      DesignatorWrite := False;
       if Failure <> ceNone then
         Exit;
       { FPC оголошує `var dest`, тож const-параметр чи інший read-only
@@ -10079,10 +10162,13 @@ begin
                 Fail(ceUnsupported, Node)
               else
               begin
-                { Байти AnsiString лежать у сталій пулу, тож `S[i] := x`
-                  лишається відмовою: інакше писали б у саму сталу. }
+                { Запис у елемент AnsiString: copy-on-write, якщо блок
+                  спільний (стала пулу); rax - адреса слота рядка. }
                 if IsAnsiDesc(D) then
-                  Writable := False;
+                begin
+                  EmitUniqueAnsiSlot(Node);
+                  Writable := True;
+                end;
                 StepIndex(D, Cursor);
                 Cursor := NextOf(Cursor);
               end;
