@@ -2,7 +2,7 @@
 { End-to-end KOI8-U byte -> Unicode -> glyph -> framebuffer regression test. }
 program vy_text_encoding_render_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, vy_frame, vy_text, vy_fontdata;
@@ -144,8 +144,8 @@ var
 begin
   for I := 0 to GlyphCount - 1 do
     if GlyphCode[I] = Code then
-      Exit(I);
-  Result := -1;
+      begin FindFontGlyph := I; Exit; end;
+  FindFontGlyph := -1;
 end;
 
 function FindExpectedGlyph(Code: LongInt): LongInt;
@@ -154,8 +154,8 @@ var
 begin
   for I := 0 to UkrainianLetterCount - 1 do
     if UkrainianCodePoints[I] = Code then
-      Exit(I);
-  Result := -1;
+      begin FindExpectedGlyph := I; Exit; end;
+  FindExpectedGlyph := -1;
 end;
 
 var

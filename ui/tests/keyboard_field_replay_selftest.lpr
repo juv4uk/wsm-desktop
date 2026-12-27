@@ -6,9 +6,10 @@
 }
 program keyboard_field_replay_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
+  vy_wm_types,
   {$IFDEF UNIX}cwstring,{$ENDIF}
   SysUtils, vy_region, vy_frame, vy_wm, vy_replay, vy_ctrl, vy_layout, vy_input, vy_events;
 
@@ -40,8 +41,8 @@ function LinuxPhysicalKeyMapMatches: Boolean;
 var
   I: LongInt;
 begin
-  Result := Length(UsKeys) = High(LinuxLetterCodes) + 1;
-  if not Result then
+  LinuxPhysicalKeyMapMatches := Length(UsKeys) = High(LinuxLetterCodes) + 1;
+  if not LinuxPhysicalKeyMapMatches then
     Exit;
   for I := Low(LinuxLetterCodes) to High(LinuxLetterCodes) do
     if LinuxKeyToKey(LinuxLetterCodes[I]) <> Ord(UsKeys[I + 1]) then
@@ -52,17 +53,17 @@ function SameFrames(const A, B: TFrame): Boolean;
 var
   I: LongInt;
 begin
-  Result := (A.Width = B.Width) and (A.Height = B.Height) and
+  SameFrames := (A.Width = B.Width) and (A.Height = B.Height) and
     (Length(A.Bits) = Length(B.Bits));
-  if Result then
+  if SameFrames then
     for I := 0 to High(A.Bits) do
       if A.Bits[I] <> B.Bits[I] then
         Exit(False);
 end;
 
-function ReplayKeyboardSession(out WordText, PairText, PunctuationText, FullText,
-  LowerText, UpperText: string; out PairCaretAfterBackspace, PairCaret: LongInt;
-  out Final: TFrame): Boolean;
+function ReplayKeyboardSession(var WordText, PairText, PunctuationText, FullText,
+  LowerText, UpperText: string; var PairCaretAfterBackspace, PairCaret: LongInt;
+  var Final: TFrame): Boolean;
 const
   Script: array[0..23] of string = (
     'k layout',
@@ -89,7 +90,7 @@ begin
   UpperText := '';
   PairCaretAfterBackspace := -1;
   PairCaret := -1;
-  Result := False;
+  ReplayKeyboardSession := False;
 
   { The journal records the layout toggle; each replay starts at documented ENG. }
   LayoutCur := LayoutUs;
@@ -149,7 +150,7 @@ begin
   LowerText := DlgFieldText(Dlg, FLower);
   UpperText := DlgFieldText(Dlg, FUpper);
   PairCaret := Dlg.Ctl[FPair].Caret;
-  Result := LayoutCur = LayoutUk;
+  ReplayKeyboardSession := LayoutCur = LayoutUk;
 end;
 
 procedure ModifierStateSelfTest;

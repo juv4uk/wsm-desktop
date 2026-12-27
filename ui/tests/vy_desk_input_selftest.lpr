@@ -2,9 +2,10 @@
 { Перевіряє дію розкладки клавіатури через джерело Крони input.keyboard. }
 program vy_desk_input_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
+  vy_wm_types,
   cwstring, SysUtils, vy_actions, vy_actions_system, vy_app, vy_cmd,
   vy_wm, vy_region, vy_desk_app, vy_layout;
 
@@ -28,21 +29,21 @@ function MenuHasTitle(const Title: string): Boolean;
 var
   I: LongInt;
 begin
-  Result := False;
+  MenuHasTitle := False;
   for I := 0 to MenuTitles - 1 do
     if Wm.Apps[App].MenuName[I] = Title then
-      Exit(True);
+      begin MenuHasTitle := True; Exit; end;
 end;
 
 function MenuCommand(const Caption: string): LongInt;
 var
   M, I: LongInt;
 begin
-  Result := -100;
+  MenuCommand := -100;
   for M := 0 to MenuTitles - 1 do
     for I := 0 to Wm.Apps[App].MenuCount[M] - 1 do
       if Wm.Apps[App].MenuItems[M, I].Text = Caption then
-        Exit(Wm.Apps[App].MenuItems[M, I].Cmd);
+        begin MenuCommand := Wm.Apps[App].MenuItems[M, I].Cmd; Exit; end;
 end;
 
 procedure DispatchLayout;

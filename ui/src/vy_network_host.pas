@@ -5,7 +5,7 @@
 }
 unit vy_network_host;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -16,20 +16,20 @@ implementation
 uses
   vy_net, vy_network_app;
 
-function HostRead(out Snapshot: TNetworkSnapshot;
-  out ErrorText: string): Boolean;
+function HostRead(var Snapshot: TNetworkSnapshot;
+  var ErrorText: string): Boolean;
 var
   Source: TNetInfo;
   I: LongInt;
 begin
   Snapshot := Default(TNetworkSnapshot);
   ErrorText := '';
-  NetRead(Source);
+  NetRead(Source, NetSysDir, NetFibFile);
   if (Source.Count < 0) or (Source.Count > NetworkInterfacesMax) or
      (Source.AddrCount < 0) or (Source.AddrCount > NetworkInterfacesMax) then
   begin
     ErrorText := 'Хост повернув некоректну кількість мережевих записів.';
-    Exit(False);
+    HostRead := False; Exit;
   end;
   Snapshot.Count := Source.Count;
   Snapshot.AddrCount := Source.AddrCount;
@@ -41,7 +41,7 @@ begin
   end;
   for I := 0 to Source.AddrCount - 1 do
     Snapshot.Addr[I] := Source.Addr[I];
-  Result := True;
+  HostRead := True;
 end;
 
 procedure NetworkHostBind;

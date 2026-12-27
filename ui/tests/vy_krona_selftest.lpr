@@ -2,7 +2,7 @@
 { Самотест єдиного стану Крони: джерела, дії та виконавці. }
 program vy_krona_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 
 uses
@@ -41,13 +41,13 @@ end;
 function BuildAction(const Identifier, Caption: string;
   Contexts: TActionContexts): TActionSpec;
 begin
-  Result := Default(TActionSpec);
-  Result.Identifier := Identifier;
-  Result.Caption := Caption;
-  Result.Group := 'krona';
-  Result.Order := 10;
-  Result.Contexts := Contexts;
-  Result.Availability := aaEnabled;
+  BuildAction := Default(TActionSpec);
+  BuildAction.Identifier := Identifier;
+  BuildAction.Caption := Caption;
+  BuildAction.Group := 'krona';
+  BuildAction.Order := 10;
+  BuildAction.Contexts := Contexts;
+  BuildAction.Availability := aaEnabled;
 end;
 
 function RecordCall(OwnerContext, Index: LongInt): Boolean;
@@ -55,27 +55,27 @@ begin
   Inc(Calls);
   LastOwner := OwnerContext;
   LastActionIndex := Index;
-  Result := CallbackAccept;
+  RecordCall := CallbackAccept;
 end;
 
 function ExecuteKernel(OwnerContext, Index: LongInt): Boolean;
 begin
-  Result := RecordCall(OwnerContext, Index);
+  ExecuteKernel := RecordCall(OwnerContext, Index);
 end;
 
 function ExecuteDevice(OwnerContext, Index: LongInt): Boolean;
 begin
-  Result := RecordCall(OwnerContext, Index);
+  ExecuteDevice := RecordCall(OwnerContext, Index);
 end;
 
 function ExecuteApplication(OwnerContext, Index: LongInt): Boolean;
 begin
-  Result := RecordCall(OwnerContext, Index);
+  ExecuteApplication := RecordCall(OwnerContext, Index);
 end;
 
 function ExecuteService(OwnerContext, Index: LongInt): Boolean;
 begin
-  Result := RecordCall(OwnerContext, Index);
+  ExecuteService := RecordCall(OwnerContext, Index);
 end;
 
 begin

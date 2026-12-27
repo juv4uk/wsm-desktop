@@ -9,7 +9,7 @@
 
 program wsm_safe_path;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch exceptions}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, Classes, cwstring;
@@ -21,7 +21,7 @@ var
   i: LongInt;
   Part: string;
 begin
-  Result := '';
+  SafePathProblem := '';
 
   if Raw = '' then
     Exit(Label_ + '/path is not a safe relative path: ''' + Raw + '''');

@@ -10,7 +10,7 @@
   KOMORA_FUZZ_STRIDE=n задає крок фаззу (типово 12; 1 = кожен байт; перші 256 байтів кожного блока завжди повністю).
   Окрім того: збій читання на кожній позиції, торн-коміт, конфлікт слотів, межі.
 }
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 program wsm_komora_selftest;
 
 uses
@@ -48,7 +48,7 @@ begin
   if Block >= GBlocks then
     Exit(False);
   Move(GImg[Block * KmBlockSize], Buf^, KmBlockSize);
-  Result := True;
+  MemRead := True;
 end;
 
 procedure Attach(B: TKomoraBuilder);
@@ -60,13 +60,13 @@ begin
 end;
 
 { Повний обхід: відкрити, пройти всі кільця й для кожного обійти індекс. }
-function FullWalk(var V: TKmVolume; BlocksTotal: QWord; out Err: Integer): string;
+function FullWalk(var V: TKmVolume; BlocksTotal: QWord; var Err: LongInt): string;
 var
   Cnt, I: QWord;
   R: TKmRingRecord;
-  Rc: Integer;
+  Rc: LongInt;
 begin
-  Result := '';
+  FullWalk := '';
   WalkErr := KmOk;
   Err := KmOk;
   Rc := KmOpen(V, @MemRead, nil, BlocksTotal);
@@ -81,7 +81,7 @@ begin
     Err := Rc;
     Exit;
   end;
-  Result := 'gen ' + IntToStr(V.Slot.Generation) + #10;
+  FullWalk := 'gen ' + IntToStr(V.Slot.Generation) + #10;
   for I := 0 to Cnt - 1 do
   begin
     Rc := KmRingGet(V, I, R);
@@ -92,8 +92,8 @@ begin
       Err := Rc;
       Exit;
     end;
-    Result := Result + 'ring ' + IntToStr(R.Generation) + ' ' + PChar(@R.Name[0]) + #10;
-    Result := Result + WalkIndex(V);
+    FullWalk := FullWalk + 'ring ' + IntToStr(R.Generation) + ' ' + PChar(@R.Name[0]) + #10;
+    FullWalk := FullWalk + WalkIndex(V);
     if WalkErr <> KmOk then
     begin
       Err := WalkErr;
@@ -106,16 +106,16 @@ type
   TPkgRef = record
     Key: TKmHash;
     Tree: TKbNode;
-    Gen: Integer;
+    Gen: LongInt;
   end;
 
 var
   Refs: array of TPkgRef;
 
-procedure Reference(Upto: Integer; out Text: string);
+procedure Reference(Upto: LongInt; var Text: string);
 var
-  Order: array of Integer;
-  I, J, K: Integer;
+  Order: array of LongInt;
+  I, J, K: LongInt;
 begin
   Text := '';
   SetLength(Order, 0);
@@ -144,20 +144,20 @@ end;
 var
   GenCommits: array of string;   { ім'я кільця кожного покоління }
 
-function ExpectedFull(Gens: Integer): string;
+function ExpectedFull(Gens: LongInt): string;
 var
-  G: Integer;
+  G: LongInt;
   T: string;
 begin
-  Result := 'gen ' + IntToStr(Gens) + #10;
+  ExpectedFull := 'gen ' + IntToStr(Gens) + #10;
   for G := 1 to Gens do
   begin
     Reference(G, T);
-    Result := Result + 'ring ' + IntToStr(G) + ' ' + GenCommits[G - 1] + #10 + T;
+    ExpectedFull := ExpectedFull + 'ring ' + IntToStr(G) + ' ' + GenCommits[G - 1] + #10 + T;
   end;
 end;
 
-procedure AddPkg(B: TKomoraBuilder; N: Integer; Tree: TKbNode; Gen: Integer);
+procedure AddPkg(B: TKomoraBuilder; N: LongInt; Tree: TKbNode; Gen: LongInt);
 begin
   SetLength(Refs, Length(Refs) + 1);
   Refs[High(Refs)].Key := KbKey(N);
@@ -173,24 +173,24 @@ begin
   GenCommits[High(GenCommits)] := Name;
 end;
 
-function StrideFromEnv: Integer;
+function StrideFromEnv: LongInt;
 var
   S: string;
 begin
   S := GetEnvironmentVariable('KOMORA_FUZZ_STRIDE');
-  Result := StrToIntDef(S, 12);
-  if Result < 0 then Result := 0;
+  StrideFromEnv := StrToIntDef(S, 12);
+  if StrideFromEnv < 0 then StrideFromEnv := 0;
 end;
 
 function NoopVisit(Ctx: Pointer; const E: TKmDirEntry): Boolean;
 begin
-  Result := True;
+  NoopVisit := True;
 end;
 
 var
   B: TKomoraBuilder;
   V: TKmVolume;
-  Rc, I, Err: Integer;
+  Rc, I, Err: LongInt;
   Text, Want, RefHash: string;
   Cnt: QWord;
   R: TKmRingRecord;
@@ -206,7 +206,7 @@ var
   Used, Blk, Off: QWord;
   Saved: Byte;
   Clk: QWord;
-  Lab: Integer;
+  Lab: LongInt;
   Base: QWord;
   Slot2: TKmSlot;
   Raw: PByte;

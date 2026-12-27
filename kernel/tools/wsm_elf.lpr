@@ -10,7 +10,7 @@
 }
 program wsm_elf;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, Classes;
@@ -44,14 +44,14 @@ begin
     Fail('файл обірваний або пошкоджений');
 end;
 
-function U(At: QWord; Bytes: Integer): QWord;
+function U(At: QWord; Bytes: LongInt): QWord;
 var
-  I: Integer;
+  I: LongInt;
 begin
   Need(At, Bytes);
-  Result := 0;
+  U := 0;
   for I := Bytes - 1 downto 0 do
-    Result := (Result shl 8) or Data[At + I];
+    U := (U shl 8) or Data[At + I];
 end;
 
 function Text(At: QWord): string;
@@ -66,7 +66,7 @@ begin
     Inc(At);
     Need(At, 1);
   end;
-  Result := string(S);
+  Text := string(S);
 end;
 
 procedure Load(const Path: string);
@@ -74,13 +74,10 @@ var
   F: TFileStream;
 begin
   F := TFileStream.Create(Path, fmOpenRead or fmShareDenyWrite);
-  try
-    SetLength(Data, F.Size);
-    if Length(Data) > 0 then
-      F.ReadBuffer(Data[0], Length(Data));
-  finally
-    F.Free;
-  end;
+  SetLength(Data, F.Size);
+  if Length(Data) > 0 then
+    F.ReadBuffer(Data[0], Length(Data));
+  F.Free;
 end;
 
 procedure LoadElf(const Path: string);
@@ -119,17 +116,14 @@ var
 begin
   Need(At, Count);
   F := TFileStream.Create(Path, fmCreate);
-  try
-    if Count > 0 then
-      F.WriteBuffer(Data[At], Count);
-  finally
-    F.Free;
-  end;
+  if Count > 0 then
+    F.WriteBuffer(Data[At], Count);
+  F.Free;
 end;
 
 procedure CmdInc(const Path, Target: string);
 var
-  I: Integer;
+  I: LongInt;
   S: AnsiString;
   F: TFileStream;
 begin
@@ -142,17 +136,14 @@ begin
     S := S + '$' + AnsiString(LowerCase(IntToHex(Data[I], 2)));
   end;
   F := TFileStream.Create(Target, fmCreate);
-  try
-    if S <> '' then
-      F.WriteBuffer(S[1], Length(S));
-  finally
-    F.Free;
-  end;
+  if S <> '' then
+    F.WriteBuffer(S[1], Length(S));
+  F.Free;
 end;
 
 procedure CmdSection(const Name, Target: string);
 var
-  I: Integer;
+  I: LongInt;
 begin
   for I := 0 to High(Sections) do
     if Text(NamesAt + Sections[I].Name) = Name then
@@ -167,13 +158,13 @@ end;
   Повертає True, якщо знайдено. }
 function Scan(const Defines: string): Boolean;
 var
-  I: Integer;
+  I: LongInt;
   N, At, Strings, Count: QWord;
   Bind, Index: LongWord;
   Name: string;
-  Tables: Integer;
+  Tables: LongInt;
 begin
-  Result := False;
+  Scan := False;
   Tables := 0;
   for I := 0 to High(Sections) do
   begin
@@ -196,13 +187,13 @@ begin
         if (Index = 0) and (Name <> '') then
         begin
           WriteLn(Name);
-          Result := True;
+          Scan := True;
         end;
       end
       else if (Name = Defines) and (Bind = 1) and (Index > 0) and
         (Index <= LongWord(High(Sections))) and
         ((Sections[Index].Flags and ShfExec) <> 0) then
-        Result := True;
+        Scan := True;
       Inc(N);
     end;
   end;

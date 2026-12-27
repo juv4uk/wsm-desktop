@@ -3,10 +3,11 @@
   З параметром --selftest ФАЙЛ.pbm додатково зберігає кадр із вусами. }
 program vy_app_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 
 uses
+  vy_wm_types,
   cwstring, SysUtils, vy_region, vy_frame, vy_cells, vy_events, vy_cmd, vy_core,
   vy_wm, vy_scene, vy_star, vy_app, vy_lichylnyk, vy_desk_app, vy_editor, vy_out;
 
@@ -37,12 +38,12 @@ function MenuCmd(const Text: string): LongInt;
 var
   M, I, A: LongInt;
 begin
-  Result := -100;
+  MenuCmd := -100;
   A := ActiveApp(Wm);
   for M := 0 to 9 do
     for I := 0 to Wm.Apps[A].MenuCount[M] - 1 do
       if Wm.Apps[A].MenuItems[M, I].Text = Text then
-        Exit(Wm.Apps[A].MenuItems[M, I].Cmd);
+        begin MenuCmd := Wm.Apps[A].MenuItems[M, I].Cmd; Exit; end;
 end;
 
 procedure Nothing;

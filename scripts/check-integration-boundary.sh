@@ -188,6 +188,25 @@ if [[ -n "$new_pip_commands" ]]; then
   VIOLATIONS+=("Do not add Pip package-install commands to runner scripts, Makefiles or workflows:"$'\n'"$new_pip_commands")
 fi
 
+# Keep automation on the existing main branch: do not create local or remote
+# branches or open PRs from runner scripts, Makefiles or hosted workflows.
+new_branch_creation_commands="$(
+  printf '%s\n' "$RUNNER_ADDED_LINES" |
+    grep -Ei '(^|[[:space:];|&])git[[:space:]]+(checkout[[:space:]]+-[bB]([[:space:]]|$)|switch[[:space:]]+(-c|--create|--orphan)([[:space:]]|$)|worktree[[:space:]]+add([[:space:]]|$)|update-ref[[:space:]]+refs/heads/|branch[[:space:]]+(-c|-C|-t|--copy|--track|--force|[A-Za-z0-9_./][A-Za-z0-9_./-]*))([[:space:]]|$)|(^|[[:space:];|&])gh[[:space:]]+pr[[:space:]]+create([[:space:]]|$)' || true
+)"
+if [[ -n "$new_branch_creation_commands" ]]; then
+  VIOLATIONS+=("Do not create branches or pull requests from runner scripts, Makefiles or workflows:"$'\n'"$new_branch_creation_commands")
+fi
+
+new_non_main_pushes="$(
+  printf '%s\n' "$RUNNER_ADDED_LINES" |
+    grep -Ei '(^|[[:space:];|&])git[[:space:]]+push([[:space:]]|$)' |
+    grep -Evi '(HEAD:main|refs/heads/main|[[:space:]]main([[:space:]]|$))' || true
+)"
+if [[ -n "$new_non_main_pushes" ]]; then
+  VIOLATIONS+=("Only explicit pushes to main may be added to runner scripts, Makefiles or workflows:"$'\n'"$new_non_main_pushes")
+fi
+
 # Preserve internal wsm_* names; reject only retired public spellings/identities.
 legacy_names="$(
   printf '%s\n' "$ALL_ADDED_LINES" |
@@ -203,6 +222,10 @@ if ! grep -Fq "Публічне ім'я проєкту - \`WSM Desktop\`" AGENTS
 fi
 if ! grep -Fq 'Активна лінія CI - FPC + Bazar' AGENTS.md; then
   VIOLATIONS+=("AGENTS.md must retain the FPC + Bazar active-pipeline contract.")
+fi
+if ! grep -Fq '<!-- OWNER-NO-BRANCH-CREATION:BEGIN -->' AGENTS.md ||
+   ! grep -Fq '<!-- OWNER-NO-BRANCH-CREATION:END -->' AGENTS.md; then
+  VIOLATIONS+=("AGENTS.md must forbid new local and remote branches and require work directly in the default branch.")
 fi
 
 if ((${#VIOLATIONS[@]} > 0)); then

@@ -30,7 +30,7 @@
   викликачеві. У ядрі його немає: EnsureWindow кличе Init рівно один раз під
   WindowFailed/WindowReady, тож другого вікна з чужими PD/PT не виникає.
 }
-{$mode objfpc}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
 unit wsm_mmio_map;
 
 interface

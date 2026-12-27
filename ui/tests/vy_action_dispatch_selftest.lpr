@@ -2,7 +2,7 @@
 { Самотест спільної диспетчеризації до виконавців джерел дій. }
 program vy_action_dispatch_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 
 uses
@@ -45,13 +45,13 @@ end;
 function BuildAction(const Identifier, Caption: string;
   Contexts: TActionContexts): TActionSpec;
 begin
-  Result := Default(TActionSpec);
-  Result.Identifier := Identifier;
-  Result.Caption := Caption;
-  Result.Group := 'test';
-  Result.Order := 10;
-  Result.Contexts := Contexts;
-  Result.Availability := aaEnabled;
+  BuildAction := Default(TActionSpec);
+  BuildAction.Identifier := Identifier;
+  BuildAction.Caption := Caption;
+  BuildAction.Group := 'test';
+  BuildAction.Order := 10;
+  BuildAction.Contexts := Contexts;
+  BuildAction.Availability := aaEnabled;
 end;
 
 function RecordCall(ExecutorKind, OwnerContext, Index: LongInt): Boolean;
@@ -60,27 +60,27 @@ begin
   LastExecutor := ExecutorKind;
   LastOwner := OwnerContext;
   LastActionIndex := Index;
-  Result := CallbackAccept;
+  RecordCall := CallbackAccept;
 end;
 
 function ExecuteKernel(OwnerContext, Index: LongInt): Boolean;
 begin
-  Result := RecordCall(1, OwnerContext, Index);
+  ExecuteKernel := RecordCall(1, OwnerContext, Index);
 end;
 
 function ExecuteDevice(OwnerContext, Index: LongInt): Boolean;
 begin
-  Result := RecordCall(2, OwnerContext, Index);
+  ExecuteDevice := RecordCall(2, OwnerContext, Index);
 end;
 
 function ExecuteService(OwnerContext, Index: LongInt): Boolean;
 begin
-  Result := RecordCall(3, OwnerContext, Index);
+  ExecuteService := RecordCall(3, OwnerContext, Index);
 end;
 
 function ExecuteApplication(OwnerContext, Index: LongInt): Boolean;
 begin
-  Result := RecordCall(4, OwnerContext, Index);
+  ExecuteApplication := RecordCall(4, OwnerContext, Index);
 end;
 
 begin

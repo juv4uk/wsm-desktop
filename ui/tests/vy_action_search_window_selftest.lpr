@@ -5,6 +5,7 @@ program vy_action_search_window_selftest;
 {$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
+  vy_wm_types,
   cwstring, Classes, SysUtils, vy_region, vy_frame, vy_cells, vy_wm, vy_events,
   vy_cmd, vy_core, vy_scene, vy_app, vy_actions, vy_layout,
   vy_action_search_window, vy_out, bazar_sha256;
@@ -187,6 +188,18 @@ end;
 begin
   DefaultSystemCodePage := 65001;
   SetMultiByteConversionCodePage(65001);
+  { Тест пише кадр вікна пошуку в ui/build (з кореня сховища) або в build
+    разом із expected (з теки ui). З іншої теки він падав аж у кінці, після
+    двадцяти перевірок, і виглядав як звичайна вада, тож питаємося зразу. }
+  if not DirectoryExists('ui' + PathDelim + 'build') and
+     not (DirectoryExists('build') and DirectoryExists('expected')) then
+  begin
+    WriteLn(StdErr, 'ЗАПУСК НЕ З КОРЕНЯ СХОВИЩА І НЕ З ui: немає ui', PathDelim,
+      'build і немає build+expected.');
+    WriteLn(StdErr, 'Запусти з кореня сховища (ui/build/action-search-window-selftest --selftest)');
+    WriteLn(StdErr, 'або з теки ui (build/action-search-window-selftest --selftest).');
+    Halt(2);
+  end;
   Checks := 0;
   Failures := 0;
   ActionRuns := 0;

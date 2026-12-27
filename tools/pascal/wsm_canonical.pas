@@ -7,7 +7,7 @@
 
 unit wsm_canonical;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -23,26 +23,26 @@ var
   i: LongInt;
   C: Char;
 begin
-  Result := '"';
+  EscapeStr := '"';
   for i := 1 to Length(S) do
   begin
     C := S[i];
     case C of
-      '"': Result := Result + '\"';
-      '\': Result := Result + '\\';
-      #8: Result := Result + '\b';
-      #9: Result := Result + '\t';
-      #10: Result := Result + '\n';
-      #12: Result := Result + '\f';
-      #13: Result := Result + '\r';
+      '"': EscapeStr := EscapeStr + '\"';
+      '\': EscapeStr := EscapeStr + '\\';
+      #8: EscapeStr := EscapeStr + '\b';
+      #9: EscapeStr := EscapeStr + '\t';
+      #10: EscapeStr := EscapeStr + '\n';
+      #12: EscapeStr := EscapeStr + '\f';
+      #13: EscapeStr := EscapeStr + '\r';
     else
       if Ord(C) < 32 then
-        Result := Result + '\u' + LowerCase(IntToHex(Ord(C), 4))
+        EscapeStr := EscapeStr + '\u' + LowerCase(IntToHex(Ord(C), 4))
       else
-        Result := Result + C;
+        EscapeStr := EscapeStr + C;
     end;
   end;
-  Result := Result + '"';
+  EscapeStr := EscapeStr + '"';
 end;
 
 function NumberText(D: TJSONData): string;
@@ -53,23 +53,23 @@ begin
   { Python розрізняє int і float: 1 -> 1, але 1.0 -> 1.0 і 1e3 -> 1000.0.
     Дивимось не на значення, а на те, чи число записане цілим. }
   F := D.AsFloat;
-  if (D is TJSONNumber) and (TJSONNumber(D).NumberType = ntInteger) then
-    Result := IntToStr(D.AsInt64)
+  if (D.JSONType = jtNumber) and (TJSONNumber(D).NumberType = ntInteger) then
+    NumberText := IntToStr(D.AsInt64)
   else
   begin
-    Result := FloatToStr(F);
+    NumberText := FloatToStr(F);
     { Python пише експоненту малими літерами й зі знаком:
       1E300 -> 1e+300, 1E-300 -> 1e-300. }
-    if Pos('E', Result) > 0 then
+    if Pos('E', NumberText) > 0 then
     begin
-      Result[Pos('E', Result)] := 'e';
-      EPos := Pos('e', Result);
-      if (EPos > 0) and (EPos < Length(Result)) and
-         (Result[EPos + 1] <> '+') and (Result[EPos + 1] <> '-') then
-        Insert('+', Result, EPos + 1);
+      NumberText[Pos('E', NumberText)] := 'e';
+      EPos := Pos('e', NumberText);
+      if (EPos > 0) and (EPos < Length(NumberText)) and
+         (NumberText[EPos + 1] <> '+') and (NumberText[EPos + 1] <> '-') then
+        Insert('+', NumberText, EPos + 1);
     end;
-    if (Pos('.', Result) = 0) and (Pos('e', Result) = 0) then
-      Result := Result + '.0';
+    if (Pos('.', NumberText) = 0) and (Pos('e', NumberText) = 0) then
+      NumberText := NumberText + '.0';
   end;
 end;
 
@@ -81,46 +81,43 @@ var
   i: LongInt;
 begin
   if D = nil then
-    Exit('null');
+    begin Canonical := 'null'; Exit; end;
   case D.JSONType of
-    jtNull: Result := 'null';
+    jtNull: Canonical := 'null';
     jtBoolean:
-      if D.AsBoolean then Result := 'true' else Result := 'false';
-    jtNumber: Result := NumberText(D);
-    jtString: Result := EscapeStr(D.AsString);
+      if D.AsBoolean then Canonical := 'true' else Canonical := 'false';
+    jtNumber: Canonical := NumberText(D);
+    jtString: Canonical := EscapeStr(D.AsString);
     jtArray:
       begin
         A := TJSONArray(D);
-        Result := '[';
+        Canonical := '[';
         for i := 0 to A.Count - 1 do
         begin
-          if i > 0 then Result := Result + ',';
-          Result := Result + Canonical(A.Items[i]);
+          if i > 0 then Canonical := Canonical + ',';
+          Canonical := Canonical + Canonical(A.Items[i]);
         end;
-        Result := Result + ']';
+        Canonical := Canonical + ']';
       end;
     jtObject:
       begin
         O := TJSONObject(D);
         Names := TStringList.Create;
-        try
           Names.Sorted := True;
           for i := 0 to O.Count - 1 do
             Names.Add(O.Names[i]);
-          Result := '{';
+          Canonical := '{';
           for i := 0 to Names.Count - 1 do
           begin
-            if i > 0 then Result := Result + ',';
-            Result := Result + EscapeStr(Names[i]) + ':' +
+            if i > 0 then Canonical := Canonical + ',';
+            Canonical := Canonical + EscapeStr(Names[i]) + ':' +
               Canonical(O.Find(Names[i]));
           end;
-          Result := Result + '}';
-        finally
-          Names.Free;
-        end;
+          Canonical := Canonical + '}';
+        Names.Free;
       end;
   else
-    Result := 'null';
+    Canonical := 'null';
   end;
 end;
 
@@ -129,11 +126,8 @@ var
   D: TJSONData;
 begin
   D := GetJSON(Text);
-  try
-    Result := Canonical(D);
-  finally
-    D.Free;
-  end;
+    CanonicalJson := Canonical(D);
+  D.Free;
 end;
 
 end.

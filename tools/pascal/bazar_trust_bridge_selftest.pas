@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { Самотест мосту: текст narinfo + результат перевірки -> рівень довіри. }
 program bazar_trust_bridge_selftest;
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 uses SysUtils, bazar_trust, bazar_trust_bridge, cwstring, wsm_utf8_locale;
 var Failures: LongInt;
 procedure Check(const N: string; Got, Want: LongInt);

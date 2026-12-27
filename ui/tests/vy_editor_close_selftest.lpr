@@ -6,9 +6,10 @@
   втрачала роботу, не отримавши жодного попередження. }
 program vy_editor_close_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
+  vy_wm_types,
   {$IFDEF UNIX}cwstring,{$ENDIF}
   SysUtils, vy_region, vy_wm, vy_editor, vy_editor_host, vy_editbuf, vy_out;
 

@@ -3,7 +3,7 @@
   повторне використання, межі вказівників, вичерпання й повторна ініціалізація. }
 program wsm_kheap_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}
 
 uses
   wsm.kheap;

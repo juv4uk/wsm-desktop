@@ -5,14 +5,14 @@
 
 program vy_text_emoji_truncate_selftest;
 
-{$mode objfpc}{$H+}
+{$mode fpc}{$H+}
 
 uses
   SysUtils, vy_text, vy_utf8;
 
 var
-  Failures: Integer = 0;
-  Checks: Integer = 0;
+  Failures: LongInt = 0;
+  Checks: LongInt = 0;
 
 procedure Check(const Name: string; Ok: Boolean);
 begin
@@ -34,9 +34,9 @@ begin
   while P <= Length(S) do
   begin
     Cp := NextUtf8CodePoint(S, P);
-    if Cp = $FFFD then Exit(False);
+    if Cp = $FFFD then begin ValidUtf8 := False; Exit; end;
   end;
-  Result := True;
+  ValidUtf8 := True;
 end;
 
 var

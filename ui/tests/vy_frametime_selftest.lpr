@@ -4,7 +4,7 @@
   Модуль не змінюється - лише перевіряється. }
 program vy_frametime_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF}

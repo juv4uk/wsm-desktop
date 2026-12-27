@@ -20,7 +20,7 @@
 }
 program wsm_wasi_float_check;
 
-{$mode objfpc}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
 
 uses
   SysUtils, Classes;
@@ -72,13 +72,10 @@ begin
   if not FileExists(Path) then
     Fail('немає файлу: ' + Path);
   F := TFileStream.Create(Path, fmOpenRead or fmShareDenyNone);
-  try
     SetLength(Data, F.Size);
     if F.Size > 0 then
       F.ReadBuffer(Data[0], F.Size);
-  finally
-    F.Free;
-  end;
+  F.Free;
   if (Length(Data) < 8) or (Data[0] <> $00) or (Data[1] <> $61) or
      (Data[2] <> $73) or (Data[3] <> $6D) then
     Fail('це не wasm-модуль: ' + Path);
@@ -89,14 +86,14 @@ var
   B: Byte;
   Sh: LongInt;
 begin
-  Result := 0;
+  ReadU32 := 0;
   Sh := 0;
   repeat
     if P >= Length(Data) then
       Fail('LEB128 обірвався');
     B := Data[P];
     Inc(P);
-    Result := Result or (LongWord(B and $7F) shl Sh);
+    ReadU32 := ReadU32 or (LongWord(B and $7F) shl Sh);
     Inc(Sh, 7);
   until (B and $80) = 0;
 end;
@@ -104,7 +101,7 @@ end;
 function FloatOp(Op: Byte): Boolean;
 begin
   { 0xAC і 0xAD - це i64.extend_i32_s/u, цілочисельні: їх тут бути не повинно. }
-  Result := (Op = $2A) or (Op = $2B) or (Op = $38) or (Op = $39) or
+  FloatOp := (Op = $2A) or (Op = $2B) or (Op = $38) or (Op = $39) or
     (Op = $43) or (Op = $44) or ((Op >= $5B) and (Op <= $66)) or
     ((Op >= $8B) and (Op <= $A6)) or (Op = $A8) or (Op = $A9) or
     (Op = $AA) or (Op = $AB) or ((Op >= $AE) and (Op <= $BF));
@@ -112,7 +109,7 @@ end;
 
 function FloatValType(Code: Byte): Boolean;
 begin
-  Result := (Code = $7C) or (Code = $7D);
+  FloatValType := (Code = $7C) or (Code = $7D);
 end;
 
 procedure AddFloatOp(BodyIndex: LongInt; Op: Byte);
@@ -360,9 +357,9 @@ var
 begin
   NImp := Length(M.ImportType);
   Total := NImp + Length(M.FuncType);
-  SetLength(Result, Total);
+  SetLength(Reachable, Total);
   for I := 0 to Total - 1 do
-    Result[I] := False;
+    Reachable[I] := False;
   SetLength(Stack, 0);
   Top := 0;
   if M.HasStart then
@@ -381,14 +378,14 @@ begin
   begin
     Dec(Top);
     F := Stack[Top];
-    if (F < 0) or (F >= Total) or Result[F] then
+    if (F < 0) or (F >= Total) or Reachable[F] then
       Continue;
-    Result[F] := True;
+    Reachable[F] := True;
     if F >= NImp then
       for I := 0 to High(M.Bodies[F - NImp].Calls) do
       begin
         T := M.Bodies[F - NImp].Calls[I];
-        if (T >= 0) and (T < Total) and (not Result[T]) then
+        if (T >= 0) and (T < Total) and (not Reachable[T]) then
         begin
           SetLength(Stack, Top + 1);
           Stack[Top] := T;

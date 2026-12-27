@@ -4,7 +4,7 @@
   Будує буфер у пам'яті, диска й мережі не торкається. }
 program wsm_memmap_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, wsm.memmap;
@@ -34,7 +34,7 @@ begin
   Move(V, (Buf + Offset)^, 4);
 end;
 
-procedure SetRegion(Buf: PByte; Index: Integer; First, Last: QWord; Kind: LongWord);
+procedure SetRegion(Buf: PByte; Index: LongInt; First, Last: QWord; Kind: LongWord);
 var
   R: PByte;
 begin

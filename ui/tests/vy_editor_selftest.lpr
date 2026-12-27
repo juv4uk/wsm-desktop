@@ -2,9 +2,10 @@
 { Подієвий самотест віконного редактора: клавіатура, виділення, скасування й збереження. }
 program vy_editor_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
+  vy_wm_types,
   {$IFDEF UNIX}cwstring,{$ENDIF}
   SysUtils, vy_region, vy_wm, vy_events, vy_editor, vy_editor_host, vy_editbuf, vy_editfile,
   vy_frame, vy_out;
@@ -59,6 +60,21 @@ begin
   { Внутрішній текст - UTF-8 (літерали CP65001); локаль ранера дає CP_NONE. }
   DefaultSystemCodePage := CP_UTF8;
   SetMultiByteConversionCodePage(CP_UTF8);
+  { Знімок вікна пишеться в ui/build (з кореня сховища) або в build (з теки
+    ui). З іншої теки тест падав аж наприкінці, після тридцяти перевірок, і
+    виглядав як звичайна вада, тож питаємося про теку зразу. }
+  if DirectoryExists('ui/build') then
+    SnapshotPath := 'ui/build/editor-window.pbm'
+  else if DirectoryExists('build') then
+    SnapshotPath := 'build/editor-window.pbm'
+  else
+  begin
+    WriteLn(StdErr, 'ЗАПУСК НЕ З КОРЕНЯ СХОВИЩА І НЕ З ui: немає ui', PathDelim,
+      'build і немає build.');
+    WriteLn(StdErr, 'Запусти з кореня сховища (ui/build/editor-selftest --selftest)');
+    WriteLn(StdErr, 'або з теки ui (build/editor-selftest --selftest).');
+    Halt(2);
+  end;
   Checks := 0;
   Failed := 0;
   TestPascalKeywordProjection;
@@ -77,17 +93,6 @@ begin
     '  Total := 42; // приклад'#10'end.'#10, Damage);
   FrameInit(F, Wm.ScreenW, Wm.ScreenH);
   WmPaintAll(Wm, F);
-  if DirectoryExists('ui/build') then
-    SnapshotPath := 'ui/build/editor-window.pbm'
-  else if DirectoryExists('build') then
-    SnapshotPath := 'build/editor-window.pbm'
-  else
-  begin
-    WriteLn(StdErr, 'ЗАПУСК НЕ З КОРЕНЯ СХОВИЩА І НЕ З ui: немає ui', PathDelim,
-      'build і немає build.');
-    WriteLn(StdErr, 'Запусти з кореня сховища або з теки ui.');
-    Halt(2);
-  end;
   DeleteFile(SnapshotPath);
   Err := WritePbm(F, SnapshotPath);
   Check(Err = '', '1-бітний знімок вікна редактора створено');

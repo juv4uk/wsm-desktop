@@ -3,7 +3,7 @@
   Самотест xHCI capability inventory.
   Модель MMIO не має операцій запису: перевіряємо лише читання CAP space.
 }
-{$mode objfpc}{$H-}{$J-}{$Q-}{$R-}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$H-}{$J-}{$Q-}{$R-}{$CODEPAGE UTF8}
 program wsm_xhci_selftest;
 
 uses

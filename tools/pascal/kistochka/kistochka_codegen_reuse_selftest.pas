@@ -16,7 +16,7 @@
   `cdecl` без результату, і вона стає на той самий слот 0. }
 program kistochka_codegen_reuse_selftest;
 
-{$mode objfpc}{$H-}{$J-}{$CODEPAGE UTF8}
+{$mode fpc}{$H-}{$J-}{$CODEPAGE UTF8}
 
 uses
   kistochka_ast, kistochka_parser, kistochka_codegen;
@@ -67,21 +67,21 @@ end;
 
 function SourceLen(S: PChar): LongInt;
 begin
-  Result := 0;
-  while S[Result] <> #0 do
-    Inc(Result);
+  SourceLen := 0;
+  while S[SourceLen] <> #0 do
+    Inc(SourceLen);
 end;
 
 { Синтетична програма з одного модуля - той самий шлях, яким звіт корпусу й
   драйвер кличуть backend. }
-function CompileOnce(Source: PChar; out ReuseError: TCodeError;
-  out ReuseErrorOffset: LongInt): Boolean;
+function CompileOnce(Source: PChar; var ReuseError: TCodeError;
+  var ReuseErrorOffset: LongInt): Boolean;
 var
   ReuseRoot: TAstNodeId;
   ReuseParseError: TParseError;
   ReuseImageLen, ReuseErrorModule: LongInt;
 begin
-  Result := False;
+  CompileOnce := False;
   ReuseError := ceNone;
   ReuseErrorOffset := 0;
   if not ParseSourceWithAst(Source, SourceLen(Source), ReuseArena, ReuseRoot, ReuseParseError) then
@@ -91,7 +91,7 @@ begin
   ReuseModules[0].SourceLength := SourceLen(Source);
   ReuseModules[0].Arena := @ReuseArena;
   ReuseModules[0].Root := ReuseRoot;
-  Result := GenerateElfModules(ReuseModules, 1, ReuseImage, ReuseImageLen, ReuseError,
+  CompileOnce := GenerateElfModules(ReuseModules, 1, ReuseImage, ReuseImageLen, ReuseError,
     ReuseErrorOffset, ReuseErrorModule);
 end;
 

@@ -20,17 +20,17 @@
 
 program vy_text_fittext_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF}
   SysUtils, vy_text;
 
 var
-  Failures: Integer = 0;
-  Checks: Integer = 0;
+  Failures: LongInt = 0;
+  Checks: LongInt = 0;
 
-procedure Check(const Name: string; Ok: Boolean; const Detail: string = '');
+procedure Check(const Name: string; Ok: Boolean; const Detail: string);
 begin
   Inc(Checks);
   if Ok then
@@ -45,14 +45,14 @@ end;
 { Тіло результату: FitText без кінцевої трикрапки. }
 function CutBody(const Fitted: string): string;
 begin
-  Result := Fitted;
-  if (Length(Result) >= 3) and (Copy(Result, Length(Result) - 2, 3) = '...') then
-    Result := Copy(Result, 1, Length(Result) - 3);
+  CutBody := Fitted;
+  if (Length(CutBody) >= 3) and (Copy(CutBody, Length(CutBody) - 2, 3) = '...') then
+    CutBody := Copy(CutBody, 1, Length(CutBody) - 3);
 end;
 
 function EndsWithDots(const S: string): Boolean;
 begin
-  Result := (Length(S) >= 3) and (Copy(S, Length(S) - 2, 3) = '...');
+  EndsWithDots := (Length(S) >= 3) and (Copy(S, Length(S) - 2, 3) = '...');
 end;
 
 { Останній байт не є продовженням UTF-8 без старту. }
@@ -60,7 +60,7 @@ function ValidEnd(const S: string): Boolean;
 var
   N, i: LongInt;
 begin
-  Result := True;
+  ValidEnd := True;
   N := Length(S);
   if N = 0 then
     Exit;
@@ -69,7 +69,7 @@ begin
   i := N;
   while (i > 0) and ((Ord(S[i]) and $C0) = $80) do
     Dec(i);
-  Result := i > 0;
+  ValidEnd := i > 0;
 end;
 
 { Строга перевірка: рядок є цілою послідовністю UTF-8 символів.
@@ -82,7 +82,7 @@ function StrictUtf8(const S: string): Boolean;
 var
   i, k, Need, B, Cp, Minimum: LongInt;
 begin
-  Result := False;
+  StrictUtf8 := False;
   i := 1;
   while i <= Length(S) do
   begin
@@ -119,7 +119,7 @@ begin
       Exit;
     Inc(i, Need + 1);
   end;
-  Result := True;
+  StrictUtf8 := True;
 end;
 
 { Кількість символів у рядку (для перевірки, що тіло не втрачає й не додає). }
@@ -133,25 +133,25 @@ begin
   B := RawByteString(Candidate);
   SetCodePage(A, CP_NONE, False);
   SetCodePage(B, CP_NONE, False);
-  Result := Length(B) <= Length(A);
-  if not Result then
+  BytePrefix := Length(B) <= Length(A);
+  if not BytePrefix then
     Exit;
   for I := 1 to Length(B) do
     if A[I] <> B[I] then
-      Exit(False);
-  Result := True;
+      begin BytePrefix := False; Exit; end;
+  BytePrefix := True;
 end;
 
 function CodePointCount(const S: string): LongInt;
 var
   Pos: LongInt;
 begin
-  Result := 0;
+  CodePointCount := 0;
   Pos := 1;
   while Pos <= Length(S) do
   begin
     NextCodePoint(S, Pos);
-    Inc(Result);
+    Inc(CodePointCount);
   end;
 end;
 
@@ -223,22 +223,22 @@ begin
 
   WriteLn('== Порожній рядок ==');
 
-  Check('порожній рядок не ріжеться', FitText('', 10) = '');
-  Check('порожній рядок при нульовій ширині', FitText('', 0) = '');
-  Check('ширина порожнього рядка - 0', TextWidth('') = 0);
+  Check('порожній рядок не ріжеться', FitText('', 10) = '', '');
+  Check('порожній рядок при нульовій ширині', FitText('', 0) = '', '');
+  Check('ширина порожнього рядка - 0', TextWidth('') = 0, '');
   Check('порожній рядок не отримує трикрапки',
-    not EndsWithDots(FitText('', 1)));
+    not EndsWithDots(FitText('', 1)), '');
 
   WriteLn('== Текст, коротший за ширину ==');
 
   Cyr := 'Вишня';
-  Check('короткий рядок повертається без змін', FitText(Cyr, 10000) = Cyr);
+  Check('короткий рядок повертається без змін', FitText(Cyr, 10000) = Cyr, '');
   Check('рядок рівно по межі не ріжеться',
-    FitText(Cyr, TextWidth(Cyr)) = Cyr);
+    FitText(Cyr, TextWidth(Cyr)) = Cyr, '');
   Check('рядок на піксель вужчий за межу не ріжеться',
-    FitText(Cyr, TextWidth(Cyr) + 1) = Cyr);
+    FitText(Cyr, TextWidth(Cyr) + 1) = Cyr, '');
   Check('короткий рядок не отримує трикрапки',
-    not EndsWithDots(FitText(Cyr, TextWidth(Cyr))));
+    not EndsWithDots(FitText(Cyr, TextWidth(Cyr))), '');
 
   WriteLn('== Кирилиця (2 байти) ==');
 
@@ -246,9 +246,9 @@ begin
   Check('кирилиця ширша за межу ріжеться',
     Length(FitText(Cyr, 40)) < Length(Cyr), FitText(Cyr, 40));
   Check('обрізана кирилиця кінчається трикрапкою',
-    EndsWithDots(FitText(Cyr, 40)));
+    EndsWithDots(FitText(Cyr, 40)), '');
   Check('обрізана кирилиця вміщається в межу',
-    TextWidth(FitText(Cyr, 40)) <= 40);
+    TextWidth(FitText(Cyr, 40)) <= 40, '');
 
   SweepWidths('кирилиця', Cyr);
 
@@ -269,9 +269,9 @@ begin
     U+1F600 = F0 9F 98 80. }
   Four := #$F0#$9F#$98#$80 + #$F0#$9F#$98#$81 + #$F0#$9F#$98#$82;
   Check('чотирибайтові: рядок цілий, якщо вміщається',
-    FitText(Four, TextWidth(Four)) = Four);
+    FitText(Four, TextWidth(Four)) = Four, '');
   Check('чотирибайтові: ріжеться, коли не вміщається',
-    FitText(Four, TextWidth(Four) - 1) <> Four);
+    FitText(Four, TextWidth(Four) - 1) <> Four, '');
   Body := CutBody(FitText(Four, TextWidth(Four) - 1));
   Check('чотирибайтові: тіло - ціла UTF-8 послідовність', StrictUtf8(Body), Body);
   Check('чотирибайтові: тіло - байтовий префікс оригіналу',
@@ -281,14 +281,14 @@ begin
   WriteLn('== Мішаний текст ==');
 
   Mixed := 'aЯ' + #$F0#$9F#$98#$80 + 'їbЮ' + #$D0#$84;
-  Check('мішаний: рядок не порожній', Length(Mixed) > 0);
+  Check('мішаний: рядок не порожній', Length(Mixed) > 0, '');
   SweepWidths('мішаний', Mixed);
 
   WriteLn('== Дуже вузькі межі ==');
 
-  Check('ширина 0 на кирилиці дає порожній рядок', FitText('Вишня', 0) = '');
-  Check('ширина 1 на кирилиці дає порожній рядок', FitText('Вишня', 1) = '');
-  Check('ширина 3 на кирилиці дає порожній рядок', FitText('Вишня', 3) = '');
+  Check('ширина 0 на кирилиці дає порожній рядок', FitText('Вишня', 0) = '', '');
+  Check('ширина 1 на кирилиці дає порожній рядок', FitText('Вишня', 1) = '', '');
+  Check('ширина 3 на кирилиці дає порожній рядок', FitText('Вишня', 3) = '', '');
   Fitted := FitText('Вишня', 20);
   Check('вузька межа дає або порожній рядок, або трикрапку',
     (Fitted = '') or EndsWithDots(Fitted), Fitted);
@@ -300,7 +300,7 @@ begin
 
   { Наскрізний прогін по всіх трьох родинах разом. }
   S := Cyr + Four + Mixed;
-  Check('зведений рядок не порожній', Length(S) > 0);
+  Check('зведений рядок не порожній', Length(S) > 0, '');
   SweepWidths('зведений', S);
 
   WriteLn;

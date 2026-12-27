@@ -30,6 +30,7 @@ program vyshnia_m0;
 {$UNITPATH ../../tools/pascal/kistochka}
 
 uses
+  vy_wm_about, vy_wm_pages, vy_wm_panels, vy_wm_types,
   {$IFDEF WINDOWS}Windows,{$ENDIF}
   {$IFDEF UNIX}BaseUnix, cwstring,{$ENDIF}
   SysUtils, Classes, vy_os_types, vy_os, vy_region, vy_frame, vy_out, vy_scene, vy_fb, vy_wm, vy_wm_settings, vy_bootlist, vy_idle, vy_tail, vy_editor, vy_replay, vy_agent_host, vy_run,
@@ -635,7 +636,7 @@ var
   Dlg: TDialog;
 begin
   WmInit(Wm, 200, 120);
-  WmAdd(Wm, 20, 20, 80, 50, 2, 'Вікно');
+  WmAdd(Wm, 20, 20, 80, 50, 2, 'Вікно', 0);
   SetLength(D, 0);
   WmPointerDown(Wm, 20 + 80 - 3, 20 + 50 - 3, D);
   Check('розмір: клік у куті починає зміну', Wm.Resizing and not Wm.Dragging);
@@ -1515,7 +1516,7 @@ begin
         Inc(Diff);
   Check('про систему: кадри торта справді відрізняються', (Diff > 4) and (Diff < 200));
 
-  WmAdd(Wm, 72, 50, 90, 70, 1, 'Перекриття');
+  WmAdd(Wm, 72, 50, 90, 70, 1, 'Перекриття', 0);
   AboutIndex := 0;
   InitialFrame := Wm.Win[AboutIndex].AnimFrame;
   SetLength(Dmg, 0);
@@ -1992,10 +1993,10 @@ var
   B: array[0..63] of Byte;
 begin
   FillChar(B, SizeOf(B), 65);
-  AssignFile(F, P);
+  Assign(F, P);
   Rewrite(F, 1);
   BlockWrite(F, B, N);
-  CloseFile(F);
+  Close(F);
 end;
 
 procedure RealFsSelfTest;

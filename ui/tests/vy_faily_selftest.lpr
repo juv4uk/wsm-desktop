@@ -14,6 +14,7 @@ program vy_faily_selftest;
 {$mode objfpc}{$H+}{$CODEPAGE UTF8}
 
 uses
+  vy_wm_types,
   cwstring, SysUtils, Classes, vy_region, vy_frame, vy_events, vy_cmd, vy_core,
   vy_wm, vy_scene, vy_app, vy_os, vy_os_types, vy_fat, vy_faily_view, vy_diski, vy_out,
   wsm_fat32, wsm_gpt_image;

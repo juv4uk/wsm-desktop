@@ -18,6 +18,9 @@ FPCFLAGS ?= -Mobjfpc -Sh -O2 -vewn
 # через системну сторінку й під LC_ALL=C дає '?' замість українського тексту,
 # а tests/module_pool_limit.sh шукає саме текст.
 KISTOCHKA_FPCFLAGS ?= -Mfpc -Sh -O2 -vewn -FcUTF8
+# Самотести й grammar-check Кісточки - теж FPC mode: джерела в {$mode fpc},
+# тож прапорці не вмикають ObjFPC.
+KISTOCHKA_TEST_FPCFLAGS ?= -Mfpc -Sh -O2 -vewn
 BAZAR_CACHE_INDEX ?=
 TARGETS = wsm-hwcheck wsm-classify wsm-partition wsm-profile wsm-preflight wsm-install bazar
 
@@ -44,6 +47,13 @@ wsm-classify: wsm_classify.pas wsm_utf8_locale.pas
 
 wsm-partition: wsm_partition.pas wsm_utf8_locale.pas
 	$(FPC) $(FPCFLAGS) -owsm-partition wsm_partition.pas
+
+# Класифікація кожного Integer в активному Pascal-корпусі (issue #3414).
+# У {$mode fpc} Integer — 16 біт, у {$mode objfpc} — 32; компілятор мовчить.
+# Вхід — перелік відстежуваних файлів: git ls-files … | sort | ./wsm-integer-inventory
+# -FcUTF8: українські назви ролей і типів у виводі мусять бути UTF-8, а не '?'.
+wsm-integer-inventory: wsm_integer_inventory.pas
+	$(FPC) $(FPCFLAGS) -FcUTF8 -owsm-integer-inventory wsm_integer_inventory.pas
 
 bazar: bazar.pas bazar_build.pas bazar_selftest.pas bazar_cpu_build.pas bazar_cpu_isa.pas wsm_utf8_locale.pas bazar_nar.pas bazar_sha256.pas bazar_dependencies.pas bazar_narinfo.pas bazar_guix_signature.pas bazar_trust_store.pas bazar_trust.pas bazar_trust_bridge.pas bazar_manager.pas ../../ui/src/vy_card.pas
 	$(FPC) $(FPCFLAGS) -Fu../../ui/src -obazar bazar.pas
@@ -541,21 +551,21 @@ kistochka-selftest: kistochka/kistochka.lpr kistochka/tests/source_buffer_lifeti
 	sh kistochka/tests/grammar-diagrams.sh
 	sh kistochka/tests/ast_names.sh
 	sh kistochka/tests/readme-codegen-refs.sh
-	$(FPC) $(FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -ogrammar-check kistochka/tests/grammar_check.lpr
+	$(FPC) $(KISTOCHKA_TEST_FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -ogrammar-check kistochka/tests/grammar_check.lpr
 	../../build/fpc/kistochka-test/grammar-check
-	$(FPC) $(FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -Fukistochka -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -okistochka-symbols-selftest kistochka/kistochka_symbols_selftest.pas
+	$(FPC) $(KISTOCHKA_TEST_FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -Fukistochka -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -okistochka-symbols-selftest kistochka/kistochka_symbols_selftest.pas
 	../../build/fpc/kistochka-test/kistochka-symbols-selftest
-	$(FPC) $(FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -Fukistochka -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -okistochka-resolver-selftest kistochka/kistochka_resolver_selftest.pas
+	$(FPC) $(KISTOCHKA_TEST_FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -Fukistochka -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -okistochka-resolver-selftest kistochka/kistochka_resolver_selftest.pas
 	../../build/fpc/kistochka-test/kistochka-resolver-selftest
-	$(FPC) $(FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -Fukistochka -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -okistochka-expression-selftest kistochka/kistochka_expression_selftest.pas
+	$(FPC) $(KISTOCHKA_TEST_FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -Fukistochka -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -okistochka-expression-selftest kistochka/kistochka_expression_selftest.pas
 	../../build/fpc/kistochka-test/kistochka-expression-selftest
-	$(FPC) $(FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -Cr -Fukistochka -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -okistochka-ast-selftest kistochka/kistochka_ast_selftest.pas
+	$(FPC) $(KISTOCHKA_TEST_FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -Cr -Fukistochka -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -okistochka-ast-selftest kistochka/kistochka_ast_selftest.pas
 	../../build/fpc/kistochka-test/kistochka-ast-selftest
-	$(FPC) $(FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -Fukistochka -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -okistochka-lexer-selftest kistochka/kistochka_lexer_selftest.pas
+	$(FPC) $(KISTOCHKA_TEST_FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -Fukistochka -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -okistochka-lexer-selftest kistochka/kistochka_lexer_selftest.pas
 	../../build/fpc/kistochka-test/kistochka-lexer-selftest
-	$(FPC) $(FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -Fukistochka -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -okistochka-codegen-reuse-selftest kistochka/kistochka_codegen_reuse_selftest.pas
+	$(FPC) $(KISTOCHKA_TEST_FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -Fukistochka -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -okistochka-codegen-reuse-selftest kistochka/kistochka_codegen_reuse_selftest.pas
 	../../build/fpc/kistochka-test/kistochka-codegen-reuse-selftest
-	$(FPC) $(FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -Fukistochka -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -okistochka-selftest kistochka/kistochka_selftest.pas
+	$(FPC) $(KISTOCHKA_TEST_FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -Fukistochka -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -okistochka-selftest kistochka/kistochka_selftest.pas
 	$(FPC) $(KISTOCHKA_FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -Fukistochka -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -okistochka kistochka/kistochka.lpr
 	sh kistochka/tests/module_pool_limit.sh ../../build/fpc/kistochka-test/kistochka $(FPC)
 	sh kistochka/tests/include_bounds.sh ../../build/fpc/kistochka-test/kistochka
@@ -616,7 +626,7 @@ kistochka-selftest: kistochka/kistochka.lpr kistochka/tests/source_buffer_lifeti
 	else rc=$$?; [ "$$rc" -eq 1 ] || { echo 'неправильний код відмови для виключеного типу'; exit 1; }; fi; \
 	grep -F 'Kistochka: коду не створено' "$$test_dir/excluded.out"; \
 	echo 'PASS: FPC accepts the excluded type; Kistochka parses it but its code generator refuses'; \
-	sed -e 's/{\x24CODEPAGE UTF8}//' ../../kernel/src/wsm.memmap.pas | grep -F -x -v -e '{$mode objfpc}' -e '{$J-}' -e '{$mode objfpc}{$J-}' > "../../build/fpc/kistochka-test/wsm.memmap-fixture.pas"; \
+	sed -e 's/{\x24CODEPAGE UTF8}//' ../../kernel/src/wsm.memmap.pas | grep -F -x -v -e '{$mode objfpc}' -e '{$J-}' -e '{$mode objfpc}{$J-}' -e '{$mode fpc}{$modeswitch out}{$modeswitch result}{$J-}' > "../../build/fpc/kistochka-test/wsm.memmap-fixture.pas"; \
 	if grep -F -n 'CODEPAGE' "../../build/fpc/kistochka-test/wsm.memmap-fixture.pas"; then \
 	  echo 'У wsm.memmap залишилися недозволені FPC-директиви'; exit 1; \
 	fi; \

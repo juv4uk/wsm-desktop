@@ -1,6 +1,6 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { K5 VirtIO split-queue self-test: fake transport, bounded failures, WSMB bridge. }
-{$mode objfpc}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
 program wsm_virtio_blk_selftest;
 uses wsm_block,wsm_dma,wsm_virtio_blk;
 const BUDGET=8;

@@ -11,7 +11,7 @@
 }
 unit wsm.kheap;
 
-{$mode objfpc}{$J-}{$CODEPAGE UTF8}
+{$mode fpc}{$J-}{$CODEPAGE UTF8}
 
 interface
 
@@ -50,12 +50,12 @@ var
   BlockMap: PByte;
   BlockMapBytes, HeapStart, Cursor, Limit: PtrUInt;
 
-function BlockHeaderAt(Address: PtrUInt; out B: PBlock): Boolean; inline;
+function BlockHeaderAt(Address: PtrUInt; var B: PBlock): Boolean; inline;
 var
   Delta, BitIndex, ByteIndex, BlockBytes: PtrUInt;
   Mask: Byte;
 begin
-  Result := False;
+  BlockHeaderAt := False;
   B := nil;
 
   if (BlockMap = nil) or (Address < HeapStart) or (Address >= Cursor) then
@@ -89,10 +89,10 @@ begin
     Exit;
   end;
 
-  Result := True;
+  BlockHeaderAt := True;
 end;
 
-function BlockFor(P: Pointer; out B: PBlock): Boolean; inline;
+function BlockFor(P: Pointer; var B: PBlock): Boolean; inline;
 var
   Address: PtrUInt;
 begin
@@ -104,7 +104,7 @@ begin
   if Address < HeaderBytes then
     Exit(False);
 
-  Result := BlockHeaderAt(Address - HeaderBytes, B);
+  BlockFor := BlockHeaderAt(Address - HeaderBytes, B);
 end;
 
 procedure KHeapInit(Arena: Pointer; Bytes: PtrUInt);
@@ -170,9 +170,9 @@ end;
 
 function ShiftFor(Size: PtrUInt): LongInt;
 begin
-  Result := MinShift;
-  while (Result <= MaxShift) and ((PtrUInt(1) shl Result) - HeaderBytes < Size) do
-    Inc(Result);
+  ShiftFor := MinShift;
+  while (ShiftFor <= MaxShift) and ((PtrUInt(1) shl ShiftFor) - HeaderBytes < Size) do
+    Inc(ShiftFor);
 end;
 
 function KGetMem(Size: PtrUInt): Pointer;
@@ -182,7 +182,7 @@ var
   BlockBytes, BitIndex, ByteIndex: PtrUInt;
   Mask: Byte;
 begin
-  Result := nil;
+  KGetMem := nil;
   if Size > (PtrUInt(1) shl MaxShift) - HeaderBytes then
     Exit;
 
@@ -201,7 +201,7 @@ begin
         FreeList[S] := Verified^.Next;
         Verified^.Mark := LiveMark;
         Verified^.Next := nil;
-        Result := Pointer(PtrUInt(Verified) + HeaderBytes);
+        KGetMem := Pointer(PtrUInt(Verified) + HeaderBytes);
         Exit;
       end;
 
@@ -224,31 +224,31 @@ begin
   Mask := Byte(1 shl (BitIndex and 7));
   BlockMap[ByteIndex] := BlockMap[ByteIndex] or Mask;
 
-  Result := Pointer(PtrUInt(B) + HeaderBytes);
+  KGetMem := Pointer(PtrUInt(B) + HeaderBytes);
 end;
 
 function KMemSize(P: Pointer): PtrUInt;
 var
   B: PBlock;
 begin
-  Result := 0;
+  KMemSize := 0;
   if not BlockFor(P, B) then
     Exit;
   if B^.Mark = LiveMark then
-    Result := (PtrUInt(1) shl B^.Shift) - HeaderBytes;
+    KMemSize := (PtrUInt(1) shl B^.Shift) - HeaderBytes;
 end;
 
 function KFreeMem(P: Pointer): PtrUInt;
 var
   B: PBlock;
 begin
-  Result := 0;
+  KFreeMem := 0;
   if not BlockFor(P, B) then
     Exit;
   if B^.Mark <> LiveMark then
     Exit;
 
-  Result := (PtrUInt(1) shl B^.Shift) - HeaderBytes;
+  KFreeMem := (PtrUInt(1) shl B^.Shift) - HeaderBytes;
   B^.Mark := FreeMark;
   B^.Next := FreeList[B^.Shift];
   FreeList[B^.Shift] := B;
@@ -283,46 +283,46 @@ begin
         P := Fresh;
       end;
       { Fresh = nil: купа не дала пам'яті - лишаємо P як був.
-        Викликувач бачить невдачу за Result = P і не втрачає блок. }
+        Викликувач бачить невдачу за KReAllocMem = P і не втрачає блок. }
     end;
   end;
-  Result := P;
+  KReAllocMem := P;
 end;
 
 function MmGetMem(Size: PtrUInt): Pointer;
 begin
-  Result := KGetMem(Size);
-  if Result = nil then
+  MmGetMem := KGetMem(Size);
+  if MmGetMem = nil then
     RunError(203);
 end;
 
 function MmFreeMem(P: Pointer): PtrUInt;
 begin
-  Result := KFreeMem(P);
+  MmFreeMem := KFreeMem(P);
 end;
 
 function MmFreeMemSize(P: Pointer; Size: PtrUInt): PtrUInt;
 begin
-  Result := KFreeMem(P);
+  MmFreeMemSize := KFreeMem(P);
 end;
 
 function MmAllocMem(Size: PtrUInt): Pointer;
 begin
-  Result := MmGetMem(Size);
-  FillChar(Result^, Size, 0);
+  MmAllocMem := MmGetMem(Size);
+  FillChar(MmAllocMem^, Size, 0);
 end;
 
 { Нова частина блока після збільшення не занулюється: RTL занулює її сам. }
 function MmReAllocMem(var P: Pointer; Size: PtrUInt): Pointer;
 begin
-  Result := KReAllocMem(P, Size);
-  if (Result = nil) and (Size <> 0) then
+  MmReAllocMem := KReAllocMem(P, Size);
+  if (MmReAllocMem = nil) and (Size <> 0) then
     RunError(203);
 end;
 
 function MmMemSize(P: Pointer): PtrUInt;
 begin
-  Result := KMemSize(P);
+  MmMemSize := KMemSize(P);
 end;
 
 procedure KHeapInstall;

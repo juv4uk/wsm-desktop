@@ -3,7 +3,7 @@
   The queue/decoder is in wsm.input so it can be tested without privileged I/O. }
 unit wsm.kernel_input;
 
-{$mode objfpc}{$H-}{$J-}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$H-}{$J-}{$CODEPAGE UTF8}
 
 interface
 

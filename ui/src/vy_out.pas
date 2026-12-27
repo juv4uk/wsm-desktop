@@ -7,7 +7,7 @@
 }
 unit vy_out;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -36,7 +36,7 @@ begin
   if OsFileExists(Path) = osOk then
     Exit('файл уже існує, не перезаписую: ' + Path);
   Header := 'P4' + #10 + OsIntToStr(F.Width) + ' ' + OsIntToStr(F.Height) + #10;
-  AssignFile(Handle, Path);
+  Assign(Handle, Path);
   {$I-}
   Rewrite(Handle, 1);
   {$I+}
@@ -45,8 +45,8 @@ begin
   BlockWrite(Handle, Header[1], Length(Header));
   if Length(F.Bits) > 0 then
     BlockWrite(Handle, F.Bits[0], Length(F.Bits));
-  CloseFile(Handle);
-  Result := '';
+  Close(Handle);
+  WritePbm := '';
 end;
 
 procedure PrintFrame(const F: TFrame; Ascii, LightTerminal: Boolean);

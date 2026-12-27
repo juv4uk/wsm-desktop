@@ -37,7 +37,7 @@
 
   Модуль без SysUtils, Classes і купи. Доступ до заліза через явні callback-и.
 }
-{$mode objfpc}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
 
 unit wsm_nvme;
 

@@ -101,6 +101,16 @@ jobs:
       - name: Komora format types self-test (FPC 3.2.2)
         run: make -C tools/pascal wsm-komora-types-selftest
 
+      # Ці два самотести вже бігають у fpc-build.yml на FPC 3.3.1; тут вони
+      # міряють те саме на старішому компіляторі, яким збирається Bazar.
+      # Взято з PR #2566: там вони стояли разом із кроком KOI8-U, але самі
+      # від кодування не залежать — wsm_wasi_files_selftest.pas уже на UTF-8.
+      - name: WASI file-read self-test (FPC 3.2.2)
+        run: make -C tools/pascal wasi-files-selftest
+
+      - name: WASI host ABI self-test (FPC 3.2.2)
+        run: make -C ui wasi-selftest
+
       - name: Compile Bazar and shared package manager
         run: |
           set -euo pipefail

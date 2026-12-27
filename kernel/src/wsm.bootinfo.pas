@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { Походження: juv4uk/wsm-os-lisp@f5b78005d448d91bb3f1e3688e49cd47bc49ea88, src/wsm.bootinfo.pas; зміни: декодер виміряного GOP BootInfo. }
 unit wsm.bootinfo;
-{$mode objfpc}{$H-}{$J-}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$H-}{$J-}{$CODEPAGE UTF8}
 interface
 type
   TWsmBootInfoStatus = type Byte;

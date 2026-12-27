@@ -13,11 +13,12 @@
 }
 unit vy_action_search_window;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
 uses
+  vy_wm_types,
   vy_ctrl, vy_wm;
 
 const
@@ -82,7 +83,7 @@ end;
 
 function ActionSearchQueryOf(const D: TDialog): ShortString;
 begin
-  Result := DlgFieldText(D, ActionSearchFieldControl);
+  ActionSearchQueryOf := DlgFieldText(D, ActionSearchFieldControl);
 end;
 
 { Підпис сполучення для списку. Реєстр зберігає специфікацію малими літерами
@@ -104,7 +105,7 @@ begin
       S[I] := Chr(Ord(S[I]) - 32);
     Start := S[I] = '+';
   end;
-  Result := S;
+  BindingLabel := S;
 end;
 
 { Скільки ще дій не влізло в рядки. Узгодження з числом: 1 дія, 2-4 дії, 5+ дій.
@@ -112,11 +113,11 @@ end;
 function HiddenText(Hidden: LongInt): ShortString;
 begin
   if Hidden = 1 then
-    Result := '... ще 1 дія - уточніть запит'
+    HiddenText := '... ще 1 дія - уточніть запит'
   else if (Hidden >= 2) and (Hidden <= 4) then
-    Result := '... ще ' + OsIntToStr(Hidden) + ' дії - уточніть запит'
+    HiddenText := '... ще ' + OsIntToStr(Hidden) + ' дії - уточніть запит'
   else
-    Result := '... ще ' + OsIntToStr(Hidden) + ' дій - уточніть запит';
+    HiddenText := '... ще ' + OsIntToStr(Hidden) + ' дій - уточніть запит';
 end;
 
 function ActionSearchFill(var M: TActionSearchModel; const Query: ShortString;
@@ -135,7 +136,7 @@ var
   Tail: string;
   Live, Enabled: Boolean;
 begin
-  Result := False;
+  ActionSearchFill := False;
   if (not Force) and (Query = M.Query) then
     Exit;
   M.Query := Query;
@@ -214,24 +215,24 @@ begin
       M.Note := 'Введіть назву або ID дії'
     else
       M.Note := 'Нічого не знайдено';
-  Result := True;
+  ActionSearchFill := True;
 end;
 
 function ActionSearchRowCount(const M: TActionSearchModel): LongInt;
 begin
-  Result := M.Count;
+  ActionSearchRowCount := M.Count;
   if M.Note <> '' then
-    Inc(Result);
+    Inc(ActionSearchRowCount);
 end;
 
 function ActionSearchRowText(const M: TActionSearchModel; Row: LongInt): string;
 begin
   if (Row >= 0) and (Row < M.Count) then
-    Result := M.Entries[Row].Text
+    ActionSearchRowText := M.Entries[Row].Text
   else if (Row = M.Count) and (M.Note <> '') then
-    Result := M.Note
+    ActionSearchRowText := M.Note
   else
-    Result := '';
+    ActionSearchRowText := '';
 end;
 
 end.

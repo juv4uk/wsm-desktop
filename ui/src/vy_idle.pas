@@ -5,7 +5,7 @@
   Це не замок: згаслий екран повертає будь-яка дія, без запиту. }
 unit vy_idle;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -23,7 +23,7 @@ type
     PointerHidden: Boolean;    { людина друкує }
   end;
 
-procedure IdleStart(out S: TIdle; NowUs: Int64);
+procedure IdleStart(var S: TIdle; NowUs: Int64);
 { Дія людини. True: вона лише розбудила екран і далі йти не повинна. }
 function IdleEvent(var S: TIdle; Kind: LongInt; NowUs: Int64): Boolean;
 { True рівно один раз: пора гасити. }
@@ -34,7 +34,7 @@ implementation
 uses
   vy_events;
 
-procedure IdleStart(out S: TIdle; NowUs: Int64);
+procedure IdleStart(var S: TIdle; NowUs: Int64);
 begin
   S.LastUs := NowUs;
   S.Blank := False;
@@ -43,20 +43,20 @@ end;
 
 function IdleEvent(var S: TIdle; Kind: LongInt; NowUs: Int64): Boolean;
 begin
-  Result := False;
+  IdleEvent := False;
   if Kind < 0 then
     Exit;
   S.LastUs := NowUs;
   S.PointerHidden := (Kind = evKey) and not S.Blank;
-  Result := S.Blank;
+  IdleEvent := S.Blank;
   S.Blank := False;
 end;
 
 function IdleTick(var S: TIdle; NowUs: Int64): Boolean;
 begin
-  Result := (IdleMinutes > 0) and not S.Blank and
+  IdleTick := (IdleMinutes > 0) and not S.Blank and
     (NowUs - S.LastUs >= Int64(IdleMinutes) * 60000000);
-  if Result then
+  if IdleTick then
     S.Blank := True;
 end;
 

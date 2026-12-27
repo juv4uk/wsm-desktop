@@ -7,7 +7,7 @@
   Base; відмови (канал FIFO, ім'я 188 байтів, файл ≥ 4 ГіБ, замалий розділ, дубль
   ключа, нема теки, глибина); зіпсований образ не проходить перевірку.
 }
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 program wsm_komora_write_selftest;
 
 uses
@@ -36,25 +36,22 @@ var
 begin
   ForceDirectories(ExtractFileDir(Path));
   F := TFileStream.Create(Path, fmCreate);
-  try
-    if Length(Data) > 0 then
-      F.WriteBuffer(Data[1], Length(Data));
-  finally
-    F.Free;
-  end;
+  if Length(Data) > 0 then
+    F.WriteBuffer(Data[1], Length(Data));
+  F.Free;
 end;
 
-function Pseudo(Seed, N: Integer): string;
+function Pseudo(Seed, N: LongInt): string;
 var
-  I: Integer;
+  I: LongInt;
   X: LongWord;
 begin
-  SetLength(Result, N);
+  SetLength(Pseudo, N);
   X := LongWord(Seed) * 2654435761 + 12345;
   for I := 1 to N do
   begin
     X := X * 1664525 + 1013904223;
-    Result[I] := Chr(X shr 24);
+    Pseudo[I] := Chr(X shr 24);
   end;
 end;
 
@@ -105,9 +102,9 @@ begin
   WriteFile(Dir + '/only', 'one file');
 end;
 
-function Key(N: Integer): TKmHash;
+function Key(N: LongInt): TKmHash;
 begin
-  Result := KbKey(N);
+  Key := KbKey(N);
 end;
 
 var
@@ -117,10 +114,10 @@ var
   Err: string;
   Gen: QWord;
   Blocks, Base: Int64;
-  I: Integer;
+  I: LongInt;
   Saved: Byte;
   Raw: PByte;
-  Bad, Good: Integer;
+  Bad, Good: LongInt;
   F: TFileStream;
   Hx: TKmHash;
   Ok: Boolean;

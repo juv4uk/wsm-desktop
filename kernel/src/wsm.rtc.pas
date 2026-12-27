@@ -3,7 +3,7 @@
   цим займається wsm.time. Рік двозначний, тож вважаємо його 2000..2099. }
 unit wsm.rtc;
 
-{$mode objfpc}{$H-}{$J-}{$asmmode intel}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$H-}{$J-}{$asmmode intel}{$CODEPAGE UTF8}
 
 interface
 

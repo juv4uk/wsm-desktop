@@ -6,7 +6,7 @@
   контекстів служить усім шинам. Перевіряється на хості. }
 unit wsm.vtd;
 
-{$mode objfpc}{$J-}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$J-}{$CODEPAGE UTF8}
 
 interface
 

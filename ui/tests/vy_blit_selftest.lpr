@@ -19,7 +19,7 @@
 
 program vy_blit_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   {$ifdef unix}cwstring,{$endif}
@@ -29,7 +29,7 @@ var
   Failures: LongInt = 0;
   Checks: LongInt = 0;
 
-procedure Check(const Name: string; Ok: Boolean; const Detail: string = '');
+procedure Check(const Name: string; Ok: Boolean; const Detail: string);
 begin
   Inc(Checks);
   if Ok then
@@ -43,7 +43,7 @@ end;
 
 function HexByte(B: Byte): string;
 begin
-  Result := IntToHex(B, 2);
+  HexByte := IntToHex(B, 2);
 end;
 
 { Рядок байтів у шістнадцятковому вигляді - щоб бачити порядок каналів,
@@ -52,9 +52,9 @@ function RowHex(P: PByte; N: LongInt): string;
 var
   I: LongInt;
 begin
-  Result := '';
+  RowHex := '';
   for I := 0 to N - 1 do
-    Result := Result + HexByte(P[I]);
+    RowHex := RowHex + HexByte(P[I]);
 end;
 
 procedure TestByteOrder;
@@ -209,7 +209,7 @@ begin
   { Stride більший - рахується з ним. }
   Check('needed honours stride', BlitBytesNeeded(4, 2, 10, 2) = 18,
     IntToStr(BlitBytesNeeded(4, 2, 10, 2)));
-  Check('needed zero on empty', BlitBytesNeeded(0, 2, 4, 4) = 0);
+  Check('needed zero on empty', BlitBytesNeeded(0, 2, 4, 4) = 0, '');
 end;
 
 begin

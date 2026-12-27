@@ -25,12 +25,12 @@
 
 unit wsm.scene_bridge;
 
-{$mode objfpc}{$H-}{$J-}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$H-}{$J-}{$CODEPAGE UTF8}
 
 interface
 
 uses
-  wsm.gop_surface, vy_frame, vy_wm, vy_scene, vy_blit;
+  wsm.gop_surface, vy_wm_types, vy_frame, vy_wm, vy_scene, vy_blit;
 
 { Малює стіл Вішні в поверхню GOP.
 

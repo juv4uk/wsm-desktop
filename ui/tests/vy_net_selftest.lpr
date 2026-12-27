@@ -5,7 +5,7 @@
 }
 program vy_net_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   {$ifdef unix}cwstring,{$endif}
@@ -21,13 +21,13 @@ function SameUtf8Bytes(const Actual: string; const Expected: string): Boolean;
 var
   I: LongInt;
 begin
-  Result := False;
+  SameUtf8Bytes := False;
   if Length(Actual) <> Length(Expected) then
     Exit;
   for I := 1 to Length(Actual) do
     if Ord(Actual[I]) <> Ord(Expected[I]) then
       Exit;
-  Result := True;
+  SameUtf8Bytes := True;
 end;
 
 procedure Check(const Name: string; Condition: Boolean);

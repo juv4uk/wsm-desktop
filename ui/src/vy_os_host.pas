@@ -13,7 +13,7 @@
 
 unit vy_os_host;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -224,7 +224,7 @@ begin
   Size := 0;
   if not SysUtils.FileExists(Path) then
     Exit(osNotFound);
-  AssignFile(H, Path);
+  Assign(H, Path);
   {$I-}
   Reset(H, 1);
   {$I+}
@@ -263,7 +263,7 @@ end;
 procedure ImplFileClose(var H: File);
 begin
   {$I-}
-  CloseFile(H);
+  Close(H);
   {$I+}
   { IOResult треба зняти, інакше він вплине на наступну перевірку
     помилки в тому самому потоці. }

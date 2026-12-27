@@ -3,7 +3,7 @@
 { Самотест пошуку дій: набрав слово - знайшов команду (#1703). }
 program vy_actions_search_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF}
@@ -47,9 +47,9 @@ begin
   Spec.Order := R.Count;
   Spec.Contexts := [acDesk];
   if ActionRegistryRegister(R, Spec, Err) then
-    Result := R.Count - 1
+    AddAction := R.Count - 1
   else
-    Result := -1;
+    AddAction := -1;
 end;
 
 var

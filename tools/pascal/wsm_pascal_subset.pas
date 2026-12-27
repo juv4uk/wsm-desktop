@@ -14,7 +14,7 @@
 
 program wsm_pascal_subset;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, Classes, cwstring;
@@ -34,7 +34,7 @@ var
   Before, After: Char;
   Ok: Boolean;
 begin
-  Result := 0;
+  CountWord := 0;
   if Word = '' then Exit;
   P := Pos(Word, Text);
   while P > 0 do
@@ -51,7 +51,7 @@ begin
       After := Text[I];
       if After in ['a'..'z', 'A'..'Z', '0'..'9', '_'] then Ok := False;
     end;
-    if Ok then Inc(Result);
+    if Ok then Inc(CountWord);
     P := Pos(Word, Text, P + 1);
   end;
 end;
@@ -64,12 +64,12 @@ function CountBoundedString(const Text: string): LongInt;
 var
   P, I: LongInt;
 begin
-  Result := 0;
+  CountBoundedString := 0;
   P := Pos('string[', Text);
   while P > 0 do
   begin
     if (P = 1) or not (Text[P - 1] in ['a'..'z', 'A'..'Z', '0'..'9', '_']) then
-      Inc(Result);
+      Inc(CountBoundedString);
     I := P + 7;
     P := Pos('string[', Text, I);
   end;
@@ -81,16 +81,13 @@ var
   i, k: LongInt;
   Line, Low_: string;
 begin
-  Result := True;
+  CountInFile := True;
+  if not FileExists(Path) then
+    begin CountInFile := False; Exit; end;
   F := TStringList.Create;
-  try
-    try
-      F.LoadFromFile(Path);
-    except
-      Exit(False);
-    end;
-    for i := 0 to F.Count - 1 do
-    begin
+  F.LoadFromFile(Path);
+  for i := 0 to F.Count - 1 do
+  begin
       Line := F[i];
       Low_ := LowerCase(Line);
       for k := 0 to MAXK - 1 do
@@ -106,10 +103,8 @@ begin
         else
           Inc(C[k], CountWord(Low_, LowerCase(Keys[k])));
       end;
-    end;
-  finally
-    F.Free;
   end;
+  F.Free;
 end;
 
 var
@@ -129,14 +124,11 @@ begin
   for k := 0 to MAXK - 1 do Current[k] := 0;
 
   if FindFirst(IncludeTrailingPathDelimiter(ParamStr(1)) + '*.pas', faAnyFile, SR) = 0 then
-  try
     repeat
       if (SR.Attr and faDirectory) = 0 then
         CountInFile(IncludeTrailingPathDelimiter(ParamStr(1)) + SR.Name, Current);
     until FindNext(SR) <> 0;
-  finally
-    FindClose(SR);
-  end;
+  FindClose(SR);
 
   { Базовий перелік: рядки виду "string=1407". }
   for k := 0 to MAXK - 1 do Base[k] := 0;
@@ -144,7 +136,6 @@ begin
   DupKeys := 0;
   F := TStringList.Create;
   Parts := TStringList.Create;
-  try
     F.LoadFromFile(ParamStr(2));
     for i := 0 to F.Count - 1 do
     begin
@@ -169,9 +160,7 @@ begin
             Base[k] := StrToIntDef(Parts[1], 0);
           end;
     end;
-  finally
-    F.Free; Parts.Free;
-  end;
+  F.Free; Parts.Free;
 
   Grew := 0;
   for k := 0 to MAXK - 1 do

@@ -7,7 +7,7 @@
 }
 program gen_font;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, Classes, vy_fontgen, cwstring;
@@ -16,17 +16,14 @@ function ReadAll(const Path: string): string;
 var
   F: TFileStream;
 begin
-  Result := '';
+  ReadAll := '';
   if not FileExists(Path) then
     Exit;
   F := TFileStream.Create(Path, fmOpenRead or fmShareDenyNone);
-  try
-    SetLength(Result, F.Size);
-    if F.Size > 0 then
-      F.ReadBuffer(Result[1], F.Size);
-  finally
-    F.Free;
-  end;
+  SetLength(ReadAll, F.Size);
+  if F.Size > 0 then
+    F.ReadBuffer(ReadAll[1], F.Size);
+  F.Free;
 end;
 
 var
@@ -42,19 +39,11 @@ begin
   Root := IncludeTrailingPathDelimiter(ExpandFileName(ParamStr(1)));
   Src := Root + 'ui' + PathDelim + 'fonts' + PathDelim + 'vyshneva.txt';
   Dst := Root + 'ui' + PathDelim + 'src' + PathDelim + 'vy_fontdata.pas';
-  try
-    G := FontParse(ReadAll(Src), ParseErr);
-    if ParseErr <> '' then
-    begin
-      WriteLn(StdErr, 'ПОМИЛКА ШРИФТА: ', ParseErr);
-      Halt(1);
-    end;
-  except
-    on E: Exception do
-    begin
-      WriteLn(StdErr, 'ПОМИЛКА ШРИФТА: ', E.Message);
-      Halt(1);
-    end;
+  G := FontParse(ReadAll(Src), ParseErr);
+  if ParseErr <> '' then
+  begin
+    WriteLn(StdErr, 'ПОМИЛКА ШРИФТА: ', ParseErr);
+    Halt(1);
   end;
   Text := FontRender(G);
   if (ParamCount >= 2) and (ParamStr(2) = '--check') then
@@ -69,10 +58,7 @@ begin
     Halt(0);
   end;
   F := TFileStream.Create(Dst, fmCreate);
-  try
-    F.WriteBuffer(Text[1], Length(Text));
-  finally
-    F.Free;
-  end;
+  F.WriteBuffer(Text[1], Length(Text));
+  F.Free;
   WriteLn('записано ui/src/vy_fontdata.pas: ', Length(G), ' літер');
 end.

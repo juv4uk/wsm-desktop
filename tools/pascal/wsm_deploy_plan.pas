@@ -12,7 +12,7 @@
 
 program wsm_deploy_plan;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch exceptions}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, Classes, fpjson, jsonparser, cwstring;
@@ -23,7 +23,7 @@ var
 begin
   C := D.FindPath(Path);
   if (C = nil) or (C.JSONType = jtNull) then Exit('');
-  Result := C.AsString;
+  GetS := C.AsString;
 end;
 
 function GetB(D: TJSONData; const Path: string): Boolean;
@@ -31,7 +31,7 @@ var
   C: TJSONData;
 begin
   C := D.FindPath(Path);
-  Result := (C <> nil) and (C.JSONType = jtBoolean) and C.AsBoolean;
+  GetB := (C <> nil) and (C.JSONType = jtBoolean) and C.AsBoolean;
 end;
 
 { Повертає текст плану дій або відмову. }
@@ -81,7 +81,7 @@ begin
       else
         Lines.Add('# пакетів у плані немає');
 
-      Result := Lines.Text;
+      DeployPlan := Lines.Text;
     finally
       Lines.Free;
     end;

@@ -9,7 +9,7 @@
 }
 program bazar_cpu_isa_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, Classes, bazar_cpu_isa, cwstring, wsm_utf8_locale;
@@ -116,7 +116,8 @@ begin
   Base := TStringList.Create;
   Added := TStringList.Create;
   Rest := TStringList.Create;
-  try
+  { У FPC mode немає try..finally (#3417): списки звільняються в кінці. }
+  begin
     for Level := 2 to 4 do
     begin
       Base.Delimiter := ' ';
@@ -144,11 +145,10 @@ begin
           IntToStr(Level - 1) + ' (' + Err + ')');
       end;
     end;
-  finally
-    Rest.Free;
-    Added.Free;
-    Base.Free;
   end;
+  Rest.Free;
+  Added.Free;
+  Base.Free;
 end;
 
 procedure TestTokens;
@@ -223,7 +223,7 @@ begin
     Exit;
   end;
   ForceDirectories(Dir);
-  try
+  begin
     Path := Dir + PathDelim + 'cpuinfo';
     Check(not DetectCpuIsaLevel(Path, L, Err),
       'відсутній файл має відмовляти');
@@ -233,18 +233,17 @@ begin
 {$IFDEF CPUX86_64}
     Check(Pos('cpuinfo.unreadable:', Err) = 1,
       'відсутній файл: код cpuinfo.unreadable, отримано: ' + Err);
-    AssignFile(F, Path);
+    Assign(F, Path);
     Rewrite(F);
     Write(F, Block(0, SKYLAKE), Block(1, SKYLAKE));
-    CloseFile(F);
+    Close(F);
     Check(DetectCpuIsaLevel(Path, L, Err) and (L = 3),
       'файл зі Skylake дає v3: ' + Err + ' L=' + IntToStr(L));
 {$ENDIF}
 {$ENDIF}
-  finally
-    DeleteFile(Path);
-    RemoveDir(Dir);
   end;
+  DeleteFile(Path);
+  RemoveDir(Dir);
 end;
 
 begin

@@ -12,7 +12,7 @@
 }
 program wsm_hwcheck;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$modeswitch out}{$modeswitch exceptions}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, Classes, BaseUnix, DateUtils, cwstring;
@@ -45,7 +45,7 @@ begin
   Result := '';
   if not FileExists(Path) then
     Exit;
-  AssignFile(F, Path);
+  Assign(F, Path);
   {$I-} Reset(F); {$I+}
   if IOResult <> 0 then
     Exit;
@@ -56,13 +56,13 @@ begin
       Result := Trim(Line);
     end;
   finally
-    CloseFile(F);
+    Close(F);
   end;
 end;
 
 function JsonEscape(const Value: string): string;
 var
-  I: Integer;
+  I: LongInt;
   C: Char;
 begin
   Result := '';
@@ -314,7 +314,7 @@ var
   SearchRec: TSearchRec;
   First: Boolean;
   Found: Boolean;
-  Count: Integer;
+  Count: LongInt;
 begin
   { Самотест - окремий режим роботи, тому стоїть перед першою перевіркою аргументів.
     Умовна компіляція тут обов'язкова: ParamCount/ParamStr потягли б args_get у

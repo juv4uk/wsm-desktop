@@ -6,7 +6,7 @@
   Чистий модуль: байти дає той, хто викликає. }
 unit wsm.mmio_decode;
 
-{$mode objfpc}{$J-}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$J-}{$CODEPAGE UTF8}
 
 interface
 

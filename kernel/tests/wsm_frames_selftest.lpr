@@ -2,7 +2,7 @@
 { Самотест фізичного розподільника: лише буфери в пам'яті, без пристроїв і дисків. }
 program wsm_frames_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, wsm.frames, wsm.memmap;

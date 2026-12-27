@@ -22,6 +22,12 @@ cat > "$fixture/AGENTS.md" <<'DOC'
 Активна лінія CI - FPC + Bazar.
 DOC
 
+cat >> "$fixture/AGENTS.md" <<'DOC'
+<!-- OWNER-NO-BRANCH-CREATION:BEGIN -->
+- Branch creation disabled in this clean fixture.
+<!-- OWNER-NO-BRANCH-CREATION:END -->
+DOC
+
 cat > "$fixture/.github/workflows/bazar.yml" <<'YAML'
 name: Bazar
 jobs:

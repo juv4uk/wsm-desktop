@@ -5,18 +5,18 @@
   завантажувач. }
 unit wsm.edid;
 
-{$mode objfpc}
+{$mode fpc}
 {$CODEPAGE UTF8}
 
 interface
 
 { False, коли блок короткий, зіпсований або не містить детального таймінгу:
   тоді роздільність не вгадуємо. }
-function EdidNative(Data: PByte; Size: PtrUInt; out W, H: LongWord): Boolean;
+function EdidNative(Data: PByte; Size: PtrUInt; var W, H: LongWord): Boolean;
 
 implementation
 
-function EdidNative(Data: PByte; Size: PtrUInt; out W, H: LongWord): Boolean;
+function EdidNative(Data: PByte; Size: PtrUInt; var W, H: LongWord): Boolean;
 const
   BlockBytes = 128;
   FirstTiming = 54;
@@ -24,7 +24,7 @@ var
   I: LongInt;
   Sum: LongWord;
 begin
-  Result := False;
+  EdidNative := False;
   W := 0;
   H := 0;
   if (Data = nil) or (Size < BlockBytes) then
@@ -44,7 +44,7 @@ begin
     Exit;
   W := Data[FirstTiming + 2] or (LongWord(Data[FirstTiming + 4] and $F0) shl 4);
   H := Data[FirstTiming + 5] or (LongWord(Data[FirstTiming + 7] and $F0) shl 4);
-  Result := (W > 0) and (H > 0);
+  EdidNative := (W > 0) and (H > 0);
 end;
 
 end.

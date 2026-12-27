@@ -18,7 +18,7 @@
 }
 unit ukr_ze_16x16_study;
 
-{$mode objfpc}{$H+}{$codepage UTF8}
+{$mode fpc}{$H+}{$codepage UTF8}
 
 interface
 
@@ -107,7 +107,7 @@ function ZeBitmap16Valid(const Glyph: TZeBitmap16): Boolean;
 var
   X, Y: LongInt;
 begin
-  Result := False;
+  ZeBitmap16Valid := False;
   for Y := 0 to ZeGridSize - 1 do
   begin
     if Length(Glyph[Y]) <> ZeGridSize then
@@ -116,21 +116,21 @@ begin
       if not (Glyph[Y][X] in ['#', '.']) then
         Exit;
   end;
-  Result := True;
+  ZeBitmap16Valid := True;
 end;
 
 function ZeBitmap16InkCount(const Glyph: TZeBitmap16): LongInt;
 var
   X, Y: LongInt;
 begin
-  Result := -1;
+  ZeBitmap16InkCount := -1;
   if not ZeBitmap16Valid(Glyph) then
     Exit;
-  Result := 0;
+  ZeBitmap16InkCount := 0;
   for Y := 0 to ZeGridSize - 1 do
     for X := 1 to ZeGridSize do
       if Glyph[Y][X] = '#' then
-        Inc(Result);
+        Inc(ZeBitmap16InkCount);
 end;
 
 function ZeBitmap16ComponentCount(const Glyph: TZeBitmap16): LongInt;
@@ -140,18 +140,18 @@ var
   ScanX, ScanY, CurrentX, CurrentY, NextX, NextY, DX, DY: LongInt;
   Head, Tail: LongInt;
 begin
-  Result := -1;
+  ZeBitmap16ComponentCount := -1;
   if not ZeBitmap16Valid(Glyph) then
     Exit;
   FillChar(Visited, SizeOf(Visited), 0);
-  Result := 0;
+  ZeBitmap16ComponentCount := 0;
 
   { 4-зв'язність: дотик лише кутами не маскує розрив штриха. }
   for ScanY := 0 to ZeGridSize - 1 do
     for ScanX := 0 to ZeGridSize - 1 do
       if (Glyph[ScanY][ScanX + 1] = '#') and not Visited[ScanY, ScanX] then
       begin
-        Inc(Result);
+        Inc(ZeBitmap16ComponentCount);
         Head := 0;
         Tail := 1;
         QueueX[0] := ScanX;
@@ -192,12 +192,12 @@ begin
   for Y := 0 to ZeGridSize - 1 do
     if A[Y] <> B[Y] then
       Exit(False);
-  Result := True;
+  SameGlyph16 := True;
 end;
 
 function ZeStudy16SelfTest: Boolean;
 begin
-  Result :=
+  ZeStudy16SelfTest :=
     ZeBitmap16Valid(ZeWave16) and
     ZeBitmap16Valid(ZeTailed16) and
     ZeBitmap16Valid(ZeDoubleHook16) and

@@ -9,11 +9,12 @@
 }
 unit vy_packages;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 
 interface
 
 uses
+  vy_wm_types,
   vy_region, vy_wm, vy_ctrl, vy_app;
 
 const

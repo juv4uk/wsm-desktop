@@ -7,7 +7,7 @@
   Fresh FPC parser. Port I/O, BAR mapping, bus mastering and MMIO remain
   explicit platform-owned mechanisms. IsMapped must verify the whole interval.
 }
-{$mode objfpc}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
 unit wsm_virtio_pci;
 
 interface

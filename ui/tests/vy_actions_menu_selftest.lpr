@@ -3,7 +3,7 @@
   порядок пунктів і перенесення стану. Без кадру - усе чистими
   функціями над реєстром. }
 program vy_actions_menu_selftest;
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 uses {$IFDEF UNIX}cwstring,{$ENDIF} SysUtils, vy_actions, vy_actions_menu;
 var Fails, Checks: LongInt;
 
@@ -16,9 +16,9 @@ end;
 
 function MkShortcut(APresent: Boolean; AKey, AMods: LongInt): TActionShortcut;
 begin
-  Result.Present := APresent;
-  Result.Key := AKey;
-  Result.Modifiers := AMods;
+  MkShortcut.Present := APresent;
+  MkShortcut.Key := AKey;
+  MkShortcut.Modifiers := AMods;
 end;
 
 procedure AddSpec(var R: TActionRegistry; const Id, Cap: string;

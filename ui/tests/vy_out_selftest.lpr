@@ -16,7 +16,7 @@
 
 program vy_out_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   {$ifdef unix}cwstring,{$endif} SysUtils, vy_frame, vy_out;
@@ -25,7 +25,7 @@ var
   Failures: LongInt = 0;
   Checks: LongInt = 0;
 
-procedure Check(const Name: string; Ok: Boolean; const Detail: string = '');
+procedure Check(const Name: string; Ok: Boolean; const Detail: string);
 begin
   Inc(Checks);
   if Ok then
@@ -39,7 +39,7 @@ end;
 
 function TempPath(const Suffix: string): string;
 begin
-  Result := GetTempDir(False) + 'vy_out_selftest_' + Suffix;
+  TempPath := GetTempDir(False) + 'vy_out_selftest_' + Suffix;
 end;
 
 function ReadAll(const Path: string): RawByteString;
@@ -47,8 +47,8 @@ var
   Handle: File;
   Size: LongInt;
 begin
-  Result := '';
-  AssignFile(Handle, Path);
+  ReadAll := '';
+  Assign(Handle, Path);
   {$I-}
   Reset(Handle, 1);
   {$I+}
@@ -57,17 +57,17 @@ begin
   Size := FileSize(Handle);
   if Size > 0 then
   begin
-    SetLength(Result, Size);
-    BlockRead(Handle, Result[1], Size);
+    SetLength(ReadAll, Size);
+    BlockRead(Handle, ReadAll[1], Size);
   end;
-  CloseFile(Handle);
+  Close(Handle);
 end;
 
 procedure WriteAll(const Path: string; const Data: RawByteString);
 var
   Handle: File;
 begin
-  AssignFile(Handle, Path);
+  Assign(Handle, Path);
   {$I-}
   Rewrite(Handle, 1);
   {$I+}
@@ -75,7 +75,7 @@ begin
     Exit;
   if Length(Data) > 0 then
     BlockWrite(Handle, Data[1], Length(Data));
-  CloseFile(Handle);
+  Close(Handle);
 end;
 
 function BytesEqual(const A, B: RawByteString): Boolean;
@@ -83,11 +83,11 @@ var
   I: LongInt;
 begin
   if Length(A) <> Length(B) then
-    Exit(False);
+    begin BytesEqual := False; Exit; end;
   for I := 1 to Length(A) do
     if Byte(A[I]) <> Byte(B[I]) then
-      Exit(False);
-  Result := True;
+      begin BytesEqual := False; Exit; end;
+  BytesEqual := True;
 end;
 
 procedure TestFreshWrite;
@@ -101,7 +101,7 @@ begin
   FrameInit(F, 8, 4);
   Err := WritePbm(F, Path);
   Check('свіжий файл пишеться без помилки', Err = '', Err);
-  Check('файл створено', FileExists(Path));
+  Check('файл створено', FileExists(Path), '');
 
   Data := ReadAll(Path);
   Header := 'P4' + #10 + '8 4' + #10;

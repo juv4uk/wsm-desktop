@@ -1,6 +1,6 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { Самотест сирого містка Комори: лише пам'ять, жодного реального диска. }
-{$mode objfpc}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
 program wsm_komora_blk_io_selftest;
 
 uses
@@ -52,7 +52,7 @@ function FakeRead(Context: Pointer; Lba: QWord;
 var
   D: PFakeDisk;
 begin
-  Result := False;
+  FakeRead := False;
   if Context = nil then
     Exit;
   D := PFakeDisk(Context);
@@ -62,7 +62,7 @@ begin
   if D^.FailRead and (Lba = D^.ReadFailLba) then
     Exit;
   Buffer := D^.Sectors[LongInt(Lba)];
-  Result := True;
+  FakeRead := True;
 end;
 
 function FakeWrite(Context: Pointer; Lba: QWord;
@@ -70,7 +70,7 @@ function FakeWrite(Context: Pointer; Lba: QWord;
 var
   D: PFakeDisk;
 begin
-  Result := False;
+  FakeWrite := False;
   if Context = nil then
     Exit;
   D := PFakeDisk(Context);
@@ -80,19 +80,19 @@ begin
   if D^.FailWrite and (Lba = D^.WriteFailLba) then
     Exit;
   D^.Sectors[LongInt(Lba)] := Buffer;
-  Result := True;
+  FakeWrite := True;
 end;
 
 function FakeFlush(Context: Pointer): Boolean;
 var
   D: PFakeDisk;
 begin
-  Result := False;
+  FakeFlush := False;
   if Context = nil then
     Exit;
   D := PFakeDisk(Context);
   Inc(D^.FlushCalls);
-  Result := not D^.FailFlush;
+  FakeFlush := not D^.FailFlush;
 end;
 
 procedure ResetDisk;
@@ -114,11 +114,11 @@ function SectorHasByte(const Data: array of Byte; Start, Count: LongInt;
 var
   I: LongInt;
 begin
-  Result := False;
+  SectorHasByte := False;
   for I := Start to Start + Count - 1 do
     if Data[I] <> Value then
       Exit;
-  Result := True;
+  SectorHasByte := True;
 end;
 
 function SectorsMatchBlock(const D: TFakeDisk; FirstLba: LongInt;
@@ -126,13 +126,13 @@ function SectorsMatchBlock(const D: TFakeDisk; FirstLba: LongInt;
 var
   I, J: LongInt;
 begin
-  Result := False;
+  SectorsMatchBlock := False;
   for I := 0 to WSM_KOMORA_SECTORS_PER_BLOCK - 1 do
     for J := 0 to WSM_KOMORA_SECTOR_SIZE - 1 do
       if D.Sectors[FirstLba + I][J] <>
         Data[I * WSM_KOMORA_SECTOR_SIZE + J] then
         Exit;
-  Result := True;
+  SectorsMatchBlock := True;
 end;
 
 procedure TestMappingAndRead;

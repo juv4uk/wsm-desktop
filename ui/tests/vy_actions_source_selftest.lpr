@@ -2,7 +2,7 @@
 { Самотест походження дій: програми, ядро, драйвери та служби користуються одним реєстром. }
 program vy_actions_source_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 
 uses
@@ -25,9 +25,9 @@ function RepeatToken(C: Char; Count: LongInt): TRepeatToken;
 var
   N: LongInt;
 begin
-  Result := '';
+  RepeatToken := '';
   for N := 1 to Count do
-    Result := Result + C;
+    RepeatToken := RepeatToken + C;
 end;
 
 procedure Check(const Name: string; Condition: Boolean);
@@ -46,18 +46,18 @@ function BuildAction(const Identifier, Caption, Group: string;
   Order, Key, Modifiers: LongInt; HasShortcut: Boolean;
   Contexts: TActionContexts): TActionSpec;
 begin
-  Result := Default(TActionSpec);
-  Result.Identifier := Identifier;
-  Result.Caption := Caption;
-  Result.Group := Group;
-  Result.Order := Order;
-  Result.Contexts := Contexts;
-  Result.Availability := aaEnabled;
-  Result.Shortcut.Present := HasShortcut;
+  BuildAction := Default(TActionSpec);
+  BuildAction.Identifier := Identifier;
+  BuildAction.Caption := Caption;
+  BuildAction.Group := Group;
+  BuildAction.Order := Order;
+  BuildAction.Contexts := Contexts;
+  BuildAction.Availability := aaEnabled;
+  BuildAction.Shortcut.Present := HasShortcut;
   if HasShortcut then
   begin
-    Result.Shortcut.Key := Key;
-    Result.Shortcut.Modifiers := Modifiers;
+    BuildAction.Shortcut.Key := Key;
+    BuildAction.Shortcut.Modifiers := Modifiers;
   end;
 end;
 

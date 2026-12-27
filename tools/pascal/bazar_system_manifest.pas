@@ -7,7 +7,7 @@
   not activate a generation, write to a store, or perform rollback. Every
   package ID must be present in the supplied bazar-cache index.
 }
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 unit bazar_system_manifest;
 
 interface
@@ -24,23 +24,23 @@ type
 
 { Parse the two-column index.txt published on the bazar-cache branch. }
 function BazarCacheIndexParse(const Text: string;
-  out PackageIds: TSystemPackageIds; out ErrorText: string): Boolean;
+  var PackageIds: TSystemPackageIds; var ErrorText: string): Boolean;
 
 { Build a deterministic first-generation package manifest from every package
   in the supplied bazar-cache index. PreviousGeneration is ignored only when
   HasPrevious is False. }
 function BazarSystemManifestBuild(const CacheIndexText: string;
   Generation, PreviousGeneration: QWord; HasPrevious: Boolean;
-  out ManifestText, ErrorText: string): Boolean;
+  var ManifestText, ErrorText: string): Boolean;
 
 { Parse a manifest and require every package ID to be admitted by CacheIndexText. }
 function BazarSystemManifestParse(const ManifestText, CacheIndexText: string;
-  out Manifest: TSystemManifest; out ErrorText: string): Boolean;
+  var Manifest: TSystemManifest; var ErrorText: string): Boolean;
 
 { Serialize a manifest after checking generation links, package IDs and
   membership in the already parsed cache index. }
 function BazarSystemManifestSerialize(const Manifest: TSystemManifest;
-  const AllowedIds: TSystemPackageIds; out ManifestText,
+  const AllowedIds: TSystemPackageIds; var ManifestText,
   ErrorText: string): Boolean;
 
 implementation
@@ -60,11 +60,11 @@ type
   TBooleanArray = array of Boolean;
 
 function NextLine(const Text: string; var Position: SizeInt;
-  out Line: string): Boolean;
+  var Line: string): Boolean;
 var
   Stop: SizeInt;
 begin
-  Result := False;
+  NextLine := False;
   Line := '';
   if Position > Length(Text) then
     Exit;
@@ -75,14 +75,14 @@ begin
   if (Line <> '') and (Line[Length(Line)] = #13) then
     Delete(Line, Length(Line), 1);
   Position := Stop + 1;
-  Result := True;
+  NextLine := True;
 end;
 
 function HasControl(const Value: string): Boolean;
 var
   I: SizeInt;
 begin
-  Result := False;
+  HasControl := False;
   for I := 1 to Length(Value) do
     if (Ord(Value[I]) < 32) or (Ord(Value[I]) = 127) then
       Exit(True);
@@ -92,7 +92,7 @@ function IsNix32NarInfoName(const Value: string): Boolean;
 var
   I: SizeInt;
 begin
-  Result := False;
+  IsNix32NarInfoName := False;
   if Length(Value) <> 40 then
     Exit;
   if Copy(Value, 33, 8) <> '.narinfo' then
@@ -100,7 +100,7 @@ begin
   for I := 1 to 32 do
     if Pos(Value[I], Nix32Alphabet) = 0 then
       Exit;
-  Result := True;
+  IsNix32NarInfoName := True;
 end;
 
 function IndexOfId(const Id: string; const Ids: TSystemPackageIds): LongInt;
@@ -110,15 +110,15 @@ begin
   for I := 0 to Length(Ids) - 1 do
     if Ids[I] = Id then
       Exit(I);
-  Result := -1;
+  IndexOfId := -1;
 end;
 
-function ParseUnsigned(const Value: string; out Number: QWord): Boolean;
+function ParseUnsigned(const Value: string; var Number: QWord): Boolean;
 var
   I: SizeInt;
   Digit: QWord;
 begin
-  Result := False;
+  ParseUnsigned := False;
   Number := 0;
   if (Value = '') or (Length(Value) > 19) then
     Exit;
@@ -133,32 +133,32 @@ begin
       Exit;
     Number := Number * 10 + Digit;
   end;
-  Result := Number > 0;
+  ParseUnsigned := Number > 0;
 end;
 
 function ParseSmallPositive(const Value: string; Maximum: LongInt;
-  out Number: LongInt): Boolean;
+  var Number: LongInt): Boolean;
 var
   Parsed: QWord;
 begin
   Number := 0;
-  Result := ParseUnsigned(Value, Parsed) and (Parsed <= QWord(Maximum));
-  if Result then
+  ParseSmallPositive := ParseUnsigned(Value, Parsed) and (Parsed <= QWord(Maximum));
+  if ParseSmallPositive then
     Number := LongInt(Parsed);
 end;
 
 function IsManifestKeyChar(C: Char): Boolean;
 begin
-  Result := (C in ['a'..'z', '0'..'9', '.']);
+  IsManifestKeyChar := (C in ['a'..'z', '0'..'9', '.']);
 end;
 
 function IsManifestValueChar(C: Char): Boolean;
 begin
-  Result := (Ord(C) >= 32) and (Ord(C) <> 127) and (C <> '=');
+  IsManifestValueChar := (Ord(C) >= 32) and (Ord(C) <> 127) and (C <> '=');
 end;
 
 function FindField(const Keys, Values: TManifestStringArray; const Key: string;
-  out Value: string): Boolean;
+  var Value: string): Boolean;
 var
   I: LongInt;
 begin
@@ -169,17 +169,17 @@ begin
       Exit(True);
     end;
   Value := '';
-  Result := False;
+  FindField := False;
 end;
 
 function BazarCacheIndexParse(const Text: string;
-  out PackageIds: TSystemPackageIds; out ErrorText: string): Boolean;
+  var PackageIds: TSystemPackageIds; var ErrorText: string): Boolean;
 var
   Position, Separator: SizeInt;
   Line, PackageId, NarInfoName: string;
   I: LongInt;
 begin
-  Result := False;
+  BazarCacheIndexParse := False;
   SetLength(PackageIds, 0);
   ErrorText := '';
   if (Text = '') or (Length(Text) > ManifestMaxBytes) then
@@ -238,16 +238,16 @@ begin
     ErrorText := 'index.txt не містить пакетів';
     Exit;
   end;
-  Result := True;
+  BazarCacheIndexParse := True;
 end;
 
 function BazarSystemManifestSerialize(const Manifest: TSystemManifest;
-  const AllowedIds: TSystemPackageIds; out ManifestText,
+  const AllowedIds: TSystemPackageIds; var ManifestText,
   ErrorText: string): Boolean;
 var
   I, J: LongInt;
 begin
-  Result := False;
+  BazarSystemManifestSerialize := False;
   ManifestText := '';
   ErrorText := '';
 
@@ -321,18 +321,18 @@ begin
   for I := 0 to Length(Manifest.PackageIds) - 1 do
     ManifestText := ManifestText + 'package.' + IntToStr(I + 1) +
       '=' + Manifest.PackageIds[I] + #10;
-  Result := True;
+  BazarSystemManifestSerialize := True;
 end;
 
 function BazarSystemManifestBuild(const CacheIndexText: string;
   Generation, PreviousGeneration: QWord; HasPrevious: Boolean;
-  out ManifestText, ErrorText: string): Boolean;
+  var ManifestText, ErrorText: string): Boolean;
 var
   AllowedIds: TSystemPackageIds;
   Manifest: TSystemManifest;
   I: LongInt;
 begin
-  Result := False;
+  BazarSystemManifestBuild := False;
   ManifestText := '';
   ErrorText := '';
   if not BazarCacheIndexParse(CacheIndexText, AllowedIds, ErrorText) then
@@ -344,12 +344,12 @@ begin
   SetLength(Manifest.PackageIds, Length(AllowedIds));
   for I := 0 to Length(AllowedIds) - 1 do
     Manifest.PackageIds[I] := AllowedIds[I];
-  Result := BazarSystemManifestSerialize(Manifest, AllowedIds,
+  BazarSystemManifestBuild := BazarSystemManifestSerialize(Manifest, AllowedIds,
     ManifestText, ErrorText);
 end;
 
 function BazarSystemManifestParse(const ManifestText, CacheIndexText: string;
-  out Manifest: TSystemManifest; out ErrorText: string): Boolean;
+  var Manifest: TSystemManifest; var ErrorText: string): Boolean;
 var
   AllowedIds: TSystemPackageIds;
   Keys, Values: TManifestStringArray;
@@ -361,7 +361,7 @@ var
   Parsed: QWord;
   GenerationText, PreviousText: string;
 begin
-  Result := False;
+  BazarSystemManifestParse := False;
   ErrorText := '';
   Manifest.Generation := 0;
   Manifest.HasPrevious := False;
@@ -550,7 +550,7 @@ begin
       end;
   end;
 
-  Result := True;
+  BazarSystemManifestParse := True;
 end;
 
 end.

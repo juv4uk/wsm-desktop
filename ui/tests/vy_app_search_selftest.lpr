@@ -3,7 +3,7 @@
 { Самотест пошуку дій у всіх програмах каркаса. }
 program vy_app_search_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF}

@@ -12,11 +12,11 @@
   Кадр кодує й розбирає той самий wsm_block, що й ядро: тест не має власної копії формату.
   Код виходу 0 лише коли перевірка справді пройшла.
 }
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 program wsm_k6_disk;
 
 uses
-  SysUtils, Classes, wsm_block;
+  SysUtils, wsm_block;
 
 const
   DiskBytes = 1024 * 1024;
@@ -56,14 +56,15 @@ end;
 
 procedure WriteDisk(const Name: string; Framed: Boolean);
 var
-  F: TFileStream;
+  F: LongInt;
   Zero: array[0..4095] of Byte;
   D: TBlockDevice;
   Payload: TBlockPayload;
   Text: string;
   Lba1Text: string;
   Err: TBlockError;
-  Done: LongInt;
+  Done, Chunk: LongInt;
+  Ok: Boolean;
 begin
   FillChar(Mem, SizeOf(Mem), 0);
   FillChar(SecondSector,SizeOf(SecondSector),0);
@@ -84,37 +85,48 @@ begin
   end
   else
     Move(PAnsiChar('NOT-A-WSM-DISK: do not overwrite')^, Mem[0], 32);
-  F := TFileStream.Create(Name, fmCreate);
-  try
-    F.WriteBuffer(Mem[0], SizeOf(Mem));
-    Done := SizeOf(Mem);
-    if Framed then
-    begin
-      F.WriteBuffer(SecondSector[0],SizeOf(SecondSector));
-      Inc(Done,SizeOf(SecondSector));
-    end;
-    while Done < DiskBytes do
-    begin
-      F.WriteBuffer(Zero[0], SizeOf(Zero) - (Done mod SizeOf(Zero)));
-      Done := Done + (SizeOf(Zero) - (Done mod SizeOf(Zero)));
-    end;
-  finally
-    F.Free;
+  F := FileCreate(Name);
+  if F < 0 then
+  begin
+    WriteLn('FAIL cannot create ', Name);
+    Halt(2);
+  end;
+  Ok := FileWrite(F, Mem[0], SizeOf(Mem)) = SizeOf(Mem);
+  Done := SizeOf(Mem);
+  if Ok and Framed then
+  begin
+    Ok := FileWrite(F, SecondSector[0], SizeOf(SecondSector)) =
+      SizeOf(SecondSector);
+    Inc(Done, SizeOf(SecondSector));
+  end;
+  while Ok and (Done < DiskBytes) do
+  begin
+    Chunk := SizeOf(Zero) - (Done mod SizeOf(Zero));
+    Ok := FileWrite(F, Zero[0], Chunk) = Chunk;
+    Done := Done + Chunk;
+  end;
+  FileClose(F);
+  if not Ok then
+  begin
+    WriteLn('FAIL write ', Name);
+    Halt(2);
   end;
   WriteLn('wrote ', Name, ' bytes=', DiskBytes, ' framed=', Framed);
 end;
 
-procedure ReadSector0(const Name: string);
+{ Читає Count байтів із початку файла в Buf. Помилку відкриття чи
+  короткого читання повертає False, а не винятком: у FPC mode винятків
+  немає, тож дескриптор закривається на кожному шляху. }
+function ReadSector(const Name: string; var Buf; Count: LongInt): Boolean;
 var
-  F: TFileStream;
+  F: LongInt;
 begin
-  F := TFileStream.Create(Name, fmOpenRead or fmShareDenyNone);
-  try
-    FillChar(Mem, SizeOf(Mem), 0);
-    F.ReadBuffer(Mem[0], SizeOf(Mem));
-  finally
-    F.Free;
-  end;
+  Result := False;
+  F := FileOpen(Name, fmOpenRead or fmShareDenyNone);
+  if F < 0 then
+    Exit;
+  Result := FileRead(F, Buf, Count) = Count;
+  FileClose(F);
 end;
 
 procedure Verify(const Name, Expected: string);
@@ -125,7 +137,12 @@ var
   Err: TBlockError;
   Got: string;
 begin
-  ReadSector0(Name);
+  FillChar(Mem, SizeOf(Mem), 0);
+  if not ReadSector(Name, Mem[0], SizeOf(Mem)) then
+  begin
+    WriteLn('FAIL cannot read ', Name);
+    Halt(1);
+  end;
   MemDevice(D);
   if not WsmBlockRead(D, 0, Payload, Len, Err) then
   begin
@@ -146,12 +163,17 @@ end;
 procedure Same(const A, B: string);
 var
   X, Y: array[0..WSM_BLOCK_SIZE - 1] of Byte;
-  F: TFileStream;
 begin
-  F := TFileStream.Create(A, fmOpenRead or fmShareDenyNone);
-  try F.ReadBuffer(X[0], SizeOf(X)); finally F.Free; end;
-  F := TFileStream.Create(B, fmOpenRead or fmShareDenyNone);
-  try F.ReadBuffer(Y[0], SizeOf(Y)); finally F.Free; end;
+  if not ReadSector(A, X[0], SizeOf(X)) then
+  begin
+    WriteLn('FAIL cannot read ', A);
+    Halt(1);
+  end;
+  if not ReadSector(B, Y[0], SizeOf(Y)) then
+  begin
+    WriteLn('FAIL cannot read ', B);
+    Halt(1);
+  end;
   if CompareByte(X[0], Y[0], SizeOf(X)) <> 0 then
   begin
     WriteLn('FAIL sector 0 differs');

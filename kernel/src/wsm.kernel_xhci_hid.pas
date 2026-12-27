@@ -10,7 +10,7 @@
   Опитування висить на гачку wsm.kernel_input: таймер будить головний цикл
   щомілісекунди, і порожнє кільце подій коштує одного читання пам'яті.
 }
-{$mode objfpc}{$J-}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$J-}{$CODEPAGE UTF8}
 unit wsm.kernel_xhci_hid;
 
 interface

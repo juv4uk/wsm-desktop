@@ -23,7 +23,7 @@
 }
 unit wsm.kernel_virtio;
 
-{$mode objfpc}{$J-}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$J-}{$CODEPAGE UTF8}
 
 interface
 
@@ -310,7 +310,7 @@ end;
 procedure WsmKernelKomoraProbe;
 var
   Generation, Rings: QWord;
-  Error: Integer;
+  Error: LongInt;
 begin
   if not Dev.Ready then
   begin

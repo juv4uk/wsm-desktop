@@ -9,7 +9,7 @@
 
 program wsm_validate_plan;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 
 uses
@@ -43,8 +43,8 @@ var
 begin
   C := D.FindPath(Name);
   if (C = nil) or (C.JSONType = jtNull) then
-    Exit('');
-  Result := C.AsString;
+    begin GetS := ''; Exit; end;
+  GetS := C.AsString;
 end;
 
 { [A-Za-z0-9_-]⟨16,80⟩ }
@@ -52,10 +52,10 @@ function MatchesReportId(const V: string): Boolean;
 var
   i: LongInt;
 begin
-  if (Length(V) < 16) or (Length(V) > 80) then Exit(False);
+  if (Length(V) < 16) or (Length(V) > 80) then begin MatchesReportId := False; Exit; end;
   for i := 1 to Length(V) do
-    if not (V[i] in ['A'..'Z', 'a'..'z', '0'..'9', '_', '-']) then Exit(False);
-  Result := True;
+    if not (V[i] in ['A'..'Z', 'a'..'z', '0'..'9', '_', '-']) then begin MatchesReportId := False; Exit; end;
+  MatchesReportId := True;
 end;
 
 { [0-9a-f]⟨64⟩ }
@@ -63,10 +63,10 @@ function MatchesSha256(const V: string): Boolean;
 var
   i: LongInt;
 begin
-  if Length(V) <> 64 then Exit(False);
+  if Length(V) <> 64 then begin MatchesSha256 := False; Exit; end;
   for i := 1 to Length(V) do
-    if not (V[i] in ['0'..'9', 'a'..'f']) then Exit(False);
-  Result := True;
+    if not (V[i] in ['0'..'9', 'a'..'f']) then begin MatchesSha256 := False; Exit; end;
+  MatchesSha256 := True;
 end;
 
 function GetB(D: TJSONData; const Name: string): Boolean;
@@ -74,24 +74,24 @@ var
   C: TJSONData;
 begin
   C := D.FindPath(Name);
-  Result := (C <> nil) and (C.JSONType = jtBoolean) and C.AsBoolean;
+  GetB := (C <> nil) and (C.JSONType = jtBoolean) and C.AsBoolean;
 end;
 
 function JsonList(D: TJSONData): string;
 var
   i: LongInt;
 begin
-  Result := '[';
+  JsonList := '[';
   if D <> nil then
     for i := 0 to D.Count - 1 do
     begin
-      if i > 0 then Result := Result + ', ';
+      if i > 0 then JsonList := JsonList + ', ';
       if D.Items[i].JSONType = jtString then
-        Result := Result + '''' + D.Items[i].AsString + ''''
+        JsonList := JsonList + '''' + D.Items[i].AsString + ''''
       else
-        Result := Result + D.Items[i].AsJSON;
+        JsonList := JsonList + D.Items[i].AsJSON;
     end;
-  Result := Result + ']';
+  JsonList := JsonList + ']';
 end;
 
 
@@ -100,9 +100,9 @@ var
   I: SizeInt;
   Ch: Char;
 begin
-  Result := (Length(Value) >= REPORT_ID_MIN) and
+  IsReportId := (Length(Value) >= REPORT_ID_MIN) and
     (Length(Value) <= REPORT_ID_MAX);
-  if not Result then
+  if not IsReportId then
     Exit;
   for I := 1 to Length(Value) do
   begin
@@ -111,9 +111,9 @@ begin
       ((Ch >= 'a') and (Ch <= 'z')) or
       ((Ch >= '0') and (Ch <= '9')) or
       (Ch = '_') or (Ch = '-')) then
-      Exit(False);
+      begin IsReportId := False; Exit; end;
   end;
-  Result := True;
+  IsReportId := True;
 end;
 
 function IsLowerHexSha256(const Value: string): Boolean;
@@ -121,17 +121,17 @@ var
   I: SizeInt;
   Ch: Char;
 begin
-  Result := Length(Value) = REPORT_SHA256_LEN;
-  if not Result then
+  IsLowerHexSha256 := Length(Value) = REPORT_SHA256_LEN;
+  if not IsLowerHexSha256 then
     Exit;
   for I := 1 to Length(Value) do
   begin
     Ch := Value[I];
     if not (((Ch >= '0') and (Ch <= '9')) or
       ((Ch >= 'a') and (Ch <= 'f'))) then
-      Exit(False);
+      begin IsLowerHexSha256 := False; Exit; end;
   end;
-  Result := True;
+  IsLowerHexSha256 := True;
 end;
 
 procedure Validate(const Text: string);
@@ -145,7 +145,6 @@ begin
   FailCode := '';
   FailMsg := '';
   Plan := GetJSON(Text);
-  try
     Require((Plan.JSONType = jtObject) and
       (GetS(Plan, 'plan_version') = PLAN_VERSION),
       'plan.version', 'unsupported plan version; expected 0.1.0');
@@ -244,12 +243,9 @@ begin
 
     { Оригінал: sha256(canonical_json(plan без plan_sha256)). }
     Copy := Plan.Clone;
-    try
       TJSONObject(Copy).Delete('plan_sha256');
       Expected := Sha256String(CanonicalJson(Copy.AsJSON));
-    finally
-      Copy.Free;
-    end;
+    Copy.Free;
     Require(GetS(Plan, 'plan_sha256') = Expected, 'plan.digest_mismatch',
       'plan contents do not match plan_sha256; refusing stale or modified plan data');
 
@@ -289,9 +285,7 @@ begin
       IsLowerHexSha256(ReportShaData.AsString),
       'plan.report_sha256',
       'source_report.sha256 must be exactly 64 lowercase hexadecimal characters');
-  finally
-    Plan.Free;
-  end;
+  Plan.Free;
 end;
 
 
@@ -315,13 +309,10 @@ begin
   PlanText := PlanText + '}';
 
   Plan := GetJSON(PlanText);
-  try
     Digest := Sha256String(CanonicalJson(Plan.AsJSON));
     TJSONObject(Plan).Add('plan_sha256', Digest);
-    Result := Plan.AsJSON;
-  finally
-    Plan.Free;
-  end;
+    BuildSelfTestPlan := Plan.AsJSON;
+  Plan.Free;
 end;
 
 procedure CheckPlanCode(const Name, SourceReportJSON, ExpectedCode: string);
@@ -416,12 +407,9 @@ begin
     Halt(2);
   end;
   F := TStringList.Create;
-  try
     F.LoadFromFile(ParamStr(1));
     Validate(F.Text);
-  finally
-    F.Free;
-  end;
+  F.Free;
   if FailCode = '' then
     WriteLn('OK')
   else

@@ -3,9 +3,10 @@
 { Самотест переваги системних сполучень (#1699). }
 program vy_app_system_shortcut_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
+  vy_wm_types,
   {$IFDEF UNIX}cwstring,{$ENDIF}
   SysUtils, vy_actions, vy_cells, vy_region, vy_events, vy_wm, vy_cmd,
   vy_core, vy_app;
@@ -38,7 +39,7 @@ procedure BlankDraw(var G: TCellGrid); begin end;
 function ExecuteAdoptSource(OwnerContext, ActionIndex: LongInt): Boolean;
 begin
   Inc(ExecutorCalls);
-  Result := OwnerContext = AdoptApp;
+  ExecuteAdoptSource := OwnerContext = AdoptApp;
 end;
 
 procedure HandleAdoptCommand(var WindowManager: TWm; App, Cmd: LongInt;

@@ -3,7 +3,7 @@
 
 program kistochka_symbols_selftest;
 
-{$mode objfpc}{$H-}{$J-}{$CODEPAGE UTF8}
+{$mode fpc}{$H-}{$J-}{$CODEPAGE UTF8}
 
 uses
   kistochka_symbols;
@@ -35,14 +35,14 @@ end;
 
 function TextLength(Text: PChar): LongInt;
 begin
-  Result := 0;
-  while Text[Result] <> #0 do
-    Inc(Result);
+  TextLength := 0;
+  while Text[TextLength] <> #0 do
+    Inc(TextLength);
 end;
 
 function NameLength(Name: PChar): LongInt;
 begin
-  Result := TextLength(Name);
+  NameLength := TextLength(Name);
 end;
 
 function FindNameOffset(Name: PChar): LongInt;
@@ -50,7 +50,7 @@ var
   I, J, LengthOfName: LongInt;
   Match: Boolean;
 begin
-  Result := -1;
+  FindNameOffset := -1;
   LengthOfName := NameLength(Name);
   if (LengthOfName <= 0) or (LengthOfName > TextLength(SourceText)) then
     Exit;
@@ -66,7 +66,7 @@ begin
       end;
     if Match then
     begin
-      Result := I;
+      FindNameOffset := I;
       Exit;
     end;
   end;

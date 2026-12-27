@@ -2,10 +2,11 @@
 { Знімок сцени для швидкої перевірки на хості: shot <сцена> <файл.pbm>. Сцени: dash, icons, settings. }
 program shot;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
-  SysUtils, vy_region, vy_frame, vy_out, vy_wm, vy_wm_settings, cwstring;
+  vy_wm_types,
+  SysUtils, vy_region, vy_frame, vy_out, vy_wm, vy_wm_pages, vy_wm_settings, cwstring;
 
 var
   Wm: TWm;

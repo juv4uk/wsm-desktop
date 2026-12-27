@@ -5,7 +5,7 @@
   результат у сітку клітинок. У вузькому тексті туди влізає більше
   символів, ніж тримає сітка, і GridPut відкидає хвіст без трикрапки. }
 program vy_fittext_cells_selftest;
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 uses {$IFDEF UNIX}cwstring,{$ENDIF} vy_text;
 
 var Fails, Checks: LongInt;
@@ -20,12 +20,12 @@ end;
 function Cells(const S: string): LongInt;
 var P, Cp: LongInt;
 begin
-  Result := 0; P := 1;
+  Cells := 0; P := 1;
   while P <= Length(S) do
   begin
     Cp := NextCodePoint(S, P);
     if Cp < 0 then Break;
-    Inc(Result);
+    Inc(Cells);
   end;
 end;
 

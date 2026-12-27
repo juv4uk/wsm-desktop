@@ -28,7 +28,7 @@
   trap), але програма з хибною типізацією може дати нісенітний результат, не небезпеку для
   ядра: пам'ять ядра чужому коду недоступна.
 }
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 {$Q-}{$R-}
 unit vy_wasm;
 

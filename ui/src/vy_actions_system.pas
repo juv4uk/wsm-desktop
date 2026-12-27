@@ -11,7 +11,7 @@
 
 unit vy_actions_system;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -43,50 +43,50 @@ type
 function SystemActionsReason(const Capability: TPowerCapability): TActionReason;
 { Формує два описи без створення повного TActionRegistry на стеку. }
 function BuildSystemActionSpecs(const Capability: TPowerCapability;
-  out Specs: TSystemActionSpecs; out Error: TActionError): Boolean;
+  var Specs: TSystemActionSpecs; var Error: TActionError): Boolean;
 
 { Реєструє обидві дії. Повертає False, якщо хоч одна не стала. }
 function RegisterSystemActions(var Registry: TActionRegistry;
-  const Capability: TPowerCapability; out Error: TActionError): Boolean;
+  const Capability: TPowerCapability; var Error: TActionError): Boolean;
 
 implementation
 
 function MakeSystemAction(const Id: TActionIdentifier; const Caption: TActionCaption;
   Available: Boolean; const Reason: TActionReason; Order: LongInt): TActionSpec;
 begin
-  Result := Default(TActionSpec);
-  Result.Identifier := Id;
-  Result.Caption := Caption;
-  Result.Shortcut.Present := False;
-  Result.Shortcut.Key := 0;
-  Result.Shortcut.Modifiers := 0;
+  MakeSystemAction := Default(TActionSpec);
+  MakeSystemAction.Identifier := Id;
+  MakeSystemAction.Caption := Caption;
+  MakeSystemAction.Shortcut.Present := False;
+  MakeSystemAction.Shortcut.Key := 0;
+  MakeSystemAction.Shortcut.Modifiers := 0;
   if Available then
   begin
-    Result.Availability := aaEnabled;
-    Result.DisabledReason := '';
+    MakeSystemAction.Availability := aaEnabled;
+    MakeSystemAction.DisabledReason := '';
   end
   else
   begin
-    Result.Availability := aaDisabled;
-    Result.DisabledReason := Reason;
+    MakeSystemAction.Availability := aaDisabled;
+    MakeSystemAction.DisabledReason := Reason;
   end;
-  Result.Checked := False;
-  Result.Group := 'system';
-  Result.Order := Order;
-  Result.Contexts := [acDesk, acWindow];
+  MakeSystemAction.Checked := False;
+  MakeSystemAction.Group := 'system';
+  MakeSystemAction.Order := Order;
+  MakeSystemAction.Contexts := [acDesk, acWindow];
 end;
 
 function SystemActionsReason(const Capability: TPowerCapability): TActionReason;
 begin
   if (not Capability.CanShutdown) and (not Capability.CanReboot) then
-    Result := ReasonHostMode
+    SystemActionsReason := ReasonHostMode
   else
-    Result := ReasonNoKernel;
+    SystemActionsReason := ReasonNoKernel;
 end;
 
 { Формує два описи без створення повного TActionRegistry на стеку. }
 function BuildSystemActionSpecs(const Capability: TPowerCapability;
-  out Specs: TSystemActionSpecs; out Error: TActionError): Boolean;
+  var Specs: TSystemActionSpecs; var Error: TActionError): Boolean;
 var
   Reason: TActionReason;
 begin
@@ -96,11 +96,11 @@ begin
     Capability.CanReboot, Reason, 10);
   Specs[1] := MakeSystemAction(SystemActionShutdown, 'Вимкнути',
     Capability.CanShutdown, Reason, 20);
-  Result := ActionSpecValidate(Specs[0], Error) and
+  BuildSystemActionSpecs := ActionSpecValidate(Specs[0], Error) and
     ActionSpecValidate(Specs[1], Error);
 end;
 function RegisterSystemActions(var Registry: TActionRegistry;
-  const Capability: TPowerCapability; out Error: TActionError): Boolean;
+  const Capability: TPowerCapability; var Error: TActionError): Boolean;
 var
   Specs: TSystemActionSpecs;
   Source: TActionSource;
@@ -108,13 +108,13 @@ var
 begin
   Error := '';
   if not BuildSystemActionSpecs(Capability, Specs, Error) then
-    Exit(False);
+    begin RegisterSystemActions := False; Exit; end;
   if not ActionSourceCreate(askKernel, SystemActionSourceId, Source, Error) then
-    Exit(False);
+    begin RegisterSystemActions := False; Exit; end;
   for I := Low(Specs) to High(Specs) do
     if not ActionRegistryRegisterFromSource(Registry, Source, Specs[I], Error) then
-      Exit(False);
-  Result := True;
+      begin RegisterSystemActions := False; Exit; end;
+  RegisterSystemActions := True;
 end;
 
 end.

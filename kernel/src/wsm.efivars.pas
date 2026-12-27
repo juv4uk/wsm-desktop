@@ -6,7 +6,7 @@
   адресах, а тотожне вікно завантажувача їх відображає. }
 unit wsm.efivars;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 {$ASMMODE INTEL}
 
 interface

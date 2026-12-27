@@ -8,7 +8,7 @@
     Int64, Boolean, Char; const-секції з обчислюваними константами;
   - begin..end, присвоєння, if, while, for (to/downto), repeat, case із
     діапазонами та else, Halt, Exit, Inc, Dec;
-  - вирази: + - * div mod, and or xor not shl shr, порівняння, Ord, Chr;
+  - вирази: + - * div mod, and or xor not shl shr, порівняння, Ord, Chr, Odd;
   - процедури й функції з параметрами (за значенням, const, var), локальними
     змінними, Result і рекурсією.
 
@@ -2132,13 +2132,25 @@ begin
     Cls := ecU
   else if (R.Cls = ecU) and L.IsConst and (L.Value >= 0) then
     Cls := ecU
+  { QWord із 32-бітним операндом (LongWord, Byte, Word, LongInt або
+    стала) FPC рахує в беззнаковому 64: QWord(0) + LongInt(-1) =
+    High(QWord), 0 + (-1) >= 0 - істина, і ділення беззнакове
+    (High(QWord) div LongInt(-1) = 1). Тому така арифметика - ecU, а не
+    ecS. Стіна: ui/src/vy_fat.pas:196, `Table + At div SectorBytes >=
+    DiskSectors` (Table, DiskSectors: QWord; At: LongWord) - Кісточка
+    відмовляла ceUnsupported. QWord з Int64 (64 біти) лишається
+    знаковим: 0 + Int64(-1) >= 0 - хибне. }
+  else if (L.Cls = ecU) and (R.Cls = ecS) and (R.Bits <= 32) then
+    Cls := ecU
+  else if (R.Cls = ecU) and (L.Cls = ecS) and (L.Bits <= 32) then
+    Cls := ecU
   else if (L.Cls = ecU) or (R.Cls = ecU) then
   begin
-    { Змішане знаково-беззнакове. У ПОРІВНЯННІ воно лишається
-      забороненим: незрозуміло, чи Q > I знакове, чи беззнакове -
-      на це є refuse_mixed_unsigned. В АРИФМЕТИЦІ FPC дає знаковий
-      результат (перевірено: QWord(10) + LongInt(-1) = 9, не 2^64-1),
-      тож там зводимо до ecS. }
+    { Змішане знаково-беззнакове з 64-бітним знаковим (Int64). У
+      ПОРІВНЯННІ воно лишається забороненим: незрозуміло, чи Q > I
+      знакове, чи беззнакове - на це є refuse_mixed_unsigned. В
+      АРИФМЕТИЦІ FPC дає знаковий результат (перевірено:
+      QWord(10) + Int64(-1) = 9, не 2^64-1), тож там зводимо до ecS. }
     if AllowMixed then
       Cls := ecS
     else
@@ -4010,6 +4022,10 @@ procedure EmitAnsiFromPChar(Node, Arg: TAstNodeId); forward;
 procedure EmitStringOperandAddress(Node: TAstNodeId); forward;
 function AnsiOperandDesc(Node: TAstNodeId): LongInt; forward;
 function AsmAddressNoCdecl(Node: TAstNodeId): Boolean; forward;
+function IsAnsiOperand(Node: TAstNodeId): Boolean; forward;
+function EmitAnsiOperand(Node: TAstNodeId): Boolean; forward;
+function IsAnsiStringValue(Node: TAstNodeId): Boolean; forward;
+procedure EmitAnsiToShortStringDest(Capacity: LongInt); forward;
 
 procedure ExpressionForDesc(Node: TAstNodeId; D: LongInt);
 var
@@ -4100,6 +4116,36 @@ end;
 procedure ExpressionFor(Node: TAstNodeId; T: TTypeId);
 begin
   ExpressionForDesc(Node, Ord(T));
+end;
+
+{ AnsiString як аргумент `const ShortString` (AllowReadOnly): FPC перетворює
+  його неявно й обрізає до межі формального типу - 255 для ShortString, 10
+  для string[10]. Кладемо рядок у тимчасовий буфер рамки - байт [0] довжина,
+  далі байти - та сама розкладка, що в літерала й у змінної, тож викликана
+  підпрограма читає звичайний ShortString; rax - адреса цього буфера. }
+procedure AnsiArgumentAsShortString(Node: TAstNodeId; D: LongInt);
+var
+  Offset: LongInt;
+begin
+  if not EmitAnsiOperand(Node) then
+  begin
+    if Failure = ceNone then
+      Fail(ceTypeMismatch, Node);
+    Exit;
+  end;
+  Offset := AllocTemp(256);
+  if Offset < 0 then
+  begin
+    Fail(ceTooLarge, Node);
+    Exit;
+  end;
+  Emit($50);                             { push rax: дані AnsiString }
+  EmitTempAddress(Offset);               { rax: буфер ShortString }
+  Emit3($48, $89, $C1);                  { mov rcx, rax: призначення }
+  Emit($58);                             { pop rax: джерело }
+  EmitAnsiToShortStringDest(Descs[D].Hi);
+  if Failure = ceNone then
+    EmitTempAddress(Offset);             { rax: адреса блока-аргумента }
 end;
 
 function CalledRoutine(Name: TAstNodeId): LongInt; forward;
@@ -4220,6 +4266,30 @@ begin
       Expression(Node);                  { rax - адреса тимчасового блока }
       Exit;
     end;
+  end;
+  { AnsiString як аргумент `const ShortString`: FPC перетворює його неявно й
+    обрізає до межі формального типу - 255 для ShortString, 10 для
+    string[10]. Блок беремо з тимчасової арени рамки (AnsiArgumentAsShortString).
+    Перевірено на `Add(S)` з S: AnsiString і на 300 знаках: FPC дає 255. }
+  if AllowReadOnly and Descs[D].ShortStr and IsAnsiStringValue(Node) then
+  begin
+    AnsiArgumentAsShortString(Node, D);
+    Exit;
+  end;
+  { Конкатенація ShortString як аргумент `const ShortString`: FPC передає
+    адресу блока-результату, а не місце. EmitStringOperandAddress кладе цю
+    адресу в rax. Межа формального типу тут не ріже: у режимі H- (без
+    директиви довгих рядків) FPC 3.2.2 передає такий тимчасовий ShortString
+    цілком - перевірено
+    `Narrow(NamePrefix + ' long tail')` для `const Name: string[10]` дає
+    довжину 15, а не 10; ріже лише AnsiString-значення (гілка вище). Без
+    цієї гілки `WsmDiskAdd(NamePrefix + ' порт ' + WsmHwDecName(Port), ...)`
+    у kernel/src/wsm.kernel_ahci.pas:264 відмовляв ceTypeMismatch, бо
+    конкатенація - не десигнатор. }
+  if AllowReadOnly and Descs[D].ShortStr and IsShortStringValue(Node) then
+  begin
+    EmitStringOperandAddress(Node);
+    Exit;
   end;
   if ((Tree^.Nodes[Node].Kind = akIdentifier) and
       (Text[Tree^.Nodes[Node].StartOffset] = '(')) or
@@ -5040,10 +5110,6 @@ end;
 
 function ByRefCallResultDesc(Node: TAstNodeId): LongInt; forward;
 
-{ Операнди конкатенації AnsiString описані нижче, біля порівнянь. }
-function IsAnsiOperand(Node: TAstNodeId): Boolean; forward;
-function EmitAnsiOperand(Node: TAstNodeId): Boolean; forward;
-
 
 { ---------- конкатенація ShortString ---------- }
 
@@ -5393,12 +5459,26 @@ end;
 function AnsiCastExpr(Node, Callee: TAstNodeId): TExpr;
 var
   Arg: TAstNodeId;
+  D: LongInt;
 begin
   Result := ExprOfType(ttNone);
   Arg := Tree^.Nodes[Callee].NextSibling;
   if (Arg < 0) or (Tree^.Nodes[Arg].NextSibling >= 0) then
   begin
     Fail(ceTypeMismatch, Node);
+    Exit;
+  end;
+  { AnsiString(X) і RawByteString(X) від AnsiString-значення - те саме
+    значення: у FPC розкладка однакова, приведення не копіює. Стіна:
+    ui/src/vy_text.pas:88 - `Result := NextUtf8CodePoint(RawByteString(S), Pos)`,
+    де S: string (AnsiString у H+); Кісточка вимагала PChar і відмовляла
+    ceTypeMismatch. }
+  D := AnsiOperandDesc(Arg);
+  if (D >= 0) and IsAnsiDesc(D) then
+  begin
+    Expression(Arg);
+    if Failure = ceNone then
+      Result := ExprOfDesc(AnsiStringDesc(Node));
     Exit;
   end;
   EmitAnsiFromPChar(Node, Arg);
@@ -7041,6 +7121,29 @@ begin
       Result.IsConst := False;
       Exit;
     end;
+    { Межі масиву в полі запису чи в елементі масиву: High(G.Cell),
+      High(A[K].Items). Вище ім'я шукалося лише як akIdentifier, тож
+      `High(G.Cell)` падало ceTypeMismatch (стіна ui/src/vy_cells.pas:85).
+      Опис без емісії коду дає той самий обхід ланцюжка поле/індекс/^, що
+      й у AnsiOperandDesc; динамічний масив іде своїм шляхом нижче - йому
+      потрібна довжина з заголовка, а не межі типу. }
+    if (D < 0) and (Inner >= 0) and
+       (Tree^.Nodes[Inner].Kind in [akFieldExpression, akIndexExpression,
+         akDereferenceExpression]) then
+    begin
+      D := AnsiOperandDesc(Inner);
+      if (D >= 0) and (Descs[D].Kind = dkArray) and not IsDynArrayDesc[D] then
+      begin
+        if NameIs(Callee, 'high') then
+          LoadImmediate(0, Descs[D].Hi)
+        else
+          LoadImmediate(0, Descs[D].Lo);
+        Result := ExprOfType(ttLongInt);
+        Result.IsConst := False;
+        Exit;
+      end;
+      D := -1;
+    end;
     { High(X)/Low(X) для динамічного масиву: довжина в заголовку [ptr-8],
       nil - 0. X - змінна (дескриптор символу в D) або вираз, який Expression
       лишає в rax: поле запису (`High(S.Items)`) чи елемент масиву
@@ -7268,6 +7371,27 @@ begin
       Exit;
     end;
     Emit3($48, $85, $C0);                 { test rax, rax }
+    Emit3($0F, $95, $C0);                 { setne al }
+    Emit3($0F, $B6, $C0);                 { movzx eax, al }
+    Result := ExprOfType(ttBoolean);
+    Result.IsConst := False;
+    Exit;
+  end;
+
+  { Odd(X) - молодший біт цілого: true, якщо непарне. FPC бере знакові й
+    беззнакові цілі, а Char/Boolean/покажчик - ні ("expected Byte"); стіна
+    була в ui/src/vy_fat.pas:310: `if Odd(C) then` з C: LongWord. }
+  if BuiltinIs(Callee, 'odd') then
+  begin
+    E := Expression(Argument);
+    if Failure <> ceNone then
+      Exit;
+    if not (E.Cls in [ecS, ecU]) then
+    begin
+      Fail(ceTypeMismatch, Node);
+      Exit;
+    end;
+    Emit2($A8, $01);                      { test al, 1 }
     Emit3($0F, $95, $C0);                 { setne al }
     Emit3($0F, $B6, $C0);                 { movzx eax, al }
     Result := ExprOfType(ttBoolean);
@@ -7878,7 +8002,8 @@ begin
           Result := EmitParamStr(Node, Callee)
         else if NameIs(Callee, 'ord') or NameIs(Callee, 'chr') or
            BuiltinIs(Callee, 'low') or BuiltinIs(Callee, 'high') or
-           BuiltinIs(Callee, 'length') or BuiltinIs(Callee, 'assigned') then
+           BuiltinIs(Callee, 'length') or BuiltinIs(Callee, 'assigned') or
+           BuiltinIs(Callee, 'odd') then
           Result := Intrinsic(Node, Callee)
         else if BuiltinIs(Callee, 'comparebyte') then
           Result := CompareByteExpr(Node, Callee)
@@ -10810,6 +10935,103 @@ begin
   Result := (Node >= 0) and (Tree^.Nodes[Node].Kind = akStringLiteral);
 end;
 
+{ Поле запису за вузлом-іменем: індекс у Fields або -1.
+  Стіна: ui/src/vy_cells.pas:133 - `const BoxDefs: array[0..43] of TBoxDef =
+  ((Code: $2500; L: 1; ...), ...)`: елемент - запис-стала, поле шукається
+  за іменем, а не за порядком. }
+function RecordFieldOf(RecordDesc: LongInt; NameNode: TAstNodeId): LongInt;
+var
+  I, Offset, Length: LongInt;
+begin
+  RecordFieldOf := -1;
+  if (RecordDesc < 0) or (NameNode < 0) or
+     (Descs[RecordDesc].Kind <> dkRecord) then
+    Exit;
+  NameSpan(NameNode, Offset, Length);
+  for I := Descs[RecordDesc].FirstField to
+    Descs[RecordDesc].FirstField + Descs[RecordDesc].FieldCount - 1 do
+    if SameName(Fields[I].NameOffset, Fields[I].NameLength, Offset, Length) then
+    begin
+      RecordFieldOf := I;
+      Exit;
+    end;
+end;
+
+{ Елемент сталої `array[..] of TRec`: запис-стала з названими полями.
+  Кожне ім'я мусить бути полем запису, кожне значення - сталою, яку можна
+  покласти в поле. Пропущені поля в кінці лишаються нулями: сховище сталої
+  лежить у нульованій глобальній області, і FPC хвіст тоже залишає нулями.
+  Поля мусять іти суміжним префіксом у порядку оголошення. }
+function IsRecordConstElement(Node: TAstNodeId; ElemDesc: LongInt): Boolean;
+var
+  Field: TAstNodeId;
+  FieldIndex, LastField: LongInt;
+  E: TExpr;
+begin
+  Result := False;
+  if (Node < 0) or (Tree^.Nodes[Node].Kind <> akExpression) then
+    Exit;
+  Field := Tree^.Nodes[Node].FirstChild;
+  if Field < 0 then
+    Exit;
+  { Перше поле запису може мати будь-який індекс у спільній таблиці
+    Fields: перед ним уже лежать поля інших записів. Раніше LastField
+    стартував з -1, і для запису з FirstField > 0 перевірка «рівно
+    наступний» відкидала навіть правильний суміжний префікс. Через це
+    `const BoxDefs: array[0..43] of TBoxDef = ((Code: $2500; ...), ...)` у
+    vy_cells.pas давав ceTypeMismatch, і Кісточка не збирала жодного
+    модуля, що тягне vy_cells. Тепер відлік від FirstField цього запису:
+    індекс першого поля - рівно FirstField, далі +1. }
+  LastField := Descs[ElemDesc].FirstField - 1;
+  while Field >= 0 do
+  begin
+    if Tree^.Nodes[Field].Kind <> akConstDeclaration then
+      Exit;
+    FieldIndex := RecordFieldOf(ElemDesc, Tree^.Nodes[Field].FirstChild);
+    if FieldIndex < 0 then
+      Exit;
+    { FPC вимагає полів у порядку оголошення й без дірок усередині:
+      `(L: 1; Code: 10)` дає «Some fields coming before "L" were not
+      initialized», а `(Code: 1; W: 5)` для запису Code,L,R,W - «Some fields
+      coming before "W" were not initialized». Тому потрібен рівно
+      суміжний префікс: індекс мусить бути рівно наступним за попереднім
+      (з LastField = -1 перше поле - рівно нульове). Перевірка `<=`
+      пропускала дірку в середині й приймала те, що FPC відкидає
+      (знайшло незалежне другочитання). }
+    if FieldIndex <> LastField + 1 then
+      Exit;
+    LastField := FieldIndex;
+    if ScalarOf(Fields[FieldIndex].Desc) = ttNone then
+      Exit;
+    if not TryConst(Tree^.Nodes[Field].LastChild, E) then
+      Exit;
+    if not AssignableDesc(Fields[FieldIndex].Desc, E) then
+      Exit;
+    Field := Tree^.Nodes[Field].NextSibling;
+  end;
+  Result := True;
+end;
+
+{ Запис елемента сталої-масиву: кожне поле - своє збереження у свій зсув.
+  Сталість і належність полів уже довів IsRecordConstElement. }
+procedure EmitRecordConstElement(Node: TAstNodeId; ElemDesc, Base: LongInt);
+var
+  Field: TAstNodeId;
+  FieldIndex, FieldDesc: LongInt;
+begin
+  Field := Tree^.Nodes[Node].FirstChild;
+  while (Field >= 0) and (Failure = ceNone) do
+  begin
+    FieldIndex := RecordFieldOf(ElemDesc, Tree^.Nodes[Field].FirstChild);
+    FieldDesc := Fields[FieldIndex].Desc;
+    ExpressionForDesc(Tree^.Nodes[Field].LastChild, FieldDesc);
+    if Failure = ceNone then
+      EmitStore(ScalarOf(FieldDesc), plGlobal,
+        Base + Fields[FieldIndex].Offset, 0);
+    Field := Tree^.Nodes[Field].NextSibling;
+  end;
+end;
+
 { Сталий масив `C: array[a..b] of T = (e1, ...)`: статичне сховище в глобальній
   області (тільки для читання), заповнюється стартовим фрагментом. Локальний
   сталий масив теж статичний: значення не змінюються між викликами. }
@@ -10819,7 +11041,7 @@ var
   Item: TAstNodeId;
   ElemDesc, Count, I, Skip, Start, Slots, Offset, StrNode: LongInt;
   StoreType: TTypeId;
-  StrElements, AnsiElements, CharString, Ok: Boolean;
+  StrElements, AnsiElements, RecordElements, CharString, Ok: Boolean;
 begin
   ElemDesc := Descs[D].Elem;
   Count := Descs[D].Hi - Descs[D].Lo + 1;
@@ -10838,7 +11060,11 @@ begin
   AnsiElements := (ElemDesc >= 0) and (Descs[ElemDesc].Kind = dkAnsiStr);
   if AnsiElements then
     StoreType := ttInt64;
-  if ((StoreType = ttNone) and not StrElements and not AnsiElements) or
+  { Елемент - запис: свого скалярного типу в нього немає, але сховище
+    має розмір запису, а кожне поле пишеться своїм збереженням у свій зсув. }
+  RecordElements := (ElemDesc >= 0) and (Descs[ElemDesc].Kind = dkRecord);
+  if ((StoreType = ttNone) and not StrElements and not AnsiElements and
+      not RecordElements) or
      (Count < 1) or (InitCount >= MaxInitThunks) then
   begin
     Fail(ceUnsupported, Name);
@@ -10862,7 +11088,9 @@ begin
   while Item >= 0 do
   begin
     Inc(I);
-    if StrElements or AnsiElements then
+    if RecordElements then
+      Ok := IsRecordConstElement(Item, ElemDesc)
+    else if StrElements or AnsiElements then
       Ok := IsShortStringLiteralElement(Item)
     else
       Ok := IsConstArrayElement(Item, ElemDesc);
@@ -10956,6 +11184,9 @@ begin
       EmitNumber(Descs[ElemDesc].Size, 4);
       Emit2($F3, $A4);                   { rep movsb }
     end
+    else if RecordElements then
+      EmitRecordConstElement(Item, ElemDesc,
+        Symbol.Displacement + I * Descs[ElemDesc].Size)
     else
     begin
       ExpressionForDesc(Item, ElemDesc);
@@ -12445,6 +12676,10 @@ begin
   ModulesVisible := Index + 1;
   Text := Modules[Index].Source;
   TextLength := Modules[Index].SourceLength;
+  { Кеш AttModeAt прив'язаний до покажчика тексту; скидаємо на кожен
+    модуль, щоб повторно використаний буфер не дав відповідь із чужого
+    тексту. }
+  AttResetCache;
   ModuleLongStrings := SourceDeclaresLongStrings(Text, TextLength);
   ModuleSwitchesResult := SourceSwitchesResult(Text, TextLength);
   Tree := Modules[Index].Arena;

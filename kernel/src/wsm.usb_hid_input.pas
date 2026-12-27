@@ -40,7 +40,7 @@
   і публічні виклики K1. Тому він збирається й перевіряється на хості. }
 unit wsm.usb_hid_input;
 
-{$mode objfpc}{$H-}{$J-}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$H-}{$J-}{$CODEPAGE UTF8}
 
 { Що треба знати тому, хто під'єднає xHCI. Це межі, а не вада юніта.
 

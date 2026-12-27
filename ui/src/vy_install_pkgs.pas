@@ -13,7 +13,7 @@
 }
 unit vy_install_pkgs;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -41,9 +41,9 @@ type
   end;
 
   { Джерело заповнює звіт заново при кожному виклику. }
-  TPkgSource = procedure(out R: TPkgReport);
+  TPkgSource = procedure(var R: TPkgReport);
 
-procedure PkgClear(out R: TPkgReport);
+procedure PkgClear(var R: TPkgReport);
 
 { Нормалізує звіт на місці: недійсний вміст стає відмовою з причиною, список очищується. }
 procedure PkgSettle(var R: TPkgReport);
@@ -57,7 +57,7 @@ function PkgSummaryText(const R: TPkgReport; MaxLines: LongInt): string;
 
 implementation
 
-procedure PkgClear(out R: TPkgReport);
+procedure PkgClear(var R: TPkgReport);
 var
   I: LongInt;
 begin

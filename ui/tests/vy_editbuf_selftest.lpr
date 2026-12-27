@@ -2,7 +2,7 @@
 { Текстовий буфер редактора: KOI8-U, байтові позиції, виділення, скасування, пошук, файли. }
 program vy_editbuf_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF}

@@ -10,7 +10,7 @@
   Чистий модуль: таблиці й фізичні адреси сторінок дає той, хто викликає. Тому
   будову перевіряє самотест на хості. }
 unit wsm.ept;
-{$mode objfpc}{$J-}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$J-}{$CODEPAGE UTF8}
 
 interface
 

@@ -5,7 +5,7 @@
   Читання й запис дає той, хто має прошивку (ядро); тут лише розбір. }
 unit vy_bootlist;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -38,21 +38,21 @@ function BootVarName(Num: Word): string;
 { Назва з запису EFI_LOAD_OPTION; '' коли запис зіпсований або вимкнений. }
 function BootEntryName(Data: PByte; Size: LongInt): string;
 { Записи в порядку BootOrder. }
-procedure BootListRead(out L: TBootList);
+procedure BootListRead(var L: TBootList);
 function BootNextSet(Num: Word): Boolean;
 
 implementation
 
 function BootAvailable: Boolean;
 begin
-  Result := Assigned(BootGet) and Assigned(BootSet);
+  BootAvailable := Assigned(BootGet) and Assigned(BootSet);
 end;
 
 function BootVarName(Num: Word): string;
 const
   Hex: array[0..15] of Char = '0123456789ABCDEF';
 begin
-  Result := 'Boot' + Hex[(Num shr 12) and 15] + Hex[(Num shr 8) and 15] +
+  BootVarName := 'Boot' + Hex[(Num shr 12) and 15] + Hex[(Num shr 8) and 15] +
     Hex[(Num shr 4) and 15] + Hex[Num and 15];
 end;
 
@@ -62,7 +62,7 @@ var
   I: LongInt;
   C: Word;
 begin
-  Result := '';
+  BootEntryName := '';
   if (Data = nil) or (Size < 8) or ((Data[0] and 1) = 0) then
     Exit;
   I := 6;
@@ -74,20 +74,20 @@ begin
     if C < 32 then
       C := Ord('?');
     if C < $80 then
-      Result := Result + Chr(C)
+      BootEntryName := BootEntryName + Chr(C)
     else if C < $800 then
-      Result := Result + Chr($C0 or (C shr 6)) + Chr($80 or (C and 63))
+      BootEntryName := BootEntryName + Chr($C0 or (C shr 6)) + Chr($80 or (C and 63))
     else if (C >= $D800) and (C <= $DFFF) then
-      Result := Result + '?'
+      BootEntryName := BootEntryName + '?'
     else
-      Result := Result + Chr($E0 or (C shr 12)) + Chr($80 or ((C shr 6) and 63)) +
+      BootEntryName := BootEntryName + Chr($E0 or (C shr 12)) + Chr($80 or ((C shr 6) and 63)) +
         Chr($80 or (C and 63));
     Inc(I, 2);
   end;
-  Result := '';      { назва без кінцевого нуля: запис обрізаний }
+  BootEntryName := '';      { назва без кінцевого нуля: запис обрізаний }
 end;
 
-procedure BootListRead(out L: TBootList);
+procedure BootListRead(var L: TBootList);
 var
   Order: array[0..127] of Byte;
   Data: array[0..BootDataMax - 1] of Byte;
@@ -131,7 +131,7 @@ var
 begin
   Value[0] := Num and 255;
   Value[1] := Num shr 8;
-  Result := BootAvailable and BootSet('BootNext', @Value[0], 2);
+  BootNextSet := BootAvailable and BootSet('BootNext', @Value[0], 2);
 end;
 
 end.

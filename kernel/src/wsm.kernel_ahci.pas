@@ -26,7 +26,7 @@
 }
 unit wsm.kernel_ahci;
 
-{$mode objfpc}{$J-}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$J-}{$CODEPAGE UTF8}
 
 interface
 
@@ -320,7 +320,7 @@ var
   Source: TKomoraSectorSource;
   First, Count, Generation, Rings, Boots: QWord;
   I: LongWord;
-  Error: Integer;
+  Error: LongInt;
 begin
   { SavedPage є лише після RunActive, тобто лише у віртуальній машині. }
   if SavedPage = nil then

@@ -2,7 +2,7 @@
 { H1: перелік PCI на вигаданій шині й розбір карти пам'яті з байтів. Заліза не чіпає. }
 program wsm_hw_enum_selftest;
 
-{$mode objfpc}{$J-}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$modeswitch out}{$J-}{$CODEPAGE UTF8}
 
 uses
   wsm.acpi,

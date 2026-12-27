@@ -3,7 +3,7 @@
   побайтово без втрат і без перекодування. }
 program utf8_codepage_directive_selftest;
 
-{$mode objfpc}{$H+}
+{$mode fpc}{$H+}
 {$CODEPAGE UTF8}
 
 uses

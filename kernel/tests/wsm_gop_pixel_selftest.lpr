@@ -4,7 +4,7 @@
   Малює в масив у пам'яті, відеокарти не торкається. }
 program wsm_gop_pixel_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, wsm.gop_surface;

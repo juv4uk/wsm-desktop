@@ -2,7 +2,7 @@
 { Самотест рядків вікна ~Залізо~. Без заліза: факти підставні. }
 program wsm_hwinfo_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF}
@@ -28,8 +28,8 @@ end;
 
 function LineOf(const Info: TWsmHwInfo; Index: LongInt): string;
 begin
-  if not WsmHwInfoLine(Info, Index, Result) then
-    Result := '<немає>';
+  if not WsmHwInfoLine(Info, Index, LineOf) then
+    LineOf := '<немає>';
 end;
 
 { Чотири байти тексту як регістр CPUID (молодший байт перший). }
@@ -37,21 +37,21 @@ function Reg(const S: ShortString): LongWord;
 var
   I: LongInt;
 begin
-  Result := 0;
+  Reg := 0;
   for I := 1 to Length(S) do
-    Result := Result or (LongWord(Ord(S[I])) shl (8 * (I - 1)));
+    Reg := Reg or (LongWord(Ord(S[I])) shl (8 * (I - 1)));
 end;
 
 function Pci(Bus, Dev, Func: Byte; Vendor, Device: Word; C, S, P: Byte): TWsmHwPci;
 begin
-  Result.Bus := Bus;
-  Result.Dev := Dev;
-  Result.Func := Func;
-  Result.Vendor := Vendor;
-  Result.Device := Device;
-  Result.ClassCode := C;
-  Result.SubClass := S;
-  Result.ProgIf := P;
+  Pci.Bus := Bus;
+  Pci.Dev := Dev;
+  Pci.Func := Func;
+  Pci.Vendor := Vendor;
+  Pci.Device := Device;
+  Pci.ClassCode := C;
+  Pci.SubClass := S;
+  Pci.ProgIf := P;
 end;
 
 var

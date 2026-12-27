@@ -6,7 +6,7 @@
 }
 program vy_kernel_dependency_compile;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   vy_core,

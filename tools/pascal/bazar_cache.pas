@@ -9,7 +9,7 @@
   ТЕКА-КЕШУ/nar/<ім'я-версія-7hex>.nar.xz. Друкує ім'я-версію-7hex і назву narinfo.
   7hex ті самі, що їх дає bazar install: початок SHA-256 нестисненого NAR.
 }
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 program bazar_cache;
 
 uses
@@ -22,17 +22,15 @@ begin
   Halt(1);
 end;
 
-procedure HashFile(const Path: string; out Hex: string; out Size: QWord);
+procedure HashFile(const Path: string; var Hex: string; var Size: QWord);
 var
   F: TFileStream;
 begin
   F := TFileStream.Create(Path, fmOpenRead or fmShareDenyWrite);
-  try
-    Size := F.Size;
-    Hex := Sha256Stream(F);
-  finally
-    F.Free;
-  end;
+  { У FPC mode немає try..finally (#3417): потік звільняється явно. }
+  Size := F.Size;
+  Hex := Sha256Stream(F);
+  F.Free;
 end;
 
 var
@@ -58,10 +56,7 @@ begin
   if not RenameFile(Transport, Cache + Url) then
     Fail('не вдалося перенести ' + Transport);
   Out_ := TFileStream.Create(Cache + InfoName, fmCreate);
-  try
-    Out_.WriteBuffer(Text[1], Length(Text));
-  finally
-    Out_.Free;
-  end;
+  Out_.WriteBuffer(Text[1], Length(Text));
+  Out_.Free;
   WriteLn(Id, ' ', InfoName);
 end.

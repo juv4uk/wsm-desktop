@@ -1,6 +1,6 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { x86 DMA adapter binding checks; never reads CR3 or dereferences physical RAM. }
-{$mode objfpc}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
 program wsm_dma_x86_64_selftest;
 
 uses wsm_dma, wsm_dma_x86_64;
@@ -28,11 +28,11 @@ end;
 function IsReadable(Context:Pointer; Physical,ByteLength:QWord):Boolean; cdecl;
 var F:PFakeMap;
 begin
-  Result:=False;
+  IsReadable:=False;
   F:=PFakeMap(Context);
   if F=nil then Exit;
   Inc(F^.Calls);
-  Result:=F^.Allow and (ByteLength=8) and ((Physical and 7)=0);
+  IsReadable:=F^.Allow and (ByteLength=8) and ((Physical and 7)=0);
 end;
 
 procedure TestBinding;

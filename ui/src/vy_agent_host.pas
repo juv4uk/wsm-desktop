@@ -14,11 +14,12 @@
 }
 unit vy_agent_host;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 
 interface
 
 uses
+  vy_wm_types,
   vy_frame, vy_wm, vy_events, vy_region;
 
 function AgentSocketPath: string;
@@ -306,7 +307,7 @@ begin
   Result.Add('text', Text);
 end;
 
-function Answer(const Text: string; IsError: Boolean = False): TJSONObject;
+function Answer(const Text: string; IsError: Boolean): TJSONObject;
 var
   Content: TJSONArray;
 begin
@@ -360,7 +361,7 @@ begin
     Out_ := Out_ + Line + LineEnding;
   end;
   if Out_ = '' then Out_ := 'вікон немає';
-  Result := Answer(Out_);
+  Result := Answer(Out_, False);
 end;
 
 function Pointing(Args: TJSONObject): TJSONObject;
@@ -396,7 +397,7 @@ begin
     Push(MakeMouse(evMouseMenu, X, Y));
     Push(MakeMouse(evMouseUp, X, Y));
   end;
-  Result := Answer('прийнято');
+  Result := Answer('прийнято', False);
 end;
 
 function Keys(Args: TJSONObject): TJSONObject;
@@ -449,7 +450,7 @@ begin
   end;
   if Length(Events) = 0 then Exit(Answer('нема чого натискати', True));
   for I := 0 to High(Events) do Push(Events[I]);
-  Result := Answer('прийнято');
+  Result := Answer('прийнято', False);
 end;
 
 { ---- дії, вікна, текст, файли ---- }
@@ -529,7 +530,7 @@ begin
         ' | ' + string(A.Caption) + State + LineEnding;
     end;
   if Out_ = '' then Out_ := 'дій немає';
-  Result := Answer(Out_);
+  Result := Answer(Out_, False);
 end;
 
 function ActionsRun(Args: TJSONObject): TJSONObject;
@@ -560,7 +561,7 @@ begin
     if Cmd < 0 then Exit(Answer('такої дії нема; дивіться actions.list', True));
     Op := 5;
     OpCmd := Cmd;
-    Exit(Answer('прийнято'));
+    Exit(Answer('прийнято', False));
   end;
   for I := 0 to AppActionCount(P) - 1 do
   begin
@@ -574,7 +575,7 @@ begin
       Op := 1;
       OpApp := P;
       OpCmd := Cmd;
-      Exit(Answer('прийнято'));
+      Exit(Answer('прийнято', False));
     end;
   end;
   Result := Answer('такої дії нема; дивіться actions.list', True);
@@ -602,7 +603,7 @@ begin
           Exit(Answer('x і y мають лишати вікно на екрані, нижче стрічки меню', True));
         end;
       end;
-      Exit(Answer('прийнято'));
+      Exit(Answer('прийнято', False));
     end;
   Result := Answer('нема вікна з таким id; дивіться windows.list', True);
 end;
@@ -698,7 +699,7 @@ begin
       end;
   end;
   if Out_ = '' then Out_ := 'тексту на столі немає';
-  Result := Answer(Out_);
+  Result := Answer(Out_, False);
 end;
 
 function PackagesList: TJSONObject;
@@ -710,7 +711,7 @@ begin
   for I := 0 to CurWm^.DeskPackages.Count - 1 do
     Out_ := Out_ + CurWm^.DeskPackages.Items[I].Directory + LineEnding;
   if Out_ = '' then Out_ := 'перевірених карток пакетів немає';
-  Result := Answer(Out_);
+  Result := Answer(Out_, False);
 end;
 
 function FilesList(const Path: string): TJSONObject;
@@ -745,7 +746,7 @@ begin
   until False;
   fpCloseDir(Dir^);
   if Out_ = '' then Out_ := 'тека порожня';
-  Result := Answer(Out_);
+  Result := Answer(Out_, False);
 end;
 
 function FilesRead(const Path: string): TJSONObject;
@@ -771,7 +772,7 @@ begin
   SetLength(S, At);
   if Pos(#0, S) > 0 then Exit(Answer('двійковий файл', True));
   SetCodePage(S, CP_UTF8, False);
-  Result := Answer(string(S));
+  Result := Answer(string(S), False);
 end;
 
 function FilesWrite(const Path, Text: string): TJSONObject;
@@ -794,7 +795,7 @@ begin
   end;
   fpClose(H);
   if At < Length(S) then Exit(Answer('записано не все', True));
-  Result := Answer('записано');
+  Result := Answer('записано', False);
 end;
 
 function FilesDelete(const Path: string): TJSONObject;
@@ -811,7 +812,7 @@ begin
   else
     Bad := fpUnlink(OsPath(Path)) <> 0;
   if Bad then Exit(Answer('не видалено (тека не порожня або нема прав)', True));
-  Result := Answer('видалено');
+  Result := Answer('видалено', False);
 end;
 
 function Files(const Name: string; Args: TJSONObject): TJSONObject;

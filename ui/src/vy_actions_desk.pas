@@ -10,7 +10,7 @@
 
 unit vy_actions_desk;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -26,12 +26,12 @@ const
 { Дія моделі для одного стандартного запису. False, якщо запис некоректний:
   модель не приймає мовчазно криву декларацію. }
 function StandardActionSpec(Index: LongInt;
-  out Spec: TActionSpec; out Error: TActionError): Boolean;
+  var Spec: TActionSpec; var Error: TActionError): Boolean;
 
 { Реєструє всі стандартні команди джерелом askKernel/'desk'.
   Повертає False на першій відмові, як і решта реєстраторів моделі. }
 function RegisterStandardActions(var Registry: TActionRegistry;
-  out Error: TActionError): Boolean;
+  var Error: TActionError): Boolean;
 
 { Індекс дії моделі за клавішею або -1: та сама клавіша, що в реєстрі команд,
   знаходить ту саму стандартну команду. }
@@ -41,7 +41,7 @@ function StandardActionFind(const Registry: TActionRegistry;
 implementation
 
 function StandardActionSpec(Index: LongInt;
-  out Spec: TActionSpec; out Error: TActionError): Boolean;
+  var Spec: TActionSpec; var Error: TActionError): Boolean;
 var
   Cmd: TStandardCommand;
   Key, Mods: LongInt;
@@ -52,7 +52,7 @@ begin
   if Cmd.Action < 0 then
   begin
     Error := 'невідома стандартна команда';
-    Exit(False);
+    StandardActionSpec := False; Exit;
   end;
   Spec.Identifier := DeskActionPrefix + Cmd.Id;
   Spec.Source.Kind := askUnowned;
@@ -65,7 +65,7 @@ begin
     if not ParseBinding(Cmd.Spec, Key, Mods) then
     begin
       Error := 'некоректна клавіша стандартної команди ' + Cmd.Id + ': ' + Cmd.Spec;
-      Exit(False);
+      StandardActionSpec := False; Exit;
     end;
     Spec.Shortcut.Present := True;
     Spec.Shortcut.Key := Key;
@@ -80,11 +80,11 @@ begin
   { Команда, яка має пункт у стрічці вікна, показується і в контексті вікна. }
   if Cmd.RibbonMenu <> '' then
     Spec.Contexts := Spec.Contexts + [acWindow];
-  Result := ActionSpecValidate(Spec, Error);
+  StandardActionSpec := ActionSpecValidate(Spec, Error);
 end;
 
 function RegisterStandardActions(var Registry: TActionRegistry;
-  out Error: TActionError): Boolean;
+  var Error: TActionError): Boolean;
 var
   I: LongInt;
   Spec: TActionSpec;
@@ -92,15 +92,15 @@ var
 begin
   Error := '';
   if not ActionSourceCreate(askKernel, DeskActionSourceId, Source, Error) then
-    Exit(False);
+    begin RegisterStandardActions := False; Exit; end;
   for I := 0 to StandardCount - 1 do
   begin
     if not StandardActionSpec(I, Spec, Error) then
-      Exit(False);
+      begin RegisterStandardActions := False; Exit; end;
     if not ActionRegistryRegisterFromSource(Registry, Source, Spec, Error) then
-      Exit(False);
+      begin RegisterStandardActions := False; Exit; end;
   end;
-  Result := True;
+  RegisterStandardActions := True;
 end;
 
 function StandardActionFind(const Registry: TActionRegistry;
@@ -113,8 +113,8 @@ begin
        (Registry.Items[I].Shortcut.Key = Key) and
        (Registry.Items[I].Shortcut.Modifiers = Mods) and
        (Pos(DeskActionPrefix, Registry.Items[I].Identifier) = 1) then
-      Exit(I);
-  Result := -1;
+      begin StandardActionFind := I; Exit; end;
+  StandardActionFind := -1;
 end;
 
 end.
