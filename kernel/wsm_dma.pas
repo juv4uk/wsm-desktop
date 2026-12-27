@@ -27,7 +27,7 @@ type
   TDmaReadPhysical64=function(Context:Pointer; PhysicalAddress:QWord;
     var Value:QWord):Boolean; cdecl;
 
-  { Поля відкриті, як у звичайного запису {$mode fpc}: без advancedrecords
+  { Поля відкриті, як у звичайного запису в режимі fpc: без advancedrecords
     і без private/property. Читачі й раніше лише читали ці чотири поля
     (Proof.VirtualBase тощо), тож доступ і семантика ті самі. }
   TDmaPageProof=record
