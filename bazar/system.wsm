@@ -1,0 +1,17 @@
+# Вишня: декларація системи (намір), ADR 0049, етап 0.
+# Маніфест (bazar/system.manifest) — знімок «що стоїть»; цей файл — «що має стояти».
+# Формат той самий, що в маніфесті: UTF-8, LF, ключ=значення, # — коментар.
+declaration=1
+system.name=vyshnia
+system.cpu-level=v2
+package-count=6
+package.1=bazar-0.1.0-aef45b4
+package.2=fpc-3.3.1-a1739be
+package.3=hodynnyk-1.0-feff48f
+package.4=kernel-0.1.0-fdf1126
+package.5=vyshneva-theme-0.1.0-a899574
+package.6=vyshnia-0.1.0-c262b92
+setting.theme.name=vyshneva
+setting.clock.zone=0
+boot.loader=BOOTX64.EFI
+boot.kernel=kernel-x86_64
