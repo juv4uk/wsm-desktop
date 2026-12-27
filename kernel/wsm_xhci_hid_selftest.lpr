@@ -8,7 +8,7 @@
 
   Це не доказ роботи на залізі чи в QEMU: доказ у QEMU це kernel/qemu-usb.sh.
 }
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H-}{$J-}{$Q-}{$R-}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$H-}{$J-}{$Q-}{$R-}{$CODEPAGE UTF8}
 program wsm_xhci_hid_selftest;
 
 uses
@@ -142,7 +142,7 @@ begin
 end;
 
 { Наступний TRB кільця виробника, якщо він є; Link проходиться сам. }
-function Fetch(var Ep: TEpState; out At_: QWord; out Trb: TDW): Boolean;
+function Fetch(var Ep: TEpState; var At_: QWord; var Trb: TDW): Boolean;
 var
   P: PDW;
   I: LongInt;
@@ -189,7 +189,7 @@ begin
 end;
 
 { Що ввімкнено в порт хаба. Bits: біти швидкості в стані порту USB 2. }
-function Child(Hub: LongInt; Port: LongWord; out Bits: LongWord): LongInt;
+function Child(Hub: LongInt; Port: LongWord; var Bits: LongWord): LongInt;
 begin
   Result := 0;
   Bits := 0;
@@ -829,7 +829,7 @@ begin
 end;
 
 function MmioRead(Context: Pointer; Physical: QWord; Width: Byte;
-  out Value: LongWord): Boolean; cdecl;
+  var Value: LongWord): Boolean; cdecl;
 var
   Off: QWord;
 begin

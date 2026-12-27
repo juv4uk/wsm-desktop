@@ -14,7 +14,7 @@
 }
 unit vy_easter;
 
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -85,7 +85,7 @@ function EggLetter(I: LongInt): string;
 begin
   if (I < 0) or (I >= AlphabetCount) then
     Exit('');
-  Result := Lower[I];
+  EggLetter := Lower[I];
 end;
 
 procedure EggInit(var E: TEgg);
@@ -110,8 +110,8 @@ begin
     E.Clicks := 0;
   E.LastClickMs := NowMs;
   Inc(E.Clicks);
-  Result := E.Clicks >= CherryClicksNeeded;
-  if Result then
+  EggCherryClick := E.Clicks >= CherryClicksNeeded;
+  if EggCherryClick then
   begin
     E.Clicks := 0;
     Start(E, eeSprout);
@@ -120,7 +120,7 @@ end;
 
 function EggType(var E: TEgg; const Ch: string): Boolean;
 begin
-  Result := False;
+  EggType := False;
   if Ch = '' then
     Exit;               { Shift, стрілки й перемикання розкладки набору не перебивають }
   if (Ch = Lower[E.AlphaPos]) or (Ch = Upper[E.AlphaPos]) then
@@ -133,26 +133,26 @@ begin
   begin
     E.AlphaPos := 0;
     Start(E, eeLetters);
-    Result := True;
+    EggType := True;
   end;
 end;
 
 function EggSeasonBlossom(Month, Day: LongInt): Boolean;
 begin
-  Result := ((Month = 4) and (Day >= 10) and (Day <= 30)) or
+  EggSeasonBlossom := ((Month = 4) and (Day >= 10) and (Day <= 30)) or
     ((Month = 5) and (Day >= 1) and (Day <= 10));
 end;
 
 function EggSeasonGarden(Month, Day: LongInt): Boolean;
 begin
-  Result := (Month = 3) and (Day = 9);
+  EggSeasonGarden := (Month = 3) and (Day = 9);
 end;
 
 function EggDate(var E: TEgg; Year, Month, Day: LongInt): Boolean;
 var
   Today: LongInt;
 begin
-  Result := False;
+  EggDate := False;
   { Годинник без батарейки показує давнину: такій даті не віримо. }
   if (Year < 2026) or (Year > 9999) or (Month < 1) or (Month > 12) or (Day < 1) or (Day > 31) then
     Exit;
@@ -160,7 +160,7 @@ begin
   if EggFirstRun = 0 then
   begin
     EggFirstRun := Today;
-    Result := True;
+    EggDate := True;
   end;
   if EggSeenDay = Today then
     Exit;
@@ -174,18 +174,18 @@ begin
   else
     Exit;
   EggSeenDay := Today;
-  Result := True;
+  EggDate := True;
 end;
 
 function EggLength(Kind: LongInt): LongInt;
 begin
   case Kind of
-    eeBlossom: Result := 90;
-    eeSprout: Result := 60;
-    eeLetters: Result := 70;
-    eeCake: Result := 70;
+    eeBlossom: EggLength := 90;
+    eeSprout: EggLength := 60;
+    eeLetters: EggLength := 70;
+    eeCake: EggLength := 70;
   else
-    Result := 0;
+    EggLength := 0;
   end;
 end;
 
@@ -277,7 +277,7 @@ begin
 end;
 
 { Біла картка з рамкою й тінню по середині кадру; повертає лівий верхній кут. }
-procedure Card(var F: TFrame; W, H, Top: LongInt; out X, Y: LongInt);
+procedure Card(var F: TFrame; W, H, Top: LongInt; var X, Y: LongInt);
 begin
   X := (FrameW(F) - W) div 2;
   if X < 0 then X := 0;

@@ -2,7 +2,7 @@
 { Deterministic hosted tests for ACPI S5 discovery and x86 power command framing. }
 program wsm_power_selftest;
 
-{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, wsm.acpi, wsm.power, wsm.power_x86_64;
@@ -142,7 +142,7 @@ begin
   FixChecksum(FadtAt, 196, 9);
 end;
 
-function FakeRead8(Context: Pointer; Port: Word; out Value: Byte): Boolean; cdecl;
+function FakeRead8(Context: Pointer; Port: Word; var Value: Byte): Boolean; cdecl;
 begin
   Inc(Fake.Read8Count);
   Result := Port = WSM_POWER_KBC_STATUS;
@@ -157,7 +157,7 @@ begin
   Result := True;
 end;
 
-function FakeRead16(Context: Pointer; Port: Word; out Value: Word): Boolean; cdecl;
+function FakeRead16(Context: Pointer; Port: Word; var Value: Word): Boolean; cdecl;
 begin
   Inc(Fake.Read16Count);
   Result := (Port = Pm1aPort) or (Port = Pm1bPort);
@@ -179,7 +179,7 @@ begin
   Result := True;
 end;
 
-function ReadPowerInfo(out Info: TWsmAcpiPowerInfo): Boolean;
+function ReadPowerInfo(var Info: TWsmAcpiPowerInfo): Boolean;
 var
   Summary: TWsmAcpiSummary;
 begin

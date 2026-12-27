@@ -17,7 +17,7 @@
 }
 program wsm_tui_fv;
 
-{$mode fpc}{$modeswitch result}{$modeswitch out}{$modeswitch exceptions}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch exceptions}{$H+}{$CODEPAGE UTF8}
 {$ifdef unix}{$define fv_unicode}{$endif}
 
 uses
@@ -86,24 +86,24 @@ end;
 function HumanSize(Bytes: Int64): UnicodeString;
 begin
   if Bytes >= 1024 * 1024 * 1024 then
-    Result := UnicodeString(FormatFloat('0', Bytes / (1024 * 1024 * 1024)) + ' GiB')
+    HumanSize := UnicodeString(FormatFloat('0', Bytes / (1024 * 1024 * 1024)) + ' GiB')
   else
-    Result := UnicodeString(FormatFloat('0', Bytes / (1024 * 1024)) + ' MiB');
+    HumanSize := UnicodeString(FormatFloat('0', Bytes / (1024 * 1024)) + ' MiB');
 end;
 
 function DiskLabel(const Disk: TCandidate): UnicodeString;
 begin
-  Result := Disk.Path + '  ' + HumanSize(Disk.SizeBytes);
+  DiskLabel := Disk.Path + '  ' + HumanSize(Disk.SizeBytes);
   if Disk.Removable then
-    Result := Result + ' (знімний)';
+    DiskLabel := DiskLabel + ' (знімний)';
 end;
 
-function ReadTrimmed(const Path: string; out Value: string): Boolean;
+function ReadTrimmed(const Path: string; var Value: string): Boolean;
 var
   F: TextFile;
   Line: string;
 begin
-  Result := False;
+  ReadTrimmed := False;
   Value := '';
   if not FileExists(Path) then
     Exit;
@@ -116,7 +116,7 @@ begin
   begin
     ReadLn(F, Line);
     Value := Trim(Line);
-    Result := True;
+    ReadTrimmed := True;
   end;
   Close(F);
   {$I+}
@@ -129,7 +129,7 @@ const
 var
   I: LongInt;
 begin
-  Result := False;
+  IsIgnoredDisk := False;
   for I := Low(Prefixes) to High(Prefixes) do
     if Pos(Prefixes[I], Name) = 1 then
       Exit(True);
@@ -143,8 +143,8 @@ var
   N, I, J: LongInt;
   Tmp: TCandidate;
 begin
-  Result := nil;
-  SetLength(Result, 0);
+  ListDisks := nil;
+  SetLength(ListDisks, 0);
   if FindFirst(Root + '/*', faAnyFile, Info) <> 0 then
     Exit;
   try
@@ -160,44 +160,44 @@ begin
         Continue;
       if (Sectors <= 0) or (Sectors > High(Int64) div 512) then
         Continue;
-      N := Length(Result);
-      SetLength(Result, N + 1);
-      Result[N].Path := UnicodeString('/dev/' + Info.Name);
-      Result[N].SizeBytes := Sectors * 512;
-      Result[N].Removable := ReadTrimmed(Entry + '/removable', RemovableText)
+      N := Length(ListDisks);
+      SetLength(ListDisks, N + 1);
+      ListDisks[N].Path := UnicodeString('/dev/' + Info.Name);
+      ListDisks[N].SizeBytes := Sectors * 512;
+      ListDisks[N].Removable := ReadTrimmed(Entry + '/removable', RemovableText)
         and (RemovableText = '1');
     until FindNext(Info) <> 0;
   finally
     FindClose(Info);
   end;
   { FindFirst не обіцяє порядку; Python-еквівалент сортує кандидатів за назвою. }
-  for I := 1 to High(Result) do
+  for I := 1 to High(ListDisks) do
   begin
-    Tmp := Result[I];
+    Tmp := ListDisks[I];
     J := I;
-    while (J > 0) and (Result[J - 1].Path > Tmp.Path) do
+    while (J > 0) and (ListDisks[J - 1].Path > Tmp.Path) do
     begin
-      Result[J] := Result[J - 1];
+      ListDisks[J] := ListDisks[J - 1];
       Dec(J);
     end;
-    Result[J] := Tmp;
+    ListDisks[J] := Tmp;
   end;
 end;
 
 function SiblingBinary(const Name: string): string;
 begin
-  Result := IncludeTrailingPathDelimiter(ExtractFileDir(ParamStr(0))) + Name;
+  SiblingBinary := IncludeTrailingPathDelimiter(ExtractFileDir(ParamStr(0))) + Name;
 end;
 
 function RunPartition(const Disk: TCandidate; const Mode: UnicodeString;
-                      out Text: UnicodeString; out Code: LongInt): Boolean;
+                      var Text: UnicodeString; var Code: LongInt): Boolean;
 var
   Proc: TProcess;
   Raw: AnsiString;
   Count: LongInt;
   Ch: Char;
 begin
-  Result := False;
+  RunPartition := False;
   Text := '';
   Code := -1;
   if not FileExists(SiblingBinary(PartitionBinary)) then
@@ -244,7 +244,7 @@ begin
     Code := Proc.ExitStatus;
     {$ENDIF}
     Text := UTF8Decode(Raw);
-    Result := Code = 0;
+    RunPartition := Code = 0;
   finally
     Proc.Free;
   end;

@@ -14,7 +14,7 @@
 }
 unit vy_hw_report;
 
-{$mode fpc}{$modeswitch result}{$modeswitch out}{$modeswitch exceptions}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$modeswitch exceptions}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -34,7 +34,7 @@ type
   end;
 
 { '' якщо звіт придатний, інакше причина українською (що саме не так). }
-function HwReportCheck(const Json: string; out Info: THwReportInfo): string;
+function HwReportCheck(const Json: string; var Info: THwReportInfo): string;
 
 { Вносить звіт у знімок. SameSession = True лише коли джерело саме доводить, що звіт з цього
   завантаження (наприклад, лежить у tmpfs /run); тоді звіт "свіжий", інакше "застарілий". }
@@ -67,7 +67,7 @@ begin
       Exit(False);
 end;
 
-function HwReportCheck(const Json: string; out Info: THwReportInfo): string;
+function HwReportCheck(const Json: string; var Info: THwReportInfo): string;
 var
   Data: TJSONData;
   Root, Env, Priv: TJSONObject;

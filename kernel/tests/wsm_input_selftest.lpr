@@ -2,7 +2,7 @@
 { Самотест freestanding PS/2 decoder and vy_events-compatible input queue. }
 program wsm_input_selftest;
 
-{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, wsm.input, cwstring;

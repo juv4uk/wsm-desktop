@@ -6,7 +6,7 @@
 }
 unit wsm.pci;
 
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$J-}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$J-}{$CODEPAGE UTF8}
 {$asmmode intel}
 
 interface
@@ -25,7 +25,7 @@ type
 { Перебирає всі шини, пристрої й функції. Total це скільки знайдено, Stored скільки вмістилося
   в List (решта лише рахується). }
 procedure WsmPciEnumerate(Read32: TWsmPciRead32; var List: array of TWsmPciDevice;
-  out Stored, Total: LongInt);
+  var Stored, Total: LongInt);
 
 { Адреса для порту CF8 (механізм доступу N1). }
 function WsmPciAddress(Bus, Dev, Func, Offset: LongWord): LongWord;
@@ -86,7 +86,7 @@ end;
 {$ENDIF}
 
 procedure WsmPciEnumerate(Read32: TWsmPciRead32; var List: array of TWsmPciDevice;
-  out Stored, Total: LongInt);
+  var Stored, Total: LongInt);
 var
   Bus, Dev, Func, LastFunc: LongInt;
   Id, ClassReg, HeaderReg: LongWord;

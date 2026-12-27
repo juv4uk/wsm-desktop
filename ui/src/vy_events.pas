@@ -15,7 +15,7 @@
 }
 unit vy_events;
 
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -87,13 +87,13 @@ function MakeKey(AKey, AMods: LongInt): TEvent;
 procedure QueueInit(var Q: TEventQueue);
 { False, якщо черга повна: подію відкинуто й пораховано в Dropped. }
 function QueuePush(var Q: TEventQueue; const E: TEvent): Boolean;
-function QueuePop(var Q: TEventQueue; out E: TEvent): Boolean;
+function QueuePop(var Q: TEventQueue; var E: TEvent): Boolean;
 
 function KeyName(Key: LongInt): string;
-function ParseKey(const Name: string; out Key: LongInt): Boolean;
+function ParseKey(const Name: string; var Key: LongInt): Boolean;
 function BindingText(Key, Mods: LongInt): string;
 { "ctrl+w", "alt+tab", "f10". Регістр не має значення, порядок модифікаторів довільний. }
-function ParseBinding(const Spec: string; out Key, Mods: LongInt): Boolean;
+function ParseBinding(const Spec: string; var Key, Mods: LongInt): Boolean;
 { Чи повторюється клавіша, поки її тримають (ідея таблиці повторів із Lisa): літери, цифри, розділові
   знаки, пропуск, Backspace, Tab, Enter, стрілки й клавіші редагування. Не повторюються Esc, F1..F12,
   Super і службова подія розкладки: їх повтор лише шкодив би. }
@@ -156,7 +156,7 @@ function RepeatCount(HeldMs: LongInt): LongInt;
 function EventToLine(const E: TEvent): string;
 { '' якщо рядок прийнято (порожній рядок дає Kind = -1), інакше текст помилки.
   PX, PY це поточна точка вказівника для d і u. }
-function LineToEvent(const Line: string; PX, PY: LongInt; out E: TEvent): string;
+function LineToEvent(const Line: string; PX, PY: LongInt; var E: TEvent): string;
 
 implementation
 
@@ -194,7 +194,7 @@ begin
   Result := True;
 end;
 
-function QueuePop(var Q: TEventQueue; out E: TEvent): Boolean;
+function QueuePop(var Q: TEventQueue; var E: TEvent): Boolean;
 begin
   if Q.Count = 0 then
   begin
@@ -255,7 +255,7 @@ begin
   end;
 end;
 
-function ParseKey(const Name: string; out Key: LongInt): Boolean;
+function ParseKey(const Name: string; var Key: LongInt): Boolean;
 var
   N: string;
   K, F, Code: LongInt;
@@ -304,7 +304,7 @@ begin
   Result := Result + KeyName(Key);
 end;
 
-function ParseBinding(const Spec: string; out Key, Mods: LongInt): Boolean;
+function ParseBinding(const Spec: string; var Key, Mods: LongInt): Boolean;
 var
   S, Tok: string;
   P, M: LongInt;
@@ -428,7 +428,7 @@ begin
   end;
 end;
 
-function LineToEvent(const Line: string; PX, PY: LongInt; out E: TEvent): string;
+function LineToEvent(const Line: string; PX, PY: LongInt; var E: TEvent): string;
 var
   S, A, B, Spec: string;
   P, X, Y, Key, Mods: LongInt;

@@ -2,7 +2,7 @@
 { Strict WebAssembly Core Module / WASI Preview 1 import checker. }
 program wsm_wasi_imports_check;
 
-{$mode fpc}{$modeswitch result}{$modeswitch out}{$modeswitch exceptions}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$modeswitch exceptions}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, Classes, fpjson, jsonparser;

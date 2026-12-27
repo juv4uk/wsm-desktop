@@ -12,7 +12,7 @@
 }
 unit vy_hw_profile;
 
-{$mode fpc}{$modeswitch result}{$modeswitch out}{$modeswitch exceptions}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$modeswitch exceptions}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -35,7 +35,7 @@ type
   end;
 
 { '' якщо докази придатні, інакше причина українською. }
-function HwProfileCheck(const Json: string; out Info: THwProfileInfo): string;
+function HwProfileCheck(const Json: string; var Info: THwProfileInfo): string;
 
 { 'pci:v00001AF4d00001043...' -> '1af4:1043'; '' якщо це не PCI. }
 function HwPciIdOf(const Modalias: string): string;
@@ -110,7 +110,7 @@ begin
   Result := Prev <> '-';
 end;
 
-function StringList(O: TJSONObject; const Key: string; out Items: THwTextArray; MinCount: LongInt): string;
+function StringList(O: TJSONObject; const Key: string; var Items: THwTextArray; MinCount: LongInt): string;
 var
   D: TJSONData;
   A: TJSONArray;
@@ -138,7 +138,7 @@ begin
   Result := (P <> '') and (P[1] <> '/') and (P[1] <> '\') and (Pos('..', P) = 0) and (Pos(':', P) = 0);
 end;
 
-function HwProfileCheck(const Json: string; out Info: THwProfileInfo): string;
+function HwProfileCheck(const Json: string; var Info: THwProfileInfo): string;
 var
   Data, D: TJSONData;
   Root, Prof, Sig, Fn, Art: TJSONObject;

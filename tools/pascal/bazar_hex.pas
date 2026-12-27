@@ -53,7 +53,7 @@ begin
     Exit;
   for I := 1 to Length(S) do
     if not (S[I] in HexLower) then
-      Exit(False);
+      begin IsHexLower := False; Exit; end;
 end;
 
 function IsHexAny(const S: string): Boolean;
@@ -65,7 +65,7 @@ begin
     Exit;
   for I := 1 to Length(S) do
     if not (S[I] in HexAny) then
-      Exit(False);
+      begin IsHexAny := False; Exit; end;
 end;
 
 function IsHexLen(const S: string; Len: LongInt; AllowUpper: Boolean): Boolean;
@@ -77,7 +77,7 @@ begin
     Exit;
   for I := 1 to Length(S) do
     if not IsHexDigit(S[I], AllowUpper) then
-      Exit(False);
+      begin IsHexLen := False; Exit; end;
 end;
 
 end.

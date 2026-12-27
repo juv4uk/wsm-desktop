@@ -12,7 +12,7 @@
   Кадр кодує й розбирає той самий wsm_block, що й ядро: тест не має власної копії формату.
   Код виходу 0 лише коли перевірка справді пройшла.
 }
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 program wsm_k6_disk;
 
 uses
@@ -44,7 +44,7 @@ begin
   Result := True;
 end;
 
-procedure MemDevice(out D: TBlockDevice);
+procedure MemDevice(var D: TBlockDevice);
 begin
   FillChar(D, SizeOf(D), 0);
   D.BlockCount := 1;

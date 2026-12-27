@@ -3,7 +3,7 @@
   Самотест xHCI capability inventory.
   Модель MMIO не має операцій запису: перевіряємо лише читання CAP space.
 }
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H-}{$J-}{$Q-}{$R-}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$H-}{$J-}{$Q-}{$R-}{$CODEPAGE UTF8}
 program wsm_xhci_selftest;
 
 uses
@@ -39,7 +39,7 @@ begin
 end;
 
 function MmioRead(Context: Pointer; Physical: QWord; Width: Byte;
-  out Value: LongWord): Boolean; cdecl;
+  var Value: LongWord): Boolean; cdecl;
 var
   Model: ^TModel;
   Offset, Index: QWord;

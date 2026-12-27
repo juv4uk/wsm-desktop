@@ -6,7 +6,7 @@
   контекстів служить усім шинам. Перевіряється на хості. }
 unit wsm.vtd;
 
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$J-}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$J-}{$CODEPAGE UTF8}
 
 interface
 
@@ -45,13 +45,13 @@ type
   end;
 
 { False: не DMAR, зіпсована довжина або жодного блоку перекладу. }
-function WsmDmarParse(Table: PByte; Length: LongWord; out D: TWsmDmar): Boolean;
+function WsmDmarParse(Table: PByte; Length: LongWord; var D: TWsmDmar): Boolean;
 function WsmVtdBuild(var V: TWsmVtdTables; Levels: Byte; Limit: QWord): Boolean;
 function WsmVtdRootPhys(const V: TWsmVtdTables): QWord;
 { Забирає сторінку 4 КіБ, де лежить Address, у всіх пристроїв. }
 function WsmVtdProtect(var V: TWsmVtdTables; Address: QWord): Boolean;
 { Те, що побачить блок перекладу: True і фізична адреса, коли доступ дозволено. }
-function WsmVtdTranslate(const V: TWsmVtdTables; Address: QWord; out Phys: QWord): Boolean;
+function WsmVtdTranslate(const V: TWsmVtdTables; Address: QWord; var Phys: QWord): Boolean;
 function WsmVtdFaultDecode(Low, High: QWord): TWsmVtdFault;
 
 implementation
@@ -83,7 +83,7 @@ begin
     Result := Result or (QWord(P[I]) shl (8 * I));
 end;
 
-function WsmDmarParse(Table: PByte; Length: LongWord; out D: TWsmDmar): Boolean;
+function WsmDmarParse(Table: PByte; Length: LongWord; var D: TWsmDmar): Boolean;
 var
   At, Size: LongWord;
 begin
@@ -193,7 +193,7 @@ begin
   Result := True;
 end;
 
-function WsmVtdTranslate(const V: TWsmVtdTables; Address: QWord; out Phys: QWord): Boolean;
+function WsmVtdTranslate(const V: TWsmVtdTables; Address: QWord; var Phys: QWord): Boolean;
 var
   Entry: QWord;
   Pt: PWsmVtdTable;

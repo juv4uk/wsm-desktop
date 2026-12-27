@@ -9,7 +9,7 @@
   клавішею і є в моделі дій; наявні еталони без змін. }
 program vy_cmd_model_selftest;
 
-{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF}
@@ -30,16 +30,16 @@ begin
   end;
 end;
 
-function ReadSource(const Name: string; out Text2: string): Boolean;
+function ReadSource(const Name: string; var Text2: string): Boolean;
 var
   F: Text;
   Line: string;
 begin
   Text2 := '';
-  Result := False;
+  ReadSource := False;
   if not FileExists(Name) then
     Exit;
-  Result := True;
+  ReadSource := True;
   Assign(F, Name);
   Reset(F);
   while not Eof(F) do

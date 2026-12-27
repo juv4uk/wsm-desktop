@@ -2,7 +2,7 @@
 { Пряме подання інсталятора в системі "Вишня".
   Модуль лише використовує наявні vy_wm і vy_ctrl як бібліотеки. Цикл подій,
   перемикання активного app і доставка черги залишаються власністю оболонки. }
-{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 unit vy_install_shell;
 
 interface
@@ -15,7 +15,7 @@ uses
   vy_install_hw,
   vy_install_view,
   vy_region,
-  vy_wm;
+  vy_wm, vy_wm_menu;
 
 const
   InstallerShellDialogWidth = 380;
@@ -72,7 +72,7 @@ function InstallerShellTakeJournalRequest(var Session: TInstallerShellSession): 
 function InstallerShellTakeImageRequest(var Session: TInstallerShellSession): Boolean;
 function InstallerShellTakeDraftRequest(var Session: TInstallerShellSession): Boolean;
 
-function InstallerShellSelfTest(out Failures: string): Boolean;
+function InstallerShellSelfTest(var Failures: string): Boolean;
 
 implementation
 
@@ -373,7 +373,7 @@ begin
   Session.ImageRequested := False;
 end;
 
-function InstallerShellSelfTest(out Failures: string): Boolean;
+function InstallerShellSelfTest(var Failures: string): Boolean;
 var
   Wm: TWm;
   Session: TInstallerShellSession;

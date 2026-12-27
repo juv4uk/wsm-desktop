@@ -5,7 +5,7 @@
 }
 unit wsm.power_x86_64;
 
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$J-}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$J-}{$CODEPAGE UTF8}
 
 interface
 
@@ -18,7 +18,7 @@ implementation
 
 {$asmmode att}
 
-function PortRead8(Context: Pointer; Port: Word; out Value: Byte): Boolean;
+function PortRead8(Context: Pointer; Port: Word; var Value: Byte): Boolean;
   cdecl; assembler; nostackframe;
 asm
   testq %rdx, %rdx
@@ -43,7 +43,7 @@ asm
   movb $1, %al
 end;
 
-function PortRead16(Context: Pointer; Port: Word; out Value: Word): Boolean;
+function PortRead16(Context: Pointer; Port: Word; var Value: Word): Boolean;
   cdecl; assembler; nostackframe;
 asm
   testq %rdx, %rdx

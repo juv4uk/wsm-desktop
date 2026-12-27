@@ -2,13 +2,13 @@
 { Інтеграційний самотест FPC: процес не блокує UI, вивід парситься, процес скасовується. }
 program vy_editor_build_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   vy_wm_types,
   {$IFDEF UNIX}cwstring,{$ENDIF}
   Classes, SysUtils, BaseUnix,
-  vy_region, vy_wm, vy_events, vy_cells, vy_editor, vy_editor_host, vy_editfile, vy_editbuf;
+  vy_region, vy_wm, vy_events, vy_cells, vy_editor, vy_editor_host, vy_editfile, vy_editbuf, vy_wm_menu;
 
 var
   Checks, Failed: LongInt;
@@ -31,13 +31,13 @@ var
   F: TFileStream;
 begin
   F := TFileStream.Create(Path, fmCreate);
-  try
-    if Body <> '' then F.WriteBuffer(Body[1], Length(Body));
-  finally
-    F.Free;
-  end;
+  if Body <> '' then F.WriteBuffer(Body[1], Length(Body));
+  F.Free;
   if fpChmod(PChar(Path), &755) <> 0 then
-    raise Exception.Create('не вдалося зробити тестовий компілятор виконуваним');
+  begin
+    WriteLn('НЕ ВДАЛОСЯ: тестовий компілятор не став виконуваним');
+    Halt(1);
+  end;
 end;
 
 { Крутить цикл UI, доки йде збирання чи запущена програма. }
@@ -75,7 +75,10 @@ begin
   Root := IncludeTrailingPathDelimiter(GetTempDir(False)) +
     'wsm-editor-build-' + IntToStr(GetTickCount64);
   if not ForceDirectories(Root) then
-    raise Exception.Create('не вдалося створити тимчасову теку');
+  begin
+    WriteLn('НЕ ВДАЛОСЯ: тимчасова тека не створюється');
+    Halt(1);
+  end;
 
   SourcePath := IncludeTrailingPathDelimiter(Root) + 'Програма з пробілом.pas';
   FakeCompiler := IncludeTrailingPathDelimiter(Root) + 'fake-fpc.sh';

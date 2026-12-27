@@ -13,7 +13,7 @@
   і tools/pascal (маніфест, менеджер, залежності), щоб ніхто не тягнув TCard
   і розбір картки заради перевірки одного рядка.
 }
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 unit vy_package_id;
 
 interface
