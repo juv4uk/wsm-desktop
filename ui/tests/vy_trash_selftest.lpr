@@ -5,7 +5,7 @@
   Запуск: vy_trash_selftest --selftest }
 program vy_trash_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF}
@@ -23,7 +23,7 @@ var
 
 function SizedFreeBytes(Ctx: TFsContext): Int64;
 begin
-  Result := SizedSpace;
+  SizedFreeBytes := SizedSpace;
 end;
 
 function SizedRemove(Ctx: TFsContext; const P: string): Boolean;
@@ -31,14 +31,14 @@ var
   Size: Int64;
 begin
   Size := TreeBytes(MemFsAsFs(PMemFs(Ctx)^), P);   { вільне місце росте на розмір прибраного }
-  Result := FsRemove(MemFsAsFs(PMemFs(Ctx)^), P);
-  if Result and (SizedSpace >= 0) then
+  SizedRemove := FsRemove(MemFsAsFs(PMemFs(Ctx)^), P);
+  if SizedRemove and (SizedSpace >= 0) then
     SizedSpace := SizedSpace + Size;
 end;
 
 { Система в пам'яті M і її таблиця F: усе як у TMemFs, лише вільного місця
   вона знає більше. }
-procedure SizedFsInit(var M: TMemFs; out F: TFs);
+procedure SizedFsInit(var M: TMemFs; var F: TFs);
 begin
   MemFsInit(M);
   F := MemFsAsFs(M);
@@ -63,22 +63,22 @@ function MakeList(const Sizes: array of Int64): TTrashList;
 var
   I: LongInt;
 begin
-  Result.N := Length(Sizes);
-  Result.More := False;
+  MakeList.N := Length(Sizes);
+  MakeList.More := False;
   for I := 0 to High(Sizes) do
   begin
-    Result.E[I].Path := '/Кошик/' + IntToStr(I);
-    Result.E[I].Bytes := Sizes[I];
-    Result.E[I].Seq := I + 1;      { 0 найстаріший }
-    Result.E[I].Purge := False;
+    MakeList.E[I].Path := '/Кошик/' + IntToStr(I);
+    MakeList.E[I].Bytes := Sizes[I];
+    MakeList.E[I].Seq := I + 1;      { 0 найстаріший }
+    MakeList.E[I].Purge := False;
   end;
 end;
 
 function Policy(M: TTrashMode; MaxBytes: Int64; MaxItems: LongInt): TTrashPolicy;
 begin
-  Result.Mode := M;
-  Result.MaxBytes := MaxBytes;
-  Result.MaxItems := MaxItems;
+  Policy.Mode := M;
+  Policy.MaxBytes := MaxBytes;
+  Policy.MaxItems := MaxItems;
 end;
 
 procedure TestPlan;

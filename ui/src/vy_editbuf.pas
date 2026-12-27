@@ -11,7 +11,7 @@
 }
 unit vy_editbuf;
 
-{$mode fpc}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -108,7 +108,7 @@ begin
     Exit(0);
   if Col > Length(S) then
     Exit(Length(S));
-  Result := Col;
+  Snap := Col;
   if (Col <= 0) or (Col >= Length(S)) or
      ((Ord(S[Col + 1]) and $C0) <> $80) then
     Exit;
@@ -118,7 +118,7 @@ begin
   P := Start + 1;
   NextUtf8CodePoint(RawByteString(S), P);
   if P - 1 > Col then
-    Result := Start;
+    Snap := Start;
 end;
 
 function PrevCol(const S: string; Col: LongInt): LongInt;
@@ -133,9 +133,9 @@ begin
   P := Start;
   NextUtf8CodePoint(RawByteString(S), P);
   if P - 1 = Col then
-    Result := Start - 1
+    PrevCol := Start - 1
   else
-    Result := Col - 1;
+    PrevCol := Col - 1;
 end;
 
 function NextCol(const S: string; Col: LongInt): LongInt;
@@ -146,35 +146,35 @@ begin
     Exit(Length(S));
   P := Col + 1;
   NextUtf8CodePoint(RawByteString(S), P);
-  Result := P - 1;
+  NextCol := P - 1;
 end;
 
 { ---- позиції ---- }
 
 function EditPos(Line, Col: LongInt): TEditPos;
 begin
-  Result.Line := Line;
-  Result.Col := Col;
+  EditPos.Line := Line;
+  EditPos.Col := Col;
 end;
 
 function Before(const A, C: TEditPos): Boolean;
 begin
-  Result := (A.Line < C.Line) or ((A.Line = C.Line) and (A.Col < C.Col));
+  Before := (A.Line < C.Line) or ((A.Line = C.Line) and (A.Col < C.Col));
 end;
 
 function Same(const A, C: TEditPos): Boolean;
 begin
-  Result := (A.Line = C.Line) and (A.Col = C.Col);
+  Same := (A.Line = C.Line) and (A.Col = C.Col);
 end;
 
 function Clamp(const B: TEditBuf; const P: TEditPos): TEditPos;
 begin
-  Result := P;
-  if Result.Line < 0 then
-    Result := EditPos(0, 0);
-  if Result.Line > High(B.Lines) then
-    Result := EditPos(High(B.Lines), Length(B.Lines[High(B.Lines)].Text));
-  Result.Col := Snap(B.Lines[Result.Line].Text, Result.Col);
+  Clamp := P;
+  if Clamp.Line < 0 then
+    Clamp := EditPos(0, 0);
+  if Clamp.Line > High(B.Lines) then
+    Clamp := EditPos(High(B.Lines), Length(B.Lines[High(B.Lines)].Text));
+  Clamp.Col := Snap(B.Lines[Clamp.Line].Text, Clamp.Col);
 end;
 
 function EditColumn(const B: TEditBuf; const P: TEditPos): LongInt;
@@ -182,19 +182,19 @@ var
   Q: TEditPos;
 begin
   Q := Clamp(B, P);
-  Result := Q.Col;
+  EditColumn := Q.Col;
 end;
 
 function EditPosAtColumn(const B: TEditBuf; Line, Column: LongInt): TEditPos;
 begin
-  Result := Clamp(B, EditPos(Line, 0));
+  EditPosAtColumn := Clamp(B, EditPos(Line, 0));
   if (Line < 0) or (Line > High(B.Lines)) then
     Exit;
   if Column < 0 then
     Column := 0;
   if Column > Length(B.Lines[Line].Text) then
     Column := Length(B.Lines[Line].Text);
-  Result.Col := Snap(B.Lines[Line].Text, Column);
+  EditPosAtColumn.Col := Snap(B.Lines[Line].Text, Column);
 end;
 
 { ---- розбиття тексту ---- }
@@ -208,23 +208,23 @@ begin
   for I := 1 to Length(Text) do
     if Text[I] = #10 then
       Inc(N);
-  Result := nil;
-  SetLength(Result, N);
+  Split := nil;
+  SetLength(Split, N);
   N := 0;
   Start := 1;
   for I := 1 to Length(Text) do
     if Text[I] = #10 then
     begin
       Len := I - Start;
-      Result[N].Crlf := (Len > 0) and (Text[I - 1] = #13);
-      if Result[N].Crlf then
+      Split[N].Crlf := (Len > 0) and (Text[I - 1] = #13);
+      if Split[N].Crlf then
         Dec(Len);
-      Result[N].Text := Copy(Text, Start, Len);
+      Split[N].Text := Copy(Text, Start, Len);
       Inc(N);
       Start := I + 1;
     end;
-  Result[N].Text := Copy(Text, Start, Length(Text) - Start + 1);
-  Result[N].Crlf := False;
+  Split[N].Text := Copy(Text, Start, Length(Text) - Start + 1);
+  Split[N].Crlf := False;
 end;
 
 { Складає рядки в один текст; Lf = True ставить усюди LF. Один прохід: великий файл. }
@@ -236,7 +236,7 @@ var
   begin
     if S <> '' then
     begin
-      Move(S[1], Result[P], Length(S));
+      Move(S[1], Join[P], Length(S));
       Inc(P, Length(S));
     end;
   end;
@@ -249,8 +249,8 @@ begin
     if I < High(L) then
       if L[I].Crlf and not Lf then Inc(N, 2) else Inc(N, 1);
   end;
-  Result := '';
-  SetLength(Result, N);
+  Join := '';
+  SetLength(Join, N);
   P := 1;
   for I := 0 to High(L) do
   begin
@@ -267,23 +267,23 @@ var
   I, N: LongInt;
 begin
   N := C.Line - A.Line + 1;
-  Result := nil;
-  SetLength(Result, N);
+  Extract := nil;
+  SetLength(Extract, N);
   for I := 0 to N - 1 do
-    Result[I] := B.Lines[A.Line + I];
-  Result[N - 1].Text := Copy(Result[N - 1].Text, 1, C.Col);
-  Delete(Result[0].Text, 1, A.Col);
-  Result[N - 1].Crlf := False;
+    Extract[I] := B.Lines[A.Line + I];
+  Extract[N - 1].Text := Copy(Extract[N - 1].Text, 1, C.Col);
+  Delete(Extract[0].Text, 1, A.Col);
+  Extract[N - 1].Crlf := False;
 end;
 
 { Кінець шматка New, вставленого в позицію A. }
 function EndOf(const A: TEditPos; const New: TEditLines): TEditPos;
 begin
-  Result.Line := A.Line + High(New);
+  EndOf.Line := A.Line + High(New);
   if High(New) = 0 then
-    Result.Col := A.Col + Length(New[0].Text)
+    EndOf.Col := A.Col + Length(New[0].Text)
   else
-    Result.Col := Length(New[High(New)].Text);
+    EndOf.Col := Length(New[High(New)].Text);
 end;
 
 procedure Splice(var B: TEditBuf; const A, C: TEditPos; const New: TEditLines);
@@ -390,19 +390,19 @@ end;
 
 function EditGetText(const B: TEditBuf): string;
 begin
-  Result := Join(B.Lines, False);
+  EditGetText := Join(B.Lines, False);
 end;
 
 function EditLineCount(const B: TEditBuf): LongInt;
 begin
-  Result := Length(B.Lines);
+  EditLineCount := Length(B.Lines);
 end;
 
 function EditLineText(const B: TEditBuf; Line: LongInt): string;
 begin
   if (Line < 0) or (Line > High(B.Lines)) then
     Exit('');
-  Result := B.Lines[Line].Text;
+  EditLineText := B.Lines[Line].Text;
 end;
 
 { ---- курсор і виділення ---- }
@@ -437,7 +437,7 @@ end;
 
 function EditHasSelection(const B: TEditBuf): Boolean;
 begin
-  Result := not Same(B.Cursor, B.Anchor);
+  EditHasSelection := not Same(B.Cursor, B.Anchor);
 end;
 
 function EditSelectedText(const B: TEditBuf): string;
@@ -445,27 +445,27 @@ var
   A, C: TEditPos;
 begin
   SelectionBounds(B, A, C);
-  Result := Join(Extract(B, A, C), True);
+  EditSelectedText := Join(Extract(B, A, C), True);
 end;
 
 function LeftOf(const B: TEditBuf; const P: TEditPos): TEditPos;
 begin
   if P.Col > 0 then
-    Result := EditPos(P.Line, PrevCol(B.Lines[P.Line].Text, P.Col))
+    LeftOf := EditPos(P.Line, PrevCol(B.Lines[P.Line].Text, P.Col))
   else if P.Line > 0 then
-    Result := EditPos(P.Line - 1, Length(B.Lines[P.Line - 1].Text))
+    LeftOf := EditPos(P.Line - 1, Length(B.Lines[P.Line - 1].Text))
   else
-    Result := P;
+    LeftOf := P;
 end;
 
 function RightOf(const B: TEditBuf; const P: TEditPos): TEditPos;
 begin
   if P.Col < Length(B.Lines[P.Line].Text) then
-    Result := EditPos(P.Line, NextCol(B.Lines[P.Line].Text, P.Col))
+    RightOf := EditPos(P.Line, NextCol(B.Lines[P.Line].Text, P.Col))
   else if P.Line < High(B.Lines) then
-    Result := EditPos(P.Line + 1, 0)
+    RightOf := EditPos(P.Line + 1, 0)
   else
-    Result := P;
+    RightOf := P;
 end;
 
 procedure EditLeft(var B: TEditBuf; Extend: Boolean);
@@ -540,7 +540,7 @@ end;
 
 function WordCodePoint(CodePoint: LongInt): Boolean;
 begin
-  Result := ((CodePoint >= Ord('A')) and (CodePoint <= Ord('Z'))) or
+  WordCodePoint := ((CodePoint >= Ord('A')) and (CodePoint <= Ord('Z'))) or
     ((CodePoint >= Ord('a')) and (CodePoint <= Ord('z'))) or
     ((CodePoint >= Ord('0')) and (CodePoint <= Ord('9'))) or
     (CodePoint = Ord('_')) or
@@ -553,7 +553,7 @@ var
   P: LongInt;
 begin
   P := Col + 1;
-  Result := NextUtf8CodePoint(RawByteString(S), P);
+  CodePointAt := NextUtf8CodePoint(RawByteString(S), P);
 end;
 
 function CodePointBefore(const S: string; Col: LongInt): LongInt;
@@ -564,7 +564,7 @@ begin
     Exit(-1);
   Start := PrevCol(S, Col);
   P := Start + 1;
-  Result := NextUtf8CodePoint(RawByteString(S), P);
+  CodePointBefore := NextUtf8CodePoint(RawByteString(S), P);
 end;
 
 procedure EditWordLeft(var B: TEditBuf; Extend: Boolean);
@@ -674,8 +674,8 @@ end;
 
 function EditUndo(var B: TEditBuf): Boolean;
 begin
-  Result := B.OpCount > 0;
-  if not Result then
+  EditUndo := B.OpCount > 0;
+  if not EditUndo then
     Exit;
   Dec(B.OpCount);
   Inc(B.RedoCount);
@@ -689,8 +689,8 @@ end;
 
 function EditRedo(var B: TEditBuf): Boolean;
 begin
-  Result := B.RedoCount > 0;
-  if not Result then
+  EditRedo := B.RedoCount > 0;
+  if not EditRedo then
     Exit;
   Splice(B, B.Ops[B.OpCount].At, EndOf(B.Ops[B.OpCount].At, B.Ops[B.OpCount].Old),
     B.Ops[B.OpCount].New);
@@ -705,14 +705,14 @@ end;
 function TopId(const B: TEditBuf): LongInt;
 begin
   if B.OpCount = 0 then
-    Result := 0
+    TopId := 0
   else
-    Result := B.Ops[B.OpCount - 1].Id;
+    TopId := B.Ops[B.OpCount - 1].Id;
 end;
 
 function EditModified(const B: TEditBuf): Boolean;
 begin
-  Result := TopId(B) <> B.SavedId;
+  EditModified := TopId(B) <> B.SavedId;
 end;
 
 procedure EditMarkSaved(var B: TEditBuf);
@@ -728,29 +728,29 @@ function Fold(const S: RawByteString): RawByteString;
 var
   Start, P, CodePoint: LongInt;
 begin
-  Result := S;
-  UniqueString(Result);
+  Fold := S;
+  UniqueString(Fold);
   P := 1;
-  while P <= Length(Result) do
+  while P <= Length(Fold) do
   begin
     Start := P;
-    CodePoint := NextUtf8CodePoint(Result, P);
+    CodePoint := NextUtf8CodePoint(Fold, P);
     if (CodePoint >= Ord('A')) and (CodePoint <= Ord('Z')) then
-      Result[Start] := AnsiChar(CodePoint + 32)
+      Fold[Start] := AnsiChar(CodePoint + 32)
     else if (CodePoint >= $0410) and (CodePoint <= $041F) then
-      Result[Start + 1] := AnsiChar(Ord(Result[Start + 1]) + $20)
+      Fold[Start + 1] := AnsiChar(Ord(Fold[Start + 1]) + $20)
     else if (CodePoint >= $0420) and (CodePoint <= $042F) then
     begin
-      Result[Start] := AnsiChar(Ord(Result[Start]) + 1);
-      Result[Start + 1] := AnsiChar(Ord(Result[Start + 1]) - $20);
+      Fold[Start] := AnsiChar(Ord(Fold[Start]) + 1);
+      Fold[Start + 1] := AnsiChar(Ord(Fold[Start + 1]) - $20);
     end
     else if (CodePoint >= $0400) and (CodePoint <= $040F) then
     begin
-      Result[Start] := AnsiChar(Ord(Result[Start]) + 1);
-      Result[Start + 1] := AnsiChar(Ord(Result[Start + 1]) + $10);
+      Fold[Start] := AnsiChar(Ord(Fold[Start]) + 1);
+      Fold[Start + 1] := AnsiChar(Ord(Fold[Start + 1]) + $10);
     end
     else if CodePoint = $0490 then
-      Result[Start + 1] := AnsiChar(Ord(Result[Start + 1]) + 1);
+      Fold[Start + 1] := AnsiChar(Ord(Fold[Start + 1]) + 1);
   end;
 end;
 
@@ -760,7 +760,7 @@ var
   N, Hay: RawByteString;
   Step, Line, Col, Found, P: LongInt;
 begin
-  Result := False;
+  EditFind := False;
   if (Needle = '') or (Pos(#10, Needle) > 0) then
     Exit;
   if MatchCase then N := RawByteString(Needle) else N := Fold(RawByteString(Needle));

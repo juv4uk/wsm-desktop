@@ -12,7 +12,7 @@
 }
 unit wsm.kernel_hw;
 
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$J-}{$CODEPAGE UTF8}
+{$mode fpc}{$J-}{$CODEPAGE UTF8}
 
 interface
 
@@ -87,31 +87,31 @@ var
 
 function WsmHwAlignedPage(Base: PByte): PByte;
 begin
-  Result := PByte((PtrUInt(Base) + 4095) and not PtrUInt(4095));
+  WsmHwAlignedPage := PByte((PtrUInt(Base) + 4095) and not PtrUInt(4095));
 end;
 
 function WsmHwPciRead32(Context: Pointer; const Bdf: TPCIBdf; Offset: Word;
   var Value: LongWord): Boolean; cdecl;
 begin
-  Result := WsmPciMechanism1Read32(@PHw(Context)^.Pci, Bdf, Offset, Value);
+  WsmHwPciRead32 := WsmPciMechanism1Read32(@PHw(Context)^.Pci, Bdf, Offset, Value);
 end;
 
 function WsmHwPciWrite32(Context: Pointer; const Bdf: TPCIBdf; Offset: Word;
   Value: LongWord): Boolean; cdecl;
 begin
-  Result := WsmPciMechanism1Write32(@PHw(Context)^.Pci, Bdf, Offset, Value);
+  WsmHwPciWrite32 := WsmPciMechanism1Write32(@PHw(Context)^.Pci, Bdf, Offset, Value);
 end;
 
 function WsmHwMmioRead(Context: Pointer; Physical: QWord; Width: Byte;
   var Value: LongWord): Boolean; cdecl;
 begin
-  Result := WsmVirtioX86MmioRead(@PHw(Context)^.Window, Physical, Width, Value);
+  WsmHwMmioRead := WsmVirtioX86MmioRead(@PHw(Context)^.Window, Physical, Width, Value);
 end;
 
 function WsmHwMmioWrite(Context: Pointer; Physical: QWord; Width: Byte;
   Value: LongWord): Boolean; cdecl;
 begin
-  Result := WsmVirtioX86MmioWrite(@PHw(Context)^.Window, Physical, Width, Value);
+  WsmHwMmioWrite := WsmVirtioX86MmioWrite(@PHw(Context)^.Window, Physical, Width, Value);
 end;
 
 { Діапазон придатний для читання через пряме відображення лише якщо його цілком покриває
@@ -120,7 +120,7 @@ function CbReadable(Context: Pointer; Physical, Length: QWord): Boolean; cdecl;
 var
   Ov, Cov: Boolean;
 begin
-  Result := WsmMemMapRange(PHw(Context)^.Regions, PHw(Context)^.RegionCount,
+  CbReadable := WsmMemMapRange(PHw(Context)^.Regions, PHw(Context)^.RegionCount,
     Physical, Length, Ov, Cov) and Cov;
 end;
 
@@ -132,7 +132,7 @@ begin
   if not WsmMemMapRange(PHw(Context)^.Regions, PHw(Context)^.RegionCount,
     Physical, Length, Ov, Cov) then
     Exit(True);
-  Result := Ov;
+  CbIsRam := Ov;
 end;
 
 { Вікно MMIO народжується при першому відображенні. }
@@ -168,14 +168,14 @@ begin
     Exit(False);
   Hw.WindowReady := True;
   Hw.WindowFailed := False;
-  Result := True;
+  EnsureWindow := True;
 end;
 
 function WsmHwEnsureMapped(Context: Pointer; Physical, Length: QWord): Boolean; cdecl;
 begin
   if not EnsureWindow then
     Exit(False);
-  Result := WsmVirtioX86EnsureMapped(@Hw.Window, Physical, Length);
+  WsmHwEnsureMapped := WsmVirtioX86EnsureMapped(@Hw.Window, Physical, Length);
 end;
 
 procedure WsmHwFence(Context: Pointer);
@@ -200,7 +200,7 @@ begin
     if not WsmHwPciRead32(@Hw, Bdf, $04, Cmd) then
       Exit(False);
   end;
-  Result := (Cmd and $06) = $06;
+  WsmHwEnablePci := (Cmd and $06) = $06;
 end;
 
 function WsmHwSetup(BootInfo: Pointer): PAnsiChar;
@@ -225,18 +225,18 @@ begin
   if not WsmPciMechanism1BindX86(Hw.Pci, @Hw.PciLock, @Hw.PciCpu) then
     Exit(Hw.SetupReason);
   Hw.SetupReason := nil;
-  Result := nil;
+  WsmHwSetup := nil;
 end;
 
 function HexDigitChar(N: LongWord): Char;
 begin
-  if N < 10 then Result := Chr(Ord('0') + N)
-  else Result := Chr(Ord('a') + N - 10);
+  if N < 10 then HexDigitChar := Chr(Ord('0') + N)
+  else HexDigitChar := Chr(Ord('a') + N - 10);
 end;
 
 function WsmHwBdfName(Bus, Dev, Func: Byte): ShortString;
 begin
-  Result := HexDigitChar(Bus shr 4) + HexDigitChar(Bus and 15) + ':' +
+  WsmHwBdfName := HexDigitChar(Bus shr 4) + HexDigitChar(Bus and 15) + ':' +
     HexDigitChar(Dev shr 4) + HexDigitChar(Dev and 15) + '.' + HexDigitChar(Func and 7);
 end;
 
@@ -244,10 +244,10 @@ function WsmHwDecName(N: LongWord): ShortString;
 begin
   if N = 0 then
     Exit('0');
-  Result := '';
+  WsmHwDecName := '';
   while N > 0 do
   begin
-    Result := Chr(Ord('0') + N mod 10) + Result;
+    WsmHwDecName := Chr(Ord('0') + N mod 10) + WsmHwDecName;
     N := N div 10;
   end;
 end;

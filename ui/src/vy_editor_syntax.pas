@@ -6,7 +6,7 @@
   обов'язково помилку для FPC. }
 unit vy_editor_syntax;
 
-{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -20,29 +20,29 @@ uses
 function ErrorName(Code: TParseErrorCode): string;
 begin
   case Code of
-    peNone: Result := 'невідома відмова';
-    peLexical: Result := 'незрозумілий символ або незакритий рядок';
-    peForbiddenConstruct: Result := 'заборонена конструкція';
-    peUnexpectedToken: Result := 'неочікуваний елемент';
-    peExpectedIdentifier: Result := 'очікувалося ім''я';
-    peExpectedType: Result := 'очікувався тип';
-    peExpectedStatement: Result := 'очікувався оператор';
-    peTrailingInput: Result := 'зайвий текст після кінця';
-    peAstFailure: Result := 'завелика програма для дерева';
-    peNestingLimit: Result := 'забагато вкладень';
+    peNone: ErrorName := 'невідома відмова';
+    peLexical: ErrorName := 'незрозумілий символ або незакритий рядок';
+    peForbiddenConstruct: ErrorName := 'заборонена конструкція';
+    peUnexpectedToken: ErrorName := 'неочікуваний елемент';
+    peExpectedIdentifier: ErrorName := 'очікувалося ім''я';
+    peExpectedType: ErrorName := 'очікувався тип';
+    peExpectedStatement: ErrorName := 'очікувався оператор';
+    peTrailingInput: ErrorName := 'зайвий текст після кінця';
+    peAstFailure: ErrorName := 'завелика програма для дерева';
+    peNestingLimit: ErrorName := 'забагато вкладень';
   end;
 end;
 
-function Check(const Source: string; out Line, Column: LongInt;
-  out Message: string): Boolean;
+function Check(const Source: string; var Line, Column: LongInt;
+  var Message: string): Boolean;
 var
   Error: TParseError;
 begin
   Line := 0;
   Column := 0;
   Message := '';
-  Result := ParseSource(PChar(Source), Length(Source), Error);
-  if Result then
+  Check := ParseSource(PChar(Source), Length(Source), Error);
+  if Check then
     Exit;
   Line := Error.Line;
   Column := Error.Column;

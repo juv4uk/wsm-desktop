@@ -11,7 +11,7 @@
 
 program vy_install_shell_selftest;
 
-{$mode fpc}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   vy_wm_types,
@@ -105,7 +105,7 @@ function InstallerMenuCommand(const Wm: TWm; const Caption: ShortString): LongIn
 var
   I: LongInt;
 begin
-  Result := -100;
+  InstallerMenuCommand := -100;
   for I := 0 to Wm.Apps[AppInstaller].MenuCount[1] - 1 do
     if Wm.Apps[AppInstaller].MenuItems[1, I].Text = Caption then
       Exit(Wm.Apps[AppInstaller].MenuItems[1, I].Cmd);
@@ -115,7 +115,7 @@ function InstallerMenuHint(const Wm: TWm; const Caption: ShortString): ShortStri
 var
   I: LongInt;
 begin
-  Result := '';
+  InstallerMenuHint := '';
   for I := 0 to Wm.Apps[AppInstaller].MenuCount[1] - 1 do
     if Wm.Apps[AppInstaller].MenuItems[1, I].Text = Caption then
       Exit(Wm.Apps[AppInstaller].MenuItems[1, I].Hint);
@@ -125,10 +125,13 @@ procedure TestAppFramework;
 var
   Wm: TWm;
   Damage: TRegion;
+  NoHw: THwProvider;
 begin
   WmInit(Wm, 480, 270);
   SetLength(Damage, 0);
-  InstallerAppSetHardwareProvider(nil);
+  { Провайдер тепер запис, а не клас: «джерела немає» — порожній ReadSnapshot. }
+  NoHw.ReadSnapshot := nil;
+  InstallerAppSetHardwareProvider(NoHw);
   InstallerAppOpen(Wm, Damage);
 
   Check('AppAdopt реєструє Інсталятор як системну програму',

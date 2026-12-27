@@ -13,7 +13,7 @@
   і tools/pascal (маніфест, менеджер, залежності), щоб ніхто не тягнув TCard
   і розбір картки заради перевірки одного рядка.
 }
-{$mode fpc}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 unit vy_package_id;
 
 interface
@@ -42,10 +42,10 @@ function PackageSegmentValid(const S: TPackageId; MaxLen: LongInt; Upper: Boolea
 var
   I: LongInt;
 begin
-  Result := (S <> '') and (Length(S) <= MaxLen) and (S[1] <> '.');
+  PackageSegmentValid := (S <> '') and (Length(S) <= MaxLen) and (S[1] <> '.');
   for I := 1 to Length(S) do
     if not ((S[I] in ['a'..'z', '0'..'9', '.', '_', '+', '-']) or (Upper and (S[I] in ['A'..'Z']))) then
-      Result := False;
+      PackageSegmentValid := False;
 end;
 
 function PackageIdValid(const Id: TPackageId): Boolean;
@@ -53,7 +53,7 @@ var
   Name, IdPart, VersionPart, Hash: string[PackageIdMax];
   I, Separator: LongInt;
 begin
-  Result := False;
+  PackageIdValid := False;
   if (Length(Id) <= 8) or (Length(Id) > PackageIdMax) then
     Exit;
   if Id[Length(Id) - 7] <> '-' then
@@ -76,7 +76,7 @@ begin
   for I := 1 to Length(Hash) do
     if not (Hash[I] in ['0'..'9', 'a'..'f']) then
       Exit;
-  Result := True;
+  PackageIdValid := True;
 end;
 
 end.

@@ -7,7 +7,7 @@
 }
 unit wsm.kernel_irq;
 
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$J-}{$CODEPAGE UTF8}
+{$mode fpc}{$J-}{$CODEPAGE UTF8}
 {$asmmode intel}
 
 interface
@@ -16,7 +16,7 @@ procedure WsmKernelIrqInit; cdecl;
 procedure WsmKernelIrqEnablePs2; cdecl;
 function WsmKernelIrqTimerSelfTest: LongInt; cdecl;
 function WsmKernelPs2Init: LongInt; cdecl;
-function WsmKernelIrqPopRaw(out Raw: LongInt): LongInt; cdecl;
+function WsmKernelIrqPopRaw(var Raw: LongInt): LongInt; cdecl;
 function WsmKernelIrqTicksRead: QWord; cdecl;
 function WsmKernelIrqRawDroppedRead: QWord; cdecl;
 
@@ -87,7 +87,7 @@ begin
     in al, dx
     mov DataLocal, al
   end ['RAX', 'RDX'];
-  Result := DataLocal;
+  PortIn := DataLocal;
 end;
 
 function CurrentCodeSelector: Word;
@@ -98,7 +98,7 @@ begin
     mov ax, cs
     mov SelectorValue, ax
   end ['RAX'];
-  Result := SelectorValue;
+  CurrentCodeSelector := SelectorValue;
 end;
 
 procedure InstallGate(Vector: LongInt; Handler: Pointer; Selector: Word);
@@ -165,7 +165,7 @@ end;
 
 function WsmKernelWatchdogArmed: Boolean; cdecl;
 begin
-  Result := WsmWatchdogDeadlineTick <> WsmWatchdogDeadlineDisarmed;
+  WsmKernelWatchdogArmed := WsmWatchdogDeadlineTick <> WsmWatchdogDeadlineDisarmed;
 end;
 
 { Сюди стрибає обробник IRQ0, коли цикл ядра замовк. Не повертається:
@@ -759,7 +759,7 @@ var
   Spins: LongInt;
   TicksObserved: QWord;
 begin
-  Result := 0;
+  WsmKernelIrqTimerSelfTest := 0;
   asm cli end;
   WsmIrqTicks := 0;
   asm sti end;
@@ -788,7 +788,7 @@ begin
   TicksObserved := WsmIrqTicks;
   PortOut($21, PortIn($21) and $FE);
   if TicksObserved <> 0 then Exit;
-  Result := 1;
+  WsmKernelIrqTimerSelfTest := 1;
 end;
 
 function WaitInputEmpty: Boolean;
@@ -796,8 +796,8 @@ var
   Spins: LongInt;
 begin
   for Spins := 1 to 100000 do
-    if (PortIn($64) and $02) = 0 then Exit(True);
-  Result := False;
+    if (PortIn($64) and $02) = 0 then begin WaitInputEmpty := True; Exit; end;
+  WaitInputEmpty := False;
 end;
 
 function WaitOutputFull: Boolean;
@@ -805,8 +805,8 @@ var
   Spins: LongInt;
 begin
   for Spins := 1 to 100000 do
-    if (PortIn($64) and $01) <> 0 then Exit(True);
-  Result := False;
+    if (PortIn($64) and $01) <> 0 then begin WaitOutputFull := True; Exit; end;
+  WaitOutputFull := False;
 end;
 
 function DrainOutput: Boolean;
@@ -816,11 +816,11 @@ begin
   Count := 64;
   while Count > 0 do
   begin
-    if (PortIn($64) and $01) = 0 then Exit(True);
+    if (PortIn($64) and $01) = 0 then begin DrainOutput := True; Exit; end;
     PortIn($60);
     Dec(Count);
   end;
-  Result := (PortIn($64) and $01) = 0;
+  DrainOutput := (PortIn($64) and $01) = 0;
 end;
 
 function SendKeyboard(Command: Byte): Boolean;
@@ -830,14 +830,14 @@ var
 begin
   for Attempt := 1 to 3 do
   begin
-    if not WaitInputEmpty then Exit(False);
+    if not WaitInputEmpty then begin SendKeyboard := False; Exit; end;
     PortOut($60, Command);
-    if not WaitOutputFull then Exit(False);
+    if not WaitOutputFull then begin SendKeyboard := False; Exit; end;
     Response := PortIn($60);
-    if Response = $FA then Exit(True);
-    if Response <> $FE then Exit(False);
+    if Response = $FA then begin SendKeyboard := True; Exit; end;
+    if Response <> $FE then begin SendKeyboard := False; Exit; end;
   end;
-  Result := False;
+  SendKeyboard := False;
 end;
 
 function SendMouse(Command: Byte): Boolean;
@@ -847,23 +847,23 @@ var
 begin
   for Attempt := 1 to 3 do
   begin
-    if not WaitInputEmpty then Exit(False);
+    if not WaitInputEmpty then begin SendMouse := False; Exit; end;
     PortOut($64, $D4);
-    if not WaitInputEmpty then Exit(False);
+    if not WaitInputEmpty then begin SendMouse := False; Exit; end;
     PortOut($60, Command);
-    if not WaitOutputFull then Exit(False);
+    if not WaitOutputFull then begin SendMouse := False; Exit; end;
     Response := PortIn($60);
-    if Response = $FA then Exit(True);
-    if Response <> $FE then Exit(False);
+    if Response = $FA then begin SendMouse := True; Exit; end;
+    if Response <> $FE then begin SendMouse := False; Exit; end;
   end;
-  Result := False;
+  SendMouse := False;
 end;
 
 function WsmKernelPs2Init: LongInt; cdecl; public name 'wsm_ps2_init';
 var
   Config: Byte;
 begin
-  Result := 0;
+  WsmKernelPs2Init := 0;
   asm cli end;
   if not DrainOutput then Exit;
   if not WaitInputEmpty then Exit;
@@ -885,10 +885,10 @@ begin
   if not SendKeyboard($F4) then Exit;
   if not SendMouse($F6) then Exit;
   if not SendMouse($F4) then Exit;
-  Result := 1;
+  WsmKernelPs2Init := 1;
 end;
 
-function WsmKernelIrqPopRaw(out Raw: LongInt): LongInt; cdecl; assembler; nostackframe; public name 'wsm_irq_pop_raw';
+function WsmKernelIrqPopRaw(var Raw: LongInt): LongInt; cdecl; assembler; nostackframe; public name 'wsm_irq_pop_raw';
 asm
   push rbx
   pushfq

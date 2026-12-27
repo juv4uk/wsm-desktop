@@ -6,7 +6,7 @@
 }
 unit vy_icons;
 
-{$mode fpc}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 
 interface
@@ -95,13 +95,13 @@ function IconName(Icon: LongInt): string;
 begin
   if (Icon < 0) or (Icon >= IconCount) then
     Exit('');
-  Result := Names[Icon];
+  IconName := Names[Icon];
 end;
 
 function IconStyleApply(Style: LongInt): Boolean;
 begin
-  Result := (Style >= 0) and (Style < IconStyleCount);
-  if Result then
+  IconStyleApply := (Style >= 0) and (Style < IconStyleCount);
+  if IconStyleApply then
     IconStyle := Style;
 end;
 
@@ -109,32 +109,32 @@ function IconUsesVolumeDither(Icon: LongInt): Boolean;
 begin
   { Дизеринг потрібен лише формам, яким він додає об'єм: шестерні, зерну й ягодам.
     Плоскі інтерфейсні значки лишаються піксель-в-піксель такими самими в обох стилях. }
-  Result := False;
+  IconUsesVolumeDither := False;
   if (Icon < 0) or (Icon >= IconCount) then
     Exit;
-  Result := IconDitherEnabled[Icon];
+  IconUsesVolumeDither := IconDitherEnabled[Icon];
 end;
 
 function ArtChar(Icon, R, C: LongInt): Char;
 begin
   { Порядок: значок теми, тоді власна матриця з верстата, тоді вбудований. }
   if ThemeArt[Icon, R] <> '' then
-    Result := ThemeArt[Icon, R][C + 1]
+    ArtChar := ThemeArt[Icon, R][C + 1]
   else if (IconStyle = 0) and IconUserFlatEnabled[Icon] then
-    Result := IconUserFlatRows[Icon, R][C + 1]
+    ArtChar := IconUserFlatRows[Icon, R][C + 1]
   else if (IconStyle = 1) and IconUserMixedEnabled[Icon] then
-    Result := IconUserMixedRows[Icon, R][C + 1]
+    ArtChar := IconUserMixedRows[Icon, R][C + 1]
   else if (IconStyle = 1) and IconUsesVolumeDither(Icon) then
-    Result := IconArtDither[Icon, R][C + 1]
+    ArtChar := IconArtDither[Icon, R][C + 1]
   else
-    Result := IconArt[Icon, R][C + 1];
+    ArtChar := IconArt[Icon, R][C + 1];
 end;
 
 function IconThemeSet(Icon: LongInt; const Rows: array of string): Boolean;
 var
   R, C: LongInt;
 begin
-  Result := False;
+  IconThemeSet := False;
   if (Icon < 0) or (Icon >= IconCount) or (Length(Rows) <> IconSize) then
     Exit;
   for R := 0 to IconSize - 1 do
@@ -147,7 +147,7 @@ begin
   end;
   for R := 0 to IconSize - 1 do
     ThemeArt[Icon, R] := Rows[R];
-  Result := True;
+  IconThemeSet := True;
 end;
 
 procedure IconThemeClear;
@@ -180,13 +180,13 @@ function IconInkCount(Icon: LongInt): LongInt;
 var
   R, C: LongInt;
 begin
-  Result := 0;
+  IconInkCount := 0;
   if (Icon < 0) or (Icon >= IconCount) then
     Exit;
   for R := 0 to IconSize - 1 do
     for C := 0 to IconSize - 1 do
       if ArtChar(Icon, R, C) = '#' then
-        Inc(Result);
+        Inc(IconInkCount);
 end;
 
 initialization

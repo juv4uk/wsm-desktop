@@ -6,7 +6,7 @@
 }
 program vy_settings_selftest;
 
-{$mode fpc}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   {$ifdef unix}cwstring,{$endif}
@@ -48,7 +48,7 @@ var
   I: LongInt;
   R: TAgentRight;
 begin
-  Result := False;
+  SamePrefs := False;
   if (A.Screen.Canvas <> B.Screen.Canvas) or
      (A.Screen.ScaleSel <> B.Screen.ScaleSel) or
      (A.KeyDelay <> B.KeyDelay) or
@@ -76,7 +76,7 @@ begin
   for I := Low(A.IconX) to High(A.IconX) do
     if (A.IconX[I] <> B.IconX[I]) or (A.IconY[I] <> B.IconY[I]) then
       Exit;
-  Result := True;
+  SamePrefs := True;
 end;
 
 procedure CheckRejected(const Name, Input: string; var Cfg: TPrefs);

@@ -5,7 +5,7 @@
 }
 unit wsm.power_x86_64;
 
-{$mode fpc}{$modeswitch result}{$J-}{$CODEPAGE UTF8}
+{$mode fpc}{$J-}{$CODEPAGE UTF8}
 
 interface
 
@@ -74,7 +74,7 @@ begin
   Io.WritePort8 := @PortWrite8;
   Io.ReadPort16 := @PortRead16;
   Io.WritePort16 := @PortWrite16;
-  Result := True;
+  WsmPowerX86Bind := True;
 end;
 
 end.

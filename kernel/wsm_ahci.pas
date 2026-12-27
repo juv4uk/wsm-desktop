@@ -31,7 +31,7 @@
 
   Модуль без SysUtils, Classes і купи. Доступ до заліза через явні callback-и.
 }
-{$mode fpc}{$modeswitch result}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
 
 unit wsm_ahci;
 
@@ -197,30 +197,30 @@ function Rd(const H: TAhciHba; Off: LongWord; var V: LongWord): Boolean;
 begin
   V := 0;
   if not Assigned(H.Env.MmioRead) then
-    Exit(False);
-  Result := H.Env.MmioRead(H.Env.Context, H.Base + Off, 4, V);
+    begin Rd := False; Exit; end;
+  Rd := H.Env.MmioRead(H.Env.Context, H.Base + Off, 4, V);
 end;
 
 function Wr(const H: TAhciHba; Off, V: LongWord): Boolean;
 begin
   if not Assigned(H.Env.MmioWrite) then
-    Exit(False);
-  Result := H.Env.MmioWrite(H.Env.Context, H.Base + Off, 4, V);
+    begin Wr := False; Exit; end;
+  Wr := H.Env.MmioWrite(H.Env.Context, H.Base + Off, 4, V);
 end;
 
 function PortOff(Port, Reg: LongWord): LongWord;
 begin
-  Result := $100 + Port * $80 + Reg;
+  PortOff := $100 + Port * $80 + Reg;
 end;
 
 function RdP(const H: TAhciHba; Port, Reg: LongWord; var V: LongWord): Boolean;
 begin
-  Result := Rd(H, PortOff(Port, Reg), V);
+  RdP := Rd(H, PortOff(Port, Reg), V);
 end;
 
 function WrP(const H: TAhciHba; Port, Reg, V: LongWord): Boolean;
 begin
-  Result := Wr(H, PortOff(Port, Reg), V);
+  WrP := Wr(H, PortOff(Port, Reg), V);
 end;
 
 procedure Fence(const H: TAhciHba);
@@ -231,10 +231,10 @@ end;
 
 function PopCount(V: LongWord): LongWord;
 begin
-  Result := 0;
+  PopCount := 0;
   while V <> 0 do
   begin
-    Inc(Result, V and 1);
+    Inc(PopCount, V and 1);
     V := V shr 1;
   end;
 end;
@@ -248,7 +248,7 @@ var
   Ssts, Sig: LongWord;
   P: ^TAhciPortInfo;
 begin
-  Result := False;
+  WsmAhciInventory := False;
   Error := aeNone;
   FillChar(H, SizeOf(H), 0);
   if (not Assigned(Env.MmioRead)) or (Base = 0) or ((Base and 3) <> 0) or
@@ -316,14 +316,14 @@ begin
     end;
   end;
   H.Inventoried := True;
-  Result := True;
+  WsmAhciInventory := True;
 end;
 
 function WsmAhciEnableAhci(var H: TAhciHba; var Error: TAhciError): Boolean;
 var
   V: LongWord;
 begin
-  Result := False;
+  WsmAhciEnableAhci := False;
   Error := aeNone;
   if not H.Inventoried then
   begin
@@ -355,7 +355,7 @@ begin
   end;
   H.Ghc := V;
   H.AhciEnabled := True;
-  Result := True;
+  WsmAhciEnableAhci := True;
 end;
 
 { ---- двигун порту ---- }
@@ -373,13 +373,13 @@ begin
     if not RdP(H, Port, Reg, V) then
     begin
       Mmio := False;
-      Exit(False);
+      PollBits := False; Exit;
     end;
     if (V and Mask) = Want then
-      Exit(True);
+      begin PollBits := True; Exit; end;
     Inc(N);
   end;
-  Result := False;
+  PollBits := False;
 end;
 
 function StopEngine(const H: TAhciHba; Port, Budget: LongWord; var Error: TAhciError): Boolean;
@@ -387,7 +387,7 @@ var
   Cmd: LongWord;
   Ok: Boolean;
 begin
-  Result := False;
+  StopEngine := False;
   Error := aeNone;
   if not RdP(H, Port, P_CMD, Cmd) then
   begin
@@ -395,7 +395,7 @@ begin
     Exit;
   end;
   if (Cmd and (CMD_ST or CMD_CR or CMD_FRE or CMD_FR)) = 0 then
-    Exit(True);
+    begin StopEngine := True; Exit; end;
   if (Cmd and CMD_ST) <> 0 then
   begin
     if not WrP(H, Port, P_CMD, Cmd and not CMD_ST) then
@@ -427,7 +427,7 @@ begin
     if Ok then Error := aeEngineStuck else Error := aeMmio;
     Exit;
   end;
-  Result := True;
+  StopEngine := True;
 end;
 
 procedure WsmAhciPortClose(var D: TAhciDisk);
@@ -464,7 +464,7 @@ end;
 
 function Get16(P: PByte; Off: LongWord): Word;
 begin
-  Result := Word(P[Off]) or (Word(P[Off + 1]) shl 8);
+  Get16 := Word(P[Off]) or (Word(P[Off + 1]) shl 8);
 end;
 
 { Виконує одну команду в слоті 0: один PRDT на DataOff (512 байтів), FLUSH без даних. }
@@ -476,7 +476,7 @@ var
   CtPhys, DataPhys: QWord;
   V, Tfd, Isr, N, Flags, Bytes: LongWord;
 begin
-  Result := False;
+  RunCommand := False;
   Error := aeNone;
   H := D.Hba;
   if (H = nil) or (not D.Opened) or D.Failed then
@@ -608,7 +608,7 @@ begin
     Error := aeShortTransfer;
     Exit;
   end;
-  Result := True;
+  RunCommand := True;
 end;
 
 { ---- IDENTIFY ---- }
@@ -622,7 +622,7 @@ var
   Ch: Byte;
   Len: LongInt;
 begin
-  Result := False;
+  ParseIdentify := False;
   Error := aeIdentifyBad;
   Id := D.Mem + O_IDENT;
   AllZero := True;
@@ -680,7 +680,7 @@ begin
     (D.Model[Length(D.Model)] = '?')) do
     D.Model[0] := AnsiChar(Length(D.Model) - 1);
   Error := aeNone;
-  Result := True;
+  ParseIdentify := True;
 end;
 
 { ---- відкриття порту ---- }
@@ -693,7 +693,7 @@ var
   Clb, Fis: QWord;
   Mm: Boolean;
 begin
-  Result := False;
+  WsmAhciPortOpen := False;
   Error := aeNone;
   FillChar(D, SizeOf(D), 0);
   if (not H.Inventoried) or (Budget = 0) then
@@ -794,13 +794,13 @@ begin
     Poison(D, Error);
     Exit;
   end;
-  Result := True;
+  WsmAhciPortOpen := True;
 end;
 
 function WsmAhciReadSector(var D: TAhciDisk; Lba: QWord; var Buffer: TBlockBuffer;
   var Error: TAhciError): Boolean;
 begin
-  Result := False;
+  WsmAhciReadSector := False;
   Error := aeNone;
   if (D.Hba = nil) or (not D.Opened) or D.Failed then
   begin
@@ -815,7 +815,7 @@ begin
   if not RunCommand(D, ATA_READ_DMA_EXT, Lba, 1, O_DATA, Error) then
     Exit;
   Move((D.Mem + O_DATA)^, Buffer[0], WSM_BLOCK_SIZE);
-  Result := True;
+  WsmAhciReadSector := True;
 end;
 
 procedure WsmAhciAllowWrite(var D: TAhciDisk);
@@ -831,13 +831,13 @@ begin
     Error := aeNotOpen
   else if not D.Writable then
     Error := aeReadOnly;
-  Result := Error = aeNone;
+  MayWrite := Error = aeNone;
 end;
 
 function WsmAhciWriteSector(var D: TAhciDisk; Lba: QWord; const Buffer: TBlockBuffer;
   var Error: TAhciError): Boolean;
 begin
-  Result := False;
+  WsmAhciWriteSector := False;
   if not MayWrite(D, Error) then
     Exit;
   if Lba >= D.Sectors then
@@ -846,36 +846,36 @@ begin
     Exit;
   end;
   Move(Buffer[0], (D.Mem + O_DATA)^, WSM_BLOCK_SIZE);
-  Result := RunCommand(D, ATA_WRITE_DMA_EXT, Lba, 1, O_DATA, Error);
+  WsmAhciWriteSector := RunCommand(D, ATA_WRITE_DMA_EXT, Lba, 1, O_DATA, Error);
 end;
 
 function WsmAhciFlush(var D: TAhciDisk; var Error: TAhciError): Boolean;
 begin
-  Result := False;
+  WsmAhciFlush := False;
   if not MayWrite(D, Error) then
     Exit;
-  Result := RunCommand(D, ATA_FLUSH_EXT, 0, 0, O_DATA, Error);
+  WsmAhciFlush := RunCommand(D, ATA_FLUSH_EXT, 0, 0, O_DATA, Error);
 end;
 
 function BlockWrite(Context: Pointer; Index: QWord; const Buffer: TBlockBuffer): Boolean;
 var
   E: TAhciError;
 begin
-  Result := WsmAhciWriteSector(PAhciDisk(Context)^, Index, Buffer, E);
+  BlockWrite := WsmAhciWriteSector(PAhciDisk(Context)^, Index, Buffer, E);
 end;
 
 function BlockFlush(Context: Pointer): Boolean;
 var
   E: TAhciError;
 begin
-  Result := WsmAhciFlush(PAhciDisk(Context)^, E);
+  BlockFlush := WsmAhciFlush(PAhciDisk(Context)^, E);
 end;
 
 function BlockRead(Context: Pointer; Index: QWord; var Buffer: TBlockBuffer): Boolean;
 var
   E: TAhciError;
 begin
-  Result := WsmAhciReadSector(PAhciDisk(Context)^, Index, Buffer, E);
+  BlockRead := WsmAhciReadSector(PAhciDisk(Context)^, Index, Buffer, E);
 end;
 
 procedure WsmAhciAsBlockDevice(var D: TAhciDisk; var Dev: TBlockDevice);
