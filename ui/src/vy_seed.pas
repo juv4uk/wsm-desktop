@@ -146,8 +146,8 @@ begin
   WorldY := (CY shl CellShift) + (Int64(1) shl (CellShift - 1));
   Right := (WorldX * GalaxyCoordOne) div PxPerKpc;
   Up := -((WorldY * GalaxyCoordOne) div PxPerKpc);
-  RadiusSquared := MulDiv64(Right, Right, GalaxyCoordOne) +
-    MulDiv64(Up, Up, GalaxyCoordOne);
+  RadiusSquared := (Right * Right) div GalaxyCoordOne +
+    (Up * Up) div GalaxyCoordOne;
   Radius := IntegerSqrt(QWord(RadiusSquared));
   if Radius > (15500 * GalaxyCoordOne div 1000) then
     Exit;                          { за краєм диска зір нема }
@@ -173,11 +173,6 @@ begin
     Out[SeedCellStars].Name := NameOf(Mix(SeedValue, CX, CY, 100 + K));
     Inc(SeedCellStars);
   end;
-end;
-
-function MulDiv64(A, B, Divisor: Int64): Int64;
-begin
-  MulDiv64 := (A * B) div Divisor;
 end;
 
 function Dist2(const S: TStar; X, Y: Int64): QWord;
