@@ -142,7 +142,7 @@ begin
   FixChecksum(FadtAt, 196, 9);
 end;
 
-function FakeRead8(Context: Pointer; Port: Word; out Value: Byte): Boolean; cdecl;
+function FakeRead8(Context: Pointer; Port: Word; var Value: Byte): Boolean; cdecl;
 begin
   Inc(Fake.Read8Count);
   Result := Port = WSM_POWER_KBC_STATUS;
@@ -157,7 +157,7 @@ begin
   Result := True;
 end;
 
-function FakeRead16(Context: Pointer; Port: Word; out Value: Word): Boolean; cdecl;
+function FakeRead16(Context: Pointer; Port: Word; var Value: Word): Boolean; cdecl;
 begin
   Inc(Fake.Read16Count);
   Result := (Port = Pm1aPort) or (Port = Pm1bPort);
