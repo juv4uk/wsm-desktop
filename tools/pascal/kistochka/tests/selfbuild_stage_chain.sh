@@ -116,3 +116,50 @@ for src in kistochka_expression_selftest kistochka_ast_selftest \
   selftest_ok=$((selftest_ok + 1))
 done
 echo "KISTOCHKA-STAGE1-SELFTESTS-PASS tests=$selftest_ok"
+
+# Перевіряємо наступний реальний споживач Stage 1: самозібраний компілятор
+# мусить зібрати звіт ядра й отримати той самий результат, що й FPC-built
+# звіт на всьому корпусі. Це не вимагає 52/52: воно чесно звіряє поточну
+# межу та всі названі відмови, не змінюючи kernel coverage ratchet.
+repo_root=$(CDPATH= cd -- "$source_dir/../../.." && pwd)
+fpc_report="$stage0_dir/kistochka-kernel-report"
+if [ ! -x "$fpc_report" ]; then
+  echo "FAIL: FPC-built kernel report is missing: $fpc_report" >&2
+  exit 1
+fi
+if ! (
+  cd "$source_dir"
+  "$tmp_dir/stage1" --diag -o "$tmp_dir/kernel-report-stage1" -Fu . \\
+    kistochka_kernel_report.pas
+) >"$tmp_dir/kernel-report-build.log" 2>&1; then
+  echo 'FAIL: Stage 1 не зібрав kistochka_kernel_report.pas' >&2
+  cat "$tmp_dir/kernel-report-build.log" >&2
+  exit 1
+fi
+if [ ! -s "$tmp_dir/kernel-report-stage1" ]; then
+  echo 'FAIL: Stage 1 не створив звіт ядра' >&2
+  cat "$tmp_dir/kernel-report-build.log" >&2
+  exit 1
+fi
+chmod +x "$tmp_dir/kernel-report-stage1"
+
+KISTOCHKA_COVERAGE_MIN_PARSE=- KISTOCHKA_COVERAGE_MIN_CODEGEN=- \\
+  "$fpc_report" "$repo_root/kernel/src" "$repo_root/kernel" \\
+  "$repo_root/ui/src" "$repo_root/tools/pascal" \\
+  >"$tmp_dir/kernel-report-fpc.out" 2>&1
+KISTOCHKA_COVERAGE_MIN_PARSE=- KISTOCHKA_COVERAGE_MIN_CODEGEN=- \\
+  "$tmp_dir/kernel-report-stage1" "$repo_root/kernel/src" "$repo_root/kernel" \\
+  "$repo_root/ui/src" "$repo_root/tools/pascal" \\
+  >"$tmp_dir/kernel-report-stage1.out" 2>&1
+if ! cmp -s "$tmp_dir/kernel-report-fpc.out" "$tmp_dir/kernel-report-stage1.out"; then
+  echo 'FAIL: kernel report, зібраний Stage 1, відрізняється від FPC-built report' >&2
+  diff -u "$tmp_dir/kernel-report-fpc.out" "$tmp_dir/kernel-report-stage1.out" | head -40 >&2 || true
+  exit 1
+fi
+coverage_line=$(grep '^KISTOCHKA_KERNEL_COVERAGE ' "$tmp_dir/kernel-report-stage1.out" | tail -1)
+if [ -z "$coverage_line" ]; then
+  echo 'FAIL: Stage1 kernel report не видав підсумок покриття' >&2
+  cat "$tmp_dir/kernel-report-stage1.out" >&2
+  exit 1
+fi
+echo "KISTOCHKA-STAGE1-KERNEL-REPORT-PASS $coverage_line"
