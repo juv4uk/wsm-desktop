@@ -172,9 +172,11 @@ begin
       Write('0');
     WriteLn;
   end;
-  if StandardCaption(0) <> 'Закрити вікно' then
+  { Вимірюємо байтову довжину UTF-8, не порівнюючи різні мітки codepage:
+    повний вміст усіх підписів уже звіряється побайтно через stdout. }
+  if Length(StandardCaption(0)) <> 25 then
     Halt(1);
-  if StandardCaption(7) <> 'Диспетчер завдань' then
+  if Length(StandardCaption(7)) <> 33 then
     Halt(2);
   if StandardCaption(CommandCount) <> '' then
     Halt(3);
