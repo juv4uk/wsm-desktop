@@ -12,8 +12,8 @@ uses
 
 var
   Checks, Failures: LongInt;
-  ListCalls, InstallCalls, RemoveCalls, VerifyCalls, GcCalls: LongInt;
-  LastRoot, LastPath, LastPackage: string;
+  ListCalls, InstallCalls, RemoveCalls, VerifyCalls, GcCalls, SystemCalls: LongInt;
+  LastRoot, LastPath, LastPackage, LastSystemDir: string;
   FailRemove: Boolean;
   FakeInstallTrusted: Boolean;
   FakeInstallError: string;
@@ -135,6 +135,16 @@ begin
   FakeGc := False;
 end;
 
+function FakeSystemCurrent(const SystemDir: string;
+  var Summary, ErrorText: string): Boolean;
+begin
+  Inc(SystemCalls);
+  LastSystemDir := SystemDir;
+  Summary := 'Покоління: 7; пакетів: 2; CPU: v1; інтерфейсних дій: 3';
+  ErrorText := '';
+  FakeSystemCurrent := True;
+end;
+
 function Dialog(var Wm: TWm): PDialog;
 var
   I: LongInt;
@@ -225,6 +235,8 @@ begin
   RemoveCalls := 0;
   VerifyCalls := 0;
   GcCalls := 0;
+  SystemCalls := 0;
+  LastSystemDir := '';
   LastRoot := '';
   LastPath := '';
   LastPackage := '';
@@ -235,12 +247,15 @@ begin
   BuildStartDesktop(Wm, Frame);
   SetLength(Damage, 0);
   PackagesSetRoot('/bazar');
+  PackagesSetSystemDir('/var/lib/bazar/system');
+  PackagesSetSystemCurrentHandler(@FakeSystemCurrent);
   PackagesSetHandlers(@FakeList, @FakeInstall, @FakeRemove,
     @FakeVerify, @FakeGc);
   Check('команди запуску й керування Базаром лежать у черзі програм',
     (PackagesCmdOpen >= CmdAppBase) and
     (PackagesCmdInstall > PackagesCmdOpen) and
-    (PackagesCmdGcPreview > PackagesCmdOpen));
+    (PackagesCmdGcPreview > PackagesCmdOpen) and
+    (PackagesCmdSystemCurrent > PackagesCmdOpen));
 
   Check('Базар і команда запуску реєструються в Кроні',
     PackagesRegisterMenu(Wm, Damage));
@@ -271,19 +286,24 @@ begin
   D := Dialog(Wm);
   Check('Bazar зареєстровано як системну програму Крони',
     AppDeclared(AppPackages) and (AppTitle(AppPackages) = 'Bazar'));
-  Check('п''ять команд читаються без mutable pointer',
-    AppActionSnapshot(AppPackages, Registry) and (Registry.Count = 5));
+  Check('шість команд читаються без mutable pointer',
+    AppActionSnapshot(AppPackages, Registry) and (Registry.Count = 6));
   Check('вікно Bazar має власний AppId і власне меню',
     (Wm.Count > 0) and (Wm.Win[Wm.Count - 1].AppId = AppPackages) and
     (ActiveApp(Wm) = AppPackages));
-  Check('меню Крони містить установлення й безпечний GC preview',
+  Check('меню Крони містить пакети, безпечний GC preview і стан покоління',
     AppMenuHasCommand(Wm, PackagesCmdInstall) and
-    AppMenuHasCommand(Wm, PackagesCmdGcPreview));
+    AppMenuHasCommand(Wm, PackagesCmdGcPreview) and
+    AppMenuHasCommand(Wm, PackagesCmdSystemCurrent));
   Check('глобальний пошук знаходить дію за ID та українським підписом',
     AppSearchHasAction('packages.install', 'packages.install') and
-    AppSearchHasAction('Встановити', 'packages.install'));
+    AppSearchHasAction('Встановити', 'packages.install') and
+    AppSearchHasAction('packages.system.current', 'packages.system.current'));
   Check('встановлення в Кроні активне лише з host callback',
     AppActionAt(AppPackages, AppActionFind(AppPackages, 'packages.install'), Action) and
+    (Action.Availability = aaEnabled));
+  Check('перегляд активного покоління має окремий host callback',
+    AppActionAt(AppPackages, AppActionFind(AppPackages, 'packages.system.current'), Action) and
     (Action.Availability = aaEnabled));
   Check('відкривається саме діалог менеджера', D <> nil);
   Check('заголовок показує фактичний корінь сховища', (D <> nil) and
@@ -310,6 +330,23 @@ begin
   PackagesTake(Wm, Damage);
   Check('меню й кнопки використовують той самий host callback',
     (ListCalls = 2) and (LastRoot = '/bazar'));
+
+  Check('перегляд покоління надходить у чергу AppId Базара',
+    WmPostAppCmd(Wm, AppPackages, PackagesCmdSystemCurrent));
+  QueueApp := -1;
+  QueueCmd := -1;
+  Check('черга зберігає команду перегляду покоління',
+    WmTakeAppCmd(Wm, QueueApp, QueueCmd) and
+    (QueueApp = AppPackages) and (QueueCmd = PackagesCmdSystemCurrent));
+  Check('Крона дозволяє зареєстрований перегляд покоління',
+    AppCommandDispatch(QueueApp, QueueCmd));
+  Check('команда покоління доходить до власника Bazar',
+    PackagesCommand(Wm, QueueApp, QueueCmd, Damage));
+  PackagesTake(Wm, Damage);
+  Check('host callback читає налаштований каталог системи',
+    (SystemCalls = 1) and (LastSystemDir = '/var/lib/bazar/system'));
+  Check('вікно показує номер активного покоління',
+    StatusContains(Wm, 'Покоління: 7'));
 
   { Reopening Bazar must raise the same dialog even when another dialog
     covers it, and restore it if the user minimized it. }
@@ -447,7 +484,7 @@ begin
   Check('клік по "Оновити" прийнято', Click(Wm, 208, 151));
   PackagesTake(Wm, Damage);
   Check('оновлення перезавантажує список', ListCalls >= 3);
-  Check('клік по "Закрити" прийнято', Click(Wm, 10, 168));
+  Check('клік по "Закрити" прийнято', Click(Wm, 280, 168));
   PackagesTake(Wm, Damage);
   Check('вікно Bazar закрито', (Dialog(Wm) = nil) and (Wm.Count = 1));
   WmCloseTop(Wm, Damage);
@@ -455,18 +492,28 @@ begin
 
   { Reopening without a host backend must not retain stale package rows. }
   PackagesSetHandlers(nil, nil, nil, nil, nil);
+  PackagesSetSystemCurrentHandler(nil);
   PackagesOpen(Wm, Damage);
   D := Dialog(Wm);
   Check('повторне відкриття без host backend показує його недоступність',
     (D <> nil) and StatusContains(Wm, 'Bazar host backend не підключено'));
   Check('без host backend список не містить застарілих пакетів',
     (D <> nil) and (D^.Ctl[1].ItemCount = 0));
-  Check('меню Крони показує вимкнені install та GC',
+  Check('меню Крони показує вимкнені install, GC та покоління',
     AppMenuHasDisabledCaption(Wm, 'Встановити') and
-    AppMenuHasDisabledCaption(Wm, 'GC: попередній перегляд'));
+    AppMenuHasDisabledCaption(Wm, 'GC: попередній перегляд') and
+    AppMenuHasDisabledCaption(Wm, 'Поточне покоління'));
   Check('Крона зберігає пояснення вимкненого install',
     AppActionAt(AppPackages, AppActionFind(AppPackages, 'packages.install'), Action) and
     (Action.Availability = aaDisabled) and (Action.DisabledReason <> ''));
+  Check('Крона відхиляє вимкнений перегляд покоління',
+    not AppCommandDispatch(AppPackages, PackagesCmdSystemCurrent));
+  Check('кнопка покоління без host callback показує відмову',
+    Click(Wm, 10, 168));
+  PackagesTake(Wm, Damage);
+  Check('вимкнений перегляд не викликає callback', SystemCalls = 1);
+  Check('відмова перегляду пояснюється в самому вікні',
+    StatusContains(Wm, 'Перегляд покоління недоступний'));
   BeforeDisabledInstallCalls := InstallCalls;
   Check('Крона відхиляє вимкнене встановлення',
     not AppCommandDispatch(AppPackages, PackagesCmdInstall));
