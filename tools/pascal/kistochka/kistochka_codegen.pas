@@ -566,6 +566,8 @@ var
   UserTypeCount: LongInt;
 
 procedure Fail(Code: TCodeError; Node: TAstNodeId);
+var
+  I, Limit: LongInt;
 begin
   if Failure <> ceNone then
     Exit;
@@ -574,25 +576,46 @@ begin
     FailureOffset := Tree^.Nodes[Node].StartOffset
   else
     FailureOffset := 0;
-  if KISTOCHKA_CODEGEN_TRACE and (Code = ceUnsupported) then
+  if KISTOCHKA_CODEGEN_TRACE and
+     ((Code = ceUnsupported) or (Code = ceUnknownName)) then
   begin
-    Write('KISTOCHKA_CODEGEN_UNSUPPORTED module=', CompilingModule,
-      ' node=', Node, ' offset=', FailureOffset);
-    if (Node >= 0) and (Tree <> nil) then
+    Write('KISTOCHKA_CODEGEN_TRACE_ERROR code=', Ord(Code),
+      ' module=', CompilingModule, ' node=', Node,
+      ' offset=', FailureOffset);
+    if (Node >= 0) and (Tree <> nil) and (Node < Tree^.Count) then
     begin
-      if Node < Tree^.Count then
+      Write(' kind=', Ord(Tree^.Nodes[Node].Kind),
+        ' op=', Tree^.Nodes[Node].OperatorCode,
+        ' value=', Tree^.Nodes[Node].Value,
+        ' end=', Tree^.Nodes[Node].EndOffset,
+        ' parent=', Tree^.Nodes[Node].Parent,
+        ' first=', Tree^.Nodes[Node].FirstChild,
+        ' last=', Tree^.Nodes[Node].LastChild);
+      if (Tree^.Nodes[Node].Parent >= 0) and
+         (Tree^.Nodes[Node].Parent < Tree^.Count) then
+        Write(' parent-kind=',
+          Ord(Tree^.Nodes[Tree^.Nodes[Node].Parent].Kind));
+      if (Text <> nil) and (TextLength > 0) then
       begin
-        Write(' kind=', Ord(Tree^.Nodes[Node].Kind),
-          ' op=', Tree^.Nodes[Node].OperatorCode,
-          ' value=', Tree^.Nodes[Node].Value,
-          ' end=', Tree^.Nodes[Node].EndOffset,
-          ' parent=', Tree^.Nodes[Node].Parent,
-          ' first=', Tree^.Nodes[Node].FirstChild,
-          ' last=', Tree^.Nodes[Node].LastChild);
-        if (Tree^.Nodes[Node].Parent >= 0) and
-           (Tree^.Nodes[Node].Parent < Tree^.Count) then
-          Write(' parent-kind=',
-            Ord(Tree^.Nodes[Tree^.Nodes[Node].Parent].Kind));
+        I := Tree^.Nodes[Node].StartOffset;
+        Limit := Tree^.Nodes[Node].EndOffset;
+        if I < 0 then I := 0;
+        if I > TextLength then I := TextLength;
+        if Limit > TextLength then Limit := TextLength;
+        if Limit > I + 96 then Limit := I + 96;
+        if Limit > I then
+        begin
+          Write(' text="');
+          while I < Limit do
+          begin
+            if (Text[I] = #10) or (Text[I] = #13) then
+              Write(' ')
+            else
+              Write(Text[I]);
+            Inc(I);
+          end;
+          Write('"');
+        end;
       end;
     end;
     WriteLn;
