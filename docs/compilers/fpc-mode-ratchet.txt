@@ -21,7 +21,6 @@ tools/pascal/kistochka/compat/codegen/kernel_const_shortstring_arg.pas
 tools/pascal/kistochka/compat/codegen/kernel_const_string_ansistring.pas
 tools/pascal/kistochka/compat/codegen/kernel_created_file.pas
 tools/pascal/kistochka/compat/codegen/kernel_default_record.pas
-tools/pascal/kistochka/compat/codegen/kernel_dynarray.pas
 tools/pascal/kistochka/compat/codegen/kernel_dynarray_field_bounds.pas
 tools/pascal/kistochka/compat/codegen/kernel_dynarray_setlength_negative.pas
 tools/pascal/kistochka/compat/codegen/kernel_dynarray_setlength_zero.pas
