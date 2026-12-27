@@ -17,7 +17,7 @@
   Не вміє: FAT12/16, видалення, зміну наявної ФС, часові мітки з вхідних даних.
   Мінімум 65525 кластерів (інакше це за стандартом уже не FAT32): ESP не менше ~33 МіБ.
 }
-{$mode fpc}{$modeswitch result}{$modeswitch out}{$modeswitch exceptions}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 unit wsm_fat32;
 
@@ -49,15 +49,15 @@ type
   end;
   TFatListings = array of TFatListing;
 
-function FatValidPath(const Path: string; out Err: string): Boolean;
+function FatValidPath(const Path: string; var Err: string): Boolean;
 
 { Форматує область [Base, Base + Sectors*512) і записує файли. }
 function FatFormat(S: TStream; Base: Int64; Sectors: QWord; const VolLabel: string;
-  VolumeId: LongWord; const Sources: TFatSources; out Err: string): Boolean;
+  VolumeId: LongWord; const Sources: TFatSources; var Err: string): Boolean;
 
 { Читає назад і перевіряє всю структуру; повертає перелік файлів і тек із SHA-256. }
-function FatVerify(S: TStream; Base: Int64; Sectors: QWord; out Listing: TFatListings;
-  out VolumeId: LongWord; out Err: string): Boolean;
+function FatVerify(S: TStream; Base: Int64; Sectors: QWord; var Listing: TFatListings;
+  var VolumeId: LongWord; var Err: string): Boolean;
 
 implementation
 
@@ -105,28 +105,28 @@ end;
 
 function Get16(const B: TBytes; Pos: SizeInt): Word;
 begin
-  Result := B[Pos] or (Word(B[Pos + 1]) shl 8);
+  Get16 := B[Pos] or (Word(B[Pos + 1]) shl 8);
 end;
 
 function Get32(const B: TBytes; Pos: SizeInt): LongWord;
 var
   I: LongInt;
 begin
-  Result := 0;
+  Get32 := 0;
   for I := 3 downto 0 do
-    Result := (Result shl 8) or B[Pos + I];
+    Get32 := (Get32 shl 8) or B[Pos + I];
 end;
 
 function IsShortChar(C: Char): Boolean;
 begin
-  Result := Pos(C, ShortChars) > 0;
+  IsShortChar := Pos(C, ShortChars) > 0;
 end;
 
-function ValidComponent(const N: string; out Err: string): Boolean;
+function ValidComponent(const N: string; var Err: string): Boolean;
 var
   I: LongInt;
 begin
-  Result := False;
+  ValidComponent := False;
   Err := '';
   if (N = '') or (Length(N) > 255) then
     Err := 'ім''я має бути 1..255 символів'
@@ -142,17 +142,17 @@ begin
         Err := 'недопустимий символ в імені: ' + N;
         Exit;
       end;
-    Result := True;
+    ValidComponent := True;
   end;
 end;
 
-function SplitPath(const Path: string; out Parts: array of string; out Count: LongInt;
-  out Err: string): Boolean;
+function SplitPath(const Path: string; var Parts: array of string; var Count: LongInt;
+  var Err: string): Boolean;
 var
   I, Start: LongInt;
   Piece: string;
 begin
-  Result := False;
+  SplitPath := False;
   Count := 0;
   Err := '';
   if (Path = '') or (Path[1] = '/') or (Path[Length(Path)] = '/') then
@@ -179,25 +179,25 @@ begin
       Inc(Count);
       Start := I + 1;
     end;
-  Result := True;
+  SplitPath := True;
 end;
 
-function FatValidPath(const Path: string; out Err: string): Boolean;
+function FatValidPath(const Path: string; var Err: string): Boolean;
 var
   Parts: array[0..FatMaxDepth - 1] of string;
   N: LongInt;
 begin
-  Result := SplitPath(Path, Parts, N, Err);
+  FatValidPath := SplitPath(Path, Parts, N, Err);
 end;
 
 { ---- короткі імена ---- }
 
-function NaturalShort(const Name: string; out Short: string): Boolean;
+function NaturalShort(const Name: string; var Short: string): Boolean;
 var
   DotAt, I: LongInt;
   Base, Ext: string;
 begin
-  Result := False;
+  NaturalShort := False;
   Short := '';
   if Pos('.', Name) > 0 then
   begin
@@ -222,7 +222,7 @@ begin
     if not IsShortChar(Ext[I]) then
       Exit;
   Short := Base + StringOfChar(' ', 8 - Length(Base)) + Ext + StringOfChar(' ', 3 - Length(Ext));
-  Result := True;
+  NaturalShort := True;
 end;
 
 function AliasFor(const Name: string; Number: LongInt): string;
@@ -236,18 +236,18 @@ var
     K: LongInt;
     Ch: Char;
   begin
-    Result := '';
+    Clean := '';
     for K := 1 to Length(S) do
     begin
-      if Length(Result) >= Limit then
+      if Length(Clean) >= Limit then
         Break;
       Ch := UpCase(S[K]);
       if (Ch = ' ') or (Ch = '.') then
         Continue;
       if IsShortChar(Ch) then
-        Result := Result + Ch
+        Clean := Clean + Ch
       else
-        Result := Result + '_';
+        Clean := Clean + '_';
     end;
   end;
 
@@ -275,7 +275,7 @@ begin
     Base := '_';
   Ext := Clean(Ext, 3);
   C := ' ';
-  Result := Base + Tail + StringOfChar(C, 8 - Length(Base) - Length(Tail)) + Ext +
+  AliasFor := Base + Tail + StringOfChar(C, 8 - Length(Base) - Length(Tail)) + Ext +
     StringOfChar(C, 3 - Length(Ext));
 end;
 
@@ -283,17 +283,17 @@ function LfnChecksum(const Short: string): Byte;
 var
   I: LongInt;
 begin
-  Result := 0;
+  LfnChecksum := 0;
   for I := 1 to 11 do
-    Result := Byte(((Result and 1) shl 7) + (Result shr 1) + Ord(Short[I]));
+    LfnChecksum := Byte(((LfnChecksum and 1) shl 7) + (LfnChecksum shr 1) + Ord(Short[I]));
 end;
 
 function LfnEntriesFor(const N: TNode): LongInt;
 begin
   if N.NeedsLfn then
-    Result := (Length(N.Name) + 12) div 13
+    LfnEntriesFor := (Length(N.Name) + 12) div 13
   else
-    Result := 0;
+    LfnEntriesFor := 0;
 end;
 
 { ---- побудова дерева ---- }
@@ -302,20 +302,23 @@ function FindChild(const Nodes: TNodes; Parent: LongInt; const Name: string): Lo
 var
   I: LongInt;
 begin
-  Result := -1;
+  FindChild := -1;
   for I := 1 to High(Nodes) do
     if (Nodes[I].Parent = Parent) and SameText(Nodes[I].Name, Name) then
-      Exit(I);
+      begin
+        FindChild := I;
+        Exit;
+      end;
 end;
 
-function BuildTree(const Sources: TFatSources; out Nodes: TNodes; out Err: string): Boolean;
+function BuildTree(const Sources: TFatSources; var Nodes: TNodes; var Err: string): Boolean;
 var
   I, J, K, Cur, Hit, Count: LongInt;
   Parts: array[0..FatMaxDepth - 1] of string;
   Info: Int64;
   F: TFileStream;
 begin
-  Result := False;
+  BuildTree := False;
   Err := '';
   SetLength(Nodes, 1);
   Nodes[0].Name := '';
@@ -367,11 +370,8 @@ begin
           Exit;
         end;
         F := TFileStream.Create(Sources[I].SourceFile, fmOpenRead or fmShareDenyNone);
-        try
-          Info := F.Size;
-        finally
-          F.Free;
-        end;
+        Info := F.Size;
+        F.Free;
         if Info > FatMaxFileBytes then
         begin
           Err := Sources[I].SourceFile + ': файл більший за ' + IntToStr(FatMaxFileBytes div (1024 * 1024)) + ' МіБ';
@@ -411,7 +411,7 @@ begin
         end;
       until Hit = 0;
     end;
-  Result := True;
+  BuildTree := True;
 end;
 
 function DirEntryCount(const Nodes: TNodes; Dir: LongInt; HasLabel: Boolean): LongInt;
@@ -420,25 +420,25 @@ var
 begin
   if Dir = 0 then
   begin
-    Result := 0;
+    DirEntryCount := 0;
     if HasLabel then
-      Result := 1;
+      DirEntryCount := 1;
   end
   else
-    Result := 2;
+    DirEntryCount := 2;
   for I := 1 to High(Nodes) do
     if Nodes[I].Parent = Dir then
-      Result := Result + LfnEntriesFor(Nodes[I]) + 1;
+      DirEntryCount := DirEntryCount + LfnEntriesFor(Nodes[I]) + 1;
 end;
 
 function ClusterNumberOf(var Next: LongWord; Count: LongWord): LongWord;
 begin
-  Result := Next;
+  ClusterNumberOf := Next;
   Inc(Next, Count);
 end;
 
 function FatFormat(S: TStream; Base: Int64; Sectors: QWord; const VolLabel: string;
-  VolumeId: LongWord; const Sources: TFatSources; out Err: string): Boolean;
+  VolumeId: LongWord; const Sources: TFatSources; var Err: string): Boolean;
 var
   Nodes: TNodes;
   Spc, I, K, Idx, EntryPos: LongInt;
@@ -512,16 +512,16 @@ var
 
   function NodePath(N: LongInt): string;
   begin
-    Result := Nodes[N].Name;
+    NodePath := Nodes[N].Name;
     while Nodes[N].Parent > 0 do
     begin
       N := Nodes[N].Parent;
-      Result := Nodes[N].Name + '/' + Result;
+      NodePath := Nodes[N].Name + '/' + NodePath;
     end;
   end;
 
 begin
-  Result := False;
+  FatFormat := False;
   Err := '';
   if (Base < 0) or ((Base mod FatSectorSize) <> 0) or (Sectors < 1) then
   begin
@@ -657,129 +657,120 @@ begin
   Put32(Info, 492, NextFree);
   Put32(Info, 508, $AA550000);
 
-  try
-    SeekSector(0);
-    S.WriteBuffer(Boot[0], FatSectorSize);
-    SeekSector(FsInfoSector);
-    S.WriteBuffer(Info[0], FatSectorSize);
-    SeekSector(BackupBootSector);
-    S.WriteBuffer(Boot[0], FatSectorSize);
-    SeekSector(BackupBootSector + 1);
-    S.WriteBuffer(Info[0], FatSectorSize);
-    for K := 0 to FatCount - 1 do
-    begin
-      SeekSector(ReservedSectors + QWord(K) * FatSz);
-      SetLength(Dir, 4 * (Clusters + 2));
-      for C := 0 to Clusters + 1 do
-        Put32(Dir, C * 4, Fat[C]);
-      S.WriteBuffer(Dir[0], Length(Dir));
-    end;
+  SeekSector(0);
+  S.WriteBuffer(Boot[0], FatSectorSize);
+  SeekSector(FsInfoSector);
+  S.WriteBuffer(Info[0], FatSectorSize);
+  SeekSector(BackupBootSector);
+  S.WriteBuffer(Boot[0], FatSectorSize);
+  SeekSector(BackupBootSector + 1);
+  S.WriteBuffer(Info[0], FatSectorSize);
+  for K := 0 to FatCount - 1 do
+  begin
+    SeekSector(ReservedSectors + QWord(K) * FatSz);
+    SetLength(Dir, 4 * (Clusters + 2));
+    for C := 0 to Clusters + 1 do
+      Put32(Dir, C * 4, Fat[C]);
+    S.WriteBuffer(Dir[0], Length(Dir));
+  end;
 
-    { Каталоги й файли. }
-    SetLength(Chunk, 65536);
-    for I := 0 to High(Nodes) do
+  { Каталоги й файли. }
+  SetLength(Chunk, 65536);
+  for I := 0 to High(Nodes) do
+  begin
+    if Nodes[I].IsDir then
     begin
-      if Nodes[I].IsDir then
+      SetLength(Dir, Nodes[I].ClusterCount * ClusterBytes);
+      FillChar(Dir[0], Length(Dir), 0);
+      EntryPos := 0;
+      if I = 0 then
       begin
-        SetLength(Dir, Nodes[I].ClusterCount * ClusterBytes);
-        FillChar(Dir[0], Length(Dir), 0);
-        EntryPos := 0;
-        if I = 0 then
+        if HasLabel then
         begin
-          if HasLabel then
-          begin
-            PutShortEntry(Dir, 0, Copy(LabelText + StringOfChar(' ', 11), 1, 11), $08, 0, 0);
-            EntryPos := 32;
-          end;
-        end
-        else
-        begin
-          PutShortEntry(Dir, 0, '.          ', $10, Nodes[I].FirstCluster, 0);
-          if Nodes[I].Parent = 0 then
-            PutShortEntry(Dir, 32, '..         ', $10, 0, 0)
-          else
-            PutShortEntry(Dir, 32, '..         ', $10, Nodes[Nodes[I].Parent].FirstCluster, 0);
-          EntryPos := 64;
+          PutShortEntry(Dir, 0, Copy(LabelText + StringOfChar(' ', 11), 1, 11), $08, 0, 0);
+          EntryPos := 32;
         end;
-        for K := 1 to High(Nodes) do
-          if Nodes[K].Parent = I then
-          begin
-            Idx := LfnEntriesFor(Nodes[K]);
-            while Idx >= 1 do
-            begin
-              PutLfn(Dir, EntryPos, Nodes[K].Name, Idx, LfnEntriesFor(Nodes[K]),
-                LfnChecksum(Nodes[K].Short));
-              Inc(EntryPos, 32);
-              Dec(Idx);
-            end;
-            if Nodes[K].IsDir then
-              PutShortEntry(Dir, EntryPos, Nodes[K].Short, $10, Nodes[K].FirstCluster, 0)
-            else
-              PutShortEntry(Dir, EntryPos, Nodes[K].Short, $20, Nodes[K].FirstCluster,
-                Nodes[K].Size);
-            Inc(EntryPos, 32);
-          end;
-        SeekCluster(Nodes[I].FirstCluster);
-        S.WriteBuffer(Dir[0], Length(Dir));
       end
-      else if Nodes[I].Size > 0 then
+      else
       begin
-        Src := TFileStream.Create(Nodes[I].Source, fmOpenRead or fmShareDenyNone);
-        try
-          if Src.Size <> Nodes[I].Size then
+        PutShortEntry(Dir, 0, '.          ', $10, Nodes[I].FirstCluster, 0);
+        if Nodes[I].Parent = 0 then
+          PutShortEntry(Dir, 32, '..         ', $10, 0, 0)
+        else
+          PutShortEntry(Dir, 32, '..         ', $10, Nodes[Nodes[I].Parent].FirstCluster, 0);
+        EntryPos := 64;
+      end;
+      for K := 1 to High(Nodes) do
+        if Nodes[K].Parent = I then
+        begin
+          Idx := LfnEntriesFor(Nodes[K]);
+          while Idx >= 1 do
           begin
-            Err := NodePath(I) + ': вихідний файл змінився під час запису';
-            Exit;
+            PutLfn(Dir, EntryPos, Nodes[K].Name, Idx, LfnEntriesFor(Nodes[K]),
+              LfnChecksum(Nodes[K].Short));
+            Inc(EntryPos, 32);
+            Dec(Idx);
           end;
-          SeekCluster(Nodes[I].FirstCluster);
-          Total := 0;
-          while Total < Src.Size do
-          begin
-            Got := Src.Read(Chunk[0], Length(Chunk));
-            if Got <= 0 then
-              Break;
-            S.WriteBuffer(Chunk[0], Got);
-            Inc(Total, Got);
-          end;
-          if Total <> Src.Size then
-          begin
-            Err := NodePath(I) + ': не вдалося прочитати вихідний файл повністю';
-            Exit;
-          end;
-          { добиваємо останній кластер нулями }
-          Total := Int64(Nodes[I].ClusterCount) * ClusterBytes - Total;
-          if Total > 0 then
-          begin
-            FillChar(Chunk[0], Length(Chunk), 0);
-            while Total > 0 do
-            begin
-              Got := Total;
-              if Got > Length(Chunk) then
-                Got := Length(Chunk);
-              S.WriteBuffer(Chunk[0], Got);
-              Dec(Total, Got);
-            end;
-          end;
-        finally
-          Src.Free;
+          if Nodes[K].IsDir then
+            PutShortEntry(Dir, EntryPos, Nodes[K].Short, $10, Nodes[K].FirstCluster, 0)
+          else
+            PutShortEntry(Dir, EntryPos, Nodes[K].Short, $20, Nodes[K].FirstCluster,
+              Nodes[K].Size);
+          Inc(EntryPos, 32);
+        end;
+      SeekCluster(Nodes[I].FirstCluster);
+      S.WriteBuffer(Dir[0], Length(Dir));
+    end
+    else if Nodes[I].Size > 0 then
+    begin
+      Src := TFileStream.Create(Nodes[I].Source, fmOpenRead or fmShareDenyNone);
+      if Src.Size <> Nodes[I].Size then
+      begin
+        Err := NodePath(I) + ': вихідний файл змінився під час запису';
+        Src.Free;
+        Exit;
+      end;
+      SeekCluster(Nodes[I].FirstCluster);
+      Total := 0;
+      while Total < Src.Size do
+      begin
+        Got := Src.Read(Chunk[0], Length(Chunk));
+        if Got <= 0 then
+          Break;
+        S.WriteBuffer(Chunk[0], Got);
+        Inc(Total, Got);
+      end;
+      if Total <> Src.Size then
+      begin
+        Err := NodePath(I) + ': не вдалося прочитати вихідний файл повністю';
+        Src.Free;
+        Exit;
+      end;
+      { добиваємо останній кластер нулями }
+      Total := Int64(Nodes[I].ClusterCount) * ClusterBytes - Total;
+      if Total > 0 then
+      begin
+        FillChar(Chunk[0], Length(Chunk), 0);
+        while Total > 0 do
+        begin
+          Got := Total;
+          if Got > Length(Chunk) then
+            Got := Length(Chunk);
+          S.WriteBuffer(Chunk[0], Got);
+          Dec(Total, Got);
         end;
       end;
-    end;
-    Found := True;
-  except
-    on E: Exception do
-    begin
-      Err := 'запис FAT32: ' + E.Message;
-      Found := False;
+      Src.Free;
     end;
   end;
-  Result := Found;
+  Found := True;
+  FatFormat := Found;
 end;
 
 { ---------------- читання назад ---------------- }
 
-function FatVerify(S: TStream; Base: Int64; Sectors: QWord; out Listing: TFatListings;
-  out VolumeId: LongWord; out Err: string): Boolean;
+function FatVerify(S: TStream; Base: Int64; Sectors: QWord; var Listing: TFatListings;
+  var VolumeId: LongWord; var Err: string): Boolean;
 var
   Boot, Info, Backup, FatBytes, FatBytes2: TBytes;
   Spc, FatSz, Reserved, Clusters, DataStart, ClusterBytes, RootCl: LongWord;
@@ -793,39 +784,40 @@ var
   begin
     if Err = '' then
       Err := Msg;
-    Result := False;
+    Fail := False;
   end;
 
-  function ReadAt(Sector: QWord; Count: LongWord; out B: TBytes): Boolean;
+  function ReadAt(Sector: QWord; Count: LongWord; var B: TBytes): Boolean;
   begin
-    Result := False;
-    try
-      SetLength(B, Int64(Count) * FatSectorSize);
-      S.Seek(Base + Int64(Sector) * FatSectorSize, soBeginning);
-      S.ReadBuffer(B[0], Length(B));
-      Result := True;
-    except
-      on E: Exception do
-        Err := 'читання: ' + E.Message;
-    end;
+    ReadAt := False;
+    SetLength(B, Int64(Count) * FatSectorSize);
+    S.Seek(Base + Int64(Sector) * FatSectorSize, soBeginning);
+    S.ReadBuffer(B[0], Length(B));
+    ReadAt := True;
   end;
 
   { Ланцюг кластерів; відмічає Visited; повертає кількість. }
-  function WalkChain(Start: LongWord; out Chain: TLongWords; const What: string): Boolean;
+  function WalkChain(Start: LongWord; var Chain: TLongWords; const What: string): Boolean;
   var
     Cur, V: LongWord;
     N: LongInt;
   begin
-    Result := False;
+    WalkChain := False;
     SetLength(Chain, 0);
     Cur := Start;
     N := 0;
     while True do
     begin
       if (Cur < 2) or (Cur > Clusters + 1) then
-        Exit(Fail(What + ': кластер ' + IntToStr(Cur) + ' поза томом'));
+        begin
+          WalkChain := Fail(What + ': кластер ' + IntToStr(Cur) + ' поза томом');
+          Exit;
+        end;
       if Visited[Cur] then
-        Exit(Fail(What + ': кластер ' + IntToStr(Cur) + ' уже зайнятий (цикл або перехресне посилання)'));
+        begin
+          WalkChain := Fail(What + ': кластер ' + IntToStr(Cur) + ' уже зайнятий (цикл або перехресне посилання)');
+          Exit;
+        end;
       Visited[Cur] := True;
       SetLength(Chain, N + 1);
       Chain[N] := Cur;
@@ -834,12 +826,18 @@ var
       if V >= $0FFFFFF8 then
         Break;
       if V = 0 then
-        Exit(Fail(What + ': ланцюг обривається на вільному кластері'));
+        begin
+          WalkChain := Fail(What + ': ланцюг обривається на вільному кластері');
+          Exit;
+        end;
       if V = BadCluster then
-        Exit(Fail(What + ': ланцюг веде на поганий кластер'));
+        begin
+          WalkChain := Fail(What + ': ланцюг веде на поганий кластер');
+          Exit;
+        end;
       Cur := V;
     end;
-    Result := True;
+    WalkChain := True;
   end;
 
   function ReadChainData(const Chain: TLongWords; Size: LongWord; M: TMemoryStream): Boolean;
@@ -849,7 +847,7 @@ var
     Left: Int64;
     Take: Int64;
   begin
-    Result := False;
+    ReadChainData := False;
     Left := Size;
     for K := 0 to High(Chain) do
     begin
@@ -863,7 +861,7 @@ var
       Dec(Left, Take);
     end;
     M.Position := 0;
-    Result := True;
+    ReadChainData := True;
   end;
 
   function Walk(Cluster: LongWord; const Prefix: string; Depth: LongInt; Parent: LongWord): Boolean;
@@ -884,9 +882,12 @@ var
     IsDirEntry: Boolean;
     SelfCl, DotDot: LongWord;
   begin
-    Result := False;
+    Walk := False;
     if Depth > FatMaxDepth then
-      Exit(Fail('вкладеність тек більша за ' + IntToStr(FatMaxDepth)));
+      begin
+        Walk := Fail('вкладеність тек більша за ' + IntToStr(FatMaxDepth));
+        Exit;
+      end;
     if not WalkChain(Cluster, Chain, 'тека ' + Prefix) then
       Exit;
     SetLength(Data, 0);
@@ -909,7 +910,10 @@ var
       begin
         for X := Pos to Length(Data) - 1 do
           if Data[X] <> 0 then
-            Exit(Fail('тека ' + Prefix + ': дані після кінця переліку'));
+            begin
+              Walk := Fail('тека ' + Prefix + ': дані після кінця переліку');
+              Exit;
+            end;
         Break;
       end;
       Attr := Data[Pos + 11];
@@ -932,7 +936,10 @@ var
         end;
         if (not HaveLfn) or (Seq <> LfnNext) or (Seq < 1) or (Seq > 20) or
            (Data[Pos + 13] <> LfnCheck) then
-          Exit(Fail('тека ' + Prefix + ': порушена послідовність довгого імені'));
+          begin
+            Walk := Fail('тека ' + Prefix + ': порушена послідовність довгого імені');
+            Exit;
+          end;
         for J := 0 to 12 do
         begin
           case J of
@@ -956,7 +963,10 @@ var
       if (Attr and $08) <> 0 then
       begin
         if (Depth <> 0) or (HaveLfn) then
-          Exit(Fail('тека ' + Prefix + ': мітка тому не в корені'));
+          begin
+            Walk := Fail('тека ' + Prefix + ': мітка тому не в корені');
+            Exit;
+          end;
         Inc(Pos, 32);
         Continue;
       end;
@@ -967,12 +977,18 @@ var
       if (ShortRaw = '.          ') or (ShortRaw = '..         ') then
       begin
         if (Depth = 0) or (not IsDirEntry) or (Entry > 1) then
-          Exit(Fail('тека ' + Prefix + ': неочікуваний запис . або ..'));
+          begin
+            Walk := Fail('тека ' + Prefix + ': неочікуваний запис . або ..');
+            Exit;
+          end;
         if ShortRaw = '.          ' then
         begin
           SelfCl := Cluster;
           if First <> SelfCl then
-            Exit(Fail('тека ' + Prefix + ': запис . не вказує на теку'));
+            begin
+              Walk := Fail('тека ' + Prefix + ': запис . не вказує на теку');
+              Exit;
+            end;
         end
         else
         begin
@@ -980,7 +996,10 @@ var
           if Parent = RootCl then
             DotDot := 0;   { за стандартом .. кореневої теки це 0 }
           if First <> DotDot then
-            Exit(Fail('тека ' + Prefix + ': запис .. не вказує на батьківську теку'));
+            begin
+              Walk := Fail('тека ' + Prefix + ': запис .. не вказує на батьківську теку');
+              Exit;
+            end;
         end;
         Inc(Entry);
         Inc(Pos, 32);
@@ -997,9 +1016,15 @@ var
       if HaveLfn then
       begin
         if LfnNext <> 0 then
-          Exit(Fail('тека ' + Prefix + ': довге ім''я обірване'));
+          begin
+            Walk := Fail('тека ' + Prefix + ': довге ім''я обірване');
+            Exit;
+          end;
         if LfnCheck <> LfnChecksum(ShortRaw) then
-          Exit(Fail('тека ' + Prefix + ': контрольна сума довгого імені не збігається з ' + Full));
+          begin
+            Walk := Fail('тека ' + Prefix + ': контрольна сума довгого імені не збігається з ' + Full);
+            Exit;
+          end;
         LongName := '';
         for J := 0 to LfnCount * 13 - 1 do
         begin
@@ -1007,18 +1032,27 @@ var
           begin
             for X := J + 1 to LfnCount * 13 - 1 do
               if LfnChars[X] <> $FFFF then
-                Exit(Fail('тека ' + Prefix + ': довге ім''я не добите $FFFF після нуля'));
+                begin
+                  Walk := Fail('тека ' + Prefix + ': довге ім''я не добите $FFFF після нуля');
+                  Exit;
+                end;
             Break;
           end;
           if (LfnChars[J] < 32) or (LfnChars[J] > 126) then
-            Exit(Fail('тека ' + Prefix + ': довге ім''я містить не-ASCII'));
+            begin
+              Walk := Fail('тека ' + Prefix + ': довге ім''я містить не-ASCII');
+              Exit;
+            end;
           LongName := LongName + Chr(LfnChars[J]);
         end;
         Full := LongName;
         HaveLfn := False;
       end;
       if Full = '' then
-        Exit(Fail('тека ' + Prefix + ': порожнє ім''я запису'));
+        begin
+          Walk := Fail('тека ' + Prefix + ': порожнє ім''я запису');
+          Exit;
+        end;
       if Prefix <> '' then
         Full := Prefix + '/' + Full;
 
@@ -1030,7 +1064,10 @@ var
       if IsDirEntry then
       begin
         if Size <> 0 then
-          Exit(Fail(Full + ': у теки ненульовий розмір'));
+          begin
+            Walk := Fail(Full + ': у теки ненульовий розмір');
+            Exit;
+          end;
         if not Walk(First, Full, Depth + 1, Cluster) then
           Exit;
       end
@@ -1040,39 +1077,45 @@ var
         if Size = 0 then
         begin
           if First <> 0 then
-            Exit(Fail(Full + ': порожній файл із кластером'));
+            begin
+              Walk := Fail(Full + ': порожній файл із кластером');
+              Exit;
+            end;
           Mem := TMemoryStream.Create;
-          try
-            Listing[High(Listing)].Sha256 := Sha256Stream(Mem);
-          finally
-            Mem.Free;
-          end;
+          Listing[High(Listing)].Sha256 := Sha256Stream(Mem);
+          Mem.Free;
         end
         else
         begin
           if not WalkChain(First, FileChain, Full) then
             Exit;
           if Length(FileChain) <> Expect then
-            Exit(Fail(Full + ': довжина ланцюга не відповідає розміру'));
-          Mem := TMemoryStream.Create;
-          try
-            if not ReadChainData(FileChain, Size, Mem) then
+            begin
+              Walk := Fail(Full + ': довжина ланцюга не відповідає розміру');
               Exit;
-            Listing[High(Listing)].Sha256 := Sha256Stream(Mem);
-          finally
+            end;
+          Mem := TMemoryStream.Create;
+          if not ReadChainData(FileChain, Size, Mem) then
+          begin
             Mem.Free;
+            Exit;
           end;
+          Listing[High(Listing)].Sha256 := Sha256Stream(Mem);
+          Mem.Free;
         end;
       end;
       Inc(Pos, 32);
     end;
     if HaveLfn then
-      Exit(Fail('тека ' + Prefix + ': довге ім''я без короткого запису'));
-    Result := True;
+      begin
+        Walk := Fail('тека ' + Prefix + ': довге ім''я без короткого запису');
+        Exit;
+      end;
+    Walk := True;
   end;
 
 begin
-  Result := False;
+  FatVerify := False;
   Err := '';
   VolumeId := 0;
   SetLength(Listing, 0);
@@ -1084,60 +1127,114 @@ begin
   if not ReadAt(0, 1, Boot) then
     Exit;
   if (Boot[510] <> $55) or (Boot[511] <> $AA) then
-    Exit(Fail('немає підпису 55AA'));
+    begin
+      FatVerify := Fail('немає підпису 55AA');
+      Exit;
+    end;
   if Get16(Boot, 11) <> FatSectorSize then
-    Exit(Fail('розмір сектора не 512'));
+    begin
+      FatVerify := Fail('розмір сектора не 512');
+      Exit;
+    end;
   Spc := Boot[13];
   if (Spc = 0) or ((Spc and (Spc - 1)) <> 0) or (Spc > 128) then
-    Exit(Fail('некоректне число секторів у кластері'));
+    begin
+      FatVerify := Fail('некоректне число секторів у кластері');
+      Exit;
+    end;
   Reserved := Get16(Boot, 14);
   if (Boot[16] <> FatCount) then
-    Exit(Fail('очікується 2 копії FAT'));
+    begin
+      FatVerify := Fail('очікується 2 копії FAT');
+      Exit;
+    end;
   if (Get16(Boot, 17) <> 0) or (Get16(Boot, 19) <> 0) or (Get16(Boot, 22) <> 0) then
-    Exit(Fail('поля FAT12/16 не нульові'));
+    begin
+      FatVerify := Fail('поля FAT12/16 не нульові');
+      Exit;
+    end;
   if (Boot[21] <> $F8) then
-    Exit(Fail('очікується media F8'));
+    begin
+      FatVerify := Fail('очікується media F8');
+      Exit;
+    end;
   if Get32(Boot, 32) <> Sectors then
-    Exit(Fail('кількість секторів у BPB не збігається з областю'));
+    begin
+      FatVerify := Fail('кількість секторів у BPB не збігається з областю');
+      Exit;
+    end;
   FatSz := Get32(Boot, 36);
   if (FatSz = 0) or (Get16(Boot, 40) <> 0) or (Get16(Boot, 42) <> 0) then
-    Exit(Fail('некоректні поля FAT32 (розмір FAT, прапорці, версія)'));
+    begin
+      FatVerify := Fail('некоректні поля FAT32 (розмір FAT, прапорці, версія)');
+      Exit;
+    end;
   RootCl := Get32(Boot, 44);
   if (RootCl <> 2) or (Get16(Boot, 48) <> FsInfoSector) or (Get16(Boot, 50) <> BackupBootSector) then
-    Exit(Fail('некоректні корінь, FSInfo або резервний сектор'));
+    begin
+      FatVerify := Fail('некоректні корінь, FSInfo або резервний сектор');
+      Exit;
+    end;
   if (Boot[66] <> $29) and (Boot[66] <> $28) then
-    Exit(Fail('немає розширеного підпису BPB'));
+    begin
+      FatVerify := Fail('немає розширеного підпису BPB');
+      Exit;
+    end;
   VolumeId := Get32(Boot, 67);
   TypeText := '';
   for I := 82 to 89 do
     TypeText := TypeText + Chr(Boot[I]);
   if TypeText <> 'FAT32   ' then
-    Exit(Fail('поле типу ФС не FAT32'));
+    begin
+      FatVerify := Fail('поле типу ФС не FAT32');
+      Exit;
+    end;
   if Reserved < 8 then
-    Exit(Fail('замало зарезервованих секторів'));
+    begin
+      FatVerify := Fail('замало зарезервованих секторів');
+      Exit;
+    end;
   if QWord(Reserved) + QWord(FatCount) * FatSz >= Sectors then
-    Exit(Fail('FAT виходить за область'));
+    begin
+      FatVerify := Fail('FAT виходить за область');
+      Exit;
+    end;
   DataStart := Reserved + FatCount * FatSz;
   Clusters := LongWord((Sectors - DataStart) div Spc);
   if Clusters < FatMinClusters then
-    Exit(Fail('кластерів менше 65525: це не FAT32'));
+    begin
+      FatVerify := Fail('кластерів менше 65525: це не FAT32');
+      Exit;
+    end;
   if Clusters > $0FFFFFF0 then
-    Exit(Fail('забагато кластерів'));
+    begin
+      FatVerify := Fail('забагато кластерів');
+      Exit;
+    end;
   if QWord(FatSz) * 128 < QWord(Clusters) + 2 then
-    Exit(Fail('FAT замала для заявленої кількості кластерів'));
+    begin
+      FatVerify := Fail('FAT замала для заявленої кількості кластерів');
+      Exit;
+    end;
   ClusterBytes := Spc * FatSectorSize;
 
   if not ReadAt(BackupBootSector, 1, Backup) then
     Exit;
   for I := 0 to FatSectorSize - 1 do
     if Backup[I] <> Boot[I] then
-      Exit(Fail('резервний завантажувальний сектор відрізняється'));
+      begin
+        FatVerify := Fail('резервний завантажувальний сектор відрізняється');
+        Exit;
+      end;
 
   if not ReadAt(FsInfoSector, 1, Info) then
     Exit;
   if (Get32(Info, 0) <> $41615252) or (Get32(Info, 484) <> $61417272) or
      (Get32(Info, 508) <> $AA550000) then
-    Exit(Fail('FSInfo: неправильні підписи'));
+    begin
+      FatVerify := Fail('FSInfo: неправильні підписи');
+      Exit;
+    end;
 
   if not ReadAt(Reserved, FatSz, FatBytes) then
     Exit;
@@ -1145,12 +1242,18 @@ begin
     Exit;
   for I := 0 to High(FatBytes) do
     if FatBytes[I] <> FatBytes2[I] then
-      Exit(Fail('дві копії FAT відрізняються'));
+      begin
+        FatVerify := Fail('дві копії FAT відрізняються');
+        Exit;
+      end;
   SetLength(Fat, Clusters + 2);
   for C := 0 to Clusters + 1 do
     Fat[C] := Get32(FatBytes, C * 4);
   if ((Fat[0] and $0FFFFFFF) <> $0FFFFFF8) or ((Fat[1] and $0FFFFFFF) < $0FFFFFF8) then
-    Exit(Fail('FAT[0]/FAT[1] неправильні'));
+    begin
+      FatVerify := Fail('FAT[0]/FAT[1] неправильні');
+      Exit;
+    end;
 
   SetLength(Visited, Clusters + 2);
   for C := 0 to Clusters + 1 do
@@ -1163,14 +1266,20 @@ begin
   for I := 2 to Clusters + 1 do
   begin
     if ((Fat[I] and $0FFFFFFF) <> 0) and (not Visited[I]) then
-      Exit(Fail('кластер ' + IntToStr(I) + ' позначено зайнятим, але до нього ніхто не веде'));
+      begin
+        FatVerify := Fail('кластер ' + IntToStr(I) + ' позначено зайнятим, але до нього ніхто не веде');
+        Exit;
+      end;
     if (Fat[I] and $0FFFFFFF) = 0 then
       Inc(C);
   end;
   if (Get32(Info, 488) <> $FFFFFFFF) and (Get32(Info, 488) <> C) then
-    Exit(Fail('FSInfo: лічильник вільних кластерів не відповідає FAT'));
+    begin
+      FatVerify := Fail('FSInfo: лічильник вільних кластерів не відповідає FAT');
+      Exit;
+    end;
   Err := '';
-  Result := True;
+  FatVerify := True;
 end;
 
 end.

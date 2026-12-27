@@ -3348,6 +3348,15 @@ var
   Sig: LongInt;
 begin
   ProceduralDesc := -1;
+  { ms_abi_default / ms_abi_cdecl (Microsoft x64: rcx, rdx, r8, r9, тіньові
+    32 байти) парсер уже розбирає, але ABI ще не реалізовано: відмовляємо
+    явно, щоб виклик не пішов конвенцією Кісточки. Стіна - wsm.efivars.pas
+    (TGetVariable: function(...): PtrUInt; ms_abi_default). }
+  if (Tree^.Nodes[Node].Value and KISTOCHKA_ROUTINE_MS_ABI) <> 0 then
+  begin
+    Fail(ceUnsupported, Node);
+    Exit;
+  end;
   if SigCount >= MaxSigs then
   begin
     Fail(ceTooLarge, Node);
@@ -11845,6 +11854,8 @@ begin
   { cdecl і підтриманий asm-body використовують регістри System V. }
   Routines[Current].IsAsm := HasAsmBody(Node) or IsCdecl;
   if (Tree^.Nodes[Node].Value and KISTOCHKA_ROUTINE_STDCALL) <> 0 then
+    Fail(ceUnsupported, Node);
+  if (Tree^.Nodes[Node].Value and KISTOCHKA_ROUTINE_MS_ABI) <> 0 then
     Fail(ceUnsupported, Node);
   if ((Tree^.Nodes[Node].Value and KISTOCHKA_ROUTINE_EXPORT) <> 0) and
      ((Tree^.Nodes[Node].Value and KISTOCHKA_ROUTINE_PUBLIC_NAME) = 0) then

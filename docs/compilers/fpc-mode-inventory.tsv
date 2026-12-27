@@ -360,6 +360,7 @@ tools/pascal/kistochka/compat/codegen/kernel_set_in.pas	pas	program	fpc	tools/pa
 tools/pascal/kistochka/compat/codegen/kernel_set_ops.pas	pas	program	fpc	tools/pascal
 tools/pascal/kistochka/compat/codegen/kernel_set_ops_chain.pas	pas	program	fpc	tools/pascal
 tools/pascal/kistochka/compat/codegen/kernel_set_value.pas	pas	program	fpc	tools/pascal
+tools/pascal/kistochka/compat/codegen/kernel_setcodepage.pas	pas	program	fpc	tools/pascal
 tools/pascal/kistochka/compat/codegen/kernel_shift_after_and.pas	pas	program	fpc	tools/pascal
 tools/pascal/kistochka/compat/codegen/kernel_shifts.pas	pas	program	fpc	tools/pascal
 tools/pascal/kistochka/compat/codegen/kernel_shortstring.pas	pas	program	fpc	tools/pascal
@@ -697,6 +698,7 @@ ui/src/vy_wm_about.pas	pas	unit	fpc	ui/src
 ui/src/vy_wm_commander.pas	pas	unit	fpc	ui/src
 ui/src/vy_wm_desk.pas	pas	unit	fpc	ui/src
 ui/src/vy_wm_dock.pas	pas	unit	fpc	ui/src
+ui/src/vy_wm_events.pas	pas	unit	fpc	ui/src
 ui/src/vy_wm_menu.pas	pas	unit	fpc	ui/src
 ui/src/vy_wm_pages.pas	pas	unit	fpc	ui/src
 ui/src/vy_wm_paint.pas	pas	unit	fpc	ui/src
@@ -705,6 +707,7 @@ ui/src/vy_wm_settings.pas	pas	unit	fpc	ui/src
 ui/src/vy_wm_star.pas	pas	unit	fpc	ui/src
 ui/src/vy_wm_syswin.pas	pas	unit	fpc	ui/src
 ui/src/vy_wm_types.pas	pas	unit	fpc	ui/src
+ui/src/vy_wm_windows.pas	pas	unit	fpc	ui/src
 ui/src/vy_x11.pas	pas	unit	fpc	ui/src
 ui/src/vyshnia_m0.lpr	lpr	program	fpc	ui/src
 ui/src/wsm_install_steps.pas	pas	unit	fpc	ui/src
