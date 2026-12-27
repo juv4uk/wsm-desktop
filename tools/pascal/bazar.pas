@@ -13,6 +13,15 @@
     bazar pack   ПАПКА ФАЙЛ.nar                          запакувати папку
     bazar unpack ФАЙЛ.nar ПАПКА                          розпакувати в нову папку
     bazar test                                           самоперевірка у тимчасовій папці
+    bazar system manifest ІНДЕКС --generation N [--previous M] [--config ФАЙЛ]
+                                                         покоління (маніфест) з індексу кешу
+    bazar system build ДЕКЛАРАЦІЯ --root СХОВИЩЕ --out КЕШ [--generation N] [--kistochka ПУТЬ]
+                                                         збірка всіх пакетів декларації з джерел
+    bazar system verify МАНІФЕСТ ІНДЕКС                    маніфест проти індексу кешу
+    bazar system verify-hw ДЕКЛАРАЦІЯ [--cpuinfo ФАЙЛ]     ціль збірки не вища за клас машини
+    bazar system switch КАТАЛОГ --generation N | rollback КАТАЛОГ | current КАТАЛОГ
+    bazar system profile КАТАЛОГ СХОВИЩЕ ПРОФІЛЬ           активувати покоління (симлінки на пакети)
+    bazar system config КАТАЛОГ                            типові налаштування активного покоління
     bazar system image КЕШ ОБРАЗ --identity РЯДОК --firmware uefi|bios --cpu-level v1..v4
                   --hw-confirmed --disk-mib N [--plan-only | --consent ДАЙДЖЕСТ --loader ПУТЬ --kernel ПУТЬ]
                                                          план і образ із system.manifest
