@@ -4,7 +4,7 @@ program vy_mcp_selftest;
 {$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
-  SysUtils, BaseUnix, fpjson, jsonparser, vy_access, vy_mcp_host, cwstring;
+  SysUtils, BaseUnix, fpjson, jsonparser, vy_access, vy_mcp_host, vy_mcp_json, cwstring;
 
 var
   Checks, Failures: LongInt;

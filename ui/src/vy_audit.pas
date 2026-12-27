@@ -38,7 +38,7 @@ function AuditAppend(const Path: string; const Entry: TAuditEntry): string;
 implementation
 
 uses
-  SysUtils, DateUtils, fpjson, jsonparser, vy_mcp_host
+  SysUtils, DateUtils, fpjson, jsonparser, vy_mcp_json
   {$IFDEF UNIX}, BaseUnix, Unix{$ENDIF};
 
 function JsonBoundsOk(const S: string): Boolean;

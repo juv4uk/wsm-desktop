@@ -55,7 +55,7 @@ procedure HwProfileApply(const Info: THwProfileInfo; const Source: string; Match
 implementation
 
 uses
-  SysUtils, fpjson, jsonparser, vy_mcp_host;
+  SysUtils, fpjson, jsonparser, vy_mcp_json;
 
 function ObjStr(O: TJSONObject; const Key: string): string;
 var

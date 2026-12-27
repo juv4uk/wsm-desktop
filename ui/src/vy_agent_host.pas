@@ -47,7 +47,7 @@ implementation
 
 uses
   vy_fb   { кольори кадру для PNG: потрібні й там, де агента нема }
-  {$IFDEF LINUX}, BaseUnix, Sockets, fpjson, vy_access, vy_mcp_host, vy_os,
+  {$IFDEF LINUX}, BaseUnix, Sockets, fpjson, vy_access, vy_mcp_host, vy_mcp_json, vy_os,
     vy_app, vy_core, vy_cmd, vy_actions, vy_cells, vy_ctrl{$ENDIF};
 
 function Be32(V: LongWord): RawByteString;

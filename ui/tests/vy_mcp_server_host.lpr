@@ -4,7 +4,7 @@ program vy_mcp_server_host;
 {$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
-  SysUtils, BaseUnix, Sockets, vy_mcp_host, cwstring;
+  SysUtils, BaseUnix, Sockets, vy_mcp_host, vy_mcp_json, cwstring;
 
 function ReadStdioLine(var Line: string): Boolean;
 var

@@ -43,7 +43,7 @@ procedure HwReportApply(const Info: THwReportInfo; SameSession: Boolean; var Sna
 implementation
 
 uses
-  SysUtils, fpjson, jsonparser, vy_mcp_host;
+  SysUtils, fpjson, jsonparser, vy_mcp_json;
 
 function ObjStr(O: TJSONObject; const Key: string): string;
 var
