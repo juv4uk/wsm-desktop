@@ -17,7 +17,7 @@
 }
 program wsm_tui_fv;
 
-{$mode fpc}{$modeswitch exceptions}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 {$ifdef unix}{$define fv_unicode}{$endif}
 
 uses
@@ -147,29 +147,26 @@ begin
   SetLength(ListDisks, 0);
   if FindFirst(Root + '/*', faAnyFile, Info) <> 0 then
     Exit;
-  try
-    repeat
-      Entry := Root + '/' + Info.Name;
-      if (Info.Name = '.') or (Info.Name = '..') then
-        Continue;
-      if IsIgnoredDisk(Info.Name) then
-        Continue;
-      if not ReadTrimmed(Entry + '/size', SectorsText) then
-        Continue;
-      if not TryStrToInt64(SectorsText, Sectors) then
-        Continue;
-      if (Sectors <= 0) or (Sectors > High(Int64) div 512) then
-        Continue;
-      N := Length(ListDisks);
-      SetLength(ListDisks, N + 1);
-      ListDisks[N].Path := UnicodeString('/dev/' + Info.Name);
-      ListDisks[N].SizeBytes := Sectors * 512;
-      ListDisks[N].Removable := ReadTrimmed(Entry + '/removable', RemovableText)
-        and (RemovableText = '1');
-    until FindNext(Info) <> 0;
-  finally
-    FindClose(Info);
-  end;
+  repeat
+    Entry := Root + '/' + Info.Name;
+    if (Info.Name = '.') or (Info.Name = '..') then
+      Continue;
+    if IsIgnoredDisk(Info.Name) then
+      Continue;
+    if not ReadTrimmed(Entry + '/size', SectorsText) then
+      Continue;
+    if not TryStrToInt64(SectorsText, Sectors) then
+      Continue;
+    if (Sectors <= 0) or (Sectors > High(Int64) div 512) then
+      Continue;
+    N := Length(ListDisks);
+    SetLength(ListDisks, N + 1);
+    ListDisks[N].Path := UnicodeString('/dev/' + Info.Name);
+    ListDisks[N].SizeBytes := Sectors * 512;
+    ListDisks[N].Removable := ReadTrimmed(Entry + '/removable', RemovableText)
+      and (RemovableText = '1');
+  until FindNext(Info) <> 0;
+  FindClose(Info);
   { FindFirst не обіцяє порядку; Python-еквівалент сортує кандидатів за назвою. }
   for I := 1 to High(ListDisks) do
   begin
@@ -207,47 +204,44 @@ begin
   end;
 
   Proc := TProcess.Create(nil);
-  try
-    Proc.Executable := SiblingBinary(PartitionBinary);
-    Proc.Parameters.Add('--disk');
-    Proc.Parameters.Add(string(Disk.Path));
-    Proc.Parameters.Add('--size');
-    Proc.Parameters.Add(IntToStr(Disk.SizeBytes));
-    Proc.Parameters.Add('--firmware');
-    Proc.Parameters.Add(string(Mode));
-    Proc.Parameters.Add('--ack');
-    Proc.Parameters.Add(string(Disk.Path));
-    { poStderrToOutPut у FPC 3.3.1 ламає Output.Seek на каналі.
-      Тому читаємо блокувальними read замість Size/Position. }
-    Proc.Options := Proc.Options + [poUsePipes, poStderrToOutPut];
-    Proc.Execute;
-    Raw := '';
-    while True do
-    begin
-      Count := Proc.Output.Read(Ch, 1);
-      if Count <= 0 then
-        Break;
-      Raw := Raw + Ch;
-      if Length(Raw) > 8 * 1024 * 1024 then
-        Break;
-    end;
-    while Proc.Running do
-      ;
-    while Proc.Output.Read(Ch, 1) > 0 do
-      Raw := Raw + Ch;
-    { 3.2.2: код у ExitStatus, а ExitCode дає 0; 3.3.1: ExitStatus це сирий стан wait. }
-    {$IF FPC_FULLVERSION >= 30300}
-    Code := Proc.ExitCode;
-    if (Code = 0) and (Proc.ExitStatus <> 0) then
-      Code := -1;
-    {$ELSE}
-    Code := Proc.ExitStatus;
-    {$ENDIF}
-    Text := UTF8Decode(Raw);
-    RunPartition := Code = 0;
-  finally
-    Proc.Free;
+  Proc.Executable := SiblingBinary(PartitionBinary);
+  Proc.Parameters.Add('--disk');
+  Proc.Parameters.Add(string(Disk.Path));
+  Proc.Parameters.Add('--size');
+  Proc.Parameters.Add(IntToStr(Disk.SizeBytes));
+  Proc.Parameters.Add('--firmware');
+  Proc.Parameters.Add(string(Mode));
+  Proc.Parameters.Add('--ack');
+  Proc.Parameters.Add(string(Disk.Path));
+  { poStderrToOutPut у FPC 3.3.1 ламає Output.Seek на каналі.
+    Тому читаємо блокувальними read замість Size/Position. }
+  Proc.Options := Proc.Options + [poUsePipes, poStderrToOutPut];
+  Proc.Execute;
+  Raw := '';
+  while True do
+  begin
+    Count := Proc.Output.Read(Ch, 1);
+    if Count <= 0 then
+      Break;
+    Raw := Raw + Ch;
+    if Length(Raw) > 8 * 1024 * 1024 then
+      Break;
   end;
+  while Proc.Running do
+    ;
+  while Proc.Output.Read(Ch, 1) > 0 do
+    Raw := Raw + Ch;
+  { 3.2.2: код у ExitStatus, а ExitCode дає 0; 3.3.1: ExitStatus це сирий стан wait. }
+  {$IF FPC_FULLVERSION >= 30300}
+  Code := Proc.ExitCode;
+  if (Code = 0) and (Proc.ExitStatus <> 0) then
+    Code := -1;
+  {$ELSE}
+  Code := Proc.ExitStatus;
+  {$ENDIF}
+  Text := UTF8Decode(Raw);
+  RunPartition := Code = 0;
+  Proc.Free;
 end;
 
 procedure QuitApp;
