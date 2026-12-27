@@ -4,7 +4,7 @@
   Якщо дайджест не збігається з опублікованим - реалізація зламана. }
 program bazar_sha256_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, Classes, bazar_sha256, cwstring, wsm_utf8_locale;
@@ -32,11 +32,11 @@ begin
   end;
 end;
 
-function ARepeat(N: Integer): string;
+function ARepeat(N: LongInt): string;
 begin
-  Result := '';
-  while Length(Result) < N do
-    Result := Result + 'a';
+  ARepeat := '';
+  while Length(ARepeat) < N do
+    ARepeat := ARepeat + 'a';
 end;
 
 var
@@ -64,12 +64,9 @@ begin
 
   { 6. Потоковий і рядковий варіанти дають те саме. }
   M := TMemoryStream.Create;
-  try
-    M.Position := 0;
-    FromStream := Sha256Stream(M);
-  finally
-    M.Free;
-  end;
+  M.Position := 0;
+  FromStream := Sha256Stream(M);
+  M.Free;
   Check(FromStream = EmptyDigest, 'порожній потік дає дайджест порожнечі');
 
   { 7. Межі доповнення (55/56, 63/64/65, 119/120, 127/128 байтів) - і в рядку,
@@ -93,13 +90,10 @@ begin
         '6836cf13bac400e9105071cd6af47084dfacad4e5e302c94bfed24e013afb73e', 'SHA-256 128 "a"');
 
   M := TMemoryStream.Create;
-  try
-    M.WriteBuffer(PChar(ARepeat(128))^, 128);
-    M.Position := 0;
-    FromStream := Sha256Stream(M);
-  finally
-    M.Free;
-  end;
+  M.WriteBuffer(PChar(ARepeat(128))^, 128);
+  M.Position := 0;
+  FromStream := Sha256Stream(M);
+  M.Free;
   Check(FromStream =
         '6836cf13bac400e9105071cd6af47084dfacad4e5e302c94bfed24e013afb73e', 'потік 128 "a"');
 
@@ -118,13 +112,10 @@ begin
         '6d1cf22d7cc09b085dfc25ee1a1f3ae0265804c607bc2074ad253bcc82fd81ee', 'SHA-256 100000 "a"');
 
   M := TMemoryStream.Create;
-  try
-    M.WriteBuffer(PChar(Big)^, Length(Big));
-    M.Position := 0;
-    FromStream := Sha256Stream(M);
-  finally
-    M.Free;
-  end;
+  M.WriteBuffer(PChar(Big)^, Length(Big));
+  M.Position := 0;
+  FromStream := Sha256Stream(M);
+  M.Free;
   Check(FromStream = Sha256String(Big), 'рядок і потік на 100000 "a" дають те саме');
 
   WriteLn('bazar_sha256 selftest: ', Failures, ' збоїв');

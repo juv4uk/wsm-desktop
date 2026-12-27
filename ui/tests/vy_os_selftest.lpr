@@ -19,7 +19,7 @@
 
 program vy_os_selftest;
 
-{$mode fpc}{$modeswitch result}{$modeswitch exceptions}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   {$ifdef unix}cwstring,{$endif}
@@ -135,7 +135,6 @@ var
   R: LongInt;
 begin
   OsSetInit(S);
-  try
     Check('empty set has Count 0', S.Count = 0, IntToStr(S.Count));
     Check('IndexOf on empty is -1', OsSetIndexOf(S, 'a') = -1);
 
@@ -166,9 +165,6 @@ begin
     OsSetClear(S);
     Check('Clear resets Count', S.Count = 0, IntToStr(S.Count));
     Check('after Clear IndexOf is -1', OsSetIndexOf(S, 'a') = -1);
-  finally
-    
-  end;
 end;
 
 { Читання файла: замінник TFileStream, ужиток якого в ui/src - це
@@ -187,18 +183,18 @@ begin
   {$I-}
   Rewrite(H, 1);
   {$I+}
-  Result := IOResult = 0;
-  if not Result then
+  MakeProbeFile := IOResult = 0;
+  if not MakeProbeFile then
     Exit;
   {$I-}
   BlockWrite(H, Buf, 10);
   {$I+}
-  Result := IOResult = 0;
+  MakeProbeFile := IOResult = 0;
   {$I-}
   Close(H);
   {$I+}
   if IOResult <> 0 then
-    Result := False;
+    MakeProbeFile := False;
 end;
 
 procedure TestFile;
@@ -210,19 +206,14 @@ begin
   if OsIsKernel then
   begin
     
-    try
       OsFileInit(F);
       Check('kernel: Open osNotSupported', OsFileOpen(F, '/x') = osNotSupported);
       Check('kernel: ReadAll unopened osFailed', OsFileReadAll(F, Data) = osFailed);
-    finally
-      
-    end;
     Exit;
   end;
 
   Path := '/nonexistent/vy_os_selftest_file';
   
-  try
     OsFileInit(F);
     Check('missing file osNotFound', OsFileOpen(F, Path) = osNotFound);
     Check('after refusal Size 0', F.Size = 0, IntToStr(F.Size));
@@ -230,9 +221,6 @@ begin
     Check('after refusal Data empty', Data = '');
     OsFileClose(F);
     Check('Close unopened does not crash', True);
-  finally
-    
-  end;
 
   { Реальний файл: створюємо самі. Раніше тут лишався Path від
     попереднього блоку - тобто шлях до НЕІСНУЮЧОГО файла, і перевірка
@@ -244,7 +232,6 @@ begin
     Exit;
   end;
   
-  try
     OsFileInit(F);
     R := OsFileOpen(F, Path);
     Check('existing file opens', R = osOk, IntToStr(Ord(R)));
@@ -258,9 +245,6 @@ begin
     end;
     OsFileClose(F);
     Check('after Close Size 0', F.Size = 0, IntToStr(F.Size));
-  finally
-    
-  end;
 end;
 
 { Коди мусять мати текст: у ядрі немає E.Message, і саме цей текст
@@ -356,12 +340,8 @@ begin
   if OsIsKernel then
   begin
     
-    try
       Check('kernel: ReadUpTo osFailed',
         OsFileReadUpTo(F, 10, Data) = osFailed);   { без відкриття - osFailed }
-    finally
-      
-    end;
     Exit;
   end;
 
@@ -379,7 +359,6 @@ begin
     Exit;
   end;
   
-  try
     OsFileInit(F);
     R := OsFileOpen(F, Path);
     Check('file opened for ReadUpTo', R = osOk, IntToStr(Ord(R)));
@@ -400,9 +379,6 @@ begin
       Format('%d проти %d', [Length(Data), F.Size]));
 
     Check('ReadUpTo(-1) rejected', OsFileReadUpTo(F, -1, Data) = osFailed);
-  finally
-    
-  end;
 end;
 
 { Частини шляху. Прості функції, але саме такі легко зіпсувати на

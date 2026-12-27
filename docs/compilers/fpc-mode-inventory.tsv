@@ -167,7 +167,7 @@ tools/pascal/bazar_narinfo_selftest.pas	pas	program	fpc	tools/pascal
 tools/pascal/bazar_package_id_selftest.pas	pas	program	fpc	tools/pascal
 tools/pascal/bazar_selftest.pas	pas	unit	objfpc	tools/pascal
 tools/pascal/bazar_sha256.pas	pas	unit	fpc	tools/pascal
-tools/pascal/bazar_sha256_selftest.pas	pas	program	objfpc	tools/pascal
+tools/pascal/bazar_sha256_selftest.pas	pas	program	fpc	tools/pascal
 tools/pascal/bazar_sign.pas	pas	program	fpc	tools/pascal
 tools/pascal/bazar_source.pas	pas	unit	objfpc	tools/pascal
 tools/pascal/bazar_source_selftest.pas	pas	program	objfpc	tools/pascal
@@ -199,6 +199,7 @@ tools/pascal/kistochka/compat/codegen/inline_modifier.pas	pas	program	fpc	tools/
 tools/pascal/kistochka/compat/codegen/integer_widths.pas	pas	program	fpc	tools/pascal
 tools/pascal/kistochka/compat/codegen/kernel_ansi_array_length.pas	pas	program	fpc	tools/pascal
 tools/pascal/kistochka/compat/codegen/kernel_ansi_literal_concat.pas	pas	program	objfpc	tools/pascal
+tools/pascal/kistochka/compat/codegen/kernel_ansichar_cast_concat.pas	pas	program	fpc	tools/pascal
 tools/pascal/kistochka/compat/codegen/kernel_ansistring_char_concat.pas	pas	program	objfpc	tools/pascal
 tools/pascal/kistochka/compat/codegen/kernel_ansistring_compare_forms.pas	pas	program	objfpc	tools/pascal
 tools/pascal/kistochka/compat/codegen/kernel_ansistring_concat_short_mode.pas	pas	program	objfpc	tools/pascal

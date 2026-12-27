@@ -6,7 +6,6 @@ tools/pascal/bazar_manager.pas
 tools/pascal/bazar_nar.pas
 tools/pascal/bazar_nar_selftest.pas
 tools/pascal/bazar_selftest.pas
-tools/pascal/bazar_sha256_selftest.pas
 tools/pascal/bazar_source.pas
 tools/pascal/bazar_source_selftest.pas
 tools/pascal/bazar_trust_store.pas

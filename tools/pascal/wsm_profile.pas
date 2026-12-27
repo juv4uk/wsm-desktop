@@ -43,7 +43,7 @@
 }
 program wsm_profile;
 
-{$mode fpc}{$modeswitch result}{$modeswitch exceptions}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, Classes, fpjson, jsonparser
@@ -73,9 +73,9 @@ end;
 
 function Str(Obj: TJSONObject; const Key: string): string;
 begin
-  Result := '';
+  Str := '';
   if Obj.IndexOfName(Key) >= 0 then
-    Result := Obj.Get(Key, '');
+    Str := Obj.Get(Key, '');
 end;
 
 function JsonEscape(const Value: string): string;
@@ -83,23 +83,23 @@ var
   I: LongInt;
   C: Char;
 begin
-  Result := '';
+  JsonEscape := '';
   for I := 1 to Length(Value) do
   begin
     C := Value[I];
     case C of
-      '"': Result := Result + '\"';
-      '\': Result := Result + '\\';
-      #8: Result := Result + '\b';
-      #9: Result := Result + '\t';
-      #10: Result := Result + '\n';
-      #12: Result := Result + '\f';
-      #13: Result := Result + '\r';
+      '"': JsonEscape := JsonEscape + '\"';
+      '\': JsonEscape := JsonEscape + '\\';
+      #8: JsonEscape := JsonEscape + '\b';
+      #9: JsonEscape := JsonEscape + '\t';
+      #10: JsonEscape := JsonEscape + '\n';
+      #12: JsonEscape := JsonEscape + '\f';
+      #13: JsonEscape := JsonEscape + '\r';
     else
       if C < #32 then
-        Result := Result + '\u' + IntToHex(Ord(C), 4)
+        JsonEscape := JsonEscape + '\u' + IntToHex(Ord(C), 4)
       else
-        Result := Result + C;
+        JsonEscape := JsonEscape + C;
     end;
   end;
 end;
@@ -112,15 +112,15 @@ var
   Part: string;
   Rest: string;
 begin
-  Result := '';
+  PathProblem := '';
   if RawPath = '' then
   begin
-    Result := FieldName + ': empty path';
+    PathProblem := FieldName + ': empty path';
     Exit;
   end;
   if (RawPath[1] = '/') or (Copy(RawPath, 1, 3) = '..\') or (Copy(RawPath, 1, 3) = '../') then
   begin
-    Result := FieldName + ': ' + RawPath + ' is not a safe relative path';
+    PathProblem := FieldName + ': ' + RawPath + ' is not a safe relative path';
     Exit;
   end;
   Rest := RawPath;
@@ -136,7 +136,7 @@ begin
       Rest := '';
     if Part = '..' then
     begin
-      Result := FieldName + ': ' + RawPath + ' escapes the bundle directory';
+      PathProblem := FieldName + ': ' + RawPath + ' escapes the bundle directory';
       Exit;
     end;
   end;
@@ -164,7 +164,10 @@ begin
   begin
     AddProblem('schema-version: ''' + Version + ''' is not ''' + SupportedSchema +
                '''; this reader does not upgrade an unknown bundle version');
-    Exit(False);
+    begin
+      CheckBundle := False;
+      Exit;
+    end;
   end;
 
   { Path safety first: the actionable reason is a filesystem one, not a shape one. }
@@ -179,49 +182,46 @@ begin
     end;
 
   Seen := TStringList.Create;
-  try
-    Seen.Sorted := True;
-    Seen.Duplicates := dupIgnore;
+  Seen.Sorted := True;
+  Seen.Duplicates := dupIgnore;
 
-    if Document.IndexOfName('artifacts') >= 0 then
-      if (Document.Find('artifacts') <> nil) and
-         (Document.Find('artifacts').JSONType = jtArray) then
+  if Document.IndexOfName('artifacts') >= 0 then
+    if (Document.Find('artifacts') <> nil) and
+       (Document.Find('artifacts').JSONType = jtArray) then
+    begin
+      Artifacts := TJSONArray(Document.Find('artifacts'));
+      for I := 0 to Artifacts.Count - 1 do
       begin
-        Artifacts := TJSONArray(Document.Find('artifacts'));
-        for I := 0 to Artifacts.Count - 1 do
+        if ((Artifacts.Items[I] = nil) or (Artifacts.Items[I].JSONType <> jtObject)) then
+          Continue;
+        Item := TJSONObject(Artifacts.Items[I]);
+        DeclaredPath := Str(Item, 'path');
+        Issue := PathProblem(DeclaredPath, 'artifacts/' + IntToStr(I));
+        if Issue <> '' then
         begin
-          if ((Artifacts.Items[I] = nil) or (Artifacts.Items[I].JSONType <> jtObject)) then
-            Continue;
-          Item := TJSONObject(Artifacts.Items[I]);
-          DeclaredPath := Str(Item, 'path');
-          Issue := PathProblem(DeclaredPath, 'artifacts/' + IntToStr(I));
-          if Issue <> '' then
-          begin
-            AddProblem(Issue);
-            Continue;
-          end;
-          if Seen.IndexOf(DeclaredPath) >= 0 then
-            AddProblem('duplicate artifact path ''' + DeclaredPath +
-                       '''; each path must have exactly one manifest entry')
-          else
-            Seen.Add(DeclaredPath);
-
-          {$ifdef WSM_WASI}
-          { WASI-збирання не бачить дерева пакета: шляху до нього немає, а
-            path_filestat_get заборонений в обох рівнях. Тому існування тут не
-            перевіряється - і вихід каже про це прямо, бо мовчазний пропуск
-            виглядав би як перевірка, що пройшла. }
-          {$else}
-          FullPath := IncludeTrailingPathDelimiter(ArtifactRoot) + DeclaredPath;
-          if not FileExists(FullPath) then
-            AddProblem('artifacts/' + IntToStr(I) + ': ' + DeclaredPath +
-                       ' does not exist under the bundle directory');
-          {$endif}
+          AddProblem(Issue);
+          Continue;
         end;
+        if Seen.IndexOf(DeclaredPath) >= 0 then
+          AddProblem('duplicate artifact path ''' + DeclaredPath +
+                     '''; each path must have exactly one manifest entry')
+        else
+          Seen.Add(DeclaredPath);
+
+        {$ifdef WSM_WASI}
+        { WASI-збирання не бачить дерева пакета: шляху до нього немає, а
+          path_filestat_get заборонений в обох рівнях. Тому існування тут не
+          перевіряється - і вихід каже про це прямо, бо мовчазний пропуск
+          виглядав би як перевірка, що пройшла. }
+        {$else}
+        FullPath := IncludeTrailingPathDelimiter(ArtifactRoot) + DeclaredPath;
+        if not FileExists(FullPath) then
+          AddProblem('artifacts/' + IntToStr(I) + ': ' + DeclaredPath +
+                     ' does not exist under the bundle directory');
+        {$endif}
       end;
-  finally
-    Seen.Free;
-  end;
+    end;
+  Seen.Free;
 
   AnyPass := False;
   if Document.IndexOfName('verified_functions') >= 0 then
@@ -243,7 +243,7 @@ begin
     AddProblem('no function passed: a bundle with only not-assessed entries is a ' +
                'hypothesis, not evidence');
 
-  Result := ProblemCount = 0;
+  CheckBundle := ProblemCount = 0;
 end;
 
 var
@@ -270,79 +270,61 @@ begin
   {$endif}
 
   Text := TStringList.Create;
-  try
-    {$ifdef WSM_WASI}
-    { WASI-збирання: рівень witness дозволяє fd_read, fd_write і proc_exit, а
-      args_get/args_sizes_get і path_* відкладає. Тому argv тут не читається
-      взагалі й жодного файлу не відкривається: пакет доказів приходить на
-      stdin. Гілка argv, навіть недосяжна, лишила б імпорт args_get у модулі. }
-    while not EOF(Input) do
-    begin
-      ReadLn(Input, Line);
-      Text.Add(Line);
-    end;
-    {$else}
-    try
-      Text.LoadFromFile(ParamStr(1));
-    except
-      on E: Exception do
-      begin
-        WriteLn(StdErr, 'wsm-profile: cannot read ', ParamStr(1), ': ', E.Message);
-        Halt(3);
-      end;
-    end;
-    {$endif}
-
-    Parser := nil;
-    try
-      try
-        Parser := TJSONParser.Create(Text.Text);
-        if ((Parser.Parse = nil) or (Parser.Parse.JSONType <> jtObject)) then
-        begin
-          WriteLn(StdErr, 'wsm-profile: evidence is not a JSON object');
-          Halt(4);
-        end;
-        Root := TJSONObject(Parser.Parse);
-      except
-        on E: Exception do
-        begin
-          WriteLn(StdErr, 'wsm-profile: evidence is not valid JSON: ', E.Message);
-          Halt(4);
-        end;
-      end;
-
-      {$ifdef WSM_WASI}
-      { Кореня пакета немає: у WASI-збиранні жодного шляху не читається. }
-      Ok := CheckBundle(Root, '');
-      {$else}
-      Ok := CheckBundle(Root, ExtractFileDir(ExpandFileName(ParamStr(1))));
-      {$endif}
-
-      if Ok then
-        Write('{"ok":true,"schema":"', SupportedSchema, '"')
-      else
-        Write('{"ok":false,"schema":"', SupportedSchema, '"');
-      Write(',"digest_verification":"delegated"');
-      {$ifdef WSM_WASI}
-      { Існування артефактів у WASI-збиранні не перевірялося (див. CheckBundle).
-        "Не перевірено" і "перевірено" - різні твердження, тому вихід називає
-        перше. У нативному збиранні цього поля немає: там перевірка є. }
-      Write(',"artifact_existence":"not-checked"');
-      {$endif}
-      Write(',"problems":[');
-      for I := 0 to ProblemCount - 1 do
-      begin
-        if I > 0 then Write(',');
-        Write('"', JsonEscape(Problems[I]), '"');
-      end;
-      WriteLn(']}');
-
-      if not Ok then
-        Halt(5);
-    finally
-      Parser.Free;
-    end;
-  finally
-    Text.Free;
+  {$ifdef WSM_WASI}
+  { WASI-збирання: рівень witness дозволяє fd_read, fd_write і proc_exit, а
+    args_get/args_sizes_get і path_* відкладає. Тому argv тут не читається
+    взагалі й жодного файлу не відкривається: пакет доказів приходить на
+    stdin. Гілка argv, навіть недосяжна, лишила б імпорт args_get у модулі. }
+  while not EOF(Input) do
+  begin
+    ReadLn(Input, Line);
+    Text.Add(Line);
   end;
+  {$else}
+  if not FileExists(ParamStr(1)) then
+  begin
+    WriteLn(StdErr, 'wsm-profile: cannot read ', ParamStr(1));
+    Halt(3);
+  end;
+  Text.LoadFromFile(ParamStr(1));
+  {$endif}
+
+  Parser := TJSONParser.Create(Text.Text);
+  if ((Parser.Parse = nil) or (Parser.Parse.JSONType <> jtObject)) then
+  begin
+    WriteLn(StdErr, 'wsm-profile: evidence is not a JSON object');
+    Halt(4);
+  end;
+  Root := TJSONObject(Parser.Parse);
+
+  {$ifdef WSM_WASI}
+  { Кореня пакета немає: у WASI-збиранні жодного шляху не читається. }
+  Ok := CheckBundle(Root, '');
+  {$else}
+  Ok := CheckBundle(Root, ExtractFileDir(ExpandFileName(ParamStr(1))));
+  {$endif}
+
+  if Ok then
+    Write('{"ok":true,"schema":"', SupportedSchema, '"')
+  else
+    Write('{"ok":false,"schema":"', SupportedSchema, '"');
+  Write(',"digest_verification":"delegated"');
+  {$ifdef WSM_WASI}
+  { Існування артефактів у WASI-збиранні не перевірялося (див. CheckBundle).
+    "Не перевірено" і "перевірено" - різні твердження, тому вихід називає
+    перше. У нативному збиранні цього поля немає: там перевірка є. }
+  Write(',"artifact_existence":"not-checked"');
+  {$endif}
+  Write(',"problems":[');
+  for I := 0 to ProblemCount - 1 do
+  begin
+    if I > 0 then Write(',');
+    Write('"', JsonEscape(Problems[I]), '"');
+  end;
+  WriteLn(']}');
+
+  Parser.Free;
+  Text.Free;
+  if not Ok then
+    Halt(5);
 end.
