@@ -33,23 +33,6 @@ function WmAdd(var Wm: TWm; X, Y, W, H, Kind: LongInt; const Title: string;
 function WmAddSurface(var Wm: TWm; X, Y: LongInt; Grid: PCellGrid; const Title: string; AppId: LongInt): Boolean;
 { Вікно-діалог (Kind 7): W і H це розмір вмісту. Елементи керування малює й обробляє vy_ctrl. }
 function WmAddDialog(var Wm: TWm; X, Y, W, H: LongInt; Dlg: PDialog; const Title: string; AppId: LongInt): Boolean;
-{ Вікно "Увага" (Ctrl+Alt+Del): системне, поверх усього. Дії: 1 закрити активну програму,
-  2 вийти з оболонки, 3 скасувати. Повторне відкриття лише піднімає наявне. }
-{ Диспетчер завдань (Ctrl+Shift+Esc, або з вікна "Увага"): системне вікно зі списком відкритих
-  вікон. "Перейти" виводить вибране на передній план (згорнуте відновлює), "Закрити вікно"
-  прибирає вибране, список оновлюється. Показано всі вікна, крім самого диспетчера й "Уваги".
-  Повторне відкриття піднімає наявний. }
-procedure WmTaskOpen(var Wm: TWm; var Damage: TRegion);
-{ Виконує натиснуту кнопку диспетчера; викликається після кожної події. }
-procedure WmTaskTake(var Wm: TWm; var Damage: TRegion);
-{ Пошук дій (Ctrl+Shift+P, ADR 0034): системне вікно "Знайти дію" з полем запиту й
-  списком дій зі спільної моделі. Дію виконує той самий RunAction, що й пункт меню.
-  Повторне відкриття лише піднімає наявне вікно. }
-procedure WmActionSearchOpen(var Wm: TWm; var Damage: TRegion);
-{ Забирає вибір пошуку: True повертає App і Command для черги програми або RunAction. }
-function WmActionSearchTake(var Wm: TWm; var Damage: TRegion;
-  var App, Command: LongInt): Boolean;
-procedure WmAttentionOpen(var Wm: TWm; var Damage: TRegion);
 { Сторінка "Миша": інтервал подвійного клацання й швидкість вказівника. }
 { Сторінка "Мережа" (ADR 0019): лише читання, "Оновити" перечитує стан. }
 { Подвійне клацання: на назві вікна (поза кнопками) розгортає або повертає вікно, на списку діалогу
@@ -57,8 +40,6 @@ procedure WmAttentionOpen(var Wm: TWm; var Damage: TRegion);
 procedure WmPointerDouble(var Wm: TWm; X, Y: LongInt; var Damage: TRegion);
 { Нове логічне полотно: вікна лишаються на місці, але вміщаються в нього; розгорнуті розтягуються. }
 procedure WmResize(var Wm: TWm; AWidth, AHeight: LongInt);
-{ Якщо в "Увазі" щось обрано, закриває його й повертає дію (1..3); інакше -1. }
-function WmAttentionTake(var Wm: TWm; var Damage: TRegion): LongInt;
 { Клавіша активному діалогу; True, якщо він її обробив (його вікно додано в Damage). }
 function WmDialogKey(var Wm: TWm; Key, Mods: LongInt; var Damage: TRegion): Boolean;
 { Клік у вміст діалогу; True, якщо потрапив в елемент (Damage оновлено). }
@@ -88,26 +69,13 @@ procedure WmPaintReference(const Wm: TWm; var F: TFrame);
 procedure WmPointerDown(var Wm: TWm; X, Y: LongInt; var Damage: TRegion);
 procedure WmPointerMove(var Wm: TWm; X, Y: LongInt; var Damage: TRegion);
 procedure WmPointerUp(var Wm: TWm);
-{ Іконки програм на столі (ADR 0024): клітинка іконки з підписом у кадрі зараз. }
-procedure WmIconsHome(var Wm: TWm);
-procedure WmIconsRestore(var Wm: TWm);
-procedure WmIconsStore(var Wm: TWm);
-function WmIconRect(const Wm: TWm; I: LongInt): TRect;
-{ Яка іконка під точкою (X, Y); -1, якщо там нічого або зверху вікно, стрічка чи док. }
-function WmIconAt(const Wm: TWm; X, Y: LongInt): LongInt;
-{ Картки встановлених пакетів із /bazar; лише читання. }
-procedure WmDeskPackagesLoad(var Wm: TWm; Fs: TFs; const Root: string);
-function WmDeskPackageRect(const Wm: TWm; I: LongInt): TRect;
-function WmDeskPackageAt(const Wm: TWm; X, Y: LongInt): LongInt;
-procedure WmDeskPackageSelect(var Wm: TWm; I: LongInt; var Damage: TRegion);
-procedure WmDeskPackageOpen(var Wm: TWm; I: LongInt; var Damage: TRegion);
-procedure WmDeskPackageTake(var Wm: TWm; var Damage: TRegion);
-procedure WmIconSelect(var Wm: TWm; I: LongInt; var Damage: TRegion);
-procedure WmIconDrop(var Wm: TWm; var Damage: TRegion);
 
 { Клавіатурні дії (стандартні команди, M2). Нічого не роблять, якщо вікон немає. }
 { Поставити вето на закриття вікна. nil - зняти. }
 procedure WmSetCloseGuard(Guard: TCloseGuard);
+{ Чи дозволено закрити вікно Idx. Порожній гачок - дозволено. }
+function CloseAllowed(var Wm: TWm; Idx: LongInt;
+  var Damage: TRegion): Boolean;
 
 procedure WmCloseTop(var Wm: TWm; var Damage: TRegion);
 { Вікно програми App (останнє зверху): його номер або -1. }
@@ -154,24 +122,16 @@ function WinTitleRect(const Win: TWindow): TRect;
 implementation
 
 uses
-  vy_wm_about, vy_wm_pages, vy_wm_menu, vy_wm_dock, vy_wm_star, vy_wm_commander,
+  vy_wm_about, vy_wm_pages, vy_wm_menu, vy_wm_dock, vy_wm_star, vy_wm_commander, vy_wm_syswin,
+  vy_wm_desk,
   vy_app,   { взаємне використання лише в реалізації: оголошення дій Командера }
   vy_action_search_window,
   vy_wm_settings, vy_bootlist;  { логіка вікна "Знайти дію": адаптер над моделлю дій }
-
-type
-  { Покажчик на TWm для гачка, яким пошук питає, чи живе вікно-власник дії. }
-  TWmPtr = ^TWm;
 
 { Змінна юніта, а не поле TWm: WmInit ініціалізує поля поштучно
   й не робить FillChar, тож поле-покажчик у свіжому TWm було б
   сміттям - і перший же хрестик стрибнув би на випадкову адресу. }
 var CloseGuard: TCloseGuard = nil;
-
-{ Оголошено наперед: вживається у трьох місцях вище за тіло. }
-function CloseAllowed(var Wm: TWm; Idx: LongInt;
-  var Damage: TRegion): Boolean; forward;
-
 
 const
   CursorRows: array[0..7] of string = (
@@ -589,242 +549,6 @@ begin
       Exit(I);
 end;
 
-procedure TaskFill(var Wm: TWm);
-var
-  I: LongInt;
-  T: string;
-begin
-  Wm.TaskDlg.Ctl[0].ItemCount := 0;
-  Wm.TaskCount := 0;
-  for I := Wm.Count - 1 downto 0 do
-  begin
-    if (Wm.Win[I].Id = Wm.TaskId) or (Wm.Win[I].Id = Wm.AttId) then
-      Continue;
-    if Wm.TaskCount >= 16 then
-      Break;
-    T := Wm.Win[I].Title;
-    if T = '' then T := '(без назви)';
-    if Wm.Win[I].Minimized then T := T + ' (згорнуте)';
-    DlgListAdd(Wm.TaskDlg, 0, Copy(T, 1, 47));
-    Wm.TaskIds[Wm.TaskCount] := Wm.Win[I].Id;
-    Inc(Wm.TaskCount);
-  end;
-  { Порожній список не пояснював нічого: людина бачила порожню
-    рамку й не знала, чи це збій, чи справді немає вікон. Заглушка
-    не стає справжнім вікном: TaskCount лишається 0, тож "Закрити
-    вікно" на ній нічого не робить. }
-  if Wm.TaskCount = 0 then
-    DlgListAdd(Wm.TaskDlg, 0, '(немає відкритих вікон)');
-
-  if Wm.TaskDlg.Ctl[0].Sel >= Wm.TaskDlg.Ctl[0].ItemCount then
-    Wm.TaskDlg.Ctl[0].Sel := Wm.TaskDlg.Ctl[0].ItemCount - 1;
-  if Wm.TaskDlg.Ctl[0].Sel < 0 then
-    Wm.TaskDlg.Ctl[0].Sel := 0;
-  if Wm.TaskDlg.Ctl[0].Top > Wm.TaskDlg.Ctl[0].Sel then
-    Wm.TaskDlg.Ctl[0].Top := Wm.TaskDlg.Ctl[0].Sel;
-end;
-
-function AttIndex(const Wm: TWm): LongInt;
-var
-  I: LongInt;
-begin
-  AttIndex := -1;
-  if Wm.AttId = 0 then
-    Exit;
-  for I := 0 to Wm.Count - 1 do
-    if Wm.Win[I].Id = Wm.AttId then
-      Exit(I);
-end;
-
-procedure WmAttentionOpen(var Wm: TWm; var Damage: TRegion);
-var
-  I, Cancel: LongInt;
-begin
-  I := AttIndex(Wm);
-  if I >= 0 then
-  begin
-    if Wm.Win[I].Minimized then
-      RestoreWindow(Wm, I, Damage)
-    else
-      Raise_(Wm, I, Damage);
-    Exit;
-  end;
-  DlgInit(Wm.AttDlg);
-  Wm.AttDlg.CancelCmd := 3;
-  DlgLabel(Wm.AttDlg, 8, 6, 'Система Вишня');
-  DlgButton(Wm.AttDlg, 8, 20, 124, 'Закрити програму', 1, False);
-  DlgButton(Wm.AttDlg, 8, 36, 124, 'Диспетчер завдань...', 4, False);
-  DlgButton(Wm.AttDlg, 8, 52, 124, 'Налаштування...', 5, False);
-  DlgButton(Wm.AttDlg, 8, 68, 124, 'Вийти з оболонки', 2, False);
-  Cancel := DlgButton(Wm.AttDlg, 8, 84, 124, 'Скасувати', 3, True);
-  Wm.AttDlg.Focus := Cancel;      { безпечна дія за замовчуванням }
-  if WmAddDialog(Wm, (Wm.ScreenW - 142) div 2, (Wm.ScreenH - 116) div 2, 140, 104,
-                 @Wm.AttDlg, 'Увага', 0) then
-  begin
-    Wm.AttId := Wm.Win[Wm.Count - 1].Id;
-    RgnAddRect(Damage, WinExtent(Wm.Win[Wm.Count - 1]));
-    RgnAddRect(Damage, MenuBarRect(Wm));
-    if Wm.DockOpen then
-      RgnAddRect(Damage, DockRect(Wm));
-    if Wm.Count > 1 then
-      RgnAddRect(Damage, WinTitleRect(Wm.Win[Wm.Count - 2]));
-    WmMenuSync(Wm, Damage);
-  end;
-end;
-
-function WmAttentionTake(var Wm: TWm; var Damage: TRegion): LongInt;
-var
-  I: LongInt;
-begin
-  WmAttentionTake := -1;
-  I := AttIndex(Wm);
-  if I < 0 then
-  begin
-    Wm.AttId := 0;
-    Exit;
-  end;
-  WmAttentionTake := DlgTakeResult(Wm.AttDlg);
-  if WmAttentionTake >= 0 then
-  begin
-    RemoveWindow(Wm, I, Damage);
-    Wm.AttId := 0;
-  end;
-end;
-
-procedure OpenDlgWindow(var Wm: TWm; W, H: LongInt; Dlg: PDialog; const Title: string;
-  var Id: LongInt; var Damage: TRegion);
-begin
-  if WmAddDialog(Wm, (Wm.ScreenW - W - 2) div 2, (Wm.ScreenH - H - 12) div 2, W, H, Dlg, Title, 0) then
-  begin
-    Id := Wm.Win[Wm.Count - 1].Id;
-    RgnAddRect(Damage, WinExtent(Wm.Win[Wm.Count - 1]));
-    RgnAddRect(Damage, MenuBarRect(Wm));
-    if Wm.DockOpen then
-      RgnAddRect(Damage, DockRect(Wm));
-    if Wm.Count > 1 then
-      RgnAddRect(Damage, WinTitleRect(Wm.Win[Wm.Count - 2]));
-    WmMenuSync(Wm, Damage);
-  end;
-end;
-
-{ Піднімає вікно, якщо воно вже відкрите; True, якщо піднято (нове відкривати не треба). }
-function RaiseIfOpen(var Wm: TWm; Id: LongInt; var Damage: TRegion): Boolean;
-var
-  I: LongInt;
-begin
-  I := WinIndexById(Wm, Id);
-  RaiseIfOpen := I >= 0;
-  if not RaiseIfOpen then
-    Exit;
-  if Wm.Win[I].Minimized then
-    RestoreWindow(Wm, I, Damage)
-  else
-    Raise_(Wm, I, Damage);
-end;
-
-{ Чи живе вікно-власник дії. Пошук не знає про TWm: відповідь дає віконний менеджер. }
-function ActionSearchOwnerLive(App: LongInt; Context: Pointer): Boolean;
-begin
-  ActionSearchOwnerLive := WmFindApp(TWmPtr(Context)^, App) >= 0;
-end;
-
-{ Наповнює список вікна з моделі. Force = True показує стан при відкритті. }
-procedure WmActionSearchRefresh(var Wm: TWm; var Damage: TRegion; Force: Boolean);
-var
-  I: LongInt;
-begin
-  if not ActionSearchFill(Wm.ActionSearch, ActionSearchQueryOf(Wm.ActionSearchDlg),
-    @ActionSearchOwnerLive, @Wm, Force) then
-    Exit;
-  Wm.ActionSearchDlg.Ctl[ActionSearchListControl].ItemCount := 0;
-  Wm.ActionSearchDlg.Ctl[ActionSearchListControl].Sel := 0;
-  Wm.ActionSearchDlg.Ctl[ActionSearchListControl].Top := 0;
-  for I := 0 to ActionSearchRowCount(Wm.ActionSearch) - 1 do
-    DlgListAdd(Wm.ActionSearchDlg, ActionSearchListControl,
-      ActionSearchRowText(Wm.ActionSearch, I));
-  I := WinIndexById(Wm, Wm.ActionSearchId);
-  if I >= 0 then
-    RgnAddRect(Damage, WinExtent(Wm.Win[I]));
-end;
-
-{ Результат має живого виконавця: AppDefine відкриває своє вікно, AppAdopt лише
-  піднімає наявне. False: виконувати нічому, вікно пошуку лишається відкритим. }
-function WmActionSearchOwner(var Wm: TWm; App: LongInt;
-  var Damage: TRegion): Boolean;
-begin
-  if AppOwns(App) then
-  begin
-    if WmFindApp(Wm, App) < 0 then
-      WmActionSearchOwner := AppOpen(Wm, App, Damage)
-    else
-      WmActionSearchOwner := WmRaiseApp(Wm, App, Damage);
-    Exit;
-  end;
-  WmActionSearchOwner := WmFindApp(Wm, App) >= 0;
-end;
-
-procedure WmActionSearchOpen(var Wm: TWm; var Damage: TRegion);
-begin
-  if RaiseIfOpen(Wm, Wm.ActionSearchId, Damage) then
-    Exit;
-  ActionSearchBuildDialog(Wm.ActionSearchDlg);
-  ActionSearchModelInit(Wm.ActionSearch);
-  Wm.ActionSearchId := 0;
-  OpenDlgWindow(Wm, ActionSearchWinW, ActionSearchWinH, @Wm.ActionSearchDlg,
-    ActionSearchTitle, Wm.ActionSearchId, Damage);
-  { Явне перше наповнення: модель порожня й поле порожнє, тож без Force список
-    лишився б без підказки. Жодного службового символу в полі для цього не треба. }
-  if Wm.ActionSearchId <> 0 then
-    WmActionSearchRefresh(Wm, Damage, True);
-end;
-
-function WmActionSearchTake(var Wm: TWm; var Damage: TRegion;
-  var App, Command: LongInt): Boolean;
-var
-  I, Sel: LongInt;
-begin
-  WmActionSearchTake := False;
-  App := -1;
-  Command := -1;
-  I := WinIndexById(Wm, Wm.ActionSearchId);
-  if I < 0 then
-  begin
-    Wm.ActionSearchId := 0;
-    Exit;
-  end;
-
-  WmActionSearchRefresh(Wm, Damage, False);
-  case DlgTakeResult(Wm.ActionSearchDlg) of
-    1:
-      begin
-        Sel := DlgListSel(Wm.ActionSearchDlg, ActionSearchListControl);
-        { Рядок-позначка обрізки не є дією: Sel поза Count нічого не виконує. }
-        if (Sel < 0) or (Sel >= Wm.ActionSearch.Count) then
-          Exit;
-        if not Wm.ActionSearch.Entries[Sel].Enabled then
-          Exit;
-        App := Wm.ActionSearch.Entries[Sel].App;
-        Command := Wm.ActionSearch.Entries[Sel].Command;
-        RemoveWindow(Wm, I, Damage);
-        Wm.ActionSearchId := 0;
-        WmMenuSync(Wm, Damage);
-        if not WmActionSearchOwner(Wm, App, Damage) then
-        begin
-          App := -1;
-          Command := -1;
-          Exit;
-        end;
-        WmActionSearchTake := True;
-      end;
-    2:
-      begin
-        RemoveWindow(Wm, I, Damage);
-        Wm.ActionSearchId := 0;
-        WmMenuSync(Wm, Damage);
-      end;
-  end;
-end;
-
 
 procedure WmPointerDouble(var Wm: TWm; X, Y: LongInt; var Damage: TRegion);
 const
@@ -896,91 +620,6 @@ begin
     end;
 end;
 
-procedure WmTaskOpen(var Wm: TWm; var Damage: TRegion);
-var
-  I: LongInt;
-begin
-  I := WinIndexById(Wm, Wm.TaskId);
-  if I >= 0 then
-  begin
-    if Wm.Win[I].Minimized then
-      RestoreWindow(Wm, I, Damage)
-    else
-      Raise_(Wm, I, Damage);
-    Exit;
-  end;
-  DlgInit(Wm.TaskDlg);
-  Wm.TaskDlg.CancelCmd := 3;
-  DlgList(Wm.TaskDlg, 8, 8, 184, 54);          { елемент 0: список }
-  DlgButton(Wm.TaskDlg, 8, 70, 52, 'Перейти', 1, False);
-  DlgButton(Wm.TaskDlg, 64, 70, 80, 'Закрити вікно', 2, False);
-  DlgButton(Wm.TaskDlg, 148, 70, 44, 'Готово', 3, True);
-  Wm.TaskDlg.Focus := 0;
-  Wm.TaskId := 0;
-  if WmAddDialog(Wm, (Wm.ScreenW - 202) div 2, (Wm.ScreenH - 108) div 2, 200, 92,
-                 @Wm.TaskDlg, 'Диспетчер завдань', 0) then
-  begin
-    Wm.TaskId := Wm.Win[Wm.Count - 1].Id;
-    TaskFill(Wm);
-    RgnAddRect(Damage, WinExtent(Wm.Win[Wm.Count - 1]));
-    RgnAddRect(Damage, MenuBarRect(Wm));
-    if Wm.DockOpen then
-      RgnAddRect(Damage, DockRect(Wm));
-    if Wm.Count > 1 then
-      RgnAddRect(Damage, WinTitleRect(Wm.Win[Wm.Count - 2]));
-    WmMenuSync(Wm, Damage);
-  end;
-end;
-
-procedure WmTaskTake(var Wm: TWm; var Damage: TRegion);
-var
-  I, T, Sel, Id: LongInt;
-begin
-  T := WinIndexById(Wm, Wm.TaskId);
-  if T < 0 then
-  begin
-    Wm.TaskId := 0;
-    Exit;
-  end;
-  Sel := Wm.TaskDlg.Ctl[0].Sel;
-  case DlgTakeResult(Wm.TaskDlg) of
-    1:
-      if (Sel >= 0) and (Sel < Wm.TaskCount) then
-      begin
-        Id := Wm.TaskIds[Sel];
-        RemoveWindow(Wm, T, Damage);
-        Wm.TaskId := 0;
-        I := WinIndexById(Wm, Id);
-        if I >= 0 then
-          if Wm.Win[I].Minimized then
-            RestoreWindow(Wm, I, Damage)
-          else
-            Raise_(Wm, I, Damage);
-      end;
-    2:
-      if (Sel >= 0) and (Sel < Wm.TaskCount) then
-      begin
-        I := WinIndexById(Wm, Wm.TaskIds[Sel]);
-        if I >= 0 then
-        begin
-          { Тут закривається ДОВІЛЬНЕ вікно, не обов'язково активне -
-            тому перевірка прив'язана до Idx, а не до активності. }
-          if CloseAllowed(Wm, I, Damage) then
-            RemoveWindow(Wm, I, Damage);
-        end;
-        T := WinIndexById(Wm, Wm.TaskId);
-        TaskFill(Wm);
-        if T >= 0 then
-          RgnAddRect(Damage, WinExtent(Wm.Win[T]));
-      end;
-    3:
-      begin
-        RemoveWindow(Wm, T, Damage);
-        Wm.TaskId := 0;
-      end;
-  end;
-end;
-
 
 function WmDialogKey(var Wm: TWm; Key, Mods: LongInt; var Damage: TRegion): Boolean;
 var
@@ -1026,426 +665,6 @@ begin
     RgnAddRect(Damage, DockRect(Wm));
 end;
 
-const
-  IconCellW = 84;             { підпис з рамкою не виходить за клітинку }
-  IconCellH = 48;
-
-{ Початкове місце: колонка біля правого краю. }
-procedure WmIconsHome(var Wm: TWm);
-var
-  I, Rows: LongInt;
-begin
-  Rows := (Wm.ScreenH - DockH - MenuBarH - 8) div IconCellH;   { скільки вміщається в стовпчик }
-  if Rows < 1 then
-    Rows := 1;
-  for I := 0 to IconCount - 1 do
-  begin
-    Wm.IconX[I] := Wm.ScreenW - IconCellW - 4 - (I div Rows) * IconCellW;
-    Wm.IconY[I] := MenuBarH + 8 + (I mod Rows) * IconCellH;
-  end;
-end;
-
-function WmIconRect(const Wm: TWm; I: LongInt): TRect;
-var
-  X0, Y0: LongInt;
-begin
-  X0 := Wm.IconX[I] - Wm.ViewX;      { іконки їдуть разом зі столом }
-  Y0 := Wm.IconY[I] - Wm.ViewY;
-  WmIconRect := MakeRect(X0, Y0, X0 + IconCellW, Y0 + IconCellH - 2);
-end;
-
-procedure WmDeskPackagesLoad(var Wm: TWm; Fs: TFs; const Root: string);
-begin
-  DeskPackagesLoad(Fs, Root, Wm.DeskPackages);
-  Wm.DeskPackageSel := -1;
-  Wm.DeskPackageOpenIndex := -1;
-end;
-
-function DeskPackageSlot(const Wm: TWm; Index: LongInt): LongInt;
-var
-  I, Slot: LongInt;
-begin
-  DeskPackageSlot := -1;
-  if (Index < 0) or (Index >= Wm.DeskPackages.Count) then
-    Exit;
-  Slot := 0;
-  for I := 0 to Index do
-    if DeskPackageHasDeskIcon(Wm.DeskPackages.Items[I]) then
-    begin
-      if I = Index then
-        Exit(Slot);
-      Inc(Slot);
-    end;
-end;
-
-function WmDeskPackageRect(const Wm: TWm; I: LongInt): TRect;
-var
-  Slot, Rows, X0, Y0: LongInt;
-begin
-  WmDeskPackageRect := MakeRect(0, 0, 0, 0);
-  Slot := DeskPackageSlot(Wm, I);
-  if Slot < 0 then
-    Exit;
-  Rows := (Wm.ScreenH - DockH - MenuBarH - 8) div IconCellH;
-  if Rows < 1 then
-    Rows := 1;
-  X0 := 4 + (Slot div Rows) * IconCellW - Wm.ViewX;
-  Y0 := MenuBarH + 8 + (Slot mod Rows) * IconCellH - Wm.ViewY;
-  WmDeskPackageRect := MakeRect(X0, Y0, X0 + IconCellW, Y0 + IconCellH - 2);
-end;
-
-function WmDeskPackageAt(const Wm: TWm; X, Y: LongInt): LongInt;
-var
-  I: LongInt;
-begin
-  WmDeskPackageAt := -1;
-  if (not Wm.IconsShown) or (Y < MenuBarH) or (Y >= Wm.ScreenH - DockH) then
-    Exit;
-  if WmTopAt(Wm, X, Y) >= 0 then
-    Exit;
-  for I := 0 to Wm.DeskPackages.Count - 1 do
-    if DeskPackageHasDeskIcon(Wm.DeskPackages.Items[I]) and
-       RectContains(WmDeskPackageRect(Wm, I), X, Y) then
-      Exit(I);
-end;
-
-procedure WmDeskPackageSelect(var Wm: TWm; I: LongInt; var Damage: TRegion);
-begin
-  if (I < 0) or (I >= Wm.DeskPackages.Count) or
-     not DeskPackageHasDeskIcon(Wm.DeskPackages.Items[I]) then
-    I := -1;
-  if I = Wm.DeskPackageSel then
-    Exit;
-  if Wm.DeskPackageSel >= 0 then
-    RgnAddRect(Damage, WmDeskPackageRect(Wm, Wm.DeskPackageSel));
-  Wm.DeskPackageSel := I;
-  if I >= 0 then
-    RgnAddRect(Damage, WmDeskPackageRect(Wm, I));
-end;
-
-function DeskPackageUtf8Short(const S: string; MaxBytes: LongInt): string;
-var
-  N: LongInt;
-begin
-  if Length(S) <= MaxBytes then
-    Exit(S);
-  N := MaxBytes;
-  while (N > 0) and ((Ord(S[N + 1]) and $C0) = $80) do
-    Dec(N);
-  DeskPackageUtf8Short := Copy(S, 1, N);
-end;
-
-procedure WmDeskPackageOpen(var Wm: TWm; I: LongInt; var Damage: TRegion);
-var
-  Existing, M, J, W, H, X, Y, Kind, Cmd: LongInt;
-  P: TDeskPackage;
-  WinTitle, LabelText: string;
-begin
-  if (I < 0) or (I >= Wm.DeskPackages.Count) then
-    Exit;
-  if not DeskPackageHasDeskIcon(Wm.DeskPackages.Items[I]) then
-    Exit;
-  Existing := WmFindApp(Wm, AppDeskPackage);
-  if (Existing >= 0) and (Wm.DeskPackageOpenIndex = I) then
-  begin
-    WmRaiseApp(Wm, AppDeskPackage, Damage);
-    Exit;
-  end;
-  if Existing >= 0 then
-    WmCloseApp(Wm, AppDeskPackage, Damage);
-
-  P := Wm.DeskPackages.Items[I];
-  FillChar(Wm.Apps[AppDeskPackage], SizeOf(Wm.Apps[AppDeskPackage]), 0);
-  WmAppSetName(Wm, AppDeskPackage, DeskPackageUtf8Short(P.Card.Title, 31));
-  for M := 0 to P.Card.MenuCount - 1 do
-  begin
-    WmAppSetMenuName(Wm, AppDeskPackage, M, P.Card.Menu[M].Title);
-    for J := 0 to P.Card.Menu[M].Count - 1 do
-    begin
-      if P.Card.Menu[M].Items[J].Separator then
-        Cmd := MiSeparator
-      else if P.Card.Menu[M].Items[J].Command = 'window.close' then
-        Cmd := cmClose
-      else
-        Cmd := MiDisabled; { команди програми потребують виконавця WASM }
-      WmAppAddItem(Wm, AppDeskPackage, M, P.Card.Menu[M].Items[J].Text,
-        P.Card.Menu[M].Items[J].Hint, Cmd);
-    end;
-  end;
-
-  W := 240;
-  H := 144;
-  WinTitle := P.Card.Title;
-  if P.Card.WinCount > 0 then
-  begin
-    W := P.Card.Win[0].W;
-    H := P.Card.Win[0].H;
-    if P.Card.Win[0].Title <> '' then
-      WinTitle := P.Card.Win[0].Title;
-  end;
-  if W < 96 then W := 96;
-  if H < 96 then H := 96;
-  DlgInit(Wm.DeskPackageDlg);
-  Wm.DeskPackageDlg.CancelCmd := 1;
-  DlgLabel(Wm.DeskPackageDlg, 8, 6, 'Пакет: ' + P.Card.Id);
-  DlgLabel(Wm.DeskPackageDlg, 8, 18, 'Версія: ' + P.Card.Version);
-  DlgLabel(Wm.DeskPackageDlg, 8, 30, 'Ліцензія: ' + P.Card.Licence);
-  if P.Card.Run = '' then
-    LabelText := 'Виконавчого файла ще немає.'
-  else
-    LabelText := 'Запуск очікує на WASM-виконавець.';
-  DlgLabel(Wm.DeskPackageDlg, 8, 42, LabelText);
-  DlgLabel(Wm.DeskPackageDlg, 8, 54, 'Пункти меню описані карткою пакета.');
-  DlgButton(Wm.DeskPackageDlg, 8, H - 22, 72, 'Закрити', 1, True);
-  X := (Wm.ScreenW - W - 2) div 2;
-  Y := (Wm.ScreenH - TitleH - H - 1) div 2;
-  if X < 0 then X := 0;
-  if Y < MenuBarH then Y := MenuBarH;
-  Kind := 7;
-  if (P.Card.WinCount > 0) and P.Card.Win[0].Resize then
-    Kind := 10;
-  if Kind = 10 then
-  begin
-    if WmAdd(Wm, X, Y, W + 2, TitleH + H + 1, Kind, WinTitle, AppDeskPackage) then
-      Wm.Win[Wm.Count - 1].Dlg := @Wm.DeskPackageDlg
-    else
-      Exit;
-  end
-  else if not WmAddDialog(Wm, X, Y, W, H, @Wm.DeskPackageDlg, WinTitle, AppDeskPackage) then
-    Exit;
-  Wm.DeskPackageOpenIndex := I;
-  WmMenuReload(Wm);
-  RgnAddRect(Damage, MakeRect(X, Y, X + W + 4, Y + TitleH + H + 3));
-  RgnAddRect(Damage, MakeRect(0, 0, Wm.ScreenW, MenuBarH));
-end;
-
-procedure WmDeskPackageTake(var Wm: TWm; var Damage: TRegion);
-begin
-  if Wm.DeskPackageOpenIndex < 0 then
-    Exit;
-  if WmFindApp(Wm, AppDeskPackage) < 0 then
-  begin
-    Wm.DeskPackageOpenIndex := -1;  { вікно закрили кнопкою заголовка або системною командою }
-    DlgInit(Wm.DeskPackageDlg);
-    Exit;
-  end;
-  if DlgTakeResult(Wm.DeskPackageDlg) = 1 then
-  begin
-    WmCloseApp(Wm, AppDeskPackage, Damage);
-    Wm.DeskPackageOpenIndex := -1;
-    WmMenuReload(Wm);
-  end;
-end;
-
-function WmIconAt(const Wm: TWm; X, Y: LongInt): LongInt;
-var
-  I: LongInt;
-begin
-  WmIconAt := -1;
-  if (not Wm.IconsShown) or (Y < MenuBarH) or (Y >= Wm.ScreenH - DockH) then
-    Exit;
-  if WmTopAt(Wm, X, Y) >= 0 then
-    Exit;
-  for I := 0 to IconCount - 1 do
-    if RectContains(WmIconRect(Wm, I), X, Y) then
-      Exit(I);
-end;
-
-procedure WmIconSelect(var Wm: TWm; I: LongInt; var Damage: TRegion);
-begin
-  if I = Wm.IconSel then
-    Exit;
-  if Wm.IconSel >= 0 then
-    RgnAddRect(Damage, WmIconRect(Wm, Wm.IconSel));
-  Wm.IconSel := I;
-  if I >= 0 then
-    RgnAddRect(Damage, WmIconRect(Wm, I));
-end;
-
-{ Місце іконок із налаштувань (за потреби втискається в екран). }
-procedure WmIconsRestore(var Wm: TWm);
-var
-  I: LongInt;
-begin
-  for I := 0 to IconCount - 1 do
-    if (IconSavedX[I] >= 0) and (IconSavedY[I] >= 0) then
-    begin
-      Wm.IconX[I] := IconSavedX[I];
-      Wm.IconY[I] := IconSavedY[I];
-      if Wm.IconX[I] > Wm.ScreenW - IconCellW then Wm.IconX[I] := Wm.ScreenW - IconCellW;
-      if Wm.IconY[I] > Wm.ScreenH - DockH - IconCellH + 2 then
-        Wm.IconY[I] := Wm.ScreenH - DockH - IconCellH + 2;
-      if Wm.IconY[I] < MenuBarH then Wm.IconY[I] := MenuBarH;
-    end;
-end;
-
-procedure WmIconsStore(var Wm: TWm);
-var
-  I: LongInt;
-begin
-  for I := 0 to IconCount - 1 do
-  begin
-    IconSavedX[I] := Wm.IconX[I] - Wm.ViewX;
-    IconSavedY[I] := Wm.IconY[I] - Wm.ViewY;
-  end;
-end;
-
-{ Чи клітинка (X, Y) на екрані перекриває іншу іконку (крім Skip). }
-function IconOverlaps(const Wm: TWm; Skip, X, Y: LongInt): Boolean;
-var
-  I, PackageIndex: LongInt;
-  R, PackageRect: TRect;
-begin
-  IconOverlaps := False;
-  for I := 0 to IconCount - 1 do
-    if I <> Skip then
-    begin
-      R := WmIconRect(Wm, I);
-      if (X < R.R) and (X + IconCellW > R.L) and (Y < R.B + 2) and (Y + IconCellH > R.T) then
-        Exit(True);
-    end;
-
-  for PackageIndex := 0 to Wm.DeskPackages.Count - 1 do
-    if DeskPackageHasDeskIcon(Wm.DeskPackages.Items[PackageIndex]) then
-    begin
-      PackageRect := WmDeskPackageRect(Wm, PackageIndex);
-      if (X < PackageRect.R) and (X + IconCellW > PackageRect.L) and
-         (Y < PackageRect.B + 2) and (Y + IconCellH > PackageRect.T) then
-        Exit(True);
-    end;
-
-end;
-
-{ Відпускання: якщо місце зайняте, шукаємо найближче вільне, обходячи спіраллю від точки
-  відпускання; сама іконка в перевірці не бере участі. Вільного немає: іконка вертається. }
-procedure WmIconDrop(var Wm: TWm; var Damage: TRegion);
-const
-  HInc = 6;
-  VInc = 4;
-var
-  I, R, DX, DY, BX, BY, SX, SY, D, BestD, MaxX, MaxY: LongInt;
-  Found: Boolean;
-begin
-  I := Wm.IconSel;
-  Wm.IconDrag := False;
-  if (not Wm.IconMoved) or (I < 0) then
-    Exit;
-  Wm.IconMoved := False;
-  Wm.IconsDirty := True;
-  SX := Wm.IconX[I] - Wm.ViewX;
-  SY := Wm.IconY[I] - Wm.ViewY;
-  MaxX := Wm.ScreenW - IconCellW;
-  MaxY := Wm.ScreenH - DockH - IconCellH + 2;
-  Found := False;
-  BX := 0;
-  BY := 0;
-  BestD := 0;
-  for R := 0 to 60 do
-  begin
-    for DX := -R to R do
-      for DY := -R to R do
-        if (Abs(DX) = R) or (Abs(DY) = R) then
-          if (SX + DX * HInc >= 0) and (SX + DX * HInc <= MaxX) and
-             (SY + DY * VInc >= MenuBarH) and (SY + DY * VInc <= MaxY) and
-             (not IconOverlaps(Wm, I, SX + DX * HInc, SY + DY * VInc)) then
-          begin
-            D := DX * DX * HInc * HInc + DY * DY * VInc * VInc;
-            if (not Found) or (D < BestD) then
-            begin
-              Found := True;
-              BestD := D;
-              BX := SX + DX * HInc;
-              BY := SY + DY * VInc;
-            end;
-          end;
-    if Found then
-      Break;      { ближчі кільця вже перевірені }
-  end;
-  RgnAddRect(Damage, WmIconRect(Wm, I));
-  if Found then
-  begin
-    Wm.IconX[I] := BX + Wm.ViewX;
-    Wm.IconY[I] := BY + Wm.ViewY;
-  end
-  else
-  begin
-    Wm.IconX[I] := Wm.IconOX;
-    Wm.IconY[I] := Wm.IconOY;
-  end;
-  RgnAddRect(Damage, WmIconRect(Wm, I));
-end;
-
-{ Іконки програм: значок, під ним підпис. Вибрана іконка в інверсії, як у першого Mac. }
-procedure DrawDeskIcons(var F: TFrame; const Wm: TWm);
-var
-  I, X, Y, W: LongInt;
-  R: TRect;
-  T: string;
-  Sel: Boolean;
-begin
-  if not Wm.IconsShown then
-    Exit;
-  for I := 0 to IconCount - 1 do
-  begin
-    R := WmIconRect(Wm, I);
-    Sel := I = Wm.IconSel;
-    X := (R.L + R.R) div 2 - IconSize div 2;
-    Y := R.T;
-    DrawIcon(F, X, Y, I, Sel);
-    T := FitTextUtf8(IconName(I), R.R - R.L - 8);
-    W := TextWidthUtf8(T);
-    X := (R.L + R.R) div 2 - W div 2;
-    Y := R.T + IconSize + 3;
-    if Sel then
-    begin
-      FillRect(F, X - 2, Y - 1, X + W + 2, Y + 9, PatBlack);
-      DrawTextUtf8(F, X, Y, T, False);
-    end
-    else
-    begin
-      FillRect(F, X - 2, Y - 1, X + W + 2, Y + 9, PatWhite);
-      DrawTextUtf8(F, X, Y, T, True);
-    end;
-  end;
-end;
-
-procedure DrawDeskPackages(var F: TFrame; const Wm: TWm);
-var
-  I, X, Y, W: LongInt;
-  R: TRect;
-  T: string;
-  Sel: Boolean;
-begin
-  if not Wm.IconsShown then
-    Exit;
-  for I := 0 to Wm.DeskPackages.Count - 1 do
-  begin
-    if not DeskPackageHasDeskIcon(Wm.DeskPackages.Items[I]) then
-      Continue;
-    R := WmDeskPackageRect(Wm, I);
-    if (R.R <= 0) or (R.B <= MenuBarH) or
-       (R.L >= FrameW(F)) or (R.T >= FrameH(F)) then
-      Continue;
-    Sel := I = Wm.DeskPackageSel;
-    X := (R.L + R.R) div 2 - DeskPackageIconSize div 2;
-    Y := R.T;
-    DeskPackageDrawIcon(F, Wm.DeskPackages.Items[I], X, Y, Sel);
-    T := FitTextUtf8(Wm.DeskPackages.Items[I].Card.Title, R.R - R.L - 8);
-    W := TextWidthUtf8(T);
-    X := (R.L + R.R) div 2 - W div 2;
-    Y := R.T + DeskPackageIconSize + 3;
-    if Sel then
-    begin
-      FillRect(F, X - 2, Y - 1, X + W + 2, Y + 9, PatBlack);
-      DrawTextUtf8(F, X, Y, T, False);
-    end
-    else
-    begin
-      FillRect(F, X - 2, Y - 1, X + W + 2, Y + 9, PatWhite);
-      DrawTextUtf8(F, X, Y, T, True);
-    end;
-  end;
-end;
 
 function BackView(const Wm: TWm): TBackView;
 begin
@@ -2211,6 +1430,37 @@ begin
 end;
 
 { Чи дозволено закрити вікно Idx. Порожній гачок - дозволено. }
+procedure OpenDlgWindow(var Wm: TWm; W, H: LongInt; Dlg: PDialog; const Title: string;
+  var Id: LongInt; var Damage: TRegion);
+begin
+  if WmAddDialog(Wm, (Wm.ScreenW - W - 2) div 2, (Wm.ScreenH - H - 12) div 2, W, H, Dlg, Title, 0) then
+  begin
+    Id := Wm.Win[Wm.Count - 1].Id;
+    RgnAddRect(Damage, WinExtent(Wm.Win[Wm.Count - 1]));
+    RgnAddRect(Damage, MenuBarRect(Wm));
+    if Wm.DockOpen then
+      RgnAddRect(Damage, DockRect(Wm));
+    if Wm.Count > 1 then
+      RgnAddRect(Damage, WinTitleRect(Wm.Win[Wm.Count - 2]));
+    WmMenuSync(Wm, Damage);
+  end;
+end;
+
+{ Піднімає вікно, якщо воно вже відкрите; True, якщо піднято (нове відкривати не треба). }
+function RaiseIfOpen(var Wm: TWm; Id: LongInt; var Damage: TRegion): Boolean;
+var
+  I: LongInt;
+begin
+  I := WinIndexById(Wm, Id);
+  RaiseIfOpen := I >= 0;
+  if not RaiseIfOpen then
+    Exit;
+  if Wm.Win[I].Minimized then
+    RestoreWindow(Wm, I, Damage)
+  else
+    Raise_(Wm, I, Damage);
+end;
+
 function CloseAllowed(var Wm: TWm; Idx: LongInt;
   var Damage: TRegion): Boolean;
 begin

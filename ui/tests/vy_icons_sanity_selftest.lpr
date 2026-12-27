@@ -94,7 +94,7 @@ end;
 { Рахує в кадрі: усього увімкнених пікселів (Total), пікселів маски (MaskPixels)
   і увімкнених пікселів усередині маски (результат). }
 function InkInMask(const F: TFrame; const Mask: TRowSet;
-  out Total, MaskPixels: LongInt): LongInt;
+  var Total, MaskPixels: LongInt): LongInt;
 var
   X, Y: LongInt;
 begin

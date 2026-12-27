@@ -1,0 +1,18 @@
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
+{ Змінну ShortString у параметр PAnsiChar FPC не приймає
+  (`Incompatible types: got "ShortString" expected "PChar"`), тож і Кісточка
+  мусить відмовити: неявне перетворення є лише для сталої-рядка. }
+{$mode fpc}
+program refuse_shortstring_var_pchar_arg;
+
+function FirstByte(Tag: PAnsiChar): LongInt;
+begin
+  FirstByte := Ord(Tag[0]);
+end;
+
+var
+  S: ShortString;
+begin
+  S := 'abc';
+  WriteLn(FirstByte(S));
+end.
