@@ -171,17 +171,75 @@ procedure DrawCommander(var F: TFrame; X, Y, W, H: LongInt;
 implementation
 
 uses
-  vy_system_icons, vy_transfer, vy_trash, vy_drop, vy_fm_name;
+  vy_os_types, vy_system_icons, vy_transfer, vy_trash, vy_drop, vy_fm_name;
 
 const
-  { Спільні значення шляхів і батьківського запису: не повторювати літерали в кожній гілці. }
-  FmRootPath = '/';
-  FmParentEntryName = '..';
   ViewLineMax = 240;     { довші рядки обрізаються }
+
+{ Шляхові перевірки працюють на байтах, а не на рядкових сталих:
+  це зберігає тип string і не створює посилань на пул літералів. }
+function FmIsRootPath(const Path: string): Boolean;
+begin
+  FmIsRootPath := False;
+  if Length(Path) <> 1 then
+    Exit;
+  FmIsRootPath := Path[1] = OS_PATH_DELIM;
+end;
+
+procedure FmSetRootPath(var Path: string);
+begin
+  SetLength(Path, 1);
+  Path[1] := OS_PATH_DELIM;
+end;
+
+function FmIsParentEntry(const Name: string): Boolean;
+begin
+  FmIsParentEntry := False;
+  if Length(Name) <> 2 then
+    Exit;
+  FmIsParentEntry := (Name[1] = '.') and (Name[2] = '.');
+end;
+
+procedure FmSetParentEntry(var Name: string);
+begin
+  SetLength(Name, 2);
+  Name[1] := '.';
+  Name[2] := '.';
+end;
+
+function FmHasPathDelimiter(const Name: string): Boolean;
+var
+  I: LongInt;
+begin
+  FmHasPathDelimiter := False;
+  for I := 1 to Length(Name) do
+    if Name[I] = OS_PATH_DELIM then
+    begin
+      FmHasPathDelimiter := True;
+      Exit;
+    end;
+end;
+
+function FmPathAtOrBelow(const Path, BasePath: string): Boolean;
+var
+  I, N: LongInt;
+begin
+  FmPathAtOrBelow := False;
+  N := Length(BasePath);
+  if Length(Path) < N then
+    Exit;
+  for I := 1 to N do
+    if Path[I] <> BasePath[I] then
+      Exit;
+  if Length(Path) = N then
+    FmPathAtOrBelow := True
+  else
+    FmPathAtOrBelow := Path[N + 1] = OS_PATH_DELIM;
+end;
 
 function PanelIsEmpty(const P: TPanel): Boolean;
 begin
-  PanelIsEmpty := (P.Count = 0) or ((P.Count = 1) and (P.E[0].Name = FmParentEntryName));
+  PanelIsEmpty := (P.Count = 0) or ((P.Count = 1) and FmIsParentEntry(P.E[0].Name));
 end;
 
 function FmStatusLineOf(const FailText: TFmShort; Done, Skipped: LongInt): TFmShort;
@@ -216,8 +274,8 @@ begin
   C.Fs := AFs;
   C.Trash := '/Кошик';
   C.Active := 0;
-  C.Panel[0].Path := FmRootPath;
-  C.Panel[1].Path := FmRootPath;
+  FmSetRootPath(C.Panel[0].Path);
+  FmSetRootPath(C.Panel[1].Path);
   C.Panel[0].Rows := 12;
   C.Panel[1].Rows := 12;
   C.UndoN := 0;
@@ -244,8 +302,8 @@ var
 begin
   if not FsList(C.Fs, C.Panel[P].Path, L) then
   begin
-    C.Panel[P].Path := FmRootPath;
-    FsList(C.Fs, FmRootPath, L);
+    FmSetRootPath(C.Panel[P].Path);
+    FsList(C.Fs, C.Panel[P].Path, L);
   end;
   { сортування вставкою: каталоги першими, далі за назвою без урахування регістру }
   for I := 1 to High(L) do
@@ -260,10 +318,10 @@ begin
     L[J + 1] := T;
   end;
   N := 0;
-  if C.Panel[P].Path <> FmRootPath then
+  if not FmIsRootPath(C.Panel[P].Path) then
   begin
     SetLength(C.Panel[P].E, Length(L) + 1);
-    C.Panel[P].E[0].Name := FmParentEntryName;
+    FmSetParentEntry(C.Panel[P].E[0].Name);
     C.Panel[P].E[0].IsDir := True;
     C.Panel[P].E[0].Size := 0;
     N := 1;
@@ -298,7 +356,7 @@ end;
 function CommanderCursorPath(const C: TCommander; P: LongInt): string;
 begin
   CommanderCursorPath := '';
-  if (C.Panel[P].Count = 0) or (C.Panel[P].E[C.Panel[P].Cursor].Name = FmParentEntryName) then
+  if (C.Panel[P].Count = 0) or (FmIsParentEntry(C.Panel[P].E[C.Panel[P].Cursor].Name)) then
     Exit;
   CommanderCursorPath := JoinPath(C.Panel[P].Path, C.Panel[P].E[C.Panel[P].Cursor].Name);
 end;
@@ -333,7 +391,7 @@ var
   Old: string;
   I: LongInt;
 begin
-  if C.Panel[P].Path = FmRootPath then
+  if FmIsRootPath(C.Panel[P].Path) then
     Exit;
   Old := BaseName(C.Panel[P].Path);
   C.Panel[P].Path := ParentPath(C.Panel[P].Path);
@@ -352,7 +410,7 @@ procedure CommanderEnter(var C: TCommander; P: LongInt);
 begin
   if C.Panel[P].Count = 0 then
     Exit;
-  if C.Panel[P].E[C.Panel[P].Cursor].Name = FmParentEntryName then
+  if FmIsParentEntry(C.Panel[P].E[C.Panel[P].Cursor].Name) then
     CommanderUp(C, P)
   else if C.Panel[P].E[C.Panel[P].Cursor].IsDir then
     CommanderGoTo(C, P, CommanderCursorPath(C, P))
@@ -451,7 +509,7 @@ end;
 
 procedure CommanderToggleMark(var C: TCommander; P: LongInt);
 begin
-  if (C.Panel[P].Count = 0) or (C.Panel[P].E[C.Panel[P].Cursor].Name = FmParentEntryName) then
+  if (C.Panel[P].Count = 0) or (FmIsParentEntry(C.Panel[P].E[C.Panel[P].Cursor].Name)) then
     Exit;
   C.Panel[P].Marked[C.Panel[P].Cursor] := not C.Panel[P].Marked[C.Panel[P].Cursor];
   CommanderMove(C, P, 1);
@@ -514,7 +572,7 @@ function DropDir(const C: TCommander; P, Idx: LongInt): string;
 begin
   DropDir := C.Panel[P].Path;
   if (Idx >= 0) and C.Panel[P].E[Idx].IsDir then
-    if C.Panel[P].E[Idx].Name = FmParentEntryName then
+    if FmIsParentEntry(C.Panel[P].E[Idx].Name) then
       DropDir := ParentPath(DropDir)
     else
       DropDir := JoinPath(DropDir, C.Panel[P].E[Idx].Name);
@@ -545,7 +603,7 @@ var
 begin
   CommanderCanDrop := False;
   if FsReadOnly(C.Fs) or (SI < 0) or (SI >= C.Panel[SP].Count) or
-     (C.Panel[SP].E[SI].Name = FmParentEntryName) or (DP < 0) then
+     (FmIsParentEntry(C.Panel[SP].E[SI].Name)) or (DP < 0) then
     Exit;
   { Кидок на файл - це кидок у панель, де він лежить. }
   Target := DropDir(C, DP, DI);
@@ -560,7 +618,7 @@ begin
     if (I = SI) or (C.Panel[SP].Marked[SI] and C.Panel[SP].Marked[I]) then
     begin
       Src := JoinPath(C.Panel[SP].Path, C.Panel[SP].E[I].Name);
-      if (Target = Src) or (Copy(Target, 1, Length(Src) + 1) = Src + FmRootPath) then
+      if FmPathAtOrBelow(Target, Src) then
         Context.IntoSelfOrDescendant := True;
     end;
   CommanderCanDrop := DropVerdictIn(Kind, okFolder, Context) <> dvDeny;
@@ -675,7 +733,7 @@ begin
   C.Pend.Kind := opNone;
   if FsReadOnly(C.Fs) then
     Exit;
-  if (Name = '') or (Pos(FmRootPath, Name) > 0) or (Name = FmParentEntryName) then
+  if (Name = '') or (FmHasPathDelimiter(Name)) or (FmIsParentEntry(Name)) then
     Exit;
   C.Pend.N := 1;
   C.Pend.Src[0] := '';
@@ -1023,7 +1081,7 @@ begin
     RowY := Y + 11 + I * RowH;
     S := P.E[Idx].Name;
     if P.E[Idx].IsDir then
-      S := S + FmRootPath;
+      S := S + OS_PATH_DELIM;
     if P.Marked[Idx] then
       S := '* ' + S;
     if P.E[Idx].IsDir then

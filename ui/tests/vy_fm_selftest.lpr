@@ -68,10 +68,21 @@ begin
   for I := 0 to High(Mix) do
     MemFsAddFile(Fs, '/a/' + Want[Mix[I]], 1);
   CommanderInit(C, FF);
+  CheckEq('ліва панель починається з кореня', C.Panel[0].Path, '/');
+  CommanderGoTo(C, 0, '/a');
+  Check('не-коренева тека має батьківський запис',
+    (C.Panel[0].Count > 0) and (C.Panel[0].E[0].Name = '..'), '');
+  CommanderUp(C, 0);
+  CheckEq('повернення до кореня', C.Panel[0].Path, '/');
+  Check('створення теки відхиляє роздільник шляху',
+    not CommanderRequestMkDir(C, 'a/b'), '');
+  Check('створення теки відхиляє запис батька',
+    not CommanderRequestMkDir(C, '..'), '');
   CommanderGoTo(C, 0, '/a');
   for I := 1 to High(Want) do
     Check(Want[I - 1] + ' перед ' + Want[I],
-      (Row(C, 0, Want[I - 1]) >= 0) and (Row(C, 0, Want[I - 1]) < Row(C, 0, Want[I])), '');
+      (Row(C, 0, Want[I - 1]) >= 0) and (Row(C, 0, Want[I]) >= 0) and
+      (Row(C, 0, Want[I - 1]) < Row(C, 0, Want[I])), '');
 end;
 
 
