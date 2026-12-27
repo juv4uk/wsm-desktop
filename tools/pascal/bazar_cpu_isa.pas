@@ -7,7 +7,7 @@
   by the Linux kernel in /proc/cpuinfo. Missing or incomplete input is unknown,
   never an assumed baseline. No CPUID, MSR, Python, shell or external command.
 }
-{$mode fpc}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 unit bazar_cpu_isa;
 
@@ -80,7 +80,7 @@ function HasAll(const Flags: TStrings; const Required: array of string): Boolean
 var
   I: LongInt;
 begin
-  Result := True;
+  HasAll := True;
   for I := Low(Required) to High(Required) do
     if Flags.IndexOf(Required[I]) < 0 then
       Exit(False);
@@ -104,7 +104,7 @@ var
   begin
     Level := 0;
     ErrorText := '';
-    Result := False;
+    Body := False;
     SetLength(Blocks, 0);
     BlockCount := 0;
     HasData := False;
@@ -217,14 +217,14 @@ var
       Exit(True);
     if HasAll(CommonFlags, V4Features) then
       Level := 4;
-    Result := True;
+    Body := True;
   end;
 
 begin
   Lines := TStringList.Create;
   CommonFlags := TStringList.Create;
   BlockFlags := TStringList.Create;
-  Result := Body;
+  DetectCpuIsaLevelFromText := Body;
   BlockFlags.Free;
   CommonFlags.Free;
   Lines.Free;
@@ -237,7 +237,7 @@ var
 begin
   Level := 0;
   ErrorText := '';
-  Result := False;
+  DetectCpuIsaLevel := False;
 {$IFDEF LINUX}
 {$IFDEF CPUX86_64}
   { У FPC mode немає try..except..finally (#3417): відсутність файла
@@ -249,7 +249,7 @@ begin
   end;
   Lines := TStringList.Create;
   Lines.LoadFromFile(CpuInfoPath);
-  Result := DetectCpuIsaLevelFromText(Lines.Text, Level, ErrorText);
+  DetectCpuIsaLevel := DetectCpuIsaLevelFromText(Lines.Text, Level, ErrorText);
   Lines.Free;
 {$ELSE}
   ErrorText := 'cpuinfo.architecture: автоматичне визначення підтримано лише x86-64';

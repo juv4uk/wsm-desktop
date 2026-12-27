@@ -5,7 +5,7 @@
 }
 unit wsm.hwreport;
 
-{$mode fpc}{$modeswitch result}{$J-}{$CODEPAGE UTF8}
+{$mode fpc}{$J-}{$CODEPAGE UTF8}
 
 interface
 
@@ -36,7 +36,7 @@ var
 function WsmKernelAcpiPower(var Power: TWsmAcpiPowerInfo): Boolean;
 begin
   Power := AcpiPower;
-  Result := AcpiPowerValid;
+  WsmKernelAcpiPower := AcpiPowerValid;
 end;
 
 const
@@ -51,7 +51,7 @@ begin
   { Завантажувач відображає фізичну пам'ять суцільно; адреси понад 2^46 не бувають справжніми. }
   if (PhysicalOffset = 0) or (Phys >= QWord(1) shl 46) then
     Exit(nil);
-  Result := PByte(PtrUInt(PhysicalOffset + Phys));
+  MapPhysical := PByte(PtrUInt(PhysicalOffset + Phys));
 end;
 
 { Назва процесора: листи 80000002h..80000004h, якщо процесор їх має. }
