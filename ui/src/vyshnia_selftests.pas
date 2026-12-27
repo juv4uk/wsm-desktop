@@ -1766,7 +1766,7 @@ begin
   Wm.DeskDlg.Result := 3;
   WmDeskTake(Wm, Dmg);
   Check('стіл: "Перейти до" ставить Сонце посередині на своєму рівні',
-        (Wm.CamX = 0) and (Wm.CamY = Round(8.2 * PxPerKpc)) and (Wm.Zoom = GoZoom[2]));
+        (Wm.CamX = 0) and (Wm.CamY = ((8200 * PxPerKpc + 500) div 1000)) and (Wm.Zoom = GoZoom[2]));
   Wm.DeskDlg.Result := 4;
   WmDeskTake(Wm, Dmg);
   Check('стіл: "На місце" повертає стіл', (Wm.CamX = 0) and (Wm.CamY = 0) and (Wm.ViewX = 0) and (Wm.ViewY = 0));
