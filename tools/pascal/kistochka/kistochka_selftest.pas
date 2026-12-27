@@ -77,10 +77,10 @@ const
     'unit wsm.memmap;' + #10 +
     'interface' + #10 +
     'type TSummary = record Count: LongInt; Bytes: QWord; end;' + #10 +
-    'function Decode(Regions: ^Byte; Count: QWord; out Summary: TSummary): Boolean;' + #10 +
+    'function Decode(Regions: ^Byte; Count: QWord; var Summary: TSummary): Boolean;' + #10 +
     'implementation' + #10 +
-    'function Decode(Regions: ^Byte; Count: QWord; out Summary: TSummary): Boolean;' + #10 +
-    'begin Result := True; end;' + #10 +
+    'function Decode(Regions: ^Byte; Count: QWord; var Summary: TSummary): Boolean;' + #10 +
+    'begin Decode := True; end;' + #10 +
     'end.';
 
   PackedTypesProgram: PChar =
@@ -117,7 +117,7 @@ const
   GoodRoutineModifiers: PChar =
     'program Modifiers;' + #10 +
     'procedure A(X: LongInt); cdecl;' + #10 + 'begin end;' + #10 +
-    'function B(out R: LongWord): Boolean; stdcall; inline;' + #10 + 'begin end;' + #10 +
+    'function B(var R: LongWord): Boolean; stdcall; inline;' + #10 + 'begin end;' + #10 +
     'function C: LongInt; inline; cdecl;' + #10 + 'begin end;' + #10 +
     'begin end.';
 
@@ -244,9 +244,6 @@ const
 
   GoodFpcMode: PChar =
     '{$mode fpc} program FpcMode; begin end.';
-  GoodFpcModeSwitches: PChar =
-    '{$mode fpc} program FpcModeSwitches; begin end.';
-
   LegacyObjFpcMode: PChar =
     '{$mode objfpc} program ObjFpcMode; begin end.';
   GoodCodepage: PChar =
@@ -1398,7 +1395,6 @@ begin
   TestAccepted('packed record and packed static array types', PackedTypesProgram);
   TestAccepted('maximum unsigned 64-bit integer', MaxIntegerProgram);
   TestAccepted('FPC language mode directive is admitted', GoodFpcMode);
-  TestAccepted('FPC out/result modeswitches are admitted explicitly', GoodFpcModeSwitches);
   TestAccepted('legacy ObjFPC marker is tolerated during compiler migration', LegacyObjFpcMode);
   TestAccepted('UTF-8 source codepage directive is admitted', GoodCodepage);
   TestAccepted('restricted Intel asm with register/immediate operands', GoodIntelAsm);
