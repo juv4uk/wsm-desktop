@@ -238,6 +238,13 @@ begin
     '/opt/kistochka/bin/kistochka-v2', CompilerHash, '', '',
     'x86_64', 'linux', P, 'WSM_KERNEL') <> K,
     'зміна resolved compiler path змінює ключ пакета');
+  Check(KeyOfWithCompiler('kernel-0.1', HASH, 'kistochka',
+    '/opt/kistochka/bin/kistochka', CompilerHash, '', '',
+    'x86_64', 'linux', P, 'WSM_KERNEL') <>
+    KeyOfWithCompiler('kernel-0.1', HASH, 'kistochka',
+    '/opt/kistochka/bin/kistochka', CompilerHash, '', '',
+    'x86_64', 'uefi', P, 'WSM_KERNEL'),
+    'зміна target OS змінює ключ Кісточки');
 
   K := KeyOfWithCompiler('kernel-0.1', HASH, '3.2.2',
     '/opt/fpc/bin/fpc', CompilerHash, '/opt/fpc/lib/ppcx64', ChangedCompilerHash,
