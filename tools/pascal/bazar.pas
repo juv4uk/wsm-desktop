@@ -1,5 +1,6 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 AHAPXICT }
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 {
   bazar: простий пакетний менеджер. Сховище /bazar, пакет це папка, у дорозі це архів NAR.
   Зроблений на честь Олександра Буханського й натхненний DeepStyle (docs/HISTORY-DEEPSTYLE.md).
@@ -57,7 +58,6 @@
   призначення не перезаписується, пакет спершу розпаковується в тимчасову папку поруч і лише
   потім перейменовується на місце, тож напіврозпакованого пакета в сховищі не буває.
 }
-{$mode fpc}{$H+}{$CODEPAGE UTF8}
 program bazar;
 
 { Тут лише команди. Встановлення й сховище - bazar_manager, збірка з джерел -
