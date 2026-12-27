@@ -7,7 +7,7 @@
   by the Linux kernel in /proc/cpuinfo. Missing or incomplete input is unknown,
   never an assumed baseline. No CPUID, MSR, Python, shell or external command.
 }
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 
 unit bazar_cpu_isa;
 
@@ -17,10 +17,10 @@ uses
   SysUtils;
 
 function DetectCpuIsaLevelFromText(const CpuInfoText: string;
-  out Level: Byte; out ErrorText: string): Boolean;
+  var Level: Byte; var ErrorText: string): Boolean;
 
 function DetectCpuIsaLevel(const CpuInfoPath: string;
-  out Level: Byte; out ErrorText: string): Boolean;
+  var Level: Byte; var ErrorText: string): Boolean;
 
 implementation
 
@@ -87,7 +87,7 @@ begin
 end;
 
 function DetectCpuIsaLevelFromText(const CpuInfoText: string;
-  out Level: Byte; out ErrorText: string): Boolean;
+  var Level: Byte; var ErrorText: string): Boolean;
 var
   Lines, CommonFlags, BlockFlags: TStringList;
 
@@ -231,7 +231,7 @@ begin
 end;
 
 function DetectCpuIsaLevel(const CpuInfoPath: string;
-  out Level: Byte; out ErrorText: string): Boolean;
+  var Level: Byte; var ErrorText: string): Boolean;
 var
   Lines: TStringList;
 begin

@@ -5,7 +5,7 @@
 }
 unit vy_network_app;
 
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -36,8 +36,8 @@ type
 
 procedure NetworkSetReader(Reader: TNetworkReader);
 function NetworkRegister: LongInt;
-function NetworkRead(out Snapshot: TNetworkSnapshot;
-  out ErrorText: string; out Loaded: Boolean): Boolean;
+function NetworkRead(var Snapshot: TNetworkSnapshot;
+  var ErrorText: string; var Loaded: Boolean): Boolean;
 
 implementation
 
@@ -56,8 +56,8 @@ begin
   ReaderProc := Reader;
 end;
 
-function NetworkRead(out Snapshot: TNetworkSnapshot;
-  out ErrorText: string; out Loaded: Boolean): Boolean;
+function NetworkRead(var Snapshot: TNetworkSnapshot;
+  var ErrorText: string; var Loaded: Boolean): Boolean;
 begin
   Snapshot := CurrentSnapshot;
   ErrorText := CurrentError;

@@ -15,7 +15,7 @@
 
 unit wsm_wasi_sandbox;
 
-{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -27,7 +27,7 @@ type
   гарантовано всередині Root. Resolved - без завершального слеша,
   з нормалізованими "." та подвійними слешами. }
 function ResolveInRoot(const Root, Requested: string;
-  out Resolved: string; out Why: TSandboxResult): Boolean;
+  var Resolved: string; var Why: TSandboxResult): Boolean;
 
 function SandboxReasonName(R: TSandboxResult): string;
 
@@ -72,7 +72,7 @@ end;
 {$endif}
 
 function ResolveInRoot(const Root, Requested: string;
-  out Resolved: string; out Why: TSandboxResult): Boolean;
+  var Resolved: string; var Why: TSandboxResult): Boolean;
 var
   Parts: TStringArray;
   I: LongInt;

@@ -11,7 +11,7 @@
 
 program vy_install_shell_selftest;
 
-{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 
 uses
   vy_wm_types,
@@ -41,7 +41,7 @@ begin
 end;
 
 { Сесія з двома дисками й списком на два рядки. }
-procedure BuildSession(out S: TInstallerShellSession);
+procedure BuildSession(var S: TInstallerShellSession);
 var
   L: LongInt;
 begin

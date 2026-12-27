@@ -27,14 +27,14 @@
     WSM-VMX WATCH=ok
     WSM-VMX GUEST=ok exits=10 }
 unit wsm.vmx;
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$J-}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$J-}{$CODEPAGE UTF8}
 {$asmmode intel}
 
 interface
 
 procedure WsmKernelVmxProbe(BootInfo: Pointer);
 { Рядок для вікна ~Система~; False, коли проби не було. }
-function WsmVmxLine(out Line: AnsiString): Boolean;
+function WsmVmxLine(var Line: AnsiString): Boolean;
 
 implementation
 
@@ -179,12 +179,12 @@ asm
   popfq
 end;
 
-procedure ReadGdtr(out P: TDescriptorPtr); assembler; nostackframe;
+procedure ReadGdtr(var P: TDescriptorPtr); assembler; nostackframe;
 asm
   sgdt [rdi]
 end;
 
-procedure ReadIdtr(out P: TDescriptorPtr); assembler; nostackframe;
+procedure ReadIdtr(var P: TDescriptorPtr); assembler; nostackframe;
 asm
   sidt [rdi]
 end;
@@ -489,7 +489,7 @@ end;
 
 { Обов'язкові біти беруться з MSR: молодша половина мусить бути 1, старша
   каже, що дозволено. }
-function Controls(Msr: LongWord; Wanted: LongWord; out Value: LongWord): Boolean;
+function Controls(Msr: LongWord; Wanted: LongWord; var Value: LongWord): Boolean;
 var
   Cap: QWord;
 begin
@@ -746,7 +746,7 @@ end;
 
 { Байти команди гостя за його власними таблицями; EPT тотожний, тож фізична
   адреса гостя є й нашою. }
-procedure DecodeGuest(out M: TWsmMmio);
+procedure DecodeGuest(var M: TWsmMmio);
 var
   Code: array[0..WsmInsnMax - 1] of Byte;
   I: LongInt;
@@ -1278,7 +1278,7 @@ begin
   RunVtd(BootInfo);
 end;
 
-function WsmVmxLine(out Line: AnsiString): Boolean;
+function WsmVmxLine(var Line: AnsiString): Boolean;
 var
   Step: AnsiString;
 begin

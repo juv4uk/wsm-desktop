@@ -15,7 +15,7 @@
 }
 unit vy_hw_modules;
 
-{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -37,7 +37,7 @@ function HwModulesFor(const Modaliases: THwModList; const AliasText, BuiltinText
 
 { Каталог бази модулів (де лежить modules.alias) під Root; '' якщо не знайдено.
   Якщо реліз ядра невідомий, перевіряються підкаталоги, доки не знайдеться база з modules.alias. }
-function HwFindModuleDb(const Root: string; out Dir: string): Boolean;
+function HwFindModuleDb(const Root: string; var Dir: string): Boolean;
 
 { Відбиток заліза: FNV-1a 64 від впорядкованих унікальних modalias PCI/USB/virtio (шістнадцятково).
   Однакові моделі дають однаковий відбиток; різна ревізія плати чи диск дають інший. }
@@ -48,7 +48,7 @@ function HwBootMode(const Root: string): string;
 
 { Уся дорога: sys + база модулів -> текст hardware.scm. Err не порожній, якщо бази модулів немає
   (тоді текст не повертається: список без бази був би вгаданий). }
-function HwBuildScheme(const Root: string; out Text, Err: string): Boolean;
+function HwBuildScheme(const Root: string; var Text, Err: string): Boolean;
 
 { Текст hardware.scm: модуль Guile з даними, який operating-system може підключити. }
 function HwRenderScheme(const BootMode: string; const Modules: THwModList;
@@ -369,7 +369,7 @@ begin
   end;
 end;
 
-function HwFindModuleDb(const Root: string; out Dir: string): Boolean;
+function HwFindModuleDb(const Root: string; var Dir: string): Boolean;
 const
   Bases: array[0..4] of string = (
     '/run/booted-system/profile/lib/modules',
@@ -459,7 +459,7 @@ begin
 end;
 
 
-function HwBuildScheme(const Root: string; out Text, Err: string): Boolean;
+function HwBuildScheme(const Root: string; var Text, Err: string): Boolean;
 var
   Dir: string;
   M, Mods: THwModList;
