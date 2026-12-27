@@ -19,7 +19,7 @@ const
     (найбільший модуль) упирається в межу після кожного розширення
     (SetCodePage, COW, запис-параметр за значенням, Str, Delete):
     +1024 вузли це 32 арени * 1024 * 48 Б ~ 1.5 МБ сталої пам'яті. }
-  KISTOCHKA_AST_MAX_NODES = 69632;
+  KISTOCHKA_AST_MAX_NODES = 70656;
   KISTOCHKA_AST_NO_NODE = -1;
   { Модифікатори підпрограми (біти у Value вузла akRoutineDeclaration). }
   KISTOCHKA_ROUTINE_CDECL = 1;

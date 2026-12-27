@@ -9022,6 +9022,167 @@ begin
     EmitWriteNewLine(Node);
 end;
 
+{ Val(S, V, Code): розібрати ціле число з рядка. FPC: пропускає провідні
+  пробіли, знак +/-, префікс $ або 0x для шістнадцяткових; переповнення не
+  помічає (значення загортається). На першому нецифровому символі
+  Code := його позиція (з 1) і V := 0; інакше Code := 0.
+  Стіна: ui/src/vy_events.pas:277 `Val(Copy(N, 2, Length(N)), F, Code)`. }
+procedure ValStatement(Node, Argument: TAstNodeId);
+var
+  SArg, VArg, CArg, Inner: TAstNodeId;
+  VSym, CSym: TSymbol;
+  LSpace, LDigitLoop: LongInt;
+  JAfterSpace1, JAfterSpace2, JSignCheck1, JSign1, JCheckPlus, JBase1,
+  JBase2, JHex1, JHex2, JHex3, JHex4, JHex5, JHex6, JDigits1, JDigits2,
+  JDigits3, JDigits4, JDigits5, JDigits6, JDigits7, JDigits8, JDigits9,
+  JDigits10, JDigits11, JDigitsDone1, JDigitsDone2, JDigitsDone3,
+  JDigitsDone4, JDigitsDone5, JHaveDigit, JNoNeg, JError, JDone: LongInt;
+begin
+  SArg := Argument;
+  VArg := -1;
+  CArg := -1;
+  if SArg >= 0 then
+    VArg := Tree^.Nodes[SArg].NextSibling;
+  if VArg >= 0 then
+    CArg := Tree^.Nodes[VArg].NextSibling;
+  if (SArg < 0) or (VArg < 0) or (CArg < 0) or
+     (Tree^.Nodes[CArg].NextSibling >= 0) then
+  begin
+    Fail(ceUnsupported, Node);
+    Exit;
+  end;
+  Inner := VArg;
+  while (Inner >= 0) and (Tree^.Nodes[Inner].Kind = akExpression) do
+    Inner := Tree^.Nodes[Inner].LastChild;
+  if (Inner < 0) or (Tree^.Nodes[Inner].Kind <> akIdentifier) or
+     not FindSymbol(Inner, VSym) or VSym.IsConst then
+  begin
+    Fail(ceUnsupported, VArg);
+    Exit;
+  end;
+  Inner := CArg;
+  while (Inner >= 0) and (Tree^.Nodes[Inner].Kind = akExpression) do
+    Inner := Tree^.Nodes[Inner].LastChild;
+  if (Inner < 0) or (Tree^.Nodes[Inner].Kind <> akIdentifier) or
+     not FindSymbol(Inner, CSym) or CSym.IsConst then
+  begin
+    Fail(ceUnsupported, CArg);
+    Exit;
+  end;
+  if not EmitAnsiOperand(SArg) then
+  begin
+    Fail(ceTypeMismatch, SArg);
+    Exit;
+  end;
+  Emit4($48, $8B, $48, $F8);             { mov rcx, [rax-8]: довжина }
+  Emit2($31, $F6);                       { xor esi, esi: i }
+  Emit2($31, $FF);                       { xor edi, edi: значення }
+  Emit3($45, $31, $DB);                  { xor r11d, r11d: мінус }
+  LSpace := Size;
+  Emit3($48, $39, $CE);                  { cmp rsi, rcx }
+  JAfterSpace1 := Jump($0F, $83);        { jae AfterSpace }
+  Emit4($44, $0F, $B6, $14); Emit($30);  { movzx r10d, byte [rax+rsi] }
+  Emit4($41, $83, $FA, 32);              { cmp r10d, ' ' }
+  JAfterSpace2 := Jump($0F, $85);        { jne AfterSpace }
+  Emit3($48, $FF, $C6);                  { inc rsi }
+  JumpBack($E9, 0, LSpace);
+  Land(JAfterSpace1);
+  Land(JAfterSpace2);
+  Emit3($48, $39, $CE);                  { cmp rsi, rcx }
+  JDigits1 := Jump($0F, $83);            { jae Digits }
+  Emit4($44, $0F, $B6, $14); Emit($30);  { movzx r10d, byte [rax+rsi] }
+  Emit4($41, $83, $FA, 45);              { cmp r10d, '-' }
+  JCheckPlus := Jump($0F, $85);          { jne CheckPlus }
+  Emit3($41, $BB, 1); EmitNumber(0, 3);  { mov r11d, 1 }
+  Emit3($48, $FF, $C6);                  { inc rsi }
+  JSign1 := Jump($E9, 0);                { jmp Base }
+  Land(JCheckPlus);
+  Emit4($41, $83, $FA, 43);              { cmp r10d, '+' }
+  JBase1 := Jump($0F, $85);              { jne Base }
+  Emit3($48, $FF, $C6);                  { inc rsi }
+  Land(JSign1);
+  Land(JBase1);
+  Emit3($41, $B8, 10); EmitNumber(0, 3); { mov r8d, 10: основа }
+  Emit3($48, $39, $CE);                  { cmp rsi, rcx }
+  JDigits2 := Jump($0F, $83);            { jae Digits }
+  Emit4($44, $0F, $B6, $14); Emit($30);  { movzx r10d, byte [rax+rsi] }
+  Emit4($41, $83, $FA, 36);              { cmp r10d, '$' }
+  JHex1 := Jump($0F, $85);               { jne Hex0 }
+  Emit3($41, $B8, 16); EmitNumber(0, 3); { mov r8d, 16 }
+  Emit3($48, $FF, $C6);                  { inc rsi }
+  JDigits3 := Jump($E9, 0);              { jmp Digits }
+  Land(JHex1);
+  Emit4($41, $83, $FA, 48);              { cmp r10d, '0' }
+  JDigits4 := Jump($0F, $85);            { jne Digits }
+  Emit4($48, $8D, $56, 1);               { lea rdx, [rsi+1] }
+  Emit3($48, $39, $CA);                  { cmp rdx, rcx }
+  JDigits5 := Jump($0F, $83);            { jae Digits }
+  Emit4($44, $0F, $B6, $14); Emit($10);  { movzx r10d, byte [rax+rdx] }
+  Emit4($41, $83, $FA, 120);             { cmp r10d, 'x' }
+  JHex2 := Jump($0F, $84);               { je SetHex }
+  Emit4($41, $83, $FA, 88);              { cmp r10d, 'X' }
+  JDigits6 := Jump($0F, $85);            { jne Digits }
+  Land(JHex2);
+  Emit3($41, $B8, 16); EmitNumber(0, 3); { mov r8d, 16 }
+  Emit4($48, $83, $C6, 2);               { add rsi, 2 }
+  Land(JDigits1);
+  Land(JDigits2);
+  Land(JDigits3);
+  Land(JDigits4);
+  Land(JDigits5);
+  Land(JDigits6);
+  Emit3($45, $31, $C9);                  { xor r9d, r9d: цифр ще нема }
+  LDigitLoop := Size;
+  Emit3($48, $39, $CE);                  { cmp rsi, rcx }
+  JDigitsDone1 := Jump($0F, $83);        { jae DigitsDone }
+  Emit4($44, $0F, $B6, $14); Emit($30);  { movzx r10d, byte [rax+rsi] }
+  Emit3($44, $89, $D2);                  { mov edx, r10d }
+  Emit3($83, $EA, 48);                   { sub edx, '0' }
+  Emit3($83, $FA, 9);                    { cmp edx, 9 }
+  JHaveDigit := Jump($0F, $86);          { jbe HaveDigit }
+  Emit4($41, $83, $F8, 16);              { cmp r8d, 16 }
+  JDigitsDone2 := Jump($0F, $85);        { jne DigitsDone }
+  Emit3($44, $89, $D2);                  { mov edx, r10d }
+  Emit3($83, $CA, 32);                   { or edx, 32 }
+  Emit3($83, $EA, 87);                   { sub edx, 87: 'a' -> 10 }
+  Emit3($83, $FA, 10);                   { cmp edx, 10 }
+  JDigitsDone3 := Jump($0F, $82);        { jb DigitsDone }
+  Emit3($83, $FA, 15);                   { cmp edx, 15 }
+  JDigitsDone4 := Jump($0F, $87);        { ja DigitsDone }
+  Land(JHaveDigit);
+  Emit4($49, $0F, $AF, $F8);             { imul rdi, r8 }
+  Emit3($48, $01, $D7);                  { add rdi, rdx }
+  Emit3($49, $FF, $C1);                  { inc r9 }
+  Emit3($48, $FF, $C6);                  { inc rsi }
+  JumpBack($E9, 0, LDigitLoop);
+  Land(JDigitsDone1);
+  Land(JDigitsDone2);
+  Land(JDigitsDone3);
+  Land(JDigitsDone4);
+  Emit3($4D, $85, $C9);                  { test r9, r9 }
+  JDigits8 := Jump($0F, $84);            { jz Error: цифр не було }
+  Emit3($48, $39, $CE);                  { cmp rsi, rcx: рядок до кінця? }
+  JDigits9 := Jump($0F, $85);            { jne Error: хвіст - помилка }
+  Emit3($45, $85, $DB);                  { test r11d, r11d }
+  JNoNeg := Jump($0F, $84);              { jz NoNeg }
+  Emit3($48, $F7, $DF);                  { neg rdi }
+  Land(JNoNeg);
+  Emit3($48, $89, $F8);                  { mov rax, rdi }
+  EmitStore(StoreType(VSym.Desc), VSym.Place, VSym.Displacement, VSym.Level);
+  Emit2($31, $C0);                       { xor eax, eax: Code := 0 }
+  EmitStore(StoreType(CSym.Desc), CSym.Place, CSym.Displacement, CSym.Level);
+  JDone := Jump($E9, 0);
+  Land(JDigits8);
+  Land(JDigits9);
+  Emit4($48, $8D, $46, 1);               { lea rax, [rsi+1]: позиція з 1 }
+  Emit($50);                             { push rax }
+  Emit2($31, $C0);                       { xor eax, eax: V := 0 }
+  EmitStore(StoreType(VSym.Desc), VSym.Place, VSym.Displacement, VSym.Level);
+  Emit($58);                             { pop rax }
+  EmitStore(StoreType(CSym.Desc), CSym.Place, CSym.Displacement, CSym.Level);
+  Land(JDone);
+end;
+
 { Str(V, S): десятковий запис числа в AnsiString-змінну. Цифри будуються
   в буфері на стеку (як у WriteLn), потім копіюються в новий блок купи
   SetLength (заголовок 24 байти, лічильник посилань 1, довжина, дані й
@@ -10425,6 +10586,8 @@ begin
     WriteStatement(Node, Callee, Argument)
   else if NameIs(Callee, 'str') and (CalledRoutine(Callee) < 0) then
     StrStatement(Node, Argument)
+  else if NameIs(Callee, 'val') and (CalledRoutine(Callee) < 0) then
+    ValStatement(Node, Argument)
   else if BuiltinIs(Callee, 'delete') then
     DeleteStatement(Node, Argument)
   else if NameIs(Callee, 'getmemorymanager') and
