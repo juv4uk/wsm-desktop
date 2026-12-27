@@ -20,6 +20,7 @@ var
   DispatchSpecs: array[0..0] of TActionSpec;
   AppSource: TActionSource;
   Error: TActionError;
+  LongId: string;
   Index, Calls, ActionIndex: LongInt;
   DispatchResult: TActionDispatchResult;
 
@@ -86,6 +87,15 @@ begin
   Check(Registry.Count = 1, 'реєстр збільшився на одну дію');
   Check(ActionRegistryFindId(Registry, 'editor.build') = 0,
     'дія знаходиться за стабільним ідентифікатором');
+  LongId := 'editor.build';
+  while Length(LongId) <= ActionIdentifierMax do
+    LongId := LongId + 'x';
+  Check(ActionRegistryFindId(Registry, LongId) = -1,
+    'ідентифікатор із довгим суфіксом не збігається з коротшим');
+  Check(not ActionRegistrySetState(Registry, LongId, aaDisabled,
+    'невідомий ідентифікатор', False, Error) and
+    (Registry.Items[0].Availability = aaEnabled),
+    'довгий ідентифікатор не може змінити коротшу дію');
   Check(ActionRegistryFindShortcut(Registry, Ord('b'), ActionModCtrl) = 0,
     'дія знаходиться за парою клавіші й модифікаторів');
 
