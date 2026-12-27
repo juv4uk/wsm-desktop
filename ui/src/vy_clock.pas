@@ -62,9 +62,9 @@ function ClockNowZoneText: string;
 implementation
 
 uses
-  vy_os{$IFDEF UNIX}, ctypes{$ENDIF};
+  vy_os{$IFDEF UNIX}{$IFNDEF WSM_KERNEL}, ctypes{$ENDIF}{$ENDIF};
 
-{$IFDEF UNIX}
+{$IFDEF UNIX}{$IFNDEF WSM_KERNEL}
 type
   TLibcTm = record
     Sec, Min, Hour, MDay, Mon, Year, WDay, YDay, IsDst: cint;
@@ -74,7 +74,7 @@ type
 
 function libc_time(T: Pointer): clong; cdecl; external 'c' name 'time';
 function libc_localtime_r(var T: clong; var R: TLibcTm): Pointer; cdecl; external 'c' name 'localtime_r';
-{$ENDIF}
+{$ENDIF}{$ENDIF}
 
 function Two(N: LongInt): string;
 begin
@@ -177,13 +177,13 @@ begin
 end;
 
 procedure ClockNowParts(var Y, Mo, D, H, M, S, OffsetMinEast: LongInt);
-{$IFDEF UNIX}
+{$IFDEF UNIX}{$IFNDEF WSM_KERNEL}
 var
   T: clong;
   R: TLibcTm;
-{$ENDIF}
+{$ENDIF}{$ENDIF}
 begin
-{$IFDEF UNIX}
+{$IFDEF UNIX}{$IFNDEF WSM_KERNEL}
   T := libc_time(nil);
   FillChar(R, SizeOf(R), 0);
   if libc_localtime_r(T, R) <> nil then
@@ -197,7 +197,7 @@ begin
     OffsetMinEast := R.GmtOff div 60;
     Exit;
   end;
-{$ENDIF}
+{$ENDIF}{$ENDIF}
   { Не UNIX: час беремо з шару. У ядрі там RTC, який підставить
     KMain; якщо не підставили - нулі, і це чесно видно на екрані. }
   if not OsClockNow(Y, Mo, D, H, M, S) then
