@@ -11,7 +11,7 @@
 }
 unit vy_action_dispatch;
 
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -52,7 +52,7 @@ function ActionExecutorRegister(
   const Source: TActionSource;
   OwnerContext: LongInt;
   Execute: TActionExecutorProc;
-  out Error: TActionError
+  var Error: TActionError
 ): Boolean;
 
 { Атомарно реєструє набір дій і одного виконавця джерела.
@@ -70,15 +70,15 @@ function ActionSourceConnect(
   const Specs: array of TActionSpec;
   OwnerContext: LongInt;
   Execute: TActionExecutorProc;
-  out Error: TActionError
+  var Error: TActionError
 ): Boolean;
 
 { Від'єднання джерела прибирає його виконавець. }
 function ActionExecutorUnregister(
   var Registry: TActionExecutorRegistry;
   const Source: TActionSource;
-  out Removed: Boolean;
-  out Error: TActionError
+  var Removed: Boolean;
+  var Error: TActionError
 ): Boolean;
 
 { Єдина операція від'єднання прибирає і дії джерела, і його виконавця. }
@@ -86,9 +86,9 @@ function ActionSourceDisconnect(
   var Actions: TActionRegistry;
   var Executors: TActionExecutorRegistry;
   const Source: TActionSource;
-  out ActionsRemoved: LongInt;
-  out ExecutorRemoved: Boolean;
-  out Error: TActionError
+  var ActionsRemoved: LongInt;
+  var ExecutorRemoved: Boolean;
+  var Error: TActionError
 ): Boolean;
 
 { Єдиний шлях доставки команди: перевірка джерела, контексту й доступності,
@@ -99,7 +99,7 @@ function ActionDispatch(
   const Source: TActionSource;
   const Identifier: string;
   Context: TActionContext;
-  out ActionIndex: LongInt
+  var ActionIndex: LongInt
 ): TActionDispatchResult;
 
 implementation
@@ -116,18 +116,18 @@ function ActionExecutorFind(
 var
   I: LongInt;
 begin
-  Result := -1;
+  ActionExecutorFind := -1;
   if (Registry.Count < 0) or (Registry.Count > ActionMax) or
      not ActionSourceValid(Source) then
     Exit;
   for I := 0 to Registry.Count - 1 do
     if ActionSourceEqual(Registry.Items[I].Source, Source) then
-      Exit(I);
+      begin ActionExecutorFind := I; Exit; end;
 end;
 
 function ActionExecutorRegistryValidate(
   const Registry: TActionExecutorRegistry;
-  out Error: TActionError
+  var Error: TActionError
 ): Boolean;
 var
   I, J: LongInt;
@@ -136,34 +136,34 @@ begin
   if (Registry.Count < 0) or (Registry.Count > ActionMax) then
   begin
     Error := 'пошкоджений лічильник виконавців';
-    Exit(False);
+    ActionExecutorRegistryValidate := False; Exit;
   end;
   for I := 0 to Registry.Count - 1 do
   begin
     if not ActionSourceValid(Registry.Items[I].Source) then
     begin
       Error := 'реєстр містить некоректне джерело виконавця';
-      Exit(False);
+      ActionExecutorRegistryValidate := False; Exit;
     end;
     if Registry.Items[I].OwnerContext < 0 then
     begin
       Error := 'реєстр містить від''ємний контекст власника';
-      Exit(False);
+      ActionExecutorRegistryValidate := False; Exit;
     end;
     if not Assigned(Registry.Items[I].Execute) then
     begin
       Error := 'реєстр містить порожнього виконавця';
-      Exit(False);
+      ActionExecutorRegistryValidate := False; Exit;
     end;
     for J := 0 to I - 1 do
       if ActionSourceEqual(Registry.Items[J].Source,
         Registry.Items[I].Source) then
       begin
         Error := 'реєстр містить повторне джерело виконавця';
-        Exit(False);
+        ActionExecutorRegistryValidate := False; Exit;
       end;
   end;
-  Result := True;
+  ActionExecutorRegistryValidate := True;
 end;
 
 function ActionExecutorValidate(
@@ -171,38 +171,38 @@ function ActionExecutorValidate(
   const Source: TActionSource;
   OwnerContext: LongInt;
   Execute: TActionExecutorProc;
-  out Error: TActionError
+  var Error: TActionError
 ): Boolean;
 begin
   Error := '';
   if not ActionSourceValid(Source) then
   begin
     Error := 'некоректне джерело виконавця';
-    Exit(False);
+    ActionExecutorValidate := False; Exit;
   end;
   if OwnerContext < 0 then
   begin
     Error := 'контекст власника не може бути від''ємним';
-    Exit(False);
+    ActionExecutorValidate := False; Exit;
   end;
   if not Assigned(Execute) then
   begin
     Error := 'виконавцю потрібна процедура';
-    Exit(False);
+    ActionExecutorValidate := False; Exit;
   end;
   if not ActionExecutorRegistryValidate(Registry, Error) then
-    Exit(False);
+    begin ActionExecutorValidate := False; Exit; end;
   if ActionExecutorFind(Registry, Source) >= 0 then
   begin
     Error := 'джерело вже має виконавця';
-    Exit(False);
+    ActionExecutorValidate := False; Exit;
   end;
   if Registry.Count >= ActionMax then
   begin
     Error := 'реєстр виконавців заповнений';
-    Exit(False);
+    ActionExecutorValidate := False; Exit;
   end;
-  Result := True;
+  ActionExecutorValidate := True;
 end;
 
 function ActionExecutorRegister(
@@ -210,17 +210,17 @@ function ActionExecutorRegister(
   const Source: TActionSource;
   OwnerContext: LongInt;
   Execute: TActionExecutorProc;
-  out Error: TActionError
+  var Error: TActionError
 ): Boolean;
 begin
   if not ActionExecutorValidate(Registry, Source, OwnerContext, Execute, Error) then
-    Exit(False);
+    begin ActionExecutorRegister := False; Exit; end;
   Registry.Items[Registry.Count] := Default(TActionExecutorEntry);
   Registry.Items[Registry.Count].Source := Source;
   Registry.Items[Registry.Count].OwnerContext := OwnerContext;
   Registry.Items[Registry.Count].Execute := Execute;
   Inc(Registry.Count);
-  Result := True;
+  ActionExecutorRegister := True;
 end;
 
 function ActionExecutorHasSource(
@@ -230,7 +230,7 @@ function ActionExecutorHasSource(
 var
   Error: TActionError;
 begin
-  Result := ActionSourceValid(Source) and
+  ActionExecutorHasSource := ActionSourceValid(Source) and
     ActionExecutorRegistryValidate(Registry, Error) and
     (ActionExecutorFind(Registry, Source) >= 0);
 end;
@@ -242,7 +242,7 @@ function ActionSourceConnect(
   const Specs: array of TActionSpec;
   OwnerContext: LongInt;
   Execute: TActionExecutorProc;
-  out Error: TActionError
+  var Error: TActionError
 ): Boolean;
 var
   Candidate: TActionSpec;
@@ -252,26 +252,26 @@ begin
   if not ActionSourceValid(Source) then
   begin
     Error := 'некоректне джерело для під''єднання';
-    Exit(False);
+    ActionSourceConnect := False; Exit;
   end;
   if Length(Specs) = 0 then
   begin
     Error := 'джерело має оголосити хоча б одну дію';
-    Exit(False);
+    ActionSourceConnect := False; Exit;
   end;
   if (Actions.Count < 0) or (Actions.Count > ActionMax) or
      (Executors.Count < 0) or (Executors.Count > ActionMax) then
   begin
     Error := 'пошкоджений реєстр під час під''єднання джерела';
-    Exit(False);
+    ActionSourceConnect := False; Exit;
   end;
   if Length(Specs) > ActionMax - Actions.Count then
   begin
     Error := 'для набору дій бракує місця в реєстрі';
-    Exit(False);
+    ActionSourceConnect := False; Exit;
   end;
   if not ActionExecutorValidate(Executors, Source, OwnerContext, Execute, Error) then
-    Exit(False);
+    begin ActionSourceConnect := False; Exit; end;
 
   { Спочатку перевіряємо весь набір без зміни жодного реєстру. }
   for I := 0 to High(Specs) do
@@ -279,12 +279,12 @@ begin
     Candidate := Specs[I];
     Candidate.Source := Source;
     if not ActionSpecValidate(Candidate, Error) then
-      Exit(False);
+      begin ActionSourceConnect := False; Exit; end;
     if ActionRegistryFindIdFromSource(Actions, Source, Candidate.Identifier) >= 0 then
     begin
       Error := 'повторний ідентифікатор дії: ';
       Error := Error + Candidate.Identifier;
-      Exit(False);
+      ActionSourceConnect := False; Exit;
     end;
     if Candidate.Shortcut.Present and
        (ActionRegistryFindShortcut(Actions, Candidate.Shortcut.Key,
@@ -292,7 +292,7 @@ begin
     begin
       Error := 'клавіша вже належить іншій дії: ';
       Error := Error + Candidate.Identifier;
-      Exit(False);
+      ActionSourceConnect := False; Exit;
     end;
 
     for J := 0 to I - 1 do
@@ -301,7 +301,7 @@ begin
       begin
         Error := 'повторний ідентифікатор у наборі: ';
         Error := Error + Candidate.Identifier;
-        Exit(False);
+        ActionSourceConnect := False; Exit;
       end;
       if Candidate.Shortcut.Present and Specs[J].Shortcut.Present and
          (Candidate.Shortcut.Key = Specs[J].Shortcut.Key) and
@@ -309,7 +309,7 @@ begin
       begin
         Error := 'повторне клавішне сполучення в наборі: ';
         Error := Error + Candidate.Identifier;
-        Exit(False);
+        ActionSourceConnect := False; Exit;
       end;
     end;
   end;
@@ -328,13 +328,13 @@ begin
   Executors.Items[Executors.Count].OwnerContext := OwnerContext;
   Executors.Items[Executors.Count].Execute := Execute;
   Inc(Executors.Count);
-  Result := True;
+  ActionSourceConnect := True;
 end;
 function ActionExecutorUnregister(
   var Registry: TActionExecutorRegistry;
   const Source: TActionSource;
-  out Removed: Boolean;
-  out Error: TActionError
+  var Removed: Boolean;
+  var Error: TActionError
 ): Boolean;
 var
   I, WriteIndex: LongInt;
@@ -344,15 +344,15 @@ begin
   if not ActionSourceValid(Source) then
   begin
     Error := 'некоректне джерело виконавця';
-    Exit(False);
+    ActionExecutorUnregister := False; Exit;
   end;
   if not ActionExecutorRegistryValidate(Registry, Error) then
-    Exit(False);
+    begin ActionExecutorUnregister := False; Exit; end;
 
   I := ActionExecutorFind(Registry, Source);
   if I < 0 then
   begin
-    Result := True;
+    ActionExecutorUnregister := True;
     Exit;
   end;
 
@@ -365,16 +365,16 @@ begin
   Registry.Items[Registry.Count - 1] := Default(TActionExecutorEntry);
   Dec(Registry.Count);
   Removed := True;
-  Result := True;
+  ActionExecutorUnregister := True;
 end;
 
 function ActionSourceDisconnect(
   var Actions: TActionRegistry;
   var Executors: TActionExecutorRegistry;
   const Source: TActionSource;
-  out ActionsRemoved: LongInt;
-  out ExecutorRemoved: Boolean;
-  out Error: TActionError
+  var ActionsRemoved: LongInt;
+  var ExecutorRemoved: Boolean;
+  var Error: TActionError
 ): Boolean;
 begin
   ActionsRemoved := 0;
@@ -383,23 +383,23 @@ begin
   if not ActionSourceValid(Source) then
   begin
     Error := 'некоректне джерело для від''єднання';
-    Exit(False);
+    ActionSourceDisconnect := False; Exit;
   end;
   if (Actions.Count < 0) or (Actions.Count > ActionMax) then
   begin
     Error := 'пошкоджений реєстр під час від''єднання джерела';
-    Exit(False);
+    ActionSourceDisconnect := False; Exit;
   end;
   if not ActionExecutorRegistryValidate(Executors, Error) then
-    Exit(False);
+    begin ActionSourceDisconnect := False; Exit; end;
 
   { Після попередньої перевірки обидві операції не можуть відмовити:
     модуль не викликає стороннього коду між двома змінами реєстрів. }
   if not ActionRegistryRemoveSource(Actions, Source, ActionsRemoved, Error) then
-    Exit(False);
+    begin ActionSourceDisconnect := False; Exit; end;
   if not ActionExecutorUnregister(Executors, Source, ExecutorRemoved, Error) then
-    Exit(False);
-  Result := True;
+    begin ActionSourceDisconnect := False; Exit; end;
+  ActionSourceDisconnect := True;
 end;
 
 function ActionDispatch(
@@ -408,23 +408,23 @@ function ActionDispatch(
   const Source: TActionSource;
   const Identifier: string;
   Context: TActionContext;
-  out ActionIndex: LongInt
+  var ActionIndex: LongInt
 ): TActionDispatchResult;
 var
   ExecutorIndex, I, AnyIndex: LongInt;
   Error: TActionError;
 begin
   ActionIndex := -1;
-  Result := adrInvalidSource;
+  ActionDispatch := adrInvalidSource;
   if not ActionSourceValid(Source) then
     Exit;
 
-  Result := adrInvalidRegistry;
+  ActionDispatch := adrInvalidRegistry;
   if (Actions.Count < 0) or (Actions.Count > ActionMax) then
     Exit;
   if not ActionExecutorRegistryValidate(Executors, Error) then
   begin
-    Result := adrInvalidRegistry;
+    ActionDispatch := adrInvalidRegistry;
     Exit;
   end;
 
@@ -447,22 +447,22 @@ begin
   if ActionIndex < 0 then
   begin
     if AnyIndex >= 0 then
-      Result := adrWrongOwner
+      ActionDispatch := adrWrongOwner
     else
-      Result := adrUnknownAction;
+      ActionDispatch := adrUnknownAction;
     Exit;
   end;
 
-  Result := adrWrongContext;
+  ActionDispatch := adrWrongContext;
   if not ActionHasContext(Actions.Items[ActionIndex], Context) then
     Exit;
 
-  Result := adrDisabled;
+  ActionDispatch := adrDisabled;
   if not ActionCanRunInContext(Actions.Items[ActionIndex], Context) then
     Exit;
 
   ExecutorIndex := ActionExecutorFind(Executors, Source);
-  Result := adrNoExecutor;
+  ActionDispatch := adrNoExecutor;
   if ExecutorIndex < 0 then
     Exit;
   if not Assigned(Executors.Items[ExecutorIndex].Execute) then
@@ -470,9 +470,9 @@ begin
 
   if Executors.Items[ExecutorIndex].Execute(
     Executors.Items[ExecutorIndex].OwnerContext, ActionIndex) then
-    Result := adrExecuted
+    ActionDispatch := adrExecuted
   else
-    Result := adrRejected;
+    ActionDispatch := adrRejected;
 end;
 
 end.

@@ -4,7 +4,7 @@
   перевіряється на хості. Кільце тримає останні WsmJournalCapacity записів, а
   лічильник пам'ятає, скільки їх було всього: втрата видна, а не мовчазна. }
 unit wsm.vmx_journal;
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$J-}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$J-}{$CODEPAGE UTF8}
 
 interface
 
@@ -48,18 +48,18 @@ type
     IsIn, IsString: Boolean;
   end;
 
-procedure WsmJournalReset(out J: TWsmVmJournal);
+procedure WsmJournalReset(var J: TWsmVmJournal);
 procedure WsmJournalAdd(var J: TWsmVmJournal; const E: TWsmVmExit);
 function WsmJournalStored(const J: TWsmVmJournal): LongWord;
 { Index від 0 (найстаріший збережений). Seq отримує номер події з 1. }
 function WsmJournalGet(const J: TWsmVmJournal; Index: LongWord;
-  out E: TWsmVmExit; out Seq: LongWord): Boolean;
+  var E: TWsmVmExit; var Seq: LongWord): Boolean;
 function WsmExitName(Reason: LongWord): PAnsiChar;
 function WsmIoDecode(Qualification: QWord): TWsmIoAccess;
 
 implementation
 
-procedure WsmJournalReset(out J: TWsmVmJournal);
+procedure WsmJournalReset(var J: TWsmVmJournal);
 begin
   FillChar(J, SizeOf(J), 0);
 end;
@@ -79,7 +79,7 @@ begin
 end;
 
 function WsmJournalGet(const J: TWsmVmJournal; Index: LongWord;
-  out E: TWsmVmExit; out Seq: LongWord): Boolean;
+  var E: TWsmVmExit; var Seq: LongWord): Boolean;
 var
   First: LongWord;
 begin

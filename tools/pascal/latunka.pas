@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 unit latunka;
 
-{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}
+{$mode fpc}{$H+}
 {$codepage utf8}
 
 interface
@@ -15,9 +15,9 @@ type
   );
 
 function LatunkaEncode(const ASource: RawByteString;
-  out ADest: RawByteString): TLatunkaStatus;
+  var ADest: RawByteString): TLatunkaStatus;
 function LatunkaDecode(const ASource: RawByteString;
-  out ADest: RawByteString): TLatunkaStatus;
+  var ADest: RawByteString): TLatunkaStatus;
 function LatunkaStatusText(AStatus: TLatunkaStatus): ShortString;
 
 implementation
@@ -73,39 +73,39 @@ const
 
 function IsAsciiUpper(C: Char): Boolean;
 begin
-  Result := (C >= 'A') and (C <= 'Z');
+  IsAsciiUpper := (C >= 'A') and (C <= 'Z');
 end;
 
 function IsAsciiLower(C: Char): Boolean;
 begin
-  Result := (C >= 'a') and (C <= 'z');
+  IsAsciiLower := (C >= 'a') and (C <= 'z');
 end;
 
 function IsAsciiLetter(C: Char): Boolean;
 begin
-  Result := IsAsciiUpper(C) or IsAsciiLower(C);
+  IsAsciiLetter := IsAsciiUpper(C) or IsAsciiLower(C);
 end;
 
 function AsciiLower(C: Char): Char;
 begin
   if IsAsciiUpper(C) then
-    Result := Chr(Ord(C) + 32)
+    AsciiLower := Chr(Ord(C) + 32)
   else
-    Result := C;
+    AsciiLower := C;
 end;
 
 function IsContinuation(B: Byte): Boolean;
 begin
-  Result := (B and $C0) = $80;
+  IsContinuation := (B and $C0) = $80;
 end;
 
 function NextUtf8(const S: RawByteString; var Pos: SizeInt;
-  out CodePoint: Cardinal): Boolean;
+  var CodePoint: Cardinal): Boolean;
 var
   B0, B1, B2, B3: Byte;
   L: SizeInt;
 begin
-  Result := False;
+  NextUtf8 := False;
   CodePoint := 0;
   L := Length(S);
   if (Pos < 1) or (Pos > L) then Exit;
@@ -186,38 +186,38 @@ end;
 
 function LowerCyrillicCodePoint(CodePoint: Cardinal): Cardinal;
 begin
-  Result := CodePoint;
+  LowerCyrillicCodePoint := CodePoint;
   if (CodePoint >= $0410) and (CodePoint <= $042F) then
-    Result := CodePoint + 32
+    LowerCyrillicCodePoint := CodePoint + 32
   else
     case CodePoint of
-      $0404: Result := $0454;
-      $0406: Result := $0456;
-      $0407: Result := $0457;
-      $0490: Result := $0491;
+      $0404: LowerCyrillicCodePoint := $0454;
+      $0406: LowerCyrillicCodePoint := $0456;
+      $0407: LowerCyrillicCodePoint := $0457;
+      $0490: LowerCyrillicCodePoint := $0491;
     end;
 end;
 
 function UpperCyrillicCodePoint(CodePoint: Cardinal): Cardinal;
 begin
-  Result := CodePoint;
+  UpperCyrillicCodePoint := CodePoint;
   if (CodePoint >= $0430) and (CodePoint <= $044F) then
-    Result := CodePoint - 32
+    UpperCyrillicCodePoint := CodePoint - 32
   else
     case CodePoint of
-      $0454: Result := $0404;
-      $0456: Result := $0406;
-      $0457: Result := $0407;
-      $0491: Result := $0490;
+      $0454: UpperCyrillicCodePoint := $0404;
+      $0456: UpperCyrillicCodePoint := $0406;
+      $0457: UpperCyrillicCodePoint := $0407;
+      $0491: UpperCyrillicCodePoint := $0490;
     end;
 end;
 
 function IsUpperCyrillic(CodePoint: Cardinal): Boolean;
 begin
-  Result := LowerCyrillicCodePoint(CodePoint) <> CodePoint;
+  IsUpperCyrillic := LowerCyrillicCodePoint(CodePoint) <> CodePoint;
 end;
 
-function MapCyrillic(CodePoint: Cardinal; out Token: ShortString): Boolean;
+function MapCyrillic(CodePoint: Cardinal; var Token: ShortString): Boolean;
 var
   I: SizeInt;
   LowerCP: Cardinal;
@@ -225,7 +225,7 @@ var
 begin
   LowerCP := LowerCyrillicCodePoint(CodePoint);
   IsUpper := LowerCP <> CodePoint;
-  Result := False;
+  MapCyrillic := False;
   Token := '';
   for I := Low(Maps) to High(Maps) do
     if Maps[I].CodePoint = LowerCP then
@@ -234,7 +234,7 @@ begin
       { Апостроф як знак м'якості не має регістру. }
       if IsUpper and (Length(Token) > 0) and (Token[1] <> '''') then
         Token[1] := Chr(Ord(Token[1]) - 32);
-      Result := True;
+      MapCyrillic := True;
       Exit;
     end;
 end;
@@ -258,7 +258,7 @@ var
   CP: Cardinal;
 begin
   CP := LowerCyrillicCodePoint(CodePoint);
-  Result := (CP = $0431) or (CP = $043F) or (CP = $0432) or
+  IsLabialOrR := (CP = $0431) or (CP = $043F) or (CP = $0432) or
     (CP = $043C) or (CP = $0444) or (CP = $0440);
 end;
 
@@ -267,7 +267,7 @@ var
   CP: Cardinal;
 begin
   CP := LowerCyrillicCodePoint(CodePoint);
-  Result := (CP = $044F) or (CP = $044E) or
+  IsYotatedCodePoint := (CP = $044F) or (CP = $044E) or
     (CP = $0454) or (CP = $0457);
 end;
 
@@ -275,8 +275,8 @@ function PrefixEquals(const S: RawByteString; const Prefix: ShortString): Boolea
 var
   I: SizeInt;
 begin
-  Result := Length(S) = Length(Prefix);
-  if not Result then Exit;
+  PrefixEquals := Length(S) = Length(Prefix);
+  if not PrefixEquals then Exit;
   for I := 1 to Length(Prefix) do
     if AsciiLower(S[I]) <> Prefix[I] then
       Exit(False);
@@ -289,41 +289,41 @@ begin
   for I := Low(ApostrophePrefixes) to High(ApostrophePrefixes) do
     if PrefixEquals(Prefix, ApostrophePrefixes[I]) then
       Exit(True);
-  Result := False;
+  IsKnownPrefix := False;
 end;
 
 function IsHardApostrophe(PreviousCodePoint, NextCodePoint: Cardinal;
   const EncodedWordPrefix: RawByteString): Boolean;
 begin
-  Result := IsYotatedCodePoint(NextCodePoint) and
+  IsHardApostrophe := IsYotatedCodePoint(NextCodePoint) and
     (IsLabialOrR(PreviousCodePoint) or IsKnownPrefix(EncodedWordPrefix));
 end;
 
 function PeekUtf8(const S: RawByteString; Pos: SizeInt;
-  out CodePoint: Cardinal): Boolean;
+  var CodePoint: Cardinal): Boolean;
 begin
-  Result := NextUtf8(S, Pos, CodePoint);
+  PeekUtf8 := NextUtf8(S, Pos, CodePoint);
 end;
 
 function HexValue(C: Char): LongInt;
 begin
   if (C >= '0') and (C <= '9') then
-    Result := Ord(C) - Ord('0')
+    HexValue := Ord(C) - Ord('0')
   else if (C >= 'A') and (C <= 'F') then
-    Result := Ord(C) - Ord('A') + 10
+    HexValue := Ord(C) - Ord('A') + 10
   else if (C >= 'a') and (C <= 'f') then
-    Result := Ord(C) - Ord('a') + 10
+    HexValue := Ord(C) - Ord('a') + 10
   else
-    Result := -1;
+    HexValue := -1;
 end;
 
 function MatchToken(const S: RawByteString; Pos: SizeInt;
-  const LowerToken: ShortString; out IsUpper: Boolean): Boolean;
+  const LowerToken: ShortString; var IsUpper: Boolean): Boolean;
 var
   I, TokenLen: SizeInt;
   AllLower, AllUpper, TitleCase: Boolean;
 begin
-  Result := False;
+  MatchToken := False;
   IsUpper := False;
   TokenLen := Length(LowerToken);
   if (TokenLen = 0) or (Pos + TokenLen - 1 > Length(S)) then Exit;
@@ -346,11 +346,11 @@ begin
         TitleCase := False;
 
   if AllLower then
-    Result := True
+    MatchToken := True
   else if AllUpper or TitleCase or ((TokenLen = 1) and IsAsciiUpper(S[Pos])) then
   begin
     IsUpper := True;
-    Result := True;
+    MatchToken := True;
   end;
 end;
 
@@ -358,22 +358,22 @@ function IsNextYotatedToken(const S: RawByteString; Pos: SizeInt): Boolean;
 var
   A, B: Char;
 begin
-  Result := False;
+  IsNextYotatedToken := False;
   if Pos + 1 > Length(S) then Exit;
   A := AsciiLower(S[Pos]);
   B := AsciiLower(S[Pos + 1]);
-  Result := (A = 'j') and ((B = 'a') or (B = 'e') or
+  IsNextYotatedToken := (A = 'j') and ((B = 'a') or (B = 'e') or
     (B = 'i') or (B = 'y'));
 end;
 
 function FindLatinToken(const S: RawByteString; Pos: SizeInt;
-  out CodePoint: Cardinal; out TokenLen: SizeInt;
-  out IsUpper: Boolean): Boolean;
+  var CodePoint: Cardinal; var TokenLen: SizeInt;
+  var IsUpper: Boolean): Boolean;
 var
   I, BestLen: SizeInt;
   Upper: Boolean;
 begin
-  Result := False;
+  FindLatinToken := False;
   CodePoint := 0;
   TokenLen := 0;
   IsUpper := False;
@@ -389,13 +389,13 @@ begin
       CodePoint := Maps[I].CodePoint;
       TokenLen := BestLen;
       IsUpper := Upper;
-      Result := True;
+      FindLatinToken := True;
     end;
   end;
 end;
 
 function LatunkaEncode(const ASource: RawByteString;
-  out ADest: RawByteString): TLatunkaStatus;
+  var ADest: RawByteString): TLatunkaStatus;
 var
   P, StartPos, NextPos, WordStart: SizeInt;
   CP, NextCP, PreviousCP: Cardinal;
@@ -403,7 +403,7 @@ var
   Prefix: RawByteString;
 begin
   ADest := '';
-  Result := latunkaOK;
+  LatunkaEncode := latunkaOK;
   P := 1;
   PreviousCP := 0;
   WordStart := 1;
@@ -464,7 +464,7 @@ begin
 end;
 
 function LatunkaDecode(const ASource: RawByteString;
-  out ADest: RawByteString): TLatunkaStatus;
+  var ADest: RawByteString): TLatunkaStatus;
 var
   P, TokenLen, WordStart, H1, H2: SizeInt;
   CP, LastCP: Cardinal;
@@ -472,7 +472,7 @@ var
   Prefix: RawByteString;
 begin
   ADest := '';
-  Result := latunkaOK;
+  LatunkaDecode := latunkaOK;
   P := 1;
   WordStart := 1;
   LastCP := 0;
@@ -563,10 +563,10 @@ end;
 function LatunkaStatusText(AStatus: TLatunkaStatus): ShortString;
 begin
   case AStatus of
-    latunkaOK: Result := 'OK';
-    latunkaInvalidUtf8: Result := 'Input is not valid UTF-8';
-    latunkaInvalidLatin: Result := 'Invalid or unsupported Latunka sequence';
-    latunkaInvalidEscape: Result := 'Invalid ~HH byte escape';
+    latunkaOK: LatunkaStatusText := 'OK';
+    latunkaInvalidUtf8: LatunkaStatusText := 'Input is not valid UTF-8';
+    latunkaInvalidLatin: LatunkaStatusText := 'Invalid or unsupported Latunka sequence';
+    latunkaInvalidEscape: LatunkaStatusText := 'Invalid ~HH byte escape';
   end;
 end;
 

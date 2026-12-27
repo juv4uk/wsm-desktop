@@ -14,7 +14,7 @@
 
 unit wsm.boot_desktop;
 
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H-}{$J-}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$H-}{$J-}{$CODEPAGE UTF8}
 
 interface
 

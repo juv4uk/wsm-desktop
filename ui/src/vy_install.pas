@@ -9,7 +9,7 @@
   executor.py у поточному контракті preview-only. Тому PreviewOnly завжди
   True: валідний hardware profile не створює дозволу на APPLY. }
 
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 unit vy_install;
 
 interface
@@ -125,7 +125,7 @@ function InstallerStepDisabledReason(const State: TInstallerState;
   Step: TInstallerPreviewStep): string;
 function InstallerProofSummary(const Evidence: TInstallerEvidence): UTF8String;
 
-function InstallerSelfTest(out Failures: string): Boolean;
+function InstallerSelfTest(var Failures: string): Boolean;
 
 implementation
 
@@ -552,7 +552,7 @@ begin
   Evidence.NotAssessedDetails := 'синтетичні дані: призупинення та аудіо';
 end;
 
-function InstallerSelfTest(out Failures: string): Boolean;
+function InstallerSelfTest(var Failures: string): Boolean;
 var
   Evidence: TInstallerEvidence;
   State: TInstallerState;

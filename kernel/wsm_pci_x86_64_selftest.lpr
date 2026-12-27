@@ -14,7 +14,7 @@ begin
   RightBytes:=@B;
   for I:=0 to SizeOf(TPciMechanism1Context)-1 do
   begin
-    if LeftBytes^<>RightBytes^ then Exit(False);
+    if LeftBytes^<>RightBytes^ then begin SameContext := False; Exit; end;
     Inc(LeftBytes);
     Inc(RightBytes);
   end;

@@ -8,7 +8,7 @@
   Довгі списки дисків обмежені сторінками по 14 рядків; сам список ніколи
   не перевищує системний ліміт 16 рядків по 47 байт.
 }
-{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 unit vy_install_dlg;
 
 interface
@@ -47,7 +47,7 @@ function InstallerDiskPageCount(const Hw: THwSnapshot): LongInt;
 function InstallerDialogSelectedDiskIndex(const Dlg: TDialog;
   DiskPage: LongInt): LongInt;
 
-function InstallerDialogSelfTest(out Failures: string): Boolean;
+function InstallerDialogSelfTest(var Failures: string): Boolean;
 
 implementation
 
@@ -744,7 +744,7 @@ begin
   Ev.ConsentStepDigest := 'synthetic-consent-digest';
 end;
 
-function InstallerDialogSelfTest(out Failures: string): Boolean;
+function InstallerDialogSelfTest(var Failures: string): Boolean;
 var
   Machines: array[0..3] of THwSnapshot;
   Names: array[0..3] of string;

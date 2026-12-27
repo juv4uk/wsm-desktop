@@ -6,7 +6,7 @@
 }
 unit wsm.crashlog;
 
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$J-}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$J-}{$CODEPAGE UTF8}
 
 interface
 

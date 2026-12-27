@@ -24,7 +24,7 @@
 
 unit vy_os_kernel;
 
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -45,7 +45,7 @@ function ImplIntToHex(Value: LongInt; Digits: LongInt): string;
 
 
 procedure ImplSetClockHook(H: TOsClockHook);
-function ImplClockNow(out Y, Mo, D, H, Mi, S: LongInt): Boolean;
+function ImplClockNow(var Y, Mo, D, H, Mi, S: LongInt): Boolean;
 function ImplTicks: Int64;
 function ImplTicksResult: TOsResult;
 procedure ImplSleep(Ms: LongInt);
@@ -59,16 +59,16 @@ function ImplExtractFileName(const Path: string): string;
 function ImplGetEnv(const Name: string): string;
 function ImplIncludeTrailingPathDelimiter(const Path: string): string;
 function ImplFindFirst(const Pattern: string; Attr: LongInt;
-  out Rec: TOsSearchRec): TOsResult;
+  var Rec: TOsSearchRec): TOsResult;
 function ImplFindNext(var Rec: TOsSearchRec): TOsResult;
 procedure ImplFindClose(var Rec: TOsSearchRec);
 
 
 function ImplRenameFile(const Src, Dst: string): TOsResult;
 
-function ImplFileOpen(var H: File; const Path: string; out Size: Int64): TOsResult;
-function ImplFileReadAll(var H: File; Size: Int64; out Data: string): TOsResult;
-function ImplFileReadUpTo(var H: File; Size, Max: Int64; out Data: string): TOsResult;
+function ImplFileOpen(var H: File; const Path: string; var Size: Int64): TOsResult;
+function ImplFileReadAll(var H: File; Size: Int64; var Data: string): TOsResult;
+function ImplFileReadUpTo(var H: File; Size, Max: Int64; var Data: string): TOsResult;
 procedure ImplFileClose(var H: File);
 
 
@@ -86,7 +86,7 @@ var
 
 function IsSpace(C: Char): Boolean;
 begin
-  Result := (C = ' ') or (C = #9) or (C = #10) or (C = #13);
+  IsSpace := (C = ' ') or (C = #9) or (C = #10) or (C = #13);
 end;
 
 function ImplIntToStr64(Value: Int64): string;
@@ -121,17 +121,17 @@ begin
   end;
 
   { Байти рядка пишемо через PChar: запис в елемент AnsiString Кісточка
-    відмовляє (блок у пулі спільний), а PChar(Result) після SetLength
+    відмовляє (блок у пулі спільний), а PChar(ImplIntToStr64) після SetLength
     вказує на власний, щойно виділений блок. }
-  SetLength(Result, N);
-  P := PChar(Result);
+  SetLength(ImplIntToStr64, N);
+  P := PChar(ImplIntToStr64);
   for I := 0 to N - 1 do
     P[I] := Buf[N - 1 - I];
 end;
 
 function ImplIntToStr(Value: LongInt): string;
 begin
-  Result := ImplIntToStr64(Value);
+  ImplIntToStr := ImplIntToStr64(Value);
 end;
 
 function ImplTrimLeft(const S: string): string;
@@ -141,7 +141,7 @@ begin
   I := 1;
   while (I <= Length(S)) and IsSpace(S[I]) do
     Inc(I);
-  Result := Copy(S, I, Length(S) - I + 1);
+  ImplTrimLeft := Copy(S, I, Length(S) - I + 1);
 end;
 
 function ImplTrimRight(const S: string): string;
@@ -151,12 +151,12 @@ begin
   N := Length(S);
   while (N >= 1) and IsSpace(S[N]) do
     Dec(N);
-  Result := Copy(S, 1, N);
+  ImplTrimRight := Copy(S, 1, N);
 end;
 
 function ImplTrim(const S: string): string;
 begin
-  Result := ImplTrimLeft(ImplTrimRight(S));
+  ImplTrim := ImplTrimLeft(ImplTrimRight(S));
 end;
 
 { Лише ASCII. Кирилиця потребує таблиці відповідності, і робити
@@ -167,12 +167,12 @@ var
   I: LongInt;
   P: PChar;
 begin
-  { Copy, а не Result := S: у FPC присвоєння ділить блок (лічильник
+  { Copy, а не ImplLowerCase := S: у FPC присвоєння ділить блок (лічильник
     посилань), і запис через PChar зіпсував би S. Copy дає власний блок
     в обох компіляторах. }
-  Result := Copy(S, 1, Length(S));
-  P := PChar(Result);
-  for I := 0 to Length(Result) - 1 do
+  ImplLowerCase := Copy(S, 1, Length(S));
+  P := PChar(ImplLowerCase);
+  for I := 0 to Length(ImplLowerCase) - 1 do
     if (P[I] >= 'A') and (P[I] <= 'Z') then
       P[I] := Chr(Ord(P[I]) + 32);
 end;
@@ -182,9 +182,9 @@ var
   I: LongInt;
   P: PChar;
 begin
-  Result := Copy(S, 1, Length(S));
-  P := PChar(Result);
-  for I := 0 to Length(Result) - 1 do
+  ImplUpperCase := Copy(S, 1, Length(S));
+  P := PChar(ImplUpperCase);
+  for I := 0 to Length(ImplUpperCase) - 1 do
     if (P[I] >= 'a') and (P[I] <= 'z') then
       P[I] := Chr(Ord(P[I]) - 32);
 end;
@@ -236,7 +236,7 @@ var
   I, A: LongInt;
   C: Char;
 begin
-  Result := '';
+  ImplFormat := '';
   A := 0;
   I := 1;
   while I <= Length(Fmt) do
@@ -247,7 +247,7 @@ begin
       Inc(I);
       C := Fmt[I];
       if C = '%' then
-        Result := Result + '%'
+        ImplFormat := ImplFormat + '%'
       else if (C = 's') or (C = 'd') then
       begin
         { Аргумент - уже готовий рядок: число виклик переказує через
@@ -255,33 +255,33 @@ begin
           `array of const`, якого Кісточка не знає. }
         if A <= High(Args) then
         begin
-          Result := Result + Args[A];
+          ImplFormat := ImplFormat + Args[A];
           Inc(A);
         end
         else
-          Result := Result + '%' + C;   { аргументів менше - лишаємо видимим }
+          ImplFormat := ImplFormat + '%' + C;   { аргументів менше - лишаємо видимим }
       end
       else
       begin
         { Невідомий специфікатор лишаємо як є: помилка має бути
           видима у виводі, а не проковтнута. }
-        Result := Result + '%' + C;
+        ImplFormat := ImplFormat + '%' + C;
       end;
     end
     else
-      Result := Result + C;
+      ImplFormat := ImplFormat + C;
     Inc(I);
   end;
 end;
 
 function ImplTicks: Int64;
 begin
-  Result := 0;
+  ImplTicks := 0;
 end;
 
 function ImplTicksResult: TOsResult;
 begin
-  Result := osNotSupported;   { час приходить із K1, #1324 }
+  ImplTicksResult := osNotSupported;   { час приходить із K1, #1324 }
 end;
 
 procedure ImplSleep(Ms: LongInt);
@@ -293,34 +293,34 @@ end;
 
 function ImplFileExists(const Path: string): TOsResult;
 begin
-  Result := osNotSupported;   { файли приходять із K5, #1328 }
+  ImplFileExists := osNotSupported;   { файли приходять із K5, #1328 }
 end;
 
 function ImplDirExists(const Path: string): TOsResult;
 begin
-  Result := osNotSupported;
+  ImplDirExists := osNotSupported;
 end;
 
 function ImplDeleteFile(const Path: string): TOsResult;
 begin
-  Result := osNotSupported;
+  ImplDeleteFile := osNotSupported;
 end;
 
 function ImplForceDirs(const Path: string): TOsResult;
 begin
-  Result := osNotSupported;
+  ImplForceDirs := osNotSupported;
 end;
 
-function ImplFileOpen(var H: File; const Path: string; out Size: Int64): TOsResult;
+function ImplFileOpen(var H: File; const Path: string; var Size: Int64): TOsResult;
 begin
   Size := 0;
-  Result := osNotSupported;   { файли приходять із K5, #1328 }
+  ImplFileOpen := osNotSupported;   { файли приходять із K5, #1328 }
 end;
 
-function ImplFileReadAll(var H: File; Size: Int64; out Data: string): TOsResult;
+function ImplFileReadAll(var H: File; Size: Int64; var Data: string): TOsResult;
 begin
   Data := '';
-  Result := osNotSupported;
+  ImplFileReadAll := osNotSupported;
 end;
 
 procedure ImplFileClose(var H: File);
@@ -329,13 +329,13 @@ end;
 
 function ImplRenameFile(const Src, Dst: string): TOsResult;
 begin
-  Result := osNotSupported;   { файли приходять із K5, #1328 }
+  ImplRenameFile := osNotSupported;   { файли приходять із K5, #1328 }
 end;
 
-function ImplFileReadUpTo(var H: File; Size, Max: Int64; out Data: string): TOsResult;
+function ImplFileReadUpTo(var H: File; Size, Max: Int64; var Data: string): TOsResult;
 begin
   Data := '';
-  Result := osNotSupported;
+  ImplFileReadUpTo := osNotSupported;
 end;
 
 function ImplStrToIntDef(const S: string; Def: LongInt): LongInt;
@@ -343,7 +343,7 @@ var
   I, Sign, Acc, D: LongInt;
   Digits: Boolean;
 begin
-  Result := Def;
+  ImplStrToIntDef := Def;
   if S = '' then
     Exit;
   I := 1;
@@ -388,7 +388,7 @@ begin
     end;
     if not Digits then
       Exit;
-    Result := Sign * Acc;
+    ImplStrToIntDef := Sign * Acc;
     Exit;
   end;
   Acc := 0;
@@ -406,7 +406,7 @@ begin
   end;
   if not Digits then
     Exit;
-  Result := Sign * Acc;
+  ImplStrToIntDef := Sign * Acc;
 end;
 
 function ImplExtractFileName(const Path: string): string;
@@ -415,36 +415,36 @@ var
 begin
   for I := Length(Path) downto 1 do
     if (Path[I] = '/') or (Path[I] = '\') then
-      Exit(Copy(Path, I + 1, Length(Path) - I));
-  Result := Path;
+      begin ImplExtractFileName := Copy(Path, I + 1, Length(Path) - I); Exit; end;
+  ImplExtractFileName := Path;
 end;
 
 function ImplExtractFileDir(const Path: string): string;
 var
   I: LongInt;
 begin
-  Result := '';
+  ImplExtractFileDir := '';
   for I := Length(Path) downto 1 do
     if (Path[I] = '/') or (Path[I] = '\') then
     begin
-      Result := Copy(Path, 1, I - 1);
+      ImplExtractFileDir := Copy(Path, 1, I - 1);
       Exit;
     end;
 end;
 
 function ImplFindFirst(const Pattern: string; Attr: LongInt;
-  out Rec: TOsSearchRec): TOsResult;
+  var Rec: TOsSearchRec): TOsResult;
 begin
   Rec.Name := '';
   Rec.Size := 0;
   Rec.Attr := 0;
   Rec.Handle := -1;
-  Result := osNotSupported;   { теки прийдуть із K5, #1328 }
+  ImplFindFirst := osNotSupported;   { теки прийдуть із K5, #1328 }
 end;
 
 function ImplFindNext(var Rec: TOsSearchRec): TOsResult;
 begin
-  Result := osNotSupported;
+  ImplFindNext := osNotSupported;
 end;
 
 procedure ImplFindClose(var Rec: TOsSearchRec);
@@ -466,31 +466,31 @@ begin
     U := U shr 4;
     Inc(N);
   until (U = 0) and (N >= Digits);
-  SetLength(Result, N);
-  P := PChar(Result);
-  for N := 0 to Length(Result) - 1 do
-    P[N] := Buf[Length(Result) - 1 - N];
+  SetLength(ImplIntToHex, N);
+  P := PChar(ImplIntToHex);
+  for N := 0 to Length(ImplIntToHex) - 1 do
+    P[N] := Buf[Length(ImplIntToHex) - 1 - N];
 end;
 
 function ImplGetEnv(const Name: string): string;
 begin
   { В ядрі оточення немає. Порожній рядок - не помилка: той, хто
     питає, просто не отримає підказки ззовні. }
-  Result := '';
+  ImplGetEnv := '';
 end;
 
 function ImplIncludeTrailingPathDelimiter(const Path: string): string;
 begin
   if Path = '' then
-    Exit('');
+    begin ImplIncludeTrailingPathDelimiter := ''; Exit; end;
   { '\' у Pascal - два символи, а не один: FPC порівнював Char із
     двосимвольним рядком і завжди давав False (перевірка зворотного слеша
     була мертва), а Кісточка таку форму відмовляє ceTypeMismatch. Один
     слеш - те, що тут і малося на увазі. }
   if (Path[Length(Path)] = '/') or (Path[Length(Path)] = '\') then
-    Result := Path
+    ImplIncludeTrailingPathDelimiter := Path
   else
-    Result := Path + '/';
+    ImplIncludeTrailingPathDelimiter := Path + '/';
 end;
 
 procedure ImplSetClockHook(H: TOsClockHook);
@@ -498,14 +498,14 @@ begin
   ClockHook := H;
 end;
 
-function ImplClockNow(out Y, Mo, D, H, Mi, S: LongInt): Boolean;
+function ImplClockNow(var Y, Mo, D, H, Mi, S: LongInt): Boolean;
 begin
   if Assigned(ClockHook) then
-    Exit(ClockHook(Y, Mo, D, H, Mi, S));
+    begin ImplClockNow := ClockHook(Y, Mo, D, H, Mi, S); Exit; end;
   { Годинника ще не завели: ядро підставить WsmRtcRead. Нулі тут чесніші
     за вигадану дату. }
   Y := 0; Mo := 0; D := 0; H := 0; Mi := 0; S := 0;
-  Result := False;
+  ImplClockNow := False;
 end;
 
 end.

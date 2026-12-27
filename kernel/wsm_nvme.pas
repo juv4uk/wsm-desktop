@@ -37,7 +37,7 @@
 
   Модуль без SysUtils, Classes і купи. Доступ до заліза через явні callback-и.
 }
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
 
 unit wsm_nvme;
 
@@ -79,7 +79,7 @@ type
   );
 
   TNvmeMmioRead = function(Context: Pointer; Physical: QWord; Width: Byte;
-    out Value: LongWord): Boolean; cdecl;
+    var Value: LongWord): Boolean; cdecl;
   TNvmeMmioWrite = function(Context: Pointer; Physical: QWord; Width: Byte;
     Value: LongWord): Boolean; cdecl;
   TNvmeFence = procedure(Context: Pointer);
@@ -145,7 +145,7 @@ type
 
 { Лише читання. Заповнює C даними контролера. Base це фізична адреса BAR0. }
 function WsmNvmeInventory(var C: TNvmeCtrl; const Env: TNvmeEnv; Base: QWord;
-  out Error: TNvmeError): Boolean;
+  var Error: TNvmeError): Boolean;
 
 { Скільки байтів BAR0 треба відобразити, щоб дістатися дверних дзвінків перших двох пар
   черг: $1000 + 4 кроки. Викликати після огляду. }
@@ -154,17 +154,17 @@ function WsmNvmeMapBytes(const C: TNvmeCtrl): QWord;
 { Вимкнути контролер, поставити черги, увімкнути, Identify, створити I/O-черги.
   ЗМІНЮЄ стан контролера. Mem і MemPhys це WSM_NVME_DMA_BYTES суцільної пам'яті. }
 function WsmNvmeOpen(var C: TNvmeCtrl; Mem: PByte; MemPhys: QWord; Budget: LongWord;
-  var D: TNvmeDisk; out Error: TNvmeError): Boolean;
+  var D: TNvmeDisk; var Error: TNvmeError): Boolean;
 
 { Прочитати один сектор (512 байтів). Контролер має бути відкритий. }
 function WsmNvmeReadSector(var D: TNvmeDisk; Lba: QWord; var Buffer: TBlockBuffer;
-  out Error: TNvmeError): Boolean;
+  var Error: TNvmeError): Boolean;
 
 { Видалити I/O-черги (якщо вдасться) і вимкнути контролер. Безпечно викликати двічі. }
 procedure WsmNvmeClose(var D: TNvmeDisk);
 
 { Блоковий пристрій лише для читання: WriteBlock і Flush порожні. }
-procedure WsmNvmeAsBlockDevice(var D: TNvmeDisk; out Dev: TBlockDevice);
+procedure WsmNvmeAsBlockDevice(var D: TNvmeDisk; var Dev: TBlockDevice);
 
 implementation
 
@@ -196,7 +196,7 @@ const
   SQ_ENTRY = 64;
   CQ_ENTRY = 16;
 
-function Rd(const C: TNvmeCtrl; Off: LongWord; out V: LongWord): Boolean;
+function Rd(const C: TNvmeCtrl; Off: LongWord; var V: LongWord): Boolean;
 begin
   V := 0;
   if not Assigned(C.Env.MmioRead) then
@@ -234,7 +234,7 @@ end;
 { ---- огляд ---- }
 
 function WsmNvmeInventory(var C: TNvmeCtrl; const Env: TNvmeEnv; Base: QWord;
-  out Error: TNvmeError): Boolean;
+  var Error: TNvmeError): Boolean;
 var
   Lo, Hi: LongWord;
 begin
@@ -285,7 +285,7 @@ end;
 { ---- керування станом контролера ---- }
 
 function PollCsts(const C: TNvmeCtrl; Want: LongWord; Budget: LongWord;
-  out Mmio: Boolean; out Fatal: Boolean): Boolean;
+  var Mmio: Boolean; var Fatal: Boolean): Boolean;
 var
   N, V: LongWord;
 begin
@@ -312,7 +312,7 @@ begin
 end;
 
 { CC.EN = 0 і чекати RDY = 0. Решту бітів CC зберігає. }
-function DisableCtrl(const C: TNvmeCtrl; Budget: LongWord; out Error: TNvmeError): Boolean;
+function DisableCtrl(const C: TNvmeCtrl; Budget: LongWord; var Error: TNvmeError): Boolean;
 var
   V: LongWord;
   Mmio, Fatal: Boolean;
@@ -437,7 +437,7 @@ begin
 end;
 
 function RunCmd(var D: TNvmeDisk; Q, Op, Nsid: LongWord; Prp1: QWord; Cdw10, Cdw11, Cdw12: LongWord;
-  out Error: TNvmeError): Boolean;
+  var Error: TNvmeError): Boolean;
 var
   C: PNvmeCtrl;
   Sq, Cq, E: PByte;
@@ -542,7 +542,7 @@ end;
 
 { Команда з автоматичним переходом у стан збою. }
 function Exec(var D: TNvmeDisk; Q, Op, Nsid: LongWord; Prp1: QWord; Cdw10, Cdw11, Cdw12: LongWord;
-  out Error: TNvmeError): Boolean;
+  var Error: TNvmeError): Boolean;
 begin
   Result := RunCmd(D, Q, Op, Nsid, Prp1, Cdw10, Cdw11, Cdw12, Error);
   if (not Result) and (Error <> neNotOpen) and (Error <> neForbidden) then
@@ -585,7 +585,7 @@ begin
   Result := Zero or Ones;
 end;
 
-function ParseController(var D: TNvmeDisk; out Error: TNvmeError): Boolean;
+function ParseController(var D: TNvmeDisk; var Error: TNvmeError): Boolean;
 var
   P: PByte;
   Sqes, Cqes: Byte;
@@ -615,7 +615,7 @@ begin
   Result := True;
 end;
 
-function ParseNamespace(var D: TNvmeDisk; out Error: TNvmeError): Boolean;
+function ParseNamespace(var D: TNvmeDisk; var Error: TNvmeError): Boolean;
 var
   P: PByte;
   Nlbaf, Flbas, Idx, Lbaf, Lbads, Ms: LongWord;
@@ -664,7 +664,7 @@ end;
 { ---- відкриття ---- }
 
 function WsmNvmeOpen(var C: TNvmeCtrl; Mem: PByte; MemPhys: QWord; Budget: LongWord;
-  var D: TNvmeDisk; out Error: TNvmeError): Boolean;
+  var D: TNvmeDisk; var Error: TNvmeError): Boolean;
 var
   V: LongWord;
   Mmio, Fatal: Boolean;
@@ -805,7 +805,7 @@ begin
 end;
 
 function WsmNvmeReadSector(var D: TNvmeDisk; Lba: QWord; var Buffer: TBlockBuffer;
-  out Error: TNvmeError): Boolean;
+  var Error: TNvmeError): Boolean;
 var
   P: PByte;
 begin
@@ -854,7 +854,7 @@ begin
   Result := WsmNvmeReadSector(PNvmeDisk(Context)^, Index, Buffer, E);
 end;
 
-procedure WsmNvmeAsBlockDevice(var D: TNvmeDisk; out Dev: TBlockDevice);
+procedure WsmNvmeAsBlockDevice(var D: TNvmeDisk; var Dev: TBlockDevice);
 begin
   FillChar(Dev, SizeOf(Dev), 0);
   Dev.BlockCount := D.Sectors;

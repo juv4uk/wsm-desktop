@@ -12,7 +12,7 @@ program vy_desk_app_selftest;
 uses
   vy_wm_types,
   cwstring, SysUtils, vy_actions, vy_actions_system, vy_app, vy_wm, vy_region,
-  vy_desk_app, vy_os;
+  vy_desk_app, vy_os, vy_wm_menu;
 
 var
   Wm: TWm;
@@ -71,7 +71,7 @@ begin
   Result.CanReboot := Reboot;
 end;
 
-function FakePowerExecute(Action: TOsPowerAction; out Message: string): Boolean;
+function FakePowerExecute(Action: TOsPowerAction; var Message: string): Boolean;
 begin
   Inc(FakePowerCalls);
   FakePowerAction := Action;

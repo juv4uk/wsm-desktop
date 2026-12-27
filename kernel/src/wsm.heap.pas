@@ -8,7 +8,7 @@
 }
 unit wsm.heap;
 
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$J-}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$H+}{$J-}{$CODEPAGE UTF8}
 
 interface
 
@@ -65,7 +65,7 @@ function WsmHeapBlockCount(const Heap: TWsmHeap): QWord;
 
 { Exact allocated payload size for an owned pointer. False for invalid pointers. }
 function WsmHeapPayloadSize(const Heap: TWsmHeap; Memory: Pointer;
-  out Bytes: QWord): Boolean;
+  var Bytes: QWord): Boolean;
 
 implementation
 
@@ -390,7 +390,7 @@ begin
 end;
 
 function FindAllocatedBlock(const Heap: TWsmHeap; Memory: Pointer;
-  out Found: TWsmHeapBlock): Boolean;
+  var Found: TWsmHeapBlock): Boolean;
 var
   Cursor: TWsmHeapBlock;
   TargetAddress: PtrUInt;
@@ -507,7 +507,7 @@ begin
 end;
 
 function WsmHeapPayloadSize(const Heap: TWsmHeap; Memory: Pointer;
-  out Bytes: QWord): Boolean;
+  var Bytes: QWord): Boolean;
 var
   Block: TWsmHeapBlock;
 begin

@@ -6,7 +6,7 @@
 }
 unit wsm.vmmouse;
 
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$J-}{$CODEPAGE UTF8}
+{$mode fpc}{$J-}{$CODEPAGE UTF8}
 {$asmmode intel}
 
 interface
@@ -22,7 +22,7 @@ function WsmVmMouseInit: Boolean;
 function WsmVmMousePresent: Boolean;
 { False: віддати мишу PS/2 (відносні рухи, хост її захоплює); True: повернути абсолютну. }
 procedure WsmVmMouseSetAbsolute(Absolute: Boolean);
-function WsmVmMouseRead(out Packet: TWsmVmMousePacket): Boolean;
+function WsmVmMouseRead(var Packet: TWsmVmMousePacket): Boolean;
 
 implementation
 
@@ -47,7 +47,7 @@ var
   Active: Boolean = False;
   Present: Boolean = False;
 
-procedure Backdoor(Command, Param: LongWord; out R: TRegs);
+procedure Backdoor(Command, Param: LongWord; var R: TRegs);
 var
   RA, RB, RC, RD: LongWord;
 begin
@@ -76,23 +76,23 @@ begin
   { Без порту читання дає одиниці, а EBX лишається нашим нулем. }
   Backdoor(CmdGetVersion, 0, R);
   if (R.B <> Magic) or (R.A = $FFFFFFFF) then
-    Exit(False);
+    begin WsmVmMouseInit := False; Exit; end;
   Backdoor(CmdCommand, ReadId, R);
   Backdoor(CmdStatus, 0, R);
   if (R.A and $FFFF) = 0 then
-    Exit(False);
+    begin WsmVmMouseInit := False; Exit; end;
   Backdoor(CmdData, 1, R);
   if R.A <> Version then
-    Exit(False);
+    begin WsmVmMouseInit := False; Exit; end;
   Backdoor(CmdCommand, RequestAbsolute, R);
   Active := True;
   Present := True;
-  Result := True;
+  WsmVmMouseInit := True;
 end;
 
 function WsmVmMousePresent: Boolean;
 begin
-  Result := Present;
+  WsmVmMousePresent := Present;
 end;
 
 procedure WsmVmMouseSetAbsolute(Absolute: Boolean);
@@ -110,7 +110,7 @@ begin
   end;
 end;
 
-function WsmVmMouseRead(out Packet: TWsmVmMousePacket): Boolean;
+function WsmVmMouseRead(var Packet: TWsmVmMousePacket): Boolean;
 var
   R: TRegs;
   Words: LongWord;
@@ -119,18 +119,18 @@ begin
   Packet.Y := 0;
   Packet.Buttons := 0;
   if not Active then
-    Exit(False);
+    begin WsmVmMouseRead := False; Exit; end;
   Backdoor(CmdStatus, 0, R);
   Words := R.A and $FFFF;
   if ((R.A shr 16) = $FFFF) or (Words < 4) then
-    Exit(False);
+    begin WsmVmMouseRead := False; Exit; end;
   Backdoor(CmdData, 4, R);
   Packet.X := LongInt(R.B and $FFFF);
   Packet.Y := LongInt(R.C and $FFFF);
   if (R.A and $20) <> 0 then Packet.Buttons := Packet.Buttons or 1;
   if (R.A and $10) <> 0 then Packet.Buttons := Packet.Buttons or 2;
   if (R.A and $08) <> 0 then Packet.Buttons := Packet.Buttons or 4;
-  Result := True;
+  WsmVmMouseRead := True;
 end;
 
 end.

@@ -5,7 +5,7 @@
 }
 unit vy_services_host;
 
-{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -16,8 +16,8 @@ implementation
 uses
   vy_shepherd, vy_services_app;
 
-function HostRead(out Snapshot: TServicesSnapshot;
-  out ErrorText: string): Boolean;
+function HostRead(var Snapshot: TServicesSnapshot;
+  var ErrorText: string): Boolean;
 var
   Source: TShList;
   I: LongInt;
@@ -25,7 +25,7 @@ begin
   Snapshot := Default(TServicesSnapshot);
   ErrorText := ShStatus(ShSocketPath, Source);
   if ErrorText <> '' then
-    Exit(False);
+    begin HostRead := False; Exit; end;
   ShSort(Source);
   Snapshot.Count := Source.Count;
   Snapshot.Total := Source.Total;
@@ -40,7 +40,7 @@ begin
     Snapshot.Item[I].Transient := Source.Item[I].Transient;
     Snapshot.Item[I].MessageText := Source.Item[I].Msg;
   end;
-  Result := True;
+  HostRead := True;
 end;
 
 procedure ServicesHostBind;

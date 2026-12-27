@@ -28,7 +28,7 @@
   trap), але програма з хибною типізацією може дати нісенітний результат, не небезпеку для
   ядра: пам'ять ядра чужому коду недоступна.
 }
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 {$Q-}{$R-}
 unit vy_wasm;
 
@@ -105,7 +105,7 @@ type
   TWasmResolve = function(Ctx: Pointer; const ModName, Name: string): LongInt;
   { Виклик хост-функції. Inst вказує на TWasmInst; хост бачить пам'ять через WasmMem*. }
   TWasmHostCall = function(Ctx: Pointer; Inst: Pointer; HostId: LongInt; Args: PQWord;
-    NArgs: LongInt; out Res: QWord): TWasmTrap;
+    NArgs: LongInt; var Res: QWord): TWasmTrap;
 
   TWasmLabel = record
     Kind: Byte;                  { 0 block, 1 loop, 2 тіло функції }
@@ -130,7 +130,7 @@ type
   PWasmInst = ^TWasmInst;
 
 { Розбирає й перевіряє структуру модуля. '' = добре. }
-function WasmLoad(const Bytes: AnsiString; out M: TWasmModule): string;
+function WasmLoad(const Bytes: AnsiString; var M: TWasmModule): string;
 { Створює екземпляр: резолвить імпорти, виділяє пам'ять, виконує start. '' = добре. }
 function WasmInstantiate(const M: TWasmModule; var I: TWasmInst; Resolve: TWasmResolve;
   HostCall: TWasmHostCall; Ctx: Pointer; Fuel: Int64; MaxPages: LongInt): string;
@@ -138,11 +138,11 @@ function WasmInstantiate(const M: TWasmModule; var I: TWasmInst; Resolve: TWasmR
 function WasmFindExport(const M: TWasmModule; const Name: string): LongInt;
 { Викликає функцію; Res має сенс, якщо HasRes. Паливо задає I.Fuel до виклику. }
 function WasmInvoke(var I: TWasmInst; Fn: LongInt; const Args: array of QWord;
-  out Res: QWord; out HasRes: Boolean): TWasmTrap;
+  var Res: QWord; var HasRes: Boolean): TWasmTrap;
 function WasmTrapText(T: TWasmTrap): string;
 
 { Доступ хоста до пам'яті модуля (з перевіркою меж). }
-function WasmMemRead(const I: TWasmInst; Addr, Len: LongInt; out Dest: AnsiString): Boolean;
+function WasmMemRead(const I: TWasmInst; Addr, Len: LongInt; var Dest: AnsiString): Boolean;
 function WasmMemWrite(var I: TWasmInst; Addr: LongInt; const Src: RawByteString): Boolean;
 
 implementation
@@ -152,29 +152,29 @@ implementation
 function WasmTrapText(T: TWasmTrap): string;
 begin
   case T of
-    wtNone: Result := 'без помилок';
-    wtUnreachable: Result := 'досягнуто unreachable';
-    wtStack: Result := 'стек: нестача або переповнення';
-    wtDivZero: Result := 'ділення на нуль';
-    wtOverflow: Result := 'переповнення цілого';
-    wtMemory: Result := 'звернення поза пам''яттю';
-    wtFuel: Result := 'паливо вичерпано';
-    wtDepth: Result := 'надто глибокі виклики';
-    wtHost: Result := 'відмова хоста';
-    wtIndex: Result := 'хибний індекс';
-    wtSig: Result := 'підпис виклику не збігається';
-    wtFloat: Result := 'викликано функцію з float-типом (f32/f64)';
+    wtNone: WasmTrapText := 'без помилок';
+    wtUnreachable: WasmTrapText := 'досягнуто unreachable';
+    wtStack: WasmTrapText := 'стек: нестача або переповнення';
+    wtDivZero: WasmTrapText := 'ділення на нуль';
+    wtOverflow: WasmTrapText := 'переповнення цілого';
+    wtMemory: WasmTrapText := 'звернення поза пам''яттю';
+    wtFuel: WasmTrapText := 'паливо вичерпано';
+    wtDepth: WasmTrapText := 'надто глибокі виклики';
+    wtHost: WasmTrapText := 'відмова хоста';
+    wtIndex: WasmTrapText := 'хибний індекс';
+    wtSig: WasmTrapText := 'підпис виклику не збігається';
+    wtFloat: WasmTrapText := 'викликано функцію з float-типом (f32/f64)';
   end;
 end;
 
 function IntStr(V: LongInt): string;
 begin
-  Str(V, Result);
+  Str(V, IntStr);
 end;
 
 { ---------------------------------------------------------------- завантаження }
 
-function WasmLoad(const Bytes: AnsiString; out M: TWasmModule): string;
+function WasmLoad(const Bytes: AnsiString; var M: TWasmModule): string;
 var
   P, N: LongInt;
   Bad: string;
@@ -185,18 +185,18 @@ var
   begin
     if Bad = '' then
       Bad := Why + ' (зсув ' + IntStr(P - 1) + ')';
-    Result := True;
+    Fail := True;
   end;
 
   function RdByte: Byte;
   begin
-    Result := 0;
+    RdByte := 0;
     if P > N then
     begin
       Fail('обірваний модуль');
       Exit;
     end;
-    Result := Byte(Bytes[P]);
+    RdByte := Byte(Bytes[P]);
     Inc(P);
   end;
 
@@ -206,7 +206,7 @@ var
     B: Byte;
     Acc: QWord;
   begin
-    Result := 0;
+    RdU32 := 0;
     Acc := 0;
     Sh := 0;
     repeat
@@ -226,7 +226,7 @@ var
       Fail('LEB128 u32 задовгий');
       Exit;
     end;
-    Result := LongWord(Acc);
+    RdU32 := LongWord(Acc);
   end;
 
   function RdS32: LongInt;
@@ -235,7 +235,7 @@ var
     B: Byte;
     Acc: Int64;
   begin
-    Result := 0;
+    RdS32 := 0;
     Acc := 0;
     Sh := 0;
     repeat
@@ -257,14 +257,14 @@ var
       Fail('LEB128 s32 поза межами');
       Exit;
     end;
-    Result := LongInt(Acc);
+    RdS32 := LongInt(Acc);
   end;
 
   function RdName: string;
   var
     L, K: LongWord;
   begin
-    Result := '';
+    RdName := '';
     L := RdU32;
     if Bad <> '' then
       Exit;
@@ -273,10 +273,10 @@ var
       Fail('ім''я завелике або обірване');
       Exit;
     end;
-    SetLength(Result, L);
+    SetLength(RdName, L);
     for K := 1 to L do
     begin
-      Result[K] := Char(Bytes[P]);
+      RdName[K] := Char(Bytes[P]);
       Inc(P);
     end;
   end;
@@ -287,7 +287,7 @@ var
     B: Byte;
     Acc: QWord;
   begin
-    Result := 0;
+    RdS64 := 0;
     Acc := 0;
     Sh := 0;
     repeat
@@ -313,7 +313,7 @@ var
     end;
     if (Sh < 64) and ((B and $40) <> 0) then
       Acc := Acc or (High(QWord) shl Sh);
-    Result := Int64(Acc);
+    RdS64 := Int64(Acc);
   end;
 
   { const-вираз: i32.const X end або i64.const X end }
@@ -321,18 +321,18 @@ var
   var
     Op: Byte;
   begin
-    Result := 0;
+    RdInitExpr := 0;
     Op := RdByte;
     if Op = $41 then
-      Result := QWord(LongWord(RdS32))
+      RdInitExpr := QWord(LongWord(RdS32))
     else if Op = $42 then
-      Result := QWord(RdS64)
+      RdInitExpr := QWord(RdS64)
     else if Op = $D0 then
     begin
       { ref.null <тип>: так FPC RTL для wasip1 ініціалізує глобал-референс,
         якого v0 не виконує. Значення не має сенсу, доки його не читають. }
       RdByte;
-      Result := 0;
+      RdInitExpr := 0;
     end
     else
     begin
@@ -352,24 +352,24 @@ var
     wsm_wasi_imports_check.pas уже вважає допустимим кодом типу. FPC RTL для
     wasip1 тягне externref у сигнатуру, тому така сигнатура, як і float,
     позначається прапорцем: тіло не перевіряємо, виклик дає wtFloat. }
-  function ValTypeTolerant(out IsFloat: Boolean): Byte;
+  function ValTypeTolerant(var IsFloat: Boolean): Byte;
   var
     B: Byte;
   begin
     IsFloat := False;
     B := RdByte;
-    Result := B;
+    ValTypeTolerant := B;
     if Bad <> '' then
       Exit;
     if (B = $7C) or (B = $7D) or (B = $7B) or (B = $70) or (B = $6F) then
     begin
       IsFloat := True;
-      Result := 0;
+      ValTypeTolerant := 0;
     end
     else if (B <> $7F) and (B <> $7E) then
     begin
       Fail('підтримуються лише i32 та i64 (код типу ' + IntStr(B) + ')');
-      Result := 0;
+      ValTypeTolerant := 0;
     end;
   end;
 
@@ -588,7 +588,7 @@ var
   Fl: LongWord;
   Seen: set of Byte;
 begin
-  Result := '';
+  WasmLoad := '';
   Bad := '';
   N := Length(Bytes);
   P := 1;
@@ -614,7 +614,10 @@ begin
     M.JElse[K] := -1;
   end;
   if (N < 8) or (Copy(Bytes, 1, 8) <> #0'asm'#1#0#0#0) then
-    Exit('не модуль WebAssembly 1.0 (магія чи версія)');
+  begin
+    WasmLoad := 'не модуль WebAssembly 1.0 (магія чи версія)';
+    Exit;
+  end;
   P := 9;
   Seen := [];
   while (P <= N) and (Bad = '') do
@@ -916,32 +919,38 @@ begin
     for K := 0 to High(M.Exps) do
       if (M.Exps[K].Kind = 0) and (M.Exps[K].Idx >= Length(M.Imports) + Length(M.Funcs)) then
         Fail('експорт: функції нема');
-  Result := Bad;
+  WasmLoad := Bad;
 end;
 
 function WasmFindExport(const M: TWasmModule; const Name: string): LongInt;
 var
   K: LongInt;
 begin
-  Result := -1;
+  WasmFindExport := -1;
   for K := 0 to High(M.Exps) do
     if (M.Exps[K].Kind = 0) and (M.Exps[K].Name = Name) then
-      Exit(M.Exps[K].Idx);
+    begin
+      WasmFindExport := M.Exps[K].Idx;
+      Exit;
+    end;
 end;
 
 { ---------------------------------------------------------------- пам'ять хоста }
 
-function WasmMemRead(const I: TWasmInst; Addr, Len: LongInt; out Dest: AnsiString): Boolean;
+function WasmMemRead(const I: TWasmInst; Addr, Len: LongInt; var Dest: AnsiString): Boolean;
 var
   K: LongInt;
 begin
   Dest := '';
   if (Addr < 0) or (Len < 0) or (Int64(Addr) + Len > Length(I.Mem)) then
-    Exit(False);
+  begin
+    WasmMemRead := False;
+    Exit;
+  end;
   SetLength(Dest, Len);
   for K := 0 to Len - 1 do
     Dest[K + 1] := Char(I.Mem[Addr + K + 1]);
-  Result := True;
+  WasmMemRead := True;
 end;
 
 function WasmMemWrite(var I: TWasmInst; Addr: LongInt; const Src: RawByteString): Boolean;
@@ -949,10 +958,13 @@ var
   K: LongInt;
 begin
   if (Addr < 0) or (Int64(Addr) + Length(Src) > Length(I.Mem)) then
-    Exit(False);
+  begin
+    WasmMemWrite := False;
+    Exit;
+  end;
   for K := 1 to Length(Src) do
     I.Mem[Addr + K] := Byte(Src[K]);
-  Result := True;
+  WasmMemWrite := True;
 end;
 
 { ---------------------------------------------------------------- виконання }
@@ -962,28 +974,34 @@ end;
 function SExt(V: QWord; Bits: LongInt): QWord;
 begin
   if Bits >= 64 then
-    Exit(V);
+  begin
+    SExt := V;
+    Exit;
+  end;
   if ((V shr (Bits - 1)) and 1) <> 0 then
-    Result := V or (High(QWord) shl Bits)
+    SExt := V or (High(QWord) shl Bits)
   else
-    Result := V and ((QWord(1) shl Bits) - 1);
+    SExt := V and ((QWord(1) shl Bits) - 1);
 end;
 
 function Sar64(V: QWord; N: LongInt): QWord;
 begin
   if N = 0 then
-    Exit(V);
-  Result := V shr N;
+  begin
+    Sar64 := V;
+    Exit;
+  end;
+  Sar64 := V shr N;
   if V >= QWord($8000000000000000) then
-    Result := Result or (High(QWord) shl (64 - N));
+    Sar64 := Sar64 or (High(QWord) shl (64 - N));
 end;
 
 function Sgn(A: QWord; Wide: Boolean): Int64;
 begin
   if Wide then
-    Result := Int64(A)
+    Sgn := Int64(A)
   else
-    Result := Int64(LongInt(LongWord(A)));
+    Sgn := Int64(LongInt(LongWord(A)));
 end;
 
 { K: 0 eq, 1 ne, 2 lt_s, 3 lt_u, 4 gt_s, 5 gt_u, 6 le_s, 7 le_u, 8 ge_s, 9 ge_u }
@@ -1013,20 +1031,20 @@ begin
     R := A >= B;
   end;
   if R then
-    Result := 1
+    CmpOp := 1
   else
-    Result := 0;
+    CmpOp := 0;
 end;
 
 { K: 0 add, 1 sub, 2 mul, 3 div_s, 4 div_u, 5 rem_s, 6 rem_u, 7 and, 8 or, 9 xor,
   10 shl, 11 shr_s, 12 shr_u, 13 rotl, 14 rotr }
-function BinOp(K: LongInt; A, B: QWord; Wide: Boolean; out R: QWord): TWasmTrap;
+function BinOp(K: LongInt; A, B: QWord; Wide: Boolean; var R: QWord): TWasmTrap;
 var
   Mask: QWord;
   Bits, N: LongInt;
   SA, SB, MinS: Int64;
 begin
-  Result := wtNone;
+  BinOp := wtNone;
   R := 0;
   if Wide then
   begin
@@ -1051,26 +1069,26 @@ begin
     2: R := (A * B) and Mask;
     3:
       if SB = 0 then
-        Result := wtDivZero
+        BinOp := wtDivZero
       else if (SA = MinS) and (SB = -1) then
-        Result := wtOverflow
+        BinOp := wtOverflow
       else
         R := QWord(SA div SB) and Mask;
     4:
       if B = 0 then
-        Result := wtDivZero
+        BinOp := wtDivZero
       else
         R := A div B;
     5:
       if SB = 0 then
-        Result := wtDivZero
+        BinOp := wtDivZero
       else if SB = -1 then
         R := 0
       else
         R := QWord(SA mod SB) and Mask;
     6:
       if B = 0 then
-        Result := wtDivZero
+        BinOp := wtDivZero
       else
         R := A mod B;
     7: R := A and B;
@@ -1127,26 +1145,29 @@ begin
       if ((A shr N) and 1) <> 0 then
         Inc(C);
   end;
-  Result := QWord(C);
+  UnOp := QWord(C);
 end;
 
 function FuncTy(const M: TWasmModule; Fn: LongInt): TWasmFuncType;
 begin
   if Fn < Length(M.Imports) then
-    Result := M.Types[M.Imports[Fn].TypeIdx]
+    FuncTy := M.Types[M.Imports[Fn].TypeIdx]
   else
-    Result := M.Types[M.Funcs[Fn - Length(M.Imports)]];
+    FuncTy := M.Types[M.Funcs[Fn - Length(M.Imports)]];
 end;
 
 function SameSig(const A, B: TWasmFuncType): Boolean;
 var
   K: LongInt;
 begin
-  Result := (A.NP = B.NP) and (A.NR = B.NR) and ((A.NR = 0) or (A.RT = B.RT));
-  if Result then
+  SameSig := (A.NP = B.NP) and (A.NR = B.NR) and ((A.NR = 0) or (A.RT = B.RT));
+  if SameSig then
     for K := 0 to A.NP - 1 do
       if A.P[K] <> B.P[K] then
-        Exit(False);
+      begin
+        SameSig := False;
+        Exit;
+      end;
 end;
 
 function Exec(var I: TWasmInst; Fn: LongInt): TWasmTrap;
@@ -1176,10 +1197,11 @@ var
     if I.SP <= OpBase then
     begin
       T := wtStack;
-      Exit(0);
+      Pop := 0;
+      Exit;
     end;
     Dec(I.SP);
-    Result := I.Stack[I.SP];
+    Pop := I.Stack[I.SP];
   end;
 
   procedure Push(V: QWord);
@@ -1201,13 +1223,16 @@ var
     Bt := Code[Pc];
     Inc(Pc);
     if Bt < $80 then
-      Exit(Bt);
-    Result := Bt and $7F;
+    begin
+      U32 := Bt;
+      Exit;
+    end;
+    U32 := Bt and $7F;
     Sh := 7;
     repeat
       Bt := Code[Pc];
       Inc(Pc);
-      Result := Result or (LongWord(Bt and $7F) shl Sh);
+      U32 := U32 or (LongWord(Bt and $7F) shl Sh);
       Inc(Sh, 7);
     until ((Bt and $80) = 0) or (Sh > 28);
   end;
@@ -1228,7 +1253,7 @@ var
     until ((Bt and $80) = 0) or (Sh >= 35);
     if (Sh < 64) and ((Bt and $40) <> 0) then
       Acc := Acc or (Int64(-1) shl Sh);
-    Result := LongInt(Acc);
+    S32 := LongInt(Acc);
   end;
 
   function S64: QWord;
@@ -1248,7 +1273,7 @@ var
     until ((Bt and $80) = 0) or (Sh >= 70);
     if (Sh < 64) and ((Bt and $40) <> 0) then
       Acc := Acc or (High(QWord) shl Sh);
-    Result := Acc;
+    S64 := Acc;
   end;
 
   procedure Finish;
@@ -1320,7 +1345,7 @@ var
   end;
 
   { align+offset; для запису спершу знімає значення, далі адресу; повертає перевірену адресу }
-  function MemAddr(Size: LongInt; IsStore: Boolean; out Val: QWord): LongInt;
+  function MemAddr(Size: LongInt; IsStore: Boolean; var Val: QWord): LongInt;
   var
     Off: LongWord;
     Ad: Int64;
@@ -1334,9 +1359,9 @@ var
     if (T = wtNone) and (Ad + Size > Length(I.Mem)) then
       T := wtMemory;
     if T <> wtNone then
-      Result := 0
+      MemAddr := 0
     else
-      Result := LongInt(Ad);
+      MemAddr := LongInt(Ad);
   end;
 
   { Найкоротший доведений leaf-виклик із виміряного ModCalls: один параметр,
@@ -1350,7 +1375,7 @@ var
     Immediate: Byte;
     Addend, Sum: QWord;
   begin
-    Result := False;
+    TryExecLeafI32Add := False;
     if (LeafFn < NImp) or (LeafFn >= NImp + Length(I.M.Funcs)) then
       Exit;
     LeafBody := I.M.Bodies[LeafFn - NImp];
@@ -1382,7 +1407,7 @@ var
     I.Stack[StackBase] := Sum and $FFFFFFFF;
     I.SP := StackBase + 1;
     I.Fuel := I.Fuel - 4;
-    Result := True;
+    TryExecLeafI32Add := True;
   end;
 
   function LoadN(Ad, Size: LongInt): QWord;
@@ -1391,15 +1416,15 @@ var
   begin
 {$IFDEF ENDIAN_LITTLE}
     case Size of
-      1: Exit(I.Mem[Ad + 1]);
-      2: Exit(PWord(@I.Mem[Ad + 1])^);
-      4: Exit(PLongWord(@I.Mem[Ad + 1])^);
-      8: Exit(PQWord(@I.Mem[Ad + 1])^);
+      1: begin LoadN := I.Mem[Ad + 1]; Exit; end;
+      2: begin LoadN := PWord(@I.Mem[Ad + 1])^; Exit; end;
+      4: begin LoadN := PLongWord(@I.Mem[Ad + 1])^; Exit; end;
+      8: begin LoadN := PQWord(@I.Mem[Ad + 1])^; Exit; end;
     end;
 {$ENDIF}
-    Result := 0;
+    LoadN := 0;
     for Kk := Size - 1 downto 0 do
-      Result := (Result shl 8) or I.Mem[Ad + Kk + 1];
+      LoadN := (LoadN shl 8) or I.Mem[Ad + Kk + 1];
   end;
 
   procedure StoreN(Ad, Size: LongInt; V: QWord);
@@ -1424,11 +1449,11 @@ var
   function MemSize(O: Byte): LongInt;
   begin
     case O of
-      $29, $37: Result := 8;
-      $28, $34, $35, $36, $3E: Result := 4;
-      $2E, $2F, $32, $33, $3B, $3D: Result := 2;
+      $29, $37: MemSize := 8;
+      $28, $34, $35, $36, $3E: MemSize := 4;
+      $2E, $2F, $32, $33, $3B, $3D: MemSize := 2;
     else
-      Result := 1;
+      MemSize := 1;
     end;
   end;
 
@@ -1437,43 +1462,74 @@ begin
   Done := False;
   NImp := Length(I.M.Imports);
   if (Fn < 0) or (Fn >= NImp + Length(I.M.Funcs)) then
-    Exit(wtIndex);
+  begin
+    Exec := wtIndex;
+    Exit;
+  end;
   if Fn < NImp then
   begin
     Ty := I.M.Types[I.M.Imports[Fn].TypeIdx];
     if Ty.Float then
-      Exit(wtFloat);
+    begin
+      Exec := wtFloat;
+      Exit;
+    end;
     if I.SP < Ty.NP then
-      Exit(wtStack);
+    begin
+      Exec := wtStack;
+      Exit;
+    end;
     if not Assigned(I.HostCall) then
-      Exit(wtHost);
+    begin
+      Exec := wtHost;
+      Exit;
+    end;
     HostRes := 0;
     T := I.HostCall(I.Ctx, @I, I.HostOf[Fn], @I.Stack[I.SP - Ty.NP], Ty.NP, HostRes);
     if T <> wtNone then
-      Exit(T);
+    begin
+      Exec := T;
+      Exit;
+    end;
     Dec(I.SP, Ty.NP);
     if Ty.NR = 1 then
     begin
       if I.SP >= WasmStackMax then
-        Exit(wtStack);
+      begin
+        Exec := wtStack;
+        Exit;
+      end;
       if Ty.RT = $7F then
         HostRes := HostRes and $FFFFFFFF;
       I.Stack[I.SP] := HostRes;
       Inc(I.SP);
     end;
-    Exit(wtNone);
+    Exec := wtNone;
+    Exit;
   end;
   Body := I.M.Bodies[Fn - NImp];
   Ty := I.M.Types[I.M.Funcs[Fn - NImp]];
   if Ty.Float or Body.Float then
-    Exit(wtFloat);
+  begin
+    Exec := wtFloat;
+    Exit;
+  end;
   if I.Depth >= WasmDepthMax then
-    Exit(wtDepth);
+  begin
+    Exec := wtDepth;
+    Exit;
+  end;
   if I.SP < Ty.NP then
-    Exit(wtStack);
+  begin
+    Exec := wtStack;
+    Exit;
+  end;
   Base := I.SP - Ty.NP;
   if Base + Ty.NP + Body.NLocals + 2 >= WasmStackMax then
-    Exit(wtStack);
+  begin
+    Exec := wtStack;
+    Exit;
+  end;
   for K := Ty.NP to Ty.NP + Body.NLocals - 1 do
     I.Stack[Base + K] := 0;
   I.SP := Base + Ty.NP + Body.NLocals;
@@ -1482,7 +1538,10 @@ begin
   LBase := I.LP;
   PushLabel(2, Body.Stop, Ty.NR);
   if T <> wtNone then
-    Exit(T);
+  begin
+    Exec := T;
+    Exit;
+  end;
   Pc := Body.Start;
   Code := PByte(Pointer(I.M.Data)) - 1;
   P := Pc;
@@ -1496,7 +1555,8 @@ begin
     begin
       I.Fuel := Fl;
       I.SP := S;
-      Exit(wtFuel);
+      Exec := wtFuel;
+      Exit;
     end;
     Op := Code[P];
     Inc(P);
@@ -2234,11 +2294,11 @@ begin
   end;
   I.SP := S;
   I.Fuel := Fl;
-  Result := T;
+  Exec := T;
 end;
 
 function WasmInvoke(var I: TWasmInst; Fn: LongInt; const Args: array of QWord;
-  out Res: QWord; out HasRes: Boolean): TWasmTrap;
+  var Res: QWord; var HasRes: Boolean): TWasmTrap;
 var
   K, NImp: LongInt;
   Ty: TWasmFuncType;
@@ -2247,10 +2307,16 @@ begin
   HasRes := False;
   NImp := Length(I.M.Imports);
   if (Fn < 0) or (Fn >= NImp + Length(I.M.Funcs)) then
-    Exit(wtIndex);
+  begin
+    WasmInvoke := wtIndex;
+    Exit;
+  end;
   Ty := FuncTy(I.M, Fn);
   if Length(Args) <> Ty.NP then
-    Exit(wtIndex);
+  begin
+    WasmInvoke := wtIndex;
+    Exit;
+  end;
   I.SP := 0;
   I.LP := 0;
   I.Depth := 0;
@@ -2262,8 +2328,8 @@ begin
       I.Stack[I.SP] := Args[K];
     Inc(I.SP);
   end;
-  Result := Exec(I, Fn);
-  if (Result = wtNone) and (Ty.NR = 1) and (I.SP > 0) then
+  WasmInvoke := Exec(I, Fn);
+  if (WasmInvoke = wtNone) and (Ty.NR = 1) and (I.SP > 0) then
   begin
     Res := I.Stack[I.SP - 1];
     HasRes := True;
@@ -2294,7 +2360,10 @@ begin
     if Assigned(Resolve) then
       I.HostOf[K] := Resolve(Ctx, M.Imports[K].ModName, M.Imports[K].Name);
     if I.HostOf[K] < 0 then
-      Exit('модулю не видано імпорт ' + M.Imports[K].ModName + '.' + M.Imports[K].Name);
+    begin
+      WasmInstantiate := 'модулю не видано імпорт ' + M.Imports[K].ModName + '.' + M.Imports[K].Name;
+      Exit;
+    end;
   end;
   SetLength(I.Globals, Length(M.Globals));
   for K := 0 to High(M.Globals) do
@@ -2308,7 +2377,10 @@ begin
   if M.HasMem then
   begin
     if M.MemMin > Cap then
-      Exit('пам''яті потрібно ' + IntStr(M.MemMin) + ' сторінок, дозволено ' + IntStr(Cap));
+    begin
+      WasmInstantiate := 'пам''яті потрібно ' + IntStr(M.MemMin) + ' сторінок, дозволено ' + IntStr(Cap);
+      Exit;
+    end;
     if (M.MemMax >= 0) and (M.MemMax < Cap) then
       I.MaxPages := M.MemMax;
     SetLength(I.Mem, M.MemMin * WasmPage);
@@ -2317,7 +2389,10 @@ begin
     begin
       Seg := M.Segs[K];
       if Int64(Seg.Off) + Seg.Len > Length(I.Mem) then
-        Exit('сегмент даних виходить за пам''ять');
+      begin
+        WasmInstantiate := 'сегмент даних виходить за пам''ять';
+        Exit;
+      end;
       for J := 0 to Seg.Len - 1 do
         I.Mem[Seg.Off + J + 1] := Byte(M.Data[Seg.Pos + J]);
     end;
@@ -2326,9 +2401,12 @@ begin
   begin
     T := WasmInvoke(I, M.StartFunc, [], Dummy, HasR);
     if T <> wtNone then
-      Exit('start: ' + WasmTrapText(T));
+    begin
+      WasmInstantiate := 'start: ' + WasmTrapText(T);
+      Exit;
+    end;
   end;
-  Result := '';
+  WasmInstantiate := '';
 end;
 
 end.

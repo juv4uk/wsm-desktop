@@ -8,7 +8,7 @@
 }
 unit vy_proc;
 
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -23,7 +23,7 @@ type
 { Запускає Path з сіткою Cols x Rows; повертає порожній рядок або текст помилки. }
 function ProcStart(var P: TProc; const Path: string; Cols, Rows: LongInt): string;
 { Наступний повний рядок від програми, якщо він уже прийшов (без очікування). }
-function ProcLine(var P: TProc; out Line: string): Boolean;
+function ProcLine(var P: TProc; var Line: string): Boolean;
 { Надсилає рядок (кінець рядка додається). }
 procedure ProcSend(var P: TProc; const Line: string);
 { Чи ще працює програма (після завершення Alive = False). }
@@ -110,7 +110,7 @@ begin
   Result := '';
 end;
 
-function ProcLine(var P: TProc; out Line: string): Boolean;
+function ProcLine(var P: TProc; var Line: string): Boolean;
 var
   Chunk: array[0..4095] of Char;
   N, K: LongInt;
@@ -201,7 +201,7 @@ begin
   Result := 'запуск програм працює лише в Linux';
 end;
 
-function ProcLine(var P: TProc; out Line: string): Boolean;
+function ProcLine(var P: TProc; var Line: string): Boolean;
 begin
   Line := '';
   Result := False;

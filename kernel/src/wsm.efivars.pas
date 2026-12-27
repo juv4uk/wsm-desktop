@@ -6,7 +6,7 @@
   адресах, а тотожне вікно завантажувача їх відображає. }
 unit wsm.efivars;
 
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 {$ASMMODE INTEL}
 
 interface
@@ -45,7 +45,7 @@ var
 type
   TWideName = array[0..31] of Word;
 
-procedure Widen(const Name: string; out W: TWideName);
+procedure Widen(const Name: string; var W: TWideName);
 var
   I: LongInt;
 begin

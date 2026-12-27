@@ -1211,7 +1211,7 @@ begin
                 P.Ast^.Nodes[NodeId].Value or KISTOCHKA_ROUTINE_PUBLIC_NAME or
                 KISTOCHKA_ROUTINE_ALIAS;
               P.Ast^.Nodes[NodeId].ExportNameOffset := P.Current.Offset;
-              P.Ast^.Nodes[NodeId].ExportNameLength := P.Current.Length;
+              P.Ast^.Nodes[NodeId].ExportNameLength := Word(P.Current.Length);
             end;
             Advance(P);
           end;
@@ -1257,7 +1257,7 @@ begin
           if (P.Ast <> nil) and (NodeId <> KISTOCHKA_AST_NO_NODE) then
           begin
             P.Ast^.Nodes[NodeId].ExportNameOffset := P.Current.Offset;
-            P.Ast^.Nodes[NodeId].ExportNameLength := P.Current.Length;
+            P.Ast^.Nodes[NodeId].ExportNameLength := Word(P.Current.Length);
           end;
           Advance(P);
         end;
@@ -1286,7 +1286,7 @@ begin
             P.Ast^.Nodes[NodeId].Value :=
               P.Ast^.Nodes[NodeId].Value or KISTOCHKA_ROUTINE_PUBLIC_NAME;
             P.Ast^.Nodes[NodeId].ExportNameOffset := P.Current.Offset;
-            P.Ast^.Nodes[NodeId].ExportNameLength := P.Current.Length;
+            P.Ast^.Nodes[NodeId].ExportNameLength := Word(P.Current.Length);
           end;
           Advance(P);
         end;

@@ -9,7 +9,7 @@
 
   Context колбеків MmioRead/MmioWrite/EnsureMapped це PMmioWindow.
 }
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
 unit wsm_virtio_x86_64;
 
 interface
@@ -17,7 +17,7 @@ interface
 uses wsm_mmio_map;
 
 function WsmVirtioX86MmioRead(Context:Pointer; Physical:QWord; Width:Byte;
-  out Value:LongWord):Boolean; cdecl;
+  var Value:LongWord):Boolean; cdecl;
 function WsmVirtioX86MmioWrite(Context:Pointer; Physical:QWord; Width:Byte;
   Value:LongWord):Boolean; cdecl;
 { Сумісна з TPCIIsMapped: відображає й підтверджує діапазон BAR. }
@@ -64,7 +64,7 @@ asm
 end;
 
 function Resolve(Context:Pointer; Physical:QWord; Width:Byte;
-  out Virt:QWord):Boolean;
+  var Virt:QWord):Boolean;
 begin
   Virt:=0; Result:=False;
   if Context=nil then Exit;
@@ -74,7 +74,7 @@ begin
 end;
 
 function WsmVirtioX86MmioRead(Context:Pointer; Physical:QWord; Width:Byte;
-  out Value:LongWord):Boolean; cdecl;
+  var Value:LongWord):Boolean; cdecl;
 var V:QWord;
 begin
   Value:=0;

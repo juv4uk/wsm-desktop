@@ -2,13 +2,13 @@
 { Наскрізний тест глобального пошуку дій: українська клавіатура -> реєстр -> Core. }
 program vy_action_search_window_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$modeswitch exceptions}{$H+}{$CODEPAGE UTF8}
 
 uses
   vy_wm_types,
   cwstring, Classes, SysUtils, vy_region, vy_frame, vy_cells, vy_wm, vy_events,
   vy_cmd, vy_core, vy_scene, vy_app, vy_actions, vy_layout,
-  vy_action_search_window, vy_out, bazar_sha256;
+  vy_action_search_window, vy_out, bazar_sha256, vy_wm_menu;
 
 var
   Wm: TWm;
@@ -103,13 +103,13 @@ begin
   Result := '';
   if not FileExists(Path) then
     Exit;
-  AssignFile(F, Path);
+  Assign(F, Path);
   Reset(F);
   try
     if not Eof(F) then
       ReadLn(F, Line);
   finally
-    CloseFile(F);
+    Close(F);
   end;
   SpaceAt := Pos(' ', Line);
   if SpaceAt > 0 then

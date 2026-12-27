@@ -3,7 +3,7 @@
   K5: перевірка мосту з восьми секторів 512 байтів у блок «Комори» 4096 байтів.
   Тільки пам'ять; жодного пристрою чи запису.
 }
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
 program wsm_kernel_komora_selftest;
 
 uses

@@ -82,7 +82,7 @@ begin
     Exit;
   for Row := 0 to SystemIconSize - 1 do
     for Col := 0 to SystemIconSize - 1 do
-      if (SystemIconArt[Icon, Row] and (LongWord($80000000) shr Col)) <> 0 then
+      if (SystemIconArt[Icon * 32 + Row] and (LongWord($80000000) shr Col)) <> 0 then
         FrameSet(F, X + Col, Y + Row, not Inverse);
 end;
 
@@ -95,7 +95,7 @@ begin
     Exit;
   for Row := 0 to SystemIconSize - 1 do
     for Col := 0 to SystemIconSize - 1 do
-      if (SystemIconArt[Icon, Row] and (LongWord($80000000) shr Col)) <> 0 then
+      if (SystemIconArt[Icon * 32 + Row] and (LongWord($80000000) shr Col)) <> 0 then
         Inc(SystemIconInkCount);
 end;
 

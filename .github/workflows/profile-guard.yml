@@ -1,8 +1,36 @@
 name: Desktop profile guard
+# Сторож профілю читає канали, контракти, скрипти й Makefile; на зміну лише
+# документації він не потрібен.
 on:
   pull_request:
+    paths:
+      - "scripts/**"
+      - "tests/**"
+      - "channels/**"
+      - "contracts/**"
+      - "kernel/**"
+      - "ui/**"
+      - "tools/pascal/**"
+      - "Makefile"
+      - "ui/Makefile"
+      - "tools/pascal/Makefile"
+      - ".github/workflows/profile-guard.yml"
+      - ".github/actions/**"
   push:
     branches: [main]
+    paths:
+      - "scripts/**"
+      - "tests/**"
+      - "channels/**"
+      - "contracts/**"
+      - "kernel/**"
+      - "ui/**"
+      - "tools/pascal/**"
+      - "Makefile"
+      - "ui/Makefile"
+      - "tools/pascal/Makefile"
+      - ".github/workflows/profile-guard.yml"
+      - ".github/actions/**"
   workflow_dispatch:
 permissions:
   contents: read
