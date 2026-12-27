@@ -1,0 +1,15 @@
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
+program refuse_codegen_shortstring_unit_result;
+
+uses
+  kmod_icon_name;
+
+var
+  Name: ShortString;
+
+begin
+  Name := IconName(0);
+  if Name <> 'Командер' then
+    Halt(1);
+end.
