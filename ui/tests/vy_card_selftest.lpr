@@ -7,7 +7,7 @@
 
 program vy_card_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}
 
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF}
@@ -17,7 +17,7 @@ var
   Failures: LongInt = 0;
   Checks: LongInt = 0;
 
-procedure Check(const Name: string; Ok: Boolean; const Detail: string = '');
+procedure Check(const Name: string; Ok: Boolean; const Detail: string); overload;
 begin
   Inc(Checks);
   if Ok then
@@ -27,6 +27,11 @@ begin
     WriteLn('  FAIL  ', Name, '  ', Detail);
     Inc(Failures);
   end;
+end;
+
+procedure Check(const Name: string; Ok: Boolean); overload;
+begin
+  Check(Name, Ok, '');
 end;
 
 const
@@ -61,13 +66,10 @@ begin
   if not Result then
     Exit;
   F := TFileStream.Create(Path, fmOpenRead or fmShareDenyWrite);
-  try
-    SetLength(Text, F.Size);
-    if F.Size > 0 then
-      F.ReadBuffer(Text[1], F.Size);
-  finally
-    F.Free;
-  end;
+  SetLength(Text, F.Size);
+  if F.Size > 0 then
+    F.ReadBuffer(Text[1], F.Size);
+  F.Free;
 end;
 
 procedure TestMinimal;

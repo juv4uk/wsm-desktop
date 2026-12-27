@@ -347,7 +347,6 @@ ui/tests/icons_override_selftest.lpr
 ui/tests/keyboard_field_replay_selftest.lpr
 ui/tests/vy_access_selftest.lpr
 ui/tests/vy_action_dispatch_selftest.lpr
-ui/tests/vy_action_search_window_selftest.lpr
 ui/tests/vy_actions_menu_selftest.lpr
 ui/tests/vy_actions_search_selftest.lpr
 ui/tests/vy_actions_selftest.lpr
@@ -360,7 +359,6 @@ ui/tests/vy_app_system_shortcut_selftest.lpr
 ui/tests/vy_audit_selftest.lpr
 ui/tests/vy_blit_selftest.lpr
 ui/tests/vy_boot_report_selftest.lpr
-ui/tests/vy_card_selftest.lpr
 ui/tests/vy_cells_selftest.lpr
 ui/tests/vy_clock_selftest.lpr
 ui/tests/vy_cmd_model_selftest.lpr
@@ -438,7 +436,6 @@ ui/tests/vy_realfs_selftest.lpr
 ui/tests/vy_region_selftest.lpr
 ui/tests/vy_replay_selftest.lpr
 ui/tests/vy_scene_selftest.lpr
-ui/tests/vy_scene_std_selftest.lpr
 ui/tests/vy_screen_selftest.lpr
 ui/tests/vy_seed_selftest.lpr
 ui/tests/vy_services_selftest.lpr
@@ -456,7 +453,6 @@ ui/tests/vy_text_fittext_selftest.lpr
 ui/tests/vy_text_metrics_selftest.lpr
 ui/tests/vy_text_selftest.lpr
 ui/tests/vy_text_utf8_selftest.lpr
-ui/tests/vy_theme_selftest.lpr
 ui/tests/vy_transfer_selftest.lpr
 ui/tests/vy_trash_selftest.lpr
 ui/tests/vy_wasi_rights_selftest.lpr

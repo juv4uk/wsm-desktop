@@ -2,7 +2,7 @@
 { Наскрізний тест глобального пошуку дій: українська клавіатура -> реєстр -> Core. }
 program vy_action_search_window_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 
 uses
   vy_wm_types,
@@ -59,7 +59,10 @@ begin
   for I := 0 to Wm.Apps[App].MenuCount[Menu] - 1 do
     if (Wm.Apps[App].MenuItems[Menu, I].Text = Caption) and
        (Wm.Apps[App].MenuItems[Menu, I].Cmd = Command) then
-      Exit(True);
+    begin
+      Result := True;
+      Exit;
+    end;
 end;
 
 procedure TypeUk(const PhysicalKeys: string);
@@ -87,11 +90,8 @@ begin
   if not FileExists(Path) then
     Exit;
   S := TFileStream.Create(Path, fmOpenRead or fmShareDenyNone);
-  try
-    Result := Sha256Stream(S);
-  finally
-    S.Free;
-  end;
+  Result := Sha256Stream(S);
+  S.Free;
 end;
 
 function ReadGoldenSha256(const Path: string): string;
@@ -103,14 +103,11 @@ begin
   Result := '';
   if not FileExists(Path) then
     Exit;
-  AssignFile(F, Path);
+  Assign(F, Path);
   Reset(F);
-  try
-    if not Eof(F) then
-      ReadLn(F, Line);
-  finally
-    CloseFile(F);
-  end;
+  if not Eof(F) then
+    ReadLn(F, Line);
+  Close(F);
   SpaceAt := Pos(' ', Line);
   if SpaceAt > 0 then
     Result := Copy(Line, 1, SpaceAt - 1)

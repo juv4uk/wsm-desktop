@@ -6,7 +6,7 @@
   таблиці стандартних команд не з'явилося знову. }
 program vy_scene_std_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}
 
 
 uses
@@ -60,15 +60,12 @@ begin
   Result := True;
   Assign(F2, Name);
   Reset(F2);
-  try
-    while not Eof(F2) do
-    begin
-      ReadLn(F2, Line);
-      Text2 := Text2 + Line + #10;
-    end;
-  finally
-    Close(F2);
+  while not Eof(F2) do
+  begin
+    ReadLn(F2, Line);
+    Text2 := Text2 + Line + #10;
   end;
+  Close(F2);
 end;
 
 { Підпис, який мусить бути в меню для цього стандартного запису. }

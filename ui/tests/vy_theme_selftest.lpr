@@ -3,7 +3,7 @@
   зламана лишає вбудовану й пояснює чому. }
 program vy_theme_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 
 uses
   vy_wm_types,
@@ -32,12 +32,9 @@ begin
   Path := Root + SetDirSeparators(Rel);
   ForceDirectories(ExtractFileDir(Path));
   F := TFileStream.Create(Path, fmCreate);
-  try
-    if Text <> '' then
-      F.WriteBuffer(Text[1], Length(Text));
-  finally
-    F.Free;
-  end;
+  if Text <> '' then
+    F.WriteBuffer(Text[1], Length(Text));
+  F.Free;
 end;
 
 procedure Remove(const Dir: string);
