@@ -374,12 +374,11 @@ const
   UnitPathPrefix: PChar = '{$UNITPATH ';
   { PACKRECORDS 8 і DEFAULT збігаються з природним вирівнюванням, яким
     Кісточка й так розкладає записи; інші значення відхиляються. }
-  Allowed: array[0..24] of PChar =
+  Allowed: array[0..21] of PChar =
     ('{$mode fpc}', '{$mode objfpc}', '{$H+}', '{$H-}', '{$J+}', '{$J-}', '{$Z1}',
      '{$codepage UTF8}', '{$asmmode intel}', '{$asmmode att}',
      '{$I-}', '{$I+}', '{$Q-}', '{$R-}',
-     '{$modeswitch advancedrecords}', '{$modeswitch out}',
-     '{$modeswitch result}', '{$pointermath on}',
+     '{$pointermath on}',
      '{$PACKRECORDS 8}', '{$PACKRECORDS DEFAULT}',
      '{$PACKRECORDS 1}', '{$PACKRECORDS 2}', '{$PACKRECORDS 4}',
      { Зберегти й відновити перемикачі компіляції: Кісточка перемикачів не
