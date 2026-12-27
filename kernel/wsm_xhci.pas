@@ -3,7 +3,7 @@
   K6: xHCI capability inventory. Режим лише читання:
   PCI discovery і CAP space; без reset, Run/Stop, doorbell, DMA чи USB-команд.
 }
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H-}{$J-}{$Q-}{$R-}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$H-}{$J-}{$Q-}{$R-}{$CODEPAGE UTF8}
 unit wsm_xhci;
 
 interface
@@ -26,7 +26,7 @@ type
   );
 
   TXhciMmioRead = function(Context: Pointer; Physical: QWord; Width: Byte;
-    out Value: LongWord): Boolean; cdecl;
+    var Value: LongWord): Boolean; cdecl;
   TXhciFence = procedure(Context: Pointer);
 
   { Навмисно немає MmioWrite: цей модуль фізично не може записувати в xHCI. }
@@ -58,12 +58,12 @@ type
 
 { Читає лише capability registers за BAR0. MapBytes - вже відображена область MMIO. }
 function WsmXhciInventory(var C: TXhciController; const Env: TXhciEnv;
-  Base, MapBytes: QWord; out Error: TXhciError): Boolean;
+  Base, MapBytes: QWord; var Error: TXhciError): Boolean;
 
 implementation
 
 function ReadReg(const C: TXhciController; Offset: LongWord;
-  out Value: LongWord): Boolean;
+  var Value: LongWord): Boolean;
 begin
   Value := 0;
   if not Assigned(C.Env.MmioRead) then
@@ -75,7 +75,7 @@ begin
 end;
 
 function WsmXhciInventory(var C: TXhciController; const Env: TXhciEnv;
-  Base, MapBytes: QWord; out Error: TXhciError): Boolean;
+  Base, MapBytes: QWord; var Error: TXhciError): Boolean;
 var
   Cap: LongWord;
 begin

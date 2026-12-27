@@ -17,7 +17,7 @@
   Походження ідеї послідовності: juv4uk/wsm-os-lisp @ f5b78005d448d91bb3f1e3688e49cd47bc49ea88,
   src/runtime.s (M2 #82). Код тут новий на FPC, не перенесений.
 }
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
 unit wsm_virtio_blk_pci;
 
 interface
@@ -65,7 +65,7 @@ type
     Offset:Word; Value:LongWord):Boolean; cdecl;
   { Width = 1, 2 або 4 байти; адреса фізична, відображення знає платформа. }
   TMmioRead=function(Context:Pointer; Physical:QWord; Width:Byte;
-    out Value:LongWord):Boolean; cdecl;
+    var Value:LongWord):Boolean; cdecl;
   TMmioWrite=function(Context:Pointer; Physical:QWord; Width:Byte;
     Value:LongWord):Boolean; cdecl;
 
@@ -102,16 +102,16 @@ type
 { Вмикає memory space і bus mastering, вимикає INTx (драйвер опитує, а не чекає переривань).
   Успіх лише якщо біти справді встановились у зчитаному значенні. }
 function WsmVirtioBlkPciBind(var Drv:TVirtioBlkPci; const Env:TVirtioBlkPciEnv;
-  const Transport:TVirtioPciTransport; out Error:TVirtioBlkPciError):Boolean;
+  const Transport:TVirtioPciTransport; var Error:TVirtioBlkPciError):Boolean;
 
 { Заповнює платформу для wsm_virtio_blk. Drv має жити стільки ж, скільки пристрій. }
 procedure WsmVirtioBlkPciPlatform(var Drv:TVirtioBlkPci;
-  const Dma:TDmaPageProof; PollBudget:LongWord; out Platform:TVirtioBlkPlatform);
+  const Dma:TDmaPageProof; PollBudget:LongWord; var Platform:TVirtioBlkPlatform);
 
 implementation
 
 function Rd(var D:TVirtioBlkPci; Offset:LongWord; Width:Byte;
-  out Value:LongWord):Boolean;
+  var Value:LongWord):Boolean;
 begin
   Value:=0;
   if (Offset+Width)>D.Transport.CommonCfg.Length then Exit(False);
@@ -144,7 +144,7 @@ begin
 end;
 
 function WsmVirtioBlkPciBind(var Drv:TVirtioBlkPci; const Env:TVirtioBlkPciEnv;
-  const Transport:TVirtioPciTransport; out Error:TVirtioBlkPciError):Boolean;
+  const Transport:TVirtioPciTransport; var Error:TVirtioBlkPciError):Boolean;
 var Raw,Want:LongWord;
 begin
   FillChar(Drv,SizeOf(Drv),0);
@@ -172,7 +172,7 @@ begin
   Drv.PciEnabled:=True; Drv.LastError:=vbpNone; Result:=True;
 end;
 
-function ReadFeatures(var D:TVirtioBlkPci; out F:QWord):Boolean;
+function ReadFeatures(var D:TVirtioBlkPci; var F:QWord):Boolean;
 var Lo,Hi:LongWord;
 begin
   F:=0; Result:=False;
@@ -192,7 +192,7 @@ begin
 end;
 
 function ReadDeviceConfigDword(var D:TVirtioBlkPci; Offset:LongWord;
-  out Value:LongWord):Boolean;
+  var Value:LongWord):Boolean;
 begin
   Value:=0;
   if Offset>D.Transport.DeviceCfg.Length then Exit(False);
@@ -202,8 +202,8 @@ begin
     D.Transport.DeviceCfg.Physical+Offset,4,Value);
 end;
 
-function ReadCapacity(var D:TVirtioBlkPci; out Capacity:QWord;
-  out Error:TVirtioBlkPciError):Boolean;
+function ReadCapacity(var D:TVirtioBlkPci; var Capacity:QWord;
+  var Error:TVirtioBlkPciError):Boolean;
 var BeforeGen,AfterGen,LowPart,HighPart,I:LongWord;
 begin
   Capacity:=0; Error:=vbpDeviceConfigRead; Result:=False;
@@ -224,8 +224,8 @@ begin
   Error:=vbpConfigUnstable;
 end;
 
-function Negotiate(Context:Pointer; out Version1,ReadOnly,
-  FlushSupported:Boolean; out CapacitySectors:QWord):Boolean;
+function Negotiate(Context:Pointer; var Version1,ReadOnly,
+  FlushSupported:Boolean; var CapacitySectors:QWord):Boolean;
 var D:PVirtioBlkPci; Status,Back,I:LongWord; Accept:QWord;
   CapacityError:TVirtioBlkPciError;
 begin
@@ -349,7 +349,7 @@ begin
 end;
 
 procedure WsmVirtioBlkPciPlatform(var Drv:TVirtioBlkPci;
-  const Dma:TDmaPageProof; PollBudget:LongWord; out Platform:TVirtioBlkPlatform);
+  const Dma:TDmaPageProof; PollBudget:LongWord; var Platform:TVirtioBlkPlatform);
 begin
   FillChar(Platform,SizeOf(Platform),0);
   Platform.Context:=@Drv;

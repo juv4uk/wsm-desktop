@@ -7,7 +7,7 @@
   Fresh FPC parser. Port I/O, BAR mapping, bus mastering and MMIO remain
   explicit platform-owned mechanisms. IsMapped must verify the whole interval.
 }
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
 unit wsm_virtio_pci;
 
 interface
@@ -34,7 +34,7 @@ type
     vpeAddressOverflow,vpeCommonTooSmall,vpeNotifyTooSmall,
     vpeBadNotifyMultiplier,vpeRangeNotMapped);
   TPCIPortRead32=function(Context:Pointer; const Bdf:TPCIBdf;
-    Offset:Word; out Value:LongWord):Boolean; cdecl;
+    Offset:Word; var Value:LongWord):Boolean; cdecl;
   TPCIIsMapped=function(Context:Pointer; Physical,Length:QWord):Boolean; cdecl;
   TPciMmioRegion=record Bar:Byte; Physical:QWord; Length:LongWord; end;
   TVirtioPciTransport=record
@@ -46,13 +46,13 @@ type
   end;
 
 function WsmVirtioPciDiscover(Context:Pointer; ReadConfig32:TPCIPortRead32;
-  IsMapped:TPCIIsMapped; out Transport:TVirtioPciTransport;
-  out Error:TVirtioPciError):Boolean;
+  IsMapped:TPCIIsMapped; var Transport:TVirtioPciTransport;
+  var Error:TVirtioPciError):Boolean;
 
 implementation
 
 function ReadCfg(Context:Pointer; Read32:TPCIPortRead32; const Bdf:TPCIBdf;
-  Offset:Word; out Value:LongWord; out Error:TVirtioPciError):Boolean;
+  Offset:Word; var Value:LongWord; var Error:TVirtioPciError):Boolean;
 begin
   Value:=0;
   if (Offset>$FC) or ((Offset and 3)<>0) then
@@ -63,7 +63,7 @@ begin
 end;
 
 function FindDevice(Context:Pointer; Read32:TPCIPortRead32;
-  out Bdf:TPCIBdf; out Error:TVirtioPciError):Boolean;
+  var Bdf:TPCIBdf; var Error:TVirtioPciError):Boolean;
 var B,D,F:LongInt; Raw:LongWord;
 begin
   Result:=False; Error:=vpeNone;
@@ -81,7 +81,7 @@ begin
 end;
 
 function BarPhysical(Context:Pointer; Read32:TPCIPortRead32; const Bdf:TPCIBdf;
-  Bar:Byte; out Physical:QWord; out Error:TVirtioPciError):Boolean;
+  Bar:Byte; var Physical:QWord; var Error:TVirtioPciError):Boolean;
 var Lo,Hi,Kind:LongWord; Offset:Word;
 begin
   Result:=False; Physical:=0;
@@ -105,7 +105,7 @@ end;
 
 function MakeRegion(Context:Pointer; Read32:TPCIPortRead32; IsMapped:TPCIIsMapped;
   const Bdf:TPCIBdf; Bar:Byte; OffsetInBar,Len,MinLen:LongWord;
-  out Region:TPciMmioRegion; out Error:TVirtioPciError):Boolean;
+  var Region:TPciMmioRegion; var Error:TVirtioPciError):Boolean;
 var Base,EndDelta:QWord;
 begin
   Result:=False; FillChar(Region,SizeOf(Region),0);
@@ -130,8 +130,8 @@ begin
 end;
 
 function WsmVirtioPciDiscover(Context:Pointer; ReadConfig32:TPCIPortRead32;
-  IsMapped:TPCIIsMapped; out Transport:TVirtioPciTransport;
-  out Error:TVirtioPciError):Boolean;
+  IsMapped:TPCIIsMapped; var Transport:TVirtioPciTransport;
+  var Error:TVirtioPciError):Boolean;
 var
   Bdf:TPCIBdf;
   Status,PtrDword,Hdr:LongWord;
