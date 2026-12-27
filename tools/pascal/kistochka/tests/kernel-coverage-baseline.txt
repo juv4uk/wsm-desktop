@@ -8,6 +8,19 @@
 # (tests/kernel_coverage_ratchet.sh). Додавати нові PASS - вільно: скрипт
 # сам підказує рядок.
 #
+# 27.12.2026: KISTOCHKA_MAX_MODULES 32 -> 64. Звіт бачить глибші
+#   залежності: замість 6 невідомих одиниць - «не розібрано 24, не
+#   знайдено 27». Перші справжні стіни - розбір ui/src, а не RTL:
+#   vy_krona.pas(26) object; vy_clock.pas(75) external 'c' name;
+#   vy_ornament.pas(1515) межа вузлів AST (70656); vy_editbuf.pas(35)
+#   {$IF FPC_FULLVERSION}; vy_editor_host.pas(311) overload;
+#   vy_frametime.pas(51), vy_hw_profile.pas(253), vy_icons_rhombic.pas(27),
+#   vy_proto.pas(285), vy_install_dlg.pas(30), vy_wirth.pas(55),
+#   vy_editor_diagram.pas(37) - неочікуваний елемент / ідентифікатор;
+#   vy_editor_host.pas(311), vy_install_view.pas(344), vy_settings.pas(147),
+#   vyshnia_selftests.pas(13) - лексична помилка. parse 52/52,
+#   codegen 43/52 - ті самі; ратчет зелений.
+#
 # 27.12.2026 (ще пізніше): wsm.efivars.pas дає codegen PASS - конвенція
 #   ms_abi (rcx, rdx, r8, r9, тіньовий блок 32 байти, п'ятий аргумент на
 #   стеку); parse 52/52, codegen 43/52.

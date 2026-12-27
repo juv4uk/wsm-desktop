@@ -70,7 +70,14 @@ const
   { Скільки аргументів System V передає в регістрах: rdi, rsi, rdx, rcx, r8, r9.
     Більше - уже стек, а його Кісточка для cdecl не розкладає. }
   KISTOCHKA_CDECL_MAX_REGISTERS = 6;
-  KISTOCHKA_MAX_MODULES = 32;
+  { Скільки модулів уміщає таблиця на одну збірку. Було 32: самозбір
+    драйвера (16 модулів) влазить, але звіт корпусу ядра на 32 модулях
+    спинявся, не дійшовши до справжніх залежностей, і показував стінами
+    Math/SysUtils там, де насправді першими стоять розбір ui/src. З 64
+    звіт бачить глибше: deps «не розібрано 24, не знайдено 27» - це
+    vy_krona (object), vy_clock (external), vy_ornament (межа вузлів AST),
+    vy_editbuf ({$IF FPC_FULLVERSION}), vy_editor_host (overload) тощо. }
+  KISTOCHKA_MAX_MODULES = 64;
   { Скільки рівнів вкладеності підпрограм Кісточка розрізняє. Глибше -
     відмова, а не тихо хибна ланка. }
   KISTOCHKA_MAX_STATIC_DEPTH = 8;
