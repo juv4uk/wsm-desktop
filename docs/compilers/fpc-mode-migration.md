@@ -48,10 +48,10 @@
 | — `ui/fp` | 2 | 0 | 2 | 0 |
 | — `ui/fonts` | 2 | 0 | 2 | 0 |
 
-**objfpc лишився тільки у фікстурах Кісточки** — 71 файл
+**objfpc лишився тільки у фікстурах Кісточки** — 69 файлів
 `tools/pascal/kistochka/compat/codegen/*.pas`: це вхідні тести парсера ObjFPC-підмножини,
 їхній сенс — саме ObjFPC-синтаксис. Ратчет `sh scripts/check-fpc-mode-ratchet.sh` дає
-`objfpc=71` (база `docs/compilers/fpc-mode-ratchet.txt`). Живих `{$mode objfpc}` у
+`objfpc=69` (база `docs/compilers/fpc-mode-ratchet.txt`). Живих `{$mode objfpc}` у
 репозиторії немає.
 
 **12 файлів без директиви** — це 11 `.inc` (фрагменти, що успадковують режим свого unit:
@@ -120,6 +120,13 @@
 `-Mobjfpc`; `SizeInt`/`PtrInt` = 8, `Int32`/`LongWord` = 4 в обох режимах. Там само
 видно, що `try` у `{$mode fpc}` немає взагалі, а `{$modeswitch result}` і
 `{$modeswitch out}` працюють.
+
+**Політика Вишні (27.12.2026).** Те, що upstream FPC технічно підтримує ці
+перемикачі, не означає, що вони входять до нашого профілю. Кісточка приймає
+лише чистий `{$mode fpc}` без `{$modeswitch ...}`: замість `out` у джерелі
+використовується `var`, а результат функції задається її власним ім'ям.
+Неявний `Result`, `out` і `advancedrecords` залишені за межами цільового
+корпусу; окремі ObjFPC fixtures не є кодом Вишні.
 
 **Замір.** `tools/pascal/wsm_integer_inventory.pas` (`make -C tools/pascal
 wsm-integer-inventory`) друкує TSV: `шлях`, `рядок`, `режим`, `роль`, `призначення`,
