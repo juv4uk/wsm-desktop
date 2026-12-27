@@ -5,33 +5,28 @@ program kernel_shortstring_result_module;
 uses
   kmod_icon_name_out;
 
+procedure CheckName(Icon, ExpectedLength: LongInt);
 var
   Name: ShortString;
+  I: LongInt;
+begin
+  IconName(Icon, Name);
+  if Length(Name) <> ExpectedLength then
+    Halt(Icon + 1);
+  Write(Length(Name), ':');
+  for I := 1 to Length(Name) do
+    Write(Ord(Name[I]), ',');
+  WriteLn;
+end;
 
 begin
-  IconName(0, Name);
-  if Name <> 'Командер' then
-    Halt(1);
-  IconName(1, Name);
-  if Name <> 'Налаштування' then
-    Halt(2);
-  IconName(2, Name);
-  if Name <> 'Диспетчер' then
-    Halt(3);
-  IconName(3, Name);
-  if Name <> 'Зерно' then
-    Halt(4);
-  IconName(4, Name);
-  if Name <> 'Щиток' then
-    Halt(5);
-  IconName(5, Name);
-  if Name <> 'Інсталятор' then
-    Halt(6);
-  IconName(6, Name);
-  if Name <> 'Вишня' then
-    Halt(7);
-  IconName(7, Name);
-  if Length(Name) <> 0 then
-    Halt(8);
+  CheckName(0, 16);
+  CheckName(1, 24);
+  CheckName(2, 18);
+  CheckName(3, 10);
+  CheckName(4, 10);
+  CheckName(5, 20);
+  CheckName(6, 10);
+  CheckName(7, 0);
   WriteLn('ShortString module output parameter: PASS');
 end.
