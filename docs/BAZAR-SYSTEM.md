@@ -23,6 +23,7 @@ Bazar стає менеджером системи за моделлю Guix: с�
 | Індекс bazar-cache | `bazar/index.txt` у гілці `bazar-cache` | `bazar install`, `bazar system manifest` |
 | Маніфест покоління | `bazar_system_manifest.pas` | `bazar system manifest ІНДЕКС --generation N [--previous M]` |
 | Покоління на диску | `bazar_system_generation.pas` | `bazar system switch/rollback/current КАТАЛОГ` |
+| Збірка системи з декларації | `bazar_system_decl.pas`, `bazar_system_build.pas` | `bazar system build ДЕКЛАРАЦІЯ --root СХОВИЩЕ --out КЕШ` (усі пакети з джерел → nar/, narinfo, index.txt, system.manifest) |
 
 ### Покоління
 
@@ -47,14 +48,15 @@ bazar system rollback /var/lib/bazar/system      # назад на previous= з 
 
 ## Чого ще немає
 
-1. **`bazar system build`** - зібрати всі пакети маніфеста з джерел у
-   сховище (зараз `bazar build` збирає один пакет).
-2. **Активація покоління** - профіль із симлінками на пакети покоління
+1. **Активація покоління** - профіль із симлінками на пакети покоління
    (як `guix system switch` робить `/run/current-system`).
-3. **Інсталятор** - `bazar_install_plan.pas` уже описує план установки з
+2. **Інсталятор** - `bazar_install_plan.pas` уже описує план установки з
    маніфеста, але до поколінь і CLI не під'єднаний.
-4. **Налаштування** - декларативний опис (сервіси, користувачі, мова)
+3. **Налаштування** - декларативний опис (сервіси, користувачі, мова)
    у тому самому маніфесті покоління.
+4. **Збірка з декларації до образу** - `bazar system build` уже пише кеш і
+   `system.manifest`; лишається з'єднати його з `bazar system image` і
+   поколіннями на диску.
 
 ## Порядок роботи
 

@@ -56,8 +56,8 @@ program bazar;
 
 uses
   SysUtils, Classes, bazar_nar, bazar_dependencies, bazar_narinfo, bazar_manager,
-  bazar_build, bazar_system_manifest, bazar_system_generation, bazar_selftest,
-  vy_card, cwstring,
+  bazar_build, bazar_system_manifest, bazar_system_generation,
+  bazar_system_build, bazar_selftest, vy_card, cwstring,
   wsm_utf8_locale;
 
 { Помилка: у режимі fpc винятків немає, тож друкуємо повідомлення й виходимо. }
@@ -82,6 +82,7 @@ begin
   WriteLn(StdErr, 'bazar system manifest ІНДЕКС --generation N [--previous M] [--system-dir КАТАЛОГ]');
   WriteLn(StdErr, 'bazar system switch КАТАЛОГ --generation N | rollback КАТАЛОГ | current КАТАЛОГ');
   WriteLn(StdErr, 'bazar system verify МАНІФЕСТ ІНДЕКС');
+  WriteLn(StdErr, 'bazar system build ДЕКЛАРАЦІЯ --root СХОВИЩЕ --out КЕШ [--generation N] [--previous M] [--fpc КОМПІЛЯТОР] [--cpu-level v1..v4]');
   Halt(2);
 end;
 
@@ -121,12 +122,18 @@ var
   Gen, PrevGen: QWord;
   IndexFile, ManifestFile: TStringList;
   SysManifest: TSystemManifest;
+  OutDir: string;
+  HasOut, IsSystemBuild: Boolean;
+  SystemCpuLevel: Byte;
 begin
   if ParamCount < 1 then
     Usage;
   Args := TStringList.Create;
     for I := 2 to ParamCount do
       Args.Add(ParamStr(I));
+      { bazar system build - команда з двох слів: system і build. }
+      IsSystemBuild := (ParamStr(1) = 'system') and (ParamCount >= 2) and
+        (ParamStr(2) = 'build');
       Root := GetEnvironmentVariable('BAZAR_ROOT');
       if Root = '' then
         Root := '/bazar';
@@ -151,6 +158,12 @@ begin
       FpcPath := TakeOption('--fpc', Args);
       if HasFpc and (FpcPath = '') then
         Fail('після --fpc немає шляху до компілятора');
+      HasOut := Args.IndexOf('--out') >= 0;
+      OutDir := TakeOption('--out', Args);
+      if HasOut and (OutDir = '') then
+        Fail('після --out немає шляху до кешу');
+      if HasOut and not IsSystemBuild then
+        Usage;
       HasSource := Args.IndexOf('--source') >= 0;
       SourceDir := TakeOption('--source', Args);
       HasProject := Args.IndexOf('--project') >= 0;
@@ -193,10 +206,11 @@ begin
       if (HasNarInfo or HasTrustedKeys or RequireSignature or HasVariants) and
          (ParamStr(1) <> 'install') then
         Usage;
-      if HasCpuLevel and not ((ParamStr(1) = 'install') or (ParamStr(1) = 'build')) then
+      if HasCpuLevel and not ((ParamStr(1) = 'install') or
+         (ParamStr(1) = 'build') or IsSystemBuild) then
         Usage;
       if HasFpc and not ((ParamStr(1) = 'build') or
-         ((ParamStr(1) = 'install') and HasVariants)) then
+         ((ParamStr(1) = 'install') and HasVariants) or IsSystemBuild) then
         Usage;
       if (HasSource or HasProject) and
          not ((ParamStr(1) = 'install') and HasVariants) then
@@ -371,6 +385,30 @@ begin
         else
           WriteLn('previous=none');
         WriteLn('package.count=', Length(SysManifest.PackageIds));
+      end
+      else if IsSystemBuild and (Args.Count = 2) and (Args[0] = 'build') then
+      begin
+        { Покоління типово перше: build і system manifest мусять дати однаковий
+          system.manifest для тієї самої декларації. }
+        Gen := 1;
+        if HasGeneration and not TryStrToQWord(GenerationText, Gen) then
+          Fail('--generation має бути цілим числом');
+        PrevGen := 0;
+        if PreviousText <> '' then
+          if not TryStrToQWord(PreviousText, PrevGen) then
+            Fail('--previous має бути цілим числом');
+        if not HasOut then
+          Fail('bazar system build потребує --out КЕШ');
+        if HasCpuLevel then
+          SystemCpuLevel := CpuLevel
+        else
+          SystemCpuLevel := 0;
+        SystemError := '';
+        if not BazarSystemBuild(Args[1], Root, OutDir, FpcPath, SystemCpuLevel,
+          Gen, PrevGen, PreviousText <> '', SystemError) then
+          Fail(SystemError);
+        WriteLn('кеш: ', IncludeTrailingPathDelimiter(OutDir));
+        WriteLn('покоління: ', Gen);
       end
       else if (ParamStr(1) = 'trust') and (Args.Count = 1) then
       begin

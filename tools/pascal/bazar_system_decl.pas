@@ -41,6 +41,12 @@ type
     Name: string;
     CpuLevel: Byte;
     PackageIds: TSystemPackageIds;
+    { Рецепт збірки з джерел: source.N (тека), project.N (файл проєкту) і
+      compiler.N (fpc або kistochka). Усі три або порожні (декларація лише
+      описує набір, нічого не збирає), або мають по запису на кожен пакет. }
+    SourceDirs: TSystemStringArray;
+    ProjectFiles: TSystemStringArray;
+    Compilers: TSystemStringArray;
     Services: TSystemStringArray;
     SettingKeys: TSystemStringArray;
     SettingValues: TSystemStringArray;
@@ -64,7 +70,7 @@ function BazarSystemDeclSerialize(const Decl: TSystemDecl;
 implementation
 
 uses
-  SysUtils, vy_card;
+  SysUtils, vy_card, vy_package_id;
 
 const
   DeclFormatVersion = '1';
@@ -79,11 +85,14 @@ const
   KindCpuLevel = 2;
   KindPackageCount = 3;
   KindPackage = 4;
-  KindServiceCount = 5;
-  KindService = 6;
-  KindSetting = 7;
-  KindBootLoader = 8;
-  KindBootKernel = 9;
+  KindSource = 5;
+  KindProject = 6;
+  KindCompiler = 7;
+  KindServiceCount = 8;
+  KindService = 9;
+  KindSetting = 10;
+  KindBootLoader = 11;
+  KindBootKernel = 12;
   KindUnknown = -1;
 
 function NextLine(const Text: string; var Position: SizeInt;
@@ -200,6 +209,27 @@ begin
     if not ParseSmallPositive(Suffix, DeclMaxPackages, Ordinal) then
       Ordinal := 0;
   end
+  else if Copy(Key, 1, 7) = 'source.' then
+  begin
+    KeyKind := KindSource;
+    Suffix := Copy(Key, 8, MaxInt);
+    if not ParseSmallPositive(Suffix, DeclMaxPackages, Ordinal) then
+      Ordinal := 0;
+  end
+  else if Copy(Key, 1, 8) = 'project.' then
+  begin
+    KeyKind := KindProject;
+    Suffix := Copy(Key, 9, MaxInt);
+    if not ParseSmallPositive(Suffix, DeclMaxPackages, Ordinal) then
+      Ordinal := 0;
+  end
+  else if Copy(Key, 1, 9) = 'compiler.' then
+  begin
+    KeyKind := KindCompiler;
+    Suffix := Copy(Key, 10, MaxInt);
+    if not ParseSmallPositive(Suffix, DeclMaxPackages, Ordinal) then
+      Ordinal := 0;
+  end
   else if Copy(Key, 1, 8) = 'service.' then
   begin
     KeyKind := KindService;
@@ -209,6 +239,27 @@ begin
   end
   else if Copy(Key, 1, 8) = 'setting.' then
     KeyKind := KindSetting;
+end;
+
+{ Ім'я-версія без 7hex: два сегменти через останній дефіс, кожен за
+  граматикою сегмента ID (ім'я - малі, версія - великі теж дозволені). }
+function DeclStemValid(const Value: string): Boolean;
+var
+  I: LongInt;
+  NamePart, VersionPart: TPackageId;
+begin
+  DeclStemValid := False;
+  if (Value = '') or (Length(Value) > 63 + 1 + 31) then
+    Exit;
+  for I := Length(Value) downto 1 do
+    if Value[I] = '-' then
+      Break;
+  if (I <= 1) or (I >= Length(Value)) then
+    Exit;
+  NamePart := Copy(Value, 1, I - 1);
+  VersionPart := Copy(Value, I + 1, MaxInt);
+  DeclStemValid := PackageSegmentValid(NamePart, 63, False) and
+    PackageSegmentValid(VersionPart, 31, True);
 end;
 
 { Спільна перевірка вже розібраної декларації: нею користуються і
@@ -244,7 +295,11 @@ begin
   end;
   for I := 0 to Length(Decl.PackageIds) - 1 do
   begin
-    if not CardPackageIdValid(Decl.PackageIds[I]) then
+    { З рецептом збірки (source.N/project.N) пакет може бути і без 7hex:
+      ім'я-версія - бо 7hex ще не знає збірка. Без рецепта - лише точний ID. }
+    if not (CardPackageIdValid(Decl.PackageIds[I]) or
+       ((Length(Decl.SourceDirs) > 0) and
+        DeclStemValid(Decl.PackageIds[I]))) then
     begin
       ErrorText := 'недопустимий package ID: ' + Decl.PackageIds[I];
       Exit;
@@ -256,6 +311,41 @@ begin
           Decl.PackageIds[I];
         Exit;
       end;
+  end;
+
+  { Рецепт збірки: або порожній (декларація нічого не збирає), або source і
+    project на кожен пакет. compiler.N - fpc (усталено) або kistochka. }
+  if (Length(Decl.SourceDirs) <> 0) or (Length(Decl.ProjectFiles) <> 0) or
+     (Length(Decl.Compilers) <> 0) then
+  begin
+    if (Length(Decl.SourceDirs) <> Length(Decl.PackageIds)) or
+       (Length(Decl.ProjectFiles) <> Length(Decl.PackageIds)) then
+    begin
+      ErrorText := 'source.N і project.N мають бути на кожен пакет декларації';
+      Exit;
+    end;
+    if (Length(Decl.Compilers) <> 0) and
+       (Length(Decl.Compilers) <> Length(Decl.PackageIds)) then
+    begin
+      ErrorText := 'compiler.N має бути на кожен пакет декларації';
+      Exit;
+    end;
+    for I := 0 to Length(Decl.PackageIds) - 1 do
+    begin
+      if (Decl.SourceDirs[I] = '') or (Decl.ProjectFiles[I] = '') then
+      begin
+        ErrorText := 'порожній source.' + IntToStr(I + 1) + ' або project.' +
+          IntToStr(I + 1);
+        Exit;
+      end;
+      if (Length(Decl.Compilers) <> 0) and (Decl.Compilers[I] <> '') and
+         (Decl.Compilers[I] <> 'fpc') and (Decl.Compilers[I] <> 'kistochka') then
+      begin
+        ErrorText := 'compiler.' + IntToStr(I + 1) +
+          ' має бути fpc або kistochka, а не ' + Decl.Compilers[I];
+        Exit;
+      end;
+    end;
   end;
 
   if Length(Decl.Services) > DeclMaxServices then
@@ -370,6 +460,9 @@ begin
   Decl.Name := '';
   Decl.CpuLevel := 0;
   SetLength(Decl.PackageIds, 0);
+  SetLength(Decl.SourceDirs, 0);
+  SetLength(Decl.ProjectFiles, 0);
+  SetLength(Decl.Compilers, 0);
   SetLength(Decl.Services, 0);
   SetLength(Decl.SettingKeys, 0);
   SetLength(Decl.SettingValues, 0);
@@ -484,6 +577,45 @@ begin
           LastOrdinal := Ordinal;
           SetLength(Decl.PackageIds, Length(Decl.PackageIds) + 1);
           Decl.PackageIds[High(Decl.PackageIds)] := Value;
+        end;
+      KindSource, KindProject, KindCompiler:
+        begin
+          { Нумерація кожного роду йде підряд від 1; LastOrdinal спільний,
+            тож на зміні роду він скидається. }
+          if Kind <> LastKind then
+            LastOrdinal := 0;
+          if Ordinal = 0 then
+          begin
+            ErrorText := 'недопустимий номер ' + Key;
+            Exit;
+          end;
+          if Ordinal <> LastOrdinal + 1 then
+          begin
+            ErrorText := 'неканонічний порядок ' + Key + ': очікувався ' +
+              IntToStr(LastOrdinal + 1);
+            Exit;
+          end;
+          if (PackageCount = 0) or (Ordinal > PackageCount) then
+          begin
+            ErrorText := Key + ' виходить за межі package-count';
+            Exit;
+          end;
+          LastOrdinal := Ordinal;
+          if Kind = KindSource then
+          begin
+            SetLength(Decl.SourceDirs, Length(Decl.SourceDirs) + 1);
+            Decl.SourceDirs[High(Decl.SourceDirs)] := Value;
+          end
+          else if Kind = KindProject then
+          begin
+            SetLength(Decl.ProjectFiles, Length(Decl.ProjectFiles) + 1);
+            Decl.ProjectFiles[High(Decl.ProjectFiles)] := Value;
+          end
+          else
+          begin
+            SetLength(Decl.Compilers, Length(Decl.Compilers) + 1);
+            Decl.Compilers[High(Decl.Compilers)] := Value;
+          end;
         end;
       KindService:
         begin
@@ -615,6 +747,24 @@ begin
     ErrorText := 'кількість рядків package.N не відповідає package-count';
     Exit;
   end;
+  if (Length(Decl.SourceDirs) <> 0) and
+     (Length(Decl.SourceDirs) <> PackageCount) then
+  begin
+    ErrorText := 'кількість рядків source.N не відповідає package-count';
+    Exit;
+  end;
+  if (Length(Decl.ProjectFiles) <> 0) and
+     (Length(Decl.ProjectFiles) <> PackageCount) then
+  begin
+    ErrorText := 'кількість рядків project.N не відповідає package-count';
+    Exit;
+  end;
+  if (Length(Decl.Compilers) <> 0) and
+     (Length(Decl.Compilers) <> PackageCount) then
+  begin
+    ErrorText := 'кількість рядків compiler.N не відповідає package-count';
+    Exit;
+  end;
   if (ServiceCount = 0) and (Length(Decl.Services) > 0) then
   begin
     ErrorText := 'декларація не містить service-count';
@@ -650,6 +800,20 @@ begin
   for I := 0 to Length(Decl.PackageIds) - 1 do
     Text := Text + 'package.' + IntToStr(I + 1) + '=' + Decl.PackageIds[I] +
       #10;
+  if Length(Decl.SourceDirs) > 0 then
+  begin
+    for I := 0 to Length(Decl.SourceDirs) - 1 do
+      Text := Text + 'source.' + IntToStr(I + 1) + '=' + Decl.SourceDirs[I] +
+        #10;
+    for I := 0 to Length(Decl.ProjectFiles) - 1 do
+      Text := Text + 'project.' + IntToStr(I + 1) + '=' +
+        Decl.ProjectFiles[I] + #10;
+    if Length(Decl.Compilers) > 0 then
+      for I := 0 to Length(Decl.Compilers) - 1 do
+        if Decl.Compilers[I] <> '' then
+          Text := Text + 'compiler.' + IntToStr(I + 1) + '=' +
+            Decl.Compilers[I] + #10;
+  end;
   if Length(Decl.Services) > 0 then
   begin
     Text := Text + 'service-count=' + IntToStr(Length(Decl.Services)) + #10;
