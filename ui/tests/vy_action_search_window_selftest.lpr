@@ -59,7 +59,10 @@ begin
   for I := 0 to Wm.Apps[App].MenuCount[Menu] - 1 do
     if (Wm.Apps[App].MenuItems[Menu, I].Text = Caption) and
        (Wm.Apps[App].MenuItems[Menu, I].Cmd = Command) then
-      Exit(True);
+    begin
+      MenuHasCaption := True;
+      Exit;
+    end;
 end;
 
 procedure TypeUk(const PhysicalKeys: string);
