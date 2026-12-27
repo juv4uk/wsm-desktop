@@ -7,7 +7,7 @@
 }
 unit wsm.power;
 
-{$mode fpc}{$modeswitch result}{$J-}{$CODEPAGE UTF8}
+{$mode fpc}{$J-}{$CODEPAGE UTF8}
 
 interface
 
@@ -48,7 +48,7 @@ implementation
 
 function SleepControl(Current: Word; SleepType: Byte): Word;
 begin
-  Result := (Current and not Word(WSM_POWER_SLP_TYP_MASK)) or
+  SleepControl := (Current and not Word(WSM_POWER_SLP_TYP_MASK)) or
     (Word(SleepType) shl 10) or WSM_POWER_SLP_EN;
 end;
 
@@ -57,7 +57,7 @@ function WsmPowerShutdown(const Info: TWsmAcpiPowerInfo; const Io: TWsmPowerIo;
 var
   CurrentA, CurrentB, NewA, NewB: Word;
 begin
-  Result := False;
+  WsmPowerShutdown := False;
   Error := '';
   if not Info.ShutdownValid then
   begin
@@ -113,7 +113,7 @@ begin
     Error := 'cannot write PM1a control register';
     Exit;
   end;
-  Result := True;
+  WsmPowerShutdown := True;
 end;
 
 function WsmPowerReboot(const Info: TWsmAcpiPowerInfo; const Io: TWsmPowerIo;
@@ -122,12 +122,12 @@ var
   Status: Byte;
   I: LongWord;
 begin
-  Result := False;
+  WsmPowerReboot := False;
   Error := '';
   if Info.ResetValid and (Info.ResetPort <> 0) and Assigned(Io.WritePort8) then
     if Io.WritePort8(Io.Context, Info.ResetPort, Info.ResetValue) then
     begin
-      Result := True;
+      WsmPowerReboot := True;
       Exit;
     end;
   if not Assigned(Io.ReadPort8) or not Assigned(Io.WritePort8) then
@@ -150,7 +150,7 @@ begin
         Error := 'cannot issue keyboard-controller reset';
         Exit;
       end;
-      Result := True;
+      WsmPowerReboot := True;
       Exit;
     end;
     Inc(I);
