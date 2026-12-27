@@ -2709,14 +2709,14 @@ var
   PowerCalls: LongInt = 0;
 
 { Підставне живлення: тест ніколи не чіпає машину. }
-function TestPower(Action: TOsPowerAction; out Message: string): Boolean;
+function TestPower(Action: TOsPowerAction; var Message: string): Boolean;
 begin
   Inc(PowerCalls);
   Message := '';
   Result := True;
 end;
 
-function TestStorageLine(Index: LongInt; out Line: string): Boolean;
+function TestStorageLine(Index: LongInt; var Line: string): Boolean;
 begin
   Line := '';
   Result := True;

@@ -12,7 +12,7 @@
 }
 unit vy_hw_profile;
 
-{$mode fpc}{$modeswitch result}{$modeswitch out}{$modeswitch exceptions}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch exceptions}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -35,7 +35,7 @@ type
   end;
 
 { '' якщо докази придатні, інакше причина українською. }
-function HwProfileCheck(const Json: string; out Info: THwProfileInfo): string;
+function HwProfileCheck(const Json: string; var Info: THwProfileInfo): string;
 
 { 'pci:v00001AF4d00001043...' -> '1af4:1043'; '' якщо це не PCI. }
 function HwPciIdOf(const Modalias: string): string;
@@ -61,18 +61,18 @@ function ObjStr(O: TJSONObject; const Key: string): string;
 var
   D: TJSONData;
 begin
-  Result := '';
+  ObjStr := '';
   D := O.Find(Key);
   if (D <> nil) and (D.JSONType = jtString) then
-    Result := D.AsString;
+    ObjStr := D.AsString;
 end;
 
 function IsHex(const S: string; N: LongInt): Boolean;
 var
   I: LongInt;
 begin
-  Result := Length(S) = N;
-  if Result then
+  IsHex := Length(S) = N;
+  if IsHex then
     for I := 1 to N do
       if not (S[I] in ['0'..'9', 'a'..'f']) then
         Exit(False);
@@ -84,8 +84,8 @@ var
   Prev: Char;
 begin
   Slash := Pos('/', S);
-  Result := (Slash > 1) and (Slash < Length(S)) and (Pos('/', Copy(S, Slash + 1, Length(S))) = 0);
-  if not Result then
+  SlugOk := (Slash > 1) and (Slash < Length(S)) and (Pos('/', Copy(S, Slash + 1, Length(S))) = 0);
+  if not SlugOk then
     Exit;
   Prev := '-';
   for I := 1 to Length(S) do
@@ -107,17 +107,17 @@ begin
     else
       Exit(False);
   end;
-  Result := Prev <> '-';
+  SlugOk := Prev <> '-';
 end;
 
-function StringList(O: TJSONObject; const Key: string; out Items: THwTextArray; MinCount: LongInt): string;
+function StringList(O: TJSONObject; const Key: string; var Items: THwTextArray; MinCount: LongInt): string;
 var
   D: TJSONData;
   A: TJSONArray;
   I: LongInt;
 begin
   Items := nil;
-  Result := '';
+  StringList := '';
   D := O.Find(Key);
   if (D = nil) or (D.JSONType <> jtArray) then
     Exit('немає масиву ' + Key);
@@ -135,10 +135,10 @@ end;
 
 function SafeRelPath(const P: string): Boolean;
 begin
-  Result := (P <> '') and (P[1] <> '/') and (P[1] <> '\') and (Pos('..', P) = 0) and (Pos(':', P) = 0);
+  SafeRelPath := (P <> '') and (P[1] <> '/') and (P[1] <> '\') and (Pos('..', P) = 0) and (Pos(':', P) = 0);
 end;
 
-function HwProfileCheck(const Json: string; out Info: THwProfileInfo): string;
+function HwProfileCheck(const Json: string; var Info: THwProfileInfo): string;
 var
   Data, D: TJSONData;
   Root, Prof, Sig, Fn, Art: TJSONObject;
@@ -261,7 +261,7 @@ begin
       Info.DiskSize := D.AsInt64;
       Info.HasTargetDisk := True;
     end;
-    Result := '';
+    HwProfileCheck := '';
   finally
     Data.Free;
   end;
@@ -271,7 +271,7 @@ function HwPciIdOf(const Modalias: string): string;
 var
   V, D: string;
 begin
-  Result := '';
+  HwPciIdOf := '';
   { pci:vVVVVVVVVdDDDDDDDD...: 'v' на 5-й позиції, 8 цифр, 'd' на 14-й, 8 цифр }
   if (Copy(Modalias, 1, 4) <> 'pci:') or (Length(Modalias) < 22) or (Modalias[5] <> 'v') or
      (Modalias[14] <> 'd') then
@@ -279,7 +279,7 @@ begin
   V := LowerCase(Copy(Modalias, 6, 8));
   D := LowerCase(Copy(Modalias, 15, 8));
   if IsHex(V, 8) and IsHex(D, 8) and (Copy(V, 1, 4) = '0000') and (Copy(D, 1, 4) = '0000') then
-    Result := Copy(V, 5, 4) + ':' + Copy(D, 5, 4);
+    HwPciIdOf := Copy(V, 5, 4) + ':' + Copy(D, 5, 4);
 end;
 
 function HwProfileMatches(const Info: THwProfileInfo; const Modaliases: THwTextArray): Boolean;
@@ -307,7 +307,7 @@ begin
     if (not Info.MatchAny) and (not Found) then
       Exit(False);
   end;
-  Result := not Info.MatchAny;
+  HwProfileMatches := not Info.MatchAny;
 end;
 
 procedure HwProfileEvaluateDisks(const Info: THwProfileInfo; var Snap: THwSnapshot);

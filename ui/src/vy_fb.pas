@@ -12,7 +12,7 @@
 }
 unit vy_fb;
 
-{$mode fpc}{$modeswitch result}{$modeswitch out}{$modeswitch exceptions}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch exceptions}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -43,25 +43,25 @@ const
 { Перевіряє формат і безпечний розмір буфера для заданого fbdev-режиму. }
 { Accept only raw packed truecolor RGB without an alpha plane. }
 function FbModeSupported(AType, ATypeAux, AVisual, TransparencyLength: LongWord): Boolean;
-function FbBufferSize(const I: TFbInfo; out RequiredBytes: QWord): Boolean;
+function FbBufferSize(const I: TFbInfo; var RequiredBytes: QWord): Boolean;
 { Додатково перевіряє, що драйвер повідомив достатній обсяг відеопам'яті. }
 function FbMemoryFits(const I: TFbInfo; AvailableBytes: QWord;
-  out RequiredBytes: QWord): Boolean;
+  var RequiredBytes: QWord): Boolean;
 { Validates virtual geometry against visible mode, line_length and smem_len. }
 function FbVirtualBufferFits(const I: TFbInfo; VirtualWidth, VirtualHeight,
-  AvailableBytes: QWord; out VirtualBytes: QWord): Boolean;
+  AvailableBytes: QWord; var VirtualBytes: QWord): Boolean;
 { Requires the mmap extent and staging array to match the mode's exact size. }
 function FbMappedBufferValid(const I: TFbInfo; MappedBytes, StagingBytes: QWord;
-  out RequiredBytes: QWord): Boolean;
+  var RequiredBytes: QWord): Boolean;
 
 function PackRgb(const I: TFbInfo; R, G, B: Byte): QWord;
 { Ціле збільшення, що вміщує кадр. False, якщо екран менший за кадр. }
-function FbScale(const I: TFbInfo; const F: TFrame; out Scale, OffX, OffY: LongInt): Boolean;
+function FbScale(const I: TFbInfo; const F: TFrame; var Scale, OffX, OffY: LongInt): Boolean;
 { Малює кадр у пам'ять розміром Stride*Height. Підтримує 16, 24, 32 біти. }
 function RenderToBuffer(const I: TFbInfo; const F: TFrame; Buf: PByte): Boolean;
 { Decode packed little-endian RGB scanout into a bounded 1-bit frame (pure memory operation). }
 function FbCaptureToFrame(const I: TFbInfo; Source: PByte; SourceBytes: QWord;
-  MaxWidth, MaxHeight: LongInt; Threshold: Byte; out F: TFrame): Boolean;
+  MaxWidth, MaxHeight: LongInt; Threshold: Byte; var F: TFrame): Boolean;
 type
   { Стан відкритого пристрою. Поля змінює лише цей модуль (контракт mmap), решта їх лише передає. }
   TFbDev = record
@@ -103,18 +103,18 @@ var
 begin
   MaxCode := (QWord(1) shl Bits) - 1;
   { Round to the nearest code value for a linear component ramp. }
-  Result := (QWord(Value) * MaxCode + 127) div 255;
+  QuantizeChannel := (QWord(Value) * MaxCode + 127) div 255;
 end;
 
 function PackRgb(const I: TFbInfo; R, G, B: Byte): QWord;
 begin
-  Result :=
+  PackRgb :=
     (QuantizeChannel(R, I.RedLen) shl I.RedOff) or
     (QuantizeChannel(G, I.GreenLen) shl I.GreenOff) or
     (QuantizeChannel(B, I.BlueLen) shl I.BlueOff);
 end;
 
-function FbScale(const I: TFbInfo; const F: TFrame; out Scale, OffX, OffY: LongInt): Boolean;
+function FbScale(const I: TFbInfo; const F: TFrame; var Scale, OffX, OffY: LongInt): Boolean;
 var
   SX, SY: LongInt;
 begin
@@ -129,7 +129,7 @@ begin
     Exit(False);
   OffX := (I.Width - F.Width * Scale) div 2;
   OffY := (I.Height - F.Height * Scale) div 2;
-  Result := True;
+  FbScale := True;
 end;
 
 procedure PutPixel(const I: TFbInfo; Row: PByte; X: LongInt; Value: QWord);
@@ -182,7 +182,7 @@ end;
 
 function BitFieldsOverlap(AOff, ALen, BOff, BLen: LongInt): Boolean;
 begin
-  Result := (AOff < BOff + BLen) and (BOff < AOff + ALen);
+  BitFieldsOverlap := (AOff < BOff + BLen) and (BOff < AOff + ALen);
 end;
 
 { Validate all metadata before pointer arithmetic or frame access.  TFbInfo and
@@ -193,16 +193,16 @@ function FbModeSupported(AType, ATypeAux, AVisual, TransparencyLength: LongWord)
 begin
   { The renderer writes RGB bitfields directly. It does not program a CLUT
     and does not populate an alpha/transparency component. }
-  Result := (AType = FbTypePackedPixels) and (ATypeAux = 0) and
+  FbModeSupported := (AType = FbTypePackedPixels) and (ATypeAux = 0) and
     (AVisual = FbVisualTrueColor) and (TransparencyLength = 0);
 end;
 
-function FbBufferSize(const I: TFbInfo; out RequiredBytes: QWord): Boolean;
+function FbBufferSize(const I: TFbInfo; var RequiredBytes: QWord): Boolean;
 var
   BytesPerPixel, MinStride: LongInt;
 begin
   RequiredBytes := 0;
-  Result := False;
+  FbBufferSize := False;
 
   if (I.Width <= 0) or (I.Height <= 0) then Exit;
   if not (I.Bpp in [16, 24, 32]) then Exit;
@@ -224,26 +224,26 @@ begin
      BitFieldsOverlap(I.GreenOff, I.GreenLen, I.BlueOff, I.BlueLen) then Exit;
 
   RequiredBytes := QWord(I.Stride) * QWord(I.Height);
-  Result := RequiredBytes <= QWord(High(LongInt));
-  if not Result then RequiredBytes := 0;
+  FbBufferSize := RequiredBytes <= QWord(High(LongInt));
+  if not FbBufferSize then RequiredBytes := 0;
 end;
 
 function FbMemoryFits(const I: TFbInfo; AvailableBytes: QWord;
-  out RequiredBytes: QWord): Boolean;
+  var RequiredBytes: QWord): Boolean;
 begin
-  Result := FbBufferSize(I, RequiredBytes);
-  if not Result then Exit;
-  Result := RequiredBytes <= AvailableBytes;
-  if not Result then RequiredBytes := 0;
+  FbMemoryFits := FbBufferSize(I, RequiredBytes);
+  if not FbMemoryFits then Exit;
+  FbMemoryFits := RequiredBytes <= AvailableBytes;
+  if not FbMemoryFits then RequiredBytes := 0;
 end;
 
 function FbVirtualBufferFits(const I: TFbInfo; VirtualWidth, VirtualHeight,
-  AvailableBytes: QWord; out VirtualBytes: QWord): Boolean;
+  AvailableBytes: QWord; var VirtualBytes: QWord): Boolean;
 var
   VisibleBytes, BytesPerPixel, MinVirtualStride: QWord;
 begin
   VirtualBytes := 0;
-  Result := False;
+  FbVirtualBufferFits := False;
   if not FbBufferSize(I, VisibleBytes) then Exit;
   if (VirtualWidth < QWord(I.Width)) or
      (VirtualHeight < QWord(I.Height)) then Exit;
@@ -256,20 +256,20 @@ begin
 
   if VirtualHeight > High(QWord) div QWord(I.Stride) then Exit;
   VirtualBytes := QWord(I.Stride) * VirtualHeight;
-  Result := (VirtualBytes >= VisibleBytes) and
+  FbVirtualBufferFits := (VirtualBytes >= VisibleBytes) and
     (VirtualBytes <= AvailableBytes);
-  if not Result then VirtualBytes := 0;
+  if not FbVirtualBufferFits then VirtualBytes := 0;
 end;
 
 function FbMappedBufferValid(const I: TFbInfo; MappedBytes, StagingBytes: QWord;
-  out RequiredBytes: QWord): Boolean;
+  var RequiredBytes: QWord): Boolean;
 begin
   RequiredBytes := 0;
-  Result := False;
+  FbMappedBufferValid := False;
   if (MappedBytes = 0) or (StagingBytes <> MappedBytes) then Exit;
   if not FbMemoryFits(I, MappedBytes, RequiredBytes) then Exit;
-  Result := RequiredBytes = MappedBytes;
-  if not Result then RequiredBytes := 0;
+  FbMappedBufferValid := RequiredBytes = MappedBytes;
+  if not FbMappedBufferValid then RequiredBytes := 0;
 end;
 
 function FbLayoutValid(const I: TFbInfo; const F: TFrame): Boolean;
@@ -277,7 +277,7 @@ var
   RequiredBytes, FrameBytes: QWord;
   MinFrameStride: LongInt;
 begin
-  Result := False;
+  FbLayoutValid := False;
   if not FbBufferSize(I, RequiredBytes) then Exit;
 
   if (F.Width <= 0) or (F.Height <= 0) or (F.Stride <= 0) then Exit;
@@ -289,7 +289,7 @@ begin
   if (FrameBytes > QWord(High(LongInt))) or
      (FrameBytes > QWord(Length(F.Bits))) then Exit;
 
-  Result := True;
+  FbLayoutValid := True;
 end;
 
 function RenderToBuffer(const I: TFbInfo; const F: TFrame; Buf: PByte): Boolean;
@@ -297,7 +297,7 @@ var
   Scale, OffX, OffY, Y, FY, K: LongInt;
   Ink, Paper, Margin: QWord;
 begin
-  Result := False;
+  RenderToBuffer := False;
   if Buf = nil then Exit;
   if not FbLayoutValid(I, F) then Exit;
   if not FbScale(I, F, Scale, OffX, OffY) then Exit;
@@ -327,7 +327,7 @@ begin
     for K := Y + 1 to I.Height - 1 do
       Move((Buf + Y * I.Stride)^, (Buf + K * I.Stride)^, I.Stride);
   end;
-  Result := True;
+  RenderToBuffer := True;
 end;
 
 function CaptureChannel(Pixel: QWord; Offset, Bits: LongInt): Byte;
@@ -336,11 +336,11 @@ var
 begin
   Mask := (QWord(1) shl Bits) - 1;
   Code := (Pixel shr Offset) and Mask;
-  Result := Byte((Code * 255 + (Mask div 2)) div Mask);
+  CaptureChannel := Byte((Code * 255 + (Mask div 2)) div Mask);
 end;
 
 function FbCaptureToFrame(const I: TFbInfo; Source: PByte; SourceBytes: QWord;
-  MaxWidth, MaxHeight: LongInt; Threshold: Byte; out F: TFrame): Boolean;
+  MaxWidth, MaxHeight: LongInt; Threshold: Byte; var F: TFrame): Boolean;
 var
   RequiredBytes: QWord;
   OutW, OutH, X, Y, SourceX, SourceY, BytesPerPixel: LongInt;
@@ -349,7 +349,7 @@ var
   R, G, B, Luminance: LongInt;
 begin
   FrameInit(F, 0, 0);
-  Result := False;
+  FbCaptureToFrame := False;
   if (Source = nil) or (MaxWidth <= 0) or (MaxHeight <= 0) then Exit;
   if (MaxWidth > FbCaptureLimitWidth) or
      (MaxHeight > FbCaptureLimitHeight) then Exit;
@@ -405,7 +405,7 @@ begin
         FrameSetPhys(F, X, Y, True);
     end;
   end;
-  Result := True;
+  FbCaptureToFrame := True;
 end;
 {$IFDEF LINUX}
 {$PACKRECORDS C}
@@ -572,7 +572,7 @@ begin
   D.PrevW := 0;
   D.PrevH := 0;
   D.IsOpen := True;
-  Result := '';
+  FbOpen := '';
 end;
 
 function FbShow(var D: TFbDev; const F: TFrame): string;
@@ -616,7 +616,7 @@ begin
     Move(D.Mem[Y * D.Info.Stride], (PByte(D.Map) + Y * D.Info.Stride)^, D.Info.Stride * Scale);
   end;
   D.Prev := Copy(F.Bits, 0, Length(F.Bits));
-  Result := '';
+  FbShow := '';
 end;
 
 procedure FbClose(var D: TFbDev);
@@ -647,12 +647,12 @@ end;
 function FbOpen(const Path: string; var D: TFbDev): string;
 begin
   D.IsOpen := False;
-  Result := 'вивід у фреймбуфер доступний лише на Linux';
+  FbOpen := 'вивід у фреймбуфер доступний лише на Linux';
 end;
 
 function FbShow(var D: TFbDev; const F: TFrame): string;
 begin
-  Result := 'вивід у фреймбуфер доступний лише на Linux';
+  FbShow := 'вивід у фреймбуфер доступний лише на Linux';
 end;
 
 procedure FbClose(var D: TFbDev);
@@ -666,13 +666,13 @@ var
   Waited: LongInt;
 begin
   FillChar(D, SizeOf(D), 0);
-  Result := FbOpen(Dev, D);
-  if Result <> '' then
+  ShowOnFramebuffer := FbOpen(Dev, D);
+  if ShowOnFramebuffer <> '' then
     Exit;
   Waited := 0;
   repeat
-    Result := FbShow(D, F);
-    if Result <> '' then
+    ShowOnFramebuffer := FbShow(D, F);
+    if ShowOnFramebuffer <> '' then
       Break;
     Sleep(1000);
     Inc(Waited);

@@ -20,7 +20,7 @@
 
 program vy_text_fittext_selftest;
 
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF}
@@ -45,14 +45,14 @@ end;
 { Тіло результату: FitText без кінцевої трикрапки. }
 function CutBody(const Fitted: string): string;
 begin
-  Result := Fitted;
-  if (Length(Result) >= 3) and (Copy(Result, Length(Result) - 2, 3) = '...') then
-    Result := Copy(Result, 1, Length(Result) - 3);
+  CutBody := Fitted;
+  if (Length(CutBody) >= 3) and (Copy(CutBody, Length(CutBody) - 2, 3) = '...') then
+    CutBody := Copy(CutBody, 1, Length(CutBody) - 3);
 end;
 
 function EndsWithDots(const S: string): Boolean;
 begin
-  Result := (Length(S) >= 3) and (Copy(S, Length(S) - 2, 3) = '...');
+  EndsWithDots := (Length(S) >= 3) and (Copy(S, Length(S) - 2, 3) = '...');
 end;
 
 { Останній байт не є продовженням UTF-8 без старту. }
@@ -60,7 +60,7 @@ function ValidEnd(const S: string): Boolean;
 var
   N, i: LongInt;
 begin
-  Result := True;
+  ValidEnd := True;
   N := Length(S);
   if N = 0 then
     Exit;
@@ -69,7 +69,7 @@ begin
   i := N;
   while (i > 0) and ((Ord(S[i]) and $C0) = $80) do
     Dec(i);
-  Result := i > 0;
+  ValidEnd := i > 0;
 end;
 
 { Строга перевірка: рядок є цілою послідовністю UTF-8 символів.
@@ -82,7 +82,7 @@ function StrictUtf8(const S: string): Boolean;
 var
   i, k, Need, B, Cp, Minimum: LongInt;
 begin
-  Result := False;
+  StrictUtf8 := False;
   i := 1;
   while i <= Length(S) do
   begin
@@ -119,7 +119,7 @@ begin
       Exit;
     Inc(i, Need + 1);
   end;
-  Result := True;
+  StrictUtf8 := True;
 end;
 
 { Кількість символів у рядку (для перевірки, що тіло не втрачає й не додає). }
@@ -133,25 +133,25 @@ begin
   B := RawByteString(Candidate);
   SetCodePage(A, CP_NONE, False);
   SetCodePage(B, CP_NONE, False);
-  Result := Length(B) <= Length(A);
-  if not Result then
+  BytePrefix := Length(B) <= Length(A);
+  if not BytePrefix then
     Exit;
   for I := 1 to Length(B) do
     if A[I] <> B[I] then
       Exit(False);
-  Result := True;
+  BytePrefix := True;
 end;
 
 function CodePointCount(const S: string): LongInt;
 var
   Pos: LongInt;
 begin
-  Result := 0;
+  CodePointCount := 0;
   Pos := 1;
   while Pos <= Length(S) do
   begin
     NextCodePoint(S, Pos);
-    Inc(Result);
+    Inc(CodePointCount);
   end;
 end;
 

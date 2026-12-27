@@ -32,7 +32,7 @@
 }
 unit vy_exact;
 
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
 
 interface
 
@@ -58,18 +58,18 @@ function ExactWidthValid(AWidth: Word): Boolean;
 { Наступний щабель драбини; 0, якщо далі за межу редакції. }
 function ExactNextWidth(AWidth: Word): Word;
 
-function ExactZero(AWidth: Word; out E: TExactError): TExact;
-function ExactFromInt(AValue: Int64; AWidth: Word; out E: TExactError): TExact;
+function ExactZero(AWidth: Word; var E: TExactError): TExact;
+function ExactFromInt(AValue: Int64; AWidth: Word; var E: TExactError): TExact;
 function ExactMake(ANegative: Boolean; ANum, ADen: QWord; AWidth: Word;
-  out E: TExactError): TExact;
+  var E: TExactError): TExact;
 
-function ExactAdd(const A, B: TExact; out E: TExactError): TExact;
-function ExactSub(const A, B: TExact; out E: TExactError): TExact;
-function ExactMul(const A, B: TExact; out E: TExactError): TExact;
-function ExactDiv(const A, B: TExact; out E: TExactError): TExact;
+function ExactAdd(const A, B: TExact; var E: TExactError): TExact;
+function ExactSub(const A, B: TExact; var E: TExactError): TExact;
+function ExactMul(const A, B: TExact; var E: TExactError): TExact;
+function ExactDiv(const A, B: TExact; var E: TExactError): TExact;
 function ExactNeg(const A: TExact): TExact;
 { -1, 0, 1. Порівняння точне, без float. }
-function ExactCompare(const A, B: TExact; out E: TExactError): LongInt;
+function ExactCompare(const A, B: TExact; var E: TExactError): LongInt;
 
 function ExactIsInteger(const A: TExact): Boolean;
 function ExactGcd(A, B: QWord): QWord;
@@ -84,8 +84,8 @@ function ExactToDecimal(const A: TExact; ADigits: Word;
   "#q2:<знак?><біти чисельника>/<біти знаменника>". }
 function ExactToWire(const A: TExact): string;
 function ExactFromWire(const S: string; ADefaultWidth: Word;
-  out E: TExactError): TExact;
-function ExactParse(const S: string; AWidth: Word; out E: TExactError): TExact;
+  var E: TExactError): TExact;
+function ExactParse(const S: string; AWidth: Word; var E: TExactError): TExact;
 function ExactErrorText(E: TExactError): string;
 
 implementation
@@ -98,26 +98,26 @@ type
 function ExactErrorText(E: TExactError): string;
 begin
   case E of
-    eeNone: Result := 'без помилок';
-    eeDivZero: Result := 'ділення на нуль';
-    eeOverflow: Result := 'результат не вкладається в ширину домену';
-    eeBadWidth: Result := 'ширина домену не з драбини 12*2^k';
-    eeBadText: Result := 'текст не є точним значенням p/q';
+    eeNone: ExactErrorText := 'без помилок';
+    eeDivZero: ExactErrorText := 'ділення на нуль';
+    eeOverflow: ExactErrorText := 'результат не вкладається в ширину домену';
+    eeBadWidth: ExactErrorText := 'ширина домену не з драбини 12*2^k';
+    eeBadText: ExactErrorText := 'текст не є точним значенням p/q';
   end;
 end;
 
 function ExactWidthValid(AWidth: Word): Boolean;
 begin
-  Result := (AWidth = 12) or (AWidth = 24) or (AWidth = 48);
+  ExactWidthValid := (AWidth = 12) or (AWidth = 24) or (AWidth = 48);
 end;
 
 function ExactNextWidth(AWidth: Word): Word;
 begin
   case AWidth of
-    12: Result := 24;
-    24: Result := 48;
+    12: ExactNextWidth := 24;
+    24: ExactNextWidth := 48;
   else
-    Result := 0;
+    ExactNextWidth := 0;
   end;
 end;
 
@@ -131,16 +131,16 @@ begin
     A := B;
     B := T;
   end;
-  Result := A;
+  ExactGcd := A;
 end;
 
 { Скільки бітів потрібно, щоб подати V; 0 для нуля. }
 function BitsNeeded(V: QWord): Word;
 begin
-  Result := 0;
+  BitsNeeded := 0;
   while V <> 0 do
   begin
-    Inc(Result);
+    Inc(BitsNeeded);
     V := V shr 1;
   end;
 end;
@@ -149,13 +149,13 @@ end;
 
 function U128From64(V: QWord): TU128;
 begin
-  Result.Hi := 0;
-  Result.Lo := V;
+  U128From64.Hi := 0;
+  U128From64.Lo := V;
 end;
 
 function U128IsZero(const A: TU128): Boolean;
 begin
-  Result := (A.Hi = 0) and (A.Lo = 0);
+  U128IsZero := (A.Hi = 0) and (A.Lo = 0);
 end;
 
 { Повний добуток 64x64 у 128 бітів, по 32-бітних половинах. }
@@ -172,9 +172,9 @@ begin
   P2 := A1 * B0;
   P3 := A1 * B1;
   Mid := (P0 shr 32) + (P1 and $FFFFFFFF) + (P2 and $FFFFFFFF);
-  Result.Lo := (P0 and $FFFFFFFF) or (Mid shl 32);
+  U128Mul.Lo := (P0 and $FFFFFFFF) or (Mid shl 32);
   Carry := Mid shr 32;
-  Result.Hi := P3 + (P1 shr 32) + (P2 shr 32) + Carry;
+  U128Mul.Hi := P3 + (P1 shr 32) + (P2 shr 32) + Carry;
 end;
 
 function U128Add(const A, B: TU128): TU128;
@@ -182,19 +182,19 @@ var
   Sum: QWord;
 begin
   Sum := A.Lo + B.Lo;
-  Result.Lo := Sum;
-  Result.Hi := A.Hi + B.Hi;
+  U128Add.Lo := Sum;
+  U128Add.Hi := A.Hi + B.Hi;
   if Sum < A.Lo then
-    Inc(Result.Hi);
+    Inc(U128Add.Hi);
 end;
 
 { A - B; викликач гарантує A >= B. }
 function U128Sub(const A, B: TU128): TU128;
 begin
-  Result.Lo := A.Lo - B.Lo;
-  Result.Hi := A.Hi - B.Hi;
+  U128Sub.Lo := A.Lo - B.Lo;
+  U128Sub.Hi := A.Hi - B.Hi;
   if A.Lo < B.Lo then
-    Dec(Result.Hi);
+    Dec(U128Sub.Hi);
 end;
 
 function U128Cmp(const A, B: TU128): LongInt;
@@ -202,54 +202,54 @@ begin
   if A.Hi <> B.Hi then
   begin
     if A.Hi < B.Hi then
-      Result := -1
+      U128Cmp := -1
     else
-      Result := 1;
+      U128Cmp := 1;
     Exit;
   end;
   if A.Lo < B.Lo then
-    Result := -1
+    U128Cmp := -1
   else if A.Lo > B.Lo then
-    Result := 1
+    U128Cmp := 1
   else
-    Result := 0;
+    U128Cmp := 0;
 end;
 
 function U128Bit(const A: TU128; AIndex: LongInt): Boolean;
 begin
   if AIndex >= 64 then
-    Result := ((A.Hi shr (AIndex - 64)) and 1) = 1
+    U128Bit := ((A.Hi shr (AIndex - 64)) and 1) = 1
   else
-    Result := ((A.Lo shr AIndex) and 1) = 1;
+    U128Bit := ((A.Lo shr AIndex) and 1) = 1;
 end;
 
 function U128Shl1(const A: TU128): TU128;
 begin
-  Result.Hi := (A.Hi shl 1) or (A.Lo shr 63);
-  Result.Lo := A.Lo shl 1;
+  U128Shl1.Hi := (A.Hi shl 1) or (A.Lo shr 63);
+  U128Shl1.Lo := A.Lo shl 1;
 end;
 
 { Ділення з остачею: побітове віднімання, 128 ітерацій. Повільно, але
   передбачувано і без float. }
-function U128DivMod(const A, B: TU128; out Q: TU128): TU128;
+function U128DivMod(const A, B: TU128; var Q: TU128): TU128;
 var
   I: LongInt;
 begin
   Q.Hi := 0;
   Q.Lo := 0;
-  Result.Hi := 0;
-  Result.Lo := 0;
+  U128DivMod.Hi := 0;
+  U128DivMod.Lo := 0;
   if U128IsZero(B) then
     Exit;
   for I := 127 downto 0 do
   begin
-    Result := U128Shl1(Result);
+    U128DivMod := U128Shl1(U128DivMod);
     if U128Bit(A, I) then
-      Result.Lo := Result.Lo or 1;
+      U128DivMod.Lo := U128DivMod.Lo or 1;
     Q := U128Shl1(Q);
-    if U128Cmp(Result, B) >= 0 then
+    if U128Cmp(U128DivMod, B) >= 0 then
     begin
-      Result := U128Sub(Result, B);
+      U128DivMod := U128Sub(U128DivMod, B);
       Q.Lo := Q.Lo or 1;
     end;
   end;
@@ -267,32 +267,32 @@ begin
     A := B;
     B := T;
   end;
-  Result := A;
+  U128Gcd := A;
 end;
 
-function U128To64(const A: TU128; out V: QWord): Boolean;
+function U128To64(const A: TU128; var V: QWord): Boolean;
 begin
   V := A.Lo;
-  Result := A.Hi = 0;
+  U128To64 := A.Hi = 0;
 end;
 
 function FitsWidth(const A: TExact): Boolean;
 begin
-  Result := (BitsNeeded(A.Num) <= A.Width) and (BitsNeeded(A.Den) <= A.Width);
+  FitsWidth := (BitsNeeded(A.Num) <= A.Width) and (BitsNeeded(A.Den) <= A.Width);
 end;
 
 { Нормалізація: gcd, знак, нуль. Якщо модулі не вкладаються в ширину -
   eeOverflow; викликач має право підняти щабель і повторити. }
 function MakeChecked(ANegative: Boolean; ANum, ADen: QWord; AWidth: Word;
-  out E: TExactError): TExact;
+  var E: TExactError): TExact;
 var
   G: QWord;
 begin
   E := eeNone;
-  Result.Negative := False;
-  Result.Width := AWidth;
-  Result.Num := 0;
-  Result.Den := 1;
+  MakeChecked.Negative := False;
+  MakeChecked.Width := AWidth;
+  MakeChecked.Num := 0;
+  MakeChecked.Den := 1;
   if not ExactWidthValid(AWidth) then
   begin
     E := eeBadWidth;
@@ -311,25 +311,25 @@ begin
     ANum := ANum div G;
     ADen := ADen div G;
   end;
-  Result.Negative := ANegative;
-  Result.Num := ANum;
-  Result.Den := ADen;
-  if not FitsWidth(Result) then
+  MakeChecked.Negative := ANegative;
+  MakeChecked.Num := ANum;
+  MakeChecked.Den := ADen;
+  if not FitsWidth(MakeChecked) then
     E := eeOverflow;
 end;
 
-function ExactZero(AWidth: Word; out E: TExactError): TExact;
+function ExactZero(AWidth: Word; var E: TExactError): TExact;
 begin
-  Result := MakeChecked(False, 0, 1, AWidth, E);
+  ExactZero := MakeChecked(False, 0, 1, AWidth, E);
 end;
 
 function ExactMake(ANegative: Boolean; ANum, ADen: QWord; AWidth: Word;
-  out E: TExactError): TExact;
+  var E: TExactError): TExact;
 begin
-  Result := MakeChecked(ANegative, ANum, ADen, AWidth, E);
+  ExactMake := MakeChecked(ANegative, ANum, ADen, AWidth, E);
 end;
 
-function ExactFromInt(AValue: Int64; AWidth: Word; out E: TExactError): TExact;
+function ExactFromInt(AValue: Int64; AWidth: Word; var E: TExactError): TExact;
 var
   Neg: Boolean;
   Mag: QWord;
@@ -339,26 +339,26 @@ begin
     Mag := QWord(-(AValue + 1)) + 1
   else
     Mag := QWord(AValue);
-  Result := MakeChecked(Neg, Mag, 1, AWidth, E);
+  ExactFromInt := MakeChecked(Neg, Mag, 1, AWidth, E);
 end;
 
 function ExactNeg(const A: TExact): TExact;
 begin
-  Result := A;
+  ExactNeg := A;
   if A.Num <> 0 then
-    Result.Negative := not A.Negative;
+    ExactNeg.Negative := not A.Negative;
 end;
 
 { Скоротити пару на gcd, перевірити вкладення в QWord і підібрати ширину. }
 function ReduceToExact(ANegative: Boolean; ANum, ADen: TU128; AWidth: Word;
-  out E: TExactError): TExact;
+  var E: TExactError): TExact;
 var
   G, Num, Den, QN, QD: TU128;
   N64, D64: QWord;
   W: Word;
 begin
   E := eeNone;
-  Result := ExactZero(AWidth, E);
+  ReduceToExact := ExactZero(AWidth, E);
   if E <> eeNone then
     Exit;
   if U128IsZero(ANum) then
@@ -387,34 +387,34 @@ begin
     Exit;
   end;
   W := AWidth;
-  Result := MakeChecked(ANegative, N64, D64, W, E);
+  ReduceToExact := MakeChecked(ANegative, N64, D64, W, E);
   while (E = eeOverflow) and (ExactNextWidth(W) <> 0) do
   begin
     W := ExactNextWidth(W);
-    Result := MakeChecked(ANegative, N64, D64, W, E);
+    ReduceToExact := MakeChecked(ANegative, N64, D64, W, E);
   end;
 end;
 
 { Додавання двох значень: спільний знаменник у 128 бітах, далі модулі з
   урахуванням знаків і скорочення. }
-function AddCore(const A, B: TExact; out E: TExactError): TExact;
+function AddCore(const A, B: TExact; var E: TExactError): TExact;
 var
   AN, BN, D, Mag: TU128;
   Neg: Boolean;
   W: Word;
 begin
   E := eeNone;
-  Result := ExactZero(A.Width, E);
+  AddCore := ExactZero(A.Width, E);
   if E <> eeNone then
     Exit;
   if A.Num = 0 then
   begin
-    Result := B;
+    AddCore := B;
     Exit;
   end;
   if B.Num = 0 then
   begin
-    Result := A;
+    AddCore := A;
     Exit;
   end;
   AN := U128Mul(A.Num, B.Den);
@@ -444,31 +444,31 @@ begin
     W := A.Width
   else
     W := B.Width;
-  Result := ReduceToExact(Neg, Mag, D, W, E);
+  AddCore := ReduceToExact(Neg, Mag, D, W, E);
 end;
 
-function ExactAdd(const A, B: TExact; out E: TExactError): TExact;
+function ExactAdd(const A, B: TExact; var E: TExactError): TExact;
 begin
-  Result := AddCore(A, B, E);
+  ExactAdd := AddCore(A, B, E);
 end;
 
-function ExactSub(const A, B: TExact; out E: TExactError): TExact;
+function ExactSub(const A, B: TExact; var E: TExactError): TExact;
 begin
-  Result := AddCore(A, ExactNeg(B), E);
+  ExactSub := AddCore(A, ExactNeg(B), E);
 end;
 
-function ExactMul(const A, B: TExact; out E: TExactError): TExact;
+function ExactMul(const A, B: TExact; var E: TExactError): TExact;
 var
   Num, Den: TU128;
   W: Word;
 begin
   E := eeNone;
-  Result := ExactZero(A.Width, E);
+  ExactMul := ExactZero(A.Width, E);
   if E <> eeNone then
     Exit;
   if (A.Num = 0) or (B.Num = 0) then
   begin
-    Result := ExactZero(A.Width, E);
+    ExactMul := ExactZero(A.Width, E);
     Exit;
   end;
   Num := U128Mul(A.Num, B.Num);
@@ -480,16 +480,16 @@ begin
     W := B.Width;
   if ExactNextWidth(W) <> 0 then
     W := ExactNextWidth(W);
-  Result := ReduceToExact(A.Negative xor B.Negative, Num, Den, W, E);
+  ExactMul := ReduceToExact(A.Negative xor B.Negative, Num, Den, W, E);
 end;
 
-function ExactDiv(const A, B: TExact; out E: TExactError): TExact;
+function ExactDiv(const A, B: TExact; var E: TExactError): TExact;
 var
   Num, Den: TU128;
   W: Word;
 begin
   E := eeNone;
-  Result := ExactZero(A.Width, E);
+  ExactDiv := ExactZero(A.Width, E);
   if E <> eeNone then
     Exit;
   { ділення на нуль перевіряється до будь-якого множення }
@@ -506,46 +506,46 @@ begin
     W := A.Width
   else
     W := B.Width;
-  Result := ReduceToExact(A.Negative xor B.Negative, Num, Den, W, E);
+  ExactDiv := ReduceToExact(A.Negative xor B.Negative, Num, Den, W, E);
 end;
 
-function ExactCompare(const A, B: TExact; out E: TExactError): LongInt;
+function ExactCompare(const A, B: TExact; var E: TExactError): LongInt;
 var
   L, R: TU128;
   ANeg, BNeg: Boolean;
 begin
   E := eeNone;
-  Result := 0;
+  ExactCompare := 0;
   ANeg := A.Negative and (A.Num <> 0);
   BNeg := B.Negative and (B.Num <> 0);
   if ANeg <> BNeg then
   begin
     if ANeg then
-      Result := -1
+      ExactCompare := -1
     else
-      Result := 1;
+      ExactCompare := 1;
     Exit;
   end;
   L := U128Mul(A.Num, B.Den);
   R := U128Mul(B.Num, A.Den);
-  Result := U128Cmp(L, R);
+  ExactCompare := U128Cmp(L, R);
   if ANeg then
-    Result := -Result;
+    ExactCompare := -ExactCompare;
 end;
 
 function ExactIsInteger(const A: TExact): Boolean;
 begin
-  Result := A.Den = 1;
+  ExactIsInteger := A.Den = 1;
 end;
 
 function UIntToText(V: QWord): string;
 begin
   if V = 0 then
     Exit('0');
-  Result := '';
+  UIntToText := '';
   while V <> 0 do
   begin
-    Result := Char(Ord('0') + (V mod 10)) + Result;
+    UIntToText := Char(Ord('0') + (V mod 10)) + UIntToText;
     V := V div 10;
   end;
 end;
@@ -554,36 +554,36 @@ function UIntToBin(V: QWord): string;
 begin
   if V = 0 then
     Exit('0');
-  Result := '';
+  UIntToBin := '';
   while V <> 0 do
   begin
     if (V and 1) = 1 then
-      Result := '1' + Result
+      UIntToBin := '1' + UIntToBin
     else
-      Result := '0' + Result;
+      UIntToBin := '0' + UIntToBin;
     V := V shr 1;
   end;
 end;
 
 function ExactToText(const A: TExact): string;
 begin
-  Result := '';
+  ExactToText := '';
   if A.Negative and (A.Num <> 0) then
-    Result := '-';
-  Result := Result + UIntToText(A.Num);
+    ExactToText := '-';
+  ExactToText := ExactToText + UIntToText(A.Num);
   if A.Den <> 1 then
-    Result := Result + '/' + UIntToText(A.Den);
+    ExactToText := ExactToText + '/' + UIntToText(A.Den);
 end;
 
 { Розбір десяткового цілого оголошено наперед: ExactFromWire стоїть вище. }
-function ParseUInt(const S: string; out V: QWord): Boolean; forward;
+function ParseUInt(const S: string; var V: QWord): Boolean; forward;
 
 { Двійкове подання рівно AWidth бітів, з початковими нулями. }
 function UIntToBinPadded(V: QWord; AWidth: Word): string;
 begin
-  Result := UIntToBin(V);
-  while Length(Result) < AWidth do
-    Result := '0' + Result;
+  UIntToBinPadded := UIntToBin(V);
+  while Length(UIntToBinPadded) < AWidth do
+    UIntToBinPadded := '0' + UIntToBinPadded;
 end;
 
 { Десятковий вивід: ціла частина діленням, далі по одній цифрі з остачі.
@@ -655,12 +655,12 @@ begin
         NonZero := True;
         Break;
       end;
-  Result := '';
+  ExactToDecimal := '';
   if A.Negative and NonZero then
-    Result := '-';
-  Result := Result + UIntToText(IntPart);
+    ExactToDecimal := '-';
+  ExactToDecimal := ExactToDecimal + UIntToText(IntPart);
   if ADigits > 0 then
-    Result := Result + '.' + Frac;
+    ExactToDecimal := ExactToDecimal + '.' + Frac;
 end;
 
 function ExactToWire(const A: TExact): string;
@@ -670,23 +670,23 @@ begin
   if (A.Den = 1) and (not A.Negative) then
   begin
     { ціле з точною числовою identity домену несе ширину, а не величину }
-    Result := '#d' + UIntToText(A.Width) + ':' + UIntToBinPadded(A.Num, A.Width);
+    ExactToWire := '#d' + UIntToText(A.Width) + ':' + UIntToBinPadded(A.Num, A.Width);
     Exit;
   end;
-  Result := '#q2:';
+  ExactToWire := '#q2:';
   if A.Negative then
-    Result := Result + '-';
-  Result := Result + UIntToBin(A.Num) + '/' + UIntToBin(A.Den);
+    ExactToWire := ExactToWire + '-';
+  ExactToWire := ExactToWire + UIntToBin(A.Num) + '/' + UIntToBin(A.Den);
 end;
 
 { Двійкові цифри без знаку і без початкових нулів вимог немає: приймаємо
   будь-яку кількість, але відмовляємо на порожньому рядку й чужому символі. }
-function ParseBits(const S: string; out V: QWord): Boolean;
+function ParseBits(const S: string; var V: QWord): Boolean;
 var
   K: LongInt;
 begin
   V := 0;
-  Result := False;
+  ParseBits := False;
   if S = '' then
     Exit;
   for K := 1 to Length(S) do
@@ -697,11 +697,11 @@ begin
       Exit;
     V := (V shl 1) or QWord(Ord(S[K]) - Ord('0'));
   end;
-  Result := True;
+  ParseBits := True;
 end;
 
 function ExactFromWire(const S: string; ADefaultWidth: Word;
-  out E: TExactError): TExact;
+  var E: TExactError): TExact;
 var
   Body, NumPart, DenPart, WidthPart: string;
   Colon, Slash, K: LongInt;
@@ -710,7 +710,7 @@ var
   Width: Word;
 begin
   E := eeNone;
-  Result := ExactZero(ADefaultWidth, E);
+  ExactFromWire := ExactZero(ADefaultWidth, E);
   if E <> eeNone then
     Exit;
   if S = '0' then
@@ -742,7 +742,7 @@ begin
       E := eeBadText;
       Exit;
     end;
-    Result := MakeChecked(Neg, Num, Den, ADefaultWidth, E);
+    ExactFromWire := MakeChecked(Neg, Num, Den, ADefaultWidth, E);
     Exit;
   end;
   if Copy(S, 1, 2) = '#d' then
@@ -777,19 +777,19 @@ begin
       E := eeBadText;
       Exit;
     end;
-    Result := MakeChecked(False, Num, 1, Width, E);
+    ExactFromWire := MakeChecked(False, Num, 1, Width, E);
     Exit;
   end;
   E := eeBadText;
 end;
 
-function ParseUInt(const S: string; out V: QWord): Boolean;
+function ParseUInt(const S: string; var V: QWord): Boolean;
 var
   K: LongInt;
   D: QWord;
 begin
   V := 0;
-  Result := False;
+  ParseUInt := False;
   if S = '' then
     Exit;
   for K := 1 to Length(S) do
@@ -801,10 +801,10 @@ begin
       Exit;
     V := V * 10 + D;
   end;
-  Result := True;
+  ParseUInt := True;
 end;
 
-function ExactParse(const S: string; AWidth: Word; out E: TExactError): TExact;
+function ExactParse(const S: string; AWidth: Word; var E: TExactError): TExact;
 var
   Body, NumPart, DenPart: string;
   Neg: Boolean;
@@ -812,7 +812,7 @@ var
   Num, Den: QWord;
 begin
   E := eeNone;
-  Result := ExactZero(AWidth, E);
+  ExactParse := ExactZero(AWidth, E);
   if E <> eeNone then
     Exit;
   Body := S;
@@ -838,7 +838,7 @@ begin
     E := eeBadText;
     Exit;
   end;
-  Result := MakeChecked(Neg, Num, Den, AWidth, E);
+  ExactParse := MakeChecked(Neg, Num, Den, AWidth, E);
 end;
 
 end.

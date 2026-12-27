@@ -39,7 +39,7 @@
 
 program vy_icons_sanity_selftest;
 
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 { Без директиви codepage utf8 навмисно: вона перекодовує літерали в кодову
   сторінку компілятора, і в CI-раннері (локаль C) кирилиця в повідомленнях
   виходить знаками '?'. Решта самотестів у ui/tests так само без неї, і їхній
@@ -76,7 +76,7 @@ begin
   end;
 end;
 
-procedure CopyRows(const Src: TRhombicRows; out Dst: TRowSet);
+procedure CopyRows(const Src: TRhombicRows; var Dst: TRowSet);
 var
   R: LongInt;
 begin
@@ -88,17 +88,17 @@ end;
   обрізаний рядок давав збій у перевірці форми, а не читання за межами. }
 function MaskOn(const Mask: TRowSet; X, Y: LongInt): Boolean;
 begin
-  Result := (Length(Mask[Y]) = IconSize) and (Mask[Y][X + 1] = '#');
+  MaskOn := (Length(Mask[Y]) = IconSize) and (Mask[Y][X + 1] = '#');
 end;
 
 { Рахує в кадрі: усього увімкнених пікселів (Total), пікселів маски (MaskPixels)
   і увімкнених пікселів усередині маски (результат). }
 function InkInMask(const F: TFrame; const Mask: TRowSet;
-  out Total, MaskPixels: LongInt): LongInt;
+  var Total, MaskPixels: LongInt): LongInt;
 var
   X, Y: LongInt;
 begin
-  Result := 0;
+  InkInMask := 0;
   Total := 0;
   MaskPixels := 0;
   for Y := 0 to IconSize - 1 do
@@ -110,7 +110,7 @@ begin
       begin
         Inc(Total);
         if MaskOn(Mask, X, Y) then
-          Inc(Result);
+          Inc(InkInMask);
       end;
     end;
 end;
@@ -128,15 +128,15 @@ begin
         S[Y * IconSize + X + 1] := '1'
       else
         S[Y * IconSize + X + 1] := '0';
-  Result := S;
+  Signature := S;
 end;
 
 function StyleLabel(Style: LongInt): string;
 begin
   if Style = 0 then
-    Result := 'плоский стиль'
+    StyleLabel := 'плоский стиль'
   else
-    Result := 'змішаний стиль';
+    StyleLabel := 'змішаний стиль';
 end;
 
 { Вбудовані іконки (vy_icons): 7 значків, обидва стилі малюнка. }

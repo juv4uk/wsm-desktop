@@ -25,20 +25,20 @@ begin
   end;
 end;
 
-function ReadAll(const Path: string; out Text: string): Boolean;
+function ReadAll(const Path: string; var Text: string): Boolean;
 var
   L: TStringList;
 begin
-  Result := False;
+  ReadAll := False;
   Text := '';
   L := TStringList.Create;
   try
     try
       L.LoadFromFile(Path);
       Text := L.Text;
-      Result := True;
+      ReadAll := True;
     except
-      Result := False;
+      ReadAll := False;
     end;
   finally
     L.Free;

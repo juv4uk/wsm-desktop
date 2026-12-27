@@ -6,7 +6,7 @@
 
 program vy_icons_selftest;
 
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF}
@@ -47,11 +47,11 @@ function FrameBlackCount(const F: TFrame): LongInt;
 var
   X, Y: LongInt;
 begin
-  Result := 0;
+  FrameBlackCount := 0;
   for Y := 0 to IconSize - 1 do
     for X := 0 to IconSize - 1 do
       if FrameGet(F, X, Y) then
-        Inc(Result);
+        Inc(FrameBlackCount);
 end;
 
 procedure TestCatalog;

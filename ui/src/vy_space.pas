@@ -12,7 +12,7 @@
   стан НЕ змінюється частково.
 }
 unit vy_space;
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -35,41 +35,41 @@ type
 function SpaceScaleValid(Scale: LongInt): Boolean;
 
 { Створити камеру. False - якщо масштаб поза межами; тоді C не чіпаємо. }
-function SpaceMake(CamX, CamY, Scale: LongInt; out C: TCamera): Boolean;
+function SpaceMake(CamX, CamY, Scale: LongInt; var C: TCamera): Boolean;
 
 { Світ -> екран. False - якщо результат не вміщається в LongInt. }
 function SpaceWorldToScreen(const C: TCamera; WX, WY: LongInt;
-  out SX, SY: LongInt): Boolean;
+  var SX, SY: LongInt): Boolean;
 
 { Екран -> світ. False - якщо результат не вміщається в LongInt. }
 function SpaceScreenToWorld(const C: TCamera; SX, SY: LongInt;
-  out WX, WY: LongInt): Boolean;
+  var WX, WY: LongInt): Boolean;
 
 { Змінити масштаб так, щоб точка світу під екраном (SX, SY) лишилась
   під ним самим. False - якщо масштаб некоректний або переповнення;
   тоді R = C, тобто жодної часткової зміни. }
 function SpaceZoomAt(const C: TCamera; SX, SY, NewScale: LongInt;
-  out R: TCamera): Boolean;
+  var R: TCamera): Boolean;
 
 implementation
 
 function SpaceScaleValid(Scale: LongInt): Boolean;
 begin
-  Result := (Scale >= SpaceScaleMin) and (Scale <= SpaceScaleMax);
+  SpaceScaleValid := (Scale >= SpaceScaleMin) and (Scale <= SpaceScaleMax);
 end;
 
-function SpaceMake(CamX, CamY, Scale: LongInt; out C: TCamera): Boolean;
+function SpaceMake(CamX, CamY, Scale: LongInt; var C: TCamera): Boolean;
 begin
   if not SpaceScaleValid(Scale) then
     Exit(False);
   C.CamX := CamX;
   C.CamY := CamY;
   C.Scale := Scale;
-  Result := True;
+  SpaceMake := True;
 end;
 
 function SpaceWorldToScreen(const C: TCamera; WX, WY: LongInt;
-  out SX, SY: LongInt): Boolean;
+  var SX, SY: LongInt): Boolean;
 var
   DX, DY: Int64;
 begin
@@ -86,11 +86,11 @@ begin
     Exit(False);
   SX := LongInt(DX);
   SY := LongInt(DY);
-  Result := True;
+  SpaceWorldToScreen := True;
 end;
 
 function SpaceScreenToWorld(const C: TCamera; SX, SY: LongInt;
-  out WX, WY: LongInt): Boolean;
+  var WX, WY: LongInt): Boolean;
 var
   WX64, WY64: Int64;
 begin
@@ -101,11 +101,11 @@ begin
     Exit(False);
   WX := LongInt(WX64);
   WY := LongInt(WY64);
-  Result := True;
+  SpaceScreenToWorld := True;
 end;
 
 function SpaceZoomAt(const C: TCamera; SX, SY, NewScale: LongInt;
-  out R: TCamera): Boolean;
+  var R: TCamera): Boolean;
 var
   WX, WY: LongInt;
   CamX64, CamY64: Int64;
@@ -125,7 +125,7 @@ begin
   R.CamX := LongInt(CamX64);
   R.CamY := LongInt(CamY64);
   R.Scale := NewScale;
-  Result := True;
+  SpaceZoomAt := True;
 end;
 
 end.

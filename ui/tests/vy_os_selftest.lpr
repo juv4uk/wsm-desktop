@@ -182,18 +182,18 @@ begin
   {$I-}
   Rewrite(H, 1);
   {$I+}
-  Result := IOResult = 0;
-  if not Result then
+  MakeProbeFile := IOResult = 0;
+  if not MakeProbeFile then
     Exit;
   {$I-}
   BlockWrite(H, Buf, 10);
   {$I+}
-  Result := IOResult = 0;
+  MakeProbeFile := IOResult = 0;
   {$I-}
   CloseFile(H);
   {$I+}
   if IOResult <> 0 then
-    Result := False;
+    MakeProbeFile := False;
 end;
 
 procedure TestFile;

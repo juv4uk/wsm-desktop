@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 program vy_audit_selftest;
 
-{$mode fpc}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF}
@@ -28,7 +28,7 @@ var
 begin
   S := TStringList.Create;
   S.LoadFromFile(Path);
-  Result := S.Text;
+  ReadAll := S.Text;
   S.Free;
 end;
 

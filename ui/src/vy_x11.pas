@@ -9,7 +9,7 @@
 }
 unit vy_x11;
 
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -36,13 +36,13 @@ type
 function X11IsDisplay(const Dev: string): Boolean;
 { Відкриває вікно й підключає введення до Inp. '' або текст помилки. }
 function X11Open(const Display: string; AWidth, AHeight: LongInt;
-  out X: TX11; var Inp: TInput): string;
+  var X: TX11; var Inp: TInput): string;
 { Показує кадр; надсилає лише змінені рядки. }
 function X11Show(var X: TX11; const F: TFrame): string;
 { Розбирає накопичені події сервера. Викликати перед PollInput. }
 procedure X11Pump(var X: TX11);
 { Читає смугу вікна назад із сервера (для перевірки). '' або текст помилки. }
-function X11ReadRow(var X: TX11; Y: LongInt; out Row: array of Byte): string;
+function X11ReadRow(var X: TX11; Y: LongInt; var Row: array of Byte): string;
 procedure X11Close(var X: TX11);
 
 implementation
@@ -51,28 +51,28 @@ implementation
 
 function X11IsDisplay(const Dev: string): Boolean;
 begin
-  Result := False;
+  X11IsDisplay := False;
 end;
 
 function X11Open(const Display: string; AWidth, AHeight: LongInt;
-  out X: TX11; var Inp: TInput): string;
+  var X: TX11; var Inp: TInput): string;
 begin
   FillChar(X, SizeOf(X), 0);
-  Result := 'вікно X11 є лише на Linux';
+  X11Open := 'вікно X11 є лише на Linux';
 end;
 
 function X11Show(var X: TX11; const F: TFrame): string;
 begin
-  Result := 'вікно X11 є лише на Linux';
+  X11Show := 'вікно X11 є лише на Linux';
 end;
 
 procedure X11Pump(var X: TX11);
 begin
 end;
 
-function X11ReadRow(var X: TX11; Y: LongInt; out Row: array of Byte): string;
+function X11ReadRow(var X: TX11; Y: LongInt; var Row: array of Byte): string;
 begin
-  Result := 'вікно X11 є лише на Linux';
+  X11ReadRow := 'вікно X11 є лише на Linux';
 end;
 
 procedure X11Close(var X: TX11);
@@ -98,12 +98,12 @@ type
 
 function X11IsDisplay(const Dev: string): Boolean;
 begin
-  Result := (Length(Dev) >= 2) and (Dev[1] = ':') and (Dev[2] in ['0'..'9']);
+  X11IsDisplay := (Length(Dev) >= 2) and (Dev[1] = ':') and (Dev[2] in ['0'..'9']);
 end;
 
 function Pad4(N: LongInt): LongInt;
 begin
-  Result := (N + 3) and not 3;
+  Pad4 := (N + 3) and not 3;
 end;
 
 procedure Put16(var B: TBytes; At, V: LongInt);
@@ -120,12 +120,12 @@ end;
 
 function Get16(const B: array of Byte; At: LongInt): LongInt;
 begin
-  Result := B[At] or (B[At + 1] shl 8);
+  Get16 := B[At] or (B[At + 1] shl 8);
 end;
 
 function Get32(const B: array of Byte; At: LongInt): LongWord;
 begin
-  Result := LongWord(Get16(B, At)) or (LongWord(Get16(B, At + 2)) shl 16);
+  Get32 := LongWord(Get16(B, At)) or (LongWord(Get16(B, At + 2)) shl 16);
 end;
 
 function WriteAll(Fd: LongInt; P: PByte; N: LongInt): Boolean;
@@ -143,7 +143,7 @@ begin
     Inc(P, W);
     Dec(N, W);
   end;
-  Result := True;
+  WriteAll := True;
 end;
 
 function ReadAll(Fd: LongInt; P: PByte; N: LongInt): Boolean;
@@ -161,22 +161,22 @@ begin
     Inc(P, R);
     Dec(N, R);
   end;
-  Result := True;
+  ReadAll := True;
 end;
 
 { Запит: перший байт код, другий дані, потім довжина в четвірках байтів. }
 function Request(Code, Data, Size: LongInt): TBytes;
 begin
-  SetLength(Result, Size);
-  FillChar(Result[0], Size, 0);
-  Result[0] := Code;
-  Result[1] := Data;
-  Put16(Result, 2, Size div 4);
+  SetLength(Request, Size);
+  FillChar(Request[0], Size, 0);
+  Request[0] := Code;
+  Request[1] := Data;
+  Put16(Request, 2, Size div 4);
 end;
 
 function Send(var X: TX11; const B: TBytes): Boolean;
 begin
-  Result := WriteAll(X.Fd, @B[0], Length(B));
+  Send := WriteAll(X.Fd, @B[0], Length(B));
 end;
 
 { Cookie з XAUTHORITY або ~/.Xauthority; порожньо, якщо немає (WSLg не вимагає). }
@@ -186,7 +186,7 @@ var
   Path, Number, Name: AnsiString;
   Buf: array[0..16383] of Byte;
 
-  function Field(out S: AnsiString): Boolean;
+  function Field(var S: AnsiString): Boolean;
   var
     L: LongInt;
   begin
@@ -197,13 +197,13 @@ var
     if At + L > Len then Exit(False);
     SetString(S, PAnsiChar(@Buf[At]), L);
     Inc(At, L);
-    Result := True;
+    Field := True;
   end;
 
 var
   Address, Data: AnsiString;
 begin
-  Result := nil;
+  ReadCookie := nil;
   Path := fpGetEnv('XAUTHORITY');
   if Path = '' then Path := fpGetEnv('HOME') + '/.Xauthority';
   Fd := fpOpen(Path, O_RDONLY);
@@ -218,8 +218,8 @@ begin
     if (Name = 'MIT-MAGIC-COOKIE-1') and ((Number = '') or (Number = DisplayNumber)) then
     begin
       N := Length(Data);
-      SetLength(Result, N);
-      if N > 0 then Move(Data[1], Result[0], N);
+      SetLength(ReadCookie, N);
+      if N > 0 then Move(Data[1], ReadCookie[0], N);
       Exit;
     end;
   end;
@@ -230,16 +230,16 @@ var
   A: TUnixAddr;
   Path: AnsiString;
 begin
-  Result := fpSocket(AF_UNIX, SOCK_STREAM, 0);
-  if Result < 0 then Exit;
+  Connect := fpSocket(AF_UNIX, SOCK_STREAM, 0);
+  if Connect < 0 then Exit;
   FillChar(A, SizeOf(A), 0);
   A.Family := AF_UNIX;
   Path := '/tmp/.X11-unix/X' + Number;
   Move(Path[1], A.Path[0], Length(Path));
-  if fpConnect(Result, PSockAddr(@A), 2 + Length(Path) + 1) <> 0 then
+  if fpConnect(Connect, PSockAddr(@A), 2 + Length(Path) + 1) <> 0 then
   begin
-    fpClose(Result);
-    Result := -1;
+    fpClose(Connect);
+    Connect := -1;
   end;
 end;
 
@@ -248,14 +248,14 @@ var
   B: TBytes;
   Reply: array[0..31] of Byte;
 begin
-  Result := 0;
+  InternAtom := 0;
   B := Request(16, 0, 8 + Pad4(Length(Name)));
   Put16(B, 4, Length(Name));
   Move(Name[1], B[8], Length(Name));
   if not Send(X, B) then Exit;
   { До показу вікна сервер не шле подій, тож наступні 32 байти є відповіддю. }
   if ReadAll(X.Fd, @Reply[0], 32) and (Reply[0] = 1) then
-    Result := Get32(Reply, 8);
+    InternAtom := Get32(Reply, 8);
 end;
 
 procedure ChangeProperty(var X: TX11; Prop, Kind: LongWord; Format: LongInt;
@@ -276,7 +276,7 @@ begin
 end;
 
 function X11Open(const Display: string; AWidth, AHeight: LongInt;
-  out X: TX11; var Inp: TInput): string;
+  var X: TX11; var Inp: TInput): string;
 var
   Number: string;
   K, VendorLen, Formats, At: LongInt;
@@ -423,7 +423,7 @@ begin
   fpFcntl(Pipe[1], F_SETFL, O_NONBLOCK);
   X.PipeW := Pipe[1];
   OpenInputFrom(Inp, Pipe[0], AWidth, AHeight);
-  Result := '';
+  X11Open := '';
 end;
 
 function PutRows(var X: TX11; First, Count: LongInt): Boolean;
@@ -443,7 +443,7 @@ begin
   Put16(B, 14, Count);
   Put16(B, 18, First);
   B[21] := 24;
-  Result := Send(X, B) and WriteAll(X.Fd, @X.Pixels[First * X.Info.Stride], Bytes);
+  PutRows := Send(X, B) and WriteAll(X.Fd, @X.Pixels[First * X.Info.Stride], Bytes);
 end;
 
 function X11Show(var X: TX11; const F: TFrame): string;
@@ -452,7 +452,7 @@ var
 
   function Changed(Row: LongInt): Boolean;
   begin
-    Result := not X.ShownValid or (CompareByte(X.Pixels[Row * X.Info.Stride],
+    Changed := not X.ShownValid or (CompareByte(X.Pixels[Row * X.Info.Stride],
       X.Shown[Row * X.Info.Stride], X.Info.Stride) <> 0);
   end;
 
@@ -480,7 +480,7 @@ begin
   end;
   Move(X.Pixels[0], X.Shown[0], Length(X.Pixels));
   X.ShownValid := True;
-  Result := '';
+  X11Show := '';
 end;
 
 procedure Feed(var X: TX11; Kind, Code, Value: LongInt);
@@ -572,7 +572,7 @@ begin
   end;
 end;
 
-function X11ReadRow(var X: TX11; Y: LongInt; out Row: array of Byte): string;
+function X11ReadRow(var X: TX11; Y: LongInt; var Row: array of Byte): string;
 var
   B: TBytes;
   Reply: array[0..31] of Byte;
@@ -596,7 +596,7 @@ begin
   if (Bytes = 0) or not ReadAll(X.Fd, @Data[0], Bytes) then Exit('порожня відповідь');
   if Bytes > Length(Row) then Bytes := Length(Row);
   for K := 0 to Bytes - 1 do Row[K] := Data[K];
-  Result := '';
+  X11ReadRow := '';
 end;
 
 procedure X11Close(var X: TX11);

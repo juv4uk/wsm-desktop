@@ -60,12 +60,12 @@ end;
 
 { --- диски ----------------------------------------------------------- }
 
-function Info(Index: LongInt; out Name: string; out Sectors: QWord): Boolean;
+function Info(Index: LongInt; var Name: string; var Sectors: QWord): Boolean;
 begin
   Name := '';
   Sectors := 0;
-  Result := (Index >= 0) and (Index < Disks);
-  if not Result then
+  Info := (Index >= 0) and (Index < Disks);
+  if not Info then
     Exit;
   case Index of
     0: begin Name := 'SATA 00:1f.2 порт 0'; Sectors := GptSectors; end;
@@ -79,7 +79,7 @@ end;
 function ReadHook(Index: LongInt; Lba: QWord; var Data: TOsSector): LongInt;
 begin
   FillChar(Data, SizeOf(Data), 0);
-  Result := OsDiskOk;
+  ReadHook := OsDiskOk;
   case Index of
     0:
       begin
@@ -144,7 +144,7 @@ end;
 
 function ClusterAt(Cluster: LongInt): LongInt;
 begin
-  Result := (SmallData + Cluster - 2) * 512;
+  ClusterAt := (SmallData + Cluster - 2) * 512;
 end;
 
 { Короткий запис теки (11 байтів імені). }
@@ -190,12 +190,12 @@ begin
     end;
     Inc(At, 32);
   end;
-  Result := At;
+  LongEntry := At;
 end;
 
 function LongText(I: LongInt): AnsiString;
 begin
-  Result := 'рядок ' + IntToStr(I) + ' довгого файла на флешці';
+  LongText := 'рядок ' + IntToStr(I) + ' довгого файла на флешці';
 end;
 
 procedure BuildSmall;
@@ -342,7 +342,7 @@ function MenuCmd(const Text: string): LongInt;
 var
   M, I, A: LongInt;
 begin
-  Result := -100;
+  MenuCmd := -100;
   A := ActiveApp(Wm);
   for M := 0 to 9 do
     for I := 0 to Wm.Apps[A].MenuCount[M] - 1 do
@@ -354,7 +354,7 @@ function SameFile(const A, B: string): Boolean;
 var
   SA, SB: TMemoryStream;
 begin
-  Result := False;
+  SameFile := False;
   if (not FileExists(A)) or (not FileExists(B)) then
     Exit;
   SA := TMemoryStream.Create;
@@ -362,7 +362,7 @@ begin
   try
     SA.LoadFromFile(A);
     SB.LoadFromFile(B);
-    Result := (SA.Size = SB.Size) and CompareMem(SA.Memory, SB.Memory, SA.Size);
+    SameFile := (SA.Size = SB.Size) and CompareMem(SA.Memory, SB.Memory, SA.Size);
   finally
     SA.Free;
     SB.Free;
@@ -382,14 +382,14 @@ begin
       Exit(True);
     FailyMove(1);
   end;
-  Result := False;
+  Select := False;
 end;
 
 function Shown(const Part: string): Boolean;
 var
   R: LongInt;
 begin
-  Result := False;
+  Shown := False;
   for R := 0 to FailyRows - 1 do
     if Pos(Part, FailyLine(R)) > 0 then
       Exit(True);

@@ -96,12 +96,12 @@ var
 
 function FindCskyFixture: string;
 begin
-  Result := '../tests/fixtures/hardware/denys-gx3211-observed.json';
-  if FileExists(Result) then
+  FindCskyFixture := '../tests/fixtures/hardware/denys-gx3211-observed.json';
+  if FileExists(FindCskyFixture) then
     Exit;
-  Result := 'tests/fixtures/hardware/denys-gx3211-observed.json';
-  if not FileExists(Result) then
-    Result := '';
+  FindCskyFixture := 'tests/fixtures/hardware/denys-gx3211-observed.json';
+  if not FileExists(FindCskyFixture) then
+    FindCskyFixture := '';
 end;
 
 procedure TestCskyFixture;

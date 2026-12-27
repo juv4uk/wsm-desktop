@@ -12,7 +12,7 @@
 }
 unit vy_audit;
 
-{$mode fpc}{$modeswitch result}{$modeswitch out}{$modeswitch exceptions}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch exceptions}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -30,7 +30,7 @@ type
   end;
 
 { Перевіряє межі, розбирає JSON і повертає копію з маскуванням секретних полів. }
-function AuditSanitizeJson(const Source: string; out Sanitized: string): string;
+function AuditSanitizeJson(const Source: string; var Sanitized: string): string;
 
 { Додає один JSONL-запис. Порожній результат означає: запис і fsync успішні. }
 function AuditAppend(const Path: string; const Entry: TAuditEntry): string;
@@ -46,7 +46,7 @@ var
   I, Depth: LongInt;
   InString, Escaped: Boolean;
 begin
-  Result := False;
+  JsonBoundsOk := False;
   if (Length(S) = 0) or (Length(S) > AuditMaxJsonBytes) then
     Exit;
   Depth := 0;
@@ -80,7 +80,7 @@ begin
           end;
       end;
   end;
-  Result := (Depth = 0) and not InString and not Escaped;
+  JsonBoundsOk := (Depth = 0) and not InString and not Escaped;
 end;
 
 function SecretKey(const Name: string): Boolean;
@@ -95,7 +95,7 @@ begin
     else if Name[I] in ['a'..'z', '0'..'9'] then
       Normalized := Normalized + Name[I];
 
-  Result :=
+  SecretKey :=
     (Pos('password', Normalized) > 0) or
     (Pos('passwd', Normalized) > 0) or
     (Pos('token', Normalized) > 0) or
@@ -129,26 +129,26 @@ begin
           else
             Obj.Add(Name, SafeCopy(TJSONObject(Data).Items[I]));
         end;
-        Result := Obj;
+        SafeCopy := Obj;
       end;
     jtArray:
       begin
         Arr := TJSONArray.Create;
         for I := 0 to TJSONArray(Data).Count - 1 do
           Arr.Add(SafeCopy(TJSONArray(Data).Items[I]));
-        Result := Arr;
+        SafeCopy := Arr;
       end;
   else
-    Result := GetJSON(Data.AsJSON);
+    SafeCopy := GetJSON(Data.AsJSON);
   end;
 end;
 
-function AuditSanitizeJson(const Source: string; out Sanitized: string): string;
+function AuditSanitizeJson(const Source: string; var Sanitized: string): string;
 var
   Parsed, Clean: TJSONData;
 begin
   Sanitized := '';
-  Result := '';
+  AuditSanitizeJson := '';
   if not JsonBoundsOk(Source) then
     Exit('JSON порожній, завеликий або перевищує межу вкладеності');
   Parsed := nil;
@@ -177,8 +177,8 @@ function SafeIdentifier(const S: string): Boolean;
 var
   I: LongInt;
 begin
-  Result := (Length(S) > 0) and (Length(S) <= 128);
-  if not Result then
+  SafeIdentifier := (Length(S) > 0) and (Length(S) <= 128);
+  if not SafeIdentifier then
     Exit;
   for I := 1 to Length(S) do
     if not (S[I] in ['a'..'z', 'A'..'Z', '0'..'9', '.', '_', '-', ':']) then
@@ -193,7 +193,7 @@ var
   Offset, Written, FD: LongInt;
   Info: Stat;
 begin
-  Result := '';
+  AuditAppend := '';
   if (Path = '') or (Length(Path) > 1024) then
     Exit('неприпустимий шлях журналу');
   if not SafeIdentifier(Entry.Profile) then
@@ -201,9 +201,9 @@ begin
   if not SafeIdentifier(Entry.Tool) then
     Exit('неприпустиме ім''я інструмента');
 
-  Result := AuditSanitizeJson(Entry.ArgumentsJson, SafeArgs);
-  if Result <> '' then
-    Exit('аргументи: ' + Result);
+  AuditAppend := AuditSanitizeJson(Entry.ArgumentsJson, SafeArgs);
+  if AuditAppend <> '' then
+    Exit('аргументи: ' + AuditAppend);
   ResultData := nil;
   ArgsData := nil;
   RecordData := nil;
@@ -212,9 +212,9 @@ begin
     if (ArgsData = nil) or (ArgsData.JSONType <> jtObject) then
       Exit('аргументи інструмента мають бути JSON-об''єктом');
 
-    Result := AuditSanitizeJson(Entry.ResultJson, SafeResult);
-    if Result <> '' then
-      Exit('результат: ' + Result);
+    AuditAppend := AuditSanitizeJson(Entry.ResultJson, SafeResult);
+    if AuditAppend <> '' then
+      Exit('результат: ' + AuditAppend);
     ResultData := GetJSON(SafeResult);
 
     RecordData := TJSONObject.Create;
@@ -265,9 +265,9 @@ begin
   finally
     fpClose(FD);
   end;
-  Result := '';
+  AuditAppend := '';
   {$ELSE}
-  Result := 'журнал агента доступний лише в Unix-системі';
+  AuditAppend := 'журнал агента доступний лише в Unix-системі';
   {$ENDIF}
 end;
 

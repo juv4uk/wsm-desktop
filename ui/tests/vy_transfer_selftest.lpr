@@ -33,7 +33,7 @@ var
 begin
   for I := 0 to High(Src) do
     P[I] := Src[I];
-  Result := TransferItems(Fs, P, Length(Src), Dst, Mode, Needed, Free);
+  Go := TransferItems(Fs, P, Length(Src), Dst, Mode, Needed, Free);
 end;
 
 
@@ -43,22 +43,22 @@ var
 
 function TFaultFs.ReadOnly: Boolean;
 begin
-  Result := RO;
+  ReadOnly := RO;
 end;
 
 function TFaultFs.Copy(const Src, Dst: string): Boolean;
 begin
   Inc(CopyCalls);
-  Result := inherited Copy(Src, Dst);
-  if Result and (FailCopyAt = CopyCalls) then
-    Result := False;           { створено, але повідомлено про збій }
+  Copy := inherited Copy(Src, Dst);
+  if Copy and (FailCopyAt = CopyCalls) then
+    Copy := False;           { створено, але повідомлено про збій }
 end;
 
 function TFaultFs.Remove(const P: string): Boolean;
 begin
   if (FailRemovePath <> '') and (P = FailRemovePath) then
     Exit(False);
-  Result := inherited Remove(P);
+  Remove := inherited Remove(P);
 end;
 
 procedure Check(const Name: string; Ok: Boolean);
@@ -75,13 +75,13 @@ end;
 
 function Fresh: TFaultFs;
 begin
-  Result := TFaultFs.Create;
-  Result.AddDir('/src');
-  Result.AddFile('/src/a.txt', 10);
-  Result.AddFile('/src/b.txt', 20);
-  Result.AddDir('/src/dir');
-  Result.AddFile('/src/dir/c.txt', 30);
-  Result.AddDir('/dst');
+  Fresh := TFaultFs.Create;
+  Fresh.AddDir('/src');
+  Fresh.AddFile('/src/a.txt', 10);
+  Fresh.AddFile('/src/b.txt', 20);
+  Fresh.AddDir('/src/dir');
+  Fresh.AddFile('/src/dir/c.txt', 30);
+  Fresh.AddDir('/dst');
 end;
 
 procedure TestRemoveTree;

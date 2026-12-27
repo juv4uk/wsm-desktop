@@ -4,7 +4,7 @@
   Самотест рушія WebAssembly (vy_wasm, ADR 0016/0032 K4). Модулі зібрано вручну в байтах,
   щоб тест не залежав від жодного компілятора. Запуск: vy_wasm_selftest --selftest
 }
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 program vy_wasm_selftest;
 
 uses
@@ -32,7 +32,7 @@ var
   K, V, N: LongInt;
   C: Char;
 begin
-  Result := '';
+  Hx := '';
   V := 0;
   N := 0;
   for K := 1 to Length(S) do
@@ -48,7 +48,7 @@ begin
     Inc(N);
     if N = 2 then
     begin
-      Result := Result + Char(V);
+      Hx := Hx + Char(V);
       V := 0;
       N := 0;
     end;
@@ -64,26 +64,26 @@ var
 
 function Resolver(Ctx: Pointer; const ModName, Name: string): LongInt;
 begin
-  Result := -1;
+  Resolver := -1;
   if AllowEnv and (ModName = 'env') and (Name = 'add10') then
-    Result := 7;
+    Resolver := 7;
 end;
 
 function HostCall(Ctx: Pointer; Inst: Pointer; HostId: LongInt; Args: PQWord;
-  NArgs: LongInt; out Res: QWord): TWasmTrap;
+  NArgs: LongInt; var Res: QWord): TWasmTrap;
 begin
   Inc(HostCalls);
   Res := 0;
-  Result := wtNone;
+  HostCall := wtNone;
   if (HostId = 7) and (NArgs = 1) then
     Res := Args^ + 10
   else
-    Result := wtHost;
+    HostCall := wtHost;
 end;
 
-function Load(const Hex: string; out M: TWasmModule): string;
+function Load(const Hex: string; var M: TWasmModule): string;
 begin
-  Result := WasmLoad(Hx(Head + Hex), M);
+  Load := WasmLoad(Hx(Head + Hex), M);
 end;
 
 { Створює екземпляр з усією простотою; повертає помилку або ''. }
@@ -94,60 +94,60 @@ function Boot(const Hex: string; Fuel: Int64): string;
 var
   M: TWasmModule;
 begin
-  Result := Load(Hex, M);
-  if Result <> '' then
+  Boot := Load(Hex, M);
+  if Boot <> '' then
     Exit;
-  Result := WasmInstantiate(M, Inst, @Resolver, @HostCall, nil, Fuel, 0);
+  Boot := WasmInstantiate(M, Inst, @Resolver, @HostCall, nil, Fuel, 0);
 end;
 
-function Run1(const Name: string; A: LongWord; out R: QWord): TWasmTrap;
+function Run1(const Name: string; A: LongWord; var R: QWord): TWasmTrap;
 var
   Has: Boolean;
 begin
-  Result := WasmInvoke(Inst, WasmFindExport(Inst.M, Name), [A], R, Has);
+  Run1 := WasmInvoke(Inst, WasmFindExport(Inst.M, Name), [A], R, Has);
 end;
 
-function Run2(const Name: string; A, B: LongWord; out R: QWord): TWasmTrap;
+function Run2(const Name: string; A, B: LongWord; var R: QWord): TWasmTrap;
 var
   Has: Boolean;
 begin
-  Result := WasmInvoke(Inst, WasmFindExport(Inst.M, Name), [A, B], R, Has);
+  Run2 := WasmInvoke(Inst, WasmFindExport(Inst.M, Name), [A, B], R, Has);
 end;
 
 function BinMod(const Ty, Op: string): string;
 begin
-  Result := '01 07 01 60 02 ' + Ty + ' ' + Ty + ' 01 ' + Ty + ' 03 02 01 00 07 05 01 01 66 00 00 ' +
+  BinMod := '01 07 01 60 02 ' + Ty + ' ' + Ty + ' 01 ' + Ty + ' 03 02 01 00 07 05 01 01 66 00 00 ' +
     '0A 09 01 07 00 20 00 20 01 ' + Op + ' 0B';
 end;
 
 function ConvMod(const T1, T2, Op: string): string;
 begin
-  Result := '01 06 01 60 01 ' + T1 + ' 01 ' + T2 + ' 03 02 01 00 07 05 01 01 66 00 00 ' +
+  ConvMod := '01 06 01 60 01 ' + T1 + ' 01 ' + T2 + ' 03 02 01 00 07 05 01 01 66 00 00 ' +
     '0A 07 01 05 00 20 00 ' + Op + ' 0B';
 end;
 
-function Bin(const Ty, Op: string; A, B: QWord; out R: QWord): TWasmTrap;
+function Bin(const Ty, Op: string; A, B: QWord; var R: QWord): TWasmTrap;
 var
   Has: Boolean;
 begin
   if Boot(BinMod(Ty, Op), 1000) <> '' then
     Exit(wtIndex);
-  Result := WasmInvoke(Inst, WasmFindExport(Inst.M, 'f'), [A, B], R, Has);
+  Bin := WasmInvoke(Inst, WasmFindExport(Inst.M, 'f'), [A, B], R, Has);
 end;
 
-function Conv(const T1, T2, Op: string; A: QWord; out R: QWord): TWasmTrap;
+function Conv(const T1, T2, Op: string; A: QWord; var R: QWord): TWasmTrap;
 var
   Has: Boolean;
 begin
   if Boot(ConvMod(T1, T2, Op), 1000) <> '' then
     Exit(wtIndex);
-  Result := WasmInvoke(Inst, WasmFindExport(Inst.M, 'f'), [A], R, Has);
+  Conv := WasmInvoke(Inst, WasmFindExport(Inst.M, 'f'), [A], R, Has);
 end;
 
 { Один експортований i64.const. Encoded - рівно десять байтів SLEB128. }
 function I64ConstModule(const Encoded: string): string;
 begin
-  Result := '01 05 01 60 00 01 7E 03 02 01 00 07 05 01 01 66 00 00 ' +
+  I64ConstModule := '01 05 01 60 00 01 7E 03 02 01 00 07 05 01 01 66 00 00 ' +
     '0A 0F 01 0D 00 42 ' + Encoded + ' 0B';
 end;
 

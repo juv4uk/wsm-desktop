@@ -5,7 +5,7 @@
 
 program vy_text_emoji_truncate_selftest;
 
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}
+{$mode fpc}{$H+}
 
 uses
   SysUtils, vy_text, vy_utf8;
@@ -36,7 +36,7 @@ begin
     Cp := NextUtf8CodePoint(S, P);
     if Cp = $FFFD then Exit(False);
   end;
-  Result := True;
+  ValidUtf8 := True;
 end;
 
 var

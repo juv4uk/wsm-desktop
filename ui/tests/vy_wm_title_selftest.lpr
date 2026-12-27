@@ -10,7 +10,7 @@
 
 program vy_wm_title_selftest;
 
-{$mode fpc}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   vy_wm_types,
@@ -43,7 +43,7 @@ function EndsMidChar(const S: string): Boolean;
 var
   N, i: LongInt;
 begin
-  Result := False;
+  EndsMidChar := False;
   N := Length(S);
   if N = 0 then
     Exit;
@@ -53,7 +53,7 @@ begin
   i := N;
   while (i > 0) and ((Ord(S[i]) and $C0) = $80) do
     Dec(i);
-  Result := i = 0;
+  EndsMidChar := i = 0;
 end;
 
 var

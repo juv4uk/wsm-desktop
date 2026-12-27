@@ -23,7 +23,7 @@
 
 program vy_os_kernel_selftest;
 
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   { cwstring: без нього рядкові літерали стають UnicodeString, а шар
@@ -44,16 +44,16 @@ begin
   end;
 end;
 
-function HookOk(out Y, Mo, D, H, Mi, S: LongInt): Boolean;
+function HookOk(var Y, Mo, D, H, Mi, S: LongInt): Boolean;
 begin
   Y := 2026; Mo := 12; D := 16; H := 9; Mi := 41; S := 7;
-  Result := True;
+  HookOk := True;
 end;
 
-function HookFail(out Y, Mo, D, H, Mi, S: LongInt): Boolean;
+function HookFail(var Y, Mo, D, H, Mi, S: LongInt): Boolean;
 begin
   Y := 0; Mo := 0; D := 0; H := 0; Mi := 0; S := 0;
-  Result := False;
+  HookFail := False;
 end;
 
 var

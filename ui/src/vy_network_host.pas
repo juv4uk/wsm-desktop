@@ -5,7 +5,7 @@
 }
 unit vy_network_host;
 
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -16,8 +16,8 @@ implementation
 uses
   vy_net, vy_network_app;
 
-function HostRead(out Snapshot: TNetworkSnapshot;
-  out ErrorText: string): Boolean;
+function HostRead(var Snapshot: TNetworkSnapshot;
+  var ErrorText: string): Boolean;
 var
   Source: TNetInfo;
   I: LongInt;
@@ -41,7 +41,7 @@ begin
   end;
   for I := 0 to Source.AddrCount - 1 do
     Snapshot.Addr[I] := Source.Addr[I];
-  Result := True;
+  HostRead := True;
 end;
 
 procedure NetworkHostBind;

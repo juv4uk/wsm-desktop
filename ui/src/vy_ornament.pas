@@ -16,7 +16,7 @@
 }
 unit vy_ornament;
 
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -50,7 +50,7 @@ var
 { Трит із номером Index у потоці (без перевірки меж). }
 function RawTrit(Index: LongInt): LongInt;
 begin
-  Result := (OrnData[Index div 5] div Pow3[Index mod 5]) mod 3;
+  RawTrit := (OrnData[Index div 5] div Pow3[Index mod 5]) mod 3;
 end;
 
 procedure Prepare;
@@ -79,13 +79,13 @@ end;
 function OrnamentSide: LongInt;
 begin
   Prepare;
-  Result := Side;
+  OrnamentSide := Side;
 end;
 
 function OrnamentTritCount: LongInt;
 begin
   Prepare;
-  Result := Count;
+  OrnamentTritCount := Count;
 end;
 
 function OrnamentTritAt(PX, PY: LongInt): LongInt;
@@ -113,7 +113,7 @@ begin
   Index := Row * (Row + 1) div 2 + Col;
   if Index >= Count then
     Exit(OrnWhite);
-  Result := RawTrit(LongInt(Index));
+  OrnamentTritAt := RawTrit(LongInt(Index));
 end;
 
 function Reflect(V: Int64; Period: LongInt): LongInt;
@@ -125,14 +125,14 @@ begin
     M := M + 2 * Int64(Period);
   if M >= Period then
     M := 2 * Int64(Period) - 1 - M;
-  Result := LongInt(M);
+  Reflect := LongInt(M);
 end;
 
 function OrnamentTritWorld(OX, OY: Int64): LongInt;
 begin
   Prepare;
   { центр орнаменту в початку площини: зсуваємо на половину сторони }
-  Result := OrnamentTritAt(Reflect(OX + Side div 2, Side), Reflect(OY + Side div 2, Side));
+  OrnamentTritWorld := OrnamentTritAt(Reflect(OX + Side div 2, Side), Reflect(OY + Side div 2, Side));
 end;
 
 end.

@@ -13,7 +13,7 @@
 }
 unit vy_theme;
 
-{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -61,10 +61,10 @@ function ThemeNameValid(const Name: string): Boolean;
 var
   I: LongInt;
 begin
-  Result := (Name <> '') and (Length(Name) <= 64) and (Name[1] <> '.');
+  ThemeNameValid := (Name <> '') and (Length(Name) <= 64) and (Name[1] <> '.');
   for I := 1 to Length(Name) do
     if Name[I] in [#0..#31, '/', '\', ':', '='] then
-      Result := False;
+      ThemeNameValid := False;
 end;
 
 function ThemeBazarDirs(const Root: string): string;
@@ -74,7 +74,7 @@ var
   SearchResult: TOsResult;
   Base, Candidate: string;
 begin
-  Result := '';
+  ThemeBazarDirs := '';
   if Root = '' then
     Exit;
   Base := OsIncludeTrailingPathDelimiter(Root);
@@ -89,9 +89,9 @@ begin
         'share' + OS_PATH_DELIM + 'vyshnia' + OS_PATH_DELIM + 'themes';
       if OsDirExists(Candidate) = osOk then
       begin
-        if Result <> '' then
-          Result := Result + PathSeparator;
-        Result := Result + Candidate;
+        if ThemeBazarDirs <> '' then
+          ThemeBazarDirs := ThemeBazarDirs + PathSeparator;
+        ThemeBazarDirs := ThemeBazarDirs + Candidate;
       end;
     end;
     SearchResult := OsFindNext(Search);
@@ -108,13 +108,13 @@ function ThemeDirs: string;
 var
   BazarRoot, PackageDirs: string;
 begin
-  Result := OsGetEnv('VY_THEMES');
-  if Result <> '' then
+  ThemeDirs := OsGetEnv('VY_THEMES');
+  if ThemeDirs <> '' then
     Exit;
   {$IFDEF WINDOWS}
-  Result := '';
+  ThemeDirs := '';
   {$ELSE}
-  Result := '/var/lib/vyshnia/themes:/run/current-system/profile/share/vyshnia/themes';
+  ThemeDirs := '/var/lib/vyshnia/themes:/run/current-system/profile/share/vyshnia/themes';
   {$ENDIF}
   BazarRoot := OsGetEnv('BAZAR_ROOT');
   if BazarRoot = '' then
@@ -122,9 +122,9 @@ begin
   PackageDirs := ThemeBazarDirs(BazarRoot);
   if PackageDirs <> '' then
   begin
-    if Result <> '' then
-      Result := Result + PathSeparator;
-    Result := Result + PackageDirs;
+    if ThemeDirs <> '' then
+      ThemeDirs := ThemeDirs + PathSeparator;
+    ThemeDirs := ThemeDirs + PackageDirs;
   end;
 end;
 
@@ -139,7 +139,7 @@ end;
 
 { Лише звичайний файл розумного розміру: канал чи пристрій на місці файла підвісив би
   систему. }
-function ReadThemeFile(const Path: string; out Text: string): string;
+function ReadThemeFile(const Path: string; var Text: string): string;
 var
   F: TOsFile;
   R: TOsResult;
@@ -147,7 +147,7 @@ var
   St: Stat;
   {$ENDIF}
 begin
-  Result := '';
+  ReadThemeFile := '';
   Text := '';
   {$IFDEF UNIX}
   if (FpStat(Path, St) <> 0) or not FpS_ISREG(St.st_mode) then
@@ -170,12 +170,12 @@ begin
   if R <> osOk then
   begin
     Text := '';
-    Result := OsExtractFileName(Path) + ': ' + OsResultText(R);
+    ReadThemeFile := OsExtractFileName(Path) + ': ' + OsResultText(R);
   end;
   OsFileClose(F);
 end;
 
-function ParsePattern(const Hex: string; out P: TPattern): Boolean;
+function ParsePattern(const Hex: string; var P: TPattern): Boolean;
 var
   I, V: LongInt;
 begin
@@ -190,7 +190,7 @@ begin
     V := OsStrToIntDef('$' + Copy(Hex, I * 2 + 1, 2), 0);
     P[I] := V;
   end;
-  Result := True;
+  ParsePattern := True;
 end;
 
 function ParseConf(const Text: string; var Title: string; var Pattern: TPattern;
@@ -200,7 +200,7 @@ var
   I, E: LongInt;
   Line, Key, Value: string;
 begin
-  Result := '';
+  ParseConf := '';
   L := OsSplitLines(Text);
   begin
     for I := 0 to High(L) do
@@ -227,13 +227,13 @@ begin
 end;
 
 { Рівно IconSize рядків; обрізані редактором кінцеві пропуски доповнюються. }
-function ParseIcon(const Name, Text: string; out Rows: TIconRows): string;
+function ParseIcon(const Name, Text: string; var Rows: TIconRows): string;
 var
   L: TOsStringArray;
   R, C: LongInt;
   S: string;
 begin
-  Result := '';
+  ParseIcon := '';
   L := OsSplitLines(Text);
   begin
     if Length(L) <> IconSize then
@@ -270,18 +270,18 @@ begin
   Title := '';
   Pattern := PatGray50;
   HasPattern := False;
-  Result := ReadThemeFile(Base + 'theme.conf', Text);
-  if Result = '' then
-    Result := ParseConf(Text, Title, Pattern, HasPattern);
-  if Result <> '' then
+  ThemeLoad := ReadThemeFile(Base + 'theme.conf', Text);
+  if ThemeLoad = '' then
+    ThemeLoad := ParseConf(Text, Title, Pattern, HasPattern);
+  if ThemeLoad <> '' then
     Exit;
 
   { спершу все прочитати й перевірити, і лише тоді застосовувати }
   SetLength(Glyphs, 0);
   if OsFileExists(Base + 'font.txt') = osOk then
   begin
-    Result := ReadThemeFile(Base + 'font.txt', Text);
-    if Result <> '' then
+    ThemeLoad := ReadThemeFile(Base + 'font.txt', Text);
+    if ThemeLoad <> '' then
       Exit;
     { FontParse більше не кидає: помилку віддає в змінну. Це не
       зручніше - це єдиний спосіб, яким модуль може працювати в ядрі,
@@ -296,10 +296,10 @@ begin
     Has[I] := OsFileExists(Path) = osOk;
     if not Has[I] then
       Continue;
-    Result := ReadThemeFile(Path, Text);
-    if Result = '' then
-      Result := ParseIcon(ThemeIconNames[I] + '.txt', Text, Icons[I]);
-    if Result <> '' then
+    ThemeLoad := ReadThemeFile(Path, Text);
+    if ThemeLoad = '' then
+      ThemeLoad := ParseIcon(ThemeIconNames[I] + '.txt', Text, Icons[I]);
+    if ThemeLoad <> '' then
       Exit;
   end;
 
@@ -346,7 +346,7 @@ begin
     end;
   end;
   ThemeError := 'тему "' + Name + '" не знайдено';
-  Result := False;
+  ThemeSelect := False;
 end;
 
 initialization

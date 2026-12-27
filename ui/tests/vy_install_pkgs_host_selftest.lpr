@@ -68,7 +68,7 @@ begin
 end;
 
 { Пакет без стиснення: вміст довільний, огляд його не розбирає. }
-procedure MakePkg(const Dir, Name, Body: string; out Id, InfoName: string);
+procedure MakePkg(const Dir, Name, Body: string; var Id, InfoName: string);
 var
   Hex, Info: string;
 begin
@@ -82,7 +82,7 @@ begin
   WriteText(Dir + PathDelim + InfoName, Info);
 end;
 
-function MakeCache(const Dir: string; Generation: Int64; out IdA, IdB: string): Boolean;
+function MakeCache(const Dir: string; Generation: Int64; var IdA, IdB: string): Boolean;
 var
   InfoA, InfoB, Index, Text, Err: string;
   Sel: array of string;
@@ -95,9 +95,9 @@ begin
   SetLength(Sel, 2);
   Sel[0] := IdA;
   Sel[1] := IdB;
-  Result := BazarManifestFromIndex(Index, Generation, 'none', Sel, M, Err) and
+  MakeCache := BazarManifestFromIndex(Index, Generation, 'none', Sel, M, Err) and
     BazarManifestRender(M, Text, Err);
-  if Result then
+  if MakeCache then
     WriteText(Dir + PathDelim + 'system.manifest', Text);
 end;
 

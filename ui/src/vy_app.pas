@@ -12,7 +12,7 @@
 }
 unit vy_app;
 
-{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -79,14 +79,14 @@ procedure AppWhisker(P: LongInt; const Id: string);
 { Безпечна проєкція дій програми з єдиного реєстру Крони. Повертає копії,
   не mutable pointer; локальний порядок відповідає індексам меню й вусів. }
 function AppActionCount(P: LongInt): LongInt;
-function AppActionSnapshot(P: LongInt; out Snapshot: TActionRegistry): Boolean;
+function AppActionSnapshot(P: LongInt; var Snapshot: TActionRegistry): Boolean;
 { Додає власну дію програми до Крони без автоматичної прив'язки до меню. }
 function AppActionRegister(P: LongInt; const Action: TActionSpec;
-  out Error: TActionError): Boolean;
+  var Error: TActionError): Boolean;
 { Знаходить дію у локальній проєкції програми. }
 function AppActionFind(P: LongInt; const Id: string): LongInt;
 { Читає копію дії з локальної проєкції програми. }
-function AppActionAt(P, Index: LongInt; out Action: TActionSpec): Boolean;
+function AppActionAt(P, Index: LongInt; var Action: TActionSpec): Boolean;
 { Тимчасовий snapshot-pointer для застарілого Інсталятора.
   Не змінювати й не зберігати після наступного виклику AppActionRegistry;
   новий код має використовувати AppActionSnapshot/AppActionAt. }
@@ -98,18 +98,18 @@ function AppAddSource(P: LongInt; const Source: TActionSource): Boolean;
   Жодна з них не повертає змінюваного доступу до внутрішніх реєстрів. }
 function AppKronaConnectSource(const Source: TActionSource;
   const Specs: array of TActionSpec; OwnerContext: LongInt;
-  Execute: TActionExecutorProc; out Error: TActionError): Boolean;
+  Execute: TActionExecutorProc; var Error: TActionError): Boolean;
 function AppKronaRegisterSource(const Source: TActionSource;
   OwnerContext: LongInt; Execute: TActionExecutorProc;
-  out Error: TActionError): Boolean;
+  var Error: TActionError): Boolean;
 function AppKronaRegisterAction(const Source: TActionSource;
-  const Action: TActionSpec; out Error: TActionError): Boolean;
+  const Action: TActionSpec; var Error: TActionError): Boolean;
 function AppKronaSetActionState(const Source: TActionSource;
   const Identifier: string; Availability: TActionAvailability;
   const DisabledReason: string; Checked: Boolean;
-  out Error: TActionError): Boolean;
+  var Error: TActionError): Boolean;
 function AppKronaFindAction(const Identifier: string): LongInt;
-function AppKronaReadAction(Index: LongInt; out Action: TActionSpec): Boolean;
+function AppKronaReadAction(Index: LongInt; var Action: TActionSpec): Boolean;
 
 { Перевіряє команду AppAdopt через той самий диспетчер Крони перед передачею
   до наявного системного обробника у vy_run. }
@@ -133,8 +133,8 @@ procedure AppBuildMenu(var Wm: TWm; P: LongInt);
 function AppSearchActions(const Query: ShortString): TAppSearchResult;
 { Безпечне читання знайденої дії для UI: назва програми, специфікація й команда.
   Віддає копію, а не mutable pointer до внутрішнього реєстру. }
-function AppSearchActionInfo(const Hit: TAppSearchHit; out ProgramName: ShortString;
-  out Action: TActionSpec; out Command: LongInt): Boolean;
+function AppSearchActionInfo(const Hit: TAppSearchHit; var ProgramName: ShortString;
+  var Action: TActionSpec; var Command: LongInt): Boolean;
 { Кількість програм AppDefine; вони мають номери AppFirstUser .. AppFirstUser+AppCount-1. }
 function AppCount: LongInt;
 function AppTitle(P: LongInt): string;
@@ -148,7 +148,7 @@ function AppKeyEvent(var Wm: TWm; Key, Mods: LongInt; var Damage: TRegion): Bool
 { Системне сполучення має перевагу над сполученням активної програми
   (docs/UI-SHORTCUTS.md). Шукає в реєстрах усіх програм дію групи 'system'
   з такою клавішею; повертає номер програми або -1. }
-function AppSystemShortcut(Key, Mods: LongInt; out ActionIndex: LongInt): LongInt;
+function AppSystemShortcut(Key, Mods: LongInt; var ActionIndex: LongInt): LongInt;
 { Єдина точка виконання системного сполучення з будь-якого вікна. }
 function AppHandleSystemShortcut(var Wm: TWm; Key, Mods: LongInt;
   var Damage: TRegion): Boolean;
@@ -205,16 +205,16 @@ begin
     Krona.Init;
     KronaReady := True;
   end;
-  Result := True;
+  EnsureKrona := True;
 end;
 
-function ProgramSourceCreate(P: LongInt; out Source: TActionSource;
-  out Error: TActionError): Boolean;
+function ProgramSourceCreate(P: LongInt; var Source: TActionSource;
+  var Error: TActionError): Boolean;
 var
   Number: ShortString;
 begin
   Str(P, Number);
-  Result := ActionSourceCreate(askApplication, 'program-' + Number,
+  ProgramSourceCreate := ActionSourceCreate(askApplication, 'program-' + Number,
     Source, Error);
 end;
 
@@ -222,23 +222,23 @@ function ExecuteProgramAction(OwnerContext, ActionIndex: LongInt): Boolean;
 var
   Action: TActionSpec;
 begin
-  Result := False;
+  ExecuteProgramAction := False;
   if not Valid(OwnerContext) then
     Exit;
   if not Krona.ReadAction(ActionIndex, Action) then
     Exit;
-  Result := ActionSourceEqual(Action.Source, Programs[OwnerContext].Source);
+  ExecuteProgramAction := ActionSourceEqual(Action.Source, Programs[OwnerContext].Source);
 end;
 
 procedure RefreshLegacyActionSnapshot(P: LongInt); forward;
 
-function ProgramActionSnapshot(P: LongInt; out Snapshot: TActionRegistry): Boolean;
+function ProgramActionSnapshot(P: LongInt; var Snapshot: TActionRegistry): Boolean;
 var
   SourceIndex, I, SourceCount, GlobalIndex: LongInt;
   Action: TActionSpec;
 begin
   ActionRegistryInit(Snapshot);
-  Result := False;
+  ProgramActionSnapshot := False;
   if not Valid(P) or (Programs[P].SourceCount < 1) or
      (Programs[P].SourceCount > AppSourceMax) then
     Exit;
@@ -256,16 +256,16 @@ begin
       Inc(Snapshot.Count);
     end;
   end;
-  Result := Snapshot.Count = Programs[P].ActionCount;
+  ProgramActionSnapshot := Snapshot.Count = Programs[P].ActionCount;
 end;
 
 function ProgramActionShortcut(P, Key, Mods: LongInt; SystemOnly: Boolean;
-  out ActionIndex: LongInt): Boolean;
+  var ActionIndex: LongInt): Boolean;
 var
   I: LongInt;
   Action: TActionSpec;
 begin
-  Result := False;
+  ProgramActionShortcut := False;
   ActionIndex := -1;
   if not Valid(P) then
     Exit;
@@ -279,11 +279,11 @@ begin
     end;
 end;
 
-function AppSystemShortcut(Key, Mods: LongInt; out ActionIndex: LongInt): LongInt;
+function AppSystemShortcut(Key, Mods: LongInt; var ActionIndex: LongInt): LongInt;
 var
   P, I: LongInt;
 begin
-  Result := -1;
+  AppSystemShortcut := -1;
   ActionIndex := -1;
   for P := 0 to AppMax - 1 do
     if Valid(P) and ProgramActionShortcut(P, Key, Mods, True, I) then
@@ -298,7 +298,7 @@ var
   P, I, S, K, ActionIndex: LongInt;
   Local: TActionSearchResult;
 begin
-  Result.Count := 0;
+  AppSearchActions.Count := 0;
   if Query = '' then
     Exit;
   { AppDefine й AppAdopt читають свої проєкції з одного реєстру Крони. }
@@ -318,32 +318,32 @@ begin
           Continue;
         S := Local.Hits[I].Score;
         { ActionSearch уже знижує оцінку недоступної дії рівно на одиницю. }
-        if (Result.Count = AppSearchMax) and
-           (S <= Result.Hits[AppSearchMax - 1].Score) then
+        if (AppSearchActions.Count = AppSearchMax) and
+           (S <= AppSearchActions.Hits[AppSearchMax - 1].Score) then
           Continue;
-        K := Result.Count;
+        K := AppSearchActions.Count;
         if K = AppSearchMax then
           Dec(K);
-        while (K > 0) and (Result.Hits[K - 1].Score < S) do
+        while (K > 0) and (AppSearchActions.Hits[K - 1].Score < S) do
         begin
-          Result.Hits[K] := Result.Hits[K - 1];
+          AppSearchActions.Hits[K] := AppSearchActions.Hits[K - 1];
           Dec(K);
         end;
-        Result.Hits[K].App := P;
-        Result.Hits[K].ActionIndex := ActionIndex;
-        Result.Hits[K].Score := S;
-        if Result.Count < AppSearchMax then
-          Inc(Result.Count);
+        AppSearchActions.Hits[K].App := P;
+        AppSearchActions.Hits[K].ActionIndex := ActionIndex;
+        AppSearchActions.Hits[K].Score := S;
+        if AppSearchActions.Count < AppSearchMax then
+          Inc(AppSearchActions.Count);
       end;
     end;
 end;
 
-function AppSearchActionInfo(const Hit: TAppSearchHit; out ProgramName: ShortString;
-  out Action: TActionSpec; out Command: LongInt): Boolean;
+function AppSearchActionInfo(const Hit: TAppSearchHit; var ProgramName: ShortString;
+  var Action: TActionSpec; var Command: LongInt): Boolean;
 var
   P, I: LongInt;
 begin
-  Result := False;
+  AppSearchActionInfo := False;
   ProgramName := '';
   Action := Default(TActionSpec);
   Command := -1;
@@ -359,44 +359,44 @@ begin
     Exit;
   ProgramName := Programs[P].Name;
   Command := Programs[P].Cmd[I];
-  Result := True;
+  AppSearchActionInfo := True;
 end;
 
 function AppError: string;
 begin
-  Result := LastError;
+  AppError := LastError;
 end;
 
 function Valid(P: LongInt): Boolean;
 begin
-  Result := (P >= 0) and (P < AppMax) and Programs[P].Declared;
+  Valid := (P >= 0) and (P < AppMax) and Programs[P].Declared;
 end;
 
 function AppDeclared(App: LongInt): Boolean;
 begin
-  Result := Valid(App);
+  AppDeclared := Valid(App);
 end;
 
 function AppCount: LongInt;
 begin
-  Result := Count;
+  AppCount := Count;
 end;
 
 function AppTitle(P: LongInt): string;
 begin
-  if Valid(P) then Result := Programs[P].Name else Result := '';
+  if Valid(P) then AppTitle := Programs[P].Name else AppTitle := '';
 end;
 
 function AppOwns(App: LongInt): Boolean;
 begin
-  Result := (App >= AppFirstUser) and Valid(App);
+  AppOwns := (App >= AppFirstUser) and Valid(App);
 end;
 
 function HasMenuTitle(P: LongInt; const Menu: string): Boolean;
 var
   I: LongInt;
 begin
-  Result := False;
+  HasMenuTitle := False;
   for I := 0 to Programs[P].ActionCount - 1 do
     if Programs[P].Menu[I] = Menu then
       Exit(True);
@@ -407,7 +407,7 @@ var
   I, J: LongInt;
   Seen: Boolean;
 begin
-  Result := 0;
+  MenuTitleCount := 0;
   for I := 0 to Programs[P].ActionCount - 1 do
     if Programs[P].Menu[I] <> 'Файл' then
     begin
@@ -419,7 +419,7 @@ begin
           Break;
         end;
       if not Seen then
-        Inc(Result);
+        Inc(MenuTitleCount);
     end;
 end;
 
@@ -429,28 +429,28 @@ function MenuItemsAfterAppend(P: LongInt; const Menu: string): LongInt;
 var
   I, Seen: LongInt;
 begin
-  Result := 0;
+  MenuItemsAfterAppend := 0;
   Seen := 0;
   for I := 0 to Programs[P].ActionCount - 1 do
     if Programs[P].Menu[I] = Menu then
     begin
       if Programs[P].Separated[I] and (Seen > 0) then
-        Inc(Result);
-      Inc(Result);
+        Inc(MenuItemsAfterAppend);
+      Inc(MenuItemsAfterAppend);
       Inc(Seen);
     end;
   if Programs[P].PendingSeparator and (Seen > 0) then
-    Inc(Result);
-  Inc(Result);  { нова дія }
+    Inc(MenuItemsAfterAppend);
+  Inc(MenuItemsAfterAppend);  { нова дія }
   if Menu = 'Файл' then
   begin
     { Повна системна група резервує риску, дві power-дії, риску й закриття.
       Якщо програма вже оголосила обидві дії, лишаються лише риска й закриття. }
     if (AppActionFind(P, SystemActionShutdown) < 0) or
        (AppActionFind(P, SystemActionReboot) < 0) then
-      Inc(Result, 5)
+      Inc(MenuItemsAfterAppend, 5)
     else
-      Inc(Result, 2);
+      Inc(MenuItemsAfterAppend, 2);
   end;
 end;
 
@@ -458,7 +458,7 @@ function Init(P, Kind: LongInt; const Name: string): Boolean;
 var
   Error: TActionError;
 begin
-  Result := False;
+  Init := False;
   EnsureKrona;
   Programs[P].Declared := True;
   Programs[P].Kind := Kind;
@@ -486,7 +486,7 @@ begin
   end;
   Programs[P].Sources[0] := Programs[P].Source;
   Programs[P].SourceCount := 1;
-  Result := True;
+  Init := True;
 end;
 
 { Скільки ЛІТЕР у рядку UTF-8 (байтів у ньому буває вдвічі більше). }
@@ -494,12 +494,12 @@ function Utf8CharCount(const S: string): LongInt;
 var
   P: LongInt;
 begin
-  Result := 0;
+  Utf8CharCount := 0;
   P := 1;
   while P <= Length(S) do
   begin
     NextUtf8CodePoint(RawByteString(S), P);
-    Inc(Result);
+    Inc(Utf8CharCount);
   end;
 end;
 
@@ -518,7 +518,7 @@ begin
   end;
   if not Init(AppId, Kind, Name) then
     Exit(-1);
-  Result := AppId;
+  AppAdopt := AppId;
 end;
 
 function AppDefine(const Name: string; Cols, Rows: LongInt; Draw: TAppDraw): LongInt;
@@ -530,16 +530,16 @@ begin
     LastError := 'немає місця для ще однієї програми';
   if LastError <> '' then
     Exit(-1);
-  Result := AppFirstUser + Count;
+  AppDefine := AppFirstUser + Count;
   Inc(Count);
-  if not Init(Result, 6, Name) then
+  if not Init(AppDefine, 6, Name) then
   begin
     Dec(Count);
-    Result := -1;
+    AppDefine := -1;
     Exit;
   end;
-  Programs[Result].Draw := Draw;
-  GridInit(Programs[Result].Grid, Cols, Rows);
+  Programs[AppDefine].Draw := Draw;
+  GridInit(Programs[AppDefine].Grid, Cols, Rows);
 end;
 
 procedure AppOnKey(P: LongInt; OnKey: TAppKey);
@@ -562,7 +562,7 @@ var
   Err: TActionError;
   Key, Mods, I: LongInt;
 begin
-  Result := False;
+  Declare := False;
   LastError := '';
   if (not Valid(P)) or (Menu = '') or (Menu = 'Вікно') then
     LastError := 'дії потрібні програма й власний заголовок меню'
@@ -612,7 +612,7 @@ begin
     Programs[P].Cmd[I] := Cmd;
   Programs[P].Separated[I] := Programs[P].PendingSeparator;
   Programs[P].PendingSeparator := False;
-  Result := True;
+  Declare := True;
 end;
 
 function AppAction(P: LongInt; const Id, Menu, Caption, Shortcut: string; Run: TAppProc): Boolean;
@@ -622,7 +622,7 @@ begin
     LastError := 'дії потрібні програма й обробник';
     Exit(False);
   end;
-  Result := Declare(P, Id, Menu, Caption, Shortcut, Run, -1);
+  AppAction := Declare(P, Id, Menu, Caption, Shortcut, Run, -1);
 end;
 
 function AppCommand(P: LongInt; const Id, Menu, Caption, Shortcut: string; Cmd: LongInt): Boolean;
@@ -632,7 +632,7 @@ begin
     LastError := 'команди оголошує лише програма з власним вікном';
     Exit(False);
   end;
-  Result := Declare(P, Id, Menu, Caption, Shortcut, nil, Cmd);
+  AppCommand := Declare(P, Id, Menu, Caption, Shortcut, nil, Cmd);
 end;
 
 procedure AppSeparator(P: LongInt);
@@ -661,7 +661,7 @@ var
   Existing: TActionSpec;
   EffectiveReason: TActionReason;
 begin
-  Result := False;
+  AppEnable := False;
   if not Valid(P) then
     Exit;
   if Enabled then
@@ -681,9 +681,9 @@ begin
     LastError := 'дію не знайдено у проєкції програми';
     Exit(False);
   end;
-  Result := Krona.SetActionState(Existing.Source, Id, A,
+  AppEnable := Krona.SetActionState(Existing.Source, Id, A,
     EffectiveReason, Existing.Checked, Err);
-  if Result then
+  if AppEnable then
   begin
     Programs[P].Changed := True;
     RefreshLegacyActionSnapshot(P);
@@ -694,11 +694,11 @@ end;
 
 function AppActionRegistry(P: LongInt): PActionRegistry;
 begin
-  Result := nil;
+  AppActionRegistry := nil;
   if not ProgramActionSnapshot(P, LegacyActionSnapshot) then
     Exit;
   LegacyActionSnapshotOwner := P;
-  Result := @LegacyActionSnapshot;
+  AppActionRegistry := @LegacyActionSnapshot;
 end;
 
 procedure RefreshLegacyActionSnapshot(P: LongInt);
@@ -708,18 +708,18 @@ begin
 end;
 function AppActionCount(P: LongInt): LongInt;
 begin
-  Result := -1;
+  AppActionCount := -1;
   if not Valid(P) then
     Exit;
-  Result := Programs[P].ActionCount;
+  AppActionCount := Programs[P].ActionCount;
 end;
-function AppActionSnapshot(P: LongInt; out Snapshot: TActionRegistry): Boolean;
+function AppActionSnapshot(P: LongInt; var Snapshot: TActionRegistry): Boolean;
 begin
-  Result := ProgramActionSnapshot(P, Snapshot);
+  AppActionSnapshot := ProgramActionSnapshot(P, Snapshot);
 end;
 
 function AppActionRegister(P: LongInt; const Action: TActionSpec;
-  out Error: TActionError): Boolean;
+  var Error: TActionError): Boolean;
 begin
   Error := '';
   if not Valid(P) then
@@ -732,8 +732,8 @@ begin
     Error := 'забагато дій в одній програмі';
     Exit(False);
   end;
-  Result := Krona.RegisterAction(Programs[P].Source, Action, Error);
-  if Result then
+  AppActionRegister := Krona.RegisterAction(Programs[P].Source, Action, Error);
+  if AppActionRegister then
   begin
     Inc(Programs[P].ActionCount);
     Programs[P].Changed := True;
@@ -746,7 +746,7 @@ var
   SourceIndex, I, SourceCount, LocalIndex, GlobalIndex: LongInt;
   Action: TActionSpec;
 begin
-  Result := -1;
+  AppActionFind := -1;
   if not Valid(P) or (Programs[P].SourceCount < 1) or
      (Programs[P].SourceCount > AppSourceMax) then
     Exit;
@@ -768,12 +768,12 @@ begin
   end;
 end;
 
-function AppActionAt(P, Index: LongInt; out Action: TActionSpec): Boolean;
+function AppActionAt(P, Index: LongInt; var Action: TActionSpec): Boolean;
 var
   SourceIndex, SourceCount, Remaining, GlobalIndex: LongInt;
 begin
   Action := Default(TActionSpec);
-  Result := False;
+  AppActionAt := False;
   if not Valid(P) or (Index < 0) or (Index >= Programs[P].ActionCount) or
      (Programs[P].SourceCount < 1) or
      (Programs[P].SourceCount > AppSourceMax) then
@@ -795,7 +795,7 @@ function AppAddSource(P: LongInt; const Source: TActionSource): Boolean;
 var
   I, SourceCount: LongInt;
 begin
-  Result := False;
+  AppAddSource := False;
   if not Valid(P) or not ActionSourceValid(Source) or
      (Programs[P].SourceCount < 1) or
      (Programs[P].SourceCount >= AppSourceMax) then
@@ -817,51 +817,51 @@ begin
     Inc(Programs[P].ActionCount);
   end;
   Programs[P].Changed := True;
-  Result := True;
+  AppAddSource := True;
 end;
 function AppKronaConnectSource(const Source: TActionSource;
   const Specs: array of TActionSpec; OwnerContext: LongInt;
-  Execute: TActionExecutorProc; out Error: TActionError): Boolean;
+  Execute: TActionExecutorProc; var Error: TActionError): Boolean;
 begin
   EnsureKrona;
-  Result := Krona.ConnectSource(Source, Specs, OwnerContext, Execute, Error);
+  AppKronaConnectSource := Krona.ConnectSource(Source, Specs, OwnerContext, Execute, Error);
 end;
 
 function AppKronaRegisterSource(const Source: TActionSource;
   OwnerContext: LongInt; Execute: TActionExecutorProc;
-  out Error: TActionError): Boolean;
+  var Error: TActionError): Boolean;
 begin
   EnsureKrona;
-  Result := Krona.RegisterSource(Source, OwnerContext, Execute, Error);
+  AppKronaRegisterSource := Krona.RegisterSource(Source, OwnerContext, Execute, Error);
 end;
 
 function AppKronaRegisterAction(const Source: TActionSource;
-  const Action: TActionSpec; out Error: TActionError): Boolean;
+  const Action: TActionSpec; var Error: TActionError): Boolean;
 begin
   EnsureKrona;
-  Result := Krona.RegisterAction(Source, Action, Error);
+  AppKronaRegisterAction := Krona.RegisterAction(Source, Action, Error);
 end;
 
 function AppKronaSetActionState(const Source: TActionSource;
   const Identifier: string; Availability: TActionAvailability;
   const DisabledReason: string; Checked: Boolean;
-  out Error: TActionError): Boolean;
+  var Error: TActionError): Boolean;
 begin
   EnsureKrona;
-  Result := Krona.SetActionState(Source, Identifier, Availability,
+  AppKronaSetActionState := Krona.SetActionState(Source, Identifier, Availability,
     DisabledReason, Checked, Error);
 end;
 
 function AppKronaFindAction(const Identifier: string): LongInt;
 begin
   EnsureKrona;
-  Result := Krona.FindAction(Identifier);
+  AppKronaFindAction := Krona.FindAction(Identifier);
 end;
 
-function AppKronaReadAction(Index: LongInt; out Action: TActionSpec): Boolean;
+function AppKronaReadAction(Index: LongInt; var Action: TActionSpec): Boolean;
 begin
   EnsureKrona;
-  Result := Krona.ReadAction(Index, Action);
+  AppKronaReadAction := Krona.ReadAction(Index, Action);
 end;
 
 function AppActionBind(P: LongInt; const Id, Menu: string; Run: TAppProc): Boolean;
@@ -869,7 +869,7 @@ var
   I: LongInt;
   Action: TActionSpec;
 begin
-  Result := False;
+  AppActionBind := False;
   LastError := '';
   if (not Valid(P)) or (Menu = '') or (Menu = 'Вікно') then
   begin
@@ -929,7 +929,7 @@ begin
   Programs[P].Separated[I] := Programs[P].PendingSeparator;
   Programs[P].PendingSeparator := False;
   Programs[P].Changed := True;
-  Result := True;
+  AppActionBind := True;
 end;
 
 { Стрічка: "Файл", далі заголовки програми в порядку оголошення, останнім "Вікно". }
@@ -1051,12 +1051,12 @@ begin
   Redraw(P);
   AppBuildMenu(Wm, P);
   if WmRaiseApp(Wm, P, Damage) then
-    Result := True
+    AppOpen := True
   else
   begin
     X := (Wm.ScreenW - GridPixelW(Programs[P].Grid)) div 2 + 12 * (P - AppFirstUser);
     Y := (Wm.ScreenH - GridPixelH(Programs[P].Grid)) div 3 + 12 * (P - AppFirstUser);
-    Result := WmAddSurface(Wm, X, Y, @Programs[P].Grid, Programs[P].Name, P);
+    AppOpen := WmAddSurface(Wm, X, Y, @Programs[P].Grid, Programs[P].Name, P);
   end;
   WmMenuReload(Wm);
   RgnAddRect(Damage, MakeRect(0, 0, Wm.ScreenW, Wm.ScreenH));
@@ -1090,21 +1090,21 @@ function AppHandleSystemShortcut(var Wm: TWm; Key, Mods: LongInt;
 var
   App, ActionIndex: LongInt;
 begin
-  Result := False;
+  AppHandleSystemShortcut := False;
   App := AppSystemShortcut(Key, Mods, ActionIndex);
   if (App < 0) or (ActionIndex < 0) then
     Exit;
   { Знайдене системне скорочення поглинає клавішу навіть тоді,
     коли Крона відхилила вимкнену дію: клавіша не йде до іншого вікна. }
   RunAction(Wm, App, ActionIndex, Damage);
-  Result := True;
+  AppHandleSystemShortcut := True;
 end;
 
 function AppKeyEvent(var Wm: TWm; Key, Mods: LongInt; var Damage: TRegion): Boolean;
 var
   P, I: LongInt;
 begin
-  Result := False;
+  AppKeyEvent := False;
   P := ActiveApp(Wm);
   if not AppOwns(P) then
     Exit;
@@ -1116,7 +1116,7 @@ begin
   if Assigned(Programs[P].OnKey) and Programs[P].OnKey(Key, Mods) then
   begin
     Refresh(Wm, P, Damage);
-    Result := True;
+    AppKeyEvent := True;
   end;
 end;
 
@@ -1125,7 +1125,7 @@ var
   P, K, I, N, Top, Total: LongInt;
   Action: TActionSpec;
 begin
-  Result := False;
+  AppContextMenu := False;
   P := ActiveApp(Wm);
   Top := KeyTop(Wm);
   if (not Valid(P)) or (Top < 0) or (Wm.Win[Top].Kind <> Programs[P].Kind) then
@@ -1152,7 +1152,7 @@ begin
   WmStarOpen(Wm, X, Y, Damage);
   if Wm.StarOpen then
     Wm.StarMenu[0] := stMenuApp;
-  Result := Wm.StarOpen;
+  AppContextMenu := Wm.StarOpen;
 end;
 
 procedure AppDispatch(var Wm: TWm; var Damage: TRegion);
@@ -1168,7 +1168,7 @@ var
   I, GlobalIndex: LongInt;
   Action: TActionSpec;
 begin
-  Result := False;
+  AppCommandDispatch := False;
   if not Valid(P) or AppOwns(P) then
     Exit;
   for I := 0 to Programs[P].ActionCount - 1 do
@@ -1176,7 +1176,7 @@ begin
     begin
       if not AppActionAt(P, I, Action) then
         Exit;
-      Result := Krona.Dispatch(Action.Source, Action.Identifier,
+      AppCommandDispatch := Krona.Dispatch(Action.Source, Action.Identifier,
         acWindow, GlobalIndex) = adrExecuted;
       Exit;
     end;
@@ -1188,14 +1188,14 @@ var
   I, GlobalIndex: LongInt;
   Action: TActionSpec;
 begin
-  Result := False;
+  AppDispatchCommand := False;
   if not Valid(P) or AppOwns(P) or not Assigned(Programs[P].OnCommand) then
     Exit;
   for I := 0 to Programs[P].ActionCount - 1 do
     if Programs[P].Cmd[I] = Cmd then
     begin
       { Розпізнану команду споживаємо навіть тоді, коли Крона відхиляє її стан. }
-      Result := True;
+      AppDispatchCommand := True;
       if not AppActionAt(P, I, Action) then
         Exit;
       if Krona.Dispatch(Action.Source, Action.Identifier, acWindow,

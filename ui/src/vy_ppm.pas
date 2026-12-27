@@ -17,7 +17,7 @@
 
 unit vy_ppm;
 
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -54,7 +54,7 @@ uses
   Для P6 порядок у файлі - R, G, B, тож саме R і буде молодшим. }
 function PackRgb(const C: TPpmColor): LongInt;
 begin
-  Result := LongInt(C.R) or (LongInt(C.G) shl 8) or (LongInt(C.B) shl 16);
+  PackRgb := LongInt(C.R) or (LongInt(C.G) shl 8) or (LongInt(C.B) shl 16);
 end;
 
 function FrameToRgb(const F: TFrame; const Ink, Paper: TPpmColor): TRgbBytes;
@@ -62,17 +62,17 @@ var
   T: TBlitTarget;
   W, H: LongInt;
 begin
-  Result := nil;
+  FrameToRgb := nil;
   W := FrameW(F);
   H := FrameH(F);
   if (W <= 0) or (H <= 0) then
     Exit;
 
-  SetLength(Result, BlitBytesNeeded(W, H, W * 3, 3));
-  if Length(Result) = 0 then
+  SetLength(FrameToRgb, BlitBytesNeeded(W, H, W * 3, 3));
+  if Length(FrameToRgb) = 0 then
     Exit;
 
-  T.Data := @Result[0];
+  T.Data := @FrameToRgb[0];
   T.Width := W;
   T.Height := H;
   T.Stride := W * 3;
@@ -130,7 +130,7 @@ begin
   {$I+}
   if IOResult <> 0 then
     Exit('не вдалося закрити файл: ' + Path);
-  Result := '';
+  WritePpm := '';
 end;
 
 end.
