@@ -244,16 +244,15 @@ end;
 
 function FmStatusLineOf(const FailText: TFmShort; Done, Skipped: LongInt): TFmShort;
 begin
-  if FailText <> '' then
-    begin FmStatusLineOf := FailText; Exit; end;
+  FmStatusLineOf := FailText;
+  if Length(FailText) > 0 then
+    Exit;
   if (Done > 0) or (Skipped > 0) then
   begin
     FmStatusLineOf := 'виконано ' + OsIntToStr(Done);
     if Skipped > 0 then
       FmStatusLineOf := FmStatusLineOf + ', пропущено ' + OsIntToStr(Skipped);
-    Exit;
   end;
-  FmStatusLineOf := '';
 end;
 
 function FmStatusLine(const C: TCommander): TFmShort;
