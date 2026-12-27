@@ -36,7 +36,7 @@ validate_registry
 TMP_DIR=$(mktemp -d /tmp/wsm-package-complexity.XXXXXX)
 trap 'rm -rf "$TMP_DIR"' 0 HUP INT TERM
 
-${FPC:-fpc} -Mobjfpc -O2 -FU"$TMP_DIR" -FE"$TMP_DIR" -o"wsm_code_lines" \
+${FPC:-fpc} -Mfpc -O2 -FU"$TMP_DIR" -FE"$TMP_DIR" -o"wsm_code_lines" \
   tools/pascal/wsm_code_lines.pas >"$TMP_DIR/fpc.log" 2>&1 || { cat "$TMP_DIR/fpc.log" >&2; exit 1; }
 
 # Файли Pascal за переліком шляхів (тека, файл або шаблон), без самотестів.

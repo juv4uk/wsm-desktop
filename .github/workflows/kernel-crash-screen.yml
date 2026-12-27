@@ -39,7 +39,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p build/kernel
-          fpc -Mobjfpc -Sh -O2 -vewn \
+          fpc -Mfpc -Sh -O2 -vewn \
             -FUbuild/kernel -FEbuild/kernel -Fukernel/src \
             -obuild/kernel/wsm-crash-screen-selftest \
             kernel/tests/wsm_crash_screen_selftest.lpr

@@ -250,7 +250,7 @@ begin
     Profile.CpuTarget + #10 +
     Profile.OptimizationTarget + #10 +
     Profile.FpuTarget + #10 +
-    '-Mobjfpc -Sh -O2';
+    '-Mfpc -Sh -O2';
   Key := 'v' + IntToStr(Profile.HardwareLevel) + '-' + Sha256String(Material);
   FpcBuildCacheKey := True;
 end;
@@ -501,7 +501,7 @@ begin
   P.Executable := CompilerPath;
   P.CurrentDirectory := FullSourceDir;
   P.Parameters.Add('-B');
-  P.Parameters.Add('-Mobjfpc');
+  P.Parameters.Add('-Mfpc');
   P.Parameters.Add('-Sh');
   P.Parameters.Add('-O2');
   P.Parameters.Add('-vewn');

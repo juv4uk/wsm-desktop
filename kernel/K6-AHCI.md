@@ -37,7 +37,7 @@
 Самотест драйвера на хості (модель контролера, що сама перевіряє кожну команду й адресу; `kernel/wsm_ahci_selftest.lpr`):
 
 ```sh
-fpc -Mobjfpc -Sh -O2 -vewn -Fukernel -obuild/wsm_ahci_selftest kernel/wsm_ahci_selftest.lpr && build/wsm_ahci_selftest
+fpc -Mfpc -Sh -O2 -vewn -Fukernel -obuild/wsm_ahci_selftest kernel/wsm_ahci_selftest.lpr && build/wsm_ahci_selftest
 ```
 
 Очікується `checks=108 failures=0` і `WSM_AHCI_SELFTEST_OK`. Модель рахує заборонені команди (усе, крім `0xEC`, `0x25`, `0x35` і `0xEA`) і порушення (зміна адрес списку команд, поки двигун працює; команда при зупиненому двигуні; запис у регістр HBA, окрім дозволеного біта `AE`); обидва лічильники мусять бути нулем. Під час розробки драйвер ламали вручну (дозволений запис, пропущена зупинка рушія, пропущена перевірка `IPM`, `SERR`, діапазону LBA, довжини передачі, розміру сектора, очікування `BSY`), і самотест червонів на кожній поломці; це разова перевірка, а не частина CI.

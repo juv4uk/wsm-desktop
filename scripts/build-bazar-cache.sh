@@ -60,7 +60,7 @@ pack() { # ІМ'Я-ВЕРСІЯ ТЕКА
 
 mkdir -p "$work/bazar/bin" "$work/vyshnia/bin" "$work/units"
 cp "$bazar" "$work/bazar/bin/bazar"
-fpc -Mobjfpc -Sh -O2 -FU"$work/units" -Fuui/src -Fuui/tools -Futools/pascal -Futools/pascal/kistochka \
+fpc -Mfpc -Sh -O2 -FU"$work/units" -Fuui/src -Fuui/tools -Futools/pascal -Futools/pascal/kistochka \
   -o"$work/vyshnia/bin/vyshnia" ui/src/vyshnia_m0.lpr >"$work/vy.log" 2>&1 || { cat "$work/vy.log" >&2; exit 1; }
 "$work/vyshnia/bin/vyshnia" --selftest >"$work/selftest.log" 2>&1 || { tail -30 "$work/selftest.log" >&2; exit 1; }
 rm -f "$work/vyshnia/bin/"*.o
@@ -106,7 +106,7 @@ make -C tools/pascal wsm-hwcheck wsm-preflight wsm-profile wsm-classify wsm-part
   wsm-install wsm-komora wsm-gpt-image bazar-source wsm-wasi-run FPC=fpc \
   >"$work/tools.log" 2>&1 || { cat "$work/tools.log" >&2; exit 1; }
 mkdir -p "$work/kistochka-units" "$work/kistochka-bin"
-fpc -Mobjfpc -Sh -O2 -FU"$work/kistochka-units" -FE"$work/kistochka-bin" -okistochka \
+fpc -Mfpc -Sh -O2 -FU"$work/kistochka-units" -FE"$work/kistochka-bin" -okistochka \
   tools/pascal/kistochka/kistochka.lpr >"$work/kist.log" 2>&1 || { cat "$work/kist.log" >&2; exit 1; }
 
 tool kistochka "$work/kistochka-bin/kistochka"
@@ -130,7 +130,7 @@ sources() { # ІМ'Я-ПАКЕТА МОДУЛЬ...
 sources krona vy_krona vy_actions vy_action_dispatch
 # "Крона" самодостатня: перевіряємо, що збирається лише зі свого пакета.
 mkdir -p "$work/krona-units"
-fpc -Mobjfpc -Sh -Fu"$work/krona/share/fpc/krona" -FU"$work/krona-units" -FE"$work/krona-units" \
+fpc -Mfpc -Sh -Fu"$work/krona/share/fpc/krona" -FU"$work/krona-units" -FE"$work/krona-units" \
   "$work/krona/share/fpc/krona/vy_krona.pas" >"$work/krona.log" 2>&1 || { cat "$work/krona.log" >&2; exit 1; }
 # "Листочок" працює всередині "Вишні"; тут його власні модулі.
 sources lystochok vy_editor vy_editor_syntax vy_editor_host vy_editbuf vy_editfile vy_wirth vy_fpc_diag
@@ -139,7 +139,7 @@ sources lystochok vy_editor vy_editor_syntax vy_editor_host vy_editbuf vy_editfi
 mkdir -p "$work/maisternia-units" "$work/maisternia/bin" "$work/maisternia/share/maisternia"
 for src in tools/pascal/wsm_gen_icons.pas ui/tools/gen_font.lpr ui/tools/icon_workbench.pas; do
   name=$(basename "${src%.*}")
-  fpc -Mobjfpc -Sh -O2 -Fuui/tools -Fuui/src -Futools/pascal -FU"$work/maisternia-units" \
+  fpc -Mfpc -Sh -O2 -Fuui/tools -Fuui/src -Futools/pascal -FU"$work/maisternia-units" \
     -FE"$work/maisternia/bin" -o"$name" "$src" >"$work/maisternia.log" 2>&1 || { cat "$work/maisternia.log" >&2; exit 1; }
 done
 rm -f "$work"/maisternia/bin/*.o "$work"/maisternia/bin/*.ppu

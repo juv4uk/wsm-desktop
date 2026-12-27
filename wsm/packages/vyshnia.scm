@@ -44,7 +44,7 @@
           (replace 'build
             (lambda _
               (mkdir-p "build")
-              (invoke "fpc" "-Mobjfpc" "-Sh" "-O2" "-vewn"
+              (invoke "fpc" "-Mfpc" "-Sh" "-O2" "-vewn"
                       "-FUbuild" "-Fusrc" "-obuild/vyshnia-m0"
                       "vyshnia_m0.lpr")))
           (replace 'install

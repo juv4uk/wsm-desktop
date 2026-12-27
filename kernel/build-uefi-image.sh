@@ -7,7 +7,7 @@ HOST="${FPC_HOST_COMPILER:-${FPC:-$(command -v fpc || true)}}"
 [[ -x "$HOST" ]] || { echo "K0-BUILD-FAIL: потрібен рідний FPC 3.3.1 (FPC_HOST_COMPILER)" >&2; exit 1; }
 BUILD="$ROOT/kernel/out/build-tool"
 mkdir -p "$BUILD"
-"$HOST" -Mobjfpc -Sh -O2 -FU"$BUILD" -FE"$BUILD" "$ROOT/kernel/tools/wsm_build.lpr" > "$BUILD/compile.txt" 2>&1 || {
+"$HOST" -Mfpc -Sh -O2 -FU"$BUILD" -FE"$BUILD" "$ROOT/kernel/tools/wsm_build.lpr" > "$BUILD/compile.txt" 2>&1 || {
   cat "$BUILD/compile.txt" >&2
   exit 1
 }

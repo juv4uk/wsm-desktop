@@ -31,7 +31,7 @@ jobs:
       - name: Compile the audit journal test
         run: |
           mkdir -p ui/build
-          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+          fpc -Mfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
               -oui/build/vy-audit-selftest ui/tests/vy_audit_selftest.lpr
       - name: Run append-only and redaction tests
         run: ui/build/vy-audit-selftest

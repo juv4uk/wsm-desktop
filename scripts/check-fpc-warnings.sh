@@ -20,7 +20,7 @@ baseline=ui/fpc-warnings-baseline.txt
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 
-fpc -B -Mobjfpc -Sh -O2 -vewn -FU"$tmp" -Fuui/src -Futools/pascal \
+fpc -B -Mfpc -Sh -O2 -vewn -FU"$tmp" -Fuui/src -Futools/pascal \
   -Futools/pascal/kistochka -o"$tmp/vyshnia" ui/src/vyshnia_m0.lpr \
   > "$tmp/out.txt" 2>&1 || {
   echo "ПОМИЛКА: збірка ui не вдалася" >&2

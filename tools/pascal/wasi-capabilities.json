@@ -38,7 +38,7 @@
     "what_native_difference_records": "native",
     "native_difference_field": "native_difference",
     "native": {
-      "selects": "no -d flag: tools/pascal/Makefile `make` (fpc -Mobjfpc -Sh) and .github/workflows/fpc-build.yml",
+      "selects": "no -d flag: tools/pascal/Makefile `make` (fpc -Mfpc -Sh) and .github/workflows/fpc-build.yml",
       "behaviour": "wsm-classify бере шлях звіту з argv[1] (ParamStr(1)) і читає його LoadFromFile; wsm-partition читає той самий рядок опцій з argv, а stdin — лише коли argv порожній; wsm-profile бере шлях пакета доказів з argv[1] (ParamStr(1)), читає його LoadFromFile і перевіряє існування кожного оголошеного артефакту через FileExists; wsm-preflight бере PATH зі середовища, uid з geteuid, а таблицю монтувань і рядок flags з /proc; wsm-install розбирає argv, розв'язує шлях до сусіднього бінарника через ParamStr(0) і FileExists, а тоді запускає читачі через TProcess і звітує їхні коди виходу. Саме ці гілки тягнуть args_get/args_sizes_get, path_open, path_filestat_get і environ_*, а запуск процесу не вкладається в жоден рівень, тому нативне збирання не вкладається ні в witness, ні в collector."
     },
     "wasi": {

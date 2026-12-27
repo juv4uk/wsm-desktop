@@ -49,7 +49,7 @@ mkdir -p "$OUT/tools" "$OUT/ui" "$OUT/kernel"
 # FPC explicitly so PATH cannot silently select a different compiler.
 echo "FPC-SYSTEM 1/3: native Pascal tools"
 make -C "$ROOT/tools/pascal" clean all \
-  FPC="$FPC_BIN" FPCFLAGS='-Mobjfpc -Sh -O2 -vewn'
+  FPC="$FPC_BIN" FPCFLAGS='-Mfpc -Sh -O2 -vewn'
 for program in wsm-hwcheck wsm-classify wsm-partition wsm-profile \
                wsm-preflight wsm-install bazar; do
   [[ -x "$ROOT/tools/pascal/$program" ]] || fail "tool was not built: $program"
@@ -59,7 +59,7 @@ done
 # Host UI. This is the same Pascal source shared with the kernel build.
 echo "FPC-SYSTEM 2/3: host UI"
 make -C "$ROOT/ui" clean all \
-  FPC="$FPC_BIN" FPCFLAGS='-Mobjfpc -Sh -O2 -vewn' \
+  FPC="$FPC_BIN" FPCFLAGS='-Mfpc -Sh -O2 -vewn' \
   EXE="$OUT/ui/vyshnia-m0"
 [[ -x "$OUT/ui/vyshnia-m0" ]] || fail "host UI was not built"
 

@@ -184,7 +184,7 @@ cat >&2 <<NEXT
 
 Далі:
   . $env_sh
-  cd tools/pascal && fpc -Mobjfpc -Sh -o/tmp/wsm-hwcheck wsm_hwcheck.pas && /tmp/wsm-hwcheck
+  cd tools/pascal && fpc -Mfpc -Sh -o/tmp/wsm-hwcheck wsm_hwcheck.pas && /tmp/wsm-hwcheck
 
 Ціль збірки - лише x86_64-linux: у пакеті немає
 ppcrossx64 (embedded UEFI kernel) і ppcrosswasm32 (WASI), і немає
