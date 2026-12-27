@@ -117,13 +117,20 @@ interface-digest=sha256:...
 ```sh
 # 1. План: друкує текст плану, його digest і токен згоди. Нічого не пише.
 bazar system image КЕШ ОБРАЗ --identity РЯДОК --firmware uefi|bios \
-      --cpu-level v1..v4 --hw-confirmed --disk-mib N --plan-only
+      --cpu-level v1..v4 --disk-mib N --plan-only
 
 # 2. Запис: той самий план ще раз, згода на digest (або токен) і аж потім образ.
 bazar system image КЕШ ОБРАЗ --identity РЯДОК --firmware uefi|bios \
-      --cpu-level v1..v4 --hw-confirmed --disk-mib N \
+      --cpu-level v1..v4 --disk-mib N \
       --consent ДАЙДЖЕСТ --loader BOOTX64.EFI --kernel kernel-x86_64
 ```
+
+Факти машини план читає сам: `/proc/cpuinfo` (або `--cpuinfo ФАЙЛ`) і `/proc/meminfo`
+(або `--meminfo ФАЙЛ`). Рівень CPU цілі не може бути вищим за підтверджений клас
+машини, пам'ять — меншою за `hw.memory-mib` декларації, а `hw.cpu-level` із маніфеста
+не може розходитися з `--cpu-level`. Немає фактів — відмова. `HwReportConfirmed` у
+плані більше не обіцянка з командного рядка (`--hw-confirmed` відхиляється), а
+наслідок цієї звірки (ADR 0050, п.3).
 
 Маніфест мусить містити пакет `kernel-…`: з нього береться `boot.kernel` плану, і без нього
 план відмовляє («у маніфесті нема пакета kernel-»). Найменший образ — 12801 МіБ

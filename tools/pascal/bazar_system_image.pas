@@ -45,7 +45,12 @@ type
     DiskMib: LongInt;          { розмір образу в МіБ }
     Firmware: string;          { uefi або bios }
     CpuLevel: Byte;            { 1..4 }
-    HwReportConfirmed: Boolean; { апаратний звіт справді отримано }
+    { Поле лишилось для сумісності; план його більше не питає: факти
+      машини - це CpuInfoText і MemInfoText, а HwReportConfirmed у плані
+      стає наслідком звірки з ними (ADR 0050, п.3). }
+    HwReportConfirmed: Boolean;
+    CpuInfoText: string;       { текст /proc/cpuinfo цілі }
+    MemInfoText: string;       { текст /proc/meminfo цілі }
   end;
 
 { Крок 1: лише читає. Plan порожній при відмові, ErrorText тоді непорожній. }
@@ -68,7 +73,8 @@ function BazarSystemImageApply(const CacheDir: string;
 implementation
 
 uses
-  SysUtils, Classes, bazar_sha256, bazar_nar, bazar_narinfo, bazar_system_manifest;
+  SysUtils, Classes, bazar_sha256, bazar_nar, bazar_narinfo,
+  bazar_system_manifest, bazar_system_hw;
 
 const
   Nix32Alphabet = '0123456789abcdfghijklmnpqrsvwxyz';
@@ -295,6 +301,59 @@ begin
   ReadPackage := True;
 end;
 
+{ Звірка цілі з фактами машини: рівень CPU не вищий за підтверджений клас
+  (bazar_cpu_isa), пам'ять не менша за оголошену в декларації, а
+  hw.cpu-level із маніфеста не розходиться з --cpu-level. }
+function ImageHwFactsCheck(const Target: TSystemImageTarget;
+  const Manifest: TSystemManifest; var ErrorText: string): Boolean;
+var
+  Confirmed: Byte;
+  TotalMib: LongInt;
+  Err: string;
+begin
+  ImageHwFactsCheck := False;
+  ErrorText := '';
+  if (Target.CpuLevel < 1) or (Target.CpuLevel > 4) then
+  begin
+    ErrorText := 'клас процесора невідомий: потрібно 1..4';
+    Exit;
+  end;
+  if Target.CpuInfoText = '' then
+  begin
+    ErrorText := 'немає фактів машини: порожній /proc/cpuinfo (рівень CPU не підтверджено)';
+    Exit;
+  end;
+  if not BazarSystemHwCheck(Target.CpuLevel, Target.CpuInfoText, Confirmed, Err)
+  then
+  begin
+    ErrorText := 'факти машини: ' + Err;
+    Exit;
+  end;
+  if Manifest.HasHw and (Manifest.Hw.CpuLevel <> 0) and
+     (Manifest.Hw.CpuLevel <> Target.CpuLevel) then
+  begin
+    ErrorText := 'hw.cpu-level у маніфесті v' +
+      IntToStr(LongInt(Manifest.Hw.CpuLevel)) + ' не збігається з ціллю v' +
+      IntToStr(LongInt(Target.CpuLevel));
+    Exit;
+  end;
+  if Manifest.HasHw and (Manifest.Hw.MemoryMib > 0) then
+  begin
+    if Target.MemInfoText = '' then
+    begin
+      ErrorText := 'немає фактів машини: порожній /proc/meminfo (пам''ять не підтверджено)';
+      Exit;
+    end;
+    if not BazarSystemMemCheck(Manifest.Hw.MemoryMib, Target.MemInfoText,
+      TotalMib, Err) then
+    begin
+      ErrorText := 'факти машини: ' + Err;
+      Exit;
+    end;
+  end;
+  ImageHwFactsCheck := True;
+end;
+
 function BazarSystemImagePlan(const CacheDir: string;
   const Target: TSystemImageTarget; var Plan: TInstallPlan;
   var ErrorText: string): Boolean;
@@ -336,7 +395,11 @@ begin
   Input.TargetSizeBytes := Int64(Target.DiskMib) * SystemImageMib;
   Input.Firmware := Target.Firmware;
   Input.CpuLevel := Target.CpuLevel;
-  Input.HwReportConfirmed := Target.HwReportConfirmed;
+  { Факти машини проти оголошеного (ADR 0050, п.3): HwReportConfirmed - не
+    обіцянка з командного рядка, а наслідок звірки. Немає фактів - відмова. }
+  if not ImageHwFactsCheck(Target, Manifest, ErrorText) then
+    Exit;
+  Input.HwReportConfirmed := True;
   Input.ManifestGeneration := Int64(Manifest.Generation);
   Input.ManifestSha256 := Sha256String(ManifestText);
   Input.PackageCount := Length(Manifest.PackageIds);

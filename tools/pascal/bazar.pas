@@ -16,7 +16,8 @@
     bazar test                                           самоперевірка у тимчасовій папці
     bazar system manifest|build|verify|verify-hw|switch|rollback|current|profile|config
     bazar system image КЕШ ОБРАЗ --identity РЯДОК --firmware uefi|bios --cpu-level v1..v4
-                  --hw-confirmed --disk-mib N [--plan-only | --consent ДАЙДЖЕСТ --loader ПУТЬ --kernel ПУТЬ]
+                  --disk-mib N [--cpuinfo ФАЙЛ] [--meminfo ФАЙЛ]
+                  [--plan-only | --consent ДАЙДЖЕСТ --loader ПУТЬ --kernel ПУТЬ]
                                                          план і образ із system.manifest
 
   system image бере пакети лише з system.manifest у теці кешу (ADR 0049, #3530), а не зі
@@ -110,7 +111,7 @@ begin
   WriteLn(StdErr, '  --hwreport бере факти PCI зі збереженого звіту ядра (рядки WSM-HW pci); без нього — /sys');
   WriteLn(StdErr, 'bazar system build ДЕКЛАРАЦІЯ --root СХОВИЩЕ --out КЕШ [--generation N] [--previous M] [--fpc КОМПІЛЯТОР] [--kistochka КОМПІЛЯТОР] [--cpu-level v1..v4]');
   WriteLn(StdErr, '  compiler.N=kistochka у декларації бере --kistochka (або --fpc, якщо він указує на Кісточку)');
-  WriteLn(StdErr, 'bazar system image КЕШ ОБРАЗ --identity РЯДОК --firmware uefi|bios --cpu-level v1..v4 --hw-confirmed --disk-mib N');
+  WriteLn(StdErr, 'bazar system image КЕШ ОБРАЗ --identity РЯДОК --firmware uefi|bios --cpu-level v1..v4 --disk-mib N [--cpuinfo ФАЙЛ] [--meminfo ФАЙЛ]');
   WriteLn(StdErr, '  [--plan-only] | [--consent ДАЙДЖЕСТ --loader ПУТЬ --kernel ПУТЬ]: план і образ із system.manifest');
   Halt(2);
 end;
@@ -327,9 +328,12 @@ begin
       ImageKernelPath := TakeOption('--kernel', Args);
       if HasKernel and (ImageKernelPath = '') then
         Fail('після --kernel немає шляху');
-      HasHwConfirmed := Args.IndexOf('--hw-confirmed') >= 0;
-      if HasHwConfirmed then
-        Args.Delete(Args.IndexOf('--hw-confirmed'));
+      { --hw-confirmed був обіцянкою; тепер факти машини читаються з
+        /proc/cpuinfo і /proc/meminfo (ADR 0050, п.3), тож ключ зайвий. }
+      if Args.IndexOf('--hw-confirmed') >= 0 then
+        Fail('--hw-confirmed більше не потрібен: факти машини читаються з ' +
+          '/proc/cpuinfo і /proc/meminfo (або --cpuinfo/--meminfo)');
+      HasHwConfirmed := False;
       HasPlanOnly := Args.IndexOf('--plan-only') >= 0;
       if HasPlanOnly then
         Args.Delete(Args.IndexOf('--plan-only'));
@@ -414,8 +418,6 @@ begin
           Fail('--firmware має бути uefi або bios');
         if not HasCpuLevel then
           Fail('bazar system image потребує --cpu-level v1..v4');
-        if not HasHwConfirmed then
-          Fail('bazar system image потребує --hw-confirmed: апаратний звіт підтверджено');
         if not HasDiskMib then
           Fail('bazar system image потребує --disk-mib N');
         if not TryStrToInt(DiskMibText, DiskMib) or (DiskMib < 1) then
@@ -428,6 +430,26 @@ begin
         ImageTarget.DiskMib := DiskMib;
         ImageTarget.Firmware := FirmwareText;
         ImageTarget.CpuLevel := CpuLevel;
+        { Факти машини (ADR 0050, п.3): HwReportConfirmed більше не обіцянка з
+          командного рядка, а наслідок звірки. Текст /proc/cpuinfo і
+          /proc/meminfo (або --cpuinfo/--meminfo) читається тут. }
+        if CpuInfoPath = '' then
+          CpuInfoPath := '/proc/cpuinfo';
+        if not FileExists(CpuInfoPath) then
+          Fail('немає файла фактів про залізо: ' + CpuInfoPath);
+        CpuInfoFile := TStringList.Create;
+        CpuInfoFile.LoadFromFile(CpuInfoPath);
+        ImageTarget.CpuInfoText := CpuInfoFile.Text;
+        CpuInfoFile.Free;
+        if MemInfoPath = '' then
+          MemInfoPath := '/proc/meminfo';
+        if FileExists(MemInfoPath) then
+        begin
+          MemInfoFile := TStringList.Create;
+          MemInfoFile.LoadFromFile(MemInfoPath);
+          ImageTarget.MemInfoText := MemInfoFile.Text;
+          MemInfoFile.Free;
+        end;
         ImageTarget.HwReportConfirmed := True;
 
         if not BazarSystemImagePlan(Args[1], ImageTarget, ImagePlan, SystemError) then

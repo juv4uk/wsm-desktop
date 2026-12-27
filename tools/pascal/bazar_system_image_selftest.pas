@@ -17,6 +17,12 @@ const
   { Найменший образ, який приймає план для UEFI: 12 МіБ кореня + 512 МіБ ESP + 1 МіБ. }
   TestDiskMib = 12 * 1024 + 513;
   TestIdentity = 'image-uuid:selftest-0001';
+  { Факти машини (ADR 0050, п.3): /proc/cpuinfo рівня v3 і /proc/meminfo.
+    HwReportConfirmed у плані - наслідок звірки з ними, не обіцянка. }
+  TestCpuFlags = 'sse2 lm cx16 lahf_lm popcnt pni ssse3 sse4_1 sse4_2 ' +
+    'avx avx2 bmi1 bmi2 f16c fma abm movbe xsave';
+  TestCpuInfo = 'processor'#9': 0'#10'flags'#9#9': ' + TestCpuFlags + #10#10;
+  TestMemInfo = 'MemTotal:       16384000 kB'#10'MemFree: 1024 kB'#10;
 
 type
   TCache = record
@@ -144,6 +150,8 @@ begin
   GoodTarget.Firmware := 'uefi';
   GoodTarget.CpuLevel := 2;
   GoodTarget.HwReportConfirmed := True;
+  GoodTarget.CpuInfoText := TestCpuInfo;
+  GoodTarget.MemInfoText := TestMemInfo;
 end;
 
 function Refused(const C: TCache; const T: TSystemImageTarget;
@@ -237,8 +245,15 @@ begin
   { --- відмови плану --- }
   T := GoodTarget(C); T.Firmware := 'UEFI';
   Check('прошивка лише малими літерами', Refused(C, T, 'прошивка'));
-  T := GoodTarget(C); T.HwReportConfirmed := False;
-  Check('без апаратного звіту плану нема', Refused(C, T, 'NOT_VERIFIED'));
+  T := GoodTarget(C); T.CpuInfoText := '';
+  Check('без фактів машини плану нема',
+    Refused(C, T, 'немає фактів машини'));
+  T := GoodTarget(C); T.CpuLevel := 4;
+  Check('ціль вища за підтверджений клас машини відхиляється',
+    Refused(C, T, 'вища за підтверджений клас машини'));
+  T := GoodTarget(C); T.CpuLevel := 3;
+  Check('ціль v3 на машині v3 приймається',
+    BazarSystemImagePlan(C.Dir, T, P, Err));
   T := GoodTarget(C); T.CpuLevel := 0;
   Check('клас процесора 0 відхиляється', Refused(C, T, 'клас процесора'));
   T := GoodTarget(C); T.DiskMib := TestDiskMib - 1;
