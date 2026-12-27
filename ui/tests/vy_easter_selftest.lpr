@@ -44,6 +44,7 @@ var
   I, Count: LongInt;
   Prefs, Back: TPrefs;
   Dir: string;
+const UpperAlphabet = 'АБВГҐДЕЄЖЗИІЇЙКЛМНОПРСТУФХЦЧШЩЬЮЯ';
 
 function ParseArgs: Boolean;
 var
@@ -172,6 +173,14 @@ begin
       Inc(Count);
   end;
   Check((Count = 1) and (E.Kind = eeLetters), 'уся абетка запускає літери');
+  Check((EggLetter(-1) = '') and (EggLetter(AlphabetCount) = ''),
+    'межі номера літери повертають порожній рядок');
+  EggInit(E);
+  Count := 0;
+  for I := 0 to AlphabetCount - 1 do
+    if EggType(E, Copy(UpperAlphabet, I * 2 + 1, 2)) then
+      Inc(Count);
+  Check((Count = 1) and (E.Kind = eeLetters), 'велика абетка запускає літери');
   EggInit(E);
   for I := 0 to 5 do
     EggType(E, EggLetter(I));
