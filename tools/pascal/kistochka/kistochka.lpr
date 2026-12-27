@@ -215,7 +215,6 @@ begin
     akTryFinallyStatement: Write('akTryFinallyStatement');
     akBreakStatement: Write('akBreakStatement');
     akContinueStatement: Write('akContinueStatement');
-    akPropertyDeclaration: Write('akPropertyDeclaration');
     akRealLiteral: Write('akRealLiteral');
   end;
 end;
