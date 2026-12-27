@@ -393,7 +393,7 @@ procedure DrawDeskIcons(var F: TFrame; const Wm: TWm);
 var
   I, X, Y, W: LongInt;
   R: TRect;
-  T: string;
+  T: RawByteString;
   Sel: Boolean;
 begin
   if not Wm.IconsShown then
@@ -405,7 +405,19 @@ begin
     X := (R.L + R.R) div 2 - IconSize div 2;
     Y := R.T;
     DrawIcon(F, X, Y, I, Sel);
-    T := FitTextUtf8(IconName(I), R.R - R.L - 8);
+    { Підписи належать столу, а не модулю малювання піктограм. }
+    case I of
+      IconCommander: T := 'Командер';
+      IconSettings: T := 'Налаштування';
+      IconTasks: T := 'Диспетчер';
+      IconSeed: T := 'Зерно';
+      IconDashboard: T := 'Щиток';
+      IconInstaller: T := 'Інсталятор';
+      IconCherry: T := 'Вишня';
+    else
+      T := '';
+    end;
+    T := FitTextUtf8(T, R.R - R.L - 8);
     W := TextWidthUtf8(T);
     X := (R.L + R.R) div 2 - W div 2;
     Y := R.T + IconSize + 3;
