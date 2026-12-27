@@ -14,9 +14,12 @@ procedure WriteFile(const Path, Text: string);
 function HostCpuLevel(var Confirmed: Boolean; var Note: string): Byte;
 { CpuLevel = 0 бере ціль із package.card; CpuCeiling = 0 не обмежує.
   Відмова це False + ErrorText, без винятків. }
-function BuildPackage(const SourceDir, ProjectFile, Root: string;
-  CpuLevel, CpuCeiling: Byte; const RequestedFpc, ExpectedPackageStem: string;
-  var BuiltLevel: Byte; var ErrorText: string): Boolean;
+function BuildPackageWithDefines(const SourceDir, ProjectFile, Root: string;
+  CpuLevel, CpuCeiling: Byte; const RequestedFpc, ExpectedPackageStem,
+  DefinesCsv: string; var BuiltLevel: Byte; var ErrorText: string): Boolean;
+function BuildPackageWithDefines(const SourceDir, ProjectFile, Root: string;
+  CpuLevel, CpuCeiling: Byte; const RequestedFpc, ExpectedPackageStem,
+  DefinesCsv: string; var BuiltLevel: Byte; var ErrorText: string): Boolean;
 function InstallVariantOrBuild(const VariantsDir, PackageStem,
   SourceDir, ProjectFile, Root, WantHash, TrustedKeysDir: string;
   RequireSignature: Boolean; CpuLevel: Byte; const RequestedFpc: string;
@@ -98,18 +101,31 @@ end;
 
 function BuildMetadata(const SourceHash, FpcVersion, TargetCPU,
   TargetOS: string; const Profile: TFpcBuildProfile;
-  const CacheKey: string): string;
+  const DefinesCsv, CacheKey: string): string;
 begin
-  BuildMetadata := 'format=bazar-fpc-build/1' + #10 +
-    'source-sha256=' + LowerCase(SourceHash) + #10 +
-    'fpc-version=' + FpcVersion + #10 +
-    'target-cpu=' + TargetCPU + #10 +
-    'target-os=' + TargetOS + #10 +
-    'hw=v' + IntToStr(Profile.HardwareLevel) + #10 +
-    'cpu=' + Profile.CpuTarget + #10 +
-    'op=' + Profile.OptimizationTarget + #10 +
-    'fpu=' + Profile.FpuTarget + #10 +
-    'cache-key=' + CacheKey + #10;
+  if DefinesCsv = '' then
+    BuildMetadata := 'format=bazar-fpc-build/1' + #10 +
+      'source-sha256=' + LowerCase(SourceHash) + #10 +
+      'fpc-version=' + FpcVersion + #10 +
+      'target-cpu=' + TargetCPU + #10 +
+      'target-os=' + TargetOS + #10 +
+      'hw=v' + IntToStr(Profile.HardwareLevel) + #10 +
+      'cpu=' + Profile.CpuTarget + #10 +
+      'op=' + Profile.OptimizationTarget + #10 +
+      'fpu=' + Profile.FpuTarget + #10 +
+      'cache-key=' + CacheKey + #10
+  else
+    BuildMetadata := 'format=bazar-fpc-build/2' + #10 +
+      'source-sha256=' + LowerCase(SourceHash) + #10 +
+      'fpc-version=' + FpcVersion + #10 +
+      'target-cpu=' + TargetCPU + #10 +
+      'target-os=' + TargetOS + #10 +
+      'hw=v' + IntToStr(Profile.HardwareLevel) + #10 +
+      'cpu=' + Profile.CpuTarget + #10 +
+      'op=' + Profile.OptimizationTarget + #10 +
+      'fpu=' + Profile.FpuTarget + #10 +
+      'defines=' + DefinesCsv + #10 +
+      'cache-key=' + CacheKey + #10;
 end;
 
 function ValidateBuildCacheFile(const CacheFile, ExpectedMeta,
@@ -213,9 +229,14 @@ var
   Confirmed: Boolean;
   HostNote: string;
 begin
-  BuildPackage := False;
+  BuildPackageWithDefines := False;
   ErrorText := '';
   BuiltLevel := 0;
+  if not BuildDefinesValid(DefinesCsv) then
+  begin
+    ErrorText := 'недопустимий список Pascal compile defines';
+    Exit;
+  end;
   DetectedCpuLevel := HostCpuLevel(Confirmed, HostNote);
   if not Confirmed then
     WriteLn(HostNote);
@@ -369,14 +390,14 @@ begin
       ', очікувався ' + ExpectedPackageStem;
     Exit;
   end;
-  if not FpcBuildCacheKey(PackageStem, SourceHash, FpcVersion,
-    TargetCPU, TargetOS, Profile, CacheKey, Err) then
+  if not FpcBuildCacheKeyWithDefines(PackageStem, SourceHash, FpcVersion,
+    TargetCPU, TargetOS, Profile, DefinesCsv, CacheKey, Err) then
   begin
     ErrorText := Err;
     Exit;
   end;
   ExpectedMeta := BuildMetadata(SourceHash, FpcVersion, TargetCPU,
-    TargetOS, Profile, CacheKey);
+    TargetOS, Profile, DefinesCsv, CacheKey);
   CacheDir := IncludeTrailingPathDelimiter(ExpandFileName(Root)) + '.build-cache';
   if IsLink(CacheDir) or
      ((FileExists(CacheDir)) and not DirectoryExists(CacheDir)) then
@@ -424,16 +445,17 @@ begin
   MetaAdded := False;
   if UseKistochka then
   begin
-    if not CompileKistochkaProject(FpcPath, FullSourceDir, ProjectFile,
-      OutputDir, Card.Run, LogText, Err) then
+    if not CompileKistochkaProjectWithDefines(FpcPath, FullSourceDir,
+      ProjectFile, OutputDir, Card.Run, DefinesCsv, LogText, Err) then
     begin
       RemoveTree(Stage);
       ErrorText := 'збірка Кісточкою завершилася помилкою: ' + Err;
       Exit;
     end;
   end
-  else if not CompileFpcProject(FpcPath, FullSourceDir, ProjectFile,
-    OutputDir, UnitDir, Card.Run, Profile, False, LogText, Err) then
+  else if not CompileFpcProjectWithDefines(FpcPath, FullSourceDir,
+    ProjectFile, OutputDir, UnitDir, Card.Run, Profile, DefinesCsv, False,
+    LogText, Err) then
   begin
     RemoveTree(Stage);
     ErrorText := 'FPC build завершився помилкою: ' + Err;
@@ -485,7 +507,16 @@ begin
   end
   else
     WriteLn('вже встановлено: ', Dest);
-  BuildPackage := True;
+  BuildPackageWithDefines := True;
+end;
+
+function BuildPackage(const SourceDir, ProjectFile, Root: string;
+  CpuLevel, CpuCeiling: Byte; const RequestedFpc, ExpectedPackageStem: string;
+  var BuiltLevel: Byte; var ErrorText: string): Boolean;
+begin
+  BuildPackage := BuildPackageWithDefines(SourceDir, ProjectFile, Root,
+    CpuLevel, CpuCeiling, RequestedFpc, ExpectedPackageStem, '', BuiltLevel,
+    ErrorText);
 end;
 
 function InstallVariantOrBuild(const VariantsDir, PackageStem,
