@@ -114,6 +114,16 @@ const
     '  WriteLn(''smoke'');'#10 +
     'end.'#10;
 
+  SmokeDefinedProgram =
+    'program smoke;'#10 +
+    'begin'#10 +
+    '{$ifdef WSM_KERNEL}'#10 +
+    '  WriteLn(''KERNEL'');'#10 +
+    '{$else}'#10 +
+    '  WriteLn(''HOST'');'#10 +
+    '{$endif}'#10 +
+    'end.'#10;
+
 { Тека джерела крихітного пакета smoke-1.0. WithProject = False лишає теку
   без файла проєкту: збірка тоді валиться ще до виклику FPC. }
 function MakeSmokeSource(WithProject, WithCard: Boolean): string;
@@ -523,7 +533,7 @@ end;
 procedure TestRealKistochkaBuild;
 var
   CompilerPath, Dir, DeclPath, Root, OutDir, Err, Id: string;
-  ExePath, OutputText, ManifestText, IndexText: string;
+  ExePath, OutputText, ManifestText, IndexText, BuildMetaText: string;
   Manifest: TSystemManifest;
   ExitCode: LongInt;
   Ok: Boolean;
@@ -539,8 +549,12 @@ begin
   end;
 
   Dir := MakeSmokeSource(True, True);
+  { Та сама декларація має довести, що per-package define доходить до
+    реального Kistochka CLI, а не лише змінює cache key. }
+  WriteText(Dir + PathDelim + 'smoke.lpr', SmokeDefinedProgram);
   DeclPath := Work + PathDelim + 'decl-real-kistochka.txt';
-  WriteText(DeclPath, SmokeDecl(Dir, 'compiler.1=kistochka'#10));
+  WriteText(DeclPath, SmokeDecl(Dir,
+    'compiler.1=kistochka'#10 + 'define.1=WSM_KERNEL'#10));
   Root := NewDir('root');
   OutDir := NewDir('cache');
   Err := '';
@@ -563,10 +577,16 @@ begin
   OutputText := '';
   ExitCode := -1;
   Ok := RunTool(ExePath, [], OutputText, ExitCode);
-  Check('справжня Кісточка: встановлений пакет запускається й друкує smoke',
-    Ok and (ExitCode = 0) and (Trim(OutputText) = 'smoke'));
-  if not Ok or (Trim(OutputText) <> 'smoke') then
+  Check('справжня Кісточка: define.1=WSM_KERNEL обрав kernel branch',
+    Ok and (ExitCode = 0) and (Trim(OutputText) = 'KERNEL'));
+  if not Ok or (Trim(OutputText) <> 'KERNEL') then
     WriteLn(StdErr, 'вивід пакета, зібраного Кісточкою: ', OutputText);
+
+  BuildMetaText := ReadText(IncludeTrailingPathDelimiter(Root) + Id +
+    PathDelim + 'bazar-build.meta');
+  Check('справжня Кісточка: NAR закріплює точний define у build metadata',
+    (Pos('format=bazar-fpc-build/2'#10, BuildMetaText) > 0) and
+    (Pos('defines=WSM_KERNEL'#10, BuildMetaText) > 0));
 
   Check('справжня Кісточка: NAR, narinfo, index і system.manifest записані',
     FileExists(OutDir + PathDelim + 'nar' + PathDelim + Id + '.nar') and
