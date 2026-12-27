@@ -296,6 +296,7 @@ tools/pascal/kistochka/compat/codegen/kernel_include.pas	pas	program	fpc	tools/p
 tools/pascal/kistochka/compat/codegen/kernel_include_data.inc	inc	include	none	tools/pascal
 tools/pascal/kistochka/compat/codegen/kernel_include_quiet.pas	pas	program	fpc	tools/pascal
 tools/pascal/kistochka/compat/codegen/kernel_inset.pas	pas	program	fpc	tools/pascal
+tools/pascal/kistochka/compat/codegen/kernel_intrinsic_shadow_other_module.pas	pas	program	fpc	tools/pascal
 tools/pascal/kistochka/compat/codegen/kernel_io_directives.pas	pas	program	fpc	tools/pascal
 tools/pascal/kistochka/compat/codegen/kernel_length_string_field.pas	pas	program	objfpc	tools/pascal
 tools/pascal/kistochka/compat/codegen/kernel_low_high.pas	pas	program	fpc	tools/pascal
@@ -308,6 +309,7 @@ tools/pascal/kistochka/compat/codegen/kernel_module_finalize_halt.pas	pas	progra
 tools/pascal/kistochka/compat/codegen/kernel_module_init_order.pas	pas	program	fpc	tools/pascal
 tools/pascal/kistochka/compat/codegen/kernel_move.pas	pas	program	fpc	tools/pascal
 tools/pascal/kistochka/compat/codegen/kernel_move_overlap.pas	pas	program	fpc	tools/pascal
+tools/pascal/kistochka/compat/codegen/kernel_ms_abi_call.pas	pas	program	fpc	tools/pascal
 tools/pascal/kistochka/compat/codegen/kernel_nested_capture.pas	pas	program	fpc	tools/pascal
 tools/pascal/kistochka/compat/codegen/kernel_nested_capture_result_slot.pas	pas	program	fpc	tools/pascal
 tools/pascal/kistochka/compat/codegen/kernel_nested_capture_value_param.pas	pas	program	fpc	tools/pascal
@@ -338,6 +340,7 @@ tools/pascal/kistochka/compat/codegen/kernel_pointer_cast_aggregate.pas	pas	prog
 tools/pascal/kistochka/compat/codegen/kernel_pointer_field_proc_call.pas	pas	program	objfpc	tools/pascal
 tools/pascal/kistochka/compat/codegen/kernel_pointermath_directive.pas	pas	program	fpc	tools/pascal
 tools/pascal/kistochka/compat/codegen/kernel_pointers.pas	pas	program	fpc	tools/pascal
+tools/pascal/kistochka/compat/codegen/kernel_pos_string.pas	pas	program	fpc	tools/pascal
 tools/pascal/kistochka/compat/codegen/kernel_proctype_const_record.pas	pas	program	fpc	tools/pascal
 tools/pascal/kistochka/compat/codegen/kernel_proctype_field_array_call.pas	pas	program	objfpc	tools/pascal
 tools/pascal/kistochka/compat/codegen/kernel_proctype_field_call.pas	pas	program	objfpc	tools/pascal
@@ -393,6 +396,7 @@ tools/pascal/kistochka/compat/codegen/kernel_stderr_writeln.pas	pas	program	fpc	
 tools/pascal/kistochka/compat/codegen/kernel_str_integer.pas	pas	program	fpc	tools/pascal
 tools/pascal/kistochka/compat/codegen/kernel_string_concat.pas	pas	program	fpc	tools/pascal
 tools/pascal/kistochka/compat/codegen/kernel_string_type.pas	pas	program	fpc	tools/pascal
+tools/pascal/kistochka/compat/codegen/kernel_stringofchar.pas	pas	program	fpc	tools/pascal
 tools/pascal/kistochka/compat/codegen/kernel_strings.pas	pas	program	fpc	tools/pascal
 tools/pascal/kistochka/compat/codegen/kernel_switch_directives.pas	pas	program	fpc	tools/pascal
 tools/pascal/kistochka/compat/codegen/kernel_symbol_scopes.pas	pas	program	fpc	tools/pascal
@@ -415,6 +419,8 @@ tools/pascal/kistochka/compat/codegen/modules/kmod_call_below.pas	pas	unit	fpc	t
 tools/pascal/kistochka/compat/codegen/modules/kmod_counter.pas	pas	unit	fpc	tools/pascal
 tools/pascal/kistochka/compat/codegen/modules/kmod_cycle_a.pas	pas	unit	fpc	tools/pascal
 tools/pascal/kistochka/compat/codegen/modules/kmod_cycle_b.pas	pas	unit	fpc	tools/pascal
+tools/pascal/kistochka/compat/codegen/modules/kmod_delete_global.pas	pas	unit	fpc	tools/pascal
+tools/pascal/kistochka/compat/codegen/modules/kmod_delete_user.pas	pas	unit	fpc	tools/pascal
 tools/pascal/kistochka/compat/codegen/modules/kmod_dotted_use.pas	pas	program	fpc	tools/pascal
 tools/pascal/kistochka/compat/codegen/modules/kmod_geometry.pas	pas	unit	fpc	tools/pascal
 tools/pascal/kistochka/compat/codegen/modules/kmod_init_a.pas	pas	unit	fpc	tools/pascal
@@ -430,7 +436,6 @@ tools/pascal/kistochka/compat/codegen/modules/kmod_transitive_mid.pas	pas	unit	f
 tools/pascal/kistochka/compat/codegen/modules/modules_basic.pas	pas	program	fpc	tools/pascal
 tools/pascal/kistochka/compat/codegen/named_constants.pas	pas	program	fpc	tools/pascal
 tools/pascal/kistochka/compat/codegen/nested_calls.pas	pas	program	fpc	tools/pascal
-tools/pascal/kistochka/compat/codegen/parse_ms_abi_proctype.pas	pas	program	fpc	tools/pascal
 tools/pascal/kistochka/compat/codegen/pointers.pas	pas	program	fpc	tools/pascal
 tools/pascal/kistochka/compat/codegen/procedures.pas	pas	program	fpc	tools/pascal
 tools/pascal/kistochka/compat/codegen/records.pas	pas	program	fpc	tools/pascal
@@ -616,6 +621,7 @@ ui/src/vy_editbuf.pas	pas	unit	fpc	ui/src
 ui/src/vy_editfile.pas	pas	unit	fpc	ui/src
 ui/src/vy_editor.pas	pas	unit	fpc	ui/src
 ui/src/vy_editor_host.pas	pas	unit	fpc	ui/src
+ui/src/vy_editor_lex.pas	pas	unit	fpc	ui/src
 ui/src/vy_editor_syntax.pas	pas	unit	fpc	ui/src
 ui/src/vy_events.pas	pas	unit	fpc	ui/src
 ui/src/vy_exact.pas	pas	unit	fpc	ui/src
@@ -623,6 +629,7 @@ ui/src/vy_faily_view.pas	pas	unit	fpc	ui/src
 ui/src/vy_fat.pas	pas	unit	fpc	ui/src
 ui/src/vy_fb.pas	pas	unit	fpc	ui/src
 ui/src/vy_fm.pas	pas	unit	fpc	ui/src
+ui/src/vy_fm_fs.pas	pas	unit	fpc	ui/src
 ui/src/vy_fontdata.pas	pas	unit	fpc	ui/src
 ui/src/vy_fontparse.pas	pas	unit	fpc	ui/src
 ui/src/vy_fpc_diag.pas	pas	unit	fpc	ui/src
@@ -700,6 +707,9 @@ ui/src/vy_trash.pas	pas	unit	fpc	ui/src
 ui/src/vy_utf8.pas	pas	unit	fpc	ui/src
 ui/src/vy_wasi.pas	pas	unit	fpc	ui/src
 ui/src/vy_wasm.pas	pas	unit	fpc	ui/src
+ui/src/vy_wasm_exec.pas	pas	unit	fpc	ui/src
+ui/src/vy_wasm_load.pas	pas	unit	fpc	ui/src
+ui/src/vy_wasm_types.pas	pas	unit	fpc	ui/src
 ui/src/vy_wirth.pas	pas	unit	fpc	ui/src
 ui/src/vy_wm_about.pas	pas	unit	fpc	ui/src
 ui/src/vy_wm_commander.pas	pas	unit	fpc	ui/src
@@ -718,6 +728,7 @@ ui/src/vy_wm_types.pas	pas	unit	fpc	ui/src
 ui/src/vy_wm_windows.pas	pas	unit	fpc	ui/src
 ui/src/vy_x11.pas	pas	unit	fpc	ui/src
 ui/src/vyshnia_m0.lpr	lpr	program	fpc	ui/src
+ui/src/vyshnia_selftests.pas	pas	unit	fpc	ui/src
 ui/src/wsm_install_steps.pas	pas	unit	fpc	ui/src
 ui/tests/fb_render_selftest.lpr	lpr	program	fpc	ui/tests
 ui/tests/fontgen_selftest.lpr	lpr	program	fpc	ui/tests
