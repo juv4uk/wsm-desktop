@@ -292,6 +292,7 @@ var
   Paths: string;
   Found: Boolean;
   VolId: LongWord;
+  Stream: TFileStream;
 begin
   Total := 0;
   Failed := 0;
@@ -447,11 +448,9 @@ begin
   SetLength(Bad, 1);
   Bad[0] := Src('HUGE.BIN', Dir + 'huge.bin');
   MakeFile(Dir + 'huge.bin', 1, 1);
-  with TFileStream.Create(Dir + 'huge.bin', fmOpenReadWrite) do
-  begin
-    Size := Int64(40) * 1024 * 1024;
-    Free;
-  end;
+  Stream := TFileStream.Create(Dir + 'huge.bin', fmOpenReadWrite);
+  Stream.Size := Int64(40) * 1024 * 1024;
+  Stream.Free;
   Check('вміст більший за том', not FatFormat(Vol, 0, Sectors, 'X', 1, Bad, Err));
   Check('причина: не вміщається', Pos('не вміщається', Err) > 0);
   Vol.Free;
