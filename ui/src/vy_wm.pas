@@ -28,10 +28,7 @@ uses
 
 procedure WmInit(var Wm: TWm; AWidth, AHeight: LongInt);
 function WmAdd(var Wm: TWm; X, Y, W, H, Kind: LongInt; const Title: string;
-  AppId: LongInt): Boolean; overload;
-function WmAdd(var Wm: TWm; X, Y, W, H, Kind: LongInt;
-  const Title: string): Boolean; overload;
-function WmAdd(var Wm: TWm; X, Y, W, H, Kind: LongInt): Boolean; overload;
+  AppId: LongInt): Boolean;
 { Вікно з сіткою клітинок (Kind 6): розмір береться з сітки. }
 function WmAddSurface(var Wm: TWm; X, Y: LongInt; Grid: PCellGrid; const Title: string; AppId: LongInt): Boolean;
 { Вікно-діалог (Kind 7): W і H це розмір вмісту. Елементи керування малює й обробляє vy_ctrl. }
@@ -333,7 +330,7 @@ begin
 end;
 
 function WmAdd(var Wm: TWm; X, Y, W, H, Kind: LongInt; const Title: string;
-  AppId: LongInt): Boolean; overload;
+  AppId: LongInt): Boolean;
 begin
   if Wm.Count >= WinMax then
     Exit(False);
@@ -358,19 +355,6 @@ begin
   Result := True;
 end;
 
-{ Типові значення параметрів - окремими overload-ами: у fpc-режимі
-  типових значень немає, а виклики без них лишаються як були. }
-function WmAdd(var Wm: TWm; X, Y, W, H, Kind: LongInt;
-  const Title: string): Boolean; overload;
-begin
-  Result := WmAdd(Wm, X, Y, W, H, Kind, Title, 0);
-end;
-
-function WmAdd(var Wm: TWm; X, Y, W, H, Kind: LongInt): Boolean; overload;
-begin
-  Result := WmAdd(Wm, X, Y, W, H, Kind, '', 0);
-end;
-
 function WmAddSurface(var Wm: TWm; X, Y: LongInt; Grid: PCellGrid; const Title: string; AppId: LongInt): Boolean;
 begin
   Result := WmAdd(Wm, X, Y, GridPixelW(Grid^) + 2, TitleH + GridPixelH(Grid^) + 1, 6, Title, AppId);
@@ -380,9 +364,9 @@ end;
 
 procedure WmDemoScene(var Wm: TWm);
 begin
-  WmAdd(Wm, 8, 16, 52, 36, 0);
-  WmAdd(Wm, 40, 28, 56, 40, 1);
-  WmAdd(Wm, 22, 44, 44, 30, 2);
+  WmAdd(Wm, 8, 16, 52, 36, 0, '', 0);
+  WmAdd(Wm, 40, 28, 56, 40, 1, '', 0);
+  WmAdd(Wm, 22, 44, 44, 30, 2, '', 0);
 end;
 
 function WinExtent(const Win: TWindow): TRect;
