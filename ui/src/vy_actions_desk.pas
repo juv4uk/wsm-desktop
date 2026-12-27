@@ -25,7 +25,6 @@ const
 
 { Дія моделі для одного стандартного запису. False, якщо запис некоректний:
   модель не приймає мовчазно криву декларацію. }
-function StandardActionSpec(Index: LongInt;
   var Spec: TActionSpec; var Error: TActionError): Boolean;
 
 { Реєструє всі стандартні команди джерелом askKernel/'desk'.

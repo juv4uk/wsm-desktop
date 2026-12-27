@@ -74,8 +74,6 @@ function ActionSourceConnect(
 ): Boolean;
 
 { Від'єднання джерела прибирає його виконавець. }
-function ActionExecutorUnregister(
-  var Registry: TActionExecutorRegistry;
   const Source: TActionSource;
   var Removed: Boolean;
   var Error: TActionError

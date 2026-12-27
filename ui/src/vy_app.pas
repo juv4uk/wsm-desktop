@@ -99,16 +99,13 @@ function AppAddSource(P: LongInt; const Source: TActionSource): Boolean;
 function AppKronaConnectSource(const Source: TActionSource;
   const Specs: array of TActionSpec; OwnerContext: LongInt;
   Execute: TActionExecutorProc; var Error: TActionError): Boolean;
-function AppKronaRegisterSource(const Source: TActionSource;
   OwnerContext: LongInt; Execute: TActionExecutorProc;
   var Error: TActionError): Boolean;
-function AppKronaRegisterAction(const Source: TActionSource;
   const Action: TActionSpec; var Error: TActionError): Boolean;
 function AppKronaSetActionState(const Source: TActionSource;
   const Identifier: string; Availability: TActionAvailability;
   const DisabledReason: string; Checked: Boolean;
   var Error: TActionError): Boolean;
-function AppKronaFindAction(const Identifier: string): LongInt;
 function AppKronaReadAction(Index: LongInt; var Action: TActionSpec): Boolean;
 
 { Перевіряє команду AppAdopt через той самий диспетчер Крони перед передачею

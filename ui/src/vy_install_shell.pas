@@ -63,12 +63,9 @@ function InstallerShellDispatchAppCommand(var Wm: TWm;
 function InstallerShellConsumeDialogResult(var Wm: TWm;
   var Session: TInstallerShellSession; var Damage: TRegion): Boolean;
 
-procedure InstallerShellDetach(var Wm: TWm;
   var Session: TInstallerShellSession; var Damage: TRegion);
 
 { Одноразово передати read-only запити власнику backend-а. }
-function InstallerShellTakePreviewRequest(var Session: TInstallerShellSession): Boolean;
-function InstallerShellTakeJournalRequest(var Session: TInstallerShellSession): Boolean;
 function InstallerShellTakeImageRequest(var Session: TInstallerShellSession): Boolean;
 function InstallerShellTakeDraftRequest(var Session: TInstallerShellSession): Boolean;
 

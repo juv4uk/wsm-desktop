@@ -32,7 +32,6 @@ procedure FailyBack;
 
 function FailyCanOpen: Boolean;
 function FailyCanBack: Boolean;
-function FailyHasItems: Boolean;
 { Рядок вікна Row (0 .. FailyRows - 1), до FailyCols клітинок. }
 function FailyLine(Row: LongInt): string;
 { Рядок вікна з вибраним елементом або -1. }

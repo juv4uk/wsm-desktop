@@ -247,19 +247,10 @@ function FsMakeDir(const Fs: TFs; const P: string): Boolean;
 function FsCopy(const Fs: TFs; const Src, Dst: string): Boolean;
 function FsMove(const Fs: TFs; const Src, Dst: string): Boolean;
 function FsRemove(const Fs: TFs; const P: string): Boolean;
-function FsFreeBytes(const Fs: TFs): Int64;
 
 function JoinPath(const Dir, Name: string): string;
 function ParentPath(const P: string): string;
 function BaseName(const P: string): string;
-{ Тип піктограми для елемента каталогу; розширення визначає лише візуальну категорію. }
-function CommanderEntryIcon(const E: TEntry): LongInt;
-
-{ Підсумок останньої дії людською мовою. Порожній рядок - сказати
-  нічого не треба. Раніше лічильники й причина збою існували, але до
-  екрана не доходили. }
-function FmStatusLine(const C: TCommander): TFmShort;
-
 { Чи порожня тека на панелі.
 
   ".." - це запис батьківської теки, а не вміст, тож тека з самим лише

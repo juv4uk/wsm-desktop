@@ -18,7 +18,6 @@ uses
   vy_wm_types, vy_region, vy_frame, vy_text, vy_cells, vy_os, vy_wm_core;
 
 { Додає пункт до меню Menu (0..MenuTitles-1); False, якщо немає місця. }
-function WmMenuAddItem(var Wm: TWm; Menu: LongInt; const Text, Hint: string; Cmd: LongInt): Boolean;
 { Меню програм (глобальне меню). Програма App задає назву й заголовки/пункти свого меню;
   стрічка показує меню програми активного вікна, а коли вікон немає, програми 0.
   WmMenuSync перемикає поточне меню, якщо активна програма змінилась (відкритий список
@@ -46,7 +45,6 @@ function DropVisible(const Wm: TWm): Boolean;
 { Малює випадний список; нічого не робить, коли його не видно. }
 procedure DrawDropdown(var F: TFrame; const Wm: TWm);
 { Додає у Damage стрічку меню й список (якщо відкритий). }
-procedure MenuDamage(const Wm: TWm; var Damage: TRegion);
 { Меню: F10 відкриває/закриває, стрілки переходять між заголовками. }
 procedure WmMenuToggle(var Wm: TWm; var Damage: TRegion);
 procedure WmMenuMove(var Wm: TWm; Dir: LongInt; var Damage: TRegion);

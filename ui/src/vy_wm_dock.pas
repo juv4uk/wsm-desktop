@@ -29,7 +29,6 @@ procedure DrawDock(var F: TFrame; const Wm: TWm);
 { Висота розгорнутого вікна: екран без стрічки меню й без закріпленого дока. }
 function MaxedHeight(const Wm: TWm): LongInt;
 procedure DockRecompute(var Wm: TWm; var Damage: TRegion);
-procedure DockPin(var Wm: TWm; Pinned: Boolean; var Damage: TRegion);
 procedure WmDockToggle(var Wm: TWm; var Damage: TRegion);
 { Застосовує вибір людини (vy_dock): закріплює чи відпускає док. }
 procedure WmDockApply(var Wm: TWm; var Damage: TRegion);

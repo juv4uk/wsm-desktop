@@ -20,13 +20,7 @@ uses
   vy_wm_menu, vy_wm_star, vy_wm_commander, vy_ctrl, vy_dock, vy_fm, vy_wm_about, vy_wm_core;
 
 { Малювання вікна: кнопки, вміст, рамка, тінь. }
-procedure DrawButtons(var F: TFrame; Right, Top: LongInt);
-procedure DrawLines(var F: TFrame; const Win: TWindow; Base: LongInt; const Lines: array of string);
-procedure DrawCake(var F: TFrame; X, Y, Frame: LongInt);
-procedure DrawAbout(var F: TFrame; const Win: TWindow; Base: LongInt);
-procedure DrawContent(var F: TFrame; const Win: TWindow; Base: LongInt);
 function CanResize(const Win: TWindow): Boolean;
-procedure DrawWindow(var F: TFrame; const Win: TWindow; Active: Boolean);
 
 { Малювання. Damage це область, яку треба перемалювати. }
 procedure WmPaint(const Wm: TWm; var F: TFrame; const Damage: TRegion);

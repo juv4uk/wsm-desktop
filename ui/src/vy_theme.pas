@@ -37,7 +37,6 @@ function ThemeNameValid(const Name: string): Boolean;
 { Каталоги теми з окремого пакета у сховищі Bazar. }
 function ThemeBazarDirs(const Root: string): string;
 { Де шукати теми: VY_THEMES, системні каталоги та встановлений пакет Вишневої. }
-function ThemeDirs: string;
 { Вибирає тему за назвою й одразу застосовує. False: діє вбудована, причина в ThemeError;
   вибір (ThemeName) при цьому лишається, щоб виправлена тема запрацювала. }
 function ThemeSelect(const Name: string): Boolean;

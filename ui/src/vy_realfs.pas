@@ -28,7 +28,6 @@ uses
 { Каталог без проходу по посиланнях: lstat, а не stat. Винесено в
   interface, бо це єдина перевірка, яку самотест може зробити без
   справжнього дерева файлів. }
-function RealIsDir(const Path: string; Attr: LongInt): Boolean;
 
 type
   TRealFs = record

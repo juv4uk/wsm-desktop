@@ -34,7 +34,6 @@ const
   CardActionMax = ActionMax;
 
 { Префікс дій пакета: pkg.<id>. }
-function PackageActionPrefix(const PackageId: TPackageId): TPackagePrefix;
 
 { Реєструє набір дій пакета. Ідентифікатори переписуються з префіксом.
   Повертає False на першій же відмові; уже зареєстровані до неї дії

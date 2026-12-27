@@ -67,7 +67,6 @@ function ExactAdd(const A, B: TExact; var E: TExactError): TExact;
 function ExactSub(const A, B: TExact; var E: TExactError): TExact;
 function ExactMul(const A, B: TExact; var E: TExactError): TExact;
 function ExactDiv(const A, B: TExact; var E: TExactError): TExact;
-function ExactNeg(const A: TExact): TExact;
 { -1, 0, 1. Порівняння точне, без float. }
 function ExactCompare(const A, B: TExact; var E: TExactError): LongInt;
 
@@ -86,7 +85,6 @@ function ExactToWire(const A: TExact): string;
 function ExactFromWire(const S: string; ADefaultWidth: Word;
   var E: TExactError): TExact;
 function ExactParse(const S: string; AWidth: Word; var E: TExactError): TExact;
-function ExactErrorText(E: TExactError): string;
 
 implementation
 

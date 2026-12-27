@@ -68,7 +68,6 @@ function ShStatusCommand: string;
 { Розбирає відповідь Shepherd на "status". Повертає '' або опис помилки. }
 function ShParseStatus(const Reply: string; var L: TShList): string;
 { Коротка назва стану (рядок списку обмежений 47 байтами): працює, зупинена, збій, виконана, стартує, зупинка. }
-function ShStateName(const S: TShService): string;
 { Один рядок списку: "+ vyshnia: працює". }
 function ShLine(const S: TShService): string;
 { Порядок показу: спершу збої, далі проміжні стани, зупинені, а за ними працюючі, за назвою. }
