@@ -26,7 +26,8 @@ unit vy_wasi;
 interface
 
 uses
-  vy_card, vy_wasm, wsm_wasi_sandbox, wsm_wasi_files;
+  vy_card, vy_wasm_types, vy_wasm_load, vy_wasm_exec, vy_wasm,
+  wsm_wasi_sandbox, wsm_wasi_files;
 
 const
   WasiOutCap = 1048576;          { ліміт збору виводу на потік: 1 МіБ }

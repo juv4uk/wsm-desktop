@@ -3,7 +3,7 @@
 program wsm_wasi_files_selftest;
 {$mode fpc}{$H+}{$CODEPAGE UTF8}
 uses
-  SysUtils, Classes, vy_wasm, vy_wasi, wsm_wasi_files;
+  SysUtils, Classes, vy_wasm_types, vy_wasm, vy_wasi, wsm_wasi_files;
 
 const
   UkrainianUpper: array[0..32] of Word = (

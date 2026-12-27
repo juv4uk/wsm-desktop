@@ -9,7 +9,7 @@ program vy_wasm_selftest;
 
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF}
-  SysUtils, vy_wasm;
+  SysUtils, vy_wasm_types, vy_wasm_load, vy_wasm_exec, vy_wasm;
 
 var
   Checks, Failures: LongInt;

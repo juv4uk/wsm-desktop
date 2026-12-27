@@ -5,7 +5,7 @@
 program wsm_wasi_run;
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF}
-  SysUtils, Classes, vy_wasm, vy_wasi, wsm_wasi_files;
+  SysUtils, Classes, vy_wasm_types, vy_wasm, vy_wasi, wsm_wasi_files;
 type
   TStringVector = array of string;
 procedure Fail(const MessageText: string; Code: LongInt);

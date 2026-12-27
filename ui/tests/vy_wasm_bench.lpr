@@ -34,7 +34,7 @@
 program vy_wasm_bench;
 
 uses
-  SysUtils, vy_wasm, vy_wasi;
+  SysUtils, vy_wasm_types, vy_wasm_load, vy_wasm_exec, vy_wasm, vy_wasi;
 
 const
   { (module (func (export "sum") (param i32) (result i32) (local i32 i32)
