@@ -261,6 +261,11 @@ begin
     Symbol := Copy(Value, StartAt, StopAt - StartAt);
     if (Symbol = '') or (Length(Symbol) > 63) or (Count >= 16) then
       Exit;
+    { Цілісність CPU/ABI/OS evidence не можна підмінити -d. Дозволені лише
+      власні application/policy symbols Вишні. }
+    if (Length(Symbol) < 5) or
+       (UpperCase(Copy(Symbol, 1, 4)) <> 'WSM_') then
+      Exit;
     if not (Symbol[1] in ['A'..'Z', 'a'..'z', '_']) then
       Exit;
     for I := 2 to Length(Symbol) do
