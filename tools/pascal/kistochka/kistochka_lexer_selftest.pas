@@ -367,6 +367,7 @@ const
     '{$DEFINE FROM_SOURCE}{$IFDEF FROM_SOURCE}A{$ELSE}B{$ENDIF}';
   InactiveDefineSource: PChar =
     '{$IFDEF NOPE}{$DEFINE INSIDE}{$ENDIF}{$IFDEF INSIDE}A{$ELSE}B{$ENDIF}';
+  UnixIfdefSource: PChar = '{$IFDEF UNIX}A{$ELSE}B{$ENDIF}';
 var
   L: TLexer;
   Token: TToken;
@@ -419,6 +420,22 @@ begin
     (Token.Kind = tkIdentifier) and (Token.Offset = 60) and
     (Token.Length = 1) and (L.Error = leNone));
   LexerResetDefines;
+
+  { UNIX відображає вибрану ціль, а не Linux-хост Кісточки. }
+  LexerSetTargetUnix(True);
+  LexerInit(L, UnixIfdefSource, 30);
+  Token := LexerNext(L);
+  Check('Linux target defines UNIX', (Token.Kind = tkIdentifier) and
+    (Token.Offset = 13) and (Token.Length = 1) and (L.Error = leNone));
+
+  LexerSetTargetUnix(False);
+  LexerInit(L, UnixIfdefSource, 30);
+  Token := LexerNext(L);
+  Check('UEFI target does not define UNIX', (Token.Kind = tkIdentifier) and
+    (Token.Offset = 21) and (Token.Length = 1) and (L.Error = leNone));
+
+  { Наступні лексери без explicit target лишаються Linux за замовчуванням. }
+  LexerSetTargetUnix(True);
 end;
 
 begin
