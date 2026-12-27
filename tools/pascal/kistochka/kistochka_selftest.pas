@@ -1391,8 +1391,13 @@ begin
   Ok := ParseSourceWithAst(@Fixture[0], FixtureLength, AstArena, AstRoot, Error);
   LoadFixture(LegacyObjFpcMode);
   Ok := ParseSourceWithAst(@Fixture[0], FixtureLength, AstArena, AstRoot, Error);
-  AstCheck('reused AST arena does not retain the previous module mode',
+  AstCheck('reused AST arena switches from FPC to ObjFPC',
     Ok and (not AstArena.FpcMode));
+
+  LoadFixture(GoodFpcMode);
+  Ok := ParseSourceWithAst(@Fixture[0], FixtureLength, AstArena, AstRoot, Error);
+  AstCheck('reused AST arena switches from ObjFPC back to FPC',
+    Ok and AstArena.FpcMode);
 end;
 
 procedure TestLocation;
