@@ -1557,14 +1557,19 @@ var
 begin
   Seed0 := SeedValue;
   Check('галактика: центр яскравіший за диск, диск за порожнечу',
-        (GalaxyLum(0, 0) > GalaxyLum(12, 0)) and (GalaxyLum(12, 0) > GalaxyLum(80, 80)));
-  Check('галактика: за краєм диска (близько 15,5 кпк) майже темно', GalaxyLum(24, 0) < 0.05);
+        (GalaxyLum(0, 0) > GalaxyLum(12 * GalaxyCoordOne, 0)) and
+        (GalaxyLum(12 * GalaxyCoordOne, 0) >
+         GalaxyLum(80 * GalaxyCoordOne, 80 * GalaxyCoordOne)));
+  Check('галактика: за краєм диска (близько 15,5 кпк) майже темно',
+        GalaxyLum(24 * GalaxyCoordOne, 0) < 50);
   Check('галактика: яскравість обмежена й невід''ємна',
-        (GalaxyLum(0, 0) <= 1.6 + 1E-9) and (GalaxyLum(100, -100) >= 0));
+        (GalaxyLum(0, 0) <= GalaxyLumMax) and
+        (GalaxyLum(100 * GalaxyCoordOne, -100 * GalaxyCoordOne) >= 0));
   Check('галактика: край диска лежить на межі столу (15,5 кпк це 10^9 пікселів)',
-        Abs(15.5 * PxPerKpc - 1000000000) < 1000);
+        Abs((15500 * PxPerKpc div 1000) - 1000000000) < 1000);
   Check('галактика: сяйво зблизька вимкнене, віддалік повне, між ними зростає',
-        (GalaxyFog(0) = 0) and (GalaxyFog(ZoomMax) = 1) and (GalaxyFog(10) > 0) and (GalaxyFog(10) < GalaxyFog(14)));
+        (GalaxyFog(0) = 0) and (GalaxyFog(ZoomMax) = GalaxyCoordOne) and
+        (GalaxyFog(10) > 0) and (GalaxyFog(10) < GalaxyFog(14)));
   A := GalaxyLitAt(100, -40, 21); B := GalaxyLitAt(100, -40, 21);
   Check('галактика: та сама точка завжди дає той самий піксель', A = B);
   Lit1 := 0; Lit2 := 0;
