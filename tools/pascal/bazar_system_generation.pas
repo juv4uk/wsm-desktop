@@ -100,7 +100,7 @@ function BazarSystemManifestPrevious(const ManifestText: string;
   var Previous: QWord; var HasPrevious: Boolean;
   var ErrorText: string): Boolean;
 var
-  Start, Stop, I: LongInt;
+  Start, Stop: LongInt;
   Line, Value: string;
   Parsed: QWord;
   Seen: Boolean;
