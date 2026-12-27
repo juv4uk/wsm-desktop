@@ -285,7 +285,7 @@ var
 
   function Count(const Name, Text: string): LongInt;
   begin
-    SelfTest := Length(CheckText(Name, Text));
+    Count := Length(CheckText(Name, Text));
   end;
 
 const
