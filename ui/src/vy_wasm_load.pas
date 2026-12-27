@@ -20,7 +20,7 @@ unit vy_wasm_load;
 interface
 
 uses
-  vy_wasm_types, vy_wasm_exec;
+  vy_wasm_types, vy_wasm_arith, vy_wasm_exec;
 
 { Розбирає й перевіряє структуру модуля. '' = добре. }
 function WasmLoad(const Bytes: AnsiString; var M: TWasmModule): string;

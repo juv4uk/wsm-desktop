@@ -415,7 +415,7 @@ build/oshost-selftest: tests/vy_os_host_selftest.lpr src/vy_os_host.pas
 	mkdir -p build
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/oshost-selftest tests/vy_os_host_selftest.lpr
 
-build/wasi-selftest: tests/vy_wasi_selftest.lpr src/vy_wasi.pas src/vy_wasm_types.pas src/vy_wasm_load.pas src/vy_wasm_exec.pas src/vy_wasm.pas ../tools/pascal/wsm_wasi_sandbox.pas ../tools/pascal/wsm_wasi_files.pas
+build/wasi-selftest: tests/vy_wasi_selftest.lpr src/vy_wasi.pas src/vy_wasm_types.pas src/vy_wasm_load.pas src/vy_wasm_arith.pas src/vy_wasm_exec.pas src/vy_wasm.pas ../tools/pascal/wsm_wasi_sandbox.pas ../tools/pascal/wsm_wasi_files.pas
 	mkdir -p build
 	$(FPC) $(FPCFLAGS) -Fu./src -Fu../tools/pascal -FUbuild -obuild/wasi-selftest tests/vy_wasi_selftest.lpr
 
@@ -427,14 +427,14 @@ wasi-selftest: build/wasi-selftest
 # самотест і не поріг часу: --check лише доводить, що два прогони поспіль
 # дають той самий відбиток (суми й паливо), тож CI ловить зміну поведінки,
 # а не швидкість машини.
-build/wasm-bench: tests/vy_wasm_bench.lpr src/vy_wasm_types.pas src/vy_wasm_load.pas src/vy_wasm_exec.pas src/vy_wasm.pas src/vy_wasi.pas ../tools/pascal/wsm_wasi_sandbox.pas ../tools/pascal/wsm_wasi_files.pas
+build/wasm-bench: tests/vy_wasm_bench.lpr src/vy_wasm_types.pas src/vy_wasm_load.pas src/vy_wasm_arith.pas src/vy_wasm_exec.pas src/vy_wasm.pas src/vy_wasi.pas ../tools/pascal/wsm_wasi_sandbox.pas ../tools/pascal/wsm_wasi_files.pas
 	mkdir -p build
 	$(FPC) $(FPCFLAGS) -Fu./src -Fu../tools/pascal -FUbuild -obuild/wasm-bench tests/vy_wasm_bench.lpr
 
 wasm-bench: build/wasm-bench
 	build/wasm-bench --check
 
-build/wasi-rights-selftest: tests/vy_wasi_rights_selftest.lpr src/vy_wasi.pas src/vy_card.pas src/vy_wasm_types.pas src/vy_wasm_load.pas src/vy_wasm_exec.pas src/vy_wasm.pas ../tools/pascal/wsm_wasi_sandbox.pas ../tools/pascal/wsm_wasi_files.pas
+build/wasi-rights-selftest: tests/vy_wasi_rights_selftest.lpr src/vy_wasi.pas src/vy_card.pas src/vy_wasm_types.pas src/vy_wasm_load.pas src/vy_wasm_arith.pas src/vy_wasm_exec.pas src/vy_wasm.pas ../tools/pascal/wsm_wasi_sandbox.pas ../tools/pascal/wsm_wasi_files.pas
 	mkdir -p build
 	$(FPC) $(FPCFLAGS) -Fu./src -Fu../tools/pascal -FUbuild -obuild/wasi-rights-selftest tests/vy_wasi_rights_selftest.lpr
 

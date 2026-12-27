@@ -507,7 +507,7 @@ wasi-imports-all: wasi-imports wasi-imports-profile wasi-imports-preflight \
 WASI_SMOKE_BIOS_INPUT = --disk /dev/nvme0n1 --size 1000204886016 --firmware bios --ack /dev/nvme0n1
 
 # Host launcher for the same interpreter and WASI host used by the kernel.
-wsm-wasi-run: wsm_wasi_run.pas ../../ui/src/vy_wasm_types.pas ../../ui/src/vy_wasm_load.pas ../../ui/src/vy_wasm_exec.pas ../../ui/src/vy_wasm.pas ../../ui/src/vy_wasi.pas wsm_wasi_files.pas wsm_wasi_sandbox.pas
+wsm-wasi-run: wsm_wasi_run.pas ../../ui/src/vy_wasm_types.pas ../../ui/src/vy_wasm_load.pas ../../ui/src/vy_wasm_arith.pas ../../ui/src/vy_wasm_exec.pas ../../ui/src/vy_wasm.pas ../../ui/src/vy_wasi.pas wsm_wasi_files.pas wsm_wasi_sandbox.pas
 	mkdir -p ../../build/fpc
 	$(FPC) $(FPCFLAGS) -Fu. -Fu../../ui/src -FU../../build/fpc -FE../../build/fpc \
 	  -o../../build/fpc/wsm_wasi_run wsm_wasi_run.pas
