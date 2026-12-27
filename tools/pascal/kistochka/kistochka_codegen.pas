@@ -4791,13 +4791,23 @@ end;
 { Підпрограма за іменем; локальна чи глобальна змінна її затуляє. }
 function CalledRoutine(Name: TAstNodeId): LongInt;
 var
-  Offset, Length: LongInt;
+  Offset, Length, Own: LongInt;
   Shadow: TSymbol;
 begin
   CalledRoutine := -1;
   NameSpan(Name, Offset, Length);
-  if (FindLocal(Offset, Length) < 0) and (FindGlobal(Offset, Length) < 0) and
-     not FindOuterSymbol(Name, Offset, Length, Shadow) then
+  if (FindLocal(Offset, Length) >= 0) or
+     FindOuterSymbol(Name, Offset, Length, Shadow) then
+    Exit;
+  { Власна рутина модуля (зокрема вкладена) затінює однойменне глобальне
+    з ІНШОГО модуля. Стіна: у vy_fat.pas вкладена Sector у FatList, а в
+    vy_disk_view.pas - глобальна `Sector: TOsSector`; FindGlobal знаходив
+    чуже глобальне, CalledRoutine повертала -1, і `Sector(B)` у Scan
+    відмовляв ceUnknownName. }
+  Own := FindOwnRoutine(Offset, Length);
+  if Own >= 0 then
+    CalledRoutine := Own
+  else if FindGlobal(Offset, Length) < 0 then
     CalledRoutine := FindRoutine(Offset, Length);
 end;
 
