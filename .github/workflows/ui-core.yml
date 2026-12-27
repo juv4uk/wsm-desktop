@@ -101,6 +101,13 @@ jobs:
               -oui/build/package-actions/vy-actions-package-selftest \
               ui/tools/vy_actions_package_selftest.lpr
           ui/build/package-actions/vy-actions-package-selftest
+      - name: Self-test vy_actions_generation_selftest
+        run: |
+          mkdir -p ui/build/generation-actions
+          fpc -B -Mfpc -Sh -O2 -vewn -FUui/build/generation-actions -Fuui/src \
+              -oui/build/generation-actions/vy-actions-generation-selftest \
+              ui/tools/vy_actions_generation_selftest.lpr
+          ui/build/generation-actions/vy-actions-generation-selftest
       - name: Package program example receives the chosen menu item (#1702)
         run: |
           mkdir -p ui/build/package-program
