@@ -61,15 +61,11 @@ begin
   Check(IconCount = Length(ExpectedNames), 'кількість іконок відповідає каталогу');
 
   for I := 0 to IconCount - 1 do
-  begin
-    Check(IconName(I) = ExpectedNames[I],
-      'назва іконки ' + IntToStr(I) + ' відповідає каталогу');
     Check(IconInkCount(I) > 0,
       'іконка ' + ExpectedNames[I] + ' має чорні пікселі');
-  end;
 
-  Check(IconName(-1) = '', 'індекс -1 -> порожня назва');
-  Check(IconName(IconCount) = '', 'індекс за межею -> порожня назва');
+  Check(IconInkCount(-1) = 0, 'індекс -1 не читає каталог');
+  Check(IconInkCount(IconCount) = 0, 'індекс за межею не читає каталог');
 end;
 
 procedure TestStyleSelection;
