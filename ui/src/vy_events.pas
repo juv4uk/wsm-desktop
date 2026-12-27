@@ -280,10 +280,13 @@ begin
     Exit;
   end;
   { масив, а не множина: у множинах Pascal елементи не більші за 255, а kLeft = 256 }
-  for K in NamedKeys do
-    if KeyName(K) = N then
+  { Простий лічильний цикл: for..in у підмножині Кісточки немає, а
+    NamedKeys - звичайний сталий масив. Поведінка та сама: перебираємо
+    всі 28 елементів у тому самому порядку. }
+  for K := 0 to High(NamedKeys) do
+    if KeyName(NamedKeys[K]) = N then
     begin
-      Key := K;
+      Key := NamedKeys[K];
       Exit(True);
     end;
 end;
