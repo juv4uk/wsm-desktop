@@ -26,7 +26,7 @@ begin
   B := MakeName;
   B := B + UTF8String(' — Вільності');
   WriteLn(B);
-  if B <> 'Вишня — Вільності' then
+  if B <> UTF8String('Вишня — Вільності') then
     Halt(1);
   Halt(0);
 end.
