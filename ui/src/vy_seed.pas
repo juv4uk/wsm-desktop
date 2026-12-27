@@ -59,6 +59,7 @@ const
     'ба', 'ве', 'ґо', 'да', 'же', 'зу', 'ка', 'ле', 'ми', 'но',
     'па', 'ре', 'су', 'та', 'ху', 'ці', 'чо', 'шу', 'юр', 'ян');
   SearchR = 40;                    { клітинок навколо точки в пошуку найближчих }
+  DiskRadiusSquaredQ16 = (155 * 155 * GalaxyCoordOne) div 100; { 15.5² кпк у Q16 }
 
 function SeedApply(V: Int64): Boolean;
 begin
@@ -135,7 +136,7 @@ end;
 
 function SeedCellStars(CX, CY: Int64; var Out: array of TStar): LongInt;
 var
-  WorldX, WorldY, Right, Up, RadiusSquared, Radius: Int64;
+  WorldX, WorldY, Right, Up, RadiusSquared: Int64;
   Lam, Fraction: LongInt;
   N, K: LongInt;
   H, G: QWord;
@@ -148,8 +149,7 @@ begin
   Up := -((WorldY * GalaxyCoordOne) div PxPerKpc);
   RadiusSquared := (Right * Right) div GalaxyCoordOne +
     (Up * Up) div GalaxyCoordOne;
-  Radius := IntegerSqrt(QWord(RadiusSquared));
-  if Radius > (15500 * GalaxyCoordOne div 1000) then
+  if RadiusSquared > DiskRadiusSquaredQ16 then
     Exit;                          { за краєм диска зір нема }
 
   { Яскравість у тисячних: ціла частина задає N, решта — ймовірність ще однієї зорі. }
