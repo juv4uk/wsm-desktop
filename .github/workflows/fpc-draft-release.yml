@@ -428,7 +428,7 @@ jobs:
 
       - name: Створити лише чернетку prerelease
         env:
-          # Токен власника створює точний тег і чернетку. GITHUB_TOKEN тут не використовується.
+          # Вбудований GITHUB_TOKEN створює точний тег і чернетку; зовнішні секрети не потрібні.
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ steps.source.outputs.release_tag }}
           RELEASE_TITLE: ${{ steps.source.outputs.release_title }}

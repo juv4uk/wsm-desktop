@@ -225,4 +225,4 @@ grep -Fq 'USB_TRIAL_IMAGE:' "$BUILD" || {
   exit 1
 }
 
-echo "DRAFT_RELEASE_CONTRACT_PASS: exact FPC + QEMU artifact contract and owner-token path"
+echo "DRAFT_RELEASE_CONTRACT_PASS: exact FPC + QEMU artifact contract and built-in token path"
