@@ -185,13 +185,14 @@ vyshnia_m0.lprWarningImplicit string type conversion from "TSurface.ShortStrin
 vyshnia_m0.lprWarningImplicit string type conversion from "TWindow.ShortString[127]" to "UnicodeString"	15
 vyshnia_m0.lprWarningImplicit string type conversion with potential data loss from "UnicodeString" to "AnsiString"	7
 vyshnia_m0.lprWarningImplicit string type conversion with potential data loss from "WideString" to "AnsiString"	1
+vyshnia_m0.lprWarningLocal variable "Text" of a managed type does not seem to be initialized	1
 wsm_esp_image.pasWarningImplicit string type conversion from "AnsiString" to "UnicodeString"	4
 wsm_esp_image.pasWarningImplicit string type conversion with potential data loss from "UnicodeString" to "AnsiString"	4
 wsm_fat32.pasWarningImplicit string type conversion from "AnsiString" to "UnicodeString"	42
 wsm_fat32.pasWarningImplicit string type conversion with potential data loss from "UnicodeString" to "AnsiString"	36
 wsm_gpt_image.pasNoteCall to subroutine "function fpLstat(path:PAnsiChar;var Info:stat):System.LongInt;" marked as inline is not inlined	2
-wsm_gpt_image.pasWarningImplicit string type conversion from "AnsiString" to "UnicodeString"	14
-wsm_gpt_image.pasWarningImplicit string type conversion with potential data loss from "UnicodeString" to "AnsiString"	26
+wsm_gpt_image.pasWarningImplicit string type conversion from "AnsiString" to "UnicodeString"	15
+wsm_gpt_image.pasWarningImplicit string type conversion with potential data loss from "UnicodeString" to "AnsiString"	27
 wsm_install_system.pasWarningImplicit string type conversion from "AnsiString" to "UnicodeString"	4
 wsm_install_system.pasWarningImplicit string type conversion with potential data loss from "UnicodeString" to "AnsiString"	4
 wsm_komora_image.pasWarningImplicit string type conversion from "AnsiString" to "UnicodeString"	3
