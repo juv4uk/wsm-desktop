@@ -7,7 +7,7 @@ uses
   Classes, SysUtils, Process, cwstring;
 
 var
-  { Остання помилка git: у {$mode fpc} немає винятків, тож RunGit пише її сюди. }
+  { Остання помилка git: у режимі fpc немає винятків, тож RunGit пише її сюди. }
   GitError: string;
 
 function RunGit(const Root: string; const Args: array of string): string;
