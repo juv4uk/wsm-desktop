@@ -18,11 +18,7 @@ uses
   SysUtils, vy_os, vy_ctrl, vy_install, vy_install_hw, vy_install_rules, vy_text, vy_wm_core;
 
 const
-  InstCmdBack       = CmdAppBase + 24;
-  InstCmdNext       = CmdAppBase + 25;
   InstCmdCancel     = CmdAppBase + 26;
-  InstCmdPreview    = CmdAppBase + 27;
-  InstCmdJournal    = CmdAppBase + 28;
   InstCmdDiskPrev   = CmdAppBase + 32;
   InstCmdDiskNext   = CmdAppBase + 33;
   InstCmdImage      = CmdAppBase + 34; { записати образ системи у файл }
@@ -45,6 +41,13 @@ implementation
 
 const
   TextMaxW = 360;      { видима ширина діалогу 380 без полів }
+
+const
+  { Перенесено з interface (#3390, менша видима поверхня): вживаються лише тут. }
+  InstCmdBack       = CmdAppBase + 24;
+  InstCmdNext       = CmdAppBase + 25;
+  InstCmdPreview    = CmdAppBase + 27;
+  InstCmdJournal    = CmdAppBase + 28;
 
 function ShortText(const S: string; MaxBytes: LongInt): string;
 var

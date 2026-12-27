@@ -25,8 +25,6 @@ const
   AppFirstUser = 8;      { номери програм у TWm.Apps: перші вісім зайняті системою }
   AppUserMax = AppMax - AppFirstUser;
   AppSearchMax = 64;
-  AppActionMax = 32;     { дій у однієї програми }
-  AppSourceMax = 4;      { основне джерело програми та системні джерела її вікна }
   CmdLaunch = 300;       { CmdLaunch + P: відкрити програму P }
 
 type
@@ -160,6 +158,11 @@ implementation
 
 uses
   vy_events, vy_cmd, vy_star, vy_actions_system, vy_actions_power_menu, vy_utf8;
+
+const
+  { Перенесено з interface (#3390, менша видима поверхня): вживаються лише тут. }
+  AppActionMax = 32;     { дій у однієї програми }
+  AppSourceMax = 4;      { основне джерело програми та системні джерела її вікна }
 
 type
   TProgram = record

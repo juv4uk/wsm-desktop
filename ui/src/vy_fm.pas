@@ -35,7 +35,6 @@ const
   UndoItems = 64;
   ViewMax = 65536;       { скільки байтів файла читається для перегляду }
   ViewLines = 2000;      { скільки рядків зберігається }
-  ViewLineMax = 240;     { довші рядки обрізаються }
 
 type
   TPanel = record
@@ -173,6 +172,10 @@ implementation
 
 uses
   vy_system_icons, vy_transfer, vy_trash, vy_drop, vy_fm_name;
+
+const
+  { Перенесено з interface (#3390, менша видима поверхня): вживаються лише тут. }
+  ViewLineMax = 240;     { довші рядки обрізаються }
 
 function PanelIsEmpty(const P: TPanel): Boolean;
 begin

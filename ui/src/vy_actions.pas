@@ -29,7 +29,6 @@ const
   ActionModCtrl = 2;
   ActionModAlt = 4;
   ActionModSuper = 8;
-  ActionModifierMask = ActionModShift or ActionModCtrl or ActionModAlt or ActionModSuper;
 
 type
   { Bounded text types keep the shared action model heap-free. }
@@ -197,6 +196,10 @@ function ActionRegistryRemoveSource(
 ): Boolean;
 
 implementation
+
+const
+  { Перенесено з interface (#3390, менша видима поверхня): вживаються лише тут. }
+  ActionModifierMask = ActionModShift or ActionModCtrl or ActionModAlt or ActionModSuper;
 function IsAsciiAlphaNumeric(C: Char): Boolean;
 begin
   IsAsciiAlphaNumeric := ((C >= 'a') and (C <= 'z')) or
