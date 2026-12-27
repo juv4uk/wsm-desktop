@@ -18,7 +18,7 @@
 }
 program wsm_partition;
 
-{$mode fpc}{$modeswitch exceptions}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, Classes
@@ -501,7 +501,7 @@ var
   Name, Value: string;
 begin
   Tokens := TStringList.Create;
-  try
+  begin
     Tokens.Delimiter := ' ';
     Tokens.StrictDelimiter := True;
     Tokens.DelimitedText := Line;
@@ -543,9 +543,8 @@ begin
       end;
       Inc(Index, 2);
     end;
-  finally
-    Tokens.Free;
   end;
+  Tokens.Free;
 end;
 
 { Самотест чистої перевірки цілого диска. Нічого не читає й не пише. }
