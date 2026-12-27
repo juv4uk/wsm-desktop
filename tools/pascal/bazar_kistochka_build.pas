@@ -2,8 +2,9 @@
 { SPDX-FileCopyrightText: 2026 AHAPXICT }
 {
   Локальна збірка пакета Кісточкою: власний компілятор FPC-підмножини
-  (tools/pascal/kistochka) замість FPC. Виходить один ELF у теці
-  результату; пакування, кеш і сховище лишаються в bazar_build.
+  (tools/pascal/kistochka) замість FPC. Виходить один виконуваний файл:
+  ELF для Linux або PE32+ для UEFI; пакування, кеш і сховище лишаються
+  в bazar_build.
 
   Кісточка знає лише `-o ВИХІД [-Tlinux|-Tuefi] [-Fu ТЕКА]... [-dСИМВОЛ]
   [--diag] ФАЙЛ.pas`, тож профілю FPC (-Cp/-Op/-Cf) у неї немає: збірка
