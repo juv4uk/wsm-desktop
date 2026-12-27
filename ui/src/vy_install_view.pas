@@ -25,6 +25,7 @@ function InstallerViewCommandCode(Command: TInstallerCommand): LongInt;
 
 procedure InstallerViewBuild(var View: TDialog; const State: TInstallerState);
 
+procedure InstallerViewPaint(var Frame: TFrame; X, Y: LongInt;
   const View: TDialog; Active: Boolean);
 function InstallerViewKey(var View: TDialog; Key, Mods: LongInt): Boolean;
 function InstallerViewClick(var View: TDialog; X, Y: LongInt): Boolean;

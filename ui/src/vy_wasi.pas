@@ -71,6 +71,7 @@ function WasiHostGrantDir(var H: TWasiHost; const Dir: string): Boolean;
 
 { Резолвер і виклик для WasmInstantiate; Ctx = @TWasiHost. }
 function WasiResolve(Ctx: Pointer; const ModName, Name: string): LongInt;
+function WasiStdinRead(var H: TWasiHost; Count: LongInt;
   var Data: RawByteString): LongInt;
 
 function WasiCall(Ctx: Pointer; Inst: Pointer; HostId: LongInt; Args: PQWord;
