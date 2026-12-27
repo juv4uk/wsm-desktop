@@ -22,6 +22,7 @@ vy_system_icons
 vy_text
 vy_theme
 vy_wm
+vy_wm_commander
 vy_wm_dock
 vy_wm_menu
 vy_wm_settings
