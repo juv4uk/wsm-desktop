@@ -1,0 +1,32 @@
+# Вишня на платі Gigabyte H170: декларація системи під конкретну машину (ADR 0050).
+# Формат той самий, що в bazar/system.wsm: UTF-8, LF, ключ=значення, # — коментар.
+# Порядок ключів канонічний (інакший — відмова): declaration, system.name,
+# system.cpu-level (або hardware.cpu-level у блоці заліза — рівно одне з двох),
+# package-count, package.N, service.N, setting.*, hardware.*, device.N, driver.N,
+# boot.*, interface.*.
+declaration=1
+system.name=vyshnia
+system.cpu-level=v2
+package-count=6
+package.1=bazar-0.1.0-aef45b4
+package.2=fpc-3.3.1-a1739be
+package.3=hodynnyk-1.0-feff48f
+package.4=kernel-0.1.0-fdf1126
+package.5=vyshneva-theme-0.1.0-a899574
+package.6=vyshnia-0.1.0-c262b92
+setting.theme.name=vyshneva
+setting.clock.zone=0
+hardware.screen=1920x1080
+hardware.memory-mib=8192
+hardware.board=h170
+device.1=pci:8086:a102
+driver.1=kernel-0.1.0-fdf1126
+boot.loader=BOOTX64.EFI
+boot.kernel=kernel-x86_64
+interface.desktop=vy
+interface.app.1=vyshnia
+interface.app.2=hodynnyk
+interface.action.1=open
+interface.action.2=settings
+interface.theme=vyshneva
+interface.language=uk
