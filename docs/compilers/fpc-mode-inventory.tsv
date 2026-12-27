@@ -570,7 +570,7 @@ ui/src/vy_actions_package.pas	pas	unit	objfpc	ui/src
 ui/src/vy_actions_power_menu.pas	pas	unit	objfpc	ui/src
 ui/src/vy_actions_search.pas	pas	unit	objfpc	ui/src
 ui/src/vy_actions_system.pas	pas	unit	objfpc	ui/src
-ui/src/vy_agent_host.pas	pas	unit	objfpc	ui/src
+ui/src/vy_agent_host.pas	pas	unit	fpc	ui/src
 ui/src/vy_app.pas	pas	unit	fpc	ui/src
 ui/src/vy_audit.pas	pas	unit	objfpc	ui/src
 ui/src/vy_backdrop.pas	pas	unit	objfpc	ui/src
@@ -622,7 +622,7 @@ ui/src/vy_idle.pas	pas	unit	objfpc	ui/src
 ui/src/vy_input.pas	pas	unit	objfpc	ui/src
 ui/src/vy_install.pas	pas	unit	objfpc	ui/src
 ui/src/vy_install_app.pas	pas	unit	fpc	ui/src
-ui/src/vy_install_dlg.pas	pas	unit	objfpc	ui/src
+ui/src/vy_install_dlg.pas	pas	unit	fpc	ui/src
 ui/src/vy_install_host.pas	pas	unit	fpc	ui/src
 ui/src/vy_install_hw.pas	pas	unit	objfpc	ui/src
 ui/src/vy_install_image_host.pas	pas	unit	fpc	ui/src
@@ -682,7 +682,7 @@ ui/src/vy_utf8.pas	pas	unit	objfpc	ui/src
 ui/src/vy_wasi.pas	pas	unit	objfpc	ui/src
 ui/src/vy_wasm.pas	pas	unit	objfpc	ui/src
 ui/src/vy_wirth.pas	pas	unit	objfpc	ui/src
-ui/src/vy_wm.pas	pas	unit	objfpc	ui/src
+ui/src/vy_wm.pas	pas	unit	fpc	ui/src
 ui/src/vy_wm_settings.pas	pas	unit	fpc	ui/src
 ui/src/vy_wm_types.pas	pas	unit	fpc	ui/src
 ui/src/vy_x11.pas	pas	unit	objfpc	ui/src

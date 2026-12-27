@@ -182,14 +182,14 @@ begin
   AllOk := True;
   for Step := Low(TInstallerStep) to High(TInstallerStep) do
   begin
-    N := InstallerBuildStep(Dlg, Step, Hw, Ev);
+    N := InstallerBuildStep(Dlg, Step, Hw, Ev, 0);
     if (N <= 0) or (Dlg.Count > 16) or (Dlg.Count < 1) then
       AllOk := False;
   end;
   Check('кожен крок: діалог непорожній і в межах 16', AllOk, '');
 
   { Безпечне значення за замовчуванням: Esc веде на "Скасувати". }
-  N := InstallerBuildStep(Dlg, isHardware, Hw, Ev);
+  N := InstallerBuildStep(Dlg, isHardware, Hw, Ev, 0);
   Check('Esc веде на Скасувати', Dlg.CancelCmd = InstCmdCancel, '');
 
   { Крок "Обладнання" мусить показати стан звіту. }
