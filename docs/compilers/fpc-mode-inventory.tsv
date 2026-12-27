@@ -199,6 +199,7 @@ tools/pascal/kistochka/compat/codegen/inline_modifier.pas	pas	program	fpc	tools/
 tools/pascal/kistochka/compat/codegen/integer_widths.pas	pas	program	fpc	tools/pascal
 tools/pascal/kistochka/compat/codegen/kernel_ansi_array_length.pas	pas	program	fpc	tools/pascal
 tools/pascal/kistochka/compat/codegen/kernel_ansi_literal_concat.pas	pas	program	objfpc	tools/pascal
+tools/pascal/kistochka/compat/codegen/kernel_ansichar_cast_concat.pas	pas	program	fpc	tools/pascal
 tools/pascal/kistochka/compat/codegen/kernel_ansistring_char_concat.pas	pas	program	objfpc	tools/pascal
 tools/pascal/kistochka/compat/codegen/kernel_ansistring_compare_forms.pas	pas	program	objfpc	tools/pascal
 tools/pascal/kistochka/compat/codegen/kernel_ansistring_concat_short_mode.pas	pas	program	objfpc	tools/pascal
