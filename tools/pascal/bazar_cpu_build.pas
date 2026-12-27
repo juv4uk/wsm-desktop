@@ -616,6 +616,98 @@ begin
 end;
 {$ENDIF}
 
+function FpcBackendFingerprint(const CompilerPath: string;
+  var BackendPath, Digest, ErrorText: string): Boolean;
+var
+  BackendName, HelpText, Candidate, Line, NameFromProbe,
+    NameFromHelp, OutputText: string;
+  Lines: TStringList;
+  I, P, ExitCode: LongInt;
+begin
+  BackendPath := '';
+  Digest := '';
+  ErrorText := '';
+  FpcBackendFingerprint := False;
+
+  { -PB є канонічним запитом FPC driver щодо вибраного target backend. }
+  if not RunCapture(CompilerPath, '', ['-PB'], OutputText, ExitCode,
+    ErrorText) then
+  begin
+    ErrorText := 'fpc -PB не визначив target backend: ' + ErrorText;
+    Exit;
+  end;
+  Lines := TStringList.Create;
+  Lines.Text := OutputText;
+  BackendName := '';
+  for I := 0 to Lines.Count - 1 do
+    if Trim(Lines[I]) <> '' then
+    begin
+      if BackendName <> '' then
+      begin
+        ErrorText := 'fpc -PB повернув більше одного рядка';
+        Lines.Free;
+        Exit;
+      end;
+      BackendName := Trim(Lines[I]);
+    end;
+  Lines.Free;
+  if BackendName = '' then
+  begin
+    ErrorText := 'fpc -PB повернув порожню назву backend';
+    Exit;
+  end;
+
+  { -h показує саме шлях до binary у рядку "[options]"; basename мусить
+    збігатися з -PB, щоб не fingerprint-ити випадковий файл із PATH. }
+  if not RunCapture(CompilerPath, '', ['-h'], HelpText, ExitCode,
+    ErrorText) then
+  begin
+    ErrorText := 'fpc -h не дозволив визначити шлях target backend: ' + ErrorText;
+    Exit;
+  end;
+  Lines := TStringList.Create;
+  Lines.Text := HelpText;
+  Candidate := '';
+  for I := 0 to Lines.Count - 1 do
+  begin
+    Line := Trim(Lines[I]);
+    P := Pos(' [options]', Line);
+    if P > 1 then
+    begin
+      Candidate := Trim(Copy(Line, 1, P - 1));
+      Break;
+    end;
+  end;
+  Lines.Free;
+
+  if Candidate = '' then
+  begin
+    { Деякі збірки -PB повертають повний шлях, тож це допустимий fallback. }
+    if (Pos(PathDelim, BackendName) > 0) or FileExists(BackendName) then
+      Candidate := BackendName
+    else
+    begin
+      ErrorText := 'fpc -h не повернув шлях до target backend';
+      Exit;
+    end;
+  end;
+
+  NameFromProbe := LowerCase(ChangeFileExt(ExtractFileName(BackendName), ''));
+  NameFromHelp := LowerCase(ChangeFileExt(ExtractFileName(Candidate), ''));
+  if (NameFromProbe <> '') and (NameFromHelp <> NameFromProbe) then
+  begin
+    ErrorText := 'fpc -PB та fpc -h указують на різні target backend';
+    Exit;
+  end;
+
+  if not FpcCompilerFingerprint(Candidate, BackendPath, Digest, ErrorText) then
+  begin
+    ErrorText := 'fingerprint target backend: ' + ErrorText;
+    Exit;
+  end;
+  FpcBackendFingerprint := True;
+end;
+
 { TProcess.RunCommandLoop drains stdout and stderr while the child runs.
   Waiting first can deadlock when the bounded OS pipe buffer fills. }
 function RunProcessAndCapture(P: TProcess; var OutputText: string;
