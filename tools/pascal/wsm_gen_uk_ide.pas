@@ -2,10 +2,16 @@
 { Генератор української проєкції IDE Free Pascal. }
 program wsm_gen_uk_ide;
 
-{$mode fpc}{$modeswitch result}{$modeswitch out}{$modeswitch exceptions}{$H+}{$codepage utf8}
+{$mode fpc}{$H+}{$codepage utf8}
 
 uses
   SysUtils, Classes, cwstring;
+
+procedure Fail(const Text: string);
+begin
+  WriteLn(StdErr, 'wsm-gen-uk-ide: ', Text);
+  Halt(1);
+end;
 
 const
   UpperAlphabet: UTF8String = 'АБВГҐДЕЄЖЗИІЇЙКЛМНОПРСТУФХЦЧШЩЬЮЯ';
@@ -17,23 +23,23 @@ type
 
 function IsSpace(C: Char): Boolean;
 begin
-  Result := (C = ' ') or (C = #9) or (C = #10) or (C = #13);
+  IsSpace := (C = ' ') or (C = #9) or (C = #10) or (C = #13);
 end;
 
 function IsAsciiLetter(C: Char): Boolean;
 begin
-  Result := ((C >= 'A') and (C <= 'Z')) or
+  IsAsciiLetter := ((C >= 'A') and (C <= 'Z')) or
     ((C >= 'a') and (C <= 'z'));
 end;
 
 function IsAsciiDigit(C: Char): Boolean;
 begin
-  Result := (C >= '0') and (C <= '9');
+  IsAsciiDigit := (C >= '0') and (C <= '9');
 end;
 
 function StartsWith(const Value, Prefix: string): Boolean;
 begin
-  Result := (Length(Value) >= Length(Prefix)) and
+  StartsWith := (Length(Value) >= Length(Prefix)) and
     (Copy(Value, 1, Length(Prefix)) = Prefix);
 end;
 
@@ -41,7 +47,7 @@ function IsSupportedConstantName(const Name: string): Boolean;
 var
   I, P: SizeInt;
 begin
-  Result := False;
+  IsSupportedConstantName := False;
   if Name = '' then
     Exit;
 
@@ -68,7 +74,7 @@ begin
   for I := P to Length(Name) do
     if not (IsAsciiLetter(Name[I]) or IsAsciiDigit(Name[I])) then
       Exit;
-  Result := True;
+  IsSupportedConstantName := True;
 end;
 
 function IsTranslationConstant(const Name: string): Boolean;
@@ -83,7 +89,7 @@ begin
   for I := Low(Prefixes) to High(Prefixes) do
     if StartsWith(Name, Prefixes[I]) then
       Exit(True);
-  Result := False;
+  IsTranslationConstant := False;
   if (Length(Name) < 2) or (Name[1] <> 's') or
      not IsSupportedConstantName(Name) then
     Exit;
@@ -93,17 +99,17 @@ begin
     Exit(False);
   if not ((Name[2] = 'l') or (Name[2] = 'm')) then
     Exit(False);
-  Result := (Name[3] >= 'A') and (Name[3] <= 'Z');
+  IsTranslationConstant := (Name[3] >= 'A') and (Name[3] <= 'Z');
 end;
 
 function ReadPascalQuoted(const Source: string; StartAt: SizeInt;
-  out Value: string; out EndAt: SizeInt): Boolean;
+  var Value: string; var EndAt: SizeInt): Boolean;
 var
   I: SizeInt;
 begin
   Value := '';
   EndAt := 0;
-  Result := False;
+  ReadPascalQuoted := False;
   if (StartAt < 1) or (StartAt > Length(Source)) then
     Exit;
   if Source[StartAt] <> #39 then
@@ -133,13 +139,13 @@ begin
   end;
 end;
 
-function ParseConstantLine(const Line: string; out Name, Value: string): Boolean;
+function ParseConstantLine(const Line: string; var Name, Value: string): Boolean;
 var
   I, NameStart, QuoteEnd: SizeInt;
 begin
   Name := '';
   Value := '';
-  Result := False;
+  ParseConstantLine := False;
   I := 1;
   while (I <= Length(Line)) and IsSpace(Line[I]) do
     Inc(I);
@@ -180,15 +186,15 @@ begin
   Inc(I);
   while (I <= Length(Line)) and IsSpace(Line[I]) do
     Inc(I);
-  Result := I > Length(Line);
+  ParseConstantLine := I > Length(Line);
 end;
 
-function FindTextLiteral(const Line: string; out Value: string): Boolean;
+function FindTextLiteral(const Line: string; var Value: string): Boolean;
 var
   P, QuoteEnd: SizeInt;
 begin
   Value := '';
-  Result := False;
+  FindTextLiteral := False;
   P := Pos('text:', Line);
   if P = 0 then
     Exit;
@@ -197,7 +203,7 @@ begin
     Exit;
   if QuoteEnd >= Length(Line) then
     Exit;
-  Result := Line[QuoteEnd + 1] = ')';
+  FindTextLiteral := Line[QuoteEnd + 1] = ')';
 end;
 
 procedure SetPair(const Pairs: TStringPairList; const Key, Value: string);
@@ -212,14 +218,14 @@ begin
 end;
 
 function TryGetPair(const Pairs: TStringPairList; const Key: string;
-  out Value: string): Boolean;
+  var Value: string): Boolean;
 var
   I, P: LongInt;
 begin
   I := Pairs.IndexOfName(Key);
-  Result := I >= 0;
+  TryGetPair := I >= 0;
   Value := '';
-  if not Result then
+  if not TryGetPair then
     Exit;
   P := Pos(#9, Pairs[I]);
   if P > 0 then
@@ -227,7 +233,7 @@ begin
 end;
 
 procedure LoadTranslations(const FileName: string;
-  const ByValue, ByName: TStringPairList; out RowCount: LongInt);
+  const ByValue, ByName: TStringPairList; var RowCount: LongInt);
 var
   Lines: TStringList;
   I, P: LongInt;
@@ -235,53 +241,50 @@ var
 begin
   Lines := TStringList.Create;
   RowCount := 0;
-  try
-    Lines.LoadFromFile(FileName);
-    for I := 0 to Lines.Count - 1 do
+  Lines.LoadFromFile(FileName);
+  for I := 0 to Lines.Count - 1 do
+  begin
+    if Lines[I] = '' then
+      Continue;
+    if Lines[I][1] = '#' then
+      Continue;
+    P := Pos(#9, Lines[I]);
+    if P = 0 then
+      Fail('uk-ide.tsv:' + IntToStr(I + 1) + ': очікувався TAB');
+    Key := Copy(Lines[I], 1, P - 1);
+    Value := Copy(Lines[I], P + 1, MaxInt);
+    if Key = '' then
+      Fail('uk-ide.tsv:' + IntToStr(I + 1) + ': порожній ключ');
+    if Key[1] = '@' then
     begin
-      if Lines[I] = '' then
-        Continue;
-      if Lines[I][1] = '#' then
-        Continue;
-      P := Pos(#9, Lines[I]);
-      if P = 0 then
-        raise Exception.CreateFmt('uk-ide.tsv:%d: очікувався TAB', [I + 1]);
-      Key := Copy(Lines[I], 1, P - 1);
-      Value := Copy(Lines[I], P + 1, MaxInt);
-      if Key = '' then
-        raise Exception.CreateFmt('uk-ide.tsv:%d: порожній ключ', [I + 1]);
-      if Key[1] = '@' then
-      begin
-        while (Key <> '') and (Key[1] = '@') do
-          Delete(Key, 1, 1);
-        SetPair(ByName, Key, Value);
-      end
-      else
-        SetPair(ByValue, Key, Value);
-      Inc(RowCount);
-    end;
-  finally
-    Lines.Free;
+      while (Key <> '') and (Key[1] = '@') do
+        Delete(Key, 1, 1);
+      SetPair(ByName, Key, Value);
+    end
+    else
+      SetPair(ByValue, Key, Value);
+    Inc(RowCount);
   end;
+  Lines.Free;
 end;
 
 function SlotForIndex(Index: LongInt): Byte;
 begin
   if Index < 48 then
-    Result := $80 + Index
+    SlotForIndex := $80 + Index
   else if Index < 64 then
-    Result := $E0 + (Index - 48)
+    SlotForIndex := $E0 + (Index - 48)
   else
-    Result := $F4 + (Index - 64);
+    SlotForIndex := $F4 + (Index - 64);
 end;
 
 function MapUtf8Letter(const Source: UTF8String; At: SizeInt;
-  out Slot: Byte): Boolean;
+  var Slot: Byte): Boolean;
 var
   I, N: SizeInt;
   Letter: UTF8String;
 begin
-  Result := False;
+  MapUtf8Letter := False;
   if At + 1 > Length(Source) then
     Exit;
   Letter := Copy(Source, At, 2);
@@ -312,7 +315,7 @@ var
   begin
     if Run <> '' then
     begin
-      Result := Result + #39 + Run + #39;
+      EncodeText := EncodeText + #39 + Run + #39;
       Run := '';
     end;
   end;
@@ -327,7 +330,7 @@ begin
       Source := '~' + Source + '~';
   end;
 
-  Result := '';
+  EncodeText := '';
   Run := '';
   I := 1;
   while I <= Length(Source) do
@@ -344,36 +347,35 @@ begin
     begin
       FlushRun;
       if not MapUtf8Letter(Source, I, Slot) then
-        raise Exception.CreateFmt('немає однобайтового коду для UTF-8 байтів %s',
-          [IntToHex(Ord(Source[I]), 2)]);
-      Result := Result + '#$' + IntToHex(Slot, 2);
+        Fail('немає однобайтового коду для UTF-8 байтів ' + IntToHex(Ord(Source[I]), 2));
+      EncodeText := EncodeText + '#$' + IntToHex(Slot, 2);
       Inc(I, 2);
     end;
   end;
   FlushRun;
-  if Result = '' then
-    Result := #39 + #39;
+  if EncodeText = '' then
+    EncodeText := #39 + #39;
 end;
 
 function EscapeERE(const Source: string): string;
 var
   I: SizeInt;
 begin
-  Result := '';
+  EscapeERE := '';
   for I := 1 to Length(Source) do
   begin
     if Source[I] = #39 then
-      Result := Result + #39 + #39
+      EscapeERE := EscapeERE + #39 + #39
     else
     begin
       if Pos(Source[I], '.*+?^$()[]{}|\/') > 0 then
-        Result := Result + '\';
-      Result := Result + Source[I];
+        EscapeERE := EscapeERE + '\';
+      EscapeERE := EscapeERE + Source[I];
     end;
   end;
 end;
 
-function TrimEdges(const Source: string; out Leading, Trailing: SizeInt): string;
+function TrimEdges(const Source: string; var Leading, Trailing: SizeInt): string;
 var
   First, Last: SizeInt;
 begin
@@ -385,11 +387,11 @@ begin
     Dec(Last);
   Leading := First - 1;
   Trailing := Length(Source) - Last;
-  Result := Copy(Source, First, Last - First + 1);
+  TrimEdges := Copy(Source, First, Last - First + 1);
 end;
 
 function LookupTranslation(const ByValue, ByName: TStringPairList;
-  const Name, Original: string; out Translation: string): Boolean;
+  const Name, Original: string; var Translation: string): Boolean;
 var
   Stripped, Trimmed, Found: string;
   Leading, Trailing: SizeInt;
@@ -415,7 +417,7 @@ begin
     Exit(True);
   end;
 
-  Result := False;
+  LookupTranslation := False;
 end;
 
 procedure AddDirectoryFiles(const Directory, Pattern: string;
@@ -442,13 +444,13 @@ end;
 
 function MakeConstantRule(const Name, Value, Encoded: string): string;
 begin
-  Result := 's|^(\s*' + Name + '\s*=\s*)' + #39 + EscapeERE(Value) +
+  MakeConstantRule := 's|^(\s*' + Name + '\s*=\s*)' + #39 + EscapeERE(Value) +
     #39 + '(\s*;.*)$|\1' + Encoded + '\2|';
 end;
 
 function MakeTextRule(const Value, Encoded: string): string;
 begin
-  Result := 's|text:' + #39 + EscapeERE(Value) + #39 +
+  MakeTextRule := 's|text:' + #39 + EscapeERE(Value) + #39 +
     '\)|text:' + Encoded + ')|';
 end;
 
@@ -464,92 +466,89 @@ begin
   Lines := TStringList.Create;
   Seen := TStringList.Create;
   SourceLines := TStringList.Create;
-  try
-    ByValue.NameValueSeparator := #9;
-    ByName.NameValueSeparator := #9;
-    ByValue.CaseSensitive := True;
-    ByName.CaseSensitive := True;
-    Seen.CaseSensitive := True;
-    Seen.Sorted := True;
-    Seen.Duplicates := dupIgnore;
-    Lines.CaseSensitive := True;
-    Files.CaseSensitive := True;
-    Files.Sorted := True;
-    Files.Duplicates := dupIgnore;
-    LoadTranslations(TSV, ByValue, ByName, RowCount);
+  ByValue.NameValueSeparator := #9;
+  ByName.NameValueSeparator := #9;
+  ByValue.CaseSensitive := True;
+  ByName.CaseSensitive := True;
+  Seen.CaseSensitive := True;
+  Seen.Sorted := True;
+  Seen.Duplicates := dupIgnore;
+  Lines.CaseSensitive := True;
+  Files.CaseSensitive := True;
+  Files.Sorted := True;
+  Files.Duplicates := dupIgnore;
+  LoadTranslations(TSV, ByValue, ByName, RowCount);
 
-    Directory := IncludeTrailingPathDelimiter(Root) + 'ide';
-    AddDirectoryFiles(Directory, '*.pas', Files);
-    AddDirectoryFiles(Directory, '*.inc', Files);
-    Directory := IncludeTrailingPathDelimiter(Root) + 'fv' + DirectorySeparator + 'src';
-    AddDirectoryFiles(Directory, '*.pas', Files);
-    AddDirectoryFiles(Directory, '*.inc', Files);
+  Directory := IncludeTrailingPathDelimiter(Root) + 'ide';
+  AddDirectoryFiles(Directory, '*.pas', Files);
+  AddDirectoryFiles(Directory, '*.inc', Files);
+  Directory := IncludeTrailingPathDelimiter(Root) + 'fv' + DirectorySeparator + 'src';
+  AddDirectoryFiles(Directory, '*.pas', Files);
+  AddDirectoryFiles(Directory, '*.inc', Files);
 
-    Added := 0;
-    for I := 0 to Files.Count - 1 do
+  Added := 0;
+  for I := 0 to Files.Count - 1 do
+  begin
+    SourceLines.LoadFromFile(Files[I]);
+    for J := 0 to SourceLines.Count - 1 do
     begin
-      SourceLines.LoadFromFile(Files[I]);
-      for J := 0 to SourceLines.Count - 1 do
-      begin
-        if not ParseConstantLine(SourceLines[J], Name, Value) then
-          Continue;
-        if StartsWith(Name, 'key_') or not IsTranslationConstant(Name) then
-          Continue;
-        if Seen.IndexOf(Name + #1 + Value) >= 0 then
-          Continue;
-        if not LookupTranslation(ByValue, ByName, Name, Value, Translation) then
-          Continue;
+      if not ParseConstantLine(SourceLines[J], Name, Value) then
+        Continue;
+      if StartsWith(Name, 'key_') or not IsTranslationConstant(Name) then
+        Continue;
+      if Seen.IndexOf(Name + #1 + Value) >= 0 then
+        Continue;
+      if not LookupTranslation(ByValue, ByName, Name, Value, Translation) then
+        Continue;
 
-        Seen.Add(Name + #1 + Value);
-        Encoded := EncodeText(Translation,
-          StartsWith(Name, 'status_') and StartsWith(Value, '~'));
-        Rule := MakeConstantRule(Name, Value, Encoded);
+      Seen.Add(Name + #1 + Value);
+      Encoded := EncodeText(Translation,
+        StartsWith(Name, 'status_') and StartsWith(Value, '~'));
+      Rule := MakeConstantRule(Name, Value, Encoded);
+      Lines.Add(Rule);
+      Inc(Added);
+    end;
+  end;
+
+  Directory := IncludeTrailingPathDelimiter(Root) + 'fv' +
+    DirectorySeparator + 'src' + DirectorySeparator + 'strtxt.inc';
+  if FileExists(Directory) then
+  begin
+    SourceLines.LoadFromFile(Directory);
+    for J := 0 to SourceLines.Count - 1 do
+    begin
+      if not FindTextLiteral(SourceLines[J], Value) then
+        Continue;
+      if not LookupTranslation(ByValue, ByName, '', Value, Translation) then
+        Continue;
+      Encoded := EncodeText(Translation,
+        StartsWith(Value, '~') and
+        (Length(Value) - Length(StringReplace(Value, '~', '', [rfReplaceAll])) = 2) and
+        (Pos(' ', Value) > 0));
+      Rule := MakeTextRule(Value, Encoded);
+      if Lines.IndexOf(Rule) < 0 then
+      begin
         Lines.Add(Rule);
         Inc(Added);
       end;
     end;
-
-    Directory := IncludeTrailingPathDelimiter(Root) + 'fv' +
-      DirectorySeparator + 'src' + DirectorySeparator + 'strtxt.inc';
-    if FileExists(Directory) then
-    begin
-      SourceLines.LoadFromFile(Directory);
-      for J := 0 to SourceLines.Count - 1 do
-      begin
-        if not FindTextLiteral(SourceLines[J], Value) then
-          Continue;
-        if not LookupTranslation(ByValue, ByName, '', Value, Translation) then
-          Continue;
-        Encoded := EncodeText(Translation,
-          StartsWith(Value, '~') and
-          (Length(Value) - Length(StringReplace(Value, '~', '', [rfReplaceAll])) = 2) and
-          (Pos(' ', Value) > 0));
-        Rule := MakeTextRule(Value, Encoded);
-        if Lines.IndexOf(Rule) < 0 then
-        begin
-          Lines.Add(Rule);
-          Inc(Added);
-        end;
-      end;
-    end;
-
-    for I := 0 to Lines.Count - 1 do
-      for J := 1 to Length(Lines[I]) do
-        if Ord(Lines[I][J]) > 127 then
-          raise Exception.CreateFmt('sed rule is not ASCII at rule %d', [I + 1]);
-
-    Lines.Insert(0, RuleHeader);
-    Lines.LineBreak := #10;
-    Lines.SaveToFile(OutputFile);
-    WriteLn(Added, ' правил');
-  finally
-    SourceLines.Free;
-    Seen.Free;
-    Lines.Free;
-    Files.Free;
-    ByName.Free;
-    ByValue.Free;
   end;
+
+  for I := 0 to Lines.Count - 1 do
+    for J := 1 to Length(Lines[I]) do
+      if Ord(Lines[I][J]) > 127 then
+        Fail('sed rule is not ASCII at rule ' + IntToStr(I + 1));
+
+  Lines.Insert(0, RuleHeader);
+  Lines.LineBreak := #10;
+  Lines.SaveToFile(OutputFile);
+  WriteLn(Added, ' правил');
+  SourceLines.Free;
+  Seen.Free;
+  Lines.Free;
+  Files.Free;
+  ByName.Free;
+  ByValue.Free;
 end;
 
 
@@ -566,67 +565,64 @@ begin
   FvDir := IncludeTrailingPathDelimiter(Root) + 'fv' + DirectorySeparator + 'src';
   OutputFile := IncludeTrailingPathDelimiter(Root) + 'actual.sed';
   if not ForceDirectories(IdeDir) or not ForceDirectories(FvDir) then
-    raise Exception.Create('не вдалося створити каталог самотесту');
+    Fail('не вдалося створити каталог самотесту');
 
   SourceLines := TStringList.Create;
   Generated := TStringList.Create;
-  try
-    SourceLines.Add('unit sample;');
-    SourceLines.Add('interface');
-    SourceLines.Add('const');
-    SourceLines.Add('  menu_file = ' + #39 + 'File' + #39 + ';');
-    SourceLines.Add('  menu_new = ' + #39 + 'New' + #39 + ';');
-    SourceLines.Add('  key_file = ' + #39 + 'File' + #39 + ';');
-    SourceLines.Add('implementation');
-    SourceLines.Add('end.');
-    SourceLines.SaveToFile(IncludeTrailingPathDelimiter(IdeDir) + 'sample.pas');
+  SourceLines.Add('unit sample;');
+  SourceLines.Add('interface');
+  SourceLines.Add('const');
+  SourceLines.Add('  menu_file = ' + #39 + 'File' + #39 + ';');
+  SourceLines.Add('  menu_new = ' + #39 + 'New' + #39 + ';');
+  SourceLines.Add('  key_file = ' + #39 + 'File' + #39 + ';');
+  SourceLines.Add('implementation');
+  SourceLines.Add('end.');
+  SourceLines.SaveToFile(IncludeTrailingPathDelimiter(IdeDir) + 'sample.pas');
 
-    SourceLines.Clear;
-    SourceLines.Add('  text:' + #39 + 'New' + #39 + ')');
-    SourceLines.SaveToFile(IncludeTrailingPathDelimiter(FvDir) + 'strtxt.inc');
+  SourceLines.Clear;
+  SourceLines.Add('  text:' + #39 + 'New' + #39 + ')');
+  SourceLines.SaveToFile(IncludeTrailingPathDelimiter(FvDir) + 'strtxt.inc');
 
-    GenerateRules(Root, TSV, OutputFile);
-    Generated.LoadFromFile(OutputFile);
-    Rules := 0;
-    FoundFile := False;
-    FoundNew := False;
-    FoundText := False;
-    for I := 0 to Generated.Count - 1 do
+  GenerateRules(Root, TSV, OutputFile);
+  Generated.LoadFromFile(OutputFile);
+  Rules := 0;
+  FoundFile := False;
+  FoundNew := False;
+  FoundText := False;
+  for I := 0 to Generated.Count - 1 do
+  begin
+    if StartsWith(Generated[I], 's|') then
     begin
-      if StartsWith(Generated[I], 's|') then
-      begin
-        Inc(Rules);
-        if Pos('menu_file', Generated[I]) > 0 then
-          FoundFile := True;
-        if Pos('menu_new', Generated[I]) > 0 then
-          FoundNew := True;
-        if Pos('text:', Generated[I]) > 0 then
-          FoundText := True;
-        if Pos('key_file', Generated[I]) > 0 then
-          raise Exception.Create('генератор переклав key_* константу');
-      end;
+      Inc(Rules);
+      if Pos('menu_file', Generated[I]) > 0 then
+        FoundFile := True;
+      if Pos('menu_new', Generated[I]) > 0 then
+        FoundNew := True;
+      if Pos('text:', Generated[I]) > 0 then
+        FoundText := True;
+      if Pos('key_file', Generated[I]) > 0 then
+        Fail('генератор переклав key_* константу');
     end;
-    if Rules <> 3 then
-      raise Exception.CreateFmt('fixture: очікувалося 3 правила, отримано %d', [Rules]);
-    if not FoundFile then
-      raise Exception.Create('fixture: відсутнє правило іменованої константи');
-    if not FoundNew then
-      raise Exception.Create('fixture: відсутнє правило за значенням');
-    if not FoundText then
-      raise Exception.Create('fixture: відсутнє правило Free Vision text');
-
-    WriteLn('wsm_gen_uk_ide fixture: PASS rules=', Rules);
-  finally
-    Generated.Free;
-    SourceLines.Free;
-    DeleteFile(IncludeTrailingPathDelimiter(IdeDir) + 'sample.pas');
-    DeleteFile(IncludeTrailingPathDelimiter(FvDir) + 'strtxt.inc');
-    DeleteFile(OutputFile);
-    RemoveDir(IdeDir);
-    RemoveDir(FvDir);
-    RemoveDir(IncludeTrailingPathDelimiter(Root) + 'fv');
-    RemoveDir(Root);
   end;
+  if Rules <> 3 then
+    Fail('fixture: очікувалося 3 правила, отримано ' + IntToStr(Rules));
+  if not FoundFile then
+    Fail('fixture: відсутнє правило іменованої константи');
+  if not FoundNew then
+    Fail('fixture: відсутнє правило за значенням');
+  if not FoundText then
+    Fail('fixture: відсутнє правило Free Vision text');
+
+  WriteLn('wsm_gen_uk_ide fixture: PASS rules=', Rules);
+  Generated.Free;
+  SourceLines.Free;
+  DeleteFile(IncludeTrailingPathDelimiter(IdeDir) + 'sample.pas');
+  DeleteFile(IncludeTrailingPathDelimiter(FvDir) + 'strtxt.inc');
+  DeleteFile(OutputFile);
+  RemoveDir(IdeDir);
+  RemoveDir(FvDir);
+  RemoveDir(IncludeTrailingPathDelimiter(Root) + 'fv');
+  RemoveDir(Root);
 end;
 
 procedure RunSelfTest(const TSV, SedFile: string);
@@ -641,105 +637,100 @@ begin
   ByValue := TStringList.Create;
   ByName := TStringList.Create;
   Lines := TStringList.Create;
-  try
-    ByValue.NameValueSeparator := #9;
-    ByName.NameValueSeparator := #9;
-    ByValue.CaseSensitive := True;
-    ByName.CaseSensitive := True;
-    LoadTranslations(TSV, ByValue, ByName, TranslationCount);
-    if TranslationCount <= 400 then
-      raise Exception.CreateFmt('очікувалося понад 400 перекладів, отримано %d',
-        [TranslationCount]);
+  ByValue.NameValueSeparator := #9;
+  ByName.NameValueSeparator := #9;
+  ByValue.CaseSensitive := True;
+  ByName.CaseSensitive := True;
+  LoadTranslations(TSV, ByValue, ByName, TranslationCount);
+  if TranslationCount <= 400 then
+    Fail('очікувалося понад 400 перекладів, отримано ' + IntToStr(TranslationCount));
 
-    FillChar(Slots, SizeOf(Slots), 0);
-    CodeCount := 0;
-    for I := 1 to Length(UpperAlphabet) div 2 +
-                  Length(LowerAlphabet) div 2 do
-    begin
-      Slot := SlotForIndex(I - 1);
-      if Slots[Slot] then
-        raise Exception.CreateFmt('повторний код символу %s', [IntToHex(Slot, 2)]);
-      Slots[Slot] := True;
-      Inc(CodeCount);
-    end;
-    if CodeCount <> 66 then
-      raise Exception.CreateFmt('очікувалося 66 літер, отримано %d', [CodeCount]);
-
-    { Повторюємо головну обіцянку старого тесту: кожен переклад кодується. }
-    Lines.LoadFromFile(TSV);
-    TranslationCount := 0;
-    for I := 0 to Lines.Count - 1 do
-    begin
-      if Lines[I] = '' then
-        Continue;
-      if Lines[I][1] = '#' then
-        Continue;
-      P := Pos(#9, Lines[I]);
-      if P = 0 then
-        raise Exception.CreateFmt('uk-ide.tsv:%d: немає TAB', [I + 1]);
-      Translation := Copy(Lines[I], P + 1, MaxInt);
-      Encoded := EncodeText(Translation, False);
-      for P := 1 to Length(Encoded) do
-        if Ord(Encoded[P]) > 127 then
-          raise Exception.Create('кодування залишило не-ASCII байт');
-      Inc(TranslationCount);
-    end;
-
-    if not ParseConstantLine('  menu_file = ' + #39 + 'File' + #39 + #39 +
-      's' + #39 + ';', Name, Value) then
-      raise Exception.Create('Pascal string parser selftest failed');
-    if (Name <> 'menu_file') or (Value <> 'File' + #39 + 's') then
-      raise Exception.Create('Pascal string parser decoded the wrong value');
-
-    if not FindTextLiteral('  text:' + #39 + 'Open' + #39 + #39 +
-      's file' + #39 + ')', Value) then
-      raise Exception.Create('Free Vision text parser selftest failed');
-    if Value <> 'Open' + #39 + 's file' then
-      raise Exception.Create('Free Vision text parser decoded the wrong value');
-
-    Encoded := EncodeText('Файл', False);
-    if (Pos('#$', Encoded) = 0) or (Pos('Ф', Encoded) > 0) then
-      raise Exception.Create('UTF-8 to single-byte encoding selftest failed');
-
-    if not TryGetPair(ByName, 'menu_file', Translation) then
-      raise Exception.Create('named translation lookup failed');
-    if not LookupTranslation(ByValue, ByName, '', ' New ', Translation) then
-      raise Exception.Create('value translation lookup failed');
-    TrimEdges(' File ', Leading, Trailing);
-    if (Leading <> 1) or (Trailing <> 1) then
-      raise Exception.Create('translation whitespace preservation selftest failed');
-
-    Lines.LoadFromFile(SedFile);
-    RuleCount := 0;
-    for I := 0 to Lines.Count - 1 do
-    begin
-      for P := 1 to Length(Lines[I]) do
-        if Ord(Lines[I][P]) > 127 then
-          raise Exception.CreateFmt('uk-ide.sed:%d is not ASCII', [I + 1]);
-      if StartsWith(Lines[I], 's|') then
-      begin
-        Inc(RuleCount);
-        if (Pos('#$', Lines[I]) = 0) and (Pos(#39, Lines[I]) = 0) then
-          raise Exception.CreateFmt('uk-ide.sed:%d has no Pascal literal', [I + 1]);
-      end;
-    end;
-    if RuleCount <= 400 then
-      raise Exception.CreateFmt('очікувалося понад 400 sed-правил, отримано %d',
-        [RuleCount]);
-    if Lines.Count = 0 then
-      raise Exception.Create('uk-ide.sed порожній');
-    if Lines[0] <> RuleHeader then
-      raise Exception.Create('uk-ide.sed має застарілий заголовок генератора');
-
-    RunGeneratorFixtureSelfTest(TSV);
-
-    WriteLn('wsm_gen_uk_ide selftest: PASS translations=', TranslationCount,
-      ' codepoints=', CodeCount, ' sed_rules=', RuleCount);
-  finally
-    Lines.Free;
-    ByName.Free;
-    ByValue.Free;
+  FillChar(Slots, SizeOf(Slots), 0);
+  CodeCount := 0;
+  for I := 1 to Length(UpperAlphabet) div 2 +
+                Length(LowerAlphabet) div 2 do
+  begin
+    Slot := SlotForIndex(I - 1);
+    if Slots[Slot] then
+      Fail('повторний код символу ' + IntToHex(Slot, 2));
+    Slots[Slot] := True;
+    Inc(CodeCount);
   end;
+  if CodeCount <> 66 then
+    Fail('очікувалося 66 літер, отримано ' + IntToStr(CodeCount));
+
+  { Повторюємо головну обіцянку старого тесту: кожен переклад кодується. }
+  Lines.LoadFromFile(TSV);
+  TranslationCount := 0;
+  for I := 0 to Lines.Count - 1 do
+  begin
+    if Lines[I] = '' then
+      Continue;
+    if Lines[I][1] = '#' then
+      Continue;
+    P := Pos(#9, Lines[I]);
+    if P = 0 then
+      Fail('uk-ide.tsv:' + IntToStr(I + 1) + ': немає TAB');
+    Translation := Copy(Lines[I], P + 1, MaxInt);
+    Encoded := EncodeText(Translation, False);
+    for P := 1 to Length(Encoded) do
+      if Ord(Encoded[P]) > 127 then
+        Fail('кодування залишило не-ASCII байт');
+    Inc(TranslationCount);
+  end;
+
+  if not ParseConstantLine('  menu_file = ' + #39 + 'File' + #39 + #39 +
+    's' + #39 + ';', Name, Value) then
+    Fail('Pascal string parser selftest failed');
+  if (Name <> 'menu_file') or (Value <> 'File' + #39 + 's') then
+    Fail('Pascal string parser decoded the wrong value');
+
+  if not FindTextLiteral('  text:' + #39 + 'Open' + #39 + #39 +
+    's file' + #39 + ')', Value) then
+    Fail('Free Vision text parser selftest failed');
+  if Value <> 'Open' + #39 + 's file' then
+    Fail('Free Vision text parser decoded the wrong value');
+
+  Encoded := EncodeText('Файл', False);
+  if (Pos('#$', Encoded) = 0) or (Pos('Ф', Encoded) > 0) then
+    Fail('UTF-8 to single-byte encoding selftest failed');
+
+  if not TryGetPair(ByName, 'menu_file', Translation) then
+    Fail('named translation lookup failed');
+  if not LookupTranslation(ByValue, ByName, '', ' New ', Translation) then
+    Fail('value translation lookup failed');
+  TrimEdges(' File ', Leading, Trailing);
+  if (Leading <> 1) or (Trailing <> 1) then
+    Fail('translation whitespace preservation selftest failed');
+
+  Lines.LoadFromFile(SedFile);
+  RuleCount := 0;
+  for I := 0 to Lines.Count - 1 do
+  begin
+    for P := 1 to Length(Lines[I]) do
+      if Ord(Lines[I][P]) > 127 then
+        Fail('uk-ide.sed:' + IntToStr(I + 1) + ' is not ASCII');
+    if StartsWith(Lines[I], 's|') then
+    begin
+      Inc(RuleCount);
+      if (Pos('#$', Lines[I]) = 0) and (Pos(#39, Lines[I]) = 0) then
+        Fail('uk-ide.sed:' + IntToStr(I + 1) + ' has no Pascal literal');
+    end;
+  end;
+  if RuleCount <= 400 then
+    Fail('очікувалося понад 400 sed-правил, отримано ' + IntToStr(RuleCount));
+  if Lines.Count = 0 then
+    Fail('uk-ide.sed порожній');
+  if Lines[0] <> RuleHeader then
+    Fail('uk-ide.sed має застарілий заголовок генератора');
+
+  RunGeneratorFixtureSelfTest(TSV);
+
+  WriteLn('wsm_gen_uk_ide selftest: PASS translations=', TranslationCount,
+    ' codepoints=', CodeCount, ' sed_rules=', RuleCount);
+  Lines.Free;
+  ByName.Free;
+  ByValue.Free;
 end;
 
 procedure PrintUsage;
@@ -749,21 +740,13 @@ begin
 end;
 
 begin
-  try
-    if (ParamCount = 3) and (ParamStr(1) = '--selftest') then
-      RunSelfTest(ParamStr(2), ParamStr(3))
-    else if (ParamCount = 3) and (ParamStr(1) <> '--help') then
-      GenerateRules(ParamStr(1), ParamStr(2), ParamStr(3))
-    else
-    begin
-      PrintUsage;
-      Halt(2);
-    end;
-  except
-    on E: Exception do
-    begin
-      WriteLn(StdErr, 'wsm-gen-uk-ide: ', E.Message);
-      Halt(1);
-    end;
+  if (ParamCount = 3) and (ParamStr(1) = '--selftest') then
+    RunSelfTest(ParamStr(2), ParamStr(3))
+  else if (ParamCount = 3) and (ParamStr(1) <> '--help') then
+    GenerateRules(ParamStr(1), ParamStr(2), ParamStr(3))
+  else
+  begin
+    PrintUsage;
+    Halt(2);
   end;
 end.
