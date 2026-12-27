@@ -56,7 +56,8 @@ program bazar;
 
 uses
   SysUtils, Classes, bazar_nar, bazar_dependencies, bazar_narinfo, bazar_manager,
-  bazar_build, bazar_system_manifest, bazar_selftest, vy_card, cwstring,
+  bazar_build, bazar_system_manifest, bazar_system_generation, bazar_selftest,
+  vy_card, cwstring,
   wsm_utf8_locale;
 
 { Помилка: у режимі fpc винятків немає, тож друкуємо повідомлення й виходимо. }
@@ -77,7 +78,8 @@ begin
   WriteLn(StdErr, 'bazar unpack ФАЙЛ.nar ПАПКА | bazar gc --dry-run [--root ПАПКА]');
   WriteLn(StdErr, 'bazar test | bazar narinfo-test');
   WriteLn(StdErr, 'bazar hash nix-base32 SHA256HEX');
-  WriteLn(StdErr, 'bazar system manifest ІНДЕКС --generation N [--previous M]');
+  WriteLn(StdErr, 'bazar system manifest ІНДЕКС --generation N [--previous M] [--system-dir КАТАЛОГ]');
+  WriteLn(StdErr, 'bazar system switch КАТАЛОГ --generation N | rollback КАТАЛОГ | current КАТАЛОГ');
   Halt(2);
 end;
 
@@ -112,7 +114,7 @@ var
   HasFpc, HasSource, HasProject, BuiltLocally, HostConfirmed: Boolean;
   BuiltLevel: Byte;
   HasGeneration: Boolean;
-  GenerationText, PreviousText, SystemIndexPath: string;
+  GenerationText, PreviousText, SystemIndexPath, SystemDirText: string;
   SystemManifestText, SystemError: string;
   Gen, PrevGen: QWord;
   IndexFile: TStringList;
@@ -211,7 +213,9 @@ begin
       HasGeneration := Args.IndexOf('--generation') >= 0;
       GenerationText := TakeOption('--generation', Args);
       PreviousText := TakeOption('--previous', Args);
-      if (HasGeneration or (PreviousText <> '')) and (ParamStr(1) <> 'system') then
+      SystemDirText := TakeOption('--system-dir', Args);
+      if (HasGeneration or (PreviousText <> '') or (SystemDirText <> '')) and
+         (ParamStr(1) <> 'system') then
         Usage;
       if ParamStr(1) = 'test' then
         SelfTest
@@ -301,6 +305,40 @@ begin
           Fail(SystemError);
         end;
         IndexFile.Free;
+        Write(SystemManifestText);
+        if SystemDirText <> '' then
+        begin
+          if not BazarSystemGenerationSave(SystemDirText, SystemManifestText,
+            Gen, SystemError) then
+            Fail(SystemError);
+          WriteLn(StdErr, 'покоління збережено: ', Gen, ' у ', SystemDirText);
+        end;
+      end
+      else if (ParamStr(1) = 'system') and (Args.Count = 2) and
+              (Args[0] = 'switch') then
+      begin
+        if not HasGeneration then
+          Fail('bazar system switch потребує --generation N');
+        if not TryStrToQWord(GenerationText, Gen) then
+          Fail('--generation має бути цілим числом');
+        if not BazarSystemGenerationSwitch(Args[1], Gen, SystemError) then
+          Fail(SystemError);
+        WriteLn('активне покоління: ', Gen);
+      end
+      else if (ParamStr(1) = 'system') and (Args.Count = 2) and
+              (Args[0] = 'rollback') then
+      begin
+        if not BazarSystemGenerationRollback(Args[1], Gen, SystemError) then
+          Fail(SystemError);
+        WriteLn('відкат до покоління: ', Gen);
+      end
+      else if (ParamStr(1) = 'system') and (Args.Count = 2) and
+              (Args[0] = 'current') then
+      begin
+        if not BazarSystemGenerationCurrent(Args[1], Gen, SystemManifestText,
+          SystemError) then
+          Fail(SystemError);
+        Write('generation=', Gen, #10);
         Write(SystemManifestText);
       end
       else if (ParamStr(1) = 'trust') and (Args.Count = 1) then
