@@ -354,9 +354,12 @@ end;
 
 function CommanderCursorPath(const C: TCommander; P: LongInt): string;
 begin
-  CommanderCursorPath := '';
   if (C.Panel[P].Count = 0) or (FmIsParentEntry(C.Panel[P].E[C.Panel[P].Cursor].Name)) then
+  begin
+    CommanderCursorPath := C.Panel[P].Path;
+    SetLength(CommanderCursorPath, 0);
     Exit;
+  end;
   CommanderCursorPath := JoinPath(C.Panel[P].Path, C.Panel[P].E[C.Panel[P].Cursor].Name);
 end;
 
