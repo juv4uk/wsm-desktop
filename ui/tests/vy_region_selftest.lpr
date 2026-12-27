@@ -91,6 +91,7 @@ var
 begin
   RgnClear(R);
   Check('порожня область порожня', RgnIsEmpty(R), '');
+  Check('очищена область має nil-посилання', R = nil, '');
   Check('площа порожньої нульова', RgnArea(R) = 0, '');
   A := RgnBounds(R);
   Check('межі порожньої нульові',
