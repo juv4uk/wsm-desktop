@@ -364,7 +364,8 @@ end;
 
 procedure TestRealBuild(const FpcPath: string);
 var
-  Dir, DeclPath, Root, OutDir, Err, Id, IndexText, ManifestText: string;
+  Dir, DeclPath, Root, OutDir, Err, Id, IndexText, ManifestText,
+    BuildMetaText: string;
   Manifest: TSystemManifest;
   Index2, Manifest2, Tool, Output: string;
   ExitCode: LongInt;
@@ -392,6 +393,14 @@ begin
     Exit;
   Check('збірка справді скомпілювала програму',
     FileExists(Root + PathDelim + Id + PathDelim + 'smoke'));
+  BuildMetaText := ReadText(Root + PathDelim + Id +
+    PathDelim + 'bazar-build.meta');
+  Check('реальна FPC-збірка фіксує driver і backend у metadata',
+    (Pos('format=bazar-fpc-build/4'#10, BuildMetaText) > 0) and
+    (Pos('compiler-path=', BuildMetaText) > 0) and
+    (Pos('compiler-sha256=', BuildMetaText) > 0) and
+    (Pos('backend-path=', BuildMetaText) > 0) and
+    (Pos('backend-sha256=', BuildMetaText) > 0));
   Check('NAR у кеші: nar/<id>.nar',
     FileExists(OutDir + PathDelim + 'nar' + PathDelim + Id + '.nar'));
   Check('у кеші рівно один narinfo', NarInfoCount(OutDir) = 1);
