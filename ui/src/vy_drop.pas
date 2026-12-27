@@ -29,7 +29,9 @@ type
 { Рішення про кидок. Ніколи не кидає винятків і не має стану. }
 function DropVerdict(Source, Target: TObjectKind): TDropVerdict;
 
-{ Коротке пояснення зрозумілою мовою - для підказки під курсором. }
+{ Коротке пояснення зрозумілою мовою - для підказки під курсором.
+  Літерали явно AnsiString: їхні байти вже UTF-8, і конкатенація лишається
+  у типі рядка цього модуля без неявного UnicodeString-переходу. }
 function DropReason(Source, Target: TObjectKind): string;
 
 { Рішення з урахуванням обставин: ідея з Lisa - ціль підсвічується лише
@@ -79,17 +81,17 @@ begin
     резервну відповідь і для пошкодженого значення enum. }
   KindOrdinal := Ord(K);
   case KindOrdinal of
-    Ord(okFile): ObjectKindName := 'файл';
-    Ord(okFolder): ObjectKindName := 'тека';
-    Ord(okPackage): ObjectKindName := 'пакет';
-    Ord(okProgram): ObjectKindName := 'програма';
-    Ord(okDevice): ObjectKindName := 'пристрій';
-    Ord(okDisk): ObjectKindName := 'диск';
-    Ord(okTrash): ObjectKindName := 'кошик';
+    Ord(okFile): ObjectKindName := AnsiString('файл');
+    Ord(okFolder): ObjectKindName := AnsiString('тека');
+    Ord(okPackage): ObjectKindName := AnsiString('пакет');
+    Ord(okProgram): ObjectKindName := AnsiString('програма');
+    Ord(okDevice): ObjectKindName := AnsiString('пристрій');
+    Ord(okDisk): ObjectKindName := AnsiString('диск');
+    Ord(okTrash): ObjectKindName := AnsiString('кошик');
   else
     { Невідомий вид не маскуємо порожнім рядком: підказка під курсором
       мусить чесно сказати, що об'єкт невідомий. }
-    ObjectKindName := 'невідомий об''єкт';
+    ObjectKindName := AnsiString('невідомий об''єкт');
   end;
 end;
 
@@ -183,18 +185,18 @@ begin
     dvAllow:
       begin
         if (Target = okDisk) and (Source = okPackage) then
-          DropReason := 'встановити пакет на диск'
+          DropReason := AnsiString('встановити пакет на диск')
         else if (Target = okProgram) and (Source = okFile) then
-          DropReason := 'відкрити файл програмою'
+          DropReason := AnsiString('відкрити файл програмою')
         else
-          DropReason := 'покласти ' + ObjectKindName(Source) +
-            ' у ' + ObjectKindName(Target);
+          DropReason := AnsiString('покласти ') + ObjectKindName(Source) +
+            AnsiString(' у ') + ObjectKindName(Target);
       end;
     dvNeedsConfirm:
-      DropReason := 'видалити ' + ObjectKindName(Source) +
-        ' - це незворотно';
+      DropReason := AnsiString('видалити ') + ObjectKindName(Source) +
+        AnsiString(' - це незворотно');
     dvDeny:
-      DropReason := ObjectKindName(Source) + ' не можна покласти на ' +
+      DropReason := ObjectKindName(Source) + AnsiString(' не можна покласти на ') +
         ObjectKindName(Target);
   end;
 end;
