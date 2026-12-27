@@ -14,7 +14,8 @@ unit vy_scene;
 interface
 
 uses
-  vy_wm_types, vy_frame, vy_region, vy_text, vy_cells, vy_ctrl, vy_fm, vy_fm_fs, vy_realfs,
+  vy_wm_types, vy_frame, vy_region, vy_text, vy_cells, vy_ctrl, vy_fm, vy_fm_fs,
+  {$IFNDEF WSM_KERNEL}vy_realfs,{$ENDIF}
   vy_app, vy_programs, vy_cmd, vy_wm_menu, vy_wm_dock, vy_wm_commander, vy_wm_paint, vy_wm_core;
 
 const
@@ -24,9 +25,10 @@ const
   ShowcaseHeight = 540;
 
 var
-  { Командер показує справжні файли (лише читання), коли це живий робочий стіл на Linux.
-    Хостові перевірки й сцени лишаються на демонстраційних файлах. Ставить vy_run. }
+{$IFNDEF WSM_KERNEL}
+  { Справжня файлова система Linux доступна лише в хостовому вікні. }
   FilesReal: Boolean = False;
+{$ENDIF}
   { Файли з диска для команди "files", коли є власне джерело (ядро: том «Комори»).
     Ставить той, хто його створив; тоді FilesReal і демо не вживаються.
     Порожній запис (Ctx = nil) означає "джерела нема". }
@@ -60,8 +62,8 @@ function FilesCommander(var Title: string): PCommander;
 implementation
 
 uses
-  vy_actions, vy_actions_system, vy_actions_power_menu,
-  vy_services_host, vy_network_host;
+  vy_actions, vy_actions_system, vy_actions_power_menu
+  {$IFNDEF WSM_KERNEL}, vy_services_host, vy_network_host{$ENDIF};
 
 var
   SceneFs: TMemFs;
@@ -85,10 +87,12 @@ begin
 end;
 
 var
-  RealFm, DiskFm: TCommander;
-  { Запис справжньої файлової системи: контекст для таблиці процедур RealFm,
-    тому живе стільки ж, скільки й сам Командер. }
+  DiskFm: TCommander;
+{$IFNDEF WSM_KERNEL}
+  RealFm: TCommander;
+  { Контекст хостової файлової системи живе стільки ж, скільки Командер. }
   SceneRealFs: TRealFs;
+{$ENDIF}
 
 function FilesCommander(var Title: string): PCommander;
 begin
@@ -99,6 +103,7 @@ begin
     Title := 'Вишня Командер (файли на диску)';
     FilesCommander := @DiskFm;
   end
+{$IFNDEF WSM_KERNEL}
   else if FilesReal then
   begin
     if RealFm.Fs.Ctx = nil then
@@ -109,6 +114,7 @@ begin
     Title := 'Вишня Командер (файли, лише читання)';
     FilesCommander := @RealFm;
   end
+{$ENDIF}
   else
   begin
     Title := 'Вишня Командер (демо-файли в пам''яті)';
@@ -225,8 +231,11 @@ begin
   AddStandard(Wm, App, 2, 'home-view', False);
   AddStandard(Wm, App, 2, 'action-search', True);
   ProgramsRegister;
+{$IFNDEF WSM_KERNEL}
+  { Хостові читачі служб і мережі використовують сокетний транспорт. }
   ServicesHostBind;
   NetworkHostBind;
+{$ENDIF}
   for P := 0 to AppCount - 1 do
     WmAppAddItem(Wm, App, 2, AppTitle(AppFirstUser + P) + '...', '', CmdLaunch + P);
   AddStandard(Wm, App, 2, 'dock', False);   { лишається останнім }

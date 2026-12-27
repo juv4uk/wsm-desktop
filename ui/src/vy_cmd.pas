@@ -10,11 +10,9 @@
     * ту саму команду двічі зареєструвати не можна.
   Відмова це текст помилки, а не падіння.
 
-  Одна таблиця (#1699). Назва, клавіша, підпис і місце в стрічці стандартної
-  команди лежать в одному записі `Std`. Другої такої таблиці в UI немає:
-  стрічка вікна (vy_app) бере пункти звідси, реєстр бере звідси клавіші, а
-  проєкція в модель дій (vy_actions_desk) - підписи й скорочення. Додати
-  стандартну команду означає дописати один рядок тут.
+  Один функціональний опис (#1699). Стандартна команда створюється
+  функцією StandardAt; стрічка, реєстр клавіш і модель дій читають той самий
+  опис. Не дублюємо стандартний набір у масиві типізованих записів.
 }
 unit vy_cmd;
 
@@ -87,40 +85,10 @@ function RegFind(const R: TCmdRegistry; Key, Mods: LongInt): LongInt;
 
 implementation
 
-const
-  { Єдине джерело стандартного набору. Порядок збігається з cmXxx (vy_events). }
-  Std: array[0..cmCount - 1] of TStandardCommand = (
-    (Id: 'close'; Spec: 'alt+f4'; Caption: 'Закрити вікно'; Action: cmClose;
-     RibbonMenu: 'Файл'; Order: 100; SeparatorBefore: True),
-    (Id: 'zoom'; Spec: 'super+up'; Caption: 'Розгорнути'; Action: cmZoom;
-     RibbonMenu: 'Вікно'; Order: 10; SeparatorBefore: False),
-    (Id: 'next-window'; Spec: 'alt+tab'; Caption: 'Наступне вікно'; Action: cmNextWindow;
-     RibbonMenu: 'Вікно'; Order: 20; SeparatorBefore: False),
-    (Id: 'menu'; Spec: 'f10'; Caption: 'Меню'; Action: cmMenu;
-     RibbonMenu: ''; Order: 0; SeparatorBefore: False),
-    (Id: 'dock'; Spec: 'super'; Caption: 'Док'; Action: cmDock;
-     RibbonMenu: ''; Order: 0; SeparatorBefore: False),
-    (Id: 'quit'; Spec: ''; Caption: 'Вийти'; Action: cmQuit;
-     RibbonMenu: ''; Order: 0; SeparatorBefore: False),
-    (Id: 'attention'; Spec: 'ctrl+alt+del'; Caption: 'Увага...'; Action: cmAttention;
-     RibbonMenu: 'Вікно'; Order: 30; SeparatorBefore: True),
-    (Id: 'task-manager'; Spec: 'ctrl+shift+esc'; Caption: 'Диспетчер завдань';
-     Action: cmTaskMgr; RibbonMenu: ''; Order: 0; SeparatorBefore: False),
-    (Id: 'files'; Spec: 'super+e'; Caption: 'Командер'; Action: cmFiles;
-     RibbonMenu: ''; Order: 0; SeparatorBefore: False),
-    (Id: 'screen'; Spec: ''; Caption: 'Екран'; Action: cmScreen;
-     RibbonMenu: ''; Order: 0; SeparatorBefore: False),
-    (Id: 'settings'; Spec: ''; Caption: 'Налаштування'; Action: cmSettings;
-     RibbonMenu: ''; Order: 0; SeparatorBefore: False),
-    (Id: 'home-view'; Spec: ''; Caption: 'Стіл на місце'; Action: cmHomeView;
-     RibbonMenu: 'Вікно'; Order: 40; SeparatorBefore: False),
-    (Id: 'dashboard'; Spec: ''; Caption: 'Щиток'; Action: cmDashboard;
-     RibbonMenu: ''; Order: 0; SeparatorBefore: False),
-    (Id: 'action-search'; Spec: 'ctrl+shift+p'; Caption: 'Знайти дію...';
-     Action: cmActionSearch; RibbonMenu: 'Вікно'; Order: 50; SeparatorBefore: False)
-  );
+{ Єдиний стандартний опис формується функцією StandardAt. }
 
 const
+  AppSpecCountconst
   AppSpecCount = 16;
   AppSpecs: array[0..AppSpecCount - 1] of string = ('ctrl+n', 'ctrl+o', 'ctrl+s', 'ctrl+shift+s', 'ctrl+p',
     'ctrl+z', 'ctrl+y', 'ctrl+x', 'ctrl+c', 'ctrl+v', 'ctrl+a', 'ctrl+f', 'f3', 'ctrl+h', 'f9', 'ctrl+f9');
@@ -142,111 +110,222 @@ end;
 
 function StandardAt(Index: LongInt): TStandardCommand;
 begin
-  if (Index < 0) or (Index >= cmCount) then
-  begin
-    StandardAt := Default(TStandardCommand);
-    StandardAt.Action := -1;
-    Exit;
+  StandardAt.Id := '';
+  StandardAt.Spec := '';
+  StandardAt.Caption := '';
+  StandardAt.Action := -1;
+  StandardAt.RibbonMenu := '';
+  StandardAt.Order := 0;
+  StandardAt.SeparatorBefore := False;
+  case Index of
+    cmClose:
+      begin
+        StandardAt.Id := 'close';
+        StandardAt.Spec := 'alt+f4';
+        StandardAt.Caption := 'Закрити вікно';
+        StandardAt.Action := cmClose;
+        StandardAt.RibbonMenu := StdRibbonFile;
+        StandardAt.Order := 100;
+        StandardAt.SeparatorBefore := True;
+      end;
+    cmZoom:
+      begin
+        StandardAt.Id := 'zoom';
+        StandardAt.Spec := 'super+up';
+        StandardAt.Caption := 'Розгорнути';
+        StandardAt.Action := cmZoom;
+        StandardAt.RibbonMenu := StdRibbonWindow;
+        StandardAt.Order := 10;
+      end;
+    cmNextWindow:
+      begin
+        StandardAt.Id := 'next-window';
+        StandardAt.Spec := 'alt+tab';
+        StandardAt.Caption := 'Наступне вікно';
+        StandardAt.Action := cmNextWindow;
+        StandardAt.RibbonMenu := StdRibbonWindow;
+        StandardAt.Order := 20;
+      end;
+    cmMenu:
+      begin
+        StandardAt.Id := 'menu';
+        StandardAt.Spec := 'f10';
+        StandardAt.Caption := 'Меню';
+        StandardAt.Action := cmMenu;
+      end;
+    cmDock:
+      begin
+        StandardAt.Id := 'dock';
+        StandardAt.Spec := 'super';
+        StandardAt.Caption := 'Док';
+        StandardAt.Action := cmDock;
+      end;
+    cmQuit:
+      begin
+        StandardAt.Id := 'quit';
+        StandardAt.Caption := 'Вийти';
+        StandardAt.Action := cmQuit;
+      end;
+    cmAttention:
+      begin
+        StandardAt.Id := 'attention';
+        StandardAt.Spec := 'ctrl+alt+del';
+        StandardAt.Caption := 'Увага...';
+        StandardAt.Action := cmAttention;
+        StandardAt.RibbonMenu := StdRibbonWindow;
+        StandardAt.Order := 30;
+        StandardAt.SeparatorBefore := True;
+      end;
+    cmTaskMgr:
+      begin
+        StandardAt.Id := 'task-manager';
+        StandardAt.Spec := 'ctrl+shift+esc';
+        StandardAt.Caption := 'Диспетчер завдань';
+        StandardAt.Action := cmTaskMgr;
+      end;
+    cmFiles:
+      begin
+        StandardAt.Id := 'files';
+        StandardAt.Spec := 'super+e';
+        StandardAt.Caption := 'Командер';
+        StandardAt.Action := cmFiles;
+      end;
+    cmScreen:
+      begin
+        StandardAt.Id := 'screen';
+        StandardAt.Caption := 'Екран';
+        StandardAt.Action := cmScreen;
+      end;
+    cmSettings:
+      begin
+        StandardAt.Id := 'settings';
+        StandardAt.Caption := 'Налаштування';
+        StandardAt.Action := cmSettings;
+      end;
+    cmHomeView:
+      begin
+        StandardAt.Id := 'home-view';
+        StandardAt.Caption := 'Стіл на місце';
+        StandardAt.Action := cmHomeView;
+        StandardAt.RibbonMenu := StdRibbonWindow;
+        StandardAt.Order := 40;
+      end;
+    cmDashboard:
+      begin
+        StandardAt.Id := 'dashboard';
+        StandardAt.Caption := 'Щиток';
+        StandardAt.Action := cmDashboard;
+      end;
+    cmActionSearch:
+      begin
+        StandardAt.Id := 'action-search';
+        StandardAt.Spec := 'ctrl+shift+p';
+        StandardAt.Caption := 'Знайти дію...';
+        StandardAt.Action := cmActionSearch;
+        StandardAt.RibbonMenu := StdRibbonWindow;
+        StandardAt.Order := 50;
+      end;
   end;
-  StandardAt := Std[Index];
 end;
 
 function StandardIndex(const Id: string): LongInt;
-var
-  I: LongInt;
+var I: LongInt; Cmd: TStandardCommand;
 begin
   for I := 0 to cmCount - 1 do
-    if Std[I].Id = Id then
-      Exit(I);
+  begin
+    Cmd := StandardAt(I);
+    if Cmd.Id = Id then Exit(I);
+  end;
   StandardIndex := -1;
 end;
 
 function StandardSpec(Index: LongInt): string;
+var Cmd: TStandardCommand;
 begin
-  if (Index < 0) or (Index >= cmCount) then
-    Exit('');
-  StandardSpec := Std[Index].Spec;
+  StandardSpec := '';
+  if (Index < 0) or (Index >= cmCount) then Exit;
+  Cmd := StandardAt(Index);
+  StandardSpec := Cmd.Spec;
 end;
 
 function StandardId(Index: LongInt): string;
+var Cmd: TStandardCommand;
 begin
-  if (Index < 0) or (Index >= cmCount) then
-    Exit('');
-  StandardId := Std[Index].Id;
+  StandardId := '';
+  if (Index < 0) or (Index >= cmCount) then Exit;
+  Cmd := StandardAt(Index);
+  StandardId := Cmd.Id;
 end;
 
 function StandardCaption(Index: LongInt): string;
+var Cmd: TStandardCommand;
 begin
-  if (Index < 0) or (Index >= cmCount) then
-    Exit('');
-  StandardCaption := Std[Index].Caption;
+  StandardCaption := '';
+  if (Index < 0) or (Index >= cmCount) then Exit;
+  Cmd := StandardAt(Index);
+  StandardCaption := Cmd.Caption;
 end;
 
-{ 'alt+f4' -> 'Alt+F4'. Регістр піднімаємо самі: стрічка показує підказку як є,
-  і саме цей текст читає WmAppKeyCommand, коли зіставляє клавішу з пунктом меню. }
 function StandardHintText(Index: LongInt): string;
-var
-  I: LongInt;
-  Upper: Boolean;
+var I: LongInt; Upper: Boolean; Cmd: TStandardCommand;
 begin
   StandardHintText := '';
-  if (Index < 0) or (Index >= cmCount) then
-    Exit;
+  if (Index < 0) or (Index >= cmCount) then Exit;
+  Cmd := StandardAt(Index);
   Upper := True;
-  for I := 1 to Length(Std[Index].Spec) do
+  for I := 1 to Length(Cmd.Spec) do
   begin
-    if Upper then
-      StandardHintText := StandardHintText + UpCase(Std[Index].Spec[I])
-    else
-      StandardHintText := StandardHintText + Std[Index].Spec[I];
-    Upper := Std[Index].Spec[I] = '+';
+    if Upper then StandardHintText := StandardHintText + UpCase(Cmd.Spec[I])
+    else StandardHintText := StandardHintText + Cmd.Spec[I];
+    Upper := Cmd.Spec[I] = '+';
   end;
 end;
 
 function StandardActionCode(Index: LongInt): LongInt;
+var Cmd: TStandardCommand;
 begin
-  if (Index < 0) or (Index >= cmCount) then
-    Exit(-1);
-  StandardActionCode := Std[Index].Action;
+  StandardActionCode := -1;
+  if (Index < 0) or (Index >= cmCount) then Exit;
+  Cmd := StandardAt(Index);
+  StandardActionCode := Cmd.Action;
 end;
 
 function StandardRibbonCount(const Menu: string): LongInt;
-var
-  I: LongInt;
+var I: LongInt; Cmd: TStandardCommand;
 begin
   StandardRibbonCount := 0;
   for I := 0 to cmCount - 1 do
-    if Std[I].RibbonMenu = Menu then
-      Inc(StandardRibbonCount);
+  begin
+    Cmd := StandardAt(I);
+    if Cmd.RibbonMenu = Menu then Inc(StandardRibbonCount);
+  end;
 end;
 
-{ K-й пункт меню стрічки. Порядок - за Order, за рівних - за місцем у таблиці,
-  тож дві вставки в стрічку завжди дають той самий вигляд. }
 function StandardRibbonItem(const Menu: string; K: LongInt): LongInt;
 var
   I, J, N, Tmp: LongInt;
   Idx: array[0..cmCount - 1] of LongInt;
+  Cmd, Previous: TStandardCommand;
 begin
   StandardRibbonItem := -1;
   N := 0;
   for I := 0 to cmCount - 1 do
-    if Std[I].RibbonMenu = Menu then
-    begin
-      Idx[N] := I;
-      Inc(N);
-    end;
+  begin
+    Cmd := StandardAt(I);
+    if Cmd.RibbonMenu = Menu then begin Idx[N] := I; Inc(N); end;
+  end;
   for I := 1 to N - 1 do
     for J := I downto 1 do
-      if Std[Idx[J]].Order < Std[Idx[J - 1]].Order then
+    begin
+      Cmd := StandardAt(Idx[J]);
+      Previous := StandardAt(Idx[J - 1]);
+      if Cmd.Order < Previous.Order then
       begin
-        Tmp := Idx[J];
-        Idx[J] := Idx[J - 1];
-        Idx[J - 1] := Tmp;
+        Tmp := Idx[J]; Idx[J] := Idx[J - 1]; Idx[J - 1] := Tmp;
       end
-      else
-        Break;
-  if (K < 0) or (K >= N) then
-    Exit(-1);
+      else Break;
+    end;
+  if (K < 0) or (K >= N) then Exit(-1);
   StandardRibbonItem := Idx[K];
 end;
 
