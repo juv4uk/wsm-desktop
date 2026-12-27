@@ -9,7 +9,7 @@
   .github/workflows/mcp-server.yml після старту сервера. }
 program vy_mcp_socket_check;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$modeswitch exceptions}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, BaseUnix, Sockets, fpjson, jsonparser, cwstring;

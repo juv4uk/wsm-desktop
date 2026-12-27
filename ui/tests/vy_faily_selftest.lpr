@@ -11,7 +11,7 @@
 }
 program vy_faily_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$modeswitch exceptions}{$H+}{$CODEPAGE UTF8}
 
 uses
   vy_wm_types,

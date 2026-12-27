@@ -6,7 +6,7 @@
   таблиці стандартних команд не з'явилося знову. }
 program vy_scene_std_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$modeswitch exceptions}{$H+}{$CODEPAGE UTF8}
 
 
 uses

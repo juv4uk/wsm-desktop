@@ -19,7 +19,7 @@
 
 program vy_os_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$modeswitch exceptions}{$H+}{$CODEPAGE UTF8}
 
 uses
   {$ifdef unix}cwstring,{$endif}
@@ -29,7 +29,7 @@ var
   Failures: LongInt = 0;
   Checks: LongInt = 0;
 
-procedure Check(const Name: string; Ok: Boolean; const Detail: string = '');
+procedure Check(const Name: string; Ok: Boolean; const Detail: string); overload;
 begin
   Inc(Checks);
   if Ok then
@@ -39,6 +39,11 @@ begin
     WriteLn('FAIL ', Name, '  ', Detail);
     Inc(Failures);
   end;
+end;
+
+procedure Check(const Name: string; Ok: Boolean); overload;
+begin
+  Check(Name, Ok, '');
 end;
 
 procedure TestIntToStr;
@@ -178,7 +183,7 @@ var
 begin
   for I := 0 to 9 do
     Buf[I] := Chr(Ord('a') + I);
-  AssignFile(H, Path);
+  Assign(H, Path);
   {$I-}
   Rewrite(H, 1);
   {$I+}
@@ -190,7 +195,7 @@ begin
   {$I+}
   Result := IOResult = 0;
   {$I-}
-  CloseFile(H);
+  Close(H);
   {$I+}
   if IOResult <> 0 then
     Result := False;
