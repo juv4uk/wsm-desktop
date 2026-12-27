@@ -3,7 +3,7 @@
 { Самотест wsm_komora_commit: запис, заміна, багато поколінь, зникнення живлення
   на кожному записі (зокрема з наполовину записаним блоком), відкат на старше
   покоління і великі файли з деревом хешів. Том у пам'яті. }
-{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 program wsm_komora_commit_selftest;
 
 uses
@@ -47,7 +47,7 @@ begin
   if Block >= QWord(DiskBlocks) then
     Exit(False);
   Move(PDisk(Ctx)^.Data[Block * KmBlockSize], Buf^, KmBlockSize);
-  Result := True;
+  DiskRead := True;
 end;
 
 function DiskWrite(Ctx: Pointer; Block: QWord; Buf: Pointer): Boolean;
@@ -72,35 +72,35 @@ begin
   end;
   Inc(D^.Writes);
   Move(Buf^, D^.Data[Block * KmBlockSize], KmBlockSize);
-  Result := True;
+  DiskWrite := True;
 end;
 
 function DiskFlush(Ctx: Pointer): Boolean;
 begin
-  Result := not PDisk(Ctx)^.Dead;
+  DiskFlush := not PDisk(Ctx)^.Dead;
 end;
 
 function Key(const Text: string): TKmHash;
 begin
-  Sha256Buf(@Text[1], Length(Text), Result);
+  Sha256Buf(@Text[1], Length(Text), Key);
 end;
 
 function Open: LongInt;
 begin
-  Result := KmOpen(Vol, @DiskRead, @Disk, DiskBlocks);
+  Open := KmOpen(Vol, @DiskRead, @Disk, DiskBlocks);
 end;
 
 function Put(const Pkg, Name, Content: string): LongInt;
 var
   P: Pointer;
 begin
-  Result := Open;
-  if Result <> KmOk then
+  Put := Open;
+  if Put <> KmOk then
     Exit;
   P := nil;
   if Content <> '' then
     P := @Content[1];
-  Result := KmPutFile(Vol, @DiskWrite, @DiskFlush, Key(Pkg), @Name[1], Length(Name),
+  Put := KmPutFile(Vol, @DiskWrite, @DiskFlush, Key(Pkg), @Name[1], Length(Name),
     P, Length(Content), Work);
 end;
 
@@ -110,23 +110,23 @@ function Content(Size, Seed: LongInt): string;
 var
   I: LongInt;
 begin
-  SetLength(Result, Size);
+  SetLength(Content, Size);
   for I := 1 to Size do
-    Result[I] := AnsiChar(Ord('a') + ((I * 7 + Seed * 13) mod 26));
+    Content[I] := AnsiChar(Ord('a') + ((I * 7 + Seed * 13) mod 26));
 end;
 
 { Розкладка файла в уже відкритому томі: блоки даних і дерево. }
-function FileExtent(const Pkg, Name: string; out Ext: TKmExtent): Boolean;
+function FileExtent(const Pkg, Name: string; var Ext: TKmExtent): Boolean;
 var
   Root: TKmBlockPtr;
   E: TKmDirEntry;
 begin
-  Result := False;
+  FileExtent := False;
   if KmIndexLookup(Vol, Key(Pkg), Root) <> KmOk then
     Exit;
   if KmResolve(Vol, Root, @Name[1], Length(Name), E) <> KmOk then
     Exit;
-  Result := KmOpenFile(Vol, E.Child, E.Mode, Ext) = KmOk;
+  FileExtent := KmOpenFile(Vol, E.Child, E.Mode, Ext) = KmOk;
 end;
 
 { Код помилки читання всього файла: KmOk або точна причина. }
@@ -136,15 +136,15 @@ var
   Buf: string;
   Got: QWord;
 begin
-  Result := KmErrCorrupt;
+  ReadCode := KmErrCorrupt;
   if not FileExtent(Pkg, Name, Ext) then
     Exit;
   SetLength(Buf, Ext.Size);
   if Ext.Size = 0 then
     Exit(KmOk);
-  Result := KmExtentRead(Vol, Ext, 0, Ext.Size, @Buf[1], Got);
-  if (Result = KmOk) and (Got <> Ext.Size) then
-    Result := KmErrCorrupt;
+  ReadCode := KmExtentRead(Vol, Ext, 0, Ext.Size, @Buf[1], Got);
+  if (ReadCode = KmOk) and (Got <> Ext.Size) then
+    ReadCode := KmErrCorrupt;
 end;
 
 { Вміст файла пакета в уже відкритому томі; '<none>' якщо його нема. }
@@ -155,17 +155,17 @@ var
   X: TKmExtent;
   Got: QWord;
 begin
-  Result := '<none>';
+  Get := '<none>';
   if KmIndexLookup(Vol, Key(Pkg), Root) <> KmOk then
     Exit;
   if KmResolve(Vol, Root, @Name[1], Length(Name), E) <> KmOk then
     Exit;
   if KmOpenFile(Vol, E.Child, E.Mode, X) <> KmOk then
     Exit;
-  SetLength(Result, X.Size);
+  SetLength(Get, X.Size);
   if X.Size > 0 then
-    if (KmExtentRead(Vol, X, 0, X.Size, @Result[1], Got) <> KmOk) or (Got <> X.Size) then
-      Result := '<broken>';
+    if (KmExtentRead(Vol, X, 0, X.Size, @Get[1], Got) <> KmOk) or (Got <> X.Size) then
+      Get := '<broken>';
 end;
 
 procedure Format_;
@@ -510,10 +510,10 @@ end;
 
 function Remove(const Pkg, Name: string): LongInt;
 begin
-  Result := Open;
-  if Result <> KmOk then
+  Remove := Open;
+  if Remove <> KmOk then
     Exit;
-  Result := KmRemoveFile(Vol, @DiskWrite, @DiskFlush, Key(Pkg), @Name[1], Length(Name), Work);
+  Remove := KmRemoveFile(Vol, @DiskWrite, @DiskFlush, Key(Pkg), @Name[1], Length(Name), Work);
 end;
 
 { Кілька файлів у пакеті: сусіди переживають запис і вилучення, тека росте за
@@ -530,12 +530,12 @@ var
     K: LongInt;
     N_: string;
   begin
-    Result := Open = KmOk;
+    Kept := Open = KmOk;
     for K := 1 to 40 do
       if K <> Skip then
       begin
         Str(K, N_);
-        Result := Result and (Get('home', 'f' + N_) = 'data ' + N_);
+        Kept := Kept and (Get('home', 'f' + N_) = 'data ' + N_);
       end;
   end;
 
@@ -641,11 +641,11 @@ var
 begin
   for Pass := 1 to 2 do
   begin
-    Result := Open;
-    if Result <> KmOk then
+    Compact := Open;
+    if Compact <> KmOk then
       Exit;
-    Result := KmCompact(Vol, @DiskWrite, @DiskFlush, Work, AtStart);
-    if (Result <> KmOk) or AtStart then
+    Compact := KmCompact(Vol, @DiskWrite, @DiskFlush, Work, AtStart);
+    if (Compact <> KmOk) or AtStart then
       Exit;
   end;
 end;
@@ -669,7 +669,7 @@ end;
 
 function Intact: Boolean;
 begin
-  Result := (Open = KmOk) and (Get('a', 'big.bin') = Content(20000, 1)) and
+  Intact := (Open = KmOk) and (Get('a', 'big.bin') = Content(20000, 1)) and
     (Get('a', 'small.txt') = 'tiny') and (Get('b', 'empty.txt') = '') and
     (Get('b', 'count.txt') = '40');
 end;

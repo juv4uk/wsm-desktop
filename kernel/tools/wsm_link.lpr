@@ -22,7 +22,7 @@
 }
 program wsm_link;
 
-{$mode fpc}{$modeswitch result}{$H+}{$CODEPAGE UTF8}{$POINTERMATH ON}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}{$POINTERMATH ON}
 
 uses
   SysUtils, Classes;
@@ -106,9 +106,9 @@ var
 begin
   if (At > QWord(Length(D))) or (QWord(Bytes) > QWord(Length(D)) - At) then
     Fail('об''єкт обірваний');
-  Result := 0;
+  U := 0;
   for I := Bytes - 1 downto 0 do
-    Result := (Result shl 8) or D[At + I];
+    U := (U shl 8) or D[At + I];
 end;
 
 function Text(const D: TBytes; At: QWord): string;
@@ -120,7 +120,7 @@ begin
   while (Stop < QWord(Length(D))) and (D[Stop] <> 0) do
     Inc(Stop);
   SetString(S, PAnsiChar(@D[At]), Stop - At);
-  Result := string(S);
+  Text := string(S);
 end;
 
 procedure LoadObject(var O: TObject_);
@@ -318,7 +318,7 @@ function AlignUp(V, A: QWord): QWord;
 begin
   if A <= 1 then
     Exit(V);
-  Result := (V + A - 1) and not (A - 1);
+  AlignUp := (V + A - 1) and not (A - 1);
 end;
 
 var
@@ -359,7 +359,7 @@ begin
     if (Section > High(Objects[DefObj].Sections)) or
        (not Objects[DefObj].Sections[Section].Live) then
       Fail('символ у відкинутій секції: ' + Name);
-    Result := Objects[DefObj].Sections[Section].Address + Value;
+    SymbolAddress := Objects[DefObj].Sections[Section].Address + Value;
   end;
 end;
 
@@ -463,7 +463,7 @@ var
 
   function AddName(var Table: AnsiString; const Name: string): LongWord;
   begin
-    Result := Length(Table);
+    AddName := Length(Table);
     Table := Table + AnsiString(Name) + #0;
   end;
 
@@ -626,23 +626,25 @@ function RelocTable: TBytes;
 var
   I, J, K, Used: LongInt;
   PageRva: QWord;
+  { Кісточка не присвоює елемент імені функції: спершу місцева змінна. }
+  Buf: TBytes;
 
   procedure Add(V: QWord; Bytes: LongInt);
   var
     N: LongInt;
   begin
-    if Used + Bytes > Length(Result) then
-      SetLength(Result, (Used + Bytes) * 2);
+    if Used + Bytes > Length(Buf) then
+      SetLength(Buf, (Used + Bytes) * 2);
     for N := 0 to Bytes - 1 do
     begin
-      Result[Used] := V and $FF;
+      Buf[Used] := V and $FF;
       V := V shr 8;
       Inc(Used);
     end;
   end;
 
 begin
-  Result := nil;
+  Buf := nil;
   Used := 0;
   if FixupCount > 1 then
     SortFixups(0, FixupCount - 1);
@@ -666,7 +668,8 @@ begin
   begin
     Add(Page, 4); Add(12, 4); Add(0, 4);
   end;
-  SetLength(Result, Used);
+  SetLength(Buf, Used);
+  RelocTable := Buf;
 end;
 
 procedure WritePe(const Path: string);
