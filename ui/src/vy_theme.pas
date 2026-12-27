@@ -100,7 +100,7 @@ begin
 end;
 {$ELSE}
 begin
-  ThemeLoad := '';
+  ThemeBazarDirs := '';
 end;
 {$ENDIF}
 
