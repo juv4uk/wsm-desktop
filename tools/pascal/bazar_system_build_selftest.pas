@@ -182,6 +182,23 @@ begin
   Check('compiler.1=kistochka без --kistochka: кеш не створено',
     not DirectoryExists(OutDir));
 
+  { Кісточка збирає лише базовий x86-64 (v1): ціль v2 - відмова до збірки. }
+  Dir := MakeSmokeSource(True, True);
+  OutDir := NewDir('cache');
+  DeclPath := Work + PathDelim + 'decl-kistochka-v2.txt';
+  WriteText(DeclPath, 'declaration=1'#10 + 'system.name=smoke'#10 +
+    'system.cpu-level=v2'#10 + 'package-count=1'#10 + 'package.1=smoke-1.0'#10 +
+    'source.1=' + Dir + #10 + 'project.1=smoke.lpr'#10 +
+    'compiler.1=kistochka'#10 + 'boot.loader=BOOTX64.EFI'#10 +
+    'boot.kernel=kernel-x86_64'#10);
+  Err := '';
+  Ok := BazarSystemBuild(DeclPath, NewDir('root'), OutDir, '', '/bin/true', 0, 1,
+    0, False, Err);
+  Check('compiler.1=kistochka з ціллю v2: відмова до збірки',
+    (not Ok) and (Pos('v1', Err) > 0) and (Pos('v2', Err) > 0));
+  Check('compiler.1=kistochka з ціллю v2: кеш не створено',
+    not DirectoryExists(OutDir));
+
   { Покоління 0 не існує. }
   Dir := MakeSmokeSource(True, True);
   OutDir := NewDir('cache');

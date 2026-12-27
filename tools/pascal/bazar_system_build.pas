@@ -149,10 +149,12 @@ end;
 { Перевірка джерела пакета до збірки: тека існує, package.card розбирається і
   належить саме оголошеному імені-версії. False + ErrorText, коли ні. }
 function ValidateSource(const Decl: TSystemDecl; Index: LongInt;
-  const KistochkaPath: string; var ErrorText: string): Boolean;
+  const KistochkaPath: string; CpuLevel: Byte;
+  var ErrorText: string): Boolean;
 var
   Card: TCard;
   CardText, Err, Stem, Prefix: string;
+  Level: Byte;
 begin
   ValidateSource := False;
   ErrorText := '';
@@ -165,6 +167,20 @@ begin
     ErrorText := Prefix + 'compiler.' + IntToStr(Index + 1) +
       '=kistochka потребує --kistochka КОМПІЛЯТОР';
     Exit;
+  end;
+  { Кісточка збирає лише базовий x86-64 (v1): ціль вища - відмова до
+    першої збірки, а не посеред неї. }
+  if DeclCompilerOf(Decl, Index) = 'kistochka' then
+  begin
+    Level := CpuLevel;
+    if Level = 0 then
+      Level := Decl.CpuLevel;
+    if Level > 1 then
+    begin
+      ErrorText := Prefix + 'Кісточка збирає лише базовий x86-64 (v1), а ціль v' +
+        IntToStr(LongInt(Level));
+      Exit;
+    end;
   end;
   if IsLink(Decl.SourceDirs[Index]) or
      not DirectoryExists(Decl.SourceDirs[Index]) then
@@ -249,7 +265,7 @@ begin
     Exit;
   end;
   for I := 0 to Length(Decl.PackageIds) - 1 do
-    if not ValidateSource(Decl, I, KistochkaPath, Err) then
+    if not ValidateSource(Decl, I, KistochkaPath, CpuLevel, Err) then
     begin
       ErrorText := Err;
       Exit;
