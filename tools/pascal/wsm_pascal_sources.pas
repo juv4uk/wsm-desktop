@@ -351,7 +351,7 @@ begin
   Check(Count('vy_other.pas', GoodHead) = 1, 'ім''я unit не збігається з файлом - одна проблема');
 
   { 6а. Крапка в імені модуля: unit wsm.cpu у файлі wsm.cpu.pas. }
-  Check(Count('wsm.cpu.pas', '{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }'#10'{$mode fpc}{$modeswitch result}{$modeswitch exceptions}'#10'{$CODEPAGE UTF8}'#10'unit wsm.cpu;'#10) = 0,
+  Check(Count('wsm.cpu.pas', '{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }'#10'{$mode fpc}'#10'{$CODEPAGE UTF8}'#10'unit wsm.cpu;'#10) = 0,
         'ім''я unit з крапкою збігається з файлом');
 
   { 7. Блок DEBUG. }
