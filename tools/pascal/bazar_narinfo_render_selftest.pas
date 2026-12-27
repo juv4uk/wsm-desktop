@@ -4,7 +4,7 @@
   bounded input та захист від CR/LF injection. }
 program bazar_narinfo_render_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, bazar_narinfo, bazar_narinfo_render, cwstring, wsm_utf8_locale;

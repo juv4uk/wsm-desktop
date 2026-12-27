@@ -9,7 +9,7 @@
   executor.py у поточному контракті preview-only. Тому PreviewOnly завжди
   True: валідний hardware profile не створює дозволу на APPLY. }
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 unit vy_install;
 
 interface

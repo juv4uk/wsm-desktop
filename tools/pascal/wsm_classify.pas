@@ -26,7 +26,7 @@
 }
 program wsm_classify;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$modeswitch out}{$modeswitch exceptions}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, Classes, fpjson, jsonparser
@@ -73,7 +73,7 @@ end;
 
 function JsonEscape(const Value: string): string;
 var
-  I: Integer;
+  I: LongInt;
   C: Char;
 begin
   Result := '';
@@ -113,7 +113,8 @@ begin
 
   if Device.IndexOfName('driver') < 0 then
     Exit('unknown');
-  if not (Device.Find('driver') is TJSONObject) then
+  if (Device.Find('driver') = nil) or
+     (Device.Find('driver').JSONType <> jtObject) then
     Exit('unknown');
   Driver := TJSONObject(Device.Find('driver'));
 
@@ -139,19 +140,19 @@ end;
 function HasFailedFunction(Device: TJSONObject): Boolean;
 var
   Tests: TJSONArray;
-  I: Integer;
+  I: LongInt;
   Item: TJSONObject;
   StatusText: string;
 begin
   Result := False;
   if Device.IndexOfName('functional_tests') < 0 then
     Exit;
-  if not (Device.Find('functional_tests') is TJSONArray) then
+  if ((Device.Find('functional_tests') = nil) or (Device.Find('functional_tests').JSONType <> jtArray)) then
     Exit;
   Tests := TJSONArray(Device.Find('functional_tests'));
   for I := 0 to Tests.Count - 1 do
   begin
-    if not (Tests.Items[I] is TJSONObject) then
+    if ((Tests.Items[I] = nil) or (Tests.Items[I].JSONType <> jtObject)) then
       Continue;
     Item := TJSONObject(Tests.Items[I]);
     { status is the schema enum; result is explanatory prose, not a status. }
@@ -170,13 +171,13 @@ begin
 end;
 
 procedure EmitSubsystem(const Name, AllowedCategories: string;
-  Devices: TJSONArray; var KnownCount, UnknownCount: Integer; var First: Boolean);
+  Devices: TJSONArray; var KnownCount, UnknownCount: LongInt; var First: Boolean);
 var
-  I: Integer;
+  I: LongInt;
   Device: TJSONObject;
   Level, State, Ids, Observation: string;
   AllGood, AnyFailed: Boolean;
-  Count: Integer;
+  Count: LongInt;
 begin
   AllGood := True;
   AnyFailed := False;
@@ -185,7 +186,7 @@ begin
 
   for I := 0 to Devices.Count - 1 do
   begin
-    if not (Devices.Items[I] is TJSONObject) then
+    if ((Devices.Items[I] = nil) or (Devices.Items[I].JSONType <> jtObject)) then
       Continue;
     Device := TJSONObject(Devices.Items[I]);
     if not CategoryInList(Str(Device, 'category'), AllowedCategories) then
@@ -295,8 +296,8 @@ var
   Root: TJSONObject;
   Devices: TJSONArray;
   First: Boolean;
-  KnownCount, UnknownCount: Integer;
-  I: Integer;
+  KnownCount, UnknownCount: LongInt;
+  I: LongInt;
 begin
   {$ifndef WSM_WASI}
   if (ParamCount = 1) and (ParamStr(1) = '--selftest') then
@@ -336,7 +337,7 @@ begin
     try
       try
         Parsed := GetJSON(Text.Text);
-        if not (Parsed is TJSONObject) then
+        if ((Parsed = nil) or (Parsed.JSONType <> jtObject)) then
         begin
           WriteLn(StdErr, 'wsm-classify: report is not a JSON object');
           Halt(4);
@@ -355,7 +356,7 @@ begin
         WriteLn(StdErr, 'wsm-classify: report has no devices array');
         Halt(4);
       end;
-      if not (Root.Find('devices') is TJSONArray) then
+      if ((Root.Find('devices') = nil) or (Root.Find('devices').JSONType <> jtArray)) then
       begin
         WriteLn(StdErr, 'wsm-classify: devices is not an array');
         Halt(4);

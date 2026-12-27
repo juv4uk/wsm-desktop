@@ -8,17 +8,17 @@
 
 program vy_layout_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF}
   SysUtils, vy_events, vy_layout;
 
 var
-  Failures: Integer = 0;
-  Checks: Integer = 0;
+  Failures: LongInt = 0;
+  Checks: LongInt = 0;
 
-procedure Check(const Name: string; Ok: Boolean; const Detail: string = '');
+procedure Check(const Name: string; Ok: Boolean; const Detail: string);
 begin
   Inc(Checks);
   if Ok then
@@ -92,9 +92,9 @@ begin
     KeyText(LayoutUk, Ord('a'), modShift));
 
   { Клавіші без друку. }
-  Check('Tab нічого не друкує', KeyText(LayoutUs, kTab, 0) = '');
-  Check('стрілка нічого не друкує', KeyText(LayoutUs, kLeft, 0) = '');
-  Check('F1 нічого не друкує', KeyText(LayoutUs, kF1, 0) = '');
+  Check('Tab нічого не друкує', KeyText(LayoutUs, kTab, 0) = '', '');
+  Check('стрілка нічого не друкує', KeyText(LayoutUs, kLeft, 0) = '', '');
+  Check('F1 нічого не друкує', KeyText(LayoutUs, kF1, 0) = '', '');
 end;
 
 procedure TestFpByte;
@@ -116,14 +116,14 @@ end;
 
 var
   WantSelftest: Boolean;
-  I: Integer;
+  I: LongInt;
 
 { Межі: жодна експортована функція не має мовчки поводитись як
   валідний вхід. Саме ця форма двічі дала баг - LayoutName і KeyText
   на невідомій розкладці повертали 'ENG' і латинські літери. }
 procedure TestBoundaries;
 const
-  BadLayouts: array[0..5] of LongInt = (-3, -1, 2, 3, 99, MaxInt);
+  BadLayouts: array[0..5] of LongInt = (-3, -1, 2, 3, 99, High(LongInt));
 var
   I, J: LongInt;
   Name: string;

@@ -1,6 +1,6 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 program vy_journal_selftest;
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 uses {$IFDEF UNIX}cwstring,{$ENDIF} vy_journal;
 var Fails, Checks: LongInt;
 

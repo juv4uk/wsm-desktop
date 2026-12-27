@@ -4,7 +4,7 @@
   Контрольні суми рахуються так само, як у специфікації ACPI. }
 program wsm_acpi_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, wsm.acpi;

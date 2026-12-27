@@ -17,7 +17,7 @@
                                (створеного wsm-gpt-image) з тек пакетів і прочитати назад;
                                КЛЮЧ це 64 hex-літери. Друкує komora.base, komora.blocks.
 }
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 program wsm_komora_tool;
 
 uses
@@ -53,12 +53,8 @@ end;
 function FileRead(Ctx: Pointer; Block: QWord; Buf: Pointer): Boolean;
 begin
   Result := False;
-  try
-    GFile.Position := Block * KmBlockSize;
-    Result := GFile.Read(Buf^, KmBlockSize) = KmBlockSize;
-  except
-    Result := False;
-  end;
+  GFile.Position := Block * KmBlockSize;
+  Result := GFile.Read(Buf^, KmBlockSize) = KmBlockSize;
 end;
 
 function PathRefused(const P: string): Boolean;
@@ -67,15 +63,15 @@ begin
     (Pos('\\.\', P) = 1) or (Pos('//./', P) = 1) or (P = '');
 end;
 
-function CmdMake(const Path: string): Integer;
+function CmdMake(const Path: string): LongInt;
 var
   B: TKomoraBuilder;
   F: TFileStream;
-  I: Integer;
+  I: LongInt;
   Keys: array of TKmHash;
   Trees: array of TKbNode;
-  Order: array of Integer;
-  J, K: Integer;
+  Order: array of LongInt;
+  J, K: LongInt;
 begin
   if PathRefused(Path) then
   begin
@@ -107,11 +103,8 @@ begin
   end;
   B.Commit('third');
   F := TFileStream.Create(Path, fmCreate);
-  try
-    F.WriteBuffer(B.Image[0], Length(B.Image));
-  finally
-    F.Free;
-  end;
+  F.WriteBuffer(B.Image[0], Length(B.Image));
+  F.Free;
   { еталон: пакети за зростанням ключа }
   SetLength(Order, 8);
   for I := 0 to 7 do Order[I] := I;
@@ -136,9 +129,9 @@ begin
   Result := 0;
 end;
 
-function CmdOpen(const Path: string; var V: TKmVolume): Integer;
+function CmdOpen(const Path: string; var V: TKmVolume): LongInt;
 var
-  Rc: Integer;
+  Rc: LongInt;
 begin
   if PathRefused(Path) or (not FileExists(Path)) then
   begin
@@ -155,7 +148,7 @@ begin
   Result := 0;
 end;
 
-function CmdList(const Path: string): Integer;
+function CmdList(const Path: string): LongInt;
 var
   V: TKmVolume;
   Text: RawByteString;
@@ -174,12 +167,12 @@ begin
   WriteLn('komora.blocks=', V.DeviceBlocks);
 end;
 
-function CmdRings(const Path: string): Integer;
+function CmdRings(const Path: string): LongInt;
 var
   V: TKmVolume;
   Cnt, I: QWord;
   R: TKmRingRecord;
-  Rc: Integer;
+  Rc: LongInt;
 begin
   Result := CmdOpen(Path, V);
   if Result <> 0 then Exit;
@@ -201,10 +194,10 @@ begin
   end;
 end;
 
-function CmdPopulate: Integer;
+function CmdPopulate: LongInt;
 var
   Pkgs: TKwPackages;
-  I, P: Integer;
+  I, P: LongInt;
   Arg, Err: string;
   Place: TKomoraPlace;
 begin
@@ -240,7 +233,7 @@ end;
 
 { Порожній стан системи: пакет wsm.state з файлом boots=0; розмір тому в МіБ
   (типово 4). «Комора» поки не звільняє місця, тому для щоденного столу беруть більше. }
-function CmdMakeState(const Path: string): Integer;
+function CmdMakeState(const Path: string): LongInt;
 var
   S: TFileStream;
   Pkgs: TKwPackages;
@@ -270,25 +263,25 @@ begin
   F.Free;
   Pkgs[0].Dir := Dir;
   S := TFileStream.Create(Path, fmCreate);
-  try
-    S.Size := Int64(Blocks) * KmBlockSize;
-    if not KomoraFormat(S, 0, Blocks, 'state', Pkgs, Err) then
-    begin
-      WriteLn(StdErr, 'komora: ', Err);
-      Exit(1);
-    end;
-  finally
+  S.Size := Int64(Blocks) * KmBlockSize;
+  if not KomoraFormat(S, 0, Blocks, 'state', Pkgs, Err) then
+  begin
+    WriteLn(StdErr, 'komora: ', Err);
     S.Free;
     DeleteFile(Dir + '/boots');
     RemoveDir(Dir);
+    Exit(1);
   end;
+  S.Free;
+  DeleteFile(Dir + '/boots');
+  RemoveDir(Dir);
   Result := 0;
 end;
 
-function CmdPopulateCache: Integer;
+function CmdPopulateCache: LongInt;
 var
   Ids, Names: TCacheIds;
-  Level, I: Integer;
+  Level, I: LongInt;
   Place: TKomoraPlace;
   Err: string;
 begin

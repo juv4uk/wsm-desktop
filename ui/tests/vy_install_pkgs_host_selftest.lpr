@@ -15,8 +15,8 @@ uses
   vy_install, vy_install_hw, vy_install_app, vy_install_pkgs, vy_install_pkgs_host;
 
 var
-  Failures: Integer = 0;
-  Checks: Integer = 0;
+  Failures: LongInt = 0;
+  Checks: LongInt = 0;
   Work: string;
 
 procedure Check(const Name: string; Ok: Boolean; const Detail: string = '');
@@ -34,12 +34,14 @@ end;
 procedure WriteText(const Path, Text: string);
 var
   F: TFileStream;
+  Bytes: UTF8String;
 begin
   ForceDirectories(ExtractFileDir(Path));
+  Bytes := UTF8Encode(Text);
   F := TFileStream.Create(Path, fmCreate);
   try
-    if Text <> '' then
-      F.WriteBuffer(Text[1], Length(Text));
+    if Bytes <> '' then
+      F.WriteBuffer(Bytes[1], Length(Bytes));
   finally
     F.Free;
   end;

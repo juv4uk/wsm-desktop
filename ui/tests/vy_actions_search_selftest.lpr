@@ -3,7 +3,7 @@
 { Самотест пошуку дій: набрав слово - знайшов команду (#1703). }
 program vy_actions_search_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF}

@@ -18,7 +18,7 @@
   Відтворюваність: усі GUID виводяться з SHA-256 від (Seed, роль), тому ті самі
   входи дають побайтово той самий образ.
 }
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$modeswitch out}{$modeswitch exceptions}{$H+}{$CODEPAGE UTF8}
 
 unit wsm_gpt_image;
 
@@ -69,7 +69,7 @@ function GptPathRefusal(const Path: string): string;
 function GptDerivedGuid(const Seed, Role: string): string;
 
 { ESP на першому МіБ і розділ /bazar від кінця ESP до останнього корисного LBA. }
-function GptDefaultLayout(SizeBytes: Int64; EspMib: Integer; const Seed: string;
+function GptDefaultLayout(SizeBytes: Int64; EspMib: LongInt; const Seed: string;
   out Entries: TGptEntries; out Err: string): Boolean;
 
 { Перевіряє записи без запису на диск. }
@@ -101,7 +101,7 @@ var
 
 procedure InitCrc;
 var
-  I, K: Integer;
+  I, K: LongInt;
   C: LongWord;
 begin
   for I := 0 to 255 do
@@ -134,7 +134,7 @@ end;
 
 procedure PutLE32(var B: TBytes; Pos: SizeInt; V: LongWord);
 var
-  I: Integer;
+  I: LongInt;
 begin
   for I := 0 to 3 do
     B[Pos + I] := (V shr (8 * I)) and $FF;
@@ -142,7 +142,7 @@ end;
 
 procedure PutLE64(var B: TBytes; Pos: SizeInt; V: QWord);
 var
-  I: Integer;
+  I: LongInt;
 begin
   for I := 0 to 7 do
     B[Pos + I] := (V shr (8 * I)) and $FF;
@@ -150,7 +150,7 @@ end;
 
 function GetLE32(const B: TBytes; Pos: SizeInt): LongWord;
 var
-  I: Integer;
+  I: LongInt;
 begin
   Result := 0;
   for I := 3 downto 0 do
@@ -159,14 +159,14 @@ end;
 
 function GetLE64(const B: TBytes; Pos: SizeInt): QWord;
 var
-  I: Integer;
+  I: LongInt;
 begin
   Result := 0;
   for I := 7 downto 0 do
     Result := (Result shl 8) or B[Pos + I];
 end;
 
-function HexVal(C: Char): Integer;
+function HexVal(C: Char): LongInt;
 begin
   case C of
     '0'..'9': Result := Ord(C) - Ord('0');
@@ -181,7 +181,7 @@ end;
 function GuidToBytes(const S: string; out G: TBytes): Boolean;
 var
   Flat: string;
-  I, Hi, Lo: Integer;
+  I, Hi, Lo: LongInt;
   Plain: array[0..15] of Byte;
 begin
   Result := False;
@@ -212,7 +212,7 @@ const
   Hex = '0123456789ABCDEF';
   Order: array[0..15] of Byte = (3, 2, 1, 0, 5, 4, 7, 6, 8, 9, 10, 11, 12, 13, 14, 15);
 var
-  I: Integer;
+  I: LongInt;
   V: Byte;
 begin
   Result := '';
@@ -233,7 +233,7 @@ end;
 function GptDerivedGuid(const Seed, Role: string): string;
 var
   H: string;
-  Variant: Integer;
+  Variant: LongInt;
 begin
   H := UpperCase(Sha256String('wsm-gpt-guid-v1|' + Seed + '|' + Role));
   { версія 4 у 13-й цифрі, варіант 10xx у 17-й }
@@ -286,7 +286,7 @@ end;
 
 function ValidName(const S: string): Boolean;
 var
-  I: Integer;
+  I: LongInt;
 begin
   Result := (Length(S) >= 1) and (Length(S) <= GptMaxNameChars);
   if not Result then
@@ -296,7 +296,7 @@ begin
       Exit(False);
 end;
 
-function GptDefaultLayout(SizeBytes: Int64; EspMib: Integer; const Seed: string;
+function GptDefaultLayout(SizeBytes: Int64; EspMib: LongInt; const Seed: string;
   out Entries: TGptEntries; out Err: string): Boolean;
 var
   Total, EspSectors, BazarFirst: QWord;
@@ -340,7 +340,7 @@ end;
 function GptValidateEntries(TotalSectors: QWord; const Entries: TGptEntries;
   out Err: string): Boolean;
 var
-  I, J: Integer;
+  I, J: LongInt;
   FirstUsable, LastUsable: QWord;
   G: TBytes;
 begin
@@ -407,7 +407,7 @@ end;
 procedure RenderHeader(var Buf: TBytes; Base: SizeInt; MyLba, AltLba, FirstUsable,
   LastUsable, EntriesLba: QWord; const DiskGuid: TBytes; TableCrc: LongWord);
 var
-  I: Integer;
+  I: LongInt;
 begin
   for I := 0 to GptSectorSize - 1 do
     Buf[Base + I] := 0;
@@ -433,7 +433,7 @@ procedure GptBuildTables(TotalSectors: QWord; const DiskGuid: string;
   const Entries: TGptEntries; out Head, Tail: TBytes);
 var
   Table, G, DG: TBytes;
-  I, K: Integer;
+  I, K: LongInt;
   Off: SizeInt;
   TableCrc: LongWord;
   Last: QWord;
@@ -559,7 +559,7 @@ var
   Total: QWord;
   Head, Tail, Hdr, Table, BTable, BHdr: TBytes;
   Stored, Calc: LongWord;
-  I, K: Integer;
+  I, K: LongInt;
   Off: SizeInt;
   E: TGptEntry;
   Ch: Word;
@@ -575,7 +575,7 @@ var
     ExpectEntries: QWord; const What: string): Boolean;
   var
     Copy0: TBytes;
-    J: Integer;
+    J: LongInt;
   begin
     Result := False;
     if not ((B[Base] = Ord('E')) and (B[Base + 1] = Ord('F')) and (B[Base + 2] = Ord('I')) and

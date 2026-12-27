@@ -7,7 +7,7 @@
 }
 program hw_modules_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF}
@@ -57,20 +57,17 @@ var
 begin
   if FindFirst(Dir + PathDelim + '*', faAnyFile, SR) = 0 then
   begin
-    try
-      repeat
-        if (SR.Name <> '.') and (SR.Name <> '..') then
-        begin
-          Path := Dir + PathDelim + SR.Name;
-          if (SR.Attr and faDirectory) <> 0 then
-            RmTree(Path)
-          else
-            DeleteFile(Path);
-        end;
-      until FindNext(SR) <> 0;
-    finally
-      FindClose(SR);
-    end;
+    repeat
+      if (SR.Name <> '.') and (SR.Name <> '..') then
+      begin
+        Path := Dir + PathDelim + SR.Name;
+        if (SR.Attr and faDirectory) <> 0 then
+          RmTree(Path)
+        else
+          DeleteFile(Path);
+      end;
+    until FindNext(SR) <> 0;
+    FindClose(SR);
   end;
   RemoveDir(Dir);
 end;

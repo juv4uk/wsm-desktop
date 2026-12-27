@@ -14,7 +14,7 @@
   Права мають ті самі рівні, що в картці пакета (vy_card): none, read, ask, full.
   ask означає "спитати людину щоразу".
 }
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 unit vy_access;
 
 interface
@@ -164,7 +164,7 @@ end;
 
 function ToolRequirement(const Tool: string; out R: TAgentRight; out Write: Boolean): Boolean;
 var
-  I: Integer;
+  I: LongInt;
 begin
   R := arScreen;
   Write := True;
@@ -221,7 +221,7 @@ end;
 
 function AccessParse(const Text: string; var P: TAccessProfile; out Err: string): Boolean;
 var
-  Pos0, I, EqPos, LineNo: Integer;
+  Pos0, I, EqPos, LineNo: LongInt;
   Line, Key, Val: string;
   R: TAgentRight;
   L: TAccessLevel;

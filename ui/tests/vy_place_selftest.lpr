@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { Самотест просторового розміщення: межі, влучання, перекриття. }
 program vy_place_selftest;
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 uses {$IFDEF UNIX}cwstring,{$ENDIF} SysUtils, vy_space, vy_place;
 var Fails, Checks: LongInt;
 

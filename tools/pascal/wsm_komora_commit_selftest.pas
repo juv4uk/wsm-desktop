@@ -3,7 +3,7 @@
 { Самотест wsm_komora_commit: запис, заміна, багато поколінь, зникнення живлення
   на кожному записі (зокрема з наполовину записаним блоком), відкат на старше
   покоління і великі файли з деревом хешів. Том у пам'яті. }
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}
 program wsm_komora_commit_selftest;
 
 uses
@@ -12,16 +12,16 @@ uses
 
 var
   { Розмір тому: типово 1024 блоки, для глибокого дерева — більше. }
-  DiskBlocks: Integer = 1024;
+  DiskBlocks: LongInt = 1024;
 
 type
   TDisk = record
     Data: array of Byte;
-    Writes: Integer;
-    CutAt: Integer;      { на якому записі «зникає живлення»; -1 = ніколи }
+    Writes: LongInt;
+    CutAt: LongInt;      { на якому записі «зникає живлення»; -1 = ніколи }
     Torn: Boolean;       { перервати посеред блока }
     Dead: Boolean;
-    FailAt: Integer;     { на якому записі пристрій відмовив один раз; -1 = ніколи }
+    FailAt: LongInt;     { на якому записі пристрій відмовив один раз; -1 = ніколи }
   end;
   PDisk = ^TDisk;
 
@@ -29,8 +29,8 @@ var
   Disk: TDisk;
   Vol: TKmVolume;
   Work: TKmCommitWork;
-  Failures: Integer = 0;
-  Checks: Integer = 0;
+  Failures: LongInt = 0;
+  Checks: LongInt = 0;
 
 procedure Check(Ok: Boolean; const What: string);
 begin
@@ -85,12 +85,12 @@ begin
   Sha256Buf(@Text[1], Length(Text), Result);
 end;
 
-function Open: Integer;
+function Open: LongInt;
 begin
   Result := KmOpen(Vol, @DiskRead, @Disk, DiskBlocks);
 end;
 
-function Put(const Pkg, Name, Content: string): Integer;
+function Put(const Pkg, Name, Content: string): LongInt;
 var
   P: Pointer;
 begin
@@ -106,9 +106,9 @@ end;
 
 { Вміст заданого розміру з передбачуваним візерунком: будь-яка підміна байта
   видна в порівнянні. }
-function Content(Size, Seed: Integer): string;
+function Content(Size, Seed: LongInt): string;
 var
-  I: Integer;
+  I: LongInt;
 begin
   SetLength(Result, Size);
   for I := 1 to Size do
@@ -130,7 +130,7 @@ begin
 end;
 
 { Код помилки читання всього файла: KmOk або точна причина. }
-function ReadCode(const Pkg, Name: string): Integer;
+function ReadCode(const Pkg, Name: string): LongInt;
 var
   Ext: TKmExtent;
   Buf: string;
@@ -191,7 +191,7 @@ end;
 
 procedure Basics;
 var
-  I: Integer;
+  I: LongInt;
   Count: QWord;
   S: string;
 begin
@@ -232,7 +232,7 @@ end;
 
 procedure PowerCuts(Torn: Boolean);
 var
-  Cut, R: Integer;
+  Cut, R: LongInt;
   Before: array of Byte;
   Now: string;
   Done: Boolean;
@@ -322,7 +322,7 @@ end;
 { Обрив живлення на кожному записі відкату: старий або відкочений стан. }
 procedure RollbackCuts(Torn: Boolean);
 var
-  Cut, R: Integer;
+  Cut, R: LongInt;
   Before: array of Byte;
   Now_: string;
   Done: Boolean;
@@ -363,9 +363,9 @@ end;
 { Великий файл: межа вбудованого, один блок даних, кілька блоків, дерево. }
 procedure Large;
 const
-  Sizes: array[0..7] of Integer = (3840, 3841, 4096, 4097, 8192, 520192, 524288, 524289);
+  Sizes: array[0..7] of LongInt = (3840, 3841, 4096, 4097, 8192, 520192, 524288, 524289);
 var
-  I: Integer;
+  I: LongInt;
   Src, Back: string;
   Name_: string;
   Ext: TKmExtent;
@@ -429,7 +429,7 @@ end;
 { Обрив живлення на кожному записі великого файла: старий або новий вміст. }
 procedure LargeCuts(Torn: Boolean);
 var
-  Cut, R: Integer;
+  Cut, R: LongInt;
   Before: array of Byte;
   Old_, New_, Now_: string;
   Done: Boolean;
@@ -472,10 +472,10 @@ end;
   покоління, яке читач не прочитає. }
 procedure SingleFailures;
 var
-  Cut: Integer;
+  Cut: LongInt;
   Before: array of Byte;
   Old_, New_, Now_: string;
-  R: Integer;
+  R: LongInt;
   Done: Boolean;
 begin
   Format_;
@@ -508,7 +508,7 @@ begin
   Check(Done and (Cut > 5), 'один збій: перебрано всі записи');
 end;
 
-function Remove(const Pkg, Name: string): Integer;
+function Remove(const Pkg, Name: string): LongInt;
 begin
   Result := Open;
   if Result <> KmOk then
@@ -520,14 +520,14 @@ end;
   один блок (понад 15 записів), обрив живлення лишає старий або новий стан. }
 procedure ManyFiles;
 var
-  I, Cut: Integer;
+  I, Cut: LongInt;
   Name_: string;
   Before: array of Byte;
   Done, AllKept: Boolean;
 
-  function Kept(Skip: Integer): Boolean;
+  function Kept(Skip: LongInt): Boolean;
   var
-    K: Integer;
+    K: LongInt;
     N_: string;
   begin
     Result := Open = KmOk;
@@ -607,7 +607,7 @@ var
   Chunk: string;
   Got: QWord;
   At: QWord;
-  I: Integer;
+  I: LongInt;
 begin
   DiskBlocks := BigBlocks;
   Format_;
@@ -623,7 +623,7 @@ begin
     Got := 0;
     Check((KmExtentRead(Vol, Ext, At, KmBlockSize, @Chunk[1], Got) = KmOk) and
       (Got = KmBlockSize), 'глибоке дерево: читання блока');
-    Check(Chunk = Copy(Src, Integer(At) + 1, KmBlockSize),
+    Check(Chunk = Copy(Src, LongInt(At) + 1, KmBlockSize),
       'глибоке дерево: вміст блока збігається');
   end;
   Got := 0;
@@ -634,10 +634,10 @@ begin
 end;
 
 { Ущільнення до кінця: одним або двома проходами. }
-function Compact: Integer;
+function Compact: LongInt;
 var
   AtStart: Boolean;
-  Pass: Integer;
+  Pass: LongInt;
 begin
   for Pass := 1 to 2 do
   begin
@@ -653,7 +653,7 @@ end;
 { Том із кількома пакетами: малий, порожній і великий файл та багато сміття. }
 procedure FillForCompact;
 var
-  I: Integer;
+  I: LongInt;
   S: string;
 begin
   Format_;
@@ -677,7 +677,7 @@ end;
 procedure Compaction;
 var
   Before, After: QWord;
-  Round, I: Integer;
+  Round, I: LongInt;
   S: string;
 begin
   FillForCompact;
@@ -718,7 +718,7 @@ procedure CompactionTree;
 var
   B: TKomoraBuilder;
   R, D: TKbNode;
-  I: Integer;
+  I: LongInt;
   Before: RawByteString;
   Used: QWord;
 begin
@@ -760,7 +760,7 @@ end;
 procedure CompactionCuts(Torn: Boolean);
 var
   BadCut: string;
-  Phase, Cut, R: Integer;
+  Phase, Cut, R: LongInt;
   Before: array of Byte;
   AtStart, Done: Boolean;
 begin

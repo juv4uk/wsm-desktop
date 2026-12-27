@@ -2,11 +2,11 @@
 { Майстерня значків WSM: HTML-редактор, координатний CSV та матриці override.
   Використовує ui/src/vy_icons_data.inc як єдине джерело початкових пікселів.
   Компіляція з кореня репозиторію:
-    fpc -Mobjfpc -Sh -O2 -vewn -oui/build/icon-workbench ui/tools/icon_workbench.pas
+    fpc -Mfpc -Sh -O2 -vewn -oui/build/icon-workbench ui/tools/icon_workbench.pas
 }
 program icon_workbench;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 
 uses
@@ -48,12 +48,13 @@ function SameBytes(const A, B: string): Boolean;
 begin
   if Length(A) <> Length(B) then
     Exit(False);
-  Result := (Length(A) = 0) or (CompareByte(A[1], B[1], Length(A)) = 0);
+  SameBytes := (Length(A) = 0) or (CompareByte(A[1], B[1], Length(A)) = 0);
 end;
 
 procedure Fail(const MessageText: string);
 begin
-  raise Exception.Create(MessageText);
+  WriteLn(StdErr, 'icon_workbench: ', MessageText);
+  Halt(1);
 end;
 
 function MatrixStyleIndex(const Style: string): LongInt;
@@ -63,7 +64,7 @@ begin
   if Style = 'mixed' then
     Exit(1);
   Fail('Невідомий стиль матриці: ' + Style);
-  Result := -1;
+  MatrixStyleIndex := -1;
 end;
 
 function IconIndexFromKey(const Key: string): LongInt;
@@ -73,7 +74,7 @@ begin
   for I := 0 to IconCount - 1 do
     if IconKeys[I] = Key then
       Exit(I);
-  Result := -1;
+  IconIndexFromKey := -1;
 end;
 
 function IconIndexFromName(const Name: string): LongInt;
@@ -83,12 +84,12 @@ begin
   for I := 0 to IconCount - 1 do
     if IconNames[I] = Name then
       Exit(I);
-  Result := -1;
+  IconIndexFromName := -1;
 end;
 
 function PascalQuote(const Value: string): string;
 begin
-  Result := '''' + StringReplace(Value, '''', '''''', [rfReplaceAll]) + '''';
+  PascalQuote := '''' + StringReplace(Value, '''', '''''', [rfReplaceAll]) + '''';
 end;
 
 function JsonQuote(const Value: string): string;
@@ -96,105 +97,122 @@ var
   I: SizeInt;
   Ch: Char;
 begin
-  Result := '"';
+  JsonQuote := '"';
   for I := 1 to Length(Value) do
   begin
     Ch := Value[I];
     case Ch of
-      '"': Result := Result + '\"';
-      '\': Result := Result + '\\';
-      '<': Result := Result + '\u003c';
-      '>': Result := Result + '\u003e';
-      '&': Result := Result + '\u0026';
-      #8: Result := Result + '\b';
-      #9: Result := Result + '\t';
-      #10: Result := Result + '\n';
-      #12: Result := Result + '\f';
-      #13: Result := Result + '\r';
+      '"': JsonQuote := JsonQuote + '\"';
+      '\': JsonQuote := JsonQuote + '\\';
+      '<': JsonQuote := JsonQuote + '\u003c';
+      '>': JsonQuote := JsonQuote + '\u003e';
+      '&': JsonQuote := JsonQuote + '\u0026';
+      #8: JsonQuote := JsonQuote + '\b';
+      #9: JsonQuote := JsonQuote + '\t';
+      #10: JsonQuote := JsonQuote + '\n';
+      #12: JsonQuote := JsonQuote + '\f';
+      #13: JsonQuote := JsonQuote + '\r';
     else
       if Ord(Ch) < 32 then
-        Result := Result + '\u' + IntToHex(Ord(Ch), 4)
+        JsonQuote := JsonQuote + '\u' + IntToHex(Ord(Ch), 4)
       else
-        Result := Result + Ch;
+        JsonQuote := JsonQuote + Ch;
     end;
   end;
-  Result := Result + '"';
+  JsonQuote := JsonQuote + '"';
 end;
 
 function CsvQuote(const Value: string): string;
 begin
-  Result := '"' + StringReplace(Value, '"', '""', [rfReplaceAll]) + '"';
+  CsvQuote := '"' + StringReplace(Value, '"', '""', [rfReplaceAll]) + '"';
 end;
 
 function PixelLabel(const Ch: Char): string;
 begin
   case Ch of
-    '#': Result := 'black';
-    '.': Result := 'white';
-    ' ': Result := 'transparent';
+    '#': PixelLabel := 'black';
+    '.': PixelLabel := 'white';
+    ' ': PixelLabel := 'transparent';
   else
     Fail('Недопустимий піксель: ' + Ch);
-    Result := '';
+    PixelLabel := '';
   end;
 end;
 
-procedure ValidateMatrix(const Matrix: TIconMatrix);
+function ValidateMatrix(const Matrix: TIconMatrix; var Err: string): Boolean;
 var
   Y, X: LongInt;
   Row: string;
 begin
+  ValidateMatrix := True;
+  Err := '';
   for Y := 0 to IconSize - 1 do
   begin
     Row := Matrix[Y];
     if Length(Row) <> IconSize then
-      Fail(Format('Рядок %d має %d символів замість %d',
-        [Y + 1, Length(Row), IconSize]));
+    begin
+      Err := Format('Рядок %d має %d символів замість %d',
+        [Y + 1, Length(Row), IconSize]);
+      ValidateMatrix := False;
+      Exit;
+    end;
     for X := 1 to IconSize do
       if not (Row[X] in ['#', '.', ' ']) then
-        Fail(Format('Недопустимий символ у координаті x=%d, y=%d', [X - 1, Y]));
+      begin
+        Err := Format('Недопустимий символ у координаті x=%d, y=%d', [X - 1, Y]);
+        ValidateMatrix := False;
+        Exit;
+      end;
   end;
 end;
 
-procedure LoadMatrixFile(const FileName: string; out Matrix: TIconMatrix);
+procedure ValidateMatrixOrFail(const Matrix: TIconMatrix);
+var
+  Err: string;
+begin
+  if not ValidateMatrix(Matrix, Err) then
+    Fail(Err);
+end;
+
+procedure LoadMatrixFile(const FileName: string; var Matrix: TIconMatrix);
 var
   Lines: TStringList;
   Y: LongInt;
   Row: string;
 begin
+  if not FileExists(FileName) then
+    Fail('Не вдалося відкрити файл матриці: ' + FileName);
   Lines := TStringList.Create;
-  try
-    Lines.LoadFromFile(FileName);
-    if (Lines.Count > 0) and (Copy(Lines[0], 1, 3) = #$EF#$BB#$BF) then
-    begin
-      Row := Lines[0];
-      Delete(Row, 1, 3);
-      Lines[0] := Row;
-    end;
-    if (Lines.Count = IconSize + 1) and (Lines[IconSize] = '') then
-      Lines.Delete(IconSize);
-    if Lines.Count <> IconSize then
-      Fail(Format('Матриця має %d рядків; потрібно рівно %d', [Lines.Count, IconSize]));
-    for Y := 0 to IconSize - 1 do
-    begin
-      Row := Lines[Y];
-      if Length(Row) <> IconSize then
-        Fail(Format('Рядок %d має %d символів; потрібно %d',
-          [Y + 1, Length(Row), IconSize]));
-      Matrix[Y] := Row;
-    end;
-  finally
-    Lines.Free;
+  Lines.LoadFromFile(FileName);
+  if (Lines.Count > 0) and (Copy(Lines[0], 1, 3) = #$EF#$BB#$BF) then
+  begin
+    Row := Lines[0];
+    Delete(Row, 1, 3);
+    Lines[0] := Row;
   end;
-  ValidateMatrix(Matrix);
+  if (Lines.Count = IconSize + 1) and (Lines[IconSize] = '') then
+    Lines.Delete(IconSize);
+  if Lines.Count <> IconSize then
+    Fail(Format('Матриця має %d рядків; потрібно рівно %d', [Lines.Count, IconSize]));
+  for Y := 0 to IconSize - 1 do
+  begin
+    Row := Lines[Y];
+    if Length(Row) <> IconSize then
+      Fail(Format('Рядок %d має %d символів; потрібно %d',
+        [Y + 1, Length(Row), IconSize]));
+    Matrix[Y] := Row;
+  end;
+  Lines.Free;
+  ValidateMatrixOrFail(Matrix);
 end;
 
 function MatrixText(const Matrix: TIconMatrix): string;
 var
   Y: LongInt;
 begin
-  Result := '';
+  MatrixText := '';
   for Y := 0 to IconSize - 1 do
-    Result := Result + Matrix[Y] + LineEnding;
+    MatrixText := MatrixText + Matrix[Y] + LineEnding;
 end;
 
 
@@ -203,16 +221,13 @@ var
   Lines: TStringList;
   Y: LongInt;
 begin
-  ValidateMatrix(Matrix);
+  ValidateMatrixOrFail(Matrix);
   ForceDirectories(ExtractFileDir(FileName));
   Lines := TStringList.Create;
-  try
-    for Y := 0 to IconSize - 1 do
-      Lines.Add(Matrix[Y]);
-    Lines.SaveToFile(FileName);
-  finally
-    Lines.Free;
-  end;
+  for Y := 0 to IconSize - 1 do
+    Lines.Add(Matrix[Y]);
+  Lines.SaveToFile(FileName);
+  Lines.Free;
 end;
 
 procedure InitMatrices;
@@ -241,76 +256,73 @@ var
   RowCounts: array[0..1, 0..IconCount - 1] of LongInt;
 begin
   Lines := TStringList.Create;
-  try
-    if not FileExists(FileName) then
-      Fail('Не знайдено канонічну таблицю: ' + FileName);
-    Lines.LoadFromFile(FileName);
-    FillChar(RowCounts, SizeOf(RowCounts), 0);
-    Mode := -1;
-    IconIndex := -1;
-    RowIndex := 0;
+  if not FileExists(FileName) then
+    Fail('Не знайдено канонічну таблицю: ' + FileName);
+  Lines.LoadFromFile(FileName);
+  FillChar(RowCounts, SizeOf(RowCounts), 0);
+  Mode := -1;
+  IconIndex := -1;
+  RowIndex := 0;
 
-    for Y := 0 to Lines.Count - 1 do
+  for Y := 0 to Lines.Count - 1 do
+  begin
+    LineText := Lines[Y];
+    if Pos('IconArtDither: array', LineText) > 0 then
     begin
-      LineText := Lines[Y];
-      if Pos('IconArtDither: array', LineText) > 0 then
-      begin
-        Mode := 1;
-        IconIndex := -1;
-        RowIndex := 0;
-        Continue;
-      end;
-      if Pos('IconArt: array', LineText) > 0 then
-      begin
-        Mode := 0;
-        IconIndex := -1;
-        RowIndex := 0;
-        Continue;
-      end;
-      if Mode < 0 then
-        Continue;
-
-      OpenBrace := Pos('{', LineText);
-      CloseBrace := Pos('}', LineText);
-      if (Pos('(', LineText) > 0) and (OpenBrace > 0) and (CloseBrace > OpenBrace) then
-      begin
-        Inc(IconIndex);
-        RowIndex := 0;
-        if IconIndex >= IconCount then
-          Fail('У канонічній таблиці забагато значків');
-        IconLabel := Trim(Copy(LineText, OpenBrace + 1, CloseBrace - OpenBrace - 1));
-        if not SameBytes(IconLabel, IconNames[IconIndex]) then
-          Fail(Format('Несподівана назва значка %d: %s',
-            [IconIndex, IconLabel]));
-        Continue;
-      end;
-
-      if IconIndex < 0 then
-        Continue;
-      Quote1 := Pos('''', LineText);
-      if Quote1 = 0 then
-        Continue;
-      Quote2 := PosEx('''', LineText, Quote1 + 1);
-      if Quote2 = 0 then
-        Fail('Незакритий рядок у канонічній таблиці');
-      RowText := Copy(LineText, Quote1 + 1, Quote2 - Quote1 - 1);
-      if Length(RowText) <> IconSize then
-        Fail(Format('Канонічний рядок %d значка %s має ширину %d',
-          [RowIndex + 1, IconNames[IconIndex], Length(RowText)]));
-      if RowIndex >= IconSize then
-        Fail('У канонічному значку забагато рядків');
-
-      if Mode = 0 then
-        FlatIcons[IconIndex][RowIndex] := RowText
-      else
-        MixedIcons[IconIndex][RowIndex] := RowText;
-
-      Inc(RowCounts[Mode, IconIndex]);
-      Inc(RowIndex);
+      Mode := 1;
+      IconIndex := -1;
+      RowIndex := 0;
+      Continue;
     end;
-  finally
-    Lines.Free;
+    if Pos('IconArt: array', LineText) > 0 then
+    begin
+      Mode := 0;
+      IconIndex := -1;
+      RowIndex := 0;
+      Continue;
+    end;
+    if Mode < 0 then
+      Continue;
+
+    OpenBrace := Pos('{', LineText);
+    CloseBrace := Pos('}', LineText);
+    if (Pos('(', LineText) > 0) and (OpenBrace > 0) and (CloseBrace > OpenBrace) then
+    begin
+      Inc(IconIndex);
+      RowIndex := 0;
+      if IconIndex >= IconCount then
+        Fail('У канонічній таблиці забагато значків');
+      IconLabel := Trim(Copy(LineText, OpenBrace + 1, CloseBrace - OpenBrace - 1));
+      if not SameBytes(IconLabel, IconNames[IconIndex]) then
+        Fail(Format('Несподівана назва значка %d: %s',
+          [IconIndex, IconLabel]));
+      Continue;
+    end;
+
+    if IconIndex < 0 then
+      Continue;
+    Quote1 := Pos('''', LineText);
+    if Quote1 = 0 then
+      Continue;
+    Quote2 := PosEx('''', LineText, Quote1 + 1);
+    if Quote2 = 0 then
+      Fail('Незакритий рядок у канонічній таблиці');
+    RowText := Copy(LineText, Quote1 + 1, Quote2 - Quote1 - 1);
+    if Length(RowText) <> IconSize then
+      Fail(Format('Канонічний рядок %d значка %s має ширину %d',
+        [RowIndex + 1, IconNames[IconIndex], Length(RowText)]));
+    if RowIndex >= IconSize then
+      Fail('У канонічному значку забагато рядків');
+
+    if Mode = 0 then
+      FlatIcons[IconIndex][RowIndex] := RowText
+    else
+      MixedIcons[IconIndex][RowIndex] := RowText;
+
+    Inc(RowCounts[Mode, IconIndex]);
+    Inc(RowIndex);
   end;
+  Lines.Free;
 
   for Y := 0 to IconCount - 1 do
   begin
@@ -328,36 +340,36 @@ var
   I, Y: LongInt;
   Differs: Boolean;
 begin
-  Result := '[';
+  BuildEditorJson := '[';
   for I := 0 to IconCount - 1 do
   begin
     if I > 0 then
-      Result := Result + ',';
+      BuildEditorJson := BuildEditorJson + ',';
     Differs := False;
     for Y := 0 to IconSize - 1 do
       if FlatIcons[I][Y] <> MixedIcons[I][Y] then
         Differs := True;
 
-    Result := Result + '{"name":' + JsonQuote(IconNames[I]) + ',"flat":[';
+    BuildEditorJson := BuildEditorJson + '{"name":' + JsonQuote(IconNames[I]) + ',"flat":[';
     for Y := 0 to IconSize - 1 do
     begin
       if Y > 0 then
-        Result := Result + ',';
-      Result := Result + JsonQuote(FlatIcons[I][Y]);
+        BuildEditorJson := BuildEditorJson + ',';
+      BuildEditorJson := BuildEditorJson + JsonQuote(FlatIcons[I][Y]);
     end;
-    Result := Result + '],"mixed":[';
+    BuildEditorJson := BuildEditorJson + '],"mixed":[';
     for Y := 0 to IconSize - 1 do
     begin
       if Y > 0 then
-        Result := Result + ',';
-      Result := Result + JsonQuote(MixedIcons[I][Y]);
+        BuildEditorJson := BuildEditorJson + ',';
+      BuildEditorJson := BuildEditorJson + JsonQuote(MixedIcons[I][Y]);
     end;
     if Differs then
-      Result := Result + '],"mixed_differs":true}'
+      BuildEditorJson := BuildEditorJson + '],"mixed_differs":true}'
     else
-      Result := Result + '],"mixed_differs":false}';
+      BuildEditorJson := BuildEditorJson + '],"mixed_differs":false}';
   end;
-  Result := Result + ']';
+  BuildEditorJson := BuildEditorJson + ']';
 end;
 
 procedure WriteEditorHtml(const OutputFile, TemplateFile: string);
@@ -369,12 +381,9 @@ begin
   if not FileExists(TemplateFile) then
     Fail('Не знайдено HTML-шаблон: ' + TemplateFile);
   Lines := TStringList.Create;
-  try
-    Lines.LoadFromFile(TemplateFile);
-    HtmlText := Lines.Text;
-  finally
-    Lines.Free;
-  end;
+  Lines.LoadFromFile(TemplateFile);
+  HtmlText := Lines.Text;
+  Lines.Free;
   Position := Pos('__ICON_DATA__', HtmlText);
   if Position = 0 then
     Fail('У HTML-шаблоні немає маркера __ICON_DATA__');
@@ -385,12 +394,9 @@ begin
   if ExtractFileDir(OutputFile) <> '' then
     ForceDirectories(ExtractFileDir(OutputFile));
   Lines := TStringList.Create;
-  try
-    Lines.Text := HtmlText;
-    Lines.SaveToFile(OutputFile);
-  finally
-    Lines.Free;
-  end;
+  Lines.Text := HtmlText;
+  Lines.SaveToFile(OutputFile);
+  Lines.Free;
 end;
 
 function BuildCsv: string;
@@ -398,7 +404,7 @@ var
   I, X, Y: LongInt;
   Changed: LongInt;
 begin
-  Result := 'icon_index,icon,x,y,flat,mixed,changed' + LineEnding;
+  BuildCsv := 'icon_index,icon,x,y,flat,mixed,changed' + LineEnding;
   for I := 0 to IconCount - 1 do
     for Y := 0 to IconSize - 1 do
       for X := 0 to IconSize - 1 do
@@ -407,7 +413,7 @@ begin
           Changed := 1
         else
           Changed := 0;
-        Result := Result + IntToStr(I) + ',' + CsvQuote(IconNames[I]) + ',' +
+        BuildCsv := BuildCsv + IntToStr(I) + ',' + CsvQuote(IconNames[I]) + ',' +
           IntToStr(X) + ',' + IntToStr(Y) + ',' +
           PixelLabel(FlatIcons[I][Y][X + 1]) + ',' +
           PixelLabel(MixedIcons[I][Y][X + 1]) + ',' +
@@ -415,12 +421,14 @@ begin
       end;
 end;
 
-procedure WriteTextFile(const FileName, Content: string);
+function WriteTextFile(const FileName, Content: string; var Err: string): Boolean;
 var
   Stream: TFileStream;
   TempName, BackupName: string;
   HadOriginal: Boolean;
 begin
+  WriteTextFile := False;
+  Err := '';
   if ExtractFileDir(FileName) <> '' then
     ForceDirectories(ExtractFileDir(FileName));
   TempName := FileName + '.tmp';
@@ -431,18 +439,16 @@ begin
     DeleteFile(BackupName);
 
   Stream := TFileStream.Create(TempName, fmCreate);
-  try
-    if Length(Content) > 0 then
-      Stream.WriteBuffer(Content[1], Length(Content));
-  finally
-    Stream.Free;
-  end;
+  if Length(Content) > 0 then
+    Stream.WriteBuffer(Content[1], Length(Content));
+  Stream.Free;
 
   HadOriginal := FileExists(FileName);
   if HadOriginal and (not RenameFile(FileName, BackupName)) then
   begin
     DeleteFile(TempName);
-    Fail('Не вдалося зберегти попередню версію: ' + FileName);
+    Err := 'Не вдалося зберегти попередню версію: ' + FileName;
+    Exit;
   end;
 
   if not RenameFile(TempName, FileName) then
@@ -450,11 +456,21 @@ begin
     if HadOriginal then
       RenameFile(BackupName, FileName);
     DeleteFile(TempName);
-    Fail('Не вдалося записати файл: ' + FileName);
+    Err := 'Не вдалося записати файл: ' + FileName;
+    Exit;
   end;
 
   if HadOriginal then
     DeleteFile(BackupName);
+  WriteTextFile := True;
+end;
+
+procedure WriteTextFileOrFail(const FileName, Content: string);
+var
+  Err: string;
+begin
+  if not WriteTextFile(FileName, Content, Err) then
+    Fail(Err);
 end;
 
 procedure LoadExistingOverrides(const Directory: string);
@@ -480,31 +496,28 @@ begin
   Found := FindFirst(IncludeTrailingPathDelimiter(Directory) + '*.txt', faAnyFile, Search);
   if Found <> 0 then
     Exit;
-  try
-    repeat
-      if (Search.Attr and faDirectory) = 0 then
-      begin
-        Stem := ChangeFileExt(Search.Name, '');
-        Dash := LastDelimiter('-', Stem);
-        if Dash = 0 then
-          Fail('Невідомий файл матриці: ' + Search.Name);
-        Key := Copy(Stem, 1, Dash - 1);
-        Style := Copy(Stem, Dash + 1, MaxInt);
-        IconIndex := IconIndexFromKey(Key);
-        StyleIndex := MatrixStyleIndex(Style);
-        if IconIndex < 0 then
-          Fail('Невідомий ключ значка у файлі: ' + Search.Name);
-        if OverrideFlags[StyleIndex, IconIndex] then
-          Fail('Дубль матриці значка: ' + Search.Name);
-        FileName := IncludeTrailingPathDelimiter(Directory) + Search.Name;
-        LoadMatrixFile(FileName, Matrix);
-        OverrideMatrices[StyleIndex, IconIndex] := Matrix;
-        OverrideFlags[StyleIndex, IconIndex] := True;
-      end;
-    until FindNext(Search) <> 0;
-  finally
-    FindClose(Search);
-  end;
+  repeat
+    if (Search.Attr and faDirectory) = 0 then
+    begin
+      Stem := ChangeFileExt(Search.Name, '');
+      Dash := LastDelimiter('-', Stem);
+      if Dash = 0 then
+        Fail('Невідомий файл матриці: ' + Search.Name);
+      Key := Copy(Stem, 1, Dash - 1);
+      Style := Copy(Stem, Dash + 1, MaxInt);
+      IconIndex := IconIndexFromKey(Key);
+      StyleIndex := MatrixStyleIndex(Style);
+      if IconIndex < 0 then
+        Fail('Невідомий ключ значка у файлі: ' + Search.Name);
+      if OverrideFlags[StyleIndex, IconIndex] then
+        Fail('Дубль матриці значка: ' + Search.Name);
+      FileName := IncludeTrailingPathDelimiter(Directory) + Search.Name;
+      LoadMatrixFile(FileName, Matrix);
+      OverrideMatrices[StyleIndex, IconIndex] := Matrix;
+      OverrideFlags[StyleIndex, IconIndex] := True;
+    end;
+  until FindNext(Search) <> 0;
+  FindClose(Search);
 end;
 
 function BuildPascalOverrideInclude: string;
@@ -513,35 +526,32 @@ var
   I, Y: LongInt;
 begin
   Lines := TStringList.Create;
-  try
-    Lines.Add('{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }');
-    Lines.Add('{ Створено ui/tools/icon_workbench.pas; не редагувати вручну. }');
-    for I := 0 to IconCount - 1 do
+  Lines.Add('{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }');
+  Lines.Add('{ Створено ui/tools/icon_workbench.pas; не редагувати вручну. }');
+  for I := 0 to IconCount - 1 do
+  begin
+    if OverrideFlags[0, I] then
     begin
-      if OverrideFlags[0, I] then
-      begin
-        Lines.Add(Format('IconUserFlatEnabled[%d] := True;', [I]));
-        for Y := 0 to IconSize - 1 do
-          Lines.Add(Format('IconUserFlatRows[%d, %d] := %s;',
-            [I, Y, PascalQuote(OverrideMatrices[0, I][Y])]));
-      end;
-      if OverrideFlags[1, I] then
-      begin
-        Lines.Add(Format('IconUserMixedEnabled[%d] := True;', [I]));
-        for Y := 0 to IconSize - 1 do
-          Lines.Add(Format('IconUserMixedRows[%d, %d] := %s;',
-            [I, Y, PascalQuote(OverrideMatrices[1, I][Y])]));
-      end;
+      Lines.Add(Format('IconUserFlatEnabled[%d] := True;', [I]));
+      for Y := 0 to IconSize - 1 do
+        Lines.Add(Format('IconUserFlatRows[%d, %d] := %s;',
+          [I, Y, PascalQuote(OverrideMatrices[0, I][Y])]));
     end;
-    Result := Lines.Text;
-  finally
-    Lines.Free;
+    if OverrideFlags[1, I] then
+    begin
+      Lines.Add(Format('IconUserMixedEnabled[%d] := True;', [I]));
+      for Y := 0 to IconSize - 1 do
+        Lines.Add(Format('IconUserMixedRows[%d, %d] := %s;',
+          [I, Y, PascalQuote(OverrideMatrices[1, I][Y])]));
+    end;
   end;
+  BuildPascalOverrideInclude := Lines.Text;
+  Lines.Free;
 end;
 
 function OverrideFileName(const Directory, Key, Style: string): string;
 begin
-  Result := IncludeTrailingPathDelimiter(Directory) + Key + '-' + Style + '.txt';
+  OverrideFileName := IncludeTrailingPathDelimiter(Directory) + Key + '-' + Style + '.txt';
 end;
 
 procedure ApplyLoadedOverridesToCanonical(const Directory: string);
@@ -565,7 +575,7 @@ procedure ApplyOverride(const MatrixFile, Key, Style, Directory: string;
 var
   IconIndex, StyleIndex, RowIndex: LongInt;
   Matrix: TIconMatrix;
-  Target, PreviousText, IncludeText: string;
+  Target, PreviousText, IncludeText, Err, WriteErr: string;
   HadPrevious: Boolean;
   Lines: TStringList;
 begin
@@ -587,27 +597,24 @@ begin
   if HadPrevious then
   begin
     Lines := TStringList.Create;
-    try
-      Lines.LoadFromFile(Target);
-      PreviousText := Lines.Text;
-    finally
-      Lines.Free;
-    end;
+    Lines.LoadFromFile(Target);
+    PreviousText := Lines.Text;
+    Lines.Free;
   end;
 
   ForceDirectories(Directory);
-  WriteTextFile(Target, MatrixText(Matrix));
+  WriteTextFileOrFail(Target, MatrixText(Matrix));
 
   if GenerateInclude then
   begin
-    try
-      WriteTextFile(DefaultOverrideInclude, IncludeText);
-    except
+    if not WriteTextFile(DefaultOverrideInclude, IncludeText, Err) then
+    begin
+      WriteErr := Err;
       if HadPrevious then
-        WriteTextFile(Target, PreviousText)
+        WriteTextFile(Target, PreviousText, Err)
       else
         DeleteFile(Target);
-      raise;
+      Fail(WriteErr);
     end;
   end;
 end;
@@ -616,7 +623,7 @@ procedure ResetOverride(const Key, Style, Directory: string;
   GenerateInclude: Boolean);
 var
   IconIndex, StyleIndex, RowIndex: LongInt;
-  Target, PreviousText, IncludeText: string;
+  Target, PreviousText, IncludeText, Err, WriteErr: string;
   HadPrevious: Boolean;
   Lines: TStringList;
 begin
@@ -631,12 +638,9 @@ begin
   if HadPrevious then
   begin
     Lines := TStringList.Create;
-    try
-      Lines.LoadFromFile(Target);
-      PreviousText := Lines.Text;
-    finally
-      Lines.Free;
-    end;
+    Lines.LoadFromFile(Target);
+    PreviousText := Lines.Text;
+    Lines.Free;
   end;
 
   OverrideFlags[StyleIndex, IconIndex] := False;
@@ -651,12 +655,12 @@ begin
 
   if GenerateInclude then
   begin
-    try
-      WriteTextFile(DefaultOverrideInclude, IncludeText);
-    except
+    if not WriteTextFile(DefaultOverrideInclude, IncludeText, Err) then
+    begin
+      WriteErr := Err;
       if HadPrevious then
-        WriteTextFile(Target, PreviousText);
-      raise;
+        WriteTextFile(Target, PreviousText, Err);
+      Fail(WriteErr);
     end;
   end;
 end;
@@ -668,31 +672,27 @@ end;
 }
 function TextHas(const Sub, Text: string): Boolean;
 begin
-  Result := Pos(UnicodeString(Sub), UnicodeString(Text)) > 0;
+  TextHas := Pos(UnicodeString(Sub), UnicodeString(Text)) > 0;
 end;
 
 procedure SelfTest;
 var
   Matrix: TIconMatrix;
   Y: LongInt;
-  JsonText, CsvText, PascalText: string;
+  JsonText, CsvText, PascalText, Err: string;
 begin
   InitMatrices;
   LoadCanonicalInclude(DefaultInclude);
   for Y := 0 to IconSize - 1 do
     Matrix[Y] := StringOfChar('#', IconSize);
-  ValidateMatrix(Matrix);
+  ValidateMatrixOrFail(Matrix);
   Matrix[0] := StringOfChar('.', IconSize);
-  ValidateMatrix(Matrix);
-  try
-    Matrix[0] := StringOfChar('@', IconSize);
-    ValidateMatrix(Matrix);
+  ValidateMatrixOrFail(Matrix);
+  Matrix[0] := StringOfChar('@', IconSize);
+  if ValidateMatrix(Matrix, Err) then
     Fail('Самотест прийняв невідомий символ');
-  except
-    on E: Exception do
-      if not TextHas('Недопустимий символ', E.Message) then
-        raise;
-  end;
+  if not TextHas('Недопустимий символ', Err) then
+    Fail('Самотест відхилив матрицю з іншої причини: ' + Err);
   Matrix[0] := StringOfChar('#', IconSize);
 
   JsonText := BuildEditorJson;
@@ -843,7 +843,7 @@ begin
     if DryRun or GenerateInclude or (IconKey <> '') or (Style <> '') then
       Fail('--pixels-csv не поєднується з параметрами матриці');
     ApplyLoadedOverridesToCanonical(OverrideDir);
-    WriteTextFile(OutputFile, BuildCsv);
+    WriteTextFileOrFail(OutputFile, BuildCsv);
     WriteLn('CSV створено: ', OutputFile);
   end
   else if Action = 'apply' then
@@ -896,13 +896,5 @@ begin
 end;
 
 begin
-  try
-    Run;
-  except
-    on E: Exception do
-    begin
-      WriteLn(StdErr, 'icon_workbench: ', E.Message);
-      Halt(1);
-    end;
-  end;
+  Run;
 end.
