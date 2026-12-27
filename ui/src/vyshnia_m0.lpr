@@ -30,11 +30,11 @@ program vyshnia_m0;
 {$UNITPATH ../../tools/pascal/kistochka}
 
 uses
-  vy_wm_types,
+  vy_wm_about, vy_wm_pages, vy_wm_panels, vy_wm_types,
   {$IFDEF WINDOWS}Windows,{$ENDIF}
   {$IFDEF UNIX}BaseUnix, cwstring,{$ENDIF}
   SysUtils, Classes, vy_os_types, vy_os, vy_region, vy_frame, vy_out, vy_scene, vy_fb, vy_wm, vy_wm_settings, vy_bootlist, vy_idle, vy_tail, vy_editor, vy_replay, vy_agent_host, vy_run,
-  vy_events, vy_access, vy_cmd, vy_input, vy_text, vy_cells, vy_proto, vy_proc, vy_ctrl, vy_core, vy_fm, vy_layout, vy_screen, vy_settings, vy_net, vy_clock, vy_galaxy, vy_star, vy_ornament, vy_seed, vy_frametime, vy_icons, vy_shepherd, vy_realfs, vy_sysinfo, vy_install_app, vy_install_host, vy_install_pkgs_host, vy_install_image_host, vy_editor_host, vy_editor_syntax, vy_packages_host, vy_install_hw, vy_hw_sysfs, vy_hw_report, vy_hw_modules, vy_hw_profile, vy_install_dlg, vy_install, vy_install_plan, vy_dock;
+  vy_events, vy_access, vy_cmd, vy_input, vy_text, vy_cells, vy_proto, vy_proc, vy_ctrl, vy_core, vy_fm, vy_layout, vy_screen, vy_settings, vy_net, vy_clock, vy_galaxy, vy_star, vy_ornament, vy_seed, vy_frametime, vy_icons, vy_shepherd, vy_realfs, vy_sysinfo, vy_install_app, vy_install_host, vy_install_pkgs_host, vy_install_image_host, vy_editor_host, vy_editor_syntax, vy_packages_host, vy_install_hw, vy_hw_sysfs, vy_hw_report, vy_hw_modules, vy_hw_profile, vy_install_dlg, vy_install, vy_install_plan, vy_dock, vy_wm_menu;
 
 var
   Failures: LongInt = 0;
@@ -636,7 +636,7 @@ var
   Dlg: TDialog;
 begin
   WmInit(Wm, 200, 120);
-  WmAdd(Wm, 20, 20, 80, 50, 2, 'Вікно');
+  WmAdd(Wm, 20, 20, 80, 50, 2, 'Вікно', 0);
   SetLength(D, 0);
   WmPointerDown(Wm, 20 + 80 - 3, 20 + 50 - 3, D);
   Check('розмір: клік у куті починає зміну', Wm.Resizing and not Wm.Dragging);
@@ -1516,7 +1516,7 @@ begin
         Inc(Diff);
   Check('про систему: кадри торта справді відрізняються', (Diff > 4) and (Diff < 200));
 
-  WmAdd(Wm, 72, 50, 90, 70, 1, 'Перекриття');
+  WmAdd(Wm, 72, 50, 90, 70, 1, 'Перекриття', 0);
   AboutIndex := 0;
   InitialFrame := Wm.Win[AboutIndex].AnimFrame;
   SetLength(Dmg, 0);

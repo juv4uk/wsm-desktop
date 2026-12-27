@@ -8,7 +8,7 @@
 }
 unit vy_run;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -23,9 +23,9 @@ var
 implementation
 
 uses
-  vy_wm_types,
+  vy_wm_about, vy_wm_types,
   SysUtils, vy_region, vy_frame, vy_fb, vy_input, vy_wm, vy_wm_settings, vy_idle, vy_scene, vy_events, vy_cmd, vy_core, vy_app, vy_editor, vy_packages, vy_fm,
-  vy_cells, vy_proto, vy_proc, vy_screen, vy_settings, vy_clock, vy_galaxy, vy_seed, vy_icons, vy_frametime, vy_install_app, vy_easter, vy_theme, vy_realfs, vy_x11, vy_agent_host;
+  vy_cells, vy_proto, vy_proc, vy_screen, vy_settings, vy_clock, vy_galaxy, vy_seed, vy_icons, vy_frametime, vy_install_app, vy_easter, vy_theme, vy_realfs, vy_x11, vy_agent_host, vy_wm_menu;
 
 const
   AppFp = 4;           { номер програми в TWm.Apps }
@@ -91,7 +91,7 @@ var
     I: LongInt;
   begin
     I := WmFindApp(Wm, AppFp);
-    Result := AppOn and Pr.Alive and (I >= 0) and (Wm.MenuSel < 0) and
+    AppFocused := AppOn and Pr.Alive and (I >= 0) and (Wm.MenuSel < 0) and
       (KeyTop(Wm) = I) and not Wm.Win[I].Minimized;
   end;
 
@@ -148,7 +148,7 @@ var
   var
     I, K, Col, Row, Btn: LongInt;
   begin
-    Result := False;
+    AppTake := False;
     if (not AppFocused) or (E.Kind = evMouseMenu) then
       Exit;           { зоря належить системі, програма її не бачить }
     I := WmFindApp(Wm, AppFp);
@@ -161,15 +161,15 @@ var
       if K >= 0 then
       begin
         ProcSend(Pr, EvCommand(K));
-        Exit(True);
+        AppTake := True; Exit;
       end;
       if K = -2 then
-        Exit(True);        { пункт є, але вимкнений: рідна клавіша програми не діє }
+        begin AppTake := True; Exit; end;        { пункт є, але вимкнений: рідна клавіша програми не діє }
       K := PhysKey(E.Key, E.Mods);
       if K = 0 then
         Exit;
       ProcSend(Pr, vy_proto.EvKey(K));
-      Exit(True);
+      AppTake := True; Exit;
     end;
     Col := (E.X - (Wm.Win[I].X + 1));
     Row := (E.Y - (Wm.Win[I].Y + TitleH));
@@ -192,7 +192,7 @@ var
       LastCol := Col; LastRow := Row; LastBtn := Btn;
       ProcSend(Pr, EvMouse(Col, Row, Btn));
     end;
-    Result := True;
+    AppTake := True;
   end;
 
   { Курсор програми: клітинка на мить інвертується під час малювання. }
@@ -218,14 +218,14 @@ var
     CH := CanvasHeights[ScreenCfg.Canvas];
     S := ScreenEffectiveScale(ScreenCfg, D.Info.Width, D.Info.Height);
     if S < 1 then
-      Exit(False);
+      begin Relayout := False; Exit; end;
     Wm.DisplayScale := S;
     WmResize(Wm, CW, CH);
     FrameInitScaled(F, CW, CH, S);
     if not FbScale(D.Info, F, Scale, OffX, OffY) then
-      Exit(False);
+      begin Relayout := False; Exit; end;
     WmPaintAll(Wm, F);
-    Result := True;
+    Relayout := True;
   end;
 
   procedure Present;
@@ -298,12 +298,12 @@ begin
   if UseX11 then
   begin
     FillChar(D, SizeOf(D), 0);
-    Result := X11Open(Dev, XWindowWidth, XWindowHeight, X11, Inp);
+    RunDesktop := X11Open(Dev, XWindowWidth, XWindowHeight, X11, Inp);
     D.Info := X11.Info;
   end
   else
-    Result := FbOpen(Dev, D);
-  if Result <> '' then
+    RunDesktop := FbOpen(Dev, D);
+  if RunDesktop <> '' then
     Exit;
   BuildStartDesktop(Wm, F);   { чистий стіл: значки й меню, без демонстраційних вікон }
   PackagesRegisterMenu(Wm, Damage);
@@ -321,11 +321,8 @@ begin
   SetLength(Damage, 0);
   WmDockApply(Wm, Damage);
   PackageFs := TRealFs.Create('');
-  try
-    WmDeskPackagesLoad(Wm, PackageFs, '/bazar');
-  finally
-    PackageFs.Free;
-  end;
+  WmDeskPackagesLoad(Wm, PackageFs, '/bazar');
+  PackageFs.Free;
   if Wm.DeskPackages.Rejected > 0 then
     WriteLn('пакетів із хибними картками або значками пропущено: ',
       Wm.DeskPackages.Rejected);
@@ -341,7 +338,7 @@ begin
   if not Relayout then
   begin
     CloseScreen;
-    Exit('екран менший за кадр');
+    RunDesktop := 'екран менший за кадр'; Exit;
   end;
   RegInit(Reg);
   RegisterStandard(Reg);
