@@ -326,6 +326,7 @@ tools/pascal/kistochka/compat/codegen/kernel_paramstr.pas	pas	program	fpc	tools/
 tools/pascal/kistochka/compat/codegen/kernel_paren_store.pas	pas	program	objfpc	tools/pascal
 tools/pascal/kistochka/compat/codegen/kernel_pchar_cast_index.pas	pas	program	objfpc	tools/pascal
 tools/pascal/kistochka/compat/codegen/kernel_peephole.pas	pas	program	fpc	tools/pascal
+tools/pascal/kistochka/compat/codegen/kernel_pointer_after_open_array.pas	pas	program	fpc	tools/pascal
 tools/pascal/kistochka/compat/codegen/kernel_pointer_arg_types.pas	pas	program	fpc	tools/pascal
 tools/pascal/kistochka/compat/codegen/kernel_pointer_arith.pas	pas	program	fpc	tools/pascal
 tools/pascal/kistochka/compat/codegen/kernel_pointer_cast_aggregate.pas	pas	program	objfpc	tools/pascal
