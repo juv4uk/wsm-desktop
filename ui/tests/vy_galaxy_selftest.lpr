@@ -22,7 +22,7 @@ program vy_galaxy_selftest;
 
 uses
   {$ifdef unix}cwstring,{$endif}
-  SysUtils, Math, vy_galaxy;
+  SysUtils, vy_galaxy;
 
 var
   Failures: LongInt = 0;
@@ -67,62 +67,57 @@ end;
 procedure TestFog;
 var
   Z: LongInt;
-  V, Prev: Double;
+  V, Prev: LongInt;
   Bad: LongInt;
 begin
-  Check('туман при Z=0 дорівнює 0', GalaxyFog(0) = 0.0, '');
-  Check('туман при Z=6 дорівнює 0', GalaxyFog(6) = 0.0, '');
-  Check('туман при Z=16 дорівнює 1', GalaxyFog(16) = 1.0, '');
-  Check('туман при Z=21 дорівнює 1', GalaxyFog(21) = 1.0, '');
-  Check('туман при Z=-5 не від''ємний', GalaxyFog(-5) >= 0.0, '');
+  Check('туман при Z=0 дорівнює 0', GalaxyFog(0) = 0, '');
+  Check('туман при Z=6 дорівнює 0', GalaxyFog(6) = 0, '');
+  Check('туман при Z=16 дорівнює Q16', GalaxyFog(16) = GalaxyCoordOne, '');
+  Check('туман при Z=21 дорівнює Q16', GalaxyFog(21) = GalaxyCoordOne, '');
+  Check('туман при Z=-5 не від''ємний', GalaxyFog(-5) >= 0, '');
 
   Bad := 0;
   Prev := GalaxyFog(0);
   for Z := 1 to 24 do
   begin
     V := GalaxyFog(Z);
-    if (V < 0.0) or (V > 1.0) then
+    if (V < 0) or (V > GalaxyCoordOne) then
       Inc(Bad);
     if V < Prev then
       Inc(Bad);
     Prev := V;
   end;
-  Check('туман не спадає і тримається 0..1', Bad = 0, IntToStr(Bad));
+  Check('туман не спадає і тримається 0..Q16', Bad = 0, IntToStr(Bad));
 end;
 
 procedure TestLum;
 var
-  X, Y, Bad, NonFinite: LongInt;
-  V, Center, Far: Double;
-  Detail: string;
+  X, Y, Bad: LongInt;
+  V, Center, Far: LongInt;
 begin
   Bad := 0;
-  NonFinite := 0;
-  Detail := '';
   for Y := -40 to 40 do
     for X := -40 to 40 do
     begin
-      V := GalaxyLum(X, Y);
-      if IsNan(V) or IsInfinite(V) then
-        Inc(NonFinite);
-      if (V < 0.0) or (V > GalaxyLumMax) then
-      begin
+      V := GalaxyLum(Int64(X) * GalaxyCoordOne,
+        Int64(Y) * GalaxyCoordOne);
+      if (V < 0) or (V > GalaxyLumMax) then
         Inc(Bad);
-        if Detail = '' then
-          Detail := Format('перша: (%d,%d) = %.9f', [X, Y, V]);
-      end;
     end;
-  Check('яскравість скінченна всюди', NonFinite = 0, IntToStr(NonFinite));
-  Check('яскравість тримається 0..GalaxyLumMax', Bad = 0,
-    Format('%d поза межами; %s', [Bad, Detail]));
+  Check('яскравість є цілим значенням у межах 0..GalaxyLumMax',
+    Bad = 0, IntToStr(Bad));
 
   Center := GalaxyLum(0, 0);
-  Far := GalaxyLum(100, 100);
+  Far := GalaxyLum(100 * GalaxyCoordOne, 100 * GalaxyCoordOne);
   Check('центр яскравіший за далечінь', Center > Far,
-    Format('%.4f проти %.4f', [Center, Far]));
-  Check('центр додатний', Center > 0.0, Format('%.4f', [Center]));
-  Check('далечінь майже темна', Far < 0.05, Format('%.4f', [Far]));
-  Check('яскравість детермінована', GalaxyLum(3.5, -7.25) = GalaxyLum(3.5, -7.25), '');
+    Format('%d проти %d', [Center, Far]));
+  Check('центр додатний', Center > 0, IntToStr(Center));
+  Check('далечінь майже темна', Far < 50, IntToStr(Far));
+  Check('яскравість детермінована',
+    GalaxyLum(3 * GalaxyCoordOne + GalaxyCoordOne div 2,
+      -7 * GalaxyCoordOne - GalaxyCoordOne div 4) =
+    GalaxyLum(3 * GalaxyCoordOne + GalaxyCoordOne div 2,
+      -7 * GalaxyCoordOne - GalaxyCoordOne div 4), '');
 end;
 
 procedure TestLitAt;
