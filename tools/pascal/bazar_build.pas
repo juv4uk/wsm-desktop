@@ -14,9 +14,9 @@ procedure WriteFile(const Path, Text: string);
 function HostCpuLevel(var Confirmed: Boolean; var Note: string): Byte;
 { CpuLevel = 0 бере ціль із package.card; CpuCeiling = 0 не обмежує.
   Відмова це False + ErrorText, без винятків. }
-function BuildPackageWithDefines(const SourceDir, ProjectFile, Root: string;
-  CpuLevel, CpuCeiling: Byte; const RequestedFpc, ExpectedPackageStem,
-  DefinesCsv: string; var BuiltLevel: Byte; var ErrorText: string): Boolean;
+function BuildPackage(const SourceDir, ProjectFile, Root: string;
+  CpuLevel, CpuCeiling: Byte; const RequestedFpc, ExpectedPackageStem: string;
+  var BuiltLevel: Byte; var ErrorText: string): Boolean;
 function BuildPackageWithDefines(const SourceDir, ProjectFile, Root: string;
   CpuLevel, CpuCeiling: Byte; const RequestedFpc, ExpectedPackageStem,
   DefinesCsv: string; var BuiltLevel: Byte; var ErrorText: string): Boolean;
