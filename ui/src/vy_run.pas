@@ -25,7 +25,7 @@ implementation
 uses
   vy_wm_about, vy_wm_types,
   SysUtils, vy_region, vy_frame, vy_fb, vy_input, vy_wm, vy_wm_settings, vy_idle, vy_scene, vy_events, vy_cmd, vy_core, vy_app, vy_editor, vy_packages, vy_fm,
-  vy_cells, vy_proto, vy_proc, vy_screen, vy_settings, vy_clock, vy_galaxy, vy_seed, vy_icons, vy_frametime, vy_install_app, vy_easter, vy_theme, vy_realfs, vy_x11, vy_agent_host, vy_wm_menu, vy_wm_dock, vy_wm_commander, vy_wm_desk, vy_wm_paint;
+  vy_cells, vy_proto, vy_proc, vy_screen, vy_settings, vy_clock, vy_galaxy, vy_seed, vy_icons, vy_frametime, vy_install_app, vy_easter, vy_theme, vy_realfs, vy_x11, vy_agent_host, vy_wm_menu, vy_wm_dock, vy_wm_commander, vy_wm_desk, vy_wm_paint, vy_wm_events;
 
 const
   AppFp = 4;           { номер програми в TWm.Apps }

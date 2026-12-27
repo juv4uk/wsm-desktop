@@ -25,6 +25,7 @@ vy_wm
 vy_wm_commander
 vy_wm_desk
 vy_wm_dock
+vy_wm_events
 vy_wm_menu
 vy_wm_settings
 vy_wm_paint
