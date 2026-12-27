@@ -58,6 +58,9 @@ type
     SourceDirs: TSystemStringArray;
     ProjectFiles: TSystemStringArray;
     Compilers: TSystemStringArray;
+    { Необов'язкові Pascal compile defines для пакета N. Кожен елемент —
+      канонічний CSV ідентифікаторів; порожній елемент означає без -d. }
+    BuildDefines: TSystemStringArray;
     Services: TSystemStringArray;
     SettingKeys: TSystemStringArray;
     SettingValues: TSystemStringArray;
@@ -125,22 +128,23 @@ const
   KindSource = 5;
   KindProject = 6;
   KindCompiler = 7;
-  KindServiceCount = 8;
-  KindService = 9;
-  KindSetting = 10;
-  KindHwCpuLevel = 11;
-  KindHwScreen = 12;
-  KindHwMemory = 13;
-  KindHwBoard = 14;
-  KindHwDevice = 15;
-  KindHwDriver = 16;
-  KindBootLoader = 17;
-  KindBootKernel = 18;
-  KindInterfaceDesktop = 19;
-  KindInterfaceApp = 20;
-  KindInterfaceAction = 21;
-  KindInterfaceTheme = 22;
-  KindInterfaceLanguage = 23;
+  KindDefine = 8;
+  KindServiceCount = 9;
+  KindService = 10;
+  KindSetting = 11;
+  KindHwCpuLevel = 12;
+  KindHwScreen = 13;
+  KindHwMemory = 14;
+  KindHwBoard = 15;
+  KindHwDevice = 16;
+  KindHwDriver = 17;
+  KindBootLoader = 18;
+  KindBootKernel = 19;
+  KindInterfaceDesktop = 20;
+  KindInterfaceApp = 21;
+  KindInterfaceAction = 22;
+  KindInterfaceTheme = 23;
+  KindInterfaceLanguage = 24;
   KindUnknown = -1;
 
 function NextLine(const Text: string; var Position: SizeInt;
@@ -236,6 +240,44 @@ begin
   ParseSmallPositive := True;
 end;
 
+{ Лише Pascal-ідентифікатори, не shell flags чи довільні параметри.
+  Формат define.N=NAME[,NAME...] обмежений 16 унікальними символами. }
+function BuildDefineListValid(const Value: string): Boolean;
+var
+  StartAt, StopAt, I, J, Count: LongInt;
+  Symbol: string;
+  Seen: array[0..15] of string;
+begin
+  BuildDefineListValid := False;
+  if (Value = '') or (Length(Value) > 1024) then
+    Exit;
+  StartAt := 1;
+  Count := 0;
+  while StartAt <= Length(Value) do
+  begin
+    StopAt := StartAt;
+    while (StopAt <= Length(Value)) and (Value[StopAt] <> ',') do
+      Inc(StopAt);
+    Symbol := Copy(Value, StartAt, StopAt - StartAt);
+    if (Symbol = '') or (Length(Symbol) > 63) or (Count >= 16) then
+      Exit;
+    if not (Symbol[1] in ['A'..'Z', 'a'..'z', '_']) then
+      Exit;
+    for I := 2 to Length(Symbol) do
+      if not (Symbol[I] in ['A'..'Z', 'a'..'z', '0'..'9', '_']) then
+        Exit;
+    for J := 0 to Count - 1 do
+      if SameText(Seen[J], Symbol) then
+        Exit;
+    Seen[Count] := Symbol;
+    Inc(Count);
+    if StopAt > Length(Value) then
+      Break;
+    StartAt := StopAt + 1;
+  end;
+  BuildDefineListValid := Count > 0;
+end;
+
 { Класифікувати ключ. Для package.N і service.N Ordinal дістає N (0, якщо
   номер недопустимий — тоді розбірник скаже про це окремо). }
 function KeyKind(const Key: string; var Ordinal: LongInt): LongInt;
@@ -303,6 +345,13 @@ begin
   begin
     KeyKind := KindCompiler;
     Suffix := Copy(Key, 10, MaxInt);
+    if not ParseSmallPositive(Suffix, DeclMaxPackages, Ordinal) then
+      Ordinal := 0;
+  end
+  else if Copy(Key, 1, 7) = 'define.' then
+  begin
+    KeyKind := KindDefine;
+    Suffix := Copy(Key, 8, MaxInt);
     if not ParseSmallPositive(Suffix, DeclMaxPackages, Ordinal) then
       Ordinal := 0;
   end
@@ -428,7 +477,7 @@ begin
   { Рецепт збірки: або порожній (декларація нічого не збирає), або source і
     project на кожен пакет. compiler.N - fpc (усталено) або kistochka. }
   if (Length(Decl.SourceDirs) <> 0) or (Length(Decl.ProjectFiles) <> 0) or
-     (Length(Decl.Compilers) <> 0) then
+     (Length(Decl.Compilers) <> 0) or (Length(Decl.BuildDefines) <> 0) then
   begin
     if (Length(Decl.SourceDirs) <> Length(Decl.PackageIds)) or
        (Length(Decl.ProjectFiles) <> Length(Decl.PackageIds)) then
@@ -440,6 +489,12 @@ begin
        (Length(Decl.Compilers) <> Length(Decl.PackageIds)) then
     begin
       ErrorText := 'compiler.N має бути на кожен пакет декларації';
+      Exit;
+    end;
+    if (Length(Decl.BuildDefines) <> 0) and
+       (Length(Decl.BuildDefines) <> Length(Decl.PackageIds)) then
+    begin
+      ErrorText := 'define.N має адресувати пакети рецепта';
       Exit;
     end;
     for I := 0 to Length(Decl.PackageIds) - 1 do
@@ -455,6 +510,13 @@ begin
       begin
         ErrorText := 'compiler.' + IntToStr(I + 1) +
           ' має бути fpc або kistochka, а не ' + Decl.Compilers[I];
+        Exit;
+      end;
+      if (Length(Decl.BuildDefines) <> 0) and
+         (Decl.BuildDefines[I] <> '') and
+         not BuildDefineListValid(Decl.BuildDefines[I]) then
+      begin
+        ErrorText := 'недопустимий define.' + IntToStr(I + 1);
         Exit;
       end;
     end;
@@ -694,6 +756,7 @@ begin
   SetLength(Decl.SourceDirs, 0);
   SetLength(Decl.ProjectFiles, 0);
   SetLength(Decl.Compilers, 0);
+  SetLength(Decl.BuildDefines, 0);
   SetLength(Decl.Services, 0);
   SetLength(Decl.SettingKeys, 0);
   SetLength(Decl.SettingValues, 0);
@@ -859,6 +922,37 @@ begin
             SetLength(Decl.Compilers, Length(Decl.Compilers) + 1);
             Decl.Compilers[High(Decl.Compilers)] := Value;
           end;
+        end;
+      KindDefine:
+        begin
+          { Номери define.N адресують пакети й можуть мати пропуски:
+            не кожному пакету потрібні компіляційні символи. }
+          if Kind <> LastKind then
+            LastOrdinal := 0;
+          if (Ordinal = 0) or (PackageCount = 0) or
+             (Ordinal > PackageCount) then
+          begin
+            ErrorText := 'define.N виходить за межі package-count: ' + Key;
+            Exit;
+          end;
+          if Ordinal <= LastOrdinal then
+          begin
+            ErrorText := 'define.N мають бути впорядковані за номером пакета';
+            Exit;
+          end;
+          if not BuildDefineListValid(Value) then
+          begin
+            ErrorText := 'define.N має містити до 16 унікальних Pascal-ідентифікаторів через кому';
+            Exit;
+          end;
+          if Length(Decl.BuildDefines) = 0 then
+          begin
+            SetLength(Decl.BuildDefines, PackageCount);
+            for I := 0 to PackageCount - 1 do
+              Decl.BuildDefines[I] := '';
+          end;
+          Decl.BuildDefines[Ordinal - 1] := Value;
+          LastOrdinal := Ordinal;
         end;
       KindService:
         begin
@@ -1141,6 +1235,12 @@ begin
     ErrorText := 'кількість рядків compiler.N не відповідає package-count';
     Exit;
   end;
+  if (Length(Decl.BuildDefines) <> 0) and
+     (Length(Decl.BuildDefines) <> PackageCount) then
+  begin
+    ErrorText := 'define.N має бути прив''язаний до пакета декларації';
+    Exit;
+  end;
   if (ServiceCount = 0) and (Length(Decl.Services) > 0) then
   begin
     ErrorText := 'декларація не містить service-count';
@@ -1224,6 +1324,11 @@ begin
         if Decl.Compilers[I] <> '' then
           Text := Text + 'compiler.' + IntToStr(I + 1) + '=' +
             Decl.Compilers[I] + #10;
+    if Length(Decl.BuildDefines) > 0 then
+      for I := 0 to Length(Decl.BuildDefines) - 1 do
+        if Decl.BuildDefines[I] <> '' then
+          Text := Text + 'define.' + IntToStr(I + 1) + '=' +
+            Decl.BuildDefines[I] + #10;
   end;
   if Length(Decl.Services) > 0 then
   begin
