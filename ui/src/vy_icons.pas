@@ -90,21 +90,21 @@ var
 
 function IconName(Icon: LongInt): ShortString;
 begin
+  IconName := '';
   if Icon = IconCommander then
-    Exit('Командер');
-  if Icon = IconSettings then
-    Exit('Налаштування');
-  if Icon = IconTasks then
-    Exit('Диспетчер');
-  if Icon = IconSeed then
-    Exit('Зерно');
-  if Icon = IconDashboard then
-    Exit('Щиток');
-  if Icon = IconInstaller then
-    Exit('Інсталятор');
-  if Icon = IconCherry then
-    Exit('Вишня');
-  Exit('');
+    IconName := 'Командер'
+  else if Icon = IconSettings then
+    IconName := 'Налаштування'
+  else if Icon = IconTasks then
+    IconName := 'Диспетчер'
+  else if Icon = IconSeed then
+    IconName := 'Зерно'
+  else if Icon = IconDashboard then
+    IconName := 'Щиток'
+  else if Icon = IconInstaller then
+    IconName := 'Інсталятор'
+  else if Icon = IconCherry then
+    IconName := 'Вишня';
 end;
 
 function IconStyleApply(Style: LongInt): Boolean;
