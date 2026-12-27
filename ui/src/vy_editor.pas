@@ -54,8 +54,8 @@ type
   TEditorNewPath = function: string;
   { False: у Source є місце, якого перевірка не бере. Line і Column з одиниці,
     Column у байтах. }
-  TEditorSyntaxCheck = function(const Source: string; out Line, Column: LongInt;
-    out Message: string): Boolean;
+  TEditorSyntaxCheck = function(const Source: string; var Line, Column: LongInt;
+    var Message: string): Boolean;
 
 { Оголошує команди редактора наперед, щоб його клавіші не забрала інша програма. }
 procedure EditorRegister;
