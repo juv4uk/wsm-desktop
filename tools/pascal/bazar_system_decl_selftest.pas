@@ -21,6 +21,7 @@ var
   DeclPath, SampleText, ErrorText, Text1, Text2, BadText: string;
   HwText, HwText2, DeclWithInterface: string;
   Decl, Again, HwDecl, Fresh: TSystemDecl;
+  HwOut: TSystemHw;
 
 procedure Check(const Name: string; Condition: Boolean);
 begin
@@ -526,6 +527,21 @@ begin
   Again.InterfaceActions[1] := 'vy_fm:open';
   Check('запис відхиляє повторну дію interface.action.N',
     not BazarSystemDeclSerialize(Again, Text2, ErrorText));
+
+  { --- перенос заліза декларації в блок покоління (ADR 0050) --- }
+  Check('декларація без hardware.* не дає блоку hw',
+    not BazarSystemHwFromDecl(Decl, HwOut));
+  Check('декларація з hardware.* дає блок hw',
+    BazarSystemDeclParse(HwText, HwDecl, ErrorText) and
+    BazarSystemHwFromDecl(HwDecl, HwOut));
+  Check('перенесені поля заліза збігаються',
+    (HwOut.Screen = '1920x1080') and (HwOut.MemoryMib = 8192) and
+    (HwOut.Board = 'x86_64-generic') and (Length(HwOut.Devices) = 1) and
+    (HwOut.Devices[0] = 'pci:8086:1234') and
+    (HwOut.Drivers[0] = 'wsm.kernel_hw'));
+  Check('hardware.cpu-level переноситься як рівень блоку',
+    BazarSystemDeclParse(HwText2, HwDecl, ErrorText) and
+    BazarSystemHwFromDecl(HwDecl, HwOut) and (HwOut.CpuLevel = 3));
 
   WriteLn;
   WriteLn('Декларація системи Базара: ', Checks, ' перевірок, ', Failures,

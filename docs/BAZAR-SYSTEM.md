@@ -130,8 +130,13 @@ digest і токеном згоди.
    з'єднати це з `bazar system image` одним ланцюгом.
 3. **Залізо в декларації (ADR 0050, крок 1)** - блок `hardware.*` у `system.wsm`
    вже є (`hardware.cpu-level`, `hardware.screen`, `hardware.memory-mib`,
-   `hardware.board`, пари `device.N`/`driver.N`); лишається перенести його в
-   `system.manifest` із digest.
+   `hardware.board`, пари `device.N`/`driver.N`), і його вже перенесено в
+   `system.manifest`: ключі `hw.count`, `hw.cpu-level`, `hw.screen`,
+   `hw.memory-mib`, `hw.board`, `hw.device.N`, `hw.driver.N` і `hw-digest`
+   (`sha256:` від канонічного блоку; `BazarSystemHwBlockBuild`,
+   `BazarSystemHwBlockDigest`, `BazarSystemHwFromDecl`); граматика значень
+   одна на декларацію й маніфест - `bazar_system_hwfmt.pas`. Лишається
+   покликати перенос із `bazar system build`, щоб покоління само писало блок.
 4. **Інтерфейс у декларації (ADR 0050, крок 4)** - `interface.*` → перелік дій
    для Крони й типові значення інтерфейсу в поколінні.
 

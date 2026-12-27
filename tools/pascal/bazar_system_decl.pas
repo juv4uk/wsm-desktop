@@ -91,6 +91,12 @@ type
 function BazarSystemDeclParse(const Text: string; var Decl: TSystemDecl;
   var ErrorText: string): Boolean;
 
+{ Залізо декларації як блок покоління (ADR 0050): TSystemDecl → TSystemHw.
+  False, коли декларація не оголошує жодного поля заліза (тоді й у маніфесті
+  блоку hw.* немає — старі маніфести лишаються байт-у-байт тими самими). }
+function BazarSystemHwFromDecl(const Decl: TSystemDecl;
+  var Hw: TSystemHw): Boolean;
+
 { Записати декларацію канонічним текстом (UTF-8, LF, без коментарів).
   Ті самі правила, що й у читанні; результат читається назад без втрат. }
 function BazarSystemDeclSerialize(const Decl: TSystemDecl;
@@ -99,7 +105,7 @@ function BazarSystemDeclSerialize(const Decl: TSystemDecl;
 implementation
 
 uses
-  SysUtils, vy_card, vy_package_id;
+  SysUtils, vy_card, vy_package_id, bazar_system_hwfmt;
 
 const
   DeclFormatVersion = '1';
@@ -108,12 +114,6 @@ const
   DeclMaxServices = 4096;
   DeclMaxSettings = 4096;
   DeclMaxDevices = 256;
-  HwMinWidth = 320;
-  HwMaxWidth = 16384;
-  HwMinHeight = 240;
-  HwMaxHeight = 16384;
-  HwMinMemoryMib = 64;
-  HwMaxMemoryMib = 1048576;
   DeclMaxInterface = 1024;
 
   { Ранги канонічного порядку: менший ранг мусить іти раніше. }
@@ -360,73 +360,6 @@ begin
     PackageSegmentValid(VersionPart, 31, True);
 end;
 
-{ Шістнадцятирічна цифра PCI-ідентифікатора: лише малі 0..9a..f. }
-function IsHexDigit(C: Char): Boolean;
-begin
-  IsHexDigit := (C in ['0'..'9', 'a'..'f']);
-end;
-
-{ device.N = pci:<ven>:<dev>, рівно 4+4 шістнадцятирічні цифри. }
-function IsPciId(const Value: string): Boolean;
-var
-  I: LongInt;
-begin
-  IsPciId := False;
-  if Length(Value) <> 13 then
-    Exit;
-  if Copy(Value, 1, 4) <> 'pci:' then
-    Exit;
-  if Value[9] <> ':' then
-    Exit;
-  for I := 5 to 8 do
-    if not IsHexDigit(Value[I]) then
-      Exit;
-  for I := 10 to 13 do
-    if not IsHexDigit(Value[I]) then
-      Exit;
-  IsPciId := True;
-end;
-
-{ hardware.screen = <ширина>x<висота>, канонічні числа без ведучого нуля. }
-function IsScreenSpec(const Value: string): Boolean;
-var
-  At, W, H: LongInt;
-begin
-  IsScreenSpec := False;
-  At := Pos('x', Value);
-  if At <= 1 then
-    Exit;
-  if not ParseSmallPositive(Copy(Value, 1, At - 1), HwMaxWidth, W) then
-    Exit;
-  if not ParseSmallPositive(Copy(Value, At + 1, MaxInt), HwMaxHeight, H) then
-    Exit;
-  if (W < HwMinWidth) or (H < HwMinHeight) then
-    Exit;
-  IsScreenSpec := True;
-end;
-
-{ Ідентифікатор плати й ім'я пакета-драйвера: та сама граматика, що в
-  служби (літери, цифри, '.', '_', '-'), без порожнього. }
-function IsHwNameValid(const Value: string): Boolean;
-var
-  I: LongInt;
-begin
-  IsHwNameValid := Value <> '';
-  if not IsHwNameValid then
-    Exit;
-  if Length(Value) > 128 then
-  begin
-    IsHwNameValid := False;
-    Exit;
-  end;
-  for I := 1 to Length(Value) do
-    if not IsServiceNameChar(Value[I]) then
-    begin
-      IsHwNameValid := False;
-      Exit;
-    end;
-end;
-
 { Ім'я в interface.*: непорожнє, з дозволених символів, не довше 128. }
 function InterfaceNameValid(const Value: string): Boolean;
 var
@@ -597,7 +530,7 @@ begin
       end;
   end;
 
-  if (Decl.HwScreen <> '') and not IsScreenSpec(Decl.HwScreen) then
+  if (Decl.HwScreen <> '') and not BazarHwScreenValid(Decl.HwScreen) then
   begin
     ErrorText := 'hardware.screen має бути <ширина>x<висота>, а не ' +
       Decl.HwScreen;
@@ -611,7 +544,7 @@ begin
       IntToStr(HwMinMemoryMib) + ' до ' + IntToStr(HwMaxMemoryMib) + ' МіБ';
     Exit;
   end;
-  if (Decl.HwBoard <> '') and not IsHwNameValid(Decl.HwBoard) then
+  if (Decl.HwBoard <> '') and not BazarHwNameValid(Decl.HwBoard) then
   begin
     ErrorText := 'недопустимий hardware.board: ' + Decl.HwBoard;
     Exit;
@@ -628,7 +561,7 @@ begin
   end;
   for I := 0 to Length(Decl.HwDevices) - 1 do
   begin
-    if not IsPciId(Decl.HwDevices[I]) then
+    if not BazarHwPciIdValid(Decl.HwDevices[I]) then
     begin
       ErrorText := 'device.N має бути pci:<ven>:<dev>, а не ' +
         Decl.HwDevices[I];
@@ -641,7 +574,7 @@ begin
           Decl.HwDevices[I];
         Exit;
       end;
-    if not IsHwNameValid(Decl.HwDrivers[I]) then
+    if not BazarHwNameValid(Decl.HwDrivers[I]) then
     begin
       ErrorText := 'недопустимий driver.N: ' + Decl.HwDrivers[I];
       Exit;
@@ -975,7 +908,7 @@ begin
         end;
       KindHwScreen:
         begin
-          if not IsScreenSpec(Value) then
+          if not BazarHwScreenValid(Value) then
           begin
             ErrorText := 'hardware.screen має бути <ширина>x<висота>, а не ' +
               Value;
@@ -997,7 +930,7 @@ begin
         end;
       KindHwBoard:
         begin
-          if not IsHwNameValid(Value) then
+          if not BazarHwNameValid(Value) then
           begin
             ErrorText := 'недопустимий hardware.board: ' + Value;
             Exit;
@@ -1025,7 +958,7 @@ begin
           LastOrdinal := Ordinal;
           if Kind = KindHwDevice then
           begin
-            if not IsPciId(Value) then
+            if not BazarHwPciIdValid(Value) then
             begin
               ErrorText := 'device.N має бути pci:<ven>:<dev>, а не ' + Value;
               Exit;
@@ -1035,7 +968,7 @@ begin
           end
           else
           begin
-            if not IsHwNameValid(Value) then
+            if not BazarHwNameValid(Value) then
             begin
               ErrorText := 'недопустимий driver.N: ' + Value;
               Exit;
@@ -1222,6 +1155,39 @@ begin
   if not ValidateDecl(Decl, ErrorText) then
     Exit;
   BazarSystemDeclParse := True;
+end;
+
+function BazarSystemHwFromDecl(const Decl: TSystemDecl;
+  var Hw: TSystemHw): Boolean;
+var
+  I: LongInt;
+begin
+  BazarSystemHwFromDecl := False;
+  Hw.CpuLevel := 0;
+  Hw.Screen := '';
+  Hw.MemoryMib := 0;
+  Hw.Board := '';
+  SetLength(Hw.Devices, 0);
+  SetLength(Hw.Drivers, 0);
+  Hw.BlockText := '';
+  Hw.Digest := '';
+
+  if not (Decl.CpuLevelInHardware or (Decl.HwScreen <> '') or
+          (Decl.HwMemoryMib <> 0) or (Decl.HwBoard <> '') or
+          (Length(Decl.HwDevices) > 0)) then
+    Exit;
+  if Decl.CpuLevelInHardware then
+    Hw.CpuLevel := Decl.CpuLevel;
+  Hw.Screen := Decl.HwScreen;
+  Hw.MemoryMib := Decl.HwMemoryMib;
+  Hw.Board := Decl.HwBoard;
+  SetLength(Hw.Devices, Length(Decl.HwDevices));
+  SetLength(Hw.Drivers, Length(Decl.HwDrivers));
+  for I := 0 to Length(Decl.HwDevices) - 1 do
+    Hw.Devices[I] := Decl.HwDevices[I];
+  for I := 0 to Length(Decl.HwDrivers) - 1 do
+    Hw.Drivers[I] := Decl.HwDrivers[I];
+  BazarSystemHwFromDecl := True;
 end;
 
 function BazarSystemDeclSerialize(const Decl: TSystemDecl;

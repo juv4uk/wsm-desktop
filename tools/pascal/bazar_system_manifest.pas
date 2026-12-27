@@ -17,6 +17,21 @@ uses
 
 type
   TSystemPackageIds = array of string;
+  TSystemHwStrings = array of string;
+
+  { Залізо покоління (ADR 0050): те, що декларація заявила, а покоління
+    зафіксувало. Порожнє поле - ключа немає. BlockText і Digest порожні,
+    коли HasHw=False. }
+  TSystemHw = record
+    CpuLevel: Byte;          { 0 = не оголошено }
+    Screen: string;
+    MemoryMib: LongInt;
+    Board: string;
+    Devices: TSystemHwStrings;
+    Drivers: TSystemHwStrings;
+    BlockText: string;       { канонічний блок hw.* }
+    Digest: string;          { 'sha256:' + 64 hex; '' коли HasHw=False }
+  end;
 
   TSystemManifest = record
     Generation: QWord;
@@ -28,6 +43,10 @@ type
     HasConfig: Boolean;
     ConfigEntries: TSystemConfigEntries;
     ConfigDigest: string;      { 'sha256:' + 64 hex від канонічного блоку }
+    { Залізо покоління (ADR 0050). HasHw=False - у маніфесті немає жодного
+      ключа hw.*, і тоді він байт-ідентичний старому. }
+    HasHw: Boolean;
+    Hw: TSystemHw;
   end;
 
 { Parse the two-column index.txt published on the bazar-cache branch. }
@@ -60,6 +79,16 @@ function BazarSystemManifestParse(const ManifestText, CacheIndexText: string;
 function BazarSystemManifestRead(const ManifestText: string;
   var Manifest: TSystemManifest; var ErrorText: string): Boolean;
 
+{ Зібрати канонічний блок заліза: hw.count (коли є пари), hw.cpu-level,
+  hw.screen, hw.memory-mib, hw.board, hw.device.N, hw.driver.N. Відмова на
+  недопустимому значенні, дірі в нумерації, нерівній кількості пар і
+  повторному пристрої. }
+function BazarSystemHwBlockBuild(const Hw: TSystemHw; var BlockText,
+  ErrorText: string): Boolean;
+
+{ Digest канонічного блоку заліза: 'sha256:' + 64 малі hex. }
+function BazarSystemHwBlockDigest(const BlockText: string): string;
+
 { Serialize a manifest after checking generation links, package IDs and
   membership in the already parsed cache index. }
 function BazarSystemManifestSerialize(const Manifest: TSystemManifest;
@@ -69,13 +98,15 @@ function BazarSystemManifestSerialize(const Manifest: TSystemManifest;
 implementation
 
 uses
-  SysUtils, vy_card;
+  SysUtils, vy_card, bazar_sha256, bazar_system_hwfmt;
 
 const
   ManifestFormatVersion = '1';
   ManifestSource = 'bazar-cache';
   ManifestMaxBytes = 1024 * 1024;
   ManifestMaxPackages = 4096;
+  HwMaxDevices = 256;
+  HwDigestPrefix = 'sha256:';
   Nix32Alphabet = '0123456789abcdfghijklmnpqrsvwxyz';
 
 type
@@ -264,12 +295,108 @@ begin
   BazarCacheIndexParse := True;
 end;
 
+function BazarSystemHwBlockDigest(const BlockText: string): string;
+begin
+  BazarSystemHwBlockDigest := HwDigestPrefix + Sha256String(BlockText);
+end;
+
+function BazarSystemHwBlockBuild(const Hw: TSystemHw; var BlockText,
+  ErrorText: string): Boolean;
+var
+  I, J: LongInt;
+  AnyField: Boolean;
+begin
+  BazarSystemHwBlockBuild := False;
+  BlockText := '';
+  ErrorText := '';
+
+  if (Hw.CpuLevel > 4) then
+  begin
+    ErrorText := 'hw.cpu-level має бути v1..v4';
+    Exit;
+  end;
+  if (Hw.Screen <> '') and not BazarHwScreenValid(Hw.Screen) then
+  begin
+    ErrorText := 'hw.screen має бути <ширина>x<висота>, а не ' + Hw.Screen;
+    Exit;
+  end;
+  if (Hw.MemoryMib <> 0) and
+     ((Hw.MemoryMib < HwMinMemoryMib) or (Hw.MemoryMib > HwMaxMemoryMib)) then
+  begin
+    ErrorText := 'hw.memory-mib має бути від ' + IntToStr(HwMinMemoryMib) +
+      ' до ' + IntToStr(HwMaxMemoryMib) + ' МіБ';
+    Exit;
+  end;
+  if (Hw.Board <> '') and not BazarHwNameValid(Hw.Board) then
+  begin
+    ErrorText := 'недопустимий hw.board: ' + Hw.Board;
+    Exit;
+  end;
+  if Length(Hw.Devices) <> Length(Hw.Drivers) then
+  begin
+    ErrorText := 'кількість hw.device.N і hw.driver.N не збігається';
+    Exit;
+  end;
+  if Length(Hw.Devices) > HwMaxDevices then
+  begin
+    ErrorText := 'блок hw містить забагато пристроїв';
+    Exit;
+  end;
+  for I := 0 to Length(Hw.Devices) - 1 do
+  begin
+    if not BazarHwPciIdValid(Hw.Devices[I]) then
+    begin
+      ErrorText := 'hw.device.N має бути pci:<ven>:<dev>, а не ' +
+        Hw.Devices[I];
+      Exit;
+    end;
+    for J := 0 to I - 1 do
+      if Hw.Devices[J] = Hw.Devices[I] then
+      begin
+        ErrorText := 'повторний hw.device.N: ' + Hw.Devices[I];
+        Exit;
+      end;
+    if not BazarHwNameValid(Hw.Drivers[I]) then
+    begin
+      ErrorText := 'недопустимий hw.driver.N: ' + Hw.Drivers[I];
+      Exit;
+    end;
+  end;
+
+  AnyField := (Hw.CpuLevel <> 0) or (Hw.Screen <> '') or
+    (Hw.MemoryMib <> 0) or (Hw.Board <> '') or (Length(Hw.Devices) > 0);
+  if not AnyField then
+  begin
+    ErrorText := 'блок hw порожній: немає жодного поля';
+    Exit;
+  end;
+
+  if Length(Hw.Devices) > 0 then
+    BlockText := 'hw.count=' + IntToStr(Length(Hw.Devices)) + #10;
+  if Hw.CpuLevel <> 0 then
+    BlockText := BlockText + 'hw.cpu-level=v' +
+      IntToStr(LongInt(Hw.CpuLevel)) + #10;
+  if Hw.Screen <> '' then
+    BlockText := BlockText + 'hw.screen=' + Hw.Screen + #10;
+  if Hw.MemoryMib <> 0 then
+    BlockText := BlockText + 'hw.memory-mib=' + IntToStr(Hw.MemoryMib) + #10;
+  if Hw.Board <> '' then
+    BlockText := BlockText + 'hw.board=' + Hw.Board + #10;
+  for I := 0 to Length(Hw.Devices) - 1 do
+    BlockText := BlockText + 'hw.device.' + IntToStr(I + 1) + '=' +
+      Hw.Devices[I] + #10;
+  for I := 0 to Length(Hw.Drivers) - 1 do
+    BlockText := BlockText + 'hw.driver.' + IntToStr(I + 1) + '=' +
+      Hw.Drivers[I] + #10;
+  BazarSystemHwBlockBuild := True;
+end;
+
 function BazarSystemManifestSerialize(const Manifest: TSystemManifest;
   const AllowedIds: TSystemPackageIds; var ManifestText,
   ErrorText: string): Boolean;
 var
   I, J: LongInt;
-  ConfigBlock, ConfigDigest: string;
+  ConfigBlock, ConfigDigest, HwBlock, HwDigest: string;
 begin
   BazarSystemManifestSerialize := False;
   ManifestText := '';
@@ -355,6 +482,30 @@ begin
     Exit;
   end;
 
+  { Блок заліза: або є весь, або його немає зовсім; digest мусить збігатися
+    з канонічним текстом блоку. }
+  HwBlock := '';
+  HwDigest := '';
+  if Manifest.HasHw then
+  begin
+    if not BazarSystemHwBlockBuild(Manifest.Hw, HwBlock, ErrorText) then
+      Exit;
+    HwDigest := BazarSystemHwBlockDigest(HwBlock);
+    if Manifest.Hw.Digest <> HwDigest then
+    begin
+      ErrorText := 'hw-digest не відповідає блоку hw';
+      Exit;
+    end;
+  end
+  else if (Manifest.Hw.BlockText <> '') or (Manifest.Hw.Digest <> '') or
+          (Manifest.Hw.CpuLevel <> 0) or (Manifest.Hw.Screen <> '') or
+          (Manifest.Hw.MemoryMib <> 0) or (Manifest.Hw.Board <> '') or
+          (Length(Manifest.Hw.Devices) <> 0) then
+  begin
+    ErrorText := 'блок hw є, але HasHw=False';
+    Exit;
+  end;
+
   ManifestText := 'manifest=' + ManifestFormatVersion + #10 +
     'source=' + ManifestSource + #10 +
     'generation=' + IntToStr(Int64(Manifest.Generation)) + #10;
@@ -371,6 +522,8 @@ begin
   if Manifest.HasConfig then
     ManifestText := ManifestText + ConfigBlock +
       'config-digest=' + ConfigDigest + #10;
+  if Manifest.HasHw then
+    ManifestText := ManifestText + HwBlock + 'hw-digest=' + HwDigest + #10;
   BazarSystemManifestSerialize := True;
 end;
 
@@ -397,6 +550,15 @@ begin
   Manifest.HasConfig := False;
   SetLength(Manifest.ConfigEntries, 0);
   Manifest.ConfigDigest := '';
+  Manifest.HasHw := False;
+  Manifest.Hw.CpuLevel := 0;
+  Manifest.Hw.Screen := '';
+  Manifest.Hw.MemoryMib := 0;
+  Manifest.Hw.Board := '';
+  SetLength(Manifest.Hw.Devices, 0);
+  SetLength(Manifest.Hw.Drivers, 0);
+  Manifest.Hw.BlockText := '';
+  Manifest.Hw.Digest := '';
   BazarSystemManifestBuild := BazarSystemManifestSerialize(Manifest, AllowedIds,
     ManifestText, ErrorText);
 end;
@@ -426,6 +588,15 @@ begin
   for I := 0 to Length(Config.Entries) - 1 do
     Manifest.ConfigEntries[I] := Config.Entries[I];
   Manifest.ConfigDigest := Config.Digest;
+  Manifest.HasHw := False;
+  Manifest.Hw.CpuLevel := 0;
+  Manifest.Hw.Screen := '';
+  Manifest.Hw.MemoryMib := 0;
+  Manifest.Hw.Board := '';
+  SetLength(Manifest.Hw.Devices, 0);
+  SetLength(Manifest.Hw.Drivers, 0);
+  Manifest.Hw.BlockText := '';
+  Manifest.Hw.Digest := '';
   BazarSystemManifestBuildConfig := BazarSystemManifestSerialize(Manifest,
     AllowedIds, ManifestText, ErrorText);
 end;
@@ -457,7 +628,9 @@ begin
     Exit;
   for I := 1 to Length(Key) do
     if not IsManifestKeyChar(Key[I]) and
-       not ((Key = 'config-digest') and (Key[I] = '-')) then
+       not ((Key[I] = '-') and
+            ((Key = 'config-digest') or (Key = 'hw-digest') or
+             (Copy(Key, 1, 3) = 'hw.'))) then
       Exit;
   IsManifestKeyValid := True;
 end;
@@ -479,6 +652,14 @@ var
   ConfigBlock, ConfigDigest: string;
   ConfigEntries: TSystemConfigEntries;
   HasConfigCount, HasConfigDigest: Boolean;
+  HwKeyCount, HwPairs, HwOrdinal: LongInt;
+  HwBlock, HwDigest, HwDigestText, HwLine, CanonLine: string;
+  HwLines, CanonLines: TManifestStringArray;
+  Hw: TSystemHw;
+  HasHwDigest, HwCpuSeen, HwScreenSeen, HwMemorySeen, HwBoardSeen: Boolean;
+  HwSeen: TBooleanArray;
+  HwDriverSeen: TBooleanArray;
+  CpuValue: Byte;
 begin
   BazarSystemManifestParse := False;
   ErrorText := '';
@@ -489,6 +670,15 @@ begin
   Manifest.HasConfig := False;
   SetLength(Manifest.ConfigEntries, 0);
   Manifest.ConfigDigest := '';
+  Manifest.HasHw := False;
+  Manifest.Hw.CpuLevel := 0;
+  Manifest.Hw.Screen := '';
+  Manifest.Hw.MemoryMib := 0;
+  Manifest.Hw.Board := '';
+  SetLength(Manifest.Hw.Devices, 0);
+  SetLength(Manifest.Hw.Drivers, 0);
+  Manifest.Hw.BlockText := '';
+  Manifest.Hw.Digest := '';
 
   if not BazarCacheIndexParse(CacheIndexText, AllowedIds, ErrorText) then
     Exit;
@@ -624,6 +814,11 @@ begin
     end;
     ExpectedKeys := ExpectedKeys + ConfigCount + 2;
   end;
+  HwKeyCount := 0;
+  for I := 0 to Length(Keys) - 1 do
+    if (Copy(Keys[I], 1, 3) = 'hw.') or (Keys[I] = 'hw-digest') then
+      Inc(HwKeyCount);
+  ExpectedKeys := ExpectedKeys + HwKeyCount;
   if Length(Keys) <> ExpectedKeys then
   begin
     if HasConfigCount then
@@ -652,7 +847,8 @@ begin
     if (Keys[I] = 'manifest') or (Keys[I] = 'source') or
        (Keys[I] = 'generation') or (Keys[I] = 'previous') or
        (Keys[I] = 'package.count') or (Keys[I] = 'config.count') or
-       (Keys[I] = 'config-digest') then
+       (Keys[I] = 'config-digest') or (Keys[I] = 'hw-digest') or
+       (Copy(Keys[I], 1, 3) = 'hw.') then
       Continue;
     if Copy(Keys[I], 1, 7) = 'config.' then
     begin
@@ -742,6 +938,211 @@ begin
     for I := 0 to Length(ConfigEntries) - 1 do
       Manifest.ConfigEntries[I] := ConfigEntries[I];
     Manifest.ConfigDigest := ConfigDigest;
+  end;
+
+  { Блок заліза: канонічний текст, його sha256 і звірка digest. }
+  if HwKeyCount > 0 then
+  begin
+    Hw.CpuLevel := 0;
+    Hw.Screen := '';
+    Hw.MemoryMib := 0;
+    Hw.Board := '';
+    SetLength(Hw.Devices, 0);
+    SetLength(Hw.Drivers, 0);
+    Hw.BlockText := '';
+    Hw.Digest := '';
+    HasHwDigest := False;
+    HwDigestText := '';
+    HwCpuSeen := False;
+    HwScreenSeen := False;
+    HwMemorySeen := False;
+    HwBoardSeen := False;
+    HwPairs := 0;
+    for I := 0 to Length(Keys) - 1 do
+      if Keys[I] = 'hw.count' then
+      begin
+        if not ParseSmallPositive(Values[I], HwMaxDevices, HwPairs) then
+        begin
+          ErrorText := 'hw.count має бути числом від 1 до ' +
+            IntToStr(HwMaxDevices);
+          Exit;
+        end;
+      end;
+    SetLength(Hw.Devices, HwPairs);
+    SetLength(Hw.Drivers, HwPairs);
+    SetLength(HwSeen, HwPairs + 1);
+    SetLength(HwDriverSeen, HwPairs + 1);
+    for I := 0 to HwPairs do
+    begin
+      HwSeen[I] := False;
+      HwDriverSeen[I] := False;
+    end;
+    for I := 0 to HwPairs - 1 do
+    begin
+      Hw.Devices[I] := '';
+      Hw.Drivers[I] := '';
+    end;
+
+    for I := 0 to Length(Keys) - 1 do
+    begin
+      if (Copy(Keys[I], 1, 3) <> 'hw.') and (Keys[I] <> 'hw-digest') then
+        Continue;
+      if Keys[I] = 'hw-digest' then
+      begin
+        HasHwDigest := True;
+        HwDigestText := Values[I];
+        Continue;
+      end;
+      if Keys[I] = 'hw.cpu-level' then
+      begin
+        if HwCpuSeen then
+        begin
+          ErrorText := 'маніфест містить повторний ключ: hw.cpu-level';
+          Exit;
+        end;
+        if not CardHardwareLevelParse(Values[I], CpuValue) then
+        begin
+          ErrorText := 'hw.cpu-level має бути v1..v4, а не ' + Values[I];
+          Exit;
+        end;
+        Hw.CpuLevel := CpuValue;
+        HwCpuSeen := True;
+        Continue;
+      end;
+      if Keys[I] = 'hw.screen' then
+      begin
+        if HwScreenSeen or not BazarHwScreenValid(Values[I]) then
+        begin
+          ErrorText := 'hw.screen має бути <ширина>x<висота>, а не ' +
+            Values[I];
+          Exit;
+        end;
+        Hw.Screen := Values[I];
+        HwScreenSeen := True;
+        Continue;
+      end;
+      if Keys[I] = 'hw.memory-mib' then
+      begin
+        if HwMemorySeen or
+           not ParseSmallPositive(Values[I], HwMaxMemoryMib, HwOrdinal) or
+           (HwOrdinal < HwMinMemoryMib) then
+        begin
+          ErrorText := 'hw.memory-mib має бути від ' + IntToStr(HwMinMemoryMib)
+            + ' до ' + IntToStr(HwMaxMemoryMib) + ' МіБ, а не ' + Values[I];
+          Exit;
+        end;
+        Hw.MemoryMib := HwOrdinal;
+        HwMemorySeen := True;
+        Continue;
+      end;
+      if Keys[I] = 'hw.board' then
+      begin
+        if HwBoardSeen or not BazarHwNameValid(Values[I]) then
+        begin
+          ErrorText := 'недопустимий hw.board: ' + Values[I];
+          Exit;
+        end;
+        Hw.Board := Values[I];
+        HwBoardSeen := True;
+        Continue;
+      end;
+      if Keys[I] = 'hw.count' then
+        Continue;
+      if (Copy(Keys[I], 1, 10) = 'hw.device.') or
+         (Copy(Keys[I], 1, 10) = 'hw.driver.') then
+      begin
+        Suffix := Copy(Keys[I], 11, MaxInt);
+        if (Suffix = '') or
+           ((Length(Suffix) > 1) and (Suffix[1] = '0')) or
+           not ParseSmallPositive(Suffix, HwPairs, HwOrdinal) then
+        begin
+          ErrorText := 'недопустимий номер ' + Keys[I];
+          Exit;
+        end;
+        if Copy(Keys[I], 1, 10) = 'hw.device.' then
+        begin
+          if HwSeen[HwOrdinal] or not BazarHwPciIdValid(Values[I]) then
+          begin
+            ErrorText := 'hw.device.N має бути pci:<ven>:<dev>, а не ' +
+              Values[I];
+            Exit;
+          end;
+          HwSeen[HwOrdinal] := True;
+          Hw.Devices[HwOrdinal - 1] := Values[I];
+        end
+        else
+        begin
+          if HwDriverSeen[HwOrdinal] or not BazarHwNameValid(Values[I]) then
+          begin
+            ErrorText := 'недопустимий hw.driver.N: ' + Values[I];
+            Exit;
+          end;
+          HwDriverSeen[HwOrdinal] := True;
+          Hw.Drivers[HwOrdinal - 1] := Values[I];
+        end;
+        Continue;
+      end;
+      ErrorText := 'невідомий ключ маніфесту: ' + Keys[I];
+      Exit;
+    end;
+
+    if not HasHwDigest then
+    begin
+      ErrorText := 'манiфест має містити hw-digest разом із блоком hw.*';
+      Exit;
+    end;
+    if not BazarSystemHwBlockBuild(Hw, HwBlock, ErrorText) then
+      Exit;
+    for I := 1 to HwPairs do
+    begin
+      if not HwSeen[I] then
+      begin
+        ErrorText := 'у hw.device.N пропущено номер ' + IntToStr(I);
+        Exit;
+      end;
+      if not HwDriverSeen[I] then
+      begin
+        ErrorText := 'у hw.driver.N пропущено номер ' + IntToStr(I);
+        Exit;
+      end;
+    end;
+    { Ключі мусять іти саме в канонічному порядку блоку. }
+    SetLength(HwLines, 0);
+    for I := 0 to Length(Keys) - 1 do
+      if Copy(Keys[I], 1, 3) = 'hw.' then
+      begin
+        SetLength(HwLines, Length(HwLines) + 1);
+        HwLines[High(HwLines)] := Keys[I] + '=' + Values[I];
+      end;
+    SetLength(CanonLines, 0);
+    Position := 1;
+    while NextLine(HwBlock, Position, CanonLine) do
+      if CanonLine <> '' then
+      begin
+        SetLength(CanonLines, Length(CanonLines) + 1);
+        CanonLines[High(CanonLines)] := CanonLine;
+      end;
+    if Length(HwLines) <> Length(CanonLines) then
+    begin
+      ErrorText := 'блок hw не в канонічному порядку';
+      Exit;
+    end;
+    for I := 0 to Length(HwLines) - 1 do
+      if HwLines[I] <> CanonLines[I] then
+      begin
+        ErrorText := 'блок hw не в канонічному порядку: ' + HwLines[I];
+        Exit;
+      end;
+    HwDigest := BazarSystemHwBlockDigest(HwBlock);
+    if HwDigestText <> HwDigest then
+    begin
+      ErrorText := 'hw-digest не відповідає блоку hw';
+      Exit;
+    end;
+    Hw.BlockText := HwBlock;
+    Hw.Digest := HwDigest;
+    Manifest.HasHw := True;
+    Manifest.Hw := Hw;
   end;
 
   for I := 0 to PackageCount - 1 do

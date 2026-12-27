@@ -64,7 +64,7 @@ wsm-partition: wsm_partition.pas wsm_utf8_locale.pas
 wsm-integer-inventory: wsm_integer_inventory.pas
 	$(FPC) $(FPCFLAGS) -FcUTF8 -owsm-integer-inventory wsm_integer_inventory.pas
 
-bazar: bazar.pas bazar_build.pas bazar_hardware.pas bazar_system_decl.pas bazar_system_build.pas bazar_system_profile.pas bazar_selftest.pas bazar_cpu_build.pas bazar_cpu_isa.pas wsm_utf8_locale.pas bazar_nar.pas bazar_sha256.pas bazar_dependencies.pas bazar_narinfo.pas bazar_guix_signature.pas bazar_trust_store.pas bazar_trust.pas bazar_trust_bridge.pas bazar_manager.pas bazar_system_manifest.pas bazar_system_generation.pas bazar_kistochka_build.pas bazar_system_config.pas ../../ui/src/vy_card.pas bazar_install_plan.pas bazar_system_image.pas wsm_install_system.pas wsm_gpt_image.pas wsm_fat32.pas wsm_esp_image.pas wsm_komora_write.pas wsm_komora_image.pas wsm_komora_read.pas wsm_komora_build.pas wsm_komora_walk.pas wsm_komora_types.pas wsm_sha256.pas
+bazar: bazar.pas bazar_build.pas bazar_hardware.pas bazar_system_decl.pas bazar_system_build.pas bazar_system_profile.pas bazar_selftest.pas bazar_cpu_build.pas bazar_cpu_isa.pas wsm_utf8_locale.pas bazar_nar.pas bazar_sha256.pas bazar_dependencies.pas bazar_narinfo.pas bazar_guix_signature.pas bazar_trust_store.pas bazar_trust.pas bazar_trust_bridge.pas bazar_manager.pas bazar_system_manifest.pas bazar_system_hwfmt.pas bazar_system_generation.pas bazar_kistochka_build.pas bazar_system_config.pas ../../ui/src/vy_card.pas bazar_install_plan.pas bazar_system_image.pas wsm_install_system.pas wsm_gpt_image.pas wsm_fat32.pas wsm_esp_image.pas wsm_komora_write.pas wsm_komora_image.pas wsm_komora_read.pas wsm_komora_build.pas wsm_komora_walk.pas wsm_komora_types.pas wsm_sha256.pas
 	$(FPC) $(FPCFLAGS) -Fu../../ui/src -obazar bazar.pas
 bazar-sign: bazar_sign.pas bazar_guix_signature.pas bazar_narinfo.pas bazar_sha256.pas
 	$(FPC) $(FPCFLAGS) -obazar-sign bazar_sign.pas
@@ -96,7 +96,7 @@ bazar-source: bazar_source_tool.pas bazar_source.pas bazar_xz.pas bazar_crc.pas 
 # Збірка системи з декларації (ADR 0049, крок 1): декларація -> усі пакети з
 # джерел у сховище -> NAR, narinfo, index.txt і system.manifest у теці кешу.
 # Самотест справді збирає крихітний пакет FPC і перевіряє кеш bazar-source.
-bazar-system-build-selftest: bazar_system_build_selftest.pas bazar_system_build.pas bazar_system_decl.pas bazar_system_manifest.pas bazar_build.pas bazar_cpu_build.pas bazar_cpu_isa.pas bazar_manager.pas bazar_nar.pas bazar_sha256.pas bazar_dependencies.pas bazar_narinfo.pas bazar_narinfo_render.pas bazar_guix_signature.pas bazar_trust_store.pas bazar_trust.pas bazar_trust_bridge.pas wsm_utf8_locale.pas ../../ui/src/vy_card.pas ../../ui/src/vy_package_id.pas bazar-source
+bazar-system-build-selftest: bazar_system_build_selftest.pas bazar_system_build.pas bazar_system_decl.pas bazar_system_manifest.pas bazar_system_hwfmt.pas bazar_build.pas bazar_cpu_build.pas bazar_cpu_isa.pas bazar_manager.pas bazar_nar.pas bazar_sha256.pas bazar_dependencies.pas bazar_narinfo.pas bazar_narinfo_render.pas bazar_guix_signature.pas bazar_trust_store.pas bazar_trust.pas bazar_trust_bridge.pas wsm_utf8_locale.pas ../../ui/src/vy_card.pas ../../ui/src/vy_package_id.pas bazar-source
 	$(FPC) $(FPCFLAGS) -Fu../../ui/src -obazar-system-build-selftest bazar_system_build_selftest.pas
 	WSM_REQUIRE_FPC=1 FPC=$(FPC) ./bazar-system-build-selftest
 
@@ -140,7 +140,7 @@ bazar-install-plan-selftest: bazar_install_plan_selftest.pas bazar_install_plan.
 
 # Образ системи з покоління (ADR 0049, #3530): план із system.manifest, згода, запис
 # у тимчасовий образ. Нічого поза TMP не чіпає.
-bazar-system-image-selftest: bazar_system_image_selftest.pas bazar_system_image.pas bazar_install_plan.pas bazar_system_manifest.pas bazar_sha256.pas bazar_nar.pas bazar_narinfo.pas wsm_install_system.pas ../../ui/src/vy_card.pas
+bazar-system-image-selftest: bazar_system_image_selftest.pas bazar_system_image.pas bazar_install_plan.pas bazar_system_manifest.pas bazar_system_hwfmt.pas bazar_sha256.pas bazar_nar.pas bazar_narinfo.pas wsm_install_system.pas ../../ui/src/vy_card.pas
 	$(FPC) $(FPCFLAGS) -Fu../../ui/src -obazar-system-image-selftest bazar_system_image_selftest.pas
 	./bazar-system-image-selftest
 
@@ -248,7 +248,7 @@ bazar-manager-list-selftest: bazar_manager_list_selftest.pas bazar_manager.pas b
 	./bazar-manager-list-selftest
 
 # Детермінований опис покоління: реальний index.txt береться з bazar-cache.
-bazar-system-manifest-selftest: bazar_system_manifest_selftest.pas bazar_system_manifest.pas bazar_system_config.pas ../../ui/src/vy_card.pas
+bazar-system-manifest-selftest: bazar_system_manifest_selftest.pas bazar_system_manifest.pas bazar_system_hwfmt.pas bazar_system_config.pas ../../ui/src/vy_card.pas
 	$(FPC) $(FPCFLAGS) -Fu../../ui/src -obazar-system-manifest-selftest bazar_system_manifest_selftest.pas
 	@if [ -n "$(BAZAR_CACHE_INDEX)" ]; then \
 	  ./bazar-system-manifest-selftest "$(BAZAR_CACHE_INDEX)"; \
@@ -257,7 +257,7 @@ bazar-system-manifest-selftest: bazar_system_manifest_selftest.pas bazar_system_
 	fi
 
 # Декларація системи (bazar/system.wsm, ADR 0049): розбір, порядок ключів, відмови.
-bazar-system-decl-selftest: bazar_system_decl_selftest.pas bazar_system_decl.pas bazar_system_manifest.pas ../../ui/src/vy_card.pas
+bazar-system-decl-selftest: bazar_system_decl_selftest.pas bazar_system_decl.pas bazar_system_manifest.pas bazar_system_hwfmt.pas ../../ui/src/vy_card.pas
 	$(FPC) $(FPCFLAGS) -Fu../../ui/src -obazar-system-decl-selftest bazar_system_decl_selftest.pas
 	./bazar-system-decl-selftest
 
@@ -273,7 +273,7 @@ bazar-system-hw-selftest: bazar_system_hw_selftest.pas bazar_system_hw.pas bazar
 	$(FPC) $(FPCFLAGS) -obazar-system-hw-selftest bazar_system_hw_selftest.pas
 	./bazar-system-hw-selftest
 # Активація покоління: профіль із симлінками на пакети активного покоління.
-bazar-system-profile-selftest: bazar_system_profile_selftest.pas bazar_system_profile.pas bazar_system_generation.pas bazar_system_manifest.pas bazar_system_config.pas ../../ui/src/vy_card.pas
+bazar-system-profile-selftest: bazar_system_profile_selftest.pas bazar_system_profile.pas bazar_system_generation.pas bazar_system_manifest.pas bazar_system_hwfmt.pas bazar_system_config.pas ../../ui/src/vy_card.pas
 	$(FPC) $(FPCFLAGS) -Fu../../ui/src -obazar-system-profile-selftest bazar_system_profile_selftest.pas
 	./bazar-system-profile-selftest
 
@@ -290,7 +290,7 @@ bazar-system-generation-selftest: bazar_system_generation_selftest.pas bazar_sys
 # Типові налаштування покоління (ADR 0049, крок 5): декларація, канонічний
 # блок, config-digest, читання активного покоління й недоторканість
 # /var/lib/vyshnia/settings.conf при відкаті.
-bazar-system-config-selftest: bazar_system_config_selftest.pas bazar_system_config.pas bazar_system_manifest.pas bazar_system_generation.pas ../../ui/src/vy_card.pas
+bazar-system-config-selftest: bazar_system_config_selftest.pas bazar_system_config.pas bazar_system_manifest.pas bazar_system_hwfmt.pas bazar_system_generation.pas ../../ui/src/vy_card.pas
 	$(FPC) $(FPCFLAGS) -Fu../../ui/src -obazar-system-config-selftest bazar_system_config_selftest.pas
 	./bazar-system-config-selftest
 
