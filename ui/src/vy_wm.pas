@@ -37,7 +37,7 @@ function WmAddSurface(var Wm: TWm; X, Y: LongInt; Grid: PCellGrid; const Title: 
 { Вікно-діалог (Kind 7): W і H це розмір вмісту. Елементи керування малює й обробляє vy_ctrl. }
 function WmAddDialog(var Wm: TWm; X, Y, W, H: LongInt; Dlg: PDialog; const Title: string; AppId: LongInt): Boolean;
 { Вікно Вишні Командера (Kind 8): розмір змінюється, панелі підлаштовуються. }
-function WmAddCommander(var Wm: TWm; X, Y, W, H: LongInt; Fm: TCommander; const Title: string; AppId: LongInt): Boolean;
+function WmAddCommander(var Wm: TWm; X, Y, W, H: LongInt; Fm: PCommander; const Title: string; AppId: LongInt): Boolean;
 { Клавіша активному Командеру; True, якщо він її обробив. }
 function WmCommanderKey(var Wm: TWm; Key, Mods: LongInt; var Damage: TRegion): Boolean;
 { Вікно "Увага" (Ctrl+Alt+Del): системне, поверх усього. Дії: 1 закрити активну програму,
@@ -60,7 +60,7 @@ function WmActionSearchTake(var Wm: TWm; var Damage: TRegion;
   скасувати дію) і "Панель". Скорочень не призначає: їх узгодить власник. }
 procedure WmCommanderMenu(var Wm: TWm; App: LongInt);
 { Відкриває вікно Командера для Fm (або піднімає наявне) і ставить його меню. }
-procedure WmOpenCommander(var Wm: TWm; Fm: TCommander; const Title: string; var Damage: TRegion);
+procedure WmOpenCommander(var Wm: TWm; Fm: PCommander; const Title: string; var Damage: TRegion);
 { Виконує команду cmFmXxx над Командером у передньому вікні. Дії, що змінюють файли, лише
   відкривають діалог підтвердження; нічого не виконується без нього. }
 procedure WmCommanderCmd(var Wm: TWm; Cmd: LongInt; var Damage: TRegion);
@@ -627,7 +627,7 @@ begin
     7: if Win.Dlg <> nil then
          DlgPaint(F, Win.X + 1, Base, Win.Dlg^, True);
     8: if Win.Fm <> nil then
-         DrawCommander(F, Win.X + 1, Base, Win.W - 2, Win.Y + Win.H - Base - 1, Win.Fm);
+         DrawCommander(F, Win.X + 1, Base, Win.W - 2, Win.Y + Win.H - Base - 1, Win.Fm^);
     9: DrawAbout(F, Win, Base);
   end;
 end;
@@ -1172,7 +1172,7 @@ begin
   AppBuildMenu(Wm, App);
 end;
 
-function FmCommanderIndex(const Wm: TWm; Fm: TCommander): LongInt;
+function FmCommanderIndex(const Wm: TWm; Fm: PCommander): LongInt;
 var
   I: LongInt;
 begin
@@ -1193,7 +1193,7 @@ begin
   Result := Utf8SafeTruncate(S, 24);
 end;
 
-function FmOpenDialog(var Wm: TWm; Fm: TCommander; Mode, W, H: LongInt; const Title: string;
+function FmOpenDialog(var Wm: TWm; Fm: PCommander; Mode, W, H: LongInt; const Title: string;
   var Damage: TRegion): Boolean;
 begin
   Result := WmAddDialog(Wm, (Wm.ScreenW - W - 2) div 2, (Wm.ScreenH - H - 8) div 2, W, H,
@@ -1212,21 +1212,21 @@ begin
   WmMenuSync(Wm, Damage);
 end;
 
-procedure FmConfirmDialog(var Wm: TWm; Fm: TCommander; var Damage: TRegion);
+procedure FmConfirmDialog(var Wm: TWm; Fm: PCommander; var Damage: TRegion);
 var
   Cancel: LongInt;
   Verb, Where: string;
 begin
-  case Fm.Pend.Kind of
+  case Fm^.Pend.Kind of
     { Тека призначення береться з самої дії: при перетягуванні вона не
       обов'язково тека другої панелі. У кореня нема імені - показуємо шлях. }
     opCopy, opMove:
       begin
-        if Fm.Pend.Kind = opCopy then
+        if Fm^.Pend.Kind = opCopy then
           Verb := 'Копіювати'
         else
           Verb := 'Перемістити';
-        Where := ParentPath(Fm.Pend.Dst[0]);
+        Where := ParentPath(Fm^.Pend.Dst[0]);
         if Where <> '/' then
           Where := FmShort(BaseName(Where));
         Where := 'У каталог: ' + Where;
@@ -1238,16 +1238,16 @@ begin
   end;
   DlgInit(Wm.FmDlg);
   Wm.FmDlg.CancelCmd := 2;
-  if Fm.Pend.Kind = opEmptyTrash then
-    DlgLabel(Wm.FmDlg, 8, 6, Verb + ': ' + FmNum(Fm.TrashCount) + ' елем.?')
+  if Fm^.Pend.Kind = opEmptyTrash then
+    DlgLabel(Wm.FmDlg, 8, 6, Verb + ': ' + FmNum(Fm^.TrashCount) + ' елем.?')
   else
-    DlgLabel(Wm.FmDlg, 8, 6, Verb + ': ' + FmNum(Fm.Pend.N) + ' елем.?');
+    DlgLabel(Wm.FmDlg, 8, 6, Verb + ': ' + FmNum(Fm^.Pend.N) + ' елем.?');
   DlgLabel(Wm.FmDlg, 8, 18, Where);
-  if Fm.Pend.Conflicts > 0 then
-    DlgLabel(Wm.FmDlg, 8, 30, 'Уже існують, пропущу: ' + FmNum(Fm.Pend.Conflicts))
-  else if Fm.Pend.Kind = opDelete then
+  if Fm^.Pend.Conflicts > 0 then
+    DlgLabel(Wm.FmDlg, 8, 30, 'Уже існують, пропущу: ' + FmNum(Fm^.Pend.Conflicts))
+  else if Fm^.Pend.Kind = opDelete then
     DlgLabel(Wm.FmDlg, 8, 30, 'Дію можна скасувати')
-  else if Fm.Pend.Kind = opEmptyTrash then
+  else if Fm^.Pend.Kind = opEmptyTrash then
     DlgLabel(Wm.FmDlg, 8, 30, 'Видалене зникне остаточно')
   else
     DlgLabel(Wm.FmDlg, 8, 30, 'Існуюче не перезаписується');
@@ -1255,7 +1255,7 @@ begin
   Cancel := DlgButton(Wm.FmDlg, 88, 46, 60, 'Скасувати', 2, True);
   Wm.FmDlg.Focus := Cancel;      { безпечне значення за замовчуванням }
   if not FmOpenDialog(Wm, Fm, 1, 168, 64, 'Підтвердження', Damage) then
-    Fm.Cancel;
+    CommanderCancel(Fm^);
 end;
 
 { Куди в Командері вікна I влучив вказівник. }
@@ -1267,14 +1267,14 @@ begin
     Base := Wm.Win[I].Y
   else
     Base := Wm.Win[I].Y + TitleH;
-  Result := Wm.Win[I].Fm.Hit(Wm.Win[I].W - 2, Wm.Win[I].Y + Wm.Win[I].H - Base - 1,
+  Result := CommanderHit(Wm.Win[I].Fm^, Wm.Win[I].W - 2, Wm.Win[I].Y + Wm.Win[I].H - Base - 1,
     X - Wm.Win[I].X - 1, Y - Base, P, Idx);
 end;
 
 procedure FmPointerDown(var Wm: TWm; X, Y: LongInt; Double: Boolean; var Damage: TRegion);
 var
   I, P, Idx: LongInt;
-  Fm: TCommander;
+  Fm: PCommander;
 begin
   Wm.FmDragId := 0;
   if (Wm.FmId <> 0) or Wm.Dragging or Wm.Resizing then
@@ -1284,12 +1284,12 @@ begin
      not FmHit(Wm, I, X, Y, P, Idx) then
     Exit;
   Fm := Wm.Win[I].Fm;
-  Fm.Active := P;
+  Fm^.Active := P;
   if Idx >= 0 then
   begin
-    Fm.Panel[P].Cursor := Idx;
+    Fm^.Panel[P].Cursor := Idx;
     if Double then
-      Fm.Enter(P)
+      CommanderEnter(Fm^, P)
     else
     begin
       Wm.FmDragId := Wm.Win[I].Id;
@@ -1305,7 +1305,7 @@ end;
 procedure FmPointerMove(var Wm: TWm; X, Y: LongInt; var Damage: TRegion);
 var
   I, P, Idx: LongInt;
-  Fm: TCommander;
+  Fm: PCommander;
 begin
   if Wm.FmDragId = 0 then
     Exit;
@@ -1314,19 +1314,19 @@ begin
     Exit;
   Fm := Wm.Win[I].Fm;
   if not (FmHit(Wm, I, X, Y, P, Idx) and
-          Fm.CanDrop(Wm.FmDragPanel, Wm.FmDragIdx, P, Idx)) then
+          CommanderCanDrop(Fm^, Wm.FmDragPanel, Wm.FmDragIdx, P, Idx)) then
     P := -1;
-  if (P = Fm.HintPanel) and (Idx = Fm.HintIdx) then
+  if (P = Fm^.HintPanel) and (Idx = Fm^.HintIdx) then
     Exit;
-  Fm.HintPanel := P;
-  Fm.HintIdx := Idx;
+  Fm^.HintPanel := P;
+  Fm^.HintIdx := Idx;
   RgnAddRect(Damage, WinExtent(Wm.Win[I]));
 end;
 
 procedure FmPointerUp(var Wm: TWm; X, Y: LongInt; var Damage: TRegion);
 var
   I, P, Idx: LongInt;
-  Fm: TCommander;
+  Fm: PCommander;
 begin
   if Wm.FmDragId = 0 then
     Exit;
@@ -1335,18 +1335,18 @@ begin
   if I < 0 then
     Exit;
   Fm := Wm.Win[I].Fm;
-  Fm.HintPanel := -1;
+  Fm^.HintPanel := -1;
   RgnAddRect(Damage, WinExtent(Wm.Win[I]));
   if ((Abs(X - Wm.FmDragX) >= 4) or (Abs(Y - Wm.FmDragY) >= 4)) and
      FmHit(Wm, I, X, Y, P, Idx) and
-     Fm.RequestDrop(Wm.FmDragPanel, Wm.FmDragIdx, P, Idx) then
+     CommanderRequestDrop(Fm^, Wm.FmDragPanel, Wm.FmDragIdx, P, Idx) then
     FmConfirmDialog(Wm, Fm, Damage);
 end;
 
 procedure WmCommanderCmd(var Wm: TWm; Cmd: LongInt; var Damage: TRegion);
 var
   I: LongInt;
-  Fm: TCommander;
+  Fm: PCommander;
   Ok: Boolean;
 begin
   if Wm.FmId <> 0 then
@@ -1359,10 +1359,10 @@ begin
     Exit;
   Ok := True;
   case Cmd of
-    cmFmCopy: if Fm.RequestCopy then FmConfirmDialog(Wm, Fm, Damage);
-    cmFmMove: if Fm.RequestMove then FmConfirmDialog(Wm, Fm, Damage);
-    cmFmDelete: if Fm.RequestDelete then FmConfirmDialog(Wm, Fm, Damage);
-    cmFmEmptyTrash: if Fm.RequestEmptyTrash then FmConfirmDialog(Wm, Fm, Damage);
+    cmFmCopy: if CommanderRequestCopy(Fm^) then FmConfirmDialog(Wm, Fm, Damage);
+    cmFmMove: if CommanderRequestMove(Fm^) then FmConfirmDialog(Wm, Fm, Damage);
+    cmFmDelete: if CommanderRequestDelete(Fm^) then FmConfirmDialog(Wm, Fm, Damage);
+    cmFmEmptyTrash: if CommanderRequestEmptyTrash(Fm^) then FmConfirmDialog(Wm, Fm, Damage);
     cmFmMkDir:
       begin
         DlgInit(Wm.FmDlg);
@@ -1378,12 +1378,12 @@ begin
       { Undo повертає Boolean із самого початку - просто ніхто не дивився.
         Коли скасовувати нічого, команда мовчала, і це виглядало як
         "нічого не сталося". Тепер кажемо про це в смузі підсумку. }
-      if not Fm.Undo then
-        Fm.LastFailText := 'немає що скасовувати'
+      if not CommanderUndo(Fm^) then
+        Fm^.LastFailText := 'немає що скасовувати'
       else
-        Fm.LastFailText := '';
-    cmFmSwap: Fm.SwitchPanel;
-    cmFmUp: Fm.Up(Fm.Active);
+        Fm^.LastFailText := '';
+    cmFmSwap: CommanderSwitchPanel(Fm^);
+    cmFmUp: CommanderUp(Fm^, Fm^.Active);
   else
     Ok := False;
   end;
@@ -1398,7 +1398,7 @@ end;
 procedure WmFmTake(var Wm: TWm; var Damage: TRegion);
 var
   I, R: LongInt;
-  Fm: TCommander;
+  Fm: PCommander;
 begin
   if Wm.FmId = 0 then
     Exit;
@@ -1415,13 +1415,13 @@ begin
   if R = 1 then
   begin
     if Wm.FmMode = 1 then
-      Fm.Confirm
+      CommanderConfirm(Fm^)
     else if Wm.FmMode = 2 then
-      if Fm.RequestMkDir(DlgFieldText(Wm.FmDlg, 1)) then
-        Fm.Confirm;                     { сама назва в діалозі є підтвердженням }
+      if CommanderRequestMkDir(Fm^, DlgFieldText(Wm.FmDlg, 1)) then
+        CommanderConfirm(Fm^);                     { сама назва в діалозі є підтвердженням }
   end
   else
-    Fm.Cancel;
+    CommanderCancel(Fm^);
   RemoveWindow(Wm, I, Damage);
   Wm.FmId := 0;
   Wm.FmTarget := nil;
@@ -1430,7 +1430,7 @@ begin
     RgnAddRect(Damage, WinExtent(Wm.Win[I]));
 end;
 
-procedure WmOpenCommander(var Wm: TWm; Fm: TCommander; const Title: string; var Damage: TRegion);
+procedure WmOpenCommander(var Wm: TWm; Fm: PCommander; const Title: string; var Damage: TRegion);
 var
   I: LongInt;
 begin
@@ -1457,7 +1457,7 @@ begin
   end;
 end;
 
-function WmAddCommander(var Wm: TWm; X, Y, W, H: LongInt; Fm: TCommander; const Title: string; AppId: LongInt): Boolean;
+function WmAddCommander(var Wm: TWm; X, Y, W, H: LongInt; Fm: PCommander; const Title: string; AppId: LongInt): Boolean;
 begin
   Result := WmAdd(Wm, X, Y, W, H, 8, Title, AppId);
   if Result then
@@ -1472,7 +1472,7 @@ begin
   Top := KeyTop(Wm);
   if (Top < 0) or (Wm.Win[Top].Fm = nil) then
     Exit;
-  Result := Wm.Win[Top].Fm.KeyDown(Key, Mods);
+  Result := CommanderKeyDown(Wm.Win[Top].Fm^, Key, Mods);
   if Result then
     RgnAddRect(Damage, WinExtent(Wm.Win[Top]));
 end;

@@ -26,7 +26,7 @@ implementation
 
 procedure RunAction(var Wm: TWm; Action: LongInt; var Damage: TRegion);
 var
-  Fm: TCommander;
+  Fm: PCommander;
   FmTitle: string;
   OwnerApp: LongInt;
 begin
@@ -201,15 +201,15 @@ begin
         else if (E.Key = kEnter) and (E.Mods = 0) and
                 (KeyTop(Wm) >= 0) and (Wm.Win[KeyTop(Wm)].Kind = 8) and
                 (Wm.Win[KeyTop(Wm)].Fm <> nil) and
-                (not Wm.Win[KeyTop(Wm)].Fm.Viewing) then
+                (not Wm.Win[KeyTop(Wm)].Fm^.Viewing) then
         begin
-          PackageIndex := Wm.Win[KeyTop(Wm)].Fm.Active;
+          PackageIndex := Wm.Win[KeyTop(Wm)].Fm^.Active;
           if (PackageIndex >= 0) and (PackageIndex <= 1) and
-             (Wm.Win[KeyTop(Wm)].Fm.Panel[PackageIndex].Count > 0) and
-             (not Wm.Win[KeyTop(Wm)].Fm.Panel[PackageIndex].E[
-               Wm.Win[KeyTop(Wm)].Fm.Panel[PackageIndex].Cursor].IsDir) and
-             EditorSupportsPath(Wm.Win[KeyTop(Wm)].Fm.CursorPath(PackageIndex)) then
-            EditorRequestOpen(Wm, Wm.Win[KeyTop(Wm)].Fm.CursorPath(PackageIndex), Damage)
+             (Wm.Win[KeyTop(Wm)].Fm^.Panel[PackageIndex].Count > 0) and
+             (not Wm.Win[KeyTop(Wm)].Fm^.Panel[PackageIndex].E[
+               Wm.Win[KeyTop(Wm)].Fm^.Panel[PackageIndex].Cursor].IsDir) and
+             EditorSupportsPath(CommanderCursorPath(Wm.Win[KeyTop(Wm)].Fm^, PackageIndex)) then
+            EditorRequestOpen(Wm, CommanderCursorPath(Wm.Win[KeyTop(Wm)].Fm^, PackageIndex), Damage)
           else
             WmCommanderKey(Wm, E.Key, E.Mods, Damage);
         end
