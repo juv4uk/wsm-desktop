@@ -157,7 +157,7 @@ tools/pascal/bazar_manifest.pas	pas	unit	fpc	tools/pascal
 tools/pascal/bazar_manifest_selftest.pas	pas	program	fpc	tools/pascal
 tools/pascal/bazar_manifest_tool.pas	pas	program	fpc	tools/pascal
 tools/pascal/bazar_nar.pas	pas	unit	fpc	tools/pascal
-tools/pascal/bazar_nar_selftest.pas	pas	program	objfpc	tools/pascal
+tools/pascal/bazar_nar_selftest.pas	pas	program	fpc	tools/pascal
 tools/pascal/bazar_narinfo.pas	pas	unit	fpc	tools/pascal
 tools/pascal/bazar_narinfo_render.pas	pas	unit	fpc	tools/pascal
 tools/pascal/bazar_narinfo_render_selftest.pas	pas	program	fpc	tools/pascal
