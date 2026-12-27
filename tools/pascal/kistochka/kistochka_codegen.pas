@@ -254,6 +254,9 @@ type
     { Register ABI: assembler/cdecl use System V registers and return values in rax. }
     IsAsm: Boolean;
     IsCdecl: Boolean;
+    { ms_abi_default / ms_abi_cdecl: Microsoft x64 - перші чотири аргументи
+      в rcx, rdx, r8, r9, п'ятий на стеку за тіньовим блоком 32 байти. }
+    IsMsAbi: Boolean;
     HasPublicName: Boolean;
     PublicNameOffset, PublicNameLength: LongInt;
     PublicNameSource: PChar;
@@ -3380,15 +3383,6 @@ var
   Sig: LongInt;
 begin
   ProceduralDesc := -1;
-  { ms_abi_default / ms_abi_cdecl (Microsoft x64: rcx, rdx, r8, r9, тіньові
-    32 байти) парсер уже розбирає, але ABI ще не реалізовано: відмовляємо
-    явно, щоб виклик не пішов конвенцією Кісточки. Стіна - wsm.efivars.pas
-    (TGetVariable: function(...): PtrUInt; ms_abi_default). }
-  if (Tree^.Nodes[Node].Value and KISTOCHKA_ROUTINE_MS_ABI) <> 0 then
-  begin
-    Fail(ceUnsupported, Node);
-    Exit;
-  end;
   if SigCount >= MaxSigs then
   begin
     Fail(ceTooLarge, Node);
@@ -3460,6 +3454,18 @@ begin
       Fail(ceUnsupported, Node);
       Exit;
     end;
+    SigRoutines[Sig].IsAsm := True;
+  end;
+  { ms_abi_default: Microsoft x64 - чотири аргументи в регістрах і ще один
+    на стеку за тіньовим блоком. Стіна - wsm.efivars.pas:29 TGetVariable. }
+  if (Tree^.Nodes[Node].Value and KISTOCHKA_ROUTINE_MS_ABI) <> 0 then
+  begin
+    if SigRoutines[Sig].ParameterCount > 5 then
+    begin
+      Fail(ceUnsupported, Node);
+      Exit;
+    end;
+    SigRoutines[Sig].IsMsAbi := True;
     SigRoutines[Sig].IsAsm := True;
   end;
   if Child >= 0 then
@@ -4280,7 +4286,10 @@ begin
   D := CalledRoutine(Operand);
   if D < 0 then
     Exit;
-  AsmAddressNoCdecl := Routines[D].IsAsm and not Routines[D].IsCdecl;
+  { ms_abi - теж справжня конвенція виклику, як cdecl: адресу такої
+    підпрограми можна зберігати як процедурне значення. }
+  AsmAddressNoCdecl := Routines[D].IsAsm and not Routines[D].IsCdecl and
+    not Routines[D].IsMsAbi;
 end;
 
 { Аргумент за посиланням: для var - місце (змінна, елемент, поле) того ж
@@ -4470,6 +4479,20 @@ begin
     5: Emit3($4C, $89, $8D);              { mov [rbp+d32], r9 }
   else
     Fail(ceUnsupported, -1);
+  end;
+  EmitNumber(LongWord(Displacement), 4);
+end;
+
+{ Зберегти аргумент Microsoft x64 з регістра у слот параметра рамки. }
+procedure EmitStoreMsAbiArgument(Index, Displacement: LongInt);
+begin
+  case Index of
+    0: Emit3($48, $89, $8D);              { mov [rbp+d32], rcx }
+    1: Emit3($48, $89, $95);              { mov [rbp+d32], rdx }
+    2: Emit3($4C, $89, $85);              { mov [rbp+d32], r8 }
+    3: Emit3($4C, $89, $8D);              { mov [rbp+d32], r9 }
+  else
+    Exit;                                { п'ятий уже на стеку }
   end;
   EmitNumber(LongWord(Displacement), 4);
 end;
@@ -4700,7 +4723,26 @@ begin
       LoadImmediate(0, OpenLength[I]);
     Emit($50);                           { push rax: прихована довжина }
   end;
-  if Routines[Routine].IsAsm then
+  if Routines[Routine].IsMsAbi then
+  begin
+    { Аргументи вже на стеку: аргумент I лежить у [rsp+8*(Count-1-I)].
+      Перші чотири - в rcx, rdx, r8, r9; п'ятий лишається на стеку й після
+      `sub rsp, 32` опиняється за тіньовим блоком, де його й чекає ABI. }
+    for I := 0 to Count - 1 do
+      if I <= 3 then
+      begin
+        D := 8 * (Count - 1 - I);
+        case I of
+          0: Emit4($48, $8B, $8C, $24);   { mov rcx, [rsp+d32] }
+          1: Emit4($48, $8B, $94, $24);   { mov rdx, [rsp+d32] }
+          2: Emit4($4C, $8B, $84, $24);   { mov r8, [rsp+d32] }
+          3: Emit4($4C, $8B, $8C, $24);   { mov r9, [rsp+d32] }
+        end;
+        EmitNumber(D, 4);
+      end;
+    Emit4($48, $83, $EC, 32);             { sub rsp, 32: тіньовий блок }
+  end
+  else if Routines[Routine].IsAsm then
     for I := Count - 1 downto 0 do
       EmitPopArgument(I);
   { Вкладена підпрограма бачить рамку батька через статичну ланку в r10.
@@ -4718,7 +4760,11 @@ begin
   end;
   if UseViaValue then
   begin
-    if Routines[Routine].IsAsm then
+    if Routines[Routine].IsMsAbi then
+      { Аргументи лишились на стеку, а зверху - тіньовий блок 32 байти,
+        тож вказівник на підпрограму лежить за ними. }
+      D := 32 + 8 * (Count + OpenCount)
+    else if Routines[Routine].IsAsm then
       D := 0
     else
       D := 8 * (Count + OpenCount);
@@ -4741,7 +4787,15 @@ begin
     Emit($E8);                           { call rel32 }
     EmitCallTarget(Routine);
   end;
-  if Routines[Routine].IsAsm then
+  if Routines[Routine].IsMsAbi then
+  begin
+    if Routines[Routine].IsFunction then
+      ExtendRaxTo(Routines[Routine].ResultType);
+    Emit3($48, $81, $C4);                { add rsp: аргументи й тіньовий блок }
+    EmitNumber(8 * (Count + OpenCount) + 32 + Ord(Hidden) * 8 +
+      Ord(UseViaValue) * 8, 4);
+  end
+  else if Routines[Routine].IsAsm then
   begin
     if Routines[Routine].IsFunction then
       ExtendRaxTo(Routines[Routine].ResultType);
@@ -12410,8 +12464,17 @@ begin
   Routines[Current].IsAsm := HasAsmBody(Node) or IsCdecl;
   if (Tree^.Nodes[Node].Value and KISTOCHKA_ROUTINE_STDCALL) <> 0 then
     Fail(ceUnsupported, Node);
-  if (Tree^.Nodes[Node].Value and KISTOCHKA_ROUTINE_MS_ABI) <> 0 then
-    Fail(ceUnsupported, Node);
+  Routines[Current].IsMsAbi :=
+    (Tree^.Nodes[Node].Value and KISTOCHKA_ROUTINE_MS_ABI) <> 0;
+  if Routines[Current].IsMsAbi then
+  begin
+    { Microsoft x64: чотири аргументи в rcx, rdx, r8, r9, п'ятий на стеку
+      за тіньовим блоком 32 байти. Більше - відмова. }
+    if (Routines[Current].ParameterCount > 5) or
+       (Routines[Current].ResultByRef) then
+      Fail(ceUnsupported, Node);
+    Routines[Current].IsAsm := True;
+  end;
   if ((Tree^.Nodes[Node].Value and KISTOCHKA_ROUTINE_EXPORT) <> 0) and
      ((Tree^.Nodes[Node].Value and KISTOCHKA_ROUTINE_PUBLIC_NAME) = 0) then
     Fail(ceUnsupported, Node);
@@ -12774,13 +12837,18 @@ begin
         Body := Tree^.Nodes[Body].NextSibling;
         Continue;
       end;
-      if Routines[Current].IsCdecl then
+      if Routines[Current].IsCdecl or
+         (Routines[Current].IsMsAbi and (Count < 4)) then
       begin
         Inc(FrameSlots);
         if FrameSlots * 8 > MaxFrame then
           Fail(ceTooLarge, Part);
         I := -8 * FrameSlots;
       end
+      else if Routines[Current].IsMsAbi then
+        { П'ятий аргумент ms_abi лежить за тіньовим блоком 32 байти:
+          [rsp+32] на вході, тобто [rbp+48] після push rbp. }
+        I := 48 + 8 * (Count - 4)
       else
         I := 16 + 8 * (Routines[Current].ParameterCount - 1 - Count);
       Symbol := BlankSymbol;
@@ -12919,7 +12987,20 @@ begin
   TempArenaInFrame := True;
   TempUsed := 0;
   TempFixCount := 0;
-  if Routines[Current].IsCdecl then
+  if Routines[Current].IsMsAbi then
+  begin
+    { Перші чотири - в rcx, rdx, r8, r9: кладемо їх у слоти рамки (як
+      cdecl), решту слотів занулюємо. П'ятий уже на стеку за тіньовим
+      блоком - його слот має додатний зсув, його не чіпаємо. }
+    for I := 0 to Routines[Current].ParameterCount - 1 do
+      EmitStoreMsAbiArgument(I, Locals[I].Displacement);
+    if Routines[Current].IsFunction then
+      EmitZeroFrameSlotsAt(ResultSlot, 1);
+    EmitZeroFrameSlotsAt(-8 * FrameSlots,
+      FrameSlots - Routines[Current].ParameterCount -
+        Ord(Routines[Current].IsFunction));
+  end
+  else if Routines[Current].IsCdecl then
   begin
     for I := 0 to Routines[Current].ParameterCount - 1 do
       EmitStoreCdeclArgument(I, Locals[I].Displacement);
