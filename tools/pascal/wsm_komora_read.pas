@@ -101,6 +101,7 @@ function KmIndexLookup(var V: TKmVolume; const Key: TKmHash; var Root: TKmBlockP
 function KmIndexEach(var V: TKmVolume; Visit: TKmIndexVisit; VCtx: Pointer): LongInt;
 
 { Теки. Хеш усієї теки перевіряється до того, як щось віддається. }
+function KmDirFind(var V: TKmVolume; const Dir: TKmBlockPtr; Name: PByte; NameLen: LongInt;
   var E: TKmDirEntry): LongInt;
 function KmDirEach(var V: TKmVolume; const Dir: TKmBlockPtr; Visit: TKmDirVisit;
   VCtx: Pointer): LongInt;
