@@ -274,6 +274,9 @@ type
     ParamUntyped: array[0..KISTOCHKA_MAX_PARAMETERS - 1] of Boolean;
     { Параметр оголошено const: передати далі можна, писати - ні. }
     ParamReadOnly: array[0..KISTOCHKA_MAX_PARAMETERS - 1] of Boolean;
+    { Запис-параметр за значенням (`procedure P(E: TRec)`): викликач робить
+      копію й передає її адресу, тож підпрограма працює з копією, як у FPC. }
+    ParamByValueRecord: array[0..KISTOCHKA_MAX_PARAMETERS - 1] of Boolean;
     ParameterDesc: array[0..KISTOCHKA_MAX_PARAMETERS - 1] of LongInt;
     { Відкритий масив у параметрі: номер прихованого слота з довжиною, -1
       якщо параметр не відкритий масив. }
@@ -4517,6 +4520,35 @@ begin
   ShortStringConstAsPChar := True;
 end;
 
+{ Запис-параметр за значенням (`procedure P(E: TRec)`): FPC передає копію,
+  тож зміни в підпрограмі викликач не бачить. Копіюємо запис у тимчасовий
+  блок рамки й передаємо його адресу - у підпрограмі параметр тоді
+  звичайне посилання (ByReference). Стіна: ui/src/vy_faily_view.pas:260
+  `procedure OpenFolder(E: TFatEntry)`. }
+procedure ValueRecordArgument(Node: TAstNodeId; D: LongInt);
+var
+  Offset: LongInt;
+begin
+  ReferenceArgument(Node, D, False, False);  { rax: адреса запису }
+  if Failure <> ceNone then
+    Exit;
+  Offset := AllocTemp(Descs[D].Size);
+  if Offset < 0 then
+  begin
+    Fail(ceTooLarge, Node);
+    Exit;
+  end;
+  Emit($50);                             { push rax: джерело }
+  EmitTempAddress(Offset);               { rax: копія }
+  Emit($59);                             { pop rcx: джерело }
+  Emit3($48, $89, $CE);                  { mov rsi, rcx: джерело }
+  Emit3($48, $89, $C7);                  { mov rdi, rax: призначення }
+  Emit3($48, $C7, $C1);                  { mov rcx, розмір }
+  EmitNumber(Descs[D].Size, 4);
+  Emit2($F3, $A4);                       { rep movsb }
+  EmitTempAddress(Offset);               { rax: адреса копії }
+end;
+
 procedure Invoke(Routine: LongInt; Argument, Node: TAstNodeId);
 var
   Count, I, OpenCount, D, Index, NilJump: LongInt;
@@ -4608,6 +4640,8 @@ begin
       end;
       Inc(OpenCount);
     end
+    else if Routines[Routine].ParamByValueRecord[Count] then
+      ValueRecordArgument(Argument, Routines[Routine].ParameterDesc[Count])
     else if Routines[Routine].ByReference[Count] then
       ReferenceArgument(Argument, Routines[Routine].ParameterDesc[Count],
         Routines[Routine].ParamReadOnly[Count],
@@ -12030,7 +12064,7 @@ begin
       if (D < 0) or
          ((Operation <> Ord(tkIdentifier)) and (Operation <> Ord(tkConst)) and
           (Operation <> Ord(tkVar))) or
-         ((Descs[D].Kind in [dkArray, dkRecord]) and
+         ((Descs[D].Kind = dkArray) and
           (Operation <> Ord(tkVar)) and (Operation <> Ord(tkConst))) then
       begin
         Fail(ceUnsupported, Child);
@@ -12046,10 +12080,14 @@ begin
         Fail(ceTooLarge, Part);
         Exit;
       end;
+      Routines[Current].ParamByValueRecord[Count] :=
+        (not ParamIsUntyped) and (Operation = Ord(tkIdentifier)) and
+        (Descs[D].Kind = dkRecord);
       Routines[Current].ByReference[Count] := ParamIsUntyped or
         (Operation = Ord(tkVar)) or
         ((Operation = Ord(tkConst)) and
-         (Descs[D].Kind in [dkArray, dkRecord]));
+         (Descs[D].Kind in [dkArray, dkRecord])) or
+        Routines[Current].ParamByValueRecord[Count];
       Routines[Current].ParamUntyped[Count] := ParamIsUntyped;
       Routines[Current].ParamReadOnly[Count] :=
         (not ParamIsUntyped) and (Operation = Ord(tkConst));
@@ -12144,7 +12182,8 @@ begin
     end;
     for Count := 0 to Routines[Current].ParameterCount - 1 do
       if (Descs[Routines[Current].ParameterDesc[Count]].Kind = dkRecord) and
-         not Routines[Current].ByReference[Count] then
+         (not Routines[Current].ByReference[Count] or
+          Routines[Current].ParamByValueRecord[Count]) then
       begin
         Fail(ceUnsupported, Node);
         Exit;
@@ -12319,7 +12358,11 @@ begin
       if not IsOpenArrayDesc[D] then
         if (Operation = Ord(tkVar)) or (Operation = Ord(tkOut)) or
            ((Operation = Ord(tkConst)) and
-            (Descs[D].Kind in [dkArray, dkRecord])) then
+            (Descs[D].Kind in [dkArray, dkRecord])) or
+           { Запис за значенням: викликач передає адресу своєї копії
+             (ValueRecordArgument), тож тіло читає запис через вказівник. }
+           ((Operation = Ord(tkIdentifier)) and
+            (Descs[D].Kind = dkRecord)) then
           Symbol.Place := plReference;
       Symbol.ReadOnly := Operation = Ord(tkConst);
       AddLocal(Body, Symbol);
@@ -12392,9 +12435,10 @@ begin
         System V: викликач кладе адресу, як FPC (`InvEptSingle(var
         Descriptor)` у wsm.vmx.pas). Решта - скаляри, переліки й вказівники
         за значенням. }
-      if not Routines[Current].ByReference[I] and
-         not (Descs[Routines[Current].ParameterDesc[I]].Kind in
-              [dkScalar, dkEnum, dkPointer]) then
+      if Routines[Current].ParamByValueRecord[I] or
+         (not Routines[Current].ByReference[I] and
+          not (Descs[Routines[Current].ParameterDesc[I]].Kind in
+               [dkScalar, dkEnum, dkPointer])) then
         Fail(ceUnsupported, Node);
     if FrameSlots > Ord(Routines[Current].IsFunction) then
       Fail(ceUnsupported, Node);
