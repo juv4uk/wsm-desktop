@@ -231,38 +231,35 @@ begin
   Kernel := -1;
   for I := 0 to Input.PackageCount - 1 do
   begin
-    with Input.Packages[I] do
+    if not ValidId(Input.Packages[I].Id) then
     begin
-      if not ValidId(Id) then
+      ErrorText := 'пакет ' + IntToStr(I + 1) + ': некоректний ID';
+      Exit;
+    end;
+    if not IsHex64(Input.Packages[I].Sha256) then
+    begin
+      ErrorText := Input.Packages[I].Id + ': SHA-256 має бути 64 hex малими літерами';
+      Exit;
+    end;
+    if (Input.Packages[I].Size < 1) or (Input.Packages[I].Size > PlanPackageSizeMax) then
+    begin
+      ErrorText := Input.Packages[I].Id + ': розмір поза межами 1..' + UIntText(PlanPackageSizeMax);
+      Exit;
+    end;
+    if Copy(Input.Packages[I].Id, Length(Input.Packages[I].Id) - 7, 8) <> '-' + Copy(Input.Packages[I].Sha256, 1, 7) then
+    begin
+      ErrorText := Input.Packages[I].Id + ': 7 hex ID не збігаються з SHA-256';
+      Exit;
+    end;
+    Inc(Sum, Input.Packages[I].Size);
+    if Copy(Input.Packages[I].Id, 1, 7) = 'kernel-' then
+    begin
+      if Kernel >= 0 then
       begin
-        ErrorText := 'пакет ' + IntToStr(I + 1) + ': некоректний ID';
+        ErrorText := 'у маніфесті кілька пакетів kernel-: завантажувальний запис неоднозначний';
         Exit;
       end;
-      if not IsHex64(Sha256) then
-      begin
-        ErrorText := Id + ': SHA-256 має бути 64 hex малими літерами';
-        Exit;
-      end;
-      if (Size < 1) or (Size > PlanPackageSizeMax) then
-      begin
-        ErrorText := Id + ': розмір поза межами 1..' + UIntText(PlanPackageSizeMax);
-        Exit;
-      end;
-      if Copy(Id, Length(Id) - 7, 8) <> '-' + Copy(Sha256, 1, 7) then
-      begin
-        ErrorText := Id + ': 7 hex ID не збігаються з SHA-256';
-        Exit;
-      end;
-      Inc(Sum, Size);
-      if Copy(Id, 1, 7) = 'kernel-' then
-      begin
-        if Kernel >= 0 then
-        begin
-          ErrorText := 'у маніфесті кілька пакетів kernel-: завантажувальний запис неоднозначний';
-          Exit;
-        end;
-        Kernel := I;
-      end;
+      Kernel := I;
     end;
     for J := 0 to I - 1 do
       if Input.Packages[J].Id = Input.Packages[I].Id then

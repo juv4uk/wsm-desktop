@@ -395,22 +395,22 @@ begin
   Low_ := High(QWord);
   High_ := 0;
   for I := 0 to Header.PhNum - 1 do
-    with Segments[I] do
-      if Kind = 1 then
-      begin
-        if ((VAddr and (PageBytes - 1)) <> 0) or (VAddr < PhysOffset) or (FileSize > MemSize) then
-          Halt_('WSM-LOADER FAIL: bad segment');
-        if VAddr < Low_ then Low_ := VAddr;
-        if VAddr + MemSize > High_ then High_ := VAddr + MemSize;
-      end;
+    if Segments[I].Kind = 1 then
+    begin
+      if ((Segments[I].VAddr and (PageBytes - 1)) <> 0) or (Segments[I].VAddr < PhysOffset) or
+         (Segments[I].FileSize > Segments[I].MemSize) then
+        Halt_('WSM-LOADER FAIL: bad segment');
+      if Segments[I].VAddr < Low_ then Low_ := Segments[I].VAddr;
+      if Segments[I].VAddr + Segments[I].MemSize > High_ then
+        High_ := Segments[I].VAddr + Segments[I].MemSize;
+    end;
   if High_ <= Low_ then
     Halt_('WSM-LOADER FAIL: empty kernel');
   Phys := Pages((High_ - Low_ + PageBytes - 1) div PageBytes);
   for I := 0 to Header.PhNum - 1 do
-    with Segments[I] do
-      if Kind = 1 then
-        if FileSize > 0 then
-          ReadAt(F, Offset, Pointer(PtrUInt(Phys + (VAddr - Low_))), FileSize);
+    if (Segments[I].Kind = 1) and (Segments[I].FileSize > 0) then
+      ReadAt(F, Segments[I].Offset,
+        Pointer(PtrUInt(Phys + (Segments[I].VAddr - Low_))), Segments[I].FileSize);
   for I := 0 to Header.PhNum - 1 do
     if Segments[I].Kind = 1 then
     begin
