@@ -241,7 +241,7 @@ var
   D: LongInt;
 begin
   D := SeedDistPc10(S, X, Y);
-  SeedLine := string(S.Name) + ' ' + S.Cls + '  ' + OsIntToStr(D div 10) + ',' + OsIntToStr(D mod 10) + ' пк';
+  SeedLine := S.Name + ' ' + S.Cls + '  ' + OsIntToStr(D div 10) + ',' + OsIntToStr(D mod 10) + ' пк';
 end;
 
 end.
