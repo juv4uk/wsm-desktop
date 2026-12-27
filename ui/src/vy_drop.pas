@@ -187,14 +187,14 @@ begin
         else if (Target = okProgram) and (Source = okFile) then
           DropReason := 'відкрити файл програмою'
         else
-          DropReason := AnsiString('покласти ') + ObjectKindName(Source) +
-            AnsiString(' у ') + ObjectKindName(Target);
+          DropReason := 'покласти ' + ObjectKindName(Source) +
+            ' у ' + ObjectKindName(Target);
       end;
     dvNeedsConfirm:
-      DropReason := AnsiString('видалити ') + ObjectKindName(Source) +
-        AnsiString(' - це незворотно');
+      DropReason := 'видалити ' + ObjectKindName(Source) +
+        ' - це незворотно';
     dvDeny:
-      DropReason := ObjectKindName(Source) + AnsiString(' не можна покласти на ') +
+      DropReason := ObjectKindName(Source) + ' не можна покласти на ' +
         ObjectKindName(Target);
   end;
 end;
