@@ -574,6 +574,29 @@ begin
     FailureOffset := Tree^.Nodes[Node].StartOffset
   else
     FailureOffset := 0;
+  if KISTOCHKA_CODEGEN_TRACE and (Code = ceUnsupported) then
+  begin
+    Write('KISTOCHKA_CODEGEN_UNSUPPORTED module=', CompilingModule,
+      ' node=', Node, ' offset=', FailureOffset);
+    if (Node >= 0) and (Tree <> nil) then
+    begin
+      if Node < Tree^.Count then
+      begin
+        Write(' kind=', Ord(Tree^.Nodes[Node].Kind),
+          ' op=', Tree^.Nodes[Node].OperatorCode,
+          ' value=', Tree^.Nodes[Node].Value,
+          ' end=', Tree^.Nodes[Node].EndOffset,
+          ' parent=', Tree^.Nodes[Node].Parent,
+          ' first=', Tree^.Nodes[Node].FirstChild,
+          ' last=', Tree^.Nodes[Node].LastChild);
+        if (Tree^.Nodes[Node].Parent >= 0) and
+           (Tree^.Nodes[Node].Parent < Tree^.Count) then
+          Write(' parent-kind=',
+            Ord(Tree^.Nodes[Tree^.Nodes[Node].Parent].Kind));
+      end;
+    end;
+    WriteLn;
+  end;
   if KISTOCHKA_CODEGEN_TRACE and (Code = ceTooLarge) then
     WriteLn('KISTOCHKA_CODEGEN_LIMITS module=', CompilingModule,
       ' node=', Node, ' offset=', FailureOffset,
