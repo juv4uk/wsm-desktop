@@ -984,17 +984,6 @@ begin
     структуру дерева. }
   ExtraCount := 0;
   I := DirectoryIndex + 1;
-  if ParamCount > 0 then
-    begin
-      if ExtraCount >= MaxExtraDirs then
-      begin
-        WriteLn('Забагато каталогів пошуку (межа ', MaxExtraDirs, ')');
-        Halt(2);
-      end;
-      ExtraDirs[ExtraCount] := ExcludeSlash(ParamStr(I));
-      Inc(ExtraCount);
-      Inc(I);
-    end;
   while I <= ParamCount do
   begin
     if ExtraCount >= MaxExtraDirs then
