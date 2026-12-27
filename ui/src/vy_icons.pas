@@ -35,7 +35,7 @@ var
 { Ставить стиль; повертає False (стиль не змінено), якщо поза 0..IconStyleCount - 1. }
 function IconStyleApply(Style: LongInt): Boolean;
 
-function IconName(Icon: LongInt): string;
+function IconName(Icon: LongInt): ShortString;
 { Малює іконку з лівим верхнім кутом (X, Y); Inverse міняє чорне й біле (вибрана). }
 procedure DrawIcon(var F: TFrame; X, Y, Icon: LongInt; Inverse: Boolean);
 { Малює іконку з двох шарів - малюнок і маска силуету, як IconData у Lisa:
@@ -89,7 +89,7 @@ var
 
 {$I vy_icons_data.inc}
 
-function IconName(Icon: LongInt): string;
+function IconName(Icon: LongInt): ShortString;
 begin
   IconName := '';
   case Icon of
