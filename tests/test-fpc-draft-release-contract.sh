@@ -122,6 +122,10 @@ grep -Fq 'GH_TOKEN: ${{ secrets.WSM_OWNER_GITHUB_TOKEN }}' "$RELEASE" || {
   echo "DRAFT_RELEASE_CONTRACT_FAIL: publishing must use the shared WSM_OWNER_GITHUB_TOKEN directly" >&2
   exit 1
 }
+if grep -Fq 'WSM_RELEASE_TOKEN' "$RELEASE"; then
+  echo "DRAFT_RELEASE_CONTRACT_FAIL: do not introduce a separate WSM_RELEASE_TOKEN; reuse WSM_OWNER_GITHUB_TOKEN" >&2
+  exit 1
+fi
 if grep -Fq 'secrets.WSM_OWNER_GITHUB_TOKEN || github.token' "$RELEASE"; then
   echo "DRAFT_RELEASE_CONTRACT_FAIL: publishing must never fall back to GITHUB_TOKEN" >&2
   exit 1
