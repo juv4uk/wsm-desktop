@@ -9,7 +9,7 @@
   ТЕКА-КЕШУ/nar/<ім'я-версія-7hex>.nar.xz. Друкує ім'я-версію-7hex і назву narinfo.
   7hex ті самі, що їх дає bazar install: початок SHA-256 нестисненого NAR.
 }
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 program bazar_cache;
 
 uses
@@ -22,7 +22,7 @@ begin
   Halt(1);
 end;
 
-procedure HashFile(const Path: string; out Hex: string; out Size: QWord);
+procedure HashFile(const Path: string; var Hex: string; var Size: QWord);
 var
   F: TFileStream;
 begin

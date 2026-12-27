@@ -7,7 +7,7 @@
   перевіряється так само, як там (пристрої відхиляються). Таблицю GPT не змінює, і це
   перевіряється після запису.
 }
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 unit wsm_komora_image;
 
 interface
@@ -23,19 +23,19 @@ type
   end;
 
 function KomoraPopulate(const ImagePath, Seed: string; const Pkgs: TKwPackages;
-  out Place: TKomoraPlace; out Err: string): Boolean;
+  var Place: TKomoraPlace; var Err: string): Boolean;
 
 implementation
 
 function KomoraPopulate(const ImagePath, Seed: string; const Pkgs: TKwPackages;
-  out Place: TKomoraPlace; out Err: string): Boolean;
+  var Place: TKomoraPlace; var Err: string): Boolean;
 var
   Summary: TGptSummary;
   I, DataIndex: LongInt;
   F: TFileStream;
   Sectors: QWord;
 begin
-  Result := False;
+  KomoraPopulate := False;
   FillChar(Place, SizeOf(Place), 0);
   Err := GptPathRefusal(ImagePath);
   if Err <> '' then
@@ -83,7 +83,7 @@ begin
     Exit;
   end;
   Err := '';
-  Result := True;
+  KomoraPopulate := True;
 end;
 
 end.

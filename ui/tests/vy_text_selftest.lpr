@@ -4,7 +4,7 @@
   Малювання не перевіряється - воно пише в кадр, а не повертає значення. }
 program vy_text_selftest;
 
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF}
@@ -27,7 +27,7 @@ end;
 
 function EndsWithDots(const S: string): Boolean;
 begin
-  Result := (Length(S) >= 3) and (Copy(S, Length(S) - 2, 3) = '...');
+  EndsWithDots := (Length(S) >= 3) and (Copy(S, Length(S) - 2, 3) = '...');
 end;
 
 var
