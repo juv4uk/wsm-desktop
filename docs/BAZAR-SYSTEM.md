@@ -31,6 +31,7 @@ Bazar стає менеджером системи за моделлю Guix: с�
 | Типові налаштування покоління | `bazar_system_config.pas` | `bazar system manifest ІНДЕКС --config ФАЙЛ`, `bazar system config КАТАЛОГ` (лише маніфест, `settings.conf` не чіпається) |
 | Звірка маніфеста з індексом | `bazar_system_manifest.pas` | `bazar system verify МАНІФЕСТ ІНДЕКС` — друкує покоління й кількість пакетів, відмова на розбіжності |
 | Звірка декларації із залізом (ADR 0050) | `bazar_system_hw.pas` | `bazar system verify-hw ДЕКЛАРАЦІЯ [--cpuinfo ФАЙЛ]` — ціль збірки не вища за підтверджений клас машини |
+| Дії поколінь у Кроні (ADR 0050, п.7) | `ui/src/vy_actions_generation.pas` | `system.generation.switch` і `system.generation.rollback` від джерела `bazar`; коли поколінь немає або активне перше — дії сірі з причиною |
 | Інтерфейс у декларації (ADR 0050, п.4) | `bazar_system_decl.pas` | `interface.desktop`, `interface.app.N`, `interface.action.N`, `interface.theme`, `interface.language`; `bazar system interface ДЕКЛАРАЦІЯ` друкує оголошений набір для Крони |
 
 ### Покоління
