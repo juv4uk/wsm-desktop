@@ -5,7 +5,7 @@
   MakeNumber, розширення щабля драбини, названі відмови й обидві канонічні
   форми друку. Запуск: vy_exact_selftest --selftest
 }
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 program vy_exact_selftest;
 
 uses

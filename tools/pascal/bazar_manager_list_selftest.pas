@@ -2,7 +2,7 @@
 { Регресійний тест інвентаря: лише каталоги з канонічним ID є пакетами. }
 program bazar_manager_list_selftest;
 
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, bazar_manager, cwstring, wsm_utf8_locale;

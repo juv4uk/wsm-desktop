@@ -2,7 +2,7 @@
 { Self-test for Bazar's deliberately non-destructive GC preview. }
 program bazar_manager_gc_selftest;
 
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, BaseUnix, bazar_manager, cwstring, wsm_utf8_locale;
