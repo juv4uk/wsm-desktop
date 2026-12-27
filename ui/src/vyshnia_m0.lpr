@@ -720,13 +720,13 @@ begin
     if Length(Dmg) > 0 then
       WmPaint(Wm, F, Dmg);
     for J := 0 to Wm.Count - 1 do
-      with Wm.Win[J] do
-        if (not Maxed) and (Kind <> 6) and (Kind <> 7) and
-           ((W < MinWinW) or (H < MinWinH) or
-            ((Wm.ViewX = 0) and (Wm.ViewY = 0) and
-             ((X < 0) or (Y < MenuBarH) or
-              (X + W + ShadowPx > ShowcaseWidth) or (Y + H + ShadowPx > ShowcaseHeight)))) then
-          Inc(Bad);
+      if (not Wm.Win[J].Maxed) and (Wm.Win[J].Kind <> 6) and (Wm.Win[J].Kind <> 7) and
+         ((Wm.Win[J].W < MinWinW) or (Wm.Win[J].H < MinWinH) or
+          ((Wm.ViewX = 0) and (Wm.ViewY = 0) and
+           ((Wm.Win[J].X < 0) or (Wm.Win[J].Y < MenuBarH) or
+            (Wm.Win[J].X + Wm.Win[J].W + ShadowPx > ShowcaseWidth) or
+            (Wm.Win[J].Y + Wm.Win[J].H + ShadowPx > ShowcaseHeight)))) then
+        Inc(Bad);
     if (I mod 100) = 0 then
     begin
       WmPaintAll(Wm, G);
