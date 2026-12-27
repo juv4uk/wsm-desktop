@@ -69,6 +69,16 @@ begin
     DeclCompilerOf := 'fpc';
 end;
 
+{ target.N: за відсутності запису єдина усталена ціль - linux. }
+function DeclCodeTargetOf(const Decl: TSystemDecl; Index: LongInt): string;
+begin
+  if (Length(Decl.CodeTargets) > Index) and
+     (Decl.CodeTargets[Index] <> '') then
+    DeclCodeTargetOf := Decl.CodeTargets[Index]
+  else
+    DeclCodeTargetOf := 'linux';
+end;
+
 type
   { Уже зібраний пакет: його ID, тека в сховищі й hex SHA-256 його NAR. }
   TBuiltPackage = record
@@ -314,9 +324,9 @@ begin
     PackageDefines := '';
     if Length(Decl.BuildDefines) <> 0 then
       PackageDefines := Decl.BuildDefines[I];
-    if not BuildPackageWithDefines(Decl.SourceDirs[I],
+    if not BuildPackageWithDefinesForTarget(Decl.SourceDirs[I],
       Decl.ProjectFiles[I], Root, EffectiveCpuLevel, 0, PackageCompiler,
-      Stem, PackageDefines, BuiltLevel, Err) then
+      Stem, PackageDefines, DeclCodeTargetOf(Decl, I), BuiltLevel, Err) then
     begin
       ErrorText := 'збірка пакета ' + Stem + ': ' + Err;
       Exit;
