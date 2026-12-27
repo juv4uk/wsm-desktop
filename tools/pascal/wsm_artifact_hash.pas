@@ -13,7 +13,7 @@
 
 program wsm_artifact_hash;
 
-{$mode fpc}{$modeswitch result}{$modeswitch exceptions}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, Classes, BaseUnix, fpjson, jsonparser, bazar_sha256, cwstring;
@@ -27,7 +27,7 @@ var
 begin
   C := D.FindPath(Path);
   if (C = nil) or (C.JSONType = jtNull) then Exit('');
-  Result := C.AsString;
+  GetS := C.AsString;
 end;
 
 function SafePathProblem(const Raw, Label_: string): string;
@@ -35,7 +35,7 @@ var
   Parts: TStringList;
   i: LongInt;
 begin
-  Result := '';
+  SafePathProblem := '';
   if Raw = '' then Exit(Label_ + '/path is not a safe relative path: empty');
   for i := 1 to Length(Raw) do
     if (Raw[i] = '\') or (Raw[i] = ':') then
@@ -43,16 +43,17 @@ begin
   if Raw[1] = '/' then
     Exit(Label_ + '/path is not a safe relative path: ''' + Raw + '''');
   Parts := TStringList.Create;
-  try
-    Parts.Delimiter := '/';
-    Parts.StrictDelimiter := True;
-    Parts.DelimitedText := Raw;
-    for i := 0 to Parts.Count - 1 do
-      if (Parts[i] = '') or (Parts[i] = '.') or (Parts[i] = '..') then
-        Exit(Label_ + '/path is not a safe relative path: ''' + Raw + '''');
-  finally
-    Parts.Free;
-  end;
+  Parts.Delimiter := '/';
+  Parts.StrictDelimiter := True;
+  Parts.DelimitedText := Raw;
+  for i := 0 to Parts.Count - 1 do
+    if (Parts[i] = '') or (Parts[i] = '.') or (Parts[i] = '..') then
+    begin
+      SafePathProblem := Label_ + '/path is not a safe relative path: ''' + Raw + '''';
+      Parts.Free;
+      Exit;
+    end;
+  Parts.Free;
 end;
 
 { Символьне посилання? lstat не йде за ним. }
@@ -60,22 +61,19 @@ function IsSymlink(const P: string): Boolean;
 var
   St: stat;
 begin
-  Result := False;
+  IsSymlink := False;
   if fpLstat(P, St) = 0 then
-    Result := fpS_ISLNK(St.st_mode);
+    IsSymlink := fpS_ISLNK(St.st_mode);
 end;
 
 function FileSha256(const P: string): string;
 var
   FS: TFileStream;
 begin
-  Result := '';
+  FileSha256 := '';
   FS := TFileStream.Create(P, fmOpenRead or fmShareDenyNone);
-  try
-    Result := Sha256Stream(FS);
-  finally
-    FS.Free;
-  end;
+  FileSha256 := Sha256Stream(FS);
+  FS.Free;
 end;
 
 procedure Verify(const DocText, Root: string);
@@ -100,67 +98,65 @@ begin
   end;
 
   Doc := GetJSON(DocText);
-  try
-    Arts := Doc.FindPath('artifacts');
-    if (Arts = nil) or (Arts.JSONType <> jtArray) then Exit;
-    for i := 0 to Arts.Count - 1 do
-    begin
-      Rel := GetS(Arts.Items[i], 'path');
-      Expected := GetS(Arts.Items[i], 'sha256');
-
-      { Безпека шляху. }
-      if SafePathProblem(Rel, 'artifacts/' + IntToStr(i)) <> '' then
-      begin
-        Found.Add(SafePathProblem(Rel, 'artifacts/' + IntToStr(i)));
-        Continue;
-      end;
-
-      { Жодна частка не має бути символьним посиланням. }
-      Candidate := RootReal;
-      Parts := TStringList.Create;
-      try
-        Parts.Delimiter := '/';
-        Parts.StrictDelimiter := True;
-        Parts.DelimitedText := Rel;
-        for j := 0 to Parts.Count - 1 do
-        begin
-          Candidate := Candidate + PathDelim + Parts[j];
-          if IsSymlink(Candidate) then
-          begin
-            Found.Add('artifacts/' + IntToStr(i) + '/path must not traverse a symbolic link');
-            Candidate := '';
-            Break;
-          end;
-        end;
-      finally
-        Parts.Free;
-      end;
-      if Candidate = '' then Continue;
-
-      { Фінальна перевірка, як resolve(strict=True) + relative_to(root)
-        в оригіналі: розв'язаний шлях мусить лишитися під коренем. }
-      Resolved := ExpandFileName(Candidate);
-      if (Resolved <> RootReal) and
-         (Copy(Resolved, 1, Length(RootReal) + 1) <> RootReal + PathDelim) then
-      begin
-        Found.Add('artifacts/' + IntToStr(i) + '/path resolves outside the evidence root');
-        Continue;
-      end;
-
-      if not FileExists(Candidate) then
-      begin
-        Found.Add('artifacts/' + IntToStr(i) + ' is missing on disk');
-        Continue;
-      end;
-
-      Actual := FileSha256(Candidate);
-      if Actual <> Expected then
-        Found.Add('artifacts/' + IntToStr(i) + ' sha256 mismatch: manifest ''' +
-          Expected + ''' but file is ''' + Actual + '''');
-    end;
-  finally
+  Arts := Doc.FindPath('artifacts');
+  if (Arts = nil) or (Arts.JSONType <> jtArray) then
+  begin
     Doc.Free;
+    Exit;
   end;
+  for i := 0 to Arts.Count - 1 do
+  begin
+    Rel := GetS(Arts.Items[i], 'path');
+    Expected := GetS(Arts.Items[i], 'sha256');
+
+    { Безпека шляху. }
+    if SafePathProblem(Rel, 'artifacts/' + IntToStr(i)) <> '' then
+    begin
+      Found.Add(SafePathProblem(Rel, 'artifacts/' + IntToStr(i)));
+      Continue;
+    end;
+
+    { Жодна частка не має бути символьним посиланням. }
+    Candidate := RootReal;
+    Parts := TStringList.Create;
+    Parts.Delimiter := '/';
+    Parts.StrictDelimiter := True;
+    Parts.DelimitedText := Rel;
+    for j := 0 to Parts.Count - 1 do
+    begin
+      Candidate := Candidate + PathDelim + Parts[j];
+      if IsSymlink(Candidate) then
+      begin
+        Found.Add('artifacts/' + IntToStr(i) + '/path must not traverse a symbolic link');
+        Candidate := '';
+        Break;
+      end;
+    end;
+    Parts.Free;
+    if Candidate = '' then Continue;
+
+    { Фінальна перевірка, як resolve(strict=True) + relative_to(root)
+      в оригіналі: розв'язаний шлях мусить лишитися під коренем. }
+    Resolved := ExpandFileName(Candidate);
+    if (Resolved <> RootReal) and
+       (Copy(Resolved, 1, Length(RootReal) + 1) <> RootReal + PathDelim) then
+    begin
+      Found.Add('artifacts/' + IntToStr(i) + '/path resolves outside the evidence root');
+      Continue;
+    end;
+
+    if not FileExists(Candidate) then
+    begin
+      Found.Add('artifacts/' + IntToStr(i) + ' is missing on disk');
+      Continue;
+    end;
+
+    Actual := FileSha256(Candidate);
+    if Actual <> Expected then
+      Found.Add('artifacts/' + IntToStr(i) + ' sha256 mismatch: manifest ''' +
+        Expected + ''' but file is ''' + Actual + '''');
+  end;
+  Doc.Free;
 end;
 
 var
@@ -174,13 +170,11 @@ begin
   end;
   Found := TStringList.Create;
   F := TStringList.Create;
-  try
-    F.LoadFromFile(ParamStr(1));
-    Verify(F.Text, ParamStr(2));
-    if Found.Count = 0 then WriteLn('OK')
-    else
-      for i := 0 to Found.Count - 1 do WriteLn(Found[i]);
-  finally
-    F.Free; Found.Free;
-  end;
+  F.LoadFromFile(ParamStr(1));
+  Verify(F.Text, ParamStr(2));
+  if Found.Count = 0 then WriteLn('OK')
+  else
+    for i := 0 to Found.Count - 1 do WriteLn(Found[i]);
+  F.Free;
+  Found.Free;
 end.

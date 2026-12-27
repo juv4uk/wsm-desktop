@@ -18,7 +18,7 @@
 }
 program wsm_partition;
 
-{$mode fpc}{$modeswitch result}{$modeswitch out}{$modeswitch exceptions}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, Classes
@@ -75,7 +75,7 @@ end;
 
 function ParsePositiveInt64(const OptionName, Value: string): Int64;
 begin
-  if (not TryStrToInt64(Value, Result)) or (Result <= 0) then
+  if (not TryStrToInt64(Value, ParsePositiveInt64)) or (ParsePositiveInt64 <= 0) then
   begin
     WriteLn(StdErr, 'wsm-partition: ', OptionName,
       ' must be a positive decimal integer, got ''', Value, '''');
@@ -91,7 +91,7 @@ var
   I: LongInt;
   Digits: Boolean;
 begin
-  Result := False;
+  IsWholeBlockDevice := False;
   if Copy(Path, 1, 5) <> '/dev/' then
     Exit;
   Base := Copy(Path, 6, Length(Path) - 5);
@@ -102,7 +102,7 @@ begin
   if ((Copy(Base, 1, 2) = 'sd') or (Copy(Base, 1, 2) = 'vd') or
       (Copy(Base, 1, 2) = 'hd')) and (Length(Base) = 3) then
   begin
-    Result := (Base[3] >= 'a') and (Base[3] <= 'z');
+    IsWholeBlockDevice := (Base[3] >= 'a') and (Base[3] <= 'z');
     Exit;
   end;
 
@@ -117,7 +117,7 @@ begin
       else if not ((Base[I] >= '0') and (Base[I] <= '9')) then
         Exit;
     end;
-    Result := Digits and (Pos('p', Base) = 0);
+    IsWholeBlockDevice := Digits and (Pos('p', Base) = 0);
     Exit;
   end;
 
@@ -128,7 +128,7 @@ begin
     for I := 7 to Length(Base) do
       if not ((Base[I] >= '0') and (Base[I] <= '9')) then
         Digits := False;
-    Result := Digits;
+    IsWholeBlockDevice := Digits;
     Exit;
   end;
 end;
@@ -143,18 +143,18 @@ begin
     A := B;
     B := T;
   end;
-  Result := A;
+  RationalGcd := A;
 end;
 
 { Construct a reduced non-negative rational. A zero denominator is invalid. }
 function RationalMake(ANumerator, ADenominator: QWord;
-  out Value: TRational): Boolean;
+  var Value: TRational): Boolean;
 var
   G: QWord;
 begin
   Value.Numerator := 0;
   Value.Denominator := 0;
-  Result := False;
+  RationalMake := False;
   if ADenominator = 0 then
     Exit;
   if ANumerator = 0 then
@@ -165,7 +165,7 @@ begin
   G := RationalGcd(ANumerator, ADenominator);
   Value.Numerator := ANumerator div G;
   Value.Denominator := ADenominator div G;
-  Result := True;
+  RationalMake := True;
 end;
 
 { Порівнює невід'ємні дроби без перехресного множення. Ланцюгові дроби
@@ -189,11 +189,11 @@ begin
     if AQ <> BQ then
     begin
       if AQ < BQ then
-        Result := -1
+        RationalCompare := -1
       else
-        Result := 1;
+        RationalCompare := 1;
       if ReverseOrder then
-        Result := -Result;
+        RationalCompare := -RationalCompare;
       Exit;
     end;
 
@@ -202,13 +202,13 @@ begin
     if (AR = 0) or (BR = 0) then
     begin
       if AR = BR then
-        Result := 0
+        RationalCompare := 0
       else if AR = 0 then
-        Result := -1
+        RationalCompare := -1
       else
-        Result := 1;
+        RationalCompare := 1;
       if ReverseOrder then
-        Result := -Result;
+        RationalCompare := -RationalCompare;
       Exit;
     end;
 
@@ -224,10 +224,10 @@ function QWordToDecimal(Value: QWord): string;
 begin
   if Value = 0 then
     Exit('0');
-  Result := '';
+  QWordToDecimal := '';
   while Value <> 0 do
   begin
-    Result := Chr(Ord('0') + LongInt(Value mod 10)) + Result;
+    QWordToDecimal := Chr(Ord('0') + LongInt(Value mod 10)) + QWordToDecimal;
     Value := Value div 10;
   end;
 end;
@@ -236,48 +236,51 @@ function DecimalMultiplySmall(const Value: string; Factor: Word): string;
 var
   I, Carry, DigitValue: LongInt;
 begin
-  Result := '';
+  DecimalMultiplySmall := '';
   Carry := 0;
   for I := Length(Value) downto 1 do
   begin
     DigitValue := (Ord(Value[I]) - Ord('0')) * Factor + Carry;
-    Result := Chr(Ord('0') + (DigitValue mod 10)) + Result;
+    DecimalMultiplySmall := Chr(Ord('0') + (DigitValue mod 10)) + DecimalMultiplySmall;
     Carry := DigitValue div 10;
   end;
   while Carry <> 0 do
   begin
-    Result := Chr(Ord('0') + LongInt(Carry mod 10)) + Result;
+    DecimalMultiplySmall := Chr(Ord('0') + LongInt(Carry mod 10)) + DecimalMultiplySmall;
     Carry := Carry div 10;
   end;
-  if Result = '' then
-    Result := '0';
+  if DecimalMultiplySmall = '' then
+    DecimalMultiplySmall := '0';
 end;
 
 function DecimalAddSmall(const Value: string; Addend: QWord): string;
 var
   I: LongInt;
   Carry, Sum: QWord;
+  Buf: string;
 begin
-  Result := Value;
-  I := Length(Result);
+  { Кісточка не присвоює елемент імені функції: спершу місцева змінна. }
+  Buf := Value;
+  I := Length(Buf);
   Carry := Addend;
   while (I > 0) and (Carry <> 0) do
   begin
-    Sum := QWord(Ord(Result[I]) - Ord('0')) + (Carry mod 10);
+    Sum := QWord(Ord(Buf[I]) - Ord('0')) + (Carry mod 10);
     Carry := Carry div 10;
     if Sum >= 10 then
     begin
       Sum := Sum - 10;
       Inc(Carry);
     end;
-    Result[I] := Chr(Ord('0') + LongInt(Sum));
+    Buf[I] := Chr(Ord('0') + LongInt(Sum));
     Dec(I);
   end;
   while Carry <> 0 do
   begin
-    Result := Chr(Ord('0') + LongInt(Carry mod 10)) + Result;
+    Buf := Chr(Ord('0') + LongInt(Carry mod 10)) + Buf;
     Carry := Carry div 10;
   end;
+  DecimalAddSmall := Buf;
 end;
 
 { Округлення невід'ємного дробу лише перед показом.
@@ -295,7 +298,7 @@ begin
     Exit('');
   Whole := Value.Numerator div Value.Denominator;
   Fraction := Value.Numerator mod Value.Denominator;
-  Result := DecimalMultiplySmall(QWordToDecimal(Whole), Scale);
+  RationalRoundText := DecimalMultiplySmall(QWordToDecimal(Whole), Scale);
 
   Remainder := 0;
   Partial := 0;
@@ -311,7 +314,7 @@ begin
     end;
     Remainder := Sum;
   end;
-  Result := DecimalAddSmall(Result, Partial);
+  RationalRoundText := DecimalAddSmall(RationalRoundText, Partial);
 
   case Mode of
     rrmDown:
@@ -329,7 +332,7 @@ begin
     RoundUp := False;
   end;
   if RoundUp then
-    Result := DecimalAddSmall(Result, 1);
+    RationalRoundText := DecimalAddSmall(RationalRoundText, 1);
 end;
 
 { Друк відсотка є єдиним місцем округлення. Режим rrmUp обрано, щоб
@@ -338,10 +341,10 @@ function DriftPercentText(Delta, ExpectedSize: Int64): string;
 var
   Value: TRational;
 begin
-  Result := 'невідомо';
+  DriftPercentText := 'невідомо';
   if not RationalMake(QWord(Delta), QWord(ExpectedSize), Value) then
     Exit;
-  Result := RationalRoundText(Value, 100, rrmUp) + '%';
+  DriftPercentText := RationalRoundText(Value, 100, rrmUp) + '%';
 end;
 
 { Допуск порівнюється як дріб, а не як обрізаний цілий відсоток.
@@ -351,14 +354,14 @@ function DriftExceedsTolerance(Delta, ExpectedSize: Int64): Boolean;
 var
   Actual, Tolerance: TRational;
 begin
-  Result := False;
+  DriftExceedsTolerance := False;
   if (Delta < 0) or (ExpectedSize <= 0) then
     Exit;
   if not RationalMake(QWord(Delta), QWord(ExpectedSize), Actual) then
     Exit;
   if not RationalMake(QWord(SizeTolerancePercent), 100, Tolerance) then
     Exit;
-  Result := RationalCompare(Actual, Tolerance) > 0;
+  DriftExceedsTolerance := RationalCompare(Actual, Tolerance) > 0;
 end;
 
 procedure ValidateTarget(const Disk: TDisk; const Acknowledgement, Firmware: string;
@@ -423,25 +426,25 @@ var
 begin
   ValidateTarget(Disk, Acknowledgement, Firmware, ExpectedSize);
 
-  Result.Firmware := Firmware;
-  Result.DiskPath := Disk.Path;
-  Result.DiskSizeBytes := Disk.SizeBytes;
-  SetLength(Result.Parts, 0);
+  BuildPlan.Firmware := Firmware;
+  BuildPlan.DiskPath := Disk.Path;
+  BuildPlan.DiskSizeBytes := Disk.SizeBytes;
+  SetLength(BuildPlan.Parts, 0);
 
   Cursor := 1;
   if Firmware = 'bios' then
   begin
-    AddPart(Result, 1, Cursor, Cursor + BiosBootMib, 'ef02', 'wsm-bios-boot', 'bios-grub');
+    AddPart(BuildPlan, 1, Cursor, Cursor + BiosBootMib, 'ef02', 'wsm-bios-boot', 'bios-grub');
     Inc(Cursor, BiosBootMib);
   end
   else
   begin
-    AddPart(Result, 1, Cursor, Cursor + EspMib, 'ef00', 'wsm-esp', 'esp');
+    AddPart(BuildPlan, 1, Cursor, Cursor + EspMib, 'ef00', 'wsm-esp', 'esp');
     Inc(Cursor, EspMib);
   end;
 
   { End 0 means "rest of the disk"; sgdisk reads it that way. }
-  AddPart(Result, Length(Result.Parts) + 1, Cursor, 0, '8300', 'wsm-root', 'root');
+  AddPart(BuildPlan, Length(BuildPlan.Parts) + 1, Cursor, 0, '8300', 'wsm-root', 'root');
 end;
 
 procedure EmitLayout(const Layout: TLayout);
@@ -498,7 +501,7 @@ var
   Name, Value: string;
 begin
   Tokens := TStringList.Create;
-  try
+  begin
     Tokens.Delimiter := ' ';
     Tokens.StrictDelimiter := True;
     Tokens.DelimitedText := Line;
@@ -540,9 +543,8 @@ begin
       end;
       Inc(Index, 2);
     end;
-  finally
-    Tokens.Free;
   end;
+  Tokens.Free;
 end;
 
 { Самотест чистої перевірки цілого диска. Нічого не читає й не пише. }
@@ -612,7 +614,7 @@ begin
   WriteLn('wsm_partition selftest: ', Fails, ' збоїв');
   if Fails = 0 then
     WriteLn('усі перевірки пройдено');
-  Result := Fails;
+  RunSelfTest := Fails;
 end;
 
 var

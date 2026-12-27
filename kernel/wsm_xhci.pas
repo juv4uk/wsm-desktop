@@ -3,7 +3,7 @@
   K6: xHCI capability inventory. Режим лише читання:
   PCI discovery і CAP space; без reset, Run/Stop, doorbell, DMA чи USB-команд.
 }
-{$mode fpc}{$modeswitch result}{$H-}{$J-}{$Q-}{$R-}{$CODEPAGE UTF8}
+{$mode fpc}{$H-}{$J-}{$Q-}{$R-}{$CODEPAGE UTF8}
 unit wsm_xhci;
 
 interface
@@ -67,11 +67,11 @@ function ReadReg(const C: TXhciController; Offset: LongWord;
 begin
   Value := 0;
   if not Assigned(C.Env.MmioRead) then
-    Exit(False);
+    begin ReadReg := False; Exit; end;
   if (QWord(Offset) + 4 > C.MapBytes) or
      (C.Base > High(QWord) - QWord(Offset)) then
-    Exit(False);
-  Result := C.Env.MmioRead(C.Env.Context, C.Base + QWord(Offset), 4, Value);
+    begin ReadReg := False; Exit; end;
+  ReadReg := C.Env.MmioRead(C.Env.Context, C.Base + QWord(Offset), 4, Value);
 end;
 
 function WsmXhciInventory(var C: TXhciController; const Env: TXhciEnv;
@@ -79,7 +79,7 @@ function WsmXhciInventory(var C: TXhciController; const Env: TXhciEnv;
 var
   Cap: LongWord;
 begin
-  Result := False;
+  WsmXhciInventory := False;
   Error := xeNone;
   FillChar(C, SizeOf(C), 0);
   C.Env := Env;
@@ -157,7 +157,7 @@ begin
 
   C.Inventoried := True;
   Error := xeNone;
-  Result := True;
+  WsmXhciInventory := True;
 end;
 
 end.

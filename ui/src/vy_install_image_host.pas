@@ -10,7 +10,7 @@
 }
 unit vy_install_image_host;
 
-{$mode fpc}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -40,15 +40,15 @@ begin
     Target := Home + 'wsm-system-' + IntToStr(I) + '.img';
   end;
   if InstallSystemImage(Target, LoaderPath, KernelPath, InstallDiskMib, nil, Err) then
-    Result := 'Образ записано: ' + Target
+    WriteImage := 'Образ записано: ' + Target
   else
-    Result := 'Образ не записано: ' + Err;
+    WriteImage := 'Образ не записано: ' + Err;
 end;
 
 function Found(const Loader, Kernel: string): Boolean;
 begin
-  Result := FileExists(Loader) and FileExists(Kernel);
-  if Result then
+  Found := FileExists(Loader) and FileExists(Kernel);
+  if Found then
   begin
     LoaderPath := Loader;
     KernelPath := Kernel;

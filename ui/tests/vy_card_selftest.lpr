@@ -7,7 +7,7 @@
 
 program vy_card_selftest;
 
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$modeswitch exceptions}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF}
@@ -66,13 +66,10 @@ begin
   if not Result then
     Exit;
   F := TFileStream.Create(Path, fmOpenRead or fmShareDenyWrite);
-  try
-    SetLength(Text, F.Size);
-    if F.Size > 0 then
-      F.ReadBuffer(Text[1], F.Size);
-  finally
-    F.Free;
-  end;
+  SetLength(Text, F.Size);
+  if F.Size > 0 then
+    F.ReadBuffer(Text[1], F.Size);
+  F.Free;
 end;
 
 procedure TestMinimal;

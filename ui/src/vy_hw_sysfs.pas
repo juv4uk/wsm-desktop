@@ -23,14 +23,10 @@ uses
 const
   HostDiskMax = 32;
 
-type
-  THostHwProvider = class(THwProvider)
-  private
-    FRoot: string;     { '' у живій системі, тимчасовий каталог у перевірках }
-  public
-    constructor Create(const ARoot: string = '');
-    function Snapshot: THwSnapshot; override;
-  end;
+{ Джерело з живих /sys і /proc: запис-провайдер із vy_install_hw (ADR 0043),
+  без класу. ARoot - '' у живій системі, тимчасовий каталог у перевірках. }
+procedure HwProviderInitHost(var Provider: THwProvider;
+  const ARoot: string = '');
 
 { Чи цей запис /sys/block є справжнім диском (не loop, ram, zram, dm, md, sr, fd). }
 function HostIsRealDisk(const Name: string): Boolean;
@@ -40,10 +36,14 @@ implementation
 uses
   SysUtils, Classes, vy_hw_report, vy_hw_profile, vy_hw_modules;
 
-constructor THostHwProvider.Create(const ARoot: string);
+function HwHostSnapshot(var Context: THwProviderContext): THwSnapshot; forward;
+
+procedure HwProviderInitHost(var Provider: THwProvider;
+  const ARoot: string = '');
 begin
-  inherited Create;
-  FRoot := ARoot;
+  Provider.Context.Root := ARoot;
+  Provider.Context.StaticSnapshot := Default(THwSnapshot);
+  Provider.ReadSnapshot := @HwHostSnapshot;
 end;
 
 function HostIsRealDisk(const Name: string): Boolean;
@@ -194,7 +194,7 @@ begin
   end;
 end;
 
-function THostHwProvider.Snapshot: THwSnapshot;
+function HwHostSnapshot(var Context: THwProviderContext): THwSnapshot;
 var
   SR: TSearchRec;
   Names: TStringList;
@@ -213,8 +213,8 @@ begin
   Result.Report := hrsMissing;
   Result.SelectedDiskIndex := -1;
   Result.ReportSource := 'sysfs, без звіту hwcheck';
-  Result.CpuModel := CpuModelOf(ReadSmall(FRoot + '/proc/cpuinfo'));
-  Mem := KeyedValue(ReadSmall(FRoot + '/proc/meminfo'), 'MemTotal:');
+  Result.CpuModel := CpuModelOf(ReadSmall(Context.Root + '/proc/cpuinfo'));
+  Mem := KeyedValue(ReadSmall(Context.Root + '/proc/meminfo'), 'MemTotal:');
   Result.MemoryMiB := 0;
   if Mem <> '' then
   begin
@@ -223,14 +223,14 @@ begin
       Mem := Copy(Mem, 1, I - 1);
     Result.MemoryMiB := StrToIntDef(Mem, 0) div 1024;
   end;
-  if DirectoryExists(FRoot + '/sys/firmware/efi') then
+  if DirectoryExists(Context.Root + '/sys/firmware/efi') then
     Result.Firmware := 'uefi'
   else
     Result.Firmware := 'bios';
   Names := TStringList.Create;
   try
     Names.Sorted := True;
-    if FindFirst(FRoot + '/sys/block/*', faAnyFile, SR) = 0 then
+    if FindFirst(Context.Root + '/sys/block/*', faAnyFile, SR) = 0 then
     begin
       repeat
         if HostIsRealDisk(SR.Name) and (Names.Count < HostDiskMax) then
@@ -241,7 +241,7 @@ begin
     SetLength(Result.Disks, Names.Count);
     for I := 0 to Names.Count - 1 do
     begin
-      Dir := FRoot + '/sys/block/' + Names[I];
+      Dir := Context.Root + '/sys/block/' + Names[I];
       D.Name := '/dev/' + Names[I];
       D.SizeBytes := StrToInt64Def(FirstLine(ReadSmall(Dir + '/size')), 0) * 512;
       S := FirstLine(ReadSmall(Dir + '/device/model'));
@@ -255,13 +255,13 @@ begin
       D.HoldsRunning := False;
       Result.Disks[I] := D;
     end;
-    HostMarkRunningDisk(FRoot, Names, Result.Disks);
+    HostMarkRunningDisk(Context.Root, Names, Result.Disks);
   finally
     Names.Free;
   end;
   { Звіт wsm-hwcheck, якщо хтось поклав його в /run/wsm. /run це tmpfs, що очищається при кожному
     завантаженні, тож звіт звідти з цього сеансу; модуль його не створює й не запускає колектор. }
-  Rep := ReadLimited(FRoot + '/run/wsm/hwcheck.json', 4 * 1024 * 1024);
+  Rep := ReadLimited(Context.Root + '/run/wsm/hwcheck.json', 4 * 1024 * 1024);
   if Rep <> '' then
   begin
     Err := HwReportCheck(Rep, Info);
@@ -280,7 +280,7 @@ begin
   try
     Vendors.Sorted := True;
     Models.Sorted := True;
-    Dir := FRoot + '/etc/wsm/profiles/hardware';
+    Dir := Context.Root + '/etc/wsm/profiles/hardware';
     if FindFirst(Dir + '/*', faDirectory, SR) = 0 then
     begin
       repeat
@@ -323,7 +323,7 @@ begin
           Continue;
         end;
         if Length(Mods) = 0 then
-          Mods := HwCollectModaliases(FRoot);
+          Mods := HwCollectModaliases(Context.Root);
         if HwProfileMatches(Prof, Mods) then
         begin
           HwProfileApply(Prof, 'evidence.json, ' + Prof.Slug, True, Result);

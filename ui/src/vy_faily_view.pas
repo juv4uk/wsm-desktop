@@ -6,7 +6,7 @@
 }
 unit vy_faily_view;
 
-{$mode fpc}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -80,25 +80,25 @@ var
   Sector: TOsSector;
   I: LongInt;
 begin
-  Result := OsDiskRead(Disk, Lba, Sector) = OsDiskOk;
-  if Result then
+  ReadSector := OsDiskRead(Disk, Lba, Sector) = OsDiskOk;
+  if ReadSector then
     for I := 0 to 511 do
       Data[I] := Sector[I];
 end;
 
 function Num(V: QWord): string;
 begin
-  Str(V, Result);
+  Str(V, Num);
 end;
 
 function SizeText(Bytes: QWord): string;
 begin
   if Bytes < 1024 then
-    Result := Num(Bytes) + ' Б'
+    SizeText := Num(Bytes) + ' Б'
   else if Bytes < 1024 * 1024 then
-    Result := Num(Bytes div 1024) + ' КіБ'
+    SizeText := Num(Bytes div 1024) + ' КіБ'
   else
-    Result := Num(Bytes div (1024 * 1024)) + ' МіБ';
+    SizeText := Num(Bytes div (1024 * 1024)) + ' МіБ';
 end;
 
 { Скільки клітинок займає рядок UTF-8. }
@@ -106,10 +106,10 @@ function Cells(const S: string): LongInt;
 var
   I: LongInt;
 begin
-  Result := 0;
+  Cells := 0;
   for I := 1 to Length(S) do
     if (Ord(S[I]) and $C0) <> $80 then
-      Inc(Result);
+      Inc(Cells);
 end;
 
 { Перші Max клітинок. }
@@ -125,24 +125,24 @@ begin
         Exit(Copy(S, 1, I - 1));
       Inc(N);
     end;
-  Result := S;
+  Cut := S;
 end;
 
 function VolumeText(const X: TVolume): string;
 begin
-  Result := X.Disk;
+  VolumeText := X.Disk;
   if X.V.Partition > 0 then
-    Result := Result + ', розділ ' + Num(X.V.Partition);
-  Result := Result + ', FAT' + Num(X.V.Bits) + ', ' + SizeText(QWord(X.V.Total) * 512);
+    VolumeText := VolumeText + ', розділ ' + Num(X.V.Partition);
+  VolumeText := VolumeText + ', FAT' + Num(X.V.Bits) + ', ' + SizeText(QWord(X.V.Total) * 512);
 end;
 
 function ItemCount: LongInt;
 begin
   case Screen of
-    scVolumes: Result := Length(Volumes);
-    scFolder: Result := Length(Entries);
+    scVolumes: ItemCount := Length(Volumes);
+    scFolder: ItemCount := Length(Entries);
   else
-    Result := LineCount;
+    ItemCount := LineCount;
   end;
 end;
 
@@ -231,8 +231,8 @@ var
   List: TFatEntries;
   More: Boolean;
 begin
-  Result := FatList(@ReadSector, Volumes[Current].V, Cluster, List, More);
-  if not Result then
+  LoadFolder := FatList(@ReadSector, Volumes[Current].V, Cluster, List, More);
+  if not LoadFolder then
   begin
     Notice := 'Теку не прочитано';
     Exit;
@@ -330,7 +330,7 @@ begin
     end;
   end;
   SetCodePage(R, CP_UTF8, False);
-  Result := R;
+  Printable := R;
 end;
 
 procedure AddLine(const S: string);
@@ -447,28 +447,28 @@ end;
 
 function FailyCanOpen: Boolean;
 begin
-  Result := (Screen <> scText) and (Sel >= 0) and (Sel < ItemCount);
+  FailyCanOpen := (Screen <> scText) and (Sel >= 0) and (Sel < ItemCount);
 end;
 
 function FailyCanBack: Boolean;
 begin
-  Result := Screen <> scVolumes;
+  FailyCanBack := Screen <> scVolumes;
 end;
 
 function FailyHasItems: Boolean;
 begin
-  Result := ItemCount > 0;
+  FailyHasItems := ItemCount > 0;
 end;
 
 function Path: string;
 var
   I: LongInt;
 begin
-  Result := '';
+  Path := '';
   for I := 1 to High(Levels) do
-    Result := Result + '/' + Levels[I].Name;
-  if Result = '' then
-    Result := '/';
+    Path := Path + '/' + Levels[I].Name;
+  if Path = '' then
+    Path := '/';
 end;
 
 function ItemText(I: LongInt): string;
@@ -490,21 +490,21 @@ begin
     Right := SizeText(Entries[I].Size);
   Name := Cut(Name, FailyCols - 12);
   Gap := FailyCols - Cells(Name) - Cells(Right);
-  Result := Name + StringOfChar(' ', Gap) + Right;
+  ItemText := Name + StringOfChar(' ', Gap) + Right;
 end;
 
 function FailyLine(Row: LongInt): string;
 var
   I: LongInt;
 begin
-  Result := '';
+  FailyLine := '';
   if Row = 0 then
   begin
     case Screen of
-      scVolumes: Result := 'Томи FAT на дисках, лише читання';
-      scFolder: Result := Cut(VolumeText(Volumes[Current]), FailyCols);
+      scVolumes: FailyLine := 'Томи FAT на дисках, лише читання';
+      scFolder: FailyLine := Cut(VolumeText(Volumes[Current]), FailyCols);
     else
-      Result := Cut(TextName, FailyCols);
+      FailyLine := Cut(TextName, FailyCols);
     end;
   end
   else if Row = 1 then
@@ -512,33 +512,33 @@ begin
     if (Screen = scVolumes) and (Length(Volumes) = 0) then
     begin
       if ScannedDisks = 0 then
-        Result := 'Дисків для читання нема'
+        FailyLine := 'Дисків для читання нема'
       else
-        Result := 'На дисках (' + Num(ScannedDisks) + ') томів FAT не знайдено';
+        FailyLine := 'На дисках (' + Num(ScannedDisks) + ') томів FAT не знайдено';
     end
     else if Screen = scFolder then
     begin
-      Result := Cut(Path, FailyCols - 24);
+      FailyLine := Cut(Path, FailyCols - 24);
       if Truncated then
-        Result := Result + '  показано перші ' + Num(FatMaxEntries)
+        FailyLine := FailyLine + '  показано перші ' + Num(FatMaxEntries)
       else if Length(Entries) = 0 then
-        Result := Result + '  тека порожня';
+        FailyLine := FailyLine + '  тека порожня';
     end;
   end
   else if Row = 2 then
-    Result := Notice
+    FailyLine := Notice
   else if (Row >= FailyFirstRow) and (Row < FailyFirstRow + FailyListRows) then
   begin
     I := Top + Row - FailyFirstRow;
     if I < ItemCount then
-      Result := ItemText(I);
+      FailyLine := ItemText(I);
   end
   else if Row = FailyRows - 1 then
   begin
     if Screen = scText then
-      Result := 'Вгору/вниз: гортати  Backspace: назад'
+      FailyLine := 'Вгору/вниз: гортати  Backspace: назад'
     else
-      Result := 'Вгору/вниз: вибір  Enter: відкрити  Backspace: назад';
+      FailyLine := 'Вгору/вниз: вибір  Enter: відкрити  Backspace: назад';
   end;
 end;
 
@@ -546,7 +546,7 @@ function FailySelectedRow: LongInt;
 begin
   if (Screen = scText) or (ItemCount = 0) then
     Exit(-1);
-  Result := FailyFirstRow + Sel - Top;
+  FailySelectedRow := FailyFirstRow + Sel - Top;
 end;
 
 end.

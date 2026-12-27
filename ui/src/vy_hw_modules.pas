@@ -15,7 +15,7 @@
 }
 unit vy_hw_modules;
 
-{$mode fpc}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -97,7 +97,7 @@ var
     if Closed then
       Inc(Pos);     { ']' }
     { An unterminated or empty character class is malformed, never a match. }
-    Result := Closed and HasItem and (Hit <> Neg);
+    SetMatch := Closed and HasItem and (Hit <> Neg);
   end;
 
 var
@@ -153,7 +153,7 @@ begin
   end;
   while (P <= Length(Pat)) and (Pat[P] = '*') do
     Inc(P);
-  Result := P > Length(Pat);
+  HwFnMatch := P > Length(Pat);
 end;
 
 { Значення після ключа в modalias, два символи: pci:...bc01sc06, usb:...ic08isc06. }
@@ -161,7 +161,7 @@ function TwoAfter(const S, Key: string): string;
 var
   P, I: LongInt;
 begin
-  Result := '';
+  TwoAfter := '';
   if (Key = '') or (Length(S) < Length(Key)) then
     Exit;
   P := 0;
@@ -170,29 +170,29 @@ begin
     if Copy(S, I, Length(Key)) = Key then
       P := I;
   if P > 0 then
-    Result := Copy(S, P + Length(Key), 2);
+    TwoAfter := Copy(S, P + Length(Key), 2);
 end;
 
 function HwInitrdWanted(const Modalias: string): Boolean;
 var
   Base, Sub: string;
 begin
-  Result := False;
+  HwInitrdWanted := False;
   if Copy(Modalias, 1, 4) = 'pci:' then
   begin
     Base := UpperCase(TwoAfter(Modalias, 'bc'));
     Sub := UpperCase(TwoAfter(Modalias, 'sc'));
-    Result := (Base = '01') or ((Base = '0C') and (Sub = '03'));
+    HwInitrdWanted := (Base = '01') or ((Base = '0C') and (Sub = '03'));
   end
   else if Copy(Modalias, 1, 4) = 'usb:' then
   begin
     { інтерфейс: ic08 накопичувач, ic03 HID (клавіатура для пароля диска) }
     Base := UpperCase(TwoAfter(Modalias, 'ic'));
-    Result := (Base = '08') or (Base = '03');
+    HwInitrdWanted := (Base = '08') or (Base = '03');
   end
   else if Copy(Modalias, 1, 7) = 'virtio:' then
     { d00000002 блок, d00000009 9p }
-    Result := (Pos('d00000002v', Modalias) = 8) or (Pos('d00000009v', Modalias) = 8);
+    HwInitrdWanted := (Pos('d00000002v', Modalias) = 8) or (Pos('d00000009v', Modalias) = 8);
 end;
 
 { Читає блоками: у sysfs і procfs розмір файла в метаданих не відповідає вмісту (звичайно 4096). }
@@ -202,7 +202,7 @@ var
   Buf: array[0..65535] of Byte;
   N, Len: LongInt;
 begin
-  Result := '';
+  ReadWhole := '';
   if not FileExists(Path) then
     Exit;
   { Без винятків: FileOpen/FileRead повертають код. }
@@ -213,9 +213,9 @@ begin
     N := FileRead(H, Buf, SizeOf(Buf));
     if N > 0 then
     begin
-      Len := Length(Result);
-      SetLength(Result, Len + N);
-      Move(Buf[0], Result[Len + 1], N);
+      Len := Length(ReadWhole);
+      SetLength(ReadWhole, Len + N);
+      Move(Buf[0], ReadWhole[Len + 1], N);
     end;
   until N <= 0;
   FileClose(H);
@@ -227,9 +227,9 @@ var
 begin
   P := Pos(#10, S);
   if P > 0 then
-    Result := Trim(Copy(S, 1, P - 1))
+    FirstLineOf := Trim(Copy(S, 1, P - 1))
   else
-    Result := Trim(S);
+    FirstLineOf := Trim(S);
 end;
 
 function HwCollectModaliases(const Root: string): THwModList;
@@ -240,7 +240,7 @@ var
   SR: TSearchRec;
   Dir, M: string;
 begin
-  Result := nil;
+  HwCollectModaliases := nil;
   N := 0;
   for B := 0 to High(Buses) do
   begin
@@ -253,8 +253,8 @@ begin
         M := FirstLineOf(ReadWhole(Dir + '/' + SR.Name + '/modalias'));
         if M <> '' then
         begin
-          SetLength(Result, N + 1);
-          Result[N] := M;
+          SetLength(HwCollectModaliases, N + 1);
+          HwCollectModaliases[N] := M;
           Inc(N);
         end;
       until FindNext(SR) <> 0;
@@ -267,14 +267,14 @@ function ModuleName(const BuiltinPath: string): string;
 var
   I: LongInt;
 begin
-  Result := BuiltinPath;
-  I := LastDelimiter('/', Result);
+  ModuleName := BuiltinPath;
+  I := LastDelimiter('/', ModuleName);
   if I > 0 then
-    Result := Copy(Result, I + 1, Length(Result));
-  I := Pos('.ko', Result);
+    ModuleName := Copy(ModuleName, I + 1, Length(ModuleName));
+  I := Pos('.ko', ModuleName);
   if I > 0 then
-    Result := Copy(Result, 1, I - 1);
-  Result := StringReplace(Result, '-', '_', [rfReplaceAll]);
+    ModuleName := Copy(ModuleName, 1, I - 1);
+  ModuleName := StringReplace(ModuleName, '-', '_', [rfReplaceAll]);
 end;
 
 function HwModulesFor(const Modaliases: THwModList; const AliasText, BuiltinText: string): THwModList;
@@ -283,7 +283,7 @@ var
   I, J, P, Q: LongInt;
   L, Pat, Mod_: string;
 begin
-  Result := nil;
+  HwModulesFor := nil;
   Lines := TStringList.Create;
   Builtin := TStringList.Create;
   Out_ := TStringList.Create;
@@ -335,9 +335,9 @@ begin
         Break;
       end;
   end;
-  SetLength(Result, Out_.Count);
+  SetLength(HwModulesFor, Out_.Count);
   for I := 0 to Out_.Count - 1 do
-    Result[I] := Out_[I];
+    HwModulesFor[I] := Out_[I];
   Wanted.Free;
   Out_.Free;
   Builtin.Free;
@@ -349,7 +349,7 @@ var
   SR: TSearchRec;
   Candidate: string;
 begin
-  Result := '';
+  ModuleDbSubdir := '';
   if not DirectoryExists(Dir) then
     Exit;
   if FindFirst(Dir + '/*', faAnyFile, SR) = 0 then
@@ -360,7 +360,7 @@ begin
       Candidate := Dir + '/' + SR.Name;
       if DirectoryExists(Candidate) and FileExists(Candidate + '/modules.alias') then
       begin
-        Result := Candidate;
+        ModuleDbSubdir := Candidate;
         FindClose(SR);
         Exit;
       end;
@@ -391,7 +391,7 @@ begin
       Exit(True);
     end;
   end;
-  Result := False;
+  HwFindModuleDb := False;
 end;
 
 function HwFingerprint(const Modaliases: THwModList): string;
@@ -412,23 +412,23 @@ begin
       H := (H xor Ord(L[I][K])) * QWord($100000001B3);
     H := (H xor 10) * QWord($100000001B3);
   end;
-  Result := LowerCase(IntToHex(Int64(H), 16));
+  HwFingerprint := LowerCase(IntToHex(Int64(H), 16));
   L.Free;
 end;
 
 function HwBootMode(const Root: string): string;
 begin
   if DirectoryExists(Root + '/sys/firmware/efi') then
-    Result := 'uefi'
+    HwBootMode := 'uefi'
   else if DirectoryExists(Root + '/sys/firmware') then
-    Result := 'bios'
+    HwBootMode := 'bios'
   else
-    Result := 'unknown';
+    HwBootMode := 'unknown';
 end;
 
 function SchemeString(const S: string): string;
 begin
-  Result := '"' + StringReplace(StringReplace(S, '\', '\\', [rfReplaceAll]), '"', '\"', [rfReplaceAll]) + '"';
+  SchemeString := '"' + StringReplace(StringReplace(S, '\', '\\', [rfReplaceAll]), '"', '\"', [rfReplaceAll]) + '"';
 end;
 
 function HwRenderScheme(const BootMode: string; const Modules: THwModList;
@@ -444,7 +444,7 @@ begin
       Mods := Mods + ' ';
     Mods := Mods + SchemeString(Modules[I]);
   end;
-  Result :=
+  HwRenderScheme :=
     ';; SPDX-License-Identifier: LicenseRef-VOLNOSTI' + #10 +
     ';; Згенеровано з заліза цієї машини (ADR 0028). Не правити вручну: перегенерувати.' + #10 +
     ';; Відбиток: ' + Fingerprint + #10 +
@@ -479,7 +479,7 @@ begin
   end;
   Mods := HwModulesFor(M, ReadWhole(Dir + '/modules.alias'), ReadWhole(Dir + '/modules.builtin'));
   Text := HwRenderScheme(HwBootMode(Root), Mods, HwFingerprint(M), 'база модулів: ' + Dir);
-  Result := True;
+  HwBuildScheme := True;
 end;
 
 end.

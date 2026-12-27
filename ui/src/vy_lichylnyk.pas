@@ -6,7 +6,7 @@
 }
 unit vy_lichylnyk;
 
-{$mode fpc}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -25,7 +25,7 @@ var
 
 function LichylnykValue: LongInt;
 begin
-  Result := Value;
+  LichylnykValue := Value;
 end;
 
 procedure Draw(var G: TCellGrid);
@@ -66,8 +66,8 @@ end;
 
 function Keys(Key, Mods: LongInt): Boolean;
 begin
-  Result := (Mods = 0) and ((Key = kUp) or (Key = kDown));
-  if not Result then
+  Keys := (Mods = 0) and ((Key = kUp) or (Key = kDown));
+  if not Keys then
     Exit;
   if Key = kUp then Add else Sub;
 end;
@@ -86,7 +86,7 @@ begin
   AppAction(Me, 'count.sub', 'Правка', 'Відняти один', '', @Sub);
   AppOnKey(Me, @Keys);
   Sync;
-  Result := Me;
+  LichylnykRegister := Me;
 end;
 
 end.
