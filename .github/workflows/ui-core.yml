@@ -94,6 +94,14 @@ jobs:
               ui/tools/vy_actions_system_selftest.lpr
           ui/build/system-actions/vy-actions-system-selftest
 
+      - name: Bazar system actions self-test (ADR 0050, #3531)
+        run: |
+          mkdir -p ui/build/bazar-actions
+          fpc -B -Mfpc -Sh -O2 -vewn -FUui/build/bazar-actions -Fuui/src \
+              -oui/build/bazar-actions/vy-actions-bazar-selftest \
+              ui/tests/vy_actions_bazar_selftest.lpr
+          ui/build/bazar-actions/vy-actions-bazar-selftest
+
       - name: Self-test vy_actions_package_selftest
         run: |
           mkdir -p ui/build/package-actions

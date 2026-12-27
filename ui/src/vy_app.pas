@@ -157,7 +157,8 @@ procedure AppDispatch(var Wm: TWm; var Damage: TRegion);
 implementation
 
 uses
-  vy_events, vy_cmd, vy_star, vy_actions_system, vy_actions_power_menu, vy_utf8;
+  vy_events, vy_cmd, vy_star, vy_actions_system, vy_actions_power_menu,
+  vy_actions_bazar, vy_utf8;
 
 const
   { Перенесено з interface (#3390, менша видима поверхня): вживаються лише тут. }
@@ -933,6 +934,14 @@ begin
   AppActionBind := True;
 end;
 
+{ Виконавця дій Bazar у Кроні ще немає: спроба виконати дію чесно
+  відмовляє й нічого не робить. Дії однаково вимкнені, тож диспетчер
+  до виконавця не доходить. }
+function RefuseBazarAction(OwnerContext, ActionIndex: LongInt): Boolean;
+begin
+  RefuseBazarAction := False;
+end;
+
 { Стрічка: "Файл", далі заголовки програми в порядку оголошення, останнім "Вікно". }
 procedure AppBuildMenu(var Wm: TWm; P: LongInt);
 var
@@ -942,6 +951,10 @@ var
   Hint: string;
   Capability: TPowerCapability;
   PowerError: TActionError;
+  BazarCapability: TBazarCapability;
+  BazarSpecs: TBazarActionSpecs;
+  BazarSource: TActionSource;
+  BazarError: string;
 begin
   if not Valid(P) then
     Exit;
@@ -999,6 +1012,25 @@ begin
     Capability.CanReboot := False;
     if not AppendSystemPowerActions(Wm, App, Capability, PowerError) then
       LastError := 'системне меню: ' + PowerError;
+  end;
+
+  { Дії Bazar (ADR 0050, #3531) оголошуються в Кроні поруч із power-групою:
+    поки можливості немає, усі шість вимкнені з причиною. У меню їх не
+    додаємо: місце "Файлу" вже розписане під power-групу й закриття вікна. }
+  if AppKronaFindAction(BazarActionCurrent) < 0 then
+  begin
+    BazarCapability := Default(TBazarCapability);
+    BazarError := '';
+    if not ActionSourceCreate(askService, BazarActionSourceId, BazarSource,
+      PowerError) then
+      BazarError := 'джерело bazar: '
+    else if not BuildBazarActionSpecs(BazarCapability, BazarSpecs, PowerError) then
+      BazarError := 'дії bazar: '
+    else if not AppKronaConnectSource(BazarSource, BazarSpecs, App,
+      @RefuseBazarAction, PowerError) then
+      BazarError := 'джерело bazar не під''єдналося до Крони: ';
+    if BazarError <> '' then
+      LastError := BazarError + PowerError;
   end;
 
   { Стандартні пункти стрічки беруться з однієї таблиці vy_cmd (#1699):

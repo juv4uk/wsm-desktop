@@ -76,6 +76,7 @@ selftest: build/install-text-selftest \
 	build/fontdata-selftest \
 	build/settings-selftest \
 	build/actions-source-selftest \
+	build/actions-bazar-selftest \
 	build/text-encoding-render-selftest \
 	build/system-icons-selftest \
 	build/action-dispatch-selftest \
@@ -156,6 +157,7 @@ selftest: build/install-text-selftest \
 	build/fontdata-selftest
 	build/settings-selftest
 	build/actions-source-selftest
+	build/actions-bazar-selftest
 	build/text-encoding-render-selftest --selftest
 	build/system-icons-selftest
 	build/action-dispatch-selftest
@@ -346,6 +348,10 @@ build/wirth-selftest: tests/vy_wirth_selftest.lpr $(SRC)
 build/actions-source-selftest: tests/vy_actions_source_selftest.lpr src/vy_actions.pas
 	mkdir -p build
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/actions-source-selftest tests/vy_actions_source_selftest.lpr
+
+build/actions-bazar-selftest: tests/vy_actions_bazar_selftest.lpr src/vy_actions_bazar.pas src/vy_actions.pas src/vy_app.pas
+	mkdir -p build
+	$(FPC) $(FPCFLAGS) -Fu./src -obuild/actions-bazar-selftest tests/vy_actions_bazar_selftest.lpr
 
 build/text-encoding-render-selftest: tests/vy_text_encoding_render_selftest.lpr src/vy_text.pas src/vy_frame.pas src/vy_fontdata.pas
 	mkdir -p build
