@@ -294,6 +294,15 @@ begin
   Check('WSM_ABI_SYSV не можна підробити через define.N',
     ParseRejects(ReplaceOnce(RecipeText, 'WSM_KERNEL,WSM_BOOT',
       'WSM_KERNEL,WSM_ABI_SYSV'), ErrorText));
+  Check('WSM_ARCH_AMD64 не можна підробити через define.N',
+    ParseRejects(ReplaceOnce(RecipeText, 'WSM_KERNEL,WSM_BOOT',
+      'WSM_KERNEL,WSM_ARCH_AMD64'), ErrorText));
+  Check('WSM_OS_LINUX не можна підробити через define.N',
+    ParseRejects(ReplaceOnce(RecipeText, 'WSM_KERNEL,WSM_BOOT',
+      'WSM_KERNEL,WSM_OS_LINUX'), ErrorText));
+  Check('WSM_ENDIAN_LE не можна підробити через define.N',
+    ParseRejects(ReplaceOnce(RecipeText, 'WSM_KERNEL,WSM_BOOT',
+      'WSM_KERNEL,WSM_ENDIAN_LE'), ErrorText));
   Check('прикладний WSM_HYPERVISOR дозволено',
     BazarSystemDeclParse(
       ReplaceOnce(RecipeText, 'WSM_KERNEL,WSM_BOOT',
