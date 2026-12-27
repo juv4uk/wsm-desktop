@@ -18,7 +18,7 @@ uses
 
 var
   Checks, Failures: LongInt;
-  DeclPath, SampleText, ErrorText, Text1, Text2, BadText: string;
+  DeclPath, SampleText, BaseText, ErrorText, Text1, Text2, BadText: string;
   HwText, HwText2, DeclWithInterface: string;
   Decl, Again, HwDecl, Fresh: TSystemDecl;
   HwOut: TSystemHw;
@@ -79,6 +79,27 @@ begin
     Exit(Source);
   ReplaceOnce := Copy(Source, 1, At - 1) + NewValue +
     Copy(Source, At + Length(OldValue), MaxInt);
+end;
+
+{ Синтетичні тести мають починатися з базової декларації без інтерфейсу,
+  навіть коли справжній system.wsm уже описує інтерфейс Вишні. }
+function WithoutInterfaceBlock(const Source: string): string;
+var
+  StartAt, StopAt: SizeInt;
+  Line: string;
+begin
+  WithoutInterfaceBlock := '';
+  StartAt := 1;
+  while StartAt <= Length(Source) do
+  begin
+    StopAt := StartAt;
+    while (StopAt <= Length(Source)) and (Source[StopAt] <> #10) do
+      Inc(StopAt);
+    Line := Copy(Source, StartAt, StopAt - StartAt);
+    if Copy(Line, 1, 10) <> 'interface.' then
+      WithoutInterfaceBlock := WithoutInterfaceBlock + Line + #10;
+    StartAt := StopAt + 1;
+  end;
 end;
 
 function ParseRejects(const Text: string; var Problem: string): Boolean;
@@ -170,6 +191,8 @@ begin
     WriteLn(StdErr, 'не вдалося прочитати декларацію системи: ', DeclPath);
     Halt(2);
   end;
+
+  BaseText := WithoutInterfaceBlock(SampleText);
 
   { --- справжній bazar/system.wsm --- }
   Check('bazar/system.wsm розбирається',
@@ -297,7 +320,7 @@ begin
       'system.cpu-level=v1'), Again, ErrorText) and (Again.CpuLevel = 1));
 
   Check('без boot.loader відхиляється',
-    ParseRejects(ReplaceOnce(SampleText, 'boot.loader=BOOTX64.EFI' + #10, ''),
+    ParseRejects(ReplaceOnce(BaseText, 'boot.loader=BOOTX64.EFI' + #10, ''),
       ErrorText));
   Check('без boot.kernel відхиляється',
     ParseRejects(ReplaceOnce(SampleText, 'boot.kernel=kernel-x86_64' + #10, ''),
@@ -485,7 +508,7 @@ begin
       ErrorText));
 
   { --- інтерфейс у декларації (ADR 0050, п.4) --- }
-  DeclWithInterface := SampleText +
+  DeclWithInterface := BaseText +
     'interface.desktop=vyshnia' + #10 +
     'interface.app.1=hodynnyk' + #10 +
     'interface.app.2=fm' + #10 +
@@ -513,20 +536,20 @@ begin
   Check('розбір після запису дає ту саму декларацію з interface.*',
     BazarSystemDeclParse(Text2, Again, ErrorText) and SameDecl(Fresh, Again));
   Check('декларація без interface.* не пише жодного interface.*',
-    BazarSystemDeclParse(SampleText, Again, ErrorText) and
+    BazarSystemDeclParse(BaseText, Again, ErrorText) and
     BazarSystemDeclSerialize(Again, Text1, ErrorText) and
     (Pos('interface.', Text1) = 0));
 
   Check('невідомий ключ interface.menu.1 відхиляється',
-    ParseRejects(SampleText + 'interface.menu.1=clock' + #10, ErrorText));
+    ParseRejects(BaseText + 'interface.menu.1=clock' + #10, ErrorText));
   Check('діра в нумерації interface.action.N відхиляється',
-    ParseRejects(SampleText + 'interface.action.2=vy_fm:open' + #10,
+    ParseRejects(BaseText + 'interface.action.2=vy_fm:open' + #10,
       ErrorText));
   Check('повторна програма interface.app.N відхиляється',
-    ParseRejects(SampleText + 'interface.app.1=fm' + #10 +
+    ParseRejects(BaseText + 'interface.app.1=fm' + #10 +
       'interface.app.2=fm' + #10, ErrorText));
   Check('пробіл в імені interface.app.N відхиляється',
-    ParseRejects(SampleText + 'interface.app.1=my app' + #10, ErrorText));
+    ParseRejects(BaseText + 'interface.app.1=my app' + #10, ErrorText));
   Check('interface.* перед boot.kernel відхиляється',
     ParseRejects(ReplaceOnce(SampleText, 'boot.loader=BOOTX64.EFI' + #10,
       'interface.theme=vyshneva' + #10 + 'boot.loader=BOOTX64.EFI' + #10),
