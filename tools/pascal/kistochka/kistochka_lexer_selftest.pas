@@ -25,9 +25,9 @@ const
   // Q- і R- гасяться: Кісточка не емітить ні перевірок переповнення, ні
   // перевірок діапазону, тож вимкнений стан - це рівно те, що вона робить.
   QuietChecksSource: PChar = '{$Q-}{$R-}A';
-  AdvancedRecordsSwitchSource: PChar = '{$mode fpc}' + '{$' + 'modeswitch advancedrecords}A';
-  OutModeSwitchSource: PChar = '{$mode fpc}' + '{$' + 'modeswitch out}A';
-  ResultModeSwitchSource: PChar = '{$mode fpc}' + '{$' + 'modeswitch result}A';
+  AdvancedRecordsSwitchSource: PChar = #123#36'mode fpc}'#123#36'modeswitch advancedrecords}A';
+  OutModeSwitchSource: PChar = #123#36'mode fpc}'#123#36'modeswitch out}A';
+  ResultModeSwitchSource: PChar = #123#36'mode fpc}'#123#36'modeswitch result}A';
   FpcOutIdentifierSource: PChar = '{$mode fpc}(out Name: LongInt)';
   ObjFpcOutModifierSource: PChar = '{$mode objfpc}(out Name: LongInt)';
   // Імена - лише ASCII; з директив кодування приймається тільки UTF8.
