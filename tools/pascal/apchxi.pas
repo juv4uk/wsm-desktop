@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 unit apchxi;
 
-{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -95,26 +95,26 @@ function APCHXIClassify(ACell: Byte): TAPCHXICellKind;
   Every symbol identity has exactly one coordinate and every coordinate has
   exactly one symbol identity. The renderer resolves SymbolId to APCHXI font. }
 function APCHXISymbolForCell(ACell: Byte;
-  out ASymbol: TAPCHXISymbolId): Boolean;
+  var ASymbol: TAPCHXISymbolId): Boolean;
 function APCHXICellForSymbol(ASymbol: TAPCHXISymbolId): Byte;
 
 { Letter indices follow the canonical Ukrainian alphabet order.
   The coordinate lookup is keyboard-position based, not a contiguous alphabet
   range. AUpper selects the distinct uppercase/lowercase key-position cell. }
 function APCHXIEncodeLetter(ALetter: TAPCHXILetter; AUpper: Boolean;
-  out ACell: Byte): Boolean;
-function APCHXIDecodeLetter(ACell: Byte; out ALetter: TAPCHXILetter;
-  out AUpper: Boolean): Boolean;
+  var ACell: Byte): Boolean;
+function APCHXIDecodeLetter(ACell: Byte; var ALetter: TAPCHXILetter;
+  var AUpper: Boolean): Boolean;
 
-function APCHXIEncodeDigit(ADigit: Byte; out ACell: Byte): Boolean;
-function APCHXIDecodeDigit(ACell: Byte; out ADigit: Byte): Boolean;
+function APCHXIEncodeDigit(ADigit: Byte; var ACell: Byte): Boolean;
+function APCHXIDecodeDigit(ACell: Byte; var ADigit: Byte): Boolean;
 
 { Dense MSB-first W7 transport. Exact bit length is external to the byte array.
   0x00 is NUL and 0x7F is DEL, so length must never be inferred from a terminator. }
 function APCHXIPack(const ACells: TAPCHXICells;
-  out APacked: TAPCHXIBytes; out ABitLength: QWord): TAPCHXIStatus;
+  var APacked: TAPCHXIBytes; var ABitLength: QWord): TAPCHXIStatus;
 function APCHXIUnpack(const APacked: TAPCHXIBytes; ABitLength: QWord;
-  out ACells: TAPCHXICells): TAPCHXIStatus;
+  var ACells: TAPCHXICells): TAPCHXIStatus;
 
 function APCHXIStatusText(AStatus: TAPCHXIStatus): ShortString;
 
@@ -155,26 +155,26 @@ begin
   if APCHXIDecodeDigit(ACell, Digit) then
     Exit(apchxiDigitCell);
 
-  Result := apchxiPunctuationCell;
+  APCHXIClassify := apchxiPunctuationCell;
 end;
 
 function APCHXISymbolForCell(ACell: Byte;
-  out ASymbol: TAPCHXISymbolId): Boolean;
+  var ASymbol: TAPCHXISymbolId): Boolean;
 begin
   ASymbol := apchxiNul;
   if ACell > APCHXI_MAX_COORDINATE then
     Exit(False);
   ASymbol := TAPCHXISymbolId(ACell);
-  Result := True;
+  APCHXISymbolForCell := True;
 end;
 
 function APCHXICellForSymbol(ASymbol: TAPCHXISymbolId): Byte;
 begin
-  Result := Byte(Ord(ASymbol));
+  APCHXICellForSymbol := Byte(Ord(ASymbol));
 end;
 
 function APCHXIEncodeLetter(ALetter: TAPCHXILetter; AUpper: Boolean;
-  out ACell: Byte): Boolean;
+  var ACell: Byte): Boolean;
 var
   LetterIndex: SizeInt;
 begin
@@ -188,11 +188,11 @@ begin
   else
     ACell := LowerLetterCells[LetterIndex];
 
-  Result := True;
+  APCHXIEncodeLetter := True;
 end;
 
-function APCHXIDecodeLetter(ACell: Byte; out ALetter: TAPCHXILetter;
-  out AUpper: Boolean): Boolean;
+function APCHXIDecodeLetter(ACell: Byte; var ALetter: TAPCHXILetter;
+  var AUpper: Boolean): Boolean;
 var
   I: SizeInt;
 begin
@@ -215,29 +215,29 @@ begin
       Exit(True);
     end;
 
-  Result := False;
+  APCHXIDecodeLetter := False;
 end;
 
-function APCHXIEncodeDigit(ADigit: Byte; out ACell: Byte): Boolean;
+function APCHXIEncodeDigit(ADigit: Byte; var ACell: Byte): Boolean;
 begin
   ACell := 0;
   if ADigit > 9 then
     Exit(False);
   ACell := $30 + ADigit;
-  Result := True;
+  APCHXIEncodeDigit := True;
 end;
 
-function APCHXIDecodeDigit(ACell: Byte; out ADigit: Byte): Boolean;
+function APCHXIDecodeDigit(ACell: Byte; var ADigit: Byte): Boolean;
 begin
   ADigit := 0;
   if (ACell < $30) or (ACell > $39) then
     Exit(False);
   ADigit := ACell - $30;
-  Result := True;
+  APCHXIDecodeDigit := True;
 end;
 
 function APCHXIPack(const ACells: TAPCHXICells;
-  out APacked: TAPCHXIBytes; out ABitLength: QWord): TAPCHXIStatus;
+  var APacked: TAPCHXIBytes; var ABitLength: QWord): TAPCHXIStatus;
 var
   I, J: SizeInt;
   CellCount, ByteCount, BitPosition: QWord;
@@ -275,11 +275,11 @@ begin
       end;
     end;
 
-  Result := apchxiOK;
+  APCHXIPack := apchxiOK;
 end;
 
 function APCHXIUnpack(const APacked: TAPCHXIBytes; ABitLength: QWord;
-  out ACells: TAPCHXICells): TAPCHXIStatus;
+  var ACells: TAPCHXICells): TAPCHXIStatus;
 var
   ByteCount, CellCount, BitPosition: QWord;
   I, J, ByteIndex, BitInByte, PadBits: SizeInt;
@@ -327,20 +327,20 @@ begin
     ACells[I] := Cell;
   end;
 
-  Result := apchxiOK;
+  APCHXIUnpack := apchxiOK;
 end;
 
 function APCHXIStatusText(AStatus: TAPCHXIStatus): ShortString;
 begin
   case AStatus of
-    apchxiOK: Result := 'ok';
-    apchxiCellOutOfRange: Result := 'cell-out-of-range';
-    apchxiLengthOverflow: Result := 'length-overflow';
-    apchxiInvalidBitLength: Result := 'invalid-bit-length';
-    apchxiWrongByteLength: Result := 'wrong-byte-length';
-    apchxiNonzeroPadding: Result := 'nonzero-padding';
+    apchxiOK: APCHXIStatusText := 'ok';
+    apchxiCellOutOfRange: APCHXIStatusText := 'cell-out-of-range';
+    apchxiLengthOverflow: APCHXIStatusText := 'length-overflow';
+    apchxiInvalidBitLength: APCHXIStatusText := 'invalid-bit-length';
+    apchxiWrongByteLength: APCHXIStatusText := 'wrong-byte-length';
+    apchxiNonzeroPadding: APCHXIStatusText := 'nonzero-padding';
   else
-    Result := 'unknown-status';
+    APCHXIStatusText := 'unknown-status';
   end;
 end;
 
