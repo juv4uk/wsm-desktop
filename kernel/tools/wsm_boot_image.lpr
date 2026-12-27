@@ -12,7 +12,7 @@
 }
 program wsm_boot_image;
 
-{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, Classes, wsm_gpt_image;
@@ -82,7 +82,7 @@ end;
 
 function ClusterAt(Cluster: LongWord): LongInt;
 begin
-  Result := (DataStart + LongInt(Cluster - 2) * PerCluster) * Sector;
+  ClusterAt := (DataStart + LongInt(Cluster - 2) * PerCluster) * Sector;
 end;
 
 { Безперервний ланцюг на Bytes байтів; повертає перший кластер (0 для порожнього). }
@@ -95,12 +95,12 @@ begin
     Exit(0);
   if NextCluster + Count > Clusters + 2 then
     Fail('файли не вміщуються в ESP');
-  Result := NextCluster;
+  Chain := NextCluster;
   for I := 0 to Count - 1 do
     if I = Count - 1 then
-      SetFat(Result + I, $FFF)
+      SetFat(Chain + I, $FFF)
     else
-      SetFat(Result + I, Result + I + 1);
+      SetFat(Chain + I, Chain + I + 1);
   Inc(NextCluster, Count);
 end;
 
@@ -139,13 +139,13 @@ end;
 
 function AddDir(Parent: LongWord): LongWord;
 begin
-  Result := Chain(ClusterBytes);
-  DirEntry(ClusterAt(Result), '.          ', $10, Result, 0);
-  DirEntry(ClusterAt(Result) + 32, '..         ', $10, Parent, 0);
+  AddDir := Chain(ClusterBytes);
+  DirEntry(ClusterAt(AddDir), '.          ', $10, AddDir, 0);
+  DirEntry(ClusterAt(AddDir) + 32, '..         ', $10, Parent, 0);
 end;
 
 { Прочитати файл хоста в нові кластери. }
-function AddFile(const Path: string; out Size: LongWord): LongWord;
+function AddFile(const Path: string; var Size: LongWord): LongWord;
 var
   F: TFileStream;
 begin
@@ -153,8 +153,8 @@ begin
   if (F.Size < 1) or (F.Size > Int64(Clusters) * ClusterBytes) then
     Fail('недопустимий розмір: ' + Path);
   Size := F.Size;
-  Result := Chain(Size);
-  F.ReadBuffer(Esp[ClusterAt(Result)], Size);
+  AddFile := Chain(Size);
+  F.ReadBuffer(Esp[ClusterAt(AddFile)], Size);
   F.Free;
 end;
 
