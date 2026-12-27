@@ -11,7 +11,7 @@
 }
 program vy_faily_selftest;
 
-{$mode fpc}{$modeswitch result}{$modeswitch exceptions}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 
 uses
   vy_wm_types,
@@ -359,14 +359,11 @@ begin
     Exit;
   SA := TMemoryStream.Create;
   SB := TMemoryStream.Create;
-  try
-    SA.LoadFromFile(A);
-    SB.LoadFromFile(B);
-    Result := (SA.Size = SB.Size) and CompareMem(SA.Memory, SB.Memory, SA.Size);
-  finally
-    SA.Free;
-    SB.Free;
-  end;
+  SA.LoadFromFile(A);
+  SB.LoadFromFile(B);
+  Result := (SA.Size = SB.Size) and CompareMem(SA.Memory, SB.Memory, SA.Size);
+  SA.Free;
+  SB.Free;
 end;
 
 { Чи є на екрані рядок, що починається з Prefix; якщо є, вибрати його. }

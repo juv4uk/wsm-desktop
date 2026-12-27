@@ -4,7 +4,7 @@
   хуки, а не справжні диски. }
 program vy_diski_selftest;
 
-{$mode fpc}{$modeswitch result}{$modeswitch exceptions}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 
 
 uses
@@ -100,26 +100,26 @@ var
   FA, FB: TFileStream;
   BufA, BufB: array[0..4095] of Byte;
   NA, NB: LongInt;
+  Same: Boolean;
 begin
   Result := False;
   if (not FileExists(A)) or (not FileExists(B)) then
     Exit;
   FA := TFileStream.Create(A, fmOpenRead or fmShareDenyNone);
   FB := TFileStream.Create(B, fmOpenRead or fmShareDenyNone);
-  try
-    if FA.Size <> FB.Size then
-      Exit;
-    repeat
-      NA := FA.Read(BufA, SizeOf(BufA));
-      NB := FB.Read(BufB, SizeOf(BufB));
-      if (NA <> NB) or ((NA > 0) and (not CompareMem(@BufA, @BufB, NA))) then
-        Exit;
-    until NA = 0;
-    Result := True;
-  finally
-    FA.Free;
-    FB.Free;
+  Same := FA.Size = FB.Size;
+  while Same do
+  begin
+    NA := FA.Read(BufA, SizeOf(BufA));
+    NB := FB.Read(BufB, SizeOf(BufB));
+    if (NA <> NB) or ((NA > 0) and (not CompareMem(@BufA, @BufB, NA))) then
+      Same := False
+    else if NA = 0 then
+      Break;
   end;
+  Result := Same;
+  FA.Free;
+  FB.Free;
 end;
 
 procedure Dump;
