@@ -1,9 +1,10 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Динамічні масиви `array of T`: SetLength, Length, High, індексація,
-  Copy, присвоєння масиву цілком, var/const-параметри. }
+{ Динамічні масиви у чистому FPC mode: SetLength, Length, High, індексація,
+  Copy, присвоєння масиву цілком, var/const-параметри; результат функції
+  задається власним ім'ям, без неявного Result. }
 program kernel_dynarray;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$CODEPAGE UTF8}
 
 type
   TRect = record
@@ -25,9 +26,9 @@ function Total(const N: TNums): LongInt;
 var
   I: LongInt;
 begin
-  Result := 0;
+  Total := 0;
   for I := 0 to High(N) do
-    Result := Result + N[I];
+    Total := Total + N[I];
 end;
 
 procedure PushRect(var R: TRegion; AL, AT, AR, AB: LongInt);
@@ -43,9 +44,9 @@ function RegionArea(const R: TRegion): LongInt;
 var
   I: LongInt;
 begin
-  Result := 0;
+  RegionArea := 0;
   for I := 0 to High(R) do
-    Result := Result + (R[I].R - R[I].L) * (R[I].B - R[I].T);
+    RegionArea := RegionArea + (R[I].R - R[I].L) * (R[I].B - R[I].T);
 end;
 
 var
