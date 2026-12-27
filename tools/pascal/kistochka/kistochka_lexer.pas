@@ -384,7 +384,7 @@ const
      '{$PACKRECORDS 1}', '{$PACKRECORDS 2}', '{$PACKRECORDS 4}',
      { Зберегти й відновити перемикачі компіляції: Кісточка перемикачів не
        тримає (перевірок часу виконання немає), тож обидві директиви - no-op.
-       Без них ui/src/vy_settings.pas ({{$push}}{{$Q-}}{{$R-}}) не читався. }
+       Без них ui/src/vy_settings.pas (директиви push, Q-, R-) не читався. }
      '{$push}', '{$pop}');
 var
   I, J: LongInt;
@@ -394,7 +394,7 @@ begin
     IsSupportedDirective := True;
     Exit;
   end;
-  { {$UNITPATH ...}: шлях пошуку юнітів. Кісточка бере теки лише з -Fu, тож
+  { Директива UNITPATH: шлях пошуку юнітів. Кісточка бере теки лише з -Fu, тож
     директива нічого не змінює; приймаємо, щоб файл читався (vyshnia_selftests). }
   J := 0;
   while UnitPathPrefix[J] <> #0 do
