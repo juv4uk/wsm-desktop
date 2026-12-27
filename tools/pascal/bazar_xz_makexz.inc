@@ -7,23 +7,23 @@ function Le(V: QWord; N: LongInt): string;
 var
   I: LongInt;
 begin
-  SetLength(Result, N);
+  SetLength(Le, N);
   for I := 1 to N do
   begin
-    Result[I] := Char(V and $FF);
+    Le[I] := Char(V and $FF);
     V := V shr 8;
   end;
 end;
 
 function Varint(V: QWord): string;
 begin
-  Result := '';
+  Varint := '';
   while V >= $80 do
   begin
-    Result := Result + Char((V and $7F) or $80);
+    Varint := Varint + Char((V and $7F) or $80);
     V := V shr 7;
   end;
-  Result := Result + Char(V);
+  Varint := Varint + Char(V);
 end;
 
 const
@@ -47,7 +47,7 @@ var
 begin
   Flags := #0#4;
   C := XzCrc32(Flags[1], 2, 0);
-  Result := #$FD'7zXZ'#0 + Flags + Le(C, 4);
+  MakeXzMode := #$FD'7zXZ'#0 + Flags + Le(C, 4);
   Chunks := '';
   Pos := 1;
   First := True;
@@ -83,11 +83,11 @@ begin
   BH := BH + Le(C, 4);
   Pad := (4 - ((Length(BH) + Length(Chunks)) and 3)) and 3;
   Unp := Length(BH) + Length(Chunks) + 8;
-  Result := Result + BH + Chunks + StringOfChar(#0, Pad);
+  MakeXzMode := MakeXzMode + BH + Chunks + StringOfChar(#0, Pad);
   if Data <> '' then
-    Result := Result + Le(XzCrc64(Data[1], Length(Data), 0), 8)
+    MakeXzMode := MakeXzMode + Le(XzCrc64(Data[1], Length(Data), 0), 8)
   else
-    Result := Result + Le(0, 8);
+    MakeXzMode := MakeXzMode + Le(0, 8);
   IdxU := Unp;
   if Mode = XzModeIndexUnpadded then
     Inc(IdxU);
@@ -107,12 +107,12 @@ begin
     FooterFlags := #0#1;
   Footer := Le(N, 4) + FooterFlags;
   C := XzCrc32(Footer[1], 6, 0);
-  Result := Result + Index + Le(C, 4) + Footer + 'YZ';
+  MakeXzMode := MakeXzMode + Index + Le(C, 4) + Footer + 'YZ';
 end;
 
 function MakeXz(const Data: string): string;
 begin
-  Result := MakeXzMode(Data, XzModeOk);
+  MakeXz := MakeXzMode(Data, XzModeOk);
 end;
 
 { Потік із довільними прапорцями потоку, фільтрами блоку (Core після байта прапорців блоку) і
@@ -126,7 +126,7 @@ var
   Kind: Byte;
 begin
   C := XzCrc32(StreamFlags[1], 2, 0);
-  Result := #$FD'7zXZ'#0 + StreamFlags + Le(C, 4);
+  MakeXzRaw := #$FD'7zXZ'#0 + StreamFlags + Le(C, 4);
   Total := 1 + Length(Core) + 4;
   Pad := (4 - (Total and 3)) and 3;
   Inc(Total, Pad);
@@ -142,7 +142,7 @@ begin
   else
     CheckLen := 0;
   end;
-  Result := Result + BH + Chunks + StringOfChar(#0, Pad) + StringOfChar(#0, CheckLen);
+  MakeXzRaw := MakeXzRaw + BH + Chunks + StringOfChar(#0, Pad) + StringOfChar(#0, CheckLen);
   Index := #0#1 + Varint(Length(BH) + Length(Chunks) + CheckLen) + Varint(0);
   while (Length(Index) and 3) <> 0 do
     Index := Index + #0;
@@ -150,5 +150,5 @@ begin
   Index := Index + Le(C, 4);
   Footer := Le(Length(Index) div 4 - 1, 4) + StreamFlags;
   C := XzCrc32(Footer[1], 6, 0);
-  Result := Result + Index + Le(C, 4) + Footer + 'YZ';
+  MakeXzRaw := MakeXzRaw + Index + Le(C, 4) + Footer + 'YZ';
 end;

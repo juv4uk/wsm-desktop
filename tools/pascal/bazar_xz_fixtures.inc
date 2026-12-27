@@ -10,52 +10,52 @@ function Fixtures(I: LongInt): TFixture;
 begin
   case I of
     0: begin
-      Result.Name := 'empty';
-      Result.Size := 0;
-      Result.Sha := 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855';
-      Result.Hex :=
+      Fixtures.Name := 'empty';
+      Fixtures.Size := 0;
+      Fixtures.Sha := 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855';
+      Fixtures.Hex :=
     'fd377a585a000004e6d6b446000000001cdf44211fb6f37d010000000004595a';
     end;
     1: begin
-      Result.Name := 'hello';
-      Result.Size := 6;
-      Result.Sha := '5891b5b522d5df086d0ff0b110fbd9d21bb4fc7163af34d08286a2e846f6be03';
-      Result.Hex :=
+      Fixtures.Name := 'hello';
+      Fixtures.Size := 6;
+      Fixtures.Sha := '5891b5b522d5df086d0ff0b110fbd9d21bb4fc7163af34d08286a2e846f6be03';
+      Fixtures.Hex :=
     'fd377a585a000004e6d6b4460200210116000000742fe5a301000568656c6c6f0a000000a56097f194f6fde000011e06c12f' +
     'a41d1fb6f37d010000000004595a';
     end;
     2: begin
-      Result.Name := 'text-crc64';
-      Result.Size := 1800;
-      Result.Sha := '4a26bca315603e8ba47688af0b94f8061a871ca95fcb3c0358fa6a357123d741';
-      Result.Hex :=
+      Fixtures.Name := 'text-crc64';
+      Fixtures.Size := 1800;
+      Fixtures.Sha := '4a26bca315603e8ba47688af0b94f8061a871ca95fcb3c0358fa6a357123d741';
+      Fixtures.Hex :=
     'fd377a585a000004e6d6b4460200210116000000742fe5a3e00707003d5d002a1a08a2032566f14b78c5a205ff2ee6d9d220' +
     '1aad34f8e21de84136fadc0669bb3ce410342709ebb366e3ed3798ed92add5274508305e5d711db1d60000000000f9d634de' +
     '827e2fad000159880e00000082019d89b1c467fb020000000004595a';
     end;
     3: begin
-      Result.Name := 'text-crc32';
-      Result.Size := 1800;
-      Result.Sha := '4a26bca315603e8ba47688af0b94f8061a871ca95fcb3c0358fa6a357123d741';
-      Result.Hex :=
+      Fixtures.Name := 'text-crc32';
+      Fixtures.Size := 1800;
+      Fixtures.Sha := '4a26bca315603e8ba47688af0b94f8061a871ca95fcb3c0358fa6a357123d741';
+      Fixtures.Hex :=
     'fd377a585a0000016922de360200210116000000742fe5a3e00707003d5d002a1a08a2032566f14b78c5a205ff2ee6d9d220' +
     '1aad34f8e21de84136fadc0669bb3ce410342709ebb366e3ed3798ed92add5274508305e5d711db1d60000000000e6c39564' +
     '000155880e000000f9c15ffe3e300d8b020000000001595a';
     end;
     4: begin
-      Result.Name := 'text-none';
-      Result.Size := 1800;
-      Result.Sha := '4a26bca315603e8ba47688af0b94f8061a871ca95fcb3c0358fa6a357123d741';
-      Result.Hex :=
+      Fixtures.Name := 'text-none';
+      Fixtures.Size := 1800;
+      Fixtures.Sha := '4a26bca315603e8ba47688af0b94f8061a871ca95fcb3c0358fa6a357123d741';
+      Fixtures.Hex :=
     'fd377a585a000000ff12d9410200210116000000742fe5a3e00707003d5d002a1a08a2032566f14b78c5a205ff2ee6d9d220' +
     '1aad34f8e21de84136fadc0669bb3ce410342709ebb366e3ed3798ed92add5274508305e5d711db1d6000000000000015188' +
     '0e000000ef83ce65a8000afc020000000000595a';
     end;
     5: begin
-      Result.Name := 'lines';
-      Result.Size := 9224;
-      Result.Sha := '1b71ffc59e95f94481cb3baf2d4d9faf259b9ee77bd50e72b5954a7ca444140e';
-      Result.Hex :=
+      Fixtures.Name := 'lines';
+      Fixtures.Size := 9224;
+      Fixtures.Sha := '1b71ffc59e95f94481cb3baf2d4d9faf259b9ee77bd50e72b5954a7ca444140e';
+      Fixtures.Hex :=
     'fd377a585a000004e6d6b4460200210116000000742fe5a3e0240704b15d00361a4a1f08a026564e0f5c11bb68f9dc5cac64' +
     '4cdbf270fef8bcff5ad73e8f791ff199893ace17a5b1105bf6b9ae1ca77ae7f279d39ba9501fbce604f67154c8d515c68ac8' +
     '9d6bee45790753e4ae365fd34445e9495c5572d31a0bf470831aac5c2d4b18e204e6dfc01910066eb164d9bae4885c65e529' +
@@ -84,10 +84,10 @@ begin
     '00006af95735b1c467fb020000000004595a';
     end;
     6: begin
-      Result.Name := 'random-uncompressed-chunk';
-      Result.Size := 1500;
-      Result.Sha := 'efa6f0a5cf86f32153487e1690a4e40468121247af3178213ed738826456ae74';
-      Result.Hex :=
+      Fixtures.Name := 'random-uncompressed-chunk';
+      Fixtures.Size := 1500;
+      Fixtures.Sha := 'efa6f0a5cf86f32153487e1690a4e40468121247af3178213ed738826456ae74';
+      Fixtures.Hex :=
     'fd377a585a000004e6d6b4460200210116000000742fe5a30105dbd50598bc638adf52bf3fdd85595fb52ed3554b692761ae' +
     'a40ceaad0dd40103535b9232d4365dc077a814763dff6e5f83de4215549a044c75b3af50c5a506191fe328c65b05bc6e3ef6' +
     '1f07fba6d767ba3d4c28fd54ab76685353934c2e014b01fd5e3187cf21ebd55d7c5e0dbea95aca5b5b7fd3d5a63d22eb6367' +
@@ -122,10 +122,10 @@ begin
     '67fb020000000004595a';
     end;
     7: begin
-      Result.Name := 'multi-block';
-      Result.Size := 9224;
-      Result.Sha := '1b71ffc59e95f94481cb3baf2d4d9faf259b9ee77bd50e72b5954a7ca444140e';
-      Result.Hex :=
+      Fixtures.Name := 'multi-block';
+      Fixtures.Size := 9224;
+      Fixtures.Sha := '1b71ffc59e95f94481cb3baf2d4d9faf259b9ee77bd50e72b5954a7ca444140e';
+      Fixtures.Hex :=
     'fd377a585a000004e6d6b4460200210116000000742fe5a3e007ff017a5d00361a4a1f08a026564e0f5c11bb68f9dc5cac64' +
     '4cdbf270fef8bcff5ad73e8f791ff199893ace17a5b1105bf6b9ae1ca77ae7f279d39ba9501fbce604f67154c8d515c68ac8' +
     '9d6bee45790753e4ae365fd34445e9495c5572d31a0bf470831aac5c2d4b18e204e6dfc01910066eb164d9bae4885c65e529' +
@@ -168,10 +168,10 @@ begin
     '0000741cf6bf85b71ea4000596038010ae038010a2038010a10380108b0288080000f0e494b1a786f660060000000004595a';
     end;
     8: begin
-      Result.Name := 'long-distance';
-      Result.Size := 9700;
-      Result.Sha := '7012879a04bb04a093a7553efcc3a6e689c8b26c84ffbb2875885543892f8820';
-      Result.Hex :=
+      Fixtures.Name := 'long-distance';
+      Fixtures.Size := 9700;
+      Fixtures.Sha := '7012879a04bb04a093a7553efcc3a6e689c8b26c84ffbb2875885543892f8820';
+      Fixtures.Hex :=
     'fd377a585a000004e6d6b446020021011c00000010cf58cce025e313ee5d0065b20464b1715e3f8a30e0286df255cebc6d67' +
     'c2aa613ed4d2224f5c9c67fb5bc5a5a0ce0a4e94c978289552dfc08909966591bafe9ff948953e8050b53b50d1c3c79cfc60' +
     '436c51258f11773fb7c51ccc5f47c25271486315878285a35d59eadf17c0c2e525cee1414872ef8515bd7eac6dfe4a53e813' +
@@ -278,10 +278,10 @@ begin
     '0000e8331da8b1c467fb020000000004595a';
     end;
     9: begin
-      Result.Name := 'lc1-lp2-pb0';
-      Result.Size := 18924;
-      Result.Sha := 'e2a5e348396156b5283f3a2f8880b36573c828d7055a3b7c8b146f4e70e3f6ae';
-      Result.Hex :=
+      Fixtures.Name := 'lc1-lp2-pb0';
+      Fixtures.Size := 18924;
+      Fixtures.Sha := 'e2a5e348396156b5283f3a2f8880b36573c828d7055a3b7c8b146f4e70e3f6ae';
+      Fixtures.Hex :=
     'fd377a585a000004e6d6b4460200210116000000742fe5a3e049eb190d1300361b1d14df11e65fe445ebf8d508e47a99339b' +
     '4e9accdf2dc57870cff859d5c6ff7c193f6fb8cd4b1ad46152a9909ed4ec9174ca442856f90fa352e41efa28a21b96bc517e' +
     'e164480383c83ed78e5a49d6835bf7760c8fded047b18d54f3dc9fb341901984a116df640a57b4f5701c8603e58d1cf8ada9' +
@@ -414,6 +414,6 @@ begin
     '3f02b236b3220001a932ec93010075b6405cb1c467fb020000000004595a';
     end;
   else
-    Result.Name := '';
+    Fixtures.Name := '';
   end;
 end;
