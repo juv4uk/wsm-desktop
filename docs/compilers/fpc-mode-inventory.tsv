@@ -370,6 +370,7 @@ tools/pascal/kistochka/compat/codegen/kernel_shortstring_compare.pas	pas	program
 tools/pascal/kistochka/compat/codegen/kernel_shortstring_concat.pas	pas	program	objfpc	tools/pascal
 tools/pascal/kistochka/compat/codegen/kernel_shortstring_concat_const_arg.pas	pas	program	fpc	tools/pascal
 tools/pascal/kistochka/compat/codegen/kernel_shortstring_const.pas	pas	program	fpc	tools/pascal
+tools/pascal/kistochka/compat/codegen/kernel_shortstring_const_pchar_arg.pas	pas	program	fpc	tools/pascal
 tools/pascal/kistochka/compat/codegen/kernel_shortstring_copy.pas	pas	program	fpc	tools/pascal
 tools/pascal/kistochka/compat/codegen/kernel_shortstring_field_compare.pas	pas	program	objfpc	tools/pascal
 tools/pascal/kistochka/compat/codegen/kernel_shortstring_global_init.pas	pas	program	objfpc	tools/pascal
@@ -514,7 +515,7 @@ tools/pascal/wsm_gpt_image_tool.pas	pas	program	fpc	tools/pascal
 tools/pascal/wsm_hwcheck.pas	pas	program	fpc	tools/pascal
 tools/pascal/wsm_install.pas	pas	program	fpc	tools/pascal
 tools/pascal/wsm_install_selftest.pas	pas	program	fpc	tools/pascal
-tools/pascal/wsm_install_system.pas	pas	unit	objfpc	tools/pascal
+tools/pascal/wsm_install_system.pas	pas	unit	fpc	tools/pascal
 tools/pascal/wsm_install_system_tool.pas	pas	program	fpc	tools/pascal
 tools/pascal/wsm_integer_inventory.pas	pas	program	fpc	tools/pascal
 tools/pascal/wsm_kernel_path_check.pas	pas	program	fpc	tools/pascal
@@ -693,12 +694,14 @@ ui/src/vy_wirth.pas	pas	unit	fpc	ui/src
 ui/src/vy_wm.pas	pas	unit	fpc	ui/src
 ui/src/vy_wm_about.pas	pas	unit	fpc	ui/src
 ui/src/vy_wm_commander.pas	pas	unit	fpc	ui/src
+ui/src/vy_wm_desk.pas	pas	unit	fpc	ui/src
 ui/src/vy_wm_dock.pas	pas	unit	fpc	ui/src
 ui/src/vy_wm_menu.pas	pas	unit	fpc	ui/src
 ui/src/vy_wm_pages.pas	pas	unit	fpc	ui/src
 ui/src/vy_wm_panels.pas	pas	unit	fpc	ui/src
 ui/src/vy_wm_settings.pas	pas	unit	fpc	ui/src
 ui/src/vy_wm_star.pas	pas	unit	fpc	ui/src
+ui/src/vy_wm_syswin.pas	pas	unit	fpc	ui/src
 ui/src/vy_wm_types.pas	pas	unit	fpc	ui/src
 ui/src/vy_x11.pas	pas	unit	fpc	ui/src
 ui/src/vyshnia_m0.lpr	lpr	program	objfpc	ui/src

@@ -11,7 +11,7 @@
 }
 unit wsm_install_system;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -25,7 +25,7 @@ type
   TInstallProgress = procedure(const Step: string);
 
 function InstallSystemImage(const Target, Loader, Kernel: string; DiskMib: LongInt;
-  Progress: TInstallProgress; out Err: string): Boolean;
+  Progress: TInstallProgress; var Err: string): Boolean;
 
 implementation
 
@@ -40,7 +40,7 @@ begin
 end;
 
 { Порожній стан: пакет wsm.state з файлом boots=0, як у make-state. }
-function WriteState(const Target, Seed: string; out Err: string): Boolean;
+function WriteState(const Target, Seed: string; var Err: string): Boolean;
 var
   Pkgs: TKwPackages;
   Place: TKomoraPlace;
@@ -48,7 +48,7 @@ var
   F: TFileStream;
   Zero: AnsiChar;
 begin
-  Result := False;
+  WriteState := False;
   Name := 'wsm.state';
   Pkgs := nil;
   SetLength(Pkgs, 1);
@@ -59,31 +59,25 @@ begin
     Err := 'не створити тимчасову теку ' + Dir;
     Exit;
   end;
-  try
-    F := TFileStream.Create(Dir + '/boots', fmCreate);
-    try
-      Zero := '0';
-      F.WriteBuffer(Zero, 1);
-    finally
-      F.Free;
-    end;
-    Pkgs[0].Dir := Dir;
-    Result := KomoraPopulate(Target, Seed, Pkgs, Place, Err);
-  finally
-    DeleteFile(Dir + '/boots');
-    RemoveDir(Dir);
-  end;
+  F := TFileStream.Create(Dir + '/boots', fmCreate);
+  Zero := '0';
+  F.WriteBuffer(Zero, 1);
+  F.Free;
+  Pkgs[0].Dir := Dir;
+  WriteState := KomoraPopulate(Target, Seed, Pkgs, Place, Err);
+  DeleteFile(Dir + '/boots');
+  RemoveDir(Dir);
 end;
 
 function InstallSystemImage(const Target, Loader, Kernel: string; DiskMib: LongInt;
-  Progress: TInstallProgress; out Err: string): Boolean;
+  Progress: TInstallProgress; var Err: string): Boolean;
 var
   Entries: TGptEntries;
   Sources: TFatSources;
   Seed: string;
   Size: Int64;
 begin
-  Result := False;
+  InstallSystemImage := False;
   Err := '';
   if (Target = '') or FileExists(Target) or DirectoryExists(Target) then
   begin
@@ -102,29 +96,24 @@ begin
   end;
   Size := Int64(DiskMib) * 1024 * 1024;
   Seed := 'wsm-installed';
-  try
-    Say(Progress, 'розділи диска');
-    if not GptDefaultLayout(Size, InstallEspMib, Seed, Entries, Err) then
-      Exit;
-    if not GptWriteImage(Target, Size, Seed, Entries, Err) then
-      Exit;
-    Say(Progress, 'завантажувач і ядро');
-    Sources := nil;
-    SetLength(Sources, 2);
-    Sources[0].Path := 'EFI/BOOT/BOOTX64.EFI';
-    Sources[0].SourceFile := Loader;
-    Sources[1].Path := 'kernel-x86_64';
-    Sources[1].SourceFile := Kernel;
-    if EspPopulate(Target, Seed, Sources, Err) then
-    begin
-      Say(Progress, 'Комора зі станом системи');
-      Result := WriteState(Target, Seed, Err);
-    end;
-  except
-    on E: Exception do
-      Err := E.Message;
+  Say(Progress, 'розділи диска');
+  if not GptDefaultLayout(Size, InstallEspMib, Seed, Entries, Err) then
+    Exit;
+  if not GptWriteImage(Target, Size, Seed, Entries, Err) then
+    Exit;
+  Say(Progress, 'завантажувач і ядро');
+  Sources := nil;
+  SetLength(Sources, 2);
+  Sources[0].Path := 'EFI/BOOT/BOOTX64.EFI';
+  Sources[0].SourceFile := Loader;
+  Sources[1].Path := 'kernel-x86_64';
+  Sources[1].SourceFile := Kernel;
+  if EspPopulate(Target, Seed, Sources, Err) then
+  begin
+    Say(Progress, 'Комора зі станом системи');
+    InstallSystemImage := WriteState(Target, Seed, Err);
   end;
-  if (not Result) and FileExists(Target) then
+  if (not InstallSystemImage) and FileExists(Target) then
     DeleteFile(Target);
 end;
 
