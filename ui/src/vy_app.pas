@@ -969,14 +969,17 @@ begin
         Inc(N);
       end;
     end;
-    with Action do
-    begin
-      if Shortcut.Present then Hint := BindingText(Shortcut.Key, Shortcut.Modifiers) else Hint := '';
-      if Availability = aaEnabled then Cmd := Programs[P].Cmd[I] else Cmd := MiDisabled;
-      if Programs[P].Separated[I] and (Wm.Apps[App].MenuCount[M] > 0) then
-        WmAppAddItem(Wm, App, M, '-', '', MiSeparator);
-      WmAppAddItem(Wm, App, M, Caption, Hint, Cmd);
-    end;
+    if Action.Shortcut.Present then
+      Hint := BindingText(Action.Shortcut.Key, Action.Shortcut.Modifiers)
+    else
+      Hint := '';
+    if Action.Availability = aaEnabled then
+      Cmd := Programs[P].Cmd[I]
+    else
+      Cmd := MiDisabled;
+    if Programs[P].Separated[I] and (Wm.Apps[App].MenuCount[M] > 0) then
+      WmAppAddItem(Wm, App, M, '-', '', MiSeparator);
+    WmAppAddItem(Wm, App, M, Action.Caption, Hint, Cmd);
   end;
 
   { Power-група поки додається з тієї самої декларативної моделі; її власник

@@ -168,9 +168,9 @@ begin
   WriteLn('board=', Info.BoardMaker, ' | ', Info.BoardProduct);
   WriteLn('slots=', Info.Slots, ' modules=', Info.ModuleCount);
   for I := 0 to Info.ModuleCount - 1 do
-    with Info.Modules[I] do
-      WriteLn('module=', Slot, ' | ', SizeMiB, ' MiB | ', WsmSmbiosMemoryKind(Kind), ' | ',
-        SpeedMT, ' MT/s | ', Maker, ' | ', Part);
+    WriteLn('module=', Info.Modules[I].Slot, ' | ', Info.Modules[I].SizeMiB, ' MiB | ',
+      WsmSmbiosMemoryKind(Info.Modules[I].Kind), ' | ',
+      Info.Modules[I].SpeedMT, ' MT/s | ', Info.Modules[I].Maker, ' | ', Info.Modules[I].Part);
 end;
 
 var
