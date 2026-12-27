@@ -7,7 +7,7 @@
 
 program vy_install_pkgs_selftest;
 
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF}
@@ -39,16 +39,16 @@ end;
 
 function Good: TPkgReport;
 begin
-  PkgClear(Result);
-  Result.Available := True;
-  Result.Generation := 33;
-  Result.Count := 3;
-  Result.Items[0].Id := 'bazar-0.1.0-cf9ad0f';
-  Result.Items[0].Size := 2531696;
-  Result.Items[1].Id := 'fpc-3.3.1-a1739be';
-  Result.Items[1].Size := 445483000;
-  Result.Items[2].Id := 'vyshnia-0.1.0-b83cb8c';
-  Result.Items[2].Size := 4154952;
+  PkgClear(Good);
+  Good.Available := True;
+  Good.Generation := 33;
+  Good.Count := 3;
+  Good.Items[0].Id := 'bazar-0.1.0-cf9ad0f';
+  Good.Items[0].Size := 2531696;
+  Good.Items[1].Id := 'fpc-3.3.1-a1739be';
+  Good.Items[1].Size := 445483000;
+  Good.Items[2].Id := 'vyshnia-0.1.0-b83cb8c';
+  Good.Items[2].Size := 4154952;
 end;
 
 function Refused(const R: TPkgReport): Boolean;
@@ -57,17 +57,17 @@ var
 begin
   C := R;
   PkgSettle(C);
-  Result := (not C.Available) and (C.Refusal <> '') and (C.Count = 0);
+  Refused := (not C.Available) and (C.Refusal <> '') and (C.Count = 0);
 end;
 
 function DialogText(const Dlg: TDialog): string;
 var
   I: LongInt;
 begin
-  Result := '';
+  DialogText := '';
   for I := 0 to Dlg.Count - 1 do
     if Dlg.Ctl[I].Kind = ckLabel then
-      Result := Result + Dlg.Ctl[I].Text + #10;
+      DialogText := DialogText + Dlg.Ctl[I].Text + #10;
 end;
 
 procedure TestSizes;
