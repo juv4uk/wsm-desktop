@@ -76,7 +76,7 @@ const
     Math/SysUtils там, де насправді першими стоять розбір ui/src. З 64
     звіт бачить глибше: deps «не розібрано 24, не знайдено 27» - це
     vy_krona (object), vy_clock (external), vy_ornament (межа вузлів AST),
-    vy_editbuf ({$IF FPC_FULLVERSION}), vy_editor_host (overload) тощо. }
+    vy_editbuf (директива $IF FPC_FULLVERSION), vy_editor_host (overload) тощо. }
   KISTOCHKA_MAX_MODULES = 64;
   { Скільки рівнів вкладеності підпрограм Кісточка розрізняє. Глибше -
     відмова, а не тихо хибна ланка. }
