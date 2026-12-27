@@ -816,8 +816,8 @@ ui/tests/vy_text_metrics_selftest.lpr	lpr	program	fpc	ui/tests
 ui/tests/vy_text_selftest.lpr	lpr	program	fpc	ui/tests
 ui/tests/vy_text_utf8_selftest.lpr	lpr	program	fpc	ui/tests
 ui/tests/vy_theme_selftest.lpr	lpr	program	objfpc	ui/tests
-ui/tests/vy_transfer_selftest.lpr	lpr	program	objfpc	ui/tests
-ui/tests/vy_trash_selftest.lpr	lpr	program	objfpc	ui/tests
+ui/tests/vy_transfer_selftest.lpr	lpr	program	fpc	ui/tests
+ui/tests/vy_trash_selftest.lpr	lpr	program	fpc	ui/tests
 ui/tests/vy_wasi_rights_selftest.lpr	lpr	program	fpc	ui/tests
 ui/tests/vy_wasi_selftest.lpr	lpr	program	fpc	ui/tests
 ui/tests/vy_wasm_bench.lpr	lpr	program	fpc	ui/tests
