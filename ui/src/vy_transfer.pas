@@ -24,7 +24,7 @@ unit vy_transfer;
 interface
 
 uses
-  vy_fm, vy_fm_fs;
+  vy_fm_fs;
 
 const
   TRANSFER_MAX_ITEMS = 64;

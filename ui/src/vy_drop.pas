@@ -187,14 +187,14 @@ begin
         else if (Target = okProgram) and (Source = okFile) then
           DropReason := 'відкрити файл програмою'
         else
-          DropReason := UTF8String('покласти ') + ObjectKindName(Source) +
-            UTF8String(' у ') + ObjectKindName(Target);
+          DropReason := 'покласти ' + ObjectKindName(Source) +
+            ' у ' + ObjectKindName(Target);
       end;
     dvNeedsConfirm:
-      DropReason := UTF8String('видалити ') + ObjectKindName(Source) +
-        UTF8String(' - це незворотно');
+      DropReason := 'видалити ' + ObjectKindName(Source) +
+        ' - це незворотно';
     dvDeny:
-      DropReason := ObjectKindName(Source) + UTF8String(' не можна покласти на ') +
+      DropReason := ObjectKindName(Source) + ' не можна покласти на ' +
         ObjectKindName(Target);
   end;
 end;

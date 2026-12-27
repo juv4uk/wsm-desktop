@@ -23,7 +23,7 @@ unit vy_trash;
 interface
 
 uses
-  vy_fm, vy_fm_fs;
+  vy_fm_fs;
 
 const
   TRASH_MAX_ENTRIES = 256;
@@ -161,9 +161,12 @@ end;
 procedure TrashSetSeq(var L: TTrashList; const Path: string; Seq: LongInt);
 var
   I: LongInt;
+  Key: string[255];
 begin
+  { Поле Path - string[255]; порівняння з AnsiString Кісточка не приймає. }
+  Key := Path;
   for I := 0 to L.N - 1 do
-    if L.E[I].Path = Path then
+    if L.E[I].Path = Key then
     begin
       L.E[I].Seq := Seq;
       Exit;
