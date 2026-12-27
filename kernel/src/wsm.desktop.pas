@@ -259,7 +259,7 @@ begin
   Result := False;
 end;
 
-function ReadHomeFile(const P: string; Max: LongInt; out Text: string): string;
+function ReadHomeFile(const P: string; Max: LongInt; var Text: string): string;
 var
   I: LongInt;
   Got: QWord;

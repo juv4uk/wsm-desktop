@@ -81,7 +81,7 @@ begin
 end;
 
 function RealFsList(var R: TRealFs; const Dir: string;
-  out E: TEntryArray): Boolean;
+  var E: TEntryArray): Boolean;
 var
   SR: TOsSearchRec;
   N: LongInt;
@@ -134,7 +134,7 @@ begin
 end;
 
 function RealFsReadHead(var R: TRealFs; const P: string; Max: LongInt;
-  out Text: string): string;
+  var Text: string): string;
 {$IFDEF UNIX}
 var
   St: Stat;
@@ -213,13 +213,13 @@ begin
 end;
 
 function RealFsReadHeadProc(Ctx: TFsContext; const P: string; Max: LongInt;
-  out Text: string): string;
+  var Text: string): string;
 begin
   Result := RealFsReadHead(PRealFs(Ctx)^, P, Max, Text);
 end;
 
 function RealFsListProc(Ctx: TFsContext; const Dir: string;
-  out E: TEntryArray): Boolean;
+  var E: TEntryArray): Boolean;
 begin
   Result := RealFsList(PRealFs(Ctx)^, Dir, E);
 end;
