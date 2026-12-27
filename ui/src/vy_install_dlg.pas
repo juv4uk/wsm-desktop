@@ -753,7 +753,7 @@ var
   Dlg: TDialog;
   Step: TInstallerStep;
   MachineIndex: LongInt;
-  Provider: TStaticHwProvider;
+  Provider: THwProvider;
   Snapshot: THwSnapshot;
   Pages: LongInt;
 begin
@@ -986,13 +986,12 @@ begin
   DialogExpect(DialogHasDisabledReason(Dlg), Failures,
     'невідповідність profile slug видно в діалозі');
 
-  Provider := TStaticHwProvider.Create(Machines[0]);
-  Snapshot := Provider.Snapshot;
+  HwProviderInitStatic(Provider, Machines[0]);
+  Snapshot := HwProviderSnapshot(Provider);
   DialogExpect(Snapshot.Report = hrsFresh, Failures,
     'абстрактний provider повертає готовий знімок без файлового читання');
   DialogExpect(Snapshot.ReportId = Machines[0].ReportId, Failures,
     'provider зберігає report ID');
-  Provider.Free;
 
   Result := Failures = '';
 end;

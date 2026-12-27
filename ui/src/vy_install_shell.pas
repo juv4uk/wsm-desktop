@@ -126,15 +126,7 @@ var
 begin
   { Provider належить host-у; модуль лише зчитує готовий знімок і не звільняє
     provider. Nil provider перетворюється на явний стан "звіт відсутній". }
-  if Provider = nil then
-  begin
-    { Initialize чистить лише рядки: числа лишились би сміттям зі стека. }
-    Snapshot := Default(THwSnapshot);
-    Snapshot.Report := hrsMissing;
-    Snapshot.SelectedDiskIndex := -1;
-  end
-  else
-    Snapshot := Provider.Snapshot;
+  Snapshot := HwProviderSnapshot(Provider);
   InstallerShellSetHardware(Session, Snapshot);
 end;
 
@@ -387,7 +379,7 @@ var
   Session: TInstallerShellSession;
   Evidence: TInstallerEvidence;
   Damage: TRegion;
-  Provider: TStaticHwProvider;
+  Provider: THwProvider;
   Snapshot: THwSnapshot;
   I: LongInt;
   App, Cmd: LongInt;
@@ -403,7 +395,7 @@ begin
   WmInit(Wm, 640, 480);
   RgnClear(Damage);
   InstallerShellInit(Session, Evidence);
-  Provider := TStaticHwProvider.Create(Snapshot);
+  HwProviderInitStatic(Provider, Snapshot);
   InstallerShellSetHardwareFromProvider(Session, Provider);
   ShellExpect(InstallerShellAttach(Wm, Session, 1, Damage), Failures,
     'звіт без ID має пройти через штатне підключення модуля');
@@ -416,7 +408,6 @@ begin
       'черга команд не обходить gate звіту без ID');
     InstallerShellDetach(Wm, Session, Damage);
   end;
-  Provider.Free;
 
   ResetEvidence(Evidence);
 
@@ -440,9 +431,8 @@ begin
   WmInit(Wm, 640, 480);
   RgnClear(Damage);
   InstallerShellInit(Session, Evidence);
-  Provider := TStaticHwProvider.Create(SyntheticNoProfile);
+  HwProviderInitStatic(Provider, SyntheticNoProfile);
   InstallerShellSetHardwareFromProvider(Session, Provider);
-  Provider.Free;
 
   ShellExpect(InstallerShellAttach(Wm, Session, 1, Damage), Failures,
     'installer must attach via the system window manager');
@@ -504,7 +494,7 @@ begin
   Evidence.PlanDigest := 'fixture:plan';
   Evidence.ConsentStepPurpose := 'fixture review';
   Evidence.ConsentStepDigest := 'fixture:step';
-  Provider := TStaticHwProvider.Create(SyntheticIdentityMismatch);
+  HwProviderInitStatic(Provider, SyntheticIdentityMismatch);
   WmInit(Wm, 640, 480);
   RgnClear(Damage);
   InstallerShellInit(Session, Evidence);
@@ -532,7 +522,6 @@ begin
       'failed target identity gate must preserve the target step');
     InstallerShellDetach(Wm, Session, Damage);
   end;
-  Provider.Free;
 
   Result := Failures = '';
 end;
