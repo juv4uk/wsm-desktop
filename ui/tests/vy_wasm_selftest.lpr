@@ -131,7 +131,10 @@ var
   Has: Boolean;
 begin
   if Boot(BinMod(Ty, Op), 1000) <> '' then
-    Bin := wtIndex; Exit;
+  begin
+    Bin := wtIndex;
+    Exit;
+  end;
   Bin := WasmInvoke(Inst, WasmFindExport(Inst.M, 'f'), [A, B], R, Has);
 end;
 
@@ -140,7 +143,10 @@ var
   Has: Boolean;
 begin
   if Boot(ConvMod(T1, T2, Op), 1000) <> '' then
-    Conv := wtIndex; Exit;
+  begin
+    Conv := wtIndex;
+    Exit;
+  end;
   Conv := WasmInvoke(Inst, WasmFindExport(Inst.M, 'f'), [A], R, Has);
 end;
 

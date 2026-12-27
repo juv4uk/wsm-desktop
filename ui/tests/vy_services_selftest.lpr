@@ -61,7 +61,10 @@ begin
   for M := 0 to 9 do
     for I := 0 to Wm.Apps[App].MenuCount[M] - 1 do
       if Wm.Apps[App].MenuItems[M, I].Text = Caption then
-        MenuHasAction := True; Exit;
+      begin
+        MenuHasAction := True;
+        Exit;
+      end;
 end;
 
 procedure DispatchRefresh;
