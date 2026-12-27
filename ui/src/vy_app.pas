@@ -204,7 +204,7 @@ function EnsureKrona: Boolean;
 begin
   if not KronaReady then
   begin
-    Krona.Init;
+    KronaInit(Krona);
     KronaReady := True;
   end;
   EnsureKrona := True;
@@ -227,7 +227,7 @@ begin
   ExecuteProgramAction := False;
   if not Valid(OwnerContext) then
     Exit;
-  if not Krona.ReadAction(ActionIndex, Action) then
+  if not KronaReadAction(Krona, ActionIndex, Action) then
     Exit;
   ExecuteProgramAction := ActionSourceEqual(Action.Source, Programs[OwnerContext].Source);
 end;
@@ -246,12 +246,12 @@ begin
     Exit;
   for SourceIndex := 0 to Programs[P].SourceCount - 1 do
   begin
-    SourceCount := Krona.SourceActionCount(Programs[P].Sources[SourceIndex]);
+    SourceCount := KronaSourceActionCount(Krona, Programs[P].Sources[SourceIndex]);
     if (SourceCount < 0) or (SourceCount > ActionMax - Snapshot.Count) then
       Exit;
     for I := 0 to SourceCount - 1 do
     begin
-      if not Krona.ReadSourceAction(Programs[P].Sources[SourceIndex],
+      if not KronaReadSourceAction(Krona, Programs[P].Sources[SourceIndex],
         I, Action, GlobalIndex) then
         Exit;
       Snapshot.Items[Snapshot.Count] := Action;
@@ -479,7 +479,7 @@ begin
     LastError := Error;
     Exit;
   end;
-  if not Krona.RegisterSource(Programs[P].Source, P,
+  if not KronaRegisterSource(Krona, Programs[P].Source, P,
     @ExecuteProgramAction, Error) then
   begin
     Programs[P].Declared := False;
@@ -683,7 +683,7 @@ begin
     LastError := 'дію не знайдено у проєкції програми';
     Exit(False);
   end;
-  AppEnable := Krona.SetActionState(Existing.Source, Id, A,
+  AppEnable := KronaSetActionState(Krona, Existing.Source, Id, A,
     EffectiveReason, Existing.Checked, Err);
   if AppEnable then
   begin
@@ -734,7 +734,7 @@ begin
     Error := 'забагато дій в одній програмі';
     Exit(False);
   end;
-  AppActionRegister := Krona.RegisterAction(Programs[P].Source, Action, Error);
+  AppActionRegister := KronaRegisterAction(Krona, Programs[P].Source, Action, Error);
   if AppActionRegister then
   begin
     Inc(Programs[P].ActionCount);
@@ -755,12 +755,12 @@ begin
   LocalIndex := 0;
   for SourceIndex := 0 to Programs[P].SourceCount - 1 do
   begin
-    SourceCount := Krona.SourceActionCount(Programs[P].Sources[SourceIndex]);
+    SourceCount := KronaSourceActionCount(Krona, Programs[P].Sources[SourceIndex]);
     if SourceCount < 0 then
       Exit(-1);
     for I := 0 to SourceCount - 1 do
     begin
-      if not Krona.ReadSourceAction(Programs[P].Sources[SourceIndex],
+      if not KronaReadSourceAction(Krona, Programs[P].Sources[SourceIndex],
         I, Action, GlobalIndex) then
         Exit(-1);
       if Action.Identifier = Id then
@@ -783,11 +783,11 @@ begin
   Remaining := Index;
   for SourceIndex := 0 to Programs[P].SourceCount - 1 do
   begin
-    SourceCount := Krona.SourceActionCount(Programs[P].Sources[SourceIndex]);
+    SourceCount := KronaSourceActionCount(Krona, Programs[P].Sources[SourceIndex]);
     if SourceCount < 0 then
       Exit;
     if Remaining < SourceCount then
-      Exit(Krona.ReadSourceAction(Programs[P].Sources[SourceIndex],
+      Exit(KronaReadSourceAction(Krona, Programs[P].Sources[SourceIndex],
         Remaining, Action, GlobalIndex));
     Dec(Remaining, SourceCount);
   end;
@@ -805,7 +805,7 @@ begin
   for I := 0 to Programs[P].SourceCount - 1 do
     if ActionSourceEqual(Programs[P].Sources[I], Source) then
       Exit(True);
-  SourceCount := Krona.SourceActionCount(Source);
+  SourceCount := KronaSourceActionCount(Krona, Source);
   if (SourceCount < 0) or (SourceCount > AppActionMax - Programs[P].ActionCount) then
     Exit;
   Programs[P].Sources[Programs[P].SourceCount] := Source;
@@ -826,7 +826,7 @@ function AppKronaConnectSource(const Source: TActionSource;
   Execute: TActionExecutorProc; var Error: TActionError): Boolean;
 begin
   EnsureKrona;
-  AppKronaConnectSource := Krona.ConnectSource(Source, Specs, OwnerContext, Execute, Error);
+  AppKronaConnectSource := KronaConnectSource(Krona, Source, Specs, OwnerContext, Execute, Error);
 end;
 
 function AppKronaRegisterSource(const Source: TActionSource;
@@ -834,14 +834,14 @@ function AppKronaRegisterSource(const Source: TActionSource;
   var Error: TActionError): Boolean;
 begin
   EnsureKrona;
-  AppKronaRegisterSource := Krona.RegisterSource(Source, OwnerContext, Execute, Error);
+  AppKronaRegisterSource := KronaRegisterSource(Krona, Source, OwnerContext, Execute, Error);
 end;
 
 function AppKronaRegisterAction(const Source: TActionSource;
   const Action: TActionSpec; var Error: TActionError): Boolean;
 begin
   EnsureKrona;
-  AppKronaRegisterAction := Krona.RegisterAction(Source, Action, Error);
+  AppKronaRegisterAction := KronaRegisterAction(Krona, Source, Action, Error);
 end;
 
 function AppKronaSetActionState(const Source: TActionSource;
@@ -850,20 +850,20 @@ function AppKronaSetActionState(const Source: TActionSource;
   var Error: TActionError): Boolean;
 begin
   EnsureKrona;
-  AppKronaSetActionState := Krona.SetActionState(Source, Identifier, Availability,
+  AppKronaSetActionState := KronaSetActionState(Krona, Source, Identifier, Availability,
     DisabledReason, Checked, Error);
 end;
 
 function AppKronaFindAction(const Identifier: string): LongInt;
 begin
   EnsureKrona;
-  AppKronaFindAction := Krona.FindAction(Identifier);
+  AppKronaFindAction := KronaFindAction(Krona, Identifier);
 end;
 
 function AppKronaReadAction(Index: LongInt; var Action: TActionSpec): Boolean;
 begin
   EnsureKrona;
-  AppKronaReadAction := Krona.ReadAction(Index, Action);
+  AppKronaReadAction := KronaReadAction(Krona, Index, Action);
 end;
 
 function AppActionBind(P: LongInt; const Id, Menu: string; Run: TAppProc): Boolean;
@@ -1109,7 +1109,7 @@ begin
   if (not AppOwns(P)) and Assigned(Programs[P].OnCommand) then
     if AppDispatchCommand(Wm, P, Programs[P].Cmd[I], Damage) then
       Exit;
-  if Krona.Dispatch(Action.Source, Action.Identifier, acWindow,
+  if KronaDispatch(Krona, Action.Source, Action.Identifier, acWindow,
     GlobalIndex) <> adrExecuted then
     Exit;
   { Жоден локальний або системний обробник не обходить перевірку Крони. }
@@ -1212,7 +1212,7 @@ begin
     begin
       if not AppActionAt(P, I, Action) then
         Exit;
-      AppCommandDispatch := Krona.Dispatch(Action.Source, Action.Identifier,
+      AppCommandDispatch := KronaDispatch(Krona, Action.Source, Action.Identifier,
         acWindow, GlobalIndex) = adrExecuted;
       Exit;
     end;
@@ -1234,7 +1234,7 @@ begin
       AppDispatchCommand := True;
       if not AppActionAt(P, I, Action) then
         Exit;
-      if Krona.Dispatch(Action.Source, Action.Identifier, acWindow,
+      if KronaDispatch(Krona, Action.Source, Action.Identifier, acWindow,
         GlobalIndex) <> adrExecuted then
         Exit;
       Programs[P].OnCommand(Wm, P, Cmd, Damage);
