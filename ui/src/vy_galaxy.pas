@@ -100,7 +100,7 @@ end;
 
 function ExpNegQ16(X: Int64): Int64;
 var
-  T, T2, T3, T4, T5, V: Int64;
+  T, T2, T3, T4, T5, T6, T7, V: Int64;
   I: LongInt;
 begin
   if X <= 0 then
@@ -108,14 +108,17 @@ begin
   if X >= 16 * Q16 then
     Exit(0);
 
-  { exp(-X) = exp(-X/16)^16. Для малої частки достатньо ряду до п'ятого
-    степеня; чотири квадрати лишають усе в межах Q16. }
+  { exp(-X) = exp(-X/16)^16. Ряд до сьомого степеня для малої частки
+    зменшує похибку до повторного піднесення чотирма квадратами. }
   T := X div 16;
   T2 := MulQ16(T, T);
   T3 := MulQ16(T2, T);
   T4 := MulQ16(T3, T);
   T5 := MulQ16(T4, T);
-  V := Q16 - T + T2 div 2 - T3 div 6 + T4 div 24 - T5 div 120;
+  T6 := MulQ16(T5, T);
+  T7 := MulQ16(T6, T);
+  V := Q16 - T + T2 div 2 - T3 div 6 + T4 div 24 -
+    T5 div 120 + T6 div 720 - T7 div 5040;
   if V < 0 then
     V := 0;
   for I := 1 to 4 do
@@ -213,19 +216,34 @@ end;
 
 function CosQ16(Angle: Int64): Int64;
 var
-  X, X2, X4, X6, X8: Int64;
+  X, X2, X4, X6, X8, V, Sign: Int64;
 begin
   Angle := Angle mod TauQ16;
   if Angle > PiQ16 then
     Dec(Angle, TauQ16)
   else if Angle < -PiQ16 then
     Inc(Angle, TauQ16);
+
+  { Зводимо аргумент до [-pi/2, pi/2], де поліном Тейлора добре поводиться. }
+  Sign := 1;
+  if Angle > HalfPiQ16 then
+  begin
+    Angle := PiQ16 - Angle;
+    Sign := -1;
+  end
+  else if Angle < -HalfPiQ16 then
+  begin
+    Angle := -PiQ16 - Angle;
+    Sign := -1;
+  end;
+
   X := Angle;
   X2 := MulQ16(X, X);
   X4 := MulQ16(X2, X2);
   X6 := MulQ16(X4, X2);
   X8 := MulQ16(X4, X4);
-  CosQ16 := Q16 - X2 div 2 + X4 div 24 - X6 div 720 + X8 div 40320;
+  V := Q16 - X2 div 2 + X4 div 24 - X6 div 720 + X8 div 40320;
+  CosQ16 := Sign * V;
   if CosQ16 > Q16 then CosQ16 := Q16;
   if CosQ16 < -Q16 then CosQ16 := -Q16;
 end;
