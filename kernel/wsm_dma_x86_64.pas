@@ -7,7 +7,7 @@
   IsReadable and attest each page-table entry range before the direct-map read.
   The adapter then reads CR3 and invokes the tested four-level page walker.
 }
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
 unit wsm_dma_x86_64;
 
 interface
@@ -28,11 +28,11 @@ function WsmDmaX86Init(var MemoryMap:TDmaX86MemoryMap;
   IsReadable:TDmaPhysicalRangeReadable):Boolean;
 
 function WsmDmaX86ReadPhysical64(Context:Pointer; PhysicalAddress:QWord;
-  out Value:QWord):Boolean; cdecl;
+  var Value:QWord):Boolean; cdecl;
 
 function WsmDmaX86ProveSinglePage(const MemoryMap:TDmaX86MemoryMap;
-  ArenaVirtual:PByte; out Proof:TDmaPageProof;
-  out Error:TDmaError):Boolean;
+  ArenaVirtual:PByte; var Proof:TDmaPageProof;
+  var Error:TDmaError):Boolean;
 
 implementation
 
@@ -56,7 +56,7 @@ begin
 end;
 
 function WsmDmaX86ReadPhysical64(Context:Pointer; PhysicalAddress:QWord;
-  out Value:QWord):Boolean; cdecl;
+  var Value:QWord):Boolean; cdecl;
 var
   M:PDmaX86MemoryMap;
   DirectVirtual:QWord;
@@ -80,8 +80,8 @@ begin
 end;
 
 function WsmDmaX86ProveSinglePage(const MemoryMap:TDmaX86MemoryMap;
-  ArenaVirtual:PByte; out Proof:TDmaPageProof;
-  out Error:TDmaError):Boolean;
+  ArenaVirtual:PByte; var Proof:TDmaPageProof;
+  var Error:TDmaError):Boolean;
 var Cr3:QWord; LocalMap:TDmaX86MemoryMap;
 begin
   FillChar(Proof,SizeOf(Proof),0);

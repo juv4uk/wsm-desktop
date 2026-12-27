@@ -6,7 +6,7 @@
   викликає Build/Paint/Key/Click у межах власного lifecycle; малювання й
   маршрутизація вводу делегуються vy_ctrl безпосередньо.
 }
-{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 unit vy_install_view;
 
 interface
@@ -30,7 +30,7 @@ procedure InstallerViewPaint(var Frame: TFrame; X, Y: LongInt;
   const View: TDialog; Active: Boolean);
 function InstallerViewKey(var View: TDialog; Key, Mods: LongInt): Boolean;
 function InstallerViewClick(var View: TDialog; X, Y: LongInt): Boolean;
-function InstallerViewSelfTest(out Failures, FrameFingerprint: string): Boolean;
+function InstallerViewSelfTest(var Failures, FrameFingerprint: string): Boolean;
 
 { Обрізає рядок до MaxBytes байтів, не розриваючи UTF-8-літеру. Внутрішній
   текст - UTF-8, тому байтова межа НЕ збігається з межею літери: «Вікно» -
@@ -76,7 +76,7 @@ end;
   лишав у рядку половину літери. Порожній шматок неможливий - інакше цикл
   викликів не зсунувся б з місця, тому беремо хоча б одну літеру. }
 function NextUtf8Chunk(const Value: string; Start: LongInt;
-  MaxBytes: LongInt; out Count: LongInt): string;
+  MaxBytes: LongInt; var Count: LongInt): string;
 begin
   Result := Utf8SafeTruncate(Copy(Value, Start, Length(Value) - Start + 1),
     MaxBytes);
@@ -405,7 +405,7 @@ begin
   Result := Pos(Needle, Joined) > 0;
 end;
 
-function InstallerViewSelfTest(out Failures, FrameFingerprint: string): Boolean;
+function InstallerViewSelfTest(var Failures, FrameFingerprint: string): Boolean;
 var
   Evidence: TInstallerEvidence;
   State: TInstallerState;

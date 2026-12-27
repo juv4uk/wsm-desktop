@@ -5,7 +5,7 @@
 }
 unit wsm.hwreport;
 
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$J-}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$J-}{$CODEPAGE UTF8}
 
 interface
 
@@ -16,7 +16,7 @@ procedure WsmKernelHwReport(BootInfo: Pointer); cdecl;
 
 { Дані FADT про живлення, які звіт уже прочитав. Окремо не читаємо ACPI
   вдруге: ті самі таблиці, той самий момент завантаження. }
-function WsmKernelAcpiPower(out Power: TWsmAcpiPowerInfo): Boolean;
+function WsmKernelAcpiPower(var Power: TWsmAcpiPowerInfo): Boolean;
 
 implementation
 
@@ -33,7 +33,7 @@ var
   AcpiPower: TWsmAcpiPowerInfo;
   AcpiPowerValid: Boolean = False;
 
-function WsmKernelAcpiPower(out Power: TWsmAcpiPowerInfo): Boolean;
+function WsmKernelAcpiPower(var Power: TWsmAcpiPowerInfo): Boolean;
 begin
   Power := AcpiPower;
   Result := AcpiPowerValid;

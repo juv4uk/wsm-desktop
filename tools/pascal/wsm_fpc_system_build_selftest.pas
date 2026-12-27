@@ -16,7 +16,7 @@
 
 program wsm_fpc_system_build_selftest;
 
-{$mode fpc}{$modeswitch result}{$modeswitch out}{$modeswitch exceptions}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$modeswitch exceptions}{$H+}{$CODEPAGE UTF8}
 
 uses SysUtils, Classes, wsm_sens_package_model, cwstring;
 

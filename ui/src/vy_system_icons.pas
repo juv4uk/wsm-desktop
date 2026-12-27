@@ -6,7 +6,7 @@
 }
 unit vy_system_icons;
 
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -71,7 +71,7 @@ function SystemIconName(Icon: LongInt): string;
 begin
   if (Icon < 0) or (Icon >= SystemIconCount) then
     Exit('');
-  Result := Names[Icon];
+  SystemIconName := Names[Icon];
 end;
 
 procedure DrawSystemIcon(var F: TFrame; X, Y, Icon: LongInt; Inverse: Boolean);
@@ -82,7 +82,7 @@ begin
     Exit;
   for Row := 0 to SystemIconSize - 1 do
     for Col := 0 to SystemIconSize - 1 do
-      if (SystemIconArt[Icon, Row] and (LongWord($80000000) shr Col)) <> 0 then
+      if (SystemIconArt[Icon * 32 + Row] and (LongWord($80000000) shr Col)) <> 0 then
         FrameSet(F, X + Col, Y + Row, not Inverse);
 end;
 
@@ -90,13 +90,13 @@ function SystemIconInkCount(Icon: LongInt): LongInt;
 var
   Row, Col: LongInt;
 begin
-  Result := 0;
+  SystemIconInkCount := 0;
   if (Icon < 0) or (Icon >= SystemIconCount) then
     Exit;
   for Row := 0 to SystemIconSize - 1 do
     for Col := 0 to SystemIconSize - 1 do
-      if (SystemIconArt[Icon, Row] and (LongWord($80000000) shr Col)) <> 0 then
-        Inc(Result);
+      if (SystemIconArt[Icon * 32 + Row] and (LongWord($80000000) shr Col)) <> 0 then
+        Inc(SystemIconInkCount);
 end;
 
 end.

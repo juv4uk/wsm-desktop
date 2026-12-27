@@ -15,7 +15,7 @@
   The critical section is deliberately non-reentrant. NMI handlers must not
   call PCI configuration helpers while this lock is held.
 }
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
 unit wsm_pci_x86_64;
 
 interface
@@ -43,7 +43,7 @@ implementation
 {$asmmode att}
 
 function WsmPciX86ReadPort32(Context:Pointer; Port:Word;
-  out Value:LongWord):Boolean; cdecl; assembler; nostackframe;
+  var Value:LongWord):Boolean; cdecl; assembler; nostackframe;
 asm
   testq %rdx, %rdx
   jz .Lfail

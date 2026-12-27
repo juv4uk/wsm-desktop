@@ -39,7 +39,7 @@ var
   P: TPanel;
 
 { Номер рядка з цим ім'ям у панелі; -1, якщо такого нема. }
-function Row(C: TCommander; N: LongInt; const Name: string): LongInt;
+function Row(const C: TCommander; N: LongInt; const Name: string): LongInt;
 var
   I: LongInt;
 begin
@@ -57,55 +57,56 @@ const
   Mix: array[0..11] of LongInt = (11, 2, 9, 5, 0, 8, 3, 10, 1, 7, 4, 6);
 var
   Fs: TMemFs;
+  FF: TFs;
   C: TCommander;
   I: LongInt;
 begin
   WriteLn('== Порядок назв за українською абеткою ==');
-  Fs := TMemFs.Create;
-  Fs.AddDir('/a');
+  MemFsInit(Fs);
+  FF := MemFsAsFs(Fs);
+  MemFsAddDir(Fs, '/a');
   for I := 0 to High(Mix) do
-    Fs.AddFile('/a/' + Want[Mix[I]], 1);
-  C := TCommander.Create(Fs);
-  C.GoTo_(0, '/a');
+    MemFsAddFile(Fs, '/a/' + Want[Mix[I]], 1);
+  CommanderInit(C, FF);
+  CommanderGoTo(C, 0, '/a');
   for I := 1 to High(Want) do
     Check(Want[I - 1] + ' перед ' + Want[I],
       (Row(C, 0, Want[I - 1]) >= 0) and (Row(C, 0, Want[I - 1]) < Row(C, 0, Want[I])), '');
-  C.Free;
 end;
 
 procedure TestDrop;
 var
   Fs: TMemFs;
+  FF: TFs;
   C: TCommander;
   SP, SI: LongInt;
 begin
   WriteLn('== Миша й перетягування ==');
-  Fs := TMemFs.Create;
-  Fs.AddDir('/a');
-  Fs.AddDir('/a/sub');
-  Fs.AddDir('/b');
-  Fs.AddFile('/a/x.txt', 1);
-  C := TCommander.Create(Fs);
-  C.GoTo_(0, '/a');
-  C.GoTo_(1, '/b');
+  MemFsInit(Fs);
+  FF := MemFsAsFs(Fs);
+  MemFsAddDir(Fs, '/a');
+  MemFsAddDir(Fs, '/a/sub');
+  MemFsAddDir(Fs, '/b');
+  MemFsAddFile(Fs, '/a/x.txt', 1);
+  CommanderInit(C, FF);
+  CommanderGoTo(C, 0, '/a');
+  CommanderGoTo(C, 1, '/b');
   C.Panel[0].Rows := 10;
   Check('клік ліворуч по другому рядку',
-    C.Hit(400, 200, 5, 11 + 36, SP, SI) and (SP = 0) and (SI = 1), '');
+    CommanderHit(C, 400, 200, 5, 11 + 36, SP, SI) and (SP = 0) and (SI = 1), '');
   Check('клік праворуч по заголовку - панель без рядка',
-    C.Hit(400, 200, 300, 3, SP, SI) and (SP = 1) and (SI = -1), '');
-  Check('поза вмістом - мимо', not C.Hit(400, 200, -1, 5, SP, SI), '');
-  Check('файл на другу панель можна', C.CanDrop(0, Row(C, 0, 'x.txt'), 1, -1), '');
-  Check('файл на теку поруч можна', C.CanDrop(0, Row(C, 0, 'x.txt'), 0, Row(C, 0, 'sub')), '');
-  Check('файл у власну теку - нема дії', not C.CanDrop(0, Row(C, 0, 'x.txt'), 0, -1), '');
-  Check('тека сама в себе не кладеться', not C.CanDrop(0, Row(C, 0, 'sub'), 0, Row(C, 0, 'sub')), '');
-  Check('".." не тягнеться', not C.CanDrop(0, Row(C, 0, '..'), 1, -1), '');
-  Check('запит переміщення', C.RequestDrop(0, Row(C, 0, 'x.txt'), 0, Row(C, 0, 'sub')), '');
+    CommanderHit(C, 400, 200, 300, 3, SP, SI) and (SP = 1) and (SI = -1), '');
+  Check('поза вмістом - мимо', not CommanderHit(C, 400, 200, -1, 5, SP, SI), '');
+  Check('файл на другу панель можна', CommanderCanDrop(C, 0, Row(C, 0, 'x.txt'), 1, -1), '');
+  Check('файл на теку поруч можна', CommanderCanDrop(C, 0, Row(C, 0, 'x.txt'), 0, Row(C, 0, 'sub')), '');
+  Check('файл у власну теку - нема дії', not CommanderCanDrop(C, 0, Row(C, 0, 'x.txt'), 0, -1), '');
+  Check('тека сама в себе не кладеться', not CommanderCanDrop(C, 0, Row(C, 0, 'sub'), 0, Row(C, 0, 'sub')), '');
+  Check('".." не тягнеться', not CommanderCanDrop(C, 0, Row(C, 0, '..'), 1, -1), '');
+  Check('запит переміщення', CommanderRequestDrop(C, 0, Row(C, 0, 'x.txt'), 0, Row(C, 0, 'sub')), '');
   CheckEq('куди переміщуємо', C.Pend.Dst[0], '/a/sub/x.txt');
-  Check('до підтвердження файл на місці', Fs.Exists('/a/x.txt'), '');
-  C.Confirm;
-  Check('після підтвердження переміщено', Fs.Exists('/a/sub/x.txt') and not Fs.Exists('/a/x.txt'), '');
-  C.Free;
-  Fs.Free;
+  Check('до підтвердження файл на місці', FsExists(FF, '/a/x.txt'), '');
+  CommanderConfirm(C);
+  Check('після підтвердження переміщено', FsExists(FF, '/a/sub/x.txt') and not FsExists(FF, '/a/x.txt'), '');
 end;
 
 begin

@@ -36,7 +36,7 @@ begin
   RegisterStandard(Reg);
   QueueInit(Q);
   if not QueuePush(Q, E) then
-    Exit('черга подій переповнена');
+    begin ReplayLine := 'черга подій переповнена'; Exit; end;
   SetLength(Damage, 0);
   while QueuePop(Q, Got) do
   begin

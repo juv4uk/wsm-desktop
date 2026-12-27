@@ -51,11 +51,11 @@ function WsmHwSetup(BootInfo: Pointer): PAnsiChar;
 
 { Колбеки під сигнатури модулів kernel/wsm_*.pas. Context це @Hw. }
 function WsmHwPciRead32(Context: Pointer; const Bdf: TPCIBdf; Offset: Word;
-  out Value: LongWord): Boolean; cdecl;
+  var Value: LongWord): Boolean; cdecl;
 function WsmHwPciWrite32(Context: Pointer; const Bdf: TPCIBdf; Offset: Word;
   Value: LongWord): Boolean; cdecl;
 function WsmHwMmioRead(Context: Pointer; Physical: QWord; Width: Byte;
-  out Value: LongWord): Boolean; cdecl;
+  var Value: LongWord): Boolean; cdecl;
 function WsmHwMmioWrite(Context: Pointer; Physical: QWord; Width: Byte;
   Value: LongWord): Boolean; cdecl;
 function WsmHwEnsureMapped(Context: Pointer; Physical, Length: QWord): Boolean; cdecl;
@@ -91,7 +91,7 @@ begin
 end;
 
 function WsmHwPciRead32(Context: Pointer; const Bdf: TPCIBdf; Offset: Word;
-  out Value: LongWord): Boolean; cdecl;
+  var Value: LongWord): Boolean; cdecl;
 begin
   Result := WsmPciMechanism1Read32(@PHw(Context)^.Pci, Bdf, Offset, Value);
 end;
@@ -103,7 +103,7 @@ begin
 end;
 
 function WsmHwMmioRead(Context: Pointer; Physical: QWord; Width: Byte;
-  out Value: LongWord): Boolean; cdecl;
+  var Value: LongWord): Boolean; cdecl;
 begin
   Result := WsmVirtioX86MmioRead(@PHw(Context)^.Window, Physical, Width, Value);
 end;

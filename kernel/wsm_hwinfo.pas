@@ -68,7 +68,7 @@ function WsmHwMemoryMaker(const Maker: string): string;
 function WsmHwInfoLine(const Info: TWsmHwInfo; Index: LongInt; out Line: string): Boolean;
 
 { Те саме для знімка WsmHwInfo: сигнатура хука шару ОС. }
-function WsmHwLine(Index: LongInt; out Line: string): Boolean;
+function WsmHwLine(Index: LongInt; var Line: string): Boolean;
 
 implementation
 
@@ -422,7 +422,7 @@ begin
     Line := PciLine(Info.Pci[I]);
 end;
 
-function WsmHwLine(Index: LongInt; out Line: string): Boolean;
+function WsmHwLine(Index: LongInt; var Line: string): Boolean;
 begin
   Result := WsmHwInfoLine(WsmHwInfo, Index, Line);
 end;

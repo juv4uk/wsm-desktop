@@ -3,7 +3,7 @@
   Відеокарти не торкається — та сама поверхня, що й у wsm_gop_* самотестах. }
 program wsm_crash_screen_selftest;
 
-{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, wsm.gop_surface, wsm.crash_screen;
