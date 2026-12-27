@@ -1022,7 +1022,13 @@ begin
       юнітів, хоч драйвер не збирався. }
     CollectDirectory(Directory);
     ListSort(FileItems, FileCount);
-    WriteLn('== '#$D0#$9F#$D0#$BE#$D0#$BA#$D1#$80#$D0#$B8#$D1#$82#$D1#$82#$D1#$8F' '#$D0#$9A#$D1#$96#$D1#$81#$D1#$82#$D0#$BE#$D1#$87#$D0#$BA#$D0#$B8': ', Directory, ' ==');
+    Write('== '#$D0#$9F#$D0#$BE#$D0#$BA#$D1#$80#$D0#$B8#$D1#$82#$D1#$82#$D1#$8F' '#$D0#$9A#$D1#$96#$D1#$81#$D1#$82#$D0#$BE#$D1#$87#$D0#$BA#$B8' [');
+    if Target = ctUefi then
+      Write('PE32+/UEFI')
+    else
+      Write('ELF64/Linux');
+    Write(']: ', Directory, ' ==');
+    WriteLn;
     for I := 0 to FileCount - 1 do
       OneFile(Directory, FileItems[I]);
   end;
@@ -1066,7 +1072,12 @@ begin
     WriteNumber(DepBlockedModules);
     WriteLn(' '#$D0#$BC#$D0#$BE#$D0#$B4#$D1#$83#$D0#$BB#$D1#$96#$D0#$B2);
   end;
-  Write('KISTOCHKA_KERNEL_COVERAGE parse=');
+  Write('KISTOCHKA_KERNEL_COVERAGE target=');
+  if Target = ctUefi then
+    Write('uefi')
+  else
+    Write('linux');
+  Write(' parse=');
   WriteNumber(ParseOk);
   Write('/');
   WriteNumber(ParseOk + ParseBad);
