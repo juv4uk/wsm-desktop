@@ -9,7 +9,7 @@
 }
 unit vy_region;
 
-{$mode fpc}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -49,25 +49,25 @@ implementation
 
 function MakeRect(AL, AT, AR, AB: LongInt): TRect;
 begin
-  Result.L := AL; Result.T := AT; Result.R := AR; Result.B := AB;
+  MakeRect.L := AL; MakeRect.T := AT; MakeRect.R := AR; MakeRect.B := AB;
 end;
 
 function RectIsEmpty(const A: TRect): Boolean;
 begin
-  Result := (A.R <= A.L) or (A.B <= A.T);
+  RectIsEmpty := (A.R <= A.L) or (A.B <= A.T);
 end;
 
 function RectIntersect(const A, B: TRect): TRect;
 begin
-  Result.L := A.L; if B.L > Result.L then Result.L := B.L;
-  Result.T := A.T; if B.T > Result.T then Result.T := B.T;
-  Result.R := A.R; if B.R < Result.R then Result.R := B.R;
-  Result.B := A.B; if B.B < Result.B then Result.B := B.B;
+  RectIntersect.L := A.L; if B.L > RectIntersect.L then RectIntersect.L := B.L;
+  RectIntersect.T := A.T; if B.T > RectIntersect.T then RectIntersect.T := B.T;
+  RectIntersect.R := A.R; if B.R < RectIntersect.R then RectIntersect.R := B.R;
+  RectIntersect.B := A.B; if B.B < RectIntersect.B then RectIntersect.B := B.B;
 end;
 
 function RectContains(const A: TRect; X, Y: LongInt): Boolean;
 begin
-  Result := (X >= A.L) and (X < A.R) and (Y >= A.T) and (Y < A.B);
+  RectContains := (X >= A.L) and (X < A.R) and (Y >= A.T) and (Y < A.B);
 end;
 
 procedure RgnClear(var R: TRegion);
@@ -141,21 +141,21 @@ begin
   for I := 0 to High(R) do
     if RectContains(R[I], X, Y) then
       Exit(True);
-  Result := False;
+  RgnContains := False;
 end;
 
 function RgnArea(const R: TRegion): Int64;
 var
   I: LongInt;
 begin
-  Result := 0;
+  RgnArea := 0;
   for I := 0 to High(R) do
-    Result := Result + Int64(R[I].R - R[I].L) * (R[I].B - R[I].T);
+    RgnArea := RgnArea + Int64(R[I].R - R[I].L) * (R[I].B - R[I].T);
 end;
 
 function RgnIsEmpty(const R: TRegion): Boolean;
 begin
-  Result := Length(R) = 0;
+  RgnIsEmpty := Length(R) = 0;
 end;
 
 function RgnBounds(const R: TRegion): TRect;
@@ -164,13 +164,13 @@ var
 begin
   if Length(R) = 0 then
     Exit(MakeRect(0, 0, 0, 0));
-  Result := R[0];
+  RgnBounds := R[0];
   for I := 1 to High(R) do
   begin
-    if R[I].L < Result.L then Result.L := R[I].L;
-    if R[I].T < Result.T then Result.T := R[I].T;
-    if R[I].R > Result.R then Result.R := R[I].R;
-    if R[I].B > Result.B then Result.B := R[I].B;
+    if R[I].L < RgnBounds.L then RgnBounds.L := R[I].L;
+    if R[I].T < RgnBounds.T then RgnBounds.T := R[I].T;
+    if R[I].R > RgnBounds.R then RgnBounds.R := R[I].R;
+    if R[I].B > RgnBounds.B then RgnBounds.B := R[I].B;
   end;
 end;
 

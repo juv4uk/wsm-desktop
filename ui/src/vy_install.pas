@@ -9,7 +9,7 @@
   executor.py у поточному контракті preview-only. Тому PreviewOnly завжди
   True: валідний hardware profile не створює дозволу на APPLY. }
 
-{$mode fpc}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 unit vy_install;
 
 interface
@@ -139,22 +139,22 @@ end;
 function EvidenceDetailsOrPlaceholder(const Value: string): UTF8String;
 begin
   if Trim(Value) = '' then
-    Result := 'деталі доказів не передано'
+    EvidenceDetailsOrPlaceholder := 'деталі доказів не передано'
   else
-    Result := UTF8String(Value);
+    EvidenceDetailsOrPlaceholder := UTF8String(Value);
 end;
 
 function InstallerStepTitle(Step: TInstallerStep): string;
 begin
   case Step of
-    isHardware:  Result := 'Обладнання';
-    isProfile:   Result := 'Профіль';
-    isTarget:    Result := 'Ціль (диск)';
-    isPartition: Result := 'Розмітка (перегляд)';
-    isConsent:   Result := 'Згода (перегляд)';
-    isSummary:   Result := 'Підсумок';
+    isHardware:  InstallerStepTitle := 'Обладнання';
+    isProfile:   InstallerStepTitle := 'Профіль';
+    isTarget:    InstallerStepTitle := 'Ціль (диск)';
+    isPartition: InstallerStepTitle := 'Розмітка (перегляд)';
+    isConsent:   InstallerStepTitle := 'Згода (перегляд)';
+    isSummary:   InstallerStepTitle := 'Підсумок';
   else
-    Result := 'Невідомий крок';
+    InstallerStepTitle := 'Невідомий крок';
   end;
 end;
 
@@ -162,34 +162,34 @@ function InstallerProfileStateText(
   ProfileState: TInstallerProfileState): string;
 begin
   case ProfileState of
-    ipsNoProfile:       Result := 'профіль не обрано';
-    ipsEvidenceMissing: Result := 'у профілі немає файла доказів evidence.json';
-    ipsEvidenceInvalid: Result := 'пакет доказів невалідний';
-    ipsUnmatched:       Result := 'профіль не збігається зі звітом';
-    ipsAmbiguous:       Result := 'збіг профілю неоднозначний';
-    ipsValidated:       Result := 'докази перевірено';
+    ipsNoProfile:       InstallerProfileStateText := 'профіль не обрано';
+    ipsEvidenceMissing: InstallerProfileStateText := 'у профілі немає файла доказів evidence.json';
+    ipsEvidenceInvalid: InstallerProfileStateText := 'пакет доказів невалідний';
+    ipsUnmatched:       InstallerProfileStateText := 'профіль не збігається зі звітом';
+    ipsAmbiguous:       InstallerProfileStateText := 'збіг профілю неоднозначний';
+    ipsValidated:       InstallerProfileStateText := 'докази перевірено';
   else
-    Result := 'невідомий стан профілю';
+    InstallerProfileStateText := 'невідомий стан профілю';
   end;
 end;
 
 function InstallerCommandLabel(Command: TInstallerCommand): string;
 begin
   case Command of
-    icBack:    Result := 'Назад';
-    icNext:    Result := 'Далі';
-    icCancel:  Result := 'Скасувати';
-    icPreview: Result := 'Попередній перегляд';
-    icJournal: Result := 'Журнал';
+    icBack:    InstallerCommandLabel := 'Назад';
+    icNext:    InstallerCommandLabel := 'Далі';
+    icCancel:  InstallerCommandLabel := 'Скасувати';
+    icPreview: InstallerCommandLabel := 'Попередній перегляд';
+    icJournal: InstallerCommandLabel := 'Журнал';
   else
-    Result := 'Невідома команда';
+    InstallerCommandLabel := 'Невідома команда';
   end;
 end;
 
 function InstallerEvidenceAllowsDownstream(
   const Evidence: TInstallerEvidence): Boolean;
 begin
-  Result := Evidence.ReportPresent and Evidence.ReportFresh
+  InstallerEvidenceAllowsDownstream := Evidence.ReportPresent and Evidence.ReportFresh
     and Evidence.ProfileSelected
     and (Evidence.ProfileState = ipsValidated)
     and Evidence.ProfileMatchesReport;
@@ -262,30 +262,30 @@ begin
 
   case State.Current of
     isHardware:
-      Result := State.Evidence.ReportPresent and State.Evidence.ReportFresh
+      CanAdvance := State.Evidence.ReportPresent and State.Evidence.ReportFresh
         and (Trim(State.Evidence.ReportId) <> '');
 
     { Без точного профілю "Далі" вимкнено. Діагностичний перегляд - окрема read-only команда. }
     isProfile:
-      Result := InstallerEvidenceAllowsDownstream(State.Evidence);
+      CanAdvance := InstallerEvidenceAllowsDownstream(State.Evidence);
 
     isTarget:
-      Result := InstallerEvidenceAllowsDownstream(State.Evidence)
+      CanAdvance := InstallerEvidenceAllowsDownstream(State.Evidence)
         and State.Evidence.TargetIdentityCaptured;
 
     isPartition:
-      Result := InstallerEvidenceAllowsDownstream(State.Evidence)
+      CanAdvance := InstallerEvidenceAllowsDownstream(State.Evidence)
         and State.Evidence.TargetIdentityCaptured
         and State.Evidence.PlanPreviewAvailable;
 
     { Це лише огляд точних digest-ів; Pascal не створює ConsentGrant. }
     isConsent:
-      Result := InstallerStepAvailable(State, isConsentPreview);
+      CanAdvance := InstallerStepAvailable(State, isConsentPreview);
 
     isSummary:
-      Result := False;
+      CanAdvance := False;
   else
-    Result := False;
+    CanAdvance := False;
   end;
 end;
 
@@ -294,17 +294,17 @@ function InstallerCommandEnabled(const State: TInstallerState;
 begin
   case Command of
     icBack:
-      Result := (not State.Cancelled) and (State.Current <> isHardware);
+      InstallerCommandEnabled := (not State.Cancelled) and (State.Current <> isHardware);
     icNext:
-      Result := CanAdvance(State);
+      InstallerCommandEnabled := CanAdvance(State);
     icCancel:
-      Result := (not State.Cancelled) and (State.Current <> isSummary);
+      InstallerCommandEnabled := (not State.Cancelled) and (State.Current <> isSummary);
     icPreview:
-      Result := State.Evidence.ReportPresent;
+      InstallerCommandEnabled := State.Evidence.ReportPresent;
     icJournal:
-      Result := State.Evidence.JournalAvailable;
+      InstallerCommandEnabled := State.Evidence.JournalAvailable;
   else
-    Result := False;
+    InstallerCommandEnabled := False;
   end;
 end;
 
@@ -313,40 +313,40 @@ function InstallerStepAvailable(const State: TInstallerState;
 begin
   case Step of
     isTargetPreview:
-      Result := InstallerEvidenceAllowsDownstream(State.Evidence);
+      InstallerStepAvailable := InstallerEvidenceAllowsDownstream(State.Evidence);
 
     isPartitionPreview:
-      Result := InstallerEvidenceAllowsDownstream(State.Evidence)
+      InstallerStepAvailable := InstallerEvidenceAllowsDownstream(State.Evidence)
         and State.Evidence.TargetIdentityCaptured
         and State.Evidence.PlanPreviewAvailable;
 
     isConsentPreview:
-      Result := InstallerEvidenceAllowsDownstream(State.Evidence)
+      InstallerStepAvailable := InstallerEvidenceAllowsDownstream(State.Evidence)
         and State.Evidence.TargetIdentityCaptured
         and State.Evidence.PlanPreviewAvailable
         and (Trim(State.Evidence.PlanDigest) <> '')
         and (Trim(State.Evidence.ConsentStepPurpose) <> '')
         and (Trim(State.Evidence.ConsentStepDigest) <> '');
   else
-    Result := False;
+    InstallerStepAvailable := False;
   end;
 end;
 
 function InstallerStepDisabledReason(const State: TInstallerState;
   Step: TInstallerPreviewStep): string;
 begin
-  Result := '';
+  InstallerStepDisabledReason := '';
   if InstallerStepAvailable(State, Step) then
     Exit;
 
   if not State.Evidence.ReportPresent then
   begin
-    Result := 'Звіт wsm-hwcheck відсутній.';
+    InstallerStepDisabledReason := 'Звіт wsm-hwcheck відсутній.';
     Exit;
   end;
   if not State.Evidence.ReportFresh then
   begin
-    Result := 'Звіт wsm-hwcheck застарів; потрібне повторне зчитування.';
+    InstallerStepDisabledReason := 'Звіт wsm-hwcheck застарів; потрібне повторне зчитування.';
     Exit;
   end;
 
@@ -354,43 +354,43 @@ begin
   begin
     case State.Evidence.ProfileState of
       ipsNoProfile:
-        Result := 'Апаратний профіль не обрано.';
+        InstallerStepDisabledReason := 'Апаратний профіль не обрано.';
       ipsEvidenceMissing:
-        Result := 'У профілі немає файла доказів evidence.json.';
+        InstallerStepDisabledReason := 'У профілі немає файла доказів evidence.json.';
       ipsEvidenceInvalid:
-        Result := 'Пакет доказів не пройшов перевірку.';
+        InstallerStepDisabledReason := 'Пакет доказів не пройшов перевірку.';
       ipsUnmatched:
-        Result := 'Профіль не збігається з поточним звітом про обладнання.';
+        InstallerStepDisabledReason := 'Профіль не збігається з поточним звітом про обладнання.';
       ipsAmbiguous:
-        Result := 'Кілька профілів збігаються; автоматичний вибір заборонений.';
+        InstallerStepDisabledReason := 'Кілька профілів збігаються; автоматичний вибір заборонений.';
       ipsValidated:
-        Result := 'Перевірений пакет доказів не має єдиного точного збігу зі звітом.';
+        InstallerStepDisabledReason := 'Перевірений пакет доказів не має єдиного точного збігу зі звітом.';
     end;
     Exit;
   end;
 
   if not State.Evidence.TargetIdentityCaptured then
   begin
-    Result := 'Ідентичність цільового диска ще не зафіксована.';
+    InstallerStepDisabledReason := 'Ідентичність цільового диска ще не зафіксована.';
     Exit;
   end;
   if not State.Evidence.PlanPreviewAvailable then
   begin
-    Result := 'Діагностичний план розбиття ще не сформовано.';
+    InstallerStepDisabledReason := 'Діагностичний план розбиття ще не сформовано.';
     Exit;
   end;
   if Trim(State.Evidence.PlanDigest) = '' then
   begin
-    Result := 'Система перевірки не передала відбиток плану.';
+    InstallerStepDisabledReason := 'Система перевірки не передала відбиток плану.';
     Exit;
   end;
   if Trim(State.Evidence.ConsentStepPurpose) = '' then
   begin
-    Result := 'Система перевірки не передала призначення кроку згоди.';
+    InstallerStepDisabledReason := 'Система перевірки не передала призначення кроку згоди.';
     Exit;
   end;
   if Trim(State.Evidence.ConsentStepDigest) = '' then
-    Result := 'Система перевірки не передала відбиток конкретного кроку згоди.';
+    InstallerStepDisabledReason := 'Система перевірки не передала відбиток конкретного кроку згоди.';
 end;
 
 function InstallerPreviewOnlyReason(const State: TInstallerState): string;
@@ -418,13 +418,13 @@ begin
     end;
   end;
 
-  Result := 'Запис на диск зараз недоступний: інсталятор лише показує план (APPLY вимкнено).';
+  InstallerPreviewOnlyReason := 'Запис на диск зараз недоступний: інсталятор лише показує план (APPLY вимкнено).';
 end;
 
 function InstallerHandleCommand(var State: TInstallerState;
   Command: TInstallerCommand): Boolean;
 begin
-  Result := False;
+  InstallerHandleCommand := False;
   if not InstallerCommandEnabled(State, Command) then
     Exit;
 
@@ -471,7 +471,7 @@ begin
   end;
 
   InstallerRefresh(State);
-  Result := True;
+  InstallerHandleCommand := True;
 end;
 
 function InstallerProofSummary(const Evidence: TInstallerEvidence): UTF8String;
@@ -490,22 +490,22 @@ begin
   else
     ConsentIndexText := 'не передано';
 
-  Result := '';
-  AddLine(Result, 'Ідентифікатор звіту: ' + EvidenceDetailsOrPlaceholder(Evidence.ReportId));
-  AddLine(Result, 'Версія схеми звіту: ' + EvidenceDetailsOrPlaceholder(Evidence.ReportSchemaVersion));
-  AddLine(Result, 'Апаратний профіль: ' + UTF8String(ProfileLabel));
-  AddLine(Result, 'Відбиток джерела профілю: ' + EvidenceDetailsOrPlaceholder(Evidence.ProfileSourceDigest));
-  AddLine(Result, 'Зіставлення профілю: ' + EvidenceDetailsOrPlaceholder(Evidence.ProfileMatchDetails));
-  AddLine(Result, 'Відбиток плану: ' + EvidenceDetailsOrPlaceholder(Evidence.PlanDigest));
-  AddLine(Result, 'Крок згоди: ' + UTF8String(ConsentIndexText) +
+  InstallerProofSummary := '';
+  AddLine(InstallerProofSummary, 'Ідентифікатор звіту: ' + EvidenceDetailsOrPlaceholder(Evidence.ReportId));
+  AddLine(InstallerProofSummary, 'Версія схеми звіту: ' + EvidenceDetailsOrPlaceholder(Evidence.ReportSchemaVersion));
+  AddLine(InstallerProofSummary, 'Апаратний профіль: ' + UTF8String(ProfileLabel));
+  AddLine(InstallerProofSummary, 'Відбиток джерела профілю: ' + EvidenceDetailsOrPlaceholder(Evidence.ProfileSourceDigest));
+  AddLine(InstallerProofSummary, 'Зіставлення профілю: ' + EvidenceDetailsOrPlaceholder(Evidence.ProfileMatchDetails));
+  AddLine(InstallerProofSummary, 'Відбиток плану: ' + EvidenceDetailsOrPlaceholder(Evidence.PlanDigest));
+  AddLine(InstallerProofSummary, 'Крок згоди: ' + UTF8String(ConsentIndexText) +
     ' - ' + EvidenceDetailsOrPlaceholder(Evidence.ConsentStepPurpose));
-  AddLine(Result, 'Відбиток команди згоди: ' + EvidenceDetailsOrPlaceholder(Evidence.ConsentStepDigest));
-  AddLine(Result, 'Підтверджено (' + UTF8String(IntToStr(Evidence.ConfirmedCount)) +
+  AddLine(InstallerProofSummary, 'Відбиток команди згоди: ' + EvidenceDetailsOrPlaceholder(Evidence.ConsentStepDigest));
+  AddLine(InstallerProofSummary, 'Підтверджено (' + UTF8String(IntToStr(Evidence.ConfirmedCount)) +
     '): ' + EvidenceDetailsOrPlaceholder(Evidence.ConfirmedDetails));
-  AddLine(Result, 'Відомі обмеження (' +
+  AddLine(InstallerProofSummary, 'Відомі обмеження (' +
     UTF8String(IntToStr(Evidence.KnownLimitationsCount)) + '): ' +
     EvidenceDetailsOrPlaceholder(Evidence.KnownLimitationsDetails));
-  AddLine(Result, 'Не оцінювалося (' +
+  AddLine(InstallerProofSummary, 'Не оцінювалося (' +
     UTF8String(IntToStr(Evidence.NotAssessedCount)) + '): ' +
     EvidenceDetailsOrPlaceholder(Evidence.NotAssessedDetails));
 end;
@@ -746,7 +746,7 @@ begin
   Expect(InstallerCommandEnabled(State, icJournal), Failures,
     'read-only journal remains available after cancellation');
 
-  Result := Failures = '';
+  InstallerSelfTest := Failures = '';
 end;
 
 end.

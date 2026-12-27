@@ -3,7 +3,7 @@
 { Хвіст тексту: останні TailMax рядків і місце, з якого людина їх дивиться. }
 unit vy_tail;
 
-{$mode fpc}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -58,14 +58,14 @@ function TailLine(const T: TTail; Index: LongInt): string;
 begin
   if (Index < 0) or (Index >= T.Count) then
     Exit('');
-  Result := T.Lines[(T.Head + Index) mod TailMax];
+  TailLine := T.Lines[(T.Head + Index) mod TailMax];
 end;
 
 function TailFirst(const T: TTail; Rows: LongInt): LongInt;
 begin
-  Result := T.Count - Rows - T.Back;
-  if Result < 0 then
-    Result := 0;
+  TailFirst := T.Count - Rows - T.Back;
+  if TailFirst < 0 then
+    TailFirst := 0;
 end;
 
 procedure TailScroll(var T: TTail; Delta, Rows: LongInt);

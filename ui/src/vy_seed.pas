@@ -12,7 +12,7 @@
 }
 unit vy_seed;
 
-{$mode fpc}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -62,8 +62,8 @@ const
 
 function SeedApply(V: Int64): Boolean;
 begin
-  Result := (V >= 0) and (V <= SeedMax);
-  if Result then
+  SeedApply := (V >= 0) and (V <= SeedMax);
+  if SeedApply then
     SeedValue := V;
 end;
 
@@ -76,7 +76,7 @@ begin
   H := (H xor (H shr 27)) * QWord($94D049BB133111EB) xor QWord(C) * QWord($C2B2AE3D27D4EB4F);
   H := (H xor (H shr 31)) * QWord($9E3779B97F4A7C15) xor QWord(D);
   H := (H xor (H shr 29)) * QWord($BF58476D1CE4E5B9);
-  Result := H xor (H shr 32);
+  Mix := H xor (H shr 32);
 end;
 
 function ClassOf(H: LongWord): Char;
@@ -84,28 +84,28 @@ var
   K: LongInt;
 begin
   K := H mod 1000;
-  if K < 760 then Result := 'M'
-  else if K < 880 then Result := 'K'
-  else if K < 955 then Result := 'G'
-  else if K < 985 then Result := 'F'
-  else if K < 991 then Result := 'A'
-  else if K < 999 then Result := 'B'
-  else Result := 'O';
+  if K < 760 then ClassOf := 'M'
+  else if K < 880 then ClassOf := 'K'
+  else if K < 955 then ClassOf := 'G'
+  else if K < 985 then ClassOf := 'F'
+  else if K < 991 then ClassOf := 'A'
+  else if K < 999 then ClassOf := 'B'
+  else ClassOf := 'O';
 end;
 
 function NameOf(H: QWord): string;
 var
   Syl: LongInt;
 begin
-  Result := SylCap[H mod 20];
+  NameOf := SylCap[H mod 20];
   H := H shr 8;
-  Result := Result + SylLow[H mod 20];
+  NameOf := NameOf + SylLow[H mod 20];
   H := H shr 8;
   Syl := (H and 3) mod 3;          { 0..2 додаткових складів }
   H := H shr 4;
   while Syl > 0 do
   begin
-    Result := Result + SylLow[H mod 20];
+    NameOf := NameOf + SylLow[H mod 20];
     H := H shr 8;
     Dec(Syl);
   end;
@@ -118,7 +118,7 @@ var
   H, G: QWord;
   Mask: Int64;
 begin
-  Result := 0;
+  SeedCellStars := 0;
   Right := ((CX shl CellShift) + (Int64(1) shl (CellShift - 1))) / PxPerKpc;
   Up := -(((CY shl CellShift) + (Int64(1) shl (CellShift - 1))) / PxPerKpc);
   Rk := Sqrt(Right * Right + Up * Up);
@@ -137,14 +137,14 @@ begin
   Mask := (Int64(1) shl CellShift) - 1;
   for K := 0 to N - 1 do
   begin
-    if Result > High(Out) then
+    if SeedCellStars > High(Out) then
       Break;
     G := Mix(SeedValue, CX, CY, 10 + K);
-    Out[Result].WX := (CX shl CellShift) + Int64(G and Mask);
-    Out[Result].WY := (CY shl CellShift) + Int64((G shr 20) and Mask);
-    Out[Result].Cls := ClassOf(LongWord((G shr 40) and $FFFFFF));
-    Out[Result].Name := NameOf(Mix(SeedValue, CX, CY, 100 + K));
-    Inc(Result);
+    Out[SeedCellStars].WX := (CX shl CellShift) + Int64(G and Mask);
+    Out[SeedCellStars].WY := (CY shl CellShift) + Int64((G shr 20) and Mask);
+    Out[SeedCellStars].Cls := ClassOf(LongWord((G shr 40) and $FFFFFF));
+    Out[SeedCellStars].Name := NameOf(Mix(SeedValue, CX, CY, 100 + K));
+    Inc(SeedCellStars);
   end;
 end;
 
@@ -154,7 +154,7 @@ var
 begin
   DX := S.WX - X;
   DY := S.WY - Y;
-  Result := DX * DX + DY * DY;
+  Dist2 := DX * DX + DY * DY;
 end;
 
 function SeedNearest(X, Y: Int64; var Out: array of TStar): LongInt;
@@ -164,7 +164,7 @@ var
   N, I, J, Cap: LongInt;
   T: TStar;
 begin
-  Result := 0;
+  SeedNearest := 0;
   Cap := High(Out) + 1;
   if Cap > NearMax then
     Cap := NearMax;
@@ -178,16 +178,16 @@ begin
       N := SeedCellStars(CX, CY, Cell);
       for I := 0 to N - 1 do
       begin
-        if (Result = Cap) and (Dist2(Cell[I], X, Y) >= Dist2(Out[Cap - 1], X, Y)) then
+        if (SeedNearest = Cap) and (Dist2(Cell[I], X, Y) >= Dist2(Out[Cap - 1], X, Y)) then
           Continue;
-        if Result < Cap then
+        if SeedNearest < Cap then
         begin
-          Out[Result] := Cell[I];
-          Inc(Result);
+          Out[SeedNearest] := Cell[I];
+          Inc(SeedNearest);
         end
         else
           Out[Cap - 1] := Cell[I];
-        J := Result - 1;
+        J := SeedNearest - 1;
         while (J > 0) and (Dist2(Out[J], X, Y) < Dist2(Out[J - 1], X, Y)) do
         begin
           T := Out[J];
@@ -201,7 +201,7 @@ end;
 
 function SeedDistPc10(const S: TStar; X, Y: Int64): LongInt;
 begin
-  Result := Round(Sqrt(Dist2(S, X, Y)) / PxPerPc * 10);
+  SeedDistPc10 := Round(Sqrt(Dist2(S, X, Y)) / PxPerPc * 10);
 end;
 
 function SeedLine(const S: TStar; X, Y: Int64): string;
@@ -209,7 +209,7 @@ var
   D: LongInt;
 begin
   D := SeedDistPc10(S, X, Y);
-  Result := string(S.Name) + ' ' + S.Cls + '  ' + OsIntToStr(D div 10) + ',' + OsIntToStr(D mod 10) + ' пк';
+  SeedLine := string(S.Name) + ' ' + S.Cls + '  ' + OsIntToStr(D div 10) + ',' + OsIntToStr(D mod 10) + ' пк';
 end;
 
 end.

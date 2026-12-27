@@ -8,7 +8,7 @@
 }
 unit vy_proc;
 
-{$mode fpc}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -107,7 +107,7 @@ begin
   P.WFd := B[1];
   P.Alive := True;
   fpFcntl(P.RFd, F_SETFL, fpFcntl(P.RFd, F_GETFL) or O_NONBLOCK);
-  Result := '';
+  ProcStart := '';
 end;
 
 function ProcLine(var P: TProc; var Line: string): Boolean;
@@ -117,7 +117,7 @@ var
   S: string;
 begin
   Line := '';
-  Result := False;
+  ProcLine := False;
   if P.Pid = 0 then
     Exit;
   K := Pos(#10, P.Buf);
@@ -137,7 +137,7 @@ begin
   begin
     Line := Copy(P.Buf, 1, K - 1);
     Delete(P.Buf, 1, K);
-    Result := True;
+    ProcLine := True;
   end;
 end;
 
@@ -198,13 +198,13 @@ function ProcStart(var P: TProc; const Path: string; Cols, Rows: LongInt): strin
 begin
   P.Pid := 0;
   P.Alive := False;
-  Result := 'запуск програм працює лише в Linux';
+  ProcStart := 'запуск програм працює лише в Linux';
 end;
 
 function ProcLine(var P: TProc; var Line: string): Boolean;
 begin
   Line := '';
-  Result := False;
+  ProcLine := False;
 end;
 
 procedure ProcSend(var P: TProc; const Line: string);

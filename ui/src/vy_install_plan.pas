@@ -14,7 +14,7 @@
   Порядок відмов той самий, що в wsm_partition.pas: спершу найнебезпечніше. }
 unit vy_install_plan;
 
-{$mode fpc}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -46,7 +46,7 @@ var
   I: LongInt;
   SeenN: Boolean;
 begin
-  Result := False;
+  InstallerPlanWholeDevice := False;
   if Copy(Path, 1, 5) <> '/dev/' then
     Exit;
   Base := Copy(Path, 6, Length(Path) - 5);
@@ -55,7 +55,7 @@ begin
   if ((Copy(Base, 1, 2) = 'sd') or (Copy(Base, 1, 2) = 'vd') or
       (Copy(Base, 1, 2) = 'hd')) and (Length(Base) = 3) then
   begin
-    Result := (Base[3] >= 'a') and (Base[3] <= 'z');
+    InstallerPlanWholeDevice := (Base[3] >= 'a') and (Base[3] <= 'z');
     Exit;
   end;
   if Copy(Base, 1, 4) = 'nvme' then
@@ -66,7 +66,7 @@ begin
         SeenN := True
       else if not ((Base[I] >= '0') and (Base[I] <= '9')) then
         Exit;
-    Result := SeenN;
+    InstallerPlanWholeDevice := SeenN;
     Exit;
   end;
   if Copy(Base, 1, 6) = 'mmcblk' then
@@ -76,7 +76,7 @@ begin
     for I := 7 to Length(Base) do
       if not ((Base[I] >= '0') and (Base[I] <= '9')) then
         Exit;
-    Result := True;
+    InstallerPlanWholeDevice := True;
   end;
 end;
 
@@ -94,7 +94,7 @@ begin
   Digits := '';
   for I := 15 downto 0 do
     Digits := Digits + Hex[((H shr (I * 4)) and $F) + 1];
-  Result := 'fnv1a64:' + Digits;
+  Fnv1a64Text := 'fnv1a64:' + Digits;
 end;
 
 function InstallerPlanPreview(const Hw: THwSnapshot; DiskIndex: LongInt;
@@ -134,7 +134,7 @@ begin
   Summary := Format('%s, %s, %d МіБ', [D.Name, Hw.Firmware, D.SizeBytes div (1024 * 1024)]) + #10 +
     First + #10 + Format('2: від %d МіБ до кінця диска, 8300, wsm-root', [Cursor]);
   Digest := Fnv1a64Text(Summary);
-  Result := '';
+  InstallerPlanPreview := '';
 end;
 
 end.
