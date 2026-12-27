@@ -9,7 +9,8 @@ unit vy_backdrop;
 interface
 
 uses
-  vy_frame, vy_region, vy_text, vy_galaxy, vy_seed, vy_ornament;
+  vy_frame, vy_region, vy_text, vy_galaxy, vy_seed
+  {$IFNDEF WSM_KERNEL}, vy_ornament{$ENDIF};
 
 type
   TBackView = record
@@ -20,7 +21,9 @@ type
   end;
 
 procedure DrawGalaxy(var F: TFrame; const V: TBackView);
+{$IFNDEF WSM_KERNEL}
 procedure DrawOrnament(var F: TFrame; const V: TBackView);
+{$ENDIF}
 
 implementation
 
@@ -114,6 +117,7 @@ begin
   end;
 end;
 
+{$IFNDEF WSM_KERNEL}
 { Орнамент SENS (vy_ornament): трит 0 чорний, 1 червоний (на чорно-білому екрані шахівниця), 2 білий.
   Один піксель орнаменту це одна точка екрана на домашньому рівні масштабу; рівні далі й ближче
   масштабують степенями двійки. Орнамент відбивається від країв і заповнює всю площину. }
@@ -167,4 +171,5 @@ begin
   end;
 end;
 
+{$ENDIF}
 end.
