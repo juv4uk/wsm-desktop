@@ -19,7 +19,7 @@
 }
 unit vy_wirth;
 
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -48,7 +48,7 @@ function WirthRepeat(const Part: string): string;
 function WirthRuleText(const Name, Diagram: string): string;
 
 { Таблиця правил підмножини Кісточки. }
-procedure WirthInit(out Table: TWirthTable);
+procedure WirthInit(var Table: TWirthTable);
 function WirthFind(const Table: TWirthTable; const Name: string): string;
 
 { Ім'я правила, до якого належить слово мови. Порожній рядок - не знали. }
@@ -60,14 +60,14 @@ function WirthSeq(const Parts: array of string): string;
 var
   I: LongInt;
 begin
-  Result := '';
+  WirthSeq := '';
   for I := Low(Parts) to High(Parts) do
   begin
     if Parts[I] = '' then
       Continue;
-    if Result <> '' then
-      Result := Result + ' ── ';
-    Result := Result + Parts[I];
+    if WirthSeq <> '' then
+      WirthSeq := WirthSeq + ' ── ';
+    WirthSeq := WirthSeq + Parts[I];
   end;
 end;
 
@@ -75,33 +75,33 @@ function WirthChoice(const Parts: array of string): string;
 var
   I: LongInt;
 begin
-  Result := '';
+  WirthChoice := '';
   for I := Low(Parts) to High(Parts) do
   begin
     if Parts[I] = '' then
       Continue;
-    if Result = '' then
-      Result := '┬─ ' + Parts[I] + ' ─┬'
+    if WirthChoice = '' then
+      WirthChoice := '┬─ ' + Parts[I] + ' ─┬'
     else
-      Result := Result + ' └─ ' + Parts[I] + ' ─┘';
+      WirthChoice := WirthChoice + ' └─ ' + Parts[I] + ' ─┘';
     if I < High(Parts) then
-      Result := Result + LineEnding + '  ';
+      WirthChoice := WirthChoice + LineEnding + '  ';
   end;
 end;
 
 function WirthOptional(const Part: string): string;
 begin
-  Result := '[ ' + Part + ' ]';
+  WirthOptional := '[ ' + Part + ' ]';
 end;
 
 function WirthRepeat(const Part: string): string;
 begin
-  Result := '{ ' + Part + ' }';
+  WirthRepeat := '{ ' + Part + ' }';
 end;
 
 function WirthRuleText(const Name, Diagram: string): string;
 begin
-  Result := Name + ' = ── ' + Diagram + ' ──';
+  WirthRuleText := Name + ' = ── ' + Diagram + ' ──';
 end;
 
 procedure AddRule(var Table: TWirthTable; const Name, Diagram: string);
@@ -113,7 +113,7 @@ begin
   Inc(Table.Count);
 end;
 
-procedure WirthInit(out Table: TWirthTable);
+procedure WirthInit(var Table: TWirthTable);
 var
   Operands: string;
 begin
@@ -237,36 +237,69 @@ function WirthFind(const Table: TWirthTable; const Name: string): string;
 var
   I: LongInt;
 begin
-  Result := '';
+  WirthFind := '';
   for I := 0 to Table.Count - 1 do
     if Table.Rules[I].Name = Name then
-      Exit(Table.Rules[I].Diagram);
+    begin
+      WirthFind := Table.Rules[I].Diagram;
+      Exit;
+    end;
 end;
 
 function WirthRuleForKeyword(const Word: string): string;
 begin
   if (Word = 'if') or (Word = 'while') or (Word = 'for') or
      (Word = 'repeat') or (Word = 'case') or (Word = 'begin') then
-    Exit('оператор');
+  begin
+    WirthRuleForKeyword := 'оператор';
+    Exit;
+  end;
   if Word = 'asm' then
-    Exit('асемблер');
+  begin
+    WirthRuleForKeyword := 'асемблер';
+    Exit;
+  end;
   if Word = 'program' then
-    Exit('програма');
+  begin
+    WirthRuleForKeyword := 'програма';
+    Exit;
+  end;
   if Word = 'unit' then
-    Exit('модуль');
+  begin
+    WirthRuleForKeyword := 'модуль';
+    Exit;
+  end;
   if Word = 'uses' then
-    Exit('вживання');
+  begin
+    WirthRuleForKeyword := 'вживання';
+    Exit;
+  end;
   if (Word = 'procedure') or (Word = 'function') or (Word = 'forward') then
-    Exit('підпрограма');
+  begin
+    WirthRuleForKeyword := 'підпрограма';
+    Exit;
+  end;
   if (Word = 'const') or (Word = 'var') or (Word = 'type') then
-    Exit('оголошення');
+  begin
+    WirthRuleForKeyword := 'оголошення';
+    Exit;
+  end;
   if (Word = 'record') or (Word = 'array') or (Word = 'packed') then
-    Exit('тип');
+  begin
+    WirthRuleForKeyword := 'тип';
+    Exit;
+  end;
   if (Word = 'div') or (Word = 'mod') or (Word = 'shl') or (Word = 'shr') then
-    Exit('множник');
+  begin
+    WirthRuleForKeyword := 'множник';
+    Exit;
+  end;
   if (Word = 'or') or (Word = 'xor') then
-    Exit('доданок');
-  Result := '';
+  begin
+    WirthRuleForKeyword := 'доданок';
+    Exit;
+  end;
+  WirthRuleForKeyword := '';
 end;
 
 end.
