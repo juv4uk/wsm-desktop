@@ -297,7 +297,6 @@ tools/pascal/kistochka/compat/codegen/kernel_forward.pas	pas	program	fpc	tools/p
 tools/pascal/kistochka/compat/codegen/kernel_forward_above.pas	pas	program	fpc	tools/pascal
 tools/pascal/kistochka/compat/codegen/kernel_forward_ptr.pas	pas	program	fpc	tools/pascal
 tools/pascal/kistochka/compat/codegen/kernel_fpc_mode.pas	pas	program	fpc	tools/pascal
-tools/pascal/kistochka/compat/codegen/kernel_fpc_modeswitch_result.pas	pas	program	fpc	tools/pascal
 tools/pascal/kistochka/compat/codegen/kernel_fpc_result_identifier.pas	pas	program	fpc	tools/pascal
 tools/pascal/kistochka/compat/codegen/kernel_function_name_result.pas	pas	program	fpc	tools/pascal
 tools/pascal/kistochka/compat/codegen/kernel_globals.pas	pas	program	fpc	tools/pascal
@@ -375,7 +374,6 @@ tools/pascal/kistochka/compat/codegen/kernel_rawbytestring.pas	pas	program	objfp
 tools/pascal/kistochka/compat/codegen/kernel_rawbytestring_cast_ansistring.pas	pas	program	objfpc	tools/pascal
 tools/pascal/kistochka/compat/codegen/kernel_record_by_value_param.pas	pas	program	fpc	tools/pascal
 tools/pascal/kistochka/compat/codegen/kernel_record_indexed_assign.pas	pas	program	fpc	tools/pascal
-tools/pascal/kistochka/compat/codegen/kernel_record_property.pas	pas	program	objfpc	tools/pascal
 tools/pascal/kistochka/compat/codegen/kernel_record_result.pas	pas	program	fpc	tools/pascal
 tools/pascal/kistochka/compat/codegen/kernel_record_result_argument.pas	pas	program	objfpc	tools/pascal
 tools/pascal/kistochka/compat/codegen/kernel_record_result_statement.pas	pas	program	fpc	tools/pascal
@@ -467,9 +465,9 @@ tools/pascal/kistochka/compat/codegen/refuse_codegen_set_scalar_operand.pas	pas	
 tools/pascal/kistochka/compat/codegen/refuse_codegen_set_type_mismatch_comparison.pas	pas	program	fpc	tools/pascal
 tools/pascal/kistochka/compat/codegen/refuse_codegen_set_type_mismatch_operation.pas	pas	program	fpc	tools/pascal
 tools/pascal/kistochka/compat/codegen/refuse_codegen_string_const_over_255.pas	pas	program	fpc	tools/pascal
+tools/pascal/kistochka/compat/codegen/refuse_fpc_out_without_switch.pas	pas	program	fpc	tools/pascal
 tools/pascal/kistochka/compat/codegen/refuse_fpc_result_without_switch.pas	pas	program	fpc	tools/pascal
 tools/pascal/kistochka/compat/codegen/refuse_public_name_default_abi.pas	pas	program	fpc	tools/pascal
-tools/pascal/kistochka/compat/codegen/refuse_record_property_write.pas	pas	program	objfpc	tools/pascal
 tools/pascal/kistochka/compat/codegen/refuse_semantic_duplicate_casefold.pas	pas	program	fpc	tools/pascal
 tools/pascal/kistochka/compat/codegen/refuse_semantic_unknown_name.pas	pas	program	fpc	tools/pascal
 tools/pascal/kistochka/compat/codegen/refuse_set_byte_layout.pas	pas	program	fpc	tools/pascal
