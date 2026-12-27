@@ -7,7 +7,7 @@
   reader callback. The x86 adapter is responsible for proving that each
   physical page-table entry range is safe to read through the boot direct map.
 }
-{$mode fpc}{$H+}{$Q-}{$R-}{$modeswitch advancedrecords}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
 unit wsm_dma;
 
 interface
@@ -27,17 +27,14 @@ type
   TDmaReadPhysical64=function(Context:Pointer; PhysicalAddress:QWord;
     var Value:QWord):Boolean; cdecl;
 
+  { Поля відкриті, як у звичайного запису в режимі fpc: без advancedrecords
+    і без private/property. Читачі й раніше лише читали ці чотири поля
+    (Proof.VirtualBase тощо), тож доступ і семантика ті самі. }
   TDmaPageProof=record
-  private
-    FVirtualBase:QWord;
-    FPhysicalBase:QWord;
-    FByteLength:LongWord;
-    FValid:Boolean;
-  public
-    property VirtualBase:QWord read FVirtualBase;
-    property PhysicalBase:QWord read FPhysicalBase;
-    property ByteLength:LongWord read FByteLength;
-    property Valid:Boolean read FValid;
+    VirtualBase:QWord;
+    PhysicalBase:QWord;
+    ByteLength:LongWord;
+    Valid:Boolean;
   end;
 
 function WsmDmaCheckedAdd(A,B:QWord; var Sum:QWord):Boolean;
@@ -201,12 +198,12 @@ begin
   begin Error:=deAddressOverflow; Exit; end;
 
   if not WsmDmaTranslateVirtual(Cr3,VirtualBase,Context,ReadPhysical64,
-    Proof.FPhysicalBase,Error) then Exit;
-  if Proof.FPhysicalBase=0 then
+    Proof.PhysicalBase,Error) then Exit;
+  if Proof.PhysicalBase=0 then
   begin Error:=deZeroPhysicalAddress; Exit; end;
-  if (Proof.FPhysicalBase and QWord($FFF))<>0 then
+  if (Proof.PhysicalBase and QWord($FFF))<>0 then
   begin Error:=deBadPhysicalAlignment; Exit; end;
-  if not WsmDmaCheckedAdd(Proof.FPhysicalBase,WSM_DMA_PAGE_SIZE-1,
+  if not WsmDmaCheckedAdd(Proof.PhysicalBase,WSM_DMA_PAGE_SIZE-1,
     ExpectedLast) then
   begin Error:=deAddressOverflow; Exit; end;
 
@@ -215,9 +212,9 @@ begin
   if PhysicalLast<>ExpectedLast then
   begin Error:=deNonContiguous; Exit; end;
 
-  Proof.FVirtualBase:=VirtualBase;
-  Proof.FByteLength:=WSM_DMA_PAGE_SIZE;
-  Proof.FValid:=True;
+  Proof.VirtualBase:=VirtualBase;
+  Proof.ByteLength:=WSM_DMA_PAGE_SIZE;
+  Proof.Valid:=True;
   Error:=deNone;
   WsmDmaProveSinglePage:=True;
 end;
