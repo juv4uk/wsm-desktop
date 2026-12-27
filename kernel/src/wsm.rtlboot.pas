@@ -47,9 +47,10 @@ asm
 end;
 
 function NoBasicEvent(EventAttributes: Pointer; AManualReset, InitialState: Boolean;
-  const Name: AnsiString): PEventState;
-begin
-  NoBasicEvent := PEventState(PtrUInt(1));
+  const Name: AnsiString): PEventState; assembler; nostackframe;
+asm
+  mov rax, 1
+  ret
 end;
 
 procedure NoBasicAction(State: PEventState);
