@@ -532,7 +532,7 @@ end;
 {$ELSE}
 begin
   Reply := '';
-  Result := 'зв''язок із Shepherd є лише в Linux';
+  ShQuery := 'зв''язок із Shepherd є лише в Linux';
 end;
 {$ENDIF}
 
