@@ -293,7 +293,8 @@ bazar-system-profile-selftest: bazar_system_profile_selftest.pas bazar_system_pr
 # Кісточка як бекенд збірки Bazar: розпізнавання компілятора й відмови.
 bazar-kistochka-build-selftest: bazar_kistochka_build_selftest.pas bazar_kistochka_build.pas bazar_cpu_build.pas
 	$(FPC) $(FPCFLAGS) -obazar-kistochka-build-selftest bazar_kistochka_build_selftest.pas
-	./bazar-kistochka-build-selftest
+	test -x ../../build/fpc/kistochka-test/kistochka
+	./bazar-kistochka-build-selftest ../../build/fpc/kistochka-test/kistochka
 
 # Покоління системи: збереження, перемикання, відкат у тимчасовому каталозі.
 bazar-system-generation-selftest: bazar_system_generation_selftest.pas bazar_system_generation.pas
