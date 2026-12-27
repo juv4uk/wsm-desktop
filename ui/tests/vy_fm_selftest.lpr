@@ -144,6 +144,15 @@ begin
   E.Name := 'README';
   Check('невідомий тип лишається документом',
     CommanderEntryIcon(E) = SystemIconDocument, '');
+  E.Name := 'item.zipx';
+  Check('частковий збіг не робить файл архівом',
+    CommanderEntryIcon(E) = SystemIconDocument, '');
+  E.Name := 'item.notzip';
+  Check('суфікс назви не робить файл архівом',
+    CommanderEntryIcon(E) = SystemIconDocument, '');
+  E.Name := 'item.backup.bz2';
+  Check('останнє точне розширення визначає архів',
+    CommanderEntryIcon(E) = SystemIconArchive, '');
 end;
 
 procedure TestDrop;
