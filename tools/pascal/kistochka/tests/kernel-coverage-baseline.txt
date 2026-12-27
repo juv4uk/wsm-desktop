@@ -8,6 +8,19 @@
 # (tests/kernel_coverage_ratchet.sh). Додавати нові PASS - вільно: скрипт
 # сам підказує рядок.
 #
+# 27.12.2026 (ще пізніше): три стіни знято переписуванням джерела (правило
+#   #2760: спершу переписати джерело, а не розширяти мову).
+#   ui/src/vy_ctrl.pas: Insert(T, C.Text, C.Caret + 1) над string[127] ->
+#     Copy + T + Copy; Delete(C.Text, P, ...) над string[127] -> Copy + Copy;
+#   ui/src/vy_fm_fs.pas: поле запису TFs.Copy перейменовано на CopyEntry
+#     (воно перекривало вбудовану Copy, звідси System.Copy у коді) - і
+#     System.Copy стало Copy; vy_realfs.pas - те саме поле.
+#   Звіт: ceUnsupported 7 -> 0; стіна переїхала на vy_transfer.pas:27
+#   (uses vy_fm, vy_fm_fs) - це вже ЦИКЛ модулів vy_fm -> vy_transfer -> vy_fm
+#   (у FPC законний, бо vy_fm тягне vy_transfer в implementation).
+#   parse 52/52, codegen 43/52; ратчет зелений; vy_ctrl, vy_fm_fs, vy_realfs
+#   збираються FPC.
+#
 # 27.12.2026 (ще пізніше): лексер приймає {$push}, {$pop} і {$UNITPATH ...}
 #   (обидві - no-op: перемикачів компіляції Кісточка не тримає, теки беруться
 #   лише з -Fu). Розбираються ui/src/vy_settings.pas і vy_install_view.pas;

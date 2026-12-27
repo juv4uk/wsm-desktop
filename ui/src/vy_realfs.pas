@@ -272,7 +272,7 @@ begin
   RealFsAsFs.Exists := @RealFsExistsProc;
   RealFsAsFs.IsDir := @RealFsIsDirProc;
   RealFsAsFs.MakeDir := @RealFsNeverProc;
-  RealFsAsFs.Copy := @RealFsNeverPairProc;
+  RealFsAsFs.CopyEntry := @RealFsNeverPairProc;
   RealFsAsFs.Move := @RealFsNeverPairProc;
   RealFsAsFs.Remove := @RealFsNeverProc;
   RealFsAsFs.FreeBytes := nil;      { вільного місця не знає }

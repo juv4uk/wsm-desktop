@@ -390,7 +390,10 @@ begin
   begin
     if Length(C.Text) + Length(T) <= 60 then
     begin
-      Insert(T, C.Text, C.Caret + 1);
+      { Було Insert(T, C.Text, C.Caret + 1): те саме, але без вбудованої
+        Insert, якої Кісточка ще не знає (стіна самозбірки, #2204). }
+      C.Text := Copy(C.Text, 1, C.Caret) + T +
+        Copy(C.Text, C.Caret + 1, Length(C.Text));
       Inc(C.Caret, Length(T));
     end;
     Exit;
@@ -403,7 +406,10 @@ begin
         { українська літера це два байти: видаляємо всю }
         while (P > 1) and ((Ord(C.Text[P]) and $C0) = $80) do
           Dec(P);
-        Delete(C.Text, P, C.Caret - P + 1);
+        { Було Delete(C.Text, P, C.Caret - P + 1): те саме, але без вбудованої
+          Delete над ShortString, якої Кісточка ще не знає (#2204). }
+        C.Text := Copy(C.Text, 1, P - 1) +
+          Copy(C.Text, C.Caret + 1, Length(C.Text));
         C.Caret := P - 1;
       end;
     kLeft:

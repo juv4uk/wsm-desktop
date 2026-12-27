@@ -58,7 +58,8 @@ type
     IsDir: TFsPathProc;
     MakeDir: TFsPathProc;
     { Копіює файл або каталог із вмістом; не перезаписує існуюче. }
-    Copy: TFsPairProc;
+    CopyEntry: TFsPairProc;     { було Copy: поле з тією самою назвою, що
+                                  вбудована Copy - звідси System.Copy у коді }
     Move: TFsPairProc;
     { Остаточне видалення (порожній каталог або файл); Командер користується ним лише
       для скасування власного створення. }
@@ -223,7 +224,7 @@ end;
 
 function FsCopy(const Fs: TFs; const Src, Dst: string): Boolean;
 begin
-  FsCopy := Fs.Copy(Fs.Ctx, Src, Dst);
+  FsCopy := Fs.CopyEntry(Fs.Ctx, Src, Dst);
 end;
 
 function FsMove(const Fs: TFs; const Src, Dst: string): Boolean;
@@ -342,7 +343,7 @@ begin
   if (I < 0) or MemFsExists(M, Dst) or (not MemFsIsDir(M, ParentPath(Dst))) then
     Exit;
   { каталог не копіюється сам у себе }
-  if M.Dir[I] and ((Dst = Src) or (System.Copy(Dst, 1, Length(Src) + 1) = Src + '/')) then
+  if M.Dir[I] and ((Dst = Src) or (Copy(Dst, 1, Length(Src) + 1) = Src + '/')) then
     Exit;
   SetLength(Old, Length(M.Path));
   SetLength(OldDir, Length(M.Path));
@@ -354,19 +355,19 @@ begin
     OldSize[N] := M.Size[N];
   end;
   for N := 0 to High(Old) do
-    if (Old[N] = Src) or (System.Copy(Old[N], 1, Length(Src) + 1) = Src + '/') then
+    if (Old[N] = Src) or (Copy(Old[N], 1, Length(Src) + 1) = Src + '/') then
     begin
       { Записуємо по одному: теки перед вмістом, бо вони додані раніше. }
       if OldDir[N] then
       begin
         if Assigned(M.OnMkDir) and
-           not M.OnMkDir(Dst + System.Copy(Old[N], Length(Src) + 1, Length(Old[N]))) then
+           not M.OnMkDir(Dst + Copy(Old[N], Length(Src) + 1, Length(Old[N]))) then
           Exit;
       end
       else if Assigned(M.OnCopy) and
-         not M.OnCopy(Old[N], Dst + System.Copy(Old[N], Length(Src) + 1, Length(Old[N]))) then
+         not M.OnCopy(Old[N], Dst + Copy(Old[N], Length(Src) + 1, Length(Old[N]))) then
         Exit;
-      MemFsPut(M, Dst + System.Copy(Old[N], Length(Src) + 1, Length(Old[N])), OldDir[N], OldSize[N]);
+      MemFsPut(M, Dst + Copy(Old[N], Length(Src) + 1, Length(Old[N])), OldDir[N], OldSize[N]);
     end;
   MemFsCopy := True;
 end;
@@ -379,13 +380,13 @@ begin
   I := MemFsFind(M, Src);
   if (I <= 0) or MemFsExists(M, Dst) or (not MemFsIsDir(M, ParentPath(Dst))) then
     Exit;
-  if M.Dir[I] and ((Dst = Src) or (System.Copy(Dst, 1, Length(Src) + 1) = Src + '/')) then
+  if M.Dir[I] and ((Dst = Src) or (Copy(Dst, 1, Length(Src) + 1) = Src + '/')) then
     Exit;
   if Assigned(M.OnMove) and not M.OnMove(Src, Dst) then
     Exit;
   for N := 1 to High(M.Path) do
-    if (M.Path[N] = Src) or (System.Copy(M.Path[N], 1, Length(Src) + 1) = Src + '/') then
-      M.Path[N] := Dst + System.Copy(M.Path[N], Length(Src) + 1, Length(M.Path[N]));
+    if (M.Path[N] = Src) or (Copy(M.Path[N], 1, Length(Src) + 1) = Src + '/') then
+      M.Path[N] := Dst + Copy(M.Path[N], Length(Src) + 1, Length(M.Path[N]));
   MemFsMove := True;
 end;
 
@@ -474,7 +475,7 @@ begin
   MemFsAsFs.Exists := @MemFsExistsProc;
   MemFsAsFs.IsDir := @MemFsIsDirProc;
   MemFsAsFs.MakeDir := @MemFsMakeDirProc;
-  MemFsAsFs.Copy := @MemFsCopyProc;
+  MemFsAsFs.CopyEntry := @MemFsCopyProc;
   MemFsAsFs.Move := @MemFsMoveProc;
   MemFsAsFs.Remove := @MemFsRemoveProc;
   MemFsAsFs.FreeBytes := nil;      { вільного місця не знає }
