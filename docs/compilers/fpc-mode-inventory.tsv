@@ -326,6 +326,7 @@ tools/pascal/kistochka/compat/codegen/kernel_paramstr.pas	pas	program	fpc	tools/
 tools/pascal/kistochka/compat/codegen/kernel_paren_store.pas	pas	program	objfpc	tools/pascal
 tools/pascal/kistochka/compat/codegen/kernel_pchar_cast_index.pas	pas	program	objfpc	tools/pascal
 tools/pascal/kistochka/compat/codegen/kernel_peephole.pas	pas	program	fpc	tools/pascal
+tools/pascal/kistochka/compat/codegen/kernel_pointer_after_open_array.pas	pas	program	fpc	tools/pascal
 tools/pascal/kistochka/compat/codegen/kernel_pointer_arg_types.pas	pas	program	fpc	tools/pascal
 tools/pascal/kistochka/compat/codegen/kernel_pointer_arith.pas	pas	program	fpc	tools/pascal
 tools/pascal/kistochka/compat/codegen/kernel_pointer_cast_aggregate.pas	pas	program	objfpc	tools/pascal
@@ -373,6 +374,7 @@ tools/pascal/kistochka/compat/codegen/kernel_shortstring_copy.pas	pas	program	fp
 tools/pascal/kistochka/compat/codegen/kernel_shortstring_field_compare.pas	pas	program	objfpc	tools/pascal
 tools/pascal/kistochka/compat/codegen/kernel_shortstring_global_init.pas	pas	program	objfpc	tools/pascal
 tools/pascal/kistochka/compat/codegen/kernel_shortstring_named_bound.pas	pas	program	fpc	tools/pascal
+tools/pascal/kistochka/compat/codegen/kernel_shortstring_result_name_concat.pas	pas	program	fpc	tools/pascal
 tools/pascal/kistochka/compat/codegen/kernel_shortstring_result_value.pas	pas	program	fpc	tools/pascal
 tools/pascal/kistochka/compat/codegen/kernel_shortstring_setlength.pas	pas	program	objfpc	tools/pascal
 tools/pascal/kistochka/compat/codegen/kernel_shortstring_value_ansistring.pas	pas	program	objfpc	tools/pascal
@@ -690,11 +692,13 @@ ui/src/vy_wasm.pas	pas	unit	fpc	ui/src
 ui/src/vy_wirth.pas	pas	unit	fpc	ui/src
 ui/src/vy_wm.pas	pas	unit	fpc	ui/src
 ui/src/vy_wm_about.pas	pas	unit	fpc	ui/src
+ui/src/vy_wm_commander.pas	pas	unit	fpc	ui/src
 ui/src/vy_wm_dock.pas	pas	unit	fpc	ui/src
 ui/src/vy_wm_menu.pas	pas	unit	fpc	ui/src
 ui/src/vy_wm_pages.pas	pas	unit	fpc	ui/src
 ui/src/vy_wm_panels.pas	pas	unit	fpc	ui/src
 ui/src/vy_wm_settings.pas	pas	unit	fpc	ui/src
+ui/src/vy_wm_star.pas	pas	unit	fpc	ui/src
 ui/src/vy_wm_types.pas	pas	unit	fpc	ui/src
 ui/src/vy_x11.pas	pas	unit	fpc	ui/src
 ui/src/vyshnia_m0.lpr	lpr	program	objfpc	ui/src

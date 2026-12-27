@@ -6,7 +6,7 @@
   таблиці стандартних команд не з'явилося знову. }
 program vy_scene_std_selftest;
 
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 
 uses
@@ -48,16 +48,16 @@ begin
   end;
 end;
 
-function ReadSource(const Name: string; out Text2: string): Boolean;
+function ReadSource(const Name: string; var Text2: string): Boolean;
 var
   F2: Text;
   Line: string;
 begin
   Text2 := '';
-  Result := False;
+  ReadSource := False;
   if not FileExists(Name) then
     Exit;
-  Result := True;
+  ReadSource := True;
   Assign(F2, Name);
   Reset(F2);
   while not Eof(F2) do
@@ -71,30 +71,30 @@ end;
 { Підпис, який мусить бути в меню для цього стандартного запису. }
 function ExpectedCaption(Index: LongInt; OpensWindow: Boolean): string;
 begin
-  Result := StandardCaption(Index);
-  if OpensWindow and ((Length(Result) < 3) or
-    (Copy(Result, Length(Result) - 2, 3) <> '...')) then
-    Result := Result + '...';
+  ExpectedCaption := StandardCaption(Index);
+  if OpensWindow and ((Length(ExpectedCaption) < 3) or
+    (Copy(ExpectedCaption, Length(ExpectedCaption) - 2, 3) <> '...')) then
+    ExpectedCaption := ExpectedCaption + '...';
 end;
 
 function MenuTitle(App, Menu: LongInt): string;
 begin
-  Result := Wm.Apps[App].MenuName[Menu];
+  MenuTitle := Wm.Apps[App].MenuName[Menu];
 end;
 
 function ItemText(Menu, Slot: LongInt): string;
 begin
-  Result := Wm.Apps[0].MenuItems[Menu, Slot].Text;
+  ItemText := Wm.Apps[0].MenuItems[Menu, Slot].Text;
 end;
 
 function ItemHint(Menu, Slot: LongInt): string;
 begin
-  Result := Wm.Apps[0].MenuItems[Menu, Slot].Hint;
+  ItemHint := Wm.Apps[0].MenuItems[Menu, Slot].Hint;
 end;
 
 function ItemCmd(Menu, Slot: LongInt): LongInt;
 begin
-  Result := Wm.Apps[0].MenuItems[Menu, Slot].Cmd;
+  ItemCmd := Wm.Apps[0].MenuItems[Menu, Slot].Cmd;
 end;
 
 { Скільки пунктів меню несуть цей підпис, але інший код дії: це і є ознака другої копії. }
@@ -102,12 +102,12 @@ function ForeignCaption(const Caption: string; Cmd: LongInt): LongInt;
 var
   M, I: LongInt;
 begin
-  Result := 0;
+  ForeignCaption := 0;
   for M := 0 to MenuTitles - 1 do
     for I := 0 to Wm.Apps[0].MenuCount[M] - 1 do
       if (ItemText(M, I) = Caption) and (ItemCmd(M, I) <> Cmd) and
         (ItemCmd(M, I) <> MiSeparator) then
-        Inc(Result);
+        Inc(ForeignCaption);
 end;
 
 procedure CheckWindowMenu;
