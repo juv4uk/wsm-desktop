@@ -7,7 +7,7 @@
   відмови окремий негативний тест. Модель не є доказом поведінки справжнього пристрою:
   це робить QEMU-прогін ядра (kernel/qemu-virtio-blk.sh).
 }
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
 program wsm_virtio_blk_pci_selftest;
 uses wsm_block,wsm_dma,wsm_virtio_pci,wsm_virtio_blk,wsm_virtio_blk_pci;
 
@@ -62,7 +62,7 @@ procedure S16(P:PByte;O:LongWord;V:Word); begin S8(P,O,Byte(V)); S8(P,O+1,Byte(V
 procedure S32(P:PByte;O:LongWord;V:LongWord); begin S16(P,O,Word(V)); S16(P,O+2,Word(V shr 16)); end;
 
 { ---- PCI ---- }
-function PciRead(C:Pointer;const Bdf:TPCIBdf;Offset:Word;out V:LongWord):Boolean; cdecl;
+function PciRead(C:Pointer;const Bdf:TPCIBdf;Offset:Word;var V:LongWord):Boolean; cdecl;
 var F:PFake;
 begin F:=PFake(C); V:=0; Result:=False;
   if F^.PciReadFails or (Offset<>4) then Exit;
@@ -159,7 +159,7 @@ begin
   Result:=True;
 end;
 
-function MmioRd(C:Pointer;P:QWord;W:Byte;out V:LongWord):Boolean; cdecl;
+function MmioRd(C:Pointer;P:QWord;W:Byte;var V:LongWord):Boolean; cdecl;
 begin V:=0; Result:=Mmio(PFake(C),P,W,False,V); end;
 function MmioWr(C:Pointer;P:QWord;W:Byte;V:LongWord):Boolean; cdecl;
 var T:LongWord; Lba:QWord;
@@ -195,7 +195,7 @@ begin T:=V; Result:=Mmio(PFake(C),P,W,True,T);
 end;
 procedure Fence(C:Pointer); begin if C<>nil then Inc(PFake(C)^.Fences); end;
 
-function ReadDma(Context:Pointer;PhysicalAddress:QWord;out Value:QWord):Boolean; cdecl;
+function ReadDma(Context:Pointer;PhysicalAddress:QWord;var Value:QWord):Boolean; cdecl;
 var T:PFakeDmaTables; Ix:LongWord;
 begin Value:=0; Result:=False; if Context=nil then Exit; T:=PFakeDmaTables(Context);
   if (PhysicalAddress>=$1000) and (PhysicalAddress<$2000) then begin Ix:=LongWord((PhysicalAddress-$1000) div 8); Value:=T^.Pml4[Ix]; end
@@ -248,7 +248,7 @@ begin
 end;
 
 { Повний ланцюг: Bind + Init. Повертає результат Init і помилки обох шарів. }
-function Bring(out Bound:Boolean):Boolean;
+function Bring(var Bound:Boolean):Boolean;
 begin
   Bound:=WsmVirtioBlkPciBind(Drv,Env,Transport,PE);
   Result:=False;
