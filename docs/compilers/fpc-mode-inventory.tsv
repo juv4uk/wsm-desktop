@@ -167,7 +167,7 @@ tools/pascal/bazar_narinfo_selftest.pas	pas	program	fpc	tools/pascal
 tools/pascal/bazar_package_id_selftest.pas	pas	program	fpc	tools/pascal
 tools/pascal/bazar_selftest.pas	pas	unit	objfpc	tools/pascal
 tools/pascal/bazar_sha256.pas	pas	unit	fpc	tools/pascal
-tools/pascal/bazar_sha256_selftest.pas	pas	program	objfpc	tools/pascal
+tools/pascal/bazar_sha256_selftest.pas	pas	program	fpc	tools/pascal
 tools/pascal/bazar_sign.pas	pas	program	fpc	tools/pascal
 tools/pascal/bazar_source.pas	pas	unit	objfpc	tools/pascal
 tools/pascal/bazar_source_selftest.pas	pas	program	objfpc	tools/pascal
