@@ -120,6 +120,47 @@ begin
       -7 * GalaxyCoordOne - GalaxyCoordOne div 4), '');
 end;
 
+procedure TestBayer;
+const
+  Expected: array[0..7, 0..7] of Byte = (
+    (0, 32, 8, 40, 2, 34, 10, 42),
+    (48, 16, 56, 24, 50, 18, 58, 26),
+    (12, 44, 4, 36, 14, 46, 6, 38),
+    (60, 28, 52, 20, 62, 30, 54, 22),
+    (3, 35, 11, 43, 1, 33, 9, 41),
+    (51, 19, 59, 27, 49, 17, 57, 25),
+    (15, 47, 7, 39, 13, 45, 5, 37),
+    (63, 31, 55, 23, 61, 29, 53, 21));
+var
+  X, Y, Value, Bad: LongInt;
+  Seen: QWord;
+begin
+  Bad := 0;
+  Seen := 0;
+  for Y := 0 to 7 do
+    for X := 0 to 7 do
+    begin
+      Value := GalaxyBayerLevel(X, Y);
+      if (Value < 0) or (Value > 63) then
+        Inc(Bad)
+      else
+      begin
+        if (Seen and (QWord(1) shl Value)) <> 0 then
+          Inc(Bad);
+        Seen := Seen or (QWord(1) shl Value);
+      end;
+      if Value <> Expected[Y, X] then
+        Inc(Bad);
+      if (GalaxyBayerLevel(X + 8, Y) <> Value) or
+         (GalaxyBayerLevel(X, Y + 8) <> Value) then
+        Inc(Bad);
+    end;
+  if Seen <> High(QWord) then
+    Inc(Bad);
+  Check('Bayer 8x8: точна стара матриця, 64 різні рівні та період 8',
+    Bad = 0, IntToStr(Bad));
+end;
+
 procedure TestLitAt;
 var
   Z, Bad, Lit: LongInt;
@@ -152,6 +193,7 @@ begin
   TestBgApply;
   TestFog;
   TestLum;
+  TestBayer;
   TestLitAt;
   WriteLn;
   WriteLn(Format('Перевірок: %d, невдач: %d', [Checks, Failures]));

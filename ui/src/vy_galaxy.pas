@@ -33,6 +33,8 @@ function BgApply(Mode: LongInt; Negative: Boolean): Boolean;
 function GalaxyLum(Right, Up: Int64): LongInt;
 { Щільність зерна з базовим диском; результат — 0..1600. }
 function GalaxySeedDensity(Right, Up: Int64): LongInt;
+{ Значення 8x8 дизерингу Bayer у межах 0..63; період — 8 пікселів. }
+function GalaxyBayerLevel(GX, GY: Int64): LongInt;
 { Частка туману у Q16: 0 на близькому масштабі, 65536 здалеку. }
 function GalaxyFog(Z: LongInt): LongInt;
 function GalaxyLitAt(GX, GY: Int64; Z: LongInt): Boolean;
@@ -60,11 +62,6 @@ const
   ArmBandQ16 = Q16 div 2;          { ширина смуги 0.5 кпк }
   DiskStartR2Q16 = (143 * 143 * Q16) div 100; { 14.3^2 }
   DiskEndR2Q16 = (161 * 161 * Q16) div 100;   { 16.1^2 }
-  Bayer: array[0..7, 0..7] of Byte = (
-    (0, 32, 8, 40, 2, 34, 10, 42), (48, 16, 56, 24, 50, 18, 58, 26),
-    (12, 44, 4, 36, 14, 46, 6, 38), (60, 28, 52, 20, 62, 30, 54, 22),
-    (3, 35, 11, 43, 1, 33, 9, 41), (51, 19, 59, 27, 49, 17, 57, 25),
-    (15, 47, 7, 39, 13, 45, 5, 37), (63, 31, 55, 23, 61, 29, 53, 21));
 
 function MulQ16(A, B: Int64): Int64; inline;
 begin
@@ -199,6 +196,21 @@ begin
   GalaxyFog := LongInt(SmoothQ16(6 * Q16, 16 * Q16, Int64(Z) * Q16));
 end;
 
+{ Точна формула тієї самої матриці Bayer 8x8.
+  Кожна пара бітів координат дає цифру base-4; три цифри формують 0..63.
+  Жодного масиву чи індексованої сталої в образі ядра. }
+function GalaxyBayerLevel(GX, GY: Int64): LongInt;
+var
+  X, Y, B0, B1, B2: Int64;
+begin
+  X := GX and 7;
+  Y := GY and 7;
+  B0 := ((X and 1) * 2 + (Y and 1) * 3) mod 4;
+  B1 := (((X shr 1) and 1) * 2 + ((Y shr 1) and 1) * 3) mod 4;
+  B2 := (((X shr 2) and 1) * 2 + ((Y shr 2) and 1) * 3) mod 4;
+  GalaxyBayerLevel := LongInt((B0 shl 4) + (B1 shl 2) + B2);
+end;
+
 function Hash(X, Y: Int64): LongWord;
 var
   H: QWord;
@@ -226,7 +238,7 @@ begin
   Up := -(WY * Q16) div PxPerKpc;
   Lum := GalaxyLum(Right, Up);
   Dif := MulQ16((Lum * Q16) div 1000, GalaxyFog(Z));
-  Threshold := (Int64(Bayer[GY and 7, GX and 7]) * 2 + 1) * 512;
+  Threshold := (GalaxyBayerLevel(GX, GY) * 2 + 1) * 512;
   GalaxyLitAt := Dif > Threshold;
 
   { Поодинокі далекі зорі: імовірність 0.0025 + 0.03 * Dif. }
