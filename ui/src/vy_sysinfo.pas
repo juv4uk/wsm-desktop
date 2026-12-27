@@ -58,7 +58,7 @@ function SysRead(const Root: string; var Info: TSysInfo): string;
 implementation
 
 uses
-  vy_os_types, vy_os;
+  vy_os_types, vy_os, vy_sexpr;
 
 function SysStripComments(const S: string): string;
 var
