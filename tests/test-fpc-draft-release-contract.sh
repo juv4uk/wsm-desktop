@@ -11,8 +11,9 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 BUILD="$ROOT/.github/workflows/fpc-build.yml"
 RELEASE="$ROOT/.github/workflows/fpc-draft-release.yml"
+PACKAGE="$ROOT/.github/workflows/fpc-package.yml"
 
-for file in "$BUILD" "$RELEASE"; do
+for file in "$BUILD" "$RELEASE" "$PACKAGE"; do
   if [[ ! -s "$file" ]]; then
     echo "DRAFT_RELEASE_CONTRACT_FAIL: missing $file" >&2
     exit 1
@@ -148,6 +149,24 @@ grep -Fq '[[ "$token_login" == "juv4uk" ]]' "$RELEASE" || {
 }
 grep -Fq 'Contents: read/write' "$RELEASE"
 grep -Fq 'Workflows: read/write' "$RELEASE"
+
+# The FPC package publisher uses the same single owner credential.
+grep -Fq 'GH_TOKEN: ${{ secrets.WSM_OWNER_GITHUB_TOKEN }}' "$PACKAGE" || {
+  echo "DRAFT_RELEASE_CONTRACT_FAIL: FPC package must reuse WSM_OWNER_GITHUB_TOKEN" >&2
+  exit 1
+}
+if grep -Fq 'WSM_RELEASE_TOKEN' "$PACKAGE"; then
+  echo "DRAFT_RELEASE_CONTRACT_FAIL: a separate FPC release token is forbidden" >&2
+  exit 1
+fi
+grep -Fq 'token_login="$(gh api user --jq .login)"' "$PACKAGE" || {
+  echo "DRAFT_RELEASE_CONTRACT_FAIL: FPC publisher must verify token owner" >&2
+  exit 1
+}
+grep -Fq '[[ "$token_login" == "juv4uk" ]]' "$PACKAGE" || {
+  echo "DRAFT_RELEASE_CONTRACT_FAIL: FPC token must belong to juv4uk" >&2
+  exit 1
+}
 
 # Validate the ref returned by tag creation directly, without a second read.
 grep -Fq 'tag_json="$(gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs"' "$RELEASE" || {
