@@ -406,15 +406,15 @@ jobs:
           echo "assets_dir=$assets" >> "$GITHUB_OUTPUT"
           echo "notes_file=$notes" >> "$GITHUB_OUTPUT"
 
-      - name: Перевірити токен публікації та його власника
+      - name: Перевірити спільний токен власника для публікації
         env:
-          GH_TOKEN: ${{ secrets.WSM_RELEASE_TOKEN }}
+          GH_TOKEN: ${{ secrets.WSM_OWNER_GITHUB_TOKEN }}
         run: |
           set -euo pipefail
           if [[ -z "${GH_TOKEN:-}" ]]; then
-            echo "::error::Не налаштовано Actions secret WSM_RELEASE_TOKEN. Чернетку не створено."
-            echo "::error::Додай fine-grained token власника juv4uk, обмежений сховищем juv4uk/wsm-desktop."
-            echo "::error::Потрібні дозволи сховища: Contents: read/write і Workflows: read/write."
+            echo "::error::Не налаштовано спільний Actions secret WSM_OWNER_GITHUB_TOKEN. Чернетку не створено."
+            echo "::error::Не створюй окремий токен для релізу: використовуй спільний WSM_OWNER_GITHUB_TOKEN, як в інших workflow репозиторію."
+            echo "::error::Для тегування старішого коміту з відмінними workflow-файлами потрібні Contents: read/write і Workflows: read/write."
             exit 1
           fi
 
@@ -428,7 +428,7 @@ jobs:
       - name: Створити лише чернетку prerelease
         env:
           # Токен власника створює точний тег і чернетку. GITHUB_TOKEN тут не використовується.
-          GH_TOKEN: ${{ secrets.WSM_RELEASE_TOKEN }}
+          GH_TOKEN: ${{ secrets.WSM_OWNER_GITHUB_TOKEN }}
           RELEASE_TAG: ${{ steps.source.outputs.release_tag }}
           RELEASE_TITLE: ${{ steps.source.outputs.release_title }}
           SOURCE_COMMIT: ${{ steps.source.outputs.source_commit }}
@@ -446,7 +446,7 @@ jobs:
             if ! tag_json="$(gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" \
               -f "ref=refs/tags/$RELEASE_TAG" \
               -f "sha=$SOURCE_COMMIT" 2>&1)"; then
-              echo "::error::Не вдалося створити тег $RELEASE_TAG. Для старішого коміту з відмінними workflow-файлами потрібні Contents: read/write та Workflows: read/write."
+              echo "::error::Не вдалося створити точний тег $RELEASE_TAG через WSM_OWNER_GITHUB_TOKEN. Перевір Contents: read/write та Workflows: read/write для juv4uk/wsm-desktop."
               printf '%s\n' "$tag_json" >&2
               exit 1
             fi
@@ -481,7 +481,7 @@ jobs:
             --notes-file "$NOTES_FILE" \
             --draft \
             --prerelease; then
-            echo "::error::Не вдалося створити чернетку через WSM_RELEASE_TOKEN. Перевір, що токен належить juv4uk і має Contents: read/write для juv4uk/wsm-desktop."
+            echo "::error::Не вдалося створити чернетку через WSM_OWNER_GITHUB_TOKEN. Перевір Contents: read/write для juv4uk/wsm-desktop."
             exit 1
           fi
 

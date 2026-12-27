@@ -109,8 +109,8 @@ done
 grep -Fq -- '--draft' "$RELEASE"
 grep -Fq -- '--prerelease' "$RELEASE"
 
-# The workflow token is read-only. Publishing uses a repository-scoped token
-# owned by juv4uk; never silently fall back to GITHUB_TOKEN.
+# The workflow token is read-only. Publishing reuses the shared repository owner token
+# already used by Bazar cache and package-complexity; never fall back to GITHUB_TOKEN.
 grep -Fq 'permissions:' "$RELEASE"
 grep -Fq '  actions: read' "$RELEASE"
 grep -Fq '  contents: read' "$RELEASE"
@@ -118,11 +118,11 @@ if grep -Fq '  contents: write' "$RELEASE"; then
   echo "DRAFT_RELEASE_CONTRACT_FAIL: GITHUB_TOKEN must not receive contents: write" >&2
   exit 1
 fi
-grep -Fq 'GH_TOKEN: ${{ secrets.WSM_RELEASE_TOKEN }}' "$RELEASE" || {
-  echo "DRAFT_RELEASE_CONTRACT_FAIL: publishing must use WSM_RELEASE_TOKEN directly" >&2
+grep -Fq 'GH_TOKEN: ${{ secrets.WSM_OWNER_GITHUB_TOKEN }}' "$RELEASE" || {
+  echo "DRAFT_RELEASE_CONTRACT_FAIL: publishing must use the shared WSM_OWNER_GITHUB_TOKEN directly" >&2
   exit 1
 }
-if grep -Fq 'secrets.WSM_RELEASE_TOKEN || github.token' "$RELEASE"; then
+if grep -Fq 'secrets.WSM_OWNER_GITHUB_TOKEN || github.token' "$RELEASE"; then
   echo "DRAFT_RELEASE_CONTRACT_FAIL: publishing must never fall back to GITHUB_TOKEN" >&2
   exit 1
 fi
@@ -130,7 +130,7 @@ if grep -Fq 'RELEASE_TOKEN_SOURCE:' "$RELEASE"; then
   echo "DRAFT_RELEASE_CONTRACT_FAIL: old token-source fallback logic must be removed" >&2
   exit 1
 fi
-grep -Fq 'Не налаштовано Actions secret WSM_RELEASE_TOKEN' "$RELEASE" || {
+grep -Fq 'Не налаштовано спільний Actions secret WSM_OWNER_GITHUB_TOKEN' "$RELEASE" || {
   echo "DRAFT_RELEASE_CONTRACT_FAIL: missing publishing secret must fail with a clear message" >&2
   exit 1
 }
