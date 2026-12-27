@@ -64,7 +64,7 @@ program bazar;
 
 uses
   SysUtils, Classes, bazar_nar, bazar_dependencies, bazar_narinfo, bazar_manager,
-  bazar_build, bazar_system_manifest, bazar_system_generation,
+  bazar_build, bazar_system_manifest, bazar_system_generation, bazar_system_profile,
   bazar_system_config,
   bazar_system_build, bazar_install_plan, bazar_system_image,
   bazar_system_decl, bazar_system_hw, bazar_kistochka_build,
@@ -101,6 +101,7 @@ begin
   WriteLn(StdErr, 'bazar system switch КАТАЛОГ --generation N | rollback КАТАЛОГ | current КАТАЛОГ');
   WriteLn(StdErr, 'bazar system verify МАНІФЕСТ ІНДЕКС');
   WriteLn(StdErr, 'bazar system verify-hw ДЕКЛАРАЦІЯ [--cpuinfo ФАЙЛ] — ціль збірки не вища за підтверджений клас машини');
+  WriteLn(StdErr, 'bazar system profile КАТАЛОГ СХОВИЩЕ ПРОФІЛЬ — активувати покоління: симлінки на пакети');
   WriteLn(StdErr, 'bazar system build ДЕКЛАРАЦІЯ --root СХОВИЩЕ --out КЕШ [--generation N] [--previous M] [--fpc КОМПІЛЯТОР] [--kistochka КОМПІЛЯТОР] [--cpu-level v1..v4]');
   WriteLn(StdErr, '  compiler.N=kistochka у декларації бере --kistochka (або --fpc, якщо він указує на Кісточку)');
   WriteLn(StdErr, 'bazar system image КЕШ ОБРАЗ --identity РЯДОК --firmware uefi|bios --cpu-level v1..v4 --hw-confirmed --disk-mib N');
@@ -590,6 +591,16 @@ begin
           Fail(SystemError);
         WriteLn('ціль збірки: x86-64-v', SysDecl.CpuLevel,
           '; підтверджений клас машини: x86-64-v', ConfirmedLevel);
+      end
+      else if (ParamStr(1) = 'system') and (Args.Count = 4) and
+              (Args[0] = 'profile') then
+      begin
+        { Активація покоління: профіль із симлінками на пакети активного
+          покоління (bazar_system_profile). }
+        if not BazarSystemProfileActivate(Args[1], Args[2], Args[3], Gen,
+          SystemError) then
+          Fail(SystemError);
+        WriteLn('профіль: ', Args[3], ' -> ', Args[3], '-', Gen);
       end
       else if IsSystemBuild and (Args.Count = 2) and (Args[0] = 'build') then
       begin

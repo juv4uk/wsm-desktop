@@ -25,6 +25,7 @@ Bazar стає менеджером системи за моделлю Guix: с�
 | Індекс bazar-cache | `bazar/index.txt` у гілці `bazar-cache` | `bazar install`, `bazar system manifest` |
 | Маніфест покоління | `bazar_system_manifest.pas` | `bazar system manifest ІНДЕКС --generation N [--previous M]` |
 | Покоління на диску | `bazar_system_generation.pas` | `bazar system switch/rollback/current КАТАЛОГ` |
+| Активація покоління | `bazar_system_profile.pas` | `bazar system profile КАТАЛОГ СХОВИЩЕ ПРОФІЛЬ` — ПРОФІЛЬ → ПРОФІЛЬ-<N> із симлінками на пакети |
 | Збірка системи з декларації | `bazar_system_decl.pas`, `bazar_system_build.pas` | `bazar system build ДЕКЛАРАЦІЯ --root СХОВИЩЕ --out КЕШ` (усі пакети з джерел → nar/, narinfo, index.txt, system.manifest; компілятор пакета - `compiler.N=fpc|kistochka`) |
 | Образ із покоління | `bazar_system_image.pas` | `bazar system image КЕШ ОБРАЗ ...` (план, згода, запис) |
 | Типові налаштування покоління | `bazar_system_config.pas` | `bazar system manifest ІНДЕКС --config ФАЙЛ`, `bazar system config КАТАЛОГ` (лише маніфест, `settings.conf` не чіпається) |
@@ -88,9 +89,7 @@ bazar system image КЕШ ОБРАЗ --identity РЯДОК --firmware uefi|bios 
 
 ## Чого ще немає
 
-1. **Активація покоління** - профіль із симлінками на пакети покоління
-   (як `guix system switch` робить `/run/current-system`).
-2. **Інсталятор** - `bazar_install_plan.pas` уже описує план установки з
+1. **Інсталятор** - `bazar_install_plan.pas` уже описує план установки з
    маніфеста, `bazar system image` уже кличе його й writer із CLI; у вікно
    інсталятора й `InstallPlanMayApply` ще не під'єднано, і пакетів в образі нема.
 3. **Збірка з декларації до образу** - `bazar system build` уже пише кеш і

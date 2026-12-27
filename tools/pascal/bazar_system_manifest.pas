@@ -53,6 +53,13 @@ function BazarSystemManifestBuildConfig(const CacheIndexText: string;
 function BazarSystemManifestParse(const ManifestText, CacheIndexText: string;
   var Manifest: TSystemManifest; var ErrorText: string): Boolean;
 
+{ Той самий розбір, що й BazarSystemManifestParse, але без індексу кешу:
+  перевіряються синтаксис, номери, зв'язки поколінь і граматика ID, а
+  належність до index.txt - ні. Потрібно там, де індексу поруч немає, а є
+  лише маніфест покоління (активація покоління, bazar_system_profile). }
+function BazarSystemManifestRead(const ManifestText: string;
+  var Manifest: TSystemManifest; var ErrorText: string): Boolean;
+
 { Serialize a manifest after checking generation links, package IDs and
   membership in the already parsed cache index. }
 function BazarSystemManifestSerialize(const Manifest: TSystemManifest;
@@ -760,6 +767,41 @@ begin
   end;
 
   BazarSystemManifestParse := True;
+end;
+
+{ Індекс-заглушка з самих ID маніфесту: BazarSystemManifestParse звіряє
+  належність до index.txt, а тут індексу немає - тож будуємо його з
+  package.N, щоб не дублювати розбір. }
+function BazarSystemManifestRead(const ManifestText: string;
+  var Manifest: TSystemManifest; var ErrorText: string): Boolean;
+var
+  Position, EqualAt: SizeInt;
+  Line, Key, Value, IndexText: string;
+begin
+  BazarSystemManifestRead := False;
+  ErrorText := '';
+  IndexText := '';
+  Position := 1;
+  while NextLine(ManifestText, Position, Line) do
+  begin
+    if (Line = '') or (Line[1] = '#') then
+      Continue;
+    EqualAt := Pos('=', Line);
+    if EqualAt <= 1 then
+      Continue;
+    Key := Copy(Line, 1, EqualAt - 1);
+    Value := Copy(Line, EqualAt + 1, MaxInt);
+    if (Copy(Key, 1, 8) = 'package.') and (Length(Key) > 8) and
+       (Key <> 'package.count') then
+      IndexText := IndexText + Value + ' 00000000000000000000000000000000.narinfo' + #10;
+  end;
+  if IndexText = '' then
+  begin
+    ErrorText := 'маніфест не містить package.N';
+    Exit;
+  end;
+  BazarSystemManifestRead := BazarSystemManifestParse(ManifestText, IndexText,
+    Manifest, ErrorText);
 end;
 
 end.
