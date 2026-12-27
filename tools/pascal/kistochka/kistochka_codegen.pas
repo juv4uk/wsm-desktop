@@ -3445,7 +3445,17 @@ begin
         ((Operation = Ord(tkConst)) and (Descs[D].Kind in [dkArray, dkRecord]));
       { Без цього власний const-запис не можна було передати далі через
         процедурну змінну: його вважали записуваним посиланням. }
-      SigRoutines[Sig].ParamReadOnly[Count] := Operation = Ord(tkConst);
+      { Не `:= Operation = Ord(tkConst)`: FPC 3.2.2 з -O2 хибно кодує
+        присвоєння результату порівняння `=` в елемент булевого масиву
+        глобального масиву записів і пише 0. Через це Кісточка, зібрана
+        FPC 3.2.2, вважала const-параметр процедурного типу записуваним і
+        відмовляла ceTypeMismatch на wsm_virtio_pci.pas:60 (передача
+        `const Bdf` далі) - codegen 38/52 замість 43/52. Гілки пишуть
+        сталу, а не результат порівняння. }
+      if Operation = Ord(tkConst) then
+        SigRoutines[Sig].ParamReadOnly[Count] := True
+      else
+        SigRoutines[Sig].ParamReadOnly[Count] := False;
       SigRoutines[Sig].ParameterDesc[Count] := D;
       Inc(SigRoutines[Sig].ParameterCount);
       Part := Tree^.Nodes[Part].NextSibling;
