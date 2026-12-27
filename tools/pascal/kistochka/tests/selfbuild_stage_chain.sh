@@ -163,3 +163,10 @@ if [ -z "$coverage_line" ]; then
   exit 1
 fi
 echo "KISTOCHKA-STAGE1-KERNEL-REPORT-PASS $coverage_line"
+
+# Покоління Stage 1 мусить застосовувати compile-time defines так само, як
+# Stage 0/FPC. Тотожність Stage1/Stage2 фіксує, що Stage 2 успадкував цю
+# поведінку разом із тим самим кодом компілятора.
+sh "$source_dir/tests/compile_defines.sh" "$tmp_dir/stage1" "$fpc" \
+  "$source_dir/compat/codegen/kernel_wsm_define.pas"
+echo 'KISTOCHKA-STAGE1-DEFINE-PASS'
