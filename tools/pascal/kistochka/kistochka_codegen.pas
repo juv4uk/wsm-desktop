@@ -464,10 +464,9 @@ var
   { Адреса помилки часу виконання - системна змінна FPC ErrorAddr
     (Pointer). Слот у .bss, як ArgvSlot; лише Linux. }
   ErrorAddrSlot: LongInt;
-  { Встановлений менеджер купи - TMemoryManager (104 байти) у .bss, як
-    ExitCodeSlot. Його читає GetMemoryManager і пише SetMemoryManager;
-    лише Linux. Власної купи-менеджера в образі Кісточки немає, тож слот
-    спершу нульовий. }
+  { Встановлений менеджер купи - TMemoryManager (104 байти) у глобальних
+    слотах. Linux розміщує їх у .bss, UEFI - у стековій рамці глобальних
+    слотів; обидві цілі адресують їх через r15. Слот починається нульовим. }
   MemoryManagerSlot: LongInt;
   { Останній елемент - тимчасовий опис для виклику через змінну. Він
     лежить ПОЗА індексами справжніх підпрограм (0..RoutineCount-1).
@@ -7376,11 +7375,6 @@ begin
     Fail(ceTypeMismatch, Node);
     Exit;
   end;
-  if Target <> ctLinux then
-  begin
-    Fail(ceUnsupported, Node);
-    Exit;
-  end;
   E := Expression(Argument);
   if Failure <> ceNone then
     Exit;
@@ -10569,12 +10563,10 @@ end;
 
 { GetMemoryManager(var M: TMemoryManager) і SetMemoryManager(const M:
   TMemoryManager): переносить 104-байтовий запис між змінною й слотом
-  MemoryManagerSlot у .bss. GetMemoryManager (Store = True) пише в
-  змінну, SetMemoryManager - зі змінної в слот. Власної купи-менеджера
-  в образі Кісточки немає (виділення - статична арена), тож слот спершу
-  нульовий: GetMemoryManager одразу після SetMemoryManager повертає той
-  самий запис, як FPC, але ненульових покажчиків функцій FPC не дає.
-  Лише Linux: у UEFI-цілі відмова, як для ExitCode. }
+  MemoryManagerSlot. r15 указує на глобальні слоти в обох цілях: у Linux
+  це .bss, в UEFI - виділена на вході стекова рамка. Власної купи-менеджера
+  в образі Кісточки немає, тож слот нульовий; обидві цілі мають однаковий
+  контракт копіювання запису. }
 procedure MemoryManagerCall(Node, Argument: TAstNodeId; Store: Boolean);
 var
   ArgInner, ArgDesc: LongInt;
@@ -14268,9 +14260,13 @@ begin
     ExitCodeSlot := -8 * GlobalSlots;
     Inc(GlobalSlots);
     ErrorAddrSlot := -8 * GlobalSlots;
-    { TMemoryManager: 104 байти = 13 слотів по 8; база - найнижча адреса. }
-    Inc(GlobalSlots, 13);
-    MemoryManagerSlot := -8 * GlobalSlots;
+  end;
+  { TMemoryManager: 104 байти = 13 слотів по 8 на обох цілях.
+    Linux розміщує їх у .bss; UEFI - у стековій рамці, яку задає r15. }
+  Inc(GlobalSlots, 13);
+  MemoryManagerSlot := -8 * GlobalSlots;
+  if Target = ctLinux then
+  begin
     if HasFinalization then
     begin
       { Сторож: блок фіналізації виконується один раз, навіть якщо Halt
