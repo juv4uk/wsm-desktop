@@ -195,6 +195,8 @@ begin
   Cap := High(Out) + 1;
   if Cap > NearMax then
     Cap := NearMax;
+  if Cap <= 0 then
+    Exit;
   CX0 := X div (Int64(1) shl CellShift);
   CY0 := Y div (Int64(1) shl CellShift);
   if X < 0 then Dec(CX0);
