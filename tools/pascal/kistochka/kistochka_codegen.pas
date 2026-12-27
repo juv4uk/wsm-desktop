@@ -6350,10 +6350,22 @@ begin
   { StringOfChar(C, N) - значення AnsiString (блок із купи SetLength). }
   if BuiltinNameIs(Callee, 'stringofchar') then
     Exit(AnsiStringDesc(Node));
-  { Ім'я функції без дужок або виклик: беремо опис результату. }
+  { Ім'я функції без дужок або виклик: беремо опис результату.
+    AnsiString повертається прихованим параметром (ResultByRef=True), але
+    лишається AnsiString-операндом. Без цієї гілки ланцюг
+    `ShortString-поле + літерал + Char + AnsiString-функція` губив
+    рядковий шлях на останньому доданку й доходив до Binary як вказівник.
+    Запис і ShortString не класифікуємо тут: для них залишаються власні
+    правила ResultByRef/Designator. }
   Routine := CalledRoutine(Callee);
-  if (Routine >= 0) and (not Routines[Routine].ResultByRef) then
-    AnsiOperandDesc := Routines[Routine].ResultDesc;
+  if Routine >= 0 then
+  begin
+    if (Routines[Routine].ResultDesc >= 0) and
+       IsAnsiDesc(Routines[Routine].ResultDesc) then
+      AnsiOperandDesc := Routines[Routine].ResultDesc
+    else if not Routines[Routine].ResultByRef then
+      AnsiOperandDesc := Routines[Routine].ResultDesc;
+  end;
 end;
 
 function IsAnsiOperand(Node: TAstNodeId): Boolean;
