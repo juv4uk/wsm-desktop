@@ -18,6 +18,7 @@ uses
 
 var
   Checks, Failures: LongInt;
+  I: LongInt;
   DeclPath, SampleText, BaseText, ErrorText, Text1, Text2, BadText: string;
   HwText, HwText2, DeclWithInterface, RecipeText, RecipeBlock: string;
   Decl, Again, HwDecl, Fresh, RecipeDecl, RecipeAgain: TSystemDecl;
