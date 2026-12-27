@@ -89,6 +89,10 @@ begin
     Symbol := Copy(DefinesCsv, StartAt, StopAt - StartAt);
     if (Symbol = '') or (Length(Symbol) > 63) or (Count >= 16) then
       Exit;
+    { CPU/ABI/OS evidence belongs to the validated compiler target, never -d. }
+    if (Length(Symbol) < 5) or
+       (UpperCase(Copy(Symbol, 1, 4)) <> 'WSM_') then
+      Exit;
     if not (Symbol[1] in ['A'..'Z', 'a'..'z', '_']) then
       Exit;
     for I := 2 to Length(Symbol) do
