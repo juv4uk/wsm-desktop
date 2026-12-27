@@ -15,7 +15,7 @@
 }
 unit vyshnia_drv;
 
-{$mode fpc}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -98,14 +98,14 @@ begin
   St := P;
   while (P <= Length(S)) and (S[P] <> ' ') do
     Inc(P);
-  Result := Copy(S, St, P - St);
+  Tok := Copy(S, St, P - St);
   if P <= Length(S) then
     Inc(P);
 end;
 
 function ToInt(const S: string; Def: LongInt): LongInt;
 begin
-  Result := StrToIntDef(S, Def);
+  ToInt := StrToIntDef(S, Def);
 end;
 
 procedure PushKey(K: TKeyEvent);
@@ -215,9 +215,9 @@ function VyshniaTakeCommand(var Cmd: LongInt): Boolean;
 var
   I: LongInt;
 begin
-  Result := CmdN > 0;
+  VyshniaTakeCommand := CmdN > 0;
   Cmd := 0;
-  if not Result then
+  if not VyshniaTakeCommand then
     Exit;
   Cmd := CmdQ[0];
   for I := 1 to CmdN - 1 do
@@ -227,7 +227,7 @@ end;
 
 function VyshniaCloseRequested: Boolean;
 begin
-  Result := CloseReq;
+  VyshniaCloseRequested := CloseReq;
 end;
 
 { ---- Video ---- }
@@ -255,14 +255,14 @@ var
 begin
   Fg := A and 15;
   Bg := (A shr 4) and 7;
-  Result := 0;
+  MapAttr := 0;
   case Bg of
     1, 7: ;                       { синій, світло-сірий: папір }
   else
-    Result := 1;                  { чорний і виділення: інверсія }
+    MapAttr := 1;                  { чорний і виділення: інверсія }
   end;
-  if (Fg = 8) and (Result = 0) then
-    Result := 8;                  { темно-сірий текст: вимкнено }
+  if (Fg = 8) and (MapAttr = 0) then
+    MapAttr := 8;                  { темно-сірий текст: вимкнено }
 end;
 
 const
@@ -280,13 +280,13 @@ const
 { Номер літери 0..67 за байтом fp або -1. }
 function UkIndex(Ch: Byte): LongInt;
 begin
-  Result := -1;
+  UkIndex := -1;
   if (Ch >= $80) and (Ch <= $AF) then
-    Result := Ch - $80
+    UkIndex := Ch - $80
   else if (Ch >= $E0) and (Ch <= $EF) then
-    Result := 48 + Ch - $E0
+    UkIndex := 48 + Ch - $E0
   else if (Ch >= $F4) and (Ch <= $F7) then
-    Result := 64 + Ch - $F4;
+    UkIndex := 64 + Ch - $F4;
 end;
 
 function UniOf(Ch: Byte): LongInt;
@@ -297,11 +297,11 @@ begin
   if (K >= 0) and (K <= High(UkUni)) then
     Exit(UkUni[K]);
   if (Ch >= 32) and (Ch < 127) then
-    Result := Ch
+    UniOf := Ch
   else if Ch >= 128 then
-    Result := Cp437High[Ch - 128]
+    UniOf := Cp437High[Ch - 128]
   else
-    Result := 32;
+    UniOf := 32;
 end;
 
 function VyshniaToUtf8(const S: string): string;
@@ -309,19 +309,19 @@ var
   I: LongInt;
   U: LongInt;
 begin
-  Result := '';
+  VyshniaToUtf8 := '';
   for I := 1 to Length(S) do
   begin
     if Ord(S[I]) < 128 then
     begin
-      Result := Result + S[I];
+      VyshniaToUtf8 := VyshniaToUtf8 + S[I];
       Continue;
     end;
     U := UniOf(Ord(S[I]));
     if U < $800 then
-      Result := Result + Chr($C0 or (U shr 6)) + Chr($80 or (U and $3F))
+      VyshniaToUtf8 := VyshniaToUtf8 + Chr($C0 or (U shr 6)) + Chr($80 or (U and $3F))
     else
-      Result := Result + Chr($E0 or (U shr 12)) + Chr($80 or ((U shr 6) and $3F)) + Chr($80 or (U and $3F));
+      VyshniaToUtf8 := VyshniaToUtf8 + Chr($E0 or (U shr 12)) + Chr($80 or ((U shr 6) and $3F)) + Chr($80 or (U and $3F));
   end;
 end;
 
@@ -393,18 +393,18 @@ end;
 
 function VSetMode(const Mode: TVideoMode): Boolean;
 begin
-  Result := False;   { розмір задає оболонка }
+  VSetMode := False;   { розмір задає оболонка }
 end;
 
 function VModeCount: Word;
 begin
-  Result := 1;
+  VModeCount := 1;
 end;
 
 function VModeData(Index: Word; var Data: TVideoMode): Boolean;
 begin
-  Result := Index = 0;
-  if Result then
+  VModeData := Index = 0;
+  if VModeData then
   begin
     Data.Col := Cols;
     Data.Row := Rows;
@@ -420,7 +420,7 @@ end;
 
 function VGetCursorType: Word;
 begin
-  Result := CurType;
+  VGetCursorType := CurType;
 end;
 
 procedure VSetCursorType(T: Word);
@@ -430,7 +430,7 @@ end;
 
 function VCaps: Word;
 begin
-  Result := 0;
+  VCaps := 0;
 end;
 
 { ---- Keyboard ---- }
@@ -453,7 +453,7 @@ begin
     if CloseReq then
       Halt(0);
   end;
-  Result := KeyQ[0];
+  KGet := KeyQ[0];
   for I := 1 to KeyN - 1 do
     KeyQ[I - 1] := KeyQ[I];
   Dec(KeyN);
@@ -464,19 +464,19 @@ begin
   if KeyN = 0 then
     VyshniaPump(0);
   if KeyN > 0 then
-    Result := KeyQ[0]
+    KPoll := KeyQ[0]
   else
-    Result := 0;
+    KPoll := 0;
 end;
 
 function KShift: Byte;
 begin
-  Result := 0;
+  KShift := 0;
 end;
 
 function KPressed: Boolean;
 begin
-  Result := KPoll <> 0;
+  KPressed := KPoll <> 0;
 end;
 
 { ---- Mouse ---- }
@@ -491,7 +491,7 @@ end;
 
 function MDetect: Byte;
 begin
-  Result := 2;
+  MDetect := 2;
 end;
 
 procedure MShow;
@@ -504,17 +504,17 @@ end;
 
 function MGetX: Word;
 begin
-  Result := MouseX;
+  MGetX := MouseX;
 end;
 
 function MGetY: Word;
 begin
-  Result := MouseY;
+  MGetY := MouseY;
 end;
 
 function MGetButtons: Word;
 begin
-  Result := MouseButtons;
+  MGetButtons := MouseButtons;
 end;
 
 procedure MSetXY(X, Y: Word);
@@ -543,8 +543,8 @@ function MPoll(var E: TMouseEvent): Boolean;
 begin
   if MouseN = 0 then
     VyshniaPump(0);
-  Result := MouseN > 0;
-  if Result then
+  MPoll := MouseN > 0;
+  if MPoll then
     E := MouseQ[0];
 end;
 

@@ -9,7 +9,7 @@
 }
 unit vy_wm_pages;
 
-{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -95,7 +95,7 @@ begin
 end;
 
 { Рядок s не довший за Max символів, обрізаний по пробілу; решта в Rest. }
-procedure CutWords(const S: string; Max: LongInt; out Head, Rest: string);
+procedure CutWords(const S: string; Max: LongInt; var Head, Rest: string);
 var
   W: UnicodeString;
   K: LongInt;
@@ -224,7 +224,7 @@ begin
   K := Max;
   while (K > 0) and ((Ord(S[K + 1]) and $C0) = $80) do
     Dec(K);
-  Result := Copy(S, 1, K);
+  FitBytes := Copy(S, 1, K);
 end;
 
 { Рядки про диски від ядра (K6, хук шару ОС). Повертає, скільки рядків додано. }
@@ -233,18 +233,18 @@ var
   I: LongInt;
   S: string;
 begin
-  Result := 0;
+  SysAddStorage := 0;
   for I := 0 to OsStorageLines - 1 do
     if OsStorageLine(I, S) then
     begin
       DlgListAdd(Wm.SysDlg, L, FitBytes(S, 44));
-      Inc(Result);
+      Inc(SysAddStorage);
     end;
   for I := 0 to OsFirmwareLines - 1 do
     if OsFirmwareLine(I, S) then
     begin
       DlgListAdd(Wm.SysDlg, L, FitBytes(S, 44));
-      Inc(Result);
+      Inc(SysAddStorage);
     end;
 end;
 
@@ -381,16 +381,16 @@ function HwLineCount: LongInt;
 var
   S: string;
 begin
-  Result := 0;
-  while (Result < HwLinesMax) and OsHardwareLine(Result, S) do
-    Inc(Result);
+  HwLineCount := 0;
+  while (HwLineCount < HwLinesMax) and OsHardwareLine(HwLineCount, S) do
+    Inc(HwLineCount);
 end;
 
 function WmHardwarePages: LongInt;
 begin
-  Result := (HwLineCount + HwRowsPerPage - 1) div HwRowsPerPage;
-  if Result < 1 then
-    Result := 1;
+  WmHardwarePages := (HwLineCount + HwRowsPerPage - 1) div HwRowsPerPage;
+  if WmHardwarePages < 1 then
+    WmHardwarePages := 1;
 end;
 
 procedure HwShow(var Wm: TWm; var Damage: TRegion);

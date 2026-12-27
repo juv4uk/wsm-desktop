@@ -11,7 +11,7 @@ unit wsm.desktop;
 interface
 
 uses
-  wsm.input;
+  wsm.input, vy_wm_menu;
 
 procedure WsmDesktopInputReady;
 
@@ -284,7 +284,7 @@ const
   EditorFileMax = 64 * 1024;       { більший файл не відкриваємо, щоб не обрізати }
 
 var
-  HomeFs: TMemFs = nil;
+  HomeFs: TMemFs;
 
 { Відкриті вікна Командера тримають свій список: перечитуємо після запису. }
 procedure ReloadCommanders(var W: TWm; var Damage: TRegion);
@@ -292,10 +292,10 @@ var
   I: LongInt;
 begin
   for I := 0 to W.Count - 1 do
-    if (W.Win[I].Fm <> nil) and (W.Win[I].Fm.Fs = TFs(HomeFs)) then
+    if (W.Win[I].Fm <> nil) and (W.Win[I].Fm^.Fs.Ctx = @HomeFs) then
     begin
-      W.Win[I].Fm.Reload(0);
-      W.Win[I].Fm.Reload(1);
+      CommanderReload(W.Win[I].Fm^, 0);
+      CommanderReload(W.Win[I].Fm^, 1);
       RgnAddRect(Damage, WinExtent(W.Win[I]));
     end;
 end;
@@ -338,7 +338,7 @@ begin
     else
     begin
       EditMarkSaved(B^);
-      HomeFs.SetFile(Path, Length(Text));
+      MemFsSetFile(HomeFs, Path, Length(Text));
       ReloadCommanders(W, Damage);
     end;
     Say('WSM-K5 EDIT save=');
@@ -460,7 +460,7 @@ begin
 end;
 
 { Запис зі сховища - у дерево Командера разом з усіма теками на шляху. }
-procedure AddStored(Fs: TMemFs; const Name: AnsiString; Size: Int64);
+procedure AddStored(var Fs: TMemFs; const Name: AnsiString; Size: Int64);
 var
   I: LongInt;
   Path: AnsiString;
@@ -470,10 +470,10 @@ begin
     if Path[I] = '\' then
     begin
       Path[I] := '/';
-      Fs.AddDir(System.Copy(Path, 1, I - 1));
+      MemFsAddDir(Fs, System.Copy(Path, 1, I - 1));
     end;
   if Path[Length(Path)] <> '/' then
-    Fs.AddFile(Path, Size);
+    MemFsAddFile(Fs, Path, Size);
 end;
 
 procedure WsmDesktopFilesAttach;
@@ -483,7 +483,6 @@ const
     'Це файл на диску Вишні.'#10 +
     'Він лежить у «Коморі» й переживає перезапуск.'#10;
 var
-  Fs: TMemFs;
   I: LongInt;
   Size: Int64;
 begin
@@ -493,12 +492,14 @@ begin
     Exit;
   if not Scan then
     Exit;
-  Fs := TMemFs.Create;
-  Fs.OnRead := @ReadHomeFile;
-  Fs.OnRemove := @HomeRemove;
-  Fs.OnMove := @HomeMove;
-  Fs.OnCopy := @HomeCopy;
-  Fs.OnMkDir := @HomeMkDir;
+  { Стан живе в HomeFs (він же FilesSource): покажчик Ctx у TFs вказує саме
+    на цей запис, тож місцева копія тут не годилася б. }
+  MemFsInit(HomeFs);
+  HomeFs.OnRead := @ReadHomeFile;
+  HomeFs.OnRemove := @HomeRemove;
+  HomeFs.OnMove := @HomeMove;
+  HomeFs.OnCopy := @HomeCopy;
+  HomeFs.OnMkDir := @HomeMkDir;
   Say('WSM-K5 KOMORA compactions=');
   SayDec(WsmKernelKomoraCompactions);
   Say(#10);
@@ -507,10 +508,9 @@ begin
     Size := 0;
     if Found.Items[I].Kind = KmKindFile then
       Size := Found.Items[I].Child.Length;   { довжина вказівника файла — його розмір }
-    AddStored(Fs, EntryName(Found.Items[I]), Size);
+    AddStored(HomeFs, EntryName(Found.Items[I]), Size);
   end;
-  FilesSource := Fs;
-  HomeFs := Fs;
+  FilesSource := MemFsAsFs(HomeFs);
   EditorSetIOHandler(@HomeEditorIO);
   EditorSetNewPath(@HomeNewPath);
   Say('WSM-K5 FILES count=');

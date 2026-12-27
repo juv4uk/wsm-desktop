@@ -52,7 +52,7 @@
 }
 program wsm_install;
 
-{$mode fpc}{$modeswitch result}{$modeswitch out}{$modeswitch exceptions}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch exceptions}{$H+}{$CODEPAGE UTF8}
 
 {$ifdef WSM_WASI}
 uses
@@ -215,12 +215,12 @@ var
 function SiblingPath(const Name: string): string;
 begin
   { Resolve next to this binary so a relocated install still finds its tools. }
-  Result := IncludeTrailingPathDelimiter(ExtractFileDir(ExpandFileName(ParamStr(0)))) + Name;
-  if not FileExists(Result) then
-    Result := Name;
+  SiblingPath := IncludeTrailingPathDelimiter(ExtractFileDir(ExpandFileName(ParamStr(0)))) + Name;
+  if not FileExists(SiblingPath) then
+    SiblingPath := Name;
 end;
 
-function RunToolCode(const Name: string; const Args: array of string; out Output: string): LongInt;
+function RunToolCode(const Name: string; const Args: array of string; var Output: string): LongInt;
 var
   P: TProcess;
   I: LongInt;
@@ -262,7 +262,7 @@ begin
       Acc.Free;
     end;
     Output := Trim(Bytes.Text);
-    Result := P.ExitStatus;
+    RunToolCode := P.ExitStatus;
   finally
     Bytes.Free;
     P.Free;
@@ -284,23 +284,23 @@ var
   I: LongInt;
   C: Char;
 begin
-  Result := '';
+  JsonEscape := '';
   for I := 1 to Length(Value) do
   begin
     C := Value[I];
     case C of
-      '"': Result := Result + '\"';
-      '\': Result := Result + '\\';
-      #9:  Result := Result + '\t';
-      #10: Result := Result + '\n';
-      #13: Result := Result + '\r';
+      '"': JsonEscape := JsonEscape + '\"';
+      '\': JsonEscape := JsonEscape + '\\';
+      #9:  JsonEscape := JsonEscape + '\t';
+      #10: JsonEscape := JsonEscape + '\n';
+      #13: JsonEscape := JsonEscape + '\r';
     else
       if C < #32 then
         { Керівний символ у JSON мусить бути екранований, а не
           замінений пробілом: інакше дані тихо спотворюються. }
-        Result := Result + '\u' + IntToHex(Ord(C), 4)
+        JsonEscape := JsonEscape + '\u' + IntToHex(Ord(C), 4)
       else
-        Result := Result + C;
+        JsonEscape := JsonEscape + C;
     end;
   end;
 end;

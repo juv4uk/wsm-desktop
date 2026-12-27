@@ -89,20 +89,20 @@ var
   I: LongInt;
 begin
   RemoveDepth := True;
-  if not Fs.Exists(P) then
+  if not FsExists(Fs, P) then
     Exit;
-  if Fs.IsDir(P) then
+  if FsIsDir(Fs, P) then
   begin
     if Depth >= MaxTreeDepth then
       begin RemoveDepth := False; Exit; end;
-    if not Fs.List(P, E) then
+    if not FsList(Fs, P, E) then
       begin RemoveDepth := False; Exit; end;
     for I := 0 to High(E) do
       if (E[I].Name <> '..') and (E[I].Name <> '.') then
         if not RemoveDepth(Fs, JoinPath(P, E[I].Name), Depth + 1) then
           RemoveDepth := False;
   end;
-  if not Fs.Remove(P) then
+  if not FsRemove(Fs, P) then
     RemoveDepth := False;
 end;
 
@@ -129,20 +129,20 @@ var
 begin
   if (Count <= 0) or (Count > TRANSFER_MAX_ITEMS) then
     begin TransferItems := Report(trNothingToDo, 0, -1, 0); Exit; end;
-  if Fs.ReadOnly then
+  if FsReadOnly(Fs) then
     begin TransferItems := Report(trReadOnly, 0, -1, 0); Exit; end;
-  if (not Fs.Exists(DstDir)) or (not Fs.IsDir(DstDir)) then
+  if (not FsExists(Fs, DstDir)) or (not FsIsDir(Fs, DstDir)) then
     begin TransferItems := Report(trTargetMissing, 0, -1, 0); Exit; end;
 
   { 1. План: ніщо не змінюється. }
   for I := 0 to Count - 1 do
   begin
-    if not Fs.Exists(Sources[I]) then
+    if not FsExists(Fs, Sources[I]) then
       begin TransferItems := Report(trSourceMissing, 0, I, 0); Exit; end;
     Dst[I] := JoinPath(DstDir, BaseName(Sources[I]));
-    if Fs.IsDir(Sources[I]) and IsInside(DstDir, Sources[I]) then
+    if FsIsDir(Fs, Sources[I]) and IsInside(DstDir, Sources[I]) then
       begin TransferItems := Report(trIntoSelf, 0, I, 0); Exit; end;
-    if Fs.Exists(Dst[I]) then
+    if FsExists(Fs, Dst[I]) then
       begin TransferItems := Report(trTargetExists, 0, I, 0); Exit; end;
     for J := 0 to I - 1 do
       if Dst[J] = Dst[I] then
@@ -156,20 +156,20 @@ begin
   for I := 0 to Count - 1 do
   begin
     if Mode = tmRename then
-      Moved := Fs.Move(Sources[I], Dst[I])
+      Moved := FsMove(Fs, Sources[I], Dst[I])
     else
-      Moved := Fs.Copy(Sources[I], Dst[I]);
+      Moved := FsCopy(Fs, Sources[I], Dst[I]);
     if not Moved then
     begin
       if Mode = tmRename then
       begin
         { Збійне перейменування могло встигнути зрушити предмет: повертаємо. }
         Left := 0;
-        if Fs.Exists(Dst[I]) and (not Fs.Exists(Sources[I])) then
-          if not Fs.Move(Dst[I], Sources[I]) then
+        if FsExists(Fs, Dst[I]) and (not FsExists(Fs, Sources[I])) then
+          if not FsMove(Fs, Dst[I], Sources[I]) then
             Inc(Left);
         for J := I - 1 downto 0 do
-          if not Fs.Move(Dst[J], Sources[J]) then
+          if not FsMove(Fs, Dst[J], Sources[J]) then
             Inc(Left);
         if Left > 0 then
           begin TransferItems := Report(trRollbackIncomplete, Done, I, Left); Exit; end;
