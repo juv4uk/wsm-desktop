@@ -144,7 +144,7 @@ jobs:
           if ! gh release create "$tag" dist/bazar dist/fpc-3.3.1.nar.xz dist/fpc-source-*.tar.xz dist/SHA256SUMS \
             --target "$GITHUB_SHA" --latest=false --title "Наш пакет FPC ${version} (${commit:0:7})" \
             --notes "Free Pascal ${version} із коміту $commit, зібраний раннером і запакований bazar. Free Pascal зберігає власні ліцензії (share/licenses/fpc у пакеті); сирці додані. bazar — ВОЛЬНОСТІ."; then
-            echo "::error::GitHub відхилив FPC-реліз через GITHUB_TOKEN. Перевір Settings → Actions → General → Workflow permissions: Read and write permissions (Contents: write). Додатковий секрет або PAT не потрібен."
+            echo "::error::GitHub відхилив FPC-реліз через GITHUB_TOKEN. Workflow уже запитує Contents: write. Перевір Settings → Actions → General → Workflow permissions та правила репозиторію/власника, які можуть блокувати запис. Новий секрет або PAT не потрібен."
             exit 1
           fi
 

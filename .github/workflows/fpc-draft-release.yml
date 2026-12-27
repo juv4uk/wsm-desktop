@@ -447,7 +447,7 @@ jobs:
             if ! tag_json="$(gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" \
               -f "ref=refs/tags/$RELEASE_TAG" \
               -f "sha=$SOURCE_COMMIT" 2>&1)"; then
-              echo "::error::GitHub відхилив створення тегу через GITHUB_TOKEN. У Settings → Actions → General → Workflow permissions увімкни Read and write permissions (Contents: write). Додатковий секрет або PAT не потрібен. Якщо вже ввімкнено — перевір обмеження політики репозиторію чи власника."
+              echo "::error::GitHub відхилив створення тегу через GITHUB_TOKEN (HTTP 403). Workflow уже запитує Contents: write. Перевір Settings → Actions → General → Workflow permissions та правила репозиторію/власника, які можуть блокувати створення тегів. Новий секрет або PAT не потрібен."
               printf '%s\n' "$tag_json" >&2
               exit 1
             fi
@@ -482,7 +482,7 @@ jobs:
             --notes-file "$NOTES_FILE" \
             --draft \
             --prerelease; then
-            echo "::error::GitHub відхилив створення чернетки через GITHUB_TOKEN. Перевір Settings → Actions → General → Workflow permissions: Read and write permissions (Contents: write). Додатковий секрет або PAT не потрібен."
+            echo "::error::GitHub відхилив створення чернетки через GITHUB_TOKEN. Workflow уже запитує Contents: write. Перевір Settings → Actions → General → Workflow permissions та правила репозиторію/власника, які можуть блокувати запис. Новий секрет або PAT не потрібен."
             exit 1
           fi
 
