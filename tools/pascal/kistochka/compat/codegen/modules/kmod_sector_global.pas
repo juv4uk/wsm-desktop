@@ -4,7 +4,7 @@
   kernel_nested_shadows_unit_global). }
 unit kmod_sector_global;
 
-{$mode fpc}{$H+}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
