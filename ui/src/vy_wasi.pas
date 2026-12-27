@@ -107,8 +107,10 @@ begin
   if Right = 'own-folder' then
   begin
     if WasiHostGrantDir(H, PackageDir) then
+    begin
       WasiHostApplyCard := True;
       Exit;
+    end;
     H.Refusal := 'files=missing-dir тека пакета недоступна';
     Exit;
   end;
@@ -159,17 +161,23 @@ var
 begin
   Data := '';
   if Count <= 0 then
+  begin
     WasiStdinRead := 0;
     Exit;
+  end;
   if (H.StdinPos < 0) or (H.StdinPos > Length(H.StdinBytes)) then
+  begin
     WasiStdinRead := -ErrBadF;
     Exit;
+  end;
   Remaining := Length(H.StdinBytes) - H.StdinPos;
   if Count > Remaining then
     Count := Remaining;
   if Count <= 0 then
+  begin
     WasiStdinRead := 0;
     Exit;
+  end;
   Data := Copy(H.StdinBytes, H.StdinPos + 1, Count);
   Inc(H.StdinPos, Count);
   WasiStdinRead := Length(Data);
@@ -271,8 +279,10 @@ begin
     IdProcExit:
       begin
         if NArgs <> 1 then
+        begin
           WasiCall := wtHost;
           Exit;
+        end;
         H^.ExitCode := LongInt(A[0]);
         H^.Exited := True;
         WasiCall := wtHost;
@@ -280,8 +290,10 @@ begin
     IdArgsSizes:
       begin
         if NArgs <> 2 then
+        begin
           WasiCall := wtHost;
           Exit;
+        end;
         Cnt := Length(H^.Args);
         Sz := 0;
         for K := 0 to High(H^.Args) do
@@ -295,8 +307,10 @@ begin
     IdArgsGet:
       begin
         if NArgs <> 2 then
+        begin
           WasiCall := wtHost;
           Exit;
+        end;
         P := A[0];
         Q := A[1];
         Res := 0;
@@ -463,8 +477,10 @@ begin
     IdFdWrite:
       begin
         if NArgs <> 4 then
+        begin
           WasiCall := wtHost;
           Exit;
+        end;
         if (A[0] <> 1) and (A[0] <> 2) then
         begin
           Res := ErrBadF;
@@ -550,8 +566,10 @@ begin
   end;
   Fn := WasmFindExport(M, '_start');
   if Fn < 0 then
+  begin
     WasiRun := 'немає експорту _start';
     Exit;
+  end;
   T := WasmInvoke(Inst, Fn, [], R, Has);
   if H.Exited then
     WasiRun := ''

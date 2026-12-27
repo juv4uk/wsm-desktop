@@ -240,43 +240,65 @@ begin
   WirthFind := '';
   for I := 0 to Table.Count - 1 do
     if Table.Rules[I].Name = Name then
+    begin
       WirthFind := Table.Rules[I].Diagram;
       Exit;
+    end;
 end;
 
 function WirthRuleForKeyword(const Word: string): string;
 begin
   if (Word = 'if') or (Word = 'while') or (Word = 'for') or
      (Word = 'repeat') or (Word = 'case') or (Word = 'begin') then
+  begin
     WirthRuleForKeyword := 'оператор';
     Exit;
+  end;
   if Word = 'asm' then
+  begin
     WirthRuleForKeyword := 'асемблер';
     Exit;
+  end;
   if Word = 'program' then
+  begin
     WirthRuleForKeyword := 'програма';
     Exit;
+  end;
   if Word = 'unit' then
+  begin
     WirthRuleForKeyword := 'модуль';
     Exit;
+  end;
   if Word = 'uses' then
+  begin
     WirthRuleForKeyword := 'вживання';
     Exit;
+  end;
   if (Word = 'procedure') or (Word = 'function') or (Word = 'forward') then
+  begin
     WirthRuleForKeyword := 'підпрограма';
     Exit;
+  end;
   if (Word = 'const') or (Word = 'var') or (Word = 'type') then
+  begin
     WirthRuleForKeyword := 'оголошення';
     Exit;
+  end;
   if (Word = 'record') or (Word = 'array') or (Word = 'packed') then
+  begin
     WirthRuleForKeyword := 'тип';
     Exit;
+  end;
   if (Word = 'div') or (Word = 'mod') or (Word = 'shl') or (Word = 'shr') then
+  begin
     WirthRuleForKeyword := 'множник';
     Exit;
+  end;
   if (Word = 'or') or (Word = 'xor') then
+  begin
     WirthRuleForKeyword := 'доданок';
     Exit;
+  end;
   WirthRuleForKeyword := '';
 end;
 

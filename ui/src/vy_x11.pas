@@ -465,8 +465,10 @@ var
 
 begin
   if not RenderToBuffer(X.Info, F, @X.Pixels[0]) then
+  begin
     X11Show := 'кадр не вміщується у вікно';
     Exit;
+  end;
   PerRequest := (X.MaxRequest - 24) div X.Info.Stride;
   if PerRequest < 1 then begin X11Show := 'X-сервер приймає замалі запити'; Exit; end;
   Y := 0;

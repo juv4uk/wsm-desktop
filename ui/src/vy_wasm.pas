@@ -614,8 +614,10 @@ begin
     M.JElse[K] := -1;
   end;
   if (N < 8) or (Copy(Bytes, 1, 8) <> #0'asm'#1#0#0#0) then
+  begin
     WasmLoad := 'не модуль WebAssembly 1.0 (магія чи версія)';
     Exit;
+  end;
   P := 9;
   Seen := [];
   while (P <= N) and (Bad = '') do
@@ -927,8 +929,10 @@ begin
   WasmFindExport := -1;
   for K := 0 to High(M.Exps) do
     if (M.Exps[K].Kind = 0) and (M.Exps[K].Name = Name) then
+    begin
       WasmFindExport := M.Exps[K].Idx;
       Exit;
+    end;
 end;
 
 { ---------------------------------------------------------------- пам'ять хоста }
@@ -939,8 +943,10 @@ var
 begin
   Dest := '';
   if (Addr < 0) or (Len < 0) or (Int64(Addr) + Len > Length(I.Mem)) then
+  begin
     WasmMemRead := False;
     Exit;
+  end;
   SetLength(Dest, Len);
   for K := 0 to Len - 1 do
     Dest[K + 1] := Char(I.Mem[Addr + K + 1]);
@@ -952,8 +958,10 @@ var
   K: LongInt;
 begin
   if (Addr < 0) or (Int64(Addr) + Length(Src) > Length(I.Mem)) then
+  begin
     WasmMemWrite := False;
     Exit;
+  end;
   for K := 1 to Length(Src) do
     I.Mem[Addr + K] := Byte(Src[K]);
   WasmMemWrite := True;
@@ -966,8 +974,10 @@ end;
 function SExt(V: QWord; Bits: LongInt): QWord;
 begin
   if Bits >= 64 then
+  begin
     SExt := V;
     Exit;
+  end;
   if ((V shr (Bits - 1)) and 1) <> 0 then
     SExt := V or (High(QWord) shl Bits)
   else
@@ -977,8 +987,10 @@ end;
 function Sar64(V: QWord; N: LongInt): QWord;
 begin
   if N = 0 then
+  begin
     Sar64 := V;
     Exit;
+  end;
   Sar64 := V shr N;
   if V >= QWord($8000000000000000) then
     Sar64 := Sar64 or (High(QWord) shl (64 - N));
@@ -1152,8 +1164,10 @@ begin
   if SameSig then
     for K := 0 to A.NP - 1 do
       if A.P[K] <> B.P[K] then
+      begin
         SameSig := False;
         Exit;
+      end;
 end;
 
 function Exec(var I: TWasmInst; Fn: LongInt): TWasmTrap;
@@ -1209,8 +1223,10 @@ var
     Bt := Code[Pc];
     Inc(Pc);
     if Bt < $80 then
+    begin
       U32 := Bt;
       Exit;
+    end;
     U32 := Bt and $7F;
     Sh := 7;
     repeat
@@ -1446,31 +1462,43 @@ begin
   Done := False;
   NImp := Length(I.M.Imports);
   if (Fn < 0) or (Fn >= NImp + Length(I.M.Funcs)) then
+  begin
     Exec := wtIndex;
     Exit;
+  end;
   if Fn < NImp then
   begin
     Ty := I.M.Types[I.M.Imports[Fn].TypeIdx];
     if Ty.Float then
+    begin
       Exec := wtFloat;
       Exit;
+    end;
     if I.SP < Ty.NP then
+    begin
       Exec := wtStack;
       Exit;
+    end;
     if not Assigned(I.HostCall) then
+    begin
       Exec := wtHost;
       Exit;
+    end;
     HostRes := 0;
     T := I.HostCall(I.Ctx, @I, I.HostOf[Fn], @I.Stack[I.SP - Ty.NP], Ty.NP, HostRes);
     if T <> wtNone then
+    begin
       Exec := T;
       Exit;
+    end;
     Dec(I.SP, Ty.NP);
     if Ty.NR = 1 then
     begin
       if I.SP >= WasmStackMax then
+      begin
         Exec := wtStack;
         Exit;
+      end;
       if Ty.RT = $7F then
         HostRes := HostRes and $FFFFFFFF;
       I.Stack[I.SP] := HostRes;
@@ -1482,18 +1510,26 @@ begin
   Body := I.M.Bodies[Fn - NImp];
   Ty := I.M.Types[I.M.Funcs[Fn - NImp]];
   if Ty.Float or Body.Float then
+  begin
     Exec := wtFloat;
     Exit;
+  end;
   if I.Depth >= WasmDepthMax then
+  begin
     Exec := wtDepth;
     Exit;
+  end;
   if I.SP < Ty.NP then
+  begin
     Exec := wtStack;
     Exit;
+  end;
   Base := I.SP - Ty.NP;
   if Base + Ty.NP + Body.NLocals + 2 >= WasmStackMax then
+  begin
     Exec := wtStack;
     Exit;
+  end;
   for K := Ty.NP to Ty.NP + Body.NLocals - 1 do
     I.Stack[Base + K] := 0;
   I.SP := Base + Ty.NP + Body.NLocals;
@@ -1502,8 +1538,10 @@ begin
   LBase := I.LP;
   PushLabel(2, Body.Stop, Ty.NR);
   if T <> wtNone then
+  begin
     Exec := T;
     Exit;
+  end;
   Pc := Body.Start;
   Code := PByte(Pointer(I.M.Data)) - 1;
   P := Pc;
@@ -2269,12 +2307,16 @@ begin
   HasRes := False;
   NImp := Length(I.M.Imports);
   if (Fn < 0) or (Fn >= NImp + Length(I.M.Funcs)) then
+  begin
     WasmInvoke := wtIndex;
     Exit;
+  end;
   Ty := FuncTy(I.M, Fn);
   if Length(Args) <> Ty.NP then
+  begin
     WasmInvoke := wtIndex;
     Exit;
+  end;
   I.SP := 0;
   I.LP := 0;
   I.Depth := 0;
@@ -2318,8 +2360,10 @@ begin
     if Assigned(Resolve) then
       I.HostOf[K] := Resolve(Ctx, M.Imports[K].ModName, M.Imports[K].Name);
     if I.HostOf[K] < 0 then
+    begin
       WasmInstantiate := 'модулю не видано імпорт ' + M.Imports[K].ModName + '.' + M.Imports[K].Name;
       Exit;
+    end;
   end;
   SetLength(I.Globals, Length(M.Globals));
   for K := 0 to High(M.Globals) do
@@ -2333,8 +2377,10 @@ begin
   if M.HasMem then
   begin
     if M.MemMin > Cap then
+    begin
       WasmInstantiate := 'пам''яті потрібно ' + IntStr(M.MemMin) + ' сторінок, дозволено ' + IntStr(Cap);
       Exit;
+    end;
     if (M.MemMax >= 0) and (M.MemMax < Cap) then
       I.MaxPages := M.MemMax;
     SetLength(I.Mem, M.MemMin * WasmPage);
@@ -2343,8 +2389,10 @@ begin
     begin
       Seg := M.Segs[K];
       if Int64(Seg.Off) + Seg.Len > Length(I.Mem) then
+      begin
         WasmInstantiate := 'сегмент даних виходить за пам''ять';
         Exit;
+      end;
       for J := 0 to Seg.Len - 1 do
         I.Mem[Seg.Off + J + 1] := Byte(M.Data[Seg.Pos + J]);
     end;
@@ -2353,8 +2401,10 @@ begin
   begin
     T := WasmInvoke(I, M.StartFunc, [], Dummy, HasR);
     if T <> wtNone then
+    begin
       WasmInstantiate := 'start: ' + WasmTrapText(T);
       Exit;
+    end;
   end;
   WasmInstantiate := '';
 end;

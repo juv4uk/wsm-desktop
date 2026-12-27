@@ -151,8 +151,10 @@ begin
   Text := '';
   {$IFDEF UNIX}
   if (FpStat(Path, St) <> 0) or not FpS_ISREG(St.st_mode) then
+  begin
     ReadThemeFile := OsExtractFileName(Path) + ': не звичайний файл';
     Exit;
+  end;
   {$ENDIF}
   { Без try..except: TOsFile повертає код, а не кидає. }
   OsFileInit(F);
@@ -184,12 +186,16 @@ var
 begin
   P := PatGray50;
   if Length(Hex) <> 16 then
+  begin
     ParsePattern := False;
     Exit;
+  end;
   for I := 1 to 16 do
     if not (Hex[I] in ['0'..'9', 'A'..'F', 'a'..'f']) then
+    begin
       ParsePattern := False;
       Exit;
+    end;
   for I := 0 to 7 do
   begin
     V := OsStrToIntDef('$' + Copy(Hex, I * 2 + 1, 2), 0);
@@ -215,8 +221,10 @@ begin
         Continue;
       E := Pos('=', Line);
       if E < 2 then
+      begin
         ParseConf := 'theme.conf, рядок ' + OsIntToStr(I + 1) + ': очікується ключ=значення';
         Exit;
+      end;
       Key := OsTrim(Copy(Line, 1, E - 1));
       Value := OsTrim(Copy(Line, E + 1, Length(Line)));
       if Key = 'title' then
@@ -224,8 +232,10 @@ begin
       else if Key = 'desk.pattern' then
       begin
         if not ParsePattern(Value, Pattern) then
+        begin
           ParseConf := 'theme.conf: desk.pattern це 16 шістнадцяткових цифр';
           Exit;
+        end;
         HasPattern := True;
       end;
       { невідомі ключі ігноруємо: новіша тема лишається придатною }
@@ -244,20 +254,26 @@ begin
   L := OsSplitLines(Text);
   begin
     if Length(L) <> IconSize then
+    begin
       ParseIcon := Name + ': потрібно ' + OsIntToStr(IconSize) + ' рядки';
       Exit;
+    end;
     for R := 0 to IconSize - 1 do
     begin
       S := L[R];
       if Length(S) > IconSize then
+      begin
         ParseIcon := Name + ', рядок ' + OsIntToStr(R + 1) + ': довший за ' + OsIntToStr(IconSize);
         Exit;
+      end;
       while Length(S) < IconSize do
         S := S + ' ';
       for C := 1 to IconSize do
         if not (S[C] in ['#', '.', ' ']) then
+        begin
           ParseIcon := Name + ', рядок ' + OsIntToStr(R + 1) + ': дозволено лише # . і пропуск';
           Exit;
+        end;
       Rows[R] := S;
     end;
   end;
@@ -276,8 +292,10 @@ begin
   ThemeReset;
   Base := OsIncludeTrailingPathDelimiter(Dir);
   if OsFileExists(Base + 'theme.conf') <> osOk then
+  begin
     ThemeLoad := 'немає theme.conf у теці ' + Dir;
     Exit;
+  end;
   Title := '';
   Pattern := PatGray50;
   HasPattern := False;
@@ -299,8 +317,10 @@ begin
       де винятків немає. }
     Glyphs := FontParse(Text, FErr);
     if FErr <> '' then
+    begin
       ThemeLoad := 'font.txt: ' + FErr;
       Exit;
+    end;
   end;
   for I := 0 to IconCount - 1 do
   begin
@@ -337,8 +357,10 @@ begin
   ThemeError := '';
   ThemeReset;
   if Name = '' then
+  begin
     ThemeSelect := True;
     Exit;
+  end;
   if not ThemeNameValid(Name) then
   begin
     ThemeError := 'негодяща назва теми';
