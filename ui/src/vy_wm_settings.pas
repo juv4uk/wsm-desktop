@@ -5,12 +5,12 @@
   кличе їх. }
 unit vy_wm_settings;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}
 
 interface
 
 uses
-  vy_wm_types,
+  vy_wm_about, vy_wm_panels, vy_wm_types,
   vy_region, vy_wm;
 
 { Вікно "Налаштування" (Lisa: усе в одному місці): список сторінок "Екран" і "Клавіатура". "Відкрити"

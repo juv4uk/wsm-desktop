@@ -25,7 +25,7 @@
 
   Файл ключа - звичайний Guix public-key S-expression ⟨*.pub).
 }
-{$mode objfpc}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
 unit bazar_guix_signature;
 
 interface
