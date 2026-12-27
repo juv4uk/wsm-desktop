@@ -4,11 +4,13 @@
 program bazar_kistochka_build_selftest;
 
 uses
-  SysUtils, bazar_kistochka_build;
+  SysUtils, Classes, bazar_kistochka_build, bazar_cpu_build;
 
 var
   Checks, Failures: LongInt;
-  Log, ErrorText: string;
+  Log, ErrorText, CompilerPath, WorkDir, SourceDir, OutputDir: string;
+  Source: TStringList;
+  ExitCode: LongInt;
 
 procedure Check(const Name: string; Condition: Boolean);
 begin
@@ -43,6 +45,73 @@ begin
   Check('не .pas проєкт - відмова',
     not CompileKistochkaProject('/usr/bin/kistochka', GetTempDir,
       'hello.txt', GetTempDir, 'hello', Log, ErrorText));
+
+  CompilerPath := '';
+  if ParamCount > 0 then
+    CompilerPath := ParamStr(1);
+  Check('справжній бінарник Кісточки передано в backend selftest',
+    (CompilerPath <> '') and FileExists(CompilerPath));
+
+  if (CompilerPath <> '') and FileExists(CompilerPath) then
+  begin
+    WorkDir := GetTempFileName(GetTempDir(False), 'bazar-kistochka-');
+    if FileExists(WorkDir) then
+      DeleteFile(WorkDir);
+    Check('тимчасову теку для компіляції створено',
+      ForceDirectories(WorkDir));
+    SourceDir := WorkDir + PathDelim + 'src';
+    OutputDir := WorkDir + PathDelim + 'out';
+    Check('теки джерела й результату створено',
+      ForceDirectories(SourceDir) and ForceDirectories(OutputDir));
+
+    Source := TStringList.Create;
+    try
+      Source.Text :=
+        '{$mode fpc}' + LineEnding +
+        'program bazar_kistochka_define;' + LineEnding +
+        'begin' + LineEnding +
+        '{$ifdef WSM_KERNEL}' + LineEnding +
+        '  WriteLn(''KERNEL'');' + LineEnding +
+        '{$else}' + LineEnding +
+        '  WriteLn(''HOST'');' + LineEnding +
+        '{$endif}' + LineEnding +
+        'end.';
+      Source.SaveToFile(SourceDir + PathDelim + 'kernel.pas');
+    finally
+      Source.Free;
+    end;
+
+    Check('backend збирає пакетний проєкт із WSM_KERNEL',
+      CompileKistochkaProjectWithDefines(CompilerPath, SourceDir, 'kernel.pas',
+        OutputDir, 'kernel', 'WSM_KERNEL', Log, ErrorText));
+    if FileExists(OutputDir + PathDelim + 'kernel') then
+    begin
+      Check('WSM_KERNEL через Bazar helper обирає kernel branch',
+        RunCapture(OutputDir + PathDelim + 'kernel', OutputDir, [], Log,
+          ExitCode, ErrorText) and (ExitCode = 0) and (Trim(Log) = 'KERNEL'));
+      DeleteFile(OutputDir + PathDelim + 'kernel');
+    end
+    else
+      Check('WSM_KERNEL створив виконуваний kernel-пакет', False);
+
+    Check('backend збирає той самий пакет без define',
+      CompileKistochkaProjectWithDefines(CompilerPath, SourceDir, 'kernel.pas',
+        OutputDir, 'host', '', Log, ErrorText));
+    if FileExists(OutputDir + PathDelim + 'host') then
+    begin
+      Check('без define через Bazar helper обирається host branch',
+        RunCapture(OutputDir + PathDelim + 'host', OutputDir, [], Log,
+          ExitCode, ErrorText) and (ExitCode = 0) and (Trim(Log) = 'HOST'));
+      DeleteFile(OutputDir + PathDelim + 'host');
+    end
+    else
+      Check('порожній список define створив host-пакет', False);
+
+    DeleteFile(SourceDir + PathDelim + 'kernel.pas');
+    RemoveDir(SourceDir);
+    RemoveDir(OutputDir);
+    RemoveDir(WorkDir);
+  end;
 
   if Failures > 0 then
   begin
