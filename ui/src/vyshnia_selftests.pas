@@ -1556,6 +1556,20 @@ var
   Seed0, Sum1, Sum2: Int64;
 begin
   Seed0 := SeedValue;
+  Check('координати галактики: зсув на нуль не змінює значення',
+    GalaxyCellCoordinate(Low(Int64), 0) = Low(Int64));
+  Check('координати галактики: додатне значення ділиться степенем двійки',
+    (GalaxyCellCoordinate(65535, 16) = 0) and
+    (GalaxyCellCoordinate(65536, 16) = 1));
+  Check('координати галактики: від''ємне значення округлюється вниз',
+    (GalaxyCellCoordinate(-1, 1) = -1) and
+    (GalaxyCellCoordinate(-5, 1) = -3));
+  Check('координати галактики: межі від''ємної клітинки точні',
+    (GalaxyCellCoordinate(-65536, 16) = -1) and
+    (GalaxyCellCoordinate(-65537, 16) = -2));
+  Check('координати галактики: зсув за ширину слова зберігає знак',
+    (GalaxyCellCoordinate(Low(Int64), 64) = -1) and
+    (GalaxyCellCoordinate(High(Int64), 64) = 0));
   Check('галактика: центр яскравіший за диск, диск за порожнечу',
         (GalaxyLum(0, 0) > GalaxyLum(12 * GalaxyCoordOne, 0)) and
         (GalaxyLum(12 * GalaxyCoordOne, 0) >
