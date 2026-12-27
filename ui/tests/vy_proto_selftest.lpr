@@ -8,7 +8,7 @@
 }
 program vy_proto_selftest;
 
-{$mode fpc}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   vy_wm_types,
@@ -23,8 +23,8 @@ var
   прибираємо метадані codepage без перекодування і порівнюємо саме байти. }
 function ProtocolBytes(const Value: UTF8String): RawByteString;
 begin
-  Result := RawByteString(Value);
-  SetCodePage(Result, CP_NONE, False);
+  ProtocolBytes := RawByteString(Value);
+  SetCodePage(ProtocolBytes, CP_NONE, False);
 end;
 
 function SameUtf8Bytes(const Actual: ShortString;
@@ -32,13 +32,13 @@ function SameUtf8Bytes(const Actual: ShortString;
 var
   I: LongInt;
 begin
-  Result := False;
+  SameUtf8Bytes := False;
   if Length(Actual) <> Length(Expected) then
     Exit;
   for I := 1 to Length(Actual) do
     if Ord(Actual[I]) <> Ord(Expected[I]) then
       Exit;
-  Result := True;
+  SameUtf8Bytes := True;
 end;
 
 procedure Check(const Name: string; Ok: Boolean; const Detail: string); overload;

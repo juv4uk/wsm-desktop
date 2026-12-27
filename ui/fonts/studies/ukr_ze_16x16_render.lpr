@@ -7,7 +7,7 @@
 }
 program ukr_ze_16x16_render;
 
-{$mode fpc}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   {$ifdef unix}cwstring,{$endif}
@@ -58,11 +58,11 @@ end;
 function GlyphAt(Panel: LongInt): TZeBitmap16;
 begin
   case Panel of
-    0: Result := ZeWave16;
-    1: Result := ZeTailed16;
-    2: Result := ZeDoubleHook16;
+    0: GlyphAt := ZeWave16;
+    1: GlyphAt := ZeTailed16;
+    2: GlyphAt := ZeDoubleHook16;
   else
-    Result := BlankGlyph;
+    GlyphAt := BlankGlyph;
   end;
 end;
 

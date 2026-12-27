@@ -7,7 +7,7 @@
 }
 unit vy_diski;
 
-{$mode fpc}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -35,7 +35,7 @@ function ExecuteDiskAction(OwnerContext, ActionIndex: LongInt): Boolean;
 var
   Action: TActionSpec;
 begin
-  Result := False;
+  ExecuteDiskAction := False;
   if (OwnerContext <> Me) or
      not AppKronaReadAction(ActionIndex, Action) then
     Exit;
@@ -46,7 +46,7 @@ begin
   if Files then
     FailyReset;
   Sync;
-  Result := True;
+  ExecuteDiskAction := True;
 end;
 
 function RegisterDiskSource: Boolean;
@@ -54,7 +54,7 @@ var
   Spec: TActionSpec;
   Error: TActionError;
 begin
-  Result := False;
+  RegisterDiskSource := False;
   if not ActionSourceCreate(askDevice, DiskDeviceSourceId,
     DiskSource, Error) then
     Exit;
@@ -71,7 +71,7 @@ begin
     Exit;
   if not AppAddSource(Me, DiskSource) then
     Exit;
-  Result := AppActionBind(Me, DiskDeviceActionReload, 'Диск', nil);
+  RegisterDiskSource := AppActionBind(Me, DiskDeviceActionReload, 'Диск', nil);
 end;
 
 procedure Draw(var G: TCellGrid);
@@ -157,7 +157,7 @@ end;
 
 function FilesKey(Key: LongInt): Boolean;
 begin
-  Result := True;
+  FilesKey := True;
   case Key of
     kEnter, kRight: OpenItem;
     kBackspace, kEsc, kLeft: Back;
@@ -168,9 +168,9 @@ begin
     kHome: FailyFirst;
     kEnd: FailyLast;
   else
-    Result := False;
+    FilesKey := False;
   end;
-  if Result then
+  if FilesKey then
     Sync;
 end;
 
@@ -212,12 +212,12 @@ end;
 
 function Keys(Key, Mods: LongInt): Boolean;
 begin
-  Result := False;
+  Keys := False;
   if Mods <> 0 then
     Exit;
   if Files then
     Exit(FilesKey(Key));
-  Result := True;
+  Keys := True;
   if (Key >= Ord('0')) and (Key <= Ord('9')) then
     DiskViewDigit(Key - Ord('0'))
   else
@@ -239,9 +239,9 @@ begin
       kUp: DiskViewStepUp;
       kDown: DiskViewStepDown;
     else
-      Result := False;
+      Keys := False;
     end;
-  if Result then
+  if Keys then
     Sync;
 end;
 
@@ -266,7 +266,7 @@ begin
   AppOnKey(Me, @Keys);
   DiskViewReset;
   Sync;
-  Result := Me;
+  DiskiRegister := Me;
 end;
 
 end.
