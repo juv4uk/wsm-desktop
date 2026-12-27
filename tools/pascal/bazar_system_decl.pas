@@ -16,6 +16,12 @@
     service-count=K                    (необов'язково)
     service.1=... service.K=...        (необов'язково, по порядку)
     setting.<ключ>=<значення>          (необов'язково, порядок вільний)
+    hardware.cpu-level=v1..v4          (необов'язково; одне з двох із system.cpu-level)
+    hardware.screen=<ширина>x<висота>  (необов'язково)
+    hardware.memory-mib=<МіБ>          (необов'язково)
+    hardware.board=<ідентифікатор>     (необов'язково)
+    device.N=pci:<ven>:<dev>           (необов'язково, по порядку, разом із driver.N)
+    driver.N=<пакет>                   (необов'язково, по порядку, разом із device.N)
     boot.loader=<файл>
     boot.kernel=<файл>
 
@@ -50,6 +56,17 @@ type
     Services: TSystemStringArray;
     SettingKeys: TSystemStringArray;
     SettingValues: TSystemStringArray;
+    { Залізо (ADR 0050): намір, а не факти машини. Порожнє поле = «як є».
+      CpuLevelInHardware каже, яким із двох ключів оголошено рівень
+      (system.cpu-level чи hardware.cpu-level) — щоб запис читався назад
+      байт-у-байт. HwDevices і HwDrivers завжди однієї довжини: device.N
+      без driver.N і навпаки — відмова. }
+    CpuLevelInHardware: Boolean;
+    HwScreen: string;
+    HwMemoryMib: LongInt;
+    HwBoard: string;
+    HwDevices: TSystemStringArray;
+    HwDrivers: TSystemStringArray;
     BootLoader: string;
     BootKernel: string;
   end;
@@ -78,6 +95,13 @@ const
   DeclMaxPackages = 4096;
   DeclMaxServices = 4096;
   DeclMaxSettings = 4096;
+  DeclMaxDevices = 256;
+  HwMinWidth = 320;
+  HwMaxWidth = 16384;
+  HwMinHeight = 240;
+  HwMaxHeight = 16384;
+  HwMinMemoryMib = 64;
+  HwMaxMemoryMib = 1048576;
 
   { Ранги канонічного порядку: менший ранг мусить іти раніше. }
   KindDeclaration = 0;
@@ -91,8 +115,14 @@ const
   KindServiceCount = 8;
   KindService = 9;
   KindSetting = 10;
-  KindBootLoader = 11;
-  KindBootKernel = 12;
+  KindHwCpuLevel = 11;
+  KindHwScreen = 12;
+  KindHwMemory = 13;
+  KindHwBoard = 14;
+  KindHwDevice = 15;
+  KindHwDriver = 16;
+  KindBootLoader = 17;
+  KindBootKernel = 18;
   KindUnknown = -1;
 
 function NextLine(const Text: string; var Position: SizeInt;
@@ -238,7 +268,29 @@ begin
       Ordinal := 0;
   end
   else if Copy(Key, 1, 8) = 'setting.' then
-    KeyKind := KindSetting;
+    KeyKind := KindSetting
+  else if Key = 'hardware.cpu-level' then
+    KeyKind := KindHwCpuLevel
+  else if Key = 'hardware.screen' then
+    KeyKind := KindHwScreen
+  else if Key = 'hardware.memory-mib' then
+    KeyKind := KindHwMemory
+  else if Key = 'hardware.board' then
+    KeyKind := KindHwBoard
+  else if Copy(Key, 1, 7) = 'device.' then
+  begin
+    KeyKind := KindHwDevice;
+    Suffix := Copy(Key, 8, MaxInt);
+    if not ParseSmallPositive(Suffix, DeclMaxDevices, Ordinal) then
+      Ordinal := 0;
+  end
+  else if Copy(Key, 1, 7) = 'driver.' then
+  begin
+    KeyKind := KindHwDriver;
+    Suffix := Copy(Key, 8, MaxInt);
+    if not ParseSmallPositive(Suffix, DeclMaxDevices, Ordinal) then
+      Ordinal := 0;
+  end;
 end;
 
 { Ім'я-версія без 7hex: два сегменти через останній дефіс, кожен за
@@ -260,6 +312,73 @@ begin
   VersionPart := Copy(Value, I + 1, MaxInt);
   DeclStemValid := PackageSegmentValid(NamePart, 63, False) and
     PackageSegmentValid(VersionPart, 31, True);
+end;
+
+{ Шістнадцятирічна цифра PCI-ідентифікатора: лише малі 0..9a..f. }
+function IsHexDigit(C: Char): Boolean;
+begin
+  IsHexDigit := (C in ['0'..'9', 'a'..'f']);
+end;
+
+{ device.N = pci:<ven>:<dev>, рівно 4+4 шістнадцятирічні цифри. }
+function IsPciId(const Value: string): Boolean;
+var
+  I: LongInt;
+begin
+  IsPciId := False;
+  if Length(Value) <> 13 then
+    Exit;
+  if Copy(Value, 1, 4) <> 'pci:' then
+    Exit;
+  if Value[9] <> ':' then
+    Exit;
+  for I := 5 to 8 do
+    if not IsHexDigit(Value[I]) then
+      Exit;
+  for I := 10 to 13 do
+    if not IsHexDigit(Value[I]) then
+      Exit;
+  IsPciId := True;
+end;
+
+{ hardware.screen = <ширина>x<висота>, канонічні числа без ведучого нуля. }
+function IsScreenSpec(const Value: string): Boolean;
+var
+  At, W, H: LongInt;
+begin
+  IsScreenSpec := False;
+  At := Pos('x', Value);
+  if At <= 1 then
+    Exit;
+  if not ParseSmallPositive(Copy(Value, 1, At - 1), HwMaxWidth, W) then
+    Exit;
+  if not ParseSmallPositive(Copy(Value, At + 1, MaxInt), HwMaxHeight, H) then
+    Exit;
+  if (W < HwMinWidth) or (H < HwMinHeight) then
+    Exit;
+  IsScreenSpec := True;
+end;
+
+{ Ідентифікатор плати й ім'я пакета-драйвера: та сама граматика, що в
+  служби (літери, цифри, '.', '_', '-'), без порожнього. }
+function IsHwNameValid(const Value: string): Boolean;
+var
+  I: LongInt;
+begin
+  IsHwNameValid := Value <> '';
+  if not IsHwNameValid then
+    Exit;
+  if Length(Value) > 128 then
+  begin
+    IsHwNameValid := False;
+    Exit;
+  end;
+  for I := 1 to Length(Value) do
+    if not IsServiceNameChar(Value[I]) then
+    begin
+      IsHwNameValid := False;
+      Exit;
+    end;
 end;
 
 { Спільна перевірка вже розібраної декларації: нею користуються і
@@ -418,6 +537,57 @@ begin
       end;
   end;
 
+  if (Decl.HwScreen <> '') and not IsScreenSpec(Decl.HwScreen) then
+  begin
+    ErrorText := 'hardware.screen має бути <ширина>x<висота>, а не ' +
+      Decl.HwScreen;
+    Exit;
+  end;
+  if (Decl.HwMemoryMib <> 0) and
+     ((Decl.HwMemoryMib < HwMinMemoryMib) or
+      (Decl.HwMemoryMib > HwMaxMemoryMib)) then
+  begin
+    ErrorText := 'hardware.memory-mib має бути від ' +
+      IntToStr(HwMinMemoryMib) + ' до ' + IntToStr(HwMaxMemoryMib) + ' МіБ';
+    Exit;
+  end;
+  if (Decl.HwBoard <> '') and not IsHwNameValid(Decl.HwBoard) then
+  begin
+    ErrorText := 'недопустимий hardware.board: ' + Decl.HwBoard;
+    Exit;
+  end;
+  if Length(Decl.HwDevices) <> Length(Decl.HwDrivers) then
+  begin
+    ErrorText := 'кількість device.N і driver.N не збігається';
+    Exit;
+  end;
+  if Length(Decl.HwDevices) > DeclMaxDevices then
+  begin
+    ErrorText := 'декларація містить забагато device.N';
+    Exit;
+  end;
+  for I := 0 to Length(Decl.HwDevices) - 1 do
+  begin
+    if not IsPciId(Decl.HwDevices[I]) then
+    begin
+      ErrorText := 'device.N має бути pci:<ven>:<dev>, а не ' +
+        Decl.HwDevices[I];
+      Exit;
+    end;
+    for J := 0 to I - 1 do
+      if Decl.HwDevices[J] = Decl.HwDevices[I] then
+      begin
+        ErrorText := 'декларація містить повторний пристрій: ' +
+          Decl.HwDevices[I];
+        Exit;
+      end;
+    if not IsHwNameValid(Decl.HwDrivers[I]) then
+    begin
+      ErrorText := 'недопустимий driver.N: ' + Decl.HwDrivers[I];
+      Exit;
+    end;
+  end;
+
   if Decl.BootLoader = '' then
   begin
     ErrorText := 'декларація не містить boot.loader';
@@ -452,7 +622,8 @@ var
   Kind, LastKind, Ordinal, LastOrdinal: LongInt;
   Keys: TSystemStringArray;
   HasName, HasCpuLevel, HasPackageCount, HasBootLoader, HasBootKernel: Boolean;
-  PackageCount, ServiceCount: LongInt;
+  HasHwCpuLevel: Boolean;
+  PackageCount, ServiceCount, HwMem: LongInt;
   CpuValue: Byte;
 begin
   BazarSystemDeclParse := False;
@@ -466,6 +637,12 @@ begin
   SetLength(Decl.Services, 0);
   SetLength(Decl.SettingKeys, 0);
   SetLength(Decl.SettingValues, 0);
+  Decl.CpuLevelInHardware := False;
+  Decl.HwScreen := '';
+  Decl.HwMemoryMib := 0;
+  Decl.HwBoard := '';
+  SetLength(Decl.HwDevices, 0);
+  SetLength(Decl.HwDrivers, 0);
   Decl.BootLoader := '';
   Decl.BootKernel := '';
 
@@ -481,6 +658,7 @@ begin
   LastOrdinal := 0;
   HasName := False;
   HasCpuLevel := False;
+  HasHwCpuLevel := False;
   HasPackageCount := False;
   HasBootLoader := False;
   HasBootKernel := False;
@@ -652,6 +830,88 @@ begin
           Decl.SettingKeys[High(Decl.SettingKeys)] := Suffix;
           Decl.SettingValues[High(Decl.SettingValues)] := Value;
         end;
+      KindHwCpuLevel:
+        begin
+          if not CardHardwareLevelParse(Value, CpuValue) then
+          begin
+            ErrorText := 'hardware.cpu-level має бути v1..v4, а не ' + Value;
+            Exit;
+          end;
+          Decl.CpuLevel := CpuValue;
+          Decl.CpuLevelInHardware := True;
+          HasHwCpuLevel := True;
+        end;
+      KindHwScreen:
+        begin
+          if not IsScreenSpec(Value) then
+          begin
+            ErrorText := 'hardware.screen має бути <ширина>x<висота>, а не ' +
+              Value;
+            Exit;
+          end;
+          Decl.HwScreen := Value;
+        end;
+      KindHwMemory:
+        begin
+          if not ParseSmallPositive(Value, HwMaxMemoryMib, HwMem) or
+             (HwMem < HwMinMemoryMib) then
+          begin
+            ErrorText := 'hardware.memory-mib має бути від ' +
+              IntToStr(HwMinMemoryMib) + ' до ' + IntToStr(HwMaxMemoryMib) +
+              ' МіБ, а не ' + Value;
+            Exit;
+          end;
+          Decl.HwMemoryMib := HwMem;
+        end;
+      KindHwBoard:
+        begin
+          if not IsHwNameValid(Value) then
+          begin
+            ErrorText := 'недопустимий hardware.board: ' + Value;
+            Exit;
+          end;
+          Decl.HwBoard := Value;
+        end;
+      KindHwDevice, KindHwDriver:
+        begin
+          { Нумерація device.N і driver.N іде підряд від 1 кожна своя;
+            LastOrdinal спільний, тож на зміні роду він скидається. }
+          if Kind <> LastKind then
+            LastOrdinal := 0;
+          if Ordinal = 0 then
+          begin
+            ErrorText := 'недопустимий номер ' + Key;
+            Exit;
+          end;
+          if Ordinal <> LastOrdinal + 1 then
+          begin
+            ErrorText := 'неканонічний порядок ' + Key + ': очікувався ' +
+              Copy(Key, 1, Length(Key) - Length(IntToStr(Ordinal))) +
+              IntToStr(LastOrdinal + 1);
+            Exit;
+          end;
+          LastOrdinal := Ordinal;
+          if Kind = KindHwDevice then
+          begin
+            if not IsPciId(Value) then
+            begin
+              ErrorText := 'device.N має бути pci:<ven>:<dev>, а не ' + Value;
+              Exit;
+            end;
+            SetLength(Decl.HwDevices, Length(Decl.HwDevices) + 1);
+            Decl.HwDevices[High(Decl.HwDevices)] := Value;
+          end
+          else
+          begin
+            if not IsHwNameValid(Value) then
+            begin
+              ErrorText := 'недопустимий driver.N: ' + Value;
+              Exit;
+            end;
+            SetLength(Decl.HwDrivers, Length(Decl.HwDrivers) + 1);
+            Decl.HwDrivers[High(Decl.HwDrivers)] := Value;
+          end;
+        end;
       KindPackageCount:
         begin
           if not ParseSmallPositive(Value, DeclMaxPackages, PackageCount) then
@@ -704,7 +964,8 @@ begin
 
     SetLength(Keys, Length(Keys) + 1);
     Keys[High(Keys)] := Key;
-    if Length(Keys) > DeclMaxPackages + DeclMaxServices + DeclMaxSettings + 8 then
+    if Length(Keys) > DeclMaxPackages + DeclMaxServices + DeclMaxSettings +
+      DeclMaxDevices * 2 + 16 then
     begin
       ErrorText := 'декларація містить забагато полів';
       Exit;
@@ -721,9 +982,19 @@ begin
     ErrorText := 'декларація не містить system.name';
     Exit;
   end;
-  if not HasCpuLevel then
+  if HasCpuLevel and HasHwCpuLevel then
+  begin
+    ErrorText := 'system.cpu-level і hardware.cpu-level одночасно: оберіть одне';
+    Exit;
+  end;
+  if not (HasCpuLevel or HasHwCpuLevel) then
   begin
     ErrorText := 'декларація не містить system.cpu-level';
+    Exit;
+  end;
+  if Length(Decl.HwDevices) <> Length(Decl.HwDrivers) then
+  begin
+    ErrorText := 'device.N без driver.N (або навпаки): пари мають збігатися';
     Exit;
   end;
   if not HasPackageCount then
@@ -794,9 +1065,11 @@ begin
     Exit;
 
   Text := 'declaration=' + DeclFormatVersion + #10 +
-    'system.name=' + Decl.Name + #10 +
-    'system.cpu-level=v' + IntToStr(LongInt(Decl.CpuLevel)) + #10 +
-    'package-count=' + IntToStr(Length(Decl.PackageIds)) + #10;
+    'system.name=' + Decl.Name + #10;
+  if not Decl.CpuLevelInHardware then
+    Text := Text + 'system.cpu-level=v' +
+      IntToStr(LongInt(Decl.CpuLevel)) + #10;
+  Text := Text + 'package-count=' + IntToStr(Length(Decl.PackageIds)) + #10;
   for I := 0 to Length(Decl.PackageIds) - 1 do
     Text := Text + 'package.' + IntToStr(I + 1) + '=' + Decl.PackageIds[I] +
       #10;
@@ -824,6 +1097,27 @@ begin
   for I := 0 to Length(Decl.SettingKeys) - 1 do
     Text := Text + 'setting.' + Decl.SettingKeys[I] + '=' +
       Decl.SettingValues[I] + #10;
+  if Decl.CpuLevelInHardware or (Decl.HwScreen <> '') or
+     (Decl.HwMemoryMib <> 0) or (Decl.HwBoard <> '') or
+     (Length(Decl.HwDevices) > 0) then
+  begin
+    if Decl.CpuLevelInHardware then
+      Text := Text + 'hardware.cpu-level=v' +
+        IntToStr(LongInt(Decl.CpuLevel)) + #10;
+    if Decl.HwScreen <> '' then
+      Text := Text + 'hardware.screen=' + Decl.HwScreen + #10;
+    if Decl.HwMemoryMib <> 0 then
+      Text := Text + 'hardware.memory-mib=' +
+        IntToStr(Decl.HwMemoryMib) + #10;
+    if Decl.HwBoard <> '' then
+      Text := Text + 'hardware.board=' + Decl.HwBoard + #10;
+    for I := 0 to Length(Decl.HwDevices) - 1 do
+      Text := Text + 'device.' + IntToStr(I + 1) + '=' +
+        Decl.HwDevices[I] + #10;
+    for I := 0 to Length(Decl.HwDrivers) - 1 do
+      Text := Text + 'driver.' + IntToStr(I + 1) + '=' +
+        Decl.HwDrivers[I] + #10;
+  end;
   Text := Text + 'boot.loader=' + Decl.BootLoader + #10 +
     'boot.kernel=' + Decl.BootKernel + #10;
 

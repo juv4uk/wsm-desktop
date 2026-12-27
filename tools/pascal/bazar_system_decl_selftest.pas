@@ -19,7 +19,8 @@ uses
 var
   Checks, Failures: LongInt;
   DeclPath, SampleText, ErrorText, Text1, Text2, BadText: string;
-  Decl, Again: TSystemDecl;
+  HwText, HwText2: string;
+  Decl, Again, HwDecl: TSystemDecl;
 
 procedure Check(const Name: string; Condition: Boolean);
 begin
@@ -92,6 +93,11 @@ var
 begin
   SameDecl := False;
   if (A.Name <> B.Name) or (A.CpuLevel <> B.CpuLevel) or
+     (A.CpuLevelInHardware <> B.CpuLevelInHardware) or
+     (A.HwScreen <> B.HwScreen) or (A.HwMemoryMib <> B.HwMemoryMib) or
+     (A.HwBoard <> B.HwBoard) or
+     (Length(A.HwDevices) <> Length(B.HwDevices)) or
+     (Length(A.HwDrivers) <> Length(B.HwDrivers)) or
      (A.BootLoader <> B.BootLoader) or (A.BootKernel <> B.BootKernel) or
      (Length(A.PackageIds) <> Length(B.PackageIds)) or
      (Length(A.Services) <> Length(B.Services)) or
@@ -109,6 +115,12 @@ begin
       Exit;
   for I := 0 to Length(A.SettingValues) - 1 do
     if A.SettingValues[I] <> B.SettingValues[I] then
+      Exit;
+  for I := 0 to Length(A.HwDevices) - 1 do
+    if A.HwDevices[I] <> B.HwDevices[I] then
+      Exit;
+  for I := 0 to Length(A.HwDrivers) - 1 do
+    if A.HwDrivers[I] <> B.HwDrivers[I] then
       Exit;
   SameDecl := True;
 end;
@@ -370,6 +382,85 @@ begin
   SetLength(Again.PackageIds, 0);
   Check('запис відхиляє декларацію без пакетів',
     not BazarSystemDeclSerialize(Again, Text2, ErrorText));
+
+  { --- блок hardware.* (ADR 0050): залізо в декларації --- }
+  HwText := ReplaceOnce(Text1, 'boot.loader=',
+    'hardware.screen=1920x1080' + #10 +
+    'hardware.memory-mib=8192' + #10 +
+    'hardware.board=x86_64-generic' + #10 +
+    'device.1=pci:8086:1234' + #10 +
+    'driver.1=wsm.kernel_hw' + #10 +
+    'boot.loader=');
+  Check('hardware.* і пари device.N/driver.N розбираються',
+    BazarSystemDeclParse(HwText, HwDecl, ErrorText));
+  Check('hardware.screen=1920x1080', HwDecl.HwScreen = '1920x1080');
+  Check('hardware.memory-mib=8192', HwDecl.HwMemoryMib = 8192);
+  Check('hardware.board=x86_64-generic',
+    HwDecl.HwBoard = 'x86_64-generic');
+  Check('один пристрій pci:8086:1234 і драйвер wsm.kernel_hw',
+    (Length(HwDecl.HwDevices) = 1) and (Length(HwDecl.HwDrivers) = 1) and
+    (HwDecl.HwDevices[0] = 'pci:8086:1234') and
+    (HwDecl.HwDrivers[0] = 'wsm.kernel_hw'));
+  Check('запис hardware.* повертає той самий текст',
+    BazarSystemDeclSerialize(HwDecl, Text2, ErrorText) and (Text2 = HwText));
+
+  HwText2 := ReplaceOnce(Text1, 'system.cpu-level=v2' + #10, '');
+  HwText2 := ReplaceOnce(HwText2, 'boot.loader=',
+    'hardware.cpu-level=v3' + #10 + 'boot.loader=');
+  Check('hardware.cpu-level=v3 замість system.cpu-level розбирається',
+    BazarSystemDeclParse(HwText2, HwDecl, ErrorText));
+  Check('рівень 3 і позначка hardware.cpu-level',
+    (HwDecl.CpuLevel = 3) and HwDecl.CpuLevelInHardware);
+  Check('запис лишає hardware.cpu-level на своєму місці',
+    BazarSystemDeclSerialize(HwDecl, Text2, ErrorText) and (Text2 = HwText2));
+
+  Check('обидва cpu-level одночасно відхиляються',
+    ParseRejects(ReplaceOnce(Text1, 'boot.loader=',
+      'hardware.cpu-level=v2' + #10 + 'boot.loader='), ErrorText));
+  Check('hardware.cpu-level=v5 відхиляється',
+    ParseRejects(ReplaceOnce(
+      ReplaceOnce(Text1, 'system.cpu-level=v2' + #10, ''),
+      'boot.loader=', 'hardware.cpu-level=v5' + #10 + 'boot.loader='),
+      ErrorText));
+  Check('hardware.screen=1920*1080 відхиляється',
+    ParseRejects(ReplaceOnce(Text1, 'boot.loader=',
+      'hardware.screen=1920*1080' + #10 + 'boot.loader='), ErrorText));
+  Check('hardware.screen=100x100 (нижче мінімуму) відхиляється',
+    ParseRejects(ReplaceOnce(Text1, 'boot.loader=',
+      'hardware.screen=100x100' + #10 + 'boot.loader='), ErrorText));
+  Check('hardware.memory-mib=16 (нижче мінімуму) відхиляється',
+    ParseRejects(ReplaceOnce(Text1, 'boot.loader=',
+      'hardware.memory-mib=16' + #10 + 'boot.loader='), ErrorText));
+  Check('hardware.board із пробілом відхиляється',
+    ParseRejects(ReplaceOnce(Text1, 'boot.loader=',
+      'hardware.board=x86 64' + #10 + 'boot.loader='), ErrorText));
+  Check('device.N без driver.N відхиляється',
+    ParseRejects(ReplaceOnce(Text1, 'boot.loader=',
+      'device.1=pci:8086:1234' + #10 + 'boot.loader='), ErrorText));
+  Check('driver.N без device.N відхиляється',
+    ParseRejects(ReplaceOnce(Text1, 'boot.loader=',
+      'driver.1=wsm.kernel_hw' + #10 + 'boot.loader='), ErrorText));
+  Check('device.N не pci: відхиляється',
+    ParseRejects(ReplaceOnce(Text1, 'boot.loader=',
+      'device.1=usb:1234:5678' + #10 + 'driver.1=wsm.kernel_hw' + #10 +
+      'boot.loader='), ErrorText));
+  Check('порядок driver.2 перед driver.1 відхиляється',
+    ParseRejects(ReplaceOnce(Text1, 'boot.loader=',
+      'device.1=pci:8086:1234' + #10 + 'device.2=pci:8086:5678' + #10 +
+      'driver.2=wsm.kernel_xhci' + #10 + 'driver.1=wsm.kernel_hw' + #10 +
+      'boot.loader='), ErrorText));
+  Check('повторний пристрій відхиляється',
+    ParseRejects(ReplaceOnce(Text1, 'boot.loader=',
+      'device.1=pci:8086:1234' + #10 + 'device.2=pci:8086:1234' + #10 +
+      'driver.1=wsm.kernel_hw' + #10 + 'driver.2=wsm.kernel_xhci' + #10 +
+      'boot.loader='), ErrorText));
+  Check('hardware.* перед setting.* відхиляється',
+    ParseRejects(ReplaceOnce(Text1, 'setting.', 'hardware.screen=1920x1080' +
+      #10 + 'setting.'), ErrorText));
+  Check('hardware.* перед boot.loader, але після setting.* приймається',
+    BazarSystemDeclParse(ReplaceOnce(Text1, 'boot.loader=',
+      'hardware.screen=1920x1080' + #10 + 'boot.loader='), HwDecl,
+      ErrorText));
 
   WriteLn;
   WriteLn('Декларація системи Базара: ', Checks, ' перевірок, ', Failures,
