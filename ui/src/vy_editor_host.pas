@@ -6,7 +6,7 @@
 }
 unit vy_editor_host;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$modeswitch exceptions}{$H+}{$CODEPAGE UTF8}
 
 interface
 

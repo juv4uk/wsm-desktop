@@ -14,7 +14,7 @@
 }
 unit vy_agent_host;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -307,7 +307,7 @@ begin
   Result.Add('text', Text);
 end;
 
-function Answer(const Text: string; IsError: Boolean = False): TJSONObject;
+function Answer(const Text: string; IsError: Boolean): TJSONObject; overload;
 var
   Content: TJSONArray;
 begin
@@ -316,6 +316,11 @@ begin
   Result := TJSONObject.Create;
   Result.Add('content', Content);
   Result.Add('isError', IsError);
+end;
+
+function Answer(const Text: string): TJSONObject; overload;
+begin
+  Result := Answer(Text, False);
 end;
 
 function ScreenRead: TJSONObject;
