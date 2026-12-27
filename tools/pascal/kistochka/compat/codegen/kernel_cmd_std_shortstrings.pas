@@ -13,9 +13,9 @@ type
   TStandardCommand = record
     Id: string[32];
     Spec: string[32];
-    Caption: string[64];
+    Caption: string;
     Action: LongInt;
-    RibbonMenu: string[16];
+    RibbonMenu: string;
     Order: LongInt;
     SeparatorBefore: Boolean;
   end;
