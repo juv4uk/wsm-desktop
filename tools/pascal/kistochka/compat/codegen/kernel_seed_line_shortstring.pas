@@ -24,8 +24,10 @@ end;
 function SeedLine(const S: TStar; Distance: LongInt): string;
 var
   Cls: Char;
+  NameText: string;
 begin
-  SeedLine := S.Name;
+  NameText := S.Name;
+  SeedLine := NameText;
   Cls := S.Cls;
   SeedLine := SeedLine + ' ';
   SeedLine := SeedLine + Cls;
