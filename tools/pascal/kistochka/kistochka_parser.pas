@@ -1276,6 +1276,13 @@ begin
           P.Ast^.Nodes[NodeId].Value or KISTOCHKA_ROUTINE_EXTERNAL;
       IsExternal := True;
       Advance(P);
+      { external 'c' name 'time': перед name може стояти ім'я бібліотеки
+        рядком (external 'c'). Власний образ зовнішніх бібліотек не лінкує,
+        тож ім'я лише приймається, а виклик відхилить кодогенератор. }
+      { Ім'я бібліотеки буває з одного символа (external 'c'): лексер дає
+        його токеном символьного літерала, а не рядка. }
+      if (P.Current.Kind = tkString) or (P.Current.Kind = tkCharacter) then
+        Advance(P);
       if AsmTokenIsWord(P, P.Current, 'name') then
       begin
         Advance(P);

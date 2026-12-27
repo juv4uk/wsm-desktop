@@ -217,6 +217,14 @@ const
     'var X: LongInt;' + #10 +
     'initialization' + #10 + '  X := 1;' + #10 + 'end.';
 
+  { external 'c' name 'time': ім'я бібліотеки рядком (буває з одного символа -
+    тоді лексер дає токен символьного літерала). Розбирається, кодогенератор
+    відмовляє: власний образ зовнішніх бібліотек не лінкує. }
+  GoodExternalLib: PChar =
+    'program Good;' + #10 +
+    'function MyTime(T: Pointer): LongInt; cdecl; external ''c'' name ''time'';' + #10 +
+    'begin end.';
+
   BadManagedString: PChar =
     'program Bad; var Text: WideString; begin end.';
 
@@ -1429,6 +1437,7 @@ begin
   TestRejected('unterminated memory operand is rejected', BadIntelAsmBracket,
     peUnexpectedToken);
   TestAccepted('kernel-style unit with initialization and typed const', GoodKernelUnit);
+  TestAccepted('external ''c'' name ''time'' parses, codegen refuses it', GoodExternalLib);
   TestRejected('unsupported source codepage is rejected', BadCodepage, peLexical);
   TestRejected('unsupported assembler mode is rejected', BadIntelAsmMode, peLexical);
   TestRejected('pointer arithmetic switch-off is rejected', BadPointerMathOff, peLexical);
