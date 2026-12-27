@@ -15,7 +15,7 @@ interface
 
 uses
   vy_wm_types,
-  vy_region, vy_wm, vy_ctrl, vy_app;
+  vy_region, vy_wm, vy_ctrl, vy_app, vy_wm_menu;
 
 const
   AppDesktop = 0;                 { меню столу як джерело команд Крони }
