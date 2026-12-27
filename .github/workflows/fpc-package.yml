@@ -111,12 +111,12 @@ jobs:
           path: dist
       - name: Перевірити токен власника для FPC-релізу
         env:
-          GH_TOKEN: ${{ secrets.WSM_RELEASE_TOKEN }}
+          GH_TOKEN: ${{ secrets.WSM_OWNER_GITHUB_TOKEN }}
         run: |
           set -euo pipefail
           if [[ -z "${GH_TOKEN:-}" ]]; then
-            echo "::error::Не налаштовано Actions secret WSM_RELEASE_TOKEN. FPC-реліз не створено."
-            echo "::error::Додай fine-grained token власника juv4uk для juv4uk/wsm-desktop з Contents: read/write і Workflows: read/write."
+            echo "::error::Не налаштовано спільний Actions secret WSM_OWNER_GITHUB_TOKEN. FPC-реліз не створено."
+            echo "::error::Використовуй спільний fine-grained token власника juv4uk: WSM_OWNER_GITHUB_TOKEN з Contents: read/write і Workflows: read/write. Не створюй окремий секрет для FPC."
             exit 1
           fi
           token_login="$(gh api user --jq .login)"
@@ -128,7 +128,7 @@ jobs:
 
       - name: Release once per source commit
         env:
-          GH_TOKEN: ${{ secrets.WSM_RELEASE_TOKEN }}
+          GH_TOKEN: ${{ secrets.WSM_OWNER_GITHUB_TOKEN }}
         run: |
           set -euo pipefail
           version=$(sed -n 's/^version=//p' tools/pascal/fpc-trunk.lock)
