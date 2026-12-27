@@ -125,10 +125,13 @@ procedure TestAppFramework;
 var
   Wm: TWm;
   Damage: TRegion;
+  NoHw: THwProvider;
 begin
   WmInit(Wm, 480, 270);
   SetLength(Damage, 0);
-  InstallerAppSetHardwareProvider(nil);
+  { Провайдер тепер запис, а не клас: «джерела немає» — порожній ReadSnapshot. }
+  NoHw.ReadSnapshot := nil;
+  InstallerAppSetHardwareProvider(NoHw);
   InstallerAppOpen(Wm, Damage);
 
   Check('AppAdopt реєструє Інсталятор як системну програму',
