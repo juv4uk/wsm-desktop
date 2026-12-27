@@ -70,7 +70,6 @@ function WsmHidMods(Modifiers: Byte): LongInt;
 function WsmHidKeyFromUsage(Usage: Byte): LongInt;
 
 { Чи це службовий код, а не клавіша (0 — порожній слот, 1..7 — помилки). }
-function WsmHidUsageIsSpecial(Usage: Byte): Boolean;
 
 procedure WsmHidKeyboardReset(var State: TWsmHidKeyboardState);
 

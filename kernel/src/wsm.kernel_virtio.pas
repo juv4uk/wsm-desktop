@@ -31,7 +31,6 @@ uses
   wsm_block_info;
 
 procedure WsmKernelVirtioBlkProbe(BootInfo: Pointer); cdecl;
-procedure WsmKernelBlockInfoGet(var Info: TWsmKernelBlockInfo);
 { K5: read-only відкриття тому «Комори» на тому самому VirtIO-пристрої. }
 procedure WsmKernelKomoraProbe;
 
