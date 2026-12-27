@@ -39,12 +39,12 @@ begin
   end;
 end;
 
-function Info(Index: LongInt; out Name: string; out Sectors: QWord): Boolean;
+function Info(Index: LongInt; var Name: string; var Sectors: QWord): Boolean;
 begin
   Name := '';
   Sectors := 0;
-  Result := (Index >= 0) and (Index < HookCount);
-  if not Result then
+  Info := (Index >= 0) and (Index < HookCount);
+  if not Info then
     Exit;
   if Index = 0 then
   begin
@@ -74,7 +74,7 @@ begin
   begin
     Data[0] := Ord('W'); Data[1] := Ord('S'); Data[2] := Ord('M'); Data[3] := Ord('B');
   end;
-  Result := OsDiskOk;
+  ReadHook := OsDiskOk;
 end;
 
 procedure Send(const E: TEvent);
@@ -86,7 +86,7 @@ function MenuCmd(const Text: string): LongInt;
 var
   M, I, A: LongInt;
 begin
-  Result := -100;
+  MenuCmd := -100;
   A := ActiveApp(Wm);
   for M := 0 to 9 do
     for I := 0 to Wm.Apps[A].MenuCount[M] - 1 do
@@ -101,7 +101,7 @@ var
   BufA, BufB: array[0..4095] of Byte;
   NA, NB: LongInt;
 begin
-  Result := False;
+  SameFile := False;
   if (not FileExists(A)) or (not FileExists(B)) then
     Exit;
   FA := TFileStream.Create(A, fmOpenRead or fmShareDenyNone);
@@ -115,7 +115,7 @@ begin
       if (NA <> NB) or ((NA > 0) and (not CompareMem(@BufA, @BufB, NA))) then
         Exit;
     until NA = 0;
-    Result := True;
+    SameFile := True;
   finally
     FA.Free;
     FB.Free;

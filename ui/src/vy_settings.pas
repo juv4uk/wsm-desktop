@@ -15,7 +15,7 @@
 }
 unit vy_settings;
 
-{$mode fpc}{$modeswitch result}{$modeswitch out}{$modeswitch exceptions}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch exceptions}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -46,7 +46,7 @@ type
   end;
 
 { Збирає поточні значення системи (ScreenCfg, RepDelaySel, RepRateSel) і навпаки. }
-procedure PrefsCollect(out P: TPrefs);
+procedure PrefsCollect(var P: TPrefs);
 procedure PrefsApply(const P: TPrefs);
 
 { Розбирає текст налаштувань у Cfg (значення, яких у тексті немає, лишаються). Повертає '' або
@@ -67,17 +67,17 @@ uses
 
 function SettingsDefaultPath: string;
 begin
-  Result := GetEnvironmentVariable('VY_SETTINGS');
-  if Result <> '' then
+  SettingsDefaultPath := GetEnvironmentVariable('VY_SETTINGS');
+  if SettingsDefaultPath <> '' then
     Exit;
   {$IFDEF WINDOWS}
-  Result := '';
+  SettingsDefaultPath := '';
   {$ELSE}
-  Result := '/var/lib/vyshnia/settings.conf';
+  SettingsDefaultPath := '/var/lib/vyshnia/settings.conf';
   {$ENDIF}
 end;
 
-procedure PrefsCollect(out P: TPrefs);
+procedure PrefsCollect(var P: TPrefs);
 var
   K: LongInt;
 begin
@@ -161,7 +161,7 @@ begin
       H := (H xor Ord(Line[J])) * 16777619;
     H := (H xor 10) * 16777619;
   end;
-  Result := IntToHex(H, 8);
+  Digest := IntToHex(H, 8);
 end;
 {$pop}
 
@@ -171,7 +171,7 @@ var
   L: TStringList;
   Written: string;
 begin
-  Result := '';
+  CheckSum := '';
   L := TStringList.Create;
   try
     L.Text := Text;
@@ -182,10 +182,10 @@ begin
       Written := Copy(Trim(L[L.Count - 1]), 5, MaxInt);
       L.Delete(L.Count - 1);
       if Written <> Digest(L) then
-        Result := 'контрольна сума не збігається';
+        CheckSum := 'контрольна сума не збігається';
     end
     else if L.IndexOf('summed=1') >= 0 then
-      Result := 'файл обірваний: немає контрольної суми';
+      CheckSum := 'файл обірваний: немає контрольної суми';
   finally
     L.Free;
   end;
@@ -196,7 +196,7 @@ var
   K: LongInt;
   L: TStringList;
 begin
-  Result := '# Вишня: налаштування системи. Скинути: видалити цей файл.' + LineEnding +
+  SettingsSerialize := '# Вишня: налаштування системи. Скинути: видалити цей файл.' + LineEnding +
     'version=' + IntToStr(SettingsVersion) + LineEnding +
     'summed=1' + LineEnding +
     'screen.canvas=' + IntToStr(Cfg.Screen.Canvas) + LineEnding +
@@ -224,12 +224,12 @@ begin
     'easter.seen=' + IntToStr(Cfg.EggSeen) + LineEnding + AccessSerialize(Cfg.Access);
   for K := 0 to IconCount - 1 do
     if (Cfg.IconX[K] >= 0) and (Cfg.IconY[K] >= 0) then
-      Result := Result + 'icon.' + IntToStr(K) + '.x=' + IntToStr(Cfg.IconX[K]) + LineEnding +
+      SettingsSerialize := SettingsSerialize + 'icon.' + IntToStr(K) + '.x=' + IntToStr(Cfg.IconX[K]) + LineEnding +
         'icon.' + IntToStr(K) + '.y=' + IntToStr(Cfg.IconY[K]) + LineEnding;
   L := TStringList.Create;
   try
-    L.Text := Result;
-    Result := Result + 'sum=' + Digest(L) + LineEnding;
+    L.Text := SettingsSerialize;
+    SettingsSerialize := SettingsSerialize + 'sum=' + Digest(L) + LineEnding;
   finally
     L.Free;
   end;
@@ -242,8 +242,8 @@ var
   Line, Key, Value, AccErr: string;
   Tmp: TPrefs;
 begin
-  Result := CheckSum(Text);
-  if Result <> '' then
+  SettingsParse := CheckSum(Text);
+  if SettingsParse <> '' then
     Exit;
   Tmp := Cfg;
   L := TStringList.Create;
@@ -445,12 +445,12 @@ begin
   end;
 end;
 
-function ReadAll(const Path: string; out Text: string): Boolean;
+function ReadAll(const Path: string; var Text: string): Boolean;
 var
   S: TFileStream;
 begin
   Text := '';
-  Result := False;
+  ReadAll := False;
   if not FileExists(Path) then
     Exit;
   S := TFileStream.Create(Path, fmOpenRead or fmShareDenyNone);
@@ -458,7 +458,7 @@ begin
     SetLength(Text, S.Size);
     if S.Size > 0 then
       S.ReadBuffer(Text[1], S.Size);
-    Result := True;
+    ReadAll := True;
   finally
     S.Free;
   end;
@@ -477,12 +477,12 @@ begin
     on E: Exception do
       Exit('не вдалось прочитати ' + Path + ': ' + E.Message);
   end;
-  Result := SettingsParse(Text, Cfg);
-  if Result = '' then
+  SettingsLoad := SettingsParse(Text, Cfg);
+  if SettingsLoad = '' then
     Exit;
   try
     if ReadAll(Path + '.bak', Text) and (SettingsParse(Text, Cfg) = '') then
-      Result := Result + '; взято запасну копію';
+      SettingsLoad := SettingsLoad + '; взято запасну копію';
   except
     on E: Exception do ;    { лишається перша помилка }
   end;
@@ -513,7 +513,7 @@ begin
   {$ENDIF}
   if not RenameFile(Tmp, Path) then
     Exit('не вдалось замінити ' + Path);
-  Result := '';
+  WriteAtomic := '';
 end;
 
 function SettingsSave(const Path: string; const Cfg: TPrefs): string;
@@ -530,8 +530,8 @@ begin
       Probe := Cfg;
       if SettingsParse(Old, Probe) = '' then
       begin
-        Result := WriteAtomic(Path + '.bak', Old);
-        if Result <> '' then
+        SettingsSave := WriteAtomic(Path + '.bak', Old);
+        if SettingsSave <> '' then
           Exit;
       end
       else
@@ -541,10 +541,10 @@ begin
         RenameFile(Path, Path + '.bad');
       end;
     end;
-    Result := WriteAtomic(Path, SettingsSerialize(Cfg));
+    SettingsSave := WriteAtomic(Path, SettingsSerialize(Cfg));
   except
     on E: Exception do
-      Result := 'не вдалось записати ' + Path + ': ' + E.Message;
+      SettingsSave := 'не вдалось записати ' + Path + ': ' + E.Message;
   end;
 end;
 

@@ -9,7 +9,7 @@
 
 program vy_install_hw_selftest;
 
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF}
@@ -33,34 +33,34 @@ end;
 
 function MakeEv(const Snapshot: THwSnapshot): TInstallerEvidence;
 begin
-  Result := Default(TInstallerEvidence);
-  InstallerEvidenceClear(Result);
+  MakeEv := Default(TInstallerEvidence);
+  InstallerEvidenceClear(MakeEv);
   { Backend evidence мусить належати тому самому звіту, схемі,
     профілю та абсолютному індексу диска, що й апаратний знімок. }
-  Result.ReportPresent := Snapshot.Report <> hrsMissing;
-  Result.ReportFresh := Snapshot.Report = hrsFresh;
-  Result.ReportId := Snapshot.ReportId;
-  Result.ReportSchemaVersion := Snapshot.SchemaVersion;
-  Result.ProfileSelected := Trim(Snapshot.ProfileSlug) <> '';
-  Result.ProfileSlug := Snapshot.ProfileSlug;
-  Result.ProfileMatchesReport := Snapshot.ProfileMatchesReport;
-  if not Result.ProfileSelected then
-    Result.ProfileState := ipsNoProfile
+  MakeEv.ReportPresent := Snapshot.Report <> hrsMissing;
+  MakeEv.ReportFresh := Snapshot.Report = hrsFresh;
+  MakeEv.ReportId := Snapshot.ReportId;
+  MakeEv.ReportSchemaVersion := Snapshot.SchemaVersion;
+  MakeEv.ProfileSelected := Trim(Snapshot.ProfileSlug) <> '';
+  MakeEv.ProfileSlug := Snapshot.ProfileSlug;
+  MakeEv.ProfileMatchesReport := Snapshot.ProfileMatchesReport;
+  if not MakeEv.ProfileSelected then
+    MakeEv.ProfileState := ipsNoProfile
   else if not Snapshot.ProfileHasEvidence then
-    Result.ProfileState := ipsEvidenceMissing
+    MakeEv.ProfileState := ipsEvidenceMissing
   else if not Snapshot.ProfileMatchesReport then
-    Result.ProfileState := ipsUnmatched
+    MakeEv.ProfileState := ipsUnmatched
   else
-    Result.ProfileState := ipsValidated;
-  Result.SelectedDiskIndex := Snapshot.SelectedDiskIndex;
-  Result.TargetIdentityCaptured := HwSelectedDiskAvailable(Snapshot);
-  Result.PlanPreviewAvailable := Snapshot.ProfileHasEvidence
-    and Snapshot.ProfileMatchesReport and Result.TargetIdentityCaptured;
-  Result.PlanDigest := 'synthetic-plan-digest';
-  Result.ConsentStepIndex := 1;
-  Result.ConsentStepPurpose := 'synthetic consent preview';
-  Result.ConsentStepDigest := 'synthetic-consent-digest';
-  Result.JournalAvailable := True;
+    MakeEv.ProfileState := ipsValidated;
+  MakeEv.SelectedDiskIndex := Snapshot.SelectedDiskIndex;
+  MakeEv.TargetIdentityCaptured := HwSelectedDiskAvailable(Snapshot);
+  MakeEv.PlanPreviewAvailable := Snapshot.ProfileHasEvidence
+    and Snapshot.ProfileMatchesReport and MakeEv.TargetIdentityCaptured;
+  MakeEv.PlanDigest := 'synthetic-plan-digest';
+  MakeEv.ConsentStepIndex := 1;
+  MakeEv.ConsentStepPurpose := 'synthetic consent preview';
+  MakeEv.ConsentStepDigest := 'synthetic-consent-digest';
+  MakeEv.JournalAvailable := True;
 end;
 
 var
@@ -182,14 +182,14 @@ begin
   AllOk := True;
   for Step := Low(TInstallerStep) to High(TInstallerStep) do
   begin
-    N := InstallerBuildStep(Dlg, Step, Hw, Ev);
+    N := InstallerBuildStep(Dlg, Step, Hw, Ev, 0);
     if (N <= 0) or (Dlg.Count > 16) or (Dlg.Count < 1) then
       AllOk := False;
   end;
   Check('кожен крок: діалог непорожній і в межах 16', AllOk, '');
 
   { Безпечне значення за замовчуванням: Esc веде на "Скасувати". }
-  N := InstallerBuildStep(Dlg, isHardware, Hw, Ev);
+  N := InstallerBuildStep(Dlg, isHardware, Hw, Ev, 0);
   Check('Esc веде на Скасувати', Dlg.CancelCmd = InstCmdCancel, '');
 
   { Крок "Обладнання" мусить показати стан звіту. }

@@ -2,7 +2,7 @@
 { Поведінкова перевірка джерел пристроїв і служб у Кроні. }
 program vy_services_selftest;
 
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   vy_wm_types,
@@ -34,8 +34,8 @@ begin
   GridClear(G);
 end;
 
-function MockRead(out Snapshot: TServicesSnapshot;
-  out ErrorText: string): Boolean;
+function MockRead(var Snapshot: TServicesSnapshot;
+  var ErrorText: string): Boolean;
 begin
   Inc(MockCalls);
   Snapshot := Default(TServicesSnapshot);
@@ -50,14 +50,14 @@ begin
   Snapshot.Item[0].Name := 'root';
   Snapshot.Item[0].Status := 'running';
   Snapshot.Item[0].Enabled := True;
-  Result := True;
+  MockRead := True;
 end;
 
 function MenuHasAction(App: LongInt; const Caption: string): Boolean;
 var
   M, I: LongInt;
 begin
-  Result := False;
+  MenuHasAction := False;
   for M := 0 to 9 do
     for I := 0 to Wm.Apps[App].MenuCount[M] - 1 do
       if Wm.Apps[App].MenuItems[M, I].Text = Caption then
@@ -87,7 +87,7 @@ begin
   Snapshot.Iface[0].State := 'up';
   Snapshot.Iface[0].Mac := '52:54:00:12:34:56';
   Snapshot.Addr[0] := '192.0.2.10';
-  Result := True;
+  MockNetworkRead := True;
 end;
 
 procedure DispatchNetworkRefresh;

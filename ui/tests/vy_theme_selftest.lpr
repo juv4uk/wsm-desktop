@@ -69,22 +69,22 @@ begin
   DrawText(F, 0, 0, 'ABC абв', True);
   for I := 0 to IconCount - 1 do
     DrawIcon(F, I * 34, 20, I, False);
-  SetLength(Result, F.Width * F.Height);
+  SetLength(Sample, F.Width * F.Height);
   for Y := 0 to F.Height - 1 do
     for X := 0 to F.Width - 1 do
       if FrameGetPhys(F, X, Y) then
-        Result[Y * F.Width + X + 1] := '#'
+        Sample[Y * F.Width + X + 1] := '#'
       else
-        Result[Y * F.Width + X + 1] := '.';
+        Sample[Y * F.Width + X + 1] := '.';
 end;
 
 function IconText(const Row: string): string;
 var
   I: LongInt;
 begin
-  Result := '';
+  IconText := '';
   for I := 1 to IconSize do
-    Result := Result + Row + LineEnding;
+    IconText := IconText + Row + LineEnding;
 end;
 
 var

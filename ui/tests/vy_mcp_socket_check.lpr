@@ -19,7 +19,7 @@ var
   Offset, N: LongInt;
 begin
   Offset := 0;
-  Result := False;
+  SendAll := False;
   while Offset < Length(S) do
   begin
     N := fpSend(FD, @S[Offset + 1], Length(S) - Offset, 0);
@@ -27,16 +27,16 @@ begin
       Exit(False);
     Inc(Offset, N);
   end;
-  Result := True;
+  SendAll := True;
 end;
 
-function ReadLine(FD: LongInt; out S: string): Boolean;
+function ReadLine(FD: LongInt; var S: string): Boolean;
 var
   C: Char;
   N: LongInt;
 begin
   S := '';
-  Result := False;
+  ReadLine := False;
   while True do
   begin
     N := fpRecv(FD, @C, 1, 0);
@@ -55,9 +55,9 @@ end;
 
 function ObjectField(const Node: TJSONData; const Name: string): TJSONData;
 begin
-  Result := nil;
+  ObjectField := nil;
   if (Node <> nil) and (Node.JSONType = jtObject) then
-    Result := TJSONObject(Node).Find(Name);
+    ObjectField := TJSONObject(Node).Find(Name);
 end;
 
 function StringFieldEquals(const Node: TJSONData; const Name, Expected: string): Boolean;
@@ -65,7 +65,7 @@ var
   Field: TJSONData;
 begin
   Field := ObjectField(Node, Name);
-  Result := (Field <> nil) and (Field.JSONType = jtString) and
+  StringFieldEquals := (Field <> nil) and (Field.JSONType = jtString) and
     (Field.AsString = Expected);
 end;
 

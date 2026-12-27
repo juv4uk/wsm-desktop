@@ -26,7 +26,7 @@ var
 
 function TSizedFs.FreeBytes: Int64;
 begin
-  Result := Space;
+  FreeBytes := Space;
 end;
 
 function TSizedFs.Remove(const P: string): Boolean;
@@ -34,8 +34,8 @@ var
   Size: Int64;
 begin
   Size := TreeBytes(Self, P);          { вільне місце росте на розмір прибраного }
-  Result := inherited Remove(P);
-  if Result and (Space >= 0) then
+  Remove := inherited Remove(P);
+  if Remove and (Space >= 0) then
     Space := Space + Size;
 end;
 
@@ -55,22 +55,22 @@ function MakeList(const Sizes: array of Int64): TTrashList;
 var
   I: LongInt;
 begin
-  Result.N := Length(Sizes);
-  Result.More := False;
+  MakeList.N := Length(Sizes);
+  MakeList.More := False;
   for I := 0 to High(Sizes) do
   begin
-    Result.E[I].Path := '/Кошик/' + IntToStr(I);
-    Result.E[I].Bytes := Sizes[I];
-    Result.E[I].Seq := I + 1;      { 0 найстаріший }
-    Result.E[I].Purge := False;
+    MakeList.E[I].Path := '/Кошик/' + IntToStr(I);
+    MakeList.E[I].Bytes := Sizes[I];
+    MakeList.E[I].Seq := I + 1;      { 0 найстаріший }
+    MakeList.E[I].Purge := False;
   end;
 end;
 
 function Policy(M: TTrashMode; MaxBytes: Int64; MaxItems: LongInt): TTrashPolicy;
 begin
-  Result.Mode := M;
-  Result.MaxBytes := MaxBytes;
-  Result.MaxItems := MaxItems;
+  Policy.Mode := M;
+  Policy.MaxBytes := MaxBytes;
+  Policy.MaxItems := MaxItems;
 end;
 
 procedure TestPlan;

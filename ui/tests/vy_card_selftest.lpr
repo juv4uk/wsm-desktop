@@ -38,10 +38,10 @@ const
     'licence=LicenseRef-VOLNOSTI' + #10 +
     'system=0.1' + #10;
 
-function Parse(const T: string; out C: TCard): string;
+function Parse(const T: string; var C: TCard): string;
 begin
-  if CardParse(T, C, Result) then
-    Result := '';
+  if CardParse(T, C, Parse) then
+    Parse := '';
 end;
 
 function Rejects(const T: string): Boolean;
@@ -49,16 +49,16 @@ var
   C: TCard;
   E: string;
 begin
-  Result := (not CardParse(T, C, E)) and (E <> '');
+  Rejects := (not CardParse(T, C, E)) and (E <> '');
 end;
 
-function ReadAll(const Path: string; out Text: string): Boolean;
+function ReadAll(const Path: string; var Text: string): Boolean;
 var
   F: TFileStream;
 begin
-  Result := FileExists(Path);
+  ReadAll := FileExists(Path);
   Text := '';
-  if not Result then
+  if not ReadAll then
     Exit;
   F := TFileStream.Create(Path, fmOpenRead or fmShareDenyWrite);
   try
@@ -338,7 +338,7 @@ end;
 
 function Row(Ch: Char): string;
 begin
-  Result := StringOfChar(Ch, CardIconSize) + #10;
+  Row := StringOfChar(Ch, CardIconSize) + #10;
 end;
 
 procedure TestIcon;

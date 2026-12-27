@@ -5,7 +5,7 @@
 }
 unit vy_network_app;
 
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -36,8 +36,8 @@ type
 
 procedure NetworkSetReader(Reader: TNetworkReader);
 function NetworkRegister: LongInt;
-function NetworkRead(out Snapshot: TNetworkSnapshot;
-  out ErrorText: string; out Loaded: Boolean): Boolean;
+function NetworkRead(var Snapshot: TNetworkSnapshot;
+  var ErrorText: string; var Loaded: Boolean): Boolean;
 
 implementation
 
@@ -56,13 +56,13 @@ begin
   ReaderProc := Reader;
 end;
 
-function NetworkRead(out Snapshot: TNetworkSnapshot;
-  out ErrorText: string; out Loaded: Boolean): Boolean;
+function NetworkRead(var Snapshot: TNetworkSnapshot;
+  var ErrorText: string; var Loaded: Boolean): Boolean;
 begin
   Snapshot := CurrentSnapshot;
   ErrorText := CurrentError;
   Loaded := HasSnapshot;
-  Result := HasSnapshot and (CurrentError = '');
+  NetworkRead := HasSnapshot and (CurrentError = '');
 end;
 
 function NetworkRefresh: Boolean;
@@ -94,7 +94,7 @@ begin
   end;
   CurrentSnapshot := Fresh;
   HasSnapshot := True;
-  Result := True;
+  NetworkRefresh := True;
 end;
 
 function ExecuteNetworkAction(OwnerContext, ActionIndex: LongInt): Boolean;
@@ -103,7 +103,7 @@ var
   Source: TActionSource;
   Error: TActionError;
 begin
-  Result := False;
+  ExecuteNetworkAction := False;
   if (OwnerContext <> Me) or
      not AppKronaReadAction(ActionIndex, Action) or
      (Action.Identifier <> NetworkActionRefresh) then
@@ -112,17 +112,17 @@ begin
      not ActionSourceEqual(Action.Source, Source) then
     Exit;
   NetworkRefresh;
-  Result := True;
+  ExecuteNetworkAction := True;
 end;
 
 function InterfaceState(const State: string): string;
 begin
   if State = 'up' then
-    Result := 'працює'
+    InterfaceState := 'працює'
   else if State = 'down' then
-    Result := 'вимкнено'
+    InterfaceState := 'вимкнено'
   else
-    Result := 'невідомо';
+    InterfaceState := 'невідомо';
 end;
 
 procedure Draw(var G: TCellGrid);
@@ -195,7 +195,7 @@ begin
     Exit(-1);
   if not AppActionBind(Me, NetworkActionRefresh, 'Мережа', nil) then
     Exit(-1);
-  Result := Me;
+  NetworkRegister := Me;
 end;
 
 end.

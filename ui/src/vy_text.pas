@@ -9,7 +9,7 @@
 }
 unit vy_text;
 
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -77,7 +77,7 @@ begin
     межа ріже символ навпіл і її треба зсунути ліворуч. }
   while (K > 0) and ((Ord(S[K + 1]) and $C0) = $80) do
     Dec(K);
-  Result := Copy(S, 1, K);
+  Utf8SafeTruncate := Copy(S, 1, K);
 end;
 
 function NextCodePoint(const S: string; var Pos: LongInt): LongInt;
@@ -85,7 +85,7 @@ function NextCodePoint(const S: string; var Pos: LongInt): LongInt;
   реалізація, що й у NextUtf8CodePoint, тож на зіпсованому байті обидва
   шляхи поводяться однаково. }
 begin
-  Result := NextUtf8CodePoint(RawByteString(S), Pos);
+  NextCodePoint := NextUtf8CodePoint(RawByteString(S), Pos);
 end;
 
 var
@@ -121,70 +121,70 @@ begin
     else
       Hi := Mid - 1;
   end;
-  Result := -1;
+  FindGlyph := -1;
 end;
 
 function HasGlyph(Code: LongInt): Boolean;
 begin
-  Result := FindGlyph(Code) >= 0;
+  HasGlyph := FindGlyph(Code) >= 0;
 end;
 
 function GlyphIndex(Code: LongInt): LongInt;
 begin
-  Result := FindGlyph(Code);
-  if Result < 0 then
-    Result := FindGlyph($FFFD);
+  GlyphIndex := FindGlyph(Code);
+  if GlyphIndex < 0 then
+    GlyphIndex := FindGlyph($FFFD);
   { Якщо в таблиці немає навіть U+FFFD, FindGlyph поверне -1, і
     GlyphWidth[-1] вийде за межі масиву. Беремо нульовий глиф:
     вигляд буде неправильний, але програма не впаде. }
-  if Result < 0 then
-    Result := 0;
+  if GlyphIndex < 0 then
+    GlyphIndex := 0;
 end;
 
 function WidthOf(G: LongInt): LongInt;
 begin
   if G < GlyphCount then
-    Result := GlyphWidth[G]
+    WidthOf := GlyphWidth[G]
   else
-    Result := Over[G - GlyphCount].Width;
+    WidthOf := Over[G - GlyphCount].Width;
 end;
 
 { Рядок R літери G, старший біт це лівий піксель. }
 function RowOf(G, R: LongInt): Byte;
 begin
   if G < GlyphCount then
-    Result := GlyphBits[G * FontCellH + R]
+    RowOf := GlyphBits[G * FontCellH + R]
   else
-    Result := Over[G - GlyphCount].Data[R];
+    RowOf := Over[G - GlyphCount].Data[R];
 end;
 
 function GlyphW(Code: LongInt): LongInt;
 begin
-  Result := WidthOf(GlyphIndex(Code));
+  GlyphW := WidthOf(GlyphIndex(Code));
 end;
 
 function TextWidth(const S: string): LongInt;
 var
   Pos: LongInt;
 begin
-  Result := 0;
+  TextWidth := 0;
   Pos := 1;
   while Pos <= Length(S) do
-    Result := Result + GlyphW(NextCodePoint(S, Pos)) + GlyphGap;
-  if Result > 0 then
-    Dec(Result, GlyphGap);
+    TextWidth := TextWidth + GlyphW(NextCodePoint(S, Pos)) + GlyphGap;
+  if TextWidth > 0 then
+    Dec(TextWidth, GlyphGap);
 end;
 
 function TextWidthUtf8(const S: RawByteString): LongInt;
 var
   P: LongInt;
 begin
-  Result := 0;
+  TextWidthUtf8 := 0;
   P := 1;
   while P <= Length(S) do
-    Result := Result + GlyphW(NextUtf8CodePoint(S, P)) + GlyphGap;
-  if Result > 0 then
-    Dec(Result, GlyphGap);
+    TextWidthUtf8 := TextWidthUtf8 + GlyphW(NextUtf8CodePoint(S, P)) + GlyphGap;
+  if TextWidthUtf8 > 0 then
+    Dec(TextWidthUtf8, GlyphGap);
 end;
 
 { Великі літери для кадру з Scale > 1. Малюнок літери 5x7 це лінія товщиною в піксель; тут
@@ -213,7 +213,7 @@ function GlyphOn(G, C, R: LongInt): Boolean;
 begin
   if (C < 0) or (R < 0) or (C >= WidthOf(G)) or (R >= FontCellH) then
     Exit(False);
-  Result := (RowOf(G, R) and ($80 shr C)) <> 0;
+  GlyphOn := (RowOf(G, R) and ($80 shr C)) <> 0;
 end;
 
 procedure BuildHi(G, Scale: LongInt);
@@ -360,7 +360,7 @@ begin
           FrameSet(F, X + Col, Y + Row, Black);
       end;
   end;
-  Result := X + W + GlyphGap;
+  DrawGlyphAt := X + W + GlyphGap;
 end;
 
 { Спільний цикл малювання: Bytes вибирає, як читати рядок. Параметр
@@ -380,31 +380,31 @@ begin
     Раніше тут стояло безумовне X - GlyphGap і мертва перевірка
     "if Result < X - GlyphGap", яка ніколи не спрацьовувала. }
   if S = '' then
-    Result := X
+    DrawTextWith := X
   else
-    Result := X - GlyphGap;
+    DrawTextWith := X - GlyphGap;
 end;
 
 function DrawText(var F: TFrame; X, Y: LongInt; const S: string; Black: Boolean): LongInt;
 begin
-  Result := DrawTextWith(F, X, Y, S, Black, False);
+  DrawText := DrawTextWith(F, X, Y, S, Black, False);
 end;
 
 function DrawTextUtf8(var F: TFrame; X, Y: LongInt;
   const S: RawByteString; Black: Boolean): LongInt;
 begin
-  Result := DrawTextWith(F, X, Y, S, Black, False);
+  DrawTextUtf8 := DrawTextWith(F, X, Y, S, Black, False);
 end;
 
 function DrawTextDim(var F: TFrame; X, Y: LongInt; const S: string): LongInt;
 begin
-  Result := DrawTextWith(F, X, Y, S, True, True);
+  DrawTextDim := DrawTextWith(F, X, Y, S, True, True);
 end;
 
 function FitTextCells(const S: string; MaxCells: LongInt): string;
 var P, N, Cut, I, Cp: LongInt;
 begin
-  Result := '';
+  FitTextCells := '';
   if MaxCells <= 0 then Exit;
   N := 0; P := 1;
   while P <= Length(S) do begin Cp := NextCodePoint(S, P); if Cp < 0 then Break; Inc(N); end;
@@ -431,7 +431,7 @@ begin
     if Cp < 0 then Break;
     Cut := P;
   end;
-  Result := Copy(S, 1, Cut - 1) + '...';
+  FitTextCells := Copy(S, 1, Cut - 1) + '...';
 end;
 
 function FitText(const S: string; MaxW: LongInt): string;
@@ -443,7 +443,7 @@ begin
   if TextWidth(S) <= MaxW then
     Exit(S);
   DotsW := 3 * GlyphW(Ord('.')) + 2 * GlyphGap;
-  Result := '';
+  FitText := '';
   Cut := '';
   W := 0;
   Pos := 1;
@@ -457,7 +457,7 @@ begin
   end;
   if (Cut = '') and (DotsW > MaxW) then
     Exit('');
-  Result := Cut + '...';
+  FitText := Cut + '...';
 end;
 
 function FitTextUtf8(const S: RawByteString; MaxW: LongInt): RawByteString;
@@ -468,7 +468,7 @@ begin
   if TextWidthUtf8(S) <= MaxW then
     Exit(S);
   DotsW := 3 * GlyphW(Ord('.')) + 2 * GlyphGap;
-  Result := '';
+  FitTextUtf8 := '';
   Cut := '';
   W := 0;
   P := 1;
@@ -482,7 +482,7 @@ begin
   end;
   if (Cut = '') and (DotsW > MaxW) then
     Exit('');
-  Result := Cut + '...';
+  FitTextUtf8 := Cut + '...';
 end;
 
 initialization

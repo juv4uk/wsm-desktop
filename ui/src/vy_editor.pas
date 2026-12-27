@@ -12,7 +12,7 @@
 }
 unit vy_editor;
 
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -54,8 +54,8 @@ type
   TEditorNewPath = function: string;
   { False: у Source є місце, якого перевірка не бере. Line і Column з одиниці,
     Column у байтах. }
-  TEditorSyntaxCheck = function(const Source: string; out Line, Column: LongInt;
-    out Message: string): Boolean;
+  TEditorSyntaxCheck = function(const Source: string; var Line, Column: LongInt;
+    var Message: string): Boolean;
 
 { Оголошує команди редактора наперед, щоб його клавіші не забрала інша програма. }
 procedure EditorRegister;
@@ -63,9 +63,9 @@ procedure EditorSetIOHandler(Handler: TEditorIOHandler);
 procedure EditorSetNewPath(Namer: TEditorNewPath);
 procedure EditorSetSyntaxCheck(Check: TEditorSyntaxCheck);
 { Що перевірка каже про поточний буфер; False, якщо зауважень нема. }
-function EditorSyntaxProblem(out Line, Column: LongInt; out Message: string): Boolean;
+function EditorSyntaxProblem(var Line, Column: LongInt; var Message: string): Boolean;
 procedure EditorPump(var Wm: TWm; var Damage: TRegion);
-function EditorTakeIORequest(out Kind: TEditorIOKind; out Path: string): Boolean;
+function EditorTakeIORequest(var Kind: TEditorIOKind; var Path: string): Boolean;
 function EditorBuffer: PEditBuf;
 procedure EditorCompleteIO(var Wm: TWm; Kind: TEditorIOKind; const Path, ErrorText: string;
   var Damage: TRegion);
@@ -91,7 +91,7 @@ procedure EditorMouseDown(var Wm: TWm; X, Y: LongInt; var Damage: TRegion);
 procedure EditorMouseMove(var Wm: TWm; X, Y: LongInt; var Damage: TRegion);
 procedure EditorMouseUp;
 procedure EditorRefresh(var Wm: TWm; var Damage: TRegion);
-function EditorTakeBuildRequest(out Path: string): Boolean;
+function EditorTakeBuildRequest(var Path: string): Boolean;
 { True, якщо поточну збірку просили Кісточкою (хост запускає kistochka, не fpc). }
 function EditorBuildUsesKistochka: Boolean;
 function EditorTakeBuildCancel: Boolean;
@@ -99,7 +99,7 @@ procedure EditorBuildStarted(var Wm: TWm; var Damage: TRegion);
 procedure EditorBuildOutputLine(const Line: string; var Wm: TWm; var Damage: TRegion);
 procedure EditorBuildFinished(ExitCode: LongInt; Cancelled: Boolean; var Wm: TWm; var Damage: TRegion);
 { "Запустити": спершу збирання, а після успіху хост забирає запит і запускає. }
-function EditorTakeRunRequest(out SourcePath: string): Boolean;
+function EditorTakeRunRequest(var SourcePath: string): Boolean;
 function EditorTakeRunStop: Boolean;
 procedure EditorRunStarted(var Wm: TWm; var Damage: TRegion);
 procedure EditorRunOutputLine(const Line: string; var Wm: TWm; var Damage: TRegion);
@@ -160,7 +160,7 @@ var
 
 function Num(N: LongInt): string;
 begin
-  Str(N, Result);
+  Str(N, Num);
 end;
 
 const
@@ -177,9 +177,9 @@ begin
   if Last > Session.Output.Count then
     Last := Session.Output.Count;
   if Session.Output.Count <= EditorDiagVisible then
-    Result := 'Вивід програми, рядків: ' + Num(Session.Output.Total)
+    OutputHeader := 'Вивід програми, рядків: ' + Num(Session.Output.Total)
   else
-    Result := 'Вивід: ' + Num(Old + First + 1) + '-' + Num(Old + Last) + ' з ' + Num(Session.Output.Total);
+    OutputHeader := 'Вивід: ' + Num(Old + First + 1) + '-' + Num(Old + Last) + ' з ' + Num(Session.Output.Total);
 end;
 
 
@@ -187,15 +187,15 @@ function LowerAscii(const S: string): string;
 var
   I: LongInt;
 begin
-  Result := S;
-  for I := 1 to Length(Result) do
-    if Result[I] in ['A'..'Z'] then
-      Result[I] := Chr(Ord(Result[I]) + 32);
+  LowerAscii := S;
+  for I := 1 to Length(LowerAscii) do
+    if LowerAscii[I] in ['A'..'Z'] then
+      LowerAscii[I] := Chr(Ord(LowerAscii[I]) + 32);
 end;
 
 function IsWordByte(C: Char): Boolean;
 begin
-  Result := (C in ['a'..'z', 'A'..'Z', '0'..'9', '_']) or (Ord(C) >= $80);
+  IsWordByte := (C in ['a'..'z', 'A'..'Z', '0'..'9', '_']) or (Ord(C) >= $80);
 end;
 
 { Зводить UTF-8 слово до нижнього регістру за кодовими точками. }
@@ -203,28 +203,28 @@ function LowerPascalToken(const S: string): string;
 var
   Start, Pos, Cp: LongInt;
 begin
-  Result := S;
+  LowerPascalToken := S;
   Pos := 1;
-  while Pos <= Length(Result) do
+  while Pos <= Length(LowerPascalToken) do
   begin
     Start := Pos;
-    Cp := NextCodePoint(Result, Pos);
+    Cp := NextCodePoint(LowerPascalToken, Pos);
     if (Cp >= Ord('A')) and (Cp <= Ord('Z')) then
-      Result[Start] := AnsiChar(Cp + 32)
+      LowerPascalToken[Start] := AnsiChar(Cp + 32)
     else if (Cp >= $0410) and (Cp <= $041F) then
-      Result[Start + 1] := AnsiChar(Ord(Result[Start + 1]) + $20)
+      LowerPascalToken[Start + 1] := AnsiChar(Ord(LowerPascalToken[Start + 1]) + $20)
     else if (Cp >= $0420) and (Cp <= $042F) then
     begin
-      Result[Start] := AnsiChar(Ord(Result[Start]) + 1);
-      Result[Start + 1] := AnsiChar(Ord(Result[Start + 1]) - $20);
+      LowerPascalToken[Start] := AnsiChar(Ord(LowerPascalToken[Start]) + 1);
+      LowerPascalToken[Start + 1] := AnsiChar(Ord(LowerPascalToken[Start + 1]) - $20);
     end
     else if (Cp >= $0400) and (Cp <= $040F) then
     begin
-      Result[Start] := AnsiChar(Ord(Result[Start]) + 1);
-      Result[Start + 1] := AnsiChar(Ord(Result[Start + 1]) + $10);
+      LowerPascalToken[Start] := AnsiChar(Ord(LowerPascalToken[Start]) + 1);
+      LowerPascalToken[Start + 1] := AnsiChar(Ord(LowerPascalToken[Start + 1]) + $10);
     end
     else if Cp = $0490 then
-      Result[Start + 1] := AnsiChar(Ord(Result[Start + 1]) + 1);
+      LowerPascalToken[Start + 1] := AnsiChar(Ord(LowerPascalToken[Start + 1]) + 1);
   end;
 end;
 function EditorTokenIsKeyword(const Token: string): Boolean;
@@ -232,7 +232,7 @@ var
   W: string;
 begin
   W := LowerPascalToken(Token);
-  Result :=
+  EditorTokenIsKeyword :=
     (W = 'absolute') or (W = 'abstract') or (W = 'and') or (W = 'array') or
     (W = 'as') or (W = 'asm') or (W = 'begin') or (W = 'case') or
     (W = 'class') or (W = 'const') or (W = 'constructor') or (W = 'destructor') or
@@ -270,7 +270,7 @@ begin
   I := Length(S);
   while (I > 0) and (S[I] <> '/') do
     Dec(I);
-  Result := Copy(S, I + 1, Length(S));
+  PathBase := Copy(S, I + 1, Length(S));
 end;
 
 function EditorSupportsPath(const Path: string): Boolean;
@@ -282,7 +282,7 @@ begin
   while (P > 0) and (Path[P] <> '.') and (Path[P] <> '/') do
     Dec(P);
   Ext := LowerAscii(Copy(Path, P, Length(Path)));
-  Result := (Ext = '.pas') or (Ext = '.pp') or (Ext = '.lpr') or
+  EditorSupportsPath := (Ext = '.pas') or (Ext = '.pp') or (Ext = '.lpr') or
             (Ext = '.inc') or (Ext = '.p') or (Ext = '.txt') or (Ext = '.md');
 end;
 
@@ -296,7 +296,7 @@ begin
     if (Wm.Win[I].AppId = AppEditor) and (Wm.Win[I].Kind = 6) and
        (Wm.Win[I].Grid = @Session.Grid) then
       Exit(I);
-  Result := -1;
+  WindowIndex := -1;
 end;
 
 { Дії редактора оголошено в каркасі (ADR 0035): стрічка меню, клавіші й вуса з одного місця. }
@@ -378,8 +378,8 @@ end;
 
 function EditorSourceRows: LongInt;
 begin
-  Result := Session.Grid.Rows - EditorDiagPaneRows - 1;
-  if Result < 1 then Result := 1;
+  EditorSourceRows := Session.Grid.Rows - EditorDiagPaneRows - 1;
+  if EditorSourceRows < 1 then EditorSourceRows := 1;
 end;
 
 procedure EditorApplyPendingGoto;
@@ -401,18 +401,18 @@ end;
 
 function EditorIsActive(const Wm: TWm): Boolean;
 begin
-  Result := (WindowIndex(Wm) >= 0) and (KeyTop(Wm) = WindowIndex(Wm));
+  EditorIsActive := (WindowIndex(Wm) >= 0) and (KeyTop(Wm) = WindowIndex(Wm));
 end;
 
 function EditorCloseAllowedFor(var Wm: TWm; Idx: LongInt;
   var Damage: TRegion): Boolean;
 begin
-  Result := True;
+  EditorCloseAllowedFor := True;
   if (Idx >= 0) and (Idx = WindowIndex(Wm)) and EditModified(Session.Buffer) then
   begin
     Session.Status := 'Незбережені зміни - збережіть файл перед закриттям';
     EditorRefresh(Wm, Damage);
-    Result := False;
+    EditorCloseAllowedFor := False;
   end;
 end;
 
@@ -420,16 +420,16 @@ function EditorCloseAllowed(var Wm: TWm; var Damage: TRegion): Boolean;
 begin
   { Тонка обгортка: семантика та сама, що й була - перевіряємо верхнє
     вікно. Так шлях cmClose у vy_core не доводиться чіпати. }
-  Result := EditorCloseAllowedFor(Wm, KeyTop(Wm), Damage);
+  EditorCloseAllowed := EditorCloseAllowedFor(Wm, KeyTop(Wm), Damage);
 end;
 
-procedure PositionCompare(const A, B: TEditPos; out Before, Equal: Boolean);
+procedure PositionCompare(const A, B: TEditPos; var Before, Equal: Boolean);
 begin
   Before := (A.Line < B.Line) or ((A.Line = B.Line) and (A.Col < B.Col));
   Equal := (A.Line = B.Line) and (A.Col = B.Col);
 end;
 
-procedure SelectionBounds(out A, B: TEditPos; out Has: Boolean);
+procedure SelectionBounds(var A, B: TEditPos; var Has: Boolean);
 var
   Before, Equal: Boolean;
 begin
@@ -460,7 +460,7 @@ begin
   if Before or Equal then
     Exit(False);
   PositionCompare(P, B, Before, Equal);
-  Result := Before;
+  InSelection := Before;
 end;
 
 { Колонка на екрані: буфер рахує байти, а клітинка це знак. }
@@ -470,10 +470,10 @@ var
   I: LongInt;
 begin
   S := EditLineText(Session.Buffer, P.Line);
-  Result := 0;
+  ScreenColumn := 0;
   for I := 1 to EditColumn(Session.Buffer, P) do
     if (Ord(S[I]) and $C0) <> $80 then
-      Inc(Result);
+      Inc(ScreenColumn);
 end;
 
 { Місце під клітинкою Column: EditPosAtColumn приймає байти. }
@@ -491,7 +491,7 @@ begin
       Inc(I);
     Dec(Column);
   end;
-  Result := EditPosAtColumn(Session.Buffer, Line, I);
+  PosAtScreenColumn := EditPosAtColumn(Session.Buffer, Line, I);
 end;
 
 procedure EditorEnsureVisible;
@@ -715,7 +715,7 @@ begin
   while (P > 0) and (Session.Path[P] <> '.') do
     Dec(P);
   Ext := LowerCase(Copy(Session.Path, P, Length(Session.Path)));
-  Result := (Ext = '.pas') or (Ext = '.lpr') or (Ext = '.pp');
+  SyntaxApplies := (Ext = '.pas') or (Ext = '.lpr') or (Ext = '.pp');
 end;
 
 procedure LiveCheck;
@@ -753,14 +753,14 @@ begin
   Session.LiveLine := 0;
 end;
 
-function EditorSyntaxProblem(out Line, Column: LongInt; out Message: string): Boolean;
+function EditorSyntaxProblem(var Line, Column: LongInt; var Message: string): Boolean;
 begin
   LiveCheck;
   Line := Session.LiveLine;
   Column := 0;
   Message := '';
-  Result := Line > 0;
-  if Result then
+  EditorSyntaxProblem := Line > 0;
+  if EditorSyntaxProblem then
   begin
     Column := Session.LiveColumn;
     Message := Session.LiveMessage;
@@ -938,25 +938,25 @@ begin
     IOHandler(Wm, Damage);
 end;
 
-function EditorTakeBuildRequest(out Path: string): Boolean;
+function EditorTakeBuildRequest(var Path: string): Boolean;
 begin
-  Result := Session.BuildRequested;
+  EditorTakeBuildRequest := Session.BuildRequested;
   Path := Session.BuildPath;
   Session.BuildRequested := False;
-  if Result then Session.BuildPath := '';
+  if EditorTakeBuildRequest then Session.BuildPath := '';
 end;
 
 function EditorBuildUsesKistochka: Boolean;
 begin
-  Result := Session.BuildKistochka;
+  EditorBuildUsesKistochka := Session.BuildKistochka;
 end;
 
 function EditorTakeBuildCancel: Boolean;
 begin
-  Result := Session.BuildCancelRequested;
+  EditorTakeBuildCancel := Session.BuildCancelRequested;
   Session.BuildCancelRequested := False;
   { Скасувати можна ще до старту процесу: наприклад, поки F9 чекає автозбереження. }
-  if Result and not Session.BuildBusy then
+  if EditorTakeBuildCancel and not Session.BuildBusy then
   begin
     Session.BuildRequested := False;
     Session.BuildAfterSave := False;
@@ -1012,16 +1012,16 @@ begin
   EditorRefresh(Wm, Damage);
 end;
 
-function EditorTakeRunRequest(out SourcePath: string): Boolean;
+function EditorTakeRunRequest(var SourcePath: string): Boolean;
 begin
-  Result := Session.RunRequested;
+  EditorTakeRunRequest := Session.RunRequested;
   SourcePath := Session.RunPath;
   Session.RunRequested := False;
 end;
 
 function EditorTakeRunStop: Boolean;
 begin
-  Result := Session.RunStopRequested;
+  EditorTakeRunStop := Session.RunStopRequested;
   Session.RunStopRequested := False;
 end;
 
@@ -1051,37 +1051,37 @@ end;
 
 function EditorRunIsBusy: Boolean;
 begin
-  Result := Session.RunBusy;
+  EditorRunIsBusy := Session.RunBusy;
 end;
 
 function EditorRunOutputCount: LongInt;
 begin
-  Result := Session.Output.Total;
+  EditorRunOutputCount := Session.Output.Total;
 end;
 
 function EditorRunOutputText(Index: LongInt): string;
 begin
-  Result := TailLine(Session.Output, Index);
+  EditorRunOutputText := TailLine(Session.Output, Index);
 end;
 
 function EditorRunOutputShown: string;
 begin
-  Result := TailLine(Session.Output, TailFirst(Session.Output, EditorDiagVisible));
+  EditorRunOutputShown := TailLine(Session.Output, TailFirst(Session.Output, EditorDiagVisible));
 end;
 
 function EditorStatusText: string;
 begin
-  Result := Session.Status;
+  EditorStatusText := Session.Status;
 end;
 
 function EditorBuildIsBusy: Boolean;
 begin
-  Result := Session.BuildBusy;
+  EditorBuildIsBusy := Session.BuildBusy;
 end;
 
 function EditorDiagnosticCount: LongInt;
 begin
-  Result := Session.DiagnosticCount;
+  EditorDiagnosticCount := Session.DiagnosticCount;
 end;
 
 procedure EditorNavigateTo(const Path: string; Line, Column: LongInt;
@@ -1120,18 +1120,18 @@ begin
   EditorRefresh(Wm, Damage);
 end;
 
-function EditorTakeIORequest(out Kind: TEditorIOKind; out Path: string): Boolean;
+function EditorTakeIORequest(var Kind: TEditorIOKind; var Path: string): Boolean;
 begin
-  Result := Session.IORequested;
+  EditorTakeIORequest := Session.IORequested;
   Kind := Session.IOKind;
   Path := Session.IOPath;
-  if Result then
+  if EditorTakeIORequest then
     Session.IORequested := False;
 end;
 
 function EditorBuffer: PEditBuf;
 begin
-  Result := @Session.Buffer;
+  EditorBuffer := @Session.Buffer;
 end;
 
 procedure EditorCompleteIO(var Wm: TWm; Kind: TEditorIOKind; const Path, ErrorText: string;
@@ -1179,8 +1179,8 @@ end;
 
 function EditorRequestOpen(var Wm: TWm; const Path: string; var Damage: TRegion): Boolean;
 begin
-  Result := EditorSupportsPath(Path);
-  if not Result then
+  EditorRequestOpen := EditorSupportsPath(Path);
+  if not EditorRequestOpen then
     Exit;
   { Повторне відкриття активного файла лише піднімає його; не перечитує диск
     поверх незбереженого буфера. }
@@ -1205,7 +1205,7 @@ begin
   QueueIO(eioOpen, Path);
   Session.Status := 'Відкриваю файл...';
   EditorRefresh(Wm, Damage);
-  Result := True;
+  EditorRequestOpen := True;
 end;
 
 procedure EditorRequestSave;
@@ -1238,7 +1238,7 @@ var
   LineText, Word: string;
   LineNo, Col, I, First, Last, Count: LongInt;
 begin
-  Result := '';
+  EditorWordAtCursor := '';
   Count := EditLineCount(Session.Buffer);
   LineNo := Session.Buffer.Cursor.Line;
   if (Count < 1) or (LineNo < 1) or (LineNo > Count) then
@@ -1261,7 +1261,7 @@ begin
   for I := First to Last do
     if (LineText[I] >= 'A') or (LineText[I] = '_') or (LineText[I] >= 'a') then
       Word := Word + LineText[I];
-  Result := Word;
+  EditorWordAtCursor := Word;
 end;
 
 { Показує діаграму Вірта для слова під курсором в окремому вікні.
@@ -1437,7 +1437,7 @@ var
   Extend: Boolean;
   Ch: string;
 begin
-  Result := False;
+  EditorHandleKey := False;
   if not EditorIsActive(Wm) then
     Exit;
   Extend := (Mods and modShift) <> 0;
@@ -1459,7 +1459,7 @@ begin
     else
       Exit;
     end;
-    Result := True;
+    EditorHandleKey := True;
   end
   else
     case Key of
@@ -1483,17 +1483,17 @@ begin
         EditType(Session.Buffer, Ch);
       end;
     end;
-  Result := True;
+  EditorHandleKey := True;
   Session.Status := '';
   EditorEnsureVisible;
   EditorRefresh(Wm, Damage);
 end;
 
-function EditorPoint(const Wm: TWm; X, Y: LongInt; out P: TEditPos): Boolean;
+function EditorPoint(const Wm: TWm; X, Y: LongInt; var P: TEditPos): Boolean;
 var
   I, Col, Row, Line, TextCol: LongInt;
 begin
-  Result := False;
+  EditorPoint := False;
   I := WindowIndex(Wm);
   if (I < 0) or (Wm.Win[I].Kind <> 6) then
     Exit;
@@ -1507,7 +1507,7 @@ begin
     Exit;
   TextCol := Session.LeftColumn + Col - EditorGutter;
   P := PosAtScreenColumn(Line, TextCol);
-  Result := True;
+  EditorPoint := True;
 end;
 
 procedure EditorMouseDown(var Wm: TWm; X, Y: LongInt; var Damage: TRegion);
@@ -1580,7 +1580,7 @@ end;
 function EditorCloseGuard(var Wm: TWm; Idx: LongInt;
   var Damage: TRegion): Boolean;
 begin
-  Result := EditorCloseAllowedFor(Wm, Idx, Damage);
+  EditorCloseGuard := EditorCloseAllowedFor(Wm, Idx, Damage);
 end;
 
 initialization

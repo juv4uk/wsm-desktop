@@ -9,7 +9,7 @@
 }
 unit vy_scene;
 
-{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -35,7 +35,7 @@ var
   SceneScale: LongInt = 1;
 
 { Назви сцен: empty, rect, desktop, showcase, boot, specimen, cells. }
-function BuildScene(const Name: string; out F: TFrame): Boolean;
+function BuildScene(const Name: string; var F: TFrame): Boolean;
 { Створює менеджер із демонстраційними вікнами й малює його в F. }
 procedure BuildDesktop(var Wm: TWm; var F: TFrame);
 { Показ із текстом: кадр 960x540, назви вікон і меню шрифтом "Вишнева". }
@@ -54,7 +54,7 @@ procedure BuildCommanderScene(var Wm: TWm; var F: TFrame);
 function SampleCommander: TCommander;
 { Командер для команди "files": справжня файлова система лише для читання, якщо
   FilesReal, інакше демонстраційна. Title отримує заголовок вікна. }
-function FilesCommander(out Title: string): TCommander;
+function FilesCommander(var Title: string): TCommander;
 
 implementation
 
@@ -79,32 +79,32 @@ begin
     SceneFm := TCommander.Create(SceneFs);
     SceneFm.GoTo_(1, '/Документи');
   end;
-  Result := SceneFm;
+  SampleCommander := SceneFm;
 end;
 
 var
   RealFm, DiskFm: TCommander;
 
-function FilesCommander(out Title: string): TCommander;
+function FilesCommander(var Title: string): TCommander;
 begin
   if FilesSource <> nil then
   begin
     if DiskFm = nil then
       DiskFm := TCommander.Create(FilesSource);
     Title := 'Вишня Командер (файли на диску)';
-    Result := DiskFm;
+    FilesCommander := DiskFm;
   end
   else if FilesReal then
   begin
     if RealFm = nil then
       RealFm := TCommander.Create(TRealFs.Create('/'));
     Title := 'Вишня Командер (файли, лише читання)';
-    Result := RealFm;
+    FilesCommander := RealFm;
   end
   else
   begin
     Title := 'Вишня Командер (демо-файли в пам''яті)';
-    Result := SampleCommander;
+    FilesCommander := SampleCommander;
   end;
 end;
 
@@ -321,12 +321,12 @@ end;
 var
   SceneDlg: TDialog;
 
-function BuildScene(const Name: string; out F: TFrame): Boolean;
+function BuildScene(const Name: string; var F: TFrame): Boolean;
 var
   Wm: TWm;
   Dmg: TRegion;
 begin
-  Result := True;
+  BuildScene := True;
   FrameInitScaled(F, SceneWidth, SceneHeight, SceneScale);
   if Name = 'empty' then
     Exit;
@@ -381,7 +381,7 @@ begin
   end;
   if Name <> 'desktop' then
   begin
-    Result := False;
+    BuildScene := False;
     Exit;
   end;
   BuildDesktop(Wm, F);

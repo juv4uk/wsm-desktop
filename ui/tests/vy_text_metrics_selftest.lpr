@@ -25,7 +25,7 @@
 
 program vy_text_metrics_selftest;
 
-{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   {$ifdef unix}cwstring,{$endif}
@@ -57,7 +57,7 @@ end;
 
 function FormatDetailUtf8(const Fmt: UTF8String; Value: LongInt): RawByteString;
 begin
-  Result := RawByteString(UTF8Encode(SysUtils.Format(UnicodeString(Fmt), [Value])));
+  FormatDetailUtf8 := RawByteString(UTF8Encode(SysUtils.Format(UnicodeString(Fmt), [Value])));
 end;
 
 { ------------------------------------------------------------------ }
@@ -73,21 +73,21 @@ begin
   for I := 0 to GlyphCount - 1 do
     if GlyphCode[I] = Code then
       Exit(I);
-  Result := -1;
+  GlyphIdx := -1;
 end;
 
 { Строгий незалежний декодер UTF-8 для коректних послідовностей.
   Повертає кодову точку й довжину послідовності; Valid = False, якщо
   послідовність не є коректним UTF-8 за RFC 3629. }
 function ReferenceDecode(const S: string; Pos: LongInt;
-  out Cp: LongInt; out Len: LongInt): Boolean;
+  var Cp: LongInt; var Len: LongInt): Boolean;
 var
   B, I: LongInt;
   Lo, Hi: LongInt;
 begin
   Cp := 0;
   Len := 0;
-  Result := False;
+  ReferenceDecode := False;
   if (Pos < 1) or (Pos > Length(S)) then
     Exit;
   B := Ord(S[Pos]);
@@ -115,7 +115,7 @@ begin
     Exit;                                  { надмірне кодування / поза межами }
   if (Cp >= $D800) and (Cp <= $DFFF) then
     Exit;                                  { сурогат }
-  Result := True;
+  ReferenceDecode := True;
 end;
 
 { Строгий прохід по рядку: чи є S коректним UTF-8 цілком. }
@@ -130,19 +130,19 @@ begin
       Exit(False);
     Inc(Pos, Len);
   end;
-  Result := True;
+  IsValidUtf8 := True;
 end;
 
 { Розібрати рядок через NextCodePoint і скласти кодові точки в масив.
   Заразом перевіряється, що позиція завжди росте - інакше цикл зациклився б. }
 function DecodeAll(const S: string; var Cps: array of LongInt;
-  out Count: LongInt): Boolean;
+  var Count: LongInt): Boolean;
 var
   Pos, Prev: LongInt;
 begin
   Count := 0;
   Pos := 1;
-  Result := True;
+  DecodeAll := True;
   while Pos <= Length(S) do
   begin
     Prev := Pos;
@@ -484,7 +484,7 @@ var
   Col, Row, Bits: LongInt;
   Want, Got: Boolean;
 begin
-  Result := 0;
+  MaskMismatch := 0;
   for Row := 0 to FontCellH - 1 do
   begin
     Bits := GlyphBits[Idx * FontCellH + Row];
@@ -497,7 +497,7 @@ begin
         Want := False;
       Got := FrameGet(F, X0 + Col, Y0 + Row);
       if Got <> Want then
-        Inc(Result);
+        Inc(MaskMismatch);
     end;
   end;
 end;
@@ -507,11 +507,11 @@ function CountBlack(var F: TFrame; X1, Y1, X2, Y2: LongInt): LongInt;
 var
   X, Y: LongInt;
 begin
-  Result := 0;
+  CountBlack := 0;
   for Y := Y1 to Y2 - 1 do
     for X := X1 to X2 - 1 do
       if FrameGet(F, X, Y) then
-        Inc(Result);
+        Inc(CountBlack);
 end;
 
 { Скільки чорних пікселів у кадрі поза прямокутником [X1,X2) x [Y1,Y2). }
@@ -519,11 +519,11 @@ function BlackOutside(var F: TFrame; X1, Y1, X2, Y2: LongInt): LongInt;
 var
   X, Y: LongInt;
 begin
-  Result := 0;
+  BlackOutside := 0;
   for Y := 0 to FrameH(F) - 1 do
     for X := 0 to FrameW(F) - 1 do
       if ((X < X1) or (X >= X2) or (Y < Y1) or (Y >= Y2)) and FrameGet(F, X, Y) then
-        Inc(Result);
+        Inc(BlackOutside);
 end;
 
 { Малювання в кадр у пам'яті: без фреймбуфера. }

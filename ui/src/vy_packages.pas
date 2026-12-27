@@ -9,7 +9,7 @@
 }
 unit vy_packages;
 
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -45,16 +45,16 @@ type
   TPackagesItems = array of TPackagesItem;
 
   TPackagesListHandler = function(const Root: string;
-    out Items: TPackagesItems; out Truncated: Boolean;
-    out ErrorText: string): Boolean;
+    var Items: TPackagesItems; var Truncated: Boolean;
+    var ErrorText: string): Boolean;
   TPackagesInstallHandler = function(const Root, NarPath: string;
-    out PackageId, SignerName, ErrorText: string): TPackagesResult;
+    var PackageId, SignerName, ErrorText: string): TPackagesResult;
   TPackagesRemoveHandler = function(const Root, PackageId: string;
-    out ErrorText: string): Boolean;
+    var ErrorText: string): Boolean;
   TPackagesVerifyHandler = function(const Root, PackageId, ArchivePath: string;
-    out Summary, SignerName, SignerFingerprint, ErrorText: string): Boolean;
+    var Summary, SignerName, SignerFingerprint, ErrorText: string): Boolean;
   TPackagesGcHandler = function(const Root: string;
-    out Report, ErrorText: string): Boolean;
+    var Report, ErrorText: string): Boolean;
 
 procedure PackagesSetRoot(const Root: string);
 procedure PackagesSetHandlers(ListHandler: TPackagesListHandler;
@@ -108,7 +108,7 @@ begin
   for I := 0 to Wm.Count - 1 do
     if Wm.Win[I].Id = PackageDialogId then
       Exit(I);
-  Result := -1;
+  DialogIndex := -1;
 end;
 
 procedure DamageDialog(const Wm: TWm; var Damage: TRegion);
@@ -142,7 +142,7 @@ begin
     S := Item.Title + ' [' + Item.Id + ']'
   else
     S := Item.Id;
-  Result := Utf8SafeTruncate(S, 47);
+  ItemDisplay := Utf8SafeTruncate(S, 47);
 end;
 
 procedure ReloadPackages(var Wm: TWm; var Damage: TRegion);
@@ -189,10 +189,10 @@ function SelectedPackageId: string;
 var
   Index: LongInt;
 begin
-  Result := '';
+  SelectedPackageId := '';
   Index := DlgListSel(PackageDialog, ListControl);
   if (Index >= 0) and (Index < Length(PackageItems)) then
-    Result := PackageItems[Index].Id;
+    SelectedPackageId := PackageItems[Index].Id;
 end;
 
 procedure ResetRemoveConfirmation;
@@ -272,7 +272,7 @@ end;
   disabled explanations all come from the single Krona action model. }
 function RegisterPackageApp: Boolean;
 begin
-  Result := False;
+  RegisterPackageApp := False;
   if not PackageDesktopReady then
   begin
     if AppDeclared(AppDesktop) then
@@ -343,12 +343,12 @@ begin
       end;
     end;
   end;
-  Result := PackageAppReady;
+  RegisterPackageApp := PackageAppReady;
 end;
 
 function SyncPackageAppActions: Boolean;
 begin
-  Result := False;
+  SyncPackageAppActions := False;
   if not PackageAppReady then
     Exit;
   if not AppEnable(AppPackages, 'packages.install', Assigned(PackageInstall),
@@ -366,7 +366,7 @@ begin
   if not AppEnable(AppPackages, 'packages.gc-preview', Assigned(PackageGc),
       'GC недоступний у цьому середовищі') then
     Exit;
-  Result := True;
+  SyncPackageAppActions := True;
 end;
 
 function PackagesRegisterMenu(var Wm: TWm; var Damage: TRegion): Boolean;
@@ -374,7 +374,7 @@ var
   I, ActionIndex: LongInt;
   Action: TActionSpec;
 begin
-  Result := False;
+  PackagesRegisterMenu := False;
   if not RegisterPackageApp or not SyncPackageAppActions then
     Exit;
   ActionIndex := AppActionFind(AppDesktop, 'desktop.packages');
@@ -385,9 +385,9 @@ begin
   for I := 0 to Wm.Apps[AppDesktop].MenuCount[1] - 1 do
     if Wm.Apps[AppDesktop].MenuItems[1, I].Cmd = PackagesCmdOpen then
       Exit(True);
-  Result := WmAppAddItem(Wm, AppDesktop, 1, Action.Caption, '',
+  PackagesRegisterMenu := WmAppAddItem(Wm, AppDesktop, 1, Action.Caption, '',
     PackagesCmdOpen);
-  if Result then
+  if PackagesRegisterMenu then
   begin
     WmMenuReload(Wm);
     RgnAddRect(Damage, MakeRect(0, 0, Wm.ScreenW, MenuBarH));
@@ -399,7 +399,7 @@ function PackagesCommand(var Wm: TWm; App, Cmd: LongInt;
 var
   Action: LongInt;
 begin
-  Result := False;
+  PackagesCommand := False;
   if (App = AppDesktop) and (Cmd = PackagesCmdOpen) then
   begin
     PackagesOpen(Wm, Damage);
@@ -441,7 +441,7 @@ begin
     Exit;
   end;
   PackageDialog.Result := Action;
-  Result := True;
+  PackagesCommand := True;
 end;
 
 procedure PackagesOpen(var Wm: TWm; var Damage: TRegion);

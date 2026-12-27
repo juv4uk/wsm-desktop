@@ -14,7 +14,7 @@
 }
 unit vy_hw_report;
 
-{$mode fpc}{$modeswitch result}{$modeswitch out}{$modeswitch exceptions}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch exceptions}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -34,7 +34,7 @@ type
   end;
 
 { '' якщо звіт придатний, інакше причина українською (що саме не так). }
-function HwReportCheck(const Json: string; out Info: THwReportInfo): string;
+function HwReportCheck(const Json: string; var Info: THwReportInfo): string;
 
 { Вносить звіт у знімок. SameSession = True лише коли джерело саме доводить, що звіт з цього
   завантаження (наприклад, лежить у tmpfs /run); тоді звіт "свіжий", інакше "застарілий". }
@@ -49,25 +49,25 @@ function ObjStr(O: TJSONObject; const Key: string): string;
 var
   D: TJSONData;
 begin
-  Result := '';
+  ObjStr := '';
   D := O.Find(Key);
   if (D <> nil) and (D.JSONType = jtString) then
-    Result := D.AsString;
+    ObjStr := D.AsString;
 end;
 
 function IdOk(const S: string): Boolean;
 var
   I: LongInt;
 begin
-  Result := (Length(S) >= 16) and (Length(S) <= 80);
-  if not Result then
+  IdOk := (Length(S) >= 16) and (Length(S) <= 80);
+  if not IdOk then
     Exit;
   for I := 1 to Length(S) do
     if not (S[I] in ['A'..'Z', 'a'..'z', '0'..'9', '_', '-']) then
       Exit(False);
 end;
 
-function HwReportCheck(const Json: string; out Info: THwReportInfo): string;
+function HwReportCheck(const Json: string; var Info: THwReportInfo): string;
 var
   Data: TJSONData;
   Root, Env, Priv: TJSONObject;
@@ -76,7 +76,7 @@ var
   P: LongInt;
 begin
   Info := Default(THwReportInfo);
-  Result := '';
+  HwReportCheck := '';
   Data := nil;
   try
     try

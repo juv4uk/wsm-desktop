@@ -6,7 +6,7 @@ program vy_mcp_server_host;
 uses
   SysUtils, BaseUnix, Sockets, vy_mcp_host, cwstring;
 
-function ReadStdioLine(out Line: string): Boolean;
+function ReadStdioLine(var Line: string): Boolean;
 var
   C: Char;
   N: LongInt;
@@ -14,7 +14,7 @@ var
 begin
   Line := '';
   TooLong := False;
-  Result := False;
+  ReadStdioLine := False;
   while True do
   begin
     N := FileRead(StdInputHandle, C, 1);
@@ -34,7 +34,7 @@ begin
   end;
 end;
 
-function ReadSocketLine(FD: LongInt; out Line: string): Boolean;
+function ReadSocketLine(FD: LongInt; var Line: string): Boolean;
 var
   C: Char;
   N: LongInt;
@@ -42,7 +42,7 @@ var
 begin
   Line := '';
   TooLong := False;
-  Result := False;
+  ReadSocketLine := False;
   while True do
   begin
     N := fpRecv(FD, @C, 1, 0);
@@ -69,7 +69,7 @@ var
 begin
   S := MessageText + #10;
   Offset := 0;
-  Result := False;
+  SendSocketLine := False;
   while Offset < Length(S) do
   begin
     N := fpSend(FD, @S[Offset + 1], Length(S) - Offset, 0);
@@ -77,7 +77,7 @@ begin
       Exit(False);
     Inc(Offset, N);
   end;
-  Result := True;
+  SendSocketLine := True;
 end;
 
 procedure ServeStdio;
@@ -123,7 +123,7 @@ var
   St: Stat;
   Bound: Boolean;
 begin
-  Result := 1;
+  ServeUnixSocket := 1;
   Bound := False;
   fpSignal(SIGPIPE, SignalHandler(SIG_IGN));
   if (SocketPath = '') or (Length(SocketPath) >= SizeOf(Addr.path)) then
@@ -212,7 +212,7 @@ begin
         fpClose(ClientFD);
       end;
     end;
-    Result := 0;
+    ServeUnixSocket := 0;
   finally
     fpClose(ListenFD);
     if Bound then
