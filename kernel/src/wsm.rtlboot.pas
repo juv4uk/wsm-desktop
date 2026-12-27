@@ -16,6 +16,7 @@
 unit wsm.rtlboot;
 
 {$mode fpc}{$J-}{$CODEPAGE UTF8}
+{$asmmode intel}
 
 interface
 
@@ -32,13 +33,17 @@ const
 var
   Heap: array[0..HeapBytes - 1] of Byte;
 
-procedure NoLock(var CS);
-begin
+{ TMemoryManager вимагає нетипізований var ABI. Кісточка приймає його
+  лише в assembler routine; логіка замків тут навмисно порожня до SMP. }
+procedure NoLock(var CS); assembler; nostackframe;
+asm
+  ret
 end;
 
-function AlwaysLocked(var CS): LongInt;
-begin
-  AlwaysLocked := 1;
+function AlwaysLocked(var CS): LongInt; assembler; nostackframe;
+asm
+  mov eax, 1
+  ret
 end;
 
 function NoBasicEvent(EventAttributes: Pointer; AManualReset, InitialState: Boolean;
