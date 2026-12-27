@@ -55,11 +55,8 @@ vy_disk_view.pasWarningImplicit string type conversion from "AnsiString" to "U
 vy_disk_view.pasWarningImplicit string type conversion from "ShortString[18]" to "UnicodeString"	1
 vy_disk_view.pasWarningImplicit string type conversion from "TDiskNum" to "UnicodeString"	6
 vy_disk_view.pasWarningImplicit string type conversion with potential data loss from "UnicodeString" to "AnsiString"	3
-vy_drop.pasWarningUnreachable code	1
 vy_easter.pasWarningImplicit string type conversion from "AnsiString" to "UnicodeString"	1
 vy_easter.pasWarningImplicit string type conversion with potential data loss from "UnicodeString" to "AnsiString"	1
-vy_editfile.pasWarningImplicit string type conversion from "AnsiString" to "UnicodeString"	8
-vy_editfile.pasWarningImplicit string type conversion with potential data loss from "UnicodeString" to "AnsiString"	7
 vy_editor.pasWarningImplicit string type conversion from "AnsiString" to "UnicodeString"	41
 vy_editor.pasWarningImplicit string type conversion from "AnsiString(65001)" to "UnicodeString"	1
 vy_editor.pasWarningImplicit string type conversion with potential data loss from "UnicodeString" to "AnsiString"	11
