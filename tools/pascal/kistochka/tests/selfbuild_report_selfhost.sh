@@ -65,7 +65,7 @@ compare_on() {
     diff -u "$tmp/fpc.out" "$tmp/self.out" | head -20
     exit 1
   fi
-  if ! grep -Fq 'KISTOCHKA_KERNEL_COVERAGE parse=' "$tmp/self.out"; then
+  if ! grep -Fq 'KISTOCHKA_KERNEL_COVERAGE target=linux parse=' "$tmp/self.out"; then
     echo "FAIL: двійник звіту, зібраний Кісточкою, не дійшов до підсумку"
     cat "$tmp/self.out"
     exit 1
