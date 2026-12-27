@@ -88,14 +88,18 @@ var
 
 {$I vy_icons_data.inc}
 
-const
-  Names: array[0..IconCount - 1] of string = ('Командер', 'Налаштування', 'Диспетчер', 'Зерно', 'Щиток', 'Інсталятор', 'Вишня');
-
 function IconName(Icon: LongInt): string;
 begin
-  if (Icon < 0) or (Icon >= IconCount) then
-    Exit('');
-  IconName := Names[Icon];
+  IconName := '';
+  case Icon of
+    IconCommander: IconName := 'Командер';
+    IconSettings: IconName := 'Налаштування';
+    IconTasks: IconName := 'Диспетчер';
+    IconSeed: IconName := 'Зерно';
+    IconDashboard: IconName := 'Щиток';
+    IconInstaller: IconName := 'Інсталятор';
+    IconCherry: IconName := 'Вишня';
+  end;
 end;
 
 function IconStyleApply(Style: LongInt): Boolean;
