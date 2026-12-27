@@ -7,7 +7,7 @@
 }
 program hw_modules_selftest;
 
-{$mode fpc}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF}
@@ -43,9 +43,9 @@ end;
 function IsSingleModule(const Modules: THwModList;
   const Expected: string): Boolean;
 begin
-  Result := Length(Modules) = 1;
-  if Result then
-    Result := Modules[0] = Expected;
+  IsSingleModule := Length(Modules) = 1;
+  if IsSingleModule then
+    IsSingleModule := Modules[0] = Expected;
 end;
 
 { Видаляє теку з усім вмістом: залишок від попереднього прогону робив

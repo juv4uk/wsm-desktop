@@ -9,7 +9,7 @@
   Принцип fail-closed: невідомий стан - не "довірений", а найнижчий
   рівень. Краще чесно сказати "не знаю", ніж показати зелене.
 }
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H-}{$CODEPAGE UTF8}
+{$mode fpc}{$H-}{$CODEPAGE UTF8}
 unit bazar_trust;
 
 interface
@@ -53,26 +53,26 @@ implementation
 function TrustOf(Signature: TSignatureState): TTrustLevel;
 begin
   case Signature of
-    ssValidKnown:    Result := tlTrusted;
-    ssValidUnknown:  Result := tlUnknownKey;
-    ssAbsent:        Result := tlUnsigned;
-    ssInvalid:       Result := tlBroken;
+    ssValidKnown:    TrustOf := tlTrusted;
+    ssValidUnknown:  TrustOf := tlUnknownKey;
+    ssAbsent:        TrustOf := tlUnsigned;
+    ssInvalid:       TrustOf := tlBroken;
   else
     { Невідомий стан - fail-closed: не довіряємо. }
-    Result := tlBroken;
+    TrustOf := tlBroken;
   end;
 end;
 
 function TrustAllowsInstall(Level: TTrustLevel): Boolean;
 begin
-  Result := Level = tlTrusted;
+  TrustAllowsInstall := Level = tlTrusted;
 end;
 
 function TrustNeedsConfirmation(Level: TTrustLevel): Boolean;
 begin
   { Без підпису або з чужим ключем - можна, але з питанням.
     Зіпсований підпис не питає: він забороняє. }
-  Result := (Level = tlUnsigned) or (Level = tlUnknownKey);
+  TrustNeedsConfirmation := (Level = tlUnsigned) or (Level = tlUnknownKey);
 end;
 
 end.

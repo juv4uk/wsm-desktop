@@ -74,7 +74,7 @@ begin
   Serialize := 'MB'#10;
   Idx := 0;
   if M = nil then
-    begin Serialize := Serialize + 'ME'#10; Exit; end;
+    Exit(Serialize + 'ME'#10);
   Top := M^.Items;
   while (Top <> nil) and (Idx < 10) do
   begin

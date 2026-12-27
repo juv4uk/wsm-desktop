@@ -9,7 +9,7 @@
 
 program wsm_build_plan;
 
-{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, Classes, fpjson, jsonparser, wsm_canonical, bazar_sha256, cwstring;
@@ -26,8 +26,8 @@ var
   C: TJSONData;
 begin
   C := D.FindPath(Path);
-  if (C = nil) or (C.JSONType = jtNull) then Exit('');
-  Result := C.AsString;
+  if (C = nil) or (C.JSONType = jtNull) then begin GetS := ''; Exit; end;
+  GetS := C.AsString;
 end;
 
 function IsCriticality(D: TJSONData; const Role: string): Boolean;
@@ -36,10 +36,10 @@ var
   i: LongInt;
 begin
   C := D.FindPath('criticality');
-  if (C = nil) or (C.JSONType <> jtArray) then Exit(False);
+  if (C = nil) or (C.JSONType <> jtArray) then begin IsCriticality := False; Exit; end;
   for i := 0 to C.Count - 1 do
-    if C.Items[i].AsString = Role then Exit(True);
-  Result := False;
+    if C.Items[i].AsString = Role then begin IsCriticality := True; Exit; end;
+  IsCriticality := False;
 end;
 
 function HasCriticalRequired(D: TJSONData): Boolean;
@@ -47,8 +47,8 @@ var
   i: LongInt;
 begin
   for i := 0 to High(CRITICAL_REQUIRED) do
-    if IsCriticality(D, CRITICAL_REQUIRED[i]) then Exit(True);
-  Result := False;
+    if IsCriticality(D, CRITICAL_REQUIRED[i]) then begin HasCriticalRequired := True; Exit; end;
+  HasCriticalRequired := False;
 end;
 
 procedure AddUnique(List: TStringList; const S: string);
@@ -258,7 +258,7 @@ begin
     Plan.Add('execution', Exec);
 
     Plan.Add('plan_sha256', Sha256String(CanonicalJson(Plan.AsJSON)));
-    Result := Plan;
+    BuildPlan := Plan;
   Report.Free;
 end;
 
