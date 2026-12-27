@@ -27,10 +27,6 @@ implementation
 uses
   vy_os, vy_text, vy_system_icons;
 
-const
-  ArchiveExtensionList =
-    '|.zip|.tar|.gz|.xz|.7z|.rar|.bz2|.zst|.tgz|.tbz|.tbz2|.txz|' +
-    '.lz|.lzma|.lz4|.br|.deb|.rpm|.pkg|.apk|.appimage|';
 
 { Вага літери в порядку назв: регістр не має важити, а ґ, є, і, ї стоять
   за українською абеткою (кодові точки кладуть їх після "я"). Літера а..я дає
@@ -157,7 +153,8 @@ var
   Needle: string;
 begin
   Needle := '|' + Ext + '|';
-  IsArchiveExtension := Pos(Needle, ArchiveExtensionList) > 0;
+  IsArchiveExtension := Pos(Needle,
+    '|.zip|.tar|.gz|.xz|.7z|.rar|.bz2|.zst|.tgz|.tbz|.tbz2|.txz|.lz|.lzma|.lz4|.br|.deb|.rpm|.pkg|.apk|.appimage|') > 0;
 end;
 
 function IsStorageExtension(const Ext: string): Boolean;
