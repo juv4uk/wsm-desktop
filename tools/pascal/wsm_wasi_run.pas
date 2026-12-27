@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 AHAPXICT }
 { Native launcher for the embedded WSM WebAssembly/WASI implementation. }
-{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 program wsm_wasi_run;
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF}
@@ -22,8 +22,8 @@ begin
   Stream := TFileStream.Create(FileName, fmOpenRead or fmShareDenyNone);
     FileSize := Stream.Size;
     if (FileSize < 0) or (FileSize > High(LongInt)) then Fail('file is too large: ' + FileName, 2);
-    SetLength(Result, LongInt(FileSize));
-    if FileSize > 0 then Stream.ReadBuffer(Result[1], LongInt(FileSize));
+    SetLength(ReadBinaryFile, LongInt(FileSize));
+    if FileSize > 0 then Stream.ReadBuffer(ReadBinaryFile[1], LongInt(FileSize));
   Stream.Free;
 end;
 procedure WriteRaw(var Destination: Text; const Bytes: AnsiString);

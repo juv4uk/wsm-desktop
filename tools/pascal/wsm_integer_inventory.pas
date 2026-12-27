@@ -1,5 +1,5 @@
 program wsm_integer_inventory;
-{$mode fpc}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI
   SPDX-FileCopyrightText: 2026 AHAPXICT
@@ -38,10 +38,10 @@ function Lower(const S: string): string;
 var
   I: LongInt;
 begin
-  Result := S;
-  for I := 1 to Length(Result) do
-    if Result[I] in ['A'..'Z'] then
-      Result[I] := Chr(Ord(Result[I]) + 32);
+  Lower := S;
+  for I := 1 to Length(Lower) do
+    if Lower[I] in ['A'..'Z'] then
+      Lower[I] := Chr(Ord(Lower[I]) + 32);
 end;
 
 function TrimRightSp(const S: string): string;
@@ -51,7 +51,7 @@ begin
   N := Length(S);
   while (N > 0) and (S[N] in [' ', #9]) do
     Dec(N);
-  Result := Copy(S, 1, N);
+  TrimRightSp := Copy(S, 1, N);
 end;
 
 function TrimSp(const S: string): string;
@@ -64,36 +64,36 @@ begin
     Inc(I);
   while (N >= I) and (S[N] in [' ', #9]) do
     Dec(N);
-  Result := Copy(S, I, N - I + 1);
+  TrimSp := Copy(S, I, N - I + 1);
 end;
 
 function IsWordChar(C: Char): Boolean;
 begin
-  Result := C in ['a'..'z', 'A'..'Z', '0'..'9', '_'];
+  IsWordChar := C in ['a'..'z', 'A'..'Z', '0'..'9', '_'];
 end;
 
 function Eq(const A, B: string): Boolean;
 begin
-  Result := CompareStr(A, B) = 0;
+  Eq := CompareStr(A, B) = 0;
 end;
 
 function OpensBefore(const S: string): LongInt;
 var
   I: LongInt;
 begin
-  Result := 0;
+  OpensBefore := 0;
   for I := 1 to Length(S) do
     if S[I] = '(' then
-      Inc(Result)
+      Inc(OpensBefore)
     else if S[I] = ')' then
-      Dec(Result);
+      Dec(OpensBefore);
 end;
 
 function NameOf(const Before: string): string;
 var
   N, J: LongInt;
 begin
-  Result := '';
+  NameOf := '';
   N := Length(Before);
   while (N > 0) and (Before[N] in [' ', #9]) do
     Dec(N);
@@ -109,7 +109,7 @@ begin
     Exit;
   if not (Before[J + 1] in ['a'..'z', 'A'..'Z', '_']) then
     Exit;
-  Result := Copy(Before, J + 1, N - J);
+  NameOf := Copy(Before, J + 1, N - J);
 end;
 
 function IsArrayBefore(const Before: string): Boolean;
@@ -117,7 +117,7 @@ var
   T: string;
   N: LongInt;
 begin
-  Result := False;
+  IsArrayBefore := False;
   T := TrimRightSp(Before);
   if Length(T) < 2 then
     Exit;
@@ -142,7 +142,7 @@ begin
     Exit;
   if (Length(T) > 5) and not (T[Length(T) - 5] in [' ', #9, '(', ';']) then
     Exit;
-  Result := True;
+  IsArrayBefore := True;
 end;
 
 function InSet(const Name, Set1: string): Boolean;
@@ -150,7 +150,7 @@ var
   Item: string;
   I: LongInt;
 begin
-  Result := False;
+  InSet := False;
   Item := '';
   for I := 1 to Length(Set1) + 1 do
   begin
@@ -160,7 +160,7 @@ begin
     begin
       if (Item <> '') and (Item = Name) then
       begin
-        Result := True;
+        InSet := True;
         Exit;
       end;
       Item := '';
@@ -253,7 +253,7 @@ var
   I, N: LongInt;
   C, D: Char;
 begin
-  Result := '';
+  MaskLine := '';
   N := Length(Line);
   I := 1;
   while I <= N do
@@ -267,19 +267,19 @@ begin
     begin
       if C = '{' then
       begin
-        State := stBrace; BraceDepth := 1; Result := Result + ' ';
+        State := stBrace; BraceDepth := 1; MaskLine := MaskLine + ' ';
       end
       else if (C = '(') and (D = '*') then
       begin
-        State := stParenStar; Result := Result + '  '; Inc(I);
+        State := stParenStar; MaskLine := MaskLine + '  '; Inc(I);
       end
       else if (C = '/') and (D = '/') then
       begin
-        State := stLine; Result := Result + '  '; Inc(I);
+        State := stLine; MaskLine := MaskLine + '  '; Inc(I);
       end
       else if C = '''' then
       begin
-        State := stStr; Result := Result + ' ';
+        State := stStr; MaskLine := MaskLine + ' ';
       end
       else
       begin
@@ -287,7 +287,7 @@ begin
           Inc(Depth)
         else if C = ')' then
           Dec(Depth);
-        Result := Result + C;
+        MaskLine := MaskLine + C;
       end;
     end
     else if State = stBrace then
@@ -300,16 +300,16 @@ begin
         if BraceDepth = 0 then
           State := stCode;
       end;
-      Result := Result + ' ';
+      MaskLine := MaskLine + ' ';
     end
     else if State = stParenStar then
     begin
       if (C = '*') and (D = ')') then
       begin
-        State := stCode; Result := Result + '  '; Inc(I);
+        State := stCode; MaskLine := MaskLine + '  '; Inc(I);
       end
       else
-        Result := Result + ' ';
+        MaskLine := MaskLine + ' ';
     end
     else if State = stStr then
     begin
@@ -317,18 +317,18 @@ begin
       begin
         if D = '''' then
         begin
-          Result := Result + '  '; Inc(I);
+          MaskLine := MaskLine + '  '; Inc(I);
         end
         else
         begin
-          State := stCode; Result := Result + ' ';
+          State := stCode; MaskLine := MaskLine + ' ';
         end;
       end
       else
-        Result := Result + ' ';
+        MaskLine := MaskLine + ' ';
     end
     else
-      Result := Result + ' ';
+      MaskLine := MaskLine + ' ';
     Inc(I);
   end;
   if State = stLine then

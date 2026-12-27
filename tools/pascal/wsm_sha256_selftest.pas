@@ -2,7 +2,7 @@
 { SPDX-FileCopyrightText: 2026 AHAPXICT }
 { Самотест wsm_sha256: відомі вектори FIPS 180-4, збіг з bazar_sha256 на всіх довжинах
   0..300 і навколо меж, інкрементальність (різні розбиття дають той самий хеш). }
-{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 program wsm_sha256_selftest;
 
 uses
@@ -22,9 +22,9 @@ function HexOf(const D: TSha256Digest): string;
 var
   I: LongInt;
 begin
-  Result := '';
+  HexOf := '';
   for I := 0 to 31 do
-    Result := Result + LowerCase(IntToHex(D[I], 2));
+    HexOf := HexOf + LowerCase(IntToHex(D[I], 2));
 end;
 
 function Ref(P: PByte; N: LongInt): string;
@@ -34,7 +34,7 @@ begin
   M := TMemoryStream.Create;
     if N > 0 then M.WriteBuffer(P^, N);
     M.Position := 0;
-    Result := Sha256Stream(M);
+    Ref := Sha256Stream(M);
   M.Free;
 end;
 
