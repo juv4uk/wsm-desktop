@@ -86,6 +86,15 @@ begin
   HasModeDirective := Pos('{$mode ', Header) > 0;
 end;
 
+{ Мовні розширення не є частиною чистого FPC-профілю Вишні. }
+function HasModeSwitchDirective(const Text: string): Boolean;
+var
+  Header: string;
+begin
+  Header := LowerCaseAscii(HeadOf(Text, CodepageHeadLines));
+  HasModeSwitchDirective := Pos('{$modeswitch', Header) > 0;
+end;
+
 { UTF-8 source encoding must be declared in the file header, not in a
   string literal, fixture payload or prose later in the source. }
 function HasCodepageDirective(const Text: string): Boolean;
@@ -218,6 +227,9 @@ begin
   if not HasModeDirective(Text) then
     AddProblem(CheckText, Name + ': no explicit {$mode ...} directive');
 
+  if HasModeSwitchDirective(Text) then
+    AddProblem(CheckText, Name + ': {$modeswitch ...} is not allowed in clean FPC mode');
+
   if not HasCodepageDirective(Text) then
     AddProblem(CheckText, Name + ': no active {$CODEPAGE UTF8} directive in the header');
 
@@ -337,7 +349,14 @@ begin
         '{$mode fpc}{$H+}'#10'{$codepage UTF8}'#10'unit vy_ok;'#10) = 0,
         'UTF8 codepage declaration is accepted');
 
-  { 4c. Legacy single-byte source declarations are no longer accepted. }
+  { 4c. Language extension switches are outside the clean FPC profile. }
+  Check(Count('vy_ok.pas',
+        '{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }'#10 +
+        '{$mode fpc}{$modeswitch result}'#10 +
+        '{$CODEPAGE UTF8}'#10'unit vy_ok;'#10) = 1,
+        'мовні перемикачі не входять до чистого FPC mode');
+
+  { 4d. Legacy single-byte source declarations are no longer accepted. }
   Check(Count('vy_ok.pas',
         '{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }'#10 +
         '{$mode fpc}{$H+}'#10'{$codepage 21866}'#10'unit vy_ok;'#10) = 1,
