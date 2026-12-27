@@ -710,6 +710,11 @@ fixture-ом; невідомий codepage - негативним.
    цих п'яти модулів до `ui/src/vy_ctrl.pas:214` - `Copy` обмеженого
    `ShortString` як аргумент виразу (`TextWidthUtf8(Copy(C.Text, ...))`),
    це вже окрема межа; корпус ядра лишається parse 52/52, codegen 43/52.
+   Дорогою: `KISTOCHKA_MAX_MODULES` 32 -> 64 подвоїв пул арен звіту
+   (`DepArenas`: 64 x 3 670 028 = 234 881 792 байти), і `MaxGlobals` 256 МБ
+   перестав уміщати його разом із рештою глобальних - `kistochka_kernel_report.pas`
+   падав `ceTooLarge`, тож `make kistochka-selftest` був червоний. Тепер
+   `MaxGlobals` 512 МБ (усе ще `.bss`, у файлі образу цих байтів немає).
 
    **Елемент масиву `Char` як операнд конкатенації (24.12.2026, #2204).**
    `S := S + Buf[I]` над `array of Char`, `PChar[I]` і `AnsiString[I]` тепер

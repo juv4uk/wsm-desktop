@@ -179,8 +179,14 @@ const
     kistochka_kernel_report.pas не генерувався. Фікстура -
     kernel_static_aggregate_above_64m. }
   MaxStaticAggregate = 268435456;
-  { Межа всіх глобальних змінних програми разом - те саме .bss. }
-  MaxGlobals = 268435456;
+  { Межа всіх глобальних змінних програми разом - те саме .bss. Було 256 МБ:
+    KISTOCHKA_MAX_MODULES 32 -> 64 подвоїв пул арен звіту (64 x 3 670 028 =
+    234 881 792 байти), і разом із рештою глобальних він перестав уміщатися -
+    kistochka_kernel_report.pas падав ceTooLarge на `DepArenas`, через що
+    червоний був увесь `make kistochka-selftest`. 512 МБ лишаються .bss:
+    у файлі образу ці байти нічого не займають, а торкаються лише ті
+    сторінки, які програма справді пише. }
+  MaxGlobals = 536870912;
   MaxFrame = 4194304;
   MaxPoolBytes = 65536;
   MaxPoolFixups = 1024;
