@@ -26,7 +26,7 @@
 }
 program wsm_classify;
 
-{$mode fpc}{$modeswitch result}{$modeswitch exceptions}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, Classes, fpjson, jsonparser
@@ -66,9 +66,9 @@ const
 
 function Str(Obj: TJSONObject; const Key: string): string;
 begin
-  Result := '';
+  Str := '';
   if Obj.IndexOfName(Key) >= 0 then
-    Result := Obj.Get(Key, '');
+    Str := Obj.Get(Key, '');
 end;
 
 function JsonEscape(const Value: string): string;
@@ -76,23 +76,23 @@ var
   I: LongInt;
   C: Char;
 begin
-  Result := '';
+  JsonEscape := '';
   for I := 1 to Length(Value) do
   begin
     C := Value[I];
     case C of
-      '"': Result := Result + Chr(92) + '"';
-      '\': Result := Result + Chr(92) + Chr(92);
-      #8: Result := Result + Chr(92) + 'b';
-      #9: Result := Result + Chr(92) + 't';
-      #10: Result := Result + Chr(92) + 'n';
-      #12: Result := Result + Chr(92) + 'f';
-      #13: Result := Result + Chr(92) + 'r';
+      '"': JsonEscape := JsonEscape + Chr(92) + '"';
+      '\': JsonEscape := JsonEscape + Chr(92) + Chr(92);
+      #8: JsonEscape := JsonEscape + Chr(92) + 'b';
+      #9: JsonEscape := JsonEscape + Chr(92) + 't';
+      #10: JsonEscape := JsonEscape + Chr(92) + 'n';
+      #12: JsonEscape := JsonEscape + Chr(92) + 'f';
+      #13: JsonEscape := JsonEscape + Chr(92) + 'r';
     else
       if Ord(C) < 32 then
-        Result := Result + Chr(92) + 'u' + IntToHex(Ord(C), 4)
+        JsonEscape := JsonEscape + Chr(92) + 'u' + IntToHex(Ord(C), 4)
       else
-        Result := Result + C;
+        JsonEscape := JsonEscape + C;
     end;
   end;
 end;
@@ -107,15 +107,27 @@ var
 begin
   Discovery := Str(Device, 'discovery_status');
   if Discovery = 'not-detected' then
-    Exit('not-detected');
+    begin
+      EvidenceStateFor := 'not-detected';
+      Exit;
+    end;
   if Discovery <> 'discovered' then
-    Exit('unknown');
+    begin
+      EvidenceStateFor := 'unknown';
+      Exit;
+    end;
 
   if Device.IndexOfName('driver') < 0 then
-    Exit('unknown');
+    begin
+      EvidenceStateFor := 'unknown';
+      Exit;
+    end;
   if (Device.Find('driver') = nil) or
      (Device.Find('driver').JSONType <> jtObject) then
-    Exit('unknown');
+    begin
+      EvidenceStateFor := 'unknown';
+      Exit;
+    end;
   Driver := TJSONObject(Device.Find('driver'));
 
   Status := Str(Driver, 'status');
@@ -125,16 +137,28 @@ begin
   if Status = 'bound' then
   begin
     if Bound <> '' then
-      Exit('driver-bound-not-tested');
-    Exit('unknown');
+      begin
+        EvidenceStateFor := 'driver-bound-not-tested';
+        Exit;
+      end;
+    begin
+      EvidenceStateFor := 'unknown';
+      Exit;
+    end;
   end;
 
   if (Status = 'available-only') and (Candidate <> '') then
-    Exit('candidate-only');
+    begin
+      EvidenceStateFor := 'candidate-only';
+      Exit;
+    end;
 
   if (Status = 'unknown') or (Status = 'error') then
-    Exit('unknown');
-  Result := 'not-tested';
+    begin
+      EvidenceStateFor := 'unknown';
+      Exit;
+    end;
+  EvidenceStateFor := 'not-tested';
 end;
 
 function HasFailedFunction(Device: TJSONObject): Boolean;
@@ -144,7 +168,7 @@ var
   Item: TJSONObject;
   StatusText: string;
 begin
-  Result := False;
+  HasFailedFunction := False;
   if Device.IndexOfName('functional_tests') < 0 then
     Exit;
   if ((Device.Find('functional_tests') = nil) or (Device.Find('functional_tests').JSONType <> jtArray)) then
@@ -158,7 +182,10 @@ begin
     { status is the schema enum; result is explanatory prose, not a status. }
     StatusText := Str(Item, 'status');
     if StatusText = 'failed' then
-      Exit(True);
+      begin
+        HasFailedFunction := True;
+        Exit;
+      end;
   end;
 end;
 
@@ -167,7 +194,7 @@ var
   Padded: string;
 begin
   Padded := '|' + Allowed + '|';
-  Result := Pos('|' + Category + '|', Padded) > 0;
+  CategoryInList := Pos('|' + Category + '|', Padded) > 0;
 end;
 
 procedure EmitSubsystem(const Name, AllowedCategories: string;
@@ -283,7 +310,7 @@ begin
   WriteLn('wsm_classify selftest: ', Fails, ' збоїв');
   if Fails = 0 then
     WriteLn('усі перевірки пройдено');
-  Result := Fails;
+  RunSelfTest := Fails;
 end;
 
 var
@@ -304,83 +331,66 @@ begin
     Halt(RunSelfTest);
   {$endif}
   Text := TStringList.Create;
-  try
-    {$ifdef WSM_WASI}
-    { WASI-збирання: рівень witness дозволяє fd_read, fd_write і proc_exit, а
-      args_get/args_sizes_get відкладає. Тому argv тут не читається взагалі й
-      жодного файлу не відкривається: звіт приходить на stdin. Гілка argv,
-      навіть недосяжна, лишила б імпорт args_get у модулі. }
-    while not EOF(Input) do
-    begin
-      ReadLn(Input, Line);
-      Text.Add(Line);
-    end;
-    {$else}
-    if ParamCount <> 1 then
-    begin
-      WriteLn(StdErr, 'usage: wsm-classify REPORT.json');
-      Halt(2);
-    end;
-
-    try
-      Text.LoadFromFile(ParamStr(1));
-    except
-      on E: Exception do
-      begin
-        WriteLn(StdErr, 'wsm-classify: cannot read ', ParamStr(1), ': ', E.Message);
-        Halt(3);
-      end;
-    end;
-    {$endif}
-
-    Parsed := nil;
-    try
-      try
-        Parsed := GetJSON(Text.Text);
-        if ((Parsed = nil) or (Parsed.JSONType <> jtObject)) then
-        begin
-          WriteLn(StdErr, 'wsm-classify: report is not a JSON object');
-          Halt(4);
-        end;
-        Root := TJSONObject(Parsed);
-      except
-        on E: Exception do
-        begin
-          WriteLn(StdErr, 'wsm-classify: report is not valid JSON: ', E.Message);
-          Halt(4);
-        end;
-      end;
-
-      if Root.IndexOfName('devices') < 0 then
-      begin
-        WriteLn(StdErr, 'wsm-classify: report has no devices array');
-        Halt(4);
-      end;
-      if ((Root.Find('devices') = nil) or (Root.Find('devices').JSONType <> jtArray)) then
-      begin
-        WriteLn(StdErr, 'wsm-classify: devices is not an array');
-        Halt(4);
-      end;
-      Devices := TJSONArray(Root.Find('devices'));
-
-      KnownCount := 0;
-      UnknownCount := 0;
-      First := True;
-      Write('{"schema":"wsm-hardware-classification/2","subsystems":[');
-      for I := Low(Subsystems) to High(Subsystems) do
-        EmitSubsystem(Subsystems[I].Name, Subsystems[I].Categories,
-                      Devices, KnownCount, UnknownCount, First);
-      Write(']');
-      Write(',"counts":{"CERTIFIED":0,"KNOWN":', KnownCount,
-            ',"UNKNOWN":', UnknownCount, '}');
-      Write(',"note":"Diagnostic summary only. Report v1 has no complete ');
-      Write('coverage manifest; functional-test results apply only to their ');
-      Write('named capability. This summary does not authorise a plan."');
-      WriteLn('}');
-    finally
-      Parsed.Free;
-    end;
-  finally
-    Text.Free;
+  {$ifdef WSM_WASI}
+  { WASI-збирання: рівень witness дозволяє fd_read, fd_write і proc_exit, а
+    args_get/args_sizes_get відкладає. Тому argv тут не читається взагалі й
+    жодного файлу не відкривається: звіт приходить на stdin. Гілка argv,
+    навіть недосяжна, лишила б імпорт args_get у модулі. }
+  while not EOF(Input) do
+  begin
+    ReadLn(Input, Line);
+    Text.Add(Line);
   end;
+  {$else}
+  if ParamCount <> 1 then
+  begin
+    WriteLn(StdErr, 'usage: wsm-classify REPORT.json');
+    Halt(2);
+  end;
+
+  if not FileExists(ParamStr(1)) then
+  begin
+    WriteLn(StdErr, 'wsm-classify: cannot read ', ParamStr(1));
+    Halt(3);
+  end;
+  Text.LoadFromFile(ParamStr(1));
+  {$endif}
+
+  Parsed := nil;
+  Parsed := GetJSON(Text.Text);
+  if ((Parsed = nil) or (Parsed.JSONType <> jtObject)) then
+  begin
+    WriteLn(StdErr, 'wsm-classify: report is not a JSON object');
+    Halt(4);
+  end;
+  Root := TJSONObject(Parsed);
+
+  if Root.IndexOfName('devices') < 0 then
+  begin
+    WriteLn(StdErr, 'wsm-classify: report has no devices array');
+    Halt(4);
+  end;
+  if ((Root.Find('devices') = nil) or (Root.Find('devices').JSONType <> jtArray)) then
+  begin
+    WriteLn(StdErr, 'wsm-classify: devices is not an array');
+    Halt(4);
+  end;
+  Devices := TJSONArray(Root.Find('devices'));
+
+  KnownCount := 0;
+  UnknownCount := 0;
+  First := True;
+  Write('{"schema":"wsm-hardware-classification/2","subsystems":[');
+  for I := Low(Subsystems) to High(Subsystems) do
+    EmitSubsystem(Subsystems[I].Name, Subsystems[I].Categories,
+                  Devices, KnownCount, UnknownCount, First);
+  Write(']');
+  Write(',"counts":{"CERTIFIED":0,"KNOWN":', KnownCount,
+        ',"UNKNOWN":', UnknownCount, '}');
+  Write(',"note":"Diagnostic summary only. Report v1 has no complete ');
+  Write('coverage manifest; functional-test results apply only to their ');
+  Write('named capability. This summary does not authorise a plan."');
+  WriteLn('}');
+  Parsed.Free;
+  Text.Free;
 end.
