@@ -12,7 +12,7 @@
 }
 program wsm_hwcheck;
 
-{$mode fpc}{$modeswitch result}{$modeswitch exceptions}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, Classes, BaseUnix, DateUtils, cwstring;
@@ -49,15 +49,12 @@ begin
   {$I-} Reset(F); {$I+}
   if IOResult <> 0 then
     Exit;
-  try
-    if not Eof(F) then
-    begin
-      ReadLn(F, Line);
-      Result := Trim(Line);
-    end;
-  finally
-    Close(F);
+  if not Eof(F) then
+  begin
+    ReadLn(F, Line);
+    Result := Trim(Line);
   end;
+  Close(F);
 end;
 
 function JsonEscape(const Value: string): string;
@@ -351,19 +348,16 @@ begin
     symlink-ом. }
   if FindFirst(PciDevices + '/*', faAnyFile, SearchRec) = 0 then
   begin
-    try
-      repeat
-        if (SearchRec.Name = '.') or (SearchRec.Name = '..') then
-          Continue;
-        if not DirectoryExists(PciDevices + '/' + SearchRec.Name) then
-          Continue;
-        EmitDevice(PciDevices + '/' + SearchRec.Name, First);
-        Inc(Count);
-        Found := True;
-      until FindNext(SearchRec) <> 0;
-    finally
-      FindClose(SearchRec);
-    end;
+    repeat
+      if (SearchRec.Name = '.') or (SearchRec.Name = '..') then
+        Continue;
+      if not DirectoryExists(PciDevices + '/' + SearchRec.Name) then
+        Continue;
+      EmitDevice(PciDevices + '/' + SearchRec.Name, First);
+      Inc(Count);
+      Found := True;
+    until FindNext(SearchRec) <> 0;
+    FindClose(SearchRec);
   end;
 
   Write(']');

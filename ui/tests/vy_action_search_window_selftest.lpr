@@ -2,7 +2,7 @@
 { Наскрізний тест глобального пошуку дій: українська клавіатура -> реєстр -> Core. }
 program vy_action_search_window_selftest;
 
-{$mode fpc}{$modeswitch result}{$modeswitch exceptions}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 
 uses
   vy_wm_types,
@@ -87,11 +87,8 @@ begin
   if not FileExists(Path) then
     Exit;
   S := TFileStream.Create(Path, fmOpenRead or fmShareDenyNone);
-  try
-    Result := Sha256Stream(S);
-  finally
-    S.Free;
-  end;
+  Result := Sha256Stream(S);
+  S.Free;
 end;
 
 function ReadGoldenSha256(const Path: string): string;
@@ -105,12 +102,9 @@ begin
     Exit;
   Assign(F, Path);
   Reset(F);
-  try
-    if not Eof(F) then
-      ReadLn(F, Line);
-  finally
-    Close(F);
-  end;
+  if not Eof(F) then
+    ReadLn(F, Line);
+  Close(F);
   SpaceAt := Pos(' ', Line);
   if SpaceAt > 0 then
     Result := Copy(Line, 1, SpaceAt - 1)
