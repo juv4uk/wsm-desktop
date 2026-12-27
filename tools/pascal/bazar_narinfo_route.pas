@@ -13,7 +13,7 @@
 }
 unit bazar_narinfo_route;
 
-{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -27,7 +27,7 @@ const
   FilePath    - куди читати, якщо Result = True.
   ErrorText   - причина відмови, якщо Result = False. }
 function NarInfoRoute(const RequestPath, CacheRoot: string;
-  out FilePath, ErrorText: string): Boolean;
+  var FilePath, ErrorText: string): Boolean;
 
 implementation
 
@@ -64,7 +64,7 @@ begin
 end;
 
 function NarInfoRoute(const RequestPath, CacheRoot: string;
-  out FilePath, ErrorText: string): Boolean;
+  var FilePath, ErrorText: string): Boolean;
 var
   Rest, Hash, Name: string;
 begin

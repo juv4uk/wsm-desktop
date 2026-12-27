@@ -11,7 +11,7 @@
 }
 unit wsm_smbios;
 
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$J-}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$H+}{$J-}{$CODEPAGE UTF8}
 
 interface
 
@@ -43,8 +43,8 @@ type
 
 { Точка входу ~_SM3_~ або ~_SM_~: де таблиця і скільки в ній байтів (для ~_SM3_~ це
   найбільша можлива довжина). False, якщо підпис, довжина чи контрольна сума не сходяться. }
-function WsmSmbiosEntry(Data: PByte; Avail: LongWord; out TableAddress: QWord;
-  out TableLength: LongWord): Boolean;
+function WsmSmbiosEntry(Data: PByte; Avail: LongWord; var TableAddress: QWord;
+  var TableLength: LongWord): Boolean;
 
 { Розбирає Len байтів таблиці. Info спершу очищується. }
 procedure WsmSmbiosParse(Data: PByte; Len: LongWord; var Info: TWsmSmbios);
@@ -90,8 +90,8 @@ begin
     Result := (Result shl 8) or Data[I];
 end;
 
-function WsmSmbiosEntry(Data: PByte; Avail: LongWord; out TableAddress: QWord;
-  out TableLength: LongWord): Boolean;
+function WsmSmbiosEntry(Data: PByte; Avail: LongWord; var TableAddress: QWord;
+  var TableLength: LongWord): Boolean;
 var
   Size: LongWord;
 begin

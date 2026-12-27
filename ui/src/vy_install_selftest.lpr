@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 program vy_install_selftest;
 
-{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF}
@@ -22,7 +22,7 @@ var
   ModelOk, DialogOk, ViewOk, ShellOk: Boolean;
 
 function CommandFromText(const Value: string;
-  out Command: TInstallerCommand): Boolean;
+  var Command: TInstallerCommand): Boolean;
 var
   Normalized: string;
 begin

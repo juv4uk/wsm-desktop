@@ -9,7 +9,7 @@
 }
 unit vy_ctrl;
 
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -83,7 +83,7 @@ function DlgListSel(const D: TDialog; Index: LongInt): LongInt;
 function DlgChecked(const D: TDialog; Index: LongInt): Boolean;
 function VisibleRows(const C: TControl): LongInt;
 { Повертає видимий UTF-8-фрагмент навколо каретки (зсув каретки - у байтах). }
-procedure DlgFieldViewport(const C: TControl; out FirstByte, ByteCount, CaretX: LongInt);
+procedure DlgFieldViewport(const C: TControl; var FirstByte, ByteCount, CaretX: LongInt);
 
 implementation
 
@@ -171,7 +171,7 @@ end;
 
 { Обирає видимий UTF-8-фрагмент навколо каретки. Межі отримуємо тим самим
   декодером, що й малювання тексту; жоден багатобайтовий символ не ріжеться. }
-procedure DlgFieldViewport(const C: TControl; out FirstByte, ByteCount, CaretX: LongInt);
+procedure DlgFieldViewport(const C: TControl; var FirstByte, ByteCount, CaretX: LongInt);
 var
   BytePos: array[0..64] of LongInt;
   P, CharCount, CaretAt, CaretChar, I, StartChar, EndChar, MaxW: LongInt;

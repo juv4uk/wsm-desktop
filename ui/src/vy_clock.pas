@@ -10,7 +10,7 @@
 }
 unit vy_clock;
 
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -52,7 +52,7 @@ function ClockDateText(Year, Month, Day: LongInt): string;
 { "UTC+2", "UTC-3:30", "UTC": зсув від UTC у хвилинах на схід. }
 function ClockZoneText(OffsetMinEast: LongInt): string;
 { Поточний місцевий час. OffsetMinEast: зсув від UTC у хвилинах на схід. }
-procedure ClockNowParts(out Y, Mo, D, H, M, S, OffsetMinEast: LongInt);
+procedure ClockNowParts(var Y, Mo, D, H, M, S, OffsetMinEast: LongInt);
 { Те саме для екрана: у вибраному форматі, дата, час із секундами, пояс. }
 function ClockNowText: string;
 function ClockNowDateText: string;
@@ -176,7 +176,7 @@ begin
     Result := Result + ':' + Two(A mod 60);
 end;
 
-procedure ClockNowParts(out Y, Mo, D, H, M, S, OffsetMinEast: LongInt);
+procedure ClockNowParts(var Y, Mo, D, H, M, S, OffsetMinEast: LongInt);
 {$IFDEF UNIX}
 var
   T: clong;

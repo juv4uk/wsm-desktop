@@ -6,7 +6,7 @@
 }
 program vy_settings_selftest;
 
-{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 
 uses
   {$ifdef unix}cwstring,{$endif}
@@ -30,7 +30,7 @@ begin
   end;
 end;
 
-procedure InitPrefs(out P: TPrefs);
+procedure InitPrefs(var P: TPrefs);
 var
   I: LongInt;
 begin

@@ -25,7 +25,7 @@
 
 program vy_text_metrics_selftest;
 
-{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 
 uses
   {$ifdef unix}cwstring,{$endif}
@@ -80,7 +80,7 @@ end;
   Повертає кодову точку й довжину послідовності; Valid = False, якщо
   послідовність не є коректним UTF-8 за RFC 3629. }
 function ReferenceDecode(const S: string; Pos: LongInt;
-  out Cp: LongInt; out Len: LongInt): Boolean;
+  var Cp: LongInt; var Len: LongInt): Boolean;
 var
   B, I: LongInt;
   Lo, Hi: LongInt;
@@ -136,7 +136,7 @@ end;
 { Розібрати рядок через NextCodePoint і скласти кодові точки в масив.
   Заразом перевіряється, що позиція завжди росте - інакше цикл зациклився б. }
 function DecodeAll(const S: string; var Cps: array of LongInt;
-  out Count: LongInt): Boolean;
+  var Count: LongInt): Boolean;
 var
   Pos, Prev: LongInt;
 begin

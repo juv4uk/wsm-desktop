@@ -1,13 +1,13 @@
 program wsm_encoding_scan;
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{$mode fpc}{$modeswitch result}{$modeswitch out}{$modeswitch exceptions}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$modeswitch exceptions}{$H+}{$CODEPAGE UTF8}
 uses SysUtils, Classes;
 type TByteMap=array[0..255] of LongInt; TCodePoints=array of LongInt;
 var KoiMap:TByteMap; Wrong:TCodePoints;
     Scanned,Skipped,Unscannable,RawKoi,BadFiles,BadLines:LongInt;
 function Cyrillic(C:LongInt):Boolean;
 begin Result:=(C>=$0400) and (C<=$052F); end;
-function NextUtf8(const S:RawByteString; var P:SizeInt; out C:LongInt):Boolean;
+function NextUtf8(const S:RawByteString; var P:SizeInt; var C:LongInt):Boolean;
 var B1,B2,B3,B4,N:LongInt;
 begin
  Result:=False; C:=0; if P>Length(S) then Exit; B1:=Ord(S[P]);
@@ -31,7 +31,7 @@ function WrongGlyph(C:LongInt):Boolean;
 var I:LongInt;
 begin for I:=0 to High(Wrong) do if Wrong[I]=C then Exit(True); Result:=False; end;
 
-function CodePageByte(C, CodePage: LongInt; out B: Byte): Boolean;
+function CodePageByte(C, CodePage: LongInt; var B: Byte): Boolean;
 begin
   Result := True;
   if C < $80 then
@@ -164,7 +164,7 @@ begin
 end;
 
 function TryRecoverAsCodePage(const S: RawByteString; CodePage: LongInt;
-  out Recovered: RawByteString; out RecoveredCyrillic: LongInt): Boolean;
+  var Recovered: RawByteString; var RecoveredCyrillic: LongInt): Boolean;
 var
   P, OutLength: SizeInt;
   C: LongInt;
@@ -289,7 +289,7 @@ begin
   Issue('UTF8_FRAGMENT_IN_KOI8U_LINE',Path,LineNo); Inc(BadFiles);
  end;
 end;
-procedure CheckLines(const Path:string; const Data:RawByteString; out HasRaw:Boolean);
+procedure CheckLines(const Path:string; const Data:RawByteString; var HasRaw:Boolean);
 var StartAt,I:SizeInt; LineNo,PreviousBadLines:LongInt; Line:RawByteString; AtEnd:Boolean;
 begin
  HasRaw:=False; StartAt:=1; I:=1; LineNo:=1;
@@ -372,8 +372,8 @@ begin
  Result:=(Copy(Data,1,Length(Header))=Header) and
    (OidAt>0) and (SizeAt>OidAt);
 end;
-function ReadText(const Path:string; out Data:RawByteString;
-  out FailureKind:string):Boolean;
+function ReadText(const Path:string; var Data:RawByteString;
+  var FailureKind:string):Boolean;
 var F:TFileStream; I:SizeInt;
 begin
  Result:=False; Data:=''; FailureKind:=''; F:=nil;

@@ -30,7 +30,7 @@
   викликачеві. У ядрі його немає: EnsureWindow кличе Init рівно один раз під
   WindowFailed/WindowReady, тож другого вікна з чужими PD/PT не виникає.
 }
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
 unit wsm_mmio_map;
 
 interface
@@ -71,16 +71,16 @@ type
   відображено першу сторінку. }
 function WsmMmioWindowInit(var W:TMmioWindow; Pml4,Pdpt,Pd,Pt:PQWord;
   PdptPhys,PdPhys,PtPhys:QWord; CheckContext:Pointer; IsRam:TMmioIsRam;
-  out Error:TMmioError):Boolean;
+  var Error:TMmioError):Boolean;
 
 { Відображає всі сторінки [Physical, Physical+Length). Ідемпотентно: уже відображені
   сторінки не дублюються. Відмовляє, якщо діапазон перетинає ОЗП за IsRam. }
 function WsmMmioWindowMap(var W:TMmioWindow; Physical,Length:QWord;
-  out Error:TMmioError):Boolean;
+  var Error:TMmioError):Boolean;
 
 { Віртуальна адреса фізичної адреси Physical, якщо її сторінку відображено. }
 function WsmMmioWindowVirtual(const W:TMmioWindow; Physical:QWord;
-  out Virt:QWord):Boolean;
+  var Virt:QWord):Boolean;
 
 implementation
 
@@ -90,7 +90,7 @@ begin Result:=(P<>0) and ((P and (WSM_MMIO_PAGE-1))=0) and
 
 function WsmMmioWindowInit(var W:TMmioWindow; Pml4,Pdpt,Pd,Pt:PQWord;
   PdptPhys,PdPhys,PtPhys:QWord; CheckContext:Pointer; IsRam:TMmioIsRam;
-  out Error:TMmioError):Boolean;
+  var Error:TMmioError):Boolean;
 begin
   FillChar(W,SizeOf(W),0); Error:=mmeNone; Result:=False;
   if not Assigned(IsRam) then begin Error:=mmeMissingCheck; Exit; end;
@@ -126,7 +126,7 @@ begin
   Result:=(QWord(Index) shl 39) or QWord($FFFF000000000000);
 end;
 
-function Publish(var W:TMmioWindow; out Error:TMmioError):Boolean;
+function Publish(var W:TMmioWindow; var Error:TMmioError):Boolean;
 var I,Found:LongInt;
 begin
   Result:=False; Error:=mmeNone;
@@ -161,7 +161,7 @@ begin
   Result:=True;
 end;
 
-function FindFrame(const W:TMmioWindow; Frame:QWord; out Slot:LongWord):Boolean;
+function FindFrame(const W:TMmioWindow; Frame:QWord; var Slot:LongWord):Boolean;
 var I:LongWord;
 begin
   Slot:=0; Result:=False;
@@ -171,7 +171,7 @@ begin
 end;
 
 function WsmMmioWindowMap(var W:TMmioWindow; Physical,Length:QWord;
-  out Error:TMmioError):Boolean;
+  var Error:TMmioError):Boolean;
 var First,Last,Frame,EndPhys,Pages:QWord; Need,I:LongWord; Slot:LongWord;
   Missing:LongWord;
 begin
@@ -224,7 +224,7 @@ begin
 end;
 
 function WsmMmioWindowVirtual(const W:TMmioWindow; Physical:QWord;
-  out Virt:QWord):Boolean;
+  var Virt:QWord):Boolean;
 var Slot:LongWord;
 begin
   Virt:=0; Result:=False;

@@ -15,14 +15,14 @@
 }
 unit vyshnia_drv;
 
-{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
 
 interface
 
 { Читає все, що надійшло від оболонки (не чекає довше TimeoutMs). }
 procedure VyshniaPump(TimeoutMs: LongInt);
 { Бере наступну команду меню від оболонки; False, якщо черга порожня. }
-function VyshniaTakeCommand(out Cmd: LongInt): Boolean;
+function VyshniaTakeCommand(var Cmd: LongInt): Boolean;
 { Оболонка попросила закрити програму. }
 function VyshniaCloseRequested: Boolean;
 { Рядок із байтами клітинок fp (CP437 і українські слоти) у UTF-8 для протоколу. }
@@ -211,7 +211,7 @@ begin
   until False;
 end;
 
-function VyshniaTakeCommand(out Cmd: LongInt): Boolean;
+function VyshniaTakeCommand(var Cmd: LongInt): Boolean;
 var
   I: LongInt;
 begin
