@@ -5242,6 +5242,21 @@ begin
           IsCharOperandNode := True;
           Exit;
         end;
+        { Приведення до AnsiChar: парсер дає його як звичайний ідентифікатор
+          у першому вузлі виклику (akNamedType буває лише в ключового слова
+          Char). Без цієї гілки `S := S + AnsiChar(Code)` у
+          ui/src/vy_fat.pas:333 (AppendUtf8) відмовляв ceTypeMismatch, хоч
+          FPC приймає. Ім'я мусить бути типом ttChar; оголошеної routine з
+          таким ім'ям CalledRoutine нижче однаково не знайшов би. }
+        if (Tree^.Nodes[Inner].Kind = akCallExpression) and
+           (Tree^.Nodes[Inner].FirstChild >= 0) and
+           (Tree^.Nodes[Tree^.Nodes[Inner].FirstChild].Kind = akIdentifier) and
+           (TypeByName(Tree^.Nodes[Tree^.Nodes[Inner].FirstChild].StartOffset,
+             NodeLength(Tree^.Nodes[Inner].FirstChild)) = ttChar) then
+        begin
+          IsCharOperandNode := True;
+          Exit;
+        end;
         D := -1;
         if Tree^.Nodes[Inner].Kind = akCallExpression then
         begin
