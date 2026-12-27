@@ -31,7 +31,7 @@ begin
   Intact := True;
   for I := 1 to Size do
     if P[I - 1] <> Tag then
-      Exit(False);
+      begin Intact := False; Exit; end;
 end;
 
 procedure Random_;
