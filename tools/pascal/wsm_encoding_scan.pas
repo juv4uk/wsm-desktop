@@ -1,16 +1,16 @@
 program wsm_encoding_scan;
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{$mode fpc}{$modeswitch result}{$modeswitch exceptions}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 uses SysUtils, Classes;
 type TByteMap=array[0..255] of LongInt; TCodePoints=array of LongInt;
 var KoiMap:TByteMap; Wrong:TCodePoints;
     Scanned,Skipped,Unscannable,RawKoi,BadFiles,BadLines:LongInt;
 function Cyrillic(C:LongInt):Boolean;
-begin Result:=(C>=$0400) and (C<=$052F); end;
+begin Cyrillic:=(C>=$0400) and (C<=$052F); end;
 function NextUtf8(const S:RawByteString; var P:SizeInt; var C:LongInt):Boolean;
 var B1,B2,B3,B4,N:LongInt;
 begin
- Result:=False; C:=0; if P>Length(S) then Exit; B1:=Ord(S[P]);
+ NextUtf8:=False; C:=0; if P>Length(S) then Exit; B1:=Ord(S[P]);
  if B1<$80 then begin C:=B1; Inc(P); Exit(True); end;
  if (B1>=$C2) and (B1<=$DF) then begin N:=1; C:=B1 and $1F; end
  else if (B1>=$E0) and (B1<=$EF) then begin N:=2; C:=B1 and $0F; end
@@ -22,18 +22,18 @@ begin
  if N=3 then begin B4:=Ord(S[P+3]); if (B4<$80) or (B4>$BF) then Exit; C:=(C shl 6) or (B4 and $3F); end;
  if ((N=2) and (C<$800)) or ((N=3) and (C<$10000)) or
     ((C>=$D800) and (C<=$DFFF)) or (C>$10FFFF) then Exit;
- Inc(P,N+1); Result:=True;
+ Inc(P,N+1); NextUtf8:=True;
 end;
 function ValidUtf8(const S:RawByteString):Boolean;
 var P:SizeInt; C:LongInt;
-begin P:=1; while P<=Length(S) do if not NextUtf8(S,P,C) then Exit(False); Result:=True; end;
+begin P:=1; while P<=Length(S) do if not NextUtf8(S,P,C) then Exit(False); ValidUtf8:=True; end;
 function WrongGlyph(C:LongInt):Boolean;
 var I:LongInt;
-begin for I:=0 to High(Wrong) do if Wrong[I]=C then Exit(True); Result:=False; end;
+begin for I:=0 to High(Wrong) do if Wrong[I]=C then Exit(True); WrongGlyph:=False; end;
 
 function CodePageByte(C, CodePage: LongInt; var B: Byte): Boolean;
 begin
-  Result := True;
+  CodePageByte := True;
   if C < $80 then
   begin
     B := C;
@@ -76,7 +76,7 @@ begin
       $017E: B := $9E;
       $0178: B := $9F;
     else
-      Result := False;
+      CodePageByte := False;
     end;
     Exit;
   end;
@@ -155,12 +155,12 @@ begin
       $0455: B := $BE;
       $0457: B := $BF;
     else
-      Result := False;
+      CodePageByte := False;
     end;
     Exit;
   end;
 
-  Result := False;
+  CodePageByte := False;
 end;
 
 function TryRecoverAsCodePage(const S: RawByteString; CodePage: LongInt;
@@ -170,7 +170,7 @@ var
   C: LongInt;
   B: Byte;
 begin
-  Result := False;
+  TryRecoverAsCodePage := False;
   Recovered := '';
   RecoveredCyrillic := 0;
   SetLength(Recovered, Length(S));
@@ -197,31 +197,31 @@ begin
     if Cyrillic(C) then
       Inc(RecoveredCyrillic);
   end;
-  Result := True;
+  TryRecoverAsCodePage := True;
 end;
 procedure Issue(const Kind,Path:string; LineNo:LongInt);
 begin WriteLn('ENCODING_SCAN_FAIL: ',Kind,' ',Path,':',LineNo); Inc(BadLines); end;
 function HasQuestionMarkPlaceholder(const S:RawByteString):Boolean;
 var I,RunLength:SizeInt;
 begin
- Result:=False;
+ HasQuestionMarkPlaceholder:=False;
  RunLength:=0;
  for I:=1 to Length(S) do
   if S[I]='?' then begin
    Inc(RunLength);
-   if RunLength>=8 then begin Result:=True; Exit; end;
+   if RunLength>=8 then begin HasQuestionMarkPlaceholder:=True; Exit; end;
   end
   else RunLength:=0;
 end;
 function PseudoGraphicLike(C:LongInt):Boolean;
 begin
- Result:=((C>=$2500) and (C<=$259F)) or (C=$00B7);
+ PseudoGraphicLike:=((C>=$2500) and (C<=$259F)) or (C=$00B7);
 end;
 function HasInterleavedPseudoGraphicMojibake(const S:RawByteString):Boolean;
 var P,NextP:SizeInt; C,PreviousC,CyrCount,PseudoCount,Alternations:LongInt;
     HavePrevious:Boolean;
 begin
- Result:=False;
+ HasInterleavedPseudoGraphicMojibake:=False;
  P:=1; HavePrevious:=False; PreviousC:=0;
  CyrCount:=0; PseudoCount:=0; Alternations:=0;
  while P<=Length(S) do begin
@@ -235,7 +235,7 @@ begin
    Inc(Alternations);
   PreviousC:=C; HavePrevious:=True; P:=NextP;
  end;
- Result:=(CyrCount>=8) and (PseudoCount>=6) and (Alternations>=10);
+ HasInterleavedPseudoGraphicMojibake:=(CyrCount>=8) and (PseudoCount>=6) and (Alternations>=10);
 end;
 procedure CheckUtf8Line(const Path:string; LineNo:LongInt; const S:RawByteString);
 var P:SizeInt; C,LatinCount,MappedCyr,OriginalCyr,RecoveredCyr:LongInt; Rep,WrongFound,Reported:Boolean; Recovered:RawByteString;
@@ -265,7 +265,7 @@ end;
 function HasEmbeddedUtf8Cyrillic(const S:RawByteString):Boolean;
 var I,P,NextP:SizeInt; C,RunCyr:LongInt;
 begin
- Result:=False;
+ HasEmbeddedUtf8Cyrillic:=False;
  for I:=1 to Length(S) do begin
   P:=I; RunCyr:=0;
   while P<=Length(S) do begin
@@ -327,7 +327,7 @@ begin
    .sens is SENS T5M/T5 transport bytes (see the SENS physical-format contract);
    .binary is explicit binary payload, including archived FASL objects.
    PBM P4 is recognized by its magic/header below; ASCII PBM stays text. }
- Result:=(E='.png') or (E='.jpg') or (E='.jpeg') or (E='.webp') or (E='.iso') or (E='.img') or
+ BinaryExt:=(E='.png') or (E='.jpg') or (E='.jpeg') or (E='.webp') or (E='.iso') or (E='.img') or
  (E='.qcow2') or (E='.nar') or (E='.xz') or (E='.gz') or (E='.zip') or (E='.7z') or
  (E='.pdf') or (E='.wasm') or (E='.elf') or (E='.o') or (E='.a') or (E='.so') or
  (E='.dll') or (E='.exe') or (E='.ttf') or (E='.otf') or (E='.woff') or (E='.woff2') or
@@ -337,11 +337,10 @@ end;
 function HasKnownBinaryMagic(const Path:string):Boolean;
 var F:TFileStream; B:array[0..7] of Byte; Got:LongInt;
 begin
- Result:=False;
- F:=nil;
- try
-  F:=TFileStream.Create(Path,fmOpenRead or fmShareDenyNone);
-  Got:=F.Read(B,SizeOf(B));
+ HasKnownBinaryMagic:=False;
+ F:=TFileStream.Create(Path,fmOpenRead or fmShareDenyNone);
+ Got:=F.Read(B,SizeOf(B));
+ F.Free;
   if (Got>=4) and (B[0]=$7F) and (B[1]=Ord('E')) and
      (B[2]=Ord('L')) and (B[3]=Ord('F')) then Exit(True);
   if (Got>=2) and (B[0]=Ord('M')) and (B[1]=Ord('Z')) then Exit(True);
@@ -357,9 +356,6 @@ begin
   if (Got>=3) and (B[0]=Ord('P')) and (B[1]=Ord('4')) and
      ((B[2]=10) or (B[2]=13) or (B[2]=32) or (B[2]=9)) then
    Exit(True);
- finally
-  F.Free;
- end;
 end;
 function IsGitLfsPointer(const Data:RawByteString):Boolean;
 const
@@ -369,28 +365,28 @@ var
 begin
  OidAt:=Pos(#10+'oid sha256:',Data);
  SizeAt:=Pos(#10+'size ',Data);
- Result:=(Copy(Data,1,Length(Header))=Header) and
+ IsGitLfsPointer:=(Copy(Data,1,Length(Header))=Header) and
    (OidAt>0) and (SizeAt>OidAt);
 end;
 function ReadText(const Path:string; var Data:RawByteString;
   var FailureKind:string):Boolean;
 var F:TFileStream; I:SizeInt;
 begin
- Result:=False; Data:=''; FailureKind:=''; F:=nil;
- try
-  F:=TFileStream.Create(Path,fmOpenRead or fmShareDenyNone);
-  if F.Size>64*1024*1024 then begin
-   FailureKind:='TEXT_FILE_TOO_LARGE';
+ ReadText:=False; Data:=''; FailureKind:='';
+ F:=TFileStream.Create(Path,fmOpenRead or fmShareDenyNone);
+ if F.Size>64*1024*1024 then begin
+  FailureKind:='TEXT_FILE_TOO_LARGE';
+  F.Free;
+  Exit;
+ end;
+ SetLength(Data,F.Size); if F.Size>0 then F.ReadBuffer(Data[1],F.Size);
+ F.Free;
+ for I:=1 to Length(Data) do
+  if Data[I]=#0 then begin
+   FailureKind:='NUL_BYTE_IN_TEXT_FILE';
    Exit;
   end;
-  SetLength(Data,F.Size); if F.Size>0 then F.ReadBuffer(Data[1],F.Size);
-  for I:=1 to Length(Data) do
-   if Data[I]=#0 then begin
-    FailureKind:='NUL_BYTE_IN_TEXT_FILE';
-    Exit;
-   end;
-  Result:=True;
- finally F.Free; end;
+ ReadText:=True;
 end;
 procedure ScanFile(const Full,Relative:string);
 var Data:RawByteString; HasRaw:Boolean; FailureKind:string;
@@ -438,10 +434,11 @@ begin
   { Error 2 means this pattern has no matches (common for .*). The directory
     must still exist; other enumeration errors are fatal. }
   if (Code in [2,18]) and DirectoryExists(Dir) then Exit;
-  raise Exception.Create('cannot enumerate directory '+Dir+
+  WriteLn(ErrOutput,'ENCODING_SCAN_ERROR: ','cannot enumerate directory '+Dir+
    ' pattern '+Pattern+' (code '+IntToStr(Code)+')');
+  Halt(2);
  end;
- try repeat
+ repeat
   if (R.Name='.') or (R.Name='..') then Continue;
   IsHidden:=R.Name[1]='.';
   if IsHidden<>HiddenOnly then Continue;
@@ -449,7 +446,8 @@ begin
   if Relative='' then Rel:=R.Name else Rel:=Relative+'/'+R.Name;
   if (R.Attr and faDirectory)<>0 then ScanDir(Full,Rel)
   else ScanFile(Full,Rel);
- until FindNext(R)<>0; finally FindClose(R); end;
+ until FindNext(R)<>0;
+ FindClose(R);
 end;
 procedure ScanDir(const Dir,Relative:string);
 begin
@@ -462,7 +460,6 @@ procedure LoadMap(const Path:string);
 var L:TStringList; I,P1,P2,PlusAt,B,C:LongInt; S,F:string;
 begin
  for I:=0 to 255 do KoiMap[I]:=-1; L:=TStringList.Create;
- try
   L.LoadFromFile(Path);
   for I:=0 to L.Count-1 do begin
    S:=Trim(L[I]); if (S='') or (S[1]='#') then Continue;
@@ -472,14 +469,16 @@ begin
    if (PlusAt=0) or (B<0) or (B>255) then Continue;
    C:=StrToIntDef('$'+Copy(F,PlusAt+1,MaxInt),-1); if C>=0 then KoiMap[B]:=C;
   end;
- finally L.Free; end;
- for I:=0 to 255 do if KoiMap[I]<0 then raise Exception.Create('incomplete KOI8-U map at byte '+IntToStr(I));
+ L.Free;
+ for I:=0 to 255 do if KoiMap[I]<0 then begin
+  WriteLn(ErrOutput,'ENCODING_SCAN_ERROR: ','incomplete KOI8-U map at byte '+IntToStr(I));
+  Halt(2);
+ end;
 end;
 procedure LoadWrong(const Path:string);
 var L:TStringList; I,J,StartAt,StopAt,FieldNo,C:LongInt; S,F:string;
 begin
  SetLength(Wrong,0); L:=TStringList.Create;
- try
   L.LoadFromFile(Path);
   for I:=0 to L.Count-1 do begin
    S:=Trim(L[I]); if (S='') or (S[1]='#') then Continue;
@@ -495,22 +494,24 @@ begin
    C:=StrToIntDef('$'+Copy(F,3,MaxInt),-1);
    if C>=0 then begin SetLength(Wrong,Length(Wrong)+1); Wrong[High(Wrong)]:=C; end;
   end;
- finally L.Free; end;
- if Length(Wrong)<>8 then
-  raise Exception.Create('expected 8 display conflict signatures, got '+IntToStr(Length(Wrong)));
+ L.Free;
+ if Length(Wrong)<>8 then begin
+  WriteLn(ErrOutput,'ENCODING_SCAN_ERROR: ','expected 8 display conflict signatures, got '+IntToStr(Length(Wrong)));
+  Halt(2);
+ end;
  for I:=0 to High(Wrong) do
   for J:=I+1 to High(Wrong) do
-   if Wrong[I]=Wrong[J] then
-    raise Exception.Create('duplicate display conflict signature value '+IntToStr(Wrong[I]));
+   if Wrong[I]=Wrong[J] then begin
+    WriteLn(ErrOutput,'ENCODING_SCAN_ERROR: ','duplicate display conflict signature value '+IntToStr(Wrong[I]));
+    Halt(2);
+   end;
 end;
 begin
  if ParamCount<>3 then begin WriteLn('usage: wsm_encoding_scan TREE_ROOT KOI8U_MAP DISPLAY_CONFLICTS'); Halt(2); end;
- try
-  LoadMap(ParamStr(2)); LoadWrong(ParamStr(3)); ScanDir(ExpandFileName(ParamStr(1)),'');
-  WriteLn('ENCODING_SCAN_SUMMARY files=',Scanned,' binary_skipped=',Skipped,
-   ' unscannable=',Unscannable,' raw_non_utf8=',RawKoi,
-   ' findings=',BadFiles,' finding_lines=',BadLines);
-  if BadFiles<>0 then Halt(1);
-  WriteLn('ENCODING_SCAN_PASS: no known encoding corruption found');
- except on E:Exception do begin WriteLn(ErrOutput,'ENCODING_SCAN_ERROR: ',E.Message); Halt(2); end; end;
+ LoadMap(ParamStr(2)); LoadWrong(ParamStr(3)); ScanDir(ExpandFileName(ParamStr(1)),'');
+ WriteLn('ENCODING_SCAN_SUMMARY files=',Scanned,' binary_skipped=',Skipped,
+  ' unscannable=',Unscannable,' raw_non_utf8=',RawKoi,
+  ' findings=',BadFiles,' finding_lines=',BadLines);
+ if BadFiles<>0 then Halt(1);
+ WriteLn('ENCODING_SCAN_PASS: no known encoding corruption found');
 end.
