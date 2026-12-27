@@ -9,7 +9,7 @@
 
 program vy_text_utf8_selftest;
 
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF}
@@ -36,7 +36,7 @@ function ValidEnd(const S: string): Boolean;
 var
   N, i: LongInt;
 begin
-  Result := True;
+  ValidEnd := True;
   N := Length(S);
   if N = 0 then
     Exit;
@@ -45,7 +45,7 @@ begin
   i := N;
   while (i > 0) and ((Ord(S[i]) and $C0) = $80) do
     Dec(i);
-  Result := i > 0;
+  ValidEnd := i > 0;
 end;
 
 var

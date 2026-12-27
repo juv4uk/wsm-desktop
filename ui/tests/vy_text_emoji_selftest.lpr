@@ -4,7 +4,7 @@
 
 program vy_text_emoji_selftest;
 
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF}
@@ -35,12 +35,12 @@ function Utf8Width(const S: RawByteString): LongInt;
 var
   P: LongInt;
 begin
-  Result := 0;
+  Utf8Width := 0;
   P := 1;
   while P <= Length(S) do
-    Result := Result + GlyphW(NextUtf8CodePoint(S, P)) + GlyphGap;
-  if Result > 0 then
-    Dec(Result, GlyphGap);
+    Utf8Width := Utf8Width + GlyphW(NextUtf8CodePoint(S, P)) + GlyphGap;
+  if Utf8Width > 0 then
+    Dec(Utf8Width, GlyphGap);
 end;
 
 var

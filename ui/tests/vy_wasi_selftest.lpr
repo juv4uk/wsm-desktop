@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 AHAPXICT }
 { Самотест хоста WASI P1 (vy_wasi) на модулях, зібраних вручну в байтах. }
-{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 program vy_wasi_selftest;
 
 uses
@@ -30,7 +30,7 @@ var
   K, V, N: LongInt;
   C: Char;
 begin
-  Result := '';
+  Hx := '';
   V := 0;
   N := 0;
   for K := 1 to Length(S) do
@@ -46,7 +46,7 @@ begin
     Inc(N);
     if N = 2 then
     begin
-      Result := Result + Char(V);
+      Hx := Hx + Char(V);
       V := 0;
       N := 0;
     end;
@@ -72,10 +72,10 @@ function DecodeLe64(const Bytes: AnsiString): QWord;
 var
   I: LongInt;
 begin
-  Result := 0;
+  DecodeLe64 := 0;
   if Length(Bytes) <> 8 then Exit;
   for I := 0 to 7 do
-    Result := Result or (QWord(Byte(Bytes[I + 1])) shl (I * 8));
+    DecodeLe64 := DecodeLe64 or (QWord(Byte(Bytes[I + 1])) shl (I * 8));
 end;
 
 procedure TestFdSeekAbi;

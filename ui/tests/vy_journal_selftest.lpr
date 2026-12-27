@@ -1,6 +1,6 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 program vy_journal_selftest;
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 uses {$IFDEF UNIX}cwstring,{$ENDIF} vy_journal;
 var Fails, Checks: LongInt;
 
@@ -13,13 +13,13 @@ end;
 
 function Same(const A, B: TJournalEvent): Boolean;
 begin
-  Result := (A.Kind = B.Kind);
-  if not Result then Exit;
+  Same := (A.Kind = B.Kind);
+  if not Same then Exit;
   case A.Kind of
-    jkKey: Result := (A.Key = B.Key) and (A.Down = B.Down);
-    jkMouse: Result := (A.X = B.X) and (A.Y = B.Y);
-    jkButton: Result := A.Down = B.Down;
-    jkTime: Result := A.Units = B.Units;
+    jkKey: Same := (A.Key = B.Key) and (A.Down = B.Down);
+    jkMouse: Same := (A.X = B.X) and (A.Y = B.Y);
+    jkButton: Same := A.Down = B.Down;
+    jkTime: Same := A.Units = B.Units;
   end;
 end;
 
