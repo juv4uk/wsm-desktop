@@ -34,8 +34,8 @@ begin
   GridClear(G);
 end;
 
-function MockRead(out Snapshot: TServicesSnapshot;
-  out ErrorText: string): Boolean;
+function MockRead(var Snapshot: TServicesSnapshot;
+  var ErrorText: string): Boolean;
 begin
   Inc(MockCalls);
   Snapshot := Default(TServicesSnapshot);
