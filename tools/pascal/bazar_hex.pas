@@ -12,7 +12,7 @@
   `IsHexLen` - ще й точна довжина. }
 unit bazar_hex;
 
-{$mode fpc}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -39,45 +39,45 @@ implementation
 function IsHexDigit(C: Char; AllowUpper: Boolean): Boolean;
 begin
   if AllowUpper then
-    Result := C in HexAny
+    IsHexDigit := C in HexAny
   else
-    Result := C in HexLower;
+    IsHexDigit := C in HexLower;
 end;
 
 function IsHexLower(const S: string): Boolean;
 var
   I: LongInt;
 begin
-  Result := S <> '';
-  if not Result then
+  IsHexLower := S <> '';
+  if not IsHexLower then
     Exit;
   for I := 1 to Length(S) do
     if not (S[I] in HexLower) then
-      Exit(False);
+      begin IsHexLower := False; Exit; end;
 end;
 
 function IsHexAny(const S: string): Boolean;
 var
   I: LongInt;
 begin
-  Result := S <> '';
-  if not Result then
+  IsHexAny := S <> '';
+  if not IsHexAny then
     Exit;
   for I := 1 to Length(S) do
     if not (S[I] in HexAny) then
-      Exit(False);
+      begin IsHexAny := False; Exit; end;
 end;
 
 function IsHexLen(const S: string; Len: LongInt; AllowUpper: Boolean): Boolean;
 var
   I: LongInt;
 begin
-  Result := Length(S) = Len;
-  if not Result then
+  IsHexLen := Length(S) = Len;
+  if not IsHexLen then
     Exit;
   for I := 1 to Length(S) do
     if not IsHexDigit(S[I], AllowUpper) then
-      Exit(False);
+      begin IsHexLen := False; Exit; end;
 end;
 
 end.
