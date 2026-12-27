@@ -206,6 +206,20 @@ begin
             ((C >= '0') and (C <= '9'));
 end;
 
+function ActionIdentifierEqual(const Stored: TActionIdentifier;
+  const Candidate: string): Boolean;
+var
+  I: LongInt;
+begin
+  ActionIdentifierEqual := False;
+  if Length(Stored) <> Length(Candidate) then
+    Exit;
+  for I := 1 to Length(Stored) do
+    if Stored[I] <> Candidate[I] then
+      Exit;
+  ActionIdentifierEqual := True;
+end;
+
 function ValidToken(const Value: string): Boolean;
 var
   I: LongInt;
@@ -399,7 +413,7 @@ begin
   if (Registry.Count < 0) or (Registry.Count > ActionMax) then
     Exit;
   for I := 0 to Registry.Count - 1 do
-    if Registry.Items[I].Identifier = Identifier then
+    if ActionIdentifierEqual(Registry.Items[I].Identifier, Identifier) then
       Exit(I);
 end;
 
@@ -415,7 +429,7 @@ begin
   if (Registry.Count < 0) or (Registry.Count > ActionMax) then
     Exit;
   for I := 0 to Registry.Count - 1 do
-    if (Registry.Items[I].Identifier = Identifier) and
+    if (ActionIdentifierEqual(Registry.Items[I].Identifier, Identifier)) and
        (((Source.Kind = askUnowned) and
          (Registry.Items[I].Source.Kind = askUnowned) and
          (Source.Identifier = '') and
@@ -675,7 +689,7 @@ begin
   I := -1;
   if (Registry.Count >= 0) and (Registry.Count <= ActionMax) then
     for I := 0 to Registry.Count - 1 do
-      if (Registry.Items[I].Identifier = Identifier) and
+      if (ActionIdentifierEqual(Registry.Items[I].Identifier, Identifier)) and
          (Registry.Items[I].Source.Kind = askUnowned) then
         Break;
   if (I < 0) or (I >= Registry.Count) then
