@@ -268,7 +268,8 @@ begin
   end;
 end;
 
-procedure WsmKernelHwReport(BootInfo: Pointer); cdecl; public name 'wsm_kernel_hw_report';
+{ Викликається тільки з Pascal-коду ядра; зовнішнього ABI-споживача немає. }
+procedure WsmKernelHwReport(BootInfo: Pointer); cdecl;
 begin
   ReportCpu;
   ReportMemory(BootInfo);
