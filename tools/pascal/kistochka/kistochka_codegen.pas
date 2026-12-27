@@ -5745,6 +5745,22 @@ begin
       end;
     else
       begin
+        { Ім'я власного результату-ShortString (`F` у тілі function F: ShortString):
+          FindSymbol уже знає його як місце за прихованим вказівником
+          [rbp+16+8*ParameterCount]. ByRefCallResultDesc теж повертає опис
+          результату, бо CalledRoutine знаходить поточну рутину на ім'я, тож
+          без цієї перевірки операнд ішов гілкою «виклик без дужок», а
+          Expression на ShortString-результаті відмовляв ceTypeMismatch.
+          Стіна - wsm.kernel_hw.pas:250, WsmHwDecName := Chr(...) + WsmHwDecName. }
+        if (Tree^.Nodes[Inner].Kind = akIdentifier) and
+           FindSymbol(Inner, Symbol) and (not Symbol.IsConst) and
+           (Symbol.Desc >= 0) and Descs[Symbol.Desc].ShortStr then
+        begin
+          Designator(Inner, D, Writable);
+          if (Failure = ceNone) and not Descs[D].ShortStr then
+            Fail(ceTypeMismatch, Inner);
+          Exit;
+        end;
         D := ByRefCallResultDesc(Inner);
         if (D >= 0) and Descs[D].ShortStr then
         begin
