@@ -212,9 +212,9 @@ begin
   ValidateBuildCacheFile := True;
 end;
 
-function BuildPackage(const SourceDir, ProjectFile, Root: string;
-  CpuLevel, CpuCeiling: Byte; const RequestedFpc, ExpectedPackageStem: string;
-  var BuiltLevel: Byte; var ErrorText: string): Boolean;
+function BuildPackageWithDefines(const SourceDir, ProjectFile, Root: string;
+  CpuLevel, CpuCeiling: Byte; const RequestedFpc, ExpectedPackageStem,
+  DefinesCsv: string; var BuiltLevel: Byte; var ErrorText: string): Boolean;
 var
   FullSourceDir, CardText, IconText, Err, CpuOptions, FpuOptions: string;
   FpcPath, FpcVersion, TargetCPU, TargetOS, SourceHash, PackageStem,
