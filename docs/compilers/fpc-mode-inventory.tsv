@@ -176,6 +176,8 @@ tools/pascal/bazar_source_selftest.pas	pas	program	fpc	tools/pascal
 tools/pascal/bazar_source_tool.pas	pas	program	fpc	tools/pascal
 tools/pascal/bazar_system_build.pas	pas	unit	fpc	tools/pascal
 tools/pascal/bazar_system_build_selftest.pas	pas	program	fpc	tools/pascal
+tools/pascal/bazar_system_config.pas	pas	unit	fpc	tools/pascal
+tools/pascal/bazar_system_config_selftest.pas	pas	program	fpc	tools/pascal
 tools/pascal/bazar_system_decl.pas	pas	unit	fpc	tools/pascal
 tools/pascal/bazar_system_decl_selftest.pas	pas	program	fpc	tools/pascal
 tools/pascal/bazar_system_generation.pas	pas	unit	fpc	tools/pascal
@@ -647,6 +649,7 @@ ui/src/vy_fontdata.pas	pas	unit	fpc	ui/src
 ui/src/vy_fontparse.pas	pas	unit	fpc	ui/src
 ui/src/vy_fpc_diag.pas	pas	unit	fpc	ui/src
 ui/src/vy_frame.pas	pas	unit	fpc	ui/src
+ui/src/vy_frame_png.pas	pas	unit	fpc	ui/src
 ui/src/vy_frametime.pas	pas	unit	fpc	ui/src
 ui/src/vy_galaxy.pas	pas	unit	fpc	ui/src
 ui/src/vy_hw_modules.pas	pas	unit	fpc	ui/src
@@ -719,6 +722,7 @@ ui/src/vy_text.pas	pas	unit	fpc	ui/src
 ui/src/vy_theme.pas	pas	unit	fpc	ui/src
 ui/src/vy_transfer.pas	pas	unit	fpc	ui/src
 ui/src/vy_trash.pas	pas	unit	fpc	ui/src
+ui/src/vy_u128.pas	pas	unit	fpc	ui/src
 ui/src/vy_utf8.pas	pas	unit	fpc	ui/src
 ui/src/vy_wasi.pas	pas	unit	fpc	ui/src
 ui/src/vy_wasm.pas	pas	unit	fpc	ui/src
