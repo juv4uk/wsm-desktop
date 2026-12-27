@@ -103,6 +103,9 @@ function KeyRepeats(Key: LongInt): Boolean;
   RepScaleMs: швидко росте на початку й плавно підходить до асимптоти RepRateMax без зламу.
   Скільки повторів уже мало статися, коли клавішу тримають HeldMs: 0 до затримки, далі
   1 + ціла частина інтеграла r(t): RepRateMax * t - (RepRateMax - RepRateStart) * S * ln(1 + t / S).
+  Дробових чисел немає (Кісточка їх не розбирає): ln(1 + t / S) рахується в сталій комі 2^20.
+  Аргумент зводиться діленням на 2 до [1, 2) (кожне ділення додає ln 2), далі йде ряд
+  ln(z) = 2 * (u + u^3/3 + u^5/5 + ...), u = (z - 1) / (z + 1), де u <= 1/3 і ряд швидко сходиться.
   Чиста функція без годинника. }
 const
   RepRateStart = 8;
@@ -375,14 +378,40 @@ begin
 end;
 
 function RepeatCount(HeldMs: LongInt): LongInt;
+const
+  FxOne = 1 shl 20;   { одиниця сталої коми для ln }
+  FxLn2 = 726817;     { ln 2 у сталій комі 2^20 }
 var
-  T, Sc: Double;
+  M, Y, U, U2, Sum, Term, Fx: Int64;
+  K, I: LongInt;
 begin
   if HeldMs < RepDelayMs then
     Exit(0);
-  T := (HeldMs - RepDelayMs) / 1000.0;       { секунди після затримки }
-  Sc := RepScaleMs / 1000.0;
-  Result := 1 + Trunc(RepRateMax * T - (RepRateMax - RepRateStart) * Sc * Ln(1 + T / Sc));
+  M := HeldMs - RepDelayMs;                  { мілісекунди після затримки }
+  { ln(1 + M / RepScaleMs) у сталій комі 2^20 }
+  Y := FxOne + (M * FxOne) div RepScaleMs;
+  K := 0;
+  while Y >= 2 * FxOne do
+  begin
+    Y := Y div 2;
+    Inc(K);
+  end;
+  U := ((Y - FxOne) * FxOne) div (Y + FxOne);
+  U2 := (U * U) div FxOne;
+  Sum := U;
+  Term := U;
+  I := 3;
+  while I <= 25 do
+  begin
+    Term := (Term * U2) div FxOne;
+    Sum := Sum + Term div I;
+    Inc(I, 2);
+  end;
+  Y := 2 * Sum + (K * FxLn2);                { ln 1 + M/RepScaleMs у сталій комі }
+  Fx := (RepRateMax * M * FxOne) div RepScaleMs - (RepRateMax - RepRateStart) * Y;
+  if Fx < 0 then
+    Fx := 0;
+  Result := 1 + Fx div FxOne;
 end;
 
 function EventToLine(const E: TEvent): string;
