@@ -13,7 +13,7 @@
 
 unit wsm_wasi_files;
 
-{$mode fpc}{$modeswitch result}{$modeswitch exceptions}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -35,7 +35,7 @@ type
   TFileEntry = record
     Used: Boolean;
     Name: string;
-    Stream: TFileStream;
+    Stream: THandleStream;
   end;
 
   TWasiFiles = record
@@ -109,47 +109,47 @@ var
   Resolved: string;
   Why: TSandboxResult;
   I: LongInt;
-  S: TFileStream;
+  S: THandleStream;
+  Handle: THandle;
 begin
-  if F.Magic <> WasiFilesMagic then Exit(-ErrBadf);
+  if F.Magic <> WasiFilesMagic then begin WasiFileOpen := -ErrBadf; Exit; end;
   { Пісочниця - першою. Нічого не відкриваємо, поки шлях не перевірено. }
   if not ResolveInRoot(F.Root, Requested, Resolved, Why) then
   begin
-    if Why = sbRootMissing then Exit(-ErrNoent);
-    Exit(-ErrAccess);
+    if Why = sbRootMissing then begin WasiFileOpen := -ErrNoent; Exit; end;
+    WasiFileOpen := -ErrAccess; Exit;
   end;
 
-  if not FileExists(Resolved) then Exit(-ErrNoent);
+  if not FileExists(Resolved) then begin WasiFileOpen := -ErrNoent; Exit; end;
 
   for I := WasiFdFirst to WasiFdMax - 1 do
     if not F.Entries[I].Used then
     begin
-      try
-        S := TFileStream.Create(Resolved, fmOpenRead or fmShareDenyNone);
-      except
-        Exit(-ErrIo);
-      end;
+      { Без винятків: FileOpen повертає -1 на відмову, тож try..except не потрібен. }
+      Handle := FileOpen(Resolved, fmOpenRead or fmShareDenyNone);
+      if Handle = THandle(-1) then begin WasiFileOpen := -ErrIo; Exit; end;
+      S := THandleStream.Create(Handle);
       F.Entries[I].Used := True;
       F.Entries[I].Stream := S;
       F.Entries[I].Name := Resolved;
-      Exit(I);
+      WasiFileOpen := I; Exit;
     end;
 
-  Result := -ErrNoSpace;
+  WasiFileOpen := -ErrNoSpace;
 end;
 
 function WasiFileRead(var F: TWasiFiles; Fd: LongInt; Count: LongInt;
   var Data: RawByteString): LongInt;
 begin
   Data := '';
-  if F.Magic <> WasiFilesMagic then Exit(-ErrBadf);
+  if F.Magic <> WasiFilesMagic then begin WasiFileRead := -ErrBadf; Exit; end;
   if (Fd < WasiFdFirst) or (Fd >= WasiFdMax) or not F.Entries[Fd].Used
      or (F.Entries[Fd].Stream = nil) then
-    Exit(-ErrBadf);
-  if Count <= 0 then Exit(0);
+    begin WasiFileRead := -ErrBadf; Exit; end;
+  if Count <= 0 then begin WasiFileRead := 0; Exit; end;
   SetLength(Data, Count);
-  Result := F.Entries[Fd].Stream.Read(Data[1], Count);
-  if Result < Count then SetLength(Data, Result);
+  WasiFileRead := F.Entries[Fd].Stream.Read(Data[1], Count);
+  if WasiFileRead < Count then SetLength(Data, WasiFileRead);
 end;
 
 function WasiFileSeek(var F: TWasiFiles; Fd: LongInt; Offset: Int64;
@@ -158,60 +158,60 @@ var
   NewPos: Int64;
   Size: Int64;
 begin
-  if F.Magic <> WasiFilesMagic then Exit(-ErrBadf);
+  if F.Magic <> WasiFilesMagic then begin WasiFileSeek := -ErrBadf; Exit; end;
   if (Fd < WasiFdFirst) or (Fd >= WasiFdMax) or not F.Entries[Fd].Used
      or (F.Entries[Fd].Stream = nil) then
-    Exit(-ErrBadf);
+    begin WasiFileSeek := -ErrBadf; Exit; end;
   Size := F.Entries[Fd].Stream.Size;
   case Whence of
     0: NewPos := Offset;
     1: NewPos := F.Entries[Fd].Stream.Position + Offset;
     2: NewPos := Size + Offset;
-    else Exit(-ErrIo);
+    else begin WasiFileSeek := -ErrIo; Exit; end;
   end;
-  if (NewPos < 0) or (NewPos > Size) then Exit(-ErrIo);
+  if (NewPos < 0) or (NewPos > Size) then begin WasiFileSeek := -ErrIo; Exit; end;
   F.Entries[Fd].Stream.Position := NewPos;
-  Result := 0;
+  WasiFileSeek := 0;
 end;
 
 function WasiFilePosition(var F: TWasiFiles; Fd: LongInt;
   var Position: Int64): LongInt;
 begin
   Position := 0;
-  if F.Magic <> WasiFilesMagic then Exit(-ErrBadf);
+  if F.Magic <> WasiFilesMagic then begin WasiFilePosition := -ErrBadf; Exit; end;
   if (Fd < WasiFdFirst) or (Fd >= WasiFdMax) or not F.Entries[Fd].Used
      or (F.Entries[Fd].Stream = nil) then
-    Exit(-ErrBadf);
+    begin WasiFilePosition := -ErrBadf; Exit; end;
   Position := F.Entries[Fd].Stream.Position;
-  Result := 0;
+  WasiFilePosition := 0;
 end;
 
 function WasiFilesHasRoot(const F: TWasiFiles): Boolean;
 begin
-  Result := False;
+  WasiFilesHasRoot := False;
   if F.Magic <> WasiFilesMagic then Exit;
-  Result := DirectoryExists(F.Root);
+  WasiFilesHasRoot := DirectoryExists(F.Root);
 end;
 
 function WasiFileIsOpen(const F: TWasiFiles; Fd: LongInt): Boolean;
 begin
-  Result := False;
+  WasiFileIsOpen := False;
   if F.Magic <> WasiFilesMagic then Exit;
   if (Fd < WasiFdFirst) or (Fd >= WasiFdMax) then Exit;
-  Result := F.Entries[Fd].Used and (F.Entries[Fd].Stream <> nil);
+  WasiFileIsOpen := F.Entries[Fd].Used and (F.Entries[Fd].Stream <> nil);
 end;
 
 function WasiFileClose(var F: TWasiFiles; Fd: LongInt): LongInt;
 begin
-  if F.Magic <> WasiFilesMagic then Exit(-ErrBadf);
+  if F.Magic <> WasiFilesMagic then begin WasiFileClose := -ErrBadf; Exit; end;
   if (Fd < WasiFdFirst) or (Fd >= WasiFdMax) or not F.Entries[Fd].Used
      or (F.Entries[Fd].Stream = nil) then
-    Exit(-ErrBadf);
+    begin WasiFileClose := -ErrBadf; Exit; end;
   F.Entries[Fd].Stream.Free;
   F.Entries[Fd].Stream := nil;
   F.Entries[Fd].Used := False;
   F.Entries[Fd].Name := '';
-  Result := 0;
+  WasiFileClose := 0;
 end;
 
 end.

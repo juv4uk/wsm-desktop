@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 program vy_install_selftest;
 
-{$mode fpc}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF}
@@ -27,7 +27,7 @@ var
   Normalized: string;
 begin
   Normalized := LowerCase(Trim(Value));
-  Result := True;
+  CommandFromText := True;
   if Normalized = 'back' then
     Command := icBack
   else if Normalized = 'next' then
@@ -39,7 +39,7 @@ begin
   else if Normalized = 'journal' then
     Command := icJournal
   else
-    Result := False;
+    CommandFromText := False;
 end;
 
 procedure AddUtf8Line(Target: TStrings; const Value: UTF8String);
@@ -51,13 +51,13 @@ function EnabledCommandLabels(const State: TInstallerState): string;
 var
   Command: TInstallerCommand;
 begin
-  Result := '';
+  EnabledCommandLabels := '';
   for Command := Low(TInstallerCommand) to High(TInstallerCommand) do
     if InstallerCommandEnabled(State, Command) then
     begin
-      if Result <> '' then
-        Result := Result + ', ';
-      Result := Result + InstallerCommandLabel(Command);
+      if EnabledCommandLabels <> '' then
+        EnabledCommandLabels := EnabledCommandLabels + ', ';
+      EnabledCommandLabels := EnabledCommandLabels + InstallerCommandLabel(Command);
     end;
 end;
 
@@ -261,7 +261,7 @@ begin
   OutputLines.Add('APPLY: недоступний');
   OutputLines.Add('Fixture синтетичний: він не є доказом для фізичного обладнання.');
   Write(OutputLines.Text);
-  Result := 0;
+  RunReplay := 0;
   ProofLines.Free;
   OutputLines.Free;
   Trace.Free;
@@ -272,19 +272,19 @@ function DraftFailures: string;
 var
   Hw: THwSnapshot;
 begin
-  Result := '';
+  DraftFailures := '';
   Hw := Default(THwSnapshot);
   Hw.CpuModel := 'GenuineIntel';
   HwDraftProfile(Hw);
   if Hw.ProfileSlug <> 'chernetka/genuineintel' then
-    Result := Result + 'чернетка: інший slug ' + Hw.ProfileSlug + LineEnding;
+    DraftFailures := DraftFailures + 'чернетка: інший slug ' + Hw.ProfileSlug + LineEnding;
   if Hw.ProfileHasEvidence or Hw.ProfileMatchesReport then
-    Result := Result + 'чернетка видає себе за доказ' + LineEnding;
+    DraftFailures := DraftFailures + 'чернетка видає себе за доказ' + LineEnding;
   Hw.ProfileSlug := 'vendor/model';
   Hw.ProfileHasEvidence := True;
   HwDraftProfile(Hw);
   if (Hw.ProfileSlug <> 'vendor/model') or not Hw.ProfileHasEvidence then
-    Result := Result + 'чернетка підмінила готовий профіль' + LineEnding;
+    DraftFailures := DraftFailures + 'чернетка підмінила готовий профіль' + LineEnding;
 end;
 
 begin

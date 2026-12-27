@@ -9,7 +9,7 @@
 
 program vy_wm_selftest;
 
-{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   vy_wm_types,
@@ -46,8 +46,8 @@ var
 { Підставне ядро для вікна "Залізо": стільки рядків, скільки скаже тест. }
 function HwFake(Index: LongInt; var Line: string): Boolean;
 begin
-  Result := Index < HwFakeLines;
-  if Result then
+  HwFake := Index < HwFakeLines;
+  if HwFake then
     Line := 'рядок ' + IntToStr(Index);
 end;
 

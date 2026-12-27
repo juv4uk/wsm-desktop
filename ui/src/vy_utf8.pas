@@ -1,6 +1,6 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 unit vy_utf8;
-{$mode fpc}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -77,7 +77,7 @@ begin
      ((Cp >= $D800) and (Cp <= $DFFF)) then
     Exit($FFFD);
 
-  Result := Cp;
+  NextUtf8CodePoint := Cp;
 end;
 
 function Utf8SafeTruncateBytes(const S: RawByteString; MaxBytes: LongInt): RawByteString;
@@ -92,7 +92,7 @@ begin
   K := MaxBytes;
   while (K > 0) and ((Ord(S[K + 1]) and $C0) = $80) do
     Dec(K);
-  Result := Copy(S, 1, K);
+  Utf8SafeTruncateBytes := Copy(S, 1, K);
 end;
 
 end.

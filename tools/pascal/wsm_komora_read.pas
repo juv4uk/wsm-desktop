@@ -14,7 +14,7 @@
   Не потокобезпечно: том має власні буфери (3 по 4 КіБ), одночасні виклики не можна.
   Читач нічого не пише.
 }
-{$mode fpc}{$modeswitch result}{$modeswitch out}{$Q-}{$R-}{$POINTERMATH ON}{$CODEPAGE UTF8}
+{$mode fpc}{$Q-}{$R-}{$POINTERMATH ON}{$CODEPAGE UTF8}
 unit wsm_komora_read;
 
 interface
@@ -83,7 +83,7 @@ type
   TKmDirVisit = function(Ctx: Pointer; const E: TKmDirEntry): Boolean;
 
 { Відбиток типу запису кілець: SHA-256 від ASCII-опису. }
-procedure KmRingFingerprint(out H: TKmHash);
+procedure KmRingFingerprint(var H: TKmHash);
 
 { Відкрити том: переглянути всі слоти чотирьох міток, узяти чинний з найбільшим
   покоління. DeviceBlocks має збігатися з TotalBlocks слота. }
@@ -91,33 +91,33 @@ function KmOpen(var V: TKmVolume; ReadBlock: TKmReadBlockFn; Ctx: Pointer;
   DeviceBlocks: QWord): LongInt;
 
 { Кільця (покоління). Кількість і запис за номером (0 = найстарше). }
-function KmRingCount(var V: TKmVolume; out Count: QWord): LongInt;
-function KmRingGet(var V: TKmVolume; I: QWord; out R: TKmRingRecord): LongInt;
+function KmRingCount(var V: TKmVolume; var Count: QWord): LongInt;
+function KmRingGet(var V: TKmVolume; I: QWord; var R: TKmRingRecord): LongInt;
 { Далі всі пошуки йдуть від індексу цього покоління. }
 function KmSelectRing(var V: TKmVolume; I: QWord): LongInt;
 
 { Індекс пакетів. }
-function KmIndexLookup(var V: TKmVolume; const Key: TKmHash; out Root: TKmBlockPtr): LongInt;
+function KmIndexLookup(var V: TKmVolume; const Key: TKmHash; var Root: TKmBlockPtr): LongInt;
 function KmIndexEach(var V: TKmVolume; Visit: TKmIndexVisit; VCtx: Pointer): LongInt;
 
 { Теки. Хеш усієї теки перевіряється до того, як щось віддається. }
 function KmDirFind(var V: TKmVolume; const Dir: TKmBlockPtr; Name: PByte; NameLen: LongInt;
-  out E: TKmDirEntry): LongInt;
+  var E: TKmDirEntry): LongInt;
 function KmDirEach(var V: TKmVolume; const Dir: TKmBlockPtr; Visit: TKmDirVisit;
   VCtx: Pointer): LongInt;
 { Шлях з компонентів, розділених '/', від кореневої теки пакета; порожній шлях
   віддає синтетичний запис самої теки. }
 function KmResolve(var V: TKmVolume; const Root: TKmBlockPtr; Path: PByte; PathLen: LongInt;
-  out E: TKmDirEntry): LongInt;
+  var E: TKmDirEntry): LongInt;
 
 { Файли, символьні посилання, таблиці. Mode це біт із запису теки. }
 function KmOpenFile(var V: TKmVolume; const P: TKmBlockPtr; Mode: Byte;
-  out X: TKmExtent): LongInt;
+  var X: TKmExtent): LongInt;
 function KmOpenTable(var V: TKmVolume; const P: TKmBlockPtr; const Fingerprint: TKmHash;
-  out T: TKmTableInfo): LongInt;
+  var T: TKmTableInfo): LongInt;
 { Прочитати до Count байтів з Offset; Got = скільки віддано (усе перевірено). }
 function KmExtentRead(var V: TKmVolume; const X: TKmExtent; Offset, Count: QWord;
-  Buf: Pointer; out Got: QWord): LongInt;
+  Buf: Pointer; var Got: QWord): LongInt;
 
 function KmErrorName(Code: LongInt): PChar;
 
@@ -129,21 +129,21 @@ const
 function KmErrorName(Code: LongInt): PChar;
 begin
   case Code of
-    KmOk: Result := 'ok';
-    KmErrIo: Result := 'io';
-    KmErrNoVolume: Result := 'no-volume';
-    KmErrCorrupt: Result := 'corrupt';
-    KmErrHash: Result := 'hash';
-    KmErrNotFound: Result := 'not-found';
-    KmErrArg: Result := 'arg';
-    KmErrType: Result := 'type';
-    KmErrLimit: Result := 'limit';
+    KmOk: KmErrorName := 'ok';
+    KmErrIo: KmErrorName := 'io';
+    KmErrNoVolume: KmErrorName := 'no-volume';
+    KmErrCorrupt: KmErrorName := 'corrupt';
+    KmErrHash: KmErrorName := 'hash';
+    KmErrNotFound: KmErrorName := 'not-found';
+    KmErrArg: KmErrorName := 'arg';
+    KmErrType: KmErrorName := 'type';
+    KmErrLimit: KmErrorName := 'limit';
   else
-    Result := 'unknown';
+    KmErrorName := 'unknown';
   end;
 end;
 
-procedure KmRingFingerprint(out H: TKmHash);
+procedure KmRingFingerprint(var H: TKmHash);
 begin
   Sha256Buf(@RingFpText[1], Length(RingFpText), H);
 end;
@@ -152,13 +152,13 @@ function ZeroBytes(P: PByte; N: PtrUInt): Boolean;
 var
   I: PtrUInt;
 begin
-  Result := True;
+  ZeroBytes := True;
   I := 0;
   while I < N do
   begin
     if P[I] <> 0 then
     begin
-      Result := False;
+      ZeroBytes := False;
       Exit;
     end;
     Inc(I);
@@ -169,13 +169,13 @@ function BytesEqual(A, B: PByte; N: PtrUInt): Boolean;
 var
   I: PtrUInt;
 begin
-  Result := True;
+  BytesEqual := True;
   I := 0;
   while I < N do
   begin
     if A[I] <> B[I] then
     begin
-      Result := False;
+      BytesEqual := False;
       Exit;
     end;
     Inc(I);
@@ -196,7 +196,7 @@ end;
 
 function IsZeroPtr(const P: TKmBlockPtr): Boolean;
 begin
-  Result := ZeroBytes(PByte(@P), SizeOf(P));
+  IsZeroPtr := ZeroBytes(PByte(@P), SizeOf(P));
 end;
 
 function ReadB(var V: TKmVolume; Block: QWord; var Buf: TKmBlock): LongInt;
@@ -205,21 +205,21 @@ begin
     Exit(KmErrCorrupt);
   if not V.ReadBlock(V.Ctx, Block, @Buf[0]) then
     Exit(KmErrIo);
-  Result := KmOk;
+  ReadB := KmOk;
 end;
 
 function CeilBlocks(Len: QWord): QWord;
 begin
-  Result := (Len + (KmBlockSize - 1)) shr KmBlockShift;
+  CeilBlocks := (Len + (KmBlockSize - 1)) shr KmBlockShift;
 end;
 
 { Скільки блоків займає екстент вказівника цього виду (для перевірки меж). }
 function ExtentBlocks(const P: TKmBlockPtr): QWord;
 begin
   case P.Kind of
-    KmKindDir, KmKindIndex: Result := CeilBlocks(P.Length);
+    KmKindDir, KmKindIndex: ExtentBlocks := CeilBlocks(P.Length);
   else
-    Result := 1;
+    ExtentBlocks := 1;
   end;
 end;
 
@@ -228,7 +228,7 @@ function PtrOk(var V: TKmVolume; const P: TKmBlockPtr; Kind: Byte): Boolean;
 var
   Blocks: QWord;
 begin
-  Result := False;
+  PtrOk := False;
   if (P.Kind <> Kind) or (P.Reserved <> 0) or (P.Reserved2 <> 0) then
     Exit;
   if (P.Birth < 1) or (P.Birth > V.Slot.Generation) then
@@ -240,17 +240,17 @@ begin
     Exit;
   case Kind of
     KmKindDir:
-      Result := (P.Flags = 0) and (P.Level = 0) and (P.Length >= KmDirHeaderSize) and
+      PtrOk := (P.Flags = 0) and (P.Level = 0) and (P.Length >= KmDirHeaderSize) and
         (((P.Length - KmDirHeaderSize) mod KmDirEntrySize) = 0);
     KmKindIndex:
-      Result := (P.Flags = 0) and (P.Level <= KmMaxIndexLevel) and
+      PtrOk := (P.Flags = 0) and (P.Level <= KmMaxIndexLevel) and
         (P.Length >= KmIndexHeaderSize) and
         (P.Length <= KmIndexHeaderSize + KmIndexCapacity * KmIndexEntrySize) and
         (((P.Length - KmIndexHeaderSize) mod KmIndexEntrySize) = 0);
     KmKindFile, KmKindSymlink:
-      Result := (P.Level = 0) and ((P.Flags = KmPtrInline) or (P.Flags = KmPtrMerkle));
+      PtrOk := (P.Level = 0) and ((P.Flags = KmPtrInline) or (P.Flags = KmPtrMerkle));
     KmKindTable, KmKindRings:
-      Result := (P.Level = 0) and (P.Flags = KmPtrMerkle);
+      PtrOk := (P.Level = 0) and (P.Flags = KmPtrMerkle);
   end;
 end;
 
@@ -261,7 +261,7 @@ var
   H: TKmHash;
   Raw: PByte;
 begin
-  Result := False;
+  SlotOk := False;
   Raw := PByte(@S);
   if not BytesEqual(@S.Magic[0], @KmSlotMagic[0], 8) then
     Exit;
@@ -278,7 +278,7 @@ begin
     Exit;
   if not ZeroBytes(@S.Reserved[0], SizeOf(S.Reserved)) then
     Exit;
-  Result := True;
+  SlotOk := True;
 end;
 
 function KmOpen(var V: TKmVolume; ReadBlock: TKmReadBlockFn; Ctx: Pointer;
@@ -341,18 +341,18 @@ begin
       Exit(KmErrCorrupt);
   if not PtrOk(V, V.Slot.RingsRoot, KmKindRings) then
     Exit(KmErrCorrupt);
-  Result := KmOk;
+  KmOpen := KmOk;
 end;
 
 { ---------- екстенти з деревом хешів ---------- }
 
 { Геометрія збережених рівнів: N[k] записів на рівні k, L рівнів. }
-function TreeGeometry(DataBlocks: QWord; var N: array of QWord; out L: LongWord): Boolean;
+function TreeGeometry(DataBlocks: QWord; var N: array of QWord; var L: LongWord): Boolean;
 var
   Cur: QWord;
 begin
   L := 0;
-  Result := True;
+  TreeGeometry := True;
   if DataBlocks <= 1 then
     Exit;
   Cur := DataBlocks;
@@ -375,7 +375,7 @@ var
   L, K: LongWord;
   Total: QWord;
 begin
-  Result := False;
+  ExtentGeometryOk := False;
   if X.DataBlocks <> CeilBlocks(X.Size) then
     Exit;
   if not TreeGeometry(X.DataBlocks, N, L) then
@@ -384,7 +384,7 @@ begin
     Exit;
   if X.DataBlocks = 0 then
   begin
-    Result := (X.DataBlock = 0) and (X.TreeBlock = 0);
+    ExtentGeometryOk := (X.DataBlock = 0) and (X.TreeBlock = 0);
     Exit;
   end;
   if (X.DataBlock < KmFirstDataBlock) or (X.DataBlock + X.DataBlocks > V.Slot.NextFree) or
@@ -392,19 +392,19 @@ begin
     Exit;
   if L = 0 then
   begin
-    Result := X.TreeBlock = 0;
+    ExtentGeometryOk := X.TreeBlock = 0;
     Exit;
   end;
   Total := 0;
   for K := 0 to L - 1 do
     Total := Total + (N[K] + (KmHashFanout - 1)) div KmHashFanout;
-  Result := (X.TreeBlock >= KmFirstDataBlock) and (X.TreeBlock + Total >= X.TreeBlock) and
+  ExtentGeometryOk := (X.TreeBlock >= KmFirstDataBlock) and (X.TreeBlock + Total >= X.TreeBlock) and
     (X.TreeBlock + Total <= V.Slot.NextFree);
 end;
 
 { Хеш листка блока Index, перевірений угору до кореня. }
 function ExtentLeaf(var V: TKmVolume; const X: TKmExtent; Index: QWord;
-  out Leaf: TKmHash): LongInt;
+  var Leaf: TKmHash): LongInt;
 var
   N: array[0..KmMaxTreeLevels - 1] of QWord;
   Start: array[0..KmMaxTreeLevels - 1] of QWord;
@@ -450,11 +450,11 @@ begin
     CopyBytes(@V.Tree[(E and (KmHashFanout - 1)) * KmHashSize], @Expected[0], KmHashSize);
   end;
   Leaf := Expected;
-  Result := KmOk;
+  ExtentLeaf := KmOk;
 end;
 
 function KmExtentRead(var V: TKmVolume; const X: TKmExtent; Offset, Count: QWord;
-  Buf: Pointer; out Got: QWord): LongInt;
+  Buf: Pointer; var Got: QWord): LongInt;
 var
   Out_: PByte;
   Pos, Take, InBlock, Bi: QWord;
@@ -503,11 +503,11 @@ begin
     Pos := Pos + Take;
     Count := Count - Take;
   end;
-  Result := KmOk;
+  KmExtentRead := KmOk;
 end;
 
 function KmOpenFile(var V: TKmVolume; const P: TKmBlockPtr; Mode: Byte;
-  out X: TKmExtent): LongInt;
+  var X: TKmExtent): LongInt;
 var
   H: TKmFileHeader;
   Rc: LongInt;
@@ -551,11 +551,11 @@ begin
   X.TreeLevels := H.TreeLevels;
   if not ExtentGeometryOk(V, X) then
     Exit(KmErrCorrupt);
-  Result := KmOk;
+  KmOpenFile := KmOk;
 end;
 
 function KmOpenTable(var V: TKmVolume; const P: TKmBlockPtr; const Fingerprint: TKmHash;
-  out T: TKmTableInfo): LongInt;
+  var T: TKmTableInfo): LongInt;
 var
   H: TKmTableHeader;
   Rc: LongInt;
@@ -597,25 +597,25 @@ begin
     if not Sha256Equal(Empty, P.Hash) then
       Exit(KmErrHash);
   end;
-  Result := KmOk;
+  KmOpenTable := KmOk;
 end;
 
 { ---------- кільця ---------- }
 
-function OpenRings(var V: TKmVolume; out T: TKmTableInfo): LongInt;
+function OpenRings(var V: TKmVolume; var T: TKmTableInfo): LongInt;
 var
   Fp: TKmHash;
 begin
   KmRingFingerprint(Fp);
-  Result := KmOpenTable(V, V.Slot.RingsRoot, Fp, T);
-  if Result <> KmOk then
+  OpenRings := KmOpenTable(V, V.Slot.RingsRoot, Fp, T);
+  if OpenRings <> KmOk then
     Exit;
   if T.RecordSize <> KmRingRecordSize then
-    Result := KmErrCorrupt;
+    OpenRings := KmErrCorrupt;
 end;
 
 function ReadRing(var V: TKmVolume; const T: TKmTableInfo; I: QWord;
-  out R: TKmRingRecord): LongInt;
+  var R: TKmRingRecord): LongInt;
 var
   Got: QWord;
   Rc, K: LongInt;
@@ -640,10 +640,10 @@ begin
   if not IsZeroPtr(R.IndexRoot) then
     if not PtrOk(V, R.IndexRoot, KmKindIndex) then
       Exit(KmErrCorrupt);
-  Result := KmOk;
+  ReadRing := KmOk;
 end;
 
-function KmRingCount(var V: TKmVolume; out Count: QWord): LongInt;
+function KmRingCount(var V: TKmVolume; var Count: QWord): LongInt;
 var
   T: TKmTableInfo;
   R: TKmRingRecord;
@@ -663,10 +663,10 @@ begin
     (not BytesEqual(@R.IndexRoot, @V.Slot.IndexRoot, SizeOf(R.IndexRoot))) then
     Exit(KmErrCorrupt);
   Count := T.RecordCount;
-  Result := KmOk;
+  KmRingCount := KmOk;
 end;
 
-function KmRingGet(var V: TKmVolume; I: QWord; out R: TKmRingRecord): LongInt;
+function KmRingGet(var V: TKmVolume; I: QWord; var R: TKmRingRecord): LongInt;
 var
   T: TKmTableInfo;
   Rc: LongInt;
@@ -686,7 +686,7 @@ begin
     if Prev.Generation >= R.Generation then
       Exit(KmErrCorrupt);
   end;
-  Result := KmOk;
+  KmRingGet := KmOk;
 end;
 
 function KmSelectRing(var V: TKmVolume; I: QWord): LongInt;
@@ -699,13 +699,13 @@ begin
     Exit(Rc);
   V.Index := R.IndexRoot;
   V.IndexGeneration := R.Generation;
-  Result := KmOk;
+  KmSelectRing := KmOk;
 end;
 
 { ---------- індекс пакетів ---------- }
 
 { Прочитати й перевірити вузол індексу в V.Node. }
-function LoadIndexNode(var V: TKmVolume; const P: TKmBlockPtr; out Count: LongInt): LongInt;
+function LoadIndexNode(var V: TKmVolume; const P: TKmBlockPtr; var Count: LongInt): LongInt;
 var
   Rc, I: LongInt;
   H: TKmHash;
@@ -752,10 +752,10 @@ begin
         Exit(KmErrCorrupt);
     end;
   end;
-  Result := KmOk;
+  LoadIndexNode := KmOk;
 end;
 
-function KmIndexLookup(var V: TKmVolume; const Key: TKmHash; out Root: TKmBlockPtr): LongInt;
+function KmIndexLookup(var V: TKmVolume; const Key: TKmHash; var Root: TKmBlockPtr): LongInt;
 var
   Cur: TKmBlockPtr;
   MinKey: TKmHash;
@@ -809,7 +809,7 @@ begin
     HaveMin := True;
     Cur := E^.Ptr;
   end;
-  Result := KmErrCorrupt;
+  KmIndexLookup := KmErrCorrupt;
 end;
 
 function KmIndexEach(var V: TKmVolume; Visit: TKmIndexVisit; VCtx: Pointer): LongInt;
@@ -875,7 +875,7 @@ begin
     St[Top].MinKey := ChildKey;
     St[Top].HaveMin := True;
   end;
-  Result := KmOk;
+  KmIndexEach := KmOk;
 end;
 
 { ---------- теки ---------- }
@@ -896,18 +896,18 @@ begin
         Exit(1);
     end;
   if ALen < BLen then
-    Result := -1
+    NameCompare := -1
   else if ALen > BLen then
-    Result := 1
+    NameCompare := 1
   else
-    Result := 0;
+    NameCompare := 0;
 end;
 
 function EntryOk(var V: TKmVolume; const E: TKmDirEntry): Boolean;
 var
   I: LongInt;
 begin
-  Result := False;
+  EntryOk := False;
   if (E.Kind < KmKindDir) or (E.Kind > KmKindTable) or (E.Reserved <> 0) then
     Exit;
   if (E.Mode > KmModeExec) or ((E.Kind <> KmKindFile) and (E.Mode <> 0)) then
@@ -923,7 +923,7 @@ begin
     Exit;
   if (E.NameLen = 2) and (E.Name[0] = Ord('.')) and (E.Name[1] = Ord('.')) then
     Exit;
-  Result := PtrOk(V, E.Child, E.Kind);
+  EntryOk := PtrOk(V, E.Child, E.Kind);
 end;
 
 { Один прохід по теці: перевіряє все, рахує хеш. Visit викликається лише коли
@@ -999,11 +999,11 @@ begin
   Sha256Final(Ctx, H);
   if not Sha256Equal(H, Dir.Hash) then
     Exit(KmErrHash);
-  Result := KmOk;
+  DirPass := KmOk;
 end;
 
 function KmDirFind(var V: TKmVolume; const Dir: TKmBlockPtr; Name: PByte; NameLen: LongInt;
-  out E: TKmDirEntry): LongInt;
+  var E: TKmDirEntry): LongInt;
 var
   IsFound: Boolean;
   Tmp: TKmDirEntry;
@@ -1015,8 +1015,8 @@ begin
     Exit(KmErrCorrupt);
   IsFound := False;
   FillChar(Tmp, SizeOf(Tmp), 0);
-  Result := DirPass(V, Dir, Name, NameLen, Tmp, IsFound, False, nil, nil);
-  if Result <> KmOk then
+  KmDirFind := DirPass(V, Dir, Name, NameLen, Tmp, IsFound, False, nil, nil);
+  if KmDirFind <> KmOk then
     Exit;
   if not IsFound then
     Exit(KmErrNotFound);
@@ -1032,15 +1032,15 @@ begin
   if not PtrOk(V, Dir, KmKindDir) then
     Exit(KmErrCorrupt);
   IsFound := False;
-  Result := DirPass(V, Dir, nil, 0, Tmp, IsFound, False, nil, nil);
-  if Result <> KmOk then
+  KmDirEach := DirPass(V, Dir, nil, 0, Tmp, IsFound, False, nil, nil);
+  if KmDirEach <> KmOk then
     Exit;
   { другий прохід: перевіряє знову й віддає записи }
-  Result := DirPass(V, Dir, nil, 0, Tmp, IsFound, True, Visit, VCtx);
+  KmDirEach := DirPass(V, Dir, nil, 0, Tmp, IsFound, True, Visit, VCtx);
 end;
 
 function KmResolve(var V: TKmVolume; const Root: TKmBlockPtr; Path: PByte; PathLen: LongInt;
-  out E: TKmDirEntry): LongInt;
+  var E: TKmDirEntry): LongInt;
 var
   Cur: TKmBlockPtr;
   Start, Stop, Depth: LongInt;
@@ -1079,7 +1079,7 @@ begin
     Cur := E.Child;
     Start := Stop + 1;
   end;
-  Result := KmOk;
+  KmResolve := KmOk;
 end;
 
 end.

@@ -460,6 +460,14 @@ var
     іде першим). Потрібні, щоб упізнати `Модуль.Ім'я`. }
   ModulesNow: PModuleList;
   ModulesVisible: LongInt;
+  { Кеш імені модуля для ModuleIndexByName: зсув і довжина імені в тексті
+    модуля (з крапковими частинами, як у `unit wsm.memmap;`). Ім'я модуля
+    під час компіляції не змінюється, а ModuleIndexByName кличеться на кожне
+    кваліфіковане ім'я й доти лексив початок КОЖНОГО видимого модуля заново.
+    ModuleNameReady скидається на початок кожного GenerateElfModules. }
+  ModuleNameOff: array[0..KISTOCHKA_MAX_MODULES - 1] of LongInt;
+  ModuleNameLen: array[0..KISTOCHKA_MAX_MODULES - 1] of LongInt;
+  ModuleNameReady: array[0..KISTOCHKA_MAX_MODULES - 1] of Boolean;
   { Стек лексичних областей: StaticFrames[I] - локальні підпрограми рівня I. }
   StaticFrames: array[0..KISTOCHKA_MAX_STATIC_DEPTH - 1] of TStaticFrame;
   { Рівень підпрограми, яку компілюємо зараз. }
@@ -1458,14 +1466,48 @@ begin
       end;
 end;
 
+{ Ім'я модуля I: перший ідентифікатор після `unit` разом із крапковими
+  частинами (wsm.memmap - як одне ім'я). Порахувати його треба один раз на
+  компіляцію - далі його бере кеш ModuleNameOff/ModuleNameLen. Результат
+  той самий, що й при обчисленні щоразу: текст модуля й межа ModulesVisible
+  між викликами не змінюються, а ModuleNameReady скидається на початку
+  GenerateElfModules. }
+procedure ModuleNameSpan(I: LongInt; out NameOff, NameLen: LongInt);
+var
+  Lexer: TLexer;
+  Token: TToken;
+begin
+  if not ModuleNameReady[I] then
+  begin
+    LexerInit(Lexer, ModulesNow^[I].Source, ModulesNow^[I].SourceLength);
+    Token := LexerNext(Lexer);
+    Token := LexerNext(Lexer);
+    NameOff := Token.Offset;
+    NameLen := Token.Length;
+    repeat
+      Token := LexerNext(Lexer);
+      if Token.Kind <> tkDot then
+        Break;
+      Token := LexerNext(Lexer);
+      if Token.Kind <> tkIdentifier then
+        Break;
+      NameLen := Token.Offset + Token.Length - NameOff;
+    until False;
+    ModuleNameOff[I] := NameOff;
+    ModuleNameLen[I] := NameLen;
+    ModuleNameReady[I] := True;
+  end;
+  NameOff := ModuleNameOff[I];
+  NameLen := ModuleNameLen[I];
+end;
+
 { Чи ім'я за адресою - назва модуля серед видимих. Повертає індекс модуля
   або -1. Ім'я модуля читаємо з його тексту: перший ідентифікатор після
-  `unit`, крапкові імена (wsm.memmap) - як одне ім'я. }
+  `unit`, крапкові імена (wsm.memmap) - як одне ім'я; сам зсув імені дає
+  кешований ModuleNameSpan. }
 function ModuleIndexByName(Offset, Length: LongInt): LongInt;
 var
   I, NameOff, NameLen: LongInt;
-  Lexer: TLexer;
-  Token: TToken;
 begin
   ModuleIndexByName := -1;
   if ModulesNow = nil then
@@ -1473,20 +1515,7 @@ begin
   for I := 0 to ModulesVisible - 1 do
     if ModulesNow^[I].Arena^.Nodes[ModulesNow^[I].Root].Kind = akUnit then
     begin
-      LexerInit(Lexer, ModulesNow^[I].Source, ModulesNow^[I].SourceLength);
-      Token := LexerNext(Lexer);
-      Token := LexerNext(Lexer);
-      NameOff := Token.Offset;
-      NameLen := Token.Length;
-      repeat
-        Token := LexerNext(Lexer);
-        if Token.Kind <> tkDot then
-          Break;
-        Token := LexerNext(Lexer);
-        if Token.Kind <> tkIdentifier then
-          Break;
-        NameLen := Token.Offset + Token.Length - NameOff;
-      until False;
+      ModuleNameSpan(I, NameOff, NameLen);
       if SameName(PtrInt(ModulesNow^[I].Source) + NameOff, NameLen, Offset,
         Length) then
         Exit(I);
@@ -12837,6 +12866,7 @@ begin
   begin
     ModuleInitThunk[M] := -1;
     ModuleFinalThunk[M] := -1;
+    ModuleNameReady[M] := False;
   end;
   if (Count >= 1) and (Count <= KISTOCHKA_MAX_MODULES) then
     HasFinalization := ModulesHaveFinalization(Modules, Count)

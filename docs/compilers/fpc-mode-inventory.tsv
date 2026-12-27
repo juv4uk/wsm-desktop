@@ -630,7 +630,7 @@ ui/src/vy_install.pas	pas	unit	fpc	ui/src
 ui/src/vy_install_app.pas	pas	unit	fpc	ui/src
 ui/src/vy_install_dlg.pas	pas	unit	fpc	ui/src
 ui/src/vy_install_host.pas	pas	unit	fpc	ui/src
-ui/src/vy_install_hw.pas	pas	unit	objfpc	ui/src
+ui/src/vy_install_hw.pas	pas	unit	fpc	ui/src
 ui/src/vy_install_image_host.pas	pas	unit	fpc	ui/src
 ui/src/vy_install_pkgs.pas	pas	unit	fpc	ui/src
 ui/src/vy_install_pkgs_host.pas	pas	unit	fpc	ui/src
@@ -816,8 +816,8 @@ ui/tests/vy_text_metrics_selftest.lpr	lpr	program	fpc	ui/tests
 ui/tests/vy_text_selftest.lpr	lpr	program	fpc	ui/tests
 ui/tests/vy_text_utf8_selftest.lpr	lpr	program	fpc	ui/tests
 ui/tests/vy_theme_selftest.lpr	lpr	program	objfpc	ui/tests
-ui/tests/vy_transfer_selftest.lpr	lpr	program	objfpc	ui/tests
-ui/tests/vy_trash_selftest.lpr	lpr	program	objfpc	ui/tests
+ui/tests/vy_transfer_selftest.lpr	lpr	program	fpc	ui/tests
+ui/tests/vy_trash_selftest.lpr	lpr	program	fpc	ui/tests
 ui/tests/vy_wasi_rights_selftest.lpr	lpr	program	fpc	ui/tests
 ui/tests/vy_wasi_selftest.lpr	lpr	program	fpc	ui/tests
 ui/tests/vy_wasm_bench.lpr	lpr	program	fpc	ui/tests

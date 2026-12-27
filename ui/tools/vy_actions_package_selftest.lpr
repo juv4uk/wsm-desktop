@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 AHAPXICT }
 program vy_actions_package_selftest;
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 uses SysUtils, vy_actions, vy_actions_package, vy_card, vy_cmd, vy_events, cwstring;
 var
   R: TActionRegistry;
@@ -36,13 +36,13 @@ end;
 
 
 { Читає текст файлу цілком; False, якщо файлу немає (тест тоді пропускає приклад). }
-function ReadText(const Name: string; out Text2: string): Boolean;
+function ReadText(const Name: string; var Text2: string): Boolean;
 var
   F: Text;
   Line: string;
 begin
   Text2 := '';
-  Result := False;
+  ReadText := False;
   if not FileExists(Name) then
     Exit;
   { Без try..finally: у FPC mode винятків немає (#3413), тож файл
@@ -55,18 +55,18 @@ begin
     Text2 := Text2 + Line + #10;
   end;
   Close(F);
-  Result := True;
+  ReadText := True;
 end;
 
 function Num(V: LongInt): string;
 begin
-  Result := IntToStr(V);
+  Num := IntToStr(V);
 end;
 
 { Картка з тим самим заголовком, що й справжній пакет, і заданим текстом меню. }
-function CardOf(const MenuText: string; out C: TCard; out Err: string): Boolean;
+function CardOf(const MenuText: string; var C: TCard; var Err: string): Boolean;
 begin
-  Result := CardParse(
+  CardOf := CardParse(
     'card=1' + #10 + 'id=notes' + #10 + 'version=1.0' + #10 + 'title=Нотатки' + #10 +
     'licence=LicenseRef-VOLNOSTI' + #10 + 'system=0.1' + #10 + 'icon=i' + #10 + MenuText,
     C, Err);
@@ -77,17 +77,17 @@ function ManyActionsCard(ItemCount: LongInt): string;
 var
   M, I, N: LongInt;
 begin
-  Result := '';
+  ManyActionsCard := '';
   N := 0;
   for M := 1 to 9 do
   begin
-    Result := Result + 'menu.' + Num(M) + '.title=M' + Num(M) + #10;
+    ManyActionsCard := ManyActionsCard + 'menu.' + Num(M) + '.title=M' + Num(M) + #10;
     for I := 1 to 16 do
     begin
       Inc(N);
       if N > ItemCount then
         Break;
-      Result := Result + 'menu.' + Num(M) + '.item.' + Num(I) + '=A||c' + Num(N) + #10;
+      ManyActionsCard := ManyActionsCard + 'menu.' + Num(M) + '.item.' + Num(I) + '=A||c' + Num(N) + #10;
     end;
     if N >= ItemCount then
       Break;

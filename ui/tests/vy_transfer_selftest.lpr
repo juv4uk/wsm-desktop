@@ -5,7 +5,7 @@
   Запуск: vy_transfer_selftest --selftest }
 program vy_transfer_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF}
@@ -34,7 +34,7 @@ var
 begin
   for I := 0 to High(Src) do
     P[I] := Src[I];
-  Result := TransferItems(Fs, P, Length(Src), Dst, Mode, Needed, Free);
+  Go := TransferItems(Fs, P, Length(Src), Dst, Mode, Needed, Free);
 end;
 
 
@@ -44,7 +44,7 @@ var
 
 function FaultReadOnly(Ctx: TFsContext): Boolean;
 begin
-  Result := PFaultFs(Ctx)^.RO;
+  FaultReadOnly := PFaultFs(Ctx)^.RO;
 end;
 
 function FaultCopy(Ctx: TFsContext; const Src, Dst: string): Boolean;
@@ -53,9 +53,9 @@ var
 begin
   F := PFaultFs(Ctx);
   Inc(F^.CopyCalls);
-  Result := FsCopy(MemFsAsFs(F^.M), Src, Dst);
-  if Result and (F^.FailCopyAt = F^.CopyCalls) then
-    Result := False;           { створено, але повідомлено про збій }
+  FaultCopy := FsCopy(MemFsAsFs(F^.M), Src, Dst);
+  if FaultCopy and (F^.FailCopyAt = F^.CopyCalls) then
+    FaultCopy := False;           { створено, але повідомлено про збій }
 end;
 
 function FaultRemove(Ctx: TFsContext; const P: string): Boolean;
@@ -65,10 +65,10 @@ begin
   F := PFaultFs(Ctx);
   if (F^.FailRemovePath <> '') and (P = F^.FailRemovePath) then
     Exit(False);
-  Result := FsRemove(MemFsAsFs(F^.M), P);
+  FaultRemove := FsRemove(MemFsAsFs(F^.M), P);
 end;
 
-procedure FaultFsInit(out F: TFaultFs);
+procedure FaultFsInit(var F: TFaultFs);
 begin
   FillChar(F, SizeOf(F), 0);
   MemFsInit(F.M);
@@ -92,7 +92,7 @@ begin
   end;
 end;
 
-procedure Fresh(out F: TFaultFs);
+procedure Fresh(var F: TFaultFs);
 begin
   FaultFsInit(F);
   MemFsAddDir(F.M, '/src');

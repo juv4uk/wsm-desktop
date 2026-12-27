@@ -15,7 +15,7 @@
 }
 unit vy_events;
 
-{$mode fpc}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -165,14 +165,14 @@ uses
 
 function MakeMouse(AKind, AX, AY: LongInt): TEvent;
 begin
-  Result.Kind := AKind; Result.X := AX; Result.Y := AY;
-  Result.Key := 0; Result.Mods := 0;
+  MakeMouse.Kind := AKind; MakeMouse.X := AX; MakeMouse.Y := AY;
+  MakeMouse.Key := 0; MakeMouse.Mods := 0;
 end;
 
 function MakeKey(AKey, AMods: LongInt): TEvent;
 begin
-  Result.Kind := evKey; Result.X := 0; Result.Y := 0;
-  Result.Key := AKey; Result.Mods := AMods;
+  MakeKey.Kind := evKey; MakeKey.X := 0; MakeKey.Y := 0;
+  MakeKey.Key := AKey; MakeKey.Mods := AMods;
 end;
 
 procedure QueueInit(var Q: TEventQueue);
@@ -191,7 +191,7 @@ begin
   end;
   Q.Items[(Q.Head + Q.Count) mod QueueCap] := E;
   Inc(Q.Count);
-  Result := True;
+  QueuePush := True;
 end;
 
 function QueuePop(var Q: TEventQueue; var E: TEvent): Boolean;
@@ -204,7 +204,7 @@ begin
   E := Q.Items[Q.Head];
   Q.Head := (Q.Head + 1) mod QueueCap;
   Dec(Q.Count);
-  Result := True;
+  QueuePop := True;
 end;
 
 const
@@ -219,39 +219,39 @@ begin
   if ((Key >= Ord('a')) and (Key <= Ord('z'))) or ((Key >= Ord('0')) and (Key <= Ord('9'))) then
     Exit(Chr(Key));
   case Key of
-    kBackspace: Result := 'backspace';
-    kTab: Result := 'tab';
-    kEnter: Result := 'enter';
-    kEsc: Result := 'esc';
-    kSpace: Result := 'space';
-    kLeft: Result := 'left';
-    kRight: Result := 'right';
-    kUp: Result := 'up';
-    kDown: Result := 'down';
-    kSuper: Result := 'super';
-    kLayout: Result := 'layout';
-    kHome: Result := 'home';
-    kEnd: Result := 'end';
-    kPgUp: Result := 'pgup';
-    kPgDn: Result := 'pgdn';
-    kDel: Result := 'del';
-    kIns: Result := 'ins';
-    kMinus: Result := 'minus';
-    kEqual: Result := 'equal';
-    kLBracket: Result := 'lbracket';
-    kRBracket: Result := 'rbracket';
-    kSemicolon: Result := 'semicolon';
-    kQuote: Result := 'quote';
-    kGrave: Result := 'grave';
-    kBackslash: Result := 'backslash';
-    kComma: Result := 'comma';
-    kDot: Result := 'dot';
-    kSlash: Result := 'slash';
+    kBackspace: KeyName := 'backspace';
+    kTab: KeyName := 'tab';
+    kEnter: KeyName := 'enter';
+    kEsc: KeyName := 'esc';
+    kSpace: KeyName := 'space';
+    kLeft: KeyName := 'left';
+    kRight: KeyName := 'right';
+    kUp: KeyName := 'up';
+    kDown: KeyName := 'down';
+    kSuper: KeyName := 'super';
+    kLayout: KeyName := 'layout';
+    kHome: KeyName := 'home';
+    kEnd: KeyName := 'end';
+    kPgUp: KeyName := 'pgup';
+    kPgDn: KeyName := 'pgdn';
+    kDel: KeyName := 'del';
+    kIns: KeyName := 'ins';
+    kMinus: KeyName := 'minus';
+    kEqual: KeyName := 'equal';
+    kLBracket: KeyName := 'lbracket';
+    kRBracket: KeyName := 'rbracket';
+    kSemicolon: KeyName := 'semicolon';
+    kQuote: KeyName := 'quote';
+    kGrave: KeyName := 'grave';
+    kBackslash: KeyName := 'backslash';
+    kComma: KeyName := 'comma';
+    kDot: KeyName := 'dot';
+    kSlash: KeyName := 'slash';
   else
     if (Key >= kF1) and (Key <= kF1 + 11) then
-      Result := 'f' + OsIntToStr(Key - kF1 + 1)
+      KeyName := 'f' + OsIntToStr(Key - kF1 + 1)
     else
-      Result := '';
+      KeyName := '';
   end;
 end;
 
@@ -261,7 +261,7 @@ var
   K, F, Code: LongInt;
 begin
   Key := 0;
-  Result := False;
+  ParseKey := False;
   N := OsLowerCase(Name);
   if Length(N) = 1 then
   begin
@@ -296,12 +296,12 @@ end;
 
 function BindingText(Key, Mods: LongInt): string;
 begin
-  Result := '';
-  if (Mods and modSuper) <> 0 then Result := Result + 'super+';
-  if (Mods and modCtrl) <> 0 then Result := Result + 'ctrl+';
-  if (Mods and modAlt) <> 0 then Result := Result + 'alt+';
-  if (Mods and modShift) <> 0 then Result := Result + 'shift+';
-  Result := Result + KeyName(Key);
+  BindingText := '';
+  if (Mods and modSuper) <> 0 then BindingText := BindingText + 'super+';
+  if (Mods and modCtrl) <> 0 then BindingText := BindingText + 'ctrl+';
+  if (Mods and modAlt) <> 0 then BindingText := BindingText + 'alt+';
+  if (Mods and modShift) <> 0 then BindingText := BindingText + 'shift+';
+  BindingText := BindingText + KeyName(Key);
 end;
 
 function ParseBinding(const Spec: string; var Key, Mods: LongInt): Boolean;
@@ -310,7 +310,7 @@ var
   P, M: LongInt;
 begin
   Key := 0; Mods := 0;
-  Result := False;
+  ParseBinding := False;
   S := OsLowerCase(OsTrim(Spec));
   if S = '' then Exit;
   while True do
@@ -318,7 +318,7 @@ begin
     P := Pos('+', S);
     if P = 0 then
     begin
-      Result := ParseKey(S, Key);
+      ParseBinding := ParseKey(S, Key);
       Exit;
     end;
     Tok := Copy(S, 1, P - 1);
@@ -336,15 +336,15 @@ end;
 
 function KeyRepeats(Key: LongInt): Boolean;
 begin
-  Result := ((Key >= Ord('a')) and (Key <= Ord('z'))) or ((Key >= Ord('0')) and (Key <= Ord('9'))) or
+  KeyRepeats := ((Key >= Ord('a')) and (Key <= Ord('z'))) or ((Key >= Ord('0')) and (Key <= Ord('9'))) or
     (Key = kBackspace) or (Key = kTab) or (Key = kEnter) or (Key = kSpace) or
     ((Key >= kLeft) and (Key <= kIns)) or ((Key >= kMinus) and (Key <= kSlash));
 end;
 
 function MouseApply(DblSelNew, PtrSelNew: LongInt): Boolean;
 begin
-  Result := (DblSelNew >= 0) and (DblSelNew < DblCount) and (PtrSelNew >= 0) and (PtrSelNew < PtrCount);
-  if not Result then
+  MouseApply := (DblSelNew >= 0) and (DblSelNew < DblCount) and (PtrSelNew >= 0) and (PtrSelNew < PtrCount);
+  if not MouseApply then
     Exit;
   DblSel := DblSelNew;
   PtrSel := PtrSelNew;
@@ -353,9 +353,9 @@ end;
 
 function ClickIsDouble(var T: TClickTracker; X, Y: LongInt; NowMs: Int64): Boolean;
 begin
-  Result := T.Have and (NowMs - T.TimeMs <= DblMs) and (NowMs >= T.TimeMs) and
+  ClickIsDouble := T.Have and (NowMs - T.TimeMs <= DblMs) and (NowMs >= T.TimeMs) and
     (Abs(X - T.X) <= DblSlop) and (Abs(Y - T.Y) <= DblSlop);
-  if Result then
+  if ClickIsDouble then
     T.Have := False
   else
   begin
@@ -368,8 +368,8 @@ end;
 
 function RepApply(DelaySel, RateSel: LongInt): Boolean;
 begin
-  Result := (DelaySel >= 0) and (DelaySel < RepDelayCount) and (RateSel >= 0) and (RateSel < RepRateCount);
-  if not Result then
+  RepApply := (DelaySel >= 0) and (DelaySel < RepDelayCount) and (RateSel >= 0) and (RateSel < RepRateCount);
+  if not RepApply then
     Exit;
   RepDelaySel := DelaySel;
   RepRateSel := RateSel;
@@ -411,20 +411,20 @@ begin
   Fx := (RepRateMax * M * FxOne) div RepScaleMs - (RepRateMax - RepRateStart) * Y;
   if Fx < 0 then
     Fx := 0;
-  Result := 1 + Fx div FxOne;
+  RepeatCount := 1 + Fx div FxOne;
 end;
 
 function EventToLine(const E: TEvent): string;
 begin
   case E.Kind of
-    evMouseMove: Result := 'm ' + OsIntToStr(E.X) + ' ' + OsIntToStr(E.Y);
-    evMouseDown: Result := 'd';
-    evMouseDouble: Result := 'dd';
-    evMouseUp: Result := 'u';
-    evMouseMenu: Result := 'r';
-    evKey: Result := 'k ' + BindingText(E.Key, E.Mods);
+    evMouseMove: EventToLine := 'm ' + OsIntToStr(E.X) + ' ' + OsIntToStr(E.Y);
+    evMouseDown: EventToLine := 'd';
+    evMouseDouble: EventToLine := 'dd';
+    evMouseUp: EventToLine := 'u';
+    evMouseMenu: EventToLine := 'r';
+    evKey: EventToLine := 'k ' + BindingText(E.Key, E.Mods);
   else
-    Result := '';
+    EventToLine := '';
   end;
 end;
 
@@ -433,7 +433,7 @@ var
   S, A, B, Spec: string;
   P, X, Y, Key, Mods: LongInt;
 begin
-  Result := '';
+  LineToEvent := '';
   E := MakeMouse(-1, 0, 0);
   S := OsTrim(Line);
   if (S = '') or (S[1] = '#') then
@@ -468,7 +468,7 @@ begin
     E := MakeKey(Key, Mods);
   end
   else
-    Result := 'невідома команда: ' + Line;
+    LineToEvent := 'невідома команда: ' + Line;
 end;
 
 end.

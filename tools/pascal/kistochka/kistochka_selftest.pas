@@ -3,7 +3,7 @@
 
 program kistochka_selftest;
 
-{$mode fpc}{$H-}{$J-}{$modeswitch result}{$CODEPAGE UTF8}
+{$mode fpc}{$H-}{$J-}{$CODEPAGE UTF8}
 
 uses
   kistochka_parser, kistochka_lexer, kistochka_ast;
@@ -237,7 +237,7 @@ const
   GoodFpcMode: PChar =
     '{$mode fpc} program FpcMode; begin end.';
   GoodFpcModeSwitches: PChar =
-    '{$mode fpc}{$modeswitch result} program FpcModeSwitches; begin end.';
+    '{$mode fpc} program FpcModeSwitches; begin end.';
 
   LegacyObjFpcMode: PChar =
     '{$mode objfpc} program ObjFpcMode; begin end.';
@@ -548,16 +548,16 @@ end;
 
 function AstFirstChild(NodeId: TAstNodeId): TAstNodeId;
 begin
-  Result := KISTOCHKA_AST_NO_NODE;
+  AstFirstChild := KISTOCHKA_AST_NO_NODE;
   if (NodeId >= 0) and (NodeId < AstArena.Count) then
-    Result := AstArena.Nodes[NodeId].FirstChild;
+    AstFirstChild := AstArena.Nodes[NodeId].FirstChild;
 end;
 
 function AstNextSibling(NodeId: TAstNodeId): TAstNodeId;
 begin
-  Result := KISTOCHKA_AST_NO_NODE;
+  AstNextSibling := KISTOCHKA_AST_NO_NODE;
   if (NodeId >= 0) and (NodeId < AstArena.Count) then
-    Result := AstArena.Nodes[NodeId].NextSibling;
+    AstNextSibling := AstArena.Nodes[NodeId].NextSibling;
 end;
 
 function AstKindIs(NodeId: TAstNodeId; Kind: TAstNodeKind): Boolean;
@@ -600,7 +600,7 @@ function AstExpressionRoot(WrapperId: TAstNodeId): TAstNodeId;
 var
   ChildId, BestEnd: TAstNodeId;
 begin
-  Result := KISTOCHKA_AST_NO_NODE;
+  AstExpressionRoot := KISTOCHKA_AST_NO_NODE;
   if not AstKindIs(WrapperId, akExpression) then
     Exit;
   BestEnd := -1;
@@ -615,11 +615,11 @@ begin
       if AstArena.Nodes[ChildId].EndOffset > BestEnd then
       begin
         BestEnd := AstArena.Nodes[ChildId].EndOffset;
-        Result := ChildId;
+        AstExpressionRoot := ChildId;
       end
       else if AstArena.Nodes[ChildId].EndOffset = BestEnd then
       begin
-        Result := KISTOCHKA_AST_NO_NODE;
+        AstExpressionRoot := KISTOCHKA_AST_NO_NODE;
         Exit;
       end;
     end;

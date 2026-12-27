@@ -18,7 +18,7 @@
 }
 unit vy_cmd;
 
-{$mode fpc}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -132,23 +132,23 @@ begin
   for I := 0 to AppSpecCount - 1 do
     if ParseBinding(AppSpecs[I], K, M) and (K = Key) and (M = Mods) then
       Exit(True);
-  Result := False;
+  AppSpecApproved := False;
 end;
 
 function StandardCount: LongInt;
 begin
-  Result := cmCount;
+  StandardCount := cmCount;
 end;
 
 function StandardAt(Index: LongInt): TStandardCommand;
 begin
   if (Index < 0) or (Index >= cmCount) then
   begin
-    Result := Default(TStandardCommand);
-    Result.Action := -1;
+    StandardAt := Default(TStandardCommand);
+    StandardAt.Action := -1;
     Exit;
   end;
-  Result := Std[Index];
+  StandardAt := Std[Index];
 end;
 
 function StandardIndex(const Id: string): LongInt;
@@ -158,28 +158,28 @@ begin
   for I := 0 to cmCount - 1 do
     if Std[I].Id = Id then
       Exit(I);
-  Result := -1;
+  StandardIndex := -1;
 end;
 
 function StandardSpec(Index: LongInt): string;
 begin
   if (Index < 0) or (Index >= cmCount) then
     Exit('');
-  Result := Std[Index].Spec;
+  StandardSpec := Std[Index].Spec;
 end;
 
 function StandardId(Index: LongInt): string;
 begin
   if (Index < 0) or (Index >= cmCount) then
     Exit('');
-  Result := Std[Index].Id;
+  StandardId := Std[Index].Id;
 end;
 
 function StandardCaption(Index: LongInt): string;
 begin
   if (Index < 0) or (Index >= cmCount) then
     Exit('');
-  Result := Std[Index].Caption;
+  StandardCaption := Std[Index].Caption;
 end;
 
 { 'alt+f4' -> 'Alt+F4'. Регістр піднімаємо самі: стрічка показує підказку як є,
@@ -189,16 +189,16 @@ var
   I: LongInt;
   Upper: Boolean;
 begin
-  Result := '';
+  StandardHintText := '';
   if (Index < 0) or (Index >= cmCount) then
     Exit;
   Upper := True;
   for I := 1 to Length(Std[Index].Spec) do
   begin
     if Upper then
-      Result := Result + UpCase(Std[Index].Spec[I])
+      StandardHintText := StandardHintText + UpCase(Std[Index].Spec[I])
     else
-      Result := Result + Std[Index].Spec[I];
+      StandardHintText := StandardHintText + Std[Index].Spec[I];
     Upper := Std[Index].Spec[I] = '+';
   end;
 end;
@@ -207,17 +207,17 @@ function StandardActionCode(Index: LongInt): LongInt;
 begin
   if (Index < 0) or (Index >= cmCount) then
     Exit(-1);
-  Result := Std[Index].Action;
+  StandardActionCode := Std[Index].Action;
 end;
 
 function StandardRibbonCount(const Menu: string): LongInt;
 var
   I: LongInt;
 begin
-  Result := 0;
+  StandardRibbonCount := 0;
   for I := 0 to cmCount - 1 do
     if Std[I].RibbonMenu = Menu then
-      Inc(Result);
+      Inc(StandardRibbonCount);
 end;
 
 { K-й пункт меню стрічки. Порядок - за Order, за рівних - за місцем у таблиці,
@@ -227,7 +227,7 @@ var
   I, J, N, Tmp: LongInt;
   Idx: array[0..cmCount - 1] of LongInt;
 begin
-  Result := -1;
+  StandardRibbonItem := -1;
   N := 0;
   for I := 0 to cmCount - 1 do
     if Std[I].RibbonMenu = Menu then
@@ -247,7 +247,7 @@ begin
         Break;
   if (K < 0) or (K >= N) then
     Exit(-1);
-  Result := Idx[K];
+  StandardRibbonItem := Idx[K];
 end;
 
 procedure RegInit(var R: TCmdRegistry);
@@ -262,7 +262,7 @@ begin
   for I := 0 to R.Count - 1 do
     if (R.Cmd[I].Key = Key) and (R.Cmd[I].Mods = Mods) then
       Exit(I);
-  Result := -1;
+  RegFind := -1;
 end;
 
 function RegisterCommand(var R: TCmdRegistry; const Id, Spec: string): string;
@@ -307,7 +307,7 @@ begin
   R.Cmd[R.Count].Mods := Mods;
   R.Cmd[R.Count].Action := StdIdx;   { -1 для нестандартних }
   Inc(R.Count);
-  Result := '';
+  RegisterCommand := '';
 end;
 
 procedure RegisterStandard(var R: TCmdRegistry);

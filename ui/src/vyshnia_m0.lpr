@@ -2144,7 +2144,7 @@ end;
 procedure HostHwSelfTest;
 var
   Root: string;
-  Prov: THostHwProvider;
+  Prov: THwProvider;
   S: THwSnapshot;
   Dirs: array[0..6] of string;
   I: LongInt;
@@ -2170,35 +2170,27 @@ begin
   WriteTextFile(Root + '/sys/block/sr0/size', '99' + #10);
   WriteTextFile(Root + '/proc/meminfo', 'MemTotal:        2097152 kB' + #10 + 'MemFree: 1 kB' + #10);
   WriteTextFile(Root + '/proc/cpuinfo', 'processor' + #9 + ': 0' + #10 + 'model name' + #9 + ': Test CPU @ 1GHz' + #10);
-  Prov := THostHwProvider.Create(Root);
-  try
-    S := Prov.Snapshot;
-    Check('обладнання: loop, sr і подібні не вважаються дисками', (Length(S.Disks) = 3) and HostIsRealDisk('sda') and
-          (not HostIsRealDisk('loop0')) and (not HostIsRealDisk('zram0')) and (not HostIsRealDisk('dm-1')) and
-          (not HostIsRealDisk('.x')));
-    Check('обладнання: диски впорядковані за назвою, sda має розмір у байтах і модель без пробілів',
-          (S.Disks[0].Name = '/dev/nvme0n1') and (S.Disks[1].Name = '/dev/sda') and (S.Disks[1].SizeBytes = Int64(2097152) * 512) and
-          (S.Disks[1].Model = 'QEMU HARDDISK') and (not S.Disks[1].Removable));
-    Check('обладнання: назва береться з device/name, коли model немає, а removable=1 запам''ятовується',
-          (S.Disks[0].Model = 'Samsung') and (S.Disks[2].Name = '/dev/sdb') and S.Disks[2].Removable);
-    Check('обладнання: пам''ять у МіБ, процесор і прошивка', (S.MemoryMiB = 2048) and (S.CpuModel = 'Test CPU @ 1GHz') and (S.Firmware = 'uefi'));
-    Check('обладнання: звіту немає, ціль не обрано, ідентифікацію дисків не оцінено',
-          (S.Report = hrsMissing) and (S.SelectedDiskIndex = -1) and (S.ProfileSlug = '') and (not S.Disks[0].IdentityEvaluated) and
-          (not HwAllowsProfile(S)));
-    RemoveDir(Root + '/sys/firmware/efi');
-    S := Prov.Snapshot;
-    Check('обладнання: без /sys/firmware/efi прошивка bios', S.Firmware = 'bios');
-  finally
-    Prov.Free;
-  end;
-  Prov := THostHwProvider.Create(Root + '/нема');
-  try
-    S := Prov.Snapshot;
-    Check('обладнання: без /sys і /proc знімок порожній, а не падає',
-          (Length(S.Disks) = 0) and (S.MemoryMiB = 0) and (S.CpuModel = '') and (S.Report = hrsMissing));
-  finally
-    Prov.Free;
-  end;
+  HwProviderInitHost(Prov, Root);
+  S := HwProviderSnapshot(Prov);
+  Check('обладнання: loop, sr і подібні не вважаються дисками', (Length(S.Disks) = 3) and HostIsRealDisk('sda') and
+        (not HostIsRealDisk('loop0')) and (not HostIsRealDisk('zram0')) and (not HostIsRealDisk('dm-1')) and
+        (not HostIsRealDisk('.x')));
+  Check('обладнання: диски впорядковані за назвою, sda має розмір у байтах і модель без пробілів',
+        (S.Disks[0].Name = '/dev/nvme0n1') and (S.Disks[1].Name = '/dev/sda') and (S.Disks[1].SizeBytes = Int64(2097152) * 512) and
+        (S.Disks[1].Model = 'QEMU HARDDISK') and (not S.Disks[1].Removable));
+  Check('обладнання: назва береться з device/name, коли model немає, а removable=1 запам''ятовується',
+        (S.Disks[0].Model = 'Samsung') and (S.Disks[2].Name = '/dev/sdb') and S.Disks[2].Removable);
+  Check('обладнання: пам''ять у МіБ, процесор і прошивка', (S.MemoryMiB = 2048) and (S.CpuModel = 'Test CPU @ 1GHz') and (S.Firmware = 'uefi'));
+  Check('обладнання: звіту немає, ціль не обрано, ідентифікацію дисків не оцінено',
+        (S.Report = hrsMissing) and (S.SelectedDiskIndex = -1) and (S.ProfileSlug = '') and (not S.Disks[0].IdentityEvaluated) and
+        (not HwAllowsProfile(S)));
+  RemoveDir(Root + '/sys/firmware/efi');
+  S := HwProviderSnapshot(Prov);
+  Check('обладнання: без /sys/firmware/efi прошивка bios', S.Firmware = 'bios');
+  HwProviderInitHost(Prov, Root + '/нема');
+  S := HwProviderSnapshot(Prov);
+  Check('обладнання: без /sys і /proc знімок порожній, а не падає',
+        (Length(S.Disks) = 0) and (S.MemoryMiB = 0) and (S.CpuModel = '') and (S.Report = hrsMissing));
   DeleteFile(Root + '/sys/block/sda/size'); DeleteFile(Root + '/sys/block/sda/removable'); DeleteFile(Root + '/sys/block/sda/device/model');
   DeleteFile(Root + '/sys/block/nvme0n1/size'); DeleteFile(Root + '/sys/block/nvme0n1/device/name');
   DeleteFile(Root + '/sys/block/sdb/size'); DeleteFile(Root + '/sys/block/sdb/removable');
@@ -2224,7 +2216,7 @@ const
 var
   Info: THwProfileInfo;
   Snap: THwSnapshot;
-  Prov: THostHwProvider;
+  Prov: THwProvider;
   Root, Dir, Bad: string;
   M: THwModList;
 
@@ -2309,12 +2301,8 @@ begin
   Put(Root + '/sys/bus/pci/devices/0000:00:01.0/modalias', 'pci:v00001AF4d00001043sv00001AF4sd00000040bc01sc00i00');
   Put(Root + '/sys/bus/pci/devices/0000:00:1f.2/modalias', 'pci:v00008086d00002922sv00000000sd00000000bc01sc06i01');
   Put(Dir + '/evidence.json', Good);
-  Prov := THostHwProvider.Create(Root);
-  try
-    Snap := Prov.Snapshot;
-  finally
-    Prov.Free;
-  end;
+  HwProviderInitHost(Prov, Root);
+  Snap := HwProviderSnapshot(Prov);
   Check('профіль: провайдер знаходить профіль за підписом PCI',
         (Snap.ProfileSlug = 'acme/laptop-1') and Snap.ProfileHasEvidence and Snap.ProfileMatchesReport);
   Check('профіль: обмеження й "не оцінювалось" доходять, із застереженням про суми',
@@ -2330,12 +2318,8 @@ begin
   Put(Root + '/sys/block/sda/device/model', 'QEMU HARDDISK   ');
   Put(Dir + '/evidence.json', StringReplace(Good, '"hardware_signature"',
     '"target_disk":{"model":"QEMU HARDDISK","size_bytes":67108864},"hardware_signature"', []));
-  Prov := THostHwProvider.Create(Root);
-  try
-    Snap := Prov.Snapshot;
-  finally
-    Prov.Free;
-  end;
+  HwProviderInitHost(Prov, Root);
+  Snap := HwProviderSnapshot(Prov);
   Check('профіль: диск із sysfs збігається з target_disk (модель із пробілами, 131072 секторів)',
         (Length(Snap.Disks) = 1) and Snap.Disks[0].IdentityEvaluated and Snap.Disks[0].IdentityMatched and
     (HwUsableDiskCount(Snap) = 1));
@@ -2345,21 +2329,13 @@ begin
   Put(Dir + '/evidence.json', Good);
 
   Put(Dir + '/evidence.json', StringReplace(Good, '"8086:2922"', '"8086:ffff"', []));
-  Prov := THostHwProvider.Create(Root);
-  try
-    Snap := Prov.Snapshot;
-  finally
-    Prov.Free;
-  end;
+  HwProviderInitHost(Prov, Root);
+  Snap := HwProviderSnapshot(Prov);
   Check('профіль: інше залізо не бере чужий профіль', (Snap.ProfileSlug = '') and not Snap.ProfileHasEvidence);
 
   Put(Dir + '/evidence.json', StringReplace(Good, 'acme/laptop-1', 'acme/other', []));
-  Prov := THostHwProvider.Create(Root);
-  try
-    Snap := Prov.Snapshot;
-  finally
-    Prov.Free;
-  end;
+  HwProviderInitHost(Prov, Root);
+  Snap := HwProviderSnapshot(Prov);
   Bad := Snap.ProfileEvidenceSource;
   Check('профіль: каталог і slug мусять збігатися, причина показується',
         (Snap.ProfileSlug = '') and (Pos('slug', Bad) > 0));
@@ -2495,7 +2471,7 @@ var
   Info: THwReportInfo;
   Snap: THwSnapshot;
   Root: string;
-  Prov: THostHwProvider;
+  Prov: THwProvider;
 
   function Bad(const From, To_: string): string;
   begin
@@ -2539,20 +2515,16 @@ begin
   ForceDirectories(Root + '/run/wsm');
   ForceDirectories(Root + '/proc');
   WriteTextFile(Root + '/run/wsm/hwcheck.json', Good);
-  Prov := THostHwProvider.Create(Root);
-  try
-    Snap := Prov.Snapshot;
-    Check('звіт: джерело /run робить знімок свіжим', (Snap.Report = hrsFresh) and (Snap.ReportId = Info.ReportId));
-    WriteTextFile(Root + '/run/wsm/hwcheck.json', '{"schema_version":"1.0.0"}');
-    Snap := Prov.Snapshot;
-    Check('звіт: зіпсований звіт лишає "звіту немає" і каже чому',
-          (Snap.Report = hrsMissing) and (Pos('відхилено', Snap.ReportSource) > 0));
-    DeleteFile(Root + '/run/wsm/hwcheck.json');
-    Snap := Prov.Snapshot;
-    Check('звіт: без файлу звіту немає', Snap.Report = hrsMissing);
-  finally
-    Prov.Free;
-  end;
+  HwProviderInitHost(Prov, Root);
+  Snap := HwProviderSnapshot(Prov);
+  Check('звіт: джерело /run робить знімок свіжим', (Snap.Report = hrsFresh) and (Snap.ReportId = Info.ReportId));
+  WriteTextFile(Root + '/run/wsm/hwcheck.json', '{"schema_version":"1.0.0"}');
+  Snap := HwProviderSnapshot(Prov);
+  Check('звіт: зіпсований звіт лишає "звіту немає" і каже чому',
+        (Snap.Report = hrsMissing) and (Pos('відхилено', Snap.ReportSource) > 0));
+  DeleteFile(Root + '/run/wsm/hwcheck.json');
+  Snap := HwProviderSnapshot(Prov);
+  Check('звіт: без файлу звіту немає', Snap.Report = hrsMissing);
 end;
 
 procedure InstallerPlanSelfTest;
@@ -2560,7 +2532,7 @@ var
   Hw: THwSnapshot;
   Sum, Dig, Dig2, Why, Root: string;
   Snap: THwSnapshot;
-  Prov: THostHwProvider;
+  Prov: THwProvider;
 
   procedure Put(const Path, Body: string);
   begin
@@ -2620,22 +2592,14 @@ begin
   Put(Root + '/sys/block/vda/dev', '254:0');
   Put(Root + '/sys/block/vda/vda2/dev', '254:2');
   Put(Root + '/proc/self/mountinfo', '24 1 254:2 / / rw,relatime shared:1 - ext4 /dev/vda2 rw');
-  Prov := THostHwProvider.Create(Root);
-  try
-    Snap := Prov.Snapshot;
-  finally
-    Prov.Free;
-  end;
+  HwProviderInitHost(Prov, Root);
+  Snap := HwProviderSnapshot(Prov);
   Check('план: корінь на vda2, отже vda тримає систему, sda вільний',
         (Length(Snap.Disks) = 2) and Snap.Disks[0].HoldsKnown and not Snap.Disks[0].HoldsRunning and
     Snap.Disks[1].HoldsRunning);
   Put(Root + '/proc/self/mountinfo', '24 1 253:0 / / rw,relatime shared:1 - ext4 /dev/mapper/root rw');
-  Prov := THostHwProvider.Create(Root);
-  try
-    Snap := Prov.Snapshot;
-  finally
-    Prov.Free;
-  end;
+  HwProviderInitHost(Prov, Root);
+  Snap := HwProviderSnapshot(Prov);
   Check('план: корінь поза дисками (dm) лишає стан невідомим, а не вільним',
         (Length(Snap.Disks) = 2) and not Snap.Disks[0].HoldsKnown and not Snap.Disks[1].HoldsKnown);
   DeleteFile(Root + '/sys/block/sda/size'); DeleteFile(Root + '/sys/block/vda/size');
