@@ -18,6 +18,7 @@ program bazar_cpu_build_selftest;
 {$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
+  {$IFDEF UNIX}BaseUnix, {$ENDIF}
   SysUtils, Classes, bazar_cpu_build, bazar_sha256, cwstring, wsm_utf8_locale;
 
 const
@@ -142,10 +143,20 @@ begin
     KeyOfWithDefines := '';
 end;
 
+function KeyOfWithCompiler(const Stem, Hash, Ver, CompilerHash, Cpu, Os: string;
+  const P: TFpcBuildProfile; const DefinesCsv: string): string;
+var
+  Err: string;
+begin
+  if not FpcBuildCacheKeyWithCompilerAndDefines(Stem, Hash, Ver,
+    CompilerHash, Cpu, Os, P, DefinesCsv, KeyOfWithCompiler, Err) then
+    KeyOfWithCompiler := '';
+end;
+
 procedure TestCacheKey;
 var
   P, Q: TFpcBuildProfile;
-  Base, K: string;
+  Base, K, CompilerHash, ChangedCompilerHash: string;
   I: LongInt;
 begin
   P := ProfileV3;
@@ -206,6 +217,21 @@ begin
     (BuildDefinesCount('WSM_KERNEL,WSM_BOOT') = 2) and
     (BuildDefineAt('WSM_KERNEL,WSM_BOOT', 1) = 'WSM_BOOT'),
     'compile defines розбираються на окремі ідентифікатори');
+
+  CompilerHash := StringOfChar('a', 64);
+  ChangedCompilerHash := StringOfChar('b', 64);
+  K := KeyOfWithCompiler('kernel-0.1', HASH, 'kistochka', CompilerHash,
+    'x86_64', 'linux', P, 'WSM_KERNEL');
+  Check(K <> '', 'compiler SHA-256 приймається');
+  Check(K = KeyOfWithCompiler('kernel-0.1', HASH, 'kistochka', CompilerHash,
+    'x86_64', 'linux', P, 'WSM_KERNEL'),
+    'той самий compiler SHA-256 дає стабільний ключ');
+  Check(KeyOfWithCompiler('kernel-0.1', HASH, 'kistochka',
+    ChangedCompilerHash, 'x86_64', 'linux', P, 'WSM_KERNEL') <> K,
+    'зміна compiler SHA-256 змінює ключ пакета');
+  Check(KeyOfWithCompiler('kernel-0.1', HASH, 'kistochka',
+    Copy(CompilerHash, 1, 63), 'x86_64', 'linux', P, 'WSM_KERNEL') = '',
+    'неповний compiler SHA-256 відхиляється');
 
   { Кожен вхід змінює ключ. }
   K := KeyOf('hodynnyk-1.1', HASH, '3.2.2+dfsg-32', 'x86_64', 'linux', P);
@@ -314,8 +340,10 @@ end;
 
 procedure TestCompiler;
 var
-  Fpc, Cpus, Fpus, Ver, Tcpu, Tos, Err, Log, Work, Src, Outd, Unitd: string;
+  Fpc, ResolvedFpc, FpcHash, FpcHashAgain: string;
+  Cpus, Fpus, Ver, Tcpu, Tos, Err, Log, Work, Src, Outd, Unitd: string;
   C2, F2, V2, T2, O2, RunOutput: string;
+  CompilerFixture, CompilerLink, FixtureHash, FixtureHashAfter: string;
   P: TFpcBuildProfile;
   Level: Byte;
   Built: string;
@@ -335,6 +363,15 @@ begin
   Check(Pos('x86_64', Tcpu) = 1, 'ProbeFpc: цільова CPU x86_64, отримано ' + Tcpu);
   Check(Ver <> '', 'ProbeFpc: версія непорожня');
   Check(Tos <> '', 'ProbeFpc: ОС непорожня');
+  Check(FpcCompilerFingerprint(Fpc, ResolvedFpc, FpcHash, Err),
+    'fingerprint реального FPC: ' + Err);
+  Check((ResolvedFpc <> '') and (Length(FpcHash) = 64),
+    'fingerprint FPC має повний шлях і SHA-256');
+  Check(FpcCompilerFingerprint(ResolvedFpc, ResolvedFpc, FpcHashAgain, Err) and
+    (FpcHashAgain = FpcHash),
+    'повторний fingerprint того самого executable стабільний');
+  if ResolvedFpc <> '' then
+    Fpc := ResolvedFpc;
   { Відмови пишуть у власні змінні, щоб не затерти результат справжнього проби. }
   Check(not ProbeFpc(Fpc + '-такого-нема', C2, F2, V2, T2, O2, Err),
     'ProbeFpc: відсутній компілятор відхиляється');
@@ -359,6 +396,26 @@ begin
   Outd := Work + PathDelim + 'out';
   Unitd := Work + PathDelim + 'units';
   ForceDirectories(Src);
+{$IFDEF UNIX}
+  CompilerFixture := Work + PathDelim + 'fingerprint-tool';
+  WriteFile(CompilerFixture, '#!/bin/sh' + LineEnding + 'exit 0' + LineEnding);
+  Check(fpChmod(PChar(CompilerFixture), &755) = 0,
+    'fixture executable отримує право виконання');
+  Check(FpcCompilerFingerprint(CompilerFixture, ResolvedFpc, FixtureHash, Err),
+    'звичайний executable приймається: ' + Err);
+  WriteFile(CompilerFixture, '#!/bin/sh' + LineEnding + 'exit 1' + LineEnding);
+  Check(FpcCompilerFingerprint(CompilerFixture, ResolvedFpc, FixtureHashAfter, Err),
+    'змінений executable повторно хешується: ' + Err);
+  Check((FixtureHash <> '') and (FixtureHashAfter <> '') and
+    (FixtureHash <> FixtureHashAfter),
+    'зміна байта executable змінює fingerprint');
+  CompilerLink := Work + PathDelim + 'fingerprint-link';
+  Check(fpSymlink(PChar(CompilerFixture), PChar(CompilerLink)) = 0,
+    'створено symlink fixture');
+  Check(not FpcCompilerFingerprint(CompilerLink, ResolvedFpc, FixtureHash, Err) and
+    (Err <> ''),
+    'symlink executable відхиляється із причиною');
+{$ENDIF}
   WriteFile(Src + PathDelim + 'ok.pas', 'program ok; begin Halt(0); end.');
   WriteFile(Src + PathDelim + 'bad.pas', 'program bad; begin нема_такого; end.');
   WriteFile(Src + PathDelim + 'define.lpr',
