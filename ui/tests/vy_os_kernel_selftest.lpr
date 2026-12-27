@@ -115,6 +115,9 @@ begin
   Check(ImplIntToHex(255, 2) = 'FF', 'IntToHex(255,2)');
   Check(ImplIntToHex(255, 4) = '00FF', 'IntToHex доповнює нулями');
   Check(ImplIntToHex(0, 1) = '0', 'IntToHex(0,1)');
+  Check(ImplIntToHex(255, 16) = '00000000000000FF',
+    'IntToHex обмежує результат 16 байтами');
+  Check(ImplIntToHex(0, 0) = '0', 'IntToHex з нульовою шириною дає один знак');
 
   { 7. Годинник: без хука - False і нулі. }
   ImplSetClockHook(nil);
