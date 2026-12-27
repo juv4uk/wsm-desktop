@@ -27,6 +27,11 @@ implementation
 uses
   vy_os, vy_text, vy_system_icons;
 
+const
+  ArchiveExtensionList =
+    '|.zip|.tar|.gz|.xz|.7z|.rar|.bz2|.zst|.tgz|.tbz|.tbz2|.txz|' +
+    '.lz|.lzma|.lz4|.br|.deb|.rpm|.pkg|.apk|.appimage|';
+
 { Вага літери в порядку назв: регістр не має важити, а ґ, є, і, ї стоять
   за українською абеткою (кодові точки кладуть їх після "я"). Літера а..я дає
   свій код, помножений на 4, вставні беруть місце одразу за сусідкою. }
@@ -148,24 +153,11 @@ begin
 end;
 
 function IsArchiveExtension(const Ext: string): Boolean;
+var
+  Needle: string;
 begin
-  if (Ext = '.zip') or (Ext = '.tar') or (Ext = '.gz') or
-     (Ext = '.xz') or (Ext = '.7z') or (Ext = '.rar') or
-     (Ext = '.bz2') then
-  begin
-    IsArchiveExtension := True;
-    Exit;
-  end;
-  if (Ext = '.zst') or (Ext = '.tgz') or (Ext = '.tbz') or
-     (Ext = '.tbz2') or (Ext = '.txz') or (Ext = '.lz') or
-     (Ext = '.lzma') then
-  begin
-    IsArchiveExtension := True;
-    Exit;
-  end;
-  IsArchiveExtension := (Ext = '.lz4') or (Ext = '.br') or
-    (Ext = '.deb') or (Ext = '.rpm') or (Ext = '.pkg') or
-    (Ext = '.apk') or (Ext = '.appimage');
+  Needle := '|' + Ext + '|';
+  IsArchiveExtension := Pos(Needle, ArchiveExtensionList) > 0;
 end;
 
 function IsStorageExtension(const Ext: string): Boolean;
