@@ -206,8 +206,8 @@ begin
   BackView.CX := Wm.ScreenW div 2;
   BackView.CY := MenuBarH + (Wm.ScreenH - MenuBarH) div 2;
   BackView.Z := WmZoomEff(Wm);
-  BackView.GX0 := SarInt64(Wm.CamX, BackView.Z);
-  BackView.GY0 := SarInt64(Wm.CamY, BackView.Z);
+  BackView.GX0 := GalaxyCellCoordinate(Wm.CamX, BackView.Z);
+  BackView.GY0 := GalaxyCellCoordinate(Wm.CamY, BackView.Z);
   BackView.Negative := Wm.BgNegative;
 end;
 
