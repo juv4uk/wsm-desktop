@@ -1367,6 +1367,34 @@ begin
     EmptyCount >= 3);
 end;
 
+procedure TestSourceModeMetadata;
+var
+  Error: TParseError;
+  Ok: Boolean;
+begin
+  LoadFixture(SimpleProgram);
+  Ok := ParseSourceWithAst(@Fixture[0], FixtureLength, AstArena, AstRoot, Error);
+  AstCheck('AST mode defaults to FPC without a mode directive',
+    Ok and AstArena.FpcMode);
+
+  LoadFixture(GoodFpcMode);
+  Ok := ParseSourceWithAst(@Fixture[0], FixtureLength, AstArena, AstRoot, Error);
+  AstCheck('AST records an explicit FPC mode directive',
+    Ok and AstArena.FpcMode);
+
+  LoadFixture(LegacyObjFpcMode);
+  Ok := ParseSourceWithAst(@Fixture[0], FixtureLength, AstArena, AstRoot, Error);
+  AstCheck('AST records an explicit ObjFPC compatibility directive',
+    Ok and (not AstArena.FpcMode));
+
+  LoadFixture(GoodFpcMode);
+  Ok := ParseSourceWithAst(@Fixture[0], FixtureLength, AstArena, AstRoot, Error);
+  LoadFixture(LegacyObjFpcMode);
+  Ok := ParseSourceWithAst(@Fixture[0], FixtureLength, AstArena, AstRoot, Error);
+  AstCheck('reused AST arena does not retain the previous module mode',
+    Ok and (not AstArena.FpcMode));
+end;
+
 procedure TestLocation;
 var
   Error: TParseError;
@@ -1453,6 +1481,7 @@ begin
   TestAccepted('nested const array parses', GoodNestedConstArray);
   TestRejected('unsupported token in statement position is rejected',
     BadStatementKind, peExpectedStatement);
+  TestSourceModeMetadata;
   TestLocation;
   TestInvalidSource;
   TestProgramAst;
