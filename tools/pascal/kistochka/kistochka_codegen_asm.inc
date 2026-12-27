@@ -36,7 +36,7 @@ type
     RipRel: Boolean;
   end;
 
-function AsmRegister(Offset, Length: LongInt; out Index, Bits: LongInt): Boolean;
+function AsmRegister(Offset, Length: LongInt; var Index, Bits: LongInt): Boolean;
 var
   I: LongInt;
 begin
@@ -268,7 +268,7 @@ var
       Fail(ceUnsupported, Node);
   end;
 
-  procedure ReadOperand(out Op: TAsmOperand);
+  procedure ReadOperand(var Op: TAsmOperand);
   var
     T: TToken;
     Slot: LongInt;
@@ -456,8 +456,8 @@ var
   end;
 
   { База, індекс і повний зсув операнда-пам'яті. Змінні - через r15 чи rbp. }
-  procedure MemParts(const M: TAsmOperand; out BaseReg, IndexReg: LongInt;
-    out Displacement: Int64);
+  procedure MemParts(const M: TAsmOperand; var BaseReg, IndexReg: LongInt;
+    var Displacement: Int64);
   begin
     IndexReg := M.Index;
     if M.RipRel then
