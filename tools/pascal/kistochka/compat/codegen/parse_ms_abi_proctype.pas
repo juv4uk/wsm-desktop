@@ -8,7 +8,7 @@
   на цьому рядку («неочікуваний елемент»).
 
   FPC 3.2.2 на Linux приймає цю директиву й програма виконується. }
-{$mode fpc}{$H+}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 program parse_ms_abi_proctype;
 
 type

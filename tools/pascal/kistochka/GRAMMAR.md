@@ -19,7 +19,7 @@
 
 ## Програма
 
-`ParseProgram` (`kistochka_parser.pas:1900`)
+`ParseProgram` (`kistochka_parser.pas:1919`)
 
 ```
                            ┌─────────────┐
@@ -37,7 +37,7 @@
 
 ## Модуль
 
-`ParseUnit` (`kistochka_parser.pas:1915`)
+`ParseUnit` (`kistochka_parser.pas:1934`)
 
 ```
                                      ┌─────────────┐                                ┌─────────────┐              ┌───────┐
@@ -91,7 +91,7 @@
 
 ## Блок оголошень
 
-`ParseDeclarations` (`kistochka_parser.pas:1332`)
+`ParseDeclarations` (`kistochka_parser.pas:1351`)
 
 ```
                  ┌─────────────────────────────────────────────┐
@@ -109,7 +109,7 @@
 
 ## Секція констант
 
-`ParseConstSection` (`kistochka_parser.pas:627`)
+`ParseConstSection` (`kistochka_parser.pas:633`)
 
 ```
                   ┌───────────────────────────────────────────────┐
@@ -130,7 +130,7 @@
 - **Типізована константа `C: T = v` розбирається, але кодогенератор для неї відмовляє** (`:535`) — крім сталого масиву.
 - **Дужкова форма `(e1, e2, …)` приймається лише після `array`-типу** (`:545`). `C = (1, 2)` без типу — не сталий масив, а помилка розбору.
 
-`ParseConstArrayElement` (`kistochka_parser.pas:601`)
+`ParseConstArrayElement` (`kistochka_parser.pas:607`)
 
 Елемент сталої-масиву — вираз або **запис-стала** `(Поле: вираз; Поле: вираз)`:
 так пише `ui/src/vy_cells.pas:133` — `const BoxDefs: array[0..43] of TBoxDef =
@@ -145,7 +145,7 @@
 
 ## Секція типів
 
-`ParseTypeSection` (`kistochka_parser.pas:672`)
+`ParseTypeSection` (`kistochka_parser.pas:678`)
 
 ```
                   ┌─────────────────────────────────────┐
@@ -162,7 +162,7 @@
 
 ## Секція змінних
 
-`ParseVarSection` (`kistochka_parser.pas:707`)
+`ParseVarSection` (`kistochka_parser.pas:720`)
 
 ```
                   ┌──────────────────────────────────────────────────────────┐
@@ -269,7 +269,7 @@
 
 ## Підпрограма
 
-`ParseRoutine` (`kistochka_parser.pas:1129`)
+`ParseRoutine` (`kistochka_parser.pas:1142`)
 
 ```
                                               ┌───────┐
@@ -304,7 +304,7 @@
 
 ## Параметри
 
-`ParseParameters` (`kistochka_parser.pas:742`)
+`ParseParameters` (`kistochka_parser.pas:755`)
 
 ```
 ───► ( ─┬ параметр ┬─ ) ─────►
@@ -342,7 +342,7 @@
 
 ## Оператор
 
-`ParseStatementBody` (`kistochka_parser.pas:1733`)
+`ParseStatementBody` (`kistochka_parser.pas:1752`)
 
 ```
    ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌──────────┐
@@ -365,7 +365,7 @@
 
 ## Складений оператор
 
-`ParseCompound` (`kistochka_parser.pas:1106`)
+`ParseCompound` (`kistochka_parser.pas:1119`)
 
 ```
 ───► begin ─┬ оператор ┬─ end ─────►
@@ -446,7 +446,7 @@ repeat = "repeat" оператор { ";" оператор } "until" вираз
 
 ## case
 
-`ParseCaseStatement` (`kistochka_parser.pas:1687`)
+`ParseCaseStatement` (`kistochka_parser.pas:1706`)
 
 ```
                                    ┌───────────────┐
@@ -484,7 +484,7 @@ case = "case" вираз "of" гілка { ";" гілка } [ "else" послі�
 
 ## Мітка case
 
-`ParseCaseLabel` (`kistochka_parser.pas:1677`)
+`ParseCaseLabel` (`kistochka_parser.pas:1696`)
 
 ```
             ┌──────────┐
@@ -503,7 +503,7 @@ case = "case" вираз "of" гілка { ";" гілка } [ "else" послі�
 
 ## Селектор
 
-`ParseSelectors` (`kistochka_parser.pas:1365`)
+`ParseSelectors` (`kistochka_parser.pas:1384`)
 
 Три **альтернативи**, кожна повторюється; рендерер не вміє стовпчика альтернатив, тож три окремі діаграми — чесніше за одну неправдиву.
 
@@ -532,7 +532,7 @@ case = "case" вираз "of" гілка { ";" гілка } [ "else" послі�
 
 ## Позначення (designator)
 
-`ParseDesignator` (`kistochka_parser.pas:1392`)
+`ParseDesignator` (`kistochka_parser.pas:1411`)
 
 ```
 ───► ім'я ─┬ селектор ┬────►
@@ -549,7 +549,7 @@ case = "case" вираз "of" гілка { ";" гілка } [ "else" послі�
 
 ## Аргументи виклику
 
-`ParseCallArguments` (`kistochka_parser.pas:1398`)
+`ParseCallArguments` (`kistochka_parser.pas:1417`)
 
 ```
 ───► ( ─┬ вираз ┬─ ) ─────►
@@ -568,7 +568,7 @@ case = "case" вираз "of" гілка { ";" гілка } [ "else" послі�
 
 ## Вираз
 
-`ParseExpression` (`kistochka_parser.pas:1579`), `ParseSimpleExpression` (`kistochka_parser.pas:1545`), `ParseTerm` (`kistochka_parser.pas:1531`), `ParseSimpleExpression` (`:1402`), `ParseTerm` (`:1392`)
+`ParseExpression` (`kistochka_parser.pas:1598`), `ParseSimpleExpression` (`kistochka_parser.pas:1564`), `ParseTerm` (`kistochka_parser.pas:1550`), `ParseSimpleExpression` (`:1402`), `ParseTerm` (`:1392`)
 
 Три рівні, звичайна пріоритетність Паскаля:
 
@@ -670,7 +670,7 @@ case = "case" вираз "of" гілка { ";" гілка } [ "else" послі�
 
 ## Фактор
 
-`ParseFactorBody` (`kistochka_parser.pas:1413`), `ParseFactor` (`kistochka_parser.pas:1517`), `ParseFactor` (`:1377`)
+`ParseFactorBody` (`kistochka_parser.pas:1432`), `ParseFactor` (`kistochka_parser.pas:1536`), `ParseFactor` (`:1377`)
 
 ```
   ───► ─┬─ not|-|+ ─ фактор                                               ┬─►
@@ -708,7 +708,7 @@ case = "case" вираз "of" гілка { ";" гілка } [ "else" послі�
 
 ## asm-оператор
 
-`ParseAssemblerStatement` (`kistochka_parser.pas:937`), `ParseAsmOperand` (`kistochka_parser.pas:903`), `ParseAsmMemoryOperand` (`kistochka_parser.pas:865`), `ParseAsmOperand` (`:820`), `ParseAsmMemoryOperand` (`:785`)
+`ParseAssemblerStatement` (`kistochka_parser.pas:950`), `ParseAsmOperand` (`kistochka_parser.pas:916`), `ParseAsmMemoryOperand` (`kistochka_parser.pas:878`), `ParseAsmOperand` (`:820`), `ParseAsmMemoryOperand` (`:785`)
 
 ```
                                        ┌───────────┐
@@ -828,7 +828,7 @@ asm-оператор = "asm" інструкція { інструкція } "end"
 
 ## Послідовність операторів
 
-`ParseStatementSequence` (`kistochka_parser.pas:1644`)
+`ParseStatementSequence` (`kistochka_parser.pas:1663`)
 
 ```
 ───► оператор ─┬ ; оператор ┬────►
@@ -847,13 +847,13 @@ asm-оператор = "asm" інструкція { інструкція } "end"
 
 ## Оператор (обгортка)
 
-`ParseStatement` (`kistochka_parser.pas:1886`)
+`ParseStatement` (`kistochka_parser.pas:1905`)
 
 Ця процедура нічого не розбирає — лише рахує глибину вкладеності й викликає `ParseStatementBody` (`:1680`). Понад `MaxParserDepth` — `peNestingLimit`. Окремої діаграми не потребує: синтаксис той самий, що в розділі «Оператор».
 
 ## Спробуй-нарешті
 
-`ParseTryStatement` (`kistochka_parser.pas:1724`)
+`ParseTryStatement` (`kistochka_parser.pas:1743`)
 
 ```
 ───► try ──┬ оператор ; ┬── finally ──┬ оператор ; ┬── end ──►

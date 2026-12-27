@@ -103,7 +103,7 @@ CI, а рядок треба прибрати.
 | системна змінна `ErrorAddr` (Pointer) на Linux: читання, запис, на старті `nil`; у UEFI-цілі ім'я відмовляє | #2204 |
 | `external name 'FPC_INITIALIZEUNITS'` без тіла: порожня процедура (ret), як хук ініціалізації без секцій initialization; інші `external name` відмовляють | #2204 |
 | секції модуля `initialization`/`finalization`: init виконуються на старті в порядку залежностей, final — у зворотному порядку на нормальному виході, `Exit` і `Halt` (як у FPC); у UEFI-цілі finalization відмовляє | #2197 |
-| `@` елемента AnsiString: `@Name[1]` для `const`-параметра й `@S[I]` для змінної — адреса байта за вказівником рядка; запис у байт (`S[1] := 'x'`) лишається відмовою | #2204 |
+| `@` елемента AnsiString: `@Name[1]` для `const`-параметра й `@S[I]` для змінної — адреса байта за вказівником рядка; запис у байт (`S[1] := 'x'`) і `Move(..., S[i], n)` роблять copy-on-write (див. нижче) | #2204 |
 | `Chr` над знаковим і беззнаковим цілим, як FPC: результат — молодший байт (`Chr(300)` = `,`, `Chr(-1)` = 255); `Boolean`, `Char` і покажчик — відмова, як у FPC 3.2.2. Дзеркало `wsm_hwinfo.pas:74`, фікстура `kernel_chr_ordinal` | #2204 |
 | `Odd(X)` над знаковим і беззнаковим цілим (Byte..QWord, ShortInt..Int64): молодший біт, `Boolean`; `Char`, `Boolean` і покажчик — відмова, як у FPC 3.2.2. Дзеркало `ui/src/vy_fat.pas:310` `if Odd(C) then`, фікстура `kernel_odd` | #2204 |
 | `TMemoryManager` із System FPC 3.3.1 (запис 104 байти, 13 полів, з `TryGetMem`) і `GetMemoryManager`/`SetMemoryManager`: слот на 104 байти в `.bss`, запис переноситься 96-байтовою копією; покажчики функцій у слоті спершу нульові (власної купи-менеджера в образі немає), `GetMemoryManager` після `SetMemoryManager` повертає той самий запис. Дзеркало `kernel/src/wsm.kheap.pas:330`, фікстура `kernel_memorymanager` | #2204 |
@@ -126,6 +126,8 @@ CI, а рядок треба прибрати.
 | `SetCodePage(S, CP, False)` для `RawByteString` і сталі кодової сторінки FPC `CP_UTF8` (65001), `CP_NONE` (65535), `CP_ACP` (0), `CP_ASCII` (20127): у Кісточки заголовка кодової сторінки немає, тож `Convert = False` нічого не робить, а `Convert = True` відмовляє (`refuse_setcodepage_convert`). Дзеркало `ui/src/vy_fat.pas:350`, фікстура `kernel_setcodepage` | #2204 |
 | вкладена рутина затіняє однойменну глобальну з іншого модуля: `CalledRoutine` спершу бере власну рутину модуля (`FindOwnRoutine`), а вже потім дивиться на глобальні. Дзеркало `ui/src/vy_fat.pas:532` (вкладена `Sector` у `FatList` проти `Sector: TOsSector` із `vy_disk_view.pas`), фікстура `kernel_nested_shadows_unit_global` з модулем `kmod_sector_global` | #2204 |
 | конвенція `ms_abi_default` / `ms_abi_cdecl` у процедурному типі: парсер приймає й позначає (`KISTOCHKA_ROUTINE_MS_ABI`), кодогенератор відмовляє `ceUnsupported` (Microsoft x64 ABI ще не реалізовано). Дзеркало `kernel/src/wsm.efivars.pas:29` `TGetVariable`, фікстура `parse_ms_abi_proctype` | #2204 |
+| запис в елемент `AnsiString` (`S[i] := x`) і `Move(src, S[i], n)` — copy-on-write: якщо лічильник посилань блока не 1 (стала пулу чи спільний блок), рядок копіюється в купу `SetLength`, новий вказівник кладеться в слот; свіжі блоки `SetLength` мають лічильник 1. Дзеркало `ui/src/vy_fat.pas:614` `Move(B[0], Data[Got + 1], Part)`, фікстура `kernel_ansistring_index_write` | #2204 |
+| запис-параметр за значенням (`procedure P(E: TRec)`): викликач копіює запис у тимчасовий блок рамки й передає адресу (`ValueRecordArgument`), тіло читає запис через вказівник (`plReference`), тож зміни в підпрограмі викликач не бачить. Дзеркало `ui/src/vy_faily_view.pas:260` `OpenFolder(E: TFatEntry)`, фікстура `kernel_record_by_value_param` | #2204 |
 
 **Межі множин:** backend підтримує лише множини з переліченим базовим типом
 до 32 значень. Множини зі скалярною основою (зокрема `set of Byte` та
@@ -652,8 +654,9 @@ fixture-ом; невідомий codepage - негативним.
    обрізається, як ShortString до 255. Це знімало стіну `kernel/wsm_block_info.pas`
    (`Hex2`, `DecByte`, `Bdf`) - модуль, який тримав `kernel_ahci`, `kernel_nvme`,
    `kernel_virtio`. Решта меж - окремі відмови, не тиха підміна:
-   `S[i] := 'x'` (`refuse_ansistring_index_write`) досі відмова: він змінив би саму
-   сталу в пулі, спільну для всіх, хто на неї вказує. **`SetLength(S, N)`** тепер
+   `S[i] := 'x'` тепер із copy-on-write (фікстура `kernel_ansistring_index_write`):
+   якщо лічильник посилань блока не 1 (стала пулу), рядок копіюється в купу
+   SetLength, і нова стала не псується. **`SetLength(S, N)`** тепер
    у підмножині (`kernel_ansistring_setlength`): новий блок береться з bump-купи в
    `.bss` (64 МБ, у файлі `.bss` нічого не займає), заголовок той самий, що у сталої
    з пулу, старі байти копіюються до `min(стара, нова)`, від'ємна довжина дає
@@ -999,8 +1002,8 @@ fixture-ом; невідомий codepage - негативним.
    файла в `KmPutFile` (`@Name[1]`), тож тепер кодогенеруються
    `wsm.kernel_komora.pas` і `wsm.kernel_virtio.pas` - корпус ядра
    `codegen 27/46`. Фікстура `kernel_ansistring_element_address` звіряє байти
-   й зсув адреси з FPC; запис у байт AnsiString і далі відхиляє
-   `refuse_ansistring_index_write`.
+   й зсув адреси з FPC; запис у байт AnsiString - copy-on-write
+   (`kernel_ansistring_index_write`).
 
   **Арифметика вказівників:** `P + N` і `P - N` зсувають на `N`
    елементів, а не байтів: `^LongInt + 1` - це 4 байти. FPC масштабує
