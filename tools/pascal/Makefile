@@ -14,6 +14,11 @@
 
 FPC ?= fpc
 FPCFLAGS ?= -Mfpc -Sh -O2 -vewn
+# Еталон FPC для диференційних фікстур лишається -Mobjfpc: FPC 3.2.2 із -Mfpc
+# зашиває літерал 'Україна' у PAnsiChar порожнім (kernel_utf8_literal чекає
+# непорожній), а Кісточка тримає байти. FPCFLAGS (-Mfpc) сюди не додаємо:
+# другого -M у командному рядку не треба.
+CODEGEN_FPCFLAGS ?= -Mobjfpc -Sh -O2 -vewn
 # -FcUTF8: кодова сторінка AnsiString-літералів. Кісточка тримає 24
 # повідомлення в PAnsiChar-сталях; без цього прапорця FPC 3.2.2 зашиває їх
 # через системну сторінку й під LC_ALL=C дає '?' замість українського тексту,
@@ -668,15 +673,13 @@ kistochka-selftest: kistochka/kistochka.lpr kistochka/tests/source_buffer_lifeti
 
 	sh kistochka/tests/corpus_bench_selftest.sh
 	sh kistochka/tests/codegen_differential_selftest.sh
-	# -Mobjfpc лише для еталона FPC у диференційних фікстурах: FPC 3.2.2 у FPC mode
-	# зашиває літерал 'Україна' у PAnsiChar порожнім (kernel_utf8_literal чекає
-	# непорожній), а Кісточка тримає байти. Знімати, коли фікстури стануть
-	# незалежними від цієї вади компілятора.
-	# FPC бере ПЕРШИЙ -M з командного рядка (перевірено: -Mfpc … -Mobjfpc і
-	# -Mfpc … -Mfpc дають fpc mode і той самий провал), тому -Mobjfpc стоїть
-	# перед $(FPCFLAGS), де є -Mfpc.
-	sh kistochka/tests/codegen.sh ../../build/fpc/kistochka-test/kistochka $(FPC) kistochka/compat/codegen -Mobjfpc $(FPCFLAGS)
-	sh kistochka/tests/codegen.sh ../../build/fpc/kistochka-test/kistochka $(FPC) kistochka/compat/objfpc $(FPCFLAGS)
+	# Еталон FPC у диференційних фікстурах іде з CODEGEN_FPCFLAGS (-Mobjfpc), а не
+	# з $(FPCFLAGS): FPC 3.2.2 у FPC mode зашиває літерал 'Україна' у PAnsiChar
+	# порожнім (kernel_utf8_literal чекає непорожній), а Кісточка тримає байти.
+	# Другого -M у командному рядку не передаємо: -Mfpc у хвості давав той самий
+	# провал. Знімати, коли фікстури стануть незалежними від цієї вади.
+	sh kistochka/tests/codegen.sh ../../build/fpc/kistochka-test/kistochka $(FPC) kistochka/compat/codegen $(CODEGEN_FPCFLAGS)
+	sh kistochka/tests/codegen.sh ../../build/fpc/kistochka-test/kistochka $(FPC) kistochka/compat/objfpc $(CODEGEN_FPCFLAGS)
 	sh kistochka/tests/module_names.sh ../../build/fpc/kistochka-test/kistochka
 	sh kistochka/tests/asm_forms.sh ../../build/fpc/kistochka-test/kistochka kistochka/compat/uefi
 	sh kistochka/tests/uefi.sh ../../build/fpc/kistochka-test/kistochka kistochka/compat/uefi
