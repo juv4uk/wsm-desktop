@@ -14,7 +14,7 @@
 }
 unit vy_install_pkgs_host;
 
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -36,7 +36,7 @@ var
   Cached: TPkgReport;
 
 { Теку читаємо один раз за підключення: вікно просить звіт при кожній зміні доказів. }
-procedure ReadCache(out R: TPkgReport);
+procedure ReadCache(var R: TPkgReport);
 var
   Generation: Int64;
   Ids: TBazarSurveyIds;

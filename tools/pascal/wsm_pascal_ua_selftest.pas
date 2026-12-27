@@ -4,7 +4,7 @@
 
 program wsm_pascal_ua_selftest;
 
-{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}
+{$mode fpc}{$H+}
 {$codepage utf8}
 
 uses
@@ -27,13 +27,13 @@ var
   procedure Put(const B: Byte);
   begin
     Inc(Count);
-    Result[Count] := AnsiChar(B);
+    U[Count] := AnsiChar(B);
   end;
 
 begin
   { Convert UTF-16 text explicitly to UTF-8 bytes. Do not let the compiler
     round-trip an UTF-8 source literal through the active ANSI code page. }
-  SetLength(Result, Length(Value) * 4);
+  SetLength(U, Length(Value) * 4);
   Count := 0;
   I := 1;
   while I <= Length(Value) do
@@ -67,7 +67,7 @@ begin
       Put(Byte($80 or (CP and $3F)));
     end;
   end;
-  SetLength(Result, Count);
+  SetLength(U, Count);
 end;
 
 function ByteStringEquals(const A, B: RawByteString): Boolean;
@@ -75,11 +75,11 @@ var
   I: SizeInt;
 begin
   if Length(A) <> Length(B) then
-    Exit(False);
+    begin ByteStringEquals := False; Exit; end;
   for I := 1 to Length(A) do
     if A[I] <> B[I] then
-      Exit(False);
-  Result := True;
+      begin ByteStringEquals := False; Exit; end;
+  ByteStringEquals := True;
 end;
 
 function BytePos(const Needle, Haystack: RawByteString): SizeInt;
@@ -87,7 +87,7 @@ var
   I, J: SizeInt;
   Matches: Boolean;
 begin
-  Result := 0;
+  BytePos := 0;
   if (Needle = '') or (Length(Needle) > Length(Haystack)) then
     Exit;
   for I := 1 to Length(Haystack) - Length(Needle) + 1 do
@@ -100,7 +100,7 @@ begin
         Break;
       end;
     if Matches then
-      Exit(I);
+      begin BytePos := I; Exit; end;
   end;
 end;
 
@@ -139,7 +139,7 @@ var
   ErrorOffset: SizeInt;
   Stream: TFileStream;
 begin
-  Result := False;
+  WriteSmokeFixture := False;
   SmokeSource :=
     U('програма Перевірка;') + #10 +
     U('змінні Значення: LongInt;') + #10 +
@@ -160,7 +160,7 @@ begin
     if Length(Generated) > 0 then
       Stream.WriteBuffer(Generated[1], Length(Generated));
   Stream.Free;
-  Result := True;
+  WriteSmokeFixture := True;
 end;
 
 begin

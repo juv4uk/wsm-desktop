@@ -6,7 +6,7 @@
 }
 unit vy_actions_power_menu;
 
-{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -17,26 +17,26 @@ uses
 { Додає системні пункти в "Файл". Спочатку перевіряє всю місткість і модель,
   тому при відмові меню залишається незміненим. }
 function AppendSystemPowerActions(var Wm: TWm; App: LongInt;
-  const Capability: TPowerCapability; out Error: TActionError): Boolean;
+  const Capability: TPowerCapability; var Error: TActionError): Boolean;
 
 implementation
 
 function ShortReason(const Action: TActionSpec): TActionReason;
 begin
   if Action.DisabledReason = ReasonNoKernel then
-    Result := 'Немає ядра'
+    ShortReason := 'Немає ядра'
   else
-    Result := 'Потрібне ядро';
+    ShortReason := 'Потрібне ядро';
 end;
 
 function AppendSystemPowerActions(var Wm: TWm; App: LongInt;
-  const Capability: TPowerCapability; out Error: TActionError): Boolean;
+  const Capability: TPowerCapability; var Error: TActionError): Boolean;
 var
   Specs: TSystemActionSpecs;
   Action: TActionSpec;
   I, Existing, Required: LongInt;
 begin
-  Result := False;
+  AppendSystemPowerActions := False;
   Error := '';
 
   if (App < 0) or (App >= AppMax) then
@@ -90,6 +90,6 @@ begin
     end;
   end;
 
-  Result := True;
+  AppendSystemPowerActions := True;
 end;
 end.

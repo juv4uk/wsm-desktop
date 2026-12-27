@@ -191,7 +191,7 @@ var
 begin
   for Y := 0 to ZeGridSize - 1 do
     if A[Y] <> B[Y] then
-      begin SameGlyph16 := False; Exit; end;
+      Exit(False);
   SameGlyph16 := True;
 end;
 

@@ -772,12 +772,12 @@ begin
   if Wm.TaskCount = 0 then
     DlgListAdd(Wm.TaskDlg, 0, '(немає відкритих вікон)');
 
-  with Wm.TaskDlg.Ctl[0] do
-  begin
-    if Sel >= ItemCount then Sel := ItemCount - 1;
-    if Sel < 0 then Sel := 0;
-    if Top > Sel then Top := Sel;
-  end;
+  if Wm.TaskDlg.Ctl[0].Sel >= Wm.TaskDlg.Ctl[0].ItemCount then
+    Wm.TaskDlg.Ctl[0].Sel := Wm.TaskDlg.Ctl[0].ItemCount - 1;
+  if Wm.TaskDlg.Ctl[0].Sel < 0 then
+    Wm.TaskDlg.Ctl[0].Sel := 0;
+  if Wm.TaskDlg.Ctl[0].Top > Wm.TaskDlg.Ctl[0].Sel then
+    Wm.TaskDlg.Ctl[0].Top := Wm.TaskDlg.Ctl[0].Sel;
 end;
 
 function AttIndex(const Wm: TWm): LongInt;
@@ -892,12 +892,9 @@ begin
   if not ActionSearchFill(Wm.ActionSearch, ActionSearchQueryOf(Wm.ActionSearchDlg),
     @ActionSearchOwnerLive, @Wm, Force) then
     Exit;
-  with Wm.ActionSearchDlg.Ctl[ActionSearchListControl] do
-  begin
-    ItemCount := 0;
-    Sel := 0;
-    Top := 0;
-  end;
+  Wm.ActionSearchDlg.Ctl[ActionSearchListControl].ItemCount := 0;
+  Wm.ActionSearchDlg.Ctl[ActionSearchListControl].Sel := 0;
+  Wm.ActionSearchDlg.Ctl[ActionSearchListControl].Top := 0;
   for I := 0 to ActionSearchRowCount(Wm.ActionSearch) - 1 do
     DlgListAdd(Wm.ActionSearchDlg, ActionSearchListControl,
       ActionSearchRowText(Wm.ActionSearch, I));
@@ -1579,14 +1576,11 @@ begin
   if (App < 0) or (App >= AppMax) or (Menu < 0) or (Menu >= MenuTitles) or
      (Wm.Apps[App].MenuCount[Menu] >= MenuItemMax) then
     Exit;
-  with Wm.Apps[App] do
-  begin
-    MenuItems[Menu, MenuCount[Menu]].Text := Text;
-    MenuItems[Menu, MenuCount[Menu]].Hint := Hint;
-    MenuItems[Menu, MenuCount[Menu]].Cmd := Cmd;
-    MenuItems[Menu, MenuCount[Menu]].Checked := False;
-    Inc(MenuCount[Menu]);
-  end;
+  Wm.Apps[App].MenuItems[Menu, Wm.Apps[App].MenuCount[Menu]].Text := Text;
+  Wm.Apps[App].MenuItems[Menu, Wm.Apps[App].MenuCount[Menu]].Hint := Hint;
+  Wm.Apps[App].MenuItems[Menu, Wm.Apps[App].MenuCount[Menu]].Cmd := Cmd;
+  Wm.Apps[App].MenuItems[Menu, Wm.Apps[App].MenuCount[Menu]].Checked := False;
+  Inc(Wm.Apps[App].MenuCount[Menu]);
   Result := True;
 end;
 
@@ -3423,17 +3417,16 @@ var
 begin
   Cap := OsPowerCapability;
   for I := 0 to Wm.MenuCount[Menu] - 1 do
-    with Wm.MenuItems[Menu, I] do
-      if Cmd = MiDisabled then
-      begin
-        if Cap.CanShutdown and (Text = 'Вимкнути') then
-          Cmd := cmPowerOff
-        else if Cap.CanReboot and (Text = 'Перезавантажити') then
-          Cmd := cmPowerReboot
-        else
-          Continue;
-        Hint := '';
-      end;
+    if Wm.MenuItems[Menu, I].Cmd = MiDisabled then
+    begin
+      if Cap.CanShutdown and (Wm.MenuItems[Menu, I].Text = 'Вимкнути') then
+        Wm.MenuItems[Menu, I].Cmd := cmPowerOff
+      else if Cap.CanReboot and (Wm.MenuItems[Menu, I].Text = 'Перезавантажити') then
+        Wm.MenuItems[Menu, I].Cmd := cmPowerReboot
+      else
+        Continue;
+      Wm.MenuItems[Menu, I].Hint := '';
+    end;
 end;
 
 procedure OpenDrop(var Wm: TWm; var Damage: TRegion);

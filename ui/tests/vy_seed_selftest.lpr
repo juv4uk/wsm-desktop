@@ -9,7 +9,7 @@
 
 program vy_seed_selftest;
 
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF}
@@ -33,7 +33,7 @@ end;
 
 function SameStar(const A, B: TStar): Boolean;
 begin
-  Result := (A.WX = B.WX) and (A.WY = B.WY) and
+  SameStar := (A.WX = B.WX) and (A.WY = B.WY) and
             (A.Name = B.Name) and (A.Cls = B.Cls);
 end;
 

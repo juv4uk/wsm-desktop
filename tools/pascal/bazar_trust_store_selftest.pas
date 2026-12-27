@@ -1,6 +1,6 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 AHAPXICT }
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
 program bazar_trust_store_selftest;
 
 uses
@@ -48,7 +48,10 @@ begin
     Candidate := IncludeTrailingPathDelimiter(GetTempDir(False)) +
       'bazar-trust-store-' + IntToStr(GetProcessID) + '-' + IntToStr(I);
     if CreateDir(Candidate) then
-      Exit(Candidate);
+    begin
+      MakeTempRoot := Candidate;
+      Exit;
+    end;
   end;
   WriteLn(StdErr, 'FAIL: cannot create trust-store selftest directory');
   Halt(2);

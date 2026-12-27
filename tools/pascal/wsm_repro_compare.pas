@@ -12,7 +12,7 @@
 
 program wsm_repro_compare;
 
-{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, Classes, bazar_sha256, cwstring;
@@ -22,7 +22,7 @@ var
   F: TFileStream;
 begin
   F := TFileStream.Create(Path, fmOpenRead or fmShareDenyWrite);
-    Result := Sha256Stream(F);
+    HashFile := Sha256Stream(F);
   F.Free;
 end;
 

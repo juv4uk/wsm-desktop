@@ -32,7 +32,7 @@ end;
 var
   GRep: TPkgReport;
 
-procedure SrcGlobal(out R: TPkgReport);
+procedure SrcGlobal(var R: TPkgReport);
 begin
   R := GRep;
 end;

@@ -129,7 +129,7 @@ begin
       if (C2>='A') and (C2<='Z') then C2:=Chr(Ord(C2)+32);
       if C1<>C2 then begin Match:=False;Break end;
     end;
-    if Match then begin FindNameOffset := I; Exit; end;
+    if Match then Exit(I);
   end;
 end;
 
@@ -138,7 +138,7 @@ var Offset,L:LongInt;
 begin
   Offset:=FindNameOffset(Name);L:=0;
   while Name[L]<>#0 do Inc(L);
-  if Offset<0 then begin LookupName := KISTOCHKA_NO_SYMBOL; Exit; end;
+  if Offset<0 then Exit(KISTOCHKA_NO_SYMBOL);
   LookupName:=SymbolsLookup(Table,ScopeId,Offset,L);
 end;
 
@@ -150,7 +150,7 @@ begin
   for I:=0 to Arena.Count-1 do
     if (Arena.Nodes[I].Kind=akIdentifier) and
        (Arena.Nodes[I].StartOffset=Offset) then
-      begin FindIdentifierNodeAt := I; Exit; end;
+      Exit(I);
 end;
 
 function ParseCurrentSource: Boolean;
@@ -166,7 +166,7 @@ begin
   for I:=0 to Arena.Count-1 do
     if (Arena.Nodes[I].Kind=akIdentifier) and
        (Arena.Nodes[I].ResolvedSymbolId<>KISTOCHKA_AST_NO_RESOLVED_SYMBOL) then
-      begin AllIdentifierBindingsUnresolved := False; Exit; end;
+      Exit(False);
 end;
 
 function ResolveCurrentSource: Boolean;

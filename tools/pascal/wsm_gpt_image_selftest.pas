@@ -3,7 +3,7 @@
 { Самотест запису й перевірки GPT у файл-образі (#1653): вектори CRC32 і GUID,
   відтворюваність, відмови для пристроїв і некоректних записів, кожне окреме
   пошкодження структури має бути виявлене. }
-{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 program wsm_gpt_image_selftest;
 
@@ -36,19 +36,19 @@ function Bytes(const S: string): TBytes;
 var
   I: LongInt;
 begin
-  SetLength(Result, Length(S));
+  SetLength(Bytes, Length(S));
   for I := 1 to Length(S) do
-    Result[I - 1] := Ord(S[I]);
+    Bytes[I - 1] := Ord(S[I]);
 end;
 
 function ReadAt(const Path: string; Pos: Int64; Count: LongInt): TBytes;
 var
   F: TFileStream;
 begin
-  SetLength(Result, Count);
+  SetLength(ReadAt, Count);
   F := TFileStream.Create(Path, fmOpenRead or fmShareDenyNone);
     F.Seek(Pos, soBeginning);
-    F.ReadBuffer(Result[0], Count);
+    F.ReadBuffer(ReadAt[0], Count);
   F.Free;
 end;
 
@@ -56,12 +56,12 @@ function SameBytes(const A, B: TBytes): Boolean;
 var
   I: LongInt;
 begin
-  Result := Length(A) = Length(B);
-  if not Result then
+  SameBytes := Length(A) = Length(B);
+  if not SameBytes then
     Exit;
   for I := 0 to High(A) do
     if A[I] <> B[I] then
-      Exit(False);
+      begin SameBytes := False; Exit; end;
 end;
 
 procedure PatchByte(const Path: string; Pos: Int64; Value: Byte);
@@ -83,7 +83,7 @@ begin
       B.CopyFrom(A, A.Size);
     B.Free;
   A.Free;
-  Result := True;
+  CopyFileTo := True;
 end;
 
 { Копія чистого образу з одним зіпсованим байтом: перевірка має відхилити. }

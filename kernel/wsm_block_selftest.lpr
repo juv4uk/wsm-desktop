@@ -104,7 +104,7 @@ var
 begin
   for I := 0 to WSM_BLOCK_SIZE - 1 do
     if A[I] <> B[I] then
-      begin BuffersEqual := False; Exit; end;
+      Exit(False);
   BuffersEqual := True;
 end;
 

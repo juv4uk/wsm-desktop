@@ -8,7 +8,7 @@
 
 program vy_fm_selftest;
 
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF}
@@ -43,10 +43,10 @@ function Row(C: TCommander; N: LongInt; const Name: string): LongInt;
 var
   I: LongInt;
 begin
-  Result := -1;
+  Row := -1;
   for I := 0 to C.Panel[N].Count - 1 do
     if C.Panel[N].E[I].Name = Name then
-      Exit(I);
+      begin Row := I; Exit; end;
 end;
 
 procedure TestOrder;
