@@ -567,7 +567,7 @@ begin
   Len := Length(D.Model);
   while (Len > 0) and ((D.Model[Len] = ' ') or (D.Model[Len] = '?')) do
     Dec(Len);
-  SetLength(D.Model, Len);
+  D.Model := Copy(D.Model, 1, Len);
 end;
 
 function BufZeroOrOnes(P: PByte; N: LongWord): Boolean;
