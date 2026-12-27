@@ -21,7 +21,7 @@ var
 function DecName(N: LongWord): ShortString;
 begin
   DecName := 'port ';
-  DecName := Result + Chr(Ord('0') + (N mod 10));
+  DecName := DecName + Chr(Ord('0') + (N mod 10));
 end;
 
 procedure Add(const Name: ShortString);
