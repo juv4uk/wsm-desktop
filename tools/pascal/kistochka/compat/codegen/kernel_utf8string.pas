@@ -24,7 +24,7 @@ begin
   B := Echo(A);
   WriteLn(B, ':', Length(B), ':', Ord(B[1]), ':', Ord(B[2]));
   B := MakeName;
-  B := B + ' — Вільності';
+  B := B + UTF8String(' — Вільності');
   WriteLn(B);
   if B <> 'Вишня — Вільності' then
     Halt(1);
