@@ -128,7 +128,7 @@ var
   NoHw: THwProvider;
 begin
   WmInit(Wm, 480, 270);
-  RgnClear(Damage)
+  RgnClear(Damage);
   { Провайдер тепер запис, а не клас: «джерела немає» — порожній ReadSnapshot. }
   NoHw.ReadSnapshot := nil;
   InstallerAppSetHardwareProvider(NoHw);
