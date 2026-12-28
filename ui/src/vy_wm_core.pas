@@ -209,16 +209,15 @@ end;
 
 procedure WinFootprint(const Win: TWindow; var Parts: TRegion);
 begin
-  if Win.Maxed then
+  RgnClear(Parts);
+  RgnAddRect(Parts, MakeRect(Win.X, Win.Y, Win.X + Win.W, Win.Y + Win.H));
+  if not Win.Maxed then
   begin
-    SetLength(Parts, 1);
-    Parts[0] := MakeRect(Win.X, Win.Y, Win.X + Win.W, Win.Y + Win.H);
-    Exit;
+    RgnAddRect(Parts, MakeRect(Win.X + Win.W, Win.Y + ShadowPx,
+      Win.X + Win.W + ShadowPx, Win.Y + Win.H + ShadowPx));
+    RgnAddRect(Parts, MakeRect(Win.X + ShadowPx, Win.Y + Win.H,
+      Win.X + Win.W, Win.Y + Win.H + ShadowPx));
   end;
-  SetLength(Parts, 3);
-  Parts[0] := MakeRect(Win.X, Win.Y, Win.X + Win.W, Win.Y + Win.H);
-  Parts[1] := MakeRect(Win.X + Win.W, Win.Y + ShadowPx, Win.X + Win.W + ShadowPx, Win.Y + Win.H + ShadowPx);
-  Parts[2] := MakeRect(Win.X + ShadowPx, Win.Y + Win.H, Win.X + Win.W, Win.Y + Win.H + ShadowPx);
 end;
 
 function WinRect(const Win: TWindow): TRect;
