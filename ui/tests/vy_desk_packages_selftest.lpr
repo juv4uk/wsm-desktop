@@ -624,7 +624,7 @@ begin
   Check('менеджер столу отримав пакет', Wm.DeskPackages.Count = 1);
   Pkg := WmDeskPackageAt(Wm, 5, 20);
   Check('пакет має клітинку на столі', Pkg = 0);
-  RgnClear(Damage)
+  RgnClear(Damage);
   WmDeskPackageSelect(Wm, 0, Damage);
   Check('клік виділяє пакет', Wm.DeskPackageSel = 0);
 
