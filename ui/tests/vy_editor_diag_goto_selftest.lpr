@@ -59,7 +59,7 @@ begin
   Checks := 0;
   Failed := 0;
   WmInit(Wm, 480, 270);
-  RgnClear(Damage)
+  RgnClear(Damage);
   EditorHostBind;
 
   EditorOpenMemory(Wm, 'demo.pas', Source, Damage);
