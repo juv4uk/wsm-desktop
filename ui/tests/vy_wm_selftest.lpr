@@ -103,7 +103,7 @@ begin
 
   WriteLn('== Вікно системних налаштувань ==');
   WmInit(Wm, 480, 270);
-  RgnClear(Damage)
+  RgnClear(Damage);
   WmSettingsOpen(Wm, Damage);
   Check('вікно налаштувань відкривається', Wm.SetId <> 0);
   Check('заголовок повідомлення відповідає режиму збірки',
@@ -114,7 +114,7 @@ begin
 
   WriteLn('== Вікно заліза ==');
   WmInit(Wm, 480, 270);
-  RgnClear(Damage)
+  RgnClear(Damage);
   OsSetHardwareHook(nil);
   WmHardwareOpen(Wm, Damage);
   Check('без ядра вікно відкривається й каже про це',
