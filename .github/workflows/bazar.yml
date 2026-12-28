@@ -91,7 +91,7 @@ jobs:
           set -euo pipefail
           scripts/apt-drop-microsoft.sh
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends fp-compiler-3.2.2 fp-units-fcl make libgcrypt20
+          sudo apt-get install -y --no-install-recommends fp-compiler-3.2.2 fp-units-fcl make libgcrypt20 qemu-system-x86 ovmf
           test "$(fpc -iV)" = "3.2.2"
           fpc -iV
 
@@ -102,6 +102,8 @@ jobs:
         run: make -C ui wasi-selftest
 
       - name: Kistochka ObjFPC subset differential tests
+        env:
+          WSM_REQUIRE_QEMU: "1"
         run: make -C tools/pascal kistochka-selftest
 
       - name: Kistochka kernel source coverage ratchet
