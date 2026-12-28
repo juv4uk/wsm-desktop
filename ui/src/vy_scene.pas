@@ -274,7 +274,7 @@ begin
   BuildStartDesktop(Wm, F);
   Wm.IconsShown := True;
   Wm.ClockText := Clock;
-  Damage := nil;
+  RgnClear(Damage);
   WmDockApply(Wm, Damage);
   WmPaintAll(Wm, F);
 end;
