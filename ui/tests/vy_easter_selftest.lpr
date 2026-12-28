@@ -226,7 +226,7 @@ begin
   WmInit(Wm, 320, 200);
   RegInit(Reg);
   RegisterStandard(Reg);
-  SetLength(Damage, 0);
+  RgnClear(Damage)
   for I := 1 to 7 do
     Click(100, 3, I * 100);
   Check(Wm.Egg.Kind = eeNone, 'клацання повз вишню не рахуються');
@@ -251,7 +251,7 @@ begin
   Wm.Egg.Kind := eeCake;
   Wm.Egg.Frame := EggLength(eeCake) - 1;
   WmPaintAll(Wm, F);
-  SetLength(Damage, 0);
+  RgnClear(Damage)
   WmEggTick(Wm, Damage);
   WmPaint(Wm, F, Damage);
   Check((Wm.Egg.Kind = eeNone) and Same(F, Plain), 'після кінця кадр чистий');
