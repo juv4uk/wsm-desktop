@@ -774,7 +774,7 @@ const
   N = 48;
 var
   Seed: LongWord;
-  A, B, C: TRegion;
+  A, B, C, EmptyRegion: TRegion;
   MA, MB: array[0..N - 1, 0..N - 1] of Boolean;
   Round_, K, X, Y, Bad, BadDisjoint, Frag0, Frag1: LongInt;
   Bnd: TRect;
@@ -815,9 +815,9 @@ var
     I, J: LongInt;
   begin
     Disjoint := True;
-    for I := 0 to High(R) do
-      for J := I + 1 to High(R) do
-        if not RectIsEmpty(RectIntersect(R[I], R[J])) then
+    for I := 0 to R.Count - 1 do
+      for J := I + 1 to R.Count - 1 do
+        if not RectIsEmpty(RectIntersect(R.Items[I], R.Items[J])) then
           begin
             Disjoint := False;
             Exit;
@@ -867,31 +867,32 @@ begin
         MB[Y, X] := FlatB[Y * N + X];
       end;
     if not Disjoint(A) then Inc(BadDisjoint);
-    C := Copy(A, 0, Length(A)); RgnUnionRegion(C, B);
+    C := A; RgnUnionRegion(C, B);
     if not (Same(C, FlatA, 1) and Disjoint(C)) then Inc(Bad);
     C := Copy(A, 0, Length(A)); RgnIntersectRegion(C, B);
     if not (Same(C, FlatA, 2) and Disjoint(C)) then Inc(Bad);
     C := Copy(A, 0, Length(A)); RgnSubtractRegion(C, B);
     if not (Same(C, FlatA, 3) and Disjoint(C)) then Inc(Bad);
     C := Copy(A, 0, Length(A)); RgnSubtractRegion(C, B);
-    Frag0 := Frag0 + Length(C);
+    Frag0 := Frag0 + C.Count;
     RgnCoalesce(C);
-    Frag1 := Frag1 + Length(C);
+    Frag1 := Frag1 + C.Count;
     if not (Same(C, FlatA, 3) and Disjoint(C)) then Inc(Bad);
     C := Copy(A, 0, Length(A));
     Bnd := RgnBounds(C);
-    for K := 0 to High(C) do
-      if (C[K].L < Bnd.L) or (C[K].R > Bnd.R) or (C[K].T < Bnd.T) or (C[K].B > Bnd.B) then
+    for K := 0 to C.Count - 1 do
+      if (C.Items[K].L < Bnd.L) or (C.Items[K].R > Bnd.R) or (C.Items[K].T < Bnd.T) or (C.Items[K].B > Bnd.B) then
         Inc(Bad);
     RgnOffset(C, 3, -2);
     for K := 0 to High(C) do
-      if (C[K].L <> A[K].L + 3) or (C[K].T <> A[K].T - 2) then
+      if (C[K].L <> A.Items[K].L + 3) or (C[K].T <> A.Items[K].T - 2) then
         Inc(Bad);
   end;
   Check('області: операції збігаються з бітовою картою, шматки не перетинаються', (Bad = 0) and (BadDisjoint = 0));
   Check('області: злиття не збільшує кількість шматків', Frag1 <= Frag0);
+  RgnClear(EmptyRegion);
   Check('області: порожня область має порожній описаний прямокутник',
-        RectIsEmpty(RgnBounds(nil)));
+        RectIsEmpty(RgnBounds(EmptyRegion)));
 end;
 
 { Вишня Командер: модель на файловій системі в пам'яті. }
