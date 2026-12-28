@@ -115,6 +115,7 @@ begin
   MockFail := False;
   NetworkCalls := 0;
   NetworkFail := False;
+  RgnClear(Damage);
 
   BuildStartDesktop(Wm, F);
   ProgramsRegister;
