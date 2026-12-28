@@ -919,7 +919,7 @@ begin
   StarWasOpen := Wm.StarOpen;
   WhiskerOpened := False;
   WhiskerAction := False;
-  Damage := nil;
+  RgnClear(Damage)
 
   WsmKernelInputHideCursor;
   CoreHandle(Wm, Reg, E, Damage);
@@ -1001,14 +1001,14 @@ begin
       ScreenConfirmDeadline := Int64(WsmKernelIrqTicksRead) +
         ScreenConfirmSeconds * 1000;
       ScreenConfirmLeft := ScreenConfirmSeconds;
-      Damage := nil;
+      RgnClear(Damage)
       WmScreenConfirmOpen(Wm, ScreenConfirmSeconds, Damage);
     end
     else
     begin
       ScreenCfg := ScreenBefore;
       RelayoutDesktop;
-      Damage := nil;
+      RgnClear(Damage)
     end;
   end;
 
@@ -1024,7 +1024,7 @@ begin
       ScreenConfirmActive := False;
       ScreenCfg := ScreenBefore;
       RelayoutDesktop;
-      Damage := nil;
+      RgnClear(Damage)
     end;
   end;
 
@@ -1039,12 +1039,12 @@ begin
   end;
   EditorPump(Wm, Damage);     { відкрити чи зберегти, якщо редактор просить }
 
-  if Length(Damage) > 0 then
+  if Damage.Count > 0 then
   begin
     WsmKernelInputHideCursor;
     WmPaint(Wm, Frame, Damage);
-    for I := 0 to High(Damage) do
-      Blit(Damage[I]);
+    for I := 0 to Damage.Count - 1 do
+      Blit(Damage.Items[I]);
   end;
 
   { Зберігаємо після завершеної дії, а не на кожному русі миші. }
@@ -1089,14 +1089,14 @@ var
   Damage: TRegion;
   I: LongInt;
 begin
-  Damage := nil;
+  RgnClear(Damage)
   WmSystemOpen(Wm, Damage);
-  if Length(Damage) > 0 then
+  if Damage.Count > 0 then
   begin
     WsmKernelInputHideCursor;
     WmPaint(Wm, Frame, Damage);
-    for I := 0 to High(Damage) do
-      Blit(Damage[I]);
+    for I := 0 to Damage.Count - 1 do
+      Blit(Damage.Items[I]);
   end;
 end;
 
@@ -1109,7 +1109,7 @@ var
 begin
   { Цикл ядра живий — оновлюємо позначку сторожового таймера. }
   WsmKernelWatchdogKick;
-  Damage := nil;
+  RgnClear(Damage)
   Ticks := Int64(WsmKernelIrqTicksRead);
   if ScreenConfirmActive then
   begin
@@ -1120,7 +1120,7 @@ begin
       ScreenConfirmActive := False;
       ScreenCfg := ScreenBefore;
       RelayoutDesktop;
-      Damage := nil;
+      RgnClear(Damage)
     end
     else if Left <> ScreenConfirmLeft then
     begin
@@ -1146,12 +1146,12 @@ begin
     Wm.ClockText := Now;
     WmLayoutDamage(Wm, Damage);
   end;
-  if Length(Damage) = 0 then
+  if Damage.Count = 0 then
     Exit;
   WsmKernelInputHideCursor;
   WmPaint(Wm, Frame, Damage);
-  for I := 0 to High(Damage) do
-    Blit(Damage[I]);
+  for I := 0 to Damage.Count - 1 do
+    Blit(Damage.Items[I]);
   WsmKernelInputDrawCursor;
 end;
 
