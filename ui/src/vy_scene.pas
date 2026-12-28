@@ -376,7 +376,7 @@ begin
     SceneFm.Active := 0;
     SceneFm.Panel[0].Marked[1] := True;
     SceneFm.Panel[0].Marked[2] := True;
-    SetLength(Dmg, 0);
+    RgnClear(Dmg);
     WmCommanderCmd(Wm, cmFmDelete, Dmg);
     WmPaintAll(Wm, F);
     Exit;
