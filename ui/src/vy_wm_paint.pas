@@ -300,7 +300,7 @@ var
   Covered, V, T, Parts: TRegion;
   I, K, M: LongInt;
 begin
-  SetLength(Covered, 0);
+  RgnClear(Covered);
   F.ClipOn := True;
   for I := Wm.Count - 1 downto 0 do
   begin
@@ -308,20 +308,17 @@ begin
       Continue;
     WinFootprint(Wm.Win[I], Parts);
     { V = Damage & слід вікна; частини сліду не перетинаються }
-    SetLength(V, 0);
-    for K := 0 to High(Parts) do
+    RgnClear(V);
+    for K := 0 to Parts.Count - 1 do
     begin
-      T := Copy(Damage, 0, Length(Damage));
+      T := Damage;
       RgnIntersectRect(T, Parts[K]);
-      for M := 0 to High(T) do
-      begin
-        SetLength(V, Length(V) + 1);
-        V[High(V)] := T[M];
-      end;
+      for M := 0 to T.Count - 1 do
+        RgnAddRect(V, T.Items[M]);
     end;
     RgnSubtractRegion(V, Covered);
     RgnSubtractRect(V, MenuBarRect(Wm));    { стрічка меню лежить над вікнами, що зсунулись угору (ADR 0020) }
-    if Length(V) > 0 then
+    if V.Count > 0 then
     begin
       F.Clip := V;
       DrawWindow(F, Wm.Win[I], I = KeyTop(Wm));
@@ -331,11 +328,11 @@ begin
       SetLength(T, 0);
       RgnAddRect(T, Parts[K]);
       RgnSubtractRect(T, MenuBarRect(Wm));
-      for M := 0 to High(T) do
-        RgnAddRect(Covered, T[M]);
+      for M := 0 to T.Count - 1 do
+        RgnAddRect(Covered, T.Items[M]);
     end;
   end;
-  V := Copy(Damage, 0, Length(Damage));
+  V := Damage;
   RgnSubtractRegion(V, Covered);
   if Length(V) > 0 then
   begin
@@ -343,7 +340,7 @@ begin
     DrawDesktop(F, Wm);
   end;
   F.ClipOn := False;
-  SetLength(F.Clip, 0);
+  RgnClear(F.Clip);
 end;
 
 { Док лежить над усім: решту малюємо поза ним, сам док окремо. }
@@ -353,16 +350,16 @@ procedure PaintBase(const Wm: TWm; var F: TFrame; const Damage: TRegion);
 var
   Rest, InDock, InDrop: TRegion;
 begin
-  Rest := Copy(Damage, 0, Length(Damage));
+  Rest := Damage;
   if Wm.DockOpen then
     RgnSubtractRect(Rest, DockRect(Wm));
   PaintLayers(Wm, F, Rest);
   if DropVisible(Wm) then
   begin
     { випадаючий список лежить над вікнами, але під доком }
-    InDrop := Copy(Rest, 0, Length(Rest));
+    InDrop := Rest;
     RgnIntersectRect(InDrop, DropRect(Wm));
-    if Length(InDrop) > 0 then
+    if InDrop.Count > 0 then
     begin
       F.ClipOn := True;
       F.Clip := InDrop;
@@ -373,9 +370,9 @@ begin
   end;
   if not Wm.DockOpen then
     Exit;
-  InDock := Copy(Damage, 0, Length(Damage));
+  InDock := Damage;
   RgnIntersectRect(InDock, DockRect(Wm));
-  if Length(InDock) > 0 then
+  if InDock.Count > 0 then
   begin
     F.ClipOn := True;
     F.Clip := InDock;
@@ -393,14 +390,14 @@ begin
   if Wm.Egg.Kind <> eeNone then
   begin
     F.ClipOn := True;
-    F.Clip := Copy(Damage, 0, Length(Damage));
+    F.Clip := Damage;
     EggDraw(F, Wm.Egg, MenuBarH);
     F.ClipOn := False;
     SetLength(F.Clip, 0);
   end;
   if not Wm.StarOpen then
     Exit;
-  InStar := Copy(Damage, 0, Length(Damage));
+  InStar := Damage;
   F.ClipOn := True;
   F.Clip := InStar;
   DrawStar(F, Wm);
@@ -413,7 +410,7 @@ procedure WmPaintAll(const Wm: TWm; var F: TFrame);
 var
   All: TRegion;
 begin
-  SetLength(All, 0);
+  RgnClear(All);
   RgnAddRect(All, MakeRect(0, 0, FrameW(F), FrameH(F)));
   WmPaint(Wm, F, All);
 end;
