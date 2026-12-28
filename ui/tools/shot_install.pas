@@ -58,7 +58,7 @@ begin
   WmInit(Wm, 480, 270);
   FrameInit(F, 480, 270);
   Wm.BgMode := 1;
-  SetLength(Dmg, 0);
+  RgnClear(Dmg);
   Evidence(E, Hw);
   InstallerShellInit(S, E);
   InstallerShellSetHardware(S, Hw);
