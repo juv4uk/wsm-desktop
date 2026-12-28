@@ -61,20 +61,20 @@ begin
   RegInit(Reg);
   RegisterStandard(Reg);
 
-  SetLength(Damage, 0);
+  RgnClear(Damage)
   E := MakeKey(0, 0);
   E.Kind := -1;
   CoreHandle(Wm, Reg, E, Damage);
   Check('невідома подія не валить програму', True);
-  Check('невідома подія не створює ушкоджень', Length(Damage) = 0,
-    Format('%d', [Length(Damage)]));
+  Check('невідома подія не створює ушкоджень', Damage.Count = 0,
+    Format('%d', [Damage.Count]));
   Check('кількість вікон не змінилась', Wm.Count = 0,
     Format('%d', [Wm.Count]));
 
   WriteLn('== Подія без вікон ==');
 
   WmInit(Wm, 80, 30);
-  SetLength(Damage, 0);
+  RgnClear(Damage)
   E := MakeKey(65, 0);
   CoreHandle(Wm, Reg, E, Damage);
   Check('клавіша без вікон не валить програму', True);
@@ -86,7 +86,7 @@ begin
   WmInit(Wm, 80, 30);
   WmAdd(Wm, 2, 2, 20, 10, 0, 'Вікно', 0);
   Before := Wm.Count;
-  SetLength(Damage, 0);
+  RgnClear(Damage)
   E := MakeMouse(0, 5, 5);
   CoreHandle(Wm, Reg, E, Damage);
   Check('подія миші не валить програму', True);
@@ -96,12 +96,12 @@ begin
   WriteLn('== Вироджені події ==');
 
   WmInit(Wm, 80, 30);
-  SetLength(Damage, 0);
+  RgnClear(Damage)
   E := MakeMouse(0, -100, -100);
   CoreHandle(Wm, Reg, E, Damage);
   Check('від''ємні координати не валять програму', True);
 
-  SetLength(Damage, 0);
+  RgnClear(Damage)
   E := MakeKey(-1, -1);
   CoreHandle(Wm, Reg, E, Damage);
   Check('від''ємний код клавіші не валить програму', True);
