@@ -411,6 +411,7 @@ var
 begin
   DefaultSystemCodePage := CP_UTF8;
   SetMultiByteConversionCodePage(CP_UTF8);
+  RgnClear(Dmg);
   BuildSmall;
   BuildBig;
 
