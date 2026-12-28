@@ -149,6 +149,7 @@ begin
     Фіксуємо сторінку явно, щоб підписи меню збігалися побайтово. }
   DefaultSystemCodePage := CP_UTF8;
   SetMultiByteConversionCodePage(CP_UTF8);
+  RgnClear(Dmg);
   { --- без хуків: нічого не вигадується --- }
   Check('без хуків дисків нема', (OsDiskCount = 0) and (not OsDiskInfo(0, Name, N)));
   FillChar(Data, SizeOf(Data), $AA);
