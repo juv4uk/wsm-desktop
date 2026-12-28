@@ -14,8 +14,9 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
 mkdir -p "$work/esp/EFI/BOOT"
-hello="$work/esp/EFI/BOOT/BOOTX64.EFI"
+hello="$work/k0_hello.efi"
 memory="$work/memorymanager.efi"
+boot="$work/esp/EFI/BOOT/BOOTX64.EFI"
 
 "$kistochka" -Tuefi -o "$hello" "$fixtures/k0_hello.pas"
 [ "$(head -c 2 "$hello")" = MZ ] ||
@@ -49,7 +50,7 @@ run_uefi() {
   debug="$work/$name.debug.txt"
   vars_copy="$work/$name.vars.fd"
   cp "$vars" "$vars_copy"
-  cp "$image" "$hello"
+  cp "$image" "$boot"
   status=0
   timeout 240 "$qemu" -machine q35 -m 128 -display none -serial none -monitor none \
     -no-reboot \
