@@ -50,7 +50,7 @@ begin
   Checks := 0;
   Failed := 0;
   WmInit(Wm, 480, 270);
-  RgnClear(Damage)
+  RgnClear(Damage);
   EditorHostBind;
 
   { 1. Порожній буфер: ні скасовувати, ні повторювати, ні зберігати. }
