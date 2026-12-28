@@ -245,7 +245,7 @@ begin
   FakeInstallError := '';
 
   BuildStartDesktop(Wm, Frame);
-  SetLength(Damage, 0);
+  RgnClear(Damage)
   PackagesSetRoot('/bazar');
   PackagesSetSystemDir('/var/lib/bazar/system');
   PackagesSetSystemCurrentHandler(@FakeSystemCurrent);
