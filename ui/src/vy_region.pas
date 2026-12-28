@@ -2,10 +2,10 @@
 {
   Області відсікання (віха M1, #948).
 
-  Область це набір прямокутників, що не перетинаються. Прямокутник напіввідкритий:
-  [L,R) x [T,B). Усі операції цілочислові. Ідея "видима область вікна = його
-  прямокутник мінус вікна попереду" описана власними словами за вивченням
-  класичних систем; код написано з нуля.
+  Область — набір прямокутників, що не перетинаються. Прямокутник напіввідкритий:
+  [L,R) x [T,B). Зберігання фіксоване: ядровий target не потребує heap для
+  малювання. На межі місткості область переходить у консервативний режим:
+  зайві пікселі можуть перемалюватися, але жоден потрібний піксель не губиться.
 }
 unit vy_region;
 
@@ -13,11 +13,19 @@ unit vy_region;
 
 interface
 
+const
+  RegionMaxRects = 128;
+
 type
   TRect = record
     L, T, R, B: LongInt;
   end;
-  TRegion = array of TRect;
+
+  TRegion = record
+    Count: LongInt;
+    Overflow: Boolean;
+    Items: array[0..RegionMaxRects - 1] of TRect;
+  end;
 
 function MakeRect(AL, AT, AR, AB: LongInt): TRect;
 function RectIsEmpty(const A: TRect): Boolean;
@@ -25,7 +33,6 @@ function RectIntersect(const A, B: TRect): TRect;
 function RectContains(const A: TRect; X, Y: LongInt): Boolean;
 
 procedure RgnClear(var R: TRegion);
-{ Об'єднання: поверх уже наявного, без дублювання пікселів. }
 procedure RgnAddRect(var R: TRegion; const A: TRect);
 procedure RgnSubtractRect(var R: TRegion; const A: TRect);
 procedure RgnSubtractRegion(var R: TRegion; const S: TRegion);
@@ -33,16 +40,11 @@ procedure RgnIntersectRect(var R: TRegion; const A: TRect);
 function RgnContains(const R: TRegion; X, Y: LongInt): Boolean;
 function RgnArea(const R: TRegion): Int64;
 function RgnIsEmpty(const R: TRegion): Boolean;
-{ Описаний прямокутник області; порожній (0,0,0,0) для порожньої. }
+function RgnOverflowed(const R: TRegion): Boolean;
 function RgnBounds(const R: TRegion): TRect;
 procedure RgnOffset(var R: TRegion; DX, DY: LongInt);
-{ Об'єднання з областю S (пікселі, що вже є, не дублюються). }
 procedure RgnUnionRegion(var R: TRegion; const S: TRegion);
-{ Перетин із областю S. }
 procedure RgnIntersectRegion(var R: TRegion; const S: TRegion);
-{ Зливає прилеглі прямокутники однакової ширини чи висоти: ті самі пікселі, менше шматків.
-  Після багатьох віднімань область розпадається на дрібні смуги, а відсікання коштує
-  стільки, скільки шматків. }
 procedure RgnCoalesce(var R: TRegion);
 
 implementation
@@ -72,55 +74,116 @@ end;
 
 procedure RgnClear(var R: TRegion);
 begin
-  R := nil;
+  R.Count := 0;
+  R.Overflow := False;
 end;
 
-procedure Push(var R: TRegion; const A: TRect);
+function Push(var R: TRegion; const A: TRect): Boolean;
 begin
+  Push := True;
   if RectIsEmpty(A) then
     Exit;
-  SetLength(R, Length(R) + 1);
-  R[High(R)] := A;
+  if R.Count >= RegionMaxRects then
+  begin
+    Push := False;
+    Exit;
+  end;
+  R.Items[R.Count] := A;
+  Inc(R.Count);
 end;
 
-procedure RgnSubtractRect(var R: TRegion; const A: TRect);
+function RectBoundsUnion(const A, B: TRect): TRect;
+begin
+  if RectIsEmpty(A) then
+    Exit(B);
+  if RectIsEmpty(B) then
+    Exit(A);
+  RectBoundsUnion.L := A.L;
+  if B.L < RectBoundsUnion.L then RectBoundsUnion.L := B.L;
+  RectBoundsUnion.T := A.T;
+  if B.T < RectBoundsUnion.T then RectBoundsUnion.T := B.T;
+  RectBoundsUnion.R := A.R;
+  if B.R > RectBoundsUnion.R then RectBoundsUnion.R := B.R;
+  RectBoundsUnion.B := A.B;
+  if B.B > RectBoundsUnion.B then RectBoundsUnion.B := B.B;
+end;
+
+procedure RgnCollapseToBounds(var R: TRegion; const Bounds: TRect);
+begin
+  RgnClear(R);
+  R.Overflow := True;
+  if not RectIsEmpty(Bounds) then
+    Push(R, Bounds);
+end;
+
+function TrySubtractRect(var R: TRegion; const A: TRect): Boolean;
 var
   Out: TRegion;
   I: LongInt;
   Q, X: TRect;
 begin
-  Out := nil;
-  for I := 0 to High(R) do
+  TrySubtractRect := False;
+  RgnClear(Out);
+  Out.Overflow := R.Overflow;
+  for I := 0 to R.Count - 1 do
   begin
-    Q := R[I];
+    Q := R.Items[I];
     X := RectIntersect(Q, A);
     if RectIsEmpty(X) then
-      Push(Out, Q)
+    begin
+      if not Push(Out, Q) then
+        Exit;
+    end
     else
     begin
-      Push(Out, MakeRect(Q.L, Q.T, Q.R, X.T));   { зверху }
-      Push(Out, MakeRect(Q.L, X.B, Q.R, Q.B));   { знизу }
-      Push(Out, MakeRect(Q.L, X.T, X.L, X.B));   { ліворуч }
-      Push(Out, MakeRect(X.R, X.T, Q.R, X.B));   { праворуч }
+      if not Push(Out, MakeRect(Q.L, Q.T, Q.R, X.T)) then Exit;
+      if not Push(Out, MakeRect(Q.L, X.B, Q.R, Q.B)) then Exit;
+      if not Push(Out, MakeRect(Q.L, X.T, X.L, X.B)) then Exit;
+      if not Push(Out, MakeRect(X.R, X.T, Q.R, X.B)) then Exit;
     end;
   end;
   R := Out;
+  TrySubtractRect := True;
+end;
+
+procedure RgnSubtractRect(var R: TRegion; const A: TRect);
+begin
+  if not TrySubtractRect(R, A) then
+    R.Overflow := True;
 end;
 
 procedure RgnAddRect(var R: TRegion; const A: TRect);
+var
+  Original, Work: TRegion;
+  Bounds: TRect;
 begin
   if RectIsEmpty(A) then
     Exit;
-  RgnSubtractRect(R, A);
-  Push(R, A);
+  Original := R;
+  Work := R;
+  if not TrySubtractRect(Work, A) or not Push(Work, A) then
+  begin
+    Bounds := RectBoundsUnion(RgnBounds(Original), A);
+    RgnCollapseToBounds(R, Bounds);
+    Exit;
+  end;
+  Work.Overflow := Original.Overflow;
+  R := Work;
 end;
 
 procedure RgnSubtractRegion(var R: TRegion; const S: TRegion);
 var
   I: LongInt;
 begin
-  for I := 0 to High(S) do
-    RgnSubtractRect(R, S[I]);
+  { Невідомі зайві пікселі в S не можна віднімати: це могло б приховати
+    потрібний вміст. Лишаємо R як консервативну надмножину. }
+  if S.Overflow then
+  begin
+    R.Overflow := True;
+    Exit;
+  end;
+  for I := 0 to S.Count - 1 do
+    RgnSubtractRect(R, S.Items[I]);
 end;
 
 procedure RgnIntersectRect(var R: TRegion; const A: TRect);
@@ -128,9 +191,19 @@ var
   Out: TRegion;
   I: LongInt;
 begin
-  Out := nil;
-  for I := 0 to High(R) do
-    Push(Out, RectIntersect(R[I], A));
+  if RectIsEmpty(A) then
+  begin
+    RgnClear(R);
+    Exit;
+  end;
+  RgnClear(Out);
+  Out.Overflow := R.Overflow;
+  for I := 0 to R.Count - 1 do
+    if not Push(Out, RectIntersect(R.Items[I], A)) then
+    begin
+      RgnCollapseToBounds(R, RectIntersect(RgnBounds(R), A));
+      Exit;
+    end;
   R := Out;
 end;
 
@@ -138,8 +211,8 @@ function RgnContains(const R: TRegion; X, Y: LongInt): Boolean;
 var
   I: LongInt;
 begin
-  for I := 0 to High(R) do
-    if RectContains(R[I], X, Y) then
+  for I := 0 to R.Count - 1 do
+    if RectContains(R.Items[I], X, Y) then
       Exit(True);
   RgnContains := False;
 end;
@@ -149,28 +222,34 @@ var
   I: LongInt;
 begin
   RgnArea := 0;
-  for I := 0 to High(R) do
-    RgnArea := RgnArea + Int64(R[I].R - R[I].L) * (R[I].B - R[I].T);
+  for I := 0 to R.Count - 1 do
+    RgnArea := RgnArea + Int64(R.Items[I].R - R.Items[I].L) *
+      (R.Items[I].B - R.Items[I].T);
 end;
 
 function RgnIsEmpty(const R: TRegion): Boolean;
 begin
-  RgnIsEmpty := Length(R) = 0;
+  RgnIsEmpty := R.Count = 0;
+end;
+
+function RgnOverflowed(const R: TRegion): Boolean;
+begin
+  RgnOverflowed := R.Overflow;
 end;
 
 function RgnBounds(const R: TRegion): TRect;
 var
   I: LongInt;
 begin
-  if Length(R) = 0 then
+  if R.Count = 0 then
     Exit(MakeRect(0, 0, 0, 0));
-  RgnBounds := R[0];
-  for I := 1 to High(R) do
+  RgnBounds := R.Items[0];
+  for I := 1 to R.Count - 1 do
   begin
-    if R[I].L < RgnBounds.L then RgnBounds.L := R[I].L;
-    if R[I].T < RgnBounds.T then RgnBounds.T := R[I].T;
-    if R[I].R > RgnBounds.R then RgnBounds.R := R[I].R;
-    if R[I].B > RgnBounds.B then RgnBounds.B := R[I].B;
+    if R.Items[I].L < RgnBounds.L then RgnBounds.L := R.Items[I].L;
+    if R.Items[I].T < RgnBounds.T then RgnBounds.T := R.Items[I].T;
+    if R.Items[I].R > RgnBounds.R then RgnBounds.R := R.Items[I].R;
+    if R.Items[I].B > RgnBounds.B then RgnBounds.B := R.Items[I].B;
   end;
 end;
 
@@ -178,34 +257,59 @@ procedure RgnOffset(var R: TRegion; DX, DY: LongInt);
 var
   I: LongInt;
 begin
-  for I := 0 to High(R) do
+  for I := 0 to R.Count - 1 do
   begin
-    Inc(R[I].L, DX); Inc(R[I].R, DX);
-    Inc(R[I].T, DY); Inc(R[I].B, DY);
+    Inc(R.Items[I].L, DX); Inc(R.Items[I].R, DX);
+    Inc(R.Items[I].T, DY); Inc(R.Items[I].B, DY);
   end;
 end;
 
 procedure RgnUnionRegion(var R: TRegion; const S: TRegion);
 var
   I: LongInt;
+  Bounds: TRect;
 begin
-  for I := 0 to High(S) do
-    RgnAddRect(R, S[I]);
+  if S.Count = 0 then
+    Exit;
+  if S.Overflow then
+  begin
+    Bounds := RectBoundsUnion(RgnBounds(R), RgnBounds(S));
+    RgnCollapseToBounds(R, Bounds);
+    Exit;
+  end;
+  for I := 0 to S.Count - 1 do
+    RgnAddRect(R, S.Items[I]);
 end;
 
 procedure RgnIntersectRegion(var R: TRegion; const S: TRegion);
 var
   Out, Piece: TRegion;
   I, J: LongInt;
+  Bounds: TRect;
 begin
-  Out := nil;
-  { тестувати описаний прямокутник S швидко відсікає непотрібне }
-  for J := 0 to High(S) do
+  if (R.Count = 0) or (S.Count = 0) then
   begin
-    Piece := Copy(R, 0, Length(R));
-    RgnIntersectRect(Piece, S[J]);
-    for I := 0 to High(Piece) do
-      Push(Out, Piece[I]);
+    RgnClear(R);
+    Exit;
+  end;
+  if R.Overflow or S.Overflow then
+  begin
+    Bounds := RectIntersect(RgnBounds(R), RgnBounds(S));
+    RgnCollapseToBounds(R, Bounds);
+    Exit;
+  end;
+  RgnClear(Out);
+  for J := 0 to S.Count - 1 do
+  begin
+    Piece := R;
+    RgnIntersectRect(Piece, S.Items[J]);
+    for I := 0 to Piece.Count - 1 do
+      if not Push(Out, Piece.Items[I]) then
+      begin
+        Bounds := RectIntersect(RgnBounds(R), RgnBounds(S));
+        RgnCollapseToBounds(R, Bounds);
+        Exit;
+      end;
   end;
   R := Out;
 end;
@@ -218,30 +322,34 @@ begin
   repeat
     Changed := False;
     I := 0;
-    while I < Length(R) do
+    while I < R.Count do
     begin
       J := I + 1;
-      while J < Length(R) do
+      while J < R.Count do
       begin
-        if (R[I].L = R[J].L) and (R[I].R = R[J].R) and
-           ((R[I].B = R[J].T) or (R[J].B = R[I].T)) then
+        if (R.Items[I].L = R.Items[J].L) and
+           (R.Items[I].R = R.Items[J].R) and
+           ((R.Items[I].B = R.Items[J].T) or
+            (R.Items[J].B = R.Items[I].T)) then
         begin
-          if R[J].T < R[I].T then R[I].T := R[J].T;
-          if R[J].B > R[I].B then R[I].B := R[J].B;
+          if R.Items[J].T < R.Items[I].T then R.Items[I].T := R.Items[J].T;
+          if R.Items[J].B > R.Items[I].B then R.Items[I].B := R.Items[J].B;
         end
-        else if (R[I].T = R[J].T) and (R[I].B = R[J].B) and
-                ((R[I].R = R[J].L) or (R[J].R = R[I].L)) then
+        else if (R.Items[I].T = R.Items[J].T) and
+                (R.Items[I].B = R.Items[J].B) and
+                ((R.Items[I].R = R.Items[J].L) or
+                 (R.Items[J].R = R.Items[I].L)) then
         begin
-          if R[J].L < R[I].L then R[I].L := R[J].L;
-          if R[J].R > R[I].R then R[I].R := R[J].R;
+          if R.Items[J].L < R.Items[I].L then R.Items[I].L := R.Items[J].L;
+          if R.Items[J].R > R.Items[I].R then R.Items[I].R := R.Items[J].R;
         end
         else
         begin
           Inc(J);
           Continue;
         end;
-        R[J] := R[High(R)];
-        SetLength(R, Length(R) - 1);
+        R.Items[J] := R.Items[R.Count - 1];
+        Dec(R.Count);
         Changed := True;
       end;
       Inc(I);
