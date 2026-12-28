@@ -61,7 +61,7 @@ begin
   RegInit(Reg);
   RegisterStandard(Reg);
 
-  RgnClear(Damage)
+  RgnClear(Damage);
   E := MakeKey(0, 0);
   E.Kind := -1;
   CoreHandle(Wm, Reg, E, Damage);
@@ -74,7 +74,7 @@ begin
   WriteLn('== Подія без вікон ==');
 
   WmInit(Wm, 80, 30);
-  RgnClear(Damage)
+  RgnClear(Damage);
   E := MakeKey(65, 0);
   CoreHandle(Wm, Reg, E, Damage);
   Check('клавіша без вікон не валить програму', True);
@@ -86,7 +86,7 @@ begin
   WmInit(Wm, 80, 30);
   WmAdd(Wm, 2, 2, 20, 10, 0, 'Вікно', 0);
   Before := Wm.Count;
-  RgnClear(Damage)
+  RgnClear(Damage);
   E := MakeMouse(0, 5, 5);
   CoreHandle(Wm, Reg, E, Damage);
   Check('подія миші не валить програму', True);
@@ -96,12 +96,12 @@ begin
   WriteLn('== Вироджені події ==');
 
   WmInit(Wm, 80, 30);
-  RgnClear(Damage)
+  RgnClear(Damage);
   E := MakeMouse(0, -100, -100);
   CoreHandle(Wm, Reg, E, Damage);
   Check('від''ємні координати не валять програму', True);
 
-  RgnClear(Damage)
+  RgnClear(Damage);
   E := MakeKey(-1, -1);
   CoreHandle(Wm, Reg, E, Damage);
   Check('від''ємний код клавіші не валить програму', True);
