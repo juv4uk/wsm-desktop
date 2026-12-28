@@ -35,7 +35,7 @@ begin
   FrameInit(F, W, H);
   Wm.IconsShown := True;
   Wm.BgMode := 1;
-  SetLength(Dmg, 0);
+  RgnClear(Dmg);
   if Scene = 'dash' then
     WmDashOpen(Wm, Dmg)
   else if Scene = 'settings' then
