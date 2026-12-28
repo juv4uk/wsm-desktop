@@ -706,11 +706,11 @@ begin
       E := MakeKey(Keys[Rnd(16)], Mods[Rnd(5)]);
     end;
     { ctrl+q лише вимикає цикл; у тесті пропускаємо, щоб гра йшла далі }
-    SetLength(Dmg, 0);
+    RgnClear(Dmg)
     CoreHandle(Wm, Reg, E, Dmg);
     Wm.QuitRequested := False;
     WmMenuSync(Wm, Dmg);
-    if Length(Dmg) > 0 then
+    if Dmg.Count > 0 then
       WmPaint(Wm, F, Dmg);
     for J := 0 to Wm.Count - 1 do
       if (not Wm.Win[J].Maxed) and (Wm.Win[J].Kind <> 6) and (Wm.Win[J].Kind <> 7) and
@@ -1062,17 +1062,17 @@ var
 
   procedure Send(Kind, PX, PY: LongInt);
   begin
-    SetLength(Dmg, 0);
+    RgnClear(Dmg)
     CoreHandle(Wm, Reg, MakeMouse(Kind, PX, PY), Dmg);
-    if Length(Dmg) > 0 then
+    if Dmg.Count > 0 then
       WmPaint(Wm, F, Dmg);
   end;
 
   procedure PressKey(K: LongInt);
   begin
-    SetLength(Dmg, 0);
+    RgnClear(Dmg)
     CoreHandle(Wm, Reg, MakeKey(K, 0), Dmg);
-    if Length(Dmg) > 0 then
+    if Dmg.Count > 0 then
       WmPaint(Wm, F, Dmg);
   end;
 
@@ -1110,7 +1110,7 @@ begin
   Send(evMouseDouble, Wm.Win[Top].X + 20, Wm.Win[Top].Y + 2);
   Send(evMouseUp, Wm.Win[Top].X + 20, Wm.Win[Top].Y + 2);
   Check('подвійне клацання по назві розгорнутого повертає розмір', not Wm.Win[Top].Maxed);
-  SetLength(Dmg, 0);
+  RgnClear(Dmg)
   WmSettingsOpen(Wm, Dmg);
   Top := Wm.Count - 1;
   Send(evMouseDown, Wm.Win[Top].X + 1 + 20, Wm.Win[Top].Y + TitleH + 18 + 25);
@@ -1177,7 +1177,7 @@ begin
   NetRead(Info, 'каталогу-нема-' + IntToStr(GetProcessID), 'файлу-нема');
   Check('мережа: відсутні каталоги не помилка, результат порожній', (Info.Count = 0) and (Info.AddrCount = 0));
   WmInit(Wm, 960, 540);
-  SetLength(Dmg, 0);
+  RgnClear(Dmg)
   WmNetworkOpen(Wm, Dmg);
   Check('мережа: сторінка відкривається й не дублюється', (Wm.NetId <> 0) and (Wm.Count = 1));
   WmNetworkOpen(Wm, Dmg);
@@ -1215,7 +1215,7 @@ begin
       if FrameGet(F, X, Y) <> FrameGet(G, X, Y) then
         Diff := True;
   Check('годинник: час у стрічці змінює її праву частину', Diff);
-  SetLength(Dmg, 0);
+  RgnClear(Dmg)
   WmClockOpen(Wm, Dmg);
   Check('годинник: сторінка відкривається, у списку поточний формат',
         (Wm.ClockId <> 0) and (Wm.ClockDlg.Ctl[3].Sel = ClockFmt));
@@ -1226,7 +1226,7 @@ begin
   Wm.ClockApply := False;
   { "Доступ агентів": рівень призначає лише людина, профіль міняється й просить зберегти }
   AccessFull(AgentProfile);
-  SetLength(Dmg, 0);
+  RgnClear(Dmg)
   WmAccessOpen(Wm, Dmg);
   Check('доступ: сторінка відкривається', Wm.AccessId <> 0);
   Wm.AccessDlg.Ctl[1].Sel := Ord(arFiles);
@@ -1281,30 +1281,30 @@ begin
   WmInit(Wm, 480, 270);
   FrameInit(F, 480, 270);
   Wm.ClockText := '14:05';
-  Dmg := nil;
+  RgnClear(Dmg)
   WmDockApply(Wm, Dmg);
   WmPaintAll(Wm, F);
   Check('док: типово видно завжди', Wm.DockOpen and Wm.DockPinned);
   Ink := RowInk(1, 9);
   Check('док: годинник і розкладка в доку, у стрічці праворуч порожньо', (Ink = 0) and (RowInk(259, 267) > 0));
 
-  Dmg := nil;
+  RgnClear(Dmg)
   WmDockToggle(Wm, Dmg);
   WmPaintAll(Wm, F);
   Check('док: схований повертає годинник і розкладку в стрічку', (not Wm.DockOpen) and (RowInk(1, 9) > 0));
   WmDockToggle(Wm, Dmg);
 
-  Dmg := nil;
+  RgnClear(Dmg)
   WmPointerDown(Wm, 472, 262, Dmg);
   Check('док: клац по годиннику відкриває "Дату й час"', Wm.ClockId <> 0);
   X := 480 - 5 - TextWidthUtf8('14:05') - 8 - TextWidthUtf8(LayoutName(LayoutCur)) + 2;
   Ink := LayoutCur;
-  Dmg := nil;
+  RgnClear(Dmg)
   WmPointerDown(Wm, X, 262, Dmg);
   Check('док: клац по розкладці перемикає її', LayoutCur <> Ink);
   LayoutToggle;
 
-  Dmg := nil;
+  RgnClear(Dmg)
   WmDockSettingsOpen(Wm, Dmg);
   Check('док: сторінка показує поточний вибір', (Wm.DockId <> 0) and (Wm.DockDlg.Ctl[1].Sel = dockAlways) and
         (Wm.DockDlg.Ctl[3].Sel = dockInfoDock) and DlgChecked(Wm.DockDlg, 4));
@@ -1336,9 +1336,9 @@ var
 
   procedure Send(Kind, PX, PY: LongInt);
   begin
-    SetLength(Dmg, 0);
+    RgnClear(Dmg)
     CoreHandle(Wm, Reg, MakeMouse(Kind, PX, PY), Dmg);
-    if Length(Dmg) > 0 then
+    if Dmg.Count > 0 then
       WmPaint(Wm, F, Dmg);
   end;
 
@@ -1350,7 +1350,7 @@ begin
   Top := Wm.Count - 1;
   X0 := Wm.Win[Top].X;
   Y0 := Wm.Win[Top].Y;
-  SetLength(Dmg, 0);
+  RgnClear(Dmg)
   WmPan(Wm, 40, -25, Dmg);
   Check('стіл: зсув переносить вікна й записує положення огляду',
         (Wm.Win[Top].X = X0 + 40) and (Wm.Win[Top].Y = Y0 - 25) and (Wm.ViewX = -40) and (Wm.ViewY = 25));
@@ -1466,13 +1466,13 @@ begin
     Info.KeyboardMode = 'Фізичні клавіші');
   Check('про систему: джерело відомостей повертає поточну розкладку', Info.Keyboard = 'УКР');
   Check('про систему: джерело відомостей повертає час роботи', Info.Uptime <> '');
-  SetLength(Dmg, 0);
+  RgnClear(Dmg)
   Check('про систему: на старті вікна немає', Wm.AboutId = 0);
   WmAboutTick(Wm, Dmg);
-  Check('про систему: без вікна немає ні кадру, ні пошкодження', Length(Dmg) = 0);
+  Check('про систему: без вікна немає ні кадру, ні пошкодження', Dmg.Count = 0);
   WmPointerDown(Wm, 20, 3, Dmg);
   Check('про систему: клік поза вишнею не відкриває вікно', Wm.AboutId = 0);
-  SetLength(Dmg, 0);
+  RgnClear(Dmg)
 
   WmPointerDown(Wm, 5, 3, Dmg);
   Check('про систему: клік по вишні відкриває вікно',
@@ -1485,26 +1485,26 @@ begin
 
   AboutIndex := Wm.Count - 1;
   Wm.Win[AboutIndex].AnimFrame := 0;
-  SetLength(Dmg, 0);
+  RgnClear(Dmg)
   WmAboutTick(Wm, Dmg);
   Check('про систему: видиме переднє вікно анімується',
-    (Wm.Win[AboutIndex].AnimFrame = 1) and (Length(Dmg) > 0));
+    (Wm.Win[AboutIndex].AnimFrame = 1) and (Dmg.Count > 0));
 
   WmMinimizeTop(Wm, Dmg);
   InitialFrame := Wm.Win[0].AnimFrame;
-  SetLength(Dmg, 0);
+  RgnClear(Dmg)
   WmAboutTick(Wm, Dmg);
   Check('про систему: згорнуте вікно не анімується',
-    Wm.Win[0].Minimized and (Wm.Win[0].AnimFrame = InitialFrame) and (Length(Dmg) = 0));
+    Wm.Win[0].Minimized and (Wm.Win[0].AnimFrame = InitialFrame) and (Dmg.Count = 0));
   WmAboutOpen(Wm, Dmg);
   Check('про систему: повторне відкриття відновлює те саме згорнуте вікно',
     (Wm.Count = 1) and (Wm.AboutId = Wm.Win[0].Id) and not Wm.Win[0].Minimized);
   Check('про систему: повторний поклик зриває вишеньку',
     (Wm.AboutPicked > 0) and (Wm.Win[0].AboutInfo.Cherry <> ''));
-  SetLength(Dmg, 0);
+  RgnClear(Dmg)
   WmAboutTick(Wm, Dmg);
   Check('про систему: відновлене вікно знову анімується',
-    (Wm.Win[0].AnimFrame = InitialFrame + 1) and (Length(Dmg) > 0));
+    (Wm.Win[0].AnimFrame = InitialFrame + 1) and (Dmg.Count > 0));
 
   Wm.Win[AboutIndex].AnimFrame := 0;
   FrameInit(Fa, 320, 200);
@@ -1522,22 +1522,22 @@ begin
   WmAdd(Wm, 72, 50, 90, 70, 1, 'Перекриття', 0);
   AboutIndex := 0;
   InitialFrame := Wm.Win[AboutIndex].AnimFrame;
-  SetLength(Dmg, 0);
+  RgnClear(Dmg)
   WmAboutTick(Wm, Dmg);
   Check('про систему: за іншим вікном анімація зупинена',
-    (Wm.Win[AboutIndex].AnimFrame = InitialFrame) and (Length(Dmg) = 0));
+    (Wm.Win[AboutIndex].AnimFrame = InitialFrame) and (Dmg.Count = 0));
 
   WmCloseTop(Wm, Dmg);
-  SetLength(Dmg, 0);
+  RgnClear(Dmg)
   WmAboutTick(Wm, Dmg);
   Check('про систему: після зняття перекриття анімація поновлюється',
-    (Wm.Win[0].AnimFrame = InitialFrame + 1) and (Length(Dmg) > 0));
+    (Wm.Win[0].AnimFrame = InitialFrame + 1) and (Dmg.Count > 0));
 
   WmCloseTop(Wm, Dmg);
-  SetLength(Dmg, 0);
+  RgnClear(Dmg)
   WmAboutTick(Wm, Dmg);
   Check('про систему: після закриття вікна таймер очищає Id і не малює',
-    (Wm.AboutId = 0) and (Length(Dmg) = 0));
+    (Wm.AboutId = 0) and (Dmg.Count = 0));
   LayoutCur := OldLayout;
 end;
 
@@ -1623,7 +1623,7 @@ begin
   Wm.BgNegative := False;
   { зсув на 7 точок екрана: камера їде на 7*2^Z пікселів світу, картинка на 7 точок }
   WmPaintAll(Wm, F);
-  SetLength(Dmg, 0);
+  RgnClear(Dmg)
   WmPan(Wm, 7, 0, Dmg);
   Check('галактика: зсув на 7 точок зсуває камеру на 7*2^ZoomHome пікселів світу', Wm.CamX = -7 * (Int64(1) shl ZoomHome));
   WmPaint(Wm, G, Dmg);
@@ -1699,21 +1699,21 @@ begin
   Wm.BgMode := bgGalaxy;
   N := SeedNearest(0, 0, Near);
   S := Near[0];
-  SetLength(Dmg, 0);
+  RgnClear(Dmg)
   WmGoTo(Wm, S.WX, S.WY, 2, Dmg);
   WmPaintAll(Wm, F);
   CX := Wm.ScreenW div 2;
   CY := MenuBarH + (Wm.ScreenH - MenuBarH) div 2;
   Check('зерно: найближча зоря стоїть посередині екрана й світиться, поруч тло',
         (FrameGet(F, CX, CY) <> FrameGet(F, CX - 3, CY + 3)) and (FrameGet(F, CX + 1, CY) = FrameGet(F, CX, CY)));
-  SetLength(Dmg, 0);
+  RgnClear(Dmg)
   RgnAddRect(Dmg, MakeRect(CX - 20, CY - 20, CX + 60, CY + 20));
   FrameInit(G, 480, 270);
   WmPaintAll(Wm, G);
   Check('зерно: повне й часткове перемалювання збігаються із зорями',
         SameFrames(F, G));
   { сторінка "Зерно" }
-  SetLength(Dmg, 0);
+  RgnClear(Dmg)
   WmGoTo(Wm, 0, 0, ZoomHome, Dmg);
   WmSeedOpen(Wm, Dmg);
   Check('зерно: сторінка відкривається, поле показує зерно, у списку найближчі зорі',
@@ -1729,7 +1729,7 @@ begin
   WmSeedTake(Wm, Dmg);
   Check('зерно: не число не міняє зерна', (SeedValue = 777) and (not Wm.SeedDirty));
   SeedApply(1);
-  SetLength(Dmg, 0);
+  RgnClear(Dmg)
   WmSeedTake(Wm, Dmg);
   S := Wm.SeedNear[0];
   Wm.SeedDlg.Ctl[3].Sel := 0;
@@ -1879,7 +1879,7 @@ begin
   FtReset;
   FtRecord(2345);
   WmInit(Wm, 480, 270);
-  SetLength(Dmg, 0);
+  RgnClear(Dmg)
   WmFrameOpen(Wm, Dmg);
   Check('кадр: сторінка відкривається, у списку шість рядків', (Wm.FrmId <> 0) and (Wm.FrmDlg.Ctl[1].ItemCount = 6));
   Wm.FrmDlg.Result := 3;
@@ -1975,7 +1975,7 @@ begin
         (ShLine(SL.Item[0]) = '+ console-font-tty4: працює') and (Length(ShLine(SL.Item[0])) < 47));
   SL.Item[0].Name := 'svc101';
   WmInit(Wm, 480, 270);
-  SetLength(Dmg, 0);
+  RgnClear(Dmg)
   WmServicesShow(Wm, SL, '', Dmg);
   Check('сторінка "Служби": п''ятнадцять служб і рядок про решту',
         (Wm.SvcId <> 0) and (Wm.SvcDlg.Ctl[1].ItemCount = 16) and (Pos('ще 5', string(Wm.SvcDlg.Ctl[1].Items[15])) > 0));
@@ -1999,7 +1999,7 @@ begin
   WmServicesTake(Wm, Dmg);
   Check('Shepherd: виклик неіснуючого сокета дає помилку', ShQuery('/nonexistent/vyshnia-test-socket', ShStatusCommand, Rep) <> '');
   { сторінка в списку налаштувань }
-  SetLength(Dmg, 0);
+  RgnClear(Dmg)
   WmSettingsOpen(Wm, Dmg);
   Check('налаштування: дев''ятий пункт "Служби"',
         (Wm.SetDlg.Ctl[1].ItemCount = 12) and (Wm.SetDlg.Ctl[1].Items[8] = 'Служби'));
@@ -2663,7 +2663,7 @@ var
   N1, N2: LongInt;
 begin
   WmInit(Wm, 480, 270);
-  SetLength(Dmg, 0);
+  RgnClear(Dmg)
   Check('інсталятор: вікна ще немає', WmFindApp(Wm, AppInstaller) < 0);
   InstallerAppOpen(Wm, Dmg);
   Check('інсталятор: іконка відкриває вікно', WmFindApp(Wm, AppInstaller) >= 0);
@@ -2909,7 +2909,7 @@ begin
   Err := SysRead(Root, Info);
   { сторінка }
   WmInit(Wm, 480, 270);
-  SetLength(Dmg, 0);
+  RgnClear(Dmg)
   WmSystemShow(Wm, Info, '', Dmg);
   Check('сторінка "Система": 4 службових рядки, 11 пакетів і рядок про решту',
         (Wm.SysId <> 0) and (Wm.SysDlg.Ctl[1].ItemCount = 16) and
@@ -2959,7 +2959,7 @@ begin
         (Wm.SysId <> 0) and (Wm.SysDlg.Ctl[1].ItemCount = 1) and (Pos('недоступний', string(Wm.SysDlg.Ctl[1].Items[0])) > 0));
   Wm.SysDlg.Result := 2;
   WmSystemTake(Wm, Dmg);
-  SetLength(Dmg, 0);
+  RgnClear(Dmg)
   WmSettingsOpen(Wm, Dmg);
   Check('налаштування: десятий пункт "Система" відкриває сторінку',
         (Wm.SetDlg.Ctl[1].ItemCount = 12) and (Wm.SetDlg.Ctl[1].Items[9] = 'Система'));
@@ -3156,7 +3156,7 @@ begin
   RegInit(Reg);
   RegisterStandard(Reg);
   WmInit(Wm, 480, 270);
-  SetLength(Dmg, 0);
+  RgnClear(Dmg)
   WmDashOpen(Wm, Dmg);
   Check('щиток: відкривається, у списку дев''ять рядків', (Wm.DashId <> 0) and (Wm.DashDlg.Ctl[1].ItemCount = 9));
   Check('щиток: перший рядок про час роботи, третій про екран',
@@ -3178,7 +3178,7 @@ begin
   Wm.IconsShown := True;
   Wm.IconX[IconDashboard] := 100;
   Wm.IconY[IconDashboard] := 100;
-  SetLength(Dmg, 0);
+  RgnClear(Dmg)
   CoreHandle(Wm, Reg, MakeMouse(evMouseDouble, 110, 110), Dmg);
   Check('щиток: подвійний клік по іконці відкриває вікно', Wm.DashId <> 0);
 end;
@@ -3196,9 +3196,9 @@ var
 
   procedure Send(Kind, PX, PY: LongInt);
   begin
-    SetLength(Dmg, 0);
+    RgnClear(Dmg)
     CoreHandle(Wm, Reg, MakeMouse(Kind, PX, PY), Dmg);
-    if Length(Dmg) > 0 then
+    if Dmg.Count > 0 then
       WmPaint(Wm, F, Dmg);
   end;
 
@@ -3300,9 +3300,9 @@ var
 
   procedure Send(Kind, PX, PY: LongInt);
   begin
-    SetLength(Dmg, 0);
+    RgnClear(Dmg)
     CoreHandle(Wm, Reg, MakeMouse(Kind, PX, PY), Dmg);
-    if Length(Dmg) > 0 then
+    if Dmg.Count > 0 then
       WmPaint(Wm, F, Dmg);
   end;
 
@@ -3425,7 +3425,7 @@ begin
   Check('іконки: після зняття вибору часткове й повне малювання збігаються', SameFrames(F, G));
   { зсув разом зі столом }
   R := WmIconRect(Wm, 0);
-  SetLength(Dmg, 0);
+  RgnClear(Dmg)
   WmPan(Wm, 7, -5, Dmg);
   R2 := WmIconRect(Wm, 0);
   Check('іконки: їдуть разом зі столом', (R2.L = R.L + 7) and (R2.T = R.T - 5));
@@ -3435,7 +3435,7 @@ begin
   { вікно над іконкою перекриває її }
   DlgInit(IconDlg);
   R := WmIconRect(Wm, 2);
-  SetLength(Dmg, 0);
+  RgnClear(Dmg)
   Cnt := Wm.Count;
   if WmAddDialog(Wm, R.L, R.T, 60, 40, @IconDlg, 'x', 0) then
     Check('іконки: вікно зверху перекриває іконку, клік у нього не виділяє її',
@@ -3468,9 +3468,9 @@ var
 
   procedure Press(K, M: LongInt);
   begin
-    SetLength(Dmg, 0);
+    RgnClear(Dmg)
     CoreHandle(Wm, Reg, MakeKey(K, M), Dmg);
-    if Length(Dmg) > 0 then
+    if Dmg.Count > 0 then
       WmPaint(Wm, F, Dmg);
   end;
 
@@ -3507,7 +3507,7 @@ begin
   Check('екран: примусовий x1 лишається x1', ScreenEffectiveScale(ScreenCfg, 1920, 1080) = 1);
   ScreenCfgDefault(ScreenCfg);
   Check('екран: типове полотно збірки 960x540 (стандарт)', (ScreenCfg.Canvas = 1) and (ScreenCfg.ScaleSel = ScaleAuto));
-  SetLength(Dmg, 0);
+  RgnClear(Dmg)
   WmScreenOpen(Wm, Dmg);
   Check('екран: вікно відкрито, поточний вибір у списках',
         (Wm.Count = N0 + 1) and (Wm.Win[Wm.Count - 1].Title = 'Екран') and (Wm.ScrDlg.Ctl[1].Sel = 1) and
@@ -3532,7 +3532,7 @@ begin
         (ScreenRevertSeconds(0, 10000) = 10) and (ScreenRevertSeconds(9800, 10000) = 1) and
         (ScreenRevertSeconds(10000, 10000) = 0) and (ScreenRevertSeconds(12000, 10000) = 0));
   N1 := Wm.Count;
-  SetLength(Dmg, 0);
+  RgnClear(Dmg)
   WmScreenConfirmOpen(Wm, 10, Dmg);
   Check('екран: вікно підтвердження відкрито, показує секунди',
         (Wm.Count = N1 + 1) and (Wm.ConfId <> 0) and (Wm.ConfDlg.Ctl[1].Text = 'Повернення через 10 с'));
@@ -3559,7 +3559,7 @@ begin
   Check('увага: "Вийти з оболонки" просить вихід', Wm.QuitRequested and (Wm.Count = N0 - 1));
   Wm.QuitRequested := False;
   Press(kDel, modCtrl or modAlt);
-  SetLength(Dmg, 0);
+  RgnClear(Dmg)
   CoreHandle(Wm, Reg, MakeMouse(evMouseDown, 0, 0), Dmg);
   Check('увага: клік поза нею не закриває її без вибору', Wm.Count >= N0);
   Press(kEsc, 0);
@@ -3605,9 +3605,9 @@ var
 
   procedure Press(K, M: LongInt);
   begin
-    SetLength(Dmg, 0);
+    RgnClear(Dmg)
     CoreHandle(Wm, Reg, MakeKey(K, M), Dmg);
-    if Length(Dmg) > 0 then
+    if Dmg.Count > 0 then
       WmPaint(Wm, F, Dmg);
   end;
 
@@ -3684,9 +3684,9 @@ var
 
   procedure Press(K, M: LongInt);
   begin
-    SetLength(Dmg, 0);
+    RgnClear(Dmg)
     CoreHandle(Wm, Reg, MakeKey(K, M), Dmg);
-    if Length(Dmg) > 0 then
+    if Dmg.Count > 0 then
       WmPaint(Wm, F, Dmg);
   end;
 
@@ -3767,7 +3767,7 @@ begin
   Check('командер: "Інша панель" міняє активну', Fm^.Active = 1);
   { команда без командера у передньому вікні ігнорується }
   Wm.Win[Wm.Count - 1].Kind := 1;
-  SetLength(Dmg, 0);
+  RgnClear(Dmg)
   WmCommanderCmd(Wm, cmFmDelete, Dmg);
   Check('командер: команда без Командера у передньому вікні ігнорується', Wm.FmId = 0);
 end;
@@ -3784,9 +3784,9 @@ var
 
   procedure Press(K, M: LongInt);
   begin
-    SetLength(Dmg, 0);
+    RgnClear(Dmg)
     CoreHandle(Wm, Reg, MakeKey(K, M), Dmg);
-    if Length(Dmg) > 0 then
+    if Dmg.Count > 0 then
       WmPaint(Wm, F, Dmg);
   end;
 
@@ -3826,9 +3826,9 @@ var
 
   procedure Press(K, M: LongInt);
   begin
-    SetLength(Dmg, 0);
+    RgnClear(Dmg)
     CoreHandle(Wm, Reg, MakeKey(K, M), Dmg);
-    if Length(Dmg) > 0 then
+    if Dmg.Count > 0 then
       WmPaint(Wm, F, Dmg);
   end;
 
@@ -4061,10 +4061,10 @@ begin
     FillChar(AppWm, SizeOf(AppWm), 0);
     WmInit(AppWm, 480, 270);
     RegInit(Reg);
-    SetLength(Dmg, 0);
+    RgnClear(Dmg)
     CoreHandle(AppWm, Reg, MakeKey(kLayout, modShift), Dmg);
     Check('розкладка: подія layout перемикає розкладку й перемальовує стрічку',
-          (LayoutCur = LayoutUk) and (Length(Dmg) > 0));
+          (LayoutCur = LayoutUk) and (Dmg.Count > 0));
     CoreHandle(AppWm, Reg, MakeKey(kLayout, 0), Dmg);
     Check('розкладка: друге перемикання повертає США', LayoutCur = LayoutUs);
   end;
