@@ -318,7 +318,7 @@ begin
   Wm.BgMode := BgMode;
   Wm.BgNegative := BgNegative;
   Wm.IconsShown := True;
-  SetLength(Damage, 0);
+  RgnClear(Damage)
   WmDockApply(Wm, Damage);
   RealFsInit(PackageFs, '');
   WmDeskPackagesLoad(Wm, RealFsAsFs(PackageFs), '/bazar');
@@ -400,7 +400,7 @@ begin
     else
       WriteLn('агент може під''єднатися: ', AgentSocketPath);
   end;
-  SetLength(Damage, 0);
+  RgnClear(Damage)
   ToFrame(Inp.PX, Inp.PY);
   Present;
   LpDown := False; LpX := 0; LpY := 0; LpAt := 0;
@@ -588,7 +588,7 @@ begin
       end;
       ResetPointer;
       WmPaintAll(Wm, F);
-      SetLength(Damage, 0);
+      RgnClear(Damage)
       Dirty := True;
     end;
     { вікно підтвердження: відповідь людини або кінець часу }
@@ -614,7 +614,7 @@ begin
         Relayout;
         ResetPointer;
         WmPaintAll(Wm, F);
-        SetLength(Damage, 0);
+        RgnClear(Damage)
         Dirty := True;
       end
       else if Left <> ConfLeft then
@@ -706,15 +706,15 @@ begin
       WmEggTick(Wm, Damage);
       Dirty := True;
     end;
-    if Length(Damage) > 0 then
+    if Damage.Count > 0 then
     begin
-      if Length(Damage) > 4 then
+      if Damage.Count > 4 then
         RgnCoalesce(Damage);   { менше шматків: відсікання коштує стільки, скільки їх }
       FrameT0 := FtNowUs;
       FlipCursor;
       WmPaint(Wm, F, Damage);
       FlipCursor;
-      SetLength(Damage, 0);
+      RgnClear(Damage)
       Painted := True;
     end;
     if Dirty then
