@@ -323,9 +323,9 @@ begin
       F.Clip := V;
       DrawWindow(F, Wm.Win[I], I = KeyTop(Wm));
     end;
-    for K := 0 to High(Parts) do
+    for K := 0 to Parts.Count - 1 do
     begin
-      SetLength(T, 0);
+      RgnClear(T);
       RgnAddRect(T, Parts[K]);
       RgnSubtractRect(T, MenuBarRect(Wm));
       for M := 0 to T.Count - 1 do
@@ -334,7 +334,7 @@ begin
   end;
   V := Damage;
   RgnSubtractRegion(V, Covered);
-  if Length(V) > 0 then
+  if V.Count > 0 then
   begin
     F.Clip := V;
     DrawDesktop(F, Wm);
@@ -365,7 +365,7 @@ begin
       F.Clip := InDrop;
       DrawDropdown(F, Wm);
       F.ClipOn := False;
-      SetLength(F.Clip, 0);
+      RgnClear(F.Clip)
     end;
   end;
   if not Wm.DockOpen then
@@ -378,7 +378,7 @@ begin
     F.Clip := InDock;
     DrawDock(F, Wm);
     F.ClipOn := False;
-    SetLength(F.Clip, 0);
+    RgnClear(F.Clip)
   end;
 end;
 
@@ -393,7 +393,7 @@ begin
     F.Clip := Damage;
     EggDraw(F, Wm.Egg, MenuBarH);
     F.ClipOn := False;
-    SetLength(F.Clip, 0);
+    RgnClear(F.Clip)
   end;
   if not Wm.StarOpen then
     Exit;
@@ -402,7 +402,7 @@ begin
   F.Clip := InStar;
   DrawStar(F, Wm);
   F.ClipOn := False;
-  SetLength(F.Clip, 0);
+  RgnClear(F.Clip)
 end;
 
 
