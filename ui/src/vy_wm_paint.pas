@@ -312,7 +312,7 @@ begin
     for K := 0 to Parts.Count - 1 do
     begin
       T := Damage;
-      RgnIntersectRect(T, Parts[K]);
+      RgnIntersectRect(T, Parts.Items[K]);
       for M := 0 to T.Count - 1 do
         RgnAddRect(V, T.Items[M]);
     end;
@@ -326,7 +326,7 @@ begin
     for K := 0 to Parts.Count - 1 do
     begin
       RgnClear(T);
-      RgnAddRect(T, Parts[K]);
+      RgnAddRect(T, Parts.Items[K]);
       RgnSubtractRect(T, MenuBarRect(Wm));
       for M := 0 to T.Count - 1 do
         RgnAddRect(Covered, T.Items[M]);
