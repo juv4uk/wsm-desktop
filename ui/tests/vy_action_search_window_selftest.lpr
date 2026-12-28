@@ -200,7 +200,7 @@ begin
   Checks := 0;
   Failures := 0;
   ActionRuns := 0;
-  Damage := nil;
+  RgnClear(Damage);
   LayoutCur := LayoutUk;
   RegInit(Reg);
   RegisterStandard(Reg);
