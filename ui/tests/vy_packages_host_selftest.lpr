@@ -84,7 +84,7 @@ begin
   Checks := 0;
   Failures := 0;
   BuildStartDesktop(Wm, Frame);
-  RgnClear(Damage)
+  RgnClear(Damage);
   PackagesHostBind;
   { Реальне покоління записуємо в тимчасовий каталог, а потім читаємо
     через той самий callback, який використовує вікно Bazar. }
@@ -179,7 +179,7 @@ begin
   end;
 
   BuildStartDesktop(Wm, Frame);
-  RgnClear(Damage)
+  RgnClear(Damage);
   PackagesHostBind;
 
   InstallThroughWindow(GoodRoot, GoodNar);
