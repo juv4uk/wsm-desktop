@@ -101,7 +101,7 @@ begin
   F.Height := AHeight;
   F.Stride := (AWidth + 7) div 8;
   F.ClipOn := False;
-  SetLength(F.Clip, 0);
+  RgnClear(F.Clip);
   SetLength(F.Bits, F.Stride * AHeight);
   if Length(F.Bits) > 0 then
     FillChar(F.Bits[0], Length(F.Bits), 0);
@@ -117,7 +117,7 @@ begin
   if Length(S.Bits) > 0 then
     Move(S.Bits[0], D.Bits[0], Length(S.Bits));
   D.ClipOn := False;
-  SetLength(D.Clip, 0);
+  RgnClear(D.Clip);
 end;
 
 function FrameGetPhys(const F: TFrame; X, Y: LongInt): Boolean;
