@@ -47,7 +47,7 @@ begin
   Failed := 0;
 
   WmInit(Wm, 640, 400);
-  SetLength(Damage, 0);
+  RgnClear(Damage)
   EditorHostBind;
   EditorOpenMemory(Wm, 'demo.pas', 'unit Demo;'#10'end.'#10, Damage);
 
