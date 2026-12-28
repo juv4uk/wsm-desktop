@@ -919,8 +919,7 @@ begin
   StarWasOpen := Wm.StarOpen;
   WhiskerOpened := False;
   WhiskerAction := False;
-  RgnClear(Damage)
-
+  RgnClear(Damage);
   WsmKernelInputHideCursor;
   CoreHandle(Wm, Reg, E, Damage);
   { Докази фіксуємо як умови переходу моделі, але друкуємо лише після Blit:
@@ -1001,14 +1000,14 @@ begin
       ScreenConfirmDeadline := Int64(WsmKernelIrqTicksRead) +
         ScreenConfirmSeconds * 1000;
       ScreenConfirmLeft := ScreenConfirmSeconds;
-      RgnClear(Damage)
+      RgnClear(Damage);
       WmScreenConfirmOpen(Wm, ScreenConfirmSeconds, Damage);
     end
     else
     begin
       ScreenCfg := ScreenBefore;
       RelayoutDesktop;
-      RgnClear(Damage)
+      RgnClear(Damage);
     end;
   end;
 
@@ -1024,7 +1023,7 @@ begin
       ScreenConfirmActive := False;
       ScreenCfg := ScreenBefore;
       RelayoutDesktop;
-      RgnClear(Damage)
+      RgnClear(Damage);
     end;
   end;
 
@@ -1089,7 +1088,7 @@ var
   Damage: TRegion;
   I: LongInt;
 begin
-  RgnClear(Damage)
+  RgnClear(Damage);
   WmSystemOpen(Wm, Damage);
   if Damage.Count > 0 then
   begin
@@ -1109,7 +1108,7 @@ var
 begin
   { Цикл ядра живий — оновлюємо позначку сторожового таймера. }
   WsmKernelWatchdogKick;
-  RgnClear(Damage)
+  RgnClear(Damage);
   Ticks := Int64(WsmKernelIrqTicksRead);
   if ScreenConfirmActive then
   begin
@@ -1120,7 +1119,7 @@ begin
       ScreenConfirmActive := False;
       ScreenCfg := ScreenBefore;
       RelayoutDesktop;
-      RgnClear(Damage)
+      RgnClear(Damage);
     end
     else if Left <> ScreenConfirmLeft then
     begin
