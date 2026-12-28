@@ -93,7 +93,7 @@ begin
   WriteExecutable(SlowCompiler, '#!/bin/sh'#10'exec /bin/sleep 30'#10);
 
   WmInit(Wm, 640, 480);
-  RgnClear(Damage)
+  RgnClear(Damage);
   EditorHostBind;
   EditorHostSetCompilerPath(FakeCompiler);
   EditorOpenMemory(Wm, SourcePath,
