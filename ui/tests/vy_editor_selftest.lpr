@@ -79,7 +79,7 @@ begin
   Failed := 0;
   TestPascalKeywordProjection;
   WmInit(Wm, 480, 270);
-  SetLength(Damage, 0);
+  RgnClear(Damage)
   EditorHostBind;
   Check(not EditorRequestOpen(Wm, '', Damage), 'порожній шлях відхиляється');
   WmAdd(Wm, 12, 12, 80, 40, 3, 'Демо "Про систему"', AppEditor);
