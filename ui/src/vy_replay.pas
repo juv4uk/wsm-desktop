@@ -37,7 +37,7 @@ begin
   QueueInit(Q);
   if not QueuePush(Q, E) then
     begin ReplayLine := 'черга подій переповнена'; Exit; end;
-  SetLength(Damage, 0);
+  RgnClear(Damage);
   while QueuePop(Q, Got) do
   begin
     if Got.Kind = evMouseMove then
@@ -47,7 +47,7 @@ begin
     end;
     CoreHandle(Wm, Reg, Got, Damage);
   end;
-  if Length(Damage) > 0 then
+  if Damage.Count > 0 then
     WmPaint(Wm, F, Damage);
 end;
 
