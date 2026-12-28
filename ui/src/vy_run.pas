@@ -305,6 +305,7 @@ begin
     RunDesktop := FbOpen(Dev, D);
   if RunDesktop <> '' then
     Exit;
+  RgnClear(Damage);
   BuildStartDesktop(Wm, F);   { чистий стіл: значки й меню, без демонстраційних вікон }
   PackagesRegisterMenu(Wm, Damage);
   { налаштування: стан служби, що переживає перезапуск (ADR 0018) }
