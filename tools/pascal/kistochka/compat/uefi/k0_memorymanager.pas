@@ -11,7 +11,6 @@ program k0_memorymanager;
 
 var
   MM, M2: TMemoryManager;
-  I: LongInt;
 
 procedure Put(Value: Byte);
 begin
@@ -48,8 +47,14 @@ begin
 end;
 
 begin
+  if SizeOf(MM) <> 104 then
+  begin
+    Say('KISTOCHKA UEFI MEMORY MANAGER FAIL size');
+    Finish(35);
+  end;
+
   GetMemoryManager(MM);
-  if MM.NeedLock or (MM.GetMem <> nil) then
+  if MM.NeedLock or (MM.GetMem <> nil) or (MM.TryGetMem <> nil) then
   begin
     Say('KISTOCHKA UEFI MEMORY MANAGER FAIL initial');
     Finish(35);
@@ -57,10 +62,12 @@ begin
 
   MM.NeedLock := True;
   MM.GetMem := @FakeGetMem;
+  MM.TryGetMem := @FakeGetMem;
   SetMemoryManager(MM);
 
   GetMemoryManager(M2);
-  if not M2.NeedLock or (M2.GetMem <> MM.GetMem) then
+  if not M2.NeedLock or (M2.GetMem <> MM.GetMem) or
+     (M2.TryGetMem <> MM.TryGetMem) then
   begin
     Say('KISTOCHKA UEFI MEMORY MANAGER FAIL roundtrip');
     Finish(35);
