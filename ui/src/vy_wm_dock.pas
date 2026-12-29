@@ -14,7 +14,7 @@ unit vy_wm_dock;
 interface
 
 uses
-  vy_wm_types, vy_region, vy_frame, vy_text, vy_dock, vy_layout, vy_wm_core;
+  vy_wm_types, vy_region, vy_frame, vy_text, vy_dock, vy_layout;
 
 function DockRect(const Wm: TWm): TRect;
 { Чи стоять годинник і розкладка в доку: лише в закріпленому, щоб не стрибали зі спливним. }
@@ -35,7 +35,8 @@ procedure WmDockApply(var Wm: TWm; var Damage: TRegion);
 
 implementation
 
-   { ActiveTop, WinExtent, WmLayoutDamage }
+uses
+  vy_wm_core;   { ActiveTop, WinExtent, WmLayoutDamage }
 
 function DockRect(const Wm: TWm): TRect;
 begin

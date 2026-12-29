@@ -75,7 +75,8 @@ begin
           Mx := SX + 5;
           My := SY - 4;
           Caption := Cell[K].Name;
-          Caption := Caption + ' ' + Cell[K].Cls;
+          Caption := Caption + ' ';
+          Caption := Caption + Cell[K].Cls;
           DrawTextUtf8(F, Mx, My, Caption, Ink);
         end;
       end;
