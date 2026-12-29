@@ -331,6 +331,8 @@ var
   FD: LongInt;
 {$IFDEF UNIX}
   St: Stat;
+{$ELSE}
+  S: TFileStream;
 {$ENDIF}
 begin
   WritePackageTrustReceipt := False;

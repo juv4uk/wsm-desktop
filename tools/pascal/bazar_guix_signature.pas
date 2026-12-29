@@ -798,11 +798,11 @@ begin
   end;
   Ok := Body;
   fpClose(FD);
+  ReadPrivateKeyFile := Ok;
 {$ELSE}
   ErrorText := 'читання приватного signing key підтримується лише на POSIX';
   Exit;
 {$ENDIF}
-  ReadPrivateKeyFile := Ok;
 end;
 
 function ValidatePrivateKey(const KeyText: RawByteString;

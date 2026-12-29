@@ -192,7 +192,7 @@ var
   R: TRegion;
 begin
   { області }
-  SetLength(R, 0);
+  RgnClear(R);
   RgnAddRect(R, MakeRect(0, 0, 10, 10));
   RgnAddRect(R, MakeRect(5, 5, 15, 15));
   Check('об''єднання не дублює пікселі', RgnArea(R) = 100 + 100 - 25);
@@ -544,10 +544,10 @@ begin
   Check('кадр x3: чорні пікселі є', FrameGetPhys(G, 3, 3) or FrameGetPhys(G, 100, 14) or FrameGetPhys(G, 300, 300) or (Length(G.Bits) > 0));
   FrameInitScaled(H, ShowcaseWidth, ShowcaseHeight, 3);
   Mid := ShowcaseWidth div 2;
-  SetLength(D, 0);
+  RgnClear(D);
   RgnAddRect(D, MakeRect(0, 0, Mid, ShowcaseHeight));
   WmPaint(Wm, H, D);
-  SetLength(D, 0);
+  RgnClear(D);
   RgnAddRect(D, MakeRect(Mid, 0, ShowcaseWidth, ShowcaseHeight));
   WmPaint(Wm, H, D);
   Check('кадр x3: регіональне малювання == повне', SameFrames(G, H));
@@ -565,14 +565,14 @@ var
 begin
   BuildDialogScene(Wm, F, Dlg);
   Check('діалог: фокус на першому елементі (поле)', (Dlg.Focus = 1) and (Dlg.Ctl[1].Kind = ckText));
-  SetLength(D, 0);
+  RgnClear(D);
   Check('діалог: клавіша a дописується в поле', WmDialogKey(Wm, Ord('a'), 0, D) and
         (DlgFieldText(Dlg, 1) = 'Нотаткаa'));
   Check('діалог: Backspace видаляє символ', WmDialogKey(Wm, kBackspace, 0, D) and
         (DlgFieldText(Dlg, 1) = 'Нотатка'));
   WmDialogKey(Wm, kBackspace, 0, D);
   Check('діалог: Backspace видаляє цілу українську літеру', DlgFieldText(Dlg, 1) = 'Нотатк');
-  Check('діалог: пошкоджена область не порожня', Length(D) > 0);
+  Check('діалог: пошкоджена область не порожня', not RgnIsEmpty(D));
   WmDialogKey(Wm, kTab, 0, D);
   Check('діалог: Tab переходить до списку', Dlg.Ctl[Dlg.Focus].Kind = ckList);
   WmDialogKey(Wm, kDown, 0, D);
@@ -608,17 +608,17 @@ begin
   WmAdd(Wm, 60, 40, 60, 40, 2, 'Панель', 4);
   Under := Wm.Win[0].Id;
   Panel := Wm.Win[1].Id;
-  SetLength(D, 0);
+  RgnClear(D);
   Check('ключове: без позначок ключове вікно це верхнє',
         (KeyTop(Wm) = 1) and (KeyTop(Wm) = ActiveTop(Wm)) and (ActiveApp(Wm) = 4));
   WmSetNoKey(Wm, Panel, True, D);
   Check('ключове: панель лишається згори', (ActiveTop(Wm) = 1) and (Wm.Win[1].Id = Panel));
   Check('ключове: клавіші й меню в нижчого вікна',
         (KeyTop(Wm) = 0) and (ActiveApp(Wm) = 3));
-  Check('ключове: заголовки обох перемальовано', Length(D) > 0);
-  SetLength(D, 0);
+  Check('ключове: заголовки обох перемальовано', not RgnIsEmpty(D));
+  RgnClear(D);
   WmSetNoKey(Wm, Panel, True, D);
-  Check('ключове: повторна позначка нічого не пошкоджує', Length(D) = 0);
+  Check('ключове: повторна позначка нічого не пошкоджує', RgnIsEmpty(D));
   WmSetNoKey(Wm, Panel, False, D);
   Check('ключове: зняття повертає клавіші панелі', (KeyTop(Wm) = 1) and (ActiveApp(Wm) = 4));
   WmSetNoKey(Wm, Panel, True, D);
@@ -636,13 +636,13 @@ var
 begin
   WmInit(Wm, 200, 120);
   WmAdd(Wm, 20, 20, 80, 50, 2, 'Вікно', 0);
-  SetLength(D, 0);
+  RgnClear(D);
   WmPointerDown(Wm, 20 + 80 - 3, 20 + 50 - 3, D);
   Check('розмір: клік у куті починає зміну', Wm.Resizing and not Wm.Dragging);
   WmPointerMove(Wm, 20 + 80 - 3 + 30, 20 + 50 - 3 + 10, D);
   Check('розмір: вікно виросло слідом за мишею', (Wm.Win[0].W = 110) and (Wm.Win[0].H = 60));
   Check('розмір: положення не змінилось', (Wm.Win[0].X = 20) and (Wm.Win[0].Y = 20));
-  Check('розмір: пошкоджена область не порожня', Length(D) > 0);
+  Check('розмір: пошкоджена область не порожня', not RgnIsEmpty(D));
   WmPointerMove(Wm, 0, 0, D);
   Check('розмір: не менше мінімуму', (Wm.Win[0].W = MinWinW) and (Wm.Win[0].H = MinWinH));
   WmPointerMove(Wm, 5000, 5000, D);
@@ -744,7 +744,7 @@ var
   TX, A: LongInt;
 begin
   BuildShowcase(Wm, F);
-  SetLength(D, 0);
+  RgnClear(D);
   TX := MenuTitleX(Wm, 0) + 2;
   Check('меню: натискання на заголовку відкриває список', WmMenuPointerDown(Wm, TX, 3, D, A) and Wm.MenuOpen);
   Check('меню: натискання позначено для відпускання', Wm.MenuPress);
@@ -798,7 +798,7 @@ var
     I, XX, YY: LongInt;
     Q: TRect;
   begin
-    SetLength(R, 0);
+    RgnClear(R);
     for XX := 0 to N * N - 1 do M[XX] := False;
     for I := 1 to Cnt do
     begin
@@ -869,23 +869,23 @@ begin
     if not Disjoint(A) then Inc(BadDisjoint);
     C := A; RgnUnionRegion(C, B);
     if not (Same(C, FlatA, 1) and Disjoint(C)) then Inc(Bad);
-    C := Copy(A, 0, Length(A)); RgnIntersectRegion(C, B);
+    C := A; RgnIntersectRegion(C, B);
     if not (Same(C, FlatA, 2) and Disjoint(C)) then Inc(Bad);
-    C := Copy(A, 0, Length(A)); RgnSubtractRegion(C, B);
+    C := A; RgnSubtractRegion(C, B);
     if not (Same(C, FlatA, 3) and Disjoint(C)) then Inc(Bad);
-    C := Copy(A, 0, Length(A)); RgnSubtractRegion(C, B);
+    C := A; RgnSubtractRegion(C, B);
     Frag0 := Frag0 + C.Count;
     RgnCoalesce(C);
     Frag1 := Frag1 + C.Count;
     if not (Same(C, FlatA, 3) and Disjoint(C)) then Inc(Bad);
-    C := Copy(A, 0, Length(A));
+    C := A;
     Bnd := RgnBounds(C);
     for K := 0 to C.Count - 1 do
       if (C.Items[K].L < Bnd.L) or (C.Items[K].R > Bnd.R) or (C.Items[K].T < Bnd.T) or (C.Items[K].B > Bnd.B) then
         Inc(Bad);
     RgnOffset(C, 3, -2);
-    for K := 0 to High(C) do
-      if (C[K].L <> A.Items[K].L + 3) or (C[K].T <> A.Items[K].T - 2) then
+    for K := 0 to C.Count - 1 do
+      if (C.Items[K].L <> A.Items[K].L + 3) or (C.Items[K].T <> A.Items[K].T - 2) then
         Inc(Bad);
   end;
   Check('області: операції збігаються з бітовою картою, шматки не перетинаються', (Bad = 0) and (BadDisjoint = 0));
@@ -977,10 +977,10 @@ begin
   { клавіші через вікно системи }
   WmInit(Wm, 480, 270);
   WmAddCommander(Wm, 20, 20, 300, 150, @C, 'Командер', 0);
-  SetLength(D, 0);
+  RgnClear(D);
   CommanderGoTo(C, 0, '/');
   Check('командер: клавіша v йде через вікно й пошкоджує його',
-        WmCommanderKey(Wm, kDown, 0, D) and (C.Panel[0].Cursor = 1) and (Length(D) > 0));
+        WmCommanderKey(Wm, kDown, 0, D) and (C.Panel[0].Cursor = 1) and (not RgnIsEmpty(D)));
   Check('командер: Tab міняє активну панель', WmCommanderKey(Wm, kTab, 0, D) and (C.Active = 1));
   Check('командер: чужі клавіші не забирає', not WmCommanderKey(Wm, Ord('z'), 0, D));
 end;
@@ -2761,7 +2761,7 @@ begin
   Check('запуск: позначено, звідки запущено', (L.Count = 2) and L.Item[1].Current and not L.Item[0].Current);
 
   WmInit(Wm, 480, 270);
-  SetLength(D, 0);
+  RgnClear(D);
   WmBootOpen(Wm, D);
   Check('запуск: вікно відкрито', Wm.BootId <> 0);
   WmDialogKey(Wm, vy_events.kDown, 0, D);
@@ -2801,7 +2801,7 @@ begin
   Check('хвіст: порожній не гортається', (T.Back = 0) and (TailFirst(T, 5) = 0));
 
   WmInit(Wm, 480, 270);
-  SetLength(D, 0);
+  RgnClear(D);
   EditorOpenMemory(Wm, 'a.pas', 'begin end.', D);
   EditorRunStarted(Wm, D);
   for I := 1 to 30 do
