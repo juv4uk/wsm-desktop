@@ -683,16 +683,20 @@ function ActionRegistrySetState(
   var Error: TActionError
 ): Boolean;
 var
-  I: LongInt;
+  I, K: LongInt;
 begin
   Error := '';
+  { Значення змінної циклу після for не визначене, тож знайдене - окремо. }
   I := -1;
   if (Registry.Count >= 0) and (Registry.Count <= ActionMax) then
-    for I := 0 to Registry.Count - 1 do
-      if (ActionIdentifierEqual(Registry.Items[I].Identifier, Identifier)) and
-         (Registry.Items[I].Source.Kind = askUnowned) then
+    for K := 0 to Registry.Count - 1 do
+      if (ActionIdentifierEqual(Registry.Items[K].Identifier, Identifier)) and
+         (Registry.Items[K].Source.Kind = askUnowned) then
+      begin
+        I := K;
         Break;
-  if (I < 0) or (I >= Registry.Count) then
+      end;
+  if I < 0 then
   begin
     Error := 'невідома дія без власника: ';
     AppendActionIdentifier(Error, Identifier);

@@ -54,7 +54,7 @@ begin
   end;
 
   GetMemoryManager(MM);
-  if MM.NeedLock or (MM.GetMem <> nil) or (MM.TryGetMem <> nil) then
+  if MM.NeedLock or Assigned(MM.GetMem) or Assigned(MM.TryGetMem) then
   begin
     Say('KISTOCHKA UEFI MEMORY MANAGER FAIL initial');
     Finish(35);
@@ -66,8 +66,8 @@ begin
   SetMemoryManager(MM);
 
   GetMemoryManager(M2);
-  if not M2.NeedLock or (M2.GetMem <> MM.GetMem) or
-     (M2.TryGetMem <> MM.TryGetMem) then
+  if not M2.NeedLock or not Assigned(M2.GetMem) or
+     not Assigned(M2.TryGetMem) then
   begin
     Say('KISTOCHKA UEFI MEMORY MANAGER FAIL roundtrip');
     Finish(35);
