@@ -55,7 +55,8 @@ function SysRead(const Root: string; var Info: TSysInfo): string;
 implementation
 
 uses
-  vy_os_types, vy_os, vy_sexpr;
+  vy_os_types, vy_os, vy_sexpr
+  {$IFDEF UNIX}{$IFNDEF WSM_KERNEL}, BaseUnix{$ENDIF}{$ENDIF};
 
 function SysStripComments(const S: string): string;
 var
