@@ -22,9 +22,12 @@ interface
 
 implementation
 
-{ Власний диспетчер пам'яті ядра. wsm.rtlboot є першим unit програми:
-  KHeapInit і KHeapInstall завершуються до initialization залежних unit-ів. }
+{ heapmgr тут лише для порядку, прибирати не можна: його тягне sysutils, і він
+  ставить свій диспетчер пам'яті у своїй initialization. Названий тут, він
+  виконується раніше, а наш - після. Без цього його порожня купа замінює нашу,
+  і ядро зупиняється при запуску з кодом 203. }
 uses
+  heapmgr,
   wsm.kheap;
 
 const
