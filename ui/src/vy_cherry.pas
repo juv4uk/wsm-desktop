@@ -27,40 +27,52 @@ const
     '.#######...',
     '..#####....');
 
+const
+  Steps = 24;
+
+function Bez(A, B, C, K: LongInt): LongInt;
+begin
+  Bez := ((Steps - K) * (Steps - K) * A + 2 * (Steps - K) * K * B + K * K * C) div (Steps * Steps);
+end;
+
+function Sq(DX, DY: LongInt): LongInt;
+begin
+  Sq := DX * DX + DY * DY;
+end;
+
 { Вишенька. У кадрі зі Scale = 1 це піксельний малюнок; у великому кадрі вона малюється
   по-справжньому у фізичних пікселях: круглий плід із відблиском, вигнутий хвостик і
   листочок із прожилкою, що звисає вниз. Усе в логічних одиницях, початок у (X, Y). }
 procedure DrawCherry(var F: TFrame; X, Y: LongInt);
+{ Усе цілими числами в 1/1024 логічної одиниці: ядро й "Кісточка" без дробових.
+  Відстані порівнюються квадратами, тож корінь не потрібен. }
 const
-  Steps = 24;
+  { ширина листочка в точці K/24: 1,4*sin(pi*u)*(1-0,3u) }
+  LeafW: array[0..Steps] of LongInt = (
+    0, 185, 362, 528, 681, 818, 938, 1038, 1117, 1175, 1212, 1226, 1219,
+    1190, 1142, 1076, 993, 896, 786, 665, 538, 405, 269, 133, 0);
 var
-  StemX, StemY, LeafX, LeafY: array[0..Steps] of Double;
-  PX, PY, I: LongInt;
-  LX, LY, T, U, D, W, BestD, BestT: Double;
+  StemX, StemY, LeafX, LeafY: array[0..Steps] of LongInt;
+  PX, PY, I, LX, LY, BestD, BestK: LongInt;
   Ink: Boolean;
 
-  function Bez(A, B, C, Tt: Double): Double;
-  begin
-    Bez := (1 - Tt) * (1 - Tt) * A + 2 * (1 - Tt) * Tt * B + Tt * Tt * C;
-  end;
-
-  { найближча точка кривої: відстань і параметр }
-  procedure Nearest(const CX, CY: array of Double; PXf, PYf: Double);
+  { найближча точка кривої: квадрат відстані й номер }
+  procedure Nearest(Leaf: Boolean);
   var
-    K: LongInt;
-    DX, DY, Dd: Double;
+    K, Dd: LongInt;
   begin
-    BestD := 1E9;
-    BestT := 0;
+    BestD := 2000000000;
+    BestK := 0;
     for K := 0 to Steps do
     begin
-      DX := CX[K] - PXf;
-      DY := CY[K] - PYf;
-      Dd := Sqrt(DX * DX + DY * DY);
+      if Leaf then
+        Dd := Sq(LeafX[K] - LX, LeafY[K] - LY)
+      else
+        Dd := Sq(StemX[K] - LX, StemY[K] - LY);
       if Dd < BestD then
       begin
         BestD := Dd;
-        BestT := K / Steps;
+        BestK := K;
       end;
     end;
   end;
@@ -73,43 +85,38 @@ begin
   end;
   for I := 0 to Steps do
   begin
-    T := I / Steps;
-    StemX[I] := Bez(4.1, 4.2, 5.6, T);
-    StemY[I] := Bez(3.4, 1.9, 1.2, T);
-    LeafX[I] := Bez(5.6, 9.2, 9.7, T);
-    LeafY[I] := Bez(1.2, 0.9, 4.7, T);
+    StemX[I] := Bez(4198, 4301, 5734, I);
+    StemY[I] := Bez(3482, 1946, 1229, I);
+    LeafX[I] := Bez(5734, 9421, 9933, I);
+    LeafY[I] := Bez(1229, 922, 4813, I);
   end;
   for PY := 0 to 9 * F.Scale - 1 do
     for PX := 0 to 11 * F.Scale - 1 do
     begin
-      LX := (PX + 0.5) / F.Scale;
-      LY := (PY + 0.5) / F.Scale;
-      Ink := False;
+      { середина фізичного пікселя }
+      LX := (2 * PX + 1) * 512 div F.Scale;
+      LY := (2 * PY + 1) * 512 div F.Scale;
       { плід }
-      D := Sqrt((LX - 4.0) * (LX - 4.0) + (LY - 6.0) * (LY - 6.0));
-      if D <= 3.0 then
-        Ink := True;
+      Ink := Sq(LX - 4096, LY - 6144) <= 9437184;
       { відблиск }
-      if Ink and (Sqrt((LX - 2.9) * (LX - 2.9) + (LY - 5.1) * (LY - 5.1)) <= 0.65) then
+      if Ink and (Sq(LX - 2970, LY - 5222) <= 443556) then
         Ink := False;
       { хвостик }
       if not Ink then
       begin
-        Nearest(StemX, StemY, LX, LY);
-        if BestD <= 0.3 then
+        Nearest(False);
+        if BestD <= 94249 then
           Ink := True;
       end;
       { листочок: ширина росте до середини й спадає до вістря }
       if not Ink then
       begin
-        Nearest(LeafX, LeafY, LX, LY);
-        U := BestT;
-        W := 1.4 * Sin(Pi * U) * (1 - 0.3 * U);
-        if BestD <= W then
+        Nearest(True);
+        if BestD <= LeafW[BestK] * LeafW[BestK] then
         begin
           Ink := True;
-          { прожилка }
-          if (BestD <= 0.14) and (U > 0.12) and (U < 0.8) then
+          { прожилка: 0,12 < u < 0,8 це номери 3..19 }
+          if (BestD <= 20449) and (BestK >= 3) and (BestK <= 19) then
             Ink := False;
         end;
       end;
