@@ -53,7 +53,7 @@ function ShStatus(const Path: string; var L: TShList): string;
 implementation
 
 uses
-  vy_text
+  vy_text, vy_sexpr
   {$IFDEF UNIX}
     {$IFNDEF WSM_KERNEL}, BaseUnix, Sockets{$ENDIF}
   {$ENDIF};

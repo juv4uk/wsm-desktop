@@ -88,6 +88,7 @@ procedure TestRegions;
 var
   R, S: TRegion;
   A: TRect;
+  I: LongInt;
 begin
   RgnClear(R);
   Check('порожня область порожня', RgnIsEmpty(R), '');

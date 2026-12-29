@@ -94,12 +94,12 @@ begin
     Rects := F.Clip
   else
   begin
-    SetLength(Rects, 1);
-    Rects[0] := MakeRect(0, 0, FrameW(F), FrameH(F));
+    RgnClear(Rects);
+    RgnAddRect(Rects, MakeRect(0, 0, FrameW(F), FrameH(F)));
   end;
-  for I := 0 to High(Rects) do
+  for I := 0 to Rects.Count - 1 do
   begin
-    R := Rects[I];
+    R := Rects.Items[I];
     if R.L < 0 then R.L := 0;
     if R.T < 0 then R.T := 0;
     if R.R > FrameW(F) then R.R := FrameW(F);
@@ -136,12 +136,12 @@ begin
     Rects := F.Clip
   else
   begin
-    SetLength(Rects, 1);
-    Rects[0] := MakeRect(0, 0, FrameW(F), FrameH(F));
+    RgnClear(Rects);
+    RgnAddRect(Rects, MakeRect(0, 0, FrameW(F), FrameH(F)));
   end;
-  for I := 0 to High(Rects) do
+  for I := 0 to Rects.Count - 1 do
   begin
-    R := Rects[I];
+    R := Rects.Items[I];
     if R.L < 0 then R.L := 0;
     if R.T < 0 then R.T := 0;
     if R.R > FrameW(F) then R.R := FrameW(F);
