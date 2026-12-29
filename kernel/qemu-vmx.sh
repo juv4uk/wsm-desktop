@@ -67,6 +67,11 @@ scenario() {
     fi
   done
   grep -a 'WSM-VMX\|WSM-VTD\|WSM-EXCEPTION' "$log" | tr -d '\r' | sed "s/^/  $name: /" || true
+  # без цього збій завантаження в CI нічого не каже: показуємо, де ядро спинилось
+  if ! grep -aqF 'WSM-K1 LOOP=READY' "$log"; then
+    echo "  $name: останні рядки послідовного порту:"
+    tail -n 25 "$log" | tr -d '\r' | sed "s/^/  $name| /"
+  fi
 }
 
 scenario none tcg qemu64 'WSM-VMX support=none'

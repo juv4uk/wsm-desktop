@@ -556,18 +556,22 @@ var
   I, Len: LongInt;
   Ch: Byte;
 begin
-  D.Model := '';
+  { Довжина - до останнього видимого знака: хвіст пробілів і сміття не беремо. }
+  Len := 0;
   for I := 0 to 39 do
+  begin
+    Ch := P[24 + I];
+    if (Ch > 32) and (Ch <= 126) and (Ch <> Ord('?')) then
+      Len := I + 1;
+  end;
+  D.Model := '';
+  for I := 0 to Len - 1 do
   begin
     Ch := P[24 + I];
     if (Ch < 32) or (Ch > 126) then
       Ch := Ord('?');
     D.Model := D.Model + Char(Ch);
   end;
-  Len := Length(D.Model);
-  while (Len > 0) and ((D.Model[Len] = ' ') or (D.Model[Len] = '?')) do
-    Dec(Len);
-  D.Model := Copy(D.Model, 1, Len);
 end;
 
 function BufZeroOrOnes(P: PByte; N: LongWord): Boolean;
