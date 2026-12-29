@@ -5288,9 +5288,9 @@ begin
   case Tree^.Nodes[Inner].Kind of
     akCharacterLiteral:
       IsCharOperandNode := True;
-    akIndexExpression:
+    akIndexExpression, akFieldExpression:
       begin
-        { `Arr[I]` над масивом Char, `PChar[I]` і `AnsiString[I]` - теж
+        { `Arr[I]` над масивом Char, `PChar[I]`, `AnsiString[I]` і поле `R.C` - теж
           значення Char. Без цієї гілки `S := S + Buf[I]` відмовляв
           ceTypeMismatch: операндом конкатенації він не ставав, а шлях
           AnsiString його не брав. }
@@ -5349,8 +5349,15 @@ begin
         end
         else
         begin
-          if not FindSymbol(Inner, Symbol) or Symbol.IsConst then
+          if not FindSymbol(Inner, Symbol) then
             Exit;
+          { Символьна стала (`Dirs + OS_PATH_DELIM`) - такий самий операнд,
+            як літерал: FPC її приймає. }
+          if Symbol.IsConst then
+          begin
+            IsCharOperandNode := Symbol.ConstExpr.Cls = ecC;
+            Exit;
+          end;
           D := Symbol.Desc;
         end;
         IsCharOperandNode := (D >= 0) and (Descs[D].Kind = dkScalar) and

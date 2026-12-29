@@ -56,6 +56,9 @@ uses
 type
   TIconRows = array[0..IconSize - 1] of string;
 
+const
+  DirSep = {$IFDEF WINDOWS}';'{$ELSE}':'{$ENDIF};   { розділювач переліку тек }
+
 function ThemeNameValid(const Name: string): Boolean;
 var
   I: LongInt;
@@ -89,7 +92,7 @@ begin
       if OsDirExists(Candidate) = osOk then
       begin
         if ThemeBazarDirs <> '' then
-          ThemeBazarDirs := ThemeBazarDirs + PathSeparator;
+          ThemeBazarDirs := ThemeBazarDirs + DirSep;
         ThemeBazarDirs := ThemeBazarDirs + Candidate;
       end;
     end;
@@ -105,26 +108,26 @@ end;
 
 function ThemeDirs: string;
 var
-  BazarRoot, PackageDirs: string;
+  BazarRoot, PackageDirs, Dirs: string;
 begin
-  ThemeDirs := OsGetEnv('VY_THEMES');
-  if ThemeDirs <> '' then
-    Exit;
-  {$IFDEF WINDOWS}
-  ThemeDirs := '';
-  {$ELSE}
-  ThemeDirs := '/var/lib/vyshnia/themes:/run/current-system/profile/share/vyshnia/themes';
-  {$ENDIF}
-  BazarRoot := OsGetEnv('BAZAR_ROOT');
-  if BazarRoot = '' then
-    BazarRoot := '/bazar';
-  PackageDirs := ThemeBazarDirs(BazarRoot);
-  if PackageDirs <> '' then
+  Dirs := OsGetEnv('VY_THEMES');
+  if Dirs = '' then
   begin
-    if ThemeDirs <> '' then
-      ThemeDirs := ThemeDirs + PathSeparator;
-    ThemeDirs := ThemeDirs + PackageDirs;
+    {$IFNDEF WINDOWS}
+    Dirs := '/var/lib/vyshnia/themes:/run/current-system/profile/share/vyshnia/themes';
+    {$ENDIF}
+    BazarRoot := OsGetEnv('BAZAR_ROOT');
+    if BazarRoot = '' then
+      BazarRoot := '/bazar';
+    PackageDirs := ThemeBazarDirs(BazarRoot);
+    if PackageDirs <> '' then
+    begin
+      if Dirs <> '' then
+        Dirs := Dirs + DirSep;
+      Dirs := Dirs + PackageDirs;
+    end;
   end;
+  ThemeDirs := Dirs;
 end;
 
 procedure ThemeReset;
@@ -369,9 +372,9 @@ begin
   Rest := ThemeDirs;
   while Rest <> '' do
   begin
-    P := Pos(PathSeparator, Rest);
-    if P = 0 then
-      P := Length(Rest) + 1;
+    P := 1;
+    while (P <= Length(Rest)) and (Rest[P] <> DirSep) do
+      Inc(P);
     Dir := Copy(Rest, 1, P - 1);
     Delete(Rest, 1, P);
     if (Dir <> '') and (OsDirExists(OsIncludeTrailingPathDelimiter(Dir) + Name) = osOk) then
