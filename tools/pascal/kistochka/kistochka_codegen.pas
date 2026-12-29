@@ -10572,11 +10572,6 @@ var
   ArgInner, ArgDesc: LongInt;
   Writable: Boolean;
 begin
-  if Target <> ctLinux then
-  begin
-    Fail(ceUnsupported, Node);
-    Exit;
-  end;
   if (Argument < 0) or (Tree^.Nodes[Argument].NextSibling >= 0) then
   begin
     Fail(ceUnsupported, Node);

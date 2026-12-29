@@ -1439,6 +1439,7 @@ begin
   WmPaintReference(Wm, G);
   Check('орнамент: фон малюється однаково в повному й еталонному проході', SameFrames(F, G));
   Check('орнамент: рівень масштабу діє на орнаменті', WmZoomEff(Wm) = 10);
+  RgnClear(Dmg);
   WmZoomBy(Wm, -3, Dmg);
   Check('орнамент: "Ближче" змінює рівень', Wm.Zoom = 7);
 end;
