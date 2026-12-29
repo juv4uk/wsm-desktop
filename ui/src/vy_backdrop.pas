@@ -35,6 +35,7 @@ var
   N, K, SX, SY, Mx, My: LongInt;
   W: Int64;
   Ink: Boolean;
+  Caption: string;
   Z, CX, CY: LongInt;
   GX0, GY0: Int64;
 begin
@@ -73,7 +74,9 @@ begin
         begin
           Mx := SX + 5;
           My := SY - 4;
-          DrawTextUtf8(F, Mx, My, string(Cell[K].Name) + ' ' + Cell[K].Cls, Ink);
+          Caption := Cell[K].Name;
+          Caption := Caption + ' ' + Cell[K].Cls;
+          DrawTextUtf8(F, Mx, My, Caption, Ink);
         end;
       end;
     end;

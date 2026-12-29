@@ -411,7 +411,7 @@ function ActionDispatch(
   var ActionIndex: LongInt
 ): TActionDispatchResult;
 var
-  ExecutorIndex, I, AnyIndex: LongInt;
+  ExecutorIndex: LongInt;
   Error: TActionError;
 begin
   ActionIndex := -1;
@@ -431,22 +431,10 @@ begin
   { Ідентифікатор може повторюватися в різних типах джерел.
     Спершу шукаємо пару "власник + ID", а лише потім повідомляємо,
     що такий текстовий ID належить іншому джерелу. }
-  ActionIndex := -1;
-  AnyIndex := -1;
-  for I := 0 to Actions.Count - 1 do
-    if Actions.Items[I].Identifier = Identifier then
-    begin
-      if AnyIndex < 0 then
-        AnyIndex := I;
-      if ActionSourceEqual(Actions.Items[I].Source, Source) then
-      begin
-        ActionIndex := I;
-        Break;
-      end;
-    end;
+  ActionIndex := ActionRegistryFindIdFromSource(Actions, Source, Identifier);
   if ActionIndex < 0 then
   begin
-    if AnyIndex >= 0 then
+    if ActionRegistryFindId(Actions, Identifier) >= 0 then
       ActionDispatch := adrWrongOwner
     else
       ActionDispatch := adrUnknownAction;
