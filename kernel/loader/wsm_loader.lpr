@@ -13,7 +13,7 @@
 }
 program wsm_loader;
 
-{$mode fpc}{$modeswitch result}{$modeswitch out}{$H-}{$POINTERMATH ON}{$Q-}{$R-}{$asmMode intel}{$CODEPAGE UTF8}
+{$mode fpc}{$H-}{$POINTERMATH ON}{$Q-}{$R-}{$asmMode intel}{$CODEPAGE UTF8}
 
 uses
   {$IFDEF WSM_USB_PHYSICAL}wsm.pci, wsm.heci,{$ENDIF}
@@ -246,7 +246,7 @@ begin
   if Boot^.AllocatePages(1, TypeLoaderData, Count, Address) <> 0 then
     Halt_('WSM-LOADER FAIL: no memory');
   Zero(PByte(PtrUInt(Address)), Count * PageBytes);
-  Result := Address;
+  Pages := Address;
 end;
 
 { Таблиця наступного рівня за записом Index; створює її, якщо нема. }
@@ -254,7 +254,7 @@ function Next(Table: PQWord; Index: PtrUInt): PQWord;
 begin
   if (Table[Index] and Present) = 0 then
     Table[Index] := Pages(1) or Present or Writable;
-  Result := PQWord(PtrUInt(Table[Index] and AddressMask));
+  Next := PQWord(PtrUInt(Table[Index] and AddressMask));
 end;
 
 { Заборона виконання: якщо процесор її вміє, вмикає EFER.NXE і віддає біт NX
@@ -373,7 +373,7 @@ begin
   F := nil;
   if Volume^.Open(Volume, F, @Name[0], 1, 0) <> 0 then
     Halt_('WSM-LOADER FAIL: no kernel-x86_64');
-  Result := F;
+  OpenKernel := F;
 end;
 
 { Кладе PT_LOAD ядра в суцільний кусок пам'яті й відображає за їх адресами. }
@@ -395,22 +395,22 @@ begin
   Low_ := High(QWord);
   High_ := 0;
   for I := 0 to Header.PhNum - 1 do
-    with Segments[I] do
-      if Kind = 1 then
-      begin
-        if ((VAddr and (PageBytes - 1)) <> 0) or (VAddr < PhysOffset) or (FileSize > MemSize) then
-          Halt_('WSM-LOADER FAIL: bad segment');
-        if VAddr < Low_ then Low_ := VAddr;
-        if VAddr + MemSize > High_ then High_ := VAddr + MemSize;
-      end;
+    if Segments[I].Kind = 1 then
+    begin
+      if ((Segments[I].VAddr and (PageBytes - 1)) <> 0) or (Segments[I].VAddr < PhysOffset) or
+         (Segments[I].FileSize > Segments[I].MemSize) then
+        Halt_('WSM-LOADER FAIL: bad segment');
+      if Segments[I].VAddr < Low_ then Low_ := Segments[I].VAddr;
+      if Segments[I].VAddr + Segments[I].MemSize > High_ then
+        High_ := Segments[I].VAddr + Segments[I].MemSize;
+    end;
   if High_ <= Low_ then
     Halt_('WSM-LOADER FAIL: empty kernel');
   Phys := Pages((High_ - Low_ + PageBytes - 1) div PageBytes);
   for I := 0 to Header.PhNum - 1 do
-    with Segments[I] do
-      if Kind = 1 then
-        if FileSize > 0 then
-          ReadAt(F, Offset, Pointer(PtrUInt(Phys + (VAddr - Low_))), FileSize);
+    if (Segments[I].Kind = 1) and (Segments[I].FileSize > 0) then
+      ReadAt(F, Segments[I].Offset,
+        Pointer(PtrUInt(Phys + (Segments[I].VAddr - Low_))), Segments[I].FileSize);
   for I := 0 to Header.PhNum - 1 do
     if Segments[I].Kind = 1 then
     begin
@@ -429,7 +429,7 @@ begin
         Inc(At, PageBytes);
       end;
     end;
-  Result := Header.Entry;
+  LoadKernel := Header.Entry;
 end;
 
 { Ставить режим GOP заданої роздільності. False: такого режиму в переліку нема.
@@ -453,8 +453,8 @@ begin
     if (G^.QueryMode(Gop, Number, InfoSize, Info) = 0) and (Info <> nil) and
       (Info^.Width = W) and (Info^.Height = H) and (Info^.PixelFormat <= 1) then
     begin
-      Result := G^.SetMode(Gop, Number) = 0;
-      if Result then
+      UseMode := G^.SetMode(Gop, Number) = 0;
+      if UseMode then
         Say('WSM-LOADER screen: mode set')
       else
         Say('WSM-LOADER screen: mode refused');
@@ -462,11 +462,11 @@ begin
     end;
     Inc(Number);
   end;
-  Result := False;
+  UseMode := False;
 end;
 
 { Рідна роздільність монітора за EDID. False: EDID нема. }
-function NativeSize(out W, H: LongWord): Boolean;
+function NativeSize(var W, H: LongWord): Boolean;
 type
   PEdid = ^TEdid;
   TEdid = record
@@ -479,7 +479,7 @@ begin
   W := 0;
   H := 0;
   Iface := nil;
-  Result := (Boot^.LocateProtocol(GuidEdidActive, nil, Iface) = 0) and (Iface <> nil) and
+  NativeSize := (Boot^.LocateProtocol(GuidEdidActive, nil, Iface) = 0) and (Iface <> nil) and
     EdidNative(PEdid(Iface)^.Data, PEdid(Iface)^.Size, W, H);
 end;
 
@@ -498,7 +498,7 @@ begin
 end;
 
 { Заповнює поля екрана в BootInfo. }
-procedure SetScreen(Info: PByte; out FrameEnd: QWord);
+procedure SetScreen(Info: PByte; var FrameEnd: QWord);
 var
   Gop: ^TGop;
   Iface: Pointer;
@@ -526,10 +526,10 @@ end;
 function KindOf(MemoryType: LongWord): LongWord;
 begin
   case MemoryType of
-    TypeConventional, TypeBootCode, TypeBootData: Result := 0;   { вільна }
-    TypeLoaderCode, TypeLoaderData: Result := 1;                 { зайнята нами }
+    TypeConventional, TypeBootCode, TypeBootData: KindOf := 0;   { вільна }
+    TypeLoaderCode, TypeLoaderData: KindOf := 1;                 { зайнята нами }
   else
-    Result := 2;
+    KindOf := 2;
   end;
 end;
 
@@ -540,9 +540,10 @@ var
   At: PtrUInt;
   Start, Stop: QWord;
   Kind: LongWord;
+  N: PtrUInt;
 begin
   List := Pointer(Out_);
-  Result := 0;
+  N := 0;
   At := 0;
   while At + DescriptorSize <= MapSize do
   begin
@@ -554,19 +555,20 @@ begin
       Start := PageBytes;                            { нульовий кадр не віддаємо }
     if Stop <= Start then
       Continue;
-    if (Result > 0) and (List[Result - 1].Kind = Kind) and (List[Result - 1].Stop = Start) then
-      List[Result - 1].Stop := Stop
+    if (N > 0) and (List[N - 1].Kind = Kind) and (List[N - 1].Stop = Start) then
+      List[N - 1].Stop := Stop
     else
     begin
-      if Result = MaxRegions then
+      if N = MaxRegions then
         Break;
-      List[Result].Start := Start;
-      List[Result].Stop := Stop;
-      List[Result].Kind := Kind;
-      List[Result].Pad := 0;
-      Inc(Result);
+      List[N].Start := Start;
+      List[N].Stop := Stop;
+      List[N].Kind := Kind;
+      List[N].Pad := 0;
+      Inc(N);
     end;
   end;
+  Regions := N;
 end;
 
 { Найвища адреса пам'яті за мапою прошивки. }
@@ -580,15 +582,15 @@ begin
   Size := MapBytes;
   if Boot^.GetMemoryMap(Size, MapBuffer, Key, DescriptorSize, Version) <> 0 then
     Halt_('WSM-LOADER FAIL: memory map');
-  Result := 4 * Gib;
+  TopOfMemory := 4 * Gib;
   At := 0;
   while At + DescriptorSize <= Size do
   begin
     Kind := PLongWord(MapBuffer + At)^;
     Stop := PQWord(MapBuffer + At + 8)^ + PQWord(MapBuffer + At + 24)^ * PageBytes;
     { лише справжня пам'ять: вікна пристроїв бувають за терабайти }
-    if (Kind <> 11) and (Kind <> 12) and (Kind <> 0) and (Stop > Result) then
-      Result := Stop;
+    if (Kind <> 11) and (Kind <> 12) and (Kind <> 0) and (Stop > TopOfMemory) then
+      TopOfMemory := Stop;
     Inc(At, DescriptorSize);
   end;
 end;
@@ -609,7 +611,7 @@ var
   Key: TInputKey;
   I: LongInt;
 begin
-  Result := False;
+  Pressed := False;
   Input_ := PTextInput(System_^.ConIn);
   if Input_ = nil then
     Exit;
@@ -746,7 +748,7 @@ begin
     end;
   end;
   Halt_('WSM-LOADER FAIL: exit boot services');
-  Result := 0;
+  EfiMain := 0;
 end;
 
 begin

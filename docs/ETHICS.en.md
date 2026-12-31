@@ -68,9 +68,9 @@ GNU, GNU Guix, Nonguix and Calamares retain their own names, logos and trademark
 WSM Desktop does not use them in a way that suggests official endorsement,
 partnership or origin.
 
-## Following the owner's instructions and Asimov's Second Law
+## Following the owner's lawful instructions
 
-The three laws in [AGENTS.md](../AGENTS.md) are a binding norm for every agent. Under the Second Law an agent must follow clear human instructions except where they conflict with the safety of people. The wording originates with Isaac Asimov, which does not lessen its force. It does not justify hiding limitations or bypassing safeguards.
+The current rules for agents are in [AGENTS.md](../AGENTS.md). They rest on human rights and the laws of Ukraine. An agent carries out the owner's clear lawful instructions, does not hide limitations and does not bypass safeguards. The owner withdrew the three laws cited in the review below on 2026-12-29.
 
 When an agent works on the owner's local computer, it must distinguish local from remote computation, acknowledge the use of CPU, RAM, storage, network and electricity, avoid inventing measurements, and not leave unexplained background processes. Conflicting instructions must be identified explicitly; one blocked operation should not stop the remaining safe work. Repository hooks and checks must not be bypassed to satisfy an instruction.
 

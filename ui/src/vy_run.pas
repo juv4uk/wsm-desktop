@@ -24,8 +24,8 @@ implementation
 
 uses
   vy_wm_about, vy_wm_types,
-  SysUtils, vy_region, vy_frame, vy_fb, vy_input, vy_wm, vy_wm_settings, vy_idle, vy_scene, vy_events, vy_cmd, vy_core, vy_app, vy_editor, vy_packages, vy_fm,
-  vy_cells, vy_proto, vy_proc, vy_screen, vy_settings, vy_clock, vy_galaxy, vy_seed, vy_icons, vy_frametime, vy_install_app, vy_easter, vy_theme, vy_realfs, vy_x11, vy_agent_host;
+  SysUtils, vy_region, vy_frame, vy_fb, vy_input, vy_wm_settings, vy_wm_screen, vy_idle, vy_scene, vy_events, vy_cmd, vy_core, vy_app, vy_editor, vy_packages, vy_fm,
+  vy_cells, vy_proto, vy_proc, vy_screen, vy_settings, vy_clock, vy_galaxy, vy_seed, vy_icons, vy_frametime, vy_install_app, vy_easter, vy_theme, vy_realfs, vy_x11, vy_agent_host, vy_wm_menu, vy_wm_dock, vy_wm_commander, vy_wm_desk, vy_wm_paint, vy_wm_events, vy_wm_windows, vy_wm_core;
 
 const
   AppFp = 4;           { номер програми в TWm.Apps }
@@ -82,7 +82,7 @@ var
   AppOn, AppBtn: Boolean;
   LastCol, LastRow, LastBtn: LongInt;
   AppErr: string;
-  EditorFm: TCommander;
+  EditorFm: PCommander;
   EditorFmTitle: string;
 
   { Вікно програми зараз зверху й жодне меню не відкрите: клавіші й мишка йдуть їй. }
@@ -305,6 +305,7 @@ begin
     RunDesktop := FbOpen(Dev, D);
   if RunDesktop <> '' then
     Exit;
+  RgnClear(Damage);
   BuildStartDesktop(Wm, F);   { чистий стіл: значки й меню, без демонстраційних вікон }
   PackagesRegisterMenu(Wm, Damage);
   { налаштування: стан служби, що переживає перезапуск (ADR 0018) }
@@ -318,11 +319,10 @@ begin
   Wm.BgMode := BgMode;
   Wm.BgNegative := BgNegative;
   Wm.IconsShown := True;
-  SetLength(Damage, 0);
+  RgnClear(Damage);
   WmDockApply(Wm, Damage);
-  PackageFs := TRealFs.Create('');
-  WmDeskPackagesLoad(Wm, PackageFs, '/bazar');
-  PackageFs.Free;
+  RealFsInit(PackageFs, '');
+  WmDeskPackagesLoad(Wm, RealFsAsFs(PackageFs), '/bazar');
   if Wm.DeskPackages.Rejected > 0 then
     WriteLn('пакетів із хибними картками або значками пропущено: ',
       Wm.DeskPackages.Rejected);
@@ -401,7 +401,7 @@ begin
     else
       WriteLn('агент може під''єднатися: ', AgentSocketPath);
   end;
-  SetLength(Damage, 0);
+  RgnClear(Damage);
   ToFrame(Inp.PX, Inp.PY);
   Present;
   LpDown := False; LpX := 0; LpY := 0; LpAt := 0;
@@ -589,7 +589,7 @@ begin
       end;
       ResetPointer;
       WmPaintAll(Wm, F);
-      SetLength(Damage, 0);
+      RgnClear(Damage);
       Dirty := True;
     end;
     { вікно підтвердження: відповідь людини або кінець часу }
@@ -615,7 +615,7 @@ begin
         Relayout;
         ResetPointer;
         WmPaintAll(Wm, F);
-        SetLength(Damage, 0);
+        RgnClear(Damage);
         Dirty := True;
       end
       else if Left <> ConfLeft then
@@ -707,15 +707,15 @@ begin
       WmEggTick(Wm, Damage);
       Dirty := True;
     end;
-    if Length(Damage) > 0 then
+    if Damage.Count > 0 then
     begin
-      if Length(Damage) > 4 then
+      if Damage.Count > 4 then
         RgnCoalesce(Damage);   { менше шматків: відсікання коштує стільки, скільки їх }
       FrameT0 := FtNowUs;
       FlipCursor;
       WmPaint(Wm, F, Damage);
       FlipCursor;
-      SetLength(Damage, 0);
+      RgnClear(Damage);
       Painted := True;
     end;
     if Dirty then

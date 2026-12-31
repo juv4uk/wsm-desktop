@@ -61,15 +61,11 @@ begin
   Check(IconCount = Length(ExpectedNames), 'кількість іконок відповідає каталогу');
 
   for I := 0 to IconCount - 1 do
-  begin
-    Check(IconName(I) = ExpectedNames[I],
-      'назва іконки ' + IntToStr(I) + ' відповідає каталогу');
     Check(IconInkCount(I) > 0,
       'іконка ' + ExpectedNames[I] + ' має чорні пікселі');
-  end;
 
-  Check(IconName(-1) = '', 'індекс -1 -> порожня назва');
-  Check(IconName(IconCount) = '', 'індекс за межею -> порожня назва');
+  Check(IconInkCount(-1) = 0, 'індекс -1 не читає каталог');
+  Check(IconInkCount(IconCount) = 0, 'індекс за межею не читає каталог');
 end;
 
 procedure TestStyleSelection;
@@ -262,6 +258,61 @@ begin
   end;
 end;
 
+
+procedure TestThemeOverrideAndClear;
+type
+  TThemeRows = array[0..IconSize - 1] of string;
+  TShortThemeRows = array[0..IconSize - 2] of string;
+var
+  Rows: TThemeRows;
+  ShortRows: TShortThemeRows;
+  F: TFrame;
+  R: LongInt;
+begin
+  Check(IconStyleApply(0), 'перед темою вибрано плаский стиль');
+  for R := 0 to IconSize - 1 do
+    Rows[R] := StringOfChar(' ', IconSize);
+  Rows[0][1] := '#';
+  Check(IconThemeSet(IconCommander, Rows), 'тема приймає рівно 32 рядки по 32 знаки');
+
+  FrameInit(F, IconSize, IconSize);
+  DrawIcon(F, 0, 0, IconCommander, False);
+  Check(FrameBlackCount(F) = 1, 'тема замінює вбудовану іконку одним пікселем');
+
+  for R := 0 to IconSize - 2 do
+    ShortRows[R] := StringOfChar(' ', IconSize);
+  Check(not IconThemeSet(IconCommander, ShortRows),
+    'тема з 31 рядком відхиляється');
+
+  Rows[1][2] := 'x';
+  Check(not IconThemeSet(IconCommander, Rows),
+    'тема з недозволеним символом відхиляється');
+  Rows[1][2] := ' ';
+
+  FrameInit(F, IconSize, IconSize);
+  DrawIcon(F, 0, 0, IconCommander, False);
+  Check(FrameBlackCount(F) = 1,
+    'невдала заміна не пошкоджує попередню тему');
+
+  for R := 0 to IconSize - 1 do
+    Rows[R] := StringOfChar('.', IconSize);
+  Check(IconThemeSet(IconSettings, Rows), 'друга тема приймається окремо');
+  FrameInit(F, IconSize, IconSize);
+  DrawIcon(F, 0, 0, IconSettings, False);
+  Check(FrameBlackCount(F) = 0, 'друга тема повністю замінює малюнок');
+
+  IconThemeClear;
+  FrameInit(F, IconSize, IconSize);
+  DrawIcon(F, 0, 0, IconCommander, False);
+  Check(FrameBlackCount(F) = IconInkCount(IconCommander),
+    'очищення повертає вбудовану іконку Командера');
+  FrameInit(F, IconSize, IconSize);
+  DrawIcon(F, 0, 0, IconSettings, False);
+  Check(FrameBlackCount(F) = IconInkCount(IconSettings),
+    'очищення повертає вбудовану іконку Налаштувань');
+end;
+
+
 begin
   { Внутрішній текст - UTF-8 (літерали CP65001); локаль ранера дає CP_NONE. }
   DefaultSystemCodePage := CP_UTF8;
@@ -272,6 +323,7 @@ begin
   TestInvalidDrawIsNoop;
   TestInverseAndTransparency;
   TestClipping;
+  TestThemeOverrideAndClear;
 
   WriteLn('vy_icons selftest: ', Checks, ' перевірок, ', Failures, ' збоїв');
   if Failures = 0 then

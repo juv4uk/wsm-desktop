@@ -1,11 +1,14 @@
 <!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 # Перехід активних Pascal-джерел WSM на FPC mode — інвентаризація (#3414)
 
-Знімок: `main@5ec0a8110d0beb415a0aed6c6140439219b3b157`, 26.12.2026.
+Знімок: `main@abc44b8`, 27.12.2026 (після кроку з прапорцями збірки).
 Це перший крок [#3413](https://github.com/juv4uk/wsm-desktop/issues/3413) і розширення
 [#2759](https://github.com/juv4uk/wsm-desktop/issues/2759) на весь активний корпус, а не
-лише на Кісточку. Джерела тут не змінені: жодної масової заміни директив, лише перелік,
-класифікація й план малих кроків.
+лише на Кісточку.
+
+**Стан на 27.12.2026:** усі живі Pascal-джерела — у чистому `{$mode fpc}`; `{$mode objfpc}`
+лишився тільки у 71 фікстурі Кісточки (`kistochka/compat/codegen`). У збірці й CI
+`-Mobjfpc` більше немає — скрізь `-Mfpc`.
 
 ## Метод (повторюваний)
 
@@ -23,43 +26,39 @@
 
 ## Зведення
 
-Усього відстежуваних Pascal-файлів (`.pas`, `.pp`, `.lpr`, `.dpr`, `.inc`) — **831**:
-556 програм, 263 units, 12 includes (`.inc`).
-Режим: **objfpc 611**, **fpc 207**, без директиви 13.
+Усього відстежуваних Pascal-файлів (`.pas`, `.pp`, `.lpr`, `.dpr`, `.inc`) — **899**:
+583 програми, 304 units, 12 includes (`.inc`).
+Режим: **fpc 817**, **objfpc 69** (усі — фікстури), без директиви 13 (12 `.inc` і 1 `.lpr`).
 
-| Область | Файлів | objfpc | fpc | none | програм |
-|---|---:|---:|---:|---:|---:|
-| kernel, разом | 133 | 131 | 0 | 2 | 61 |
-| — `kernel/` (верх) | 39 | 39 | 0 | 0 | 20 |
-| — `kernel/src` | 52 | 52 | 0 | 0 | 1 |
-| — `kernel/tests` | 35 | 35 | 0 | 0 | 35 |
-| — `kernel/tools` | 4 | 4 | 0 | 0 | 4 |
-| — `kernel/loader` | 3 | 1 | 0 | 2 | 1 |
-| tools, разом | 425 | 213 | 207 | 5 | 351 |
-| — `tools/pascal` | 424 | 212 | 207 | 5 | 350 |
-| — `tools/fpc-pe` | 1 | 1 | 0 | 0 | 1 |
-| ui, разом | 273 | 267 | 0 | 6 | 144 |
-| — `ui/src` | 127 | 122 | 0 | 5 | 2 |
-| — `ui/tests` | 131 | 130 | 0 | 1 | 131 |
-| — `ui/tools` | 11 | 11 | 0 | 0 | 10 |
-| — `ui/fp` | 2 | 2 | 0 | 0 | 0 |
-| — `ui/fonts` | 2 | 2 | 0 | 0 | 1 |
+| Область | Файлів | objfpc | fpc | none |
+|---|---:|---:|---:|---:|
+| kernel, разом | 133 | 0 | 131 | 2 |
+| — `kernel/` (верх) | 39 | 0 | 39 | 0 |
+| — `kernel/src` | 52 | 0 | 52 | 0 |
+| — `kernel/tests` | 35 | 0 | 35 | 0 |
+| — `kernel/tools` | 4 | 0 | 4 | 0 |
+| — `kernel/loader` | 3 | 0 | 1 | 2 |
+| tools, разом | 463 | 69 | 389 | 5 |
+| — `tools/pascal` | 462 | 69 | 388 | 5 |
+| — `tools/fpc-pe` | 1 | 0 | 1 | 0 |
+| ui, разом | 303 | 0 | 297 | 6 |
+| — `ui/src` | 157 | 0 | 152 | 5 |
+| — `ui/tests` | 131 | 0 | 130 | 1 |
+| — `ui/tools` | 11 | 0 | 11 | 0 |
+| — `ui/fp` | 2 | 0 | 2 | 0 |
+| — `ui/fonts` | 2 | 0 | 2 | 0 |
 
-**Уже в FPC mode** — лише `tools/pascal/kistochka`: 207 файлів — 196 у `compat/`
-(185 у `compat/codegen/`), 9 у корені (`kistochka.lpr`, `kistochka_ast.pas`,
-`kistochka_codegen.pas`, `kistochka_expression_parser.pas`, `kistochka_kernel_report.pas`,
-`kistochka_lexer.pas`, `kistochka_parser.pas`, `kistochka_resolver.pas`,
-`kistochka_symbols.pas`) і 2 у `tests/repeat_report/`. Кісточка вже збирається `-Mfpc`
-(`tools/pascal/Makefile:20`: `KISTOCHKA_FPCFLAGS ?= -Mfpc -Sh -O2 -vewn -FcUTF8`).
-У `tools/pascal/kistochka` лишилось 80 `objfpc` (71 у `compat/` — фікстури, 9 —
-selftest-и й `kistochka_att.pas`) і 2 includes без режиму.
+**objfpc лишився тільки у фікстурах Кісточки** — 69 файлів
+`tools/pascal/kistochka/compat/codegen/*.pas`: це вхідні тести парсера ObjFPC-підмножини,
+їхній сенс — саме ObjFPC-синтаксис. Ратчет `sh scripts/check-fpc-mode-ratchet.sh` дає
+`objfpc=69` (база `docs/compilers/fpc-mode-ratchet.txt`). Живих `{$mode objfpc}` у
+репозиторії немає.
 
-**13 файлів без директиви** — це 12 `.inc` (фрагменти, що успадковують режим свого unit:
+**12 файлів без директиви** — це 11 `.inc` (фрагменти, що успадковують режим свого unit:
 `kernel/loader/wsm_disks.inc`, `wsm_zond.inc`, `ui/src/vy_cp437.inc`, `vy_icons_data.inc`,
 `vy_icons_overrides.inc`, `vy_ornament_data.inc`, `vy_system_icons_data.inc`,
 `tools/pascal/bazar_xz_fixtures.inc`, `bazar_xz_makexz.inc`, `wsm_gen_icons_golden.inc`,
-`tools/pascal/kistochka/kistochka_codegen_asm.inc`,
-`tools/pascal/kistochka/compat/codegen/kernel_include_data.inc`) і один `.lpr` навмисно без
+`tools/pascal/kistochka/kistochka_codegen_asm.inc`) і один `.lpr` навмисно без
 директиви (`ui/tests/fpc_mode_hw_provider_selftest.lpr`). Для `.inc` питання режиму не
 стоїть окремо: його задає unit, що їх включає.
 
@@ -67,37 +66,22 @@ selftest-и й `kistochka_att.pas`) і 2 includes без режиму.
 не містять відстежуваних `.pas/.pp/.lpr/.inc` (`external/sens` і `external/wsm-lazarus` —
 підмодулі). Архівних тек даних окремо не виділено.
 
-## Build- і CI-override'и `-M…`
+## Build- і CI-прапорці `-M…`
 
-`-Mobjfpc` — **181 рядок у 29 файлах**; `-Mfpc` — **15 рядків у 6 файлах**.
+`-Mobjfpc` у збірці — **0**. Усі виклики `fpc` у `Makefile`, `ui/Makefile`,
+`tools/pascal/Makefile`, `tools/fpc-pe/Makefile`, `ui/check-fast.ps1`, `scripts/*.sh`,
+`tests/*.sh`, `kernel/build-uefi-image.sh`, `.github/workflows/*.yml`,
+`kernel/tools/wsm_build.lpr`, `tools/pascal/bazar_cpu_build.pas`, `wsm_cpu_bench.pas`,
+`tools/pascal/wsm_selftest_coverage.pas` і `wsm/packages/vyshnia.scm` — `-Mfpc`
+(217 рядків у 43 файлах). Джерела мають власну `{$mode fpc}`, тож прапорець лише явно
+називає той самий режим.
 
-| Файл | `-Mobjfpc` | `-Mfpc` |
-|---|---:|---:|
-| `.github/workflows/ui-core.yml` | 74 | 0 |
-| `Makefile` | 46 | 0 |
-| `.github/workflows/kernel-k5-block.yml` | 14 | 0 |
-| `.github/workflows/fpc-wasi-build.yml` | 7 | 0 |
-| `scripts/build-bazar-cache.sh` | 4 | 0 |
-| `ui/check-fast.ps1` | 4 | 0 |
-| `.github/workflows/mcp-server.yml` | 3 | 0 |
-| `tools/pascal/Makefile` | 3 | 5 |
-| `.github/workflows/bazar-cache.yml`, `fpc-build.yml`, `fpc-package.yml` | по 2 | 0 |
-| `scripts/build-fpc-system.sh`, `tests/test-wasi-workflow.sh` | по 2 | 0 |
-| `.github/workflows/agent-audit.yml`, `bazar.yml`, `kernel-crash-screen.yml`, `kernel-crashlog.yml`, `kernel-power.yml`, `kernel-watchdog.yml`, `wasm-spilne.yml` | по 1 | 0 |
-| `kernel/build-uefi-image.sh`, `scripts/bootstrap-local-fpc.sh`, `scripts/build-fpc-package.sh`, `scripts/check-encoding-tree.sh`, `scripts/check-fpc-warnings.sh`, `tests/test-wasi-float-reachability.sh`, `tools/fpc-pe/Makefile`, `tools/pascal/package_complexity_history.sh`, `ui/Makefile` | по 1 | 0 |
-| `.github/workflows/fpc-mode-hw-provider.yml` | 0 | 4 |
-| `tools/pascal/kistochka/tests/module_pool_limit.sh` | 0 | 3 |
-| `tools/pascal/kistochka/tests/ddc_check_selftest.sh`, `selfbuild_stage_chain.sh`, `source_buffer_lifetime.sh` | 0 | по 1 |
+Історичні звіти `docs/benchmarks/*` і `docs/performance/*` досі згадують `-Mobjfpc` — їх
+не переписували.
 
-Окремо згадки в `*.md` (15 рядків, не збірка): `docs/FPC-ONLY-BUILD.md`,
-`docs/benchmarks/2026-12-17-kistochka-vs-fpc.md`,
-`docs/benchmarks/2026-12-18-kistochka-fixture-set.md`,
-`docs/performance/KISTOCHKA-BENCHMARKS.md`, `kernel/K6-AHCI.md`, `kernel/K6-DISKS.md`,
-`kernel/K6-NVME.md`, `kernel/K6-VIRTIO-BLK.md`, `ui/README.md`.
-
-**Чинний приклад FPC mode вже є**: `.github/workflows/fpc-mode-hw-provider.yml` збирає
+**Чинний приклад FPC mode**: `.github/workflows/fpc-mode-hw-provider.yml` збирає
 `ui/tests/fpc_mode_hw_provider_selftest.lpr` з `-Mfpc` на FPC 3.2.2 і 3.3.1 і запускає
-його; `ui/Makefile:13` — `FPCFLAGS ?= -Mobjfpc -Sh -O2 -vewn -Fu../tools/pascal/kistochka`.
+його; `ui/Makefile:13` — `FPCFLAGS ?= -Mfpc -Sh -O2 -vewn -Fu../tools/pascal/kistochka`.
 
 ## ObjFPC-залежні конструкції — що показав статичний пошук
 
@@ -137,6 +121,13 @@ selftest-и й `kistochka_att.pas`) і 2 includes без режиму.
 видно, що `try` у `{$mode fpc}` немає взагалі, а `{$modeswitch result}` і
 `{$modeswitch out}` працюють.
 
+**Політика Вишні (27.12.2026).** Те, що upstream FPC технічно підтримує ці
+перемикачі, не означає, що вони входять до нашого профілю. Кісточка приймає
+лише чистий `{$mode fpc}` без `{$modeswitch ...}`: замість `out` у джерелі
+використовується `var`, а результат функції задається її власним ім'ям.
+Неявний `Result`, `out` і `advancedrecords` залишені за межами цільового
+корпусу; окремі ObjFPC fixtures не є кодом Вишні.
+
 **Замір.** `tools/pascal/wsm_integer_inventory.pas` (`make -C tools/pascal
 wsm-integer-inventory`) друкує TSV: `шлях`, `рядок`, `режим`, `роль`, `призначення`,
 `цільовий_тип`, `ризик`; на вхід — перелік відстежуваних файлів:
@@ -163,14 +154,15 @@ git ls-files -- '*.pas' '*.pp' '*.lpr' '*.dpr' '*.inc' | sort |
 `LongWord`) — формат на диску й ABI. У сигнатурах, що вже є ABI (експорт ядра, сталі
 структури), лишається явний 32-бітний тип: `SizeInt` там змінює розкладку.
 
-**Де вже діє.** 65 входжень у 9 файлах уже під `{$mode fpc}`: `kernel/src` (58 —
-`wsm.kernel_komora.pas` 36, `wsm.desktop.pas` 15, `wsm.cpu.pas` 3, `wsm.entry.pas` 2,
-`wsm.kernel_virtio.pas` 1, `wsm.kernel_ahci.pas` 1), два самотести ядра (5), 2 у фікстурі
-Кісточки. Заміну `Integer` → `LongInt` у `kernel/src` несе відкритий #3422. Решта 688
-входжень — у файлах, які ще `{$mode objfpc}`: tools/pascal 557, ui/tests 111, ui/src 13,
-tools/fpc-pe 7.
+**Де вже діє.** Після переходу всі живі файли — `{$mode fpc}`, тож 16-бітна межа
+`Integer` діє скрізь. Залишкові `Integer` у коді прибрано (27.12.2026):
+`tools/pascal/wsm_komora_build.pas` (16), `tools/pascal/vyshnia_mcp.lpr` (13),
+`tools/pascal/bazar_trust_store.pas` (8), `tools/pascal/bazar_sha256.pas` (7),
+`tools/pascal/bazar.pas` (2) — усі на `LongInt`. `Integer` лишився лише в коментарях,
+рядкових літералах і в самому `tools/pascal/wsm_integer_inventory.pas` (інструмент описує
+саме `Integer`).
 
-**Приведення, що справді ріжуть ширший вираз** (20 рядків із 33; решта 13 — під
+**Приведення, що справді різали ширший вираз** (знімок 26.12, до переходу; 20 рядків із 33; решта 13 — під
 інваріантом: `mod 8`, `C.Fill` у 0..63, `Gen mod KmSlotsPerBlock`, `Left` під межею
 `SizeOf(Buffer)` — або в самотесті на малому тестовому образі: `wsm_fat32_selftest.pas:148,
 149, 407`, де `Cluster` і `FirstClusterOf` приходять з образу на кілька кілобайт):
@@ -189,40 +181,22 @@ tools/fpc-pe 7.
 | `tools/pascal/bazar_guix_signature.pas:688` | `Integer(Len)` | `SizeUInt`; зараз під межею `Len > 32` |
 | `tools/pascal/wsm_komora_commit.pas:747` | `Integer(R)` | `R: QWord`, лічильник кілець — малий, але тип не той |
 
-## План малих кроків
+## План малих кроків — виконано
 
-1. **#3415 UI** — 267 `objfpc` (ui/src 122, ui/tests 130, ui/tools 11, ui/fp 2, ui/fonts 2)
-   і прапорці: `ui/Makefile:13`, `ui/check-fast.ps1` (4), `Makefile` (46),
-   `.github/workflows/ui-core.yml` (74), `.github/workflows/agent-audit.yml` (1). Спершу
-   узгодити з #2209, не редагувати ті самі файли паралельно.
-2. **#3416 kernel** — 131 `objfpc` (kernel/src 52, kernel/tests 35, kernel 39,
-   kernel/tools 4, kernel/loader 1) і прапорці: `Makefile`, `.github/workflows/kernel-k5-block.yml`
-   (14), `fpc-wasi-build.yml` (7), `kernel-power.yml`, `kernel-crash-screen.yml`,
-   `kernel-crashlog.yml`, `kernel-watchdog.yml`, `kernel/build-uefi-image.sh`. Зберігати
-   ABI, вбудований x86-64 асемблер і поведінку завантаження; QEMU-доказ для boot path.
-3. **#3417 tools** — 212 `objfpc` у `tools/pascal` (з них 80 у Кісточці) + `tools/fpc-pe`
-   (1) і прапорці: `tools/pascal/Makefile` (3 `-Mobjfpc`, 5 `-Mfpc`),
-   `scripts/build-bazar-cache.sh` (4), `mcp-server.yml` (3), `bazar-cache.yml`,
-   `fpc-build.yml`, `fpc-package.yml`, `build-fpc-system.sh`, `test-wasi-workflow.sh`,
-   `bazar.yml`, `wasm-spilne.yml`, `tools/fpc-pe/Makefile`, `scripts/…` по 1.
-4. **Документація** — прибрати застарілі згадки `-Mobjfpc` з активної документації
-   (`ui/README.md`, `docs/FPC-ONLY-BUILD.md`, `kernel/K6-*.md`) — але не переписувати
-   історичні звіти в `docs/benchmarks/` і `docs/performance/`.
+1. **#3415 UI** — виконано: `ui/` (140 + 131 + 11 + 2 + 2 файли) на `{$mode fpc}`, 0 objfpc.
+2. **#3416 kernel** — виконано: ядро, UEFI-завантажувач і kernel-тести на `{$mode fpc}`.
+3. **#3417 tools** — виконано: Bazar, Кісточка й Pascal-інструменти на `{$mode fpc}`;
+   objfpc лишився тільки у 71 фікстурі `kistochka/compat/codegen`.
+4. **Прапорці й документація** — виконано (27.12.2026): `-Mobjfpc` у збірці, CI й активній
+   документації замінено на `-Mfpc`; ратчет — `objfpc=71`.
 
-Порядок усередині кожного кроку: (а) взяти один файл або невелику групу, (б) прибрати
-ObjFPC-конструкцію простішим Pascal-засобом, (в) змінити директиву на `{$mode fpc}`,
-(г) скомпілювати pinned FPC 3.2.2 і 3.3.1 з `-Mfpc`, (д) прогнати відповідний selftest
-або differential fixture.
-
-Перед (в) — обов'язковий крок із `Integer`: `tools/pascal/wsm-integer-inventory`
-показує всі входження файла з роллю й цільовим типом (перелік файлів — на stdin). Після переходу файла в
-`{$mode fpc}` жодного `Integer` у ньому лишатись не має: 16-бітна межа інакше спрацює
-тихо. Виняток — рядок, де межа вже тримається інваріантом (як `C.Fill` у 0..63 або
-`Left` під `SizeOf(Buffer)`); його залишає автор PR із короткою причиною в описі.
+Порядок усередині кожного кроку лишається той самий: (а) один файл або невелика група,
+(б) прибрати ObjFPC-конструкцію простішим Pascal-засобом, (в) директива `{$mode fpc}`,
+(г) скомпілювати pinned FPC 3.2.2 і 3.3.1, (д) selftest або differential fixture.
 
 ## Відкрите й ризики
 
-- Компіляційного доказу в цьому кроці немає: `fpc` не встановлено, знімок статичний.
+- Статичний знімок не заміняє компіляцію: доказ — CI на pinned FPC 3.2.2 і 3.3.1 (`-Mfpc`).
 - `{$mode objfpc}` у файлі не означає, що він не збереться в `-Mfpc`; і навпаки, `fpc`
   у заголовку не доводить, що файл не тягне ObjFPC-залежності з інших unit.
 - Межа з #2209 (класи UI) і #2759 (Кісточка) — та сама: не робити паралельних правок

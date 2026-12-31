@@ -17,7 +17,6 @@ interface
 
 { Повертає True, якщо кодова сторінка справді UTF-8. Потрібно для тестів:
   підміна локалі не мусить міняти результат. }
-function Utf8LocaleIsPinned: Boolean;
 
 implementation
 

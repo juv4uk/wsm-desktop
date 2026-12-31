@@ -11,7 +11,7 @@
 }
 unit vy_layout;
 
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -61,10 +61,10 @@ begin
     мовчки виглядали як американська розкладка. Знайдено
     vy_layout_selftest, який доти не запускався в CI. }
   case Layout of
-    LayoutUs: Result := 'ENG';
-    LayoutUk: Result := 'УКР';
+    LayoutUs: LayoutName := 'ENG';
+    LayoutUk: LayoutName := 'УКР';
   else
-    Result := '?';
+    LayoutName := '?';
   end;
 end;
 
@@ -77,7 +77,7 @@ function KeyText(Layout, Key, Mods: LongInt): string;
 var
   Sh: Boolean;
 begin
-  Result := '';
+  KeyText := '';
   if (Mods and (modCtrl or modAlt or modSuper)) <> 0 then
     Exit;
   { Невідома розкладка не має друкувати літери: без цієї перевірки
@@ -92,32 +92,32 @@ begin
   begin
     if Layout = LayoutUk then
     begin
-      if Sh then Result := UkUpper[Key - Ord('a')] else Result := UkLower[Key - Ord('a')];
+      if Sh then KeyText := UkUpper[Key - Ord('a')] else KeyText := UkLower[Key - Ord('a')];
     end
     else if Sh then
-      Result := Chr(Key - 32)
+      KeyText := Chr(Key - 32)
     else
-      Result := Chr(Key);
+      KeyText := Chr(Key);
   end
   else if (Key >= Ord('0')) and (Key <= Ord('9')) then
   begin
     if not Sh then
-      Result := Chr(Key)
+      KeyText := Chr(Key)
     else if Layout = LayoutUk then
-      Result := DigitShiftUk[Key - Ord('0') + 1]
+      KeyText := DigitShiftUk[Key - Ord('0') + 1]
     else
-      Result := DigitShiftUs[Key - Ord('0') + 1];
+      KeyText := DigitShiftUs[Key - Ord('0') + 1];
   end
   else if (Key >= kMinus) and (Key <= kSlash) then
   begin
     if Layout = LayoutUk then
     begin
-      if Sh then Result := UkPunctShift[Key - kMinus] else Result := UkPunctPlain[Key - kMinus];
+      if Sh then KeyText := UkPunctShift[Key - kMinus] else KeyText := UkPunctPlain[Key - kMinus];
     end
     else if Sh then
-      Result := UsPunctShift[Key - kMinus + 1]
+      KeyText := UsPunctShift[Key - kMinus + 1]
     else
-      Result := UsPunctPlain[Key - kMinus + 1];
+      KeyText := UsPunctPlain[Key - kMinus + 1];
   end;
 end;
 
@@ -127,7 +127,7 @@ var
   Cp: LongInt;
   A: string;
 begin
-  Result := 0;
+  FpByteOfText := 0;
   { Текст тепер UTF-8: літера - це одна кодова точка на два-три байти. Беремо
     рівно одну кодову точку з S і шукаємо її НОМЕР серед кодових точок
     FpUpper + FpLower. Байтовий Length(S) = 1 і байтовий Pos(S, A) тут не
@@ -158,11 +158,11 @@ begin
   if Idx < 0 then
     Exit;                         { літери немає в таблиці слотів }
   if Idx < 48 then
-    Result := $80 + Idx
+    FpByteOfText := $80 + Idx
   else if Idx < 64 then
-    Result := $E0 + Idx - 48
+    FpByteOfText := $E0 + Idx - 48
   else
-    Result := $F4 + Idx - 64;
+    FpByteOfText := $F4 + Idx - 64;
 end;
 
 end.

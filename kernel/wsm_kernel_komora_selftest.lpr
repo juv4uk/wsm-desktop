@@ -3,7 +3,7 @@
   K5: перевірка мосту з восьми секторів 512 байтів у блок «Комори» 4096 байтів.
   Тільки пам'ять; жодного пристрою чи запису.
 }
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
 program wsm_kernel_komora_selftest;
 
 uses
@@ -49,7 +49,7 @@ begin
   FillChar(Buffer, SizeOf(Buffer), 0);
   if Lba <= 2 then
     Buffer := GptDisk[Lba];
-  Result := True;
+  ReadGptSector := True;
 end;
 
 procedure Check(const Name: string; Passed: Boolean);
@@ -68,33 +68,33 @@ function FakeReadSector(Context: Pointer; Lba: QWord;
   var Buffer: TBlockBuffer): Boolean;
 begin
   Inc(ReadCalls);
-  Result := False;
+  FakeReadSector := False;
   if (Context = nil) or (Lba >= 16) then
     Exit;
   if (FailLba >= 0) and (Lba = QWord(FailLba)) then
     Exit;
   Buffer := PSectors(Context)^[Lba];
-  Result := True;
+  FakeReadSector := True;
 end;
 
 { Хостовий секторний адаптер для того самого API, який у ядрі викликає VirtIO. }
 function FakeImageReadSector(Context: Pointer; Lba: QWord;
   var Buffer: TBlockBuffer): Boolean;
 var
-  Builder: TKomoraBuilder;
+  Builder: PKomoraBuilder;
   Offset: QWord;
 begin
-  Result := False;
+  FakeImageReadSector := False;
   if Context = nil then
     Exit;
-  Builder := TKomoraBuilder(Context);
-  if Lba >= Builder.Total * 8 then
+  Builder := PKomoraBuilder(Context);
+  if Lba >= Builder^.Total * 8 then
     Exit;
   Offset := Lba * WSM_BLOCK_SIZE;
-  if (Offset + WSM_BLOCK_SIZE) > QWord(Length(Builder.Image)) then
+  if (Offset + WSM_BLOCK_SIZE) > QWord(Length(Builder^.Image)) then
     Exit;
-  Move(Builder.Image[PtrUInt(Offset)], Buffer[0], SizeOf(Buffer));
-  Result := True;
+  Move(Builder^.Image[PtrUInt(Offset)], Buffer[0], SizeOf(Buffer));
+  FakeImageReadSector := True;
 end;
 
 function BootsReadSector(Context: Pointer; Lba: QWord;
@@ -102,12 +102,12 @@ function BootsReadSector(Context: Pointer; Lba: QWord;
 var
   Offset: QWord;
 begin
-  Result := False;
+  BootsReadSector := False;
   Offset := Lba * WSM_BLOCK_SIZE;
   if (Offset + WSM_BLOCK_SIZE) > QWord(Length(BootsImage)) then
     Exit;
   Move(BootsImage[PtrUInt(Offset)], Buffer[0], SizeOf(Buffer));
-  Result := True;
+  BootsReadSector := True;
 end;
 
 function BootsWriteSector(Context: Pointer; Lba: QWord;
@@ -116,7 +116,7 @@ var
   Offset: QWord;
 begin
   Inc(BootsWrites);
-  Result := False;
+  BootsWriteSector := False;
   Offset := Lba * WSM_BLOCK_SIZE;
   if (Offset + WSM_BLOCK_SIZE) > QWord(Length(BootsImage)) then
     Exit;
@@ -129,13 +129,13 @@ begin
     Exit;
   end;
   Move(Buffer[0], BootsImage[PtrUInt(Offset)], SizeOf(Buffer));
-  Result := True;
+  BootsWriteSector := True;
 end;
 
 function BootsFlushSectors(Context: Pointer): Boolean;
 begin
   Inc(BootsFlushes);
-  Result := (BootsFlushes - 1) <> BootsFlushFailAt;
+  BootsFlushSectors := (BootsFlushes - 1) <> BootsFlushFailAt;
 end;
 
 { Том із пакетом wsm.state: файл boots заданого вмісту і, якщо Settings
@@ -144,30 +144,32 @@ function BuildStateVolume(const Content, Settings: RawByteString): TKomoraBuilde
 var
   Name: AnsiString;
   Key: TKmHash;
-  Root: TKbNode;
+  Root: PKbNode;
+  B: TKomoraBuilder;
 begin
   { Лічильник запусків живе в пакеті wsm.state, налаштування — в окремому
     пакеті wsm.settings: це видно з констант модуля, і том мусить мати обидва. }
   Name := 'wsm.state';
   Sha256Buf(@Name[1], Length(Name), Key);
-  Result := TKomoraBuilder.Create(256);
-  Root := TKbNode.Create(KmKindDir, '');
-  Root.AddFile('boots', Content, False);
-  Result.AddPackage(Key, Root);
+  B.Init(256);
+  Root := KbNodeNew(KmKindDir, '');
+  Root^.AddFile('boots', Content, False);
+  B.AddPackage(Key, Root);
   if Length(Settings) > 0 then
   begin
     Name := 'wsm.settings';
     Sha256Buf(@Name[1], Length(Name), Key);
-    Root := TKbNode.Create(KmKindDir, '');
-    Root.AddFile('settings.conf', Settings, False);
-    Result.AddPackage(Key, Root);
+    Root := KbNodeNew(KmKindDir, '');
+    Root^.AddFile('settings.conf', Settings, False);
+    B.AddPackage(Key, Root);
   end;
-  Result.Commit('gen1');
+  B.Commit('gen1');
+  BuildStateVolume := B;
 end;
 
 function BuildBootsVolume(const Content: RawByteString): TKomoraBuilder;
 begin
-  Result := BuildStateVolume(Content, '');
+  BuildBootsVolume := BuildStateVolume(Content, '');
 end;
 
 procedure LoadBootsVolume(const Content: RawByteString);
@@ -191,7 +193,6 @@ begin
   Source.SectorCount := Builder.Total * 8;
   Check('boots volume opens through the kernel sector API',
     WsmKernelKomoraOpenSource(Source, Generation, Rings) = KmOk);
-  Builder.Free;
 end;
 
 { Лічильник запусків: кожен некоректний вміст мусить дати відмову без запису,
@@ -297,13 +298,13 @@ function BufferEqualsText(const Data: array of Byte;
 var
   I: LongInt;
 begin
-  Result := Length(Data) >= Length(Expected);
-  if not Result then
+  BufferEqualsText := Length(Data) >= Length(Expected);
+  if not BufferEqualsText then
     Exit;
   for I := 1 to Length(Expected) do
     if Data[I - 1] <> Byte(Expected[I]) then
       Exit(False);
-  Result := True;
+  BufferEqualsText := True;
 end;
 
 procedure CheckKomoraFileRead;
@@ -326,7 +327,7 @@ var
   Builder.Commit('third');
 
   Source.ReadSector := @FakeImageReadSector;
-  Source.Context := Builder;
+  Source.Context := @Builder;
   Source.SectorCount := Builder.Total * 8;
 
   Rc := WsmKernelKomoraOpenSource(Source, Generation, Rings);
@@ -372,9 +373,8 @@ var
   end;
 
 begin
-  Builder := TKomoraBuilder.Create(256);
+  Builder.Init(256);
   Body;
-  Builder.Free;
 end;
 
 function SectorHasByte(const Data: array of Byte; Start, Count: LongInt;
@@ -382,11 +382,11 @@ function SectorHasByte(const Data: array of Byte; Start, Count: LongInt;
 var
   I: LongInt;
 begin
-  Result := False;
+  SectorHasByte := False;
   for I := Start to Start + Count - 1 do
     if Data[I] <> Value then
       Exit;
-  Result := True;
+  SectorHasByte := True;
 end;
 
 { Том із заданими налаштуваннями (і лічильником запусків) без перевірок. }
@@ -411,7 +411,6 @@ begin
   Source.SectorCount := Builder.Total * 8;
   Check('state volume opens through the kernel sector API',
     WsmKernelKomoraOpenSource(Source, Generation, Rings) = KmOk);
-  Builder.Free;
 end;
 
 function SettingsText: AnsiString;
@@ -420,14 +419,14 @@ var
   Len: LongWord;
   Rc: LongInt;
 begin
-  Result := '';
+  SettingsText := '';
   Len := 0;
   Rc := WsmKernelKomoraSettingsRead(@Buffer[0], SizeOf(Buffer), Len);
   if Rc <> KmOk then
     Exit;
-  SetLength(Result, Len);
+  SetLength(SettingsText, Len);
   if Len > 0 then
-    Move(Buffer[0], Result[1], Len);
+    Move(Buffer[0], SettingsText[1], Len);
 end;
 
 { Налаштування стола: те, чим #3108 зробив «переживають перезавантаження».
@@ -435,7 +434,7 @@ end;
 function CountEntry(Context: Pointer; const E: TKmDirEntry): Boolean;
 begin
   Inc(PLongInt(Context)^);
-  Result := True;
+  CountEntry := True;
 end;
 
 procedure CheckHome;

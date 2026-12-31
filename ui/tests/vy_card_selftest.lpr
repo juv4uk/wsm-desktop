@@ -7,7 +7,7 @@
 
 program vy_card_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF}
@@ -17,7 +17,7 @@ var
   Failures: LongInt = 0;
   Checks: LongInt = 0;
 
-procedure Check(const Name: string; Ok: Boolean; const Detail: string = '');
+procedure Check(const Name: string; Ok: Boolean; const Detail: string); overload;
 begin
   Inc(Checks);
   if Ok then
@@ -29,6 +29,11 @@ begin
   end;
 end;
 
+procedure Check(const Name: string; Ok: Boolean); overload;
+begin
+  Check(Name, Ok, '');
+end;
+
 const
   Good =
     'card=1' + #10 +
@@ -38,10 +43,14 @@ const
     'licence=LicenseRef-VOLNOSTI' + #10 +
     'system=0.1' + #10;
 
-function Parse(const T: string; out C: TCard): string;
+function Parse(const T: string; var C: TCard): string;
+var
+  E: string;
 begin
-  if CardParse(T, C, Result) then
-    Result := '';
+  if CardParse(T, C, E) then
+    Parse := ''
+  else
+    Parse := E;
 end;
 
 function Rejects(const T: string): Boolean;
@@ -49,25 +58,22 @@ var
   C: TCard;
   E: string;
 begin
-  Result := (not CardParse(T, C, E)) and (E <> '');
+  Rejects := (not CardParse(T, C, E)) and (E <> '');
 end;
 
-function ReadAll(const Path: string; out Text: string): Boolean;
+function ReadAll(const Path: string; var Text: string): Boolean;
 var
   F: TFileStream;
 begin
-  Result := FileExists(Path);
+  ReadAll := FileExists(Path);
   Text := '';
-  if not Result then
+  if not ReadAll then
     Exit;
   F := TFileStream.Create(Path, fmOpenRead or fmShareDenyWrite);
-  try
-    SetLength(Text, F.Size);
-    if F.Size > 0 then
-      F.ReadBuffer(Text[1], F.Size);
-  finally
-    F.Free;
-  end;
+  SetLength(Text, F.Size);
+  if F.Size > 0 then
+    F.ReadBuffer(Text[1], F.Size);
+  F.Free;
 end;
 
 procedure TestMinimal;
@@ -328,6 +334,10 @@ begin
   Check('невідоме право відхиляється', Rejects(Base + 'rights.camera=yes' + #10));
   Check('недозволене значення права відхиляється', Rejects(Base + 'rights.net=full' + #10));
   Check('право без обмеження на мережу відхиляється', Rejects(Base + 'rights.net=any' + #10));
+  Check('CardRightAllowed: none забороняє всі п’ять прав',
+        CardRightAllowed(crScreen, 'none') and CardRightAllowed(crKeyboard, 'none') and
+        CardRightAllowed(crClock, 'none') and CardRightAllowed(crFiles, 'none') and
+        CardRightAllowed(crNet, 'none'));
   Check('CardRightAllowed знає перелік',
         CardRightAllowed(crFiles, 'own-folder') and (not CardRightAllowed(crClock, 'write')) and
         (CardRightName(crNet) = 'net'));
@@ -338,7 +348,7 @@ end;
 
 function Row(Ch: Char): string;
 begin
-  Result := StringOfChar(Ch, CardIconSize) + #10;
+  Row := StringOfChar(Ch, CardIconSize) + #10;
 end;
 
 procedure TestIcon;

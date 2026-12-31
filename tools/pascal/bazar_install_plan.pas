@@ -18,7 +18,7 @@
   Модуль не складає команд запису й не відкриває жодного пристрою. Writer (#1653) мусить
   викликати InstallPlanMayApply перед будь-яким записом; запис дозволено лише у звичайні файли-образи.
 }
-{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 unit bazar_install_plan;
 
 interface
@@ -61,8 +61,8 @@ type
   TPlanPhase = (ppObserved, ppPlanned, ppConsented, ppApplied, ppVerified);
 
 { Порожній ErrorText не буває при False. Plan порожній при відмові. }
-function InstallPlanBuild(const Input: TPlanInput; out Plan: TInstallPlan;
-  out ErrorText: string): Boolean;
+function InstallPlanBuild(const Input: TPlanInput; var Plan: TInstallPlan;
+  var ErrorText: string): Boolean;
 
 { Токен згоди: SHA-256 від ідентичності цілі й digest плану. }
 function InstallPlanConsent(const Plan: TInstallPlan; const CurrentIdentity: string): string;
@@ -71,15 +71,14 @@ function InstallPlanConsentValid(const Plan: TInstallPlan; const CurrentIdentity
 
 { Рівно наступна фаза; пропуск і повернення назад відхиляються. }
 function InstallPlanAdvance(var Phase: TPlanPhase; Next: TPlanPhase;
-  out ErrorText: string): Boolean;
+  var ErrorText: string): Boolean;
 
 { Єдині ворота перед записом: фаза "згоду дано", згода чинна для ПОТОЧНОЇ ідентичності цілі,
   digest плану збігається з тим, що показано. Інакше запис заборонено. }
 function InstallPlanMayApply(const Plan: TInstallPlan; Phase: TPlanPhase;
-  const CurrentIdentity, Token, ShownDigest: string; out ErrorText: string): Boolean;
+  const CurrentIdentity, Token, ShownDigest: string; var ErrorText: string): Boolean;
 
 { Ціль-образ можна тільки як звичайний файл: чи схожий шлях на пристрій. }
-function InstallPlanPathIsDevice(const Path: string): Boolean;
 
 implementation
 
@@ -92,14 +91,14 @@ var
 begin
   for I := 1 to Length(S) do
     if (S[I] < ' ') or (S[I] = #127) then
-      Exit(True);
-  Result := False;
+      begin HasControl := True; Exit; end;
+  HasControl := False;
 end;
 
 function IsHex64(const S: string): Boolean;
 begin
   { Лише малі літери й рівно 64 символи - як було. }
-  Result := IsHexLen(S, HexDigestLen, False);
+  IsHex64 := IsHexLen(S, HexDigestLen, False);
 end;
 
 function ValidId(const Id: string): Boolean;
@@ -107,17 +106,17 @@ var
   I: LongInt;
 begin
   { ім'я-версія-7hex: літери, цифри, . _ + - ; не порожнє, не прихований }
-  Result := (Length(Id) >= 9) and (Length(Id) <= 99) and (Id[1] <> '.') and (Id[1] <> '-');
-  if not Result then
+  ValidId := (Length(Id) >= 9) and (Length(Id) <= 99) and (Id[1] <> '.') and (Id[1] <> '-');
+  if not ValidId then
     Exit;
   for I := 1 to Length(Id) do
     if not (Id[I] in ['a'..'z', 'A'..'Z', '0'..'9', '.', '_', '+', '-']) then
-      Exit(False);
+      begin ValidId := False; Exit; end;
   if Id[Length(Id) - 7] <> '-' then
-    Exit(False);
+    begin ValidId := False; Exit; end;
   for I := Length(Id) - 6 to Length(Id) do
     if not (Id[I] in ['0'..'9', 'a'..'f']) then
-      Exit(False);
+      begin ValidId := False; Exit; end;
 end;
 
 function InstallPlanPathIsDevice(const Path: string): Boolean;
@@ -125,7 +124,7 @@ var
   L: string;
 begin
   L := LowerCase(Path);
-  Result := (Copy(L, 1, 5) = '/dev/') or (Copy(L, 1, 4) = '\\.\') or
+  InstallPlanPathIsDevice := (Copy(L, 1, 5) = '/dev/') or (Copy(L, 1, 4) = '\\.\') or
     (Copy(L, 1, 4) = '//./') or (Pos('physicaldrive', L) > 0) or
     (Copy(L, 1, 5) = '/proc') or (Copy(L, 1, 4) = '/sys') or
     (Copy(L, 1, 8) = '\device\') or (Copy(L, 1, 11) = '/run/media/');
@@ -133,17 +132,17 @@ end;
 
 function UIntText(V: Int64): string;
 begin
-  Result := IntToStr(V);
+  UIntText := IntToStr(V);
 end;
 
-function InstallPlanBuild(const Input: TPlanInput; out Plan: TInstallPlan;
-  out ErrorText: string): Boolean;
+function InstallPlanBuild(const Input: TPlanInput; var Plan: TInstallPlan;
+  var ErrorText: string): Boolean;
 var
   I, J, Kernel, Cursor: LongInt;
   Sum, RootBytes: Int64;
   Text, FirstPart: string;
 begin
-  Result := False;
+  InstallPlanBuild := False;
   ErrorText := '';
   Plan.Text := '';
   Plan.Digest := '';
@@ -231,38 +230,35 @@ begin
   Kernel := -1;
   for I := 0 to Input.PackageCount - 1 do
   begin
-    with Input.Packages[I] do
+    if not ValidId(Input.Packages[I].Id) then
     begin
-      if not ValidId(Id) then
+      ErrorText := 'пакет ' + IntToStr(I + 1) + ': некоректний ID';
+      Exit;
+    end;
+    if not IsHex64(Input.Packages[I].Sha256) then
+    begin
+      ErrorText := Input.Packages[I].Id + ': SHA-256 має бути 64 hex малими літерами';
+      Exit;
+    end;
+    if (Input.Packages[I].Size < 1) or (Input.Packages[I].Size > PlanPackageSizeMax) then
+    begin
+      ErrorText := Input.Packages[I].Id + ': розмір поза межами 1..' + UIntText(PlanPackageSizeMax);
+      Exit;
+    end;
+    if Copy(Input.Packages[I].Id, Length(Input.Packages[I].Id) - 7, 8) <> '-' + Copy(Input.Packages[I].Sha256, 1, 7) then
+    begin
+      ErrorText := Input.Packages[I].Id + ': 7 hex ID не збігаються з SHA-256';
+      Exit;
+    end;
+    Inc(Sum, Input.Packages[I].Size);
+    if Copy(Input.Packages[I].Id, 1, 7) = 'kernel-' then
+    begin
+      if Kernel >= 0 then
       begin
-        ErrorText := 'пакет ' + IntToStr(I + 1) + ': некоректний ID';
+        ErrorText := 'у маніфесті кілька пакетів kernel-: завантажувальний запис неоднозначний';
         Exit;
       end;
-      if not IsHex64(Sha256) then
-      begin
-        ErrorText := Id + ': SHA-256 має бути 64 hex малими літерами';
-        Exit;
-      end;
-      if (Size < 1) or (Size > PlanPackageSizeMax) then
-      begin
-        ErrorText := Id + ': розмір поза межами 1..' + UIntText(PlanPackageSizeMax);
-        Exit;
-      end;
-      if Copy(Id, Length(Id) - 7, 8) <> '-' + Copy(Sha256, 1, 7) then
-      begin
-        ErrorText := Id + ': 7 hex ID не збігаються з SHA-256';
-        Exit;
-      end;
-      Inc(Sum, Size);
-      if Copy(Id, 1, 7) = 'kernel-' then
-      begin
-        if Kernel >= 0 then
-        begin
-          ErrorText := 'у маніфесті кілька пакетів kernel-: завантажувальний запис неоднозначний';
-          Exit;
-        end;
-        Kernel := I;
-      end;
+      Kernel := I;
     end;
     for J := 0 to I - 1 do
       if Input.Packages[J].Id = Input.Packages[I].Id then
@@ -311,14 +307,14 @@ begin
   Plan.TargetIdentity := Input.TargetIdentity;
   Plan.TargetPath := Input.TargetPath;
   Plan.PackageCount := Input.PackageCount;
-  Result := True;
+  InstallPlanBuild := True;
 end;
 
 function InstallPlanConsent(const Plan: TInstallPlan; const CurrentIdentity: string): string;
 begin
   if (Plan.Digest = '') or (CurrentIdentity = '') then
-    Exit('');
-  Result := Sha256String('wsm-install-consent=1' + #10 + CurrentIdentity + #10 + Plan.Digest);
+    begin InstallPlanConsent := ''; Exit; end;
+  InstallPlanConsent := Sha256String('wsm-install-consent=1' + #10 + CurrentIdentity + #10 + Plan.Digest);
 end;
 
 function InstallPlanConsentValid(const Plan: TInstallPlan; const CurrentIdentity,
@@ -327,32 +323,32 @@ var
   Expected: string;
 begin
   Expected := InstallPlanConsent(Plan, CurrentIdentity);
-  Result := (Expected <> '') and (Token = Expected) and
+  InstallPlanConsentValid := (Expected <> '') and (Token = Expected) and
     (CurrentIdentity = Plan.TargetIdentity);
 end;
 
 function InstallPlanAdvance(var Phase: TPlanPhase; Next: TPlanPhase;
-  out ErrorText: string): Boolean;
+  var ErrorText: string): Boolean;
 begin
   ErrorText := '';
   if Phase = ppVerified then
   begin
     ErrorText := 'сеанс уже завершено';
-    Exit(False);
+    InstallPlanAdvance := False; Exit;
   end;
   if Ord(Next) <> Ord(Phase) + 1 then
   begin
     ErrorText := 'фази йдуть по порядку: після поточної може бути лише наступна';
-    Exit(False);
+    InstallPlanAdvance := False; Exit;
   end;
   Phase := Next;
-  Result := True;
+  InstallPlanAdvance := True;
 end;
 
 function InstallPlanMayApply(const Plan: TInstallPlan; Phase: TPlanPhase;
-  const CurrentIdentity, Token, ShownDigest: string; out ErrorText: string): Boolean;
+  const CurrentIdentity, Token, ShownDigest: string; var ErrorText: string): Boolean;
 begin
-  Result := False;
+  InstallPlanMayApply := False;
   ErrorText := '';
   if Plan.Digest = '' then
     ErrorText := 'плану нема'
@@ -365,7 +361,7 @@ begin
   else if not InstallPlanConsentValid(Plan, CurrentIdentity, Token) then
     ErrorText := 'згода недійсна для цього плану й цілі'
   else
-    Result := True;
+    InstallPlanMayApply := True;
 end;
 
 end.

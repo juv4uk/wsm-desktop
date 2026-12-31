@@ -39,24 +39,24 @@ begin
   {$IFDEF UNIX}
   { канал чи пристрій замість файла підвісив би систему }
   if (FpStat(Path, St) <> 0) or not FpS_ISREG(St.st_mode) then
-    Exit(AnsiString('не звичайний файл: ') + Path);
+    begin EditLoadFile := AnsiString('не звичайний файл: ') + Path; Exit; end;
   {$ENDIF}
   Text := '';
   { Без винятків: FileOpen/FileRead повертають код, тож FPC mode обходиться
     без try..finally і try..except. }
   H := FileOpen(Path, fmOpenRead or fmShareDenyNone);
   if H = THandle(-1) then
-    Exit(AnsiString('не вдалось прочитати ') + Path);
+    begin EditLoadFile := AnsiString('не вдалось прочитати ') + Path; Exit; end;
   Size := FileSeek(H, Int64(0), fsFromEnd);
   if Size < 0 then
   begin
     FileClose(H);
-    Exit(AnsiString('не вдалось прочитати ') + Path);
+    EditLoadFile := AnsiString('не вдалось прочитати ') + Path; Exit;
   end;
   if Size > EditFileMax then
   begin
     FileClose(H);
-    Exit(AnsiString('файл завеликий: ') + Path);
+    EditLoadFile := AnsiString('файл завеликий: ') + Path; Exit;
   end;
   FileSeek(H, Int64(0), fsFromBeginning);
   SetLength(Text, Size);
@@ -66,7 +66,7 @@ begin
     if N <> Size then
     begin
       FileClose(H);
-      Exit(AnsiString('не вдалось прочитати ') + Path);
+      EditLoadFile := AnsiString('не вдалось прочитати ') + Path; Exit;
     end;
   end;
   FileClose(H);
@@ -102,7 +102,7 @@ begin
   Tmp := Target + '.vy-tmp';
   H := FileCreate(Tmp);
   if H = THandle(-1) then
-    Exit(AnsiString('не вдалось створити ') + Tmp);
+    begin EditSaveFile := AnsiString('не вдалось створити ') + Tmp; Exit; end;
   Done := 0;
   while Done < Length(Data) do
   begin
@@ -111,7 +111,7 @@ begin
     begin
       FileClose(H);
       DeleteFile(Tmp);
-      Exit(AnsiString('запис не завершено: ') + Target);
+      EditSaveFile := AnsiString('запис не завершено: ') + Target; Exit;
     end;
     Inc(Done, N);
   end;
@@ -119,7 +119,7 @@ begin
   begin
     FileClose(H);
     DeleteFile(Tmp);
-    Exit(AnsiString('не вдалось скинути на диск: ') + Target);
+    EditSaveFile := AnsiString('не вдалось скинути на диск: ') + Target; Exit;
   end;
   FileClose(H);
   {$IFDEF UNIX}
@@ -132,7 +132,7 @@ begin
   if not RenameFile(Tmp, Target) then
   begin
     DeleteFile(Tmp);
-    Exit(AnsiString('не вдалось замінити ') + Target);
+    EditSaveFile := AnsiString('не вдалось замінити ') + Target; Exit;
   end;
   EditMarkSaved(B);
   EditSaveFile := '';

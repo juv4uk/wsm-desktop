@@ -11,7 +11,7 @@ program shot_install;
 
 uses
   vy_wm_types,
-  SysUtils, vy_region, vy_frame, vy_out, vy_wm, vy_install, vy_install_hw, vy_install_shell, cwstring;
+  SysUtils, vy_region, vy_frame, vy_out, vy_install, vy_install_hw, vy_install_shell, cwstring, vy_wm_paint, vy_wm_core;
 
 var
   OutDir: string;
@@ -58,7 +58,7 @@ begin
   WmInit(Wm, 480, 270);
   FrameInit(F, 480, 270);
   Wm.BgMode := 1;
-  SetLength(Dmg, 0);
+  RgnClear(Dmg);
   Evidence(E, Hw);
   InstallerShellInit(S, E);
   InstallerShellSetHardware(S, Hw);

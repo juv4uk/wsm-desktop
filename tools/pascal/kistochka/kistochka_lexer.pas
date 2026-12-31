@@ -28,11 +28,10 @@ type
     { Спробуй-нарешті стоять у кінці переліку, щоб порядкові значення
       наявних лексем не зсувалися. }
     tkTry, tkFinally,
-    { `property` у записі advancedrecords: оголошення read-only властивості.
-      Раніше слово було tkForbidden; тепер це власна лексема, а заборона
-      переїхала на ті форми, які справді не підтримані (getter-функція,
-      `write`, `index`, `default`) - їх відхиляє парсер. }
-    tkProperty
+    { Дійсний літерал: 0.3, 1.5, 1.6e-3, 1E9. Значення не обчислюється
+      (NumberValue - ціле QWord), парсер будує вузол akRealLiteral, а
+      кодогенератор відмовляє ceUnsupported: Double він ще не вміє. }
+    tkReal
   );
 
   TLexError = (
@@ -67,6 +66,7 @@ type
     ErrorColumn: LongInt;
     AsmModeIntel: Boolean;
     AsmModeAtt: Boolean;
+    FpcMode: Boolean;           { -Mfpc за замовчуванням; ObjFPC лише явно }
     IfDepth: LongInt;          { відкриті умовні рівні }
     IfActive: array[0..15] of Boolean;  { чи взято гілку на цьому рівні }
     IfElseSeen: array[0..15] of Boolean; { чи вже був ELSE на цьому рівні }
@@ -82,6 +82,8 @@ procedure LexerNextTo(var L: TLexer; var T: TToken);
   власний лексер на кожен вираз, а символи в FPC спільні для всіх. }
 procedure LexerAddDefine(const Name: ShortString);
 procedure LexerResetDefines;
+{ UNIX - ознака цілі компіляції, не хоста, на якому працює сама Кісточка. }
+procedure LexerSetTargetUnix(Defined: Boolean);
 
 implementation
 
@@ -91,6 +93,7 @@ const
 var
   DefineCount: LongInt;
   DefineNames: array[0..KISTOCHKA_MAX_DEFINES - 1] of ShortString;
+  TargetUnix: Boolean = True;
 
 procedure AppendDefineChar(var Target: ShortString; Value: Char);
 var
@@ -106,6 +109,11 @@ end;
 procedure LexerResetDefines;
 begin
   DefineCount := 0;
+end;
+
+procedure LexerSetTargetUnix(Defined: Boolean);
+begin
+  TargetUnix := Defined;
 end;
 
 procedure LexerAddDefine(const Name: ShortString);
@@ -162,6 +170,7 @@ begin
   L.ErrorColumn := 1;
   L.AsmModeIntel := False;
   L.AsmModeAtt := False;
+  L.FpcMode := True;
   L.EnumSizeOne := False;
   L.PackRecords := 0;
   L.IfDepth := 0;
@@ -295,8 +304,8 @@ end;
   Q- і R- вимикають перевірки переповнення й діапазону: Кісточка не емітить
   ні тих, ні тих, тож вимкнений стан - це рівно те, що вона робить. Увімкнені
   Q+ і R+ лишаються забороненими: мовчки брати гілку без перевірок не можна.
-  Modeswitch advancedrecords лише вмикає синтаксис; якщо файл ним
-  скористається, відмова буде на самій конструкції, а не тут.
+  Складні розширення записів не входять до цільової підмножини й
+  відхиляються парсером.
   Умовна компіляція обробляється окремо нижче; include й невідомі
   директиви лишаються відмовою. }
 { Директива кодування джерела: приймається лише UTF8. Кісточка байтів не
@@ -367,20 +376,38 @@ end;
 
 function IsSupportedDirective(const L: TLexer): Boolean;
 const
+  UnitPathPrefix: PChar = '{$UNITPATH ';
   { PACKRECORDS 8 і DEFAULT збігаються з природним вирівнюванням, яким
     Кісточка й так розкладає записи; інші значення відхиляються. }
-  Allowed: array[0..22] of PChar =
+  Allowed: array[0..21] of PChar =
     ('{$mode fpc}', '{$mode objfpc}', '{$H+}', '{$H-}', '{$J+}', '{$J-}', '{$Z1}',
      '{$codepage UTF8}', '{$asmmode intel}', '{$asmmode att}',
      '{$I-}', '{$I+}', '{$Q-}', '{$R-}',
-     '{$modeswitch advancedrecords}', '{$modeswitch out}',
-     '{$modeswitch result}', '{$pointermath on}',
+     '{$pointermath on}',
      '{$PACKRECORDS 8}', '{$PACKRECORDS DEFAULT}',
-     '{$PACKRECORDS 1}', '{$PACKRECORDS 2}', '{$PACKRECORDS 4}');
+     '{$PACKRECORDS 1}', '{$PACKRECORDS 2}', '{$PACKRECORDS 4}',
+     { Зберегти й відновити перемикачі компіляції: Кісточка перемикачів не
+       тримає (перевірок часу виконання немає), тож обидві директиви - no-op.
+       Без них ui/src/vy_settings.pas (директиви push, Q-, R-) не читався. }
+     '{$push}', '{$pop}');
 var
   I, J: LongInt;
 begin
   if IsCodepageDirective(L) then
+  begin
+    IsSupportedDirective := True;
+    Exit;
+  end;
+  { Директива UNITPATH: шлях пошуку юнітів. Кісточка бере теки лише з -Fu, тож
+    директива нічого не змінює; приймаємо, щоб файл читався (vyshnia_selftests). }
+  J := 0;
+  while UnitPathPrefix[J] <> #0 do
+  begin
+    if AsciiUpper(At(L, J)) <> AsciiUpper(UnitPathPrefix[J]) then
+      Break;
+    Inc(J);
+  end;
+  if UnitPathPrefix[J] = #0 then
   begin
     IsSupportedDirective := True;
     Exit;
@@ -513,6 +540,10 @@ var
 begin
   for I := Low(Known) to High(Known) do
   begin
+    { Решта Known - властивості підтримуваної ISA/endianness.
+      UNIX залежить від вибраної цілі, не від ОС-хоста компілятора. }
+    if (I = High(Known)) and not TargetUnix then
+      Continue;
     J := 0;
     while (Known[I][J] <> #0) and (NameStart + J < L.SourceLength) and
           (AsciiUpper(L.Source[NameStart + J]) = Known[I][J]) do
@@ -989,6 +1020,10 @@ begin
           змінилися. }
         if At(L, 1) = '$' then
         begin
+          if DirectiveIs(L, '{$mode fpc}') then
+            L.FpcMode := True
+          else if DirectiveIs(L, '{$mode objfpc}') then
+            L.FpcMode := False;
           if DirectiveIs(L, '{$Z1}') then
             L.EnumSizeOne := True;
           { Стеля вирівнювання полів запису. 8 і DEFAULT - природне
@@ -1173,6 +1208,8 @@ var
 
 begin
   OutIsModifier := False;
+  if L.FpcMode then
+    Exit;
   I := StartAt - 1;
   while (I >= 0) and (L.Source[I] <= ' ') do
     Dec(I);
@@ -1190,14 +1227,63 @@ begin
   OutIsModifier := (I < L.SourceLength) and (L.Source[I] in [',', ':', ')', ';']);
 end;
 
+const
+  { Маска довжин ключових слів на першу літеру: біт (довжина - 1).
+    KeywordKind кличеться на кожен ідентифікатор (37 023 на прохід
+    kernel/src). Ланцюжок `case First of` -> `case WordLength of` - це два
+    непрямі переходи таблиці, а ідентифікатор, у якого пари (перша літера,
+    довжина) немає серед ключових слів, відсіюється лише після них.
+    Маска перевіряє цю пару одним прямим тестом і повертає tkIdentifier без
+    обох стрибків. Набір пар знято з гілок case нижче: для кожної пари, яку
+    маска пропустила, виконується той самий case, а для решти він і раніше
+    давав tkIdentifier. Довжини поза 1..16 (ключові слова - 2..14) і перша
+    літера поза a..x і раніше не збігалися ні з однією гілкою.
+    Індекс масиву 0..23, а не 'a'..'x': типову сталу з діапазоном-Char
+    Кісточка сама не кодує (ceUnsupported), тож маска мусіла лишитися
+    в її підмножині - інакше самозбірка Кісточки падає на цьому рядку. }
+  KeywordLengthMask: array[0..23] of Word = (
+    (1 shl 2) or (1 shl 4) or (1 shl 9),
+    (1 shl 3) or (1 shl 4) or (1 shl 6),
+    (1 shl 3) or (1 shl 4) or (1 shl 10),
+    (1 shl 1) or (1 shl 2) or (1 shl 5) or (1 shl 6) or (1 shl 9),
+    (1 shl 2) or (1 shl 3) or (1 shl 5),
+    (1 shl 2) or (1 shl 4) or (1 shl 6) or (1 shl 7),
+    (1 shl 6),
+    (1 shl 5) or (1 shl 6),
+    (1 shl 1) or (1 shl 4) or (1 shl 8) or (1 shl 13),
+    0,
+    0,
+    (1 shl 6) or (1 shl 7),
+    (1 shl 2),
+    (1 shl 2),
+    (1 shl 1) or (1 shl 2) or (1 shl 5) or (1 shl 7),
+    (1 shl 5) or (1 shl 6) or (1 shl 7) or (1 shl 8),
+    (1 shl 4),
+    (1 shl 4) or (1 shl 5),
+    (1 shl 2) or (1 shl 5) or (1 shl 6) or (1 shl 7) or (1 shl 9),
+    (1 shl 1) or (1 shl 2) or (1 shl 3),
+    (1 shl 3) or (1 shl 4) or (1 shl 9) or (1 shl 12),
+    (1 shl 2) or (1 shl 6),
+    (1 shl 3) or (1 shl 4) or (1 shl 9),
+    (1 shl 2)
+  );
+
 function KeywordKind(const L: TLexer; StartAt, WordLength: LongInt): TTokenKind;
 var
   First: Char;
+  Mask: Word;
 begin
   KeywordKind := tkIdentifier;
   First := L.Source[StartAt];
   if (First >= 'A') and (First <= 'Z') then
     First := Chr(Ord(First) + 32);
+  if (First < 'a') or (First > 'x') then
+    Exit;
+  if (WordLength < 1) or (WordLength > 16) then
+    Exit;
+  Mask := KeywordLengthMask[Ord(First) - Ord('a')];
+  if (Mask and (Word(1) shl (WordLength - 1))) = 0 then
+    Exit;
   { Розгалуження за першою літерою: ланцюжок із 80 WordIsAt викликався на
     кожен ідентифікатор цілком, і сама лише відмова за першою літерою
     коштувала близько 210 мкс на файл корпусу. Друге розгалуження - за
@@ -1297,7 +1383,6 @@ begin
         7: if WordIsAt(L, StartAt, WordLength, 7, 'program') then KeywordKind := tkProgram
           else if WordIsAt(L, StartAt, WordLength, 7, 'pointer') then KeywordKind := tkPointer
           else if WordIsAt(L, StartAt, WordLength, 7, 'ptruint') then KeywordKind := tkPtrUInt;
-        8: if WordIsAt(L, StartAt, WordLength, 8, 'property') then KeywordKind := tkProperty;
         9: if WordIsAt(L, StartAt, WordLength, 9, 'procedure') then KeywordKind := tkProcedure;
       end;
     'q': if WordIsAt(L, StartAt, WordLength, 5, 'qword') then KeywordKind := tkQWord;
@@ -1330,6 +1415,7 @@ begin
         4: if WordIsAt(L, StartAt, WordLength, 4, 'unit') then KeywordKind := tkUnit
           else if WordIsAt(L, StartAt, WordLength, 4, 'uses') then KeywordKind := tkUses;
         5: if WordIsAt(L, StartAt, WordLength, 5, 'until') then KeywordKind := tkUntil;
+        10: if WordIsAt(L, StartAt, WordLength, 10, 'utf8string') then KeywordKind := tkStringType;
         13: if WordIsAt(L, StartAt, WordLength, 13, 'unicodestring') then KeywordKind := tkStringType;
       end;
     'v':
@@ -1575,6 +1661,89 @@ begin
     T.Kind := tkInvalid;
 end;
 
+{ Чи починається в позиції курсора дійсний літерал. Дивимося лише на
+  текст, лексер не рухаємо.
+
+  Дійсне - це цифри, крапка й цифра після неї (0.3, 1.5) або цифри й
+  експонента (1E9, 1.6e-3). Двокрапка тут ні до чого: `0..N` - це
+  ціле, далі tkRange, бо за крапкою стоїть друга крапка, а не цифра.
+  `1.` теж лишається цілим: FPC читає його як 1 і крапку, тож і ми.
+
+  h-суфікс перевіряється першим: `70h` і `1E9h` - шістнадцяткові цілі,
+  хоч і містять `e`/`E`. Прогін шістнадцяткових цифр до `h`/`H` рівно
+  повторює те, що ReadInteger робить у Probe. }
+function RealLiteralAt(const L: TLexer): Boolean;
+var
+  I: LongInt;
+begin
+  RealLiteralAt := False;
+  if (L.Offset < 0) or (L.Offset >= L.SourceLength) or
+     not IsDigit(L.Source[L.Offset]) then
+    Exit;
+  { 70h, 0C0h, 1E9h: шістнадцяткове ціле з h-суфіксом, не дійсне. }
+  I := L.Offset;
+  while (I < L.SourceLength) and IsHexDigit(L.Source[I]) do
+    Inc(I);
+  if (I < L.SourceLength) and ((L.Source[I] = 'h') or (L.Source[I] = 'H')) then
+    Exit;
+  I := L.Offset;
+  while (I < L.SourceLength) and IsDigit(L.Source[I]) do
+    Inc(I);
+  { Крапка з цифрою: 0.3. Крапка без цифри - це `1.` або `0..N`. }
+  if (I + 1 < L.SourceLength) and (L.Source[I] = '.') and
+     IsDigit(L.Source[I + 1]) then
+  begin
+    RealLiteralAt := True;
+    Exit;
+  end;
+  { Експонента без крапки: 1E9, 1e+9, 1.6e-3. }
+  if (I < L.SourceLength) and ((L.Source[I] = 'e') or (L.Source[I] = 'E')) then
+  begin
+    Inc(I);
+    if (I < L.SourceLength) and ((L.Source[I] = '+') or (L.Source[I] = '-')) then
+      Inc(I);
+    if (I < L.SourceLength) and IsDigit(L.Source[I]) then
+      RealLiteralAt := True;
+  end;
+end;
+
+{ Дійсний літерал: цифри, крапка з цифрами, необов'язкова експонента.
+  Значення не обчислюється - TToken.NumberValue ціле, а Double Кісточка
+  ще не знає; токен, як і рядковий літерал, лише позначає діапазон
+  тексту, а кодогенератор відмовляє ceUnsupported. }
+procedure ReadReal(var L: TLexer; var T: TToken);
+var
+  StartAt, StartLine, StartColumn: LongInt;
+begin
+  StartAt := L.Offset;
+  StartLine := L.Line;
+  StartColumn := L.Column;
+  while (L.Offset < L.SourceLength) and IsDigit(At(L, 0)) do
+    Advance(L);
+  if (At(L, 0) = '.') and IsDigit(At(L, 1)) then
+  begin
+    Advance(L);
+    while (L.Offset < L.SourceLength) and IsDigit(At(L, 0)) do
+      Advance(L);
+  end;
+  { Експонента належить літералу лише тоді, коли за нею справді цифри:
+    `0.3e` без цифр лишається дійсним `0.3` і окремою лексемою `e`,
+    як і в FPC, де така форма - помилка. }
+  if (At(L, 0) = 'e') or (At(L, 0) = 'E') then
+  begin
+    if IsDigit(At(L, 1)) or
+       (((At(L, 1) = '+') or (At(L, 1) = '-')) and IsDigit(At(L, 2))) then
+    begin
+      Advance(L);
+      if (At(L, 0) = '+') or (At(L, 0) = '-') then
+        Advance(L);
+      while (L.Offset < L.SourceLength) and IsDigit(At(L, 0)) do
+        Advance(L);
+    end;
+  end;
+  MakeToken(L, tkReal, StartAt, StartLine, StartColumn, T);
+end;
+
 { Скільки символів у літералі, що починається з лапки у позиції Start (подвоєна
   лапка це один символ); -1, якщо рядок обірвано до закритої лапки. }
 function QuotedLength(const L: TLexer; Start: LongInt): LongInt;
@@ -1789,7 +1958,10 @@ begin
   end;
   if IsDigit(C) or (C = '$') or (C = '&') then
   begin
-    ReadInteger(L, T);
+    if RealLiteralAt(L) then
+      ReadReal(L, T)
+    else
+      ReadInteger(L, T);
     Exit;
   end;
   if C = '''' then

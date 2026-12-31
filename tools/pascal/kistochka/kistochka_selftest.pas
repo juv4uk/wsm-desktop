@@ -3,7 +3,7 @@
 
 program kistochka_selftest;
 
-{$mode fpc}{$H-}{$J-}{$modeswitch result}{$CODEPAGE UTF8}
+{$mode fpc}{$H-}{$J-}{$CODEPAGE UTF8}
 
 uses
   kistochka_parser, kistochka_lexer, kistochka_ast;
@@ -77,10 +77,10 @@ const
     'unit wsm.memmap;' + #10 +
     'interface' + #10 +
     'type TSummary = record Count: LongInt; Bytes: QWord; end;' + #10 +
-    'function Decode(Regions: ^Byte; Count: QWord; out Summary: TSummary): Boolean;' + #10 +
+    'function Decode(Regions: ^Byte; Count: QWord; var Summary: TSummary): Boolean;' + #10 +
     'implementation' + #10 +
-    'function Decode(Regions: ^Byte; Count: QWord; out Summary: TSummary): Boolean;' + #10 +
-    'begin Result := True; end;' + #10 +
+    'function Decode(Regions: ^Byte; Count: QWord; var Summary: TSummary): Boolean;' + #10 +
+    'begin Decode := True; end;' + #10 +
     'end.';
 
   PackedTypesProgram: PChar =
@@ -117,7 +117,7 @@ const
   GoodRoutineModifiers: PChar =
     'program Modifiers;' + #10 +
     'procedure A(X: LongInt); cdecl;' + #10 + 'begin end;' + #10 +
-    'function B(out R: LongWord): Boolean; stdcall; inline;' + #10 + 'begin end;' + #10 +
+    'function B(var R: LongWord): Boolean; stdcall; inline;' + #10 + 'begin end;' + #10 +
     'function C: LongInt; inline; cdecl;' + #10 + 'begin end;' + #10 +
     'begin end.';
 
@@ -208,7 +208,7 @@ const
     'begin asm mov rax, [rbx end; end.';
 
   GoodStringType: PChar =
-    'program Good; var Text: string; A: AnsiString; begin end.';
+    'program Good; var Text: string; A: AnsiString; U: UTF8String; begin end.';
 
   GoodKernelUnit: PChar =
     'unit GoodK; interface type TB = type Byte; const C: TB = 1;' + #10 +
@@ -216,6 +216,14 @@ const
     'implementation' + #10 +
     'var X: LongInt;' + #10 +
     'initialization' + #10 + '  X := 1;' + #10 + 'end.';
+
+  { external 'c' name 'time': ім'я бібліотеки рядком (буває з одного символа -
+    тоді лексер дає токен символьного літерала). Розбирається, кодогенератор
+    відмовляє: власний образ зовнішніх бібліотек не лінкує. }
+  GoodExternalLib: PChar =
+    'program Good;' + #10 +
+    'function MyTime(T: Pointer): LongInt; cdecl; external ''c'' name ''time'';' + #10 +
+    'begin end.';
 
   BadManagedString: PChar =
     'program Bad; var Text: WideString; begin end.';
@@ -236,11 +244,10 @@ const
 
   GoodFpcMode: PChar =
     '{$mode fpc} program FpcMode; begin end.';
-  GoodFpcModeSwitches: PChar =
-    '{$mode fpc}{$modeswitch out}{$modeswitch result} program FpcModeSwitches; begin end.';
-
   LegacyObjFpcMode: PChar =
     '{$mode objfpc} program ObjFpcMode; begin end.';
+  LegacyObjFpcModeAfterHeader: PChar =
+    'program ObjFpcModeAfterHeader; {$mode objfpc} begin end.';
   GoodCodepage: PChar =
     '{$codepage UTF8} program Utf8; begin end.';
 
@@ -270,6 +277,25 @@ const
 
   BadRealDivision: PChar =
     'program Bad; var A, B: LongInt; begin A := B / 2; end.';
+
+  { Дійсні літерали розбираються: у виразі, в нетипізованій і типізованій
+    сталій, у масиві сталої, з експонентою. Кодогенератор відмовляє
+    ceUnsupported - Double у ньому немає. }
+  GoodRealLiterals: PChar =
+    'program GoodReals;' + #10 +
+    'const C: Double = 1.6;' + #10 +
+    '  E = 1E9;' + #10 +
+    '  F: Double = 1.6e-3;' + #10 +
+    '  Pt: array[0..1] of Double = (0, 1.5);' + #10 +
+    'var X: Double;' + #10 +
+    'begin X := X * 0.3; end.';
+
+  { Двовимірна стала-масив: вкладені дужки ((...), (...)). Стіна
+    ui/src/vy_galaxy.pas:73 (Bayer: array[0..7, 0..7] of Byte). }
+  GoodNestedConstArray: PChar =
+    'program GoodNestedArray;' + #10 +
+    'const Bayer: array[0..1, 0..1] of Byte = ((0, 32), (48, 16));' + #10 +
+    'begin end.';
 
   BadTrailingSetComma: PChar =
     'program BadTrailingSetComma;' + #10 +
@@ -548,16 +574,16 @@ end;
 
 function AstFirstChild(NodeId: TAstNodeId): TAstNodeId;
 begin
-  Result := KISTOCHKA_AST_NO_NODE;
+  AstFirstChild := KISTOCHKA_AST_NO_NODE;
   if (NodeId >= 0) and (NodeId < AstArena.Count) then
-    Result := AstArena.Nodes[NodeId].FirstChild;
+    AstFirstChild := AstArena.Nodes[NodeId].FirstChild;
 end;
 
 function AstNextSibling(NodeId: TAstNodeId): TAstNodeId;
 begin
-  Result := KISTOCHKA_AST_NO_NODE;
+  AstNextSibling := KISTOCHKA_AST_NO_NODE;
   if (NodeId >= 0) and (NodeId < AstArena.Count) then
-    Result := AstArena.Nodes[NodeId].NextSibling;
+    AstNextSibling := AstArena.Nodes[NodeId].NextSibling;
 end;
 
 function AstKindIs(NodeId: TAstNodeId; Kind: TAstNodeKind): Boolean;
@@ -600,7 +626,7 @@ function AstExpressionRoot(WrapperId: TAstNodeId): TAstNodeId;
 var
   ChildId, BestEnd: TAstNodeId;
 begin
-  Result := KISTOCHKA_AST_NO_NODE;
+  AstExpressionRoot := KISTOCHKA_AST_NO_NODE;
   if not AstKindIs(WrapperId, akExpression) then
     Exit;
   BestEnd := -1;
@@ -615,11 +641,11 @@ begin
       if AstArena.Nodes[ChildId].EndOffset > BestEnd then
       begin
         BestEnd := AstArena.Nodes[ChildId].EndOffset;
-        Result := ChildId;
+        AstExpressionRoot := ChildId;
       end
       else if AstArena.Nodes[ChildId].EndOffset = BestEnd then
       begin
-        Result := KISTOCHKA_AST_NO_NODE;
+        AstExpressionRoot := KISTOCHKA_AST_NO_NODE;
         Exit;
       end;
     end;
@@ -1343,6 +1369,44 @@ begin
     EmptyCount >= 3);
 end;
 
+procedure TestSourceModeMetadata;
+var
+  Error: TParseError;
+  Ok: Boolean;
+begin
+  LoadFixture(SimpleProgram);
+  Ok := ParseSourceWithAst(@Fixture[0], FixtureLength, AstArena, AstRoot, Error);
+  AstCheck('AST mode defaults to FPC without a mode directive',
+    Ok and AstArena.FpcMode);
+
+  LoadFixture(GoodFpcMode);
+  Ok := ParseSourceWithAst(@Fixture[0], FixtureLength, AstArena, AstRoot, Error);
+  AstCheck('AST records an explicit FPC mode directive',
+    Ok and AstArena.FpcMode);
+
+  LoadFixture(LegacyObjFpcMode);
+  Ok := ParseSourceWithAst(@Fixture[0], FixtureLength, AstArena, AstRoot, Error);
+  AstCheck('AST records an explicit ObjFPC compatibility directive',
+    Ok and (not AstArena.FpcMode));
+
+  LoadFixture(GoodFpcMode);
+  Ok := ParseSourceWithAst(@Fixture[0], FixtureLength, AstArena, AstRoot, Error);
+  LoadFixture(LegacyObjFpcMode);
+  Ok := ParseSourceWithAst(@Fixture[0], FixtureLength, AstArena, AstRoot, Error);
+  AstCheck('reused AST arena switches from FPC to ObjFPC',
+    Ok and (not AstArena.FpcMode));
+
+  LoadFixture(LegacyObjFpcModeAfterHeader);
+  Ok := ParseSourceWithAst(@Fixture[0], FixtureLength, AstArena, AstRoot, Error);
+  AstCheck('AST records ObjFPC mode after the program header',
+    Ok and (not AstArena.FpcMode));
+
+  LoadFixture(GoodFpcMode);
+  Ok := ParseSourceWithAst(@Fixture[0], FixtureLength, AstArena, AstRoot, Error);
+  AstCheck('reused AST arena switches from ObjFPC back to FPC',
+    Ok and AstArena.FpcMode);
+end;
+
 procedure TestLocation;
 var
   Error: TParseError;
@@ -1371,7 +1435,6 @@ begin
   TestAccepted('packed record and packed static array types', PackedTypesProgram);
   TestAccepted('maximum unsigned 64-bit integer', MaxIntegerProgram);
   TestAccepted('FPC language mode directive is admitted', GoodFpcMode);
-  TestAccepted('FPC out/result modeswitches are admitted explicitly', GoodFpcModeSwitches);
   TestAccepted('legacy ObjFPC marker is tolerated during compiler migration', LegacyObjFpcMode);
   TestAccepted('UTF-8 source codepage directive is admitted', GoodCodepage);
   TestAccepted('restricted Intel asm with register/immediate operands', GoodIntelAsm);
@@ -1388,7 +1451,7 @@ begin
   TestRejected('class is forbidden', BadClass, peForbiddenConstruct);
   TestRejected('exceptions are forbidden', BadException, peForbiddenConstruct);
   TestRejected('widestring is forbidden', BadManagedString, peForbiddenConstruct);
-  TestAccepted('string type is parsed (codegen refuses it)', GoodStringType);
+  TestAccepted('string, AnsiString and UTF8String types parse', GoodStringType);
   TestAccepted('open array parameter type is parsed (codegen refuses it)', BadDynamicArray);
   TestRejected('empty variable initializer is rejected',
     BadVariableInitializer, peUnexpectedToken);
@@ -1410,6 +1473,7 @@ begin
   TestRejected('unterminated memory operand is rejected', BadIntelAsmBracket,
     peUnexpectedToken);
   TestAccepted('kernel-style unit with initialization and typed const', GoodKernelUnit);
+  TestAccepted('external ''c'' name ''time'' parses, codegen refuses it', GoodExternalLib);
   TestRejected('unsupported source codepage is rejected', BadCodepage, peLexical);
   TestRejected('unsupported assembler mode is rejected', BadIntelAsmMode, peLexical);
   TestRejected('pointer arithmetic switch-off is rejected', BadPointerMathOff, peLexical);
@@ -1425,8 +1489,11 @@ begin
   { `/` розбирається як оператор терма; цілочисельний кодогенератор
     відмовляє його окремо (compat/codegen/refuse_real_division.pas.txt). }
   TestAccepted('real division parses, codegen refuses it', BadRealDivision);
+  TestAccepted('real literals parse, codegen refuses them', GoodRealLiterals);
+  TestAccepted('nested const array parses', GoodNestedConstArray);
   TestRejected('unsupported token in statement position is rejected',
     BadStatementKind, peExpectedStatement);
+  TestSourceModeMetadata;
   TestLocation;
   TestInvalidSource;
   TestProgramAst;

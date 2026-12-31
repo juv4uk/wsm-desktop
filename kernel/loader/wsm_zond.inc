@@ -105,7 +105,7 @@ begin
     mov Lo, eax
     mov Hi, edx
   end ['rax', 'rcx', 'rdx'];
-  Result := (QWord(Hi) shl 32) or Lo;
+  RdMsr := (QWord(Hi) shl 32) or Lo;
 end;
 
 var
@@ -113,7 +113,7 @@ var
 
 function MeRead(Context: Pointer; Offset: LongWord): LongWord;
 begin
-  Result := PLongWord(MeBar + Offset)^;
+  MeRead := PLongWord(MeBar + Offset)^;
 end;
 
 procedure MeWrite(Context: Pointer; Offset, Value: LongWord);
@@ -367,7 +367,7 @@ var
   Size: PtrUInt;
   Mode: QWord;
 begin
-  Result := False;
+  JournalTo := False;
   Iface := nil;
   if Boot^.HandleProtocol(Device, GuidSimpleFs, Iface) <> 0 then
     Exit;
@@ -383,8 +383,8 @@ begin
     Exit;
   F^.SetPosition(F, High(QWord));                { у кінець файлу }
   Size := JournalLen;
-  Result := (TFileWrite(F^.Write)(F, Size, @Journal) = 0) and (Size = JournalLen);
-  Result := (TFileClose(F^.Close)(F) = 0) and Result;
+  JournalTo := (TFileWrite(F^.Write)(F, Size, @Journal) = 0) and (Size = JournalLen);
+  JournalTo := (TFileClose(F^.Close)(F) = 0) and JournalTo;
 end;
 
 { Свій том і всі позначені. Повертає, скільки томів прийняли запис. }
@@ -395,20 +395,20 @@ var
   Handles: PPointer;
   Count, I: PtrUInt;
 begin
-  Result := 0;
+  JournalSave := 0;
   Iface := nil;
   if Boot^.HandleProtocol(Image, GuidLoadedImage, Iface) <> 0 then
     Exit;
   Loaded := Iface;
   if JournalTo(Loaded^.Device, True) then
-    Inc(Result);
+    Inc(JournalSave);
   Count := 0;
   Handles := nil;
   if TLocateHandles(Boot^.LocateHandleBuffer)(2, GuidSimpleFs, nil, Count, Handles) <> 0 then
     Exit;
   for I := 1 to Count do
     if (Handles[I - 1] <> Loaded^.Device) and JournalTo(Handles[I - 1], False) then
-      Inc(Result);
+      Inc(JournalSave);
 end;
 
 procedure WriteZondJournal(Image: Pointer; Info: PByte; MemoryTop: QWord; DriveUsb: Boolean);

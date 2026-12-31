@@ -12,7 +12,7 @@
 }
 unit vy_hw_profile;
 
-{$mode fpc}{$modeswitch result}{$modeswitch out}{$modeswitch exceptions}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -35,7 +35,7 @@ type
   end;
 
 { '' якщо докази придатні, інакше причина українською. }
-function HwProfileCheck(const Json: string; out Info: THwProfileInfo): string;
+function HwProfileCheck(const Json: string; var Info: THwProfileInfo): string;
 
 { 'pci:v00001AF4d00001043...' -> '1af4:1043'; '' якщо це не PCI. }
 function HwPciIdOf(const Modalias: string): string;
@@ -55,24 +55,24 @@ procedure HwProfileApply(const Info: THwProfileInfo; const Source: string; Match
 implementation
 
 uses
-  SysUtils, fpjson, jsonparser;
+  SysUtils, fpjson, jsonparser, vy_mcp_json;
 
 function ObjStr(O: TJSONObject; const Key: string): string;
 var
   D: TJSONData;
 begin
-  Result := '';
+  ObjStr := '';
   D := O.Find(Key);
   if (D <> nil) and (D.JSONType = jtString) then
-    Result := D.AsString;
+    ObjStr := D.AsString;
 end;
 
 function IsHex(const S: string; N: LongInt): Boolean;
 var
   I: LongInt;
 begin
-  Result := Length(S) = N;
-  if Result then
+  IsHex := Length(S) = N;
+  if IsHex then
     for I := 1 to N do
       if not (S[I] in ['0'..'9', 'a'..'f']) then
         Exit(False);
@@ -84,8 +84,8 @@ var
   Prev: Char;
 begin
   Slash := Pos('/', S);
-  Result := (Slash > 1) and (Slash < Length(S)) and (Pos('/', Copy(S, Slash + 1, Length(S))) = 0);
-  if not Result then
+  SlugOk := (Slash > 1) and (Slash < Length(S)) and (Pos('/', Copy(S, Slash + 1, Length(S))) = 0);
+  if not SlugOk then
     Exit;
   Prev := '-';
   for I := 1 to Length(S) do
@@ -107,17 +107,17 @@ begin
     else
       Exit(False);
   end;
-  Result := Prev <> '-';
+  SlugOk := Prev <> '-';
 end;
 
-function StringList(O: TJSONObject; const Key: string; out Items: THwTextArray; MinCount: LongInt): string;
+function StringList(O: TJSONObject; const Key: string; var Items: THwTextArray; MinCount: LongInt): string;
 var
   D: TJSONData;
   A: TJSONArray;
   I: LongInt;
 begin
   Items := nil;
-  Result := '';
+  StringList := '';
   D := O.Find(Key);
   if (D = nil) or (D.JSONType <> jtArray) then
     Exit('немає масиву ' + Key);
@@ -135,10 +135,10 @@ end;
 
 function SafeRelPath(const P: string): Boolean;
 begin
-  Result := (P <> '') and (P[1] <> '/') and (P[1] <> '\') and (Pos('..', P) = 0) and (Pos(':', P) = 0);
+  SafeRelPath := (P <> '') and (P[1] <> '/') and (P[1] <> '\') and (Pos('..', P) = 0) and (Pos(':', P) = 0);
 end;
 
-function HwProfileCheck(const Json: string; out Info: THwProfileInfo): string;
+function HwProfileCheck(const Json: string; var Info: THwProfileInfo): string;
 var
   Data, D: TJSONData;
   Root, Prof, Sig, Fn, Art: TJSONObject;
@@ -149,129 +149,206 @@ var
 begin
   Info := Default(THwProfileInfo);
   Data := nil;
-  try
-    try
-      Data := GetJSON(Json);
-    except
-      on Exception do
-        Exit('evidence.json не читається повністю');
+  if not JsonWellFormed(Json) then
+    begin
+      Data.Free;
+      Exit('evidence.json не читається повністю');
     end;
+  Data := GetJSON(Json);
     if (Data = nil) or (Data.JSONType <> jtObject) then
-      Exit('evidence.json не є JSON-об''єктом');
+      begin
+        Data.Free;
+        Exit('evidence.json не є JSON-об''єктом');
+      end;
     Root := TJSONObject(Data);
 
-    if ObjStr(Root, 'schema') <> 'wsm-profile-evidence/2' then
-      Exit('непідтримувана схема доказів "' + ObjStr(Root, 'schema') + '" (потрібна wsm-profile-evidence/2)');
+    P := ObjStr(Root, 'schema');
+    if P <> 'wsm-profile-evidence/2' then
+      begin
+        P := ObjStr(Root, 'schema');
+        Data.Free;
+        Exit('непідтримувана схема доказів "' + P + '" (потрібна wsm-profile-evidence/2)');
+      end;
     D := Root.Find('profile');
     if (D = nil) or (D.JSONType <> jtObject) then
-      Exit('немає profile');
+      begin
+        Data.Free;
+        Exit('немає profile');
+      end;
     Prof := TJSONObject(D);
     Info.Slug := ObjStr(Prof, 'slug');
     if not SlugOk(Info.Slug) then
-      Exit('slug профілю не має вигляду vendor/model');
+      begin
+        Data.Free;
+        Exit('slug профілю не має вигляду vendor/model');
+      end;
     if (ObjStr(Prof, 'vendor') = '') or (ObjStr(Prof, 'model') = '') then
-      Exit('в profile немає vendor або model');
+      begin
+        Data.Free;
+        Exit('в profile немає vendor або model');
+      end;
     Info.ReportId := ObjStr(Root, 'report_id');
     if Length(Info.ReportId) < 8 then
-      Exit('немає report_id, на який посилаються докази');
+      begin
+        Data.Free;
+        Exit('немає report_id, на який посилаються докази');
+      end;
     Info.VerifiedOn := ObjStr(Root, 'verified_on');
     if Info.VerifiedOn = '' then
-      Exit('немає verified_on');
+      begin
+        Data.Free;
+        Exit('немає verified_on');
+      end;
 
     D := Root.Find('verified_functions');
     if (D = nil) or (D.JSONType <> jtArray) or (TJSONArray(D).Count = 0) then
-      Exit('немає verified_functions');
+      begin
+        Data.Free;
+        Exit('немає verified_functions');
+      end;
     A := TJSONArray(D);
     Info.PassCount := 0;
     for I := 0 to A.Count - 1 do
     begin
       if A.Items[I].JSONType <> jtObject then
-        Exit('verified_functions: елемент ' + IntToStr(I) + ' не є об''єктом');
+        begin
+          Data.Free;
+          Exit('verified_functions: елемент ' + IntToStr(I) + ' не є об''єктом');
+        end;
       Fn := TJSONObject(A.Items[I]);
       if ObjStr(Fn, 'name') = '' then
-        Exit('verified_functions: функція без назви');
+        begin
+          Data.Free;
+          Exit('verified_functions: функція без назви');
+        end;
       P := ObjStr(Fn, 'status');
       if (P <> 'pass') and (P <> 'fail') and (P <> 'not-assessed') then
-        Exit('verified_functions: статус "' + P + '" не з переліку');
+        begin
+          Data.Free;
+          Exit('verified_functions: статус "' + P + '" не з переліку');
+        end;
       if P = 'pass' then
         Inc(Info.PassCount);
     end;
     if Info.PassCount = 0 then
-      Exit('жодна функція не має статусу pass: це гіпотеза, не докази');
+      begin
+        Data.Free;
+        Exit('жодна функція не має статусу pass: це гіпотеза, не докази');
+      end;
 
     P := StringList(Root, 'known_limitations', Info.KnownLimitations, 0);
     if P <> '' then
-      Exit(P);
+      begin
+        Data.Free;
+        Exit(P);
+      end;
     P := StringList(Root, 'not_assessed', Info.NotAssessed, 1);
     if P <> '' then
-      Exit(P);
+      begin
+        Data.Free;
+        Exit(P);
+      end;
 
     D := Root.Find('profile_source');
     if (D = nil) or (D.JSONType <> jtObject) or (TJSONObject(D).Find('path') = nil) or
        (ObjStr(TJSONObject(D), 'path') <> 'profile.scm') or not IsHex(ObjStr(TJSONObject(D), 'sha256'), 64) then
-      Exit('немає profile_source з profile.scm і sha256');
+      begin
+        Data.Free;
+        Exit('немає profile_source з profile.scm і sha256');
+      end;
 
     D := Root.Find('artifacts');
     if (D = nil) or (D.JSONType <> jtArray) then
-      Exit('немає artifacts');
+      begin
+        Data.Free;
+        Exit('немає artifacts');
+      end;
     A := TJSONArray(D);
     Seen := #10;
     for I := 0 to A.Count - 1 do
     begin
       if A.Items[I].JSONType <> jtObject then
-        Exit('artifacts: елемент ' + IntToStr(I) + ' не є об''єктом');
+        begin
+          Data.Free;
+          Exit('artifacts: елемент ' + IntToStr(I) + ' не є об''єктом');
+        end;
       Art := TJSONObject(A.Items[I]);
       P := ObjStr(Art, 'path');
       if not SafeRelPath(P) then
-        Exit('artifacts: небезпечний шлях "' + P + '"');
+        begin
+          Data.Free;
+          Exit('artifacts: небезпечний шлях "' + P + '"');
+        end;
       if Pos(#10 + P + #10, Seen) > 0 then
-        Exit('artifacts: шлях "' + P + '" повторюється');
+        begin
+          Data.Free;
+          Exit('artifacts: шлях "' + P + '" повторюється');
+        end;
       Seen := Seen + P + #10;
       if not IsHex(ObjStr(Art, 'sha256'), 64) then
-        Exit('artifacts: у "' + P + '" немає коректного sha256');
+        begin
+          Data.Free;
+          Exit('artifacts: у "' + P + '" немає коректного sha256');
+        end;
     end;
 
     D := Root.Find('hardware_signature');
     if (D = nil) or (D.JSONType <> jtObject) then
-      Exit('немає hardware_signature: профіль не можна зіставити із залізом автоматично');
+      begin
+        Data.Free;
+        Exit('немає hardware_signature: профіль не можна зіставити із залізом автоматично');
+      end;
     Sig := TJSONObject(D);
     P := StringList(Sig, 'pci_ids', Info.PciIds, 1);
     if P <> '' then
-      Exit('hardware_signature: ' + P);
+      begin
+        Data.Free;
+        Exit('hardware_signature: ' + P);
+      end;
     for I := 0 to High(Info.PciIds) do
       if not ((Length(Info.PciIds[I]) = 9) and (Info.PciIds[I][5] = ':') and
               IsHex(Copy(Info.PciIds[I], 1, 4), 4) and IsHex(Copy(Info.PciIds[I], 6, 4), 4)) then
-        Exit('hardware_signature: "' + Info.PciIds[I] + '" не має вигляду vvvv:dddd у нижньому регістрі');
+        begin
+          Data.Free;
+          Exit('hardware_signature: "' + Info.PciIds[I] + '" не має вигляду vvvv:dddd у нижньому регістрі');
+        end;
     P := ObjStr(Sig, 'match');
     if (P <> '') and (P <> 'all') and (P <> 'any') then
-      Exit('hardware_signature.match має бути all або any');
+      begin
+        Data.Free;
+        Exit('hardware_signature.match має бути all або any');
+      end;
     Info.MatchAny := P = 'any';
 
     D := Root.Find('target_disk');
     if D <> nil then
     begin
       if D.JSONType <> jtObject then
-        Exit('target_disk не є об''єктом');
+        begin
+          Data.Free;
+          Exit('target_disk не є об''єктом');
+        end;
       Info.DiskModel := Trim(ObjStr(TJSONObject(D), 'model'));
       D := TJSONObject(D).Find('size_bytes');
       if (Info.DiskModel = '') or (D = nil) or not (D.JSONType in [jtNumber]) or
          (TJSONNumber(D).NumberType <> ntInteger) and (TJSONNumber(D).NumberType <> ntInt64) or
          (D.AsInt64 < 1) then
-        Exit('target_disk: потрібні model і додатне ціле size_bytes');
+        begin
+          Data.Free;
+          Exit('target_disk: потрібні model і додатне ціле size_bytes');
+        end;
       Info.DiskSize := D.AsInt64;
       Info.HasTargetDisk := True;
     end;
-    Result := '';
-  finally
-    Data.Free;
-  end;
+    HwProfileCheck := '';
+  Data.Free;
 end;
 
 function HwPciIdOf(const Modalias: string): string;
 var
   V, D: string;
 begin
-  Result := '';
+  HwPciIdOf := '';
   { pci:vVVVVVVVVdDDDDDDDD...: 'v' на 5-й позиції, 8 цифр, 'd' на 14-й, 8 цифр }
   if (Copy(Modalias, 1, 4) <> 'pci:') or (Length(Modalias) < 22) or (Modalias[5] <> 'v') or
      (Modalias[14] <> 'd') then
@@ -279,7 +356,7 @@ begin
   V := LowerCase(Copy(Modalias, 6, 8));
   D := LowerCase(Copy(Modalias, 15, 8));
   if IsHex(V, 8) and IsHex(D, 8) and (Copy(V, 1, 4) = '0000') and (Copy(D, 1, 4) = '0000') then
-    Result := Copy(V, 5, 4) + ':' + Copy(D, 5, 4);
+    HwPciIdOf := Copy(V, 5, 4) + ':' + Copy(D, 5, 4);
 end;
 
 function HwProfileMatches(const Info: THwProfileInfo; const Modaliases: THwTextArray): Boolean;
@@ -307,7 +384,7 @@ begin
     if (not Info.MatchAny) and (not Found) then
       Exit(False);
   end;
-  Result := not Info.MatchAny;
+  HwProfileMatches := not Info.MatchAny;
 end;
 
 procedure HwProfileEvaluateDisks(const Info: THwProfileInfo; var Snap: THwSnapshot);

@@ -14,7 +14,7 @@
 
 unit vy_actions_package;
 
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -34,7 +34,6 @@ const
   CardActionMax = ActionMax;
 
 { Префікс дій пакета: pkg.<id>. }
-function PackageActionPrefix(const PackageId: TPackageId): TPackagePrefix;
 
 { Реєструє набір дій пакета. Ідентифікатори переписуються з префіксом.
   Повертає False на першій же відмові; уже зареєстровані до неї дії
@@ -42,7 +41,7 @@ function PackageActionPrefix(const PackageId: TPackageId): TPackagePrefix;
   транзакція. }
 function RegisterPackageActions(var Registry: TActionRegistry;
   const PackageId: TPackageId; const Specs: array of TActionSpec;
-  out Error: TActionError): Boolean;
+  var Error: TActionError): Boolean;
 
 { Пункти меню з картки стають діями моделі. Це єдине місце, де оголошення пакета
   звіряється з системою, і кожна відмова - текст із причиною, а не мовчазне відкидання:
@@ -60,13 +59,13 @@ function RegisterPackageActions(var Registry: TActionRegistry;
   меню у власній картці, тож його скорочення вільне, поки не займає системну клавішу й
   не повторюється в тій самій картці. Зіткнення з дією вбудованої програми ловить той,
   хто прив'язує меню пакета до реєстру: у нього є RegFind і весь реєстр. }
-function CardMenuActionSpecs(const Card: TCard; out Specs: array of TActionSpec;
-  out Count: LongInt; out Error: TActionError): Boolean;
+function CardMenuActionSpecs(const Card: TCard; var Specs: array of TActionSpec;
+  var Count: LongInt; var Error: TActionError): Boolean;
 
 { Те саме плюс реєстрація під префіксом пакета: програма далі бачить лише
   ідентифікатори pkg.<id>.<команда>, а не чужі дії. }
 function CardMenuActionsRegister(var Registry: TActionRegistry;
-  const Card: TCard; out Error: TActionError): Boolean;
+  const Card: TCard; var Error: TActionError): Boolean;
 
 { Ідентифікатор вибраного пункту, який дістає програма з пакета (#1702).
 
@@ -80,18 +79,18 @@ function CardMenuActionsRegister(var Registry: TActionRegistry;
   ActionId - хвіст після pkg.<id>., тобто власна команда програми. }
 function PackageSelectedActionId(const Registry: TActionRegistry;
   const PackageId: TPackageId; const Selected: string;
-  out ActionId: string; out Error: TActionError): Boolean;
+  var ActionId: string; var Error: TActionError): Boolean;
 
 implementation
 
 function PackageActionPrefix(const PackageId: TPackageId): TPackagePrefix;
 begin
-  Result := PackagePrefix + PackageId + '.';
+  PackageActionPrefix := PackagePrefix + PackageId + '.';
 end;
 
 function RegisterPackageActions(var Registry: TActionRegistry;
   const PackageId: TPackageId; const Specs: array of TActionSpec;
-  out Error: TActionError): Boolean;
+  var Error: TActionError): Boolean;
 var
   i: LongInt;
   Spec: TActionSpec;
@@ -102,7 +101,7 @@ begin
   if PackageId = '' then
   begin
     Error := 'Порожній ідентифікатор пакета';
-    Exit(False);
+    RegisterPackageActions := False; Exit;
   end;
 
   Prefix := PackageActionPrefix(PackageId);
@@ -112,7 +111,7 @@ begin
     if Specs[i].Identifier = '' then
     begin
       Error := 'Дія без ідентифікатора';
-      Exit(False);
+      RegisterPackageActions := False; Exit;
     end;
 
     { Префікс system. належить системі - пакет не може його зайняти. }
@@ -120,23 +119,23 @@ begin
     begin
       Error := 'Ідентифікатор зарезервований за системою: '
         + Specs[i].Identifier;
-      Exit(False);
+      RegisterPackageActions := False; Exit;
     end;
 
     NewId := Prefix + Specs[i].Identifier;
     if ActionRegistryFindId(Registry, NewId) >= 0 then
     begin
       Error := 'Дія вже є в реєстрі: ' + NewId;
-      Exit(False);
+      RegisterPackageActions := False; Exit;
     end;
 
     Spec := Specs[i];
     Spec.Identifier := NewId;
     if not ActionRegistryRegister(Registry, Spec, Error) then
-      Exit(False);
+      begin RegisterPackageActions := False; Exit; end;
   end;
 
-  Result := True;
+  RegisterPackageActions := True;
 end;
 
 { Коротке десяткове число для тексту відмови: TActionError це string[127], тож
@@ -146,14 +145,14 @@ var
   S: string;
 begin
   if V = 0 then
-    Exit('0');
+    begin Num := '0'; Exit; end;
   S := '';
   while V > 0 do
   begin
     S := Chr(Ord('0') + (V mod 10)) + S;
     V := V div 10;
   end;
-  Result := S;
+  Num := S;
 end;
 
 { Індекс стандартної команди, чия клавіша збігається, або -1. }
@@ -161,23 +160,23 @@ function StandardUsesKey(Key, Mods: LongInt): LongInt;
 var
   I, K, M: LongInt;
 begin
-  Result := -1;
+  StandardUsesKey := -1;
   for I := 0 to StandardCount - 1 do
     if ParseBinding(StandardSpec(I), K, M) and (K = Key) and (M = Mods) then
     begin
-      Result := I;
+      StandardUsesKey := I;
       Exit;
     end;
 end;
 
-function CardMenuActionSpecs(const Card: TCard; out Specs: array of TActionSpec;
-  out Count: LongInt; out Error: TActionError): Boolean;
+function CardMenuActionSpecs(const Card: TCard; var Specs: array of TActionSpec;
+  var Count: LongInt; var Error: TActionError): Boolean;
 var
   M, I, N, Key, Mods, Std: LongInt;
   Spec: TActionSpec;
   Where: string;
 begin
-  Result := False;
+  CardMenuActionSpecs := False;
   Count := 0;
   Error := '';
   if Length(Card.Id) > ActionGroupMax then
@@ -257,17 +256,17 @@ begin
       Inc(Count);
     end;
   end;
-  Result := True;
+  CardMenuActionSpecs := True;
 end;
 
 function CardMenuActionsRegister(var Registry: TActionRegistry;
-  const Card: TCard; out Error: TActionError): Boolean;
+  const Card: TCard; var Error: TActionError): Boolean;
 var
   Specs: array[0..CardActionMax - 1] of TActionSpec;
   Slice: array of TActionSpec;
   Count, I: LongInt;
 begin
-  Result := False;
+  CardMenuActionsRegister := False;
   Error := '';
   if not CardMenuActionSpecs(Card, Specs, Count, Error) then
     Exit;
@@ -279,17 +278,17 @@ begin
   SetLength(Slice, Count);
   for I := 0 to Count - 1 do
     Slice[I] := Specs[I];
-  Result := RegisterPackageActions(Registry, Card.Id, Slice, Error);
+  CardMenuActionsRegister := RegisterPackageActions(Registry, Card.Id, Slice, Error);
 end;
 
 function PackageSelectedActionId(const Registry: TActionRegistry;
   const PackageId: TPackageId; const Selected: string;
-  out ActionId: string; out Error: TActionError): Boolean;
+  var ActionId: string; var Error: TActionError): Boolean;
 var
   Prefix: TPackagePrefix;
   I: LongInt;
 begin
-  Result := False;
+  PackageSelectedActionId := False;
   ActionId := '';
   Error := '';
   Prefix := PackageActionPrefix(PackageId);
@@ -311,7 +310,7 @@ begin
   end;
   I := Length(Prefix) + 1;
   ActionId := Copy(Selected, I, Length(Selected) - I + 1);
-  Result := True;
+  PackageSelectedActionId := True;
 end;
 
 end.

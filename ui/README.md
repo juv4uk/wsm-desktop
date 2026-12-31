@@ -27,7 +27,7 @@ make selftest   # перевірки формату й відсікання
 Без `make` (наприклад, у PowerShell): з теки `ui/src`
 
 ```
-fpc -Mobjfpc -Sh -O2 -FU../build -o../build/vyshnia-m0.exe vyshnia_m0.lpr
+fpc -Mfpc -Sh -O2 -FU../build -o../build/vyshnia-m0.exe vyshnia_m0.lpr
 ../build/vyshnia-m0.exe
 ```
 
@@ -75,7 +75,7 @@ ui/guix/build-image.sh dock-hover
 Що в образі: ядро linux-libre, Shepherd, наша оболонка як служба, менеджер пакетів
 Guix 1.5.0 і компілятор Free Pascal 3.2.2 з набором для лінкування (`gcc-toolchain`),
 тож оболонку можна збирати на самій системі (вхід `root` без пароля на консолі;
-`fpc -Mobjfpc ... vyshnia_m0.lpr`). Перевірено в QEMU: `fpc` збирає й запускає
+`fpc -Mfpc ... vyshnia_m0.lpr`). Перевірено в QEMU: `fpc` збирає й запускає
 програму всередині гостя. Розмір: файл образу близько 830 МіБ, віртуальний диск
 3 ГіБ; сама оболонка менша за 1 МіБ. Мінімізацію образу відкладено.
 

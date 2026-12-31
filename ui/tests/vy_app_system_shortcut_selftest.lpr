@@ -8,8 +8,8 @@ program vy_app_system_shortcut_selftest;
 uses
   vy_wm_types,
   {$IFDEF UNIX}cwstring,{$ENDIF}
-  SysUtils, vy_actions, vy_cells, vy_region, vy_events, vy_wm, vy_cmd,
-  vy_core, vy_app;
+  SysUtils, vy_actions, vy_cells, vy_region, vy_events, vy_cmd,
+  vy_core, vy_app, vy_wm_core;
 
 const
   KeyF10 = 68;
@@ -138,7 +138,7 @@ begin
   WmInit(Wm, 640, 480);
   RegInit(Reg);
   RegisterStandard(Reg);
-  Damage := nil;
+  RgnClear(Damage);
   CoreHandle(Wm, Reg, MakeKey(KeyF12, ModsAlt), Damage);
   Check((ExecutorCalls = 1) and (HandlerCalls = 1),
     'CoreHandle передав системну клавішу до виконавця Крони');

@@ -12,7 +12,7 @@ program vy_fm_selftest;
 
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF}
-  SysUtils, vy_fm;
+  SysUtils, vy_fm, vy_fm_fs, vy_fm_name, vy_system_icons;
 
 var
   Failures: LongInt = 0;
@@ -39,7 +39,7 @@ var
   P: TPanel;
 
 { Номер рядка з цим ім'ям у панелі; -1, якщо такого нема. }
-function Row(C: TCommander; N: LongInt; const Name: string): LongInt;
+function Row(const C: TCommander; N: LongInt; const Name: string): LongInt;
 var
   I: LongInt;
 begin
@@ -57,55 +57,159 @@ const
   Mix: array[0..11] of LongInt = (11, 2, 9, 5, 0, 8, 3, 10, 1, 7, 4, 6);
 var
   Fs: TMemFs;
+  FF: TFs;
   C: TCommander;
   I: LongInt;
 begin
   WriteLn('== Порядок назв за українською абеткою ==');
-  Fs := TMemFs.Create;
-  Fs.AddDir('/a');
+  MemFsInit(Fs);
+  FF := MemFsAsFs(Fs);
+  MemFsAddDir(Fs, '/a');
+  MemFsAddDir(Fs, '/empty');
   for I := 0 to High(Mix) do
-    Fs.AddFile('/a/' + Want[Mix[I]], 1);
-  C := TCommander.Create(Fs);
-  C.GoTo_(0, '/a');
+    MemFsAddFile(Fs, '/a/' + Want[Mix[I]], 1);
+  CommanderInit(C, FF);
+  CheckEq('ліва панель починається з кореня', C.Panel[0].Path, '/');
+  CommanderGoTo(C, 0, '/empty');
+  CheckEq('порожня тека не має шляху курсора', CommanderCursorPath(C, 0), '');
+  CommanderGoTo(C, 0, '/a');
+  CheckEq('батьківський запис не має шляху файла', CommanderCursorPath(C, 0), '');
+  I := Row(C, 0, 'яблуко');
+  Check('файл у панелі знайдено для шляху курсора', I >= 0, '');
+  if I >= 0 then
+  begin
+    C.Panel[0].Cursor := I;
+    CheckEq('шлях курсора містить теку й ім''я', CommanderCursorPath(C, 0), '/a/яблуко');
+  end;
+  Check('не-коренева тека має батьківський запис',
+    (C.Panel[0].Count > 0) and (C.Panel[0].E[0].Name = '..'), '');
+  CommanderUp(C, 0);
+  CheckEq('повернення до кореня', C.Panel[0].Path, '/');
+  Check('створення теки відхиляє роздільник шляху',
+    not CommanderRequestMkDir(C, 'a/b'), '');
+  Check('створення теки відхиляє запис батька',
+    not CommanderRequestMkDir(C, '..'), '');
+  CommanderGoTo(C, 0, '/a');
   for I := 1 to High(Want) do
     Check(Want[I - 1] + ' перед ' + Want[I],
-      (Row(C, 0, Want[I - 1]) >= 0) and (Row(C, 0, Want[I - 1]) < Row(C, 0, Want[I])), '');
-  C.Free;
+      (Row(C, 0, Want[I - 1]) >= 0) and (Row(C, 0, Want[I]) >= 0) and
+      (Row(C, 0, Want[I - 1]) < Row(C, 0, Want[I])), '');
+end;
+
+
+procedure TestIcons;
+const
+  ImageExtensions: array[0..12] of string = (
+    '.png', '.jpg', '.jpeg', '.gif', '.bmp', '.webp', '.svg',
+    '.pbm', '.tif', '.tiff', '.ico', '.avif', '.heic');
+  AudioExtensions: array[0..12] of string = (
+    '.wav', '.mp3', '.flac', '.ogg', '.opus', '.m4a', '.mid',
+    '.aac', '.aif', '.aiff', '.wma', '.ape', '.amr');
+  VideoExtensions: array[0..11] of string = (
+    '.mp4', '.mkv', '.webm', '.avi', '.mov', '.mpeg',
+    '.mpg', '.m4v', '.3gp', '.3g2', '.wmv', '.flv');
+  ArchiveExtensions: array[0..20] of string = (
+    '.zip', '.tar', '.gz', '.xz', '.7z', '.rar', '.bz2',
+    '.zst', '.tgz', '.tbz', '.tbz2', '.txz', '.lz', '.lzma',
+    '.lz4', '.br', '.deb', '.rpm', '.pkg', '.apk', '.appimage');
+  StorageExtensions: array[0..5] of string = (
+    '.iso', '.img', '.dmg', '.vhd', '.vhdx', '.qcow2');
+var
+  E: TEntry;
+  I: LongInt;
+begin
+  WriteLn('== Значки записів ==');
+  E := Default(TEntry);
+  E.IsDir := True;
+  E.Name := '..';
+  Check('батьківський каталог має значок повернення',
+    CommanderEntryIcon(E) = SystemIconBack, '');
+  E.Name := 'folder';
+  Check('каталог має значок теки',
+    CommanderEntryIcon(E) = SystemIconFolder, '');
+
+  E.IsDir := False;
+  for I := 0 to High(ImageExtensions) do
+  begin
+    E.Name := 'item' + ImageExtensions[I];
+    Check('значок зображення ' + ImageExtensions[I],
+      CommanderEntryIcon(E) = SystemIconImage, '');
+  end;
+  for I := 0 to High(AudioExtensions) do
+  begin
+    E.Name := 'item' + AudioExtensions[I];
+    Check('значок аудіо ' + AudioExtensions[I],
+      CommanderEntryIcon(E) = SystemIconAudio, '');
+  end;
+  for I := 0 to High(VideoExtensions) do
+  begin
+    E.Name := 'item' + VideoExtensions[I];
+    Check('значок відео ' + VideoExtensions[I],
+      CommanderEntryIcon(E) = SystemIconVideo, '');
+  end;
+  for I := 0 to High(ArchiveExtensions) do
+  begin
+    E.Name := 'item' + ArchiveExtensions[I];
+    Check('значок архіву ' + ArchiveExtensions[I],
+      CommanderEntryIcon(E) = SystemIconArchive, '');
+  end;
+  for I := 0 to High(StorageExtensions) do
+  begin
+    E.Name := 'item' + StorageExtensions[I];
+    Check('значок носія ' + StorageExtensions[I],
+      CommanderEntryIcon(E) = SystemIconStorage, '');
+  end;
+
+  E.Name := 'item.PNG';
+  Check('розширення не зважає на регістр',
+    CommanderEntryIcon(E) = SystemIconImage, '');
+  E.Name := 'README';
+  Check('невідомий тип лишається документом',
+    CommanderEntryIcon(E) = SystemIconDocument, '');
+  E.Name := 'item.zipx';
+  Check('частковий збіг не робить файл архівом',
+    CommanderEntryIcon(E) = SystemIconDocument, '');
+  E.Name := 'item.notzip';
+  Check('суфікс назви не робить файл архівом',
+    CommanderEntryIcon(E) = SystemIconDocument, '');
+  E.Name := 'item.backup.bz2';
+  Check('останнє точне розширення визначає архів',
+    CommanderEntryIcon(E) = SystemIconArchive, '');
 end;
 
 procedure TestDrop;
 var
   Fs: TMemFs;
+  FF: TFs;
   C: TCommander;
   SP, SI: LongInt;
 begin
   WriteLn('== Миша й перетягування ==');
-  Fs := TMemFs.Create;
-  Fs.AddDir('/a');
-  Fs.AddDir('/a/sub');
-  Fs.AddDir('/b');
-  Fs.AddFile('/a/x.txt', 1);
-  C := TCommander.Create(Fs);
-  C.GoTo_(0, '/a');
-  C.GoTo_(1, '/b');
+  MemFsInit(Fs);
+  FF := MemFsAsFs(Fs);
+  MemFsAddDir(Fs, '/a');
+  MemFsAddDir(Fs, '/a/sub');
+  MemFsAddDir(Fs, '/b');
+  MemFsAddFile(Fs, '/a/x.txt', 1);
+  CommanderInit(C, FF);
+  CommanderGoTo(C, 0, '/a');
+  CommanderGoTo(C, 1, '/b');
   C.Panel[0].Rows := 10;
   Check('клік ліворуч по другому рядку',
-    C.Hit(400, 200, 5, 11 + 36, SP, SI) and (SP = 0) and (SI = 1), '');
+    CommanderHit(C, 400, 200, 5, 11 + 36, SP, SI) and (SP = 0) and (SI = 1), '');
   Check('клік праворуч по заголовку - панель без рядка',
-    C.Hit(400, 200, 300, 3, SP, SI) and (SP = 1) and (SI = -1), '');
-  Check('поза вмістом - мимо', not C.Hit(400, 200, -1, 5, SP, SI), '');
-  Check('файл на другу панель можна', C.CanDrop(0, Row(C, 0, 'x.txt'), 1, -1), '');
-  Check('файл на теку поруч можна', C.CanDrop(0, Row(C, 0, 'x.txt'), 0, Row(C, 0, 'sub')), '');
-  Check('файл у власну теку - нема дії', not C.CanDrop(0, Row(C, 0, 'x.txt'), 0, -1), '');
-  Check('тека сама в себе не кладеться', not C.CanDrop(0, Row(C, 0, 'sub'), 0, Row(C, 0, 'sub')), '');
-  Check('".." не тягнеться', not C.CanDrop(0, Row(C, 0, '..'), 1, -1), '');
-  Check('запит переміщення', C.RequestDrop(0, Row(C, 0, 'x.txt'), 0, Row(C, 0, 'sub')), '');
+    CommanderHit(C, 400, 200, 300, 3, SP, SI) and (SP = 1) and (SI = -1), '');
+  Check('поза вмістом - мимо', not CommanderHit(C, 400, 200, -1, 5, SP, SI), '');
+  Check('файл на другу панель можна', CommanderCanDrop(C, 0, Row(C, 0, 'x.txt'), 1, -1), '');
+  Check('файл на теку поруч можна', CommanderCanDrop(C, 0, Row(C, 0, 'x.txt'), 0, Row(C, 0, 'sub')), '');
+  Check('файл у власну теку - нема дії', not CommanderCanDrop(C, 0, Row(C, 0, 'x.txt'), 0, -1), '');
+  Check('тека сама в себе не кладеться', not CommanderCanDrop(C, 0, Row(C, 0, 'sub'), 0, Row(C, 0, 'sub')), '');
+  Check('".." не тягнеться', not CommanderCanDrop(C, 0, Row(C, 0, '..'), 1, -1), '');
+  Check('запит переміщення', CommanderRequestDrop(C, 0, Row(C, 0, 'x.txt'), 0, Row(C, 0, 'sub')), '');
   CheckEq('куди переміщуємо', C.Pend.Dst[0], '/a/sub/x.txt');
-  Check('до підтвердження файл на місці', Fs.Exists('/a/x.txt'), '');
-  C.Confirm;
-  Check('після підтвердження переміщено', Fs.Exists('/a/sub/x.txt') and not Fs.Exists('/a/x.txt'), '');
-  C.Free;
-  Fs.Free;
+  Check('до підтвердження файл на місці', FsExists(FF, '/a/x.txt'), '');
+  CommanderConfirm(C);
+  Check('після підтвердження переміщено', FsExists(FF, '/a/sub/x.txt') and not FsExists(FF, '/a/x.txt'), '');
 end;
 
 begin
@@ -189,6 +293,7 @@ begin
 
   TestDrop;
   TestOrder;
+  TestIcons;
 
   WriteLn('== Межові випадки (інфо, без провалу) ==');
   WriteLn('  (інфо) ParentPath(''a/b'')     = "', ParentPath('a/b'), '"');

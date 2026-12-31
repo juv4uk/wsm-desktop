@@ -5,7 +5,7 @@
 }
 unit vy_services_app;
 
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -35,13 +35,13 @@ type
     Item: array[0..ServicesItemsMax - 1] of TServicesItem;
   end;
 
-  TServicesReader = function(out Snapshot: TServicesSnapshot;
-    out ErrorText: string): Boolean;
+  TServicesReader = function(var Snapshot: TServicesSnapshot;
+    var ErrorText: string): Boolean;
 
 procedure ServicesSetReader(Reader: TServicesReader);
 function ServicesRegister: LongInt;
-function ServicesRead(out Snapshot: TServicesSnapshot;
-  out ErrorText: string; out Loaded: Boolean): Boolean;
+function ServicesRead(var Snapshot: TServicesSnapshot;
+  var ErrorText: string; var Loaded: Boolean): Boolean;
 
 implementation
 
@@ -60,13 +60,13 @@ begin
   ReaderProc := Reader;
 end;
 
-function ServicesRead(out Snapshot: TServicesSnapshot;
-  out ErrorText: string; out Loaded: Boolean): Boolean;
+function ServicesRead(var Snapshot: TServicesSnapshot;
+  var ErrorText: string; var Loaded: Boolean): Boolean;
 begin
   Snapshot := CurrentSnapshot;
   ErrorText := CurrentError;
   Loaded := HasSnapshot;
-  Result := HasSnapshot and (CurrentError = '');
+  ServicesRead := HasSnapshot and (CurrentError = '');
 end;
 
 function ServicesRefresh: Boolean;
@@ -80,7 +80,7 @@ begin
   if not Assigned(ReaderProc) then
   begin
     CurrentError := 'Зчитувач служб не підключено.';
-    Exit(False);
+    ServicesRefresh := False; Exit;
   end;
   ErrorText := '';
   if not ReaderProc(Fresh, ErrorText) then
@@ -88,17 +88,17 @@ begin
     CurrentError := Copy(ErrorText, 1, 127);
     if CurrentError = '' then
       CurrentError := 'Не вдалося прочитати стан служб.';
-    Exit(False);
+    ServicesRefresh := False; Exit;
   end;
   if (Fresh.Count < 0) or (Fresh.Count > ServicesItemsMax) or
      (Fresh.Total < Fresh.Count) then
   begin
     CurrentError := 'Зчитувач повернув некоректний перелік служб.';
-    Exit(False);
+    ServicesRefresh := False; Exit;
   end;
   CurrentSnapshot := Fresh;
   HasSnapshot := True;
-  Result := True;
+  ServicesRefresh := True;
 end;
 
 function ExecuteServicesAction(OwnerContext, ActionIndex: LongInt): Boolean;
@@ -107,7 +107,7 @@ var
   Source: TActionSource;
   Error: TActionError;
 begin
-  Result := False;
+  ExecuteServicesAction := False;
   if (OwnerContext <> Me) or
      not AppKronaReadAction(ActionIndex, Action) or
      (Action.Identifier <> ServicesActionRefresh) then
@@ -118,28 +118,28 @@ begin
   { Навіть помилка транспорту є результатом запиту: Крона має завершити
     дію, а вікно - показати пояснення замість старого стану. }
   ServicesRefresh;
-  Result := True;
+  ExecuteServicesAction := True;
 end;
 
 function StateText(const Item: TServicesItem): string;
 begin
   if Item.Status = 'running' then
-    Result := 'працює'
+    StateText := 'працює'
   else if Item.Status = 'starting' then
-    Result := 'стартує'
+    StateText := 'стартує'
   else if Item.Status = 'stopping' then
-    Result := 'зупиняється'
+    StateText := 'зупиняється'
   else if Item.Status = 'stopped' then
   begin
     if Item.Failures > 0 then
-      Result := 'збій'
+      StateText := 'збій'
     else if Item.OneShot then
-      Result := 'виконана'
+      StateText := 'виконана'
     else
-      Result := 'зупинена';
+      StateText := 'зупинена';
   end
   else
-    Result := 'невідомо';
+    StateText := 'невідомо';
 end;
 
 procedure Draw(var G: TCellGrid);
@@ -194,12 +194,12 @@ var
   Error: TActionError;
 begin
   if Me >= 0 then
-    Exit(Me);
+    begin ServicesRegister := Me; Exit; end;
   Me := AppDefine('Служби', 58, 17, @Draw);
   if Me < 0 then
-    Exit(Me);
+    begin ServicesRegister := Me; Exit; end;
   if not ActionSourceCreate(askService, ServicesSourceId, Source, Error) then
-    Exit(-1);
+    begin ServicesRegister := -1; Exit; end;
   Spec := Default(TActionSpec);
   Spec.Identifier := ServicesActionRefresh;
   Spec.Caption := 'Оновити стан служб';
@@ -209,12 +209,12 @@ begin
   Spec.Contexts := [acWindow];
   if not AppKronaConnectSource(Source, [Spec], Me,
     @ExecuteServicesAction, Error) then
-    Exit(-1);
+    begin ServicesRegister := -1; Exit; end;
   if not AppAddSource(Me, Source) then
-    Exit(-1);
+    begin ServicesRegister := -1; Exit; end;
   if not AppActionBind(Me, ServicesActionRefresh, 'Служби', nil) then
-    Exit(-1);
-  Result := Me;
+    begin ServicesRegister := -1; Exit; end;
+  ServicesRegister := Me;
 end;
 
 end.

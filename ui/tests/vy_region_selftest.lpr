@@ -40,8 +40,8 @@ var
   I: LongInt;
 begin
   RgnText := '';
-  for I := 0 to High(R) do
-    RgnText := RgnText + Format('[%d,%d,%d,%d]', [R[I].L, R[I].T, R[I].R, R[I].B]);
+  for I := 0 to R.Count - 1 do
+    RgnText := RgnText + Format('[%d,%d,%d,%d]', [R.Items[I].L, R.Items[I].T, R.Items[I].R, R.Items[I].B]);
 end;
 
 procedure TestRects;
@@ -88,9 +88,11 @@ procedure TestRegions;
 var
   R, S: TRegion;
   A: TRect;
+  I: LongInt;
 begin
   RgnClear(R);
   Check('порожня область порожня', RgnIsEmpty(R), '');
+  Check('очищена область має нульовий лічильник', (R.Count = 0) and not R.Overflow, '');
   Check('площа порожньої нульова', RgnArea(R) = 0, '');
   A := RgnBounds(R);
   Check('межі порожньої нульові',
@@ -153,6 +155,17 @@ begin
   RgnSubtractRegion(R, S);
   Check('віднімання області', RgnArea(R) = 125, IntToStr(RgnArea(R)));
   Check('відрізана частина не належить', not RgnContains(R, 2, 2), '');
+
+  { Переповнення місткості не губить потрібні пікселі: область стає
+    консервативним прямокутником і може намалювати зайве, але не менше. }
+  RgnClear(R);
+  for I := 0 to RegionMaxRects do
+    RgnAddRect(R, MakeRect(I * 2, 0, I * 2 + 1, 1));
+  Check('переповнення області помітне', RgnOverflowed(R), '');
+  Check('переповнення зберігає перший і останній прямокутник',
+    RgnContains(R, 0, 0) and RgnContains(R, RegionMaxRects * 2, 0), RgnText(R));
+  Check('переповнення консервативно покриває проміжок',
+    RgnContains(R, 1, 0), RgnText(R));
 end;
 
 var

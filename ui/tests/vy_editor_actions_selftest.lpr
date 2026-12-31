@@ -10,8 +10,8 @@ program vy_editor_actions_selftest;
 uses
   vy_wm_types,
   {$IFDEF UNIX}cwstring,{$ENDIF}
-  SysUtils, vy_region, vy_wm, vy_events, vy_editor, vy_editor_host, vy_editbuf,
-  vy_frame, vy_app, vy_actions;
+  SysUtils, vy_region, vy_events, vy_editor, vy_editor_host, vy_editbuf,
+  vy_frame, vy_app, vy_actions, vy_wm_core;
 
 var
   Checks, Failed: LongInt;
@@ -50,7 +50,7 @@ begin
   Checks := 0;
   Failed := 0;
   WmInit(Wm, 480, 270);
-  SetLength(Damage, 0);
+  RgnClear(Damage);
   EditorHostBind;
 
   { 1. Порожній буфер: ні скасовувати, ні повторювати, ні зберігати. }

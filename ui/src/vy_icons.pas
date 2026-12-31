@@ -6,7 +6,7 @@
 }
 unit vy_icons;
 
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 
 interface
@@ -35,7 +35,6 @@ var
 { Ставить стиль; повертає False (стиль не змінено), якщо поза 0..IconStyleCount - 1. }
 function IconStyleApply(Style: LongInt): Boolean;
 
-function IconName(Icon: LongInt): string;
 { Малює іконку з лівим верхнім кутом (X, Y); Inverse міняє чорне й біле (вибрана). }
 procedure DrawIcon(var F: TFrame; X, Y, Icon: LongInt; Inverse: Boolean);
 { Малює іконку з двох шарів - малюнок і маска силуету, як IconData у Lisa:
@@ -83,58 +82,52 @@ var
   IconUserMixedEnabled: array[0..IconCount - 1] of Boolean;
   IconUserFlatRows: array[0..IconCount - 1, 0..IconSize - 1] of string[IconSize];
   IconUserMixedRows: array[0..IconCount - 1, 0..IconSize - 1] of string[IconSize];
-  { Значки теми: порожній рядок 0 означає "вбудований". }
-  ThemeArt: array[0..IconCount - 1, 0..IconSize - 1] of string;
+  { Плоский буфер теми; нульовий перший байт матриці означає "тема відсутня". }
+  ThemeArt: array[0..IconCount * IconSize * IconSize - 1] of Char;
 
 {$I vy_icons_data.inc}
 
-const
-  Names: array[0..IconCount - 1] of string = ('Командер', 'Налаштування', 'Диспетчер', 'Зерно', 'Щиток', 'Інсталятор', 'Вишня');
-
-function IconName(Icon: LongInt): string;
-begin
-  if (Icon < 0) or (Icon >= IconCount) then
-    Exit('');
-  Result := Names[Icon];
-end;
-
 function IconStyleApply(Style: LongInt): Boolean;
 begin
-  Result := (Style >= 0) and (Style < IconStyleCount);
-  if Result then
-    IconStyle := Style;
+  IconStyleApply := False;
+  if Style < 0 then
+    Exit;
+  if Style >= IconStyleCount then
+    Exit;
+  IconStyle := Style;
+  IconStyleApply := True;
 end;
 
 function IconUsesVolumeDither(Icon: LongInt): Boolean;
 begin
   { Дизеринг потрібен лише формам, яким він додає об'єм: шестерні, зерну й ягодам.
     Плоскі інтерфейсні значки лишаються піксель-в-піксель такими самими в обох стилях. }
-  Result := False;
+  IconUsesVolumeDither := False;
   if (Icon < 0) or (Icon >= IconCount) then
     Exit;
-  Result := IconDitherEnabled[Icon];
+  IconUsesVolumeDither := IconDitherEnabled[Icon];
 end;
 
 function ArtChar(Icon, R, C: LongInt): Char;
 begin
   { Порядок: значок теми, тоді власна матриця з верстата, тоді вбудований. }
-  if ThemeArt[Icon, R] <> '' then
-    Result := ThemeArt[Icon, R][C + 1]
+  if ThemeArt[Icon * IconSize * IconSize] <> #0 then
+    ArtChar := ThemeArt[Icon * IconSize * IconSize + R * IconSize + C]
   else if (IconStyle = 0) and IconUserFlatEnabled[Icon] then
-    Result := IconUserFlatRows[Icon, R][C + 1]
+    ArtChar := IconUserFlatRows[Icon, R][C + 1]
   else if (IconStyle = 1) and IconUserMixedEnabled[Icon] then
-    Result := IconUserMixedRows[Icon, R][C + 1]
+    ArtChar := IconUserMixedRows[Icon, R][C + 1]
   else if (IconStyle = 1) and IconUsesVolumeDither(Icon) then
-    Result := IconArtDither[Icon, R][C + 1]
+    ArtChar := IconArtDither[Icon * IconSize + R][C + 1]
   else
-    Result := IconArt[Icon, R][C + 1];
+    ArtChar := IconArt[Icon * IconSize + R][C + 1];
 end;
 
 function IconThemeSet(Icon: LongInt; const Rows: array of string): Boolean;
 var
-  R, C: LongInt;
+  R, C, Offset: LongInt;
 begin
-  Result := False;
+  IconThemeSet := False;
   if (Icon < 0) or (Icon >= IconCount) or (Length(Rows) <> IconSize) then
     Exit;
   for R := 0 to IconSize - 1 do
@@ -145,18 +138,19 @@ begin
       if not (Rows[R][C] in ['#', '.', ' ']) then
         Exit;
   end;
+  Offset := Icon * IconSize * IconSize;
   for R := 0 to IconSize - 1 do
-    ThemeArt[Icon, R] := Rows[R];
-  Result := True;
+    for C := 1 to IconSize do
+      ThemeArt[Offset + R * IconSize + C - 1] := Rows[R][C];
+  IconThemeSet := True;
 end;
 
 procedure IconThemeClear;
 var
-  I, R: LongInt;
+  I: LongInt;
 begin
   for I := 0 to IconCount - 1 do
-    for R := 0 to IconSize - 1 do
-      ThemeArt[I, R] := '';
+    ThemeArt[I * IconSize * IconSize] := #0;
 end;
 
 procedure DrawIcon(var F: TFrame; X, Y, Icon: LongInt; Inverse: Boolean);
@@ -180,13 +174,13 @@ function IconInkCount(Icon: LongInt): LongInt;
 var
   R, C: LongInt;
 begin
-  Result := 0;
+  IconInkCount := 0;
   if (Icon < 0) or (Icon >= IconCount) then
     Exit;
   for R := 0 to IconSize - 1 do
     for C := 0 to IconSize - 1 do
       if ArtChar(Icon, R, C) = '#' then
-        Inc(Result);
+        Inc(IconInkCount);
 end;
 
 initialization

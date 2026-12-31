@@ -15,7 +15,7 @@
 
 unit wsm_wasi_sandbox;
 
-{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -27,9 +27,8 @@ type
   гарантовано всередині Root. Resolved - без завершального слеша,
   з нормалізованими "." та подвійними слешами. }
 function ResolveInRoot(const Root, Requested: string;
-  out Resolved: string; out Why: TSandboxResult): Boolean;
+  var Resolved: string; var Why: TSandboxResult): Boolean;
 
-function SandboxReasonName(R: TSandboxResult): string;
 
 implementation
 
@@ -43,13 +42,13 @@ uses
 function SandboxReasonName(R: TSandboxResult): string;
 begin
   case R of
-    sbOk: Result := 'ok';
-    sbEmptyPath: Result := 'порожній шлях';
-    sbAbsolute: Result := 'абсолютний шлях';
-    sbDotDot: Result := 'містить ..';
-    sbEscapes: Result := 'виходить за корінь';
-    sbRootMissing: Result := 'корінь не є текою';
-    sbSymlink: Result := 'символьне посилання';
+    sbOk: SandboxReasonName := 'ok';
+    sbEmptyPath: SandboxReasonName := 'порожній шлях';
+    sbAbsolute: SandboxReasonName := 'абсолютний шлях';
+    sbDotDot: SandboxReasonName := 'містить ..';
+    sbEscapes: SandboxReasonName := 'виходить за корінь';
+    sbRootMissing: SandboxReasonName := 'корінь не є текою';
+    sbSymlink: SandboxReasonName := 'символьне посилання';
   end;
 end;
 
@@ -59,20 +58,20 @@ begin
   { У WASI без path_symlink посилань немає взагалі, тому й перевіряти
     нічого. Модуль потрапляє в цю збірку через vy_wasi, а BaseUnix
     там недоступний. }
-  Result := False;
+  IsSymlink := False;
 end;
 {$else}
 var
   St: Stat;
 begin
-  Result := False;
+  IsSymlink := False;
   if fpLStat(Path, St) = 0 then
-    Result := (St.st_mode and S_IFMT) = S_IFLNK;
+    IsSymlink := (St.st_mode and S_IFMT) = S_IFLNK;
 end;
 {$endif}
 
 function ResolveInRoot(const Root, Requested: string;
-  out Resolved: string; out Why: TSandboxResult): Boolean;
+  var Resolved: string; var Why: TSandboxResult): Boolean;
 var
   Parts: TStringArray;
   I: LongInt;
@@ -80,7 +79,7 @@ var
 begin
   Resolved := '';
   Why := sbOk;
-  Result := False;
+  ResolveInRoot := False;
 
   if Requested = '' then
   begin
@@ -130,7 +129,7 @@ begin
   end;
 
   Resolved := Acc;
-  Result := True;
+  ResolveInRoot := True;
 end;
 
 end.

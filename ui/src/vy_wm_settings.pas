@@ -1,8 +1,11 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 AHAPXICT }
-{ Вікна налаштувань: перелік, клавіатура, стіл, док, годинник, доступ агентів,
-  мережа, миша й екран. Кожне вікно це пара Open і Take; менеджер вікон лише
-  кличе їх. }
+{ Вікна налаштувань: перелік, клавіатура, стіл, док, годинник і миша.
+  Кожне вікно це пара Open і Take; менеджер вікон лише кличе їх.
+
+  Вікно "Екран" (ADR 0018) живе в vy_wm_screen, "Доступ агентів" — в
+  vy_wm_access, "Мережа" (ADR 0019) — в vy_wm_network. Перелік "Налаштування"
+  кличе їх звідси, тож ці три unit-и в реалізації. }
 unit vy_wm_settings;
 
 {$mode fpc}{$H+}{$CODEPAGE UTF8}
@@ -11,7 +14,7 @@ interface
 
 uses
   vy_wm_about, vy_wm_pages, vy_wm_panels, vy_wm_types,
-  vy_region, vy_wm;
+  vy_region, vy_wm_menu, vy_wm_dock, vy_wm_star, vy_wm_windows, vy_wm_core;
 
 { Вікно "Налаштування" (Lisa: усе в одному місці): список сторінок "Екран" і "Клавіатура". "Відкрити"
   відкриває обрану сторінку. Нові сторінки додаються сюди ж. }
@@ -19,8 +22,6 @@ procedure WmSettingsOpen(var Wm: TWm; var Damage: TRegion);
 { Вибір, з чого почати наступного разу. }
 procedure WmBootOpen(var Wm: TWm; var Damage: TRegion);
 procedure WmBootTake(var Wm: TWm; var Damage: TRegion);
-{ Вікно "Екран" (ADR 0018): полотно й масштаб. "Застосувати" ставить Wm.ScreenApply, решту робить
-  оболонка (вона знає справжній екран). Cfg це поточний вибір, щоб показати його в списках. }
 procedure WmSettingsTake(var Wm: TWm; var Damage: TRegion);
 { Сторінка "Клавіатура": затримка й темп автоповтору, поле для спроби. "Застосувати" ставить
   Wm.KeyApply й залишає вікно відкритим, щоб одразу випробувати; решту робить оболонка. }
@@ -36,30 +37,14 @@ procedure WmClockOpen(var Wm: TWm; var Damage: TRegion);
 { Переписує час і пояс у відкритому вікні після застосування. }
 procedure WmClockRefresh(var Wm: TWm; var Damage: TRegion);
 procedure WmClockTake(var Wm: TWm; var Damage: TRegion);
-{ Сторінка "Доступ агентів" (issue 1251): що дозволено агентові. Рівень призначає лише
-  людина тут; агентового шляху зміни немає (vy_access, AccessSet з asGui). }
-procedure WmAccessOpen(var Wm: TWm; var Damage: TRegion);
-procedure WmAccessTake(var Wm: TWm; var Damage: TRegion);
-procedure WmNetworkOpen(var Wm: TWm; var Damage: TRegion);
-procedure WmNetworkTake(var Wm: TWm; var Damage: TRegion);
 procedure WmMouseOpen(var Wm: TWm; var Damage: TRegion);
 procedure WmMouseTake(var Wm: TWm; var Damage: TRegion);
-procedure WmScreenOpen(var Wm: TWm; var Damage: TRegion);
-procedure WmScreenTake(var Wm: TWm; var Damage: TRegion);
-{ Після зміни екрана: вікно "Лишити цей вигляд?" зі зворотним відліком. Безпечне значення (Enter, Esc)
-  повертає попередній вигляд, бо людина могла обрати те, на чому нічого не видно. }
-procedure WmScreenConfirmOpen(var Wm: TWm; Seconds: LongInt; var Damage: TRegion);
-procedure WmScreenConfirmTick(var Wm: TWm; Seconds: LongInt; var Damage: TRegion);
-{ Закриває вікно, якщо воно є (час вийшов). }
-procedure WmScreenConfirmClose(var Wm: TWm; var Damage: TRegion);
-{ 1 лишити, 2 повернути, -1 ще нічого; після відповіді вікно закрито. }
-function WmScreenConfirmTake(var Wm: TWm; var Damage: TRegion): LongInt;
 
 implementation
 
 uses
-  vy_os, vy_frame, vy_ctrl, vy_screen, vy_clock, vy_layout, vy_events, vy_access, vy_galaxy, vy_star,
-  vy_dock, vy_icons, vy_idle{$IFNDEF WSM_KERNEL}, vy_net{$ENDIF}, vy_bootlist;
+  vy_os, vy_frame, vy_ctrl, vy_clock, vy_layout, vy_events, vy_access, vy_galaxy, vy_star,
+  vy_dock, vy_icons, vy_bootlist, vy_wm_screen, vy_wm_access, vy_wm_network;
 
 var
   BootShown: TBootList;     { перелік, який зараз на екрані }
@@ -460,156 +445,6 @@ begin
   end;
 end;
 
-const
-  AccessRightUa: array[TAgentRight] of string =
-    ('Екран', 'Ввід', 'Вікна', 'Файли', 'Пакети', 'Налаштування', 'Служби', 'Мережа');
-  AccessLevelUa: array[TAccessLevel] of string = ('Нічого', 'Читання', 'Питати', 'Усе');
-
-procedure WmAccessOpen(var Wm: TWm; var Damage: TRegion);
-var
-  R: TAgentRight;
-  L, M: LongInt;
-begin
-  if RaiseIfOpen(Wm, Wm.AccessId, Damage) then
-    Exit;
-  DlgInit(Wm.AccessDlg);
-  Wm.AccessDlg.CancelCmd := 2;
-  if AgentProfile.Stopped then
-    DlgLabel(Wm.AccessDlg, 8, 6, 'Агента зупинено')
-  else
-    DlgLabel(Wm.AccessDlg, 8, 6, 'Що дозволено агентові');
-  L := DlgList(Wm.AccessDlg, 8, 18, 140, 84);
-  for R := Low(TAgentRight) to High(TAgentRight) do
-    DlgListAdd(Wm.AccessDlg, L, AccessRightUa[R] + ': ' + AccessLevelUa[AgentProfile.Level[R]]);
-  Wm.AccessDlg.Ctl[L].Sel := Wm.AccessSel;
-  M := DlgList(Wm.AccessDlg, 156, 18, 66, 44);
-  DlgListAdd(Wm.AccessDlg, M, AccessLevelUa[alNone]);
-  DlgListAdd(Wm.AccessDlg, M, AccessLevelUa[alRead]);
-  DlgListAdd(Wm.AccessDlg, M, AccessLevelUa[alAsk]);
-  DlgListAdd(Wm.AccessDlg, M, AccessLevelUa[alFull]);
-  Wm.AccessDlg.Ctl[M].Sel := Ord(AgentProfile.Level[TAgentRight(Wm.AccessSel)]);
-  DlgButton(Wm.AccessDlg, 8, 108, 72, 'Призначити', 1, True);
-  DlgButton(Wm.AccessDlg, 86, 108, 72, 'Закрити', 2, False);
-  if AgentProfile.Stopped then
-    DlgButton(Wm.AccessDlg, 164, 108, 60, 'Пустити', 3, False)
-  else
-    DlgButton(Wm.AccessDlg, 164, 108, 60, 'Зупинити', 3, False);
-  OpenDlgWindow(Wm, 232, 130, @Wm.AccessDlg, 'Доступ агентів', Wm.AccessId, Damage);
-end;
-
-procedure WmAccessTake(var Wm: TWm; var Damage: TRegion);
-var
-  I, Sel, Lvl: LongInt;
-begin
-  I := WinIndexById(Wm, Wm.AccessId);
-  if I < 0 then
-  begin
-    Wm.AccessId := 0;
-    Exit;
-  end;
-  case DlgTakeResult(Wm.AccessDlg) of
-    1:
-      begin
-        Sel := Wm.AccessDlg.Ctl[1].Sel;
-        Lvl := Wm.AccessDlg.Ctl[2].Sel;
-        if (Sel >= 0) and (Sel < AgentRightCount) and (Lvl >= 0) and (Lvl <= Ord(High(TAccessLevel))) then
-        begin
-          { єдине місце, де профіль міняється: джерело завжди "інтерфейс" }
-          AccessSet(AgentProfile, TAgentRight(Sel), TAccessLevel(Lvl), asGui);
-          Wm.AccessSel := Sel;
-          Wm.AccessApply := True;
-        end;
-        { перевідкриваємо, щоб у списку було видно нові рівні }
-        RemoveWindow(Wm, I, Damage);
-        Wm.AccessId := 0;
-        WmAccessOpen(Wm, Damage);
-      end;
-    2:
-      begin
-        RemoveWindow(Wm, I, Damage);
-        Wm.AccessId := 0;
-      end;
-    3:
-      begin
-        { вимикач агента: одним жестом, рівні прав лишаються }
-        AccessStop(AgentProfile, not AgentProfile.Stopped, asGui);
-        Wm.AccessApply := True;
-        RemoveWindow(Wm, I, Damage);
-        Wm.AccessId := 0;
-        WmAccessOpen(Wm, Damage);
-      end;
-  end;
-end;
-
-{$IFDEF WSM_KERNEL}
-{ У ядрі немає ні мережі, ні служб: WmNetworkOpen там нічого не показує.
-  Заглушка чесніша за процедуру, яка тягне vy_net і vy_shepherd
-  у збірку ядра. }
-procedure WmNetworkOpen(var Wm: TWm; var Damage: TRegion);
-begin
-end;
-{$ELSE}
-procedure WmNetworkOpen(var Wm: TWm; var Damage: TRegion);
-var
-  Info: TNetInfo;
-  L, K, H: LongInt;
-  S: string;
-begin
-  if RaiseIfOpen(Wm, Wm.NetId, Damage) then
-    Exit;
-  NetRead(Info, NetSysDir, NetFibFile);
-  DlgInit(Wm.NetDlg);
-  Wm.NetDlg.CancelCmd := 2;
-  DlgLabel(Wm.NetDlg, 8, 6, 'Мережеві пристрої');
-  H := 4 + 10 * 3;
-  L := DlgList(Wm.NetDlg, 8, 16, 240, H);
-  if Info.Count = 0 then
-    DlgListAdd(Wm.NetDlg, L, '(пристроїв не знайдено)')
-  else
-    for K := 0 to Info.Count - 1 do
-      DlgListAdd(Wm.NetDlg, L, NetIfaceLine(Info.Iface[K]));
-  S := 'Адреса: ';
-  if Info.AddrCount = 0 then
-    S := S + 'немає'
-  else
-    for K := 0 to Info.AddrCount - 1 do
-    begin
-      if K > 0 then
-        S := S + ', ';
-      S := S + string(Info.Addr[K]);
-    end;
-  DlgLabel(Wm.NetDlg, 8, 16 + H + 6, S);
-  DlgButton(Wm.NetDlg, 8, 16 + H + 20, 72, 'Оновити', 1, True);
-  DlgButton(Wm.NetDlg, 86, 16 + H + 20, 72, 'Закрити', 2, False);
-  OpenDlgWindow(Wm, 264, 16 + H + 44, @Wm.NetDlg, 'Мережа', Wm.NetId, Damage);
-end;
-{$ENDIF}
-
-procedure WmNetworkTake(var Wm: TWm; var Damage: TRegion);
-var
-  I: LongInt;
-begin
-  I := WinIndexById(Wm, Wm.NetId);
-  if I < 0 then
-  begin
-    Wm.NetId := 0;
-    Exit;
-  end;
-  case DlgTakeResult(Wm.NetDlg) of
-    1:
-      begin
-        RemoveWindow(Wm, I, Damage);
-        Wm.NetId := 0;
-        WmNetworkOpen(Wm, Damage);       { перечитати стан }
-      end;
-    2:
-      begin
-        RemoveWindow(Wm, I, Damage);
-        Wm.NetId := 0;
-      end;
-  end;
-end;
-
 procedure WmMouseOpen(var Wm: TWm; var Damage: TRegion);
 var
   D, P, K, M, Y: LongInt;
@@ -674,161 +509,6 @@ begin
         Wm.MouseId := 0;
       end;
   end;
-end;
-
-procedure WmScreenOpen(var Wm: TWm; var Damage: TRegion);
-var
-  I, Cv, Sc, K, Id: LongInt;
-begin
-  I := WinIndexById(Wm, Wm.ScrId);
-  if I >= 0 then
-  begin
-    if Wm.Win[I].Minimized then
-      RestoreWindow(Wm, I, Damage)
-    else
-      Raise_(Wm, I, Damage);
-    Exit;
-  end;
-  DlgInit(Wm.ScrDlg);
-  Wm.ScrDlg.CancelCmd := 2;
-  DlgLabel(Wm.ScrDlg, 8, 6, 'Полотно');
-  Cv := DlgList(Wm.ScrDlg, 8, 16, 150, 34);
-  for K := 0 to CanvasCount - 1 do
-    DlgListAdd(Wm.ScrDlg, Cv, CanvasNames[K]);
-  Wm.ScrDlg.Ctl[Cv].Sel := ScreenCfg.Canvas;
-  DlgLabel(Wm.ScrDlg, 8, 56, 'Масштаб');
-  Sc := DlgList(Wm.ScrDlg, 8, 66, 150, 54);
-  for K := 0 to ScaleSelCount - 1 do
-    DlgListAdd(Wm.ScrDlg, Sc, ScaleSelName(K));
-  Wm.ScrDlg.Ctl[Sc].Sel := ScreenCfg.ScaleSel;
-  DlgButton(Wm.ScrDlg, 8, 184, 72, 'Застосувати', 1, True);
-  DlgButton(Wm.ScrDlg, 86, 184, 72, 'Закрити', 2, False);
-  { після кнопок: номери попередніх елементів не міняються }
-  DlgLabel(Wm.ScrDlg, 8, 124, 'Гасити після простою');
-  Id := DlgList(Wm.ScrDlg, 8, 134, 150, 44);
-  DlgListAdd(Wm.ScrDlg, Id, 'Ніколи');
-  for K := 1 to IdleChoiceCount - 1 do
-  begin
-    DlgListAdd(Wm.ScrDlg, Id, OsIntToStr(IdleChoices[K]) + ' хв');
-    if IdleChoices[K] = IdleMinutes then
-      Wm.ScrDlg.Ctl[Id].Sel := K;
-  end;
-  if WmAddDialog(Wm, (Wm.ScreenW - 176) div 2, (Wm.ScreenH - 218) div 2, 174, 206,
-                 @Wm.ScrDlg, 'Екран', 0) then
-  begin
-    Wm.ScrId := Wm.Win[Wm.Count - 1].Id;
-    RgnAddRect(Damage, WinExtent(Wm.Win[Wm.Count - 1]));
-    RgnAddRect(Damage, MenuBarRect(Wm));
-    if Wm.DockOpen then
-      RgnAddRect(Damage, DockRect(Wm));
-    if Wm.Count > 1 then
-      RgnAddRect(Damage, WinTitleRect(Wm.Win[Wm.Count - 2]));
-    WmMenuSync(Wm, Damage);
-  end;
-end;
-
-procedure WmScreenTake(var Wm: TWm; var Damage: TRegion);
-var
-  I, Cv, Sc, K: LongInt;
-begin
-  I := WinIndexById(Wm, Wm.ScrId);
-  if I < 0 then
-  begin
-    Wm.ScrId := 0;
-    Exit;
-  end;
-  Cv := Wm.ScrDlg.Ctl[1].Sel;
-  Sc := Wm.ScrDlg.Ctl[3].Sel;
-  case DlgTakeResult(Wm.ScrDlg) of
-    1:
-      begin
-        if (Cv >= 0) and (Cv < CanvasCount) and (Sc >= 0) and (Sc < ScaleSelCount) then
-        begin
-          { підтвердження потрібне лише коли міняється сам вигляд }
-          if (Cv <> ScreenCfg.Canvas) or (Sc <> ScreenCfg.ScaleSel) then
-          begin
-            Wm.ScreenCanvas := Cv;
-            Wm.ScreenScale := Sc;
-            Wm.ScreenApply := True;
-          end;
-          K := Wm.ScrDlg.Ctl[7].Sel;
-          if (K >= 0) and (K < IdleChoiceCount) then
-            IdleMinutes := IdleChoices[K];
-        end;
-        RemoveWindow(Wm, I, Damage);
-        Wm.ScrId := 0;
-      end;
-    2:
-      begin
-        RemoveWindow(Wm, I, Damage);
-        Wm.ScrId := 0;
-      end;
-  end;
-end;
-
-function ConfText(Seconds: LongInt): string;
-begin
-  ConfText := 'Повернення через ' + OsIntToStr(Seconds) + ' с';
-end;
-
-procedure WmScreenConfirmOpen(var Wm: TWm; Seconds: LongInt; var Damage: TRegion);
-var
-  Back: LongInt;
-begin
-  if WinIndexById(Wm, Wm.ConfId) >= 0 then
-    Exit;
-  DlgInit(Wm.ConfDlg);
-  Wm.ConfDlg.CancelCmd := 2;
-  DlgLabel(Wm.ConfDlg, 8, 6, 'Лишити цей вигляд екрана?');
-  DlgLabel(Wm.ConfDlg, 8, 18, ConfText(Seconds));
-  DlgButton(Wm.ConfDlg, 8, 34, 70, 'Лишити', 1, False);
-  Back := DlgButton(Wm.ConfDlg, 84, 34, 70, 'Повернути', 2, True);
-  Wm.ConfDlg.Focus := Back;
-  if WmAddDialog(Wm, (Wm.ScreenW - 172) div 2, (Wm.ScreenH - 72) div 2, 170, 60,
-                 @Wm.ConfDlg, 'Екран', 0) then
-  begin
-    Wm.ConfId := Wm.Win[Wm.Count - 1].Id;
-    RgnAddRect(Damage, WinExtent(Wm.Win[Wm.Count - 1]));
-    RgnAddRect(Damage, MenuBarRect(Wm));
-    if Wm.Count > 1 then
-      RgnAddRect(Damage, WinTitleRect(Wm.Win[Wm.Count - 2]));
-  end;
-end;
-
-procedure WmScreenConfirmTick(var Wm: TWm; Seconds: LongInt; var Damage: TRegion);
-var
-  I: LongInt;
-begin
-  I := WinIndexById(Wm, Wm.ConfId);
-  if I < 0 then
-    Exit;
-  Wm.ConfDlg.Ctl[1].Text := ConfText(Seconds);
-  RgnAddRect(Damage, WinExtent(Wm.Win[I]));
-end;
-
-procedure WmScreenConfirmClose(var Wm: TWm; var Damage: TRegion);
-var
-  I: LongInt;
-begin
-  I := WinIndexById(Wm, Wm.ConfId);
-  if I >= 0 then
-    RemoveWindow(Wm, I, Damage);
-  Wm.ConfId := 0;
-end;
-
-function WmScreenConfirmTake(var Wm: TWm; var Damage: TRegion): LongInt;
-begin
-  WmScreenConfirmTake := -1;
-  if WinIndexById(Wm, Wm.ConfId) < 0 then
-  begin
-    Wm.ConfId := 0;
-    Exit;
-  end;
-  WmScreenConfirmTake := DlgTakeResult(Wm.ConfDlg);
-  if WmScreenConfirmTake >= 0 then
-    WmScreenConfirmClose(Wm, Damage)
-  else
-    WmScreenConfirmTake := -1;
 end;
 
 end.

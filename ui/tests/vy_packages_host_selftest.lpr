@@ -8,8 +8,8 @@ program vy_packages_host_selftest;
 uses
   vy_wm_types,
   {$IFDEF UNIX}cwstring,{$ENDIF}
-  SysUtils, vy_region, vy_frame, vy_scene, vy_wm, vy_ctrl,
-  vy_packages, vy_packages_host;
+  SysUtils, vy_region, vy_frame, vy_scene, vy_ctrl,
+  vy_packages, vy_packages_host, bazar_system_generation;
 
 var
   Checks, Failures: LongInt;
@@ -17,6 +17,7 @@ var
   Frame: TFrame;
   Damage: TRegion;
   D: PDialog;
+  SystemDir, ManifestText, ErrorText: string;
 
 procedure Check(const Name: string; Ok: Boolean);
 begin
@@ -69,16 +70,52 @@ begin
   PackagesTake(Wm, Damage);
 end;
 
+procedure CleanupSystemGeneration;
+begin
+  DeleteFile(SystemDir + '/current');
+  DeleteFile(SystemDir + '/current.tmp');
+  DeleteFile(SystemDir + '/generations/7');
+  RemoveDir(SystemDir + '/generations');
+  RemoveDir(SystemDir);
+end;
+
 procedure RunSelfTest;
 begin
   Checks := 0;
   Failures := 0;
   BuildStartDesktop(Wm, Frame);
-  SetLength(Damage, 0);
+  RgnClear(Damage);
   PackagesHostBind;
+  { Реальне покоління записуємо в тимчасовий каталог, а потім читаємо
+    через той самий callback, який використовує вікно Bazar. }
+  SystemDir := IncludeTrailingPathDelimiter(GetTempDir) +
+    'bazar-ui-current-generation-' + IntToStr(GetProcessID);
+  CleanupSystemGeneration;
+  ManifestText := 'manifest=1' + #10 + 'source=bazar-cache' + #10 +
+    'generation=7' + #10 + 'previous=none' + #10 + 'package.count=1' + #10 +
+    'package.1=bazar-0.1.0-1f7f00f' + #10;
+  Check('тестове покоління збережено на диску',
+    BazarSystemGenerationSave(SystemDir, ManifestText, 7, ErrorText));
+  Check('тестове покоління стало активним',
+    BazarSystemGenerationSwitch(SystemDir, 7, ErrorText));
+  PackagesSetSystemDir(SystemDir);
+  PackagesSetRoot('/__wsm_bazar_host_selftest_store__');
+  PackagesOpen(Wm, Damage);
+  Check('вікно Bazar показує справжнє активне покоління',
+    (Dialog(Wm) <> nil) and Click(Wm, 10, 168));
+  PackagesTake(Wm, Damage);
+  Check('host прочитав номер активного покоління з current',
+    StatusContains(Wm, 'Покоління: 7'));
+  Check('host прочитав кількість пакетів з маніфеста',
+    StatusContains(Wm, 'пакетів: 1'));
+  Check('діалог перегляду покоління закривається', Click(Wm, 280, 168));
+  PackagesTake(Wm, Damage);
+  Check('діалог покоління закрито', Dialog(Wm) = nil);
+  CleanupSystemGeneration;
+
   { Спільний UI-цикл не має кешового fixture. Тут перевіряємо справжню
     host-помилку на відсутньому файлі; real-cache сценарії запускає Bazar CI. }
-  PackagesSetRoot('/__wsm_bazar_host_selftest_store__');
+  PackagesSetSystemDir('/var/lib/bazar/system');
   PackagesOpen(Wm, Damage);
   D := Dialog(Wm);
   Check('host-вікно Bazar відкрито', D <> nil);
@@ -142,7 +179,7 @@ begin
   end;
 
   BuildStartDesktop(Wm, Frame);
-  SetLength(Damage, 0);
+  RgnClear(Damage);
   PackagesHostBind;
 
   InstallThroughWindow(GoodRoot, GoodNar);

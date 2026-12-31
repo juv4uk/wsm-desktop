@@ -2,18 +2,18 @@
 { Поведінковий самотест вікна Bazar: усі дії викликаються реальними DlgClick. }
 program vy_packages_selftest;
 
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   vy_wm_types,
   {$IFDEF UNIX}cwstring,{$ENDIF}
-  SysUtils, vy_actions, vy_app, vy_region, vy_frame, vy_scene, vy_wm, vy_ctrl,
-  vy_packages;
+  SysUtils, vy_actions, vy_app, vy_region, vy_frame, vy_scene, vy_ctrl,
+  vy_packages, vy_wm_menu, vy_wm_core, vy_wm_windows;
 
 var
   Checks, Failures: LongInt;
-  ListCalls, InstallCalls, RemoveCalls, VerifyCalls, GcCalls: LongInt;
-  LastRoot, LastPath, LastPackage: string;
+  ListCalls, InstallCalls, RemoveCalls, VerifyCalls, GcCalls, SystemCalls: LongInt;
+  LastRoot, LastPath, LastPackage, LastSystemDir: string;
   FailRemove: Boolean;
   FakeInstallTrusted: Boolean;
   FakeInstallError: string;
@@ -30,8 +30,8 @@ begin
   end;
 end;
 
-function FakeList(const Root: string; out Items: TPackagesItems;
-  out Truncated: Boolean; out ErrorText: string): Boolean;
+function FakeList(const Root: string; var Items: TPackagesItems;
+  var Truncated: Boolean; var ErrorText: string): Boolean;
 begin
   Inc(ListCalls);
   LastRoot := Root;
@@ -44,22 +44,22 @@ begin
   Items[1].Summary := 'Другий запис для перевірки вибору';
   Truncated := False;
   ErrorText := '';
-  Result := True;
+  FakeList := True;
 end;
 
-function FakeEmptyList(const Root: string; out Items: TPackagesItems;
-  out Truncated: Boolean; out ErrorText: string): Boolean;
+function FakeEmptyList(const Root: string; var Items: TPackagesItems;
+  var Truncated: Boolean; var ErrorText: string): Boolean;
 begin
   Inc(ListCalls);
   LastRoot := Root;
   SetLength(Items, 0);
   Truncated := False;
   ErrorText := '';
-  Result := True;
+  FakeEmptyList := True;
 end;
 
-function FakeManyList(const Root: string; out Items: TPackagesItems;
-  out Truncated: Boolean; out ErrorText: string): Boolean;
+function FakeManyList(const Root: string; var Items: TPackagesItems;
+  var Truncated: Boolean; var ErrorText: string): Boolean;
 var
   I: LongInt;
 begin
@@ -74,11 +74,11 @@ begin
   end;
   Truncated := False;
   ErrorText := '';
-  Result := True;
+  FakeManyList := True;
 end;
 
 function FakeInstall(const Root, NarPath: string;
-  out PackageId, SignerName, ErrorText: string): TPackagesResult;
+  var PackageId, SignerName, ErrorText: string): TPackagesResult;
 begin
   Inc(InstallCalls);
   LastRoot := Root;
@@ -88,7 +88,7 @@ begin
   begin
     SignerName := '';
     ErrorText := FakeInstallError;
-    Result := prsFailed;
+    FakeInstall := prsFailed;
     Exit;
   end;
   if FakeInstallTrusted then
@@ -96,11 +96,11 @@ begin
   else
     SignerName := '';
   ErrorText := '';
-  Result := prsChanged;
+  FakeInstall := prsChanged;
 end;
 
 function FakeRemove(const Root, PackageId: string;
-  out ErrorText: string): Boolean;
+  var ErrorText: string): Boolean;
 begin
   Inc(RemoveCalls);
   LastRoot := Root;
@@ -109,11 +109,11 @@ begin
     ErrorText := 'імітаційна відмова вилучення'
   else
     ErrorText := '';
-  Result := not FailRemove;
+  FakeRemove := not FailRemove;
 end;
 
 function FakeVerify(const Root, PackageId, ArchivePath: string;
-  out Summary, SignerName, SignerFingerprint, ErrorText: string): Boolean;
+  var Summary, SignerName, SignerFingerprint, ErrorText: string): Boolean;
 begin
   Inc(VerifyCalls);
   LastRoot := Root;
@@ -123,23 +123,33 @@ begin
   SignerName := 'test-signer';
   SignerFingerprint := StringOfChar('a', 64);
   ErrorText := '';
-  Result := True;
+  FakeVerify := True;
 end;
 
-function FakeGc(const Root: string; out Report, ErrorText: string): Boolean;
+function FakeGc(const Root: string; var Report, ErrorText: string): Boolean;
 begin
   Inc(GcCalls);
   LastRoot := Root;
   Report := 'GC вимкнено: кореневі пакети не визначені.';
   ErrorText := '';
-  Result := False;
+  FakeGc := False;
+end;
+
+function FakeSystemCurrent(const SystemDir: string;
+  var Summary, ErrorText: string): Boolean;
+begin
+  Inc(SystemCalls);
+  LastSystemDir := SystemDir;
+  Summary := 'Покоління: 7; пакетів: 2; CPU: v1; інтерфейсних дій: 3';
+  ErrorText := '';
+  FakeSystemCurrent := True;
 end;
 
 function Dialog(var Wm: TWm): PDialog;
 var
   I: LongInt;
 begin
-  Result := nil;
+  Dialog := nil;
   for I := 0 to Wm.Count - 1 do
     if Wm.Win[I].Dlg <> nil then
       if Wm.Win[I].Title = 'Менеджер пакетів Bazar' then
@@ -151,7 +161,7 @@ var
   D: PDialog;
 begin
   D := Dialog(Wm);
-  Result := (D <> nil) and DlgClick(D^, X, Y);
+  Click := (D <> nil) and DlgClick(D^, X, Y);
 end;
 
 function StatusContains(var Wm: TWm; const Needle: string): Boolean;
@@ -159,7 +169,7 @@ var
   D: PDialog;
 begin
   D := Dialog(Wm);
-  Result := (D <> nil) and
+  StatusContains := (D <> nil) and
     ((Pos(Needle, D^.Ctl[13].Text) > 0) or
      (Pos(Needle, D^.Ctl[14].Text) > 0));
 end;
@@ -168,7 +178,7 @@ function AppMenuHasCommand(const Wm: TWm; Cmd: LongInt): Boolean;
 var
   MenuIndex, ItemIndex: LongInt;
 begin
-  Result := False;
+  AppMenuHasCommand := False;
   for MenuIndex := 0 to MenuTitles - 1 do
     for ItemIndex := 0 to Wm.Apps[AppPackages].MenuCount[MenuIndex] - 1 do
       if Wm.Apps[AppPackages].MenuItems[MenuIndex, ItemIndex].Cmd = Cmd then
@@ -180,7 +190,7 @@ function AppMenuHasDisabledCaption(const Wm: TWm;
 var
   MenuIndex, ItemIndex: LongInt;
 begin
-  Result := False;
+  AppMenuHasDisabledCaption := False;
   for MenuIndex := 0 to MenuTitles - 1 do
     for ItemIndex := 0 to Wm.Apps[AppPackages].MenuCount[MenuIndex] - 1 do
       if (Wm.Apps[AppPackages].MenuItems[MenuIndex, ItemIndex].Text = Caption) and
@@ -195,7 +205,7 @@ var
   ProgramName: ShortString;
   Action: TActionSpec;
 begin
-  Result := False;
+  AppSearchHasAction := False;
   Search := AppSearchActions(Query);
   for I := 0 to Search.Count - 1 do
     if AppSearchActionInfo(Search.Hits[I], ProgramName, Action, Command) and
@@ -225,6 +235,8 @@ begin
   RemoveCalls := 0;
   VerifyCalls := 0;
   GcCalls := 0;
+  SystemCalls := 0;
+  LastSystemDir := '';
   LastRoot := '';
   LastPath := '';
   LastPackage := '';
@@ -233,14 +245,17 @@ begin
   FakeInstallError := '';
 
   BuildStartDesktop(Wm, Frame);
-  SetLength(Damage, 0);
+  RgnClear(Damage);
   PackagesSetRoot('/bazar');
+  PackagesSetSystemDir('/var/lib/bazar/system');
+  PackagesSetSystemCurrentHandler(@FakeSystemCurrent);
   PackagesSetHandlers(@FakeList, @FakeInstall, @FakeRemove,
     @FakeVerify, @FakeGc);
   Check('команди запуску й керування Базаром лежать у черзі програм',
     (PackagesCmdOpen >= CmdAppBase) and
     (PackagesCmdInstall > PackagesCmdOpen) and
-    (PackagesCmdGcPreview > PackagesCmdOpen));
+    (PackagesCmdGcPreview > PackagesCmdOpen) and
+    (PackagesCmdSystemCurrent > PackagesCmdOpen));
 
   Check('Базар і команда запуску реєструються в Кроні',
     PackagesRegisterMenu(Wm, Damage));
@@ -271,19 +286,24 @@ begin
   D := Dialog(Wm);
   Check('Bazar зареєстровано як системну програму Крони',
     AppDeclared(AppPackages) and (AppTitle(AppPackages) = 'Bazar'));
-  Check('п''ять команд читаються без mutable pointer',
-    AppActionSnapshot(AppPackages, Registry) and (Registry.Count = 5));
+  Check('шість команд читаються без mutable pointer',
+    AppActionSnapshot(AppPackages, Registry) and (Registry.Count = 6));
   Check('вікно Bazar має власний AppId і власне меню',
     (Wm.Count > 0) and (Wm.Win[Wm.Count - 1].AppId = AppPackages) and
     (ActiveApp(Wm) = AppPackages));
-  Check('меню Крони містить установлення й безпечний GC preview',
+  Check('меню Крони містить пакети, безпечний GC preview і стан покоління',
     AppMenuHasCommand(Wm, PackagesCmdInstall) and
-    AppMenuHasCommand(Wm, PackagesCmdGcPreview));
+    AppMenuHasCommand(Wm, PackagesCmdGcPreview) and
+    AppMenuHasCommand(Wm, PackagesCmdSystemCurrent));
   Check('глобальний пошук знаходить дію за ID та українським підписом',
     AppSearchHasAction('packages.install', 'packages.install') and
-    AppSearchHasAction('Встановити', 'packages.install'));
+    AppSearchHasAction('Встановити', 'packages.install') and
+    AppSearchHasAction('packages.system.current', 'packages.system.current'));
   Check('встановлення в Кроні активне лише з host callback',
     AppActionAt(AppPackages, AppActionFind(AppPackages, 'packages.install'), Action) and
+    (Action.Availability = aaEnabled));
+  Check('перегляд активного покоління має окремий host callback',
+    AppActionAt(AppPackages, AppActionFind(AppPackages, 'packages.system.current'), Action) and
     (Action.Availability = aaEnabled));
   Check('відкривається саме діалог менеджера', D <> nil);
   Check('заголовок показує фактичний корінь сховища', (D <> nil) and
@@ -310,6 +330,23 @@ begin
   PackagesTake(Wm, Damage);
   Check('меню й кнопки використовують той самий host callback',
     (ListCalls = 2) and (LastRoot = '/bazar'));
+
+  Check('перегляд покоління надходить у чергу AppId Базара',
+    WmPostAppCmd(Wm, AppPackages, PackagesCmdSystemCurrent));
+  QueueApp := -1;
+  QueueCmd := -1;
+  Check('черга зберігає команду перегляду покоління',
+    WmTakeAppCmd(Wm, QueueApp, QueueCmd) and
+    (QueueApp = AppPackages) and (QueueCmd = PackagesCmdSystemCurrent));
+  Check('Крона дозволяє зареєстрований перегляд покоління',
+    AppCommandDispatch(QueueApp, QueueCmd));
+  Check('команда покоління доходить до власника Bazar',
+    PackagesCommand(Wm, QueueApp, QueueCmd, Damage));
+  PackagesTake(Wm, Damage);
+  Check('host callback читає налаштований каталог системи',
+    (SystemCalls = 1) and (LastSystemDir = '/var/lib/bazar/system'));
+  Check('вікно показує номер активного покоління',
+    StatusContains(Wm, 'Покоління: 7'));
 
   { Reopening Bazar must raise the same dialog even when another dialog
     covers it, and restore it if the user minimized it. }
@@ -447,7 +484,7 @@ begin
   Check('клік по "Оновити" прийнято', Click(Wm, 208, 151));
   PackagesTake(Wm, Damage);
   Check('оновлення перезавантажує список', ListCalls >= 3);
-  Check('клік по "Закрити" прийнято', Click(Wm, 10, 168));
+  Check('клік по "Закрити" прийнято', Click(Wm, 280, 168));
   PackagesTake(Wm, Damage);
   Check('вікно Bazar закрито', (Dialog(Wm) = nil) and (Wm.Count = 1));
   WmCloseTop(Wm, Damage);
@@ -455,18 +492,28 @@ begin
 
   { Reopening without a host backend must not retain stale package rows. }
   PackagesSetHandlers(nil, nil, nil, nil, nil);
+  PackagesSetSystemCurrentHandler(nil);
   PackagesOpen(Wm, Damage);
   D := Dialog(Wm);
   Check('повторне відкриття без host backend показує його недоступність',
     (D <> nil) and StatusContains(Wm, 'Bazar host backend не підключено'));
   Check('без host backend список не містить застарілих пакетів',
     (D <> nil) and (D^.Ctl[1].ItemCount = 0));
-  Check('меню Крони показує вимкнені install та GC',
+  Check('меню Крони показує вимкнені install, GC та покоління',
     AppMenuHasDisabledCaption(Wm, 'Встановити') and
-    AppMenuHasDisabledCaption(Wm, 'GC: попередній перегляд'));
+    AppMenuHasDisabledCaption(Wm, 'GC: попередній перегляд') and
+    AppMenuHasDisabledCaption(Wm, 'Поточне покоління'));
   Check('Крона зберігає пояснення вимкненого install',
     AppActionAt(AppPackages, AppActionFind(AppPackages, 'packages.install'), Action) and
     (Action.Availability = aaDisabled) and (Action.DisabledReason <> ''));
+  Check('Крона відхиляє вимкнений перегляд покоління',
+    not AppCommandDispatch(AppPackages, PackagesCmdSystemCurrent));
+  Check('кнопка покоління без host callback показує відмову',
+    Click(Wm, 10, 168));
+  PackagesTake(Wm, Damage);
+  Check('вимкнений перегляд не викликає callback', SystemCalls = 1);
+  Check('відмова перегляду пояснюється в самому вікні',
+    StatusContains(Wm, 'Перегляд покоління недоступний'));
   BeforeDisabledInstallCalls := InstallCalls;
   Check('Крона відхиляє вимкнене встановлення',
     not AppCommandDispatch(AppPackages, PackagesCmdInstall));
@@ -485,7 +532,7 @@ begin
     InstallCalls = BeforeDisabledInstallCalls);
   Check('кнопка показує централізоване пояснення відмови',
     StatusContains(Wm, 'Дія недоступна.'));
-  Check('діалог без host backend можна закрити', Click(Wm, 10, 168));
+  Check('діалог без host backend можна закрити', Click(Wm, 280, 168));
   PackagesTake(Wm, Damage);
   Check('діалог без host backend закрито',
     (Dialog(Wm) = nil) and (Wm.Count = 0));
@@ -500,7 +547,7 @@ begin
   Check('порожнє сховище показує окремий empty state',
     (D <> nil) and (D^.Ctl[1].ItemCount = 0) and
     StatusContains(Wm, 'У сховищі ще немає пакетів'));
-  Check('діалог порожнього сховища можна закрити', Click(Wm, 10, 168));
+  Check('діалог порожнього сховища можна закрити', Click(Wm, 280, 168));
   PackagesTake(Wm, Damage);
   Check('діалог порожнього сховища закрито',
     (Dialog(Wm) = nil) and (Wm.Count = 0));
@@ -518,7 +565,7 @@ begin
     (D <> nil) and (Pos('pkg-15-', D^.Ctl[1].Items[15]) > 0));
   Check('обрізання списку явно пояснюється користувачу',
     StatusContains(Wm, 'Показано перші 16 записів'));
-  Check('діалог обрізаного списку можна закрити', Click(Wm, 10, 168));
+  Check('діалог обрізаного списку можна закрити', Click(Wm, 280, 168));
   PackagesTake(Wm, Damage);
   Check('діалог обрізаного списку закрито',
     (Dialog(Wm) = nil) and (Wm.Count = 0));
@@ -534,7 +581,7 @@ begin
     (D <> nil) and (Pos('...', D^.Ctl[0].Text) > 0));
   Check('host отримує повний корінь, а не візуальне скорочення',
     LastRoot = '/' + StringOfChar('x', 100));
-  Check('діалог довгого кореня можна закрити', Click(Wm, 10, 168));
+  Check('діалог довгого кореня можна закрити', Click(Wm, 280, 168));
   PackagesTake(Wm, Damage);
   Check('діалог довгого кореня закрито',
     (Dialog(Wm) = nil) and (Wm.Count = 0));

@@ -13,7 +13,7 @@
 }
 unit bazar_narinfo_route;
 
-{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -27,7 +27,7 @@ const
   FilePath    - куди читати, якщо Result = True.
   ErrorText   - причина відмови, якщо Result = False. }
 function NarInfoRoute(const RequestPath, CacheRoot: string;
-  out FilePath, ErrorText: string): Boolean;
+  var FilePath, ErrorText: string): Boolean;
 
 implementation
 
@@ -38,13 +38,13 @@ function IsNarInfoHash(const S: string): Boolean;
 var
   I: LongInt;
 begin
-  Result := False;
+  IsNarInfoHash := False;
   if Length(S) <> NarInfoHashLen then
     Exit;
   for I := 1 to Length(S) do
     if Pos(S[I], NarInfoAlphabet) = 0 then
       Exit;
-  Result := True;
+  IsNarInfoHash := True;
 end;
 
 { Ім'я файла архіву: без слешів, без '..', без керуючих символів. }
@@ -52,7 +52,7 @@ function IsSafeArchiveName(const S: string): Boolean;
 var
   I: LongInt;
 begin
-  Result := False;
+  IsSafeArchiveName := False;
   if (S = '') or (Length(S) > 200) then
     Exit;
   if Pos('..', S) > 0 then
@@ -60,15 +60,15 @@ begin
   for I := 1 to Length(S) do
     if (S[I] = '/') or (S[I] = '\') or (Ord(S[I]) < 32) then
       Exit;
-  Result := True;
+  IsSafeArchiveName := True;
 end;
 
 function NarInfoRoute(const RequestPath, CacheRoot: string;
-  out FilePath, ErrorText: string): Boolean;
+  var FilePath, ErrorText: string): Boolean;
 var
   Rest, Hash, Name: string;
 begin
-  Result := False;
+  NarInfoRoute := False;
   FilePath := '';
   ErrorText := '';
 
@@ -95,7 +95,7 @@ begin
   if Rest = 'nix-cache-info' then
   begin
     FilePath := CacheRoot + '/nix-cache-info';
-    Result := True;
+    NarInfoRoute := True;
     Exit;
   end;
 
@@ -108,7 +108,7 @@ begin
       Exit;
     end;
     FilePath := CacheRoot + '/' + Rest;
-    Result := True;
+    NarInfoRoute := True;
     Exit;
   end;
 
@@ -121,7 +121,7 @@ begin
       Exit;
     end;
     FilePath := CacheRoot + '/nar/' + Name;
-    Result := True;
+    NarInfoRoute := True;
     Exit;
   end;
 

@@ -11,7 +11,7 @@ interface
 
 uses
   vy_wm_types,
-  vy_region, vy_frame, vy_wm;
+  vy_region, vy_frame, vy_wm_paint;
 
 { Виконує один рядок журналу. Повертає '' або текст помилки. Перемальовує F по областях.
   PX, PY це поточна точка вказівника (для d і u). }
@@ -36,8 +36,8 @@ begin
   RegisterStandard(Reg);
   QueueInit(Q);
   if not QueuePush(Q, E) then
-    Exit('черга подій переповнена');
-  SetLength(Damage, 0);
+    begin ReplayLine := 'черга подій переповнена'; Exit; end;
+  RgnClear(Damage);
   while QueuePop(Q, Got) do
   begin
     if Got.Kind = evMouseMove then
@@ -47,7 +47,7 @@ begin
     end;
     CoreHandle(Wm, Reg, Got, Damage);
   end;
-  if Length(Damage) > 0 then
+  if Damage.Count > 0 then
     WmPaint(Wm, F, Damage);
 end;
 

@@ -8,8 +8,8 @@ program vy_easter_selftest;
 uses
   vy_wm_types,
   {$IFDEF UNIX}cwstring,{$ENDIF}
-  SysUtils, vy_frame, vy_region, vy_wm, vy_events, vy_cmd, vy_core, vy_scene, vy_layout,
-  vy_settings, vy_out, vy_easter;
+  SysUtils, vy_frame, vy_region, vy_events, vy_cmd, vy_core, vy_scene, vy_layout,
+  vy_settings, vy_out, vy_easter, vy_wm_paint, vy_wm_core;
 
 var
   Checks, Fails: LongInt;
@@ -44,6 +44,7 @@ var
   I, Count: LongInt;
   Prefs, Back: TPrefs;
   Dir: string;
+const UpperAlphabet: UTF8String = 'АБВГҐДЕЄЖЗИІЇЙКЛМНОПРСТУФХЦЧШЩЬЮЯ';
 
 function ParseArgs: Boolean;
 var
@@ -172,6 +173,14 @@ begin
       Inc(Count);
   end;
   Check((Count = 1) and (E.Kind = eeLetters), 'уся абетка запускає літери');
+  Check((EggLetter(-1) = '') and (EggLetter(AlphabetCount) = ''),
+    'межі номера літери повертають порожній рядок');
+  EggInit(E);
+  Count := 0;
+  for I := 0 to AlphabetCount - 1 do
+    if EggType(E, Copy(UpperAlphabet, I * 2 + 1, 2)) then
+      Inc(Count);
+  Check((Count = 1) and (E.Kind = eeLetters), 'велика абетка запускає літери');
   EggInit(E);
   for I := 0 to 5 do
     EggType(E, EggLetter(I));
@@ -217,7 +226,7 @@ begin
   WmInit(Wm, 320, 200);
   RegInit(Reg);
   RegisterStandard(Reg);
-  SetLength(Damage, 0);
+  RgnClear(Damage);
   for I := 1 to 7 do
     Click(100, 3, I * 100);
   Check(Wm.Egg.Kind = eeNone, 'клацання повз вишню не рахуються');
@@ -242,7 +251,7 @@ begin
   Wm.Egg.Kind := eeCake;
   Wm.Egg.Frame := EggLength(eeCake) - 1;
   WmPaintAll(Wm, F);
-  SetLength(Damage, 0);
+  RgnClear(Damage);
   WmEggTick(Wm, Damage);
   WmPaint(Wm, F, Damage);
   Check((Wm.Egg.Kind = eeNone) and Same(F, Plain), 'після кінця кадр чистий');

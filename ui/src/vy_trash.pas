@@ -18,12 +18,12 @@
   кожен можна перевірити окремо. Нічого не кидає. }
 unit vy_trash;
 
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
 uses
-  vy_fm;
+  vy_fm_fs;
 
 const
   TRASH_MAX_ENTRIES = 256;
@@ -50,13 +50,13 @@ type
     E: array[0..TRASH_MAX_ENTRIES - 1] of TTrashEntry;
   end;
 
-procedure TrashPolicyDefault(out P: TTrashPolicy);
+procedure TrashPolicyDefault(var P: TTrashPolicy);
 
 { Скільки байтів займає дерево (файл - його розмір). Глибина обмежена. }
 function TreeBytes(Fs: TFs; const P: string): Int64;
 
 { Читає верхній рівень смітника. False, якщо смітника нема чи він не читається. }
-function TrashScan(Fs: TFs; const TrashDir: string; out L: TTrashList): Boolean;
+function TrashScan(Fs: TFs; const TrashDir: string; var L: TTrashList): Boolean;
 procedure TrashSetSeq(var L: TTrashList; const Path: string; Seq: LongInt);
 function TrashBytes(const L: TTrashList): Int64;
 
@@ -67,12 +67,12 @@ function TrashPlan(const Policy: TTrashPolicy; var L: TTrashList;
   NeededBytes, FreeBytes: Int64; ProtectSeq: LongInt): Boolean;
 
 { Виконує позначене. Повертає скільки предметів прибрано. }
-function TrashPurge(Fs: TFs; var L: TTrashList; out FreedBytes: Int64;
-  out Failed: LongInt): LongInt;
+function TrashPurge(Fs: TFs; var L: TTrashList; var FreedBytes: Int64;
+  var Failed: LongInt): LongInt;
 
 { Ручне спорожнення: усе. }
-function TrashEmpty(Fs: TFs; const TrashDir: string; out FreedBytes: Int64;
-  out Failed: LongInt): LongInt;
+function TrashEmpty(Fs: TFs; const TrashDir: string; var FreedBytes: Int64;
+  var Failed: LongInt): LongInt;
 
 implementation
 
@@ -82,7 +82,7 @@ uses
 const
   MaxDepth = 64;
 
-procedure TrashPolicyDefault(out P: TTrashPolicy);
+procedure TrashPolicyDefault(var P: TTrashPolicy);
 begin
   P.Mode := tpWhenFull;
   P.MaxBytes := 0;
@@ -94,13 +94,13 @@ var
   E: TEntryArray;
   I: LongInt;
 begin
-  Result := 0;
-  if not Fs.Exists(P) then
+  TreeBytesDepth := 0;
+  if not FsExists(Fs, P) then
     Exit;
-  if not Fs.IsDir(P) then
+  if not FsIsDir(Fs, P) then
   begin
     { Розмір файла дає лише List батька. }
-    if Fs.List(ParentPath(P), E) then
+    if FsList(Fs, ParentPath(P), E) then
       for I := 0 to High(E) do
         if E[I].Name = BaseName(P) then
           Exit(E[I].Size);
@@ -108,36 +108,36 @@ begin
   end;
   if Depth >= MaxDepth then
     Exit;
-  if not Fs.List(P, E) then
+  if not FsList(Fs, P, E) then
     Exit;
   for I := 0 to High(E) do
     if (E[I].Name <> '..') and (E[I].Name <> '.') then
     begin
       if E[I].IsDir then
-        Result := Result + TreeBytesDepth(Fs, JoinPath(P, E[I].Name), Depth + 1)
+        TreeBytesDepth := TreeBytesDepth + TreeBytesDepth(Fs, JoinPath(P, E[I].Name), Depth + 1)
       else
-        Result := Result + E[I].Size;
+        TreeBytesDepth := TreeBytesDepth + E[I].Size;
     end;
 end;
 
 function TreeBytes(Fs: TFs; const P: string): Int64;
 begin
-  Result := TreeBytesDepth(Fs, P, 0);
+  TreeBytes := TreeBytesDepth(Fs, P, 0);
 end;
 
-function TrashScan(Fs: TFs; const TrashDir: string; out L: TTrashList): Boolean;
+function TrashScan(Fs: TFs; const TrashDir: string; var L: TTrashList): Boolean;
 var
   E: TEntryArray;
   I: LongInt;
 begin
   L.N := 0;
   L.More := False;
-  Result := False;
-  if (not Fs.Exists(TrashDir)) or (not Fs.IsDir(TrashDir)) then
+  TrashScan := False;
+  if (not FsExists(Fs, TrashDir)) or (not FsIsDir(Fs, TrashDir)) then
     Exit;
-  if not Fs.List(TrashDir, E) then
+  if not FsList(Fs, TrashDir, E) then
     Exit;
-  Result := True;
+  TrashScan := True;
   for I := 0 to High(E) do
   begin
     if (E[I].Name = '..') or (E[I].Name = '.') then
@@ -161,9 +161,12 @@ end;
 procedure TrashSetSeq(var L: TTrashList; const Path: string; Seq: LongInt);
 var
   I: LongInt;
+  Key: string[255];
 begin
+  { Поле Path - string[255]; порівняння з AnsiString Кісточка не приймає. }
+  Key := Path;
   for I := 0 to L.N - 1 do
-    if L.E[I].Path = Path then
+    if L.E[I].Path = Key then
     begin
       L.E[I].Seq := Seq;
       Exit;
@@ -174,9 +177,9 @@ function TrashBytes(const L: TTrashList): Int64;
 var
   I: LongInt;
 begin
-  Result := 0;
+  TrashBytes := 0;
   for I := 0 to L.N - 1 do
-    Result := Result + L.E[I].Bytes;
+    TrashBytes := TrashBytes + L.E[I].Bytes;
 end;
 
 { Найстаріший ще не позначений і не захищений; -1, якщо таких нема. }
@@ -184,15 +187,15 @@ function Oldest(const L: TTrashList; ProtectSeq: LongInt): LongInt;
 var
   I: LongInt;
 begin
-  Result := -1;
+  Oldest := -1;
   for I := 0 to L.N - 1 do
   begin
     if L.E[I].Purge then
       Continue;
     if (ProtectSeq > 0) and (L.E[I].Seq >= ProtectSeq) then
       Continue;
-    if (Result < 0) or (L.E[I].Seq < L.E[Result].Seq) then
-      Result := I;
+    if (Oldest < 0) or (L.E[I].Seq < L.E[Oldest].Seq) then
+      Oldest := I;
   end;
 end;
 
@@ -206,7 +209,7 @@ begin
     L.E[I].Purge := False;
   case Policy.Mode of
     tpKeep:
-      Result := (NeededBytes <= 0) or (FreeBytes < 0) or (NeededBytes <= FreeBytes);
+      TrashPlan := (NeededBytes <= 0) or (FreeBytes < 0) or (NeededBytes <= FreeBytes);
 
     tpWhenFull:
       begin
@@ -221,21 +224,21 @@ begin
           L.E[K].Purge := True;
           Freed := Freed + L.E[K].Bytes;
         end;
-        Result := True;
+        TrashPlan := True;
       end;
 
     tpLimit:
       begin
         Total := TrashBytes(L);
         Items := L.N;
-        Result := True;
+        TrashPlan := True;
         while ((Policy.MaxBytes > 0) and (Total > Policy.MaxBytes)) or
               ((Policy.MaxItems > 0) and (Items > Policy.MaxItems)) do
         begin
           K := Oldest(L, ProtectSeq);
           if K < 0 then
           begin
-            Result := False;        { решта захищена: межу не досягнуто }
+            TrashPlan := False;        { решта захищена: межу не досягнуто }
             Break;
           end;
           L.E[K].Purge := True;
@@ -244,16 +247,16 @@ begin
         end;
       end;
   else
-    Result := False;
+    TrashPlan := False;
   end;
 end;
 
-function TrashPurge(Fs: TFs; var L: TTrashList; out FreedBytes: Int64;
-  out Failed: LongInt): LongInt;
+function TrashPurge(Fs: TFs; var L: TTrashList; var FreedBytes: Int64;
+  var Failed: LongInt): LongInt;
 var
   I: LongInt;
 begin
-  Result := 0;
+  TrashPurge := 0;
   FreedBytes := 0;
   Failed := 0;
   for I := 0 to L.N - 1 do
@@ -261,7 +264,7 @@ begin
     begin
       if RemoveTree(Fs, L.E[I].Path) then
       begin
-        Inc(Result);
+        Inc(TrashPurge);
         FreedBytes := FreedBytes + L.E[I].Bytes;
       end
       else
@@ -269,22 +272,22 @@ begin
     end;
 end;
 
-function TrashEmpty(Fs: TFs; const TrashDir: string; out FreedBytes: Int64;
-  out Failed: LongInt): LongInt;
+function TrashEmpty(Fs: TFs; const TrashDir: string; var FreedBytes: Int64;
+  var Failed: LongInt): LongInt;
 var
   L: TTrashList;
   I: LongInt;
 begin
-  Result := 0;
+  TrashEmpty := 0;
   FreedBytes := 0;
   Failed := 0;
-  if Fs.ReadOnly then
+  if FsReadOnly(Fs) then
     Exit;
   if not TrashScan(Fs, TrashDir, L) then
     Exit;
   for I := 0 to L.N - 1 do
     L.E[I].Purge := True;
-  Result := TrashPurge(Fs, L, FreedBytes, Failed);
+  TrashEmpty := TrashPurge(Fs, L, FreedBytes, Failed);
 end;
 
 end.

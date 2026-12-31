@@ -6,13 +6,13 @@
   wsm_pascal_sources. }
 program vy_desk_app_selftest;
 
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 
 uses
   vy_wm_types,
-  cwstring, SysUtils, vy_actions, vy_actions_system, vy_app, vy_wm, vy_region,
-  vy_desk_app, vy_os;
+  cwstring, SysUtils, vy_actions, vy_actions_system, vy_app, vy_region,
+  vy_desk_app, vy_os, vy_wm_menu;
 
 var
   Wm: TWm;
@@ -42,7 +42,7 @@ function MenuCmd(const Text: string): LongInt;
 var
   M, I: LongInt;
 begin
-  Result := -100;
+  MenuCmd := -100;
   for M := 0 to MenuTitles - 1 do
     for I := 0 to Wm.Apps[App].MenuCount[M] - 1 do
       if Wm.Apps[App].MenuItems[M, I].Text = Text then
@@ -53,7 +53,7 @@ function HasMenuTitle(const Title: string): Boolean;
 var
   M: LongInt;
 begin
-  Result := False;
+  HasMenuTitle := False;
   for M := 0 to MenuTitles - 1 do
     if Wm.Apps[App].MenuName[M] = Title then
       Exit(True);
@@ -61,22 +61,22 @@ end;
 
 function PowerCapability(Shutdown, Reboot: Boolean): TPowerCapability;
 begin
-  Result.CanShutdown := Shutdown;
-  Result.CanReboot := Reboot;
+  PowerCapability.CanShutdown := Shutdown;
+  PowerCapability.CanReboot := Reboot;
 end;
 
 function OsCapability(Shutdown, Reboot: Boolean): TOsPowerCapability;
 begin
-  Result.CanShutdown := Shutdown;
-  Result.CanReboot := Reboot;
+  OsCapability.CanShutdown := Shutdown;
+  OsCapability.CanReboot := Reboot;
 end;
 
-function FakePowerExecute(Action: TOsPowerAction; out Message: string): Boolean;
+function FakePowerExecute(Action: TOsPowerAction; var Message: string): Boolean;
 begin
   Inc(FakePowerCalls);
   FakePowerAction := Action;
   Message := FakePowerMessage;
-  Result := FakePowerResult;
+  FakePowerExecute := FakePowerResult;
 end;
 
 begin

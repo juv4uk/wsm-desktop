@@ -12,7 +12,7 @@
 }
 unit wsm.kernel_power;
 
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$J-}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$J-}{$CODEPAGE UTF8}
 
 interface
 
@@ -28,10 +28,9 @@ function WsmKernelPowerInit(const Acpi: TWsmAcpiPowerInfo): Boolean;
 function WsmKernelPowerCapability: TOsPowerCapability;
 
 { Виконавець у формі хука vy_os: стіл кличе його, а не порти напряму. }
-function WsmKernelPowerExecute(Action: TOsPowerAction; out Message: string): Boolean;
+function WsmKernelPowerExecute(Action: TOsPowerAction; var Message: string): Boolean;
 
 { Скільки команд уже видано. Приймання звіряє, що запит дійшов до заліза. }
-function WsmKernelPowerRuns: LongInt;
 
 { Один рядок можливості для журналу завантаження. }
 procedure WsmKernelPowerReport;
@@ -50,10 +49,10 @@ var
 function ActionName(Action: TOsPowerAction): PAnsiChar;
 begin
   case Action of
-    osPowerShutdown: Result := 'shutdown';
-    osPowerReboot: Result := 'reboot';
+    osPowerShutdown: ActionName := 'shutdown';
+    osPowerReboot: ActionName := 'reboot';
   else
-    Result := 'unknown';
+    ActionName := 'unknown';
   end;
 end;
 
@@ -61,7 +60,7 @@ function WsmKernelPowerInit(const Acpi: TWsmAcpiPowerInfo): Boolean;
 begin
   Info := Acpi;
   Bound := WsmPowerX86Bind(Io);
-  Result := Bound;
+  WsmKernelPowerInit := Bound;
 end;
 
 function WsmKernelPowerCapability: TOsPowerCapability;
@@ -69,11 +68,11 @@ begin
   { Вимкнення потребує перевіреного S5 з FADT. Перезавантаження має ще й
     запасний шлях через контролер клавіатури, тому йому досить зв'язаних
     портів. }
-  Result.CanShutdown := Bound and Info.ShutdownValid;
-  Result.CanReboot := Bound;
+  WsmKernelPowerCapability.CanShutdown := Bound and Info.ShutdownValid;
+  WsmKernelPowerCapability.CanReboot := Bound;
 end;
 
-function WsmKernelPowerExecute(Action: TOsPowerAction; out Message: string): Boolean;
+function WsmKernelPowerExecute(Action: TOsPowerAction; var Message: string): Boolean;
 var
   Error: TWsmPowerError;
 begin
@@ -81,7 +80,7 @@ begin
   if not Bound then
   begin
     Message := 'порти живлення не зв''язані';
-    Result := False;
+    WsmKernelPowerExecute := False;
     Exit;
   end;
 
@@ -94,15 +93,15 @@ begin
   Error := '';
   case Action of
     osPowerShutdown:
-      Result := WsmPowerShutdown(Info, Io, Error);
+      WsmKernelPowerExecute := WsmPowerShutdown(Info, Io, Error);
     osPowerReboot:
-      Result := WsmPowerReboot(Info, Io, Error);
+      WsmKernelPowerExecute := WsmPowerReboot(Info, Io, Error);
   else
     Error := 'невідома дія живлення';
-    Result := False;
+    WsmKernelPowerExecute := False;
   end;
 
-  if Result then
+  if WsmKernelPowerExecute then
   begin
     Inc(Runs);
     Message := 'команду видано';
@@ -114,7 +113,7 @@ begin
 
   Say('WSM-POWER action=');
   Say(ActionName(Action));
-  if Result then
+  if WsmKernelPowerExecute then
     Say(' result=ok'#10)
   else
     Say(' result=fail'#10);
@@ -122,7 +121,7 @@ end;
 
 function WsmKernelPowerRuns: LongInt;
 begin
-  Result := Runs;
+  WsmKernelPowerRuns := Runs;
 end;
 
 procedure WsmKernelPowerReport;

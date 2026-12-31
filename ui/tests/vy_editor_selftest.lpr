@@ -7,8 +7,8 @@ program vy_editor_selftest;
 uses
   vy_wm_types,
   {$IFDEF UNIX}cwstring,{$ENDIF}
-  SysUtils, vy_region, vy_wm, vy_events, vy_editor, vy_editor_host, vy_editbuf, vy_editfile,
-  vy_frame, vy_out;
+  SysUtils, vy_region, vy_events, vy_editor, vy_editor_lex, vy_editor_host, vy_editbuf, vy_editfile,
+  vy_frame, vy_out, vy_wm_paint, vy_wm_windows, vy_wm_core;
 
 var
   Checks, Failed: LongInt;
@@ -79,7 +79,7 @@ begin
   Failed := 0;
   TestPascalKeywordProjection;
   WmInit(Wm, 480, 270);
-  SetLength(Damage, 0);
+  RgnClear(Damage);
   EditorHostBind;
   Check(not EditorRequestOpen(Wm, '', Damage), 'порожній шлях відхиляється');
   WmAdd(Wm, 12, 12, 80, 40, 3, 'Демо "Про систему"', AppEditor);

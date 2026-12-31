@@ -11,7 +11,7 @@
 
 program wsm_install_selftest;
 
-{$mode fpc}{$modeswitch exceptions}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, Process, cwstring;
@@ -33,29 +33,18 @@ var
   I: LongInt;
 begin
   P := TProcess.Create(nil);
-  try
-    P.Executable := Exe;
-    for I := Low(Args) to High(Args) do
-      P.Parameters.Add(Args[I]);
-    P.Options := [poUsePipes, poStderrToOutPut, poWaitOnExit];
-    try
-      P.Execute;
-      { TProcess.ExitStatus на Linux - сирий статус очікування:
-        код 2 приходить як 512. Беремо старший байт. }
-      Code := P.ExitStatus;
-      if Code > 255 then
-        Code := Code shr 8;
-      RunInstall := True;
-    except
-      on E: Exception do
-      begin
-        Code := -1;
-        RunInstall := False;
-      end;
-    end;
-  finally
-    P.Free;
-  end;
+  P.Executable := Exe;
+  for I := Low(Args) to High(Args) do
+    P.Parameters.Add(Args[I]);
+  P.Options := [poUsePipes, poStderrToOutPut, poWaitOnExit];
+  P.Execute;
+  { TProcess.ExitStatus на Linux - сирий статус очікування:
+    код 2 приходить як 512. Беремо старший байт. }
+  Code := P.ExitStatus;
+  if Code > 255 then
+    Code := Code shr 8;
+  P.Free;
+  RunInstall := True;
 end;
 
 var

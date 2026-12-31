@@ -2,13 +2,13 @@
 { Наскрізний тест глобального пошуку дій: українська клавіатура -> реєстр -> Core. }
 program vy_action_search_window_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   vy_wm_types,
-  cwstring, Classes, SysUtils, vy_region, vy_frame, vy_cells, vy_wm, vy_events,
+  cwstring, Classes, SysUtils, vy_region, vy_frame, vy_cells, vy_events,
   vy_cmd, vy_core, vy_scene, vy_app, vy_actions, vy_layout,
-  vy_action_search_window, vy_out, bazar_sha256;
+  vy_action_search_window, vy_out, bazar_sha256, vy_wm_menu, vy_wm_paint, vy_wm_windows, vy_wm_core;
 
 var
   Wm: TWm;
@@ -52,14 +52,17 @@ function MenuHasCaption(App, Menu: LongInt; const Caption: string;
 var
   I: LongInt;
 begin
-  Result := False;
+  MenuHasCaption := False;
   if (App < 0) or (App >= AppMax) or
      (Menu < 0) or (Menu >= MenuTitles) then
     Exit;
   for I := 0 to Wm.Apps[App].MenuCount[Menu] - 1 do
     if (Wm.Apps[App].MenuItems[Menu, I].Text = Caption) and
        (Wm.Apps[App].MenuItems[Menu, I].Cmd = Command) then
-      Exit(True);
+    begin
+      MenuHasCaption := True;
+      Exit;
+    end;
 end;
 
 procedure TypeUk(const PhysicalKeys: string);
@@ -83,15 +86,12 @@ function FileSha256(const Path: string): string;
 var
   S: TFileStream;
 begin
-  Result := '';
+  FileSha256 := '';
   if not FileExists(Path) then
     Exit;
   S := TFileStream.Create(Path, fmOpenRead or fmShareDenyNone);
-  try
-    Result := Sha256Stream(S);
-  finally
-    S.Free;
-  end;
+  FileSha256 := Sha256Stream(S);
+  S.Free;
 end;
 
 function ReadGoldenSha256(const Path: string): string;
@@ -100,22 +100,19 @@ var
   Line: string;
   SpaceAt: LongInt;
 begin
-  Result := '';
+  ReadGoldenSha256 := '';
   if not FileExists(Path) then
     Exit;
-  AssignFile(F, Path);
+  Assign(F, Path);
   Reset(F);
-  try
-    if not Eof(F) then
-      ReadLn(F, Line);
-  finally
-    CloseFile(F);
-  end;
+  if not Eof(F) then
+    ReadLn(F, Line);
+  Close(F);
   SpaceAt := Pos(' ', Line);
   if SpaceAt > 0 then
-    Result := Copy(Line, 1, SpaceAt - 1)
+    ReadGoldenSha256 := Copy(Line, 1, SpaceAt - 1)
   else
-    Result := Trim(Line);
+    ReadGoldenSha256 := Trim(Line);
 end;
 
 { Знімає лише прямокутник справжнього вікна, а не все полотно стола. }
@@ -182,7 +179,7 @@ end;
 
 function ListRow(Row: LongInt): string;
 begin
-  Result := Wm.ActionSearchDlg.Ctl[ActionSearchListControl].Items[Row];
+  ListRow := Wm.ActionSearchDlg.Ctl[ActionSearchListControl].Items[Row];
 end;
 
 begin
@@ -203,7 +200,7 @@ begin
   Checks := 0;
   Failures := 0;
   ActionRuns := 0;
-  Damage := nil;
+  RgnClear(Damage);
   LayoutCur := LayoutUk;
   RegInit(Reg);
   RegisterStandard(Reg);

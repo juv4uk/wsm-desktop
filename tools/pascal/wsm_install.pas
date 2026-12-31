@@ -52,7 +52,7 @@
 }
 program wsm_install;
 
-{$mode fpc}{$modeswitch exceptions}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 {$ifdef WSM_WASI}
 uses
@@ -231,42 +231,38 @@ var
 begin
   P := TProcess.Create(nil);
   Bytes := TStringList.Create;
-  try
-    P.Executable := SiblingPath(Name);
-    for I := Low(Args) to High(Args) do
-      P.Parameters.Add(Args[I]);
-    { Без poWaitOnExit: читаємо вивід ПОКИ процес працює. Інакше
-      дочірній процес, що виведе більше за буфер каналу (~64 КБ),
-      заблокується на записі, а ми - на очікуванні його завершення.
-      Інсталятор завис би без винятку й без коду виходу. }
-    P.Options := [poUsePipes, poStderrToOutPut];
-    { Без цієї перевірки відсутній сусідній інструмент давав
-      необроблений EProcess і код виходу 0 - тобто виглядав як успіх. }
-    if not FileExists(P.Executable) then
-    begin
-      Output := 'wsm-install: не знайдено інструмент ' + P.Executable;
-      Exit(ExitMissingTool);
-    end;
-    P.Execute;
-    Acc := TMemoryStream.Create;
-    try
-      repeat
-        N := P.Output.Read(Buf, SizeOf(Buf));
-        if N > 0 then
-          Acc.Write(Buf, N);
-      until (N = 0) and not P.Running;
-      P.WaitOnExit;
-      Acc.Position := 0;
-      Bytes.LoadFromStream(Acc);
-    finally
-      Acc.Free;
-    end;
-    Output := Trim(Bytes.Text);
-    RunToolCode := P.ExitStatus;
-  finally
+  P.Executable := SiblingPath(Name);
+  for I := Low(Args) to High(Args) do
+    P.Parameters.Add(Args[I]);
+  { Без poWaitOnExit: читаємо вивід ПОКИ процес працює. Інакше
+    дочірній процес, що виведе більше за буфер каналу (~64 КБ),
+    заблокується на записі, а ми - на очікуванні його завершення.
+    Інсталятор завис би без винятку й без коду виходу. }
+  P.Options := [poUsePipes, poStderrToOutPut];
+  { Без цієї перевірки відсутній сусідній інструмент давав
+    необроблений EProcess і код виходу 0 - тобто виглядав як успіх. }
+  if not FileExists(P.Executable) then
+  begin
+    Output := 'wsm-install: не знайдено інструмент ' + P.Executable;
     Bytes.Free;
     P.Free;
+    Exit(ExitMissingTool);
   end;
+  P.Execute;
+  Acc := TMemoryStream.Create;
+  repeat
+    N := P.Output.Read(Buf, SizeOf(Buf));
+    if N > 0 then
+      Acc.Write(Buf, N);
+  until (N = 0) and not P.Running;
+  P.WaitOnExit;
+  Acc.Position := 0;
+  Bytes.LoadFromStream(Acc);
+  Acc.Free;
+  Output := Trim(Bytes.Text);
+  RunToolCode := P.ExitStatus;
+  Bytes.Free;
+  P.Free;
 end;
 
 procedure Record_(const Name: string; Code: LongInt; const Output: string);

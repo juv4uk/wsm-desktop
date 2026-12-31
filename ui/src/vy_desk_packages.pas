@@ -11,7 +11,7 @@ unit vy_desk_packages;
 interface
 
 uses
-  vy_fm, vy_card, vy_frame;
+  vy_fm, vy_fm_fs, vy_card, vy_frame;
 
 const
   DeskPackageMax = 8;
@@ -112,11 +112,11 @@ begin
   Packages.Rejected := 0;
   Packages.Truncated := False;
   SetLength(Packages.Items, 0);
-  if (Fs = nil) or (Root = '') or (Root[1] <> '/') then
+  if (Fs.Ctx = nil) or (Root = '') or (Root[1] <> '/') then
     Exit;
-  if not Fs.List(Root, Entries) then
+  if not FsList(Fs, Root, Entries) then
     Exit;
-  Packages.Truncated := Fs.Truncated;
+  Packages.Truncated := FsTruncated(Fs);
   SortEntries(Entries);
   for I := 0 to High(Entries) do
   begin
@@ -124,26 +124,26 @@ begin
       Continue;
     Dir := JoinPath(Root, Entries[I].Name);
     CardPath := JoinPath(Dir, 'package.card');
-    if not Fs.Exists(CardPath) then
+    if not FsExists(Fs, CardPath) then
       Continue;                         { не кожна тека є пакетом }
-    Err := Fs.ReadHead(CardPath, DeskPackageCardMax, Data);
+    Err := FsReadHead(Fs, CardPath, DeskPackageCardMax, Data);
     if (Err <> '') or not CardParse(Data, Card, Err) then
     begin
       Inc(Packages.Rejected);
       Continue;
     end;
-    if (Card.Run <> '') and not Fs.Exists(JoinPath(Dir, Card.Run)) then
+    if (Card.Run <> '') and not FsExists(Fs, JoinPath(Dir, Card.Run)) then
     begin
       Inc(Packages.Rejected);
       Continue;
     end;
     IconPath := JoinPath(Dir, Card.Icon);
-    if not Fs.Exists(IconPath) then
+    if not FsExists(Fs, IconPath) then
     begin
       Inc(Packages.Rejected);
       Continue;
     end;
-    Err := Fs.ReadHead(IconPath, DeskPackageIconMax, Data);
+    Err := FsReadHead(Fs, IconPath, DeskPackageIconMax, Data);
     if (Err <> '') or not CardIconParse(Data, Icon, Err) then
     begin
       Inc(Packages.Rejected);

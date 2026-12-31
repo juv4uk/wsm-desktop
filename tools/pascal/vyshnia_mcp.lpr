@@ -15,72 +15,126 @@
 }
 program vyshnia_mcp;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF}
-  SysUtils, Classes, ssockets, fpjson, jsonparser, base64,
+  SysUtils, Classes, sockets, ssockets, fpjson, jsonparser, base64,
   FPImage, FPReadPNM, FPWritePNG, vy_events, vy_layout;
 
 var
   Port: Word = 4445;
   Qmp: TInetSocket = nil;
-  Width: Integer = 0;
-  Height: Integer = 0;
+  Width: LongInt = 0;
+  Height: LongInt = 0;
+  Failed: Boolean = False;
+  FailureText: string = '';
+
+{ Замість винятків: помилку записуємо сюди, викликач її перевіряє й передає далі. }
+procedure Fail(const Text: string);
+begin
+  Failed := True;
+  FailureText := Text;
+end;
+
+procedure ClearFail;
+begin
+  Failed := False;
+  FailureText := '';
+end;
 
 function QmpReadLine: string;
 var
   C: AnsiChar;
+  Line: string;
 begin
-  Result := '';
+  Line := '';
+  QmpReadLine := '';
   repeat
     if Qmp.Read(C, 1) <> 1 then
-      raise Exception.Create('QEMU закрив з''єднання');
+    begin
+      Fail('QEMU закрив з''єднання');
+      Exit;
+    end;
     if C <> #10 then
-      Result := Result + C;
+      Line := Line + C;
   until C = #10;
+  QmpReadLine := Line;
 end;
 
 { Відповідь на одну команду; події між ними пропускаються. }
 function QmpCall(const Command: string): string;
 var
-  Line: string;
+  Line, Answer, Trimmed: string;
   Data: TJSONData;
   Done: Boolean;
 begin
+  QmpCall := '';
   Line := Command + #10;
   Qmp.WriteBuffer(Line[1], Length(Line));
-  repeat
-    Result := QmpReadLine;
-    Data := GetJSON(Result);
-    try
-      Done := False;
-      if Data is TJSONObject then
-      begin
-        if TJSONObject(Data).Find('error') <> nil then
-          raise Exception.Create('QMP: ' + TJSONObject(Data).Find('error').AsJSON);
-        Done := TJSONObject(Data).Find('return') <> nil;
-      end;
-    finally
-      Data.Free;
+  Done := False;
+  while not Done do
+  begin
+    Answer := QmpReadLine;
+    if Failed then
+      Exit;
+    Trimmed := Trim(Answer);
+    if (Trimmed = '') or (Trimmed[1] <> '{') then
+    begin
+      Fail('QMP: не розібрано відповідь: ' + Answer);
+      Exit;
     end;
-  until Done;
+    Data := GetJSON(Answer);
+    if Data.InheritsFrom(TJSONObject) then
+    begin
+      if TJSONObject(Data).Find('error') <> nil then
+        Fail('QMP: ' + TJSONObject(Data).Find('error').AsJSON)
+      else
+        Done := TJSONObject(Data).Find('return') <> nil;
+    end;
+    Data.Free;
+    if Failed then
+      Exit;
+  end;
+  QmpCall := Answer;
 end;
 
 { QEMU приймає лише одного клієнта QMP, тож з'єднання живе тільки один виклик:
   інакше сервер однієї сесії агента замкнув би решту. Очікування обмежене. }
 procedure QmpOpen;
+var
+  Sock: LongInt;
+  Addr: TInetSockAddr;
 begin
   if Qmp <> nil then
     Exit;
-  try
-    Qmp := TInetSocket.Create('127.0.0.1', Port);
-    Qmp.IOTimeout := 10000;
-    QmpReadLine;                                  { привітання }
+  Sock := fpSocket(AF_INET, SOCK_STREAM, 0);
+  if Sock < 0 then
+  begin
+    Fail('Вишню не знайдено на порту ' + IntToStr(Port) +
+      ': запустіть run-qemu.ps1');
+    Exit;
+  end;
+  FillChar(Addr, SizeOf(Addr), 0);
+  Addr.sin_family := AF_INET;
+  Addr.sin_port := htons(Port);
+  Addr.sin_addr.s_addr := htonl($7F000001);            { 127.0.0.1 }
+  if fpConnect(Sock, @Addr, SizeOf(Addr)) <> 0 then
+  begin
+    CloseSocket(Sock);
+    Fail('Вишню не знайдено на порту ' + IntToStr(Port) +
+      ': запустіть run-qemu.ps1');
+    Exit;
+  end;
+  Qmp := TInetSocket.Create(Sock);
+  Qmp.IOTimeout := 10000;
+  QmpReadLine;                                  { привітання }
+  if not Failed then
     QmpCall('{"execute":"qmp_capabilities"}');
-  except
+  if Failed then
+  begin
     FreeAndNil(Qmp);
-    raise Exception.Create('Вишню не знайдено на порту ' + IntToStr(Port) +
+    Fail('Вишню не знайдено на порту ' + IntToStr(Port) +
       ': запустіть run-qemu.ps1');
   end;
 end;
@@ -92,45 +146,66 @@ var
   Reader: TFPReaderPNM;
   Writer: TFPWriterPNG;
   Png: TMemoryStream;
-  Raw: string;
+  Raw, Encoded: string;
 begin
+  ScreenPng := '';
   Path := IncludeTrailingPathDelimiter(GetTempDir) + 'vyshnia-mcp-' +
     IntToStr(GetProcessID) + '.ppm';
   QmpCall('{"execute":"screendump","arguments":{"filename":"' +
     StringReplace(Path, '\', '/', [rfReplaceAll]) + '"}}');
+  if Failed then
+    Exit;
   Image := TFPMemoryImage.Create(0, 0);
   Reader := TFPReaderPNM.Create;
   Writer := TFPWriterPNG.Create;
   Png := TMemoryStream.Create;
-  try
-    Image.LoadFromFile(Path, Reader);
-    Width := Image.Width;
-    Height := Image.Height;
-    Writer.WordSized := False;
-    Writer.UseAlpha := False;
-    Image.SaveToStream(Png, Writer);
-    SetString(Raw, PAnsiChar(Png.Memory), Png.Size);
-    Result := EncodeStringBase64(Raw);
-  finally
+  if not FileExists(Path) then
+  begin
     Png.Free;
     Writer.Free;
     Reader.Free;
     Image.Free;
-    DeleteFile(Path);
+    Fail('не вдалося зберегти знімок екрана: ' + Path);
+    Exit;
   end;
+  Image.LoadFromFile(Path, Reader);
+  Width := Image.Width;
+  Height := Image.Height;
+  Writer.WordSized := False;
+  Writer.UseAlpha := False;
+  Image.SaveToStream(Png, Writer);
+  SetString(Raw, PAnsiChar(Png.Memory), Png.Size);
+  Encoded := EncodeStringBase64(Raw);
+  Png.Free;
+  Writer.Free;
+  Reader.Free;
+  Image.Free;
+  DeleteFile(Path);
+  ScreenPng := Encoded;
 end;
 
 procedure SendEvents(const Events: string);
 begin
+  if Failed then
+    Exit;
   QmpCall('{"execute":"input-send-event","arguments":{"events":[' + Events + ']}}');
 end;
 
-procedure MoveTo(X, Y: Integer);
+procedure MoveTo(X, Y: LongInt);
 begin
+  if Failed then
+    Exit;
   if (Width < 2) or (Height < 2) then
+  begin
     ScreenPng;                                    { щоб знати розмір екрана гостя }
+    if Failed then
+      Exit;
+  end;
   if (X < 0) or (Y < 0) or (X >= Width) or (Y >= Height) then
-    raise Exception.CreateFmt('точка %d,%d поза екраном %dx%d', [X, Y, Width, Height]);
+  begin
+    Fail(Format('точка %d,%d поза екраном %dx%d', [X, Y, Width, Height]));
+    Exit;
+  end;
   SendEvents(Format(
     '{"type":"abs","data":{"axis":"x","value":%d}},' +
     '{"type":"abs","data":{"axis":"y","value":%d}}',
@@ -148,15 +223,22 @@ begin
 end;
 
 function KeyCode(const Name: string): string;
+var
+  Code: string;
 begin
-  Result := LowerCase(Name);
-  if (Result = 'return') or (Result = 'enter') then Result := 'ret'
-  else if Result = 'escape' then Result := 'esc'
-  else if Result = 'space' then Result := 'spc'
-  else if Result = 'pageup' then Result := 'pgup'
-  else if Result = 'pagedown' then Result := 'pgdn';
-  if (Result = '') or (Pos('"', Result) > 0) or (Pos('\', Result) > 0) then
-    raise Exception.Create('невідома клавіша: ' + Name);
+  KeyCode := '';
+  Code := LowerCase(Name);
+  if (Code = 'return') or (Code = 'enter') then Code := 'ret'
+  else if Code = 'escape' then Code := 'esc'
+  else if Code = 'space' then Code := 'spc'
+  else if Code = 'pageup' then Code := 'pgup'
+  else if Code = 'pagedown' then Code := 'pgdn';
+  if (Code = '') or (Pos('"', Code) > 0) or (Pos('\', Code) > 0) then
+  begin
+    Fail('невідома клавіша: ' + Name);
+    Exit;
+  end;
+  KeyCode := Code;
 end;
 
 procedure KeyEvent(const Code: string; Down: Boolean);
@@ -173,23 +255,29 @@ procedure Chord(const Text: string);
 var
   Parts: TStringList;
   Codes: array of string;
-  I: Integer;
+  I: LongInt;
 begin
+  if Failed then
+    Exit;
   Parts := TStringList.Create;
-  try
-    Parts.Delimiter := '+';
-    Parts.StrictDelimiter := True;
-    Parts.DelimitedText := Text;
-    SetLength(Codes, Parts.Count);
-    for I := 0 to Parts.Count - 1 do
-      Codes[I] := KeyCode(Trim(Parts[I]));
-    for I := 0 to High(Codes) do
-      KeyEvent(Codes[I], True);
-    for I := High(Codes) downto 0 do
-      KeyEvent(Codes[I], False);
-  finally
-    Parts.Free;
+  Parts.Delimiter := '+';
+  Parts.StrictDelimiter := True;
+  Parts.DelimitedText := Text;
+  SetLength(Codes, Parts.Count);
+  for I := 0 to Parts.Count - 1 do
+  begin
+    Codes[I] := KeyCode(Trim(Parts[I]));
+    if Failed then
+    begin
+      Parts.Free;
+      Exit;
+    end;
   end;
+  for I := 0 to High(Codes) do
+    KeyEvent(Codes[I], True);
+  for I := High(Codes) downto 0 do
+    KeyEvent(Codes[I], False);
+  Parts.Free;
 end;
 
 { ---- набір тексту ---- }
@@ -209,22 +297,22 @@ const
     'comma', 'dot', 'slash');
 begin
   if (Key >= kMinus) and (Key <= kSlash) then
-    Result := Punct[Key - kMinus]
+    QCodeOf := Punct[Key - kMinus]
   else
-    Result := Chr(Key);
+    QCodeOf := Chr(Key);
 end;
 
 { Якою клавішею набрати символ (UTF-8). Таблиць тут немає: перебираємо
   клавіші й питаємо ту саму vy_layout, якою Вишня перетворює їх на текст.
   Спершу бажана розкладка, щоб не перемикати без потреби. }
-function FindStroke(const Ch: string; Preferred: LongInt; out S: TStroke): Boolean;
+function FindStroke(const Ch: string; Preferred: LongInt; var S: TStroke): Boolean;
 var
-  Pass, Layout, Sh: LongInt;
+  Pass, Layout, Sh, Key: LongInt;
 
   function Try_(Key: LongInt): Boolean;
   begin
-    Result := KeyText(Layout, Key, Sh * modShift) = Ch;
-    if Result then
+    Try_ := KeyText(Layout, Key, Sh * modShift) = Ch;
+    if Try_ then
     begin
       S.Code := QCodeOf(Key);
       S.Shift := Sh = 1;
@@ -232,10 +320,9 @@ var
     end;
   end;
 
-var
-  Key: LongInt;
 begin
-  Result := True;
+  FindStroke := True;
+  S.Code := '';
   S.Shift := False;
   S.Layout := -1;
   if Ch = ' ' then S.Code := 'spc'
@@ -256,14 +343,14 @@ begin
           if Try_(Key) then Exit;
       end;
     end;
-    Result := False;
+    FindStroke := False;
   end;
 end;
 
 { Один символ UTF-8 з позиції P; P пересувається за нього. }
-function NextChar(const S: string; var P: Integer): string;
+function NextChar(const S: string; var P: LongInt): string;
 var
-  N: Integer;
+  N: LongInt;
 begin
   case Byte(S[P]) of
     $C0..$DF: N := 2;
@@ -272,16 +359,16 @@ begin
   else
     N := 1;
   end;
-  Result := Copy(S, P, N);
+  NextChar := Copy(S, P, N);
   Inc(P, N);
 end;
 
 { Увесь текст у клавіші. Невідомий символ - помилка ще до першого натискання,
   щоб у полі не лишалась половина рядка. }
-procedure PlanText(const Text: string; Start: LongInt; out Plan: array of TStroke;
-  out Count: Integer);
+procedure PlanText(const Text: string; Start: LongInt; var Plan: array of TStroke;
+  var Count: LongInt);
 var
-  P, Cur: Integer;
+  P, Cur: LongInt;
   Ch: string;
 begin
   P := 1;
@@ -293,7 +380,10 @@ begin
     if Ch = #13 then
       Continue;
     if not FindStroke(Ch, Cur, Plan[Count]) then
-      raise Exception.Create('цей символ не набирається з клавіатури: ' + Ch);
+    begin
+      Fail('цей символ не набирається з клавіатури: ' + Ch);
+      Exit;
+    end;
     if Plan[Count].Layout >= 0 then
       Cur := Plan[Count].Layout;
     Inc(Count);
@@ -306,19 +396,26 @@ const
 procedure TypeText(const Text: string; Start: LongInt);
 var
   Plan: array of TStroke;
-  Count, I: Integer;
+  Count, I: LongInt;
   Cur: LongInt;
 begin
   if Length(Text) > MaxText * 4 then
-    raise Exception.Create('текст задовгий');
+  begin
+    Fail('текст задовгий');
+    Exit;
+  end;
   SetLength(Plan, Length(Text) + 1);
   PlanText(Text, Start, Plan, Count);
+  if Failed then
+    Exit;
   Cur := Start;
   for I := 0 to Count - 1 do
   begin
     if (Plan[I].Layout >= 0) and (Plan[I].Layout <> Cur) then
     begin
       Chord('alt+shift');
+      if Failed then
+        Exit;
       Cur := Plan[I].Layout;
     end;
     if Plan[I].Shift then
@@ -334,68 +431,90 @@ end;
 
 function TextItem(const Text: string): TJSONObject;
 begin
-  Result := TJSONObject.Create(['type', 'text', 'text', Text]);
+  TextItem := TJSONObject.Create(['type', 'text', 'text', Text]);
 end;
 
-procedure AddScreen(Result: TJSONArray);
+procedure AddScreen(Content: TJSONArray);
 var
   Png: string;
 begin
+  if Failed then
+    Exit;
   Png := ScreenPng;
-  Result.Add(TJSONObject.Create(['type', 'image', 'data', Png,
+  if Failed then
+    Exit;
+  Content.Add(TJSONObject.Create(['type', 'image', 'data', Png,
     'mimeType', 'image/png']));
-  Result.Add(TextItem(Format('екран %dx%d', [Width, Height])));
+  Content.Add(TextItem(Format('екран %dx%d', [Width, Height])));
 end;
 
 { Стіл обробляє введення не миттєво (під QEMU без прискорення - секунди), тож
   після дії чекаємо, доки два знімки поспіль не збіжаться, але не вічно. }
-procedure AddSettledScreen(Result: TJSONArray);
+procedure AddSettledScreen(Content: TJSONArray);
 var
   Before, Now_: string;
-  Tries: Integer;
+  Tries: LongInt;
 begin
+  if Failed then
+    Exit;
   Sleep(400);
   Now_ := ScreenPng;
+  if Failed then
+    Exit;
   Tries := 0;
   repeat
     Before := Now_;
     Sleep(500);
     Now_ := ScreenPng;
+    if Failed then
+      Exit;
     Inc(Tries);
   until (Now_ = Before) or (Tries >= 12);
-  Result.Add(TJSONObject.Create(['type', 'image', 'data', Now_,
+  Content.Add(TJSONObject.Create(['type', 'image', 'data', Now_,
     'mimeType', 'image/png']));
-  Result.Add(TextItem(Format('екран %dx%d', [Width, Height])));
+  Content.Add(TextItem(Format('екран %dx%d', [Width, Height])));
 end;
 
 procedure Pointer_(Args: TJSONObject);
 var
   Action, Which: string;
-  X, Y, ToX, ToY, I: Integer;
+  X, Y, ToX, ToY, I: LongInt;
 begin
   Action := Args.Get('action', 'click');
   Which := Args.Get('button', 'left');
   if (Which <> 'left') and (Which <> 'right') then
-    raise Exception.Create('кнопка: left або right');
+  begin
+    Fail('кнопка: left або right');
+    Exit;
+  end;
   if (Action <> 'move') and (Action <> 'click') and (Action <> 'double') and
      (Action <> 'drag') then
-    raise Exception.Create('дія: move, click, double або drag');
+  begin
+    Fail('дія: move, click, double або drag');
+    Exit;
+  end;
   X := Args.Get('x', -1);
   Y := Args.Get('y', -1);
   MoveTo(X, Y);
+  if Failed then
+    Exit;
   if Action = 'drag' then
   begin
     ToX := Args.Get('to_x', -1);
     ToY := Args.Get('to_y', -1);
     if (ToX < 0) or (ToY < 0) or (ToX >= Width) or (ToY >= Height) then
-      raise Exception.Create('для drag потрібні to_x, to_y у межах екрана');
-    Button(Which, True);
-    try
-      for I := 1 to 4 do                           { щоб стіл побачив рух }
-        MoveTo(X + (ToX - X) * I div 4, Y + (ToY - Y) * I div 4);
-    finally
-      Button(Which, False);
+    begin
+      Fail('для drag потрібні to_x, to_y у межах екрана');
+      Exit;
     end;
+    Button(Which, True);
+    for I := 1 to 4 do                           { щоб стіл побачив рух }
+    begin
+      MoveTo(X + (ToX - X) * I div 4, Y + (ToY - Y) * I div 4);
+      if Failed then
+        Break;
+    end;
+    Button(Which, False);
   end
   else if Action <> 'move' then
   begin
@@ -412,45 +531,68 @@ end;
 function CallTool(const Name: string; Args: TJSONObject): TJSONArray;
 var
   Keys: TJSONArray;
-  I: Integer;
+  I: LongInt;
   Current: string;
+  Content: TJSONArray;
 begin
+  CallTool := nil;
   QmpOpen;
-  Result := TJSONArray.Create;
-  try
-    if Name = 'screen.read' then
+  if Failed then
+    Exit;
+  Content := TJSONArray.Create;
+  if Name = 'screen.read' then
+  begin
+    AddScreen(Content);
+    if Failed then
     begin
-      AddScreen(Result);
+      Content.Free;
       Exit;
     end;
-    if Name = 'input.pointer' then
-      Pointer_(Args)
-    else if Name = 'input.key' then
-    begin
-      Keys := Args.Get('keys', TJSONArray(nil));
-      if Keys = nil then
-        raise Exception.Create('потрібен список keys');
-      for I := 0 to Keys.Count - 1 do
-        Chord(Keys.Strings[I]);
-    end
-    else if Name = 'input.text' then
-    begin
-      Current := Args.Get('layout', 'us');
-      if (Current <> 'us') and (Current <> 'uk') then
-        raise Exception.Create('layout: us або uk - розкладка Вишні зараз');
-      TypeText(Args.Get('text', ''), Ord(Current = 'uk'));
-    end
-    else
-      raise Exception.Create('невідомий інструмент: ' + Name);
-    Result.Add(TextItem('гаразд'));
-    if Args.Get('screen', False) then
-    begin
-      AddSettledScreen(Result);
-    end;
-  except
-    Result.Free;
-    raise;
+    CallTool := Content;
+    Exit;
   end;
+  if Name = 'input.pointer' then
+    Pointer_(Args)
+  else if Name = 'input.key' then
+  begin
+    Keys := Args.Get('keys', TJSONArray(nil));
+    if Keys = nil then
+      Fail('потрібен список keys')
+    else
+      for I := 0 to Keys.Count - 1 do
+      begin
+        Chord(Keys.Strings[I]);
+        if Failed then
+          Break;
+      end;
+  end
+  else if Name = 'input.text' then
+  begin
+    Current := Args.Get('layout', 'us');
+    if (Current <> 'us') and (Current <> 'uk') then
+      Fail('layout: us або uk - розкладка Вишні зараз')
+    else
+      TypeText(Args.Get('text', ''), Ord(Current = 'uk'));
+  end
+  else
+    Fail('невідомий інструмент: ' + Name);
+
+  if Failed then
+  begin
+    Content.Free;
+    Exit;
+  end;
+  Content.Add(TextItem('гаразд'));
+  if Args.Get('screen', False) then
+  begin
+    AddSettledScreen(Content);
+    if Failed then
+    begin
+      Content.Free;
+      Exit;
+    end;
+  end;
+  CallTool := Content;
 end;
 
 const
@@ -480,13 +622,10 @@ var
   Answer: TJSONObject;
 begin
   Answer := TJSONObject.Create(['jsonrpc', '2.0', 'id', Id.Clone]);
-  try
-    Answer.Add(Field, Value);
-    WriteLn(Answer.AsJSON);
-    Flush(Output);
-  finally
-    Answer.Free;
-  end;
+  Answer.Add(Field, Value);
+  WriteLn(Answer.AsJSON);
+  Flush(Output);
+  Answer.Free;
 end;
 
 procedure Handle(Request: TJSONObject);
@@ -517,21 +656,20 @@ begin
       Params.Delete('arguments');
       Params.Add('arguments', Args);
     end;
-    try
-      try
-        Content := CallTool(Params.Get('name', ''), Args);
-      finally
-        FreeAndNil(Qmp);
-      end;
+    ClearFail;
+    Content := CallTool(Params.Get('name', ''), Args);
+    FreeAndNil(Qmp);
+    if Failed then
+    begin
+      if Content <> nil then
+        Content.Free;
+      Content := TJSONArray.Create;
+      Content.Add(TextItem(FailureText));
+      Reply(Id, 'result', TJSONObject.Create(['content', Content, 'isError', True]));
+      ClearFail;
+    end
+    else
       Reply(Id, 'result', TJSONObject.Create(['content', Content]));
-    except
-      on E: Exception do
-      begin
-        Content := TJSONArray.Create;
-        Content.Add(TextItem(E.Message));
-        Reply(Id, 'result', TJSONObject.Create(['content', Content, 'isError', True]));
-      end;
-    end;
   end
   else
     Reply(Id, 'error', TJSONObject.Create(['code', -32601, 'message', 'невідомий метод']));
@@ -544,7 +682,7 @@ const
   Sample = 'Привіт, Вишне! ҐґЄєІіЇї '' ~ Hello [x] {y} <z> 0123456789 №';
 var
   Plan: array[0..199] of TStroke;
-  Count, P, I, Failed: Integer;
+  Count, P, I, Failures: LongInt;
   Ch: string;
   S: TStroke;
 
@@ -552,13 +690,13 @@ var
   begin
     if not Ok then
     begin
-      Inc(Failed);
+      Inc(Failures);
       WriteLn('FAIL ', What);
     end;
   end;
 
 begin
-  Failed := 0;
+  Failures := 0;
   P := 1;
   while P <= Length(Sample) do
   begin
@@ -579,21 +717,20 @@ begin
   PlanText('Є', LayoutUk, Plan, Count);
   Check((Plan[0].Code = 'apostrophe') and Plan[0].Shift, '"Є" - Shift і апостроф');
   I := 0;
-  try
-    PlanText('ab№', LayoutUs, Plan, Count);
-  except
-    on Exception do
-      I := 1;
-  end;
+  ClearFail;
+  PlanText('ab№', LayoutUs, Plan, Count);
+  if Failed then
+    I := 1;
+  ClearFail;
   Check(I = 1, 'невідомий символ - помилка до набору');
 
-  if Failed > 0 then
+  if Failures > 0 then
     Halt(1);
   WriteLn('VYSHNIA_MCP_SELFTEST=PASS');
 end;
 
 var
-  Line: string;
+  Line, Trimmed: string;
   Data: TJSONData;
 begin
   if ParamStr(1) = '--selftest' then
@@ -609,20 +746,18 @@ begin
   while not Eof(Input) do
   begin
     ReadLn(Line);
-    if Trim(Line) = '' then
+    Trimmed := Trim(Line);
+    if Trimmed = '' then
       Continue;
-    try
-      Data := GetJSON(Line);
-      try
-        if Data is TJSONObject then
-          Handle(TJSONObject(Data));
-      finally
-        Data.Free;
-      end;
-    except
-      on E: Exception do
-        WriteLn(StdErr, 'vyshnia_mcp: ', E.Message);
+    if not (Trimmed[1] in ['{', '[']) then
+    begin
+      WriteLn(StdErr, 'vyshnia_mcp: ', 'рядок не є JSON: ', Trimmed);
+      Continue;
     end;
+    Data := GetJSON(Line);
+    if Data.InheritsFrom(TJSONObject) then
+      Handle(TJSONObject(Data));
+    Data.Free;
   end;
   Qmp.Free;
 end.

@@ -14,7 +14,7 @@
 }
 unit vy_frame;
 
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -81,12 +81,12 @@ end;
 
 function FrameW(const F: TFrame): LongInt;
 begin
-  Result := F.Width div F.Scale;
+  FrameW := F.Width div F.Scale;
 end;
 
 function FrameH(const F: TFrame): LongInt;
 begin
-  Result := F.Height div F.Scale;
+  FrameH := F.Height div F.Scale;
 end;
 
 procedure FrameInitScaled(var F: TFrame; AWidth, AHeight, AScale: LongInt);
@@ -101,7 +101,7 @@ begin
   F.Height := AHeight;
   F.Stride := (AWidth + 7) div 8;
   F.ClipOn := False;
-  SetLength(F.Clip, 0);
+  RgnClear(F.Clip);
   SetLength(F.Bits, F.Stride * AHeight);
   if Length(F.Bits) > 0 then
     FillChar(F.Bits[0], Length(F.Bits), 0);
@@ -117,19 +117,19 @@ begin
   if Length(S.Bits) > 0 then
     Move(S.Bits[0], D.Bits[0], Length(S.Bits));
   D.ClipOn := False;
-  SetLength(D.Clip, 0);
+  RgnClear(D.Clip);
 end;
 
 function FrameGetPhys(const F: TFrame; X, Y: LongInt): Boolean;
 begin
   if (X < 0) or (Y < 0) or (X >= F.Width) or (Y >= F.Height) then
     Exit(False);
-  Result := (F.Bits[Y * F.Stride + (X shr 3)] and ($80 shr (X and 7))) <> 0;
+  FrameGetPhys := (F.Bits[Y * F.Stride + (X shr 3)] and ($80 shr (X and 7))) <> 0;
 end;
 
 function FrameGet(const F: TFrame; X, Y: LongInt): Boolean;
 begin
-  Result := FrameGetPhys(F, X * F.Scale, Y * F.Scale);
+  FrameGet := FrameGetPhys(F, X * F.Scale, Y * F.Scale);
 end;
 
 procedure PutPhys(var F: TFrame; X, Y: LongInt; Black: Boolean); forward;
@@ -200,7 +200,7 @@ end;
   впритул. }
 function HairThick(const F: TFrame): LongInt;
 begin
-  Result := (F.Scale + 1) div 2;
+  HairThick := (F.Scale + 1) div 2;
 end;
 
 procedure PhysFill(var F: TFrame; X1, Y1, X2, Y2: LongInt; Black: Boolean);
@@ -270,7 +270,7 @@ begin
       Dec(Q)
     else
       Inc(Q);
-  Result := Q;
+  RoundDiv := Q;
 end;
 
 { Без дробових чисел: координати в половинах точки, тож центри точок і кінці

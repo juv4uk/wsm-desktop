@@ -145,7 +145,7 @@ case "$(uname -s 2>/dev/null || true)" in
     ;;
 esac
 
-fpc -B -Mobjfpc -Sh -O2 -vewn -FE"$fpc_dir" -FU"$fpc_dir" \
+fpc -B -Mfpc -Sh -O2 -vewn -FE"$fpc_dir" -FU"$fpc_dir" \
   -o"$fpc_output" tools/pascal/wsm_encoding_scan.pas
 "$scanner" "$tmp/tree" tools/encoding/maps/koi8u-to-unicode.tsv \
   tools/encoding/maps/koi8u-display-conflicts.tsv

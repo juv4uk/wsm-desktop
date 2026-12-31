@@ -51,7 +51,7 @@ begin
   MemRead := True;
 end;
 
-procedure Attach(B: TKomoraBuilder);
+procedure Attach(var B: TKomoraBuilder);
 begin
   GImg := @B.Image[0];
   GBlocks := B.Total;
@@ -105,7 +105,7 @@ end;
 type
   TPkgRef = record
     Key: TKmHash;
-    Tree: TKbNode;
+    Tree: PKbNode;
     Gen: LongInt;
   end;
 
@@ -157,7 +157,7 @@ begin
   end;
 end;
 
-procedure AddPkg(B: TKomoraBuilder; N: LongInt; Tree: TKbNode; Gen: LongInt);
+procedure AddPkg(var B: TKomoraBuilder; N: LongInt; Tree: PKbNode; Gen: LongInt);
 begin
   SetLength(Refs, Length(Refs) + 1);
   Refs[High(Refs)].Key := KbKey(N);
@@ -166,7 +166,7 @@ begin
   B.AddPackage(KbKey(N), Tree);
 end;
 
-procedure CommitGen(B: TKomoraBuilder; const Name: string);
+procedure CommitGen(var B: TKomoraBuilder; const Name: string);
 begin
   B.Commit(Name);
   SetLength(GenCommits, Length(GenCommits) + 1);
@@ -217,7 +217,7 @@ begin
   Stride := StrideFromEnv;
 
   { ===== образ із трьох поколінь ===== }
-  B := TKomoraBuilder.Create(256);
+  B.Init(256);
   B.IndexFanout := 3;
   AddPkg(B, 1, BuildFirstTree, 1);
   CommitGen(B, 'first');
@@ -351,12 +351,11 @@ begin
   GFailAt := 1; GReads := 0;
   Check('KmOpen: пристрій не віддав перший блок -> KmErrIo', KmOpen(V, @MemRead, nil, B.Total) = KmErrIo);
   GFailAt := -1;
-  B.Free;
 
   { ===== безпеку кожного окремого пошкодження перевіряє фазз нижче ===== }
   SetLength(Refs, 0);
   SetLength(GenCommits, 0);
-  B := TKomoraBuilder.Create(256);
+  B.Init(256);
   B.IndexFanout := 3;
   AddPkg(B, 1, BuildFirstTree, 1);
   CommitGen(B, 'first');
@@ -370,11 +369,10 @@ begin
   Check('торн-коміт: чинне покоління 3 з двох міток', (Rc = KmOk) and (V.Slot.Generation = 3) and (V.ValidSlots = 10));
   Text := FullWalk(V, B.Total, Err);
   Check('торн-коміт: повний обхід збігається з еталоном 3 поколінь', (Err = KmOk) and (Text = ExpectedFull(3)));
-  B.Free;
 
   SetLength(Refs, 0);
   SetLength(GenCommits, 0);
-  B := TKomoraBuilder.Create(256);
+  B.Init(256);
   B.IndexFanout := 3;
   AddPkg(B, 1, BuildFirstTree, 1);
   CommitGen(B, 'first');
@@ -390,12 +388,11 @@ begin
   SetLength(GenCommits, 2);
   Text := FullWalk(V, B.Total, Err);
   Check('краш до слота: старе покоління цілком, без домішок нового', (Err = KmOk) and (Text = ExpectedFull(2)));
-  B.Free;
 
   { ===== відхилення порожніх, чужих і суперечливих образів ===== }
   SetLength(Refs, 0);
   SetLength(GenCommits, 0);
-  B := TKomoraBuilder.Create(256);
+  B.Init(256);
   B.IndexFanout := 3;
   AddPkg(B, 1, BuildFirstTree, 1);
   CommitGen(B, 'first');
@@ -414,25 +411,23 @@ begin
   { слот на чужій позиції (покоління 2 у позиції 5) }
   Move(B.Image[(KmLabelBlocks) * KmBlockSize + 2 * KmSlotSize], B.Image[(KmLabelBlocks) * KmBlockSize + 5 * KmSlotSize], KmSlotSize);
   FillChar(B.Image[(KmLabelBlocks) * KmBlockSize + 2 * KmSlotSize], KmSlotSize, 0);
-  B.Free;
 
   FillChar(Buf, SizeOf(Buf), 0);
-  B := TKomoraBuilder.Create(256);
+  B.Init(256);
   Attach(B);
   Check('порожній образ: NoVolume', KmOpen(V, @MemRead, nil, 256) = KmErrNoVolume);
-  B.Free;
 
   { ===== писач, що порушує правила імен, відхиляється читачем ===== }
   for I := 0 to 2 do
   begin
     SetLength(Refs, 0);
     SetLength(GenCommits, 0);
-    B := TKomoraBuilder.Create(256);
-    AddPkg(B, 1, TKbNode.Create(KmKindDir, ''), 1);
+    B.Init(256);
+    AddPkg(B, 1, KbNodeNew(KmKindDir, ''), 1);
     case I of
-      0: Refs[0].Tree.AddFile('a/b', 'x', False);
-      1: Refs[0].Tree.AddFile('..', 'x', False);
-      2: Refs[0].Tree.AddFile('.', 'x', False);
+      0: Refs[0].Tree^.AddFile('a/b', 'x', False);
+      1: Refs[0].Tree^.AddFile('..', 'x', False);
+      2: Refs[0].Tree^.AddFile('.', 'x', False);
     end;
     CommitGen(B, 'bad');
     Attach(B);
@@ -440,7 +435,6 @@ begin
     KmIndexLookup(V, KbKey(1), Root);
     Check('ім''я N' + IntToStr(I) + ' (a/b, .., .) відхиляється: Corrupt',
       KmDirEach(V, Root, @NoopVisit, nil) = KmErrCorrupt);
-    B.Free;
   end;
 
   { ===== порушення формату писачем: читач відхиляє ===== }
@@ -448,7 +442,7 @@ begin
   begin
     SetLength(Refs, 0);
     SetLength(GenCommits, 0);
-    B := TKomoraBuilder.Create(256);
+    B.Init(256);
     B.IndexFanout := 3;
     B.Evil := I;
     AddPkg(B, 1, BuildFirstTree, 1);
@@ -463,34 +457,31 @@ begin
     Text := FullWalk(V, B.Total, Err);
     Check('порушення N' + IntToStr(I) + ' відхилено читачем (' + StrPas(KmErrorName(Err)) + ')',
       Err <> KmOk);
-    B.Free;
   end;
   { дубль імені в теці й дубль ключа в індексі відхиляються }
   SetLength(Refs, 0);
   SetLength(GenCommits, 0);
-  B := TKomoraBuilder.Create(256);
-  AddPkg(B, 1, TKbNode.Create(KmKindDir, ''), 1);
-  Refs[0].Tree.AddFile('same', 'one', False);
-  Refs[0].Tree.AddFile('same', 'two', False);
+  B.Init(256);
+  AddPkg(B, 1, KbNodeNew(KmKindDir, ''), 1);
+  Refs[0].Tree^.AddFile('same', 'one', False);
+  Refs[0].Tree^.AddFile('same', 'two', False);
   CommitGen(B, 'dup-name');
   Attach(B);
   Text := FullWalk(V, B.Total, Err);
   Check('дубль імені в теці: відхилено', Err <> KmOk);
-  B.Free;
   SetLength(Refs, 0);
   SetLength(GenCommits, 0);
-  B := TKomoraBuilder.Create(256);
+  B.Init(256);
   AddPkg(B, 1, BuildSmallTree(1), 1);
   AddPkg(B, 1, BuildSmallTree(2), 1);
   CommitGen(B, 'dup-key');
   Attach(B);
   Text := FullWalk(V, B.Total, Err);
   Check('дубль ключа в індексі: відхилено', Err <> KmOk);
-  B.Free;
   { слот на чужій позиції не рахується чинним }
   SetLength(Refs, 0);
   SetLength(GenCommits, 0);
-  B := TKomoraBuilder.Create(256);
+  B.Init(256);
   AddPkg(B, 1, BuildSmallTree(1), 1);
   CommitGen(B, 'first');
   AddPkg(B, 2, BuildSmallTree(2), 2);
@@ -500,11 +491,10 @@ begin
   Attach(B);
   Rc := KmOpen(V, @MemRead, nil, B.Total);
   Check('слот покоління 2 на позиції 5 не рахується: 7 чинних слотів', (Rc = KmOk) and (V.ValidSlots = 7) and (V.Slot.Generation = 2));
-  B.Free;
   { образ, зібраний для 256 блоків, на пристрої з 260: не відкривається }
   SetLength(Refs, 0);
   SetLength(GenCommits, 0);
-  B := TKomoraBuilder.Create(256);
+  B.Init(256);
   AddPkg(B, 1, BuildSmallTree(1), 1);
   CommitGen(B, 'first');
   SetLength(B.Image, 260 * KmBlockSize);
@@ -512,17 +502,16 @@ begin
   Attach(B);
   GBlocks := 260;
   Check('пристрій більший за TotalBlocks: не відкривається', KmOpen(V, @MemRead, nil, 260) <> KmOk);
-  B.Free;
 
   { ===== великий файл: два рівні дерева ===== }
   SetLength(Refs, 0);
   SetLength(GenCommits, 0);
-  B := TKomoraBuilder.Create(400);
+  B.Init(400);
   Ref1 := Pseudo(9, 600000);
   Sha256Buf(@Ref1[1], Length(Ref1), Fp);
   RefHash := KbHex(Fp);
-  AddPkg(B, 1, TKbNode.Create(KmKindDir, ''), 1);
-  Refs[0].Tree.AddFile('big', Ref1, False);
+  AddPkg(B, 1, KbNodeNew(KmKindDir, ''), 1);
+  Refs[0].Tree^.AddFile('big', Ref1, False);
   CommitGen(B, 'big');
   Attach(B);
   KmOpen(V, @MemRead, nil, B.Total);
@@ -565,12 +554,11 @@ begin
     (KmExtentRead(V, X, 140 * 4096, 10, @Buf[0], GotN) = KmErrHash));
   B.Image[Base * KmBlockSize] := Saved;
   Check('після відновлення знову читається', KmExtentRead(V, X, 5 * 4096, 10, @Buf[0], GotN) = KmOk);
-  B.Free;
 
   { ===== фазз: змінити байт, обхід дає еталон або помилку ===== }
   SetLength(Refs, 0);
   SetLength(GenCommits, 0);
-  B := TKomoraBuilder.Create(256);
+  B.Init(256);
   B.IndexFanout := 3;
   AddPkg(B, 1, BuildFirstTree, 1);
   CommitGen(B, 'first');
@@ -649,7 +637,6 @@ begin
     Check('фазз: образ після відновлення байтів знову цілий',
       (FullWalk(V, B.Total, Err) = Want) and (Err = KmOk));
   end;
-  B.Free;
 
   WriteLn;
   WriteLn('Перевірок: ', Total, ', провалів: ', Failed);

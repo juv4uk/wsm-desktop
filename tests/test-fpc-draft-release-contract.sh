@@ -11,8 +11,9 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 BUILD="$ROOT/.github/workflows/fpc-build.yml"
 RELEASE="$ROOT/.github/workflows/fpc-draft-release.yml"
+PACKAGE="$ROOT/.github/workflows/fpc-package.yml"
 
-for file in "$BUILD" "$RELEASE"; do
+for file in "$BUILD" "$RELEASE" "$PACKAGE"; do
   if [[ ! -s "$file" ]]; then
     echo "DRAFT_RELEASE_CONTRACT_FAIL: missing $file" >&2
     exit 1
@@ -109,17 +110,64 @@ done
 grep -Fq -- '--draft' "$RELEASE"
 grep -Fq -- '--prerelease' "$RELEASE"
 
-# Release creation needs a token that can write repository contents/releases.
-grep -Fq 'secrets.WSM_RELEASE_TOKEN || github.token' "$RELEASE" || {
-  echo "DRAFT_RELEASE_CONTRACT_FAIL: release creation must support a write-enabled fallback token" >&2
+# Draft releases use the automatically issued, repository-scoped GITHUB_TOKEN.
+# The only write permission is Contents, limited to the publishing job.
+grep -Fq '      actions: read' "$RELEASE"
+grep -Fq '      contents: write' "$RELEASE"
+grep -Fq 'GH_TOKEN: ${{ github.token }}' "$RELEASE" || {
+  echo "DRAFT_RELEASE_CONTRACT_FAIL: draft release must use the built-in GITHUB_TOKEN" >&2
   exit 1
 }
-grep -Fq 'RELEASE_TOKEN_SOURCE:' "$RELEASE" || {
-  echo "DRAFT_RELEASE_CONTRACT_FAIL: release-token source must be identified for actionable 403 diagnostics" >&2
+if grep -Eq 'secrets\.WSM_(OWNER_GITHUB|RELEASE)_TOKEN' "$RELEASE"; then
+  echo "DRAFT_RELEASE_CONTRACT_FAIL: draft release must not depend on an external token secret" >&2
+  exit 1
+fi
+if grep -Fq 'token_login=' "$RELEASE"; then
+  echo "DRAFT_RELEASE_CONTRACT_FAIL: GITHUB_TOKEN authenticates as the GitHub Actions app, not as the owner" >&2
+  exit 1
+fi
+grep -Fq 'Settings → Actions → General → Workflow permissions' "$RELEASE" || {
+  echo "DRAFT_RELEASE_CONTRACT_FAIL: HTTP 403 must explain the repository GITHUB_TOKEN write setting" >&2
   exit 1
 }
-grep -Fq 'Read and write permissions' "$RELEASE" || {
-  echo "DRAFT_RELEASE_CONTRACT_FAIL: explain how to grant GITHUB_TOKEN release permission" >&2
+grep -Fq 'GITHUB_TOKEN' "$RELEASE"
+
+# The FPC package publisher uses the same built-in GITHUB_TOKEN, not a PAT secret.
+grep -Fq '      contents: write' "$PACKAGE"
+grep -Fq 'GH_TOKEN: ${{ github.token }}' "$PACKAGE" || {
+  echo "DRAFT_RELEASE_CONTRACT_FAIL: FPC package must use the built-in GITHUB_TOKEN" >&2
+  exit 1
+}
+if grep -Eq 'secrets\.WSM_(OWNER_GITHUB|RELEASE)_TOKEN' "$PACKAGE"; then
+  echo "DRAFT_RELEASE_CONTRACT_FAIL: FPC package must not depend on an external token secret" >&2
+  exit 1
+fi
+if grep -Fq 'token_login=' "$PACKAGE"; then
+  echo "DRAFT_RELEASE_CONTRACT_FAIL: FPC package must not require a personal-token owner login" >&2
+  exit 1
+fi
+grep -Fq 'Settings → Actions → General → Workflow permissions' "$PACKAGE" || {
+  echo "DRAFT_RELEASE_CONTRACT_FAIL: FPC publisher must explain the repository GITHUB_TOKEN write setting" >&2
+  exit 1
+}
+
+grep -Fq 'id: freshness' "$PACKAGE"
+grep -Fq 'workflow_change_count="$(jq' "$PACKAGE"
+grep -Fq 'filename | startswith(".github/workflows/")' "$PACKAGE" || {
+  echo "DRAFT_RELEASE_CONTRACT_FAIL: FPC package must detect changes under .github/workflows/" >&2
+  exit 1
+}
+[[ "$(grep -Fc "if: steps.freshness.outputs.publish == 'true'" "$PACKAGE")" -eq 2 ]] || {
+  echo "DRAFT_RELEASE_CONTRACT_FAIL: FPC freshness gate must guard token check and release" >&2
+  exit 1
+}
+grep -Fq 'filename | startswith(".github/workflows/")' "$RELEASE" || {
+  echo "DRAFT_RELEASE_CONTRACT_FAIL: release must detect workflow-tree differences from main" >&2
+  exit 1
+}
+grep -Fq 'echo "publish=false" >> "$GITHUB_OUTPUT"' "$RELEASE"
+[[ "$(grep -Fc "if: steps.source.outputs.publish == 'true'" "$RELEASE")" -eq 6 ]] || {
+  echo "DRAFT_RELEASE_CONTRACT_FAIL: all publication steps must be skipped for stale workflow trees" >&2
   exit 1
 }
 
@@ -197,4 +245,4 @@ grep -Fq 'USB_TRIAL_IMAGE:' "$BUILD" || {
   exit 1
 }
 
-echo "DRAFT_RELEASE_CONTRACT_PASS: exact FPC + QEMU artifact contract and release-token path"
+echo "DRAFT_RELEASE_CONTRACT_PASS: exact FPC + QEMU artifact contract and built-in token path"

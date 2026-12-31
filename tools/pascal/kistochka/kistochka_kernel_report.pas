@@ -2,12 +2,16 @@
 {$mode fpc}{$H+}{$J-}{$asmmode intel}{$CODEPAGE UTF8}
 { Звіт покриття джерел ядра Кісточкою.
 
-  Рахує окремо синтаксичний розбір і генерацію ELF64 для кожного unit.
+  Рахує окремо синтаксичний розбір та кодогенерацію для кожного unit.
   Unit перевіряється разом із мінімальною програмою-споживачем: так
-  GenerateElfModules проходить справжній шлях backend, а не відмовляє
-  лише тому, що окремий unit не є програмою.
+  GenerateElfModules проходить справжній шлях вибраного backend, а не
+  відмовляє лише тому, що окремий unit не є програмою.
 
-  Використання: kistochka-kernel-report КАТАЛОГ }
+  Використання:
+    kistochka-kernel-report КАТАЛОГ [ДОДАТКОВІ_КАТАЛОГИ ...]
+    kistochka-kernel-report --uefi КАТАЛОГ [ДОДАТКОВІ_КАТАЛОГИ ...]
+  Перший режим - ELF64/Linux, другий - PE32+/UEFI. Ціль встановлюється
+  явно перед проходом, а не успадковується від попередньої компіляції. }
 program kistochka_kernel_report;
 
 
@@ -951,19 +955,36 @@ begin
 end;
 
 var
-  I: LongInt;
+  I, DirectoryIndex: LongInt;
   Directory: string;
+  Target: TCodeTarget;
 begin
   if ParamCount < 1 then
   begin
-    WriteLn(#$D0#$92#$D0#$B8#$D0#$BA#$D0#$BE#$D1#$80#$D0#$B8#$D1#$81#$D1#$82#$D0#$B0#$D0#$BD#$D0#$BD#$D1#$8F': kistochka-kernel-report '#$D0#$9A#$D0#$90#$D0#$A2#$D0#$90#$D0#$9B#$D0#$9E#$D0#$93' ['#$D0#$A9#$D0#$95'_'#$D0#$9A#$D0#$90#$D0#$A2#$D0#$90#$D0#$9B#$D0#$9E#$D0#$93' ...]');
+    WriteLn('usage: kistochka-kernel-report [--uefi] DIRECTORY [EXTRA_DIR ...]');
     Halt(2);
   end;
+
+  DirectoryIndex := 1;
+  Target := ctLinux;
+  Directory := ParamStr(1);
+  if Directory = '--uefi' then
+  begin
+    Target := ctUefi;
+    DirectoryIndex := 2;
+  end;
+  if DirectoryIndex > ParamCount then
+  begin
+    WriteLn('usage: kistochka-kernel-report [--uefi] DIRECTORY [EXTRA_DIR ...]');
+    Halt(2);
+  end;
+  { Явно скидаємо глобальний backend-target перед кожним повним проходом. }
+  SetCodeTarget(Target);
 
   { Додаткові каталоги - тим, хто викликає: звіт не має вгадувати
     структуру дерева. }
   ExtraCount := 0;
-  I := 2;
+  I := DirectoryIndex + 1;
   while I <= ParamCount do
   begin
     if ExtraCount >= MaxExtraDirs then
@@ -976,13 +997,18 @@ begin
     Inc(I);
   end;
 
-  Directory := ExcludeSlash(ParamStr(1));
+  Directory := ExcludeSlash(ParamStr(DirectoryIndex));
   { Корпус ядра збирають із -dWSM_KERNEL (див. kernel/Makefile і крок
     «Зібрати всю систему одним make fpc-system»). Без цього символу
     Кісточка бере гілку vy_os_host, і звіт показував стіну
     «немає в дереві: SysUtils» там, де ядро насправді йде в vy_os_kernel.
     Міряємо ту конфігурацію, яку справді збирають. }
+  { Тимчасово вимірюємо першу реальну межу ceTooLarge, без зміни її ліміту. }
+  KISTOCHKA_CODEGEN_TRACE := True;
   LexerAddDefine('WSM_KERNEL');
+  { ELF - це формат виходу, не ОС ядра. Реальне ядро збирається з -Tembedded,
+    де FPC не визначає UNIX; не вмикаємо host-гілки лише через ctLinux. }
+  LexerSetTargetUnix(False);
   ParseOk := 0;
   ParseBad := 0;
   CodegenOk := 0;
@@ -1000,7 +1026,13 @@ begin
       юнітів, хоч драйвер не збирався. }
     CollectDirectory(Directory);
     ListSort(FileItems, FileCount);
-    WriteLn('== '#$D0#$9F#$D0#$BE#$D0#$BA#$D1#$80#$D0#$B8#$D1#$82#$D1#$82#$D1#$8F' '#$D0#$9A#$D1#$96#$D1#$81#$D1#$82#$D0#$BE#$D1#$87#$D0#$BA#$D0#$B8': ', Directory, ' ==');
+    Write('== '#$D0#$9F#$D0#$BE#$D0#$BA#$D1#$80#$D0#$B8#$D1#$82#$D1#$82#$D1#$8F' '#$D0#$9A#$D1#$96#$D1#$81#$D1#$82#$D0#$BE#$D1#$87#$D0#$BA#$D0#$B8': [');
+    if Target = ctUefi then
+      Write('PE32+/UEFI')
+    else
+      Write('ELF64/Linux');
+    Write(']: ', Directory, ' ==');
+    WriteLn;
     for I := 0 to FileCount - 1 do
       OneFile(Directory, FileItems[I]);
   end;
@@ -1044,7 +1076,12 @@ begin
     WriteNumber(DepBlockedModules);
     WriteLn(' '#$D0#$BC#$D0#$BE#$D0#$B4#$D1#$83#$D0#$BB#$D1#$96#$D0#$B2);
   end;
-  Write('KISTOCHKA_KERNEL_COVERAGE parse=');
+  Write('KISTOCHKA_KERNEL_COVERAGE target=');
+  if Target = ctUefi then
+    Write('uefi')
+  else
+    Write('linux');
+  Write(' parse=');
   WriteNumber(ParseOk);
   Write('/');
   WriteNumber(ParseOk + ParseBad);

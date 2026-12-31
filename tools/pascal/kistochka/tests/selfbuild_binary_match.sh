@@ -74,7 +74,7 @@ for dir in "$source_dir" "$fixtures"; do
     exit 1
   fi
   # Порожній каталог - саме та тиха відмова, яку ця перевірка ловить.
-  if ! grep -q 'KISTOCHKA_KERNEL_COVERAGE parse=[1-9]' "$tmp_dir/$name.self.out"; then
+  if ! grep -Eq 'KISTOCHKA_KERNEL_COVERAGE[[:space:]]+target=linux[[:space:]]+parse=[1-9][0-9]*/[1-9][0-9]*([[:space:]]|$)' "$tmp_dir/$name.self.out"; then
     cat "$tmp_dir/$name.self.out"
     echo "FAIL: двійник на теці $name не розібрав жодного файлу" >&2
     exit 1

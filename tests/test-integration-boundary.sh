@@ -13,16 +13,16 @@ TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
 fixture="$TMP/repo"
-mkdir -p "$fixture/.github/workflows" "$fixture/scripts" "$fixture/tools/pascal"
+mkdir -p "$fixture/.github/workflows" "$fixture/scripts" "$fixture/tools/pascal" "$fixture/docs/archive"
 
 cp "$ROOT/scripts/check-integration-boundary.sh" "$fixture/scripts/"
 
-cat > "$fixture/AGENTS.md" <<'DOC'
+cat > "$fixture/docs/archive/AGENTS-2026-12-29.md" <<'DOC'
 Публічне ім'я проєкту - `WSM Desktop`.
 Активна лінія CI - FPC + Bazar.
 DOC
 
-cat >> "$fixture/AGENTS.md" <<'DOC'
+cat >> "$fixture/docs/archive/AGENTS-2026-12-29.md" <<'DOC'
 <!-- OWNER-NO-BRANCH-CREATION:BEGIN -->
 - Branch creation disabled in this clean fixture.
 <!-- OWNER-NO-BRANCH-CREATION:END -->

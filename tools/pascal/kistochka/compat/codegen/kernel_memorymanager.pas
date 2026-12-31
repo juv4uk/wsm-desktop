@@ -25,7 +25,8 @@
 
   Межа: GetHeapStatus і GetFPCHeapStatus - лише поле-покажчик (8 байтів
   для розкладки); записи THeapStatus/TFPCHeapStatus поза підмножиною.
-  У UEFI-цілі GetMemoryManager/SetMemoryManager відмовляють. }
+  UEFI має окрему runtime-фікстуру compat/uefi/k0_memorymanager.pas:
+  той самий слот перевіряється під OVMF, без FPC heap manager. }
 {$mode fpc}{$H+}{$CODEPAGE UTF8}
 program kernel_memorymanager;
 

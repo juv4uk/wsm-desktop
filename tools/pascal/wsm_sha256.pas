@@ -6,7 +6,7 @@
   Init, Update (скільки завгодно разів), Final. Самотест звіряє його з bazar_sha256 на
   довжинах навколо меж блока й з відомими векторами.
 }
-{$mode fpc}{$modeswitch result}{$modeswitch out}{$Q-}{$R-}{$POINTERMATH ON}{$CODEPAGE UTF8}
+{$mode fpc}{$Q-}{$R-}{$POINTERMATH ON}{$CODEPAGE UTF8}
 unit wsm_sha256;
 
 interface
@@ -23,9 +23,9 @@ type
 
 procedure Sha256Init(var C: TSha256Ctx);
 procedure Sha256Update(var C: TSha256Ctx; Data: Pointer; N: PtrUInt);
-procedure Sha256Final(var C: TSha256Ctx; out D: TSha256Digest);
+procedure Sha256Final(var C: TSha256Ctx; var D: TSha256Digest);
 { Одним викликом. }
-procedure Sha256Buf(Data: Pointer; N: PtrUInt; out D: TSha256Digest);
+procedure Sha256Buf(Data: Pointer; N: PtrUInt; var D: TSha256Digest);
 function Sha256Equal(const A, B: TSha256Digest): Boolean;
 
 implementation
@@ -43,7 +43,7 @@ const
 
 function Ror(X: LongWord; N: LongInt): LongWord; inline;
 begin
-  Result := (X shr N) or (X shl (32 - N));
+  Ror := (X shr N) or (X shl (32 - N));
 end;
 
 procedure Compress(var H: array of LongWord; B: PByte);
@@ -131,7 +131,7 @@ begin
   end;
 end;
 
-procedure Sha256Final(var C: TSha256Ctx; out D: TSha256Digest);
+procedure Sha256Final(var C: TSha256Ctx; var D: TSha256Digest);
 var
   Bits: QWord;
   Pad: array[0..71] of Byte;
@@ -157,7 +157,7 @@ begin
   end;
 end;
 
-procedure Sha256Buf(Data: Pointer; N: PtrUInt; out D: TSha256Digest);
+procedure Sha256Buf(Data: Pointer; N: PtrUInt; var D: TSha256Digest);
 var
   C: TSha256Ctx;
 begin
@@ -174,7 +174,7 @@ begin
   Diff := 0;
   for I := 0 to 31 do
     Diff := Diff or (A[I] xor B[I]);
-  Result := Diff = 0;
+  Sha256Equal := Diff = 0;
 end;
 
 end.

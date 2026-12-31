@@ -9,15 +9,16 @@
 
 program vy_wm_selftest;
 
-{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   vy_wm_types,
   {$IFDEF UNIX}cwstring,{$ENDIF}
-  SysUtils, vy_region, vy_os, vy_wm, vy_wm_pages, vy_wm_settings, vy_fm;
+  SysUtils, vy_region, vy_os, vy_wm_pages, vy_wm_settings, vy_fm, vy_fm_fs, vy_wm_commander, vy_wm_syswin, vy_wm_core;
 
 var
   DragFs: TMemFs;
+  DragFF: TFs;
   DragFm: TCommander;
   Failures: LongInt = 0;
   Checks: LongInt = 0;
@@ -43,10 +44,10 @@ var
   HwFakeLines: LongInt = 0;
 
 { Підставне ядро для вікна "Залізо": стільки рядків, скільки скаже тест. }
-function HwFake(Index: LongInt; out Line: string): Boolean;
+function HwFake(Index: LongInt; var Line: string): Boolean;
 begin
-  Result := Index < HwFakeLines;
-  if Result then
+  HwFake := Index < HwFakeLines;
+  if HwFake then
     Line := 'рядок ' + IntToStr(Index);
 end;
 
@@ -76,15 +77,16 @@ begin
 
   { Перетягування файла на другу панель Командера відкриває підтвердження. }
   WmInit(Wm, 480, 270);
-  DragFs := TMemFs.Create;
-  DragFs.AddDir('/a');
-  DragFs.AddDir('/b');
-  DragFs.AddFile('/a/x.txt', 1);
-  DragFm := TCommander.Create(DragFs);
-  DragFm.GoTo_(0, '/a');
-  DragFm.GoTo_(1, '/b');
+  MemFsInit(DragFs);
+  DragFF := MemFsAsFs(DragFs);
+  MemFsAddDir(DragFs, '/a');
+  MemFsAddDir(DragFs, '/b');
+  MemFsAddFile(DragFs, '/a/x.txt', 1);
+  CommanderInit(DragFm, DragFF);
+  CommanderGoTo(DragFm, 0, '/a');
+  CommanderGoTo(DragFm, 1, '/b');
   DragFm.Panel[0].Rows := 5;
-  Check('вікно Командера', WmAddCommander(Wm, 10, 20, 400, 200, DragFm, 'Файли', 0));
+  Check('вікно Командера', WmAddCommander(Wm, 10, 20, 400, 200, @DragFm, 'Файли', 0));
   RgnClear(Damage);
   { Вміст з x=11, y=30; другий рядок (x.txt після "..") з y=30+11+36. }
   FmPointerDown(Wm, 20, 80, False, Damage);
@@ -93,7 +95,7 @@ begin
   Check('законна ціль підсвічена', DragFm.HintPanel = 1);
   FmPointerUp(Wm, 300, 150, Damage);
   Check('відпускання питає підтвердження', (Wm.FmId <> 0) and (DragFm.Pend.Dst[0] = '/b/x.txt'));
-  Check('без підтвердження файл на місці', DragFs.Exists('/a/x.txt'));
+  Check('без підтвердження файл на місці', FsExists(DragFF, '/a/x.txt'));
   Check('підсвітка знята', DragFm.HintPanel = -1);
   WmInit(Wm, 80, 30);
   Check('після ініціалізації вікон немає', Wm.Count = 0,
@@ -101,7 +103,7 @@ begin
 
   WriteLn('== Вікно системних налаштувань ==');
   WmInit(Wm, 480, 270);
-  Damage := nil;
+  RgnClear(Damage);
   WmSettingsOpen(Wm, Damage);
   Check('вікно налаштувань відкривається', Wm.SetId <> 0);
   Check('заголовок повідомлення відповідає режиму збірки',
@@ -112,7 +114,7 @@ begin
 
   WriteLn('== Вікно заліза ==');
   WmInit(Wm, 480, 270);
-  Damage := nil;
+  RgnClear(Damage);
   OsSetHardwareHook(nil);
   WmHardwareOpen(Wm, Damage);
   Check('без ядра вікно відкривається й каже про це',

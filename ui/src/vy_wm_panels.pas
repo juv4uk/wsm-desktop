@@ -13,7 +13,7 @@ unit vy_wm_panels;
 interface
 
 uses
-  vy_wm_types, vy_region;
+  vy_wm_types, vy_region, vy_wm_star, vy_wm_windows, vy_wm_core;
 
 { Сторінка "Зерно": зерно світу, найближчі зорі, перейти до зорі, ближче й далі. }
 procedure WmSeedOpen(var Wm: TWm; var Damage: TRegion);
@@ -25,7 +25,7 @@ procedure WmFrameTake(var Wm: TWm; var Damage: TRegion);
 implementation
 
 uses
-  vy_wm, vy_ctrl, vy_os, vy_frametime, vy_seed, vy_galaxy;
+  vy_ctrl, vy_os, vy_frametime, vy_seed, vy_galaxy;
 
 procedure WmFrameOpen(var Wm: TWm; var Damage: TRegion);
 const

@@ -1,0 +1,14 @@
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
+program parse_shortstring_unit_result;
+
+uses
+  kmod_icon_name;
+
+var
+  Name: ShortString;
+
+begin
+  Name := IconName(0);
+  WriteLn(Length(Name));
+end.

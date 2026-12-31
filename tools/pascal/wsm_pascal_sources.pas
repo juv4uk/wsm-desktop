@@ -18,7 +18,7 @@
   Порт scripts/check_pascal_sources.py на FPC (issue #1070). }
 program wsm_pascal_sources;
 
-{$mode fpc}{$modeswitch result}{$modeswitch out}{$modeswitch exceptions}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, Classes, Process, cwstring;
@@ -53,10 +53,10 @@ function LowerCaseAscii(const S: string): string;
 var
   I: LongInt;
 begin
-  Result := S;
-  for I := 1 to Length(Result) do
-    if (Result[I] >= 'A') and (Result[I] <= 'Z') then
-      Result[I] := Chr(Ord(Result[I]) + 32);
+  LowerCaseAscii := S;
+  for I := 1 to Length(LowerCaseAscii) do
+    if (LowerCaseAscii[I] >= 'A') and (LowerCaseAscii[I] <= 'Z') then
+      LowerCaseAscii[I] := Chr(Ord(LowerCaseAscii[I]) + 32);
 end;
 
 { Перші HeadLines рядків тексту. }
@@ -64,7 +64,7 @@ function HeadOf(const Text: string; MaxLines: LongInt): string;
 var
   I, Seen: LongInt;
 begin
-  Result := '';
+  HeadOf := '';
   Seen := 0;
   for I := 1 to Length(Text) do
   begin
@@ -74,7 +74,7 @@ begin
       if Seen >= MaxLines then
         Exit;
     end;
-    Result := Result + Text[I];
+    HeadOf := HeadOf + Text[I];
   end;
 end;
 
@@ -83,7 +83,16 @@ var
   Header: string;
 begin
   Header := LowerCaseAscii(HeadOf(Text, CodepageHeadLines));
-  Result := Pos('{$mode ', Header) > 0;
+  HasModeDirective := Pos('{$mode ', Header) > 0;
+end;
+
+{ Мовні розширення не є частиною чистого FPC-профілю Вишні. }
+function HasModeSwitchDirective(const Text: string): Boolean;
+var
+  Header: string;
+begin
+  Header := LowerCaseAscii(HeadOf(Text, CodepageHeadLines));
+  HasModeSwitchDirective := Pos('{$modeswitch', Header) > 0;
 end;
 
 { UTF-8 source encoding must be declared in the file header, not in a
@@ -93,7 +102,7 @@ var
   Header: string;
 begin
   Header := LowerCaseAscii(HeadOf(Text, CodepageHeadLines));
-  Result := (Pos('{$codepage utf8}', Header) > 0);
+  HasCodepageDirective := (Pos('{$codepage utf8}', Header) > 0);
 end;
 
 { Ім'я з ключового слова program/unit/library, або порожній рядок. }
@@ -106,12 +115,11 @@ var
   W: LongInt;
   InsideComment: Boolean;
 begin
-  Result := '';
+  DeclaredName := '';
   Words[0] := 'program';
   Words[1] := 'unit';
   Words[2] := 'library';
   Lines := TStringList.Create;
-  try
     Lines.Text := Text;
     Depth := 0;
     Kind := 0;
@@ -181,19 +189,18 @@ begin
           P := Length(Words[W]) + 2;
           while (P <= Length(Line)) and (Line[P] = ' ') do
             Inc(P);
-          Result := '';
+          DeclaredName := '';
           while (P <= Length(Line)) and
                 (Line[P] in ['a'..'z', '0'..'9', '_', '.']) do   { крапка: unit wsm.cpu }
           begin
-            Result := Result + Line[P];
+            DeclaredName := DeclaredName + Line[P];
             Inc(P);
           end;
+          Lines.Free;
           Exit;
         end;
     end;
-  finally
-    Lines.Free;
-  end;
+  Lines.Free;
 end;
 
 { Перевірка одного джерела. Name - ім'я файлу без шляху, для звіту. }
@@ -203,7 +210,7 @@ var
   HasSpdx: Boolean;
   I: LongInt;
 begin
-  Result := nil;
+  CheckText := nil;
 
   HasSpdx := False;
   Head := LowerCaseAscii(HeadOf(Text, HeadLines));
@@ -214,65 +221,65 @@ begin
     { Ідентифікатор збираємо з частин: сторож межі
       (scripts/check-integration-boundary.sh) шукає цей рядок у доданих
       рядках, і повний літерал у коді давав хибне спрацювання. }
-    AddProblem(Result, Name +
+    AddProblem(CheckText, Name +
       ': no ''' + 'LicenseRef-' + 'Voln' + 'osti' + ''' line in the first ten lines');
 
   if not HasModeDirective(Text) then
-    AddProblem(Result, Name + ': no explicit {$mode ...} directive');
+    AddProblem(CheckText, Name + ': no explicit {$mode ...} directive');
+
+  if HasModeSwitchDirective(Text) then
+    AddProblem(CheckText, Name + ': {$modeswitch ...} is not allowed in clean FPC mode');
 
   if not HasCodepageDirective(Text) then
-    AddProblem(Result, Name + ': no active {$CODEPAGE UTF8} directive in the header');
+    AddProblem(CheckText, Name + ': no active {$CODEPAGE UTF8} directive in the header');
 
   Declared := DeclaredName(Text);
   if Declared = '' then
-    AddProblem(Result, Name + ': no program/unit/library declaration')
+    AddProblem(CheckText, Name + ': no program/unit/library declaration')
   else
   begin
     Expected := LowerCaseAscii(ChangeFileExt(ExtractFileName(Name), ''));
     if Declared <> Expected then
-      AddProblem(Result, Name + ': declares ''' + Declared +
+      AddProblem(CheckText, Name + ': declares ''' + Declared +
                  ''' but the file is ''' + Expected + '''');
   end;
 
   if Pos(DebugNeedle, LowerCaseAscii(Text)) > 0 then
-    AddProblem(Result, Name + ': has a ' + DebugNeedle + ' block; a debug line on ' +
+    AddProblem(CheckText, Name + ': has a ' + DebugNeedle + ' block; a debug line on ' +
                         'stdout corrupts the JSON these programs emit');
 end;
 
 { Відстежувані джерела через git; якщо git недоступний - порожній список. }
-function TrackedSources(out Names: TStringList): Boolean;
+function TrackedSources(var Names: TStringList): Boolean;
 var
   P: TProcess;
   Out_: TStringList;
   I: LongInt;
 begin
-  Result := False;
+  TrackedSources := False;
   Names := TStringList.Create;
   Out_ := TStringList.Create;
   P := TProcess.Create(nil);
-  try
-    P.Executable := 'git';
-    P.Parameters.Add('ls-files');
-    P.Parameters.Add('*.pas');
-    P.Parameters.Add('*.pp');
-    P.Parameters.Add('*.lpr');
-    P.Options := [poUsePipes, poWaitOnExit];
-    try
-      P.Execute;
-    except
-      Exit;
-    end;
-    if P.ExitStatus <> 0 then
-      Exit;
-    Out_.LoadFromStream(P.Output);
-    for I := 0 to Out_.Count - 1 do
-      if (Trim(Out_[I]) <> '') and (Pos(ThirdPartyPrefix, Out_[I]) <> 1) then
-        Names.Add(Trim(Out_[I]));
-    Result := True;
-  finally
+  P.Executable := 'git';
+  P.Parameters.Add('ls-files');
+  P.Parameters.Add('*.pas');
+  P.Parameters.Add('*.pp');
+  P.Parameters.Add('*.lpr');
+  P.Options := [poUsePipes, poWaitOnExit];
+  P.Execute;
+  if P.ExitStatus <> 0 then
+  begin
     P.Free;
     Out_.Free;
+    Exit;
   end;
+  Out_.LoadFromStream(P.Output);
+  for I := 0 to Out_.Count - 1 do
+    if (Trim(Out_[I]) <> '') and (Pos(ThirdPartyPrefix, Out_[I]) <> 1) then
+      Names.Add(Trim(Out_[I]));
+  TrackedSources := True;
+  P.Free;
+  Out_.Free;
 end;
 
 function SelfTest: LongInt;
@@ -290,11 +297,11 @@ var
 
   function Count(const Name, Text: string): LongInt;
   begin
-    Result := Length(CheckText(Name, Text));
+    Count := Length(CheckText(Name, Text));
   end;
 
 const
-  GoodHead = '{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }'#10'{$mode fpc}{$modeswitch result}{$modeswitch out}{$modeswitch exceptions}{$H+}'#10'{$CODEPAGE UTF8}'#10'unit vy_ok;'#10;
+  GoodHead = '{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }'#10'{$mode fpc}{$H+}'#10'{$CODEPAGE UTF8}'#10'unit vy_ok;'#10;
 
 begin
   Failures := 0;
@@ -303,7 +310,7 @@ begin
   Check(Count('vy_ok.pas', GoodHead) = 0, 'правильний файл не має проблем');
 
   { 2. Немає SPDX. }
-  Check(Count('vy_ok.pas', '{$mode fpc}{$modeswitch result}{$modeswitch out}{$modeswitch exceptions}{$H+}'#10'{$CODEPAGE UTF8}'#10'unit vy_ok;'#10) = 1,
+  Check(Count('vy_ok.pas', '{$mode fpc}{$H+}'#10'{$CODEPAGE UTF8}'#10'unit vy_ok;'#10) = 1,
         'без SPDX - одна проблема');
 
   { 2a. Коментар не має вдавати оголошення. Рядок "Unit ..." усередині
@@ -312,14 +319,14 @@ begin
   Check(Count('vy_ok.pas',
         '{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }'#10 +
         '{'#10'  Unit перевіряється разом із програмою'#10'}'#10 +
-        '{$mode fpc}{$modeswitch result}{$modeswitch out}{$modeswitch exceptions}{$H+}'#10'{$CODEPAGE UTF8}'#10'program vy_ok;'#10) = 0,
+        '{$mode fpc}{$H+}'#10'{$CODEPAGE UTF8}'#10'program vy_ok;'#10) = 0,
         'слово Unit у коментарі не вважається оголошенням');
 
   { 2b. "⟨*.pub)" усередині ⟨ ⟩ - це текст, а не другий коментар. }
   Check(Count('vy_ok.pas',
         '{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }'#10 +
         '{ Ключ - звичайний (*.pub) файл. }'#10 +
-        '{$mode fpc}{$modeswitch result}{$modeswitch out}{$modeswitch exceptions}{$H+}'#10'{$CODEPAGE UTF8}'#10'unit vy_ok;'#10) = 0,
+        '{$mode fpc}{$H+}'#10'{$CODEPAGE UTF8}'#10'unit vy_ok;'#10) = 0,
         'дужка зірочки всередині фігурного коментаря не збиває глибину');
 
   { 3. SPDX за межами перших десяти рядків не зараховується. }
@@ -333,19 +340,26 @@ begin
   { 4a. A source file without a codepage declaration is rejected. }
   Check(Count('vy_ok.pas',
         '{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }'#10 +
-        '{$mode fpc}{$modeswitch result}{$modeswitch out}{$modeswitch exceptions}{$H+}'#10'unit vy_ok;'#10) = 1,
+        '{$mode fpc}{$H+}'#10'unit vy_ok;'#10) = 1,
         'missing codepage reports one problem');
 
   { 4b. UTF-8 has an explicit source declaration. }
   Check(Count('vy_ok.pas',
         '{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }'#10 +
-        '{$mode fpc}{$modeswitch result}{$modeswitch out}{$modeswitch exceptions}{$H+}'#10'{$codepage UTF8}'#10'unit vy_ok;'#10) = 0,
+        '{$mode fpc}{$H+}'#10'{$codepage UTF8}'#10'unit vy_ok;'#10) = 0,
         'UTF8 codepage declaration is accepted');
 
-  { 4c. Legacy single-byte source declarations are no longer accepted. }
+  { 4c. Language extension switches are outside the clean FPC profile. }
   Check(Count('vy_ok.pas',
         '{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }'#10 +
-        '{$mode fpc}{$modeswitch result}{$modeswitch out}{$modeswitch exceptions}{$H+}'#10'{$codepage 21866}'#10'unit vy_ok;'#10) = 1,
+        '{$mode fpc}{$modeswitch result}'#10 +
+        '{$CODEPAGE UTF8}'#10'unit vy_ok;'#10) = 1,
+        'мовні перемикачі не входять до чистого FPC mode');
+
+  { 4d. Legacy single-byte source declarations are no longer accepted. }
+  Check(Count('vy_ok.pas',
+        '{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }'#10 +
+        '{$mode fpc}{$H+}'#10'{$codepage 21866}'#10'unit vy_ok;'#10) = 1,
         'numeric single-byte codepage declaration is rejected');
 
   { 5. Немає оголошення. }
@@ -356,7 +370,7 @@ begin
   Check(Count('vy_other.pas', GoodHead) = 1, 'ім''я unit не збігається з файлом - одна проблема');
 
   { 6а. Крапка в імені модуля: unit wsm.cpu у файлі wsm.cpu.pas. }
-  Check(Count('wsm.cpu.pas', '{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }'#10'{$mode fpc}{$modeswitch result}{$modeswitch out}{$modeswitch exceptions}'#10'{$CODEPAGE UTF8}'#10'unit wsm.cpu;'#10) = 0,
+  Check(Count('wsm.cpu.pas', '{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }'#10'{$mode fpc}'#10'{$CODEPAGE UTF8}'#10'unit wsm.cpu;'#10) = 0,
         'ім''я unit з крапкою збігається з файлом');
 
   { 7. Блок DEBUG. }
@@ -367,7 +381,7 @@ begin
   Check(Count('vy_ok.pas', '') = 4, 'empty source yields four problems');
 
   WriteLn('wsm_pascal_sources selftest: ', Failures, ' збоїв');
-  Result := Failures;
+  SelfTest := Failures;
 end;
 
 var
@@ -387,37 +401,32 @@ begin
     Halt(2);
   end;
 
-  try
-    if Names.Count = 0 then
-    begin
-      WriteLn('no Pascal sources yet; nothing to check');
-      Halt(ExitOk);
-    end;
-
-    Problems := nil;
-    for I := 0 to Names.Count - 1 do
-    begin
-      Stream := TFileStream.Create(Names[I], fmOpenRead or fmShareDenyNone);
-      try
-        SetLength(Text, Stream.Size);
-        if Stream.Size > 0 then
-          Stream.ReadBuffer(Text[1], Stream.Size);
-      finally
-        Stream.Free;
-      end;
-      Item := CheckText(Names[I], Text);
-      for J := 0 to High(Item) do
-        AddProblem(Problems, Item[J]);
-    end;
-
-    for I := 0 to High(Problems) do
-      WriteLn(StdErr, Problems[I]);
-    WriteLn('checked ', Names.Count, ' Pascal source(s), ', Length(Problems), ' problem(s)');
-    if Length(Problems) > 0 then
-      Halt(ExitProblems);
-  finally
+  if Names.Count = 0 then
+  begin
+    WriteLn('no Pascal sources yet; nothing to check');
     Names.Free;
+    Halt(ExitOk);
   end;
+
+  Problems := nil;
+  for I := 0 to Names.Count - 1 do
+  begin
+    Stream := TFileStream.Create(Names[I], fmOpenRead or fmShareDenyNone);
+    SetLength(Text, Stream.Size);
+    if Stream.Size > 0 then
+      Stream.ReadBuffer(Text[1], Stream.Size);
+    Stream.Free;
+    Item := CheckText(Names[I], Text);
+    for J := 0 to High(Item) do
+      AddProblem(Problems, Item[J]);
+  end;
+
+  for I := 0 to High(Problems) do
+    WriteLn(StdErr, Problems[I]);
+  WriteLn('checked ', Names.Count, ' Pascal source(s), ', Length(Problems), ' problem(s)');
+  Names.Free;
+  if Length(Problems) > 0 then
+    Halt(ExitProblems);
 
   Halt(ExitOk);
 end.

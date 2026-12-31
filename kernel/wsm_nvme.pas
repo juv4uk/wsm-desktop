@@ -37,7 +37,7 @@
 
   Модуль без SysUtils, Classes і купи. Доступ до заліза через явні callback-и.
 }
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
 
 unit wsm_nvme;
 
@@ -79,7 +79,7 @@ type
   );
 
   TNvmeMmioRead = function(Context: Pointer; Physical: QWord; Width: Byte;
-    out Value: LongWord): Boolean; cdecl;
+    var Value: LongWord): Boolean; cdecl;
   TNvmeMmioWrite = function(Context: Pointer; Physical: QWord; Width: Byte;
     Value: LongWord): Boolean; cdecl;
   TNvmeFence = procedure(Context: Pointer);
@@ -145,7 +145,7 @@ type
 
 { Лише читання. Заповнює C даними контролера. Base це фізична адреса BAR0. }
 function WsmNvmeInventory(var C: TNvmeCtrl; const Env: TNvmeEnv; Base: QWord;
-  out Error: TNvmeError): Boolean;
+  var Error: TNvmeError): Boolean;
 
 { Скільки байтів BAR0 треба відобразити, щоб дістатися дверних дзвінків перших двох пар
   черг: $1000 + 4 кроки. Викликати після огляду. }
@@ -154,17 +154,17 @@ function WsmNvmeMapBytes(const C: TNvmeCtrl): QWord;
 { Вимкнути контролер, поставити черги, увімкнути, Identify, створити I/O-черги.
   ЗМІНЮЄ стан контролера. Mem і MemPhys це WSM_NVME_DMA_BYTES суцільної пам'яті. }
 function WsmNvmeOpen(var C: TNvmeCtrl; Mem: PByte; MemPhys: QWord; Budget: LongWord;
-  var D: TNvmeDisk; out Error: TNvmeError): Boolean;
+  var D: TNvmeDisk; var Error: TNvmeError): Boolean;
 
 { Прочитати один сектор (512 байтів). Контролер має бути відкритий. }
 function WsmNvmeReadSector(var D: TNvmeDisk; Lba: QWord; var Buffer: TBlockBuffer;
-  out Error: TNvmeError): Boolean;
+  var Error: TNvmeError): Boolean;
 
 { Видалити I/O-черги (якщо вдасться) і вимкнути контролер. Безпечно викликати двічі. }
 procedure WsmNvmeClose(var D: TNvmeDisk);
 
 { Блоковий пристрій лише для читання: WriteBlock і Flush порожні. }
-procedure WsmNvmeAsBlockDevice(var D: TNvmeDisk; out Dev: TBlockDevice);
+procedure WsmNvmeAsBlockDevice(var D: TNvmeDisk; var Dev: TBlockDevice);
 
 implementation
 
@@ -196,19 +196,19 @@ const
   SQ_ENTRY = 64;
   CQ_ENTRY = 16;
 
-function Rd(const C: TNvmeCtrl; Off: LongWord; out V: LongWord): Boolean;
+function Rd(const C: TNvmeCtrl; Off: LongWord; var V: LongWord): Boolean;
 begin
   V := 0;
   if not Assigned(C.Env.MmioRead) then
-    Exit(False);
-  Result := C.Env.MmioRead(C.Env.Context, C.Base + Off, 4, V);
+    begin Rd := False; Exit; end;
+  Rd := C.Env.MmioRead(C.Env.Context, C.Base + Off, 4, V);
 end;
 
 function Wr(const C: TNvmeCtrl; Off, V: LongWord): Boolean;
 begin
   if not Assigned(C.Env.MmioWrite) then
-    Exit(False);
-  Result := C.Env.MmioWrite(C.Env.Context, C.Base + Off, 4, V);
+    begin Wr := False; Exit; end;
+  Wr := C.Env.MmioWrite(C.Env.Context, C.Base + Off, 4, V);
 end;
 
 procedure Fence(const C: TNvmeCtrl);
@@ -219,7 +219,7 @@ end;
 
 function Get32(P: PByte; Off: LongWord): LongWord;
 begin
-  Result := LongWord(P[Off]) or (LongWord(P[Off + 1]) shl 8) or
+  Get32 := LongWord(P[Off]) or (LongWord(P[Off + 1]) shl 8) or
     (LongWord(P[Off + 2]) shl 16) or (LongWord(P[Off + 3]) shl 24);
 end;
 
@@ -234,11 +234,11 @@ end;
 { ---- огляд ---- }
 
 function WsmNvmeInventory(var C: TNvmeCtrl; const Env: TNvmeEnv; Base: QWord;
-  out Error: TNvmeError): Boolean;
+  var Error: TNvmeError): Boolean;
 var
   Lo, Hi: LongWord;
 begin
-  Result := False;
+  WsmNvmeInventory := False;
   Error := neNone;
   FillChar(C, SizeOf(C), 0);
   if (not Assigned(Env.MmioRead)) or (Base = 0) or ((Base and $FFF) <> 0) or
@@ -272,20 +272,20 @@ begin
   C.Ready := (C.Csts and CSTS_RDY) <> 0;
   C.Fatal := (C.Csts and CSTS_CFS) <> 0;
   C.Inventoried := True;
-  Result := True;
+  WsmNvmeInventory := True;
 end;
 
 function WsmNvmeMapBytes(const C: TNvmeCtrl): QWord;
 begin
   { Дзвінки: SQ0 tail, CQ0 head, SQ1 tail, CQ1 head, кожен через (4 shl DSTRD) байтів. }
-  Result := QWord(R_DOORBELL) + QWord(4) * (QWord(4) shl C.Dstrd);
-  Result := (Result + $FFF) and not QWord($FFF);
+  WsmNvmeMapBytes := QWord(R_DOORBELL) + QWord(4) * (QWord(4) shl C.Dstrd);
+  WsmNvmeMapBytes := (WsmNvmeMapBytes + $FFF) and not QWord($FFF);
 end;
 
 { ---- керування станом контролера ---- }
 
 function PollCsts(const C: TNvmeCtrl; Want: LongWord; Budget: LongWord;
-  out Mmio: Boolean; out Fatal: Boolean): Boolean;
+  var Mmio: Boolean; var Fatal: Boolean): Boolean;
 var
   N, V: LongWord;
 begin
@@ -297,27 +297,27 @@ begin
     if not Rd(C, R_CSTS, V) then
     begin
       Mmio := False;
-      Exit(False);
+      PollCsts := False; Exit;
     end;
     if (V and CSTS_RDY) = Want then
-      Exit(True);
+      begin PollCsts := True; Exit; end;
     if (Want <> 0) and ((V and CSTS_CFS) <> 0) then
     begin
       Fatal := True;
-      Exit(False);
+      PollCsts := False; Exit;
     end;
     Inc(N);
   end;
-  Result := False;
+  PollCsts := False;
 end;
 
 { CC.EN = 0 і чекати RDY = 0. Решту бітів CC зберігає. }
-function DisableCtrl(const C: TNvmeCtrl; Budget: LongWord; out Error: TNvmeError): Boolean;
+function DisableCtrl(const C: TNvmeCtrl; Budget: LongWord; var Error: TNvmeError): Boolean;
 var
   V: LongWord;
   Mmio, Fatal: Boolean;
 begin
-  Result := False;
+  DisableCtrl := False;
   Error := neNone;
   if not Rd(C, R_CC, V) then
   begin
@@ -335,7 +335,7 @@ begin
     if Mmio then Error := neDisableTimeout else Error := neMmio;
     Exit;
   end;
-  Result := True;
+  DisableCtrl := True;
 end;
 
 procedure Poison(var D: TNvmeDisk; E: TNvmeError);
@@ -354,19 +354,19 @@ end;
 
 function SqPtr(const D: TNvmeDisk; Q: LongWord): PByte;
 begin
-  if Q = QID_ADMIN then Result := D.Mem + PG_ASQ * WSM_NVME_PAGE
-  else Result := D.Mem + PG_ISQ * WSM_NVME_PAGE;
+  if Q = QID_ADMIN then SqPtr := D.Mem + PG_ASQ * WSM_NVME_PAGE
+  else SqPtr := D.Mem + PG_ISQ * WSM_NVME_PAGE;
 end;
 
 function CqPtr(const D: TNvmeDisk; Q: LongWord): PByte;
 begin
-  if Q = QID_ADMIN then Result := D.Mem + PG_ACQ * WSM_NVME_PAGE
-  else Result := D.Mem + PG_ICQ * WSM_NVME_PAGE;
+  if Q = QID_ADMIN then CqPtr := D.Mem + PG_ACQ * WSM_NVME_PAGE
+  else CqPtr := D.Mem + PG_ICQ * WSM_NVME_PAGE;
 end;
 
 function PagePhys(const D: TNvmeDisk; Page: LongWord): QWord;
 begin
-  Result := D.MemPhys + QWord(Page) * WSM_NVME_PAGE;
+  PagePhys := D.MemPhys + QWord(Page) * WSM_NVME_PAGE;
 end;
 
 { Прибрати записи завершень, що дісталися цій сесії від попередньої.
@@ -421,29 +421,29 @@ begin
   Idx := 2 * Q;
   if IsCq then
     Inc(Idx);
-  Result := R_DOORBELL + Idx * (LongWord(4) shl D.Ctrl^.Dstrd);
+  Doorbell := R_DOORBELL + Idx * (LongWord(4) shl D.Ctrl^.Dstrd);
 end;
 
 { Дозволені лише ці пари (черга, код). Усе інше відхиляється до запису в чергу. }
 function Allowed(Q, Op: LongWord): Boolean;
 begin
   if Q = QID_ADMIN then
-    Result := (Op = OP_ADM_IDENTIFY) or (Op = OP_ADM_CREATE_CQ) or (Op = OP_ADM_CREATE_SQ) or
+    Allowed := (Op = OP_ADM_IDENTIFY) or (Op = OP_ADM_CREATE_CQ) or (Op = OP_ADM_CREATE_SQ) or
       (Op = OP_ADM_DELETE_SQ) or (Op = OP_ADM_DELETE_CQ)
   else if Q = QID_IO then
-    Result := Op = OP_IO_READ
+    Allowed := Op = OP_IO_READ
   else
-    Result := False;
+    Allowed := False;
 end;
 
 function RunCmd(var D: TNvmeDisk; Q, Op, Nsid: LongWord; Prp1: QWord; Cdw10, Cdw11, Cdw12: LongWord;
-  out Error: TNvmeError): Boolean;
+  var Error: TNvmeError): Boolean;
 var
   C: PNvmeCtrl;
   Sq, Cq, E: PByte;
   Cid, Dw2, Dw3, Tail, N, Csts: LongWord;
 begin
-  Result := False;
+  RunCmd := False;
   Error := neNone;
   C := D.Ctrl;
   if (C = nil) or D.Failed or (D.Mem = nil) or ((Q = QID_IO) and (not D.IoReady)) then
@@ -537,15 +537,15 @@ begin
     Error := neCommandStatus;
     Exit;
   end;
-  Result := True;
+  RunCmd := True;
 end;
 
 { Команда з автоматичним переходом у стан збою. }
 function Exec(var D: TNvmeDisk; Q, Op, Nsid: LongWord; Prp1: QWord; Cdw10, Cdw11, Cdw12: LongWord;
-  out Error: TNvmeError): Boolean;
+  var Error: TNvmeError): Boolean;
 begin
-  Result := RunCmd(D, Q, Op, Nsid, Prp1, Cdw10, Cdw11, Cdw12, Error);
-  if (not Result) and (Error <> neNotOpen) and (Error <> neForbidden) then
+  Exec := RunCmd(D, Q, Op, Nsid, Prp1, Cdw10, Cdw11, Cdw12, Error);
+  if (not Exec) and (Error <> neNotOpen) and (Error <> neForbidden) then
     Poison(D, Error);
 end;
 
@@ -556,18 +556,22 @@ var
   I, Len: LongInt;
   Ch: Byte;
 begin
-  D.Model := '';
+  { Довжина - до останнього видимого знака: хвіст пробілів і сміття не беремо. }
+  Len := 0;
   for I := 0 to 39 do
+  begin
+    Ch := P[24 + I];
+    if (Ch > 32) and (Ch <= 126) and (Ch <> Ord('?')) then
+      Len := I + 1;
+  end;
+  D.Model := '';
+  for I := 0 to Len - 1 do
   begin
     Ch := P[24 + I];
     if (Ch < 32) or (Ch > 126) then
       Ch := Ord('?');
     D.Model := D.Model + Char(Ch);
   end;
-  Len := Length(D.Model);
-  while (Len > 0) and ((D.Model[Len] = ' ') or (D.Model[Len] = '?')) do
-    Dec(Len);
-  SetLength(D.Model, Len);
 end;
 
 function BufZeroOrOnes(P: PByte; N: LongWord): Boolean;
@@ -582,15 +586,15 @@ begin
     if P[I] <> 0 then Zero := False;
     if P[I] <> $FF then Ones := False;
   end;
-  Result := Zero or Ones;
+  BufZeroOrOnes := Zero or Ones;
 end;
 
-function ParseController(var D: TNvmeDisk; out Error: TNvmeError): Boolean;
+function ParseController(var D: TNvmeDisk; var Error: TNvmeError): Boolean;
 var
   P: PByte;
   Sqes, Cqes: Byte;
 begin
-  Result := False;
+  ParseController := False;
   Error := neNone;
   P := D.Mem + PG_IDENT * WSM_NVME_PAGE;
   if BufZeroOrOnes(P, 512) then
@@ -612,16 +616,16 @@ begin
     Exit;
   end;
   CleanModel(D, P);
-  Result := True;
+  ParseController := True;
 end;
 
-function ParseNamespace(var D: TNvmeDisk; out Error: TNvmeError): Boolean;
+function ParseNamespace(var D: TNvmeDisk; var Error: TNvmeError): Boolean;
 var
   P: PByte;
   Nlbaf, Flbas, Idx, Lbaf, Lbads, Ms: LongWord;
   Lo, Hi: LongWord;
 begin
-  Result := False;
+  ParseNamespace := False;
   Error := neNone;
   P := D.Mem + PG_IDENT * WSM_NVME_PAGE;
   if BufZeroOrOnes(P, 512) then
@@ -658,20 +662,20 @@ begin
     Exit;
   end;
   D.Sectors := (QWord(Hi) shl 32) or Lo;
-  Result := True;
+  ParseNamespace := True;
 end;
 
 { ---- відкриття ---- }
 
 function WsmNvmeOpen(var C: TNvmeCtrl; Mem: PByte; MemPhys: QWord; Budget: LongWord;
-  var D: TNvmeDisk; out Error: TNvmeError): Boolean;
+  var D: TNvmeDisk; var Error: TNvmeError): Boolean;
 var
   V: LongWord;
   Mmio, Fatal: Boolean;
   Nsid: LongWord;
   Ident: PByte;
 begin
-  Result := False;
+  WsmNvmeOpen := False;
   Error := neNone;
   FillChar(D, SizeOf(D), 0);
   D.Ctrl := @C;
@@ -801,15 +805,15 @@ begin
   { Те саме для I/O-черги: чужий запис міг сісти в неї, поки контролер
     перезапускався, і тоді перше читання вікна впало б neBadCompletion. }
   ClearStaleCq(D, QID_IO);
-  Result := True;
+  WsmNvmeOpen := True;
 end;
 
 function WsmNvmeReadSector(var D: TNvmeDisk; Lba: QWord; var Buffer: TBlockBuffer;
-  out Error: TNvmeError): Boolean;
+  var Error: TNvmeError): Boolean;
 var
   P: PByte;
 begin
-  Result := False;
+  WsmNvmeReadSector := False;
   Error := neNone;
   if (D.Ctrl = nil) or (not D.Opened) or (not D.IoReady) or D.Failed then
   begin
@@ -827,7 +831,7 @@ begin
     LongWord(Lba and $FFFFFFFF), LongWord(Lba shr 32), 0, Error) then
     Exit;
   Move(P^, Buffer[0], WSM_BLOCK_SIZE);
-  Result := True;
+  WsmNvmeReadSector := True;
 end;
 
 procedure WsmNvmeClose(var D: TNvmeDisk);
@@ -851,10 +855,10 @@ function BlockRead(Context: Pointer; Index: QWord; var Buffer: TBlockBuffer): Bo
 var
   E: TNvmeError;
 begin
-  Result := WsmNvmeReadSector(PNvmeDisk(Context)^, Index, Buffer, E);
+  BlockRead := WsmNvmeReadSector(PNvmeDisk(Context)^, Index, Buffer, E);
 end;
 
-procedure WsmNvmeAsBlockDevice(var D: TNvmeDisk; out Dev: TBlockDevice);
+procedure WsmNvmeAsBlockDevice(var D: TNvmeDisk; var Dev: TBlockDevice);
 begin
   FillChar(Dev, SizeOf(Dev), 0);
   Dev.BlockCount := D.Sectors;

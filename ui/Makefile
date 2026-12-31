@@ -10,7 +10,7 @@
 FPC ?= fpc
 # -Fu../tools/pascal/kistochka: редактор викликає kistochka_parser
 # напряму (вбудована перевірка синтаксису в буфері, без процесу).
-FPCFLAGS ?= -Mobjfpc -Sh -O2 -vewn -Fu../tools/pascal/kistochka
+FPCFLAGS ?= -Mfpc -Sh -O2 -vewn -Fu../tools/pascal/kistochka
 EXE ?= build/vyshnia-m0
 # Усі модулі src, а не чотири: vyshnia_m0.lpr тягне близько 45 юнітів.
 # З коротким списком правка будь-якого з них не перезбирала бінарник, і
@@ -76,6 +76,7 @@ selftest: build/install-text-selftest \
 	build/fontdata-selftest \
 	build/settings-selftest \
 	build/actions-source-selftest \
+	build/actions-bazar-selftest \
 	build/text-encoding-render-selftest \
 	build/system-icons-selftest \
 	build/action-dispatch-selftest \
@@ -156,6 +157,7 @@ selftest: build/install-text-selftest \
 	build/fontdata-selftest
 	build/settings-selftest
 	build/actions-source-selftest
+	build/actions-bazar-selftest
 	build/text-encoding-render-selftest --selftest
 	build/system-icons-selftest
 	build/action-dispatch-selftest
@@ -181,7 +183,7 @@ selftest: build/install-text-selftest \
 	build/wirth-selftest
 	build/action-search-window-selftest --selftest
 
-build/hwreport-selftest: tests/vy_hw_report_selftest.lpr src/vy_hw_report.pas ../tests/fixtures/hardware/denys-gx3211-observed.json
+build/hwreport-selftest: tests/vy_hw_report_selftest.lpr src/vy_hw_report.pas src/vy_mcp_host.pas ../tests/fixtures/hardware/denys-gx3211-observed.json
 	mkdir -p build
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/hwreport-selftest tests/vy_hw_report_selftest.lpr
 build/fb-selftest: tests/vy_fb_selftest.lpr src/vy_fb.pas
@@ -192,7 +194,7 @@ build/x11-selftest: tests/vy_x11_selftest.lpr src/vy_x11.pas src/vy_input.pas sr
 	mkdir -p build
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/x11-selftest tests/vy_x11_selftest.lpr
 
-build/agent-selftest: tests/vy_agent_selftest.lpr src/vy_agent_host.pas src/vy_mcp_host.pas
+build/agent-selftest: tests/vy_agent_selftest.lpr src/vy_agent_host.pas src/vy_frame_png.pas src/vy_mcp_host.pas
 	mkdir -p build
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/agent-selftest tests/vy_agent_selftest.lpr
 
@@ -204,7 +206,7 @@ build/hwsysfs-selftest: tests/vy_hw_sysfs_selftest.lpr src/vy_hw_sysfs.pas
 	mkdir -p build
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/hwsysfs-selftest tests/vy_hw_sysfs_selftest.lpr
 
-build/hwprofile-selftest: tests/vy_hw_profile_selftest.lpr src/vy_hw_profile.pas
+build/hwprofile-selftest: tests/vy_hw_profile_selftest.lpr src/vy_hw_profile.pas src/vy_mcp_host.pas
 	mkdir -p build
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/hwprofile-selftest tests/vy_hw_profile_selftest.lpr
 
@@ -347,6 +349,10 @@ build/actions-source-selftest: tests/vy_actions_source_selftest.lpr src/vy_actio
 	mkdir -p build
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/actions-source-selftest tests/vy_actions_source_selftest.lpr
 
+build/actions-bazar-selftest: tests/vy_actions_bazar_selftest.lpr src/vy_actions_bazar.pas src/vy_actions.pas src/vy_app.pas
+	mkdir -p build
+	$(FPC) $(FPCFLAGS) -Fu./src -obuild/actions-bazar-selftest tests/vy_actions_bazar_selftest.lpr
+
 build/text-encoding-render-selftest: tests/vy_text_encoding_render_selftest.lpr src/vy_text.pas src/vy_frame.pas src/vy_fontdata.pas
 	mkdir -p build
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/text-encoding-render-selftest tests/vy_text_encoding_render_selftest.lpr
@@ -358,7 +364,7 @@ build/settings-selftest: tests/vy_settings_selftest.lpr src/vy_settings.pas
 build/icons-selftest: tests/vy_icons_selftest.lpr src/vy_icons.pas src/vy_icons_data.inc src/vy_frame.pas
 	mkdir -p build
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/icons-selftest tests/vy_icons_selftest.lpr
-build/fm-selftest: tests/vy_fm_selftest.lpr src/vy_fm.pas
+build/fm-selftest: tests/vy_fm_selftest.lpr src/vy_fm.pas src/vy_fm_name.pas src/vy_fm_fs.pas
 	mkdir -p build
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/fm-selftest tests/vy_fm_selftest.lpr
 
@@ -403,7 +409,7 @@ check-os-layer:
 check-os-layer-guard:
 	@sh $(dir $(lastword $(MAKEFILE_LIST)))../tests/test-os-boundary.sh
 
-build/install-pkgs-selftest: tests/vy_install_pkgs_selftest.lpr src/vy_install_pkgs.pas src/vy_install_app.pas src/vy_install_dlg.pas
+build/install-pkgs-selftest: tests/vy_install_pkgs_selftest.lpr src/vy_install_pkgs.pas src/vy_install_app.pas src/vy_install_dlg.pas src/vy_install_rules.pas
 	mkdir -p build
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/install-pkgs-selftest tests/vy_install_pkgs_selftest.lpr
 
@@ -415,7 +421,7 @@ build/oshost-selftest: tests/vy_os_host_selftest.lpr src/vy_os_host.pas
 	mkdir -p build
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/oshost-selftest tests/vy_os_host_selftest.lpr
 
-build/wasi-selftest: tests/vy_wasi_selftest.lpr src/vy_wasi.pas src/vy_wasm.pas ../tools/pascal/wsm_wasi_sandbox.pas ../tools/pascal/wsm_wasi_files.pas
+build/wasi-selftest: tests/vy_wasi_selftest.lpr src/vy_wasi.pas src/vy_wasm_types.pas src/vy_wasm_load.pas src/vy_wasm_arith.pas src/vy_wasm_exec.pas src/vy_wasm.pas ../tools/pascal/wsm_wasi_sandbox.pas ../tools/pascal/wsm_wasi_files.pas
 	mkdir -p build
 	$(FPC) $(FPCFLAGS) -Fu./src -Fu../tools/pascal -FUbuild -obuild/wasi-selftest tests/vy_wasi_selftest.lpr
 
@@ -427,14 +433,14 @@ wasi-selftest: build/wasi-selftest
 # самотест і не поріг часу: --check лише доводить, що два прогони поспіль
 # дають той самий відбиток (суми й паливо), тож CI ловить зміну поведінки,
 # а не швидкість машини.
-build/wasm-bench: tests/vy_wasm_bench.lpr src/vy_wasm.pas src/vy_wasi.pas ../tools/pascal/wsm_wasi_sandbox.pas ../tools/pascal/wsm_wasi_files.pas
+build/wasm-bench: tests/vy_wasm_bench.lpr src/vy_wasm_types.pas src/vy_wasm_load.pas src/vy_wasm_arith.pas src/vy_wasm_exec.pas src/vy_wasm.pas src/vy_wasi.pas ../tools/pascal/wsm_wasi_sandbox.pas ../tools/pascal/wsm_wasi_files.pas
 	mkdir -p build
 	$(FPC) $(FPCFLAGS) -Fu./src -Fu../tools/pascal -FUbuild -obuild/wasm-bench tests/vy_wasm_bench.lpr
 
 wasm-bench: build/wasm-bench
 	build/wasm-bench --check
 
-build/wasi-rights-selftest: tests/vy_wasi_rights_selftest.lpr src/vy_wasi.pas src/vy_card.pas src/vy_wasm.pas ../tools/pascal/wsm_wasi_sandbox.pas ../tools/pascal/wsm_wasi_files.pas
+build/wasi-rights-selftest: tests/vy_wasi_rights_selftest.lpr src/vy_wasi.pas src/vy_card.pas src/vy_wasm_types.pas src/vy_wasm_load.pas src/vy_wasm_arith.pas src/vy_wasm_exec.pas src/vy_wasm.pas ../tools/pascal/wsm_wasi_sandbox.pas ../tools/pascal/wsm_wasi_files.pas
 	mkdir -p build
 	$(FPC) $(FPCFLAGS) -Fu./src -Fu../tools/pascal -FUbuild -obuild/wasi-rights-selftest tests/vy_wasi_rights_selftest.lpr
 
@@ -474,7 +480,8 @@ build/wsm-kernel-path-check: ../tools/pascal/wsm_kernel_path_check.pas
 	mkdir -p build
 	$(FPC) $(FPCFLAGS) -FUbuild -FEbuild -obuild/wsm-kernel-path-check ../tools/pascal/wsm_kernel_path_check.pas
 
-build/editor-selftest: tests/vy_editor_selftest.lpr src/vy_editor.pas src/vy_editor_host.pas
+build/editor-selftest: tests/vy_editor_selftest.lpr src/vy_editor.pas src/vy_editor_lex.pas src/vy_editor_host.pas \
+	src/vy_editor_diagram.pas src/vy_editor_output.pas
 	mkdir -p build
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/editor-selftest tests/vy_editor_selftest.lpr
 
@@ -486,7 +493,8 @@ build/fpc-diag-selftest: tests/vy_fpc_diag_selftest.lpr src/vy_fpc_diag.pas
 	mkdir -p build
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/fpc-diag-selftest tests/vy_fpc_diag_selftest.lpr
 
-build/editor-build-selftest: tests/vy_editor_build_selftest.lpr src/vy_editor.pas src/vy_editor_host.pas src/vy_fpc_diag.pas
+build/editor-build-selftest: tests/vy_editor_build_selftest.lpr src/vy_editor.pas src/vy_editor_lex.pas src/vy_editor_host.pas src/vy_fpc_diag.pas \
+	src/vy_editor_diagram.pas src/vy_editor_output.pas
 	mkdir -p build
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/editor-build-selftest tests/vy_editor_build_selftest.lpr
 
@@ -544,6 +552,6 @@ build/install-text-selftest: tests/vy_install_text_selftest.lpr src/vy_install.p
 	mkdir -p build
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/install-text-selftest tests/vy_install_text_selftest.lpr
 
-build/action-search-window-selftest: tests/vy_action_search_window_selftest.lpr src/vy_action_search_window.pas src/vy_wm.pas src/vy_core.pas src/vy_app.pas src/vy_actions_search.pas
+build/action-search-window-selftest: tests/vy_action_search_window_selftest.lpr src/vy_action_search_window.pas src/vy_wm_core.pas src/vy_wm_windows.pas src/vy_wm_events.pas src/vy_wm_syswin.pas src/vy_core.pas src/vy_app.pas src/vy_actions_search.pas
 	mkdir -p build
 	$(FPC) $(FPCFLAGS) -Fu./src -Fu../tools/pascal -obuild/action-search-window-selftest tests/vy_action_search_window_selftest.lpr

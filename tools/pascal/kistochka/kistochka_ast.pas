@@ -15,7 +15,15 @@ unit kistochka_ast;
 interface
 
 const
-  KISTOCHKA_AST_MAX_NODES = 65536;
+  { 27.12.2026: 65536 -> 66560 -> 67584 -> 68608 -> 70656. kistochka_codegen.pas
+    (найбільший модуль) упирається в межу після кожного розширення
+    (SetCodePage, COW, запис-параметр за значенням, Str, Delete):
+    +1024 вузли це 32 арени * 1024 * 48 Б ~ 1.5 МБ сталої пам'яті.
+    27.12.2026 (пізніше): 70656 -> 81920. Тепер стіна - не Кісточка, а
+    ui/src/vy_ornament.pas (найбільший модуль Вишні, 1600+ рядків):
+    на 70656 він падав на 1515, на 72704 - на 1557, на 81920 розбирається.
+    +11264 вузли це 32 арени * 11264 * 48 Б ~ 17 МБ сталої пам'яті (.bss). }
+  KISTOCHKA_AST_MAX_NODES = 81920;
   KISTOCHKA_AST_NO_NODE = -1;
   { Модифікатори підпрограми (біти у Value вузла akRoutineDeclaration). }
   KISTOCHKA_ROUTINE_CDECL = 1;
@@ -26,6 +34,9 @@ const
   KISTOCHKA_ROUTINE_EXPORT = 8;       { public/export name '...': символ для лінкера }
   KISTOCHKA_ROUTINE_PUBLIC_NAME = 64; { public name '...': явне ELF-ім'я }
   KISTOCHKA_ROUTINE_ALIAS = 128;      { [public, alias: '...']: друге ім'я символа }
+  { ms_abi_default / ms_abi_cdecl: конвенція Microsoft x64. Парсер приймає й
+    позначає, кодогенератор відмовляє (ABI ще не реалізовано). }
+  KISTOCHKA_ROUTINE_MS_ABI = 256;
   { Value вузла akCompoundStatement у модулі: яка це секція. }
   KISTOCHKA_SECTION_INITIALIZATION = 1;
   KISTOCHKA_SECTION_FINALIZATION = 2;
@@ -38,7 +49,6 @@ const
   { Value вузла akArrayType: єдиний тип-індекс `array[TEnum] of T`.
     Межі виміру беруться з діапазону значень переліку. }
   KISTOCHKA_ARRAY_INDEX_TYPE = 2;
-  KISTOCHKA_AST_NO_RESOLVED_SYMBOL = -1;
 
 type
   TAstNodeId = LongInt;
@@ -90,9 +100,10 @@ type
     akTryFinallyStatement,
     akBreakStatement,
     akContinueStatement,
-    { `property Name: Type read Field;` у записі. Нащадки: ім'я властивості
-      (akIdentifier), тип, ім'я поля-основи (akIdentifier). }
-    akPropertyDeclaration
+    { Дійсний літерал: 0.3, 1.5, 1.6e-3, 1E9. Діапазон тексту - як у
+      akIntegerLiteral, значення в Value не зберігається: Double Кісточка
+      ще не знає, тож кодогенератор відмовляє ceUnsupported. }
+    akRealLiteral
   );
 
   TAstError = (
@@ -106,20 +117,21 @@ type
     aeCorruptTree
   );
 
+  { Поля впорядковані за вирівнюванням: QWord, LongInt, а наприкінці Kind
+    та два Word. Розмір запису - 48 байтів з урахуванням кінцевого вирівнювання. }
   TAstNode = record
-    Kind: TAstNodeKind;
+    Value: QWord;
     StartOffset: LongInt;
     EndOffset: LongInt;
     Parent: TAstNodeId;
     FirstChild: TAstNodeId;
     LastChild: TAstNodeId;
     NextSibling: TAstNodeId;
-    Value: QWord;
-    OperatorCode: LongInt;
-    { Semantic binding for identifier leaves; -1 = unresolved, -2 = intrinsic. }
-    ResolvedSymbolId: LongInt;
     { Source span of the string literal in `public name '...'`, or -1/0. }
-    ExportNameOffset, ExportNameLength: LongInt;
+    ExportNameOffset: LongInt;
+    Kind: TAstNodeKind;
+    OperatorCode: Word;      { код оператора-токена; менший за 65536 }
+    ExportNameLength: Word;
   end;
 
   PAstArena = ^TAstArena;
@@ -127,6 +139,7 @@ type
     Nodes: array[0..KISTOCHKA_AST_MAX_NODES - 1] of TAstNode;
     Count: LongInt;
     SourceLength: LongInt;
+    FpcMode: Boolean;       { режим модуля, визначений лексером у його заголовку }
     Error: TAstError;
   end;
 
@@ -167,6 +180,7 @@ begin
     "порожній вузол" ніколи не був контрактом цього модуля. }
   Arena.Count := 0;
   Arena.SourceLength := SourceLength;
+  Arena.FpcMode := True;
   Arena.Error := aeNone;
 
   if SourceLength < 0 then
@@ -209,8 +223,7 @@ begin
   Node^.LastChild := KISTOCHKA_AST_NO_NODE;
   Node^.NextSibling := KISTOCHKA_AST_NO_NODE;
   Node^.Value := Value;
-  Node^.OperatorCode := OperatorCode;
-  Node^.ResolvedSymbolId := KISTOCHKA_AST_NO_RESOLVED_SYMBOL;
+  Node^.OperatorCode := Word(OperatorCode);
   Node^.ExportNameOffset := -1;
   Node^.ExportNameLength := 0;
 

@@ -4,7 +4,7 @@
 
 program kistochka_lexer_selftest;
 
-{$mode fpc}{$H-}{$J-}{$modeswitch result}{$CODEPAGE UTF8}
+{$mode fpc}{$H-}{$J-}{$CODEPAGE UTF8}
 
 uses
   kistochka_lexer;
@@ -14,6 +14,9 @@ const
     '+ - * / = <> < <= > >= := : , ; . .. ( ) [ ] ^ @';
   NumberAndCharacterSource: PChar = '42 $FF ''Q''';
   HexSuffixSource: PChar = '70h 0C0h';
+  { Дійсні літерали, h-суфікс і діапазон поруч: `1E9h` - ціле
+    шістнадцяткове, `0..7` - ціле й tkRange, не дійсне. }
+  RealLiteralSource: PChar = '0.3 1E9 1.6e-3 1E9h 0..7';
   PositionSource: PChar = 'A' + #13#10 + 'B';
   BadSource: PChar = '?';
   OverflowSource: PChar = '18446744073709551616';
@@ -22,8 +25,11 @@ const
   // Q- і R- гасяться: Кісточка не емітить ні перевірок переповнення, ні
   // перевірок діапазону, тож вимкнений стан - це рівно те, що вона робить.
   QuietChecksSource: PChar = '{$Q-}{$R-}A';
-  OutModeSwitchSource: PChar = '{$modeswitch out}A';
-  ResultModeSwitchSource: PChar = '{$modeswitch result}A';
+  AdvancedRecordsSwitchSource: PChar = #123#36'mode fpc}'#123#36'modeswitch advancedrecords}A';
+  OutModeSwitchSource: PChar = #123#36'mode fpc}'#123#36'modeswitch out}A';
+  ResultModeSwitchSource: PChar = #123#36'mode fpc}'#123#36'modeswitch result}A';
+  FpcOutIdentifierSource: PChar = '{$mode fpc}(out Name: LongInt)';
+  ObjFpcOutModifierSource: PChar = '{$mode objfpc}(out Name: LongInt)';
   // Імена - лише ASCII; з директив кодування приймається тільки UTF8.
   HighByteSource: PChar = #$D0#$9F;
   Utf8CodePageSource: PChar = '{$codepage UTF8}A';
@@ -67,19 +73,19 @@ end;
 function ExpectToken(var L: TLexer; const Name: PChar;
   Kind: TTokenKind; Offset, TokenLength, Line, Column: LongInt): TToken;
 begin
-  Result := LexerNext(L);
-  Check(Name, (Result.Kind = Kind) and
-    (Result.Offset = Offset) and (Result.Length = TokenLength) and
-    (Result.Line = Line) and (Result.Column = Column));
-  if (Result.Kind <> Kind) or (Result.Offset <> Offset) or
-     (Result.Length <> TokenLength) or (Result.Line <> Line) or
-     (Result.Column <> Column) then
+  ExpectToken := LexerNext(L);
+  Check(Name, (ExpectToken.Kind = Kind) and
+    (ExpectToken.Offset = Offset) and (ExpectToken.Length = TokenLength) and
+    (ExpectToken.Line = Line) and (ExpectToken.Column = Column));
+  if (ExpectToken.Kind <> Kind) or (ExpectToken.Offset <> Offset) or
+     (ExpectToken.Length <> TokenLength) or (ExpectToken.Line <> Line) or
+     (ExpectToken.Column <> Column) then
   begin
     Write('  очікувалось kind/offset/length/line/column = ');
     Write(Ord(Kind), '/', Offset, '/', TokenLength, '/', Line, '/', Column);
     Write('; отримано ');
-    Write(Ord(Result.Kind), '/', Result.Offset, '/', Result.Length, '/',
-      Result.Line, '/', Result.Column);
+    Write(Ord(ExpectToken.Kind), '/', ExpectToken.Offset, '/', ExpectToken.Length, '/',
+      ExpectToken.Line, '/', ExpectToken.Column);
     WriteLn;
   end;
 end;
@@ -133,6 +139,28 @@ begin
   Token := ExpectToken(L, 'EOF after suffix hexadecimal literals', tkEof, 8, 0, 1, 9);
 end;
 
+{ Дійсний літерал - окрема лексема tkReal; h-суфікс і `..` лишаються
+  тим, чим були: шістнадцятковим цілим і діапазоном. }
+procedure TestRealLiterals;
+var
+  L: TLexer;
+  Token: TToken;
+begin
+  LexerInit(L, RealLiteralSource, 24);
+  Token := ExpectToken(L, 'дійсне 0.3', tkReal, 0, 3, 1, 1);
+  Check('0.3 не має цілого значення', Token.NumberValue = 0);
+  Token := ExpectToken(L, 'дійсне 1E9', tkReal, 4, 3, 1, 5);
+  Token := ExpectToken(L, 'дійсне 1.6e-3', tkReal, 8, 6, 1, 9);
+  Token := ExpectToken(L, '1E9h лишається шістнадцятковим цілим',
+    tkInteger, 15, 4, 1, 16);
+  Check('1E9h = $1E9', Token.NumberValue = 489);
+  Token := ExpectToken(L, '0 у 0..7 лишається цілим', tkInteger, 20, 1, 1, 21);
+  Token := ExpectToken(L, '.. у 0..7 лишається діапазоном', tkRange, 21, 2, 1, 22);
+  Token := ExpectToken(L, '7 у 0..7 лишається цілим', tkInteger, 23, 1, 1, 24);
+  Token := ExpectToken(L, 'після дійсних літералів настає EOF',
+    tkEof, 24, 0, 1, 25);
+end;
+
 procedure TestPositions;
 var
   L: TLexer;
@@ -169,18 +197,34 @@ var
   Token: TToken;
 begin
   { Вимкнені перевірки - no-op, ідентифікатор за ними читається далі. }
-  { FPC mode keeps these features explicit instead of inheriting ObjFPC defaults. }
-  LexerInit(L, OutModeSwitchSource, 18);
+  LexerInit(L, OutModeSwitchSource, 29);
   Token := LexerNext(L);
-  Check('{$modeswitch out} is admitted explicitly',
-    (Token.Kind = tkIdentifier) and (L.Error = leNone) and
-    (Token.Offset = 17) and (Token.Length = 1));
+  Check('{$modeswitch out} is rejected in the source profile',
+    (Token.Kind = tkInvalid) and (L.Error = leCompilerDirective));
 
-  LexerInit(L, ResultModeSwitchSource, 21);
+  LexerInit(L, ResultModeSwitchSource, 32);
   Token := LexerNext(L);
-  Check('{$modeswitch result} is admitted explicitly',
-    (Token.Kind = tkIdentifier) and (L.Error = leNone) and
-    (Token.Offset = 20) and (Token.Length = 1));
+  Check('{$modeswitch result} is rejected in the source profile',
+    (Token.Kind = tkInvalid) and (L.Error = leCompilerDirective));
+
+  LexerInit(L, AdvancedRecordsSwitchSource, 41);
+  Token := LexerNext(L);
+  Check('{$modeswitch advancedrecords} is rejected in the source profile',
+    (Token.Kind = tkInvalid) and (L.Error = leCompilerDirective));
+
+  LexerInit(L, FpcOutIdentifierSource, 30);
+  Token := LexerNext(L);
+  Token := LexerNext(L);
+  Check('у чистому FPC out є звичайним ідентифікатором',
+    (Token.Kind = tkIdentifier) and (Token.Offset = 12) and
+    (Token.Length = 3) and (L.Error = leNone));
+
+  LexerInit(L, ObjFpcOutModifierSource, 33);
+  Token := LexerNext(L);
+  Token := LexerNext(L);
+  Check('явний ObjFPC зберігає модифікатор out',
+    (Token.Kind = tkOut) and (Token.Offset = 15) and
+    (Token.Length = 3) and (L.Error = leNone));
 
   LexerInit(L, QuietChecksSource, 11);
   Token := LexerNext(L);
@@ -323,6 +367,7 @@ const
     '{$DEFINE FROM_SOURCE}{$IFDEF FROM_SOURCE}A{$ELSE}B{$ENDIF}';
   InactiveDefineSource: PChar =
     '{$IFDEF NOPE}{$DEFINE INSIDE}{$ENDIF}{$IFDEF INSIDE}A{$ELSE}B{$ENDIF}';
+  UnixIfdefSource: PChar = '{$IFDEF UNIX}A{$ELSE}B{$ENDIF}';
 var
   L: TLexer;
   Token: TToken;
@@ -375,12 +420,29 @@ begin
     (Token.Kind = tkIdentifier) and (Token.Offset = 60) and
     (Token.Length = 1) and (L.Error = leNone));
   LexerResetDefines;
+
+  { UNIX відображає вибрану ціль, а не Linux-хост Кісточки. }
+  LexerSetTargetUnix(True);
+  LexerInit(L, UnixIfdefSource, 30);
+  Token := LexerNext(L);
+  Check('Linux target defines UNIX', (Token.Kind = tkIdentifier) and
+    (Token.Offset = 13) and (Token.Length = 1) and (L.Error = leNone));
+
+  LexerSetTargetUnix(False);
+  LexerInit(L, UnixIfdefSource, 30);
+  Token := LexerNext(L);
+  Check('UEFI target does not define UNIX', (Token.Kind = tkIdentifier) and
+    (Token.Offset = 21) and (Token.Length = 1) and (L.Error = leNone));
+
+  { Наступні лексери без explicit target лишаються Linux за замовчуванням. }
+  LexerSetTargetUnix(True);
 end;
 
 begin
   TestOperators;
   TestNumbersAndCharacter;
   TestHexSuffix;
+  TestRealLiterals;
   TestPositions;
   TestInvalidInput;
   TestDirectives;

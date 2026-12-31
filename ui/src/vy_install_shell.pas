@@ -2,7 +2,7 @@
 { Пряме подання інсталятора в системі "Вишня".
   Модуль лише використовує наявні vy_wm і vy_ctrl як бібліотеки. Цикл подій,
   перемикання активного app і доставка черги залишаються власністю оболонки. }
-{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 unit vy_install_shell;
 
 interface
@@ -12,10 +12,11 @@ uses
   vy_ctrl,
   vy_install,
   vy_install_dlg,
+  vy_install_rules,
   vy_install_hw,
   vy_install_view,
   vy_region,
-  vy_wm;
+  vy_wm_menu, vy_wm_windows, vy_wm_core;
 
 const
   InstallerShellDialogWidth = 380;
@@ -63,16 +64,11 @@ function InstallerShellDispatchAppCommand(var Wm: TWm;
 function InstallerShellConsumeDialogResult(var Wm: TWm;
   var Session: TInstallerShellSession; var Damage: TRegion): Boolean;
 
-procedure InstallerShellDetach(var Wm: TWm;
-  var Session: TInstallerShellSession; var Damage: TRegion);
-
 { Одноразово передати read-only запити власнику backend-а. }
-function InstallerShellTakePreviewRequest(var Session: TInstallerShellSession): Boolean;
-function InstallerShellTakeJournalRequest(var Session: TInstallerShellSession): Boolean;
 function InstallerShellTakeImageRequest(var Session: TInstallerShellSession): Boolean;
 function InstallerShellTakeDraftRequest(var Session: TInstallerShellSession): Boolean;
 
-function InstallerShellSelfTest(out Failures: string): Boolean;
+function InstallerShellSelfTest(var Failures: string): Boolean;
 
 implementation
 
@@ -82,15 +78,15 @@ uses
 
 function CommandCode(Command: TInstallerCommand): LongInt;
 begin
-  Result := InstallerViewCommandCode(Command);
+  CommandCode := InstallerViewCommandCode(Command);
 end;
 
 function FindSessionWindow(const Wm: TWm;
   const Session: TInstallerShellSession): LongInt;
 begin
-  Result := WmFindApp(Wm, Session.AppId);
-  if (Result < 0) or (Wm.Win[Result].Id <> Session.WindowId) then
-    Result := -1;
+  FindSessionWindow := WmFindApp(Wm, Session.AppId);
+  if (FindSessionWindow < 0) or (Wm.Win[FindSessionWindow].Id <> Session.WindowId) then
+    FindSessionWindow := -1;
 end;
 
 procedure InstallerShellInit(var Session: TInstallerShellSession;
@@ -126,15 +122,7 @@ var
 begin
   { Provider належить host-у; модуль лише зчитує готовий знімок і не звільняє
     provider. Nil provider перетворюється на явний стан "звіт відсутній". }
-  if Provider = nil then
-  begin
-    { Initialize чистить лише рядки: числа лишились би сміттям зі стека. }
-    Snapshot := Default(THwSnapshot);
-    Snapshot.Report := hrsMissing;
-    Snapshot.SelectedDiskIndex := -1;
-  end
-  else
-    Snapshot := Provider.Snapshot;
+  Snapshot := HwProviderSnapshot(Provider);
   InstallerShellSetHardware(Session, Snapshot);
 end;
 
@@ -144,20 +132,20 @@ function InstallerShellUpdateHardware(var Wm: TWm;
 begin
   InstallerShellSetHardware(Session, Hw);
   if Session.Attached then
-    Result := InstallerShellRefresh(Wm, Session, Damage)
+    InstallerShellUpdateHardware := InstallerShellRefresh(Wm, Session, Damage)
   else
-    Result := True;
+    InstallerShellUpdateHardware := True;
 end;
 
 function InstallerShellSelectedDiskIndex(
   const Session: TInstallerShellSession): LongInt;
 begin
-  Result := -1;
+  InstallerShellSelectedDiskIndex := -1;
   if (not Session.Attached) or (Session.State.Current <> isTarget) then
     Exit;
-  Result := InstallerDialogSelectedDiskIndex(Session.Dialog, Session.DiskPage);
-  if Result > High(Session.Hw.Disks) then
-    Result := -1;
+  InstallerShellSelectedDiskIndex := InstallerDialogSelectedDiskIndex(Session.Dialog, Session.DiskPage);
+  if InstallerShellSelectedDiskIndex > High(Session.Hw.Disks) then
+    InstallerShellSelectedDiskIndex := -1;
 end;
 
 function InstallerShellAttach(var Wm: TWm; var Session: TInstallerShellSession;
@@ -165,7 +153,7 @@ function InstallerShellAttach(var Wm: TWm; var Session: TInstallerShellSession;
 var
   X, Y, WindowIndex: LongInt;
 begin
-  Result := False;
+  InstallerShellAttach := False;
   if Session.Attached or (Session.WindowId <> 0) or
      (not Session.HasHwSnapshot) then
     Exit;
@@ -199,7 +187,7 @@ begin
   Session.WindowId := Wm.Win[WindowIndex].Id;
   Session.Attached := True;
   RgnAddRect(Damage, WinExtent(Wm.Win[WindowIndex]));
-  Result := True;
+  InstallerShellAttach := True;
 end;
 
 function InstallerShellRefresh(var Wm: TWm; var Session: TInstallerShellSession;
@@ -207,7 +195,7 @@ function InstallerShellRefresh(var Wm: TWm; var Session: TInstallerShellSession;
 var
   WindowIndex: LongInt;
 begin
-  Result := False;
+  InstallerShellRefresh := False;
   if (not Session.Attached) or (not Session.HasHwSnapshot) then
     Exit;
   WindowIndex := FindSessionWindow(Wm, Session);
@@ -222,18 +210,18 @@ begin
   InstallerBuildStep(Session.Dialog, Session.State.Current, Session.Hw,
     Session.State.Evidence, Session.DiskPage);
   RgnAddRect(Damage, WinExtent(Wm.Win[WindowIndex]));
-  Result := True;
+  InstallerShellRefresh := True;
 end;
 
 function InstallerShellSetEvidence(var Wm: TWm;
   var Session: TInstallerShellSession; const Evidence: TInstallerEvidence;
   var Damage: TRegion): Boolean;
 begin
-  Result := False;
+  InstallerShellSetEvidence := False;
   if not Session.Attached then
     Exit;
   Session.State.Evidence := Evidence;
-  Result := InstallerShellRefresh(Wm, Session, Damage);
+  InstallerShellSetEvidence := InstallerShellRefresh(Wm, Session, Damage);
 end;
 
 function InstallerShellDispatchAppCommand(var Wm: TWm;
@@ -242,7 +230,7 @@ function InstallerShellDispatchAppCommand(var Wm: TWm;
 var
   Command: TInstallerCommand;
 begin
-  Result := False;
+  InstallerShellDispatchAppCommand := False;
   if (not Session.Attached) or (App <> Session.AppId) then
     Exit;
 
@@ -252,7 +240,7 @@ begin
     if Session.DiskPage <= 0 then
       Exit;
     Dec(Session.DiskPage);
-    Result := InstallerShellRefresh(Wm, Session, Damage);
+    InstallerShellDispatchAppCommand := InstallerShellRefresh(Wm, Session, Damage);
     Exit;
   end;
   if Cmd = InstCmdDiskNext then
@@ -260,7 +248,7 @@ begin
     if Session.DiskPage + 1 >= InstallerDiskPageCount(Session.Hw) then
       Exit;
     Inc(Session.DiskPage);
-    Result := InstallerShellRefresh(Wm, Session, Damage);
+    InstallerShellDispatchAppCommand := InstallerShellRefresh(Wm, Session, Damage);
     Exit;
   end;
 
@@ -284,7 +272,7 @@ begin
         Exit;
       if not InstallerHandleCommand(Session.State, Command) then
         Exit;
-      Result := InstallerShellRefresh(Wm, Session, Damage);
+      InstallerShellDispatchAppCommand := InstallerShellRefresh(Wm, Session, Damage);
       Exit;
     end;
 end;
@@ -294,13 +282,13 @@ function InstallerShellConsumeDialogResult(var Wm: TWm;
 var
   Cmd: LongInt;
 begin
-  Result := False;
+  InstallerShellConsumeDialogResult := False;
   if not Session.Attached then
     Exit;
   Cmd := DlgTakeResult(Session.Dialog);
   if Cmd < 0 then
     Exit;
-  Result := InstallerShellDispatchAppCommand(Wm, Session, Session.AppId, Cmd, Damage);
+  InstallerShellConsumeDialogResult := InstallerShellDispatchAppCommand(Wm, Session, Session.AppId, Cmd, Damage);
 end;
 
 procedure InstallerShellDetach(var Wm: TWm;
@@ -314,13 +302,13 @@ end;
 
 function InstallerShellTakePreviewRequest(var Session: TInstallerShellSession): Boolean;
 begin
-  Result := Session.State.PreviewRequested;
+  InstallerShellTakePreviewRequest := Session.State.PreviewRequested;
   Session.State.PreviewRequested := False;
 end;
 
 function InstallerShellTakeJournalRequest(var Session: TInstallerShellSession): Boolean;
 begin
-  Result := Session.State.JournalRequested;
+  InstallerShellTakeJournalRequest := Session.State.JournalRequested;
   Session.State.JournalRequested := False;
 end;
 
@@ -371,23 +359,23 @@ end;
 
 function InstallerShellTakeDraftRequest(var Session: TInstallerShellSession): Boolean;
 begin
-  Result := Session.DraftRequested;
+  InstallerShellTakeDraftRequest := Session.DraftRequested;
   Session.DraftRequested := False;
 end;
 
 function InstallerShellTakeImageRequest(var Session: TInstallerShellSession): Boolean;
 begin
-  Result := Session.ImageRequested;
+  InstallerShellTakeImageRequest := Session.ImageRequested;
   Session.ImageRequested := False;
 end;
 
-function InstallerShellSelfTest(out Failures: string): Boolean;
+function InstallerShellSelfTest(var Failures: string): Boolean;
 var
   Wm: TWm;
   Session: TInstallerShellSession;
   Evidence: TInstallerEvidence;
   Damage: TRegion;
-  Provider: TStaticHwProvider;
+  Provider: THwProvider;
   Snapshot: THwSnapshot;
   I: LongInt;
   App, Cmd: LongInt;
@@ -403,7 +391,7 @@ begin
   WmInit(Wm, 640, 480);
   RgnClear(Damage);
   InstallerShellInit(Session, Evidence);
-  Provider := TStaticHwProvider.Create(Snapshot);
+  HwProviderInitStatic(Provider, Snapshot);
   InstallerShellSetHardwareFromProvider(Session, Provider);
   ShellExpect(InstallerShellAttach(Wm, Session, 1, Damage), Failures,
     'звіт без ID має пройти через штатне підключення модуля');
@@ -416,7 +404,6 @@ begin
       'черга команд не обходить gate звіту без ID');
     InstallerShellDetach(Wm, Session, Damage);
   end;
-  Provider.Free;
 
   ResetEvidence(Evidence);
 
@@ -440,9 +427,8 @@ begin
   WmInit(Wm, 640, 480);
   RgnClear(Damage);
   InstallerShellInit(Session, Evidence);
-  Provider := TStaticHwProvider.Create(SyntheticNoProfile);
+  HwProviderInitStatic(Provider, SyntheticNoProfile);
   InstallerShellSetHardwareFromProvider(Session, Provider);
-  Provider.Free;
 
   ShellExpect(InstallerShellAttach(Wm, Session, 1, Damage), Failures,
     'installer must attach via the system window manager');
@@ -504,7 +490,7 @@ begin
   Evidence.PlanDigest := 'fixture:plan';
   Evidence.ConsentStepPurpose := 'fixture review';
   Evidence.ConsentStepDigest := 'fixture:step';
-  Provider := TStaticHwProvider.Create(SyntheticIdentityMismatch);
+  HwProviderInitStatic(Provider, SyntheticIdentityMismatch);
   WmInit(Wm, 640, 480);
   RgnClear(Damage);
   InstallerShellInit(Session, Evidence);
@@ -532,9 +518,8 @@ begin
       'failed target identity gate must preserve the target step');
     InstallerShellDetach(Wm, Session, Damage);
   end;
-  Provider.Free;
 
-  Result := Failures = '';
+  InstallerShellSelfTest := Failures = '';
 end;
 
 end.

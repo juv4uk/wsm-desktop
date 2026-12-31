@@ -12,12 +12,9 @@
 }
 unit vy_sysinfo;
 
-{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 interface
-
-uses
-  vy_shepherd;
 
 const
   SyMaxText = 262144;     { довший файл вважається хибним }
@@ -53,13 +50,13 @@ function SysParseManifest(const Text: string; var Info: TSysInfo): string;
 function SysGenNumber(const LinkName: string): LongInt;
 { Усе разом із кореня Root. Повертає '' або опис першої помилки (частина полів може бути
   заповнена). }
-function SysRead(const Root: string; out Info: TSysInfo): string;
+function SysRead(const Root: string; var Info: TSysInfo): string;
 
 implementation
 
 uses
-  vy_os_types, vy_os
-  {$IFDEF UNIX}, BaseUnix{$ENDIF};
+  vy_os_types, vy_os, vy_sexpr
+  {$IFDEF UNIX}{$IFNDEF WSM_KERNEL}, BaseUnix{$ENDIF}{$ENDIF};
 
 function SysStripComments(const S: string): string;
 var
@@ -68,7 +65,7 @@ var
   J: LongInt;
   Skip: Boolean;
 begin
-  Result := '';
+  SysStripComments := '';
   Start := 1;
   for I := 1 to Length(S) + 1 do
     if (I > Length(S)) or (S[I] = #10) then
@@ -80,7 +77,7 @@ begin
         Inc(J);
       Skip := (J <= Length(Line)) and (Line[J] = ';');
       if not Skip and ((I <= Length(S)) or (Line <> '')) then
-        Result := Result + Line + #10;
+        SysStripComments := SysStripComments + Line + #10;
     end;
 end;
 
@@ -89,9 +86,9 @@ const
   Pref = 'GNU with ';
 begin
   if Copy(L, 1, Length(Pref)) = Pref then
-    Result := Copy(L, Length(Pref) + 1, Length(L))
+    KernelFromLabel := Copy(L, Length(Pref) + 1, Length(L))
   else
-    Result := L;
+    KernelFromLabel := L;
 end;
 
 function SysParseParameters(const Text: string; var Info: TSysInfo): string;
@@ -99,8 +96,8 @@ var
   T: TSxTree;
   Root, P, C, K: LongInt;
 begin
-  Result := SxParse(SysStripComments(Text), T);
-  if Result <> '' then
+  SysParseParameters := SxParse(SysStripComments(Text), T);
+  if SysParseParameters <> '' then
     Exit;
   Root := SxChild(T, 0);
   if (Root < 0) or (T.N[Root].Kind <> SxList) or (SxChild(T, Root) < 0) or
@@ -139,8 +136,8 @@ var
 begin
   Info.PkgTotal := 0;
   Info.PkgCount := 0;
-  Result := SxParse(SysStripComments(Text), T);
-  if Result <> '' then
+  SysParseManifest := SxParse(SysStripComments(Text), T);
+  if SysParseManifest <> '' then
     Exit;
   Root := SxChild(T, 0);
   if (Root < 0) or (T.N[Root].Kind <> SxList) or (SxChild(T, Root) < 0) or
@@ -194,7 +191,7 @@ var
   Mid: string;
   N, I: LongInt;
 begin
-  Result := -1;
+  SysGenNumber := -1;
   if (Length(LinkName) <= Length(Pref) + Length(Suf)) or
      (Copy(LinkName, 1, Length(Pref)) <> Pref) or
      (Copy(LinkName, Length(LinkName) - Length(Suf) + 1, Length(Suf)) <> Suf) then
@@ -209,17 +206,17 @@ begin
       Exit;
     N := N * 10 + Ord(Mid[I]) - Ord('0');
   end;
-  Result := N;
+  SysGenNumber := N;
 end;
 
-function ReadText(const Path: string; out Text: string): string;
+function ReadText(const Path: string; var Text: string): string;
 var
   F: TOsFile;
   N: Int64;
   R: TOsResult;
 begin
   Text := '';
-  Result := '';
+  ReadText := '';
   if OsFileExists(Path) <> osOk then
     Exit('немає файла ' + OsExtractFileName(Path));
 
@@ -247,19 +244,21 @@ begin
 end;
 
 {$IFDEF UNIX}
+{$IFNDEF WSM_KERNEL}
 function LinkTarget(const Path: string): string;
 var
   Buf: array[0..1023] of Char;
   N: LongInt;
 begin
-  Result := '';
+  LinkTarget := '';
   N := fpReadLink(PChar(Path), @Buf[0], SizeOf(Buf) - 1);
   if N > 0 then
-    SetString(Result, PChar(@Buf[0]), N);
+    SetString(LinkTarget, PChar(@Buf[0]), N);
 end;
 {$ENDIF}
+{$ENDIF}
 
-function SysRead(const Root: string; out Info: TSysInfo): string;
+function SysRead(const Root: string; var Info: TSysInfo): string;
 var
   Text, E1, E2: string;
   SR: TOsSearchRec;
@@ -269,7 +268,7 @@ begin
   FillChar(Info, SizeOf(Info), 0);
   Info.Gen := -1;
   Info.Booted := 0;
-  Result := '';
+  SysRead := '';
   E1 := ReadText(Root + '/run/current-system/parameters', Text);
   if E1 = '' then
     E1 := SysParseParameters(Text, Info);
@@ -293,6 +292,14 @@ begin
     until OsFindNext(SR) <> osOk;
     OsFindClose(SR);
   end;
+  {$IFDEF WSM_KERNEL}
+  { У ядрі не читаємо host symlink-и; невідомий стан чесніший за припущення. }
+  Cur := '';
+  Boot := '';
+  if Max >= 0 then
+    Info.Gen := Max;
+  Info.Booted := 0;
+  {$ELSE}
   {$IFDEF UNIX}
   G := SysGenNumber(LinkTarget(Root + '/var/guix/profiles/system'));
   if G >= 0 then
@@ -309,10 +316,11 @@ begin
   if Max >= 0 then
     Info.Gen := Max;
   {$ENDIF}
+  {$ENDIF}
   if E1 <> '' then
-    Result := E1
+    SysRead := E1
   else if E2 <> '' then
-    Result := E2;
+    SysRead := E2;
 end;
 
 end.

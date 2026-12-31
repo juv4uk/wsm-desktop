@@ -48,7 +48,7 @@ fail=0
 count=0
 while IFS= read -r row; do
   count=$((count + 1))
-  refs=$(printf '%s' "$row" | grep -oE '#[0-9]+' | tr -d '#' || true)
+  refs=$(printf '%s' "$row" | sed 's/`[^`]*`//g' | grep -oE '#[0-9]+' | tr -d '#' || true)
   if [ -z "$refs" ]; then
     echo "FAIL: рядок без жодного посилання: $row"
     fail=1
@@ -56,21 +56,30 @@ while IFS= read -r row; do
   fi
   [ "$shallow" = 0 ] || continue
   for r in $refs; do
-    hit=$(grep -F "(#$r)" "$work/log.txt" | head -1 | cut -d' ' -f1 || true)
+    hit=
+    candidates=$work/candidates.$r.txt
+    # Один номер задачі може з'являтися в комітах різних частин дерева.
+    # Беремо перший із них, який справді змінює Кісточку, а не просто
+    # найновіший однойменний коміт стороннього модуля.
+    for marker in "(#$r)" "Merge pull request #$r"; do
+      grep -F "$marker" "$work/log.txt" >"$candidates" || true
+      while IFS=' ' read -r candidate subject; do
+        [ -n "$candidate" ] || continue
+        if git -C "$repo" show --first-parent --name-only --format= "$candidate" |
+           grep -q '^tools/pascal/kistochka/'; then
+          hit=$candidate
+          break
+        fi
+      done <"$candidates"
+      [ -n "$hit" ] && break
+    done
     if [ -z "$hit" ]; then
-      hit=$(grep -F "Merge pull request #$r" "$work/log.txt" | head -1 | cut -d' ' -f1 || true)
-    fi
-    if [ -z "$hit" ]; then
-      echo "FAIL: посилання #$r не знайдено в історії"
-      fail=1
-      continue
-    fi
-    # Посилання мусить вести на зміну в самій Кісточці, а не на будь-який
-    # коміт дерева: інакше рядок підкріплений чужим комітом. --first-parent
-    # потрібен, щоб merge-коміт показав свої файли, а не порожній diff.
-    if ! git -C "$repo" show --first-parent --name-only --format= "$hit" |
-         grep -q '^tools/pascal/kistochka/'; then
-      echo "FAIL: #$r ($hit) не чіпає tools/pascal/kistochka/"
+      if grep -Fq "(#$r)" "$work/log.txt" ||
+         grep -Fq "Merge pull request #$r" "$work/log.txt"; then
+        echo "FAIL: посилання #$r є в історії, але жоден відповідний коміт не змінює tools/pascal/kistochka/"
+      else
+        echo "FAIL: посилання #$r не знайдено в історії"
+      fi
       fail=1
     fi
   done

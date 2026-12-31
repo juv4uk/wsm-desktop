@@ -91,7 +91,7 @@ jobs:
           set -euo pipefail
           scripts/apt-drop-microsoft.sh
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends fp-compiler-3.2.2 fp-units-fcl make libgcrypt20
+          sudo apt-get install -y --no-install-recommends fp-compiler-3.2.2 fp-units-fcl make libgcrypt20 qemu-system-x86 ovmf
           test "$(fpc -iV)" = "3.2.2"
           fpc -iV
 
@@ -102,7 +102,12 @@ jobs:
         run: make -C ui wasi-selftest
 
       - name: Kistochka ObjFPC subset differential tests
+        env:
+          WSM_REQUIRE_QEMU: "1"
         run: make -C tools/pascal kistochka-selftest
+
+      - name: Kistochka kernel source coverage ratchet
+        run: make -C tools/pascal kistochka-kernel-ratchet
 
       - name: Komora format types self-test (FPC 3.2.2)
         run: make -C tools/pascal wsm-komora-types-selftest
@@ -128,6 +133,41 @@ jobs:
       - name: Verify deterministic system manifest against bazar-cache
         run: make -C tools/pascal bazar-system-manifest-selftest BAZAR_CACHE_INDEX=../../bazar/index.txt
 
+      - name: System declaration parser self-test (system.wsm)
+        run: make -C tools/pascal bazar-system-decl-selftest
+
+      - name: Hardware profile self-test (hardware.manifest)
+        run: make -C tools/pascal bazar-hardware-selftest
+
+      - name: System generations self-test (save, switch, rollback)
+        run: make -C tools/pascal bazar-system-generation-selftest
+
+      - name: System config self-test (declaration, config-digest, active generation)
+        run: make -C tools/pascal bazar-system-config-selftest
+
+      - name: System profile self-test (profile of the active generation)
+        run: make -C tools/pascal bazar-system-profile-selftest
+
+      - name: Kistochka build backend self-test
+        run: make -C tools/pascal bazar-kistochka-build-selftest
+
+      - name: System interface block self-test (ADR 0050, interface.* у поколінні)
+        run: make -C tools/pascal bazar-system-interface-selftest
+
+      - name: System hardware declaration self-test (ADR 0050)
+        run: make -C tools/pascal bazar-system-hw-selftest
+
+      - name: System build self-test (declaration → cache, FPC і Кісточка)
+        env:
+          # Справжня Кісточка вже зібрана в попередньому kistochka-selftest.
+          # Bazar має не лише вибрати compiler.N=kistochka, а зібрати й запустити пакет.
+          WSM_KISTOCHKA: ${{ github.workspace }}/build/fpc/kistochka-test/kistochka
+          WSM_REQUIRE_KISTOCHKA: "1"
+        run: make -C tools/pascal bazar-system-build-selftest
+
+      - name: Driver package self-test (ADR 0050 — драйвер окремим пакетом)
+        run: make -C tools/pascal bazar-driver-package-selftest
+
       - name: Run Bazar end-to-end self-test
         env:
           # Без компілятора перевірки локальної збірки не мають мовчки пропускатись.
@@ -141,7 +181,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p ui/build
-          fpc -Mobjfpc -Sh -O2 -vewn \
+          fpc -Mfpc -Sh -O2 -vewn \
             -FUui/build -FEui/build -Fuui/src -Futools/pascal \
             -oui/build/vy-packages-host-selftest \
             ui/tests/vy_packages_host_selftest.lpr

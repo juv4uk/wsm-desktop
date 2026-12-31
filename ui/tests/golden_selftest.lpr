@@ -8,7 +8,7 @@
 }
 program golden_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF}
@@ -38,18 +38,20 @@ end;
 function ReadAll(const Path: string): string;
 var
   F: TFileStream;
+  R: string;
 begin
-  Result := '';
+  R := '';
   if not FileExists(Path) then
+  begin
+    ReadAll := '';
     Exit;
-  F := TFileStream.Create(Path, fmOpenRead or fmShareDenyNone);
-  try
-    SetLength(Result, F.Size);
-    if F.Size > 0 then
-      F.ReadBuffer(Result[1], F.Size);
-  finally
-    F.Free;
   end;
+  F := TFileStream.Create(Path, fmOpenRead or fmShareDenyNone);
+  SetLength(R, F.Size);
+  if F.Size > 0 then
+    F.ReadBuffer(R[1], F.Size);
+  F.Free;
+  ReadAll := R;
 end;
 
 procedure WriteAll(const Path, Data: string);
@@ -57,16 +59,13 @@ var
   F: TFileStream;
 begin
   F := TFileStream.Create(Path, fmCreate);
-  try
-    if Length(Data) > 0 then
-      F.WriteBuffer(Data[1], Length(Data));
-  finally
-    F.Free;
-  end;
+  if Length(Data) > 0 then
+    F.WriteBuffer(Data[1], Length(Data));
+  F.Free;
 end;
 
 { Запускає Вишню; повертає код виходу, а stdout кладе в Output. }
-function Run(const Args: array of string; out Output: string): LongInt;
+function Run(const Args: array of string; var Output: string): LongInt;
 var
   P: TProcess;
   I: LongInt;
@@ -76,44 +75,41 @@ var
 begin
   P := TProcess.Create(nil);
   S := TMemoryStream.Create;
-  try
-    P.Executable := Exe;
-    for I := 0 to High(Args) do
-      P.Parameters.Add(Args[I]);
-    P.CurrentDirectory := Tmp;
-    P.Options := [poUsePipes, poStderrToOutput];
-    P.Execute;
-    repeat
-      N := P.Output.Read(Buf, SizeOf(Buf));
-      if N > 0 then
-        S.WriteBuffer(Buf, N);
-    until N <= 0;
-    P.WaitOnExit;
-    { 3.2.2: код у ExitStatus, а ExitCode дає 0; 3.3.1: ExitStatus це сирий стан wait. }
-    {$IF FPC_FULLVERSION >= 30300}
-    Result := P.ExitCode;
-    if (Result = 0) and (P.ExitStatus <> 0) then
-      Result := -1;
-    {$ELSE}
-    Result := P.ExitStatus;
-    {$ENDIF}
-    SetLength(Output, S.Size);
-    if S.Size > 0 then
-    begin
-      S.Position := 0;
-      S.ReadBuffer(Output[1], S.Size);
-    end;
-  finally
-    S.Free;
-    P.Free;
+  P.Executable := Exe;
+  for I := 0 to High(Args) do
+    P.Parameters.Add(Args[I]);
+  P.CurrentDirectory := Tmp;
+  P.Options := [poUsePipes, poStderrToOutput];
+  P.Execute;
+  repeat
+    N := P.Output.Read(Buf, SizeOf(Buf));
+    if N > 0 then
+      S.WriteBuffer(Buf, N);
+  until N <= 0;
+  P.WaitOnExit;
+  { 3.2.2: код у ExitStatus, а ExitCode дає 0; 3.3.1: ExitStatus це сирий стан wait. }
+  {$IF FPC_FULLVERSION >= 30300}
+  Run := P.ExitCode;
+  if (Run = 0) and (P.ExitStatus <> 0) then
+    Run := -1;
+  {$ELSE}
+  Run := P.ExitStatus;
+  {$ENDIF}
+  SetLength(Output, S.Size);
+  if S.Size > 0 then
+  begin
+    S.Position := 0;
+    S.ReadBuffer(Output[1], S.Size);
   end;
+  S.Free;
+  P.Free;
 end;
 
 function Code(const Args: array of string): LongInt;
 var
   O: string;
 begin
-  Result := Run(Args, O);
+  Code := Run(Args, O);
 end;
 
 
@@ -124,7 +120,7 @@ var
   Line: string;
 begin
   Stride := (W + 7) div 8;
-  Result := 'P4' + #10 + IntToStr(W) + ' ' + IntToStr(H) + #10;
+  PbmFrom := 'P4' + #10 + IntToStr(W) + ' ' + IntToStr(H) + #10;
   for Y := 0 to H - 1 do
   begin
     SetLength(Line, Stride);
@@ -132,7 +128,7 @@ begin
     for X := 0 to W - 1 do
       if Grid[Y * W + X] <> 0 then
         Line[(X shr 3) + 1] := Chr(Ord(Line[(X shr 3) + 1]) or ($80 shr (X and 7)));
-    Result := Result + Line;
+    PbmFrom := PbmFrom + Line;
   end;
 end;
 
@@ -142,7 +138,7 @@ var
 begin
   SetLength(G, W * H);
   FillChar(G[0], W * H, 0);
-  Result := PbmFrom(G);
+  ReferenceEmpty := PbmFrom(G);
 end;
 
 function ReferenceRect: string;
@@ -165,17 +161,17 @@ begin
     G[Y * W + 20] := 1;
     G[Y * W + 99] := 1;
   end;
-  Result := PbmFrom(G);
+  ReferenceRect := PbmFrom(G);
 end;
 
 function Exp(const Name: string): string;
 begin
-  Result := ReadAll(IncludeTrailingPathDelimiter(Ui) + 'expected' + PathDelim + Name);
+  Exp := ReadAll(IncludeTrailingPathDelimiter(Ui) + 'expected' + PathDelim + Name);
 end;
 
 function TmpFile(const Name: string): string;
 begin
-  Result := IncludeTrailingPathDelimiter(Tmp) + Name;
+  TmpFile := IncludeTrailingPathDelimiter(Tmp) + Name;
 end;
 
 procedure Scenes;
@@ -245,12 +241,13 @@ end;
 
 function LineCount(const S: string): LongInt;
 var
-  I: LongInt;
+  I, N: LongInt;
 begin
-  Result := 0;
+  N := 0;
   for I := 1 to Length(S) do
     if S[I] = #10 then
-      Inc(Result);
+      Inc(N);
+  LineCount := N;
 end;
 
 procedure Misc;

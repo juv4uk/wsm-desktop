@@ -49,14 +49,14 @@ try {
         New-Item -ItemType Directory -Force (Join-Path $ui 'build\g') | Out-Null
         $g = Join-Path $ui 'build\g\golden.exe'
         $f = Join-Path $ui 'build\g\font.exe'
-        $o = & fpc -Mobjfpc -Sh -O2 "-FU$ui\build\g" "-Fu$ui\src" "-o$g" "$ui\tests\golden_selftest.lpr" 2>&1
+        $o = & fpc -Mfpc -Sh -O2 "-FU$ui\build\g" "-Fu$ui\src" "-o$g" "$ui\tests\golden_selftest.lpr" 2>&1
         if ($LASTEXITCODE -ne 0) { $o | Select-Object -Last 8 | ForEach-Object { Write-Host $_ }; return $false }
-        $o = & fpc -Mobjfpc -Sh -O2 "-FU$ui\build\g" "-Fu$ui\tools" "-Fu$ui\src" "-o$f" "$ui\tools\font_selftest.lpr" 2>&1
+        $o = & fpc -Mfpc -Sh -O2 "-FU$ui\build\g" "-Fu$ui\tools" "-Fu$ui\src" "-o$f" "$ui\tools\font_selftest.lpr" 2>&1
         if ($LASTEXITCODE -ne 0) { $o | Select-Object -Last 8 | ForEach-Object { Write-Host $_ }; return $false }
         # Перевіряємо мережеві UTF-8 рядки окремо на Windows: консольна ACP
         # не повинна змінювати байти, які повертає vy_net.
         $net = Join-Path $ui 'build\g\net.exe'
-        $o = & fpc -Mobjfpc -Sh -O2 "-FU$ui\build\g" "-Fu$ui\src" "-o$net" "$ui\tests\vy_net_selftest.lpr" 2>&1
+        $o = & fpc -Mfpc -Sh -O2 "-FU$ui\build\g" "-Fu$ui\src" "-o$net" "$ui\tests\vy_net_selftest.lpr" 2>&1
         if ($LASTEXITCODE -ne 0) { $o | Select-Object -Last 8 | ForEach-Object { Write-Host $_ }; return $false }
         $out = & $net 2>&1
         if ($LASTEXITCODE -ne 0) { $out | ForEach-Object { Write-Host $_ }; return $false }
@@ -91,7 +91,7 @@ try {
       $prep = if ($env:VY_WSL_PREP) { $env:VY_WSL_PREP } else { 'true' }
       $cmd = "$prep; command -v $fpc >/dev/null || { echo 'НЕМАЄ fpc у WSL: задайте VY_WSL_FPC'; exit 3; }; " +
              "cd '$wslPath' && rm -rf /tmp/vy-fast-lk && mkdir -p /tmp/vy-fast-lk && " +
-             "$fpc -Mobjfpc -Sh -O2 -FU/tmp/vy-fast-lk -Fusrc -o/tmp/vy-fast-lk/vy src/vyshnia_m0.lpr 2>&1 | grep -E 'Error|Fatal'; " +
+             "$fpc -Mfpc -Sh -O2 -FU/tmp/vy-fast-lk -Fusrc -o/tmp/vy-fast-lk/vy src/vyshnia_m0.lpr 2>&1 | grep -E 'Error|Fatal'; " +
              "/tmp/vy-fast-lk/vy --selftest-quick 2>&1 | grep -E '^FAIL|усі перевірки'"
       $args = @()
       if ($env:VY_WSL_DISTRO) { $args += @('-d', $env:VY_WSL_DISTRO) }

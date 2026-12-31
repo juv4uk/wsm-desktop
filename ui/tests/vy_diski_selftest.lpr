@@ -4,14 +4,14 @@
   хуки, а не справжні диски. }
 program vy_diski_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 
 uses
   vy_wm_types,
   cwstring, SysUtils, Classes, vy_region, vy_frame, vy_cells, vy_events, vy_cmd, vy_core,
-  vy_wm, vy_scene, vy_app, vy_actions, vy_os, vy_os_types, vy_disk_view,
-  vy_diski, vy_out;
+  vy_scene, vy_app, vy_actions, vy_os, vy_os_types, vy_disk_view,
+  vy_diski, vy_out, vy_wm_menu, vy_wm_paint, vy_wm_windows;
 
 const
   Sectors0 = 3;
@@ -39,12 +39,12 @@ begin
   end;
 end;
 
-function Info(Index: LongInt; out Name: string; out Sectors: QWord): Boolean;
+function Info(Index: LongInt; var Name: string; var Sectors: QWord): Boolean;
 begin
   Name := '';
   Sectors := 0;
-  Result := (Index >= 0) and (Index < HookCount);
-  if not Result then
+  Info := (Index >= 0) and (Index < HookCount);
+  if not Info then
     Exit;
   if Index = 0 then
   begin
@@ -66,7 +66,10 @@ begin
   LastIndex := Index;
   LastLba := Lba;
   if (Index = 1) and (Lba = FailLba) then
-    Exit(OsDiskFail);
+    begin
+      ReadHook := OsDiskFail;
+      Exit;
+    end;
   for I := 0 to 511 do
     Data[I] := Byte((Lba * 7 + QWord(I) + QWord(Index) * 100) and $FF);
   { Підпис, щоб було що читати: ASCII у перших байтах. }
@@ -74,7 +77,7 @@ begin
   begin
     Data[0] := Ord('W'); Data[1] := Ord('S'); Data[2] := Ord('M'); Data[3] := Ord('B');
   end;
-  Result := OsDiskOk;
+  ReadHook := OsDiskOk;
 end;
 
 procedure Send(const E: TEvent);
@@ -86,12 +89,15 @@ function MenuCmd(const Text: string): LongInt;
 var
   M, I, A: LongInt;
 begin
-  Result := -100;
+  MenuCmd := -100;
   A := ActiveApp(Wm);
   for M := 0 to 9 do
     for I := 0 to Wm.Apps[A].MenuCount[M] - 1 do
       if Wm.Apps[A].MenuItems[M, I].Text = Text then
-        Exit(Wm.Apps[A].MenuItems[M, I].Cmd);
+        begin
+          MenuCmd := Wm.Apps[A].MenuItems[M, I].Cmd;
+          Exit;
+        end;
 end;
 
 { Чи збігаються два файли побайтово. }
@@ -100,26 +106,26 @@ var
   FA, FB: TFileStream;
   BufA, BufB: array[0..4095] of Byte;
   NA, NB: LongInt;
+  Same: Boolean;
 begin
-  Result := False;
+  SameFile := False;
   if (not FileExists(A)) or (not FileExists(B)) then
     Exit;
   FA := TFileStream.Create(A, fmOpenRead or fmShareDenyNone);
   FB := TFileStream.Create(B, fmOpenRead or fmShareDenyNone);
-  try
-    if FA.Size <> FB.Size then
-      Exit;
-    repeat
-      NA := FA.Read(BufA, SizeOf(BufA));
-      NB := FB.Read(BufB, SizeOf(BufB));
-      if (NA <> NB) or ((NA > 0) and (not CompareMem(@BufA, @BufB, NA))) then
-        Exit;
-    until NA = 0;
-    Result := True;
-  finally
-    FA.Free;
-    FB.Free;
+  Same := FA.Size = FB.Size;
+  while Same do
+  begin
+    NA := FA.Read(BufA, SizeOf(BufA));
+    NB := FB.Read(BufB, SizeOf(BufB));
+    if (NA <> NB) or ((NA > 0) and (not CompareMem(@BufA, @BufB, NA))) then
+      Same := False
+    else if NA = 0 then
+      Break;
   end;
+  SameFile := Same;
+  FA.Free;
+  FB.Free;
 end;
 
 procedure Dump;
@@ -143,6 +149,7 @@ begin
     Фіксуємо сторінку явно, щоб підписи меню збігалися побайтово. }
   DefaultSystemCodePage := CP_UTF8;
   SetMultiByteConversionCodePage(CP_UTF8);
+  RgnClear(Dmg);
   { --- без хуків: нічого не вигадується --- }
   Check('без хуків дисків нема', (OsDiskCount = 0) and (not OsDiskInfo(0, Name, N)));
   FillChar(Data, SizeOf(Data), $AA);

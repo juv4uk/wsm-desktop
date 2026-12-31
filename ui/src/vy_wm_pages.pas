@@ -14,7 +14,7 @@ unit vy_wm_pages;
 interface
 
 uses
-  vy_wm_types, vy_region, vy_sysinfo{$IFNDEF WSM_KERNEL}, vy_shepherd{$ENDIF};
+  vy_wm_types, vy_region, vy_sysinfo{$IFNDEF WSM_KERNEL}, vy_shepherd{$ENDIF}, vy_wm_windows, vy_wm_core;
 
 
 { Сторінка "Служби" (ADR 0026): стан служб Shepherd, лише читання. Show приймає готовий перелік
@@ -38,7 +38,7 @@ procedure WmDashTake(var Wm: TWm; var Damage: TRegion);
 implementation
 
 uses
-  vy_wm, vy_wm_settings, vy_wm_about, vy_ctrl, vy_os, vy_frametime, vy_seed,
+  vy_wm_settings, vy_wm_about, vy_ctrl, vy_os, vy_frametime, vy_seed,
   vy_bootlist{$IFNDEF WSM_KERNEL}, vy_net{$ENDIF};
 
 

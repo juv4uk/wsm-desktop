@@ -5,38 +5,46 @@
   Запуск: vy_trash_selftest --selftest }
 program vy_trash_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF}
-  SysUtils, vy_fm, vy_trash;
-
-type
-  { Система з керованим вільним місцем. }
-  TSizedFs = class(TMemFs)
-  public
-    Space: Int64;
-    function FreeBytes: Int64; override;
-    function Remove(const P: string): Boolean; override;
-  end;
+  SysUtils, vy_fm, vy_fm_fs, vy_trash;
 
 var
   Failures: LongInt = 0;
   Checks: LongInt = 0;
 
-function TSizedFs.FreeBytes: Int64;
+{ Кероване вільне місце: колишній підклас TSizedFs став звичайним TMemFs, а
+  FreeBytes і Remove - двома явними процедурами. Стан (скільки вільно) тримає
+  ця змінна, нею керує тест. }
+var
+  SizedSpace: Int64 = -1;
+
+function SizedFreeBytes(Ctx: TFsContext): Int64;
 begin
-  Result := Space;
+  SizedFreeBytes := SizedSpace;
 end;
 
-function TSizedFs.Remove(const P: string): Boolean;
+function SizedRemove(Ctx: TFsContext; const P: string): Boolean;
 var
   Size: Int64;
 begin
-  Size := TreeBytes(Self, P);          { вільне місце росте на розмір прибраного }
-  Result := inherited Remove(P);
-  if Result and (Space >= 0) then
-    Space := Space + Size;
+  Size := TreeBytes(MemFsAsFs(PMemFs(Ctx)^), P);   { вільне місце росте на розмір прибраного }
+  SizedRemove := FsRemove(MemFsAsFs(PMemFs(Ctx)^), P);
+  if SizedRemove and (SizedSpace >= 0) then
+    SizedSpace := SizedSpace + Size;
+end;
+
+{ Система в пам'яті M і її таблиця F: усе як у TMemFs, лише вільного місця
+  вона знає більше. }
+procedure SizedFsInit(var M: TMemFs; var F: TFs);
+begin
+  MemFsInit(M);
+  F := MemFsAsFs(M);
+  F.FreeBytes := @SizedFreeBytes;
+  F.Remove := @SizedRemove;
+  SizedSpace := -1;
 end;
 
 procedure Check(const Name: string; Ok: Boolean);
@@ -55,22 +63,22 @@ function MakeList(const Sizes: array of Int64): TTrashList;
 var
   I: LongInt;
 begin
-  Result.N := Length(Sizes);
-  Result.More := False;
+  MakeList.N := Length(Sizes);
+  MakeList.More := False;
   for I := 0 to High(Sizes) do
   begin
-    Result.E[I].Path := '/Кошик/' + IntToStr(I);
-    Result.E[I].Bytes := Sizes[I];
-    Result.E[I].Seq := I + 1;      { 0 найстаріший }
-    Result.E[I].Purge := False;
+    MakeList.E[I].Path := '/Кошик/' + IntToStr(I);
+    MakeList.E[I].Bytes := Sizes[I];
+    MakeList.E[I].Seq := I + 1;      { 0 найстаріший }
+    MakeList.E[I].Purge := False;
   end;
 end;
 
 function Policy(M: TTrashMode; MaxBytes: Int64; MaxItems: LongInt): TTrashPolicy;
 begin
-  Result.Mode := M;
-  Result.MaxBytes := MaxBytes;
-  Result.MaxItems := MaxItems;
+  Policy.Mode := M;
+  Policy.MaxBytes := MaxBytes;
+  Policy.MaxItems := MaxItems;
 end;
 
 procedure TestPlan;
@@ -136,66 +144,68 @@ end;
 
 procedure TestFsLevel;
 var
-  Fs: TSizedFs;
+  Fs: TMemFs;
+  FF: TFs;
   L: TTrashList;
   Freed: Int64;
   Failed, N: LongInt;
 begin
-  Fs := TSizedFs.Create;
-  Fs.Space := -1;
-  Fs.AddDir('/Кошик');
-  Fs.AddFile('/Кошик/a', 100);
-  Fs.AddDir('/Кошик/d');
-  Fs.AddFile('/Кошик/d/x', 40);
-  Fs.AddFile('/Кошик/d/y', 60);
+  SizedFsInit(Fs, FF);
+  SizedSpace := -1;
+  MemFsAddDir(Fs, '/Кошик');
+  MemFsAddFile(Fs, '/Кошик/a', 100);
+  MemFsAddDir(Fs, '/Кошик/d');
+  MemFsAddFile(Fs, '/Кошик/d/x', 40);
+  MemFsAddFile(Fs, '/Кошик/d/y', 60);
   Check('розмір дерева: каталог рахується з вмістом',
-    TreeBytes(Fs, '/Кошик/d') = 100);
-  Check('розмір файла береться з батька', TreeBytes(Fs, '/Кошик/a') = 100);
-  Check('сканування смітника', TrashScan(Fs, '/Кошик', L) and (L.N = 2) and
+    TreeBytes(FF, '/Кошик/d') = 100);
+  Check('розмір файла береться з батька', TreeBytes(FF, '/Кошик/a') = 100);
+  Check('сканування смітника', TrashScan(FF, '/Кошик', L) and (L.N = 2) and
     (TrashBytes(L) = 200));
-  Check('нема смітника - False', not TrashScan(Fs, '/нема', L));
+  Check('нема смітника - False', not TrashScan(FF, '/нема', L));
 
-  TrashScan(Fs, '/Кошик', L);
+  TrashScan(FF, '/Кошик', L);
   L.E[0].Purge := True;
   L.E[1].Purge := True;
-  N := TrashPurge(Fs, L, Freed, Failed);
+  N := TrashPurge(FF, L, Freed, Failed);
   Check('виконання: усе прибрано разом з вмістом каталогу',
     (N = 2) and (Freed = 200) and (Failed = 0) and
-    (not Fs.Exists('/Кошик/d/x')) and (not Fs.Exists('/Кошик/a')));
-  Check('сам смітник лишається', Fs.Exists('/Кошик'));
+    (not FsExists(FF, '/Кошик/d/x')) and (not FsExists(FF, '/Кошик/a')));
+  Check('сам смітник лишається', FsExists(FF, '/Кошик'));
 
-  Fs.AddFile('/Кошик/q', 5);
-  Check('ручне спорожнення', (TrashEmpty(Fs, '/Кошик', Freed, Failed) = 1) and
-    (Freed = 5) and (not Fs.Exists('/Кошик/q')));
-  Fs.Space := -1;
+  MemFsAddFile(Fs, '/Кошик/q', 5);
+  Check('ручне спорожнення', (TrashEmpty(FF, '/Кошик', Freed, Failed) = 1) and
+    (Freed = 5) and (not FsExists(FF, '/Кошик/q')));
+  SizedSpace := -1;
 end;
 
-procedure MarkAll(C: TCommander; Count: LongInt);
+procedure MarkAll(var C: TCommander; Count: LongInt);
 var
   I: LongInt;
 begin
   for I := 1 to Count do
   begin
     C.Panel[0].Cursor := I;
-    C.ToggleMark(0);
+    CommanderToggleMark(C, 0);
   end;
 end;
 
 procedure TestCommander;
 var
-  Fs: TSizedFs;
+  Fs: TMemFs;
+  FF: TFs;
   C: TCommander;
 begin
-  Fs := TSizedFs.Create;
-  Fs.Space := -1;
-  Fs.AddDir('/Док');
-  Fs.AddFile('/Док/a', 100);
-  Fs.AddFile('/Док/b', 100);
-  Fs.AddFile('/Док/c', 100);
-  Fs.AddDir('/Куди');
-  C := TCommander.Create(Fs);
-  C.GoTo_(0, '/Док');
-  C.GoTo_(1, '/Куди');
+  SizedFsInit(Fs, FF);
+  SizedSpace := -1;
+  MemFsAddDir(Fs, '/Док');
+  MemFsAddFile(Fs, '/Док/a', 100);
+  MemFsAddFile(Fs, '/Док/b', 100);
+  MemFsAddFile(Fs, '/Док/c', 100);
+  MemFsAddDir(Fs, '/Куди');
+  CommanderInit(C, FF);
+  CommanderGoTo(C, 0, '/Док');
+  CommanderGoTo(C, 1, '/Куди');
   C.Active := 0;
 
   { Межа за числом: у смітнику не більше двох, найстаріше йде першим. }
@@ -203,67 +213,65 @@ begin
   C.TrashMaxMB := 0;
   C.TrashMaxItems := 2;
   C.Panel[0].Cursor := 1;
-  C.RequestDelete; C.Confirm;           { a }
-  C.GoTo_(0, '/Док');
+  CommanderRequestDelete(C); CommanderConfirm(C);           { a }
+  CommanderGoTo(C, 0, '/Док');
   C.Panel[0].Cursor := 1;
-  C.RequestDelete; C.Confirm;           { b }
-  C.GoTo_(0, '/Док');
+  CommanderRequestDelete(C); CommanderConfirm(C);           { b }
+  CommanderGoTo(C, 0, '/Док');
   C.Panel[0].Cursor := 1;
-  C.RequestDelete; C.Confirm;           { c: перевищує межу }
+  CommanderRequestDelete(C); CommanderConfirm(C);           { c: перевищує межу }
   Check('межа 2 предмети: найстаріше прибрано',
-    (not Fs.Exists('/Кошик/a')) and Fs.Exists('/Кошик/b') and
-    Fs.Exists('/Кошик/c'));
+    (not FsExists(FF, '/Кошик/a')) and FsExists(FF, '/Кошик/b') and
+    FsExists(FF, '/Кошик/c'));
   Check('щойно видалене лежить у смітнику (можна скасувати)',
-    Fs.Exists('/Кошик/c') and (C.LastPurged = 1));
-  Check('"Скасувати" повертає щойно видалене', C.Undo and Fs.Exists('/Док/c'));
+    FsExists(FF, '/Кошик/c') and (C.LastPurged = 1));
+  Check('"Скасувати" повертає щойно видалене', CommanderUndo(C) and FsExists(FF, '/Док/c'));
 
   { Ручне спорожнення. }
-  Check('запит спорожнення бачить предмети', C.RequestEmptyTrash and
+  Check('запит спорожнення бачить предмети', CommanderRequestEmptyTrash(C) and
     (C.TrashCount = 1));
-  Check('до підтвердження нічого не зникло', Fs.Exists('/Кошик/b'));
-  C.Cancel;
-  Check('скасований запит нічого не лишає', Fs.Exists('/Кошик/b') and
+  Check('до підтвердження нічого не зникло', FsExists(FF, '/Кошик/b'));
+  CommanderCancel(C);
+  Check('скасований запит нічого не лишає', FsExists(FF, '/Кошик/b') and
     (C.Pend.Kind = opNone));
-  C.RequestEmptyTrash;
-  C.Confirm;
-  Check('підтверджене спорожнення прибирає все', (not Fs.Exists('/Кошик/b')) and
+  CommanderRequestEmptyTrash(C);
+  CommanderConfirm(C);
+  Check('підтверджене спорожнення прибирає все', (not FsExists(FF, '/Кошик/b')) and
     (C.LastDone = 1));
-  Check('порожній смітник не пропонує спорожнення', not C.RequestEmptyTrash);
+  Check('порожній смітник не пропонує спорожнення', not CommanderRequestEmptyTrash(C));
   Check('після спорожнення "Скасувати" вже не посилається на зниклі',
-    not C.Undo);
+    not CommanderUndo(C));
 
   { Місце під копію: смітник звільняє, коли бракує. }
   C.TrashMode := Ord(tpWhenFull);
-  Fs.AddDir('/Кошик');
-  Fs.AddFile('/Кошик/old1', 300);
-  Fs.AddFile('/Кошик/old2', 300);
-  Fs.Space := 150;                        { потрібно 100 + 100, вільно 150 }
-  Fs.AddFile('/Док/a', 100);
-  Fs.AddFile('/Док/b', 100);
-  C.GoTo_(0, '/Док');
-  C.GoTo_(1, '/Куди');
+  MemFsAddDir(Fs, '/Кошик');
+  MemFsAddFile(Fs, '/Кошик/old1', 300);
+  MemFsAddFile(Fs, '/Кошик/old2', 300);
+  SizedSpace := 150;                        { потрібно 100 + 100, вільно 150 }
+  MemFsAddFile(Fs, '/Док/a', 100);
+  MemFsAddFile(Fs, '/Док/b', 100);
+  CommanderGoTo(C, 0, '/Док');
+  CommanderGoTo(C, 1, '/Куди');
   C.Active := 0;
   MarkAll(C, 2);
-  Check('запит копіювання двох', C.RequestCopy and (C.Pend.N = 2));
-  C.Confirm;
+  Check('запит копіювання двох', CommanderRequestCopy(C) and (C.Pend.N = 2));
+  CommanderConfirm(C);
   Check('місця не вистачало: смітник звільнив рівно потрібне, копію зроблено',
     (C.LastDone = 2) and (C.LastPurged = 1) and
-    (not Fs.Exists('/Кошик/old1')) and Fs.Exists('/Кошик/old2'));
-  Check('копія на місці', Fs.Exists('/Куди/a') and Fs.Exists('/Куди/b'));
+    (not FsExists(FF, '/Кошик/old1')) and FsExists(FF, '/Кошик/old2'));
+  Check('копія на місці', FsExists(FF, '/Куди/a') and FsExists(FF, '/Куди/b'));
 
   { Режим "лише вручну": бракує місця - відмова, смітник не чіпаємо. }
   C.TrashMode := Ord(tpKeep);
-  Fs.Space := 10;
-  C.GoTo_(0, '/Док');
+  SizedSpace := 10;
+  CommanderGoTo(C, 0, '/Док');
   C.Active := 0;
   C.Panel[0].Cursor := 3;                { c.: його ще нема в "Куди" }
-  C.ToggleMark(0);
-  C.RequestCopy;
-  C.Confirm;
+  CommanderToggleMark(C, 0);
+  CommanderRequestCopy(C);
+  CommanderConfirm(C);
   Check('лише вручну: місця нема - копіювання відхилено, смітник цілий',
-    (C.LastDone = 0) and Fs.Exists('/Кошик/old2') and (C.LastPurged = 0));
-  C.Free;
-  Fs.Free;
+    (C.LastDone = 0) and FsExists(FF, '/Кошик/old2') and (C.LastPurged = 0));
 end;
 
 begin

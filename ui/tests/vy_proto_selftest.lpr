@@ -13,7 +13,7 @@ program vy_proto_selftest;
 uses
   vy_wm_types,
   {$ifdef unix}cwstring,{$endif}
-  SysUtils, vy_proto, vy_cells, vy_events, vy_layout, vy_wm;
+  SysUtils, vy_proto, vy_cells, vy_events, vy_layout;
 
 var
   Checks: LongInt = 0;

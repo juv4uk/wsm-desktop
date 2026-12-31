@@ -107,6 +107,9 @@ end;
 
 procedure TestTreeAndSpans;
 begin
+  { 16 арен по KISTOCHKA_AST_MAX_NODES вузлів - це і є статична пам'ять
+    компілятора; вузол більший за 48 байтів знову додає мегабайти BSS. }
+  Check('вузол AST не більший за 48 байтів', SizeOf(TAstNode) <= 48);
   AstInit(Arena, 20);
   RootId := AstNewNode(Arena, akProgram, 0, 20, 0, 0);
   BinaryId := AstNewNode(Arena, akBinaryExpression, 5, 12, 0, 1);

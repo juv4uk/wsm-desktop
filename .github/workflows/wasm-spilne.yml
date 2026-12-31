@@ -54,7 +54,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends fp-compiler fp-units-fcl curl xz-utils
           mkdir -p build/fpc build/checker
-          fpc -Mobjfpc -Sh -O2 -vewn -Fuui/src -Futools/pascal \
+          fpc -Mfpc -Sh -O2 -vewn -Fuui/src -Futools/pascal \
             -FUbuild/fpc -FEbuild/fpc -obuild/fpc/wsm_wasi_run tools/pascal/wsm_wasi_run.pas
           fpc -O2 -vewn -Fueco/wsm-lazarus/scripts -FUbuild/checker -FEbuild/checker \
             eco/wsm-lazarus/scripts/wasi-check-imports.lpr

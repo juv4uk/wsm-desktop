@@ -18,7 +18,17 @@ name: UTF-8 locale on runner
 on:
   push:
     branches: [main]
+    paths:
+      - "scripts/configure-utf8-runner-logs.sh"
+      - "docs/encoding/**"
+      - ".github/actions/fpc-only-runner/**"
+      - ".github/workflows/utf8-runner-locale.yml"
   pull_request:
+    paths:
+      - "scripts/configure-utf8-runner-logs.sh"
+      - "docs/encoding/**"
+      - ".github/actions/fpc-only-runner/**"
+      - ".github/workflows/utf8-runner-locale.yml"
   workflow_dispatch:
 
 permissions:

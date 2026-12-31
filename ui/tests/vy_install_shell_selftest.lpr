@@ -11,13 +11,13 @@
 
 program vy_install_shell_selftest;
 
-{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   vy_wm_types,
   {$IFDEF UNIX}cwstring,{$ENDIF}
-  SysUtils, vy_region, vy_wm, vy_install, vy_install_hw, vy_install_shell,
-  vy_install_app, vy_install_dlg, vy_app, vy_ctrl;
+  SysUtils, vy_region, vy_install, vy_install_hw, vy_install_shell,
+  vy_install_app, vy_install_dlg, vy_app, vy_ctrl, vy_wm_menu, vy_wm_windows, vy_wm_core;
 
 var
   Failures: LongInt = 0;
@@ -41,7 +41,7 @@ begin
 end;
 
 { Сесія з двома дисками й списком на два рядки. }
-procedure BuildSession(out S: TInstallerShellSession);
+procedure BuildSession(var S: TInstallerShellSession);
 var
   L: LongInt;
 begin
@@ -105,7 +105,7 @@ function InstallerMenuCommand(const Wm: TWm; const Caption: ShortString): LongIn
 var
   I: LongInt;
 begin
-  Result := -100;
+  InstallerMenuCommand := -100;
   for I := 0 to Wm.Apps[AppInstaller].MenuCount[1] - 1 do
     if Wm.Apps[AppInstaller].MenuItems[1, I].Text = Caption then
       Exit(Wm.Apps[AppInstaller].MenuItems[1, I].Cmd);
@@ -115,7 +115,7 @@ function InstallerMenuHint(const Wm: TWm; const Caption: ShortString): ShortStri
 var
   I: LongInt;
 begin
-  Result := '';
+  InstallerMenuHint := '';
   for I := 0 to Wm.Apps[AppInstaller].MenuCount[1] - 1 do
     if Wm.Apps[AppInstaller].MenuItems[1, I].Text = Caption then
       Exit(Wm.Apps[AppInstaller].MenuItems[1, I].Hint);
@@ -125,10 +125,13 @@ procedure TestAppFramework;
 var
   Wm: TWm;
   Damage: TRegion;
+  NoHw: THwProvider;
 begin
   WmInit(Wm, 480, 270);
-  SetLength(Damage, 0);
-  InstallerAppSetHardwareProvider(nil);
+  RgnClear(Damage);
+  { Провайдер тепер запис, а не клас: «джерела немає» — порожній ReadSnapshot. }
+  NoHw.ReadSnapshot := nil;
+  InstallerAppSetHardwareProvider(NoHw);
   InstallerAppOpen(Wm, Damage);
 
   Check('AppAdopt реєструє Інсталятор як системну програму',

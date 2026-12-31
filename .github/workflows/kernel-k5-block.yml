@@ -45,72 +45,72 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p build/kernel
-          fpc -Mobjfpc -Sh -O2 -vewn \
+          fpc -Mfpc -Sh -O2 -vewn \
             -FUbuild/kernel -FEbuild/kernel -Fukernel \
             -obuild/kernel/wsm-block-selftest \
             kernel/wsm_block_selftest.lpr
           build/kernel/wsm-block-selftest
-          fpc -Mobjfpc -Sh -O2 -vewn \
+          fpc -Mfpc -Sh -O2 -vewn \
             -FUbuild/kernel -FEbuild/kernel -Fukernel \
             -obuild/kernel/wsm-virtio-blk-selftest \
             kernel/wsm_virtio_blk_selftest.lpr
           build/kernel/wsm-virtio-blk-selftest
-          fpc -Mobjfpc -Sh -O2 -vewn \
+          fpc -Mfpc -Sh -O2 -vewn \
             -FUbuild/kernel -FEbuild/kernel -Fukernel \
             -obuild/kernel/wsm-virtio-pci-selftest \
             kernel/wsm_virtio_pci_selftest.lpr
           build/kernel/wsm-virtio-pci-selftest
-          fpc -Mobjfpc -Sh -O2 -vewn \
+          fpc -Mfpc -Sh -O2 -vewn \
             -FUbuild/kernel -FEbuild/kernel -Fukernel \
             -obuild/kernel/wsm-pci-mech1-selftest \
             kernel/wsm_pci_mech1_selftest.lpr
           build/kernel/wsm-pci-mech1-selftest
-          fpc -Mobjfpc -Sh -O2 -vewn \
+          fpc -Mfpc -Sh -O2 -vewn \
             -FUbuild/kernel -FEbuild/kernel -Fukernel \
             -obuild/kernel/wsm-dma-selftest \
             kernel/wsm_dma_selftest.lpr
           build/kernel/wsm-dma-selftest
-          fpc -Mobjfpc -Sh -O2 -vewn \
+          fpc -Mfpc -Sh -O2 -vewn \
             -FUbuild/kernel -FEbuild/kernel -Fukernel \
             -obuild/kernel/wsm-pci-x86-64-selftest \
             kernel/wsm_pci_x86_64_selftest.lpr
           build/kernel/wsm-pci-x86-64-selftest
-          fpc -Mobjfpc -Sh -O2 -vewn \
+          fpc -Mfpc -Sh -O2 -vewn \
             -FUbuild/kernel -FEbuild/kernel -Fukernel \
             -obuild/kernel/wsm-dma-x86-64-selftest \
             kernel/wsm_dma_x86_64_selftest.lpr
           build/kernel/wsm-dma-x86-64-selftest
-          fpc -Mobjfpc -Sh -O2 -vewn \
+          fpc -Mfpc -Sh -O2 -vewn \
             -FUbuild/kernel -FEbuild/kernel -Fukernel \
             -obuild/kernel/wsm-mmio-map-selftest \
             kernel/wsm_mmio_map_selftest.lpr
           build/kernel/wsm-mmio-map-selftest
-          fpc -Mobjfpc -Sh -O2 -vewn \
+          fpc -Mfpc -Sh -O2 -vewn \
             -FUbuild/kernel -FEbuild/kernel -Fukernel \
             -obuild/kernel/wsm-virtio-blk-pci-selftest \
             kernel/wsm_virtio_blk_pci_selftest.lpr
           build/kernel/wsm-virtio-blk-pci-selftest
-          fpc -Mobjfpc -Sh -O2 -vewn \
+          fpc -Mfpc -Sh -O2 -vewn \
             -FUbuild/kernel -FEbuild/kernel -Fukernel \
             -obuild/kernel/wsm-block-info-selftest \
             kernel/wsm_block_info_selftest.lpr
           build/kernel/wsm-block-info-selftest
-          fpc -Mobjfpc -Sh -O2 -vewn \
+          fpc -Mfpc -Sh -O2 -vewn \
             -FUbuild/kernel -FEbuild/kernel -Fukernel \
             -obuild/kernel/wsm-ahci-selftest \
             kernel/wsm_ahci_selftest.lpr
           build/kernel/wsm-ahci-selftest
-          fpc -Mobjfpc -Sh -O2 -vewn \
+          fpc -Mfpc -Sh -O2 -vewn \
             -FUbuild/kernel -FEbuild/kernel -Fukernel \
             -obuild/kernel/wsm-nvme-selftest \
             kernel/wsm_nvme_selftest.lpr
           build/kernel/wsm-nvme-selftest
-          fpc -Mobjfpc -Sh -O2 -vewn \
+          fpc -Mfpc -Sh -O2 -vewn \
             -FUbuild/kernel -FEbuild/kernel -Fukernel \
             -obuild/kernel/wsm-disk-list-selftest \
             kernel/wsm_disk_list_selftest.lpr
           build/kernel/wsm-disk-list-selftest
-          fpc -Mobjfpc -Sh -O2 -vewn \
+          fpc -Mfpc -Sh -O2 -vewn \
             -FUbuild/kernel -FEbuild/kernel -Fukernel \
             -Cn kernel/wsm_virtio_x86_64.pas
 

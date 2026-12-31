@@ -2,7 +2,7 @@
 { SPDX-FileCopyrightText: 2026 AHAPXICT }
 { Самотест FAT32 для ESP (#1653): запис дерева, читання назад з SHA-256, довгі імена,
   відтворюваність, відмови й кожне окреме пошкодження структури. }
-{$mode fpc}{$modeswitch result}{$modeswitch out}{$modeswitch exceptions}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 program wsm_fat32_selftest;
 
@@ -38,12 +38,9 @@ begin
   for I := 0 to Size - 1 do
     B[I] := (I * 7 + Seed * 13 + (I shr 8)) and $FF;
   F := TFileStream.Create(Path, fmCreate);
-  try
-    if Size > 0 then
-      F.WriteBuffer(B[0], Size);
-  finally
-    F.Free;
-  end;
+  if Size > 0 then
+    F.WriteBuffer(B[0], Size);
+  F.Free;
 end;
 
 function FileSha(const Path: string): string;
@@ -51,29 +48,26 @@ var
   F: TFileStream;
 begin
   F := TFileStream.Create(Path, fmOpenRead or fmShareDenyNone);
-  try
-    Result := Sha256Stream(F);
-  finally
-    F.Free;
-  end;
+  FileSha := Sha256Stream(F);
+  F.Free;
 end;
 
 function Src(const P, F: string): TFatSource;
 begin
-  Result.Path := P;
-  Result.SourceFile := F;
+  Src.Path := P;
+  Src.SourceFile := F;
 end;
 
 function NewVolume: TMemoryStream;
 begin
-  Result := TMemoryStream.Create;
-  Result.SetSize(Int64(Sectors) * 512);
-  FillChar(Result.Memory^, Result.Size, 0);
+  NewVolume := TMemoryStream.Create;
+  NewVolume.SetSize(Int64(Sectors) * 512);
+  FillChar(NewVolume.Memory^, NewVolume.Size, 0);
 end;
 
 function SameMem(A, B: TMemoryStream): Boolean;
 begin
-  Result := (A.Size = B.Size) and CompareMem(A.Memory, B.Memory, A.Size);
+  SameMem := (A.Size = B.Size) and CompareMem(A.Memory, B.Memory, A.Size);
 end;
 
 function Find(M: TMemoryStream; const Pattern: string; Skip: LongInt): LongInt;
@@ -82,7 +76,7 @@ var
   P: PByte;
   Ok: Boolean;
 begin
-  Result := -1;
+  Find := -1;
   Seen := 0;
   P := PByte(M.Memory);
   for I := 0 to M.Size - Length(Pattern) do
@@ -110,12 +104,12 @@ end;
 
 function Peek(M: TMemoryStream; At: LongInt): Byte;
 begin
-  Result := PByte(M.Memory)[At];
+  Peek := PByte(M.Memory)[At];
 end;
 
 function Rd32(M: TMemoryStream; At: LongInt): LongWord;
 begin
-  Result := Peek(M, At) or (LongWord(Peek(M, At + 1)) shl 8) or
+  Rd32 := Peek(M, At) or (LongWord(Peek(M, At + 1)) shl 8) or
     (LongWord(Peek(M, At + 2)) shl 16) or (LongWord(Peek(M, At + 3)) shl 24);
 end;
 
@@ -137,8 +131,8 @@ var
   Vid: LongWord;
   Err: string;
 
-function FatStart: LongInt; begin Result := 32 * 512; end;
-function FatSize: LongInt; begin Result := LongInt(Rd32(Good, 36)); end;
+function FatStart: LongInt; begin FatStart := 32 * 512; end;
+function FatSize: LongInt; begin FatSize := LongInt(Rd32(Good, 36)); end;
 
 procedure SetFat(M: TMemoryStream; Cluster, Value: LongWord);
 var
@@ -154,7 +148,7 @@ var
   At: LongInt;
 begin
   At := Find(M, Short, 0);
-  Result := (LongWord(Peek(M, At + 20)) or (LongWord(Peek(M, At + 21)) shl 8)) shl 16 or
+  FirstClusterOf := (LongWord(Peek(M, At + 20)) or (LongWord(Peek(M, At + 21)) shl 8)) shl 16 or
     (LongWord(Peek(M, At + 26)) or (LongWord(Peek(M, At + 27)) shl 8));
 end;
 
@@ -166,15 +160,12 @@ var
   E: string;
 begin
   C := TMemoryStream.Create;
-  try
-    C.SetSize(Good.Size);
-    Move(Good.Memory^, C.Memory^, Good.Size);
-    Fix(C);
-    Check('пошкодження виявлено: ' + Name, not FatVerify(C, 0, Sectors, L, V, E));
-    Check('причина названа: ' + Name, E <> '');
-  finally
-    C.Free;
-  end;
+  C.SetSize(Good.Size);
+  Move(Good.Memory^, C.Memory^, Good.Size);
+  Fix(C);
+  Check('пошкодження виявлено: ' + Name, not FatVerify(C, 0, Sectors, L, V, E));
+  Check('причина названа: ' + Name, E <> '');
+  C.Free;
 end;
 
 procedure D_bootsig(M: TMemoryStream); begin Poke(M, 510, 0); end;
@@ -301,6 +292,7 @@ var
   Paths: string;
   Found: Boolean;
   VolId: LongWord;
+  Stream: TFileStream;
 begin
   Total := 0;
   Failed := 0;
@@ -456,12 +448,9 @@ begin
   SetLength(Bad, 1);
   Bad[0] := Src('HUGE.BIN', Dir + 'huge.bin');
   MakeFile(Dir + 'huge.bin', 1, 1);
-  with TFileStream.Create(Dir + 'huge.bin', fmOpenReadWrite) do
-  try
-    Size := Int64(40) * 1024 * 1024;
-  finally
-    Free;
-  end;
+  Stream := TFileStream.Create(Dir + 'huge.bin', fmOpenReadWrite);
+  Stream.Size := Int64(40) * 1024 * 1024;
+  Stream.Free;
   Check('вміст більший за том', not FatFormat(Vol, 0, Sectors, 'X', 1, Bad, Err));
   Check('причина: не вміщається', Pos('не вміщається', Err) > 0);
   Vol.Free;

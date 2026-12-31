@@ -72,9 +72,9 @@ jobs:
           echo "Installed FPC wrapper: $installed_fpc ($installed_version)"
           test "$installed_version" = "3.3.1"
           mkdir -p "$RUNNER_TEMP/out"
-          PPC_CONFIG_PATH="$PPC_CONFIG_PATH" "$installed_fpc" -Mobjfpc -Sh -O2 -FU"$RUNNER_TEMP/out" -Fuui/src -Fuui/tools -Futools/pascal -Futools/pascal/kistochka -o"$RUNNER_TEMP/out/vy" ui/src/vyshnia_m0.lpr
+          PPC_CONFIG_PATH="$PPC_CONFIG_PATH" "$installed_fpc" -Mfpc -Sh -O2 -FU"$RUNNER_TEMP/out" -Fuui/src -Fuui/tools -Futools/pascal -Futools/pascal/kistochka -o"$RUNNER_TEMP/out/vy" ui/src/vyshnia_m0.lpr
           "$RUNNER_TEMP/out/vy" --selftest
-          PPC_CONFIG_PATH="$PPC_CONFIG_PATH" "$installed_fpc" -Mobjfpc -Sh -O2 -FU"$RUNNER_TEMP/out" -Fuui/src -Fuui/tools -Futools/pascal -o"$RUNNER_TEMP/out/golden" ui/tests/golden_selftest.lpr
+          PPC_CONFIG_PATH="$PPC_CONFIG_PATH" "$installed_fpc" -Mfpc -Sh -O2 -FU"$RUNNER_TEMP/out" -Fuui/src -Fuui/tools -Futools/pascal -o"$RUNNER_TEMP/out/golden" ui/tests/golden_selftest.lpr
           "$RUNNER_TEMP/out/golden" "$RUNNER_TEMP/out/vy" ui "$RUNNER_TEMP/out"
           make -C tools/pascal clean bazar-sha256-selftest bazar-nar-selftest bazar-narinfo-selftest FPC="$installed_fpc"
           ls -l "$RUNNER_TEMP/fpc-dist"
@@ -109,7 +109,46 @@ jobs:
         with:
           name: fpc-3.3.1-package
           path: dist
+      - name: Перевірити актуальність зібраного пакета
+        id: freshness
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          compare_json="$(gh api "repos/$GITHUB_REPOSITORY/compare/$GITHUB_SHA...main")"
+          compare_status="$(jq -r '.status // empty' <<< "$compare_json")"
+          [[ "$compare_status" == "ahead" || "$compare_status" == "identical" ]] || {
+            echo "::error::Коміт пакета не є предком поточного main"
+            exit 1
+          }
+          workflow_change_count="$(jq '[.files[]? | select(.filename | startswith(".github/workflows/"))] | length' <<< "$compare_json")"
+          if (( workflow_change_count == 0 )); then
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+            echo "PACKAGE-PUBLISH-WORKFLOW-TREE-PASS sha=$GITHUB_SHA"
+          else
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Після збірки пакета змінилися workflow-файли. Стару збірку не публікуємо; новий прогін main підхопить актуальний стан."
+          fi
+      - name: Перевірити вбудований GITHUB_TOKEN для FPC-релізу
+        if: steps.freshness.outputs.publish == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPOSITORY: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          [[ "$GH_REPOSITORY" == "juv4uk/wsm-desktop" ]] || {
+            echo "::error::Неприпустимий репозиторій для FPC-публікації: $GH_REPOSITORY"
+            exit 1
+          }
+          repository_full_name="$(gh api "repos/$GH_REPOSITORY" --jq .full_name)"
+          [[ "${repository_full_name,,}" == "juv4uk/wsm-desktop" ]] || {
+            echo "::error::GITHUB_TOKEN отримав доступ не до очікуваного репозиторію: $repository_full_name"
+            exit 1
+          }
+          echo "FPC-PUBLISH-TOKEN-REPOSITORY-PASS repository=$repository_full_name"
+
       - name: Release once per source commit
+        if: steps.freshness.outputs.publish == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -124,9 +163,18 @@ jobs:
             echo "Release $tag already exists for this exact WSM source commit."
             exit 0
           fi
-          gh release create "$tag" dist/bazar dist/fpc-3.3.1.nar.xz dist/fpc-source-*.tar.xz dist/SHA256SUMS \
+          latest_compare="$(gh api "repos/$GITHUB_REPOSITORY/compare/$GITHUB_SHA...main")"
+          latest_workflow_changes="$(jq '[.files[]? | select(.filename | startswith(".github/workflows/"))] | length' <<< "$latest_compare")"
+          if (( latest_workflow_changes > 0 )); then
+            echo "::notice::Workflow files changed after package validation; package release skipped."
+            exit 0
+          fi
+          if ! gh release create "$tag" dist/bazar dist/fpc-3.3.1.nar.xz dist/fpc-source-*.tar.xz dist/SHA256SUMS \
             --target "$GITHUB_SHA" --latest=false --title "Наш пакет FPC ${version} (${commit:0:7})" \
-            --notes "Free Pascal ${version} із коміту $commit, зібраний раннером і запакований bazar. Free Pascal зберігає власні ліцензії (share/licenses/fpc у пакеті); сирці додані. bazar — ВОЛЬНОСТІ."
+            --notes "Free Pascal ${version} із коміту $commit, зібраний раннером і запакований bazar. Free Pascal зберігає власні ліцензії (share/licenses/fpc у пакеті); сирці додані. bazar — ВОЛЬНОСТІ."; then
+            echo "::error::GitHub відхилив FPC-реліз через GITHUB_TOKEN. Workflow уже запитує Contents: write. Перевір Settings → Actions → General → Workflow permissions та правила репозиторію/власника, які можуть блокувати запис. Новий секрет або PAT не потрібен."
+            exit 1
+          fi
 
       - name: Summarize publication failure
         if: failure()

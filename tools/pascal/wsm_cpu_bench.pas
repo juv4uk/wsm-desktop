@@ -9,7 +9,7 @@
   - Reports raw samples, median, MAD and the observed ratio; no speedup claim is
     made for applications beyond this one deliberately narrow integer kernel.
 }
-{$mode fpc}{$modeswitch result}{$modeswitch out}{$modeswitch exceptions}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 program wsm_cpu_bench;
 
@@ -54,69 +54,58 @@ end;
 
 {$IFNDEF WSM_WASI}
 function RunProcess(const Executable, WorkingDir: string; Parameters: TStrings;
-  out OutputText, ErrorText: string; out ExitCode: LongInt): Boolean;
+  var OutputText, ErrorText: string; var ExitCode: LongInt): Boolean;
 var
   P: TProcess;
   StdOutText, StdErrText: string;
   LoopResult, I: LongInt;
 begin
-  Result := False;
+  RunProcess := False;
   OutputText := '';
   ErrorText := '';
   ExitCode := -1;
   P := TProcess.Create(nil);
-  try
-    P.Executable := Executable;
-    if WorkingDir <> '' then
-      P.CurrentDirectory := WorkingDir;
-    for I := 0 to Parameters.Count - 1 do
-      P.Parameters.Add(Parameters[I]);
-    P.Options := [poUsePipes];
-    P.RunCommandSleepTime := 2;
-    try
-      LoopResult := P.RunCommandLoop(StdOutText, StdErrText, ExitCode);
-    except
-      on E: Exception do
-      begin
-        ErrorText := E.Message;
-        Exit;
-      end;
-    end;
-    OutputText := StdOutText;
-    if StdErrText <> '' then
-    begin
-      if OutputText <> '' then OutputText := OutputText + LineEnding;
-      OutputText := OutputText + StdErrText;
-    end;
-    Result := (LoopResult = 0) and (ExitCode = 0);
-    if not Result then
-    begin
-      if LoopResult <> 0 then ErrorText := 'TProcess не зміг зібрати вивід дочірнього процесу'
-      else if Trim(OutputText) <> '' then ErrorText := Trim(OutputText)
-      else ErrorText := 'процес завершився з кодом ' + IntToStr(ExitCode);
-    end;
-  finally
-    P.Free;
+  P.Executable := Executable;
+  if WorkingDir <> '' then
+    P.CurrentDirectory := WorkingDir;
+  for I := 0 to Parameters.Count - 1 do
+    P.Parameters.Add(Parameters[I]);
+  P.Options := [poUsePipes];
+  P.RunCommandSleepTime := 2;
+  LoopResult := P.RunCommandLoop(StdOutText, StdErrText, ExitCode);
+  OutputText := StdOutText;
+  if StdErrText <> '' then
+  begin
+    if OutputText <> '' then OutputText := OutputText + LineEnding;
+    OutputText := OutputText + StdErrText;
   end;
+  RunProcess := (LoopResult = 0) and (ExitCode = 0);
+  if not RunProcess then
+  begin
+    if LoopResult <> 0 then ErrorText := 'TProcess не зміг зібрати вивід дочірнього процесу'
+    else if Trim(OutputText) <> '' then ErrorText := Trim(OutputText)
+    else ErrorText := 'процес завершився з кодом ' + IntToStr(ExitCode);
+  end;
+  P.Free;
 end;
 
 function ProcessId: LongInt;
 begin
-  Result := fpGetPid;
+  ProcessId := fpGetPid;
 end;
 {$ELSE}
 function RunProcess(const Executable, WorkingDir: string; Parameters: TStrings;
-  out OutputText, ErrorText: string; out ExitCode: LongInt): Boolean;
+  var OutputText, ErrorText: string; var ExitCode: LongInt): Boolean;
 begin
   OutputText := '';
   ErrorText := 'запуск дочірніх процесів недоступний у WASI';
   ExitCode := -1;
-  Result := False;
+  RunProcess := False;
 end;
 
 function ProcessId: LongInt;
 begin
-  Result := 1;
+  ProcessId := 1;
 end;
 {$ENDIF}
 
@@ -129,20 +118,20 @@ begin
   Candidates[1] := ExpandFileName('tools/pascal');
   Candidates[2] := ExpandFileName(ExtractFileDir(ParamStr(0)) +
     PathDelim + '..' + PathDelim + '..' + PathDelim + 'tools' + PathDelim + 'pascal');
-  Result := '';
+  FindSourceDir := '';
   for I := Low(Candidates) to High(Candidates) do
     if FileExists(IncludeTrailingPathDelimiter(Candidates[I]) +
       'wsm_cpu_bench_child.pas') then
-      Exit(ExpandFileName(Candidates[I]));
+      begin FindSourceDir := ExpandFileName(Candidates[I]); Exit; end;
 end;
 
-function ReadCpuModel(out Model: string; out ErrorText: string): Boolean;
+function ReadCpuModel(var Model: string; var ErrorText: string): Boolean;
 var
   Lines: TStringList;
   I, ColonAt: LongInt;
   Key, Value: string;
 begin
-  Result := False;
+  ReadCpuModel := False;
   Model := '';
   ErrorText := '';
   if not FileExists('/proc/cpuinfo') then
@@ -151,35 +140,26 @@ begin
     Exit;
   end;
   Lines := TStringList.Create;
-  try
-    try
-      Lines.LoadFromFile('/proc/cpuinfo');
-    except
-      on E: Exception do
+  Lines.LoadFromFile('/proc/cpuinfo');
+  for I := 0 to Lines.Count - 1 do
+  begin
+    ColonAt := Pos(':', Lines[I]);
+    if ColonAt <= 0 then
+      Continue;
+    Key := LowerCase(Trim(Copy(Lines[I], 1, ColonAt - 1)));
+    if (Key = 'model name') or (Key = 'hardware') then
+    begin
+      Value := Trim(Copy(Lines[I], ColonAt + 1, MaxInt));
+      if Value <> '' then
       begin
-        ErrorText := E.Message;
+        Model := Value;
+        Lines.Free;
+        ReadCpuModel := True;
         Exit;
       end;
     end;
-    for I := 0 to Lines.Count - 1 do
-    begin
-      ColonAt := Pos(':', Lines[I]);
-      if ColonAt <= 0 then
-        Continue;
-      Key := LowerCase(Trim(Copy(Lines[I], 1, ColonAt - 1)));
-      if (Key = 'model name') or (Key = 'hardware') then
-      begin
-        Value := Trim(Copy(Lines[I], ColonAt + 1, MaxInt));
-        if Value <> '' then
-        begin
-          Model := Value;
-          Exit(True);
-        end;
-      end;
-    end;
-  finally
-    Lines.Free;
   end;
+  Lines.Free;
   ErrorText := 'у /proc/cpuinfo немає model name або Hardware';
 end;
 
@@ -192,7 +172,7 @@ var
   I, J: LongInt;
   Candidate: string;
 begin
-  Result := '';
+  FindAssemblerListing := '';
   Directories[0] := OutputDir;
   Directories[1] := UnitDir;
   Directories[2] := SourceDir;
@@ -202,7 +182,7 @@ begin
       Candidate := IncludeTrailingPathDelimiter(Directories[I]) +
         'wsm_cpu_bench_child' + Suffixes[J];
       if FileExists(Candidate) then
-        Exit(Candidate);
+        begin FindAssemblerListing := Candidate; Exit; end;
     end;
 end;
 
@@ -211,48 +191,41 @@ var
   SR: TSearchRec;
   Count: LongInt;
 begin
-  Result := '';
+  DirectoryEntries := '';
   Count := 0;
   if FindFirst(IncludeTrailingPathDelimiter(Directory) + '*',
     faAnyFile, SR) <> 0 then
-    Exit('(unavailable)');
-  try
-    repeat
-      if (SR.Name <> '.') and (SR.Name <> '..') then
+    begin DirectoryEntries := '(unavailable)'; Exit; end;
+  repeat
+    if (SR.Name <> '.') and (SR.Name <> '..') then
+    begin
+      if Count < 30 then
       begin
-        if Count < 30 then
-        begin
-          if Result <> '' then Result := Result + ', ';
-          Result := Result + SR.Name;
-        end;
-        Inc(Count);
+        if DirectoryEntries <> '' then DirectoryEntries := DirectoryEntries + ', ';
+        DirectoryEntries := DirectoryEntries + SR.Name;
       end;
-    until FindNext(SR) <> 0;
-  finally
-    FindClose(SR);
-  end;
-  if Count > 30 then Result := Result + ', ...';
-  if Result = '' then Result := '(empty)';
+      Inc(Count);
+    end;
+  until FindNext(SR) <> 0;
+  FindClose(SR);
+  if Count > 30 then DirectoryEntries := DirectoryEntries + ', ...';
+  if DirectoryEntries = '' then DirectoryEntries := '(empty)';
 end;
 
-procedure CopyAssemblerListing(const SourcePath, DestPath: string);
+function CopyAssemblerListing(const SourcePath, DestPath: string): Boolean;
 var
   SourceStream, DestStream: TFileStream;
 begin
+  CopyAssemblerListing := False;
   if not FileExists(SourcePath) then
-    raise Exception.Create('assembler listing зник: ' + SourcePath);
+    Exit;
   SourceStream := TFileStream.Create(SourcePath,
     fmOpenRead or fmShareDenyWrite);
-  try
-    DestStream := TFileStream.Create(DestPath, fmCreate);
-    try
-      DestStream.CopyFrom(SourceStream, 0);
-    finally
-      DestStream.Free;
-    end;
-  finally
-    SourceStream.Free;
-  end;
+  DestStream := TFileStream.Create(DestPath, fmCreate);
+  DestStream.CopyFrom(SourceStream, 0);
+  DestStream.Free;
+  SourceStream.Free;
+  CopyAssemblerListing := True;
 end;
 
 procedure SaveText(const Path, Contents: string);
@@ -260,24 +233,21 @@ var
   Lines: TStringList;
 begin
   Lines := TStringList.Create;
-  try
-    Lines.Text := Contents;
-    Lines.SaveToFile(Path);
-  finally
-    Lines.Free;
-  end;
+  Lines.Text := Contents;
+  Lines.SaveToFile(Path);
+  Lines.Free;
 end;
 
 function CompileVariant(const CompilerPath, SourceDir, OutputDir,
   VariantName: string; const Profile: TFpcBuildProfile; IsV3: Boolean;
-  out Artifact: TBenchArtifact; out ErrorText: string): Boolean;
+  var Artifact: TBenchArtifact; var ErrorText: string): Boolean;
 var
   Parameters: TStringList;
   UnitDir, SourcePath, OutputText, ProcessError, BinaryName: string;
   FoundListing, ListingExt: string;
   ExitCode: LongInt;
 begin
-  Result := False;
+  CompileVariant := False;
   ErrorText := '';
   Artifact.BinaryPath := '';
   Artifact.ListingPath := '';
@@ -310,9 +280,8 @@ begin
   Artifact.BinaryPath := IncludeTrailingPathDelimiter(OutputDir) + BinaryName;
 
   Parameters := TStringList.Create;
-  try
-    Parameters.Add('-B');
-    Parameters.Add('-Mobjfpc');
+  Parameters.Add('-B');
+    Parameters.Add('-Mfpc');
     Parameters.Add('-Sh');
     Parameters.Add('-O2');
     Parameters.Add('-vewn');
@@ -331,17 +300,16 @@ begin
       Parameters.Add('-dWSM_CPU_BENCH_V3');
     Parameters.Add(SourcePath);
 
-    if not RunProcess(CompilerPath, OutputDir, Parameters, OutputText,
-      ProcessError, ExitCode) then
-    begin
-      ErrorText := 'компіляція ' + VariantName + ' не пройшла: ' + ProcessError;
-      SaveText(IncludeTrailingPathDelimiter(OutputDir) + 'compile.log', OutputText);
-      Exit;
-    end;
+  if not RunProcess(CompilerPath, OutputDir, Parameters, OutputText,
+    ProcessError, ExitCode) then
+  begin
+    ErrorText := 'компіляція ' + VariantName + ' не пройшла: ' + ProcessError;
     SaveText(IncludeTrailingPathDelimiter(OutputDir) + 'compile.log', OutputText);
-  finally
     Parameters.Free;
+    Exit;
   end;
+  SaveText(IncludeTrailingPathDelimiter(OutputDir) + 'compile.log', OutputText);
+  Parameters.Free;
 
   if not FileExists(Artifact.BinaryPath) then
   begin
@@ -359,37 +327,30 @@ begin
   ListingExt := ExtractFileExt(FoundListing);
   Artifact.ListingPath := IncludeTrailingPathDelimiter(OutputDir) +
     VariantName + '.assembler' + ListingExt;
-  try
-    CopyAssemblerListing(FoundListing, Artifact.ListingPath);
-  except
-    on E: Exception do
-    begin
-      ErrorText := 'не вдалося зберегти assembler listing: ' + E.Message;
-      Exit;
-    end;
+  if not CopyAssemblerListing(FoundListing, Artifact.ListingPath) then
+  begin
+    ErrorText := 'не вдалося зберегти assembler listing: джерела немає: ' + FoundListing;
+    Exit;
   end;
-  Result := True;
+  CompileVariant := True;
 end;
 
-function Disassemble(const Artifact: TBenchArtifact; out Dump, ErrorText: string): Boolean;
+function Disassemble(const Artifact: TBenchArtifact; var Dump, ErrorText: string): Boolean;
 var
   Parameters: TStringList;
   ExitCode: LongInt;
 begin
   Parameters := TStringList.Create;
-  try
-    Parameters.Add('-d');
-    Parameters.Add('--no-show-raw-insn');
-    Parameters.Add(Artifact.BinaryPath);
-    Result := RunProcess('objdump', ExtractFileDir(Artifact.BinaryPath),
-      Parameters, Dump, ErrorText, ExitCode);
-  finally
-    Parameters.Free;
-  end;
+  Parameters.Add('-d');
+  Parameters.Add('--no-show-raw-insn');
+  Parameters.Add(Artifact.BinaryPath);
+  Disassemble := RunProcess('objdump', ExtractFileDir(Artifact.BinaryPath),
+    Parameters, Dump, ErrorText, ExitCode);
+  Parameters.Free;
 end;
 
 function VerifyDisassembly(const Dump, VariantName: string;
-  out ErrorText: string): Boolean;
+  var ErrorText: string): Boolean;
 var
   LowerDump: string;
 begin
@@ -397,28 +358,28 @@ begin
   ErrorText := '';
   if VariantName = 'baseline' then
   begin
-    Result := (Pos('psubd', LowerDump) > 0) and
+    VerifyDisassembly := (Pos('psubd', LowerDump) > 0) and
       (Pos('vpsubd', LowerDump) = 0) and
       (Pos('vzeroupper', LowerDump) = 0);
-    if not Result then
+    if not VerifyDisassembly then
       ErrorText := 'baseline дизасемблер не довів SSE2 psubd без AVX2';
   end
   else if VariantName = 'v3' then
   begin
-    Result := (Pos('vpsubd', LowerDump) > 0) and
+    VerifyDisassembly := (Pos('vpsubd', LowerDump) > 0) and
       (Pos('vzeroupper', LowerDump) > 0);
-    if not Result then
+    if not VerifyDisassembly then
       ErrorText := 'v3 дизасемблер не довів AVX2 vpsubd та vzeroupper';
   end
   else
   begin
-    Result := False;
+    VerifyDisassembly := False;
     ErrorText := 'невідомий варіант дизасемблера';
   end;
 end;
 
 function RunChildSample(const BinaryPath, VariantName: string;
-  Iterations: LongWord; out ElapsedMs: QWord; out ErrorText: string): Boolean;
+  Iterations: LongWord; var ElapsedMs: QWord; var ErrorText: string): Boolean;
 var
   Parameters, Fields: TStringList;
   OutputText, ProcessError, Line: string;
@@ -426,68 +387,79 @@ var
   Parsed: Int64;
   ExpectedLanes: LongInt;
 begin
-  Result := False;
+  RunChildSample := False;
   ElapsedMs := 0;
   ErrorText := '';
   Parameters := TStringList.Create;
   Fields := TStringList.Create;
-  try
-    Parameters.Add('--sample');
-    Parameters.Add(IntToStr(Iterations));
-    if not RunProcess(BinaryPath, ExtractFileDir(BinaryPath), Parameters,
-      OutputText, ProcessError, ExitCode) then
-    begin
-      ErrorText := VariantName + ' не виконався: ' + ProcessError;
+  Parameters.Add('--sample');
+  Parameters.Add(IntToStr(Iterations));
+  if not RunProcess(BinaryPath, ExtractFileDir(BinaryPath), Parameters,
+    OutputText, ProcessError, ExitCode) then
+  begin
+    ErrorText := VariantName + ' не виконався: ' + ProcessError;
+      Fields.Free;
+      Parameters.Free;
       Exit;
-    end;
-
-    Line := Trim(OutputText);
-    Fields.Delimiter := '|';
-    Fields.StrictDelimiter := True;
-    Fields.DelimitedText := Line;
-    if Fields.Count <> 6 then
-    begin
-      ErrorText := 'дочірній процес повернув неочікуваний формат: ' + Line;
-      Exit;
-    end;
-    if Fields[0] <> 'WSM_CPU_BENCH_RESULT' then
-    begin
-      ErrorText := 'дочірній процес не повернув WSM_CPU_BENCH_RESULT';
-      Exit;
-    end;
-    if Fields[1] <> VariantName then
-    begin
-      ErrorText := 'дочірній процес повернув інший варіант: ' + Fields[1];
-      Exit;
-    end;
-    ExpectedLanes := 4;
-    if VariantName = 'v3' then
-      ExpectedLanes := 8;
-    if (Fields[2] <> IntToStr(ExpectedLanes)) or
-       (Fields[3] <> IntToStr(Iterations)) then
-    begin
-      ErrorText := 'дочірній процес повернув неправильний обсяг роботи';
-      Exit;
-    end;
-
-    Val(Fields[4], Parsed, ParseCode);
-    if (ParseCode <> 0) or (Parsed < 0) then
-    begin
-      ErrorText := 'дочірній процес повернув неправильний час';
-      Exit;
-    end;
-    ElapsedMs := QWord(Parsed);
-    Val(Fields[5], Parsed, ParseCode);
-    if (ParseCode <> 0) or (Parsed <> Iterations) then
-    begin
-      ErrorText := 'дочірній процес повернув неправильну контрольну суму';
-      Exit;
-    end;
-    Result := True;
-  finally
-    Fields.Free;
-    Parameters.Free;
   end;
+
+  Line := Trim(OutputText);
+  Fields.Delimiter := '|';
+  Fields.StrictDelimiter := True;
+  Fields.DelimitedText := Line;
+  if Fields.Count <> 6 then
+  begin
+    ErrorText := 'дочірній процес повернув неочікуваний формат: ' + Line;
+      Fields.Free;
+      Parameters.Free;
+      Exit;
+  end;
+  if Fields[0] <> 'WSM_CPU_BENCH_RESULT' then
+  begin
+    ErrorText := 'дочірній процес не повернув WSM_CPU_BENCH_RESULT';
+      Fields.Free;
+      Parameters.Free;
+      Exit;
+  end;
+  if Fields[1] <> VariantName then
+  begin
+    ErrorText := 'дочірній процес повернув інший варіант: ' + Fields[1];
+      Fields.Free;
+      Parameters.Free;
+      Exit;
+  end;
+  ExpectedLanes := 4;
+  if VariantName = 'v3' then
+    ExpectedLanes := 8;
+  if (Fields[2] <> IntToStr(ExpectedLanes)) or
+     (Fields[3] <> IntToStr(Iterations)) then
+  begin
+    ErrorText := 'дочірній процес повернув неправильний обсяг роботи';
+      Fields.Free;
+      Parameters.Free;
+      Exit;
+  end;
+
+  Val(Fields[4], Parsed, ParseCode);
+  if (ParseCode <> 0) or (Parsed < 0) then
+  begin
+    ErrorText := 'дочірній процес повернув неправильний час';
+      Fields.Free;
+      Parameters.Free;
+      Exit;
+  end;
+  ElapsedMs := QWord(Parsed);
+  Val(Fields[5], Parsed, ParseCode);
+  if (ParseCode <> 0) or (Parsed <> Iterations) then
+  begin
+    ErrorText := 'дочірній процес повернув неправильну контрольну суму';
+      Fields.Free;
+      Parameters.Free;
+      Exit;
+  end;
+  RunChildSample := True;
+  Fields.Free;
+  Parameters.Free;
 end;
 
 procedure SortDoubles(var Values: TDoubleArray);
@@ -508,49 +480,66 @@ begin
   end;
 end;
 
-function Median(const Values: TDoubleArray): Double;
+function Median(const Values: TDoubleArray; var ErrorText: string): Double;
 var
   Sorted: TDoubleArray;
   I, N: LongInt;
 begin
+  Median := 0;
+  ErrorText := '';
   N := Length(Values);
   if N = 0 then
-    raise Exception.Create('median без зразків');
+  begin
+    ErrorText := 'median без зразків';
+    Exit;
+  end;
   SetLength(Sorted, N);
   for I := 0 to N - 1 do
     Sorted[I] := Values[I];
   SortDoubles(Sorted);
   if (N mod 2) = 1 then
-    Result := Sorted[N div 2]
+    Median := Sorted[N div 2]
   else
-    Result := (Sorted[(N div 2) - 1] + Sorted[N div 2]) / 2.0;
+    Median := (Sorted[(N div 2) - 1] + Sorted[N div 2]) / 2.0;
 end;
 
 function Summarize(const Elapsed: TUInt64Array; Iterations: LongWord;
-  LaneCount: LongInt): TBenchStats;
+  LaneCount: LongInt; var ErrorText: string): TBenchStats;
 var
   Rates, Deviations: TDoubleArray;
   I: LongInt;
   Center, Difference: Double;
 begin
+  Summarize.Median := 0;
+  Summarize.MAD := 0;
+  Summarize.Minimum := 0;
+  Summarize.Maximum := 0;
+  Summarize.Noisy := False;
+  ErrorText := '';
   if Length(Elapsed) = 0 then
-    raise Exception.Create('немає зразків для підсумку');
+  begin
+    ErrorText := 'немає зразків для підсумку';
+    Exit;
+  end;
   SetLength(Rates, Length(Elapsed));
   for I := 0 to High(Elapsed) do
   begin
     if Elapsed[I] = 0 then
-      raise Exception.Create('час зразка менший за роздільність таймера');
+    begin
+      ErrorText := 'час зразка менший за роздільність таймера';
+      Exit;
+    end;
     Rates[I] := (Double(Iterations) * 4.0 * LaneCount * 1000.0) /
       Double(Elapsed[I]);
   end;
-  Result.Minimum := Rates[0];
-  Result.Maximum := Rates[0];
+  Summarize.Minimum := Rates[0];
+  Summarize.Maximum := Rates[0];
   for I := 1 to High(Rates) do
   begin
-    if Rates[I] < Result.Minimum then Result.Minimum := Rates[I];
-    if Rates[I] > Result.Maximum then Result.Maximum := Rates[I];
+    if Rates[I] < Summarize.Minimum then Summarize.Minimum := Rates[I];
+    if Rates[I] > Summarize.Maximum then Summarize.Maximum := Rates[I];
   end;
-  Center := Median(Rates);
+  Center := Median(Rates, ErrorText);
   SetLength(Deviations, Length(Rates));
   for I := 0 to High(Rates) do
   begin
@@ -558,10 +547,10 @@ begin
     if Difference < 0 then Difference := -Difference;
     Deviations[I] := Difference;
   end;
-  Result.Median := Center;
-  Result.MAD := Median(Deviations);
-  Result.Noisy := (Result.Median <= 0) or
-    ((Result.MAD / Result.Median) > NoiseThreshold);
+  Summarize.Median := Center;
+  Summarize.MAD := Median(Deviations, ErrorText);
+  Summarize.Noisy := (Summarize.Median <= 0) or
+    ((Summarize.MAD / Summarize.Median) > NoiseThreshold);
 end;
 
 function NumberText(Value: Double): string;
@@ -570,7 +559,7 @@ var
 begin
   Settings := DefaultFormatSettings;
   Settings.DecimalSeparator := '.';
-  Result := FloatToStrF(Value, ffFixed, 18, 2, Settings);
+  NumberText := FloatToStrF(Value, ffFixed, 18, 2, Settings);
 end;
 
 procedure WriteAcceptanceReport(const ReportPath, CpuModel, FpcVersion,
@@ -585,8 +574,7 @@ var
 begin
   Ratio := V3Stats.Median / BaselineStats.Median;
   Lines := TStringList.Create;
-  try
-    Lines.Add('# WSM CPU hot-loop acceptance');
+  Lines.Add('# WSM CPU hot-loop acceptance');
     Lines.Add('');
     Lines.Add('- Timestamp: ' + DateTimeToStr(Now));
     Lines.Add('- CPU model: ' + CpuModel);
@@ -650,17 +638,15 @@ begin
     Lines.Add('The test isolates integer SIMD arithmetic and does not predict speedup for Bazar, the desktop, or arbitrary packages.');
     Lines.Add('CPU frequency, affinity and thermal conditions are not pinned by this tool. Keep the machine otherwise idle and repeat if the result is noisy.');
     Lines.Add('No performance improvement is claimed from this single microbenchmark.');
-    Lines.SaveToFile(ReportPath);
-  finally
-    Lines.Free;
-  end;
+  Lines.SaveToFile(ReportPath);
+  Lines.Free;
 end;
 
 procedure PrepareArtifacts(const CompilerPath, SourceDir, OutputDir: string;
-  out FpcVersion, TargetCPU, TargetOS: string;
-  out CpuLevel: Byte; out CpuModel: string;
-  out BaselineProfile, V3Profile: TFpcBuildProfile;
-  out Baseline, V3: TBenchArtifact);
+  var FpcVersion, TargetCPU, TargetOS: string;
+  var CpuLevel: Byte; var CpuModel: string;
+  var BaselineProfile, V3Profile: TFpcBuildProfile;
+  var Baseline, V3: TBenchArtifact);
 var
   CpuOptions, FpuOptions, ErrorText, Dump, ProcessError: string;
   ExitCode: LongInt;
@@ -718,7 +704,6 @@ var
   Odd, Even, Empty: TDoubleArray;
   Flat, Spread, Zero, Empty2Elapsed: TUInt64Array;
   Err: string;
-  Raised: Boolean;
 
   procedure Expect(Ok: Boolean; const What: string);
   begin
@@ -735,56 +720,38 @@ var
 begin
   SetLength(Odd, 5);
   Odd[0] := 9; Odd[1] := 1; Odd[2] := 5; Odd[3] := 3; Odd[4] := 7;
-  Expect(Median(Odd) = 5.0, 'median непарної вибірки не залежить від порядку');
+  Expect(Median(Odd, Err) = 5.0, 'median непарної вибірки не залежить від порядку');
   SetLength(Even, 4);
   Even[0] := 4; Even[1] := 1; Even[2] := 3; Even[3] := 2;
-  Expect(Median(Even) = 2.5, 'median парної вибірки це середнє двох центральних');
+  Expect(Median(Even, Err) = 2.5, 'median парної вибірки це середнє двох центральних');
   SetLength(Empty, 0);
-  Raised := False;
-  try
-    Median(Empty);
-  except
-    on Exception do
-      Raised := True;
-  end;
-  Expect(Raised, 'median порожньої вибірки відхиляється');
+  Median(Empty, Err);
+  Expect(Err <> '', 'median порожньої вибірки відхиляється');
 
   SetLength(Flat, 5);
   Flat[0] := 100; Flat[1] := 100; Flat[2] := 100; Flat[3] := 100; Flat[4] := 100;
-  Stats := Summarize(Flat, 1000000, 4);
+  Stats := Summarize(Flat, 1000000, 4, Err);
   { 1e6 ітерацій * 4 інструкції * 4 доріжки за 0.1 с = 1.6e8 доріжко-операцій/с. }
   Expect(Abs(Stats.Median - 160000000.0) < 1.0, 'Summarize: швидкість = ітерації*4*доріжки/час');
   Expect((Stats.MAD = 0) and (not Stats.Noisy), 'Summarize: однакові зразки без шуму');
   Expect((Stats.Minimum = Stats.Maximum), 'Summarize: мін = макс для однакових зразків');
-  Stats := Summarize(Flat, 1000000, 8);
+  Stats := Summarize(Flat, 1000000, 8, Err);
   Expect(Abs(Stats.Median - 320000000.0) < 1.0, 'Summarize: 8 доріжок удвічі швидше за 4 за того ж часу');
 
   SetLength(Spread, 5);
   Spread[0] := 150; Spread[1] := 100; Spread[2] := 300; Spread[3] := 100; Spread[4] := 200;
-  Stats := Summarize(Spread, 1000000, 4);
+  Stats := Summarize(Spread, 1000000, 4, Err);
   Expect(Stats.Noisy, 'Summarize: великий розкид позначається як шумний');
   Expect(Stats.Minimum < Stats.Median, 'Summarize: мінімум менший за median');
   Expect(Stats.Maximum > Stats.Median, 'Summarize: максимум більший за median');
 
   SetLength(Zero, 3);
   Zero[0] := 100; Zero[1] := 0; Zero[2] := 100;
-  Raised := False;
-  try
-    Summarize(Zero, 1000000, 4);
-  except
-    on Exception do
-      Raised := True;
-  end;
-  Expect(Raised, 'Summarize: нульовий час (нижче роздільності таймера) відхиляється');
+  Summarize(Zero, 1000000, 4, Err);
+  Expect(Err <> '', 'Summarize: нульовий час (нижче роздільності таймера) відхиляється');
   SetLength(Empty2Elapsed, 0);
-  Raised := False;
-  try
-    Summarize(Empty2Elapsed, 1000000, 4);
-  except
-    on Exception do
-      Raised := True;
-  end;
-  Expect(Raised, 'Summarize: порожній набір відхиляється');
+  Summarize(Empty2Elapsed, 1000000, 4, Err);
+  Expect(Err <> '', 'Summarize: порожній набір відхиляється');
 
   Expect(NumberText(1234.5) = '1234.50', 'NumberText: крапка й два знаки');
   Expect(Pos(',', NumberText(0.07)) = 0, 'NumberText: без десяткової коми');
@@ -953,8 +920,12 @@ begin
     end;
   end;
 
-  BaselineStats := Summarize(BaselineTimes, Iterations, 4);
-  V3Stats := Summarize(V3Times, Iterations, 8);
+  BaselineStats := Summarize(BaselineTimes, Iterations, 4, ErrorText);
+  if ErrorText <> '' then
+    Fail('baseline: ' + ErrorText);
+  V3Stats := Summarize(V3Times, Iterations, 8, ErrorText);
+  if ErrorText <> '' then
+    Fail('v3: ' + ErrorText);
   ReportPath := IncludeTrailingPathDelimiter(OutputDir) + 'report.md';
   WriteAcceptanceReport(ReportPath, CpuModel, FpcVersion, TargetCPU,
     TargetOS, CpuLevel, BaselineProfile, V3Profile, Iterations,

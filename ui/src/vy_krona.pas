@@ -14,7 +14,7 @@
 }
 unit vy_krona;
 
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -23,228 +23,261 @@ uses
   vy_action_dispatch;
 
 type
-  TKrona = object
-  private
+  { Крона - запис, а не object: у Кісточці object немає, а поведінка та сама.
+    Внутрішні реєстри читає лише цей модуль; виклики йдуть через Krona*. }
+  TKrona = record
     FActions: TActionRegistry;
     FExecutors: TActionExecutorRegistry;
-  public
-    procedure Init;
-
-    { Починає життєвий цикл джерела до появи першої дії.
-      Потрібно для AppDefine/AppAdopt, які оголошують дії поступово. }
-    function RegisterSource(
-      const Source: TActionSource;
-      OwnerContext: LongInt;
-      Execute: TActionExecutorProc;
-      out Error: TActionError
-    ): Boolean;
-
-    { Додає одну дію вже під'єднаного джерела до спільного реєстру. }
-    function RegisterAction(
-      const Source: TActionSource;
-      const Action: TActionSpec;
-      out Error: TActionError
-    ): Boolean;
-
-    { Атомарно під'єднує джерело з готовим пакетом дій. }
-    function ConnectSource(
-      const Source: TActionSource;
-      const Specs: array of TActionSpec;
-      OwnerContext: LongInt;
-      Execute: TActionExecutorProc;
-      out Error: TActionError
-    ): Boolean;
-
-    { Вилучає всі дії джерела та його виконавця однією операцією. }
-    function DisconnectSource(
-      const Source: TActionSource;
-      out ActionsRemoved: LongInt;
-      out ExecutorRemoved: Boolean;
-      out Error: TActionError
-    ): Boolean;
-
-    { Власник може змінювати доступність лише власних дій. }
-    function SetActionState(
-      const Source: TActionSource;
-      const Identifier: string;
-      Availability: TActionAvailability;
-      const DisabledReason: string;
-      Checked: Boolean;
-      out Error: TActionError
-    ): Boolean;
-
-    { Усі способи взаємодії викликають цей самий диспетчер. }
-    function Dispatch(
-      const Source: TActionSource;
-      const Identifier: string;
-      Context: TActionContext;
-      out ActionIndex: LongInt
-    ): TActionDispatchResult;
-
-    { Безпечне читання: кількість і копія опису, без mutable-покажчика. }
-    function ActionCount: LongInt;
-    function ReadAction(Index: LongInt; out Action: TActionSpec): Boolean;
-    function FindAction(const Identifier: string): LongInt;
-
-    { Проєкція містить лише копії дій заданого джерела у його локальному порядку.
-      Її можна передавати до пошуку/побудови меню, але зміна копії не змінює Крону. }
-    function SourceActionCount(const Source: TActionSource): LongInt;
-    function ReadSourceAction(
-      const Source: TActionSource;
-      SourceIndex: LongInt;
-      out Action: TActionSpec;
-      out RegistryIndex: LongInt
-    ): Boolean;
-    function CopySourceActions(
-      const Source: TActionSource;
-      out Snapshot: TActionRegistry
-    ): Boolean;
   end;
 
-implementation
+{ Починає життєвий цикл джерела до появи першої дії.
+  Потрібно для AppDefine/AppAdopt, які оголошують дії поступово. }
+procedure KronaInit(var K: TKrona);
 
-procedure TKrona.Init;
-begin
-  ActionRegistryInit(FActions);
-  ActionExecutorRegistryInit(FExecutors);
-end;
-
-function TKrona.RegisterSource(
+function KronaRegisterSource(
+  var K: TKrona;
   const Source: TActionSource;
   OwnerContext: LongInt;
   Execute: TActionExecutorProc;
-  out Error: TActionError
+  var Error: TActionError
 ): Boolean;
-begin
-  Result := ActionExecutorRegister(FExecutors, Source, OwnerContext,
-    Execute, Error);
-end;
 
-function TKrona.RegisterAction(
+{ Додає одну дію вже під'єднаного джерела до спільного реєстру. }
+function KronaRegisterAction(
+  var K: TKrona;
   const Source: TActionSource;
   const Action: TActionSpec;
-  out Error: TActionError
+  var Error: TActionError
 ): Boolean;
-begin
-  Error := '';
-  if not ActionExecutorHasSource(FExecutors, Source) then
-  begin
-    Error := 'джерело не має зареєстрованого виконавця';
-    Exit(False);
-  end;
-  Result := ActionRegistryRegisterFromSource(FActions, Source, Action, Error);
-end;
 
-function TKrona.ConnectSource(
+{ Атомарно під'єднує джерело з готовим пакетом дій. }
+function KronaConnectSource(
+  var K: TKrona;
   const Source: TActionSource;
   const Specs: array of TActionSpec;
   OwnerContext: LongInt;
   Execute: TActionExecutorProc;
-  out Error: TActionError
+  var Error: TActionError
 ): Boolean;
-begin
-  Result := ActionSourceConnect(FActions, FExecutors, Source,
-    Specs, OwnerContext, Execute, Error);
-end;
 
-function TKrona.DisconnectSource(
+{ Вилучає всі дії джерела та його виконавця однією операцією. }
+function KronaDisconnectSource(
+  var K: TKrona;
   const Source: TActionSource;
-  out ActionsRemoved: LongInt;
-  out ExecutorRemoved: Boolean;
-  out Error: TActionError
+  var ActionsRemoved: LongInt;
+  var ExecutorRemoved: Boolean;
+  var Error: TActionError
 ): Boolean;
-begin
-  Result := ActionSourceDisconnect(FActions, FExecutors,
-    Source, ActionsRemoved, ExecutorRemoved, Error);
-end;
 
-function TKrona.SetActionState(
+{ Власник може змінювати доступність лише власних дій. }
+function KronaSetActionState(
+  var K: TKrona;
   const Source: TActionSource;
   const Identifier: string;
   Availability: TActionAvailability;
   const DisabledReason: string;
   Checked: Boolean;
-  out Error: TActionError
+  var Error: TActionError
 ): Boolean;
-begin
-  Result := ActionRegistrySetStateFromSource(FActions, Source,
-    Identifier, Availability, DisabledReason, Checked, Error);
-end;
 
-function TKrona.Dispatch(
+{ Усі способи взаємодії викликають цей самий диспетчер. }
+function KronaDispatch(
+  var K: TKrona;
   const Source: TActionSource;
   const Identifier: string;
   Context: TActionContext;
-  out ActionIndex: LongInt
+  var ActionIndex: LongInt
+): TActionDispatchResult;
+
+{ Безпечне читання: кількість і копія опису, без mutable-покажчика. }
+function KronaActionCount(var K: TKrona): LongInt;
+function KronaReadAction(var K: TKrona; Index: LongInt; var Action: TActionSpec): Boolean;
+function KronaFindAction(var K: TKrona; const Identifier: string): LongInt;
+
+{ Проєкція містить лише копії дій заданого джерела у його локальному порядку.
+  Її можна передавати до пошуку/побудови меню, але зміна копії не змінює Крону. }
+function KronaSourceActionCount(var K: TKrona; const Source: TActionSource): LongInt;
+function KronaReadSourceAction(
+  var K: TKrona;
+  const Source: TActionSource;
+  SourceIndex: LongInt;
+  var Action: TActionSpec;
+  var RegistryIndex: LongInt
+): Boolean;
+function KronaCopySourceActions(
+  var K: TKrona;
+  const Source: TActionSource;
+  var Snapshot: TActionRegistry
+): Boolean;
+
+implementation
+
+procedure KronaInit(var K: TKrona);
+begin
+  ActionRegistryInit(K.FActions);
+  ActionExecutorRegistryInit(K.FExecutors);
+end;
+
+function KronaRegisterSource(
+  var K: TKrona;
+
+  const Source: TActionSource;
+  OwnerContext: LongInt;
+  Execute: TActionExecutorProc;
+  var Error: TActionError
+): Boolean;
+begin
+  KronaRegisterSource := ActionExecutorRegister(K.FExecutors, Source, OwnerContext,
+    Execute, Error);
+end;
+
+function KronaRegisterAction(
+  var K: TKrona;
+
+  const Source: TActionSource;
+  const Action: TActionSpec;
+  var Error: TActionError
+): Boolean;
+begin
+  Error := '';
+  if not ActionExecutorHasSource(K.FExecutors, Source) then
+  begin
+    Error := 'джерело не має зареєстрованого виконавця';
+    Exit(False);
+  end;
+  KronaRegisterAction := ActionRegistryRegisterFromSource(K.FActions, Source, Action, Error);
+end;
+
+function KronaConnectSource(
+  var K: TKrona;
+
+  const Source: TActionSource;
+  const Specs: array of TActionSpec;
+  OwnerContext: LongInt;
+  Execute: TActionExecutorProc;
+  var Error: TActionError
+): Boolean;
+begin
+  KronaConnectSource := ActionSourceConnect(K.FActions, K.FExecutors, Source,
+    Specs, OwnerContext, Execute, Error);
+end;
+
+function KronaDisconnectSource(
+  var K: TKrona;
+
+  const Source: TActionSource;
+  var ActionsRemoved: LongInt;
+  var ExecutorRemoved: Boolean;
+  var Error: TActionError
+): Boolean;
+begin
+  KronaDisconnectSource := ActionSourceDisconnect(K.FActions, K.FExecutors,
+    Source, ActionsRemoved, ExecutorRemoved, Error);
+end;
+
+function KronaSetActionState(
+  var K: TKrona;
+
+  const Source: TActionSource;
+  const Identifier: string;
+  Availability: TActionAvailability;
+  const DisabledReason: string;
+  Checked: Boolean;
+  var Error: TActionError
+): Boolean;
+begin
+  KronaSetActionState := ActionRegistrySetStateFromSource(K.FActions, Source,
+    Identifier, Availability, DisabledReason, Checked, Error);
+end;
+
+function KronaDispatch(
+  var K: TKrona;
+
+  const Source: TActionSource;
+  const Identifier: string;
+  Context: TActionContext;
+  var ActionIndex: LongInt
 ): TActionDispatchResult;
 begin
-  Result := ActionDispatch(FActions, FExecutors, Source,
+  KronaDispatch := ActionDispatch(K.FActions, K.FExecutors, Source,
     Identifier, Context, ActionIndex);
 end;
 
-function TKrona.ActionCount: LongInt;
+function KronaActionCount(var K: TKrona): LongInt;
 begin
-  Result := -1;
-  if (FActions.Count < 0) or (FActions.Count > ActionMax) then
+  KronaActionCount := -1;
+  if (K.FActions.Count < 0) or (K.FActions.Count > ActionMax) then
     Exit;
-  Result := FActions.Count;
+  KronaActionCount := K.FActions.Count;
 end;
 
-function TKrona.ReadAction(Index: LongInt; out Action: TActionSpec): Boolean;
+function KronaReadAction(
+  var K: TKrona;
+  Index: LongInt; var Action: TActionSpec): Boolean;
 begin
   Action := Default(TActionSpec);
-  Result := False;
-  if (FActions.Count < 0) or (FActions.Count > ActionMax) or
-     (Index < 0) or (Index >= FActions.Count) then
+  KronaReadAction := False;
+  if (K.FActions.Count < 0) or (K.FActions.Count > ActionMax) or
+     (Index < 0) or (Index >= K.FActions.Count) then
     Exit;
-  Action := FActions.Items[Index];
-  Result := True;
+  Action := K.FActions.Items[Index];
+  KronaReadAction := True;
 end;
 
-function TKrona.FindAction(const Identifier: string): LongInt;
+function KronaFindAction(
+  var K: TKrona;
+  const Identifier: string): LongInt;
 begin
-  Result := -1;
-  if (FActions.Count < 0) or (FActions.Count > ActionMax) then
+  KronaFindAction := -1;
+  if (K.FActions.Count < 0) or (K.FActions.Count > ActionMax) then
     Exit;
-  Result := ActionRegistryFindId(FActions, Identifier);
+  KronaFindAction := ActionRegistryFindId(K.FActions, Identifier);
 end;
 
-function TKrona.SourceActionCount(const Source: TActionSource): LongInt;
+function KronaSourceActionCount(
+  var K: TKrona;
+  const Source: TActionSource): LongInt;
 var
-  I: LongInt;
+  I, N: LongInt;
 begin
-  Result := -1;
+  N := -1;
   if not ActionSourceValid(Source) or
-     (FActions.Count < 0) or (FActions.Count > ActionMax) then
+     (K.FActions.Count < 0) or (K.FActions.Count > ActionMax) then
+  begin
+    KronaSourceActionCount := N;
     Exit;
-  Result := 0;
-  for I := 0 to FActions.Count - 1 do
-    if ActionSourceEqual(FActions.Items[I].Source, Source) then
-      Inc(Result);
+  end;
+  N := 0;
+  for I := 0 to K.FActions.Count - 1 do
+    if ActionSourceEqual(K.FActions.Items[I].Source, Source) then
+      Inc(N);
+  KronaSourceActionCount := N;
 end;
 
-function TKrona.ReadSourceAction(
+function KronaReadSourceAction(
+  var K: TKrona;
+
   const Source: TActionSource;
   SourceIndex: LongInt;
-  out Action: TActionSpec;
-  out RegistryIndex: LongInt
+  var Action: TActionSpec;
+  var RegistryIndex: LongInt
 ): Boolean;
 var
   I, Seen: LongInt;
 begin
   Action := Default(TActionSpec);
   RegistryIndex := -1;
-  Result := False;
+  KronaReadSourceAction := False;
   if not ActionSourceValid(Source) or (SourceIndex < 0) or
-     (FActions.Count < 0) or (FActions.Count > ActionMax) then
+     (K.FActions.Count < 0) or (K.FActions.Count > ActionMax) then
     Exit;
   Seen := 0;
-  for I := 0 to FActions.Count - 1 do
-    if ActionSourceEqual(FActions.Items[I].Source, Source) then
+  for I := 0 to K.FActions.Count - 1 do
+    if ActionSourceEqual(K.FActions.Items[I].Source, Source) then
     begin
       if Seen = SourceIndex then
       begin
-        Action := FActions.Items[I];
+        Action := K.FActions.Items[I];
         RegistryIndex := I;
         Exit(True);
       end;
@@ -252,27 +285,29 @@ begin
     end;
 end;
 
-function TKrona.CopySourceActions(
+function KronaCopySourceActions(
+  var K: TKrona;
+
   const Source: TActionSource;
-  out Snapshot: TActionRegistry
+  var Snapshot: TActionRegistry
 ): Boolean;
 var
   I: LongInt;
 begin
   ActionRegistryInit(Snapshot);
-  Result := False;
+  KronaCopySourceActions := False;
   if not ActionSourceValid(Source) or
-     (FActions.Count < 0) or (FActions.Count > ActionMax) then
+     (K.FActions.Count < 0) or (K.FActions.Count > ActionMax) then
     Exit;
-  for I := 0 to FActions.Count - 1 do
-    if ActionSourceEqual(FActions.Items[I].Source, Source) then
+  for I := 0 to K.FActions.Count - 1 do
+    if ActionSourceEqual(K.FActions.Items[I].Source, Source) then
     begin
       if Snapshot.Count >= ActionMax then
         Exit(False);
-      Snapshot.Items[Snapshot.Count] := FActions.Items[I];
+      Snapshot.Items[Snapshot.Count] := K.FActions.Items[I];
       Inc(Snapshot.Count);
     end;
-  Result := True;
+  KronaCopySourceActions := True;
 end;
 
 end.

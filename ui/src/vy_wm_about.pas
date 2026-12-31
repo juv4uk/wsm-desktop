@@ -11,12 +11,12 @@
 }
 unit vy_wm_about;
 
-{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
 uses
-  vy_wm_types, vy_region;
+  vy_wm_types, vy_region, vy_wm_menu, vy_wm_dock, vy_wm_windows, vy_wm_core;
 
 const
   AboutW = 232;
@@ -29,7 +29,7 @@ const
 function FormatUptime(Sec: Int64): string;
 
 { Вікно "Про систему": відкривається вишнею у стрічці меню. Анімація лише у видимому вікні. }
-procedure WmAboutInfo(const Wm: TWm; out Info: TAboutInfo);
+procedure WmAboutInfo(const Wm: TWm; var Info: TAboutInfo);
 procedure WmAboutOpen(var Wm: TWm; var Damage: TRegion);
 procedure WmAboutTick(var Wm: TWm; var Damage: TRegion);
 { Ненав'язлива присвята з контекстного меню. }
@@ -45,7 +45,7 @@ procedure WmWishTake(var Wm: TWm; var Damage: TRegion);
 implementation
 
 uses
-  vy_wm, vy_ctrl, vy_layout, vy_frametime, vy_os;
+  vy_ctrl, vy_layout, vy_frametime, vy_os;
 
 function FormatUptime(Sec: Int64): string;
 const
@@ -59,14 +59,14 @@ begin
   if Sec < 0 then
     Sec := 0;
   if Sec >= 3600 then
-    Result := OsIntToStr(Sec div 3600) + HourTail + OsIntToStr((Sec mod 3600) div 60) + MinEnd
+    FormatUptime := OsIntToStr(Sec div 3600) + HourTail + OsIntToStr((Sec mod 3600) div 60) + MinEnd
   else if Sec >= 60 then
-    Result := OsIntToStr(Sec div 60) + MinTail + OsIntToStr(Sec mod 60) + SecTail
+    FormatUptime := OsIntToStr(Sec div 60) + MinTail + OsIntToStr(Sec mod 60) + SecTail
   else
-    Result := OsIntToStr(Sec) + SecTail;
+    FormatUptime := OsIntToStr(Sec) + SecTail;
 end;
 
-procedure WmAboutInfo(const Wm: TWm; out Info: TAboutInfo);
+procedure WmAboutInfo(const Wm: TWm; var Info: TAboutInfo);
 const
   { Пасхалка: покличте вікно ще раз, поки воно відкрите. }
   Cherries: array[0..4] of string = (

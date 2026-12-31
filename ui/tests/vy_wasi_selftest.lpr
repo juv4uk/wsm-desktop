@@ -6,7 +6,7 @@ program vy_wasi_selftest;
 
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF}
-  SysUtils, Classes, vy_wasm, vy_wasi, wsm_wasi_files;
+  SysUtils, Classes, vy_wasm_types, vy_wasm, vy_wasi, wsm_wasi_files;
 
 var
   Checks, Failures: LongInt;

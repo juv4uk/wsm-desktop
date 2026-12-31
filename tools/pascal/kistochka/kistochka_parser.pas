@@ -262,48 +262,6 @@ end;
 
 procedure ParseRecordFields(var P: TParser); forward;
 
-{ Маркер секції видимості advancedrecords. Приймаються рівно `private` і
-  `public`: це не ключові слова мови Кісточки (їх немає в таблиці лексера), а
-  звичайні ідентифікатори, тому порівнюємо написання.
-
-  Чому тільки два: у записі FPC `private` означає «приватне в межах модуля»,
-  тож ззовні запису поле й далі видно, і окремої моделі видимості не треба -
-  саме на цьому тримається `kernel/wsm_dma.pas`, який пише `Proof.F*` ззовні.
-  `strict private` FPC приймає, але ховає поле від усього модуля; Кісточка
-  такої видимості не має, тож приймати його означало б дозволити доступ, який
-  FPC забороняє, - це відмова. `protected`, `published` і `strict protected`
-  FPC у записах не приймає зовсім (перевірено 3.3.1) - теж відмова. }
-function IsRecordSectionMarker(const P: TParser): Boolean;
-begin
-  IsRecordSectionMarker :=
-    AsmTokenIsWord(P, P.Current, 'private') or
-    AsmTokenIsWord(P, P.Current, 'public');
-end;
-
-{ `property Name: Type read Field;` - read-only властивість над полем того
-  самого запису. Це єдина форма, яку вживає ядро (`kernel/wsm_dma.pas:37-40`).
-  Getter-функція, `write`, `index`, `default` і `stored` лишаються відмовою:
-  вони вимагають методів у записі, яких у підмножині немає. }
-procedure ParseRecordProperty(var P: TParser);
-var
-  NodeId, PreviousParent: TAstNodeId;
-begin
-  AstEnter(P, akPropertyDeclaration, NodeId, PreviousParent);
-  Expect(P, tkProperty);
-  ExpectIdentifier(P);
-  Expect(P, tkColon);
-  ParseTypeSpec(P);
-  if not AsmTokenIsWord(P, P.Current, 'read') then
-    SetFailure(P, peForbiddenConstruct)
-  else
-  begin
-    Advance(P);
-    ExpectIdentifier(P);
-    Expect(P, tkSemicolon);
-  end;
-  AstLeave(P, NodeId, PreviousParent);
-end;
-
 procedure ParseRecordFields(var P: TParser);
 var
   FieldCount: LongInt;
@@ -312,23 +270,14 @@ begin
   FieldCount := 0;
   while not P.Failed do
   begin
-    if IsRecordSectionMarker(P) then
-    begin
-      Advance(P);
-      Continue;
-    end;
-    if AsmTokenIsWord(P, P.Current, 'strict') or
+    if AsmTokenIsWord(P, P.Current, 'private') or
+       AsmTokenIsWord(P, P.Current, 'public') or
+       AsmTokenIsWord(P, P.Current, 'strict') or
        AsmTokenIsWord(P, P.Current, 'protected') or
        AsmTokenIsWord(P, P.Current, 'published') then
     begin
       SetFailure(P, peForbiddenConstruct);
       Break;
-    end;
-    if P.Current.Kind = tkProperty then
-    begin
-      ParseRecordProperty(P);
-      FieldCount := FieldCount + 1;
-      Continue;
     end;
     if P.Current.Kind <> tkIdentifier then
       Break;
@@ -485,10 +434,16 @@ begin
           Тіло не генерується, тож директива лише позначає підпис -
           межу сумісності перевіряє ProceduralDesc. }
         if (P.Ast <> nil) and (NodeId <> KISTOCHKA_AST_NO_NODE) and
-           AsmTokenIsWord(P, P.Current, 'cdecl') then
+           (AsmTokenIsWord(P, P.Current, 'cdecl') or
+            AsmTokenIsWord(P, P.Current, 'ms_abi_default') or
+            AsmTokenIsWord(P, P.Current, 'ms_abi_cdecl')) then
         begin
-          P.Ast^.Nodes[NodeId].Value :=
-            P.Ast^.Nodes[NodeId].Value or KISTOCHKA_ROUTINE_CDECL;
+          if AsmTokenIsWord(P, P.Current, 'cdecl') then
+            P.Ast^.Nodes[NodeId].Value :=
+              P.Ast^.Nodes[NodeId].Value or KISTOCHKA_ROUTINE_CDECL
+          else
+            P.Ast^.Nodes[NodeId].Value :=
+              P.Ast^.Nodes[NodeId].Value or KISTOCHKA_ROUTINE_MS_ABI;
           Advance(P);
         end;
       end;
@@ -620,6 +575,22 @@ begin
     Expect(P, tkRParen);
     AstLeave(P, NodeId, PreviousParent);
   end
+  else if (P.Current.Kind = tkLParen) and ParenHoldsComma(P) then
+  begin
+    { Вкладений сталий масив: ((0, 32, ...), (...)) - багатовимірна стала.
+      Вузол той самий akExpression, що й у зовнішнього масиву, тож
+      розкладку знає кодогенератор. }
+    AstEnter(P, akExpression, NodeId, PreviousParent);
+    Advance(P);
+    ParseConstArrayElement(P);
+    while not P.Failed and (P.Current.Kind = tkComma) do
+    begin
+      Advance(P);
+      ParseConstArrayElement(P);
+    end;
+    Expect(P, tkRParen);
+    AstLeave(P, NodeId, PreviousParent);
+  end
   else
     ParseExpression(P);
 end;
@@ -690,12 +661,19 @@ begin
       як пише FPC. Позначаємо вузол типу; межу сумісності перевіряє
       ProceduralDesc. }
     if (not P.Failed) and (P.Ast <> nil) and
-       AsmTokenIsWord(P, P.Current, 'cdecl') and
+       (AsmTokenIsWord(P, P.Current, 'cdecl') or
+        AsmTokenIsWord(P, P.Current, 'ms_abi_default') or
+        AsmTokenIsWord(P, P.Current, 'ms_abi_cdecl')) and
        (P.Ast^.Nodes[DeclId].LastChild >= 0) then
     begin
-      P.Ast^.Nodes[P.Ast^.Nodes[DeclId].LastChild].Value :=
-        P.Ast^.Nodes[P.Ast^.Nodes[DeclId].LastChild].Value or
-        KISTOCHKA_ROUTINE_CDECL;
+      if AsmTokenIsWord(P, P.Current, 'cdecl') then
+        P.Ast^.Nodes[P.Ast^.Nodes[DeclId].LastChild].Value :=
+          P.Ast^.Nodes[P.Ast^.Nodes[DeclId].LastChild].Value or
+          KISTOCHKA_ROUTINE_CDECL
+      else
+        P.Ast^.Nodes[P.Ast^.Nodes[DeclId].LastChild].Value :=
+          P.Ast^.Nodes[P.Ast^.Nodes[DeclId].LastChild].Value or
+          KISTOCHKA_ROUTINE_MS_ABI;
       Advance(P);
       Expect(P, tkSemicolon);
     end;
@@ -1163,6 +1141,8 @@ begin
   while not P.Failed and
     (AsmTokenIsWord(P, P.Current, 'cdecl') or
      AsmTokenIsWord(P, P.Current, 'stdcall') or
+     AsmTokenIsWord(P, P.Current, 'ms_abi_default') or
+     AsmTokenIsWord(P, P.Current, 'ms_abi_cdecl') or
      AsmTokenIsWord(P, P.Current, 'inline') or
      AsmTokenIsWord(P, P.Current, 'public') or
      AsmTokenIsWord(P, P.Current, 'export') or
@@ -1211,7 +1191,7 @@ begin
                 P.Ast^.Nodes[NodeId].Value or KISTOCHKA_ROUTINE_PUBLIC_NAME or
                 KISTOCHKA_ROUTINE_ALIAS;
               P.Ast^.Nodes[NodeId].ExportNameOffset := P.Current.Offset;
-              P.Ast^.Nodes[NodeId].ExportNameLength := P.Current.Length;
+              P.Ast^.Nodes[NodeId].ExportNameLength := Word(P.Current.Length);
             end;
             Advance(P);
           end;
@@ -1245,6 +1225,13 @@ begin
           P.Ast^.Nodes[NodeId].Value or KISTOCHKA_ROUTINE_EXTERNAL;
       IsExternal := True;
       Advance(P);
+      { external 'c' name 'time': перед name може стояти ім'я бібліотеки
+        рядком (external 'c'). Власний образ зовнішніх бібліотек не лінкує,
+        тож ім'я лише приймається, а виклик відхилить кодогенератор. }
+      { Ім'я бібліотеки буває з одного символа (external 'c'): лексер дає
+        його токеном символьного літерала, а не рядка. }
+      if (P.Current.Kind = tkString) or (P.Current.Kind = tkCharacter) then
+        Advance(P);
       if AsmTokenIsWord(P, P.Current, 'name') then
       begin
         Advance(P);
@@ -1257,7 +1244,7 @@ begin
           if (P.Ast <> nil) and (NodeId <> KISTOCHKA_AST_NO_NODE) then
           begin
             P.Ast^.Nodes[NodeId].ExportNameOffset := P.Current.Offset;
-            P.Ast^.Nodes[NodeId].ExportNameLength := P.Current.Length;
+            P.Ast^.Nodes[NodeId].ExportNameLength := Word(P.Current.Length);
           end;
           Advance(P);
         end;
@@ -1286,7 +1273,7 @@ begin
             P.Ast^.Nodes[NodeId].Value :=
               P.Ast^.Nodes[NodeId].Value or KISTOCHKA_ROUTINE_PUBLIC_NAME;
             P.Ast^.Nodes[NodeId].ExportNameOffset := P.Current.Offset;
-            P.Ast^.Nodes[NodeId].ExportNameLength := P.Current.Length;
+            P.Ast^.Nodes[NodeId].ExportNameLength := Word(P.Current.Length);
           end;
           Advance(P);
         end;
@@ -1302,6 +1289,10 @@ begin
       else if AsmTokenIsWord(P, P.Current, 'stdcall') then
         P.Ast^.Nodes[NodeId].Value :=
           P.Ast^.Nodes[NodeId].Value or KISTOCHKA_ROUTINE_STDCALL
+      else if AsmTokenIsWord(P, P.Current, 'ms_abi_default') or
+              AsmTokenIsWord(P, P.Current, 'ms_abi_cdecl') then
+        P.Ast^.Nodes[NodeId].Value :=
+          P.Ast^.Nodes[NodeId].Value or KISTOCHKA_ROUTINE_MS_ABI
       else
         P.Ast^.Nodes[NodeId].Value :=
           P.Ast^.Nodes[NodeId].Value or KISTOCHKA_ROUTINE_INLINE;
@@ -1494,7 +1485,7 @@ begin
           SetFailure(P, peUnexpectedToken);
       end;
 
-    tkInteger, tkCharacter, tkString, tkTrue, tkFalse, tkNil:
+    tkInteger, tkReal, tkCharacter, tkString, tkTrue, tkFalse, tkNil:
       begin
         Advance(P);
         while (P.Current.Kind = tkString) or (P.Current.Kind = tkCharacter) do
@@ -1999,6 +1990,11 @@ begin
     else
       SetFailure(P, peUnexpectedToken);
   end;
+
+  { Режим може стояти як перед program/unit, так і після заголовка program.
+    Зберігаємо завершений режим одиниці після проходу її директив. }
+  if P.Ast <> nil then
+    P.Ast^.FpcMode := P.Lexer.FpcMode;
 
   if not P.Failed and (P.Current.Kind <> tkEof) then
     SetFailure(P, peTrailingInput);

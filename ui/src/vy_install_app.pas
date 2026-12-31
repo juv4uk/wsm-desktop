@@ -10,13 +10,13 @@
 }
 unit vy_install_app;
 
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
 uses
   vy_wm_types,
-  vy_region, vy_wm, vy_install, vy_install_hw, vy_install_pkgs;
+  vy_region, vy_install, vy_install_hw, vy_install_pkgs, vy_wm_menu, vy_wm_windows;
 
 const
   AppInstaller = 6;   { номер програми в TWm.Apps }
@@ -34,11 +34,11 @@ procedure InstallerAppEvidenceFromPackages(Source: TPkgSource; var Ev: TInstalle
 procedure InstallerAppEvidenceCurrent(const Hw: THwSnapshot; var Ev: TInstallerEvidence);
 
 { Host володіє provider-ом і має тримати його живим; nil означає, що інвентаризації немає. }
-procedure InstallerAppSetHardwareProvider(Provider: THwProvider);
+procedure InstallerAppSetHardwareProvider(const Provider: THwProvider);
 
 type
   { Те саме без об'єкта (для ядра): знімок питають у мить відкриття. }
-  TInstallerHwSource = procedure(out Hw: THwSnapshot);
+  TInstallerHwSource = procedure(var Hw: THwSnapshot);
   { Host пише образ системи в новий файл і повертає підсумок для людини. }
   TInstallerImageWriter = function: string;
 
@@ -57,14 +57,14 @@ procedure InstallerAppTake(var Wm: TWm; var Damage: TRegion);
 implementation
 
 uses
-  SysUtils, vy_actions, vy_app, vy_install_dlg, vy_install_shell,
+  SysUtils, vy_actions, vy_app, vy_install_dlg, vy_install_rules, vy_install_shell,
   vy_install_plan, vy_install_view;
 
 var
   Sess: TInstallerShellSession;
   Ready: Boolean = False;
   EvKey: string = '';
-  AppHwProvider: THwProvider = nil;
+  AppHwProvider: THwProvider;
   AppHwSource: TInstallerHwSource = nil;
   AppPkgSource: TPkgSource = nil;
   AppImageWriter: TInstallerImageWriter = nil;
@@ -76,7 +76,7 @@ begin
   ImageStatus := '';
 end;
 
-procedure InstallerAppSetHardwareProvider(Provider: THwProvider);
+procedure InstallerAppSetHardwareProvider(const Provider: THwProvider);
 begin
   AppHwProvider := Provider;
 end;
@@ -154,7 +154,7 @@ end;
 
 function EvidenceKey(const Hw: THwSnapshot): string;
 begin
-  Result := Hw.ReportId + '|' + IntToStr(Ord(Hw.Report)) + '|' + Hw.ProfileSlug + '|' +
+  EvidenceKey := Hw.ReportId + '|' + IntToStr(Ord(Hw.Report)) + '|' + Hw.ProfileSlug + '|' +
     IntToStr(Ord(Hw.ProfileHasEvidence)) + IntToStr(Ord(Hw.ProfileMatchesReport)) + '|' +
     IntToStr(Hw.SelectedDiskIndex);
 end;
@@ -178,13 +178,13 @@ end;
 function InstallerCommandId(Command: TInstallerCommand): ShortString;
 begin
   case Command of
-    icBack:    Result := 'installer.back';
-    icNext:    Result := 'installer.next';
-    icCancel:  Result := 'installer.cancel';
-    icPreview: Result := 'installer.preview';
-    icJournal: Result := 'installer.journal';
+    icBack:    InstallerCommandId := 'installer.back';
+    icNext:    InstallerCommandId := 'installer.next';
+    icCancel:  InstallerCommandId := 'installer.cancel';
+    icPreview: InstallerCommandId := 'installer.preview';
+    icJournal: InstallerCommandId := 'installer.journal';
   else
-    Result := '';
+    InstallerCommandId := '';
   end;
 end;
 
@@ -194,7 +194,7 @@ var
   Command: TInstallerCommand;
   Id: ShortString;
 begin
-  Result := False;
+  InstallerRegisterActions := False;
   if not AppDeclared(AppInstaller) then
   begin
     if AppAdopt('WSM - Інсталятор', AppInstaller, 7) < 0 then
@@ -216,14 +216,14 @@ begin
       InstallerCommandLabel(Command), '', InstallerViewCommandCode(Command)) then
       Exit;
   end;
-  Result := True;
+  InstallerRegisterActions := True;
 end;
 
 function InstallerCommandAvailable(Command: TInstallerCommand): Boolean;
 begin
-  Result := InstallerCommandEnabled(Sess.State, Command);
+  InstallerCommandAvailable := InstallerCommandEnabled(Sess.State, Command);
   if Command = icNext then
-    Result := Result and InstallerStepAllowsNext(
+    InstallerCommandAvailable := InstallerCommandAvailable and InstallerStepAllowsNext(
       Sess.State.Current, Sess.Hw, Sess.State.Evidence);
 end;
 
@@ -231,17 +231,17 @@ function InstallerCommandReason(Command: TInstallerCommand): ShortString;
 var
   N: LongInt;
 begin
-  Result := InstallerCommandDisabledReason(Command, Sess.State.Current,
+  InstallerCommandReason := InstallerCommandDisabledReason(Command, Sess.State.Current,
     Sess.Hw, Sess.State.Evidence);
-  if Result = '' then
-    Result := 'Команда недоступна в поточному стані.';
-  N := Length(Result);
+  if InstallerCommandReason = '' then
+    InstallerCommandReason := 'Команда недоступна в поточному стані.';
+  N := Length(InstallerCommandReason);
   if N > ActionReasonMax then
     N := ActionReasonMax;
-  while (N > 0) and (N < Length(Result)) and
-        ((Ord(Result[N + 1]) and $C0) = $80) do
+  while (N > 0) and (N < Length(InstallerCommandReason)) and
+        ((Ord(InstallerCommandReason[N + 1]) and $C0) = $80) do
     Dec(N);
-  Result := Copy(Result, 1, N);
+  InstallerCommandReason := Copy(InstallerCommandReason, 1, N);
 end;
 
 function InstallerMenuReasonText(const Value: ShortString): ShortString;
@@ -254,7 +254,7 @@ begin
   while (N > 0) and (N < Length(Value)) and
         ((Ord(Value[N + 1]) and $C0) = $80) do
     Dec(N);
-  Result := Copy(Value, 1, N);
+  InstallerMenuReasonText := Copy(Value, 1, N);
 end;
 
 function InstallerSyncActions(var Wm: TWm; var Damage: TRegion): Boolean;
@@ -267,7 +267,7 @@ var
   Error: TActionError;
   Reason, Id: ShortString;
 begin
-  Result := False;
+  InstallerSyncActions := False;
   if not AppDeclared(AppInstaller) then
     Exit;
   Registry := AppActionRegistry(AppInstaller);
@@ -319,7 +319,7 @@ begin
     WmMenuReload(Wm);
     WmMenuSync(Wm, Damage);
   end;
-  Result := True;
+  InstallerSyncActions := True;
 end;
 
 procedure InstallerAppOpen(var Wm: TWm; var Damage: TRegion);
@@ -354,9 +354,9 @@ end;
 
 function InstallerAppCommand(var Wm: TWm; App, Cmd: LongInt; var Damage: TRegion): Boolean;
 begin
-  Result := Ready and (App = AppInstaller) and
+  InstallerAppCommand := Ready and (App = AppInstaller) and
     InstallerShellDispatchAppCommand(Wm, Sess, App, Cmd, Damage);
-  if Result then
+  if InstallerAppCommand then
     InstallerSyncActions(Wm, Damage);
 end;
 

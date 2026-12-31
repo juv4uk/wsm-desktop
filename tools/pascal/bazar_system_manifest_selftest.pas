@@ -16,7 +16,9 @@ const
 var
   Checks, Failures, I: LongInt;
   IndexText, ManifestText, RebuiltText, BadText, ErrorText, IndexPath: string;
-  Manifest: TSystemManifest;
+  HwText, HwBlock, HwDigest: string;
+  Manifest, HwManifest: TSystemManifest;
+  Hw: TSystemHw;
   PackageIds: TSystemPackageIds;
 
 procedure Check(const Name: string; Condition: Boolean);
@@ -171,6 +173,79 @@ begin
   Check('an invalid narinfo filename in the cache index is rejected',
     not BazarCacheIndexParse(
       'demo-1.0-0123456 ../escape.narinfo' + #10, PackageIds, ErrorText));
+
+  { --- блок заліза (ADR 0050): hw.* + hw-digest --- }
+  Check('manifest без блоку hw не має HasHw',
+    BazarSystemManifestParse(ManifestText, IndexText, HwManifest, ErrorText) and
+    not HwManifest.HasHw);
+
+  Hw.CpuLevel := 2;
+  Hw.Screen := '1920x1080';
+  Hw.MemoryMib := 8192;
+  Hw.Board := 'x86_64-generic';
+  SetLength(Hw.Devices, 1);
+  SetLength(Hw.Drivers, 1);
+  Hw.Devices[0] := 'pci:8086:1234';
+  Hw.Drivers[0] := 'wsm.kernel_hw';
+  Hw.BlockText := '';
+  Hw.Digest := '';
+  Check('канонічний блок hw збирається',
+    BazarSystemHwBlockBuild(Hw, HwBlock, ErrorText));
+  HwDigest := BazarSystemHwBlockDigest(HwBlock);
+  Check('digest блоку hw має вигляд sha256:<64 hex>',
+    (Length(HwDigest) = 71) and (Copy(HwDigest, 1, 7) = 'sha256:'));
+
+  HwText := ManifestText + HwBlock + 'hw-digest=' + HwDigest + #10;
+  Check('маніфест із блоком hw розбирається',
+    BazarSystemManifestParse(HwText, IndexText, HwManifest, ErrorText));
+  Check('HasHw і поля заліза прочитані',
+    HwManifest.HasHw and (HwManifest.Hw.CpuLevel = 2) and
+    (HwManifest.Hw.Screen = '1920x1080') and
+    (HwManifest.Hw.MemoryMib = 8192) and
+    (HwManifest.Hw.Board = 'x86_64-generic') and
+    (Length(HwManifest.Hw.Devices) = 1) and
+    (HwManifest.Hw.Devices[0] = 'pci:8086:1234') and
+    (HwManifest.Hw.Drivers[0] = 'wsm.kernel_hw'));
+  Check('hw-digest зберігся',
+    HwManifest.Hw.Digest = HwDigest);
+  { Раніші перевірки могли зіпсувати PackageIds — беремо індекс знову. }
+  Check('індекс знову розбирається для запису',
+    BazarCacheIndexParse(IndexText, PackageIds, ErrorText));
+  Check('запис із блоком hw повертає той самий текст',
+    BazarSystemManifestSerialize(HwManifest, PackageIds, RebuiltText,
+      ErrorText) and (RebuiltText = HwText));
+
+  Check('хибний hw-digest відхиляється',
+    ParseRejects(ManifestText + HwBlock +
+      'hw-digest=sha256:' + StringOfChar('0', 64) + #10));
+  Check('блок hw без hw-digest відхиляється',
+    ParseRejects(ManifestText + HwBlock));
+  Check('hw-digest без блоку hw відхиляється',
+    ParseRejects(ManifestText + 'hw-digest=' + HwDigest + #10));
+  Check('неканонічний порядок у блоці hw відхиляється',
+    ParseRejects(ManifestText +
+      ReplaceOnce(HwBlock, 'hw.cpu-level=v2' + #10 + 'hw.screen=1920x1080' + #10,
+        'hw.screen=1920x1080' + #10 + 'hw.cpu-level=v2' + #10) +
+      'hw-digest=' + HwDigest + #10));
+  Check('hw.device.1 без hw.driver.1 відхиляється',
+    ParseRejects(ManifestText +
+      ReplaceOnce(HwBlock, 'hw.driver.1=wsm.kernel_hw' + #10, '') +
+      'hw-digest=' + HwDigest + #10));
+  Check('hw.device.2 за межами hw.count відхиляється',
+    ParseRejects(HwText + 'hw.device.2=pci:8086:5678' + #10));
+  Check('hw.screen=100x100 відхиляється',
+    ParseRejects(ManifestText +
+      ReplaceOnce(HwBlock, 'hw.screen=1920x1080', 'hw.screen=100x100') +
+      'hw-digest=' + HwDigest + #10));
+
+  Hw.CpuLevel := 0;
+  Hw.Screen := '';
+  Hw.MemoryMib := 0;
+  Hw.Board := '';
+  SetLength(Hw.Devices, 0);
+  SetLength(Hw.Drivers, 0);
+  Check('порожній блок hw не збирається',
+    not BazarSystemHwBlockBuild(Hw, HwBlock, ErrorText));
 
   WriteLn;
   WriteLn('Bazar system manifest: ', Checks, ' checks, ', Failures, ' failures');

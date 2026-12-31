@@ -1,12 +1,12 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 program vy_mcp_server_host;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
-  SysUtils, BaseUnix, Sockets, vy_mcp_host, cwstring;
+  SysUtils, BaseUnix, Sockets, vy_mcp_host, vy_mcp_json, cwstring;
 
-function ReadStdioLine(out Line: string): Boolean;
+function ReadStdioLine(var Line: string): Boolean;
 var
   C: Char;
   N: LongInt;
@@ -14,7 +14,7 @@ var
 begin
   Line := '';
   TooLong := False;
-  Result := False;
+  ReadStdioLine := False;
   while True do
   begin
     N := FileRead(StdInputHandle, C, 1);
@@ -34,7 +34,7 @@ begin
   end;
 end;
 
-function ReadSocketLine(FD: LongInt; out Line: string): Boolean;
+function ReadSocketLine(FD: LongInt; var Line: string): Boolean;
 var
   C: Char;
   N: LongInt;
@@ -42,7 +42,7 @@ var
 begin
   Line := '';
   TooLong := False;
-  Result := False;
+  ReadSocketLine := False;
   while True do
   begin
     N := fpRecv(FD, @C, 1, 0);
@@ -69,7 +69,7 @@ var
 begin
   S := MessageText + #10;
   Offset := 0;
-  Result := False;
+  SendSocketLine := False;
   while Offset < Length(S) do
   begin
     N := fpSend(FD, @S[Offset + 1], Length(S) - Offset, 0);
@@ -77,7 +77,7 @@ begin
       Exit(False);
     Inc(Offset, N);
   end;
-  Result := True;
+  SendSocketLine := True;
 end;
 
 procedure ServeStdio;
@@ -123,7 +123,7 @@ var
   St: Stat;
   Bound: Boolean;
 begin
-  Result := 1;
+  ServeUnixSocket := 1;
   Bound := False;
   fpSignal(SIGPIPE, SignalHandler(SIG_IGN));
   if (SocketPath = '') or (Length(SocketPath) >= SizeOf(Addr.path)) then
@@ -180,44 +180,43 @@ begin
     WriteLn(StdErr, 'не вдалося створити Unix-сокет');
     Exit;
   end;
-  try
-    FillChar(Addr, SizeOf(Addr), 0);
-    Addr.family := AF_UNIX;
-    Move(SocketPath[1], Addr.path[0], Length(SocketPath));
-    if fpBind(ListenFD, @Addr, SizeOf(Addr)) <> 0 then
-    begin
-      WriteLn(StdErr, 'bind Unix-сокета завершився помилкою');
-      Exit;
-    end;
-    Bound := True;
-    if fpChmod(PChar(SocketPath), &600) <> 0 then
-    begin
-      WriteLn(StdErr, 'не вдалося встановити права сокета 0600');
-      Exit;
-    end;
-    if fpListen(ListenFD, 8) <> 0 then
-    begin
-      WriteLn(StdErr, 'listen Unix-сокета завершився помилкою');
-      Exit;
-    end;
-
-    while True do
-    begin
-      ClientFD := fpAccept(ListenFD, nil, nil);
-      if ClientFD < 0 then
-        Break;
-      try
-        ServeClient(ClientFD);
-      finally
-        fpClose(ClientFD);
-      end;
-    end;
-    Result := 0;
-  finally
+  FillChar(Addr, SizeOf(Addr), 0);
+  Addr.family := AF_UNIX;
+  Move(SocketPath[1], Addr.path[0], Length(SocketPath));
+  if fpBind(ListenFD, @Addr, SizeOf(Addr)) <> 0 then
+  begin
+    WriteLn(StdErr, 'bind Unix-сокета завершився помилкою');
     fpClose(ListenFD);
-    if Bound then
-      fpUnlink(PChar(SocketPath));
+    Exit;
   end;
+  Bound := True;
+  if fpChmod(PChar(SocketPath), &600) <> 0 then
+  begin
+    WriteLn(StdErr, 'не вдалося встановити права сокета 0600');
+    fpClose(ListenFD);
+    fpUnlink(PChar(SocketPath));
+    Exit;
+  end;
+  if fpListen(ListenFD, 8) <> 0 then
+  begin
+    WriteLn(StdErr, 'listen Unix-сокета завершився помилкою');
+    fpClose(ListenFD);
+    fpUnlink(PChar(SocketPath));
+    Exit;
+  end;
+
+  while True do
+  begin
+    ClientFD := fpAccept(ListenFD, nil, nil);
+    if ClientFD < 0 then
+      Break;
+    ServeClient(ClientFD);
+    fpClose(ClientFD);
+  end;
+  ServeUnixSocket := 0;
+  fpClose(ListenFD);
+  if Bound then
+    fpUnlink(PChar(SocketPath));
 end;
 
 var

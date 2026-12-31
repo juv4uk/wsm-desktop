@@ -15,9 +15,10 @@
 }
 program bazar_cpu_build_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
+  {$IFDEF UNIX}BaseUnix, {$ENDIF}
   SysUtils, Classes, bazar_cpu_build, bazar_sha256, cwstring, wsm_utf8_locale;
 
 const
@@ -43,9 +44,9 @@ begin
 end;
 
 function Select(const Cpus, Fpus: string; Level: Byte;
-  out P: TFpcBuildProfile; out Err: string): Boolean;
+  var P: TFpcBuildProfile; var Err: string): Boolean;
 begin
-  Result := SelectFpcBuildProfile(Cpus, Fpus, Level, P, Err);
+  Select := SelectFpcBuildProfile(Cpus, Fpus, Level, P, Err);
 end;
 
 procedure ExpectProfile(const Name, Cpus, Fpus: string; Level: Byte;
@@ -113,32 +114,51 @@ function ProfileV3: TFpcBuildProfile;
 var
   Err: string;
 begin
-  if not Select(CPUS_322, FPUS_322, 3, Result, Err) then
+  if not Select(CPUS_322, FPUS_322, 3, ProfileV3, Err) then
     Halt(2);
 end;
 
 function KeyOf(const Stem, Hash, Ver, Cpu, Os: string;
   const P: TFpcBuildProfile): string;
+var
+  Err: string;
 begin
-  Result := FpcBuildCacheKey(Stem, Hash, Ver, Cpu, Os, P);
+  if not FpcBuildCacheKey(Stem, Hash, Ver, Cpu, Os, P, KeyOf, Err) then
+    KeyOf := '';
 end;
 
 function KeyRaises(const Stem, Hash, Ver, Cpu, Os: string;
   const P: TFpcBuildProfile): Boolean;
 begin
-  Result := False;
-  try
-    KeyOf(Stem, Hash, Ver, Cpu, Os, P);
-  except
-    on Exception do
-      Result := True;
-  end;
+  KeyRaises := KeyOf(Stem, Hash, Ver, Cpu, Os, P) = '';
+end;
+
+function KeyOfWithDefines(const Stem, Hash, Ver, Cpu, Os: string;
+  const P: TFpcBuildProfile; const DefinesCsv: string): string;
+var
+  Err: string;
+begin
+  if not FpcBuildCacheKeyWithDefines(Stem, Hash, Ver, Cpu, Os, P,
+    DefinesCsv, KeyOfWithDefines, Err) then
+    KeyOfWithDefines := '';
+end;
+
+function KeyOfWithCompiler(const Stem, Hash, Ver, CompilerPath,
+  CompilerHash, BackendPath, BackendHash, Cpu, Os: string;
+  const P: TFpcBuildProfile; const DefinesCsv: string): string;
+var
+  Err: string;
+begin
+  if not FpcBuildCacheKeyWithCompilerAndDefines(Stem, Hash, Ver,
+    CompilerPath, CompilerHash, BackendPath, BackendHash, Cpu, Os,
+    P, DefinesCsv, KeyOfWithCompiler, Err) then
+    KeyOfWithCompiler := '';
 end;
 
 procedure TestCacheKey;
 var
   P, Q: TFpcBuildProfile;
-  Base, K: string;
+  Base, K, CompilerHash, ChangedCompilerHash: string;
   I: LongInt;
 begin
   P := ProfileV3;
@@ -155,6 +175,101 @@ begin
     'ключ детермінований');
   Check(Base = KeyOf('hodynnyk-1.0', UpperCase(HASH), '3.2.2+dfsg-32', 'x86_64',
     'linux', P), 'регістр хешу джерела не змінює ключ');
+  Check(Base = KeyOfWithDefines('hodynnyk-1.0', HASH, '3.2.2+dfsg-32',
+    'x86_64', 'linux', P, ''),
+    'порожні defines зберігають старий cache key');
+  K := KeyOfWithDefines('kernel-0.1', HASH, '3.2.2+dfsg-32',
+    'x86_64', 'linux', P, 'WSM_KERNEL');
+  Check((K <> '') and (K <> KeyOf('kernel-0.1', HASH, '3.2.2+dfsg-32',
+    'x86_64', 'linux', P)), 'WSM_KERNEL змінює cache key');
+  Check(KeyOfWithDefines('kernel-0.1', HASH, '3.2.2+dfsg-32',
+    'x86_64', 'linux', P, 'WSM_BOOT') <> K,
+    'інший набір defines має інший cache key');
+  Check(KeyOfWithDefines('kernel-0.1', HASH, '3.2.2+dfsg-32',
+    'x86_64', 'linux', P, 'WSM_KERNEL,WSM_KERNEL') = '',
+    'дубльований define не допускається');
+  Check(KeyOfWithDefines('kernel-0.1', HASH, '3.2.2+dfsg-32',
+    'x86_64', 'linux', P, 'WSM_KERNEL;rm') = '',
+    'shell-подібний define не допускається');
+  Check(KeyOfWithDefines('kernel-0.1', HASH, '3.2.2+dfsg-32',
+    'x86_64', 'linux', P, 'CPU64') = '',
+    'CPU64 не можна підробити через -d');
+  Check(KeyOfWithDefines('kernel-0.1', HASH, '3.2.2+dfsg-32',
+    'x86_64', 'linux', P, 'ENDIAN_LITTLE') = '',
+    'ENDIAN_LITTLE не можна підробити через -d');
+  Check(KeyOfWithDefines('kernel-0.1', HASH, '3.2.2+dfsg-32',
+    'x86_64', 'linux', P, 'WSM_CPU_V4') = '',
+    'WSM_CPU_V4 не можна підробити через -d');
+  Check(KeyOfWithDefines('kernel-0.1', HASH, '3.2.2+dfsg-32',
+    'x86_64', 'linux', P, 'WSM_TARGET_UEFI') = '',
+    'WSM_TARGET_UEFI не можна підробити через -d');
+  Check(KeyOfWithDefines('kernel-0.1', HASH, '3.2.2+dfsg-32',
+    'x86_64', 'linux', P, 'WSM_ABI_SYSV') = '',
+    'WSM_ABI_SYSV не можна підробити через -d');
+  Check(KeyOfWithDefines('kernel-0.1', HASH, '3.2.2+dfsg-32',
+    'x86_64', 'linux', P, 'WSM_ARCH_AMD64') = '',
+    'WSM_ARCH_AMD64 не можна підробити через -d');
+  Check(KeyOfWithDefines('kernel-0.1', HASH, '3.2.2+dfsg-32',
+    'x86_64', 'linux', P, 'WSM_OS_LINUX') = '',
+    'WSM_OS_LINUX не можна підробити через -d');
+  Check(KeyOfWithDefines('kernel-0.1', HASH, '3.2.2+dfsg-32',
+    'x86_64', 'linux', P, 'WSM_ENDIAN_LE') = '',
+    'WSM_ENDIAN_LE не можна підробити через -d');
+  Check(BuildDefinesValid('WSM_KERNEL,WSM_BOOT') and
+    (BuildDefinesCount('WSM_KERNEL,WSM_BOOT') = 2) and
+    (BuildDefineAt('WSM_KERNEL,WSM_BOOT', 1) = 'WSM_BOOT'),
+    'compile defines розбираються на окремі ідентифікатори');
+
+  CompilerHash := StringOfChar('a', 64);
+  ChangedCompilerHash := StringOfChar('b', 64);
+  K := KeyOfWithCompiler('kernel-0.1', HASH, 'kistochka',
+    '/opt/kistochka/bin/kistochka', CompilerHash, '', '',
+    'x86_64', 'linux', P, 'WSM_KERNEL');
+  Check(K <> '', 'compiler SHA-256 приймається без окремого backend');
+  Check(K = KeyOfWithCompiler('kernel-0.1', HASH, 'kistochka',
+    '/opt/kistochka/bin/kistochka', CompilerHash, '', '',
+    'x86_64', 'linux', P, 'WSM_KERNEL'),
+    'той самий compiler path і SHA-256 дають стабільний ключ');
+  Check(KeyOfWithCompiler('kernel-0.1', HASH, 'kistochka',
+    '/opt/kistochka/bin/kistochka', ChangedCompilerHash, '', '',
+    'x86_64', 'linux', P, 'WSM_KERNEL') <> K,
+    'зміна compiler SHA-256 змінює ключ пакета');
+  Check(KeyOfWithCompiler('kernel-0.1', HASH, 'kistochka',
+    '/opt/kistochka/bin/kistochka-v2', CompilerHash, '', '',
+    'x86_64', 'linux', P, 'WSM_KERNEL') <> K,
+    'зміна resolved compiler path змінює ключ пакета');
+  Check(KeyOfWithCompiler('kernel-0.1', HASH, 'kistochka',
+    '/opt/kistochka/bin/kistochka', CompilerHash, '', '',
+    'x86_64', 'linux', P, 'WSM_KERNEL') <>
+    KeyOfWithCompiler('kernel-0.1', HASH, 'kistochka',
+    '/opt/kistochka/bin/kistochka', CompilerHash, '', '',
+    'x86_64', 'uefi', P, 'WSM_KERNEL'),
+    'зміна target OS змінює ключ Кісточки');
+
+  K := KeyOfWithCompiler('kernel-0.1', HASH, '3.2.2',
+    '/opt/fpc/bin/fpc', CompilerHash, '/opt/fpc/lib/ppcx64', ChangedCompilerHash,
+    'x86_64', 'linux', P, '');
+  Check(K <> '', 'FPC frontend і backend приймають окремі fingerprint');
+  Check(K = KeyOfWithCompiler('kernel-0.1', HASH, '3.2.2',
+    '/opt/fpc/bin/fpc', CompilerHash, '/opt/fpc/lib/ppcx64', ChangedCompilerHash,
+    'x86_64', 'linux', P, ''),
+    'той самий backend path і SHA-256 дають стабільний ключ');
+  Check(KeyOfWithCompiler('kernel-0.1', HASH, '3.2.2',
+    '/opt/fpc/bin/fpc', CompilerHash, '/opt/fpc/lib/ppcx64', CompilerHash,
+    'x86_64', 'linux', P, '') <> K,
+    'зміна лише backend SHA-256 змінює ключ пакета');
+  Check(KeyOfWithCompiler('kernel-0.1', HASH, '3.2.2',
+    '/opt/fpc/bin/fpc', CompilerHash, '/opt/fpc/lib/ppcx64-v2', ChangedCompilerHash,
+    'x86_64', 'linux', P, '') <> K,
+    'зміна лише backend path змінює ключ пакета');
+  Check(KeyOfWithCompiler('kernel-0.1', HASH, '3.2.2',
+    '/opt/fpc/bin/fpc', CompilerHash, '', ChangedCompilerHash,
+    'x86_64', 'linux', P, '') = '',
+    'backend digest без backend path відхиляється');
+  Check(KeyOfWithCompiler('kernel-0.1', HASH, 'kistochka',
+    '/opt/kistochka/bin/kistochka', Copy(CompilerHash, 1, 63), '', '',
+    'x86_64', 'linux', P, 'WSM_KERNEL') = '',
+    'неповний compiler SHA-256 відхиляється');
 
   { Кожен вхід змінює ключ. }
   K := KeyOf('hodynnyk-1.1', HASH, '3.2.2+dfsg-32', 'x86_64', 'linux', P);
@@ -227,12 +342,12 @@ end;
 
 function FindFpc: string;
 begin
-  Result := GetEnvironmentVariable('FPC');
-  if Result = '' then
-    Result := 'fpc';
+  FindFpc := GetEnvironmentVariable('FPC');
+  if FindFpc = '' then
+    FindFpc := 'fpc';
   { Просте ім'я (як у make: FPC=fpc) шукаємо в PATH, бо TProcess шлях не шукає. }
-  if ExtractFilePath(Result) = '' then
-    Result := ExeSearch(Result + {$IFDEF WINDOWS}'.exe'{$ELSE}''{$ENDIF},
+  if ExtractFilePath(FindFpc) = '' then
+    FindFpc := ExeSearch(FindFpc + {$IFDEF WINDOWS}'.exe'{$ELSE}''{$ENDIF},
       GetEnvironmentVariable('PATH'));
 end;
 
@@ -241,12 +356,9 @@ var
   S: TStringList;
 begin
   S := TStringList.Create;
-  try
-    S.Text := Text;
-    S.SaveToFile(Path);
-  finally
-    S.Free;
-  end;
+  S.Text := Text;
+  S.SaveToFile(Path);
+  S.Free;
 end;
 
 { Знімає звичайні файли теки (без рекурсії й без символьних посилань). }
@@ -266,11 +378,17 @@ end;
 
 procedure TestCompiler;
 var
-  Fpc, Cpus, Fpus, Ver, Tcpu, Tos, Err, Log, Work, Src, Outd, Unitd: string;
-  C2, F2, V2, T2, O2: string;
+  Fpc, ResolvedFpc, ResolvedAgain, FpcHash, FpcHashAgain: string;
+  BackendPath, BackendHash, BackendAgain, BackendHashAgain: string;
+  Cpus, Fpus, Ver, Tcpu, Tos, Err, Log, Work, Src, Outd, Unitd: string;
+  C2, F2, V2, T2, O2, RunOutput: string;
+  CompilerFixture, CompilerLink, CompilerDirectoryLink, CompilerCycleA,
+    CompilerCycleB, FixtureResolved, FixtureHash, FixtureHashAfter,
+    FixtureHashFromLink: string;
   P: TFpcBuildProfile;
   Level: Byte;
   Built: string;
+  ExitCode: LongInt;
 begin
   Fpc := FindFpc;
   if Fpc = '' then
@@ -286,6 +404,22 @@ begin
   Check(Pos('x86_64', Tcpu) = 1, 'ProbeFpc: цільова CPU x86_64, отримано ' + Tcpu);
   Check(Ver <> '', 'ProbeFpc: версія непорожня');
   Check(Tos <> '', 'ProbeFpc: ОС непорожня');
+  Check(FpcCompilerFingerprint(Fpc, ResolvedFpc, FpcHash, Err),
+    'fingerprint реального FPC driver: ' + Err);
+  Check((ResolvedFpc <> '') and (Length(FpcHash) = 64),
+    'fingerprint FPC driver має повний шлях і SHA-256');
+  Check(FpcCompilerFingerprint(ResolvedFpc, ResolvedAgain, FpcHashAgain, Err) and
+    (ResolvedAgain = ResolvedFpc) and (FpcHashAgain = FpcHash),
+    'повторний fingerprint того самого FPC driver стабільний');
+  if ResolvedFpc <> '' then
+    Fpc := ResolvedFpc;
+  Check(FpcBackendFingerprint(Fpc, BackendPath, BackendHash, Err),
+    'fingerprint вибраного FPC backend через -PB: ' + Err);
+  Check((BackendPath <> '') and (Length(BackendHash) = 64),
+    'FPC backend має повний шлях і SHA-256');
+  Check(FpcBackendFingerprint(Fpc, BackendAgain, BackendHashAgain, Err) and
+    (BackendAgain = BackendPath) and (BackendHashAgain = BackendHash),
+    'повторний fingerprint FPC backend стабільний');
   { Відмови пишуть у власні змінні, щоб не затерти результат справжнього проби. }
   Check(not ProbeFpc(Fpc + '-такого-нема', C2, F2, V2, T2, O2, Err),
     'ProbeFpc: відсутній компілятор відхиляється');
@@ -310,56 +444,117 @@ begin
   Outd := Work + PathDelim + 'out';
   Unitd := Work + PathDelim + 'units';
   ForceDirectories(Src);
+{$IFDEF UNIX}
+  CompilerFixture := Work + PathDelim + 'fingerprint-tool';
+  WriteFile(CompilerFixture, '#!/bin/sh' + LineEnding + 'exit 0' + LineEnding);
+  Check(fpChmod(PChar(CompilerFixture), &755) = 0,
+    'fixture executable отримує право виконання');
+  Check(FpcCompilerFingerprint(CompilerFixture, ResolvedFpc, FixtureHash, Err),
+    'звичайний executable приймається: ' + Err);
+  WriteFile(CompilerFixture, '#!/bin/sh' + LineEnding + 'exit 1' + LineEnding);
+  Check(FpcCompilerFingerprint(CompilerFixture, ResolvedFpc, FixtureHashAfter, Err),
+    'змінений executable повторно хешується: ' + Err);
+  Check((FixtureHash <> '') and (FixtureHashAfter <> '') and
+    (FixtureHash <> FixtureHashAfter),
+    'зміна байта executable змінює fingerprint');
+  CompilerLink := Work + PathDelim + 'fingerprint-link';
+  Check(fpSymlink(PChar(CompilerFixture), PChar(CompilerLink)) = 0,
+    'створено symlink fixture');
+  Check(FpcCompilerFingerprint(CompilerLink, FixtureResolved,
+    FixtureHashFromLink, Err),
+    'symlink до звичайного executable розв''язується: ' + Err);
+  Check((FixtureResolved = ExpandFileName(CompilerFixture)) and
+    (FixtureHashFromLink = FixtureHashAfter),
+    'symlink fingerprint закріплює кінцевий файл, а не посилання');
+
+  CompilerDirectoryLink := Work + PathDelim + 'fingerprint-directory-link';
+  Check(fpSymlink(PChar(Work), PChar(CompilerDirectoryLink)) = 0,
+    'створено symlink на каталог');
+  Check(not FpcCompilerFingerprint(CompilerDirectoryLink,
+    FixtureResolved, FixtureHash, Err) and (Err <> ''),
+    'посилання на каталог відхиляється');
+
+  CompilerCycleA := Work + PathDelim + 'fingerprint-cycle-a';
+  CompilerCycleB := Work + PathDelim + 'fingerprint-cycle-b';
+  Check(fpSymlink(PChar(CompilerCycleB), PChar(CompilerCycleA)) = 0,
+    'створено першу ланку symlink cycle');
+  Check(fpSymlink(PChar(CompilerCycleA), PChar(CompilerCycleB)) = 0,
+    'створено другу ланку symlink cycle');
+  Check(not FpcCompilerFingerprint(CompilerCycleA,
+    FixtureResolved, FixtureHash, Err) and (Err <> ''),
+    'цикл symlink компілятора відхиляється');
+{$ENDIF}
   WriteFile(Src + PathDelim + 'ok.pas', 'program ok; begin Halt(0); end.');
   WriteFile(Src + PathDelim + 'bad.pas', 'program bad; begin нема_такого; end.');
+  WriteFile(Src + PathDelim + 'define.lpr',
+    '{$mode fpc}' + LineEnding +
+    'program define_test;' + LineEnding +
+    'begin' + LineEnding +
+    '{$ifdef WSM_KERNEL}' + LineEnding +
+    '  WriteLn(''KERNEL'');' + LineEnding +
+    '{$else}' + LineEnding +
+    '  WriteLn(''HOST'');' + LineEnding +
+    '{$endif}' + LineEnding +
+    'end.');
   { Коректна програма під хибним розширенням: відмовити має саме розширення. }
   WriteFile(Src + PathDelim + 'note.txt', 'program note; begin end.');
-  try
-    Check(CompileFpcProject(Fpc, Src, 'ok.pas', Outd, Unitd, 'okbin', P, False,
-      Log, Err), 'компіляція ok.pas: ' + Err);
-    Built := Outd + PathDelim + 'okbin';
-    Check(FileExists(Built), 'результат створено: ' + Built);
-    Check(not CompileFpcProject(Fpc, Src, 'ok.pas', Outd, Unitd, 'okbin', P, False,
-      Log, Err), 'повторна компіляція не перезаписує');
-    Check(Pos('уже існує', Err) > 0, 'причина: уже існує: ' + Err);
-    Check(CompileFpcProject(Fpc, Src, 'ok.pas', Outd, Unitd, 'okasm', P, True,
-      Log, Err), 'компіляція з -a -al: ' + Err);
-    Check(not CompileFpcProject(Fpc, Src, 'bad.pas', Outd, Unitd, 'badbin', P,
-      False, Log, Err), 'помилка в джерелі відхиляється');
-    Check(Err <> '', 'помилка компілятора має текст');
-    Check(not FileExists(Outd + PathDelim + 'badbin'), 'після помилки результату нема');
+  Check(CompileFpcProject(Fpc, Src, 'ok.pas', Outd, Unitd, 'okbin', P, False,
+    Log, Err), 'компіляція ok.pas: ' + Err);
+  Built := Outd + PathDelim + 'okbin';
+  Check(FileExists(Built), 'результат створено: ' + Built);
 
-    { Відмови до запуску компілятора. }
-    Check(not CompileFpcProject(Fpc, Src, 'sub' + PathDelim + 'ok.pas', Outd,
-      Unitd, 'x1', P, False, Log, Err), 'проєкт зі шляхом відхиляється');
-    Check(not CompileFpcProject(Fpc, Src, '..' + PathDelim + 'ok.pas', Outd,
-      Unitd, 'x2', P, False, Log, Err), 'проєкт з .. відхиляється');
-    Check(not CompileFpcProject(Fpc, Src, 'ok.pas', Outd, Unitd,
-      '..' + PathDelim + 'x', P, False, Log, Err), 'вихід зі шляхом відхиляється');
-    Check(not CompileFpcProject(Fpc, Src, 'note.txt', Outd, Unitd, 'x3', P, False,
-      Log, Err), 'розширення .txt відхиляється');
-    Check(not CompileFpcProject(Fpc, Src, 'нема.pas', Outd, Unitd, 'x4', P, False,
-      Log, Err), 'відсутній проєкт відхиляється');
-    Check(not CompileFpcProject(Fpc, Src, 'ok.pas', Src, Unitd, 'x5', P, False,
-      Log, Err), 'вихід у теку джерел відхиляється');
-    Check(not CompileFpcProject(Fpc, Src, 'ok.pas', Outd, Src, 'x6', P, False,
-      Log, Err), 'unit-тека = тека джерел відхиляється');
-    Check(not CompileFpcProject(Fpc, Work + PathDelim + 'нема', 'ok.pas', Outd,
-      Unitd, 'x7', P, False, Log, Err), 'відсутня тека джерел відхиляється');
-    FillChar(P, SizeOf(P), 0);
-    Check(not CompileFpcProject(Fpc, Src, 'ok.pas', Outd, Unitd, 'x8', P, False,
-      Log, Err), 'порожній профіль відхиляється');
-  finally
-    { Прибираємо лише те, що створили. }
-    { Тека створена цим процесом (перевірено вище), тож знімаємо її вміст. }
-    DeleteDirContents(Unitd);
-    DeleteDirContents(Outd);
-    DeleteDirContents(Src);
-    RemoveDir(Unitd);
-    RemoveDir(Outd);
-    RemoveDir(Src);
-    RemoveDir(Work);
-  end;
+  Check(CompileFpcProjectWithDefines(Fpc, Src, 'define.lpr', Outd, Unitd,
+    'kernelbin', P, 'WSM_KERNEL', False, Log, Err),
+    'FPC приймає WSM_KERNEL як окремий define: ' + Err);
+  Check(RunCapture(Outd + PathDelim + 'kernelbin', Outd, [], RunOutput,
+    ExitCode, Err) and (ExitCode = 0) and (Trim(RunOutput) = 'KERNEL'),
+    'WSM_KERNEL реально обирає kernel branch: ' + RunOutput);
+  Check(CompileFpcProjectWithDefines(Fpc, Src, 'define.lpr', Outd, Unitd,
+    'hostbin', P, '', False, Log, Err),
+    'FPC збирає той самий source без define: ' + Err);
+  Check(RunCapture(Outd + PathDelim + 'hostbin', Outd, [], RunOutput,
+    ExitCode, Err) and (ExitCode = 0) and (Trim(RunOutput) = 'HOST'),
+    'без define залишається host branch: ' + RunOutput);
+
+  Check(not CompileFpcProject(Fpc, Src, 'ok.pas', Outd, Unitd, 'okbin', P, False,
+    Log, Err), 'повторна компіляція не перезаписує');
+  Check(Pos('уже існує', Err) > 0, 'причина: уже існує: ' + Err);
+  Check(CompileFpcProject(Fpc, Src, 'ok.pas', Outd, Unitd, 'okasm', P, True,
+    Log, Err), 'компіляція з -a -al: ' + Err);
+  Check(not CompileFpcProject(Fpc, Src, 'bad.pas', Outd, Unitd, 'badbin', P,
+    False, Log, Err), 'помилка в джерелі відхиляється');
+  Check(Err <> '', 'помилка компілятора має текст');
+  Check(not FileExists(Outd + PathDelim + 'badbin'), 'після помилки результату нема');
+
+  { Відмови до запуску компілятора. }
+  Check(not CompileFpcProject(Fpc, Src, 'sub' + PathDelim + 'ok.pas', Outd,
+    Unitd, 'x1', P, False, Log, Err), 'проєкт зі шляхом відхиляється');
+  Check(not CompileFpcProject(Fpc, Src, '..' + PathDelim + 'ok.pas', Outd,
+    Unitd, 'x2', P, False, Log, Err), 'проєкт з .. відхиляється');
+  Check(not CompileFpcProject(Fpc, Src, 'ok.pas', Outd, Unitd,
+    '..' + PathDelim + 'x', P, False, Log, Err), 'вихід зі шляхом відхиляється');
+  Check(not CompileFpcProject(Fpc, Src, 'note.txt', Outd, Unitd, 'x3', P, False,
+    Log, Err), 'розширення .txt відхиляється');
+  Check(not CompileFpcProject(Fpc, Src, 'нема.pas', Outd, Unitd, 'x4', P, False,
+    Log, Err), 'відсутній проєкт відхиляється');
+  Check(not CompileFpcProject(Fpc, Src, 'ok.pas', Src, Unitd, 'x5', P, False,
+    Log, Err), 'вихід у теку джерел відхиляється');
+  Check(not CompileFpcProject(Fpc, Src, 'ok.pas', Outd, Src, 'x6', P, False,
+    Log, Err), 'unit-тека = тека джерел відхиляється');
+  Check(not CompileFpcProject(Fpc, Work + PathDelim + 'нема', 'ok.pas', Outd,
+    Unitd, 'x7', P, False, Log, Err), 'відсутня тека джерел відхиляється');
+  FillChar(P, SizeOf(P), 0);
+  Check(not CompileFpcProject(Fpc, Src, 'ok.pas', Outd, Unitd, 'x8', P, False,
+    Log, Err), 'порожній профіль відхиляється');
+  { Прибираємо лише те, що створили. }
+  { Тека створена цим процесом (перевірено вище), тож знімаємо її вміст. }
+  DeleteDirContents(Unitd);
+  DeleteDirContents(Outd);
+  DeleteDirContents(Src);
+  RemoveDir(Unitd);
+  RemoveDir(Outd);
+  RemoveDir(Src);
+  RemoveDir(Work);
 end;
 
 begin

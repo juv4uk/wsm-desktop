@@ -11,13 +11,13 @@
 }
 program vy_faily_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   vy_wm_types,
   cwstring, SysUtils, Classes, vy_region, vy_frame, vy_events, vy_cmd, vy_core,
-  vy_wm, vy_scene, vy_app, vy_os, vy_os_types, vy_fat, vy_faily_view, vy_diski, vy_out,
-  wsm_fat32, wsm_gpt_image;
+  vy_scene, vy_app, vy_os, vy_os_types, vy_fat, vy_faily_view, vy_diski, vy_out,
+  wsm_fat32, wsm_gpt_image, vy_wm_menu, vy_wm_paint;
 
 const
   EspStart = 2048;
@@ -60,12 +60,12 @@ end;
 
 { --- диски ----------------------------------------------------------- }
 
-function Info(Index: LongInt; out Name: string; out Sectors: QWord): Boolean;
+function Info(Index: LongInt; var Name: string; var Sectors: QWord): Boolean;
 begin
   Name := '';
   Sectors := 0;
-  Result := (Index >= 0) and (Index < Disks);
-  if not Result then
+  Info := (Index >= 0) and (Index < Disks);
+  if not Info then
     Exit;
   case Index of
     0: begin Name := 'SATA 00:1f.2 порт 0'; Sectors := GptSectors; end;
@@ -79,7 +79,7 @@ end;
 function ReadHook(Index: LongInt; Lba: QWord; var Data: TOsSector): LongInt;
 begin
   FillChar(Data, SizeOf(Data), 0);
-  Result := OsDiskOk;
+  ReadHook := OsDiskOk;
   case Index of
     0:
       begin
@@ -89,7 +89,10 @@ begin
     1:
       begin
         if Lba = FailLba then
-          Exit(OsDiskFail);
+          begin
+            ReadHook := OsDiskFail;
+            Exit;
+          end;
         Move(Small[Lba * 512], Data, 512);
       end;
     2:
@@ -144,7 +147,7 @@ end;
 
 function ClusterAt(Cluster: LongInt): LongInt;
 begin
-  Result := (SmallData + Cluster - 2) * 512;
+  ClusterAt := (SmallData + Cluster - 2) * 512;
 end;
 
 { Короткий запис теки (11 байтів імені). }
@@ -190,12 +193,12 @@ begin
     end;
     Inc(At, 32);
   end;
-  Result := At;
+  LongEntry := At;
 end;
 
 function LongText(I: LongInt): AnsiString;
 begin
-  Result := 'рядок ' + IntToStr(I) + ' довгого файла на флешці';
+  LongText := 'рядок ' + IntToStr(I) + ' довгого файла на флешці';
 end;
 
 procedure BuildSmall;
@@ -342,31 +345,31 @@ function MenuCmd(const Text: string): LongInt;
 var
   M, I, A: LongInt;
 begin
-  Result := -100;
+  MenuCmd := -100;
   A := ActiveApp(Wm);
   for M := 0 to 9 do
     for I := 0 to Wm.Apps[A].MenuCount[M] - 1 do
       if Wm.Apps[A].MenuItems[M, I].Text = Text then
-        Exit(Wm.Apps[A].MenuItems[M, I].Cmd);
+        begin
+          MenuCmd := Wm.Apps[A].MenuItems[M, I].Cmd;
+          Exit;
+        end;
 end;
 
 function SameFile(const A, B: string): Boolean;
 var
   SA, SB: TMemoryStream;
 begin
-  Result := False;
+  SameFile := False;
   if (not FileExists(A)) or (not FileExists(B)) then
     Exit;
   SA := TMemoryStream.Create;
   SB := TMemoryStream.Create;
-  try
-    SA.LoadFromFile(A);
-    SB.LoadFromFile(B);
-    Result := (SA.Size = SB.Size) and CompareMem(SA.Memory, SB.Memory, SA.Size);
-  finally
-    SA.Free;
-    SB.Free;
-  end;
+  SA.LoadFromFile(A);
+  SB.LoadFromFile(B);
+  SameFile := (SA.Size = SB.Size) and CompareMem(SA.Memory, SB.Memory, SA.Size);
+  SA.Free;
+  SB.Free;
 end;
 
 { Чи є на екрані рядок, що починається з Prefix; якщо є, вибрати його. }
@@ -379,20 +382,26 @@ begin
   begin
     R := FailySelectedRow;
     if (R >= 0) and (Copy(FailyLine(R), 1, Length(Prefix)) = Prefix) then
-      Exit(True);
+      begin
+        Select := True;
+        Exit;
+      end;
     FailyMove(1);
   end;
-  Result := False;
+  Select := False;
 end;
 
 function Shown(const Part: string): Boolean;
 var
   R: LongInt;
 begin
-  Result := False;
+  Shown := False;
   for R := 0 to FailyRows - 1 do
     if Pos(Part, FailyLine(R)) > 0 then
-      Exit(True);
+      begin
+        Shown := True;
+        Exit;
+      end;
 end;
 
 var
@@ -402,6 +411,7 @@ var
 begin
   DefaultSystemCodePage := CP_UTF8;
   SetMultiByteConversionCodePage(CP_UTF8);
+  RgnClear(Dmg);
   BuildSmall;
   BuildBig;
 

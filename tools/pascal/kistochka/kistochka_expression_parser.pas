@@ -470,6 +470,16 @@ begin
         Advance(P);
       end;
 
+    { Дійсний літерал: вузол із тим самим діапазоном тексту, що й цілий,
+      але без значення - Double Кісточка ще не знає, тож число лишається
+      в тексті, а кодогенератор відмовляє ceUnsupported. }
+    tkReal:
+      begin
+        ParseFactorBody := NewNode(P, akRealLiteral, P.Current^.Offset,
+          TokenEnd(P.Current^), 0, 0);
+        Advance(P);
+      end;
+
     tkCharacter:
       begin
         ParseFactorBody := NewNode(P, akCharacterLiteral, P.Current^.Offset,

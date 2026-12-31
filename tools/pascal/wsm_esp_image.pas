@@ -6,7 +6,7 @@
   вихідним. Працює лише зі звичайним файлом-образом, який щойно створив
   wsm_gpt_image (шлях перевіряється так само, як там: пристрої відхиляються).
 }
-{$mode fpc}{$modeswitch result}{$modeswitch out}{$modeswitch exceptions}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 unit wsm_esp_image;
 
@@ -16,10 +16,9 @@ uses
   SysUtils, Classes, wsm_gpt_image, wsm_fat32;
 
 { Ідентифікатор тому FAT з seed: однакові входи дають однаковий том. }
-function EspVolumeId(const Seed: string): LongWord;
 
 function EspPopulate(const ImagePath, Seed: string; const Sources: TFatSources;
-  out Err: string): Boolean;
+  var Err: string): Boolean;
 
 implementation
 
@@ -31,7 +30,7 @@ var
   H: string;
 begin
   H := Sha256String('wsm-fat-volid-v1|' + Seed);
-  Result := LongWord(StrToInt64('$' + Copy(H, 1, 8)));
+  EspVolumeId := LongWord(StrToInt64('$' + Copy(H, 1, 8)));
 end;
 
 function FileHash(const Path: string): string;
@@ -39,15 +38,12 @@ var
   F: TFileStream;
 begin
   F := TFileStream.Create(Path, fmOpenRead or fmShareDenyNone);
-  try
-    Result := Sha256Stream(F);
-  finally
-    F.Free;
-  end;
+  FileHash := Sha256Stream(F);
+  F.Free;
 end;
 
 function EspPopulate(const ImagePath, Seed: string; const Sources: TFatSources;
-  out Err: string): Boolean;
+  var Err: string): Boolean;
 var
   Summary: TGptSummary;
   I, J, EspIndex: LongInt;
@@ -58,7 +54,7 @@ var
   Vid: LongWord;
   Hit: Boolean;
 begin
-  Result := False;
+  EspPopulate := False;
   Err := GptPathRefusal(ImagePath);
   if Err <> '' then
     Exit;
@@ -86,31 +82,31 @@ begin
   Base := Int64(Summary.Entries[EspIndex].FirstLba) * 512;
   Count := Summary.Entries[EspIndex].LastLba - Summary.Entries[EspIndex].FirstLba + 1;
 
-  try
-    F := TFileStream.Create(ImagePath, fmOpenReadWrite or fmShareDenyWrite);
-    try
-      if not FatFormat(F, Base, Count, 'WSM-ESP', EspVolumeId(Seed), Sources, Err) then
-        Exit;
-      if not FatVerify(F, Base, Count, Listing, Vid, Err) then
-      begin
-        Err := 'щойно записана FAT32 не пройшла перевірку: ' + Err;
-        Exit;
-      end;
-      if Vid <> EspVolumeId(Seed) then
-      begin
-        Err := 'ідентифікатор тому після запису не збігається';
-        Exit;
-      end;
-    finally
-      F.Free;
-    end;
-  except
-    on E: Exception do
-    begin
-      Err := 'ESP: ' + E.Message;
-      Exit;
-    end;
+  if not FileExists(ImagePath) then
+  begin
+    Err := 'ESP: не вдалося відкрити ';
+    Err := Err + ImagePath;
+    Exit;
   end;
+  F := TFileStream.Create(ImagePath, fmOpenReadWrite or fmShareDenyWrite);
+  if not FatFormat(F, Base, Count, 'WSM-ESP', EspVolumeId(Seed), Sources, Err) then
+  begin
+    F.Free;
+    Exit;
+  end;
+  if not FatVerify(F, Base, Count, Listing, Vid, Err) then
+  begin
+    Err := 'щойно записана FAT32 не пройшла перевірку: ' + Err;
+    F.Free;
+    Exit;
+  end;
+  if Vid <> EspVolumeId(Seed) then
+  begin
+    Err := 'ідентифікатор тому після запису не збігається';
+    F.Free;
+    Exit;
+  end;
+  F.Free;
 
   { Кожен вихідний файл має бути в переліку з тим самим SHA-256. }
   for I := 0 to High(Sources) do
@@ -135,7 +131,7 @@ begin
     Exit;
   end;
   Err := '';
-  Result := True;
+  EspPopulate := True;
 end;
 
 end.

@@ -8,26 +8,22 @@
   Довгі списки дисків обмежені сторінками по 14 рядків; сам список ніколи
   не перевищує системний ліміт 16 рядків по 47 байт.
 }
-{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 unit vy_install_dlg;
 
 interface
 
 uses
   vy_wm_types,
-  SysUtils, vy_os, vy_ctrl, vy_install, vy_install_hw, vy_text, vy_wm;
+  SysUtils, vy_os, vy_ctrl, vy_install, vy_install_hw, vy_install_rules, vy_text, vy_wm_core;
 
 const
-  InstCmdBack       = CmdAppBase + 24;
-  InstCmdNext       = CmdAppBase + 25;
   InstCmdCancel     = CmdAppBase + 26;
-  InstCmdPreview    = CmdAppBase + 27;
-  InstCmdJournal    = CmdAppBase + 28;
   InstCmdDiskPrev   = CmdAppBase + 32;
   InstCmdDiskNext   = CmdAppBase + 33;
   InstCmdImage      = CmdAppBase + 34; { записати образ системи у файл }
   InstCmdDraft      = CmdAppBase + 35; { чернетка профілю цієї машини }
-  InstPageRows      = 14;
+  InstPageRows      = vy_install_rules.InstPageRows;
 
 function InstallerBuildStep(var Dlg: TDialog; Step: TInstallerStep;
   const Hw: THwSnapshot; const Ev: TInstallerEvidence;
@@ -36,23 +32,22 @@ function InstallerBuildStep(var Dlg: TDialog; Step: TInstallerStep;
 function InstallerBuildStep(var Dlg: TDialog; Step: TInstallerStep;
   const Hw: THwSnapshot; const Ev: TInstallerEvidence): LongInt; overload;
 
-function InstallerStepAllowsNext(Step: TInstallerStep;
-  const Hw: THwSnapshot; const Ev: TInstallerEvidence): Boolean;
-function InstallerNextBlockReason(Step: TInstallerStep;
-  const Hw: THwSnapshot; const Ev: TInstallerEvidence): string;
-function InstallerCommandDisabledReason(Command: TInstallerCommand;
-  Step: TInstallerStep; const Hw: THwSnapshot;
-  const Ev: TInstallerEvidence): string;
-function InstallerDiskPageCount(const Hw: THwSnapshot): LongInt;
 function InstallerDialogSelectedDiskIndex(const Dlg: TDialog;
   DiskPage: LongInt): LongInt;
 
-function InstallerDialogSelfTest(out Failures: string): Boolean;
+function InstallerDialogSelfTest(var Failures: string): Boolean;
 
 implementation
 
 const
   TextMaxW = 360;      { видима ширина діалогу 380 без полів }
+
+const
+  { Перенесено з interface (#3390, менша видима поверхня): вживаються лише тут. }
+  InstCmdBack       = CmdAppBase + 24;
+  InstCmdNext       = CmdAppBase + 25;
+  InstCmdPreview    = CmdAppBase + 27;
+  InstCmdJournal    = CmdAppBase + 28;
 
 function ShortText(const S: string; MaxBytes: LongInt): string;
 var
@@ -64,7 +59,7 @@ begin
   while (N > 0) and (N < Length(S)) and
         ((Ord(S[N + 1]) and $C0) = $80) do
     Dec(N);
-  Result := Copy(S, 1, N);
+  ShortText := Copy(S, 1, N);
 end;
 
 { Підпис не втрачає слів: елемент тримає лише 63 байти (близько 30 літер), тож довший текст
@@ -100,232 +95,12 @@ begin
     DlgLabel(Dlg, X, Y + 10, FitTextUtf8(B, TextMaxW + 4 - X));
 end;
 
-function InstallerReportEvidenceMatches(const Hw: THwSnapshot;
-  const Ev: TInstallerEvidence): Boolean;
-begin
-  { Це звірення provenance, не повторна валідація report.
-    Backend result має стосуватися того самого report і schema, що й snapshot. }
-  Result :=
-    (Trim(Hw.ReportId) <> '') and
-    (Trim(Ev.ReportId) <> '') and
-    (Ev.ReportPresent = (Hw.Report <> hrsMissing)) and
-    (Ev.ReportFresh = (Hw.Report = hrsFresh)) and
-    (Ev.ReportId = Hw.ReportId) and
-    (Ev.ReportSchemaVersion = Hw.SchemaVersion);
-end;
-
-function InstallerProfileEvidenceMatches(const Hw: THwSnapshot;
-  const Ev: TInstallerEvidence): Boolean;
-begin
-  { Уникнути застосування валідованого evidence іншого профілю. }
-  Result :=
-    (Ev.ProfileSelected = (Trim(Hw.ProfileSlug) <> '')) and
-    (Ev.ProfileSlug = Hw.ProfileSlug) and
-    (Ev.ProfileMatchesReport = Hw.ProfileMatchesReport);
-end;
-
-function InstallerSelectedDiskBlockReason(const Hw: THwSnapshot;
-  const Ev: TInstallerEvidence): string;
-var
-  Index: LongInt;
-begin
-  if not InstallerReportEvidenceMatches(Hw, Ev) then
-    Exit('Передані докази належать іншому звіту або версії схеми.');
-  if not InstallerProfileEvidenceMatches(Hw, Ev) then
-    Exit('Передані докази належать іншому апаратному профілю.');
-  Index := Hw.SelectedDiskIndex;
-  if Index < 0 then
-    Exit('Цільовий диск не обрано.');
-  if Index > High(Hw.Disks) then
-    Exit('Індекс цільового диска поза межами знімка обладнання.');
-  if not Hw.Disks[Index].IdentityEvaluated then
-    Exit('Ідентичність вибраного диска не оцінено.');
-  if Hw.Disks[Index].Removable then
-    Exit('Знімний носій не може бути цільовим диском.');
-  if not Hw.Disks[Index].IdentityMatched then
-    Exit('Ідентичність вибраного диска не збігається з профілем.');
-  if not Ev.TargetIdentityCaptured then
-    Exit('Система ще не підтвердила ідентичність вибраного диска.');
-  if Ev.SelectedDiskIndex <> Hw.SelectedDiskIndex then
-    Exit('Доказ ідентичності належить іншому диску.');
-  Result := '';
-end;
-
-function InstallerSelectedDiskEvidenceReady(const Hw: THwSnapshot;
-  const Ev: TInstallerEvidence): Boolean;
-begin
-  Result := InstallerReportEvidenceMatches(Hw, Ev)
-    and InstallerProfileEvidenceMatches(Hw, Ev)
-    and InstallerEvidenceAllowsDownstream(Ev)
-    and Hw.ProfileHasEvidence and Hw.ProfileMatchesReport
-    and HwSelectedDiskAvailable(Hw)
-    and Ev.TargetIdentityCaptured
-    and (Ev.SelectedDiskIndex = Hw.SelectedDiskIndex);
-end;
-
-function InstallerStepAllowsNext(Step: TInstallerStep;
-  const Hw: THwSnapshot; const Ev: TInstallerEvidence): Boolean;
-var
-  TargetReady: Boolean;
-begin
-  TargetReady := InstallerSelectedDiskEvidenceReady(Hw, Ev);
-  case Step of
-    isHardware:
-      Result := InstallerReportEvidenceMatches(Hw, Ev)
-        and HwAllowsProfile(Hw) and Ev.ReportPresent and Ev.ReportFresh;
-    isProfile:
-      Result := InstallerReportEvidenceMatches(Hw, Ev)
-        and InstallerProfileEvidenceMatches(Hw, Ev)
-        and InstallerEvidenceAllowsDownstream(Ev)
-        and Hw.ProfileHasEvidence and Hw.ProfileMatchesReport;
-    isTarget:
-      Result := InstallerReportEvidenceMatches(Hw, Ev)
-        and InstallerProfileEvidenceMatches(Hw, Ev)
-        and InstallerEvidenceAllowsDownstream(Ev) and TargetReady;
-    isPartition:
-      Result := InstallerReportEvidenceMatches(Hw, Ev)
-        and InstallerProfileEvidenceMatches(Hw, Ev)
-        and InstallerEvidenceAllowsDownstream(Ev)
-        and TargetReady and Ev.PlanPreviewAvailable
-        and (Trim(Ev.PlanDigest) <> '');
-    isConsent:
-      Result := InstallerReportEvidenceMatches(Hw, Ev)
-        and InstallerProfileEvidenceMatches(Hw, Ev)
-        and InstallerEvidenceAllowsDownstream(Ev)
-        and TargetReady and Ev.PlanPreviewAvailable
-        and (Trim(Ev.PlanDigest) <> '')
-        and (Trim(Ev.ConsentStepPurpose) <> '')
-        and (Trim(Ev.ConsentStepDigest) <> '');
-    isSummary:
-      Result := False;
-  else
-    Result := False;
-  end;
-end;
-
-function InstallerNextBlockReason(Step: TInstallerStep;
-  const Hw: THwSnapshot; const Ev: TInstallerEvidence): string;
-begin
-  Result := '';
-  if InstallerStepAllowsNext(Step, Hw, Ev) then
-    Exit;
-
-  case Step of
-    isHardware:
-      begin
-        if Hw.Report = hrsMissing then
-          Result := 'Звіт wsm-hwcheck відсутній.'
-        else if Hw.Report <> hrsFresh then
-          Result := 'Звіт wsm-hwcheck застарів або не пройшов перевірку.'
-        else if Trim(Hw.ReportId) = '' then
-          Result := 'Звіт wsm-hwcheck не має ідентифікатора.'
-        else if Trim(Ev.ReportId) = '' then
-          Result := 'Система перевірки не передала ідентифікатор звіту.'
-        else if Ev.ReportId <> Hw.ReportId then
-          Result := 'Передані докази належать іншому звіту.'
-        else if Ev.ReportSchemaVersion <> Hw.SchemaVersion then
-          Result := 'Передані докази належать іншій версії схеми звіту.'
-        else if not InstallerReportEvidenceMatches(Hw, Ev) then
-          Result := 'Передані докази не підтверджують поточний звіт.'
-        else
-        begin
-          Result := HwBlockReason(Hw);
-          if Result = '' then
-            Result := 'Звіт про обладнання не підтверджено.';
-        end;
-      end;
-    isProfile:
-      begin
-        if not InstallerReportEvidenceMatches(Hw, Ev) then
-          Result := 'Передані докази належать іншому звіту або версії схеми.'
-        else if not InstallerProfileEvidenceMatches(Hw, Ev) then
-          Result := 'Передані докази належать іншому апаратному профілю.'
-        else if not Ev.ProfileSelected then
-          Result := 'Профіль не обрано - обладнання не оцінено для цього профілю.'
-        else if Ev.ProfileState <> ipsValidated then
-          Result := InstallerProfileStateText(Ev.ProfileState)
-        else if not Ev.ProfileMatchesReport then
-          Result := 'Профіль не збігається з поточним звітом.'
-        else
-          Result := 'Немає підтверджених доказів профілю.';
-      end;
-    isTarget:
-      begin
-        if not InstallerEvidenceAllowsDownstream(Ev) then
-          Result := 'Профіль не пройшов перевірку доказів і зіставлення.'
-        else
-          Result := InstallerSelectedDiskBlockReason(Hw, Ev);
-      end;
-    isPartition:
-      begin
-        if not InstallerSelectedDiskEvidenceReady(Hw, Ev) then
-          Result := InstallerSelectedDiskBlockReason(Hw, Ev)
-        else
-          Result := 'Перевірений план розмітки ще не передано.';
-      end;
-    isConsent:
-      begin
-        if not InstallerSelectedDiskEvidenceReady(Hw, Ev) then
-          Result := InstallerSelectedDiskBlockReason(Hw, Ev)
-        else if Trim(Ev.PlanDigest) = '' then
-          Result := 'Немає відбитка плану.'
-        else if Trim(Ev.ConsentStepPurpose) = '' then
-          Result := 'Немає призначення кроку згоди.'
-        else if Trim(Ev.ConsentStepDigest) = '' then
-          Result := 'Немає відбитка конкретного кроку згоди.'
-        else
-          Result := 'Передумови огляду згоди не підтверджено.';
-      end;
-    isSummary:
-      Result := 'Це останній крок.';
-  end;
-end;
-
-function InstallerCommandDisabledReason(Command: TInstallerCommand;
-  Step: TInstallerStep; const Hw: THwSnapshot;
-  const Ev: TInstallerEvidence): string;
-begin
-  case Command of
-    icBack:
-      if Step = isHardware then
-        Result := 'Це перший крок.'
-      else
-        Result := '';
-    icNext:
-      Result := InstallerNextBlockReason(Step, Hw, Ev);
-    icCancel:
-      if Step = isSummary then
-        Result := 'Сеанс перегляду завершено.'
-      else
-        Result := '';
-    icPreview:
-      if not Ev.ReportPresent then
-        Result := 'Звіт wsm-hwcheck для перегляду відсутній.'
-      else
-        Result := '';
-    icJournal:
-      if not Ev.JournalAvailable then
-        Result := 'Система перевірки не надала журнал для читання.'
-      else
-        Result := '';
-  else
-    Result := 'Команда недоступна на цьому кроці.';
-  end;
-end;
-
-function InstallerDiskPageCount(const Hw: THwSnapshot): LongInt;
-begin
-  if Length(Hw.Disks) = 0 then
-    Exit(0);
-  Result := (Length(Hw.Disks) + InstPageRows - 1) div InstPageRows;
-end;
-
 function InstallerDialogSelectedDiskIndex(const Dlg: TDialog;
   DiskPage: LongInt): LongInt;
 var
   I, RowIndex: LongInt;
 begin
-  Result := -1;
+  InstallerDialogSelectedDiskIndex := -1;
   { Selection belongs to the list control, not to current keyboard focus.
     The host may inspect it after the user has moved focus to Next. }
   for I := 0 to Dlg.Count - 1 do
@@ -333,7 +108,7 @@ begin
     begin
       RowIndex := DlgListSel(Dlg, I);
       if (RowIndex >= 0) and (RowIndex < InstPageRows) then
-        Result := DiskPage * InstPageRows + RowIndex;
+        InstallerDialogSelectedDiskIndex := DiskPage * InstPageRows + RowIndex;
       Exit;
     end;
 end;
@@ -483,7 +258,7 @@ begin
     Lbl(Dlg, 4, 59, ShortText('Схема: ' + Hw.SchemaVersion +
       '; джерело: ' + Hw.ReportSource, 100));
   AddDiskList(Dlg, Hw, DiskPage, 76);
-  Result := Dlg.Count;
+  BuildHardware := Dlg.Count;
 end;
 
 function BuildProfile(var Dlg: TDialog; const Hw: THwSnapshot;
@@ -496,7 +271,7 @@ begin
   begin
     Lbl(Dlg, 4, 20, 'Профілю цієї машини ще нема.');
     DlgButton(Dlg, 4, 40, 150, 'Створити чернетку', InstCmdDraft, False);
-    Result := Dlg.Count;
+    BuildProfile := Dlg.Count;
     Exit;
   end;
   if Hw.ProfileEvidenceSource = HwDraftSource then
@@ -507,7 +282,7 @@ begin
     for I := 0 to High(Hw.NotAssessed) do
       if I < 8 then
         Lbl(Dlg, 4, 54 + I * 14, ShortText(Hw.NotAssessed[I], 60));
-    Result := Dlg.Count;
+    BuildProfile := Dlg.Count;
     Exit;
   end;
   Lbl(Dlg, 4, 18, 'Стан: ' + InstallerProfileStateText(Ev.ProfileState));
@@ -522,7 +297,7 @@ begin
     Lbl(Dlg, 4, 212, ShortText('Джерело доказів: ' + Hw.ProfileEvidenceSource, 110))
   else
     Lbl(Dlg, 4, 212, 'Джерело доказів: звіт обладнання і профіль.');
-  Result := Dlg.Count;
+  BuildProfile := Dlg.Count;
 end;
 
 function BuildTarget(var Dlg: TDialog; const Hw: THwSnapshot;
@@ -549,18 +324,18 @@ begin
     Lbl(Dlg, 4, 32, 'Цільовий диск не має підтвердженої ідентичності');
   Lbl(Dlg, 4, 60, 'Джерело: ідентичність диска.');
   AddDiskList(Dlg, Hw, DiskPage, 78);
-  Result := Dlg.Count;
+  BuildTarget := Dlg.Count;
 end;
 
 function SelectedDiskSummary(const Hw: THwSnapshot): string;
 begin
   if HwSelectedDiskAvailable(Hw) then
-    Result := 'Ціль: ' + Hw.Disks[Hw.SelectedDiskIndex].Name + ' ' +
+    SelectedDiskSummary := 'Ціль: ' + Hw.Disks[Hw.SelectedDiskIndex].Name + ' ' +
       Hw.Disks[Hw.SelectedDiskIndex].Model
   else if Hw.SelectedDiskIndex < 0 then
-    Result := 'Ціль: не обрано'
+    SelectedDiskSummary := 'Ціль: не обрано'
   else
-    Result := 'Ціль: ідентичність не підтверджено';
+    SelectedDiskSummary := 'Ціль: ідентичність не підтверджено';
 end;
 
 function BuildPartition(var Dlg: TDialog; const Hw: THwSnapshot;
@@ -591,7 +366,7 @@ begin
     Lbl(Dlg, 4, 94, ShortText(Ev.PlanRefusal, 100));
   end;
   Lbl(Dlg, 4, 212, 'Джерело доказу: план розмітки.');
-  Result := Dlg.Count;
+  BuildPartition := Dlg.Count;
 end;
 
 { Пакети покоління під згодою: що саме буде встановлено, або чому списку нема. Нічого не показуємо,
@@ -633,7 +408,7 @@ begin
   Lbl(Dlg, 4, 76, ShortText(SelectedDiskSummary(Hw), 100));
   AddPackageLines(Dlg, Ev, 92);
   Lbl(Dlg, 4, 212, 'Джерело доказу: згода; FPC її не створює.');
-  Result := Dlg.Count;
+  BuildConsent := Dlg.Count;
 end;
 
 function BuildSummary(var Dlg: TDialog; const Hw: THwSnapshot;
@@ -648,7 +423,7 @@ begin
   Lbl(Dlg, 4, 96, ShortText(SelectedDiskSummary(Hw), 100));
   Lbl(Dlg, 4, 112, 'Запис на фізичний диск не виконується.');
   Lbl(Dlg, 4, 212, 'Джерела: звіт, докази, план, згода.');
-  Result := Dlg.Count;
+  BuildSummary := Dlg.Count;
 end;
 
 function InstallerBuildStep(var Dlg: TDialog; Step: TInstallerStep;
@@ -657,23 +432,23 @@ function InstallerBuildStep(var Dlg: TDialog; Step: TInstallerStep;
 begin
   DlgInit(Dlg);
   case Step of
-    isHardware:  Result := BuildHardware(Dlg, Hw, DiskPage);
-    isProfile:   Result := BuildProfile(Dlg, Hw, Ev);
-    isTarget:    Result := BuildTarget(Dlg, Hw, Ev, DiskPage);
-    isPartition: Result := BuildPartition(Dlg, Hw, Ev);
-    isConsent:   Result := BuildConsent(Dlg, Hw, Ev);
-    isSummary:   Result := BuildSummary(Dlg, Hw, Ev);
+    isHardware:  InstallerBuildStep := BuildHardware(Dlg, Hw, DiskPage);
+    isProfile:   InstallerBuildStep := BuildProfile(Dlg, Hw, Ev);
+    isTarget:    InstallerBuildStep := BuildTarget(Dlg, Hw, Ev, DiskPage);
+    isPartition: InstallerBuildStep := BuildPartition(Dlg, Hw, Ev);
+    isConsent:   InstallerBuildStep := BuildConsent(Dlg, Hw, Ev);
+    isSummary:   InstallerBuildStep := BuildSummary(Dlg, Hw, Ev);
   else
-    Result := 0;
+    InstallerBuildStep := 0;
   end;
   AddActionButtons(Dlg, Step, Hw, Ev);
-  Result := Dlg.Count;
+  InstallerBuildStep := Dlg.Count;
 end;
 
 function InstallerBuildStep(var Dlg: TDialog; Step: TInstallerStep;
   const Hw: THwSnapshot; const Ev: TInstallerEvidence): LongInt; overload;
 begin
-  Result := InstallerBuildStep(Dlg, Step, Hw, Ev, 0);
+  InstallerBuildStep := InstallerBuildStep(Dlg, Step, Hw, Ev, 0);
 end;
 
 procedure DialogFailure(var Failures: string; const S: string);
@@ -694,7 +469,7 @@ function DialogHasDisabledReason(const Dlg: TDialog): Boolean;
 var
   I: LongInt;
 begin
-  Result := False;
+  DialogHasDisabledReason := False;
   for I := 0 to Dlg.Count - 1 do
     if (Dlg.Ctl[I].Kind = ckLabel) and
        ((Dlg.Ctl[I].Y = 188) or (Dlg.Ctl[I].Y = 210) or
@@ -707,7 +482,7 @@ function DialogContains(const Dlg: TDialog; const Needle: string): Boolean;
 var
   I: LongInt;
 begin
-  Result := False;
+  DialogContains := False;
   for I := 0 to Dlg.Count - 1 do
     if Pos(Needle, Dlg.Ctl[I].Text) > 0 then
       Exit(True);
@@ -744,7 +519,7 @@ begin
   Ev.ConsentStepDigest := 'synthetic-consent-digest';
 end;
 
-function InstallerDialogSelfTest(out Failures: string): Boolean;
+function InstallerDialogSelfTest(var Failures: string): Boolean;
 var
   Machines: array[0..3] of THwSnapshot;
   Names: array[0..3] of string;
@@ -753,7 +528,7 @@ var
   Dlg: TDialog;
   Step: TInstallerStep;
   MachineIndex: LongInt;
-  Provider: TStaticHwProvider;
+  Provider: THwProvider;
   Snapshot: THwSnapshot;
   Pages: LongInt;
 begin
@@ -986,15 +761,14 @@ begin
   DialogExpect(DialogHasDisabledReason(Dlg), Failures,
     'невідповідність profile slug видно в діалозі');
 
-  Provider := TStaticHwProvider.Create(Machines[0]);
-  Snapshot := Provider.Snapshot;
+  HwProviderInitStatic(Provider, Machines[0]);
+  Snapshot := HwProviderSnapshot(Provider);
   DialogExpect(Snapshot.Report = hrsFresh, Failures,
     'абстрактний provider повертає готовий знімок без файлового читання');
   DialogExpect(Snapshot.ReportId = Machines[0].ReportId, Failures,
     'provider зберігає report ID');
-  Provider.Free;
 
-  Result := Failures = '';
+  InstallerDialogSelfTest := Failures = '';
 end;
 
 end.

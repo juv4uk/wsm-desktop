@@ -6,7 +6,7 @@
   викликає Build/Paint/Key/Click у межах власного lifecycle; малювання й
   маршрутизація вводу делегуються vy_ctrl безпосередньо.
 }
-{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 unit vy_install_view;
 
 interface
@@ -15,8 +15,7 @@ uses
   vy_wm_types,
   vy_ctrl,
   vy_frame,
-  vy_install,
-  vy_wm;
+  vy_install;
 
 const
   InstallerViewCommandBase = CmdAppBase + 24;
@@ -30,7 +29,7 @@ procedure InstallerViewPaint(var Frame: TFrame; X, Y: LongInt;
   const View: TDialog; Active: Boolean);
 function InstallerViewKey(var View: TDialog; Key, Mods: LongInt): Boolean;
 function InstallerViewClick(var View: TDialog; X, Y: LongInt): Boolean;
-function InstallerViewSelfTest(out Failures, FrameFingerprint: string): Boolean;
+function InstallerViewSelfTest(var Failures, FrameFingerprint: string): Boolean;
 
 { Обрізає рядок до MaxBytes байтів, не розриваючи UTF-8-літеру. Внутрішній
   текст - UTF-8, тому байтова межа НЕ збігається з межею літери: «Вікно» -
@@ -50,14 +49,14 @@ uses
 
 function InstallerViewCommandCode(Command: TInstallerCommand): LongInt;
 begin
-  Result := InstallerViewCommandBase + Ord(Command);
+  InstallerViewCommandCode := InstallerViewCommandBase + Ord(Command);
 end;
 
 function Utf8Prefix(const Value: string; MaxBytes: LongInt): string;
 begin
   if MaxBytes <= 0 then
     Exit('');
-  Result := Utf8SafeTruncate(Value, MaxBytes);
+  Utf8Prefix := Utf8SafeTruncate(Value, MaxBytes);
 end;
 
 function ViewLabel(const Value: string): string;
@@ -66,9 +65,9 @@ begin
     ті самі ~60 літер, що й 60 байтів у KOI8-U. Інакше підпис обрізався б
     удвічі раніше й показував "... - с..." замість "... - січний". }
   if Length(Value) <= 120 then
-    Result := Value
+    ViewLabel := Value
   else
-    Result := Utf8Prefix(Value, 114) + '...';
+    ViewLabel := Utf8Prefix(Value, 114) + '...';
 end;
 
 { Шматок рядка до MaxBytes байтів, що НЕ рве UTF-8-літеру. Раніше тут
@@ -76,15 +75,15 @@ end;
   лишав у рядку половину літери. Порожній шматок неможливий - інакше цикл
   викликів не зсунувся б з місця, тому беремо хоча б одну літеру. }
 function NextUtf8Chunk(const Value: string; Start: LongInt;
-  MaxBytes: LongInt; out Count: LongInt): string;
+  MaxBytes: LongInt; var Count: LongInt): string;
 begin
-  Result := Utf8SafeTruncate(Copy(Value, Start, Length(Value) - Start + 1),
+  NextUtf8Chunk := Utf8SafeTruncate(Copy(Value, Start, Length(Value) - Start + 1),
     MaxBytes);
-  Count := Length(Result);
+  Count := Length(NextUtf8Chunk);
   if Count < 1 then
   begin
     Count := 1;
-    Result := Copy(Value, Start, 1);
+    NextUtf8Chunk := Copy(Value, Start, 1);
   end;
 end;
 
@@ -136,7 +135,7 @@ begin
     Prefix := 'свіжий'
   else
     Prefix := 'застарів';
-  Result := 'Звіт ' + Evidence.ReportId + ' / ' +
+  ReportCaption := 'Звіт ' + Evidence.ReportId + ' / ' +
     Evidence.ReportSchemaVersion + ' - ' + Prefix;
 end;
 
@@ -151,7 +150,7 @@ begin
     Name := OsTrim(Evidence.ProfileVendor + ' ' + Evidence.ProfileModel);
   if Name = '' then
     Name := 'не обрано';
-  Result := 'Профіль: ' + Name + ' - ' +
+  ProfileCaption := 'Профіль: ' + Name + ' - ' +
     InstallerProfileStateText(Evidence.ProfileState);
 end;
 
@@ -315,13 +314,13 @@ end;
 
 function InstallerViewKey(var View: TDialog; Key, Mods: LongInt): Boolean;
 begin
-  Result := DlgKey(View, Key, Mods);
+  InstallerViewKey := DlgKey(View, Key, Mods);
 end;
 
 function InstallerViewClick(var View: TDialog; X, Y: LongInt): Boolean;
 begin
   { X/Y відносні до початку вмісту, як визначено системним vy_ctrl. }
-  Result := DlgClick(View, X, Y);
+  InstallerViewClick := DlgClick(View, X, Y);
 end;
 
 const
@@ -359,7 +358,7 @@ begin
   Hash := (Hash xor Byte(Frame.Stride and $FF)) * LongWord(16777619);
   for I := 0 to High(Frame.Bits) do
     Hash := (Hash xor Frame.Bits[I]) * LongWord(16777619);
-  Result := OsIntToHex(LongInt(Hash), 8);
+  FrameFingerprintOf := OsIntToHex(LongInt(Hash), 8);
 end;
 {$pop}
 
@@ -381,7 +380,7 @@ function DialogHasText(const View: TDialog; const Needle: string): Boolean;
 var
   I, J: LongInt;
 begin
-  Result := False;
+  DialogHasText := False;
   for I := 0 to View.Count - 1 do
   begin
     if Pos(Needle, View.Ctl[I].Text) > 0 then
@@ -402,10 +401,10 @@ begin
     if View.Ctl[I].Kind = ckList then
       for J := 0 to View.Ctl[I].ItemCount - 1 do
         Joined := Joined + OsTrim(View.Ctl[I].Items[J]);
-  Result := Pos(Needle, Joined) > 0;
+  DialogListsContain := Pos(Needle, Joined) > 0;
 end;
 
-function InstallerViewSelfTest(out Failures, FrameFingerprint: string): Boolean;
+function InstallerViewSelfTest(var Failures, FrameFingerprint: string): Boolean;
 var
   Evidence: TInstallerEvidence;
   State: TInstallerState;
@@ -557,7 +556,7 @@ begin
   ViewExpect(HasInk, Failures,
     'системне малювання vy_ctrl має створювати непорожній кадр');
 
-  Result := Failures = '';
+  InstallerViewSelfTest := Failures = '';
 end;
 
 end.

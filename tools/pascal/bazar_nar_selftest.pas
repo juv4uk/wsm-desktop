@@ -4,7 +4,7 @@
   байтом уперед, самі байти, добивання нулями до межі 8. }
 program bazar_nar_selftest;
 
-{$mode objfpc}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, Classes, bazar_nar, cwstring, wsm_utf8_locale;
@@ -18,7 +18,7 @@ var
   B: TByteArray;
   I: LongInt;
   AllZero, Refused: Boolean;
-  TooLarge: string;
+  TooLarge, PutErr: string;
 
 procedure Check(const Cond: Boolean; const What: string);
 begin
@@ -32,20 +32,18 @@ end;
 function Encoded(const T: string): TByteArray;
 var
   M: TMemoryStream;
+  PutErr: string;
 begin
-  Result := nil;
+  Encoded := nil;
   M := TMemoryStream.Create;
-  try
-    PutStr(M, T);
-    SetLength(Result, M.Size);
-    if M.Size > 0 then
-    begin
-      M.Position := 0;
-      M.ReadBuffer(Result[0], M.Size);
-    end;
-  finally
-    M.Free;
+  PutStr(M, T, PutErr);
+  SetLength(Encoded, M.Size);
+  if M.Size > 0 then
+  begin
+    M.Position := 0;
+    M.ReadBuffer(Encoded[0], M.Size);
   end;
+  M.Free;
 end;
 
 
@@ -78,11 +76,11 @@ end;
 
 function JoinRawPath(const Directory, Name: RawByteString): RawByteString;
 begin
-  Result := Directory;
-  if (Result <> '') and (Result[Length(Result)] <> PathDelim) then
-    Result := Result + PathDelim;
-  Result := Result + Name;
-  SetCodePage(Result, CP_NONE, False);
+  JoinRawPath := Directory;
+  if (JoinRawPath <> '') and (JoinRawPath[Length(JoinRawPath)] <> PathDelim) then
+    JoinRawPath := JoinRawPath + PathDelim;
+  JoinRawPath := JoinRawPath + Name;
+  SetCodePage(JoinRawPath, CP_NONE, False);
 end;
 
 procedure CreateTextFile(const Directory, Name, Content: RawByteString);
@@ -90,12 +88,9 @@ var
   F: TFileStream;
 begin
   F := TFileStream.Create(JoinRawPath(Directory, Name), fmCreate);
-  try
-    if Length(Content) > 0 then
-      F.WriteBuffer(Content[1], Length(Content));
-  finally
-    F.Free;
-  end;
+  if Length(Content) > 0 then
+    F.WriteBuffer(Content[1], Length(Content));
+  F.Free;
 end;
 
 function ReadFileAsUnicode(const Directory, Name: RawByteString): UnicodeString;
@@ -105,15 +100,12 @@ var
 begin
   F := TFileStream.Create(JoinRawPath(Directory, Name),
     fmOpenRead or fmShareDenyWrite);
-  try
-    SetLength(Text, F.Size);
-    if F.Size > 0 then
-      F.ReadBuffer(Text[1], F.Size);
-  finally
-    F.Free;
-  end;
+  SetLength(Text, F.Size);
+  if F.Size > 0 then
+    F.ReadBuffer(Text[1], F.Size);
+  F.Free;
   SetCodePage(Text, CP_UTF8, False);
-  Result := UTF8Decode(Text);
+  ReadFileAsUnicode := UTF8Decode(Text);
 end;
 
 function IsExpectedPrivit(const Value: UnicodeString): Boolean;
@@ -123,13 +115,13 @@ const
 var
   Index: LongInt;
 begin
-  Result := Length(Value) = Length(ExpectedCodePoints);
-  if not Result then
+  IsExpectedPrivit := Length(Value) = Length(ExpectedCodePoints);
+  if not IsExpectedPrivit then
     Exit;
   for Index := 0 to High(ExpectedCodePoints) do
     if Ord(Value[Index + 1]) <> ExpectedCodePoints[Index] then
     begin
-      Result := False;
+      IsExpectedPrivit := False;
       Exit;
     end;
 end;
@@ -143,6 +135,7 @@ var
   Archive: TMemoryStream;
   Index: LongInt;
   ReadText: UnicodeString;
+  HashErr, NarErr: string;
 begin
   { This exercises the real file-system and NAR runtime with UTF-8 file names
     and contents: the archive must keep every byte. }
@@ -162,46 +155,48 @@ begin
     SetCodePage(Names[Index], CP_NONE, False);
   SetCodePage(Payload, CP_NONE, False);
 
-  try
-    if not CreateDir(TempRoot) then
-      raise Exception.Create('не вдалося створити тимчасовий NAR тестовий каталог');
-    if not CreateDir(RootA) then
-      raise Exception.Create('не вдалося створити перший NAR тестовий каталог');
-    if not CreateDir(RootB) then
-      raise Exception.Create('не вдалося створити другий NAR тестовий каталог');
-
-    { Те саме дерево створюється у протилежному порядку. NarHash мусить
-      виконати однаковий результат через реальний PackNode/SortNames. }
-    for Index := 0 to High(Names) do
-      CreateTextFile(RootA, Names[Index], Payload);
-    for Index := High(Names) downto 0 do
-      CreateTextFile(RootB, Names[Index], Payload);
-
-    HashA := NarHash(RootA);
-    HashB := NarHash(RootB);
-    Check((HashA <> '') and (HashA = HashB),
-      'NAR runtime gives the same archive hash for opposite filename creation orders');
-
-    Archive := TMemoryStream.Create;
-    try
-      NarPack(RootA, Archive);
-      Archive.Position := 0;
-      NarUnpack(Archive, UnpackedRoot);
-    finally
-      Archive.Free;
-    end;
-
-    for Index := 0 to High(Names) do
-    begin
-      ReadText := ReadFileAsUnicode(UnpackedRoot, Names[Index]);
-      Check(IsExpectedPrivit(ReadText),
-        'NAR pack/unpack restores UTF-8 file name and Ukrainian text at index ' +
-        IntToStr(Index));
-    end;
-  finally
+  if not (CreateDir(TempRoot) and CreateDir(RootA) and CreateDir(RootB)) then
+  begin
+    Inc(Failures);
+    WriteLn('FAIL не вдалося створити тимчасові NAR тестові каталоги');
     if DirectoryExists(TempRoot) then
       RemoveTree(TempRoot);
+    Exit;
   end;
+
+  { Те саме дерево створюється у протилежному порядку. NarHash мусить
+    виконати однаковий результат через реальний PackNode/SortNames. }
+  for Index := 0 to High(Names) do
+    CreateTextFile(RootA, Names[Index], Payload);
+  for Index := High(Names) downto 0 do
+    CreateTextFile(RootB, Names[Index], Payload);
+
+  HashA := NarHash(RootA, HashErr);
+  HashB := NarHash(RootB, HashErr);
+  Check((HashA <> '') and (HashA = HashB),
+    'NAR runtime gives the same archive hash for opposite filename creation orders');
+
+  Archive := TMemoryStream.Create;
+  if not NarPack(RootA, Archive, NarErr) then
+    Check(False, 'NarPack: ' + NarErr)
+  else
+  begin
+    Archive.Position := 0;
+    if not NarUnpack(Archive, UnpackedRoot, NarErr) then
+      Check(False, 'NarUnpack: ' + NarErr)
+    else
+      for Index := 0 to High(Names) do
+      begin
+        ReadText := ReadFileAsUnicode(UnpackedRoot, Names[Index]);
+        Check(IsExpectedPrivit(ReadText),
+          'NAR pack/unpack restores UTF-8 file name and Ukrainian text at index ' +
+          IntToStr(Index));
+      end;
+  end;
+  Archive.Free;
+
+  if DirectoryExists(TempRoot) then
+    RemoveTree(TempRoot);
 end;
 
 procedure TestNameRule;
@@ -215,27 +210,16 @@ const
 var
   I: LongInt;
   Refused: Boolean;
+  NameErr: string;
 begin
   for I := 0 to High(Accepted) do
   begin
-    Refused := False;
-    try
-      CheckName(Accepted[I]);
-    except
-      on ENar do
-        Refused := True;
-    end;
+    Refused := not CheckName(Accepted[I], NameErr);
     Check(not Refused, 'CheckName приймає дозволене ім''я «' + Accepted[I] + '»');
   end;
   for I := 0 to High(Rejected) do
   begin
-    Refused := False;
-    try
-      CheckName(Rejected[I]);
-    except
-      on ENar do
-        Refused := True;
-    end;
+    Refused := not CheckName(Rejected[I], NameErr);
     Check(Refused, 'CheckName відхиляє недопустиме ім''я, вирок ' + IntToStr(I));
   end;
 end;
@@ -253,29 +237,17 @@ begin
         'токен на один байт понад 1 MiB відхиляється');
 
   Stream := TMemoryStream.Create;
-  try
-    PutStr(Stream, StringOfChar('x', NarMaxToken));
-    Check(Stream.Size = Int64(8) + NarMaxToken,
-      'PutStr приймає рівно 1 MiB без додаткового padding');
-  finally
-    Stream.Free;
-  end;
+  PutStr(Stream, StringOfChar('x', NarMaxToken), PutErr);
+  Check(Stream.Size = Int64(8) + NarMaxToken,
+    'PutStr приймає рівно 1 MiB без додаткового padding');
+  Stream.Free;
 
   TooLarge := StringOfChar('x', NarMaxToken + 1);
   Stream := TMemoryStream.Create;
-  try
-    Refused := False;
-    try
-      PutStr(Stream, TooLarge);
-    except
-      on ENar do
-        Refused := True;
-    end;
-    Check(Refused, 'PutStr відхиляє токен понад 1 MiB');
-    Check(Stream.Size = 0, 'відхилений токен не залишає часткового запису');
-  finally
-    Stream.Free;
-  end;
+  Refused := not PutStr(Stream, TooLarge, PutErr);
+  Check(Refused, 'PutStr відхиляє токен понад 1 MiB');
+  Check(Stream.Size = 0, 'відхилений токен не залишає часткового запису');
+  Stream.Free;
 
   { 1. Порожній рядок - лише вісім байтів довжини, усі нулі. }
   B := Encoded('');

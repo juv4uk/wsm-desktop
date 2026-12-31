@@ -14,7 +14,7 @@ program vy_replay_selftest;
 uses
   vy_wm_types,
   {$IFDEF UNIX}cwstring,{$ENDIF}
-  SysUtils, vy_wm, vy_frame, vy_replay;
+  SysUtils, vy_frame, vy_replay, vy_wm_core;
 
 var
   Failures: LongInt = 0;

@@ -8,7 +8,7 @@
 }
 unit vy_input;
 
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -79,71 +79,71 @@ const
   Row2 = 'asdfghjkl';    { коди 30..38 }
   Row3 = 'zxcvbnm';      { коди 44..50 }
 begin
-  Result := 0;
+  LinuxKeyToKey := 0;
   case Code of
-    1: Result := 27;      { Esc }
-    2..10: Result := Ord('1') + Code - 2;
-    11: Result := Ord('0');
-    12: Result := 300;    { - }
-    13: Result := 301;    { = }
-    14: Result := 8;      { Backspace }
-    15: Result := 9;      { Tab }
-    16..25: Result := Ord(Row1[Code - 15]);
-    26: Result := 302;    { [ }
-    27: Result := 303;    { ] }
-    28: Result := 13;     { Enter }
-    30..38: Result := Ord(Row2[Code - 29]);
-    39: Result := 304;    { ; }
-    40: Result := 305;    { ' }
-    41: Result := 306;    { ` }
-    43: Result := 307;    { \ }
-    44..50: Result := Ord(Row3[Code - 43]);
-    51: Result := 308;    { , }
-    52: Result := 309;    { . }
-    53: Result := 310;    { / }
-    57: Result := 32;     { Space }
-    59..68: Result := 270 + Code - 59;   { F1..F10 }
-    87: Result := 280;    { F11 }
-    88: Result := 281;    { F12 }
-    102: Result := 260;   { Home }
-    103: Result := 258;   { Up }
-    104: Result := 262;   { PgUp }
-    105: Result := 256;   { Left }
-    106: Result := 257;   { Right }
-    107: Result := 261;   { End }
-    108: Result := 259;   { Down }
-    109: Result := 263;   { PgDn }
-    110: Result := 265;   { Ins }
-    111: Result := 264;   { Del }
-    125, 126: Result := 290;   { Super (Meta), "вишня" }
+    1: LinuxKeyToKey := 27;      { Esc }
+    2..10: LinuxKeyToKey := Ord('1') + Code - 2;
+    11: LinuxKeyToKey := Ord('0');
+    12: LinuxKeyToKey := 300;    { - }
+    13: LinuxKeyToKey := 301;    { = }
+    14: LinuxKeyToKey := 8;      { Backspace }
+    15: LinuxKeyToKey := 9;      { Tab }
+    16..25: LinuxKeyToKey := Ord(Row1[Code - 15]);
+    26: LinuxKeyToKey := 302;    { [ }
+    27: LinuxKeyToKey := 303;    { ] }
+    28: LinuxKeyToKey := 13;     { Enter }
+    30..38: LinuxKeyToKey := Ord(Row2[Code - 29]);
+    39: LinuxKeyToKey := 304;    { ; }
+    40: LinuxKeyToKey := 305;    { ' }
+    41: LinuxKeyToKey := 306;    { ` }
+    43: LinuxKeyToKey := 307;    { \ }
+    44..50: LinuxKeyToKey := Ord(Row3[Code - 43]);
+    51: LinuxKeyToKey := 308;    { , }
+    52: LinuxKeyToKey := 309;    { . }
+    53: LinuxKeyToKey := 310;    { / }
+    57: LinuxKeyToKey := 32;     { Space }
+    59..68: LinuxKeyToKey := 270 + Code - 59;   { F1..F10 }
+    87: LinuxKeyToKey := 280;    { F11 }
+    88: LinuxKeyToKey := 281;    { F12 }
+    102: LinuxKeyToKey := 260;   { Home }
+    103: LinuxKeyToKey := 258;   { Up }
+    104: LinuxKeyToKey := 262;   { PgUp }
+    105: LinuxKeyToKey := 256;   { Left }
+    106: LinuxKeyToKey := 257;   { Right }
+    107: LinuxKeyToKey := 261;   { End }
+    108: LinuxKeyToKey := 259;   { Down }
+    109: LinuxKeyToKey := 263;   { PgDn }
+    110: LinuxKeyToKey := 265;   { Ins }
+    111: LinuxKeyToKey := 264;   { Del }
+    125, 126: LinuxKeyToKey := 290;   { Super (Meta), "вишня" }
   end;
 end;
 
 function LinuxModifier(Code: LongInt): LongInt;
 begin
   case Code of
-    42, 54: Result := 1;     { Shift }
-    29, 97: Result := 2;     { Ctrl }
-    56, 100: Result := 4;    { Alt }
-    125, 126: Result := 8;   { Super }
+    42, 54: LinuxModifier := 1;     { Shift }
+    29, 97: LinuxModifier := 2;     { Ctrl }
+    56, 100: LinuxModifier := 4;    { Alt }
+    125, 126: LinuxModifier := 8;   { Super }
   else
-    Result := 0;
+    LinuxModifier := 0;
   end;
 end;
 
 function LinuxModifierIndex(Code: LongInt): LongInt;
 begin
   case Code of
-    42: Result := 0;   { left Shift }
-    54: Result := 1;   { right Shift }
-    29: Result := 2;   { left Ctrl }
-    97: Result := 3;   { right Ctrl }
-    56: Result := 4;   { left Alt }
-    100: Result := 5;  { right Alt }
-    125: Result := 6;  { left Super }
-    126: Result := 7;  { right Super }
+    42: LinuxModifierIndex := 0;   { left Shift }
+    54: LinuxModifierIndex := 1;   { right Shift }
+    29: LinuxModifierIndex := 2;   { left Ctrl }
+    97: LinuxModifierIndex := 3;   { right Ctrl }
+    56: LinuxModifierIndex := 4;   { left Alt }
+    100: LinuxModifierIndex := 5;  { right Alt }
+    125: LinuxModifierIndex := 6;  { left Super }
+    126: LinuxModifierIndex := 7;  { right Super }
   else
-    Result := -1;
+    LinuxModifierIndex := -1;
   end;
 end;
 
@@ -163,7 +163,7 @@ begin
   if (Held and $C0) <> 0 then I.Mods := I.Mods or 8;
   if ResetChord and ((ModsBefore and 5) <> 5) and ((I.Mods and 5) = 5) then
     I.ChordUsed := False;
-  Result := I.Mods;
+  LinuxModifierAggregate := I.Mods;
 end;
 
 function LinuxModifierUpdate(var I: TInput; Device, Code: LongInt; Pressed: Boolean): LongInt;
@@ -180,10 +180,10 @@ begin
     I.ModifierDown[Device] := I.ModifierDown[Device] or Bit
   else if (I.ModifierDown[Device] and Bit) <> 0 then
     I.ModifierDown[Device] := I.ModifierDown[Device] - Bit;
-  Result := LinuxModifierAggregate(I, True);
+  LinuxModifierUpdate := LinuxModifierAggregate(I, True);
   { A new Super chord starts a clean action lifetime after the previous release. }
   if Pressed and ((Bit and $C0) <> 0) and ((ModsBefore and 8) = 0) and
-     ((Result and 8) <> 0) then
+     ((LinuxModifierUpdate and 8) <> 0) then
     I.SuperUsed := False;
 end;
 
@@ -191,7 +191,7 @@ function LinuxModifierSetDevice(var I: TInput; Device: LongInt; Mask: Byte): Lon
 begin
   if (Device < 0) or (Device > High(I.ModifierDown)) then Exit(I.Mods);
   I.ModifierDown[Device] := Mask;
-  Result := LinuxModifierAggregate(I, False);
+  LinuxModifierSetDevice := LinuxModifierAggregate(I, False);
 end;
 
 procedure LinuxModifierHistoryLost(var I: TInput);
@@ -205,7 +205,7 @@ end;
 function LinuxModifierReleaseKey(ModsBefore, ModsAfter, Code: LongInt;
   SuperUsed, ChordUsed: Boolean): LongInt;
 begin
-  Result := 0;
+  LinuxModifierReleaseKey := 0;
   if (LinuxModifier(Code) = 8) and ((ModsBefore and 8) <> 0) and
      ((ModsAfter and 8) = 0) and (not SuperUsed) then
     Exit(290);  { kSuper: лише коли відпущено останній лівий/правий Super }
@@ -348,14 +348,14 @@ begin
     Inc(I.N);
     SyncModifierDevice(I, I.N - 1);
   end;
-  Result := I.N;
+  OpenInput := I.N;
 end;
 
 function Clamp(V, Lo, Hi: LongInt): LongInt;
 begin
   if V < Lo then V := Lo;
   if V > Hi then V := Hi;
-  Result := V;
+  Clamp := V;
 end;
 
 function PollInput(var I: TInput; var Ev: array of TInEvent): LongInt;
@@ -366,32 +366,32 @@ var
 
   procedure Emit(Kind: LongInt);
   begin
-    if Result <= High(Ev) then
+    if PollInput <= High(Ev) then
     begin
-      Ev[Result].Kind := Kind;
-      Ev[Result].X := I.PX;
-      Ev[Result].Y := I.PY;
-      Ev[Result].Key := 0;
-      Ev[Result].Mods := 0;
-      Inc(Result);
+      Ev[PollInput].Kind := Kind;
+      Ev[PollInput].X := I.PX;
+      Ev[PollInput].Y := I.PY;
+      Ev[PollInput].Key := 0;
+      Ev[PollInput].Mods := 0;
+      Inc(PollInput);
     end;
   end;
 
   procedure EmitKey(Key: LongInt);
   begin
-    if Result <= High(Ev) then
+    if PollInput <= High(Ev) then
     begin
-      Ev[Result].Kind := 3;
-      Ev[Result].X := I.PX;
-      Ev[Result].Y := I.PY;
-      Ev[Result].Key := Key;
-      Ev[Result].Mods := I.Mods;
-      Inc(Result);
+      Ev[PollInput].Kind := 3;
+      Ev[PollInput].X := I.PX;
+      Ev[PollInput].Y := I.PY;
+      Ev[PollInput].Key := Key;
+      Ev[PollInput].Mods := I.Mods;
+      Inc(PollInput);
     end;
   end;
 
 begin
-  Result := 0;
+  PollInput := 0;
   for D := 0 to I.N - 1 do
     if I.Fds[D] >= 0 then
     repeat
@@ -528,7 +528,7 @@ begin
   if I.HeldKey <> 0 then
   begin
     ModsBefore := RepeatCount(LongInt(GetTickCount64 - QWord(I.HeldSince)));
-    while (I.HeldSent < ModsBefore) and (Result <= High(Ev)) do
+    while (I.HeldSent < ModsBefore) and (PollInput <= High(Ev)) do
     begin
       EmitKey(I.HeldKey);
       Inc(I.HeldSent);
@@ -558,7 +558,7 @@ begin
   I.ChordUsed := False;
   I.HeldKey := 0;
   I.HeldDevice := -1;
-  Result := 0;
+  OpenInput := 0;
 end;
 
 procedure OpenInputFrom(var I: TInput; Fd, AWidth, AHeight: LongInt);
@@ -572,7 +572,7 @@ end;
 
 function PollInput(var I: TInput; var Ev: array of TInEvent): LongInt;
 begin
-  Result := 0;
+  PollInput := 0;
 end;
 
 procedure CloseInput(var I: TInput);

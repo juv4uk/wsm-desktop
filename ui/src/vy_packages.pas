@@ -9,13 +9,13 @@
 }
 unit vy_packages;
 
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
 uses
   vy_wm_types,
-  vy_region, vy_wm, vy_ctrl, vy_app;
+  vy_region, vy_ctrl, vy_app, vy_wm_menu, vy_wm_windows, vy_wm_core;
 
 const
   AppDesktop = 0;                 { меню столу як джерело команд Крони }
@@ -26,6 +26,7 @@ const
   PackagesCmdRefresh = PackagesCmdOpen + 3;
   PackagesCmdVerify = PackagesCmdOpen + 4;
   PackagesCmdGcPreview = PackagesCmdOpen + 5;
+  PackagesCmdSystemCurrent = PackagesCmdOpen + 6;
 
   PackagesActionRefresh = 1;
   PackagesActionInstall = 2;
@@ -33,6 +34,7 @@ const
   PackagesActionVerify = 4;
   PackagesActionGcPreview = 5;
   PackagesActionClose = 6;
+  PackagesActionSystemCurrent = 7;
 
 type
   TPackagesResult = (prsFailed, prsChanged, prsUnchanged);
@@ -45,16 +47,18 @@ type
   TPackagesItems = array of TPackagesItem;
 
   TPackagesListHandler = function(const Root: string;
-    out Items: TPackagesItems; out Truncated: Boolean;
-    out ErrorText: string): Boolean;
+    var Items: TPackagesItems; var Truncated: Boolean;
+    var ErrorText: string): Boolean;
   TPackagesInstallHandler = function(const Root, NarPath: string;
-    out PackageId, SignerName, ErrorText: string): TPackagesResult;
+    var PackageId, SignerName, ErrorText: string): TPackagesResult;
   TPackagesRemoveHandler = function(const Root, PackageId: string;
-    out ErrorText: string): Boolean;
+    var ErrorText: string): Boolean;
   TPackagesVerifyHandler = function(const Root, PackageId, ArchivePath: string;
-    out Summary, SignerName, SignerFingerprint, ErrorText: string): Boolean;
+    var Summary, SignerName, SignerFingerprint, ErrorText: string): Boolean;
   TPackagesGcHandler = function(const Root: string;
-    out Report, ErrorText: string): Boolean;
+    var Report, ErrorText: string): Boolean;
+  TPackagesSystemCurrentHandler = function(const SystemDir: string;
+    var Summary, ErrorText: string): Boolean;
 
 procedure PackagesSetRoot(const Root: string);
 procedure PackagesSetHandlers(ListHandler: TPackagesListHandler;
@@ -62,6 +66,8 @@ procedure PackagesSetHandlers(ListHandler: TPackagesListHandler;
   RemoveHandler: TPackagesRemoveHandler;
   VerifyHandler: TPackagesVerifyHandler;
   GcHandler: TPackagesGcHandler);
+procedure PackagesSetSystemDir(const SystemDir: string);
+procedure PackagesSetSystemCurrentHandler(Handler: TPackagesSystemCurrentHandler);
 function PackagesRegisterMenu(var Wm: TWm; var Damage: TRegion): Boolean;
 function PackagesCommand(var Wm: TWm; App, Cmd: LongInt;
   var Damage: TRegion): Boolean;
@@ -95,6 +101,8 @@ var
   PackageRemove: TPackagesRemoveHandler = nil;
   PackageVerify: TPackagesVerifyHandler = nil;
   PackageGc: TPackagesGcHandler = nil;
+  PackageSystemDir: string = '/var/lib/bazar/system';
+  PackageSystemCurrent: TPackagesSystemCurrentHandler = nil;
   PackageAppReady: Boolean = False;
   PackageDesktopReady: Boolean = False;
   { One-shot confirmation is bound to the package selected when the checkbox
@@ -108,7 +116,7 @@ begin
   for I := 0 to Wm.Count - 1 do
     if Wm.Win[I].Id = PackageDialogId then
       Exit(I);
-  Result := -1;
+  DialogIndex := -1;
 end;
 
 procedure DamageDialog(const Wm: TWm; var Damage: TRegion);
@@ -142,7 +150,7 @@ begin
     S := Item.Title + ' [' + Item.Id + ']'
   else
     S := Item.Id;
-  Result := Utf8SafeTruncate(S, 47);
+  ItemDisplay := Utf8SafeTruncate(S, 47);
 end;
 
 procedure ReloadPackages(var Wm: TWm; var Damage: TRegion);
@@ -189,10 +197,10 @@ function SelectedPackageId: string;
 var
   Index: LongInt;
 begin
-  Result := '';
+  SelectedPackageId := '';
   Index := DlgListSel(PackageDialog, ListControl);
   if (Index >= 0) and (Index < Length(PackageItems)) then
-    Result := PackageItems[Index].Id;
+    SelectedPackageId := PackageItems[Index].Id;
 end;
 
 procedure ResetRemoveConfirmation;
@@ -241,7 +249,8 @@ begin
   DlgButton(PackageDialog, 140, 149, 62, 'Перевірити', PackagesActionVerify, False);
   DlgButton(PackageDialog, 206, 149, 62, 'Оновити', PackagesActionRefresh, False);
   DlgButton(PackageDialog, 272, 149, 72, 'GC dry-run', PackagesActionGcPreview, False);
-  DlgButton(PackageDialog, 8, 166, 62, 'Закрити', PackagesActionClose, True);
+  DlgButton(PackageDialog, 8, 166, 90, 'Покоління', PackagesActionSystemCurrent, False);
+  DlgButton(PackageDialog, 278, 166, 66, 'Закрити', PackagesActionClose, True);
   DlgLabel(PackageDialog, 8, 182, '');
   DlgLabel(PackageDialog, 8, 194, '');
   { ListControl is the second control; keep this assertion local and cheap. }
@@ -268,11 +277,22 @@ begin
   PackageGc := GcHandler;
 end;
 
+procedure PackagesSetSystemDir(const SystemDir: string);
+begin
+  if (SystemDir <> '') and (SystemDir[1] = '/') then
+    PackageSystemDir := SystemDir;
+end;
+
+procedure PackagesSetSystemCurrentHandler(Handler: TPackagesSystemCurrentHandler);
+begin
+  PackageSystemCurrent := Handler;
+end;
+
 { Bazar is an AppAdopt program: its declarations, shortcuts, search result and
   disabled explanations all come from the single Krona action model. }
 function RegisterPackageApp: Boolean;
 begin
-  Result := False;
+  RegisterPackageApp := False;
   if not PackageDesktopReady then
   begin
     if AppDeclared(AppDesktop) then
@@ -339,16 +359,23 @@ begin
           'GC: попередній перегляд', '', PackagesCmdGcPreview) then
           PackageStatus := AppError
         else
-          PackageAppReady := True;
+        begin
+          AppSeparator(AppPackages);
+          if AppCommand(AppPackages, 'packages.system.current', 'Система',
+            'Поточне покоління', '', PackagesCmdSystemCurrent) then
+            PackageAppReady := True
+          else
+            PackageStatus := AppError;
+        end;
       end;
     end;
   end;
-  Result := PackageAppReady;
+  RegisterPackageApp := PackageAppReady;
 end;
 
 function SyncPackageAppActions: Boolean;
 begin
-  Result := False;
+  SyncPackageAppActions := False;
   if not PackageAppReady then
     Exit;
   if not AppEnable(AppPackages, 'packages.install', Assigned(PackageInstall),
@@ -366,7 +393,11 @@ begin
   if not AppEnable(AppPackages, 'packages.gc-preview', Assigned(PackageGc),
       'GC недоступний у цьому середовищі') then
     Exit;
-  Result := True;
+  if not AppEnable(AppPackages, 'packages.system.current',
+      Assigned(PackageSystemCurrent),
+      'Перегляд покоління недоступний у цьому середовищі') then
+    Exit;
+  SyncPackageAppActions := True;
 end;
 
 function PackagesRegisterMenu(var Wm: TWm; var Damage: TRegion): Boolean;
@@ -374,7 +405,7 @@ var
   I, ActionIndex: LongInt;
   Action: TActionSpec;
 begin
-  Result := False;
+  PackagesRegisterMenu := False;
   if not RegisterPackageApp or not SyncPackageAppActions then
     Exit;
   ActionIndex := AppActionFind(AppDesktop, 'desktop.packages');
@@ -385,9 +416,9 @@ begin
   for I := 0 to Wm.Apps[AppDesktop].MenuCount[1] - 1 do
     if Wm.Apps[AppDesktop].MenuItems[1, I].Cmd = PackagesCmdOpen then
       Exit(True);
-  Result := WmAppAddItem(Wm, AppDesktop, 1, Action.Caption, '',
+  PackagesRegisterMenu := WmAppAddItem(Wm, AppDesktop, 1, Action.Caption, '',
     PackagesCmdOpen);
-  if Result then
+  if PackagesRegisterMenu then
   begin
     WmMenuReload(Wm);
     RgnAddRect(Damage, MakeRect(0, 0, Wm.ScreenW, MenuBarH));
@@ -399,7 +430,7 @@ function PackagesCommand(var Wm: TWm; App, Cmd: LongInt;
 var
   Action: LongInt;
 begin
-  Result := False;
+  PackagesCommand := False;
   if (App = AppDesktop) and (Cmd = PackagesCmdOpen) then
   begin
     PackagesOpen(Wm, Damage);
@@ -437,11 +468,16 @@ begin
         if not Assigned(PackageGc) then Exit;
         Action := PackagesActionGcPreview;
       end;
+    PackagesCmdSystemCurrent:
+      begin
+        if not Assigned(PackageSystemCurrent) then Exit;
+        Action := PackagesActionSystemCurrent;
+      end;
   else
     Exit;
   end;
   PackageDialog.Result := Action;
-  Result := True;
+  PackagesCommand := True;
 end;
 
 procedure PackagesOpen(var Wm: TWm; var Damage: TRegion);
@@ -501,7 +537,7 @@ var
   ActionId: ShortString;
   ActionSpec: TActionSpec;
   Path, ArchivePath, PackageId, Dest, Signer, ErrorText, Summary,
-  Fingerprint, Report, ConfirmedPackageId: string;
+  Fingerprint, Report, ConfirmedPackageId, SystemSummary: string;
   State: TPackagesResult;
 begin
   if PackageDialogId = 0 then
@@ -535,6 +571,8 @@ begin
       begin Command := PackagesCmdVerify; ActionId := 'packages.verify'; end;
     PackagesActionGcPreview:
       begin Command := PackagesCmdGcPreview; ActionId := 'packages.gc-preview'; end;
+    PackagesActionSystemCurrent:
+      begin Command := PackagesCmdSystemCurrent; ActionId := 'packages.system.current'; end;
   end;
   if Command >= 0 then
     if not AppCommandDispatch(AppPackages, Command) then
@@ -653,6 +691,18 @@ begin
           else
             SetStatus('Жодного пакета не видалено.', Report + ' ' + ErrorText, Wm, Damage);
         end;
+      end;
+    PackagesActionSystemCurrent:
+      begin
+        SystemSummary := '';
+        ErrorText := '';
+        if not Assigned(PackageSystemCurrent) then
+          SetStatus('Перегляд покоління недоступний.',
+            'Bazar host backend не підключено.', Wm, Damage)
+        else if PackageSystemCurrent(PackageSystemDir, SystemSummary, ErrorText) then
+          SetStatus('Стан покоління Bazar.', SystemSummary, Wm, Damage)
+        else
+          SetStatus('Активне покоління не прочитано.', ErrorText, Wm, Damage);
       end;
   end;
 end;

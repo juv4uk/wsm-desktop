@@ -114,10 +114,10 @@ var
 begin
   Source := Root + '/kernel/tools/' + Name + '.lpr';
   if ExtraUnits = '' then
-    Run(Name, Host, ['-Mobjfpc', '-Sh', '-O2', '-FU' + OutDir + '/host-units',
+    Run(Name, Host, ['-Mfpc', '-Sh', '-O2', '-FU' + OutDir + '/host-units',
       '-FE' + OutDir + '/host-bin', Source])
   else
-    Run(Name, Host, ['-Mobjfpc', '-Sh', '-O2', '-Fu' + ExtraUnits,
+    Run(Name, Host, ['-Mfpc', '-Sh', '-O2', '-Fu' + ExtraUnits,
       '-FU' + OutDir + '/host-units', '-FE' + OutDir + '/host-bin', Source]);
 end;
 
@@ -203,7 +203,7 @@ begin
     ['--efi', Root + '/kernel/boot/BOOTX64.EFI', LinkResponse(OutDir + '/efi', '')]);
 
   { Порожній диск стану для запуску: на ньому Вишня пам'ятає налаштування. }
-  Run('wsm_komora_tool', Host, ['-Mobjfpc', '-Sh', '-O2', '-Fu' + Root + '/tools/pascal', '-Fu' + Root + '/ui/src', '-Fi' + Root + '/ui/src',
+  Run('wsm_komora_tool', Host, ['-Mfpc', '-Sh', '-O2', '-Fu' + Root + '/tools/pascal', '-Fu' + Root + '/ui/src', '-Fi' + Root + '/ui/src',
     '-FU' + OutDir + '/host-units', '-FE' + OutDir + '/host-bin',
     Root + '/tools/pascal/wsm_komora_tool.pas']);
   Run('складання диска стану', OutDir + '/host-bin/wsm_komora_tool',

@@ -27,9 +27,9 @@
 Самотести (хост, будь-який FPC 3.2.2 і новіше; CI ганяє їх у `kernel-k5-block.yml` і `fpc-build.yml`):
 
 ```sh
-fpc -Mobjfpc -Sh -O2 -Fukernel kernel/wsm_virtio_blk_pci_selftest.lpr && kernel/wsm_virtio_blk_pci_selftest
-fpc -Mobjfpc -Sh -O2 -Fukernel kernel/wsm_mmio_map_selftest.lpr && kernel/wsm_mmio_map_selftest
-fpc -Mobjfpc -Sh -O2 -Fukernel -Fukernel/src kernel/tests/wsm_memmap_selftest.lpr && kernel/tests/wsm_memmap_selftest
+fpc -Mfpc -Sh -O2 -Fukernel kernel/wsm_virtio_blk_pci_selftest.lpr && kernel/wsm_virtio_blk_pci_selftest
+fpc -Mfpc -Sh -O2 -Fukernel kernel/wsm_mmio_map_selftest.lpr && kernel/wsm_mmio_map_selftest
+fpc -Mfpc -Sh -O2 -Fukernel -Fukernel/src kernel/tests/wsm_memmap_selftest.lpr && kernel/tests/wsm_memmap_selftest
 ```
 
 Модель пристрою в самотесті відтворює правила VirtIO (скидання, зняття FEATURES_OK, `queue_enable`, NEEDS_RESET) і доводить повний шлях до читання, запису й flush. Вона не доводить поведінки справжнього пристрою.
@@ -37,7 +37,7 @@ fpc -Mobjfpc -Sh -O2 -Fukernel -Fukernel/src kernel/tests/wsm_memmap_selftest.lp
 QEMU-приймальня на справжньому образі ядра (потрібні образ, `ovmf`, `qemu-system-x86_64` і зібрана утиліта диска):
 
 ```sh
-fpc -Mobjfpc -Sh -O2 -Fukernel -obuild/wsm_k6_disk kernel/wsm_k6_disk.lpr
+fpc -Mfpc -Sh -O2 -Fukernel -obuild/wsm_k6_disk kernel/wsm_k6_disk.lpr
 bash kernel/qemu-virtio-blk.sh kernel/out/wsm-k0-uefi.img build/k6-evidence build/wsm_k6_disk
 ```
 

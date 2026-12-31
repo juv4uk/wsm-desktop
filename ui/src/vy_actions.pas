@@ -12,7 +12,7 @@
 }
 unit vy_actions;
 
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -29,7 +29,6 @@ const
   ActionModCtrl = 2;
   ActionModAlt = 4;
   ActionModSuper = 8;
-  ActionModifierMask = ActionModShift or ActionModCtrl or ActionModAlt or ActionModSuper;
 
 type
   { Bounded text types keep the shared action model heap-free. }
@@ -81,14 +80,14 @@ type
 
 { Повна перевірка декларації дії без зміни реєстру. }
 function ActionSpecValidate(const Action: TActionSpec;
-  out Error: TActionError): Boolean;
+  var Error: TActionError): Boolean;
 
 { Джерело має сталий тип та ASCII lower-case ідентифікатор. }
 function ActionSourceCreate(
   Kind: TActionSourceKind;
   const Identifier: string;
-  out Source: TActionSource;
-  out Error: TActionError
+  var Source: TActionSource;
+  var Error: TActionError
 ): Boolean;
 
 function ActionSourceValid(const Source: TActionSource): Boolean;
@@ -101,7 +100,7 @@ procedure ActionRegistryInit(var Registry: TActionRegistry);
 function ActionRegistryRegister(
   var Registry: TActionRegistry;
   const Action: TActionSpec;
-  out Error: TActionError
+  var Error: TActionError
 ): Boolean;
 
 { Реєстрація дії від імені конкретного застосунку/ядра/драйвера/служби. }
@@ -109,14 +108,14 @@ function ActionRegistryRegisterFromSource(
   var Registry: TActionRegistry;
   const Source: TActionSource;
   const Action: TActionSpec;
-  out Error: TActionError
+  var Error: TActionError
 ): Boolean;
 
 { Повертає походження дії; False для невідомої або перехідної unowned-дії. }
 function ActionRegistrySourceAt(
   const Registry: TActionRegistry;
   ActionIndex: LongInt;
-  out Source: TActionSource
+  var Source: TActionSource
 ): Boolean;
 
 { Повертає перший збіг ID; коли відомий власник, використовуйте пошук нижче. }
@@ -153,7 +152,7 @@ function ActionRegistryContextAt(
   const Registry: TActionRegistry;
   Context: TActionContext;
   VisibleIndex: LongInt;
-  out ActionIndex: LongInt
+  var ActionIndex: LongInt
 ): Boolean;
 
 function ActionCanRunInContext(
@@ -174,7 +173,7 @@ function ActionRegistrySetState(
   Availability: TActionAvailability;
   const DisabledReason: string;
   Checked: Boolean;
-  out Error: TActionError
+  var Error: TActionError
 ): Boolean;
 
 { Власник може змінити тільки власну дію. }
@@ -185,22 +184,40 @@ function ActionRegistrySetStateFromSource(
   Availability: TActionAvailability;
   const DisabledReason: string;
   Checked: Boolean;
-  out Error: TActionError
+  var Error: TActionError
 ): Boolean;
 
 { Від'єднання драйвера/служби атомарно вилучає всі його дії. }
 function ActionRegistryRemoveSource(
   var Registry: TActionRegistry;
   const Source: TActionSource;
-  out Removed: LongInt;
-  out Error: TActionError
+  var Removed: LongInt;
+  var Error: TActionError
 ): Boolean;
 
 implementation
+
+const
+  { Перенесено з interface (#3390, менша видима поверхня): вживаються лише тут. }
+  ActionModifierMask = ActionModShift or ActionModCtrl or ActionModAlt or ActionModSuper;
 function IsAsciiAlphaNumeric(C: Char): Boolean;
 begin
-  Result := ((C >= 'a') and (C <= 'z')) or
+  IsAsciiAlphaNumeric := ((C >= 'a') and (C <= 'z')) or
             ((C >= '0') and (C <= '9'));
+end;
+
+function ActionIdentifierEqual(const Stored: TActionIdentifier;
+  const Candidate: string): Boolean;
+var
+  I: LongInt;
+begin
+  ActionIdentifierEqual := False;
+  if Length(Stored) <> Length(Candidate) then
+    Exit;
+  for I := 1 to Length(Stored) do
+    if Stored[I] <> Candidate[I] then
+      Exit;
+  ActionIdentifierEqual := True;
 end;
 
 function ValidToken(const Value: string): Boolean;
@@ -208,7 +225,7 @@ var
   I: LongInt;
   C: Char;
 begin
-  Result := False;
+  ValidToken := False;
   if Length(Value) = 0 then
     Exit;
   if not IsAsciiAlphaNumeric(Value[1]) or
@@ -226,7 +243,7 @@ begin
     else
       Exit;
   end;
-  Result := True;
+  ValidToken := True;
 end;
 
 procedure AppendActionIdentifier(var Error: TActionError;
@@ -253,17 +270,17 @@ begin
     Exit(False);
   case Source.Kind of
     askApplication, askKernel, askDevice, askService:
-      Result := ValidToken(Source.Identifier);
+      ActionSourceValid := ValidToken(Source.Identifier);
     askUnowned:
-      Result := False;
+      ActionSourceValid := False;
   end;
 end;
 
 function ActionSourceCreate(
   Kind: TActionSourceKind;
   const Identifier: string;
-  out Source: TActionSource;
-  out Error: TActionError
+  var Source: TActionSource;
+  var Error: TActionError
 ): Boolean;
 begin
   Source.Kind := askUnowned;
@@ -282,18 +299,18 @@ begin
   end;
   Source.Kind := Kind;
   Source.Identifier := Identifier;
-  Result := True;
+  ActionSourceCreate := True;
 end;
 
 function ActionSourceEqual(const Left, Right: TActionSource): Boolean;
 begin
-  Result := ActionSourceValid(Left) and ActionSourceValid(Right) and
+  ActionSourceEqual := ActionSourceValid(Left) and ActionSourceValid(Right) and
     (Left.Kind = Right.Kind) and (Left.Identifier = Right.Identifier);
 end;
 
 function ActionFieldsValid(
   const Action: TActionSpec;
-  out Error: TActionError
+  var Error: TActionError
 ): Boolean;
 begin
   Error := '';
@@ -370,15 +387,15 @@ begin
     Error := 'некоректне походження дії';
     Exit(False);
   end;
-  Result := True;
+  ActionFieldsValid := True;
 end;
 
 function ActionSpecValidate(
   const Action: TActionSpec;
-  out Error: TActionError
+  var Error: TActionError
 ): Boolean;
 begin
-  Result := ActionFieldsValid(Action, Error);
+  ActionSpecValidate := ActionFieldsValid(Action, Error);
 end;
 procedure ActionRegistryInit(var Registry: TActionRegistry);
 begin
@@ -392,11 +409,11 @@ function ActionRegistryFindId(
 var
   I: LongInt;
 begin
-  Result := -1;
+  ActionRegistryFindId := -1;
   if (Registry.Count < 0) or (Registry.Count > ActionMax) then
     Exit;
   for I := 0 to Registry.Count - 1 do
-    if Registry.Items[I].Identifier = Identifier then
+    if ActionIdentifierEqual(Registry.Items[I].Identifier, Identifier) then
       Exit(I);
 end;
 
@@ -408,11 +425,11 @@ function FindActionBySource(
 var
   I: LongInt;
 begin
-  Result := -1;
+  FindActionBySource := -1;
   if (Registry.Count < 0) or (Registry.Count > ActionMax) then
     Exit;
   for I := 0 to Registry.Count - 1 do
-    if (Registry.Items[I].Identifier = Identifier) and
+    if (ActionIdentifierEqual(Registry.Items[I].Identifier, Identifier)) and
        (((Source.Kind = askUnowned) and
          (Registry.Items[I].Source.Kind = askUnowned) and
          (Source.Identifier = '') and
@@ -427,10 +444,10 @@ function ActionRegistryFindIdFromSource(
   const Identifier: string
 ): LongInt;
 begin
-  Result := -1;
+  ActionRegistryFindIdFromSource := -1;
   if not ActionSourceValid(Source) then
     Exit;
-  Result := FindActionBySource(Registry, Source, Identifier);
+  ActionRegistryFindIdFromSource := FindActionBySource(Registry, Source, Identifier);
 end;
 function ActionRegistryFindShortcut(
   const Registry: TActionRegistry;
@@ -439,7 +456,7 @@ function ActionRegistryFindShortcut(
 var
   I: LongInt;
 begin
-  Result := -1;
+  ActionRegistryFindShortcut := -1;
   if (Registry.Count < 0) or (Registry.Count > ActionMax) or (Key <= 0) or
      (Modifiers < 0) or ((Modifiers and not ActionModifierMask) <> 0) then
     Exit;
@@ -453,7 +470,7 @@ end;
 function ActionRegistryRegisterCore(
   var Registry: TActionRegistry;
   const Action: TActionSpec;
-  out Error: TActionError
+  var Error: TActionError
 ): Boolean;
 begin
   Error := '';
@@ -484,13 +501,13 @@ begin
   end;
   Registry.Items[Registry.Count] := Action;
   Inc(Registry.Count);
-  Result := True;
+  ActionRegistryRegisterCore := True;
 end;
 
 function ActionRegistryRegister(
   var Registry: TActionRegistry;
   const Action: TActionSpec;
-  out Error: TActionError
+  var Error: TActionError
 ): Boolean;
 var
   UnownedAction: TActionSpec;
@@ -498,14 +515,14 @@ begin
   UnownedAction := Action;
   UnownedAction.Source.Kind := askUnowned;
   UnownedAction.Source.Identifier := '';
-  Result := ActionRegistryRegisterCore(Registry, UnownedAction, Error);
+  ActionRegistryRegister := ActionRegistryRegisterCore(Registry, UnownedAction, Error);
 end;
 
 function ActionRegistryRegisterFromSource(
   var Registry: TActionRegistry;
   const Source: TActionSource;
   const Action: TActionSpec;
-  out Error: TActionError
+  var Error: TActionError
 ): Boolean;
 var
   OwnedAction: TActionSpec;
@@ -518,25 +535,25 @@ begin
   end;
   OwnedAction := Action;
   OwnedAction.Source := Source;
-  Result := ActionRegistryRegisterCore(Registry, OwnedAction, Error);
+  ActionRegistryRegisterFromSource := ActionRegistryRegisterCore(Registry, OwnedAction, Error);
 end;
 
 function ActionRegistrySourceAt(
   const Registry: TActionRegistry;
   ActionIndex: LongInt;
-  out Source: TActionSource
+  var Source: TActionSource
 ): Boolean;
 begin
   Source.Kind := askUnowned;
   Source.Identifier := '';
-  Result := False;
+  ActionRegistrySourceAt := False;
   if (Registry.Count < 0) or (Registry.Count > ActionMax) or
      (ActionIndex < 0) or (ActionIndex >= Registry.Count) then
     Exit;
   if not ActionSourceValid(Registry.Items[ActionIndex].Source) then
     Exit;
   Source := Registry.Items[ActionIndex].Source;
-  Result := True;
+  ActionRegistrySourceAt := True;
 end;
 
 function ActionHasContext(
@@ -544,7 +561,7 @@ function ActionHasContext(
   Context: TActionContext
 ): Boolean;
 begin
-  Result := Context in Action.Contexts;
+  ActionHasContext := Context in Action.Contexts;
 end;
 
 function ActionRegistryContextCount(
@@ -554,24 +571,24 @@ function ActionRegistryContextCount(
 var
   I: LongInt;
 begin
-  Result := 0;
+  ActionRegistryContextCount := 0;
   if (Registry.Count < 0) or (Registry.Count > ActionMax) then
     Exit;
   for I := 0 to Registry.Count - 1 do
     if ActionHasContext(Registry.Items[I], Context) then
-      Inc(Result);
+      Inc(ActionRegistryContextCount);
 end;
 
 function ActionRegistryContextAt(
   const Registry: TActionRegistry;
   Context: TActionContext;
   VisibleIndex: LongInt;
-  out ActionIndex: LongInt
+  var ActionIndex: LongInt
 ): Boolean;
 var
   I, Seen: LongInt;
 begin
-  Result := False;
+  ActionRegistryContextAt := False;
   ActionIndex := -1;
   if (Registry.Count < 0) or (Registry.Count > ActionMax) or (VisibleIndex < 0) then
     Exit;
@@ -593,7 +610,7 @@ function ActionCanRunInContext(
   Context: TActionContext
 ): Boolean;
 begin
-  Result := (Action.Availability = aaEnabled) and ActionHasContext(Action, Context);
+  ActionCanRunInContext := (Action.Availability = aaEnabled) and ActionHasContext(Action, Context);
 end;
 
 function ActionCompareOrder(
@@ -612,7 +629,7 @@ begin
     Exit(-1);
   if Left.Identifier > Right.Identifier then
     Exit(1);
-  Result := 0;
+  ActionCompareOrder := 0;
 end;
 
 function ActionRegistrySetStateAt(
@@ -621,7 +638,7 @@ function ActionRegistrySetStateAt(
   Availability: TActionAvailability;
   const DisabledReason: string;
   Checked: Boolean;
-  out Error: TActionError
+  var Error: TActionError
 ): Boolean;
 begin
   Error := '';
@@ -654,7 +671,7 @@ begin
   Registry.Items[Index].Availability := Availability;
   Registry.Items[Index].DisabledReason := DisabledReason;
   Registry.Items[Index].Checked := Checked;
-  Result := True;
+  ActionRegistrySetStateAt := True;
 end;
 
 function ActionRegistrySetState(
@@ -663,19 +680,23 @@ function ActionRegistrySetState(
   Availability: TActionAvailability;
   const DisabledReason: string;
   Checked: Boolean;
-  out Error: TActionError
+  var Error: TActionError
 ): Boolean;
 var
-  I: LongInt;
+  I, K: LongInt;
 begin
   Error := '';
+  { Значення змінної циклу після for не визначене, тож знайдене - окремо. }
   I := -1;
   if (Registry.Count >= 0) and (Registry.Count <= ActionMax) then
-    for I := 0 to Registry.Count - 1 do
-      if (Registry.Items[I].Identifier = Identifier) and
-         (Registry.Items[I].Source.Kind = askUnowned) then
+    for K := 0 to Registry.Count - 1 do
+      if (ActionIdentifierEqual(Registry.Items[K].Identifier, Identifier)) and
+         (Registry.Items[K].Source.Kind = askUnowned) then
+      begin
+        I := K;
         Break;
-  if (I < 0) or (I >= Registry.Count) then
+      end;
+  if I < 0 then
   begin
     Error := 'невідома дія без власника: ';
     AppendActionIdentifier(Error, Identifier);
@@ -686,7 +707,7 @@ begin
     Error := 'для дії з власником потрібне оновлення від джерела';
     Exit(False);
   end;
-  Result := ActionRegistrySetStateAt(Registry, I, Availability,
+  ActionRegistrySetState := ActionRegistrySetStateAt(Registry, I, Availability,
     DisabledReason, Checked, Error);
 end;
 
@@ -697,7 +718,7 @@ function ActionRegistrySetStateFromSource(
   Availability: TActionAvailability;
   const DisabledReason: string;
   Checked: Boolean;
-  out Error: TActionError
+  var Error: TActionError
 ): Boolean;
 var
   I: LongInt;
@@ -721,15 +742,15 @@ begin
     AppendActionIdentifier(Error, Identifier);
     Exit(False);
   end;
-  Result := ActionRegistrySetStateAt(Registry, I, Availability,
+  ActionRegistrySetStateFromSource := ActionRegistrySetStateAt(Registry, I, Availability,
     DisabledReason, Checked, Error);
 end;
 
 function ActionRegistryRemoveSource(
   var Registry: TActionRegistry;
   const Source: TActionSource;
-  out Removed: LongInt;
-  out Error: TActionError
+  var Removed: LongInt;
+  var Error: TActionError
 ): Boolean;
 var
   ReadIndex, WriteIndex, I: LongInt;
@@ -761,7 +782,7 @@ begin
   for I := WriteIndex to Registry.Count - 1 do
     Registry.Items[I] := Default(TActionSpec);
   Registry.Count := WriteIndex;
-  Result := True;
+  ActionRegistryRemoveSource := True;
 end;
 
 end.

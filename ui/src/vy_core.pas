@@ -8,13 +8,13 @@
 }
 unit vy_core;
 
-{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
 uses
   vy_wm_about, vy_wm_pages, vy_wm_panels, vy_wm_types,
-  vy_region, vy_wm, vy_wm_settings, vy_events, vy_cmd, vy_scene, vy_layout, vy_icons, vy_fm, vy_install_app, vy_editor, vy_packages, vy_app, SysUtils;
+  vy_region, vy_wm_settings, vy_wm_screen, vy_wm_access, vy_wm_network, vy_events, vy_cmd, vy_scene, vy_layout, vy_icons, vy_fm, vy_install_app, vy_editor, vy_packages, vy_app, SysUtils, vy_wm_menu, vy_wm_dock, vy_wm_star, vy_wm_commander, vy_wm_syswin, vy_wm_desk, vy_wm_paint, vy_wm_events, vy_wm_windows, vy_wm_core;
 
 { Виконує одну подію. Зібрані області для перемалювання додає в Damage. }
 procedure CoreHandle(var Wm: TWm; const Reg: TCmdRegistry; const E: TEvent; var Damage: TRegion);
@@ -26,7 +26,7 @@ implementation
 
 procedure RunAction(var Wm: TWm; Action: LongInt; var Damage: TRegion);
 var
-  Fm: TCommander;
+  Fm: PCommander;
   FmTitle: string;
   OwnerApp: LongInt;
 begin
@@ -201,15 +201,15 @@ begin
         else if (E.Key = kEnter) and (E.Mods = 0) and
                 (KeyTop(Wm) >= 0) and (Wm.Win[KeyTop(Wm)].Kind = 8) and
                 (Wm.Win[KeyTop(Wm)].Fm <> nil) and
-                (not Wm.Win[KeyTop(Wm)].Fm.Viewing) then
+                (not Wm.Win[KeyTop(Wm)].Fm^.Viewing) then
         begin
-          PackageIndex := Wm.Win[KeyTop(Wm)].Fm.Active;
+          PackageIndex := Wm.Win[KeyTop(Wm)].Fm^.Active;
           if (PackageIndex >= 0) and (PackageIndex <= 1) and
-             (Wm.Win[KeyTop(Wm)].Fm.Panel[PackageIndex].Count > 0) and
-             (not Wm.Win[KeyTop(Wm)].Fm.Panel[PackageIndex].E[
-               Wm.Win[KeyTop(Wm)].Fm.Panel[PackageIndex].Cursor].IsDir) and
-             EditorSupportsPath(Wm.Win[KeyTop(Wm)].Fm.CursorPath(PackageIndex)) then
-            EditorRequestOpen(Wm, Wm.Win[KeyTop(Wm)].Fm.CursorPath(PackageIndex), Damage)
+             (Wm.Win[KeyTop(Wm)].Fm^.Panel[PackageIndex].Count > 0) and
+             (not Wm.Win[KeyTop(Wm)].Fm^.Panel[PackageIndex].E[
+               Wm.Win[KeyTop(Wm)].Fm^.Panel[PackageIndex].Cursor].IsDir) and
+             EditorSupportsPath(CommanderCursorPath(Wm.Win[KeyTop(Wm)].Fm^, PackageIndex)) then
+            EditorRequestOpen(Wm, CommanderCursorPath(Wm.Win[KeyTop(Wm)].Fm^, PackageIndex), Damage)
           else
             WmCommanderKey(Wm, E.Key, E.Mods, Damage);
         end

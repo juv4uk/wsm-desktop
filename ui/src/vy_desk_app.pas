@@ -14,7 +14,7 @@
 }
 unit vy_desk_app;
 
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -41,7 +41,7 @@ function DeskApp: LongInt;
 { Дії в реєстрі застосунку: обидві системні, вимкнені не зникають. }
 function DeskActionCount: LongInt;
 function DeskActionIndex(const Id: string): LongInt;
-function DeskAction(const Id: string; out Action: TActionSpec): Boolean;
+function DeskAction(const Id: string; var Action: TActionSpec): Boolean;
 { Номер останньої доступної дії, яку людина натиснула; -1 якщо жодної. }
 function DeskLastRequest: LongInt;
 { Повідомлення останньої спроби живлення, включно з відмовою виконавця. }
@@ -73,54 +73,54 @@ var
   OsCapability: TOsPowerCapability;
 begin
   OsCapability := OsPowerCapability;
-  Result.CanShutdown := OsCapability.CanShutdown;
-  Result.CanReboot := OsCapability.CanReboot;
+  DeskHostCapability.CanShutdown := OsCapability.CanShutdown;
+  DeskHostCapability.CanReboot := OsCapability.CanReboot;
 end;
 
 function DeskError: string;
 begin
-  Result := Err;
+  DeskError := Err;
 end;
 
 function DeskApp: LongInt;
 begin
-  Result := Me;
+  DeskApp := Me;
 end;
 
 function DeskLastRequest: LongInt;
 begin
-  Result := LastRequest;
+  DeskLastRequest := LastRequest;
 end;
 
 function DeskLastPowerMessage: string;
 begin
-  Result := LastPowerMessage;
+  DeskLastPowerMessage := LastPowerMessage;
 end;
 
 function DeskFind(const Id: string): LongInt;
 begin
-  Result := AppActionFind(Me, Id);
+  DeskFind := AppActionFind(Me, Id);
 end;
 
 function DeskActionIndex(const Id: string): LongInt;
 begin
-  Result := DeskFind(Id);
+  DeskActionIndex := DeskFind(Id);
 end;
 
 function DeskActionCount: LongInt;
 begin
-  Result := AppActionCount(Me);
-  if Result < 0 then
-    Result := 0;
+  DeskActionCount := AppActionCount(Me);
+  if DeskActionCount < 0 then
+    DeskActionCount := 0;
 end;
 
-function DeskAction(const Id: string; out Action: TActionSpec): Boolean;
+function DeskAction(const Id: string; var Action: TActionSpec): Boolean;
 var
   I: LongInt;
 begin
   Action := Default(TActionSpec);
   I := DeskFind(Id);
-  Result := AppActionAt(Me, I, Action);
+  DeskAction := AppActionAt(Me, I, Action);
 end;
 
 { Один рядок стану: доступно або недоступно з причиною під ним. }
@@ -179,7 +179,7 @@ var
   RegErr: TActionReason;
   Error: TActionError;
 begin
-  Result := False;
+  DeskApplyCapability := False;
   if Me < 0 then
   begin
     Err := 'застосунок столу не зареєстровано';
@@ -218,7 +218,7 @@ begin
     Err := 'не вдалося оновити стан перезавантаження: ' + Error;
     Exit;
   end;
-  Result := True;
+  DeskApplyCapability := True;
 end;
 
 function ExecuteDeskPower(OwnerContext, ActionIndex: LongInt): Boolean;
@@ -228,7 +228,7 @@ var
   PowerAction: TOsPowerAction;
   Message: string;
 begin
-  Result := False;
+  ExecuteDeskPower := False;
   if (OwnerContext <> Me) or not AppKronaReadAction(ActionIndex, Action) or
      not ActionSourceEqual(Action.Source, PowerSource) then
     Exit;
@@ -244,7 +244,7 @@ begin
   else
     Exit;
   LastRequest := LocalIndex;
-  Result := OsPowerExecute(PowerAction, Message);
+  ExecuteDeskPower := OsPowerExecute(PowerAction, Message);
   LastPowerMessage := Message;
 end;
 
@@ -252,14 +252,14 @@ function ExecuteKeyboardAction(OwnerContext, ActionIndex: LongInt): Boolean;
 var
   Action: TActionSpec;
 begin
-  Result := False;
+  ExecuteKeyboardAction := False;
   if (OwnerContext <> Me) or
      not AppKronaReadAction(ActionIndex, Action) or
      not ActionSourceEqual(Action.Source, KeyboardSource) or
      (Action.Identifier <> KeyboardActionNextLayout) then
     Exit;
   LayoutToggle;
-  Result := True;
+  ExecuteKeyboardAction := True;
 end;
 
 function RegisterKeyboardSource: Boolean;
@@ -268,7 +268,7 @@ var
   Source: TActionSource;
   RegErr: TActionError;
 begin
-  Result := False;
+  RegisterKeyboardSource := False;
   if not ActionSourceCreate(askDevice, KeyboardSourceId, Source, RegErr) then
   begin
     Err := 'джерело клавіатури некоректне: ' + RegErr;
@@ -298,7 +298,7 @@ begin
     Err := AppError;
     Exit;
   end;
-  Result := True;
+  RegisterKeyboardSource := True;
 end;
 
 function DeskRegister(const Capability: TPowerCapability): LongInt;
@@ -349,7 +349,7 @@ begin
   end;
   if not RegisterKeyboardSource then
     Exit(-1);
-  Result := Me;
+  DeskRegister := Me;
 end;
 
 end.

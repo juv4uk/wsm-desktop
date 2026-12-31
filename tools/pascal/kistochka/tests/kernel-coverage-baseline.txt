@@ -8,6 +8,54 @@
 # (tests/kernel_coverage_ratchet.sh). Додавати нові PASS - вільно: скрипт
 # сам підказує рядок.
 #
+# 27.12.2026 (ще пізніше): три стіни знято переписуванням джерела (правило
+#   #2760: спершу переписати джерело, а не розширяти мову).
+#   ui/src/vy_ctrl.pas: Insert(T, C.Text, C.Caret + 1) над string[127] ->
+#     Copy + T + Copy; Delete(C.Text, P, ...) над string[127] -> Copy + Copy;
+#   ui/src/vy_fm_fs.pas: поле запису TFs.Copy перейменовано на CopyEntry
+#     (воно перекривало вбудовану Copy, звідси System.Copy у коді) - і
+#     System.Copy стало Copy; vy_realfs.pas - те саме поле.
+#   Звіт: ceUnsupported 7 -> 0; стіна переїхала на vy_transfer.pas:27
+#   (uses vy_fm, vy_fm_fs) - це вже ЦИКЛ модулів vy_fm -> vy_transfer -> vy_fm
+#   (у FPC законний, бо vy_fm тягне vy_transfer в implementation).
+#   parse 52/52, codegen 43/52; ратчет зелений; vy_ctrl, vy_fm_fs, vy_realfs
+#   збираються FPC.
+#
+# 27.12.2026 (ще пізніше): лексер приймає {$push}, {$pop} і {$UNITPATH ...}
+#   (обидві - no-op: перемикачів компіляції Кісточка не тримає, теки беруться
+#   лише з -Fu). Розбираються ui/src/vy_settings.pas і vy_install_view.pas;
+#   vyshnia_selftests пішов далі (до 2730). Звіт: ceUnsupported 0 -> 7,
+#   ceUnknownName 9 -> 2, стіна з DEP_BLOCKED vy_krona переїхала на
+#   vy_ctrl.pas:214 ceUnsupported (виклик TextWidthUtf8(Copy(...))).
+#   parse 52/52, codegen 43/52.
+#
+# 27.12.2026 (пізніше): три стіни знято, «не розібрано» 24 -> 6.
+#   KISTOCHKA_MAX_MODULES 32 -> 64 (звіт бачить глибші залежності);
+#   KISTOCHKA_AST_MAX_NODES 70656 -> 81920 (ui/src/vy_ornament.pas, найбільший
+#   модуль Вишні: на 70656 падав на 1515, на 72704 - на 1557, на 81920
+#   розбирається); парсер приймає external 'c' name 'time' (ім'я бібліотеки
+#   рядком, з одного символа - токеном символьного літерала; кодогенератор
+#   такий виклик відхиляє ceUnsupported, бо власний образ зовнішніх
+#   бібліотек не лінкує). Лишилися шість DEP_BLOCKED - усі через
+#   ui/src/vy_krona.pas(26) `TKrona = object` (тип-object поза підмножиною).
+#   parse 52/52, codegen 43/52; ратчет зелений.
+#
+# 27.12.2026 (ще пізніше): wsm.efivars.pas дає codegen PASS - конвенція
+#   ms_abi (rcx, rdx, r8, r9, тіньовий блок 32 байти, п'ятий аргумент на
+#   стеку); parse 52/52, codegen 43/52.
+#
+# 27.12.2026 (ще пізніше): wsm.kernel_disks.pas дає codegen PASS - Pos,
+#   StringOfChar і Delete над AnsiString, copy-on-write запису в елемент
+#   рядка, запис-параметр за значенням; parse 52/52, codegen 42/52.
+#
+# 27.12.2026 (пізніше): wsm.efivars.pas розбирається - парсер приймає
+#   конвенцію ms_abi_default у процедурному типі, кодогенератор відмовляє
+#   ceUnsupported; parse 52/52, codegen 41/52.
+#
+# 27.12.2026: wsm.kernel_virtio.pas дає codegen PASS - нетипізована стала-
+#   ShortString як аргумент PAnsiChar (StartsWith(..., ScratchTag)) і
+#   PQWord = ^QWord після відкритого масиву; parse 51/52, codegen 41/52.
+#
 # 26.12.2026 (пізніше): wsm.kernel_ahci.pas дає codegen PASS - конкатенація
 #   ShortString і AnsiString-значення як аргумент const ShortString;
 #   parse 51/52, codegen 40/52.
@@ -34,8 +82,8 @@
 # Заведено 24.12.2026: злиття PR 3276 і PR 3278 лишило дубль TKmIndexFrame,
 # wsm.kernel_komora і wsm.kernel_virtio втратили PASS, а codegen упав
 # 27/46 -> 26/46. Звіт тоді ніхто не читав, бо він вимір, а не перевірка.
-parse 51/52
-codegen 40/52
+parse 52/52
+codegen 43/52
 
 codegen PASS wsm.acpi.pas
 codegen PASS wsm.bootinfo.contract.pas
@@ -58,6 +106,9 @@ codegen PASS wsm.kernel_irq.pas
 codegen PASS wsm.kernel_komora.pas
 codegen PASS wsm.kernel_nvme.pas
 codegen PASS wsm.kernel_power.pas
+codegen PASS wsm.kernel_virtio.pas
+codegen PASS wsm.kernel_disks.pas
+codegen PASS wsm.efivars.pas
 codegen PASS wsm.kheap.pas
 codegen PASS wsm.memmap.pas
 codegen PASS wsm.mmio_decode.pas

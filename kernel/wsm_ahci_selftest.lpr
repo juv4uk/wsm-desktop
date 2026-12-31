@@ -11,7 +11,7 @@
 }
 program wsm_ahci_selftest;
 
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
 
 uses
   SysUtils, wsm_block, wsm_ahci;
@@ -72,18 +72,18 @@ end;
 
 function Rd32(P: PByte): LongWord;
 begin
-  Result := LongWord(P[0]) or (LongWord(P[1]) shl 8) or (LongWord(P[2]) shl 16) or
+  Rd32 := LongWord(P[0]) or (LongWord(P[1]) shl 8) or (LongWord(P[2]) shl 16) or
     (LongWord(P[3]) shl 24);
 end;
 
 function InArena(const Mo: TModel; Phys, Len: QWord): Boolean;
 begin
-  Result := (Phys >= Mo.MemPhys) and (Phys + Len <= Mo.MemPhys + ArenaBytes);
+  InArena := (Phys >= Mo.MemPhys) and (Phys + Len <= Mo.MemPhys + ArenaBytes);
 end;
 
 function PtrOf(const Mo: TModel; Phys: QWord): PByte;
 begin
-  Result := Mo.Mem + (Phys - Mo.MemPhys);
+  PtrOf := Mo.Mem + (Phys - Mo.MemPhys);
 end;
 
 procedure Execute(var Mo: TModel; Idx: LongInt);
@@ -186,7 +186,7 @@ begin
   Pt^.Ci := 0;
 end;
 
-function MRead(Context: Pointer; Physical: QWord; Width: Byte; out Value: LongWord): Boolean; cdecl;
+function MRead(Context: Pointer; Physical: QWord; Width: Byte; var Value: LongWord): Boolean; cdecl;
 var
   Mo: PModel;
   Off: QWord;
@@ -197,11 +197,11 @@ begin
   Value := 0;
   Inc(Mo^.Accesses);
   if Mo^.Accesses - 1 = Mo^.FailAt then
-    Exit(False);
+    begin MRead := False; Exit; end;
   if (Width <> 4) or (Physical < Base) or (Physical >= Base + $1100) then
   begin
     Violate(Mo^, 'читання поза BAR чи не 32 біти');
-    Exit(False);
+    MRead := False; Exit;
   end;
   Off := Physical - Base;
   if Off < $100 then
@@ -213,7 +213,7 @@ begin
       $0C: Value := Mo^.Pi;
       $10: Value := Mo^.Vs;
     end;
-    Exit(True);
+    MRead := True; Exit;
   end;
   Idx := (Off - $100) div $80;
   Reg := (Off - $100) mod $80;
@@ -240,7 +240,7 @@ begin
     $30: Value := Pt^.Serr;
     $38: Value := Pt^.Ci;
   end;
-  Result := True;
+  MRead := True;
 end;
 
 function MWrite(Context: Pointer; Physical: QWord; Width: Byte; Value: LongWord): Boolean; cdecl;
@@ -254,11 +254,11 @@ begin
   Inc(Mo^.Accesses);
   Inc(Mo^.Writes);
   if Mo^.Accesses - 1 = Mo^.FailAt then
-    Exit(False);
+    begin MWrite := False; Exit; end;
   if (Width <> 4) or (Physical < Base) or (Physical >= Base + $1100) then
   begin
     Violate(Mo^, 'запис поза BAR чи не 32 біти');
-    Exit(False);
+    MWrite := False; Exit;
   end;
   Off := Physical - Base;
   if Off < $100 then
@@ -272,7 +272,7 @@ begin
     end
     else
       Violate(Mo^, 'запис у регістр HBA, окрім GHC');
-    Exit(True);
+    MWrite := True; Exit;
   end;
   Idx := (Off - $100) div $80;
   Reg := (Off - $100) mod $80;
@@ -312,7 +312,7 @@ begin
   else
     Violate(Mo^, 'запис у несподіваний регістр порту');
   end;
-  Result := True;
+  MWrite := True;
 end;
 
 procedure MFence(Context: Pointer);
@@ -347,7 +347,7 @@ begin
   SetW(103, Word((Sectors shr 48) and $FFFF));
   SetW(106, W106);
   SetW(117, W117);
-  Result := True;
+  PutIdent := True;
 end;
 
 procedure DefaultIdent(var Mo: TModel);
@@ -389,19 +389,19 @@ end;
 
 function Env: TAhciEnv;
 begin
-  Result.Context := @M;
-  Result.MmioRead := @MRead;
-  Result.MmioWrite := @MWrite;
-  Result.Fence := @MFence;
+  Env.Context := @M;
+  Env.MmioRead := @MRead;
+  Env.MmioWrite := @MWrite;
+  Env.Fence := @MFence;
 end;
 
 function DiskSum(const Mo: TModel): LongWord;
 var
   I: QWord;
 begin
-  Result := 0;
+  DiskSum := 0;
   for I := 0 to Mo.Sectors * 512 - 1 do
-    Result := Result * 31 + Mo.Disk[I];
+    DiskSum := DiskSum * 31 + Mo.Disk[I];
 end;
 
 var
@@ -423,7 +423,7 @@ var
 
 function SameBytes(A: PByte; const B: TBlockBuffer): Boolean;
 begin
-  Result := CompareByte(A^, B[0], 512) = 0;
+  SameBytes := CompareByte(A^, B[0], 512) = 0;
 end;
 
 procedure NewModel(Phys: QWord; Sectors: QWord);
@@ -442,8 +442,8 @@ end;
 function TryOpen(Port: LongWord; Phys: QWord; Budget: LongWord): Boolean;
 begin
   if not WsmAhciInventory(H, Env, Base, Er) then
-    Exit(False);
-  Result := WsmAhciPortOpen(H, Port, Arena, Phys, Budget, D, Er);
+    begin TryOpen := False; Exit; end;
+  TryOpen := WsmAhciPortOpen(H, Port, Arena, Phys, Budget, D, Er);
 end;
 
 begin

@@ -1,0 +1,14 @@
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
+{ `SetCodePage(S, CP, True)` перекодовує байти рядка - Кісточка цього не
+  вміє (у неї немає таблиць перекодування), тож мусить відмовити, а не
+  зробити вигляд, що все гаразд. FPC приймає. }
+{$mode fpc}{$H+}
+program refuse_setcodepage_convert;
+
+var
+  R: RawByteString;
+begin
+  R := 'abc';
+  SetCodePage(R, CP_UTF8, True);
+  WriteLn(R);
+end.

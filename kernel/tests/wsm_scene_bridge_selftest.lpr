@@ -18,7 +18,7 @@
 
 program wsm_scene_bridge_selftest;
 
-{$mode fpc}{$modeswitch result}{$modeswitch out}{$H+}{$CODEPAGE UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, wsm.gop_surface, vy_frame, vy_blit, wsm.scene_bridge;
@@ -46,7 +46,7 @@ end;
 
 function B2H(B: Byte): string;
 begin
-  Result := IntToHex(B, 2);
+  B2H := IntToHex(B, 2);
 end;
 
 procedure TestStride;

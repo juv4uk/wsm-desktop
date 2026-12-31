@@ -217,15 +217,15 @@ if [[ -n "$legacy_names" ]]; then
 fi
 
 # Existing files may still carry historical labels; prevent new additions instead.
-if ! grep -Fq "Публічне ім'я проєкту - \`WSM Desktop\`" AGENTS.md; then
-  VIOLATIONS+=("AGENTS.md must declare WSM Desktop as the public project identity.")
+if ! grep -Fq "Публічне ім'я проєкту - \`WSM Desktop\`" docs/archive/AGENTS-2026-12-29.md; then
+  VIOLATIONS+=("docs/archive/AGENTS-2026-12-29.md must declare WSM Desktop as the public project identity.")
 fi
-if ! grep -Fq 'Активна лінія CI - FPC + Bazar' AGENTS.md; then
-  VIOLATIONS+=("AGENTS.md must retain the FPC + Bazar active-pipeline contract.")
+if ! grep -Fq 'Активна лінія CI - FPC + Bazar' docs/archive/AGENTS-2026-12-29.md; then
+  VIOLATIONS+=("docs/archive/AGENTS-2026-12-29.md must retain the FPC + Bazar active-pipeline contract.")
 fi
-if ! grep -Fq '<!-- OWNER-NO-BRANCH-CREATION:BEGIN -->' AGENTS.md ||
-   ! grep -Fq '<!-- OWNER-NO-BRANCH-CREATION:END -->' AGENTS.md; then
-  VIOLATIONS+=("AGENTS.md must forbid new local and remote branches and require work directly in the default branch.")
+if ! grep -Fq '<!-- OWNER-NO-BRANCH-CREATION:BEGIN -->' docs/archive/AGENTS-2026-12-29.md ||
+   ! grep -Fq '<!-- OWNER-NO-BRANCH-CREATION:END -->' docs/archive/AGENTS-2026-12-29.md; then
+  VIOLATIONS+=("docs/archive/AGENTS-2026-12-29.md must forbid new local and remote branches and require work directly in the default branch.")
 fi
 
 if ((${#VIOLATIONS[@]} > 0)); then

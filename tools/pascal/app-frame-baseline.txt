@@ -10,6 +10,7 @@ vy_easter
 vy_fb
 vy_fm
 vy_frame
+vy_frame_png
 vy_icons
 vy_install_view
 vy_out
@@ -22,5 +23,14 @@ vy_system_icons
 vy_text
 vy_theme
 vy_wm
+vy_wm_commander
+vy_wm_desk
+vy_wm_dock
+vy_wm_events
+vy_wm_menu
 vy_wm_settings
+vy_wm_paint
+vy_wm_star
+vy_wm_windows
+vy_wm_core
 vy_x11

@@ -5,7 +5,8 @@
   у `kistochka.lpr:227`), і саме це тримало самозбір драйвера.
 
   Кісточка підтримує Copy там, де призначення вже відоме — `X := Copy(...)`
-  і `Exit(Copy(...))`; в інших місцях відмовляє (refuse_copy_in_expression).
+  і `Exit(Copy(...))`; як значення в аргументі чи виразі — фікстура
+  kernel_shortstring_copy_value (відмова refuse_copy_in_expression знята).
   Ця фікстура тримає рівно підтримані місця і семантику меж, як у FPC:
   Index < 1 зводиться до 1, Count <= 0 або Index > Length(S) дають '',
   довжина обрізається до Length(S) - Index + 1.

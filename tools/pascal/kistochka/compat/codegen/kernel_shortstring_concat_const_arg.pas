@@ -9,7 +9,7 @@
   Перевіряється: ланцюг як у стіні; ShortString + літерал; ShortString +
   ShortString-функція; обрізання до межі формального типу (string[10]);
   AnsiString-змінна в const ShortString; довгий рядок понад 255. }
-{$mode fpc}{$modeswitch out}{$modeswitch result}{$J-}{$CODEPAGE UTF8}
+{$mode fpc}{$J-}{$CODEPAGE UTF8}
 program kernel_shortstring_concat_const_arg;
 
 type
@@ -20,8 +20,8 @@ var
 
 function DecName(N: LongWord): ShortString;
 begin
-  Result := 'port ';
-  Result := Result + Chr(Ord('0') + (N mod 10));
+  DecName := 'port ';
+  DecName := DecName + Chr(Ord('0') + (N mod 10));
 end;
 
 procedure Add(const Name: ShortString);

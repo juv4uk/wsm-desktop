@@ -193,11 +193,15 @@ end;
 function StarFind(Menu, Dir: LongInt): LongInt;
 var
   K: LongInt;
+  Item: TStarItem;
 begin
   StarFind := -1;
   for K := 0 to StarItemCount(Menu) - 1 do
-    if StarItem(Menu, K).Dir = Dir then
+  begin
+    Item := StarItem(Menu, K);
+    if Item.Dir = Dir then
       Exit(K);
+  end;
 end;
 
 end.

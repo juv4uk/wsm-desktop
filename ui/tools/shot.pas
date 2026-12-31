@@ -6,7 +6,7 @@ program shot;
 
 uses
   vy_wm_types,
-  SysUtils, vy_region, vy_frame, vy_out, vy_wm, vy_wm_pages, vy_wm_settings, cwstring;
+  SysUtils, vy_region, vy_frame, vy_out, vy_wm_pages, vy_wm_settings, cwstring, vy_wm_paint, vy_wm_core;
 
 var
   Wm: TWm;
@@ -35,7 +35,7 @@ begin
   FrameInit(F, W, H);
   Wm.IconsShown := True;
   Wm.BgMode := 1;
-  SetLength(Dmg, 0);
+  RgnClear(Dmg);
   if Scene = 'dash' then
     WmDashOpen(Wm, Dmg)
   else if Scene = 'settings' then

@@ -33,7 +33,7 @@ vy_diski (вікно) -> vy_disk_view (стан, текст) -> vy_os: OsDiskInf
 ## Як перевірити
 
 ```sh
-fpc -Mobjfpc -Sh -O2 -vewn -Fukernel -obuild/wsm_disk_list_selftest kernel/wsm_disk_list_selftest.lpr && build/wsm_disk_list_selftest
+fpc -Mfpc -Sh -O2 -vewn -Fukernel -obuild/wsm_disk_list_selftest kernel/wsm_disk_list_selftest.lpr && build/wsm_disk_list_selftest
 make -C ui build/diski-selftest && ui/build/diski-selftest
 ```
 
