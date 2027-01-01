@@ -48,7 +48,7 @@ implementation
 
 uses
   vy_os, vy_text, vy_fm, vy_events, vy_cmd, vy_clock, vy_galaxy, vy_frametime, vy_easter,
-  vy_desk_packages, vy_wm_menu, vy_wm_dock, vy_wm_desk, {$IFNDEF WSM_KERNEL}vy_shepherd, vy_net,
+  vy_desk_packages, vy_wm_menu, vy_wm_desk, {$IFNDEF WSM_KERNEL}vy_shepherd, vy_net,
   {$ENDIF}
   vy_action_search_window;
 
@@ -312,7 +312,9 @@ procedure WmLayoutDamage(const Wm: TWm; var Damage: TRegion);
 begin
   RgnAddRect(Damage, MenuBarRect(Wm));
   if Wm.DockOpen then
-    RgnAddRect(Damage, DockRect(Wm));
+    { Те саме, що DockRect з vy_wm_dock, але без зворотного uses: док уже
+      бере ActiveTop, WinExtent і WmLayoutDamage звідси. }
+    RgnAddRect(Damage, MakeRect(0, Wm.ScreenH - DockH, Wm.ScreenW, Wm.ScreenH));
 end;
 
 
