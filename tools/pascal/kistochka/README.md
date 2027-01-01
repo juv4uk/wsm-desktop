@@ -144,6 +144,7 @@ CI, а рядок треба прибрати.
 | Вбудовані, записані через `System.` (`System.Copy`, `System.Length`, `System.Delete`, …): ім'я береться з поля `System.X`, аргументи — з дітей вузла виклику. Дзеркало `ui/src/vy_fm_fs.pas:345` `System.Copy(Dst, 1, Length(Src) + 1) = Src + '/'`, фікстура `kernel_system_qualified` | #2204 |
 | `const S: AnsiString` в асемблерній підпрограмі (`assembler; nostackframe`): вказівник на дані рядка в тому самому регістрі System V, як FPC 3.2.2 (`[reg - 8]` — довжина); доти перевірка параметрів асемблерної підпрограми знала лише скаляри, переліки й вказівники. Дзеркало `kernel/src/wsm.rtlboot.pas:53` (`NoBasicEvent`), фікстура `kernel_asm_const_ansistring` | #2204 |
 | `PEventState` і `PRTLEvent` — вбудовані вказівники System на порожні непрозорі записи: `SizeOf(P) = 8`, `SizeOf(P^) = 0`, `nil`-присвоєння й порівняння, приведення `PRTLEvent(PtrUInt(1))`. Дзеркало `kernel/src/wsm.rtlboot.pas:53` (`NoBasicEvent`, `NoEvent`), фікстура `kernel_system_event_pointer` | #2204 |
+| `PUnicodeChar`/`PWideChar`, `UnicodeChar`/`WideChar` і `TSystemCodePage` — вбудовані типи System FPC: 16-бітний беззнаковий символ (2 байти) і вказівник на нього (8), кодова сторінка — 16-бітне беззнакове (`High = 65535`); Кісточка тримає їх як `ttWord`, вказівники — `PointerTo(ttWord)`. Символьний літерал у `UnicodeChar` лишається відмовою (`refuse_unicodechar_char_literal`). Дзеркало `kernel/src/wsm.rtlboot.pas:84` (`KernelUnicodeToAnsi`), фікстура `kernel_system_unicodechar` | #2204 |
 
 **Межі множин:** backend підтримує лише множини з переліченим базовим типом
 до 32 значень. Множини зі скалярною основою (зокрема `set of Byte` та
@@ -716,6 +717,25 @@ fixture-ом; невідомий codepage - негативним.
    (`PUnicodeChar` у `KernelUnicodeToAnsi`); `wsm_kernel.lpr` - туди ж.
    Корпус ядра: parse 52/52, codegen 43/52 (лічильник не змінився - обидва
    файли ще мають далі PUnicodeChar, TSystemCodePage, TThreadManager).
+
+   **`PUnicodeChar` і `TSystemCodePage` (01.01.2027, #2204).**
+   Стіна `kernel/src/wsm.rtlboot.pas:84` (той самий рядок у `wsm_kernel.lpr`):
+   заголовок `procedure KernelUnicodeToAnsi(Source: PUnicodeChar; var Dest:
+   RawByteString; CodePage: TSystemCodePage; Len: SizeInt);` відмовляв
+   `ceUnsupported` на `PUnicodeChar`. FPC тримає `UnicodeChar`/`WideChar`
+   як 16-бітний беззнаковий символ, `PUnicodeChar`/`PWideChar` - вказівник
+   на нього, `TSystemCodePage` - 16-бітне беззнакове (`High = 65535`).
+   Кісточка тепер знає ці імена в `TypeByName` (усі три як `ttWord`),
+   `NamedTypeDesc` і `CastPointerDesc` (вказівник на `ttWord`), а також в
+   `IsKnownTypeName`. Фікстура `kernel_system_unicodechar` звіряє `SizeOf`,
+   запис `P^`, `Ord` і приведення з FPC; межа - символьний літерал у
+   `UnicodeChar` лишається відмовою (`refuse_unicodechar_char_literal`),
+   у rtlboot його немає.
+   Звірка: обидві фікстури проходять `tests/codegen.sh` побайтно проти FPC
+   3.2.2. Стіна `wsm.rtlboot.pas` переїхала з рядка 84 на рядок 101
+   (`UnicodeString` у `KernelAnsiToUnicode`); `wsm_kernel.lpr` - туди ж.
+   Корпус ядра: parse 52/52, codegen 43/52 (лічильник не змінився - обидва
+   файли ще мають далі `UnicodeString`, `TThreadManager`).
 
    **Приведення `AnsiString(P)` з `PChar`/`PAnsiChar` (26.12.2026, #2204):** копіює
    байти до першого нуля в блок тимчасової арени (той самий заголовок, що в

@@ -1,0 +1,13 @@
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
+{ Межа підтримки `UnicodeChar`: Кісточка тримає його як `ttWord`, тож
+  символьний літерал не присвоюється (`ceTypeMismatch`), хоч FPC 3.2.2
+  приймає `U := 'A'`. У wsm.rtlboot.pas літерала немає - там
+  `UnicodeChar(Ord(...) - 32)`; відмова тут явна, а не тиха підміна. }
+{$mode fpc}{$H-}
+program refuse_unicodechar_char_literal;
+var
+  U: UnicodeChar;
+begin
+  U := 'A';
+  if Ord(U) <> 65 then Halt(1);
+end.
