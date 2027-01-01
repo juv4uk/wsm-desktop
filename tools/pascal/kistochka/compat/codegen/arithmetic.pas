@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 program arithmetic;
 
-{$mode objfpc}{$H-}{$J-}
+{$mode fpc}{$CODEPAGE UTF8}{$H-}{$J-}
 
 var
   A, B, C: LongInt;

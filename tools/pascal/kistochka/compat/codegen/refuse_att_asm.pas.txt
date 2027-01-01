@@ -1,0 +1,11 @@
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
+{$mode objfpc}{$CODEPAGE UTF8}
+program refuse_att_asm;
+{ Суфікс суперечить регістру - це не та інструкція, яку написано. }
+{$asmmode att}
+procedure P; assembler; nostackframe;
+asm
+  movl %rax, %rbx
+end;
+begin
+end.

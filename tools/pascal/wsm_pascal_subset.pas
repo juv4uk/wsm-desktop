@@ -1,8 +1,8 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Вимір відхилення від «простої підмножини» Паскаля.
+{ Вимір відхилення від "простої підмножини" Паскаля.
 
   Ідея: системний код має обходитися без класів, винятків,
-  керованих рядків і динамічних масивів — щоб компілятор не
+  керованих рядків і динамічних масивів - щоб компілятор не
   підставляв за тебе прихований рантайм.
 
   Поточний код цьому не відповідає. Тому тут не заборона, а
@@ -14,10 +14,10 @@
 
 program wsm_pascal_subset;
 
-{$mode objfpc}{$H+}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
-  SysUtils, Classes;
+  SysUtils, Classes, cwstring;
 
 const
   { Порядок і назви мусять збігатися з базовим переліком. }
@@ -34,7 +34,7 @@ var
   Before, After: Char;
   Ok: Boolean;
 begin
-  Result := 0;
+  CountWord := 0;
   if Word = '' then Exit;
   P := Pos(Word, Text);
   while P > 0 do
@@ -51,12 +51,12 @@ begin
       After := Text[I];
       if After in ['a'..'z', 'A'..'Z', '0'..'9', '_'] then Ok := False;
     end;
-    if Ok then Inc(Result);
+    if Ok then Inc(CountWord);
     P := Pos(Word, Text, P + 1);
   end;
 end;
 
-{ Скільки разів трапляється 'string[' — обмежений shortstring.
+{ Скільки разів трапляється 'string[' - обмежений shortstring.
   CountWord тут не годиться: після '[' стоїть цифра, і перевірка межі
   слова вважала б це продовженням ідентифікатора. Межа перевіряється
   лише спереду. }
@@ -64,12 +64,12 @@ function CountBoundedString(const Text: string): LongInt;
 var
   P, I: LongInt;
 begin
-  Result := 0;
+  CountBoundedString := 0;
   P := Pos('string[', Text);
   while P > 0 do
   begin
     if (P = 1) or not (Text[P - 1] in ['a'..'z', 'A'..'Z', '0'..'9', '_']) then
-      Inc(Result);
+      Inc(CountBoundedString);
     I := P + 7;
     P := Pos('string[', Text, I);
   end;
@@ -81,24 +81,21 @@ var
   i, k: LongInt;
   Line, Low_: string;
 begin
-  Result := True;
+  CountInFile := True;
+  if not FileExists(Path) then
+    begin CountInFile := False; Exit; end;
   F := TStringList.Create;
-  try
-    try
-      F.LoadFromFile(Path);
-    except
-      Exit(False);
-    end;
-    for i := 0 to F.Count - 1 do
-    begin
+  F.LoadFromFile(Path);
+  for i := 0 to F.Count - 1 do
+  begin
       Line := F[i];
       Low_ := LowerCase(Line);
       for k := 0 to MAXK - 1 do
       begin
         { Рахуємо входження підрядка; для 'class' відсікаємо
-          'class of' не потрібно — рахуємо як є.
+          'class of' не потрібно - рахуємо як є.
 
-          Для 'string' віднімаємо обмежені shortstring: 'string[63]' — це
+          Для 'string' віднімаємо обмежені shortstring: 'string[63]' - це
           стала довжина, а не керований рядок, і саме її підмножина й
           дозволяє. Інакше ратчет карав би за те, чого вимагає. }
         if Keys[k] = 'string' then
@@ -106,17 +103,16 @@ begin
         else
           Inc(C[k], CountWord(Low_, LowerCase(Keys[k])));
       end;
-    end;
-  finally
-    F.Free;
   end;
+  F.Free;
 end;
 
 var
   SR: TSearchRec;
   Current, Base: TCounts;
+  Seen: array[0..MAXK - 1] of Boolean;
   F: TStringList;
-  k, i, Grew: LongInt;
+  k, i, Grew, DupKeys: LongInt;
   Parts: TStringList;
 begin
   if ParamCount < 2 then
@@ -128,20 +124,18 @@ begin
   for k := 0 to MAXK - 1 do Current[k] := 0;
 
   if FindFirst(IncludeTrailingPathDelimiter(ParamStr(1)) + '*.pas', faAnyFile, SR) = 0 then
-  try
     repeat
       if (SR.Attr and faDirectory) = 0 then
         CountInFile(IncludeTrailingPathDelimiter(ParamStr(1)) + SR.Name, Current);
     until FindNext(SR) <> 0;
-  finally
-    FindClose(SR);
-  end;
+  FindClose(SR);
 
   { Базовий перелік: рядки виду "string=1407". }
   for k := 0 to MAXK - 1 do Base[k] := 0;
+  for k := 0 to MAXK - 1 do Seen[k] := False;
+  DupKeys := 0;
   F := TStringList.Create;
   Parts := TStringList.Create;
-  try
     F.LoadFromFile(ParamStr(2));
     for i := 0 to F.Count - 1 do
     begin
@@ -152,11 +146,21 @@ begin
       if Parts.Count = 2 then
         for k := 0 to MAXK - 1 do
           if Parts[0] = Keys[k] then
+          begin
+            { Повтор ключа в базі: друге значення тихо перекриває перше,
+              і ратчет починає міряти не те, що написано вище в файлі.
+              Називаємо вголос - тихої підміни тут бути не має. }
+            if Seen[k] then
+            begin
+              WriteLn('::warning::', Keys[k],
+                ' зустрічається в базі двічі - беру останнє значення');
+              Inc(DupKeys);
+            end;
+            Seen[k] := True;
             Base[k] := StrToIntDef(Parts[1], 0);
+          end;
     end;
-  finally
-    F.Free; Parts.Free;
-  end;
+  F.Free; Parts.Free;
 
   Grew := 0;
   for k := 0 to MAXK - 1 do
@@ -165,7 +169,7 @@ begin
     if Current[k] > Base[k] then
     begin
       WriteLn('::error::', Keys[k], ' стало більше за базу (',
-        Current[k], ' > ', Base[k], ') — підмножина має лише звужуватися');
+        Current[k], ' > ', Base[k], ') - підмножина має лише звужуватися');
       Inc(Grew);
     end;
   end;

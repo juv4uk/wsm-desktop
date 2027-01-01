@@ -1,18 +1,18 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Порт build_plan із wsm_install/plan.py — будівник плану установки.
+{ Порт build_plan із wsm_install/plan.py - будівник плану установки.
 
   Нічого не зондує й не викликає: лише читає звіт про залізо й
-  складає план. Відсутність доказів обладнання — не помилка, а
+  складає план. Відсутність доказів обладнання - не помилка, а
   звичайний стан, доки хтось реально не перевірив машину.
 
   Використання: wsm-build-plan ЗВІТ.json }
 
 program wsm_build_plan;
 
-{$mode objfpc}{$H+}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
-  SysUtils, Classes, fpjson, jsonparser, wsm_canonical, bazar_sha256;
+  SysUtils, Classes, fpjson, jsonparser, wsm_canonical, bazar_sha256, cwstring;
 
 const
   CRITICAL_REQUIRED: array[0..2] of string = ('boot-path', 'primary-display', 'input');
@@ -26,8 +26,8 @@ var
   C: TJSONData;
 begin
   C := D.FindPath(Path);
-  if (C = nil) or (C.JSONType = jtNull) then Exit('');
-  Result := C.AsString;
+  if (C = nil) or (C.JSONType = jtNull) then begin GetS := ''; Exit; end;
+  GetS := C.AsString;
 end;
 
 function IsCriticality(D: TJSONData; const Role: string): Boolean;
@@ -36,10 +36,10 @@ var
   i: LongInt;
 begin
   C := D.FindPath('criticality');
-  if (C = nil) or (C.JSONType <> jtArray) then Exit(False);
+  if (C = nil) or (C.JSONType <> jtArray) then begin IsCriticality := False; Exit; end;
   for i := 0 to C.Count - 1 do
-    if C.Items[i].AsString = Role then Exit(True);
-  Result := False;
+    if C.Items[i].AsString = Role then begin IsCriticality := True; Exit; end;
+  IsCriticality := False;
 end;
 
 function HasCriticalRequired(D: TJSONData): Boolean;
@@ -47,8 +47,8 @@ var
   i: LongInt;
 begin
   for i := 0 to High(CRITICAL_REQUIRED) do
-    if IsCriticality(D, CRITICAL_REQUIRED[i]) then Exit(True);
-  Result := False;
+    if IsCriticality(D, CRITICAL_REQUIRED[i]) then begin HasCriticalRequired := True; Exit; end;
+  HasCriticalRequired := False;
 end;
 
 procedure AddUnique(List: TStringList; const S: string);
@@ -68,10 +68,9 @@ var
   k: LongInt;
 begin
   Report := GetJSON(ReportText);
-  try
     Devices := Report.FindPath('devices');
 
-    { Доказів обладнання немає — це звичайний стан, не помилка. }
+    { Доказів обладнання немає - це звичайний стан, не помилка. }
     AddUnique(Warnings, 'no verified hardware profile evidence for this machine; ' +
       'the plan remains diagnostic-only');
 
@@ -121,7 +120,6 @@ begin
 
     { --- Покриття ролей --- }
     Missing := TStringList.Create;
-    try
       for k := 0 to High(CRITICAL_REQUIRED) do
       begin
         Observed[k] := False;
@@ -134,9 +132,7 @@ begin
       for i := 0 to Missing.Count - 1 do
         AddUnique(Warnings, 'required role ''' + Missing[i] +
           ''' is not represented in the report; plan remains diagnostic-only');
-    finally
-      Missing.Free;
-    end;
+    Missing.Free;
 
     AddUnique(Warnings, 'storage target is not selected by hardware discovery; ' +
       'explicit user selection and immediate identity revalidation are still required');
@@ -150,7 +146,6 @@ begin
     Ready := TJSONObject.Create;
     Ready.Add('confirmable', False);
     Missing := TStringList.Create;
-    try
       for k := 0 to High(CRITICAL_REQUIRED) do
         if not Observed[k] then Missing.Add(CRITICAL_REQUIRED[k]);
       Missing.Sort;
@@ -168,9 +163,7 @@ begin
       JArr := TJSONArray.Create;
       JArr.Add(USER_SELECTION_REQUIRED);
       Ready.Add('required_user_actions', JArr);
-    finally
-      Missing.Free;
-    end;
+    Missing.Free;
     Plan.Add('plan_readiness', Ready);
 
     Backend := TJSONObject.Create;
@@ -202,7 +195,6 @@ begin
       JArr.Add(Item);
       { criticality відсортована }
       Missing := TStringList.Create;
-      try
         Env := Dev.FindPath('criticality');
         if (Env <> nil) and (Env.JSONType = jtArray) then
           for j := 0 to Env.Count - 1 do Missing.Add(Env.Items[j].AsString);
@@ -211,9 +203,7 @@ begin
         JArr2 := TJSONArray.Create;
         for j := 0 to Missing.Count - 1 do JArr2.Add(Missing[j]);
         Item.Add('criticality', JArr2);
-      finally
-        Missing.Free;
-      end;
+      Missing.Free;
       Item.Add('discovery_status', GetS(Dev, 'discovery_status'));
       Item.Add('driver_status', GetS(Dev, 'driver.status'));
       Item.Add('firmware_requirement', GetS(Dev, 'firmware.requirement'));
@@ -268,10 +258,8 @@ begin
     Plan.Add('execution', Exec);
 
     Plan.Add('plan_sha256', Sha256String(CanonicalJson(Plan.AsJSON)));
-    Result := Plan;
-  finally
-    Report.Free;
-  end;
+    BuildPlan := Plan;
+  Report.Free;
 end;
 
 var
@@ -287,16 +275,10 @@ begin
   Warnings := TStringList.Create;
   F := TStringList.Create;
   Bytes := TStringList.Create;
-  try
     F.LoadFromFile(ParamStr(1));
     Bytes.LoadFromFile(ParamStr(1));
     P := BuildPlan(F.Text, Bytes);
-    try
       WriteLn(CanonicalJson(P.AsJSON));
-    finally
-      P.Free;
-    end;
-  finally
-    F.Free; Bytes.Free; Blockers.Free; Warnings.Free;
-  end;
+    P.Free;
+  F.Free; Bytes.Free; Blockers.Free; Warnings.Free;
 end.

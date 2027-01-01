@@ -1,8 +1,8 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 { Самотест DockApply: які значення налаштувань доку приймаються.
 
-  DockApply — єдина функція модуля, і саме вона вирішує, чи зміниться
+  DockApply - єдина функція модуля, і саме вона вирішує, чи зміниться
   поведінка доку. Помилка тут не падає: вона просто лишає старі
   налаштування, і людина бачить, що перемикач не діє.
 
@@ -10,16 +10,17 @@
 
 program vy_dock_selftest;
 
-{$mode objfpc}{$H+}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
+  {$IFDEF UNIX}cwstring,{$ENDIF}
   SysUtils, vy_dock;
 
 var
-  Failures: Integer = 0;
-  Checks: Integer = 0;
+  Failures: LongInt = 0;
+  Checks: LongInt = 0;
 
-procedure Check(const Name: string; Ok: Boolean; const Detail: string = '');
+procedure Check(const Name: string; Ok: Boolean; const Detail: string);
 begin
   Inc(Checks);
   if Ok then
@@ -44,13 +45,13 @@ begin
   DockApply(1, 0, 0);
   Check('прийнято 1 і 0', (DockShow = 1) and (DockInfo = 0),
     Format('%d/%d', [DockShow, DockInfo]));
-  Check('нуль у Layout вимикає показ', not DockLayoutShow);
+  Check('нуль у Layout вимикає показ', not DockLayoutShow, '');
 
   Reset;
   DockApply(0, 1, 1);
   Check('прийнято 0 і 1', (DockShow = 0) and (DockInfo = 1),
     Format('%d/%d', [DockShow, DockInfo]));
-  Check('ненульовий Layout вмикає показ', DockLayoutShow);
+  Check('ненульовий Layout вмикає показ', DockLayoutShow, '');
 end;
 
 procedure TestRejects;
@@ -59,7 +60,7 @@ begin
     поставити неіснуючий режим. }
   Reset;
   DockApply(-1, -1, 1);
-  Check('відʼємні не прийнято',
+  Check('від''ємні не прийнято',
     (DockShow = dockAlways) and (DockInfo = dockInfoDock),
     Format('%d/%d', [DockShow, DockInfo]));
 
@@ -78,22 +79,25 @@ end;
 
 procedure TestLayoutAlwaysApplied;
 begin
-  { Layout застосовується завжди: він не має «хибного» значення, нуль —
+  { Layout застосовується завжди: він не має "хибного" значення, нуль -
     це теж наказ вимкнути. }
   Reset;
   DockApply(-1, -1, 0);
-  Check('Layout діє навіть коли інші відхилено', not DockLayoutShow);
+  Check('Layout діє навіть коли інші відхилено', not DockLayoutShow, '');
 
   Reset;
   DockApply(99, 99, 7);
-  Check('ненульовий Layout діє', DockLayoutShow);
+  Check('ненульовий Layout діє', DockLayoutShow, '');
 end;
 
 var
   WantSelftest: Boolean;
-  I: Integer;
+  I: LongInt;
 
 begin
+  { Внутрішній текст - UTF-8 (літерали CP65001); локаль ранера дає CP_NONE. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   WantSelftest := False;
   for I := 1 to ParamCount do
     if ParamStr(I) = '--selftest' then

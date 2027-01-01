@@ -6,7 +6,7 @@
 }
 unit vy_packages_host;
 
-{$mode objfpc}{$H+}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -15,17 +15,18 @@ procedure PackagesHostBind;
 implementation
 
 uses
-  SysUtils, vy_packages, bazar_manager, vy_card;
+  SysUtils, vy_packages, bazar_manager, vy_card,
+  bazar_system_generation, bazar_system_manifest;
 
-function HostList(const Root: string; out Items: TPackagesItems;
-  out Truncated: Boolean; out ErrorText: string): Boolean;
+function HostList(const Root: string; var Items: TPackagesItems;
+  var Truncated: Boolean; var ErrorText: string): Boolean;
 var
   Source: TBazarInstalledPackages;
   I: LongInt;
 begin
-  Result := BazarManagerList(Root, Source, Truncated, ErrorText);
+  HostList := BazarManagerList(Root, Source, Truncated, ErrorText);
   SetLength(Items, 0);
-  if not Result then
+  if not HostList then
     Exit;
   SetLength(Items, Length(Source));
   for I := 0 to High(Source) do
@@ -37,13 +38,14 @@ begin
 end;
 
 function HostInstall(const Root, NarPath: string;
-  out PackageId, SignerName, ErrorText: string): TPackagesResult;
+  var PackageId, SignerName, ErrorText: string): TPackagesResult;
 var
   Dest, NarInfoPath, TrustedKeysDir, CpuText: string;
   CpuLevel: Byte;
   State: TBazarOperationState;
   RequireSignature: Boolean;
 begin
+  HostInstall := prsFailed;
   PackageId := '';
   SignerName := '';
   ErrorText := '';
@@ -57,45 +59,95 @@ begin
   if (CpuText <> '') and not CardHardwareLevelParse(CpuText, CpuLevel) then
   begin
     ErrorText := 'BAZAR_CPU_LEVEL має бути v1, v2, v3 або v4';
-    Exit(prsFailed);
+    HostInstall := prsFailed;
+    Exit;
   end;
   State := BazarManagerInstall(NarPath, Root, '', NarInfoPath, TrustedKeysDir,
     RequireSignature, CpuLevel, '', Dest, SignerName, ErrorText);
   if Dest <> '' then
     PackageId := ExtractFileName(ExcludeTrailingPathDelimiter(Dest));
   case State of
-    bosChanged: Result := prsChanged;
-    bosUnchanged: Result := prsUnchanged;
+    bosChanged: HostInstall := prsChanged;
+    bosUnchanged: HostInstall := prsUnchanged;
   else
-    Result := prsFailed;
+    HostInstall := prsFailed;
   end;
 end;
 
 function HostRemove(const Root, PackageId: string;
-  out ErrorText: string): Boolean;
+  var ErrorText: string): Boolean;
 begin
-  Result := BazarManagerRemove(PackageId, Root, ErrorText);
+  HostRemove := BazarManagerRemove(PackageId, Root, ErrorText);
 end;
 
 function HostVerify(const Root, PackageId, ArchivePath: string;
-  out Summary, SignerName, SignerFingerprint, ErrorText: string): Boolean;
+  var Summary, SignerName, SignerFingerprint, ErrorText: string): Boolean;
 var
   Dir: string;
 begin
   Dir := IncludeTrailingPathDelimiter(Root) + PackageId;
-  Result := BazarManagerVerify(Dir, Root, ArchivePath, Summary,
+  HostVerify := BazarManagerVerify(Dir, Root, ArchivePath, Summary,
     SignerName, SignerFingerprint, ErrorText);
 end;
 
-function HostGcPreview(const Root: string; out Report,
+function HostGcPreview(const Root: string; var Report,
   ErrorText: string): Boolean;
 begin
-  Result := BazarManagerGcPreview(Root, Report, ErrorText);
+  HostGcPreview := BazarManagerGcPreview(Root, Report, ErrorText);
+end;
+
+function HostSystemCurrent(const SystemDir: string;
+  var Summary, ErrorText: string): Boolean;
+var
+  Generation: QWord;
+  ManifestText: string;
+  Manifest: TSystemManifest;
+begin
+  HostSystemCurrent := False;
+  Summary := '';
+  ErrorText := '';
+  if not BazarSystemGenerationCurrent(SystemDir, Generation,
+      ManifestText, ErrorText) then
+    Exit;
+  if not BazarSystemManifestRead(ManifestText, Manifest, ErrorText) then
+    Exit;
+  if Manifest.Generation <> Generation then
+  begin
+    ErrorText := AnsiString('номер active generation не збігається з маніфестом');
+    Exit;
+  end;
+
+  Summary := AnsiString('Покоління: ') +
+    AnsiString(IntToStr(Int64(Generation))) +
+    AnsiString('; пакетів: ') +
+    AnsiString(IntToStr(Length(Manifest.PackageIds)));
+  if Manifest.HasHw then
+  begin
+    Summary := Summary + AnsiString('; CPU: v') +
+      AnsiString(IntToStr(Manifest.Hw.CpuLevel));
+    if Manifest.Hw.MemoryMib > 0 then
+      Summary := Summary + AnsiString('; пам''ять: не менше ') +
+        AnsiString(IntToStr(Manifest.Hw.MemoryMib)) + AnsiString(' MiB');
+    if Manifest.Hw.Screen <> '' then
+      Summary := Summary + AnsiString('; екран: ') + AnsiString(Manifest.Hw.Screen);
+    Summary := Summary + AnsiString('; драйверів: ') +
+      AnsiString(IntToStr(Length(Manifest.Hw.Drivers)));
+  end
+  else
+    Summary := Summary + AnsiString('; апаратний профіль не оголошено');
+
+  if Manifest.HasInterface then
+    Summary := Summary + AnsiString('; оголошено дій інтерфейсу: ') +
+      AnsiString(IntToStr(Length(Manifest.InterfaceEntries)))
+  else
+    Summary := Summary + AnsiString('; інтерфейсний блок відсутній');
+
+  HostSystemCurrent := True;
 end;
 
 procedure PackagesHostBind;
 var
-  Root: string;
+  Root, SystemDir: string;
 begin
   Root := GetEnvironmentVariable('BAZAR_ROOT');
   if Root = '' then
@@ -103,6 +155,12 @@ begin
   PackagesSetRoot(Root);
   PackagesSetHandlers(@HostList, @HostInstall, @HostRemove,
     @HostVerify, @HostGcPreview);
+
+  SystemDir := GetEnvironmentVariable('BAZAR_SYSTEM_DIR');
+  if SystemDir = '' then
+    SystemDir := '/var/lib/bazar/system';
+  PackagesSetSystemDir(SystemDir);
+  PackagesSetSystemCurrentHandler(@HostSystemCurrent);
 end;
 
 end.

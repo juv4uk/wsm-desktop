@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{$mode objfpc}{$H-}
+{$mode fpc}{$H-}
 program refuse_constant_range;
 var B: Byte;
 begin

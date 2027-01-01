@@ -2,13 +2,13 @@
 {
   Лічильник часу кадру (ADR 0023). Кадр це малювання пошкодженої області й виведення на екран.
   Оболонка міряє його монотонним годинником у мікросекундах і дописує сюди; сторінка
-  «Налаштування → Кадр» показує останній, середній і найгірший час за останні FtRing кадрів
+  "Налаштування -> Кадр" показує останній, середній і найгірший час за останні FtRing кадрів
   і скільки з них не вклалися в бюджет (16,7 мс, тобто 60 кадрів на секунду). Нічого не
   надсилається й не зберігається: лічильник живе, поки працює система.
 }
 unit vy_frametime;
 
-{$mode objfpc}{$H+}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -18,6 +18,12 @@ const
 
 { Монотонний час у мікросекундах; нуль у довільний момент. }
 function FtNowUs: Int64;
+
+type
+  TFtClockUs = function: Int64;
+
+{ Де системного годинника нема (ядро), його дає той, хто має таймер. }
+procedure FtSetClock(Clock: TFtClockUs);
 procedure FtReset;
 procedure FtRecord(Us: Int64);
 function FtCount: LongInt;       { скільки кадрів у вікні (до FtRing) }
@@ -26,7 +32,7 @@ function FtLast: Int64;
 function FtAvg: Int64;
 function FtMax: Int64;
 function FtOver: LongInt;        { у вікні кадрів понад бюджет }
-{ Мікросекунди як «2,3 мс». }
+{ Мікросекунди як "2,3 мс". }
 function FtMs(Us: Int64): string;
 
 implementation
@@ -51,22 +57,28 @@ var
   RingPos: LongInt = 0;        { куди писати далі }
   Total: Int64 = 0;
   LastUs: Int64 = 0;
+  HostClock: TFtClockUs = nil;
+
+procedure FtSetClock(Clock: TFtClockUs);
+begin
+  HostClock := Clock;
+end;
 
 function FtNowUs: Int64;
 {$IFDEF UNIX}
 var
   Ts: TFtSpec;
 begin
-  Result := 0;
+  FtNowUs := 0;
   if clock_gettime(1, Ts) = 0 then      { CLOCK_MONOTONIC }
-    Result := Ts.Sec * 1000000 + Ts.NSec div 1000;
+    FtNowUs := Ts.Sec * 1000000 + Ts.NSec div 1000;
 end;
 {$ELSE}
   { Не UNIX. Далі вкладений IFDEF, а не ELSEIF: FPC 3.2.2 на
-    ELSEIF з DEFINED(...) відповідає «ENDIF without IF(N)DEF» і валить
+    ELSEIF з DEFINED(...) відповідає "ENDIF without IF(N)DEF" і валить
     розбір усього юніта. Вкладений варіант працює скрізь.
 
-    Увага: у коментарі тут навмисно немає долара з дужкою — FPC
+    Увага: у коментарі тут навмисно немає долара з дужкою - FPC
     розпізнає директиви навіть усередині фігурних дужок, і такий
     коментар зламав би розбір так само. }
   {$IFDEF WINDOWS}
@@ -77,14 +89,16 @@ begin
   QueryPerformanceCounter(C);
   if Fq <= 0 then
     Exit(0);
-  Result := (C div Fq) * 1000000 + ((C mod Fq) * 1000000) div Fq;
+  FtNowUs := (C div Fq) * 1000000 + ((C mod Fq) * 1000000) div Fq;
 end;
   {$ELSE}
 begin
-  { Ні UNIX, ні Windows — це ядро (-Tembedded). Годинника тут ще немає:
-    він прийде з K1 (#1324), PIT. Повертаємо 0, а не вигадуємо число,
-    і не тягнемо Windows API, якого в ядрі немає. }
-  Result := 0;
+  { Ні UNIX, ні Windows - це ядро (-Tembedded): годинник дає FtSetClock.
+    Без нього повертаємо 0, а не вигадуємо число, і не тягнемо Windows API. }
+  if Assigned(HostClock) then
+    FtNowUs := HostClock()
+  else
+    FtNowUs := 0;
 end;
   {$ENDIF}
 {$ENDIF}
@@ -111,17 +125,17 @@ end;
 
 function FtCount: LongInt;
 begin
-  Result := RingN;
+  FtCount := RingN;
 end;
 
 function FtTotal: Int64;
 begin
-  Result := Total;
+  FtTotal := Total;
 end;
 
 function FtLast: Int64;
 begin
-  Result := LastUs;
+  FtLast := LastUs;
 end;
 
 function FtAvg: Int64;
@@ -134,27 +148,27 @@ begin
   S := 0;
   for I := 0 to RingN - 1 do
     S := S + Ring[I];
-  Result := S div RingN;
+  FtAvg := S div RingN;
 end;
 
 function FtMax: Int64;
 var
   I: LongInt;
 begin
-  Result := 0;
+  FtMax := 0;
   for I := 0 to RingN - 1 do
-    if Ring[I] > Result then
-      Result := Ring[I];
+    if Ring[I] > FtMax then
+      FtMax := Ring[I];
 end;
 
 function FtOver: LongInt;
 var
   I: LongInt;
 begin
-  Result := 0;
+  FtOver := 0;
   for I := 0 to RingN - 1 do
     if Ring[I] > FtBudgetUs then
-      Inc(Result);
+      Inc(FtOver);
 end;
 
 function FtMs(Us: Int64): string;
@@ -162,7 +176,7 @@ var
   T: Int64;
 begin
   T := (Us + 50) div 100;                 { десяті частки мілісекунди }
-  Result := OsIntToStr(T div 10) + ',' + OsIntToStr(T mod 10) + ' мс';
+  FtMs := OsIntToStr(T div 10) + ',' + OsIntToStr(T mod 10) + ' мс';
 end;
 
 end.

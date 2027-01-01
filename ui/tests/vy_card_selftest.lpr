@@ -1,22 +1,23 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 { Самотест vy_card: правила картки пакета. Приймає добре, відхиляє погане, і щоразу каже чому.
-  Реальна картка «Годинника» з ui/packages/hodynnyk перевіряється, якщо запуск іде з кореня репозиторію.
+  Реальна картка "Годинника" з ui/packages/hodynnyk перевіряється, якщо запуск іде з кореня репозиторію.
 
   Запуск: vy_card_selftest --selftest }
 
 program vy_card_selftest;
 
-{$mode objfpc}{$H+}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
+  {$IFDEF UNIX}cwstring,{$ENDIF}
   SysUtils, Classes, vy_card;
 
 var
-  Failures: Integer = 0;
-  Checks: Integer = 0;
+  Failures: LongInt = 0;
+  Checks: LongInt = 0;
 
-procedure Check(const Name: string; Ok: Boolean; const Detail: string = '');
+procedure Check(const Name: string; Ok: Boolean; const Detail: string); overload;
 begin
   Inc(Checks);
   if Ok then
@@ -28,6 +29,11 @@ begin
   end;
 end;
 
+procedure Check(const Name: string; Ok: Boolean); overload;
+begin
+  Check(Name, Ok, '');
+end;
+
 const
   Good =
     'card=1' + #10 +
@@ -37,10 +43,14 @@ const
     'licence=LicenseRef-VOLNOSTI' + #10 +
     'system=0.1' + #10;
 
-function Parse(const T: string; out C: TCard): string;
+function Parse(const T: string; var C: TCard): string;
+var
+  E: string;
 begin
-  if CardParse(T, C, Result) then
-    Result := '';
+  if CardParse(T, C, E) then
+    Parse := ''
+  else
+    Parse := E;
 end;
 
 function Rejects(const T: string): Boolean;
@@ -48,25 +58,22 @@ var
   C: TCard;
   E: string;
 begin
-  Result := (not CardParse(T, C, E)) and (E <> '');
+  Rejects := (not CardParse(T, C, E)) and (E <> '');
 end;
 
-function ReadAll(const Path: string; out Text: string): Boolean;
+function ReadAll(const Path: string; var Text: string): Boolean;
 var
   F: TFileStream;
 begin
-  Result := FileExists(Path);
+  ReadAll := FileExists(Path);
   Text := '';
-  if not Result then
+  if not ReadAll then
     Exit;
   F := TFileStream.Create(Path, fmOpenRead or fmShareDenyWrite);
-  try
-    SetLength(Text, F.Size);
-    if F.Size > 0 then
-      F.ReadBuffer(Text[1], F.Size);
-  finally
-    F.Free;
-  end;
+  SetLength(Text, F.Size);
+  if F.Size > 0 then
+    F.ReadBuffer(Text[1], F.Size);
+  F.Free;
 end;
 
 procedure TestMinimal;
@@ -159,7 +166,7 @@ begin
   Check('спільна граматика приймає точний ID', CardPackageIdValid('hello-1.0-0123456'));
   Check('спільна граматика відхиляє неповний хеш', not CardPackageIdValid('hello-1.0-123456'));
   Check('спільна граматика відхиляє відсутню версію', not CardPackageIdValid('hello-0123456'));
-  Check('спільна граматика відхиляє ім’я довше 63 символів',
+  Check('спільна граматика відхиляє ім''я довше 63 символів',
         not CardPackageIdValid(StringOfChar('a', 64) + '-1-0123456'));
   Check('спільна граматика відхиляє версію довше 31 символа',
         not CardPackageIdValid('hello-' + StringOfChar('b', 32) + '-0123456'));
@@ -216,7 +223,7 @@ begin
   Check('id з великою літерою відхиляється', Rejects(Base + 'id=Hello' + #10));
   Check('id з крапки на початку відхиляється', Rejects(Base + 'id=.hidden' + #10));
   Check('id зі скісною рискою відхиляється', Rejects(Base + 'id=a/b' + #10));
-  Check('id «..» відхиляється', Rejects(Base + 'id=..' + #10));
+  Check('id ".." відхиляється', Rejects(Base + 'id=..' + #10));
   Check('icon зі шляхом відхиляється', Rejects(StringReplace(Base, 'icon=i', 'icon=../x', []) + 'id=a' + #10));
   Check('run з диском відхиляється', Rejects(Base + 'id=a' + #10 + 'run=C:evil' + #10));
   Check('system не число відхиляється', Rejects(StringReplace(Base, 'system=1', 'system=abc', []) + 'id=a' + #10));
@@ -226,6 +233,43 @@ begin
         CardParse(StringReplace(Base, 'system=1', 'system=0.1', []) + 'id=a' + #10, C, E) and (C.System = 1), E);
   Check('system 2.15 дає 2015',
         CardParse(StringReplace(Base, 'system=1', 'system=2.15', []) + 'id=a' + #10, C, E) and (C.System = 2015), E);
+end;
+
+
+procedure TestHostileInput;
+var
+  C: TCard;
+  E, T, Line: string;
+  I: LongInt;
+begin
+  T := Good + 'icon=i';
+  Check('останній рядок без LF приймається', CardParse(T, C, E), E);
+
+  T := StringReplace(Good, 'title=Годинник',
+    'title=' + StringOfChar('x', 65536), []) + 'icon=i' + #10;
+  Check('рядок заголовка на 65536 байтів відхиляється', Rejects(T));
+
+  T := 'card=1' + #10 + 'id=пакунок' + #10 + 'version=1' + #10 +
+       'title=T' + #10 + 'licence=L' + #10 + 'system=1' + #10 + 'icon=i' + #10;
+  Check('Unicode у машинному ID відхиляється', Rejects(T));
+
+  T := 'card=1' + #10 + 'id=bad' + #0 + 'id' + #10 + 'version=1' + #10 +
+       'title=T' + #10 + 'licence=L' + #10 + 'system=1' + #10 + 'icon=i' + #10;
+  Check('NUL у машинному ID відхиляється', Rejects(T));
+
+  T := StringReplace(Good, 'system=0.1',
+    'system=' + StringOfChar('9', 1000), []) + 'icon=i' + #10;
+  Check('число з 1000 цифр відхиляється до переповнення', Rejects(T));
+
+  T := Good + 'icon=i' + #10 +
+       'window.' + StringOfChar('9', 1000) + '.title=A' + #10;
+  Check('індекс вікна з 1000 цифр відхиляється', Rejects(T));
+
+  Line := 'rights.net=none' + #10;
+  SetLength(T, Length(Line) * 100000);
+  for I := 0 to 99999 do
+    Move(Line[1], T[I * Length(Line) + 1], Length(Line));
+  Check('100000 однакових ключів відхиляються', Rejects(Good + 'icon=i' + #10 + T));
 end;
 
 procedure TestWindows;
@@ -290,6 +334,10 @@ begin
   Check('невідоме право відхиляється', Rejects(Base + 'rights.camera=yes' + #10));
   Check('недозволене значення права відхиляється', Rejects(Base + 'rights.net=full' + #10));
   Check('право без обмеження на мережу відхиляється', Rejects(Base + 'rights.net=any' + #10));
+  Check('CardRightAllowed: none забороняє всі п’ять прав',
+        CardRightAllowed(crScreen, 'none') and CardRightAllowed(crKeyboard, 'none') and
+        CardRightAllowed(crClock, 'none') and CardRightAllowed(crFiles, 'none') and
+        CardRightAllowed(crNet, 'none'));
   Check('CardRightAllowed знає перелік',
         CardRightAllowed(crFiles, 'own-folder') and (not CardRightAllowed(crClock, 'write')) and
         (CardRightName(crNet) = 'net'));
@@ -300,12 +348,12 @@ end;
 
 function Row(Ch: Char): string;
 begin
-  Result := StringOfChar(Ch, CardIconSize) + #10;
+  Row := StringOfChar(Ch, CardIconSize) + #10;
 end;
 
 procedure TestIcon;
 var
-  I: Integer;
+  I: LongInt;
   Ic: TCardIcon;
   E, Full: string;
 begin
@@ -333,18 +381,21 @@ begin
   Dir := 'ui' + PathDelim + 'packages' + PathDelim + 'hodynnyk' + PathDelim;
   if not ReadAll(Dir + 'package.card', T) then
   begin
-    WriteLn('  SKIP  реальна картка «Годинника»: запуск не з кореня репозиторію');
+    WriteLn('  SKIP  реальна картка "Годинника": запуск не з кореня репозиторію');
     Exit;
   end;
-  Check('реальна картка «Годинника» проходить правила', CardParse(T, C, E), E);
+  Check('реальна картка "Годинника" проходить правила', CardParse(T, C, E), E);
   Check('реальна картка: id, вікно, меню, права',
         (C.Id = 'hodynnyk') and (C.WinCount = 1) and (C.MenuCount = 1) and (C.Menu[0].Count = 4) and
         (C.Rights[crClock] = 'read') and (C.Rights[crNet] = 'none') and (C.Rights[crFiles] = 'none'));
-  Check('реальний значок «Годинника» має 32x32',
+  Check('реальний значок "Годинника" має 32x32',
         ReadAll(Dir + C.Icon, T) and CardIconParse(T, Ic, E), E);
 end;
 
 begin
+  { Внутрішній текст - UTF-8 (літерали CP65001); локаль ранера дає CP_NONE. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   if (ParamCount < 1) or (ParamStr(1) <> '--selftest') then
   begin
     WriteLn('vy_card_selftest --selftest');
@@ -356,6 +407,7 @@ begin
   TestHardwareLevel;
   TestPackageIdGrammar;
   TestNames;
+  TestHostileInput;
   TestWindows;
   TestMenus;
   TestRights;

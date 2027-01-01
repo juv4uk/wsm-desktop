@@ -1,12 +1,12 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  «Вишня на торті»: приємні сюрпризи для людей.
+  "Вишня на торті": приємні сюрпризи для людей.
 
   Правило власника: вони добрі й нешкідливі. Нічого не змінюють у даних і доступі, не
   перехоплюють клавіш чи клацань, минають самі. Модуль лише дивиться на події й дату та малює
   поверх кадру. Час і дату дає викликач, тому все перевіряється без годинника.
 
-    цвітіння   10 квітня – 10 травня, раз на день: кілька секунд летять пелюстки;
+    цвітіння   10 квітня - 10 травня, раз на день: кілька секунд летять пелюстки;
     кісточка   сім клацань поспіль по вишні у стрічці меню: кісточка проростає в деревце;
     садок      9 березня: рядок Шевченка під годинником увесь день;
     абетка     набрана підряд уся українська абетка: великі літери й присвята Чебанику;
@@ -14,7 +14,7 @@
 }
 unit vy_easter;
 
-{$mode objfpc}{$H+}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -52,7 +52,7 @@ procedure EggInit(var E: TEgg);
 { Клацання по вишні у стрічці меню; True, якщо сьомим запустився сюрприз. }
 function EggCherryClick(var E: TEgg; NowMs: Int64): Boolean;
 { Набраний символ (UTF-8, '' для клавіш без тексту); True, коли абетку набрано до кінця. }
-function EggType(var E: TEgg; const Ch: string): Boolean;
+function EggType(var E: TEgg; const Ch: UTF8String): Boolean;
 { Дата сьогодні. Запам'ятовує перший запуск і запускає цвітіння чи торт раз на день.
   True, якщо треба зберегти налаштування. }
 function EggDate(var E: TEgg; Year, Month, Day: LongInt): Boolean;
@@ -66,7 +66,7 @@ procedure EggDraw(var F: TFrame; const E: TEgg; Top: LongInt);
 { Рядок під годинником 9 березня. }
 procedure EggDrawGarden(var F: TFrame; Top: LongInt);
 { Літера абетки за номером 0..32, мала. }
-function EggLetter(I: LongInt): string;
+function EggLetter(I: LongInt): UTF8String;
 
 implementation
 
@@ -74,18 +74,16 @@ uses
   vy_os, vy_text;
 
 const
-  Lower: array[0..AlphabetCount - 1] of string = ('а', 'б', 'в', 'г', 'ґ', 'д', 'е', 'є', 'ж', 'з',
-    'и', 'і', 'ї', 'й', 'к', 'л', 'м', 'н', 'о', 'п', 'р', 'с', 'т', 'у', 'ф', 'х', 'ц', 'ч', 'ш',
-    'щ', 'ь', 'ю', 'я');
-  Upper: array[0..AlphabetCount - 1] of string = ('А', 'Б', 'В', 'Г', 'Ґ', 'Д', 'Е', 'Є', 'Ж', 'З',
-    'И', 'І', 'Ї', 'Й', 'К', 'Л', 'М', 'Н', 'О', 'П', 'Р', 'С', 'Т', 'У', 'Ф', 'Х', 'Ц', 'Ч', 'Ш',
-    'Щ', 'Ь', 'Ю', 'Я');
+  { Усі українські літери тут двобайтові в UTF-8: спершу малі, потім великі.
+    Один рядок замінює 66 окремих рядкових елементів і їхні fixup-и. }
+  UkrainianAlphabet: UTF8String =
+    'абвгґдеєжзиіїйклмнопрстуфхцчшщьюяАБВГҐДЕЄЖЗИІЇЙКЛМНОПРСТУФХЦЧШЩЬЮЯ';
 
-function EggLetter(I: LongInt): string;
+function EggLetter(I: LongInt): UTF8String;
 begin
   if (I < 0) or (I >= AlphabetCount) then
     Exit('');
-  Result := Lower[I];
+  EggLetter := Copy(UkrainianAlphabet, I * 2 + 1, 2);
 end;
 
 procedure EggInit(var E: TEgg);
@@ -110,49 +108,64 @@ begin
     E.Clicks := 0;
   E.LastClickMs := NowMs;
   Inc(E.Clicks);
-  Result := E.Clicks >= CherryClicksNeeded;
-  if Result then
+  EggCherryClick := E.Clicks >= CherryClicksNeeded;
+  if EggCherryClick then
   begin
     E.Clicks := 0;
     Start(E, eeSprout);
   end;
 end;
 
-function EggType(var E: TEgg; const Ch: string): Boolean;
+function EggType(var E: TEgg; const Ch: UTF8String): Boolean;
+var
+  P, LetterIndex: LongInt;
 begin
-  Result := False;
+  EggType := False;
   if Ch = '' then
     Exit;               { Shift, стрілки й перемикання розкладки набору не перебивають }
-  if (Ch = Lower[E.AlphaPos]) or (Ch = Upper[E.AlphaPos]) then
-    Inc(E.AlphaPos)
-  else if (Ch = Lower[0]) or (Ch = Upper[0]) then
-    E.AlphaPos := 1
+  if Length(Ch) <> 2 then
+  begin
+    E.AlphaPos := 0;
+    Exit;
+  end;
+  P := Pos(Ch, UkrainianAlphabet);
+  if (P > 0) and ((P mod 2) = 1) then
+  begin
+    { Позиція непарна: початок двобайтової літери, не середина UTF-8 символу. }
+    LetterIndex := ((P - 1) div 2) mod AlphabetCount;
+    if LetterIndex = E.AlphaPos then
+      Inc(E.AlphaPos)
+    else if LetterIndex = 0 then
+      E.AlphaPos := 1
+    else
+      E.AlphaPos := 0;
+  end
   else
     E.AlphaPos := 0;
   if E.AlphaPos = AlphabetCount then
   begin
     E.AlphaPos := 0;
     Start(E, eeLetters);
-    Result := True;
+    EggType := True;
   end;
 end;
 
 function EggSeasonBlossom(Month, Day: LongInt): Boolean;
 begin
-  Result := ((Month = 4) and (Day >= 10) and (Day <= 30)) or
+  EggSeasonBlossom := ((Month = 4) and (Day >= 10) and (Day <= 30)) or
     ((Month = 5) and (Day >= 1) and (Day <= 10));
 end;
 
 function EggSeasonGarden(Month, Day: LongInt): Boolean;
 begin
-  Result := (Month = 3) and (Day = 9);
+  EggSeasonGarden := (Month = 3) and (Day = 9);
 end;
 
 function EggDate(var E: TEgg; Year, Month, Day: LongInt): Boolean;
 var
   Today: LongInt;
 begin
-  Result := False;
+  EggDate := False;
   { Годинник без батарейки показує давнину: такій даті не віримо. }
   if (Year < 2026) or (Year > 9999) or (Month < 1) or (Month > 12) or (Day < 1) or (Day > 31) then
     Exit;
@@ -160,7 +173,7 @@ begin
   if EggFirstRun = 0 then
   begin
     EggFirstRun := Today;
-    Result := True;
+    EggDate := True;
   end;
   if EggSeenDay = Today then
     Exit;
@@ -174,18 +187,18 @@ begin
   else
     Exit;
   EggSeenDay := Today;
-  Result := True;
+  EggDate := True;
 end;
 
 function EggLength(Kind: LongInt): LongInt;
 begin
   case Kind of
-    eeBlossom: Result := 90;
-    eeSprout: Result := 60;
-    eeLetters: Result := 70;
-    eeCake: Result := 70;
+    eeBlossom: EggLength := 90;
+    eeSprout: EggLength := 60;
+    eeLetters: EggLength := 70;
+    eeCake: EggLength := 70;
   else
-    Result := 0;
+    EggLength := 0;
   end;
 end;
 
@@ -277,7 +290,7 @@ begin
 end;
 
 { Біла картка з рамкою й тінню по середині кадру; повертає лівий верхній кут. }
-procedure Card(var F: TFrame; W, H, Top: LongInt; out X, Y: LongInt);
+procedure Card(var F: TFrame; W, H, Top: LongInt; var X, Y: LongInt);
 begin
   X := (FrameW(F) - W) div 2;
   if X < 0 then X := 0;
@@ -290,7 +303,7 @@ end;
 
 procedure Centered(var F: TFrame; CX, Y: LongInt; const S: string);
 begin
-  DrawText(F, CX - TextWidth(S) div 2, Y, S, True);
+  DrawTextUtf8(F, CX - TextWidthUtf8(S) div 2, Y, S, True);
 end;
 
 { Кісточка в землі тріскає, росте пагін, з'являються листки й вишня. }
@@ -347,16 +360,16 @@ begin
 end;
 
 { Рядок літер удвічі більшими пікселями: спершу в окремий кадр, потім переносимо крапки. }
-procedure BigText(var F: TFrame; CX, Y: LongInt; const S: string);
+procedure BigText(var F: TFrame; CX, Y: LongInt; const S: UTF8String);
 var
   T: TFrame;
   W, PX, PY, DX, DY: LongInt;
 begin
-  W := TextWidth(S);
+  W := TextWidthUtf8(S);
   if W <= 0 then
     Exit;
   FrameInit(T, W + 1, 10);
-  DrawText(T, 0, 0, S, True);
+  DrawTextUtf8(T, 0, 0, S, True);
   for PY := 0 to 9 do
     for PX := 0 to W do
       if FrameGet(T, PX, PY) then
@@ -368,7 +381,7 @@ end;
 procedure DrawLetters(var F: TFrame; Frame, Top: LongInt);
 var
   X, Y, CX, I, Shown: LongInt;
-  Row: array[0..2] of string;
+  Row: array[0..2] of UTF8String;
 begin
   Card(F, 186, 100, Top, X, Y);
   CX := X + 93;
@@ -377,12 +390,12 @@ begin
   for I := 0 to 2 do
     Row[I] := '';
   for I := 0 to Shown - 1 do
-    Row[I div 11] := Row[I div 11] + Upper[I];
+    Row[I div 11] := Row[I div 11] + Copy(UkrainianAlphabet, (AlphabetCount + I) * 2 + 1, 2);
   for I := 0 to 2 do
     BigText(F, CX, Y + 6 + I * 22, Row[I]);
   if Frame > AlphabetCount then
   begin
-    Centered(F, CX, Y + 74, 'Шрифт «Вишнева»');
+    Centered(F, CX, Y + 74, 'Шрифт "Вишнева"');
     Centered(F, CX, Y + 86, 'пам''яті Василя Чебаника');
   end;
 end;
@@ -428,12 +441,12 @@ const
 var
   W, X: LongInt;
 begin
-  W := TextWidth(Line) + 10;
+  W := TextWidthUtf8(Line) + 10;
   X := FrameW(F) - W - 4;
   if X < 0 then X := 0;
   FillRect(F, X, Top + 2, X + W, Top + 15, PatWhite);
   FrameRect(F, X, Top + 2, X + W, Top + 15, True);
-  DrawText(F, X + 5, Top + 4, Line, True);
+  DrawTextUtf8(F, X + 5, Top + 4, Line, True);
 end;
 
 end.

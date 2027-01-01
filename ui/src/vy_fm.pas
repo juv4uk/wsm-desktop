@@ -2,88 +2,44 @@
 {
   Вишня Командер: двопанельний файловий менеджер як програма системи (ADR 0015).
   Тут лише модель і малювання, без виклику файлової системи ОС: джерело файлів це
-  абстрактний клас TFs. Для перевірок є TMemFs у пам'яті; справжню файлову систему
-  підключатимуть системними викликами пізніше й лише в QEMU.
+  запис TFs із таблицею процедурних полів. Для перевірок є TMemFs у пам'яті;
+  справжню файлову систему підключають системними викликами (vy_realfs).
+
+  Класів тут немає (ADR 0043, #2209): спадкування й віртуальних методів
+  однопрохідна Кісточка не вміє. Замість них - записи й явні процедури:
+  кожне поле таблиці TFs отримує контекст першим параметром (жодного
+  прихованого Self), а Командер - це запис, над яким працюють
+  процедури CommanderX(var C: TCommander; ...).
 
   Безпека за замовчуванням: жодна дія не виконується без підтвердження (Request, потім
   Confirm); існуючі файли ніколи не перезаписуються (конфлікти пропускаються й
-  рахуються); «видалити» це переміщення в Кошик; кожну дію можна скасувати (Undo).
+  рахуються); "видалити" це переміщення в Кошик; кожну дію можна скасувати (Undo).
   Ідея двох панелей належить класичним менеджерам; код написано з нуля.
-}
+
+  Джерело файлів (TFs, TMemFs) і шляхові помічники винесено в vy_fm_fs.pas
+  за правилом 4 #3390: один модуль - одна відповідальність; Командер їх
+  лише використовує. }
 unit vy_fm;
 
-{$mode objfpc}{$H+}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
 uses
-  vy_os, vy_frame, vy_text, vy_events;
+  vy_os, vy_frame, vy_text, vy_events, vy_fm_fs;
 
 const
-  EntryMax = 256;
   PendMax = 64;
+  TrashLogMax = 256;
   UndoMax = 32;
   UndoItems = 64;
   ViewMax = 65536;       { скільки байтів файла читається для перегляду }
   ViewLines = 2000;      { скільки рядків зберігається }
-  ViewLineMax = 240;     { довші рядки обрізаються }
 
 type
-  TEntry = record
-    Name: string;
-    IsDir: Boolean;
-    Size: Int64;
-  end;
-  TEntryArray = array of TEntry;
-
-  { Джерело файлів. Шляхи з '/', корінь '/'. }
-  TFs = class
-  public
-    { Лише читання: Командер не пропонує й не виконує жодних дій над такою системою. }
-    function ReadOnly: Boolean; virtual;
-    { Останній List віддав не всі записи (їх більше за EntryMax). }
-    function Truncated: Boolean; virtual;
-    { Перші Max байтів звичайного файла для перегляду. Повертає '' або опис помилки; ніколи не
-      пише й не виконує. За замовчуванням перегляд недоступний. }
-    function ReadHead(const P: string; Max: LongInt; out Text: string): string; virtual;
-    function List(const Dir: string; out E: TEntryArray): Boolean; virtual; abstract;
-    function Exists(const P: string): Boolean; virtual; abstract;
-    function IsDir(const P: string): Boolean; virtual; abstract;
-    function MakeDir(const P: string): Boolean; virtual; abstract;
-    { Копіює файл або каталог із вмістом; не перезаписує існуюче. }
-    function Copy(const Src, Dst: string): Boolean; virtual; abstract;
-    function Move(const Src, Dst: string): Boolean; virtual; abstract;
-    { Остаточне видалення (порожній каталог або файл); Командер користується ним лише
-      для скасування власного створення. }
-    function Remove(const P: string): Boolean; virtual; abstract;
-  end;
-
-  { Файлова система в пам'яті для перевірок. }
-  TMemFs = class(TFs)
-  private
-    FPath: array of string;
-    FDir: array of Boolean;
-    FSize: array of Int64;
-    function Find(const P: string): LongInt;
-    procedure Put(const P: string; ADir: Boolean; ASize: Int64);
-  public
-    constructor Create;
-    procedure AddFile(const P: string; ASize: Int64);
-    procedure AddDir(const P: string);
-    function ReadHead(const P: string; Max: LongInt; out Text: string): string; override;
-    function List(const Dir: string; out E: TEntryArray): Boolean; override;
-    function Exists(const P: string): Boolean; override;
-    function IsDir(const P: string): Boolean; override;
-    function MakeDir(const P: string): Boolean; override;
-    function Copy(const Src, Dst: string): Boolean; override;
-    function Move(const Src, Dst: string): Boolean; override;
-    function Remove(const P: string): Boolean; override;
-    function Count: LongInt;
-  end;
-
   TPanel = record
     Path: string;
-    E: TEntryArray;       { E[0] це «..», якщо шлях не корінь }
+    E: TEntryArray;       { E[0] це "..", якщо шлях не корінь }
     Count: LongInt;
     Cursor, Top: LongInt;
     Marked: array[0..EntryMax - 1] of Boolean;
@@ -91,7 +47,7 @@ type
     More: Boolean;        { у каталозі більше записів, ніж показано (EntryMax) }
   end;
 
-  TOpKind = (opNone, opCopy, opMove, opDelete, opMkDir);
+  TOpKind = (opNone, opCopy, opMove, opDelete, opMkDir, opEmptyTrash);
 
   TPending = record
     Kind: TOpKind;
@@ -110,390 +66,243 @@ type
     Item: array[0..UndoItems - 1] of TUndoItem;
   end;
 
-  TCommander = class
-  public
+  { Обмежений рядок для коротких підписів. Ратчет підмножини рахує лише
+    необмежені рядки, тож тримаємо підписи вузькими. }
+  TFmShort = string[63];
+
+  { Командер - запис із явними даними; процедури CommanderX(var C: TCommander;
+    ...) працюють над ним без прихованого Self. Покажчик PCommander потрібен
+    там, де Командер живе в іншому записі (вікно TWm) чи в кількох місцях
+    одразу: тоді копіювати його не можна. }
+  TCommander = record
     Fs: TFs;
     Trash: string;        { каталог Кошика; створюється за потреби }
     Panel: array[0..1] of TPanel;
     Active: LongInt;
     Pend: TPending;
     LastDone, LastSkipped: LongInt;   { підсумок останньої підтвердженої дії }
+    { Смітник: режим спорожнення (0 лише вручну, 1 коли бракує місця, 2 за межами), межі,
+      скільки прибрано останньою дією й скільки предметів у смітнику перед ручним спорожненням. }
+    TrashMode, TrashMaxMB, TrashMaxItems: LongInt;
+    LastPurged: LongInt;
+    LastPurgedBytes: Int64;
+    { Повідомлення про останню дію, вже словами й повністю.
+      Порожній рядок - сказати нічого не треба. }
+    LastFailText: TFmShort;
+    TrashCount: LongInt;
+    TrashSeq: LongInt;                { номер останнього видалення: "найстаріше першим" }
+    TrashLogN: LongInt;
+    TrashLogPath: array[0..TrashLogMax - 1] of string;
+    TrashLogSeq: array[0..TrashLogMax - 1] of LongInt;
     UndoStack: array[0..UndoMax - 1] of TUndoBatch;
     UndoN: LongInt;
     { Перегляд файла (лише читання): замість панелей показується текст. }
     Viewing: Boolean;
     ViewTitle: string;
-    ViewNote: string;           { «двійковий файл», «показано перші 64 К», помилка або '' }
+    ViewNote: string;           { "двійковий файл", "показано перші 64 К", помилка або '' }
     ViewLine: array of string;
     ViewTop, ViewRows: LongInt;
-    constructor Create(AFs: TFs);
-    procedure Reload(P: LongInt);
-    procedure GoTo_(P: LongInt; const Path: string);
-    function Other: LongInt;
-    function CursorPath(P: LongInt): string;
-    { Рух і вибір }
-    procedure Move(P, Delta: LongInt);
-    procedure Home(P: LongInt);
-    procedure EndKey(P: LongInt);
-    procedure Enter(P: LongInt);        { у каталог або нагору через «..»; на файлі відкриває перегляд }
-    procedure OpenView(P: LongInt);
-    procedure CloseView;
-    procedure Up(P: LongInt);           { на рівень вище }
-    procedure ToggleMark(P: LongInt);
-    procedure SwitchPanel;
-    { Дії: Request збирає перелік і конфлікти, Confirm виконує, Cancel відкидає. }
-    function RequestCopy: Boolean;
-    function RequestMove: Boolean;
-    function RequestDelete: Boolean;
-    function RequestMkDir(const Name: string): Boolean;
-    procedure Confirm;
-    procedure Cancel;
-    function Undo: Boolean;
-    function KeyDown(Key, Mods: LongInt): Boolean;
+    { Куди зараз можна кинути те, що тягнуть: панель (-1: нікуди) і рядок
+      теки (-1: уся панель). Малюється лише законна ціль. }
+    HintPanel, HintIdx: LongInt;
   end;
+  PCommander = ^TCommander;
 
-function JoinPath(const Dir, Name: string): string;
-function ParentPath(const P: string): string;
-function BaseName(const P: string): string;
-{ Тип піктограми для елемента каталогу; розширення визначає лише візуальну категорію. }
-function CommanderEntryIcon(const E: TEntry): LongInt;
+  { Створює Командер над джерелом AFs (колишній TCommander.Create). }
+  procedure CommanderInit(var C: TCommander; AFs: TFs);
+  procedure CommanderReload(var C: TCommander; P: LongInt);
+  procedure CommanderGoTo(var C: TCommander; P: LongInt; const Path: string);
+  function CommanderOther(const C: TCommander): LongInt;
+  function CommanderCursorPath(const C: TCommander; P: LongInt): string;
+  { Рух і вибір }
+  procedure CommanderMove(var C: TCommander; P, Delta: LongInt);
+  procedure CommanderHome(var C: TCommander; P: LongInt);
+  procedure CommanderEndKey(var C: TCommander; P: LongInt);
+  { У каталог або нагору через ".."; на файлі відкриває перегляд. }
+  procedure CommanderEnter(var C: TCommander; P: LongInt);
+  procedure CommanderOpenView(var C: TCommander; P: LongInt);
+  procedure CommanderCloseView(var C: TCommander);
+  procedure CommanderUp(var C: TCommander; P: LongInt);    { на рівень вище }
+  procedure CommanderToggleMark(var C: TCommander; P: LongInt);
+  procedure CommanderSwitchPanel(var C: TCommander);
+  { Миша. X, Y - від лівого верхнього кута вмісту розміром W на H.
+    Idx = -1: у панелі, але повз рядки. }
+  function CommanderHit(var C: TCommander; W, H, X, Y: LongInt;
+    var P, Idx: LongInt): Boolean;
+  { Перетягнути рядок SI панелі SP на рядок DI панелі DP (DI = -1: у теку
+    самої панелі). Рішення ухвалює vy_drop ще до дії. }
+  function CommanderCanDrop(var C: TCommander; SP, SI, DP, DI: LongInt): Boolean;
+  function CommanderRequestDrop(var C: TCommander;
+    SP, SI, DP, DI: LongInt): Boolean;
+  { Дії: Request збирає перелік і конфлікти, Confirm виконує, Cancel відкидає. }
+  function CommanderRequestCopy(var C: TCommander): Boolean;
+  function CommanderRequestMove(var C: TCommander): Boolean;
+  function CommanderRequestDelete(var C: TCommander): Boolean;
+  function CommanderRequestMkDir(var C: TCommander;
+    const Name: string): Boolean;
+  { Спорожнення смітника назавжди; виконується після Confirm і не скасовується. }
+  function CommanderRequestEmptyTrash(var C: TCommander): Boolean;
+  procedure CommanderConfirm(var C: TCommander);
+  procedure CommanderCancel(var C: TCommander);
+  function CommanderUndo(var C: TCommander): Boolean;
+  function CommanderKeyDown(var C: TCommander; Key, Mods: LongInt): Boolean;
+
+{ Чи порожня тека на панелі.
+
+  ".." - це запис батьківської теки, а не вміст, тож тека з самим лише
+  ".." порожня. Без цієї різниці людина бачила "1 ел." і не розуміла,
+  що насправді нічого немає. }
+function PanelIsEmpty(const P: TPanel): Boolean;
+
+{ Те саме, але з готових значень - щоб підсумок можна було перевірити
+  селфтестом, не створюючи файлову систему заради трьох полів. }
+function FmStatusLineOf(const FailText: TFmShort; Done, Skipped: LongInt): TFmShort;
+{ Налаштування смітника за замовчуванням для нових Командерів (читає й пише vy_settings). }
+var
+  TrashModePref: LongInt = 1;
+  TrashMaxMBPref: LongInt = 100;
+  TrashMaxItemsPref: LongInt = 0;
+
 { Малює обидві панелі у прямокутнику X,Y,W,H кадру. }
-procedure DrawCommander(var F: TFrame; X, Y, W, H: LongInt; C: TCommander);
+procedure DrawCommander(var F: TFrame; X, Y, W, H: LongInt;
+  var C: TCommander);
+
 
 implementation
 
 uses
-  vy_system_icons;
+  vy_os_types, vy_system_icons, vy_transfer, vy_trash, vy_drop, vy_fm_name;
 
-function JoinPath(const Dir, Name: string): string;
-var
-  D: string;
-  N: LongInt;
+const
+  ViewLineMax = 240;     { довші рядки обрізаються }
+
+{ Шляхові перевірки працюють на байтах, а не на рядкових сталих:
+  це зберігає тип string і не створює посилань на пул літералів. }
+function FmIsRootPath(const Path: string): Boolean;
 begin
-  { Прибираємо хвостові слеши, щоб 'a/' + 'x' не давало 'a//x'. }
-  D := Dir;
-  N := Length(D);
-  while (N > 1) and (D[N] = '/') do
-    Dec(N);
-  D := Copy(D, 1, N);
-  if (D = '') or (D = '/') then
-    Result := '/' + Name
-  else
-    Result := D + '/' + Name;
+  FmIsRootPath := False;
+  if Length(Path) <> 1 then
+    Exit;
+  FmIsRootPath := Path[1] = OS_PATH_DELIM;
 end;
 
-function ParentPath(const P: string): string;
+procedure FmSetRootPath(var Path: string);
+begin
+  SetLength(Path, 1);
+  Path[1] := OS_PATH_DELIM;
+end;
+
+function FmIsParentEntry(const Name: string): Boolean;
+begin
+  FmIsParentEntry := False;
+  if Length(Name) <> 2 then
+    Exit;
+  FmIsParentEntry := (Name[1] = '.') and (Name[2] = '.');
+end;
+
+procedure FmSetParentEntry(var Name: string);
+begin
+  SetLength(Name, 2);
+  Name[1] := '.';
+  Name[2] := '.';
+end;
+
+function FmHasPathDelimiter(const Name: string): Boolean;
 var
   I: LongInt;
 begin
-  Result := '/';
-  for I := Length(P) downto 1 do
-    if P[I] = '/' then
+  FmHasPathDelimiter := False;
+  for I := 1 to Length(Name) do
+    if Name[I] = OS_PATH_DELIM then
     begin
-      if I > 1 then
-        Result := Copy(P, 1, I - 1);
+      FmHasPathDelimiter := True;
       Exit;
     end;
 end;
 
-function BaseName(const P: string): string;
-var
-  I, Last: LongInt;
-begin
-  { Хвостові слеші не роблять останню складову порожньою:
-    BaseName('a/b/') мусить бути 'b', як у POSIX basename. }
-  Last := Length(P);
-  while (Last > 1) and (P[Last] = '/') do
-    Dec(Last);
-  for I := Last downto 1 do
-    if P[I] = '/' then
-      Exit(Copy(P, I + 1, Last - I));
-  Result := Copy(P, 1, Last);
-end;
-
-{ ---- TMemFs ---- }
-
-function TFs.ReadOnly: Boolean;
-begin
-  Result := False;
-end;
-
-function TFs.Truncated: Boolean;
-begin
-  Result := False;
-end;
-
-function TFs.ReadHead(const P: string; Max: LongInt; out Text: string): string;
-begin
-  Text := '';
-  Result := 'перегляд недоступний';
-end;
-
-function TMemFs.ReadHead(const P: string; Max: LongInt; out Text: string): string;
-begin
-  Text := '';
-  Result := '';
-  if (Find(P) < 0) or IsDir(P) then
-    Exit('немає такого файла');
-  Text := 'Демонстраційний файл ' + P + #10 + 'Вміст у пам''яті не зберігається.' + #10 + 'Їжак, ґанок, єнот, щука, юшка, яблуко.' + #10;
-  if Length(Text) > Max then
-    SetLength(Text, Max);
-end;
-
-constructor TMemFs.Create;
-begin
-  inherited Create;
-  SetLength(FPath, 1);
-  SetLength(FDir, 1);
-  SetLength(FSize, 1);
-  FPath[0] := '/';
-  FDir[0] := True;
-  FSize[0] := 0;
-end;
-
-function TMemFs.Find(const P: string): LongInt;
-var
-  I: LongInt;
-begin
-  for I := 0 to High(FPath) do
-    if FPath[I] = P then
-      Exit(I);
-  Result := -1;
-end;
-
-procedure TMemFs.Put(const P: string; ADir: Boolean; ASize: Int64);
-var
-  N: LongInt;
-begin
-  N := Length(FPath);
-  SetLength(FPath, N + 1);
-  SetLength(FDir, N + 1);
-  SetLength(FSize, N + 1);
-  FPath[N] := P;
-  FDir[N] := ADir;
-  FSize[N] := ASize;
-end;
-
-procedure TMemFs.AddFile(const P: string; ASize: Int64);
-begin
-  if Find(P) < 0 then
-    Put(P, False, ASize);
-end;
-
-procedure TMemFs.AddDir(const P: string);
-begin
-  if Find(P) < 0 then
-    Put(P, True, 0);
-end;
-
-function TMemFs.Count: LongInt;
-begin
-  Result := Length(FPath);
-end;
-
-function TMemFs.List(const Dir: string; out E: TEntryArray): Boolean;
+function FmPathAtOrBelow(const Path, BasePath: string): Boolean;
 var
   I, N: LongInt;
 begin
-  SetLength(E, 0);
-  I := Find(Dir);
-  if (I < 0) or (not FDir[I]) then
-    Exit(False);
-  for I := 1 to High(FPath) do
-    if (FPath[I] <> '') and (ParentPath(FPath[I]) = Dir) then
-    begin
-      N := Length(E);
-      SetLength(E, N + 1);
-      E[N].Name := BaseName(FPath[I]);
-      E[N].IsDir := FDir[I];
-      E[N].Size := FSize[I];
-    end;
-  Result := True;
-end;
-
-function TMemFs.Exists(const P: string): Boolean;
-begin
-  Result := Find(P) >= 0;
-end;
-
-function TMemFs.IsDir(const P: string): Boolean;
-var
-  I: LongInt;
-begin
-  I := Find(P);
-  Result := (I >= 0) and FDir[I];
-end;
-
-function TMemFs.MakeDir(const P: string): Boolean;
-begin
-  if Exists(P) or (not IsDir(ParentPath(P))) then
-    Exit(False);
-  Put(P, True, 0);
-  Result := True;
-end;
-
-function TMemFs.Copy(const Src, Dst: string): Boolean;
-var
-  I, N: LongInt;
-  Old: array of string;
-  OldDir: array of Boolean;
-  OldSize: array of Int64;
-begin
-  Result := False;
-  I := Find(Src);
-  if (I < 0) or Exists(Dst) or (not IsDir(ParentPath(Dst))) then
+  FmPathAtOrBelow := False;
+  N := Length(BasePath);
+  if Length(Path) < N then
     Exit;
-  { каталог не копіюється сам у себе }
-  if FDir[I] and ((Dst = Src) or (System.Copy(Dst, 1, Length(Src) + 1) = Src + '/')) then
+  for I := 1 to N do
+    if Path[I] <> BasePath[I] then
+      Exit;
+  if Length(Path) = N then
+    FmPathAtOrBelow := True
+  else
+    FmPathAtOrBelow := Path[N + 1] = OS_PATH_DELIM;
+end;
+
+function PanelIsEmpty(const P: TPanel): Boolean;
+begin
+  PanelIsEmpty := (P.Count = 0) or ((P.Count = 1) and FmIsParentEntry(P.E[0].Name));
+end;
+
+function FmStatusLineOf(const FailText: TFmShort; Done, Skipped: LongInt): TFmShort;
+begin
+  FmStatusLineOf := FailText;
+  if Length(FailText) > 0 then
     Exit;
-  SetLength(Old, Length(FPath));
-  SetLength(OldDir, Length(FPath));
-  SetLength(OldSize, Length(FPath));
-  for N := 0 to High(FPath) do
+  if (Done > 0) or (Skipped > 0) then
   begin
-    Old[N] := FPath[N];
-    OldDir[N] := FDir[N];
-    OldSize[N] := FSize[N];
+    FmStatusLineOf := 'виконано ' + OsIntToStr(Done);
+    if Skipped > 0 then
+      FmStatusLineOf := FmStatusLineOf + ', пропущено ' + OsIntToStr(Skipped);
   end;
-  for N := 0 to High(Old) do
-    if (Old[N] = Src) or (System.Copy(Old[N], 1, Length(Src) + 1) = Src + '/') then
-      Put(Dst + System.Copy(Old[N], Length(Src) + 1, Length(Old[N])), OldDir[N], OldSize[N]);
-  Result := True;
 end;
 
-function TMemFs.Move(const Src, Dst: string): Boolean;
-var
-  I, N: LongInt;
+function FmStatusLine(const C: TCommander): TFmShort;
 begin
-  Result := False;
-  I := Find(Src);
-  if (I <= 0) or Exists(Dst) or (not IsDir(ParentPath(Dst))) then
-    Exit;
-  if FDir[I] and ((Dst = Src) or (System.Copy(Dst, 1, Length(Src) + 1) = Src + '/')) then
-    Exit;
-  for N := 1 to High(FPath) do
-    if (FPath[N] = Src) or (System.Copy(FPath[N], 1, Length(Src) + 1) = Src + '/') then
-      FPath[N] := Dst + System.Copy(FPath[N], Length(Src) + 1, Length(FPath[N]));
-  Result := True;
-end;
-
-function TMemFs.Remove(const P: string): Boolean;
-var
-  I, N: LongInt;
-begin
-  Result := False;
-  I := Find(P);
-  if I <= 0 then
-    Exit;
-  if FDir[I] then
-    for N := 1 to High(FPath) do
-      if ParentPath(FPath[N]) = P then
-        Exit;                  { непорожній каталог не видаляється }
-  for N := I to High(FPath) - 1 do
-  begin
-    FPath[N] := FPath[N + 1];
-    FDir[N] := FDir[N + 1];
-    FSize[N] := FSize[N + 1];
-  end;
-  SetLength(FPath, Length(FPath) - 1);
-  SetLength(FDir, Length(FDir) - 1);
-  SetLength(FSize, Length(FSize) - 1);
-  Result := True;
+  FmStatusLine := FmStatusLineOf(C.LastFailText, C.LastDone, C.LastSkipped);
 end;
 
 { ---- Командер ---- }
 
-function LessEntry(const A, B: TEntry): Boolean;
+
+procedure CommanderInit(var C: TCommander; AFs: TFs);
 begin
-  if A.IsDir <> B.IsDir then
-    Exit(A.IsDir);
-  Result := OsLowerCase(A.Name) < OsLowerCase(B.Name);
+  { Запис мусить бути чистим, як свіжий об'єкт: місцеві записи компілятор
+    обнуляє лише в керованих полях, решта лишається сміттям. Тому
+    CommanderInit призначено для нового запису, а не для повторного. }
+  FillChar(C, SizeOf(C), 0);
+  C.HintPanel := -1;
+  C.Fs := AFs;
+  C.Trash := '/Кошик';
+  C.Active := 0;
+  FmSetRootPath(C.Panel[0].Path);
+  FmSetRootPath(C.Panel[1].Path);
+  C.Panel[0].Rows := 12;
+  C.Panel[1].Rows := 12;
+  C.UndoN := 0;
+  C.Pend.Kind := opNone;
+  C.TrashMode := TrashModePref;
+  C.TrashMaxMB := TrashMaxMBPref;
+  C.TrashMaxItems := TrashMaxItemsPref;
+  C.TrashSeq := 0;
+  C.TrashLogN := 0;
+  CommanderReload(C, 0);
+  CommanderReload(C, 1);
 end;
 
-{ Розширення з крапкою; без SysUtils. }
-function DotExt(const Name: string): string;
-var
-  I: LongInt;
+function CommanderOther(const C: TCommander): LongInt;
 begin
-  for I := Length(Name) downto 1 do
-    if Name[I] = '.' then
-      Exit(Copy(Name, I, Length(Name) - I + 1));
-  Result := '';
+  CommanderOther := 1 - C.Active;
 end;
 
-function CommanderEntryIcon(const E: TEntry): LongInt;
-var
-  Ext: string;
-begin
-  if E.IsDir then
-  begin
-    if E.Name = '..' then
-      Exit(SystemIconBack);
-    Exit(SystemIconFolder);
-  end;
-  Ext := OsLowerCase(DotExt(E.Name));
-  if (Ext = '.png') or (Ext = '.jpg') or (Ext = '.jpeg') or
-     (Ext = '.gif') or (Ext = '.bmp') or (Ext = '.webp') or
-     (Ext = '.svg') or (Ext = '.pbm') or (Ext = '.tif') or
-     (Ext = '.tiff') or (Ext = '.ico') or (Ext = '.avif') or
-     (Ext = '.heic') then
-    Exit(SystemIconImage);
-  if (Ext = '.wav') or (Ext = '.mp3') or (Ext = '.flac') or
-     (Ext = '.ogg') or (Ext = '.opus') or (Ext = '.m4a') or
-     (Ext = '.mid') or (Ext = '.aac') or (Ext = '.aif') or
-     (Ext = '.aiff') or (Ext = '.wma') or (Ext = '.ape') or
-     (Ext = '.amr') then
-    Exit(SystemIconAudio);
-  if (Ext = '.mp4') or (Ext = '.mkv') or (Ext = '.webm') or
-     (Ext = '.avi') or (Ext = '.mov') or (Ext = '.mpeg') or
-     (Ext = '.mpg') or (Ext = '.m4v') or (Ext = '.3gp') or
-     (Ext = '.3g2') or (Ext = '.wmv') or (Ext = '.flv') then
-    Exit(SystemIconVideo);
-  if (Ext = '.zip') or (Ext = '.tar') or (Ext = '.gz') or
-     (Ext = '.xz') or (Ext = '.7z') or (Ext = '.rar') or
-     (Ext = '.bz2') or (Ext = '.zst') or (Ext = '.tgz') or
-     (Ext = '.tbz') or (Ext = '.tbz2') or (Ext = '.txz') or
-     (Ext = '.lz') or (Ext = '.lzma') or (Ext = '.lz4') or
-     (Ext = '.br') or (Ext = '.deb') or (Ext = '.rpm') or
-     (Ext = '.pkg') or (Ext = '.apk') or (Ext = '.appimage') then
-    Exit(SystemIconArchive);
-  if (Ext = '.iso') or (Ext = '.img') or (Ext = '.dmg') or
-     (Ext = '.vhd') or (Ext = '.vhdx') or (Ext = '.qcow2') then
-    Exit(SystemIconStorage);
-  Result := SystemIconDocument;
-end;
-
-constructor TCommander.Create(AFs: TFs);
-begin
-  inherited Create;
-  Fs := AFs;
-  Trash := '/Кошик';
-  Active := 0;
-  Panel[0].Path := '/';
-  Panel[1].Path := '/';
-  Panel[0].Rows := 12;
-  Panel[1].Rows := 12;
-  UndoN := 0;
-  Pend.Kind := opNone;
-  Reload(0);
-  Reload(1);
-end;
-
-function TCommander.Other: LongInt;
-begin
-  Result := 1 - Active;
-end;
-
-procedure TCommander.Reload(P: LongInt);
+procedure CommanderReload(var C: TCommander; P: LongInt);
 var
   L: TEntryArray;
   I, J, N: LongInt;
   T: TEntry;
 begin
-  if not Fs.List(Panel[P].Path, L) then
+  if not FsList(C.Fs, C.Panel[P].Path, L) then
   begin
-    Panel[P].Path := '/';
-    Fs.List('/', L);
+    FmSetRootPath(C.Panel[P].Path);
+    FsList(C.Fs, C.Panel[P].Path, L);
   end;
   { сортування вставкою: каталоги першими, далі за назвою без урахування регістру }
   for I := 1 to High(L) do
@@ -508,168 +317,170 @@ begin
     L[J + 1] := T;
   end;
   N := 0;
-  if Panel[P].Path <> '/' then
+  if not FmIsRootPath(C.Panel[P].Path) then
   begin
-    SetLength(Panel[P].E, Length(L) + 1);
-    Panel[P].E[0].Name := '..';
-    Panel[P].E[0].IsDir := True;
-    Panel[P].E[0].Size := 0;
+    SetLength(C.Panel[P].E, Length(L) + 1);
+    FmSetParentEntry(C.Panel[P].E[0].Name);
+    C.Panel[P].E[0].IsDir := True;
+    C.Panel[P].E[0].Size := 0;
     N := 1;
   end
   else
-    SetLength(Panel[P].E, Length(L));
+    SetLength(C.Panel[P].E, Length(L));
   for I := 0 to High(L) do
-    Panel[P].E[N + I] := L[I];
-  Panel[P].Count := Length(Panel[P].E);
-  Panel[P].More := Fs.Truncated;
-  if Panel[P].Count > EntryMax then
+    C.Panel[P].E[N + I] := L[I];
+  C.Panel[P].Count := Length(C.Panel[P].E);
+  C.Panel[P].More := FsTruncated(C.Fs);
+  if C.Panel[P].Count > EntryMax then
   begin
-    Panel[P].Count := EntryMax;
-    Panel[P].More := True;
+    C.Panel[P].Count := EntryMax;
+    C.Panel[P].More := True;
   end;
-  FillChar(Panel[P].Marked, SizeOf(Panel[P].Marked), 0);
-  if Panel[P].Cursor >= Panel[P].Count then
-    Panel[P].Cursor := Panel[P].Count - 1;
-  if Panel[P].Cursor < 0 then
-    Panel[P].Cursor := 0;
-  Panel[P].Top := 0;
-  Move(P, 0);
+  FillChar(C.Panel[P].Marked, SizeOf(C.Panel[P].Marked), 0);
+  if C.Panel[P].Cursor >= C.Panel[P].Count then
+    C.Panel[P].Cursor := C.Panel[P].Count - 1;
+  if C.Panel[P].Cursor < 0 then
+    C.Panel[P].Cursor := 0;
+  C.Panel[P].Top := 0;
+  CommanderMove(C, P, 0);
 end;
 
-procedure TCommander.GoTo_(P: LongInt; const Path: string);
+procedure CommanderGoTo(var C: TCommander; P: LongInt; const Path: string);
 begin
-  Panel[P].Path := Path;
-  Panel[P].Cursor := 0;
-  Reload(P);
+  C.Panel[P].Path := Path;
+  C.Panel[P].Cursor := 0;
+  CommanderReload(C, P);
 end;
 
-function TCommander.CursorPath(P: LongInt): string;
+function CommanderCursorPath(const C: TCommander; P: LongInt): string;
 begin
-  Result := '';
-  if (Panel[P].Count = 0) or (Panel[P].E[Panel[P].Cursor].Name = '..') then
+  if (C.Panel[P].Count = 0) or (FmIsParentEntry(C.Panel[P].E[C.Panel[P].Cursor].Name)) then
+  begin
+    CommanderCursorPath := C.Panel[P].Path;
+    SetLength(CommanderCursorPath, 0);
     Exit;
-  Result := JoinPath(Panel[P].Path, Panel[P].E[Panel[P].Cursor].Name);
-end;
-
-procedure TCommander.Move(P, Delta: LongInt);
-begin
-  with Panel[P] do
-  begin
-    Cursor := Cursor + Delta;
-    if Cursor >= Count then Cursor := Count - 1;
-    if Cursor < 0 then Cursor := 0;
-    if Cursor < Top then Top := Cursor;
-    if Rows < 1 then Rows := 1;
-    if Cursor >= Top + Rows then Top := Cursor - Rows + 1;
   end;
+  CommanderCursorPath := JoinPath(C.Panel[P].Path, C.Panel[P].E[C.Panel[P].Cursor].Name);
 end;
 
-procedure TCommander.Home(P: LongInt);
+procedure CommanderMove(var C: TCommander; P, Delta: LongInt);
 begin
-  Move(P, -Panel[P].Count);
+  C.Panel[P].Cursor := C.Panel[P].Cursor + Delta;
+  if C.Panel[P].Cursor >= C.Panel[P].Count then
+    C.Panel[P].Cursor := C.Panel[P].Count - 1;
+  if C.Panel[P].Cursor < 0 then
+    C.Panel[P].Cursor := 0;
+  if C.Panel[P].Cursor < C.Panel[P].Top then
+    C.Panel[P].Top := C.Panel[P].Cursor;
+  if C.Panel[P].Rows < 1 then
+    C.Panel[P].Rows := 1;
+  if C.Panel[P].Cursor >= C.Panel[P].Top + C.Panel[P].Rows then
+    C.Panel[P].Top := C.Panel[P].Cursor - C.Panel[P].Rows + 1;
 end;
 
-procedure TCommander.EndKey(P: LongInt);
+procedure CommanderHome(var C: TCommander; P: LongInt);
 begin
-  Move(P, Panel[P].Count);
+  CommanderMove(C, P, -C.Panel[P].Count);
 end;
 
-procedure TCommander.Up(P: LongInt);
+procedure CommanderEndKey(var C: TCommander; P: LongInt);
+begin
+  CommanderMove(C, P, C.Panel[P].Count);
+end;
+
+procedure CommanderUp(var C: TCommander; P: LongInt);
 var
   Old: string;
   I: LongInt;
 begin
-  if Panel[P].Path = '/' then
+  if FmIsRootPath(C.Panel[P].Path) then
     Exit;
-  Old := BaseName(Panel[P].Path);
-  Panel[P].Path := ParentPath(Panel[P].Path);
-  Panel[P].Cursor := 0;
-  Reload(P);
-  for I := 0 to Panel[P].Count - 1 do
-    if Panel[P].E[I].Name = Old then
+  Old := BaseName(C.Panel[P].Path);
+  C.Panel[P].Path := ParentPath(C.Panel[P].Path);
+  C.Panel[P].Cursor := 0;
+  CommanderReload(C, P);
+  for I := 0 to C.Panel[P].Count - 1 do
+    if C.Panel[P].E[I].Name = Old then
     begin
-      Panel[P].Cursor := I;
+      C.Panel[P].Cursor := I;
       Break;
     end;
-  Move(P, 0);
+  CommanderMove(C, P, 0);
 end;
 
-procedure TCommander.Enter(P: LongInt);
+procedure CommanderEnter(var C: TCommander; P: LongInt);
 begin
-  if Panel[P].Count = 0 then
+  if C.Panel[P].Count = 0 then
     Exit;
-  if Panel[P].E[Panel[P].Cursor].Name = '..' then
-    Up(P)
-  else if Panel[P].E[Panel[P].Cursor].IsDir then
-    GoTo_(P, CursorPath(P))
+  if FmIsParentEntry(C.Panel[P].E[C.Panel[P].Cursor].Name) then
+    CommanderUp(C, P)
+  else if C.Panel[P].E[C.Panel[P].Cursor].IsDir then
+    CommanderGoTo(C, P, CommanderCursorPath(C, P))
   else
-    OpenView(P);
+    CommanderOpenView(C, P);
 end;
 
-{ Робить із байтів придатний до показу UTF-8: хибні послідовності й керівні символи стають «?»
-  чи «·». Нуль (двійковий вміст) відстежує OpenView. }
-function CleanUtf8(const S: string): string;
+{ Прибирає з байтів те, що зіпсувало б екран: табуляція стає чотирма
+  проміжками, керівні символи - "*". Байти старші за 127 лишаються собою.
+  Рядок заповнюється байтами на місці: приклеювання по одному символу просить
+  перетворення кодувань, а в ядрі його нема, і кожна літера ставала б "?".
+  Нуль (двійковий вміст) відстежує OpenView. }
+function CleanText(const S: string): string;
 var
   I, N, K: LongInt;
   C: Byte;
 begin
-  Result := '';
-  I := 1;
-  while I <= Length(S) do
+  N := Length(S);
+  for I := 1 to Length(S) do
+    if S[I] = #9 then
+      Inc(N, 3);
+  SetLength(CleanText, N);
+  K := 0;
+  for I := 1 to Length(S) do
   begin
     C := Ord(S[I]);
     if C = 9 then
-      Result := Result + '    '
-    else if (C < 32) or (C = 127) then
-      Result := Result + '·'
-    else if C < 128 then
-      Result := Result + Chr(C)
+      for N := 1 to 4 do
+      begin
+        Inc(K);
+        CleanText[K] := ' ';
+      end
     else
     begin
-      if (C and $E0) = $C0 then N := 1
-      else if (C and $F0) = $E0 then N := 2
-      else if (C and $F8) = $F0 then N := 3
-      else N := -1;
-      K := 1;
-      while (N > 0) and (K <= N) and (I + K <= Length(S)) and ((Ord(S[I + K]) and $C0) = $80) do
-        Inc(K);
-      if (N > 0) and (K = N + 1) then
-      begin
-        Result := Result + Copy(S, I, N + 1);
-        Inc(I, N);
-      end
+      Inc(K);
+      if (C < 32) or (C = 127) then
+        CleanText[K] := '*'
       else
-        Result := Result + '?';
+        CleanText[K] := S[I];
     end;
-    Inc(I);
   end;
 end;
 
-procedure TCommander.OpenView(P: LongInt);
+procedure CommanderOpenView(var C: TCommander; P: LongInt);
 var
   Raw, Err, Line: string;
   I, Start, N: LongInt;
 begin
-  if (Panel[P].Count = 0) or Panel[P].E[Panel[P].Cursor].IsDir then
+  if (C.Panel[P].Count = 0) or C.Panel[P].E[C.Panel[P].Cursor].IsDir then
     Exit;
-  ViewTitle := Panel[P].E[Panel[P].Cursor].Name;
-  ViewNote := '';
-  SetLength(ViewLine, 0);
-  ViewTop := 0;
-  Viewing := True;
-  Err := Fs.ReadHead(CursorPath(P), ViewMax, Raw);
+  C.ViewTitle := C.Panel[P].E[C.Panel[P].Cursor].Name;
+  C.ViewNote := '';
+  SetLength(C.ViewLine, 0);
+  C.ViewTop := 0;
+  C.Viewing := True;
+  Err := FsReadHead(C.Fs, CommanderCursorPath(C, P), ViewMax, Raw);
   if Err <> '' then
   begin
-    ViewNote := Err;
+    C.ViewNote := Err;
     Exit;
   end;
   if Pos(#0, Raw) > 0 then
   begin
-    ViewNote := 'двійковий файл, не показується';
+    C.ViewNote := 'двійковий файл, не показується';
     Exit;
   end;
-  if Panel[P].E[Panel[P].Cursor].Size > Length(Raw) then
-    ViewNote := 'показано початок файла: ' + OsIntToStr(Length(Raw) div 1024) + ' К';
+  if C.Panel[P].E[C.Panel[P].Cursor].Size > Length(Raw) then
+    C.ViewNote := 'показано початок файла: ' + OsIntToStr(Length(Raw) div 1024) + ' К';
   N := 0;
   Start := 1;
   for I := 1 to Length(Raw) + 1 do
@@ -684,35 +495,157 @@ begin
           SetLength(Line, ViewLineMax);
         if N >= ViewLines then
           Break;
-        SetLength(ViewLine, N + 1);
-        ViewLine[N] := CleanUtf8(Line);
+        SetLength(C.ViewLine, N + 1);
+        C.ViewLine[N] := CleanText(Line);
         Inc(N);
       end;
       Start := I + 1;
     end;
 end;
 
-procedure TCommander.CloseView;
+procedure CommanderCloseView(var C: TCommander);
 begin
-  Viewing := False;
-  SetLength(ViewLine, 0);
+  C.Viewing := False;
+  SetLength(C.ViewLine, 0);
 end;
 
-procedure TCommander.ToggleMark(P: LongInt);
+procedure CommanderToggleMark(var C: TCommander; P: LongInt);
 begin
-  if (Panel[P].Count = 0) or (Panel[P].E[Panel[P].Cursor].Name = '..') then
+  if (C.Panel[P].Count = 0) or (FmIsParentEntry(C.Panel[P].E[C.Panel[P].Cursor].Name)) then
     Exit;
-  Panel[P].Marked[Panel[P].Cursor] := not Panel[P].Marked[Panel[P].Cursor];
-  Move(P, 1);
+  C.Panel[P].Marked[C.Panel[P].Cursor] := not C.Panel[P].Marked[C.Panel[P].Cursor];
+  CommanderMove(C, P, 1);
 end;
 
-procedure TCommander.SwitchPanel;
+procedure CommanderSwitchPanel(var C: TCommander);
 begin
-  Active := Other;
+  C.Active := CommanderOther(C);
+end;
+
+procedure CountConflicts(var C: TCommander);
+var
+  I: LongInt;
+begin
+  C.Pend.Conflicts := 0;
+  for I := 0 to C.Pend.N - 1 do
+    if FsExists(C.Fs, C.Pend.Dst[I]) then
+      Inc(C.Pend.Conflicts);
+end;
+
+function PanelRowH(W, H: LongInt): LongInt;
+begin
+  { 32x32 гліф використовуємо лише там, де він повністю вміщується. }
+  if (W >= 112) and (H >= 58) then
+    PanelRowH := 36
+  else
+    PanelRowH := 10;
+end;
+
+function CommanderHit(var C: TCommander; W, H, X, Y: LongInt; var P, Idx: LongInt): Boolean;
+var
+  HalfW, PW, RowH, Row: LongInt;
+begin
+  P := -1;
+  Idx := -1;
+  CommanderHit := (not C.Viewing) and (X >= 0) and (Y >= 0) and (X < W) and (Y < H);
+  if not CommanderHit then
+    Exit;
+  HalfW := W div 2;
+  if X < HalfW then
+  begin
+    P := 0;
+    PW := HalfW;
+  end
+  else
+  begin
+    P := 1;
+    PW := W - HalfW;
+  end;
+  RowH := PanelRowH(PW, H);
+  if Y < 11 then
+    Exit;
+  Row := (Y - 11) div RowH;
+  if (Row < (H - 22) div RowH) and (C.Panel[P].Top + Row < C.Panel[P].Count) then
+    Idx := C.Panel[P].Top + Row;
+end;
+
+{ Тека, куди впаде кинуте на (P, Idx). }
+function DropDir(const C: TCommander; P, Idx: LongInt): string;
+begin
+  DropDir := C.Panel[P].Path;
+  if (Idx >= 0) and C.Panel[P].E[Idx].IsDir then
+    if FmIsParentEntry(C.Panel[P].E[Idx].Name) then
+      DropDir := ParentPath(DropDir)
+    else
+      DropDir := JoinPath(DropDir, C.Panel[P].E[Idx].Name);
+end;
+
+{ Позначене тягнеться разом, непозначений рядок - сам. }
+procedure CollectDragged(var C: TCommander; SP, SI: LongInt);
+var
+  I: LongInt;
+begin
+  C.Pend.N := 0;
+  for I := 0 to C.Panel[SP].Count - 1 do
+    if (C.Pend.N < PendMax) and
+       (((I = SI) and not C.Panel[SP].Marked[SI]) or
+        (C.Panel[SP].Marked[SI] and C.Panel[SP].Marked[I])) then
+    begin
+      C.Pend.Src[C.Pend.N] := JoinPath(C.Panel[SP].Path, C.Panel[SP].E[I].Name);
+      Inc(C.Pend.N);
+    end;
+end;
+
+function CommanderCanDrop(var C: TCommander; SP, SI, DP, DI: LongInt): Boolean;
+var
+  Context: TDropContext;
+  Target, Src: string;
+  Kind: TObjectKind;
+  I: LongInt;
+begin
+  CommanderCanDrop := False;
+  if FsReadOnly(C.Fs) or (SI < 0) or (SI >= C.Panel[SP].Count) or
+     (FmIsParentEntry(C.Panel[SP].E[SI].Name)) or (DP < 0) then
+    Exit;
+  { Кидок на файл - це кидок у панель, де він лежить. }
+  Target := DropDir(C, DP, DI);
+  if Target = C.Panel[SP].Path then
+    Exit;
+  if C.Panel[SP].E[SI].IsDir then
+    Kind := okFolder
+  else
+    Kind := okFile;
+  DropContextInit(Context);
+  for I := 0 to C.Panel[SP].Count - 1 do
+    if (I = SI) or (C.Panel[SP].Marked[SI] and C.Panel[SP].Marked[I]) then
+    begin
+      Src := JoinPath(C.Panel[SP].Path, C.Panel[SP].E[I].Name);
+      if FmPathAtOrBelow(Target, Src) then
+        Context.IntoSelfOrDescendant := True;
+    end;
+  CommanderCanDrop := DropVerdictIn(Kind, okFolder, Context) <> dvDeny;
+end;
+
+function CommanderRequestDrop(var C: TCommander; SP, SI, DP, DI: LongInt): Boolean;
+var
+  I: LongInt;
+  Target: string;
+begin
+  CommanderRequestDrop := False;
+  C.Pend.Kind := opNone;
+  if not CommanderCanDrop(C, SP, SI, DP, DI) then
+    Exit;
+  Target := DropDir(C, DP, DI);
+  CollectDragged(C, SP, SI);
+  for I := 0 to C.Pend.N - 1 do
+    C.Pend.Dst[I] := JoinPath(Target, BaseName(C.Pend.Src[I]));
+  C.Pend.Kind := opMove;
+  CountConflicts(C);
+  CommanderRequestDrop := True;
 end;
 
 { Збирає вибрані (або елемент під курсором) у Pend.Src. }
-procedure CollectSources(C: TCommander; P: LongInt);
+procedure CollectSources(var C: TCommander; P: LongInt);
 var
   I: LongInt;
   Any: Boolean;
@@ -726,105 +659,112 @@ begin
       Inc(C.Pend.N);
       Any := True;
     end;
-  if (not Any) and (C.CursorPath(P) <> '') then
+  if (not Any) and (CommanderCursorPath(C, P) <> '') then
   begin
-    C.Pend.Src[0] := C.CursorPath(P);
+    C.Pend.Src[0] := CommanderCursorPath(C, P);
     C.Pend.N := 1;
   end;
 end;
 
-procedure CountConflicts(C: TCommander);
+function RequestTransfer(var C: TCommander; AKind: TOpKind): Boolean;
 var
   I: LongInt;
 begin
-  C.Pend.Conflicts := 0;
-  for I := 0 to C.Pend.N - 1 do
-    if C.Fs.Exists(C.Pend.Dst[I]) then
-      Inc(C.Pend.Conflicts);
-end;
-
-function RequestTransfer(C: TCommander; AKind: TOpKind): Boolean;
-var
-  I: LongInt;
-begin
-  Result := False;
+  RequestTransfer := False;
   C.Pend.Kind := opNone;
-  if C.Fs.ReadOnly then
+  if FsReadOnly(C.Fs) then
     Exit;
   CollectSources(C, C.Active);
-  if (C.Pend.N = 0) or (C.Panel[C.Active].Path = C.Panel[C.Other].Path) then
+  if (C.Pend.N = 0) or (C.Panel[C.Active].Path = C.Panel[CommanderOther(C)].Path) then
     Exit;
   for I := 0 to C.Pend.N - 1 do
-    C.Pend.Dst[I] := JoinPath(C.Panel[C.Other].Path, BaseName(C.Pend.Src[I]));
+    C.Pend.Dst[I] := JoinPath(C.Panel[CommanderOther(C)].Path, BaseName(C.Pend.Src[I]));
   C.Pend.Kind := AKind;
   CountConflicts(C);
-  Result := True;
+  RequestTransfer := True;
 end;
 
-function TCommander.RequestCopy: Boolean;
+function CommanderRequestCopy(var C: TCommander): Boolean;
 begin
-  Result := RequestTransfer(Self, opCopy);
+  CommanderRequestCopy := RequestTransfer(C, opCopy);
 end;
 
-function TCommander.RequestMove: Boolean;
+function CommanderRequestMove(var C: TCommander): Boolean;
 begin
-  Result := RequestTransfer(Self, opMove);
+  CommanderRequestMove := RequestTransfer(C, opMove);
 end;
 
-function TCommander.RequestDelete: Boolean;
+function CommanderRequestDelete(var C: TCommander): Boolean;
 var
   I: LongInt;
 begin
-  Result := False;
-  Pend.Kind := opNone;
-  if Fs.ReadOnly then
+  CommanderRequestDelete := False;
+  C.Pend.Kind := opNone;
+  if FsReadOnly(C.Fs) then
     Exit;
-  CollectSources(Self, Active);
-  if Pend.N = 0 then
+  CollectSources(C, C.Active);
+  if C.Pend.N = 0 then
     Exit;
-  for I := 0 to Pend.N - 1 do
-    Pend.Dst[I] := '';        { адреса в Кошику вибирається при виконанні }
-  Pend.Kind := opDelete;
-  Pend.Conflicts := 0;
-  Result := True;
+  for I := 0 to C.Pend.N - 1 do
+    C.Pend.Dst[I] := '';        { адреса в Кошику вибирається при виконанні }
+  C.Pend.Kind := opDelete;
+  C.Pend.Conflicts := 0;
+  CommanderRequestDelete := True;
 end;
 
-function TCommander.RequestMkDir(const Name: string): Boolean;
+function CommanderRequestEmptyTrash(var C: TCommander): Boolean;
+var
+  L: TTrashList;
 begin
-  Result := False;
-  Pend.Kind := opNone;
-  if Fs.ReadOnly then
+  CommanderRequestEmptyTrash := False;
+  C.Pend.Kind := opNone;
+  if FsReadOnly(C.Fs) then
     Exit;
-  if (Name = '') or (Pos('/', Name) > 0) or (Name = '..') then
+  if (not TrashScan(C.Fs, C.Trash, L)) or (L.N = 0) then
     Exit;
-  Pend.N := 1;
-  Pend.Src[0] := '';
-  Pend.Dst[0] := JoinPath(Panel[Active].Path, Name);
-  Pend.Kind := opMkDir;
-  CountConflicts(Self);
-  Result := True;
+  C.TrashCount := L.N;
+  C.Pend.N := 0;
+  C.Pend.Conflicts := 0;
+  C.Pend.Kind := opEmptyTrash;
+  CommanderRequestEmptyTrash := True;
 end;
 
-procedure TCommander.Cancel;
+function CommanderRequestMkDir(var C: TCommander; const Name: string): Boolean;
 begin
-  Pend.Kind := opNone;
-  Pend.N := 0;
+  CommanderRequestMkDir := False;
+  C.Pend.Kind := opNone;
+  if FsReadOnly(C.Fs) then
+    Exit;
+  if (Name = '') or (FmHasPathDelimiter(Name)) or (FmIsParentEntry(Name)) then
+    Exit;
+  C.Pend.N := 1;
+  C.Pend.Src[0] := '';
+  C.Pend.Dst[0] := JoinPath(C.Panel[C.Active].Path, Name);
+  C.Pend.Kind := opMkDir;
+  CountConflicts(C);
+  CommanderRequestMkDir := True;
 end;
 
-function UniqueIn(C: TCommander; const Dir, Name: string): string;
+procedure CommanderCancel(var C: TCommander);
+begin
+  C.Pend.Kind := opNone;
+  C.Pend.N := 0;
+end;
+
+function UniqueIn(const C: TCommander; const Dir, Name: string): string;
 var
   K: LongInt;
 begin
-  Result := JoinPath(Dir, Name);
+  UniqueIn := JoinPath(Dir, Name);
   K := 1;
-  while C.Fs.Exists(Result) do
+  while FsExists(C.Fs, UniqueIn) do
   begin
-    Result := JoinPath(Dir, Name + '.' + OsIntToStr(K));
+    UniqueIn := JoinPath(Dir, Name + '.' + OsIntToStr(K));
     Inc(K);
   end;
 end;
 
-procedure PushUndo(C: TCommander; const B: TUndoBatch);
+procedure PushUndo(var C: TCommander; const B: TUndoBatch);
 var
   I: LongInt;
 begin
@@ -840,142 +780,263 @@ begin
   Inc(C.UndoN);
 end;
 
-procedure TCommander.Confirm;
+function PolicyOf(const C: TCommander): TTrashPolicy;
+begin
+  { Було TTrashMode(C.TrashMode): Кісточка ще не приводить число до
+    перелічення, тож розкладаємо порівняннями - поведінка та сама (#2204). }
+  PolicyOf.Mode := tpWhenFull;
+  if C.TrashMode = Ord(tpKeep) then
+    PolicyOf.Mode := tpKeep
+  else if C.TrashMode = Ord(tpWhenFull) then
+    PolicyOf.Mode := tpWhenFull
+  else if C.TrashMode = Ord(tpLimit) then
+    PolicyOf.Mode := tpLimit;
+  PolicyOf.MaxBytes := Int64(C.TrashMaxMB) * 1024 * 1024;
+  PolicyOf.MaxItems := C.TrashMaxItems;
+end;
+
+{ Застосовує політику смітника. Повертає True, якщо мету досягнуто. }
+function EnforceTrash(var C: TCommander; ProtectSeq: LongInt;
+  Needed, Free: Int64): Boolean;
+var
+  L: TTrashList;
+  I, K, Failed: LongInt;
+  Freed: Int64;
+begin
+  EnforceTrash := True;
+  if not TrashScan(C.Fs, C.Trash, L) then
+    Exit;
+  K := C.TrashLogN;
+  if K > TrashLogMax then
+    K := TrashLogMax;
+  for I := 0 to K - 1 do
+    TrashSetSeq(L, C.TrashLogPath[I], C.TrashLogSeq[I]);
+  EnforceTrash := TrashPlan(PolicyOf(C), L, Needed, Free, ProtectSeq);
+  Inc(C.LastPurged, TrashPurge(C.Fs, L, Freed, Failed));
+  C.LastPurgedBytes := C.LastPurgedBytes + Freed;
+end;
+
+function SourcesBytes(const C: TCommander): Int64;
 var
   I: LongInt;
+  Fs: TFs;
+begin
+  { Поле const-параметра запису, передане за значенням, Кісточка ще не
+    приймає (ceTypeMismatch) - тож спершу в локальну змінну (#2204). }
+  Fs := C.Fs;
+  SourcesBytes := 0;
+  for I := 0 to C.Pend.N - 1 do
+    SourcesBytes := SourcesBytes + TreeBytes(Fs, C.Pend.Src[I]);
+end;
+
+{ Копіювання й перенесення виконуються разом "все або нічого" (vy_transfer):
+  предмети, чиї імена в цілі вже зайняті, пропускаються наперед, як і раніше,
+  решта йде одним пакетом; збій на будь-якому з них прибирає зроблене. }
+procedure ConfirmTransfer(var C: TCommander; var B: TUndoBatch);
+var
+  Paths: TTransferPaths;
+  Index: array[0..PendMax - 1] of LongInt;
+  N, I: LongInt;
+  Mode: TTransferMode;
+  R: TTransferReport;
+  Needed, Free: Int64;
+begin
+  N := 0;
+  for I := 0 to C.Pend.N - 1 do
+    if FsExists(C.Fs, C.Pend.Dst[I]) then
+      Inc(C.LastSkipped)            { існуюче не перезаписуємо }
+    else
+    begin
+      Paths[N] := C.Pend.Src[I];
+      Index[N] := I;
+      Inc(N);
+    end;
+  if N = 0 then
+    Exit;
+  Needed := 0;
+  Free := -1;
+  if C.Pend.Kind = opCopy then
+  begin
+    Mode := tmCopy;
+    { Копія займає місце: якщо система знає вільне, перевіряємо, а коли бракує -
+      за політикою спорожнюємо смітник (найстаріше першим). }
+    Free := FsFreeBytes(C.Fs);
+    if Free >= 0 then
+    begin
+      Needed := SourcesBytes(C);
+      if (Needed > Free) and (C.TrashMode = Ord(tpWhenFull)) then
+      begin
+        EnforceTrash(C, 0, Needed, Free);
+        Free := FsFreeBytes(C.Fs);
+      end;
+    end;
+  end
+  else
+    Mode := tmRename;
+  if Free < 0 then
+    Needed := 0;
+  R := TransferItems(C.Fs, Paths, N, ParentPath(C.Pend.Dst[Index[0]]), Mode,
+    Needed, Free);
+  if (R.Result <> trOk) and (R.Result <> trCommittedLeftovers) then
+  begin
+    C.LastFailText := 'не вдалося: ' + TransferResultName(R.Result);
+    Inc(C.LastSkipped, N);          { пакет не виконано, зроблене прибрано }
+    Exit;
+  end;
+  C.LastFailText := '';
+  for I := 0 to N - 1 do
+  begin
+    Inc(C.LastDone);
+    B.Item[B.N].Kind := C.Pend.Kind;
+    B.Item[B.N].A := C.Pend.Src[Index[I]];
+    B.Item[B.N].B := C.Pend.Dst[Index[I]];
+    Inc(B.N);
+  end;
+end;
+
+procedure CommanderConfirm(var C: TCommander);
+var
+  I, BatchStart: LongInt;
   B: TUndoBatch;
   D: string;
 begin
-  LastDone := 0;
-  if Fs.ReadOnly then
+  C.LastDone := 0;
+  if FsReadOnly(C.Fs) then
   begin
-    Cancel;      { друга лінія захисту: дії над системою лише для читання не виконуються }
+    CommanderCancel(C);      { друга лінія захисту: дії над системою лише для читання не виконуються }
     Exit;
   end;
-  LastSkipped := 0;
+  C.LastSkipped := 0;
   B.N := 0;
-  if Pend.Kind = opNone then
+  if C.Pend.Kind = opNone then
     Exit;
-  if (Pend.Kind = opDelete) and (not Fs.Exists(Trash)) then
-    Fs.MakeDir(Trash);
-  for I := 0 to Pend.N - 1 do
+  C.LastPurged := 0;
+  C.LastPurgedBytes := 0;
+  if C.Pend.Kind = opEmptyTrash then
   begin
-    case Pend.Kind of
-      opCopy, opMove:
-        if Fs.Exists(Pend.Dst[I]) then
-          Inc(LastSkipped)       { існуюче не перезаписуємо }
-        else if ((Pend.Kind = opCopy) and Fs.Copy(Pend.Src[I], Pend.Dst[I])) or
-                ((Pend.Kind = opMove) and Fs.Move(Pend.Src[I], Pend.Dst[I])) then
-        begin
-          Inc(LastDone);
-          B.Item[B.N].Kind := Pend.Kind;
-          B.Item[B.N].A := Pend.Src[I];
-          B.Item[B.N].B := Pend.Dst[I];
-          Inc(B.N);
-        end
-        else
-          Inc(LastSkipped);
+    C.LastDone := TrashEmpty(C.Fs, C.Trash, C.LastPurgedBytes, C.LastSkipped);
+    C.LastPurged := C.LastDone;
+    C.UndoN := 0;               { у відкладених діях були посилання на смітник }
+    CommanderCancel(C);
+    CommanderReload(C, 0);
+    CommanderReload(C, 1);
+    Exit;
+  end;
+  if (C.Pend.Kind = opDelete) and (not FsExists(C.Fs, C.Trash)) then
+    FsMakeDir(C.Fs, C.Trash);
+  BatchStart := C.TrashSeq + 1;
+  if (C.Pend.Kind = opCopy) or (C.Pend.Kind = opMove) then
+    ConfirmTransfer(C, B);
+  for I := 0 to C.Pend.N - 1 do
+  begin
+    case C.Pend.Kind of
       opDelete:
         begin
-          D := UniqueIn(Self, Trash, BaseName(Pend.Src[I]));
-          if Fs.Move(Pend.Src[I], D) then
+          D := UniqueIn(C, C.Trash, BaseName(C.Pend.Src[I]));
+          if FsMove(C.Fs, C.Pend.Src[I], D) then
           begin
-            Inc(LastDone);
+            Inc(C.TrashSeq);
+            C.TrashLogPath[C.TrashLogN mod TrashLogMax] := D;
+            C.TrashLogSeq[C.TrashLogN mod TrashLogMax] := C.TrashSeq;
+            Inc(C.TrashLogN);
+            Inc(C.LastDone);
             B.Item[B.N].Kind := opMove;
-            B.Item[B.N].A := Pend.Src[I];
+            B.Item[B.N].A := C.Pend.Src[I];
             B.Item[B.N].B := D;
             Inc(B.N);
           end
           else
-            Inc(LastSkipped);
+            Inc(C.LastSkipped);
         end;
       opMkDir:
-        if Fs.MakeDir(Pend.Dst[I]) then
+        if FsMakeDir(C.Fs, C.Pend.Dst[I]) then
         begin
-          Inc(LastDone);
+          Inc(C.LastDone);
           B.Item[B.N].Kind := opMkDir;
           B.Item[B.N].A := '';
-          B.Item[B.N].B := Pend.Dst[I];
+          B.Item[B.N].B := C.Pend.Dst[I];
           Inc(B.N);
         end
         else
-          Inc(LastSkipped);
+          Inc(C.LastSkipped);
     end;
   end;
-  PushUndo(Self, B);
-  Cancel;
-  Reload(0);
-  Reload(1);
+  if (C.Pend.Kind = opDelete) and (C.TrashMode = Ord(tpLimit)) then
+    EnforceTrash(C, BatchStart, 0, -1);   { щойно видалене лишаємо для "Скасувати" }
+  PushUndo(C, B);
+  CommanderCancel(C);
+  CommanderReload(C, 0);
+  CommanderReload(C, 1);
 end;
 
-function TCommander.Undo: Boolean;
+function CommanderUndo(var C: TCommander): Boolean;
 var
   I: LongInt;
   B: TUndoBatch;
 begin
-  Result := False;
-  if UndoN = 0 then
+  CommanderUndo := False;
+  if C.UndoN = 0 then
     Exit;
-  B := UndoStack[UndoN - 1];
-  Dec(UndoN);
+  B := C.UndoStack[C.UndoN - 1];
+  Dec(C.UndoN);
   for I := B.N - 1 downto 0 do
     case B.Item[I].Kind of
-      opMove: Fs.Move(B.Item[I].B, B.Item[I].A);
-      opCopy: Fs.Remove(B.Item[I].B);       { копія була створена нами; тека-копія лише порожня }
-      opMkDir: Fs.Remove(B.Item[I].B);
+      opMove: FsMove(C.Fs, B.Item[I].B, B.Item[I].A);
+      opCopy: FsRemove(C.Fs, B.Item[I].B);       { копія була створена нами; тека-копія лише порожня }
+      opMkDir: FsRemove(C.Fs, B.Item[I].B);
     end;
-  Reload(0);
-  Reload(1);
-  Result := True;
+  CommanderReload(C, 0);
+  CommanderReload(C, 1);
+  CommanderUndo := True;
 end;
 
-function TCommander.KeyDown(Key, Mods: LongInt): Boolean;
+function CommanderKeyDown(var C: TCommander; Key, Mods: LongInt): Boolean;
 var
   Last, Page: LongInt;
 begin
-  Result := True;
+  CommanderKeyDown := True;
   if Mods <> 0 then
-    Exit(False);
-  if Viewing then
+    begin CommanderKeyDown := False; Exit; end;
+  if C.Viewing then
   begin
-    Page := ViewRows - 1;
+    Page := C.ViewRows - 1;
     if Page < 1 then
       Page := 1;
-    Last := Length(ViewLine) - ViewRows;
+    Last := Length(C.ViewLine) - C.ViewRows;
     if Last < 0 then
       Last := 0;
     case Key of
-      kUp: Dec(ViewTop);
-      kDown: Inc(ViewTop);
-      kPgUp: Dec(ViewTop, Page);
-      kPgDn: Inc(ViewTop, Page);
-      kHome: ViewTop := 0;
-      kEnd: ViewTop := Last;
-      kEsc, kBackspace, kEnter: CloseView;
+      kUp: Dec(C.ViewTop);
+      kDown: Inc(C.ViewTop);
+      kPgUp: Dec(C.ViewTop, Page);
+      kPgDn: Inc(C.ViewTop, Page);
+      kHome: C.ViewTop := 0;
+      kEnd: C.ViewTop := Last;
+      kEsc, kBackspace, kEnter: CommanderCloseView(C);
     else
-      Exit(False);
+      begin CommanderKeyDown := False; Exit; end;
     end;
-    if ViewTop > Last then
-      ViewTop := Last;
-    if ViewTop < 0 then
-      ViewTop := 0;
+    if C.ViewTop > Last then
+      C.ViewTop := Last;
+    if C.ViewTop < 0 then
+      C.ViewTop := 0;
     Exit;
   end;
   case Key of
-    kUp: Move(Active, -1);
-    kDown: Move(Active, 1);
-    kLeft: Active := 0;
-    kRight: Active := 1;
-    kTab: SwitchPanel;
-    kEnter: Enter(Active);
-    kBackspace: Up(Active);
-    kSpace: ToggleMark(Active);
-    kHome: Home(Active);
-    kEnd: EndKey(Active);
-    kPgUp: Move(Active, -(Panel[Active].Rows - 1));
-    kPgDn: Move(Active, Panel[Active].Rows - 1);
+    kUp: CommanderMove(C, C.Active, -1);
+    kDown: CommanderMove(C, C.Active, 1);
+    kLeft: C.Active := 0;
+    kRight: C.Active := 1;
+    kTab: CommanderSwitchPanel(C);
+    kEnter: CommanderEnter(C, C.Active);
+    kBackspace: CommanderUp(C, C.Active);
+    kSpace: CommanderToggleMark(C, C.Active);
+    kHome: CommanderHome(C, C.Active);
+    kEnd: CommanderEndKey(C, C.Active);
+    kPgUp: CommanderMove(C, C.Active, -(C.Panel[C.Active].Rows - 1));
+    kPgDn: CommanderMove(C, C.Active, C.Panel[C.Active].Rows - 1);
   else
-    Result := False;
+    CommanderKeyDown := False;
   end;
 end;
 
@@ -984,16 +1045,16 @@ end;
 function SizeText(N: Int64): string;
 begin
   if N < 1024 then
-    Result := OsIntToStr(N)
+    SizeText := OsIntToStr(N)
   else if N < 1024 * 1024 then
-    Result := OsIntToStr(N div 1024) + ' К'
+    SizeText := OsIntToStr(N div 1024) + ' К'
   else
-    Result := OsIntToStr(N div (1024 * 1024)) + ' М';
+    SizeText := OsIntToStr(N div (1024 * 1024)) + ' М';
 end;
 
 procedure DrawOnePanel(var F: TFrame; X, Y, W, H: LongInt; var P: TPanel; Active: Boolean);
 var
-  Rows, I, RowY, Idx, Icon, RowH: LongInt;
+  Rows, I, RowY, Idx, RowH: LongInt;
   Plus: string;
   S, Sz: string;
   InverseIcon, UseGlyphs: Boolean;
@@ -1003,16 +1064,12 @@ begin
   { заголовок із шляхом }
   if Active then
     FillRect(F, X + 1, Y + 1, X + W - 1, Y + 10, PatBlack);
-  DrawText(F, X + 3, Y + 1, FitText(P.Path, W - 6), not Active);
+  DrawTextUtf8(F, X + 3, Y + 1, FitTextUtf8(P.Path, W - 6), not Active);
   HLine(F, X, X + W, Y + 10, True);
 
-  { 32×32 гліф використовуємо лише там, де він повністю вміщується.
-    У вузьких або низьких вікнах залишається компактний текстовий режим. }
-  UseGlyphs := (W >= 112) and (H >= 58);
-  if UseGlyphs then
-    RowH := 36
-  else
-    RowH := 10;
+  { У вузьких або низьких вікнах залишається компактний текстовий режим. }
+  RowH := PanelRowH(W, H);
+  UseGlyphs := RowH = 36;
   Rows := (H - 22) div RowH;
   if Rows < 0 then
     Rows := 0;
@@ -1026,7 +1083,7 @@ begin
     RowY := Y + 11 + I * RowH;
     S := P.E[Idx].Name;
     if P.E[Idx].IsDir then
-      S := S + '/';
+      S := S + AnsiChar(OS_PATH_DELIM);
     if P.Marked[Idx] then
       S := '* ' + S;
     if P.E[Idx].IsDir then
@@ -1054,22 +1111,22 @@ begin
       begin
         if Active then
         begin
-          DrawText(F, X + 40, RowY + 14,
-            FitText(S, W - 44 - TextWidth(Sz)), False);
-          DrawText(F, X + W - 3 - TextWidth(Sz), RowY + 14, Sz, False);
+          DrawTextUtf8(F, X + 40, RowY + 14,
+            FitTextUtf8(S, W - 44 - TextWidthUtf8(Sz)), False);
+          DrawTextUtf8(F, X + W - 3 - TextWidthUtf8(Sz), RowY + 14, Sz, False);
         end
         else
         begin
-          DrawText(F, X + 40, RowY + 14,
-            FitText(S, W - 44 - TextWidth(Sz)), True);
-          DrawText(F, X + W - 3 - TextWidth(Sz), RowY + 14, Sz, True);
+          DrawTextUtf8(F, X + 40, RowY + 14,
+            FitTextUtf8(S, W - 44 - TextWidthUtf8(Sz)), True);
+          DrawTextUtf8(F, X + W - 3 - TextWidthUtf8(Sz), RowY + 14, Sz, True);
         end;
       end
       else
       begin
-        DrawText(F, X + 40, RowY + 14,
-          FitText(S, W - 44 - TextWidth(Sz)), True);
-        DrawText(F, X + W - 3 - TextWidth(Sz), RowY + 14, Sz, True);
+        DrawTextUtf8(F, X + 40, RowY + 14,
+          FitTextUtf8(S, W - 44 - TextWidthUtf8(Sz)), True);
+        DrawTextUtf8(F, X + W - 3 - TextWidthUtf8(Sz), RowY + 14, Sz, True);
       end;
     end
     else
@@ -1079,23 +1136,23 @@ begin
       begin
         if Active then
         begin
-          DrawText(F, X + 3, RowY + 1,
-            FitText(S, W - 8 - TextWidth(Sz)), False);
-          DrawText(F, X + W - 3 - TextWidth(Sz), RowY + 1, Sz, False);
+          DrawTextUtf8(F, X + 3, RowY + 1,
+            FitTextUtf8(S, W - 8 - TextWidthUtf8(Sz)), False);
+          DrawTextUtf8(F, X + W - 3 - TextWidthUtf8(Sz), RowY + 1, Sz, False);
         end
         else
         begin
           FrameRect(F, X + 1, RowY, X + W - 1, RowY + RowH, True);
-          DrawText(F, X + 3, RowY + 1,
-            FitText(S, W - 8 - TextWidth(Sz)), True);
-          DrawText(F, X + W - 3 - TextWidth(Sz), RowY + 1, Sz, True);
+          DrawTextUtf8(F, X + 3, RowY + 1,
+            FitTextUtf8(S, W - 8 - TextWidthUtf8(Sz)), True);
+          DrawTextUtf8(F, X + W - 3 - TextWidthUtf8(Sz), RowY + 1, Sz, True);
         end;
       end
       else
       begin
-        DrawText(F, X + 3, RowY + 1,
-          FitText(S, W - 8 - TextWidth(Sz)), True);
-        DrawText(F, X + W - 3 - TextWidth(Sz), RowY + 1, Sz, True);
+        DrawTextUtf8(F, X + 3, RowY + 1,
+          FitTextUtf8(S, W - 8 - TextWidthUtf8(Sz)), True);
+        DrawTextUtf8(F, X + W - 3 - TextWidthUtf8(Sz), RowY + 1, Sz, True);
       end;
     end;
   end;
@@ -1107,11 +1164,15 @@ begin
   for I := 0 to P.Count - 1 do
     if P.Marked[I] then
       Inc(Idx);
-  DrawText(F, X + 3, Y + H - 10, OsIntToStr(P.Count) + Plus + ' ел.' +
-    '  позн. ' + OsIntToStr(Idx), True);
+  if PanelIsEmpty(P) then
+    DrawTextUtf8(F, X + 3, Y + H - 10, 'тека порожня', True)
+  else
+    DrawTextUtf8(F, X + 3, Y + H - 10, OsIntToStr(P.Count) + Plus + ' ел.' +
+      '  позн. ' + OsIntToStr(Idx), True);
 end;
 
-procedure DrawView(var F: TFrame; X, Y, W, H: LongInt; C: TCommander);
+procedure DrawView(var F: TFrame; X, Y, W, H: LongInt;
+  var C: TCommander);
 const
   RowH = 10;
 var
@@ -1121,7 +1182,7 @@ begin
   FillRect(F, X, Y, X + W, Y + H, PatWhite);
   FrameRect(F, X, Y, X + W, Y + H, True);
   FillRect(F, X + 1, Y + 1, X + W - 1, Y + 10, PatBlack);
-  DrawText(F, X + 3, Y + 1, FitText(C.ViewTitle, W - 6), False);
+  DrawTextUtf8(F, X + 3, Y + 1, FitTextUtf8(C.ViewTitle, W - 6), False);
   HLine(F, X, X + W, Y + 10, True);
   Rows := (H - 11 - 11) div RowH;
   if Rows < 1 then
@@ -1132,7 +1193,7 @@ begin
     Idx := C.ViewTop + I;
     if Idx >= Length(C.ViewLine) then
       Break;
-    DrawText(F, X + 3, Y + 11 + I * RowH + 1, FitText(C.ViewLine[Idx], W - 8), True);
+    DrawTextUtf8(F, X + 3, Y + 11 + I * RowH + 1, FitTextUtf8(C.ViewLine[Idx], W - 8), True);
   end;
   HLine(F, X, X + W, Y + H - 11, True);
   Pos_ := '';
@@ -1141,15 +1202,34 @@ begin
   if C.ViewNote <> '' then
   begin
     if Pos_ <> '' then
-      Pos_ := Pos_ + ' · ';
+      Pos_ := Pos_ + ' * ';
     Pos_ := Pos_ + C.ViewNote;
   end;
-  DrawText(F, X + 3, Y + H - 10, FitText(Pos_, W - 6), True);
+  DrawTextUtf8(F, X + 3, Y + H - 10, FitTextUtf8(Pos_, W - 6), True);
 end;
 
-procedure DrawCommander(var F: TFrame; X, Y, W, H: LongInt; C: TCommander);
+{ Подвійна рамка навколо законної цілі кидка. }
+procedure DrawDropHint(var F: TFrame; X, Y, W, H: LongInt; const P: TPanel; Idx: LongInt);
+var
+  Top, Bottom, RowH: LongInt;
+begin
+  Top := Y + 11;
+  Bottom := Y + H - 11;
+  if (Idx >= 0) and P.E[Idx].IsDir then
+  begin
+    RowH := PanelRowH(W, H);
+    Top := Y + 11 + (Idx - P.Top) * RowH;
+    Bottom := Top + RowH;
+  end;
+  FrameRect(F, X + 1, Top, X + W - 1, Bottom, True);
+  FrameRect(F, X + 2, Top + 1, X + W - 2, Bottom - 1, True);
+end;
+
+procedure DrawCommander(var F: TFrame; X, Y, W, H: LongInt;
+  var C: TCommander);
 var
   HalfW: LongInt;
+  Status: TFmShort;
 begin
   if C.Viewing then
   begin
@@ -1159,6 +1239,20 @@ begin
   HalfW := W div 2;
   DrawOnePanel(F, X, Y, HalfW, H, C.Panel[0], C.Active = 0);
   DrawOnePanel(F, X + HalfW, Y, W - HalfW, H, C.Panel[1], C.Active = 1);
+
+  if C.HintPanel >= 0 then
+    DrawDropHint(F, X + C.HintPanel * HalfW, Y,
+      HalfW + C.HintPanel * (W - 2 * HalfW), H, C.Panel[C.HintPanel], C.HintIdx);
+
+  { Підсумок останньої дії - у смузі під панелями. Малюємо тут, а не в
+    DrawOnePanel: підсумок стосується командера цілком, не однієї панелі. }
+  Status := FmStatusLine(C);
+  if Status <> '' then
+  begin
+    { Підсумок замінює лічильники панелей, а не друкується поверх них. }
+    FillRect(F, X + 1, Y + H - 11, X + W - 1, Y + H - 1, PatWhite);
+    DrawTextUtf8(F, X + 3, Y + H - 10, Status, True);
+  end;
 end;
 
 end.

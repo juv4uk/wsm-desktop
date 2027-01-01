@@ -5,28 +5,25 @@
   Diverse Double-Compiling: DDC вимагає, щоб збірка була детермінованою,
   інакше порівнювати бінарники немає сенсу.
 
-  Сам інструмент нічого не збирає — лише порівнює. Збирання робить
+  Сам інструмент нічого не збирає - лише порівнює. Збирання робить
   Makefile або CI, щоб не викликати зовнішніх команд із FPC.
 
   Використання: wsm-repro-compare ФАЙЛ1 ФАЙЛ2 }
 
 program wsm_repro_compare;
 
-{$mode objfpc}{$H+}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
-  SysUtils, Classes, bazar_sha256;
+  SysUtils, Classes, bazar_sha256, cwstring;
 
 function HashFile(const Path: string): string;
 var
   F: TFileStream;
 begin
   F := TFileStream.Create(Path, fmOpenRead or fmShareDenyWrite);
-  try
-    Result := Sha256Stream(F);
-  finally
-    F.Free;
-  end;
+    HashFile := Sha256Stream(F);
+  F.Free;
 end;
 
 var

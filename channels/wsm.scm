@@ -10,7 +10,7 @@
 ;; без підписаного introduction-коміту, .guix-authorizations і публічного .key на main
 ;; Guix відмовиться приймати цей канал без --disable-authentication.
 ;;
-;; Тому цей файл — не «готовий канал», а точне місце, де видно різницю:
+;; Тому цей файл - не "готовий канал", а точне місце, де видно різницю:
 ;;
 ;;   guix time-machine -C channels/wsm.scm -- describe      ; відмова: не автентифіковано
 ;;   guix time-machine -C channels/wsm.scm --disable-authentication -- describe
@@ -26,7 +26,7 @@
 ;; чекер очікує рівно одну форму.
 
 (list
- ;; Офіційний Guix — з тим самим introduction, що й у channels.lock.scm.
+ ;; Офіційний Guix - з тим самим introduction, що й у channels.lock.scm.
  (channel
   (name 'guix)
   (url "https://git.guix.gnu.org/guix.git")
@@ -37,7 +37,7 @@
     (openpgp-fingerprint
      "BBB0 2DDF 2CEA F6A8 0D1D  E643 A2A0 6DF2 A33A 54FA"))))
 
- ;; WSM — без introduction, доки триває bootstrap.
+ ;; WSM - без introduction, доки триває bootstrap.
  (channel
   (name 'wsm)
   (url "https://github.com/juv4uk/wsm-desktop")

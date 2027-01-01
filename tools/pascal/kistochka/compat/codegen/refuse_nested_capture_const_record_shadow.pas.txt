@@ -1,0 +1,30 @@
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
+{$mode fpc}{$H-}
+program refuse_nested_capture_const_record_shadow;
+
+type
+  TPayload = record
+    Value: LongInt;
+  end;
+
+function Outer: LongInt;
+var
+  Data: TPayload;
+
+  procedure Middle(const Data: TPayload);
+    function Inner: LongInt;
+    begin
+      Inner := Data.Value;
+    end;
+  begin
+    Outer := Inner;
+  end;
+
+begin
+  Data.Value := 9;
+  Middle(Data);
+end;
+
+begin
+  if Outer <> 9 then Halt(1);
+end.

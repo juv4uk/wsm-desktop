@@ -1,6 +1,6 @@
 ;; SPDX-License-Identifier: LicenseRef-VOLNOSTI
 ;;
-;; Мінімальна система Guix «Вишні» (#948) як модуль каналу WSM: ядро
+;; Мінімальна система Guix "Вишні" (#948) як модуль каналу WSM: ядро
 ;; linux-libre, наша оболонка як служба Shepherd на фреймбуфері /dev/fb0, IDE fp,
 ;; компілятор для збирання оболонки на самій системі, DHCP.
 ;; Прошивки nonfree не підключаються.
@@ -89,9 +89,9 @@
   ;; Guix уже в базових службах; додаємо компілятор FPC 3.3.1 (гілка розробки, пакет
   ;; fpc-trunk разом з IDE fp) і набір для його лінкування (binutils, ld-wrapper з
   ;; правильним динамічним завантажувачем, glibc, gcc), щоб збирати саму оболонку на цій
-  ;; системі: fpc -Mobjfpc ... vyshnia_m0.lpr
+  ;; системі: fpc -Mfpc ... vyshnia_m0.lpr
   (packages (append (list fpc-trunk vyshnia-fp)
                     (map specification->package '("gcc-toolchain"))
                     (cons vyshnia-m0 %base-packages)))
-  ;; Мережа (ADR 0019): адресу дає DHCP; вікно «Налаштування → Мережа» лише показує стан.
+  ;; Мережа (ADR 0019): адресу дає DHCP; вікно "Налаштування -> Мережа" лише показує стан.
   (services (cons* hwreport-service vyshnia-service (service dhcpcd-service-type) %base-services))))

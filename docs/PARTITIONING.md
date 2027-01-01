@@ -4,8 +4,7 @@
 
 - **Статус:** FPC layout/preview; жодних фізичних записів.
 - **Код:** [`tools/pascal/wsm_partition.pas`](../tools/pascal/wsm_partition.pas).
-- **Перевірка:** `make -C tools/pascal wsm-partition-selftest` та
-  [`tests/test_fpc_partition.py`](../tests/test_fpc_partition.py).
+- **Перевірка:** `make -C tools/pascal wsm-partition-selftest`.
 
 ## Головне правило
 
@@ -39,7 +38,7 @@ boot entries без окремого рішення й тестів. CSM/multi-d
 Відсутність доказів ідентичності target, firmware mode, розміру або узгодженості
 layout повинна завершуватися явною відмовою. Невідомі дані не можна замінювати
 іменем `/dev/sdX`, vendor/model string або припущенням про SSD. У preview
-обов'язково показувати диск і наслідки, а не лише загальний текст «продовжити».
+обов'язково показувати диск і наслідки, а не лише загальний текст "продовжити".
 
 Поточний native selftest перевіряє джерельний контракт планувальника, а не
 реальне розбиття диска. Статичний PASS не доводить hardware acceptance або

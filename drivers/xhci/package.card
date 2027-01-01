@@ -1,0 +1,21 @@
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
+# SPDX-FileCopyrightText: 2026 AHAPXICT
+#
+# Картка пакета-драйвера xHCI (ADR 0050, крок 4: драйвер — окремий пакет
+# покоління Базара). Формат card=2, бо драйверові потрібні hw= і needs.N.
+#
+# hw=v1      - драйвер збирається під базовий x86-64, вищого класу не вимагає;
+# needs.1    - точний ID пакета, з якого драйвер постає: ядро з кешу Базара
+#              (bazar/index.txt, рядок kernel-0.1.0-fdf1126). Драйвер живе в
+#              ядрі, тож без пакета ядра він не має з чого збиратися.
+# run=xhci   - ім'я виконуваного файла, який збірка кладе в пакет.
+card=2
+id=xhci
+version=0.1.0
+title=Драйвер xHCI
+licence=LicenseRef-VOLNOSTI
+system=0.1
+hw=v1
+needs.1=kernel-0.1.0-fdf1126
+icon=icon.txt
+run=xhci

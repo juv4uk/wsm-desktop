@@ -14,16 +14,16 @@
 
 program wsm_canonical_json;
 
-{$mode objfpc}{$H+}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
-  SysUtils, wsm_canonical;
+  SysUtils, wsm_canonical, cwstring;
 
 { --- Самотест: еталони з Python --- }
 
 var
-  Failures: Integer = 0;
-  Checks: Integer = 0;
+  Failures: LongInt = 0;
+  Checks: LongInt = 0;
 
 procedure CheckEq(const Name, Got, Want: string);
 begin

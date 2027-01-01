@@ -12,10 +12,10 @@
 }
 program wsm_hwcheck;
 
-{$mode objfpc}{$H+}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
-  SysUtils, Classes, BaseUnix, DateUtils;
+  SysUtils, Classes, BaseUnix, DateUtils, cwstring;
 
 const
   PciDevices = '/sys/bus/pci/devices';
@@ -42,46 +42,43 @@ var
   F: TextFile;
   Line: string;
 begin
-  Result := '';
+  ReadTrimmed := '';
   if not FileExists(Path) then
     Exit;
-  AssignFile(F, Path);
+  Assign(F, Path);
   {$I-} Reset(F); {$I+}
   if IOResult <> 0 then
     Exit;
-  try
-    if not Eof(F) then
-    begin
-      ReadLn(F, Line);
-      Result := Trim(Line);
-    end;
-  finally
-    CloseFile(F);
+  if not Eof(F) then
+  begin
+    ReadLn(F, Line);
+    ReadTrimmed := Trim(Line);
   end;
+  Close(F);
 end;
 
 function JsonEscape(const Value: string): string;
 var
-  I: Integer;
+  I: LongInt;
   C: Char;
 begin
-  Result := '';
+  JsonEscape := '';
   for I := 1 to Length(Value) do
   begin
     C := Value[I];
     case C of
-      '"': Result := Result + '\"';
-      '\': Result := Result + '\\';
-      #8:  Result := Result + '\b';
-      #9:  Result := Result + '\t';
-      #10: Result := Result + '\n';
-      #12: Result := Result + '\f';
-      #13: Result := Result + '\r';
+      '"': JsonEscape := JsonEscape + '\"';
+      '\': JsonEscape := JsonEscape + '\\';
+      #8:  JsonEscape := JsonEscape + '\b';
+      #9:  JsonEscape := JsonEscape + '\t';
+      #10: JsonEscape := JsonEscape + '\n';
+      #12: JsonEscape := JsonEscape + '\f';
+      #13: JsonEscape := JsonEscape + '\r';
     else
       if C < #32 then
-        Result := Result + Format('\u%.4x', [Ord(C)])
+        JsonEscape := JsonEscape + Format('\u%.4x', [Ord(C)])
       else
-        Result := Result + C;
+        JsonEscape := JsonEscape + C;
     end;
   end;
 end;
@@ -96,22 +93,22 @@ begin
     Base := Copy(Base, 3, Length(Base) - 2);
   { Назви з enum схеми 1.0.0 (так само, як у Python-колекторі). }
   if Copy(Base, 1, 2) = '03' then
-    Result := 'gpu'
+    CategoryOf := 'gpu'
   else if Copy(Base, 1, 2) = '02' then
-    Result := 'network'
+    CategoryOf := 'network'
   else if Copy(Base, 1, 2) = '04' then
-    Result := 'audio'
+    CategoryOf := 'audio'
   else if Copy(Base, 1, 2) = '01' then
-    Result := 'storage-controller'
+    CategoryOf := 'storage-controller'
   else if Copy(Base, 1, 4) = '0c03' then
-    Result := 'usb-controller'
+    CategoryOf := 'usb-controller'
   else
-    Result := 'other';
+    CategoryOf := 'other';
 end;
 
 { Basename of a sysfs symlink, or '' when the link is absent.
 
-  The RTL signature is fpReadLink(name, linkname: pchar; maxlen: size_t): cint —
+  The RTL signature is fpReadLink(name, linkname: pchar; maxlen: size_t): cint -
   it fills a caller buffer and returns a length. There is no one-argument
   form returning a string, and FPC 3.2.2 does not convert AnsiString to PChar
   implicitly, so the first argument must be wrapped: the compiler proved both
@@ -124,13 +121,13 @@ var
   Buffer: array[0..1023] of Char;
   Count: SizeInt;
 begin
-  Result := '';
+  ReadLinkName := '';
   FillChar(Buffer, SizeOf(Buffer), 0);
   Count := fpReadLink(PChar(LinkPath), @Buffer[0], SizeOf(Buffer) - 1);
   if Count <= 0 then
     Exit;
   Buffer[Count] := #0;
-  Result := StrPas(@Buffer[0]);
+  ReadLinkName := StrPas(@Buffer[0]);
 end;
 
 function DriverOf(const DevicePath: string): string;
@@ -140,9 +137,9 @@ begin
   { A bound device has a `driver' symlink; its basename is the module name. }
   Link := ReadLinkName(DevicePath + '/driver');
   if Link = '' then
-    Result := ''
+    DriverOf := ''
   else
-    Result := ExtractFileName(Link);
+    DriverOf := ExtractFileName(Link);
 end;
 
 procedure EmitDevice(const DevicePath: string; var First: Boolean);
@@ -171,9 +168,9 @@ begin
   Write(',"category":"', JsonEscape(D.Category), '"');
   Write(',"bus":"pci"');
   Write(',"discovery_status":"discovered"');
-  { local_path обовʼязковий: Python кладе його першим полем identity, і саме з
+  { local_path обов'язковий: Python кладе його першим полем identity, і саме з
     нього читається адреса пристрою. Без нього дві реалізації неможливо
-    зіставити за пристроями — і паритетний тест показав саме це. }
+    зіставити за пристроями - і паритетний тест показав саме це. }
   Write(',"identity":{"local_path":"/bus/pci/devices/', JsonEscape(Name), '",');
   Write('"vendor_id":"', JsonEscape(D.VendorId), '"');
   Write(',"device_id":"', JsonEscape(D.ProductId), '"');
@@ -183,8 +180,8 @@ begin
     Write(',"subsystem_device_id":"', JsonEscape(D.SubsystemDeviceId), '"');
   Write('}');
   { Словник статусів мусить бути той самий, що в Python-колекторі:
-    bound / none-known / unknown. «unbound» не зустрічається ніде в Python,
-    тому паритетний тест на ньому б падав — і правильно. }
+    bound / none-known / unknown. "unbound" не зустрічається ніде в Python,
+    тому паритетний тест на ньому б падав - і правильно. }
   if D.Driver = '' then
     Write(',"driver":{"status":"none-known"}')
   else
@@ -200,34 +197,34 @@ begin
 end;
 
 { Обов'язкові поля схеми 1.0.0, які раніше не писались: без них звіт не проходить
-  перевірку споживача. Нічого не вгадується: що не відомо, те «unknown». }
+  перевірку споживача. Нічого не вгадується: що не відомо, те "unknown". }
 function ArchitectureName: string;
 begin
-  Result := 'unknown';
+  ArchitectureName := 'unknown';
 {$IFDEF CPUX86_64}
-  Result := 'x86_64';
+  ArchitectureName := 'x86_64';
 {$endif}
 {$IFDEF CPUAARCH64}
-  Result := 'aarch64';
+  ArchitectureName := 'aarch64';
 {$endif}
 {$IFDEF CPUI386}
-  Result := 'i686';
+  ArchitectureName := 'i686';
 {$endif}
 end;
 
 function BootModeName: string;
 begin
   if DirectoryExists('/sys/firmware/efi') then
-    Result := 'uefi'
+    BootModeName := 'uefi'
   else if DirectoryExists('/sys/firmware') then
-    Result := 'bios'
+    BootModeName := 'bios'
   else
-    Result := 'unknown';
+    BootModeName := 'unknown';
 end;
 
 function ReportIdNow: string;
 begin
-  Result := 'hwcheck-' + FormatDateTime('yyyymmddhhnnss', LocalTimeToUniversal(Now)) +
+  ReportIdNow := 'hwcheck-' + FormatDateTime('yyyymmddhhnnss', LocalTimeToUniversal(Now)) +
     '-' + IntToStr(fpGetPid);
 end;
 
@@ -251,7 +248,7 @@ end;
 
 { Самотест чистих функцій: CategoryOf, JsonEscape і ArchitectureName нічого не
   читають із sysfs і нічого не пишуть, тому їх можна перевірити без PCI-шини,
-  без root і без фікстур. Запуск: ./wsm-hwcheck --selftest; код виходу — кількість
+  без root і без фікстур. Запуск: ./wsm-hwcheck --selftest; код виходу - кількість
   збоїв, тож 0 і є зелений результат. }
 function RunSelfTest: LongInt;
 var
@@ -270,32 +267,32 @@ var
 begin
   Fails := 0;
 
-  { CategoryOf: клас sysfs 0xCCSShh → назва категорії з enum схеми 1.0.0. }
-  Check(CategoryOf('0x030000') = 'gpu', 'CategoryOf 0x030000 → gpu');
-  Check(CategoryOf('0x020000') = 'network', 'CategoryOf 0x020000 → network');
-  Check(CategoryOf('0x040300') = 'audio', 'CategoryOf 0x040300 → audio');
+  { CategoryOf: клас sysfs 0xCCSShh -> назва категорії з enum схеми 1.0.0. }
+  Check(CategoryOf('0x030000') = 'gpu', 'CategoryOf 0x030000 -> gpu');
+  Check(CategoryOf('0x020000') = 'network', 'CategoryOf 0x020000 -> network');
+  Check(CategoryOf('0x040300') = 'audio', 'CategoryOf 0x040300 -> audio');
   Check(CategoryOf('0x010601') = 'storage-controller',
-        'CategoryOf 0x010601 → storage-controller');
-  Check(CategoryOf('0x0c0330') = 'usb-controller', 'CategoryOf 0x0c0330 → usb-controller');
-  Check(CategoryOf('0x060000') = 'other', 'CategoryOf 0x060000 → other');
-  { Префікс 0x необов'язковий, регістр не має значення, порожній клас — «other». }
-  Check(CategoryOf('030000') = 'gpu', 'CategoryOf без префікса 0x → gpu');
-  Check(CategoryOf('0X0300') = 'gpu', 'CategoryOf у верхньому регістрі → gpu');
-  Check(CategoryOf('') = 'other', 'CategoryOf порожній → other');
+        'CategoryOf 0x010601 -> storage-controller');
+  Check(CategoryOf('0x0c0330') = 'usb-controller', 'CategoryOf 0x0c0330 -> usb-controller');
+  Check(CategoryOf('0x060000') = 'other', 'CategoryOf 0x060000 -> other');
+  { Префікс 0x необов'язковий, регістр не має значення, порожній клас - "other". }
+  Check(CategoryOf('030000') = 'gpu', 'CategoryOf без префікса 0x -> gpu');
+  Check(CategoryOf('0X0300') = 'gpu', 'CategoryOf у верхньому регістрі -> gpu');
+  Check(CategoryOf('') = 'other', 'CategoryOf порожній -> other');
 
-  { JsonEscape: лапка й зворотна коса екрануються, керівні символи — у \uXXXX. }
-  Check(JsonEscape('') = '', 'JsonEscape порожній → порожній');
+  { JsonEscape: лапка й зворотна коса екрануються, керівні символи - у \uXXXX. }
+  Check(JsonEscape('') = '', 'JsonEscape порожній -> порожній');
   Check(JsonEscape('abc') = 'abc', 'JsonEscape не чіпає звичайний текст');
-  Check(JsonEscape('"') = '\"', 'JsonEscape лапка → \"');
-  Check(JsonEscape('\') = '\\', 'JsonEscape зворотна коса → \\');
-  Check(JsonEscape(#8) = '\b', 'JsonEscape #8 → \b');
-  Check(JsonEscape(#9) = '\t', 'JsonEscape #9 → \t');
-  Check(JsonEscape(#10) = '\n', 'JsonEscape #10 → \n');
-  Check(JsonEscape(#12) = '\f', 'JsonEscape #12 → \f');
-  Check(JsonEscape(#13) = '\r', 'JsonEscape #13 → \r');
-  Check(JsonEscape(#1) = '\u0001', 'JsonEscape #1 → \u0001');
+  Check(JsonEscape('"') = '\"', 'JsonEscape лапка -> \"');
+  Check(JsonEscape('\') = '\\', 'JsonEscape зворотна коса -> \\');
+  Check(JsonEscape(#8) = '\b', 'JsonEscape #8 -> \b');
+  Check(JsonEscape(#9) = '\t', 'JsonEscape #9 -> \t');
+  Check(JsonEscape(#10) = '\n', 'JsonEscape #10 -> \n');
+  Check(JsonEscape(#12) = '\f', 'JsonEscape #12 -> \f');
+  Check(JsonEscape(#13) = '\r', 'JsonEscape #13 -> \r');
+  Check(JsonEscape(#1) = '\u0001', 'JsonEscape #1 -> \u0001');
   Check((Length(JsonEscape(#31)) = 6) and (Copy(JsonEscape(#31), 1, 2) = '\u'),
-        'JsonEscape #31 → \uXXXX завдовжки 6');
+        'JsonEscape #31 -> \uXXXX завдовжки 6');
   Check(JsonEscape('a"b') = 'a\"b', 'JsonEscape екранує лапку всередині рядка');
 
   { ArchitectureName: лише з відомого переліку, ніколи не порожній. }
@@ -307,18 +304,18 @@ begin
     WriteLn('wsm-hwcheck selftest: 0 збоїв, усі перевірки пройдено')
   else
     WriteLn('wsm-hwcheck selftest: ', Fails, ' збоїв');
-  Result := Fails;
+  RunSelfTest := Fails;
 end;
 
 var
   SearchRec: TSearchRec;
   First: Boolean;
   Found: Boolean;
-  Count: Integer;
+  Count: LongInt;
 begin
-  { Самотест — окремий режим роботи, тому стоїть перед першою перевіркою аргументів.
+  { Самотест - окремий режим роботи, тому стоїть перед першою перевіркою аргументів.
     Умовна компіляція тут обов'язкова: ParamCount/ParamStr потягли б args_get у
-    WASI-збирання, а воно цього імпорту не оголошує — тому гілка лишається
+    WASI-збирання, а воно цього імпорту не оголошує - тому гілка лишається
     нативною. }
   {$ifndef WSM_WASI}
   if (ParamCount = 1) and (ParamStr(1) = '--selftest') then
@@ -344,26 +341,23 @@ begin
   First := True;
   Found := False;
   Count := 0;
-  { faAnyFile, а не faDirectory: записи /sys/bus/pci/devices — це symlink-и на
+  { faAnyFile, а не faDirectory: записи /sys/bus/pci/devices - це symlink-и на
     каталоги, і фільтр за faDirectory відкидав їх усі. Паритетний тест це
-    показав одразу: Python бачив десятки пристроїв, нативна версія — нуль.
+    показав одразу: Python бачив десятки пристроїв, нативна версія - нуль.
     Тому беремо все, а каталог перевіряємо через DirectoryExists, яка йде за
     symlink-ом. }
   if FindFirst(PciDevices + '/*', faAnyFile, SearchRec) = 0 then
   begin
-    try
-      repeat
-        if (SearchRec.Name = '.') or (SearchRec.Name = '..') then
-          Continue;
-        if not DirectoryExists(PciDevices + '/' + SearchRec.Name) then
-          Continue;
-        EmitDevice(PciDevices + '/' + SearchRec.Name, First);
-        Inc(Count);
-        Found := True;
-      until FindNext(SearchRec) <> 0;
-    finally
-      FindClose(SearchRec);
-    end;
+    repeat
+      if (SearchRec.Name = '.') or (SearchRec.Name = '..') then
+        Continue;
+      if not DirectoryExists(PciDevices + '/' + SearchRec.Name) then
+        Continue;
+      EmitDevice(PciDevices + '/' + SearchRec.Name, First);
+      Inc(Count);
+      Found := True;
+    until FindNext(SearchRec) <> 0;
+    FindClose(SearchRec);
   end;
 
   Write(']');

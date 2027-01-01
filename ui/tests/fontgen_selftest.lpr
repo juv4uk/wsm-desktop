@@ -1,12 +1,16 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 { Самотест vy_fontgen на справжньому джерелі шрифту ui/fonts/vyshneva.txt:
-  розбір не падає, літера-заміна є, пошук за кодом працює, рендер дає текст. }
+  розбір не падає, літера-заміна є, пошук за кодом працює, рендер дає текст.
+  Збирати з -Fuui/tools (або -Futools, якщо з ui): модуль vy_fontgen лежить
+  в ui/tools, а не в ui/src; без цього шляху fpc каже «Can't find unit
+  vy_fontgen». }
 program fontgen_selftest;
 
-{$mode objfpc}{$H+}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
+  {$IFDEF UNIX}cwstring,{$ENDIF}
   SysUtils, Classes, vy_fontgen;
 
 var
@@ -21,24 +25,19 @@ begin
   end;
 end;
 
-function ReadAll(const Path: string; out Text: string): Boolean;
+function ReadAll(const Path: string; var Text: string): Boolean;
 var
   L: TStringList;
 begin
-  Result := False;
+  ReadAll := False;
   Text := '';
+  if not FileExists(Path) then
+    Exit;
   L := TStringList.Create;
-  try
-    try
-      L.LoadFromFile(Path);
-      Text := L.Text;
-      Result := True;
-    except
-      Result := False;
-    end;
-  finally
-    L.Free;
-  end;
+  L.LoadFromFile(Path);
+  Text := L.Text;
+  L.Free;
+  ReadAll := True;
 end;
 
 const
@@ -50,9 +49,12 @@ var
   Raised, Parsed: Boolean;
   ParseErr: string;
 begin
+  { Внутрішній текст - UTF-8 (літерали CP65001); локаль ранера дає CP_NONE. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   Failures := 0;
 
-  { 1. Порожній текст — виняток: без літери-заміни шрифт недійсний. }
+  { 1. Порожній текст - виняток: без літери-заміни шрифт недійсний. }
   Raised := False;
   begin
     FontParse('', ParseErr);
@@ -89,7 +91,7 @@ begin
     Check(FontFind(G, Ord('A')) >= 0, 'літера A присутня');
 
     { 5. Неіснуючий код дає -1, а не падіння. }
-    Check(FontFind(G, $10FFFF) = -1, 'невідомий код → -1');
+    Check(FontFind(G, $10FFFF) = -1, 'невідомий код -> -1');
 
     { 6. Рендер повертає непорожній текст. }
     Rendered := FontRender(G);

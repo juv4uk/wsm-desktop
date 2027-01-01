@@ -4,7 +4,7 @@
   Модуль чистий: жодного малювання, файлів чи вводу-виводу. Перевіряємо саме
   те, на чому він може тихо зламатися:
 
-  - межа «мертвої» зони центру (радіус 12: рівно 12 це вже напрямок, 11 ні);
+  - межа "мертвої" зони центру (радіус 12: рівно 12 це вже напрямок, 11 ні);
   - пороги 22°, які відрізняють горизонтальний і вертикальний промінь від
     діагонального, з обох боків порога;
   - відсутність переповнення на великих зсувах (модуль рахує в Int64);
@@ -22,16 +22,17 @@
 
 program vy_star_selftest;
 
-{$mode objfpc}{$H+}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
+  {$IFDEF UNIX}cwstring,{$ENDIF}
   SysUtils, vy_star, vy_galaxy;
 
 var
-  Checks: Integer = 0;
-  Failures: Integer = 0;
+  Checks: LongInt = 0;
+  Failures: LongInt = 0;
 
-procedure Check(const Name: string; Ok: Boolean; const Detail: string = '');
+procedure Check(const Name: string; Ok: Boolean; const Detail: string);
 begin
   Inc(Checks);
   if Ok then
@@ -45,12 +46,12 @@ end;
 
 function DirText(D: LongInt): string;
 begin
-  Result := 'напрямок=' + IntToStr(D);
+  DirText := 'напрямок=' + IntToStr(D);
 end;
 
 function PointText(DX, DY, Got: LongInt): string;
 begin
-  Result := Format('(%d,%d) -> %d', [DX, DY, Got]);
+  PointText := Format('(%d,%d) -> %d', [DX, DY, Got]);
 end;
 
 procedure CheckDir(const Name: string; DX, DY, Want: LongInt);
@@ -61,7 +62,7 @@ begin
   Check(Name, Got = Want, PointText(DX, DY, Got) + ', треба ' + IntToStr(Want));
 end;
 
-{ Центр меню це «мертва» зона: у ній нічого не вибрано. Межа рівно 12. }
+{ Центр меню це "мертва" зона: у ній нічого не вибрано. Межа рівно 12. }
 procedure TestDeadZone;
 begin
   CheckDir('центр не має напрямку', 0, 0, -1);
@@ -116,13 +117,13 @@ begin
     if (D = 2) or (D = 6) then
     begin
       Check('вгору й униз вусів немає, напрямок ' + IntToStr(D),
-        (StarTipDX[D] = 0) and (StarTipDY[D] = 0));
+        (StarTipDX[D] = 0) and (StarTipDY[D] = 0), '');
       Continue;
     end;
     Got := StarDirection(StarTipDX[D], StarTipDY[D]);
     Check('кінець вуса вибирає свій вус, напрямок ' + IntToStr(D), Got = D, DirText(Got));
     Check('вус із підменю розкривається біля кінця, напрямок ' + IntToStr(D),
-      Abs(StarTipDX[D]) >= StarReach);
+      Abs(StarTipDX[D]) >= StarReach, '');
   end;
 end;
 
@@ -142,12 +143,12 @@ begin
   Check('меню масштабу має стільки променів, скільки рівнів',
     StarItemCount(stMenuZoom) = StarZoomCount,
     IntToStr(StarItemCount(stMenuZoom)));
-  Check('меню «Перейти до» має стільки променів, скільки точок',
+  Check('меню "Перейти до" має стільки променів, скільки точок',
     StarItemCount(stMenuGo) = GoCount, IntToStr(StarItemCount(stMenuGo)));
   Check('меню не більше за кількість напрямків',
-    StarItemCount(stMenuRoot) <= StarDirCount);
+    StarItemCount(stMenuRoot) <= StarDirCount, '');
   Check('кореневе меню вкладається в ліміт шести вусів',
-    StarItemCount(stMenuRoot) <= StarAppMax);
+    StarItemCount(stMenuRoot) <= StarAppMax, '');
   Check('невідоме меню -1 порожнє', StarItemCount(-1) = 0,
     IntToStr(StarItemCount(-1)));
   Check('невідоме меню 99 порожнє', StarItemCount(99) = 0,
@@ -161,23 +162,23 @@ var
   It: TStarItem;
 begin
   It := StarItem(stMenuRoot, 0);
-  Check('корінь: «Масштаб» праворуч угорі відкриває підменю',
+  Check('корінь: "Масштаб" праворуч угорі відкриває підменю',
     (It.Dir = 1) and (It.Sub = stMenuZoom) and (It.Act = saNone),
     DirText(It.Dir) + ' sub=' + IntToStr(It.Sub));
-  Check('корінь: «Масштаб» має підпис', It.Text = 'Масштаб', It.Text);
+  Check('корінь: "Масштаб" має підпис', It.Text = 'Масштаб', It.Text);
 
   It := StarItem(stMenuRoot, 1);
-  Check('корінь: «Перейти до» на сході відкриває підменю',
+  Check('корінь: "Перейти до" на сході відкриває підменю',
     (It.Dir = 0) and (It.Sub = stMenuGo) and (It.Act = saNone),
     DirText(It.Dir) + ' sub=' + IntToStr(It.Sub));
 
   It := StarItem(stMenuRoot, 2);
-  Check('корінь: «На місце» праворуч унизу це дія, не підменю',
+  Check('корінь: "На місце" праворуч унизу це дія, не підменю',
     (It.Dir = 7) and (It.Sub = -1) and (It.Act = saHome),
     DirText(It.Dir) + ' act=' + IntToStr(It.Act));
 
   It := StarItem(stMenuRoot, 3);
-  Check('корінь: «Фон і вигляд» на заході це дія, не підменю',
+  Check('корінь: "Фон і вигляд" на заході це дія, не підменю',
     (It.Dir = 4) and (It.Sub = -1) and (It.Act = saDesk),
     DirText(It.Dir) + ' act=' + IntToStr(It.Act));
 
@@ -320,7 +321,7 @@ begin
           Dup := True;
       end;
     end;
-    Check(Format('меню %d: пункти різні (напрямок і підпис)', [Menu]), not Dup);
+    Check(Format('меню %d: пункти різні (напрямок і підпис)', [Menu]), not Dup, '');
   end;
 end;
 
@@ -342,8 +343,8 @@ begin
       if StarZoomLevel[K] <= StarZoomLevel[K - 1] then
         Growing := False;
   end;
-  Check('рівні масштабу зростають', Growing);
-  Check('рівні масштабу в межах 0..ZoomMax', InRange);
+  Check('рівні масштабу зростають', Growing, '');
+  Check('рівні масштабу в межах 0..ZoomMax', InRange, '');
   Check('найближчий рівень це 1:1', StarZoomLevel[0] = 0,
     IntToStr(StarZoomLevel[0]));
   Check('найдальший рівень це вся галактика',
@@ -353,9 +354,12 @@ end;
 
 
 procedure TestAppMenu;
+const
+  ExpectedDir: array[0..StarAppMax - 1] of LongInt = (1, 0, 7, 3, 4, 5);
 var
   K: LongInt;
   It: TStarItem;
+  ExpectedText: string;
   Dirs: array[0..5] of LongInt;
   Dup: Boolean;
   I, J: LongInt;
@@ -383,14 +387,27 @@ begin
     for J := I + 1 to StarItemCount(stMenuApp) - 1 do
       if Dirs[I] = Dirs[J] then
         Dup := True;
-  Check('напрямки різні', not Dup);
+  Check('напрямки різні', not Dup, '');
 
-  { Шостий вус — межа носика. }
+  { Шостий вус - межа носика. }
   StarAppClear;
   for K := 0 to StarAppMax + 2 do
     StarAppAdd('Дія ' + IntToStr(K), 200 + K);
   Check('більше шести не приймається', StarItemCount(stMenuApp) = StarAppMax,
     IntToStr(StarItemCount(stMenuApp)));
+  for K := 0 to StarAppMax - 1 do
+  begin
+    It := StarItem(stMenuApp, K);
+    ExpectedText := 'Дія ' + IntToStr(K);
+    Check('програма ' + IntToStr(K) + ': збережено текст',
+      It.Text = ExpectedText, It.Text);
+    Check('програма ' + IntToStr(K) + ': збережено дію',
+      It.Act = 200 + K, IntToStr(It.Act));
+    Check('програма ' + IntToStr(K) + ': збережено напрямок',
+      It.Dir = ExpectedDir[K], IntToStr(It.Dir));
+    Check('програма ' + IntToStr(K) + ': збережено відсутність підменю',
+      It.Sub = -1, IntToStr(It.Sub));
+  end;
 
   StarAppClear;
   Check('очищення скидає меню', StarItemCount(stMenuApp) = 0,
@@ -416,7 +433,7 @@ begin
     if Idx <> K then
       Ok := False;
   end;
-  Check('кожен вус знаходить свій пункт', Ok);
+  Check('кожен вус знаходить свій пункт', Ok, '');
 
   { Напрямок, якого в меню немає, не має вказувати на чужий пункт. }
   Check('вільний вус не знаходиться',
@@ -458,14 +475,14 @@ begin
           Ok := False;
       end;
   end;
-  Check('поза межами — порожній пункт у кожному меню', Ok);
+  Check('поза межами - порожній пункт у кожному меню', Ok, '');
 
   { Невідоме меню теж не має нічого вигадувати. }
   It := StarItem(99, 0);
   Check('невідоме меню дає порожній пункт',
-    (It.Text = '') and (It.Sub = -1) and (It.Dir = 0));
+    (It.Text = '') and (It.Sub = -1) and (It.Dir = 0), '');
 
-  { А в межах — заповнений. }
+  { А в межах - заповнений. }
   It := StarItem(stMenuRoot, 0);
   Check('у межах пункт заповнений', It.Text <> '', It.Text);
 
@@ -495,15 +512,15 @@ begin
       Ok := False;
     Dirs[K] := It.Dir;
   end;
-  Check('кожен пункт масштабу має підпис і свій код', Ok);
+  Check('кожен пункт масштабу має підпис і свій код', Ok, '');
 
   for I := 0 to N - 1 do
     for J := I + 1 to N - 1 do
       if Dirs[I] = Dirs[J] then
         Dup := True;
-  Check('напрямки масштабу різні', not Dup);
+  Check('напрямки масштабу різні', not Dup, '');
 
-  { Те саме для «Перейти до». }
+  { Те саме для "Перейти до". }
   N := StarItemCount(stMenuGo);
   Check('меню переходу непорожнє', N > 0, IntToStr(N));
 
@@ -516,13 +533,13 @@ begin
       Ok := False;
     Dirs[K] := It.Dir;
   end;
-  Check('кожен пункт переходу має підпис і свій код', Ok);
+  Check('кожен пункт переходу має підпис і свій код', Ok, '');
 
   for I := 0 to N - 1 do
     for J := I + 1 to N - 1 do
       if Dirs[I] = Dirs[J] then
         Dup := True;
-  Check('напрямки переходу різні', not Dup);
+  Check('напрямки переходу різні', not Dup, '');
 end;
 
 procedure TestSubTargets;
@@ -555,9 +572,9 @@ begin
           Ok := False;
       end;
     end;
-  Check('кожен Sub вказує на наявне меню', Ok);
+  Check('кожен Sub вказує на наявне меню', Ok, '');
 
-  { Пункт із підменю не має водночас мати власну дію — інакше
+  { Пункт із підменю не має водночас мати власну дію - інакше
     незрозуміло, що станеться при натиску. }
   Ok := True;
   for M := 0 to High(Menus) do
@@ -567,7 +584,7 @@ begin
       if (It.Sub <> -1) and (It.Act <> saNone) then
         Ok := False;
     end;
-  Check('пункт із підменю не має власної дії', Ok);
+  Check('пункт із підменю не має власної дії', Ok, '');
 
   { Зворотне: пункт без підменю мусить мати дію, інакше він мертвий. }
   Ok := True;
@@ -578,13 +595,42 @@ begin
       if (It.Sub = -1) and (It.Act = saNone) then
         Ok := False;
     end;
-  Check('пункт без підменю має дію', Ok);
+  Check('пункт без підменю має дію', Ok, '');
+end;
+
+procedure TestEye;
+begin
+  { Очі сидять на (+-13, -20) з радіусом 8. Курсор у центрі - ока нема. }
+  Check('центр не в оці', StarEye(0, 0) = 0, IntToStr(StarEye(0, 0)));
+  Check('між очима ока нема', StarEye(0, -20) = 0, IntToStr(StarEye(0, -20)));
+
+  { Точні центри очей. }
+  Check('ліве око', StarEye(-13, -20) = seLeft, IntToStr(StarEye(-13, -20)));
+  Check('праве око', StarEye(13, -20) = seRight, IntToStr(StarEye(13, -20)));
+
+  { Межа ВХОДИТЬ: умова "> R*R", а не ">=". }
+  Check('рівно на межі лівого ока', StarEye(-13 + 8, -20) = seLeft,
+    IntToStr(StarEye(-13 + 8, -20)));
+  Check('за межею на один піксель', StarEye(-13 + 9, -20) = 0,
+    IntToStr(StarEye(-13 + 9, -20)));
+
+  { Симетрія: та сама відстань ліворуч і праворуч дає те саме око. }
+  Check('симетрія по вертикалі', StarEye(-13, -20 - 8) = seLeft,
+    IntToStr(StarEye(-13, -20 - 8)));
+  Check('за вертикальною межею', StarEye(-13, -20 - 9) = 0,
+    IntToStr(StarEye(-13, -20 - 9)));
+
+  { Далеко від носика - жодного ока. }
+  Check('далеко', StarEye(200, 200) = 0, IntToStr(StarEye(200, 200)));
 end;
 var
   WantSelftest: Boolean;
-  I: Integer;
+  I: LongInt;
 
 begin
+  { Внутрішній текст - UTF-8 (літерали CP65001); локаль ранера дає CP_NONE. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   WantSelftest := False;
   for I := 1 to ParamCount do
     if ParamStr(I) = '--selftest' then
@@ -614,6 +660,7 @@ begin
   TestZoomLevels;
   TestAppMenu;
   TestAppFind;
+  TestEye;
   WriteLn;
   WriteLn(Format('Перевірок: %d, невдач: %d', [Checks, Failures]));
   if Failures > 0 then

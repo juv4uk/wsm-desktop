@@ -4,7 +4,7 @@
 
   Програма на кшталт `fp` (IDE Free Pascal) не малює пікселів: вона кладе в сітку
   символ і атрибути кожної клітинки, а оболонка малює сітку у своєму вікні
-  моноширинним шрифтом. Клітинка 7 на 9 пікселів: літера «Вишневої» по центру
+  моноширинним шрифтом. Клітинка 7 на 9 пікселів: літера "Вишневої" по центру
   (ширина до 6) і порожній правий стовпець. Рамки й блоки малюються кодом, а не
   шрифтом, тому з'єднуються без розривів.
 
@@ -14,7 +14,7 @@
 }
 unit vy_cells;
 
-{$mode objfpc}{$H+}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -107,17 +107,17 @@ begin
     GridPut(G, Col, Row, NextCodePoint(S, P), Attr);
     Inc(Col);
   end;
-  Result := Col;
+  GridText := Col;
 end;
 
 function GridPixelW(const G: TCellGrid): LongInt;
 begin
-  Result := G.Cols * CellW;
+  GridPixelW := G.Cols * CellW;
 end;
 
 function GridPixelH(const G: TCellGrid): LongInt;
 begin
-  Result := G.Rows * CellH;
+  GridPixelH := G.Rows * CellH;
 end;
 
 { ---- рамки ---- }
@@ -157,7 +157,7 @@ const
   CenterX = 3;
   CenterY = 4;
 
-function FindBox(Code: LongInt; out B: TBoxDef): Boolean;
+function FindBox(Code: LongInt; var B: TBoxDef): Boolean;
 var
   I: LongInt;
 begin
@@ -167,12 +167,12 @@ begin
       B := BoxDefs[I];
       Exit(True);
     end;
-  Result := False;
+  FindBox := False;
 end;
 
 function IsBlockChar(Code: LongInt): Boolean;
 begin
-  Result := (Code = $2580) or (Code = $2584) or (Code = $2588) or (Code = $258C) or
+  IsBlockChar := (Code = $2580) or (Code = $2584) or (Code = $2588) or (Code = $258C) or
             (Code = $2590) or (Code = $2591) or (Code = $2592) or (Code = $2593);
 end;
 
@@ -180,7 +180,7 @@ function IsBoxChar(Code: LongInt): Boolean;
 var
   B: TBoxDef;
 begin
-  Result := FindBox(Code, B) or IsBlockChar(Code);
+  IsBoxChar := FindBox(Code, B) or IsBlockChar(Code);
 end;
 
 { Піксель клітинки (Px, Py) належить рамці B? Лінії будуються з чотирьох рук;
@@ -192,32 +192,32 @@ var
 
   function HasRow(W: Byte; Y: LongInt): Boolean;
   begin
-    Result := ((W = 1) and (Y = CenterY)) or ((W = 2) and ((Y = CenterY - 1) or (Y = CenterY + 1)));
+    HasRow := ((W = 1) and (Y = CenterY)) or ((W = 2) and ((Y = CenterY - 1) or (Y = CenterY + 1)));
   end;
 
   function HasCol(W: Byte; X: LongInt): Boolean;
   begin
-    Result := ((W = 1) and (X = CenterX)) or ((W = 2) and ((X = CenterX - 1) or (X = CenterX + 1)));
+    HasCol := ((W = 1) and (X = CenterX)) or ((W = 2) and ((X = CenterX - 1) or (X = CenterX + 1)));
   end;
 
   function SideV(Y: LongInt): Byte;   { вертикальна рука з того боку осі, де рядок Y }
   begin
-    if Y < CenterY then Result := B.U
-    else if Y > CenterY then Result := B.D
-    else if B.U > B.D then Result := B.U
-    else Result := B.D;
+    if Y < CenterY then SideV := B.U
+    else if Y > CenterY then SideV := B.D
+    else if B.U > B.D then SideV := B.U
+    else SideV := B.D;
   end;
 
   function SideH(X: LongInt): Byte;
   begin
-    if X < CenterX then Result := B.L
-    else if X > CenterX then Result := B.R
-    else if B.L > B.R then Result := B.L
-    else Result := B.R;
+    if X < CenterX then SideH := B.L
+    else if X > CenterX then SideH := B.R
+    else if B.L > B.R then SideH := B.L
+    else SideH := B.R;
   end;
 
 begin
-  Result := False;
+  BoxPixel := False;
   MaxV := B.U;
   if B.D > MaxV then MaxV := B.D;
   MaxH := B.L;
@@ -276,16 +276,16 @@ end;
 function BlockPixel(Code, Px, Py: LongInt): Boolean;
 begin
   case Code of
-    $2580: Result := Py < 4;
-    $2584: Result := Py >= 5;
-    $2588: Result := True;
-    $258C: Result := Px < 3;
-    $2590: Result := Px >= 4;
-    $2591: Result := (((Px + 2 * Py) and 3) = 0);
-    $2592: Result := ((Px + Py) and 1) = 0;
-    $2593: Result := (((Px + 2 * Py) and 3) <> 0);
+    $2580: BlockPixel := Py < 4;
+    $2584: BlockPixel := Py >= 5;
+    $2588: BlockPixel := True;
+    $258C: BlockPixel := Px < 3;
+    $2590: BlockPixel := Px >= 4;
+    $2591: BlockPixel := (((Px + 2 * Py) and 3) = 0);
+    $2592: BlockPixel := ((Px + Py) and 1) = 0;
+    $2593: BlockPixel := (((Px + 2 * Py) and 3) <> 0);
   else
-    Result := False;
+    BlockPixel := False;
   end;
 end;
 
@@ -297,11 +297,11 @@ const
 function Cp437ToUnicode(B: LongInt): LongInt;
 begin
   if (B >= 32) and (B < 127) then
-    Result := B
+    Cp437ToUnicode := B
   else if (B >= 128) and (B <= 255) then
-    Result := Cp437High[B - 128]
+    Cp437ToUnicode := Cp437High[B - 128]
   else
-    Result := 32;
+    Cp437ToUnicode := 32;
 end;
 
 { ---- малювання ---- }
@@ -309,13 +309,13 @@ end;
 function Utf8Of(Code: LongInt): string;
 begin
   if Code < $80 then
-    Result := Chr(Code)
+    Utf8Of := Chr(Code)
   else if Code < $800 then
-    Result := Chr($C0 or (Code shr 6)) + Chr($80 or (Code and $3F))
+    Utf8Of := Chr($C0 or (Code shr 6)) + Chr($80 or (Code and $3F))
   else if Code < $10000 then
-    Result := Chr($E0 or (Code shr 12)) + Chr($80 or ((Code shr 6) and $3F)) + Chr($80 or (Code and $3F))
+    Utf8Of := Chr($E0 or (Code shr 12)) + Chr($80 or ((Code shr 6) and $3F)) + Chr($80 or (Code and $3F))
   else
-    Result := Chr($F0 or (Code shr 18)) + Chr($80 or ((Code shr 12) and $3F)) +
+    Utf8Of := Chr($F0 or (Code shr 18)) + Chr($80 or ((Code shr 12) and $3F)) +
               Chr($80 or ((Code shr 6) and $3F)) + Chr($80 or (Code and $3F));
 end;
 
@@ -366,6 +366,8 @@ begin
   end
   else
   begin
+    { Клітинка тримає кодову точку; шрифту віддаємо її в UTF-8, тож сітка
+      малює будь-яку літеру, яка є в шрифті, а не лише таблицю з 256. }
     S := Utf8Of(C.Ch);
     W := GlyphW(C.Ch);
     Gx := (6 - W) div 2;

@@ -1,14 +1,14 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 Vyshnia authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 { Самотест української проєкції ALGO -> Free Pascal. }
 
 program wsm_pascal_ua_selftest;
 
-{$mode objfpc}{$H+}
+{$mode fpc}{$H+}
 {$codepage utf8}
 
 uses
-  Classes, SysUtils, wsm_pascal_ua;
+  Classes, SysUtils, wsm_pascal_ua, cwstring;
 
 var
   Failures: LongInt;
@@ -27,13 +27,13 @@ var
   procedure Put(const B: Byte);
   begin
     Inc(Count);
-    Result[Count] := AnsiChar(B);
+    U[Count] := AnsiChar(B);
   end;
 
 begin
   { Convert UTF-16 text explicitly to UTF-8 bytes. Do not let the compiler
     round-trip an UTF-8 source literal through the active ANSI code page. }
-  SetLength(Result, Length(Value) * 4);
+  SetLength(U, Length(Value) * 4);
   Count := 0;
   I := 1;
   while I <= Length(Value) do
@@ -67,7 +67,7 @@ begin
       Put(Byte($80 or (CP and $3F)));
     end;
   end;
-  SetLength(Result, Count);
+  SetLength(U, Count);
 end;
 
 function ByteStringEquals(const A, B: RawByteString): Boolean;
@@ -75,11 +75,11 @@ var
   I: SizeInt;
 begin
   if Length(A) <> Length(B) then
-    Exit(False);
+    begin ByteStringEquals := False; Exit; end;
   for I := 1 to Length(A) do
     if A[I] <> B[I] then
-      Exit(False);
-  Result := True;
+      begin ByteStringEquals := False; Exit; end;
+  ByteStringEquals := True;
 end;
 
 function BytePos(const Needle, Haystack: RawByteString): SizeInt;
@@ -87,7 +87,7 @@ var
   I, J: SizeInt;
   Matches: Boolean;
 begin
-  Result := 0;
+  BytePos := 0;
   if (Needle = '') or (Length(Needle) > Length(Haystack)) then
     Exit;
   for I := 1 to Length(Haystack) - Length(Needle) + 1 do
@@ -100,7 +100,7 @@ begin
         Break;
       end;
     if Matches then
-      Exit(I);
+      begin BytePos := I; Exit; end;
   end;
 end;
 
@@ -139,7 +139,7 @@ var
   ErrorOffset: SizeInt;
   Stream: TFileStream;
 begin
-  Result := False;
+  WriteSmokeFixture := False;
   SmokeSource :=
     U('програма Перевірка;') + #10 +
     U('змінні Значення: LongInt;') + #10 +
@@ -157,13 +157,10 @@ begin
   end;
 
   Stream := TFileStream.Create('wsm_pascal_ua_smoke.generated.pas', fmCreate);
-  try
     if Length(Generated) > 0 then
       Stream.WriteBuffer(Generated[1], Length(Generated));
-  finally
-    Stream.Free;
-  end;
-  Result := True;
+  Stream.Free;
+  WriteSmokeFixture := True;
 end;
 
 begin
@@ -185,6 +182,18 @@ begin
   { Keyword matching is case-insensitive, including Ukrainian uppercase. }
   CheckProjection(U('ПОЧАТОК Якщо ФУНКЦІЯ'), 'begin if function',
     'Unicode uppercase keyword matching');
+  Check(PascalUaIsKeyword(U('початок')), 'editor keyword lookup recognizes ALGO token');
+  Check(PascalUaIsKeyword(U('ПОЧАТОК')), 'editor keyword lookup folds Ukrainian case');
+  Check(not PascalUaIsKeyword(U('початокзмінна')),
+    'editor keyword lookup respects whole-token boundaries');
+  Check(PascalUaIsKeyword(U('ФУНКЦІЯ')),
+    'editor keyword lookup recognizes uppercase Ukrainian words');
+  Check(PascalUaIsKeyword(U('до')),
+    'second token of ALGO phrases is a keyword');
+  Check(PascalUaIsKeyword(U('вниз')) and PascalUaIsKeyword(U('ВНИЗ')),
+    'first token of «вниз до» is highlighted in either case');
+  Check(PascalUaIsKeyword(U('йти')) and PascalUaIsKeyword(U('ЙТИ')),
+    'first token of «йти до» is highlighted in either case');
 
   { Phrase tokens accept horizontal whitespace and are emitted as one keyword. }
   CheckProjection(U('ВНИЗ') + #9 + U('  ДО ЙтИ дО'), 'downto goto',
@@ -327,6 +336,32 @@ begin
   Check(ErrorOffset = 1, 'overlong identifier reports its first byte');
   Check((Generated = '') and (Length(PositionMap) = 0) and
     (Length(Identifiers) = 0), 'failed projection leaves no partial output');
+
+  { Ordinary FPC programs must not inherit ALGO's 16-character limit.
+    Unicode in comments, strings, and directives is prose, not ALGO code. }
+  Source := 'program Demo; { український коментар }' +
+    'const Title = ''початок'';' +
+    'var ThisIdentifierIsLongerThanSixteenChars: Integer;' +
+    '{$codepage utf8} begin end.';
+  Check(not PascalUaSourceNeedsProjection(Source),
+    'ordinary Pascal with long ASCII identifiers bypasses ALGO projection');
+
+  Source := 'program Demo; { початок } (* змінні *) // кінець' + #10 +
+    'const Title = ''український текст''; begin end.';
+  Check(not PascalUaSourceNeedsProjection(Source),
+    'Ukrainian comments and strings do not trigger ALGO projection');
+
+  Source := U('program Demo; var значення: Integer; begin end.');
+  Check(PascalUaSourceNeedsProjection(Source),
+    'Ukrainian code identifiers trigger ALGO projection');
+
+  Source := U('program Demo; var café: Integer; begin end.');
+  Check(not PascalUaSourceNeedsProjection(Source),
+    'non-Ukrainian Unicode remains native FPC input');
+
+  Source := U('program Demo; змінні X: Integer; початок end.');
+  Check(PascalUaSourceNeedsProjection(Source),
+    'Ukrainian reserved words trigger ALGO projection');
 
   { Malformed UTF-8 in code is a hard error; strings and comments remain opaque. }
   Source := 'abc' + #$D0 + '!';

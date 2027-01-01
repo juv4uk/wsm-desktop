@@ -1,6 +1,6 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  Міст меню IDE fp до глобального меню «Вишні» (#948, ADR 0012). Free Vision тримає
+  Міст меню IDE fp до глобального меню "Вишні" (#948, ADR 0012). Free Vision тримає
   меню як дані (ланцюжок TMenuItem); цей модуль передає його оболонці протоколом
   (MB, MT, MI, ME) щоразу, коли воно змінилось, і виконує команди, які оболонка
   повертає (C n): це номери команд Free Vision, оболонка лише передає їх назад.
@@ -11,7 +11,7 @@
 }
 unit vyshnia_menu;
 
-{$mode objfpc}{$H+}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -35,10 +35,10 @@ function Plain(const S: string): string;
 var
   I: LongInt;
 begin
-  Result := '';
+  Plain := '';
   for I := 1 to Length(S) do
     if S[I] <> '~' then
-      Result := Result + S[I];
+      Plain := Plain + S[I];
 end;
 
 { Єдина система скорочень (рішення власника 2026-12-14): підказку пункта задає система за
@@ -46,22 +46,22 @@ end;
 function StdHint(Cmd: LongInt): string;
 begin
   case Cmd of
-    30: Result := 'Ctrl+N';
-    31: Result := 'Ctrl+O';
-    32: Result := 'Ctrl+S';
-    33: Result := 'Ctrl+Shift+S';
-    248: Result := 'Ctrl+P';
-    23: Result := 'Ctrl+Z';
-    86: Result := 'Ctrl+Y';
-    20: Result := 'Ctrl+X';
-    21: Result := 'Ctrl+C';
-    22: Result := 'Ctrl+V';
-    246: Result := 'Ctrl+A';
-    82: Result := 'Ctrl+F';
-    84: Result := 'F3';
-    83: Result := 'Ctrl+H';
+    30: StdHint := 'Ctrl+N';
+    31: StdHint := 'Ctrl+O';
+    32: StdHint := 'Ctrl+S';
+    33: StdHint := 'Ctrl+Shift+S';
+    248: StdHint := 'Ctrl+P';
+    23: StdHint := 'Ctrl+Z';
+    86: StdHint := 'Ctrl+Y';
+    20: StdHint := 'Ctrl+X';
+    21: StdHint := 'Ctrl+C';
+    22: StdHint := 'Ctrl+V';
+    246: StdHint := 'Ctrl+A';
+    82: StdHint := 'Ctrl+F';
+    84: StdHint := 'F3';
+    83: StdHint := 'Ctrl+H';
   else
-    Result := '';
+    StdHint := '';
   end;
 end;
 
@@ -71,23 +71,23 @@ var
   Idx: LongInt;
   Nm, Hint, Act: string;
 begin
-  Result := 'MB'#10;
+  Serialize := 'MB'#10;
   Idx := 0;
   if M = nil then
-    Exit(Result + 'ME'#10);
+    Exit(Serialize + 'ME'#10);
   Top := M^.Items;
   while (Top <> nil) and (Idx < 10) do
   begin
     if Top^.Name <> nil then
     begin
-      Result := Result + 'MT ' + IntToStr(Idx) + ' ' + VyshniaToUtf8(Plain(Top^.Name^)) + #10;
+      Serialize := Serialize + 'MT ' + IntToStr(Idx) + ' ' + VyshniaToUtf8(Plain(Top^.Name^)) + #10;
       if (Top^.Command = 0) and (Top^.SubMenu <> nil) then
       begin
         It := Top^.SubMenu^.Items;
         while It <> nil do
         begin
           if It^.Name = nil then
-            Result := Result + 'MI ' + IntToStr(Idx) + ' - ' + #9 + #10
+            Serialize := Serialize + 'MI ' + IntToStr(Idx) + ' - ' + #9 + #10
           else
           begin
             Nm := VyshniaToUtf8(Plain(It^.Name^));
@@ -104,7 +104,7 @@ begin
               Act := IntToStr(It^.Command);
             if It^.Command = 0 then
               Nm := Nm + ' >';
-            Result := Result + 'MI ' + IntToStr(Idx) + ' ' + Act + ' ' + Hint + #9 + Nm + #10;
+            Serialize := Serialize + 'MI ' + IntToStr(Idx) + ' ' + Act + ' ' + Hint + #9 + Nm + #10;
           end;
           It := It^.Next;
         end;
@@ -113,7 +113,7 @@ begin
     end;
     Top := Top^.Next;
   end;
-  Result := Result + 'ME'#10;
+  Serialize := Serialize + 'ME'#10;
 end;
 
 procedure VyshniaMenuHide(Bar: PMenuView);

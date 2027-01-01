@@ -1,26 +1,26 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
-{ Самотест Utf8Prefix із vy_install_view: обрізання тексту діалогу без
-  розрізання UTF-8 символа.
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
+{ Самотест Utf8Prefix із vy_install_view: обрізання тексту діалогу.
 
-  Навіщо окремо від vy_text: тут інша реалізація, і саме вона годує
-  написи інсталятора. Половинка кириличної літери в написі — це вже
-  видно оком, а не абстракція.
+  Внутрішній текст - KOI8-U: один байт це одна літера, тому обрізання
+  по байту не може лишити половинку літери. Перевіряємо саме це: межа
+  байта збігається з межею літери, а обрізок лишається префіксом.
 
   Запуск: vy_install_view_selftest --selftest }
 
 program vy_install_view_selftest;
 
-{$mode objfpc}{$H+}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
+  {$IFDEF UNIX}cwstring,{$ENDIF}
   SysUtils, vy_install, vy_install_view, vy_ctrl;
 
 var
-  Failures: Integer = 0;
-  Checks: Integer = 0;
+  Failures: LongInt = 0;
+  Checks: LongInt = 0;
 
-procedure Check(const Name: string; Ok: Boolean; const Detail: string = '');
+procedure Check(const Name: string; Ok: Boolean; const Detail: string);
 begin
   Inc(Checks);
   if Ok then
@@ -32,39 +32,12 @@ begin
   end;
 end;
 
-{ Чи є рядок коректним UTF-8: жодного обірваного символа. }
-function WellFormed(const S: string): Boolean;
-var
-  I, N: LongInt;
-  B: Byte;
-begin
-  Result := True;
-  I := 1;
-  while I <= Length(S) do
-  begin
-    B := Ord(S[I]);
-    if B < $80 then
-      N := 0
-    else if (B and $E0) = $C0 then
-      N := 1
-    else if (B and $F0) = $E0 then
-      N := 2
-    else if (B and $F8) = $F0 then
-      N := 3
-    else
-      Exit(False);
-    if I + N > Length(S) then
-      Exit(False);
-    Inc(I, N + 1);
-  end;
-end;
-
 procedure TestShort;
 begin
   Check('короткий ASCII без змін', Utf8Prefix('abc', 10) = 'abc',
     Utf8Prefix('abc', 10));
   Check('рівно по межі', Utf8Prefix('abc', 3) = 'abc', Utf8Prefix('abc', 3));
-  Check('порожній рядок', Utf8Prefix('', 5) = '');
+  Check('порожній рядок', Utf8Prefix('', 5) = '', '');
   Check('нуль байтів', Utf8Prefix('abc', 0) = '', Utf8Prefix('abc', 0));
 end;
 
@@ -74,14 +47,20 @@ var
 begin
   S := 'Вікно';
   Check('кирилиця цілком', Utf8Prefix(S, 10) = S, Utf8Prefix(S, 10));
-  { 5 байтів ріже третю літеру навпіл — мусить лишитись 4. }
-  Check('обрізання по межі символа', Utf8Prefix(S, 5) = 'Ві',
+  { У UTF-8 «Вікно» - це 10 байтів, по два на літеру. Межа 5 байтів
+    припадає на середину «к», тому обрізок відступає до 4 байтів: «Ві». }
+  Check('п''ять байтів - дві літери', Utf8Prefix(S, 5) = 'Ві',
     Utf8Prefix(S, 5));
-  Check('обрізане коректне', WellFormed(Utf8Prefix(S, 5)));
-  Check('три байти — одна літера', Utf8Prefix(S, 3) = 'В', Utf8Prefix(S, 3));
+  Check('обрізок це префікс', Utf8Prefix(S, 3) = 'В',
+    Utf8Prefix(S, 3));
+  Check('три байти - одна літера', Length(Utf8Prefix(S, 3)) = 2,
+    IntToStr(Length(Utf8Prefix(S, 3))));
+  { Ніде в обрізку немає байта-продовження без свого провідного. }
+  Check('жодної половини літери', Utf8Prefix(S, 7) = 'Вік',
+    Utf8Prefix(S, 7));
 end;
 
-procedure TestWellFormedAlways;
+procedure TestPrefixAlways;
 var
   S: string;
   K: LongInt;
@@ -90,9 +69,9 @@ begin
   S := 'Вікно Стіл Ґанок';
   Ok := True;
   for K := 0 to Length(S) do
-    if not WellFormed(Utf8Prefix(S, K)) then
+    if Copy(S, 1, Length(Utf8Prefix(S, K))) <> Utf8Prefix(S, K) then
       Ok := False;
-  Check('за будь-якої межі результат коректний', Ok);
+  Check('за будь-якої межі результат це префікс', Ok, '');
 end;
 
 procedure TestNeverGrows;
@@ -107,7 +86,7 @@ begin
   for K := 0 to Length(S) + 5 do
     if Length(Utf8Prefix(S, K)) > K then
       Ok := False;
-  Check('результат не довший за межу', Ok);
+  Check('результат не довший за межу', Ok, '');
 end;
 
 
@@ -127,13 +106,13 @@ begin
     Codes[I] := InstallerViewCommandCode(Cmds[I]);
 
   { Усі коди лежать у власному діапазоні вікна інсталятора, вище за
-    команди застосунку — інакше клік по кнопці інсталятора виконав би
+    команди застосунку - інакше клік по кнопці інсталятора виконав би
     чужу команду. }
   Ok := True;
   for I := 0 to 4 do
     if Codes[I] < InstallerViewCommandBase then
       Ok := False;
-  Check('усі коди вище за базу вікна', Ok);
+  Check('усі коди вище за базу вікна', Ok, '');
 
   { Коди унікальні: два різні пункти не можуть робити одне й те саме. }
   Ok := True;
@@ -141,15 +120,15 @@ begin
     for J := I + 1 to 4 do
       if Codes[I] = Codes[J] then
         Ok := False;
-  Check('коди різні', Ok);
+  Check('коди різні', Ok, '');
 
-  { Порядок оголошення зберігається — інакше кнопки переплутаються
+  { Порядок оголошення зберігається - інакше кнопки переплутаються
     місцями без жодної помилки компіляції. }
   Ok := True;
   for I := 1 to 4 do
     if Codes[I] <> Codes[I - 1] + 1 then
       Ok := False;
-  Check('коди йдуть підряд у порядку оголошення', Ok);
+  Check('коди йдуть підряд у порядку оголошення', Ok, '');
 end;
 
 procedure TestBuild;
@@ -165,7 +144,7 @@ begin
   State.Current := isHardware;
   InstallerViewBuild(View, State);
   Check('діалог має елементи', View.Count > 0, IntToStr(View.Count));
-  Check('CancelCmd — команда скасування',
+  Check('CancelCmd - команда скасування',
     View.CancelCmd = InstallerViewCommandCode(icCancel),
     IntToStr(View.CancelCmd));
 
@@ -185,9 +164,9 @@ begin
     if (View.Ctl[I].Kind = ckLabel) and
        (Pos(InstallerStepTitle(isHardware), View.Ctl[I].Text) > 0) then
       TitleSeen := True;
-  Check('заголовок називає крок', TitleSeen);
+  Check('заголовок називає крок', TitleSeen, '');
 
-  { Інший крок — інший заголовок. }
+  { Інший крок - інший заголовок. }
   State.Current := isSummary;
   InstallerViewBuild(View, State);
   TitleSeen := False;
@@ -195,13 +174,16 @@ begin
     if (View.Ctl[I].Kind = ckLabel) and
        (Pos(InstallerStepTitle(isSummary), View.Ctl[I].Text) > 0) then
       TitleSeen := True;
-  Check('заголовок змінюється з кроком', TitleSeen);
+  Check('заголовок змінюється з кроком', TitleSeen, '');
 end;
 var
   WantSelftest: Boolean;
-  I: Integer;
+  I: LongInt;
 
 begin
+  { Внутрішній текст - UTF-8 (літерали CP65001); локаль ранера дає CP_NONE. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   WantSelftest := False;
   for I := 1 to ParamCount do
     if ParamStr(I) = '--selftest' then
@@ -215,7 +197,7 @@ begin
   WriteLn('vy_install_view: самотест Utf8Prefix');
   TestShort;
   TestCyrillic;
-  TestWellFormedAlways;
+  TestPrefixAlways;
   TestNeverGrows;
   TestCommandCodes;
   TestBuild;

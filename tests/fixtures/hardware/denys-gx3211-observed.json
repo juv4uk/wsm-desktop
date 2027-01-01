@@ -1,0 +1,276 @@
+{
+  "schema_version": "1.1.0",
+  "report_id": "denys-gx3211-20261220-offline-a1",
+  "collected_at": "2026-12-20T18:54:12.885Z",
+  "environment": {
+    "architecture": "csky",
+    "kernel_release": "2.6.27.55",
+    "boot_mode": "unknown",
+    "boot_mode_evidence": "GxLoader v1.9 is observed in the saved bootloader artifact; the available live snapshot does not establish UEFI or BIOS mode.",
+    "virtualization": "unknown",
+    "platform": {
+      "system_vendor": "uClan / U2C",
+      "product_name": "Denys H.265 IPTV+"
+    }
+  },
+  "collectors": [
+    {
+      "name": "saved-read-only-evidence-review",
+      "version": "1",
+      "available": true,
+      "scope": "offline-database",
+      "exit_code": 0,
+      "notes": "This fixture was transcribed offline from the pre-existing local hardware report and read-only live_hardware_dump.txt. The source capture header records 2026-12-20 and describes an SSH read-only collection. collected_at is the local dump file's LastWriteTimeUtc, not a per-command observation timestamp. No new device query or network request is performed when this fixture is created or consumed."
+    }
+  ],
+  "devices": [
+    {
+      "device_id": "cpu-0",
+      "category": "cpu",
+      "bus": "cpu",
+      "criticality": [
+        "boot-path"
+      ],
+      "identity": {
+        "manufacturer": "C-SKY",
+        "model": "CK610MA (0x102816a2)"
+      },
+      "discovery_status": "discovered",
+      "driver": {
+        "status": "not-applicable",
+        "notes": "Processor identity is reported by procfs; no separate CPU device driver is represented."
+      },
+      "firmware": {
+        "requirement": "unknown",
+        "runtime_status": "unknown"
+      },
+      "cpu": {
+        "unavailable": [
+          "stepping",
+          "microcode",
+          "logical_processors",
+          "C-SKY ISA feature identifiers"
+        ]
+      },
+      "functional_tests": [],
+      "evidence": [
+        {
+          "kind": "manual-review",
+          "source": "local-artifact:live_hardware_dump.txt:/proc/cpuinfo",
+          "observed_at": "2026-12-20T18:54:12.885Z",
+          "confidence": "confirmed",
+          "summary": "The saved /proc/cpuinfo contains CPU: CK610MA(0x102816a2), FPU: none and BogoMips: 593.10. The source artifact header records the collection date only; its file timestamp is used as the artifact time.",
+          "reference": "SHA-256 live_hardware_dump.txt: 2fefe13b76592efe304705ce88c2b96b7beaaf8612b22701f72c599654dd3e1c"
+        }
+      ]
+    },
+    {
+      "device_id": "memory-0",
+      "category": "memory",
+      "bus": "platform",
+      "criticality": [
+        "boot-path"
+      ],
+      "identity": {
+        "model": "DDR3 memory domain; exact DRAM component not identified"
+      },
+      "discovery_status": "discovered",
+      "driver": {
+        "status": "not-applicable"
+      },
+      "firmware": {
+        "requirement": "unknown",
+        "runtime_status": "unknown"
+      },
+      "functional_tests": [],
+      "evidence": [
+        {
+          "kind": "manual-review",
+          "source": "local-artifact:live_hardware_dump.txt:/proc/meminfo",
+          "observed_at": "2026-12-20T18:54:12.885Z",
+          "confidence": "confirmed",
+          "summary": "Linux reports MemTotal: 134612 kB (about 131.5 MiB visible to the kernel).",
+          "reference": "SHA-256 live_hardware_dump.txt: 2fefe13b76592efe304705ce88c2b96b7beaaf8612b22701f72c599654dd3e1c"
+        },
+        {
+          "kind": "manual-review",
+          "source": "local-artifact:live_hardware_dump.txt:/proc/cmdline",
+          "observed_at": "2026-12-20T18:54:12.885Z",
+          "confidence": "strong",
+          "summary": "The kernel command line reserves mem=136M, videomem=80M and fbmem=40M. The separate 256 MiB physical-capacity statement comes from the vendor-oriented hardware report and these reservations, not a direct DRAM-chip probe.",
+          "reference": "SHA-256 hardware report: 49d2a9f553db006cd6d8de643922de582596d7d9a2463db367da9810301f1b66"
+        }
+      ]
+    },
+    {
+      "device_id": "display-0",
+      "category": "display",
+      "bus": "platform",
+      "criticality": [
+        "primary-display"
+      ],
+      "identity": {
+        "manufacturer": "NationalChip",
+        "model": "GXAV video / OSD path"
+      },
+      "discovery_status": "discovered",
+      "driver": {
+        "status": "unknown",
+        "module": "av",
+        "module_loaded": true,
+        "notes": "The saved module list and kernel log show av.ko loaded; /dev/gxav0 exists. PCI-style sysfs binding is not established for this platform device."
+      },
+      "firmware": {
+        "requirement": "unknown",
+        "runtime_status": "unknown"
+      },
+      "display": {
+        "connector": "HDMI"
+      },
+      "functional_tests": [
+        {
+          "capability": "hdmi-frame-output",
+          "status": "not-run",
+          "method": "No experimental binary was run on the appliance.",
+          "result": "The device node and GXAV module are observed, but no WSM frame was captured on HDMI."
+        }
+      ],
+      "evidence": [
+        {
+          "kind": "kernel-log",
+          "source": "local-artifact:live_hardware_dump.txt:dmesg-and-dev",
+          "observed_at": "2026-12-20T18:54:12.885Z",
+          "confidence": "confirmed",
+          "summary": "The kernel log reports gxav_module_init: ok and framebuffer/video-buffer allocation; /dev/gxav0 is present. This is driver/device discovery, not a successful end-to-end display test.",
+          "reference": "SHA-256 live_hardware_dump.txt: 2fefe13b76592efe304705ce88c2b96b7beaaf8612b22701f72c599654dd3e1c"
+        }
+      ]
+    },
+    {
+      "device_id": "input-ir-0",
+      "category": "input",
+      "bus": "platform",
+      "criticality": [
+        "input"
+      ],
+      "identity": {
+        "manufacturer": "NationalChip",
+        "model": "Linux IRR / gxirr0"
+      },
+      "discovery_status": "discovered",
+      "driver": {
+        "status": "unknown",
+        "notes": "The live snapshot contains /dev/gxirr0 and IRQ 4 Linux IRR. The saved kernel payload contains Nationalchip IRR Driver and gx_irr_dev.keymap strings; the event structure and userspace binding are not established."
+      },
+      "firmware": {
+        "requirement": "unknown",
+        "runtime_status": "unknown"
+      },
+      "functional_tests": [
+        {
+          "capability": "ir-key-event",
+          "status": "not-run",
+          "method": "No runtime read or ioctl was attempted.",
+          "result": "The IR node and interrupt name are observed; read framing, key codes and release/repeat semantics remain unknown."
+        }
+      ],
+      "evidence": [
+        {
+          "kind": "kernel-log",
+          "source": "local-artifact:live_hardware_dump.txt:/proc/interrupts-and-dev",
+          "observed_at": "2026-12-20T18:54:12.885Z",
+          "confidence": "confirmed",
+          "summary": "The live snapshot lists /dev/gxirr0 and IRQ 4 as Linux IRR.",
+          "reference": "SHA-256 live_hardware_dump.txt: 2fefe13b76592efe304705ce88c2b96b7beaaf8612b22701f72c599654dd3e1c"
+        },
+        {
+          "kind": "manual-review",
+          "source": "local-artifact:kernel_payload:string-table",
+          "observed_at": "2026-12-20T18:54:12.885Z",
+          "confidence": "strong",
+          "summary": "The kernel payload contains Linux IRR, gx_irr_dev.keymap, gxirr0, Nationalchip IRR Driver and misc-device registration error strings. This supports driver presence but does not define the userspace event ABI.",
+          "reference": "SHA-256 kernel_payload: e40ee54406f3ea1d7c2bfb3840c2849a235aecf857466edd1e9a9df94e389124; string offsets 0x28aeb0, 0x28aebc and 0x2c20ac-0x2c21dc"
+        }
+      ]
+    },
+    {
+      "device_id": "flash-0",
+      "category": "storage-device",
+      "bus": "spi",
+      "identity": {
+        "model": "SPI NAND; device ID c8 d1; exact component variant unknown"
+      },
+      "discovery_status": "discovered",
+      "driver": {
+        "status": "unknown",
+        "notes": "The snapshot reports MTD partitions; exact driver-to-device binding is not represented."
+      },
+      "firmware": {
+        "requirement": "unknown",
+        "runtime_status": "unknown"
+      },
+      "storage": {
+        "capacity_bytes": 134217728,
+        "transport": "unknown",
+        "unavailable": [
+          "exact component variant",
+          "complete physical bad-block map"
+        ]
+      },
+      "functional_tests": [
+        {
+          "capability": "flash-write",
+          "status": "not-run",
+          "method": "No write operation was performed.",
+          "result": "The fixture is based on read-only inspection only."
+        }
+      ],
+      "evidence": [
+        {
+          "kind": "manual-review",
+          "source": "local-artifact:live_hardware_dump.txt:/proc/mtd",
+          "observed_at": "2026-12-20T18:54:12.885Z",
+          "confidence": "confirmed",
+          "summary": "The saved MTD table exposes BOOT, KERNEL, UPG, ROOTFS, USER, LOGO and DATA partitions. The total reported flash capacity is 128 MiB.",
+          "reference": "SHA-256 live_hardware_dump.txt: 2fefe13b76592efe304705ce88c2b96b7beaaf8612b22701f72c599654dd3e1c"
+        },
+        {
+          "kind": "manual-review",
+          "source": "local-artifact:Denys_H.265_IPTV+_hardware_report_2026-12-20.md:/proc/spinand_id",
+          "observed_at": "2026-12-20T12:09:48Z",
+          "confidence": "strong",
+          "summary": "The saved hardware report records SPI NAND ID c8 d1. Exact component suffix/variant remains unknown.",
+          "reference": "SHA-256 hardware report: 49d2a9f553db006cd6d8de643922de582596d7d9a2463db367da9810301f1b66"
+        }
+      ]
+    }
+  ],
+  "warnings": [
+    "This is an offline transcription of a saved 2026-12-20 read-only snapshot, not a fresh hardware probe.",
+    "CPU identity is C-SKY CK610MA; no x86-64 ISA level or CPUID/XGETBV capability is inferred.",
+    "The HDMI output path is discovered but no WSM frame was physically tested.",
+    "The IR device is discovered but no key event, key code or read structure was tested.",
+    "A device node or loaded module does not certify end-to-end functionality."
+  ],
+  "limitations": [
+    "The source snapshot records the collection date but not a timestamp for each individual command; collected_at and observed_at use the saved file's LastWriteTimeUtc as the artifact timestamp.",
+    "No new network request is performed when this offline fixture is created or consumed; the original source snapshot was collected earlier over read-only SSH.",
+    "The physical 256 MiB DRAM statement is derived from the hardware report and the 136 MiB + 80 MiB + 40 MiB address budget; it is not a direct DRAM-chip identification.",
+    "The OSD ioctl user-space callsites, buffer layout, pixel format, stride and cache synchronization contract remain not verified.",
+    "The IR read/poll/ioctl ABI, event framing, key map and userspace consumer remain not verified.",
+    "No flash write, OTA, NAND/MTD change, /home/gx change or experimental binary execution was performed."
+  ],
+  "privacy": {
+    "profile": "sanitized-export",
+    "network_upload_performed": false,
+    "sensitive_identifiers_included": false,
+    "redactions_applied": [
+      "serial-number",
+      "mac-address",
+      "uuid",
+      "hostname",
+      "ip-address"
+    ],
+    "network_requests_performed": false
+  }
+}

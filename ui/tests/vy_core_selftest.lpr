@@ -10,16 +10,18 @@
 
 program vy_core_selftest;
 
-{$mode objfpc}{$H+}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
-  SysUtils, vy_wm, vy_cmd, vy_events, vy_region, vy_core;
+  vy_wm_types,
+  {$IFDEF UNIX}cwstring,{$ENDIF}
+  SysUtils, vy_cmd, vy_events, vy_region, vy_core, vy_wm_core;
 
 var
-  Failures: Integer = 0;
-  Checks: Integer = 0;
+  Failures: LongInt = 0;
+  Checks: LongInt = 0;
 
-procedure Check(const Name: string; Ok: Boolean; const Detail: string = '');
+procedure Check(const Name: string; Ok: Boolean; const Detail: string); overload;
 begin
   Inc(Checks);
   if Ok then
@@ -31,6 +33,11 @@ begin
   end;
 end;
 
+procedure Check(const Name: string; Ok: Boolean); overload;
+begin
+  Check(Name, Ok, '');
+end;
+
 var
   Wm: TWm;
   Reg: TCmdRegistry;
@@ -39,6 +46,9 @@ var
   Before: LongInt;
 
 begin
+  { Внутрішній текст - UTF-8 (літерали CP65001); локаль ранера дає CP_NONE. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   if (ParamCount = 0) or (ParamStr(1) <> '--selftest') then
   begin
     WriteLn('Використання: vy_core_selftest --selftest');
@@ -51,20 +61,20 @@ begin
   RegInit(Reg);
   RegisterStandard(Reg);
 
-  SetLength(Damage, 0);
+  RgnClear(Damage);
   E := MakeKey(0, 0);
   E.Kind := -1;
   CoreHandle(Wm, Reg, E, Damage);
   Check('невідома подія не валить програму', True);
-  Check('невідома подія не створює ушкоджень', Length(Damage) = 0,
-    Format('%d', [Length(Damage)]));
+  Check('невідома подія не створює ушкоджень', Damage.Count = 0,
+    Format('%d', [Damage.Count]));
   Check('кількість вікон не змінилась', Wm.Count = 0,
     Format('%d', [Wm.Count]));
 
   WriteLn('== Подія без вікон ==');
 
   WmInit(Wm, 80, 30);
-  SetLength(Damage, 0);
+  RgnClear(Damage);
   E := MakeKey(65, 0);
   CoreHandle(Wm, Reg, E, Damage);
   Check('клавіша без вікон не валить програму', True);
@@ -74,9 +84,9 @@ begin
   WriteLn('== Подія з вікном ==');
 
   WmInit(Wm, 80, 30);
-  WmAdd(Wm, 2, 2, 20, 10, 0, 'Вікно');
+  WmAdd(Wm, 2, 2, 20, 10, 0, 'Вікно', 0);
   Before := Wm.Count;
-  SetLength(Damage, 0);
+  RgnClear(Damage);
   E := MakeMouse(0, 5, 5);
   CoreHandle(Wm, Reg, E, Damage);
   Check('подія миші не валить програму', True);
@@ -86,15 +96,15 @@ begin
   WriteLn('== Вироджені події ==');
 
   WmInit(Wm, 80, 30);
-  SetLength(Damage, 0);
+  RgnClear(Damage);
   E := MakeMouse(0, -100, -100);
   CoreHandle(Wm, Reg, E, Damage);
-  Check('відʼємні координати не валять програму', True);
+  Check('від''ємні координати не валять програму', True);
 
-  SetLength(Damage, 0);
+  RgnClear(Damage);
   E := MakeKey(-1, -1);
   CoreHandle(Wm, Reg, E, Damage);
-  Check('відʼємний код клавіші не валить програму', True);
+  Check('від''ємний код клавіші не валить програму', True);
 
   WriteLn;
   WriteLn(Format('Перевірок: %d, провалів: %d', [Checks, Failures]));

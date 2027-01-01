@@ -1,9 +1,10 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 program vy_audit_selftest;
 
-{$mode objfpc}{$H+}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
+  {$IFDEF UNIX}cwstring,{$ENDIF}
   SysUtils, Classes, BaseUnix, fpjson, jsonparser, vy_audit;
 
 var
@@ -26,12 +27,9 @@ var
   S: TStringList;
 begin
   S := TStringList.Create;
-  try
-    S.LoadFromFile(Path);
-    Result := S.Text;
-  finally
-    S.Free;
-  end;
+  S.LoadFromFile(Path);
+  ReadAll := S.Text;
+  S.Free;
 end;
 
 procedure Run;
@@ -72,12 +70,9 @@ begin
     (Pos('[REDACTED]', Text) > 0) and (Pos('notes.txt', Text) > 0));
 
   Lines := TStringList.Create;
-  try
-    Lines.LoadFromFile(Path);
-    FirstLine := Lines[0];
-  finally
-    Lines.Free;
-  end;
+  Lines.LoadFromFile(Path);
+  FirstLine := Lines[0];
+  Lines.Free;
 
   Entry.Tool := 'system.info';
   Entry.ArgumentsJson := '{"verbose":false}';
@@ -85,16 +80,13 @@ begin
   Err := AuditAppend(Path, Entry);
   Check('другий запис дописується', Err = '');
   Lines := TStringList.Create;
-  try
-    Lines.LoadFromFile(Path);
-    Check('журнал містить рівно два рядки', Lines.Count = 2);
-    Check('перший рядок не змінено другим дописуванням',
-      (Lines.Count = 2) and (Lines[0] = FirstLine));
-    Check('другий рядок містить новий виклик', (Lines.Count = 2) and
-      (Pos('system.info', Lines[1]) > 0));
-  finally
-    Lines.Free;
-  end;
+  Lines.LoadFromFile(Path);
+  Check('журнал містить рівно два рядки', Lines.Count = 2);
+  Check('перший рядок не змінено другим дописуванням',
+    (Lines.Count = 2) and (Lines[0] = FirstLine));
+  Check('другий рядок містить новий виклик', (Lines.Count = 2) and
+    (Pos('system.info', Lines[1]) > 0));
+  Lines.Free;
 
   BeforeText := ReadAll(Path);
   Entry.ArgumentsJson := '{"broken":';
@@ -118,18 +110,18 @@ begin
     (Pos('"A"', Clean) = 0) and (Pos('"B"', Clean) = 0));
 
   Parsed := nil;
-  try
-    Parsed := GetJSON('{"ok":true}');
-    Check('FCL JSON доступний у тестовому середовищі',
-      (Parsed <> nil) and (Parsed.JSONType = jtObject));
-  finally
-    Parsed.Free;
-  end;
+  Parsed := GetJSON('{"ok":true}');
+  Check('FCL JSON доступний у тестовому середовищі',
+    (Parsed <> nil) and (Parsed.JSONType = jtObject));
+  Parsed.Free;
 
   DeleteFile(Path);
 end;
 
 begin
+  { Внутрішній текст - UTF-8 (літерали CP65001); локаль ранера дає CP_NONE. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   Run;
   WriteLn('Перевірок: ', Checks, '; помилок: ', Failures);
   if Failures = 0 then

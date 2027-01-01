@@ -2,13 +2,13 @@
 {
   Дочірній процес програми з поверхнею (наприклад IDE fp, ADR 0012, #948). Оболонка
   запускає його, дає два канали (труби) і розмовляє з ним рядками протоколу vy_proto.
-  Канали передаються номерами дескрипторів у змінних VYSHNIA_IN (оболонка → програма)
-  і VYSHNIA_OUT (програма → оболонка); стандартні потоки програми йдуть у /dev/null,
+  Канали передаються номерами дескрипторів у змінних VYSHNIA_IN (оболонка -> програма)
+  і VYSHNIA_OUT (програма -> оболонка); стандартні потоки програми йдуть у /dev/null,
   щоб її шапки й помилки не псували екран. Лише Linux; деінде запуск повертає помилку.
 }
 unit vy_proc;
 
-{$mode objfpc}{$H+}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -23,7 +23,7 @@ type
 { Запускає Path з сіткою Cols x Rows; повертає порожній рядок або текст помилки. }
 function ProcStart(var P: TProc; const Path: string; Cols, Rows: LongInt): string;
 { Наступний повний рядок від програми, якщо він уже прийшов (без очікування). }
-function ProcLine(var P: TProc; out Line: string): Boolean;
+function ProcLine(var P: TProc; var Line: string): Boolean;
 { Надсилає рядок (кінець рядка додається). }
 procedure ProcSend(var P: TProc; const Line: string);
 { Чи ще працює програма (після завершення Alive = False). }
@@ -60,7 +60,7 @@ begin
     fpClose(A[0]); fpClose(A[1]);
     Exit('труба не створена');
   end;
-  { A: програма → оболонка, B: оболонка → програма }
+  { A: програма -> оболонка, B: оболонка -> програма }
   Extra[0] := 'VYSHNIA_IN=' + IntToStr(B[0]);
   Extra[1] := 'VYSHNIA_OUT=' + IntToStr(A[1]);
   Extra[2] := 'VYSHNIA_COLS=' + IntToStr(Cols);
@@ -107,17 +107,17 @@ begin
   P.WFd := B[1];
   P.Alive := True;
   fpFcntl(P.RFd, F_SETFL, fpFcntl(P.RFd, F_GETFL) or O_NONBLOCK);
-  Result := '';
+  ProcStart := '';
 end;
 
-function ProcLine(var P: TProc; out Line: string): Boolean;
+function ProcLine(var P: TProc; var Line: string): Boolean;
 var
   Chunk: array[0..4095] of Char;
   N, K: LongInt;
   S: string;
 begin
   Line := '';
-  Result := False;
+  ProcLine := False;
   if P.Pid = 0 then
     Exit;
   K := Pos(#10, P.Buf);
@@ -137,7 +137,7 @@ begin
   begin
     Line := Copy(P.Buf, 1, K - 1);
     Delete(P.Buf, 1, K);
-    Result := True;
+    ProcLine := True;
   end;
 end;
 
@@ -198,13 +198,13 @@ function ProcStart(var P: TProc; const Path: string; Cols, Rows: LongInt): strin
 begin
   P.Pid := 0;
   P.Alive := False;
-  Result := 'запуск програм працює лише в Linux';
+  ProcStart := 'запуск програм працює лише в Linux';
 end;
 
-function ProcLine(var P: TProc; out Line: string): Boolean;
+function ProcLine(var P: TProc; var Line: string): Boolean;
 begin
   Line := '';
-  Result := False;
+  ProcLine := False;
 end;
 
 procedure ProcSend(var P: TProc; const Line: string);

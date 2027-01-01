@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 program functions;
 
-{$mode objfpc}{$H-}{$J-}
+{$mode fpc}{$CODEPAGE UTF8}{$H-}{$J-}
 
 var
   Calls, N: LongInt;
@@ -9,7 +9,7 @@ var
 function Factorial(N: LongInt): LongInt;
 begin
   if N < 2 then Exit(1);
-  Result := N * Factorial(N - 1)
+  Factorial := N * Factorial(N - 1)
 end;
 
 function Fibonacci(N: LongInt): LongInt;
@@ -24,11 +24,11 @@ function Gcd(A, B: LongInt): LongInt;
 begin
   while B <> 0 do
   begin
-    Result := A mod B;
+    Gcd := A mod B;
     A := B;
-    B := Result
+    B := Gcd
   end;
-  Result := A
+  Gcd := A
 end;
 
 function Seven: LongInt;
@@ -42,13 +42,13 @@ var
   Mine: LongInt;
 begin
   Mine := Left;
-  Result := 0;
+  Count := 0;
   if Left > 0 then
   begin
     Depth := Depth + 1;
     Count := Count(Depth, Left - 1)
   end;
-  Result := Result + Mine
+  Count := Count + Mine
 end;
 
 begin

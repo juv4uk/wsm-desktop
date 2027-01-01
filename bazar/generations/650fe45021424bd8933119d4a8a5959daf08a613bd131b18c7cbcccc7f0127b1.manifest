@@ -1,0 +1,16 @@
+manifest=1
+generation=34
+previous=639352e624927327d8cf41d15db64321b0df3ac23bd8a6891edb8b6ff605d2a0
+package-count=6
+package.1=bazar-0.1.0-cf9ad0f
+narinfo.1=0459147660258df66sh3ml4y3a57y920.narinfo
+package.2=fpc-3.3.1-a1739be
+narinfo.2=0ifg9ssihj4yv47xpkymczfwf5ishw8k.narinfo
+package.3=hodynnyk-1.0-b9b6ff8
+narinfo.3=0zzgjps6wax0cjzw13l66gyas7zp9vag.narinfo
+package.4=kernel-0.1.0-dfef496
+narinfo.4=01rw9v3iiksbg74rmbdnd3fmsah7vs1x.narinfo
+package.5=vyshneva-theme-0.1.0-ccd5ad9
+narinfo.5=03imd9bgy8chd1abd88xf17fgmv7hpxs.narinfo
+package.6=vyshnia-0.1.0-a42c730
+narinfo.6=0d989yspwphqabwrfyfjw0y2yk66amfx.narinfo

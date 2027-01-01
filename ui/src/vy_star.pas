@@ -1,16 +1,16 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  Контекстне меню «вуса» (ADR 0030): чиста логіка без малювання й без файлів.
+  Контекстне меню "вуса" (ADR 0030): чиста логіка без малювання й без файлів.
 
   Від носика під вказівником розходяться по три котячі вуса ліворуч і праворуч.
   Кожен вус це кнопка дії або підменю: підменю відкривається новими вусами на
   кінці вуса. Напрям визначається цілими числами: порівнянням |dx| і |dy|.
-  Рух прямо вгору чи вниз нічого не вибирає. Ім'я модуля лишилося від «зорі».
+  Рух прямо вгору чи вниз нічого не вибирає. Ім'я модуля лишилося від "зорі".
   Над носиком двоє котячих очей: у них заховані пасхалки.
 }
 unit vy_star;
 
-{$mode objfpc}{$H+}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -25,7 +25,6 @@ const
   StarTipDX: array[0..StarDirCount - 1] of LongInt = (58, 52, 0, -52, -58, -52, 0, 52);
   StarTipDY: array[0..StarDirCount - 1] of LongInt = (0, -26, 0, -26, 0, 26, 0, 26);
 
-  StarRay = 58;     { найдовший вус }
   StarReach = 44;   { стільки вбік досить, щоб вус із підменю розкрився }
   StarDead = 12;    { радіус носика: в ньому нічого не вибрано }
   StarEyeDX = 13;   { очі ліворуч і праворуч над носиком }
@@ -41,8 +40,8 @@ const
   stMenuApp = 3;           { вуса активної програми: складаються перед відкриттям (vy_app) }
   StarAppMax = 6;          { стільки вусів на носику }
 
-  { дії: 0 нічого, 100.. масштаб (індекс рівня), 200.. «Перейти до» (індекс точки),
-    300 «На місце», 301 діалог «Стіл» }
+  { дії: 0 нічого, 100.. масштаб (індекс рівня), 200.. "Перейти до" (індекс точки),
+    300 "На місце", 301 діалог "Стіл" }
   saNone = 0;
   saZoom = 100;
   saGo = 200;
@@ -59,7 +58,7 @@ type
   TStarItem = record
     Dir: LongInt;        { напрямок променя }
     { string[64], а не string[24]: підписи це UTF-8, кирилична літера це два
-      байти, тож «Центр галактики» (30 байтів) обрізалося посеред символу й
+      байти, тож "Центр галактики" (30 байтів) обрізалося посеред символу й
       перетворювалося на U+FFFD. Перевіряє vy_star_selftest. }
     Text: string[64];
     Act: LongInt;        { дія для листка }
@@ -88,7 +87,7 @@ function StarDirection(DX, DY: LongInt): LongInt;
 var
   AX, AY: Int64;
 begin
-  Result := -1;
+  StarDirection := -1;
   if Int64(DX) * DX + Int64(DY) * DY < Int64(StarDead) * StarDead then
     Exit;
   AX := Abs(Int64(DX));
@@ -97,15 +96,15 @@ begin
     Exit;
   if AY * 4 < AX then              { середній вус }
   begin
-    if DX > 0 then Result := 0 else Result := 4;
+    if DX > 0 then StarDirection := 0 else StarDirection := 4;
   end
   else if DX > 0 then
   begin
-    if DY < 0 then Result := 1 else Result := 7;
+    if DY < 0 then StarDirection := 1 else StarDirection := 7;
   end
   else
   begin
-    if DY < 0 then Result := 3 else Result := 5;
+    if DY < 0 then StarDirection := 3 else StarDirection := 5;
   end;
 end;
 
@@ -136,26 +135,26 @@ function StarEye(DX, DY: LongInt): LongInt;
 var
   X: Int64;
 begin
-  Result := 0;
+  StarEye := 0;
   X := Abs(Int64(DX)) - StarEyeDX;
   if X * X + Int64(DY - StarEyeDY) * (DY - StarEyeDY) > StarEyeR * StarEyeR then
     Exit;
-  if DX < 0 then Result := seLeft else Result := seRight;
+  if DX < 0 then StarEye := seLeft else StarEye := seRight;
 end;
 
 function StarItemCount(Menu: LongInt): LongInt;
 begin
   case Menu of
-    stMenuRoot: Result := 4;
-    stMenuZoom: Result := StarZoomCount;
-    stMenuGo: Result := GoCount;
-    stMenuApp: Result := AppItemCount;
+    stMenuRoot: StarItemCount := 4;
+    stMenuZoom: StarItemCount := StarZoomCount;
+    stMenuGo: StarItemCount := GoCount;
+    stMenuApp: StarItemCount := AppItemCount;
   else
-    Result := 0;
+    StarItemCount := 0;
   end;
 end;
 
-procedure Fill(out It: TStarItem; ADir: LongInt; const AText: string; AAct, ASub: LongInt);
+procedure Fill(var It: TStarItem; ADir: LongInt; const AText: string; AAct, ASub: LongInt);
 begin
   It := Default(TStarItem);
   It.Dir := ADir;
@@ -169,36 +168,40 @@ const
   ZoomDir: array[0..StarZoomCount - 1] of LongInt = (3, 4, 5, 1, 0);   { ліворуч згори вниз ближчі, праворуч дальші }
   GoDir: array[0..2] of LongInt = (1, 0, 7);
 begin
-  Result := Default(TStarItem);
-  Result.Sub := -1;
+  StarItem := Default(TStarItem);
+  StarItem.Sub := -1;
   case Menu of
     stMenuRoot:
       case K of
-        0: Fill(Result, 1, 'Масштаб', saNone, stMenuZoom);
-        1: Fill(Result, 0, 'Перейти до', saNone, stMenuGo);
-        2: Fill(Result, 7, 'На місце', saHome, -1);
-        3: Fill(Result, 4, 'Фон і вигляд', saDesk, -1);
+        0: Fill(StarItem, 1, 'Масштаб', saNone, stMenuZoom);
+        1: Fill(StarItem, 0, 'Перейти до', saNone, stMenuGo);
+        2: Fill(StarItem, 7, 'На місце', saHome, -1);
+        3: Fill(StarItem, 4, 'Фон і вигляд', saDesk, -1);
       end;
     stMenuZoom:
       if (K >= 0) and (K < StarZoomCount) then
-        Fill(Result, ZoomDir[K], StarZoomName[K], saZoom + K, -1);
+        Fill(StarItem, ZoomDir[K], StarZoomName[K], saZoom + K, -1);
     stMenuGo:
       if (K >= 0) and (K < GoCount) and (K <= 2) then
-        Fill(Result, GoDir[K], GoNames[K], saGo + K, -1);
+        Fill(StarItem, GoDir[K], GoNames[K], saGo + K, -1);
     stMenuApp:
       if (K >= 0) and (K < AppItemCount) then
-        Result := AppItems[K];
+        StarItem := AppItems[K];
   end;
 end;
 
 function StarFind(Menu, Dir: LongInt): LongInt;
 var
   K: LongInt;
+  Item: TStarItem;
 begin
-  Result := -1;
+  StarFind := -1;
   for K := 0 to StarItemCount(Menu) - 1 do
-    if StarItem(Menu, K).Dir = Dir then
+  begin
+    Item := StarItem(Menu, K);
+    if Item.Dir = Dir then
       Exit(K);
+  end;
 end;
 
 end.

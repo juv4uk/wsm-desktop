@@ -1,12 +1,12 @@
 # Детальний статичний аудит `juv4uk/wsm-desktop`
 
 Дата аудиту: 2026-12-16
-Перевірений commit: `e2ddfe8` — `fix(ui): повний перелік залежностей для packages-selftest (#1605)`
+Перевірений commit: `e2ddfe8` - `fix(ui): повний перелік залежностей для packages-selftest (#1605)`
 Репозиторій: https://github.com/juv4uk/wsm-desktop
 
 ## 1. Executive summary
 
-`wsm-desktop` — великий pre-alpha проєкт власної Linux-подібної системи, який одночасно містить freestanding UEFI/FPC kernel, UI «Вишня», пакетний менеджер Bazar/NAR, Python-планувальник інсталяції та Guix/legacy compatibility layer. Архітектурно це вже не просто прототип UI: у репозиторії є значний обсяг коду й тестів, формалізовані контракти preview-only інсталятора, перевірки NAR-цілісності, dependency graph, trust receipts, hardware evidence і QEMU acceptance harness.
+`wsm-desktop` - великий pre-alpha проєкт власної Linux-подібної системи, який одночасно містить freestanding UEFI/FPC kernel, UI "Вишня", пакетний менеджер Bazar/NAR, Python-планувальник інсталяції та Guix/legacy compatibility layer. Архітектурно це вже не просто прототип UI: у репозиторії є значний обсяг коду й тестів, формалізовані контракти preview-only інсталятора, перевірки NAR-цілісності, dependency graph, trust receipts, hardware evidence і QEMU acceptance harness.
 
 Головний практичний висновок: **поточний репозиторій не повинен розглядатися як готова ОС або інсталятор для фізичного ПК**. README і roadmap чесно фіксують pre-alpha стан: ядро перевірене в QEMU, а USB, диски, мережа, звук, GPU-драйвери та реальне встановлення ще не реалізовані. Це документовані обмеження, а не приховані дефекти.
 
@@ -16,7 +16,7 @@
 2. **MEDIUM: CI supply-chain gap у WASI workflow.** Wasmtime та FPC WASI snapshot завантажуються через HTTPS `curl`, але у workflow не видно SHA-256, підпису або іншого pin-to-bytes контролю. Перевірка версії Wasmtime підтверджує назву/версію, але не автентичність байтів.
 3. **LOW/MEDIUM: allocator contract/robustness gap.** `KMemSize`/`KFreeMem` перетворюють довільний pointer на header і читають `Mark`/`Shift` без перевірки належності pointer арені, вирівнювання, діапазону `Shift` або валідності меж. Self-test добре перевіряє normal use, exhaustion і double-free, але не чужі pointers, forged headers, malformed init чи overflow.
 
-Позитивний висновок: **найнебезпечніша частина — інсталятор — зараз безпечно не виконує destructive дії.** CLI відхиляє `--execute` ще до обробки звіту, executor приймає лише буквальний `dry_run=True`, не містить subprocess/runner, а всі кроки повертаються як `not-run`. Це security control, а не функціональна неповнота, і його не слід «виправляти» шляхом простого увімкнення виконання.
+Позитивний висновок: **найнебезпечніша частина - інсталятор - зараз безпечно не виконує destructive дії.** CLI відхиляє `--execute` ще до обробки звіту, executor приймає лише буквальний `dry_run=True`, не містить subprocess/runner, а всі кроки повертаються як `not-run`. Це security control, а не функціональна неповнота, і його не слід "виправляти" шляхом простого увімкнення виконання.
 
 ## 2. Scope і методологія
 
@@ -30,33 +30,33 @@
 
 | ID | Severity | Finding | Evidence | Impact | Confidence | Remediation |
 |---|---|---|---|---|---|---|
-| F-01 | **MEDIUM** у поточному репозиторії; **HIGH operational**, якщо образ зібрано й завантажено | Відомий пароль і auto-login у compatibility live profile | `systems/live-compat.scm:278-286` — user `wsm`, коментар `пароль wsm`, SHA-512 crypt, group `wheel`; `:305-309` — SDDM `auto-login-user "wsm"` | Будь-хто, хто знає профіль і має доступ до завантаженого live image/консолі, отримує локальну сесію; `wheel` підвищує наслідки до sudo/root залежно від policy | **High** для наявності credential; **Medium** для reachability, бо profile opt-in/legacy | Видалити password hash з git history або замінити на locked account; вимкнути auto-login або генерувати одноразовий пароль поза репозиторієм; прибрати `wheel` для live user; додати CI policy, яка блокує plaintext-equivalent/default credentials у всіх system profiles |
-| F-02 | **MEDIUM** | Незаутентифіковані зовнішні toolchain downloads у WASI CI | `.github/workflows/fpc-wasi-build.yml:46-49` — Wasmtime через `curl`, лише version-prefix check на `:53-57`; `:60-69` — FPC WASI tarball через `curl` без видимого digest/signature check | Compromised mirror, CDN, release asset або MITM через runner/network може підмінити compiler/runtime; CI тоді виконує attacker-controlled toolchain і створює недовірені artifacts/logs | **High** | Додати SHA-256 у versioned manifest, перевіряти `sha256sum --check` до `tar`; краще — signature/provenance verification; зафіксувати exact artifact bytes і оновлювати digest у review |
+| F-01 | **MEDIUM** у поточному репозиторії; **HIGH operational**, якщо образ зібрано й завантажено | Відомий пароль і auto-login у compatibility live profile | `systems/live-compat.scm:278-286` - user `wsm`, коментар `пароль wsm`, SHA-512 crypt, group `wheel`; `:305-309` - SDDM `auto-login-user "wsm"` | Будь-хто, хто знає профіль і має доступ до завантаженого live image/консолі, отримує локальну сесію; `wheel` підвищує наслідки до sudo/root залежно від policy | **High** для наявності credential; **Medium** для reachability, бо profile opt-in/legacy | Видалити password hash з git history або замінити на locked account; вимкнути auto-login або генерувати одноразовий пароль поза репозиторієм; прибрати `wheel` для live user; додати CI policy, яка блокує plaintext-equivalent/default credentials у всіх system profiles |
+| F-02 | **MEDIUM** | Незаутентифіковані зовнішні toolchain downloads у WASI CI | `.github/workflows/fpc-wasi-build.yml:46-49` - Wasmtime через `curl`, лише version-prefix check на `:53-57`; `:60-69` - FPC WASI tarball через `curl` без видимого digest/signature check | Compromised mirror, CDN, release asset або MITM через runner/network може підмінити compiler/runtime; CI тоді виконує attacker-controlled toolchain і створює недовірені artifacts/logs | **High** | Додати SHA-256 у versioned manifest, перевіряти `sha256sum --check` до `tar`; краще - signature/provenance verification; зафіксувати exact artifact bytes і оновлювати digest у review |
 | F-03 | **LOW/MEDIUM** | Floating major tags у GitHub Actions | `ci.yml:23,28`; `fpc-build.yml:58`; `fpc-wasi-build.yml:38,164`; аналогічно `ui-core.yml`, `bazar.yml`, `agent-audit.yml`, `narinfo-fpc-selftest.yml`, `fpc-package.yml`; переважно `actions/*@v7`, legacy `@v4` | Tag owner/admin change або compromised upstream tag змінює код, який виконується в CI; ризик особливо важливий для release/package workflows | **High** | Pin third-party actions до повних commit SHA; зберігати human-readable version comment; регулярно оновлювати pin окремим review |
-| F-04 | **LOW/MEDIUM** | Kernel heap API не перевіряє arbitrary/foreign pointers і init boundaries | `kernel/src/wsm.kheap.pas:50-58` — немає явної перевірки `Arena=nil`, overflow `Arena+Bytes`, мінімального розміру або вирівняної межі; `:67-70` — `BlockOf(P)` лише віднімає header; `:97-102` — dereference mark/shift без range/arena check; `:104-115` — індексація `FreeList[B^.Shift]` | Bad pointer, stale pointer або corrupted header може спричинити page fault, out-of-bounds access, free-list corruption або crash kernel/RTL. Це не доводить remote exploit без attacker-controlled kernel input, але порушує заявлений API contract «чужого ... 0» | **High** для code-level gap; **Low/Medium** для exploitability | Зберігати `ArenaStart`, aligned `ArenaEnd`, перевіряти `P` на alignment/range, header address і block end; валідовувати `Shift ∈ [MinShift..MaxShift]`, mark, block alignment і whole block bounds; у `KHeapInit` reject nil/overflow/too-small; додати negative self-tests |
+| F-04 | **LOW/MEDIUM** | Kernel heap API не перевіряє arbitrary/foreign pointers і init boundaries | `kernel/src/wsm.kheap.pas:50-58` - немає явної перевірки `Arena=nil`, overflow `Arena+Bytes`, мінімального розміру або вирівняної межі; `:67-70` - `BlockOf(P)` лише віднімає header; `:97-102` - dereference mark/shift без range/arena check; `:104-115` - індексація `FreeList[B^.Shift]` | Bad pointer, stale pointer або corrupted header може спричинити page fault, out-of-bounds access, free-list corruption або crash kernel/RTL. Це не доводить remote exploit без attacker-controlled kernel input, але порушує заявлений API contract "чужого ... 0" | **High** для code-level gap; **Low/Medium** для exploitability | Зберігати `ArenaStart`, aligned `ArenaEnd`, перевіряти `P` на alignment/range, header address і block end; валідовувати `Shift in [MinShift..MaxShift]`, mark, block alignment і whole block bounds; у `KHeapInit` reject nil/overflow/too-small; додати negative self-tests |
 | F-05 | **LOW/MEDIUM** | Kernel heap self-test не покриває malformed-pointer boundaries | `kernel/tests/wsm_kheap_selftest.lpr:45-113` перевіряє random allocation, reuse, double-free, oversized request, nil, exhaustion; відсутні foreign pointer, unaligned pointer, pointer-before/after arena, forged header, zero/overflow init | Регресія в security boundary може залишитися зеленою; документація API обіцяє відмову на чужому pointer, але test suite це не доводить | **High** | Додати host-safe tests для `KMemSize`/`KFreeMem` з pointer outside arena, `P+1`, header with invalid Shift/Mark; додати `KHeapInit(nil,...)`, zero, overflow і too-small cases; очікувати 0/nil без crash |
 | F-06 | **LOW/MEDIUM** | Scheme compatibility profile не є лише недосяжним dead code | `Makefile:115-128` документує окремі `check-compatibility-eval` і `build-compatibility-system`; `tests/test_system_profiles.py`, `tests/test_compatibility_nvidia_overrides.py`, `tests/guix/compatibility-license-evaluation.scm` прямо читають/перевіряють profile | Ризик F-01 реально досяжний для contributor/operator, який запускає opt-in target; одночасно profile не входить у standard free path, що знижує поточну reachability | **High** | Явно класифікувати profile як unsafe demo fixture або видалити default credential; CI має вимагати locked password для всіх образів, включно з opt-in |
 | F-07 | **LOW / hardening** | Потенційна TOCTOU поверхня у file-tree operations Bazar | `tools/pascal/bazar_nar.pas:420` створює regular file через `TFileStream.Create(Path, fmCreate)` після name/path checks; `bazar_manager.pas:593-603,667-682` використовує private staging і atomic rename, але не kernel-level openat/O_NOFOLLOW | Для звичайного trusted local store staging design суттєво зменшує ризик. За hostile concurrent writer із правом змінювати staging/parent можливі race між перевіркою та open/create; practical exploitability залежить від ownership/permissions | **Medium** для race surface; **Low** у типовому ownership model | На Unix відкрити файли через `openat` з directory FD, `O_NOFOLLOW|O_CREAT|O_EXCL`, перевіряти `fstat`; зробити staging directory приватним (`0700`) атомарно; чітко документувати trusted-local-store boundary |
 
 ### Що НЕ є finding
 
-- `wsm_install/executor.py:157-199` не запускає команди — це **навмисний preview-only control**, не missing security check.
-- `wsm_install/cli.py:285-297,508-521` відхиляє `--execute` і вимагає `--preflight --dry-run` — це відповідає `docs/EXECUTOR.md:5-19,44-52`.
+- `wsm_install/executor.py:157-199` не запускає команди - це **навмисний preview-only control**, не missing security check.
+- `wsm_install/cli.py:285-297,508-521` відхиляє `--execute` і вимагає `--preflight --dry-run` - це відповідає `docs/EXECUTOR.md:5-19,44-52`.
 - Bazar має сильні позитивні перевірки: NAR depth/node/token limits, portable name grammar, NUL rejection у symlink, deterministic order, full archive/tree hash, staging directories, atomic publication, package ID validation, dependency checks і explicit trusted key directory для Guix signature.
-- Відсутність USB, physical disk, network, audio, GPU та real install — документовані pre-alpha limitations у README/roadmap, а не прихований security defect.
+- Відсутність USB, physical disk, network, audio, GPU та real install - документовані pre-alpha limitations у README/roadmap, а не прихований security defect.
 
 ## 4. Архітектура та фактична функціональність
 
 Проєкт має кілька шарів із різним ступенем зрілості:
 
 1. **Kernel/boot:** freestanding UEFI kernel на FPC, memory map, IRQ, PS/2 input, PCI/framebuffer і UI integration. Bootloader source fetch pin-нутий до immutable commit, а `kernel/fetch-bootloader.sh` перевіряє Git blob IDs; image build додатково порівнює embedded config і контролює розмір секції.
-2. **UI:** «Вишня» має shared host/kernel abstraction і golden-frame/self-test напрям. Це сильна база для deterministic UI, але kernel-side hardware breadth ще обмежена.
+2. **UI:** "Вишня" має shared host/kernel abstraction і golden-frame/self-test напрям. Це сильна база для deterministic UI, але kernel-side hardware breadth ще обмежена.
 3. **Bazar:** NAR pack/unpack, SHA-256, package cards, dependency metadata, hardware variants і trust receipts. Code явно розрізняє hash/size validation та cryptographic signature verification; це хороша модель, бо narinfo hash сам по собі не є автентифікацією.
 4. **Installer:** Python planner/observer/report validation генерує typed-ish plan і immutable dry-run handoff. Деструктивний APPLY навмисно відсутній.
 5. **Guix/legacy:** у дереві залишаються live/desktop/compatibility Scheme profiles, Guix channel locks і старі напрями. Документація розділяє active FPC/Bazar transition та compatibility path, але великий dual-stack підвищує drift risk.
 6. **WASI:** окремий workflow збирає Pascal modules під `wasm32-wasip1` і запускає byte-exact witness. Це хороший conformance gate, але саме його toolchain provenance має F-02.
 
-Фактична функціональність на момент аудиту — **QEMU/host validation, read-only hardware observation, deterministic plan generation, package archive/verification operations і CI self-tests**. Це не готовий desktop OS installer.
+Фактична функціональність на момент аудиту - **QEMU/host validation, read-only hardware observation, deterministic plan generation, package archive/verification operations і CI self-tests**. Це не готовий desktop OS installer.
 
 ## 5. Інсталятор і privilege separation
 
@@ -69,7 +69,7 @@
 - CLI перевіряє absolute device path, target partition grammar, trusted executable allowlist, device references та відмовляє `--execute` навіть із matching acknowledgement.
 - `write-plan` захищено від device nodes, symlinks, `/dev`, `/proc`, `/sys` і aliasing report/schema; write робиться через same-directory temporary + fsync + atomic replace.
 
-Ризик полягає не в тому, що installer зараз небезпечно пише диск, а навпаки — у тому, щоб майбутній APPLY не був доданий як простий прапорець. `docs/EXECUTOR.md:54-75` правильно вимагає target identity, repeated boundary checks, digest-bound consent, closure proof, postconditions, recovery journal і disposable-QEMU acceptance.
+Ризик полягає не в тому, що installer зараз небезпечно пише диск, а навпаки - у тому, щоб майбутній APPLY не був доданий як простий прапорець. `docs/EXECUTOR.md:54-75` правильно вимагає target identity, repeated boundary checks, digest-bound consent, closure proof, postconditions, recovery journal і disposable-QEMU acceptance.
 
 ## 6. Package manager і NAR security
 
@@ -84,7 +84,7 @@ Bazar має добрий захисний baseline:
 - `:575-617` обробляє collision/race на destination, перевіряючи existing package hash і dependencies.
 - `bazar_guix_signature.pas` вимагає explicit trusted key directory; embedded signature field не вважається самодостатньою довірою.
 
-Залишкова F-07 — hardening проти hostile concurrent local writers, не доказ обходу NAR path traversal. У типовій моделі trusted package-store owner поточний staging/atomic-rename design є суттєвим захистом.
+Залишкова F-07 - hardening проти hostile concurrent local writers, не доказ обходу NAR path traversal. У типовій моделі trusted package-store owner поточний staging/atomic-rename design є суттєвим захистом.
 
 ## 7. Тести, CI/CD і якість коду
 
@@ -123,27 +123,27 @@ Bazar має добрий захисний baseline:
 
 ## 9. Пріоритетний план remediation
 
-### P0 — до будь-якого розповсюдження Compatibility image
+### P0 - до будь-якого розповсюдження Compatibility image
 
 1. Видалити відомий пароль `wsm` і auto-login із `systems/live-compat.scm`; account lock або ephemeral secret injection.
 2. Перевірити git history на інші default credentials, private keys, tokens і password-equivalent hashes.
 3. Додати repository-wide CI guard: жоден system profile не може мати відомий/default password або auto-login privileged account без explicit test fixture marker.
 
-### P1 — до довіри CI artifacts
+### P1 - до довіри CI artifacts
 
 1. Додати digest manifest для Wasmtime і FPC WASI snapshot; перевіряти SHA-256 до розпакування.
 2. Pin GitHub Actions до full commit SHA, включно з `checkout`, `setup-python`, `upload-artifact`, `download-artifact`.
 3. Для release artifacts додати signature/provenance verification, а не лише version output.
 4. Зафіксувати policy, хто і як оновлює digest/action pins.
 
-### P1 — до розширення kernel runtime
+### P1 - до розширення kernel runtime
 
 1. Посилити `KHeapInit`: nil, overflow, minimum arena, aligned start/end.
 2. Посилити `KMemSize`/`KFreeMem`: arena range, alignment, header range, mark, shift range, block end.
 3. Додати negative self-tests і перевірити поведінку без crash.
 4. Визначити, чи allocator API може бути викликаний із untrusted kernel input; якщо так, підняти severity і додати defensive quarantine/canary strategy.
 
-### P2 — hardening і maintainability
+### P2 - hardening і maintainability
 
 1. Для Bazar Unix file creation перейти на dirfd/openat-style no-follow/exclusive operations, якщо store може бути змінений hostile concurrent process.
 2. Розділити active/release/legacy directories або machine-readable manifest їх reachability.
@@ -155,7 +155,7 @@ Bazar має добрий захисний baseline:
 
 На перевіреному commit немає підстав називати проєкт готовою до production desktop ОС чи безпечним фізичним інсталятором. Але це **не через прихований destructive installer bug**: installer навмисно і коректно зупиняється на preview, а його privilege-separation design є однією з найсильніших частин репозиторію.
 
-Найважливіше фактичне виправлення — прибрати відомі credentials із compatibility live profile. Другий пріоритет — закрити незахищені toolchain downloads і floating action refs у CI. Третій — формалізувати allocator pointer/bounds contract і додати негативні тести.
+Найважливіше фактичне виправлення - прибрати відомі credentials із compatibility live profile. Другий пріоритет - закрити незахищені toolchain downloads і floating action refs у CI. Третій - формалізувати allocator pointer/bounds contract і додати негативні тести.
 
 Після цих виправлень проєкт матиме значно кращий security baseline для подальшого pre-alpha розвитку. До того часу коректне позиціонування таке: **QEMU/CI-validated pre-alpha system prototype with read-only installer planning and experimental package/kernel components; not for installation on physical computers or exposure as a trusted live image.**
 

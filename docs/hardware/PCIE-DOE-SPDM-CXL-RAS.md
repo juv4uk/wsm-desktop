@@ -3,15 +3,15 @@
 <!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 - Статус: дослідницький addendum; не є реалізаційним контрактом
-- Критичний шлях: **ні** — дослідження не блокує перший preview-образ
+- Критичний шлях: **ні** - дослідження не блокує перший preview-образ
 - Дата перевірки upstream ABI: 2026-11-25
 - Знімок Linux source: `torvalds/linux` commit `4dce97c6c265544342e716e62fd24bbb232590c5`
-- Пов'язана задача: [#81 — PCIe DOE/SPDM authentication та CXL RAS evidence](https://github.com/juv4uk/wsm-desktop/issues/81)
+- Пов'язана задача: [#81 - PCIe DOE/SPDM authentication та CXL RAS evidence](https://github.com/juv4uk/wsm-desktop/issues/81)
 - Межі: лише аналіз ABI та політики доказів; жодних змін schema, collector або installer verdict logic
 
 ## Висновок
 
-PCIe DOE/SPDM і CXL RAS можуть дати WSM додаткові **свідчення про можливості платформи та стан надійності**, але їх не можна зводити до одного показника «сумісний / несумісний».
+PCIe DOE/SPDM і CXL RAS можуть дати WSM додаткові **свідчення про можливості платформи та стан надійності**, але їх не можна зводити до одного показника "сумісний / несумісний".
 
 Рекомендується розглядати ці дані як окрему необов'язкову панель `security / reliability`, із суворим read-only allowlist. Виявлення DOE capability не означає успішної автентифікації; наявність TSM не означає, що пристрій уже має активну захищену сесію; CXL security state чи dirty-shutdown counter не є тестом драйвера або функціональної працездатності.
 
@@ -33,14 +33,14 @@ PCIe DOE/SPDM і CXL RAS можуть дати WSM додаткові **свід
 
 Каталог `Documentation/ABI/testing` описує інтерфейси, достатньо сформовані для використання, але ще не позначені як стабільні. Вони можуть розширюватися або змінюватися до переходу в `stable`. Тому WSM має фіксувати `uname -r`, версію/конфігурацію ядра та факт наявності конкретних атрибутів у кожному звіті. Наявність атрибута в поточному upstream не гарантує його наявності у вибраному Guix kernel чи в ядрі live-сесії.
 
-## PCIe DOE: discovery — це не authentication
+## PCIe DOE: discovery - це не authentication
 
 Джерело: `/sys/bus/pci/devices/<BDF>/doe_features/`.
 
 | Спостереження | Семантика upstream | Що це доводить | Чого не доводить |
 | --- | --- | --- | --- |
-| Каталог `doe_features` | Перелік виявлених DOE features; назва файла — feature, вміст — Vendor ID і Data Object Type | Які DOE feature IDs повідомляє пристрій під час discovery | Автентифікацію, довіру до сертифіката, активну SPDM-сесію або IDE |
-| `doe_discovery` | Базова DOE Discovery feature; типовий приклад в ABI — `0001:00` | DOE discovery доступний для читання через PCI sysfs | CMA/SPDM authentication або захищений канал |
+| Каталог `doe_features` | Перелік виявлених DOE features; назва файла - feature, вміст - Vendor ID і Data Object Type | Які DOE feature IDs повідомляє пристрій під час discovery | Автентифікацію, довіру до сертифіката, активну SPDM-сесію або IDE |
+| `doe_discovery` | Базова DOE Discovery feature; типовий приклад в ABI - `0001:00` | DOE discovery доступний для читання через PCI sysfs | CMA/SPDM authentication або захищений канал |
 | Інші feature-файли | ABI наводить приклади значень для CMA/SPDM та secure CMA/SPDM | Пристрій рекламує відповідні об'єкти DOE | Що платформа має TSM, приймає пристрій чи виконала handshake |
 
 **Правило WSM:** збирати лише назви доступних feature-файлів і нормалізовані пари Vendor ID / Data Object Type, якщо вони потрібні для аналізу. Не трактувати саме discovery як security pass. Сирі DOE exchanges або довільні DOE запити не належать до базового inventory.
@@ -64,9 +64,9 @@ PCIe DOE/SPDM і CXL RAS можуть дати WSM додаткові **свід
 | `tsm/connect` | RW. Запис назви TSM встановлює зв'язок; зазвичай це SPDM session через PCIe DOE і може також встановити PCIe IDE | **Заборонено записувати** в автоматичному preflight. Це активна операція, а не нешкідливе читання |
 | `tsm/disconnect` | WO. Запис розриває сесію | **Ніколи не запускати** з preflight; не від'єднувати вже наявну захищену сесію |
 
-Реалізація Linux на перевіреному commit позначає `authenticated`, `bound` і `dsm` як read-only; `connect` — read/write, `disconnect` — write-only. Це важливе уточнення: назва `authenticated` не означає, що атрибут є командою для запуску автентифікації.
+Реалізація Linux на перевіреному commit позначає `authenticated`, `bound` і `dsm` як read-only; `connect` - read/write, `disconnect` - write-only. Це важливе уточнення: назва `authenticated` не означає, що атрибут є командою для запуску автентифікації.
 
-### Окремі докази, а не один «зелений» статус
+### Окремі докази, а не один "зелений" статус
 
 У майбутній моделі доказів ці поняття мають лишатися окремими:
 
@@ -80,17 +80,17 @@ PCIe DOE/SPDM і CXL RAS можуть дати WSM додаткові **свід
 
 ## CXL: read-only reliability/security evidence
 
-CXL — це окрема категорія для систем із CXL memory devices; вона не є типовою перевіркою звичайної DDR-пам'яті. Нижче наведено тільки атрибути, які потенційно мають сенс для необов'язкової панелі.
+CXL - це окрема категорія для систем із CXL memory devices; вона не є типовою перевіркою звичайної DDR-пам'яті. Нижче наведено тільки атрибути, які потенційно мають сенс для необов'язкової панелі.
 
 | Атрибут | Доступ upstream | Межа доказу |
 | --- | --- | --- |
 | `memX/firmware_version` | RO | Версія firmware, яку повідомляє CXL memory device; не доводить, що firmware актуальна або безпечна |
 | `memX/ram/size`, `memX/pmem/size` | RO | Повідомлена volatile / persistent capacity |
-| `memX/numa_node` | RO, якщо платформа має відповідну affinity | NUMA affinity, опублікована ядром; відсутність — не автоматично помилка |
-| `memX/security/state` | RO | Поточний security state, зокрема `disabled`, `sanitize`, а для persistent memory — `locked`, `unlocked`, `frozen` |
+| `memX/numa_node` | RO, якщо платформа має відповідну affinity | NUMA affinity, опублікована ядром; відсутність - не автоматично помилка |
+| `memX/security/state` | RO | Поточний security state, зокрема `disabled`, `sanitize`, а для persistent memory - `locked`, `unlocked`, `frozen` |
 | `nmemY/cxl/dirty_shutdown` | RO, ABI позначає з kernel v6.15 | Лічильник dirty shutdown, тобто кількість випадків, коли пристрій міг зазнати потенційної втрати даних; значення зберігається після втрати живлення і може переповнюватися |
 
-`dirty_shutdown = 0` — це лише нульове поточне значення лічильника, не сертифікація справності. Відсутній атрибут не можна підміняти нулем: перевірити версію ядра, наявність CXL/NVDIMM bridge та завершеність enumeration. Джерело ABI вказує, що відсутність атрибута означає відсутність необхідної підтримки dirty tracking у відповідному шляху.
+`dirty_shutdown = 0` - це лише нульове поточне значення лічильника, не сертифікація справності. Відсутній атрибут не можна підміняти нулем: перевірити версію ядра, наявність CXL/NVDIMM bridge та завершеність enumeration. Джерело ABI вказує, що відсутність атрибута означає відсутність необхідної підтримки dirty tracking у відповідному шляху.
 
 ## Операції, заборонені автоматичному preflight
 
@@ -112,7 +112,7 @@ CXL — це окрема категорія для систем із CXL memory
 У перевіреному `drivers/cxl/Kconfig`:
 
 - `CXL_EDAC_MEM_FEATURES` залежить від `EXPERT`, `CXL_MEM`, `CXL_FEATURES` та EDAC;
-- `CXL_EDAC_SCRUB`, `CXL_EDAC_ECS` і `CXL_EDAC_MEM_REPAIR` — окремі optional options;
+- `CXL_EDAC_SCRUB`, `CXL_EDAC_ECS` і `CXL_EDAC_MEM_REPAIR` - окремі optional options;
 - Kconfig прямо описує їх як експертні можливості для керування memory RAS, а не обов'язкову базову функцію.
 
 Отже, відсутність EDAC scrub/repair sysfs tree сама по собі не означає несправність CXL device. Треба відрізняти: kernel option вимкнений, драйвер не завантажений, callbacks не зареєстровані, пристрій не підтримує capability або enumeration ще не завершена. WSM не повинен вмикати `EXPERT` options лише заради preflight і не повинен торкатися їхніх RW/WO control attributes.
@@ -141,7 +141,7 @@ CXL — це окрема категорія для систем із CXL memory
 
 ## Нові upstream-розробки: TDX Trusted I/O
 
-16 листопада 2026 року опубліковано [RFC series «TDX: Enable PCIe link encryption for trusted I/O»](https://lists.openwall.net/linux-kernel/2026/11/16/1670). Серія пропонує TDX-host TSM driver, що використовує SPDM через DOE та налаштовує PCIe IDE stream. Автор прямо позначає її як early-review RFC, яка ще не проходила запитаний review x86 maintainers; частина SEAMCALL wrappers на момент листа ще не була опублікована, а CTLV attestation flow перебував у дискусії.
+16 листопада 2026 року опубліковано [RFC series "TDX: Enable PCIe link encryption for trusted I/O"](https://lists.openwall.net/linux-kernel/2026/11/16/1670). Серія пропонує TDX-host TSM driver, що використовує SPDM через DOE та налаштовує PCIe IDE stream. Автор прямо позначає її як early-review RFC, яка ще не проходила запитаний review x86 maintainers; частина SEAMCALL wrappers на момент листа ще не була опублікована, а CTLV attestation flow перебував у дискусії.
 
 Це перспективний напрям для майбутніх платформ із confidential computing, але **не базова функція WSM і не ознака, що конкретне обладнання вже підтримується**. У цій роботі не інтегрувати RFC-патчі, не вмикати TDX, не запускати TSM connect та не додавати security gate до інсталятора. Повернутися до теми після проходження upstream review/merge та появи відтворюваних platform tests.
 

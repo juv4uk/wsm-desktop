@@ -52,14 +52,14 @@
 }
 program wsm_install;
 
-{$mode objfpc}{$H+}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 {$ifdef WSM_WASI}
 uses
-  SysUtils, Classes;
+  SysUtils, Classes, fpwidestring, wsm_utf8_locale;
 {$else}
 uses
-  SysUtils, Classes, Process;
+  SysUtils, Classes, Process, cwstring, wsm_utf8_locale;
 {$endif}
 
 const
@@ -71,27 +71,27 @@ const
   ExitTool = 7;
 {$ifdef WSM_WASI}
 { WASI-збирання: запускати нікого не можна, бо в Preview 1 запуску процесів
-  немає взагалі — ні в witness, ні в collector. Тому фронтенд тут не виконавець,
+  немає взагалі - ні в witness, ні в collector. Тому фронтенд тут не виконавець,
   а планувальник: він виводить ту саму послідовність команд, яку нативне
   збирання виконало б, і прямо каже, що не виконав жодної.
 
-  Вхід — документ «ключ значення» на stdin, як у wsm-preflight. Ключі — це ті
+  Вхід - документ "ключ значення" на stdin, як у wsm-preflight. Ключі - це ті
   самі опції, що командний рядок нативного збирання, і усталені значення ті
   самі: mount-point /mnt, system-file systems/desktop.scm, а report, disk, size,
   firmware і ack порожні. Порожній рядок і рядок, що починається з #,
-  ігноруються; незнайомий ключ — відмова з кодом 2, як незнайомий аргумент у
+  ігноруються; незнайомий ключ - відмова з кодом 2, як незнайомий аргумент у
   нативному збиранні.
 
   Що зникає разом із запуском, названо вголос, а не приховано:
-    * код виходу кожного читача. Нічого не запускалося, тож умову «preflight
-      упав, отже решта не виконується» перевірити неможливо: вона виводиться
+    * код виходу кожного читача. Нічого не запускалося, тож умову "preflight
+      упав, отже решта не виконується" перевірити неможливо: вона виводиться
       текстом у полі runs_if кожного кроку, але не обчислюється;
     * існування сусідніх бінарників. SiblingPath будується на argv[0], а argv у
       WASI-збиранні не читається взагалі, тому й перевірка існування зникає
       разом із ним, і команда виводиться без розв'язаного шляху.
 
   Семантичних перевірок тут немає і не додається: єдина перевірка, яку
-  wsm-install робить сам, — це перевірка коду виходу читача, а його без запуску
+  wsm-install робить сам, - це перевірка коду виходу читача, а його без запуску
   не існує. Решта перевірок належить читачам, і в WASI-збиранні їх виконує
   господар, який вирішує, чи запускати цей план. }
 const
@@ -116,10 +116,10 @@ type
 
 var
   Plan: array of TPlanStep;
-  PlanCount: Integer = 0;
+  PlanCount: LongInt = 0;
 
 { Відмова на вхід, якого прийняти неможливо: той самий код виходу 2, що й у
-  нативного збирання на незнайомий аргумент. Мовчазне «нічого не знайшов» дало
+  нативного збирання на незнайомий аргумент. Мовчазне "нічого не знайшов" дало
   б план із усталеними значеннями, який виглядає як план, а не як відмова. }
 procedure RefuseInput(const Reason: string);
 begin
@@ -132,13 +132,13 @@ end;
 
 { Розбір того самого рядка опцій, що приходить у командному рядку, але зі stdin.
   Ключі навмисно ті самі, що прапорці нативного збирання, і report приймається з
-  порожнім значенням: порожній report означає «звіт не подано», і саме від цього
+  порожнім значенням: порожній report означає "звіт не подано", і саме від цього
   залежить, чи буде в плані крок hwcheck. }
 procedure ReadOptions(var ReportPath, MountPoint, SystemFile, DiskPath,
                       SizeBytes, Firmware, Ack: string);
 var
   Line, Key, Value: string;
-  Space: Integer;
+  Space: LongInt;
 begin
   while not EOF(Input) do
   begin
@@ -189,7 +189,7 @@ end;
   точний argv. Аргументи копіюються, бо відкритий масив живе не довше за виклик. }
 procedure PlanStep(const Name, RunsIf: string; const Args: array of string);
 var
-  I: Integer;
+  I: LongInt;
 begin
   SetLength(Plan, PlanCount + 1);
   Plan[PlanCount].Name := Name;
@@ -204,26 +204,26 @@ end;
 type
   TStep = record
     Name: string;
-    Code: Integer;
+    Code: LongInt;
     Output: string;
   end;
 
 var
   Steps: array of TStep;
-  StepCount: Integer = 0;
+  StepCount: LongInt = 0;
 
 function SiblingPath(const Name: string): string;
 begin
   { Resolve next to this binary so a relocated install still finds its tools. }
-  Result := IncludeTrailingPathDelimiter(ExtractFileDir(ExpandFileName(ParamStr(0)))) + Name;
-  if not FileExists(Result) then
-    Result := Name;
+  SiblingPath := IncludeTrailingPathDelimiter(ExtractFileDir(ExpandFileName(ParamStr(0)))) + Name;
+  if not FileExists(SiblingPath) then
+    SiblingPath := Name;
 end;
 
-function RunToolCode(const Name: string; const Args: array of string; out Output: string): Integer;
+function RunToolCode(const Name: string; const Args: array of string; var Output: string): LongInt;
 var
   P: TProcess;
-  I: Integer;
+  I: LongInt;
   Bytes: TStringList;
   Acc: TMemoryStream;
   Buf: array[0..8191] of Byte;
@@ -231,45 +231,41 @@ var
 begin
   P := TProcess.Create(nil);
   Bytes := TStringList.Create;
-  try
-    P.Executable := SiblingPath(Name);
-    for I := Low(Args) to High(Args) do
-      P.Parameters.Add(Args[I]);
-    { Без poWaitOnExit: читаємо вивід ПОКИ процес працює. Інакше
-      дочірній процес, що виведе більше за буфер каналу (~64 КБ),
-      заблокується на записі, а ми — на очікуванні його завершення.
-      Інсталятор завис би без винятку й без коду виходу. }
-    P.Options := [poUsePipes, poStderrToOutPut];
-    { Без цієї перевірки відсутній сусідній інструмент давав
-      необроблений EProcess і код виходу 0 — тобто виглядав як успіх. }
-    if not FileExists(P.Executable) then
-    begin
-      Output := 'wsm-install: не знайдено інструмент ' + P.Executable;
-      Exit(ExitMissingTool);
-    end;
-    P.Execute;
-    Acc := TMemoryStream.Create;
-    try
-      repeat
-        N := P.Output.Read(Buf, SizeOf(Buf));
-        if N > 0 then
-          Acc.Write(Buf, N);
-      until (N = 0) and not P.Running;
-      P.WaitOnExit;
-      Acc.Position := 0;
-      Bytes.LoadFromStream(Acc);
-    finally
-      Acc.Free;
-    end;
-    Output := Trim(Bytes.Text);
-    Result := P.ExitStatus;
-  finally
+  P.Executable := SiblingPath(Name);
+  for I := Low(Args) to High(Args) do
+    P.Parameters.Add(Args[I]);
+  { Без poWaitOnExit: читаємо вивід ПОКИ процес працює. Інакше
+    дочірній процес, що виведе більше за буфер каналу (~64 КБ),
+    заблокується на записі, а ми - на очікуванні його завершення.
+    Інсталятор завис би без винятку й без коду виходу. }
+  P.Options := [poUsePipes, poStderrToOutPut];
+  { Без цієї перевірки відсутній сусідній інструмент давав
+    необроблений EProcess і код виходу 0 - тобто виглядав як успіх. }
+  if not FileExists(P.Executable) then
+  begin
+    Output := 'wsm-install: не знайдено інструмент ' + P.Executable;
     Bytes.Free;
     P.Free;
+    Exit(ExitMissingTool);
   end;
+  P.Execute;
+  Acc := TMemoryStream.Create;
+  repeat
+    N := P.Output.Read(Buf, SizeOf(Buf));
+    if N > 0 then
+      Acc.Write(Buf, N);
+  until (N = 0) and not P.Running;
+  P.WaitOnExit;
+  Acc.Position := 0;
+  Bytes.LoadFromStream(Acc);
+  Acc.Free;
+  Output := Trim(Bytes.Text);
+  RunToolCode := P.ExitStatus;
+  Bytes.Free;
+  P.Free;
 end;
 
-procedure Record_(const Name: string; Code: Integer; const Output: string);
+procedure Record_(const Name: string; Code: LongInt; const Output: string);
 begin
   SetLength(Steps, StepCount + 1);
   Steps[StepCount].Name := Name;
@@ -281,41 +277,41 @@ end;
 
 function JsonEscape(const Value: string): string;
 var
-  I: Integer;
+  I: LongInt;
   C: Char;
 begin
-  Result := '';
+  JsonEscape := '';
   for I := 1 to Length(Value) do
   begin
     C := Value[I];
     case C of
-      '"': Result := Result + '\"';
-      '\': Result := Result + '\\';
-      #9:  Result := Result + '\t';
-      #10: Result := Result + '\n';
-      #13: Result := Result + '\r';
+      '"': JsonEscape := JsonEscape + '\"';
+      '\': JsonEscape := JsonEscape + '\\';
+      #9:  JsonEscape := JsonEscape + '\t';
+      #10: JsonEscape := JsonEscape + '\n';
+      #13: JsonEscape := JsonEscape + '\r';
     else
       if C < #32 then
         { Керівний символ у JSON мусить бути екранований, а не
           замінений пробілом: інакше дані тихо спотворюються. }
-        Result := Result + '\u' + IntToHex(Ord(C), 4)
+        JsonEscape := JsonEscape + '\u' + IntToHex(Ord(C), 4)
       else
-        Result := Result + C;
+        JsonEscape := JsonEscape + C;
     end;
   end;
 end;
 {$ifdef WSM_WASI}
 { Друк плану. Форма максимально близька до нативної: schema, overall, applied і
   steps[] із тими самими полями step та output. Відрізняються рівно три речі, і
-  кожна з них — наслідок того, що нічого не запускалося:
+  кожна з них - наслідок того, що нічого не запускалося:
     * overall дорівнює planned; нативне збирання виводить ok або refused, а
       обидва ці значення означають, що читачі вже відповіли;
     * steps[].exit дорівнює null, а не числу: коду виходу не існує;
-    * додано executed:false, status, runs_if і command — точний argv, який
+    * додано executed:false, status, runs_if і command - точний argv, який
       нативне збирання передало б у процес. }
 procedure EmitPlan;
 var
-  I, J: Integer;
+  I, J: LongInt;
 begin
   Write('{"schema":"wsm-install-plan/1","overall":"planned"');
   Write(',"applied":false');
@@ -356,7 +352,7 @@ begin
   { Той самий порядок, що в нативному збиранні, і ті самі аргументи, включно з
     порожніми: нативне збирання передає --report і --size завжди, навіть коли
     значення порожнє, і план мусить це повторити, інакше він описує інший виклик.
-    Пропуски кроків — ті самі, що в нативному збиранні: hwcheck лише без
+    Пропуски кроків - ті самі, що в нативному збиранні: hwcheck лише без
     поданого звіту, classify лише з поданим звітом, partition лише з диском. }
   PlanStep('wsm-preflight', GateAlways,
     ['--mount-point', MountPoint, '--system-file', SystemFile,
@@ -377,10 +373,10 @@ var
   ReportPath, MountPoint, SystemFile, DiskPath, Firmware, Ack: string;
   SizeBytes: string;
   DiskGiven: Boolean;
-  I: Integer;
-  Code: Integer;
+  I: LongInt;
+  Code: LongInt;
   Output: string;
-  PreflightCode: Integer;
+  PreflightCode: LongInt;
   Overall: string;
 begin
   ReportPath := '';
@@ -424,7 +420,7 @@ begin
     WriteLn(StdErr, 'usage: wsm-install --report FILE [--mount-point DIR] ',
                     '[--system-file FILE] [--disk DEV --size BYTES ',
                     '--firmware uefi|bios --ack DEV]');
-    WriteLn(StdErr, 'wsm-install: --report обовʼязковий');
+    WriteLn(StdErr, 'wsm-install: --report обов''язковий');
     Halt(ExitUsage);
   end;
 
@@ -443,7 +439,7 @@ begin
   end;
 
   { --disk задано, але порожнім: раніше крок розмітки просто не додавався,
-    Overall лишався ok, і програма виходила з кодом 0 — хоча оператор
+    Overall лишався ok, і програма виходила з кодом 0 - хоча оператор
     просив розмітку. }
   if DiskGiven and (DiskPath = '') then
   begin
@@ -458,9 +454,9 @@ begin
      '--report', ReportPath], Output);
   Record_('preflight', PreflightCode, Output);
 
-  { Будь-який ненульовий код preflight означає «ставити не можна».
+  { Будь-який ненульовий код preflight означає "ставити не можна".
     Раніше зупиняли лише 1 і 6, а код 2 (usage), 3 (немає інструмента)
-    чи 7 (помилка інструмента) проходили далі — і програма спокійно
+    чи 7 (помилка інструмента) проходили далі - і програма спокійно
     доходила до розмітки на машині, куди ставити не можна. }
   if PreflightCode <> 0 then
   begin

@@ -1,0 +1,56 @@
+{
+  "schema_version": "1",
+  "id": "2026-12-12-kernel-bench-618-vs-stock",
+  "date_utc": "2026-12-12T00:00:00Z",
+  "series": "kernel-7.2.15-vs-6.18.67-wsm",
+  "methodology_id": "kernel-bench-median-v1",
+  "subject": "kernel",
+  "status": "ok",
+  "commit": null,
+  "ci": null,
+  "environment": {
+    "runner": "Gigabyte GA-H170-Gaming 3",
+    "arch": "x86_64",
+    "os": "Kali Linux",
+    "cpu": "Intel Core i5-6400",
+    "virtualization": "physical",
+    "frequency_pinned": true,
+    "notes": "16 GiB DDR4, GTX 1050 Ti (GP107 sm_61), Samsung SSD 850 EVO 120 GB; governor performance в обох прогонах"
+  },
+  "toolchain": { "compiler": null, "compiler_build": null, "flags": null },
+  "workload": {
+    "name": "userspace A/B: stock 7.2.15+kali-amd64 проти 6.18.67-wsm",
+    "corpus": "cuda-bw, fio, openssl, perf, stress, sysbench",
+    "files": null,
+    "command": "python3 bench.py --ask-sudo --label ...; compare.py --md"
+  },
+  "params": { "repetitions": null, "aggregation": "median", "discarded_first_run": null },
+  "results": [
+    { "metric": "cuda_d2d_delta", "value": -4.1, "unit": "%", "stat": "median", "state": "measured", "note": "45.61 -> 43.75 GB/s; verdict slower" },
+    { "metric": "cuda_d2h_delta", "value": 25.6, "unit": "%", "stat": "median", "state": "measured", "note": "9.88 -> 12.41 GB/s; faster" },
+    { "metric": "cuda_h2d_delta", "value": 25.0, "unit": "%", "stat": "median", "state": "measured", "note": "10.31 -> 12.89 GB/s; faster" },
+    { "metric": "fio_rand_read_4k_delta", "value": 5.7, "unit": "%", "stat": "median", "state": "measured", "note": "308.17 -> 325.66 MB/s, 75 237 -> 79 506 IOPS; faster" },
+    { "metric": "fio_seq_write_delta", "value": -7.1, "unit": "%", "stat": "median", "state": "measured", "note": "244.46 -> 227.13 MB/s; slower" },
+    { "metric": "openssl_chacha20_poly1305_delta", "value": -3.4, "unit": "%", "stat": "median", "state": "measured", "note": "1929.86 -> 1863.85 MB/s; slower" },
+    { "metric": "perf_epoll_wait_delta", "value": -17.1, "unit": "%", "stat": "median", "state": "measured", "note": "77 637 -> 64 376 ops/s; slower" },
+    { "metric": "sysbench_threads_4t_delta", "value": -6.8, "unit": "%", "stat": "median", "state": "measured", "note": "2806.42 -> 2614.86 events/s; slower" }
+  ],
+  "quality": { "files_total": null, "files_accepted": null, "files_stable": null, "rejected": [], "noise": "compare.py позначає verdict noise окремо; решта 16 рядків звіту - noise" },
+  "comparability": {
+    "comparable_with": [],
+    "not_comparable_reason": "Фізичне залізо, окрема серія; з Кісточкою і з QEMU/TCG не порівнювати"
+  },
+  "raw": {
+    "path": "tools/kernel-bench/results/2026-12-12-comparison-6.18-vs-stock.md",
+    "sha256": "1b076745c43e6c8a48eb962dadcef22f4513ff6f2a0c9b5b04a51a51f5c9ab7f",
+    "facts": { "rows_total": "26", "rows_significant": "10" }
+  },
+  "provenance": {
+    "reconstructed": true,
+    "source_paths": ["tools/kernel-bench/results/2026-12-12-comparison-6.18-vs-stock.md", "tools/kernel-bench/README.md"],
+    "confidence": "high",
+    "notes": "Включено лише 10 значущих рядків; повний набір - у comparison.md. Кількість повторів у README не вказана, тому null."
+  },
+  "conclusion": "6.18.67-wsm: прискорення CUDA H2D/D2H (+25%) і rand read (+5.7%), але epoll_wait -17.1%, seq write -7.1%, threads -6.8%.",
+  "next_action": "Регресію epoll_wait перевірити окремим прогоном перед висновком"
+}

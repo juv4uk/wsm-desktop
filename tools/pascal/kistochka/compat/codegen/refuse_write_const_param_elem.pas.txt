@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{$mode objfpc}{$H-}
+{$mode fpc}{$H-}
 program refuse_write_const_param_elem;
 procedure Q(const V: LongInt);
 var P: ^LongInt;

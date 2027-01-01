@@ -3,18 +3,18 @@
   Модель кроків інсталятора WSM (ADR 0012, docs/INSTALLER-UI.md).
 
   Це НЕ програма й не інтерфейс: жодного вікна, меню, циклу подій чи
-  малювання. Тут лише дані — які є кроки, які команди діють на кожному
+  малювання. Тут лише дані - які є кроки, які команди діють на кожному
   кроці, які з них вимкнені й чому, і в якому режимі працює інсталятор.
 
-  Навіщо окремо: малювання належить системі (vy_wm, vy_text), команди —
+  Навіщо окремо: малювання належить системі (vy_wm, vy_text), команди -
   реєстру vy_cmd. Модель можна перевірити статично, без екрана.
 
   Правило безпеки: цей модуль не вирішує, що безпечно. Рішення лишається
-  за wsm_install (Python). Тут — лише те, що показується й коли доступне.
+  за wsm_install (Python). Тут - лише те, що показується й коли доступне.
 }
 unit wsm_install_steps;
 
-{$mode objfpc}{$H+}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -31,10 +31,10 @@ const
   icJournal  = 'installer.journal';
 
 type
-  { Категорія доказовості факту про обладнання (docs/INSTALLER-UI.md §2). }
+  { Категорія доказовості факту про обладнання (docs/INSTALLER-UI.md #2). }
   TEvidence = (evProven, evKnownLimit, evNotAssessed);
 
-  { Режим роботи (docs/INSTALLER-UI.md §4). }
+  { Режим роботи (docs/INSTALLER-UI.md #4). }
   TMode = (moPreview, moFull);
 
   TStepCommand = record
@@ -57,7 +57,7 @@ type
   end;
 
 { Режим за наявністю профілю та його доказів.
-  Профіль без доказів дає попередній перегляд — не відмову. }
+  Профіль без доказів дає попередній перегляд - не відмову. }
 function ModeFor(ProfileFound, ProfileHasEvidence: Boolean): TMode;
 
 { Побудувати модель. Кроки 5 (виконання) і 6 (перевірка) доступні лише
@@ -77,9 +77,9 @@ implementation
 function ModeFor(ProfileFound, ProfileHasEvidence: Boolean): TMode;
 begin
   if ProfileFound and ProfileHasEvidence then
-    Result := moFull
+    ModeFor := moFull
   else
-    Result := moPreview;
+    ModeFor := moPreview;
 end;
 
 procedure AddCmd(var S: TStep; const Id: string; Enabled: Boolean;
@@ -144,7 +144,7 @@ begin
   AddStep(M, 'Перевірка', evNotAssessed);
   AddCmd(M.Steps[6], icJournal, True, '');
 
-  Result := M;
+  BuildModel := M;
 end;
 
 function FindCommand(const Model: TStepModel; StepIndex: LongInt;
@@ -152,7 +152,7 @@ function FindCommand(const Model: TStepModel; StepIndex: LongInt;
 var
   I: LongInt;
 begin
-  Result := -1;
+  FindCommand := -1;
   if (StepIndex < 0) or (StepIndex >= Model.Count) then
     Exit;
   for I := 0 to Model.Steps[StepIndex].CommandCount - 1 do
@@ -166,7 +166,7 @@ var
   I: LongInt;
 begin
   I := FindCommand(Model, StepIndex, CmdId);
-  Result := (I >= 0) and Model.Steps[StepIndex].Command[I].Enabled;
+  CanRun := (I >= 0) and Model.Steps[StepIndex].Command[I].Enabled;
 end;
 
 end.

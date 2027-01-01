@@ -1,0 +1,6 @@
+program RefuseStringLiteral;
+var
+  C: Char;
+begin
+  C := 'ab';
+end.

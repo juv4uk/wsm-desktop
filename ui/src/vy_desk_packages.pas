@@ -6,12 +6,12 @@
 }
 unit vy_desk_packages;
 
-{$mode objfpc}{$H+}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
 uses
-  vy_fm, vy_card, vy_frame;
+  vy_fm, vy_fm_fs, vy_card, vy_frame;
 
 const
   DeskPackageMax = 8;
@@ -40,7 +40,7 @@ type
   стає елементом. Пошкоджені картки пропускаються; жоден пакет не запускається. }
 
 function DeskPackageHasDeskIcon(const P: TDeskPackage): Boolean;
-procedure DeskPackagesLoad(Fs: TFs; const Root: string; out Packages: TDeskPackages);
+procedure DeskPackagesLoad(Fs: TFs; const Root: string; var Packages: TDeskPackages);
 
 { Малює 32x32 значок картки. FrameSet сам відсікає пікселі за межами кадру. }
 procedure DeskPackageDrawIcon(var F: TFrame; const P: TDeskPackage;
@@ -52,12 +52,12 @@ function SafeDirectoryName(const S: string): Boolean;
 var
   I: LongInt;
 begin
-  Result := (S <> '') and (S <> '.') and (S <> '..') and (Length(S) <= 255);
-  if not Result then
+  SafeDirectoryName := (S <> '') and (S <> '.') and (S <> '..') and (Length(S) <= 255);
+  if not SafeDirectoryName then
     Exit;
   for I := 1 to Length(S) do
     if (S[I] < ' ') or (S[I] = '/') or (Ord(S[I]) = 92) then
-      Exit(False);
+      begin SafeDirectoryName := False; Exit; end;
 end;
 
 procedure SortEntries(var E: TEntryArray);
@@ -86,8 +86,8 @@ var
 begin
   for I := 0 to Packages.Count - 1 do
     if Packages.Items[I].Card.Id = Id then
-      Exit(True);
-  Result := False;
+      begin HasPackageId := True; Exit; end;
+  HasPackageId := False;
 end;
 
 function DeskPackageHasDeskIcon(const P: TDeskPackage): Boolean;
@@ -96,11 +96,11 @@ var
 begin
   for I := 0 to P.Card.WinCount - 1 do
     if P.Card.Win[I].DeskIcon then
-      Exit(True);
-  Result := False;
+      begin DeskPackageHasDeskIcon := True; Exit; end;
+  DeskPackageHasDeskIcon := False;
 end;
 
-procedure DeskPackagesLoad(Fs: TFs; const Root: string; out Packages: TDeskPackages);
+procedure DeskPackagesLoad(Fs: TFs; const Root: string; var Packages: TDeskPackages);
 var
   Entries: TEntryArray;
   I: LongInt;
@@ -112,11 +112,11 @@ begin
   Packages.Rejected := 0;
   Packages.Truncated := False;
   SetLength(Packages.Items, 0);
-  if (Fs = nil) or (Root = '') or (Root[1] <> '/') then
+  if (Fs.Ctx = nil) or (Root = '') or (Root[1] <> '/') then
     Exit;
-  if not Fs.List(Root, Entries) then
+  if not FsList(Fs, Root, Entries) then
     Exit;
-  Packages.Truncated := Fs.Truncated;
+  Packages.Truncated := FsTruncated(Fs);
   SortEntries(Entries);
   for I := 0 to High(Entries) do
   begin
@@ -124,26 +124,26 @@ begin
       Continue;
     Dir := JoinPath(Root, Entries[I].Name);
     CardPath := JoinPath(Dir, 'package.card');
-    if not Fs.Exists(CardPath) then
+    if not FsExists(Fs, CardPath) then
       Continue;                         { не кожна тека є пакетом }
-    Err := Fs.ReadHead(CardPath, DeskPackageCardMax, Data);
+    Err := FsReadHead(Fs, CardPath, DeskPackageCardMax, Data);
     if (Err <> '') or not CardParse(Data, Card, Err) then
     begin
       Inc(Packages.Rejected);
       Continue;
     end;
-    if (Card.Run <> '') and not Fs.Exists(JoinPath(Dir, Card.Run)) then
+    if (Card.Run <> '') and not FsExists(Fs, JoinPath(Dir, Card.Run)) then
     begin
       Inc(Packages.Rejected);
       Continue;
     end;
     IconPath := JoinPath(Dir, Card.Icon);
-    if not Fs.Exists(IconPath) then
+    if not FsExists(Fs, IconPath) then
     begin
       Inc(Packages.Rejected);
       Continue;
     end;
-    Err := Fs.ReadHead(IconPath, DeskPackageIconMax, Data);
+    Err := FsReadHead(Fs, IconPath, DeskPackageIconMax, Data);
     if (Err <> '') or not CardIconParse(Data, Icon, Err) then
     begin
       Inc(Packages.Rejected);

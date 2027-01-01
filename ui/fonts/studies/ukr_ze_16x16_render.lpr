@@ -1,13 +1,13 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 {
-  Переглядач дослідних українських «з» на сітці 16×16.
+  Переглядач дослідних українських "з" на сітці 16x16.
   Показує координати, матриці, кількість пікселів і 4-зв'язні компоненти.
   --selftest перевіряє геометрію; --pbm FILE записує контактний аркуш PBM.
 }
 program ukr_ze_16x16_render;
 
-{$mode objfpc}{$H+}{$codepage UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   {$ifdef unix}cwstring,{$endif}
@@ -58,11 +58,11 @@ end;
 function GlyphAt(Panel: LongInt): TZeBitmap16;
 begin
   case Panel of
-    0: Result := ZeWave16;
-    1: Result := ZeTailed16;
-    2: Result := ZeDoubleHook16;
+    0: GlyphAt := ZeWave16;
+    1: GlyphAt := ZeTailed16;
+    2: GlyphAt := ZeDoubleHook16;
   else
-    Result := BlankGlyph;
+    GlyphAt := BlankGlyph;
   end;
 end;
 
@@ -70,7 +70,7 @@ procedure RunSelfTest;
 begin
   Failures := 0;
   Checks := 0;
-  Check('три авторські матриці мають 16×16 і різні форми', ZeStudy16SelfTest);
+  Check('три авторські матриці мають 16x16 і різні форми', ZeStudy16SelfTest);
   Check('порожня матриця структурно коректна, але має 0 пікселів',
         ZeBitmap16Valid(BlankGlyph) and
         (ZeBitmap16InkCount(BlankGlyph) = 0) and
@@ -95,8 +95,8 @@ var
   X, Y, Panel: LongInt;
   Glyph: TZeBitmap16;
 begin
-  WriteLn('Українська мала «з» — три варіанти, координати X зліва направо');
-  WriteLn('A — хвиля; B — хвостатий рух; C — подвійний гак');
+  WriteLn('Українська мала "з" - три варіанти, координати X зліва направо');
+  WriteLn('A - хвиля; B - хвостатий рух; C - подвійний гак');
   WriteLn('Y');
   Write('   ');
   for Panel := 0 to PanelCount - 1 do
@@ -117,11 +117,11 @@ begin
   end;
   WriteLn;
   WriteLn('Метрики:');
-  WriteLn('  A — пікселів: ', ZeBitmap16InkCount(ZeWave16),
+  WriteLn('  A - пікселів: ', ZeBitmap16InkCount(ZeWave16),
           '; окремих штрихів: ', ZeBitmap16ComponentCount(ZeWave16));
-  WriteLn('  B — пікселів: ', ZeBitmap16InkCount(ZeTailed16),
+  WriteLn('  B - пікселів: ', ZeBitmap16InkCount(ZeTailed16),
           '; окремих штрихів: ', ZeBitmap16ComponentCount(ZeTailed16));
-  WriteLn('  C — пікселів: ', ZeBitmap16InkCount(ZeDoubleHook16),
+  WriteLn('  C - пікселів: ', ZeBitmap16InkCount(ZeDoubleHook16),
           '; окремих штрихів: ', ZeBitmap16ComponentCount(ZeDoubleHook16));
 end;
 
@@ -132,33 +132,33 @@ var
   Glyph: TZeBitmap16;
 begin
   if FileExists(Path) then
-    raise Exception.Create('файл уже існує, не перезаписую: ' + Path);
-  AssignFile(F, Path);
+  begin
+    WriteLn(ErrOutput, 'Не вдалося записати PBM: файл уже існує, не перезаписую: ', Path);
+    Halt(2);
+  end;
+  Assign(F, Path);
   Rewrite(F);
-  try
-    WriteLn(F, 'P1');
-    WriteLn(F, '# A=хвиля B=хвостатий-рух C=подвійний-гак; кожна панель 16x16');
-    WriteLn(F, CanvasWidth, ' ', ZeGridSize);
-    for Y := 0 to ZeGridSize - 1 do
+  WriteLn(F, 'P1');
+  WriteLn(F, '# A=хвиля B=хвостатий-рух C=подвійний-гак; кожна панель 16x16');
+  WriteLn(F, CanvasWidth, ' ', ZeGridSize);
+  for Y := 0 to ZeGridSize - 1 do
+  begin
+    for Panel := 0 to PanelCount - 1 do
     begin
-      for Panel := 0 to PanelCount - 1 do
+      Glyph := GlyphAt(Panel);
+      for X := 1 to ZeGridSize do
       begin
-        Glyph := GlyphAt(Panel);
-        for X := 1 to ZeGridSize do
-        begin
-          if Glyph[Y][X] = '#' then
-            Write(F, '1 ')
-          else
-            Write(F, '0 ');
-        end;
-        if Panel < PanelCount - 1 then
+        if Glyph[Y][X] = '#' then
+          Write(F, '1 ')
+        else
           Write(F, '0 ');
       end;
-      WriteLn(F);
+      if Panel < PanelCount - 1 then
+        Write(F, '0 ');
     end;
-  finally
-    CloseFile(F);
+    WriteLn(F);
   end;
+  Close(F);
 end;
 
 begin
@@ -178,16 +178,8 @@ begin
     PrintContactSheet
   else if (ParamCount = 2) and (ParamStr(1) = '--pbm') then
   begin
-    try
-      WritePBM(ParamStr(2));
-      WriteLn('Створено контактний аркуш: ', ParamStr(2));
-    except
-      on E: Exception do
-      begin
-        WriteLn(ErrOutput, 'Не вдалося записати PBM: ', E.Message);
-        Halt(2);
-      end;
-    end;
+    WritePBM(ParamStr(2));
+    WriteLn('Створено контактний аркуш: ', ParamStr(2));
   end
   else
   begin

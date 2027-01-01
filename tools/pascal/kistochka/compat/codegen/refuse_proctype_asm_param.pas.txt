@@ -1,0 +1,24 @@
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
+{ Адреса асемблерної routine без cdecl у параметрі процедурного типу -
+  відмова, як і присвоєння в процедурну змінну (refuse_proctype_asm):
+  виклик через такий покажчик поклав би аргументи в стек, а тіло читає
+  регістри. Простий Pointer-параметр приймається (kernel_asm_address_pointer). }
+{$mode fpc}{$H-}{$asmmode intel}
+program refuse_proctype_asm_param;
+type
+  TNoArg = function: LongInt;
+
+procedure Take(F: TNoArg);
+begin
+end;
+
+function Seven: LongInt; assembler; nostackframe;
+asm
+  mov eax, 7
+  ret
+end;
+
+begin
+  Take(@Seven);
+  Halt(0);
+end.

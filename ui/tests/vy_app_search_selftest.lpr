@@ -1,11 +1,12 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 Vyshnia authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 { Самотест пошуку дій у всіх програмах каркаса. }
 program vy_app_search_selftest;
 
-{$mode objfpc}{$H+}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
+  {$IFDEF UNIX}cwstring,{$ENDIF}
   SysUtils, vy_actions, vy_app, vy_cells;
 
 var
@@ -20,7 +21,7 @@ begin
   end;
 end;
 
-{ TAppDraw = procedure(var G: TCellGrid) — сигнатура мусить збігатися
+{ TAppDraw = procedure(var G: TCellGrid) - сигнатура мусить збігатися
   з vy_app.pas:43, інакше компілятор не візьме @BlankDraw. }
 procedure BlankDraw(var G: TCellGrid); begin end;
 procedure NoOp; begin end;
@@ -28,12 +29,16 @@ procedure NoOp; begin end;
 var
   A, B, C, D, E, F, I: LongInt;
   R: TAppSearchResult;
-  Registry: PActionRegistry;
+  Registry: TActionRegistry;
   HiddenSpec, FoundSpec: TActionSpec;
   Error: TActionError;
-  ProgramName: string;
+  Legacy: PActionRegistry;
+  ProgramName: ShortString;
   CommandId: LongInt;
 begin
+  { Внутрішній текст - UTF-8 (літерали CP65001); локаль ранера дає CP_NONE. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   Failures := 0;
 
   A := AppDefine('Перша', 4, 2, @BlankDraw);
@@ -41,8 +46,8 @@ begin
   Check((A > 0) and (B > 0), 'обидві програми оголошено');
   C := AppAdopt('System', 2, 0);
   Check(C = 2, 'наявну програму прийнято у системний слот');
-  Check(AppActionRegistry(C) <> nil,
-    'реєстр системної AppAdopt-програми доступний глобальним споживачам');
+  Check(AppActionSnapshot(C, Registry) and (Registry.Count = 0),
+    'системна AppAdopt-програма читає порожню проєкцію Крони');
 
   { AppAction вимагає справжній обробник: nil тут перевіряв би лише відмову. }
   Check(AppAction(A, 'one.copy', 'Файл', 'Копіювати', '', @NoOp),
@@ -53,16 +58,28 @@ begin
     'дія другої програми зареєстрована');
   Check(AppCommand(C, 'system.copy', 'Файл', 'Копіювати', '', 42),
     'команду AppAdopt-програми зареєстровано');
+  Check(AppCommandDispatch(C, 42),
+    'AppAdopt-команда доходить до виконавця через Крону');
+  Check(not AppCommandDispatch(C, 43),
+    'невідома AppAdopt-команда не виконується');
+  Check(not AppCommandDispatch(A, 42),
+    'AppDefine-команда не обходить власний шлях виконання');
+  Check(AppEnable(C, 'system.copy', False, 'система тимчасово зайнята'),
+    'системну AppAdopt-команду вимкнено');
+  Check(not AppCommandDispatch(C, 42),
+    'вимкнена AppAdopt-команда блокується до системного обробника');
+  Check(AppEnable(C, 'system.copy', True, ''),
+    'системну AppAdopt-команду знову ввімкнено');
   Check(AppEnable(B, 'two.copy', False, 'недоступно в цій програмі'),
     'дію другої програми вимкнено');
 
-  { 1. Порожній запит — нічого. }
+  { 1. Порожній запит - нічого. }
   R := AppSearchActions('');
-  Check(R.Count = 0, 'порожній запит → нічого');
+  Check(R.Count = 0, 'порожній запит -> нічого');
 
   { Неопублікована дія у зовнішньому реєстрі не повинна з'явитися в UI-пошуку. }
-  Registry := AppActionRegistry(A);
-  Check(Registry <> nil, 'реєстр користувацької програми доступний');
+  Check(AppActionSnapshot(A, Registry),
+    'проєкція дій користувацької програми доступна');
   HiddenSpec := Default(TActionSpec);
   HiddenSpec.Identifier := 'one.hidden';
   HiddenSpec.Caption := 'Прихована';
@@ -70,15 +87,20 @@ begin
   HiddenSpec.Group := 'app';
   HiddenSpec.Order := 2;
   HiddenSpec.Contexts := [acWindow];
-  if Registry <> nil then
-    Check(ActionRegistryRegister(Registry^, HiddenSpec, Error),
-      'неприв’язану дію додано до зовнішнього реєстру');
+  Check(AppActionRegister(A, HiddenSpec, Error),
+    'неприв''язану дію додано безпосередньо до Крони');
+  Legacy := AppActionRegistry(A);
+  Check(Legacy <> nil, 'застарілий читач отримує лише проєкцію Крони');
+  if Legacy <> nil then
+    Legacy^.Items[0].Caption := 'Підмінений локальний підпис';
+  Check(AppActionAt(A, 0, FoundSpec) and (FoundSpec.Caption = 'Копіювати'),
+    'зміна legacy-проєкції не змінює канонічну дію Крони');
   R := AppSearchActions('Прихована');
-  Check(R.Count = 0, 'неприв’язана дія прихована від пошуку');
+  Check(R.Count = 0, 'неприв''язана дія прихована від пошуку');
 
-  { 2. «Копіювати» є у двох AppDefine і одній AppAdopt-програмі. }
+  { 2. "Копіювати" є у двох AppDefine і одній AppAdopt-програмі. }
   R := AppSearchActions('Копіювати');
-  Check(R.Count = 3, '«Копіювати» знайдено в усіх трьох програмах');
+  Check(R.Count = 3, '"Копіювати" знайдено в усіх трьох програмах');
   Check((R.Hits[0].App = C) and (R.Hits[1].App = A) and
     (R.Hits[2].App = B), 'системні й користувацькі слоти мають стабільний порядок');
   Check((R.Hits[0].Score = R.Hits[1].Score) and
@@ -106,12 +128,12 @@ begin
 
   { 4. Унікальна дія знаходиться одна. }
   R := AppSearchActions('Вставити');
-  Check(R.Count = 1, '«Вставити» → одна дія');
+  Check(R.Count = 1, '"Вставити" -> одна дія');
   Check(R.Hits[0].App = A, 'і саме в першій програмі');
 
-  { 5. Немає збігу — нічого. }
+  { 5. Немає збігу - нічого. }
   R := AppSearchActions('нічого такого');
-  Check(R.Count = 0, 'немає збігу → нічого');
+  Check(R.Count = 0, 'немає збігу -> нічого');
 
   { Top-64: пізніший точний збіг має витіснити ранні слабші збіги. }
   D := AppDefine('Насичена перша', 4, 2, @BlankDraw);

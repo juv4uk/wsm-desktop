@@ -1,15 +1,15 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  Піксельний шрифт «Вишнева» (#948): формат, повнота абетки, актуальність генерації;
+  Піксельний шрифт "Вишнева" (#948): формат, повнота абетки, актуальність генерації;
   чистий FPC (замінює tests/test_ui_font.py).
   Запуск: font_selftest <корінь репозиторію>
 }
 program font_selftest;
 
-{$mode objfpc}{$H+}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
-  SysUtils, Classes, vy_fontgen;
+  SysUtils, Classes, vy_fontgen, cwstring;
 
 const
   UkLower: array[0..32] of LongInt = (
@@ -39,37 +39,34 @@ function ReadAll(const Path: string): string;
 var
   F: TFileStream;
 begin
-  Result := '';
+  ReadAll := '';
   if not FileExists(Path) then
     Exit;
   F := TFileStream.Create(Path, fmOpenRead or fmShareDenyNone);
-  try
-    SetLength(Result, F.Size);
-    if F.Size > 0 then
-      F.ReadBuffer(Result[1], F.Size);
-  finally
-    F.Free;
-  end;
+  SetLength(ReadAll, F.Size);
+  if F.Size > 0 then
+    F.ReadBuffer(ReadAll[1], F.Size);
+  F.Free;
 end;
 
 function Has(Code: LongInt): Boolean;
 begin
-  Result := FontFind(Glyphs, Code) >= 0;
+  Has := FontFind(Glyphs, Code) >= 0;
 end;
 
 function Gl(Code: LongInt): TGlyph;
 var
   I: LongInt;
 begin
-  FillChar(Result, SizeOf(Result), 0);
+  FillChar(Gl, SizeOf(Gl), 0);
   I := FontFind(Glyphs, Code);
   if I >= 0 then
-    Result := Glyphs[I];
+    Gl := Glyphs[I];
 end;
 
 function SameShape(const A, B: TGlyph): Boolean;
 begin
-  Result := (A.Width = B.Width) and CompareMem(@A.Data[0], @B.Data[0], FontCell);
+  SameShape := (A.Width = B.Width) and CompareMem(@A.Data[0], @B.Data[0], FontCell);
 end;
 
 function Rejects(const Body: string): Boolean;
@@ -78,9 +75,9 @@ var
   G: TGlyphs;
 begin
   G := FontParse(Body, E);
-  Result := E <> '';
+  Rejects := E <> '';
   if G <> nil then
-    Result := True;   { ненульовий результат при помилці — теж привід }
+    Rejects := True;   { ненульовий результат при помилці - теж привід }
 end;
 
 const
@@ -167,6 +164,8 @@ begin
 end;
 
 begin
+  DefaultSystemCodePage := 65001;
+  SetMultiByteConversionCodePage(65001);
   if ParamCount < 1 then
   begin
     WriteLn('використання: font_selftest <корінь репозиторію>');

@@ -3,12 +3,13 @@
   З параметром --selftest ФАЙЛ.pbm додатково зберігає кадр із вусами. }
 program vy_app_selftest;
 
-{$mode objfpc}{$H+}
-{$codepage UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
+
 
 uses
+  vy_wm_types,
   cwstring, SysUtils, vy_region, vy_frame, vy_cells, vy_events, vy_cmd, vy_core,
-  vy_wm, vy_scene, vy_star, vy_app, vy_lichylnyk, vy_editor, vy_out;
+  vy_scene, vy_star, vy_app, vy_lichylnyk, vy_desk_app, vy_editor, vy_out, vy_wm_menu, vy_wm_paint, vy_wm_windows;
 
 var
   Wm: TWm;
@@ -32,17 +33,17 @@ begin
   CoreHandle(Wm, Reg, E, Dmg);
 end;
 
-{ Команда пункту меню активної програми за підписом; MiDisabled - 100 означає «нема». }
+{ Команда пункту меню активної програми за підписом; MiDisabled - 100 означає "нема". }
 function MenuCmd(const Text: string): LongInt;
 var
   M, I, A: LongInt;
 begin
-  Result := -100;
+  MenuCmd := -100;
   A := ActiveApp(Wm);
   for M := 0 to 9 do
     for I := 0 to Wm.Apps[A].MenuCount[M] - 1 do
       if Wm.Apps[A].MenuItems[M, I].Text = Text then
-        Exit(Wm.Apps[A].MenuItems[M, I].Cmd);
+        begin MenuCmd := Wm.Apps[A].MenuItems[M, I].Cmd; Exit; end;
 end;
 
 procedure Nothing;
@@ -58,6 +59,11 @@ var
   P, W, X, Y, Q, R, S, I: LongInt;
   LongText: string;
 begin
+  { Внутрішній текст самотесту - UTF-8. Локаль ранера дає
+    CP_NONE, і текст, зібраний у рантаймі, перекодовувався інакше за літерали.
+    Фіксуємо сторінку явно, щоб підписи меню збігалися побайтово. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   RegInit(Reg);
   RegisterStandard(Reg);
   BuildStartDesktop(Wm, F);
@@ -69,7 +75,10 @@ begin
     (Wm.Apps[0].MenuItems[0, 3].Text = 'Вимкнути') and
     (Wm.Apps[0].MenuItems[0, 3].Cmd = MiDisabled));
   P := LichylnykRegister;
-  Check('програму зареєстровано один раз', (P = AppFirstUser) and (AppCount = 1));
+  Check('Лічильник, Стіл, Диски, Служби й Мережа зареєстровані',
+    (P = AppFirstUser) and (AppCount = 5) and (DeskApp = AppFirstUser + 1));
+  Check('Стіл є в загальному меню запуску',
+    MenuCmd('Стіл...') = CmdLaunch + 1);
   Check('пункт запуску в меню столу', MenuCmd('Лічильник...') = CmdLaunch);
 
   AppOpen(Wm, P, Dmg);
@@ -79,7 +88,7 @@ begin
   Check('глобальна power-група доступна з вікна програми',
     (MenuCmd('Перезавантажити') = MiDisabled) and
     (MenuCmd('Вимкнути') = MiDisabled));
-  Check('система додає «Закрити вікно»', MenuCmd('Закрити вікно') = cmClose);
+  Check('система додає "Закрити вікно"', MenuCmd('Закрити вікно') = cmClose);
 
   Send(MakeKey(kUp, 0));
   Send(MakeKey(kUp, 0));
@@ -128,8 +137,10 @@ begin
   X := Wm.Win[W].X + Wm.Win[W].W div 2;
   Y := Wm.Win[W].Y + Wm.Win[W].H div 2;
   Send(MakeMouse(evMouseMenu, X, Y));
-  Check('вуса редактора: обрані дії', Wm.StarOpen and (StarItemCount(stMenuApp) = 5) and
-    (StarItem(stMenuApp, 0).Text = 'Копіювати') and (StarItem(stMenuApp, 3).Text = 'Зберегти'));
+  { "Зберегти" немає навмисно: файл щойно відкрито, змін немає, і пункт, що
+    нічого не зробить, у вуса не потрапляє (меню збирає лише доступні дії). }
+  Check('вуса редактора: обрані дії', Wm.StarOpen and (StarItemCount(stMenuApp) = 4) and
+    (StarItem(stMenuApp, 0).Text = 'Копіювати') and (StarItem(stMenuApp, 3).Text = 'Зібрати'));
   Send(MakeMouse(evMouseMove, X + StarTipDX[1], Y + StarTipDY[1]));
   Send(MakeMouse(evMouseUp, X + StarTipDX[1], Y + StarTipDY[1]));
   Check('вус редактора ставить його команду в чергу', (Wm.AppCmdN = 1) and
@@ -141,7 +152,7 @@ begin
   Check('довга назва програми відхиляється',
     AppDefine(LongText, 2, 2, @BlankDraw) < 0);
   Q := AppDefine('Межа Файл', 2, 2, @BlankDraw);
-  Check('програму межі Файл створено', Q = AppFirstUser + 1);
+  Check('програму межі Файл створено', Q = AppFirstUser + 5);
   LongText := StringOfChar('M', 32);
   Check('заголовок меню понад 31 байт відхиляється',
     not AppAction(Q, 'long.menu', LongText, 'Дія', '', @Nothing) and (AppError <> ''));
@@ -170,7 +181,7 @@ begin
     (Wm.Apps[Q].MenuItems[0, 13].Cmd = MiDisabled));
 
   R := AppDefine('Межа рисок', 2, 2, @BlankDraw);
-  Check('програму межі рисок створено', R = AppFirstUser + 2);
+  Check('програму межі рисок створено', R = AppFirstUser + 6);
   for I := 1 to 8 do
     Check('реєструється пункт інструментів ' + IntToStr(I),
       AppAction(R, 'tool.' + IntToStr(I), 'Інструменти',
@@ -193,12 +204,12 @@ begin
     Wm.Apps[R].MenuItems[1, 15].Text = 'Після риски 4');
 
   S := AppDefine('Межа заголовків', 2, 2, @BlankDraw);
-  Check('програму межі заголовків створено', S = AppFirstUser + 3);
+  Check('програму межі заголовків створено', S = AppFirstUser + 7);
   for I := 1 to MenuTitles - 2 do
     Check('реєструється заголовок ' + IntToStr(I),
       AppAction(S, 'header.' + IntToStr(I), 'Розділ ' + IntToStr(I),
         'Пункт ' + IntToStr(I), '', @Nothing));
-  Check('дев’ятий власний заголовок відхиляється',
+  Check('дев''ятий власний заголовок відхиляється',
     not AppAction(S, 'header.overflow', 'Розділ 9', 'Зайвий пункт', '', @Nothing) and
     (AppError <> ''));
   AppBuildMenu(Wm, S);

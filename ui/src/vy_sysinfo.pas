@@ -12,12 +12,9 @@
 }
 unit vy_sysinfo;
 
-{$mode objfpc}{$H+}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 interface
-
-uses
-  vy_shepherd;
 
 const
   SyMaxText = 262144;     { довший файл вважається хибним }
@@ -30,8 +27,8 @@ type
   end;
 
   TSysInfo = record
-    Label_: string[63];   { «GNU with Linux-Libre 7.3.5» з parameters }
-    Kernel: string[47];   { «Linux-Libre 7.3.5» }
+    Label_: string[63];   { "GNU with Linux-Libre 7.3.5" з parameters }
+    Kernel: string[47];   { "Linux-Libre 7.3.5" }
     ArgCount: LongInt;    { аргументів ядра }
     Gen: LongInt;         { номер поточного покоління, -1 якщо невідомо }
     GenCount: LongInt;    { скільки покоління знайдено }
@@ -43,23 +40,23 @@ type
 
 { Прибирає рядки, що повністю складаються з коментаря (;...): розбирач S-виразів їх не знає. }
 function SysStripComments(const S: string): string;
-{ Назва ядра з підпису запису завантажувача: «GNU with Linux 6.18» -> «Linux 6.18». }
+{ Назва ядра з підпису запису завантажувача: "GNU with Linux 6.18" -> "Linux 6.18". }
 function KernelFromLabel(const L: string): string;
 { Розбирає вміст файлу parameters. Повертає '' або опис помилки. }
 function SysParseParameters(const Text: string; var Info: TSysInfo): string;
 { Розбирає вміст manifest (підтримуються версії 3 і 4). Повертає '' або опис помилки. }
 function SysParseManifest(const Text: string; var Info: TSysInfo): string;
-{ Номер із назви «system-12-link»; -1, якщо назва інша. }
+{ Номер із назви "system-12-link"; -1, якщо назва інша. }
 function SysGenNumber(const LinkName: string): LongInt;
 { Усе разом із кореня Root. Повертає '' або опис першої помилки (частина полів може бути
   заповнена). }
-function SysRead(const Root: string; out Info: TSysInfo): string;
+function SysRead(const Root: string; var Info: TSysInfo): string;
 
 implementation
 
 uses
-  vy_os_types, vy_os
-  {$IFDEF UNIX}, BaseUnix{$ENDIF};
+  vy_os_types, vy_os, vy_sexpr
+  {$IFDEF UNIX}{$IFNDEF WSM_KERNEL}, BaseUnix{$ENDIF}{$ENDIF};
 
 function SysStripComments(const S: string): string;
 var
@@ -68,7 +65,7 @@ var
   J: LongInt;
   Skip: Boolean;
 begin
-  Result := '';
+  SysStripComments := '';
   Start := 1;
   for I := 1 to Length(S) + 1 do
     if (I > Length(S)) or (S[I] = #10) then
@@ -80,7 +77,7 @@ begin
         Inc(J);
       Skip := (J <= Length(Line)) and (Line[J] = ';');
       if not Skip and ((I <= Length(S)) or (Line <> '')) then
-        Result := Result + Line + #10;
+        SysStripComments := SysStripComments + Line + #10;
     end;
 end;
 
@@ -89,9 +86,9 @@ const
   Pref = 'GNU with ';
 begin
   if Copy(L, 1, Length(Pref)) = Pref then
-    Result := Copy(L, Length(Pref) + 1, Length(L))
+    KernelFromLabel := Copy(L, Length(Pref) + 1, Length(L))
   else
-    Result := L;
+    KernelFromLabel := L;
 end;
 
 function SysParseParameters(const Text: string; var Info: TSysInfo): string;
@@ -99,8 +96,8 @@ var
   T: TSxTree;
   Root, P, C, K: LongInt;
 begin
-  Result := SxParse(SysStripComments(Text), T);
-  if Result <> '' then
+  SysParseParameters := SxParse(SysStripComments(Text), T);
+  if SysParseParameters <> '' then
     Exit;
   Root := SxChild(T, 0);
   if (Root < 0) or (T.N[Root].Kind <> SxList) or (SxChild(T, Root) < 0) or
@@ -139,8 +136,8 @@ var
 begin
   Info.PkgTotal := 0;
   Info.PkgCount := 0;
-  Result := SxParse(SysStripComments(Text), T);
-  if Result <> '' then
+  SysParseManifest := SxParse(SysStripComments(Text), T);
+  if SysParseManifest <> '' then
     Exit;
   Root := SxChild(T, 0);
   if (Root < 0) or (T.N[Root].Kind <> SxList) or (SxChild(T, Root) < 0) or
@@ -194,7 +191,7 @@ var
   Mid: string;
   N, I: LongInt;
 begin
-  Result := -1;
+  SysGenNumber := -1;
   if (Length(LinkName) <= Length(Pref) + Length(Suf)) or
      (Copy(LinkName, 1, Length(Pref)) <> Pref) or
      (Copy(LinkName, Length(LinkName) - Length(Suf) + 1, Length(Suf)) <> Suf) then
@@ -209,56 +206,59 @@ begin
       Exit;
     N := N * 10 + Ord(Mid[I]) - Ord('0');
   end;
-  Result := N;
+  SysGenNumber := N;
 end;
 
-function ReadText(const Path: string; out Text: string): string;
+function ReadText(const Path: string; var Text: string): string;
 var
   F: TOsFile;
   N: Int64;
   R: TOsResult;
 begin
   Text := '';
-  Result := '';
+  ReadText := '';
   if OsFileExists(Path) <> osOk then
     Exit('немає файла ' + OsExtractFileName(Path));
 
   { Без try..except: TOsFile не кидає, а повертає код. У ядрі винятків
     немає, і покладатись на них тут означало б зробити модуль
     непридатним саме там, де він потрібен. }
-  F := TOsFile.Create;
-  try
-    R := F.Open(Path);
-    if R <> osOk then
-      Exit('не вдалося відкрити ' + OsExtractFileName(Path) + ': ' + OsResultText(R));
-    N := F.Size;
-    if (N <= 0) or (N > SyMaxText) then
-      Exit('файл ' + OsExtractFileName(Path) + ' порожній або завеликий');
-    R := F.ReadAll(Text);
-    if R <> osOk then
-    begin
-      Text := '';
-      Exit('не вдалося прочитати ' + OsExtractFileName(Path) + ': ' + OsResultText(R));
-    end;
-  finally
-    F.Free;
+  OsFileInit(F);
+  R := OsFileOpen(F, Path);
+  if R <> osOk then
+    Exit('не вдалося відкрити ' + OsExtractFileName(Path) + ': ' + OsResultText(R));
+  N := F.Size;
+  if (N <= 0) or (N > SyMaxText) then
+  begin
+    OsFileClose(F);
+    Exit('файл ' + OsExtractFileName(Path) + ' порожній або завеликий');
   end;
+  R := OsFileReadAll(F, Text);
+  if R <> osOk then
+  begin
+    Text := '';
+    OsFileClose(F);
+    Exit('не вдалося прочитати ' + OsExtractFileName(Path) + ': ' + OsResultText(R));
+  end;
+  OsFileClose(F);
 end;
 
 {$IFDEF UNIX}
+{$IFNDEF WSM_KERNEL}
 function LinkTarget(const Path: string): string;
 var
   Buf: array[0..1023] of Char;
   N: LongInt;
 begin
-  Result := '';
+  LinkTarget := '';
   N := fpReadLink(PChar(Path), @Buf[0], SizeOf(Buf) - 1);
   if N > 0 then
-    SetString(Result, PChar(@Buf[0]), N);
+    SetString(LinkTarget, PChar(@Buf[0]), N);
 end;
 {$ENDIF}
+{$ENDIF}
 
-function SysRead(const Root: string; out Info: TSysInfo): string;
+function SysRead(const Root: string; var Info: TSysInfo): string;
 var
   Text, E1, E2: string;
   SR: TOsSearchRec;
@@ -268,7 +268,7 @@ begin
   FillChar(Info, SizeOf(Info), 0);
   Info.Gen := -1;
   Info.Booted := 0;
-  Result := '';
+  SysRead := '';
   E1 := ReadText(Root + '/run/current-system/parameters', Text);
   if E1 = '' then
     E1 := SysParseParameters(Text, Info);
@@ -277,7 +277,7 @@ begin
     E2 := SysParseManifest(Text, Info);
   { покоління }
   Max := -1;
-  { Обхід через шар: кінець переліку — це osNotFound, а не помилка,
+  { Обхід через шар: кінець переліку - це osNotFound, а не помилка,
     і саме на цьому тримається цикл. }
   if OsFindFirst(Root + '/var/guix/profiles/system-*-link', OS_FA_ANY, SR) = osOk then
   begin
@@ -292,6 +292,14 @@ begin
     until OsFindNext(SR) <> osOk;
     OsFindClose(SR);
   end;
+  {$IFDEF WSM_KERNEL}
+  { У ядрі не читаємо host symlink-и; невідомий стан чесніший за припущення. }
+  Cur := '';
+  Boot := '';
+  if Max >= 0 then
+    Info.Gen := Max;
+  Info.Booted := 0;
+  {$ELSE}
   {$IFDEF UNIX}
   G := SysGenNumber(LinkTarget(Root + '/var/guix/profiles/system'));
   if G >= 0 then
@@ -308,10 +316,11 @@ begin
   if Max >= 0 then
     Info.Gen := Max;
   {$ENDIF}
+  {$ENDIF}
   if E1 <> '' then
-    Result := E1
+    SysRead := E1
   else if E2 <> '' then
-    Result := E2;
+    SysRead := E2;
 end;
 
 end.

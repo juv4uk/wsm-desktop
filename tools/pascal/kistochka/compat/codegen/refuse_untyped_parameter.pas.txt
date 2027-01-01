@@ -1,0 +1,9 @@
+program RefuseUntypedParameter;
+procedure Touch(var X);
+begin
+end;
+var
+  V: LongInt;
+begin
+  Touch(V);
+end.

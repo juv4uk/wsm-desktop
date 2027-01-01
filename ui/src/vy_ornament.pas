@@ -4,19 +4,19 @@
 
   Орнамент це відображення програми SENS через її канонічний потік T5M (специфікація
   SENS-UA-TRICOLOR-0.1 у репозиторії sens). Фізичний .sens це байти 0..242, у кожному п'ять
-  тритів за основою 3 (старший перший). Один трит це одна позиція «сектора»; позиції йдуть
+  тритів за основою 3 (старший перший). Один трит це одна позиція "сектора"; позиції йдуть
   від центру назовні рядками (рядок r має r+1 позицій), а сім інших секторів це дзеркала.
   Трит 0 чорний, 1 червоний, 2 білий; усе після останнього триту біле.
 
   Тут орнамент не малюється наперед: для будь-якої точки обчислюється її трит зворотним
-  відображенням (точка → орбіта → номер триту). Це дає той самий результат, що й пряме
+  відображенням (точка -> орбіта -> номер триту). Це дає той самий результат, що й пряме
   малювання орбіт у переглядачі SENS, і не потребує пам'яті під картинку.
 
   Дані: байти lib/compiler-nucleus.sens (ядро компілятора SENS), див. vy_ornament_data.inc.
 }
 unit vy_ornament;
 
-{$mode objfpc}{$H+}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -50,7 +50,7 @@ var
 { Трит із номером Index у потоці (без перевірки меж). }
 function RawTrit(Index: LongInt): LongInt;
 begin
-  Result := (OrnData[Index div 5] div Pow3[Index mod 5]) mod 3;
+  RawTrit := (OrnData[Index div 5] div Pow3[Index mod 5]) mod 3;
 end;
 
 procedure Prepare;
@@ -79,13 +79,13 @@ end;
 function OrnamentSide: LongInt;
 begin
   Prepare;
-  Result := Side;
+  OrnamentSide := Side;
 end;
 
 function OrnamentTritCount: LongInt;
 begin
   Prepare;
-  Result := Count;
+  OrnamentTritCount := Count;
 end;
 
 function OrnamentTritAt(PX, PY: LongInt): LongInt;
@@ -113,7 +113,7 @@ begin
   Index := Row * (Row + 1) div 2 + Col;
   if Index >= Count then
     Exit(OrnWhite);
-  Result := RawTrit(LongInt(Index));
+  OrnamentTritAt := RawTrit(LongInt(Index));
 end;
 
 function Reflect(V: Int64; Period: LongInt): LongInt;
@@ -125,14 +125,14 @@ begin
     M := M + 2 * Int64(Period);
   if M >= Period then
     M := 2 * Int64(Period) - 1 - M;
-  Result := LongInt(M);
+  Reflect := LongInt(M);
 end;
 
 function OrnamentTritWorld(OX, OY: Int64): LongInt;
 begin
   Prepare;
   { центр орнаменту в початку площини: зсуваємо на половину сторони }
-  Result := OrnamentTritAt(Reflect(OX + Side div 2, Side), Reflect(OY + Side div 2, Side));
+  OrnamentTritWorld := OrnamentTritAt(Reflect(OX + Side div 2, Side), Reflect(OY + Side div 2, Side));
 end;
 
 end.

@@ -9,20 +9,20 @@
 
 program wsm_profile_slug;
 
-{$mode objfpc}{$H+}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
-  SysUtils, Classes, fpjson, jsonparser;
+  SysUtils, Classes, fpjson, jsonparser, cwstring;
 
 function RealPath(const P: string): string;
 begin
-  Result := ExcludeTrailingPathDelimiter(ExpandFileName(P));
+  RealPath := ExcludeTrailingPathDelimiter(ExpandFileName(P));
 end;
 
-{ Чи лежить A під B (обидва вже розвʼязані). }
+{ Чи лежить A під B (обидва вже розв'язані). }
 function IsUnder(const A, B: string): Boolean;
 begin
-  Result := (A = B) or (Copy(A, 1, Length(B) + 1) = B + PathDelim);
+  IsUnder := (A = B) or (Copy(A, 1, Length(B) + 1) = B + PathDelim);
 end;
 
 function Check(const DocText, Dir, Root: string): string;
@@ -31,16 +31,16 @@ var
   Slug, RealDir, RealRoot, Expected, Tail: string;
   i: LongInt;
 begin
-  Result := '';
+  Check := '';
   RealDir := RealPath(Dir);
   RealRoot := RealPath(Root);
 
-  { Оригінал викликає resolve(strict=True) — неіснуюча тека це відмова. }
+  { Оригінал викликає resolve(strict=True) - неіснуюча тека це відмова. }
   if not DirectoryExists(RealDir) then
-    Exit('evidence directory is outside the profiles root: no such directory');
+    begin Check := 'evidence directory is outside the profiles root: no such directory'; Exit; end;
 
   if not IsUnder(RealDir, RealRoot) then
-    Exit('evidence directory is outside the profiles root');
+    begin Check := 'evidence directory is outside the profiles root'; Exit; end;
 
   if RealDir = RealRoot then
     Expected := ''
@@ -54,14 +54,11 @@ begin
   end;
 
   Doc := GetJSON(DocText);
-  try
     Slug := Doc.FindPath('profile.slug').AsString;
-  finally
-    Doc.Free;
-  end;
+  Doc.Free;
 
   if Slug <> Expected then
-    Result := 'slug ''' + Slug + ''' does not match the directory ''' + Expected + '''';
+    Check := 'slug ''' + Slug + ''' does not match the directory ''' + Expected + '''';
 end;
 
 var
@@ -73,10 +70,7 @@ begin
     Halt(2);
   end;
   F := TStringList.Create;
-  try
     F.LoadFromFile(ParamStr(1));
     WriteLn(Check(F.Text, ParamStr(2), ParamStr(3)));
-  finally
-    F.Free;
-  end;
+  F.Free;
 end.

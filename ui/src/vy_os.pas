@@ -5,35 +5,28 @@
   Модулі ui/src звикли до SysUtils і Classes. У вільному середовищі їх
   немає, тому все, що справді потрібне, зібрано тут під іменами з
   префіксом Os. Префікс не косметика: коли в тому самому `uses`
-  стоять і SysUtils, і vy_os, голе ім'я вибирає SysUtils — і шар
+  стоять і SysUtils, і vy_os, голе ім'я вибирає SysUtils - і шар
   непомітно перестає бути шаром.
 
   Обсяг узято не з голови, а з інвентаря docs/K3-DEPENDENCIES.md: поза
   System в ui/src лишається 16 імен, і 60% з них це OsIntToStr та
-  OsTrim. Тут саме вони, а не «все, що може знадобитись».
+  OsTrim. Тут саме вони, а не "все, що може знадобитись".
 
   Дві реалізації, одна API:
-    vy_os_host.pas    — Linux, тести, звичайна збірка;
-    vy_os_kernel.pas  — ядро (K0-K2), без SysUtils.
+    vy_os_host.pas    - Linux, тести, звичайна збірка;
+    vy_os_kernel.pas  - ядро (K0-K2), без SysUtils.
 
-  Вибір — дефініцією WSM_KERNEL, а не втіканням у модулі-споживачі.
+  Вибір - дефініцією WSM_KERNEL, а не втіканням у модулі-споживачі.
 }
 
 unit vy_os;
 
-{$mode objfpc}{$H+}{$codepage UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
 uses
   vy_os_types;
-
-const
-  { Мінімальний набір специфікаторів: в ui/src уживаються лише ці два.
-    Ширина й точність не підтримуються навмисно — їх ніхто не просив,
-    а мовчазна підтримка «на всяк випадок» це те, від чого шар має
-    захищати. }
-  OsFormatMaxArgs = 8;
 
 type
   TOsStringArray = array of string;
@@ -45,47 +38,58 @@ type
 
     Чому не масив рядків: IndexOf на масиві був би лінійним на кожен
     додаток, а Add у циклі дав би квадрат. }
-  TOsStringSet = class
-  private
-    FItems: array of string;
-    FCount: LongInt;
-    function Find(const S: string; out Index: LongInt): Boolean;
-  public
-    constructor Create;
-    function Add(const S: string): LongInt;   { індекс; -1 якщо вже був }
-    function IndexOf(const S: string): LongInt;
-    function Get(Index: LongInt): string;
-    procedure Clear;
-    property Count: LongInt read FCount;
-    function Text: string;
+  { Множина рядків без класів: запис і звичайні процедури.
+
+    Чому не клас: усе, що потрапляє в образ системи, мусить бути
+    зрозуміле однопрохідному компілятору (ADR 0043). Клас тягне
+    VMT і відкладену генерацію; запис із процедурами - ні.
+
+    Поведінка та сама: порядок збережено, пошук двійковий,
+    Add повертає індекс або -1, якщо рядок уже є. }
+  TOsStringSet = record
+    Items: array of string;
+    Count: LongInt;
   end;
 
+procedure OsSetInit(var S: TOsStringSet);
+function OsSetAdd(var S: TOsStringSet; const V: string): LongInt;
+function OsSetIndexOf(const S: TOsStringSet; const V: string): LongInt;
+function OsSetGet(const S: TOsStringSet; Index: LongInt): string;
+procedure OsSetClear(var S: TOsStringSet);
+function OsSetText(const S: TOsStringSet): string;
+
+type
   { Замінник TFileStream. Інвентар показав увесь ужиток: Create з
-    fmOpenRead, потім .Size і .Read — тобто читання файла цілком.
-    Тому тут не потік із позицією й пошуком, а «відкрити й прочитати»:
+    fmOpenRead, потім .Size і .Read - тобто читання файла цілком.
+    Тому тут не потік із позицією й пошуком, а "відкрити й прочитати":
     рівно те, що потрібно, і нічого понад.
 
     У ядрі цього не буде до K5 (#1328): там файли це блоки й власна
     файлова система, а не шлях у дереві. }
-  TOsFile = class
-  private
-    FHandle: File;
-    FIsOpen: Boolean;
-    FSize: Int64;
-  public
-    { Відкриває на читання. Повторний Open закриває попередній. }
-    function Open(const Path: string): TOsResult;
-    { Читає весь файл. Розмір береться з файла, не з очікувань. }
-    function ReadAll(out Data: string): TOsResult;
-    { Читає не більше Max байтів. Окремий метод, а не «ReadAll потім
-      обрізати»: для великого файла ReadAll виділив би його весь, а
-      vy_realfs показує лише початок. }
-    function ReadUpTo(Max: Int64; out Data: string): TOsResult;
-    procedure Close;
-    property Size: Int64 read FSize;
+  { Читання файла без класу: запис і звичайні процедури.
+    Те саме, що й TOsStringSet: усе, що йде в образ, мусить бути
+    зрозуміле однопрохідному компілятору (ADR 0043). }
+  TOsFile = record
+    Handle: File;
+    IsOpen: Boolean;
+    Size: Int64;
   end;
 
+
+
 { --- група 1: чисті перетворення, обидві реалізації ідентичні --- }
+
+{ Обнуляє запис. Обов'язково перед першим ужитком.
+
+  Пастка переходу клас->запис: екземпляр класу створюється
+  обнуленим, а локальна змінна-запис містить сміття. Якщо там
+  випадково "відкрито", Close полізе закривати файл, якого не
+  відкривали, і дістане EInOutError. }
+procedure OsFileInit(var F: TOsFile);
+function OsFileOpen(var F: TOsFile; const Path: string): TOsResult;
+function OsFileReadAll(var F: TOsFile; var Data: string): TOsResult;
+function OsFileReadUpTo(var F: TOsFile; Max: Int64; var Data: string): TOsResult;
+procedure OsFileClose(var F: TOsFile);
 
 function OsIntToStr(Value: LongInt): string;
 function OsIntToStr64(Value: Int64): string;
@@ -95,9 +99,14 @@ function OsTrimRight(const S: string): string;
 function OsLowerCase(const S: string): string;
 function OsUpperCase(const S: string): string;
 
-{ Підтримує лише %d і %s. На іншому специфікаторі лишає його як є,
-  щоб помилка була видима у виводі, а не ковталась. }
-function OsFormat(const Fmt: string; const Args: array of const): string;
+{ Підтримує лише %s і %d: на місце специфікатора стає відповідний
+  аргумент - готовий рядок (число виклик переказує через OsIntToStr).
+  На іншому специфікаторі лишає його як є, щоб помилка була видима у
+  виводі, а не ковталась.
+
+  Чому не FPC `array of const`: він тягне TVarRec, якого Кісточка не
+  знає; формат лише підставляє текст, тож вистачає масиву рядків. }
+function OsFormat(const Fmt: string; const Args: array of string): string;
 
 { Розбір цілого з поверненням запасу, коли не вийшло. Потрібен там, де
   раніше стояв StrToIntDef: виклик має право не знати, чи рядок число,
@@ -111,31 +120,83 @@ function OsIntToHex(Value: LongInt; Digits: LongInt): string;
 
 { Розбиває текст на рядки за #10, знімаючи #13.
 
-  Це НЕ TOsStringSet і не замінник TStringList «взагалі»: тут потрібен
-  саме порядок і повтори. На цьому вже можна було б спіткнутися —
+  Це НЕ TOsStringSet і не замінник TStringList "взагалі": тут потрібен
+  саме порядок і повтори. На цьому вже можна було б спіткнутися -
   vy_settings.SettingsParse читає файл налаштувань рядок за рядком, і
   множина пересортувала б їх та викинула б повторні ключі. }
 function OsSplitLines(const Text: string): TOsStringArray;
 
-{ Текстовий опис коду — щоб замінити E.Message там, де раніше ловили
+{ Текстовий опис коду - щоб замінити E.Message там, де раніше ловили
   виняток. У ядрі винятків немає, тож повідомлення мусить приходити з
   коду, а не з об'єкта винятку. }
 function OsResultText(R: TOsResult): string;
 
 { --- група 2: час --- }
 
-{ Мілісекунди від запуску. У ядрі — з PIT/TSC (K1, #1324).
+{ Мілісекунди від запуску. У ядрі - з PIT/TSC (K1, #1324).
   До того ядрова реалізація повертає 0 і ставить osNotSupported. }
-{ Джерело часу: хост бере системний, ядро — те, що підставили.
-  Якщо джерела немає, повертає False і нулі — це не помилка, а «годинника
-  ще не завели». }
+{ Джерело часу: хост бере системний, ядро - те, що підставили.
+  Якщо джерела немає, повертає False і нулі - це не помилка, а "годинника
+  ще не завели". }
 procedure OsSetClockHook(H: TOsClockHook);
-function OsClockNow(out Y, Mo, D, H, Mi, S: LongInt): Boolean;
+function OsClockNow(var Y, Mo, D, H, Mi, S: LongInt): Boolean;
+
+{ Рядок номер Index (0..OsStorageLines - 1) про диски для сторінки "Система". Без хука або коли хук
+  мовчить про цей номер, повертає False. }
+const
+  OsStorageLines = 4;
+
+procedure OsSetStorageHook(H: TOsStorageHook);
+function OsStorageLine(Index: LongInt; var Line: string): Boolean;
+
+{ Те саме про прошивку машини (Intel ME). }
+const
+  OsFirmwareLines = 6;   { чотири рядки ME, мікрокод і VMX }
+
+procedure OsSetFirmwareHook(H: TOsStorageHook);
+function OsFirmwareLine(Index: LongInt; var Line: string): Boolean;
+
+{ Перелік заліза для вікна "Залізо": рядки з нуля, False за кінцем. Дає ядро. }
+procedure OsSetHardwareHook(H: TOsStorageHook);
+function OsHardwareLine(Index: LongInt; var Line: string): Boolean;
+
+{ Живлення: "Вимкнути" і "Перезавантажити". Можливість і виконавець
+  приходять із ядра: у хост-режимі хука немає, і обидві дії лишаються
+  видимими, але недоступними з причиною. }
+type
+  TOsPowerAction = (osPowerShutdown, osPowerReboot);
+
+  TOsPowerCapability = record
+    CanShutdown: Boolean;
+    CanReboot: Boolean;
+  end;
+
+  TOsPowerExecuteHook = function(Action: TOsPowerAction;
+    var Message: string): Boolean;
+
+procedure OsSetPowerHooks(const Capability: TOsPowerCapability;
+  Execute: TOsPowerExecuteHook);
+function OsPowerCapability: TOsPowerCapability;
+function OsPowerExecute(Action: TOsPowerAction; var Message: string): Boolean;
+
+{ Диски для вікна "Диски". Лише читання. Без хуків (хост, фізична машина в режимі огляду) дисків нема,
+  а OsDiskRead повертає OsDiskOff, а не вигадує дані. }
+const
+  OsDiskMax = 8;
+  OsDiskOk = 0;
+  OsDiskNone = 1;     { такого диска нема }
+  OsDiskRange = 2;    { сектор за межами диска }
+  OsDiskFail = 3;     { драйвер не зміг прочитати }
+  OsDiskOff = 4;      { читання дисків недоступне в цій збірці чи режимі }
+
+procedure OsSetDiskHooks(Info: TOsDiskInfoHook; Read: TOsDiskReadHook);
+function OsDiskInfo(Index: LongInt; var Name: string; var Sectors: QWord): Boolean;
+function OsDiskRead(Index: LongInt; Lba: QWord; var Data: TOsSector): LongInt;
+function OsDiskCount: LongInt;
 
 function OsTicks: Int64;
 function OsTicksResult: TOsResult;
 
-procedure OsSleep(Ms: LongInt);
 
 { --- група 3: ресурси --- }
 
@@ -145,28 +206,28 @@ function OsDeleteFile(const Path: string): TOsResult;
 function OsRenameFile(const Src, Dst: string): TOsResult;
 function OsForceDirs(const Path: string): TOsResult;
 
-{ Тека частини шляху. Порожній результат означає «у поточній теці» —
+{ Тека частини шляху. Порожній результат означає "у поточній теці" -
   так само, як ExtractFileDir у SysUtils. }
 function OsExtractFileDir(const Path: string): string;
 
 function OsExtractFileName(const Path: string): string;
 
 { Значення змінної оточення; порожній рядок, якщо її немає. У ядрі
-  оточення немає — повертає порожньо, і це не помилка. }
+  оточення немає - повертає порожньо, і це не помилка. }
 function OsGetEnv(const Name: string): string;
 
 { Додає '/' у кінець, якщо його там немає. Порожній шлях лишається
-  порожнім: додавати роздільник до нічого означало б зробити «корінь»
+  порожнім: додавати роздільник до нічого означало б зробити "корінь"
   з того, що коренем не є. }
 function OsIncludeTrailingPathDelimiter(const Path: string): string;
 
 { --- обхід теки --- }
 
 { Аналог FindFirst/FindNext/FindClose. Повертає osOk, поки є що
-  показати, і osNotFound, коли записи скінчились — тобто кінець це не
+  показати, і osNotFound, коли записи скінчились - тобто кінець це не
   помилка, і плутати їх не можна. }
 function OsFindFirst(const Pattern: string; Attr: LongInt;
-  out Rec: TOsSearchRec): TOsResult;
+  var Rec: TOsSearchRec): TOsResult;
 function OsFindNext(var Rec: TOsSearchRec): TOsResult;
 procedure OsFindClose(var Rec: TOsSearchRec);
 
@@ -187,164 +248,173 @@ uses
 
 { --- TOsStringSet --- }
 
-constructor TOsStringSet.Create;
-begin
-  FCount := 0;
-  SetLength(FItems, 0);
-end;
-
-function TOsStringSet.Find(const S: string; out Index: LongInt): Boolean;
+{ Двійковий пошук у відсортованому масиві. Повертає True, якщо
+  знайдено; Index - або позиція знайденого, або місце вставки. }
+function OsSetFind(const S: TOsStringSet; const V: string;
+  var Index: LongInt): Boolean;
 var
   Lo, Hi, Mid: LongInt;
 begin
   Lo := 0;
-  Hi := FCount - 1;
+  Hi := S.Count - 1;
   while Lo <= Hi do
   begin
     Mid := (Lo + Hi) div 2;
-    if FItems[Mid] = S then
+    if S.Items[Mid] = V then
     begin
       Index := Mid;
-      Exit(True);
+      OsSetFind := True; Exit;
     end;
-    if FItems[Mid] < S then
+    if S.Items[Mid] < V then
       Lo := Mid + 1
     else
       Hi := Mid - 1;
   end;
   Index := Lo;
-  Result := False;
+  OsSetFind := False;
 end;
 
-function TOsStringSet.Add(const S: string): LongInt;
+procedure OsSetInit(var S: TOsStringSet);
+begin
+  S.Count := 0;
+  SetLength(S.Items, 0);
+end;
+
+function OsSetAdd(var S: TOsStringSet; const V: string): LongInt;
 var
   At, I: LongInt;
 begin
-  if Find(S, At) then
-    Exit(-1);
-  if FCount >= Length(FItems) then
-    SetLength(FItems, Length(FItems) * 2 + 8);
-  for I := FCount downto At + 1 do
-    FItems[I] := FItems[I - 1];
-  FItems[At] := S;
-  Inc(FCount);
-  Result := At;
+  if OsSetFind(S, V, At) then
+    begin OsSetAdd := -1; Exit; end;
+  if S.Count >= Length(S.Items) then
+    SetLength(S.Items, Length(S.Items) * 2 + 8);
+  for I := S.Count downto At + 1 do
+    S.Items[I] := S.Items[I - 1];
+  S.Items[At] := V;
+  Inc(S.Count);
+  OsSetAdd := At;
 end;
 
-function TOsStringSet.IndexOf(const S: string): LongInt;
+function OsSetIndexOf(const S: TOsStringSet; const V: string): LongInt;
 begin
-  if not Find(S, Result) then
-    Result := -1;
+  if not OsSetFind(S, V, OsSetIndexOf) then
+    OsSetIndexOf := -1;
 end;
 
-function TOsStringSet.Get(Index: LongInt): string;
+function OsSetGet(const S: TOsStringSet; Index: LongInt): string;
 begin
-  if (Index < 0) or (Index >= FCount) then
-    Exit('');
-  Result := FItems[Index];
+  if (Index < 0) or (Index >= S.Count) then
+    begin OsSetGet := ''; Exit; end;
+  OsSetGet := S.Items[Index];
 end;
 
-procedure TOsStringSet.Clear;
+procedure OsSetClear(var S: TOsStringSet);
 begin
-  FCount := 0;
+  S.Count := 0;
 end;
 
-function TOsStringSet.Text: string;
+function OsSetText(const S: TOsStringSet): string;
 var
   I: LongInt;
 begin
-  Result := '';
-  for I := 0 to FCount - 1 do
-    Result := Result + FItems[I] + #10;
+  OsSetText := '';
+  for I := 0 to S.Count - 1 do
+    OsSetText := OsSetText + S.Items[I] + #10;
 end;
 
 { --- TOsFile --- }
 
-function TOsFile.Open(const Path: string): TOsResult;
+procedure OsFileInit(var F: TOsFile);
 begin
-  if FIsOpen then
-    Close;
-  FSize := 0;
-  Result := ImplFileOpen(FHandle, Path, FSize);
-  FIsOpen := Result = osOk;
+  F.IsOpen := False;
+  F.Size := 0;
 end;
 
-function TOsFile.ReadAll(out Data: string): TOsResult;
+function OsFileOpen(var F: TOsFile; const Path: string): TOsResult;
 begin
-  Data := '';
-  if not FIsOpen then
-    Exit(osFailed);
-  Result := ImplFileReadAll(FHandle, FSize, Data);
+  if F.IsOpen then
+    OsFileClose(F);
+  F.Size := 0;
+  OsFileOpen := ImplFileOpen(F.Handle, Path, F.Size);
+  F.IsOpen := OsFileOpen = osOk;
 end;
 
-function TOsFile.ReadUpTo(Max: Int64; out Data: string): TOsResult;
+function OsFileReadAll(var F: TOsFile; var Data: string): TOsResult;
 begin
   Data := '';
-  if not FIsOpen then
-    Exit(osFailed);
+  if not F.IsOpen then
+    begin OsFileReadAll := osFailed; Exit; end;
+  OsFileReadAll := ImplFileReadAll(F.Handle, F.Size, Data);
+end;
+
+function OsFileReadUpTo(var F: TOsFile; Max: Int64; var Data: string): TOsResult;
+begin
+  Data := '';
+  if not F.IsOpen then
+    begin OsFileReadUpTo := osFailed; Exit; end;
   if Max < 0 then
-    Exit(osFailed);
-  Result := ImplFileReadUpTo(FHandle, FSize, Max, Data);
+    begin OsFileReadUpTo := osFailed; Exit; end;
+  OsFileReadUpTo := ImplFileReadUpTo(F.Handle, F.Size, Max, Data);
 end;
 
-procedure TOsFile.Close;
+procedure OsFileClose(var F: TOsFile);
 begin
-  if FIsOpen then
-    ImplFileClose(FHandle);
-  FIsOpen := False;
-  FSize := 0;
+  if F.IsOpen then
+    ImplFileClose(F.Handle);
+  F.IsOpen := False;
+  F.Size := 0;
 end;
 
 { --- вільні функції --- }
 
 function OsIntToStr(Value: LongInt): string;
 begin
-  Result := ImplIntToStr(Value);
+  OsIntToStr := ImplIntToStr(Value);
 end;
 
 function OsIntToStr64(Value: Int64): string;
 begin
-  Result := ImplIntToStr64(Value);
+  OsIntToStr64 := ImplIntToStr64(Value);
 end;
 
 function OsTrim(const S: string): string;
 begin
-  Result := ImplTrim(S);
+  OsTrim := ImplTrim(S);
 end;
 
 function OsTrimLeft(const S: string): string;
 begin
-  Result := ImplTrimLeft(S);
+  OsTrimLeft := ImplTrimLeft(S);
 end;
 
 function OsTrimRight(const S: string): string;
 begin
-  Result := ImplTrimRight(S);
+  OsTrimRight := ImplTrimRight(S);
 end;
 
 function OsLowerCase(const S: string): string;
 begin
-  Result := ImplLowerCase(S);
+  OsLowerCase := ImplLowerCase(S);
 end;
 
 function OsUpperCase(const S: string): string;
 begin
-  Result := ImplUpperCase(S);
+  OsUpperCase := ImplUpperCase(S);
 end;
 
-function OsFormat(const Fmt: string; const Args: array of const): string;
+function OsFormat(const Fmt: string; const Args: array of string): string;
 begin
-  Result := ImplFormat(Fmt, Args);
+  OsFormat := ImplFormat(Fmt, Args);
 end;
 
 function OsStrToIntDef(const S: string; Def: LongInt): LongInt;
 begin
-  Result := ImplStrToIntDef(S, Def);
+  OsStrToIntDef := ImplStrToIntDef(S, Def);
 end;
 
 function OsIntToHex(Value: LongInt; Digits: LongInt): string;
 begin
-  Result := ImplIntToHex(Value, Digits);
+  OsIntToHex := ImplIntToHex(Value, Digits);
 end;
 
 function OsSplitLines(const Text: string): TOsStringArray;
@@ -352,16 +422,16 @@ var
   I, N: LongInt;
   Cur: string;
 begin
-  Result := nil;
+  OsSplitLines := nil;
   N := 0;
   Cur := '';
   for I := 1 to Length(Text) do
   begin
     if Text[I] = #10 then
     begin
-      if N >= Length(Result) then
-        SetLength(Result, Length(Result) * 2 + 8);
-      Result[N] := Cur;
+      if N >= Length(OsSplitLines) then
+        SetLength(OsSplitLines, Length(OsSplitLines) * 2 + 8);
+      OsSplitLines[N] := Cur;
       Inc(N);
       Cur := '';
     end
@@ -369,26 +439,26 @@ begin
       Cur := Cur + Text[I];
   end;
   { Останній рядок без #10 теж рядок, але порожній хвіст після
-    останнього #10 рядком не є — інакше файл «a#10» давав би два рядки. }
+    останнього #10 рядком не є - інакше файл "a#10" давав би два рядки. }
   if Cur <> '' then
   begin
-    if N >= Length(Result) then
-      SetLength(Result, Length(Result) * 2 + 8);
-    Result[N] := Cur;
+    if N >= Length(OsSplitLines) then
+      SetLength(OsSplitLines, Length(OsSplitLines) * 2 + 8);
+    OsSplitLines[N] := Cur;
     Inc(N);
   end;
-  SetLength(Result, N);
+  SetLength(OsSplitLines, N);
 end;
 
 function OsResultText(R: TOsResult): string;
 begin
   case R of
-    osOk: Result := 'ок';
-    osNotFound: Result := 'не знайдено';
-    osNotSupported: Result := 'не підтримується в цій конфігурації';
-    osFailed: Result := 'не вдалося';
+    osOk: OsResultText := 'ок';
+    osNotFound: OsResultText := 'не знайдено';
+    osNotSupported: OsResultText := 'не підтримується в цій конфігурації';
+    osFailed: OsResultText := 'не вдалося';
   else
-    Result := 'невідомий код ' + ImplIntToStr(Ord(R));
+    OsResultText := 'невідомий код ' + ImplIntToStr(Ord(R));
   end;
 end;
 
@@ -397,80 +467,204 @@ begin
   ImplSetClockHook(H);
 end;
 
-function OsClockNow(out Y, Mo, D, H, Mi, S: LongInt): Boolean;
+function OsClockNow(var Y, Mo, D, H, Mi, S: LongInt): Boolean;
 begin
-  Result := ImplClockNow(Y, Mo, D, H, Mi, S);
+  OsClockNow := ImplClockNow(Y, Mo, D, H, Mi, S);
+end;
+
+var
+  StorageHook: TOsStorageHook = nil;
+  FirmwareHook: TOsStorageHook = nil;
+
+procedure OsSetFirmwareHook(H: TOsStorageHook);
+begin
+  FirmwareHook := H;
+end;
+
+function OsFirmwareLine(Index: LongInt; var Line: string): Boolean;
+begin
+  Line := '';
+  OsFirmwareLine := Assigned(FirmwareHook) and (Index >= 0) and (Index < OsFirmwareLines) and
+    FirmwareHook(Index, Line);
+  if not OsFirmwareLine then
+    Line := '';
+end;
+
+procedure OsSetStorageHook(H: TOsStorageHook);
+begin
+  StorageHook := H;
+end;
+
+function OsStorageLine(Index: LongInt; var Line: string): Boolean;
+begin
+  Line := '';
+  OsStorageLine := Assigned(StorageHook) and (Index >= 0) and (Index < OsStorageLines) and
+    StorageHook(Index, Line);
+  if not OsStorageLine then
+    Line := '';
+end;
+
+var
+  HardwareHook: TOsStorageHook = nil;
+
+procedure OsSetHardwareHook(H: TOsStorageHook);
+begin
+  HardwareHook := H;
+end;
+
+function OsHardwareLine(Index: LongInt; var Line: string): Boolean;
+begin
+  Line := '';
+  OsHardwareLine := Assigned(HardwareHook) and (Index >= 0) and HardwareHook(Index, Line);
+  if not OsHardwareLine then
+    Line := '';
+end;
+
+var
+  PowerCapability: TOsPowerCapability;
+  PowerExecuteHook: TOsPowerExecuteHook = nil;
+
+procedure OsSetPowerHooks(const Capability: TOsPowerCapability;
+  Execute: TOsPowerExecuteHook);
+begin
+  PowerCapability := Capability;
+  PowerExecuteHook := Execute;
+end;
+
+function OsPowerCapability: TOsPowerCapability;
+begin
+  OsPowerCapability := PowerCapability;
+end;
+
+function OsPowerExecute(Action: TOsPowerAction; var Message: string): Boolean;
+begin
+  Message := '';
+  if not Assigned(PowerExecuteHook) then
+  begin
+    Message := 'Ядро не завантажене';
+    OsPowerExecute := False;
+    Exit;
+  end;
+  OsPowerExecute := PowerExecuteHook(Action, Message);
+end;
+
+var
+  DiskInfoHook: TOsDiskInfoHook = nil;
+  DiskReadHook: TOsDiskReadHook = nil;
+
+procedure OsSetDiskHooks(Info: TOsDiskInfoHook; Read: TOsDiskReadHook);
+begin
+  DiskInfoHook := Info;
+  DiskReadHook := Read;
+end;
+
+function OsDiskInfo(Index: LongInt; var Name: string; var Sectors: QWord): Boolean;
+begin
+  Name := '';
+  Sectors := 0;
+  OsDiskInfo := Assigned(DiskInfoHook) and (Index >= 0) and (Index < OsDiskMax) and
+    DiskInfoHook(Index, Name, Sectors);
+  if not OsDiskInfo then
+  begin
+    Name := '';
+    Sectors := 0;
+  end;
+end;
+
+function OsDiskCount: LongInt;
+var
+  N: LongInt;
+  Name: string;
+  Sectors: QWord;
+begin
+  N := 0;
+  while (N < OsDiskMax) and OsDiskInfo(N, Name, Sectors) do
+    Inc(N);
+  OsDiskCount := N;
+end;
+
+{ Діапазон перевіряє сам шар, а не хук: хук драйвера не мусить бути єдиним захистом. }
+function OsDiskRead(Index: LongInt; Lba: QWord; var Data: TOsSector): LongInt;
+var
+  Name: string;
+  Sectors: QWord;
+begin
+  FillChar(Data, SizeOf(Data), 0);
+  if (not Assigned(DiskInfoHook)) or (not Assigned(DiskReadHook)) then
+    begin OsDiskRead := OsDiskOff; Exit; end;
+  if not OsDiskInfo(Index, Name, Sectors) then
+    begin OsDiskRead := OsDiskNone; Exit; end;
+  if Lba >= Sectors then
+    begin OsDiskRead := OsDiskRange; Exit; end;
+  OsDiskRead := DiskReadHook(Index, Lba, Data);
+  if OsDiskRead <> OsDiskOk then
+    FillChar(Data, SizeOf(Data), 0);
 end;
 
 function OsTicks: Int64;
 begin
-  Result := ImplTicks;
+  OsTicks := ImplTicks;
 end;
 
 function OsTicksResult: TOsResult;
 begin
-  Result := ImplTicksResult;
-end;
-
-procedure OsSleep(Ms: LongInt);
-begin
-  ImplSleep(Ms);
+  OsTicksResult := ImplTicksResult;
 end;
 
 function OsFileExists(const Path: string): TOsResult;
 begin
-  Result := ImplFileExists(Path);
+  OsFileExists := ImplFileExists(Path);
 end;
 
 function OsDirExists(const Path: string): TOsResult;
 begin
-  Result := ImplDirExists(Path);
+  OsDirExists := ImplDirExists(Path);
 end;
 
 function OsDeleteFile(const Path: string): TOsResult;
 begin
-  Result := ImplDeleteFile(Path);
+  OsDeleteFile := ImplDeleteFile(Path);
 end;
 
 function OsRenameFile(const Src, Dst: string): TOsResult;
 begin
-  Result := ImplRenameFile(Src, Dst);
+  OsRenameFile := ImplRenameFile(Src, Dst);
 end;
 
 function OsForceDirs(const Path: string): TOsResult;
 begin
-  Result := ImplForceDirs(Path);
+  OsForceDirs := ImplForceDirs(Path);
 end;
 
 function OsExtractFileDir(const Path: string): string;
 begin
-  Result := ImplExtractFileDir(Path);
+  OsExtractFileDir := ImplExtractFileDir(Path);
 end;
 
 function OsExtractFileName(const Path: string): string;
 begin
-  Result := ImplExtractFileName(Path);
+  OsExtractFileName := ImplExtractFileName(Path);
 end;
 
 function OsGetEnv(const Name: string): string;
 begin
-  Result := ImplGetEnv(Name);
+  OsGetEnv := ImplGetEnv(Name);
 end;
 
 function OsIncludeTrailingPathDelimiter(const Path: string): string;
 begin
-  Result := ImplIncludeTrailingPathDelimiter(Path);
+  OsIncludeTrailingPathDelimiter := ImplIncludeTrailingPathDelimiter(Path);
 end;
 
 function OsFindFirst(const Pattern: string; Attr: LongInt;
-  out Rec: TOsSearchRec): TOsResult;
+  var Rec: TOsSearchRec): TOsResult;
 begin
-  Result := ImplFindFirst(Pattern, Attr, Rec);
+  OsFindFirst := ImplFindFirst(Pattern, Attr, Rec);
 end;
 
 function OsFindNext(var Rec: TOsSearchRec): TOsResult;
 begin
-  Result := ImplFindNext(Rec);
+  OsFindNext := ImplFindNext(Rec);
 end;
 
 procedure OsFindClose(var Rec: TOsSearchRec);
@@ -481,9 +675,9 @@ end;
 function OsIsKernel: Boolean;
 begin
 {$IFDEF WSM_KERNEL}
-  Result := True;
+  OsIsKernel := True;
 {$ELSE}
-  Result := False;
+  OsIsKernel := False;
 {$ENDIF}
 end;
 

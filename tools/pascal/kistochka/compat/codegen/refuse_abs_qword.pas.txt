@@ -1,0 +1,8 @@
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
+{$mode fpc}{$H-}
+program refuse_abs_qword;
+var Q: QWord;
+begin
+  Q := 10;
+  if Abs(Q) = 10 then Writeln(1);
+end.

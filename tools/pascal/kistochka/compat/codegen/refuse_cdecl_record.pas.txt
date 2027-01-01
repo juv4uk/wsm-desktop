@@ -1,0 +1,19 @@
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
+{ cdecl із записом за значенням: наша розкладка передає такий параметр
+  інакше, ніж System V, тож Кісточка мусить відмовити, а не зібрати мовчки. }
+{$mode fpc}{$H-}
+program refuse_cdecl_record;
+
+type
+  TPair = record
+    A, B: LongInt;
+  end;
+
+function TakePair(P: TPair): LongInt; cdecl;
+begin
+  TakePair := P.A + P.B;
+end;
+
+begin
+  Halt(0);
+end.

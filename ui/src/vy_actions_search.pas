@@ -1,19 +1,19 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 Vyshnia authors }
-{ Пошук дій: набрав слово — знайшов команду (#1703).
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
+{ Пошук дій: набрав слово - знайшов команду (#1703).
 
   Шукає за підписом і за ідентифікатором. Регістр не має значення, але
   лише для ASCII: українські літери порівнюються точно, бо розкладка
   може дати іншу літеру, і вгадувати тут небезпечніше, ніж не знайти.
 
   Ранжування просте й передбачуване: збіг з початку підпису кращий за
-  збіг з початку слова, а той — за збіг усередині. Недоступні дії
+  збіг з початку слова, а той - за збіг усередині. Недоступні дії
   знаходяться, але йдуть після доступних: людина має бачити, що дія є,
   і чому вона сіра. }
 
 unit vy_actions_search;
 
-{$mode objfpc}{$H+}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -27,7 +27,7 @@ const
 type
   TActionSearchHit = record
     Index: LongInt;      { індекс у реєстрі }
-    Score: LongInt;      { більше — краще }
+    Score: LongInt;      { більше - краще }
   end;
 
   TActionSearchResult = record
@@ -35,32 +35,32 @@ type
     Hits: array[0..ActionSearchMax - 1] of TActionSearchHit;
   end;
 
-{ Порожній запит дає порожній результат: показати всі дії — це не пошук. }
+{ Порожній запит дає порожній результат: показати всі дії - це не пошук. }
 function ActionSearch(const Registry: TActionRegistry;
-  const Query: string): TActionSearchResult;
+  const Query: ShortString): TActionSearchResult;
 
 implementation
 
 function LowerAscii(C: Char): Char;
 begin
   if (C >= 'A') and (C <= 'Z') then
-    Result := Chr(Ord(C) + 32)
+    LowerAscii := Chr(Ord(C) + 32)
   else
-    Result := C;
+    LowerAscii := C;
 end;
 
-function Fits(const Haystack, Needle: string): Boolean;
+function Fits(const Haystack, Needle: ShortString): Boolean;
 begin
-  Result := Length(Needle) <= Length(Haystack);
+  Fits := Length(Needle) <= Length(Haystack);
 end;
 
-{ Позиція першого входження без урахування регістру для ASCII; 0 — немає. }
-function FindFold(const Haystack, Needle: string): LongInt;
+{ Позиція першого входження без урахування регістру для ASCII; 0 - немає. }
+function FindFold(const Haystack, Needle: ShortString): LongInt;
 var
   I, J: LongInt;
   Ok: Boolean;
 begin
-  Result := 0;
+  FindFold := 0;
   if (Needle = '') or not Fits(Haystack, Needle) then
     Exit;
   for I := 1 to Length(Haystack) - Length(Needle) + 1 do
@@ -74,55 +74,55 @@ begin
       end;
     if Ok then
     begin
-      Result := I;
+      FindFold := I;
       Exit;
     end;
   end;
 end;
 
 { Чи стоїть збіг на початку слова: перед ним пробіл, крапка, дефіс або нічого. }
-function AtWordStart(const Haystack: string; Pos: LongInt): Boolean;
+function AtWordStart(const Haystack: ShortString; Pos: LongInt): Boolean;
 begin
   if Pos <= 1 then
-    Result := True
+    AtWordStart := True
   else
-    Result := Haystack[Pos - 1] in [' ', '.', '-', '_', '/'];
+    AtWordStart := Haystack[Pos - 1] in [' ', '.', '-', '_', '/'];
 end;
 
-{ Оцінка одного поля: 0 — не знайдено. }
-function ScoreField(const Value, Query: string; Weight: LongInt): LongInt;
+{ Оцінка одного поля: 0 - не знайдено. }
+function ScoreField(const Value, Query: ShortString; Weight: LongInt): LongInt;
 var
   P: LongInt;
 begin
-  Result := 0;
+  ScoreField := 0;
   P := FindFold(Value, Query);
   if P = 0 then
     Exit;
   if (P = 1) and (Length(Query) = Length(Value)) then
-    Result := Weight * 4              { точний збіг }
+    ScoreField := Weight * 4              { точний збіг }
   else if P = 1 then
-    Result := Weight * 3              { з початку }
+    ScoreField := Weight * 3              { з початку }
   else if AtWordStart(Value, P) then
-    Result := Weight * 2              { з початку слова }
+    ScoreField := Weight * 2              { з початку слова }
   else
-    Result := Weight;                 { усередині }
+    ScoreField := Weight;                 { усередині }
 end;
 
-function ScoreAction(const Spec: TActionSpec; const Query: string): LongInt;
+function ScoreAction(const Spec: TActionSpec; const Query: ShortString): LongInt;
 var
   ByCaption, ById: LongInt;
 begin
   ByCaption := ScoreField(Spec.Caption, Query, 3);
   ById := ScoreField(Spec.Identifier, Query, 1);
   if ById > ByCaption then
-    Result := ById
+    ScoreAction := ById
   else
-    Result := ByCaption;
+    ScoreAction := ByCaption;
   { Недоступна дія знаходиться, але опускається нижче доступних. }
-  if (Result > 0) and (Spec.Availability = aaDisabled) then
-    Result := Result - 1;
-  if Result < 0 then
-    Result := 0;
+  if (ScoreAction > 0) and (Spec.Availability = aaDisabled) then
+    ScoreAction := ScoreAction - 1;
+  if ScoreAction < 0 then
+    ScoreAction := 0;
 end;
 
 procedure InsertHit(var R: TActionSearchResult; Index, Score: LongInt);
@@ -131,7 +131,7 @@ var
 begin
   if R.Count >= ActionSearchMax then
     Exit;
-  { Спершу за оцінкою, потім за порядком у реєстрі — щоб результат був стабільний. }
+  { Спершу за оцінкою, потім за порядком у реєстрі - щоб результат був стабільний. }
   I := R.Count;
   while (I > 0) and (R.Hits[I - 1].Score < Score) do
   begin
@@ -144,20 +144,18 @@ begin
 end;
 
 function ActionSearch(const Registry: TActionRegistry;
-  const Query: string): TActionSearchResult;
+  const Query: ShortString): TActionSearchResult;
 var
   I, S: LongInt;
-  Q: string;
 begin
-  Result.Count := 0;
-  if Query = '' then
+  ActionSearch.Count := 0;
+  if (Query = '') or (Length(Query) > ActionSearchQueryMax) then
     Exit;
-  Q := Query;
   for I := 0 to Registry.Count - 1 do
   begin
-    S := ScoreAction(Registry.Items[I], Q);
+    S := ScoreAction(Registry.Items[I], Query);
     if S > 0 then
-      InsertHit(Result, I, S);
+      InsertHit(ActionSearch, I, S);
   end;
 end;
 

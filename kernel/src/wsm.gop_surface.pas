@@ -2,7 +2,7 @@
 { Походження: juv4uk/wsm-os-lisp@f5b78005d448d91bb3f1e3688e49cd47bc49ea88, src/wsm.gop_surface.pas; зміни: походження та підключення до K0. }
 unit wsm.gop_surface;
 
-{$mode objfpc}{$H+}{$J-}
+{$mode fpc}{$H-}{$J-}{$CODEPAGE UTF8}
 
 {
   Borrowed view of the UEFI GOP linear framebuffer.
@@ -72,6 +72,15 @@ function WsmGopSurfacePutPixel(
   const Color: TWsmGopColor
 ): Boolean;
 
+{ Відрізок 1-бітного рядка (старший біт лівий, 1 = чорний) на рядок екрана Y:
+  біти X1..X2-1 рядка Bits лягають у пікселі DstX + X. Вісім пікселів за раз з
+  таблиці, без виклику на кожну точку. Повертає кількість записаних пікселів. }
+function WsmGopSurfaceBlitMono(
+  var Surface: TWsmGopSurface;
+  Bits: PByte;
+  X1, X2, DstX, Y: LongInt
+): QWord;
+
 function WsmGopSurfaceFillSpan(
   var Surface: TWsmGopSurface;
   X1, X2, Y: LongInt;
@@ -88,10 +97,10 @@ implementation
 
 function WsmGopIntegerScale(const Surface: TWsmGopSurface; W, H: LongInt): LongInt;
 begin
-  Result := 1;
-  while (Result < 4) and (QWord(W) * QWord(Result + 1) <= Surface.Width) and
-        (QWord(H) * QWord(Result + 1) <= Surface.Height) do
-    Inc(Result);
+  WsmGopIntegerScale := 1;
+  while (WsmGopIntegerScale < 4) and (QWord(W) * QWord(WsmGopIntegerScale + 1) <= Surface.Width) and
+        (QWord(H) * QWord(WsmGopIntegerScale + 1) <= Surface.Height) do
+    Inc(WsmGopIntegerScale);
 end;
 
 { Обнулення без RTL: у freestanding-збірці FillChar не вбудовується й не лінкується. }
@@ -154,33 +163,33 @@ begin
   WsmZeroBytes(@Surface, SizeOf(Surface));
 
   if BufferStart = nil then
-    Exit(WSM_GOP_STATUS_NULL_BUFFER);
+    begin WsmGopSurfaceInit := WSM_GOP_STATUS_NULL_BUFFER; Exit; end;
 
   if (Width = 0) or (Height = 0) or (Stride < Width) or
      (Width > QWord(High(LongInt))) or
      (Height > QWord(High(LongInt))) then
-    Exit(WSM_GOP_STATUS_BAD_GEOMETRY);
+    begin WsmGopSurfaceInit := WSM_GOP_STATUS_BAD_GEOMETRY; Exit; end;
 
   if ((BytesPerPixel <> 3) and (BytesPerPixel <> 4)) or
      ((PixelFormat <> WSM_GOP_PIXEL_RGB) and
       (PixelFormat <> WSM_GOP_PIXEL_BGR)) then
-    Exit(WSM_GOP_STATUS_UNSUPPORTED_FORMAT);
+    begin WsmGopSurfaceInit := WSM_GOP_STATUS_UNSUPPORTED_FORMAT; Exit; end;
 
   if Stride > High(QWord) div QWord(BytesPerPixel) then
-    Exit(WSM_GOP_STATUS_ADDRESS_OVERFLOW);
+    begin WsmGopSurfaceInit := WSM_GOP_STATUS_ADDRESS_OVERFLOW; Exit; end;
   RowBytes := Stride * QWord(BytesPerPixel);
 
   if Height > High(QWord) div RowBytes then
-    Exit(WSM_GOP_STATUS_ADDRESS_OVERFLOW);
+    begin WsmGopSurfaceInit := WSM_GOP_STATUS_ADDRESS_OVERFLOW; Exit; end;
   RequiredBytes := RowBytes * Height;
 
   if ByteLength < RequiredBytes then
-    Exit(WSM_GOP_STATUS_SHORT_BUFFER);
+    begin WsmGopSurfaceInit := WSM_GOP_STATUS_SHORT_BUFFER; Exit; end;
 
   BaseAddress := QWord(PtrUInt(BufferStart));
   if (RequiredBytes > QWord(High(PtrUInt))) or
      (BaseAddress > QWord(High(PtrUInt)) - RequiredBytes) then
-    Exit(WSM_GOP_STATUS_ADDRESS_OVERFLOW);
+    begin WsmGopSurfaceInit := WSM_GOP_STATUS_ADDRESS_OVERFLOW; Exit; end;
 
   Surface.Base := PByte(BufferStart);
   Surface.ByteLength := ByteLength;
@@ -194,7 +203,7 @@ begin
   Surface.ClipRight := LongInt(Width);
   Surface.ClipBottom := LongInt(Height);
   Surface.Ready := 1;
-  Result := WSM_GOP_STATUS_OK;
+  WsmGopSurfaceInit := WSM_GOP_STATUS_OK;
 end;
 
 procedure WsmGopSurfaceSetClip(
@@ -245,7 +254,7 @@ function WsmGopSurfacePutPixel(
   const Color: TWsmGopColor
 ): Boolean;
 begin
-  Result := False;
+  WsmGopSurfacePutPixel := False;
   if Surface.Ready <> 1 then
     Exit;
   if (X < Surface.ClipLeft) or (X >= Surface.ClipRight) or
@@ -253,7 +262,104 @@ begin
     Exit;
 
   StorePixel(Surface, X, Y, Color);
-  Result := True;
+  WsmGopSurfacePutPixel := True;
+end;
+
+type
+  TMonoEight = array[0..3] of QWord;   { вісім 32-бітних пікселів }
+
+var
+  { Чорний і білий однакові в RGB та BGR; четвертий байт нуль. }
+  MonoTable: array[0..255] of TMonoEight;
+  MonoReady: Boolean = False;
+
+procedure MonoBuild;
+var
+  V, I: LongInt;
+  P: PLongWord;
+begin
+  for V := 0 to 255 do
+  begin
+    P := PLongWord(@MonoTable[V]);
+    for I := 0 to 7 do
+    begin
+      if (V and ($80 shr I)) <> 0 then
+        P^ := 0
+      else
+        P^ := $00FFFFFF;
+      Inc(P);
+    end;
+  end;
+  MonoReady := True;
+end;
+
+function WsmGopSurfaceBlitMono(
+  var Surface: TWsmGopSurface;
+  Bits: PByte;
+  X1, X2, DstX, Y: LongInt
+): QWord;
+var
+  X: LongInt;
+  Row: PByte;
+  Out8: PQWord;
+  Src: ^TMonoEight;
+  Color: TWsmGopColor;
+
+  procedure One(AX: LongInt);
+  begin
+    if (Bits[AX shr 3] and ($80 shr (AX and 7))) <> 0 then
+      Color.Red := 0
+    else
+      Color.Red := 255;
+    Color.Green := Color.Red;
+    Color.Blue := Color.Red;
+    StorePixel(Surface, DstX + AX, Y, Color);
+  end;
+
+begin
+  WsmGopSurfaceBlitMono := 0;
+  if (Surface.Ready <> 1) or (Bits = nil) then
+    Exit;
+  if (Y < Surface.ClipTop) or (Y >= Surface.ClipBottom) then
+    Exit;
+  if X1 < 0 then
+    X1 := 0;
+  if DstX + X1 < Surface.ClipLeft then
+    X1 := Surface.ClipLeft - DstX;
+  if DstX + X2 > Surface.ClipRight then
+    X2 := Surface.ClipRight - DstX;
+  if X2 <= X1 then
+    Exit;
+  WsmGopSurfaceBlitMono := QWord(X2 - X1);
+
+  X := X1;
+  if Surface.BytesPerPixel = 4 then
+  begin
+    if not MonoReady then
+      MonoBuild;
+    while (X < X2) and ((X and 7) <> 0) do
+    begin
+      One(X);
+      Inc(X);
+    end;
+    Row := Surface.Base + (QWord(Y) * Surface.Stride) * 4;
+    Out8 := PQWord(Row + PtrInt(DstX + X) * 4);
+    while X + 8 <= X2 do
+    begin
+      Src := @MonoTable[Bits[X shr 3]];
+      Out8[0] := Src^[0];
+      Out8[1] := Src^[1];
+      Out8[2] := Src^[2];
+      Out8[3] := Src^[3];
+      Inc(Out8, 4);
+      Inc(X, 8);
+    end;
+  end;
+  while X < X2 do
+  begin
+    One(X);
+    Inc(X);
+  end;
 end;
 
 function WsmGopSurfaceFillSpan(
@@ -266,7 +372,7 @@ var
   Value: LongWord;
   Dest: PLongWord;
 begin
-  Result := 0;
+  WsmGopSurfaceFillSpan := 0;
   if Surface.Ready <> 1 then
     Exit;
   if (Y < Surface.ClipTop) or (Y >= Surface.ClipBottom) then
@@ -297,7 +403,7 @@ begin
   else
     for X := X1 to X2 - 1 do
       StorePixel(Surface, X, Y, Color);
-  Result := QWord(X2 - X1);
+  WsmGopSurfaceFillSpan := QWord(X2 - X1);
 end;
 
 function WsmGopSurfaceFillRect(
@@ -308,7 +414,7 @@ function WsmGopSurfaceFillRect(
 var
   Y: LongInt;
 begin
-  Result := 0;
+  WsmGopSurfaceFillRect := 0;
   if Surface.Ready <> 1 then
     Exit;
 
@@ -320,7 +426,7 @@ begin
     Exit;
 
   for Y := Y1 to Y2 - 1 do
-    Inc(Result, WsmGopSurfaceFillSpan(Surface, X1, X2, Y, Color));
+    Inc(WsmGopSurfaceFillRect, WsmGopSurfaceFillSpan(Surface, X1, X2, Y, Color));
 end;
 
 end.

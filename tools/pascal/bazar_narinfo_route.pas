@@ -1,11 +1,11 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 {
   Куди віддавати запит кеша замінників. Це чиста частина майбутнього
   сервера narinfo: сокетів не торкається, тому її можна перевірити.
 
-  Навіщо окремо: guix publish — це HTTP-сервер, і щоб прибрати гуікс-джобу,
-  Базарові потрібна та сама віддача. Маршрутизація — перше місце, де
+  Навіщо окремо: guix publish - це HTTP-сервер, і щоб прибрати гуікс-джобу,
+  Базарові потрібна та сама віддача. Маршрутизація - перше місце, де
   помиляються: '../../etc/passwd' не має стати шляхом у кеші.
 
   Правила навмисно вузькі: усе, що не є <hash>.narinfo, nar/<name> або
@@ -13,7 +13,7 @@
 }
 unit bazar_narinfo_route;
 
-{$mode objfpc}{$H+}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -23,11 +23,11 @@ const
   NarInfoAlphabet = '0123456789abcdfghijklmnpqrsvwxyz';
 
 { Відображає шлях запиту у файл під CacheRoot.
-  RequestPath — як прийшло, з провідним '/'.
-  FilePath    — куди читати, якщо Result = True.
-  ErrorText   — причина відмови, якщо Result = False. }
+  RequestPath - як прийшло, з провідним '/'.
+  FilePath    - куди читати, якщо Result = True.
+  ErrorText   - причина відмови, якщо Result = False. }
 function NarInfoRoute(const RequestPath, CacheRoot: string;
-  out FilePath, ErrorText: string): Boolean;
+  var FilePath, ErrorText: string): Boolean;
 
 implementation
 
@@ -38,13 +38,13 @@ function IsNarInfoHash(const S: string): Boolean;
 var
   I: LongInt;
 begin
-  Result := False;
+  IsNarInfoHash := False;
   if Length(S) <> NarInfoHashLen then
     Exit;
   for I := 1 to Length(S) do
     if Pos(S[I], NarInfoAlphabet) = 0 then
       Exit;
-  Result := True;
+  IsNarInfoHash := True;
 end;
 
 { Ім'я файла архіву: без слешів, без '..', без керуючих символів. }
@@ -52,7 +52,7 @@ function IsSafeArchiveName(const S: string): Boolean;
 var
   I: LongInt;
 begin
-  Result := False;
+  IsSafeArchiveName := False;
   if (S = '') or (Length(S) > 200) then
     Exit;
   if Pos('..', S) > 0 then
@@ -60,15 +60,15 @@ begin
   for I := 1 to Length(S) do
     if (S[I] = '/') or (S[I] = '\') or (Ord(S[I]) < 32) then
       Exit;
-  Result := True;
+  IsSafeArchiveName := True;
 end;
 
 function NarInfoRoute(const RequestPath, CacheRoot: string;
-  out FilePath, ErrorText: string): Boolean;
+  var FilePath, ErrorText: string): Boolean;
 var
   Rest, Hash, Name: string;
 begin
-  Result := False;
+  NarInfoRoute := False;
   FilePath := '';
   ErrorText := '';
 
@@ -82,7 +82,7 @@ begin
     ErrorText := 'шлях запиту має починатися з /';
     Exit;
   end;
-  { Подвійний слеш і '..' — спроба вийти за межі кеша або збій у
+  { Подвійний слеш і '..' - спроба вийти за межі кеша або збій у
     клієнті; і те, й те відхиляємо. }
   if (Pos('..', RequestPath) > 0) or (Pos('//', RequestPath) > 0) then
   begin
@@ -95,7 +95,7 @@ begin
   if Rest = 'nix-cache-info' then
   begin
     FilePath := CacheRoot + '/nix-cache-info';
-    Result := True;
+    NarInfoRoute := True;
     Exit;
   end;
 
@@ -108,7 +108,7 @@ begin
       Exit;
     end;
     FilePath := CacheRoot + '/' + Rest;
-    Result := True;
+    NarInfoRoute := True;
     Exit;
   end;
 
@@ -121,7 +121,7 @@ begin
       Exit;
     end;
     FilePath := CacheRoot + '/nar/' + Name;
-    Result := True;
+    NarInfoRoute := True;
     Exit;
   end;
 

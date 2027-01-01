@@ -1,6 +1,6 @@
 <!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
-# Життєвий цикл інсталятора «Вишня» (FPC)
+# Життєвий цикл інсталятора "Вишня" (FPC)
 
 Цей guide стосується активної реалізації FPC у `tools/pascal/` та віконного
 frontend у `ui/src/vy_install*.pas`. Старі `wsm_install/`, `wsm_hwcheck/`,
@@ -11,7 +11,7 @@ frontend у `ui/src/vy_install*.pas`. Старі `wsm_install/`, `wsm_hwcheck/`,
 
 - **Системні програми:** Free Pascal.
 - **Пакування/завдання:** Bazar; не Guix package job.
-- **UI:** вікна «Вишні», не Calamares, Qt frontend чи terminal TUI.
+- **UI:** вікна "Вишні", не Calamares, Qt frontend чи terminal TUI.
 - **Hardware report:** `tools/pascal/wsm_hwcheck.pas`, read-only.
 - **Preflight/classification/partition/profile:** відповідні FPC units у
   `tools/pascal/`.
@@ -25,12 +25,12 @@ Repository maintenance scripts/tests можуть залишатися Python, �
 Наявність Pascal source або selftest не означає повний installation lifecycle.
 Поточні FPC components мають обмежений preview/read-only scope:
 
-1. **PREFLIGHT** — збирає перевірки середовища без writer дій.
-2. **PLAN** — формує дані про layout/target; команди не запускаються.
-3. **REVIEW** — UI може показати доступні факти й причини відмови.
-4. **AUTHORIZE** — повний target-bound plan digest consent gate ще не прийнятий.
-5. **APPLY** — вимкнений; жодного destructive executor не існує.
-6. **VERIFY/RECOVERY** — немає повного postcondition verifier та persistent recovery journal.
+1. **PREFLIGHT** - збирає перевірки середовища без writer дій.
+2. **PLAN** - формує дані про layout/target; команди не запускаються.
+3. **REVIEW** - UI може показати доступні факти й причини відмови.
+4. **AUTHORIZE** - повний target-bound plan digest consent gate ще не прийнятий.
+5. **APPLY** - вимкнений; жодного destructive executor не існує.
+6. **VERIFY/RECOVERY** - немає повного postcondition verifier та persistent recovery journal.
 
 Невідомі факти лишаються `NOT_VERIFIED`. Не повідомляйте успіх, якщо виконано
 лише source selftest, FPC compile, JSON preview або Guix evaluation.
@@ -47,7 +47,7 @@ Repository maintenance scripts/tests можуть залишатися Python, �
 - SHA-256 лише підтверджує байти після фактичного обчислення; сам hash не доводить
   автора, review або підпис.
 - Для майбутніх writer змін спершу окремий ADR, потім disposable QEMU acceptance
-  з raw logs і exact source/build SHA. Фізичне обладнання — лише за окремим
+  з raw logs і exact source/build SHA. Фізичне обладнання - лише за окремим
   явним рішенням власника.
 
 ## Перевірки

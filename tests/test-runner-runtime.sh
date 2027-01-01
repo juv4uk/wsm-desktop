@@ -1,4 +1,9 @@
 #!/usr/bin/env bash
+# UTF-8, а не C: джерела в UTF-8,
+# тож C-локаль більше не захищає grep, а навпаки ламає вивід програм:
+# cwstring під LC_ALL=C транслітерує кирилицю в латинку, і grep не знаходить
+# українського тексту в діагностиці.
+LC_ALL=C.UTF-8; export LC_ALL
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
 # Поведінкова перевірка hosted-runner guard на ізольованих репозиторіях.
 set -euo pipefail
@@ -16,8 +21,10 @@ make_fixture() {
 name: FPC
 jobs:
   build:
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
+      - uses: ./.github/actions/fpc-only-runner
       - run: fpc -iV
 YAML
   cat > "$target/.github/actions/fpc/action.yml" <<'YAML'
@@ -37,32 +44,32 @@ SH
 #!/bin/sh
 set -eu
 budget=$(cat tools/python-budget.txt)
-printf '%s\\n' "$budget"
+printf '%s\n' "$budget"
 SH
   cat > "$target/scripts/test-icon-generator-cli.sh" <<'SH'
 #!/usr/bin/env bash
 set -euo pipefail
-printf '%s\\n' "icon generator CLI helper"
+printf '%s\n' "icon generator CLI helper"
 SH
   cat > "$target/scripts/check-integration-boundary.sh" <<'SH'
 #!/usr/bin/env bash
 set -euo pipefail
-printf '%s\\n' "integration boundary helper"
+printf '%s\n' "integration boundary helper"
 SH
   cat > "$target/scripts/check-runner-runtime.sh" <<'SH'
 #!/usr/bin/env bash
 set -euo pipefail
-printf '%s\\n' "runner guard helper"
+printf '%s\n' "runner guard helper"
 SH
   cat > "$target/scripts/apt-drop-microsoft.sh" <<'SH'
 #!/usr/bin/env bash
 set -euo pipefail
-printf '%s\\n' "apt source preparation helper"
+printf '%s\n' "apt source preparation helper"
 SH
   cat > "$target/tests/test-apt-sources.sh" <<'SH'
 #!/usr/bin/env bash
 set -euo pipefail
-printf '%s\\n' "apt source test helper"
+printf '%s\n' "apt source test helper"
 SH
   cat > "$target/tests/test-bazar-nix-base32.sh" <<'SH'
 #!/bin/sh
@@ -92,25 +99,138 @@ WSM_RUNNER_GUARD_ROOT="$clean" bash "$ROOT/scripts/check-runner-runtime.sh" >"$T
 grep -q 'RUNNER-RUNTIME-PASS' "$TMP/output"
 printf 'OK: accepts FPC and Bash only\n'
 
+missing_fpc_lock="$TMP/missing-fpc-only-lock"
+make_fixture "$missing_fpc_lock"
+sed -i '/fpc-only-runner/d' "$missing_fpc_lock/.github/workflows/fpc-build.yml"
+expect_rejected "$missing_fpc_lock" "checkout job without the FPC-only runner lock"
+
+missing_inline_lock="$TMP/missing-inline-fpc-lock"
+make_fixture "$missing_inline_lock"
+cat >> "$missing_inline_lock/.github/workflows/fpc-build.yml" <<'YAML'
+  artifact:
+    runs-on: ubuntu-24.04
+    steps:
+      - run: echo "artifact job"
+YAML
+expect_rejected "$missing_inline_lock" "runner job without checkout or inline FPC-only path lock"
+
+valid_inline_lock="$TMP/valid-inline-fpc-lock"
+make_fixture "$valid_inline_lock"
+cat >> "$valid_inline_lock/.github/workflows/fpc-build.yml" <<'YAML'
+  artifact:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Set FPC-only command path
+        shell: bash
+        run: |
+          py=py''thon
+          pypy=py''py
+          pip=p''ip
+          printf '%s\n' "$deny_dir" >> "$GITHUB_PATH"
+          exit 126
+YAML
+WSM_RUNNER_GUARD_ROOT="$valid_inline_lock" bash "$ROOT/scripts/check-runner-runtime.sh" >"$TMP/output"
+grep -q 'RUNNER-RUNTIME-PASS' "$TMP/output"
+printf 'OK: accepts a complete no-checkout FPC-only bootstrap\n'
+
+# The only checkout-free exception is a tightly allowlisted, read-only
+# GitHub metadata workflow. Ordinary no-checkout jobs still need the FPC lock.
+metadata_only="$TMP/metadata-only"
+make_fixture "$metadata_only"
+rm "$metadata_only/.github/workflows/fpc-build.yml"
+cat > "$metadata_only/.github/workflows/no-agent-app-attribution.yml" <<'YAML'
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
+# WSM-RUNNER: trusted-readonly-metadata-workflow
+name: Required public app attribution gate
+on:
+  pull_request_target:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      pr_number:
+        required: true
+        type: string
+permissions:
+  issues: read
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Read pull request metadata
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api "repos/owner/repo/issues/1"
+YAML
+cat > "$metadata_only/.github/workflows/public-app-attribution-guard.yml" <<'YAML'
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
+# WSM-RUNNER: trusted-readonly-metadata-workflow
+name: Public object attribution audit
+on:
+  issues:
+    types: [opened]
+  issue_comment:
+    types: [created]
+  pull_request_review:
+    types: [submitted]
+  pull_request_review_comment:
+    types: [created]
+permissions:
+  issues: read
+  pull-requests: read
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Read public object metadata
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api "repos/owner/repo/issues/1"
+YAML
+WSM_RUNNER_GUARD_ROOT="$metadata_only" bash "$ROOT/scripts/check-runner-runtime.sh" >"$TMP/output"
+grep -q 'RUNNER-METADATA-ONLY-PASS .github/workflows/no-agent-app-attribution.yml' "$TMP/output"
+grep -q 'RUNNER-METADATA-ONLY-PASS .github/workflows/public-app-attribution-guard.yml' "$TMP/output"
+grep -q 'RUNNER-RUNTIME-PASS' "$TMP/output"
+printf 'OK: accepts only the two read-only metadata workflow allowlist entries\n'
+
+metadata_write="$TMP/metadata-write"
+cp -a "$metadata_only" "$metadata_write"
+sed -i 's/issues: read/issues: write/' "$metadata_write/.github/workflows/no-agent-app-attribution.yml"
+expect_rejected "$metadata_write" "metadata-only workflow with write permissions"
+
+metadata_unlisted="$TMP/metadata-unlisted"
+cp -a "$metadata_only" "$metadata_unlisted"
+cp "$metadata_unlisted/.github/workflows/no-agent-app-attribution.yml" "$metadata_unlisted/.github/workflows/other-no-checkout.yml"
+expect_rejected "$metadata_unlisted" "unlisted checkout-free workflow"
+
+metadata_untrusted_event="$TMP/metadata-untrusted-event"
+cp -a "$metadata_only" "$metadata_untrusted_event"
+sed -i 's/pull_request_target:/pull_request:/' "$metadata_untrusted_event/.github/workflows/no-agent-app-attribution.yml"
+expect_rejected "$metadata_untrusted_event" "metadata workflow triggered by untrusted pull_request event"
+
+broken_inline_lock="$TMP/broken-inline-fpc-lock"
+cp -a "$valid_inline_lock" "$broken_inline_lock"
+sed -i '/pip=p/d' "$broken_inline_lock/.github/workflows/fpc-build.yml"
+expect_rejected "$broken_inline_lock" "no-checkout runner with an incomplete Python-family quarantine"
+
 apt_helper_python="$TMP/apt-helper-python"
 make_fixture "$apt_helper_python"
-printf '%s\\n' 'python3 -m unittest' > "$apt_helper_python/scripts/apt-drop-microsoft.sh"
+printf '%s\n' 'python3 -m unittest' > "$apt_helper_python/scripts/apt-drop-microsoft.sh"
 expect_rejected "$apt_helper_python" "Python in apt source preparation helper"
 
 apt_test_awk="$TMP/apt-test-awk"
 make_fixture "$apt_test_awk"
-printf '%s\\n' 'awk "END { print NR }" sample' > "$apt_test_awk/tests/test-apt-sources.sh"
+printf '%s\n' 'awk "END { print NR }" sample' > "$apt_test_awk/tests/test-apt-sources.sh"
 expect_rejected "$apt_test_awk" "AWK in apt source test helper"
 
 
 integration_helper_python="$TMP/integration-helper-python"
 make_fixture "$integration_helper_python"
-printf '%s\\n' 'python3 -m unittest' > "$integration_helper_python/scripts/check-integration-boundary.sh"
+printf '%s\n' 'python3 -m unittest' > "$integration_helper_python/scripts/check-integration-boundary.sh"
 expect_rejected "$integration_helper_python" "Python in the profile-guard integration helper"
 
 runner_guard_helper_awk="$TMP/runner-guard-helper-awk"
 make_fixture "$runner_guard_helper_awk"
-printf '%s\\n' 'awk "END { print NR }" sample' > "$runner_guard_helper_awk/scripts/check-runner-runtime.sh"
+printf '%s\n' 'awk "END { print NR }" sample' > "$runner_guard_helper_awk/scripts/check-runner-runtime.sh"
 expect_rejected "$runner_guard_helper_awk" "AWK in the runner-guard helper"
 
 
@@ -206,8 +326,8 @@ expect_rejected "$cache_builder" "AWK in Bazar cache builder"
 
 bootloader_fetch="$TMP/bootloader-fetch"
 make_fixture "$bootloader_fetch"
-printf '%s\n' 'python3 -m http.server' > "$bootloader_fetch/kernel/fetch-bootloader.sh"
-expect_rejected "$bootloader_fetch" "Python in nested UEFI bootloader helper"
+printf '%s\n' 'python3 -m http.server' > "$bootloader_fetch/kernel/build-uefi-image.sh"
+expect_rejected "$bootloader_fetch" "Python in nested UEFI build helper"
 
 package_install="$TMP/package-install"
 make_fixture "$package_install"
@@ -259,12 +379,12 @@ expect_rejected "$root_make_awk" "AWK in the hosted root Makefile target"
 
 icon_python="$TMP/icon-python"
 make_fixture "$icon_python"
-printf '%s\\n' 'python3 -V' >> "$icon_python/scripts/test-icon-generator-cli.sh"
+printf '%s\n' 'python3 -V' >> "$icon_python/scripts/test-icon-generator-cli.sh"
 expect_rejected "$icon_python" "Python icon-generator helper command"
 
 icon_awk="$TMP/icon-awk"
 make_fixture "$icon_awk"
-printf '%s\\n' 'awk "END { print NR }" sample' >> "$icon_awk/scripts/test-icon-generator-cli.sh"
+printf '%s\n' 'awk "END { print NR }" sample' >> "$icon_awk/scripts/test-icon-generator-cli.sh"
 expect_rejected "$icon_awk" "AWK icon-generator helper command"
 
 nix32_python="$TMP/nix32-python"

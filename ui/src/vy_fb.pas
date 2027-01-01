@@ -12,7 +12,7 @@
 }
 unit vy_fb;
 
-{$mode objfpc}{$H+}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -36,36 +36,32 @@ const
   FbCaptureLimitWidth = 1024;
   FbCaptureLimitHeight = 768;
   FbCaptureLimitSourceBytes = QWord(64) * 1024 * 1024;
-  InkR = $10; InkG = $10; InkB = $18;
-  PaperR = $F2; PaperG = $F0; PaperB = $E6;
+  InkR = $00; InkG = $00; InkB = $00;
+  PaperR = $FF; PaperG = $FF; PaperB = $FF;
   MarginR = $28; MarginG = $30; MarginB = $40;
 
 { Перевіряє формат і безпечний розмір буфера для заданого fbdev-режиму. }
 { Accept only raw packed truecolor RGB without an alpha plane. }
 function FbModeSupported(AType, ATypeAux, AVisual, TransparencyLength: LongWord): Boolean;
-function FbBufferSize(const I: TFbInfo; out RequiredBytes: QWord): Boolean;
+function FbBufferSize(const I: TFbInfo; var RequiredBytes: QWord): Boolean;
 { Додатково перевіряє, що драйвер повідомив достатній обсяг відеопам'яті. }
 function FbMemoryFits(const I: TFbInfo; AvailableBytes: QWord;
-  out RequiredBytes: QWord): Boolean;
+  var RequiredBytes: QWord): Boolean;
 { Validates virtual geometry against visible mode, line_length and smem_len. }
 function FbVirtualBufferFits(const I: TFbInfo; VirtualWidth, VirtualHeight,
-  AvailableBytes: QWord; out VirtualBytes: QWord): Boolean;
+  AvailableBytes: QWord; var VirtualBytes: QWord): Boolean;
 { Requires the mmap extent and staging array to match the mode's exact size. }
 function FbMappedBufferValid(const I: TFbInfo; MappedBytes, StagingBytes: QWord;
-  out RequiredBytes: QWord): Boolean;
+  var RequiredBytes: QWord): Boolean;
 
 function PackRgb(const I: TFbInfo; R, G, B: Byte): QWord;
 { Ціле збільшення, що вміщує кадр. False, якщо екран менший за кадр. }
-function FbScale(const I: TFbInfo; const F: TFrame; out Scale, OffX, OffY: LongInt): Boolean;
+function FbScale(const I: TFbInfo; const F: TFrame; var Scale, OffX, OffY: LongInt): Boolean;
 { Малює кадр у пам'ять розміром Stride*Height. Підтримує 16, 24, 32 біти. }
 function RenderToBuffer(const I: TFbInfo; const F: TFrame; Buf: PByte): Boolean;
 { Decode packed little-endian RGB scanout into a bounded 1-bit frame (pure memory operation). }
 function FbCaptureToFrame(const I: TFbInfo; Source: PByte; SourceBytes: QWord;
-  MaxWidth, MaxHeight: LongInt; Threshold: Byte; out F: TFrame): Boolean;
-{ Read-only fbdev capture. Does not change VT mode, cursor, or framebuffer contents. }
-function FbCaptureReadOnly(const Path: string; MaxWidth, MaxHeight: LongInt;
-  Threshold: Byte; out F: TFrame): string;
-
+  MaxWidth, MaxHeight: LongInt; Threshold: Byte; var F: TFrame): Boolean;
 type
   { Стан відкритого пристрою. Поля змінює лише цей модуль (контракт mmap), решта їх лише передає. }
   TFbDev = record
@@ -85,7 +81,7 @@ function FbOpen(const Path: string; var D: TFbDev): string;
 function FbShow(var D: TFbDev; const F: TFrame): string;
 procedure FbClose(var D: TFbDev);
 
-{ Показує кадр і тримає його. HoldSeconds = 0 означає «поки не зупинять». }
+{ Показує кадр і тримає його. HoldSeconds = 0 означає "поки не зупинять". }
 function ShowOnFramebuffer(const F: TFrame; const Dev: string; HoldSeconds: LongInt): string;
 
 implementation
@@ -107,18 +103,18 @@ var
 begin
   MaxCode := (QWord(1) shl Bits) - 1;
   { Round to the nearest code value for a linear component ramp. }
-  Result := (QWord(Value) * MaxCode + 127) div 255;
+  QuantizeChannel := (QWord(Value) * MaxCode + 127) div 255;
 end;
 
 function PackRgb(const I: TFbInfo; R, G, B: Byte): QWord;
 begin
-  Result :=
+  PackRgb :=
     (QuantizeChannel(R, I.RedLen) shl I.RedOff) or
     (QuantizeChannel(G, I.GreenLen) shl I.GreenOff) or
     (QuantizeChannel(B, I.BlueLen) shl I.BlueOff);
 end;
 
-function FbScale(const I: TFbInfo; const F: TFrame; out Scale, OffX, OffY: LongInt): Boolean;
+function FbScale(const I: TFbInfo; const F: TFrame; var Scale, OffX, OffY: LongInt): Boolean;
 var
   SX, SY: LongInt;
 begin
@@ -133,7 +129,7 @@ begin
     Exit(False);
   OffX := (I.Width - F.Width * Scale) div 2;
   OffY := (I.Height - F.Height * Scale) div 2;
-  Result := True;
+  FbScale := True;
 end;
 
 procedure PutPixel(const I: TFbInfo; Row: PByte; X: LongInt; Value: QWord);
@@ -186,7 +182,7 @@ end;
 
 function BitFieldsOverlap(AOff, ALen, BOff, BLen: LongInt): Boolean;
 begin
-  Result := (AOff < BOff + BLen) and (BOff < AOff + ALen);
+  BitFieldsOverlap := (AOff < BOff + BLen) and (BOff < AOff + ALen);
 end;
 
 { Validate all metadata before pointer arithmetic or frame access.  TFbInfo and
@@ -197,16 +193,16 @@ function FbModeSupported(AType, ATypeAux, AVisual, TransparencyLength: LongWord)
 begin
   { The renderer writes RGB bitfields directly. It does not program a CLUT
     and does not populate an alpha/transparency component. }
-  Result := (AType = FbTypePackedPixels) and (ATypeAux = 0) and
+  FbModeSupported := (AType = FbTypePackedPixels) and (ATypeAux = 0) and
     (AVisual = FbVisualTrueColor) and (TransparencyLength = 0);
 end;
 
-function FbBufferSize(const I: TFbInfo; out RequiredBytes: QWord): Boolean;
+function FbBufferSize(const I: TFbInfo; var RequiredBytes: QWord): Boolean;
 var
   BytesPerPixel, MinStride: LongInt;
 begin
   RequiredBytes := 0;
-  Result := False;
+  FbBufferSize := False;
 
   if (I.Width <= 0) or (I.Height <= 0) then Exit;
   if not (I.Bpp in [16, 24, 32]) then Exit;
@@ -228,26 +224,26 @@ begin
      BitFieldsOverlap(I.GreenOff, I.GreenLen, I.BlueOff, I.BlueLen) then Exit;
 
   RequiredBytes := QWord(I.Stride) * QWord(I.Height);
-  Result := RequiredBytes <= QWord(High(LongInt));
-  if not Result then RequiredBytes := 0;
+  FbBufferSize := RequiredBytes <= QWord(High(LongInt));
+  if not FbBufferSize then RequiredBytes := 0;
 end;
 
 function FbMemoryFits(const I: TFbInfo; AvailableBytes: QWord;
-  out RequiredBytes: QWord): Boolean;
+  var RequiredBytes: QWord): Boolean;
 begin
-  Result := FbBufferSize(I, RequiredBytes);
-  if not Result then Exit;
-  Result := RequiredBytes <= AvailableBytes;
-  if not Result then RequiredBytes := 0;
+  FbMemoryFits := FbBufferSize(I, RequiredBytes);
+  if not FbMemoryFits then Exit;
+  FbMemoryFits := RequiredBytes <= AvailableBytes;
+  if not FbMemoryFits then RequiredBytes := 0;
 end;
 
 function FbVirtualBufferFits(const I: TFbInfo; VirtualWidth, VirtualHeight,
-  AvailableBytes: QWord; out VirtualBytes: QWord): Boolean;
+  AvailableBytes: QWord; var VirtualBytes: QWord): Boolean;
 var
   VisibleBytes, BytesPerPixel, MinVirtualStride: QWord;
 begin
   VirtualBytes := 0;
-  Result := False;
+  FbVirtualBufferFits := False;
   if not FbBufferSize(I, VisibleBytes) then Exit;
   if (VirtualWidth < QWord(I.Width)) or
      (VirtualHeight < QWord(I.Height)) then Exit;
@@ -260,20 +256,20 @@ begin
 
   if VirtualHeight > High(QWord) div QWord(I.Stride) then Exit;
   VirtualBytes := QWord(I.Stride) * VirtualHeight;
-  Result := (VirtualBytes >= VisibleBytes) and
+  FbVirtualBufferFits := (VirtualBytes >= VisibleBytes) and
     (VirtualBytes <= AvailableBytes);
-  if not Result then VirtualBytes := 0;
+  if not FbVirtualBufferFits then VirtualBytes := 0;
 end;
 
 function FbMappedBufferValid(const I: TFbInfo; MappedBytes, StagingBytes: QWord;
-  out RequiredBytes: QWord): Boolean;
+  var RequiredBytes: QWord): Boolean;
 begin
   RequiredBytes := 0;
-  Result := False;
+  FbMappedBufferValid := False;
   if (MappedBytes = 0) or (StagingBytes <> MappedBytes) then Exit;
   if not FbMemoryFits(I, MappedBytes, RequiredBytes) then Exit;
-  Result := RequiredBytes = MappedBytes;
-  if not Result then RequiredBytes := 0;
+  FbMappedBufferValid := RequiredBytes = MappedBytes;
+  if not FbMappedBufferValid then RequiredBytes := 0;
 end;
 
 function FbLayoutValid(const I: TFbInfo; const F: TFrame): Boolean;
@@ -281,7 +277,7 @@ var
   RequiredBytes, FrameBytes: QWord;
   MinFrameStride: LongInt;
 begin
-  Result := False;
+  FbLayoutValid := False;
   if not FbBufferSize(I, RequiredBytes) then Exit;
 
   if (F.Width <= 0) or (F.Height <= 0) or (F.Stride <= 0) then Exit;
@@ -293,7 +289,7 @@ begin
   if (FrameBytes > QWord(High(LongInt))) or
      (FrameBytes > QWord(Length(F.Bits))) then Exit;
 
-  Result := True;
+  FbLayoutValid := True;
 end;
 
 function RenderToBuffer(const I: TFbInfo; const F: TFrame; Buf: PByte): Boolean;
@@ -301,7 +297,7 @@ var
   Scale, OffX, OffY, Y, FY, K: LongInt;
   Ink, Paper, Margin: QWord;
 begin
-  Result := False;
+  RenderToBuffer := False;
   if Buf = nil then Exit;
   if not FbLayoutValid(I, F) then Exit;
   if not FbScale(I, F, Scale, OffX, OffY) then Exit;
@@ -331,7 +327,7 @@ begin
     for K := Y + 1 to I.Height - 1 do
       Move((Buf + Y * I.Stride)^, (Buf + K * I.Stride)^, I.Stride);
   end;
-  Result := True;
+  RenderToBuffer := True;
 end;
 
 function CaptureChannel(Pixel: QWord; Offset, Bits: LongInt): Byte;
@@ -340,11 +336,11 @@ var
 begin
   Mask := (QWord(1) shl Bits) - 1;
   Code := (Pixel shr Offset) and Mask;
-  Result := Byte((Code * 255 + (Mask div 2)) div Mask);
+  CaptureChannel := Byte((Code * 255 + (Mask div 2)) div Mask);
 end;
 
 function FbCaptureToFrame(const I: TFbInfo; Source: PByte; SourceBytes: QWord;
-  MaxWidth, MaxHeight: LongInt; Threshold: Byte; out F: TFrame): Boolean;
+  MaxWidth, MaxHeight: LongInt; Threshold: Byte; var F: TFrame): Boolean;
 var
   RequiredBytes: QWord;
   OutW, OutH, X, Y, SourceX, SourceY, BytesPerPixel: LongInt;
@@ -353,7 +349,7 @@ var
   R, G, B, Luminance: LongInt;
 begin
   FrameInit(F, 0, 0);
-  Result := False;
+  FbCaptureToFrame := False;
   if (Source = nil) or (MaxWidth <= 0) or (MaxHeight <= 0) then Exit;
   if (MaxWidth > FbCaptureLimitWidth) or
      (MaxHeight > FbCaptureLimitHeight) then Exit;
@@ -409,7 +405,7 @@ begin
         FrameSetPhys(F, X, Y, True);
     end;
   end;
-  Result := True;
+  FbCaptureToFrame := True;
 end;
 {$IFDEF LINUX}
 {$PACKRECORDS C}
@@ -544,15 +540,9 @@ begin
           D.Info.Stride, ' байт, R', D.Info.RedOff, '/', D.Info.RedLen, ' G', D.Info.GreenOff,
           '/', D.Info.GreenLen, ' B', D.Info.BlueOff, '/', D.Info.BlueLen);
   WriteLn('кольорова точність RGB: ', FbColorFidelityStatus,
-          ' — FB_VISUAL_TRUECOLOR може мати пристрій-залежні read-only LUT; ',
+          ' - FB_VISUAL_TRUECOLOR може мати пристрій-залежні read-only LUT; ',
           'PackRgb використовує лінійне квантування.');
-  try
-    SetLength(D.Mem, SizeInt(RequiredBytes));
-  except
-    fpClose(D.Fd);
-    D.Fd := -1;
-    Exit('не вдалося виділити буфер фреймбуфера');
-  end;
+  SetLength(D.Mem, SizeInt(RequiredBytes));
 
   D.Map := fpMMap(nil, SizeInt(RequiredBytes), PROT_READ or PROT_WRITE, MAP_SHARED, D.Fd, 0);
   if D.Map = MAP_FAILED then
@@ -576,7 +566,7 @@ begin
   D.PrevW := 0;
   D.PrevH := 0;
   D.IsOpen := True;
-  Result := '';
+  FbOpen := '';
 end;
 
 function FbShow(var D: TFbDev; const F: TFrame): string;
@@ -620,7 +610,7 @@ begin
     Move(D.Mem[Y * D.Info.Stride], (PByte(D.Map) + Y * D.Info.Stride)^, D.Info.Stride * Scale);
   end;
   D.Prev := Copy(F.Bits, 0, Length(F.Bits));
-  Result := '';
+  FbShow := '';
 end;
 
 procedure FbClose(var D: TFbDev);
@@ -647,107 +637,16 @@ begin
   D.PrevH := 0;
   D.IsOpen := False;
 end;
-
-function FbCaptureReadOnly(const Path: string; MaxWidth, MaxHeight: LongInt;
-  Threshold: Byte; out F: TFrame): string;
-var
-  FD: LongInt;
-  V: TFbVar;
-  X: TFbFix;
-  I: TFbInfo;
-  RequiredBytes, VirtualBytes: QWord;
-  Map: Pointer;
-begin
-  FrameInit(F, 0, 0);
-  FD := -1;
-  Map := nil;
-  RequiredBytes := 0;
-  FD := fpOpen(Path, O_RDONLY or O_NONBLOCK or O_NOFOLLOW);
-  if FD < 0 then
-    Exit('не вдалося відкрити фреймбуфер лише для читання: ' + Path +
-      ' (код ' + IntToStr(fpGetErrno) + ')');
-  try
-    if (fpIoctl(FD, FBIOGET_VSCREENINFO, @V) <> 0) or
-       (fpIoctl(FD, FBIOGET_FSCREENINFO, @X) <> 0) then
-      Exit('не вдалося прочитати параметри фреймбуфера');
-
-    if not FbModeSupported(X.type_, X.type_aux, X.visual, V.transp.length) then
-      Exit('тип зберігання або візуальний формат фреймбуфера не підтримується');
-
-    if (V.xres = 0) or (V.yres = 0) or
-       (V.xres > LongWord(High(LongInt))) or
-       (V.yres > LongWord(High(LongInt))) or
-       (V.bits_per_pixel > LongWord(High(LongInt))) or
-       (X.line_length > LongWord(High(LongInt))) or
-       (V.red.offset > LongWord(High(LongInt))) or
-       (V.green.offset > LongWord(High(LongInt))) or
-       (V.blue.offset > LongWord(High(LongInt))) or
-       (V.red.length > LongWord(High(LongInt))) or
-       (V.green.length > LongWord(High(LongInt))) or
-       (V.blue.length > LongWord(High(LongInt))) then
-      Exit('параметри фреймбуфера не вміщуються у внутрішній формат');
-
-    if (V.xoffset <> 0) or (V.yoffset <> 0) or
-       (V.grayscale <> 0) or (V.nonstd <> 0) or (V.rotate <> 0) or
-       (V.red.msb_right <> 0) or (V.green.msb_right <> 0) or
-       (V.blue.msb_right <> 0) or (V.transp.msb_right <> 0) then
-      Exit('зсув, поворот або нестандартний формат фреймбуфера не підтримується');
-
-    I.Width := LongInt(V.xres);
-    I.Height := LongInt(V.yres);
-    I.Bpp := LongInt(V.bits_per_pixel);
-    I.Stride := LongInt(X.line_length);
-    I.RedOff := LongInt(V.red.offset); I.RedLen := LongInt(V.red.length);
-    I.GreenOff := LongInt(V.green.offset); I.GreenLen := LongInt(V.green.length);
-    I.BlueOff := LongInt(V.blue.offset); I.BlueLen := LongInt(V.blue.length);
-
-    if not FbVirtualBufferFits(I, QWord(V.xres_virtual),
-      QWord(V.yres_virtual), QWord(X.smem_len), VirtualBytes) then
-      Exit('віртуальна геометрія фреймбуфера не відповідає line_length або smem_len');
-
-    if not FbMemoryFits(I, QWord(X.smem_len), RequiredBytes) then
-      Exit('режим фреймбуфера некоректний або smem_len замалий');
-    if RequiredBytes > FbCaptureLimitSourceBytes then
-      Exit('розмір джерельного буфера перевищує межу захоплення');
-
-    { The mapping is intentionally read-only. This path never opens a TTY,
-      changes KD mode/cursor state, or writes to the framebuffer. }
-    Map := fpMMap(nil, SizeInt(RequiredBytes), PROT_READ, MAP_SHARED, FD, 0);
-    if Map = MAP_FAILED then
-    begin
-      Map := nil;
-      Exit('не вдалося відобразити фреймбуфер лише для читання');
-    end;
-
-    if not FbCaptureToFrame(I, PByte(Map), RequiredBytes,
-      MaxWidth, MaxHeight, Threshold, F) then
-      Exit('кадр фреймбуфера некоректний або перевищує межі захоплення');
-
-    Result := '';
-  finally
-    if (Map <> nil) and (Map <> MAP_FAILED) and (RequiredBytes > 0) then
-      fpMUnmap(Map, SizeInt(RequiredBytes));
-    if FD >= 0 then
-      fpClose(FD);
-  end;
-end;
 {$ELSE}
-function FbCaptureReadOnly(const Path: string; MaxWidth, MaxHeight: LongInt;
-  Threshold: Byte; out F: TFrame): string;
-begin
-  FrameInit(F, 0, 0);
-  Result := 'зчитування фреймбуфера доступне лише на Linux';
-end;
-
 function FbOpen(const Path: string; var D: TFbDev): string;
 begin
   D.IsOpen := False;
-  Result := 'вивід у фреймбуфер доступний лише на Linux';
+  FbOpen := 'вивід у фреймбуфер доступний лише на Linux';
 end;
 
 function FbShow(var D: TFbDev; const F: TFrame): string;
 begin
-  Result := 'вивід у фреймбуфер доступний лише на Linux';
+  FbShow := 'вивід у фреймбуфер доступний лише на Linux';
 end;
 
 procedure FbClose(var D: TFbDev);
@@ -761,13 +660,13 @@ var
   Waited: LongInt;
 begin
   FillChar(D, SizeOf(D), 0);
-  Result := FbOpen(Dev, D);
-  if Result <> '' then
+  ShowOnFramebuffer := FbOpen(Dev, D);
+  if ShowOnFramebuffer <> '' then
     Exit;
   Waited := 0;
   repeat
-    Result := FbShow(D, F);
-    if Result <> '' then
+    ShowOnFramebuffer := FbShow(D, F);
+    if ShowOnFramebuffer <> '' then
       Break;
     Sleep(1000);
     Inc(Waited);

@@ -8,11 +8,12 @@
 }
 program vy_proto_selftest;
 
-{$mode objfpc}{$H+}{$codepage UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
+  vy_wm_types,
   {$ifdef unix}cwstring,{$endif}
-  SysUtils, vy_proto, vy_cells, vy_events, vy_layout, vy_wm;
+  SysUtils, vy_proto, vy_cells, vy_events, vy_layout;
 
 var
   Checks: LongInt = 0;
@@ -22,8 +23,8 @@ var
   прибираємо метадані codepage без перекодування і порівнюємо саме байти. }
 function ProtocolBytes(const Value: UTF8String): RawByteString;
 begin
-  Result := RawByteString(Value);
-  SetCodePage(Result, CP_NONE, False);
+  ProtocolBytes := RawByteString(Value);
+  SetCodePage(ProtocolBytes, CP_NONE, False);
 end;
 
 function SameUtf8Bytes(const Actual: ShortString;
@@ -31,16 +32,16 @@ function SameUtf8Bytes(const Actual: ShortString;
 var
   I: LongInt;
 begin
-  Result := False;
+  SameUtf8Bytes := False;
   if Length(Actual) <> Length(Expected) then
     Exit;
   for I := 1 to Length(Actual) do
     if Ord(Actual[I]) <> Ord(Expected[I]) then
       Exit;
-  Result := True;
+  SameUtf8Bytes := True;
 end;
 
-procedure Check(const Name: string; Ok: Boolean; const Detail: string = '');
+procedure Check(const Name: string; Ok: Boolean; const Detail: string); overload;
 begin
   Inc(Checks);
   if Ok then
@@ -52,6 +53,11 @@ begin
     if Detail <> '' then
       WriteLn('        ', Detail);
   end;
+end;
+
+procedure Check(const Name: string; Ok: Boolean); overload;
+begin
+  Check(Name, Ok, '');
 end;
 
 procedure CheckRejected(const Name, Line: string; var Surface: TSurface);
@@ -100,7 +106,7 @@ begin
   CheckRejected('висота понад межу', 'S 80 31', Surface);
   CheckRejected('рядок за нижньою межею', 'R 3 0 1 43:00000000', Surface);
   CheckRejected('стовпець за правою межею', 'R 0 4 1 43:00000000', Surface);
-  CheckRejected('від’ємна кількість клітинок', 'R 0 0 -1', Surface);
+  CheckRejected('від''ємна кількість клітинок', 'R 0 0 -1', Surface);
   CheckRejected('обрізаний рядок без клітинки', 'R 0 0 1', Surface);
   CheckRejected('не hex код клітинки', 'R 0 0 1 GG:00000000', Surface);
   CheckRejected('не hex атрибут', 'R 0 0 1 41:0000000Z', Surface);
@@ -218,6 +224,9 @@ var
   WantSelftest: Boolean;
   I: LongInt;
 begin
+  { Внутрішній текст - UTF-8 (літерали CP65001); локаль ранера дає CP_NONE. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   WantSelftest := False;
   for I := 1 to ParamCount do
     if ParamStr(I) = '--selftest' then

@@ -9,57 +9,77 @@ on:
       - "tools/pascal/bazar*.pas"
       - "tools/pascal/Makefile"
       - "tools/pascal/kistochka/**"
+      - "tools/pascal/wsm_komora_types.pas"
+      - "tools/pascal/wsm_komora_types_selftest.pas"
+      - "tools/pascal/wsm_sha256.pas"
       - "ui/src/vy_card.pas"
       - "ui/src/**"
       - "ui/src/vy_packages*.pas"
       - "ui/tests/vy_packages_selftest.lpr"
+      - "ui/tests/vy_packages_host_selftest.lpr"
       - "ui/Makefile"
       - "scripts/install-fpc-package.sh"
       - "tests/test_fpc_package_installer.sh"
-      - "tests/test_fpc_package.py"
-      - "tests/test_bazar_workflow_run_policy.py"
       - "tests/test-bazar-nix-base32.sh"
       - "tests/test-bazar-cache.sh"
       - "tests/test-bazar-gc-cli.sh"
+      - "tests/test-bazar-build-cli.sh"
+      - "tests/test-bazar-published-cache.sh"
+      - "bazar/**"
   pull_request:
     paths:
       - ".github/workflows/bazar.yml"
       - "tools/pascal/bazar*.pas"
       - "tools/pascal/Makefile"
       - "tools/pascal/kistochka/**"
+      - "tools/pascal/wsm_komora_types.pas"
+      - "tools/pascal/wsm_komora_types_selftest.pas"
+      - "tools/pascal/wsm_sha256.pas"
       - "ui/src/vy_card.pas"
       - "ui/src/**"
       - "ui/src/vy_packages*.pas"
       - "ui/tests/vy_packages_selftest.lpr"
+      - "ui/tests/vy_packages_host_selftest.lpr"
       - "ui/Makefile"
       - "scripts/install-fpc-package.sh"
       - "tests/test_fpc_package_installer.sh"
-      - "tests/test_fpc_package.py"
-      - "tests/test_bazar_workflow_run_policy.py"
       - "tests/test-bazar-nix-base32.sh"
       - "tests/test-bazar-cache.sh"
       - "tests/test-bazar-gc-cli.sh"
+      - "tests/test-bazar-build-cli.sh"
+      - "tests/test-bazar-published-cache.sh"
+      - "bazar/**"
   workflow_dispatch:
 
 permissions:
   contents: read
-
-concurrency:
-  group: bazar-${{ github.event.pull_request.number || github.ref }}-${{ github.sha }}
-  # Кожен прогін Bazar є окремим доказом; новий push не скасовує попередній.
-  cancel-in-progress: false
 
 jobs:
   bazar:
     name: Build and test Bazar with FPC 3.2.2
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    env:
+      # FPC 3.2.2 під LC_ALL=C зашиває кириличні літерали в PAnsiChar-сталі
+      # як '?': Кісточка тримає так 24 повідомлення, і module_pool_limit.sh
+      # шукає в її виводі текст «забагато модулів для пулу арен». Без
+      # UTF-8 локалі в збірці цей текст стає питаннями й тест падає не тому,
+      # що зламано код, а тому що зламано локаль.
+      # Скрипти, яким потрібні саме байти (grep у KOI8-U), виставляють
+      # LC_ALL=C у собі — це їхнє право й воно лишається чинним.
+      LANG: C.UTF-8
+      LC_ALL: C.UTF-8
     steps:
       - name: Checkout exact source
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          # Вартовий readme-codegen-refs.sh перевіряє, що SHA з таблиці README
+          # є в історії; на глибині 1 git cat-file їх не бачить.
+          fetch-depth: 0
 
+      - name: Lock runner commands to FPC and shell
+        uses: ./.github/actions/fpc-only-runner
       - name: Enforce native hosted-runner boundary
         run: bash scripts/check-runner-runtime.sh
 
@@ -71,12 +91,36 @@ jobs:
           set -euo pipefail
           scripts/apt-drop-microsoft.sh
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends fp-compiler-3.2.2 fp-units-fcl make libgcrypt20
+          sudo apt-get install -y --no-install-recommends fp-compiler-3.2.2 fp-units-fcl make libgcrypt20 qemu-system-x86 ovmf
           test "$(fpc -iV)" = "3.2.2"
           fpc -iV
 
+      - name: Execute KOI8-U WASI file-read self-test (FPC 3.2.2)
+        run: make -C tools/pascal wasi-files-selftest
+
+      - name: Execute WASI host ABI self-test (FPC 3.2.2)
+        run: make -C ui wasi-selftest
+
       - name: Kistochka ObjFPC subset differential tests
+        env:
+          WSM_REQUIRE_QEMU: "1"
         run: make -C tools/pascal kistochka-selftest
+
+      - name: Kistochka kernel source coverage ratchet
+        run: make -C tools/pascal kistochka-kernel-ratchet
+
+      - name: Komora format types self-test (FPC 3.2.2)
+        run: make -C tools/pascal wsm-komora-types-selftest
+
+      # Ці два самотести вже бігають у fpc-build.yml на FPC 3.3.1; тут вони
+      # міряють те саме на старішому компіляторі, яким збирається Bazar.
+      # Взято з PR #2566: там вони стояли разом із кроком KOI8-U, але самі
+      # від кодування не залежать — wsm_wasi_files_selftest.pas уже на UTF-8.
+      - name: WASI file-read self-test (FPC 3.2.2)
+        run: make -C tools/pascal wasi-files-selftest
+
+      - name: WASI host ABI self-test (FPC 3.2.2)
+        run: make -C ui wasi-selftest
 
       - name: Compile Bazar and shared package manager
         run: |
@@ -86,11 +130,64 @@ jobs:
           make -C tools/pascal bazar-sign
           test -x tools/pascal/bazar-sign
 
+      - name: Verify deterministic system manifest against bazar-cache
+        run: make -C tools/pascal bazar-system-manifest-selftest BAZAR_CACHE_INDEX=../../bazar/index.txt
+
+      - name: System declaration parser self-test (system.wsm)
+        run: make -C tools/pascal bazar-system-decl-selftest
+
+      - name: Hardware profile self-test (hardware.manifest)
+        run: make -C tools/pascal bazar-hardware-selftest
+
+      - name: System generations self-test (save, switch, rollback)
+        run: make -C tools/pascal bazar-system-generation-selftest
+
+      - name: System config self-test (declaration, config-digest, active generation)
+        run: make -C tools/pascal bazar-system-config-selftest
+
+      - name: System profile self-test (profile of the active generation)
+        run: make -C tools/pascal bazar-system-profile-selftest
+
+      - name: Kistochka build backend self-test
+        run: make -C tools/pascal bazar-kistochka-build-selftest
+
+      - name: System interface block self-test (ADR 0050, interface.* у поколінні)
+        run: make -C tools/pascal bazar-system-interface-selftest
+
+      - name: System hardware declaration self-test (ADR 0050)
+        run: make -C tools/pascal bazar-system-hw-selftest
+
+      - name: System build self-test (declaration → cache, FPC і Кісточка)
+        env:
+          # Справжня Кісточка вже зібрана в попередньому kistochka-selftest.
+          # Bazar має не лише вибрати compiler.N=kistochka, а зібрати й запустити пакет.
+          WSM_KISTOCHKA: ${{ github.workspace }}/build/fpc/kistochka-test/kistochka
+          WSM_REQUIRE_KISTOCHKA: "1"
+        run: make -C tools/pascal bazar-system-build-selftest
+
+      - name: Driver package self-test (ADR 0050 — драйвер окремим пакетом)
+        run: make -C tools/pascal bazar-driver-package-selftest
+
       - name: Run Bazar end-to-end self-test
+        env:
+          # Без компілятора перевірки локальної збірки не мають мовчки пропускатись.
+          BAZAR_TEST_REQUIRE_FPC: "1"
         run: tools/pascal/bazar test
 
       - name: Bazar cache entry
         run: sh tests/test-bazar-cache.sh
+
+      - name: Compile host-integrated Bazar window self-test (#1272)
+        run: |
+          set -euo pipefail
+          mkdir -p ui/build
+          fpc -Mfpc -Sh -O2 -vewn \
+            -FUui/build -FEui/build -Fuui/src -Futools/pascal \
+            -oui/build/vy-packages-host-selftest \
+            ui/tests/vy_packages_host_selftest.lpr
+
+      - name: Verify published cache narinfo with a real NAR (#1272)
+        run: bash tests/test-bazar-published-cache.sh
 
       - name: Verify native Nix base32 command
         run: |
@@ -106,6 +203,12 @@ jobs:
           set -euo pipefail
           sh -n tests/test-bazar-gc-cli.sh
           sh tests/test-bazar-gc-cli.sh
+
+      - name: Verify local CPU-aware build (bazar build, install --variants --source)
+        run: |
+          set -euo pipefail
+          sh -n tests/test-bazar-build-cli.sh
+          sh tests/test-bazar-build-cli.sh
 
       - name: Verify installed package inventory
         run: make -C tools/pascal bazar-manager-list-selftest

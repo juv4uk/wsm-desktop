@@ -5,7 +5,7 @@
 }
 unit vy_programs;
 
-{$mode objfpc}{$H+}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -14,11 +14,15 @@ procedure ProgramsRegister;
 implementation
 
 uses
-  vy_lichylnyk;
+  vy_lichylnyk, vy_desk_app, vy_diski, vy_services_app, vy_network_app;
 
 procedure ProgramsRegister;
 begin
   LichylnykRegister;
+  DeskRegister(DeskHostCapability);
+  DiskiRegister;
+  ServicesRegister;
+  NetworkRegister;
 end;
 
 end.

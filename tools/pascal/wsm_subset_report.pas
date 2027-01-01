@@ -1,8 +1,8 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { Розклад ратчета підмножини по файлах.
 
-  Сам ратчет (wsm_pascal_subset) каже лише суму: «try 161, база 154».
-  Коли сума зростає, не видно, ХТО її додав — і доводиться шукати
+  Сам ратчет (wsm_pascal_subset) каже лише суму: "try 161, база 154".
+  Коли сума зростає, не видно, ХТО її додав - і доводиться шукати
   вручну. Цей інструмент показує внесок кожного файлу.
 
   Нічого не змінює й не вирішує: тільки числа.
@@ -11,10 +11,10 @@
 
 program wsm_subset_report;
 
-{$mode objfpc}{$H+}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
-  SysUtils, Classes;
+  SysUtils, Classes, cwstring;
 
 const
   Names: array[0..4] of string =
@@ -28,7 +28,7 @@ var
   Before, After: Char;
   Ok: Boolean;
 begin
-  Result := 0;
+  CountWord := 0;
   P := Pos(Word, Text);
   while P > 0 do
   begin
@@ -44,7 +44,7 @@ begin
       After := Text[I];
       if After in ['a'..'z', 'A'..'Z', '0'..'9', '_'] then Ok := False;
     end;
-    if Ok then Inc(Result);
+    if Ok then Inc(CountWord);
     P := Pos(Word, Text, P + 1);
   end;
 end;
@@ -90,9 +90,7 @@ begin
   SetLength(Rows, 0);
   Path := IncludeTrailingPathDelimiter(ParamStr(1));
   F := TStringList.Create;
-  try
     if FindFirst(Path + '*.pas', faAnyFile, SR) = 0 then
-    try
       repeat
         if (SR.Attr and faDirectory) = 0 then
         begin
@@ -100,12 +98,8 @@ begin
           AddFile(SR.Name, F.Text);
         end;
       until FindNext(SR) <> 0;
-    finally
-      FindClose(SR);
-    end;
-  finally
-    F.Free;
-  end;
+    FindClose(SR);
+  F.Free;
 
   { Сортування спадаюче, щоб зверху було видно найбільші внески. }
   N := Length(Rows);

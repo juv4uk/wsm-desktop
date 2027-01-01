@@ -7,7 +7,7 @@
 }
 unit vy_fpc_diag;
 
-{$mode objfpc}{$H+}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -22,8 +22,7 @@ type
     MessageText: string;
   end;
 
-function FpcDiagnosticParseLine(const Text: string; out Item: TFpcDiagnostic): Boolean;
-function FpcDiagnosticKindName(Kind: TFpcDiagKind): string;
+function FpcDiagnosticParseLine(const Text: string; var Item: TFpcDiagnostic): Boolean;
 
 implementation
 
@@ -35,28 +34,28 @@ begin
   B := Length(S);
   while (A <= B) and (S[A] in [' ', #9, #13]) do Inc(A);
   while (B >= A) and (S[B] in [' ', #9, #13]) do Dec(B);
-  Result := Copy(S, A, B - A + 1);
+  TrimAscii := Copy(S, A, B - A + 1);
 end;
 
-function ParsePositive(const S: string; out Value: LongInt): Boolean;
+function ParsePositive(const S: string; var Value: LongInt): Boolean;
 var
   I, Digit: LongInt;
 begin
   Value := 0;
-  Result := S <> '';
-  if not Result then Exit;
+  ParsePositive := S <> '';
+  if not ParsePositive then Exit;
   for I := 1 to Length(S) do
   begin
-    if not (S[I] in ['0'..'9']) then Exit(False);
+    if not (S[I] in ['0'..'9']) then begin ParsePositive := False; Exit; end;
     Digit := Ord(S[I]) - Ord('0');
-    if Value > High(LongInt) div 10 then Exit(False);
-    if (Value = High(LongInt) div 10) and (Digit > High(LongInt) mod 10) then Exit(False);
+    if Value > High(LongInt) div 10 then begin ParsePositive := False; Exit; end;
+    if (Value = High(LongInt) div 10) and (Digit > High(LongInt) mod 10) then begin ParsePositive := False; Exit; end;
     Value := Value * 10 + Digit;
   end;
-  Result := Value > 0;
+  ParsePositive := Value > 0;
 end;
 
-function ParseLocation(const S: string; out LineNo, ColumnNo: LongInt): Boolean;
+function ParseLocation(const S: string; var LineNo, ColumnNo: LongInt): Boolean;
 var
   P: LongInt;
 begin
@@ -64,14 +63,14 @@ begin
   if P = 0 then
   begin
     ColumnNo := 0;
-    Result := ParsePositive(TrimAscii(S), LineNo);
+    ParseLocation := ParsePositive(TrimAscii(S), LineNo);
   end
   else
-    Result := ParsePositive(TrimAscii(Copy(S, 1, P - 1)), LineNo) and
+    ParseLocation := ParsePositive(TrimAscii(Copy(S, 1, P - 1)), LineNo) and
       ParsePositive(TrimAscii(Copy(S, P + 1, Length(S))), ColumnNo);
 end;
 
-function ParseKind(const S: string; out Kind: TFpcDiagKind): Boolean;
+function ParseKind(const S: string; var Kind: TFpcDiagKind): Boolean;
 var
   W: string;
   I: LongInt;
@@ -85,11 +84,11 @@ begin
   else if W = 'warning' then Kind := fdkWarning
   else if W = 'note' then Kind := fdkNote
   else if W = 'hint' then Kind := fdkHint
-  else Exit(False);
-  Result := True;
+  else begin ParseKind := False; Exit; end;
+  ParseKind := True;
 end;
 
-function FpcDiagnosticParseLine(const Text: string; out Item: TFpcDiagnostic): Boolean;
+function FpcDiagnosticParseLine(const Text: string; var Item: TFpcDiagnostic): Boolean;
 var
   S, Tail, Level, Location, Candidate: string;
   ClosePos, OpenPos, ColonPos: LongInt;
@@ -99,7 +98,7 @@ begin
   Item.Column := 0;
   Item.Kind := fdkError;
   Item.MessageText := '';
-  Result := False;
+  FpcDiagnosticParseLine := False;
 
   S := Text;
   while (Length(S) > 0) and (S[Length(S)] in [#10, #13]) do
@@ -140,22 +139,11 @@ begin
         if Candidate <> '' then
         begin
           Item.FileName := Candidate;
-          Exit(True);
+          FpcDiagnosticParseLine := True; Exit;
         end;
       end;
     end;
     Dec(OpenPos);
-  end;
-end;
-
-function FpcDiagnosticKindName(Kind: TFpcDiagKind): string;
-begin
-  case Kind of
-    fdkError: Result := 'Помилка';
-    fdkFatal: Result := 'Критична';
-    fdkWarning: Result := 'Попередження';
-    fdkNote: Result := 'Примітка';
-    fdkHint: Result := 'Підказка';
   end;
 end;
 

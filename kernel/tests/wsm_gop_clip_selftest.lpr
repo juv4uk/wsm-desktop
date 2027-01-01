@@ -1,10 +1,10 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 Vyshnia authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 { Самотест wsm.gop_surface: обмеження області малювання (clip).
   Чиста арифметика над записом, без відеокарти. }
 program wsm_gop_clip_selftest;
 
-{$mode objfpc}{$H+}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, wsm.gop_surface;
@@ -23,10 +23,10 @@ end;
 
 function Surface(AW, AH: QWord): TWsmGopSurface;
 begin
-  FillChar(Result, SizeOf(Result), 0);
-  Result.Width := AW;
-  Result.Height := AH;
-  Result.Ready := 1;
+  FillChar(Surface, SizeOf(Surface), 0);
+  Surface.Width := AW;
+  Surface.Height := AH;
+  Surface.Ready := 1;
 end;
 
 var
@@ -43,14 +43,14 @@ begin
   { 2. Від'ємні значення піднімаються до нуля. }
   S := Surface(100, 50);
   WsmGopSurfaceSetClip(S, -20, -7, 60, 30);
-  Check(S.ClipLeft = 0, 'від''ємний лівий → 0');
-  Check(S.ClipTop = 0, 'від''ємний верхній → 0');
+  Check(S.ClipLeft = 0, 'від''ємний лівий -> 0');
+  Check(S.ClipTop = 0, 'від''ємний верхній -> 0');
 
   { 3. Завеликі значення обрізаються до розміру поверхні. }
   S := Surface(100, 50);
   WsmGopSurfaceSetClip(S, 10, 5, 500, 400);
-  Check(S.ClipRight = 100, 'правий понад ширину → ширина');
-  Check(S.ClipBottom = 50, 'нижній понад висоту → висота');
+  Check(S.ClipRight = 100, 'правий понад ширину -> ширина');
+  Check(S.ClipBottom = 50, 'нижній понад висоту -> висота');
 
   { 4. Уся поверхня. }
   S := Surface(100, 50);

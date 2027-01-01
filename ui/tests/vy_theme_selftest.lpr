@@ -3,10 +3,12 @@
   зламана лишає вбудовану й пояснює чому. }
 program vy_theme_selftest;
 
-{$mode objfpc}{$H+}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
-  SysUtils, Classes, vy_frame, vy_text, vy_icons, vy_settings, vy_wm, vy_scene, vy_theme, vy_galaxy;
+  vy_wm_types,
+  {$IFDEF UNIX}cwstring,{$ENDIF}
+  SysUtils, Classes, vy_frame, vy_text, vy_icons, vy_settings, vy_scene, vy_theme, vy_galaxy, vy_wm_paint, vy_wm_core;
 
 var
   Checks, Fails: LongInt;
@@ -30,12 +32,9 @@ begin
   Path := Root + SetDirSeparators(Rel);
   ForceDirectories(ExtractFileDir(Path));
   F := TFileStream.Create(Path, fmCreate);
-  try
-    if Text <> '' then
-      F.WriteBuffer(Text[1], Length(Text));
-  finally
-    F.Free;
-  end;
+  if Text <> '' then
+    F.WriteBuffer(Text[1], Length(Text));
+  F.Free;
 end;
 
 procedure Remove(const Dir: string);
@@ -67,22 +66,22 @@ begin
   DrawText(F, 0, 0, 'ABC абв', True);
   for I := 0 to IconCount - 1 do
     DrawIcon(F, I * 34, 20, I, False);
-  SetLength(Result, F.Width * F.Height);
+  SetLength(Sample, F.Width * F.Height);
   for Y := 0 to F.Height - 1 do
     for X := 0 to F.Width - 1 do
       if FrameGetPhys(F, X, Y) then
-        Result[Y * F.Width + X + 1] := '#'
+        Sample[Y * F.Width + X + 1] := '#'
       else
-        Result[Y * F.Width + X + 1] := '.';
+        Sample[Y * F.Width + X + 1] := '.';
 end;
 
 function IconText(const Row: string): string;
 var
   I: LongInt;
 begin
-  Result := '';
+  IconText := '';
   for I := 1 to IconSize do
-    Result := Result + Row + LineEnding;
+    IconText := IconText + Row + LineEnding;
 end;
 
 var
@@ -100,6 +99,9 @@ begin
 end;
 
 begin
+  { Внутрішній текст - UTF-8 (літерали CP65001); локаль ранера дає CP_NONE. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   Checks := 0;
   Fails := 0;
   Root := IncludeTrailingPathDelimiter(GetTempDir) + 'vy-theme-' + IntToStr(GetProcessID) +
@@ -133,7 +135,7 @@ begin
   Err := ThemeLoad(PackageTheme);
   Check(Err = '', 'тему з окремого Bazar-пакета прочитано: ' + Err);
   Check((ThemeTitle = 'Пакетна Вишнева') and (TextWidth('A') = 8),
-    'пакет під’єднав назву та зовнішній шрифт');
+    'пакет під''єднав назву та зовнішній шрифт');
   Check(Sample <> Built, 'пакетний значок застосовано');
   ThemeReset;
   Check(Sample = Built, 'скидання прибирає пакетні ресурси');

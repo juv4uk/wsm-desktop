@@ -1,11 +1,11 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 Vyshnia authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 {
   Перевірка локального narinfo проти NAR-архіву.
   Перевіряються NarHash (SHA-256 у Nix/Guix base32) та NarSize.
   Цей модуль не завантажує metadata і не автентифікує Signature.
 }
-{$mode objfpc}{$H+}{$Q-}{$R-}
+{$mode fpc}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
 unit bazar_narinfo;
 
 interface
@@ -13,15 +13,15 @@ interface
 { Nix/Guix base32 з 64 hex-символів SHA-256. Порожній рядок для хибного hex. }
 function NarInfoHashNixBase32(const Sha256Hex: string): string;
 
-{ NarInfoText — байти локального narinfo. ArchiveSha256Hex — SHA-256 NAR-файла,
-  ArchiveSize — його точний розмір у байтах. }
+{ NarInfoText - байти локального narinfo. ArchiveSha256Hex - SHA-256 NAR-файла,
+  ArchiveSize - його точний розмір у байтах. }
 function NarInfoMatches(const NarInfoText, ArchiveSha256Hex: string;
-  ArchiveSize: QWord; out ErrorText: string): Boolean;
+  ArchiveSize: QWord; var ErrorText: string): Boolean;
 
 { Читає локальний narinfo (не symlink, максимум 1 MiB) і перевіряє архівні
   hash/size, уже обчислені з відкритого NAR-потоку. }
 function VerifyNarInfoFile(const NarInfoPath, ArchiveSha256Hex: string;
-  ArchiveSize: QWord; out ErrorText: string): Boolean;
+  ArchiveSize: QWord; var ErrorText: string): Boolean;
 
 implementation
 
@@ -32,23 +32,23 @@ const
   Nix32Alphabet = '0123456789abcdfghijklmnpqrsvwxyz';
   NarInfoMaxBytes = 1024 * 1024;
 
-function HexNibble(C: Char): Integer;
+function HexNibble(C: Char): LongInt;
 begin
   case C of
-    '0'..'9': Result := Ord(C) - Ord('0');
-    'a'..'f': Result := Ord(C) - Ord('a') + 10;
-    'A'..'F': Result := Ord(C) - Ord('A') + 10;
+    '0'..'9': HexNibble := Ord(C) - Ord('0');
+    'a'..'f': HexNibble := Ord(C) - Ord('a') + 10;
+    'A'..'F': HexNibble := Ord(C) - Ord('A') + 10;
   else
-    Result := -1;
+    HexNibble := -1;
   end;
 end;
 
 function NarInfoHashNixBase32(const Sha256Hex: string): string;
 var
   Bytes: array[0..31] of Byte;
-  I, N, BitPos, BytePos, Shift, Digit, HiNibble, LoNibble: Integer;
+  I, N, BitPos, BytePos, Shift, Digit, HiNibble, LoNibble: LongInt;
 begin
-  Result := '';
+  NarInfoHashNixBase32 := '';
   if Length(Sha256Hex) <> 64 then
     Exit;
   for I := 0 to 31 do
@@ -69,15 +69,15 @@ begin
     Digit := Bytes[BytePos] shr Shift;
     if (Shift <> 0) and (BytePos + 1 < 32) then
       Digit := Digit or (Bytes[BytePos + 1] shl (8 - Shift));
-    Result := Result + Nix32Alphabet[(Digit and 31) + 1];
+    NarInfoHashNixBase32 := NarInfoHashNixBase32 + Nix32Alphabet[(Digit and 31) + 1];
   end;
 end;
 
-function ParseNarSize(const S: string; out Value: QWord): Boolean;
+function ParseNarSize(const S: string; var Value: QWord): Boolean;
 var
-  I, Digit: Integer;
+  I, Digit: LongInt;
 begin
-  Result := False;
+  ParseNarSize := False;
   Value := 0;
   if (S = '') or (Length(S) > 20) then
     Exit;
@@ -92,17 +92,17 @@ begin
       Exit;
     Value := Value * 10 + QWord(Digit);
   end;
-  Result := True;
+  ParseNarSize := True;
 end;
 
-function ParseNarInfo(const Text: string; out HashValue: string;
-  out SizeValue: QWord; out ErrorText: string): Boolean;
+function ParseNarInfo(const Text: string; var HashValue: string;
+  var SizeValue: QWord; var ErrorText: string): Boolean;
 var
   StartAt, LineEnd, Colon, I: SizeInt;
   Line, Key, Value: string;
   HashSeen, SizeSeen: Boolean;
 begin
-  Result := False;
+  ParseNarInfo := False;
   HashValue := '';
   SizeValue := 0;
   ErrorText := '';
@@ -138,7 +138,7 @@ begin
       if (Colon < 2) or (Colon >= Length(Line)) or
          (Line[Colon + 1] <> ' ') then
       begin
-        ErrorText := 'порушено формат narinfo: очікується «ключ: значення»';
+        ErrorText := 'порушено формат narinfo: очікується "ключ: значення"';
         Exit;
       end;
       Key := Copy(Line, 1, Colon - 1);
@@ -146,7 +146,7 @@ begin
       for I := 1 to Length(Key) do
         if not (Key[I] in ['A'..'Z', 'a'..'z', '0'..'9', '-']) then
         begin
-          ErrorText := 'narinfo містить недопустиме ім’я поля';
+          ErrorText := 'narinfo містить недопустиме ім''я поля';
           Exit;
         end;
 
@@ -207,16 +207,16 @@ begin
       ErrorText := 'NarHash містить символ поза алфавітом Nix-base32';
       Exit;
     end;
-  Result := True;
+  ParseNarInfo := True;
 end;
 
 function NarInfoMatches(const NarInfoText, ArchiveSha256Hex: string;
-  ArchiveSize: QWord; out ErrorText: string): Boolean;
+  ArchiveSize: QWord; var ErrorText: string): Boolean;
 var
   NarHash, ExpectedHash: string;
   NarSize: QWord;
 begin
-  Result := False;
+  NarInfoMatches := False;
   ErrorText := '';
   if NarInfoHashNixBase32(ArchiveSha256Hex) = '' then
   begin
@@ -237,44 +237,36 @@ begin
     ErrorText := 'NarSize у narinfo не збігається з розміром архіву';
     Exit;
   end;
-  Result := True;
+  NarInfoMatches := True;
 end;
 
 function VerifyNarInfoFile(const NarInfoPath, ArchiveSha256Hex: string;
-  ArchiveSize: QWord; out ErrorText: string): Boolean;
+  ArchiveSize: QWord; var ErrorText: string): Boolean;
 var
   F: TFileStream;
   Text: string;
 begin
-  Result := False;
+  VerifyNarInfoFile := False;
   ErrorText := '';
   if (NarInfoPath = '') or not IsRegularFile(NarInfoPath) then
   begin
     ErrorText := 'narinfo не знайдено або це не звичайний файл: ' + NarInfoPath;
     Exit;
   end;
-  try
-    F := TFileStream.Create(NarInfoPath, fmOpenRead or fmShareDenyWrite);
-    try
-      if (F.Size <= 0) or (F.Size > NarInfoMaxBytes) then
-      begin
-        ErrorText := 'розмір narinfo має бути в межах 1..1 MiB';
-        Exit;
-      end;
-      SetLength(Text, F.Size);
-      if F.Size > 0 then
-        F.ReadBuffer(Text[1], F.Size);
-    finally
-      F.Free;
-    end;
-  except
-    on E: Exception do
-    begin
-      ErrorText := 'не вдалося прочитати narinfo: ' + E.Message;
-      Exit;
-    end;
+  { У FPC mode немає try..except..finally (#3417): потік звільняється на
+    кожному шляху явно, а наявність звичайного файла вже перевірено вище. }
+  F := TFileStream.Create(NarInfoPath, fmOpenRead or fmShareDenyWrite);
+  if (F.Size <= 0) or (F.Size > NarInfoMaxBytes) then
+  begin
+    ErrorText := 'розмір narinfo має бути в межах 1..1 MiB';
+    F.Free;
+    Exit;
   end;
-  Result := NarInfoMatches(Text, ArchiveSha256Hex, ArchiveSize, ErrorText);
+  SetLength(Text, F.Size);
+  if F.Size > 0 then
+    F.ReadBuffer(Text[1], F.Size);
+  F.Free;
+  VerifyNarInfoFile := NarInfoMatches(Text, ArchiveSha256Hex, ArchiveSize, ErrorText);
 end;
 
 end.

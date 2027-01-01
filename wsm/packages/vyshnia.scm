@@ -1,6 +1,6 @@
 ;; SPDX-License-Identifier: LicenseRef-VOLNOSTI
 ;;
-;; Єдина UI-система «Вишня» (#948) як модуль каналу WSM.
+;; Єдина UI-система "Вишня" (#948) як модуль каналу WSM.
 ;;
 ;; Тут два пакети: vyshnia-m0 (оболонка, Free Pascal із ui/src) і vyshnia-fp
 ;; (IDE fp з нашими драйверами екрана й меню, ADR 0012). Компілятор Free Pascal
@@ -44,7 +44,7 @@
           (replace 'build
             (lambda _
               (mkdir-p "build")
-              (invoke "fpc" "-Mobjfpc" "-Sh" "-O2" "-vewn"
+              (invoke "fpc" "-Mfpc" "-Sh" "-O2" "-vewn"
                       "-FUbuild" "-Fusrc" "-obuild/vyshnia-m0"
                       "vyshnia_m0.lpr")))
           (replace 'install
@@ -72,7 +72,7 @@
        ("vyshnia-fp-src" ,(local-file "../../ui/fp" "vyshnia-fp-src" #:recursive? #t))
        ;; IDE потрібен з ui/src ЛИШЕ vy_cp437.inc (передається як -Fi).
        ;; Без звуження кожен коміт у ui/src змінював хеш джерела й змушував
-       ;; Guix перезбирати IDE — найдовшу збірку після компілятора.
+       ;; Guix перезбирати IDE - найдовшу збірку після компілятора.
        ("vyshnia-ui-src" ,(local-file "../../ui/src" "vyshnia-ui-src"
                             #:recursive? #t
                             #:select? (lambda (file stat)
@@ -148,6 +148,6 @@
     (synopsis "Free Pascal IDE з драйверами екрана й меню для оболонки Вишня")
     (description
      "IDE fp з Free Pascal 3.3.1, зібрана з драйверами Video, Keyboard і Mouse,
-які розмовляють з оболонкою «Вишня» текстовим протоколом, і мостом меню в глобальну
+які розмовляють з оболонкою "Вишня" текстовим протоколом, і мостом меню в глобальну
 стрічку системи.")
     (license license:gpl2+)))

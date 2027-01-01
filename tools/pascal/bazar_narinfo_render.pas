@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 Vyshnia authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 {
   Генерація канонічного тексту narinfo для локального Bazar publisher.
 
@@ -14,7 +14,7 @@
 }
 unit bazar_narinfo_render;
 
-{$mode objfpc}{$H+}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -45,14 +45,14 @@ const
 
 function IsStoreNameChar(C: Char): Boolean;
 begin
-  Result := C in ['A'..'Z', 'a'..'z', '0'..'9', '+', '-', '.', '_', '?', '='];
+  IsStoreNameChar := C in ['A'..'Z', 'a'..'z', '0'..'9', '+', '-', '.', '_', '?', '='];
 end;
 
 function IsStoreBasename(const Value: string): Boolean;
 var
   I: SizeInt;
 begin
-  Result := False;
+  IsStoreBasename := False;
   if (Length(Value) < 34) or (Length(Value) > MaxFieldLength) then
     Exit;
   for I := 1 to 32 do
@@ -63,7 +63,7 @@ begin
   for I := 34 to Length(Value) do
     if not IsStoreNameChar(Value[I]) then
       Exit;
-  Result := True;
+  IsStoreBasename := True;
 end;
 
 function IsStorePath(const Value: string): Boolean;
@@ -71,7 +71,7 @@ var
   BaseName: string;
   I: SizeInt;
 begin
-  Result := False;
+  IsStorePath := False;
   { Наше сховище: /bazar/<ім'я-версія-7hex>, без 32-символьного хеша Guix. }
   if Copy(Value, 1, Length(BazarPrefix)) = BazarPrefix then
   begin
@@ -81,7 +81,7 @@ begin
     for I := 1 to Length(BaseName) do
       if not IsStoreNameChar(BaseName[I]) then
         Exit;
-    Exit(True);
+    IsStorePath := True; Exit;
   end;
   if (Length(Value) <= Length(StorePrefix)) or
      (Copy(Value, 1, Length(StorePrefix)) <> StorePrefix) then
@@ -89,7 +89,7 @@ begin
   BaseName := Copy(Value, Length(StorePrefix) + 1, MaxInt);
   if Pos('/', BaseName) <> 0 then
     Exit;
-  Result := IsStoreBasename(BaseName);
+  IsStorePath := IsStoreBasename(BaseName);
 end;
 
 function IsSafeNarUrl(const Value: string): Boolean;
@@ -97,7 +97,7 @@ var
   I, SegmentStart, SegmentLength: SizeInt;
   C: Char;
 begin
-  Result := False;
+  IsSafeNarUrl := False;
   if (Length(Value) <= 4) or (Length(Value) > MaxFieldLength) then
     Exit;
   if Copy(Value, 1, 4) <> 'nar/' then
@@ -132,12 +132,12 @@ begin
         Exit;
     end;
   end;
-  Result := True;
+  IsSafeNarUrl := True;
 end;
 
 function IsSupportedCompression(const Value: string): Boolean;
 begin
-  Result := (Value = 'none') or (Value = 'gzip') or
+  IsSupportedCompression := (Value = 'none') or (Value = 'gzip') or
     (Value = 'bzip2') or (Value = 'lzip') or (Value = 'xz') or
     (Value = 'zstd');
 end;
@@ -146,11 +146,43 @@ function NarInfoRender(const StorePath, Url, Compression,
   FileSha256Hex, NarSha256Hex: string; FileSize, NarSize: QWord;
   const References: array of string): string;
 var
-  I: LongInt;
+  Ok: Boolean;
   Refs, FileNix32, NarNix32: string;
   RefList: TStringList;
+
+  { Збірка References винесена в CollectRefs: доти вона лежала в try..finally,
+    який звільняв RefList на кожному виході. У FPC mode винятків немає
+    (#3417), тож RefList звільняється після виклику, а False дає той самий
+    вихід із порожнім Result. }
+  function CollectRefs: Boolean;
+  var
+    I: LongInt;
+  begin
+    CollectRefs := False;
+    RefList.CaseSensitive := True;
+    for I := 0 to High(References) do
+    begin
+      if not IsStoreBasename(References[I]) then
+        Exit;
+      if RefList.IndexOf(References[I]) >= 0 then
+        Exit;
+      RefList.Add(References[I]);
+    end;
+
+    { References are a set. Sort for deterministic output. }
+    RefList.Sort;
+    Refs := '';
+    for I := 0 to RefList.Count - 1 do
+    begin
+      if I > 0 then
+        Refs := Refs + ' ';
+      Refs := Refs + RefList[I];
+    end;
+    CollectRefs := True;
+  end;
+
 begin
-  Result := '';
+  NarInfoRender := '';
   if not IsStorePath(StorePath) then
     Exit;
   if not IsSafeNarUrl(Url) then
@@ -171,33 +203,14 @@ begin
     Exit;
 
   RefList := TStringList.Create;
-  try
-    RefList.CaseSensitive := True;
-    for I := 0 to High(References) do
-    begin
-      if not IsStoreBasename(References[I]) then
-        Exit;
-      if RefList.IndexOf(References[I]) >= 0 then
-        Exit;
-      RefList.Add(References[I]);
-    end;
-
-    { References are a set. Sort for deterministic output. }
-    RefList.Sort;
-    Refs := '';
-    for I := 0 to RefList.Count - 1 do
-    begin
-      if I > 0 then
-        Refs := Refs + ' ';
-      Refs := Refs + RefList[I];
-    end;
-  finally
-    RefList.Free;
-  end;
+  Ok := CollectRefs;
+  RefList.Free;
+  if not Ok then
+    Exit;
 
   { Keep the signed fields first. A future signer inserts Signature here,
     before transport metadata, matching the Guix narinfo layout. }
-  Result :=
+  NarInfoRender :=
     'StorePath: ' + StorePath + #10 +
     'NarHash: sha256:' + NarNix32 + #10 +
     'NarSize: ' + UIntToStr(NarSize) + #10 +
@@ -207,8 +220,8 @@ begin
     'FileHash: sha256:' + FileNix32 + #10 +
     'FileSize: ' + UIntToStr(FileSize) + #10;
 
-  if Length(Result) > NarInfoMaxBytes then
-    Result := '';
+  if Length(NarInfoRender) > NarInfoMaxBytes then
+    NarInfoRender := '';
 end;
 
 end.

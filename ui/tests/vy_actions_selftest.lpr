@@ -1,18 +1,28 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { Самотест чистої моделі дій. Збирається і в режимі -dWSM_KERNEL. }
+{ Тримає fail-closed перевірки доступності: невідомий ordinal стану
+  відхиляється і під час реєстрації, і під час зміни стану, а диспетчер
+  не кличе обробник дії, доступність якої не aaEnabled. }
 program vy_actions_selftest;
 
-{$mode objfpc}{$H+}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
-  vy_actions;
+  {$IFDEF UNIX}cwstring,{$ENDIF}
+  vy_actions, vy_action_dispatch;
 
 var
   Failures: LongInt;
   Registry: TActionRegistry;
   ActionA, ActionB: TActionSpec;
+  DispatchActions: TActionRegistry;
+  DispatchExecutors: TActionExecutorRegistry;
+  DispatchSpecs: array[0..0] of TActionSpec;
+  AppSource: TActionSource;
   Error: TActionError;
-  Index: LongInt;
+  LongId: string;
+  Index, Calls, ActionIndex: LongInt;
+  DispatchResult: TActionDispatchResult;
 
 procedure Check(Condition: Boolean; const Name: string);
 begin
@@ -32,25 +42,40 @@ function BuildAction(
   Contexts: TActionContexts
 ): TActionSpec;
 begin
-  Result := Default(TActionSpec);
-  Result.Identifier := Identifier;
-  Result.Caption := Caption;
-  Result.Group := Group;
-  Result.Order := Order;
-  Result.Contexts := Contexts;
-  Result.Availability := aaEnabled;
-  Result.Shortcut.Present := HasShortcut;
+  BuildAction := Default(TActionSpec);
+  BuildAction.Identifier := Identifier;
+  BuildAction.Caption := Caption;
+  BuildAction.Group := Group;
+  BuildAction.Order := Order;
+  BuildAction.Contexts := Contexts;
+  BuildAction.Availability := aaEnabled;
+  BuildAction.Shortcut.Present := HasShortcut;
   if HasShortcut then
   begin
-    Result.Shortcut.Key := Key;
-    Result.Shortcut.Modifiers := Modifiers;
+    BuildAction.Shortcut.Key := Key;
+    BuildAction.Shortcut.Modifiers := Modifiers;
   end;
 end;
 
+function ExecuteDispatch(OwnerContext, Index: LongInt): Boolean;
 begin
+  Inc(Calls);
+  ExecuteDispatch := True;
+end;
+
+begin
+  { Внутрішній текст - UTF-8 (літерали CP65001); локаль ранера дає CP_NONE. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   Failures := 0;
+  Calls := 0;
   ActionRegistryInit(Registry);
   Check(Registry.Count = 0, 'реєстр починається порожнім');
+  Index := Ord(askService) + 1;
+  AppSource.Kind := TActionSourceKind(Index);
+  AppSource.Identifier := 'editor';
+  Check(not ActionSourceValid(AppSource),
+    'невідомий ordinal типу джерела відхиляється');
   Check(ActionRegistryFindId(Registry, 'editor.build') = -1,
     'пошук у порожньому реєстрі повертає -1');
 
@@ -62,6 +87,15 @@ begin
   Check(Registry.Count = 1, 'реєстр збільшився на одну дію');
   Check(ActionRegistryFindId(Registry, 'editor.build') = 0,
     'дія знаходиться за стабільним ідентифікатором');
+  LongId := 'editor.build';
+  while Length(LongId) <= ActionIdentifierMax do
+    LongId := LongId + 'x';
+  Check(ActionRegistryFindId(Registry, LongId) = -1,
+    'ідентифікатор із довгим суфіксом не збігається з коротшим');
+  Check(not ActionRegistrySetState(Registry, LongId, aaDisabled,
+    'невідомий ідентифікатор', False, Error) and
+    (Registry.Items[0].Availability = aaEnabled),
+    'довгий ідентифікатор не може змінити коротшу дію');
   Check(ActionRegistryFindShortcut(Registry, Ord('b'), ActionModCtrl) = 0,
     'дія знаходиться за парою клавіші й модифікаторів');
 
@@ -83,6 +117,9 @@ begin
     Ord('r'), ActionModCtrl, True, [acWindow]);
   Check(not ActionRegistryRegister(Registry, ActionB, Error),
     'повторний ідентифікатор відхиляється навіть з іншою клавішею');
+  Check(UnicodeString(Error) =
+    'повторний ідентифікатор дії у джерелі: editor.build',
+    'помилка повторного ID зберігає ідентифікатор');
   Check(Registry.Count = 2, 'відмова через повторний ID атомарна');
 
   ActionB := BuildAction('editor.unknown-modifier', 'Невідомий модифікатор', 'editor', 35,
@@ -116,11 +153,24 @@ begin
   ActionB.Availability := aaDisabled;
   Check(not ActionRegistryRegister(Registry, ActionB, Error),
     'вимкнена дія без причини відхиляється');
-  ActionB.DisabledReason := 'потрібен вибраний об’єкт';
+  ActionB.DisabledReason := 'потрібен вибраний об''єкт';
   Check(ActionRegistryRegister(Registry, ActionB, Error),
     'вимкнена дія з поясненням реєструється');
   Check(not ActionCanRunInContext(ActionB, acDesk),
     'вимкнену дію не можна виконати');
+
+  { Невідомий ordinal TActionAvailability не має потрапити в реєстр:
+    ActionFieldsValid мусить відхилити такий запис цілком. }
+  Index := Ord(aaDisabled) + 1;
+  ActionB := BuildAction('editor.invalid-availability', 'Невідомий стан',
+    'editor', 65, 0, 0, False, [acDesk]);
+  ActionB.Availability := TActionAvailability(Index);
+  Check(not ActionRegistryRegister(Registry, ActionB, Error),
+    'невідомий ordinal стану дії відхиляється');
+  Check(UnicodeString(Error) = 'невідомий стан дії',
+    'відмова реєстрації пояснює невідомий ordinal');
+  Check(Registry.Count = 4,
+    'невідомий ordinal стану не змінює реєстр');
 
   Check(ActionRegistrySetState(Registry, 'editor.build', aaDisabled,
     'компілятор недоступний', True, Error),
@@ -128,7 +178,8 @@ begin
   Index := ActionRegistryFindId(Registry, 'editor.build');
   Check((Index = 0) and
     (Registry.Items[Index].Availability = aaDisabled) and
-    (Registry.Items[Index].DisabledReason = 'компілятор недоступний') and
+    (UnicodeString(Registry.Items[Index].DisabledReason) =
+      'компілятор недоступний') and
     Registry.Items[Index].Checked,
     'оновлення стану не губить пояснення або checked');
   Check(not ActionRegistrySetState(Registry, 'editor.build', aaDisabled,
@@ -141,6 +192,46 @@ begin
     'дію можна знову увімкнути');
   Check(ActionCanRunInContext(Registry.Items[0], acWindow),
     'увімкнена дія доступна у своєму контексті');
+
+  { Відмова на рівні SetState теж атомарна: стан дії лишається тим,
+    що був до виклику, а не частково переписаним. }
+  Index := Ord(aaDisabled) + 1;
+  Check(not ActionRegistrySetState(Registry, 'editor.build',
+    TActionAvailability(Index), '', True, Error),
+    'невідомий ordinal нового стану відхиляється');
+  Check(UnicodeString(Error) = 'невідомий стан дії',
+    'відмова зміни стану пояснює невідомий ordinal');
+  Check((Registry.Items[0].Availability = aaEnabled) and
+    (Registry.Items[0].DisabledReason = '') and
+    (not Registry.Items[0].Checked),
+    'відмова від неправильного ordinal атомарна');
+
+  { Третій рівень fail-closed: диспетчер перевіряє доступність перед
+    викликом обробника. Окремий реєстр не чіпає основного. }
+  ActionRegistryInit(DispatchActions);
+  ActionExecutorRegistryInit(DispatchExecutors);
+  Check(ActionSourceCreate(askApplication, 'editor', AppSource, Error),
+    'джерело для перевірки диспетчера створюється');
+  DispatchSpecs[0] := BuildAction('editor.build', 'Зібрати', 'editor', 10,
+    0, 0, False, [acWindow]);
+  Check(ActionSourceConnect(DispatchActions, DispatchExecutors, AppSource,
+    DispatchSpecs, 1, @ExecuteDispatch, Error),
+    'джерело з виконавцем під''єднується до окремого реєстру');
+  Calls := 0;
+  DispatchResult := ActionDispatch(DispatchActions, DispatchExecutors,
+    AppSource, 'editor.build', acWindow, ActionIndex);
+  Check((DispatchResult = adrExecuted) and (Calls = 1),
+    'доступна дія доходить до обробника диспетчера');
+  Check(ActionRegistrySetStateFromSource(DispatchActions, AppSource,
+    'editor.build', aaDisabled, 'компілятор недоступний', False, Error),
+    'вимкнення власної дії джерела приймається');
+  Calls := 0;
+  DispatchResult := ActionDispatch(DispatchActions, DispatchExecutors,
+    AppSource, 'editor.build', acWindow, ActionIndex);
+  Check(DispatchResult = adrDisabled,
+    'диспетчер відхиляє дію, доступність якої не aaEnabled');
+  Check(Calls = 0,
+    'обробник вимкненої дії не викликається');
   Check(not ActionCanRunInContext(Registry.Items[0], acDesk),
     'увімкнена дія не виходить за межі свого контексту');
 

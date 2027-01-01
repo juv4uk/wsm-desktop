@@ -33,7 +33,7 @@
                                   "linux-libre-h170-nouveau-atomic.patch"))))))
     ;; Without these two fields `guix show linux-libre-h170` reports the upstream
     ;; synopsis and description, so a reader cannot tell that this is a patched
-    ;; candidate — or what it does not fix.
+    ;; candidate - or what it does not fix.
     (synopsis "Linux-libre kernel with the upstream Nouveau atomic-KMS fix (H170 candidate)")
     (description
      "The pinned Guix @code{linux-libre} package with the upstream mainline patch

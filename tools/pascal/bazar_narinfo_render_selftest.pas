@@ -1,13 +1,13 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 Vyshnia authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 { Самотест NarInfoRender: NAR і transport hashes/sizes, canonical fields,
   bounded input та захист від CR/LF injection. }
 program bazar_narinfo_render_selftest;
 
-{$mode objfpc}{$H+}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
-  SysUtils, bazar_narinfo, bazar_narinfo_render;
+  SysUtils, bazar_narinfo, bazar_narinfo_render, cwstring, wsm_utf8_locale;
 
 const
   Sha256Empty = 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855';
@@ -33,7 +33,7 @@ end;
 function RenderZstd(const FileHash, NarHash: string;
   FileSize, NarSize: QWord; const References: array of string): string;
 begin
-  Result := NarInfoRender(StoreA, 'nar/zstd/abc', 'zstd',
+  RenderZstd := NarInfoRender(StoreA, 'nar/zstd/abc', 'zstd',
     FileHash, NarHash, FileSize, NarSize, References);
 end;
 

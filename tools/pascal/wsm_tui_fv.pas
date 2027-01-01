@@ -7,7 +7,7 @@
   і віджетами. Оператор отримує справжні вікна, список цілей і поле
   підтвердження замість рядків, які ми самі малюємо й сподіваємося на вирівнювання.
   У Unix потрібна Unicode-версія: українські підписи, стрілки та рамки мають
-  пережити tty, тому юніти — UDrivers/UViews/UApp разом із cwstring.
+  пережити tty, тому юніти - UDrivers/UViews/UApp разом із cwstring.
 
   Ця програма НІЧОГО не встановлює. Вона перелічує цілі диски з sysfs,
   запитує режим завантаження, просить повторно ввести шлях диска та викликає
@@ -17,7 +17,7 @@
 }
 program wsm_tui_fv;
 
-{$mode objfpc}{$H+}{$codepage UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 {$ifdef unix}{$define fv_unicode}{$endif}
 
 uses
@@ -49,12 +49,12 @@ type
   TWsmView = object(TView)
     Candidates: TCandidateArray;
     Stage: TStage;
-    Selected: Integer;
+    Selected: LongInt;
     Firmware: UnicodeString;
     Typed: UnicodeString;
     PlanText: UnicodeString;
     PlanLines: TUnicodeLines;
-    PlanOffset: Integer;
+    PlanOffset: LongInt;
     Status: UnicodeString;
     constructor Init(var Bounds: TRect);
     procedure Draw; virtual;
@@ -76,7 +76,7 @@ type
 
 procedure AddLine(var Lines: TUnicodeLines; const Text: UnicodeString);
 var
-  N: Integer;
+  N: LongInt;
 begin
   N := Length(Lines);
   SetLength(Lines, N + 1);
@@ -86,28 +86,28 @@ end;
 function HumanSize(Bytes: Int64): UnicodeString;
 begin
   if Bytes >= 1024 * 1024 * 1024 then
-    Result := UnicodeString(FormatFloat('0', Bytes / (1024 * 1024 * 1024)) + ' GiB')
+    HumanSize := UnicodeString(FormatFloat('0', Bytes / (1024 * 1024 * 1024)) + ' GiB')
   else
-    Result := UnicodeString(FormatFloat('0', Bytes / (1024 * 1024)) + ' MiB');
+    HumanSize := UnicodeString(FormatFloat('0', Bytes / (1024 * 1024)) + ' MiB');
 end;
 
 function DiskLabel(const Disk: TCandidate): UnicodeString;
 begin
-  Result := Disk.Path + '  ' + HumanSize(Disk.SizeBytes);
+  DiskLabel := Disk.Path + '  ' + HumanSize(Disk.SizeBytes);
   if Disk.Removable then
-    Result := Result + ' (знімний)';
+    DiskLabel := DiskLabel + ' (знімний)';
 end;
 
-function ReadTrimmed(const Path: string; out Value: string): Boolean;
+function ReadTrimmed(const Path: string; var Value: string): Boolean;
 var
   F: TextFile;
   Line: string;
 begin
-  Result := False;
+  ReadTrimmed := False;
   Value := '';
   if not FileExists(Path) then
     Exit;
-  AssignFile(F, Path);
+  Assign(F, Path);
   {$I-}
   Reset(F);
   if IOResult <> 0 then
@@ -116,9 +116,9 @@ begin
   begin
     ReadLn(F, Line);
     Value := Trim(Line);
-    Result := True;
+    ReadTrimmed := True;
   end;
-  CloseFile(F);
+  Close(F);
   {$I+}
 end;
 
@@ -127,9 +127,9 @@ const
   Prefixes: array[0..5] of string =
     ('loop', 'ram', 'zram', 'sr', 'dm-', 'md');
 var
-  I: Integer;
+  I: LongInt;
 begin
-  Result := False;
+  IsIgnoredDisk := False;
   for I := Low(Prefixes) to High(Prefixes) do
     if Pos(Prefixes[I], Name) = 1 then
       Exit(True);
@@ -140,64 +140,61 @@ var
   Info: TSearchRec;
   Entry, SectorsText, RemovableText: string;
   Sectors: Int64;
-  N, I, J: Integer;
+  N, I, J: LongInt;
   Tmp: TCandidate;
 begin
-  Result := nil;
-  SetLength(Result, 0);
+  ListDisks := nil;
+  SetLength(ListDisks, 0);
   if FindFirst(Root + '/*', faAnyFile, Info) <> 0 then
     Exit;
-  try
-    repeat
-      Entry := Root + '/' + Info.Name;
-      if (Info.Name = '.') or (Info.Name = '..') then
-        Continue;
-      if IsIgnoredDisk(Info.Name) then
-        Continue;
-      if not ReadTrimmed(Entry + '/size', SectorsText) then
-        Continue;
-      if not TryStrToInt64(SectorsText, Sectors) then
-        Continue;
-      if (Sectors <= 0) or (Sectors > High(Int64) div 512) then
-        Continue;
-      N := Length(Result);
-      SetLength(Result, N + 1);
-      Result[N].Path := UnicodeString('/dev/' + Info.Name);
-      Result[N].SizeBytes := Sectors * 512;
-      Result[N].Removable := ReadTrimmed(Entry + '/removable', RemovableText)
-        and (RemovableText = '1');
-    until FindNext(Info) <> 0;
-  finally
-    FindClose(Info);
-  end;
+  repeat
+    Entry := Root + '/' + Info.Name;
+    if (Info.Name = '.') or (Info.Name = '..') then
+      Continue;
+    if IsIgnoredDisk(Info.Name) then
+      Continue;
+    if not ReadTrimmed(Entry + '/size', SectorsText) then
+      Continue;
+    if not TryStrToInt64(SectorsText, Sectors) then
+      Continue;
+    if (Sectors <= 0) or (Sectors > High(Int64) div 512) then
+      Continue;
+    N := Length(ListDisks);
+    SetLength(ListDisks, N + 1);
+    ListDisks[N].Path := UnicodeString('/dev/' + Info.Name);
+    ListDisks[N].SizeBytes := Sectors * 512;
+    ListDisks[N].Removable := ReadTrimmed(Entry + '/removable', RemovableText)
+      and (RemovableText = '1');
+  until FindNext(Info) <> 0;
+  FindClose(Info);
   { FindFirst не обіцяє порядку; Python-еквівалент сортує кандидатів за назвою. }
-  for I := 1 to High(Result) do
+  for I := 1 to High(ListDisks) do
   begin
-    Tmp := Result[I];
+    Tmp := ListDisks[I];
     J := I;
-    while (J > 0) and (Result[J - 1].Path > Tmp.Path) do
+    while (J > 0) and (ListDisks[J - 1].Path > Tmp.Path) do
     begin
-      Result[J] := Result[J - 1];
+      ListDisks[J] := ListDisks[J - 1];
       Dec(J);
     end;
-    Result[J] := Tmp;
+    ListDisks[J] := Tmp;
   end;
 end;
 
 function SiblingBinary(const Name: string): string;
 begin
-  Result := IncludeTrailingPathDelimiter(ExtractFileDir(ParamStr(0))) + Name;
+  SiblingBinary := IncludeTrailingPathDelimiter(ExtractFileDir(ParamStr(0))) + Name;
 end;
 
 function RunPartition(const Disk: TCandidate; const Mode: UnicodeString;
-                      out Text: UnicodeString; out Code: Integer): Boolean;
+                      var Text: UnicodeString; var Code: LongInt): Boolean;
 var
   Proc: TProcess;
   Raw: AnsiString;
-  Count: Integer;
+  Count: LongInt;
   Ch: Char;
 begin
-  Result := False;
+  RunPartition := False;
   Text := '';
   Code := -1;
   if not FileExists(SiblingBinary(PartitionBinary)) then
@@ -207,47 +204,44 @@ begin
   end;
 
   Proc := TProcess.Create(nil);
-  try
-    Proc.Executable := SiblingBinary(PartitionBinary);
-    Proc.Parameters.Add('--disk');
-    Proc.Parameters.Add(string(Disk.Path));
-    Proc.Parameters.Add('--size');
-    Proc.Parameters.Add(IntToStr(Disk.SizeBytes));
-    Proc.Parameters.Add('--firmware');
-    Proc.Parameters.Add(string(Mode));
-    Proc.Parameters.Add('--ack');
-    Proc.Parameters.Add(string(Disk.Path));
-    { poStderrToOutPut у FPC 3.3.1 ламає Output.Seek на каналі.
-      Тому читаємо блокувальними read замість Size/Position. }
-    Proc.Options := Proc.Options + [poUsePipes, poStderrToOutPut];
-    Proc.Execute;
-    Raw := '';
-    while True do
-    begin
-      Count := Proc.Output.Read(Ch, 1);
-      if Count <= 0 then
-        Break;
-      Raw := Raw + Ch;
-      if Length(Raw) > 8 * 1024 * 1024 then
-        Break;
-    end;
-    while Proc.Running do
-      ;
-    while Proc.Output.Read(Ch, 1) > 0 do
-      Raw := Raw + Ch;
-    { 3.2.2: код у ExitStatus, а ExitCode дає 0; 3.3.1: ExitStatus це сирий стан wait. }
-    {$IF FPC_FULLVERSION >= 30300}
-    Code := Proc.ExitCode;
-    if (Code = 0) and (Proc.ExitStatus <> 0) then
-      Code := -1;
-    {$ELSE}
-    Code := Proc.ExitStatus;
-    {$ENDIF}
-    Text := UTF8Decode(Raw);
-    Result := Code = 0;
-  finally
-    Proc.Free;
+  Proc.Executable := SiblingBinary(PartitionBinary);
+  Proc.Parameters.Add('--disk');
+  Proc.Parameters.Add(string(Disk.Path));
+  Proc.Parameters.Add('--size');
+  Proc.Parameters.Add(IntToStr(Disk.SizeBytes));
+  Proc.Parameters.Add('--firmware');
+  Proc.Parameters.Add(string(Mode));
+  Proc.Parameters.Add('--ack');
+  Proc.Parameters.Add(string(Disk.Path));
+  { poStderrToOutPut у FPC 3.3.1 ламає Output.Seek на каналі.
+    Тому читаємо блокувальними read замість Size/Position. }
+  Proc.Options := Proc.Options + [poUsePipes, poStderrToOutPut];
+  Proc.Execute;
+  Raw := '';
+  while True do
+  begin
+    Count := Proc.Output.Read(Ch, 1);
+    if Count <= 0 then
+      Break;
+    Raw := Raw + Ch;
+    if Length(Raw) > 8 * 1024 * 1024 then
+      Break;
   end;
+  while Proc.Running do
+    ;
+  while Proc.Output.Read(Ch, 1) > 0 do
+    Raw := Raw + Ch;
+  { 3.2.2: код у ExitStatus, а ExitCode дає 0; 3.3.1: ExitStatus це сирий стан wait. }
+  {$IF FPC_FULLVERSION >= 30300}
+  Code := Proc.ExitCode;
+  if (Code = 0) and (Proc.ExitStatus <> 0) then
+    Code := -1;
+  {$ELSE}
+  Code := Proc.ExitStatus;
+  {$ENDIF}
+  Text := UTF8Decode(Raw);
+  RunPartition := Code = 0;
+  Proc.Free;
 end;
 
 procedure QuitApp;
@@ -284,7 +278,7 @@ end;
 
 procedure TWsmView.AddPlanLines;
 var
-  I, First, Last: Integer;
+  I, First, Last: LongInt;
   S: UnicodeString;
 begin
   SetLength(PlanLines, 0);
@@ -319,7 +313,7 @@ end;
 
 procedure TWsmView.MakePlan;
 var
-  Code: Integer;
+  Code: LongInt;
 begin
   if Selected < 0 then
     Exit;
@@ -341,7 +335,7 @@ var
   B: TDrawBuffer;
   Lines: TUnicodeLines;
   Title: UnicodeString;
-  Y, I: Integer;
+  Y, I: LongInt;
   Color: Byte;
 begin
   Color := GetColor(1);
@@ -353,12 +347,12 @@ begin
   case Stage of
     stDisk:
       begin
-        Title := 'WSM • вибір диска';
+        Title := 'WSM * вибір диска';
         if Length(Candidates) = 0 then
           AddLine(Lines, 'Дисків для планування не знайдено. Перевірте lsblk.')
         else
         begin
-          AddLine(Lines, 'Оберіть диск. Стрілки або o/л — вибір; Enter — далі; q/й — вихід.');
+          AddLine(Lines, 'Оберіть диск. Стрілки або o/л - вибір; Enter - далі; q/й - вихід.');
           AddLine(Lines, '');
           for I := 0 to High(Candidates) do
           begin
@@ -371,7 +365,7 @@ begin
       end;
     stFirmware:
       begin
-        Title := 'WSM • режим завантаження';
+        Title := 'WSM * режим завантаження';
         AddLine(Lines, 'Диск: ' + Candidates[Selected].Path);
         AddLine(Lines, '');
         if Firmware = 'uefi' then
@@ -383,22 +377,22 @@ begin
         else
           AddLine(Lines, '  [2] BIOS');
         AddLine(Lines, '');
-        AddLine(Lines, '1/2 або стрілки — змінити; Enter — далі; q/й — вихід.');
+        AddLine(Lines, '1/2 або стрілки - змінити; Enter - далі; q/й - вихід.');
       end;
     stConfirm:
       begin
-        Title := 'WSM • підтвердження цілі';
+        Title := 'WSM * підтвердження цілі';
         AddLine(Lines, 'Ціль: ' + Candidates[Selected].Path
           + ' (' + HumanSize(Candidates[Selected].SizeBytes) + ').');
         AddLine(Lines, 'Диск не змінюватиметься.');
         AddLine(Lines, '');
-        AddLine(Lines, 'Введіть шлях диска ще раз; Esc — скасувати.');
+        AddLine(Lines, 'Введіть шлях диска ще раз; Esc - скасувати.');
         AddLine(Lines, '');
         AddLine(Lines, '  > ' + Typed + '_');
       end;
     stPlan:
       begin
-        Title := 'WSM • план лише для читання';
+        Title := 'WSM * план лише для читання';
         AddLine(Lines, 'Ціль: ' + Candidates[Selected].Path
           + ' / ' + Firmware);
         AddLine(Lines, '');
@@ -471,7 +465,7 @@ begin
       Command := 'esc'
     else if ((Key = 'q') or (Key = 'й')) and (Stage <> stConfirm) then
     begin
-      SetStatus('Вихід…');
+      SetStatus('Вихід...');
       QuitApp;
     end
     else if (Key = 'j') or (Key = 'о') then
@@ -547,7 +541,7 @@ begin
   inherited Init;
   GetExtent(R);
   R.Grow(-3, -3);
-  MainWindow := New(PWindow, Init(R, 'WSM — інсталятор (FV, preview)', wnNoNumber));
+  MainWindow := New(PWindow, Init(R, 'WSM - інсталятор (FV, preview)', wnNoNumber));
   ViewRect.Assign(1, 1, MainWindow^.Size.X - 1, MainWindow^.Size.Y - 1);
   View := New(PWsmView, Init(ViewRect));
   MainWindow^.Insert(View);

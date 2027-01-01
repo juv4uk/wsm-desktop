@@ -1,22 +1,24 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 { Самотест vy_hw_report: розбір звіту hwcheck і відмови на хибному вході.
-  Перевіряються лише чисті відмови — файлової системи не торкаємось.
+  Парсер тестується на хибному вході й санітизованій C-SKY fixture.
 
   Запуск: vy_hw_report_selftest --selftest }
 
 program vy_hw_report_selftest;
 
-{$mode objfpc}{$H+}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
-  SysUtils, vy_install_hw, vy_hw_report;
+  {$IFDEF UNIX}cwstring,{$ENDIF}
+  SysUtils, Classes, vy_install_hw, vy_hw_report;
 
 var
-  Failures: Integer = 0;
-  Checks: Integer = 0;
+  Failures: LongInt = 0;
+  Checks: LongInt = 0;
 
-procedure Check(const Name: string; Ok: Boolean; const Detail: string = '');
+procedure Check(const Name: string; Ok: Boolean; const Detail: string); overload;
 begin
   Inc(Checks);
   if Ok then
@@ -26,6 +28,11 @@ begin
     WriteLn('  FAIL  ', Name, '  ', Detail);
     Inc(Failures);
   end;
+end;
+
+procedure Check(const Name: string; Ok: Boolean); overload;
+begin
+  Check(Name, Ok, '');
 end;
 
 { Відмова мусить бути непорожньою: мовчазне прийняття хибного звіту гірше
@@ -70,7 +77,7 @@ var
   Info: THwReportInfo;
   Err: string;
 begin
-  { Схема 2.x не підтримується — мусить бути явна відмова, а не мовчазний розбір. }
+  { Схема 2.x не підтримується - мусить бути явна відмова, а не мовчазний розбір. }
   Err := HwReportCheck('{"schema_version": "2.0"}', Info);
   Check('схема 2.x відхиляється', Err <> '', 'прийнято');
   Check('у відмові названо версію', Pos('2.0', Err) > 0, Err);
@@ -90,7 +97,58 @@ end;
 
 var
   WantSelftest: Boolean;
-  I: Integer;
+  I: LongInt;
+
+function FindCskyFixture: string;
+begin
+  FindCskyFixture := '../tests/fixtures/hardware/denys-gx3211-observed.json';
+  if FileExists(FindCskyFixture) then
+    Exit;
+  FindCskyFixture := 'tests/fixtures/hardware/denys-gx3211-observed.json';
+  if not FileExists(FindCskyFixture) then
+    FindCskyFixture := '';
+end;
+
+procedure TestCskyFixture;
+var
+  Info: THwReportInfo;
+  Snap: THwSnapshot;
+  Fixture: TStringList;
+  Path, Err: string;
+begin
+  Path := FindCskyFixture;
+  Check('знайдено C-SKY hardware fixture', Path <> '');
+  if Path = '' then
+    Exit;
+
+  Fixture := TStringList.Create;
+  Fixture.LoadFromFile(Path);
+  Err := HwReportCheck(Fixture.Text, Info);
+  Check('C-SKY fixture schema 1.1.0 приймається', Err = '');
+  if Err <> '' then
+  begin
+    Fixture.Free;
+    Exit;
+  end;
+
+  Check('C-SKY architecture збережено', Info.Architecture = 'csky');
+  Check('CK610 kernel release збережено',
+    Info.KernelRelease = '2.6.27.55');
+  Check('невідомий boot mode лишається unknown',
+    Info.BootMode = 'unknown');
+  Check('невідома virtualization лишається unknown',
+    Info.Virtualization = 'unknown');
+  Check('fixture містить п’ять device records', Info.DeviceCount = 5);
+
+  FillChar(Snap, SizeOf(Snap), 0);
+  HwReportApply(Info, False, Snap);
+  Check('offline fixture не видається за звіт поточної сесії',
+    Snap.Report = hrsStale);
+  Check('джерело звіту не припускає PCI-шину',
+    Snap.ReportSource = 'hardware report, 5 device records');
+
+  Fixture.Free;
+end;
 
 procedure TestApply;
 var
@@ -104,15 +162,15 @@ begin
   Info.DeviceCount := 7;
   Info.BootMode := 'uefi';
 
-  { Той самий сеанс робить звіт свіжим, інший — застарілим. }
+  { Той самий сеанс робить звіт свіжим, інший - застарілим. }
   HwReportApply(Info, True, Snap);
   Check('той самий сеанс дає свіжий звіт', Snap.Report = hrsFresh,
     IntToStr(Ord(Snap.Report)));
   Check('ідентифікатор перенесено', Snap.ReportId = 'r-1', Snap.ReportId);
   Check('версія схеми перенесена', Snap.SchemaVersion = '1.0',
     Snap.SchemaVersion);
-  Check('джерело називає кількість PCI', Snap.ReportSource = 'hwcheck, 7 PCI',
-    Snap.ReportSource);
+  Check('джерело звіту рахує пристрої без припущення про PCI',
+    Snap.ReportSource = 'hardware report, 7 device records');
   Check('прошивка uefi перенесена', Snap.Firmware = 'uefi', Snap.Firmware);
 
   FillChar(Snap, SizeOf(Snap), 0);
@@ -134,6 +192,9 @@ begin
 end;
 
 begin
+  { Внутрішній текст - UTF-8 (літерали CP65001); локаль ранера дає CP_NONE. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   WantSelftest := False;
   for I := 1 to ParamCount do
     if ParamStr(I) = '--selftest' then
@@ -144,12 +205,24 @@ begin
     Halt(2);
   end;
 
+  { Фікстура шукається відносно поточної теки (../tests або tests). З іншої
+    теки тест дав би лише загадковий FAIL «знайдено C-SKY hardware fixture». }
+  if FindCskyFixture = '' then
+  begin
+    WriteLn(StdErr, 'ЗАПУСК НЕ З КОРЕНЯ СХОВИЩА: не знайдено tests', PathDelim,
+      'fixtures', PathDelim, 'hardware', PathDelim,
+      'denys-gx3211-observed.json.');
+    WriteLn(StdErr, 'Запусти з кореня: ui/build/hwreport-selftest --selftest');
+    Halt(2);
+  end;
+
   WriteLn('vy_hw_report: самотест');
   TestNotJson;
   TestNotObject;
   TestMissingFields;
   TestVersion;
   TestInfoReset;
+  TestCskyFixture;
   TestApply;
   WriteLn;
   WriteLn(Format('Перевірок: %d, невдач: %d', [Checks, Failures]));

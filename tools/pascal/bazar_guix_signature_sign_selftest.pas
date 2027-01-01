@@ -1,15 +1,15 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 VOLNOSTI authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 { Інтеграційний самотест FPC keygen/sign Guix narinfo через libgcrypt. }
 program bazar_guix_signature_sign_selftest;
 
-{$mode objfpc}{$H+}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, bazar_guix_signature, bazar_narinfo
 {$IFDEF UNIX}
   , BaseUnix
-{$ENDIF};
+{$ENDIF}, cwstring, wsm_utf8_locale;
 
 const
   EmptySha256 = 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855';
@@ -21,6 +21,7 @@ var
   TempRoot, PrivatePath, PublicPath, Body, Signed, SignedAgain: RawByteString;
   Signer, ErrorText: string;
   Altered: RawByteString;
+  Hex: RawByteString;
 {$IFDEF UNIX}
   StatBuf: Stat;
 {$ENDIF}
@@ -42,7 +43,7 @@ var
   HashNix32: string;
 begin
   HashNix32 := NarInfoHashNixBase32(EmptySha256);
-  Result :=
+  BuildNarInfo :=
     'StorePath: ' + StorePath + #10 +
     'NarHash: sha256:' + HashNix32 + #10 +
     'NarSize: 0' + #10 +
@@ -64,7 +65,8 @@ begin
   PrivatePath := IncludeTrailingPathDelimiter(TempRoot) + 'signing-key.sec';
   PublicPath := IncludeTrailingPathDelimiter(TempRoot) + 'signing-key.pub';
 
-  try
+  { У FPC mode немає try..finally (#3417): прибирання в кінці тіла. }
+  begin
     Check(GenerateGuixSigningKeyPair(PrivatePath, PublicPath, ErrorText),
       'libgcrypt генерує Guix key pair: ' + ErrorText);
     if not FileExists(string(PrivatePath)) or not FileExists(string(PublicPath)) then
@@ -118,13 +120,27 @@ begin
       'публічний ключ має режим 0444');
 {$ENDIF}
 
+    { Друковані байти libgcrypt показує не як #hex#; саме на цьому підпис і ключ
+      раз на кілька тисяч спроб не читались. }
+    Check(GcryptFieldHex('(sig-val (ecdsa (r #' +
+      '4141414141414141414141414141414141414141414141414141414141414141#)))',
+      'r', 1, Hex) and
+      (Hex = '4141414141414141414141414141414141414141414141414141414141414141'),
+      'значення з друкованих байтів читається як байти');
+    Check(GcryptFieldHex('(r #0A41#)', 'r', 1, Hex) and
+      (Hex = '000000000000000000000000000000000000000000000000000000000000' +
+       '0A41'), 'коротке значення доповнюється нулями зліва');
+    Check(not GcryptFieldHex('(q #0A41#)', 'q', 32, Hex),
+      'коротший за 32 байти ключ q відхиляється');
+    Check(not GcryptFieldHex('(r #41#)', 's', 1, Hex),
+      'відсутнє поле не читається');
+
     WriteLn(Format('Перевірок: %d, провалів: %d', [Checks, Failures]));
     if Failures > 0 then
       Halt(1);
     WriteLn('BAZAR_GUIX_SIGNATURE_SIGN_SELFTEST_OK');
-  finally
-    DeleteFile(string(PrivatePath));
-    DeleteFile(string(PublicPath));
-    RemoveDir(string(TempRoot));
   end;
+  DeleteFile(string(PrivatePath));
+  DeleteFile(string(PublicPath));
+  RemoveDir(string(TempRoot));
 end.

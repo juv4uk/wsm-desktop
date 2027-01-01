@@ -1,7 +1,7 @@
 root = true
 
 [*]
-charset = utf-8
+charset = unset
 end_of_line = lf
 insert_final_newline = true
 indent_style = space
@@ -12,3 +12,31 @@ indent_style = tab
 
 [*.scm]
 indent_size = 2
+
+# Text is UTF-8.
+[*.yml]
+charset = utf-8
+
+[*.json]
+charset = utf-8
+
+[*.html]
+charset = utf-8
+
+[*.ps1]
+charset = utf-8-bom
+
+[*.ld]
+charset = utf-8
+
+[*.modconfig]
+charset = utf-8
+
+[LICENSE.uk.md]
+charset = utf-8
+
+[ui/fp/uk-ide.tsv]
+charset = utf-8
+
+[docs/audit/2026-12-20-static-audit.md]
+charset = utf-8

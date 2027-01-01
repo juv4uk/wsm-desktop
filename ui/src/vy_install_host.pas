@@ -8,7 +8,7 @@
 }
 unit vy_install_host;
 
-{$mode objfpc}{$H+}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -18,20 +18,20 @@ procedure InstallerHostBindHardware;
 implementation
 
 uses
-  vy_hw_sysfs, vy_install_app;
+  vy_hw_sysfs, vy_install_app, vy_install_hw;
 
 var
-  Provider: THostHwProvider = nil;
+  Provider: THwProvider;
 
 procedure InstallerHostBindHardware;
 begin
-  if Provider = nil then
-    Provider := THostHwProvider.Create;
+  if Provider.ReadSnapshot = nil then
+    HwProviderInitHost(Provider, '');
   InstallerAppSetHardwareProvider(Provider);
 end;
 
 finalization
-  InstallerAppSetHardwareProvider(nil);
-  Provider.Free;
+  Provider.ReadSnapshot := nil;
+  InstallerAppSetHardwareProvider(Provider);
 
 end.

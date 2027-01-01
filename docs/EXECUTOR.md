@@ -2,7 +2,7 @@
 
 <!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
-> **АРХІВ — legacy installer contract (2026-12-16).** Python-модулі `wsm_install/`, runtime launchers і старі frontend-и вилучені. Текст нижче зберігає історичні вимоги, але не описує активний код. Поточний FPC/UI стан: [INSTALLER-UI.md](INSTALLER-UI.md). Не відновлювати старі шляхи або команди.
+> **АРХІВ - legacy installer contract (2026-12-16).** Python-модулі `wsm_install/`, runtime launchers і старі frontend-и вилучені. Текст нижче зберігає історичні вимоги, але не описує активний код. Поточний FPC/UI стан: [INSTALLER-UI.md](INSTALLER-UI.md). Не відновлювати старі шляхи або команди.
 
 
 - Статус: **preview-only; APPLY вимкнено в усіх frontend-ах**
@@ -36,7 +36,7 @@
 | --- | --- | --- |
 | CLI `--install` | побудувати й показати план | `--execute`, навіть із правильним шляхом підтвердження |
 | CLI `--guided` | вибрати ціль і показати preview | install callback і destructive confirmation |
-| CLI `--tui` | навігація, вибір і preview | install callback та екран «Installing» |
+| CLI `--tui` | навігація, вибір і preview | install callback та екран "Installing" |
 | Calamares `wsm_deploy` | внутрішній read-only preview | `None` success для неінстальованої системи; missing/false `wsmDryRun` також відхиляється |
 
 Guided/TUI можуть завершити побудову preview з кодом 0, але явно повідомляють,

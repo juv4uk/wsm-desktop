@@ -1,10 +1,10 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  Самоперевірка містка «стіл Вішні → поверхня GOP».
+  Самоперевірка містка ~стіл Вішні -> поверхня GOP~.
 
-  Перевіряється на хості, без екрана й без ядра, бо місток — це лише
+  Перевіряється на хості, без екрана й без ядра, бо місток - це лише
   переклад двох описів. Якщо переклад неправильний, він неправильний
-  і на залізі; різниця лише в тому, що там це видно, а тут — ні.
+  і на залізі; різниця лише в тому, що там це видно, а тут - ні.
 
   Головне, що тут ловиться:
 
@@ -18,7 +18,7 @@
 
 program wsm_scene_bridge_selftest;
 
-{$mode objfpc}{$H+}{$codepage UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   SysUtils, wsm.gop_surface, vy_frame, vy_blit, wsm.scene_bridge;
@@ -27,7 +27,7 @@ var
   Failures: LongInt = 0;
   Checks: LongInt = 0;
 
-procedure Check(const Name: string; Ok: Boolean; const Detail: string = '');
+procedure Check(const Name: string; Ok: Boolean; const Detail: string);
 begin
   Inc(Checks);
   if Ok then
@@ -39,9 +39,14 @@ begin
   end;
 end;
 
+procedure Check(const Name: string; Ok: Boolean);
+begin
+  Check(Name, Ok, '');
+end;
+
 function B2H(B: Byte): string;
 begin
-  Result := IntToHex(B, 2);
+  B2H := IntToHex(B, 2);
 end;
 
 procedure TestStride;

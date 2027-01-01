@@ -5,28 +5,28 @@ SPDX-PackageName = "WSM Desktop"
 path = ["README.md", "README.en.md", "AGENTS.md", "CONTRIBUTING.md", "CONTRIBUTING.en.md", "SECURITY.md", "SECURITY.en.md", "docs/**", "agents/**", "systems/README.md", "installer/**/README.md", "wsm/README.md"]
 precedence = "aggregate"
 SPDX-License-Identifier = "LicenseRef-VOLNOSTI"
-SPDX-FileCopyrightText = "2026 WSM Desktop authors"
+SPDX-FileCopyrightText = "2026 AHAPXICT"
 
 [[annotations]]
 path = ["*.scm", "**/*.scm", "*.py", "**/*.py", "Makefile", ".github/workflows/**"]
 precedence = "aggregate"
 SPDX-License-Identifier = "LicenseRef-VOLNOSTI"
-SPDX-FileCopyrightText = "2026 WSM Desktop authors"
+SPDX-FileCopyrightText = "2026 AHAPXICT"
 
 [[annotations]]
 path = ["schemas/**", "drivers/**", "requirements-dev.txt"]
 precedence = "aggregate"
 SPDX-License-Identifier = "LicenseRef-VOLNOSTI"
-SPDX-FileCopyrightText = "2026 WSM Desktop authors"
+SPDX-FileCopyrightText = "2026 AHAPXICT"
 
 [[annotations]]
 path = ["tests/fixtures/**"]
 precedence = "aggregate"
 SPDX-License-Identifier = "LicenseRef-VOLNOSTI"
-SPDX-FileCopyrightText = "2026 WSM Desktop authors"
+SPDX-FileCopyrightText = "2026 AHAPXICT"
 
 [[annotations]]
 path = ["tools/kernel-bench/results/**", "tools/kernel-bench/.gitignore"]
 precedence = "aggregate"
 SPDX-License-Identifier = "LicenseRef-VOLNOSTI"
-SPDX-FileCopyrightText = "2026 WSM Desktop authors"
+SPDX-FileCopyrightText = "2026 AHAPXICT"

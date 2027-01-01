@@ -2,9 +2,9 @@
 {
   Хостова реалізація шару vy_os: Linux, звичайна збірка, тести.
 
-  Тут можна SysUtils — це не ядро. Заборона на SysUtils стосується
+  Тут можна SysUtils - це не ядро. Заборона на SysUtils стосується
   vy_os_kernel.pas, і саме тому обидві реалізації розведені по різних
-  юнітах: інакше одне {$IFDEF} всередині спільного файлу зробило б
+  юнітах: інакше одне $IFDEF всередині спільного файлу зробило б
   неможливим перевірити, що ядрова гілка не тягне SysUtils.
 
   Імена з префіксом Impl, щоб не зіткнутись із SysUtils у тому самому
@@ -13,7 +13,7 @@
 
 unit vy_os_host;
 
-{$mode objfpc}{$H+}{$codepage UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -27,13 +27,13 @@ function ImplTrimLeft(const S: string): string;
 function ImplTrimRight(const S: string): string;
 function ImplLowerCase(const S: string): string;
 function ImplUpperCase(const S: string): string;
-function ImplFormat(const Fmt: string; const Args: array of const): string;
+function ImplFormat(const Fmt: string; const Args: array of string): string;
 function ImplStrToIntDef(const S: string; Def: LongInt): LongInt;
 function ImplIntToHex(Value: LongInt; Digits: LongInt): string;
 
 
 procedure ImplSetClockHook(H: TOsClockHook);
-function ImplClockNow(out Y, Mo, D, H, Mi, S: LongInt): Boolean;
+function ImplClockNow(var Y, Mo, D, H, Mi, S: LongInt): Boolean;
 function ImplTicks: Int64;
 function ImplTicksResult: TOsResult;
 procedure ImplSleep(Ms: LongInt);
@@ -47,16 +47,16 @@ function ImplExtractFileName(const Path: string): string;
 function ImplGetEnv(const Name: string): string;
 function ImplIncludeTrailingPathDelimiter(const Path: string): string;
 function ImplFindFirst(const Pattern: string; Attr: LongInt;
-  out Rec: TOsSearchRec): TOsResult;
+  var Rec: TOsSearchRec): TOsResult;
 function ImplFindNext(var Rec: TOsSearchRec): TOsResult;
 procedure ImplFindClose(var Rec: TOsSearchRec);
 
 
 function ImplRenameFile(const Src, Dst: string): TOsResult;
 
-function ImplFileOpen(var H: File; const Path: string; out Size: Int64): TOsResult;
-function ImplFileReadAll(var H: File; Size: Int64; out Data: string): TOsResult;
-function ImplFileReadUpTo(var H: File; Size, Max: Int64; out Data: string): TOsResult;
+function ImplFileOpen(var H: File; const Path: string; var Size: Int64): TOsResult;
+function ImplFileReadAll(var H: File; Size: Int64; var Data: string): TOsResult;
+function ImplFileReadUpTo(var H: File; Size, Max: Int64; var Data: string): TOsResult;
 procedure ImplFileClose(var H: File);
 
 
@@ -71,50 +71,62 @@ var
 
 function ImplIntToStr(Value: LongInt): string;
 begin
-  Result := SysUtils.IntToStr(Value);
+  ImplIntToStr := SysUtils.IntToStr(Value);
 end;
 
 function ImplIntToStr64(Value: Int64): string;
 begin
-  Result := SysUtils.IntToStr(Value);
+  ImplIntToStr64 := SysUtils.IntToStr(Value);
 end;
 
 function ImplTrim(const S: string): string;
 begin
-  Result := SysUtils.Trim(S);
+  ImplTrim := SysUtils.Trim(S);
 end;
 
 function ImplTrimLeft(const S: string): string;
 begin
-  Result := SysUtils.TrimLeft(S);
+  ImplTrimLeft := SysUtils.TrimLeft(S);
 end;
 
 function ImplTrimRight(const S: string): string;
 begin
-  Result := SysUtils.TrimRight(S);
+  ImplTrimRight := SysUtils.TrimRight(S);
 end;
 
 function ImplLowerCase(const S: string): string;
 begin
-  Result := SysUtils.LowerCase(S);
+  ImplLowerCase := SysUtils.LowerCase(S);
 end;
 
 function ImplUpperCase(const S: string): string;
 begin
-  Result := SysUtils.UpperCase(S);
+  ImplUpperCase := SysUtils.UpperCase(S);
 end;
 
 { Не делегує SysUtils.Format навмисно: SysUtils кидає виняток на
-  невідомому специфікаторі, а контракт шару — лишити його видимим у
+  невідомому специфікаторі, а контракт шару - лишити його видимим у
   виводі. Дві реалізації мусять поводитись однаково, інакше шар не
   шар, а два різні шари зі спільним ім'ям. Тому алгоритм той самий, що
   в ядровій версії. }
-function ImplFormat(const Fmt: string; const Args: array of const): string;
+{ Дописати рівно один БАЙТ. Fmt - UTF-8, і конкатенація Result + Char
+  перекодовує байт $D0 у два байти C3 90, тобто псує кожну кириличну
+  літеру: 'Вікно: %s.' перетворювалось на сміття ще до підстановки. }
+procedure AppendByte(var S: string; B: Byte);
+var
+  N: LongInt;
+begin
+  N := Length(S);
+  SetLength(S, N + 1);
+  S[N + 1] := AnsiChar(B);
+end;
+
+function ImplFormat(const Fmt: string; const Args: array of string): string;
 var
   I, A: LongInt;
   C: Char;
 begin
-  Result := '';
+  ImplFormat := '';
   A := 0;
   I := 1;
   while I <= Length(Fmt) do
@@ -125,61 +137,43 @@ begin
       Inc(I);
       C := Fmt[I];
       if C = '%' then
-        Result := Result + '%'
-      else if C = 's' then
+        ImplFormat := ImplFormat + '%'
+      else if (C = 's') or (C = 'd') then
       begin
+        { Аргумент - уже готовий рядок: число виклик переказує через
+          ImplIntToStr64. Раніше тут були гілки за VType (vtAnsiString,
+          vtUnicodeString, vtWideString, vtString, vtPChar, vtChar,
+          vtInteger, vtInt64, vtQWord) - їх дав FPC `array of const`. }
         if A <= High(Args) then
         begin
-          if Args[A].VType = vtAnsiString then
-            Result := Result + AnsiString(Args[A].VAnsiString)
-          else if Args[A].VType = vtString then
-            Result := Result + AnsiString(Args[A].VString^)
-          else if Args[A].VType = vtPChar then
-            Result := Result + AnsiString(Args[A].VPChar)
-          else if Args[A].VType = vtChar then
-            Result := Result + Args[A].VChar;
+          ImplFormat := ImplFormat + Args[A];
           Inc(A);
         end
         else
-          Result := Result + '%s';
-      end
-      else if C = 'd' then
-      begin
-        if A <= High(Args) then
-        begin
-          if Args[A].VType = vtInteger then
-            Result := Result + ImplIntToStr64(Args[A].VInteger)
-          else if Args[A].VType = vtInt64 then
-            Result := Result + ImplIntToStr64(Args[A].VInt64^)
-          else if Args[A].VType = vtQWord then
-            Result := Result + ImplIntToStr64(Int64(Args[A].VQWord^));
-          Inc(A);
-        end
-        else
-          Result := Result + '%d';
+          ImplFormat := ImplFormat + '%' + C;
       end
       else
-        Result := Result + '%' + C;
+        ImplFormat := ImplFormat + '%' + C;
     end
     else
-      Result := Result + C;
+      AppendByte(ImplFormat, Ord(C));
     Inc(I);
   end;
 end;
 
 function ImplStrToIntDef(const S: string; Def: LongInt): LongInt;
 begin
-  Result := SysUtils.StrToIntDef(S, Def);
+  ImplStrToIntDef := SysUtils.StrToIntDef(S, Def);
 end;
 
 function ImplTicks: Int64;
 begin
-  Result := SysUtils.GetTickCount64;
+  ImplTicks := SysUtils.GetTickCount64;
 end;
 
 function ImplTicksResult: TOsResult;
 begin
-  Result := osOk;
+  ImplTicksResult := osOk;
 end;
 
 procedure ImplSleep(Ms: LongInt);
@@ -190,65 +184,65 @@ end;
 function ImplFileExists(const Path: string): TOsResult;
 begin
   if SysUtils.FileExists(Path) then
-    Result := osOk
+    ImplFileExists := osOk
   else
-    Result := osNotFound;
+    ImplFileExists := osNotFound;
 end;
 
 function ImplDirExists(const Path: string): TOsResult;
 begin
   if SysUtils.DirectoryExists(Path) then
-    Result := osOk
+    ImplDirExists := osOk
   else
-    Result := osNotFound;
+    ImplDirExists := osNotFound;
 end;
 
 function ImplDeleteFile(const Path: string): TOsResult;
 begin
   if not SysUtils.FileExists(Path) then
-    Exit(osNotFound);
+    begin ImplDeleteFile := osNotFound; Exit; end;
   if SysUtils.DeleteFile(Path) then
-    Result := osOk
+    ImplDeleteFile := osOk
   else
-    Result := osFailed;
+    ImplDeleteFile := osFailed;
 end;
 
 function ImplForceDirs(const Path: string): TOsResult;
 begin
   if Path = '' then
-    Exit(osFailed);
+    begin ImplForceDirs := osFailed; Exit; end;
   if SysUtils.DirectoryExists(Path) then
-    Exit(osOk);
+    begin ImplForceDirs := osOk; Exit; end;
   if SysUtils.ForceDirectories(Path) then
-    Result := osOk
+    ImplForceDirs := osOk
   else
-    Result := osFailed;
+    ImplForceDirs := osFailed;
 end;
 
-function ImplFileOpen(var H: File; const Path: string; out Size: Int64): TOsResult;
+function ImplFileOpen(var H: File; const Path: string; var Size: Int64): TOsResult;
 begin
   Size := 0;
   if not SysUtils.FileExists(Path) then
-    Exit(osNotFound);
-  AssignFile(H, Path);
+    begin ImplFileOpen := osNotFound; Exit; end;
+  Assign(H, Path);
   {$I-}
   Reset(H, 1);
   {$I+}
   if IOResult <> 0 then
-    Exit(osFailed);
+    begin ImplFileOpen := osFailed; Exit; end;
   Size := FileSize(H);
-  Result := osOk;
+  ImplFileOpen := osOk;
 end;
 
-function ImplFileReadAll(var H: File; Size: Int64; out Data: string): TOsResult;
+function ImplFileReadAll(var H: File; Size: Int64; var Data: string): TOsResult;
 var
   N: LongInt;
 begin
   Data := '';
   if Size <= 0 then
-    Exit(osOk);
+    begin ImplFileReadAll := osOk; Exit; end;
   if Size > High(LongInt) then
-    Exit(osFailed);
+    begin ImplFileReadAll := osFailed; Exit; end;
   SetLength(Data, Size);
   { Читання мусить бути повторюваним: без перемотування другий
     виклик читав би з місця, де спинився перший. }
@@ -259,51 +253,49 @@ begin
   if IOResult <> 0 then
   begin
     Data := '';
-    Exit(osFailed);
+    ImplFileReadAll := osFailed; Exit;
   end;
   if N <> Size then
     SetLength(Data, N);
-  Result := osOk;
+  ImplFileReadAll := osOk;
 end;
 
 procedure ImplFileClose(var H: File);
-var
-  Ignored: LongInt;
 begin
   {$I-}
-  CloseFile(H);
+  Close(H);
   {$I+}
   { IOResult треба зняти, інакше він вплине на наступну перевірку
     помилки в тому самому потоці. }
-  Ignored := IOResult;
+  IOResult;
 end;
 
 function ImplRenameFile(const Src, Dst: string): TOsResult;
 begin
   if not SysUtils.FileExists(Src) then
-    Exit(osNotFound);
+    begin ImplRenameFile := osNotFound; Exit; end;
   if SysUtils.RenameFile(Src, Dst) then
-    Result := osOk
+    ImplRenameFile := osOk
   else
-    Result := osFailed;
+    ImplRenameFile := osFailed;
 end;
 
-function ImplFileReadUpTo(var H: File; Size, Max: Int64; out Data: string): TOsResult;
+function ImplFileReadUpTo(var H: File; Size, Max: Int64; var Data: string): TOsResult;
 var
   Want: Int64;
   N: LongInt;
 begin
   Data := '';
   if Size <= 0 then
-    Exit(osOk);
+    begin ImplFileReadUpTo := osOk; Exit; end;
   { Want мусить бути Int64: Max приходить як High(Int64), і присвоєння
-    його LongInt-у дало б -1, тобто «прочитати нуль байтів». Це вже
+    його LongInt-у дало б -1, тобто "прочитати нуль байтів". Це вже
     ловилось тестом ReadUpTo(over size). }
   Want := Max;
   if Want > Size then
     Want := Size;
   if Want <= 0 then
-    Exit(osOk);
+    begin ImplFileReadUpTo := osOk; Exit; end;
   SetLength(Data, Want);
   { Читання мусить бути повторюваним: без перемотування другий
     виклик читав би з місця, де спинився перший. }
@@ -314,11 +306,11 @@ begin
   if IOResult <> 0 then
   begin
     Data := '';
-    Exit(osFailed);
+    ImplFileReadUpTo := osFailed; Exit;
   end;
   if N <> Want then
     SetLength(Data, N);
-  Result := osOk;
+  ImplFileReadUpTo := osOk;
 end;
 
 function ImplExtractFileName(const Path: string): string;
@@ -327,19 +319,19 @@ var
 begin
   for I := Length(Path) downto 1 do
     if (Path[I] = '/') or (Path[I] = '\') then
-      Exit(Copy(Path, I + 1, Length(Path) - I));
-  Result := Path;
+      begin ImplExtractFileName := Copy(Path, I + 1, Length(Path) - I); Exit; end;
+  ImplExtractFileName := Path;
 end;
 
 function ImplExtractFileDir(const Path: string): string;
 var
   I: LongInt;
 begin
-  Result := '';
+  ImplExtractFileDir := '';
   for I := Length(Path) downto 1 do
     if (Path[I] = '/') or (Path[I] = '\') then
     begin
-      Result := Copy(Path, 1, I - 1);
+      ImplExtractFileDir := Copy(Path, 1, I - 1);
       Exit;
     end;
 end;
@@ -348,20 +340,20 @@ end;
 
 { SysUtils веде пошук у своєму TSearchRec, і його не можна покласти в
   спільний тип: він тягне SysUtils у ядро. Тому хост тримає невеликий
-  пул своїх записів, а TOsSearchRec.Handle — це індекс у пулі.
+  пул своїх записів, а TOsSearchRec.Handle - це індекс у пулі.
 
-  Чотири одночасні пошуки — не довільне число: vy_sysinfo відкриває
+  Чотири одночасні пошуки - не довільне число: vy_sysinfo відкриває
   один, vy_realfs один, і більше ніде не потрібно. Хто спробує п'ятий,
   отримає osFailed, а не тихо зіпсований перший. }
 const
   OsFindSlots = 4;
 
 var
-  FindRecs: array[0..OsFindSlots - 1] of SysUtils.TSearchRec;
+  FindRecs: array[0..OsFindSlots - 1] of TSearchRec;
   FindUsed: array[0..OsFindSlots - 1] of Boolean;
 
 function ImplFindFirst(const Pattern: string; Attr: LongInt;
-  out Rec: TOsSearchRec): TOsResult;
+  var Rec: TOsSearchRec): TOsResult;
 var
   I, R: LongInt;
 begin
@@ -374,15 +366,15 @@ begin
     begin
       R := SysUtils.FindFirst(Pattern, Attr, FindRecs[I]);
       if R <> 0 then
-        Exit(osNotFound);
+        begin ImplFindFirst := osNotFound; Exit; end;
       FindUsed[I] := True;
       Rec.Name := FindRecs[I].Name;
       Rec.Size := FindRecs[I].Size;
       Rec.Attr := FindRecs[I].Attr;
       Rec.Handle := I;
-      Exit(osOk);
+      ImplFindFirst := osOk; Exit;
     end;
-  Result := osFailed;
+  ImplFindFirst := osFailed;
 end;
 
 function ImplFindNext(var Rec: TOsSearchRec): TOsResult;
@@ -391,14 +383,14 @@ var
 begin
   if (Rec.Handle < 0) or (Rec.Handle >= OsFindSlots) or
      (not FindUsed[Rec.Handle]) then
-    Exit(osFailed);
+    begin ImplFindNext := osFailed; Exit; end;
   R := SysUtils.FindNext(FindRecs[Rec.Handle]);
   if R <> 0 then
-    Exit(osNotFound);
+    begin ImplFindNext := osNotFound; Exit; end;
   Rec.Name := FindRecs[Rec.Handle].Name;
   Rec.Size := FindRecs[Rec.Handle].Size;
   Rec.Attr := FindRecs[Rec.Handle].Attr;
-  Result := osOk;
+  ImplFindNext := osOk;
 end;
 
 procedure ImplFindClose(var Rec: TOsSearchRec);
@@ -414,41 +406,41 @@ end;
 
 function ImplIntToHex(Value: LongInt; Digits: LongInt): string;
 begin
-  Result := SysUtils.IntToHex(Value, Digits);
+  ImplIntToHex := SysUtils.IntToHex(Value, Digits);
 end;
 
 function ImplGetEnv(const Name: string): string;
 begin
-  Result := SysUtils.GetEnvironmentVariable(Name);
+  ImplGetEnv := SysUtils.GetEnvironmentVariable(Name);
 end;
 
 function ImplIncludeTrailingPathDelimiter(const Path: string): string;
 begin
   if Path = '' then
-    Exit('');
+    begin ImplIncludeTrailingPathDelimiter := ''; Exit; end;
   if (Path[Length(Path)] = '/') or (Path[Length(Path)] = '\\') then
-    Result := Path
+    ImplIncludeTrailingPathDelimiter := Path
   else
-    Result := Path + '/';
+    ImplIncludeTrailingPathDelimiter := Path + '/';
 end;
 
 procedure ImplSetClockHook(H: TOsClockHook);
 begin
   { Хостові хук не потрібен: у нього є системний час. Але якщо його
-    поставили — поважаємо, бо так роблять перевірки зі сталим часом. }
+    поставили - поважаємо, бо так роблять перевірки зі сталим часом. }
   ClockHook := H;
 end;
 
-function ImplClockNow(out Y, Mo, D, H, Mi, S: LongInt): Boolean;
+function ImplClockNow(var Y, Mo, D, H, Mi, S: LongInt): Boolean;
 var
   YY, MM, DD, HH, NN, SS, MS: Word;
 begin
   if Assigned(ClockHook) then
-    Exit(ClockHook(Y, Mo, D, H, Mi, S));
+    begin ImplClockNow := ClockHook(Y, Mo, D, H, Mi, S); Exit; end;
   DecodeDate(SysUtils.Now, YY, MM, DD);
   DecodeTime(SysUtils.Now, HH, NN, SS, MS);
   Y := YY; Mo := MM; D := DD; H := HH; Mi := NN; S := SS;
-  Result := True;
+  ImplClockNow := True;
 end;
 
 end.

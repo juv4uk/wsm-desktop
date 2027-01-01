@@ -1,4 +1,6 @@
 #!/bin/sh
+# Байти, а не локаль: збіги рахуються однаково на будь-якій машині.
+LC_ALL=C; export LC_ALL
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
 #
 # Збирає образ QEMU і кладе його в ui/build з версією у вигляді дати й часу,

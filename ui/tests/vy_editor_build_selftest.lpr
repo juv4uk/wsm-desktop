@@ -2,17 +2,19 @@
 { Інтеграційний самотест FPC: процес не блокує UI, вивід парситься, процес скасовується. }
 program vy_editor_build_selftest;
 
-{$mode objfpc}{$H+}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
+  vy_wm_types,
+  {$IFDEF UNIX}cwstring,{$ENDIF}
   Classes, SysUtils, BaseUnix,
-  vy_region, vy_wm, vy_events, vy_cells, vy_editor, vy_editor_host, vy_editfile, vy_editbuf;
+  vy_region, vy_events, vy_cells, vy_editor, vy_editor_host, vy_editfile, vy_editbuf, vy_wm_menu, vy_wm_windows, vy_wm_core;
 
 var
   Checks, Failed: LongInt;
   Wm: TWm;
   Damage: TRegion;
-  Root, SourcePath, FakeCompiler, SlowCompiler, HelloPath: string;
+  Root, SourcePath, FakeCompiler, SlowCompiler, HelloPath, FakeKistochka: string;
   B: PEditBuf;
   WinIndex, GridRows, DiagRow: LongInt;
   StartedAt: QWord;
@@ -29,13 +31,13 @@ var
   F: TFileStream;
 begin
   F := TFileStream.Create(Path, fmCreate);
-  try
-    if Body <> '' then F.WriteBuffer(Body[1], Length(Body));
-  finally
-    F.Free;
-  end;
+  if Body <> '' then F.WriteBuffer(Body[1], Length(Body));
+  F.Free;
   if fpChmod(PChar(Path), &755) <> 0 then
-    raise Exception.Create('не вдалося зробити тестовий компілятор виконуваним');
+  begin
+    WriteLn('НЕ ВДАЛОСЯ: тестовий компілятор не став виконуваним');
+    Halt(1);
+  end;
 end;
 
 { Крутить цикл UI, доки йде збирання чи запущена програма. }
@@ -65,12 +67,18 @@ begin
 end;
 
 begin
+  { Внутрішній текст - UTF-8 (літерали CP65001); локаль ранера дає CP_NONE. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   Checks := 0;
   Failed := 0;
   Root := IncludeTrailingPathDelimiter(GetTempDir(False)) +
     'wsm-editor-build-' + IntToStr(GetTickCount64);
   if not ForceDirectories(Root) then
-    raise Exception.Create('не вдалося створити тимчасову теку');
+  begin
+    WriteLn('НЕ ВДАЛОСЯ: тимчасова тека не створюється');
+    Halt(1);
+  end;
 
   SourcePath := IncludeTrailingPathDelimiter(Root) + 'Програма з пробілом.pas';
   FakeCompiler := IncludeTrailingPathDelimiter(Root) + 'fake-fpc.sh';
@@ -85,7 +93,7 @@ begin
   WriteExecutable(SlowCompiler, '#!/bin/sh'#10'exec /bin/sleep 30'#10);
 
   WmInit(Wm, 640, 480);
-  SetLength(Damage, 0);
+  RgnClear(Damage);
   EditorHostBind;
   EditorHostSetCompilerPath(FakeCompiler);
   EditorOpenMemory(Wm, SourcePath,
@@ -129,13 +137,17 @@ begin
 
   { Справжній FPC: відкрив, змінив, зібрав і запустив. }
   EditorHostSetCompilerPath('');
-  HelloPath := IncludeTrailingPathDelimiter(Root) + 'вітання.pas';
+  { Ім'я файла - ASCII: FPC тлумачить шлях з argv як UTF-8 і перекодовує
+    його для файлової системи, тому KOI8-U-ім'я він відкрити не може
+    (перевірено: KOI8-U-ім'я дає Cannot open file, UTF-8 і ASCII - ok).
+    Український вміст програми лишається KOI8-U. }
+  HelloPath := IncludeTrailingPathDelimiter(Root) + 'hello.pas';
   EditorOpenMemory(Wm, HelloPath,
     'program Hello;'#10'begin'#10'  WriteLn(''раз'');'#10'  WriteLn(6 * 7);'#10'  Halt(3);'#10'end.', Damage);
   B := EditorBuffer;
   Check(EditSaveFile(HelloPath, B^) = '', 'програма збережена');
   Check(WmAppKeyCommand(Wm, ActiveApp(Wm), kF1 + 8, modCtrl) = EditorCmdRun - CmdAppBase,
-    'Ctrl+F9 у редакторі це «Запустити»');
+    'Ctrl+F9 у редакторі це "Запустити"');
   EditorCommand(Wm, EditorCmdRun, Damage);
   PumpUntilIdle(60000);
   Check(EditorRunOutputCount = 2, 'вивід зібраної програми показано у вікні');
@@ -172,7 +184,65 @@ begin
   Check(EditorRunIsBusy, 'довга програма працює, цикл UI повертається');
   EditorCommand(Wm, EditorCmdCancelBuild, Damage);
   PumpUntilIdle(5000);
-  Check(not EditorRunIsBusy, '«Зупинити» завершує програму');
+  Check(not EditorRunIsBusy, '"Зупинити" завершує програму');
+
+  { Кісточка: той самий конвеєр, інший збирач. Підставний kistochka перевіряє
+    прапорці й віддає діагностику у форматі FPC. }
+  FakeKistochka := IncludeTrailingPathDelimiter(Root) + 'fake-kistochka.sh';
+  WriteExecutable(FakeKistochka,
+    '#!/bin/sh'#10 +
+    'src=""; diag=no; out=no'#10 +
+    'for arg in "$@"; do'#10 +
+    '  case "$arg" in --diag) diag=yes;; -o) out=yes;; esac'#10 +
+    '  src="$arg"'#10 +
+    'done'#10 +
+    'if [ $diag = yes ] && [ $out = yes ]; then'#10 +
+    '  printf "%s\n" "${src}(3,4) Error: підставна помилка Кісточки"'#10 +
+    'else'#10 +
+    '  printf "%s\n" "${src}(1,1) Error: Кісточку запущено без --diag або -o"'#10 +
+    'fi'#10 +
+    'exit 1'#10);
+  EditorHostSetKistochkaPath(FakeKistochka);
+  EditorOpenMemory(Wm, HelloPath,
+    'program Hello;'#10'begin'#10'  Halt(5);'#10'end.', Damage);
+  Check(EditSaveFile(HelloPath, EditorBuffer^) = '', 'текст для Кісточки збережено');
+  EditorCommand(Wm, EditorCmdBuildK, Damage);
+  EditorPump(Wm, Damage);
+  Check(EditorBuildIsBusy and EditorBuildUsesKistochka, 'збирання Кісточкою запущено, а не FPC');
+  PumpUntilFinished(4000);
+  Check(EditorDiagnosticCount = 1, 'діагностика Кісточки потрапила в спільну панель');
+  EditorHostSetKistochkaPath('');
+  DeleteFile(FakeKistochka);
+
+  { Справжня Кісточка, якщо її збудовано в дереві: збирає й запускає. }
+  if FileExists('tools/pascal/kistochka/kistochka') then
+  begin
+    EditorHostSetKistochkaPath(ExpandFileName('tools/pascal/kistochka/kistochka'));
+    EditorOpenMemory(Wm, HelloPath,
+      'program Hello;'#10'begin'#10'  Halt(5);'#10'end.', Damage);
+    Check(EditSaveFile(HelloPath, EditorBuffer^) = '', 'програму для справжньої Кісточки збережено');
+    EditorCommand(Wm, EditorCmdRunK, Damage);
+    PumpUntilIdle(30000);
+    WriteLn('Статус після запуску: ', EditorStatusText);
+    Check((EditorDiagnosticCount = 0) and (not EditorRunIsBusy) and
+      (Pos('5', EditorStatusText) > 0), 'справжня Кісточка зібрала й запустила програму');
+    EditorOpenMemory(Wm, HelloPath,
+      'program Hello;'#10'begin'#10'  X := 1;'#10'end.', Damage);
+    Check(EditSaveFile(HelloPath, EditorBuffer^) = '', 'зіпсовану програму збережено');
+    EditorCommand(Wm, EditorCmdBuildK, Damage);
+    PumpUntilIdle(30000);
+    Check(EditorDiagnosticCount = 1, 'помилку Кісточки показано діагностикою рядка');
+    EditorHostSetKistochkaPath('');
+  end;
+
+  { Звичайне "Зібрати" знову вживає FPC. }
+  EditorHostSetCompilerPath(SlowCompiler);
+  EditorCommand(Wm, EditorCmdBuild, Damage);
+  EditorPump(Wm, Damage);
+  Check(EditorBuildIsBusy and (not EditorBuildUsesKistochka), 'звичайне "Зібрати" вживає FPC');
+  EditorCommand(Wm, EditorCmdCancelBuild, Damage);
+  PumpUntilFinished(3000);
+  EditorHostSetCompilerPath('');
 
   { Зібрати саму Вишню з редактора: той самий F9, без жодних прапорців. }
   if FileExists('ui/src/vyshnia_m0.lpr') then

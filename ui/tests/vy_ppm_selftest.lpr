@@ -2,7 +2,7 @@
 {
   Самоперевірка кольорового виводу (K3, #1326).
 
-  Головне тут — не «файл створився», а що БАЙТИ в ньому правильні:
+  Головне тут - не "файл створився", а що БАЙТИ в ньому правильні:
   порядок R, G, B і те, що замальований піксель дійсно дістав колір
   чорнила, а не паперу. PBM цього не показує, бо там один біт.
 
@@ -11,7 +11,7 @@
 
 program vy_ppm_selftest;
 
-{$mode objfpc}{$H+}{$codepage UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
   {$ifdef unix}cwstring,{$endif}
@@ -21,7 +21,7 @@ var
   Failures: LongInt = 0;
   Checks: LongInt = 0;
 
-procedure Check(const Name: string; Ok: Boolean; const Detail: string = '');
+procedure Check(const Name: string; Ok: Boolean; const Detail: string);
 begin
   Inc(Checks);
   if Ok then
@@ -35,7 +35,7 @@ end;
 
 function B2H(B: Byte): string;
 begin
-  Result := IntToHex(B, 2);
+  B2H := IntToHex(B, 2);
 end;
 
 const
@@ -61,7 +61,7 @@ var
   F: TFrame;
   Rgb: TRgbBytes;
 begin
-  { Порожній кадр: усі пікселі — папір. }
+  { Порожній кадр: усі пікселі - папір. }
   FrameInit(F, 2, 1);
   Rgb := FrameToRgb(F, Ink, Paper);
   Check('empty frame is paper', Length(Rgb) = 6, IntToStr(Length(Rgb)));
@@ -102,7 +102,7 @@ var
   F: TFrame;
   Rgb: TRgbBytes;
 begin
-  { 1x2: верхній папір, нижній чорнило. Ловить плутанину рядків —
+  { 1x2: верхній папір, нижній чорнило. Ловить плутанину рядків -
     класична помилка, коли Stride беруть за ширину. }
   FrameInit(F, 1, 2);
   FrameSet(F, 0, 1, True);
@@ -128,17 +128,17 @@ begin
   Path := IncludeTrailingPathDelimiter(GetTempDir) + 'vy_ppm_selftest.ppm';
 
   { Прибираємо попередній, інакше WritePpm чесно відмовиться
-    перезаписувати — і тест перевіряв би не те. }
+    перезаписувати - і тест перевіряв би не те. }
   if FileExists(Path) then
     DeleteFile(Path);
 
   Err := WritePpm(F, Path, Ink, Paper);
   Check('write succeeds', Err = '', Err);
-  Check('file exists after write', FileExists(Path));
+  Check('file exists after write', FileExists(Path), '');
 
   if FileExists(Path) then
   begin
-    AssignFile(H, Path);
+    Assign(H, Path);
     {$I-}
     Reset(H, 1);
     {$I+}
@@ -146,21 +146,21 @@ begin
     begin
       N := 0;
       BlockRead(H, Buf[0], 64, N);
-      CloseFile(H);
+      Close(H);
       Head := '';
       if N > 0 then
         SetLength(Head, N);
       if N > 0 then
         Move(Buf[0], Head[1], N);
       Check('header starts with P6', Copy(Head, 1, 2) = 'P6', Copy(Head, 1, 2));
-      { Заголовок 'P6\n1 1\n255\n' — 11 байтів, далі три байти пікселя. }
+      { Заголовок 'P6\n1 1\n255\n' - 11 байтів, далі три байти пікселя. }
       Check('pixel follows header',
         (Length(Head) >= 14) and
         (B2H(Buf[11]) + B2H(Buf[12]) + B2H(Buf[13]) = '112233'),
         IntToStr(Length(Head)));
     end
     else
-      Check('file readable', False);
+      Check('file readable', False, '');
     DeleteFile(Path);
   end;
 end;
@@ -174,7 +174,7 @@ begin
   Path := IncludeTrailingPathDelimiter(GetTempDir) + 'vy_ppm_selftest_dup.ppm';
   if FileExists(Path) then
     DeleteFile(Path);
-  Check('empty path refused', WritePpm(F, '', Ink, Paper) <> '');
+  Check('empty path refused', WritePpm(F, '', Ink, Paper) <> '', '');
   Err := WritePpm(F, Path, Ink, Paper);
   Check('first write ok', Err = '', Err);
   Err := WritePpm(F, Path, Ink, Paper);
@@ -184,6 +184,9 @@ begin
 end;
 
 begin
+  { Внутрішній текст - UTF-8 (літерали CP65001); локаль ранера дає CP_NONE. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   WriteLn('vy_ppm selftest');
   TestRgbOrder;
   TestPaper;

@@ -1,10 +1,10 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 VOLNOSTI authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 { Самотест текстів стану інсталятора: InstallerProfileStateText і
   InstallerCommandLabel.
 
-  Ці рядки — те, що людина читає замість коду. Якщо стан профілю
-  покажеться як «невідомий стан», ніхто не зрозуміє, чому кнопка «Далі»
+  Ці рядки - те, що людина читає замість коду. Якщо стан профілю
+  покажеться як "невідомий стан", ніхто не зрозуміє, чому кнопка "Далі"
   не діє. Тому перевіряємо, що КОЖЕН стан має власний текст, а не
   провалюється у гілку else.
 
@@ -12,16 +12,17 @@
 
 program vy_install_text_selftest;
 
-{$mode objfpc}{$H+}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
+  {$IFDEF UNIX}cwstring,{$ENDIF}
   SysUtils, vy_install;
 
 var
-  Failures: Integer = 0;
-  Checks: Integer = 0;
+  Failures: LongInt = 0;
+  Checks: LongInt = 0;
 
-procedure Check(const Name: string; Ok: Boolean; const Detail: string = '');
+procedure Check(const Name: string; Ok: Boolean; const Detail: string);
 begin
   Inc(Checks);
   if Ok then
@@ -58,16 +59,16 @@ begin
     if (Seen[I] = '') or (Seen[I] = 'невідомий стан профілю') then
       Bad := True;
   end;
-  Check('кожен стан профілю має власний текст', not Bad);
+  Check('кожен стан профілю має власний текст', not Bad, '');
 
   { Жодні два стани не мають читатись однаково: інакше людина не
-    відрізнить «немає доказів» від «докази невалідні». }
+    відрізнить "немає доказів" від "докази невалідні". }
   Dup := False;
   for I := 0 to High(ProfileStates) do
     for J := I + 1 to High(ProfileStates) do
       if Seen[I] = Seen[J] then
         Dup := True;
-  Check('тексти станів різняться', not Dup);
+  Check('тексти станів різняться', not Dup, '');
 end;
 
 procedure TestSteps;
@@ -88,8 +89,8 @@ begin
     for J := I + 1 to High(Steps) do
       if Seen[I] = Seen[J] then
         Dup := True;
-  Check('кожен крок має власний заголовок', not Bad);
-  Check('заголовки кроків різняться', not Dup);
+  Check('кожен крок має власний заголовок', not Bad, '');
+  Check('заголовки кроків різняться', not Dup, '');
 end;
 
 procedure TestCommands;
@@ -110,15 +111,18 @@ begin
     for J := I + 1 to High(Commands) do
       if Seen[I] = Seen[J] then
         Dup := True;
-  Check('кожна команда має власний підпис', not Bad);
-  Check('підписи команд різняться', not Dup);
+  Check('кожна команда має власний підпис', not Bad, '');
+  Check('підписи команд різняться', not Dup, '');
 end;
 
 var
   WantSelftest: Boolean;
-  I: Integer;
+  I: LongInt;
 
 begin
+  { Внутрішній текст - UTF-8 (літерали CP65001); локаль ранера дає CP_NONE. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   WantSelftest := False;
   for I := 1 to ParamCount do
     if ParamStr(I) = '--selftest' then

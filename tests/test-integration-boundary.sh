@@ -1,4 +1,9 @@
 #!/usr/bin/env bash
+# UTF-8, а не C: джерела в UTF-8,
+# тож C-локаль більше не захищає grep, а навпаки ламає вивід програм:
+# cwstring під LC_ALL=C транслітерує кирилицю в латинку, і grep не знаходить
+# українського тексту в діагностиці.
+LC_ALL=C.UTF-8; export LC_ALL
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
 # Поведінковий тест інтеграційного guard-а на ізольованих Git-репозиторіях.
 set -euo pipefail
@@ -8,13 +13,19 @@ TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
 fixture="$TMP/repo"
-mkdir -p "$fixture/.github/workflows" "$fixture/scripts" "$fixture/tools/pascal"
+mkdir -p "$fixture/.github/workflows" "$fixture/scripts" "$fixture/tools/pascal" "$fixture/docs/archive"
 
 cp "$ROOT/scripts/check-integration-boundary.sh" "$fixture/scripts/"
 
-cat > "$fixture/AGENTS.md" <<'DOC'
-Публічне ім'я проєкту — `WSM Desktop`.
-Активна лінія CI — FPC + Bazar.
+cat > "$fixture/docs/archive/AGENTS-2026-12-29.md" <<'DOC'
+Публічне ім'я проєкту - `WSM Desktop`.
+Активна лінія CI - FPC + Bazar.
+DOC
+
+cat >> "$fixture/docs/archive/AGENTS-2026-12-29.md" <<'DOC'
+<!-- OWNER-NO-BRANCH-CREATION:BEGIN -->
+- Branch creation disabled in this clean fixture.
+<!-- OWNER-NO-BRANCH-CREATION:END -->
 DOC
 
 cat > "$fixture/.github/workflows/bazar.yml" <<'YAML'

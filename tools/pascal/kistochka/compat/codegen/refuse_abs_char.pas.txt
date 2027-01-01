@@ -1,0 +1,8 @@
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
+{$mode fpc}{$H-}
+program refuse_abs_char;
+var C: Char;
+begin
+  C := 'a';
+  if Abs(C) = 1 then Writeln(1);
+end.

@@ -1,12 +1,12 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  K5 / WSM block framing v1 — freestanding FPC-зріз.
+  K5 / WSM block framing v1 - freestanding FPC-зріз.
 
   Походження специфікації:
     juv4uk/wsm-os-lisp @ f5b78005d448d91bb3f1e3688e49cd47bc49ea88
     docs/BLOCK-MECHANISM.md і docs/Q6B-VIRTUAL-DISK-DESIGN.md.
 
-  Реалізація тут — оригінальна FPC-адаптація контракту, а не перенесений
+  Реалізація тут - оригінальна FPC-адаптація контракту, а не перенесений
   код. Вона не використовує SysUtils, Classes чи динамічну пам'ять.
   Транспорт блока передається через явні callback-и; virtio/MMIO тут немає.
 
@@ -21,7 +21,7 @@
   FNV-1a виявляє випадкове пошкодження, але не є автентифікацією.
   Успішний flush не доводить power-loss durability.
 }
-{$mode objfpc}{$H+}{$Q-}{$R-}
+{$mode fpc}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
 
 unit wsm_block;
 
@@ -71,18 +71,18 @@ type
   end;
 
 function WsmBlockRead(const Device: TBlockDevice; Index: QWord;
-  var Payload: TBlockPayload; out PayloadLength: LongWord;
-  out Error: TBlockError): Boolean;
+  var Payload: TBlockPayload; var PayloadLength: LongWord;
+  var Error: TBlockError): Boolean;
 
 function WsmBlockWrite(const Device: TBlockDevice; Index: QWord;
   const Payload: TBlockPayload; PayloadLength: LongWord;
-  out Error: TBlockError): Boolean;
+  var Error: TBlockError): Boolean;
 
 implementation
 
 function GeometryValid(const Device: TBlockDevice): Boolean;
 begin
-  Result := (Device.BlockCount > 0) and
+  GeometryValid := (Device.BlockCount > 0) and
             (Device.BlockSize = WSM_BLOCK_SIZE);
 end;
 
@@ -90,18 +90,18 @@ function Fnv1a32(Data: PByte; DataLength: LongWord): LongWord;
 var
   I: LongWord;
 begin
-  Result := $811C9DC5;
+  Fnv1a32 := $811C9DC5;
   I := 0;
   while I < DataLength do
   begin
-    Result := (Result xor LongWord(Data[I])) * $01000193;
+    Fnv1a32 := (Fnv1a32 xor LongWord(Data[I])) * $01000193;
     Inc(I);
   end;
 end;
 
 function ReadLe32(const Buffer: TBlockBuffer; Offset: LongWord): LongWord;
 begin
-  Result := LongWord(Buffer[Offset]) or
+  ReadLe32 := LongWord(Buffer[Offset]) or
             (LongWord(Buffer[Offset + 1]) shl 8) or
             (LongWord(Buffer[Offset + 2]) shl 16) or
             (LongWord(Buffer[Offset + 3]) shl 24);
@@ -121,19 +121,19 @@ var
 begin
   for I := 0 to WSM_BLOCK_SIZE - 1 do
     if Buffer[I] <> 0 then
-      Exit(False);
-  Result := True;
+      begin IsZeroBlock := False; Exit; end;
+  IsZeroBlock := True;
 end;
 
 function WsmBlockRead(const Device: TBlockDevice; Index: QWord;
-  var Payload: TBlockPayload; out PayloadLength: LongWord;
-  out Error: TBlockError): Boolean;
+  var Payload: TBlockPayload; var PayloadLength: LongWord;
+  var Error: TBlockError): Boolean;
 var
   Raw: TBlockBuffer;
   I, StoredLength: LongWord;
   StoredChecksum, ActualChecksum: LongWord;
 begin
-  Result := False;
+  WsmBlockRead := False;
   Error := beNone;
   PayloadLength := 0;
   FillChar(Payload, SizeOf(Payload), 0);
@@ -160,7 +160,7 @@ begin
     Exit;
   end;
 
-  { Незаписаний сектор — окремий стан, а не порожній запис. }
+  { Незаписаний сектор - окремий стан, а не порожній запис. }
   if IsZeroBlock(Raw) then
   begin
     Error := beUnwritten;
@@ -209,17 +209,17 @@ begin
   if StoredLength > 0 then
     Move(Raw[WSM_BLOCK_HEADER_SIZE], Payload[0], StoredLength);
   PayloadLength := StoredLength;
-  Result := True;
+  WsmBlockRead := True;
 end;
 
 function WsmBlockWrite(const Device: TBlockDevice; Index: QWord;
   const Payload: TBlockPayload; PayloadLength: LongWord;
-  out Error: TBlockError): Boolean;
+  var Error: TBlockError): Boolean;
 var
   Raw: TBlockBuffer;
   Checksum: LongWord;
 begin
-  Result := False;
+  WsmBlockWrite := False;
   Error := beNone;
 
   if not GeometryValid(Device) then
@@ -276,7 +276,7 @@ begin
     Exit;
   end;
 
-  Result := True;
+  WsmBlockWrite := True;
 end;
 
 end.

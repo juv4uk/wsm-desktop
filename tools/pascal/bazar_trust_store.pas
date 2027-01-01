@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 {
   Локальний receipt про перевірений підпис пакета.
 
@@ -7,7 +7,7 @@
   до повного SHA-256 встановленого дерева та відбитка довіреного *.pub.
   Каталоги й файли не можуть бути доступні на запис групі/іншим користувачам.
 }
-{$mode objfpc}{$H+}{$Q-}{$R-}
+{$mode fpc}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
 unit bazar_trust_store;
 
 interface
@@ -17,16 +17,16 @@ function PackageTrustSignerNameValid(const Name: string): Boolean;
 
 { Записує provenance лише в окреме локальне сховище, не вміст пакета. }
 function WritePackageTrustReceipt(const BazarRoot, PackageId, NarSha256,
-  SignerKeyName, SignerKeySha256: string; out ErrorText: string): Boolean;
+  SignerKeyName, SignerKeySha256: string; var ErrorText: string): Boolean;
 
 { Читає receipt лише якщо ID та поточний повний хеш пакета збігаються.
-  Відсутній receipt: False з порожнім ErrorText; пошкоджений/небезпечний — з поясненням. }
+  Відсутній receipt: False з порожнім ErrorText; пошкоджений/небезпечний - з поясненням. }
 function ReadPackageTrustReceipt(const BazarRoot, PackageId, NarSha256: string;
-  out SignerKeyName, SignerKeySha256, ErrorText: string): Boolean;
+  var SignerKeyName, SignerKeySha256, ErrorText: string): Boolean;
 
 { Хешує встановлений каталог як канонічний NAR та читає лише його відповідний receipt. }
 function ReadPackageTrustReceiptForDir(const BazarRoot, PackageId, PackageDir: string;
-  out SignerKeyName, SignerKeySha256, ErrorText: string): Boolean;
+  var SignerKeyName, SignerKeySha256, ErrorText: string): Boolean;
 
 implementation
 
@@ -43,10 +43,10 @@ const
 
 function IsSafeToken(const S: string): Boolean;
 var
-  I: Integer;
+  I: LongInt;
 begin
-  Result := (S <> '') and (Length(S) <= 128) and (S <> '.') and (S <> '..');
-  if not Result then
+  IsSafeToken := (S <> '') and (Length(S) <= 128) and (S <> '.') and (S <> '..');
+  if not IsSafeToken then
     Exit;
   for I := 1 to Length(S) do
     if not (S[I] in ['a'..'z', 'A'..'Z', '0'..'9', '.', '_', '+', '-']) then
@@ -55,10 +55,10 @@ end;
 
 function IsLowerHex64(const S: string): Boolean;
 var
-  I: Integer;
+  I: LongInt;
 begin
-  Result := Length(S) = 64;
-  if not Result then
+  IsLowerHex64 := Length(S) = 64;
+  if not IsLowerHex64 then
     Exit;
   for I := 1 to Length(S) do
     if not (S[I] in ['0'..'9', 'a'..'f']) then
@@ -67,19 +67,19 @@ end;
 
 function PackageTrustSignerNameValid(const Name: string): Boolean;
 begin
-  Result := IsSafeToken(Name);
+  PackageTrustSignerNameValid := IsSafeToken(Name);
 end;
 
 function PackageIdValid(const PackageId: string): Boolean;
 var
-  P, I: Integer;
+  P, I: LongInt;
 begin
-  Result := IsSafeToken(PackageId);
-  if not Result then
+  PackageIdValid := IsSafeToken(PackageId);
+  if not PackageIdValid then
     Exit;
   P := LastDelimiter('-', PackageId);
-  Result := (P > 1) and (Length(PackageId) - P = 7);
-  if not Result then
+  PackageIdValid := (P > 1) and (Length(PackageId) - P = 7);
+  if not PackageIdValid then
     Exit;
   for I := P + 1 to Length(PackageId) do
     if not (PackageId[I] in ['0'..'9', 'a'..'f']) then
@@ -88,17 +88,17 @@ end;
 
 function PackageIdMatchesHash(const PackageId, NarSha256: string): Boolean;
 begin
-  Result := PackageIdValid(PackageId) and IsLowerHex64(NarSha256) and
+  PackageIdMatchesHash := PackageIdValid(PackageId) and IsLowerHex64(NarSha256) and
     (Copy(PackageId, Length(PackageId) - 6, 7) = Copy(NarSha256, 1, 7));
 end;
 
 {$IFDEF UNIX}
 function SafeDirectory(const Path: string; ExpectedOwner: QWord;
-  CheckOwner: Boolean; out ActualOwner: QWord; out ErrorText: string): Boolean;
+  CheckOwner: Boolean; var ActualOwner: QWord; var ErrorText: string): Boolean;
 var
   St: Stat;
 begin
-  Result := False;
+  SafeDirectory := False;
   ActualOwner := 0;
   if fpLStat(PChar(Path), St) <> 0 then
   begin
@@ -121,19 +121,19 @@ begin
     ErrorText := 'власник каталогу trust store не збігається з власником Bazar root: ' + Path;
     Exit;
   end;
-  Result := True;
+  SafeDirectory := True;
 end;
 
 function ReadReceiptFileNoFollow(const Path: string; ExpectedOwner: QWord;
-  out Text, ErrorText: string): Boolean;
+  var Text, ErrorText: string): Boolean;
 var
   FD: LongInt;
   St: Stat;
   ReceiptSize: QWord;
-  Offset: Integer;
+  Offset: LongInt;
   ReadCount: TSSize;
 begin
-  Result := False;
+  ReadReceiptFileNoFollow := False;
   Text := '';
   ErrorText := '';
   FD := fpOpen(PChar(Path), O_RDONLY or O_NOFOLLOW or O_NONBLOCK);
@@ -143,74 +143,79 @@ begin
       ErrorText := 'не вдалося безпечно відкрити trust receipt: ' + Path;
     Exit;
   end;
-  try
-    if fpFStat(FD, St) <> 0 then
-    begin
-      ErrorText := 'не вдалося перевірити відкритий trust receipt: ' + Path;
-      Exit;
-    end;
-    if not fpS_ISREG(St.st_mode) then
-    begin
-      ErrorText := 'receipt не є звичайним файлом (symlink/FIFO/device відхилено): ' + Path;
-      Exit;
-    end;
-    if QWord(St.st_uid) <> ExpectedOwner then
-    begin
-      ErrorText := 'власник receipt не збігається з власником trust store: ' + Path;
-      Exit;
-    end;
-    if (St.st_mode and &022) <> 0 then
-    begin
-      ErrorText := 'receipt доступний на запис групі або іншим: ' + Path;
-      Exit;
-    end;
-    if St.st_size < 0 then
-    begin
-      ErrorText := 'недійсний розмір receipt: ' + Path;
-      Exit;
-    end;
-    ReceiptSize := QWord(St.st_size);
-    if ReceiptSize > MaxReceiptBytes then
-    begin
-      ErrorText := 'receipt завеликий (понад 4 KiB): ' + Path;
-      Exit;
-    end;
-
-    SetLength(Text, Integer(ReceiptSize));
-    Offset := 0;
-    while QWord(Offset) < ReceiptSize do
-    begin
-      ReadCount := fpRead(FD, Text[Offset + 1], TSize(ReceiptSize - QWord(Offset)));
-      if ReadCount < 0 then
-      begin
-        ErrorText := 'помилка читання trust receipt: ' + Path;
-        Text := '';
-        Exit;
-      end;
-      if ReadCount = 0 then
-      begin
-        ErrorText := 'receipt змінився під час читання: ' + Path;
-        Text := '';
-        Exit;
-      end;
-      Inc(Offset, ReadCount);
-    end;
-    Result := True;
-  finally
+  if fpFStat(FD, St) <> 0 then
+  begin
+    ErrorText := 'не вдалося перевірити відкритий trust receipt: ' + Path;
     fpClose(FD);
+    Exit;
   end;
+  if not fpS_ISREG(St.st_mode) then
+  begin
+    ErrorText := 'receipt не є звичайним файлом (symlink/FIFO/device відхилено): ' + Path;
+    fpClose(FD);
+    Exit;
+  end;
+  if QWord(St.st_uid) <> ExpectedOwner then
+  begin
+    ErrorText := 'власник receipt не збігається з власником trust store: ' + Path;
+    fpClose(FD);
+    Exit;
+  end;
+  if (St.st_mode and &022) <> 0 then
+  begin
+    ErrorText := 'receipt доступний на запис групі або іншим: ' + Path;
+    fpClose(FD);
+    Exit;
+  end;
+  if St.st_size < 0 then
+  begin
+    ErrorText := 'недійсний розмір receipt: ' + Path;
+    fpClose(FD);
+    Exit;
+  end;
+  ReceiptSize := QWord(St.st_size);
+  if ReceiptSize > MaxReceiptBytes then
+  begin
+    ErrorText := 'receipt завеликий (понад 4 KiB): ' + Path;
+    fpClose(FD);
+    Exit;
+  end;
+
+  SetLength(Text, LongInt(ReceiptSize));
+  Offset := 0;
+  while QWord(Offset) < ReceiptSize do
+  begin
+    ReadCount := fpRead(FD, Text[Offset + 1], TSize(ReceiptSize - QWord(Offset)));
+    if ReadCount < 0 then
+    begin
+      ErrorText := 'помилка читання trust receipt: ' + Path;
+      Text := '';
+      fpClose(FD);
+      Exit;
+    end;
+    if ReadCount = 0 then
+    begin
+      ErrorText := 'receipt змінився під час читання: ' + Path;
+      Text := '';
+      fpClose(FD);
+      Exit;
+    end;
+    Inc(Offset, ReadCount);
+  end;
+  ReadReceiptFileNoFollow := True;
+  fpClose(FD);
 end;
 
 
 {$ENDIF}
 
 function ResolveTrustDir(const BazarRoot: string; CreateMissing: Boolean;
-  out TrustDir: string; out TrustOwner: QWord; out ErrorText: string): Boolean;
+  var TrustDir: string; var TrustOwner: QWord; var ErrorText: string): Boolean;
 var
   RootPath, MetaPath: string;
   RootOwner, MetaOwner: QWord;
 begin
-  Result := False;
+  ResolveTrustDir := False;
   TrustDir := '';
   TrustOwner := 0;
   ErrorText := '';
@@ -298,14 +303,14 @@ begin
   end;
   TrustOwner := MetaOwner;
 {$ENDIF}
-  Result := True;
+  ResolveTrustDir := True;
 end;
 
-function NextLine(var Text: string; out Line: string): Boolean;
+function NextLine(var Text: string; var Line: string): Boolean;
 var
-  P: Integer;
+  P: LongInt;
 begin
-  Result := False;
+  NextLine := False;
   Line := '';
   P := Pos(#10, Text);
   if P = 0 then
@@ -314,22 +319,23 @@ begin
   Delete(Text, 1, P);
   if Pos(#13, Line) <> 0 then
     Exit;
-  Result := True;
+  NextLine := True;
 end;
 
 function WritePackageTrustReceipt(const BazarRoot, PackageId, NarSha256,
-  SignerKeyName, SignerKeySha256: string; out ErrorText: string): Boolean;
+  SignerKeyName, SignerKeySha256: string; var ErrorText: string): Boolean;
 var
   TrustDir, ReceiptPath, TempPath, ReceiptText: string;
   TrustOwner: QWord;
-  I, Offset, Written: Integer;
+  I, Offset, Written: LongInt;
   FD: LongInt;
-  S: TFileStream;
 {$IFDEF UNIX}
   St: Stat;
+{$ELSE}
+  S: TFileStream;
 {$ENDIF}
 begin
-  Result := False;
+  WritePackageTrustReceipt := False;
   ErrorText := '';
   if not PackageIdValid(PackageId) then
   begin
@@ -392,59 +398,53 @@ begin
     ErrorText := 'не вдалося створити тимчасовий trust receipt';
     Exit;
   end;
-  try
-    Offset := 0;
-    while Offset < Length(ReceiptText) do
-    begin
-      Written := fpWrite(FD, @ReceiptText[Offset + 1], Length(ReceiptText) - Offset);
-      if Written <= 0 then
-        raise Exception.Create('помилка запису trust receipt');
+  Offset := 0;
+  while (ErrorText = '') and (Offset < Length(ReceiptText)) do
+  begin
+    Written := fpWrite(FD, @ReceiptText[Offset + 1], Length(ReceiptText) - Offset);
+    if Written <= 0 then
+      ErrorText := 'помилка запису trust receipt'
+    else
       Inc(Offset, Written);
-    end;
-    if fpFsync(FD) <> 0 then
-      raise Exception.Create('не вдалося синхронізувати trust receipt');
-    if fpClose(FD) <> 0 then
-      raise Exception.Create('не вдалося закрити trust receipt');
-    FD := -1;
-    if not RenameFile(TempPath, ReceiptPath) then
-      raise Exception.Create('не вдалося атомарно опублікувати trust receipt');
-    Result := True;
-  except
-    on E: Exception do
-      ErrorText := E.Message;
   end;
+  if (ErrorText = '') and (fpFsync(FD) <> 0) then
+    ErrorText := 'не вдалося синхронізувати trust receipt';
+  if ErrorText = '' then
+  begin
+    if fpClose(FD) <> 0 then
+      ErrorText := 'не вдалося закрити trust receipt'
+    else
+      FD := -1;
+  end;
+  if (ErrorText = '') and not RenameFile(TempPath, ReceiptPath) then
+    ErrorText := 'не вдалося атомарно опублікувати trust receipt';
+  if ErrorText = '' then
+    WritePackageTrustReceipt := True;
   if FD >= 0 then
     fpClose(FD);
-  if not Result then
+  if not WritePackageTrustReceipt then
     DeleteFile(TempPath);
 {$ELSE}
   TempPath := ReceiptPath + '.tmp-' + IntToStr(GetProcessID);
-  try
-    S := TFileStream.Create(TempPath, fmCreate);
-    try
-      if ReceiptText <> '' then
-        S.WriteBuffer(ReceiptText[1], Length(ReceiptText));
-    finally
-      S.Free;
-    end;
-    if FileExists(ReceiptPath) then
-      DeleteFile(ReceiptPath);
-    if not RenameFile(TempPath, ReceiptPath) then
-      raise Exception.Create('не вдалося опублікувати trust receipt');
-    Result := True;
-  except
-    on E: Exception do
-      ErrorText := E.Message;
-  end;
-  if not Result then
+  S := TFileStream.Create(TempPath, fmCreate);
+  if ReceiptText <> '' then
+    S.WriteBuffer(ReceiptText[1], Length(ReceiptText));
+  S.Free;
+  if FileExists(ReceiptPath) then
+    DeleteFile(ReceiptPath);
+  if not RenameFile(TempPath, ReceiptPath) then
+    ErrorText := 'не вдалося опублікувати trust receipt'
+  else
+    WritePackageTrustReceipt := True;
+  if not WritePackageTrustReceipt then
     DeleteFile(TempPath);
 {$ENDIF}
-  if not Result and (ErrorText = '') then
+  if not WritePackageTrustReceipt and (ErrorText = '') then
     ErrorText := 'не вдалося записати trust receipt';
 end;
 
 function ReadPackageTrustReceipt(const BazarRoot, PackageId, NarSha256: string;
-  out SignerKeyName, SignerKeySha256, ErrorText: string): Boolean;
+  var SignerKeyName, SignerKeySha256, ErrorText: string): Boolean;
 var
   TrustDir, ReceiptPath, Text, Line, Rest: string;
   TrustOwner: QWord;
@@ -453,7 +453,7 @@ var
   F: TFileStream;
 {$ENDIF}
 begin
-  Result := False;
+  ReadPackageTrustReceipt := False;
   SignerKeyName := '';
   SignerKeySha256 := '';
   ErrorText := '';
@@ -481,33 +481,24 @@ begin
 {$ELSE}
   if not FileExists(ReceiptPath) then
     Exit;
-  try
-    F := TFileStream.Create(ReceiptPath, fmOpenRead or fmShareDenyWrite);
-    try
-      if F.Size < 0 then
-      begin
-        ErrorText := 'недійсний розмір receipt';
-        Exit;
-      end;
-      ReceiptSize := QWord(F.Size);
-      if ReceiptSize > MaxReceiptBytes then
-      begin
-        ErrorText := 'receipt завеликий (понад 4 KiB)';
-        Exit;
-      end;
-      SetLength(Text, Integer(ReceiptSize));
-      if ReceiptSize > 0 then
-        F.ReadBuffer(Text[1], ReceiptSize);
-    finally
-      F.Free;
-    end;
-  except
-    on E: Exception do
-    begin
-      ErrorText := 'не вдалося прочитати trust receipt: ' + E.Message;
-      Exit;
-    end;
+  F := TFileStream.Create(ReceiptPath, fmOpenRead or fmShareDenyWrite);
+  if F.Size < 0 then
+  begin
+    ErrorText := 'недійсний розмір receipt';
+    F.Free;
+    Exit;
   end;
+  ReceiptSize := QWord(F.Size);
+  if ReceiptSize > MaxReceiptBytes then
+  begin
+    ErrorText := 'receipt завеликий (понад 4 KiB)';
+    F.Free;
+    Exit;
+  end;
+  SetLength(Text, LongInt(ReceiptSize));
+  if ReceiptSize > 0 then
+    F.ReadBuffer(Text[1], ReceiptSize);
+  F.Free;
 {$ENDIF}
 
   Rest := Text;
@@ -552,15 +543,15 @@ begin
     ErrorText := 'пошкоджений відбиток або зайві дані у trust receipt';
     Exit;
   end;
-  Result := True;
+  ReadPackageTrustReceipt := True;
 end;
 
 function ReadPackageTrustReceiptForDir(const BazarRoot, PackageId, PackageDir: string;
-  out SignerKeyName, SignerKeySha256, ErrorText: string): Boolean;
+  var SignerKeyName, SignerKeySha256, ErrorText: string): Boolean;
 var
   ActualHash: string;
 begin
-  Result := False;
+  ReadPackageTrustReceiptForDir := False;
   SignerKeyName := '';
   SignerKeySha256 := '';
   ErrorText := '';
@@ -569,16 +560,13 @@ begin
     ErrorText := 'встановлений пакет не є звичайним каталогом';
     Exit;
   end;
-  try
-    ActualHash := NarHash(PackageDir);
-  except
-    on E: Exception do
-    begin
-      ErrorText := 'не вдалося обчислити NAR-хеш пакета: ' + E.Message;
-      Exit;
-    end;
+  ActualHash := NarHash(PackageDir, ErrorText);
+  if ErrorText <> '' then
+  begin
+    ErrorText := 'не вдалося обчислити NAR-хеш пакета: ' + ErrorText;
+    Exit;
   end;
-  Result := ReadPackageTrustReceipt(BazarRoot, PackageId, ActualHash,
+  ReadPackageTrustReceiptForDir := ReadPackageTrustReceipt(BazarRoot, PackageId, ActualHash,
     SignerKeyName, SignerKeySha256, ErrorText);
 end;
 

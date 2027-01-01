@@ -9,24 +9,23 @@
 
 program wsm_safe_path;
 
-{$mode objfpc}{$H+}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
-  SysUtils, Classes;
+  SysUtils, cwstring;
 
-{ Повертає порожній рядок, якщо шлях безпечний, інакше — проблему. }
+{ Повертає порожній рядок, якщо шлях безпечний, інакше - проблему. }
 function SafePathProblem(const Raw, Label_: string): string;
 var
-  Parts: TStringList;
-  i: LongInt;
+  i, Start: LongInt;
   Part: string;
 begin
-  Result := '';
+  SafePathProblem := '';
 
   if Raw = '' then
     Exit(Label_ + '/path is not a safe relative path: ''' + Raw + '''');
 
-  { Зворотний слеш і двокрапка — ознаки іншої платформи або диска. }
+  { Зворотний слеш і двокрапка - ознаки іншої платформи або диска. }
   for i := 1 to Length(Raw) do
     if (Raw[i] = '\') or (Raw[i] = ':') then
       Exit(Label_ + '/path is not a safe relative path: ''' + Raw + '''');
@@ -36,20 +35,15 @@ begin
     Exit(Label_ + '/path is not a safe relative path: ''' + Raw + '''');
 
   { Жодна частка не може бути порожньою, '.' чи '..'. }
-  Parts := TStringList.Create;
-  try
-    Parts.Delimiter := '/';
-    Parts.StrictDelimiter := True;
-    Parts.DelimitedText := Raw;
-    for i := 0 to Parts.Count - 1 do
+  Start := 1;
+  for i := 1 to Length(Raw) + 1 do
+    if (i > Length(Raw)) or (Raw[i] = '/') then
     begin
-      Part := Parts[i];
+      Part := Copy(Raw, Start, i - Start);
       if (Part = '') or (Part = '.') or (Part = '..') then
         Exit(Label_ + '/path is not a safe relative path: ''' + Raw + '''');
+      Start := i + 1;
     end;
-  finally
-    Parts.Free;
-  end;
 end;
 
 begin

@@ -1,6 +1,6 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  WSM K5: bounded VirtIO 1.0 split-queue request path, sector-0 only.
+  WSM K5: bounded VirtIO 1.0 split-queue request path with capacity-checked LBA.
 
   Reference/provenance: juv4uk/wsm-os-lisp @
   f5b78005d448d91bb3f1e3688e49cd47bc49ea88, src/runtime.s M2 #82,
@@ -11,7 +11,7 @@
   physical addresses and return only after queue_enable/DRIVER_OK readback.
   This unit does not claim PCI/MMIO or QEMU evidence.
 }
-{$mode objfpc}{$H+}{$Q-}{$R-}
+{$mode fpc}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
 unit wsm_virtio_blk;
 interface
 uses wsm_block,wsm_dma;
@@ -30,10 +30,10 @@ const
 type
   TVirtioBlkError=(vbeNone,vbeBadArgument,vbeMissingCallback,vbeDmaProof,
     vbeDmaPageSmall,vbeDmaZero,vbeDmaUnaligned,vbeDmaOverflow,vbeQueueSize,vbeNegotiation,
-    vbeVersion1,vbeReadOnly,vbeNoFlush,vbeQueueConfig,vbeNotReady,vbeNotify,
-    vbeTimeout,vbeUsedHead,vbeDeviceStatus);
-  TVirtioNegotiate=function(Context:Pointer; out Version1,ReadOnly,
-    FlushSupported:Boolean):Boolean;
+    vbeVersion1,vbeReadOnly,vbeNoFlush,vbeBadCapacity,vbeOutOfRange,
+    vbeQueueConfig,vbeNotReady,vbeNotify,vbeTimeout,vbeUsedHead,vbeDeviceStatus);
+  TVirtioNegotiate=function(Context:Pointer; var Version1,ReadOnly,
+    FlushSupported:Boolean; var CapacitySectors:QWord):Boolean;
   TVirtioConfigureQueue=function(Context:Pointer; QueueSize:Word;
     DescPhysical,AvailPhysical,UsedPhysical:QWord):Boolean;
   TVirtioNotify=function(Context:Pointer; QueueIndex:Word):Boolean;
@@ -52,29 +52,34 @@ type
     Platform:TVirtioBlkPlatform;
     Ready:Boolean;
     FlushSupported:Boolean;
+    CapacitySectors:QWord;
     CompletedRequests:QWord;
     LastError:TVirtioBlkError;
   end;
   PVirtioBlkDevice=^TVirtioBlkDevice;
 
 function WsmVirtioBlkInit(var Device:TVirtioBlkDevice;
-  const Platform:TVirtioBlkPlatform; out Error:TVirtioBlkError):Boolean;
+  const Platform:TVirtioBlkPlatform; var Error:TVirtioBlkError):Boolean;
+function WsmVirtioBlkReadSector(var Device:TVirtioBlkDevice; Lba:QWord;
+  var Buffer:TBlockBuffer; var Error:TVirtioBlkError):Boolean;
+function WsmVirtioBlkWriteSector(var Device:TVirtioBlkDevice; Lba:QWord;
+  const Buffer:TBlockBuffer; var Error:TVirtioBlkError):Boolean;
 function WsmVirtioBlkReadSector0(var Device:TVirtioBlkDevice;
-  var Buffer:TBlockBuffer; out Error:TVirtioBlkError):Boolean;
+  var Buffer:TBlockBuffer; var Error:TVirtioBlkError):Boolean;
 function WsmVirtioBlkWriteSector0(var Device:TVirtioBlkDevice;
-  const Buffer:TBlockBuffer; out Error:TVirtioBlkError):Boolean;
+  const Buffer:TBlockBuffer; var Error:TVirtioBlkError):Boolean;
 function WsmVirtioBlkFlush(var Device:TVirtioBlkDevice;
-  out Error:TVirtioBlkError):Boolean;
+  var Error:TVirtioBlkError):Boolean;
 procedure WsmVirtioBlkAsBlockDevice(var VirtioDevice:TVirtioBlkDevice;
-  out BlockDevice:TBlockDevice);
+  var BlockDevice:TBlockDevice);
 implementation
 const DESC_NEXT=1; DESC_WRITE=2; DEFAULT_POLL_BUDGET=1000000;
-function B(P:PByte; O:LongWord):Byte; inline; begin Result:=(P+O)^; end;
+function B(P:PByte; O:LongWord):Byte; inline; begin B:=(P+O)^; end;
 procedure PB(P:PByte; O:LongWord; V:Byte); inline; begin (P+O)^:=V; end;
 function R16(P:PByte; O:LongWord):Word; inline;
-begin Result:=Word(B(P,O)) or (Word(B(P,O+1)) shl 8); end;
+begin R16:=Word(B(P,O)) or (Word(B(P,O+1)) shl 8); end;
 function R32(P:PByte; O:LongWord):LongWord; inline;
-begin Result:=LongWord(B(P,O)) or (LongWord(B(P,O+1)) shl 8) or
+begin R32:=LongWord(B(P,O)) or (LongWord(B(P,O+1)) shl 8) or
   (LongWord(B(P,O+2)) shl 16) or (LongWord(B(P,O+3)) shl 24); end;
 procedure W16(P:PByte; O:LongWord; V:Word); inline;
 begin PB(P,O,Byte(V)); PB(P,O+1,Byte(V shr 8)); end;
@@ -82,26 +87,28 @@ procedure W32(P:PByte; O:LongWord; V:LongWord); inline;
 begin W16(P,O,Word(V)); W16(P,O+2,Word(V shr 16)); end;
 procedure W64(P:PByte; O:LongWord; V:QWord); inline;
 begin W32(P,O,LongWord(V)); W32(P,O+4,LongWord(V shr 32)); end;
-function AddPhys(Base:QWord; Off:LongWord; out V:QWord):Boolean;
+function AddPhys(Base:QWord; Off:LongWord; var V:QWord):Boolean;
 begin V:=0; if Base>High(QWord)-QWord(Off) then Exit(False);
-  V:=Base+QWord(Off); Result:=True; end;
+  V:=Base+QWord(Off); AddPhys:=True; end;
 procedure SetErr(var D:TVirtioBlkDevice; E:TVirtioBlkError;
-  out EO:TVirtioBlkError);
+  var EO:TVirtioBlkError);
 begin D.LastError:=E; EO:=E; end;
 procedure Desc(P:PByte; N:Word; A:QWord; L:LongWord; F,Next:Word);
 var O:LongWord;
 begin O:=LongWord(N)*16; W64(P,O,A); W32(P,O+8,L);
   W16(P,O+12,F); W16(P,O+14,Next); end;
 
-function Submit(var D:TVirtioBlkDevice; Kind:LongWord;
-  var Buffer:TBlockBuffer; out Error:TVirtioBlkError):Boolean;
+function Submit(var D:TVirtioBlkDevice; Kind:LongWord; Lba:QWord;
+  var Buffer:TBlockBuffer; var Error:TVirtioBlkError):Boolean;
 var P:PByte; A,H,S:QWord; OldUsed,OldAvail,WantUsed:Word;
   Ring:LongWord; Flags:Word; I:LongWord;
 begin
-  Result:=False; Error:=vbeNone;
+  Submit:=False; Error:=vbeNone;
   if not D.Ready then begin SetErr(D,vbeNotReady,Error); Exit; end;
   if (Kind<>WSM_VIRTIO_IN) and (Kind<>WSM_VIRTIO_OUT) and
      (Kind<>WSM_VIRTIO_FLUSH) then begin SetErr(D,vbeBadArgument,Error); Exit; end;
+  if (Kind<>WSM_VIRTIO_FLUSH) and (Lba>=D.CapacitySectors) then
+  begin SetErr(D,vbeOutOfRange,Error); Exit; end;
   P:=PByte(PtrUInt(D.Platform.DmaProof.VirtualBase));
   if not AddPhys(D.Platform.DmaProof.PhysicalBase,WSM_VIRTIO_HEADER,H) or
      not AddPhys(D.Platform.DmaProof.PhysicalBase,WSM_VIRTIO_DATA,A) or
@@ -109,7 +116,7 @@ begin
   begin D.Ready:=False; SetErr(D,vbeDmaOverflow,Error); Exit; end;
   W32(P,WSM_VIRTIO_HEADER,Kind);
   W32(P,WSM_VIRTIO_HEADER+4,0);
-  W64(P,WSM_VIRTIO_HEADER+8,0); { first vertical admits sector 0 only }
+  W64(P,WSM_VIRTIO_HEADER+8,Lba);
   PB(P,WSM_VIRTIO_STATUS,$FF);
   Desc(P,0,H,16,DESC_NEXT,1);
   if Kind=WSM_VIRTIO_FLUSH then
@@ -146,16 +153,16 @@ begin
   begin D.Ready:=False; SetErr(D,vbeDeviceStatus,Error); Exit; end;
   if Kind=WSM_VIRTIO_IN then
     Move((P+WSM_VIRTIO_DATA)^,Buffer[0],SizeOf(Buffer));
-  Inc(D.CompletedRequests); D.LastError:=vbeNone; Result:=True;
+  Inc(D.CompletedRequests); D.LastError:=vbeNone; Submit:=True;
 end;
 
 function WsmVirtioBlkInit(var Device:TVirtioBlkDevice;
-  const Platform:TVirtioBlkPlatform; out Error:TVirtioBlkError):Boolean;
-var V1,RO,Flush:Boolean; DP,AP,UP:QWord;
+  const Platform:TVirtioBlkPlatform; var Error:TVirtioBlkError):Boolean;
+var V1,RO,Flush:Boolean; DP,AP,UP,CapacitySectors:QWord;
   DmaVirtual,DmaPhysical:QWord;
 begin
   FillChar(Device,SizeOf(Device),0); Device.Platform:=Platform;
-  Error:=vbeNone; Result:=False;
+  Error:=vbeNone; WsmVirtioBlkInit:=False;
   if not Assigned(Platform.Negotiate) or
      not Assigned(Platform.ConfigureQueue) or not Assigned(Platform.Notify) or
      not Assigned(Platform.Fence) then
@@ -181,11 +188,13 @@ begin
      not AddPhys(Platform.DmaProof.PhysicalBase,WSM_VIRTIO_AVAIL,AP) or
      not AddPhys(Platform.DmaProof.PhysicalBase,WSM_VIRTIO_USED,UP) then
   begin SetErr(Device,vbeDmaOverflow,Error); Exit; end;
-  if not Platform.Negotiate(Platform.Context,V1,RO,Flush) then
+  CapacitySectors:=0;
+  if not Platform.Negotiate(Platform.Context,V1,RO,Flush,CapacitySectors) then
   begin SetErr(Device,vbeNegotiation,Error); Exit; end;
   if not V1 then begin SetErr(Device,vbeVersion1,Error); Exit; end;
   if RO then begin SetErr(Device,vbeReadOnly,Error); Exit; end;
   if not Flush then begin SetErr(Device,vbeNoFlush,Error); Exit; end;
+  if CapacitySectors=0 then begin SetErr(Device,vbeBadCapacity,Error); Exit; end;
   { Initialize DMA page before publishing queue addresses to the device. }
   FillChar(PByte(PtrUInt(DmaVirtual))^,WSM_VIRTIO_PAGE_SIZE,0);
   Platform.Fence(Platform.Context);
@@ -193,46 +202,58 @@ begin
   then begin SetErr(Device,vbeQueueConfig,Error); Exit; end;
   Platform.Fence(Platform.Context);
   Device.Ready:=True; Device.FlushSupported:=True;
+  Device.CapacitySectors:=CapacitySectors;
   if Device.Platform.PollBudget=0 then
     Device.Platform.PollBudget:=DEFAULT_POLL_BUDGET;
-  Device.LastError:=vbeNone; Error:=vbeNone; Result:=True;
+  Device.LastError:=vbeNone; Error:=vbeNone; WsmVirtioBlkInit:=True;
+end;
+
+function WsmVirtioBlkReadSector(var Device:TVirtioBlkDevice; Lba:QWord;
+  var Buffer:TBlockBuffer; var Error:TVirtioBlkError):Boolean;
+begin WsmVirtioBlkReadSector:=Submit(Device,WSM_VIRTIO_IN,Lba,Buffer,Error); end;
+
+function WsmVirtioBlkWriteSector(var Device:TVirtioBlkDevice; Lba:QWord;
+  const Buffer:TBlockBuffer; var Error:TVirtioBlkError):Boolean;
+var CopyBuffer:TBlockBuffer;
+begin
+  Move(Buffer[0],CopyBuffer[0],SizeOf(CopyBuffer));
+  WsmVirtioBlkWriteSector:=Submit(Device,WSM_VIRTIO_OUT,Lba,CopyBuffer,Error);
 end;
 
 function WsmVirtioBlkReadSector0(var Device:TVirtioBlkDevice;
-  var Buffer:TBlockBuffer; out Error:TVirtioBlkError):Boolean;
-begin Result:=Submit(Device,WSM_VIRTIO_IN,Buffer,Error); end;
+  var Buffer:TBlockBuffer; var Error:TVirtioBlkError):Boolean;
+begin WsmVirtioBlkReadSector0:=WsmVirtioBlkReadSector(Device,0,Buffer,Error); end;
 
 function WsmVirtioBlkWriteSector0(var Device:TVirtioBlkDevice;
-  const Buffer:TBlockBuffer; out Error:TVirtioBlkError):Boolean;
-var CopyBuffer:TBlockBuffer;
-begin Move(Buffer[0],CopyBuffer[0],SizeOf(CopyBuffer));
-  Result:=Submit(Device,WSM_VIRTIO_OUT,CopyBuffer,Error); end;
+  const Buffer:TBlockBuffer; var Error:TVirtioBlkError):Boolean;
+begin WsmVirtioBlkWriteSector0:=WsmVirtioBlkWriteSector(Device,0,Buffer,Error); end;
 
 function WsmVirtioBlkFlush(var Device:TVirtioBlkDevice;
-  out Error:TVirtioBlkError):Boolean;
+  var Error:TVirtioBlkError):Boolean;
 var Empty:TBlockBuffer;
 begin FillChar(Empty,SizeOf(Empty),0);
   if not Device.FlushSupported then begin SetErr(Device,vbeNoFlush,Error); Exit(False); end;
-  Result:=Submit(Device,WSM_VIRTIO_FLUSH,Empty,Error); end;
+  WsmVirtioBlkFlush:=Submit(Device,WSM_VIRTIO_FLUSH,0,Empty,Error); end;
 
 function BlockRead(Context:Pointer; Index:QWord; var Buffer:TBlockBuffer):Boolean;
 var E:TVirtioBlkError;
-begin if (Context=nil) or (Index<>0) then Exit(False);
-  Result:=WsmVirtioBlkReadSector0(PVirtioBlkDevice(Context)^,Buffer,E); end;
+begin if Context=nil then Exit(False);
+  BlockRead:=WsmVirtioBlkReadSector(PVirtioBlkDevice(Context)^,Index,Buffer,E); end;
 function BlockWrite(Context:Pointer; Index:QWord; const Buffer:TBlockBuffer):Boolean;
 var E:TVirtioBlkError;
-begin if (Context=nil) or (Index<>0) then Exit(False);
-  Result:=WsmVirtioBlkWriteSector0(PVirtioBlkDevice(Context)^,Buffer,E); end;
+begin if Context=nil then Exit(False);
+  BlockWrite:=WsmVirtioBlkWriteSector(PVirtioBlkDevice(Context)^,Index,Buffer,E); end;
 function BlockFlush(Context:Pointer):Boolean;
 var E:TVirtioBlkError;
 begin if Context=nil then Exit(False);
-  Result:=WsmVirtioBlkFlush(PVirtioBlkDevice(Context)^,E); end;
+  BlockFlush:=WsmVirtioBlkFlush(PVirtioBlkDevice(Context)^,E); end;
 
 procedure WsmVirtioBlkAsBlockDevice(var VirtioDevice:TVirtioBlkDevice;
-  out BlockDevice:TBlockDevice);
+  var BlockDevice:TBlockDevice);
 begin
   FillChar(BlockDevice,SizeOf(BlockDevice),0);
-  BlockDevice.BlockCount:=1; BlockDevice.BlockSize:=WSM_BLOCK_SIZE;
+  BlockDevice.BlockCount:=VirtioDevice.CapacitySectors;
+  BlockDevice.BlockSize:=WSM_BLOCK_SIZE;
   BlockDevice.Context:=@VirtioDevice; BlockDevice.ReadBlock:=@BlockRead;
   BlockDevice.WriteBlock:=@BlockWrite; BlockDevice.Flush:=@BlockFlush;
 end;

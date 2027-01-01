@@ -1,0 +1,136 @@
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
+name: Package complexity charts
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/package-complexity.yml"
+      - "README.md"
+      - "tools/pascal/package_complexity_history.sh"
+      - "docs/complexity/README.md"
+      - "docs/complexity/packages.md"
+      - "docs/complexity/packages.tsv"
+      - "docs/complexity/package-lines.csv"
+      - "bazar/index.txt"
+      - "tests/test-package-complexity-history.sh"
+      # Зміни самих програм теж додають точки.
+      - "tools/pascal/**"
+      - "kernel/**"
+      - "ui/**"
+  pull_request:
+    paths:
+      - ".github/workflows/package-complexity.yml"
+      - "README.md"
+      - "tools/pascal/package_complexity_history.sh"
+      - "docs/complexity/README.md"
+      - "docs/complexity/packages.md"
+      - "docs/complexity/packages.tsv"
+      - "docs/complexity/package-lines.csv"
+      - "bazar/index.txt"
+      - "tests/test-package-complexity-history.sh"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Verify package graphs and history
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout exact source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+
+      - name: Lock runner commands to FPC and shell
+        uses: ./.github/actions/fpc-only-runner
+      - name: Enforce native hosted-runner boundary
+        run: bash scripts/check-runner-runtime.sh
+
+      - name: Install our Free Pascal 3.3.1 package
+        uses: ./.github/actions/fpc
+
+      - name: Check shell syntax
+        run: |
+          sh -n tools/pascal/package_complexity_history.sh
+          sh -n tests/test-package-complexity-history.sh
+
+      - name: Test package graph generation
+        run: sh tests/test-package-complexity-history.sh
+
+      - name: Generate full package history
+        run: |
+          set -eu
+          sh tools/pascal/package_complexity_history.sh
+          test -s docs/complexity/packages.md
+          mkdir -p "$RUNNER_TEMP/package-complexity"
+          cp docs/complexity/packages.md docs/complexity/package-lines.csv "$RUNNER_TEMP/package-complexity/"
+
+      - name: Upload generated package histories
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: package-complexity-history
+          path: ${{ runner.temp }}/package-complexity
+          if-no-files-found: error
+          retention-days: 7
+
+  record:
+    name: Record fresh graphs on main
+    needs: verify
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      # main вимагає перевірку, тож GITHUB_TOKEN туди не запише. Пишемо тим самим
+      # секретом власника, що й кеш Bazar; без нього лише попереджаємо.
+      - name: Check the owner's token
+        id: owner-token
+        env:
+          GH_TOKEN: ${{ secrets.WSM_OWNER_GITHUB_TOKEN }}
+        run: |
+          set -eu
+          if [ -z "${GH_TOKEN:-}" ]; then
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::WSM_OWNER_GITHUB_TOKEN is not configured. Graphs were verified but not recorded on main."
+            exit 0
+          fi
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+      - name: Checkout main
+        if: steps.owner-token.outputs.ready == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: main
+          fetch-depth: 0
+          token: ${{ secrets.WSM_OWNER_GITHUB_TOKEN }}
+      - name: Lock runner commands to FPC and shell
+        if: steps.owner-token.outputs.ready == 'true'
+        uses: ./.github/actions/fpc-only-runner
+      - name: Install our Free Pascal 3.3.1 package
+        if: steps.owner-token.outputs.ready == 'true'
+        uses: ./.github/actions/fpc
+      - name: Regenerate, commit and push
+        if: steps.owner-token.outputs.ready == 'true'
+        run: |
+          set -eu
+          for attempt in 1 2 3; do
+            sh tools/pascal/package_complexity_history.sh
+            git add docs/complexity/packages.md docs/complexity/package-lines.csv
+            if git diff --cached --quiet; then
+              echo "графіки вже свіжі"
+              exit 0
+            fi
+            git -c user.name=AHAPXICT -c user.email=85576956+juv4uk@users.noreply.github.com \
+              commit -qm "docs(complexity): нові точки графіків [skip ci]"
+            if git push -q origin HEAD:main; then
+              exit 0
+            fi
+            git fetch -q origin main
+            git reset -q --hard origin/main
+          done
+          echo "не вдалося записати графіки в main" >&2
+          exit 1

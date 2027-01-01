@@ -2,14 +2,14 @@
 {
   Кадр Вішні у кольоровий файл PPM (P6).
 
-  Навіщо, якщо є PBM. PBM — один біт, і на ньому не видно ні кольору
+  Навіщо, якщо є PBM. PBM - один біт, і на ньому не видно ні кольору
   інтерфейсу, ні того, що місток vy_blit узагалі працює: бітова маска
   й бітова маска збігаються незалежно від того, чи правильно
   розкладено байти в пікселі.
 
   PPM пишеться тим самим BlitFrame, що піде в GOP ядра й у полотно
   браузера. Тобто це не окремий шлях для звіту, а той самий, тільки
-  поверхня інша. Якщо тут видно правильну картинку — місток
+  поверхня інша. Якщо тут видно правильну картинку - місток
   правильний.
 
   Юніт не вживає SysUtils.
@@ -17,7 +17,7 @@
 
 unit vy_ppm;
 
-{$mode objfpc}{$H+}{$codepage UTF8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -26,7 +26,7 @@ uses
 
 type
   { Свій тип, а не TBytes: TBytes живе в SysUtils, а цей юніт навмисно
-    його не вживає — інакше шар, від якого ми щойно позбулись
+    його не вживає - інакше шар, від якого ми щойно позбулись
     залежності, повернувся б через чорний хід. }
   TRgbBytes = array of Byte;
 
@@ -34,7 +34,7 @@ type
     R, G, B: Byte;
   end;
 
-{ Пише кадр як P6. Порожній рядок — успіх, інакше текст причини.
+{ Пише кадр як P6. Порожній рядок - успіх, інакше текст причини.
 
   Кольори задаються окремо для замальованого й незамальованого
   пікселя: кадр двобарвний, і саме ці два кольори й задають вигляд. }
@@ -51,10 +51,10 @@ uses
   vy_os_types, vy_os, vy_blit;
 
 { Упаковує колір так, як його читає BlitFrame: молодший байт перший.
-  Для P6 порядок у файлі — R, G, B, тож саме R і буде молодшим. }
+  Для P6 порядок у файлі - R, G, B, тож саме R і буде молодшим. }
 function PackRgb(const C: TPpmColor): LongInt;
 begin
-  Result := LongInt(C.R) or (LongInt(C.G) shl 8) or (LongInt(C.B) shl 16);
+  PackRgb := LongInt(C.R) or (LongInt(C.G) shl 8) or (LongInt(C.B) shl 16);
 end;
 
 function FrameToRgb(const F: TFrame; const Ink, Paper: TPpmColor): TRgbBytes;
@@ -62,17 +62,17 @@ var
   T: TBlitTarget;
   W, H: LongInt;
 begin
-  Result := nil;
+  FrameToRgb := nil;
   W := FrameW(F);
   H := FrameH(F);
   if (W <= 0) or (H <= 0) then
     Exit;
 
-  SetLength(Result, BlitBytesNeeded(W, H, W * 3, 3));
-  if Length(Result) = 0 then
+  SetLength(FrameToRgb, BlitBytesNeeded(W, H, W * 3, 3));
+  if Length(FrameToRgb) = 0 then
     Exit;
 
-  T.Data := @Result[0];
+  T.Data := @FrameToRgb[0];
   T.Width := W;
   T.Height := H;
   T.Stride := W * 3;
@@ -90,7 +90,7 @@ var
   Handle: File;
 begin
   { Порожнє ім'я в FPC означає стандартний вивід, і CloseFile його
-    закриє — та сама пастка, що в WritePbm. }
+    закриє - та сама пастка, що в WritePbm. }
   if Path = '' then
     Exit('порожній шлях');
   if OsFileExists(Path) = osOk then
@@ -103,7 +103,7 @@ begin
   Header := 'P6' + #10 + OsIntToStr(FrameW(F)) + ' ' +
     OsIntToStr(FrameH(F)) + #10 + '255' + #10;
 
-  AssignFile(Handle, Path);
+  Assign(Handle, Path);
   {$I-}
   Rewrite(Handle, 1);
   {$I+}
@@ -114,7 +114,7 @@ begin
   {$I+}
   if IOResult <> 0 then
   begin
-    CloseFile(Handle);
+    Close(Handle);
     Exit('не вдалося записати заголовок: ' + Path);
   end;
   {$I-}
@@ -122,15 +122,15 @@ begin
   {$I+}
   if IOResult <> 0 then
   begin
-    CloseFile(Handle);
+    Close(Handle);
     Exit('не вдалося записати пікселі: ' + Path);
   end;
   {$I-}
-  CloseFile(Handle);
+  Close(Handle);
   {$I+}
   if IOResult <> 0 then
     Exit('не вдалося закрити файл: ' + Path);
-  Result := '';
+  WritePpm := '';
 end;
 
 end.

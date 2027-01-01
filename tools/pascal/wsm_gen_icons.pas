@@ -1,6 +1,6 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 Vyshnia authors }
-{ Малює іконки 32x32 столу «Вишні» (ADR 0024) і пише ui/src/vy_icons_data.inc.
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
+{ Малює іконки 32x32 столу "Вишні" (ADR 0024) і пише ui/src/vy_icons_data.inc.
   Канонічний генератор FPC: byte-exact побудова семи затверджених іконок,
   --check, frozen golden та PNG preview. Без LCL.
   Власний малюнок: прості форми (прямокутники, лінії, коло).
@@ -12,25 +12,25 @@
 
 program wsm_gen_icons;
 
-{$mode objfpc}{$H+}
-{$codepage utf8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
+
 {$B-}                      { коротке замикання: render() спирається на порядок }
 {$linklib m}
 
 uses
-  SysUtils, Classes;
+  SysUtils, Classes, cwstring;
 
 const
   N = 32;
   IconCount = 7;
   PreviewScale = 4;
   PreviewBackground = 200;
-  { pi/180 одним double — рівно те, що рахує math.radians() у CPython:
+  { pi/180 одним double - рівно те, що рахує math.radians() у CPython:
     deg * (pi / 180.0). Типова константа (не безтипна) обов'язкова: безтипну
     FPC тримає в Extended, і результат розійшовся б з Python на 1 ULP, а це
     зсуває округлення циферблата на цілу клітинку. }
   DegToRad: Double = 0.017453292519943295;
-  { Шлях за замовчуванням — від кореня репозиторію, як у раннерах. }
+  { Шлях за замовчуванням - від кореня репозиторію, як у раннерах. }
   DefaultInc = 'ui/src/vy_icons_data.inc';
   { Provenance заголовка відповідає канонічному FPC-генератору. }
   HeaderLine =
@@ -66,7 +66,7 @@ function LmAtan2(const Y, X: Double): Double; cdecl; external 'm' name 'atan2';
 function LmHypot(const X, Y: Double): Double; cdecl; external 'm' name 'hypot';
 function LmSqrt(const X: Double): Double; cdecl; external 'm' name 'sqrt';
 
-{ Округлення як у Python: до найближчого, половина — до парного. }
+{ Округлення як у Python: до найближчого, половина - до парного. }
 function PyRound(const X: Double): LongInt;
 var
   Whole: Int64;
@@ -88,7 +88,7 @@ begin
         Dec(Whole);
     end;
   end;
-  Result := LongInt(Whole);
+  PyRound := LongInt(Whole);
 end;
 
 { Байєрівська матриця 8x8, як у gen_icons.py. }
@@ -105,57 +105,47 @@ const
 
 function Bayer(const X, Y: LongInt): Double;
 begin
-  Result := (B8[Y mod 8][X mod 8] + 0.5) / 64.0;
+  Bayer := (B8[Y mod 8][X mod 8] + 0.5) / 64.0;
 end;
 
 type
-  { Полотно: заливка форми, чорні деталі всередині, білі деталі всередині. }
-  TCanvas = class
-  public
+  { Полотно: заливка форми, чорні деталі всередині, білі деталі всередині.
+    Запис, а не клас: у чистому режимі fpc класів немає. }
+  TCanvas = record
     Fill: TGrid;
     Ink: TGrid;
     Hole: TGrid;
-    procedure Rect(const X0, Y0, X1, Y1: LongInt);
-    procedure Disk(const Cx, Cy, R: Double);
-    procedure InkRect(const X0, Y0, X1, Y1: LongInt);
-    procedure Line(const X0, Y0, X1, Y1: LongInt;
-      const Target: TTarget = tgInk);
-    procedure HLine(const X0, X1, Y: LongInt);
-    procedure VLine(const X, Y0, Y1: LongInt);
-    procedure Box(const X0, Y0, X1, Y1: LongInt;
-      const Target: TTarget = tgInk);
-    function Render: TRows;
   end;
 
-procedure TCanvas.Rect(const X0, Y0, X1, Y1: LongInt);
+procedure CanvasRect(var C: TCanvas; const X0, Y0, X1, Y1: LongInt);
 var
   X, Y: LongInt;
 begin
   for Y := Y0 to Y1 do
     for X := X0 to X1 do
-      Fill[Y][X] := True;
+      C.Fill[Y][X] := True;
 end;
 
-procedure TCanvas.Disk(const Cx, Cy, R: Double);
+procedure CanvasDisk(var C: TCanvas; const Cx, Cy, R: Double);
 var
   X, Y: LongInt;
 begin
   for Y := 0 to N - 1 do
     for X := 0 to N - 1 do
       if Sqr(X - Cx) + Sqr(Y - Cy) <= R * R then
-        Fill[Y][X] := True;
+        C.Fill[Y][X] := True;
 end;
 
-procedure TCanvas.InkRect(const X0, Y0, X1, Y1: LongInt);
+procedure CanvasInkRect(var C: TCanvas; const X0, Y0, X1, Y1: LongInt);
 var
   X, Y: LongInt;
 begin
   for Y := Y0 to Y1 do
     for X := X0 to X1 do
-      Ink[Y][X] := True;
+      C.Ink[Y][X] := True;
 end;
 
-procedure TCanvas.Line(const X0, Y0, X1, Y1: LongInt;
+procedure CanvasLine(var C: TCanvas; const X0, Y0, X1, Y1: LongInt;
   const Target: TTarget);
 var
   I, Steps, X, Y: LongInt;
@@ -171,37 +161,39 @@ begin
     Y := PyRound(Y0 + Double((Y1 - Y0) * I) / Steps);
     if (X >= 0) and (X < N) and (Y >= 0) and (Y < N) then
       case Target of
-        tgInk: Ink[Y][X] := True;
-        tgHole: Hole[Y][X] := True;
+        tgInk: C.Ink[Y][X] := True;
+        tgHole: C.Hole[Y][X] := True;
       end;
   end;
 end;
 
-procedure TCanvas.HLine(const X0, X1, Y: LongInt);
+procedure CanvasHLine(var C: TCanvas; const X0, X1, Y: LongInt);
 begin
-  Line(X0, Y, X1, Y);
+  CanvasLine(C, X0, Y, X1, Y, tgInk);
 end;
 
-procedure TCanvas.VLine(const X, Y0, Y1: LongInt);
+procedure CanvasVLine(var C: TCanvas; const X, Y0, Y1: LongInt);
 begin
-  Line(X, Y0, X, Y1);
+  CanvasLine(C, X, Y0, X, Y1, tgInk);
 end;
 
-procedure TCanvas.Box(const X0, Y0, X1, Y1: LongInt; const Target: TTarget);
+procedure CanvasBox(var C: TCanvas; const X0, Y0, X1, Y1: LongInt;
+  const Target: TTarget);
 begin
-  Line(X0, Y0, X1, Y0, Target);
-  Line(X0, Y1, X1, Y1, Target);
-  Line(X0, Y0, X0, Y1, Target);
-  Line(X1, Y0, X1, Y1, Target);
+  CanvasLine(C, X0, Y0, X1, Y0, Target);
+  CanvasLine(C, X0, Y1, X1, Y1, Target);
+  CanvasLine(C, X0, Y0, X0, Y1, Target);
+  CanvasLine(C, X1, Y0, X1, Y1, Target);
 end;
 
-function TCanvas.Render: TRows;
+function CanvasRender(const C: TCanvas): TRows;
 const
   Dx: array[0..3] of LongInt = (1, -1, 0, 0);
   Dy: array[0..3] of LongInt = (0, 0, 1, -1);
 var
   X, Y, K, Nx, Ny: LongInt;
   Row: AnsiString;
+  Rows: TRows;
   Edge: Boolean;
 begin
   for Y := 0 to N - 1 do
@@ -209,10 +201,10 @@ begin
     Row := '';
     for X := 0 to N - 1 do
     begin
-      if not Fill[Y][X] then
+      if not C.Fill[Y][X] then
       begin
         { деталі поза формою (паросток, зірки) }
-        if Ink[Y][X] then
+        if C.Ink[Y][X] then
           Row := Row + '#'
         else
           Row := Row + ' ';
@@ -224,18 +216,19 @@ begin
         Nx := X + Dx[K];
         Ny := Y + Dy[K];
         if (Nx < 0) or (Nx >= N) or (Ny < 0) or (Ny >= N)
-          or (not Fill[Ny][Nx]) then
+          or (not C.Fill[Ny][Nx]) then
           Edge := True;
       end;
-      if Hole[Y][X] then
+      if C.Hole[Y][X] then
         Row := Row + '.'
-      else if Edge or Ink[Y][X] then
+      else if Edge or C.Ink[Y][X] then
         Row := Row + '#'
       else
         Row := Row + '.';
     end;
-    Result[Y] := Row;
+    Rows[Y] := Row;
   end;
+  CanvasRender := Rows;
 end;
 
 { --- малюнки --------------------------------------------------------------- }
@@ -245,28 +238,28 @@ var
   C: TCanvas;
   X, Y, I: LongInt;
 begin
-  C := TCanvas.Create;
-  C.Rect(2, 4, 29, 27);                       { вікно }
-  C.InkRect(3, 5, 28, 8);                     { смуга заголовка }
+  FillChar(C, SizeOf(C), 0);
+  CanvasRect(C, 2, 4, 29, 27);                       { вікно }
+  CanvasInkRect(C, 3, 5, 28, 8);                     { смуга заголовка }
   X := 5;
   while X <= 26 do
   begin
     C.Hole[6][X] := True;                     { крапки на смузі }
     Inc(X, 3);
   end;
-  C.VLine(15, 9, 26);                         { поділ між панелями }
-  C.VLine(16, 9, 26);
+  CanvasVLine(C, 15, 9, 26);                         { поділ між панелями }
+  CanvasVLine(C, 16, 9, 26);
   I := 0;
   Y := 11;
   while Y <= 24 do
   begin
-    C.HLine(5, 12 - (I mod 2) * 3, Y);        { рядки лівої панелі }
-    C.HLine(19, 27 - (I mod 3) * 2, Y);       { рядки правої }
+    CanvasHLine(C, 5, 12 - (I mod 2) * 3, Y);        { рядки лівої панелі }
+    CanvasHLine(C, 19, 27 - (I mod 3) * 2, Y);       { рядки правої }
     Inc(I);
     Inc(Y, 3);
   end;
-  C.InkRect(4, 11, 6, 13);                    { курсор-рядок лівої панелі }
-  Result := C;
+  CanvasInkRect(C, 4, 11, 6, 13);                    { курсор-рядок лівої панелі }
+  DrawCommander := C;
 end;
 
 function DrawSettings: TCanvas;
@@ -275,7 +268,7 @@ var
   X, Y: LongInt;
   Dx, Dy, R, Th, Radius: Double;
 begin
-  C := TCanvas.Create;
+  FillChar(C, SizeOf(C), 0);
   for Y := 0 to N - 1 do
     for X := 0 to N - 1 do
     begin
@@ -292,7 +285,7 @@ begin
       if R <= 4.2 then
         C.Fill[Y][X] := False;                { отвір }
     end;
-  Result := C;
+  DrawSettings := C;
 end;
 
 function DrawTaskMgr: TCanvas;
@@ -301,14 +294,14 @@ var
   X, I: LongInt;
   Heights: array[0..5] of LongInt = (6, 11, 8, 14, 10, 16);
 begin
-  C := TCanvas.Create;
-  C.Rect(2, 3, 29, 28);
-  C.InkRect(3, 4, 28, 7);
-  C.HLine(5, 26, 25);                         { основа графіка }
+  FillChar(C, SizeOf(C), 0);
+  CanvasRect(C, 2, 3, 29, 28);
+  CanvasInkRect(C, 3, 4, 28, 7);
+  CanvasHLine(C, 5, 26, 25);                         { основа графіка }
   for I := 0 to 5 do
   begin
     X := 5 + I * 4;
-    C.InkRect(X, 24 - Heights[I], X + 2, 24);
+    CanvasInkRect(C, X, 24 - Heights[I], X + 2, 24);
   end;
   X := 5;
   while X <= 26 do
@@ -316,7 +309,7 @@ begin
     C.Hole[5][X] := True;
     Inc(X, 2);
   end;
-  Result := C;
+  DrawTaskMgr := C;
 end;
 
 function DrawSeed: TCanvas;
@@ -326,7 +319,7 @@ var
   Dx, Dy, A, Ca, Sa, U, V: Double;
   Star: array[0..3, 0..1] of LongInt = ((4, 5), (27, 8), (27, 28), (4, 27));
 begin
-  C := TCanvas.Create;
+  FillChar(C, SizeOf(C), 0);
   { Python: math.radians(-20) == -20 * (pi / 180) }
   A := -20.0 * DegToRad;
   Ca := LmCos(A);
@@ -341,19 +334,19 @@ begin
       if Sqr(U / 11.0) + Sqr(V / 6.2) <= 1.0 then
         C.Fill[Y][X] := True;
     end;
-  C.Line(8, 22, 23, 17);                      { борозенка зерна }
-  C.Line(15, 17, 15, 7);                      { паросток }
-  C.Line(15, 7, 11, 5);
-  C.Line(15, 7, 19, 5);
-  C.Line(11, 5, 11, 7);
-  C.Line(19, 5, 19, 7);
+  CanvasLine(C, 8, 22, 23, 17, tgInk);                      { борозенка зерна }
+  CanvasLine(C, 15, 17, 15, 7, tgInk);                      { паросток }
+  CanvasLine(C, 15, 7, 11, 5, tgInk);
+  CanvasLine(C, 15, 7, 19, 5, tgInk);
+  CanvasLine(C, 11, 5, 11, 7, tgInk);
+  CanvasLine(C, 19, 5, 19, 7, tgInk);
   for Y := 0 to 3 do
   begin
     X := Star[Y][0];
-    C.Line(X - 1, Star[Y][1], X + 1, Star[Y][1]);
-    C.Line(X, Star[Y][1] - 1, X, Star[Y][1] + 1);   { зірочки }
+    CanvasLine(C, X - 1, Star[Y][1], X + 1, Star[Y][1], tgInk);
+    CanvasLine(C, X, Star[Y][1] - 1, X, Star[Y][1] + 1, tgInk);   { зірочки }
   end;
-  Result := C;
+  DrawSeed := C;
 end;
 
 function DrawCherry: TCanvas;
@@ -366,8 +359,8 @@ var
   Cx, Cy, R: Double;
   B: LongInt;
 begin
-  C := TCanvas.Create;
-  { ягоди — більші за перший варіант, щоб контур давав достатньо «чорнила» }
+  FillChar(C, SizeOf(C), 0);
+  { ягоди - більші за перший варіант, щоб контур давав достатньо "чорнила" }
   for B := 0 to 1 do
   begin
     Cx := Berries[B][0];
@@ -379,18 +372,18 @@ begin
           C.Fill[Y][X] := True;
   end;
   { стебла до спільної точки }
-  C.Line(10, 13, 16, 6);
-  C.Line(21, 17, 16, 6);
-  C.Line(16, 6, 16, 3);
-  { листок — двома дугами, щоб контур був щільніший }
-  C.Line(16, 7, 20, 4);
-  C.Line(20, 4, 25, 6);
-  C.Line(25, 6, 26, 10);
-  C.Line(26, 10, 22, 11);
-  C.Line(22, 11, 17, 9);
-  C.Line(17, 9, 16, 7);
-  C.Line(18, 7, 22, 8);
-  Result := C;
+  CanvasLine(C, 10, 13, 16, 6, tgInk);
+  CanvasLine(C, 21, 17, 16, 6, tgInk);
+  CanvasLine(C, 16, 6, 16, 3, tgInk);
+  { листок - двома дугами, щоб контур був щільніший }
+  CanvasLine(C, 16, 7, 20, 4, tgInk);
+  CanvasLine(C, 20, 4, 25, 6, tgInk);
+  CanvasLine(C, 25, 6, 26, 10, tgInk);
+  CanvasLine(C, 26, 10, 22, 11, tgInk);
+  CanvasLine(C, 22, 11, 17, 9, tgInk);
+  CanvasLine(C, 17, 9, 16, 7, tgInk);
+  CanvasLine(C, 18, 7, 22, 8, tgInk);
+  DrawCherry := C;
 end;
 
 function DrawDash: TCanvas;
@@ -400,9 +393,9 @@ var
   A: Double;
   Cx, Cy, R: Double;
 begin
-  C := TCanvas.Create;
-  C.Rect(2, 3, 29, 28);                       { вікно щитка }
-  C.InkRect(3, 4, 28, 7);
+  FillChar(C, SizeOf(C), 0);
+  CanvasRect(C, 2, 3, 29, 28);                       { вікно щитка }
+  CanvasInkRect(C, 3, 4, 28, 7);
   X := 5;
   while X <= 26 do
   begin
@@ -426,14 +419,14 @@ begin
   while I <= 180 do                           { поділки }
   begin
     A := (180 - I) * DegToRad;
-    C.Line(PyRound(Cx + (R - 3) * LmCos(A)), PyRound(Cy - (R - 3) * LmSin(A)),
-      PyRound(Cx + R * LmCos(A)), PyRound(Cy - R * LmSin(A)));
+    CanvasLine(C, PyRound(Cx + (R - 3) * LmCos(A)), PyRound(Cy - (R - 3) * LmSin(A)),
+      PyRound(Cx + R * LmCos(A)), PyRound(Cy - R * LmSin(A)), tgInk);
     Inc(I, 45);
   end;
-  C.Line(15, 24, 21, 14);                     { стрілка }
-  C.InkRect(14, 23, 17, 25);                  { вісь }
-  C.HLine(4, 27, 26);                         { нижня лінія }
-  Result := C;
+  CanvasLine(C, 15, 24, 21, 14, tgInk);                     { стрілка }
+  CanvasInkRect(C, 14, 23, 17, 25);                  { вісь }
+  CanvasHLine(C, 4, 27, 26);                         { нижня лінія }
+  DrawDash := C;
 end;
 
 function DrawInstaller: TCanvas;
@@ -441,16 +434,16 @@ var
   C: TCanvas;
   I: LongInt;
 begin
-  C := TCanvas.Create;
-  C.Rect(2, 20, 29, 28);                      { корпус диска }
-  C.InkRect(3, 21, 28, 22);                   { смуга }
+  FillChar(C, SizeOf(C), 0);
+  CanvasRect(C, 2, 20, 29, 28);                      { корпус диска }
+  CanvasInkRect(C, 3, 21, 28, 22);                   { смуга }
   C.Hole[25][6] := True;                      { індикатор }
   C.Hole[25][7] := True;
-  C.HLine(11, 26, 25);                        { щілина }
-  C.InkRect(13, 3, 18, 11);                   { стебло стрілки вниз }
+  CanvasHLine(C, 11, 26, 25);                        { щілина }
+  CanvasInkRect(C, 13, 3, 18, 11);                   { стебло стрілки вниз }
   for I := 0 to 7 do                          { наконечник }
-    C.InkRect(8 + I, 12 + I, 23 - I, 12 + I);
-  Result := C;
+    CanvasInkRect(C, 8 + I, 12 + I, 23 - I, 12 + I);
+  DrawInstaller := C;
 end;
 
 { --- дизеринг -------------------------------------------------------------- }
@@ -462,7 +455,7 @@ var
   X, Y, Sx, Sy: LongInt;
   Row: AnsiString;
 begin
-  Result := OutRows;
+  TableShadow := OutRows;
   for Y := 0 to N - 1 do
   begin
     Row := OutRows[Y];
@@ -476,7 +469,7 @@ begin
         and C.Fill[Sy][Sx] and (((X + Y) mod 2) = 0) then
         Row[X + 1] := '#';
     end;
-    Result[Y] := Row;
+    TableShadow[Y] := Row;
   end;
 end;
 
@@ -487,7 +480,7 @@ var
   X, Y, B: LongInt;
   Cx, Cy, R, Dx, Dy, Nl, Rr, D: Double;
 begin
-  Result := Rows;
+  SphereMask := Rows;
   for B := 0 to High(Blobs) do
   begin
     Cx := Blobs[B].Cx;
@@ -509,18 +502,18 @@ begin
           <= Sqr(R * LightSpot) then
           D := -1;
         if D > Bayer(X, Y) then
-          Result[Y][X + 1] := '#'
+          SphereMask[Y][X + 1] := '#'
         else
-          Result[Y][X + 1] := '.';
+          SphereMask[Y][X + 1] := '.';
       end;
   end;
 end;
 
 function Blob(const Cx, Cy, R: Double): TBlob;
 begin
-  Result.Cx := Cx;
-  Result.Cy := Cy;
-  Result.R := R;
+  Blob.Cx := Cx;
+  Blob.Cy := Cy;
+  Blob.R := R;
 end;
 
 function DitherSettings: TRows;
@@ -529,13 +522,9 @@ var
   Blobs: TBlobArray;
 begin
   C := DrawSettings;
-  try
     SetLength(Blobs, 1);
     Blobs[0] := Blob(15.5, 15.5, 14.0);
-    Result := TableShadow(C, SphereMask(C.Render, Blobs, 0.30, 0.24));
-  finally
-    C.Free;
-  end;
+    DitherSettings := TableShadow(C, SphereMask(CanvasRender(C), Blobs, 0.30, 0.24));
 end;
 
 function DitherSeed: TRows;
@@ -544,13 +533,9 @@ var
   Blobs: TBlobArray;
 begin
   C := DrawSeed;
-  try
     SetLength(Blobs, 1);
     Blobs[0] := Blob(15.5, 20.0, 11.5);
-    Result := TableShadow(C, SphereMask(C.Render, Blobs, 0.5, 0.24));
-  finally
-    C.Free;
-  end;
+    DitherSeed := TableShadow(C, SphereMask(CanvasRender(C), Blobs, 0.5, 0.24));
 end;
 
 function DitherCherry: TRows;
@@ -559,14 +544,10 @@ var
   Blobs: TBlobArray;
 begin
   C := DrawCherry;
-  try
     SetLength(Blobs, 2);
     Blobs[0] := Blob(10.0, 20.0, 6.6);
     Blobs[1] := Blob(21.0, 23.0, 6.0);
-    Result := TableShadow(C, SphereMask(C.Render, Blobs, 0.55, 0.24));
-  finally
-    C.Free;
-  end;
+    DitherCherry := TableShadow(C, SphereMask(CanvasRender(C), Blobs, 0.55, 0.24));
 end;
 
 { --- набори ---------------------------------------------------------------- }
@@ -577,25 +558,25 @@ const
   DitherFlags: array[0..IconCount - 1] of Boolean =
     (False, True, False, True, False, False, True);
 
-procedure BuildArtSets(out Arts, Dithered: TIconSet);
+procedure BuildArtSets(var Arts, Dithered: TIconSet);
 var
   C: TCanvas;
 begin
   { порядок як у ICONS у gen_icons.py }
   Arts[0].Name := 'Командер';
-  C := DrawCommander; Arts[0].Rows := C.Render; C.Free;
+  C := DrawCommander; Arts[0].Rows := CanvasRender(C);
   Arts[1].Name := 'Налаштування';
-  C := DrawSettings; Arts[1].Rows := C.Render; C.Free;
+  C := DrawSettings; Arts[1].Rows := CanvasRender(C);
   Arts[2].Name := 'Диспетчер';
-  C := DrawTaskMgr; Arts[2].Rows := C.Render; C.Free;
+  C := DrawTaskMgr; Arts[2].Rows := CanvasRender(C);
   Arts[3].Name := 'Зерно';
-  C := DrawSeed; Arts[3].Rows := C.Render; C.Free;
+  C := DrawSeed; Arts[3].Rows := CanvasRender(C);
   Arts[4].Name := 'Щиток';
-  C := DrawDash; Arts[4].Rows := C.Render; C.Free;
+  C := DrawDash; Arts[4].Rows := CanvasRender(C);
   Arts[5].Name := 'Інсталятор';
-  C := DrawInstaller; Arts[5].Rows := C.Render; C.Free;
+  C := DrawInstaller; Arts[5].Rows := CanvasRender(C);
   Arts[6].Name := 'Вишня';
-  C := DrawCherry; Arts[6].Rows := C.Render; C.Free;
+  C := DrawCherry; Arts[6].Rows := CanvasRender(C);
 
   Dithered := Arts;
   Dithered[1].Rows := DitherSettings;
@@ -625,27 +606,27 @@ begin
   GroupName[1] := 'IconArtDither';
 
   Lines := TStringList.Create;
-  try
+    { Шапка першою: генерований .inc - такий самий Pascal-файл, як і
+      решта, і мусить нести ліцензію там, де її шукає око й чекери.
+      Доти її не було - єдиний .inc у дереві без SPDX. }
+    AddLine(Lines, '{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }');
     AddLine(Lines, HeaderLine);
     AddLine(Lines, 'const');
     for G := 0 to 1 do
     begin
       Set_ := Group[G];
+      { Одна плоска таблиця: Кісточці не потрібен двовимірний
+        масив рядків, а рядок іконки має індекс K*N+I. }
       AddLine(Lines, '  ' + GroupName[G] + ': array[0..'
-        + IntToStr(IconCount - 1) + ', 0..' + IntToStr(N - 1)
-        + '] of string[' + IntToStr(N) + '] = (');
+        + IntToStr(IconCount * N - 1) + '] of string[' + IntToStr(N) + '] = (');
       for K := 0 to IconCount - 1 do
       begin
-        AddLine(Lines, '    ( { ' + Set_[K].Name + ' }');
+        AddLine(Lines, '    { ' + Set_[K].Name + ' }');
         for I := 0 to N - 1 do
-          if I < N - 1 then
-            AddLine(Lines, '      ''' + Set_[K].Rows[I] + ''',')
+          if (K = IconCount - 1) and (I = N - 1) then
+            AddLine(Lines, '      ''' + Set_[K].Rows[I] + '''')
           else
-            AddLine(Lines, '      ''' + Set_[K].Rows[I] + '''');
-        if K < IconCount - 1 then
-          AddLine(Lines, '    ),')
-        else
-          AddLine(Lines, '    )');
+            AddLine(Lines, '      ''' + Set_[K].Rows[I] + ''',');
       end;
       AddLine(Lines, '  );');
     end;
@@ -662,45 +643,71 @@ begin
     AddLine(Lines, '  IconDitherEnabled: array[0..' + IntToStr(IconCount - 1)
       + '] of Boolean = (' + Flags + ');');
 
-    Result := '';
+    RenderSource := '';
     for I := 0 to Lines.Count - 1 do
-      Result := Result + Lines[I] + #10;
-  finally
-    Lines.Free;
-  end;
+      RenderSource := RenderSource + Lines[I] + #10;
+  Lines.Free;
 end;
 
 { --- файли ----------------------------------------------------------------- }
 
-function ReadRaw(const Path: AnsiString): AnsiString;
+function ReadRaw(const Path: AnsiString; var ErrorText: AnsiString): AnsiString;
 var
-  Stream: TFileStream;
+  H: THandle;
+  Size, Got: LongInt;
+  Data: AnsiString;
 begin
-  Stream := TFileStream.Create(Path, fmOpenRead or fmShareDenyWrite);
-  try
-    SetLength(Result, Stream.Size);
-    if Stream.Size > 0 then
-      Stream.ReadBuffer(Result[1], Stream.Size);
-  finally
-    Stream.Free;
+  ReadRaw := '';
+  ErrorText := '';
+  H := FileOpen(Path, fmOpenRead or fmShareDenyWrite);
+  if H = THandle(-1) then
+  begin
+    ErrorText := 'не вдалося відкрити файл';
+    Exit;
   end;
+  Size := FileSeek(H, Int64(0), 2);
+  FileSeek(H, Int64(0), 0);
+  SetLength(Data, Size);
+  if Size > 0 then
+  begin
+    Got := FileRead(H, Data[1], Size);
+    if Got <> Size then
+    begin
+      ErrorText := 'не вдалося прочитати файл повністю';
+      FileClose(H);
+      Exit;
+    end;
+  end;
+  FileClose(H);
+  ReadRaw := Data;
 end;
 
-procedure WriteRaw(const Path, Data: AnsiString);
+function WriteRaw(const Path, Data: AnsiString; var ErrorText: AnsiString): Boolean;
 var
-  Stream: TFileStream;
+  H: THandle;
+  Written: LongInt;
 begin
-  Stream := TFileStream.Create(Path, fmCreate);
-  try
-    if Length(Data) > 0 then
-      Stream.WriteBuffer(Data[1], Length(Data));
-  finally
-    Stream.Free;
+  ErrorText := '';
+  WriteRaw := False;
+  H := FileCreate(Path);
+  if H = THandle(-1) then
+  begin
+    ErrorText := 'не вдалося створити файл';
+    Exit;
   end;
+  if Length(Data) > 0 then
+  begin
+    Written := FileWrite(H, Data[1], Length(Data));
+    if Written <> Length(Data) then
+    begin
+      ErrorText := 'не вдалося записати файл повністю';
+      FileClose(H);
+      Exit;
+    end;
+  end;
+  FileClose(H);
+  WriteRaw := True;
 end;
-
-
-{ --- PNG preview ----------------------------------------------------------- }
 
 procedure PutByte(var Buffer: AnsiString; var Position: LongInt; const Value: Byte);
 begin
@@ -710,16 +717,16 @@ end;
 
 function BigEndian32(const Value: LongWord): AnsiString;
 begin
-  SetLength(Result, 4);
-  Result[1] := AnsiChar((Value shr 24) and $FF);
-  Result[2] := AnsiChar((Value shr 16) and $FF);
-  Result[3] := AnsiChar((Value shr 8) and $FF);
-  Result[4] := AnsiChar(Value and $FF);
+  SetLength(BigEndian32, 4);
+  BigEndian32[1] := AnsiChar((Value shr 24) and $FF);
+  BigEndian32[2] := AnsiChar((Value shr 16) and $FF);
+  BigEndian32[3] := AnsiChar((Value shr 8) and $FF);
+  BigEndian32[4] := AnsiChar(Value and $FF);
 end;
 
 function ReadBigEndian32(const Data: AnsiString; const Position: LongInt): LongWord;
 begin
-  Result :=
+  ReadBigEndian32 :=
     (LongWord(Ord(Data[Position])) shl 24) or
     (LongWord(Ord(Data[Position + 1])) shl 16) or
     (LongWord(Ord(Data[Position + 2])) shl 8) or
@@ -741,7 +748,7 @@ begin
       else
         C := C shr 1;
   end;
-  Result := not C;
+  PNGCRC32 := not C;
 end;
 
 function PNGChunk(const Kind, Payload: AnsiString): AnsiString;
@@ -749,7 +756,7 @@ var
   CRCInput: AnsiString;
 begin
   CRCInput := Kind + Payload;
-  Result := BigEndian32(LongWord(Length(Payload))) + CRCInput +
+  PNGChunk := BigEndian32(LongWord(Length(Payload))) + CRCInput +
     BigEndian32(PNGCRC32(CRCInput));
 end;
 
@@ -767,7 +774,7 @@ begin
     A := (A + LongWord(Ord(Data[I]))) mod Modulo;
     B := (B + A) mod Modulo;
   end;
-  Result := (B shl 16) or A;
+  Adler32 := (B shl 16) or A;
 end;
 
 function ZlibStored(const Raw: AnsiString): AnsiString;
@@ -779,10 +786,10 @@ begin
   BlockCount := (Length(Raw) + 65534) div 65535;
   if BlockCount < 1 then
     BlockCount := 1;
-  SetLength(Result, 2 + Length(Raw) + BlockCount * 5 + 4);
+  SetLength(ZlibStored, 2 + Length(Raw) + BlockCount * 5 + 4);
   Position := 1;
-  PutByte(Result, Position, $78);
-  PutByte(Result, Position, $01);
+  PutByte(ZlibStored, Position, $78);
+  PutByte(ZlibStored, Position, $01);
   Offset := 1;
   repeat
     ChunkLength := Length(Raw) - Offset + 1;
@@ -793,29 +800,29 @@ begin
     else
       FinalBlock := 0;
     { Stored DEFLATE block: BFINAL, BTYPE=00, LEN and one's-complement NLEN. }
-    PutByte(Result, Position, FinalBlock);
-    PutByte(Result, Position, Byte(ChunkLength and $FF));
-    PutByte(Result, Position, Byte((ChunkLength shr 8) and $FF));
+    PutByte(ZlibStored, Position, FinalBlock);
+    PutByte(ZlibStored, Position, Byte(ChunkLength and $FF));
+    PutByte(ZlibStored, Position, Byte((ChunkLength shr 8) and $FF));
     Complement := $FFFF - LongWord(ChunkLength);
-    PutByte(Result, Position, Byte(Complement and $FF));
-    PutByte(Result, Position, Byte((Complement shr 8) and $FF));
+    PutByte(ZlibStored, Position, Byte(Complement and $FF));
+    PutByte(ZlibStored, Position, Byte((Complement shr 8) and $FF));
     if ChunkLength > 0 then
     begin
-      Move(Raw[Offset], Result[Position], ChunkLength);
+      Move(Raw[Offset], ZlibStored[Position], ChunkLength);
       Inc(Position, ChunkLength);
       Inc(Offset, ChunkLength);
     end;
   until FinalBlock = 1;
   Checksum := Adler32(Raw);
-  PutByte(Result, Position, Byte((Checksum shr 24) and $FF));
-  PutByte(Result, Position, Byte((Checksum shr 16) and $FF));
-  PutByte(Result, Position, Byte((Checksum shr 8) and $FF));
-  PutByte(Result, Position, Byte(Checksum and $FF));
-  SetLength(Result, Position - 1);
+  PutByte(ZlibStored, Position, Byte((Checksum shr 24) and $FF));
+  PutByte(ZlibStored, Position, Byte((Checksum shr 16) and $FF));
+  PutByte(ZlibStored, Position, Byte((Checksum shr 8) and $FF));
+  PutByte(ZlibStored, Position, Byte(Checksum and $FF));
+  SetLength(ZlibStored, Position - 1);
 end;
 
 function BuildPreviewRaw(const Arts, Dithered: TIconSet;
-  out Width, Height: LongInt): AnsiString;
+  var Width, Height: LongInt): AnsiString;
 var
   X, Y, Position, BlockWidth, BlockHeight: LongInt;
   IconIndex, SetIndex, LocalX, LocalY, PixelX, PixelY: LongInt;
@@ -827,11 +834,11 @@ begin
   BlockHeight := (N + 2) * PreviewScale;
   Width := BlockWidth * IconCount;
   Height := BlockHeight * 2;
-  SetLength(Result, (Width + 1) * Height);
+  SetLength(BuildPreviewRaw, (Width + 1) * Height);
   Position := 1;
   for Y := 0 to Height - 1 do
   begin
-    PutByte(Result, Position, 0); { PNG filter: None }
+    PutByte(BuildPreviewRaw, Position, 0); { PNG filter: None }
     SetIndex := Y div BlockHeight;
     LocalY := Y mod BlockHeight;
     for X := 0 to Width - 1 do
@@ -857,7 +864,7 @@ begin
         else if Ch = '.' then
           Value := 255;
       end;
-      PutByte(Result, Position, Value);
+      PutByte(BuildPreviewRaw, Position, Value);
     end;
   end;
 end;
@@ -882,30 +889,31 @@ begin
   Header[13] := #0; { no interlace }
 
   Compressed := ZlibStored(Raw);
-  Result := #137#80#78#71#13#10#26#10 +
+  BuildPNG := #137#80#78#71#13#10#26#10 +
     PNGChunk('IHDR', Header) +
     PNGChunk('IDAT', Compressed) +
     PNGChunk('IEND', '');
 end;
 
-procedure WritePNGPreview(const Path: AnsiString; const Arts, Dithered: TIconSet);
+function WritePNGPreview(const Path: AnsiString; const Arts, Dithered: TIconSet;
+  var ErrorText: AnsiString): Boolean;
 var
   Width, Height: LongInt;
   Raw, Png: AnsiString;
 begin
   Raw := BuildPreviewRaw(Arts, Dithered, Width, Height);
   Png := BuildPNG(Raw, Width, Height);
-  WriteRaw(Path, Png);
+  WritePNGPreview := WriteRaw(Path, Png, ErrorText);
 end;
 
 function InflateStoredZlib(const Data: AnsiString; const ExpectedLength: LongInt;
-  out Raw: AnsiString): Boolean;
+  var Raw: AnsiString): Boolean;
 var
   Position, ChunkLength, TotalLength: LongInt;
   Header, FinalBlock: Byte;
   Complement, StoredAdler: LongWord;
 begin
-  Result := False;
+  InflateStoredZlib := False;
   Raw := '';
   if (Length(Data) < 6) or (Ord(Data[1]) <> $78) or (Ord(Data[2]) <> $01) then
     Exit;
@@ -939,11 +947,11 @@ begin
   if (TotalLength <> ExpectedLength) or (Position + 3 <> Length(Data)) then
     Exit;
   StoredAdler := ReadBigEndian32(Data, Position);
-  Result := Adler32(Raw) = StoredAdler;
+  InflateStoredZlib := Adler32(Raw) = StoredAdler;
 end;
 
-function ValidatePNG(const Png: AnsiString; out Width, Height: LongInt;
-  out Raw: AnsiString; out ErrorText: AnsiString): Boolean;
+function ValidatePNG(const Png: AnsiString; var Width, Height: LongInt;
+  var Raw: AnsiString; var ErrorText: AnsiString): Boolean;
 const
   Signature: AnsiString = #137#80#78#71#13#10#26#10;
 var
@@ -952,7 +960,7 @@ var
   StoredCRC: LongWord;
   SawHeader, SawData, SawEnd: Boolean;
 begin
-  Result := False;
+  ValidatePNG := False;
   Width := 0;
   Height := 0;
   Raw := '';
@@ -1051,7 +1059,7 @@ begin
     ErrorText := 'invalid zlib stored stream or Adler-32';
     Exit;
   end;
-  Result := True;
+  ValidatePNG := True;
 end;
 
 { --- FPC self-test --------------------------------------------------------- }
@@ -1075,7 +1083,7 @@ var
   SelfTestChecks, SelfTestFailures: LongInt;
   Changed: Boolean;
   FlatRow, MixedRow, Current, Raw, ExpectedRaw, ErrorText, PngPath: AnsiString;
-  Png: AnsiString;
+  Png, ReadError: AnsiString;
 begin
   SelfTestChecks := 0;
   SelfTestFailures := 0;
@@ -1090,7 +1098,9 @@ begin
 
   for I := 0 to IconCount - 1 do
   begin
-    SelfTestExpect(SelfTestChecks, SelfTestFailures, UTF8Decode(Arts[I].Name) = GoldenIconNames[I],
+    { Джерело тепер у KOI8-U: обидва боки - ті самі байти, тож звіряємо
+      дослівно; UTF8Decode тут перетворив би KOI8-U на сміття. }
+    SelfTestExpect(SelfTestChecks, SelfTestFailures, Arts[I].Name = GoldenIconNames[I],
       'icon order/name: ' + IntToStr(I));
     SelfTestExpect(SelfTestChecks, SelfTestFailures, DitherFlags[I] = IconDitherEnabledGolden[I],
       'volume-dither policy: ' + Arts[I].Name);
@@ -1122,20 +1132,18 @@ begin
       SelfTestExpect(SelfTestChecks, SelfTestFailures, not Changed, 'flat icon remains unchanged: ' + Arts[I].Name);
   end;
 
-  try
-    Current := ReadRaw(DefaultInc);
-    SelfTestExpect(SelfTestChecks, SelfTestFailures, Current = RenderSource(Arts, Dithered),
-      'serialized include is byte-identical to the canonical checked-in file');
-  except
-    on E: Exception do
-      SelfTestExpect(SelfTestChecks, SelfTestFailures, False, 'cannot read canonical include: ' + E.Message);
-  end;
+  Current := ReadRaw(DefaultInc, ReadError);
+  SelfTestExpect(SelfTestChecks, SelfTestFailures,
+    (ReadError = '') and (Current = RenderSource(Arts, Dithered)),
+    'serialized include is byte-identical to the canonical checked-in file: ' + ReadError);
 
   PngPath := IncludeTrailingPathDelimiter(GetTempDir(False)) +
     'wsm-gen-icons-preview-selftest.png';
-  try
-    WritePNGPreview(PngPath, Arts, Dithered);
-    Png := ReadRaw(PngPath);
+  if not WritePNGPreview(PngPath, Arts, Dithered, ReadError) then
+    SelfTestExpect(SelfTestChecks, SelfTestFailures, False,
+      'PNG preview self-test: ' + ReadError);
+  Png := ReadRaw(PngPath, ReadError);
+  begin
     SelfTestExpect(SelfTestChecks, SelfTestFailures, ValidatePNG(Png, Width, Height, Raw, ErrorText),
       'PNG structure: ' + ErrorText);
     SelfTestExpect(SelfTestChecks, SelfTestFailures, (Width = (N + 2) * IconCount * PreviewScale) and
@@ -1158,9 +1166,6 @@ begin
     if (PixelOffset >= 1) and (PixelOffset <= Length(Raw)) then
       SelfTestExpect(SelfTestChecks, SelfTestFailures, Ord(Raw[PixelOffset]) = 0,
         'PNG preview preserves black icon pixels');
-  except
-    on E: Exception do
-      SelfTestExpect(SelfTestChecks, SelfTestFailures, False, 'PNG preview self-test: ' + E.Message);
   end;
   if FileExists(PngPath) then
     DeleteFile(PngPath);
@@ -1191,9 +1196,14 @@ var
   IncPath, PngPath, Generated, Current: AnsiString;
   Arts, Dithered: TIconSet;
   Arg: AnsiString;
+  ReadError: AnsiString;
   I: LongInt;
 
 begin
+  { Байти .inc мусять бути UTF-8 незалежно від локалі ранера: без цього
+    cwstring під LC_ALL=C транслітерує кирилицю в латинку і файл стає іншим. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   Check := False;
   SelfTest := False;
   IncPath := DefaultInc;
@@ -1258,14 +1268,11 @@ begin
       WriteLn(StdErr, 'Не вдалося прочитати ', IncPath);
       Halt(1);
     end;
-    try
-      Current := ReadRaw(IncPath);
-    except
-      on E: Exception do
-      begin
-        WriteLn(StdErr, 'Не вдалося прочитати ', IncPath, ': ', E.Message);
-        Halt(1);
-      end;
+    Current := ReadRaw(IncPath, ReadError);
+    if ReadError <> '' then
+    begin
+      WriteLn(StdErr, 'Не вдалося прочитати ', IncPath, ': ', ReadError);
+      Halt(1);
     end;
     if Current <> Generated then
     begin
@@ -1277,30 +1284,24 @@ begin
 
   if PngPath <> '' then
   begin
-    try
-      WritePNGPreview(PngPath, Arts, Dithered);
-      WriteLn('Створено PNG preview: ', PngPath);
-    except
-      on E: Exception do
-      begin
-        WriteLn(StdErr, 'Не вдалося записати PNG preview ', PngPath,
-          ': ', E.Message);
-        Halt(1);
-      end;
+    if WritePNGPreview(PngPath, Arts, Dithered, ReadError) then
+      WriteLn('Створено PNG preview: ', PngPath)
+    else
+    begin
+      WriteLn(StdErr, 'Не вдалося записати PNG preview ', PngPath,
+        ': ', ReadError);
+      Halt(1);
     end;
   end;
 
   if not Check then
   begin
-    try
-      WriteRaw(IncPath, Generated);
-      WriteLn('Створено ', IncPath);
-    except
-      on E: Exception do
-      begin
-        WriteLn(StdErr, 'Не вдалося записати ', IncPath, ': ', E.Message);
-        Halt(1);
-      end;
+    if WriteRaw(IncPath, Generated, ReadError) then
+      WriteLn('Створено ', IncPath)
+    else
+    begin
+      WriteLn(StdErr, 'Не вдалося записати ', IncPath, ': ', ReadError);
+      Halt(1);
     end;
   end;
 end.

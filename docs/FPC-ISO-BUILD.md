@@ -11,10 +11,17 @@
 Спершу зібрати ядро або активні шари FPC:
 
 ```sh
-bash kernel/build-uefi-image.sh kernel/out
+FPC_HOST_COMPILER=/path/to/fpc-3.3.1/bin/fpc \
+FPC_COMPILER=/path/to/ppcrossx64 \
+FPC_RTL=/path/to/x86_64-embedded/rtl \
+  bash kernel/build-uefi-image.sh kernel/out
 # або
-make fpc-system
+make fpc-system FPC=/path/to/fpc-3.3.1/bin/fpc \
+  FPC_COMPILER=/path/to/ppcrossx64 \
+  FPC_RTL=/path/to/x86_64-embedded/rtl
 ```
+
+`kernel/build-uefi-image.sh` компілює `kernel/tools/wsm_boot_config.lpr` native FPC 3.3.1. Утиліта формує 133-байтовий BootConfig з незмінного pinned шаблону й задає UEFI мінімум 1920×1080. Ядро після handoff приймає тільки точні 1920×1080; інший режим завершує старт із відмовою. Pinned `BOOTX64.EFI` не перебудовується й не патчиться. QEMU acceptance має підтвердити фактичні розміри через BootInfo — самі аргументи EDID не є доказом.
 
 Далі спакувати:
 
@@ -29,6 +36,8 @@ bash scripts/build-fpc-iso.sh build/fpc-system build/fpc-iso
 ## Що виходить
 
 `wsm-fpc-uefi-preview.iso`, `manifest.txt` (джерело, версії, хеші входів і образу), `SHA256SUMS` та `eltorito-report.txt`. Перед створенням ISO пакувальник звіряє окремий образ FAT із розділом усередині GPT-образу, а після створення витягує обидва з ISO й порівнює побайтово.
+
+Пакувальник завжди пише `wsm-fpc-uefi-preview.iso`. Чернетка релізу публікує цей самий файл під іменем із глобальною міткою часу: `wsm-fpc-uefi-preview-<РРРР-ММ-ДДTГГ-ХХ-ССZ>.iso`, де мітка - це UTC-час автора джерельного коміту. `SHA256SUMS` у бандлі переписується під опубліковане ім'я, тож `sha256sum --check` і далі звіряє завантажений ISO.
 
 ## Відтворюваність
 

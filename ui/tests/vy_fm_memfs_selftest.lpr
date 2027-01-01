@@ -1,24 +1,25 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Самотест TMemFs: файлова система в памʼяті.
+{ Самотест TMemFs: файлова система в пам'яті.
 
   Модуль vy_fm мав перевірки лише для трьох функцій шляхів.
-  TMemFs — це його штатний засіб перевірок («Для перевірок є
-  TMemFs у памʼяті»), і саме він досі не покривався.
+  TMemFs - це його штатний засіб перевірок ("Для перевірок є
+  TMemFs у пам'яті"), і саме він досі не покривався.
 
   Запуск: vy_fm_memfs_selftest --selftest }
 
 program vy_fm_memfs_selftest;
 
-{$mode objfpc}{$H+}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
-  SysUtils, vy_fm;
+  {$IFDEF UNIX}cwstring,{$ENDIF}
+  SysUtils, vy_fm, vy_fm_fs;
 
 var
-  Failures: Integer = 0;
-  Checks: Integer = 0;
+  Failures: LongInt = 0;
+  Checks: LongInt = 0;
 
-procedure Check(const Name: string; Ok: Boolean; const Detail: string = '');
+procedure Check(const Name: string; Ok: Boolean; const Detail: string);
 begin
   Inc(Checks);
   if Ok then
@@ -32,9 +33,13 @@ end;
 
 var
   Fs: TMemFs;
+  FF: TFs;
   E: TEntryArray;
 
 begin
+  { Внутрішній текст - UTF-8 (літерали CP65001); локаль ранера дає CP_NONE. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   if (ParamCount = 0) or (ParamStr(1) <> '--selftest') then
   begin
     WriteLn('Використання: vy_fm_memfs_selftest --selftest');
@@ -43,59 +48,59 @@ begin
 
   WriteLn('== Порожня система ==');
 
-  Fs := TMemFs.Create;
-  Check('спочатку лише корінь', Fs.Count = 1, Format('%d', [Fs.Count]));
-  Check('неіснуючого немає', not Fs.Exists('/нема'));
+  MemFsInit(Fs);
+  FF := MemFsAsFs(Fs);
+  Check('спочатку лише корінь', MemFsCount(Fs) = 1, Format('%d', [MemFsCount(Fs)]));
+  Check('неіснуючого немає', not FsExists(FF, '/нема'), '');
 
   WriteLn('== Файли й теки ==');
 
-  Fs.AddFile('/a.txt', 10);
-  Check('файл зʼявився', Fs.Exists('/a.txt'));
-  Check('файл не є текою', not Fs.IsDir('/a.txt'));
-  Check('корінь і файл', Fs.Count = 2, Format('%d', [Fs.Count]));
+  MemFsAddFile(Fs, '/a.txt', 10);
+  Check('файл з''явився', FsExists(FF, '/a.txt'), '');
+  Check('файл не є текою', not FsIsDir(FF, '/a.txt'), '');
+  Check('корінь і файл', MemFsCount(Fs) = 2, Format('%d', [MemFsCount(Fs)]));
 
-  Fs.AddDir('/d');
-  Check('тека зʼявилась', Fs.Exists('/d'));
-  Check('тека є текою', Fs.IsDir('/d'));
-  Check('корінь, файл і тека', Fs.Count = 3, Format('%d', [Fs.Count]));
+  MemFsAddDir(Fs, '/d');
+  Check('тека з''явилась', FsExists(FF, '/d'), '');
+  Check('тека є текою', FsIsDir(FF, '/d'), '');
+  Check('корінь, файл і тека', MemFsCount(Fs) = 3, Format('%d', [MemFsCount(Fs)]));
 
-  Check('корінь існує', Fs.Exists('/'));
+  Check('корінь існує', FsExists(FF, '/'), '');
 
   WriteLn('== Створення теки ==');
 
-  Check('нова тека створюється', Fs.MakeDir('/нова'));
-  Check('нова тека існує', Fs.Exists('/нова'));
-  Check('повторне створення відхиляється', not Fs.MakeDir('/нова'));
-  Check('тека поверх файла відхиляється', not Fs.MakeDir('/a.txt'));
+  Check('нова тека створюється', FsMakeDir(FF, '/нова'), '');
+  Check('нова тека існує', FsExists(FF, '/нова'), '');
+  Check('повторне створення відхиляється', not FsMakeDir(FF, '/нова'), '');
+  Check('тека поверх файла відхиляється', not FsMakeDir(FF, '/a.txt'), '');
 
   WriteLn('== Копіювання ==');
 
-  Check('копія файла', Fs.Copy('/a.txt', '/b.txt'));
-  Check('копія існує', Fs.Exists('/b.txt'));
-  Check('оригінал на місці', Fs.Exists('/a.txt'));
-  Check('копія з неіснуючого відхиляється', not Fs.Copy('/нема', '/c.txt'));
+  Check('копія файла', FsCopy(FF, '/a.txt', '/b.txt'), '');
+  Check('копія існує', FsExists(FF, '/b.txt'), '');
+  Check('оригінал на місці', FsExists(FF, '/a.txt'), '');
+  Check('копія з неіснуючого відхиляється', not FsCopy(FF, '/нема', '/c.txt'), '');
 
   WriteLn('== Видалення ==');
 
-  Check('файл видаляється', Fs.Remove('/b.txt'));
-  Check('видаленого немає', not Fs.Exists('/b.txt'));
-  Check('повторне видалення відхиляється', not Fs.Remove('/b.txt'));
-  Check('видалення неіснуючого відхиляється', not Fs.Remove('/нема'));
+  Check('файл видаляється', FsRemove(FF, '/b.txt'), '');
+  Check('видаленого немає', not FsExists(FF, '/b.txt'), '');
+  Check('повторне видалення відхиляється', not FsRemove(FF, '/b.txt'), '');
+  Check('видалення неіснуючого відхиляється', not FsRemove(FF, '/нема'), '');
 
   WriteLn('== Перелік ==');
 
-  Check('перелік кореня працює', Fs.List('/', E));
+  Check('перелік кореня працює', FsList(FF, '/', E), '');
   Check('перелік не порожній', Length(E) > 0, Format('%d', [Length(E)]));
 
-  Check('перелік неіснуючої теки відхиляється', not Fs.List('/нема', E));
+  Check('перелік неіснуючої теки відхиляється', not FsList(FF, '/нема', E), '');
 
   WriteLn('== Межі ==');
 
-  Check('порожній шлях не існує', not Fs.Exists(''));
-  Check('порожній шлях не є текою', not Fs.IsDir(''));
-  Check('видалення порожнього шляху відхиляється', not Fs.Remove(''));
+  Check('порожній шлях не існує', not FsExists(FF, ''), '');
+  Check('порожній шлях не є текою', not FsIsDir(FF, ''), '');
+  Check('видалення порожнього шляху відхиляється', not FsRemove(FF, ''), '');
 
-  Fs.Free;
 
   WriteLn;
   WriteLn(Format('Перевірок: %d, провалів: %d', [Checks, Failures]));

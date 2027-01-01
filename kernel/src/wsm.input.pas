@@ -3,7 +3,7 @@
   This unit is freestanding: no SysUtils, heap, filesystem, or UI policy. }
 unit wsm.input;
 
-{$mode objfpc}{$H+}{$J-}
+{$mode fpc}{$H-}{$J-}{$CODEPAGE UTF8}
 
 interface
 
@@ -62,9 +62,18 @@ type
 procedure WsmInputInit(Width, Height: LongInt);
 { Raw word: bits 7..0 = byte; bit 8 = 1 for mouse, 0 for keyboard. }
 procedure WsmInputFeedRaw(Raw: LongInt);
-function WsmInputPop(out Event: TWsmInputEvent): Boolean;
+{ Параметр швидкості для відносного PS/2 руху; абсолютна позиція не масштабується. }
+function WsmInputSetMouseScale(Num, Den: LongInt): Boolean;
+{ Додає синтетичну подію клавіші в ту саму обмежену чергу. }
+procedure WsmInputFeedKey(Key, Mods: LongInt);
+{ Поточна фізично затиснута клавіша; Scan/IsExtended дають змогу виявити її відпускання. }
+function WsmInputHeldKey(var Key, Scan: LongInt; var IsExtended: Boolean;
+  var Mods: LongInt): Boolean;
+function WsmInputPop(var Event: TWsmInputEvent): Boolean;
 { Абсолютна миша (віртуальна машина): позиція вже в пікселях кадру. }
 procedure WsmInputFeedAbsolute(X, Y, Buttons: LongInt);
+{ Відносна миша (USB): зсув у одиницях пристрою, швидкість та сама, що для PS/2. }
+procedure WsmInputFeedRelative(DX, DY, Buttons: LongInt);
 function WsmInputDropped: LongInt;
 function WsmInputMouseX: LongInt;
 function WsmInputMouseY: LongInt;
@@ -83,8 +92,15 @@ var
   GHeight: LongInt = 1;
   GMouseX: LongInt = 0;
   GMouseY: LongInt = 0;
+  GMouseNum: LongInt = 1;
+  GMouseDen: LongInt = 1;
+  GMouseRemX: LongInt = 0;
+  GMouseRemY: LongInt = 0;
+  GHeldKey: LongInt = 0;
+  GHeldScan: Byte = 0;
+  GHeldExtended: Boolean = False;
   GMouseButtons: Byte = 0;
-  { Кнопки з двох джерел: порожній PS/2-пакет абсолютної миші не «відпускає» кнопку. }
+  { Кнопки з двох джерел: порожній PS/2-пакет абсолютної миші не ~відпускає~ кнопку. }
   GPsButtons: Byte = 0;
   GAbsButtons: Byte = 0;
   GMousePhase: Byte = 0;
@@ -120,90 +136,90 @@ end;
 
 function CurrentMods: LongInt;
 begin
-  Result := 0;
-  if GShiftLeft or GShiftRight then Result := Result or WSM_MOD_SHIFT;
-  if GCtrl then Result := Result or WSM_MOD_CTRL;
-  if GAlt then Result := Result or WSM_MOD_ALT;
-  if GSuper then Result := Result or WSM_MOD_SUPER;
+  CurrentMods := 0;
+  if GShiftLeft or GShiftRight then CurrentMods := CurrentMods or WSM_MOD_SHIFT;
+  if GCtrl then CurrentMods := CurrentMods or WSM_MOD_CTRL;
+  if GAlt then CurrentMods := CurrentMods or WSM_MOD_ALT;
+  if GSuper then CurrentMods := CurrentMods or WSM_MOD_SUPER;
 end;
 
 function MapSet1(Scan: Byte; Extended: Boolean): LongInt;
 begin
-  Result := 0;
+  MapSet1 := 0;
   if Extended then
   begin
     case Scan of
-      $1C: Result := WSM_KEY_ENTER;
-      $47: Result := WSM_KEY_HOME;
-      $49: Result := WSM_KEY_PGUP;
-      $4B: Result := WSM_KEY_LEFT;
-      $4D: Result := WSM_KEY_RIGHT;
-      $4F: Result := WSM_KEY_END;
-      $50: Result := WSM_KEY_DOWN;
-      $48: Result := WSM_KEY_UP;
-      $51: Result := WSM_KEY_PGDN;
-      $52: Result := WSM_KEY_INS;
-      $53: Result := WSM_KEY_DEL;
+      $1C: MapSet1 := WSM_KEY_ENTER;
+      $47: MapSet1 := WSM_KEY_HOME;
+      $49: MapSet1 := WSM_KEY_PGUP;
+      $4B: MapSet1 := WSM_KEY_LEFT;
+      $4D: MapSet1 := WSM_KEY_RIGHT;
+      $4F: MapSet1 := WSM_KEY_END;
+      $50: MapSet1 := WSM_KEY_DOWN;
+      $48: MapSet1 := WSM_KEY_UP;
+      $51: MapSet1 := WSM_KEY_PGDN;
+      $52: MapSet1 := WSM_KEY_INS;
+      $53: MapSet1 := WSM_KEY_DEL;
     end;
     Exit;
   end;
 
   case Scan of
-    $01: Result := WSM_KEY_ESCAPE;
-    $02: Result := Ord('1');
-    $03: Result := Ord('2');
-    $04: Result := Ord('3');
-    $05: Result := Ord('4');
-    $06: Result := Ord('5');
-    $07: Result := Ord('6');
-    $08: Result := Ord('7');
-    $09: Result := Ord('8');
-    $0A: Result := Ord('9');
-    $0B: Result := Ord('0');
-    $0C: Result := WSM_KEY_MINUS;
-    $0D: Result := WSM_KEY_EQUAL;
-    $0E: Result := WSM_KEY_BACKSPACE;
-    $0F: Result := WSM_KEY_TAB;
-    $10: Result := Ord('q');
-    $11: Result := Ord('w');
-    $12: Result := Ord('e');
-    $13: Result := Ord('r');
-    $14: Result := Ord('t');
-    $15: Result := Ord('y');
-    $16: Result := Ord('u');
-    $17: Result := Ord('i');
-    $18: Result := Ord('o');
-    $19: Result := Ord('p');
-    $1A: Result := WSM_KEY_LBRACKET;
-    $1B: Result := WSM_KEY_RBRACKET;
-    $1C: Result := WSM_KEY_ENTER;
-    $1E: Result := Ord('a');
-    $1F: Result := Ord('s');
-    $20: Result := Ord('d');
-    $21: Result := Ord('f');
-    $22: Result := Ord('g');
-    $23: Result := Ord('h');
-    $24: Result := Ord('j');
-    $25: Result := Ord('k');
-    $26: Result := Ord('l');
-    $27: Result := WSM_KEY_SEMICOLON;
-    $28: Result := WSM_KEY_QUOTE;
-    $29: Result := WSM_KEY_GRAVE;
-    $2B: Result := WSM_KEY_BACKSLASH;
-    $2C: Result := Ord('z');
-    $2D: Result := Ord('x');
-    $2E: Result := Ord('c');
-    $2F: Result := Ord('v');
-    $30: Result := Ord('b');
-    $31: Result := Ord('n');
-    $32: Result := Ord('m');
-    $33: Result := WSM_KEY_COMMA;
-    $34: Result := WSM_KEY_DOT;
-    $35: Result := WSM_KEY_SLASH;
-    $39: Result := WSM_KEY_SPACE;
-    $3B..$44: Result := WSM_KEY_F1 + LongInt(Scan) - $3B;
-    $57: Result := WSM_KEY_F1 + 10;
-    $58: Result := WSM_KEY_F1 + 11;
+    $01: MapSet1 := WSM_KEY_ESCAPE;
+    $02: MapSet1 := Ord('1');
+    $03: MapSet1 := Ord('2');
+    $04: MapSet1 := Ord('3');
+    $05: MapSet1 := Ord('4');
+    $06: MapSet1 := Ord('5');
+    $07: MapSet1 := Ord('6');
+    $08: MapSet1 := Ord('7');
+    $09: MapSet1 := Ord('8');
+    $0A: MapSet1 := Ord('9');
+    $0B: MapSet1 := Ord('0');
+    $0C: MapSet1 := WSM_KEY_MINUS;
+    $0D: MapSet1 := WSM_KEY_EQUAL;
+    $0E: MapSet1 := WSM_KEY_BACKSPACE;
+    $0F: MapSet1 := WSM_KEY_TAB;
+    $10: MapSet1 := Ord('q');
+    $11: MapSet1 := Ord('w');
+    $12: MapSet1 := Ord('e');
+    $13: MapSet1 := Ord('r');
+    $14: MapSet1 := Ord('t');
+    $15: MapSet1 := Ord('y');
+    $16: MapSet1 := Ord('u');
+    $17: MapSet1 := Ord('i');
+    $18: MapSet1 := Ord('o');
+    $19: MapSet1 := Ord('p');
+    $1A: MapSet1 := WSM_KEY_LBRACKET;
+    $1B: MapSet1 := WSM_KEY_RBRACKET;
+    $1C: MapSet1 := WSM_KEY_ENTER;
+    $1E: MapSet1 := Ord('a');
+    $1F: MapSet1 := Ord('s');
+    $20: MapSet1 := Ord('d');
+    $21: MapSet1 := Ord('f');
+    $22: MapSet1 := Ord('g');
+    $23: MapSet1 := Ord('h');
+    $24: MapSet1 := Ord('j');
+    $25: MapSet1 := Ord('k');
+    $26: MapSet1 := Ord('l');
+    $27: MapSet1 := WSM_KEY_SEMICOLON;
+    $28: MapSet1 := WSM_KEY_QUOTE;
+    $29: MapSet1 := WSM_KEY_GRAVE;
+    $2B: MapSet1 := WSM_KEY_BACKSLASH;
+    $2C: MapSet1 := Ord('z');
+    $2D: MapSet1 := Ord('x');
+    $2E: MapSet1 := Ord('c');
+    $2F: MapSet1 := Ord('v');
+    $30: MapSet1 := Ord('b');
+    $31: MapSet1 := Ord('n');
+    $32: MapSet1 := Ord('m');
+    $33: MapSet1 := WSM_KEY_COMMA;
+    $34: MapSet1 := WSM_KEY_DOT;
+    $35: MapSet1 := WSM_KEY_SLASH;
+    $39: MapSet1 := WSM_KEY_SPACE;
+    $3B..$44: MapSet1 := WSM_KEY_F1 + LongInt(Scan) - $3B;
+    $57: MapSet1 := WSM_KEY_F1 + 10;
+    $58: MapSet1 := WSM_KEY_F1 + 11;
   end;
 end;
 
@@ -262,31 +278,51 @@ begin
       GChordUsed := False;
     Exit;
   end;
-  if IsBreak then Exit;
+  if IsBreak then
+  begin
+    if (GHeldKey <> 0) and (GHeldScan = Scan) and
+       (GHeldExtended = WasExtended) then
+      GHeldKey := 0;
+    Exit;
+  end;
 
   GSuperUsed := True;
   GChordUsed := True;
   Key := MapSet1(Scan, WasExtended);
   if Key <> 0 then
+  begin
+    GHeldKey := Key;
+    GHeldScan := Scan;
+    GHeldExtended := WasExtended;
     PushEvent(WSM_EV_KEY, 0, 0, Key, CurrentMods);
+  end;
 end;
 
 function AddClamped(Current, Delta, Maximum: LongInt): LongInt;
 begin
   if Delta > 0 then
   begin
-    if Current > Maximum - Delta then Exit(Maximum);
-    Exit(Current + Delta);
+    if Current > Maximum - Delta then begin AddClamped := Maximum; Exit; end;
+    AddClamped := Current + Delta; Exit;
   end;
   if Delta < 0 then
   begin
-    if Current < -Delta then Exit(0);
-    Exit(Current + Delta);
+    if Current < -Delta then begin AddClamped := 0; Exit; end;
+    AddClamped := Current + Delta; Exit;
   end;
-  Result := Current;
+  AddClamped := Current;
 end;
 
-{ Подію дає лише зміна обʼєднаного стану кнопок. }
+function ScaleMouseDelta(Delta: LongInt; var Remainder: LongInt): LongInt;
+var
+  Total: Int64;
+begin
+  Total := Int64(Delta) * GMouseNum + Remainder;
+  ScaleMouseDelta := LongInt(Total div GMouseDen);
+  Remainder := LongInt(Total mod GMouseDen);
+end;
+
+{ Подію дає лише зміна об~єднаного стану кнопок. }
 procedure SetButtons;
 var
   NewButtons: Byte;
@@ -316,7 +352,7 @@ procedure FeedMouse(B: Byte);
 var
   Flags: Byte;
   DX, DY: ShortInt;
-  NewX, NewY: LongInt;
+  MoveX, MoveY, NewX, NewY: LongInt;
 begin
   case GMousePhase of
     0:
@@ -346,8 +382,10 @@ begin
   if (Flags and $C0) <> 0 then Exit;  { PS/2 X/Y overflow: drop packet }
   DX := ShortInt(GMousePacket[1]);
   DY := ShortInt(GMousePacket[2]);
-  NewX := AddClamped(GMouseX, LongInt(DX), GWidth - 1);
-  NewY := AddClamped(GMouseY, -LongInt(DY), GHeight - 1);
+  MoveX := ScaleMouseDelta(LongInt(DX), GMouseRemX);
+  MoveY := ScaleMouseDelta(-LongInt(DY), GMouseRemY);
+  NewX := AddClamped(GMouseX, MoveX, GWidth - 1);
+  NewY := AddClamped(GMouseY, MoveY, GHeight - 1);
   if (NewX <> GMouseX) or (NewY <> GMouseY) then
   begin
     GMouseX := NewX;
@@ -373,6 +411,14 @@ begin
   SetButtons;
 end;
 
+procedure WsmInputFeedRelative(DX, DY, Buttons: LongInt);
+begin
+  WsmInputFeedAbsolute(
+    AddClamped(GMouseX, ScaleMouseDelta(DX, GMouseRemX), GWidth - 1),
+    AddClamped(GMouseY, ScaleMouseDelta(DY, GMouseRemY), GHeight - 1),
+    Buttons);
+end;
+
 procedure WsmInputInit(Width, Height: LongInt);
 begin
   GHead := 0;
@@ -384,6 +430,13 @@ begin
   GHeight := Height;
   GMouseX := Width div 2;
   GMouseY := Height div 2;
+  GMouseNum := 1;
+  GMouseDen := 1;
+  GMouseRemX := 0;
+  GMouseRemY := 0;
+  GHeldKey := 0;
+  GHeldScan := 0;
+  GHeldExtended := False;
   GMouseButtons := 0;
   GPsButtons := 0;
   GAbsButtons := 0;
@@ -406,7 +459,34 @@ begin
     FeedKeyboard(Byte(Raw and $FF));
 end;
 
-function WsmInputPop(out Event: TWsmInputEvent): Boolean;
+function WsmInputSetMouseScale(Num, Den: LongInt): Boolean;
+begin
+  WsmInputSetMouseScale := (Num >= 1) and (Num <= 8) and (Den >= 1) and (Den <= 8);
+  if not WsmInputSetMouseScale then
+    Exit;
+  GMouseNum := Num;
+  GMouseDen := Den;
+  GMouseRemX := 0;
+  GMouseRemY := 0;
+end;
+
+procedure WsmInputFeedKey(Key, Mods: LongInt);
+begin
+  if Key <> 0 then
+    PushEvent(WSM_EV_KEY, 0, 0, Key, Mods);
+end;
+
+function WsmInputHeldKey(var Key, Scan: LongInt; var IsExtended: Boolean;
+  var Mods: LongInt): Boolean;
+begin
+  Key := GHeldKey;
+  Scan := GHeldScan;
+  IsExtended := GHeldExtended;
+  Mods := CurrentMods;
+  WsmInputHeldKey := GHeldKey <> 0;
+end;
+
+function WsmInputPop(var Event: TWsmInputEvent): Boolean;
 begin
   if GCount = 0 then
   begin
@@ -415,27 +495,37 @@ begin
     Event.Y := 0;
     Event.Key := 0;
     Event.Mods := 0;
-    Exit(False);
+    WsmInputPop := False; Exit;
   end;
   Event := GItems[GHead];
   GHead := (GHead + 1) mod WSM_INPUT_QUEUE_CAP;
   Dec(GCount);
-  Result := True;
+  { Поспіль кілька рухів миші: потрібне лише останнє положення, інакше стіл
+    малює кожен проміжний крок і вікно відстає від курсора. Натискання й
+    клавіші між ними не переставляються. }
+  while (Event.Kind = WSM_EV_MOUSE_MOVE) and (GCount > 0) and
+        (GItems[GHead].Kind = WSM_EV_MOUSE_MOVE) do
+  begin
+    Event := GItems[GHead];
+    GHead := (GHead + 1) mod WSM_INPUT_QUEUE_CAP;
+    Dec(GCount);
+  end;
+  WsmInputPop := True;
 end;
 
 function WsmInputDropped: LongInt;
 begin
-  Result := GDropped;
+  WsmInputDropped := GDropped;
 end;
 
 function WsmInputMouseX: LongInt;
 begin
-  Result := GMouseX;
+  WsmInputMouseX := GMouseX;
 end;
 
 function WsmInputMouseY: LongInt;
 begin
-  Result := GMouseY;
+  WsmInputMouseY := GMouseY;
 end;
 
 end.

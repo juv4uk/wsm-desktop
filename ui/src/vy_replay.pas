@@ -5,12 +5,13 @@
 }
 unit vy_replay;
 
-{$mode objfpc}{$H+}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
 uses
-  vy_region, vy_frame, vy_wm;
+  vy_wm_types,
+  vy_region, vy_frame, vy_wm_paint;
 
 { Виконує один рядок журналу. Повертає '' або текст помилки. Перемальовує F по областях.
   PX, PY це поточна точка вказівника (для d і u). }
@@ -28,15 +29,15 @@ var
   Reg: TCmdRegistry;
   Damage: TRegion;
 begin
-  Result := LineToEvent(Line, PX, PY, E);
-  if (Result <> '') or (E.Kind < 0) then
+  ReplayLine := LineToEvent(Line, PX, PY, E);
+  if (ReplayLine <> '') or (E.Kind < 0) then
     Exit;
   RegInit(Reg);
   RegisterStandard(Reg);
   QueueInit(Q);
   if not QueuePush(Q, E) then
-    Exit('черга подій переповнена');
-  SetLength(Damage, 0);
+    begin ReplayLine := 'черга подій переповнена'; Exit; end;
+  RgnClear(Damage);
   while QueuePop(Q, Got) do
   begin
     if Got.Kind = evMouseMove then
@@ -46,7 +47,7 @@ begin
     end;
     CoreHandle(Wm, Reg, Got, Damage);
   end;
-  if Length(Damage) > 0 then
+  if Damage.Count > 0 then
     WmPaint(Wm, F, Damage);
 end;
 

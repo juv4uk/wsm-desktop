@@ -5,8 +5,8 @@
 - **Статус:** PCI-only; CPU ISA, повний hardware inventory та functional acceptance залишаються `NOT_VERIFIED`.
 - [English translation](HWCHECK.en.md).
 
-- Статус: **прототип v0.3.0** — збирач доказів лише для читання (read-only), а не сертифікація обладнання, оцінка сумісності чи наскрізний функціональний тест.
-- Критичний шлях: **так** — інсталятор використовує цей звіт перед записом на диск.
+- Статус: **прототип v0.3.0** - збирач доказів лише для читання (read-only), а не сертифікація обладнання, оцінка сумісності чи наскрізний функціональний тест.
+- Критичний шлях: **так** - інсталятор використовує цей звіт перед записом на диск.
 
 ## Запуск
 
@@ -27,23 +27,23 @@ v0.2 збирав ідентичність PCI та прив'язку драйв
 
 | Факт | Поле звіту | Джерело |
 | --- | --- | --- |
-| Режим завантаження UEFI або legacy BIOS | `environment.boot_mode` + `environment.boot_mode_evidence` | наявність `/sys/firmware/efi`; відсутність на x86 із DMI — це `bios`, без DMI — `unknown` |
-| Версія, дата й release BIOS | `environment.platform.bios_version`, `bios_date`, `bios_release` | `/sys/class/dmi/id/*`; дата нормалізується з `MM/DD/YYYY`, нерозбірлива — не записується |
+| Режим завантаження UEFI або legacy BIOS | `environment.boot_mode` + `environment.boot_mode_evidence` | наявність `/sys/firmware/efi`; відсутність на x86 із DMI - це `bios`, без DMI - `unknown` |
+| Версія, дата й release BIOS | `environment.platform.bios_version`, `bios_date`, `bios_release` | `/sys/class/dmi/id/*`; дата нормалізується з `MM/DD/YYYY`, нерозбірлива - не записується |
 | Мікрокод і stepping CPU | `devices[].cpu.microcode`, `stepping`, `family`, `model_number` | `/proc/cpuinfo`, резервно `/sys/devices/system/cpu/cpu0/microcode/version` |
-| PCI-ідентичність GPU і прив'язка драйвера | `devices[].identity` + `devices[].driver` | `/sys/bus/pci/devices/<bdf>/vendor`, `device`, `driver`; відсутній symlink — `none-known`, а не `unknown` |
+| PCI-ідентичність GPU і прив'язка драйвера | `devices[].identity` + `devices[].driver` | `/sys/bus/pci/devices/<bdf>/vendor`, `device`, `driver`; відсутній symlink - `none-known`, а не `unknown` |
 | Boot VGA, DRM-вузли та ширина PCIe лінка | `devices[].gpu` | `boot_vga`, `drm/card*`, `current_link_speed`, `current_link_width` |
-| Модель NIC | `devices[].identity.model` і `manufacturer` | локальний `pci.ids` як offline-база; немає файла — назви лишаються невідомими |
+| Модель NIC | `devices[].identity.model` і `manufacturer` | локальний `pci.ids` як offline-база; немає файла - назви лишаються невідомими |
 | Інтерфейси NIC | `devices[].network` | `/sys/class/net/*`, лише ті, чий `device` веде саме до цієї PCI-функції |
 | Топологія накопичувачів | `devices[].storage` | `/sys/block/<dev>/size`, `queue/*`, `removable`, `ro`, розділи, шина з предків sysfs |
 
-Правило незмінне: кожен факт або спостережений, або перелічений в `unavailable` відповідного об'єкта. Немає значення за замовчуванням, немає «приблизно SATA», немає MAC-адреси чи серійного номера.
+Правило незмінне: кожен факт або спостережений, або перелічений в `unavailable` відповідного об'єкта. Немає значення за замовчуванням, немає "приблизно SATA", немає MAC-адреси чи серійного номера.
 
 ### Чого v0.3 свідомо не збирає
 
-- Таблицю розділів (GPT/MBR), типи файлових систем і записи завантажувача — для цього потрібні block device або зовнішні утиліти, а збирач обіцяє не торкатися дисків.
-- Прапорці CPU й рівень ISA — це окремий контракт `wsm-cpu-isa/1` (`python3 -m wsm_hwcheck.isa`), а не поле звіту.
-- MAC-адреси, серійні номери, UUID, WWN — заборонені профілем приватності strict-local.
-- Декодування EDID і зв'язок «конектор → GPU» — це #18.
+- Таблицю розділів (GPT/MBR), типи файлових систем і записи завантажувача - для цього потрібні block device або зовнішні утиліти, а збирач обіцяє не торкатися дисків.
+- Прапорці CPU й рівень ISA - це окремий контракт `wsm-cpu-isa/1` (`python3 -m wsm_hwcheck.isa`), а не поле звіту.
+- MAC-адреси, серійні номери, UUID, WWN - заборонені профілем приватності strict-local.
+- Декодування EDID і зв'язок "конектор -> GPU" - це #18.
 - Runtime firmware blob'и, крім випадку, коли ядро саме про них повідомило.
 
 ## Рівень інвентаризації (v0.1)

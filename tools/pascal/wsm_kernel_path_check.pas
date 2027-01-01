@@ -2,10 +2,10 @@
 { Перевіряє дерево залежностей UI-модулів для ядрової збірки. }
 program wsm_kernel_path_check;
 
-{$mode objfpc}{$H+}{$codepage utf8}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
-  SysUtils, Classes;
+  SysUtils, Classes, cwstring;
 
 const
   DefaultSourceDir = 'ui/src';
@@ -16,8 +16,13 @@ const
     'ctypes', 'DateUtils', 'fpjson', 'jsonparser'
   );
   UnverifiedUnits: array[0..0] of string = ('Math');
-  HostOnlyUnits: array[0..2] of string = (
-    'vy_net', 'vy_shepherd', 'vy_desk_packages'
+  { Хостові одиниці: тягнуть fpjson, Classes, BaseUnix або Sockets,
+    тобто те, чого в ядрі на -Tembedded немає. vy_mcp_host - локальний
+    MCP-сервер: JSON-RPC, AF_UNIX і читання профілю доступу. Якщо він
+    колись опиниться в дереві vy_scene, перевірка скаже HOST-ONLY, а не
+    пропустить його мовчки. }
+  HostOnlyUnits: array[0..3] of string = (
+    'vy_net', 'vy_shepherd', 'vy_desk_packages', 'vy_mcp_host'
   );
   KernelExcludedUnits: array[0..0] of string = ('vy_os_host');
 
@@ -35,15 +40,15 @@ const
   IfNDefMarker = '{$IFNDEF WSM_KERNEL}';
   IfDefMarker = '{$IFDEF WSM_KERNEL}';
   { Ядро збирається з -Tembedded, тобто НЕ UNIX. Тому все під
-    {$IFDEF UNIX} у збірку ядра не входить, і звати BaseUnix у
-    vy_shepherd перешкодою — неправда. Обробляємо так само, як
+    ⟨$IFDEF UNIX⟩ у збірку ядра не входить, і звати BaseUnix у
+    vy_shepherd перешкодою - неправда. Обробляємо так само, як
     IFDEF WSM_KERNEL. }
   IfDefUnixMarker = '{$IFDEF UNIX}';
   EndIfMarker = '{$ENDIF}';
 
 function IsIdentifierChar(C: Char): Boolean;
 begin
-  Result := ((C >= 'A') and (C <= 'Z')) or
+  IsIdentifierChar := ((C >= 'A') and (C <= 'Z')) or
     ((C >= 'a') and (C <= 'z')) or
     ((C >= '0') and (C <= '9')) or (C = '_');
 end;
@@ -52,7 +57,7 @@ function ContainsIdentifier(const Source, Identifier: string): Boolean;
 var
   P, StartAt: SizeInt;
 begin
-  Result := False;
+  ContainsIdentifier := False;
   if (Source = '') or (Identifier = '') then
     Exit;
   StartAt := 1;
@@ -65,9 +70,15 @@ begin
     if (P = 1) or (not IsIdentifierChar(Source[P - 1])) then
     begin
       if P + Length(Identifier) > Length(Source) then
-        Exit(True);
+      begin
+        ContainsIdentifier := True;
+        Exit;
+      end;
       if not IsIdentifierChar(Source[P + Length(Identifier)]) then
-        Exit(True);
+      begin
+        ContainsIdentifier := True;
+        Exit;
+      end;
     end;
     StartAt := P + Length(Identifier);
   end;
@@ -79,8 +90,11 @@ var
 begin
   for I := Low(Values) to High(Values) do
     if CompareText(Value, Values[I]) = 0 then
-      Exit(True);
-  Result := False;
+    begin
+      IsInArray := True;
+      Exit;
+    end;
+  IsInArray := False;
 end;
 
 function ListContains(const Values: TStrings; const Value: string): Boolean;
@@ -89,8 +103,11 @@ var
 begin
   for I := 0 to Values.Count - 1 do
     if CompareText(Values[I], Value) = 0 then
-      Exit(True);
-  Result := False;
+    begin
+      ListContains := True;
+      Exit;
+    end;
+  ListContains := False;
 end;
 
 procedure AddUnique(const Values: TStrings; const Value: string);
@@ -104,7 +121,7 @@ var
   UpperLine, Rest: string;
   P, MarkerLength, EndAt: SizeInt;
 begin
-  Result := SourceLine;
+  StripIfNDefMarker := SourceLine;
   UpperLine := UpperCase(SourceLine);
   P := Pos(IfNDefMarker, UpperLine);
   if P = 0 then
@@ -116,7 +133,7 @@ begin
   if EndAt > 0 then
     Rest := Copy(Rest, 1, EndAt - 1);
 
-  Result := Copy(SourceLine, 1, P - 1) + Rest;
+  StripIfNDefMarker := Copy(SourceLine, 1, P - 1) + Rest;
 end;
 
 procedure BuildKernelVisibleLines(const Source: TStrings; const Output: TStrings);
@@ -134,10 +151,10 @@ begin
     UpperLine := UpperCase(LineText);
 
     { Зберігаємо історичний контракт checker-а: умовний блок
-      {$IFDEF WSM_KERNEL} ... {$ENDIF} не входить до цього звіту.
+      ⟨$IFDEF WSM_KERNEL⟩ ... ⟨$ENDIF⟩ не входить до цього звіту.
       Самі маркери IFNDEF знімаються окремо, як і в попередньому helper. }
-    { Маркер і ENDIF на одному рядку — це вбудований блок на кшталт
-      «{$IFDEF UNIX}, BaseUnix{$ENDIF};». Такий рядок пропускаємо
+    { Маркер і ENDIF на одному рядку - це вбудований блок на кшталт
+      "⟨$IFDEF UNIX⟩, BaseUnix⟨$ENDIF⟩;". Такий рядок пропускаємо
       цілком, але глибину НЕ змінюємо, інакше ENDIF уже не прийде й
       решта файла зникне зі звіту. }
     HasOpen := (Pos(IfDefMarker, UpperLine) > 0) or
@@ -167,21 +184,24 @@ var
   S: string;
 begin
   S := TrimLeft(Text);
-  Result := False;
+  StartsWithWord := False;
   if Length(S) < Length(WordText) then
     Exit;
   if CompareText(Copy(S, 1, Length(WordText)), WordText) <> 0 then
     Exit;
   if Length(S) = Length(WordText) then
-    Exit(True);
-  Result := not IsIdentifierChar(S[Length(WordText) + 1]);
+  begin
+    StartsWithWord := True;
+    Exit;
+  end;
+  StartsWithWord := not IsIdentifierChar(S[Length(WordText) + 1]);
 end;
 
 function IsUnitToken(const Token: string): Boolean;
 var
   I: LongInt;
 begin
-  Result := False;
+  IsUnitToken := False;
   if Token = '' then
     Exit;
   if not (((Token[1] >= 'A') and (Token[1] <= 'Z')) or
@@ -194,7 +214,7 @@ begin
             ((Token[I] >= '0') and (Token[I] <= '9')) or
             (Token[I] = '_') or (Token[I] = '.')) then
       Exit;
-  Result := True;
+  IsUnitToken := True;
 end;
 
 procedure AddUsesTokens(const Clause: string; const Dependencies: TStrings);
@@ -230,10 +250,9 @@ var
   LineText, Clause: string;
   InUses: Boolean;
 begin
-  Result := TStringList.Create;
+  ExtractUses := TStringList.Create;
   VisibleLines := TStringList.Create;
-  try
-    BuildKernelVisibleLines(Source, VisibleLines);
+  BuildKernelVisibleLines(Source, VisibleLines);
     InUses := False;
     Clause := '';
 
@@ -257,15 +276,13 @@ begin
         P := Pos(';', Clause);
         if P > 0 then
         begin
-          AddUsesTokens(Copy(Clause, 1, P - 1), Result);
+          AddUsesTokens(Copy(Clause, 1, P - 1), ExtractUses);
           Clause := '';
           InUses := False;
         end;
       end;
     end;
-  finally
-    VisibleLines.Free;
-  end;
+  VisibleLines.Free;
 end;
 
 function SourceUsesSysUtils(const Source: TStrings): Boolean;
@@ -279,8 +296,11 @@ begin
 
   for I := Low(SysUtilsNames) to High(SysUtilsNames) do
     if ContainsIdentifier(NamesText, SysUtilsNames[I]) then
-      Exit(True);
-  Result := False;
+    begin
+      SourceUsesSysUtils := True;
+      Exit;
+    end;
+  SourceUsesSysUtils := False;
 end;
 
 procedure PrintList(const Header: string; const Items: TStrings);
@@ -302,8 +322,9 @@ var
   UnitName, FileName, BadUnits, MaybeUnits: string;
   I, J, ModuleCount: LongInt;
   HasRealSysUtils: Boolean;
+  Outcome: LongInt;
 begin
-  Result := 2;
+  Outcome := 2;
   Queue := TStringList.Create;
   Seen := TStringList.Create;
   Blockers := TStringList.Create;
@@ -311,10 +332,9 @@ begin
   HostOnly := TStringList.Create;
   Vestigial := TStringList.Create;
   SourceLines := TStringList.Create;
-  try
-    Queue.Add(RootUnit);
-    ModuleCount := 0;
-    I := 0;
+  Queue.Add(RootUnit);
+  ModuleCount := 0;
+  I := 0;
 
     while I < Queue.Count do
     begin
@@ -334,8 +354,7 @@ begin
       Inc(ModuleCount);
       SourceLines.LoadFromFile(FileName);
       Dependencies := ExtractUses(SourceLines);
-      try
-        HasRealSysUtils := True;
+      HasRealSysUtils := True;
         if ListContains(Dependencies, 'SysUtils') then
         begin
           HasRealSysUtils := SourceUsesSysUtils(SourceLines);
@@ -381,9 +400,7 @@ begin
           if not ListContains(Seen, Dependencies[J]) and
              not ListContains(Queue, Dependencies[J]) then
             Queue.Add(Dependencies[J]);
-      finally
-        Dependencies.Free;
-      end;
+      Dependencies.Free;
     end;
 
     PrintList(
@@ -397,7 +414,7 @@ begin
         'KERNEL-PATH-VESTIGIAL: SysUtils оголошено, але з нього нічого не вжито',
         Vestigial
       );
-      WriteLn('Це не залежність — досить прибрати ім''я з uses.');
+      WriteLn('Це не залежність - досить прибрати ім''я з uses.');
       WriteLn;
     end;
 
@@ -418,35 +435,42 @@ begin
       for J := 0 to Blockers.Count - 1 do
         WriteLn(Blockers[J]);
       WriteLn('Ці модулі тягнуть юніти, яких у ядрі немає.');
-      Exit(1);
-    end;
-
-    if HostOnly.Count > 0 then
+      Outcome := 1;
+    end
+    else if HostOnly.Count > 0 then
     begin
       WriteLn('KERNEL-PATH-PENDING: ', ModuleCount,
         ' модулів у дереві ', RootUnit, '.');
-      WriteLn('Мігрувати нічого — лишилось відчепити чуже.');
-      Exit(2);
+      WriteLn('Мігрувати нічого - лишилось відчепити чуже.');
+      Outcome := 2;
+    end
+    else
+    begin
+      WriteLn('KERNEL-PATH-OK: ', ModuleCount,
+        ' модулів у дереві ', RootUnit, ', чужого немає');
+      Outcome := 0;
     end;
 
-    WriteLn('KERNEL-PATH-OK: ', ModuleCount,
-      ' модулів у дереві ', RootUnit, ', чужого немає');
-    Result := 0;
-  finally
-    SourceLines.Free;
-    Vestigial.Free;
-    HostOnly.Free;
-    Unverified.Free;
-    Blockers.Free;
-    Seen.Free;
-    Queue.Free;
-  end;
+  SourceLines.Free;
+  Vestigial.Free;
+  HostOnly.Free;
+  Unverified.Free;
+  Blockers.Free;
+  Seen.Free;
+  Queue.Free;
+  AnalyzeTree := Outcome;
 end;
 
 procedure AssertSelfTest(Condition: Boolean; const What: string);
 begin
   if not Condition then
-    raise Exception.Create('selftest failed: ' + What);
+  begin
+    { Раніше raise Exception.Create ловився в кінці програми й друкувався
+      як 'wsm-kernel-path-check: selftest failed: ...' з кодом 2. Тепер
+      без exceptions - той самий текст у StdErr і той самий код 2. }
+    WriteLn(StdErr, 'wsm-kernel-path-check: selftest failed: ', What);
+    Halt(2);
+  end;
 end;
 
 procedure RunSelfTest;
@@ -454,56 +478,50 @@ var
   SourceLines, Dependencies: TStringList;
 begin
   SourceLines := TStringList.Create;
-  try
-    SourceLines.Add('unit sample;');
-    SourceLines.Add('interface');
-    SourceLines.Add('uses');
-    SourceLines.Add('  SysUtils,');
-    SourceLines.Add('  {$IFDEF WSM_KERNEL}');
-    SourceLines.Add('  hidden_kernel_unit,');
-    SourceLines.Add('  {$ENDIF}');
-    SourceLines.Add('  {$IFNDEF WSM_KERNEL}kept_conditional_unit,{$ENDIF}');
-    SourceLines.Add('  vy_frame;');
-    SourceLines.Add('implementation');
-    SourceLines.Add('uses');
-    SourceLines.Add('  BaseUnix;');
-    SourceLines.Add('end.');
+  SourceLines.Add('unit sample;');
+  SourceLines.Add('interface');
+  SourceLines.Add('uses');
+  SourceLines.Add('  SysUtils,');
+  SourceLines.Add('  {$IFDEF WSM_KERNEL}');
+  SourceLines.Add('  hidden_kernel_unit,');
+  SourceLines.Add('  {$ENDIF}');
+  SourceLines.Add('  {$IFNDEF WSM_KERNEL}kept_conditional_unit,{$ENDIF}');
+  SourceLines.Add('  vy_frame;');
+  SourceLines.Add('implementation');
+  SourceLines.Add('uses');
+  SourceLines.Add('  BaseUnix;');
+  SourceLines.Add('end.');
 
-    Dependencies := ExtractUses(SourceLines);
-    try
-      AssertSelfTest(Dependencies.Count = 4,
-        'reads interface and implementation uses');
-      AssertSelfTest(ListContains(Dependencies, 'SysUtils'),
-        'keeps unconditional interface dependency');
-      AssertSelfTest(ListContains(Dependencies, 'kept_conditional_unit'),
-        'preserves IFNDEF dependency contract');
-      AssertSelfTest(ListContains(Dependencies, 'vy_frame'),
-        'keeps dependency after conditional section');
-      AssertSelfTest(ListContains(Dependencies, 'BaseUnix'),
-        'reads implementation dependency');
-      AssertSelfTest(not ListContains(Dependencies, 'hidden_kernel_unit'),
-        'skips IFDEF WSM_KERNEL block');
-    finally
-      Dependencies.Free;
-    end;
+  Dependencies := ExtractUses(SourceLines);
+  AssertSelfTest(Dependencies.Count = 4,
+    'reads interface and implementation uses');
+  AssertSelfTest(ListContains(Dependencies, 'SysUtils'),
+    'keeps unconditional interface dependency');
+  AssertSelfTest(ListContains(Dependencies, 'kept_conditional_unit'),
+    'preserves IFNDEF dependency contract');
+  AssertSelfTest(ListContains(Dependencies, 'vy_frame'),
+    'keeps dependency after conditional section');
+  AssertSelfTest(ListContains(Dependencies, 'BaseUnix'),
+    'reads implementation dependency');
+  AssertSelfTest(not ListContains(Dependencies, 'hidden_kernel_unit'),
+    'skips IFDEF WSM_KERNEL block');
+  Dependencies.Free;
 
-    AssertSelfTest(ContainsIdentifier('begin FileExists(Path); end.', 'FileExists'),
-      'recognizes a SysUtils identifier');
-    AssertSelfTest(not ContainsIdentifier('begin MyFileExistsSuffix(Path); end.',
-      'FileExists'), 'does not match an identifier substring');
-    AssertSelfTest(IsInArray('SysUtils', ForbiddenUnits),
-      'recognizes forbidden units');
-    AssertSelfTest(IsInArray('vy_net', HostOnlyUnits),
-      'recognizes host-only modules');
-    AssertSelfTest(IsInArray('Math', UnverifiedUnits),
-      'keeps unverified units separate from blockers');
-    AssertSelfTest(IsInArray('vy_os_host', KernelExcludedUnits),
-      'excludes host implementation module');
+  AssertSelfTest(ContainsIdentifier('begin FileExists(Path); end.', 'FileExists'),
+    'recognizes a SysUtils identifier');
+  AssertSelfTest(not ContainsIdentifier('begin MyFileExistsSuffix(Path); end.',
+    'FileExists'), 'does not match an identifier substring');
+  AssertSelfTest(IsInArray('SysUtils', ForbiddenUnits),
+    'recognizes forbidden units');
+  AssertSelfTest(IsInArray('vy_net', HostOnlyUnits),
+    'recognizes host-only modules');
+  AssertSelfTest(IsInArray('Math', UnverifiedUnits),
+    'keeps unverified units separate from blockers');
+  AssertSelfTest(IsInArray('vy_os_host', KernelExcludedUnits),
+    'excludes host implementation module');
 
-    WriteLn('wsm_kernel_path_check selftest: PASS (uses clauses and kernel directives)');
-  finally
-    SourceLines.Free;
-  end;
+  WriteLn('wsm_kernel_path_check selftest: PASS (uses clauses and kernel directives)');
+  SourceLines.Free;
 end;
 
 procedure PrintUsage;
@@ -515,44 +533,36 @@ var
   SourceDir, RootUnit, Arg: string;
   I: LongInt;
 begin
-  try
-    if (ParamCount = 1) and (ParamStr(1) = '--selftest') then
-    begin
-      RunSelfTest;
-      Halt(0);
-    end;
-
-    if (ParamCount = 1) and (ParamStr(1) = '--help') then
-    begin
-      PrintUsage;
-      Halt(0);
-    end;
-
-    if ParamCount > 2 then
-    begin
-      PrintUsage;
-      Halt(2);
-    end;
-
-    SourceDir := DefaultSourceDir;
-    RootUnit := DefaultRootUnit;
-    if ParamCount >= 1 then
-      SourceDir := ParamStr(1);
-    if ParamCount >= 2 then
-      RootUnit := ParamStr(2);
-
-    if (SourceDir = '') or (RootUnit = '') then
-    begin
-      PrintUsage;
-      Halt(2);
-    end;
-
-    Halt(AnalyzeTree(SourceDir, RootUnit));
-  except
-    on E: Exception do
-    begin
-      WriteLn(StdErr, 'wsm-kernel-path-check: ', E.Message);
-      Halt(2);
-    end;
+  if (ParamCount = 1) and (ParamStr(1) = '--selftest') then
+  begin
+    RunSelfTest;
+    Halt(0);
   end;
+
+  if (ParamCount = 1) and (ParamStr(1) = '--help') then
+  begin
+    PrintUsage;
+    Halt(0);
+  end;
+
+  if ParamCount > 2 then
+  begin
+    PrintUsage;
+    Halt(2);
+  end;
+
+  SourceDir := DefaultSourceDir;
+  RootUnit := DefaultRootUnit;
+  if ParamCount >= 1 then
+    SourceDir := ParamStr(1);
+  if ParamCount >= 2 then
+    RootUnit := ParamStr(2);
+
+  if (SourceDir = '') or (RootUnit = '') then
+  begin
+    PrintUsage;
+    Halt(2);
+  end;
+
+  Halt(AnalyzeTree(SourceDir, RootUnit));
 end.

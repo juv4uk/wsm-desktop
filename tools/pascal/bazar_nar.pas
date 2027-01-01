@@ -1,10 +1,10 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 Vyshnia authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 {
   bazar_nar: детермінований архів папки (NAR) для bazar.
   Формат і правила розпакування описані в bazar.pas.
 }
-{$mode objfpc}{$H+}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 unit bazar_nar;
 
 interface
@@ -12,29 +12,35 @@ interface
 uses
   SysUtils, Classes;
 
+type
+  { Тип для сумісності з ще не переведеними bazar-модулями: сам bazar_nar
+    винятків не піднімає, але ті файли ще на objfpc і ловлять ENar. }
+  ENar = Exception;
+
 const
   Magic = 'nix-archive-1';
   NarMaxDepth = 256;
   NarMaxNodes = 65536;
   NarMaxToken = 1 shl 20;
 
-type
-  ENar = class(Exception);
-
-procedure NarPack(const Dir: string; S: TStream);
+function NarPack(const Dir: string; S: TStream; var Err: string): Boolean;
 { Потокове SHA-256 NAR-представлення каталогу через приватний scratch-файл. }
-function NarHash(const Dir: string): string;
+function NarHash(const Dir: string; var Err: string): string;
 { Розпаковує в нову (неіснуючу) папку Dir; наявну не перезаписує. }
-procedure NarUnpack(S: TStream; const Dir: string);
+function NarUnpack(S: TStream; const Dir: string; var Err: string): Boolean;
 function NarTokenLengthAllowed(Len: QWord): Boolean;
-procedure PutStr(S: TStream; const T: string);
+{ Правило імен записів NAR: порожнє ім'я, «.», «..», будь-який «/», «\» і NUL
+  заборонені. Експортовано, щоб самотест перевіряв рівно це правило — так само,
+  як його перевіряє спільна таблиця ecosystem/scripts/spilne/nar-imena.tsv. }
+function CheckName(const N: string; var Err: string): Boolean;
+function PutStr(S: TStream; const T: string; var Err: string): Boolean;
 function IsLink(const Path: string): Boolean;
 function PathExistsNoFollow(const Path: string): Boolean;
 { True only for an ordinary file (uses lstat on Unix; does not follow symlinks). }
 function IsRegularFile(const Path: string): Boolean;
 function IsExec(const Path: string): Boolean;
 function LinkTarget(const Path: string): string;
-function ByteLess(const A, B: string): Integer;
+function ByteLess(const A, B: RawByteString): LongInt;
 { Видаляє дерево, не ходячи за символьними посиланнями. }
 procedure RemoveTree(const Dir: string);
 
@@ -56,7 +62,7 @@ type
 procedure PutU64(S: TStream; V: QWord);
 var
   B: array[0..7] of Byte;
-  I: Integer;
+  I: LongInt;
 begin
   for I := 0 to 7 do
   begin
@@ -69,9 +75,9 @@ end;
 procedure PutPad(S: TStream; Len: QWord);
 var
   Z: array[0..7] of Byte;
-  N: Integer;
+  N: LongInt;
 begin
-  N := Integer((8 - (Len and 7)) and 7);
+  N := LongInt((8 - (Len and 7)) and 7);
   if N > 0 then
   begin
     FillChar(Z, SizeOf(Z), 0);
@@ -81,17 +87,22 @@ end;
 
 function NarTokenLengthAllowed(Len: QWord): Boolean;
 begin
-  Result := Len <= NarMaxToken;
+  NarTokenLengthAllowed := Len <= NarMaxToken;
 end;
 
-procedure PutStr(S: TStream; const T: string);
+function PutStr(S: TStream; const T: string; var Err: string): Boolean;
 begin
+  Err := '';
   if not NarTokenLengthAllowed(QWord(Length(T))) then
-    raise ENar.Create('службовий рядок NAR завеликий (понад 1 MiB)');
+  begin
+    Err := 'службовий рядок NAR завеликий (понад 1 MiB)';
+    Exit(False);
+  end;
   PutU64(S, Length(T));
   if Length(T) > 0 then
     S.WriteBuffer(T[1], Length(T));
   PutPad(S, Length(T));
+  PutStr := True;
 end;
 
 function IsLink(const Path: string): Boolean;
@@ -99,11 +110,11 @@ function IsLink(const Path: string): Boolean;
 var
   St: Stat;
 begin
-  Result := (fpLStat(Path, St) = 0) and fpS_ISLNK(St.st_mode);
+  IsLink := (fpLStat(Path, St) = 0) and fpS_ISLNK(St.st_mode);
 end;
 {$ELSE}
 begin
-  Result := False;
+  IsLink := False;
 end;
 {$ENDIF}
 
@@ -112,11 +123,11 @@ function PathExistsNoFollow(const Path: string): Boolean;
 var
   St: Stat;
 begin
-  Result := fpLStat(Path, St) = 0;
+  PathExistsNoFollow := fpLStat(Path, St) = 0;
 end;
 {$ELSE}
 begin
-  Result := FileExists(Path) or DirectoryExists(Path);
+  PathExistsNoFollow := FileExists(Path) or DirectoryExists(Path);
 end;
 {$ENDIF}
 
@@ -125,11 +136,11 @@ function IsRegularFile(const Path: string): Boolean;
 var
   St: Stat;
 begin
-  Result := (fpLStat(Path, St) = 0) and fpS_ISREG(St.st_mode);
+  IsRegularFile := (fpLStat(Path, St) = 0) and fpS_ISREG(St.st_mode);
 end;
 {$ELSE}
 begin
-  Result := FileExists(Path) and (not DirectoryExists(Path)) and (not IsLink(Path));
+  IsRegularFile := FileExists(Path) and (not DirectoryExists(Path)) and (not IsLink(Path));
 end;
 {$ENDIF}
 
@@ -138,31 +149,57 @@ function IsExec(const Path: string): Boolean;
 var
   St: Stat;
 begin
-  Result := (fpStat(Path, St) = 0) and ((St.st_mode and S_IXUSR) <> 0);
+  IsExec := (fpStat(Path, St) = 0) and ((St.st_mode and S_IXUSR) <> 0);
 end;
 {$ELSE}
 begin
-  Result := False;
+  IsExec := False;
 end;
 {$ENDIF}
 
 function LinkTarget(const Path: string): string;
 begin
 {$IFDEF UNIX}
-  Result := fpReadLink(Path);
+  LinkTarget := fpReadLink(Path);
 {$ELSE}
-  Result := '';
+  LinkTarget := '';
 {$ENDIF}
 end;
 
-function ByteLess(const A, B: string): Integer;
+function ByteLess(const A, B: RawByteString): LongInt;
+var
+  I, CommonLength: SizeInt;
 begin
-  Result := CompareStr(A, B);   { побайтове порівняння: порядок однаковий на всіх системах }
+  { NAR імена — байтові послідовності, не мовний текст. Не передавати їх
+    через CompareStr: порядок має бути однаковим за будь-якої codepage. }
+  if Length(A) < Length(B) then
+    CommonLength := Length(A)
+  else
+    CommonLength := Length(B);
+  for I := 1 to CommonLength do
+  begin
+    if Ord(A[I]) < Ord(B[I]) then
+    begin
+      ByteLess := -1;
+      Exit;
+    end;
+    if Ord(A[I]) > Ord(B[I]) then
+    begin
+      ByteLess := 1;
+      Exit;
+    end;
+  end;
+  if Length(A) < Length(B) then
+    ByteLess := -1
+  else if Length(A) > Length(B) then
+    ByteLess := 1
+  else
+    ByteLess := 0;
 end;
 
-procedure SiftDownNames(L: TStringList; Start, Count: Integer);
+procedure SiftDownNames(L: TStringList; Start, Count: LongInt);
 var
-  Root, Child: Integer;
+  Root, Child: LongInt;
   T: string;
 begin
   Root := Start;
@@ -184,7 +221,7 @@ end;
   Insertion sort made a directory with 65k entries a quadratic CPU trap. }
 procedure SortNames(L: TStringList);
 var
-  Start, Finish: Integer;
+  Start, Finish: LongInt;
   T: string;
 begin
   if L.Count < 2 then
@@ -200,239 +237,345 @@ begin
   end;
 end;
 
-procedure CheckName(const N: string); forward;
-
-procedure PackNode(S: TStream; const Path: string; Depth: LongInt;
-  var NodeCount: LongInt);
+function PackNode(S: TStream; const Path: string; Depth: LongInt;
+  var NodeCount: LongInt; var Err: string): Boolean;
 var
   F: TFileStream;
   Names: TStringList;
   SR: TSearchRec;
-  I: Integer;
+  I: LongInt;
   Size: Int64;
+  Ok: Boolean;
 begin
+  Err := '';
   if Depth > NarMaxDepth then
-    raise ENar.Create('дерево для NAR має надмірну глибину (понад ' +
-      IntToStr(NarMaxDepth) + ')');
+  begin
+    Err := 'дерево для NAR має надмірну глибину (понад ' + IntToStr(NarMaxDepth) + ')';
+    Exit(False);
+  end;
   if NodeCount >= NarMaxNodes then
-    raise ENar.Create('дерево для NAR має забагато вузлів (понад ' +
-      IntToStr(NarMaxNodes) + ')');
+  begin
+    Err := 'дерево для NAR має забагато вузлів (понад ' + IntToStr(NarMaxNodes) + ')';
+    Exit(False);
+  end;
   Inc(NodeCount);
-  PutStr(S, '(');
-  PutStr(S, 'type');
+  if not (PutStr(S, '(', Err) and PutStr(S, 'type', Err)) then
+    Exit(False);
   if IsLink(Path) then
   begin
-    PutStr(S, 'symlink');
-    PutStr(S, 'target');
-    PutStr(S, LinkTarget(Path));
+    if not (PutStr(S, 'symlink', Err) and PutStr(S, 'target', Err) and
+            PutStr(S, LinkTarget(Path), Err)) then
+      Exit(False);
   end
   else if DirectoryExists(Path) then
   begin
-    PutStr(S, 'directory');
+    if not PutStr(S, 'directory', Err) then
+      Exit(False);
     Names := TStringList.Create;
-    try
-      if FindFirst(IncludeTrailingPathDelimiter(Path) + '*', faAnyFile, SR) <> 0 then
-        raise ENar.Create('не вдалося перелічити каталог для NAR: ' + Path);
-      try
-        repeat
-          if (SR.Name <> '.') and (SR.Name <> '..') then
+    if FindFirst(IncludeTrailingPathDelimiter(Path) + '*', faAnyFile, SR) <> 0 then
+    begin
+      Err := 'не вдалося перелічити каталог для NAR: ' + Path;
+      Ok := False;
+    end
+    else
+    begin
+      Ok := True;
+      repeat
+        if (SR.Name <> '.') and (SR.Name <> '..') then
+        begin
+          { Обмежуємо пам'ять до накопичення всіх імен каталогу. }
+          if NodeCount + Names.Count >= NarMaxNodes then
           begin
-            { Обмежуємо пам'ять до накопичення всіх імен каталогу. }
-            if NodeCount + Names.Count >= NarMaxNodes then
-              raise ENar.Create('дерево для NAR має забагато вузлів (понад ' +
-                IntToStr(NarMaxNodes) + ')');
-            Names.Add(SR.Name);
+            Err := 'дерево для NAR має забагато вузлів (понад ' +
+              IntToStr(NarMaxNodes) + ')';
+            Ok := False;
+            Break;
           end;
-        until FindNext(SR) <> 0;
-      finally
-        FindClose(SR);
-      end;
+          Names.Add(SR.Name);
+        end;
+      until FindNext(SR) <> 0;
+      FindClose(SR);
+    end;
+    if Ok then
+    begin
       SortNames(Names);
       for I := 0 to Names.Count - 1 do
       begin
-        { Пакувальник і розпаковувач мають приймати ту саму переносиму граматику імен. }
-        CheckName(Names[I]);
-        PutStr(S, 'entry');
-        PutStr(S, '(');
-        PutStr(S, 'name');
-        PutStr(S, Names[I]);
-        PutStr(S, 'node');
-        PackNode(S, IncludeTrailingPathDelimiter(Path) + Names[I],
-          Depth + 1, NodeCount);
-        PutStr(S, ')');
+        { Пакувальник і розпаковувач мають приймати ту саму переносну граматику імен. }
+        if not CheckName(Names[I], Err) then
+        begin
+          Ok := False;
+          Break;
+        end;
+        if not (PutStr(S, 'entry', Err) and PutStr(S, '(', Err) and
+                PutStr(S, 'name', Err) and PutStr(S, Names[I], Err) and
+                PutStr(S, 'node', Err)) then
+        begin
+          Ok := False;
+          Break;
+        end;
+        if not PackNode(S, IncludeTrailingPathDelimiter(Path) + Names[I],
+          Depth + 1, NodeCount, Err) then
+        begin
+          Ok := False;
+          Break;
+        end;
+        if not PutStr(S, ')', Err) then
+        begin
+          Ok := False;
+          Break;
+        end;
       end;
-    finally
-      Names.Free;
     end;
+    Names.Free;
+    if not Ok then
+      Exit(False);
   end
   else if IsRegularFile(Path) then
   begin
-    PutStr(S, 'regular');
+    if not PutStr(S, 'regular', Err) then
+      Exit(False);
     if IsExec(Path) then
     begin
-      PutStr(S, 'executable');
-      PutStr(S, '');
+      if not (PutStr(S, 'executable', Err) and PutStr(S, '', Err)) then
+        Exit(False);
     end;
-    PutStr(S, 'contents');
+    if not PutStr(S, 'contents', Err) then
+      Exit(False);
     F := TFileStream.Create(Path, fmOpenRead or fmShareDenyWrite);
-    try
-      Size := F.Size;
-      PutU64(S, QWord(Size));
-      if Size > 0 then
-        S.CopyFrom(F, Size);
-      PutPad(S, QWord(Size));
-    finally
-      F.Free;
-    end;
+    Size := F.Size;
+    PutU64(S, QWord(Size));
+    if Size > 0 then
+      S.CopyFrom(F, Size);
+    PutPad(S, QWord(Size));
+    F.Free;
   end
   else
-    raise ENar.Create('непідтримуваний тип файлової системи у NAR: ' + Path +
-      ' (дозволено: звичайний файл, каталог або symlink)');
-  PutStr(S, ')');
+  begin
+    Err := 'непідтримуваний тип файлової системи у NAR: ' + Path +
+      ' (дозволено: звичайний файл, каталог або symlink)';
+    Exit(False);
+  end;
+  PackNode := PutStr(S, ')', Err);
 end;
 
-procedure NarPack(const Dir: string; S: TStream);
+function NarPack(const Dir: string; S: TStream; var Err: string): Boolean;
 var
   NodeCount: LongInt;
 begin
+  Err := '';
   if not (DirectoryExists(Dir) or FileExists(Dir)) then
-    raise ENar.Create('немає що пакувати: ' + Dir);
+  begin
+    Err := 'немає що пакувати: ' + Dir;
+    Exit(False);
+  end;
   NodeCount := 0;
-  PutStr(S, Magic);
-  PackNode(S, ExcludeTrailingPathDelimiter(Dir), 0, NodeCount);
+  if not PutStr(S, Magic, Err) then
+    Exit(False);
+  NarPack := PackNode(S, ExcludeTrailingPathDelimiter(Dir), 0, NodeCount, Err);
 end;
+
 
 { ---------- читання ---------- }
 
-function GetU64(S: TStream): QWord;
+function GetU64(S: TStream; var Value: QWord; var Err: string): Boolean;
 var
   B: array[0..7] of Byte;
-  I: Integer;
+  I: LongInt;
 begin
+  Err := '';
+  Value := 0;
   if S.Read(B, 8) <> 8 then
-    raise ENar.Create('архів обірвано');
-  Result := 0;
+  begin
+    Err := 'архів обірвано';
+    Exit(False);
+  end;
   for I := 7 downto 0 do
-    Result := (Result shl 8) or B[I];
+    Value := (Value shl 8) or B[I];
+  GetU64 := True;
 end;
 
-procedure SkipPad(S: TStream; Len: QWord);
+function SkipPad(S: TStream; Len: QWord; var Err: string): Boolean;
 var
   Z: array[0..7] of Byte;
-  N, I: Integer;
+  N, I: LongInt;
 begin
-  N := Integer((8 - (Len and 7)) and 7);
+  Err := '';
+  N := LongInt((8 - (Len and 7)) and 7);
   if N > 0 then
   begin
     if S.Read(Z, N) <> N then
-      raise ENar.Create('архів обірвано');
+    begin
+      Err := 'архів обірвано';
+      Exit(False);
+    end;
     for I := 0 to N - 1 do
       if Z[I] <> 0 then
-        raise ENar.Create('доповнення не з нулів');
+      begin
+        Err := 'доповнення не з нулів';
+        Exit(False);
+      end;
   end;
+  SkipPad := True;
 end;
 
-function GetStr(S: TStream): string;
+function GetStr(S: TStream; var Value: string; var Err: string): Boolean;
 var
   L: QWord;
 begin
-  L := GetU64(S);
+  Err := '';
+  Value := '';
+  if not GetU64(S, L, Err) then
+    Exit(False);
   if not NarTokenLengthAllowed(L) then
-    raise ENar.Create('рядок завеликий');
-  SetLength(Result, Integer(L));
+  begin
+    Err := 'рядок завеликий';
+    Exit(False);
+  end;
+  SetLength(Value, LongInt(L));
   if L > 0 then
-    if S.Read(Result[1], Integer(L)) <> Integer(L) then
-      raise ENar.Create('архів обірвано');
-  SkipPad(S, L);
+    if S.Read(Value[1], LongInt(L)) <> LongInt(L) then
+    begin
+      Err := 'архів обірвано';
+      Exit(False);
+    end;
+  if not SkipPad(S, L, Err) then
+    Exit(False);
+  GetStr := True;
 end;
 
-procedure Expect(S: TStream; const Want: string);
+function Expect(S: TStream; const Want: string; var Err: string): Boolean;
 var
   Got: string;
 begin
-  Got := GetStr(S);
+  Err := '';
+  if not GetStr(S, Got, Err) then
+    Exit(False);
   if Got <> Want then
-    raise ENar.Create('очікувалось «' + Want + '», знайдено «' + Got + '»');
+  begin
+    Err := 'очікувалось "' + Want + '", знайдено "' + Got + '"';
+    Exit(False);
+  end;
+  Expect := True;
 end;
 
-procedure CheckName(const N: string);
+function CheckName(const N: string; var Err: string): Boolean;
 begin
+  Err := '';
   if (N = '') or (N = '.') or (N = '..') or (Pos('/', N) > 0) or (Pos('\', N) > 0) or (Pos(#0, N) > 0) then
-    raise ENar.Create('недопустиме ім''я в архіві: «' + N + '»');
+  begin
+    Err := 'недопустиме ім''я в архіві: "' + N + '"';
+    Exit(False);
+  end;
+  CheckName := True;
 end;
 
 {$IFNDEF UNIX}
-procedure UnpackNodePath(S: TStream; const Path: string; Depth: LongInt;
-  var NodeCount: LongInt; var Buffer: TNarIoBuffer);
+function UnpackNodePath(S: TStream; const Path: string; Depth: LongInt;
+  var NodeCount: LongInt; var Buffer: TNarIoBuffer; var Err: string): Boolean;
 var
   Typ, Tok, Name, Prev, Target: string;
   Len, Left: QWord;
-  Exec: Boolean;
+  Exec, Ok: Boolean;
   F: TFileStream;
-  N: Integer;
+  N: LongInt;
 begin
+  Err := '';
   if Depth > NarMaxDepth then
-    raise ENar.Create('архів має надмірну глибину дерева (понад ' +
-      IntToStr(NarMaxDepth) + ')');
+  begin
+    Err := 'архів має надмірну глибину дерева (понад ' + IntToStr(NarMaxDepth) + ')';
+    Exit(False);
+  end;
   if NodeCount >= NarMaxNodes then
-    raise ENar.Create('архів має забагато вузлів (понад ' +
-      IntToStr(NarMaxNodes) + ')');
+  begin
+    Err := 'архів має забагато вузлів (понад ' + IntToStr(NarMaxNodes) + ')';
+    Exit(False);
+  end;
   Inc(NodeCount);
-  Expect(S, '(');
-  Expect(S, 'type');
-  Typ := GetStr(S);
+  if not (Expect(S, '(', Err) and Expect(S, 'type', Err)) then
+    Exit(False);
+  if not GetStr(S, Typ, Err) then
+    Exit(False);
   if Typ = 'directory' then
   begin
     if not CreateDir(Path) then
-      raise ENar.Create('не вдалось створити папку ' + Path);
+    begin
+      Err := 'не вдалось створити папку ' + Path;
+      Exit(False);
+    end;
     Prev := '';
     while True do
     begin
-      Tok := GetStr(S);
+      if not GetStr(S, Tok, Err) then
+        Exit(False);
       if Tok = ')' then
-        Exit;
+        Exit(True);
       if Tok <> 'entry' then
-        raise ENar.Create('очікувалось entry або «)», знайдено «' + Tok + '»');
-      Expect(S, '(');
-      Expect(S, 'name');
-      Name := GetStr(S);
-      CheckName(Name);
+      begin
+        Err := 'очікувалось entry або ")", знайдено "' + Tok + '"';
+        Exit(False);
+      end;
+      if not (Expect(S, '(', Err) and Expect(S, 'name', Err)) then
+        Exit(False);
+      if not GetStr(S, Name, Err) then
+        Exit(False);
+      if not CheckName(Name, Err) then
+        Exit(False);
       if (Prev <> '') and (ByteLess(Prev, Name) >= 0) then
-        raise ENar.Create('імена в папці не за порядком: «' + Name + '»');
+      begin
+        Err := 'імена в папці не за порядком: "' + Name + '"';
+        Exit(False);
+      end;
       Prev := Name;
-      Expect(S, 'node');
-      UnpackNodePath(S, IncludeTrailingPathDelimiter(Path) + Name, Depth + 1, NodeCount, Buffer);
-      Expect(S, ')');
+      if not Expect(S, 'node', Err) then
+        Exit(False);
+      if not UnpackNodePath(S, IncludeTrailingPathDelimiter(Path) + Name,
+        Depth + 1, NodeCount, Buffer, Err) then
+        Exit(False);
+      if not Expect(S, ')', Err) then
+        Exit(False);
     end;
   end
   else if Typ = 'regular' then
   begin
     Exec := False;
-    Tok := GetStr(S);
+    if not GetStr(S, Tok, Err) then
+      Exit(False);
     if Tok = 'executable' then
     begin
-      Expect(S, '');
+      if not Expect(S, '', Err) then
+        Exit(False);
       Exec := True;
-      Tok := GetStr(S);
+      if not GetStr(S, Tok, Err) then
+        Exit(False);
     end;
     if Tok <> 'contents' then
-      raise ENar.Create('очікувалось contents, знайдено «' + Tok + '»');
-    Len := GetU64(S);
-    F := TFileStream.Create(Path, fmCreate);
-    try
-      Left := Len;
-      while Left > 0 do
-      begin
-        if Left > SizeOf(Buffer) then N := SizeOf(Buffer) else N := Integer(Left);
-        if S.Read(Buffer, N) <> N then
-          raise ENar.Create('архів обірвано');
-        F.WriteBuffer(Buffer, N);
-        Dec(Left, N);
-      end;
-    finally
-      F.Free;
+    begin
+      Err := 'очікувалось contents, знайдено "' + Tok + '"';
+      Exit(False);
     end;
-    SkipPad(S, Len);
+    if not GetU64(S, Len, Err) then
+      Exit(False);
+    F := TFileStream.Create(Path, fmCreate);
+    Ok := True;
+    Left := Len;
+    while Left > 0 do
+    begin
+      if Left > SizeOf(Buffer) then N := SizeOf(Buffer) else N := LongInt(Left);
+      if S.Read(Buffer, N) <> N then
+      begin
+        Err := 'архів обірвано';
+        Ok := False;
+        Break;
+      end;
+      F.WriteBuffer(Buffer, N);
+      Dec(Left, N);
+    end;
+    F.Free;
+    if not Ok then
+      Exit(False);
+    if not SkipPad(S, Len, Err) then
+      Exit(False);
 {$IFDEF UNIX}
     if Exec then
       fpChmod(Path, &755)
@@ -441,29 +584,45 @@ begin
 {$ELSE}
     if Exec then;
 {$ENDIF}
-    Expect(S, ')');
+    if not Expect(S, ')', Err) then
+      Exit(False);
   end
   else if Typ = 'symlink' then
   begin
-    Expect(S, 'target');
-    Target := GetStr(S);
+    if not Expect(S, 'target', Err) then
+      Exit(False);
+    if not GetStr(S, Target, Err) then
+      Exit(False);
     { POSIX приймає symlink target як C-рядок: вбудований NUL тихо обрізав би
       значення й робив би розпаковане дерево відмінним від байтів NAR. }
     if Pos(#0, Target) > 0 then
-      raise ENar.Create('ціль символьного посилання містить NUL');
+    begin
+      Err := 'ціль символьного посилання містить NUL';
+      Exit(False);
+    end;
 {$IFDEF UNIX}
     if fpSymlink(PChar(Target), PChar(Path)) <> 0 then
-      raise ENar.Create('не вдалось створити посилання ' + Path);
+    begin
+      Err := 'не вдалось створити посилання ' + Path;
+      Exit(False);
+    end;
 {$ELSE}
-    raise ENar.Create('символьні посилання тут не підтримуються: ' + Path);
+    Err := 'символьні посилання тут не підтримуються: ' + Path;
+    Exit(False);
 {$ENDIF}
-    Expect(S, ')');
+    if not Expect(S, ')', Err) then
+      Exit(False);
   end
   else
-    raise ENar.Create('невідомий тип вузла «' + Typ + '»');
+  begin
+    Err := 'невідомий тип вузла "' + Typ + '"';
+    Exit(False);
+  end;
+  UnpackNodePath := True;
 end;
 
 {$ENDIF} { not UNIX }
+
 
 {$IFDEF UNIX}
 { The path-based RTL helpers above are not suitable for unpacking an untrusted
@@ -478,237 +637,382 @@ function BazarSymlinkAt(Target: PChar; DirFD: cint; LinkPath: PChar): cint;
 function BazarFChmod(FD: cint; Mode: cuint): cint;
   cdecl; external 'c' name 'fchmod';
 
-procedure RaiseUnpackSystemError(const Operation, Name: string);
+function NarSystemError(const Operation, Name: string): string;
 var
-  Err: cint;
+  ErrNo: cint;
 begin
-  Err := fpGetErrno;
-  raise ENar.Create(Operation + ' «' + Name + '» (errno ' + IntToStr(Err) + ')');
+  ErrNo := fpGetErrno;
+  NarSystemError := Operation + ' "' + Name + '" (errno ' + IntToStr(ErrNo) + ')';
 end;
 
 { Walk an absolute path one component at a time. O_NOFOLLOW applies to every
   component, not merely the final directory passed to NarUnpack. }
-function OpenDirectoryPathNoFollow(const Path: string): cint;
+function OpenDirectoryPathNoFollow(const Path: string; var Err: string): cint;
 var
   AbsolutePath, Rest, Part, RootPath: string;
   SlashAt: SizeInt;
-  NextFD: cint;
+  NextFD, FD: cint;
 begin
+  Err := '';
+  OpenDirectoryPathNoFollow := -1;
   AbsolutePath := ExpandFileName(Path);
   while (Length(AbsolutePath) > 1) and
     (AbsolutePath[Length(AbsolutePath)] = PathDelim) do
     Delete(AbsolutePath, Length(AbsolutePath), 1);
   if AbsolutePath = '' then
-    raise ENar.Create('порожній шлях до батьківського каталогу розпакування');
-  if AbsolutePath[1] <> PathDelim then
-    raise ENar.Create('шлях батьківського каталогу не є абсолютним: ' + Path);
-  RootPath := PathDelim;
-  Result := fpOpen(PChar(RootPath), O_RDONLY or O_DIRECTORY or O_NOFOLLOW);
-  if Result < 0 then
-    RaiseUnpackSystemError('не вдалося відкрити корінь файлової системи', PathDelim);
-  if AbsolutePath = PathDelim then
+  begin
+    Err := 'порожній шлях до батьківського каталогу розпакування';
     Exit;
-  Rest := Copy(AbsolutePath, 2, MaxInt);
-  try
-    while Rest <> '' do
-    begin
-      SlashAt := Pos(PathDelim, Rest);
-      if SlashAt = 0 then
-      begin
-        Part := Rest;
-        Rest := '';
-      end
-      else
-      begin
-        Part := Copy(Rest, 1, SlashAt - 1);
-        Rest := Copy(Rest, SlashAt + 1, MaxInt);
-      end;
-      if Part = '' then
-        Continue;
-      if (Part = '.') or (Part = '..') or (Pos(#0, Part) > 0) then
-        raise ENar.Create('небезпечний компонент шляху каталогу: ' + Part);
-      NextFD := BazarOpenAt(Result, PChar(Part),
-        O_RDONLY or O_DIRECTORY or O_NOFOLLOW, 0);
-      if NextFD < 0 then
-        RaiseUnpackSystemError('компонент шляху не є звичайним каталогом або є symlink', Part);
-      fpClose(Result);
-      Result := NextFD;
-    end;
-  except
-    fpClose(Result);
-    Result := -1;
-    raise;
   end;
+  if AbsolutePath[1] <> PathDelim then
+  begin
+    Err := 'шлях батьківського каталогу не є абсолютним: ' + Path;
+    Exit;
+  end;
+  RootPath := PathDelim;
+  FD := fpOpen(PChar(RootPath), O_RDONLY or O_DIRECTORY or O_NOFOLLOW);
+  if FD < 0 then
+  begin
+    Err := NarSystemError('не вдалося відкрити корінь файлової системи', PathDelim);
+    Exit;
+  end;
+  if AbsolutePath = PathDelim then
+  begin
+    OpenDirectoryPathNoFollow := FD;
+    Exit;
+  end;
+  Rest := Copy(AbsolutePath, 2, MaxInt);
+  while Rest <> '' do
+  begin
+    SlashAt := Pos(PathDelim, Rest);
+    if SlashAt = 0 then
+    begin
+      Part := Rest;
+      Rest := '';
+    end
+    else
+    begin
+      Part := Copy(Rest, 1, SlashAt - 1);
+      Rest := Copy(Rest, SlashAt + 1, MaxInt);
+    end;
+    if Part = '' then
+      Continue;
+    if (Part = '.') or (Part = '..') or (Pos(#0, Part) > 0) then
+    begin
+      Err := 'небезпечний компонент шляху каталогу: ' + Part;
+      fpClose(FD);
+      Exit;
+    end;
+    NextFD := BazarOpenAt(FD, PChar(Part),
+      O_RDONLY or O_DIRECTORY or O_NOFOLLOW, 0);
+    if NextFD < 0 then
+    begin
+      Err := NarSystemError('компонент шляху не є звичайним каталогом або є symlink', Part);
+      fpClose(FD);
+      Exit;
+    end;
+    fpClose(FD);
+    FD := NextFD;
+  end;
+  OpenDirectoryPathNoFollow := FD;
 end;
 
-procedure WriteFDAll(FD: cint; var Buffer: TNarIoBuffer; Count: SizeInt);
+function WriteFDAll(FD: cint; var Buffer: TNarIoBuffer; Count: SizeInt;
+  var Err: string): Boolean;
 var
   Done: SizeInt;
   Written: TsSize;
 begin
+  Err := '';
   Done := 0;
   while Done < Count do
   begin
     { fpWrite's untyped-buffer overload takes the address of Buffer[Done]. }
     Written := fpWrite(FD, Buffer[Done], Count - Done);
     if Written < 0 then
-      RaiseUnpackSystemError('не вдалося записати файл NAR', 'відкритий дескриптор');
+    begin
+      Err := NarSystemError('не вдалося записати файл NAR', 'відкритий дескриптор');
+      Exit(False);
+    end;
     if Written = 0 then
-      raise ENar.Create('короткий запис файла NAR');
+    begin
+      Err := 'короткий запис файла NAR';
+      Exit(False);
+    end;
     Inc(Done, Written);
   end;
+  WriteFDAll := True;
 end;
 
-procedure UnpackNodeAt(S: TStream; ParentFD: cint; const Name: string;
-  Depth: LongInt; var NodeCount: LongInt; var Buffer: TNarIoBuffer);
+function UnpackNodeAt(S: TStream; ParentFD: cint; const Name: string;
+  Depth: LongInt; var NodeCount: LongInt; var Buffer: TNarIoBuffer;
+  var Err: string): Boolean;
 var
   Typ, Tok, EntryName, Prev, Target: string;
   Len, Left: QWord;
-  Exec: Boolean;
+  Exec, Ok: Boolean;
   NodeFD, FileFD: cint;
-  N: Integer;
+  N: LongInt;
 begin
+  Err := '';
   if Depth > NarMaxDepth then
-    raise ENar.Create('архів має надмірну глибину дерева (понад ' +
-      IntToStr(NarMaxDepth) + ')');
+  begin
+    Err := 'архів має надмірну глибину дерева (понад ' + IntToStr(NarMaxDepth) + ')';
+    Exit(False);
+  end;
   if NodeCount >= NarMaxNodes then
-    raise ENar.Create('архів має забагато вузлів (понад ' +
-      IntToStr(NarMaxNodes) + ')');
+  begin
+    Err := 'архів має забагато вузлів (понад ' + IntToStr(NarMaxNodes) + ')';
+    Exit(False);
+  end;
   Inc(NodeCount);
-  Expect(S, '(');
-  Expect(S, 'type');
-  Typ := GetStr(S);
+  if not (Expect(S, '(', Err) and Expect(S, 'type', Err)) then
+    Exit(False);
+  if not GetStr(S, Typ, Err) then
+    Exit(False);
   if Typ = 'directory' then
   begin
     if BazarMkdirAt(ParentFD, PChar(Name), &700) <> 0 then
-      RaiseUnpackSystemError('не вдалося ексклюзивно створити каталог NAR', Name);
+    begin
+      Err := NarSystemError('не вдалося ексклюзивно створити каталог NAR', Name);
+      Exit(False);
+    end;
     NodeFD := BazarOpenAt(ParentFD, PChar(Name),
       O_RDONLY or O_DIRECTORY or O_NOFOLLOW, 0);
     if NodeFD < 0 then
-      RaiseUnpackSystemError('не вдалося відкрити створений каталог NAR', Name);
-    try
-      Prev := '';
-      while True do
+    begin
+      Err := NarSystemError('не вдалося відкрити створений каталог NAR', Name);
+      Exit(False);
+    end;
+    Ok := True;
+    Prev := '';
+    while True do
+    begin
+      if not GetStr(S, Tok, Err) then
       begin
-        Tok := GetStr(S);
-        if Tok = ')' then
-          Break;
-        if Tok <> 'entry' then
-          raise ENar.Create('очікувалось entry або «)», знайдено «' + Tok + '»');
-        Expect(S, '(');
-        Expect(S, 'name');
-        EntryName := GetStr(S);
-        CheckName(EntryName);
-        if (Prev <> '') and (ByteLess(Prev, EntryName) >= 0) then
-          raise ENar.Create('імена в папці не за порядком: «' + EntryName + '»');
-        Prev := EntryName;
-        Expect(S, 'node');
-        UnpackNodeAt(S, NodeFD, EntryName, Depth + 1, NodeCount, Buffer);
-        Expect(S, ')');
+        Ok := False;
+        Break;
       end;
+      if Tok = ')' then
+        Break;
+      if Tok <> 'entry' then
+      begin
+        Err := 'очікувалось entry або ")", знайдено "' + Tok + '"';
+        Ok := False;
+        Break;
+      end;
+      if not (Expect(S, '(', Err) and Expect(S, 'name', Err)) then
+      begin
+        Ok := False;
+        Break;
+      end;
+      if not GetStr(S, EntryName, Err) then
+      begin
+        Ok := False;
+        Break;
+      end;
+      if not CheckName(EntryName, Err) then
+      begin
+        Ok := False;
+        Break;
+      end;
+      if (Prev <> '') and (ByteLess(Prev, EntryName) >= 0) then
+      begin
+        Err := 'імена в папці не за порядком: "' + EntryName + '"';
+        Ok := False;
+        Break;
+      end;
+      Prev := EntryName;
+      if not Expect(S, 'node', Err) then
+      begin
+        Ok := False;
+        Break;
+      end;
+      if not UnpackNodeAt(S, NodeFD, EntryName, Depth + 1, NodeCount, Buffer, Err) then
+      begin
+        Ok := False;
+        Break;
+      end;
+      if not Expect(S, ')', Err) then
+      begin
+        Ok := False;
+        Break;
+      end;
+    end;
+    if Ok then
+    begin
       { Directories are kept private while being populated. Their final mode
         matches the historical Bazar/Guix unpack convention. }
       if BazarFChmod(NodeFD, &755) <> 0 then
-        RaiseUnpackSystemError('не вдалося встановити права каталогу NAR', Name);
-    finally
-      fpClose(NodeFD);
+      begin
+        Err := NarSystemError('не вдалося встановити права каталогу NAR', Name);
+        Ok := False;
+      end;
     end;
+    fpClose(NodeFD);
+    if not Ok then
+      Exit(False);
   end
   else if Typ = 'regular' then
   begin
     Exec := False;
-    Tok := GetStr(S);
+    if not GetStr(S, Tok, Err) then
+      Exit(False);
     if Tok = 'executable' then
     begin
-      Expect(S, '');
+      if not Expect(S, '', Err) then
+        Exit(False);
       Exec := True;
-      Tok := GetStr(S);
+      if not GetStr(S, Tok, Err) then
+        Exit(False);
     end;
     if Tok <> 'contents' then
-      raise ENar.Create('очікувалось contents, знайдено «' + Tok + '»');
-    Len := GetU64(S);
+    begin
+      Err := 'очікувалось contents, знайдено "' + Tok + '"';
+      Exit(False);
+    end;
+    if not GetU64(S, Len, Err) then
+      Exit(False);
     FileFD := BazarOpenAt(ParentFD, PChar(Name),
       O_WRONLY or O_CREAT or O_EXCL or O_NOFOLLOW, &600);
     if FileFD < 0 then
-      RaiseUnpackSystemError('не вдалося ексклюзивно створити файл NAR', Name);
-    try
-      Left := Len;
-      while Left > 0 do
+    begin
+      Err := NarSystemError('не вдалося ексклюзивно створити файл NAR', Name);
+      Exit(False);
+    end;
+    Ok := True;
+    Left := Len;
+    while Left > 0 do
+    begin
+      if Left > SizeOf(Buffer) then N := SizeOf(Buffer) else N := LongInt(Left);
+      if S.Read(Buffer, N) <> N then
       begin
-        if Left > SizeOf(Buffer) then N := SizeOf(Buffer) else N := Integer(Left);
-        if S.Read(Buffer, N) <> N then
-          raise ENar.Create('архів обірвано');
-        WriteFDAll(FileFD, Buffer, N);
-        Dec(Left, N);
+        Err := 'архів обірвано';
+        Ok := False;
+        Break;
       end;
+      if not WriteFDAll(FileFD, Buffer, N, Err) then
+      begin
+        Ok := False;
+        Break;
+      end;
+      Dec(Left, N);
+    end;
+    if Ok then
+    begin
       if Exec then
       begin
         if BazarFChmod(FileFD, &755) <> 0 then
-          RaiseUnpackSystemError('не вдалося встановити права виконуваного файла NAR', Name);
+        begin
+          Err := NarSystemError('не вдалося встановити права виконуваного файла NAR', Name);
+          Ok := False;
+        end;
       end
       else if BazarFChmod(FileFD, &644) <> 0 then
-        RaiseUnpackSystemError('не вдалося встановити права звичайного файла NAR', Name);
-    finally
-      fpClose(FileFD);
+      begin
+        Err := NarSystemError('не вдалося встановити права звичайного файла NAR', Name);
+        Ok := False;
+      end;
     end;
-    SkipPad(S, Len);
-    Expect(S, ')');
+    fpClose(FileFD);
+    if not Ok then
+      Exit(False);
+    if not SkipPad(S, Len, Err) then
+      Exit(False);
+    if not Expect(S, ')', Err) then
+      Exit(False);
   end
   else if Typ = 'symlink' then
   begin
-    Expect(S, 'target');
-    Target := GetStr(S);
+    if not Expect(S, 'target', Err) then
+      Exit(False);
+    if not GetStr(S, Target, Err) then
+      Exit(False);
     if Pos(#0, Target) > 0 then
-      raise ENar.Create('ціль символьного посилання містить NUL');
+    begin
+      Err := 'ціль символьного посилання містить NUL';
+      Exit(False);
+    end;
     if BazarSymlinkAt(PChar(Target), ParentFD, PChar(Name)) <> 0 then
-      RaiseUnpackSystemError('не вдалося ексклюзивно створити symlink NAR', Name);
-    Expect(S, ')');
+    begin
+      Err := NarSystemError('не вдалося ексклюзивно створити symlink NAR', Name);
+      Exit(False);
+    end;
+    if not Expect(S, ')', Err) then
+      Exit(False);
   end
   else
-    raise ENar.Create('невідомий тип вузла «' + Typ + '»');
+  begin
+    Err := 'невідомий тип вузла "' + Typ + '"';
+    Exit(False);
+  end;
+  UnpackNodeAt := True;
 end;
+
 {$ENDIF}
 
-procedure NarUnpack(S: TStream; const Dir: string);
+function NarUnpack(S: TStream; const Dir: string; var Err: string): Boolean;
 var
   NodeCount: LongInt;
   Buffer: TNarIoBuffer;
 {$IFDEF UNIX}
   AbsoluteDest, ParentPath, LeafName: string;
   ParentFD: cint;
+  Ok: Boolean;
 {$ENDIF}
 begin
+  Err := '';
 {$IFDEF UNIX}
   AbsoluteDest := ExcludeTrailingPathDelimiter(ExpandFileName(Dir));
   if (AbsoluteDest = '') or (AbsoluteDest = PathDelim) then
-    raise ENar.Create('неприпустиме кореневе призначення NAR: ' + Dir);
+  begin
+    Err := 'неприпустиме кореневе призначення NAR: ' + Dir;
+    Exit(False);
+  end;
   if PathExistsNoFollow(AbsoluteDest) then
-    raise ENar.Create('призначення вже існує, не перезаписую: ' + AbsoluteDest);
+  begin
+    Err := 'призначення вже існує, не перезаписую: ' + AbsoluteDest;
+    Exit(False);
+  end;
   ParentPath := ExtractFileDir(AbsoluteDest);
   LeafName := ExtractFileName(AbsoluteDest);
   if (ParentPath = '') or (LeafName = '') or (Pos(#0, LeafName) > 0) then
-    raise ENar.Create('неприпустимий шлях призначення NAR: ' + Dir);
-  ParentFD := OpenDirectoryPathNoFollow(ParentPath);
-  try
-    NodeCount := 0;
-    Expect(S, Magic);
-    { mkdirat/openat with exclusive creation closes the check/use race on
-      the destination leaf. ParentFD pins every verified ancestor. }
-    UnpackNodeAt(S, ParentFD, LeafName, 0, NodeCount, Buffer);
-    if S.Position <> S.Size then
-      raise ENar.Create('після архіву є зайві дані');
-  finally
-    fpClose(ParentFD);
+  begin
+    Err := 'неприпустимий шлях призначення NAR: ' + Dir;
+    Exit(False);
   end;
+  ParentFD := OpenDirectoryPathNoFollow(ParentPath, Err);
+  if ParentFD < 0 then
+    Exit(False);
+  NodeCount := 0;
+  Ok := Expect(S, Magic, Err) and
+    UnpackNodeAt(S, ParentFD, LeafName, 0, NodeCount, Buffer, Err);
+  if Ok and (S.Position <> S.Size) then
+  begin
+    Err := 'після архіву є зайві дані';
+    Ok := False;
+  end;
+  fpClose(ParentFD);
+  if not Ok then
+    Exit(False);
 {$ELSE}
   if DirectoryExists(Dir) or FileExists(Dir) then
-    raise ENar.Create('призначення вже існує, не перезаписую: ' + Dir);
+  begin
+    Err := 'призначення вже існує, не перезаписую: ' + Dir;
+    Exit(False);
+  end;
   NodeCount := 0;
-  Expect(S, Magic);
-  UnpackNodePath(S, ExcludeTrailingPathDelimiter(Dir), 0, NodeCount, Buffer);
+  if not Expect(S, Magic, Err) then
+    Exit(False);
+  if not UnpackNodePath(S, ExcludeTrailingPathDelimiter(Dir), 0, NodeCount, Buffer, Err) then
+    Exit(False);
   if S.Position <> S.Size then
-    raise ENar.Create('після архіву є зайві дані');
+  begin
+    Err := 'після архіву є зайві дані';
+    Exit(False);
+  end;
 {$ENDIF}
+  NarUnpack := True;
 end;
 
 procedure RemoveTree(const Dir: string);
@@ -742,14 +1046,19 @@ end;
 
 { Створює приватний staging-каталог для потокового хешування NAR.
   На Unix права 0700 задаються атомарно під час mkdir. }
-function CreateNarHashScratchDir: string;
+function CreateNarHashScratchDir(var Err: string): string;
 var
   TempDir, Base, Candidate: string;
   I: LongInt;
 begin
+  Err := '';
+  CreateNarHashScratchDir := '';
   TempDir := GetTempDir;
   if TempDir = '' then
-    raise ENar.Create('система не повернула каталог для тимчасового NAR hash');
+  begin
+    Err := 'система не повернула каталог для тимчасового NAR hash';
+    Exit;
+  end;
   Base := IncludeTrailingPathDelimiter(TempDir) +
     '.bazar-nar-hash-' + IntToStr(GetTickCount64);
   for I := 0 to 999 do
@@ -757,42 +1066,51 @@ begin
     Candidate := Base + '-' + IntToStr(I);
 {$IFDEF UNIX}
     if fpMkdir(PChar(Candidate), &700) = 0 then
-      Exit(Candidate);
+    begin
+      CreateNarHashScratchDir := Candidate;
+      Exit;
+    end;
 {$ELSE}
     if CreateDir(Candidate) then
-      Exit(Candidate);
+    begin
+      CreateNarHashScratchDir := Candidate;
+      Exit;
+    end;
 {$ENDIF}
     if not (DirectoryExists(Candidate) or FileExists(Candidate) or IsLink(Candidate)) then
-      raise ENar.Create('не вдалося створити приватний NAR hash staging: ' + Candidate);
+    begin
+      Err := 'не вдалося створити приватний NAR hash staging: ' + Candidate;
+      Exit;
+    end;
   end;
-  raise ENar.Create('не знайдено вільного приватного NAR hash staging у ' + GetTempDir);
+  Err := 'не знайдено вільного приватного NAR hash staging у ' + GetTempDir;
 end;
 
 { Хешує NAR через тимчасовий файл: пам'ять не зростає разом із розміром пакета. }
-function NarHash(const Dir: string): string;
+function NarHash(const Dir: string; var Err: string): string;
 var
   Stage, Payload: string;
   F: TFileStream;
+  Ok: Boolean;
 begin
-  Stage := CreateNarHashScratchDir;
+  Err := '';
+  NarHash := '';
+  Stage := CreateNarHashScratchDir(Err);
+  if Stage = '' then
+    Exit;
   Payload := IncludeTrailingPathDelimiter(Stage) + 'payload.nar';
-  try
-    F := TFileStream.Create(Payload, fmCreate);
-    try
-      NarPack(Dir, F);
-    finally
-      F.Free;
-    end;
-
+  Ok := True;
+  F := TFileStream.Create(Payload, fmCreate);
+  if not NarPack(Dir, F, Err) then
+    Ok := False;
+  F.Free;
+  if Ok then
+  begin
     F := TFileStream.Create(Payload, fmOpenRead or fmShareDenyWrite);
-    try
-      Result := Sha256Stream(F);
-    finally
-      F.Free;
-    end;
-  finally
-    RemoveTree(Stage);
+    NarHash := Sha256Stream(F);
+    F.Free;
   end;
+  RemoveTree(Stage);
 end;
 
 end.

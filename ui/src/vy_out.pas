@@ -7,7 +7,7 @@
 }
 unit vy_out;
 
-{$mode objfpc}{$H+}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -32,21 +32,21 @@ begin
   { Порожнє ім'я в FPC означає стандартний вивід: без цієї перевірки
     BlockWrite писав би в консоль, а CloseFile її закриває. }
   if Path = '' then
-    Exit('порожній шлях');
+    begin WritePbm := 'порожній шлях'; Exit; end;
   if OsFileExists(Path) = osOk then
-    Exit('файл уже існує, не перезаписую: ' + Path);
+    begin WritePbm := 'файл уже існує, не перезаписую: ' + Path; Exit; end;
   Header := 'P4' + #10 + OsIntToStr(F.Width) + ' ' + OsIntToStr(F.Height) + #10;
-  AssignFile(Handle, Path);
+  Assign(Handle, Path);
   {$I-}
   Rewrite(Handle, 1);
   {$I+}
   if IOResult <> 0 then
-    Exit('не вдалося створити файл: ' + Path);
+    begin WritePbm := 'не вдалося створити файл: ' + Path; Exit; end;
   BlockWrite(Handle, Header[1], Length(Header));
   if Length(F.Bits) > 0 then
     BlockWrite(Handle, F.Bits[0], Length(F.Bits));
-  CloseFile(Handle);
-  Result := '';
+  Close(Handle);
+  WritePbm := '';
 end;
 
 procedure PrintFrame(const F: TFrame; Ascii, LightTerminal: Boolean);

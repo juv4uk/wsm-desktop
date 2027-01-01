@@ -1,22 +1,23 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
+{ SPDX-FileCopyrightText: 2026 AHAPXICT }
 { Самотест vy_clock: формати часу, дата, пояс, хибні входи.
-  Модуль не змінюється — лише перевіряється.
+  Модуль не змінюється - лише перевіряється.
 
   Запуск: vy_clock_selftest --selftest }
 
 program vy_clock_selftest;
 
-{$mode objfpc}{$H+}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
+  {$IFDEF UNIX}cwstring,{$ENDIF}
   SysUtils, vy_clock;
 
 var
-  Failures: Integer = 0;
-  Checks: Integer = 0;
+  Failures: LongInt = 0;
+  Checks: LongInt = 0;
 
-procedure Check(const Name: string; Ok: Boolean; const Detail: string = '');
+procedure Check(const Name: string; Ok: Boolean; const Detail: string);
 begin
   Inc(Checks);
   if Ok then
@@ -74,21 +75,21 @@ begin
     ClockDateText(1, 1, 1));
   Check('високосні роки 2024 і 2000 приймаються',
     (ClockDateText(2024, 2, 29) = '2024-02-29') and
-    (ClockDateText(2000, 2, 29) = '2000-02-29'));
+    (ClockDateText(2000, 2, 29) = '2000-02-29'), '');
   Check('століття 1900 і 2100 не є високосними',
     (ClockDateText(1900, 2, 29) = '') and
-    (ClockDateText(2100, 2, 29) = ''));
+    (ClockDateText(2100, 2, 29) = ''), '');
   Check('невисокосний лютий не має 29-го дня',
-    ClockDateText(2026, 2, 29) = '');
+    ClockDateText(2026, 2, 29) = '', '');
   Check('день не може виходити за межі місяця',
     (ClockDateText(2026, 4, 31) = '') and
     (ClockDateText(2026, 1, 32) = '') and
-    (ClockDateText(2026, 2, 0) = ''));
+    (ClockDateText(2026, 2, 0) = ''), '');
   Check('неіснуючі рік і місяць відхиляються',
     (ClockDateText(0, 1, 1) = '') and
     (ClockDateText(10000, 1, 1) = '') and
     (ClockDateText(2026, 0, 1) = '') and
-    (ClockDateText(2026, 13, 1) = ''));
+    (ClockDateText(2026, 13, 1) = ''), '');
 end;
 
 procedure TestZone;
@@ -106,13 +107,13 @@ var
   Before: LongInt;
 begin
   Before := ClockFmt;
-  Check('вибір 24h приймається', ClockApply(clk24));
-  Check('вибір 12h приймається', ClockApply(clk12));
+  Check('вибір 24h приймається', ClockApply(clk24), '');
+  Check('вибір 12h приймається', ClockApply(clk12), '');
   Check('після вибору формат змінився', ClockFmt = clk12, IntToStr(ClockFmt));
   { Хибний номер не має змінювати поточний формат. }
-  Check('хибний формат відхиляється', not ClockApply(99));
+  Check('хибний формат відхиляється', not ClockApply(99), '');
   Check('хибний формат не змінив стан', ClockFmt = clk12, IntToStr(ClockFmt));
-  Check('вимкнення годинника приймається', ClockApply(clkOff));
+  Check('вимкнення годинника приймається', ClockApply(clkOff), '');
   ClockApply(Before);
 end;
 
@@ -132,9 +133,12 @@ end;
 
 var
   WantSelftest: Boolean;
-  I: Integer;
+  I: LongInt;
 
 begin
+  { Внутрішній текст - UTF-8 (літерали CP65001); локаль ранера дає CP_NONE. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   WantSelftest := False;
   for I := 1 to ParamCount do
     if ParamStr(I) = '--selftest' then

@@ -1,7 +1,23 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{$mode objfpc}{$H-}
+{ `var`-параметр-вказівник лишається точно типовим.
+
+  Присвоєння між різними типами вказівників Кісточка тепер приймає, як FPC
+  mode: вказівник - вісім байтів, тип цілі задає ліва частина
+  (фікстура kernel_pointer_arg_types). Ця фікстура - про інший бік тієї межі:
+  у `var` місце ЗМІНЮЮТЬ, і підміна типу означала б запис не тієї ширини.
+
+  FPC тут теж відмовляє: `Error: Incompatible types: got "^Byte" expected
+  "PChar"`. Тобто відмова Кісточки не розходиться з FPC, а повторює його. }
+{$mode fpc}{$H-}
 program refuse_pointer_mismatch;
-var I: LongInt; B: Byte; P: ^LongInt;
+
+procedure Take(var P: PChar);
 begin
-  P := @B;
+  P := nil;
+end;
+
+var
+  Q: ^Byte;
+begin
+  Take(Q);
 end.

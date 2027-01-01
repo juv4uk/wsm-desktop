@@ -1,7 +1,7 @@
 ;; SPDX-License-Identifier: LicenseRef-VOLNOSTI
 ;;
 ;; Free Pascal Compiler з гілки розробки (trunk, версія 3.3.1) як рецепт каналу
-;; WSM. Це той самий компілятор, яким збирається образ «Вишні» (#948): його
+;; WSM. Це той самий компілятор, яким збирається образ "Вишні" (#948): його
 ;; зібрано й перевірено в образі. Збирається з git-сирців проєкту Free Pascal,
 ;; початковим компілятором слугує fpc 3.2.2 із Guix.
 ;;
@@ -29,7 +29,7 @@
   (package
     (inherit fpc)
     (name "fpc-trunk")
-    ;; Реалізація нижче жорстко прив’язана до x86_64 (ld-linux, ppcx64).
+    ;; Реалізація нижче жорстко прив'язана до x86_64 (ld-linux, ppcx64).
     ;; Не успадковуємо неперевірені архітектури upstream-пакета fpc.
     (supported-systems '("x86_64-linux"))
     (version (git-version "3.3.1" %fpc-trunk-revision %fpc-trunk-commit))

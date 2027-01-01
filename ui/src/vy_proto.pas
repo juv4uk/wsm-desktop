@@ -1,9 +1,9 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
   Протокол поверхні: як програма в окремому процесі (наприклад IDE fp) розмовляє з
-  оболонкою (#948, ADR 0012). Рядки тексту UTF-8, кінець рядка LF.
+  оболонкою (#948, ADR 0012). Рядки тексту KOI8-U, кінець рядка LF.
 
-  Програма → оболонка:
+  Програма -> оболонка:
     S ширина висота            розмір сітки в клітинках
     R рядок колонка n К:А ...  n клітинок: код Unicode (hex) і атрибути (hex)
     T текст                    назва вікна
@@ -17,7 +17,7 @@
     F                          кадр завершено: можна малювати
     Q                          програма завершується
 
-  Оболонка → програма (будуються функціями Ev...):
+  Оболонка -> програма (будуються функціями Ev...):
     K код                      клавіша (TKeyEvent FPC, десяткове)
     X колонка рядок кнопки     миша в клітинках; кнопки: біт 0 ліва, 1 права
     C команда                  вибрано пункт меню програми
@@ -28,16 +28,17 @@
 }
 unit vy_proto;
 
-{$mode objfpc}{$H+}
-{$codepage utf8}
-// {$codepage utf8} потрібен, бо Title і MenuTitle — ShortString. Без нього
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
+
+// {$codepage utf8} потрібен, бо Title і MenuTitle - ShortString. Без нього
 // присвоєння UTF-8 рядка в ShortString перекодовує байти в системну кодову
 // сторінку, і під локаллю без UTF-8 кириличні назви вікон стають '?'.
 
 interface
 
 uses
-  vy_cells, vy_wm, vy_layout;
+  vy_wm_types,
+  vy_cells, vy_layout;
 
 type
   TSurface = record
@@ -56,7 +57,7 @@ procedure SurfInit(var S: TSurface; Cols, Rows: LongInt);
 { Застосовує один рядок протоколу; False, якщо рядок зіпсований. }
 function SurfApply(var S: TSurface; const Line: string): Boolean;
 
-{ Рядки оболонка → програма. }
+{ Рядки оболонка -> програма. }
 { Клавіша оболонки (vy_events) у фізичну подію TKeyEvent FPC: прапор 3 у старшому байті,
   стан Shift/Ctrl/Alt (1/4/8) у третьому, скан-код у другому, символ у молодшому. }
 function PhysKey(Key, Mods: LongInt): LongInt;
@@ -66,7 +67,7 @@ function EvCommand(Cmd: LongInt): string;
 function EvSize(Cols, Rows: LongInt): string;
 function EvClose: string;
 
-{ Рядки програма → оболонка (для драйверів і тестів). }
+{ Рядки програма -> оболонка (для драйверів і тестів). }
 function MsgSize(Cols, Rows: LongInt): string;
 function MsgCells(Row, Col: LongInt; const Cells: array of TCell): string;
 function MsgFlush: string;
@@ -98,28 +99,28 @@ begin
   Start := P;
   while (P <= Length(S)) and (S[P] <> ' ') do
     Inc(P);
-  Result := Copy(S, Start, P - Start);
+  NextToken := Copy(S, Start, P - Start);
   if P <= Length(S) then
     Inc(P);
 end;
 
-function ParseInt(const T: string; out V: LongInt): Boolean;
+function ParseInt(const T: string; var V: LongInt): Boolean;
 var
   Code: LongInt;
 begin
   Val(T, V, Code);
-  Result := (Code = 0) and (T <> '');
+  ParseInt := (Code = 0) and (T <> '');
 end;
 
-function ParseHex(const T: string; out V: LongInt): Boolean;
+function ParseHex(const T: string; var V: LongInt): Boolean;
 var
   Code: LongInt;
 begin
-  Result := False;
+  ParseHex := False;
   if (T = '') or (Length(T) > 8) then
     Exit;
   Val('$' + T, V, Code);
-  Result := Code = 0;
+  ParseHex := Code = 0;
 end;
 
 function SurfApply(var S: TSurface; const Line: string): Boolean;
@@ -128,7 +129,7 @@ var
   Cmd, Tok, Rest, Hint, Text: string;
   Ch, Attr: LongInt;
 begin
-  Result := False;
+  SurfApply := False;
   P := 1;
   Cmd := NextToken(Line, P);
   if Cmd = 'S' then
@@ -137,7 +138,7 @@ begin
        (A >= 1) and (A <= GridColsMax) and (B >= 1) and (B <= GridRowsMax) then
     begin
       GridInit(S.Grid, A, B);
-      Result := True;
+      SurfApply := True;
     end;
   end
   else if Cmd = 'R' then
@@ -146,7 +147,7 @@ begin
        ParseInt(NextToken(Line, P), N) and (A >= 0) and (A < S.Grid.Rows) and (B >= 0) and (N >= 0) and
        (B + N <= S.Grid.Cols) then
     begin
-      Result := True;
+      SurfApply := True;
       for I := 0 to N - 1 do
       begin
         Tok := NextToken(Line, P);
@@ -154,7 +155,7 @@ begin
         if (Colon = 0) or (not ParseHex(Copy(Tok, 1, Colon - 1), Ch)) or
            (not ParseHex(Copy(Tok, Colon + 1, 8), Attr)) then
         begin
-          Result := False;
+          SurfApply := False;
           Break;
         end;
         GridPut(S.Grid, B + I, A, Ch, Attr);
@@ -164,7 +165,7 @@ begin
   else if Cmd = 'T' then
   begin
     S.Title := Utf8SafeTruncate(Copy(Line, P, Length(Line)), 127);
-    Result := True;
+    SurfApply := True;
   end
   else if Cmd = 'P' then
   begin
@@ -174,21 +175,21 @@ begin
       S.CurX := A;
       S.CurY := B;
       S.CurVisible := C <> 0;
-      Result := True;
+      SurfApply := True;
     end;
   end
   else if Cmd = 'MB' then
   begin
     FillChar(S.Menu, SizeOf(S.Menu), 0);
     S.MenuReady := False;
-    Result := True;
+    SurfApply := True;
   end
   else if Cmd = 'MT' then
   begin
     if ParseInt(NextToken(Line, P), A) and (A >= 0) and (A < MenuTitles) then
     begin
       S.Menu.MenuName[A] := Copy(Line, P, Length(Line));
-      Result := True;
+      SurfApply := True;
     end;
   end
   else if Cmd = 'MI' then
@@ -215,7 +216,7 @@ begin
             else
               S.Menu.MenuItems[A, I].Cmd := CmdAppBase + C;
             Inc(S.Menu.MenuCount[A]);
-            Result := True;
+            SurfApply := True;
           end;
       end;
     end;
@@ -223,19 +224,19 @@ begin
   else if Cmd = 'ME' then
   begin
     S.MenuReady := True;
-    Result := True;
+    SurfApply := True;
   end
   else if Cmd = 'F' then
   begin
     S.Dirty := True;
-    Result := True;
+    SurfApply := True;
   end
   else if Cmd = 'Q' then
   begin
     S.CloseRequested := True;
-    Result := True;
+    SurfApply := True;
   end;
-  if not Result then
+  if not SurfApply then
     Inc(S.Errors);
 end;
 
@@ -252,7 +253,7 @@ begin
   Ch := 0;
   Scan := 0;
   Shift := 0;
-  { Ctrl+Alt+F1..F12 зарезервовані (консолей не перемикаємо): програмі не віддаємо, щоб це не стало F2 «зберегти» }
+  { Ctrl+Alt+F1..F12 зарезервовані (консолей не перемикаємо): програмі не віддаємо, щоб це не стало F2 "зберегти" }
   if (Mods and 2 <> 0) and (Mods and 4 <> 0) and (Key >= 270) and (Key <= 281) then
     Exit(0);
   { Super це шар системи: те, що вона не забрала, програмі не віддається }
@@ -327,51 +328,51 @@ begin
     if P <> 0 then
       Ch := P;
   end;
-  Result := (3 shl 24) or (Shift shl 16) or (Scan shl 8) or Ch;
+  PhysKey := (3 shl 24) or (Shift shl 16) or (Scan shl 8) or Ch;
 end;
 
 function EvKey(Key: LongInt): string;
 begin
-  Result := 'K ' + IntToStr(Key);
+  EvKey := 'K ' + IntToStr(Key);
 end;
 
 function EvMouse(Col, Row, Buttons: LongInt): string;
 begin
-  Result := 'X ' + IntToStr(Col) + ' ' + IntToStr(Row) + ' ' + IntToStr(Buttons);
+  EvMouse := 'X ' + IntToStr(Col) + ' ' + IntToStr(Row) + ' ' + IntToStr(Buttons);
 end;
 
 function EvCommand(Cmd: LongInt): string;
 begin
-  Result := 'C ' + IntToStr(Cmd);
+  EvCommand := 'C ' + IntToStr(Cmd);
 end;
 
 function EvSize(Cols, Rows: LongInt): string;
 begin
-  Result := 'Z ' + IntToStr(Cols) + ' ' + IntToStr(Rows);
+  EvSize := 'Z ' + IntToStr(Cols) + ' ' + IntToStr(Rows);
 end;
 
 function EvClose: string;
 begin
-  Result := 'Q';
+  EvClose := 'Q';
 end;
 
 function MsgSize(Cols, Rows: LongInt): string;
 begin
-  Result := 'S ' + IntToStr(Cols) + ' ' + IntToStr(Rows);
+  MsgSize := 'S ' + IntToStr(Cols) + ' ' + IntToStr(Rows);
 end;
 
 function MsgCells(Row, Col: LongInt; const Cells: array of TCell): string;
 var
   I: LongInt;
 begin
-  Result := 'R ' + IntToStr(Row) + ' ' + IntToStr(Col) + ' ' + IntToStr(Length(Cells));
+  MsgCells := 'R ' + IntToStr(Row) + ' ' + IntToStr(Col) + ' ' + IntToStr(Length(Cells));
   for I := 0 to High(Cells) do
-    Result := Result + ' ' + IntToHex(Cells[I].Ch, 1) + ':' + IntToHex(Cells[I].Attr, 1);
+    MsgCells := MsgCells + ' ' + IntToHex(Cells[I].Ch, 1) + ':' + IntToHex(Cells[I].Attr, 1);
 end;
 
 function MsgFlush: string;
 begin
-  Result := 'F';
+  MsgFlush := 'F';
 end;
 
 end.

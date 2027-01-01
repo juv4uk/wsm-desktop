@@ -4,14 +4,14 @@
 ;;
 ;; Копіюйте в profiles/hardware/<vendor>/<model>/profile.scm лише тоді, коли є
 ;; native Linux evidence з цієї машини. Див. profiles/hardware/README.md:
-;; відсутність профілю — чесний стан, синтетичний каталог — ні.
+;; відсутність профілю - чесний стан, синтетичний каталог - ні.
 ;;
 ;; Генератор доказів хешує ТОЧНІ байти цього файлу. Будь-яка правка після
 ;; збору доказів анулює bundle, тому спершу доведіть файл до фінального
 ;; вигляду, а вже потім запускайте scripts/draft_profile_evidence.py.
 ;;
 ;; Замініть кожне ЗАМІНИТИ. Не залишайте жодного в опублікованому профілі:
-;; коментар із ЗАМІНИТИ в тому, що називається декларацією, — це обіцянка,
+;; коментар із ЗАМІНИТИ в тому, що називається декларацією, - це обіцянка,
 ;; яку ніхто не перевіряв.
 
 (use-modules (gnu)
@@ -28,7 +28,7 @@
 ;; Один boot profile має один активний GPU-драйвер. Не змішуйте nouveau
 ;; і пропрієтарний nvidia в одному boot profile.
 ;;
-;; Compatibility — окрема конфігурація з власним channel lock, non-libre
+;; Compatibility - окрема конфігурація з власним channel lock, non-libre
 ;; kernel та driver path; вона не вмикається змінною або перемикачем у цьому
 ;; шаблоні. Для GP107 firmware distribution gate залишається окремим.
 (operating-system
@@ -36,12 +36,12 @@
   (timezone "ЗАМІНИТИ")
   (locale "ЗАМІНИТИ")
 
-  ;; Ядро. Для 'free — linux-libre. Для 'compatibility — nongnu linux,
+  ;; Ядро. Для 'free - linux-libre. Для 'compatibility - nongnu linux,
   ;; бо пропрієтарний модуль не збирається проти Linux-libre.
   (kernel linux-libre)
 
   ;; Аргументи ядра фіксують саме те, що перевірялося. Не додавайте сюди
-  ;; прапорці «на всяк випадок»: кожен із них — частина доказу.
+  ;; прапорці "на всяк випадок": кожен із них - частина доказу.
   (kernel-arguments '("quiet"))
 
   (initrd-modules '())
@@ -76,7 +76,7 @@
             (service elogind-service-type))
            %base-services))
 
-  ;; Мікрокод — окремий факт з окремим доказом. Для 'free він відсутній.
+  ;; Мікрокод - окремий факт з окремим доказом. Для 'free він відсутній.
   (kernel-loadable-modules '())
 
   (name-service-switch %mdns-host-lookup-nss))

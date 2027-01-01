@@ -1,0 +1,36 @@
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
+{$mode fpc}{$H-}
+program refuse_nested_capture_depth;
+
+procedure Outer;
+var
+  Base: LongInt;
+
+  procedure N1;
+    procedure N2;
+      procedure N3;
+        procedure N4;
+          procedure N5;
+            procedure N6;
+              procedure N7;
+                procedure N8;
+                  procedure N9;
+                  begin
+                    Base := Base + 1;
+                  end;
+                begin N9; end;
+              begin N8; end;
+            begin N7; end;
+          begin N6; end;
+        begin N5; end;
+      begin N4; end;
+    begin N3; end;
+  begin N2; end;
+begin
+  Base := 0;
+  N1;
+end;
+
+begin
+  Outer;
+end.

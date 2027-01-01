@@ -1,31 +1,31 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  Стіл Вішні з BootInfo — те, що кличе вхід ядра.
+  Стіл Вішні з BootInfo - те, що кличе вхід ядра.
 
   Окремий юніт від wsm.scene_bridge навмисно. Місток рівня поверхні
-  (кадр → пікселі) можна й треба перевіряти на хості: він не знає ні
+  (кадр -> пікселі) можна й треба перевіряти на хості: він не знає ні
   про BootInfo, ні про UEFI. А розбір BootInfo тягне wsm.bootinfo, який
-  на хості не збирається — і якби він лежав у мостку, мосток перестав
+  на хості не збирається - і якби він лежав у мостку, мосток перестав
   би бути тестованим.
 
   Тут лише з'єднання: прочитати кадровий буфер, зробити поверхню,
-  віддати її містку. Розбору ABI немає — його робить wsm.bootinfo.
+  віддати її містку. Розбору ABI немає - його робить wsm.bootinfo.
 }
 
 unit wsm.boot_desktop;
 
-{$mode objfpc}{$H+}{$J-}{$codepage UTF8}
+{$mode fpc}{$H-}{$J-}{$CODEPAGE UTF8}
 
 interface
 
 uses
   wsm.bootinfo, wsm.gop_surface;
 
-{ Коди повернення — ті самі, що вже вживає ядро:
-    0 — намальовано
-    1 — BootInfo не читається
-    2 — поверхня не готова
-    3 — намальовано нуль пікселів (поверхня є, але порожня) }
+{ Коди повернення - ті самі, що вже вживає ядро:
+    0 - намальовано
+    1 - BootInfo не читається
+    2 - поверхня не готова
+    3 - намальовано нуль пікселів (поверхня є, але порожня) }
 function WsmDrawDesktopFromBootInfo(BootInfo: Pointer;
   const Ink, Paper: TWsmGopColor): LongInt;
 
@@ -43,7 +43,7 @@ var
   GopStatus: Byte;
   Drawn: Int64;
 begin
-  Result := 1;
+  WsmDrawDesktopFromBootInfo := 1;
   if WsmBootInfoReadFramebuffer(BootInfo, Fb, Diag) <> WSM_BOOTINFO_STATUS_OK then
     Exit;
 
@@ -51,15 +51,15 @@ begin
     Fb.Width, Fb.Height, Fb.Stride, Fb.BytesPerPixel, Fb.PixelFormat);
   if GopStatus <> WSM_GOP_STATUS_OK then
   begin
-    Result := 2;
+    WsmDrawDesktopFromBootInfo := 2;
     Exit;
   end;
 
   Drawn := WsmDrawDesktop(S, Ink, Paper);
   if Drawn <= 0 then
-    Result := 3
+    WsmDrawDesktopFromBootInfo := 3
   else
-    Result := 0;
+    WsmDrawDesktopFromBootInfo := 0;
 end;
 
 end.

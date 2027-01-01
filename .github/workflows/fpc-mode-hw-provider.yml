@@ -1,0 +1,73 @@
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
+name: FPC mode — hardware provider contract
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/fpc-mode-hw-provider.yml"
+      - "ui/tests/fpc_mode_hw_provider_selftest.lpr"
+      - "ui/src/vy_install_*.pas"
+      - "ui/src/vy_hw_*.pas"
+      - "ui/tests/vy_install_hw_selftest.lpr"
+  pull_request:
+    paths:
+      - ".github/workflows/fpc-mode-hw-provider.yml"
+      - "ui/tests/fpc_mode_hw_provider_selftest.lpr"
+      - "ui/src/vy_install_*.pas"
+      - "ui/src/vy_hw_*.pas"
+      - "ui/tests/vy_install_hw_selftest.lpr"
+
+permissions:
+  contents: read
+
+jobs:
+  fpc-3-2-2:
+    name: FPC 3.2.2 — -Mfpc
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Lock runner commands to FPC and shell
+        uses: ./.github/actions/fpc-only-runner
+      - name: Enforce native hosted-runner boundary
+        run: bash scripts/check-runner-runtime.sh
+      - name: Install distribution FPC 3.2.2
+        run: |
+          set -euo pipefail
+          scripts/apt-drop-microsoft.sh
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends fp-compiler
+          test "$(fpc -iV)" = "3.2.2"
+      - name: Compile and run provider witness
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/fpc-mode-322"
+          mkdir -p "$out"
+          fpc -B -Mfpc -Sh -O2 -vewn -FE"$out" -FU"$out" \
+            -o"$out/fpc-mode-hw-provider-selftest" \
+            ui/tests/fpc_mode_hw_provider_selftest.lpr
+          "$out/fpc-mode-hw-provider-selftest"
+
+  fpc-3-3-1:
+    name: FPC 3.3.1 — -Mfpc
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Lock runner commands to FPC and shell
+        uses: ./.github/actions/fpc-only-runner
+      - name: Enforce native hosted-runner boundary
+        run: bash scripts/check-runner-runtime.sh
+      - name: Install pinned Free Pascal 3.3.1
+        uses: ./.github/actions/fpc
+      - name: Compile and run provider witness
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/fpc-mode-331"
+          mkdir -p "$out"
+          test "$(fpc -iV)" = "3.3.1"
+          fpc -B -Mfpc -Sh -O2 -vewn -FE"$out" -FU"$out" \
+            -o"$out/fpc-mode-hw-provider-selftest" \
+            ui/tests/fpc_mode_hw_provider_selftest.lpr
+          "$out/fpc-mode-hw-provider-selftest"

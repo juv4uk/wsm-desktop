@@ -8,16 +8,17 @@
 
 program vy_layout_selftest;
 
-{$mode objfpc}{$H+}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
+  {$IFDEF UNIX}cwstring,{$ENDIF}
   SysUtils, vy_events, vy_layout;
 
 var
-  Failures: Integer = 0;
-  Checks: Integer = 0;
+  Failures: LongInt = 0;
+  Checks: LongInt = 0;
 
-procedure Check(const Name: string; Ok: Boolean; const Detail: string = '');
+procedure Check(const Name: string; Ok: Boolean; const Detail: string);
 begin
   Inc(Checks);
   if Ok then
@@ -69,7 +70,7 @@ begin
     KeyText(LayoutUk, Ord('a'), modCtrl or modShift));
 
   { Хибний вхід: невідома розкладка не має друкувати нічого.
-    Без охорони KeyText мовчки працював як US — та сама вада, що
+    Без охорони KeyText мовчки працював як US - та сама вада, що
     була в LayoutName. }
   Check('невідома розкладка не друкує', KeyText(-1, Ord('a'), 0) = '',
     KeyText(-1, Ord('a'), 0));
@@ -91,14 +92,15 @@ begin
     KeyText(LayoutUk, Ord('a'), modShift));
 
   { Клавіші без друку. }
-  Check('Tab нічого не друкує', KeyText(LayoutUs, kTab, 0) = '');
-  Check('стрілка нічого не друкує', KeyText(LayoutUs, kLeft, 0) = '');
-  Check('F1 нічого не друкує', KeyText(LayoutUs, kF1, 0) = '');
+  Check('Tab нічого не друкує', KeyText(LayoutUs, kTab, 0) = '', '');
+  Check('стрілка нічого не друкує', KeyText(LayoutUs, kLeft, 0) = '', '');
+  Check('F1 нічого не друкує', KeyText(LayoutUs, kF1, 0) = '', '');
 end;
 
 procedure TestFpByte;
 var
   B: LongInt;
+  S: string;
 begin
   B := FpByteOfText('a');
   Check('ASCII a має байт', B = Ord('a'), IntToStr(B));
@@ -114,14 +116,14 @@ end;
 
 var
   WantSelftest: Boolean;
-  I: Integer;
+  I: LongInt;
 
 { Межі: жодна експортована функція не має мовчки поводитись як
-  валідний вхід. Саме ця форма двічі дала баг — LayoutName і KeyText
+  валідний вхід. Саме ця форма двічі дала баг - LayoutName і KeyText
   на невідомій розкладці повертали 'ENG' і латинські літери. }
 procedure TestBoundaries;
 const
-  BadLayouts: array[0..5] of LongInt = (-3, -1, 2, 3, 99, MaxInt);
+  BadLayouts: array[0..5] of LongInt = (-3, -1, 2, 3, 99, High(LongInt));
 var
   I, J: LongInt;
   Name: string;
@@ -146,7 +148,7 @@ begin
       [BadLayouts[I]]), Text = '', Text);
   end;
 
-  { LayoutToggle мусить лишати стан у межах — інакше наступний виклик
+  { LayoutToggle мусить лишати стан у межах - інакше наступний виклик
     LayoutName отримає індекс, якого не існує. }
   Toggled := True;
   for I := 1 to 4 * LayoutCount do
@@ -161,6 +163,9 @@ end;
 
 
 begin
+  { Внутрішній текст - UTF-8 (літерали CP65001); локаль ранера дає CP_NONE. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   WantSelftest := False;
   for I := 1 to ParamCount do
     if ParamStr(I) = '--selftest' then

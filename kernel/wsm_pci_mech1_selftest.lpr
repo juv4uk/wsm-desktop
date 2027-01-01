@@ -1,6 +1,6 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { K5 PCI mechanism #1 address/transaction self-test over fake port I/O. }
-{$mode objfpc}{$H+}{$Q-}{$R-}
+{$mode fpc}{$H+}{$Q-}{$R-}{$CODEPAGE UTF8}
 program wsm_pci_mech1_selftest;
 
 uses wsm_virtio_pci, wsm_pci_mech1;
@@ -35,14 +35,14 @@ end;
 function EnterCritical(Context:Pointer):Boolean; cdecl;
 var F:PFakePorts;
 begin
-  Result:=False;
+  EnterCritical:=False;
   F:=PFakePorts(Context);
   if F=nil then Exit;
   if F^.LockHeld then F^.SequenceError:=True;
   if F^.RejectLock then Exit;
   F^.LockHeld:=True;
   Inc(F^.LockEnters);
-  Result:=True;
+  EnterCritical:=True;
 end;
 
 procedure LeaveCritical(Context:Pointer); cdecl;
@@ -59,7 +59,7 @@ function FakePortWrite32(Context:Pointer; Port:Word;
   PortValue:LongWord):Boolean; cdecl;
 var F:PFakePorts;
 begin
-  Result:=False;
+  FakePortWrite32:=False;
   F:=PFakePorts(Context);
   if F=nil then Exit;
   if not F^.LockHeld then F^.SequenceError:=True;
@@ -69,21 +69,21 @@ begin
   begin
     if F^.RejectAddressWrite then Exit;
     F^.Address:=PortValue;
-    Result:=True;
+    FakePortWrite32:=True;
   end
   else if Port=WSM_PCI_CONFIG_DATA_PORT then
   begin
     if F^.RejectDataWrite then Exit;
     F^.WrittenValue:=PortValue;
-    Result:=True;
+    FakePortWrite32:=True;
   end;
 end;
 
 function FakePortRead32(Context:Pointer; Port:Word;
-  out PortValue:LongWord):Boolean; cdecl;
+  var PortValue:LongWord):Boolean; cdecl;
 var F:PFakePorts;
 begin
-  Result:=False;
+  FakePortRead32:=False;
   PortValue:=0;
   F:=PFakePorts(Context);
   if F=nil then Exit;
@@ -92,7 +92,7 @@ begin
   F^.LastReadPort:=Port;
   if (Port<>WSM_PCI_CONFIG_DATA_PORT) or F^.RejectDataRead then Exit;
   PortValue:=F^.ConfigValue;
-  Result:=True;
+  FakePortRead32:=True;
 end;
 
 procedure ResetFixture;
@@ -143,13 +143,14 @@ begin
   Check('reads configuration dword through CF8 then CFC',
     WsmPciMechanism1Read32Ex(@Io,Bdf,$10,Value,Error) and
     (Value=$1234ABCD) and (Error=pmeNone));
-  Check('read transaction is serialized and releases critical section',
-    (Fake.LockEnters=1) and (Fake.LockLeaves=1) and
-    not Fake.LockHeld and not Fake.SequenceError);
-  Check('read transaction uses expected address and data ports',
+  Check('read transaction writes CF8 once then reads CFC once',
+    (Fake.PortWrites=1) and (Fake.PortReads=1) and
     (Fake.Address=$80011310) and
     (Fake.LastWritePort=WSM_PCI_CONFIG_ADDRESS_PORT) and
     (Fake.LastReadPort=WSM_PCI_CONFIG_DATA_PORT));
+  Check('read transaction releases the critical section',
+    (Fake.LockEnters=1) and (Fake.LockLeaves=1) and
+    not Fake.LockHeld and not Fake.SequenceError);
 end;
 
 procedure TestWriteTransaction;
@@ -158,34 +159,54 @@ begin
   Check('writes configuration dword through CF8 then CFC',
     WsmPciMechanism1Write32Ex(@Io,Bdf,$24,$DEADBEEF,Error) and
     (Error=pmeNone) and (Fake.WrittenValue=$DEADBEEF));
-  Check('write transaction releases lock and uses data port',
-    (Fake.LockEnters=1) and (Fake.LockLeaves=1) and
-    not Fake.LockHeld and not Fake.SequenceError and
+  Check('write transaction writes CF8 then CFC exactly once',
+    (Fake.PortWrites=2) and (Fake.PortReads=0) and
+    (Fake.Address=$80011324) and
     (Fake.LastWritePort=WSM_PCI_CONFIG_DATA_PORT));
+  Check('write transaction releases the critical section',
+    (Fake.LockEnters=1) and (Fake.LockLeaves=1) and
+    not Fake.LockHeld and not Fake.SequenceError);
 end;
 
 procedure TestFailurePaths;
 begin
   ResetFixture;
   Fake.RejectAddressWrite:=True;
-  Check('address-port failure is reported',
+  Check('read address-port failure skips data-port read',
     not WsmPciMechanism1Read32Ex(@Io,Bdf,$10,Value,Error) and
-    (Error=pmeAddressWriteFailed) and (Fake.LockLeaves=1) and
+    (Error=pmeAddressWriteFailed) and (Fake.PortWrites=1) and
+    (Fake.PortReads=0) and (Fake.LockLeaves=1) and
+    not Fake.LockHeld);
+
+  ResetFixture;
+  Fake.RejectAddressWrite:=True;
+  Check('write address-port failure skips data-port write',
+    not WsmPciMechanism1Write32Ex(@Io,Bdf,$10,$A5A5A5A5,Error) and
+    (Error=pmeAddressWriteFailed) and (Fake.PortWrites=1) and
+    (Fake.LastWritePort=WSM_PCI_CONFIG_ADDRESS_PORT) and
+    (Fake.WrittenValue=0) and (Fake.LockLeaves=1) and
     not Fake.LockHeld);
 
   ResetFixture;
   Fake.RejectDataRead:=True;
-  Check('data-port read failure is reported and unlocks',
+  Check('data-port read failure resets value and unlocks',
     not WsmPciMechanism1Read32Ex(@Io,Bdf,$10,Value,Error) and
     (Error=pmeDataReadFailed) and (Value=0) and
-    (Fake.LockLeaves=1) and not Fake.LockHeld);
+    (Fake.PortWrites=1) and (Fake.PortReads=1) and
+    (Fake.LastWritePort=WSM_PCI_CONFIG_ADDRESS_PORT) and
+    (Fake.LastReadPort=WSM_PCI_CONFIG_DATA_PORT) and
+    (Fake.LockLeaves=1) and not Fake.LockHeld and
+    not Fake.SequenceError);
 
   ResetFixture;
   Fake.RejectDataWrite:=True;
   Check('data-port write failure is reported and unlocks',
     not WsmPciMechanism1Write32Ex(@Io,Bdf,$10,$A5A5A5A5,Error) and
     (Error=pmeDataWriteFailed) and
-    (Fake.LockLeaves=1) and not Fake.LockHeld);
+    (Fake.PortWrites=2) and
+    (Fake.LastWritePort=WSM_PCI_CONFIG_DATA_PORT) and
+    (Fake.LockLeaves=1) and not Fake.LockHeld and
+    not Fake.SequenceError);
 
   ResetFixture;
   Fake.RejectLock:=True;

@@ -1,20 +1,22 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Пряме подання інсталятора в системі «Вишня».
+{ Пряме подання інсталятора в системі "Вишня".
   Модуль лише використовує наявні vy_wm і vy_ctrl як бібліотеки. Цикл подій,
   перемикання активного app і доставка черги залишаються власністю оболонки. }
-{$mode objfpc}{$H+}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 unit vy_install_shell;
 
 interface
 
 uses
+  vy_wm_types,
   vy_ctrl,
   vy_install,
   vy_install_dlg,
+  vy_install_rules,
   vy_install_hw,
   vy_install_view,
   vy_region,
-  vy_wm;
+  vy_wm_menu, vy_wm_windows, vy_wm_core;
 
 const
   InstallerShellDialogWidth = 380;
@@ -31,6 +33,8 @@ type
     AppId: LongInt;
     WindowId: LongInt;
     Attached: Boolean;
+    ImageRequested: Boolean; { одноразовий запит запису образу }
+    DraftRequested: Boolean; { одноразовий запит чернетки профілю }
   end;
 
 procedure InstallerShellInit(var Session: TInstallerShellSession;
@@ -60,14 +64,11 @@ function InstallerShellDispatchAppCommand(var Wm: TWm;
 function InstallerShellConsumeDialogResult(var Wm: TWm;
   var Session: TInstallerShellSession; var Damage: TRegion): Boolean;
 
-procedure InstallerShellDetach(var Wm: TWm;
-  var Session: TInstallerShellSession; var Damage: TRegion);
-
 { Одноразово передати read-only запити власнику backend-а. }
-function InstallerShellTakePreviewRequest(var Session: TInstallerShellSession): Boolean;
-function InstallerShellTakeJournalRequest(var Session: TInstallerShellSession): Boolean;
+function InstallerShellTakeImageRequest(var Session: TInstallerShellSession): Boolean;
+function InstallerShellTakeDraftRequest(var Session: TInstallerShellSession): Boolean;
 
-function InstallerShellSelfTest(out Failures: string): Boolean;
+function InstallerShellSelfTest(var Failures: string): Boolean;
 
 implementation
 
@@ -77,61 +78,15 @@ uses
 
 function CommandCode(Command: TInstallerCommand): LongInt;
 begin
-  Result := InstallerViewCommandCode(Command);
-end;
-
-function MenuReasonText(const Value: string): string;
-var
-  N: LongInt;
-begin
-  N := Length(Value);
-  if N > 31 then
-    N := 31;
-  while (N > 0) and (N < Length(Value)) and
-        ((Ord(Value[N + 1]) and $C0) = $80) do
-    Dec(N);
-  Result := Copy(Value, 1, N);
-end;
-
-
-procedure BuildGlobalMenu(var Wm: TWm; const Session: TInstallerShellSession;
-  var Damage: TRegion);
-var
-  Menu: TAppMenu;
-  Command: TInstallerCommand;
-  Index: LongInt;
-begin
-  FillChar(Menu, SizeOf(Menu), 0);
-  Menu.Name := 'WSM — Інсталятор';
-  Menu.MenuName[0] := 'Інсталятор';
-  Menu.MenuCount[0] := InstallerCommandCount;
-  for Command := Low(TInstallerCommand) to High(TInstallerCommand) do
-  begin
-    Index := Ord(Command);
-    Menu.MenuItems[0, Index].Text := InstallerCommandLabel(Command);
-    Menu.MenuItems[0, Index].Hint := '';
-    Menu.MenuItems[0, Index].Checked := False;
-    if InstallerCommandEnabled(Session.State, Command)
-      and ((Command <> icNext) or InstallerStepAllowsNext(
-        Session.State.Current, Session.Hw, Session.State.Evidence)) then
-      Menu.MenuItems[0, Index].Cmd := CommandCode(Command)
-    else
-    begin
-      Menu.MenuItems[0, Index].Cmd := MiDisabled;
-      Menu.MenuItems[0, Index].Hint := MenuReasonText(
-        InstallerCommandDisabledReason(Command, Session.State.Current,
-          Session.Hw, Session.State.Evidence));
-    end;
-  end;
-  WmAppReplaceMenu(Wm, Session.AppId, Menu, Damage);
+  CommandCode := InstallerViewCommandCode(Command);
 end;
 
 function FindSessionWindow(const Wm: TWm;
   const Session: TInstallerShellSession): LongInt;
 begin
-  Result := WmFindApp(Wm, Session.AppId);
-  if (Result < 0) or (Wm.Win[Result].Id <> Session.WindowId) then
-    Result := -1;
+  FindSessionWindow := WmFindApp(Wm, Session.AppId);
+  if (FindSessionWindow < 0) or (Wm.Win[FindSessionWindow].Id <> Session.WindowId) then
+    FindSessionWindow := -1;
 end;
 
 procedure InstallerShellInit(var Session: TInstallerShellSession;
@@ -145,6 +100,8 @@ begin
   Session.DiskPage := 0;
   Session.HasHwSnapshot := False;
   Session.Attached := False;
+  Session.ImageRequested := False;
+  Session.DraftRequested := False;
 end;
 
 procedure InstallerShellSetHardware(var Session: TInstallerShellSession;
@@ -164,16 +121,8 @@ var
   Snapshot: THwSnapshot;
 begin
   { Provider належить host-у; модуль лише зчитує готовий знімок і не звільняє
-    provider. Nil provider перетворюється на явний стан «звіт відсутній». }
-  if Provider = nil then
-  begin
-    { Initialize чистить лише рядки: числа лишились би сміттям зі стека. }
-    Snapshot := Default(THwSnapshot);
-    Snapshot.Report := hrsMissing;
-    Snapshot.SelectedDiskIndex := -1;
-  end
-  else
-    Snapshot := Provider.Snapshot;
+    provider. Nil provider перетворюється на явний стан "звіт відсутній". }
+  Snapshot := HwProviderSnapshot(Provider);
   InstallerShellSetHardware(Session, Snapshot);
 end;
 
@@ -183,20 +132,20 @@ function InstallerShellUpdateHardware(var Wm: TWm;
 begin
   InstallerShellSetHardware(Session, Hw);
   if Session.Attached then
-    Result := InstallerShellRefresh(Wm, Session, Damage)
+    InstallerShellUpdateHardware := InstallerShellRefresh(Wm, Session, Damage)
   else
-    Result := True;
+    InstallerShellUpdateHardware := True;
 end;
 
 function InstallerShellSelectedDiskIndex(
   const Session: TInstallerShellSession): LongInt;
 begin
-  Result := -1;
+  InstallerShellSelectedDiskIndex := -1;
   if (not Session.Attached) or (Session.State.Current <> isTarget) then
     Exit;
-  Result := InstallerDialogSelectedDiskIndex(Session.Dialog, Session.DiskPage);
-  if Result > High(Session.Hw.Disks) then
-    Result := -1;
+  InstallerShellSelectedDiskIndex := InstallerDialogSelectedDiskIndex(Session.Dialog, Session.DiskPage);
+  if InstallerShellSelectedDiskIndex > High(Session.Hw.Disks) then
+    InstallerShellSelectedDiskIndex := -1;
 end;
 
 function InstallerShellAttach(var Wm: TWm; var Session: TInstallerShellSession;
@@ -204,7 +153,7 @@ function InstallerShellAttach(var Wm: TWm; var Session: TInstallerShellSession;
 var
   X, Y, WindowIndex: LongInt;
 begin
-  Result := False;
+  InstallerShellAttach := False;
   if Session.Attached or (Session.WindowId <> 0) or
      (not Session.HasHwSnapshot) then
     Exit;
@@ -217,7 +166,7 @@ begin
   InstallerRefresh(Session.State);
   InstallerBuildStep(Session.Dialog, Session.State.Current, Session.Hw,
     Session.State.Evidence, Session.DiskPage);
-  if not WmAppSetName(Wm, AppId, 'WSM — Інсталятор') then
+  if not WmAppSetName(Wm, AppId, 'WSM - Інсталятор') then
     Exit;
 
   X := (Wm.ScreenW - (InstallerShellDialogWidth + 2)) div 2;
@@ -225,7 +174,7 @@ begin
   if X < 0 then X := 0;
   if Y < 0 then Y := 0;
   if not WmAddDialog(Wm, X, Y, InstallerShellDialogWidth,
-    InstallerShellDialogHeight, @Session.Dialog, 'WSM — Інсталятор', AppId) then
+    InstallerShellDialogHeight, @Session.Dialog, 'WSM - Інсталятор', AppId) then
     Exit;
 
   WindowIndex := WmFindApp(Wm, AppId);
@@ -237,9 +186,8 @@ begin
 
   Session.WindowId := Wm.Win[WindowIndex].Id;
   Session.Attached := True;
-  BuildGlobalMenu(Wm, Session, Damage);
   RgnAddRect(Damage, WinExtent(Wm.Win[WindowIndex]));
-  Result := True;
+  InstallerShellAttach := True;
 end;
 
 function InstallerShellRefresh(var Wm: TWm; var Session: TInstallerShellSession;
@@ -247,7 +195,7 @@ function InstallerShellRefresh(var Wm: TWm; var Session: TInstallerShellSession;
 var
   WindowIndex: LongInt;
 begin
-  Result := False;
+  InstallerShellRefresh := False;
   if (not Session.Attached) or (not Session.HasHwSnapshot) then
     Exit;
   WindowIndex := FindSessionWindow(Wm, Session);
@@ -261,20 +209,19 @@ begin
   InstallerRefresh(Session.State);
   InstallerBuildStep(Session.Dialog, Session.State.Current, Session.Hw,
     Session.State.Evidence, Session.DiskPage);
-  BuildGlobalMenu(Wm, Session, Damage);
   RgnAddRect(Damage, WinExtent(Wm.Win[WindowIndex]));
-  Result := True;
+  InstallerShellRefresh := True;
 end;
 
 function InstallerShellSetEvidence(var Wm: TWm;
   var Session: TInstallerShellSession; const Evidence: TInstallerEvidence;
   var Damage: TRegion): Boolean;
 begin
-  Result := False;
+  InstallerShellSetEvidence := False;
   if not Session.Attached then
     Exit;
   Session.State.Evidence := Evidence;
-  Result := InstallerShellRefresh(Wm, Session, Damage);
+  InstallerShellSetEvidence := InstallerShellRefresh(Wm, Session, Damage);
 end;
 
 function InstallerShellDispatchAppCommand(var Wm: TWm;
@@ -283,17 +230,17 @@ function InstallerShellDispatchAppCommand(var Wm: TWm;
 var
   Command: TInstallerCommand;
 begin
-  Result := False;
+  InstallerShellDispatchAppCommand := False;
   if (not Session.Attached) or (App <> Session.AppId) then
     Exit;
 
-  { Сторінки дисків — локальна навігація діалогу, не системне скорочення. }
+  { Сторінки дисків - локальна навігація діалогу, не системне скорочення. }
   if Cmd = InstCmdDiskPrev then
   begin
     if Session.DiskPage <= 0 then
       Exit;
     Dec(Session.DiskPage);
-    Result := InstallerShellRefresh(Wm, Session, Damage);
+    InstallerShellDispatchAppCommand := InstallerShellRefresh(Wm, Session, Damage);
     Exit;
   end;
   if Cmd = InstCmdDiskNext then
@@ -301,8 +248,20 @@ begin
     if Session.DiskPage + 1 >= InstallerDiskPageCount(Session.Hw) then
       Exit;
     Inc(Session.DiskPage);
-    Result := InstallerShellRefresh(Wm, Session, Damage);
+    InstallerShellDispatchAppCommand := InstallerShellRefresh(Wm, Session, Damage);
     Exit;
+  end;
+
+  if Cmd = InstCmdDraft then
+  begin
+    Session.DraftRequested := True;
+    Exit(True);
+  end;
+
+  if Cmd = InstCmdImage then
+  begin
+    Session.ImageRequested := Session.State.Evidence.ImageAvailable;
+    Exit(Session.ImageRequested);
   end;
 
   for Command := Low(TInstallerCommand) to High(TInstallerCommand) do
@@ -313,7 +272,7 @@ begin
         Exit;
       if not InstallerHandleCommand(Session.State, Command) then
         Exit;
-      Result := InstallerShellRefresh(Wm, Session, Damage);
+      InstallerShellDispatchAppCommand := InstallerShellRefresh(Wm, Session, Damage);
       Exit;
     end;
 end;
@@ -323,13 +282,13 @@ function InstallerShellConsumeDialogResult(var Wm: TWm;
 var
   Cmd: LongInt;
 begin
-  Result := False;
+  InstallerShellConsumeDialogResult := False;
   if not Session.Attached then
     Exit;
   Cmd := DlgTakeResult(Session.Dialog);
   if Cmd < 0 then
     Exit;
-  Result := InstallerShellDispatchAppCommand(Wm, Session, Session.AppId, Cmd, Damage);
+  InstallerShellConsumeDialogResult := InstallerShellDispatchAppCommand(Wm, Session, Session.AppId, Cmd, Damage);
 end;
 
 procedure InstallerShellDetach(var Wm: TWm;
@@ -343,13 +302,13 @@ end;
 
 function InstallerShellTakePreviewRequest(var Session: TInstallerShellSession): Boolean;
 begin
-  Result := Session.State.PreviewRequested;
+  InstallerShellTakePreviewRequest := Session.State.PreviewRequested;
   Session.State.PreviewRequested := False;
 end;
 
 function InstallerShellTakeJournalRequest(var Session: TInstallerShellSession): Boolean;
 begin
-  Result := Session.State.JournalRequested;
+  InstallerShellTakeJournalRequest := Session.State.JournalRequested;
   Session.State.JournalRequested := False;
 end;
 
@@ -398,20 +357,32 @@ begin
     ShellFailure(Failures, Message);
 end;
 
-function InstallerShellSelfTest(out Failures: string): Boolean;
+function InstallerShellTakeDraftRequest(var Session: TInstallerShellSession): Boolean;
+begin
+  InstallerShellTakeDraftRequest := Session.DraftRequested;
+  Session.DraftRequested := False;
+end;
+
+function InstallerShellTakeImageRequest(var Session: TInstallerShellSession): Boolean;
+begin
+  InstallerShellTakeImageRequest := Session.ImageRequested;
+  Session.ImageRequested := False;
+end;
+
+function InstallerShellSelfTest(var Failures: string): Boolean;
 var
   Wm: TWm;
   Session: TInstallerShellSession;
   Evidence: TInstallerEvidence;
   Damage: TRegion;
-  Provider: TStaticHwProvider;
+  Provider: THwProvider;
   Snapshot: THwSnapshot;
   I: LongInt;
   App, Cmd: LongInt;
 begin
   Failures := '';
 
-  { Свіжий звіт без ID має блокувати і діалог, і глобальне меню. }
+  { Свіжий звіт без ID не дає перейти далі; оболонка не будує власне меню. }
   Snapshot := SyntheticVerified;
   Snapshot.ReportId := '';
   ResetEvidence(Evidence);
@@ -420,24 +391,18 @@ begin
   WmInit(Wm, 640, 480);
   RgnClear(Damage);
   InstallerShellInit(Session, Evidence);
-  Provider := TStaticHwProvider.Create(Snapshot);
-  try
-    InstallerShellSetHardwareFromProvider(Session, Provider);
-    ShellExpect(InstallerShellAttach(Wm, Session, 1, Damage), Failures,
-      'звіт без ID має пройти через штатне підключення модуля');
-    if Session.Attached then
-    begin
-      ShellExpect(Wm.Apps[1].MenuItems[0, Ord(icNext)].Cmd = MiDisabled,
-        Failures, 'глобальне «Далі» вимкнено для звіту без ID');
-      ShellExpect(Wm.Apps[1].MenuItems[0, Ord(icNext)].Hint <> '',
-        Failures, 'меню пояснює, чому звіт без ID заблоковано');
-      ShellExpect(not InstallerShellDispatchAppCommand(Wm, Session,
-        Session.AppId, CommandCode(icNext), Damage), Failures,
-        'черга команд не обходить gate звіту без ID');
-      InstallerShellDetach(Wm, Session, Damage);
-    end;
-  finally
-    Provider.Free;
+  HwProviderInitStatic(Provider, Snapshot);
+  InstallerShellSetHardwareFromProvider(Session, Provider);
+  ShellExpect(InstallerShellAttach(Wm, Session, 1, Damage), Failures,
+    'звіт без ID має пройти через штатне підключення модуля');
+  if Session.Attached then
+  begin
+    ShellExpect(Wm.Apps[1].MenuCount[0] = 0, Failures,
+      'оболонка не дублює глобальну модель меню');
+    ShellExpect(not InstallerShellDispatchAppCommand(Wm, Session,
+      Session.AppId, CommandCode(icNext), Damage), Failures,
+      'черга команд не обходить gate звіту без ID');
+    InstallerShellDetach(Wm, Session, Damage);
   end;
 
   ResetEvidence(Evidence);
@@ -462,12 +427,8 @@ begin
   WmInit(Wm, 640, 480);
   RgnClear(Damage);
   InstallerShellInit(Session, Evidence);
-  Provider := TStaticHwProvider.Create(SyntheticNoProfile);
-  try
-    InstallerShellSetHardwareFromProvider(Session, Provider);
-  finally
-    Provider.Free;
-  end;
+  HwProviderInitStatic(Provider, SyntheticNoProfile);
+  InstallerShellSetHardwareFromProvider(Session, Provider);
 
   ShellExpect(InstallerShellAttach(Wm, Session, 1, Damage), Failures,
     'installer must attach via the system window manager');
@@ -476,16 +437,8 @@ begin
 
   ShellExpect((Wm.Count = 1) and (Wm.Win[0].Dlg = @Session.Dialog),
     Failures, 'the system window must hold the stable TDialog pointer');
-  ShellExpect(Wm.Apps[1].MenuCount[0] = InstallerCommandCount,
-    Failures, 'installer actions must populate the system global menu');
-  ShellExpect(Wm.Apps[1].MenuItems[0, Ord(icBack)].Cmd = MiDisabled,
-    Failures, 'Back must be disabled on the initial hardware step');
-  ShellExpect(Wm.Apps[1].MenuItems[0, Ord(icBack)].Hint <> '',
-    Failures, 'disabled Back must expose its reason in the system menu');
-  ShellExpect(Wm.Apps[1].MenuItems[0, Ord(icNext)].Cmd = CommandCode(icNext),
-    Failures, 'Next must use the system app-command queue');
-  ShellExpect(Wm.Apps[1].MenuItems[0, Ord(icJournal)].Cmd = CommandCode(icJournal),
-    Failures, 'read-only Journal must be enabled only when backend evidence says it exists');
+  ShellExpect(Wm.Apps[1].MenuCount[0] = 0,
+    Failures, 'installer shell leaves the single global menu to its app adapter');
   ShellExpect(Session.Dialog.Count <= CtlMax, Failures,
     'installer controls must fit the system TDialog capacity');
 
@@ -517,10 +470,8 @@ begin
     'Esc cancellation must pass through the same command handler');
   ShellExpect(Session.State.Cancelled, Failures,
     'Esc must leave the state machine cancelled');
-  ShellExpect(Wm.Apps[1].MenuItems[0, Ord(icNext)].Cmd = MiDisabled,
-    Failures, 'navigation commands must be disabled after cancellation');
-  ShellExpect(Wm.Apps[1].MenuItems[0, Ord(icJournal)].Cmd = CommandCode(icJournal),
-    Failures, 'read-only Journal must remain available after cancellation');
+  ShellExpect(Wm.Apps[1].MenuCount[0] = 0, Failures,
+    'shell refresh must not take ownership of the global menu');
 
   InstallerShellDetach(Wm, Session, Damage);
   ShellExpect((not Session.Attached) and (Wm.Count = 0), Failures,
@@ -539,44 +490,36 @@ begin
   Evidence.PlanDigest := 'fixture:plan';
   Evidence.ConsentStepPurpose := 'fixture review';
   Evidence.ConsentStepDigest := 'fixture:step';
-  Provider := TStaticHwProvider.Create(SyntheticIdentityMismatch);
-  try
-    WmInit(Wm, 640, 480);
-    RgnClear(Damage);
-    InstallerShellInit(Session, Evidence);
-    InstallerShellSetHardwareFromProvider(Session, Provider);
-    ShellExpect(InstallerShellAttach(Wm, Session, 2, Damage), Failures,
-      'mismatch fixture must attach through the provider');
-    if Session.Attached then
-    begin
-      ShellExpect(InstallerShellDispatchAppCommand(Wm, Session, Session.AppId,
-        CommandCode(icNext), Damage), Failures,
-        'hardware step can open the profile step with a fresh report');
-      ShellExpect(InstallerShellDispatchAppCommand(Wm, Session, Session.AppId,
-        CommandCode(icNext), Damage), Failures,
-        'validated profile can open the target step');
-      ShellExpect(Session.State.Current = isTarget, Failures,
-        'flow must stop at target before disk identity is accepted');
-      ShellExpect(Wm.Apps[2].MenuItems[0, Ord(icNext)].Cmd = MiDisabled,
-        Failures, 'disk identity mismatch must disable global Next');
-      ShellExpect(Wm.Apps[2].MenuItems[0, Ord(icNext)].Hint <> '',
-        Failures, 'disk identity mismatch must explain disabled global Next');
-      ShellExpect(InstallerViewClick(Session.Dialog, 10, 80), Failures,
-        'target list must accept a mouse selection through vy_ctrl');
-      ShellExpect(InstallerShellSelectedDiskIndex(Session) = 0, Failures,
-        'system host can read the selected disk index for backend verification');
-      ShellExpect(not InstallerShellDispatchAppCommand(Wm, Session,
-        Session.AppId, CommandCode(icNext), Damage), Failures,
-        'queued Next must be refused while the selected disk identity mismatches');
-      ShellExpect(Session.State.Current = isTarget, Failures,
-        'failed target identity gate must preserve the target step');
-      InstallerShellDetach(Wm, Session, Damage);
-    end;
-  finally
-    Provider.Free;
+  HwProviderInitStatic(Provider, SyntheticIdentityMismatch);
+  WmInit(Wm, 640, 480);
+  RgnClear(Damage);
+  InstallerShellInit(Session, Evidence);
+  InstallerShellSetHardwareFromProvider(Session, Provider);
+  ShellExpect(InstallerShellAttach(Wm, Session, 2, Damage), Failures,
+    'mismatch fixture must attach through the provider');
+  if Session.Attached then
+  begin
+    ShellExpect(InstallerShellDispatchAppCommand(Wm, Session, Session.AppId,
+      CommandCode(icNext), Damage), Failures,
+      'hardware step can open the profile step with a fresh report');
+    ShellExpect(InstallerShellDispatchAppCommand(Wm, Session, Session.AppId,
+      CommandCode(icNext), Damage), Failures,
+      'validated profile can open the target step');
+    ShellExpect(Session.State.Current = isTarget, Failures,
+      'flow must stop at target before disk identity is accepted');
+    ShellExpect(InstallerViewClick(Session.Dialog, 10, 80), Failures,
+      'target list must accept a mouse selection through vy_ctrl');
+    ShellExpect(InstallerShellSelectedDiskIndex(Session) = 0, Failures,
+      'system host can read the selected disk index for backend verification');
+    ShellExpect(not InstallerShellDispatchAppCommand(Wm, Session,
+      Session.AppId, CommandCode(icNext), Damage), Failures,
+      'queued Next must be refused while the selected disk identity mismatches');
+    ShellExpect(Session.State.Current = isTarget, Failures,
+      'failed target identity gate must preserve the target step');
+    InstallerShellDetach(Wm, Session, Damage);
   end;
 
-  Result := Failures = '';
+  InstallerShellSelfTest := Failures = '';
 end;
 
 end.

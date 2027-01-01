@@ -6,10 +6,12 @@
 }
 program keyboard_field_replay_selftest;
 
-{$mode objfpc}{$H+}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
-  SysUtils, vy_region, vy_frame, vy_wm, vy_replay, vy_ctrl, vy_layout, vy_input, vy_events;
+  vy_wm_types,
+  {$IFDEF UNIX}cwstring,{$ENDIF}
+  SysUtils, vy_region, vy_frame, vy_replay, vy_ctrl, vy_layout, vy_input, vy_events, vy_wm_paint, vy_wm_core;
 
 const
   UsKeys = 'qwertyuiopasdfghjklzxcvbnm';
@@ -39,8 +41,8 @@ function LinuxPhysicalKeyMapMatches: Boolean;
 var
   I: LongInt;
 begin
-  Result := Length(UsKeys) = High(LinuxLetterCodes) + 1;
-  if not Result then
+  LinuxPhysicalKeyMapMatches := Length(UsKeys) = High(LinuxLetterCodes) + 1;
+  if not LinuxPhysicalKeyMapMatches then
     Exit;
   for I := Low(LinuxLetterCodes) to High(LinuxLetterCodes) do
     if LinuxKeyToKey(LinuxLetterCodes[I]) <> Ord(UsKeys[I + 1]) then
@@ -51,17 +53,17 @@ function SameFrames(const A, B: TFrame): Boolean;
 var
   I: LongInt;
 begin
-  Result := (A.Width = B.Width) and (A.Height = B.Height) and
+  SameFrames := (A.Width = B.Width) and (A.Height = B.Height) and
     (Length(A.Bits) = Length(B.Bits));
-  if Result then
+  if SameFrames then
     for I := 0 to High(A.Bits) do
       if A.Bits[I] <> B.Bits[I] then
         Exit(False);
 end;
 
-function ReplayKeyboardSession(out WordText, PairText, PunctuationText, FullText,
-  LowerText, UpperText: string; out PairCaretAfterBackspace, PairCaret: LongInt;
-  out Final: TFrame): Boolean;
+function ReplayKeyboardSession(var WordText, PairText, PunctuationText, FullText,
+  LowerText, UpperText: string; var PairCaretAfterBackspace, PairCaret: LongInt;
+  var Final: TFrame): Boolean;
 const
   Script: array[0..23] of string = (
     'k layout',
@@ -88,7 +90,7 @@ begin
   UpperText := '';
   PairCaretAfterBackspace := -1;
   PairCaret := -1;
-  Result := False;
+  ReplayKeyboardSession := False;
 
   { The journal records the layout toggle; each replay starts at documented ENG. }
   LayoutCur := LayoutUs;
@@ -148,7 +150,7 @@ begin
   LowerText := DlgFieldText(Dlg, FLower);
   UpperText := DlgFieldText(Dlg, FUpper);
   PairCaret := Dlg.Ctl[FPair].Caret;
-  Result := LayoutCur = LayoutUk;
+  ReplayKeyboardSession := LayoutCur = LayoutUk;
 end;
 
 procedure ModifierStateSelfTest;
@@ -306,6 +308,9 @@ var
   RunA, RunB: Boolean;
 
 begin
+  { Внутрішній текст - UTF-8 (літерали CP65001); локаль ранера дає CP_NONE. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   ModifierStateSelfTest;
   Check('Linux evdev QWERTY letter codes map to all 26 physical key IDs', LinuxPhysicalKeyMapMatches);
   Check('Linux left/right Shift and Alt codes map to the expected modifiers',
@@ -318,7 +323,10 @@ begin
     CaretAfterBackspaceB, CaretB, FrameB);
 
   Check('UKR physical keys produce українська', RunA and (WordA = 'українська'));
-  Check('UTF-8 Left/Backspace removes whole ї and leaves the caret at byte boundary 0',
+  { Джерело й буфер тепер у UTF-8: літера а - два байти, тому межа
+    каретки після неї - 2. Після міграції 2026-12-21 дерево знову UTF-8,
+    і очікування 1 байт лишилося від KOI8-U-періоду. }
+  Check('Left/Backspace removes whole ї and leaves the caret at byte boundary 0',
     RunA and (PairA = 'а') and (CaretAfterBackspaceA = 0));
   Check('Right moves the caret over the remaining two-byte а to byte end 2',
     RunA and (CaretA = 2));

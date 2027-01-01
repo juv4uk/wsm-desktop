@@ -6,24 +6,28 @@
 }
 unit vy_editor_host;
 
-{$mode objfpc}{$H+}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
 procedure EditorHostBind;
 procedure EditorHostSetCompilerPath(const Path: string);
+{ Підставити Кісточку (для тестів); порожній шлях - звичайний пошук. }
+procedure EditorHostSetKistochkaPath(const Path: string);
 
 implementation
 
 uses
+  vy_wm_types,
   Classes, Process, SysUtils,
-  vy_editor, vy_editfile, vy_wm, vy_region;
+  vy_editor, vy_editfile, vy_region;
 
 var
   BuildProcess: TProcess = nil;
   BuildLineBuffer: string = '';
   BuildWasCancelled: Boolean = False;
   CompilerOverride: string = '';
+  KistochkaOverride: string = '';
   RunProcess: TProcess = nil;
   RunLineBuffer: string = '';
   RunWasStopped: Boolean = False;
@@ -37,17 +41,22 @@ begin
   H := 2166136261;
   for I := 1 to Length(SourcePath) do
     H := LongWord((QWord(H xor Ord(SourcePath[I])) * 16777619) and $FFFFFFFF);
-  Result := IncludeTrailingPathDelimiter(GetTempDir(False)) + 'vyshnia-build-' +
+  BuildOutputDir := IncludeTrailingPathDelimiter(GetTempDir(False)) + 'vyshnia-build-' +
     LowerCase(IntToHex(Int64(H), 8));
 end;
 
 function BuiltProgramPath(const SourcePath: string): string;
 begin
-  Result := IncludeTrailingPathDelimiter(BuildOutputDir(SourcePath)) +
+  BuiltProgramPath := IncludeTrailingPathDelimiter(BuildOutputDir(SourcePath)) +
     ChangeFileExt(ExtractFileName(SourcePath), '');
   {$IFDEF WINDOWS}
-  Result := Result + '.exe';
+  BuiltProgramPath := BuiltProgramPath + '.exe';
   {$ENDIF}
+end;
+
+procedure EditorHostSetKistochkaPath(const Path: string);
+begin
+  KistochkaOverride := Path;
 end;
 
 procedure EditorHostSetCompilerPath(const Path: string);
@@ -60,7 +69,7 @@ var
   Paths, Part, Candidate: string;
   StartAt, P: LongInt;
 begin
-  Result := '';
+  SearchPathFor := '';
   Paths := GetEnvironmentVariable('PATH');
   StartAt := 1;
   while StartAt <= Length(Paths) + 1 do
@@ -96,11 +105,40 @@ begin
     end
     else
     begin
-      Result := SearchPathFor(Candidate);
-      if Result <> '' then Exit;
+      FindFpc := SearchPathFor(Candidate);
+      if FindFpc <> '' then Exit;
     end;
   end;
-  Result := SearchPathFor('fpc');
+  FindFpc := SearchPathFor('fpc');
+end;
+
+{ Кісточка: WSM_KISTOCHKA, потім PATH, потім збірка в дереві проєкту
+  (tools/pascal/kistochka/kistochka) відносно поточної теки й теки програми. }
+function FindKistochka: string;
+var
+  Candidate: string;
+begin
+  Candidate := KistochkaOverride;
+  if Candidate = '' then Candidate := GetEnvironmentVariable('WSM_KISTOCHKA');
+  if Candidate <> '' then
+  begin
+    if ExtractFilePath(Candidate) <> '' then
+    begin
+      if FileExists(Candidate) then Exit(ExpandFileName(Candidate));
+    end
+    else
+    begin
+      FindKistochka := SearchPathFor(Candidate);
+      if FindKistochka <> '' then Exit;
+    end;
+  end;
+  FindKistochka := SearchPathFor('kistochka');
+  if FindKistochka <> '' then Exit;
+  Candidate := ExpandFileName('tools/pascal/kistochka/kistochka');
+  if FileExists(Candidate) then Exit(Candidate);
+  Candidate := ExtractFilePath(ParamStr(0)) + 'kistochka';
+  if FileExists(Candidate) then Exit(Candidate);
+  FindKistochka := '';
 end;
 
 procedure FlushBuildLine(var Wm: TWm; var Damage: TRegion; var LinesProcessed: LongInt);
@@ -155,22 +193,19 @@ var
   S, Dir: string;
 begin
   Lines := TStringList.Create;
-  try
-    Lines.LoadFromFile(SourcePath);
-    for I := 0 to Lines.Count - 1 do
-    begin
-      if I >= 80 then Break;
-      S := Trim(Lines[I]);
-      P := Pos('{$UNITPATH ', S);
-      Q := Pos('}', S);
-      if (P <> 1) or (Q <= 12) then Continue;
-      Dir := Trim(Copy(S, 12, Q - 12));
-      Params.Add('-Fu' + ExpandFileName(
-        IncludeTrailingPathDelimiter(ExtractFileDir(SourcePath)) + Dir));
-    end;
-  finally
-    Lines.Free;
+  Lines.LoadFromFile(SourcePath);
+  for I := 0 to Lines.Count - 1 do
+  begin
+    if I >= 80 then Break;
+    S := Trim(Lines[I]);
+    P := Pos('{$UNITPATH ', S);
+    Q := Pos('}', S);
+    if (P <> 1) or (Q <= 12) then Continue;
+    Dir := Trim(Copy(S, 12, Q - 12));
+    Params.Add('-Fu' + ExpandFileName(
+      IncludeTrailingPathDelimiter(ExtractFileDir(SourcePath)) + Dir));
   end;
+  Lines.Free;
 end;
 
 procedure StartBuild(const Path: string; var Wm: TWm; var Damage: TRegion);
@@ -191,42 +226,66 @@ begin
     EditorBuildOutputLine('' + SourcePath + '(1,1) Error: файл не знайдено', Wm, Damage);
     Exit;
   end;
-  CompilerPath := FindFpc;
-  if CompilerPath = '' then
+  if EditorBuildUsesKistochka then
   begin
-    EditorBuildOutputLine('' + SourcePath + '(1,1) Error: FPC не знайдено у PATH (задайте WSM_FPC)', Wm, Damage);
+    CompilerPath := FindKistochka;
+    if CompilerPath = '' then
+    begin
+      EditorBuildOutputLine('' + SourcePath + '(1,1) Error: Кісточку не знайдено (зберіть tools/pascal/kistochka або задайте WSM_KISTOCHKA)', Wm, Damage);
+      EditorBuildFinished(127, False, Wm, Damage);
+      Exit;
+    end;
+  end
+  else
+  begin
+    CompilerPath := FindFpc;
+    if CompilerPath = '' then
+    begin
+      EditorBuildOutputLine('' + SourcePath + '(1,1) Error: FPC не знайдено у PATH (задайте WSM_FPC)', Wm, Damage);
+      EditorBuildFinished(127, False, Wm, Damage);
+      Exit;
+    end;
+  end;
+
+  if not FileExists(CompilerPath) then
+  begin
+    EditorBuildOutputLine(SourcePath + '(1,1) Error: не вдалося запустити FPC: нема ' +
+      CompilerPath, Wm, Damage);
     EditorBuildFinished(127, False, Wm, Damage);
     Exit;
   end;
 
   BuildProcess := TProcess.Create(nil);
-  try
+  begin
     BuildProcess.Executable := CompilerPath;
     BuildProcess.CurrentDirectory := ExtractFileDir(SourcePath);
     BuildProcess.Options := [poUsePipes, poStderrToOutPut];
     { У FPC повні шляхи в повідомленнях вмикає саме -vb (підпараметр -v),
       а окремий -b генерує browser info й тут не потрібен. }
-    BuildProcess.Parameters.Add('-vewnh');
-    BuildProcess.Parameters.Add('-vb');
     ForceDirectories(BuildOutputDir(SourcePath));
     { Стара програма не має видаватися за щойно зібрану. }
     DeleteFile(BuiltProgramPath(SourcePath));
-    BuildProcess.Parameters.Add('-FU' + BuildOutputDir(SourcePath));
-    BuildProcess.Parameters.Add('-FE' + BuildOutputDir(SourcePath));
+    if EditorBuildUsesKistochka then
+    begin
+      { --diag: помилки у форматі FPC "файл(рядок,стовпець) Error: текст",
+        тож вони йдуть у ту саму панель діагностик із переходом до рядка. }
+      BuildProcess.Parameters.Add('--diag');
+      BuildProcess.Parameters.Add('-o');
+      BuildProcess.Parameters.Add(BuiltProgramPath(SourcePath));
+    end
+    else
+    begin
+      BuildProcess.Parameters.Add('-vewnh');
+      BuildProcess.Parameters.Add('-vb');
+      BuildProcess.Parameters.Add('-FU' + BuildOutputDir(SourcePath));
+      BuildProcess.Parameters.Add('-FE' + BuildOutputDir(SourcePath));
+    end;
     AddUnitPaths(SourcePath, BuildProcess.Parameters);
     BuildProcess.Parameters.Add(SourcePath);
     BuildLineBuffer := '';
     BuildWasCancelled := False;
     BuildProcess.Execute;       { без poWaitOnExit: UI продовжує свій цикл }
     EditorBuildStarted(Wm, Damage);
-  except
-    on E: Exception do
-    begin
-      FreeAndNil(BuildProcess);
-      EditorBuildOutputLine(SourcePath + '(1,1) Error: не вдалося запустити FPC: ' + E.Message,
-        Wm, Damage);
-      EditorBuildFinished(127, False, Wm, Damage);
-    end;
   end;
 end;
 
@@ -255,6 +314,8 @@ begin
     ExitCode := -1;
   {$ELSE}
   ExitCode := BuildProcess.ExitStatus;
+  { Сирий статус wait: код процесу лежить у старшому байті. Справжній код ≤ 255. }
+  if ExitCode > 255 then ExitCode := (ExitCode shr 8) and 255;
   {$ENDIF}
   FreeAndNil(BuildProcess);
   EditorBuildFinished(ExitCode, BuildWasCancelled, Wm, Damage);
@@ -282,7 +343,7 @@ begin
     Exit;
   end;
   RunProcess := TProcess.Create(nil);
-  try
+  begin
     RunProcess.Executable := Path;
     RunProcess.CurrentDirectory := ExtractFileDir(ExpandFileName(SourcePath));
     RunProcess.Options := [poUsePipes, poStderrToOutPut];
@@ -291,13 +352,6 @@ begin
     RunProcess.Execute;
     { Вводу нема: програма, що читає, одразу бачить кінець файла. }
     RunProcess.CloseInput;
-  except
-    on E: Exception do
-    begin
-      FreeAndNil(RunProcess);
-      EditorRunOutputLine('Не вдалося запустити: ' + E.Message, Wm, Damage);
-      EditorRunFinished(127, False, Wm, Damage);
-    end;
   end;
 end;
 
@@ -348,6 +402,8 @@ begin
   if (ExitCode = 0) and (RunProcess.ExitStatus <> 0) then ExitCode := -1;
   {$ELSE}
   ExitCode := RunProcess.ExitStatus;
+  { Сирий статус wait: код процесу лежить у старшому байті. Справжній код ≤ 255. }
+  if ExitCode > 255 then ExitCode := (ExitCode shr 8) and 255;
   {$ENDIF}
   FreeAndNil(RunProcess);
   EditorRunFinished(ExitCode, RunWasStopped, Wm, Damage);

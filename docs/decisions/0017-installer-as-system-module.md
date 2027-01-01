@@ -1,28 +1,28 @@
-# ADR 0017: інсталятор як модуль цілісної системи «Вишня»
+# ADR 0017: інсталятор як модуль цілісної системи "Вишня"
 
 <!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 - **Статус:** запропоновано (proposed); потребує рішення власника.
 - **Дата:** 2026-12-14.
-- **Канонічне завдання:** [#912 — інсталятор як модуль системи](https://github.com/juv4uk/wsm-desktop/issues/912).
-- **Системний напрям:** [#948 — єдина UI-система WSM](https://github.com/juv4uk/wsm-desktop/issues/948).
-- **Інші frontend-и:** [#10 — CLI, TUI, Calamares](https://github.com/juv4uk/wsm-desktop/issues/10).
+- **Канонічне завдання:** [#912 - інсталятор як модуль системи](https://github.com/juv4uk/wsm-desktop/issues/912).
+- **Системний напрям:** [#948 - єдина UI-система WSM](https://github.com/juv4uk/wsm-desktop/issues/948).
+- **Інші frontend-и:** [#10 - CLI, TUI, Calamares](https://github.com/juv4uk/wsm-desktop/issues/10).
 - **Документи:** [INSTALLER-UI.md](../INSTALLER-UI.md), [INSTALLER-HANDOFF.md](../INSTALLER-HANDOFF.md), [UI-SYSTEM.md](../UI-SYSTEM.md), [UI-SHORTCUTS.md](../UI-SHORTCUTS.md), [UI-LISA-NOTES.md](../UI-LISA-NOTES.md).
-- **Пов'язані ADR:** [0011 — єдина UI-система](0011-unified-ui-system.md), [0012 — FPC IDE під глобальним меню](0012-fpc-ide-under-global-menu.md), [0013 — єдиний стандарт скорочень](0013-single-shortcut-standard.md), [0014 — цілісна система](0014-integral-system.md), [0015 — система керується через UI](0015-no-terminal-gui-managed-system.md), [0016 — програми Вишні як WASM-модулі](0016-programs-as-wasm-modules.md), [0018 — екран і масштаб](0018-screen-canvas-and-scale.md).
+- **Пов'язані ADR:** [0011 - єдина UI-система](0011-unified-ui-system.md), [0012 - FPC IDE під глобальним меню](0012-fpc-ide-under-global-menu.md), [0013 - єдиний стандарт скорочень](0013-single-shortcut-standard.md), [0014 - цілісна система](0014-integral-system.md), [0015 - система керується через UI](0015-no-terminal-gui-managed-system.md), [0016 - програми Вишні як WASM-модулі](0016-programs-as-wasm-modules.md), [0018 - екран і масштаб](0018-screen-canvas-and-scale.md).
 
 ## 1. Контекст
 
-WSM Installer працює у межах hardware-first контракту: report обладнання → перевірений hardware profile → target identity → typed partition plan → окрема згода → системний backend → read-only перевірка постумов. Цей ADR описує **вбудований native FPC модуль Вишні**, а не новий backend і не заміну трьох frontend-ів з #10.
+WSM Installer працює у межах hardware-first контракту: report обладнання -> перевірений hardware profile -> target identity -> typed partition plan -> окрема згода -> системний backend -> read-only перевірка постумов. Цей ADR описує **вбудований native FPC модуль Вишні**, а не новий backend і не заміну трьох frontend-ів з #10.
 
 Власник визначив Вишню як цілісну систему у стилі першого Macintosh/Toolbox: один системний window manager, одна глобальна стрічка меню, один набір controls, один event loop та внутрішні виклики модулів. Програма не стає клієнтом window server і не створює власну систему введення чи малювання.
 
 У базовій гілці FPC UI уже є:
 
-- vy_wm — системні вікна, глобальне меню, app-owned меню та черга app-команд;
-- vy_ctrl — системні діалоги, кнопки, поля, списки, фокус, клавіатура та миша;
-- vy_events / vy_core — єдина черга подій і диспетчеризація;
-- vy_cmd — системні команди та глобальна політика скорочень;
-- vy_frame / vy_text / vy_out — кадр, текст і системний вивід.
+- vy_wm - системні вікна, глобальне меню, app-owned меню та черга app-команд;
+- vy_ctrl - системні діалоги, кнопки, поля, списки, фокус, клавіатура та миша;
+- vy_events / vy_core - єдина черга подій і диспетчеризація;
+- vy_cmd - системні команди та глобальна політика скорочень;
+- vy_frame / vy_text / vy_out - кадр, текст і системний вивід.
 
 Отже, інсталятор може використовувати наявні системні API напряму; йому не потрібні окремі вікна, renderer, event loop, adapter, driver, IPC, pty або ncurses.
 
@@ -30,14 +30,14 @@ WSM Installer працює у межах hardware-first контракту: repo
 
 Інсталятор поділяється на шість внутрішніх одиниць:
 
-1. **vy_install.pas** — чиста модель кроків і normalized evidence state; не читає JSON, не відкриває пристрої, не хешує план і не запускає backend.
-2. **vy_install_hw.pas** — типи THwSnapshot/THwDisk і абстрактний THwProvider; TStaticHwProvider використовується лише для синтетичних тестів. Production provider належить system host-у й повертає вже нормалізовані дані.
-3. **vy_install_dlg.pas** — InstallerBuildStep заповнює TDialog на кожному кроці; показує source/reason, сторінки дисків і гейт точно обраної цілі.
-4. **vy_install_shell.pas** — під'єднує діалог до vy_wm, глобального меню й черги app-команд; надає системному host-у read-only індекс вибору диска.
-5. **vy_install_view.pas** — додаткове evidence-view для перевірки повного переліку доказів, фокусу й часткового малювання; не створює власного renderer.
-6. **vy_install_selftest.lpr** — об'єднаний selftest і replay synthetic fixtures; не є production entrypoint Вишні та не створює власного event loop.
+1. **vy_install.pas** - чиста модель кроків і normalized evidence state; не читає JSON, не відкриває пристрої, не хешує план і не запускає backend.
+2. **vy_install_hw.pas** - типи THwSnapshot/THwDisk і абстрактний THwProvider; TStaticHwProvider використовується лише для синтетичних тестів. Production provider належить system host-у й повертає вже нормалізовані дані.
+3. **vy_install_dlg.pas** - InstallerBuildStep заповнює TDialog на кожному кроці; показує source/reason, сторінки дисків і гейт точно обраної цілі.
+4. **vy_install_shell.pas** - під'єднує діалог до vy_wm, глобального меню й черги app-команд; надає системному host-у read-only індекс вибору диска.
+5. **vy_install_view.pas** - додаткове evidence-view для перевірки повного переліку доказів, фокусу й часткового малювання; не створює власного renderer.
+6. **vy_install_selftest.lpr** - об'єднаний selftest і replay synthetic fixtures; не є production entrypoint Вишні та не створює власного event loop.
 
-Системна оболонка лишається власником lifecycle і event loop. System host перед Attach передає власний THwProvider через InstallerShellSetHardwareFromProvider; модуль зчитує один THwSnapshot і не володіє provider-ом. Shell entrypoints — Attach, Refresh, SetEvidence, UpdateHardware, SetHardwareFromProvider, SelectedDiskIndex, DispatchAppCommand, ConsumeDialogResult, Detach — викликаються системним host-ом. Сам факт існування entrypoints ще не доводить, що lifecycle інтегрований у кожен production app launch; це окремий пункт приймання та питання власнику в розділі 9.
+Системна оболонка лишається власником lifecycle і event loop. System host перед Attach передає власний THwProvider через InstallerShellSetHardwareFromProvider; модуль зчитує один THwSnapshot і не володіє provider-ом. Shell entrypoints - Attach, Refresh, SetEvidence, UpdateHardware, SetHardwareFromProvider, SelectedDiskIndex, DispatchAppCommand, ConsumeDialogResult, Detach - викликаються системним host-ом. Сам факт існування entrypoints ще не доводить, що lifecycle інтегрований у кожен production app launch; це окремий пункт приймання та питання власнику в розділі 9.
 
 ## 3. Глобальне меню та скорочення
 
@@ -70,9 +70,9 @@ App-owned command IDs розміщуються у виділеному діап�
 | Plan preview | wsm_install.partition / plan | typed plan доступний як дані |
 | Consent metadata | wsm_install.plan_digest / consent | plan_digest, step_index, step_digest і purpose вже сформовані backend-ом |
 
-Відсутній/застарілий report блокує перехід до профілю. Відсутній профіль, відсутні докази, невалідний bundle, unmatched або ambiguous match вимикають «Далі» на кроці профілю; користувач бачить причину й може окремо відкрити read-only preview. Валідність evidence bundle сама по собі **не доводить** відповідність поточній машині.
+Відсутній/застарілий report блокує перехід до профілю. Відсутній профіль, відсутні докази, невалідний bundle, unmatched або ambiguous match вимикають "Далі" на кроці профілю; користувач бачить причину й може окремо відкрити read-only preview. Валідність evidence bundle сама по собі **не доводить** відповідність поточній машині.
 
-У THwSnapshot немає значення за замовчуванням «pass»: SelectedDiskIndex = -1 означає, що ціль не обрано; IdentityEvaluated=False означає «не оцінено»; лише окремі true для Evaluated і Matched допускають точну ціль. Вибраний індекс отримується системним host-ом через InstallerShellSelectedDiskIndex, перевіряється disk_identity.py, а потім повертається через InstallerShellUpdateHardware і InstallerShellSetEvidence. Shell повторно застосовує hardware gate під час dispatch «Далі», тому пряме повідомлення з системної черги не може обійти блокування діалогу.
+У THwSnapshot немає значення за замовчуванням "pass": SelectedDiskIndex = -1 означає, що ціль не обрано; IdentityEvaluated=False означає "не оцінено"; лише окремі true для Evaluated і Matched допускають точну ціль. Вибраний індекс отримується системним host-ом через InstallerShellSelectedDiskIndex, перевіряється disk_identity.py, а потім повертається через InstallerShellUpdateHardware і InstallerShellSetEvidence. Shell повторно застосовує hardware gate під час dispatch "Далі", тому пряме повідомлення з системної черги не може обійти блокування діалогу.
 
 На всіх екранах окремо відображаються:
 - підтверджені функції;
@@ -92,19 +92,19 @@ FPC view показує точні значення, передані backend-о
 
 Паскаль не обчислює SHA-256, не створює ConsentGrant, не змінює план і не приймає рішення про згоду. Канонічна перевірка згоди залишається у wsm_install.consent: plan_digest, step_index і step_digest прив'язують підтвердження до конкретного кроку.
 
-Replay runner має чотири вбудовані синтетичні сценарії (`no-profile`, `verified-profile`, `no-report`, `disk-mismatch`) і тимчасовий список подій у пам'яті. Він не читає fixture-файлів, пристроїв і не записує append-only backend journal. Справжній journal — тільки wsm_install/journal.py із O_APPEND та fsync.
+Replay runner має чотири вбудовані синтетичні сценарії (`no-profile`, `verified-profile`, `no-report`, `disk-mismatch`) і тимчасовий список подій у пам'яті. Він не читає fixture-файлів, пристроїв і не записує append-only backend journal. Справжній journal - тільки wsm_install/journal.py із O_APPEND та fsync.
 
 ## 6. Backend і безпека
 
 FPC є UI-модулем, не арбітром безпеки. Він не дублює й не послаблює:
 
-- partition.py — план розбиття як дані;
-- install_steps.py — абсолютні інструменти з TRUSTED_TOOLS;
-- executor.py — поточний preview-only executor; dry_run=False відхиляється;
-- disk_identity.py — повторна ідентифікація цілі перед майбутньою руйнівною фазою;
-- consent.py — згода на крок із точними digest;
-- journal.py — append-only журнал з fsync;
-- verify.py — read-only перевірка постумов, unknown лишається unverified.
+- partition.py - план розбиття як дані;
+- install_steps.py - абсолютні інструменти з TRUSTED_TOOLS;
+- executor.py - поточний preview-only executor; dry_run=False відхиляється;
+- disk_identity.py - повторна ідентифікація цілі перед майбутньою руйнівною фазою;
+- consent.py - згода на крок із точними digest;
+- journal.py - append-only журнал з fsync;
+- verify.py - read-only перевірка постумов, unknown лишається unverified.
 
 У моделі немає APPLY-команди; PreviewOnly завжди True. Навіть exact evidence/profile match і валідний plan не відкривають шлях до APPLY, доки чинний backend preview-only. Цей PR не виконує repartition, formatting, guix system init і не торкається фізичних дисків.
 
@@ -116,7 +116,7 @@ FPC trunk 3.3.1 закріплений пакетом wsm/packages/fpc-trunk.scm
 
 ## 8. Відношення до ADR 0016 та трьох frontend-ів
 
-ADR 0016 пропонує програми Вишні як WASM-модулі з Toolbox imports; поточний інсталятор реалізований як native FPC unit, що безпосередньо викликає внутрішні модулі. Чи є він затвердженим built-in/native system module exception, чи має бути узгоджений із майбутнім WASM runtime — рішення власника. Цей ADR не винаходить ABI, bridge, transport чи adapter для узгодження.
+ADR 0016 пропонує програми Вишні як WASM-модулі з Toolbox imports; поточний інсталятор реалізований як native FPC unit, що безпосередньо викликає внутрішні модулі. Чи є він затвердженим built-in/native system module exception, чи має бути узгоджений із майбутнім WASM runtime - рішення власника. Цей ADR не винаходить ABI, bridge, transport чи adapter для узгодження.
 
 Цей модуль не скасовує й не замінює CLI, TUI та Calamares, визначені #10. Чи є модуль Вишні додатковим desktop-шляхом, чи частиною одного з трьох frontend-ів, залишається окремим рішенням власника.
 
@@ -124,7 +124,7 @@ ADR 0016 пропонує програми Вишні як WASM-модулі з 
 
 **Написано:** модель кроків/evidence, provider boundary, кроковий TDialog builder через vy_ctrl, системна оболонка через vy_wm, app-menu commands із причинами disabled state, вибір цілі з backend revalidation, selftest і вбудовані replay сценарії без файлового I/O.
 
-**Перевірено:** лише ті рівні, які підтверджені фактичним CI/log чи локальним запуском. Наявність коду не доводить компіляцію. QEMU TCG/KVM, Guix evaluation і фізичне обладнання — окремі рівні доказу.
+**Перевірено:** лише ті рівні, які підтверджені фактичним CI/log чи локальним запуском. Наявність коду не доводить компіляцію. QEMU TCG/KVM, Guix evaluation і фізичне обладнання - окремі рівні доказу.
 
 **Питання власнику:**
 

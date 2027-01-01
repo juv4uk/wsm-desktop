@@ -1,24 +1,24 @@
-# K1 — IDT, таймер і PS/2-введення
+# K1 - IDT, таймер і PS/2-введення
 
-**Стан:** реалізація в Draft. Джерело — FPC UNIT; окремого IRQ assembly-файлу немає. K1 не вважається завершеним, доки exact-head CI не збере freestanding image, OVMF/QEMU не доведе IRQ та події, а window-level інтеграція не пройде свій тест.
+**Стан:** реалізація в Draft. Джерело - FPC UNIT; окремого IRQ assembly-файлу немає. K1 не вважається завершеним, доки exact-head CI не збере freestanding image, OVMF/QEMU не доведе IRQ та події, а window-level інтеграція не пройде свій тест.
 
 ## Межа цього зрізу
 
 - IDT gates для CPU-векторів 0..31 та зовнішніх векторів 32 (PIT/IRQ0), 33 (клавіатура/IRQ1) і 44 (миша/IRQ12).
-- Усі 32 CPU-вектори мають present interrupt gates. Винятки фатальні: COM1 друкує вектор і код помилки, після чого CPU зупиняється. Error-code gates: 8, 10–14, 17, 21, 29 і 30.
+- Усі 32 CPU-вектори мають present interrupt gates. Винятки фатальні: COM1 друкує вектор і код помилки, після чого CPU зупиняється. Error-code gates: 8, 10-14, 17, 21, 29 і 30.
 - Переналаштування 8259 PIC; спочатку розблоковано лише IRQ0. IRQ1, каскад IRQ2 та IRQ12 лишаються замаскованими до завершення bounded ACK-ініціалізації PS/2.
 - PIT channel 0, mode 3, divisor 1193 (приблизно 1 кГц); self-test перевіряє реальні тики та окремо відсутність прогресу за замаскованого IRQ0.
 - Обмежена ініціалізація i8042: клавіатурне сканування Set-1 та потоковий трибайтовий PS/2-пакет миші; команди ACK мають обмежену кількість повторів.
 - Фіксована черга на 256 сирих записів між IRQ і головним контекстом. ISR лише читає байт, додає його в чергу й підтверджує PIC; Pascal, GOP, виділення пам'яті та очікування в ISR відсутні.
 - Freestanding-декодер Set-1/PS2 формує поля Kind, X, Y, Key, Mods з порядком і шириною TEvent у `ui/src/vy_events.pas`.
-- Координати належать логічному кадру 960×540. GOP-адаптер центрує кадр, малює курсор та індикатор клавіатурної активності у головному контексті.
+- Координати належать логічному кадру 960x540. GOP-адаптер центрує кадр, малює курсор та індикатор клавіатурної активності у головному контексті.
 - Повний запис події повертається в головний цикл; код клавіші й координати не губляться на апаратному адаптері.
 
 ## Реалізація FPC
 
-- `kernel/src/wsm.kernel_irq.pas` містить IDT gates, exception stubs, IRQ0/1/12, PIC/PIT, bounded i8042 waits і raw SPSC queue. Критичні ділянки — блоки `asm` з `{$asmmode intel}`.
-- `kernel/src/wsm.input.pas` — чистий декодер і черга подій, придатні до hosted self-test.
-- `kernel/src/wsm.kernel_input.pas` — адаптер BootInfo/GOP і споживач сирої черги.
+- `kernel/src/wsm.kernel_irq.pas` містить IDT gates, exception stubs, IRQ0/1/12, PIC/PIT, bounded i8042 waits і raw SPSC queue. Критичні ділянки - блоки `asm` з `{$asmmode intel}`.
+- `kernel/src/wsm.input.pas` - чистий декодер і черга подій, придатні до hosted self-test.
+- `kernel/src/wsm.kernel_input.pas` - адаптер BootInfo/GOP і споживач сирої черги.
 - `kernel/src/wsm.entry.pas` запускає механізм після K0 кадру; немає окремого `irq.s` чи `entry.s` у цьому зрізі.
 
 ## Межі безпеки
@@ -35,17 +35,19 @@ Exception handlers є фатальними діагностичними воро
 - `src/runtime.s`: IDT, PIC remap, PIT, IRQ0 tick witness.
 - `src/drivers.s`: i8042/PS2 protocol та bounded input/output waits.
 
-Адаптація — під FPC kernel ABI та правила ADR 0033/H5: асемблерні процедури розміщені всередині Pascal UNIT, без нового коду в окремих `.s`-файлах. Common Lisp/Lisp runtime семантика не переноситься.
+Адаптація - під FPC kernel ABI та правила ADR 0033/H5: асемблерні процедури розміщені всередині Pascal UNIT, без нового коду в окремих `.s`-файлах. Common Lisp/Lisp runtime семантика не переноситься.
 
 ## Перевірка
 
 - `kernel/tests/wsm_input_selftest.lpr --selftest`: Set-1 make/break, модифікатори, E0-стрілки, синхронізація mouse packet, відносний рух, кнопки, clipping і переповнення черги.
-- `kernel/run-qemu.sh`: після знімка незмінного K0-кадру перевіряє маркери винятків і таймера, подає HMP `sendkey a`, `mouse_move` і NMI, шукає відповідні COM1-маркери. NMI — фатальний останній крок тесту.
+- `kernel/run-qemu.sh`: після знімка незмінного K0-кадру перевіряє маркери винятків і таймера, подає HMP `sendkey a`, `mouse_move` і NMI, шукає відповідні COM1-маркери. NMI - фатальний останній крок тесту.
 - CI запускає hosted self-test, freestanding FPC-компіляцію/лінкування та OVMF/QEMU.
 
 QEMU не доводить роботу на фізичному обладнанні.
 
 ## Поза K1
+
+USB-клавіатура й миша зроблені окремо (K6, #1329); що перевірено в QEMU й чого не перевірено на залізі, див. [README](README.md#клавіатура-миша-й-usb-що-де-перевірено).
 
 USB HID, xHCI, колесо миші, міжнародні розкладки, відновлювані exception/fault handlers, TSS/IST, збереження контексту задач, preemption та scheduling policy не входять у цей зріз.
 

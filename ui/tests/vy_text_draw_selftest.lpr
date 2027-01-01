@@ -9,16 +9,17 @@
 
 program vy_text_draw_selftest;
 
-{$mode objfpc}{$H+}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 uses
+  {$IFDEF UNIX}cwstring,{$ENDIF}
   SysUtils, vy_frame, vy_text;
 
 var
-  Failures: Integer = 0;
-  Checks: Integer = 0;
+  Failures: LongInt = 0;
+  Checks: LongInt = 0;
 
-procedure Check(const Name: string; Ok: Boolean; const Detail: string = '');
+procedure Check(const Name: string; Ok: Boolean; const Detail: string);
 begin
   Inc(Checks);
   if Ok then
@@ -35,6 +36,9 @@ var
   R: LongInt;
 
 begin
+  { Внутрішній текст - UTF-8 (літерали CP65001); локаль ранера дає CP_NONE. }
+  DefaultSystemCodePage := CP_UTF8;
+  SetMultiByteConversionCodePage(CP_UTF8);
   if (ParamCount = 0) or (ParamStr(1) <> '--selftest') then
   begin
     WriteLn('Використання: vy_text_draw_selftest --selftest');
@@ -46,7 +50,7 @@ begin
   FrameInit(F, 40, 12);
   R := DrawText(F, 5, 2, '', True);
   Check('порожній рядок повертає X', R = 5, Format('%d', [R]));
-  Check('порожній рядок не малює пікселів', not FrameGet(F, 4, 2));
+  Check('порожній рядок не малює пікселів', not FrameGet(F, 4, 2), '');
 
   FrameInit(F, 40, 12);
   R := DrawText(F, 0, 0, '', True);

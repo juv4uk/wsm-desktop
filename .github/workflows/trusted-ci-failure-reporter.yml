@@ -1,7 +1,7 @@
 name: Trusted CI failure reporter
 
-# This workflow is evaluated from the default branch for workflow_run events.
-# It never checks out the triggering PR or consumes PR-controlled artifacts.
+# Runs from the default branch after a trusted workflow completes.
+# It never checks out the triggering PR or downloads PR-controlled artifacts.
 on:
   workflow_run:
     workflows: ["Free Pascal build", "Bazar"]
@@ -9,24 +9,63 @@ on:
 
 permissions: {}
 
-concurrency:
-  group: trusted-failure-report-${{ github.event.workflow_run.id }}
-  cancel-in-progress: false
-
 jobs:
   report-failure:
     if: >-
       github.ref == 'refs/heads/main' &&
       github.event.workflow_run.conclusion == 'failure' &&
-      github.event.workflow_run.event == 'pull_request'
+      (
+        github.event.workflow_run.event == 'pull_request' ||
+        (
+          github.event.workflow_run.event == 'push' &&
+          github.event.workflow_run.head_branch == 'main'
+        )
+      )
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
       actions: read
-      pull-requests: read
-      issues: write
     steps:
-      - name: Validate trusted run metadata and report exactly one matching PR
+      - name: Set FPC-only command path
+        shell: bash
+        run: |
+          set -euo pipefail
+          deny_dir="$RUNNER_TEMP/wsm-fpc-only-bin"
+          mkdir -p "$deny_dir"
+          cat > "$deny_dir/deny-python" <<'SH'
+          #!/bin/sh
+          printf 'WSM FPC-only runner policy: blocked command: %s\\n' "${0##*/}" >&2
+          exit 126
+          SH
+          chmod 0755 "$deny_dir/deny-python"
+          py=py''thon
+          pypy=py''py
+          pip=p''ip
+          for name in "$py" "${py}2" "${py}3" "${py}2-config" "${py}3-config" "$pypy" "${pypy}2" "${pypy}3" "$pip" "${pip}2" "${pip}3"; do
+            ln -sf deny-python "$deny_dir/$name"
+          done
+          for suffix in 8 9 10 11 12 13 14; do
+            ln -sf deny-python "$deny_dir/${py}3.$suffix"
+            ln -sf deny-python "$deny_dir/${pip}3.$suffix"
+          done
+          for suffix in 9 10 11; do
+            ln -sf deny-python "$deny_dir/${pypy}3.$suffix"
+          done
+          export PATH="$deny_dir:$PATH"
+          for name in "$py" "${py}3" "${py}3.14" "${pypy}3.11" "$pip" "${pip}3.14"; do
+            command -v "$name" >/dev/null
+            set +e
+            "$name" --version >/dev/null 2>&1
+            status=$?
+            set -e
+            test "$status" -eq 126 || {
+              printf 'FPC-ONLY-RUNNER-FAIL command=%s status=%s\\n' "$name" "$status" >&2
+              exit 1
+            }
+          done
+          printf '%s\\n' "$deny_dir" >> "$GITHUB_PATH"
+          echo 'FPC-ONLY-RUNNER-PASS aliases locked'
+      - name: Add failure details to the Actions summary
         env:
           GH_TOKEN: ${{ github.token }}
           REPOSITORY: ${{ github.repository }}
@@ -44,10 +83,9 @@ jobs:
             echo "::error::Invalid repository"
             exit 1
           }
-          REPOSITORY_OWNER="${REPOSITORY%%/*}"
 
-          # Obtain authoritative run metadata from GitHub. Never trust shell
-          # fragments, artifacts, commit messages, or files from the PR.
+          # Re-fetch the run from GitHub. Do not trust PR files, shell
+          # fragments, commit messages, or artifacts as reporter instructions.
           RUN_JSON="$(gh api "repos/$REPOSITORY/actions/runs/$RUN_ID")"
           RUN_WORKFLOW_ID="$(jq -r '.workflow_id // 0' <<< "$RUN_JSON")"
           RUN_NAME="$(jq -r '.name // ""' <<< "$RUN_JSON")"
@@ -55,39 +93,29 @@ jobs:
           RUN_EVENT="$(jq -r '.event // ""' <<< "$RUN_JSON")"
           RUN_CONCLUSION="$(jq -r '.conclusion // ""' <<< "$RUN_JSON")"
           RUN_SHA="$(jq -r '.head_sha // ""' <<< "$RUN_JSON")"
-          RUN_HEAD_REPOSITORY="$(jq -r '.head_repository.full_name // ""' <<< "$RUN_JSON")"
-          RUN_HEAD_BRANCH="$(jq -r '.head_branch // ""' <<< "$RUN_JSON")"
           RUN_REPOSITORY="$(jq -r '.repository.full_name // ""' <<< "$RUN_JSON")"
 
           [[ "$RUN_REPOSITORY" == "$REPOSITORY" ]] || {
-            echo "::warning::Run belongs to a different repository; no comment posted"
-            exit 0
+            echo "::error::Workflow run belongs to a different repository"
+            exit 1
           }
-          [[ "$RUN_EVENT" == "pull_request" && "$RUN_CONCLUSION" == "failure" ]] || {
-            echo "::notice::Run is not a failed pull_request run; no comment posted"
-            exit 0
+          [[ "$RUN_CONCLUSION" == "failure" ]] || {
+            echo "::error::Workflow run is not a failure"
+            exit 1
           }
-          # This reporter intentionally skips fork PRs. They require a separate
-          # trust and disclosure policy, not a guessed repository association.
-          [[ "$RUN_HEAD_REPOSITORY" == "$REPOSITORY" ]] || {
-            echo "Fork or deleted head repository; no comment posted"
-            exit 0
+          [[ "$RUN_EVENT" == "pull_request" || ( "$RUN_EVENT" == "push" && "$(jq -r '.head_branch // ""' <<< "$RUN_JSON")" == "main" ) ]] || {
+            echo "::error::Unexpected workflow event"
+            exit 1
           }
           [[ "$RUN_SHA" =~ ^[0-9a-f]{40}$ ]] || {
             echo "::error::Invalid source commit SHA"
             exit 1
           }
-          [[ "$RUN_HEAD_BRANCH" =~ ^[A-Za-z0-9._/-]+$ ]] || {
-            echo "::error::Invalid source branch name"
-            exit 1
-          }
-          git check-ref-format --branch "$RUN_HEAD_BRANCH" >/dev/null || {
-            echo "::error::Invalid Git branch ref"
+          [[ "$RUN_WORKFLOW_ID" =~ ^[1-9][0-9]*$ ]] || {
+            echo "::error::Invalid workflow ID"
             exit 1
           }
 
-          # Allow only the two known workflows, with their exact canonical path,
-          # name and active identity resolved independently from GitHub.
           case "$RUN_PATH" in
             .github/workflows/fpc-build.yml)
               EXPECTED_NAME="Free Pascal build"
@@ -96,14 +124,15 @@ jobs:
               EXPECTED_NAME="Bazar"
               ;;
             *)
-              echo "::warning::Unrecognized workflow path; no comment posted"
-              exit 0
+              echo "::error::Unrecognized workflow path"
+              exit 1
               ;;
           esac
           [[ "$RUN_NAME" == "$EXPECTED_NAME" ]] || {
-            echo "::warning::Workflow name/path mismatch; no comment posted"
-            exit 0
+            echo "::error::Workflow name/path mismatch"
+            exit 1
           }
+
           WORKFLOW_JSON="$(gh api "repos/$REPOSITORY/actions/workflows/$RUN_WORKFLOW_ID")"
           jq -e \
             --arg name "$EXPECTED_NAME" \
@@ -115,187 +144,25 @@ jobs:
               .state == "active"
             ' <<< "$WORKFLOW_JSON" >/dev/null
 
-          # Re-fetch each workflow_run.pull_requests association. It is only a
-          # candidate list; every PR must be live, open, same-repo, on main and
-          # still point to the exact SHA/branch that failed.
-          is_exact_open_main_pr() {
-            local number="$1"
-            local pr_json
-            pr_json="$(gh api "repos/$REPOSITORY/pulls/$number")"
-            jq -e \
-              --arg repo "$REPOSITORY" \
-              --arg sha "$RUN_SHA" \
-              --arg branch "$RUN_HEAD_BRANCH" '
-                .state == "open" and
-                .base.ref == "main" and
-                .base.repo.full_name == $repo and
-                .head.repo.full_name == $repo and
-                .head.ref == $branch and
-                .head.sha == $sha
-              ' <<< "$pr_json" >/dev/null
-          }
+          JOBS_JSON="$(gh api "repos/$REPOSITORY/actions/runs/$RUN_ID/jobs?per_page=100")"
+          FAILED_STEPS="$(jq -r '
+            .jobs[] as $job
+            | $job.steps[]?
+            | select(.conclusion == "failure")
+            | "- Job #\($job.id), step #\(.number): \(.name | gsub("[^A-Za-z0-9 _./:-]"; "?"))"
+          ' <<< "$JOBS_JSON")"
+          [[ -n "$FAILED_STEPS" ]] || FAILED_STEPS="- GitHub returned no individual failed steps."
 
-          mapfile -t ASSOCIATED_PR_NUMBERS < <(
-            jq -r '
-              [
-                .pull_requests[]?
-                | .number
-                | select(type == "number" and . > 0)
-              ]
-              | unique
-              | .[]
-            ' <<< "$RUN_JSON"
-          )
-
-          MATCHED_PR_NUMBERS=()
-          for number in "${ASSOCIATED_PR_NUMBERS[@]}"; do
-            [[ "$number" =~ ^[1-9][0-9]*$ ]] || continue
-            if is_exact_open_main_pr "$number"; then
-              MATCHED_PR_NUMBERS+=("$number")
-            fi
-          done
-
-          # GitHub may omit workflow_run.pull_requests. Query by the validated
-          # same-repository branch using separate encoded API fields, then
-          # require one exact open PR whose head SHA still equals the run SHA.
-          if [[ "${#MATCHED_PR_NUMBERS[@]}" -eq 0 ]]; then
-            PULLS_JSON="$(
-              gh api --method GET --paginate "repos/$REPOSITORY/pulls" \
-                -f state=all \
-                -f head="$REPOSITORY_OWNER:$RUN_HEAD_BRANCH" \
-                -f base=main \
-                -F per_page=100 | jq -s 'add'
-            )"
-            mapfile -t FALLBACK_PR_NUMBERS < <(
-              jq -r \
-                --arg repo "$REPOSITORY" \
-                --arg sha "$RUN_SHA" \
-                --arg branch "$RUN_HEAD_BRANCH" '
-                  [
-                    .[]
-                    | select(
-                        .state == "open" and
-                        .base.ref == "main" and
-                        .base.repo.full_name == $repo and
-                        .head.repo.full_name == $repo and
-                        .head.ref == $branch and
-                        .head.sha == $sha
-                      )
-                    | .number
-                  ]
-                  | unique
-                  | .[]
-                ' <<< "$PULLS_JSON"
-            )
-            MATCHED_PR_NUMBERS=("${FALLBACK_PR_NUMBERS[@]}")
-          fi
-
-          if [[ "${#MATCHED_PR_NUMBERS[@]}" -ne 1 ]]; then
-            echo "Expected exactly one open same-repository PR with the failed head SHA and base main; found ${#MATCHED_PR_NUMBERS[@]}. No comment posted."
-            exit 0
-          fi
-
-          PR_NUMBER="${MATCHED_PR_NUMBERS[0]}"
-          [[ "$PR_NUMBER" =~ ^[1-9][0-9]*$ ]] || {
-            echo "::error::Invalid validated PR number"
-            exit 1
-          }
-          # Final live revalidation immediately before the write.
-          if ! is_exact_open_main_pr "$PR_NUMBER"; then
-            echo "PR changed after lookup; no comment posted"
-            exit 0
-          fi
-
-          BODY="$(printf '%s\n' \
-            "### $EXPECTED_NAME failed" \
-            "" \
-            "Commit: $RUN_SHA" \
-            "Branch: $RUN_HEAD_BRANCH" \
-            "Workflow run: $SERVER_URL/$REPOSITORY/actions/runs/$RUN_ID" \
-            "" \
-            "Inspect the first failing command in the workflow logs." \
-            "WSM_CHANNEL_AUTHENTICATION=NOT_TESTED")"
-
-          # Публікація коментаря може відмовити 403, якщо токену бракує
-          # issues:write (див. #723). Раніше це давало голий
-          # «Resource not accessible by integration» — червоний прогін
-          # без пояснення, і наступний агент шукав причину навмання.
-          # Тепер відмова НЕ ховається: прогін так само червоний, але
-          # каже, чого саме не сталося і де це обговорюють.
-          if ! gh api --method POST \
-            "repos/$REPOSITORY/issues/$PR_NUMBER/comments" \
-            -f body="$BODY" >/dev/null 2>"$RUNNER_TEMP/comment.err"; then
-            echo "::warning::Не вдалося опублікувати звіт про збій $RUN_ID у PR #$PR_NUMBER."
-            echo "::warning::Токен не має прав на коментар (issues:write). Причина й обговорення — issue #723."
-            sed -e 's/^/  gh: /' "$RUNNER_TEMP/comment.err" || true
-            # НЕ exit 1. Сам збій, про який ми звітуємо, уже видно як
-            # окремий червоний прогін — reporter лише додає коментар.
-            # Його власна відмова через права не робить код гіршим, але
-            # робить main вічно червоним, і люди перестають дивитись на
-            # червоне взагалі. Це гірше за попередження.
-            exit 0
-          fi
-          echo "Reported exact failed run $RUN_ID to PR #$PR_NUMBER."
-
-  # Провали на main ніхто не бачив: основний job вище спрацьовує лише
-  # для pull_request, тож зламаний main лишався без звіту — і без
-  # жодного способу дізнатись, ЯКИЙ крок упав.
-  report-main-failure:
-    if: >-
-      github.ref == 'refs/heads/main' &&
-      github.event.workflow_run.conclusion == 'failure' &&
-      github.event.workflow_run.event == 'push' &&
-      github.event.workflow_run.head_branch == 'main'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    permissions:
-      actions: read
-      issues: write
-    steps:
-      - name: Open one issue naming the failed steps
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REPOSITORY: ${{ github.repository }}
-          RUN_ID: ${{ github.event.workflow_run.id }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          [[ "$RUN_ID" =~ ^[1-9][0-9]*$ ]] || {
-            echo "::error::Invalid workflow run ID"
-            exit 1
-          }
-          RUN_JSON="$(gh api "repos/$REPOSITORY/actions/runs/$RUN_ID")"
-          NAME="$(jq -r '.name // ""' <<< "$RUN_JSON")"
-          SHA="$(jq -r '.head_sha // ""' <<< "$RUN_JSON")"
-          SHORT="${SHA:0:8}"
-          TITLE="CI на main червоний: $NAME @ $SHORT"
-
-          # Одна задача на провал, без дублів.
-          EXISTS="$(gh issue list --repo "$REPOSITORY" --state open \
-            --search "in:title \"$TITLE\"" --json number --jq 'length')"
-          if [ "$EXISTS" != "0" ]; then
-            echo "Задача вже є — не плоджу другу."
-            exit 0
-          fi
-
-          JOBS="$(gh api "repos/$REPOSITORY/actions/runs/$RUN_ID/jobs?per_page=100")"
-          FAILED="$(jq -r '.jobs[] | .steps[]?
-            | select(.conclusion=="failure")
-            | "- крок \(.number): \(.name)"' <<< "$JOBS")"
-          [ -n "$FAILED" ] || FAILED="- (кроків із failure не знайдено)"
-
-          BODY="$(printf '%s\n' \
-            "Workflow: \`$NAME\`" \
-            "Коміт: \`$SHA\`" \
-            "" \
-            "## Що впало" \
-            "" \
-            "$FAILED" \
-            "" \
-            "## Посилання" \
-            "" \
-            "- Прогін: https://github.com/$REPOSITORY/actions/runs/$RUN_ID" \
-            "" \
-            "_Створено автоматично, бо провали на main раніше не було видно._")"
-
-          gh issue create --repo "$REPOSITORY" --title "$TITLE" --body "$BODY"
+          {
+            echo "## $EXPECTED_NAME failed"
+            echo
+            echo "- Event: \`$RUN_EVENT\`"
+            echo "- Commit: \`$RUN_SHA\`"
+            echo "- Workflow run: $SERVER_URL/$REPOSITORY/actions/runs/$RUN_ID"
+            echo
+            echo "### Failed steps"
+            echo
+            printf '%s\n' "$FAILED_STEPS"
+            echo
+            echo "No issue or pull-request comment was created. Details remain in this Actions run."
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -1,12 +1,12 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  «Лічильник»: зразок програми на каркасі vy_app. Увесь її код тут: стан, дії
+  "Лічильник": зразок програми на каркасі vy_app. Увесь її код тут: стан, дії
   й малювання. Вікна, меню, клавіш і вусів вона не робить: це дає система.
   Нову програму починають із копії цього модуля.
 }
 unit vy_lichylnyk;
 
-{$mode objfpc}{$H+}
+{$mode fpc}{$H+}{$CODEPAGE UTF8}
 
 interface
 
@@ -25,7 +25,7 @@ var
 
 function LichylnykValue: LongInt;
 begin
-  Result := Value;
+  LichylnykValue := Value;
 end;
 
 procedure Draw(var G: TCellGrid);
@@ -66,8 +66,8 @@ end;
 
 function Keys(Key, Mods: LongInt): Boolean;
 begin
-  Result := (Mods = 0) and ((Key = kUp) or (Key = kDown));
-  if not Result then
+  Keys := (Mods = 0) and ((Key = kUp) or (Key = kDown));
+  if not Keys then
     Exit;
   if Key = kUp then Add else Sub;
 end;
@@ -79,12 +79,14 @@ begin
   Me := AppDefine('Лічильник', 26, 5, @Draw);
   if Me < 0 then
     Exit(Me);
-  AppAction(Me, 'count.reset', 'Файл', 'Почати спочатку', 'ctrl+n', @Reset);
+  { Ctrl+N може вже належати іншій програмі (реєстр клавіш спільний): тоді пункт без клавіші. }
+  if not AppAction(Me, 'count.reset', 'Файл', 'Почати спочатку', 'ctrl+n', @Reset) then
+    AppAction(Me, 'count.reset', 'Файл', 'Почати спочатку', '', @Reset);
   AppAction(Me, 'count.add', 'Правка', 'Додати один', '', @Add);
   AppAction(Me, 'count.sub', 'Правка', 'Відняти один', '', @Sub);
   AppOnKey(Me, @Keys);
   Sync;
-  Result := Me;
+  LichylnykRegister := Me;
 end;
 
 end.
