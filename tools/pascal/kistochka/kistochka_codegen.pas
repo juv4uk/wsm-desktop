@@ -389,6 +389,8 @@ var
   { Опис TMemoryManager для цієї компіляції; -1 - ще не побудований.
     Скидається в InitDescs, як і решта стану типів. }
   MemoryManagerDescCache: LongInt = -1;
+  { Опис PEventState/PRTLEvent (вказівник на порожній запис); -1 - ще нема. }
+  OpaquePointerDescCache: LongInt = -1;
   { Ініціалізатори глобальних змінних: шматки коду, що викликаються на старті. }
   InitThunk: array[0..MaxInitThunks - 1] of LongInt;
   InitCount: LongInt;
@@ -1101,6 +1103,7 @@ var
 begin
   DescCount := Ord(High(TTypeId)) + 1;
   MemoryManagerDescCache := -1;
+  OpaquePointerDescCache := -1;
   for T := Low(TTypeId) to High(TTypeId) do
   begin
     Descs[Ord(T)].Kind := dkScalar;
@@ -2806,6 +2809,28 @@ begin
   MemoryManagerDesc := D;
 end;
 
+{ Вказівник на порожній непрозорий запис: PEventState і PRTLEvent із
+  System FPC (SizeOf(P^) = 0). Опис один на компіляцію. }
+function OpaquePointerDesc(Node: TAstNodeId): LongInt;
+var
+  Rec, Ptr: LongInt;
+begin
+  if OpaquePointerDescCache >= 0 then
+    Exit(OpaquePointerDescCache);
+  Rec := NewDesc(dkRecord, Node);
+  if Rec < 0 then
+    Exit(-1);
+  Descs[Rec].Size := 0;
+  Descs[Rec].Align := 1;
+  Descs[Rec].FirstField := 0;
+  Descs[Rec].FieldCount := 0;
+  Ptr := PointerTo(Rec, Node);
+  if Ptr < 0 then
+    Exit(-1);
+  OpaquePointerDescCache := Ptr;
+  OpaquePointerDesc := Ptr;
+end;
+
 function NamedTypeDesc(Node: TAstNodeId): LongInt;
 var
   Offset, Length, Index: LongInt;
@@ -2884,6 +2909,12 @@ begin
     kernel/src/wsm.kheap.pas:330 (`MM: TMemoryManager`). }
   if WordIs(Offset, Length, 'tmemorymanager') then
     Exit(MemoryManagerDesc(Node));
+  { PEventState і PRTLEvent - вказівники System FPC на порожні записи
+    (SizeOf(P^) = 0): через них TThreadManager у kernel/src/wsm.rtlboot.pas
+    (NoBasicEvent, NoEvent) оголошує події. }
+  if WordIs(Offset, Length, 'peventstate') or
+     WordIs(Offset, Length, 'prtlevent') then
+    Exit(OpaquePointerDesc(Node));
   Index := FindUserType(Offset, Length);
   if Index < 0 then
   begin
@@ -2911,6 +2942,8 @@ begin
      WordIs(Offset, Length, 'utf8string') or
      WordIs(Offset, Length, 'file') or
      WordIs(Offset, Length, 'tmemorymanager') or
+     WordIs(Offset, Length, 'peventstate') or
+     WordIs(Offset, Length, 'prtlevent') or
      (WordIs(Offset, Length, 'string') and not ModuleLongStrings) then
     Exit;
   if FindUserType(Offset, Length) >= 0 then
@@ -7886,6 +7919,9 @@ begin
   else if WordIs(Offset, Length, 'pint64') then CastPointerDesc := PointerTo(Ord(ttInt64), Callee)
   else if WordIs(Offset, Length, 'pansichar') or WordIs(Offset, Length, 'pchar') then
     CastPointerDesc := PointerTo(Ord(ttChar), Callee)
+  else if WordIs(Offset, Length, 'peventstate') or
+          WordIs(Offset, Length, 'prtlevent') then
+    CastPointerDesc := OpaquePointerDesc(Callee)
   else
   begin
     Index := FindUserType(Offset, Length);
@@ -13514,19 +13550,24 @@ begin
     Fail(ceUnsupported, Node);
   if AsmRoutine then
   begin
-    { Параметри асемблерної підпрограми - лише скаляри й вказівники за значенням,
-      до шести (регістри System V); локальних змінних без рамки нема. }
+    { Параметри асемблерної підпрограми - лише скаляри, вказівники й
+      AnsiString-значення за значенням, до шести (регістри System V);
+      локальних змінних без рамки нема. }
     if Routines[Current].ParameterCount > 6 then
       Fail(ceUnsupported, Node);
     for I := 0 to Routines[Current].ParameterCount - 1 do
       { var/out (і нетипізований var) - це вказівник у тому самому регістрі
         System V: викликач кладе адресу, як FPC (`InvEptSingle(var
-        Descriptor)` у wsm.vmx.pas). Решта - скаляри, переліки й вказівники
-        за значенням. }
+        Descriptor)` у wsm.vmx.pas). Решта - скаляри, переліки, вказівники
+        й AnsiString за значенням: `const Name: AnsiString` - це теж
+        вказівник на дані рядка в тому самому регістрі System V, як у FPC
+        3.2.2. Дзеркало `kernel/src/wsm.rtlboot.pas:53` `NoBasicEvent(...;
+        const Name: AnsiString): PEventState; assembler; nostackframe`,
+        фікстура kernel_asm_const_ansistring. }
       if Routines[Current].ParamByValueRecord[I] or
          (not Routines[Current].ByReference[I] and
           not (Descs[Routines[Current].ParameterDesc[I]].Kind in
-               [dkScalar, dkEnum, dkPointer])) then
+               [dkScalar, dkEnum, dkPointer, dkAnsiStr])) then
         Fail(ceUnsupported, Node);
     if FrameSlots > Ord(Routines[Current].IsFunction) then
       Fail(ceUnsupported, Node);

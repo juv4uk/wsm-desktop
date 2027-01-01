@@ -142,6 +142,8 @@ CI, а рядок треба прибрати.
 | `Delete(S, Index, Count)` для `ShortString`-призначення: `Index < 1`, `Index > Length(S)` або `Count <= 0` — нічого (як FPC 3.2.2), `Count` обрізається до лишку, хвіст зсувається ліворуч. Дзеркало `ui/src/vy_ctrl.pas:406` `Delete(C.Text, P, C.Caret - P + 1)`, фікстура `kernel_shortstring_delete` | #2204 |
 | `Copy(ShortString, …)` у порівнянні: `IsStringOperand` і `EmitStringOperand` бачать його як рядкове значення (доти `Copy(S, 2, 2) <> 'bc'` відмовляв `ceTypeMismatch`). Фікстура `kernel_shortstring_copy_expr` | #2204 |
 | Вбудовані, записані через `System.` (`System.Copy`, `System.Length`, `System.Delete`, …): ім'я береться з поля `System.X`, аргументи — з дітей вузла виклику. Дзеркало `ui/src/vy_fm_fs.pas:345` `System.Copy(Dst, 1, Length(Src) + 1) = Src + '/'`, фікстура `kernel_system_qualified` | #2204 |
+| `const S: AnsiString` в асемблерній підпрограмі (`assembler; nostackframe`): вказівник на дані рядка в тому самому регістрі System V, як FPC 3.2.2 (`[reg - 8]` — довжина); доти перевірка параметрів асемблерної підпрограми знала лише скаляри, переліки й вказівники. Дзеркало `kernel/src/wsm.rtlboot.pas:53` (`NoBasicEvent`), фікстура `kernel_asm_const_ansistring` | #2204 |
+| `PEventState` і `PRTLEvent` — вбудовані вказівники System на порожні непрозорі записи: `SizeOf(P) = 8`, `SizeOf(P^) = 0`, `nil`-присвоєння й порівняння, приведення `PRTLEvent(PtrUInt(1))`. Дзеркало `kernel/src/wsm.rtlboot.pas:53` (`NoBasicEvent`, `NoEvent`), фікстура `kernel_system_event_pointer` | #2204 |
 
 **Межі множин:** backend підтримує лише множини з переліченим базовим типом
 до 32 значень. Множини зі скалярною основою (зокрема `set of Byte` та
@@ -684,6 +686,36 @@ fixture-ом; невідомий codepage - негативним.
    EndPos - StartPos)` у `ReadSource`.
    Це знімало відмову на `{$H+}`-модулях `kistochka_koi8u_literals.pas` і
    `kistochka_kernel_report.pas`, де наступною стіною був `uses SysUtils, Classes`.
+
+   **`const AnsiString` в асемблерній підпрограмі й `PEventState`/`PRTLEvent` (31.12.2026, #2204).**
+   Стіна `kernel/src/wsm.rtlboot.pas:53` (той самий рядок у `wsm_kernel.lpr`):
+   заголовок `function NoBasicEvent(EventAttributes: Pointer; AManualReset,
+   InitialState: Boolean; const Name: AnsiString): PEventState; assembler;
+   nostackframe;` відмовляв `ceUnsupported`. Два різні місця однієї
+   перевірки:
+   - `PEventState` і `PRTLEvent` - вбудовані типи System FPC, вказівники на
+     порожні непрозорі записи (`SizeOf(P) = 8`, `SizeOf(P^) = 0`; імені
+     самого запису в FPC немає). Кісточка їх не знала, тож `ResolveType`
+     відмовляв на типі результату. Тепер це один опис `OpaquePointerDesc`
+     (вказівник на запис нульового розміру) у `TypeByName`,
+     `IsKnownTypeName` і `CastPointerDesc` - останній потрібен для
+     `PRTLEvent(PtrUInt(1))`, як `NoEvent` у wsm.rtlboot.pas. Фікстура
+     `kernel_system_event_pointer` звіряє `SizeOf`, `nil`-порівняння й
+     приведення з FPC.
+   - `const S: AnsiString` в асемблерній підпрограмі - це вказівник на дані
+     рядка в тому самому регістрі System V, як у FPC; перевірка параметрів
+     асемблерної підпрограми знала лише `dkScalar`, `dkEnum`, `dkPointer`,
+     тож `dkAnsiStr` (за значенням і `const`) відмовляв. Тепер `dkAnsiStr` у
+     списку; виклик і так кладе аргумент у регістр System V
+     (`EmitPopArgument`), тіло читає `[reg - 8]` як довжину. Фікстура
+     `kernel_asm_const_ansistring` (заголовок із wsm.rtlboot.pas:53, довжина
+     `const`-параметра, процедура з таким параметром).
+
+   Звірка: обидві фікстури проходять `tests/codegen.sh` побайтно проти FPC
+   3.2.2. Стіна `wsm.rtlboot.pas` переїхала з рядка 53 на рядок 84
+   (`PUnicodeChar` у `KernelUnicodeToAnsi`); `wsm_kernel.lpr` - туди ж.
+   Корпус ядра: parse 52/52, codegen 43/52 (лічильник не змінився - обидва
+   файли ще мають далі PUnicodeChar, TSystemCodePage, TThreadManager).
 
    **Приведення `AnsiString(P)` з `PChar`/`PAnsiChar` (26.12.2026, #2204):** копіює
    байти до першого нуля в блок тимчасової арени (той самий заголовок, що в
