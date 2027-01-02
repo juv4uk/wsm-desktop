@@ -991,7 +991,13 @@ begin
         8: if WordIs(Offset, Length, 'shortint') then TypeByName := ttShortInt
            else if WordIs(Offset, Length, 'smallint') then TypeByName := ttSmallInt;
       end;
-    'w': if WordIs(Offset, Length, 'word') then TypeByName := ttWord;
+    't': if WordIs(Offset, Length, 'tsystemcodepage') then TypeByName := ttWord;
+    'u': if WordIs(Offset, Length, 'unicodechar') then TypeByName := ttWord;
+    'w':
+      case Length of
+        4: if WordIs(Offset, Length, 'word') then TypeByName := ttWord;
+        8: if WordIs(Offset, Length, 'widechar') then TypeByName := ttWord;
+      end;
   end;
 end;
 
@@ -2876,6 +2882,13 @@ begin
   if WordIs(Offset, Length, 'pint64') then Exit(PointerTo(Ord(ttInt64), Node));
   if WordIs(Offset, Length, 'pansichar') then Exit(PointerTo(Ord(ttChar), Node));
   if WordIs(Offset, Length, 'pchar') then Exit(PointerTo(Ord(ttChar), Node));
+  { PUnicodeChar і PWideChar - вказівники на 16-бітний символ. UnicodeChar і
+    WideChar Кісточка тримає як ttWord (та сама розкладка 2 байти й
+    беззнакове значення; окремого символьного типу на 16 біт немає).
+    Стіна - kernel/src/wsm.rtlboot.pas:84 (KernelUnicodeToAnsi). }
+  if WordIs(Offset, Length, 'punicodechar') or
+     WordIs(Offset, Length, 'pwidechar') then
+    Exit(PointerTo(Ord(ttWord), Node));
   if WordIs(Offset, Length, 'shortstring') then
     Exit(ShortStringDesc(Node, 255));
   { `string` - це ShortString[255] у режимі коротких рядків. У режимі H+
@@ -2936,6 +2949,7 @@ begin
      WordIs(Offset, Length, 'pdword') or WordIs(Offset, Length, 'pqword') or
      WordIs(Offset, Length, 'plongint') or WordIs(Offset, Length, 'pint64') or
      WordIs(Offset, Length, 'pansichar') or WordIs(Offset, Length, 'pchar') or
+     WordIs(Offset, Length, 'punicodechar') or WordIs(Offset, Length, 'pwidechar') or
      WordIs(Offset, Length, 'shortstring') or
      WordIs(Offset, Length, 'rawbytestring') or
      WordIs(Offset, Length, 'utf8string') or
@@ -7919,6 +7933,9 @@ begin
   else if WordIs(Offset, Length, 'pint64') then CastPointerDesc := PointerTo(Ord(ttInt64), Callee)
   else if WordIs(Offset, Length, 'pansichar') or WordIs(Offset, Length, 'pchar') then
     CastPointerDesc := PointerTo(Ord(ttChar), Callee)
+  else if WordIs(Offset, Length, 'punicodechar') or
+          WordIs(Offset, Length, 'pwidechar') then
+    CastPointerDesc := PointerTo(Ord(ttWord), Callee)
   else if WordIs(Offset, Length, 'peventstate') or
           WordIs(Offset, Length, 'prtlevent') then
     CastPointerDesc := OpaquePointerDesc(Callee)
