@@ -29,7 +29,7 @@
 
   Порівнюється весь stdout побайтово й код виходу; FPC і Кісточка мусять дати
   те саме. }
-{$mode fpc}{$H+}
+{$mode fpc}{$CODEPAGE UTF8}{$H+}
 program kernel_unicodestring_type;
 
 var
