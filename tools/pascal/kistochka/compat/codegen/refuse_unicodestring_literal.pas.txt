@@ -1,0 +1,13 @@
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
+{ Межа підтримки `UnicodeString`: рядковий літерал у нього Кісточка відмовляє
+  `ceTypeMismatch`, хоч FPC 3.2.2 перетворює літерал у 16-бітну сталу. Стала
+  AnsiString у Кісточки має байтовий заголовок, тож покласти її в
+  `UnicodeString` означало б читати 16-бітні елементи з байтових даних. }
+{$mode fpc}{$H+}
+program refuse_unicodestring_literal;
+var
+  S: UnicodeString;
+begin
+  S := 'abc';
+  if Length(S) <> 3 then Halt(1);
+end.

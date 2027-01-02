@@ -145,6 +145,7 @@ CI, а рядок треба прибрати.
 | `const S: AnsiString` в асемблерній підпрограмі (`assembler; nostackframe`): вказівник на дані рядка в тому самому регістрі System V, як FPC 3.2.2 (`[reg - 8]` — довжина); доти перевірка параметрів асемблерної підпрограми знала лише скаляри, переліки й вказівники. Дзеркало `kernel/src/wsm.rtlboot.pas:53` (`NoBasicEvent`), фікстура `kernel_asm_const_ansistring` | #2204 |
 | `PEventState` і `PRTLEvent` — вбудовані вказівники System на порожні непрозорі записи: `SizeOf(P) = 8`, `SizeOf(P^) = 0`, `nil`-присвоєння й порівняння, приведення `PRTLEvent(PtrUInt(1))`. Дзеркало `kernel/src/wsm.rtlboot.pas:53` (`NoBasicEvent`, `NoEvent`), фікстура `kernel_system_event_pointer` | #2204 |
 | `PUnicodeChar`/`PWideChar`, `UnicodeChar`/`WideChar` і `TSystemCodePage` — вбудовані типи System FPC: 16-бітний беззнаковий символ (2 байти) і вказівник на нього (8), кодова сторінка — 16-бітне беззнакове (`High = 65535`); Кісточка тримає їх як `ttWord`, вказівники — `PointerTo(ttWord)`. Символьний літерал у `UnicodeChar` лишається відмовою (`refuse_unicodechar_char_literal`). Дзеркало `kernel/src/wsm.rtlboot.pas:84` (`KernelUnicodeToAnsi`), фікстура `kernel_system_unicodechar` | #2204 |
+| `UnicodeString` — вбудований 16-бітний рядок System FPC: змінна 8 байтів (вказівник на дані із заголовком, як в `AnsiString`), окремий опис `dkUnicodeStr` — довжина в заголовку в байтах, тож `Length`/`SetLength` не можна вести AnsiString-шляхом. Поки що працюють лише оголошення, параметри, `SizeOf`, `@S` і `Pointer(S)`; `SetLength`, `Length` і рядковий літерал — відмови (`refuse_unicodestring_setlength`, `refuse_unicodestring_length`, `refuse_unicodestring_literal`). Дзеркало `kernel/src/wsm.rtlboot.pas:101` (`KernelAnsiToUnicode`), фікстура `kernel_unicodestring_type` | #2204 |
 
 **Межі множин:** backend підтримує лише множини з переліченим базовим типом
 до 32 значень. Множини зі скалярною основою (зокрема `set of Byte` та
@@ -736,6 +737,29 @@ fixture-ом; невідомий codepage - негативним.
    (`UnicodeString` у `KernelAnsiToUnicode`); `wsm_kernel.lpr` - туди ж.
    Корпус ядра: parse 52/52, codegen 43/52 (лічильник не змінився - обидва
    файли ще мають далі `UnicodeString`, `TThreadManager`).
+
+   **`UnicodeString` (02.01.2027, #2204).**
+   Стіна `kernel/src/wsm.rtlboot.pas:101` (той самий рядок у `wsm_kernel.lpr`):
+   заголовок `procedure KernelAnsiToUnicode(Source: PAnsiChar; CodePage:
+   TSystemCodePage; var Dest: UnicodeString; Len: SizeInt);` відмовляв
+   `ceUnsupported` на `UnicodeString` у параметрі. FPC для x86-64 тримає
+   `UnicodeString` як вісім байтів - вказівник на 16-бітні дані із заголовком,
+   але довжина в заголовку там у БАЙТАХ, тобто вдвічі більша за `Length`.
+   Тому опис окремий (`dkUnicodeStr`), а не `dkAnsiStr`: інакше `Length` і
+   `SetLength` пішли б AnsiString-шляхом і мовчки дали б неправильне число.
+   Кісточка тепер знає ім'я в `ResolveType` і `IsKnownTypeName`, тримає його
+   як вказівник (`ExprOfDesc`, `StoreType`, `AssignableDesc`, читання
+   змінної-значення). Фікстура `kernel_unicodestring_type` звіряє `SizeOf`,
+   `var`-параметр із `@D` та `Pointer(S)` із FPC; `SetLength`, `Length` і
+   рядковий літерал лишаються відмовами
+   (`refuse_unicodestring_setlength`, `refuse_unicodestring_length`,
+   `refuse_unicodestring_literal`).
+   Звірка: усі чотири фікстури проходять `tests/codegen.sh` побайтно проти FPC
+   3.2.2. Стіна `wsm.rtlboot.pas` переїхала з рядка 101 на рядок 303
+   (`TStandardCodePageEnum` у `Utf8CodePage`); `wsm_kernel.lpr` - туди ж.
+   Корпус ядра: parse 52/52, codegen 43/52 (лічильник не змінився - обидва
+   файли ще мають далі `UnicodeString` у тілі, `TUnicodeStringManager`,
+   `TThreadManager`).
 
    **Приведення `AnsiString(P)` з `PChar`/`PAnsiChar` (26.12.2026, #2204):** копіює
    байти до першого нуля в блок тимчасової арени (той самий заголовок, що в

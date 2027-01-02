@@ -1,0 +1,13 @@
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
+{ Межа підтримки `UnicodeString`: `Length(S)` над ним Кісточка відмовляє
+  `ceUnsupported`, хоч FPC 3.2.2 дає число символів. Довжина в заголовку
+  `UnicodeString` - в байтах, тож повернути її як є означало б дати вдвічі
+  більше за FPC. Саме `Length(Dest)` стоїть у
+  `kernel/src/wsm.rtlboot.pas:106` (`KernelAnsiToUnicode`). }
+{$mode fpc}{$H+}
+program refuse_unicodestring_length;
+var
+  S: UnicodeString;
+begin
+  if Length(S) <> 0 then Halt(1);
+end.

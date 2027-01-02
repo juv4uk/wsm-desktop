@@ -1,0 +1,15 @@
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
+{ Межа підтримки `UnicodeString`: тип уже відомий (оголошення, параметри,
+  `SizeOf`, значення-вказівник), але `SetLength` над ним Кісточка відмовляє
+  `ceTypeMismatch`, хоч FPC 3.2.2 приймає. Довжина в заголовку
+  `UnicodeString` рахується в байтах, а елемент - 16 бітів, тож
+  AnsiString-шлях `SetLength` дав би вдвічі коротший блок і мовчки зіпсував
+  дані. Це наступний рядок стіни `kernel/src/wsm.rtlboot.pas:104`. }
+{$mode fpc}{$H+}
+program refuse_unicodestring_setlength;
+var
+  S: UnicodeString;
+begin
+  SetLength(S, 3);
+  if Length(S) <> 3 then Halt(1);
+end.

@@ -334,7 +334,7 @@ type
   end;
 
   TKind = (dkScalar, dkEnum, dkArray, dkRecord, dkPointer, dkSet, dkAnsiStr,
-    dkFile);
+    dkUnicodeStr, dkFile);
 
   { Опис типу. Скалярні типи мають індекс Ord(TTypeId). }
   TDesc = record
@@ -1178,6 +1178,19 @@ begin
   IsAnsiDesc := (D >= 0) and (Descs[D].Kind = dkAnsiStr);
 end;
 
+{ UnicodeString (і WideString на x86_64-linux) - теж вісім байтів - вказівник
+  на дані з заголовком перед ними, але елемент 16-бітний, а довжина в
+  заголовку - в БАЙТАХ (удвічі більша за Length). Тому це окремий вид типу,
+  а не dkAnsiStr: інакше Length і SetLength поводились би як для
+  однобайтового рядка й мовчки давали б неправильне число. Поки що Кісточка
+  вміє лише саме ім'я типу (оголошення, параметри, SizeOf) - усі операції
+  над ним відмовляють. Стіна - kernel/src/wsm.rtlboot.pas:101
+  (KernelAnsiToUnicode: `var Dest: UnicodeString`). }
+function IsUnicodeDesc(D: LongInt): Boolean;
+begin
+  IsUnicodeDesc := (D >= 0) and (Descs[D].Kind = dkUnicodeStr);
+end;
+
 { Опис множини: маска на 32 елементи. Один опис на базовий тип, щоб
   `S := T` і `S = T` бачили той самий тип, а не два однакові. }
 function SetDesc(Target: LongInt; Node: TAstNodeId): LongInt;
@@ -1261,6 +1274,23 @@ begin
   Descs[AnsiStringDesc].Align := 8;
 end;
 
+{ Опис UnicodeString: вісім байтів - вказівник на 16-бітні дані. Один опис на
+  компіляцію, як в AnsiString. Розмір елемента тут не зберігається: поки що
+  жодна операція над цим типом не підтримується (див. IsUnicodeDesc). }
+function UnicodeStringDesc(Node: TAstNodeId): LongInt;
+var
+  I: LongInt;
+begin
+  for I := DescCount - 1 downto Ord(High(TTypeId)) + 1 do
+    if Descs[I].Kind = dkUnicodeStr then
+      Exit(I);
+  UnicodeStringDesc := NewDesc(dkUnicodeStr, Node);
+  if UnicodeStringDesc < 0 then
+    Exit;
+  Descs[UnicodeStringDesc].Size := 8;
+  Descs[UnicodeStringDesc].Align := 8;
+end;
+
 { Опис нетипізованого файла `file`: дескриптор, розмір запису й буфер шляху
   лежать у самій змінній (купі тут немає). Один опис на компіляцію, як в
   AnsiString, щоб `var F: file` у двох місцях було тим самим типом. }
@@ -1309,7 +1339,7 @@ end;
 
 function ExprOfDesc(D: LongInt): TExpr;
 begin
-  if IsPointerDesc(D) or IsAnsiDesc(D) then
+  if IsPointerDesc(D) or IsAnsiDesc(D) or IsUnicodeDesc(D) then
   begin
     ExprOfDesc := ExprOfType(ttInt64);
     ExprOfDesc.Cls := ecP;
@@ -1333,7 +1363,7 @@ end;
 
 function StoreType(D: LongInt): TTypeId;
 begin
-  if IsPointerDesc(D) or IsAnsiDesc(D) then
+  if IsPointerDesc(D) or IsAnsiDesc(D) or IsUnicodeDesc(D) then
     StoreType := ttInt64
   else
     StoreType := ScalarOf(D);
@@ -1409,6 +1439,9 @@ begin
   else if IsAnsiDesc(D) then
     { AnsiString приймає рівно AnsiString: інший тип - інша розкладка, і
       мовчки покласти туди PChar означало б читати довжину з чужих байтів. }
+    AssignableDesc := (E.Cls = ecP) and (E.Desc = D)
+  else if IsUnicodeDesc(D) then
+    { UnicodeString приймає рівно UnicodeString - із тієї самої причини. }
     AssignableDesc := (E.Cls = ecP) and (E.Desc = D)
   else if IsPointerDesc(D) then
     { FPC mode: будь-який вказівник сумісний з будь-яким іншим вказівником.
@@ -2901,6 +2934,10 @@ begin
     моделює взагалі, тож окремого типу не треба. }
   if WordIs(Offset, Length, 'rawbytestring') then
     Exit(AnsiStringDesc(Node));
+  { UnicodeString - 16-бітний рядок System FPC. Довжина в заголовку - в
+    байтах, тож опис окремий від AnsiString; див. IsUnicodeDesc. }
+  if WordIs(Offset, Length, 'unicodestring') then
+    Exit(UnicodeStringDesc(Node));
   { UTF8String - стандартний AnsiString(65001): той самий x86-64 ABI.
     Профіль зберігає UTF-8 байти, runtime-перекодування не виконується. }
   if WordIs(Offset, Length, 'utf8string') then
@@ -2952,6 +2989,7 @@ begin
      WordIs(Offset, Length, 'punicodechar') or WordIs(Offset, Length, 'pwidechar') or
      WordIs(Offset, Length, 'shortstring') or
      WordIs(Offset, Length, 'rawbytestring') or
+     WordIs(Offset, Length, 'unicodestring') or
      WordIs(Offset, Length, 'utf8string') or
      WordIs(Offset, Length, 'utf8string') or
      WordIs(Offset, Length, 'file') or
@@ -8514,8 +8552,13 @@ begin
             Symbol.Level);
           Expression := ExprOfDesc(Symbol.Desc);
         end
-        else if IsPointerDesc(Symbol.Desc) or IsAnsiDesc(Symbol.Desc) then
+        else if IsPointerDesc(Symbol.Desc) or IsAnsiDesc(Symbol.Desc) or
+           IsUnicodeDesc(Symbol.Desc) then
         begin
+          { Значення змінної-рядка - вказівник на її дані (для UnicodeString
+            це той самий вказівник, що й для AnsiString, лише елемент
+            16-бітний). Читання тут нічого не перекодовує, тож гілка та
+            сама; довжину й елементи UnicodeString поки не рахуємо. }
           EmitLoad(ttInt64, Symbol.Place, Symbol.Displacement, Symbol.Level);
           Expression := ExprOfDesc(Symbol.Desc);
         end
